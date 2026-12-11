@@ -47,27 +47,16 @@ variable {I k : Type*} [Fintype I] [DecidableEq I] [CommRing k]
 theorem dividedPowerIdempotent_mem_gradedPiece :
     dividedPowerIdempotent P n c ∈ gradedPiece P n 0 := by
   obtain ⟨ω, hω, hw⟩ := (permCoxeterSystem n).exists_isReduced Fin.revPerm
-  have hp := orderedProdEval_mem_of_isWeightedHomogeneous (𝒜 := gradedPiece P n)
-    (AddMonoidHom.id ℤ) (x := fun r => y r * e (P := P) (fun _ => c))
-    (fun r => by simpa using y_mul_e_mem_gradedPiece P r (fun _ => c))
+  have hp := orderedProdEval_mul_e_mem_gradedPiece_of_isWeightedHomogeneous P (fun _ => c)
     (isWeightedHomogeneous_staircase k (2 * (A.symmetrizer c : ℤ)) n)
   have hψ := psi_prod_mul_e_mem_gradedPiece P ω (fun _ => c)
   rw [A.wordDegree_eq_permutationDegree ω hω, ← hw, A.permutationDegree_const,
     permCoxeterSystem_length_revPerm] at hψ
-  have hp' : orderedProdEval y
-        (∏ r : Fin n, X r ^ (n - (r.val + 1)) : MvPolynomial (Fin n) k) *
-        e (P := P) (fun _ => c) ∈
-      gradedPiece P n (n.choose 2 • (2 * (A.symmetrizer c : ℤ))) := by
-    rw [orderedProdEval_mul_eq_of_mul_eq
-      (x' := fun r => y r * e (P := P) (fun _ => c))
-      (fun r => by rw [mul_assoc, (isIdempotentElem_e P n (fun _ => c)).eq])
-      (fun r => (commute_y_e r (fun _ => c)).mul_left (Commute.refl _))]
-    simpa using SetLike.mul_mem_graded hp (e_mem_gradedPiece P (fun _ => c))
   have he : e (P := P) (fun _ : Fin n => c) *
       ((ω.map psi).prod * e (fun _ => c)) = (ω.map psi).prod * e (fun _ => c) := by
     rw [← mul_assoc, e_mul_psi_prod, mul_assoc]
     simp [Function.comp_def]
-  have h := SetLike.mul_mem_graded hp' hψ
+  have h := SetLike.mul_mem_graded hp hψ
   rw [mul_assoc (orderedProdEval y _) (e _) _, he, ← mul_assoc] at h
   have hd : (n.choose 2 : ℕ) • (2 * (A.symmetrizer c : ℤ)) +
       -2 * (A.symmetrizer c : ℤ) * n.choose 2 = 0 := by simp; ring
