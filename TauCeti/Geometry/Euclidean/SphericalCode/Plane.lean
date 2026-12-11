@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Basic
 public import TauCeti.Geometry.Euclidean.SphericalCode.Basic
-import Mathlib.Analysis.SpecialFunctions.Complex.Arg
+import TauCeti.Geometry.Euclidean.Circle
 
 /-!
 # The kissing number of the plane
@@ -17,10 +17,11 @@ form a kissing configuration, and no kissing configuration in `ℝ²` has more p
 
 The upper bound is the linear programming bound of Delsarte, Goethals and Seidel in the plane,
 where the zonal polynomials are the Chebyshev polynomials `T_k`. Its positivity input is that the
-Chebyshev kernel is positive semidefinite on the unit circle: for unit vectors `x_1, …, x_N` of
-`ℝ²` and every `k`, `∑_{i, j} T_k(⟪x_i, x_j⟫) ≥ 0`. In the plane this needs no harmonic analysis:
-writing `x_i = (cos θ_i, sin θ_i)`, one has `T_k(⟪x_i, x_j⟫) = cos (k (θ_i - θ_j))`, and the double
-sum is `(∑_i cos (k θ_i))² + (∑_i sin (k θ_i))²`.
+double sum of the Chebyshev kernel over a finite set of unit vectors is nonnegative: for unit
+vectors `x_1, …, x_N` of `ℝ²` and every `k`, `∑_{i, j} T_k(⟪x_i, x_j⟫) ≥ 0`. In the plane this
+needs no harmonic analysis: writing `x_i = (cos θ_i, sin θ_i)`, one has
+`T_k(⟪x_i, x_j⟫) = cos (k (θ_i - θ_j))`, and the double sum is
+`(∑_i cos (k θ_i))² + (∑_i sin (k θ_i))²`.
 
 The polynomial
 `h(t) = (t + 1)(t + 1/2)²(t - 1/2) = 3/8 + 3/4 T_1 + 5/8 T_2 + 3/8 T_3 + 1/8 T_4`
@@ -31,8 +32,8 @@ such a code.
 
 ## Main statements
 
-* `TauCeti.sum_sum_chebyshevT_eval_inner_nonneg`: the Chebyshev kernel `T_k(⟪x, y⟫)` is positive
-  semidefinite on the unit circle of `ℝ²`.
+* `TauCeti.sum_sum_chebyshevT_eval_inner_nonneg`: the double sum `∑_{x, y ∈ C} T_k(⟪x, y⟫)` over
+  a finite set `C` of unit vectors of `ℝ²` is nonnegative.
 * `TauCeti.IsSphericalCode.card_le_six`: a spherical code in `ℝ²` with bound at most `1/2` has at
   most `6` points.
 * `TauCeti.isGreatest_card_kissingConfiguration_two`: the kissing number of `ℝ²` is `6`.
@@ -53,36 +54,26 @@ open scoped InnerProductSpace
 
 namespace TauCeti
 
-/-- A unit vector of `ℝ²` is `(cos θ, sin θ)` for some angle `θ`. -/
-private theorem exists_eq_cos_sin {x : EuclideanSpace ℝ (Fin 2)} (hx : ‖x‖ = 1) :
-    ∃ θ : ℝ, x 0 = cos θ ∧ x 1 = sin θ := by
-  set z := Complex.orthonormalBasisOneI.repr.symm x
-  have hz : ‖z‖ = 1 := by rw [LinearIsometryEquiv.norm_map, hx]
-  have hz0 : z ≠ 0 := norm_ne_zero_iff.mp (by rw [hz]; exact one_ne_zero)
-  refine ⟨Complex.arg z, ?_, ?_⟩
-  · rw [Complex.cos_arg hz0, hz, div_one]
-    simp [z]
-  · rw [Complex.sin_arg, hz, div_one]
-    simp [z]
-
-/-- The inner product of two vectors of `ℝ²` in coordinates. -/
-private theorem inner_eq_fin_two (x y : EuclideanSpace ℝ (Fin 2)) :
-    ⟪x, y⟫_ℝ = x 0 * y 0 + x 1 * y 1 := by
-  simp [PiLp.inner_apply, Fin.sum_univ_two, mul_comm]
-
-/-- **The Chebyshev kernel is positive semidefinite on the unit circle.** For a finite set `C` of
-unit vectors of `ℝ²` and every integer `k`, `∑_{x, y ∈ C} T_k(⟪x, y⟫) ≥ 0`, where `T_k` is the
-Chebyshev polynomial of the first kind. -/
+/-- **The double sum of the Chebyshev kernel over unit vectors of `ℝ²` is nonnegative.** For a
+finite set `C` of unit vectors of `ℝ²` and every integer `k`, `∑_{x, y ∈ C} T_k(⟪x, y⟫) ≥ 0`,
+where `T_k` is the Chebyshev polynomial of the first kind. -/
 theorem sum_sum_chebyshevT_eval_inner_nonneg {C : Finset (EuclideanSpace ℝ (Fin 2))}
     (hC : ∀ x ∈ C, ‖x‖ = 1) (k : ℤ) :
     0 ≤ ∑ x ∈ C, ∑ y ∈ C, (Chebyshev.T ℝ k).eval ⟪x, y⟫_ℝ := by
-  choose! θ hθ using fun x hx ↦ exists_eq_cos_sin (hC x hx)
+  -- Each unit vector is `circleSphereHomeomorph θ_x` for a real angle `θ_x`.
+  have hθ : ∀ x ∈ C, ∃ θ : ℝ, (circleSphereHomeomorph θ : EuclideanSpace ℝ (Fin 2)) = x := by
+    intro x hx
+    obtain ⟨θ, hθ⟩ := QuotientAddGroup.mk_surjective
+      (circleSphereHomeomorph.symm ⟨x, mem_sphere_zero_iff_norm.mpr (hC x hx)⟩)
+    exact ⟨θ, by rw [hθ, Homeomorph.apply_symm_apply]⟩
+  choose! θ hθ using hθ
   -- In angles, `T_k(⟪x, y⟫) = cos (k θ_x) cos (k θ_y) + sin (k θ_x) sin (k θ_y)`.
   have key : ∀ x ∈ C, ∀ y ∈ C, (Chebyshev.T ℝ k).eval ⟪x, y⟫_ℝ =
       cos (k * θ x) * cos (k * θ y) + sin (k * θ x) * sin (k * θ y) := by
     intro x hx y hy
-    rw [inner_eq_fin_two, (hθ x hx).1, (hθ x hx).2, (hθ y hy).1, (hθ y hy).2, ← cos_sub,
-      Chebyshev.T_real_cos, mul_sub, cos_sub]
+    have hxy := inner_circleSphereHomeomorph (θ x) (θ y)
+    rw [hθ x hx, hθ y hy, ← AddCircle.coe_sub, Function.Periodic.lift_coe] at hxy
+    rw [hxy, Chebyshev.T_real_cos, mul_sub, cos_sub, mul_comm (cos _), mul_comm (sin _)]
   calc (0 : ℝ) ≤ (∑ x ∈ C, cos (k * θ x)) ^ 2 + (∑ x ∈ C, sin (k * θ x)) ^ 2 := by positivity
     _ = ∑ x ∈ C, ∑ y ∈ C, (Chebyshev.T ℝ k).eval ⟪x, y⟫_ℝ := by
       rw [sq, sq, Finset.sum_mul_sum, Finset.sum_mul_sum, ← Finset.sum_add_distrib]
@@ -148,7 +139,7 @@ private theorem norm_hexagon (j : Fin 6) : ‖hexagon j‖ = 1 := by
 
 private theorem inner_hexagon_le {i j : Fin 6} (hij : i ≠ j) :
     ⟪hexagon i, hexagon j⟫_ℝ ≤ 1 / 2 := by
-  rw [inner_eq_fin_two]
+  rw [EuclideanSpace.inner_eq_star_dotProduct]
   have h3 : √3 * √3 = 3 := Real.mul_self_sqrt (by norm_num)
   fin_cases i <;> fin_cases j <;> first
     | exact absurd rfl hij
