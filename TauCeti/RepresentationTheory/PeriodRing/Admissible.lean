@@ -462,7 +462,7 @@ theorem periodComparison_surjective_of_span_eq_top {ι : Type*} {V : ι → Type
     obtain ⟨z, hz⟩ := h j ((1 : B) ⊗ₜ[F] v)
     refine ⟨(periodInvariants.map B E p).baseChange B z, ?_⟩
     rw [← baseChange_periodComparison_apply, hz]
-    rfl
+    simp [LinearMap.baseChange_tmul, p]
   exact periodComparison_surjective_of_one_tmul_mem_range σ fun w ↦ hS Submodule.mem_top
 
 /-- Injectivity of `periodComparison` descends along an equivariant retraction `r ∘ s = id`. -/

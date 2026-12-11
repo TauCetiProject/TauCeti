@@ -22,11 +22,12 @@ representation over `K`, is therefore surjective as soon as those of all `ρ i` 
 (`B`-admissibility) passes from the `ρ i` to `r`
 (`TauCeti.IsEigenQuotient.periodComparison_bijective`).
 
-For `B = B_cris`, with field of `Γ`-invariants `E = K₀`, bijectivity of the comparison map is the
-crystallinity predicate (PadicPeriodRings §7.3), so an eigenquotient of crystalline
-representations is crystalline. The open-image hypothesis of (b) in the adapted theorem (see
-Attribution) enters only through the regularity hypothesis `hB` (it is what makes the
-`Γ`-invariants of `B_cris` a field); the surjective half needs no hypothesis on `Γ`.
+For `B = B_cris`, with field of `Γ`-invariants `E = K₀`, bijectivity of the comparison map is
+the definition of a crystalline representation (Fontaine–Ouyang, *Theory of p-adic Galois
+representations*), so an eigenquotient of crystalline representations is crystalline. When `Γ`
+maps to the absolute Galois group of `K` with open image, the `Γ`-invariants of `B_cris` form a
+field; this is the only use of that assumption, and it enters as the regularity hypothesis
+`hB : IsRegularPeriodRing K E Γ B`. The surjective half needs no hypothesis on `Γ`.
 
 ## Main results
 
