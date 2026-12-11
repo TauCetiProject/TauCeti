@@ -117,8 +117,8 @@ theorem immigrationKernel_dirac_dirac (a b : ℕ) :
 are independent with law `ν`, together with an independent number of immigrants with law `ρ`, the
 next generation has law `ν.immigrationKernel ρ x`. The offspring counts are the first coordinates
 of a point of `(ℕ → ℕ) × ℕ` under `infinitePi ν × ρ`, and the immigration count is the second. -/
-theorem hasLaw_immigrationKernel_apply (ν ρ : Measure ℕ) [IsProbabilityMeasure ν]
-    [IsProbabilityMeasure ρ] (x : ℕ) :
+theorem hasLaw_immigrationKernel_apply (ν ρ : Measure ℕ) [IsProbabilityMeasure ν] [SFinite ρ]
+    (x : ℕ) :
     HasLaw (fun u : (ℕ → ℕ) × ℕ => ∑ i ∈ range x, u.1 i + u.2) (ν.immigrationKernel ρ x)
       ((Measure.infinitePi fun _ : ℕ => ν).prod ρ) := by
   have hrow : HasLaw (fun v : ℕ → ℕ => ∑ i ∈ range x, v i) (ν.convolutionPower x)
@@ -128,9 +128,15 @@ theorem hasLaw_immigrationKernel_apply (ν ρ : Measure ℕ) [IsProbabilityMeasu
         fun _ => measurable_id).hasLaw_finset_sum_convolutionPower
         (fun i => (measurePreserving_eval_infinitePi (fun _ : ℕ => ν) i).hasLaw) (range x)
   have hmeas : Measurable fun v : ℕ → ℕ => ∑ i ∈ range x, v i := by fun_prop
-  rw [Measure.immigrationKernel_apply]
-  exact IndepFun.hasLaw_add (hrow.comp measurePreserving_fst.hasLaw) measurePreserving_snd.hasLaw
-    (indepFun_prod hmeas measurable_id)
+  refine ⟨by fun_prop, ?_⟩
+  -- The law is the image of `(infinitePi ν).prod ρ` under the sum of the first `x` offspring counts
+  -- on the first factor, followed by addition.
+  have h : (fun u : (ℕ → ℕ) × ℕ => ∑ i ∈ range x, u.1 i + u.2) =
+      (fun p : ℕ × ℕ => p.1 + p.2) ∘ Prod.map (fun v : ℕ → ℕ => ∑ i ∈ range x, v i) id := rfl
+  rw [h, ← Measure.map_map (by fun_prop) (hmeas.prodMap measurable_id),
+    ← Measure.map_prod_map _ _ hmeas measurable_id, hrow.map_eq, Measure.map_id,
+    Measure.immigrationKernel_apply]
+  rfl
 
 /-! ### Means -/
 
