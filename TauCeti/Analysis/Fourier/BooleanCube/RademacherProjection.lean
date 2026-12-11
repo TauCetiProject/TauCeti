@@ -30,14 +30,6 @@ open Finset
 
 namespace TauCeti
 
-/-- The pointwise equivalence from coordinate signs to bits, sending `1` to `0`. -/
-def signCubeEquiv (ι : Type*) : (ι → ℤˣ) ≃ (ι → ZMod 2) :=
-  Equiv.piCongrRight fun _ ↦ Additive.ofMul.trans additiveIntUnitsAddEquiv.toEquiv
-
-/-- The sign-to-bit equivalence acts coordinatewise by the additive sign-group equivalence. -/
-@[simp] theorem signCubeEquiv_apply {ι : Type*} (ε : ι → ℤˣ) (i : ι) :
-    signCubeEquiv ι ε i = additiveIntUnitsAddEquiv (Additive.ofMul (ε i)) := (rfl)
-
 /-- A singleton Walsh character is the corresponding coordinate sign. -/
 @[simp] theorem walsh_singleton_signCubeEquiv {ι : Type*} (ε : ι → ℤˣ) (i : ι) :
     walsh {i} (signCubeEquiv ι ε) = ((ε i : ℤ) : ℝ) := by
@@ -49,7 +41,7 @@ def signCubeEquiv (ι : Type*) : (ι → ℤˣ) ≃ (ι → ZMod 2) :=
 theorem walshCoeff_singleton_eq_rademacherCoeff {ι E : Type*} [Fintype ι] [DecidableEq ι]
     [AddCommGroup E] [Module ℝ E] (f : (ι → ZMod 2) → E) (i : ι) :
     walshCoeff f {i} = rademacherCoeff ℝ (f ∘ signCubeEquiv ι) i := by
-  rw [walshCoeff_def, rademacherCoeff_apply,
+  rw [walshCoeff_eq_inv_card_smul_sum, rademacherCoeff_apply,
     ← Fintype.card_congr (signCubeEquiv ι), ← (signCubeEquiv ι).sum_comp]
   simp only [walsh_singleton_signCubeEquiv, Int.cast_smul_eq_zsmul, Units.smul_def,
     Function.comp_apply]
@@ -57,7 +49,9 @@ theorem walshCoeff_singleton_eq_rademacherCoeff {ι E : Type*} [Fintype ι] [Dec
 variable {ι E F : Type*} [Fintype ι] [DecidableEq ι]
     [AddCommMonoid E] [Module ℝ E] [AddCommMonoid F] [Module ℝ F]
 
-/-- The first-order Rademacher projection on vector-valued functions on the finite sign cube. -/
+/-- The first-order Rademacher projection on vector-valued functions on the Boolean cube
+`ι → ZMod 2`: it keeps the singleton Walsh terms,
+`x ↦ ∑ i, walsh {i} x • walshCoeff f {i}`. -/
 noncomputable def rademacherProjection :
     ((ι → ZMod 2) → E) →ₗ[ℝ] ((ι → ZMod 2) → E) := by
   letI : AddCommGroup E := Module.addCommMonoidToAddCommGroup ℝ
@@ -67,9 +61,14 @@ noncomputable def rademacherProjection :
 /-- Each coordinate sign is weighted by the input function’s Walsh coefficient at its singleton. -/
 @[simp] theorem rademacherProjection_apply (f : (ι → ZMod 2) → E) (x : ι → ZMod 2) :
     rademacherProjection f x = ∑ i, walsh {i} x • walshCoeff f {i} := by
+  -- Use the group structure derived in the definition to apply the sign-cube coefficient API.
   let : AddCommGroup E := Module.addCommMonoidToAddCommGroup ℝ
-  simp [rademacherProjection, walshCoeff_singleton_eq_rademacherCoeff,
-    LinearMap.funLeft, Function.comp_def]
+  have hprecomp : LinearMap.funLeft ℝ E (signCubeEquiv ι) f = f ∘ signCubeEquiv ι := by
+    funext ε
+    exact LinearMap.funLeft_apply ..
+  simp only [rademacherProjection, LinearMap.comp_apply, LinearMap.pi_apply,
+    LinearMap.sum_apply, LinearMap.smul_apply, LinearMap.proj_apply, hprecomp,
+    walshCoeff_singleton_eq_rademacherCoeff]
 
 /-- The Rademacher projection retains exactly the singleton Walsh coefficients. -/
 @[simp] theorem walshCoeff_rademacherProjection (f : (ι → ZMod 2) → E) (S : Finset ι) :

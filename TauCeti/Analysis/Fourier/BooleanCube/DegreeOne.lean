@@ -69,7 +69,7 @@ private lemma walshCoeff_singleton_eq_zero_or_sq_eq_one {f : (ι → ZMod 2) →
       exact hS (eq_singleton_iff_unique_mem.2 ⟨hi, fun j hj ↦ card_le_one.1 h j hj i hi⟩)
     · rfl
   -- Evaluating at `0` expresses the coefficient through two values of `f`.
-  have h0 := congrFun (eq_walshCoeff_smul_walsh hcoeff) 0
+  have h0 := congrFun (eq_walsh_smul_walshCoeff hcoeff) 0
   simp only [walshCoeff_sub_add_single_div_two, mem_singleton, ite_true,
     walsh_zero, smul_eq_mul, one_mul, zero_add] at h0
   rw [← h0]
@@ -103,7 +103,7 @@ theorem forall_walshCoeff_eq_zero_iff_exists_eq_walsh {f : (ι → ZMod 2) → �
             card_eq_one.1 (le_antisymm hS1 (card_pos.2 (ne_empty_iff_nonempty.1 hS)))
           exact h i
     -- Then `f` is a multiple of `walsh T`, and its value at `0` is the multiplier.
-    have hfT := eq_walshCoeff_smul_walsh hzero
+    have hfT := eq_walsh_smul_walshCoeff hzero
     have h0 : f 0 = walshCoeff f T := by
       conv_lhs => rw [hfT]
       simp
