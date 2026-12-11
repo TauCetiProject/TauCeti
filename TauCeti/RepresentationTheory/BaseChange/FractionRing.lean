@@ -106,16 +106,10 @@ theorem _root_.Representation.isIrreducible_baseChange_fractionRing [Module.Fini
     rw [IsLocalRing.ringJacobson_eq_maximalIdeal, hϖ.maximalIdeal_eq]
   have hK {r : O} (hr : r ≠ 0) : algebraMap O (FractionRing O) r ≠ 0 :=
     IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors (mem_nonZeroDivisors_of_ne_zero hr)
-  obtain ⟨x₀, hx₀⟩ := exists_ne (0 : W)
-  have : Nontrivial (Subrepresentation (Representation.baseChange (FractionRing O) ρ)) := by
-    -- `1 ⊗ x₀` is a nonzero vector, as `W` is torsion-free.
-    refine ⟨⊥, ⊤, fun h0 ↦ hx₀ (tensorProductMk_fractionRing_injective (O := O) ?_)⟩
-    have hmem : (1 : FractionRing O) ⊗ₜ[O] x₀ ∈
-        (⊤ : Subrepresentation (Representation.baseChange (FractionRing O) ρ)) :=
-      Submodule.mem_top (R := FractionRing O)
-    rw [← h0] at hmem
-    rw [map_zero]
-    exact (Submodule.mem_bot _).mp hmem
+  -- The generic fibre is nontrivial, as `W` is torsion-free; hence so is its lattice of
+  -- subrepresentations, by `Subrepresentation.instNontrivial`.
+  have : Nontrivial (TensorProduct O (FractionRing O) W) :=
+    (tensorProductMk_fractionRing_injective (O := O)).nontrivial
   refine ⟨fun N ↦ ?_⟩
   -- The lattice of the `x` with `1 ⊗ x ∈ N`: it is `H`-stable and saturated.
   let L : Submodule O W :=

@@ -82,6 +82,9 @@ none of the further theory built on it.
 * `TauCeti.MonoidAlgebra.singleOneSMulLinearMap` and `LinearMap.toMonoidAlgebraLinearMap`:
   noncommutative (`Semiring`) generalizations of Mathlib's `MonoidAlgebra.GroupSMul.linearMap` and
   `MonoidAlgebra.equivariantOfLinearOfComm`.
+* `TauCeti.MonoidAlgebra.map_smul_along_mapRingHom`: a map semilinear along
+  `MonoidAlgebra.mapRingHom G φ` is semilinear along `φ` for the scalar actions of the
+  coefficient rings.
 * `MonoidAlgebra.lift_apply_eq_sum`: over a finite monoid, `lift F x` is the finite sum
   `∑ m, x_m • F m`.
 * `MonoidAlgebra.coeff_curryAlgEquiv_symm`, `AddMonoidAlgebra.coeff_curryAlgEquiv_symm`,
@@ -347,6 +350,26 @@ theorem _root_.LinearMap.toMonoidAlgebraLinearMap_apply (f : P →ₗ[Λ] Q)
 end Equivariant
 
 end ModuleAction
+
+section Semilinear
+
+open _root_.MonoidAlgebra
+
+variable {R S : Type*} [CommSemiring R] [CommSemiring S] {G : Type*} [Monoid G]
+  {X : Type*} [AddCommGroup X] [Module R X] [Module R[G] X] [IsScalarTower R R[G] X]
+  {Y : Type*} [AddCommGroup Y] [Module S Y] [Module S[G] Y] [IsScalarTower S S[G] Y]
+  (φ : R →+* S) (f : X →ₛₗ[MonoidAlgebra.mapRingHom G φ] Y)
+
+/-- A map between modules over monoid algebras that is semilinear along the coefficientwise
+map `MonoidAlgebra.mapRingHom G φ` is semilinear along `φ` itself, for the scalar actions of
+the coefficient rings on the two modules. -/
+theorem map_smul_along_mapRingHom (r : R) (x : X) : f (r • x) = φ r • f x := by
+  rw [← algebraMap_smul R[G] r x, f.map_smulₛₗ, MonoidAlgebra.coe_algebraMap,
+    Function.comp_apply, MonoidAlgebra.mapRingHom_single, Algebra.algebraMap_self,
+    RingHom.id_apply]
+  exact algebraMap_smul S[G] (φ r) (f x)
+
+end Semilinear
 
 end MonoidAlgebra
 

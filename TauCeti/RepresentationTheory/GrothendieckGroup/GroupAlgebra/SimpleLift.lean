@@ -11,11 +11,11 @@ public import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.Reduct
 import TauCeti.RepresentationTheory.Subrepresentation
 
 /-!
-# Simple modules over a group with a normal `p`-subgroup of index prime to `p`
+# Simple modules over a group with a finite normal `p`-subgroup of index prime to `p`
 
 Let `O` be a complete discrete valuation ring, with residue field `k` of
 characteristic `p` and fraction field `K`, let `E` be a group and let `Q` be
-a normal `p`-subgroup of `E` whose index is prime to `p`. The class in
+a finite normal `p`-subgroup of `E` whose index is prime to `p`. The class in
 `G₀(k[E])` of every simple `k[E]`-module is the reduction class of a
 representation of `E` on a free `O`-module of finite rank whose generic
 fibre is simple over `K[E]`.
@@ -46,9 +46,10 @@ open scoped MonoidAlgebra
 
 universe u
 
-/-- **A simple module over a group with a normal `p`-subgroup of index prime to `p` lifts.** Let
+/-- **A simple module over a group with a finite normal `p`-subgroup of index prime to `p`
+lifts.** Let
 `O` be a complete discrete valuation ring, with residue field `k` of
-characteristic `p` and fraction field `K`, and let `Q` be a normal `p`-subgroup of a group
+characteristic `p` and fraction field `K`, and let `Q` be a finite normal `p`-subgroup of a group
 `E` with index prime to `p`. Then every simple `k[E]`-module `S` has the class in `G₀(k[E])` of
 the reduction of a representation `ρ` of `E` on a free `O`-module `W` of finite rank whose generic
 fibre `K ⊗_O W` is a simple `K[E]`-module. -/

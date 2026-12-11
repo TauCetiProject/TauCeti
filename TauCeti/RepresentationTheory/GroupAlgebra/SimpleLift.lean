@@ -67,22 +67,6 @@ variable {O : Type u} [CommRing O] [IsLocalRing O] {H : Type u} [Monoid H]
   [IsScalarTower (IsLocalRing.ResidueField O) (IsLocalRing.ResidueField O)[H] T]
   (f : X →ₛₗ[MonoidAlgebra.mapRingHom H (IsLocalRing.residue O)] T)
 
-/-- A reduction map is semilinear along the residue map `O → k`. -/
-private theorem map_smul_residue (r : O) (x : X) :
-    f (r • x) = IsLocalRing.residue O r • f x := by
-  rw [← algebraMap_smul O[H] r x, f.map_smulₛₗ, MonoidAlgebra.coe_algebraMap,
-    Function.comp_apply, MonoidAlgebra.mapRingHom_single, Algebra.algebraMap_self,
-    RingHom.id_apply]
-  exact algebraMap_smul (IsLocalRing.ResidueField O)[H] (IsLocalRing.residue O r) (f x)
-
-omit [Module O X] [IsScalarTower O O[H] X] [Module (IsLocalRing.ResidueField O) T]
-  [IsScalarTower (IsLocalRing.ResidueField O) (IsLocalRing.ResidueField O)[H] T] in
-/-- A reduction map is equivariant. -/
-private theorem map_single_one_smul (g : H) (x : X) :
-    f (MonoidAlgebra.single g (1 : O) • x) =
-      MonoidAlgebra.single g (1 : IsLocalRing.ResidueField O) • f x := by
-  rw [f.map_smulₛₗ, MonoidAlgebra.mapRingHom_single, map_one]
-
 variable {f} {ϖ : O} (hf : Function.Surjective f)
   (hfker : ∀ x, f x = 0 ↔ x ∈ Ideal.span {ϖ} • (⊤ : Submodule O X))
 
@@ -105,53 +89,25 @@ private theorem le_or_sup_eq_top_of_reduction [IsSimpleModule (IsLocalRing.Resid
           smul_mem' := by
             rintro a _ ⟨x, hx, rfl⟩
             obtain ⟨r, rfl⟩ := IsLocalRing.residue_surjective a
-            exact ⟨r • x, L.smul_mem r hx, map_smul_residue f r x⟩ }
+            exact ⟨r • x, L.smul_mem r hx,
+              TauCeti.MonoidAlgebra.map_smul_along_mapRingHom _ f r x⟩ }
       apply_mem_toSubmodule := by
         rintro g _ ⟨x, hx, rfl⟩
-        exact ⟨_, hL g x hx, map_single_one_smul f g x⟩ }
+        exact ⟨_, hL g x hx, TauCeti.map_single_one_smul f g x⟩ }
   have hT := (TauCeti.Representation.isIrreducible_ofModule'_iff
     (k := IsLocalRing.ResidueField O) (G := H) T).mpr inferInstance
   rcases hT.eq_bot_or_eq_top M with h0 | h1
   · refine Or.inl fun x hx ↦ (hfker x).mp ?_
     have hxM : f x ∈ M := ⟨x, hx, rfl⟩
     rw [h0] at hxM
-    exact (Submodule.mem_bot _).mp hxM
+    exact Subrepresentation.mem_bot.mp hxM
   · refine Or.inr (eq_top_iff.mpr fun x _ ↦ ?_)
     have hxM : f x ∈ M := by
       rw [h1]
-      exact Submodule.mem_top
+      exact Subrepresentation.mem_top
     obtain ⟨l, hl, hlx⟩ : f x ∈ f '' L := hxM
     exact Submodule.mem_sup.mpr ⟨l, hl, x - l,
       (hfker _).mp (by rw [map_sub, hlx, sub_self]), add_sub_cancel l x⟩
-
-include hf hfker in
-/-- **The reduction of the lattice is `T`.** The base change `k ⊗_O X` of the representation read
-off `X` is equivalent to the representation read off `T`, through the map
-`a ⊗ x ↦ a • f x`. -/
-private noncomputable def baseChangeEquivOfReduction (hϖ : ϖ ∈ IsLocalRing.maximalIdeal O) :
-    (Representation.baseChange (IsLocalRing.ResidueField O)
-      (Representation.ofModule' (k := O) (G := H) X)).Equiv
-      (Representation.ofModule' (k := IsLocalRing.ResidueField O) (G := H) T) :=
-  letI : Module O T := Module.compHom T (algebraMap O (IsLocalRing.ResidueField O))
-  haveI : IsScalarTower O (IsLocalRing.ResidueField O) T := IsScalarTower.of_compHom _ _ _
-  let fO : X →ₗ[O] T :=
-    { toFun := f, map_add' := map_add f, map_smul' := map_smul_residue f }
-  have hfO := (LinearMap.isIntertwiningMap_liftBaseChange_iff
-    (Representation.ofModule' (k := O) (G := H) X)
-    (Representation.ofModule' (k := IsLocalRing.ResidueField O) (G := H) T) fO).mpr
-    fun g x ↦ map_single_one_smul f g x
-  .mk (LinearEquiv.ofBijective (fO.liftBaseChange _) ⟨(injective_iff_map_eq_zero _).mpr
-    fun z hz ↦ by
-      obtain ⟨x, rfl⟩ := TensorProduct.mk_surjective _ _ _ IsLocalRing.residue_surjective z
-      rw [TensorProduct.mk_apply, LinearMap.liftBaseChange_tmul, one_smul] at hz
-      obtain ⟨y, rfl⟩ := Submodule.mem_span_singleton_smul_top_iff.mp ((hfker x).mp hz)
-      rw [TensorProduct.mk_apply, ← TensorProduct.smul_tmul, Algebra.smul_def, mul_one,
-        IsLocalRing.ResidueField.algebraMap_eq, (IsLocalRing.residue_eq_zero_iff ϖ).mpr hϖ,
-        TensorProduct.zero_tmul],
-    fun t ↦ by
-      obtain ⟨x, rfl⟩ := hf t
-      exact ⟨1 ⊗ₜ x, by rw [LinearMap.liftBaseChange_tmul, one_smul]; rfl⟩⟩)
-    fun g ↦ LinearMap.ext (hfO.isIntertwining g)
 
 end Reduction
 
@@ -201,8 +157,9 @@ theorem exists_representation_and_baseChange_isSimpleModule_and_nonempty_linearE
   · rw [← Representation.irreducible_iff_isSimpleModule_asModule]
     exact Representation.isIrreducible_baseChange_fractionRing _ hϖ
       (le_or_sup_eq_top_of_reduction hfker')
-  · exact (TauCeti.Representation.asModuleLinearEquivOfEquiv (baseChangeEquivOfReduction hf hfker'
-      ((IsLocalRing.mem_maximalIdeal ϖ).mpr hϖ.not_isUnit))).trans
+  · exact (TauCeti.Representation.asModuleLinearEquivOfEquiv
+      (TauCeti.baseChangeEquivOfReduction hf hfker'
+        ((IsLocalRing.mem_maximalIdeal ϖ).mpr hϖ.not_isUnit))).trans
       (TauCeti.Representation.ofModule'AsModuleEquiv T)
 
 end TauCeti
