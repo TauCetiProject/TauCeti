@@ -107,6 +107,18 @@ open CategoryTheory Bicategory
 
 variable {D E : DblCat.{u, v, w, x}} {F : D ⟶ E} {G : E ⟶ D}
 
+private theorem looseArrow_conj_eq {A B : DblCat.{u, v, w, x}}
+    {H₁ H₂ : A ⟶ B} {K₁ K₂ : looseArrow.obj A ⟶ looseArrow.obj B}
+    {e₁ : looseArrow.map H₁ ≅ K₁} {e₂ : looseArrow.map H₂ ≅ K₂}
+    (h₁ : looseArrow.map H₁ = K₁) (h₂ : looseArrow.map H₂ = K₂)
+    (he₁ : e₁ = eqToIso h₁) (he₂ : e₂ = eqToIso h₂)
+    (τ : H₁ ⟶ H₂) (α : K₁ ⟶ K₂)
+    (h : τ.toPrelaxTightTrans.toLooseArrowNatTrans ≍ α.toNatTrans) :
+    looseArrow.map₂ τ = e₁.hom ≫ α ≫ e₂.inv := by
+  subst he₁ he₂
+  rw [eqToIso.hom, eqToIso.inv, conj_eqToHom_iff_heq']
+  exact (Cat.Hom₂.heq_iff_toNatTrans_heq h₁ h₂).mpr (by rwa [looseArrow_map₂_toNatTrans])
+
 /-- Construct an adjunction of double categories from tight unit and counit transformations
 whose loose-arrow natural transformations are the unit and counit of an ordinary adjunction. -/
 def adjunctionOfLooseArrow (η : 𝟙 D ⟶ F ≫ G) (ε : G ≫ F ⟶ 𝟙 E)
@@ -115,24 +127,16 @@ def adjunctionOfLooseArrow (η : 𝟙 D ⟶ F ≫ G) (ε : G ≫ F ⟶ 𝟙 E)
     (hε : ε.toPrelaxTightTrans.toLooseArrowNatTrans = adj.counit) :
     Bicategory.Adjunction F G :=
   looseArrow.toPseudofunctor.adjunctionOfMap η ε adj.toCat
-    (by
-      rw [StrictlyUnitaryPseudofunctor.mapId_eq_eqToIso,
-        StrictPseudofunctor.mapComp_eq_eqToIso, eqToIso.hom, eqToIso.inv,
-        conj_eqToHom_iff_heq']
-      refine (Cat.Hom₂.heq_iff_toNatTrans_heq (looseArrow.map_id D)
-        (looseArrow.map_comp F G)).mpr ?_
-      rw [looseArrow_map₂_toNatTrans]
-      dsimp only [CategoryTheory.Adjunction.toCat]
-      exact heq_of_eq hη)
-    (by
-      rw [StrictlyUnitaryPseudofunctor.mapId_eq_eqToIso,
-        StrictPseudofunctor.mapComp_eq_eqToIso, eqToIso.hom, eqToIso.inv,
-        conj_eqToHom_iff_heq']
-      refine (Cat.Hom₂.heq_iff_toNatTrans_heq (looseArrow.map_comp G F)
-        (looseArrow.map_id E)).mpr ?_
-      rw [looseArrow_map₂_toNatTrans]
-      dsimp only [CategoryTheory.Adjunction.toCat]
-      exact heq_of_eq hε)
+    (looseArrow_conj_eq (looseArrow.map_id D) (looseArrow.map_comp F G)
+      (looseArrow.mapId_eq_eqToIso D) (looseArrow.mapComp_eq_eqToIso F G) η adj.toCat.unit
+      (by
+        rw [← CategoryTheory.Adjunction.ofCat_unit, CategoryTheory.Adjunction.ofCat_toCat]
+        exact heq_of_eq hη))
+    (looseArrow_conj_eq (looseArrow.map_comp G F) (looseArrow.map_id E)
+      (looseArrow.mapComp_eq_eqToIso G F) (looseArrow.mapId_eq_eqToIso E) ε adj.toCat.counit
+      (by
+        rw [← CategoryTheory.Adjunction.ofCat_counit, CategoryTheory.Adjunction.ofCat_toCat]
+        exact heq_of_eq hε))
 
 @[simp]
 theorem adjunctionOfLooseArrow_unit (η : 𝟙 D ⟶ F ≫ G) (ε : G ≫ F ⟶ 𝟙 E)
@@ -199,9 +203,9 @@ theorem ext {A B : AdjunctionData F G} (hu : A.unit = B.unit) :
       ((congrArg (fun η ↦ η.toPrelaxTightTrans.toLooseArrowNatTrans) hu).trans
         B.unit_looseArrow))
   have hc : A.counit = B.counit := by
-    apply LaxTightTrans.ext_toPrelax
-    apply (PrelaxTightTrans.mapLooseArrowFunctor E E).map_injective
-    rw [PrelaxTightTrans.mapLooseArrowFunctor_map, PrelaxTightTrans.mapLooseArrowFunctor_map]
+    apply (DblCat.looseArrow.mapFunctor E E).map_injective
+    apply Cat.Hom₂.ext
+    simp only [PrelaxFunctor.mapFunctor_map, looseArrow_map₂_toNatTrans]
     exact A.counit_looseArrow.trans
       ((congrArg CategoryTheory.Adjunction.counit hl).trans B.counit_looseArrow.symm)
   cases A
