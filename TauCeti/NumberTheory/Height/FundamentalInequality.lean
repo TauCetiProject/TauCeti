@@ -38,6 +38,8 @@ can only increase it. At a single place the two bounds read
   halves of the fundamental inequality.
 * `NumberField.one_le_prod_apply_of_forall_le_one`: the product over all infinite places and a
   finite set of finite places is at least one for a nonzero element integral outside that set.
+* `NumberField.log_abs_norm_le_logHeight₁` and `NumberField.abs_log_abs_norm_le_logHeight₁`:
+  `log |N_{K/ℚ}(x)|` and its absolute value are at most the relative height `logHeight₁ x`.
 * `NumberField.prod_max_apply_one_le_mulHeight₁`: the upper bound with every local factor
   truncated to `max |x|_v 1`.
 * `NumberField.prod_min_one_apply_eq_inv_mulHeight₁`: over all places the truncated local factors
@@ -126,6 +128,32 @@ theorem one_le_prod_apply_of_forall_le_one {x : K} (hx : x ≠ 0)
     (Finset.finprod_le_prod_of_le_one₀ Sfin (FinitePlace.hasFiniteMulSupport hx)
       (fun v ↦ apply_nonneg v x) h)
     (Finset.prod_nonneg fun v _ ↦ pow_nonneg (apply_nonneg v x) _)
+
+/-! ### The norm -/
+
+/-- The logarithm of the absolute norm `|N_{K/ℚ}(x)|` is at most `logHeight₁ x`, the logarithmic
+height of `x` relative to `K` (not divided by `[K : ℚ]`). This is the upper bound over all
+infinite places and no finite place. For `x = 0` both sides are `0`. -/
+theorem log_abs_norm_le_logHeight₁ (x : K) :
+    Real.log |(Algebra.norm ℚ x : ℝ)| ≤ logHeight₁ x := by
+  have h := prod_apply_le_mulHeight₁ Finset.univ ∅ x
+  rw [Finset.prod_empty, mul_one, InfinitePlace.prod_eq_abs_norm, Rat.cast_abs] at h
+  rw [logHeight₁_eq_log_mulHeight₁,
+    ← Real.posLog_eq_log ((one_le_mulHeight₁ x).trans (le_abs_self _))]
+  calc Real.log |(Algebra.norm ℚ x : ℝ)| ≤ Real.posLog |(Algebra.norm ℚ x : ℝ)| := by
+        rw [Real.posLog_apply]
+        exact le_max_right _ _
+    _ ≤ Real.posLog (mulHeight₁ x) :=
+        Real.posLog_le_posLog (neg_one_lt_zero.le.trans (abs_nonneg _)) h
+
+/-- The absolute value of `log |N_{K/ℚ}(x)|` is at most `logHeight₁ x`, the logarithmic height
+of `x` relative to `K` (not divided by `[K : ℚ]`). The lower bound is
+`NumberField.log_abs_norm_le_logHeight₁` for `x⁻¹`. -/
+theorem abs_log_abs_norm_le_logHeight₁ (x : K) :
+    |Real.log (|(Algebra.norm ℚ x : ℝ)|)| ≤ logHeight₁ x := by
+  refine abs_le.mpr ⟨neg_le.mp ?_, log_abs_norm_le_logHeight₁ x⟩
+  simpa only [Algebra.norm_inv, Rat.cast_inv, abs_inv, Real.log_inv, logHeight₁_inv] using
+    log_abs_norm_le_logHeight₁ x⁻¹
 
 /-! ### The truncated product -/
 
