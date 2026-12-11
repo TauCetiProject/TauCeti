@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Frobenius.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.SimplyConnected
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.LieAlgebra.DiagramAutomorphism.Root.Subgroup
 public import TauCeti.LinearAlgebra.Basis.DiagonalTorus.CharacterMap
+import TauCeti.Algebra.Group.End
 
 /-!
 # Pinned graph automorphisms of Chevalley points
@@ -17,7 +18,9 @@ Every numbered diagram symmetry acts on the points of the simply connected Cheva
 scheme over every commutative ring. The action preserves the positive and negative simple-root
 parameters, retains the Chevalley signs at general roots, and relabels fundamental-weight torus
 coordinates by the inverse permutation. It is natural in the value ring, so commutes with field
-maps and Frobenius.
+maps and Frobenius. Consequently, for `σ ^ r = 1` the `r`-th power of the graph–Frobenius map
+`γ_σ ∘ Frob_{p ^ k}` is `Frob_{p ^ (k * r)}` (`chevalleyGraphAut_comp_frobenius_pow`), and the
+graph–Frobenius maps are natural in the value ring (`map_comp_chevalleyGraphAut_comp_frobenius`).
 
 `chevalleyGraphAut` uses the independently constructed full-weight lattice symmetry
 `scToralDiagramAutPoints`. The proved equality
@@ -330,6 +333,47 @@ theorem chevalleyGraphAut_comp_frobenius (hσ : σ ∈ t.diagramSymmetry) (p k :
     (t.chevalleyGraphAut ht hσ A).toMonoidHom.comp ((t.scChevalleyDatum ht).frobenius p k A) =
       ((t.scChevalleyDatum ht).frobenius p k A).comp (t.chevalleyGraphAut ht hσ A).toMonoidHom :=
   MonoidHom.ext (t.chevalleyGraphAut_frobenius ht hσ p k A)
+
+/-- **A power of the graph–Frobenius map is a Frobenius.** If `σ ^ r = 1`, the `r`-th power of
+`γ_σ ∘ Frob_{p ^ k}` is `Frob_{p ^ (k * r)}`, because the two factors commute. -/
+-- Select composition, rather than pointwise operations on bundled homomorphisms.
+theorem chevalleyGraphAut_comp_frobenius_pow (hσ : σ ∈ t.diagramSymmetry) (p k : ℕ) (A : Type v)
+    [CommRing A] [ExpChar A p] {r : ℕ} (hr : σ ^ r = 1) :
+    (show _root_.Monoid.End ((t.scChevalleyDatum ht).points A) from
+        (t.chevalleyGraphAut ht hσ A : _ →* _).comp
+          ((t.scChevalleyDatum ht).frobenius p k A)) ^ r =
+      (t.scChevalleyDatum ht).frobenius p (k * r) A := by
+  have hγ : (⇑(t.chevalleyGraphAut ht hσ A))^[r] = id := by
+    rw [← FunLike.coe_pow_eq_iterate, t.chevalleyGraphAut_pow_eq_one ht hσ A hr, MulAut.coe_one]
+  refine MonoidHom.ext fun g => ?_
+  -- Powers in the endomorphism monoid are iterates, on both sides.
+  rw [← (t.scChevalleyDatum ht).frobenius_pow p k A r]
+  refine (congrFun (_root_.Monoid.End.coe_pow _ _ r) g).trans
+    (Eq.trans ?_ (congrFun (_root_.Monoid.End.coe_pow _ _ r) g).symm)
+  -- The one definitional step, forced by the statement: `Monoid.End G` unfolds to `G →* G`, so
+  -- the two endomorphisms coerce to the functions `γ_σ ∘ Frob` (by `MonoidHom.coe_comp` and
+  -- `MonoidHom.coe_coe`) and `Frob`.
+  change (⇑(t.chevalleyGraphAut ht hσ A) ∘ ⇑((t.scChevalleyDatum ht).frobenius p k A))^[r] g =
+    (⇑((t.scChevalleyDatum ht).frobenius p k A))^[r] g
+  rw [Function.Commute.comp_iterate (t.chevalleyGraphAut_frobenius ht hσ p k A), hγ,
+    Function.id_comp]
+
+/-- A homomorphism of value rings intertwines the graph–Frobenius maps `γ_σ ∘ Frob_{p ^ k}` of
+the two point groups. -/
+theorem map_comp_chevalleyGraphAut_comp_frobenius (hσ : σ ∈ t.diagramSymmetry) {p k : ℕ}
+    {A : Type v} {B : Type v'} [CommRing A] [CommRing B] [ExpChar A p] [ExpChar B p]
+    (f : A →+* B) :
+    (((t.scChevalleyDatum ht).pointsPresentation A).map
+        ((t.scChevalleyDatum ht).pointsPresentation B) f).comp
+      ((t.chevalleyGraphAut ht hσ A : _ →* _).comp
+        ((t.scChevalleyDatum ht).frobenius p k A)) =
+    ((t.chevalleyGraphAut ht hσ B : _ →* _).comp
+        ((t.scChevalleyDatum ht).frobenius p k B)).comp
+      (((t.scChevalleyDatum ht).pointsPresentation A).map
+        ((t.scChevalleyDatum ht).pointsPresentation B) f) := by
+  refine MonoidHom.ext fun g => ?_
+  simp only [MonoidHom.comp_apply, MonoidHom.coe_ofClass]
+  rw [map_chevalleyGraphAut, ChevalleyDatum.map_frobenius]
 
 end
 

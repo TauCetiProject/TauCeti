@@ -114,6 +114,19 @@ theorem IsTotallyPositive.map {L : Type*} [Field L] (f : K →+* L) {x : K}
   rw [InfinitePlace.embedding_of_isReal_comap] at h
   simpa only [RingHom.comp_apply] using h
 
+/-- An element whose image in an algebraic extension `L` has positive real part at every infinite
+place of `L` is totally positive: every real place lies below a place of `L`, whose embedding
+extends its real embedding. -/
+theorem IsTotallyPositive.of_forall_re_pos {L : Type*} [Field L] [Algebra K L]
+    [Algebra.IsAlgebraic K L] {x : K}
+    (hx : ∀ v : InfinitePlace L, 0 < (v.embedding (algebraMap K L x)).re) :
+    IsTotallyPositive x := by
+  refine isTotallyPositive_iff.2 fun w hw ↦ ?_
+  obtain ⟨v, rfl⟩ := InfinitePlace.comap_surjective (k := K) (K := L) w
+  rw [← Complex.ofReal_re (embedding_of_isReal hw x), embedding_of_isReal_apply,
+    InfinitePlace.comap_embedding_of_isReal _ hw, RingHom.comp_apply]
+  exact hx v
+
 /-- Totally positive elements are closed under multiplication: a product of positives is positive at
 each real place. -/
 theorem IsTotallyPositive.mul {x y : K} (hx : IsTotallyPositive x) (hy : IsTotallyPositive y) :

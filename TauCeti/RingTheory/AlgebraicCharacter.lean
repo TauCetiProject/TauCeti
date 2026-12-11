@@ -124,6 +124,22 @@ theorem algebraicCharacter_neg (k : (K →ₐ[F] E) → ℤ) :
   ext x
   simp [algebraicCharacter_apply, zpow_neg, Finset.prod_inv_distrib]
 
+/-- An automorphism `σ` of `E` carries the algebraic character with exponents `k` to the one with
+exponents `τ ↦ k (σ⁻¹ ∘ τ)`. -/
+@[simp]
+theorem unitsMap_comp_algebraicCharacter (k : (K →ₐ[F] E) → ℤ) (σ : E ≃ₐ[F] E) :
+    (Units.map (σ : E →* E)).comp (algebraicCharacter F K E k) =
+      algebraicCharacter F K E fun τ ↦ k ((σ.symm : E →ₐ[F] E).comp τ) := by
+  -- Reindex by composing the algebra maps with `σ`.
+  let e := AlgEquiv.arrowCongr (AlgEquiv.refl : K ≃ₐ[F] K) σ
+  have he (τ : K →ₐ[F] E) : (σ.symm : E →ₐ[F] E).comp (e τ) = τ :=
+    AlgHom.ext fun _ ↦ by simp [e, AlgEquiv.arrowCongr_apply]
+  refine MonoidHom.ext fun x ↦ ?_
+  simp only [MonoidHom.comp_apply, algebraicCharacter_apply, map_prod, map_zpow]
+  refine Fintype.prod_equiv e _ _ fun τ ↦ ?_
+  rw [he τ]
+  exact congrArg (· ^ k τ) (Units.ext (by simp [e, AlgEquiv.arrowCongr_apply]))
+
 /-- Subtracting exponents divides algebraic characters. -/
 @[simp]
 theorem algebraicCharacter_sub (k l : (K →ₐ[F] E) → ℤ) :

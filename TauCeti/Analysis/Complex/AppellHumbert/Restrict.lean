@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.AppellHumbert.Positive
-public import TauCeti.Analysis.Complex.AppellHumbert.Translation
+public import TauCeti.Analysis.Complex.AppellHumbert.Pullback
 
 /-!
 # Restriction of Appell–Humbert data to a subgroup
@@ -69,6 +69,17 @@ theorem form_restrict : (D.restrict h).form = D.form := (rfl)
 @[simp]
 theorem semichar_restrict_apply (l : L) :
     (D.restrict h).semichar l = D.semichar (Submodule.inclusion h l) := (rfl)
+
+/-- Restriction to a subgroup is pullback along the identity map of the ambient space. -/
+theorem restrict_eq_pullback : D.restrict h = D.pullback (ContinuousLinearMap.id ℂ V) (by
+    intro x hx
+    rw [ContinuousLinearMap.id_apply]
+    exact h hx) := by
+  apply AppellHumbertData.ext
+  · simp only [form_restrict, form_pullback, ContinuousLinearMap.pullbackForm_id]
+  · funext l
+    simp only [semichar_restrict_apply, semichar_pullback, ContinuousLinearMap.id_apply]
+    exact congrArg D.semichar (Subtype.ext (Submodule.coe_inclusion h l))
 
 /-- Restricting a datum to its own subgroup does nothing. -/
 @[simp]

@@ -8,6 +8,8 @@ module
 public import TauCeti.Algebra.Cluster.IceQuiver.Weighted
 public import TauCeti.Data.Matrix.ExtendByZero
 
+import Mathlib.Tactic.Ring
+
 /-!
 # Amalgamation of weighted ice quivers
 
@@ -21,6 +23,9 @@ factors. Its full matrix is the sum of the whole factor matrices extended by zer
 matrix is integral in every mutable row and column, so `WeightedIceQuiver.ofFullMatrix` gives a
 weighted ice quiver. Its extended exchange-matrix columns are precisely the corresponding
 factor columns extended by zero. Neither the vertex sets nor the mutable sets need be finite.
+
+Mutation at a mutable vertex commutes with amalgamation of the family with the corresponding
+factor mutated (`WeightedIceQuiver.mutation_amalgamate`).
 
 This is the weighted quiver amalgamation of Fock and Goncharov, *Cluster X-varieties,
 amalgamation, and Poisson–Lie groups*, §2.2.
@@ -232,6 +237,86 @@ theorem amalgamate_matrix_of_notMem_range {j : J} (a : A)
 theorem amalgamate_symmetrizer (a : A) (k : K a) :
     (amalgamate row e hd q s hs hw).symmetrizer ⟨a, k⟩ = (q a).symmetrizer k := by
   rw [amalgamate, ofFullMatrix_symmetrizer, amalgamateRow_apply, hw, weight_row]
+
+omit hd hs hw in
+private theorem sum_update_extendByZero_apply [DecidableEq A]
+    (a : A) [DecidableEq (I a)] (k : K a) (i j : J) :
+    (∑ b, (Function.update q a ((q a).mutation k) b).fullMatrix.extendByZero (e b) (e b) i j) =
+      (∑ b, (q b).fullMatrix.extendByZero (e b) (e b) i j) -
+        (q a).fullMatrix.extendByZero (e a) (e a) i j +
+        ((q a).mutation k).fullMatrix.extendByZero (e a) (e a) i j := by
+  classical
+  let f (b : A) := (q b).fullMatrix.extendByZero (e b) (e b) i j
+  let m := ((q a).mutation k).fullMatrix.extendByZero (e a) (e a) i j
+  have hup (b : A) :
+      (Function.update q a ((q a).mutation k) b).fullMatrix.extendByZero (e b) (e b) i j =
+        Function.update f a m b := by
+    by_cases h : b = a
+    · subst b
+      rw [Function.update_self, Function.update_self]
+    · rw [Function.update_of_ne h, Function.update_of_ne h]
+  rw [Finset.sum_congr rfl (fun b _ ↦ hup b), Finset.sum_update_of_mem (Finset.mem_univ a),
+    Finset.sdiff_singleton_eq_erase, ← Finset.add_sum_erase
+      (f := fun b ↦ (q b).fullMatrix.extendByZero (e b) (e b) i j) _ (Finset.mem_univ a)]
+  dsimp only [f, m]
+  ring
+
+private theorem fullMatrix_mutation_amalgamate_apply [DecidableEq J] [DecidableEq A]
+    (a : A) [DecidableEq (I a)] (k : K a) (i j : J) :
+    ((amalgamate row e hd q s hs hw).mutation ⟨a, k⟩).fullMatrix i j =
+      (amalgamate row e hd (Function.update q a ((q a).mutation k)) s hs
+        (fun b i ↦ by
+          by_cases hb : b = a
+          · subst hb; simp [hw]
+          · simp [Function.update_of_ne hb, hw])).fullMatrix i j := by
+  classical
+  have hsum_eq := sum_update_extendByZero_apply row e q a k i j
+  have hcol := sum_extendByZero_apply_col row e hd q i a k
+  have hrow := sum_extendByZero_apply_row row e hd q a k j
+  simp only [fullMatrix_mutation_apply, amalgamateRow_apply, fullMatrix_amalgamate,
+    Matrix.sum_apply] at hcol hrow ⊢
+  rw [hsum_eq, hcol, hrow]
+  by_cases hi : i = e a (row a k) ∨ j = e a (row a k)
+  · simp only [hi, ↓reduceIte]
+    rcases hi with rfl | rfl
+    · rw [hrow]
+      by_cases hj : j ∈ Set.range (e a)
+      · obtain ⟨j, rfl⟩ := hj
+        simp only [Matrix.extendByZero_apply, fullMatrix_mutation_apply_row]
+        ring
+      · simp [Matrix.extendByZero_apply_of_notMem_range_right _ _ _ _ hj]
+    · rw [hcol]
+      by_cases hi' : i ∈ Set.range (e a)
+      · obtain ⟨i, rfl⟩ := hi'
+        simp only [Matrix.extendByZero_apply, fullMatrix_mutation_apply_col]
+        ring
+      · simp [Matrix.extendByZero_apply_of_notMem_range_left _ _ _ hi']
+  · simp only [hi, ↓reduceIte]
+    push Not at hi
+    by_cases hi' : i ∈ Set.range (e a) <;> by_cases hj' : j ∈ Set.range (e a)
+    · obtain ⟨i₀, rfl⟩ := hi'
+      obtain ⟨j₀, rfl⟩ := hj'
+      simp only [Matrix.extendByZero_apply, fullMatrix_mutation_apply_of_ne (q a) k
+        (fun h ↦ hi.1 (congrArg (e a) h)) (fun h ↦ hi.2 (congrArg (e a) h))]
+      ring
+    · simp [Matrix.extendByZero_apply_of_notMem_range_right _ _ _ _ hj']
+    · simp [Matrix.extendByZero_apply_of_notMem_range_left _ _ _ hi']
+    · simp [Matrix.extendByZero_apply_of_notMem_range_left _ _ _ hi']
+
+/-- Mutation at a mutable vertex of one amalgamated factor mutates only that factor and leaves
+every other factor unchanged. -/
+@[simp]
+theorem mutation_amalgamate [DecidableEq J] [DecidableEq A] (a : A) [DecidableEq (I a)]
+    (k : K a) :
+    (amalgamate row e hd q s hs hw).mutation ⟨a, k⟩ =
+      amalgamate row e hd (Function.update q a ((q a).mutation k)) s hs
+        (fun b i ↦ by
+          by_cases hb : b = a
+          · subst hb; simp [hw]
+          · simp [Function.update_of_ne hb, hw]) :=
+  ext_weight_fullMatrix (by simp) (by
+    ext i j
+    exact fullMatrix_mutation_amalgamate_apply row e hd q s hs hw a k i j)
 
 end Finite
 

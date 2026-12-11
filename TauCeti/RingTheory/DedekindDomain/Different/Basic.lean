@@ -21,7 +21,9 @@ extension. The trace criterion `TauCeti.dvd_differentIdeal_iff_forall_intTrace_m
 `I * Q = p · B` divides the different ideal of an extension of Dedekind domains; as the integral
 trace is nonzero for separable fraction fields (`TauCeti.intTrace_ne_zero`), it is surjective when
 the different ideal is the unit ideal (`TauCeti.intTrace_surjective_of_differentIdeal_eq_top`).
-The automorphisms of `L / K` preserve the different and the codifferent as fractional ideals of `L`.
+The codifferent, the inverse of the different as a fractional ideal of `L`, is elementwise the
+trace dual of `S` (`TauCeti.mem_inv_coeIdeal_differentIdeal_iff`). The automorphisms of `L / K`
+preserve the different and the codifferent as fractional ideals of `L`.
 The multiplicity lemmas express divisibility by powers of an ideal and Dedekind's universal
 `e - 1` bound as bounds on the different exponent.
 For finite separable fraction-field extensions, the different is nonzero. When it is principal,
@@ -277,14 +279,21 @@ theorem _root_.AlgEquiv.apply_mem_coeIdeal_differentIdeal_iff [IsDedekindDomain 
   exact (FractionalIdeal.mem_coeIdeal _).mpr ⟨galRestrict R K L S τ r,
     galRestrict_apply_mem_differentIdeal_iff.mpr hr, algebraMap_galRestrict_apply R τ r⟩
 
+/-- **The codifferent is the trace dual of `S`**: an element of `L` lies in the inverse of the
+different ideal, as a fractional ideal of `L`, exactly when it lies in the trace dual of `S`. -/
+theorem mem_inv_coeIdeal_differentIdeal_iff [IsDedekindDomain S] [IsTorsionFree R S] {x : L} :
+    x ∈ (differentIdeal R S : FractionalIdeal S⁰ L)⁻¹ ↔
+      x ∈ Submodule.traceDual R K (1 : Submodule S L) := by
+  rw [coeIdeal_differentIdeal R K L S, inv_inv, ← FractionalIdeal.mem_coeToSubmodule,
+    FractionalIdeal.coeToSubmodule_dual_one]
+
 /-- An automorphism of `L / K` preserves the codifferent of `S / R`, the inverse of the different
 ideal as a fractional ideal of `L`. -/
 theorem _root_.AlgEquiv.apply_mem_inv_coeIdeal_differentIdeal_iff [IsDedekindDomain S]
     [IsTorsionFree R S] (σ : Gal(L/K)) {x : L} :
     σ x ∈ (differentIdeal R S : FractionalIdeal S⁰ L)⁻¹ ↔
       x ∈ (differentIdeal R S : FractionalIdeal S⁰ L)⁻¹ := by
-  rw [coeIdeal_differentIdeal R K L S, inv_inv, ← FractionalIdeal.mem_coeToSubmodule,
-    ← FractionalIdeal.mem_coeToSubmodule, FractionalIdeal.coeToSubmodule_dual_one]
+  rw [mem_inv_coeIdeal_differentIdeal_iff (K := K), mem_inv_coeIdeal_differentIdeal_iff (K := K)]
   exact apply_mem_traceDual_one_iff
 
 section Extension

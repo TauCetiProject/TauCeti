@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Function.L2Space
+public import Mathlib.MeasureTheory.Measure.Support
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
+import TauCeti.MeasureTheory.Function.EssSup.Basic
 import TauCeti.MeasureTheory.Function.Lp.Integral.Functional
 import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
@@ -42,7 +44,9 @@ the bound `‖T ∘ Φ‖_{L^q L^s} ≤ K ‖Φ‖_{L^q L^r}` for a continuous m
 (`MeasureTheory.eLpNorm_eLpNorm_apply_indicator`), and invariance under the reflection `b ↦ -b` of
 the parameter when `ρ` is invariant under negation (`ρ.IsNegInvariant`), as Lebesgue measure on the
 time line is (`MeasureTheory.AEStronglyMeasurable.eLpNorm_eLpNorm_comp_neg`); the latter reverses
-time in such estimates.
+time in such estimates. A family continuous at a point `b₀` of the support of `ρ` has
+`‖u b₀‖_{L^r} ≤ ‖u‖_{L^∞ L^r}` (`MeasureTheory.eLpNorm_le_eLpNorm_top_eLpNorm_of_continuousAt`),
+since the `L^r` norm is lower semicontinuous on `Lᵖ`.
 
 Finitely many families `B k i : β → Lᵖ(μ)`, `k ∈ s`, converging in `L^q_b L^r_x` to `U k` along a
 countably generated filter have a sum converging to `∑ k ∈ s, U k`, whose mixed norm is at most the
@@ -242,6 +246,21 @@ theorem eLpNorm_eLpNorm_apply_indicator {Y G : Type*} {mY : MeasurableSpace Y} {
     · rw [Set.indicator_of_notMem hb, Set.indicator_of_notMem hb, hT,
         eLpNorm_congr_ae (Lp.coeFn_zero _ _ _), eLpNorm_zero]
   rw [hind, eLpNorm_indicator_eq_eLpNorm_restrict hs]
+
+/-! ### Values at points of continuity -/
+
+/-- **Values at points of continuity are bounded by the `L^∞` mixed norm.** If `u : β → Lᵖ(μ)` is
+continuous at a point `b₀` of the support of `ρ`, then for every exponent `r` and every measure
+`ν ≪ μ`, `‖u b₀‖_{L^r(ν)} ≤ ‖u‖_{L^∞_b L^r_x}`, the mixed norm taken over `ρ`. For instance, the
+datum of an evolution that is continuous in `Lᵖ` at the initial time is bounded in every `L^r` by
+the `L^∞_t L^r_x` norm of the evolution. -/
+theorem eLpNorm_le_eLpNorm_top_eLpNorm_of_continuousAt [TopologicalSpace β] {ν : Measure X}
+    (hν : ν ≪ μ) {u : β → Lp F p μ} {b₀ : β} (hu : ContinuousAt u b₀) (hb₀ : b₀ ∈ ρ.support) :
+    eLpNorm (u b₀) r ν ≤ eLpNorm (fun b ↦ eLpNorm (u b) r ν) ∞ ρ := by
+  refine le_trans ?_ eLpNormEssSup_le_eLpNorm_top
+  simp only [eLpNormEssSup, eNorm_eq_self]
+  exact TauCeti.le_essSup_of_lowerSemicontinuousAt
+    (((TauCeti.lowerSemicontinuous_eLpNorm_Lp hν r).lowerSemicontinuousAt (u b₀)).comp hu) hb₀
 
 /-! ### Representatives of Bochner-space elements -/
 

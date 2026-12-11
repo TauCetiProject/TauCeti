@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
+import TauCeti.Analysis.SpecialFunctions.Log.ProdPowDvd
 
 /-!
 # Logarithmic budget for odd classes in theta-lift denominators
@@ -65,13 +66,7 @@ theorem sum_padicValNat_oddClassBound_mul_log_le {S : Finset Nat.Primes}
       rw [Nat.padicValNat_def, Nat.multiplicity_eq_factorization p.property]
       exact congrArg (fun q : ℕ ↦ (o.factorization q : ℝ) * log q)
         (Function.Embedding.subtype_apply (p := Nat.Prime) p).symm
-    _ ≤ ∑ p ∈ S.map (Function.Embedding.subtype Nat.Prime) ∪ o.factorization.support,
-        (o.factorization p : ℝ) * log p :=
-      Finset.sum_le_sum_of_subset_of_nonneg Finset.subset_union_left fun p _ _ ↦
-        mul_nonneg (Nat.cast_nonneg _) (log_natCast_nonneg p)
-    _ = log o := by
-      rw [log_nat_eq_sum_factorization, Finsupp.sum_of_support_subset _ Finset.subset_union_right _
-        (by simp)]
+    _ ≤ log o := o.sum_factorization_mul_log_le_log _
     _ ≤ log ((2 : ℝ) ^ (4 * (N + t + 3) ^ 27) * h) :=
       log_le_log (by exact_mod_cast ho₀) (by exact_mod_cast ho)
     _ ≤ x ^ 380 + x ^ 30 := by

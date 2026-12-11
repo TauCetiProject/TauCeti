@@ -34,6 +34,10 @@ already supplies the unit needed to cancel the mutated coordinate, so mutating t
 direction recovers the seed. Reversal of the selected polynomial matches its reflected
 coefficients with the original exchange terms one by one.
 
+Admitted mutations also lift back along injective local ambient algebra homomorphisms and along
+morphisms of coefficient systems (`IsMutation.exists_of_map_of_isLocalHom`,
+`IsMutation.exists_of_mapCoefficients`).
+
 ## References
 
 * A. Berenstein and A. Zelevinsky, *Quantum cluster algebras*, Advances in Mathematics
@@ -78,7 +82,8 @@ private theorem toMatrix_comp_latticeMutation (s : Seed c row u B) (k : K) :
   rw [LinearMap.BilinForm.toMatrix_comp Finsupp.basisSingleOne Finsupp.basisSingleOne]
   simp only [← formMatrix_def, toMatrix_latticeMutation, formMutation_def]
 
-private theorem mutation_form (h : s.IsMutation k t) :
+/-- The target form is the source form pulled back along the positive lattice mutation. -/
+theorem IsMutation.form_eq_comp_latticeMutation (h : s.IsMutation k t) :
     t.form = s.form.comp (latticeMutation row s.state.exchange.matrix k 1)
       (latticeMutation row s.state.exchange.matrix k 1) := by
   apply (LinearMap.BilinForm.toMatrix Finsupp.basisSingleOne).injective
@@ -94,7 +99,7 @@ private theorem comp_latticeMutation_apply_of_apply_eq_zero (s : Seed c row u B)
 
 private theorem mutation_form_off (h : s.IsMutation k t) {a b : I →₀ ℤ}
     (ha : a (row k) = 0) (hb : b (row k) = 0) : t.form a b = s.form a b := by
-  rw [mutation_form h]
+  rw [h.form_eq_comp_latticeMutation]
   exact comp_latticeMutation_apply_of_apply_eq_zero s k ha hb
 
 /-- Seed mutation fixes every normalized monomial whose exponent avoids the changed coordinate. -/
@@ -198,7 +203,7 @@ private theorem mutation_numerator_pair (h : s.IsMutation k t) {l : ℕ}
   have hn : (s.state.exchangeExponent k l + Finsupp.single (row k) 1 : I →₀ ℤ)
       (row k) = 0 := by
     simp
-  rw [mutation_form h, LinearMap.BilinForm.comp_apply,
+  rw [h.form_eq_comp_latticeMutation, LinearMap.BilinForm.comp_apply,
     latticeMutation_one_apply, latticeMutation_one_apply, hn, zero_smul, add_zero,
     Finsupp.single_eq_same, one_smul, negative_matrix]
   have he : Finsupp.single (row k) 1 +
@@ -499,5 +504,27 @@ theorem exists_isMutation_iff (s : Seed c row u B) (k : K) :
 theorem IsMutation.eq_mutation (h : s.IsMutation k t) :
     t = s.mutation k h.isUnit_exchangeElement :=
   h.eq (s.isMutation_mutation k _)
+
+/-- Under an injective local homomorphism, a mutation of the mapped seed lifts to a mutation
+of the source seed. -/
+theorem IsMutation.exists_of_map_of_isLocalHom {B' : Type*} [Semiring B'] [Algebra R B']
+    {f : B →ₐ[R] B'} {hf : Function.Injective f} [IsLocalHom f] {v : Seed c row u B'}
+    (h : (s.map f hf).IsMutation k v) :
+    ∃ t, t.map f hf = v ∧ s.IsMutation k t := by
+  have hu := h.isUnit_exchangeElement
+  rw [exchangeElement_map, isUnit_map_iff] at hu
+  exact ⟨s.mutation k hu, ((s.isMutation_mutation k hu).map f hf).eq h,
+    s.isMutation_mutation k hu⟩
+
+/-- A mutation of a seed transported along a morphism of coefficient systems lifts to a
+mutation of the source seed. -/
+theorem IsMutation.exists_of_mapCoefficients {𝕂' : Type*} [CommMonoidWithZero 𝕂']
+    {c' : CoefficientSystem 𝕂' R} {g : c.Hom c'} {v : Seed c' row u B}
+    (h : (s.mapCoefficients g).IsMutation k v) :
+    ∃ t, t.mapCoefficients g = v ∧ s.IsMutation k t := by
+  have hu := h.isUnit_exchangeElement
+  rw [exchangeElement_mapCoefficients] at hu
+  exact ⟨s.mutation k hu, ((s.isMutation_mutation k hu).mapCoefficients g).eq h,
+    s.isMutation_mutation k hu⟩
 
 end TauCeti.Seed
