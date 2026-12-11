@@ -25,9 +25,11 @@ and `y`, is a quarter of the product of the four factors. With the triangle ineq
 * `a² b² - ⟪x, y⟫² ≤ 4 a b c (a + b - c)`,
 * `a² b² - ⟪x, y⟫² ≤ 2 a b c (c - |a - b|)`.
 
-For frequencies `x, y` of two waves on the light cone, `a b - ⟪x, y⟫` is, up to a constant
-factor, the symbol of the null form `Q₀`, and `a + b - c` is comparable to `min(a, b)` times the
-square of the angle between `x` and `y`.
+Let `x, y` be the spatial frequencies of two waves on the light cone. Up to a sign from the
+Fourier transform, the symbol of the null form `Q₀` is the minus defect `a b - ⟪x, y⟫` when the
+two temporal frequencies are on the same sheet of the cone, and the plus defect `a b + ⟪x, y⟫`
+when they are on opposite sheets. For a same-sheet pair, `a + b - c` is comparable to
+`min(a, b)` times the square of the angle between `x` and `y`.
 
 ## Main statements
 
