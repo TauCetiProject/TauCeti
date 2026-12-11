@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.KLR.Presentation
 public import TauCeti.RepresentationTheory.KLR.CentralScalars
+public import TauCeti.Algebra.Polynomial.Eval.Pi
 
 import Mathlib.Tactic.NoncommRing
 
@@ -26,6 +27,8 @@ families invariant under simultaneous permutation of variables and colours,
 `TauCeti.KLR.invariantPolynomialFamilies`, are mapped into the centre. This makes the quiver
 Hecke algebra an algebra over them, and in particular over the symmetric polynomials in the dots.
 Each fixed-content summand of the invariant families is the ring usually denoted `Z(ν)`.
+The construction `centralColorPolynomial` evaluates colour-dependent products in the dots
+while retaining an extra polynomial indeterminate; every coefficient is central.
 
 Everything here uses only the defining relations. It holds over every commutative coefficient
 ring and for all parameters. Neither the polynomial representation nor the basis theorem is
@@ -264,6 +267,33 @@ theorem polynomialFamilyMap_mem_center {f : (Fin n → I) → MvPolynomial (Fin 
   · exact commute_polynomialFamilyMap_e f i
   · exact commute_polynomialFamilyMap_y f t
   · exact commute_polynomialFamilyMap_psi hf r
+
+variable (P) in
+/-- Evaluate the dot variables in a colour product, leaving its extra indeterminate free.
+This assembles the products on individual sequences into a single polynomial over `Rₙ`. -/
+def centralColorPolynomial (n : ℕ) (F : I → MvPolynomial (Fin 2) k) :
+    Polynomial (QuiverHeckeAlgebra P n) :=
+  Polynomial.map (polynomialFamilyMap P n).toRingHom
+    ((Polynomial.piEquiv (fun _ : Fin n → I => MvPolynomial (Fin n) k)).symm
+      (colorPolynomialProduct F))
+
+/-- Each coefficient is obtained by evaluating the corresponding invariant family. -/
+@[simp]
+theorem coeff_centralColorPolynomial (F : I → MvPolynomial (Fin 2) k) (m : ℕ) :
+    (centralColorPolynomial P n F).coeff m =
+      polynomialFamilyMap P n (fun i => (colorPolynomialProduct F i).coeff m) := by
+  rw [centralColorPolynomial, Polynomial.coeff_map]
+  simp only [AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom]
+  apply congrArg (polynomialFamilyMap P n)
+  funext i
+  exact Polynomial.coeff_piEquiv_symm _ _ m i
+
+/-- Colour products have central coefficients. -/
+theorem coeff_centralColorPolynomial_mem_center (F : I → MvPolynomial (Fin 2) k) (m : ℕ) :
+    (centralColorPolynomial P n F).coeff m ∈ Subalgebra.center k (QuiverHeckeAlgebra P n) := by
+  rw [coeff_centralColorPolynomial]
+  exact polynomialFamilyMap_mem_center
+    (coeff_colorPolynomialProduct_mem_invariantPolynomialFamilies F m)
 
 /-- Symmetric polynomials in the dots are central in the quiver Hecke algebra. -/
 theorem orderedProdEval_y_mem_center {p : MvPolynomial (Fin n) k} (hp : p.IsSymmetric) :

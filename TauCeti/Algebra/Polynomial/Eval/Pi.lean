@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Polynomial.Eval.Defs
+public import Mathlib.Algebra.Polynomial.Eval.Coeff
 public import Mathlib.Algebra.Ring.Pi
 
 /-!
@@ -13,7 +13,8 @@ public import Mathlib.Algebra.Ring.Pi
 
 Polynomial evaluation commutes with projection to each coordinate of a product of
 semirings. This lets coordinatewise arguments use `Polynomial.eval_map_apply`
-without folding function application back into a ring homomorphism.
+without folding function application back into a ring homomorphism. For a finite product,
+`piEquiv_apply` and `coeff_piEquiv_symm` describe the polynomial/Pi equivalence in both directions.
 -/
 
 public section
@@ -25,5 +26,18 @@ namespace Polynomial
     [∀ i, Semiring (R i)] (p : (∀ i, R i)[X]) (x : ∀ i, R i) (i : ι) :
     (p.map (Pi.evalRingHom R i)).eval (x i) = p.eval x i := by
   simpa only [Pi.evalRingHom_apply] using p.eval_map_apply (Pi.evalRingHom R i) x
+
+/-- The polynomial/Pi equivalence projects the coefficients to each coordinate. -/
+@[simp] theorem piEquiv_apply {ι : Type*} [Finite ι] (R : ι → Type*)
+    [∀ i, Semiring (R i)] (p : Polynomial (∀ i, R i)) (i : ι) :
+    piEquiv R p i = p.map (Pi.evalRingHom R i) := (rfl)
+
+/-- A coefficient of the polynomial assembled from a finite family is computed coordinatewise. -/
+@[simp] theorem coeff_piEquiv_symm {ι : Type*} [Finite ι] (R : ι → Type*)
+    [∀ i, Semiring (R i)] (p : ∀ i, Polynomial (R i)) (m : ℕ) (i : ι) :
+    ((piEquiv R).symm p).coeff m i = (p i).coeff m := by
+  simpa only [piEquiv_apply, coeff_map, Pi.evalRingHom_apply] using
+    congrArg (fun q : ∀ i, Polynomial (R i) => (q i).coeff m)
+      ((piEquiv R).apply_symm_apply p)
 
 end Polynomial
