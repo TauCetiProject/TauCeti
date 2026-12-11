@@ -58,13 +58,6 @@ private theorem fiber_ind {a b : D}
   exact mk mx
 
 omit [IsEquipment D] in
-private theorem heq_eqToHom_comp_eqToHom {C : Type*} [Category C]
-    {X X' Y Y' : C} (hx : X = X') (hy : Y = Y') (f : X ⟶ Y) :
-    f ≍ eqToHom hx.symm ≫ f ≫ eqToHom hy := by
-  subst hx hy
-  simp
-
-omit [IsEquipment D] in
 private theorem fiberToLooseHom_looseHomToFiber_obj {a b : D} (m : LooseHom a b) :
     (LooseArrow.fiberToLooseHom a b).obj ((LooseArrow.looseHomToFiber a b).obj m) = m :=
   Functor.congr_obj (LooseArrow.looseHomToFiber_comp_fiberToLooseHom a b) m
@@ -203,8 +196,7 @@ private theorem fiberToLooseHom_map_eq_of_heq {a b : D}
     (hy : (LooseArrow.fiberToLooseHom a b).obj Y = my)
     {α : mx ⟶ my} (hα : φ.val.cell ≍ α) :
     (LooseArrow.fiberToLooseHom a b).map φ = eqToHom hx ≫ α ≫ eqToHom hy.symm :=
-  eq_of_heq ((LooseArrow.fiberToLooseHom_map_heq φ).trans
-    (hα.trans (heq_eqToHom_comp_eqToHom hx.symm hy.symm α)))
+  (conj_eqToHom_iff_heq _ α hx hy).mpr ((LooseArrow.fiberToLooseHom_map_heq φ).trans hα)
 
 private theorem cleavage_pullback_obj_mk {a b c d : D} (f : a ⟶ c) (g : b ⟶ d) (n : LooseHom c d) :
     (LooseArrow.fiberToLooseHom a b).obj
@@ -277,8 +269,8 @@ private theorem cleavage_pullback_map_canonical {a b c d : D} (f : a ⟶ c) (g :
       eqToHom (cleavage_pullback_obj_mk f g my)
   have hβ : ψ.val.cell ≍ β :=
     (LooseArrow.fiberToLooseHom_map_heq ψ).symm.trans
-      (heq_eqToHom_comp_eqToHom (cleavage_pullback_obj_mk f g mx)
-        (cleavage_pullback_obj_mk f g my) ((LooseArrow.fiberToLooseHom a b).map ψ))
+      ((conj_eqToHom_iff_heq' β ((LooseArrow.fiberToLooseHom a b).map ψ)
+        (cleavage_pullback_obj_mk f g mx).symm (cleavage_pullback_obj_mk f g my)).mp rfl).symm
   rw [fiberToLooseHom_map_eq_of_heq φ (fiberToLooseHom_looseHomToFiber_obj mx)
       (fiberToLooseHom_looseHomToFiber_obj my) hα]
   simp only [Category.assoc, eqToHom_trans_assoc, eqToHom_trans, eqToHom_refl,
@@ -502,7 +494,8 @@ private theorem cleavage_pullbackComp'_hom_app_map
     eqToHom hobj1.symm ≫ (LooseArrow.fiberToLooseHom a' b').map ψ ≫ eqToHom hobj2
   have hβ : ψ.val.cell ≍ β :=
     (LooseArrow.fiberToLooseHom_map_heq ψ).symm.trans
-      (heq_eqToHom_comp_eqToHom hobj1 hobj2 ((LooseArrow.fiberToLooseHom a' b').map ψ))
+      ((conj_eqToHom_iff_heq' β ((LooseArrow.fiberToLooseHom a' b').map ψ)
+        hobj1.symm hobj2).mp rfl).symm
   have : IsCartesianCell
       (vcomp (restrictCell h (restrict f (mx : Loose c d) g) k)
         (restrictCell f (mx : Loose c d) g) hf kg) := by
@@ -511,7 +504,8 @@ private theorem cleavage_pullbackComp'_hom_app_map
   have hβeq : β = (restrictCompNatIso' h f hf' hf k g kg' kg).hom.app mx :=
     IsCartesianCell.vcomp_ext _ (Category.id_comp hf') (Category.id_comp kg')
       ((cleavage_pullbackComp'_vcomp_restrictCell h f hf' hf k g kg' kg mx hβ).trans
-        (restrictCompNatIso'_hom_app_vcomp h f hf' hf k g kg' kg mx).symm)
+        (by rw [restrictCompNatIso'_hom_app,
+          restrictCompIso_hom_vcomp h f mx k g hf' hf kg' kg]))
   rw [← hβeq]
   change (LooseArrow.fiberToLooseHom a' b').map ψ =
     eqToHom hobj1 ≫ (eqToHom hobj1.symm ≫ (LooseArrow.fiberToLooseHom a' b').map ψ ≫

@@ -595,47 +595,55 @@ variable {D : Type u} [Category.{v} D] [PseudoDoubleCategory.{u, v, w, x} D] [Is
 
 section TightComp
 
-/-- Canonical globular isomorphism comparing `restrict (h ≫ f) n (k ≫ g)` with the iterated
-restriction `restrict h (restrict f n g) k`. -/
+/-- Canonical globular isomorphism comparing `restrict hf' n kg'` with the iterated restriction
+`restrict h (restrict f n g) k`, for arbitrary factorizations `hf : h ≫ f = hf'` and
+`kg : k ≫ g = kg'`. -/
 noncomputable def restrictCompIso {a' a c b' b d : D} (h : a' ⟶ a) (f : a ⟶ c) (n : Loose c d)
-    (k : b' ⟶ b) (g : b ⟶ d) :
-    GlobularIso (restrict (h ≫ f) n (k ≫ g)) (restrict h (restrict f n g) k) :=
+    (k : b' ⟶ b) (g : b ⟶ d) (hf' : a' ⟶ c := h ≫ f) (hf : h ≫ f = hf' := by cat_disch)
+    (kg' : b' ⟶ d := k ≫ g) (kg : k ≫ g = kg' := by cat_disch) :
+    GlobularIso (restrict hf' n kg') (restrict h (restrict f n g) k) :=
   let R₂ := Restriction.ofIsCartesianCell (restrictCell f n g)
   let R₁ : Restriction h (restrict f n g) k :=
     Restriction.ofIsCartesianCell (restrictCell h (restrict f n g) k)
-  let R := Restriction.ofIsCartesianCell (restrictCell (h ≫ f) n (k ≫ g))
-  Restriction.compIso R₂ R₁ R rfl rfl
+  let R := Restriction.ofIsCartesianCell (restrictCell hf' n kg')
+  Restriction.compIso R₂ R₁ R hf kg
 
 @[simp]
 theorem restrictCompIso_hom_vcomp {a' a c b' b d : D} (h : a' ⟶ a) (f : a ⟶ c) (n : Loose c d)
-    (k : b' ⟶ b) (g : b ⟶ d) :
-    vcomp (restrictCompIso h f n k g).hom
-        (vcomp (restrictCell h (restrict f n g) k) (restrictCell f n g) rfl rfl)
-        (Category.id_comp (h ≫ f)) (Category.id_comp (k ≫ g)) =
-      restrictCell (h ≫ f) n (k ≫ g) :=
+    (k : b' ⟶ b) (g : b ⟶ d) (hf' : a' ⟶ c := h ≫ f) (hf : h ≫ f = hf' := by cat_disch)
+    (kg' : b' ⟶ d := k ≫ g) (kg : k ≫ g = kg' := by cat_disch) :
+    vcomp (restrictCompIso h f n k g hf' hf kg' kg).hom
+        (vcomp (restrictCell h (restrict f n g) k) (restrictCell f n g) hf kg)
+        (Category.id_comp hf') (Category.id_comp kg') =
+      restrictCell hf' n kg' :=
   Restriction.compIso_hom_vcomp_cell
     (Restriction.ofIsCartesianCell (restrictCell f n g))
     (Restriction.ofIsCartesianCell (restrictCell h (restrict f n g) k) :
       Restriction h (restrict f n g) k)
-    (Restriction.ofIsCartesianCell (restrictCell (h ≫ f) n (k ≫ g))) rfl rfl
+    (Restriction.ofIsCartesianCell (restrictCell hf' n kg')) hf kg
 
 @[simp]
 theorem restrictCompIso_inv_vcomp {a' a c b' b d : D} (h : a' ⟶ a) (f : a ⟶ c) (n : Loose c d)
-    (k : b' ⟶ b) (g : b ⟶ d) :
-    vcomp (restrictCompIso h f n k g).inv (restrictCell (h ≫ f) n (k ≫ g))
-        (Category.id_comp (h ≫ f)) (Category.id_comp (k ≫ g)) =
-      vcomp (restrictCell h (restrict f n g) k) (restrictCell f n g) rfl rfl :=
+    (k : b' ⟶ b) (g : b ⟶ d) (hf' : a' ⟶ c := h ≫ f) (hf : h ≫ f = hf' := by cat_disch)
+    (kg' : b' ⟶ d := k ≫ g) (kg : k ≫ g = kg' := by cat_disch) :
+    vcomp (restrictCompIso h f n k g hf' hf kg' kg).inv (restrictCell hf' n kg')
+        (Category.id_comp hf') (Category.id_comp kg') =
+      vcomp (restrictCell h (restrict f n g) k) (restrictCell f n g) hf kg :=
   Restriction.compIso_inv_vcomp_cell
     (Restriction.ofIsCartesianCell (restrictCell f n g))
     (Restriction.ofIsCartesianCell (restrictCell h (restrict f n g) k) :
       Restriction h (restrict f n g) k)
-    (Restriction.ofIsCartesianCell (restrictCell (h ≫ f) n (k ≫ g))) rfl rfl
+    (Restriction.ofIsCartesianCell (restrictCell hf' n kg')) hf kg
 
 /-- Naturality of `restrictCompIso` with respect to globular cells. -/
 theorem restrictCompIso_naturality {a' a c b' b d : D} (h : a' ⟶ a) (f : a ⟶ c)
-    (k : b' ⟶ b) (g : b ⟶ d) {n n' : Loose c d} (α : Globular n n') :
-    Globular.comp (restrictMap (h ≫ f) (k ≫ g) α) (restrictCompIso h f n' k g).hom =
-      Globular.comp (restrictCompIso h f n k g).hom (restrictMap h k (restrictMap f g α)) := by
+    (k : b' ⟶ b) (g : b ⟶ d) {n n' : Loose c d} (α : Globular n n')
+    (hf' : a' ⟶ c := h ≫ f) (hf : h ≫ f = hf' := by cat_disch)
+    (kg' : b' ⟶ d := k ≫ g) (kg : k ≫ g = kg' := by cat_disch) :
+    Globular.comp (restrictMap hf' kg' α) (restrictCompIso h f n' k g hf' hf kg' kg).hom =
+      Globular.comp (restrictCompIso h f n k g hf' hf kg' kg).hom
+        (restrictMap h k (restrictMap f g α)) := by
+  subst hf kg
   have hcart : IsCartesianCell
       (vcomp (restrictCell h (restrict f n' g) k) (restrictCell f n' g) rfl rfl) :=
     isCartesianCell_vcomp _ _
@@ -677,46 +685,57 @@ theorem restrictCompIso_toIso_eq {a' a c b' b d : D} (h : a' ⟶ a) (f : a ⟶ c
     (Companion.choose h) (Companion.choose f) (Conjoint.choose (k ≫ g)) (Conjoint.choose k)
     (Conjoint.choose g) n).symm
 
-/-- Canonical globular isomorphism comparing `extend (f ≫ h) m (g ≫ k)` with the iterated
-extension `extend h (extend f m g) k`. -/
+/-- Canonical globular isomorphism comparing `extend fh' m gk'` with the iterated extension
+`extend h (extend f m g) k`, for arbitrary factorizations `fh : f ≫ h = fh'` and
+`gk : g ≫ k = gk'`. -/
 noncomputable def extendCompIso {a c e b d e' : D} (f : a ⟶ c) (h : c ⟶ e) (m : Loose a b)
-    (g : b ⟶ d) (k : d ⟶ e') :
-    GlobularIso (extend (f ≫ h) m (g ≫ k)) (extend h (extend f m g) k) :=
+    (g : b ⟶ d) (k : d ⟶ e') (fh' : a ⟶ e := f ≫ h) (fh : f ≫ h = fh' := by cat_disch)
+    (gk' : b ⟶ e' := g ≫ k) (gk : g ≫ k = gk' := by cat_disch) :
+    GlobularIso (extend fh' m gk') (extend h (extend f m g) k) :=
   let E₁ := Extension.ofIsOpcartesianCell (extendCell f m g)
   let E₂ : Extension h (extend f m g) k :=
     Extension.ofIsOpcartesianCell (extendCell h (extend f m g) k)
-  let E := Extension.ofIsOpcartesianCell (extendCell (f ≫ h) m (g ≫ k))
-  Extension.compIso E₁ E₂ E rfl rfl
+  let E := Extension.ofIsOpcartesianCell (extendCell fh' m gk')
+  Extension.compIso E₁ E₂ E fh gk
 
 @[simp]
 theorem extendCell_vcomp_extendCompIso_hom {a c e b d e' : D} (f : a ⟶ c) (h : c ⟶ e)
-    (m : Loose a b) (g : b ⟶ d) (k : d ⟶ e') :
-    vcomp (extendCell (f ≫ h) m (g ≫ k)) (extendCompIso f h m g k).hom
-        (Category.comp_id (f ≫ h)) (Category.comp_id (g ≫ k)) =
-      vcomp (extendCell f m g) (extendCell h (extend f m g) k) rfl rfl :=
+    (m : Loose a b) (g : b ⟶ d) (k : d ⟶ e') (fh' : a ⟶ e := f ≫ h)
+    (fh : f ≫ h = fh' := by cat_disch) (gk' : b ⟶ e' := g ≫ k)
+    (gk : g ≫ k = gk' := by cat_disch) :
+    vcomp (extendCell fh' m gk') (extendCompIso f h m g k fh' fh gk' gk).hom
+        (Category.comp_id fh') (Category.comp_id gk') =
+      vcomp (extendCell f m g) (extendCell h (extend f m g) k) fh gk :=
   Extension.cell_vcomp_compIso_hom
     (Extension.ofIsOpcartesianCell (extendCell f m g))
     (Extension.ofIsOpcartesianCell (extendCell h (extend f m g) k) :
       Extension h (extend f m g) k)
-    (Extension.ofIsOpcartesianCell (extendCell (f ≫ h) m (g ≫ k))) rfl rfl
+    (Extension.ofIsOpcartesianCell (extendCell fh' m gk')) fh gk
 
 @[simp]
 theorem extendCell_vcomp_extendCompIso_inv {a c e b d e' : D} (f : a ⟶ c) (h : c ⟶ e)
-    (m : Loose a b) (g : b ⟶ d) (k : d ⟶ e') :
-    vcomp (vcomp (extendCell f m g) (extendCell h (extend f m g) k) rfl rfl)
-        (extendCompIso f h m g k).inv (Category.comp_id (f ≫ h)) (Category.comp_id (g ≫ k)) =
-      extendCell (f ≫ h) m (g ≫ k) :=
+    (m : Loose a b) (g : b ⟶ d) (k : d ⟶ e') (fh' : a ⟶ e := f ≫ h)
+    (fh : f ≫ h = fh' := by cat_disch) (gk' : b ⟶ e' := g ≫ k)
+    (gk : g ≫ k = gk' := by cat_disch) :
+    vcomp (vcomp (extendCell f m g) (extendCell h (extend f m g) k) fh gk)
+        (extendCompIso f h m g k fh' fh gk' gk).inv
+        (Category.comp_id fh') (Category.comp_id gk') =
+      extendCell fh' m gk' :=
   Extension.cell_vcomp_compIso_inv
     (Extension.ofIsOpcartesianCell (extendCell f m g))
     (Extension.ofIsOpcartesianCell (extendCell h (extend f m g) k) :
       Extension h (extend f m g) k)
-    (Extension.ofIsOpcartesianCell (extendCell (f ≫ h) m (g ≫ k))) rfl rfl
+    (Extension.ofIsOpcartesianCell (extendCell fh' m gk')) fh gk
 
 /-- Naturality of `extendCompIso` with respect to globular cells. -/
 theorem extendCompIso_naturality {a c e b d e' : D} (f : a ⟶ c) (h : c ⟶ e)
-    (g : b ⟶ d) (k : d ⟶ e') {m m' : Loose a b} (α : Globular m m') :
-    Globular.comp (extendMap (f ≫ h) (g ≫ k) α) (extendCompIso f h m' g k).hom =
-      Globular.comp (extendCompIso f h m g k).hom (extendMap h k (extendMap f g α)) := by
+    (g : b ⟶ d) (k : d ⟶ e') {m m' : Loose a b} (α : Globular m m')
+    (fh' : a ⟶ e := f ≫ h) (fh : f ≫ h = fh' := by cat_disch)
+    (gk' : b ⟶ e' := g ≫ k) (gk : g ≫ k = gk' := by cat_disch) :
+    Globular.comp (extendMap fh' gk' α) (extendCompIso f h m' g k fh' fh gk' gk).hom =
+      Globular.comp (extendCompIso f h m g k fh' fh gk' gk).hom
+        (extendMap h k (extendMap f g α)) := by
+  subst fh gk
   refine IsOpcartesianCell.vcomp_ext (extendCell (f ≫ h) m (g ≫ k))
     (Category.comp_id (f ≫ h)) (Category.comp_id (g ≫ k)) ?_
   rw [Globular.comp_def, Globular.comp_def,
