@@ -30,7 +30,10 @@ the place of `P(z)` to the place at the class of `z`
 `x ∈ ℂ / L` to the place at `x`
 (`PeriodPair.map_pointEquivDegreeOnePlace_weierstrassPointEquiv`). So the order of a rational
 function on `E_L` at `P(z)` is the analytic order at the class of `z` of the corresponding
-elliptic function (`PeriodPair.ord_pointEquivDegreeOnePlace_weierstrassPoint`).
+elliptic function (`PeriodPair.ord_pointEquivDegreeOnePlace_weierstrassPoint`). Read in
+`WithTop ℤ` through the additive valuation, the two orders agree at every point of `ℂ / L`, with
+the value `⊤` at `f = 0`
+(`PeriodPair.addVal_valuation_pointEquivDegreeOnePlace_weierstrassPointEquiv`).
 
 A place of `ℂ(E_L)` is determined by the coordinates: it is the place at infinity if `x` has a
 pole there, and otherwise the place of the point `(a, b)` at which `x - a` and `y - b` vanish.
@@ -52,6 +55,9 @@ of `z`.
   `PeriodPair.coe_ord_pointEquivDegreeOnePlace_weierstrassPoint`: the order of a rational
   function on `E_L` at `P(z)` is the order at the class of `z` of the corresponding meromorphic
   function on `ℂ / L`.
+* `PeriodPair.addVal_valuation_pointEquivDegreeOnePlace_weierstrassPointEquiv`: the additive
+  valuation of a rational function on `E_L` at the point of `x ∈ ℂ / L` is the order at `x` of the
+  corresponding meromorphic function on `ℂ / L`, with no hypothesis on the function.
 * `PeriodPair.ord_pointEquivDegreeOnePlace_weierstrassPoint_eq_meromorphicOrderAt`: it is the order
   at `z` of the pullback of that function to `ℂ`, an elliptic function.
 
@@ -82,14 +88,6 @@ private theorem valuation_map_place_X_le_one_iff (z : ℂ) :
   rw [MeromorphicFunction.mem_integers_place_iff, Ne, weierstrassPMeromorphicFunction_eq_infty_iff,
     Submodule.orbitRelQuotient_mk_eq_zero_iff]
 
-/-- Off the lattice, `℘' / 2` on the torus takes the value `℘'(z) / 2`. -/
-private theorem derivWeierstrassPMeromorphicFunction_div_two_apply_mk {z : ℂ}
-    (hz : z ∉ L.lattice) :
-    (L.derivWeierstrassPMeromorphicFunction / 2) (mk z) = ((℘'[L] z / 2 : ℂ) : OnePoint ℂ) := by
-  refine MeromorphicFunction.div_apply_of_eq_coe
-    (L.derivWeierstrassPMeromorphicFunction_apply_mk hz) ?_ two_ne_zero
-  rw [← map_ofNat (algebraMap ℂ (MeromorphicFunction _)) 2, MeromorphicFunction.coe_algebraMap]
-
 /-- If the prime `𝔭` of the coordinate ring of `E_L` gives the place at the class of `z`, then `𝔭`
 contains every `a` that is `u - c` in the function field, for a rational function `u` whose
 meromorphic function on `ℂ / L` takes the value `c` at the class of `z`. -/
@@ -107,6 +105,7 @@ private theorem mem_asIdeal_of_functionFieldEquiv_apply_eq {z : ℂ}
 
 /-- **The isomorphism `ℂ(E_L) ≃ₐ[ℂ] M(ℂ / L)` matches points with places**: it carries the place
 of the point `P(z) = (℘(z), ℘'(z) / 2)` of `E_L` to the place at the class of `z` in `ℂ / L`. -/
+@[simp]
 theorem map_pointEquivDegreeOnePlace_weierstrassPoint (z : ℂ) :
     (L.weierstrassCurve.toAffine.pointEquivDegreeOnePlace (L.weierstrassPoint z)).val.map
       L.functionFieldEquiv = MeromorphicFunction.place (mk z) := by
@@ -136,6 +135,7 @@ theorem map_pointEquivDegreeOnePlace_weierstrassPoint (z : ℂ) :
 /-- **The isomorphism `ℂ(E_L) ≃ₐ[ℂ] M(ℂ / L)` matches points with places, at every point of the
 torus**: it carries the place of the point of `E_L` that corresponds to `x ∈ ℂ / L` under the
 uniformization `ℂ / L ≃+ E_L(ℂ)` to the place at `x`. -/
+@[simp]
 theorem map_pointEquivDegreeOnePlace_weierstrassPointEquiv
     (x : AddAction.orbitRel.Quotient L.lattice ℂ) :
     (L.weierstrassCurve.toAffine.pointEquivDegreeOnePlace
@@ -147,6 +147,7 @@ theorem map_pointEquivDegreeOnePlace_weierstrassPointEquiv
 
 /-- The valuation of a rational function on `E_L` at the place of `P(z)` is the valuation at the
 class of `z` of the corresponding meromorphic function on `ℂ / L`. -/
+@[simp]
 theorem valuation_pointEquivDegreeOnePlace_weierstrassPoint (z : ℂ)
     (f : L.weierstrassCurve.toAffine.FunctionField) :
     (L.weierstrassCurve.toAffine.pointEquivDegreeOnePlace (L.weierstrassPoint z)).val.valuation f =
@@ -189,6 +190,19 @@ theorem coe_ord_pointEquivDegreeOnePlace_weierstrassPoint (z : ℂ)
         WithTop ℤ) = MeromorphicFunction.order (mk z) (L.functionFieldEquiv f) := by
   rw [← MeromorphicFunction.coe_ord_place _ ((map_ne_zero L.functionFieldEquiv).2 hf),
     ← L.map_pointEquivDegreeOnePlace_weierstrassPoint z, Place.ord_map_apply]
+
+/-- **Analytic orders are the additive valuations of the function field, at every point of the
+torus**: the additive valuation of a rational function `f` on `E_L` at the point of `E_L` that
+corresponds to `x ∈ ℂ / L` is the order at `x` of the corresponding meromorphic function on
+`ℂ / L`. Both sides are `⊤` at `f = 0`. -/
+theorem addVal_valuation_pointEquivDegreeOnePlace_weierstrassPointEquiv
+    (x : AddAction.orbitRel.Quotient L.lattice ℂ) (f : L.weierstrassCurve.toAffine.FunctionField) :
+    (L.weierstrassCurve.toAffine.pointEquivDegreeOnePlace
+        (L.weierstrassPointEquiv (L.lattice.orbitRelQuotientAddEquiv x))).val.valuation.addVal f =
+      MeromorphicFunction.order x (L.functionFieldEquiv f) := by
+  rw [Valuation.addVal_apply, ← Place.valuation_map_apply (e := L.functionFieldEquiv),
+    L.map_pointEquivDegreeOnePlace_weierstrassPointEquiv, MeromorphicFunction.valuation_place,
+    ← Valuation.addVal_apply, AddValuation.addVal_expNeg]
 
 /-- **Orders on `ℂ` are the valuations of the function field**: the order of a rational function
 `f` on `E_L` at the point `P(z)` is the order at `z` of the pullback to `ℂ` of the corresponding

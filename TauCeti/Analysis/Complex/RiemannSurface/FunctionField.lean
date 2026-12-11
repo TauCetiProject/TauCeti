@@ -587,8 +587,8 @@ end OfMeromorphicOperations
 
 At a point where the operands are finite, the operations on meromorphic functions are computed
 pointwise. Each operation has two forms: one for operands known to be finite, in terms of their
-finite parts, and one (`_of_eq_coe`) for operands with known finite values; division has only the
-second. At a pole of `f`, its inverse vanishes. -/
+finite parts, and one (`_of_eq_coe`) for operands with known finite values. At a pole of `f`, its
+inverse vanishes. -/
 
 /-- At a point where `f` and `g` are finite, `f + g` takes the sum of their values. -/
 theorem add_apply (hf : f x ≠ ∞) (hg : g x ≠ ∞) :
@@ -743,6 +743,17 @@ theorem inv_apply_of_eq_infty (hf : f x = ∞) : f⁻¹ x = ((0 : ℂ) : OnePoin
   refine apply_eq_of_tendsto (hcont.mono_left nhdsWithin_le_nhds) ?_
   filter_upwards [f.eventually_ne_infty x, nhdsWithin_le_nhds hne0] with y hy hy0
   rw [inv_apply hy hy0, finitePart_def, ← inv_invChart, inv_inv]
+
+/-- At a point where `f` is finite and `g` does not vanish, `f / g` takes the quotient of their
+finite parts. This includes the poles of `g`, where both sides vanish, the right-hand side by the
+convention `a / 0 = 0`. -/
+theorem div_apply (hf : f x ≠ ∞) (hg : g x ≠ ((0 : ℂ) : OnePoint ℂ)) :
+    (f / g) x = ↑(f.finitePart x / g.finitePart x) := by
+  by_cases hg' : g x = ∞
+  · rw [div_eq_mul_inv, mul_apply_of_eq_coe (coe_finitePart hf).symm (inv_apply_of_eq_infty hg'),
+      finitePart_of_eq_infty hg', div_zero, mul_zero]
+  · exact div_apply_of_eq_coe (coe_finitePart hf).symm (coe_finitePart hg').symm
+      fun h ↦ hg (by rw [← coe_finitePart hg', h])
 
 /-- **The inverse has a pole exactly at the zeros.** For a nonzero meromorphic function `f`, the
 function `f⁻¹` has a pole at `x` exactly when `f` vanishes at `x`. -/

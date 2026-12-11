@@ -388,6 +388,14 @@ theorem derivWeierstrassPMeromorphicFunction_apply_mk {z : ℂ} (hz : z ∉ L.la
   L.isEllipticFunction_derivWeierstrassP.toMeromorphicFunction_apply_mk
     (L.analyticOnNhd_derivWeierstrassP z hz).continuousAt
 
+/-- Off the lattice, `℘' / 2` on the torus takes the value `℘'(z) / 2`. -/
+@[simp]
+theorem derivWeierstrassPMeromorphicFunction_div_two_apply_mk {z : ℂ} (hz : z ∉ L.lattice) :
+    (L.derivWeierstrassPMeromorphicFunction / 2) (mk z) = ((℘'[L] z / 2 : ℂ) : OnePoint ℂ) := by
+  refine MeromorphicFunction.div_apply_of_eq_coe
+    (L.derivWeierstrassPMeromorphicFunction_apply_mk hz) ?_ two_ne_zero
+  rw [← map_ofNat (algebraMap ℂ (MeromorphicFunction _)) 2, MeromorphicFunction.coe_algebraMap]
+
 /-- **`℘'` on the torus has a pole of order `3` at the class of `0`.** -/
 @[simp]
 theorem order_derivWeierstrassPMeromorphicFunction_zero :

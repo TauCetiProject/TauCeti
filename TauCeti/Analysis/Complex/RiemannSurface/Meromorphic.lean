@@ -11,6 +11,7 @@ import Mathlib.Geometry.Manifold.MFDeriv.Atlas
 import TauCeti.Geometry.Manifold.ChartedSpace
 import TauCeti.Geometry.Manifold.ContMDiff.Analytic
 import TauCeti.Geometry.Manifold.Complex.Analytic
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.ChartPullback
 import TauCeti.Topology.OpenPartialHomeomorph.Continuity
 
 /-!
@@ -38,10 +39,11 @@ order is multiplied by the local multiplicity of `φ`:
 (`TauCeti.RiemannSurface.meromorphicOrderAt_comp`). This is the formula relating orders of a
 function upstairs and downstairs along a branched covering.
 
-A local biholomorphism `φ` at `x` (`IsLocalDiffeomorphAt 𝓘(ℂ) 𝓘(ℂ) 1 φ x`) pulls a chart at
-`φ x` back to a chart at `x` of the maximal atlas, in which `F ∘ φ` reads as `F` in the chart at
-`φ x`. So pulling back along `φ` keeps meromorphy and orders
-(`TauCeti.RiemannSurface.meromorphicAt_comp_iff_of_isLocalDiffeomorphAt`,
+A local biholomorphism `φ` at `x` (`IsLocalDiffeomorphAt 𝓘(ℂ) 𝓘(ℂ) 1 φ x`) pulls the chart at
+`φ x` back to a chart at `x` of the maximal atlas in which `φ` reads as the identity
+(`IsLocalDiffeomorphAt.exists_mem_maximalAtlas_comp_symm_eventuallyEq_chartAt`), and `F ∘ φ`
+reads in it as `F` reads in the chart at `φ x`. So pulling back along `φ` keeps meromorphy and
+orders (`TauCeti.RiemannSurface.meromorphicAt_comp_iff_of_isLocalDiffeomorphAt`,
 `TauCeti.RiemannSurface.meromorphicOrderAt_comp_of_isLocalDiffeomorphAt`), even when `F` is not
 meromorphic. This covers unramified maps, such as the projection of `ℂ` onto a complex torus. On
 the model space `ℂ`, meromorphy and orders are those of Mathlib
@@ -273,19 +275,6 @@ theorem meromorphicOrderAt_comp (hF : MeromorphicAt F (φ x))
 
 /-! ### Pullback along a local biholomorphism -/
 
-/-- A local biholomorphism `φ` at `x` pulls the chart at `φ x` back to a chart `e` at `x` of the
-maximal atlas, in which `k ∘ φ` reads as `k` in the chart at `φ x`. -/
-private theorem exists_mem_maximalAtlas_comp_comp_symm_eventuallyEq {α : Type*} (k : Y → α)
-    (hφ : IsLocalDiffeomorphAt 𝓘(ℂ) 𝓘(ℂ) 1 φ x) :
-    ∃ e ∈ maximalAtlas 𝓘(ℂ) 1 X, x ∈ e.source ∧ e x = chartAt ℂ (φ x) (φ x) ∧
-      (k ∘ φ) ∘ e.symm =ᶠ[𝓝 (e x)] k ∘ (chartAt ℂ (φ x)).symm := by
-  obtain ⟨e, he, hx, hex, heq⟩ := hφ.exists_mem_maximalAtlas_extend_eventuallyEq
-    (chart_mem_maximalAtlas (φ x)) (mem_chart_source ℂ (φ x))
-  simp only [OpenPartialHomeomorph.extend_coe, OpenPartialHomeomorph.extend_coe_symm,
-    modelWithCornersSelf_coe, modelWithCornersSelf_coe_symm, Function.comp_id,
-    Function.comp_apply, id_eq] at hex heq
-  exact ⟨e, he, hx, hex, heq.fun_comp k⟩
-
 /-- **Meromorphy is invariant under a local biholomorphism.** The pullback `F ∘ φ` of a function
 `F` along a local biholomorphism `φ` at `x` is meromorphic at `x` exactly when `F` is meromorphic
 at `φ x`. -/
@@ -293,9 +282,9 @@ at `φ x`. -/
 theorem meromorphicAt_comp_iff_of_isLocalDiffeomorphAt
     (hφ : IsLocalDiffeomorphAt 𝓘(ℂ) 𝓘(ℂ) 1 φ x) :
     MeromorphicAt (F ∘ φ) x ↔ MeromorphicAt F (φ x) := by
-  obtain ⟨e, he, hx, hex, heq⟩ := exists_mem_maximalAtlas_comp_comp_symm_eventuallyEq F hφ
+  obtain ⟨e, he, hx, hex, heq⟩ := hφ.exists_mem_maximalAtlas_comp_symm_eventuallyEq_chartAt
   rw [meromorphicAt_iff_of_mem_maximalAtlas he hx, meromorphicAt_def, ← hex]
-  exact _root_.MeromorphicAt.meromorphicAt_congr (heq.filter_mono nhdsWithin_le_nhds)
+  exact _root_.MeromorphicAt.meromorphicAt_congr ((heq.fun_comp F).filter_mono nhdsWithin_le_nhds)
 
 /-- **Orders are invariant under a local biholomorphism.** Pulling a function `F` back along a
 local biholomorphism `φ` at `x` keeps its order: `ord_x (F ∘ φ) = ord_{φ x} F`. This is the order
@@ -304,9 +293,9 @@ for every `F`, meromorphic or not. -/
 theorem meromorphicOrderAt_comp_of_isLocalDiffeomorphAt
     (hφ : IsLocalDiffeomorphAt 𝓘(ℂ) 𝓘(ℂ) 1 φ x) :
     meromorphicOrderAt (F ∘ φ) x = meromorphicOrderAt F (φ x) := by
-  obtain ⟨e, he, hx, hex, heq⟩ := exists_mem_maximalAtlas_comp_comp_symm_eventuallyEq F hφ
+  obtain ⟨e, he, hx, hex, heq⟩ := hφ.exists_mem_maximalAtlas_comp_symm_eventuallyEq_chartAt
   rw [meromorphicOrderAt_eq_of_mem_maximalAtlas he hx, meromorphicOrderAt_def, ← hex]
-  exact _root_.meromorphicOrderAt_congr (heq.filter_mono nhdsWithin_le_nhds)
+  exact _root_.meromorphicOrderAt_congr ((heq.fun_comp F).filter_mono nhdsWithin_le_nhds)
 
 end IsManifold
 
