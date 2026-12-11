@@ -270,19 +270,17 @@ theorem asymptoticVariance_eq_zero_iff_of_isUnit (hπ : κ.Invariant π)
     have h := congrFun hg x
     simp only [Pi.sub_apply] at h
     linarith
-  have hterm (x : S) : π.real {x} * ((κ.transitionMatrix *ᵥ fun y => g y ^ 2) x -
-      (κ.transitionMatrix *ᵥ g) x ^ 2) = 0 ↔
-        (0 < π {x} → ∀ y, 0 < κ x {y} → g y = g x - (f x - ∫ z, f z ∂π)) := by
-    rw [mul_eq_zero, measureReal_eq_zero_iff, sub_eq_zero,
-      @eq_comm _ ((κ.transitionMatrix *ᵥ fun y => g y ^ 2) x),
-      transitionMatrix_mulVec_apply_sq_eq_iff, hPg, or_iff_not_imp_left, pos_iff_ne_zero]
-  rw [asymptoticVariance_eq_sum_measureReal_mul_sub_sq hπ hA hg,
-    Finset.sum_eq_zero_iff_of_nonneg fun x _ => mul_nonneg measureReal_nonneg
-      (sub_nonneg.2 (transitionMatrix_mulVec_apply_sq_le κ g x))]
-  simp only [Finset.mem_univ, true_implies, hterm]
-  refine ⟨fun h => ⟨g, fun x y hx hy => by rw [h x hx y hy]; ring⟩, fun ⟨u, hu⟩ x hx y hy => ?_⟩
-  -- `u` solves the Poisson equation at each state that `π` charges, so `g - u` is harmonic there
-  -- and its Dirichlet form vanishes.
+  rw [asymptoticVariance_eq_sum_measureReal_mul_sub_sq hπ hA hg]
+  constructor
+  · intro h0
+    rw [Finset.sum_eq_zero_iff_of_nonneg fun x _ => mul_nonneg measureReal_nonneg
+      (sub_nonneg.2 (transitionMatrix_mulVec_apply_sq_le κ g x))] at h0
+    refine ⟨g, fun x y hx hy => ?_⟩
+    have hx0 := (mul_eq_zero.1 (h0 x (Finset.mem_univ x))).resolve_left
+      (ENNReal.toReal_pos hx.ne' (measure_ne_top _ _)).ne'
+    rw [(transitionMatrix_mulVec_apply_sq_eq_iff κ g x).1 (sub_eq_zero.1 hx0).symm y hy, hPg]
+    ring
+  rintro ⟨u, hu⟩
   have hPu (x : S) (hx : 0 < π {x}) :
       (κ.transitionMatrix *ᵥ u) x = u x - (f x - ∫ z, f z ∂π) := by
     rw [transitionMatrix_mulVec]
@@ -295,11 +293,18 @@ theorem asymptoticVariance_eq_zero_iff_of_isUnit (hπ : κ.Invariant π)
     · simp [measureReal_def, h0]
     · rw [Matrix.mulVec_sub, Pi.sub_apply, Pi.sub_apply, hPg, hPu z (pos_iff_ne_zero.2 h0)]
       ring
+  refine Finset.sum_eq_zero fun x _ => ?_
+  rcases eq_or_ne (π {x}) 0 with h0 | h0
+  · simp [measureReal_def, h0]
+  rw [← (transitionMatrix_mulVec_apply_sq_eq_iff κ g x).2 fun y hy => ?_, sub_self, mul_zero]
+  -- On a transition from a state that `π` charges, `g - u` is constant.
+  have hx := pos_iff_ne_zero.2 h0
   have hxy := (dirichletForm_eq_zero_iff κ π _).1 hE x y
   have h2 : (g x - u x - (g y - u y)) ^ 2 = 0 :=
     (mul_eq_zero.1 ((mul_eq_zero.1 hxy).resolve_right
       (ENNReal.toReal_pos hy.ne' (measure_ne_top _ _)).ne')).resolve_right
         (ENNReal.toReal_pos hx.ne' (measure_ne_top _ _)).ne'
+  rw [hPg]
   linarith [pow_eq_zero_iff two_ne_zero |>.1 h2, hu x y hx hy]
 
 variable (κ) in
