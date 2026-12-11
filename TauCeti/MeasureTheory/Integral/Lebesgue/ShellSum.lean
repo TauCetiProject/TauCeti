@@ -1,6 +1,7 @@
 /-
-Copyright (c) 2026 Tau Ceti Contributors. All rights reserved.
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
 -/
 module
 
@@ -27,10 +28,11 @@ bounded by the geometric series times the common envelope:
 Adapted from `grh-lean` (<https://github.com/lsernau/grh-lean>, commit
 `72fead102f663d5c7a407964a13dc0cf9d977207`), file `src/New/Spanning/Frames/Shells.lean`,
 declaration `New.Floors.Gauge.lintegral_le_of_shells`, abstracted from `PlaceData`/`Gauge` to an
-arbitrary measure space `(α, μ)` and arbitrary geometric ratio `r : ℝ≥0∞`.
+arbitrary measure space `(α, μ)` and arbitrary geometric ratio `r : ℝ≥0∞`. The statements and
+proofs are adapted from Tau Ceti PR #47747 by weiwensangsang.
 -/
 
-@[expose] public section
+public section
 
 namespace TauCeti
 
