@@ -184,6 +184,23 @@ public section
 
 namespace Real
 
+/-- The positive square root of a positive real number, as a unit. -/
+noncomputable def sqrtUnit {Q : ℝ} (hQ : 0 < Q) : ℝˣ :=
+  Units.mk0 (Real.sqrt Q) (Real.sqrt_pos.mpr hQ).ne'
+
+/-- The value of the positive square-root unit. -/
+@[simp]
+theorem val_sqrtUnit {Q : ℝ} (hQ : 0 < Q) : (sqrtUnit hQ : ℝ) = Real.sqrt Q := by
+  simp [sqrtUnit]
+
+/-- The square-root unit is positive. -/
+theorem sqrtUnit_pos {Q : ℝ} (hQ : 0 < Q) : 0 < (sqrtUnit hQ : ℝ) :=
+  Real.sqrt_pos.mpr hQ
+
+/-- Squaring the square-root unit recovers the positive parameter. -/
+theorem sqrtUnit_sq {Q : ℝ} (hQ : 0 < Q) : (sqrtUnit hQ : ℝ) ^ 2 = Q :=
+  Real.sq_sqrt hQ.le
+
 open Set in
 /-- The map `s ↦ T - s ^ 2` sends `[0, b]` onto `[T - b², T]` for nonnegative `b`. -/
 theorem image_sub_sq_Icc {T b : ℝ} (hb : 0 ≤ b) :
