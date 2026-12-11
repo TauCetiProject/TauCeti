@@ -657,6 +657,32 @@ end Matrix
 
 namespace TauCeti
 
+/-- The self-pairing of a vector orthogonal to the standard Bessel frame is the ordinary
+star dot product of its positive middle coordinates. No nonvanishing or self-adjointness
+assumption on `N` is needed. -/
+theorem star_dotProduct_splitGram_mulVec_of_besselFrame_orthogonal
+    {R κ : Type*} [Ring R] [StarAddMonoid R] [Fintype κ] [DecidableEq κ] {ϱ : ℕ} {N : R}
+    (v : BesselIndex ϱ κ → R)
+    (hv : ∀ b, (splitGram ϱ (middleGram N) *ᵥ v) (besselFrame b) = 0) :
+    let w : κ → R := fun k ↦ v (.inr (.inl (.inl k)))
+    star v ⬝ᵥ (splitGram ϱ (middleGram N) *ᵥ v) = star w ⬝ᵥ w := by
+  intro w
+  let J := splitGram ϱ (middleGram (κ := κ) N)
+  let D := replicateCol Unit v
+  have hD : (J * D).submatrix besselFrame id = 0 := by
+    ext b _
+    simpa only [D, ← replicateCol_mulVec, submatrix_apply, replicateCol_apply, Matrix.zero_apply]
+      using hv b
+  have hX : D.submatrix (fun k : κ ↦ .inr (.inl (.inl k))) id = replicateCol Unit w := by
+    ext k _
+    simp only [D, w, submatrix_apply, replicateCol_apply]
+  have hGram := conjTranspose_mul_splitGram_mul_of_besselFrame_orthogonal D hD
+  rw [hX, Matrix.mul_assoc] at hGram
+  simp only [D] at hGram
+  rw [← replicateCol_mulVec] at hGram
+  simpa only [conjTranspose_replicateCol, replicateRow_mul_replicateCol_apply] using
+    congr_fun₂ hGram () ()
+
 /-! ### The Bessel subgroups -/
 
 section BesselSubgroups

@@ -62,6 +62,7 @@ theorem apply_inr_besselFrame_eq_one_of_frameGram_col_eq_frameGram_one
   let J := splitGram n (middleGram (κ := κ) N)
   let j := besselFrame (κ := κ) a
   let d := g - 1
+  -- Frame pairings fix the dual coordinates and the z coordinate.
   have hdual (b : Fin n) : d (.inr (.inr b)) j = 0 := by
     simpa only [frameGram_apply_castSucc, d, j, Matrix.sub_apply, sub_eq_zero] using h b.castSucc
   have hz : d (BesselIndex.z n κ) j = 0 := by
@@ -71,7 +72,7 @@ theorem apply_inr_besselFrame_eq_one_of_frameGram_col_eq_frameGram_one
     exact sub_eq_zero.mpr (mul_left_cancel₀ (neg_ne_zero.mpr hN) he)
   have hpair (b : Fin (n + 1)) : (J * d) (besselFrame b) j = 0 := by
     simpa only [frameGram_apply, J, j, d, Matrix.mul_sub, Matrix.sub_apply, sub_eq_zero] using h b
-  -- The cross terms with the identity column vanish on both sides.
+  -- The cross terms with the identity column vanish, so the difference has zero self-pairing.
   have hleft : (dᴴ * J) j j = 0 :=
     conjTranspose_mul_splitGram_apply_besselFrame_eq_zero d j hdual hz a
   have hself : (dᴴ * J * d) j j = 0 := by
@@ -84,19 +85,14 @@ theorem apply_inr_besselFrame_eq_one_of_frameGram_col_eq_frameGram_one
       _ = 0 := by
         simp only [d, conjTranspose_sub, conjTranspose_one, Matrix.sub_mul, one_mul,
           Matrix.sub_apply, hgg, hJg, sub_self]
-  let D := replicateCol Unit (d.col j)
-  have hD : (J * D).submatrix besselFrame id = 0 := Matrix.ext fun b c ↦ by
-    simpa only [D, submatrix_apply, id_eq, Matrix.zero_apply, Matrix.mul_apply,
-      replicateCol_apply, col_apply] using hpair b
+  -- Over ℂ the zero self-pairing forces the positive middle coordinates to vanish.
+  have hv (b : Fin (n + 1)) : (J *ᵥ d.col j) (besselFrame b) = 0 := by
+    simpa only [← col_mul_eq_mulVec_col, col_apply] using hpair b
   let w : κ → R := fun k ↦ d (.inr (.inl (.inl k))) j
   have hnorm : star w ⬝ᵥ w = 0 := by
-    have hGram := conjTranspose_mul_splitGram_mul_of_besselFrame_orthogonal D hD
-    have he := Matrix.ext_iff.mpr hGram () ()
-    rw [conjTranspose_mul_mul_apply] at hself he
-    rw [mul_apply', dotProduct] at he
-    simp only [D, mulVec, dotProduct, col_apply, replicateCol_apply, conjTranspose_apply,
-      submatrix_apply, id_eq, Pi.star_apply, w] at he hself ⊢
-    exact he.symm.trans hself
+    rw [conjTranspose_mul_mul_apply,
+      star_dotProduct_splitGram_mulVec_of_besselFrame_orthogonal (d.col j) hv] at hself
+    simpa only [col_apply, w] using hself
   have hmap : star (σ ∘ w) ⬝ᵥ (σ ∘ w) = 0 := by
     have he : σ ∘ star w = star (σ ∘ w) := funext fun k ↦ hstar (w k)
     simpa only [σ.map_dotProduct, map_zero, he] using congrArg σ hnorm
