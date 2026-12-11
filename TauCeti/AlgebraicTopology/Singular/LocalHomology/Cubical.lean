@@ -56,6 +56,8 @@ homology `Hₙ(X, B; k)` generating the local homology at every point outside `B
   complement `∂X` is compact and collared, the map `Hₙ(X) → Hₙ(X, ∂X)` on top-degree normalized
   cubical homology is injective, the cubical form of
   `TauCeti.injective_singularHomologyπ_of_isCollared`.
+* `TauCeti.isFundamentalClassRel_smul_iff`: unit multiples of fundamental classes relative to a
+  subspace are fundamental classes.
 * `TauCeti.isFundamentalClassRel_compl_range_iff`: a fundamental class relative to the complement
   of a range `j(N)` is a class whose local homology restrictions generate at every point `j q`.
 * `TauCeti.existsUnique_isFundamentalClassRel`: exactly one class of `Hₙ(X, B; k)` is a fundamental
@@ -364,6 +366,16 @@ theorem isFundamentalClassRel_iff {X : TopCat.{u}} {B : Set X} {n : ℕ}
       (TopPair.ofSubsetMap (𝟙 X) (subset_compl_singleton_iff.2 hr)) (ModuleCat.of k k) n).hom
         ((TopPair.singularCubicalHomologyIso k _ n).inv.hom ν)) = ⊤ :=
   Iff.rfl
+
+/-- **Unit multiples of fundamental classes.** A unit multiple `a • ν` of a class `ν` of
+`Hₙ(X, B; k)` is a fundamental class relative to `B` exactly when `ν` is, since `a • ν` and `ν`
+generate the same submodule of the local homology at every point. With integral coefficients this
+says that `-ν` is a fundamental class with `ν`, as the fundamental class of the reversed
+orientation. -/
+theorem isFundamentalClassRel_smul_iff {X : TopCat.{u}} {B : Set X} {n : ℕ} {a : k}
+    (ha : IsUnit a) (ν : ((TopPair.ofSubset B).cubicalChainComplex k).homology n) :
+    IsFundamentalClassRel (a • ν) ↔ IsFundamentalClassRel ν := by
+  simp only [isFundamentalClassRel_iff, map_smul, Submodule.span_singleton_smul_eq ha]
 
 /-- **Fundamental classes relative to the complement of a range**, read through the local homology
 restrictions: a class of `Hₙ(X, X ∖ j(N); k)` is a fundamental class relative to `X ∖ j(N)` exactly
