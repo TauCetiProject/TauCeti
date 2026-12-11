@@ -66,15 +66,15 @@ theorem lintegral_enorm_sub_sq_le_mul_sq (hφ : LipschitzWith K φ) {X Y : Ω �
 
 /-- Coupled second moments of a Lipschitz image. If `X` and `Y` approximate a common `S` in mean
 square, `∫⁻ ‖S - X‖ₑ² ≤ r²` and `∫⁻ ‖S - Y‖ₑ² ≤ s²`, then `∫⁻ ‖φ X - φ Y‖ₑ² ≤ (K (r + s))²` for a
-`K`-Lipschitz map `φ`. Of the three images only the difference
-`φ S - φ Y` needs to be almost everywhere strongly measurable. -/
+`K`-Lipschitz map `φ`. Only the extended norm of the difference
+`φ S - φ Y` needs to be almost everywhere measurable. -/
 theorem lintegral_enorm_sub_sq_le_of_le (hφ : LipschitzWith K φ) {S X Y : Ω → E}
-    (hY : AEStronglyMeasurable (fun ω ↦ φ (S ω) - φ (Y ω)) μ) {r s : ℝ≥0∞}
+    (hY : AEMeasurable (fun ω ↦ ‖φ (S ω) - φ (Y ω)‖ₑ) μ) {r s : ℝ≥0∞}
     (hr : ∫⁻ ω, ‖S ω - X ω‖ₑ ^ 2 ∂μ ≤ r ^ 2) (hs : ∫⁻ ω, ‖S ω - Y ω‖ₑ ^ 2 ∂μ ≤ s ^ 2) :
     ∫⁻ ω, ‖φ (X ω) - φ (Y ω)‖ₑ ^ 2 ∂μ ≤ ((K : ℝ≥0∞) * (r + s)) ^ 2 := by
   rw [mul_add]
   refine (lintegral_mono fun ω ↦ pow_le_pow_left' ?_ 2).trans
-    (TauCeti.lintegral_add_sq_le_of_le hY.eNorm (hφ.lintegral_enorm_sub_sq_le_mul_sq hr)
+    (TauCeti.lintegral_add_sq_le_of_le hY (hφ.lintegral_enorm_sub_sq_le_mul_sq hr)
       (hφ.lintegral_enorm_sub_sq_le_mul_sq hs))
   rw [← sub_sub_sub_cancel_left (φ (Y ω)) (φ (X ω)) (φ (S ω))]
   exact eNorm_sub_le.trans_eq (add_comm _ _)
@@ -122,9 +122,9 @@ theorem abs_integral_sub_le [IsProbabilityMeasure μ] (hφ : LipschitzWith K φ)
 
 /-- Coupled second moments of a Lipschitz functional: if `∫⁻ ‖S - X‖ₑ² ≤ a` and
 `∫⁻ ‖S - Y‖ₑ² ≤ b`, then `∫ (φ X - φ Y)² ≤ K² (√a + √b)²` for a `K`-Lipschitz function `φ`, provided
-`φ S - φ Y` is almost everywhere strongly measurable. -/
+`‖φ S - φ Y‖ₑ` is almost everywhere measurable. -/
 theorem integral_sub_sq_le (hφ : LipschitzWith K φ) {S X Y : Ω → E}
-    (hY : AEStronglyMeasurable (fun ω ↦ φ (S ω) - φ (Y ω)) μ) {a b : ℝ}
+    (hY : AEMeasurable (fun ω ↦ ‖φ (S ω) - φ (Y ω)‖ₑ) μ) {a b : ℝ}
     (ha : ∫⁻ ω, ‖S ω - X ω‖ₑ ^ 2 ∂μ ≤ ENNReal.ofReal a)
     (hb : ∫⁻ ω, ‖S ω - Y ω‖ₑ ^ 2 ∂μ ≤ ENNReal.ofReal b) :
     ∫ ω, (φ (X ω) - φ (Y ω)) ^ 2 ∂μ ≤ (K : ℝ) ^ 2 * (√a + √b) ^ 2 := by

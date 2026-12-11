@@ -51,31 +51,34 @@ variable {Ω E : Type*} {mΩ : MeasurableSpace Ω} [SeminormedAddCommGroup E]
 
 /-- **Bias and coupled second moments of a Lipschitz functional.** If `φ` is `K`-Lipschitz and
 the level outputs `Sl l` approximate `S` with `E ‖S - Sl l‖² ≤ c h l`, then the bias of `φ (Sl l)`
-is at most `K √(c h l)`, and `E (φ (Sl l) - φ (Sl k))² ≤ K² (√(c h l) + √(c h k))²`. The levels are
-indexed by an arbitrary type. -/
+is at most `K √(c h l)`, and `E (φ (Sl l) - φ (Sl k))² ≤ K² (√(c h l) + √(c h k))²`, provided
+`‖φ S - φ (Sl l)‖ₑ` is almost everywhere measurable at each level. The levels are indexed by an
+arbitrary type. -/
 theorem lipschitz_level_bias_and_variance {ι : Type*}
     (P : Measure Ω) [IsProbabilityMeasure P] (φ : E → ℝ) {K : ℝ≥0} (hφ : LipschitzWith K φ)
-    (S : Ω → E) (Sl : ι → Ω → E) (hS : AEStronglyMeasurable S P)
-    (hSl : ∀ l, AEStronglyMeasurable (Sl l) P) (h : ι → ℝ) (c : ℝ)
+    (S : Ω → E) (Sl : ι → Ω → E)
+    (hSl : ∀ l, AEMeasurable (fun ω ↦ ‖φ (S ω) - φ (Sl l ω)‖ₑ) P) (h : ι → ℝ) (c : ℝ)
     (herr : ∀ l, ∫⁻ ω, ‖S ω - Sl l ω‖ₑ ^ 2 ∂P ≤ ENNReal.ofReal (c * h l)) :
     (∀ l, |∫ ω, (φ (Sl l ω) - φ (S ω)) ∂P| ≤ K * √(c * h l)) ∧
       ∀ l k, ∫ ω, (φ (Sl l ω) - φ (Sl k ω)) ^ 2 ∂P ≤
         (K : ℝ) ^ 2 * (√(c * h l) + √(c * h k)) ^ 2 :=
-  ⟨fun l ↦ hφ.abs_integral_sub_le (herr l), fun l k ↦ hφ.integral_sub_sq_le
-    ((hφ.continuous.comp_aestronglyMeasurable hS).sub
-      (hφ.continuous.comp_aestronglyMeasurable (hSl k))) (herr l) (herr k)⟩
+  ⟨fun l ↦ hφ.abs_integral_sub_le (herr l), fun l k ↦
+    hφ.integral_sub_sq_le (hSl k) (herr l) (herr k)⟩
 
 /-- The second moment of a level correction at mean square strong order one-half: if
-`E ‖S - Sl l‖² ≤ c 2⁻ˡ`, then `E (φ (Sl (l + 1)) - φ (Sl l))² ≤ K² (√c)² (1 + √2)² 2^(-(l + 1))`
-for a `K`-Lipschitz functional `φ`, provided `φ S - φ (Sl l)` is almost everywhere strongly
+`E ‖S - Sl j‖² ≤ c 2⁻ʲ` at `j = l` and `j = l + 1`, then
+`E (φ (Sl (l + 1)) - φ (Sl l))² ≤ K² (√c)² (1 + √2)² 2^(-(l + 1))`
+for a `K`-Lipschitz functional `φ`, provided `‖φ S - φ (Sl l)‖ₑ` is almost everywhere
 measurable. The constant is written with `(√c)²`, which is `max c 0`. -/
 theorem integral_lipschitz_succ_sub_sq_le {P : Measure Ω} {φ : E → ℝ} {K : ℝ≥0}
     (hφ : LipschitzWith K φ) {S : Ω → E} {Sl : ℕ → Ω → E} {l : ℕ}
-    (hl : AEStronglyMeasurable (fun ω ↦ φ (S ω) - φ (Sl l ω)) P) {c : ℝ}
-    (herr : ∀ l : ℕ, ∫⁻ ω, ‖S ω - Sl l ω‖ₑ ^ 2 ∂P ≤ ENNReal.ofReal (c * (2 : ℝ) ^ (-(l : ℝ)))) :
+    (hl : AEMeasurable (fun ω ↦ ‖φ (S ω) - φ (Sl l ω)‖ₑ) P) {c : ℝ}
+    (herr : ∫⁻ ω, ‖S ω - Sl l ω‖ₑ ^ 2 ∂P ≤ ENNReal.ofReal (c * (2 : ℝ) ^ (-(l : ℝ))))
+    (herr_succ : ∫⁻ ω, ‖S ω - Sl (l + 1) ω‖ₑ ^ 2 ∂P ≤
+      ENNReal.ofReal (c * (2 : ℝ) ^ (-((l + 1 : ℕ) : ℝ)))) :
     ∫ ω, (φ (Sl (l + 1) ω) - φ (Sl l ω)) ^ 2 ∂P ≤
       (K : ℝ) ^ 2 * √c ^ 2 * (1 + √2) ^ 2 * (2 : ℝ) ^ (-1 * ((l + 1 : ℕ) : ℝ)) := by
-  have h := hφ.integral_sub_sq_le hl (herr (l + 1)) (herr l)
+  have h := hφ.integral_sub_sq_le hl herr_succ herr
   simp only [Real.sqrt_mul_rpow _ zero_le_two] at h
   refine h.trans_eq ?_
   set t := (2 : ℝ) ^ (-((l + 1 : ℕ) : ℝ) / 2) with ht
@@ -127,7 +130,8 @@ theorem exists_multilevel_sampleBudget_of_meanSquare_halving
         have hvar : V (l + 1) ≤ ∫ ω, (φ (Sl (l + 1) ω) - φ (Sl l ω)) ^ 2 ∂P := by
           simpa only [V, Nat.succ_ne_zero, ↓reduceIte, Nat.add_sub_cancel, Pi.pow_apply] using
             variance_le_expectation_sq hm
-        exact (hvar.trans (integral_lipschitz_succ_sub_sq_le hφ (hG l) herr)).trans
+        exact (hvar.trans (integral_lipschitz_succ_sub_sq_le hφ (hG l).eNorm
+          (herr l) (herr (l + 1)))).trans
           (mul_le_mul_of_nonneg_right (le_max_left _ _) (by positivity))
     obtain ⟨c₄, hc₄, h⟩ := exists_multilevel_sampleBudget
       (fun l ↦ ∫ ω, (φ (Sl l ω) - φ (S ω)) ∂P) V C (α := 1 / 2) (β := 1) (γ := 1)
