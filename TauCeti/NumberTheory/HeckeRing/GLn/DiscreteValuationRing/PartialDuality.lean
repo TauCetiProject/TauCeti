@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
 public import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.PartialCosets
 
 import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
@@ -17,13 +16,12 @@ import TauCeti.RingTheory.DiscreteValuationRing.Basic
 Over a discrete valuation ring `R` with uniformizer `ϖ`, an integral lattice between `ϖ Rⁿ`
 and `Rⁿ` may be required to contain the first `r` coordinate vectors. For such a lattice,
 apply inverse transpose and then multiply the last `n - r` coordinates by `ϖ`. The resulting
-lattice has the same containment properties and complementary colength in the remaining
-coordinates. This is the change of representatives for dual partial Hecke sums, expressed
-as a membership equivalence for `HeckeRing.GLn.partialMinusculeCosets`.
+lattice has the same containment properties, with colength `i = n - r - j` if the original
+colength is `j`. The membership equivalence for `HeckeRing.GLn.partialMinusculeCosets`
+gives the change of representatives for dual partial Hecke sums.
 
-The target is the coset correspondence in `New.partialHecke_dual` in
-[lsernau/grh-lean, `Lib/LocalGL/Iwahori/HeckeDegrees.lean`][short-proof]. We use integral
-matrix factorizations to implement the correspondence.
+See `New.partialHecke_dual` in
+[lsernau/grh-lean, `Lib/LocalGL/Iwahori/HeckeDegrees.lean`][short-proof].
 
 [short-proof]: https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/Lib/LocalGL/Iwahori/HeckeDegrees.lean
 -/
@@ -94,9 +92,8 @@ private theorem exists_dual_lift (hπ : algebraMap R K ϖ = π) (hrij : r + i + 
   obtain ⟨C, hEC, hCD, hC⟩ := exists_transpose_factorization hϖ hrij hAB hA hB
   refine ⟨C, Aᵀ * minusculeDiagLift ϖ n r, ?_, hCD, hC, ?_⟩
   · have hBmap : B.map (algebraMap R K) = (π : K) • (↑g⁻¹ : Matrix (Fin n) (Fin n) K) := by
-      have h := congrArg (fun M : Matrix (Fin n) (Fin n) R ↦ M.map (algebraMap R K)) hAB
-      simp only [Matrix.map_mul, hg, map_smul' _ _ _ (map_mul (algebraMap R K)), hπ] at h
-      exact g.isUnit.mul_left_cancel (h.trans (by simp))
+      apply g.isUnit.mul_left_cancel
+      simpa [hg, hπ] using Matrix.map_mul_eq_smul_one (algebraMap R K) hAB
     have he := congrArg (fun M : Matrix (Fin n) (Fin n) R ↦ M.map (algebraMap R K)) hEC
     rw [transpose_map, hBmap, transpose_smul] at he
     ext a b
