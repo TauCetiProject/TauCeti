@@ -301,6 +301,13 @@ theorem finiteModulesExactStructure_eq_abelian [IsNoetherianRing R] :
   apply ExactStructure.ext
   intro S
   rw [finiteModulesExactStructure_conflation_iff, ExactStructure.abelian_conflation]
+  have hι : (ModuleCat.isFG.{u} R).ι = forget₂ (FGModuleCat.{u} R) (ModuleCat.{u} R) := rfl
+  let _ : PreservesFiniteColimits (ModuleCat.isFG.{u} R).ι :=
+    hι.symm ▸ (inferInstance :
+      PreservesFiniteColimits (forget₂ (FGModuleCat.{u} R) (ModuleCat.{u} R)))
+  let _ : PreservesFiniteLimits (ModuleCat.isFG.{u} R).ι :=
+    hι.symm ▸ (inferInstance :
+      PreservesFiniteLimits (forget₂ (FGModuleCat.{u} R) (ModuleCat.{u} R)))
   exact CategoryTheory.ShortExact.shortExact_map_iff (ModuleCat.isFG.{u} R).ι
 
 /-- The exact Grothendieck group defined using `finiteModulesExactStructure` agrees with the one
