@@ -29,8 +29,9 @@ reciprocal, `‖z + t‖⁻¹ ≤ sin (δ / 2)⁻¹ (‖z‖ + t)⁻¹`
 (`TauCeti.inv_norm_add_ofReal_le_of_abs_arg_le`), using `0 < sin (δ / 2)`
 (`TauCeti.sin_half_pos_of_abs_arg_le`). For `z` in the sector
 `Re z ≤ c ‖z‖`, `c < 1`, around the negative real axis,
-`(1 - max c (-1)) / 2 * (t + ‖z‖) ≤ ‖t - z‖`, and in multiplicative form
-`(1 - max c (-1)) / 2 * (1 + ‖z‖ t) ≤ ‖1 - z t‖` (`Complex.mul_one_add_le_norm_one_sub_mul`).
+`(1 - max c (-1)) / 2 * (t + ‖z‖) ≤ ‖t - z‖` for `0 ≤ t`, and in multiplicative form
+`(1 - max c (-1)) / 2 * (1 + ‖z‖ t) ≤ ‖1 - z t‖` for `0 ≤ t`
+(`Complex.mul_one_add_le_norm_one_sub_mul`).
 On a half plane `Re z ≤ r₀` with `Q ≥ 4 r₀` or `‖z‖ ≥ 8 r₀`, a real `Q` satisfies
 `(Q + ‖z‖) / 4 ≤ ‖Q - z‖` (`Complex.add_norm_div_four_le_norm_ofReal_sub`).
 These inequalities control reciprocal kernels in sectorial and Stieltjes integrals and resolvent
@@ -124,8 +125,9 @@ theorem mul_add_norm_le_norm_ofReal_sub {z : ℂ} {c t : ℝ} (ht : 0 ≤ t) (hz
   rcases le_or_gt 1 c with hc | hc
   · have : (1 - max c (-1)) / 2 ≤ 0 := by linarith [le_max_left c (-1)]
     nlinarith [norm_nonneg ((t : ℂ) - z), norm_nonneg z]
+  have hnegOne : (-1 : ℝ) < 1 := by norm_num
   have h := mul_norm_add_le_norm_add_ofReal (s := -z) (c := (1 - max c (-1)) / 2) (t := t)
-    (by linarith [max_lt hc (show (-1 : ℝ) < 1 by norm_num)]) (by linarith [le_max_right c (-1)])
+    (by linarith [max_lt hc hnegOne]) (by linarith [le_max_right c (-1)])
     (by
       rw [norm_neg, neg_re]
       nlinarith [mul_le_mul_of_nonneg_right (le_max_left c (-1)) (norm_nonneg z)])
