@@ -18,7 +18,7 @@ normal Hopf ideals, both ordered by inclusion: `H·B⁺ ≤ I ↔ B ≤ H^{co H/
 normal subgroup cut out by `H·B⁺` is the kernel of the quotient `G → Spec B`, and `H^{co H/I}` is
 the coordinate ring of the quotient of `G` by the normal subgroup cut out by `I`.
 
-The connection is `TauCeti.HopfIdeal.forall_hom_mem_coinvariants_iff` for the inclusion of `B`.
+The connection is `TauCeti.CommHopfAlgCat.kernelHopfIdeal_hopfSubalgebraι_le_iff`.
 It holds for every commutative Hopf algebra over a field, with no finiteness hypothesis. Over a
 field, flatness of every module is automatic, so every Hopf subalgebra is a commutative Hopf
 algebra in its own right and every normal Hopf ideal has a Hopf subalgebra of coinvariants.
@@ -78,11 +78,6 @@ theorem gc_kernelHopfIdeal_coinvariants :
     GaloisConnection (HopfSubalgebra.kernelHopfIdeal (H := H)) NormalHopfIdeal.coinvariants := by
   intro B I
   rw [← Subtype.coe_le_coe, ← Subtype.coe_le_coe, HopfSubalgebra.coe_kernelHopfIdeal,
-    NormalHopfIdeal.coe_coinvariants, ← HopfIdeal.forall_hom_mem_coinvariants_iff]
-  refine ⟨fun h x hx ↦ ?_, fun h x ↦ ?_⟩
-  · have hx' := h ⟨x, hx⟩
-    rwa [hopfSubalgebraι_apply] at hx'
-  · rw [hopfSubalgebraι_apply]
-    exact h x.property
+    NormalHopfIdeal.coe_coinvariants, kernelHopfIdeal_hopfSubalgebraι_le_iff]
 
 end TauCeti.CommHopfAlgCat
