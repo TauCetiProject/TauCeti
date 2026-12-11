@@ -74,9 +74,10 @@ theorem bfgsUpdate_mul_bfgsInvUpdate (B : Matrix ι ι 𝕜) {H : Matrix ι ι �
 /-- **The inverse of the BFGS update.** If `B` is invertible, `sᵀ y ≠ 0` and `sᵀ B s ≠ 0`, then
 the inverse of `bfgsUpdate B s y` is the inverse BFGS update `bfgsInvUpdate B⁻¹ s y`. -/
 @[simp]
-theorem inv_bfgsUpdate (B : Matrix ι ι 𝕜) (hB : IsUnit B.det) {s y : ι → 𝕜} (hsy : s ⬝ᵥ y ≠ 0)
+theorem inv_bfgsUpdate (B : Matrix ι ι 𝕜) (hB : B.det ≠ 0) {s y : ι → 𝕜} (hsy : s ⬝ᵥ y ≠ 0)
     (hsBs : s ⬝ᵥ (B *ᵥ s) ≠ 0) : (bfgsUpdate B s y)⁻¹ = bfgsInvUpdate B⁻¹ s y :=
-  inv_eq_right_inv (bfgsUpdate_mul_bfgsInvUpdate B (mul_nonsing_inv B hB) hsy hsBs)
+  inv_eq_right_inv
+    (bfgsUpdate_mul_bfgsInvUpdate B (mul_nonsing_inv B (isUnit_iff_ne_zero.2 hB)) hsy hsBs)
 
 /-- **The inverse of the DFP update.** If `sᵀ y ≠ 0` and `yᵀ B⁻¹ y ≠ 0`, then the inverse of
 `dfpUpdate B s y` is the inverse DFP update `dfpInvUpdate B⁻¹ s y`. The second condition forces

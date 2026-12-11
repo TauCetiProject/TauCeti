@@ -98,7 +98,7 @@ theorem bfgsUpdate_posDef_iff (B : Matrix ι ι 𝕜) (hB : B.PosDef) {s y : ι 
   -- The inverse of the BFGS update of `B` is the DFP update of `B⁻¹` with `s` and `y`
   -- interchanged, and `B⁻¹` is positive definite.
   have hinv : (bfgsUpdate B s y)⁻¹ = dfpUpdate B⁻¹ y s := by
-    rw [inv_bfgsUpdate B (B.isUnit_iff_isUnit_det.1 hB.isUnit) hsy hsBs,
+    rw [inv_bfgsUpdate B (B.isUnit_iff_isUnit_det.1 hB.isUnit).ne_zero hsy hsBs,
       bfgsInvUpdate_eq_dfpUpdate]
   have h := dfpUpdate_posDef_iff hB.inv (dotProduct_comm s y ▸ hsy)
   rw [← hinv, posDef_inv_iff] at h
