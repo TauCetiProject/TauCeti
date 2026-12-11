@@ -64,6 +64,10 @@ All declarations are in the namespace `TauCeti.DynkinType.ChevalleyDatum`.
 * `extendedElementaryComparison_rootSubgroupPoints` and
   `extendedElementaryComparison_torusPoints`: the extension matches root subgroups and restricts
   characters on the whole actual torus.
+* `eq_extendedElementaryComparison`, `extendedElementaryComparison_self` and
+  `extendedElementaryComparison_extendedElementaryComparison`: the extension is determined by its
+  values on the simple root subgroups and the actual torus, is the inclusion for `E = D`, and
+  comparisons compose along `Λ(F) ≤ Λ(E) ≤ Λ(D)`.
 * `mem_ker_extendedElementaryComparison_iff` and `map_subtype_ker_extendedElementaryComparison`:
   the kernel of the extension is the torus image of `Hom(Λ(D)/Λ(E), Kˣ)`.
 * `ker_extendedElementaryComparison_le_center` and `finite_ker_extendedElementaryComparison`: the
@@ -73,6 +77,10 @@ All declarations are in the namespace `TauCeti.DynkinType.ChevalleyDatum`.
 * `extendedElementaryComparison_injective` and
   `range_extendedElementaryComparison_of_surjective_torusRestriction`: the extension is injective
   when `Λ(E) = Λ(D)`, and onto `E_E(K)` when restriction of characters is onto.
+* `coe_extendedElementaryComparisonEquiv_symm_apply`, `extendedElementaryComparisonEquiv_symm`,
+  `extendedElementaryComparisonEquiv_refl` and `extendedElementaryComparisonEquiv_trans`: the
+  inverse of the equal-lattice isomorphism is the reverse comparison, and these isomorphisms are
+  the identity for `E = D` and compose along equalities of character lattices.
 
 ## References
 
@@ -277,6 +285,52 @@ theorem range_extendedElementaryComparison_le :
     (extendedElementaryComparison K E h).range ≤ E.extendedElementarySubgroup K :=
   range_extendedElementaryLift_le h _ _ _
 
+/-- **Uniqueness of the extended comparison**: a homomorphism from `E_D(K)` that matches both
+signs of every simple root subgroup of `D` with the same root subgroup of `E`, and restricts
+characters on the actual torus of `D`, is the extended comparison. -/
+theorem eq_extendedElementaryComparison (G : D.extendedElementarySubgroup K →* E.points K)
+    (hpos : ∀ i u,
+      G ⟨D.rootSubgroupPoints (t.simpleIndex ht i) K u,
+        D.elementarySubgroup_le_extendedElementarySubgroup K
+          (D.rootSubgroupPoints_mem_elementarySubgroup K _ u)⟩ =
+        E.rootSubgroupPoints (t.simpleIndex ht i) K u)
+    (hneg : ∀ i u,
+      G ⟨D.rootSubgroupPoints ((t.simplyConnectedRootDatum ht).reflectionPerm
+          (t.simpleIndex ht i) (t.simpleIndex ht i)) K u,
+        D.elementarySubgroup_le_extendedElementarySubgroup K
+          (D.rootSubgroupPoints_mem_elementarySubgroup K _ u)⟩ =
+        E.rootSubgroupPoints ((t.simplyConnectedRootDatum ht).reflectionPerm
+          (t.simpleIndex ht i) (t.simpleIndex ht i)) K u)
+    (hT : ∀ s : Fin t.rank → Kˣ,
+      G ⟨D.torusPoints K s, D.torusPoints_mem_extendedElementarySubgroup K s⟩ =
+        E.torusPoints K (D.torusRestriction E h s)) :
+    G = extendedElementaryComparison K E h :=
+  eq_extendedElementaryLift h _ _ _ G hpos hneg hT
+
+variable (D) in
+/-- Comparing a datum with itself is the inclusion of `E_D(K)` into the points of `D`. -/
+@[simp]
+theorem extendedElementaryComparison_self (g : D.extendedElementarySubgroup K) :
+    extendedElementaryComparison K D le_rfl g = g :=
+  (DFunLike.congr_fun (eq_extendedElementaryComparison D le_rfl
+    (D.extendedElementarySubgroup K).subtype (fun _ _ => rfl) (fun _ _ => rfl)
+    fun s => by simp) g).symm
+
+/-- **Comparisons compose** along inclusions of character lattices `Λ(F) ≤ Λ(E) ≤ Λ(D)`, on every
+point of `E_D(K)`. -/
+@[simp]
+theorem extendedElementaryComparison_extendedElementaryComparison (F : ChevalleyDatum t ht)
+    (k : F.weightLattice ≤ E.weightLattice) (g : D.extendedElementarySubgroup K) :
+    extendedElementaryComparison K F k
+        ⟨extendedElementaryComparison K E h g,
+          range_extendedElementaryComparison_le E h ⟨g, rfl⟩⟩ =
+      extendedElementaryComparison K F (k.trans h) g := by
+  let f := (extendedElementaryComparison K E h).codRestrict (E.extendedElementarySubgroup K)
+    fun g => range_extendedElementaryComparison_le E h ⟨g, rfl⟩
+  exact DFunLike.congr_fun (eq_extendedElementaryComparison F (k.trans h)
+    ((extendedElementaryComparison K F k).comp f) (fun i u => by simp [f])
+    (fun i u => by simp [f]) fun s => by simp [f]) g
+
 /-! ## The kernel of the extended comparison -/
 
 /-- Every element of the kernel of the extended comparison is a point of the actual torus. -/
@@ -395,6 +449,63 @@ theorem coe_extendedElementaryComparisonEquiv_apply (heq : E.weightLattice = D.w
     (extendedElementaryComparisonEquiv K E heq g : E.points K) =
       extendedElementaryComparison K E heq.le g :=
   (rfl)
+
+/-- The inverse of the equal-lattice isomorphism is the reverse comparison. -/
+@[simp]
+theorem coe_extendedElementaryComparisonEquiv_symm_apply
+    (heq : E.weightLattice = D.weightLattice) (g : E.extendedElementarySubgroup K) :
+    ((extendedElementaryComparisonEquiv K E heq).symm g : D.points K) =
+      extendedElementaryComparison K D heq.ge g := by
+  have hg : extendedElementaryComparisonEquiv K E heq
+      ⟨extendedElementaryComparison K D heq.ge g,
+        range_extendedElementaryComparison_le D heq.ge ⟨g, rfl⟩⟩ = g :=
+    Subtype.ext ((extendedElementaryComparison_extendedElementaryComparison D heq.ge E heq.le
+      g).trans (extendedElementaryComparison_self E g))
+  rw [(MulEquiv.symm_apply_eq _).mpr hg.symm]
+
+/-- The equal-lattice isomorphism matches every root subgroup, retaining its parameter. -/
+@[simp]
+theorem extendedElementaryComparisonEquiv_rootSubgroupPoints
+    (heq : E.weightLattice = D.weightLattice) (γ : Fin t.numRoots) (u : Multiplicative K) :
+    extendedElementaryComparisonEquiv K E heq
+        ⟨D.rootSubgroupPoints γ K u, D.elementarySubgroup_le_extendedElementarySubgroup K
+          (D.rootSubgroupPoints_mem_elementarySubgroup K γ u)⟩ =
+      ⟨E.rootSubgroupPoints γ K u, E.elementarySubgroup_le_extendedElementarySubgroup K
+        (E.rootSubgroupPoints_mem_elementarySubgroup K γ u)⟩ :=
+  Subtype.ext (extendedElementaryComparison_rootSubgroupPoints E heq.le γ u)
+
+/-- On the actual torus, the equal-lattice isomorphism restricts characters, expressed in the
+chosen bases of the two lattices. -/
+@[simp]
+theorem extendedElementaryComparisonEquiv_torusPoints
+    (heq : E.weightLattice = D.weightLattice) (s : Fin t.rank → Kˣ) :
+    extendedElementaryComparisonEquiv K E heq
+        ⟨D.torusPoints K s, D.torusPoints_mem_extendedElementarySubgroup K s⟩ =
+      ⟨E.torusPoints K (D.torusRestriction E heq.le s),
+        E.torusPoints_mem_extendedElementarySubgroup K _⟩ :=
+  Subtype.ext (extendedElementaryComparison_torusPoints E heq.le s)
+
+/-- Reversing the lattice equality gives the inverse isomorphism. -/
+theorem extendedElementaryComparisonEquiv_symm (heq : E.weightLattice = D.weightLattice) :
+    (extendedElementaryComparisonEquiv K E heq).symm =
+      extendedElementaryComparisonEquiv K D heq.symm :=
+  MulEquiv.ext fun g => Subtype.ext (coe_extendedElementaryComparisonEquiv_symm_apply E heq g)
+
+variable (D) in
+/-- The equal-lattice isomorphism of a datum with itself is the identity. -/
+@[simp]
+theorem extendedElementaryComparisonEquiv_refl :
+    extendedElementaryComparisonEquiv (D := D) K D rfl = MulEquiv.refl _ :=
+  MulEquiv.ext fun g => Subtype.ext (extendedElementaryComparison_self D g)
+
+/-- Equal-lattice isomorphisms compose along equalities `Λ(F) = Λ(E) = Λ(D)`. -/
+@[simp]
+theorem extendedElementaryComparisonEquiv_trans (heq : E.weightLattice = D.weightLattice)
+    (F : ChevalleyDatum t ht) (heq' : F.weightLattice = E.weightLattice) :
+    (extendedElementaryComparisonEquiv K E heq).trans (extendedElementaryComparisonEquiv K F heq') =
+      extendedElementaryComparisonEquiv K F (heq'.trans heq) :=
+  MulEquiv.ext fun g => Subtype.ext
+    (extendedElementaryComparison_extendedElementaryComparison E heq.le F heq'.le g)
 
 /-- **The kernel of the comparison on the elementary subgroups** consists of the torus points of
 `E'_D(K)` whose parameter restricts trivially to `Λ(E)`. -/
