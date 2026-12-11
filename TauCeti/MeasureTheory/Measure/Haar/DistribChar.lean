@@ -59,7 +59,10 @@ particular a continuous involution of a commutative ring does not change the cha
   `|a| ^ dim_ℝ E`.
 
 * `MeasureTheory.Measure.map_smul_eq_self_iff_distribHaarChar_eq_one`: the character-one criterion
-  for preserving a regular additive Haar measure.
+  for preserving a regular additive Haar measure, and
+  `MeasureTheory.Measure.measurePreserving_smul_of_distribHaarChar_eq_one`, its sufficient half
+  for every additive Haar measure on a second-countable group.
+* `MeasureTheory.distribHaarChar_eq_one_of_mem_unitary`: a unitary unit has character one.
 
 ## References
 
@@ -156,6 +159,16 @@ theorem measure_setOf_units_mul_mem {A : Type*} [Ring A] [TopologicalSpace A]
     rw [Set.mem_inv_smul_set_iff, Units.smul_def, smul_eq_mul, Set.mem_ofPred_eq]
   rw [h, ← distribHaarChar_mul, map_inv, ENNReal.coe_inv distribHaarChar_pos.ne']
 
+/-- In a locally compact commutative ring with a continuous involution, a unitary unit
+(`star u * u = 1`) has Haar character one: it has the same character as its inverse `star u`. -/
+theorem distribHaarChar_eq_one_of_mem_unitary {A : Type*} [CommRing A] [StarRing A]
+    [TopologicalSpace A] [IsTopologicalRing A] [ContinuousStar A] [LocallyCompactSpace A] {u : Aˣ}
+    (hu : (u : A) ∈ unitary A) : distribHaarChar A u = 1 := by
+  have h := congrArg (distribHaarChar A) (Units.ext (Unitary.star_mul_self_of_mem hu) :
+    star u * u = 1)
+  rw [map_mul, distribHaarChar_star, map_one, ← sq] at h
+  exact (pow_eq_one_iff_of_nonneg zero_le two_ne_zero).mp h
+
 variable {G A : Type*} [Group G] [AddCommGroup A] [DistribMulAction G A] [TopologicalSpace A]
   [IsTopologicalAddGroup A] [LocallyCompactSpace A] [ContinuousConstSMul G A]
   [MeasurableSpace A] [BorelSpace A] (μ : Measure A) [μ.IsAddHaarMeasure] [μ.Regular]
@@ -245,5 +258,18 @@ theorem Measure.map_smul_eq_self_iff_distribHaarChar_eq_one (g : G) :
     simp only [h]
   rw [addHaarScalarFactor_smul, addHaarScalarFactor_self, smul_eq_mul, mul_one] at h1
   exact inv_eq_one.mp h1
+
+omit [μ.Regular] in
+open Measure in
+/-- On a second-countable group, an element of Haar character `1` preserves every additive Haar
+measure. -/
+theorem Measure.measurePreserving_smul_of_distribHaarChar_eq_one [SecondCountableTopology A]
+    {g : G} (hg : distribHaarChar A g = 1) : MeasurePreserving (g • · : A → A) μ μ := by
+  -- An additive Haar measure is regular, as it is finite on a compact set with nonempty interior.
+  obtain ⟨L⟩ : Nonempty (TopologicalSpace.PositiveCompacts A) := inferInstance
+  have : μ.Regular := regular_of_isAddLeftInvariant L.isCompact L.interior_nonempty
+    L.isCompact.measure_ne_top
+  exact ⟨(continuous_const_smul g).measurable,
+    (map_smul_eq_self_iff_distribHaarChar_eq_one μ g).mpr hg⟩
 
 end MeasureTheory
