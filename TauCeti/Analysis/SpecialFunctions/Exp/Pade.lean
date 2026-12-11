@@ -1,0 +1,304 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Bastiaan Braams, Claude
+-/
+module
+
+public import Mathlib.Analysis.Analytic.Order
+public import Mathlib.Analysis.Complex.Basic
+public import Mathlib.Analysis.Complex.Exponential
+public import TauCeti.RingTheory.PowerSeries.Exp.Derivative
+public import TauCeti.RingTheory.PowerSeries.Pade
+import Mathlib.Algebra.BigOperators.Field
+import Mathlib.Analysis.Analytic.Polynomial
+import Mathlib.Analysis.SpecialFunctions.ExpDeriv
+import TauCeti.Algebra.Polynomial.Derivative
+import TauCeti.Analysis.Calculus.Deriv.Polynomial
+import TauCeti.Data.Nat.Choose.Vandermonde
+import TauCeti.RingTheory.PowerSeries.Exp.Basic
+import TauCeti.RingTheory.PowerSeries.Derivative
+
+/-!
+# The Padé approximants of the exponential
+
+For `k m : ℕ` the `[k/m]` Padé approximant of `eᶻ` is `p_km / q_km` with
+
+`p_km(z) = ∑_{j ≤ k} (k + m - j)! k! / ((k + m)! (k - j)! j!) zʲ` and `q_km(z) = p_mk(-z)`.
+
+It is the unique pair with `deg p ≤ k`, `deg q ≤ m`, `q(0) = 1` such that `q(z) eᶻ - p(z)`
+vanishes to order at least `k + m + 1` at `0`.
+
+## Main definitions
+
+* `Complex.padeNum k m`, `Complex.padeDen k m`: the polynomials `p_km` and `q_km`.
+
+## Main results
+
+* `Complex.isBakerPade_exp_padeNum_padeDen`: `p_km / q_km` is the Baker approximant `[k/m]` of
+  the formal exponential series, in the sense of `PowerSeries.IsBakerPade`.
+* `Complex.natCast_le_analyticOrderAt_iff_X_pow_dvd`: `q(z) eᶻ - p(z)` vanishes to order at least
+  `n` at `0` exactly when `Xⁿ` divides the formal power series `p - exp · q`.
+* `Complex.le_analyticOrderAt_padeDen_mul_exp_sub_padeNum`: the order condition.
+* `PowerSeries.IsBakerPade.eq_padeNum_and_eq_padeDen`, `Complex.eq_padeNum_of_le_analyticOrderAt`:
+  uniqueness of the normalized pair.
+* `Complex.padeDen_eq_comp_neg_X`: `q_km(z) = p_mk(-z)`.
+
+## Implementation notes
+
+The order condition reduces, with `N = k + m` and `n ≤ N`, to the binomial identity
+`∑_j (-1)ʲ C(n, j) C(N - j, k) = C(N - n, m)` (`Nat.sum_range_neg_one_pow_mul_choose_mul_choose`).
+
+Uniqueness avoids the coprimality of `p_km` and `q_km`. If `(p, q)` satisfies the degree and order
+conditions, differentiating `p - q · exp` formally `k + 1` times removes `p` and leaves
+`((D + 1)^(k + 1) q) · exp` (`Polynomial.expDerivFactor`), which still vanishes to order `m`;
+hence `(D + 1)^(k + 1) q = a Xᵐ` for a scalar `a`. As `D + 1` is injective on polynomials, `q` is
+determined by `a`, and `q(0) = 1` fixes `a`. The numerators then agree by
+`PowerSeries.IsPadePair.mul_eq_mul`.
+
+## References
+
+* N. J. Higham, *Functions of Matrices: Theory and Computation*, SIAM, 2008, (10.23)–(10.24),
+  p. 241, and (4.12), p. 79.
+* G. A. Baker and P. Graves-Morris, *Padé Approximants*, 2nd ed., CUP, 1996, §1.2, pp. 8–10, and
+  Theorem 1.4.3, p. 28.
+-/
+
+public section
+
+noncomputable section
+
+open Polynomial
+open scoped PowerSeries
+
+namespace Complex
+
+/-! ### The approximants -/
+
+/-- The numerator `p_km` of the `[k/m]` Padé approximant of the exponential. -/
+def padeNum (k m : ℕ) : ℂ[X] :=
+  ∑ j ∈ Finset.range (k + 1), C (((k + m - j).factorial * k.factorial : ℂ) /
+    ((k + m).factorial * (k - j).factorial * j.factorial)) * X ^ j
+
+/-- The denominator `q_km` of the `[k/m]` Padé approximant of the exponential. -/
+def padeDen (k m : ℕ) : ℂ[X] :=
+  ∑ j ∈ Finset.range (m + 1), C (((k + m - j).factorial * m.factorial : ℂ) /
+    ((k + m).factorial * (m - j).factorial * j.factorial) * (-1) ^ j) * X ^ j
+
+/-- The defining formula of `padeNum`. -/
+theorem padeNum_def (k m : ℕ) : padeNum k m =
+    ∑ j ∈ Finset.range (k + 1), C (((k + m - j).factorial * k.factorial : ℂ) /
+      ((k + m).factorial * (k - j).factorial * j.factorial)) * X ^ j := (rfl)
+
+/-- The defining formula of `padeDen`. -/
+theorem padeDen_def (k m : ℕ) : padeDen k m =
+    ∑ j ∈ Finset.range (m + 1), C (((k + m - j).factorial * m.factorial : ℂ) /
+      ((k + m).factorial * (m - j).factorial * j.factorial) * (-1) ^ j) * X ^ j := (rfl)
+
+/-- The coefficients of `p_km`. -/
+theorem coeff_padeNum (k m j : ℕ) : (padeNum k m).coeff j =
+    if j ≤ k then ((k + m - j).factorial * k.factorial : ℂ) /
+      ((k + m).factorial * (k - j).factorial * j.factorial) else 0 := by
+  simp only [padeNum, finsetSum_coeff, coeff_C_mul_X_pow, Finset.sum_ite_eq, Finset.mem_range,
+    Nat.lt_succ_iff]
+
+/-- The coefficients of `q_km`. -/
+theorem coeff_padeDen (k m j : ℕ) : (padeDen k m).coeff j =
+    if j ≤ m then ((k + m - j).factorial * m.factorial : ℂ) /
+      ((k + m).factorial * (m - j).factorial * j.factorial) * (-1) ^ j else 0 := by
+  simp only [padeDen, finsetSum_coeff, coeff_C_mul_X_pow, Finset.sum_ite_eq, Finset.mem_range,
+    Nat.lt_succ_iff]
+
+/-- `p_km` has degree at most `k`. -/
+theorem natDegree_padeNum_le (k m : ℕ) : (padeNum k m).natDegree ≤ k :=
+  natDegree_le_iff_coeff_eq_zero.2 fun j hj ↦ by
+    simp [coeff_padeNum, show ¬ j ≤ k by exact_mod_cast hj.not_ge]
+
+/-- `q_km` has degree at most `m`. -/
+theorem natDegree_padeDen_le (k m : ℕ) : (padeDen k m).natDegree ≤ m :=
+  natDegree_le_iff_coeff_eq_zero.2 fun j hj ↦ by
+    simp [coeff_padeDen, show ¬ j ≤ m by exact_mod_cast hj.not_ge]
+
+/-- `q_km(0) = 1`. -/
+@[simp]
+theorem eval_zero_padeDen (k m : ℕ) : (padeDen k m).eval 0 = 1 := by
+  simp [← coeff_zero_eq_eval_zero, coeff_padeDen, Nat.factorial_ne_zero]
+
+/-- `p_km(0) = 1`. -/
+@[simp]
+theorem eval_zero_padeNum (k m : ℕ) : (padeNum k m).eval 0 = 1 := by
+  simp [← coeff_zero_eq_eval_zero, coeff_padeNum, Nat.factorial_ne_zero]
+
+/-- `q_km ≠ 0`. -/
+theorem padeDen_ne_zero (k m : ℕ) : padeDen k m ≠ 0 := fun h ↦ by
+  simpa [h] using eval_zero_padeDen k m
+
+/-- `q_km(z) = p_mk(-z)`. -/
+theorem padeDen_eq_comp_neg_X (k m : ℕ) : padeDen k m = (padeNum m k).comp (-X) := by
+  refine Polynomial.funext fun z ↦ ?_
+  simp only [padeDen, padeNum, eval_comp, eval_finsetSum, eval_mul, eval_C, eval_pow, eval_X,
+    eval_neg, add_comm m k]
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  rw [neg_pow]
+  ring
+
+/-! ### The order condition, formally -/
+
+/-- The coefficients of `q_km` through `k + m`, with binomial coefficients. -/
+private theorem coeff_padeDen_eq_choose {k m j : ℕ} (hj : j ≤ k + m) :
+    (padeDen k m).coeff j =
+      (-1) ^ j * (k + m - j).choose k / ((k + m).choose k * j.factorial) := by
+  rw [coeff_padeDen]
+  split_ifs with hjm
+  · rw [Nat.cast_choose ℂ (by omega : k ≤ k + m - j), Nat.cast_choose ℂ (by omega : k ≤ k + m),
+      show k + m - j - k = m - j by omega, show k + m - k = m by omega]
+    field_simp
+    exact (mul_div_mul_right _ _ (Nat.cast_ne_zero.2 k.factorial_ne_zero)).symm
+  · rw [Nat.choose_eq_zero_of_lt (by omega : k + m - j < k)]
+    simp
+
+/-- The coefficients of `p_km` through `k + m`, with binomial coefficients. -/
+private theorem coeff_padeNum_eq_choose {k m j : ℕ} (hj : j ≤ k + m) :
+    (padeNum k m).coeff j = (k + m - j).choose m / ((k + m).choose k * j.factorial) := by
+  rw [coeff_padeNum]
+  split_ifs with hjk
+  · rw [Nat.cast_choose ℂ (by omega : m ≤ k + m - j), Nat.cast_choose ℂ (by omega : k ≤ k + m),
+      show k + m - j - m = k - j by omega, show k + m - k = m by omega]
+    field_simp
+    exact (mul_div_mul_right _ _ (Nat.cast_ne_zero.2 m.factorial_ne_zero)).symm
+  · rw [Nat.choose_eq_zero_of_lt (by omega : k + m - j < m)]
+    simp
+
+/-- **The order condition, formally**: `p_km / q_km` is the Baker approximant `[k/m]` of the
+exponential series. -/
+theorem isBakerPade_exp_padeNum_padeDen (k m : ℕ) :
+    PowerSeries.IsBakerPade (PowerSeries.exp ℂ) k m (padeNum k m) (padeDen k m) := by
+  refine PowerSeries.isBakerPade_iff.2 ⟨natDegree_padeNum_le k m, natDegree_padeDen_le k m,
+    eval_zero_padeDen k m, PowerSeries.X_pow_dvd_iff.2 fun n hn ↦ ?_⟩
+  have hn : n ≤ k + m := Nat.lt_succ_iff.1 hn
+  rw [map_sub, Polynomial.coeff_coe, mul_comm, PowerSeries.coeff_coe_mul_exp, sub_eq_zero,
+    coeff_padeNum_eq_choose hn, ← Nat.sum_range_neg_one_pow_mul_choose_mul_choose hn,
+    Finset.sum_div]
+  refine Finset.sum_congr rfl fun j hj ↦ ?_
+  have hj : j ≤ n := Nat.lt_succ_iff.1 (Finset.mem_range.1 hj)
+  have hn0 : (n.factorial : ℂ) ≠ 0 := Nat.cast_ne_zero.2 n.factorial_ne_zero
+  rw [coeff_padeDen_eq_choose (hj.trans hn), Nat.cast_choose ℂ hj]
+  field_simp
+
+/-! ### From the formal order to the analytic order -/
+
+/-- The `i`-th derivative at `0` of `q(z) eᶻ - p(z)` is `i!` times the `i`-th coefficient of the
+formal power series `q · exp - p`. -/
+private theorem iteratedDeriv_eval_mul_exp_sub_eval (p q : ℂ[X]) (i : ℕ) :
+    iteratedDeriv i (fun z ↦ q.eval z * exp z - p.eval z) 0 =
+      i.factorial * PowerSeries.coeff i
+        ((q : PowerSeries ℂ) * PowerSeries.exp ℂ - (p : PowerSeries ℂ)) := by
+  have hq : ContDiffAt ℂ i (fun z ↦ q.eval z) 0 :=
+    (AnalyticOnNhd.eval_polynomial q 0 trivial).contDiffAt
+  have he : ContDiffAt ℂ i exp 0 := contDiff_exp.contDiffAt
+  have hp : ContDiffAt ℂ i (fun z ↦ p.eval z) 0 :=
+    (AnalyticOnNhd.eval_polynomial p 0 trivial).contDiffAt
+  have hqe : ContDiffAt ℂ i ((fun z ↦ q.eval z) * exp) 0 := hq.mul he
+  -- the function is, by definition of the pointwise operations, `(eval · q) * exp - eval · p`
+  rw [show (fun z ↦ q.eval z * exp z - p.eval z) = (fun z ↦ q.eval z) * exp - fun z ↦ p.eval z
+    from rfl, iteratedDeriv_sub hqe hp, iteratedDeriv_mul hq he, Polynomial.iteratedDeriv_eval_zero,
+    map_sub, PowerSeries.coeff_coe_mul_exp, Polynomial.coeff_coe, mul_sub, Finset.mul_sum]
+  congr 1
+  refine Finset.sum_congr rfl fun j hj ↦ ?_
+  have hj : j ≤ i := Nat.lt_succ_iff.1 (Finset.mem_range.1 hj)
+  have hj0 : (j.factorial : ℂ) ≠ 0 := Nat.cast_ne_zero.2 j.factorial_ne_zero
+  rw [Polynomial.iteratedDeriv_eval_zero, iteratedDeriv_eq_iterate, iter_deriv_exp, exp_zero,
+    Nat.cast_choose ℂ hj]
+  field_simp
+
+/-- `q(z) eᶻ - p(z)` vanishes to order at least `n` at `0` exactly when `Xⁿ` divides the formal
+power series `p - exp · q`. -/
+theorem natCast_le_analyticOrderAt_iff_X_pow_dvd (p q : ℂ[X]) (n : ℕ) :
+    (n : ℕ∞) ≤ analyticOrderAt (fun z ↦ q.eval z * exp z - p.eval z) 0 ↔
+      PowerSeries.X ^ n ∣ (p : PowerSeries ℂ) - PowerSeries.exp ℂ * (q : PowerSeries ℂ) := by
+  have han : AnalyticAt ℂ (fun z ↦ q.eval z * exp z - p.eval z) 0 :=
+    ((AnalyticOnNhd.eval_polynomial q 0 trivial).mul analyticAt_cexp).sub
+      (AnalyticOnNhd.eval_polynomial p 0 trivial)
+  rw [natCast_le_analyticOrderAt_iff_iteratedDeriv_eq_zero han, ← dvd_neg, neg_sub, mul_comm,
+    PowerSeries.X_pow_dvd_iff]
+  simp [iteratedDeriv_eval_mul_exp_sub_eval, Nat.factorial_ne_zero]
+
+/-- **The order condition**: `q_km(z) eᶻ - p_km(z)` vanishes to order at least `k + m + 1` at `0`.
+-/
+theorem le_analyticOrderAt_padeDen_mul_exp_sub_padeNum (k m : ℕ) :
+    ((k + m + 1 : ℕ) : ℕ∞) ≤
+      analyticOrderAt (fun z ↦ (padeDen k m).eval z * exp z - (padeNum k m).eval z) 0 :=
+  (natCast_le_analyticOrderAt_iff_X_pow_dvd _ _ _).2
+    (isBakerPade_exp_padeNum_padeDen k m).X_pow_dvd
+
+/-! ### Uniqueness -/
+
+/-- If `p / q` is a Baker approximant of type `(k, m)` of the exponential series, then
+`(D + 1)^(k + 1) q` is a scalar multiple of `Xᵐ`, where `D` is the derivative. -/
+theorem exists_expDerivFactor_eq_C_mul_X_pow_of_isBakerPade {k m : ℕ} {p q : ℂ[X]}
+    (h : PowerSeries.IsBakerPade (PowerSeries.exp ℂ) k m p q) :
+    ∃ a : ℂ, expDerivFactor 1 (k + 1) q = C a * X ^ m := by
+  set S := expDerivFactor 1 (k + 1) q
+  have hexp : d⁄dX (PowerSeries.exp ℂ) = PowerSeries.C (1 : ℂ) * PowerSeries.exp ℂ := by
+    rw [PowerSeries.derivative_exp, map_one, one_mul]
+  -- the `k + 1`-th derivative of `p - q · exp` still vanishes to order `m`
+  have hd : PowerSeries.X ^ m ∣
+      (d⁄dX)^[k + 1] ((p : PowerSeries ℂ) - (q : PowerSeries ℂ) * PowerSeries.exp ℂ) := by
+    refine PowerSeries.X_pow_dvd_iff.2 fun i hi ↦ ?_
+    rw [PowerSeries.coeff_iterate_derivative, PowerSeries.X_pow_dvd_iff.1
+      (mul_comm (PowerSeries.exp ℂ) (q : PowerSeries ℂ) ▸ h.X_pow_dvd) _ (by omega), mul_zero]
+  rw [iterate_map_sub, PowerSeries.iterate_derivative_coe, iterate_derivative_eq_zero
+      (h.natDegree_num_le.trans_lt (Nat.lt_succ_self k)), Polynomial.coe_zero, zero_sub,
+    dvd_neg, PowerSeries.iterate_derivative_coe_mul_of_derivative_eq_C_mul hexp,
+    (PowerSeries.isUnit_exp ℂ).dvd_mul_right] at hd
+  -- `S` has degree at most `m` and its coefficients below `m` vanish
+  have hS : S.natDegree ≤ m :=
+    (natDegree_expDerivFactor_le 1 _ q).trans h.natDegree_den_le
+  refine ⟨S.coeff m, ?_⟩
+  ext i
+  rw [coeff_C_mul_X_pow]
+  rcases lt_trichotomy i m with hi | rfl | hi
+  · simp only [hi.ne, ↓reduceIte, ← Polynomial.coeff_coe]
+    exact PowerSeries.X_pow_dvd_iff.1 hd i hi
+  · simp
+  · simp only [hi.ne', ↓reduceIte, coeff_eq_zero_of_natDegree_lt (hS.trans_lt hi)]
+
+/-- **Uniqueness, formally**: the only Baker approximant `[k/m]` of the exponential series is
+`p_km / q_km`. -/
+theorem _root_.PowerSeries.IsBakerPade.eq_padeNum_and_eq_padeDen {k m : ℕ} {p q : ℂ[X]}
+    (h : PowerSeries.IsBakerPade (PowerSeries.exp ℂ) k m p q) :
+    p = padeNum k m ∧ q = padeDen k m := by
+  set L := expDerivFactor (1 : ℂ) (k + 1)
+  have hP := isBakerPade_exp_padeNum_padeDen k m
+  have hinj : Function.Injective L := (injective_iff_map_eq_zero L).2 fun r hr ↦ by
+    rwa [expDerivFactor_eq_iterate, iterate_derivative_add_C_mul_eq_zero_iff one_ne_zero] at hr
+  obtain ⟨a, ha⟩ := exists_expDerivFactor_eq_C_mul_X_pow_of_isBakerPade h
+  obtain ⟨b, hb⟩ := exists_expDerivFactor_eq_C_mul_X_pow_of_isBakerPade hP
+  -- `b q` and `a q_km` have the same image under the injective `L`
+  have hq : b • q = a • padeDen k m := hinj (by
+    rw [map_smul, map_smul, ha, hb, smul_eq_C_mul, smul_eq_C_mul]
+    ring)
+  have hab : b = a := by
+    simpa [h.eval_zero] using congrArg (eval 0) hq
+  subst hab
+  have hb0 : b ≠ 0 := by
+    rintro rfl
+    have hq0 : q = 0 := hinj (by rw [ha, map_zero, zero_mul, map_zero])
+    simpa [hq0] using h.eval_zero
+  have hqQ : q = padeDen k m := (smul_right_inj hb0).1 hq
+  refine ⟨?_, hqQ⟩
+  -- the numerators agree by the cross-multiplication identity of Padé pairs
+  have hx := h.isPadePair.mul_eq_mul hP.isPadePair
+  rw [hqQ] at hx
+  exact mul_right_cancel₀ (padeDen_ne_zero k m) hx
+
+/-- **Uniqueness**: a pair `(p, q)` with `deg p ≤ k`, `deg q ≤ m`, `q(0) = 1` such that
+`q(z) eᶻ - p(z)` vanishes to order at least `k + m + 1` at `0` is `(p_km, q_km)`. -/
+theorem eq_padeNum_of_le_analyticOrderAt {k m : ℕ} {p q : ℂ[X]} (hp : p.natDegree ≤ k)
+    (hq : q.natDegree ≤ m) (hq0 : q.eval 0 = 1)
+    (h : ((k + m + 1 : ℕ) : ℕ∞) ≤ analyticOrderAt (fun z ↦ q.eval z * exp z - p.eval z) 0) :
+    p = padeNum k m ∧ q = padeDen k m :=
+  PowerSeries.IsBakerPade.eq_padeNum_and_eq_padeDen (PowerSeries.isBakerPade_iff.2
+    ⟨hp, hq, hq0, (natCast_le_analyticOrderAt_iff_X_pow_dvd p q _).1 h⟩)
+
+end Complex
