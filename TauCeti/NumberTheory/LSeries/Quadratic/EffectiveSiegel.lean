@@ -19,7 +19,8 @@ There is an absolute constant `c > 0` such that `L(1, χ) ≥ c / log N` for eve
 quadratic Dirichlet character `χ` of level `N`, primitive or not
 (`TauCeti.quadratic_LFunction_one_lower_bound`). For a primitive character the level is its
 conductor `q`. Since `log q ≤ q ^ ε / ε`, the bound implies Siegel's bound
-`L(1, χ) ≥ c ε q ^ (-ε)` for every `ε > 0`.
+`L(1, χ) ≥ c ε q ^ (-ε)` for every `ε > 0`, with the same `c` for every `ε`
+(`TauCeti.exists_pos_mul_mul_rpow_neg_le_LFunction_one_re`).
 
 The existing proof of Siegel's theorem (`TauCeti.Multiquadratic.quadratic_LFunction_siegel`, after
 Goldfeld) splits on whether some quadratic character has a real zero close to `1`, and its
@@ -39,6 +40,8 @@ positive on `[1, σ₁]`, integrating `log L(σ, χ)` from `σ₁` down to `1` l
 
 * `TauCeti.quadratic_LFunction_one_lower_bound`: `L(1, χ) ≥ c / log N` for every nonprincipal
   quadratic character of level `N`.
+* `TauCeti.exists_pos_mul_mul_rpow_neg_le_LFunction_one_re`: Siegel's bound
+  `L(1, χ) ≥ c ε N ^ (-ε)`, with one `c` for every `ε`.
 
 ## References
 
@@ -96,5 +99,35 @@ theorem quadratic_LFunction_one_lower_bound :
   calc Real.exp (-B) / 2 / L = Real.exp (-B) * (1 / (2 * L)) := by field_simp
     _ ≤ Real.exp (-B) * f σ₁ := by gcongr; exact h2.trans hσ₁
     _ ≤ (χ.LFunction 1).re := hf1 ▸ h1
+
+/-- **Siegel's theorem in power form.** There is an absolute constant `c > 0` such that
+`c ε N ^ (-ε) ≤ L(1, χ)` for every real `ε` and every nonprincipal quadratic Dirichlet character `χ`
+of level `N`, primitive or not. For `ε > 0` this is Siegel's bound `L(1, χ) ≥ c(ε) N ^ (-ε)`, where
+`c(ε) = c ε` depends on `ε` only through the factor `ε`; for `ε ≤ 0` the left side is not
+positive. -/
+theorem exists_pos_mul_mul_rpow_neg_le_LFunction_one_re :
+    ∃ c : ℝ, 0 < c ∧ ∀ (ε : ℝ) (N : ℕ) [NeZero N] (χ : DirichletCharacter ℂ N), χ.IsQuadratic →
+      χ ≠ 1 → c * ε * (N : ℝ) ^ (-ε) ≤ (χ.LFunction 1).re := by
+  obtain ⟨c, hc, hS⟩ := quadratic_LFunction_one_lower_bound
+  refine ⟨c, hc, fun ε N _ χ hχ hχ₁ ↦ le_trans ?_ (hS N χ hχ hχ₁)⟩
+  have hL : 0 < Real.log N := zero_lt_one.trans (one_lt_log_level_of_ne_one hχ₁)
+  have hN : (0 : ℝ) < N := Nat.cast_pos.mpr (NeZero.pos N)
+  rcases le_or_gt ε 0 with hε | hε
+  · -- the left side is not positive
+    have : c * ε * (N : ℝ) ^ (-ε) ≤ 0 :=
+      mul_nonpos_of_nonpos_of_nonneg (mul_nonpos_of_nonneg_of_nonpos hc.le hε) (by positivity)
+    exact this.trans (by positivity)
+  -- `ε log N ≤ N ^ ε`
+  have hlog : ε * Real.log N ≤ (N : ℝ) ^ ε := by
+    have := Real.log_natCast_le_rpow_div N hε
+    rwa [le_div_iff₀ hε, mul_comm] at this
+  rw [le_div_iff₀ hL]
+  calc c * ε * (N : ℝ) ^ (-ε) * Real.log N = c * (ε * Real.log N / (N : ℝ) ^ ε) := by
+        rw [Real.rpow_neg hN.le]
+        ring
+    _ ≤ c * 1 := by
+        gcongr
+        exact (div_le_one (by positivity)).mpr hlog
+    _ = c := mul_one c
 
 end TauCeti
