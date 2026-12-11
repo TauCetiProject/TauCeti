@@ -67,14 +67,13 @@ private lemma hasDerivAt_heineKernel (ν : ℂ) {t : ℝ} (ht : 1 < t) (u : ℝ)
         congr 1
         ring
       _ = _ := by rw [cpow_add _ _ (ofReal_ne_zero.mpr hb.ne'), cpow_one]
-  rw [hpow]
-  simp only [heineKernel, ← neg_add']
+  rw [hpow, ← neg_add', ← heineKernel]
+  generalize heineKernel (ν + 1) t u = P
   have hr2 : (↑√(t ^ 2 - 1) : ℂ) ^ 2 = (t : ℂ) ^ 2 - 1 := by
     exact_mod_cast sq_sqrt_sq_sub_one ht
   have hr0 : (↑√(t ^ 2 - 1) : ℂ) ≠ 0 := ofReal_ne_zero.mpr (sqrt_sq_sub_one_pos ht).ne'
   have ht0 : (t : ℂ) ^ 2 - 1 ≠ 0 := by exact_mod_cast hpos.ne'
   push_cast
-  generalize (↑t + ↑√(t ^ 2 - 1) * cosh ↑u : ℂ) ^ (-(ν + 1 + 1)) = P
   field_simp
   linear_combination (ν + 1) * P * (t : ℂ) * cosh u * hr2
 
@@ -83,7 +82,7 @@ theorem hasDerivAt_legendreQ_right {ν : ℂ} (hν : -1 < ν.re) {t : ℝ} (ht :
     HasDerivAt (legendreQ ν)
       ((ν + 1) / ((t : ℂ) ^ 2 - 1) * (legendreQ (ν + 1) t - t * legendreQ ν t)) t := by
   obtain ⟨a, ha, hat⟩ := exists_between ht
-  have hν' : -1 < (ν + 1).re := by simp; linarith
+  have hν' : -1 < (ν + 1).re := by rw [add_re, one_re]; linarith
   let D (x : ℝ) (u : ℝ) := (ν + 1) / ((x : ℂ) ^ 2 - 1) *
     (heineKernel (ν + 1) x u - x * heineKernel ν x u)
   let B (u : ℝ) := ‖ν + 1‖ / (a ^ 2 - 1) *
@@ -130,7 +129,6 @@ theorem hasDerivAt_one_sub_sq_mul_deriv_legendreQ {ν : ℂ} (hν : -1 < ν.re) 
   refine (((hid.fun_pow 2).const_sub 1).mul hQ').congr_deriv ?_
   have h := legendreQ_ode hν ht
   simp only [Function.iterate_succ_apply', Function.iterate_zero, id_eq] at h
-  simp
   linear_combination h
 
 end Complex
