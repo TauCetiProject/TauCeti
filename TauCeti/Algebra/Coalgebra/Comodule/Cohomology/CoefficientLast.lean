@@ -52,8 +52,18 @@ noncomputable def cochainsMap (f : Hom R H M N) : (n : ℕ) →
   | n + 1 => f.toLinearMap.lTensor (hochschildCochains R H H n)
 
 /-- In degree zero the coefficient map is the original morphism. -/
-@[simp]
 theorem cochainsMap_zero (f : Hom R H M N) : cochainsMap f 0 = f.toLinearMap :=
+  (rfl)
+
+/-- In positive degrees the coefficient map tensors the given map on the left by the
+identity of the tensor power of the coalgebra. -/
+theorem cochainsMap_succ (f : Hom R H M N) (n : ℕ) :
+    cochainsMap f (n + 1) = f.toLinearMap.lTensor (hochschildCochains R H H n) :=
+  (rfl)
+
+/-- In degree zero the coefficient map applies the given morphism to the vector. -/
+@[simp]
+theorem cochainsMap_zero_apply (f : Hom R H M N) (m : M) : cochainsMap f 0 m = f m :=
   (rfl)
 
 /-- In positive degrees the coefficient map leaves the bialgebra factors unchanged. -/
@@ -62,6 +72,25 @@ theorem cochainsMap_succ_tmul (f : Hom R H M N) (n : ℕ)
     (t : hochschildCochains R H H n) (m : M) :
     cochainsMap f (n + 1) (t ⊗ₜ[R] m) = t ⊗ₜ[R] f m :=
   (rfl)
+
+/-- The identity comodule morphism induces the identity on cochains. -/
+-- Simplify identities and composites before they are rewritten as categorical morphisms.
+@[simp↓]
+theorem cochainsMap_id (n : ℕ) : cochainsMap (Hom.id R H M) n = LinearMap.id := by
+  cases n with
+  | zero => rfl
+  | succ n => exact LinearMap.lTensor_id (hochschildCochains R H H n) M
+
+variable {P : Type v} [AddCommGroup P] [Module R P] [Comodule R H P]
+
+/-- The coefficient map of a composite is the composite of the coefficient maps. -/
+@[simp↓]
+theorem cochainsMap_comp (g : Hom R H N P) (f : Hom R H M N) (n : ℕ) :
+    cochainsMap (g.comp f) n = cochainsMap g n ∘ₗ cochainsMap f n := by
+  cases n with
+  | zero => rfl
+  | succ n =>
+    exact LinearMap.lTensor_comp (hochschildCochains R H H n) g.toLinearMap f.toLinearMap
 
 end Cochains
 
@@ -104,18 +133,26 @@ theorem hochschildCoefficientLastEquiv_cochainsMap (f : Hom R H M N) (n : ℕ)
             TensorProduct.rightComm_tmul]
           exact (cochainsMap_succ_tmul f (n + 1) (t ⊗ₜ[R] h) m).symm
 
-/-- The coefficient map between complexes with the coefficients last. -/
-noncomputable def cochainComplexMap (f : Hom R H M N) :
-    hochschildCoefficientLastComplex.{u, v, v} R H M ⟶
-      hochschildCoefficientLastComplex.{u, v, v} R H N :=
-  (hochschildComplexIsoCoefficientLast.{u, v, v} R H M).inv ≫ Cohomology.cochainComplexMap f ≫
-    (hochschildComplexIsoCoefficientLast.{u, v, v} R H N).hom
+variable (R H)
 
-/-- The components of the coefficient cochain map act on the last factor. -/
+/-- The Hochschild complex with the coefficients last, as a functor of the comodule. -/
+-- Exposed because the functor's objects must compute in the types of its component and
+-- homology comparisons, as for `Cohomology.cochainComplexFunctor`.
+@[expose] noncomputable def cochainComplexFunctor :
+    ComoduleCat.{u, v, v} R H ⥤ CochainComplex (ModuleCat.{v} R) ℕ :=
+  (Cohomology.cochainComplexFunctor R H).copyObj
+    (fun M ↦ hochschildCoefficientLastComplex.{u, v, v} R H M)
+    (fun M ↦ hochschildComplexIsoCoefficientLast.{u, v, v} R H M)
+
+/-- The complex functor acts on the last coefficient factor in every degree. -/
 @[simp]
-theorem cochainComplexMap_f (f : Hom R H M N) (n : ℕ) :
-    (cochainComplexMap f).f n = ModuleCat.ofHom (cochainsMap f n) := by
-  rw [cochainComplexMap, HomologicalComplex.comp_f, HomologicalComplex.comp_f,
+theorem cochainComplexFunctor_map_f {M N : ComoduleCat.{u, v, v} R H} (f : M ⟶ N) (n : ℕ) :
+    ((cochainComplexFunctor R H).map f).f n = ModuleCat.ofHom (cochainsMap f n) := by
+  -- Unfold the conjugated map with the original complexes explicit for rewriting.
+  change ((hochschildComplexIsoCoefficientLast.{u, v, v} R H M).inv ≫
+    Cohomology.cochainComplexMap f ≫
+    (hochschildComplexIsoCoefficientLast.{u, v, v} R H N).hom).f n = _
+  rw [HomologicalComplex.comp_f, HomologicalComplex.comp_f,
     hochschildComplexIsoCoefficientLast_inv_f, hochschildComplexIsoCoefficientLast_hom_f,
     Cohomology.cochainComplexMap_f]
   -- The complex objects are the degree modules; evaluating the displayed module maps avoids
@@ -125,58 +162,12 @@ theorem cochainComplexMap_f (f : Hom R H M N) (n : ℕ) :
       (congrArg (cochainsMap f n) ((hochschildCoefficientLastEquiv.{u, v, v}
         R H M n).apply_symm_apply x)))
 
-/-- The tensor permutation intertwines the coefficient cochain maps. -/
-@[reassoc]
-theorem hochschildComplexIsoCoefficientLast_hom_naturality (f : Hom R H M N) :
-    Cohomology.cochainComplexMap f ≫ (hochschildComplexIsoCoefficientLast.{u, v, v} R H N).hom =
-      (hochschildComplexIsoCoefficientLast.{u, v, v} R H M).hom ≫ cochainComplexMap f := by
-  simp [cochainComplexMap]
-
-variable (R H)
-
-/-- The Hochschild complex with the coefficients last, as a functor of the comodule. -/
--- Exposed because the functor's objects must compute in the types of its component and
--- homology comparisons, as for `Cohomology.cochainComplexFunctor`.
-@[expose] noncomputable def cochainComplexFunctor :
-    ComoduleCat.{u, v, v} R H ⥤ CochainComplex (ModuleCat.{v} R) ℕ where
-  obj M := hochschildCoefficientLastComplex.{u, v, v} R H M
-  map f := cochainComplexMap f
-  map_id M := by
-    -- The categorical identity is the underlying comodule identity.
-    dsimp only [cochainComplexMap]
-    rw [show (𝟙 M : M ⟶ M) = Hom.id R H M from rfl, Cohomology.cochainComplexMap_id]
-    simp
-  map_comp f g := by
-    -- Categorical composition is the underlying comodule composition in the opposite order.
-    dsimp only [cochainComplexMap]
-    rw [show f ≫ g = g.comp f from rfl, Cohomology.cochainComplexMap_comp]
-    simp only [Category.assoc, Iso.hom_inv_id_assoc]
-
-/-- The complex functor acts on the last coefficient factor in every degree. -/
-@[simp]
-theorem cochainComplexFunctor_map_f {M N : ComoduleCat.{u, v, v} R H} (f : M ⟶ N) (n : ℕ) :
-    ((cochainComplexFunctor R H).map f).f n = ModuleCat.ofHom (cochainsMap f n) :=
-  cochainComplexMap_f f n
-
 /-- Moving the coefficient factor to the end gives a natural isomorphism of complex functors. -/
 noncomputable def complexFunctorIso :
     Cohomology.cochainComplexFunctor R H ≅ cochainComplexFunctor R H :=
-  NatIso.ofComponents (fun M ↦ hochschildComplexIsoCoefficientLast.{u, v, v} R H M)
-    (fun f ↦ hochschildComplexIsoCoefficientLast_hom_naturality f)
-
-/-- The component of the natural complex comparison is the original tensor permutation. -/
-@[simp]
-theorem complexFunctorIso_hom_app (M : ComoduleCat.{u, v, v} R H) :
-    (complexFunctorIso R H).hom.app M =
-      (hochschildComplexIsoCoefficientLast.{u, v, v} R H M).hom :=
-  (rfl)
-
-/-- The inverse component is the inverse tensor permutation. -/
-@[simp]
-theorem complexFunctorIso_inv_app (M : ComoduleCat.{u, v, v} R H) :
-    (complexFunctorIso R H).inv.app M =
-      (hochschildComplexIsoCoefficientLast.{u, v, v} R H M).inv :=
-  (rfl)
+  (Cohomology.cochainComplexFunctor R H).isoCopyObj
+    (fun M ↦ hochschildCoefficientLastComplex.{u, v, v} R H M)
+    (fun M ↦ hochschildComplexIsoCoefficientLast.{u, v, v} R H M)
 
 /-- The coefficient complex functor is additive. -/
 instance : (cochainComplexFunctor R H).Additive :=
@@ -214,7 +205,8 @@ noncomputable def cohomologyZeroIso (M : ComoduleCat.{u, v, v} R H) :
 
 /-- The tensor permutation preserves the degree-zero identification with invariant vectors. -/
 @[reassoc (attr := simp)]
-theorem homologyMap_comp_cohomologyZeroIso_hom (M : ComoduleCat.{u, v, v} R H) :
+theorem homologyMap_hochschildComplexIsoCoefficientLast_hom_comp_cohomologyZeroIso_hom
+    (M : ComoduleCat.{u, v, v} R H) :
     HomologicalComplex.homologyMap (hochschildComplexIsoCoefficientLast.{u, v, v} R H M).hom 0 ≫
         (cohomologyZeroIso R H M).hom =
       (Cohomology.cohomologyZeroIso R H M).hom :=
@@ -222,16 +214,15 @@ theorem homologyMap_comp_cohomologyZeroIso_hom (M : ComoduleCat.{u, v, v} R H) :
 
 /-- The invariant-vector identification is natural in coefficient morphisms. -/
 @[reassoc]
-theorem cohomologyZeroIso_hom_naturality {M N : ComoduleCat.{u, v, v} R H} (f : M ⟶ N) :
-    HomologicalComplex.homologyMap (cochainComplexMap f) 0 ≫ (cohomologyZeroIso R H N).hom =
+theorem homologyMap_comp_cohomologyZeroIso_hom {M N : ComoduleCat.{u, v, v} R H} (f : M ⟶ N) :
+    HomologicalComplex.homologyMap ((cochainComplexFunctor R H).map f) 0 ≫
+        (cohomologyZeroIso R H N).hom =
       (cohomologyZeroIso R H M).hom ≫ ModuleCat.ofHom f.fixedMap := by
-  apply (cancel_epi (HomologicalComplex.homologyMap
-    (hochschildComplexIsoCoefficientLast.{u, v, v} R H M).hom 0)).1
-  rw [← Category.assoc, ← HomologicalComplex.homologyMap_comp,
-    ← hochschildComplexIsoCoefficientLast_hom_naturality,
-    HomologicalComplex.homologyMap_comp, Category.assoc,
-    homologyMap_comp_cohomologyZeroIso_hom, homologyMap_comp_cohomologyZeroIso_hom_assoc]
-  exact Cohomology.homologyMap_comp_cohomologyZeroIso_hom f
+  -- The inverse comparison transports naturality from the coefficient-first convention.
+  refine ((cohomologyFunctorIso R H 0).inv.naturality_assoc f
+    (Cohomology.cohomologyZeroIso R H N).hom).trans ?_
+  exact (congrArg ((cohomologyFunctorIso R H 0).inv.app M ≫ ·)
+    (Cohomology.homologyMap_comp_cohomologyZeroIso_hom f)).trans (Category.assoc _ _ _).symm
 
 /-- On a degree-zero cocycle the invariant-vector comparison is the original vector. -/
 @[simp]
