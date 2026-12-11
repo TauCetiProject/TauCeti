@@ -9,7 +9,7 @@ public import Mathlib.RingTheory.Spectrum.Prime.FreeLocus
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Module.Finiteness
 import Mathlib.LinearAlgebra.TensorProduct.Projective
 import Mathlib.RingTheory.Flat.EquationalCriterion
-import TauCeti.RingTheory.Finiteness.Descent
+import TauCeti.RingTheory.Flat.Descent
 import TauCeti.RingTheory.RingHom.FaithfullyFlat
 
 /-!
@@ -24,7 +24,7 @@ flat module is projective ([Stacks 00NX](https://stacks.math.columbia.edu/tag/00
 local freeness is finite presentation together with flatness at every point
 (`Module.isFiniteLocallyFree_iff_isFinitePresentation_and_flat`). On the functor corepresented
 by `B`, it is finite projectivity over `B` of the module given by `moduleCorepresentableEquiv`
-(`Module.isFiniteLocallyFree_iff_universal`).
+(`Module.isFiniteLocallyFree_iff_finite_and_projective_universal`).
 
 Projectivity at a point is preserved by base change of points (`Module.projective_obj_map`), and
 flatness at a point descends along a finite family of algebra maps `A → Bᵢ` with `A → ∏ Bᵢ`
@@ -36,15 +36,16 @@ pullback along an fpqc-locally surjective morphism of presheaves
 
 The structure sheaf is finite locally free, and finite local freeness is stable under finite
 biproducts and tensor products. The rank of `M_x` on the prime spectrum of `A` is Mathlib's
-`Module.rankAtStalk`; for finite locally free modules it is compatible with base change of points
-(`Module.rankAtStalk_obj_map`), additive on biproducts and multiplicative on tensor products.
+`Module.rankAtStalk`; wherever `M_x` is finite and flat, in particular for finite locally free
+modules, it is compatible with base change of points (`Module.rankAtStalk_obj_map`), additive on
+biproducts and multiplicative on tensor products.
 
 ## Main declarations
 
 * `Module.IsFiniteLocallyFree`: finite projectivity at every point.
 * `Module.isFiniteLocallyFree_iff_isFinitePresentation_and_flat`: finite presentation and
   pointwise flatness.
-* `Module.isFiniteLocallyFree_iff_universal`: the affine case.
+* `Module.isFiniteLocallyFree_iff_finite_and_projective_universal`: the affine case.
 * `Module.isFiniteLocallyFree_pullback_iff`: fpqc locality on the base.
 * `Module.rankAtStalk_obj_map`: compatibility of the pointwise rank with base change.
 -/
@@ -145,7 +146,7 @@ variable {B : CommAlgCat.{u} R}
 
 /-- Finite local freeness on the functor corepresented by `B` is equivalent to finite
 projectivity over `B` at the universal point. -/
-theorem isFiniteLocallyFree_iff_universal (M : Module (yoneda.obj (op B))) :
+theorem isFiniteLocallyFree_iff_finite_and_projective_universal (M : Module (yoneda.obj (op B))) :
     M.IsFiniteLocallyFree ↔
       _root_.Module.Finite B ((moduleCorepresentableEquiv B).functor.obj M) ∧
         _root_.Module.Projective B ((moduleCorepresentableEquiv B).functor.obj M) := by
@@ -211,30 +212,24 @@ theorem IsFiniteLocallyFree.tensorObj (hM : M.IsFiniteLocallyFree) (hN : N.IsFin
     have := hM.projective x; have := hN.projective x
     inferInstanceAs (_root_.Module.Projective A (TensorProduct A (M.obj x) (N.obj x)))⟩
 
-/-- **The rank is additive on biproducts.** At every point, the rank of the biproduct of two
-finite locally free modules is the sum of their ranks. -/
-theorem rankAtStalk_biprod (hM : M.IsFiniteLocallyFree) (hN : N.IsFiniteLocallyFree)
-    {A : CommAlgCat.{u} R} (x : F.obj (op (op A))) :
+/-- **The rank is additive on biproducts.** At a point where the values of `M` and `N` are finite
+and flat, the rank of the biproduct is the sum of their ranks. -/
+theorem rankAtStalk_biprod {A : CommAlgCat.{u} R} (x : F.obj (op (op A)))
+    [_root_.Module.Finite A (M.obj x)] [_root_.Module.Flat A (M.obj x)]
+    [_root_.Module.Finite A (N.obj x)] [_root_.Module.Flat A (N.obj x)] :
     _root_.Module.rankAtStalk (R := A) ((M ⊞ N).obj x) =
       _root_.Module.rankAtStalk (M.obj x) + _root_.Module.rankAtStalk (N.obj x) := by
-  have := hM.finite x
-  have := hM.projective x
-  have := hN.finite x
-  have := hN.projective x
   rw [← _root_.Module.rankAtStalk_eq_of_equiv (biprodObjLinearEquiv x)]
   exact _root_.Module.rankAtStalk_prod _ _
 
-/-- **The rank is multiplicative on tensor products.** At every point, the rank of the tensor
-product of two finite locally free modules is the product of their ranks. -/
-theorem rankAtStalk_tensorObj (hM : M.IsFiniteLocallyFree) (hN : N.IsFiniteLocallyFree)
-    {A : CommAlgCat.{u} R} (x : F.obj (op (op A))) :
+/-- **The rank is multiplicative on tensor products.** At a point where the values of `M` and `N`
+are finite and flat, the rank of the tensor product is the product of their ranks. -/
+theorem rankAtStalk_tensorObj {A : CommAlgCat.{u} R} (x : F.obj (op (op A)))
+    [_root_.Module.Finite A (M.obj x)] [_root_.Module.Flat A (M.obj x)]
+    [_root_.Module.Finite A (N.obj x)] [_root_.Module.Flat A (N.obj x)] :
     _root_.Module.rankAtStalk (R := A) ((M ⊗ N).obj x) =
-      _root_.Module.rankAtStalk (M.obj x) * _root_.Module.rankAtStalk (N.obj x) := by
-  have := hM.finite x
-  have := hM.projective x
-  have := hN.finite x
-  have := hN.projective x
-  exact _root_.Module.rankAtStalk_tensorProduct (N.obj x)
+      _root_.Module.rankAtStalk (M.obj x) * _root_.Module.rankAtStalk (N.obj x) :=
+  _root_.Module.rankAtStalk_tensorProduct (N.obj x)
 
 end Closure
 

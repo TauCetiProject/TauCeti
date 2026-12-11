@@ -8,7 +8,6 @@ module
 public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 public import Mathlib.Algebra.Module.FinitePresentation
 import Mathlib.RingTheory.Finiteness.Descent
-import Mathlib.RingTheory.Flat.Localization
 import Mathlib.RingTheory.LocalProperties.FinitePresentation
 import Mathlib.RingTheory.Localization.BaseChange
 import Mathlib.RingTheory.Localization.Finiteness
@@ -22,26 +21,24 @@ A module is finitely presented if its scalar extension along a faithfully flat a
 finitely presented. This is degree-one pseudocoherence descent, and supplies the module input
 to descent of finite locally free sheaves.
 
-Finite generation, finite presentation and flatness also descend along a finite family of
-algebras `A → Bᵢ` whose product `A → ∏ Bᵢ` is faithfully flat, the algebraic form of an fpqc
-covering family. This reduces to the case of
+Both finite generation and finite presentation also descend along a finite family of algebras
+`A → Bᵢ` whose product `A → ∏ Bᵢ` is faithfully flat, the algebraic form of an fpqc covering
+family. This reduces to the case of
 a single faithfully flat map because a module over a finite product `∏ Bᵢ` is finite (finitely
-presented, flat) once each of its base changes to the factors is: the factor `Bᵢ` is the
-localization of `∏ Bⱼ` away from the idempotent `Pi.single i 1` (`Pi.isLocalization_away_single`),
-and these idempotents generate the unit ideal.
+presented) once each of its base changes to the factors is: the factor `Bᵢ` is the localization
+of `∏ Bⱼ` away from the idempotent `Pi.single i 1` (`Pi.isLocalization_away_single`), and these
+idempotents generate the unit ideal.
 
 ## Main declarations
 
 * `Module.FinitePresentation.of_finitePresentation_tensorProduct_of_faithfullyFlat`: descent of
   finite presentation along one faithfully flat algebra.
 * `Module.Finite.of_finite_tensorProduct_pi`,
-  `Module.FinitePresentation.of_finitePresentation_tensorProduct_pi`,
-  `Module.Flat.of_flat_tensorProduct_pi`: a module over a finite product of rings is finite
-  (finitely presented, flat) if its base changes to the factors are.
+  `Module.FinitePresentation.of_finitePresentation_tensorProduct_pi`: a module over a finite
+  product of rings is finite (finitely presented) if its base changes to the factors are.
 * `Module.Finite.of_finite_tensorProduct_of_faithfullyFlat_pi`,
-  `Module.FinitePresentation.of_finitePresentation_tensorProduct_of_faithfullyFlat_pi`,
-  `Module.Flat.of_flat_tensorProduct_of_faithfullyFlat_pi`: descent along a finite family of
-  algebras with faithfully flat product.
+  `Module.FinitePresentation.of_finitePresentation_tensorProduct_of_faithfullyFlat_pi`: descent
+  along a finite family of algebras with faithfully flat product.
 -/
 
 public section
@@ -117,27 +114,6 @@ theorem Module.FinitePresentation.of_finitePresentation_tensorProduct_pi [AddCom
     (Rₚ := fun g ↦ B (piSingleIndex g)) (fun g ↦ TensorProduct.mk _ (B (piSingleIndex g)) X 1)
     fun g ↦ h (piSingleIndex g)
 
-/-- **Flatness over a finite product of rings is checked on the factors.** A module over `∏ Bᵢ`
-is flat if each of its base changes `Bᵢ ⊗ X` to the factors is. -/
-theorem Module.Flat.of_flat_tensorProduct_pi [AddCommGroup X] [Module (∀ i, B i) X]
-    (h : letI (i : ι) : Algebra (∀ j, B j) (B i) := (Pi.evalRingHom B i).toAlgebra
-      ∀ i, Module.Flat (B i) (B i ⊗[∀ j, B j] X)) :
-    Module.Flat (∀ i, B i) X := by
-  classical
-  let (i : ι) : Algebra (∀ j, B j) (B i) := (Pi.evalRingHom B i).toAlgebra
-  have (g : Set.range fun i : ι ↦ (Pi.single i 1 : ∀ j, B j)) :=
-    (isLocalizedModule_away_piSingleIndex (X := X) g).1
-  have (g : Set.range fun i : ι ↦ (Pi.single i 1 : ∀ j, B j)) :=
-    (isLocalizedModule_away_piSingleIndex (X := X) g).2
-  refine Module.flat_of_isLocalized_span _ _ _ (Ideal.span_single_eq_top B)
-    (fun g ↦ B (piSingleIndex g) ⊗[∀ j, B j] X)
-    (fun g ↦ TensorProduct.mk _ (B (piSingleIndex g)) X 1) fun g ↦ ?_
-  -- Each factor is a localization of the product, hence flat over it.
-  have : Module.Flat (∀ j, B j) (B (piSingleIndex g)) :=
-    IsLocalization.flat _ (Submonoid.powers g.val)
-  have := h (piSingleIndex g)
-  exact .trans _ (B (piSingleIndex g)) _
-
 end Pi
 
 section FaithfullyFlatPi
@@ -170,17 +146,5 @@ theorem Module.FinitePresentation.of_finitePresentation_tensorProduct_of_faithfu
       have := h i
       .of_equiv (AlgebraTensorModule.cancelBaseChange A (∀ j, B j) (B i) (B i) M).symm
   exact .of_finitePresentation_tensorProduct_of_faithfullyFlat (∀ i, B i)
-
-/-- **Flatness descends along an fpqc covering family.** If `A → ∏ Bᵢ` is faithfully flat for a
-finite family of `A`-algebras `Bᵢ`, and each base change `Bᵢ ⊗ M` is a flat `Bᵢ`-module, then `M`
-is a flat `A`-module. -/
-theorem Module.Flat.of_flat_tensorProduct_of_faithfullyFlat_pi
-    (h : ∀ i, Module.Flat (B i) (B i ⊗[A] M)) : Module.Flat A M := by
-  let (i : ι) : Algebra (∀ j, B j) (B i) := (Pi.evalRingHom B i).toAlgebra
-  have (i : ι) : IsScalarTower A (∀ j, B j) (B i) := .of_algebraMap_eq fun _ ↦ rfl
-  have : Module.Flat (∀ i, B i) ((∀ i, B i) ⊗[A] M) := .of_flat_tensorProduct_pi fun i ↦
-    have := h i
-    .of_linearEquiv (AlgebraTensorModule.cancelBaseChange A (∀ j, B j) (B i) (B i) M)
-  exact .of_flat_tensorProduct A M (∀ i, B i)
 
 end FaithfullyFlatPi
