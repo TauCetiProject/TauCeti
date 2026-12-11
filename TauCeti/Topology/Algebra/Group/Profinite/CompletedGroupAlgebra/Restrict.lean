@@ -331,4 +331,37 @@ theorem sum_of_mul_map_restrict {S : Set Γ} (hS : Subgroup.IsComplement S (H : 
         SetLike.mem_coe] using
         Subgroup.isComplement_iff_existsUnique_inv_mul_mem.mp hS g
 
+/-- **Restriction commutes with functorial maps** when the map `e : Γ →* Γ'` restricts to `eH`
+between open subgroups `H` and `H'` of finite index and satisfies `e γ ∈ H' ↔ γ ∈ H`. -/
+theorem restrict_map_eq_map_restrict
+    {Γ' : Type*} [Group Γ'] [TopologicalSpace Γ'] [SeparatelyContinuousMul Γ']
+    {H' : Subgroup Γ'} (hH' : IsOpen (H' : Set Γ')) [H'.FiniteIndex]
+    (e : Γ →* Γ') (he : Continuous e) (eH : H →* H') (heH : Continuous eH)
+    (hcomm : ∀ k : H, (eH k : Γ') = e k) (hmem : ∀ γ : Γ, e γ ∈ H' ↔ γ ∈ H)
+    (x : completedGroupAlgebra R Γ) :
+    restrict R hH' (map R e he x) = map R eH heH (restrict R hH x) := by
+  classical
+  obtain ⟨S, hS, h1S⟩ := H.exists_isComplement_left 1
+  have := hS.finite_left.fintype
+  conv_lhs => rw [← sum_of_mul_map_restrict R hH hS x]
+  rw [map_sum, map_sum]
+  have hcomp : e.comp H.subtype = H'.subtype.comp eH := MonoidHom.ext fun k ↦ (hcomm k).symm
+  have hmap_comp :
+      (map R e he).comp (map R H.subtype H.continuous_subtype) =
+        (map R H'.subtype H'.continuous_subtype).comp (map R eH heH) := by
+    rw [← map_comp, ← map_comp]
+    congr 2
+  have hmap (r : completedGroupAlgebra R H) :
+      map R e he (map R H.subtype H.continuous_subtype r) =
+        map R H'.subtype H'.continuous_subtype (map R eH heH r) :=
+    AlgHom.congr_fun hmap_comp r
+  rw [Finset.sum_eq_single (⟨1, h1S⟩ : S)
+      (fun s _ hs ↦ ?_) (fun h ↦ (h (Finset.mem_univ _)).elim)]
+  · simp only [map_one, inv_one, one_mul, hmap, restrict_map]
+  · have hsH : (s : Γ) ∉ H := fun hs_mem ↦ hs <| by
+      obtain ⟨_, -, hu⟩ := Subgroup.isComplement_iff_existsUnique_inv_mul_mem.mp hS 1
+      exact (hu s (by simpa using H.inv_mem hs_mem)).trans (hu ⟨1, h1S⟩ (by simp)).symm
+    rw [map_mul, map_of, hmap, restrict_mul_map,
+      restrict_of_notMem R hH' ((hmem _).not.mpr hsH), zero_mul]
+
 end TauCeti.completedGroupAlgebra
