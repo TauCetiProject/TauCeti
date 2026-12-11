@@ -121,7 +121,7 @@ theorem yOneBaseIso_hom_prodMap :
 
 /-- Under `yOneBaseIso`, the inclusion of the base of `EllObj.yOne B N` into
 `B × Spec ℤ[A, B][Δ⁻¹]` is the inclusion of `B × Y₁(N)`. -/
-@[reassoc (attr := simp)]
+@[reassoc]
 theorem yOneBaseIso_inv_yOneι_base :
     (yOneBaseIso B N).inv ≫ (yOneι B N).base = prod.map (𝟙 B) (UniversalTate.yOneι N) :=
   Subobject.ofMkLEMk_comp (subobject_mk_yOneι_base B N).ge
