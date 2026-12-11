@@ -195,19 +195,11 @@ theorem exists_mathieuSolution_forall_add_pi_eq_mul_iff (a q ρ : ℂ) :
     rw [sub_mulVec, (hw.forall_add_pi_eq_mul_iff_mulVec ρ).1 hm, smul_mulVec, one_mulVec,
       sub_self]
   · rintro ⟨d, hd0, hd⟩
-    have hs := ((isMathieuSolution_mathieuWI a q).smul (d 0)).add
-      ((isMathieuSolution_mathieuWII a q).smul (d 1))
-    have hdata : ![(d 0 • mathieuWI a q + d 1 • mathieuWII a q) 0,
-        deriv (d 0 • mathieuWI a q + d 1 • mathieuWII a q) 0] = d := by
-      have hder : deriv (d 0 • mathieuWI a q + d 1 • mathieuWII a q) 0 = d 1 := by
-        rw [deriv_add (((isMathieuSolution_mathieuWI a q).differentiable 0).const_smul _)
-          (((isMathieuSolution_mathieuWII a q).differentiable 0).const_smul _),
-          deriv_const_smul _ ((isMathieuSolution_mathieuWI a q).differentiable 0),
-          deriv_const_smul _ ((isMathieuSolution_mathieuWII a q).differentiable 0)]
-        simp
+    obtain ⟨u, ⟨hu, hu0, hu1⟩, -⟩ := existsUnique_isMathieuSolution a q 0 (d 0) (d 1)
+    have hdata : ![u 0, deriv u 0] = d := by
       ext i
-      fin_cases i <;> simp [hder]
-    refine ⟨_, hs, fun h ↦ hd0 ?_, (hs.forall_add_pi_eq_mul_iff_mulVec ρ).2 ?_⟩
+      fin_cases i <;> simp [hu0, hu1]
+    refine ⟨u, hu, fun h ↦ hd0 ?_, (hu.forall_add_pi_eq_mul_iff_mulVec ρ).2 ?_⟩
     · rw [← hdata, h]
       simp
     · rw [sub_mulVec, smul_mulVec, one_mulVec, sub_eq_zero] at hd
