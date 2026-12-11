@@ -25,8 +25,8 @@ J_a(f) = Σ_μ (a ^ |μ| / μ!) · θ(v_{z^μ} ⊗ f) · z^μ,
 where `v_{z^μ}` is the Fock vector of the monomial `z^μ` and `v ⊗ f` is the real insertion.
 
 As motivation: if all signs are `+1` and `f` lies in the finite part, `J_a(f)` is expected to be
-the Taylor series at `0` of `z ↦ Θ_f(a z)`, where `Θ_f` is the theta function
-TauCeti.WeilData.entireTheta θ f; this identification is not proved here. In the definition,
+the Taylor series at `0` of `z ↦ Θ_f(a z)`, where `Θ_f(z) = θ(ϱ(z) f) · exp(|z|² / 2)` is the
+theta function of `f`; this identification is not proved here. In the definition,
 `J_a(f)` is the series that represents the functional `P ↦ θ(v_{P(a ·)} ⊗ f)` through the jet
 pairing `jet_P(F) = (P(∂) F)(0)` (`MvPolynomial.jetPairingDualEquiv`), where `P(a ·)` is
 `MvPolynomial.rescale (fun _ ↦ a) P`. Its coefficients are the values on monomials divided by
@@ -94,13 +94,10 @@ theorem coeff_jetSeries (θ : W.spaceOfData s →L[ℂ] ℂ) (a : ℂ) (f : W.sp
       a ^ μ.degree / (μ.prod fun _ k ↦ (k.factorial : ℂ)) *
         θ (W.realIntegrated s
           (Fock.polyVector (Fock.blockSign (InfinitePlace E) s) (monomial μ 1)) f) := by
-  have hμ : monomial μ (a ^ μ.degree) = a ^ μ.degree • monomial μ (1 : ℂ) := by
-    rw [smul_monomial, smul_eq_mul, mul_one]
   rw [jetSeries, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, coeff_jetPairingDualEquiv_symm,
-    LinearMap.mk₂_apply, rescale_monomial, Finsupp.prod_pow_eq_pow_degree, mul_one, hμ, map_smul,
-    map_smul, FunLike.coe_smul, Pi.smul_apply, map_smul, smul_eq_mul,
-    Units.val_inv_eq_inv_val, IsUnit.unit_spec]
-  ring
+    LinearMap.mk₂_apply, rescale_monomial, Finsupp.prod_pow_eq_pow_degree,
+    ← smul_eq_mul (a ^ μ.degree) 1, ← smul_monomial]
+  simp [div_eq_inv_mul, mul_assoc]
 
 /-- **The constant term of the jet series** is `θ(pr_∞ f)`, the value of `θ` at the real
 projection of `f`. -/
