@@ -93,15 +93,7 @@ theorem isSemisimpleRepresentation_ind (ρ : Representation k H U) (hNH : N ≤ 
     [NeZero (N.index : k)] [FiniteDimensional k U] [ρ.IsSemisimpleRepresentation] :
     (ind H.subtype ρ).IsSemisimpleRepresentation := by
   -- The restriction of `ρ` to `N`, along the inclusion `N → H`, is semisimple.
-  have hres : IsSemisimpleRepresentation (ρ.comp (Subgroup.inclusion hNH)) := by
-    have := isSemisimpleRepresentation_comp_subtype ρ (N.subgroupOf H)
-    have e : ρ.comp (Subgroup.inclusion hNH) =
-        (ρ.comp (N.subgroupOf H).subtype).comp
-          (Subgroup.subgroupOfEquivOfLe hNH).symm.toMonoidHom :=
-      MonoidHom.ext fun _ ↦ rfl
-    rw [e, MonoidHom.isSemisimpleRepresentation_comp_surjective_iff _
-      (Subgroup.subgroupOfEquivOfLe hNH).symm.surjective]
-    infer_instance
+  have hres := isSemisimpleRepresentation_comp_inclusion ρ hNH
   have := isSemisimpleRepresentation_ind_comp_subtype ρ hNH
   exact isSemisimpleRepresentation_of_comp_subtype _ N
 

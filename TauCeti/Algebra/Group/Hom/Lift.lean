@@ -20,6 +20,10 @@ already lie in its image.
 Dually, a homomorphism out of a group factors through a surjective group homomorphism if and only
 if it kills the kernel of that surjection, and the factorization is then unique. The target only
 needs to be a monoid: a homomorphism out of a group lands in the units.
+
+Similarly, a homomorphism `ρ₀ : N₀ →* H` from a subgroup `N₀ ≤ G` that kills `K ⊓ N₀` for a normal
+subgroup `K ◁ G` meeting every coset of `N₀` extends to `G →* H`
+(`MonoidHom.exists_eq_of_mul_mem`).
 -/
 
 public section
@@ -62,5 +66,30 @@ theorem existsUnique_comp_eq_iff_ker_le {G H M : Type*} [Group G] [Group H] [Mon
     ext g
     simp
   exact ⟨_, hcomp, fun ψ hψ => (cancel_right hf).mp (hψ.trans hcomp.symm)⟩
+
+/-- Let `σ` choose for each `g : G` an element `σ g` of a normal subgroup `K` with `g * σ g ∈ N₀`.
+A monoid homomorphism `ρ₀ : N₀ →* H` that is trivial on `K ⊓ N₀` extends to a homomorphism
+`R : G →* H` given by `R g = ρ₀ ⟨g * σ g, mul_σ_mem g⟩`. -/
+theorem exists_eq_of_mul_mem {G H : Type*} [Group G] [Group H]
+    {N₀ K : Subgroup G} [hK : K.Normal] (ρ₀ : N₀ →* H) {σ : G → G} (σ_mem : ∀ g, σ g ∈ K)
+    (mul_σ_mem : ∀ g, g * σ g ∈ N₀) (ρ₀_kills : ∀ y : N₀, (y : G) ∈ K → ρ₀ y = 1) :
+    ∃ R : G →* H, (∀ g, R g = ρ₀ ⟨g * σ g, mul_σ_mem g⟩) ∧ ∀ x : N₀, ρ₀ x = R x := by
+  have ρ₀_congr {x z : N₀} (h : (z : G)⁻¹ * x ∈ K) : ρ₀ x = ρ₀ z := by
+    have h1 : ρ₀ (z⁻¹ * x) = 1 := ρ₀_kills (z⁻¹ * x) h
+    rw [map_mul, map_inv, inv_mul_eq_one] at h1
+    exact h1.symm
+  have ρ₀_mul (g g' : G) : ρ₀ ⟨g * g' * σ (g * g'), mul_σ_mem (g * g')⟩ =
+      ρ₀ ⟨g * σ g, mul_σ_mem g⟩ * ρ₀ ⟨g' * σ g', mul_σ_mem g'⟩ := by
+    rw [← ρ₀.map_mul]
+    refine ρ₀_congr ?_
+    have hconj : g'⁻¹ * (σ g)⁻¹ * g' ∈ K := by
+      simpa [inv_inv] using hK.conj_mem' (σ g)⁻¹ (K.inv_mem (σ_mem g)) g'
+    have heq : ((⟨g * σ g, mul_σ_mem g⟩ * ⟨g' * σ g', mul_σ_mem g'⟩ : N₀) : G)⁻¹ *
+        (g * g' * σ (g * g')) = (σ g')⁻¹ * (g'⁻¹ * (σ g)⁻¹ * g') * σ (g * g') := by
+      simp only [Subgroup.coe_mul, mul_inv_rev, mul_assoc, inv_mul_cancel_left]
+    rw [heq]
+    exact K.mul_mem (K.mul_mem (K.inv_mem (σ_mem g')) hconj) (σ_mem (g * g'))
+  refine ⟨MonoidHom.mk' (fun g ↦ ρ₀ ⟨g * σ g, mul_σ_mem g⟩) ρ₀_mul, fun _ ↦ rfl, fun x ↦ ?_⟩
+  exact ρ₀_congr (by simp [mul_inv_rev, mul_assoc, K.inv_mem (σ_mem x)])
 
 end MonoidHom
