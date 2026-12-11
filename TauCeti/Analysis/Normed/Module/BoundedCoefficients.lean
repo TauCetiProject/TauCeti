@@ -26,7 +26,8 @@ coefficients change the norm of `∑ i ∈ s, a i • v i` by a bounded factor:
 * `TauCeti.norm_sum_smul_le_four_mul`: scalar coefficients of norm at most `t` give `4 * t * S`.
 
 `TauCeti.norm_sum_smul_le_of_forall_norm_eq_one` extends a bound for all unimodular
-combinations over a finite set to coefficients of norm at most `t`, with bound `t * S`.
+combinations over a finite set to coefficients of norm at most `t`, for `0 ≤ t`,
+with bound `t * S`.
 
 Conversely, if every `±1`-signed combination `∑ i ∈ s, ε i • v i` has norm at most `S`, then any
 subsum over `u ⊆ s` has norm at most `(‖∑ i ∈ s, v i‖ + S) / 2`
@@ -79,7 +80,7 @@ variable {ι 𝕜 E : Type*} [RCLike 𝕜] [SeminormedAddCommGroup E] [NormedSpa
   {v : ι → E} {s : Finset ι} {S t : ℝ}
 
 /-- A bound for all unimodular combinations over a finite set gives a bound of `t * S`
-for combinations with coefficients of norm at most `t`. -/
+for combinations with coefficients of norm at most `t`, for `0 ≤ t`. -/
 theorem norm_sum_smul_le_of_forall_norm_eq_one
     (hS : ∀ c : ι → 𝕜, (∀ i, ‖c i‖ = 1) → ‖∑ i ∈ s, c i • v i‖ ≤ S) (ht : 0 ≤ t)
     {a : ι → 𝕜} (ha : ∀ i ∈ s, ‖a i‖ ≤ t) : ‖∑ i ∈ s, a i • v i‖ ≤ t * S := by
@@ -95,7 +96,7 @@ theorem norm_sum_smul_le_of_forall_norm_eq_one
   have : IsScalarTower ℝ 𝕜 E := .restrictScalars ℝ 𝕜 E
   let T : (s → 𝕜) →ₗ[𝕜] E := ∑ i : s, (LinearMap.proj i).smulRight (v i)
   have hTa (c : s → 𝕜) : T c = ∑ i : s, c i • v i := by simp [T]
-  have hconv : Convex ℝ (T ⁻¹' Metric.closedBall 0 (t * S)) :=
+  have hconv : Convex ℝ ((T.restrictScalars ℝ) ⁻¹' Metric.closedBall 0 (t * S)) :=
     (convex_closedBall (0 : E) (t * S)).linear_preimage (T.restrictScalars ℝ)
   have ha' : (fun i : s ↦ a i) ∈
       convexHull ℝ (Set.univ.pi (fun _ : s ↦ Metric.sphere (0 : 𝕜) t)) := by
@@ -103,13 +104,13 @@ theorem norm_sum_smul_le_of_forall_norm_eq_one
     simpa [convexHull_sphere_eq_closedBall, Set.mem_pi, mem_closedBall_zero_iff] using
       (fun i : s ↦ ha i i.property)
   have hsub : Set.univ.pi (fun _ : s ↦ Metric.sphere (0 : 𝕜) t) ⊆
-      T ⁻¹' Metric.closedBall 0 (t * S) := by
+      (T.restrictScalars ℝ) ⁻¹' Metric.closedBall 0 (t * S) := by
     intro c hc
     let b : ι → 𝕜 := fun i ↦ if hi : i ∈ s then (t : 𝕜)⁻¹ * c ⟨i, hi⟩ else 1
     have hb (i : ι) : ‖b i‖ = 1 := by
       dsimp only [b]
       split_ifs with hi
-      · have hc' : ‖c ⟨i, hi⟩‖ = t := by simpa using hc ⟨i, hi⟩ (Set.mem_univ _)
+      · have hc' : ‖c ⟨i, hi⟩‖ = t := by simpa using Set.mem_univ_pi.mp hc ⟨i, hi⟩
         simp [norm_mul, norm_inv, abs_of_nonneg ht, hc', ht0]
       · simp
     have heq : T c = (t : 𝕜) • ∑ i ∈ s, b i • v i := by
@@ -117,9 +118,11 @@ theorem norm_sum_smul_le_of_forall_norm_eq_one
       apply Finset.sum_congr rfl
       intro i _
       simp [b, smul_smul, ht0]
-    simpa [mem_closedBall_zero_iff, heq, norm_smul, RCLike.norm_ofReal, abs_of_nonneg ht] using
+    simpa only [Set.mem_preimage, LinearMap.restrictScalars_apply,
+      mem_closedBall_zero_iff, heq, norm_smul, RCLike.norm_ofReal, abs_of_nonneg ht] using
       mul_le_mul_of_nonneg_left (hS b hb) ht
-  simpa [mem_closedBall_zero_iff, hTa, Finset.sum_attach s (fun i ↦ a i • v i)] using
+  simpa [Set.mem_preimage, LinearMap.restrictScalars_apply,
+    mem_closedBall_zero_iff, hTa, Finset.sum_attach s (fun i ↦ a i • v i)] using
     convexHull_min hsub hconv ha'
 
 /-- If every subsum of `v` over a subset of `s` has norm at most `S`, then a combination of the
@@ -198,38 +201,12 @@ theorem norm_sum_ofReal_smul_le_of_forall_abs_eq_one
     (hS : ∀ ε : ι → ℝ, (∀ i, |ε i| = 1) → ‖∑ i ∈ s, (ε i : 𝕜) • v i‖ ≤ S) (ht : 0 ≤ t)
     {a : ι → ℝ} (ha : ∀ i ∈ s, |a i| ≤ t) :
     ‖∑ i ∈ s, (a i : 𝕜) • v i‖ ≤ t * S := by
-  classical
-  -- Factor `a i = |a i| * σ i` with `σ i = ±1`; every subsum of `σ i • v i` over `u ⊆ s` is the
-  -- midpoint of two full `±1`-combinations over `s`.
-  let σ : ι → ℝ := fun i ↦ if 0 ≤ a i then 1 else -1
-  have hσ (i : ι) : |σ i| = 1 := by
-    dsimp only [σ]
-    split_ifs <;> norm_num
-  have haσ (i : ι) : a i = |a i| * σ i := by
-    dsimp only [σ]
-    rcases le_or_gt 0 (a i) with h | h
-    · simp [h, abs_of_nonneg h]
-    · simp [h.not_ge, abs_of_neg h]
-  have hw : ∀ u ⊆ s, ‖∑ i ∈ u, (σ i : 𝕜) • v i‖ ≤ S := fun u hu ↦ by
-    let ε₁ : ι → ℝ := fun i ↦ if i ∈ u then σ i else 1
-    let ε₂ : ι → ℝ := fun i ↦ if i ∈ u then σ i else -1
-    have hε₁ (i : ι) : |ε₁ i| = 1 := by dsimp only [ε₁]; split_ifs <;> simp [hσ]
-    have hε₂ (i : ι) : |ε₂ i| = 1 := by dsimp only [ε₂]; split_ifs <;> simp [hσ]
-    have hmid : ∑ i ∈ u, (σ i : 𝕜) • v i =
-        (2 : 𝕜)⁻¹ • (∑ i ∈ s, (ε₁ i : 𝕜) • v i + ∑ i ∈ s, (ε₂ i : 𝕜) • v i) := by
-      rw [← Finset.sum_add_distrib, Finset.smul_sum, ← Finset.sum_subset hu]
-      · refine Finset.sum_congr rfl fun i hi ↦ ?_
-        simp only [ε₁, ε₂, hi, ↓reduceIte]
-        rw [smul_add, ← add_smul]
-        norm_num
-      · intro i _ hiu
-        simp [ε₁, ε₂, hiu]
-    rw [hmid]
-    exact norm_two_inv_smul_add_le (hS ε₁ hε₁) (hS ε₂ hε₂)
-  have heq : ∑ i ∈ s, (a i : 𝕜) • v i = ∑ i ∈ s, ((|a i| : ℝ) : 𝕜) • (σ i : 𝕜) • v i :=
-    Finset.sum_congr rfl fun i _ ↦ by rw [smul_smul, ← RCLike.ofReal_mul, ← haσ]
-  rw [heq]
-  exact norm_sum_ofReal_smul_le_of_nonneg hw ht (fun i _ ↦ abs_nonneg _) ha
+  let : NormedSpace ℝ E := .restrictScalars ℝ 𝕜 E
+  have : IsScalarTower ℝ 𝕜 E := .restrictScalars ℝ 𝕜 E
+  simpa only [← RCLike.real_smul_eq_coe_smul (K := 𝕜)] using
+    norm_sum_smul_le_of_forall_norm_eq_one (𝕜 := ℝ)
+      (by simpa only [Real.norm_eq_abs, RCLike.real_smul_eq_coe_smul (K := 𝕜)] using hS)
+      ht (by simpa only [Real.norm_eq_abs] using ha)
 
 /-- If every signed combination `∑ i ∈ s, ε i • v i` with `|ε i| = 1` has norm at most `S`, then
 every combination of the `v i` over `s` with scalar coefficients of norm at most `t` has norm at
