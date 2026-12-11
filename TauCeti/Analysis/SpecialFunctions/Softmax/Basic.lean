@@ -6,14 +6,16 @@ Authors: the Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.FDeriv.Pi
+public import Mathlib.LinearAlgebra.Matrix.Hermitian
 public import Mathlib.LinearAlgebra.Matrix.Rank
 public import Mathlib.Topology.Algebra.Module.FiniteDimension
 public import Mathlib.Analysis.SpecialFunctions.Exp
-public import TauCeti.Analysis.SpecialFunctions.Log.SumExp
+public import TauCeti.Analysis.SpecialFunctions.Log.SumExp.Basic
 import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.Calculus.FDeriv.Mul
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
+import TauCeti.LinearAlgebra.Matrix.Symmetric
 
 /-!
 # The softmax map and its Jacobian
@@ -30,11 +32,14 @@ structure of that derivative.
 
 ## Main results
 
+* `TauCeti.log_softmax`: `log (softmax z i) = z i - log (∑ j, exp (z j))`.
 * `TauCeti.hasFDerivAt_softmax`: the derivative of `softmax` at `z` is the matrix
   `softmaxJacobian (softmax z)`, that is `∂ softmax(z)_i / ∂ z_j = p_i (δ_ij - p_j)` with
   `p = softmax z`.
 * `TauCeti.sum_abs_softmaxJacobian_apply`: for a probability vector `p`, row `i` of
   `softmaxJacobian p` has absolute sum `2 p_i (1 - p_i)`.
+* `TauCeti.softmaxJacobian_mulVec_dotProduct`: the quadratic form of `softmaxJacobian p` is
+  `∑ i, p_i v_i ^ 2 - (p ⬝ᵥ v) ^ 2`, the variance of `v` under a probability vector `p`.
 * `TauCeti.ker_toLin'_softmaxJacobian_softmax`,
   `TauCeti.mem_range_toLin'_softmaxJacobian_softmax_iff`,
   `TauCeti.rank_softmaxJacobian_softmax`: the Jacobian has kernel the constant vectors, range the
@@ -46,13 +51,18 @@ softmax versions also cover the empty index type.
 
 ## References
 
+* I. Goodfellow, Y. Bengio and A. Courville, *Deep Learning*, MIT Press, 2016, §6.2.2.3,
+  equation (6.30) (`TauCeti.log_softmax`).
 * B. Gao and L. Pavel, *On the properties of the softmax function with application in game
-  theory and reinforcement learning*, arXiv:1704.00805, 2017, Proposition 2.
+  theory and reinforcement learning*, arXiv:1704.00805v4, 2018, Proposition 2.
 * H. Kim, G. Papamakarios and A. Mnih, *The Lipschitz constant of self-attention*, ICML 2021,
   Appendix A and Appendix C, equation (13).
 * The quotient-rule computation of `TauCeti.hasFDerivAt_softmax` follows
   `TauCeti.Probability.hasFDerivAt_logisticNormalChart_coords`, the same Jacobian for the
   logistic chart in coordinates away from a reference category.
+* Prior formalization: `Real.log_softmax` in
+  `MathlibExt/Analysis/SpecialFunctions/LogSumExp.lean` of facebookresearch/atlas-lean (commit
+  f99a5a5dc) proves `TauCeti.log_softmax` for a nonempty index type.
 -/
 
 public section
@@ -81,6 +91,13 @@ theorem softmax_pos (z : ι → ℝ) (i : ι) : 0 < softmax z i := by
   rw [softmax_apply]
   exact div_pos (Real.exp_pos _) (Finset.univ.sum_exp_pos ⟨i, Finset.mem_univ i⟩ z)
 
+/-- Two coordinates of the softmax are equal exactly when the corresponding scores are equal. -/
+@[simp]
+theorem softmax_apply_eq_softmax_apply_iff (z : ι → ℝ) (i j : ι) :
+    softmax z i = softmax z j ↔ z i = z j := by
+  rw [softmax_apply, softmax_apply,
+    div_left_inj₀ (Finset.univ.sum_exp_pos ⟨i, Finset.mem_univ i⟩ z).ne', Real.exp_eq_exp]
+
 /-- The coordinates of the softmax on a nonempty index type sum to one. -/
 @[simp]
 theorem sum_softmax [Nonempty ι] (z : ι → ℝ) : ∑ i, softmax z i = 1 := by
@@ -94,6 +111,12 @@ theorem softmax_add_const (z : ι → ℝ) (c : ℝ) : softmax (fun i ↦ z i + 
   funext i
   simp_rw [softmax_apply, Real.exp_add, ← Finset.sum_mul]
   exact mul_div_mul_right _ _ (Real.exp_pos c).ne'
+
+/-- The logarithm of a softmax coordinate: `log (softmax z i) = z i - log (∑ j, exp (z j))`. -/
+theorem log_softmax (z : ι → ℝ) (i : ι) :
+    Real.log (softmax z i) = z i - Real.log (∑ j, Real.exp (z j)) := by
+  rw [softmax_apply, Real.log_div (Real.exp_pos _).ne'
+    (Finset.univ.sum_exp_pos ⟨i, Finset.mem_univ i⟩ z).ne', Real.log_exp]
 
 /-! ### The softmax Jacobian -/
 
@@ -118,6 +141,12 @@ theorem softmaxJacobian_apply (p : ι → ℝ) (i j : ι) :
     softmaxJacobian p i j = p i * ((if i = j then 1 else 0) - p j) := by
   rw [softmaxJacobian_def, Matrix.sub_apply, diagonal_apply, vecMulVec_apply, mul_sub, mul_ite,
     mul_one, mul_zero]
+
+omit [Fintype ι] in
+/-- The softmax Jacobian is a symmetric matrix. -/
+theorem isHermitian_softmaxJacobian (p : ι → ℝ) : (softmaxJacobian p).IsHermitian := by
+  rw [softmaxJacobian_def, isHermitian_iff_isSymm]
+  exact (isSymm_diagonal p).sub (isSymm_vecMulVec_self p)
 
 /-- For a probability vector `p`, the absolute values of the entries in row `i` of the softmax
 Jacobian `diagonal p - vecMulVec p p` sum to `2 p_i (1 - p_i)`. -/
@@ -144,6 +173,15 @@ theorem softmaxJacobian_mulVec (p v : ι → ℝ) :
   simp only [softmaxJacobian_def, sub_mulVec, mulVec_diagonal, vecMulVec_mulVec, Pi.sub_apply,
     Pi.smul_apply, op_smul_eq_mul]
   ring
+
+/-- The quadratic form of the softmax Jacobian is `∑ i, p_i v_i ^ 2 - (p ⬝ᵥ v) ^ 2`; when `p` is
+a probability vector, this is the variance of `v` under `p`. -/
+theorem softmaxJacobian_mulVec_dotProduct (p v : ι → ℝ) :
+    softmaxJacobian p *ᵥ v ⬝ᵥ v = ∑ i, p i * v i ^ 2 - (p ⬝ᵥ v) ^ 2 := by
+  rw [softmaxJacobian_mulVec]
+  simp only [dotProduct]
+  rw [pow_two (∑ i, p i * v i), Finset.sum_mul, ← Finset.sum_sub_distrib]
+  exact Finset.sum_congr rfl fun i _ ↦ by ring
 
 /-- Weighting vectors by the coordinates of `J w`, with `J = softmaxJacobian p`, centres them:
 `∑ j, (J w)_j • x_j = ∑ j, (p_j w_j) • (x_j - ∑ l, p_l • x_l)`. This is the form the chain rule

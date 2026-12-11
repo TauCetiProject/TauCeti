@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.KLR.UniversalCoefficients.Basic
 public import TauCeti.RepresentationTheory.KLR.Parameters.Basic
 import TauCeti.Algebra.MvPolynomial.Rename
+import TauCeti.Algebra.MonoidAlgebra.KillCompl
 
 import all TauCeti.RepresentationTheory.KLR.UniversalCoefficients.Basic
 import all TauCeti.RepresentationTheory.KLR.Parameters.Basic
@@ -105,13 +106,8 @@ def embed : FilteredCoefficients A →+* UniversalCoefficients A :=
 
 /-- Projecting after including a filtered coefficient changes nothing. -/
 @[simp]
-theorem project_embed (x : FilteredCoefficients A) : project A (embed A x) = x := by
-  simp only [project, embed, ← RingHom.comp_apply, ← AddMonoidAlgebra.mapRingHom_comp]
-  have h : (MvPolynomial.killCompl (R := ℤ)
-      (Subtype.val_injective (p := LowerIndex.IsFiltered (A := A)))).toRingHom.comp
-      (MvPolynomial.rename Subtype.val).toRingHom = RingHom.id _ :=
-    congrArg AlgHom.toRingHom (MvPolynomial.killCompl_comp_rename _)
-  rw [h, AddMonoidAlgebra.mapRingHom_id, RingHom.id_apply]
+theorem project_embed (x : FilteredCoefficients A) : project A (embed A x) = x :=
+  AddMonoidAlgebra.mapRingHom_killCompl_mapRingHom_rename _ x
 
 /-- Every filtered coefficient is the projection of an unrestricted coefficient. -/
 theorem project_surjective : Function.Surjective (project A) :=

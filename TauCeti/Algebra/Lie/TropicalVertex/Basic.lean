@@ -168,6 +168,13 @@ def single (n : Γ) : characters d ρ R n →ₗ[R] tropicalVertexLieAlgebra R d
     (tropicalVertexLieAlgebra R d ρ).toSubmodule
     (fun m ↦ le_iSup (graphPiece d ρ) n (Submodule.mem_map_of_mem m.property))
 
+/-- Equal degrees and equal underlying characters determine equal homogeneous fields. -/
+theorem single_congr {n n' : Γ} (hn : n = n') {m : characters d ρ R n}
+    {m' : characters d ρ R n'} (hm : m.val = m'.val) :
+    single d ρ n m = single d ρ n' m' := by
+  subst n'
+  exact congrArg (single d ρ n) (Subtype.ext hm)
+
 private theorem single_coe (n : Γ) (m : characters d ρ R n) :
     (single d ρ n m).val = graphDerivation ρ n m.val := (rfl)
 

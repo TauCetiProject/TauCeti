@@ -29,12 +29,14 @@ Hecke eigenform (respectively spherical off `S`) with the same system of Hecke p
 
 ## Main definitions
 
-* `Representation.atSplitPlace ρ w hw`: the local representation `ρ.comp (ofSplitPlace E (Fin n) w
-  hw)` of `GL (Fin n) (w.adicCompletion E)` on `W`.
+* `Representation.atSplitPlace ρ w hw`: the local representation `ρ.comp (ofSplitPlace E ι w hw)`
+  of `GL ι (w.adicCompletion E)` on `W`.
 
 ## Main results
 
 * `Representation.instIsSmoothAtSplitPlace`: if `ρ` is smooth, then `ρ.atSplitPlace w hw` is smooth.
+* `Representation.mem_splitSphericalVectors_iff_atSplitPlace`: `v` is spherical at `w` exactly
+  when every `k ∈ GL_n(𝒪_w)` fixes it in the local representation.
 * `Representation.HasSplitHeckePolynomialAt.of_mem_cyclicSubrepresentation_atSplitPlace`: for a
   split place `u ∉ {w, w.conjPlace}`, `HasSplitHeckePolynomialAt ρ u hu _ P` passes from `v` to
   every vector in `(ρ.atSplitPlace w hw).cyclicSubrepresentation v`.
@@ -66,30 +68,50 @@ namespace Representation
 section AtSplitPlace
 
 variable {E A W : Type*} [Field E] [NumberField E] [IsCMField E]
-  [Semiring A] [AddCommMonoid W] [Module A W] {n : ℕ}
+  [Semiring A] [AddCommMonoid W] [Module A W] {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 /-- The local representation of `GL_n(E_w)` on `W` obtained by restricting a representation `ρ` of
 the finite adelic unitary group `G_f` along the split-place embedding `ι_w`. -/
-def atSplitPlace (ρ : Representation A (finiteAdelicUnitaryGroup E (Fin n)) W)
+def atSplitPlace (ρ : Representation A (finiteAdelicUnitaryGroup E ι) W)
     (w : HeightOneSpectrum (𝓞 E)) (hw : w.conjPlace ≠ w) :
-    Representation A (GL (Fin n) (w.adicCompletion E)) W :=
-  ρ.comp (ofSplitPlace E (Fin n) w hw)
+    Representation A (GL ι (w.adicCompletion E)) W :=
+  ρ.comp (ofSplitPlace E ι w hw)
 
 @[simp]
-theorem atSplitPlace_apply (ρ : Representation A (finiteAdelicUnitaryGroup E (Fin n)) W)
+theorem atSplitPlace_apply (ρ : Representation A (finiteAdelicUnitaryGroup E ι) W)
     (w : HeightOneSpectrum (𝓞 E)) (hw : w.conjPlace ≠ w)
-    (g : GL (Fin n) (w.adicCompletion E)) :
-    ρ.atSplitPlace w hw g = ρ (ofSplitPlace E (Fin n) w hw g) := by
+    (g : GL ι (w.adicCompletion E)) :
+    ρ.atSplitPlace w hw g = ρ (ofSplitPlace E ι w hw g) := by
   simp [atSplitPlace]
 
 /-- Pulling back a smooth representation of `G_f` to `GL_n(E_w)` at a split place yields a smooth
 representation. -/
-instance instIsSmoothAtSplitPlace (ρ : Representation A (finiteAdelicUnitaryGroup E (Fin n)) W)
+instance instIsSmoothAtSplitPlace (ρ : Representation A (finiteAdelicUnitaryGroup E ι) W)
     [IsSmooth ρ] (w : HeightOneSpectrum (𝓞 E)) (hw : w.conjPlace ≠ w) :
     IsSmooth (ρ.atSplitPlace w hw) :=
   IsSmooth.comp (continuous_ofSplitPlace hw)
 
 end AtSplitPlace
+
+section LocalNotions
+
+variable {E A W : Type*} [Field E] [NumberField E] [IsCMField E]
+  [CommSemiring A] [AddCommMonoid W] [Module A W] {ι : Type*} [Fintype ι] [DecidableEq ι]
+  {ρ : Representation A (finiteAdelicUnitaryGroup E ι) W}
+
+/-- A vector is spherical at the split place `w` exactly when every `k ∈ GL_n(𝒪_w)` fixes it in
+the local representation at `w`. -/
+theorem mem_splitSphericalVectors_iff_atSplitPlace {w : HeightOneSpectrum (𝓞 E)}
+    (hw : w.conjPlace ≠ w) {v : W} :
+    v ∈ ρ.splitSphericalVectors w hw ↔
+      ∀ k : GL ι (w.adicCompletionIntegers E),
+        ρ.atSplitPlace w hw
+          (Matrix.GeneralLinearGroup.map (algebraMap _ (w.adicCompletion E)) k) v = v := by
+  rw [mem_splitSphericalVectors_iff_mem_weightSpace, mem_weightSpace_comp_subgroup_subtype_one_iff]
+  simp only [← SetLike.mem_coe, MonoidHom.coe_range, Set.forall_mem_range, MonoidHom.comp_apply,
+    atSplitPlace_apply]
+
+end LocalNotions
 
 variable {E A W : Type*} [Field E] [NumberField E] [IsCMField E]
   [CommRing A] [AddCommMonoid W] [Module A W] {n : ℕ}
