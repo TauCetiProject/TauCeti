@@ -7,7 +7,6 @@ module
 
 public import Mathlib.NumberTheory.NumberField.InfinitePlace.Ramification
 public import TauCeti.NumberTheory.NumberField.FinitePlace.Padic.Embedding
-import TauCeti.NumberTheory.NumberField.PrimeIdeal
 import TauCeti.NumberTheory.NumberField.SplitsCompletely.Basic
 
 /-!
@@ -44,12 +43,6 @@ namespace RingHom
 variable {E : Type*} [Field E] [NumberField E] {F : Type*} [NormedDivisionRing F]
   {p : ℕ} [Fact p.Prime] [NormedAlgebra ℚ_[p] F]
 
-/-- The prime of `σ` lies above the ideal `(p)` of `ℤ`. -/
-instance liesOver_span_padicPrime (σ : E →+* F) :
-    (σ.padicPrime p).asIdeal.LiesOver (span {(p : ℤ)}) :=
-  (TauCeti.NumberField.liesOver_span_natCast_iff (Ideal.IsPrime.ne_top inferInstance)).mpr
-    (σ.natCast_p_mem_padicPrime p)
-
 /-- **The prime of an embedding precomposed with an automorphism.** The prime of `σ ∘ g` is the
 translate by `g⁻¹` of the prime of `σ`. -/
 theorem asIdeal_padicPrime_comp_algEquiv (σ : E →+* F) (g : Gal(E/ℚ)) :
@@ -78,10 +71,11 @@ theorem padicPrime_comp_injective [IsGalois ℚ E]
   ext x
   simp [hg]
 
-/-- **Every prime above `p` is induced.** For a complex embedding `τ₀` of a Galois number field,
-every prime above `p` is the prime of `ι ∘ τ` for some embedding `τ`. -/
-theorem exists_padicPrime_comp_eq [IsGalois ℚ E] (τ₀ : E →+* ℂ) (w : HeightOneSpectrum (𝓞 E))
+/-- **Every prime above `p` is induced.** For a Galois number field, every prime above `p` is
+the prime of `ι ∘ τ` for some complex embedding `τ`. -/
+theorem exists_padicPrime_comp_eq [IsGalois ℚ E] (w : HeightOneSpectrum (𝓞 E))
     [w.asIdeal.LiesOver (span {(p : ℤ)})] : ∃ τ : E →+* ℂ, (ι.comp τ).padicPrime p = w := by
+  obtain ⟨τ₀⟩ : Nonempty (E →+* ℂ) := inferInstance
   obtain ⟨g, hg⟩ := exists_smul_eq_of_isGaloisGroup (span {(p : ℤ)})
     ((ι.comp τ₀).padicPrime p).asIdeal w.asIdeal Gal(E/ℚ)
   refine ⟨τ₀.comp ((g⁻¹ : Gal(E/ℚ)) : E →+* E), HeightOneSpectrum.ext ?_⟩

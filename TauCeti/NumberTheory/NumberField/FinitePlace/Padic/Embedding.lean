@@ -14,6 +14,7 @@ import TauCeti.NumberTheory.NumberField.Embeddings
 import TauCeti.NumberTheory.NumberField.FinitePlace.Basic
 import TauCeti.NumberTheory.NumberField.Global.Places.Rat
 import TauCeti.NumberTheory.NumberField.PlacesOver.FinitePlace
+import TauCeti.NumberTheory.NumberField.PrimeIdeal
 import TauCeti.NumberTheory.NumberField.RingOfIntegers.Transport
 import TauCeti.NumberTheory.Padics.Basic
 import TauCeti.RingTheory.DedekindDomain.Ideal.Basic
@@ -57,9 +58,10 @@ complete, and `σ` is continuous for the `v`-adic topology because its norm is a
 
 ## Main results
 
-* `RingHom.mem_padicPrime_iff`, `RingHom.natCast_p_mem_padicPrime`, `RingHom.liesOver_padicPrime`:
-  the prime of `σ` consists of the integers at which `σ` has norm less than `1`; it contains `p`
-  and lies over the prime of `𝓞 ℚ` corresponding to `p`.
+* `RingHom.mem_padicPrime_iff`, `RingHom.natCast_p_mem_padicPrime`, `RingHom.liesOver_padicPrime`,
+  `RingHom.liesOver_span_padicPrime`: the prime of `σ` consists of the integers at which `σ` has
+  norm less than `1`; it contains `p` and lies over the prime of `𝓞 ℚ` corresponding to `p` and
+  over the ideal `(p)` of `ℤ`.
 * `RingHom.place_eq_relativeAbsValue_padicPrime`, `RingHom.norm_pow_localDegree`,
   `RingHom.isEquiv_place_padicPrime`: the absolute value `x ↦ ‖σ x‖` is the local-degree root of
   the finite place of the prime of `σ`, in particular equivalent to it.
@@ -126,6 +128,11 @@ theorem natCast_p_mem_padicPrime : (p : 𝓞 E) ∈ (σ.padicPrime p).asIdeal :=
   rw [mem_padicPrime_iff, RingOfIntegers.coe_eq_algebraMap, map_natCast, map_natCast,
     TauCeti.norm_natCast_p]
   exact inv_lt_one_of_one_lt₀ (mod_cast (Fact.out : p.Prime).one_lt)
+
+/-- The prime of `σ` lies above the ideal `(p)` of `ℤ`. -/
+instance liesOver_span_padicPrime : (σ.padicPrime p).asIdeal.LiesOver (Ideal.span {(p : ℤ)}) :=
+  (TauCeti.NumberField.liesOver_span_natCast_iff Ideal.IsPrime.ne_top').mpr
+    (σ.natCast_p_mem_padicPrime p)
 
 /-- **The absolute value of a `p`-adic embedding.** The absolute value `x ↦ ‖σ x‖` is the finite
 place of the prime of `σ`, normalised on `ℚ`: its local-degree root over `ℚ`. -/
