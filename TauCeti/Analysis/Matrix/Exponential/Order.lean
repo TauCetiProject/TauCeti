@@ -121,7 +121,7 @@ theorem IsHermitian.exp_smul_le_one_add_smul_add_smul_sq {A : Matrix n n 𝕜} (
   have h1 : NormedSpace.exp (θ • A) = cfc (fun x : ℝ ↦ Real.exp (θ * x)) A := by
     rw [← CFC.real_exp_eq_normedSpace_exp ((IsSelfAdjoint.all θ).smul hsa),
       ← cfc_comp_smul θ Real.exp A]
-    rfl
+    simp only [smul_eq_mul]
   have h2 : 1 + θ • A + (θ ^ 2 / (2 * (1 - θ * b / 3))) • (A * A) =
       cfc (fun x : ℝ ↦ 1 + θ * x + θ ^ 2 / (2 * (1 - θ * b / 3)) * x ^ 2) A := by
     rw [cfc_add A (fun x : ℝ ↦ 1 + θ * x) fun x ↦ θ ^ 2 / (2 * (1 - θ * b / 3)) * x ^ 2,

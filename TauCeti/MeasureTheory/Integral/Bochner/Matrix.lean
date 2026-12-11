@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.Analysis.Matrix.Order
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+public import TauCeti.Analysis.Matrix.L2OpNorm
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import Mathlib.Topology.Algebra.Module.FiniteDimension
 
@@ -41,12 +42,7 @@ section RealNormedSpace
 
 variable {𝕜 : Type*} [RCLike 𝕜]
 
-/-- The operator norm on real or complex matrices defines a real normed-space structure
-extending the existing real scalar action. -/
-local instance matrixL2OpNormedSpaceReal : NormedSpace ℝ (Matrix m n 𝕜) where
-  norm_smul_le r A := by
-    rw [RCLike.real_smul_eq_coe_smul (K := 𝕜) r A]
-    exact (norm_smul_le _ _).trans_eq (by rw [RCLike.norm_ofReal, Real.norm_eq_abs])
+attribute [local instance] Matrix.l2OpNormedSpaceReal
 
 /-- The entries of the Bochner integral of an integrable matrix-valued function, for the Euclidean
 operator norm on matrices, are the integrals of the entries. -/
@@ -70,11 +66,8 @@ theorem AEStronglyMeasurable.integrable_of_integrable_mul_self [IsFiniteMeasure 
 
 /-- The second moment `E X²` of a random Hermitian matrix is positive semidefinite. -/
 theorem integral_mul_self_nonneg (hX : ∀ᵐ ω ∂μ, (X ω).IsHermitian) :
-    0 ≤ ∫ ω, X ω * X ω ∂μ := by
-  refine integral_nonneg_of_ae (hX.mono fun ω hω ↦ ?_)
-  have h := Matrix.posSemidef_conjTranspose_mul_self (X ω)
-  rw [hω.eq] at h
-  exact Matrix.nonneg_iff_posSemidef.2 h
+    0 ≤ ∫ ω, X ω * X ω ∂μ :=
+  integral_nonneg_of_ae (hX.mono fun _ hω ↦ hω.isSelfAdjoint.mul_self_nonneg)
 
 end RealNormedSpace
 

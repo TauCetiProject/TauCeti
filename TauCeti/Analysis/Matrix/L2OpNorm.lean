@@ -29,6 +29,8 @@ rather than restricting scalars, so that no algebra diamond arises.
 
 ## Main definitions
 
+* `Matrix.l2OpNormedSpaceReal`: `Matrix m n 𝕜` with the `ℓ²` operator norm, as a normed
+  `ℝ`-space.
 * `Matrix.l2OpNormedAlgebraReal`: `Matrix n n 𝕜` with the `ℓ²` operator norm, as a normed
   `ℝ`-algebra.
 
@@ -379,13 +381,21 @@ theorem norm_normalized_trace_le_l2_opNorm (M : Matrix n n 𝕜) :
     simp
 
 open scoped Matrix.Norms.L2Operator in
-/-- `Matrix n n 𝕜` with the `ℓ²` operator norm, as a normed `ℝ`-algebra. It extends the existing
-`ℝ`-algebra structure rather than restricting scalars, so that no algebra diamond arises. -/
-protected noncomputable abbrev l2OpNormedAlgebraReal : NormedAlgebra ℝ (Matrix n n 𝕜) where
-  __ := (inferInstance : Algebra ℝ (Matrix n n 𝕜))
+/-- `Matrix m n 𝕜` with the `ℓ²` operator norm, as a normed `ℝ`-space. It extends the existing
+real scalar action rather than restricting scalars, so that no module diamond arises. -/
+protected noncomputable abbrev l2OpNormedSpaceReal {m : Type*} [Fintype m] :
+    NormedSpace ℝ (Matrix m n 𝕜) where
   norm_smul_le r A := by
     rw [RCLike.real_smul_eq_coe_smul (K := 𝕜) r A]
     exact (norm_smul_le _ _).trans_eq (by rw [RCLike.norm_ofReal, Real.norm_eq_abs])
+
+open scoped Matrix.Norms.L2Operator in
+/-- `Matrix n n 𝕜` with the `ℓ²` operator norm, as a normed `ℝ`-algebra. It extends the existing
+`ℝ`-algebra structure rather than restricting scalars, so that no algebra diamond arises; its
+norm bound is that of `Matrix.l2OpNormedSpaceReal`. -/
+protected noncomputable abbrev l2OpNormedAlgebraReal : NormedAlgebra ℝ (Matrix n n 𝕜) where
+  __ := (inferInstance : Algebra ℝ (Matrix n n 𝕜))
+  norm_smul_le := Matrix.l2OpNormedSpaceReal.norm_smul_le
 
 /-- Removing the diagonal of a square matrix increases its `ℓ²` operator norm by at most a factor
 of `2`. -/

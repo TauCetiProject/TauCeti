@@ -255,12 +255,13 @@ theorem measureReal_le_norm_sum_le_bernstein (hind : iIndepFun X μ)
     obtain ⟨ω, hω⟩ := (hXL i₀).exists
     exact (norm_nonneg _).trans hω
   have hX2 (i : ι) : Integrable (fun ω ↦ X i ω * X i ω) μ :=
-    (integrable_const (L * L)).mono' ((hXm i).mul (hXm i)).aestronglyMeasurable
-      ((hXL i).mono fun ω hω ↦ (norm_mul_le _ _).trans
-        (mul_le_mul hω hω (norm_nonneg _) hL))
-  have hXb (i : ι) : ∀ᵐ ω ∂μ, ∀ x ∈ spectrum ℝ (X i ω), x ≤ L :=
-    (hXL i).mono fun ω hω x hx ↦
-      (le_abs_self x).trans ((spectrum.norm_le_norm_of_mem hx).trans hω)
+    (Integrable.of_bound (hXm i).aestronglyMeasurable L (hXL i)).bdd_mul
+      (hXm i).aestronglyMeasurable (hXL i)
+  -- Every eigenvalue is at most the operator norm, hence at most `L`.
+  have hspec {Y : Ω → Matrix n n ℂ} (hY : ∀ᵐ ω ∂μ, ‖Y ω‖ ≤ L) :
+      ∀ᵐ ω ∂μ, ∀ x ∈ spectrum ℝ (Y ω), x ≤ L :=
+    hY.mono fun ω hω x hx ↦ (le_abs_self x).trans ((spectrum.norm_le_norm_of_mem hx).trans hω)
+  have hXb (i : ι) : ∀ᵐ ω ∂μ, ∀ x ∈ spectrum ℝ (X i ω), x ≤ L := hspec (hXL i)
   -- The second moment is at most its norm times the identity.
   have hV : IsSelfAdjoint (∑ i ∈ s, ∫ ω, X i ω * X i ω ∂μ) :=
     isSelfAdjoint_sum s fun i _ ↦ IsSelfAdjoint.of_nonneg
@@ -278,8 +279,7 @@ theorem measureReal_le_norm_sum_le_bernstein (hind : iIndepFun X μ)
   have h₂ := hneg.measureReal_exists_le_mem_spectrum_sum_le_bernstein (fun i ↦ (hXm i).neg)
     (fun i ↦ (hX i).mono fun ω hω ↦ hω.neg) (fun i ↦ by simpa only [neg_mul_neg] using hX2 i)
     (fun i ↦ by rw [integral_neg, hmean i, neg_zero])
-    (fun i ↦ (hXL i).mono fun ω hω x hx ↦
-      (le_abs_self x).trans ((spectrum.norm_le_norm_of_mem hx).trans (by rwa [norm_neg])))
+    (fun i ↦ hspec ((hXL i).mono fun ω hω ↦ by rwa [norm_neg]))
     hL s (norm_nonneg _) hσ' ht
   have hsub : {ω | t ≤ ‖∑ i ∈ s, X i ω‖} ≤ᵐ[μ]
       {ω | ∃ x ∈ spectrum ℝ (∑ i ∈ s, X i ω), t ≤ x} ∪
@@ -317,10 +317,7 @@ theorem matrix_bernstein {Ω : Type*} [MeasurableSpace Ω] (P : Measure Ω) [IsP
     (integrable_const L).mono' (hmeas k).aestronglyMeasurable
       (ae_of_all _ fun ω ↦ hbound k ω)
   have hX2 (k : Fin m) : Integrable (fun ω ↦ X k ω * X k ω) P :=
-    (integrable_const (L * L)).mono' ((hmeas k).mul (hmeas k)).aestronglyMeasurable
-      (ae_of_all _ fun ω ↦ (norm_mul_le _ _).trans
-        (mul_le_mul (hbound k ω) (hbound k ω) (norm_nonneg _)
-          ((norm_nonneg _).trans (hbound k ω))))
+    (hXi k).bdd_mul (hmeas k).aestronglyMeasurable (ae_of_all _ (hbound k))
   have hmean' (k : Fin m) : ∫ ω, X k ω ∂P = 0 := by
     ext i j
     rw [integral_matrix_apply (hXi k), hmean k i j, Matrix.zero_apply]
