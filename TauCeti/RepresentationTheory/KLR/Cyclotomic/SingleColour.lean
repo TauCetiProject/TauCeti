@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Restrict
-public import TauCeti.RepresentationTheory.KLR.SingleColour
+public import TauCeti.RepresentationTheory.KLR.SingleColour.Basic
 public import TauCeti.Algebra.NilHecke.Cyclotomic.Basic
 import TauCeti.Logic.Embedding.Basic
 
