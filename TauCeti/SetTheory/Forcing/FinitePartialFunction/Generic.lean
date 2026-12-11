@@ -82,8 +82,8 @@ requirements, its coordinate functions are total and form an injective family `I
   `TauCeti.Forcing.FinitePartialFunction.sUnion_comp_ne_sUnion_comp`: the separation requirements
   of two families of coordinates are dense, and a linked set meeting one has a union differing
   along the two families.
-* `TauCeti.Forcing.FinitePartialFunction.injective_sUnion_comp_mk_of_isGeneric`,
-  `TauCeti.Forcing.FinitePartialFunction.exists_injective_forall_sUnion_eq_some_of_isGeneric`: a
+* `Order.PFilter.injective_sUnion_comp_mk_of_isGeneric`,
+  `Order.PFilter.exists_injective_forall_sUnion_eq_some_of_isGeneric`: a
   filter on the coordinates `I × J` meeting the separation requirements has pairwise distinct
   coordinate functions, which are total when it also meets the coordinate requirements.
 
@@ -458,7 +458,7 @@ variable {I : Type*} [DecidableEq (I × J)]
 the separation requirements of the families `(α, ·)` and `(β, ·)`, for all distinct `α` and `β`, has
 pairwise distinct coordinate functions `n ↦ sUnion G (α, n)`. For Cohen forcing `Fn(κ × ℕ, 2)`,
 these are the coordinate reals. -/
-theorem injective_sUnion_comp_mk_of_isGeneric
+theorem _root_.Order.PFilter.injective_sUnion_comp_mk_of_isGeneric
     (G : PFilter (FinitePartialFunction fun _ : I × J => A))
     (hG : G.IsGeneric ((fun x : I × I => {p : FinitePartialFunction (fun _ : I × J => A) |
       ∃ n a b, p.lookup (x.1, n) = some a ∧ p.lookup (x.2, n) = some b ∧ a ≠ b}) '' univ.offDiag)) :
@@ -476,7 +476,7 @@ generic for the coordinate requirements and for the separation requirements of a
 distinct `α` and `β` has a union whose coordinate functions are total and pairwise distinct: they
 form an injective family `r : I → J → A`. For Cohen forcing `Fn(κ × ℕ, 2)`, this gives `κ` distinct
 total reals. -/
-theorem exists_injective_forall_sUnion_eq_some_of_isGeneric
+theorem _root_.Order.PFilter.exists_injective_forall_sUnion_eq_some_of_isGeneric
     (G : PFilter (FinitePartialFunction fun _ : I × J => A))
     (hkeys : G.IsGeneric (range fun i : I × J =>
       {p : FinitePartialFunction (fun _ : I × J => A) | i ∈ p.keys}))
@@ -486,7 +486,7 @@ theorem exists_injective_forall_sUnion_eq_some_of_isGeneric
       ∀ α n, sUnion (G : Set (FinitePartialFunction fun _ : I × J => A)) (α, n) = some (r α n) := by
   choose r hr using fun i : I × J =>
     Option.isSome_iff_exists.1 ((isGeneric_range_setOf_mem_keys_iff G).1 hkeys i)
-  refine ⟨fun α n => r (α, n), fun α β hαβ => injective_sUnion_comp_mk_of_isGeneric G hsep ?_,
+  refine ⟨fun α n => r (α, n), fun α β hαβ => G.injective_sUnion_comp_mk_of_isGeneric hsep ?_,
     fun α n => hr (α, n)⟩
   funext n
   simp [hr, congrFun hαβ n]
