@@ -37,6 +37,8 @@ number above `x` is an integral multiple of `quantum x`.
 * `TauCeti.FloatingPointFormat.mem_numbers_iff_of_abs_mem_Ico`,
   `TauCeti.FloatingPointFormat.mem_numbers_iff_of_abs_lt_minNormal`: uniform spacing in a binade
   and in the subnormal range.
+* `TauCeti.FloatingPointFormat.add_mem_numbers_of_abs_lt`: **Hauser's lemma**: a sum of two
+  numbers is a number whenever its magnitude is below the least positive normal number.
 * `TauCeti.FloatingPointFormat.abs_sub_le_of_adjacent`: the relative spacing of adjacent
   numbers, the first of them normal.
 * `TauCeti.FloatingPointFormat.sub_le_mul_min_abs_of_adjacent`,
@@ -47,11 +49,13 @@ number above `x` is an integral multiple of `quantum x`.
 ## References
 
 * J.-M. Muller et al., *Handbook of Floating-Point Arithmetic*, 2nd ed., proof of Theorem 2.2,
-  pp. 26–27.
+  pp. 26–27, and Theorem 4.2, p. 102.
 * N. J. Higham, *Accuracy and Stability of Numerical Algorithms*, 1996, Lemma 2.1, p. 41.
 
 The successor follows the representation step of `value_succ_mem_numbers` in B. Braams,
 `lean-NASC`, file `NASC/FloatingPoint/Basic.lean` (<https://github.com/bjbraams/lean-NASC>).
+Hauser's lemma is adapted from `add_mem_numbers_of_abs_lt` of B. Braams, `lean-NASC`, file
+`NASC/FloatingPoint/Basic.lean` (<https://github.com/bjbraams/lean-NASC>).
 -/
 
 public section
@@ -159,6 +163,14 @@ theorem mem_numbers_iff_of_abs_lt_minNormal {x : ℝ} (hx : |x| < F.minNormal) :
   refine hx.trans_le ?_
   rw [minNormal_def]
   exact zpow_le_zpow_right₀ F.one_le_radix (by omega)
+
+/-- **Hauser's lemma.** The sum of two numbers of the format is a number of the format when its
+magnitude is less than the least positive normal number `β ^ emin`. -/
+theorem add_mem_numbers_of_abs_lt {a b : ℝ} (ha : a ∈ F.numbers) (hb : b ∈ F.numbers)
+    (h : |a + b| < F.minNormal) : a + b ∈ F.numbers := by
+  obtain ⟨m, rfl⟩ := F.exists_int_mul_spacing ha
+  obtain ⟨n, rfl⟩ := F.exists_int_mul_spacing hb
+  exact (mem_numbers_iff_of_abs_lt_minNormal h).2 ⟨m + n, by push_cast; ring⟩
 
 /-- An integral multiple `m α` of the subnormal spacing with `|m| < β ^ p` is a number of the
 format. -/

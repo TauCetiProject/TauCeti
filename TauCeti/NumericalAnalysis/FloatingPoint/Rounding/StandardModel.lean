@@ -8,7 +8,7 @@ module
 public import TauCeti.NumericalAnalysis.FloatingPoint.Rounding.RelativeError
 
 /-!
-# Hauser's lemma and the standard model for addition
+# The standard model for addition
 
 Let `F` be a floating-point format with least positive number `α = F.spacing`, least positive
 normal number `β ^ emin = F.minNormal` and largest number `Ω = F.maxFinite`, and let
@@ -25,7 +25,6 @@ whenever `b` is.
 
 ## Main results
 
-* `TauCeti.FloatingPointFormat.add_mem_numbers_of_abs_lt`: **Hauser's lemma**.
 * `TauCeti.FloatingPointFormat.IsRounding.hasRelativeError_add`: **the standard model for
   addition**, in both relative-error forms.
 * `TauCeti.FloatingPointFormat.IsRounding.hasRelativeError_sub`: the standard model for
@@ -34,14 +33,11 @@ whenever `b` is.
 ## References
 
 * J.-M. Muller et al., *Handbook of Floating-Point Arithmetic*, 2nd ed., Birkhäuser, 2018,
-  (2.6)–(2.7), p. 28, and Theorem 4.2, p. 102.
+  (2.6)–(2.7), p. 28.
 * N. J. Higham, *Accuracy and Stability of Numerical Algorithms*, SIAM, 1996, (2.4), p. 44, and
   (2.5), p. 45.
 * S. M. Rump, Verification methods: rigorous results using floating-point arithmetic,
   *Acta Numerica* 19 (2010), 287–449, (2.4), p. 302.
-
-Hauser's lemma is adapted from `add_mem_numbers_of_abs_lt` of B. Braams, `lean-NASC`, file
-`NASC/FloatingPoint/Basic.lean` (<https://github.com/bjbraams/lean-NASC>).
 -/
 
 public section
@@ -51,14 +47,6 @@ namespace TauCeti
 namespace FloatingPointFormat
 
 variable {F : FloatingPointFormat} {mode : RoundingMode} {rnd : ℝ → EReal} {a b : ℝ}
-
-/-- **Hauser's lemma.** The sum of two numbers of the format is a number of the format when its
-magnitude is less than the least positive normal number `β ^ emin`. -/
-theorem add_mem_numbers_of_abs_lt (ha : a ∈ F.numbers) (hb : b ∈ F.numbers)
-    (h : |a + b| < F.minNormal) : a + b ∈ F.numbers := by
-  obtain ⟨m, rfl⟩ := F.exists_int_mul_spacing ha
-  obtain ⟨n, rfl⟩ := F.exists_int_mul_spacing hb
-  exact (mem_numbers_iff_of_abs_lt_minNormal h).2 ⟨m + n, by push_cast; ring⟩
 
 /-- **The standard model for addition.** For numbers `a, b` of the format with `|a + b| ≤ Ω`,
 the rounded sum `y` is finite and satisfies both relative-error models,
