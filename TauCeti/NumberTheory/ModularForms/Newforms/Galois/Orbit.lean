@@ -149,6 +149,19 @@ theorem toRatAlgEquiv_smul (σ : ℂ ≃ₐ[K] ℂ) (f : Newform N k) :
 theorem conjAe_smul (f : Newform N k) : Complex.conjAe • f = f.conj :=
   smul_eq_iff.mpr fun n ↦ by rw [qExpansion_coeff_conj, Complex.conjAe_coe]
 
+/-- For a quartic nebentypus with `χ(u) = i`, complex conjugation sends `f` to `f.conj`, whose
+nebentypus `conj ∘ χ` takes the value `-i` at `u`. This is a Galois conjugate of `χ`, so the Galois
+orbit of the character is kept, but it is not `χ`, so the space of nebentypus `χ` is not. -/
+example (f : Newform N k) (u : (ZMod N)ˣ) (hu : (f.χ u : ℂ) = Complex.I) :
+    Complex.conjAe • f = f.conj ∧ ((Complex.conjAe • f).χ u : ℂ) = -Complex.I ∧
+      (Complex.conjAe • f).χ = (Units.map (Complex.conjAe : ℂ →* ℂ)).comp f.χ ∧
+      (Complex.conjAe • f).χ ≠ f.χ := by
+  have h : ((Complex.conjAe • f).χ u : ℂ) = -Complex.I := by
+    rw [coe_χ_smul_apply, hu, Complex.conjAe_coe, Complex.conj_I]
+  refine ⟨conjAe_smul f, h, χ_smul _ f, fun he ↦ Complex.I_ne_zero ?_⟩
+  rw [he, hu] at h
+  linear_combination h / 2
+
 end Action
 
 section Orbit

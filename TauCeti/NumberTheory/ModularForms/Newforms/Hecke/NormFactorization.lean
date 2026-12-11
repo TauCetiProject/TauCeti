@@ -213,17 +213,4 @@ example (f : Newform N k) (hf : Module.finrank ℚ (CoefficientField f) = 2) :
     (Algebra.lmul ℚ (CoefficientField f) 1).charpoly = (X - 1) ^ 2 := by
   rw [map_one, LinearMap.charpoly_one, hf]
 
-/-- For a quartic nebentypus with `χ(u) = i`, complex conjugation sends `f` to `f.conj`, whose
-nebentypus `conj ∘ χ` takes the value `-i` at `u`. This is a Galois conjugate of `χ`, so the Galois
-orbit of the character is kept, but it is not `χ`, so the space of nebentypus `χ` is not. -/
-example (f : Newform N k) (u : (ZMod N)ˣ) (hu : (f.χ u : ℂ) = Complex.I) :
-    Complex.conjAe • f = f.conj ∧ ((Complex.conjAe • f).χ u : ℂ) = -Complex.I ∧
-      (Complex.conjAe • f).χ = (Units.map (Complex.conjAe : ℂ →* ℂ)).comp f.χ ∧
-      (Complex.conjAe • f).χ ≠ f.χ := by
-  have h : ((Complex.conjAe • f).χ u : ℂ) = -Complex.I := by
-    rw [Newform.coe_χ_smul_apply, hu, Complex.conjAe_coe, Complex.conj_I]
-  refine ⟨Newform.conjAe_smul f, h, Newform.χ_smul _ f, fun he ↦ Complex.I_ne_zero ?_⟩
-  rw [he, hu] at h
-  linear_combination h / 2
-
 end TauCeti

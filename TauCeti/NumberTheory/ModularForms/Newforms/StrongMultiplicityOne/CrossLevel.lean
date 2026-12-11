@@ -315,7 +315,6 @@ example (h : 1 * 1 ∣ 2) :
     fun hnew ↦ absurd ((EigenformAwayFromLevel.conductor_eq_self_iff_mem_cuspFormsNew _).mpr hnew)
       (by omega)⟩
   rw [EigenformAwayFromLevel.levelRaise_toCuspForm,
-    TauCeti.CuspForm.qExpansion_levelRaise_coeff (TauCeti.one_mem_strictPeriods_Gamma1_map 1),
-    ite_eq_left (one_dvd n), Nat.div_one, TauCeti.coe_discriminantNewform]
+    TauCeti.qExpansion_levelRaise_one_discriminantNewform_coeff]
 
 end HeckeRing.GL2.Newform

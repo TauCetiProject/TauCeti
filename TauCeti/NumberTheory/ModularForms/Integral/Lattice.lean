@@ -191,14 +191,9 @@ example (h : 1 * 1 ∣ 11) {f : _root_.CuspForm ((Gamma1 11).map (mapGL ℝ)) 12
       (qExpansion 1 ⇑(c • g)).coeff 1 = c * (qExpansion 1 g).coeff 1 := by
     rw [FunLike.coe_smul, ModularForm.qExpansion_smul one_pos (one_mem_strictPeriods_Gamma1_map 11),
       PowerSeries.coeff_smul, smul_eq_mul]
-  -- `V₁ Δ` has the coefficients of `Δ`
-  have hΔ (n : ℕ) : (qExpansion 1 (CuspForm.levelRaise 1 (Gamma1_map_le_conjAct_scaleGL_of_dvd h)
-      discriminantNewform.toCuspForm)).coeff n =
-        (qExpansion 1 ModularForm.discriminant).coeff n := by
-    rw [CuspForm.qExpansion_levelRaise_coeff (one_mem_strictPeriods_Gamma1_map 1),
-      ite_eq_left (one_dvd n), Nat.div_one, coe_discriminantNewform]
   have h₁ : (qExpansion 1 f).coeff 1 = 11⁻¹ := by
-    rw [hf, hq, hΔ, ModularForm.discriminant_qExpansion_coeff_one, mul_one]
+    rw [hf, hq, qExpansion_levelRaise_one_discriminantNewform_coeff,
+      ModularForm.discriminant_qExpansion_coeff_one, mul_one]
   have hV : (11 : ℂ) • f = CuspForm.levelRaise 1 (Gamma1_map_le_conjAct_scaleGL_of_dvd h)
       discriminantNewform.toCuspForm := by
     rw [hf, smul_smul, mul_inv_cancel₀ (by norm_num), one_smul]
@@ -214,7 +209,7 @@ example (h : 1 * 1 ∣ 11) {f : _root_.CuspForm ((Gamma1 11).map (mapGL ℝ)) 12
     omega
   · -- the diamond operators of level `11` act on `V₁ Δ` through the trivial group `(ℤ/1)ˣ`
     rw [hV, CuspForm.diamondOpCusp_levelRaise h, Subsingleton.elim (ZMod.unitsMap _ d) 1,
-      diamondOpCusp_one, LinearMap.id_apply, hΔ]
+      diamondOpCusp_one, LinearMap.id_apply, qExpansion_levelRaise_one_discriminantNewform_coeff]
     obtain ⟨m, hm⟩ := ModularForm.exists_discriminant_qExpansion_coeff_eq_intCast n
     exact RingHom.mem_range.mpr ⟨m, by rw [eq_intCast, hm]⟩
 

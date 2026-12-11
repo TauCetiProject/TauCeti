@@ -107,12 +107,10 @@ example (c : ℂ) (h₁ : 1 * 1 ∣ 2) (h₂ : 2 * 1 ∣ 2) {F : CuspForm ((Gamm
         discriminantNewform.toCuspForm)
       (c • CuspForm.levelRaise 2 (Gamma1_map_le_conjAct_scaleGL_of_dvd h₂)
         discriminantNewform.toCuspForm)
-    rw [← hF, _root_.map_smul, smul_eq_mul, CuspForm.qExpansionCoeffₗ_apply,
+    rwa [← hF, _root_.map_smul, smul_eq_mul, CuspForm.qExpansionCoeffₗ_apply,
       CuspForm.qExpansionCoeffₗ_apply, CuspForm.qExpansionCoeffₗ_apply,
-      CuspForm.qExpansion_levelRaise_coeff (one_mem_strictPeriods_Gamma1_map 1),
-      CuspForm.qExpansion_levelRaise_coeff (one_mem_strictPeriods_Gamma1_map 1),
-      coe_discriminantNewform] at hlin
-    simpa only [one_dvd, ↓reduceIte, Nat.div_one] using hlin
+      qExpansion_levelRaise_one_discriminantNewform_coeff,
+      qExpansion_levelRaise_discriminantNewform_coeff] at hlin
   have hc₁ : (qExpansion 1 F).coeff 1 = 1 := by
     rw [hcoeff, ite_eq_right (show ¬ 2 ∣ 1 by decide), mul_zero, add_zero,
       ModularForm.discriminant_qExpansion_coeff_one]

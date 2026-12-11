@@ -133,11 +133,3 @@ example : sturmLength 𝒮ℒ 12 = 2 ∧ (qExpansion 1 (Complex.I • CuspForm.d
       SL_le_conjAct_inv_J _).mp hf 1 (by omega)
     simp only [Subgroup.strictWidthInfty_SL2Z, FunLike.coe_smul, h₁, Complex.I_im,
       one_ne_zero] at hr
-
--- At full level the normalized Eisenstein series `E_k` is fixed for every even `k ≥ 4`: its
--- coefficients `1` and `-(2k / B_k) σ_{k-1}(n)` are rational.
-example {k : ℕ} (hk : 3 ≤ k) (hk2 : Even k) : ModularFormClass.IsSelfDual (E hk) := by
-  refine (ModularFormClass.isSelfDual_iff_forall_im_coeff_eq_zero _ one_pos
-    one_mem_strictPeriods_SL).mpr fun n ↦ ?_
-  rw [E_qExpansion_coeff hk hk2]
-  split_ifs <;> simp
