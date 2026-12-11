@@ -27,8 +27,6 @@ the link already makes the faces containing `v` finite in number.
 
 * `PreAbstractSimplicialComplex.IsFreePair.insert_of_link`: a free pair of the link of `v`
   lifts to a free pair of `K` by adjoining `v`.
-* `PreAbstractSimplicialComplex.link_deletion_insert`: deleting the lifted face from `K` deletes
-  the original face from the link of `v`.
 * `PreAbstractSimplicialComplex.collapsesTo_deletion_vertex_of_collapsible_link`: a vertex with
   collapsible link can be removed by a finite sequence of elementary collapses.
 
@@ -63,26 +61,9 @@ theorem IsFreePair.insert_of_link {σ τ : Finset ι} (h : IsFreePair (link K {v
       Finset.subset_erase.mpr ⟨(Finset.insert_subset_iff.mp hσω).2, hvσ⟩
     have hne : (ω.erase v).Nonempty :=
       (K.isRelLowerSet_faces (mem_link.mp h.lower_mem).1).1.mono hσω'
-    have hlink : ω.erase v ∈ link K {v} :=
-      mem_link.mpr ⟨(K.isRelLowerSet_faces hω).2 (Finset.erase_subset v ω) hne,
-        Finset.disjoint_singleton_right.mpr (Finset.notMem_erase v ω), by
-          rwa [Finset.union_singleton, Finset.insert_erase hvω]⟩
-    rcases h.eq_lower_or_eq_upper hlink hσω' with heq | heq
+    rcases h.eq_lower_or_eq_upper (erase_mem_link_singleton hω hvω hne) hσω' with heq | heq
     · exact Or.inl (by rw [← heq, Finset.insert_erase hvω])
     · exact Or.inr (by rw [← heq, Finset.insert_erase hvω])
-
-/-- Deleting the face `insert v σ` from `K`, for `v ∉ σ`, deletes `σ` from the link of `v`. -/
-theorem link_deletion_insert {σ : Finset ι} (hvσ : v ∉ σ) :
-    link (deletion K (insert v σ)) {v} = deletion (link K {v}) σ := by
-  refine SetLike.ext fun ρ => ?_
-  simp only [mem_link, mem_deletion, Finset.disjoint_singleton_right, Finset.union_singleton,
-    Finset.insert_subset_iff, Finset.mem_insert_self, true_and,
-    Finset.subset_insert_iff_of_notMem hvσ]
-  constructor
-  · rintro ⟨⟨hρ, -⟩, hvρ, hρv, hσρ⟩
-    exact ⟨⟨hρ, hvρ, hρv⟩, hσρ⟩
-  · rintro ⟨⟨hρ, hvρ, hρv⟩, hσρ⟩
-    exact ⟨⟨hρ, fun h => hvρ h.1⟩, hvρ, hρv, hσρ⟩
 
 /-- If the link of `v` is the single vertex `w`, then `({v}, {v, w})` is a free pair. -/
 private theorem isFreePair_singleton_of_link_eq_point {w : ι} (h : link K {v} = point w) :
@@ -103,10 +84,7 @@ private theorem isFreePair_singleton_of_link_eq_point {w : ι} (h : link K {v} =
       rw [← Finset.insert_erase hvω, he]
       rfl
     · right
-      have hlink : ω.erase v ∈ link K {v} :=
-        mem_link.mpr ⟨(K.isRelLowerSet_faces hω).2 (Finset.erase_subset v ω) hne,
-          Finset.disjoint_singleton_right.mpr (Finset.notMem_erase v ω), by
-            rwa [Finset.union_singleton, Finset.insert_erase hvω]⟩
+      have hlink := erase_mem_link_singleton hω hvω hne
       rw [h, mem_point] at hlink
       rw [← Finset.insert_erase hvω, hlink]
 
