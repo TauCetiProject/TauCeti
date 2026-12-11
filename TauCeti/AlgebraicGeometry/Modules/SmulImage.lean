@@ -128,10 +128,13 @@ theorem isIso_pushforward_map_pullback_map_factorThruImage_globalSectionsSmul
       exact (hT s).symm.trans hx
     obtain ⟨t, ht, hts⟩ : ∃ t ∈ (i.ker.ideal U • ⊤ : Submodule Γ(X, U) Γ(M, U.val)),
         p.app U.val t = p.app U.val s := by
-      refine Submodule.smul_induction_on hx' (fun a ha k _ ↦ ?_)
-        fun k k' ⟨t, ht, e⟩ ⟨t', ht', e'⟩ ↦ ⟨t + t', add_mem ht ht', by rw [map_add, e, e']⟩
-      obtain ⟨t, rfl⟩ := hp k
-      exact ⟨a • t, Submodule.smul_mem_smul ha trivial, Hom.app_smul p a t⟩
+      have hmap : (i.ker.ideal U • ⊤ : Submodule Γ(X, U) Γ(M, U.val)).map (p.appₗ U.val) =
+          i.ker.ideal U • ⊤ := by
+        rw [Submodule.map_smul'', Submodule.map_top,
+          LinearMap.range_eq_top.mpr (by rwa [Hom.coe_appₗ])]
+      rw [← hmap] at hx'
+      obtain ⟨t, ht, hts⟩ := hx'
+      exact ⟨t, ht, (Hom.appₗ_apply p U.val t).symm.trans hts⟩
     -- `s - t` is killed by `f`, so it lies in `I · M`, and hence so does `s`.
     have hst : s - t ∈ (i.ker.ideal U • ⊤ : Submodule Γ(X, U) Γ(M, U.val)) :=
       hM U <| (Submodule.mem_torsionBy_iff _ _).mpr <| by
