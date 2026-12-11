@@ -112,7 +112,7 @@ theorem exchangePerturbation_add_one_mul_comp_eq_and_eq_and_realChart_positiveEn
       hJe s (-t) x ((le_max_left T₀ 2).trans hs)
   · rw [realChart_ofReal_add_one_mul]
     exact positiveEndChart_inf_add_mem_thricePuncturedSphereReal (abs_le.2 ⟨by linarith, hc₁⟩)
-      ((one_le_two.trans (le_max_right T₀ 2)).trans hζ.le)
+      (zero_lt_two.trans_le ((le_max_right T₀ 2).trans hζ.le))
 
 /-- **The translated recentred output ends of solutions of the input-exchange family in a closed
 manifold converge in `C¹` to a Floer cylinder of finite energy.** Let `ω` be a nondegenerate

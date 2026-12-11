@@ -61,6 +61,8 @@ expected products without any independence assumption.
 * `TauCeti.lintegral_mul_le_of_inv_add_inv_eq`: the three-exponent Hölder inequality.
 * `TauCeti.lintegral_mul_le_rpow_mul_eLpNorm`: uniform `1 < p ≤ ∞` Hölder bound
   `∫⁻ k g ≤ (∫⁻ k ^ (1 - 1/p)⁻¹) ^ (1 - 1/p) * ‖g‖_p`.
+* `TauCeti.lintegral_rpow_sub_one_mul_le`: Hölder's inequality
+  `∫⁻ h ^ (P - 1) φ ≤ ‖h‖_P ^ (P - 1) ‖φ‖_P` for `P ≥ 1`.
 * `TauCeti.integral_rpow_mul_rpow_le`: Hölder's inequality `∫ f ^ p g ^ q ≤ (∫ f) ^ p (∫ g) ^ q`
   for nonnegative integrable real functions and exponents with `p + q = 1`.
 * `TauCeti.lintegral_ofReal_rpow_mul_eNorm_le`: Hölder's inequality for `w ^ (γ - 1) ‖g‖ₑ`.
@@ -195,6 +197,27 @@ theorem lintegral_mul_le_rpow_mul_eLpNorm {k g : β → ℝ≥0∞} (hk : AEMeas
         rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hq0 hq_top hk.aestronglyMeasurable, htoReal,
           one_div, inv_inv]
         simp only [eNorm_eq_self]
+
+/-- **Hölder's inequality for a power of an `L^P` function.** For `P ≥ 1`,
+`∫⁻ h ^ (P - 1) φ ≤ ‖h‖_P ^ (P - 1) ‖φ‖_P`; for `P > 1` this is
+`ENNReal.lintegral_mul_rpow_le_lintegral_rpow_mul_lintegral_rpow` in `eLpNorm` form. -/
+theorem lintegral_rpow_sub_one_mul_le {h φ : β → ℝ≥0∞} (hh : AEMeasurable h ν)
+    (hφ : AEMeasurable φ ν) {P : ℝ} (hP : 1 ≤ P) :
+    ∫⁻ y, h y ^ (P - 1) * φ y ∂ν ≤
+      eLpNorm h (ENNReal.ofReal P) ν ^ (P - 1) * eLpNorm φ (ENNReal.ofReal P) ν := by
+  have hP0 : 0 < P := by linarith
+  have hp0 : ENNReal.ofReal P ≠ 0 := (ENNReal.ofReal_pos.2 hP0).ne'
+  rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 ENNReal.ofReal_ne_top hh.aestronglyMeasurable,
+    eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 ENNReal.ofReal_ne_top hφ.aestronglyMeasurable]
+  simp only [ENNReal.toReal_ofReal hP0.le, eNorm_eq_self]
+  rcases hP.eq_or_lt with rfl | hP1
+  · simp
+  have hconj : P.HolderConjugate (P / (P - 1)) := Real.HolderConjugate.conjExponent hP1
+  simp_rw [mul_comm (h _ ^ (P - 1))]
+  refine (ENNReal.lintegral_mul_rpow_le_lintegral_rpow_mul_lintegral_rpow hconj hφ hh).trans_eq ?_
+  rw [mul_comm, ← ENNReal.rpow_mul]
+  congr 2
+  field_simp
 
 /-- **Hölder's inequality with weights summing to one.** For nonnegative integrable real functions
 `f` and `g` and exponents `p, q ≥ 0` with `p + q = 1`,

@@ -140,8 +140,7 @@ example : Nat.card {K : ConjClasses (Vec 7) //
 abelian, hence solvable). -/
 example (g : Vec 7) : ∃ c ∈ FixedPoints.subgroup A₅ (Vec 7), g⁻¹ * c ∈ sumZero 7 :=
   exists_mem_fixedPoints_subgroup_inv_mul_mem_of_coprime coprime_card
-    (Or.inr (Group.isSolvable_of_comm mul_comm)) (fun σ _ hv ↦ smul_mem_sumZero σ hv)
-    fun σ ↦ inv_mul_smul_mem_sumZero σ g
+    (Or.inr (Group.isSolvable_of_comm mul_comm)) fun σ ↦ inv_mul_smul_mem_sumZero σ g
 
 /-- **The constant vector in the coset `{∑ v_i = c}` has entries `3 c = c / 5`.** -/
 example (g : Vec 7) :

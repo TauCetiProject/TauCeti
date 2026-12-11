@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.PDE.EnergyForm.Sobolev
 public import TauCeti.Analysis.Sobolev.W1p.BoundaryPart
 import TauCeti.Analysis.Calculus.Gradient
+import TauCeti.Analysis.Distribution.TestFunction.LinearEquiv
 import TauCeti.Analysis.InnerProductSpace.PiL2
 import TauCeti.Analysis.Normed.Affine.Isometry.Basic
 import TauCeti.Analysis.PDE.DirichletProblem
@@ -44,6 +45,9 @@ endpoint values.
   interval domain `(a, b)` has length `b - a`.
 * `TauCeti.PDE.setIntegral_intervalDomain`: integrals over the interval domain are integrals over
   the real interval.
+* `TauCeti.PDE.exists_testFunction_eq_comp_apply_zero`: a test function on the real interval,
+  composed with the coordinate, is a test function on every open set containing the interval
+  domain.
 * `TauCeti.PDE.measurePreserving_lineEquiv_restrict`: `TauCeti.PDE.lineEquiv` carries Lebesgue
   measure on `(a, b)` to Lebesgue measure on the interval domain.
 * `TauCeti.PDE.setIntegral_mul_eq_neg_setIntegral_inner_primitive`: integration by parts
@@ -55,8 +59,9 @@ endpoint values.
   interval, with the value, derivative, integral, boundary part and Dirichlet form transferred by
   `TauCeti.PDE.value_intervalDomainEquivL_ae`, `TauCeti.PDE.gradient_intervalDomainEquivL_ae`,
   their inverse forms `TauCeti.PDE.value_intervalDomainEquivL_symm_ae` and
-  `TauCeti.PDE.gradient_intervalDomainEquivL_symm_ae`, the transfers of an a.e. formula for the
-  value `TauCeti.PDE.value_intervalDomainEquivL_ae_comp` and
+  `TauCeti.PDE.gradient_intervalDomainEquivL_symm_ae`, the derivative of the transfer of a
+  restriction `TauCeti.PDE.gradient_intervalDomainEquivL_restrictL_ae`, the transfers of an a.e.
+  formula for the value `TauCeti.PDE.value_intervalDomainEquivL_ae_comp` and
   `TauCeti.PDE.value_intervalDomainEquivL_symm_ae_comp`,
   `TauCeti.PDE.setIntegral_value_intervalDomainEquivL`,
   `TauCeti.PDE.intervalDomainEquivL_mem_w1p0Submodule_iff`,
@@ -426,6 +431,17 @@ theorem gradient_intervalDomainEquivL_ae (u : W1p volume (intervalDomain a b) p)
     LinearIsometryEquiv.toAffineIsometryEquiv_linearIsometryEquiv,
     LinearIsometryEquiv.coe_toAffineIsometryEquiv, lineEquiv_symm_apply]
 
+/-- The weak derivative of the transfer to `(a, b)` of the restriction of `u` to the interval
+domain is the coordinate of the weak gradient of `u` along `TauCeti.PDE.lineEquiv`. -/
+theorem gradient_intervalDomainEquivL_restrictL_ae {Ω : Opens (EuclideanSpace ℝ (Fin 1))}
+    (hU : intervalDomain a b ≤ Ω) (u : W1p volume Ω p) :
+    W1p.gradient (intervalDomainEquivL a b p (W1p.restrictL hU u))
+      =ᵐ[volume.restrict (Ioo a b)] fun t => W1p.gradient u (lineEquiv t) 0 := by
+  filter_upwards [gradient_intervalDomainEquivL_ae (W1p.restrictL hU u),
+    measurePreserving_lineEquiv_restrict.quasiMeasurePreserving.ae
+      (W1p.gradient_restrictL_ae hU u)] with t h1 h2
+  rw [h1, h2]
+
 /-- The value of the transfer of `w` back to the interval domain is the value of `w` at the
 coordinate `x 0`. -/
 theorem value_intervalDomainEquivL_symm_ae (w : W1p volume ⟨Ioo a b, isOpen_Ioo⟩ p) :
@@ -551,6 +567,18 @@ theorem setIntegral_eq_setIntegral_Ioo_of_forall_notMem {E : Type*} [NormedAddCo
     ∫ x in s, g x = ∫ t in Ioo a b, g (lineEquiv t) := by
   rw [setIntegral_eq_of_subset_of_forall_sdiff_eq_zero hs hB
     fun x hx => hg x (by simpa using hx.2), setIntegral_intervalDomain_eq_setIntegral_Ioo]
+
+open scoped Distributions in
+/-- A test function `φ` on the real interval `(a, b)` gives the test function `x ↦ φ (x 0)` on
+every open set `Ω` of the line containing the interval domain `(a, b)`. -/
+theorem exists_testFunction_eq_comp_apply_zero {Ω : Opens (EuclideanSpace ℝ (Fin 1))}
+    (hU : intervalDomain a b ≤ Ω) (φ : 𝓓(⟨Ioo a b, isOpen_Ioo⟩, ℝ)) :
+    ∃ ψ : 𝓓(Ω, ℝ), (ψ : EuclideanSpace ℝ (Fin 1) → ℝ) = fun y => φ (y 0) := by
+  have hmaps : MapsTo (lineEquiv.toContinuousLinearEquiv : ℝ ≃L[ℝ] EuclideanSpace ℝ (Fin 1))
+      (⟨Ioo a b, isOpen_Ioo⟩ : Opens ℝ) Ω := fun t ht =>
+    hU (mem_intervalDomain.2 (by simpa using ht))
+  refine ⟨lineEquiv.toContinuousLinearEquiv.transportTestFunction ℝ hmaps φ, funext fun y => ?_⟩
+  simp
 
 /-- The integral of `u` over the interval domain is the integral of its transfer over the real
 interval. -/

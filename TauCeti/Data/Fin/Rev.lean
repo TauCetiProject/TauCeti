@@ -109,6 +109,13 @@ theorem eq_of_eq_rev_of_eq_rev {n : ℕ} {a b : Fin n} (ha : a = a.rev) (hb : b 
     a = b :=
   Fin.ext (by grind)
 
+/-- On an even-sized index set, reversal exchanges even and odd indices. -/
+theorem even_val_rev_iff_of_even {n : ℕ} (i : Fin n) (hn : Even n) :
+    Even i.rev.val ↔ ¬ Even i.val := by
+  have hi := i.isLt
+  simp only [Nat.even_iff, val_rev] at hn ⊢
+  omega
+
 /-- When `n` is even, reversal fixes no index of `Fin n`. -/
 theorem ne_rev_of_even {n : ℕ} (p : Fin n) (hn : Even n) : p ≠ p.rev := by
   intro heq

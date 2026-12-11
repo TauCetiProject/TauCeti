@@ -6,10 +6,12 @@ Authors: Claude
 module
 
 public import Mathlib.Analysis.Matrix.Normed
+public import Mathlib.Data.Finset.BooleanAlgebra
 public import Mathlib.LinearAlgebra.Matrix.Hermitian
 public import Mathlib.LinearAlgebra.QuadraticForm.Basic
 public import Mathlib.LinearAlgebra.UnitaryGroup
 import Mathlib.Analysis.InnerProductSpace.Projection.Basic
+import TauCeti.Algebra.BigOperators.Group.Finset.Piecewise
 import TauCeti.LinearAlgebra.Matrix.Trace.Hermitian
 
 /-!
@@ -77,6 +79,12 @@ and the inner product together.
 * `IsStarProjection.frobenius_norm_sq_eq_add` and
   `IsStarProjection.frobenius_norm_sub_mul_sq_le` — Pythagoras for a star projection `P`,
   `‖X‖² = ‖P * X‖² + ‖X - P * X‖²`, and `‖A - P * B‖² ≤ ‖A - P * A‖² + ‖A - B‖²`.
+* `Matrix.frobenius_norm_mul_one_sub_le_norm_lie` and `Matrix.frobenius_norm_mul_one_sub_sub_le` —
+  the crossing block `P * A * (1 - P)` of a star projection is bounded by `‖⁅P, A⁆‖`, and moves by
+  at most `2 ‖Q - P‖ ‖A‖` when `P` moves to `Q`.
+* `Matrix.frobenius_norm_lie_le` — `‖⁅A, B⁆‖ ≤ 2 ‖A‖ ‖B‖`.
+  (Adapted from [Tau Ceti PR #50374](https://github.com/TauCetiProject/TauCeti/pull/50374) by
+  @sqrt-of-2, at commit `3b96e8da672318d62adcdf5fcd27ec0d5d784083`.)
 * `Matrix.norm_trace_mul_le_frobenius_norm_mul` — `‖tr (A * B)‖ ≤ ‖A‖ * ‖B‖` for the Frobenius
   norm, over any seminormed ring.
 * `Matrix.frobenius_norm_le_of_norm_le` and `Matrix.frobenius_norm_of_ite_le` — entrywise
@@ -92,6 +100,8 @@ and the inner product together.
 * `Matrix.UnitaryGroup.frobenius_inner_conj` and `Matrix.UnitaryGroup.frobenius_real_inner_conj` —
   conjugation preserves the scalar and real inner products, and
   `Matrix.UnitaryGroup.frobenius_norm_conj` — it preserves the norm.
+* `Matrix.UnitaryGroup.frobenius_norm_conj_sub_eq_norm_lie` — the displacement under conjugation
+  is the Frobenius norm of the commutator.
 * `Matrix.frobenius_inner_lie_left` — the adjoint of commutation by `X` is commutation by `Xᴴ`.
 * `Matrix.frobenius_norm_sq_eq_sum_submatrix_prod` — the squared Frobenius norm is the sum
   of the squared norms of the rectangular blocks of a product-indexed matrix.
@@ -99,7 +109,8 @@ and the inner product together.
   the squared norms of the entries.
 * `Matrix.frobenius_norm_sq_conj_unitary` and `Matrix.frobenius_norm_conj_unitary` — conjugation
   `A ↦ Uᴴ * A * U` by a unitary `U` preserves the squared norm and the norm.
-* `Matrix.frobenius_norm_sq_of_mem_unitaryGroup` — a unitary matrix has squared norm `card ι`.
+* `Matrix.frobenius_norm_sq_of_mem_unitaryGroup`, `Matrix.frobenius_norm_of_mem_unitaryGroup` — a
+  unitary matrix has squared norm `card ι` and norm `√(card ι)`.
 * `Matrix.frobenius_norm_toBlock_sq_eq_sum_ite` — the squared norm of a block is the sum of the
   squared norms of the entries in its rows and columns.
 * `Matrix.frobenius_norm_lie_diagonal_sq_eq_sum_norm_sq` — the squared norm of the commutator
@@ -487,6 +498,20 @@ theorem UnitaryGroup.frobenius_norm_conj [DecidableEq n]
   rw [← star_eq_conjTranspose, ← Unitary.coe_star, UnitaryGroup.frobenius_norm_mul_right,
     UnitaryGroup.frobenius_norm_mul_left]
 
+/-- The Frobenius norm of the difference between `X` and its conjugate by a unitary `U` equals
+the Frobenius norm of the commutator of `X` and `U`. -/
+theorem UnitaryGroup.frobenius_norm_conj_sub_eq_norm_lie [DecidableEq n]
+    (U : unitaryGroup n 𝕜) (X : Matrix n n 𝕜) :
+    ‖(U : Matrix n n 𝕜) * X * (U : Matrix n n 𝕜)ᴴ - X‖ = ‖⁅X, (U : Matrix n n 𝕜)⁆‖ := by
+  have hU : (U : Matrix n n 𝕜) * (U : Matrix n n 𝕜)ᴴ = 1 :=
+    mem_unitaryGroup_iff.mp U.property
+  have heq : (U : Matrix n n 𝕜) * X * (U : Matrix n n 𝕜)ᴴ - X =
+      ⁅(U : Matrix n n 𝕜), X⁆ * (U : Matrix n n 𝕜)ᴴ := by
+    rw [Ring.lie_def, sub_mul, Matrix.mul_assoc X, hU, mul_one]
+  rw [heq, ← star_eq_conjTranspose, ← UnitaryGroup.inv_val,
+    UnitaryGroup.frobenius_norm_mul_right]
+  simp only [Ring.lie_def, norm_sub_rev]
+
 /-- The Frobenius inner product with a skew-Hermitian first argument is `-tr(XY)`. -/
 theorem frobenius_inner_eq_neg_trace_mul_of_conjTranspose_eq_neg {X : Matrix n n 𝕜}
     (hX : Xᴴ = -X) (Y : Matrix n n 𝕜) : ⟪X, Y⟫_𝕜 = -(X * Y).trace := by
@@ -559,6 +584,12 @@ theorem frobenius_norm_sq_of_mem_unitaryGroup {ι : Type*} [Fintype ι] [Decidab
     mem_unitaryGroup_iff'.mp hU, trace_one] at h
   exact_mod_cast h.symm
 
+/-- A unitary matrix has Frobenius norm `√(card ι)`. -/
+theorem frobenius_norm_of_mem_unitaryGroup {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (U : Matrix ι ι 𝕜) (hU : U ∈ Matrix.unitaryGroup ι 𝕜) :
+    ‖U‖ = √(Fintype.card ι) := by
+  rw [← frobenius_norm_sq_of_mem_unitaryGroup U hU, Real.sqrt_sq (norm_nonneg U)]
+
 /-- The squared Frobenius norm of the commutator of a diagonal matrix `diagonal d` with `A` is
 the sum of the squared norms of its entries `d i * A i j - A i j * d j`. -/
 theorem frobenius_norm_lie_diagonal_sq_eq_sum_norm_sq {K : Type*} [SeminormedRing K]
@@ -622,6 +653,23 @@ theorem re_trace_toBlock_mul_conjTranspose_self (A : Matrix m n 𝕜) (p : m →
   rw [toBlock_mul_eq_add p q p A Aᴴ]
   simp only [toBlock, ← conjTranspose_submatrix, trace_add, map_add,
     re_trace_mul_conjTranspose_self, ← frobenius_norm_sq_eq_sum_norm_sq]
+
+/-- If transposing an entry across a coordinate cut preserves its norm, the squared Frobenius
+norm of the commutator with the coordinate projection is twice the sum of squared entry norms
+in the block with rows outside the cut and columns inside it. -/
+theorem frobenius_norm_lie_diagonal_ite_sq_eq_two_mul_sum {K : Type*} [SeminormedRing K]
+    [DecidableEq n] (A : Matrix n n K) (s : Finset n)
+    (h : ∀ i ∈ s, ∀ j ∈ sᶜ, ‖A i j‖ = ‖A j i‖) :
+    ‖⁅diagonal fun i ↦ if i ∈ s then (1 : K) else 0, A⁆‖ ^ 2 =
+      2 * ∑ i ∈ s, ∑ j ∈ sᶜ, ‖A j i‖ ^ 2 := by
+  rw [frobenius_norm_lie_diagonal_ite_sq]
+  simp only [frobenius_norm_toBlock_sq_eq_sum_ite]
+  rw [Finset.sum_comm (f := fun j i ↦ if j ∉ s ∧ i ∈ s then ‖A j i‖ ^ 2 else 0), two_mul]
+  simp_rw [and_comm (a := _ ∉ s), ← Finset.mem_compl,
+    Finset.sum_sum_ite_mem_and_mem]
+  congr 1
+  exact Finset.sum_congr rfl fun i hi ↦
+    Finset.sum_congr rfl fun j hj ↦ by rw [h i hi j hj]
 
 open scoped Matrix.Norms.Frobenius in
 /-- Each entry of a real matrix is bounded in absolute value by the square root of the trace of
@@ -756,6 +804,44 @@ theorem _root_.IsStarProjection.frobenius_norm_sub_mul_sq_le {P : Matrix m m �
   rw [hP.frobenius_norm_sq_eq_add (A - P * B), h1, h2, add_comm]
   gcongr
   exact hP.frobenius_norm_mul_le_left _
+
+/-- For a star projection `P`, the off-diagonal block `P * A * (1 - P)` has Frobenius norm at
+most `‖⁅P, A⁆‖`. -/
+theorem frobenius_norm_mul_one_sub_le_norm_lie [DecidableEq n] (P A : Matrix n n 𝕜)
+    (hP : IsStarProjection P) :
+    ‖P * A * (1 - P)‖ ≤ ‖⁅P, A⁆‖ := by
+  have h : P * ⁅P, A⁆ = P * A * (1 - P) := by
+    simp only [Ring.lie_def, mul_sub, mul_one, ← Matrix.mul_assoc, hP.isIdempotentElem.eq]
+  rw [← h]
+  exact hP.frobenius_norm_mul_le_left _
+
+/-- For star projections `P` and `Q`, the off-diagonal blocks `Q * A * (1 - Q)` and
+`P * A * (1 - P)` differ by at most `2 ‖Q - P‖ ‖A‖` in the Frobenius norm. -/
+theorem frobenius_norm_mul_one_sub_sub_le [DecidableEq n] (P Q A : Matrix n n 𝕜)
+    (hP : IsStarProjection P) (hQ : IsStarProjection Q) :
+    ‖Q * A * (1 - Q) - P * A * (1 - P)‖ ≤ 2 * ‖Q - P‖ * ‖A‖ := by
+  have h : Q * A * (1 - Q) - P * A * (1 - P) = (Q - P) * (A * (1 - Q)) + (P * A) * (P - Q) := by
+    noncomm_ring
+  rw [h]
+  calc
+    _ ≤ ‖(Q - P) * (A * (1 - Q))‖ + ‖(P * A) * (P - Q)‖ := norm_add_le _ _
+    _ ≤ ‖Q - P‖ * ‖A * (1 - Q)‖ + ‖P * A‖ * ‖P - Q‖ := by
+      gcongr <;> apply frobenius_norm_mul
+    _ ≤ ‖Q - P‖ * ‖A‖ + ‖A‖ * ‖P - Q‖ := by
+      gcongr
+      · exact hQ.one_sub.frobenius_norm_mul_le_right A
+      · exact hP.frobenius_norm_mul_le_left A
+    _ = _ := by rw [norm_sub_rev P Q]; ring
+
+/-- The commutator `⁅A, B⁆` has Frobenius norm at most `2 ‖A‖ ‖B‖`. -/
+theorem frobenius_norm_lie_le {K : Type*} [NonUnitalSeminormedRing K] (A B : Matrix n n K) :
+    ‖⁅A, B⁆‖ ≤ 2 * ‖A‖ * ‖B‖ := by
+  rw [Ring.lie_def]
+  calc
+    _ ≤ ‖A * B‖ + ‖B * A‖ := norm_sub_le _ _
+    _ ≤ ‖A‖ * ‖B‖ + ‖B‖ * ‖A‖ :=
+      add_le_add (frobenius_norm_mul_le _ _) (frobenius_norm_mul_le _ _)
+    _ = _ := by ring
 
 /-- The trace of a product is bounded by the product of the Frobenius norms of the factors, over
 any seminormed ring: the triangle inequality followed by the Cauchy–Schwarz inequality. -/

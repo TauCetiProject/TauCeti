@@ -15,6 +15,7 @@ import Mathlib.Data.ZMod.Basic
 import Mathlib.LinearAlgebra.Matrix.Notation
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.NormNum
+import TauCeti.Data.Fin.VecNotation
 
 /-!
 # Exchange data and polynomial state mutation
@@ -104,9 +105,61 @@ noncomputable def dividedColumnVector [Finite I] (d : ExchangeData 𝕂 row) (k 
     I →₀ ℤ :=
   Finsupp.equivFunOnFinite.symm (d.dividedColumn k)
 
+/-- The lattice vector of a divided column corresponds to that column under the equivalence
+between finitely supported and ordinary functions on the finite index type. -/
+theorem dividedColumnVector_def [Finite I] (d : ExchangeData 𝕂 row) (k : K) :
+    d.dividedColumnVector k = Finsupp.equivFunOnFinite.symm (d.dividedColumn k) :=
+  (rfl)
+
 @[simp]
 theorem dividedColumnVector_apply [Finite I] (d : ExchangeData 𝕂 row) (k : K) (i : I) :
     d.dividedColumnVector k i = d.dividedColumn k i := (rfl)
+
+/-- The exchange column vector is the divided column vector scaled by the polynomial degree. -/
+theorem column_eq_degree_smul_dividedColumnVector [Finite I] (d : ExchangeData 𝕂 row) (k : K) :
+    Finsupp.equivFunOnFinite.symm (d.exchange.matrix.col k) =
+      ((d.polynomial k).degree : ℤ) • d.dividedColumnVector k := by
+  ext i
+  simp [d.mul_dividedColumn]
+
+/-- Two independent exchange columns remain independent after division by their degrees. -/
+theorem linearIndependent_pair_dividedColumnVector [Finite I] (d : ExchangeData 𝕂 row)
+    {i j : K} (h : LinearIndependent ℤ ![d.exchange.matrix.col i, d.exchange.matrix.col j]) :
+    LinearIndependent ℤ ![d.dividedColumnVector i, d.dividedColumnVector j] := by
+  have hcol : LinearIndependent ℤ ![Finsupp.equivFunOnFinite.symm (d.exchange.matrix.col i),
+      Finsupp.equivFunOnFinite.symm (d.exchange.matrix.col j)] := by
+    apply LinearIndependent.of_comp (Finsupp.lcoeFun : (I →₀ ℤ) →ₗ[ℤ] I → ℤ)
+    simpa only [Matrix.comp_vec2, Finsupp.lcoeFun_apply, Finsupp.coe_equivFunOnFinite_symm] using h
+  simp only [d.column_eq_degree_smul_dividedColumnVector] at hcol
+  exact ((LinearIndependent.pair_add_smul_add_smul_iff
+    (x := d.dividedColumnVector i) (y := d.dividedColumnVector j)
+    ((d.polynomial i).degree : ℤ) 0 0 ((d.polynomial j).degree : ℤ)).mp (by simpa using hcol)).1
+
+/-- A divided-column entry is positive iff the exchange matrix entry is positive. -/
+@[simp]
+theorem dividedColumn_pos_iff (d : ExchangeData 𝕂 row) (k : K) (i : I) :
+    0 < d.dividedColumn k i ↔ 0 < d.exchange.matrix i k := by
+  rw [← d.mul_dividedColumn k i, mul_pos_iff_of_pos_left (d.degree_pos_int k)]
+
+/-- A divided-column entry is negative iff the exchange matrix entry is negative. -/
+@[simp]
+theorem dividedColumn_neg_iff (d : ExchangeData 𝕂 row) (k : K) (i : I) :
+    d.dividedColumn k i < 0 ↔ d.exchange.matrix i k < 0 := by
+  rw [← d.mul_dividedColumn k i, mul_neg_iff]
+  simp [(d.degree_pos_int k).not_gt]
+
+/-- By skew-symmetrizability, a divided-column entry at `(row k, j)` is positive iff the
+transposed entry at `(row j, k)` is negative. -/
+theorem dividedColumn_row_pos_iff (d : ExchangeData 𝕂 row) (j k : K) :
+    0 < d.dividedColumn j (row k) ↔ d.dividedColumn k (row j) < 0 := by
+  rw [dividedColumn_pos_iff, dividedColumn_neg_iff]
+  exact d.exchange.isSkewSymmetrizer.apply_pos_iff (i := k) (j := j)
+
+/-- A nonzero divided-column entry at `(row k, j)` forces the two mutable indices to differ. -/
+theorem ne_of_dividedColumn_row_ne_zero (d : ExchangeData 𝕂 row) {j k : K}
+    (h : d.dividedColumn j (row k) ≠ 0) : j ≠ k := by
+  rintro rfl
+  exact h (d.dividedColumn_row_self j)
 
 /-- All exchange polynomials of `d` have normalizer `1` with respect to `c`. -/
 def IsNormalized (c : CoefficientSystem 𝕂 R) (d : ExchangeData 𝕂 row) : Prop :=
@@ -136,6 +189,14 @@ def binary (B : ExchangeMatrix row) : ExchangeData 𝕂 row where
 @[simp]
 theorem binary_polynomial (B : ExchangeMatrix row) (k : K) :
     (binary (𝕂 := 𝕂) B).polynomial k = ExchangePolynomial.binary := (rfl)
+
+/-- Binary exchange data have degree one in every direction, so the divided column
+is the original column. -/
+@[simp]
+theorem dividedColumn_binary (B : ExchangeMatrix row) (k : K) (i : I) :
+    (binary (𝕂 := 𝕂) B).dividedColumn k i = B.matrix i k := by
+  rw [dividedColumn_def, binary_exchange, binary_polynomial, ExchangePolynomial.degree_binary,
+    Nat.cast_one, Int.ediv_one]
 
 /-- Binary exchange data: `H_k = 1 + T` (`ExchangePolynomial.binary`) in every direction. -/
 def IsBinary (d : ExchangeData 𝕂 row) : Prop := ∀ k, d.polynomial k = ExchangePolynomial.binary
@@ -369,6 +430,16 @@ theorem mutationWord_eq_foldl (c : CoefficientSystem 𝕂 R) (d : ExchangeData �
 @[simp]
 theorem mutationWord_cons (c : CoefficientSystem 𝕂 R) (d : ExchangeData 𝕂 row)
     (k : K) (w : List K) : d.mutationWord c (k :: w) = (d.mutation c k).mutationWord c w := (rfl)
+
+/-- Mutating normalized binary exchange data along a word mutates its exchange matrix
+and retains binary polynomials. -/
+theorem mutationWord_binary {c : CoefficientSystem 𝕂 R}
+    (hc : c.IsNormalized ExchangePolynomial.binary) (B : ExchangeMatrix row) (w : List K) :
+    (binary (𝕂 := 𝕂) B).mutationWord c w = binary (B.mutationWord w) := by
+  induction w generalizing B with
+  | nil => simp
+  | cons k w ih =>
+    rw [mutationWord_cons, mutation_binary hc, ExchangeMatrix.mutationWord_cons, ih]
 
 @[simp]
 theorem mutationWord_append (c : CoefficientSystem 𝕂 R) (d : ExchangeData 𝕂 row) (u v : List K) :

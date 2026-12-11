@@ -386,7 +386,7 @@ theorem hatHomologyAddBasepointEquiv_symm_mk_tmul (hr₀ : r₀ ∈ Set.range H.
         LinearMap.map_mem_ker_of_comp_eq (H.addBasepointProdEquiv r₀).symm.toLinearMap
           (H.hatDifferential_comp_addBasepointProdEquiv_symm hr₀).symm
           (LinearMap.tmul_mem_ker_rTensor z.property w)⟩ := by
-  simp [hatHomologyAddBasepointEquiv, LinearEquiv.symm_apply_eq, -addBasepointProdEquiv_symm_tmul]
+  simp [hatHomologyAddBasepointEquiv, -addBasepointProdEquiv_symm_tmul]
 
 /-- `TauCeti.HeegaardRegionSystem.hatHomologyAddBasepointEquiv` sends the class of a cycle `z` to
 `[z₀] ⊗ (1, 0) + [z₁] ⊗ (0, 1)`, where `z₀` and `z₁` are the components of `z` at the generators

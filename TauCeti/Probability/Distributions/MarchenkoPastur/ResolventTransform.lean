@@ -47,6 +47,9 @@ edge because `m(x)` is bounded below by `-(x - (1 + √y)²)⁻¹`.
   upper half-plane.
 * `TauCeti.Probability.resolventTransform_marchenkoPastur_quadratic_eq_zero`: the quadratic
   equation `y * z * (m * m) + (z + y - 1) * m + 1 = 0` off the support of `MP_y`.
+* `TauCeti.Probability.one_sub_sub_mul_resolventTransform_marchenkoPastur_quadratic_eq_zero`: the
+  same equation in the variable `w = 1 - y - y z m(z)` of Ledoit–Péché's shrinkage weight,
+  `w² - (1 - y + z) w + z = 0`.
 * `TauCeti.Probability.eq_resolventTransform_marchenkoPastur_iff`: on the upper half-plane, `m(z)`
   is the unique root of the quadratic equation with positive imaginary part.
 * `TauCeti.Probability.resolventTransform_marchenkoPastur_zero_of_lt_one`,
@@ -56,6 +59,8 @@ edge because `m(x)` is bounded below by `-(x - (1 + √y)²)⁻¹`.
   `z = (1 + i) / 2`, `m((1 + i) / 2) = i`.
 * `TauCeti.Probability.resolventTransform_marchenkoPastur_real_quadratic_eq_zero`: the quadratic
   equation of the real transform at real points off the support.
+* `TauCeti.Probability.add_sub_one_sq_sub_four_mul_mul_eq`: the discriminant
+  `(x + y - 1)² - 4 y x` of that real quadratic factors as `(x - (1 + √y)²) (x - (1 - √y)²)`.
 * `TauCeti.Probability.two_mul_mul_resolventTransform_marchenkoPastur_add_pos`,
   `TauCeti.Probability.two_mul_mul_resolventTransform_marchenkoPastur_add_eq_sqrt`: the choice of
   root above the upper edge, which gives the closed form of the real transform there.
@@ -193,6 +198,15 @@ theorem resolventTransform_marchenkoPastur_quadratic_eq_zero
   exact tendsto_nhds_unique (hF_cont.tendsto.mono_left nhdsWithin_le_nhds)
     (tendsto_const_nhds.congr' hF_zero.symm)
 
+/-- Off the support of `MP_y`, `w = 1 - y - y z m(z)` satisfies `w² - (1 - y + z) w + z = 0`: the
+quadratic equation of `m` rewritten in the variable of Ledoit–Péché's shrinkage weight. -/
+theorem one_sub_sub_mul_resolventTransform_marchenkoPastur_quadratic_eq_zero
+    (hz : z ∉ ((↑) : ℝ → ℂ) '' (marchenkoPastur y).support) :
+    (1 - y - y * z * resolventTransform (marchenkoPastur y) z) *
+        (1 - y - y * z * resolventTransform (marchenkoPastur y) z) -
+      (1 - y + z) * (1 - y - y * z * resolventTransform (marchenkoPastur y) z) + z = 0 := by
+  linear_combination (y : ℂ) * z * resolventTransform_marchenkoPastur_quadratic_eq_zero hz
+
 /-- When `y < 1`, the origin lies outside the image of `(marchenkoPastur y).support` in `ℂ`. -/
 private lemma zero_notMem_image_support_of_lt_one (hy : y < 1) :
     (0 : ℂ) ∉ ((↑) : ℝ → ℂ) '' (marchenkoPastur y).support := by
@@ -289,14 +303,16 @@ private lemma two_mul_mul_resolventTransform_add_sq (hx : x ∉ (marchenkoPastur
       (x + y - 1) ^ 2 - 4 * y * x := by
   linear_combination (4 * y * x) * resolventTransform_marchenkoPastur_real_quadratic_eq_zero hx
 
+/-- The discriminant `(x + y - 1)² - 4 y x` of the real Marchenko–Pastur quadratic factors through
+the edges `(1 ± √y)²` of `MP_y`. -/
+theorem add_sub_one_sq_sub_four_mul_mul_eq (y : ℝ≥0) (x : ℝ) :
+    (x + y - 1) ^ 2 - 4 * y * x = (x - (1 + √(y : ℝ)) ^ 2) * (x - (1 - √(y : ℝ)) ^ 2) := by
+  linear_combination (2 * x + 2 - y - √(y : ℝ) ^ 2) * Real.sq_sqrt y.coe_nonneg
+
 /-- The discriminant `(x + y - 1)² - 4 y x` is positive above the upper edge of `MP_y`. -/
 private lemma discr_pos (hx : (1 + √(y : ℝ)) ^ 2 < x) : 0 < (x + y - 1) ^ 2 - 4 * y * x := by
-  have hr := Real.sq_sqrt y.coe_nonneg
   have hr0 := Real.sqrt_nonneg (y : ℝ)
-  have hfac : (x + y - 1) ^ 2 - 4 * y * x =
-      (x - (1 + √(y : ℝ)) ^ 2) * (x - (1 - √(y : ℝ)) ^ 2) := by
-    linear_combination (2 * x + 2 - y - √(y : ℝ) ^ 2) * hr
-  rw [hfac]
+  rw [add_sub_one_sq_sub_four_mul_mul_eq]
   exact mul_pos (by linarith) (by nlinarith)
 
 /-- Far above the upper edge of `MP_y`, at `x ≥ 2 (1 + √y)² + 3 y + 1`, the quantity

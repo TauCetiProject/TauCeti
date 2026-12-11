@@ -264,11 +264,8 @@ theorem gaugeMap_injective [PrincipalBundle G P] :
     Injective (gaugeMap : (ManifoldTotalSpace G P → G) → _) := by
   intro u v h
   funext x
-  obtain ⟨⟨b, p⟩, rfl⟩ := (ManifoldTotalSpace.homeomorph G P).surjective x
-  have h' := congrFun h (ManifoldTotalSpace.homeomorph G P ⟨b, p⟩)
-  simp only [gaugeMap_apply, ManifoldTotalSpace.smul_homeomorph] at h'
-  exact smul_eq_smul_iff.mp
-    (TotalSpace.mk_injective (F := G) b ((ManifoldTotalSpace.homeomorph G P).injective h'))
+  have h' := congrFun h x
+  rwa [gaugeMap_apply, gaugeMap_apply, op_smul_eq_op_smul_iff] at h'
 
 /-! ### The gauge group -/
 
@@ -466,6 +463,15 @@ theorem homeomorph_gaugeEquiv_toEquiv (u : gaugeGroup G P IB IG) (b : B) (p : P 
     ManifoldTotalSpace.homeomorph G P ⟨b, (gaugeEquiv u).toEquiv b p⟩ =
       gaugeMap u (ManifoldTotalSpace.homeomorph G P ⟨b, p⟩) :=
   homeomorph_gaugeFiberMap _ b p
+
+/-- The fibrewise map of the equivalence of `u` is the automorphism `Φ_u : x ↦ x · u(x)` of the
+charted total space. -/
+theorem fiberwiseMap_gaugeEquiv_toEquiv (u : gaugeGroup G P IB IG) :
+    ManifoldTotalSpace.fiberwiseMap (F := G) (F' := G) (fun b ↦ (gaugeEquiv u).toEquiv b) =
+      gaugeMap u := by
+  funext x
+  obtain ⟨p, rfl⟩ := (ManifoldTotalSpace.homeomorph G P).surjective x
+  rw [ManifoldTotalSpace.fiberwiseMap_homeomorph, homeomorph_gaugeEquiv_toEquiv]
 
 /-- The equivalence of the identity gauge transformation is the identity. -/
 @[simp]

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Calculus.Morse.Gluing.Compactification
-import TauCeti.Analysis.Calculus.ImplicitFunction.Basic
+import TauCeti.Analysis.Calculus.Morse.Gluing.Bott
 import Mathlib.Analysis.Calculus.ContDiff.WithLp
 import Mathlib.Analysis.Calculus.Deriv.Mul
 
@@ -23,8 +23,10 @@ expanding entrance coordinate has derivative `k 0`, so the parameter is nondegen
 when the broken exit is nonzero. These are local assertions in the split box; no global
 trajectory compactification or compatibility between corner charts is asserted.
 
-The central analytic input is Mathlib's `ContDiffAt.implicitFunction`, together with
-`ContDiffOn.exists_isOpen_contDiffOn_implicitFunction` for one common smooth neighbourhood.
+The branch is the case of trivial parameter and centre spaces of the Morse–Bott gluing theorem
+`TauCeti.exists_contDiffOn_isBottGluing`, whose central analytic input is Mathlib's
+`ContDiffAt.implicitFunction`, together with `ContDiffOn.exists_isOpen_contDiffOn_implicitFunction`
+for one common smooth neighbourhood.
 
 ## References
 
@@ -43,51 +45,11 @@ variable {Eₛ Eᵤ : Type*} [NormedAddCommGroup Eₛ] [NormedSpace ℝ Eₛ]
   [NormedAddCommGroup Eᵤ] [NormedSpace ℝ Eᵤ] [CompleteSpace Eᵤ]
   {g : Eᵤ → Eₛ} {k : Eₛ → Eᵤ} {s : Set Eᵤ} {t : Set Eₛ} {n : ℕ∞ω}
 
-omit [CompleteSpace Eᵤ] in
-/-- At the broken parameter, the derivative in the second variable of the residual
-`q ↦ q.2 - k (q.1 • g (q.1 • q.2))` of the split-box matching equation is the identity,
-hence invertible. -/
-private theorem isInvertible_fderiv_comp_inr_splitMatching
-    (hg₀ : DifferentiableAt ℝ g 0) (hk₀ : DifferentiableAt ℝ k 0) :
-    ((fderiv ℝ (fun q : ℝ × Eᵤ ↦ q.2 - k (q.1 • g (q.1 • q.2))) (0, k 0)).comp
-      (ContinuousLinearMap.inr ℝ ℝ Eᵤ)).IsInvertible := by
-  let a : ℝ × Eᵤ → Eᵤ := fun q ↦ q.1 • q.2
-  let b : ℝ × Eᵤ → Eₛ := fun q ↦ q.1 • g (a q)
-  let F : ℝ × Eᵤ → Eᵤ := fun q ↦ q.2 - k (b q)
-  -- At the broken parameter, both scalar factors kill the spatial derivative.
-  have ha₀ : HasFDerivAt a
-      ((ContinuousLinearMap.fst ℝ ℝ Eᵤ).smulRight (k 0)) (0, k 0) := by
-    convert (hasFDerivAt_fst (𝕜 := ℝ) (p := ((0 : ℝ), k 0))).smul
-      (hasFDerivAt_snd (𝕜 := ℝ) (p := ((0 : ℝ), k 0))) using 1; simp
-  have hga₀ : HasFDerivAt (fun q ↦ g (a q))
-      ((fderiv ℝ g 0).comp ((ContinuousLinearMap.fst ℝ ℝ Eᵤ).smulRight (k 0)))
-      (0, k 0) := by
-    exact (by simpa [a] using hg₀.hasFDerivAt :
-      HasFDerivAt g (fderiv ℝ g 0) (a (0, k 0))).comp (0, k 0) ha₀
-  have hb₀ : HasFDerivAt b
-      ((ContinuousLinearMap.fst ℝ ℝ Eᵤ).smulRight (g 0)) (0, k 0) := by
-    convert (hasFDerivAt_fst (𝕜 := ℝ) (p := ((0 : ℝ), k 0))).smul hga₀ using 1; simp [a]
-  have hFderiv : HasFDerivAt F
-      (ContinuousLinearMap.snd ℝ ℝ Eᵤ - (fderiv ℝ k 0).comp
-        ((ContinuousLinearMap.fst ℝ ℝ Eᵤ).smulRight (g 0))) (0, k 0) := by
-    convert (hasFDerivAt_snd (𝕜 := ℝ) (p := ((0 : ℝ), k 0))).sub
-      ((by simpa [b] using hk₀.hasFDerivAt :
-        HasFDerivAt k (fderiv ℝ k 0) (b (0, k 0))).comp (0, k 0) hb₀) using 1
-    rfl
-  have hvertical : (fderiv ℝ F (0, k 0)).comp (ContinuousLinearMap.inr ℝ ℝ Eᵤ) =
-      ContinuousLinearMap.id ℝ Eᵤ := by
-    rw [hFderiv.fderiv]
-    ext v
-    simp
-  have hinv : ((fderiv ℝ F (0, k 0)).comp
-      (ContinuousLinearMap.inr ℝ ℝ Eᵤ)).IsInvertible := by
-    rw [hvertical]
-    exact ⟨ContinuousLinearEquiv.refl ℝ Eᵤ, rfl⟩
-  exact hinv
-
 /-- Smooth local solutions of the split-box matching equation, including all solutions
 near the broken exit coordinate. Smoothness holds on one open neighbourhood, also at
-infinite regularity. Only the expanding factor needs to be complete. -/
+infinite regularity. Only the expanding factor needs to be complete. This is the case of
+trivial parameter and centre spaces of the Morse–Bott theorem
+`TauCeti.exists_contDiffOn_isBottGluing`. -/
 theorem exists_contDiffOn_splitGluing_fixedPoint
     (hg : ContDiffOn ℝ n g s) (hs : IsOpen s) (hₛ : (0 : Eᵤ) ∈ s)
     (hk : ContDiffOn ℝ n k t) (ht : IsOpen t) (hₜ : (0 : Eₛ) ∈ t) (hn : n ≠ 0) :
@@ -95,38 +57,22 @@ theorem exists_contDiffOn_splitGluing_fixedPoint
       w 0 = k 0 ∧ (∀ r ∈ U, k (r • g (r • w r)) = w r) ∧
       (∀ᶠ q : ℝ × Eᵤ in 𝓝 (0, k 0),
         k (q.1 • g (q.1 • q.2)) = q.2 ↔ w q.1 = q.2) := by
-  let a : ℝ × Eᵤ → Eᵤ := fun q ↦ q.1 • q.2
-  let b : ℝ × Eᵤ → Eₛ := fun q ↦ q.1 • g (a q)
-  let D : Set (ℝ × Eᵤ) := a ⁻¹' s ∩ b ⁻¹' t
-  let F : ℝ × Eᵤ → Eᵤ := fun q ↦ q.2 - k (b q)
-  have ha : ContDiff ℝ n a := contDiff_fst.smul contDiff_snd
-  have hb : ContDiffOn ℝ n b (a ⁻¹' s) :=
-    contDiffOn_fst.smul (hg.comp ha.contDiffOn fun _ hq ↦ hq)
-  have hD : IsOpen D := hb.continuousOn.isOpen_inter_preimage
-    (hs.preimage ha.continuous) ht
-  have hbase : (0, k 0) ∈ D := by simp [D, a, b, hₛ, hₜ]
-  have hF : ContDiffOn ℝ n F D := contDiffOn_snd.sub
-    (hk.comp (hb.mono inter_subset_left) fun _ hq ↦ hq.2)
-  have hF₀ : ContDiffAt ℝ n F (0, k 0) := hF.contDiffAt (hD.mem_nhds hbase)
-  have hg₀ := (hg.contDiffAt (hs.mem_nhds hₛ)).differentiableAt hn
-  have hk₀ := (hk.contDiffAt (ht.mem_nhds hₜ)).differentiableAt hn
-  have hinv : ((fderiv ℝ F (0, k 0)).comp
-      (ContinuousLinearMap.inr ℝ ℝ Eᵤ)).IsInvertible :=
-    isInvertible_fderiv_comp_inr_splitMatching hg₀ hk₀
-  -- Extract one smooth neighbourhood, then restrict it to the matching-equation germ.
-  let w := hF₀.implicitFunction hn hinv
-  obtain ⟨V, hV, hV₀, hwV⟩ :=
-    hF.exists_isOpen_contDiffOn_implicitFunction hD hbase hn hinv
-  have hw₀ : w 0 = k 0 := hF₀.implicitFunction_apply_self hn hinv
-  have hfixed : ∀ᶠ r in 𝓝 (0 : ℝ), k (r • g (r • w r)) = w r := by
-    apply Eventually.mono (hF₀.eventually_apply_implicitFunction hn hinv)
-    intro r hr
-    exact (sub_eq_zero.mp (by simpa [F, b, a] using hr)).symm
-  obtain ⟨W, hWsub, hW, hW₀⟩ := _root_.mem_nhds_iff.mp hfixed
-  refine ⟨V ∩ W, w, hV.inter hW, ⟨hV₀, hW₀⟩, hwV.mono inter_subset_left, hw₀,
-    fun r hr ↦ hWsub hr.2, ?_⟩
-  simpa only [F, b, a, zero_smul, sub_self, sub_eq_zero, eq_comm] using
-    hF₀.eventually_apply_eq_iff_implicitFunction hn hinv
+  -- The parameter, transverse and centre spaces are all `Unit`, with zero centres.
+  obtain ⟨V, φ, hV, hV₀, hφ, hφ₀, hsol, huniq, -⟩ :=
+    exists_contDiffOn_isBottGluing (Λ := Unit) (U := Unit) (Z := Unit) (a₀ := ()) (u₀ := ())
+      (g := fun q ↦ g q.2) (c := 0) (k := fun q ↦ k q.2) (κ := 0)
+      (hg.comp contDiffOn_snd fun _ h ↦ h) contDiffOn_const (hs.preimage continuous_snd) hₛ
+      (hk.comp contDiffOn_snd fun _ h ↦ h) contDiffOn_const (ht.preimage continuous_snd) hₜ hn
+      rfl ⟨ContinuousLinearEquiv.refl ℝ Unit, ContinuousLinearMap.ext fun _ ↦ rfl⟩
+  have hι : ContDiff ℝ n fun r : ℝ ↦ (r, ()) := by fun_prop
+  refine ⟨(fun r ↦ (r, ())) ⁻¹' V, fun r ↦ (φ (r, ())).2, hV.preimage hι.continuous, hV₀,
+    contDiff_snd.comp_contDiffOn (hφ.comp hι.contDiffOn fun _ h ↦ h), by simp [hφ₀],
+    fun r hr ↦ (isBottGluing_iff.1 (hsol _ hr)).1, ?_⟩
+  have hmap : Tendsto (fun q : ℝ × Eᵤ ↦ ((q.1, ()), ((), q.2))) (𝓝 (0, k 0))
+      (𝓝 ((0, ()), ((), k 0))) :=
+    (by fun_prop : Continuous fun q : ℝ × Eᵤ ↦ ((q.1, ()), ((), q.2))).tendsto _
+  filter_upwards [hmap.eventually huniq] with q hq
+  simpa [isBottGluing_iff, Prod.ext_iff] using hq
 
 variable {ε r₀ : ℝ} {Kg Kk : ℝ≥0}
 
@@ -198,10 +144,12 @@ theorem exists_contDiffOn_splitGluingPairs
     rw [← image_pairs_eq_splitGluingPairs hδr
       (fun r hr ↦ hwnorm r (Ioc_subset_Icc_self hr)) himage]
     exact image_congr fun r hr ↦ by simp only [F, heqδ (Ioc_subset_Icc_self hr)]
-  have hderiv : HasDerivAt (fun r ↦ r • v r) (k 0) 0 := by
-    convert (hasDerivAt_id (0 : ℝ)).smul
-      ((hUv.contDiffAt (hU.mem_nhds hU₀)).differentiableAt hn).hasDerivAt using 1 <;>
-      first | rfl | simp [hv₀]
+  -- The derivative is the isolated case of the Morse–Bott collar derivative.
+  have hderiv : HasDerivAt (fun r ↦ r • v r) (k 0) 0 :=
+    IsBottGluing.hasDerivAt_smul (g := fun q : (Unit × Unit) × Eᵤ ↦ g q.2) (c := fun _ ↦ ())
+      (k := fun q : (Unit × Unit) × Eₛ ↦ k q.2) (κ := fun _ ↦ ()) (a := ()) (u := ())
+      (isBottGluing_zero_iff.2 ⟨hv₀.symm, rfl⟩)
+      ((hUv.contDiffAt (hU.mem_nhds hU₀)).differentiableAt hn)
   have hk₀norm : ‖k 0‖ = ε := hkε 0 (mem_closedBall_zero_iff.mpr
     (by simpa using mul_nonneg hr₀.le hε.le))
   exact ⟨U, δ, v, hU, hU₀, hδ, hδr, fun _ hr ↦ (hsmall hr).1,

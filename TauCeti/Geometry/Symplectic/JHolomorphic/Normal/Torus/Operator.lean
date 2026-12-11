@@ -45,7 +45,9 @@ lift `v = σ ∘ (↑)` (`TauCeti.torusCauchyRiemannOperator_quotientMk_apply`),
 differentiable solution of `D σ = 0` exactly when `v` lies in the kernel
 `TauCeti.cauchyRiemannKernel` for the lifted coefficients
 (`TauCeti.comp_quotientMk_mem_cauchyRiemannKernel_iff`); lifts are `Λ`-periodic
-(`TauCeti.comp_quotientMk_mem_signTwisted_zero`).
+(`TauCeti.comp_quotientMk_mem_signTwisted_zero`). For constant coefficients `α`, `β`, the
+operator sends a constant `c` to the constant form `(α c + β conj c) dzbar`
+(`TauCeti.torusCauchyRiemannOperator_const`).
 
 **The realization.** Given a finite bundle atlas of the trivial line, which exists when `C` is
 compact (`TauCeti.FiniteBundleAtlas.nonempty`), for instance when `Λ` is a full lattice
@@ -257,6 +259,17 @@ theorem torusCauchyRiemannOperator_quotientMk_apply (σ : ℂ ⧸ Λ → ℂ) (z
     conjWirtingerDeriv_apply_eq_conj_smul_apply_one, smul_eq_mul]
   ring
 
+/-- **The operator on a constant.** For constant coefficients `α`, `β`, the value of
+`torusCauchyRiemannOperator` on the constant function `c` is the constant form
+`(α c + β conj c) dzbar`. -/
+@[simp]
+theorem torusCauchyRiemannOperator_const (α β c : ℂ) (x : ℂ ⧸ Λ) (v : ℂ) :
+    torusCauchyRiemannOperator Λ (fun _ ↦ α) (fun _ ↦ β) (fun _ ↦ c) x v =
+      (α * c + β * conj c) * conj v := by
+  obtain ⟨z, rfl⟩ := QuotientAddGroup.mk_surjective x
+  rw [torusCauchyRiemannOperator_quotientMk_apply]
+  simp
+
 /-- A function on `ℂ ⧸ Λ` is real differentiable exactly when its lift to `ℂ` is. -/
 theorem differentiable_comp_quotientMk_iff {σ : ℂ ⧸ Λ → ℂ} :
     Differentiable ℝ (fun z : ℂ ↦ σ z) ↔ MDifferentiable 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) σ := by
@@ -351,6 +364,15 @@ theorem index_torusCauchyRiemannSobolevL_eq {ν' μ' : ℂ ⧸ Λ → ℂ}
       (torusCauchyRiemannSobolevL A hν hμ p).index := by
   rw [torusCauchyRiemannSobolevL_def, torusCauchyRiemannSobolevL_def]
   exact IsRealCauchyRiemannOperator.index_sobolevL_eq A _ _ _ _ hp hp_top
+
+/-- Realizations of normal operators with equal coefficients agree, whichever proofs of
+smoothness of the coefficients they are built from. -/
+theorem torusCauchyRiemannSobolevL_congr {ν' μ' : ℂ ⧸ Λ → ℂ}
+    (hν' : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ ν') (hμ' : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ μ') (hνν' : ν = ν')
+    (hμμ' : μ = μ') :
+    torusCauchyRiemannSobolevL A hν hμ p = torusCauchyRiemannSobolevL A hν' hμ' p := by
+  subst hνν' hμμ'
+  rfl
 
 /-- **Segments between two normal operators.** For real `t`, the realization of the normal
 operator with coefficients `ν + t (ν' - ν)` and `μ + t (μ' - μ)` is the point at `t` of the

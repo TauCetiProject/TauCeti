@@ -15,7 +15,8 @@ variance, including the singular zero-variance boundary. It also computes the lo
 density and, for a nonzero variance, writes the real mass of a set as the integral of the density
 over it (`measureReal_gaussianReal_eq_setIntegral`), and shows that a weighted geometric mean of
 two Gaussian densities of a common variance is a multiple of a Gaussian density
-(`gaussianPDFReal_rpow_mul_rpow_one_sub`, `gaussianPDF_rpow_mul_rpow_one_sub`).
+(`gaussianPDFReal_rpow_mul_rpow_one_sub`, `gaussianPDF_rpow_mul_rpow_one_sub`), as is the geometric
+mean of two Gaussian densities of arbitrary variances (`sqrt_gaussianPDFReal_mul_gaussianPDFReal`).
 -/
 public section
 noncomputable section
@@ -89,4 +90,48 @@ theorem gaussianPDF_rpow_mul_rpow_one_sub (m₀ m₁ : ℝ) (v : ℝ≥0) (α y 
     ← ENNReal.ofReal_mul (Real.rpow_nonneg (gaussianPDFReal_nonneg _ _ _) _),
     ← ENNReal.ofReal_mul (Real.exp_pos _).le,
     gaussianPDFReal_rpow_mul_rpow_one_sub m₀ m₁ v]
+/-- The geometric mean of the Gaussian densities `φ_{a,v}` and `φ_{b,w}` is a multiple of a
+Gaussian density: `√(φ_{a,v} φ_{b,w}) = √(2√(vw)/(v + w)) exp(-(a - b)²/(4(v + w))) φ_{c,u}`, with
+mean `c = (w a + v b)/(v + w)` and variance `u = 2vw/(v + w)`. This is completing the square in
+the exponent. It holds for all variances: when `v = 0` or `w = 0` both sides are `0`. -/
+theorem sqrt_gaussianPDFReal_mul_gaussianPDFReal (a b : ℝ) (v w : ℝ≥0) (x : ℝ) :
+    √(gaussianPDFReal a v x * gaussianPDFReal b w x) =
+      √(2 * √((v : ℝ) * w) / (v + w)) * Real.exp (-(a - b) ^ 2 / (4 * (v + w))) *
+        gaussianPDFReal ((w * a + v * b) / (v + w)) (2 * v * w / (v + w)) x := by
+  rcases eq_or_ne v 0 with rfl | hv
+  · simp
+  rcases eq_or_ne w 0 with rfl | hw
+  · simp
+  rw [Real.sqrt_eq_iff_eq_sq (mul_nonneg (gaussianPDFReal_nonneg _ _ _)
+    (gaussianPDFReal_nonneg _ _ _)) (mul_nonneg (by positivity) (gaussianPDFReal_nonneg _ _ _)),
+    gaussianPDFReal, gaussianPDFReal, gaussianPDFReal]
+  push_cast
+  have hV : 0 < (v : ℝ) := by positivity
+  have hW : 0 < (w : ℝ) := by positivity
+  set V : ℝ := (v : ℝ)
+  set W : ℝ := (w : ℝ)
+  set U : ℝ := 2 * V * W / (V + W)
+  set c : ℝ := (W * a + V * b) / (V + W)
+  -- The normalizing constants match.
+  have hconst : (√(2 * π * V))⁻¹ * (√(2 * π * W))⁻¹ =
+      (√(2 * √(V * W) / (V + W)) * (√(2 * π * U))⁻¹) ^ 2 := by
+    have hs2 : √(V * W) ^ 2 = V * W := Real.sq_sqrt (by positivity)
+    rw [mul_pow, inv_pow, Real.sq_sqrt (by positivity), Real.sq_sqrt (by positivity), ← mul_inv,
+      ← Real.sqrt_mul (by positivity),
+      show 2 * π * V * (2 * π * W) = (2 * π * √(V * W)) ^ 2 by rw [mul_pow, hs2]; ring,
+      Real.sqrt_sq (by positivity)]
+    simp only [U]
+    field_simp
+    rw [hs2]
+  -- The exponents match after completing the square.
+  have hexp : rexp (-(x - a) ^ 2 / (2 * V)) * rexp (-(x - b) ^ 2 / (2 * W)) =
+      (rexp (-(a - b) ^ 2 / (4 * (V + W))) * rexp (-(x - c) ^ 2 / (2 * U))) ^ 2 := by
+    rw [← Real.exp_add, ← Real.exp_add, ← Real.exp_natCast_mul]
+    congr 1
+    simp only [U, c]
+    field_simp
+    ring
+  linear_combination rexp (-(x - a) ^ 2 / (2 * V)) * rexp (-(x - b) ^ 2 / (2 * W)) * hconst +
+    (√(2 * √(V * W) / (V + W)) * (√(2 * π * U))⁻¹) ^ 2 * hexp
+
 end TauCeti.Probability

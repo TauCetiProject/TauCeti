@@ -53,6 +53,8 @@ intertwining map of the representations on `H^p`
   homology of a DG local system.
 * `TauCeti.IsDGRightModule.cohomologyGradingRepresentation`: its restriction to the homology in a
   single degree.
+* `TauCeti.IsDGRightModule.cohomologyGradingRepresentationEquivOfForallNe`: when the homology
+  vanishes outside one degree, the homology in that degree is all of it, as a representation.
 * `TauCeti.DGRightModuleCat.IsQuasiIso.cohomologyRepresentationEquiv`: the equivalence of
   representations given by a quasi-isomorphism of DG local systems.
 * `TauCeti.DGRightModuleCat.cohomologyGradingIntertwiningMap`: the intertwining map of the
@@ -160,6 +162,23 @@ def cohomologyGradingRepresentation (p : ℤ) :
 theorem coe_cohomologyGradingRepresentation_apply (p : ℤ) (g : FundamentalGroup B b)
     (x : hM.cohomologyGrading p) :
     (hM.cohomologyGradingRepresentation p g x : hM.Cohomology) = hM.cohomologyRepresentation g x :=
+  (rfl)
+
+/-- **Homology concentrated in one degree, as a representation**: if the homology of a DG local
+system vanishes in every degree but `p`, the inclusion of its homology in degree `p` is an
+equivalence onto all of its homology, as representations of the fundamental group. -/
+def cohomologyGradingRepresentationEquivOfForallNe {p : ℤ}
+    (hp : ∀ q ≠ p, hM.cohomologyGrading q = ⊥) :
+    (hM.cohomologyGradingRepresentation p).Equiv hM.cohomologyRepresentation :=
+  .mk ((LinearEquiv.ofEq _ _ (hM.cohomologyGrading_eq_top_of_forall_ne hp)).trans
+      Submodule.topEquiv) fun _ ↦ LinearMap.ext fun _ ↦ by
+    simp [coe_cohomologyGradingRepresentation_apply]
+
+/-- The equivalence `cohomologyGradingRepresentationEquivOfForallNe` is the inclusion. -/
+@[simp]
+theorem cohomologyGradingRepresentationEquivOfForallNe_apply {p : ℤ}
+    (hp : ∀ q ≠ p, hM.cohomologyGrading q = ⊥) (x : hM.cohomologyGrading p) :
+    hM.cohomologyGradingRepresentationEquivOfForallNe hp x = x :=
   (rfl)
 
 end IsDGRightModule

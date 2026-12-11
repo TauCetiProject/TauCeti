@@ -184,13 +184,6 @@ theorem hasSumLocallyUniformlyOn_logDeriv_dirichletData_entireCompletion_sub :
 
 /-! ### Real parts of the sum over zeros -/
 
-/-- Every zero of `Λ₀` has `0 ≤ Re ρ`, the zero-location hypothesis of the general real-part
-lemmas. -/
-private theorem re_nonneg_of_divisor_dirichletData_entireCompletion_pos (ρ : ℂ)
-    (hρ : 0 < MeromorphicOn.divisor (dirichletData χ hχ).entireCompletion Set.univ ρ) :
-    0 ≤ ρ.re :=
-  (re_mem_Ioo_of_divisor_dirichletData_entireCompletion_pos χ hχ hρ).1.le
-
 /-- Every zero of `Λ₀` has `|Re ρ| ≤ 1`. -/
 private theorem abs_re_le_one_of_divisor_dirichletData_entireCompletion_pos (ρ : ℂ)
     (hρ : 0 < MeromorphicOn.divisor (dirichletData χ hχ).entireCompletion Set.univ ρ) :

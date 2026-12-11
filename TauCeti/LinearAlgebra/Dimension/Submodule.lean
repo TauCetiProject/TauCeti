@@ -33,6 +33,8 @@ vector lies in a subspace of rank exactly `k`. Two disjoint subspaces of a
 finite-dimensional subspace `U` have dimensions adding to at most that of `U`, with equality
 when every element of `U` is a sum of elements of the two
 (`Submodule.finrank_inf_add_finrank_inf_eq`).
+A submodule of `finrank` at least two contains two linearly independent vectors
+(`Submodule.exists_linearIndependent_pair_of_two_le_finrank`).
 A subspace of dimension at least three contains `x` outside `𝕜 ∙ a` and `z` outside
 `span 𝕜 {a, x}`. A proper subspace of a proper finite-dimensional subspace `P` can be enlarged to a
 distinct subspace of the same dimension as `P`.
@@ -503,6 +505,16 @@ theorem exists_mem_ker_ne_zero_of_rank_lt [Ring 𝕜] {M : Type u} {N : Type v}
   have hle := (lift_rank_le_of_disjoint_ker (disjoint_def.mpr h)).trans (Cardinal.lift_le.mpr hf)
   rw [Cardinal.lift_natCast, Cardinal.lift_le_nat_iff] at hle
   exact hle.not_gt hV
+
+/-- A submodule of `finrank` at least two contains two linearly independent vectors. -/
+theorem exists_linearIndependent_pair_of_two_le_finrank [Semiring 𝕜] {M : Type*}
+    [AddCommMonoid M] [Module 𝕜 M] {W : Submodule 𝕜 M} (h : 2 ≤ finrank 𝕜 W) :
+    ∃ e ∈ W, ∃ e' ∈ W, LinearIndependent 𝕜 ![e, e'] := by
+  obtain ⟨f, hf⟩ := exists_linearIndependent_of_le_finrank h
+  refine ⟨f 0, (f 0).property, f 1, (f 1).property, ?_⟩
+  convert hf.map_injOn W.subtype W.injective_subtype.injOn using 1
+  ext i
+  fin_cases i <;> rfl
 
 /-- The rank of a product of free submodules is the sum of their ranks. -/
 theorem rank_prod [Semiring 𝕜] [StrongRankCondition 𝕜] {M : Type u} {N : Type v}

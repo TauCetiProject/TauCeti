@@ -18,7 +18,7 @@ import TauCeti.GroupTheory.Perm.FinThree.Basic
 -- Non-public: the elementary subgroup lies in the commutator subgroup, used only in a proof below.
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary
 -- Non-public: `TauCeti.commutatorSet_pow_subset_commutator`, in one proof only.
-import TauCeti.GroupTheory.Commutator
+import TauCeti.GroupTheory.Commutator.Basic
 
 /-!
 # The commutator subgroup of the general linear group

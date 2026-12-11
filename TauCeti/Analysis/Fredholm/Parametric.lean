@@ -144,6 +144,9 @@ spaces or of the scalar field is required.
   its range when `D₁` is.
 * `ContinuousLinearMap.isFredholm_parameterProj`: when `E` has continuous addition and `Λ`
   continuous negation, if `D₁` is Fredholm then the projection is Fredholm.
+* `ContinuousLinearMap.parameterToCoker_bijective_of_forall_eq_smul`: a crossing of a Fredholm
+  operator `T` of index `0` whose kernel is spanned by one vector `w₀` is regular, that is
+  `v ↦ [K v]` is a bijection `ker T → F ⧸ range T`, as soon as `K w₀ ∉ range T`.
 * `ContinuousLinearMap.kerCoprodMap`, `ContinuousLinearMap.exact_kerCoprodMap` and
   `ContinuousLinearMap.surjective_mkQ_comp_parameterProj`: for `ι : Λ → Λ'` with `D₂' ∘ ι = D₂`,
   the short exact sequence `0 → ker (D₁.coprod D₂) → ker (D₁.coprod D₂') → Λ' ⧸ range ι → 0`
@@ -1071,5 +1074,38 @@ theorem isFredholm_parameterProj (hD₁ : IsFredholm D₁) :
     simpa using hP ((kerEquivKerParameterProj D₁ D₂).symm v)
 
 end Fredholm
+
+section Crossing
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+variable {E F : Type*}
+variable [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E]
+variable [AddCommGroup F] [Module 𝕜 F] [TopologicalSpace F]
+
+/-- **Regular crossings with a one-dimensional kernel.** Let `T` be Fredholm of index `0` with
+kernel spanned by `w₀`, and let `K` be an operator with `K w₀ ∉ range T`. Then the crossing map
+`ker T → F ⧸ range T`, `v ↦ [K v]`, is bijective. -/
+theorem parameterToCoker_bijective_of_forall_eq_smul {T K : E →L[𝕜] F} (hT : T.IsFredholm)
+    (hind : T.index = 0) {w₀ : E}
+    (hker : ∀ v ∈ LinearMap.ker (T : E →ₗ[𝕜] F), ∃ y : 𝕜, v = y • w₀)
+    (hK : K w₀ ∉ LinearMap.range (T : E →ₗ[𝕜] F)) :
+    Function.Bijective
+      (parameterToCoker T (K ∘L (LinearMap.ker (T : E →ₗ[𝕜] F)).subtypeL)) := by
+  have := hT.finite_ker
+  have := hT.finite_coker
+  have hdim := T.index_eq_finrank_sub
+  rw [hind] at hdim
+  have hinj : Function.Injective
+      (parameterToCoker T (K ∘L (LinearMap.ker (T : E →ₗ[𝕜] F)).subtypeL)) := by
+    refine (injective_iff_map_eq_zero _).2 fun v hv ↦ ?_
+    obtain ⟨y, hy⟩ := hker v v.property
+    rw [parameterToCoker_apply, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero,
+      comp_apply, Submodule.subtypeL_apply, hy, map_smul] at hv
+    by_cases hy0 : y = 0
+    · exact Subtype.ext (by rw [hy, hy0, zero_smul, Submodule.coe_zero])
+    · exact absurd ((Submodule.smul_mem_iff _ hy0).1 hv) hK
+  exact ⟨hinj, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank (by omega)).1 hinj⟩
+
+end Crossing
 
 end ContinuousLinearMap

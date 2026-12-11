@@ -74,7 +74,8 @@ can be negative while its old coefficients are not.
 These are the moves whose iteration winds an `α`-curve along a dual curve; the transport of
 periodic domains is the input that `TauCeti.LowDimTopology.Bordered.Winding` takes as a
 hypothesis. Only fingers of `α`-segments across `β`-arcs having the finger's region to their right
-are constructed here.
+are constructed here; the move across a `β`-arc having it on its left is in
+`TauCeti.LowDimTopology.Bordered.FingerMove.Left`.
 
 ## Main definitions
 
@@ -937,6 +938,14 @@ theorem fingerMoveDomain_inr_one (D : Region → ℤ) :
     H.fingerMoveDomain P D (.inr 1) =
       D (H.betaLeft P.betaStart) + D (H.alphaRight P.alphaStart) - D (H.alphaLeft P.alphaStart) :=
   (rfl)
+
+/-- On the tip of the finger, a transported domain has the multiplicity of the region beyond the
+`β`-arc, lowered by the coefficient of the `α`-segment of the finger in its boundary. -/
+theorem fingerMoveDomain_inr_one_eq_sub_alphaBoundary (D : Region → ℤ) :
+    H.fingerMoveDomain P D (.inr 1) =
+      D (H.betaLeft P.betaStart) - H.alphaBoundary D P.alphaStart := by
+  rw [fingerMoveDomain_inr_one, alphaBoundary_apply]
+  ring
 
 /-- Restricting a transported domain to the old regions recovers it. -/
 @[simp]

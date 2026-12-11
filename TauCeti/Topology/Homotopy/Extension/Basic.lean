@@ -347,12 +347,12 @@ theorem HasHomotopyExtensionProperty.homotopicRel_of_retracing
   obtain ⟨E, hE₀, hE₁⟩ := hA.exists_extension
     (ContinuousMap.curry ⟨fun p : X × I => F.trans G (p.2, p.1), by fun_prop⟩)
     (ContinuousMap.curry ⟨fun p : (I × A) × I =>
-      F (projIcc 0 1 zero_le_one ((tent p.2 : ℝ) - p.1.1), p.1.2), by fun_prop⟩)
+      F (projIcc 0 1 zero_le_one ((iccTent p.2 : ℝ) - p.1.1), p.1.2), by fun_prop⟩)
     fun a => ContinuousMap.ext fun t => by
       simp only [ContinuousMap.curry_apply, ContinuousMap.coe_mk, Icc.coe_zero, sub_zero,
         projIcc_val, F.trans_apply_of_retracing G (hG · a a.property)]
   -- Read the extended contraction off along the path `s ↦ (tent s, s)` in the square.
-  refine ⟨{ toFun := fun p => E (tent p.1, p.2) p.1
+  refine ⟨{ toFun := fun p => E (iccTent p.1, p.2) p.1
             continuous_toFun := by fun_prop
             map_zero_left := fun x => ?_
             map_one_left := fun x => ?_

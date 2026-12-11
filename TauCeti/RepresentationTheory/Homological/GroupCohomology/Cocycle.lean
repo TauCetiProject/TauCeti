@@ -68,8 +68,9 @@ For the bundled one-cocycles `groupCohomology.cocycles₁ A` of a representation
 * `groupCohomology.cocycles₁_ext_of_closure_eq_top`: a one-cocycle is determined by its values
   on a generating set; `groupCohomology.cocycles₁_list_prod_eq_zero`: it vanishes on a product of
   elements at which it vanishes; `groupCohomology.cocycles₁_prod_ofFn`: its value at a finite
-  product, by the product rule. Hence `Z¹(G, A)` is a finite module when `G` is finitely
-  generated and `A` is a finite module over a Noetherian ring (an instance).
+  product, by the product rule. Hence `Z¹(G, A)`, and its quotient `H¹(G, A)`, are finite
+  modules when `G` is finitely generated and `A` is a finite module over a Noetherian ring
+  (instances).
 * `groupCohomology.cocycles₁_apply_inv_mul_inv_mul_mul`: the value of a one-cocycle at a
   commutator `a⁻¹ b⁻¹ a b`, given by the Fox derivatives of the commutator.
 * `groupCohomology.cocycles₁_apply_mem_coinvariantsKer_of_mem_commutator`: modulo the coinvariant
@@ -364,6 +365,12 @@ instance [IsNoetherianRing k] [Group.FG G] [Module.Finite k A] : Module.Finite k
       map_smul' _ _ := rfl }
   exact Module.Finite.of_injective ev fun f f' h ↦
     cocycles₁_ext_of_closure_eq_top hS fun g hg ↦ congrFun h ⟨g, hg⟩
+
+/-- **The first cohomology of a finitely generated group is finite.** For a finite module `A`
+over a Noetherian ring, `H¹(G, A)` is a quotient of the finite module `Z¹(G, A)`. -/
+instance {A : Rep.{u} k G} [IsNoetherianRing k] [Group.FG G] [Module.Finite k A] :
+    Module.Finite k (H1 A) :=
+  Module.Finite.of_surjective (H1π A).hom <| (ModuleCat.epi_iff_surjective _).1 inferInstance
 
 /-- A one-cocycle vanishing at every element of a list vanishes at its product. -/
 theorem cocycles₁_list_prod_eq_zero (f : cocycles₁ A) {l : List G} (hl : ∀ x ∈ l, f x = 0) :

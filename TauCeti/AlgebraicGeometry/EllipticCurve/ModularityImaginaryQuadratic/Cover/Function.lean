@@ -181,6 +181,14 @@ theorem fieldPullback_negIsogeny_coverFunction (n : ℤ) (R : W.Point) :
   simpa only [Units.coe_map, MonoidHom.coe_ofClass, σ, f, W.negFunctionFieldEquiv_apply,
     Units.val_inv_eq_inv_val] using congrArg (fun u : W.FunctionFieldˣ ↦ (u : W.FunctionField)) h
 
+/-- **Negation inverts the cover function**: the automorphism of `F(W)` induced by negation of the
+curve sends the normalized cover function to its reciprocal. -/
+@[simp]
+theorem negFunctionFieldEquiv_coverFunction (n : ℤ) (R : W.Point) :
+    W.negFunctionFieldEquiv (W.coverFunction n R : W.FunctionField) =
+      (W.coverFunction n R : W.FunctionField)⁻¹ := by
+  rw [negFunctionFieldEquiv_apply, fieldPullback_negIsogeny_coverFunction]
+
 /-- The normalized cover function is carried to the normalized cover function on the new curve
 by any change of the coefficient field. -/
 theorem map_coverFunction {K : Type*} [Field K] [DecidableEq K] (σ : F →+* K) (n : ℤ)

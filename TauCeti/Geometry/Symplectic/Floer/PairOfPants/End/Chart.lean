@@ -66,6 +66,9 @@ The sign-normalized charts and their Hamiltonians are developed in
 * `TauCeti.Floer.endChart_mem_thricePuncturedSphereReal`, `TauCeti.Floer.re_endCoord_endChart`,
   and `TauCeti.Floer.fst_positiveEndCoord_endChart_nonpos_of_ne`: the closed end maps into `S`,
   preserves its longitudinal coordinate, and has nonpositive height in each other end.
+* `TauCeti.Floer.endChart_mem_thricePuncturedSphereReal_of_nonneg` and
+  `TauCeti.Floer.continuous_apply_endChart_of_nonneg`: on an input end, the circles at heights
+  `x ≥ 0` lie in `S`, so the loops of a map continuous on `S` along them are continuous.
 * `TauCeti.Floer.norm_equivRealProdCLM_symm_endChart_zero_sub_endCenter` and
   `TauCeti.Floer.norm_equivRealProdCLM_symm_endChart_zero_le`: the circle at height zero has
   radius `‖p.endScale‖` about its end center and lies in the closed disc of radius two about zero.
@@ -629,6 +632,19 @@ theorem contDiff_endChart (q : Puncture) (n : WithTop ℕ∞) : ContDiff ℝ n (
   exact Complex.equivRealProdCLM.contDiff.comp
     (((q.contDiff_cylindricalEndLift n).restrict_scalars ℝ).comp
       Complex.equivRealProdCLM.symm.contDiff)
+
+/-- The point of an input end at a height `x ≥ 0` lies in the pair of pants. -/
+theorem endChart_mem_thricePuncturedSphereReal_of_nonneg {q : Puncture} (hq : q ≠ inf) {x : ℝ}
+    (hx : 0 ≤ x) (t : ℝ) : endChart q (x, t) ∈ thricePuncturedSphereReal :=
+  endChart_mem_thricePuncturedSphereReal (by rw [endSign_eq_one hq, one_mul]; exact hx)
+
+/-- The loop `t ↦ u(φ_q(x, t))` of a map `u` continuous on the pair of pants, along an input end
+`q` at a height `x ≥ 0`, is continuous. -/
+theorem continuous_apply_endChart_of_nonneg {X : Type*} [TopologicalSpace X] {u : ℝ × ℝ → X}
+    (hu : ContinuousOn u thricePuncturedSphereReal) {q : Puncture} (hq : q ≠ inf) {x : ℝ}
+    (hx : 0 ≤ x) : Continuous fun t : ℝ ↦ u (endChart q (x, t)) :=
+  hu.comp_continuous ((contDiff_endChart q 0).continuous.comp (by fun_prop))
+    (endChart_mem_thricePuncturedSphereReal_of_nonneg hq hx)
 
 /-- On the closed half-cylinder `±s ≥ 0` of an end `q`, the signed longitudinal coordinate of every
 other end `r ≠ q` is nonpositive. -/

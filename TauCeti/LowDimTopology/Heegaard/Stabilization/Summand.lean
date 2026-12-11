@@ -43,7 +43,9 @@ generators are joined by domains, so it identifies the `ε`-classes
 (`TauCeti.HeegaardRegionSystem.EpsilonClass.epsilon_stabilizeEpsilonClassEquiv`), and its
 identification of the hat chain groups carries each summand
 `TauCeti.HeegaardRegionSystem.epsilonSummand` onto the corresponding summand
-(`TauCeti.HeegaardRegionSystem.map_stabilizeChainEquiv_epsilonSummand`). On an actual diagram
+(`TauCeti.HeegaardRegionSystem.map_stabilizeChainEquiv_epsilonSummand`). With any coefficients,
+the identification of chain groups intertwines the projections onto the summands
+(`TauCeti.HeegaardRegionSystem.epsilonProjection_stabilizeChainEquiv`). On an actual diagram
 `ε(x, y)` is the Poincaré dual of `s_z(y) - s_z(x)`, so the `ε`-classes are the spin^c structures
 represented by generators, and these statements are their incidence-level form.
 
@@ -68,6 +70,8 @@ represented by generators, and these statements are their incidence-level form.
   identification of `ε`-classes carries differences to differences.
 * `TauCeti.HeegaardRegionSystem.map_stabilizeChainEquiv_epsilonSummand`: the identification of
   the hat chain groups carries summands onto summands.
+* `TauCeti.HeegaardRegionSystem.epsilonProjection_stabilizeChainEquiv`: the identification of
+  the chain groups intertwines the projections onto the summands.
 
 ## References
 
@@ -267,6 +271,24 @@ theorem map_stabilizeChainEquiv_epsilonSummand (c : H.EpsilonClass) :
       obtain ⟨x, rfl⟩ := (H.stabilizeGeneratorEquiv r₀).surjective g
       rw [stabilizeGeneratorEquiv_apply] at hg ⊢
       exact ⟨x, (H.epsilonClass_stabilizeGenerator_eq_iff r₀).mp hg, rfl⟩
+
+/-- The identification of the chain groups by stabilization, with coefficients in any semiring
+`R`, intertwines the projections onto the summands of corresponding `ε`-classes.
+
+This is not a simp lemma: `epsilonProjection_apply` already unfolds its left-hand side. -/
+theorem epsilonProjection_stabilizeChainEquiv {R S : Type*} [Semiring R] [Semiring S] [Module S R]
+    [DecidableEq H.EpsilonClass] [DecidableEq (H.stabilize r₀).EpsilonClass]
+    (c : H.EpsilonClass) (v : H.Generator →₀ R) :
+    (H.stabilize r₀).epsilonProjection S R (H.stabilizeEpsilonClassEquiv r₀ c)
+        (H.stabilizeChainEquiv R r₀ v) =
+      H.stabilizeChainEquiv R r₀ (H.epsilonProjection S R c v) := by
+  ext g
+  obtain ⟨x, rfl⟩ := H.stabilizeGenerator_surjective r₀ g
+  induction c using EpsilonClass.ind with
+  | h z =>
+    simp only [epsilonProjection_apply, Finsupp.filter_apply,
+      stabilizeChainEquiv_apply_stabilizeGenerator, stabilizeEpsilonClassEquiv_epsilonClass,
+      epsilonClass_stabilizeGenerator_eq_iff]
 
 end Stabilization
 

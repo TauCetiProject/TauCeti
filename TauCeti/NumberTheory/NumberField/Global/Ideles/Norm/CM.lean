@@ -16,6 +16,7 @@ import TauCeti.Analysis.RCLike.Basic
 import TauCeti.NumberTheory.ClassFieldTheory.Global.Ideles.Hilbert90
 import TauCeti.NumberTheory.NumberField.CMField.IntegralNormOne
 import TauCeti.NumberTheory.NumberField.ComplexConjugation.MaximalRealSubfield
+import TauCeti.NumberTheory.NumberField.Global.Ideles.CM
 import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Galois.Basic
 import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Galois.Invariance
 
@@ -37,8 +38,11 @@ Since the relative norm preserves the idele norm, the ideles of this kernel have
 For a CM field `L`, the finite part of the norm `N_{L/L⁺}(y)` of an idele `y`, read in `L`, is
 `y_f · conj y_f`
 (`NumberField.IdeleGroup.coe_toFiniteIdele_ideleExtension_ideleNormMap`), where `conj` is the star
-structure on the finite adeles. Conjugating an idele conjugates its finite part
-(`TauCeti.GlobalNumberFields.toFiniteIdele_complexConj_smul`).
+structure on the finite adeles. This is the finite part of
+`TauCeti.GlobalNumberFields.ideleExtension_ideleNormMap_eq_mul_complexConj_smul`: the full norm,
+read in `L`, is `y · conj y`. Complex conjugation acts on finite ideles by `star`
+(`TauCeti.GlobalNumberFields.units_map_finiteAdeleGaloisAction_complexConj`), so conjugating an
+idele conjugates its finite part (`TauCeti.GlobalNumberFields.toFiniteIdele_complexConj_smul`).
 
 The applications are those of `New.divStar_surjective`,
 `New.exists_snd_div_divStar_finIdeleIncl_eq_one` and `New.AutChar.baseChange_injective` in
@@ -49,7 +53,7 @@ statement that norm-one ideles have module `1` is `New.ideleAbs_eq_one_of_mem_un
 
 public section
 
-open IsDedekindDomain NumberField NumberField.IsCMField
+open IsDedekindDomain NumberField NumberField.IsCMField FiniteAdeleRing
   NumberField.InfinitePlace NumberField.InfinitePlace.Completion
 open scoped AdeleGaloisAction
 
@@ -102,6 +106,30 @@ theorem ideleCongruenceSubgroup_inf_principalSubgroup_inf_normOneIdeles (𝔪 : 
 
 end IntegralPrincipal
 
+section FiniteIdele
+
+variable {E : Type*} [Field E] [NumberField E] [IsCMField E]
+
+/-- Complex conjugation acts on the finite ideles of a CM field by `star`. -/
+@[simp]
+theorem units_map_finiteAdeleGaloisAction_complexConj (a : (FiniteAdeleRing (𝓞 E) E)ˣ) :
+    Units.map (finiteAdeleGaloisAction (maximalRealSubfield E) E (complexConj E) : _ →* _) a =
+      star a := by
+  ext1
+  simp [finiteAdeleGaloisAction_apply, ← finiteAdeleConj_def]
+
+/-- A finite idele `a` with `a · conj(a) = 1`, extended by `1` at the infinite places, has norm one
+to the maximal real subfield. -/
+theorem ofFiniteIdele_mem_ker_ideleNormMap {a : (FiniteAdeleRing (𝓞 E) E)ˣ}
+    (ha : a * star a = 1) : IdeleGroup.ofFiniteIdele (𝓞 E) E a ∈
+      MonoidHom.ker (ContinuousMonoidHom.toMonoidHom (ideleNormMap (maximalRealSubfield E) E)) := by
+  refine MonoidHom.mem_ker.2
+    ((ideleNormMap_eq_one_iff_mul_smul_eq_one (complexConj_ne_one E) _).2 ?_)
+  rw [← ofFiniteIdele_map_finiteAdeleGaloisAction, units_map_finiteAdeleGaloisAction_complexConj,
+    ← map_mul, ha, map_one]
+
+end FiniteIdele
+
 variable {E : Type} [Field E] [NumberField E] [IsCMField E]
 
 /-- **Norm-one ideles have module one.** An idele `x` of a CM field with `x * conj(x) = 1` has
@@ -111,6 +139,14 @@ theorem ideleNorm_eq_one_of_mul_complexConj_smul_eq_one {x : IdeleGroup (𝓞 E)
     (hx : x * (complexConj E • x) = 1) : ideleNorm x = 1 := by
   have h := (ideleNormMap_eq_one_iff_mul_smul_eq_one (complexConj_ne_one E) x).mpr hx
   rw [← ideleNorm_ideleNormMap (K := maximalRealSubfield E), h, map_one]
+
+/-- **Idele norms of a CM field.** For an idele `y` of a CM field `L`, the idele norm
+`N_{L/L⁺}(y)`, extended to `L`, is `y · conj y`. -/
+theorem ideleExtension_ideleNormMap_eq_mul_complexConj_smul {L : Type*} [Field L] [NumberField L]
+    [IsCMField L] (y : IdeleGroup (𝓞 L) L) :
+    ideleExtension (maximalRealSubfield L) L (ideleNormMap (maximalRealSubfield L) L y) =
+      y * complexConj L • y :=
+  ideleExtension_ideleNormMap_eq_mul_smul (complexConj_ne_one L) y
 
 /-- **The finite part of a CM idele norm.** For an idele `y` of a CM field `L`, the finite part of
 the idele norm `N_{L/L⁺}(y)`, extended to `L`, is `y_f · conj y_f`: the Galois group of `L / L⁺` is
@@ -122,13 +158,8 @@ theorem _root_.NumberField.IdeleGroup.coe_toFiniteIdele_ideleExtension_ideleNorm
         FiniteAdeleRing (𝓞 L) L) =
       IdeleGroup.toFiniteIdele (𝓞 L) L y *
         star (IdeleGroup.toFiniteIdele (𝓞 L) L y : FiniteAdeleRing (𝓞 L) L) := by
-  classical
-  have hc := complexConj_ne_one L
-  rw [ideleExtension_ideleNormMap,
-    Algebra.IsQuadraticExtension.univ_eq_pair (maximalRealSubfield L) L hc,
-    Finset.prod_pair hc.symm, ← idele_smul_def, ← idele_smul_def, one_smul, map_mul,
-    toFiniteIdele_smul, Units.val_mul, Units.coe_map]
-  simp [finiteAdeleGaloisAction_apply, ← finiteAdeleConj_def]
+  rw [ideleExtension_ideleNormMap_eq_mul_complexConj_smul, map_mul, toFiniteIdele_smul,
+    units_map_finiteAdeleGaloisAction_complexConj, Units.val_mul, Units.coe_star]
 
 /-- The finite part of the conjugate of an idele of a CM field is the conjugate of its finite
 part. -/
@@ -137,8 +168,7 @@ theorem toFiniteIdele_complexConj_smul {L : Type*} [Field L] [NumberField L] [Is
     (x : IdeleGroup (𝓞 L) L) :
     IdeleGroup.toFiniteIdele (𝓞 L) L (complexConj L • x) =
       star (IdeleGroup.toFiniteIdele (𝓞 L) L x) := by
-  ext1
-  simp [toFiniteIdele_smul, finiteAdeleGaloisAction_apply, ← finiteAdeleConj_def]
+  rw [toFiniteIdele_smul, units_map_finiteAdeleGaloisAction_complexConj]
 
 /-- Division by the complex conjugate, as a continuous homomorphism from the ideles of a CM
 field to the adelic points of its norm-one torus. -/
@@ -155,15 +185,38 @@ theorem coe_ideleDivConj_apply (y : IdeleGroup (𝓞 E) E) :
     (ideleDivConj y : IdeleGroup (𝓞 E) E) = y / (complexConj E • y) :=
   (complexConj E).coe_normOneIdeleDivSmul_apply y
 
-/-- The conjugate of an idele has the conjugate complex coordinate at each infinite place. -/
-theorem _root_.NumberField.InfinitePlace.extensionEmbedding_ideleInfiniteCoord_complexConj_smul
-    {L : Type*} [Field L] [NumberField L] [IsCMField L] (w : InfinitePlace L)
-    (y : IdeleGroup (𝓞 L) L) :
-    extensionEmbedding w (w.ideleInfiniteCoord (complexConj L • y) : w.Completion) =
-      (starRingEnd ℂ) (extensionEmbedding w (w.ideleInfiniteCoord y : w.Completion)) := by
-  simp only [coe_ideleInfiniteCoord, coe_idele_smul, adeleGaloisAction_fst]
-  rw [infiniteAdeleGaloisAction_apply, ← infiniteAdeleConj_def, infiniteAdeleConj_apply]
-  exact InfiniteAdeleRing.extensionEmbedding_star_apply _ w
+/-- Dividing a local idele by its conjugate gives the finite idele obtained by dividing the
+embedded local unit by its conjugate, with trivial infinite component. -/
+theorem coe_ideleDivConj_ofAdicCompletion (v : HeightOneSpectrum (𝓞 E))
+    (u : (v.adicCompletion E)ˣ) :
+    (ideleDivConj (IdeleGroup.ofAdicCompletion (𝓞 E) E v u)).val =
+      IdeleGroup.ofFiniteIdele (𝓞 E) E
+        (FiniteAdeleRing.unitsOfAdicCompletion E v u /
+          star (FiniteAdeleRing.unitsOfAdicCompletion E v u)) := by
+  rw [HeightOneSpectrum.ofAdicCompletion_eq_ofFiniteIdele, coe_ideleDivConj_apply,
+    ← ofFiniteIdele_map_finiteAdeleGaloisAction, units_map_finiteAdeleGaloisAction_complexConj,
+    ← map_div]
+
+/-- Division by the conjugate turns conjugation of an idele into inversion:
+`conj x / conj (conj x) = (x / conj x)⁻¹`. -/
+@[simp]
+theorem _root_.NumberField.IdeleGroup.ideleDivConj_complexConj_smul (x : IdeleGroup (𝓞 E) E) :
+    ideleDivConj (complexConj E • x) = (ideleDivConj x)⁻¹ := by
+  have hσ : complexConj E * complexConj E = 1 := by ext; simp
+  apply Subtype.ext
+  rw [coe_ideleDivConj_apply, Subgroup.coe_inv, coe_ideleDivConj_apply, smul_smul, hσ, one_smul,
+    inv_div]
+
+/-- On a local integral unit, the quotient by conjugation is represented by an integral
+finite idele with trivial infinite component. -/
+theorem coe_ideleDivConj_of_integralUnit (v : HeightOneSpectrum (𝓞 E))
+    (u : (v.adicCompletionIntegers E).unitGroup) :
+    (ideleDivConj (IdeleGroup.ofAdicCompletion (𝓞 E) E v u.val)).val =
+      IdeleGroup.ofFiniteIdele (𝓞 E) E
+        ((integralUnitsOfAdicCompletion E v u / star (integralUnitsOfAdicCompletion E v u) :
+          integralUnits (𝓞 E) E) : (FiniteAdeleRing (𝓞 E) E)ˣ) := by
+  rw [Subgroup.coe_div, coe_star_integralUnits, coe_integralUnitsOfAdicCompletion]
+  exact coe_ideleDivConj_ofAdicCompletion v u.val
 
 /-- At a complex place, division by conjugation squares the unit-modulus part of the idele
 coordinate. The complex coordinate is oriented by the place's chosen embedding. -/

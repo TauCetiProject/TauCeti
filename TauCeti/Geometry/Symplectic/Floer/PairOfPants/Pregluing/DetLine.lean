@@ -44,11 +44,11 @@ inverse of `D_{w_R}` or on the stabilizers used to build it, in the namespace
   projection `p ↦ p - Q (D_{w_R} p)` is a bijection `ker D_u × ker D_v ≃ ker D_{w_R}`, as it is for
   long necks (`eventually_forall_projKerOfRightInverse_endPreglue_bijective_preglueEnd`), then the
   stabilized gluing map is a bijection too, and the gluing isomorphism of determinant lines at the
-  end `q` (`TauCeti.Floer.endGluingDetLineEquiv`) applies: the isomorphism is the stabilized one
-  below (`TauCeti.SymplecticForm.floerCylinderEndGluingDetLineEquiv`) for these zero stabilizers,
-  between the identifications of `det D_u` and `det D_{w_R}` with the determinant lines of the
-  operators of their coefficient fields. Read in the end chart, the operator of
-  the cylinder piece is `D_v` followed by multiplication by the rotation `a' + b' J_t(v)` of the
+  end `q` (`TauCeti.ConformalBandChart.endGluingDetLineEquiv`) applies: the isomorphism is the
+  stabilized one below (`TauCeti.SymplecticForm.floerCylinderEndGluingDetLineEquiv`) for these zero
+  stabilizers, between the identifications of `det D_u` and `det D_{w_R}` with the determinant lines
+  of the operators of their coefficient fields. Read in the end chart, the operator of the cylinder
+  piece is `D_v` followed by multiplication by the rotation `a' + b' J_t(v)` of the
   end chart, an invertible field of maps; its determinant line is identified with that of `D_v` by
   `TauCeti.detLineJetOperatorCompEquiv`, the transport of determinant lines along the commuting
   square of the identity and this multiplication.
@@ -95,7 +95,7 @@ inverse of `D_{w_R}` or on the stabilizers used to build it, in the namespace
   the gluing isomorphism of the kernels `ker D_u × ker D_v ≃ ker D_{w_R}`
   (`TauCeti.SymplecticForm.preglueEndKerEquiv`), which sends `(k₁, k₂)` to the projection
   `p - Q (D_{w_R} p)` of their pregluing `p`. No sign appears. This is the linear gluing statement
-  `TauCeti.Floer.detLineEquivOfSurjective_endGluingDetLineEquiv`, transported along the
+  `TauCeti.ConformalBandChart.detLineEquivOfSurjective_endGluingDetLineEquiv`, transported along the
   identifications of `D_u`, `D_v` and `D_{w_R}` with the operators of their coefficient fields.
 * **A rigid pair of pants**
   (`TauCeti.SymplecticForm.coe_detLineEquivOfSurjective_preglueEndDetLineEquiv_of_finrank_eq_zero`).
@@ -228,7 +228,7 @@ stabilizers.** Let `D` and `D'` be the operators on `W^{1,2}_0(S)` of coefficien
 operator `D_v` and its reading `N = G ∘ D_v` in the end chart. Let `D` and `N`, stabilized by
 finite-dimensional stabilizers `ι₁` and `ι₂`, be onto, and let the gluing map along a right inverse
 `Q` of `D'` stabilized by the glued stabilizer be bijective. The gluing isomorphism at the end `q`
-(`TauCeti.Floer.endGluingDetLineEquiv`) after `det D_v ≃ det N`
+(`TauCeti.ConformalBandChart.endGluingDetLineEquiv`) after `det D_v ≃ det N`
 (`TauCeti.detLineJetOperatorCompEquiv`) on the second factor is the isomorphism
 `det D ⊗ det D_v ≃ det D'`. It applies to pieces that are not regular; its case of the zero
 stabilizers on `Unit`, for onto `D_u` and `D_v`, is
@@ -289,7 +289,7 @@ noncomputable def floerCylinderEndGluingDetLineEquiv (ω : SymplecticForm V) (q 
         (.of_forall fun ζ ↦ endModelRotation_comp_endModelRotation_neg q _ ζ)
         (.of_forall fun ζ ↦ endModelRotation_neg_comp_endModelRotation q _ ζ)
         (CylinderSobolev.H1 V).subtypeL))).trans
-    (endGluingDetLineEquiv hQ h₁ h₂ h)
+    ((positiveEndBandChart q).endGluingDetLineEquiv hQ h₁ h₂ h)
 
 /-- `TauCeti.SymplecticForm.floerCylinderEndGluingDetLineEquiv` is the gluing isomorphism at the
 end after the isomorphism `det D_v ≃ det N` (`TauCeti.detLineJetOperatorCompEquiv`) on the second
@@ -327,7 +327,8 @@ theorem floerCylinderEndGluingDetLineEquiv_apply (ω : SymplecticForm V) (q : Pu
         (ω.floerJetCoeff (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
           (fun p ↦ positiveEndHamiltonian H q p.2) v ζ)) hQ)) (t) :
     ω.floerCylinderEndGluingDetLineEquiv q hHs hJq hv hvB hQ h₁ h₂ h t =
-      endGluingDetLineEquiv hQ h₁ h₂ h (TensorProduct.congr (LinearEquiv.refl ℝ _)
+      (positiveEndBandChart q).endGluingDetLineEquiv hQ h₁ h₂ h
+        (TensorProduct.congr (LinearEquiv.refl ℝ _)
         ((LinearMap.detLineCongrOfEq (congrArg ContinuousLinearMap.toLinearMap
           (floerSobolevOperator_def ω 2 _ _ _ v))).trans
           (detLineJetOperatorCompEquiv
@@ -1171,7 +1172,8 @@ theorem detLineEquivOfSurjective_preglueEndDetLineEquiv (ω : SymplecticForm V)
     detLineJetOperatorCompEquiv_def,
     LinearMap.detLineCongr_detLineEquivOfSurjective_symm hDv' hDv''.of_comp,
     -- The gluing isomorphism of the kernels, read on the kernels of the coefficient fields.
-    detLineEquivOfSurjective_endGluingDetLineEquiv hQw hQ' hDu' hDv''.of_comp _ _ _
+    ConformalBandChart.detLineEquivOfSurjective_endGluingDetLineEquiv _ hQw hQ' hDu' hDv''.of_comp
+      _ _ _
       (((LinearEquiv.ofEq _ _ (by rw [floerConformalSobolevOperator_def])).prodCongr
         (LinearEquiv.ofEq _ _ hker.symm)).symm ≪≫ₗ (preglueEndKerEquiv ω q x R hQ h ≪≫ₗ
           LinearEquiv.ofEq _ _ (by rw [floerConformalSobolevOperator_def])))
@@ -1365,7 +1367,8 @@ theorem coe_detLineEquivOfSurjective_preglueEndDetLineEquiv_detLineEquivOfSurjec
       (surjective_of_surjective_coprod_of_finrank_eq_zero hA₁ hU),
     LinearMap.detLineCongr_detLineEquivOfSurjective_symm hDv hDv',
     LinearMap.detLineCongr_detLineEquivOfSurjective_symm hDv'
-      (surjective_of_surjective_coprod_of_finrank_eq_zero hA₂ hU), endGluingDetLineEquiv_def,
+      (surjective_of_surjective_coprod_of_finrank_eq_zero hA₂ hU),
+    ConformalBandChart.endGluingDetLineEquiv_def,
     LinearMap.detLineEquivOfSurjective_detLineCongr
       (surjective_of_surjective_coprod_of_finrank_eq_zero
         (rightInverse_prod_zero_coprod_endGluedStabilizer_zero ω q R hQ).surjective

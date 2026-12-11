@@ -180,6 +180,15 @@ theorem ltvState_succ (k : ℕ) :
     ltvState A B x₀ u (k + 1) = A k *ᵥ ltvState A B x₀ u k + B k *ᵥ u k := by
   simp [ltvState]
 
+/-- The state at time `j + k` is the state at time `k` of the system shifted by `j`, started at
+the state at time `j` and driven by the shifted input. -/
+theorem ltvState_add (j k : ℕ) :
+    ltvState A B x₀ u (j + k) = ltvState (fun i => A (j + i)) (fun i => B (j + i))
+      (ltvState A B x₀ u j) (fun i => u (j + i)) k := by
+  induction k with
+  | zero => simp
+  | succ k ih => rw [← add_assoc, ltvState_succ, ltvState_succ, ih]
+
 /-- For constant coefficients the state is that of the time-invariant system. -/
 theorem ltvState_const (A : Matrix n n R) (B : Matrix n m R) (x₀ : n → R)
     (u : ℕ → m → R) : ltvState (fun _ => A) (fun _ => B) x₀ u = discreteState A B x₀ u := by

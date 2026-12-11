@@ -110,6 +110,14 @@ theorem IsReducedGroebnerBasis.eq_empty_iff (hG : m.IsReducedGroebnerBasis G I) 
     apply hG.ne_zero g hg
     simpa [h] using hG.isGroebnerBasis.subset hg
 
+/-- Over a nontrivial ring, `{1}` is a reduced monic Gröbner basis of the unit ideal. -/
+@[simp]
+theorem isReducedGroebnerBasis_singleton_one [Nontrivial R] (m : MonomialOrder σ) :
+    m.IsReducedGroebnerBasis ({1} : Set (MvPolynomial σ R)) ⊤ := by
+  refine ⟨(isGroebnerBasis_iff_forall_exists_degree_le_degree ?_).2
+    ⟨by simp, fun _ _ _ ↦ ⟨1, rfl, one_ne_zero, by simp⟩⟩, by simp, by simp [monic_one], by simp⟩
+  simp
+
 /-- **Finiteness of reduced Gröbner bases.** In finitely many variables a reduced monic
 Gröbner basis is finite. -/
 theorem IsReducedGroebnerBasis.finite [Finite σ] (hG : m.IsReducedGroebnerBasis G I) :
@@ -173,6 +181,12 @@ theorem IsReducedGroebnerBasis.eq_iff_ideal_eq (hG : m.IsReducedGroebnerBasis G 
     (hH : m.IsReducedGroebnerBasis H J) : G = H ↔ I = J := by
   refine ⟨fun h ↦ ?_, fun h ↦ hG.eq (h ▸ hH)⟩
   rw [hG.isGroebnerBasis.ideal_eq_span, hH.isGroebnerBasis.ideal_eq_span, h]
+
+/-- Over a nontrivial ring, a reduced monic Gröbner basis is `{1}` exactly when its ideal is the
+unit ideal. -/
+theorem IsReducedGroebnerBasis.eq_singleton_one_iff [Nontrivial R]
+    (hG : m.IsReducedGroebnerBasis G I) : G = {1} ↔ I = ⊤ :=
+  hG.eq_iff_ideal_eq (isReducedGroebnerBasis_singleton_one m)
 
 /-- **Existence of the reduced monic Gröbner basis.** An ideal with a Gröbner basis whose
 nonzero members have unit leading coefficients has a reduced monic Gröbner basis.

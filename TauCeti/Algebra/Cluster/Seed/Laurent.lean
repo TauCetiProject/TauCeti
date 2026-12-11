@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Cluster.BasedChart.Laurent
 public import TauCeti.Algebra.Cluster.Seed.Expansion
 public import TauCeti.Algebra.Cluster.Seed.Exchange
 
@@ -23,7 +24,8 @@ A Laurent expansion whose supported exponents are zero at `row k` keeps the same
 in the adjacent chart with the same frozen-inverse selection.
 For two charts obtained by one mutation each from the initial seed, their intersection lies
 in the initial chart if the first exchange element is prime there and does not divide the
-second.
+second. Each chart algebra is also a skew Laurent extension of its exchange coefficient algebra
+in any selected mutable coordinate.
 
 ## Main results
 
@@ -52,6 +54,16 @@ namespace TauCeti.Seed
 variable {𝕂 R I K B : Type*} [CommMonoidWithZero 𝕂] [CommSemiring R] [Fintype I]
   [DecidableEq I] [Semiring B] [Algebra R B]
   {c : CoefficientSystem 𝕂 R} {row : K ↪ I} {u : Rˣ}
+
+/-- A seed chart is the Laurent extension of its exchange coefficient algebra in the
+selected mutable coordinate. -/
+theorem chartAlgebra_toSubsemiring_eq_laurentAdjoin (s : Seed c row u B)
+    (S : Set {i : I // i ∉ Set.range row}) (k : K) :
+    (s.chartAlgebra S).toSubsemiring =
+      (s.exchangeCoefficientAlgebra S k).toSubsemiring.laurentAdjoin
+        (s.chart.monomial (Finsupp.single (row k) 1)) := by
+  rw [exchangeCoefficientAlgebra_def, s.chart.laurentAdjoin_toSubsemiring_subalgebra,
+    exchangeCoefficientExponents_sup_zmultiples, chartAlgebra_eq_subalgebra]
 
 variable [DecidableEq K] {s t v : Seed c row u B} {k j : K}
 

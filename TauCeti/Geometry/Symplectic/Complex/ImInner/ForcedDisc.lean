@@ -170,7 +170,7 @@ theorem stdComplexLineEnergy_ball_le_of_fderiv_one_add_I_smul_fderiv_I_eq {G : �
     (hiso : ∀ x (v w : TangentSpace I' x), (⟪mvfderiv I' i x v, mvfderiv I' i x w⟫_ℂ).im = 0)
     (hγ : ContMDiff 𝓘(ℝ, ℝ) I' 1 γ) (hbd : ∀ θ ∈ uIcc (-π) π, u (circleMap c r θ) = i (γ θ))
     {x : L} {ℓ : Path x x} (hℓ : ∀ t : unitInterval, ℓ t = γ (2 * π * t - π))
-    (h0 : H₁AddEquivHomology ℤ (.of L) (loopClass ℤ (X := .of L) ℓ) = 0) :
+    (h0 : loopClass ℤ (X := .of L) ℓ = 0) :
     (imInnerSymplecticForm E).stdComplexLineEnergy (AlmostComplexStructure.ofComplexModule E)
         (fun z ↦ ((fderiv ℝ u z).comp (equivRealProdCLM.symm : ℝ × ℝ →L[ℝ] ℂ) :
           (ℝ × ℝ) →ₗ[ℝ] E))
@@ -196,7 +196,7 @@ theorem exists_eqOn_const_of_fderiv_one_add_I_smul_fderiv_I_eq_zero
     (hiso : ∀ x (v w : TangentSpace I' x), (⟪mvfderiv I' i x v, mvfderiv I' i x w⟫_ℂ).im = 0)
     (hγ : ContMDiff 𝓘(ℝ, ℝ) I' 1 γ) (hbd : ∀ θ ∈ uIcc (-π) π, u (circleMap c r θ) = i (γ θ))
     {x : L} {ℓ : Path x x} (hℓ : ∀ t : unitInterval, ℓ t = γ (2 * π * t - π))
-    (h0 : H₁AddEquivHomology ℤ (.of L) (loopClass ℤ (X := .of L) ℓ) = 0) :
+    (h0 : loopClass ℤ (X := .of L) ℓ = 0) :
     ∃ y, EqOn u (fun _ ↦ i y) (closedBall c r) := by
   have hhol (z : ℂ) (hz : z ∈ ball c r) : IsJHolomorphicAt
       (fun _ ↦ AlmostComplexStructure.ofComplexModule ℂ)
@@ -241,7 +241,7 @@ theorem exists_forall_norm_le_and_stdComplexLineEnergy_ball_le_of_hasGradientAt
       (∀ z ∈ ball c r, fderiv ℝ u z 1 + I • fderiv ℝ u z I = G t z (u z)) →
       ContMDiff 𝓘(ℝ, ℝ) I' 1 γ → (∀ θ ∈ uIcc (-π) π, u (circleMap c r θ) = i (γ θ)) →
       ∀ {x : L} (ℓ : Path x x), (∀ s : unitInterval, ℓ s = γ (2 * π * s - π)) →
-      H₁AddEquivHomology ℤ (.of L) (loopClass ℤ (X := .of L) ℓ) = 0 →
+      loopClass ℤ (X := .of L) ℓ = 0 →
       (∀ z ∈ closedBall c r, ‖u z‖ ≤ C) ∧
         (imInnerSymplecticForm E).stdComplexLineEnergy (AlmostComplexStructure.ofComplexModule E)
           (fun z ↦ ((fderiv ℝ u z).comp (equivRealProdCLM.symm : ℝ × ℝ →L[ℝ] ℂ) :

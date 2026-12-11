@@ -21,10 +21,12 @@ are the facts needed to read a local notion of one variable (meromorphy, orders,
 charted space in its preferred charts and to check that it is well behaved. Some global properties
 of the model space also pass to the charted space: having no isolated points, having no countable
 set with nonempty interior, being Hausdorff locally, and, for a Lindelöf charted space, second
-countability and smallness. Finally, a property of charts that is local in the sense that it holds
+countability and smallness. A property of charts that is local in the sense that it holds
 on a chart as soon as it holds near every point of its source holds on a whole family of charts
 exactly when it holds on a covering subfamily; this is how a notion defined in the preferred
-charts is shown to be independent of the atlas.
+charts is shown to be independent of the atlas. Finally, the charts of an open subspace extend
+to the whole space, so an atlas is assembled from an atlas of an open subspace and charts at the
+remaining points.
 
 ## Main results
 
@@ -38,6 +40,10 @@ charts is shown to be independent of the atlas.
   representative of `k` composed with the representative of `φ`.
 * `TauCeti.forall_mem_iff_of_iUnion_source_eq_univ`: a chart-local property holds on every chart
   of a family exactly when it holds on the charts of a subfamily whose sources cover the space.
+* `TauCeti.nonempty_chartedSpace_of_isOpen`: the charts of an open subspace, together with charts
+  at the points outside it, form an atlas of the whole space;
+  `TauCeti.nonempty_chartedSpace_of_isOpen_of_homeomorph` allows the charts at the points outside
+  it to take values in a homeomorphic model.
 * `ChartedSpace.perfectSpace`: a charted space over a space without isolated points has no
   isolated points.
 * `ChartedSpace.isEmpty_of_discreteTopology`: so a nonempty discrete space has no atlas modelled on
@@ -127,6 +133,39 @@ theorem forall_mem_iff_of_iUnion_source_eq_univ {A : Set (OpenPartialHomeomorph 
   refine ⟨fun h i ↦ h _ (he i), fun h e' he' ↦ hQ e' he' fun x _ ↦ ?_⟩
   obtain ⟨i, hi⟩ := Set.mem_iUnion.1 (hcover ▸ Set.mem_univ x)
   exact ⟨e i, he i, hi, h i⟩
+
+omit [ChartedSpace H X] in
+/-- **Charts from an open subspace.** A space has an atlas modelled on `H` as soon as an open
+subspace `U` has one and every point outside `U` lies in the source of some open partial
+homeomorphism to `H`: the charts of `U` extend along the inclusion of `U`. -/
+theorem nonempty_chartedSpace_of_isOpen {U : Set X} (hU : IsOpen U) [ChartedSpace H U]
+    (h : ∀ x ∉ U, ∃ e : OpenPartialHomeomorph X H, x ∈ e.source) :
+    Nonempty (ChartedSpace H X) := by
+  have hchart (x : X) : ∃ e : OpenPartialHomeomorph X H, x ∈ e.source := by
+    by_cases hx : x ∈ U
+    · have : Nonempty H := ⟨chartAt H (⟨x, hx⟩ : U) ⟨x, hx⟩⟩
+      exact ⟨(chartAt H (⟨x, hx⟩ : U)).lift_openEmbedding hU.isOpenEmbedding_subtypeVal,
+        ⟨⟨x, hx⟩, mem_chart_source _ _, rfl⟩⟩
+    · exact h x hx
+  choose e he using hchart
+  exact ⟨{
+    atlas := Set.range e
+    chartAt := e
+    mem_chart_source := he
+    chart_mem_atlas := Set.mem_range_self }⟩
+
+omit [ChartedSpace H X] in
+/-- **Charts from an open subspace, through a change of model.** As
+`TauCeti.nonempty_chartedSpace_of_isOpen`, when the points outside `U` lie in the sources of open
+partial homeomorphisms to a model `H'` homeomorphic to `H`, such as `ℝ` for the charts of a curve
+on `EuclideanSpace ℝ (Fin 1)`. -/
+theorem nonempty_chartedSpace_of_isOpen_of_homeomorph {H' : Type*} [TopologicalSpace H']
+    (φ : H' ≃ₜ H) {U : Set X} (hU : IsOpen U) [ChartedSpace H U]
+    (h : ∀ x ∉ U, ∃ e : OpenPartialHomeomorph X H', x ∈ e.source) :
+    Nonempty (ChartedSpace H X) :=
+  nonempty_chartedSpace_of_isOpen hU fun x hx ↦
+    let ⟨e, he⟩ := h x hx
+    ⟨e.trans φ.toOpenPartialHomeomorph, by simpa using he⟩
 
 end TauCeti
 
