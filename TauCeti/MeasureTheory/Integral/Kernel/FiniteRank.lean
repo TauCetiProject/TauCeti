@@ -355,10 +355,11 @@ theorem lintegral_ofReal_re_det_submatrix_finiteRankKernel_append [DecidableEq �
       lintegral_prod_symm _ ?_]
     · simp only [MeasurableEquiv.piFinSuccAbove_symm_apply, Fin.insertNthEquiv_apply,
         Fin.insertNth_last', Fin.append_snoc]
+      -- Matching `Fin (k + (m + 1))` against `Fin (?k + 1)` instantiates `?k` as `Nat.add k m`,
+      -- which `Nat.add_eq` turns back into `k + m`.
       simp_rw [lintegral_ofReal_re_det_submatrix_finiteRankKernel_snoc hφ horth]
       rw [lintegral_const_mul' _ _ (ENNReal.natCast_ne_top _), ih, ← mul_assoc, ← Nat.cast_mul,
-        Nat.descFactorial_succ, Nat.sub_sub]
-      rfl
+        Nat.descFactorial_succ, Nat.sub_sub, Nat.add_eq]
     · exact (aemeasurable_ofReal_re_det_submatrix_finiteRankKernel_append
         (fun i ↦ (hφ i).aestronglyMeasurable) x (m + 1)).comp_quasiMeasurePreserving
         (measurePreserving_piFinSuccAbove (fun _ ↦ μ) (Fin.last m)).symm.quasiMeasurePreserving
