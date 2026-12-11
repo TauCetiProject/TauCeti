@@ -32,7 +32,7 @@ variable {A G : Type*} [Group G] {K : Subgroup G} [Fintype G]
 
 /-- Summing over the group counts each left coset `|K|` times in Hecke convolution. The
 first function needs right invariance and the second needs left invariance. -/
-theorem countingConvolution_apply_eq_natCast_mul_heckeConv [CommSemiring A] (K : Subgroup G)
+theorem countingConvolution_apply_eq_natCast_card_mul_heckeConv [CommSemiring A] (K : Subgroup G)
     {f g : G → A}
     (hf : ∀ x : G, ∀ k ∈ K, f (x * k) = f x)
     (hg : ∀ x : G, ∀ k ∈ K, g (k * x) = g x) (x : G) :
@@ -51,10 +51,10 @@ theorem countingConvolution_apply_eq_natCast_mul_heckeConv [CommSemiring A] (K :
 
 /-- On Hecke functions, counting convolution is the Hecke product scaled by the subgroup
 order. -/
-theorem IsHeckeFunction.countingConvolution_eq_natCast_smul_heckeConv [CommSemiring A]
+theorem IsHeckeFunction.countingConvolution_eq_natCast_card_smul_heckeConv [CommSemiring A]
     {f g : G → A} (hf : K.IsHeckeFunction f) (hg : K.IsHeckeFunction g) :
     countingConvolution f g = (Nat.card K : A) • K.heckeConv f g :=
-  funext (K.countingConvolution_apply_eq_natCast_mul_heckeConv
+  funext (K.countingConvolution_apply_eq_natCast_card_mul_heckeConv
     (fun _ _ h ↦ hf.mul_right _ h) (fun _ _ h ↦ hg.mul_left _ h))
 
 /-- Counting convolution preserves bi-invariance, even if the subgroup order vanishes
@@ -62,7 +62,7 @@ in the coefficient semiring. -/
 theorem IsHeckeFunction.countingConvolution [CommSemiring A] {f g : G → A}
     (hf : K.IsHeckeFunction f) (hg : K.IsHeckeFunction g) :
     K.IsHeckeFunction (countingConvolution f g) := by
-  rw [hf.countingConvolution_eq_natCast_smul_heckeConv hg]
+  rw [hf.countingConvolution_eq_natCast_card_smul_heckeConv hg]
   exact (hf.heckeConv hg).smul _
 
 /-- Normalized convolution preserves bi-invariance. -/
@@ -162,17 +162,25 @@ theorem toNormalizedFunction_mul (f g : K.HeckeFunctionAlgebra A) :
   simp only [toNormalizedFunction_eq_card_div_smul,
     normalizedConvolution_eq_inv_card_smul_countingConvolution, countingConvolution_smul_left,
     countingConvolution_smul_right,
-    f.isHeckeFunction.countingConvolution_eq_natCast_smul_heckeConv g.isHeckeFunction, coe_mul,
+    f.isHeckeFunction.countingConvolution_eq_natCast_card_smul_heckeConv g.isHeckeFunction, coe_mul,
     smul_smul]
   rw [hc]
+
+end Subgroup.HeckeFunctionAlgebra
+
+namespace Subgroup.IsHeckeFunction
+
+open HeckeFunctionAlgebra
+
+variable {A G : Type*} [Semifield A] [Group G] [Fintype G] {K : Subgroup G}
 
 -- Match the scaled indicator whether simp keeps Nat.card or rewrites it to Fintype.card.
 /-- The subgroup indicator scaled by `|G| / |K|` is a left normalized convolution
 identity on bi-invariant functions when the group order is nonzero in the coefficient semifield. -/
 @[simp] theorem normalizedConvolution_smul_indicator_one_left
-    (hG : (Fintype.card G : A) ≠ 0) {c : A} (hc : c = (Fintype.card G : A) / (Nat.card K : A))
-    {f : G → A} (hf : K.IsHeckeFunction f) :
-    normalizedConvolution (c • Set.indicator (K : Set G) 1) f = f := by
+    {f : G → A} (hf : K.IsHeckeFunction f) (hG : (Fintype.card G : A) ≠ 0)
+    {c : A} (hc : c = (Fintype.card G : A) / (Nat.card K : A)) :
+    TauCeti.normalizedConvolution (c • Set.indicator (K : Set G) 1) f = f := by
   obtain ⟨g, rfl⟩ : f ∈ Set.range
       (toNormalizedFunction : K.HeckeFunctionAlgebra A → G → A) := by
     rwa [range_toNormalizedFunction hG]
@@ -181,12 +189,12 @@ identity on bi-invariant functions when the group order is nonzero in the coeffi
 /-- The subgroup indicator scaled by `|G| / |K|` is a right normalized convolution
 identity on bi-invariant functions when the group order is nonzero in the coefficient semifield. -/
 @[simp] theorem normalizedConvolution_smul_indicator_one_right
-    (hG : (Fintype.card G : A) ≠ 0) {c : A} (hc : c = (Fintype.card G : A) / (Nat.card K : A))
-    {f : G → A} (hf : K.IsHeckeFunction f) :
-    normalizedConvolution f (c • Set.indicator (K : Set G) 1) = f := by
+    {f : G → A} (hf : K.IsHeckeFunction f) (hG : (Fintype.card G : A) ≠ 0)
+    {c : A} (hc : c = (Fintype.card G : A) / (Nat.card K : A)) :
+    TauCeti.normalizedConvolution f (c • Set.indicator (K : Set G) 1) = f := by
   obtain ⟨g, rfl⟩ : f ∈ Set.range
       (toNormalizedFunction : K.HeckeFunctionAlgebra A → G → A) := by
     rwa [range_toNormalizedFunction hG]
   rw [hc, ← toNormalizedFunction_one, ← toNormalizedFunction_mul, mul_one]
 
-end Subgroup.HeckeFunctionAlgebra
+end Subgroup.IsHeckeFunction

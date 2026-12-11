@@ -30,7 +30,7 @@ namespace Subgroup
 variable {A G : Type*} [Field A] [Group G] {K : Subgroup G} [Fintype K]
 
 private noncomputable def cosetCoeffLift (hK : (Nat.card K : A) ≠ 0) :
-    A[G ⧸ K] ≃ (Ideal.span {groupAlgebraSubgroupAverage A K} : Ideal A[G]) := by
+    A[G ⧸ K] ≃ₗ[A] (Ideal.span {groupAlgebraSubgroupAverage A K} : Ideal A[G]) := by
   let I : Ideal A[G] := Ideal.span {groupAlgebraSubgroupAverage A K}
   have hfinite (x : G) : {y | QuotientGroup.leftRel K y x}.Finite := by
     have hclass : {y | QuotientGroup.leftRel K y x} = {y : G | (y : G ⧸ K) = (x : G ⧸ K)} :=
@@ -49,14 +49,20 @@ private noncomputable def cosetCoeffLift (hK : (Nat.card K : A) ≠ 0) :
       have hcoset : QuotientGroup.leftRel K x (x * k) := by
         simpa [QuotientGroup.leftRel_apply] using hk
       exact (h x (x * k) hcoset).symm
-  exact MonoidAlgebra.coeffEquiv.trans <| (Setoid.liftFinsuppEquiv (QuotientGroup.leftRel K)
+  let e := MonoidAlgebra.coeffEquiv.trans <| (Setoid.liftFinsuppEquiv (QuotientGroup.leftRel K)
       hfinite).symm.trans <| (MonoidAlgebra.coeffEquiv.subtypeEquiv hmem).symm
+  have hcoeff (v : A[G ⧸ K]) (x : G) : (e v : A[G]).coeff x = v.coeff (x : G ⧸ K) := by
+    simp [e, MonoidAlgebra.coeff_ofCoeff]
+  exact
+    { e with
+      map_add' := fun v w ↦ Subtype.ext <| MonoidAlgebra.coeff_injective <| Finsupp.ext fun x ↦ by
+        simp [hcoeff, MonoidAlgebra.coeff_add]
+      map_smul' := fun c v ↦ Subtype.ext <| MonoidAlgebra.coeff_injective <| Finsupp.ext fun x ↦ by
+        simp [hcoeff] }
 
 private theorem cosetCoeffLift_coeff (hK : (Nat.card K : A) ≠ 0) (v : A[G ⧸ K]) (x : G) :
     (cosetCoeffLift hK v : A[G]).coeff x = v.coeff (x : G ⧸ K) := by
-  simp only [cosetCoeffLift, Equiv.subtypeEquiv_symm, Equiv.trans_apply,
-    MonoidAlgebra.coeffEquiv_apply, Equiv.subtypeEquiv_apply, MonoidAlgebra.coeffEquiv_symm_apply]
-  exact Setoid.liftFinsuppEquiv_symm_apply _ v.coeff x
+  simp [cosetCoeffLift, MonoidAlgebra.coeff_ofCoeff]
 
 variable (K) in
 /-- When the subgroup order is nonzero in the coefficient field, the coset permutation
@@ -67,38 +73,27 @@ representation as the left ideal. -/
 noncomputable def cosetToGroupAlgebraIdealEquiv (hK : (Nat.card K : A) ≠ 0) :
     (Representation.ofMulAction A G (G ⧸ K)).Equiv
       (Representation.ofModule' (Ideal.span {groupAlgebraSubgroupAverage A K} : Ideal A[G])) := by
-  refine Representation.Equiv.mk
-    { cosetCoeffLift hK with
-      map_add' := fun v w ↦ Subtype.ext <| MonoidAlgebra.coeff_injective <| Finsupp.ext fun x ↦ by
-        simp [cosetCoeffLift_coeff, MonoidAlgebra.coeff_add]
-      map_smul' := fun c v ↦ Subtype.ext <| MonoidAlgebra.coeff_injective <| Finsupp.ext fun x ↦ by
-        simp [cosetCoeffLift_coeff] } ?_
+  refine Representation.Equiv.mk (cosetCoeffLift hK) ?_
   intro g
   apply LinearMap.ext
   intro v
   simp only [LinearMap.comp_apply]
-  -- The linear equivalence's record update retains the forward coefficient lift.
-  change cosetCoeffLift hK (Representation.ofMulAction A G (G ⧸ K) g v) =
-    Representation.ofModule' _ g (cosetCoeffLift hK v)
   refine Subtype.ext (MonoidAlgebra.coeff_injective <| Finsupp.ext fun (x : G) ↦ ?_)
-  simp only [cosetCoeffLift_coeff, TauCeti.Representation.ofModule'_apply,
-    Representation.coeff_ofMulAction,
-    Submodule.coe_smul, smul_eq_mul, MonoidAlgebra.coeff_single_mul_apply, one_mul,
-    MulAction.Quotient.smul_coe]
+  simp [cosetCoeffLift_coeff]
 
 /-- In the left ideal the coefficient at `x` is the input's coefficient at `xK`. -/
-@[simp] theorem cosetToGroupAlgebraIdealEquiv_coeff
+@[simp] theorem coeff_cosetToGroupAlgebraIdealEquiv
     (hK : (Nat.card K : A) ≠ 0) (v : A[G ⧸ K]) (x : G) :
     (K.cosetToGroupAlgebraIdealEquiv hK v : A[G]).coeff x = v.coeff (x : G ⧸ K) := by
   rw [cosetToGroupAlgebraIdealEquiv, Representation.Equiv.mk_apply]
   exact cosetCoeffLift_coeff hK v x
 
 /-- Reading coefficients of a left-ideal element gives its value on each left coset. -/
-@[simp] theorem cosetToGroupAlgebraIdealEquiv_symm_coeff_mk
+@[simp] theorem coeff_cosetToGroupAlgebraIdealEquiv_symm_mk
     (hK : (Nat.card K : A) ≠ 0)
     (v : (Ideal.span {groupAlgebraSubgroupAverage A K} : Ideal A[G])) (x : G) :
     ((K.cosetToGroupAlgebraIdealEquiv hK).symm v).coeff (x : G ⧸ K) = (v : A[G]).coeff x := by
   obtain ⟨w, rfl⟩ := EquivLike.surjective (K.cosetToGroupAlgebraIdealEquiv hK) v
-  rw [Representation.Equiv.symm_apply_apply, cosetToGroupAlgebraIdealEquiv_coeff]
+  rw [Representation.Equiv.symm_apply_apply, coeff_cosetToGroupAlgebraIdealEquiv]
 
 end Subgroup

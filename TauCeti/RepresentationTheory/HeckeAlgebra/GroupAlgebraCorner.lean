@@ -95,7 +95,7 @@ noncomputable def toGroupAlgebraCornerAlgEquiv (hK : (Nat.card K : A) ≠ 0) :
   have hto (f : K.HeckeFunctionAlgebra A) (x : G) :
       (cornerOfHeckeFunction hK f).val.coeff x = d⁻¹ * f x :=
     congrFun (cornerOfHeckeFunction_coeff hK f) x
-  refine AlgEquiv.ofLinearEquiv
+  refine
     { toFun := cornerOfHeckeFunction hK
       invFun := fun a ↦ ⟨d • (a.val : A[G]).coeff,
         ((mem_corner_groupAlgebraSubgroupAverage_iff hK).mp a.property).smul d⟩
@@ -111,28 +111,25 @@ noncomputable def toGroupAlgebraCornerAlgEquiv (hK : (Nat.card K : A) ≠ 0) :
       map_smul' := fun c f ↦ Subtype.ext <| by
         rw [IsIdempotentElem.Corner.val_smul]
         ext x
-        simp [hto, mul_left_comm] } ?_
+        simp [hto, mul_left_comm]
+      map_mul' := ?_ }
   intro f g
-  -- The multiplication obligation uses the forward map supplied to `AlgEquiv.ofLinearEquiv`.
-  change cornerOfHeckeFunction hK (f * g) =
-    cornerOfHeckeFunction hK f * cornerOfHeckeFunction hK g
   let : Fintype G := Fintype.ofFinite G
   refine Subtype.ext (MonoidAlgebra.coeff_injective <| Finsupp.ext fun x ↦ ?_)
   rw [IsIdempotentElem.Corner.val_mul, hto, MonoidAlgebra.coeff_mul_eq_countingConvolution,
     cornerOfHeckeFunction_coeff, cornerOfHeckeFunction_coeff, countingConvolution_smul_left,
     countingConvolution_smul_right,
-    f.isHeckeFunction.countingConvolution_eq_natCast_smul_heckeConv g.isHeckeFunction]
+    f.isHeckeFunction.countingConvolution_eq_natCast_card_smul_heckeConv g.isHeckeFunction]
   simp only [Pi.smul_apply, smul_eq_mul, coe_mul]
   field_simp [d]
   ring
 
 /-- The coefficient in the corner is the value of the Hecke function divided by the
 subgroup order. -/
-@[simp] theorem toGroupAlgebraCornerAlgEquiv_coeff (hK : (Nat.card K : A) ≠ 0)
+@[simp] theorem coeff_toGroupAlgebraCornerAlgEquiv (hK : (Nat.card K : A) ≠ 0)
     (f : K.HeckeFunctionAlgebra A) (x : G) :
     (toGroupAlgebraCornerAlgEquiv hK f).val.coeff x = (Nat.card K : A)⁻¹ * f x := by
-  rw [toGroupAlgebraCornerAlgEquiv, AlgEquiv.ofLinearEquiv_apply]
-  exact congrFun (cornerOfHeckeFunction_coeff hK f) x
+  simp [toGroupAlgebraCornerAlgEquiv, cornerOfHeckeFunction_coeff]
 
 /-- Recover the value of the Hecke function by multiplying a corner coefficient by the
 subgroup order. -/
@@ -140,7 +137,7 @@ subgroup order. -/
     (a : (isIdempotentElem_groupAlgebraSubgroupAverage A K).Corner) (x : G) :
     (toGroupAlgebraCornerAlgEquiv hK).symm a x = (Nat.card K : A) * a.val.coeff x := by
   obtain ⟨f, rfl⟩ := (toGroupAlgebraCornerAlgEquiv hK).surjective a
-  rw [AlgEquiv.symm_apply_apply, toGroupAlgebraCornerAlgEquiv_coeff, mul_inv_cancel_left₀ hK]
+  rw [AlgEquiv.symm_apply_apply, coeff_toGroupAlgebraCornerAlgEquiv, mul_inv_cancel_left₀ hK]
 
 end Finite
 
@@ -148,13 +145,13 @@ variable [Fintype G]
 
 /-- When the group order is nonzero in the coefficient field, the corner coefficient
 is the normalized function value divided by the group order. -/
-theorem toGroupAlgebraCornerAlgEquiv_coeff_eq_inv_card_mul_toNormalizedFunction
+theorem coeff_toGroupAlgebraCornerAlgEquiv_eq_inv_card_mul_toNormalizedFunction
     (hG : (Fintype.card G : A) ≠ 0)
     (f : K.HeckeFunctionAlgebra A) (x : G) :
     (toGroupAlgebraCornerAlgEquiv
         (K.natCast_card_ne_zero_of_natCast_fintypeCard_group_ne_zero hG) f).val.coeff x =
       (Fintype.card G : A)⁻¹ * f.toNormalizedFunction x := by
-  simp only [toGroupAlgebraCornerAlgEquiv_coeff, toNormalizedFunction_apply, div_eq_mul_inv,
+  simp only [coeff_toGroupAlgebraCornerAlgEquiv, toNormalizedFunction_apply, div_eq_mul_inv,
     mul_assoc, inv_mul_cancel_left₀ hG]
 
 /-- When the group order is nonzero in the coefficient field, right multiplication
@@ -173,6 +170,6 @@ theorem coeff_endSpanSingletonRingEquiv_symm_eq_normalizedConvolution
     MonoidAlgebra.coeff_mul_eq_countingConvolution,
     normalizedConvolution_eq_inv_card_smul_countingConvolution, ← countingConvolution_smul_right]
   exact congrArg (fun g ↦ countingConvolution (v : A[G]).coeff g x) <|
-    funext fun y ↦ toGroupAlgebraCornerAlgEquiv_coeff_eq_inv_card_mul_toNormalizedFunction hG f y
+    funext fun y ↦ coeff_toGroupAlgebraCornerAlgEquiv_eq_inv_card_mul_toNormalizedFunction hG f y
 
 end Subgroup.HeckeFunctionAlgebra

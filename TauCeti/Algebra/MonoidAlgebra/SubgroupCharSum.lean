@@ -261,6 +261,14 @@ theorem groupAlgebraSubgroupAverage_eq_inv_natCard_smul_subgroupCharSum
     groupAlgebraSubgroupAverage k P = (Nat.card P : k)⁻¹ • subgroupCharSum (1 : G →* k) P := by
   rw [groupAlgebraSubgroupAverage, Nat.card_eq_fintype_card]
 
+/-- The subgroup average has coefficient the inverse subgroup order on the subgroup
+and zero elsewhere. -/
+@[simp]
+theorem groupAlgebraSubgroupAverage_coeff (P : Subgroup G) [Fintype P]
+    [DecidablePred (· ∈ P)] (g : G) :
+    (groupAlgebraSubgroupAverage k P).coeff g = if g ∈ P then (Nat.card P : k)⁻¹ else 0 := by
+  simp [groupAlgebraSubgroupAverage_eq_inv_natCard_smul_subgroupCharSum, mul_ite]
+
 /-- Left multiplication by a member of a finite subgroup fixes its normalized subgroup
 average. -/
 @[simp]
@@ -269,6 +277,15 @@ theorem single_mul_groupAlgebraSubgroupAverage (P : Subgroup G) [Fintype P] (x :
       groupAlgebraSubgroupAverage k P := by
   rw [groupAlgebraSubgroupAverage, mul_smul_comm, single_mul_subgroupCharSum]
   simp
+
+/-- Right multiplication by a member of a finite subgroup fixes its normalized subgroup
+average. -/
+@[simp]
+theorem groupAlgebraSubgroupAverage_mul_single (P : Subgroup G) [Fintype P] (x : P) :
+    groupAlgebraSubgroupAverage k P * MonoidAlgebra.single (x : G) (1 : k) =
+      groupAlgebraSubgroupAverage k P := by
+  rw [groupAlgebraSubgroupAverage_eq_inv_natCard_smul_subgroupCharSum, smul_mul_assoc,
+    subgroupCharSum_one_mul_single]
 
 /-- The normalized sum of a finite subgroup is idempotent. When its cardinality vanishes in the
 base field the average is `0`, since `0⁻¹ = 0`. -/
@@ -317,7 +334,7 @@ theorem groupAlgebraSubgroupAverage_ne_zero (P : Subgroup G) [Fintype P]
   classical
   intro hzero
   have h := congrArg (fun a : k[G] ↦ a.coeff (1 : G)) hzero
-  simp [groupAlgebraSubgroupAverage, inv_ne_zero hP] at h
+  simp [inv_ne_zero hP] at h
 
 /-- The average over a nontrivial finite subgroup is not one. -/
 theorem groupAlgebraSubgroupAverage_ne_one (P : Subgroup G) [Fintype P]

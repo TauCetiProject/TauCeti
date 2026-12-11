@@ -10,7 +10,7 @@ import Mathlib.GroupTheory.OrderOfElement
 public import Mathlib.RingTheory.Bialgebra.MonoidAlgebra
 import TauCeti.Algebra.MonoidAlgebra.Frobenius
 public import TauCeti.Algebra.MonoidAlgebra.NotReduced
-public import TauCeti.Algebra.MonoidAlgebra.SubgroupCharSum
+import TauCeti.Algebra.MonoidAlgebra.SubgroupCharSum
 public import TauCeti.RingTheory.Idempotents.Connected.Spectrum
 
 /-!

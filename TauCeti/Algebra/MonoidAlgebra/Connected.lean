@@ -7,9 +7,11 @@ module
 
 import Mathlib.Algebra.Field.ZMod
 public import Mathlib.GroupTheory.PGroup
+public import Mathlib.RingTheory.Bialgebra.MonoidAlgebra
 import Mathlib.RingTheory.Idempotents
 import TauCeti.Algebra.MonoidAlgebra.Frobenius
-public import TauCeti.Algebra.MonoidAlgebra.Torsion
+import TauCeti.Algebra.MonoidAlgebra.SubgroupCharSum
+public import TauCeti.RingTheory.Idempotents.Connected.Spectrum
 
 /-!
 # Connected spectra of group algebras in positive characteristic

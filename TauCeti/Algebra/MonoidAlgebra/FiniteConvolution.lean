@@ -90,10 +90,10 @@ theorem countingConvolution_smul_right {R : Type*} [AddCommMonoid A] [Mul A]
 theorem countingConvolution_assoc [Semiring A] (f g h : G → A) :
     countingConvolution (countingConvolution f g) h =
       countingConvolution f (countingConvolution g h) := by
-  let e : A[G] ≃ₗ[A] (G → A) := (MonoidAlgebra.coeffLinearEquiv A (M := G)).trans
-    (Finsupp.linearEquivFunOnFinite A A G)
-  have hmul (a b : A[G]) : countingConvolution (e a) (e b) = e (a * b) :=
-    funext fun x ↦ (MonoidAlgebra.coeff_mul_eq_countingConvolution a b x).symm
+  let e : A[G] ≃ (G → A) := MonoidAlgebra.coeffEquiv.trans Finsupp.equivFunOnFinite
+  have hmul (a b : A[G]) : countingConvolution (e a) (e b) = e (a * b) := by
+    funext x
+    simp [e, Finsupp.equivFunOnFinite, MonoidAlgebra.coeff_mul_eq_countingConvolution]
   obtain ⟨a, rfl⟩ := e.surjective f
   obtain ⟨b, rfl⟩ := e.surjective g
   obtain ⟨c, rfl⟩ := e.surjective h

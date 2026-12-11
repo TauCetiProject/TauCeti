@@ -32,19 +32,21 @@ private theorem heckeConv_cosetCoeff_eq_inv_card_mul_countingConvolution {k : Ty
     (v : k[G ⧸ K]) (x : G) :
     K.heckeConv (fun y : G ↦ v.coeff (y : G ⧸ K)) f x =
       (Nat.card K : k)⁻¹ * countingConvolution (fun y : G ↦ v.coeff (y : G ⧸ K)) f x := by
-  rw [K.countingConvolution_apply_eq_natCast_mul_heckeConv
+  rw [K.countingConvolution_apply_eq_natCast_card_mul_heckeConv
     (fun y _ hg ↦ congrArg v.coeff (QuotientGroup.mk_mul_of_mem y hg))
     (fun _ _ h ↦ f.isHeckeFunction.mul_left _ h), inv_mul_cancel_left₀ hK]
 
 /-- When the group order is nonzero in `k`, the operator `toRightConvolutionAlgEquiv f`
 acts by normalized convolution of the coset-constant lift of the input with
 `f.toNormalizedFunction`. -/
-theorem toRightConvolutionAlgEquiv_apply_eq_normalizedConvolution {k : Type*} [Field k] [Fintype G]
+theorem coeff_unop_toRightConvolutionAlgEquiv_apply_eq_normalizedConvolution {k : Type*}
+    [Field k] [Fintype G]
     (hG : (Fintype.card G : k) ≠ 0) (f : K.HeckeFunctionAlgebra k) (v : k[G ⧸ K]) (x : G) :
     ((toRightConvolutionAlgEquiv f).unop v).coeff (x : G ⧸ K) =
       normalizedConvolution (fun y : G ↦ v.coeff (y : G ⧸ K)) f.toNormalizedFunction x := by
   have hK := K.natCast_card_ne_zero_of_natCast_fintypeCard_group_ne_zero hG
-  rw [toRightConvolutionAlgEquiv_apply, heckeConv_cosetCoeff_eq_inv_card_mul_countingConvolution hK,
+  rw [coeff_unop_toRightConvolutionAlgEquiv_apply,
+    heckeConv_cosetCoeff_eq_inv_card_mul_countingConvolution hK,
     normalizedConvolution_apply, toNormalizedFunction_eq_card_div_smul,
     countingConvolution_smul_right, Pi.smul_apply, smul_eq_mul]
   field_simp
@@ -61,13 +63,13 @@ theorem cosetToGroupAlgebraIdealEquiv_toRightConvolutionAlgEquiv_apply {k : Type
   let : Fintype G := Fintype.ofFinite G
   let φ : G → k := fun y : G ↦ v.coeff (y : G ⧸ K)
   refine Subtype.ext (MonoidAlgebra.coeff_injective <| Finsupp.ext fun x ↦ ?_)
-  rw [K.cosetToGroupAlgebraIdealEquiv_coeff, toRightConvolutionAlgEquiv_apply,
+  rw [K.coeff_cosetToGroupAlgebraIdealEquiv, coeff_unop_toRightConvolutionAlgEquiv_apply,
     IsIdempotentElem.coe_unop_endSpanSingletonRingEquiv_symm_apply,
     MonoidAlgebra.coeff_mul_eq_countingConvolution]
   have hv : (K.cosetToGroupAlgebraIdealEquiv hK v : k[G]).coeff = φ :=
-    funext (K.cosetToGroupAlgebraIdealEquiv_coeff hK v)
+    funext (K.coeff_cosetToGroupAlgebraIdealEquiv hK v)
   have hf : (toGroupAlgebraCornerAlgEquiv hK f).val.coeff = (Nat.card K : k)⁻¹ • ⇑f :=
-    funext (toGroupAlgebraCornerAlgEquiv_coeff hK f)
+    funext (coeff_toGroupAlgebraCornerAlgEquiv hK f)
   rw [heckeConv_cosetCoeff_eq_inv_card_mul_countingConvolution hK, hv, hf,
     countingConvolution_smul_right, Pi.smul_apply, smul_eq_mul]
 
