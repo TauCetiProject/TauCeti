@@ -62,8 +62,9 @@ theorem exists_diffeotopy_final_comp_eq_avoiding_discs
     ∃ (Φ : Diffeotopy 𝓘(ℝ, E) m M) (K : Set M), IsCompact K ∧
       K ⊆ U \ ⋃ j, e j '' closedBall (c j) (r j) ∧
       (∀ t, EqOn (fun z ↦ Φ (t, z)) id Kᶜ) ∧ Φ.final ∘ a = b := by
-  obtain ⟨hVo, hVc⟩ :=
-    isOpen_isPreconnected_sdiff_iUnion_image_closedBall hdim hU hUc he c r hed heU
+  have hVo := hU.sdiff_iUnion_image_closedBall (fun j ↦ (he j).continuous) c r
+  have hVc := hUc.sdiff_iUnion_image_closedBall hdim he c r hed
+    (fun j ↦ by simpa only [hU.interior_eq] using heU j)
   exact exists_diffeotopy_final_comp_eq_of_isPreconnected hdim hm hmn hVo hVc ha hb haU hbU
 
 namespace SmoothEmbedding
@@ -90,8 +91,9 @@ theorem exists_diffeotopy_eqOn_avoiding_discs [IsManifold 𝓘(ℝ, E) ∞ M]
     ∃ (Φ : Diffeotopy 𝓘(ℝ, E) ∞ M) (K : Set M), IsCompact K ∧
       K ⊆ U \ ⋃ j, e j '' closedBall (c j) (r j) ∧
       (∀ t, ∀ y ∉ K, Φ (t, y) = y) ∧ ∀ i, EqOn (Φ.final ∘ f i) (g i) A := by
-  obtain ⟨hVo, hVc⟩ :=
-    isOpen_isPreconnected_sdiff_iUnion_image_closedBall hdim hU hUc he c r hed heU
+  have hVo := hU.sdiff_iUnion_image_closedBall (fun j ↦ (he j).continuous) c r
+  have hVc := hUc.sdiff_iUnion_image_closedBall hdim he c r hed
+    (fun j ↦ by simpa only [hU.interior_eq] using heU j)
   exact exists_diffeotopy_eqOn_of_pairwise_disjoint hdim hVo hVc
     f g hfd hgd hfU hgU o oM hfo hgo hA
 

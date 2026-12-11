@@ -93,10 +93,8 @@ theorem IsPreconnected.sdiff_iUnion_image_closedBall {U : Set X} (hU : IsPreconn
   classical
   let : Fintype ι := Fintype.ofFinite ι
   let D (i : ι) := f i '' closedBall (c i) (r i)
-  have hD (i : ι) : IsClosed (D i) := by
-    simpa only [iUnion_const] using
-      TauCeti.isClosed_iUnion_image_closedBall (ι := Unit)
-        (fun _ ↦ (hf i).continuous) (fun _ ↦ c i) (fun _ ↦ r i)
+  have hD (i : ι) : IsClosed (D i) :=
+    ((isCompact_closedBall (c i) (r i)).image (hf i).continuous).isClosed
   have hV (i : ι) : ∃ V : Set X, IsOpen V ∧ D i ⊆ V ∧ V ⊆ U ∧
       (∀ j, i ≠ j → Disjoint V (D j)) ∧ IsPreconnected (V \ D i) := by
     by_cases hr : 0 ≤ r i
@@ -111,21 +109,6 @@ theorem IsPreconnected.sdiff_iUnion_image_closedBall {U : Set X} (hU : IsPreconn
     hU.sdiff_biUnion_of_isPreconnected_sdiff Finset.univ (fun i _ ↦ hD i)
       (fun i _ ↦ hVo i) (fun i _ ↦ hDV i) (fun i _ ↦ hVU i)
       (fun i _ j _ hij ↦ hVdis i j hij) (fun i _ ↦ hVc i)
-
-/-- The complement of pairwise disjoint embedded closed discs in an open preconnected region
-is open and preconnected in real dimension greater than one. Only the discs themselves need
-lie in the region. -/
-theorem TauCeti.isOpen_isPreconnected_sdiff_iUnion_image_closedBall
-    (hdim : 1 < Module.rank ℝ E) {U : Set X} (hU : IsOpen U) (hUc : IsPreconnected U)
-    {e : ι → E → X} (he : ∀ j, IsOpenEmbedding (e j)) (c : ι → E) (r : ι → ℝ)
-    (hed : Pairwise fun i j ↦ Disjoint (e i '' closedBall (c i) (r i))
-      (e j '' closedBall (c j) (r j)))
-    (heU : ∀ j, e j '' closedBall (c j) (r j) ⊆ U) :
-    IsOpen (U \ ⋃ j, e j '' closedBall (c j) (r j)) ∧
-      IsPreconnected (U \ ⋃ j, e j '' closedBall (c j) (r j)) :=
-  ⟨hU.sdiff_iUnion_image_closedBall (fun j ↦ (he j).continuous) c r,
-    hUc.sdiff_iUnion_image_closedBall hdim he c r hed
-      (fun j ↦ by simpa only [hU.interior_eq] using heU j)⟩
 
 /-- In real dimension greater than one, deleting finitely many pairwise disjoint closed
 discs contained in the interior of a connected set leaves a connected, nonempty set. -/

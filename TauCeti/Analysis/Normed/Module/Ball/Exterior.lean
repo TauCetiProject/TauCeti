@@ -33,7 +33,8 @@ coincide. This uniqueness result and the corresponding filled-hull alternative a
 
 ## Main results
 
-* `TauCeti.isPathConnected_ball_sdiff_closedBall` — an open annulus is path-connected.
+* `TauCeti.isPathConnected_ball_sdiff_closedBall` — an open annulus with positive outer radius
+  larger than its inner radius is path-connected in a real normed space of dimension at least two.
 * `TauCeti.isPathConnected_compl_closedBall` — the exterior of a closed ball is path-connected in
   a real normed space of dimension at least two, and so preconnected
   (`TauCeti.isPreconnected_compl_closedBall`).
