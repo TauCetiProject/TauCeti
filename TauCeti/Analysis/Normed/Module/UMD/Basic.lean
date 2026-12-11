@@ -9,7 +9,7 @@ public import Mathlib.Analysis.Normed.Operator.LinearIsometry
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Defs
 public import Mathlib.Probability.UniformOn
 import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
-import TauCeti.Analysis.Normed.Module.BoundedCoefficients
+import TauCeti.MeasureTheory.Function.LpSeminorm.BoundedCoefficients
 
 /-!
 # Finite Walsh tests for UMD constants
