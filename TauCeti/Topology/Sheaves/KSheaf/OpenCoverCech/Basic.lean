@@ -298,26 +298,26 @@ theorem map_cechKGerm_comp_cechComplexFunctorMapIso_hom_app {B : Type*} [Categor
       (cechComplexFunctorMapIso U G).hom.app P ≫ cechKGerm (P ⋙ G) K U h ≫
         (cechComplexFunctor K).map (P.toKPresheafCompIso G).inv := by
   ext n : 1
+  rw [← cancel_mono (cechXIso K (P.toKPresheaf ⋙ G) n).hom]
   refine Pi.hom_ext _ _ fun a ↦ ?_
-  -- `cechXIso` is the identity, so the factors of the germ maps are read off the products
-  have h₁ := (_ ≫= (cechXIso_hom_π K P.toKPresheaf n a).symm).trans <|
-    (cechKGerm_f_comp_cechXIso_hom_π P K U h n a).trans <|
-      (Category.assoc _ _ _).symm.trans (cechXIso_hom_π U P n a =≫ _)
-  have h₂ := (_ ≫= (cechXIso_hom_π K (toKPresheaf (P ⋙ G)) n a).symm).trans <|
-    (cechKGerm_f_comp_cechXIso_hom_π (P ⋙ G) K U h n a).trans <|
-      (Category.assoc _ _ _).symm.trans (cechXIso_hom_π U (P ⋙ G) n a =≫ _)
-  have hK := cechComplexFunctorMapIso_hom_app_f_π K G P.toKPresheaf n a
-  have hU := cechComplexFunctorMapIso_hom_app_f_π U G P n a
-  have hm := cechComplexFunctor_map_f_π K (toKPresheaf (P ⋙ G)) (P.toKPresheafCompIso G).inv n a
-  have hg := P.kGerm_toKPresheafCompIso_inv_app G (∏ᶜ fun j ↦ K (a j)) (∏ᶜ fun j ↦ U (a j))
-    (Compacts.coe_piObj_subset_piObj fun j ↦ h (a j))
-  -- both sides are `G` applied to the projection onto the factor `a` followed by the germ map
-  refine ((Category.assoc _ _ _).trans <| (_ ≫= hK).trans <| (G.map_comp _ _).symm.trans <|
-    (congrArg G.map h₁).trans (G.map_comp _ _)).trans ?_
-  refine Eq.symm <| (Category.assoc _ _ _).trans <| (_ ≫= ((Category.assoc _ _ _).trans
-    (_ ≫= hm))).trans <| (_ ≫= ((Category.assoc _ _ _).symm.trans <| (h₂ =≫ _).trans <|
-      Category.assoc _ _ _)).trans <| (Category.assoc _ _ _).symm.trans <|
-        (hU =≫ _).trans (_ ≫= hg)
+  have hKU := Compacts.coe_piObj_subset_piObj fun j ↦ h (a j)
+  -- the factors of the coefficient comparisons are `G` applied to the projections; once
+  -- `cechXIso` is removed these are `cechComplexFunctorMapIso_hom_app_f_π`, matched up to defeq
+  have hK : ((cechComplexFunctorMapIso K G).hom.app P.toKPresheaf).f n ≫
+      (cechXIso K (P.toKPresheaf ⋙ G) n).hom ≫ Pi.π _ a =
+        G.map ((cechXIso K P.toKPresheaf n).hom ≫ Pi.π _ a) := by
+    rw [cechXIso_hom_π, cechXIso_hom_π]
+    exact cechComplexFunctorMapIso_hom_app_f_π K G P.toKPresheaf n a
+  have hU : ((cechComplexFunctorMapIso U G).hom.app P).f n ≫ (cechXIso U (P ⋙ G) n).hom ≫
+      Pi.π _ a ≫ G.map (P.kGerm _ _ hKU) =
+        G.map ((cechXIso U P n).hom ≫ Pi.π _ a) ≫ G.map (P.kGerm _ _ hKU) := by
+    rw [cechXIso_hom_π_assoc, cechXIso_hom_π]
+    exact (Category.assoc _ _ _).symm.trans (cechComplexFunctorMapIso_hom_app_f_π U G P n a =≫ _)
+  -- read both sides through the projections: each is `G` of the factor `a` of the germ map
+  simp only [HomologicalComplex.comp_f, Category.assoc]
+  rw [cechComplexFunctor_map_f_comp_cechXIso_hom_π, cechKGerm_f_comp_cechXIso_hom_π_assoc,
+    kGerm_toKPresheafCompIso_inv_app, hK, hU, Functor.mapHomologicalComplex_map_f, ← G.map_comp,
+    ← G.map_comp, cechKGerm_f_comp_cechXIso_hom_π, Category.assoc]
 
 /-- The Čech complexes of `P` for the open neighbourhoods of a family `K` of compact sets, as a
 diagram indexed by these neighbourhoods; its transition maps restrict to smaller neighbourhoods.
