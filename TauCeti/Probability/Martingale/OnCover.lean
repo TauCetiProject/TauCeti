@@ -17,8 +17,9 @@ A Banach-valued martingale on a cover is a strongly adapted process whose later 
 relative conditional expectations on earlier levels, where they are σ-integrable. This allows
 martingales in `Lᵖ` on infinite measure spaces even when the levels are outside `L¹`.
 
-Martingales on a cover are closed under sums, negatives and constant scalar multiples. On a
-σ-finite filtration the definition agrees with Mathlib's martingales for integrable levels.
+Martingales on a cover are closed under sums, negatives and constant scalar multiples, and under
+restriction of the measure to an event measurable at every time. On a σ-finite filtration the
+definition agrees with Mathlib's martingales for integrable levels.
 On discrete time orders, among strongly adapted processes whose later levels are σ-integrable at
 every earlier level, adjacent differences with relative conditional mean zero characterize these
 martingales. Adding an initial value to partial sums of martingale differences gives a martingale
@@ -77,6 +78,13 @@ theorem smul {𝕜 : Type*} [NormedDivisionRing 𝕜] [Module 𝕜 E] [NormSMulC
     MartingaleOnCover (c • f) ℱ μ :=
   ⟨fun i ↦ (hf.stronglyAdapted i).const_smul c, fun _ _ hij ↦ (hf.sigmaIntegrable hij).smul c,
     fun _ _ hij ↦ (hf.isRelativeCondExp hij).smul c⟩
+
+/-- Restricting the measure to an event measurable at every time preserves martingales on a
+cover. For a filtration indexed by `ℕ` it suffices that the event be measurable at time zero. -/
+theorem restrict (hf : MartingaleOnCover f ℱ μ) {s : Set Ω} (hs : ∀ i, MeasurableSet[ℱ i] s) :
+    MartingaleOnCover f ℱ (μ.restrict s) :=
+  ⟨hf.stronglyAdapted, fun _ _ hij ↦ (hf.sigmaIntegrable hij).restrict s,
+    fun i _ hij ↦ (hf.isRelativeCondExp hij).restrict (hs i)⟩
 
 end MartingaleOnCover
 
