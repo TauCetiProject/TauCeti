@@ -35,8 +35,8 @@ there is no cofactor, so the hypotheses on the `cᵢ` hold vacuously for every `
 
 * `Matrix.aeval_adjugate_mvPolynomialX`: evaluating the generic adjugate at a matrix gives the
   adjugate of that matrix.
-* `Matrix.degreeOf_adjugate_mvPolynomialX`: the cofactor `adj X i' i` does not involve the
-  variables of row `i`.
+* `Matrix.degreeOf_adjugate_mvPolynomialX_apply_eq_zero`: the cofactor `adj X i' i` does not
+  involve the variables of row `i`.
 * `Matrix.adjugate_mvPolynomialX_apply_self_ne_zero`: over a nontrivial ring, the principal
   cofactors are nonzero.
 * `Matrix.isUnit_of_forall_dvd_adjugate_mvPolynomialX`: over a domain and for a nonempty index
@@ -65,7 +65,7 @@ theorem aeval_adjugate_mvPolynomialX {S : Type*} [CommRing S] [Algebra R S] (Z :
   exact congrFun (congrFun h i) j
 
 /-- The cofactor `adj X i' i` of the generic matrix does not involve the variables of row `i`. -/
-theorem degreeOf_adjugate_mvPolynomialX (i' i j : n) :
+theorem degreeOf_adjugate_mvPolynomialX_apply_eq_zero (i' i j : n) :
     ((mvPolynomialX n n R).adjugate i' i).degreeOf (i, j) = 0 := by
   rcases subsingleton_or_nontrivial R with hR | hR
   · rw [Subsingleton.elim ((mvPolynomialX n n R).adjugate i' i) 0, degreeOf_zero]
@@ -99,7 +99,7 @@ theorem isUnit_of_forall_dvd_adjugate_mvPolynomialX [Nonempty n] {p : MvPolynomi
     obtain ⟨q, hq⟩ := h v.1
     have hpq : p * q ≠ 0 := hq ▸ adjugate_mvPolynomialX_apply_self_ne_zero v.1
     have hdeg := degreeOf_mul_eq (n := v) (left_ne_zero_of_mul hpq) (right_ne_zero_of_mul hpq)
-    rw [← hq, degreeOf_adjugate_mvPolynomialX] at hdeg
+    rw [← hq, degreeOf_adjugate_mvPolynomialX_apply_eq_zero] at hdeg
     exact mem_vars_iff_degreeOf_ne_zero.mp hv (by lia)
   -- The constant `p` divides the value `1` of a principal cofactor at the identity matrix.
   rw [vars_eq_empty_iff_eq_C.mp hvars]
@@ -123,7 +123,7 @@ theorem dvd_of_forall_dvd_adjugate_mvPolynomialX_pow_mul [UniqueFactorizationMon
     rw [(mul_eq_zero.mp (zero_dvd_iff.mp hN)).resolve_left
       (pow_ne_zero N (adjugate_mvPolynomialX_apply_self_ne_zero i))]
   · choose N hN using h
-    exact UniqueFactorizationMonoid.dvd_of_forall_dvd_mul_of_no_prime_factors ha
+    exact UniqueFactorizationMonoid.dvd_of_forall_dvd_mul_right_of_no_prime_factors ha
       (fun d _ hall hd ↦ hd.not_isUnit
         (isUnit_of_forall_dvd_adjugate_mvPolynomialX fun i ↦ hd.dvd_of_dvd_pow (hall i))) hN
 

@@ -18,8 +18,8 @@ divides every `b i`, then `a ∣ c`. No single `b i` need be relatively prime to
 
 ## Main results
 
-* `UniqueFactorizationMonoid.dvd_of_forall_dvd_mul_of_no_prime_factors`: Euclid's lemma for a
-  nonzero `a` and a family of multipliers without a common prime factor dividing `a`.
+* `UniqueFactorizationMonoid.dvd_of_forall_dvd_mul_right_of_no_prime_factors`: Euclid's lemma for
+  a nonzero `a` and a family of multipliers without a common prime factor dividing `a`.
 -/
 
 public section
@@ -32,7 +32,8 @@ variable {R : Type*} [CommMonoidWithZero R] [UniqueFactorizationMonoid R]
 `i` and no prime factor of `a` divides every `b i`, then `a ∣ c`. Compare
 `UniqueFactorizationMonoid.dvd_of_dvd_mul_right_of_no_prime_factors`, the case of one
 multiplier. -/
-theorem dvd_of_forall_dvd_mul_of_no_prime_factors {ι : Type*} {a c : R} {b : ι → R} (ha : a ≠ 0)
+theorem dvd_of_forall_dvd_mul_right_of_no_prime_factors {ι : Type*} {a c : R} {b : ι → R}
+    (ha : a ≠ 0)
     (no_factors : ∀ ⦃d⦄, d ∣ a → (∀ i, d ∣ b i) → ¬Prime d) (h : ∀ i, a ∣ b i * c) : a ∣ c := by
   induction a using induction_on_prime generalizing c with
   | h₁ => exact absurd rfl ha
