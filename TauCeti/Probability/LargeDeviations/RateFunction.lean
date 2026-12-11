@@ -175,20 +175,10 @@ theorem HasLDP.eventually_measure_le_of_lt_biInf (h : HasLDP l ε μ I) {F : Set
 has a positive infimum tend to `0`. No goodness of the rate function is needed. -/
 theorem HasLDP.tendsto_measure_of_biInf_pos (h : HasLDP l ε μ I) (hε : Tendsto ε l (𝓝 0))
     {F : Set X} (hF : IsClosed F) (hpos : 0 < ⨅ x ∈ F, I x) :
-    Tendsto (fun i => μ i F) l (𝓝 0) := by
-  obtain ⟨c, hc0, hc⟩ := EReal.exists_between_coe_real (EReal.coe_ennreal_pos.2 hpos)
-  have hε' : Tendsto (fun i => (ε i : ℝ)) l (𝓝[>] 0) :=
-    tendsto_nhdsWithin_iff.2 ⟨NNReal.tendsto_coe.2 hε,
-      h.eventually_pos.mono fun i hi => Set.mem_Ioi.2 (NNReal.coe_pos.2 hi)⟩
-  -- The bounds `exp (-c / ε i)` tend to `0`.
-  have hexp : Tendsto (fun i => ENNReal.ofReal (Real.exp (-c / ε i))) l (𝓝 0) := by
-    have hdiv : Tendsto (fun i => -c / (ε i : ℝ)) l atBot := by
-      simpa only [div_eq_mul_inv, Function.comp_def] using
-        (tendsto_inv_nhdsGT_zero.comp hε').const_mul_atTop_of_neg
-          (neg_neg_of_pos (EReal.coe_pos.1 hc0))
-    simpa using ENNReal.tendsto_ofReal (Real.tendsto_exp_atBot.comp hdiv)
-  exact tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hexp
-    (.of_forall fun _ => bot_le) (h.eventually_measure_le_of_lt_biInf hF hc)
+    Tendsto (fun i => μ i F) l (𝓝 0) :=
+  ENNReal.tendsto_zero_of_limsup_coe_mul_log_lt_zero hε <| (h.upper_bound F hF).trans_lt <| by
+    rw [EReal.neg_lt_comm, neg_zero]
+    exact EReal.coe_ennreal_pos.2 hpos
 
 /-- **Exponential concentration on the zeros of the rate function.** For a large deviation
 principle with a good rate function, the measure of the complement of an open set containing

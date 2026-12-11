@@ -287,6 +287,20 @@ theorem betaGasMeasure_def (n : ℕ) (β : ℝ) (V : ℝ → ℝ) :
       (volume : Measure (Fin n → ℝ)).withDensity
         (fun x => ENNReal.ofReal (betaGasPDFReal n β V x)) := (rfl)
 
+/-- With a positive partition function, the beta-gas measure is the measure with the unnormalized
+weight as density, scaled by the inverse of the partition function. -/
+theorem betaGasMeasure_eq_inv_smul_withDensity (n : ℕ) (β : ℝ) (V : ℝ → ℝ)
+    (hpos : 0 < betaGasPartitionFunction n β V) :
+    betaGasMeasure n β V = (ENNReal.ofReal (betaGasPartitionFunction n β V))⁻¹ •
+      (volume : Measure (Fin n → ℝ)).withDensity
+        fun x => ENNReal.ofReal (betaGasWeight n β V x) := by
+  rw [betaGasMeasure_def, ← withDensity_smul' _ _
+    (ENNReal.inv_ne_top.2 (ENNReal.ofReal_pos.2 hpos).ne')]
+  congr 1
+  funext x
+  rw [Pi.smul_apply, smul_eq_mul, betaGasPDFReal_def, ENNReal.ofReal_div_of_pos hpos,
+    div_eq_mul_inv, mul_comm]
+
 /-- The mass of a set is the integral of the beta-gas density over it. -/
 theorem betaGasMeasure_apply (n : ℕ) (β : ℝ) (V : ℝ → ℝ) (s : Set (Fin n → ℝ)) :
     betaGasMeasure n β V s =
