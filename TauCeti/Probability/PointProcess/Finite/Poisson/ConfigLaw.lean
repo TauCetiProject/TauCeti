@@ -35,8 +35,14 @@ multiplicities; for `μ W = ∞`, the measure is zero.
 * `TauCeti.toConfig_cons`, `TauCeti.toConfig_erase_of_injective`: prepending a point to a tuple
   inserts it into the configuration, and erasing an entry of a tuple with distinct entries drops
   it.
+* `TauCeti.toConfig_preimage_setOf_exists_mem`, `TauCeti.measurableSet_setOf_exists_mem_config`:
+  the event `{x | ∃ u ∈ x, u ∈ A}` that some point of a configuration lies in a measurable set `A`
+  is measurable.
+* `TauCeti.pi_preimage_toConfig_eq_zero_of_poissonConfigLaw`: for `μ W ≠ ∞`, the tuple preimages
+  of a null set of `poissonConfigLaw μ W` are null for the products of `μ.restrict W`.
 * `TauCeti.measurable_sum_erase`: for a jointly measurable `g`, the sum
   `x ↦ ∑ ξ ∈ x, g ξ (x.erase ξ)` over the points of a configuration is measurable.
+* `TauCeti.poissonConfigLaw_toMeasurable`: a window can be replaced by a measurable hull.
 * `TauCeti.measurable_prod_config`: for a measurable diagonal and a measurable `g`, the product
   `x ↦ ∏_{u ∈ x} g(u)` over the points of a configuration is measurable.
 * `TauCeti.ae_forall_mem_poissonConfigLaw`: a property of `μ|W`-almost every point holds at
@@ -136,6 +142,12 @@ theorem toConfig_erase_of_injective [DecidableEq S] {n : ℕ} {x : Fin (n + 1) �
   · rintro ⟨j, rfl⟩
     exact ⟨fun he ↦ i.succAbove_ne j (hx he), i.succAbove j, rfl⟩
 
+/-- A tuple has an entry in `A` exactly when some point of its configuration lies in `A`. -/
+theorem toConfig_preimage_setOf_exists_mem (n : ℕ) (A : Set S) :
+    toConfig (n := n) ⁻¹' {x : Finset S | ∃ u ∈ x, u ∈ A} = ⋃ i : Fin n, Function.eval i ⁻¹' A := by
+  ext x
+  simp
+
 variable [MeasurableSpace S]
 
 /-- The σ-algebra of finite configurations: the final σ-algebra of the maps
@@ -161,6 +173,14 @@ theorem measurableSet_configMeasurableSpace_iff {s : Set (Finset S)} :
       ∀ n : ℕ, MeasurableSet (toConfig (n := n) ⁻¹' s) := by
   rw [configMeasurableSpace_def]
   simp only [MeasurableSpace.measurableSet_iInf, MeasurableSpace.map_def]
+
+/-- For a measurable set `A`, the event that some point of a configuration lies in `A` is
+measurable. -/
+theorem measurableSet_setOf_exists_mem_config {A : Set S} (hA : MeasurableSet A) :
+    MeasurableSet {x : Finset S | ∃ u ∈ x, u ∈ A} := by
+  refine measurableSet_configMeasurableSpace_iff.2 fun n ↦ ?_
+  rw [toConfig_preimage_setOf_exists_mem]
+  exact MeasurableSet.iUnion fun i ↦ hA.preimage (measurable_pi_apply i)
 
 /-- Every `toConfig` is measurable. -/
 @[fun_prop] theorem measurable_toConfig (n : ℕ) : Measurable (toConfig (S := S) (n := n)) :=
@@ -393,10 +413,32 @@ theorem poissonConfigLaw_apply (μ : Measure S) (W : Set S) {s : Set (Finset S)}
   simp only [poissonConfigLaw_def, Measure.sum_apply _ hs, smul_apply,
     Measure.map_apply (measurable_toConfig _) hs, smul_eq_mul]
 
+/-- On a window of finite measure, the tuple preimages of a null set of the Poisson law are null
+for the product measures. -/
+theorem pi_preimage_toConfig_eq_zero_of_poissonConfigLaw {μ : Measure S} {W : Set S}
+    (hW : μ W ≠ ∞) {s : Set (Finset S)} (h : poissonConfigLaw μ W s = 0) (n : ℕ) :
+    (Measure.pi fun _ : Fin n ↦ μ.restrict W) (toConfig ⁻¹' s) = 0 := by
+  obtain ⟨t, hst, htm, ht⟩ := exists_measurable_superset_of_null h
+  rw [poissonConfigLaw_apply μ W htm, tsum_eq_zero_iff] at ht
+  -- The coefficient `e^{-μ(W)} / n!` of the Poisson sum is not zero.
+  exact measure_mono_null (Set.preimage_mono hst) ((mul_eq_zero.1 (ht n)).resolve_left
+    (ENNReal.div_ne_zero.2 ⟨by simpa using hW, ENNReal.natCast_ne_top _⟩))
+
 /-- An infinite-mass window gives the zero configuration measure. -/
 theorem poissonConfigLaw_eq_zero_of_measure_eq_top (μ : Measure S) {W : Set S}
     (hW : μ W = ∞) : poissonConfigLaw μ W = 0 := by
   simp [poissonConfigLaw_def, hW]
+
+/-- A window can be replaced by a measurable hull: the reference law depends on the window only
+through the restriction of `μ` to it and through its mass. -/
+@[simp]
+theorem poissonConfigLaw_toMeasurable (μ : Measure S) (W : Set S) :
+    poissonConfigLaw μ (toMeasurable μ W) = poissonConfigLaw μ W := by
+  by_cases hW : μ W = ∞
+  · rw [poissonConfigLaw_eq_zero_of_measure_eq_top μ hW,
+      poissonConfigLaw_eq_zero_of_measure_eq_top μ ((measure_toMeasurable W).trans hW)]
+  · rw [poissonConfigLaw_def, poissonConfigLaw_def, Measure.restrict_toMeasurable hW,
+      measure_toMeasurable]
 
 /-- If a property holds at `μ|W`-almost every point, then almost every configuration of the
 Poisson reference law has the property at each of its points. -/
@@ -406,19 +448,12 @@ theorem ae_forall_mem_poissonConfigLaw (μ : Measure S) (W : Set S) {p : S → P
   · simp [poissonConfigLaw_eq_zero_of_measure_eq_top μ hW]
   have : IsFiniteMeasure (μ.restrict W) := isFiniteMeasure_restrict.2 hW
   obtain ⟨N, hpN, hNm, hN0⟩ := exists_measurable_superset_of_null (ae_iff.1 hp)
-  have hpre (n : ℕ) :
-      toConfig ⁻¹' {x : Finset S | ∃ ξ ∈ x, ξ ∈ N} = ⋃ i : Fin n, eval i ⁻¹' N := by
-    ext y
-    simp
-  have hm : MeasurableSet {x : Finset S | ∃ ξ ∈ x, ξ ∈ N} :=
-    measurableSet_configMeasurableSpace_iff.2 fun n ↦ by
-      rw [hpre n]
-      exact MeasurableSet.iUnion fun i ↦ measurable_pi_apply i hNm
-  refine measure_mono_null (fun x hx ↦ ?_) ((poissonConfigLaw_apply μ W hm).trans ?_)
+  refine measure_mono_null (fun x hx ↦ ?_)
+    ((poissonConfigLaw_apply μ W (measurableSet_setOf_exists_mem_config hNm)).trans ?_)
   · obtain ⟨ξ, hξ, h⟩ := not_forall₂.1 hx
     exact ⟨ξ, hξ, hpN h⟩
   · refine tsum_eq_zero_iff.2 fun n ↦ mul_eq_zero_of_right _ ?_
-    rw [hpre n]
+    rw [toConfig_preimage_setOf_exists_mem]
     exact measure_iUnion_null fun i ↦ Measure.pi_eval_preimage_null _ hN0
 
 /-- A zero-mass window gives the point mass at the empty configuration. -/
