@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Measure.FiniteMeasureProd
 public import TauCeti.Probability.LargeDeviations.Basic
 public import TauCeti.Probability.Process.EmpiricalMeasure
 import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLogExp
+import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Measure.Prokhorov
@@ -30,6 +31,7 @@ For a real external potential `V`, the weighted logarithmic kernel is
 The logarithmic energy of a probability measure integrates this kernel against its square.
 A real lower bound allows the integral to be expressed as a nonnegative lower integral after a
 shift. This also handles measures of infinite energy, including every measure with an atom.
+A kernel bounded below together with an integrable `exp (-(β / 2) V)` forces `β > 0`.
 
 The confinement estimate comes from bounding the distance between two points by
 `(1 + |x|) (1 + |y|)`. When `V x / 2 - log (1 + |x|)` tends to infinity outside compact sets,
@@ -178,6 +180,37 @@ theorem coe_two_mul_le_logarithmicEnergyKernel {V : ℝ → ℝ} {b : ℝ}
   refine le_trans ?_ (coe_logarithmicConfinement_add_le_kernel V z)
   rw [EReal.coe_le_coe_iff, two_mul]
   exact add_le_add (hb z.1) (hb z.2)
+
+/-- A kernel bounded below by `a` gives `max (V x) (V (x + 1)) ≥ a` for every `x`, so
+`exp (-(β / 2) V)` can only be integrable for `β ≥ 0`. -/
+theorem nonneg_of_integrable_of_le_logarithmicEnergyKernel {V : ℝ → ℝ} {β a : ℝ}
+    (ha : ∀ z, (a : EReal) ≤ logarithmicEnergyKernel V z)
+    (hint : Integrable fun y ↦ Real.exp (-(β / 2) * V y)) : 0 ≤ β := by
+  by_contra! hβ
+  have hc : 0 ≤ -(β / 2) := by linarith
+  have hsum (x : ℝ) : x ∈ {y | Real.exp (-(β / 2) * a) ≤
+      ‖Real.exp (-(β / 2) * V y) + Real.exp (-(β / 2) * V (y + 1))‖} := by
+    have h := EReal.coe_le_coe_iff.mp
+      ((ha (x, x + 1)).trans_eq (logarithmicEnergyKernel_of_ne V (lt_add_one x).ne))
+    simp only [sub_add_cancel_left, abs_neg, abs_one, Real.log_one, sub_zero] at h
+    rw [mem_ofPred_eq, Real.norm_of_nonneg (by positivity)]
+    rcases le_total a (V x) with hx | hx
+    · linarith [Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_left hx hc),
+        Real.exp_pos (-(β / 2) * V (x + 1))]
+    · linarith [Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_left (by linarith : a ≤ V (x + 1)) hc),
+        Real.exp_pos (-(β / 2) * V x)]
+  exact ((hint.add (hint.comp_add_right 1)).measure_norm_ge_lt_top (Real.exp_pos _)).ne
+    (measure_mono_top (fun x _ ↦ hsum x) Real.volume_univ)
+
+/-- A kernel bounded below and an integrable `exp (-(β / 2) V)` force `β > 0`: the kernel bound
+gives `β ≥ 0`, and at `β = 0` the constant `1` is not Lebesgue integrable. -/
+theorem pos_of_integrable_of_le_logarithmicEnergyKernel {V : ℝ → ℝ} {β a : ℝ}
+    (ha : ∀ z, (a : EReal) ≤ logarithmicEnergyKernel V z)
+    (hint : Integrable fun y ↦ Real.exp (-(β / 2) * V y)) : 0 < β := by
+  refine (nonneg_of_integrable_of_le_logarithmicEnergyKernel ha hint).lt_of_ne' fun hβ ↦ ?_
+  simp only [hβ, zero_div, neg_zero, zero_mul, Real.exp_zero] at hint
+  exact (integrable_const_iff_isFiniteMeasure one_ne_zero).mp hint |>.measure_univ_lt_top.ne
+    Real.volume_univ
 
 /-- An eventual lower bound strictly above two on the ratio of the external potential to
 `log |x|` gives confinement. -/
