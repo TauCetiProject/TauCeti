@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.DirichletCharacter.GaloisOrbitLabel
+public import TauCeti.NumberTheory.DirichletCharacter.Galois.OrbitLabel
 public import TauCeti.NumberTheory.ModularForms.Newforms.Conjugate
 
 /-!
