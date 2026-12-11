@@ -19,23 +19,24 @@ import TauCeti.Data.Nat.Choose.Dvd
 # Extraspecial groups from bilinear forms
 
 The Heisenberg group `E_B` of a bilinear map `B : W × W → C` has elements `(t, w)` and law
-`(t, w) * (s, v) = (t + s + B w v, w + v)`. This file computes its `p`-th powers in characteristic
-`p`, and shows that in characteristic `p` it is an extraspecial `p`-group exactly when `C` has
-order `p`, the skew part `B - Bᵀ` has trivial left radical and `W` is nontrivial. Over `ZMod p`,
-when `W` is finite of dimension `2n`, these are examples of extraspecial groups of order
-`p^{1+2n}`. They are not all of them: for odd `p` the group `E_B` has exponent `p`, so the
-extraspecial groups of exponent `p^2` do not arise in this way.
+`(t, w) * (s, v) = (t + s + B w v, w + v)`. This file shows that, for a prime `p`, it is an
+extraspecial `p`-group exactly when `C` has order `p`, the skew part `B - Bᵀ` has trivial left
+radical and `W` is nontrivial. No characteristic is assumed of the scalars here, so the criterion
+applies to biadditive maps of abelian groups. The file also computes the `p`-th powers of `E_B` in
+characteristic `p`. Over `ZMod p`, when `W` is finite of dimension `2n`, these are examples of
+extraspecial groups of order `p^{1+2n}`. They are not all of them: for odd `p` the group `E_B`
+has exponent `p`, so the extraspecial groups of exponent `p^2` do not arise in this way.
 
 The `n`-th power of `(t, w)` is `(n t + \binom{n}{2} B(w, w), n w)`
 (`TauCeti.HeisenbergGroup.Bilinear.bilinearExtension_pow`). So in characteristic `p` the `p`-th
 power of `(t, w)` is the central element `\binom{p}{2} B(w, w)`: for odd `p` every `p`-th power
 is trivial, while for `p = 2` the square of `(t, w)` is `Q(w)`, where `Q(w) = B(w, w)` is the
 quadratic map of `B`. In characteristic `2` the commutator of `(t, w)` and `(s, v)` is the
-polar form `Q(w + v) - Q(w) - Q(v)`, so `E_B` is the group of the quadratic map `Q`: it is
-extraspecial exactly when `C` has order `2`, the polar form of `Q` has trivial left radical and `W`
-is nontrivial. A quadratic map on a free module is the quadratic map of a bilinear map
-(`QuadraticMap.toBilin`), so this construction applies to the nondegenerate quadratic forms of
-both types over `ZMod 2`.
+polar form `Q(w + v) - Q(w) - Q(v)`, so `E_B` is the group of the quadratic map `Q`. For the
+prime `2` the criterion reads: `E_B` is extraspecial exactly when `C` has order `2`, the polar
+form of `Q` has trivial left radical and `W` is nontrivial. A quadratic map on a free module is
+the quadratic map of a bilinear map (`QuadraticMap.toBilin`), so this construction applies to the
+nondegenerate quadratic forms of both types over `ZMod 2`.
 
 When `B - Bᵀ` has trivial left radical the centre is the kernel of the projection to `W`, so the
 quotient of `E_B` by its centre is `W`
@@ -48,13 +49,14 @@ quotient of `E_B` by its centre is `W`
 * `TauCeti.HeisenbergGroup.Bilinear.bilinearExtension_pow_char_eq_one_of_odd`: in odd
   characteristic `p`, every `p`-th power in `E_B` is trivial.
 * `TauCeti.HeisenbergGroup.Bilinear.isExtraspecial_bilinearExtension_iff`: the criterion for `E_B`
-  to be extraspecial.
+  to be extraspecial, for scalars of any characteristic.
 * `TauCeti.HeisenbergGroup.Bilinear.natCard_bilinearExtension_zmod`: for a finite space `W` over
   `ZMod p`, the group `E_B` has order `p ^ (dim W + 1)`.
 * `TauCeti.HeisenbergGroup.Bilinear.bilinearExtension_sq`,
-  `TauCeti.HeisenbergGroup.Bilinear.bilinearExtension_commutatorElement_eq_inl_polar`,
-  `TauCeti.HeisenbergGroup.Bilinear.isExtraspecial_two_bilinearExtension_iff`: in characteristic
-  `2`, squares, commutators and the extraspecial criterion in terms of the quadratic map of `B`.
+  `TauCeti.HeisenbergGroup.Bilinear.bilinearExtension_commutatorElement_eq_inl_polar`: in
+  characteristic `2`, squares and commutators in terms of the quadratic map of `B`.
+* `TauCeti.HeisenbergGroup.Bilinear.isExtraspecial_two_bilinearExtension_iff`: the extraspecial
+  criterion for the prime `2` in terms of the polar form of the quadratic map of `B`.
 
 ## References
 
@@ -108,9 +110,9 @@ theorem bilinearExtension_sq [CharP R 2] (x : (bilinearFactorSet B).Extension) :
 /-! ### The extraspecial criterion -/
 
 /-- **The Heisenberg group of a bilinear map is extraspecial** for the prime `p`, when the
-coefficients have characteristic `p`, the coefficient group `C` has order `p`, the skew part
-`B - Bᵀ` is left-separating and the space `W` is nontrivial. -/
-theorem isExtraspecial_bilinearExtension {p : ℕ} [Fact p.Prime] [CharP R p] [Nontrivial W]
+coefficient group `C` has order `p`, the skew part `B - Bᵀ` is left-separating and the space `W`
+is nontrivial. No characteristic is assumed of the semiring of scalars. -/
+theorem isExtraspecial_bilinearExtension {p : ℕ} [Fact p.Prime] [Nontrivial W]
     (hC : Nat.card C = p) (hB : (B - B.flip).SeparatingLeft) :
     IsExtraspecial p (bilinearFactorSet B).Extension := by
   have hcenter := bilinearExtension_center_eq_range_iff.2 hB
@@ -118,18 +120,22 @@ theorem isExtraspecial_bilinearExtension {p : ℕ} [Fact p.Prime] [CharP R p] [N
   · rw [hcenter, natCard_range_inl_bilinearFactorSet, hC]
   · rw [hcenter, _root_.commutator_def, commutator_le]
     exact fun x _ y _ ↦ ⟨_, bilinearExtension_commutatorElement_eq_inl.symm⟩
-  · rw [hcenter, bilinearExtension_pow_char p]
-    exact ⟨_, rfl⟩
+  · -- `B (p • w) v` and `B v (p • w)` are multiples of `p`, which vanish as `C` has order `p`.
+    have hp (c : C) : p • c = 0 := hC ▸ card_nsmul_eq_zero'
+    rw [bilinearExtension_mem_center_iff, bilinearExtension_pow]
+    intro v
+    simp [hp]
   · obtain ⟨w, hw⟩ := exists_ne (0 : W)
     have hmem : (⟨1, ofAdd w⟩ : (bilinearFactorSet B).Extension) ∈
         center (bilinearFactorSet B).Extension := htop ▸ mem_top _
     rw [hcenter, FactorSet.mem_range_inl_iff] at hmem
     exact hw (ofAdd_eq_one.1 hmem)
 
-/-- **When the Heisenberg group of a bilinear map is extraspecial.** Over a semiring of prime
-characteristic `p`, the Heisenberg group of `B : W × W → C` is extraspecial exactly when `C` has
-order `p`, the skew part `B - Bᵀ` is left-separating, and `W` is nontrivial. -/
-theorem isExtraspecial_bilinearExtension_iff {p : ℕ} [Fact p.Prime] [CharP R p] :
+/-- **When the Heisenberg group of a bilinear map is extraspecial.** For a prime `p`, the
+Heisenberg group of `B : W × W → C` is extraspecial exactly when `C` has order `p`, the skew part
+`B - Bᵀ` is left-separating, and `W` is nontrivial. No characteristic is assumed of the semiring
+of scalars, so this applies to biadditive maps of abelian groups. -/
+theorem isExtraspecial_bilinearExtension_iff {p : ℕ} [Fact p.Prime] :
     IsExtraspecial p (bilinearFactorSet B).Extension ↔
       Nat.card C = p ∧ (B - B.flip).SeparatingLeft ∧ Nontrivial W := by
   refine ⟨fun h ↦ ?_, fun ⟨hC, hB, _⟩ ↦ isExtraspecial_bilinearExtension hC hB⟩
@@ -174,35 +180,42 @@ theorem natCard_bilinearExtension_zmod {p : ℕ} [Fact p.Prime] {W : Type*} [Add
   rw [natCard_bilinearExtension, Nat.card_zmod, Nat.card_eq_fintype_card,
     Module.card_eq_pow_finrank (K := ZMod p), ZMod.card, pow_succ']
 
-/-! ### Characteristic two: the group of a quadratic map -/
+/-! ### The prime two: the group of a quadratic map -/
 
-section CharTwo
+section QuadraticMap
 
-variable {R : Type*} [CommRing R] [CharP R 2] {W C : Type*} [AddCommGroup W] [Module R W]
+variable {R : Type*} [CommRing R] {W C : Type*} [AddCommGroup W] [Module R W]
   [AddCommGroup C] [Module R C] {B : LinearMap.BilinMap R W C}
 
 /-- **In characteristic `2`, commutators in the Heisenberg group of `B` are the polar form of the
 quadratic map of `B`**: the commutator of `(t, w)` and `(s, v)` is the element
 `Q (w + v) - Q w - Q v` of the coefficient group, for `Q w = B w w`. -/
-theorem bilinearExtension_commutatorElement_eq_inl_polar
+theorem bilinearExtension_commutatorElement_eq_inl_polar [CharP R 2]
     (x y : (bilinearFactorSet B).Extension) :
     ⁅x, y⁆ = FactorSet.inl (bilinearFactorSet B)
       (ofAdd (QuadraticMap.polar B.toQuadraticMap x.right.toAdd y.right.toAdd)) := by
   rw [bilinearExtension_commutatorElement_eq_inl, polar_toQuadraticMap, sub_eq_add_neg,
     neg_eq_self_of_charTwo R]
 
-/-- **The extraspecial `2`-group of a quadratic map.** In characteristic `2`, the Heisenberg group
-of `B : W × W → C`, in which squaring is the quadratic map `Q w = B w w` and commutators are its
-polar form, is extraspecial exactly when `C` has order `2`, the polar form of `Q` is
-left-separating, and `W` is nontrivial. -/
+/-- **The extraspecial `2`-group of a quadratic map.** The Heisenberg group of `B : W × W → C` is
+extraspecial for the prime `2` exactly when `C` has order `2`, the polar form of the quadratic map
+`Q w = B w w` is left-separating, and `W` is nontrivial. No characteristic is assumed of the ring
+of scalars. In characteristic `2`, squaring in this group is `Q` and commutators are its polar
+form. -/
 theorem isExtraspecial_two_bilinearExtension_iff :
     IsExtraspecial 2 (bilinearFactorSet B).Extension ↔
       Nat.card C = 2 ∧ B.toQuadraticMap.polarBilin.SeparatingLeft ∧ Nontrivial W := by
-  -- In characteristic `2` the skew part `B - Bᵀ` is the polar form `B + Bᵀ`.
+  rw [isExtraspecial_bilinearExtension_iff]
+  refine and_congr_right fun hC ↦ ?_
+  -- As `C` has order `2`, the skew part `B - Bᵀ` is the polar form `B + Bᵀ`.
+  have hneg (c : C) : -c = c :=
+    neg_eq_of_add_eq_zero_right (by rw [← two_nsmul, ← hC, card_nsmul_eq_zero'])
   have hpolar : B - B.flip = B.toQuadraticMap.polarBilin := by
-    rw [polarBilin_toQuadraticMap, sub_eq_add_neg, neg_eq_self_of_charTwo R]
-  rw [isExtraspecial_bilinearExtension_iff, hpolar]
+    rw [polarBilin_toQuadraticMap, sub_eq_add_neg]
+    congr 1
+    exact LinearMap.ext₂ fun w v ↦ by simp [hneg]
+  rw [hpolar]
 
-end CharTwo
+end QuadraticMap
 
 end TauCeti.HeisenbergGroup.Bilinear
