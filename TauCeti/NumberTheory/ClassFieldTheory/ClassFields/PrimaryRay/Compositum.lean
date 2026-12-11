@@ -130,6 +130,14 @@ private def galPrimaryRayCompositumToPi :
   MonoidHom.pi fun i ↦ (inclusion (primaryRayClassField_le_primaryRayCompositum 𝔮 p i))
     |>.restrictNormalHomOfNormal _
 
+/-- The `i`-th component of `galPrimaryRayCompositumToPi` is restriction to `K(𝔮 i)`. -/
+private theorem galPrimaryRayCompositumToPi_apply
+    (σ : Gal(primaryRayCompositum 𝔮 p/primaryRayClassField (Modulus.one K) p)) (i : ι) :
+    galPrimaryRayCompositumToPi 𝔮 p σ i =
+      (inclusion (primaryRayClassField_le_primaryRayCompositum 𝔮 p i)).restrictNormalHomOfNormal
+        _ σ := by
+  rw [galPrimaryRayCompositumToPi, MonoidHom.pi_apply]
+
 /-- An automorphism of `K(r)/K(1)` whose restriction to every `K(𝔮 i)` is trivial is trivial,
 since `K(1)` and the `K(𝔮 i)` generate `K(r)`. -/
 private theorem galPrimaryRayCompositumToPi_injective :
@@ -152,7 +160,7 @@ private theorem galPrimaryRayCompositumToPi_injective :
     have h := (inclusion (primaryRayClassField_le_primaryRayCompositum 𝔮 p i))
       |>.restrictNormalHomOfNormal_commutes σ ⟨x, hi⟩
     have hi := congrFun hσ i
-    rw [galPrimaryRayCompositumToPi, MonoidHom.pi_apply, Pi.one_apply] at hi
+    rw [galPrimaryRayCompositumToPi_apply, Pi.one_apply] at hi
     rw [hi, AlgEquiv.one_apply] at h
     exact h.symm
 
@@ -193,9 +201,8 @@ private theorem galPrimaryRayCompositumToPi_surjective [Finite ι]
     exact (AlgEquiv.mem_range_restrictScalarsHom_iff_of_algHom K _ _ _ σ).2 h1
   obtain ⟨σ', hσ'⟩ := hσ
   refine ⟨σ', funext fun i ↦ AlgEquiv.restrictScalars_injective K ?_⟩
-  rw [galPrimaryRayCompositumToPi, MonoidHom.pi_apply,
-    AlgHom.restrictScalars_restrictNormalHomOfNormal, ← AlgEquiv.restrictScalarsHom_apply, hσ',
-    hres (h𝔫 i), hwz, hz]
+  rw [galPrimaryRayCompositumToPi_apply, AlgHom.restrictScalars_restrictNormalHomOfNormal,
+    ← AlgEquiv.restrictScalarsHom_apply, hσ', hres (h𝔫 i), hwz, hz]
 
 variable [Finite ι] (hinf : ∀ i, (𝔮 i).infinitePart = ∅)
   (hcop : Pairwise fun i j ↦ IsCoprime (𝔮 i).finitePart (𝔮 j).finitePart)
@@ -211,6 +218,12 @@ def galPrimaryRayCompositumEquivPi :
     ⟨galPrimaryRayCompositumToPi_injective 𝔮 p,
       galPrimaryRayCompositumToPi_surjective 𝔮 p hinf hcop⟩
 
+/-- `galPrimaryRayCompositumEquivPi` acts as `galPrimaryRayCompositumToPi`. -/
+private theorem galPrimaryRayCompositumEquivPi_apply
+    (σ : Gal(primaryRayCompositum 𝔮 p/primaryRayClassField (Modulus.one K) p)) :
+    galPrimaryRayCompositumEquivPi 𝔮 p hinf hcop σ = galPrimaryRayCompositumToPi 𝔮 p σ :=
+  MulEquiv.ofBijective_apply _ _ σ
+
 /-- Over `K`, the `i`-th component of `galPrimaryRayCompositumEquivPi` is restriction to
 `K(𝔮 i)`. -/
 @[simp]
@@ -218,8 +231,9 @@ theorem restrictScalars_galPrimaryRayCompositumEquivPi_apply
     (σ : Gal(primaryRayCompositum 𝔮 p/primaryRayClassField (Modulus.one K) p)) (i : ι) :
     (galPrimaryRayCompositumEquivPi 𝔮 p hinf hcop σ i).restrictScalars K =
       (inclusion (primaryRayClassField_le_primaryRayCompositum 𝔮 p i)).restrictNormalHom
-        (σ.restrictScalars K) :=
-  AlgHom.restrictScalars_restrictNormalHomOfNormal _ σ
+        (σ.restrictScalars K) := by
+  rw [galPrimaryRayCompositumEquivPi_apply, galPrimaryRayCompositumToPi_apply,
+    AlgHom.restrictScalars_restrictNormalHomOfNormal]
 
 /-- The `i`-th component of `galPrimaryRayCompositumEquivPi σ` acts on `K(𝔮 i)` as `σ` does. -/
 @[simp]
@@ -227,10 +241,10 @@ theorem coe_galPrimaryRayCompositumEquivPi_apply_apply
     (σ : Gal(primaryRayCompositum 𝔮 p/primaryRayClassField (Modulus.one K) p)) (i : ι)
     (x : primaryRayClassField (𝔮 i) p) :
     (galPrimaryRayCompositumEquivPi 𝔮 p hinf hcop σ i x : SeparableClosure K) =
-      σ (inclusion (primaryRayClassField_le_primaryRayCompositum 𝔮 p i) x) :=
-  congrArg Subtype.val
-    (AlgHom.restrictNormalHomOfNormal_commutes
-      (inclusion (primaryRayClassField_le_primaryRayCompositum 𝔮 p i)) σ x)
+      σ (inclusion (primaryRayClassField_le_primaryRayCompositum 𝔮 p i) x) := by
+  rw [galPrimaryRayCompositumEquivPi_apply, galPrimaryRayCompositumToPi_apply,
+    ← coe_inclusion (primaryRayClassField_le_primaryRayCompositum 𝔮 p i),
+    AlgHom.restrictNormalHomOfNormal_commutes]
 
 include hinf hcop in
 omit [Finite ι] in

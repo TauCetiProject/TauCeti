@@ -594,11 +594,10 @@ noncomputable def AlgHom.restrictNormalHomOfNormal (f : M →ₐ[K] F) : Gal(F/Q
 @[simp]
 theorem AlgHom.restrictScalars_restrictNormalHomOfNormal (f : M →ₐ[K] F) (σ : Gal(F/Q)) :
     (f.restrictNormalHomOfNormal Q σ).restrictScalars K =
-      f.restrictNormalHom (σ.restrictScalars K) := by
-  rw [← AlgEquiv.restrictScalarsHom_apply K, AlgHom.restrictNormalHomOfNormal,
-    MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, ← MonoidHom.ofInjective_apply
-      (AlgEquiv.restrictScalarsHom_injective K (S := Q) (A := M)), MulEquiv.apply_symm_apply]
-  simp
+      f.restrictNormalHom (σ.restrictScalars K) :=
+  -- The defining property of `MonoidHom.ofInjective`, applied to the `codRestrict` value.
+  congrArg Subtype.val <| MulEquiv.apply_symm_apply
+    (MonoidHom.ofInjective (AlgEquiv.restrictScalarsHom_injective K (S := Q) (A := M))) _
 
 /-- `f.restrictNormalHomOfNormal Q σ` is intertwined with `σ` by `f`. -/
 @[simp]
