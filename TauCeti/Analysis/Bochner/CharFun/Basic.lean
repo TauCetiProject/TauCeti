@@ -27,6 +27,8 @@ characteristic function at `t` (`TauCeti.integral_cos_inner_eq_re_charFun`). On 
 this reads `∫ x, cos (t * x) ∂μ = Re (charFun μ t)` (`TauCeti.integral_cos_mul_eq_re_charFun`),
 and the integral of `cos (t * (x - v))` is the real part of the characteristic function at `t`
 after rotation by the phase `-t * v` (`TauCeti.integral_cos_mul_sub_eq_re_exp_mul_charFun`).
+Since `cos x ≥ 1 - x ^ 2 / 2`, a measure carried by `[-a, a]` has
+`(1 - (t * a) ^ 2 / 2) * μ(ℝ) ≤ Re (charFun μ t)` (`TauCeti.one_sub_sq_div_two_mul_le_re_charFun`).
 These facts support integral manipulations in characteristic-function formulas and
 positive-definiteness proofs. Since the characteristic function of a nonzero finite measure on
 `ℝ` does not vanish near the origin, such a measure is not invariant under a nontrivial
@@ -161,6 +163,26 @@ theorem integral_cos_mul_sub_eq_re_exp_mul_charFun (v t : ℝ) :
     simp [sub_eq_add_neg]
   rw [hmap, integral_cos_mul_eq_re_charFun t, charFun_map_add_const]
   simp [mul_comm]
+
+omit [IsFiniteMeasure μ] in
+/-- A measure `μ` on `ℝ` carried by `[-a, a]` has
+`(1 - (t * a) ^ 2 / 2) * μ(ℝ) ≤ Re (charFun μ t)`, since `cos x ≥ 1 - x ^ 2 / 2`. For an infinite
+measure both sides are `0`. -/
+theorem one_sub_sq_div_two_mul_le_re_charFun {a : ℝ} (h : ∀ᵐ x ∂μ, |x| ≤ a) (t : ℝ) :
+    (1 - (t * a) ^ 2 / 2) * μ.real Set.univ ≤ (charFun μ t).re := by
+  by_cases hμ : IsFiniteMeasure μ
+  swap
+  · simp [charFun_of_not_isFiniteMeasure hμ, measureReal_def, not_isFiniteMeasure_iff.1 hμ]
+  rw [← integral_cos_mul_eq_re_charFun, mul_comm, ← smul_eq_mul, ← integral_const]
+  refine integral_mono_ae (integrable_const _) (Integrable.of_bound (by fun_prop) 1
+    (ae_of_all _ fun x ↦ by simpa using Real.abs_cos_le_one (t * x))) ?_
+  filter_upwards [h] with x hx
+  have hxa : x ^ 2 ≤ a ^ 2 := by
+    simpa only [sq_abs] using pow_le_pow_left₀ (abs_nonneg x) hx 2
+  have htx : (t * x) ^ 2 ≤ (t * a) ^ 2 := by
+    rw [mul_pow, mul_pow]
+    exact mul_le_mul_of_nonneg_left hxa (sq_nonneg t)
+  linarith [Real.one_sub_sq_div_two_le_cos (x := t * x)]
 
 end Real
 
