@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 public import TauCeti.Algebra.Category.GradedModuleCat.Projective
 public import TauCeti.Algebra.Category.GradedModuleCat.Shift
 public import TauCeti.CategoryTheory.Exact.Projective
+public import TauCeti.Algebra.Category.ModuleCat.Projective.Basic
 public import TauCeti.CategoryTheory.GrothendieckGroup.Laurent.FullSubcategory
 import Mathlib.LinearAlgebra.DirectSum.Finite
 import TauCeti.Algebra.Category.GradedModuleCat.Coproducts.Basic
@@ -332,6 +333,36 @@ theorem isExtensionClosed_gradedFiniteProjectiveModules :
       ((GradedModuleCat.epi_iff_surjective S.g).1 hS.epi_g)
     exact Module.Projective.of_equiv (hex.splitSurjectiveEquiv hf ⟨l, hl⟩).val.symm
 
+/-- In a short exact sequence of graded modules whose middle term has a finitely generated
+projective underlying `A`-module and whose quotient has a projective underlying `A`-module,
+the kernel has a finitely generated projective underlying `A`-module. No decomposition of `𝒜`
+is needed. As in `TauCeti.isExtensionClosed_gradedFiniteProjectiveModules`, the argument splits
+only the underlying module sequence. -/
+theorem gradedFiniteProjectiveModules_prop_X₁ {S : ShortComplex (GradedModuleCat.{uA} 𝒜)}
+    (hS : S.ShortExact) (h₂ : gradedFiniteProjectiveModules 𝒜 S.X₂)
+    (h₃ : Module.Projective A S.X₃) : gradedFiniteProjectiveModules 𝒜 S.X₁ := by
+  obtain ⟨h₂fin, h₂proj⟩ := gradedFiniteProjectiveModules_iff.1 h₂
+  let : Module.Finite A S.X₂ := h₂fin
+  let : Module.Projective A S.X₂ := h₂proj
+  let : Module.Projective A S.X₃ := h₃
+  -- The forgetful functor preserves the underlying module structures.
+  let T := S.map GradedModuleCat.toModuleCat
+  have : Projective T.X₃ := by
+    simpa [T, ShortComplex.map, GradedModuleCat.toModuleCat] using
+      (inferInstance : Projective (ModuleCat.of A S.X₃))
+  have : Module.Finite A T.X₂ := by
+    dsimp [T, ShortComplex.map, GradedModuleCat.toModuleCat]
+    exact h₂fin
+  have : Module.Projective A T.X₂ := by
+    dsimp [T, ShortComplex.map, GradedModuleCat.toModuleCat]
+    exact h₂proj
+  let s := (hS.map_of_exact GradedModuleCat.toModuleCat).splittingOfProjective
+  let r : Retract T.X₁ T.X₂ := ⟨T.f, s.r, s.f_r⟩
+  apply gradedFiniteProjectiveModules_iff.2
+  have hr := And.intro r.moduleFinite r.moduleProjective
+  dsimp [T, ShortComplex.map, GradedModuleCat.toModuleCat] at hr
+  exact hr
+
 instance : (gradedFiniteModules 𝒜).IsClosedUnderBinaryProducts :=
   (isExtensionClosed_gradedFiniteModules (𝒜 := 𝒜)).isClosedUnderBinaryProducts
 
@@ -444,6 +475,16 @@ theorem gradedFiniteModulesExactStructure_conflation_iff
       (S.map (gradedFiniteModules 𝒜).ι).ShortExact := by
   rw [gradedFiniteModulesExactStructure, GradedExactStructure.fullSubcategory_conflation_iff,
     GradedExactStructure.abelian_toExactStructure, ExactStructure.abelian_conflation]
+
+/-- The objects with finite projective underlying module are extension closed inside the exact
+category of finite graded modules, for arbitrary algebra grading data. -/
+theorem isExtensionClosed_gradedFiniteProjectiveModules_in_finiteModules :
+    (gradedFiniteModulesExactStructure 𝒜).toExactStructure.IsExtensionClosed
+      ((gradedFiniteProjectiveModules 𝒜).inverseImage (gradedFiniteModules 𝒜).ι) :=
+  isExtensionClosed_gradedFiniteProjectiveModules_gradedAbelian.inverseImage
+    (GradedConflationExact.ι (gradedModuleCanonicalExactStructure 𝒜) (gradedFiniteModules 𝒜)
+      isExtensionClosed_gradedFiniteModules_gradedAbelian
+      gradedFiniteModules_gradedAbelian_shift).isConflationExact
 
 /-- The conflations of finite graded modules with projective underlying module are the short
 exact sequences of graded modules whose three terms are of this kind. -/
