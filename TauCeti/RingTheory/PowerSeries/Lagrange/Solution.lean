@@ -175,12 +175,13 @@ theorem map_lagrangeSolution {S : Type*} [CommRing S] (g : R →+* S) (φ : R⟦
     (map_subst (h := g) (.of_constantCoeff_zero' (constantCoeff_lagrangeSolution φ)) φ))
 
 /-- If `φ * ψ = 1`, the Lagrange solution is the compositional inverse of `X * ψ`. -/
-theorem lagrangeSolution_eq_substInvOfIsUnit {φ ψ : R⟦X⟧} (h : φ * ψ = 1)
-    (hu : IsUnit (coeff 1 (X * ψ))) :
-    lagrangeSolution φ = substInvOfIsUnit (X * ψ) hu := by
+theorem lagrangeSolution_eq_substInvOfIsUnit {φ ψ : R⟦X⟧} (h : φ * ψ = 1) :
+    lagrangeSolution φ = substInvOfIsUnit (X * ψ) (by
+      simpa only [coeff_succ_X_mul, coeff_zero_eq_constantCoeff_apply] using
+        isUnit_constantCoeff ψ (.of_mul_eq_one_right φ h)) := by
   have hs : HasSubst (lagrangeSolution φ) :=
     .of_constantCoeff_zero' (constantCoeff_lagrangeSolution φ)
-  apply eq_substInvOfIsUnit_of_subst_eq_X (X * ψ) (by simp) hu hs
+  apply eq_substInvOfIsUnit_of_subst_eq_X (X * ψ) (by simp) _ hs
   rw [subst_mul hs, subst_X hs]
   conv_lhs => lhs; rw [lagrangeSolution_eq]
   rw [mul_assoc, ← subst_mul hs, h, subst_one, mul_one]
