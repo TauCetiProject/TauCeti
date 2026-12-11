@@ -58,6 +58,8 @@ bundle along such a morphism is
   `f.appTop`, and linear over `R` when `f` is a morphism over `Spec R`.
 * `AlgebraicGeometry.Scheme.Hom.IsSectionLift.injective`: a lift along a quasi-compact
   scheme-theoretically dominant morphism, from an invertible sheaf, is injective.
+* `AlgebraicGeometry.Scheme.Hom.IsSectionLift.apply_eq_appLE_smul`: if `f` maps into an open `U`
+  on which `t = r • s` for a function `r` on `U`, then `Φ t` is `Φ s` times the pull-back of `r`.
 * `AlgebraicGeometry.Scheme.Hom.IsSectionLift.exists_units_eq_smul`,
   `AlgebraicGeometry.Scheme.Hom.IsSectionLift.isSectionLift_iff_exists_units_eq_smul`,
   `AlgebraicGeometry.Scheme.Hom.IsSectionLift.exists_eq_base_smul`: two lifts to an invertible
@@ -243,6 +245,19 @@ theorem injective [QuasiCompact f] [IsSchemeTheoreticallyDominant f]
   have h := (ConcreteCategory.bijective_of_isIso (e.hom.app ⊤)).1 hst
   rw [pullbackSectionsLE_top, pullbackSectionsLE_top] at h
   exact f.pullbackSections_injective_of_isSchemeTheoreticallyDominant M ⊤ h
+
+/-- **A lift is semilinear over the functions on an open through which the morphism factors.**
+Let `Φ` be a lift of `f`, and let `U` be an open of `X` whose preimage under `f` is all of `X'`. If
+two global sections `s` and `t` of `M` satisfy `t = r • s` on `U` for a function `r` on `U`, then
+`Φ t` is `Φ s` multiplied by the pull-back of `r` along `f`. -/
+theorem apply_eq_appLE_smul (hΦ : f.IsSectionLift M M' Φ) {U : X.Opens} (hU : ⊤ ≤ f ⁻¹ᵁ U)
+    {r : Γ(X, U)} {s t : Γ(M, ⊤)}
+    (h : M.presheaf.map (homOfLE (le_top : U ≤ ⊤)).op t =
+      r • M.presheaf.map (homOfLE (le_top : U ≤ ⊤)).op s) :
+    Φ t = f.appLE U ⊤ hU r • Φ s := by
+  obtain ⟨e, he⟩ := hΦ
+  have hres := f.pullbackSectionsLE_map M ⊤ ⊤ f.preimage_top.ge (homOfLE le_top : U ⟶ ⊤) hU
+  rw [he, he, ← hres t, ← hres s, h, map_smulₛₗ, Scheme.Modules.Hom.app_smul]
 
 /-- A lift of a morphism multiplied by a unit global function of the source is a lift. -/
 theorem units_smul (hΦ : f.IsSectionLift M M' Φ) (u : Γ(X', ⊤)ˣ) :
