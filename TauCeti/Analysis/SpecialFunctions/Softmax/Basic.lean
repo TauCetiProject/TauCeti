@@ -33,6 +33,8 @@ structure of that derivative.
 * `TauCeti.hasFDerivAt_softmax`: the derivative of `softmax` at `z` is the matrix
   `softmaxJacobian (softmax z)`, that is `∂ softmax(z)_i / ∂ z_j = p_i (δ_ij - p_j)` with
   `p = softmax z`.
+* `TauCeti.sum_abs_softmaxJacobian_apply`: for a probability vector `p`, row `i` of
+  `softmaxJacobian p` has absolute sum `2 p_i (1 - p_i)`.
 * `TauCeti.ker_toLin'_softmaxJacobian_softmax`,
   `TauCeti.mem_range_toLin'_softmaxJacobian_softmax_iff`,
   `TauCeti.rank_softmaxJacobian_softmax`: the Jacobian has kernel the constant vectors, range the
@@ -116,6 +118,24 @@ theorem softmaxJacobian_apply (p : ι → ℝ) (i j : ι) :
     softmaxJacobian p i j = p i * ((if i = j then 1 else 0) - p j) := by
   rw [softmaxJacobian_def, Matrix.sub_apply, diagonal_apply, vecMulVec_apply, mul_sub, mul_ite,
     mul_one, mul_zero]
+
+/-- For a probability vector `p`, the absolute values of the entries in row `i` of the softmax
+Jacobian `diagonal p - vecMulVec p p` sum to `2 p_i (1 - p_i)`. -/
+theorem sum_abs_softmaxJacobian_apply {p : ι → ℝ} (hp : ∀ i, 0 ≤ p i) (hp1 : ∑ i, p i = 1)
+    (i : ι) : ∑ j, |softmaxJacobian p i j| = 2 * p i * (1 - p i) := by
+  have hpi : p i ≤ 1 := hp1 ▸ Finset.single_le_sum (fun j _ ↦ hp j) (Finset.mem_univ i)
+  -- `|δ_ij - p_j| = p_j + δ_ij (1 - 2 p_j)` in both cases `j = i` and `j ≠ i`.
+  have hrow (j : ι) : |softmaxJacobian p i j| =
+      p i * (p j + if i = j then 1 - 2 * p j else 0) := by
+    rw [softmaxJacobian_apply, abs_mul, abs_of_nonneg (hp i)]
+    split_ifs with h
+    · subst h
+      rw [abs_of_nonneg (sub_nonneg.2 hpi)]
+      ring
+    · rw [zero_sub, abs_neg, abs_of_nonneg (hp j), add_zero]
+  simp only [hrow, ← Finset.mul_sum, Finset.sum_add_distrib, hp1, Finset.sum_ite_eq,
+    Finset.mem_univ, ite_true]
+  ring
 
 /-- The softmax Jacobian acts by `(J v)_i = p_i (v_i - p ⬝ᵥ v)`. -/
 theorem softmaxJacobian_mulVec (p v : ι → ℝ) :

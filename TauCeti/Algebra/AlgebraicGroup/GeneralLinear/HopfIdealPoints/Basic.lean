@@ -37,6 +37,9 @@ vanishing on the Hopf ideal and is functorial in the value algebra.
   value algebra.
 * `TauCeti.GeneralLinear.mapHopfIdealPointsSubgroup_injective`: an injective homomorphism of
   value algebras induces an injective map of point subgroups.
+* `TauCeti.GeneralLinear.map_hopfIdealPointsSubgroup_eq_inf_range_of_injective`: along an
+  injective homomorphism of value algebras, the image of the points over the source is the
+  points over the target whose matrices come from the source.
 * `TauCeti.GeneralLinear.map_hopfIdealPointsSubgroup_subalgebra`: the points valued in a
   subalgebra are the ambient points that descend to it.
 * `TauCeti.GeneralLinear.mapHopfIdealPointsSubgroupCongr`: that functoriality read through
@@ -216,26 +219,37 @@ theorem mapHopfIdealPointsSubgroup_injective
     (Matrix.GeneralLinearGroup.map_injective (n := Fin n) (f := (φ : A →+* B)) hφ ?_)
   rw [← coe_mapHopfIdealPointsSubgroup, ← coe_mapHopfIdealPointsSubgroup, h]
 
+/-- **The matrix points over a smaller value algebra, read in a larger one.** Along an injective
+homomorphism `φ : A →ₐ[R] B` of value algebras, the image of the `A`-valued points is exactly the
+`B`-valued points that are entrywise images of invertible matrices over `A`: such a matrix kills
+the Hopf ideal over `A` as soon as its image does over `B`, because `φ` is injective. -/
+theorem map_hopfIdealPointsSubgroup_eq_inf_range_of_injective
+    (I : HopfIdeal R (coordinateHopfAlgebra R n)) {φ : A →ₐ[R] B} (hφ : Function.Injective φ) :
+    (hopfIdealPointsSubgroup n I A).map (Matrix.GeneralLinearGroup.map (φ : A →+* B)) =
+      hopfIdealPointsSubgroup n I B ⊓
+        (Matrix.GeneralLinearGroup.map (n := Fin n) (φ : A →+* B)).range := by
+  refine le_antisymm ?_ ?_
+  · rintro _ ⟨g, hg, rfl⟩
+    exact Subgroup.mem_inf.mpr ⟨map_mem_hopfIdealPointsSubgroup n I φ hg, ⟨g, rfl⟩⟩
+  · rintro g hg
+    obtain ⟨hgI, g₀, rfl⟩ := Subgroup.mem_inf.mp hg
+    refine ⟨g₀, (mem_hopfIdealPointsSubgroup_iff n I A g₀).mpr fun x hx => hφ ?_, rfl⟩
+    have h0 := (mem_hopfIdealPointsSubgroup_iff n I B _).mp hgI x hx
+    rw [← mapValue_pointsMulEquiv_symm_apply, AlgHom.mapValue_apply, ofConv_toConv,
+      AlgHom.comp_apply] at h0
+    rw [h0, map_zero]
+
 /-- **The matrix points valued in a subalgebra, read in the ambient general linear group.** They
 are exactly the `A`-valued points that are entrywise images of invertible matrices over the
-subalgebra: such a matrix kills the Hopf ideal over the subalgebra as soon as its image does over
-`A`, because the inclusion is injective. -/
+subalgebra. This is `TauCeti.GeneralLinear.map_hopfIdealPointsSubgroup_eq_inf_range_of_injective`
+for the inclusion of the subalgebra. -/
 theorem map_hopfIdealPointsSubgroup_subalgebra
     (I : HopfIdeal R (coordinateHopfAlgebra R n)) (S : Subalgebra R A) :
     (hopfIdealPointsSubgroup n I ↥S).map
         (Matrix.GeneralLinearGroup.map (S.val : ↥S →+* A)) =
       hopfIdealPointsSubgroup n I A ⊓
-        (Matrix.GeneralLinearGroup.map (n := Fin n) (S.val : ↥S →+* A)).range := by
-  refine le_antisymm ?_ ?_
-  · rintro _ ⟨g, hg, rfl⟩
-    exact Subgroup.mem_inf.mpr ⟨map_mem_hopfIdealPointsSubgroup n I S.val hg, ⟨g, rfl⟩⟩
-  · rintro g hg
-    obtain ⟨hgI, g₀, rfl⟩ := Subgroup.mem_inf.mp hg
-    refine ⟨g₀, (mem_hopfIdealPointsSubgroup_iff n I ↥S g₀).mpr fun x hx => ?_, rfl⟩
-    have h0 := (mem_hopfIdealPointsSubgroup_iff n I A _).mp hgI x hx
-    rw [← mapValue_pointsMulEquiv_symm_apply, AlgHom.mapValue_apply, ofConv_toConv,
-      AlgHom.comp_apply] at h0
-    exact Subtype.ext h0
+        (Matrix.GeneralLinearGroup.map (n := Fin n) (S.val : ↥S →+* A)).range :=
+  map_hopfIdealPointsSubgroup_eq_inf_range_of_injective n I Subtype.val_injective
 
 /-! ### Transport along a presentation of the point subgroup
 
