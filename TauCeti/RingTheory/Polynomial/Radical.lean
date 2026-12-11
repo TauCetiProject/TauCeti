@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Polynomial.Splits
 public import Mathlib.FieldTheory.Perfect
 public import Mathlib.RingTheory.Radical.Basic
 
@@ -30,6 +31,8 @@ occurring once; for `f = 0`, `radical 0 = 1`.
   `radical f` is squarefree in `R[X]`; squarefreeness passes to `K[X]` by
   `Squarefree.map_localization_map`, becomes separability over `K` by
   `PerfectField.separable_iff_squarefree`, and then maps along `K → L`.
+* `Polynomial.Splits.natDegree_radical_eq_card_roots_toFinset`: over a field, if `q` splits then
+  the degree of `radical q` is the number of distinct roots of `q`.
 -/
 
 public section
@@ -75,5 +78,21 @@ theorem separable_map_radical {R : Type*} [CommRing R] [NormalizationMonoid R]
       squarefree_radical.map_localization_map (nonZeroDivisors R)
   have h := hK.map (f := algebraMap K L)
   rwa [Polynomial.map_map, ← IsScalarTower.algebraMap_eq] at h
+
+/-- Over a field, if `q` splits, the degree of the radical of `q` is the number of distinct roots
+of `q`. -/
+theorem Splits.natDegree_radical_eq_card_roots_toFinset {K : Type*} [Field K] [DecidableEq K]
+    {q : K[X]} (hq : q.Splits) : (radical q).natDegree = q.roots.toFinset.card := by
+  rcases eq_or_ne q 0 with rfl | hq0
+  · simp
+  -- the radical is squarefree, so its roots are simple
+  have hnd : (radical q).roots.Nodup := Multiset.nodup_iff_count_le_one.2 fun x ↦ by
+    by_contra! h
+    rw [count_roots, ← Nat.succ_le_iff, le_rootMultiplicity_iff radical_ne_zero, pow_two] at h
+    exact not_isUnit_X_sub_C x (squarefree_radical _ h)
+  have h := roots_toFinset_map_radical q (RingHom.id K)
+  rw [Polynomial.map_id, Polynomial.map_id] at h
+  rw [← h, Multiset.toFinset_card_of_nodup hnd,
+    ← (hq.of_dvd hq0 radical_dvd_self).natDegree_eq_card_roots]
 
 end Polynomial

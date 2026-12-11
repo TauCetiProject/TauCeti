@@ -8,6 +8,7 @@ module
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.RingTheory.Polynomial.Radical
 import Mathlib.NumberTheory.FLT.Polynomial
+import TauCeti.RingTheory.Polynomial.Radical
 
 /-!
 # The Mason–Stothers theorem with distinct roots, and Davenport's inequality
@@ -25,8 +26,8 @@ Let `F` be a field and `K` an algebraically closed field containing `F`. For `p 
 
 Mathlib's `Polynomial.abc` is the bound with the degree of the radical in place of `n₀(abc)`;
 over an algebraically closed field the two agree
-(`Polynomial.natDegree_radical_eq_card_roots_toFinset`), and over an imperfect field the degree
-of the radical can exceed `n₀`, so the statement here is the sharper form. Mathlib's
+(`Polynomial.Splits.natDegree_radical_eq_card_roots_toFinset`), and over an imperfect field the
+degree of the radical can exceed `n₀`, so the statement here is the sharper form. Mathlib's
 `Polynomial.flt` is Fermat's equation for nonzero entries. In Davenport's inequality the case
 `f' = g' = 0` of positive characteristic `p` is reduced to smaller degree by writing `f` and `g`
 as polynomials in `X^p`.
@@ -56,31 +57,25 @@ namespace Polynomial
 
 variable {F : Type*} [Field F]
 
-/-- Over an algebraically closed field, the degree of the radical of `q` is the number of
-distinct roots of `q`. -/
-theorem natDegree_radical_eq_card_roots_toFinset {K : Type*} [Field K] [IsAlgClosed K]
-    [DecidableEq K] (q : K[X]) : (radical q).natDegree = q.roots.toFinset.card := by
-  rcases eq_or_ne q 0 with rfl | hq
-  · simp
-  have hmem : ∀ p, p ∈ primeFactors q ↔ Irreducible p ∧ p.Monic ∧ p ∣ q := fun p ↦ by
-    rw [mem_primeFactors, Polynomial.mem_normalizedFactors_iff hq]
-  have hdeg : ∀ p ∈ primeFactors q, p.natDegree = 1 := fun p hp ↦
-    natDegree_eq_of_degree_eq_some (IsAlgClosed.degree_eq_one_of_irreducible K ((hmem p).mp hp).1)
-  rw [radical, natDegree_prod_of_monic _ id fun p hp ↦ ((hmem p).mp hp).2.1,
-    Finset.sum_congr rfl fun p hp ↦ (by rw [id, hdeg p hp] : (id p).natDegree = 1),
-    Finset.sum_const, smul_eq_mul, mul_one]
-  symm
-  refine Finset.card_nbij' (fun r ↦ X - C r) (fun p ↦ -p.coeff 0) (fun r hr ↦ ?_) (fun p hp ↦ ?_)
-    (fun r _ ↦ by simp) (fun p hp ↦ ?_)
-  · rw [Finset.mem_coe, Multiset.mem_toFinset, mem_roots hq] at hr
-    exact (hmem _).mpr ⟨irreducible_X_sub_C r, monic_X_sub_C r, dvd_iff_isRoot.mpr hr⟩
-  · obtain ⟨-, hm, hdvd⟩ := (hmem p).mp hp
-    rw [hm.eq_X_add_C (hdeg p hp), ← sub_neg_eq_add, ← map_neg C] at hdvd
-    rw [Finset.mem_coe, Multiset.mem_toFinset, mem_roots hq]
-    exact dvd_iff_isRoot.mp hdvd
-  · have := ((hmem p).mp hp).2.1.eq_X_add_C (hdeg p hp)
-    simp only [map_neg, sub_neg_eq_add]
-    exact this.symm
+/-- If `x + y + z = 0` with `x` and `y` coprime, then whenever one of `x`, `y`, `z` is zero the
+other two are units. -/
+private theorem isUnit_of_add_add_eq_zero {R : Type*} [CommRing R] {x y z : R}
+    (hxy : IsCoprime x y) (h : x + y + z = 0) :
+    (x = 0 → IsUnit y ∧ IsUnit z) ∧ (y = 0 → IsUnit x ∧ IsUnit z) ∧
+      (z = 0 → IsUnit x ∧ IsUnit y) := by
+  refine ⟨fun hx ↦ ?_, fun hy ↦ ?_, fun hz ↦ ?_⟩
+  · subst hx
+    have hy := isCoprime_zero_left.mp hxy
+    rw [zero_add, add_eq_zero_iff_eq_neg'] at h
+    exact ⟨hy, h ▸ hy.neg⟩
+  · subst hy
+    have hx := isCoprime_zero_right.mp hxy
+    rw [add_zero, add_eq_zero_iff_eq_neg'] at h
+    exact ⟨hx, h ▸ hx.neg⟩
+  · rw [hz, add_zero, add_eq_zero_iff_eq_neg] at h
+    subst h
+    have hy := hxy.isUnit_of_dvd' (dvd_neg.mpr dvd_rfl) dvd_rfl
+    exact ⟨by simpa using hy.neg, hy⟩
 
 /-- **Mason–Stothers theorem.** Let `a, b, c` be polynomials over a field `F` with
 `a + b + c = 0`, `a` and `b` coprime, and `a', b', c'` not all zero. Then
@@ -92,25 +87,13 @@ theorem mason_stothers (K : Type*) [Field K] [IsAlgClosed K] [Algebra F K] {a b 
     (hder : derivative a ≠ 0 ∨ derivative b ≠ 0 ∨ derivative c ≠ 0) :
     max a.natDegree (max b.natDegree c.natDegree) + 1 ≤ ((a * b * c).rootSet K).ncard := by
   classical
-  have ha : a ≠ 0 := fun h ↦ by
-    subst h
-    have hb := isCoprime_zero_left.mp hab
-    obtain ⟨x, rfl⟩ := Polynomial.isUnit_iff.mp hb |>.imp fun x hx ↦ hx.2.symm
-    rw [zero_add, add_eq_zero_iff_eq_neg'] at habc
-    simp [habc] at hder
-  have hb : b ≠ 0 := fun h ↦ by
-    subst h
-    obtain ⟨x, rfl⟩ := Polynomial.isUnit_iff.mp (isCoprime_zero_right.mp hab) |>.imp
-      fun x hx ↦ hx.2.symm
-    rw [add_zero, add_eq_zero_iff_eq_neg'] at habc
-    simp [habc] at hder
-  have hc : c ≠ 0 := fun h ↦ by
-    subst h
-    rw [add_zero, add_eq_zero_iff_eq_neg] at habc
-    subst habc
-    obtain ⟨x, rfl⟩ := Polynomial.isUnit_iff.mp (hab.isUnit_of_dvd' (dvd_neg.mpr dvd_rfl)
-      dvd_rfl) |>.imp fun x hx ↦ hx.2.symm
-    simp at hder
+  -- if one of `a, b, c` vanished, the other two would be units, with zero derivatives
+  have hu := isUnit_of_add_add_eq_zero hab habc
+  have hd {p : F[X]} (hp : IsUnit p) : derivative p = 0 :=
+    derivative_of_natDegree_zero (natDegree_eq_zero_of_isUnit hp)
+  have ha : a ≠ 0 := fun h ↦ by simp [h, hd (hu.1 h).1, hd (hu.1 h).2] at hder
+  have hb : b ≠ 0 := fun h ↦ by simp [h, hd (hu.2.1 h).1, hd (hu.2.1 h).2] at hder
+  have hc : c ≠ 0 := fun h ↦ by simp [h, hd (hu.2.2 h).1, hd (hu.2.2 h).2] at hder
   have hinj := (algebraMap F K).injective
   have hsum : a.map (algebraMap F K) + b.map (algebraMap F K) + c.map (algebraMap F K) = 0 := by
     rw [← Polynomial.map_add, ← Polynomial.map_add, habc, Polynomial.map_zero]
@@ -118,7 +101,8 @@ theorem mason_stothers (K : Type*) [Field K] [IsAlgClosed K] [Algebra F K] {a b 
     ((Polynomial.map_ne_zero_iff hinj).mpr hb) ((Polynomial.map_ne_zero_iff hinj).mpr hc)
     (hab.map (mapRingHom (algebraMap F K))) hsum
   simp only [derivative_map, Polynomial.map_eq_zero_iff hinj, natDegree_map] at key
-  rw [rootSet_def, Set.ncard_coe_finset, aroots_def, ← natDegree_radical_eq_card_roots_toFinset,
+  rw [rootSet_def, Set.ncard_coe_finset, aroots_def,
+    ← Splits.natDegree_radical_eq_card_roots_toFinset (IsAlgClosed.splits _),
     Polynomial.map_mul, Polynomial.map_mul]
   rcases key with ⟨h1, h2, h3⟩ | ⟨h1, h2, h3⟩
   · omega
@@ -135,31 +119,24 @@ theorem fermat_le_two {u v w : F[X]} {n : ℕ} (chn : (n : F) ≠ 0) (huv : IsCo
   classical
   by_contra! hn
   have hn0 : n ≠ 0 := by omega
-  have hunit : ∀ {p : F[X]}, IsUnit p → p.natDegree = 0 := natDegree_eq_zero_of_isUnit
+  -- if one of `u, v, w` vanished, the other two would be units, of degree `0`
+  have hu' := isUnit_of_add_add_eq_zero (huv.pow (m := n) (n := n))
+    (by rw [h, add_neg_cancel] : u ^ n + v ^ n + -w ^ n = 0)
+  have hdeg {p : F[X]} (hp : IsUnit (p ^ n)) : p.natDegree = 0 :=
+    natDegree_eq_zero_of_isUnit ((isUnit_pow_iff hn0).mp hp)
+  have hdeg' {p : F[X]} (hp : IsUnit (-p ^ n)) : p.natDegree = 0 := hdeg (by simpa using hp.neg)
   rcases eq_or_ne u 0 with rfl | hu
-  · have hv := isCoprime_zero_left.mp huv
-    rw [zero_pow hn0, zero_add] at h
-    have hw : IsUnit w := (isUnit_pow_iff hn0).mp (h ▸ hv.pow n)
-    simp [hunit hv, hunit hw] at hconst
+  · simp [hdeg (hu'.1 (zero_pow hn0)).1, hdeg' (hu'.1 (zero_pow hn0)).2] at hconst
   rcases eq_or_ne v 0 with rfl | hv
-  · have hu' := isCoprime_zero_right.mp huv
-    rw [zero_pow hn0, add_zero] at h
-    have hw : IsUnit w := (isUnit_pow_iff hn0).mp (h ▸ hu'.pow n)
-    simp [hunit hu', hunit hw] at hconst
+  · simp [hdeg (hu'.2.1 (zero_pow hn0)).1, hdeg' (hu'.2.1 (zero_pow hn0)).2] at hconst
   rcases eq_or_ne w 0 with rfl | hw
-  · rw [zero_pow hn0, add_eq_zero_iff_eq_neg] at h
-    have hcop := huv.pow (m := n) (n := n)
-    have hu' : IsUnit u := (isUnit_pow_iff hn0).mp
-      (hcop.isUnit_of_dvd' dvd_rfl ⟨-1, by rw [h]; ring⟩)
-    have hv' : IsUnit v := (isUnit_pow_iff hn0).mp
-      (hcop.isUnit_of_dvd' ⟨-1, by rw [h]; ring⟩ dvd_rfl)
-    simp [hunit hu', hunit hv'] at hconst
+  · have h0 : -(0 : F[X]) ^ n = 0 := by rw [zero_pow hn0, neg_zero]
+    simp [hdeg (hu'.2.2 h0).1, hdeg (hu'.2.2 h0).2] at hconst
   obtain ⟨h1, h2, h3⟩ := Polynomial.flt hn chn hu hv hw huv h
   omega
 
-/-- Davenport's inequality for coprime `f, g` holds unless `f' = g' = 0`, if `2` and `3` are
-nonzero in `F`: when `3 deg f = 2 deg g`, the bound of Mason–Stothers for
-`f³ - g² - (f³ - g²) = 0` gives `3 deg f + 1 ≤ deg f + deg g + deg (f³ - g²)`. -/
+/-- If `2` and `3` are nonzero in `F` and `f, g` are coprime, then
+`deg f + 2 ≤ 2 deg(f³ - g²)` or `f' = g' = 0`. -/
 theorem davenport_or_derivative_eq_zero (h2 : (2 : F) ≠ 0) (h3 : (3 : F) ≠ 0)
     {f g : F[X]} (hfg : IsCoprime f g) :
     f.natDegree + 2 ≤ 2 * (f ^ 3 - g ^ 2).natDegree ∨
@@ -190,8 +167,10 @@ theorem davenport_or_derivative_eq_zero (h2 : (2 : F) ≠ 0) (h3 : (3 : F) ≠ 0
       (hh ▸ dvd_pow_self f three_ne_zero)
     have := natDegree_eq_zero_of_isUnit hu
     omega
+  -- when `3 deg f = 2 deg g`, the bound of Mason–Stothers for `f³ - g² - (f³ - g²) = 0` gives
+  -- `3 deg f + 1 ≤ deg f + deg g + deg (f³ - g²)`
   refine (Polynomial.abc (pow_ne_zero 3 hf0) (neg_ne_zero.mpr (pow_ne_zero 2 hg0))
-    (neg_ne_zero.mpr hh0) (hfg.pow.neg_right) (by rw [hh]; ring)).imp (fun ⟨_, _, _⟩ ↦ ?_)
+    (neg_ne_zero.mpr hh0) (hfg.pow.neg_right) (by rw [hh]; ring)).imp (fun ⟨hA, _, _⟩ ↦ ?_)
     fun ⟨h1, h2', _⟩ ↦ ?_
   · have hdvd : radical (f ^ 3 * -g ^ 2 * -h) ∣ f * g * h := by
       refine radical_mul_dvd.trans (mul_dvd_mul (radical_mul_dvd.trans (mul_dvd_mul ?_ ?_))
@@ -202,6 +181,7 @@ theorem davenport_or_derivative_eq_zero (h2 : (2 : F) ≠ 0) (h3 : (3 : F) ≠ 0
         exact radical_dvd_self
     have hle := natDegree_le_of_dvd hdvd (mul_ne_zero (mul_ne_zero hf0 hg0) hh0)
     rw [natDegree_mul (mul_ne_zero hf0 hg0) hh0, natDegree_mul hf0 hg0] at hle
+    have := hA.trans hle
     omega
   · rw [derivative_neg, neg_eq_zero] at h2'
     exact ⟨(derivative_pow_eq_zero (n := 3) (by exact_mod_cast h3)).mp h1,
@@ -210,9 +190,8 @@ theorem davenport_or_derivative_eq_zero (h2 : (2 : F) ≠ 0) (h3 : (3 : F) ≠ 0
 /-- **Davenport's inequality.** If `2` and `3` are nonzero in `F` (for instance in
 characteristic `0`) and `f` and `g` are coprime and not both constant, then
 `deg f + 2 ≤ 2 deg(f³ - g²)`. Both hypotheses on `F` are needed: in characteristic `2`,
-`(X²)³ - (X³ + 1)² = 1`, and in characteristic `3`, `(X² + 1)³ - (X³)² = 1`. In positive
-characteristic the case `f' = g' = 0` is reduced to smaller degree by writing `f` and `g` as
-polynomials in `X^p` (Lang, p. 195; Prasolov, Theorem 4.3.2, p. 155). -/
+`(X²)³ - (X³ + 1)² = 1`, and in characteristic `3`, `(X² + 1)³ - (X³)² = 1`. (Lang, p. 195;
+Prasolov, Theorem 4.3.2, p. 155.) -/
 theorem davenport (h2 : (2 : F) ≠ 0) (h3 : (3 : F) ≠ 0) {f g : F[X]} (hfg : IsCoprime f g)
     (hdeg : 0 < f.natDegree ∨ 0 < g.natDegree) :
     f.natDegree + 2 ≤ 2 * (f ^ 3 - g ^ 2).natDegree := by
