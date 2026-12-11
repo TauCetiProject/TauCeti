@@ -5,21 +5,21 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.FieldTheory.Finite.PrimitivePolynomial
+public import TauCeti.FieldTheory.Finite.PrimitivePolynomial.Basic
 public import TauCeti.RingTheory.Polynomial.Order
+import TauCeti.RingTheory.AdjoinRoot.Card
 import TauCeti.RingTheory.Finite.Order
 
 /-!
 # Primitive polynomials and maximal order
 
-A monic polynomial over a finite field is primitive if and only if its order is one less
-than the size of the quotient ring. Equivalently, in an extension of the same degree,
-it is the minimal polynomial of a generator of the multiplicative group.
+Over a finite field with `q` elements, primitivity is equivalent to monicity, a nonzero
+constant term and order `q ^ f.natDegree - 1`. At this order the powers of the quotient root
+cover every nonzero residue class, so the quotient is a field.
 
 ## References
 
-* R. Lidl and H. Niederreiter, *Finite Fields*, 2nd ed., 1997, Definition 3.15 and
-  Theorem 3.16, p. 89.
+* R. Lidl and H. Niederreiter, *Finite Fields*, 2nd ed., 1997, Theorem 3.16, p. 89.
 -/
 
 public section
@@ -28,33 +28,19 @@ namespace Polynomial
 
 variable {K : Type*} [Field K] {f : K[X]}
 
-/-- A polynomial over a finite field is primitive precisely when it is monic and has
-the largest possible order in its degree. This already implies irreducibility. -/
+/-- A polynomial over a finite field of size `q` is primitive precisely when it is monic,
+its constant coefficient is nonzero, and its order is `q ^ f.natDegree - 1`.
+These conditions already imply irreducibility. -/
 theorem isPrimitivePolynomial_iff_order_eq [Finite K] :
-    f.IsPrimitivePolynomial ↔ f.Monic ∧ f.order = Nat.card K ^ f.natDegree - 1 := by
-  rw [isPrimitivePolynomial_iff, order_eq_orderOf_root]
-  refine and_congr_right fun hf ↦ ⟨And.right, fun ho ↦ ⟨?_, ho⟩⟩
-  rw [← AdjoinRoot.isField_iff_irreducible]
-  apply isField_of_orderOf_add_one_eq_natCard (x := AdjoinRoot.root f)
-  rw [ho, Nat.sub_add_cancel (pow_pos Nat.card_pos _),
-    Nat.card_congr (AdjoinRoot.powerBasis' hf).basis.equivFun.toEquiv, Nat.card_fun,
-    Nat.card_fin, AdjoinRoot.powerBasis'_dim]
-
-/-- In an extension of degree equal to the polynomial's degree, primitivity is equivalent
-to being the minimal polynomial of a generator of the multiplicative group. -/
-theorem isPrimitivePolynomial_iff_exists_minpoly_eq (L : Type*) [Field L] [Algebra K L]
-    [Finite L] (h : Module.finrank K L = f.natDegree) :
-    f.IsPrimitivePolynomial ↔ ∃ x : L, orderOf x = Nat.card L - 1 ∧ minpoly K x = f := by
-  have : Finite K := Finite.of_injective (algebraMap K L) (algebraMap K L).injective
-  have : FiniteDimensional K L := Module.Finite.of_finite
-  rw [Module.natCard_eq_pow_finrank (K := K)]
-  constructor
-  · intro hf
-    obtain ⟨x, hx⟩ := hf.irreducible.exists_aeval_eq_zero_of_natDegree_dvd_finrank
-      (L := L) (h ▸ dvd_rfl)
-    refine ⟨x, ?_, (minpoly.eq_of_irreducible_of_monic hf.irreducible hx hf.monic).symm⟩
-    rw [h, ((isPrimitivePolynomial_iff_orderOf_eq hx).mp hf).2.2]
-  · rintro ⟨x, hx, rfl⟩
-    exact (isPrimitivePolynomial_minpoly hx).1
+    f.IsPrimitivePolynomial ↔
+      f.Monic ∧ f.coeff 0 ≠ 0 ∧ f.order = Nat.card K ^ f.natDegree - 1 := by
+  refine ⟨fun hf ↦ ⟨hf.monic, hf.coeff_zero_ne_zero, ?_⟩, fun ⟨hf, _, ho⟩ ↦ ?_⟩
+  · rw [order_eq_orderOf_root]
+    exact (isPrimitivePolynomial_iff.mp hf).2.2
+  refine isPrimitivePolynomial_iff.mpr
+    ⟨hf, AdjoinRoot.isField_iff_irreducible.mp ?_, (order_eq_orderOf_root f).symm.trans ho⟩
+  apply TauCeti.isField_of_orderOf_add_one_eq_natCard (x := AdjoinRoot.root f)
+  rw [← order_eq_orderOf_root, ho, AdjoinRoot.natCard_eq_pow_natDegree_of_monic hf]
+  exact Nat.sub_add_cancel (pow_pos Nat.card_pos _)
 
 end Polynomial

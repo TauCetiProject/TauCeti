@@ -47,6 +47,8 @@ non-unit divisor.
   over a finite field, a primitive polynomial has a nonzero constant term, so it is not `X`.
 * `Polynomial.isPrimitivePolynomial_minpoly`: over a finite extension `L` of `K`, the minimal
   polynomial of an element of order `q ^ [L : K] - 1` is primitive of degree `[L : K]`.
+* `Polynomial.isPrimitivePolynomial_iff_exists_minpoly_eq`: a characterization of primitive
+  polynomials of degree `[L : K]` as the minimal polynomials of generators of `Lˣ`.
 * `Polynomial.totient_eq_finrank_mul_ncard_isPrimitivePolynomial`: for such an `L`,
   `φ (q ^ [L : K] - 1) = [L : K] · #{primitive polynomials of degree [L : K]}`.
 * `Polynomial.totient_eq_mul_ncard_isPrimitivePolynomial`: for every `r`,
@@ -61,6 +63,8 @@ non-unit divisor.
 
 * R. Lidl and H. Niederreiter, *Finite Fields*, Encyclopedia of Mathematics and its Applications
   20, Addison-Wesley (1983), ch. 3 (primitive polynomials and their number).
+* R. Lidl and H. Niederreiter, *Finite Fields*, 2nd ed., 1997, Definition 3.15, p. 89
+  (primitive polynomials as minimal polynomials).
 * The lower bound and the share of non-primitive polynomials follow
   `New.totient_le_mul_card_isPrimitivePolynomial` and `New.card_not_primitive_mul_le` in
   `New/Spanning/MainTerm/BadTypes.lean` of the folder `grh` of
@@ -155,6 +159,27 @@ theorem isPrimitivePolynomial_minpoly {L : Type*} [Field L] [Algebra K L] [Finit
   exact ⟨(isPrimitivePolynomial_iff_orderOf_eq (minpoly.aeval K x)).mpr
     ⟨minpoly.monic hint, minpoly.irreducible hint, by rw [hdeg, hx]⟩, hdeg⟩
 
+omit [Finite K] in
+/-- Over a finite field extension `L/K` with `L` finite, the primitive polynomials of degree
+`[L : K]` are the minimal polynomials of elements of order `Nat.card L - 1`. The proof is
+extracted from the minimal-polynomial argument in
+`Polynomial.totient_eq_finrank_mul_ncard_isPrimitivePolynomial`. -/
+theorem isPrimitivePolynomial_iff_exists_minpoly_eq (L : Type*) [Field L] [Algebra K L]
+    [Finite L] {f : K[X]} :
+    f.IsPrimitivePolynomial ∧ f.natDegree = Module.finrank K L ↔
+      ∃ x : L, orderOf x = Nat.card L - 1 ∧ minpoly K x = f := by
+  have : Finite K := Finite.of_injective (algebraMap K L) (algebraMap K L).injective
+  have : FiniteDimensional K L := Module.Finite.of_finite
+  rw [Module.natCard_eq_pow_finrank (K := K)]
+  constructor
+  · rintro ⟨hf, hd⟩
+    obtain ⟨x, hx⟩ := hf.irreducible.exists_aeval_eq_zero_of_natDegree_dvd_finrank
+      (L := L) hd.dvd
+    refine ⟨x, ?_, (minpoly.eq_of_irreducible_of_monic hf.irreducible hx hf.monic).symm⟩
+    rw [((isPrimitivePolynomial_iff_orderOf_eq hx).mp hf).2.2, hd]
+  · rintro ⟨x, hx, rfl⟩
+    exact isPrimitivePolynomial_minpoly hx
+
 open Module
 
 /-- In a finite extension `L` of `K`, the elements of order `q ^ [L : K] - 1` with a given
@@ -207,13 +232,8 @@ theorem totient_eq_finrank_mul_ncard_isPrimitivePolynomial (L : Type*) [Field L]
       ((primitiveRoots n L).image (minpoly K) : Set K[X]) := by
     ext p
     simp only [Set.mem_ofPred_eq, Finset.coe_image, Set.mem_image, Finset.mem_coe, hmem]
-    refine ⟨fun ⟨hp, hr⟩ ↦ ?_, ?_⟩
-    · obtain ⟨x, hx⟩ :=
-        hp.irreducible.exists_aeval_eq_zero_of_natDegree_dvd_finrank (L := L) (hr ▸ dvd_rfl)
-      refine ⟨x, ?_, (minpoly.eq_of_irreducible_of_monic hp.irreducible hx hp.monic).symm⟩
-      rw [((isPrimitivePolynomial_iff_orderOf_eq hx).mp hp).2.2, hr]
-    · rintro ⟨x, hx, rfl⟩
-      exact isPrimitivePolynomial_minpoly hx
+    rw [show n = Nat.card L - 1 by rw [Module.natCard_eq_pow_finrank (K := K)]]
+    exact isPrimitivePolynomial_iff_exists_minpoly_eq L
   rw [← hζ.card_primitiveRoots, himage, Set.ncard_coe_finset,
     Finset.card_eq_sum_card_image (minpoly K), mul_comm]
   refine (Finset.sum_congr rfl fun p hp ↦ ?_).trans (Finset.sum_const_nat fun _ _ ↦ rfl)
