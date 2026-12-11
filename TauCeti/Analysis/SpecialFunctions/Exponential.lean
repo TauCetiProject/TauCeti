@@ -187,12 +187,25 @@ theorem expFDerivTerm_apply (x y : R) (n : ℕ) :
       ∑ i ∈ Finset.range (n + 1), x ^ (n - i) * y * x ^ i := by
   simp [expFDerivTerm]
 
+/-- Each exponential derivative term is the derivative of the corresponding monomial,
+scaled by its inverse factorial coefficient. -/
+theorem expFDerivTerm_eq_smul_fderiv_pow (x : R) (n : ℕ) :
+    expFDerivTerm 𝕂 x n = ((n + 1).factorial⁻¹ : 𝕂) •
+      fderiv 𝕂 (fun y : R ↦ y ^ (n + 1)) x := by
+  simp only [fderiv_pow_ring', Nat.pred_succ, expFDerivTerm]
+
 /-- The operator-valued defining series for `expFDeriv`. -/
 theorem expFDeriv_eq_tsum (x : R) :
     expFDeriv 𝕂 x = ∑' n : ℕ, expFDerivTerm 𝕂 x n := by
   rfl
 
 end Definitions
+
+private theorem coe_lt_radius_ofScalars_factorial_inv (𝕂 : Type*) [NontriviallyNormedField 𝕂]
+    [CharZero 𝕂] [ContinuousSMul ℚ 𝕂] (r : NNReal) :
+    (r : ℝ≥0∞) < (FormalMultilinearSeries.ofScalars 𝕂 fun n ↦ (n.factorial⁻¹ : 𝕂)).radius := by
+  rw [← expSeries_eq_ofScalars, expSeries_radius_eq_top]
+  exact ENNReal.coe_lt_top
 
 variable [NontriviallyNormedField 𝕂] [CharZero 𝕂] [ContinuousSMul ℚ 𝕂]
   [NormedRing R] [NormedAlgebra 𝕂 R] [CompleteSpace R]
@@ -207,15 +220,11 @@ theorem expFDerivTerm_eq_derivSeries (x : R) (n : ℕ) :
 
 /-- The operator-valued derivative series is summable. -/
 theorem summable_expFDerivTerm (x : R) : Summable (expFDerivTerm 𝕂 x) := by
-  have hx : (‖x‖₊ : ℝ≥0∞) <
-      (FormalMultilinearSeries.ofScalars 𝕂 fun n ↦ (n.factorial⁻¹ : 𝕂)).radius := by
-    rw [← expSeries_eq_ofScalars, expSeries_radius_eq_top]
-    exact ENNReal.coe_lt_top
+  have hx := coe_lt_radius_ofScalars_factorial_inv 𝕂 ‖x‖₊
   refine ((summable_nat_add_iff 1).2
     (summable_norm_smul_fderiv_pow (𝔸 := R) (fun n ↦ (n.factorial⁻¹ : 𝕂)) hx).of_norm).congr
       fun n ↦ ?_
-  rw [expFDerivTerm_eq_derivSeries, expSeries_eq_ofScalars,
-    FormalMultilinearSeries.derivSeries_ofScalars_apply]
+  rw [expFDerivTerm_eq_smul_fderiv_pow]
 
 /-- Applying the derivative terms to a fixed tangent vector gives a summable series. -/
 theorem summable_expFDerivTerm_apply (x y : R) :
@@ -232,10 +241,7 @@ theorem expFDeriv_apply (x y : R) :
 `expFDeriv 𝕂 x` as its Fréchet derivative at `x`. -/
 theorem hasFDerivAt_exp (x : R) :
     HasFDerivAt exp (expFDeriv 𝕂 x) x := by
-  have hx : (‖x‖₊ : ℝ≥0∞) <
-      (FormalMultilinearSeries.ofScalars 𝕂 fun n ↦ (n.factorial⁻¹ : 𝕂)).radius := by
-    rw [← expSeries_eq_ofScalars, expSeries_radius_eq_top]
-    exact ENNReal.coe_lt_top
+  have hx := coe_lt_radius_ofScalars_factorial_inv 𝕂 ‖x‖₊
   have h := hasFDerivAt_tsum_smul_pow_of_lt_radius (fun n ↦ (n.factorial⁻¹ : 𝕂)) hx
   have hs := (summable_norm_smul_fderiv_pow (𝔸 := R) (fun n ↦ (n.factorial⁻¹ : 𝕂)) hx).of_norm
   rw [hs.tsum_eq_zero_add] at h
@@ -244,9 +250,7 @@ theorem hasFDerivAt_exp (x : R) :
   have hderiv : (∑' n, ((n + 1).factorial⁻¹ : 𝕂) •
       fderiv 𝕂 (fun y : R ↦ y ^ (n + 1)) x) = expFDeriv 𝕂 x := by
     rw [expFDeriv_eq_tsum]
-    exact tsum_congr fun n ↦ by
-      rw [expFDerivTerm_eq_derivSeries, expSeries_eq_ofScalars,
-        FormalMultilinearSeries.derivSeries_ofScalars_apply]
+    exact tsum_congr fun n ↦ (expFDerivTerm_eq_smul_fderiv_pow x n).symm
   rw [hderiv] at h
   exact h.congr_of_eventuallyEq (Filter.Eventually.of_forall fun y ↦
     (exp_series_hasSum_exp' (𝕂 := 𝕂) y).tsum_eq.symm)
