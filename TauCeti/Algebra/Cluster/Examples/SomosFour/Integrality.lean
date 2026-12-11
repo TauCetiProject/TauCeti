@@ -248,19 +248,36 @@ private theorem rename_qsfCoord (n : ℕ) (i : Fin 4) :
     | inr j => exact j.elim
   rw [h, Qsf.rename_id, CoefficientSemifieldHom.id_apply]
 
+/-- The mutable coordinate `seedCoordinate n i` is the polynomial fraction-field image of
+`qsfCoord n i`, with its variables renamed along `Sum.inl`. -/
+theorem seedCoordinate_eq_toFractionRing (n : ℕ) (i : Fin 4) :
+    seedCoordinate n i =
+      QsfZero.toFractionRing (Fin 4 ⊕ Empty)
+        (Qsf.rename (Sum.inl : Fin 4 → Fin 4 ⊕ Empty) (qsfCoord n i)) := by
+  rw [seedCoordinate_def, rename_qsfCoord]
+  exact (isMutationWord_seed n).coordinate_classicalBinary_eq_toFractionRing i
+
+/-- Before any mutation, the mutable coordinate at `i` is the initial variable `X (Sum.inl i)`. -/
+@[simp]
+theorem seedCoordinate_zero (i : Fin 4) :
+    seedCoordinate 0 i =
+      algebraMap (MvPolynomial (Fin 4 ⊕ Empty) ℤ) _ (MvPolynomial.X (Sum.inl i)) := by
+  simp [seedCoordinate_eq_toFractionRing]
+
+/-- Cyclic mutation at step `n` leaves the seed coordinates outside `(n : Fin 4)` unchanged. -/
+theorem seedCoordinate_succ_of_ne (n : ℕ) {i : Fin 4} (hi : i ≠ (n : Fin 4)) :
+    seedCoordinate (n + 1) i = seedCoordinate n i := by
+  rw [seedCoordinate_eq_toFractionRing, qsfCoord_succ_of_ne n hi,
+    seedCoordinate_eq_toFractionRing]
+
 /-- The `n`-th exchange relation of the geometric seed is the Somos–4 relation. -/
 theorem seed_exchange_relation (n : ℕ) :
     seedCoordinate (n + 1) n * seedCoordinate n n =
       seedCoordinate n ((n : Fin 4) + 1) * seedCoordinate n ((n : Fin 4) + 3) +
         seedCoordinate n ((n : Fin 4) + 2) ^ 2 := by
-  have hcoord (m : ℕ) (i : Fin 4) :
-      seedCoordinate m i =
-        QsfZero.toFractionRing _ (initialYSeed.subtractionFreeCoordinate (cyclicWord m) i) := by
-    rw [seedCoordinate_def]
-    exact (isMutationWord_seed m).coordinate_classicalBinary_eq_toFractionRing i
-  simp_rw [hcoord]
+  simp_rw [seedCoordinate_eq_toFractionRing]
   have h := congrArg (Qsf.rename (Sum.inl : Fin 4 → Fin 4 ⊕ Empty)) (qsfCoord_succ_mul n)
-  simp only [map_mul, map_add, map_pow, rename_qsfCoord] at h
+  simp only [map_mul, map_add, map_pow] at h
   have h' := congrArg (fun a : Qsf (Fin 4 ⊕ Empty) ↦ QsfZero.toFractionRing (Fin 4 ⊕ Empty) a) h
   simpa only [Units.val_mul, map_mul, map_add, map_pow, Units.val_pow_eq_pow_val,
     Units.val_add_of_subsingleton_addUnits] using h'
