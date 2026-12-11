@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RingTheory.LambdaRing.MvPolynomial
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Plethysm.Basic
 import TauCeti.RingTheory.PowerSeries.Binomial
 
@@ -29,6 +30,10 @@ the products over the support of `P`, and `pₙ[P] = ∑_u c_u [u]ⁿ` for `n �
 multiplicity is nonnegative, `P = [l₀] + ⋯ + [l_(d-1)]` for a family `l` in which each letter `u`
 occurs `c_u` times, and `f[P]` is the value of `f` at `([l₀], …, [l_(d-1)])`.
 
+The polynomial ring `ℤ[σ]` is the integral monoid algebra of the monomials, with the line-monomial
+structure `TauCeti.PreLambdaStructure.mvPolynomial σ`; so for an integral polynomial
+`p = ∑ cₛ xˢ`, the plethysm `f[p]` is the plethysm by monomials `f[∑ cₛ [xˢ]]`.
+
 Integers count letters while elements of `N` are letters: with `q ∈ N`, `h₂[2] = 3` but
 `h₂[[q]] = [q]²`. A negative multiplicity is not a letter with a negative value: `h₂[-1] = 0`, from
 the series `1 - t`, while the value of `h₂` at one variable equal to `-1` is `1`.
@@ -50,6 +55,8 @@ the series `1 - t`, while the value of `h₂` at one variable equal to `-1` is `
 * `TauCeti.SymmetricFunction.plethysmMonoidAlgebra_of_stablePsum`: `pₙ[P] = ∑_u c_u [u]ⁿ`.
 * `TauCeti.SymmetricFunction.plethysmMonoidAlgebra_sum_of`: `f[[l₀] + ⋯ + [l_(d-1)]]` is the value
   of `f` at `([l₀], …, [l_(d-1)])`.
+* `TauCeti.SymmetricFunction.toMultiplicative_plethysm_mvPolynomial`: plethysm with an integral
+  polynomial is plethysm by its monomials.
 
 ## References
 
@@ -169,6 +176,21 @@ theorem plethysmMonoidAlgebra_sum_of {d : ℕ} (l : Fin d → N) :
   rw [eval_apply, eval_apply, specialization_map,
     MvPolynomial.map_aeval_eq_aeval_map (algebraMap ℤ A) _ (RingHom.ext_int _ _)]
   simp [of_apply]
+
+/-- **Plethysm with an integral polynomial is plethysm by its monomials**: for `p = ∑ cₛ xˢ` in
+`ℤ[σ]` with the line-monomial structure, `f[p]` is `f[∑ cₛ [xˢ]]` in the monoid algebra of the
+monomials. -/
+theorem toMultiplicative_plethysm_mvPolynomial {σ : Type*} (p : MvPolynomial σ ℤ)
+    (f : SymmetricFunction ℤ) :
+    AddMonoidAlgebra.toMultiplicative ℤ (σ →₀ ℕ) (plethysm ℤ (mvPolynomial σ) p f) =
+      plethysmMonoidAlgebra ℤ (AddMonoidAlgebra.toMultiplicative ℤ (σ →₀ ℕ) p) f := by
+  -- `toMultiplicative` sends the monomial `xˢ` to the line element `[s]`
+  have h := (mvPolynomialHom (Λ := lineMonomial (Multiplicative (σ →₀ ℕ)))
+    (AddMonoidAlgebra.toMultiplicative ℤ (σ →₀ ℕ) : MvPolynomial σ ℤ →+* _) fun s => by
+      simpa [← MvPolynomial.single_eq_monomial, of_apply] using
+        isLine_lineMonomial_of (Multiplicative.ofAdd s)).map_plethysm_int p f
+  rw [coe_mvPolynomialHom, RingEquiv.coe_toRingHom] at h
+  rwa [plethysmMonoidAlgebra_int]
 
 end SymmetricFunction
 
