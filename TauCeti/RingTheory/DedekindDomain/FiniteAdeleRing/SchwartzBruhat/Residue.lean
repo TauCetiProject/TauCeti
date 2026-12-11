@@ -9,7 +9,6 @@ public import Mathlib.Algebra.BigOperators.Finprod
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CompletedIdeal
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.SchwartzBruhat.Basic
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.SchwartzBruhat.LocalInner
-import Mathlib.MeasureTheory.Group.Integral
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.ModEq
 
 /-!
@@ -531,27 +530,10 @@ section Inner
 open MeasureTheory
 open scoped ComplexConjugate
 
-variable [MeasurableSpace (ι → FiniteAdeleRing R K)] [BorelSpace (ι → FiniteAdeleRing R K)]
-
-/-- For an additively left-invariant measure, integrals over `integralBox T` are invariant under
-translation by a vector of `integralBox T`. -/
-theorem setIntegral_integralBox_add_left (T : Set (HeightOneSpectrum R))
-    (μ : Measure (ι → FiniteAdeleRing R K)) [μ.IsAddLeftInvariant]
-    (f : (ι → FiniteAdeleRing R K) → ℂ) {z : ι → FiniteAdeleRing R K}
-    (hz : z ∈ integralBox (K := K) (ι := ι) T) :
-    ∫ x in (integralBox (K := K) (ι := ι) T : Set _), f (z + x) ∂μ =
-      ∫ x in (integralBox (K := K) (ι := ι) T : Set _), f x ∂μ := by
-  have hB := (integralBox (K := K) (ι := ι) T).isOpen.measurableSet
-  rw [← integral_indicator hB, ← integral_indicator hB,
-    ← integral_add_left_eq_self (μ := μ) (Set.indicator _ f) z]
-  congr 1
-  funext x
-  by_cases hx : x ∈ integralBox (K := K) (ι := ι) T
-  · rw [Set.indicator_of_mem hx, Set.indicator_of_mem (add_mem hz hx)]
-  · rw [Set.indicator_of_notMem hx,
-      Set.indicator_of_notMem fun h ↦ hx ((add_mem_cancel_left hz).mp h)]
-
-variable [∀ v : HeightOneSpectrum R, CompactSpace (v.adicCompletionIntegers K)]
+variable [MeasurableSpace (ι → FiniteAdeleRing R K)]
+  [OpensMeasurableSpace (ι → FiniteAdeleRing R K)]
+  [MeasurableAdd (ι → FiniteAdeleRing R K)]
+  [∀ v : HeightOneSpectrum R, CompactSpace (v.adicCompletionIntegers K)]
 
 /-- Let every place dividing the nonzero ideal `N` lie in `S`, and let the residues modulo `N Ô`
 be finite in number. For an additively left-invariant measure finite on compact sets, the
@@ -573,31 +555,36 @@ theorem setIntegral_integralBoxResidueLift {S : Set (HeightOneSpectrum R)} {N : 
         ∫ x in B, integralBoxResidueLift S N F x ∂μ := by
     obtain ⟨z, rfl⟩ := (Ideal.Quotient.mk_surjective (I := completedIdeal K N)).comp_left y
     simp only [Function.comp_def, integralBoxResidueLift_mk_add hS]
-    exact setIntegral_integralBox_add_left Sᶜ μ _ (coe_mem_integralBox Sᶜ z)
+    exact setIntegral_integralBox_add_left_eq_self Sᶜ μ _ (coe_mem_integralBox Sᶜ z)
   -- The translates sum to `∑ b, F b` times the indicator of `integralBox S`.
   have hsum (x : ι → FiniteAdeleRing R K) :
       ∑ y, integralBoxResidueLift S N (fun b ↦ F (y + b)) x =
-        (∑ b, F b) * (conj ((integralBox (K := K) (ι := ι) S : Set _).indicator (fun _ ↦ 1) x) *
-          (integralBox (K := K) (ι := ι) S : Set _).indicator (fun _ ↦ 1) x) := by
+        (∑ b, F b) * (integralBox (K := K) (ι := ι) S : Set _).indicator (fun _ ↦ 1) x := by
     by_cases hx : x ∈ integralBox (K := K) (ι := ι) S
     · simpa [hx] using Fintype.sum_equiv (Equiv.addRight _) _ F fun _ ↦ rfl
     · simp [hx]
   have hint (y : ι → integralAdeles R K ⧸ completedIdeal K N) :
       Integrable (integralBoxResidueLift S N (fun b ↦ F (y + b))) (μ.restrict B) :=
     (isSchwartzBruhatAbove_integralBoxResidueLift S hN _).integrableOn_integralBox_compl μ
-  rw [eq_div_iff (Nat.cast_ne_zero.2 Fintype.card_ne_zero), mul_comm, ← nsmul_eq_mul,
-    ← Finset.card_univ, ← Finset.sum_const, ← Finset.sum_congr rfl fun y _ ↦ htr y,
-    ← integral_finsetSum _ fun y _ ↦ hint y]
-  simp only [hsum, integral_const_mul]
-  rw [mul_comm]
-  exact congrArg (· * _)
-    ((localInner_def S μ _ _).symm.trans (localInner_indicator_integralBox S μ))
+  have hBS := (integralBox (K := K) (ι := ι) S).isOpen.measurableSet
+  rw [eq_div_iff (Nat.cast_ne_zero.2 Fintype.card_ne_zero), mul_comm]
+  calc _ = ∑ y, ∫ x in B, integralBoxResidueLift S N (fun b ↦ F (y + b)) x ∂μ := by
+        simp only [htr, Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+    _ = ∫ x in B, ∑ y, integralBoxResidueLift S N (fun b ↦ F (y + b)) x ∂μ :=
+        (integral_finsetSum _ fun y _ ↦ hint y).symm
+    _ = ∫ x in B, (∑ b, F b) *
+          (integralBox (K := K) (ι := ι) S : Set _).indicator (fun _ ↦ 1) x ∂μ := by
+        simp only [hsum]
+    _ = _ := by
+        rw [integral_const_mul, integral_indicator_const _ hBS, measureReal_restrict_apply hBS,
+          coe_integralBox_inter_coe_integralBox_compl, Complex.real_smul, mul_one, mul_comm]
 
 /-- **Inner products of lifts.** Let every place dividing the nonzero ideal `N` lie in `S`, and
 let the residues modulo `N Ô` be finite in number. For an additively left-invariant measure
 finite on compact sets, the local inner product above `S` of the lifts of `Ψ` and `Ψ'` is the
 mean of `conj Ψ * Ψ'` over the residues, times the mass of the integral lattice `Ô^ι`; for Haar
-measure giving `Ô^ι` mass one, it is `#(Ô / N Ô)^ι⁻¹ * ∑ b, conj (Ψ b) * Ψ' b`. -/
+measure giving `Ô^ι` mass one, it is `#((Ô / N Ô)^ι)⁻¹ * ∑ b, conj (Ψ b) * Ψ' b`. Here
+`Ô / N Ô ≅ R / N` (`FiniteAdeleRing.quotientEquivQuotientCompletedIdeal`). -/
 theorem localInner_integralBoxResidueLift {S : Set (HeightOneSpectrum R)} {N : Ideal R}
     (hN : N ≠ ⊥) (hS : ∀ v : HeightOneSpectrum R, N ≤ v.asIdeal → v ∈ S)
     [Fintype (ι → integralAdeles R K ⧸ completedIdeal K N)]
