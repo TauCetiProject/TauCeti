@@ -10,6 +10,7 @@ public import TauCeti.Analysis.InnerProductSpace.LinearDistortion
 public import TauCeti.Analysis.InnerProductSpace.SingularValues.Least
 import Mathlib.Analysis.SpecialFunctions.Complex.Arg
 import Mathlib.LinearAlgebra.Complex.Orientation
+import Mathlib.RingTheory.Complex
 import TauCeti.Analysis.InnerProductSpace.LinearDistortion.Comparison
 import TauCeti.Topology.Algebra.Module.FiniteDimension
 
@@ -59,6 +60,17 @@ For any orientation `o` of `ℂ` used on both sides, these give the outer distor
   `K`-quasiconformal planar map has modulus at most `k = (K - 1) / (K + 1)`. In terms of the
   determinant, `|b| ≤ k |a|` gives `‖A‖² ≤ (1 + k) / (1 - k) · det A`
   (`TauCeti.norm_wirtingerPartsCLM_sq_le_mul_det`).
+
+Writing a real-linear map `L : ℂ →ₗ[ℝ] ℂ` as `L z = a z + b conj z`, its parts are
+`a = LinearMap.complexCoeff L = (L 1 - i L i) / 2`, the value at `1` of the complex-linear part of
+`L` (`LinearMap.complexCoeff_eq_complexLinearPart`), and `b = (L 1 + i L i) / 2`
+(`LinearMap.eq_wirtingerPartsCLM`). If `det L > 0` then `|b| < |a|`
+(`LinearMap.normSq_lt_normSq_complexCoeff`), so `a ≠ 0` and the Beltrami coefficient
+`μ = LinearMap.beltramiCoeff L = b / a` lies in the open unit disc `𝔻`. Then `L` is
+`z ↦ a (z + μ conj z)` (`LinearMap.lmul_complexCoeff_mul_wirtingerPartsCLM_beltramiCoeff`), and no
+other `a` and `μ` write it so (`LinearMap.complexCoeff_eq_and_beltramiCoeff_eq`). Conversely, for
+`a ≠ 0` and `μ ∈ 𝔻` the map `z ↦ a (z + μ conj z)` has positive determinant
+(`TauCeti.det_wirtingerPartsCLM_one_pos`, `TauCeti.det_lmul_mul_wirtingerPartsCLM_one_pos`).
 
 ## References
 
@@ -393,3 +405,107 @@ example :
   norm_num
 
 end TauCeti
+
+/-! ### The coefficients `a` and `b / a` of `z ↦ a z + b conj z` -/
+
+namespace TauCeti
+
+/-- `z ↦ z + μ conj z` has positive determinant `1 - |μ|²` for `‖μ‖ < 1`. -/
+theorem det_wirtingerPartsCLM_one_pos (μ : Metric.ball (0 : ℂ) 1) :
+    0 < (wirtingerPartsCLM 1 (μ : ℂ) : ℂ →ₗ[ℝ] ℂ).det := by
+  rw [det_wirtingerPartsCLM, norm_one, one_pow, sub_pos]
+  exact pow_lt_one₀ (norm_nonneg _) (mem_ball_zero_iff.1 μ.property) two_ne_zero
+
+/-- `z ↦ a (z + μ conj z)` has positive determinant for `a ≠ 0` and `‖μ‖ < 1`. -/
+theorem det_lmul_mul_wirtingerPartsCLM_one_pos {a : ℂ} (ha : a ≠ 0) (μ : Metric.ball (0 : ℂ) 1) :
+    0 < (Algebra.lmul ℝ ℂ a * wirtingerPartsCLM 1 (μ : ℂ)).det := by
+  rw [map_mul, ← Algebra.norm_apply, Algebra.norm_complex_apply]
+  exact mul_pos (normSq_pos.2 ha) (det_wirtingerPartsCLM_one_pos μ)
+
+end TauCeti
+
+namespace LinearMap
+
+open TauCeti
+
+/-- The coefficient `a` of `L z = a z + b conj z`: the complex-linear part of `L`, evaluated at
+`1`. -/
+def complexCoeff (L : ℂ →ₗ[ℝ] ℂ) : ℂ :=
+  (L 1 - I * L I) / 2
+
+theorem complexCoeff_def (L : ℂ →ₗ[ℝ] ℂ) : L.complexCoeff = (L 1 - I * L I) / 2 :=
+  (rfl)
+
+/-- `complexCoeff L` is the value at `1` of the complex-linear part of `L`. -/
+theorem complexCoeff_eq_complexLinearPart (L : ℂ →ₗ[ℝ] ℂ) :
+    L.complexCoeff = (LinearMap.toContinuousLinearMap L).complexLinearPart 1 := by
+  simp only [complexCoeff_def, ContinuousLinearMap.complexLinearPart_apply,
+    coe_toContinuousLinearMap', smul_eq_mul, mul_one, Complex.real_smul]
+  push_cast
+  ring
+
+/-- Every real-linear map of the plane is `z ↦ a z + b conj z`, with `a = complexCoeff L` and
+`b = (L 1 + I L I) / 2`. -/
+theorem eq_wirtingerPartsCLM (L : ℂ →ₗ[ℝ] ℂ) :
+    L = wirtingerPartsCLM L.complexCoeff ((L 1 + I * L I) / 2) := by
+  obtain ⟨a, b, h⟩ := exists_eq_wirtingerPartsCLM (LinearMap.toContinuousLinearMap L)
+  rw [← LinearMap.coe_toContinuousLinearMap L, h, complexCoeff_def]
+  congr 2
+  · simp
+    linear_combination ((a - b) / 2) * I_sq
+  · simp
+    linear_combination (-(a - b) / 2) * I_sq
+
+/-- If `L z = a z + b conj z` has positive determinant, then `|b| < |a|`: the determinant is
+`|a|² - |b|²`. -/
+theorem normSq_lt_normSq_complexCoeff {L : ℂ →ₗ[ℝ] ℂ} (hL : 0 < L.det) :
+    normSq ((L 1 + I * L I) / 2) < normSq L.complexCoeff := by
+  rw [eq_wirtingerPartsCLM L, det_wirtingerPartsCLM] at hL
+  rw [normSq_eq_norm_sq, normSq_eq_norm_sq]
+  linarith
+
+theorem complexCoeff_ne_zero {L : ℂ →ₗ[ℝ] ℂ} (hL : 0 < L.det) : L.complexCoeff ≠ 0 := by
+  intro h
+  have h' := normSq_lt_normSq_complexCoeff hL
+  rw [h, map_zero] at h'
+  exact (normSq_nonneg _).not_gt h'
+
+/-- The Beltrami coefficient `b / a` of a map `L z = a z + b conj z` of positive determinant; it
+has norm less than one. -/
+def beltramiCoeff (L : ℂ →ₗ[ℝ] ℂ) (hL : 0 < L.det) : Metric.ball (0 : ℂ) 1 :=
+  ⟨(L 1 + I * L I) / 2 / L.complexCoeff, by
+    rw [mem_ball_zero_iff, norm_div, div_lt_one (norm_pos_iff.2 (complexCoeff_ne_zero hL)),
+      ← sq_lt_sq₀ (norm_nonneg _) (norm_nonneg _), ← normSq_eq_norm_sq, ← normSq_eq_norm_sq]
+    exact normSq_lt_normSq_complexCoeff hL⟩
+
+theorem beltramiCoeff_def (L : ℂ →ₗ[ℝ] ℂ) (hL : 0 < L.det) :
+    (L.beltramiCoeff hL : ℂ) = (L 1 + I * L I) / 2 / L.complexCoeff :=
+  (rfl)
+
+/-- A map of positive determinant is `z ↦ z + μ conj z`, for its Beltrami coefficient `μ`,
+followed by multiplication by its complex coefficient. -/
+theorem lmul_complexCoeff_mul_wirtingerPartsCLM_beltramiCoeff {L : ℂ →ₗ[ℝ] ℂ} (hL : 0 < L.det) :
+    Algebra.lmul ℝ ℂ L.complexCoeff * wirtingerPartsCLM 1 (L.beltramiCoeff hL : ℂ) = L := by
+  refine LinearMap.ext fun z ↦ ?_
+  conv_rhs => rw [eq_wirtingerPartsCLM L]
+  have ha := complexCoeff_ne_zero hL
+  simp only [mul_apply_eq_comp, ContinuousLinearMap.coe_coe, wirtingerPartsCLM_apply,
+    Algebra.coe_lmul_eq_mul, LinearMap.mul_apply', beltramiCoeff_def, smul_eq_mul]
+  field_simp
+
+/-- If `L` is `z ↦ a (z + μ conj z)`, then `a` and `μ` are its coefficients: the Wirtinger parts
+of `L` are unique (`TauCeti.wirtingerPartsCLM_inj`). -/
+theorem complexCoeff_eq_and_beltramiCoeff_eq {L : ℂ →ₗ[ℝ] ℂ} (hL : 0 < L.det) {a μ : ℂ}
+    (h : L = Algebra.lmul ℝ ℂ a * wirtingerPartsCLM 1 μ) :
+    L.complexCoeff = a ∧ (L.beltramiCoeff hL : ℂ) = μ := by
+  have h' : L = wirtingerPartsCLM a (a * μ) := by
+    refine h.trans (LinearMap.ext fun z ↦ ?_)
+    simp only [mul_apply_eq_comp, ContinuousLinearMap.coe_coe, wirtingerPartsCLM_apply,
+      Algebra.coe_lmul_eq_mul, LinearMap.mul_apply', smul_eq_mul]
+    ring
+  obtain ⟨ha, hb⟩ := wirtingerPartsCLM_inj.1
+    (ContinuousLinearMap.coe_injective ((eq_wirtingerPartsCLM L).symm.trans h'))
+  have ha0 : a ≠ 0 := ha ▸ complexCoeff_ne_zero hL
+  exact ⟨ha, by rw [beltramiCoeff_def, ha, hb, mul_div_cancel_left₀ μ ha0]⟩
+
+end LinearMap

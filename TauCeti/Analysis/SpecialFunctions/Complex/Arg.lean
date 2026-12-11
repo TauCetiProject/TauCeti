@@ -73,6 +73,10 @@ In polar coordinates, `Im (z ^ m) = |z|^m sin(m arg z)` for every integer `m`.
 * `Complex.abs_arg_ofReal_div`: `|arg (t / w)| = |arg w|` for `t > 0`.
 * `Complex.exists_norm_eq_one_mul_sq_eq_neg_norm`: every `c` has a unit `ω` with `c ω² = -‖c‖`.
 * `Complex.exp_arg_mul_I`: `exp (i arg z) = z / |z|` for `z ≠ 0`.
+* `Complex.exists_pos_mul_exp_eq`, `Complex.exists_int_eq_add_of_ofReal_mul_exp_eq`: a nonzero
+  `z` is `r exp (iπφ)` with `r > 0`, and `φ` is unique modulo `2`.
+* `Complex.norm_mul_exp_ofReal_mul_I`, `Complex.one_add_mul_exp_ofReal_mul_I_mem_slitPlane`:
+  `‖c exp (ix)‖ = ‖c‖`, so `1 + c exp (ix) ∈ slitPlane` for `‖c‖ < 1`.
 * `Complex.conj_div_eq_exp_of_eq_norm_mul_exp`: `conj w / w = exp (-2 i θ)` for
   `w = ‖w‖ · exp (i θ) ≠ 0`.
 * `Complex.div_conj_eq_exp_two_mul_arg_mul_I`: `z / conj z = exp (2 i arg z)` for `z ≠ 0`.
@@ -336,6 +340,38 @@ theorem inv_exp_arg_mul_le_exp_pi_mul_abs (u : ℂ) (r : ℝ) :
 theorem exp_arg_mul_I {z : ℂ} (hz : z ≠ 0) : exp (arg z * I) = z / (‖z‖ : ℂ) := by
   rw [eq_div_iff (ofReal_ne_zero.2 (norm_ne_zero_iff.2 hz)), mul_comm]
   exact norm_mul_exp_arg_mul_I z
+
+/-- A nonzero complex number is a positive real multiple of `exp (iπφ)` for some real `φ`, namely
+`φ = arg z / π`. -/
+theorem exists_pos_mul_exp_eq {z : ℂ} (hz : z ≠ 0) :
+    ∃ r : ℝ, 0 < r ∧ ∃ φ : ℝ, (r : ℂ) * exp (↑(π * φ) * I) = z :=
+  ⟨‖z‖, norm_pos_iff.2 hz, arg z / π, by
+    rw [mul_div_cancel₀ _ pi_ne_zero, norm_mul_exp_arg_mul_I]⟩
+
+/-- Positive real multiples of `exp (iπa)` and `exp (iπb)` agree only if `a` and `b` differ by an
+even integer. -/
+theorem exists_int_eq_add_of_ofReal_mul_exp_eq {m m' a b : ℝ} (hm : 0 < m) (hm' : 0 < m')
+    (h : (m : ℂ) * exp (↑(π * a) * I) = m' * exp (↑(π * b) * I)) :
+    ∃ n : ℤ, a = b + 2 * n := by
+  have hmm : m = m' := by
+    simpa [abs_of_pos hm, abs_of_pos hm', Complex.norm_exp] using congrArg norm h
+  subst hmm
+  obtain ⟨n, hn⟩ := exp_eq_exp_iff_exists_int.1 (mul_left_cancel₀ (ofReal_ne_zero.2 hm.ne') h)
+  have hab : ((π * a : ℝ) : ℂ) = ((π * (b + 2 * n) : ℝ) : ℂ) := by
+    apply mul_right_cancel₀ I_ne_zero
+    rw [hn]
+    push_cast
+    ring
+  exact ⟨n, mul_left_cancel₀ pi_ne_zero (ofReal_injective hab)⟩
+
+/-- Multiplication by `exp (ix)` preserves the norm. -/
+theorem norm_mul_exp_ofReal_mul_I (c : ℂ) (x : ℝ) : ‖c * exp (↑x * I)‖ = ‖c‖ := by
+  rw [norm_mul, norm_exp_ofReal_mul_I, mul_one]
+
+/-- For `‖c‖ < 1`, the point `1 + c exp (ix)` lies in the slit plane. -/
+theorem one_add_mul_exp_ofReal_mul_I_mem_slitPlane {c : ℂ} (hc : ‖c‖ < 1) (x : ℝ) :
+    1 + c * exp (↑x * I) ∈ slitPlane :=
+  mem_slitPlane_of_norm_lt_one ((norm_mul_exp_ofReal_mul_I c x).trans_lt hc)
 
 open ComplexConjugate in
 /-- **The phase of `conj w / w`.** If `w = ‖w‖ · exp (i θ)` is nonzero, then

@@ -23,7 +23,8 @@ map read through the chosen lift.
   (`CircleDeg1Lift.isUnit_ofInjective`). The restriction of a homeomorphism of the closed annulus
   strip `ℝ × [0, 1]` commuting with `(x, y) ↦ (x + 1, y)` to a boundary line is of this kind,
   with no orientation hypothesis: a strictly decreasing map cannot commute with `x ↦ x + 1`.
-  A translation `x ↦ a + x` is a continuous lift (`CircleDeg1Lift.continuous_translate`).
+  A translation `x ↦ a + x` is a continuous, strictly increasing lift
+  (`CircleDeg1Lift.continuous_translate`, `CircleDeg1Lift.strictMono_translate`).
 * For a continuous lift the displacement attains its minimum and its maximum
   (`CircleDeg1Lift.exists_isMinOn_map_sub`, `CircleDeg1Lift.exists_isMaxOn_map_sub`), by
   periodicity and compactness of
@@ -103,6 +104,11 @@ theorem continuous_translate (a : ℝ) :
   rw [show ⇑(translate (Multiplicative.ofAdd a) : CircleDeg1Lift) = fun y ↦ a + y from
     funext (translate_apply a)]
   exact continuous_const_add a
+
+/-- A translation `x ↦ a + x` is strictly increasing. -/
+theorem strictMono_translate (a : ℝ) :
+    StrictMono (translate (Multiplicative.ofAdd a) : CircleDeg1Lift) :=
+  fun x y hxy ↦ by simpa using hxy
 
 variable (f : CircleDeg1Lift)
 
