@@ -32,6 +32,8 @@ factors that can affect it. Over a discrete commutative ring, the coefficientwis
   maps of formal series.
 * `PowerSeries.WithPiTopology.continuous_derivative`: the formal derivative is continuous for the
   coefficientwise topology.
+* `PowerSeries.WithPiTopology.hasProd_of_hasProd_bot`: a product converging for discrete
+  coefficients converges for every coefficient topology.
 * `PowerSeries.WithPiTopology.hasProd_of_X_pow_dvd_sub_one`: convergence and finite-cutoff
   coefficients for products whose factors approach `1` modulo increasing powers of `X`.
 * `PowerSeries.WithPiTopology.isAdic_span_X`: over a discrete commutative ring, the
@@ -128,6 +130,20 @@ theorem continuous_derivative {R : Type*} [CommSemiring R] [TopologicalSpace R]
     (tendsto_iff_coeff_tendsto R _ _ _).mpr fun n ↦ ?_
   simpa only [coeff_derivative] using
     ((continuous_coeff R (n + 1)).mul_const _).tendsto f
+
+/-- A product of power series that converges for discrete coefficients converges for every
+coefficient topology, since its coefficients are eventually constant. -/
+theorem hasProd_of_hasProd_bot {R ι : Type*} [CommSemiring R] [TopologicalSpace R]
+    {L : SummationFilter ι} {f : ι → R⟦X⟧} {g : R⟦X⟧}
+    (h : let : TopologicalSpace R := ⊥; HasProd f g L) : HasProd f g L := by
+  have hc : ∀ d, Filter.Tendsto (fun s : Finset ι ↦ coeff d (∏ i ∈ s, f i))
+      L.filter (pure (coeff d g)) := by
+    let : TopologicalSpace R := ⊥
+    have : DiscreteTopology R := discreteTopology_bot R
+    have hcoeff := (tendsto_iff_coeff_tendsto R _ _ _).mp h
+    simpa only [nhds_discrete] using hcoeff
+  rw [HasProd, tendsto_iff_coeff_tendsto]
+  exact fun d ↦ (hc d).mono_right (pure_le_nhds _)
 
 variable {R ι : Type*} [CommRing R] [TopologicalSpace R]
 

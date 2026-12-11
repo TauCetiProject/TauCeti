@@ -5,7 +5,7 @@ Authors: Bastiaan J Braams
 -/
 module
 
-public import Mathlib.RingTheory.PowerSeries.PiTopology
+public import TauCeti.RingTheory.PowerSeries.PiTopology
 public import TauCeti.Combinatorics.Enumerative.Partition.Conjugate
 import Mathlib.Combinatorics.Enumerative.Partition.GenFun
 import TauCeti.Combinatorics.Young.OfArms
@@ -62,19 +62,6 @@ def selfConjugates (n : ℕ) : Finset n.Partition :=
 theorem mem_selfConjugates {n : ℕ} {μ : n.Partition} :
     μ ∈ selfConjugates n ↔ μ.conjugate = μ := by
   rw [selfConjugates, mem_filter, and_iff_right (mem_univ _)]
-
-/-- A partition is self-conjugate exactly when its Young diagram is symmetric. -/
-theorem conjugate_eq_self_iff {n : ℕ} {μ : n.Partition} :
-    μ.conjugate = μ ↔ (YoungDiagram.ofPartition μ).transpose = YoungDiagram.ofPartition μ := by
-  rw [← YoungDiagram.ofPartition_conjugate]
-  exact YoungDiagram.ofPartition_injective.eq_iff.symm
-
-/-- A partition is into distinct odd parts exactly when its parts are odd and pairwise
-distinct. -/
-theorem mem_oddDistincts {n : ℕ} {μ : n.Partition} :
-    μ ∈ oddDistincts n ↔ (∀ i ∈ μ.parts, Odd i) ∧ μ.parts.Nodup := by
-  simp only [oddDistincts, odds, distincts, restricted, mem_inter, mem_filter, mem_univ, true_and,
-    Nat.not_even_iff_odd]
 
 /-- The finite sets `T` of naturals with `∑_{t ∈ T} (2t + 1) = n`. -/
 private def armSets (n : ℕ) : Finset (Finset ℕ) :=
@@ -204,17 +191,10 @@ the product converges for the discrete topology on `R`, hence for every topology
 theorem hasProd_oddDistincts (R : Type*) [CommSemiring R] [TopologicalSpace R] :
     HasProd (fun i : ℕ ↦ (1 + X ^ (2 * i + 1) : R⟦X⟧))
       (PowerSeries.mk fun n ↦ (#(oddDistincts n) : R)) := by
-  -- The product converges for the discrete topology `⊥` on `R`, which is Hausdorff.
-  have h := @hasProd_oddDistincts_of_t2Space R _ ⊥
-    (@DiscreteTopology.toT2Space R ⊥ (discreteTopology_bot R))
-  unfold HasProd at h
-  have h' := (@WithPiTopology.tendsto_iff_coeff_tendsto R ⊥ _ _ _ _ _).1 h
-  rw [HasProd, WithPiTopology.tendsto_iff_coeff_tendsto]
-  -- For `⊥` the coefficients are eventually constant, so they converge for every topology.
-  intro d
-  have hd := h' d
-  rw [@nhds_discrete R ⊥ (discreteTopology_bot R)] at hd
-  exact hd.mono_right (pure_le_nhds _)
+  apply WithPiTopology.hasProd_of_hasProd_bot
+  let : TopologicalSpace R := ⊥
+  have : DiscreteTopology R := discreteTopology_bot R
+  exact hasProd_oddDistincts_of_t2Space R
 
 /-- **Generating function of self-conjugate partitions** (Stanley, *EC1*, (1.80)): over a
 commutative topological semiring `R`,

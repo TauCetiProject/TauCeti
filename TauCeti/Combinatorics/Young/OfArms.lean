@@ -148,22 +148,15 @@ least `e`, since the arm lengths strictly decrease down the diagonal. -/
 private theorem card_filter_diagArms (μ : YoungDiagram) (e : ℕ) :
     #{t ∈ diagArms μ | e ≤ t} = #{k ∈ range μ.durfeeSize | e ≤ armLength μ (k, k)} := by
   rw [diagArms, filter_image, card_image_of_injOn]
-  intro k hk l hl h
-  simp only [coe_filter, mem_range, Set.mem_ofPred_eq] at hk hl h
-  rcases lt_trichotomy k l with hlt | heq | hlt
-  · exact absurd h.symm (μ.armLength_diag_lt_armLength_diag hlt hl.1).ne
-  · exact heq
-  · exact absurd h (μ.armLength_diag_lt_armLength_diag hlt hk.1).ne
+  apply μ.strictAntiOn_armLength_diag.injOn.mono
+  intro k hk
+  exact mem_range.mp (mem_filter.mp hk).1
 
 /-- The diagonal cells with arm length at least `e` are those above a cutoff, since the arm
 lengths decrease down the diagonal. -/
 private theorem lt_card_filter_armLength_iff (μ : YoungDiagram) {i e : ℕ} :
     i < #{k ∈ range μ.durfeeSize | e ≤ armLength μ (k, k)} ↔
       i < μ.durfeeSize ∧ e ≤ armLength μ (i, i) := by
-  have hanti {k l : ℕ} (hkl : k ≤ l) (hl : l < μ.durfeeSize) :
-      armLength μ (l, l) ≤ armLength μ (k, k) := by
-    rcases hkl.lt_or_eq with h | rfl
-    exacts [(μ.armLength_diag_lt_armLength_diag h hl).le, le_rfl]
   constructor
   · intro h
     by_contra hne
@@ -172,7 +165,8 @@ private theorem lt_card_filter_armLength_iff (μ : YoungDiagram) {i e : ℕ} :
       rw [mem_filter, mem_range] at hk
       rw [mem_range]
       by_contra hki
-      exact hne ⟨by omega, hk.2.trans (hanti (by omega) hk.1)⟩
+      exact hne ⟨by omega, hk.2.trans (μ.strictAntiOn_armLength_diag.antitoneOn
+        (Set.mem_Iio.mpr (by omega)) hk.1 (by omega))⟩
     have := card_le_card hsub
     rw [card_range] at this
     omega
@@ -181,7 +175,8 @@ private theorem lt_card_filter_armLength_iff (μ : YoungDiagram) {i e : ℕ} :
       intro k hk
       rw [mem_range] at hk
       rw [mem_filter, mem_range]
-      exact ⟨by omega, he.trans (hanti (by omega) hi)⟩
+      exact ⟨by omega, he.trans (μ.strictAntiOn_armLength_diag.antitoneOn
+        (Set.mem_Iio.mpr (by omega)) hi (by omega))⟩
     have := card_le_card hsub
     rw [card_range] at this
     omega
@@ -213,17 +208,13 @@ theorem card_ofArms (T : Finset ℕ) : (ofArms T).card = ∑ t ∈ T, (2 * t + 1
   have hT : diagArms (ofArms T) = T :=
     ofArms_injective (ofArms_diagArms (ofArms T) (transpose_ofArms T))
   conv_rhs => rw [← hT]
-  rw [diagArms, sum_image fun k hk l hl h ↦ ?_, card_eq_sum_hookLength_diag]
-  · refine sum_congr rfl fun k _ ↦ ?_
-    -- In a symmetric diagram the diagonal legs are the diagonal arms.
-    have hleg := legLength_transpose (μ := ofArms T) (c := (k, k))
-    rw [transpose_ofArms, Prod.swap_prod_mk] at hleg
-    rw [hookLength_def, hleg]
-    ring
-  · simp only [coe_range, Set.mem_Iio] at hk hl
-    rcases lt_trichotomy k l with hlt | heq | hlt
-    · exact absurd h.symm ((ofArms T).armLength_diag_lt_armLength_diag hlt hl).ne
-    · exact heq
-    · exact absurd h ((ofArms T).armLength_diag_lt_armLength_diag hlt hk).ne
+  rw [diagArms, sum_image (by simpa only [coe_range] using
+    (ofArms T).strictAntiOn_armLength_diag.injOn), card_eq_sum_hookLength_diag]
+  refine sum_congr rfl fun k _ ↦ ?_
+  -- In a symmetric diagram the diagonal legs are the diagonal arms.
+  have hleg := legLength_transpose (μ := ofArms T) (c := (k, k))
+  rw [transpose_ofArms, Prod.swap_prod_mk] at hleg
+  rw [hookLength_def, hleg]
+  ring
 
 end YoungDiagram
