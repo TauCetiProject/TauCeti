@@ -25,6 +25,11 @@ multiplier form of the first order condition is
 * `Matrix.isMinOn_dotProduct_mulVec_sub_iff`: a point `w` of the affine set minimizes the function
   on it if and only if `d ⬝ᵥ (K + Kᵀ) *ᵥ w = 2 * (d ⬝ᵥ k)` and `0 ≤ d ⬝ᵥ K *ᵥ d` for each
   direction `d` with `Fᵀ *ᵥ d = 0`.
+
+The discriminant argument of the proof is adapted from the proof of
+`Matrix.PosSemidef.isMinOn_dotProduct_mulVec_sub_iff`, which is adapted from `isBLUP_iff` in
+`MSSS/Geostatistics/Kriging.lean` of B. Braams, `lean-MSSS`
+(<https://github.com/bjbraams/lean-MSSS>).
 -/
 
 public section
