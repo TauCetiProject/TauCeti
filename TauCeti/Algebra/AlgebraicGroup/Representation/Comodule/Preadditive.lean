@@ -33,10 +33,6 @@ universe u v w
 
 variable (R : Type u) [CommRing R] (H : Type v) [CommRing H] [HopfAlgebra R H]
 
-/-- The underlying module of a point representation over a ring is an additive group. -/
-instance (V : PointRepresentationCat.{u, v, w} R H) : AddCommGroup V :=
-  Module.addCommMonoidToAddCommGroup R
-
 /-- Addition of equivariant maps makes natural point representations a preadditive category. -/
 instance preadditive : Preadditive (PointRepresentationCat.{u, v, w} R H) :=
   .ofFullyFaithful (toComoduleFullyFaithful R H)
@@ -51,25 +47,29 @@ variable {R H}
 @[simp]
 theorem toLinearMap_add {V W : PointRepresentationCat.{u, v, w} R H} (f g : V ⟶ W) :
     (f + g).toLinearMap = f.toLinearMap + g.toLinearMap := by
-  exact congrArg Comodule.Hom.toLinearMap ((toComodule R H).map_add (f := f) (g := g))
+  exact (congrArg Comodule.Hom.toLinearMap
+    ((toComodule R H).map_add (f := f) (g := g))).trans (ComoduleCat.toLinearMap_add R H _ _)
 
 /-- The zero equivariant map has zero underlying linear map. -/
 @[simp]
 theorem toLinearMap_zero (V W : PointRepresentationCat.{u, v, w} R H) :
     (0 : V ⟶ W).toLinearMap = 0 := by
-  exact congrArg Comodule.Hom.toLinearMap ((toComodule R H).map_zero V W)
+  exact (congrArg Comodule.Hom.toLinearMap
+    ((toComodule R H).map_zero V W)).trans (ComoduleCat.toLinearMap_zero R H _ _)
 
-/-- Forget a natural point representation to its underlying module over the base ring. -/
-instance hasForgetToModule :
-    HasForget₂ (PointRepresentationCat.{u, v, w} R H) (ModuleCat.{w} R) where
-  forget₂ :=
-    { obj V := ModuleCat.of R V
-      map f := ModuleCat.ofHom f.toLinearMap }
-
-/-- The module forgetful functor sends a morphism to its underlying linear map. -/
+/-- Negation of equivariant maps is negation of their underlying linear maps. -/
 @[simp]
-theorem forget₂_moduleCat_map {V W : PointRepresentationCat.{u, v, w} R H} (f : V ⟶ W) :
-    (forget₂ _ (ModuleCat.{w} R)).map f = ModuleCat.ofHom f.toLinearMap := (rfl)
+theorem toLinearMap_neg {V W : PointRepresentationCat.{u, v, w} R H} (f : V ⟶ W) :
+    (-f).toLinearMap = -f.toLinearMap := by
+  exact (congrArg Comodule.Hom.toLinearMap
+    ((toComodule R H).map_neg (f := f))).trans (ComoduleCat.toLinearMap_neg R H _)
+
+/-- Subtraction of equivariant maps is subtraction of their underlying linear maps. -/
+@[simp]
+theorem toLinearMap_sub {V W : PointRepresentationCat.{u, v, w} R H} (f g : V ⟶ W) :
+    (f - g).toLinearMap = f.toLinearMap - g.toLinearMap := by
+  exact (congrArg Comodule.Hom.toLinearMap
+    ((toComodule R H).map_sub (f := f) (g := g))).trans (ComoduleCat.toLinearMap_sub R H _ _)
 
 /-- Forgetting a point representation to its underlying module is additive. -/
 instance : (forget₂ (PointRepresentationCat.{u, v, w} R H) (ModuleCat.{w} R)).Additive where

@@ -51,10 +51,16 @@ def invariantsFunctor : PointRepresentationCat.{u, v, w} R H ⥤ ModuleCat.{w} R
   map f := ModuleCat.ofHom (f.toLinearMap.restrict fun _ hm ↦
     HopfAlgebra.PointRepresentation.apply_mem_invariants f.toLinearMap f.intertwines hm)
   map_id V := by
-    ext m
+    apply ModuleCat.hom_ext
+    apply LinearMap.ext
+    intro m
+    apply Subtype.ext
     exact DFunLike.congr_fun (toLinearMap_id R H V) (m : V)
   map_comp {V W U} f g := by
-    ext m
+    apply ModuleCat.hom_ext
+    apply LinearMap.ext
+    intro m
+    apply Subtype.ext
     exact DFunLike.congr_fun (toLinearMap_comp R H f g) (m : V)
 
 /-- The value of the invariants functor is the module of point-fixed vectors. -/
@@ -89,6 +95,12 @@ def cochainComplexFunctor :
 theorem cochainComplexFunctor_obj (V : PointRepresentationCat.{u, v, v} R H) :
     (cochainComplexFunctor R H).obj V =
       Comodule.hochschildComplex R H ((toComodule R H).obj V) := (rfl)
+
+/-- The term of degree `n` is the module of Hochschild cochains on the representation. -/
+theorem cochainComplexFunctor_obj_X (V : PointRepresentationCat.{u, v, v} R H) (n : ℕ) :
+    ((cochainComplexFunctor R H).obj V).X n = Comodule.hochschildCochains R H V n := by
+  -- The comodule functor preserves the carrier; only its coaction is additional data.
+  rfl
 
 /-- Coefficient maps are the existing comodule maps of Hochschild complexes. -/
 @[simp]
@@ -144,16 +156,29 @@ def cohomologyZeroIso : cohomologyFunctor R H 0 ≅ invariantsFunctor R H :=
       -- are spelled through bundled carriers, so use their definitional identifications here.
       exact congrArg (fun a ↦ (a.hom m).val) h)
 
-/-- A degree-zero cohomology class is sent to its represented invariant vector.
-The heterogeneous equality accommodates the bundled comodule carrier of the complex. -/
+/-- A degree-zero cohomology class is sent to its represented invariant vector. -/
 @[simp]
 theorem cohomologyZeroIso_hom_app_homologyπ (V : PointRepresentationCat.{u, v, v} R H)
     (x : ((cochainComplexFunctor R H).obj V).cycles 0) :
-    HEq (((cohomologyZeroIso R H).hom.app V).hom
-      ((((cochainComplexFunctor R H).obj V).homologyπ 0).hom x)).val
-      ((((cochainComplexFunctor R H).obj V).iCycles 0).hom x) := by
-  exact heq_of_eq (Comodule.Cohomology.coe_cohomologyZeroIso_hom_homologyπ R H
-    ((toComodule R H).obj V) x)
+    ((((cohomologyZeroIso R H).hom.app V).hom
+      ((((cochainComplexFunctor R H).obj V).homologyπ 0).hom x)).val : V) =
+      (eqToHom (cochainComplexFunctor_obj_X R H V 0)).hom
+        ((((cochainComplexFunctor R H).obj V).iCycles 0).hom x) := by
+  -- The two submodule equivalences in the comparison leave underlying vectors unchanged.
+  exact Comodule.Cohomology.coe_cohomologyZeroIso_hom_homologyπ R H
+    ((toComodule R H).obj V) x
+
+/-- The inverse degree-zero comparison sends an invariant vector to the class of any
+cycle representing that vector. The term equation makes the carrier transport explicit. -/
+theorem cohomologyZeroIso_inv_app (V : PointRepresentationCat.{u, v, v} R H)
+    (m : V.representation.invariants) (x : ((cochainComplexFunctor R H).obj V).cycles 0)
+    (hx : (eqToHom (cochainComplexFunctor_obj_X R H V 0)).hom
+      ((((cochainComplexFunctor R H).obj V).iCycles 0).hom x) = m.val) :
+    ((cohomologyZeroIso R H).inv.app V).hom m =
+      (((cochainComplexFunctor R H).obj V).homologyπ 0).hom x := by
+  apply ((cohomologyZeroIso R H).app V).toLinearEquiv.injective
+  exact (((cohomologyZeroIso R H).app V).inv_hom_id_apply m).trans
+    (Subtype.ext ((cohomologyZeroIso_hom_app_homologyπ R H V x).trans hx)).symm
 
 section LongExactSequence
 
@@ -179,6 +204,50 @@ theorem δ_eq_comodule (i j : ℕ) (hij : i + 1 = j) :
     δ R H hS i j hij = Comodule.Cohomology.δ
       (hS.map_of_exact (toComodule R H)) i j hij := (rfl)
 
+/-- The coefficient sequence `Hⁱ(S.X₃) ⟶ Hʲ(S.X₁) ⟶ Hʲ(S.X₂)` is exact. -/
+theorem mapShortComplex₁_exact {i j : ℕ} (hij : i + 1 = j) :
+    (ShortComplex.mk (δ R H hS i j hij) ((cohomologyFunctor R H j).map S.f)
+      (by
+        -- The transported functor maps and connecting map are the maps of this sequence.
+        exact (map_cochainComplexFunctor_shortExact R H hS).δ_comp i j hij)).Exact :=
+  Comodule.Cohomology.mapShortComplex₁_exact (hS.map_of_exact (toComodule R H)) hij
+
+/-- The coefficient sequence `Hⁱ(S.X₁) ⟶ Hⁱ(S.X₂) ⟶ Hⁱ(S.X₃)` is exact. -/
+theorem mapShortComplex₂_exact (i : ℕ) : (S.map (cohomologyFunctor R H i)).Exact := by
+  -- Functor composition identifies the transported coefficient maps with those on comodules.
+  exact Comodule.Cohomology.mapShortComplex₂_exact (hS.map_of_exact (toComodule R H)) i
+
+/-- The coefficient sequence `Hⁱ(S.X₂) ⟶ Hⁱ(S.X₃) ⟶ Hʲ(S.X₁)` is exact. -/
+theorem mapShortComplex₃_exact {i j : ℕ} (hij : i + 1 = j) :
+    (ShortComplex.mk ((cohomologyFunctor R H i).map S.g) (δ R H hS i j hij)
+      (by
+        -- The transported functor maps and connecting map are the maps of this sequence.
+        exact (map_cochainComplexFunctor_shortExact R H hS).comp_δ i j hij)).Exact :=
+  Comodule.Cohomology.mapShortComplex₃_exact (hS.map_of_exact (toComodule R H)) hij
+
+/-- A point-invariant vector lifts to a point-invariant vector exactly when its
+connecting image vanishes. -/
+theorem δ_zero_eq_zero_iff (z : S.X₃.representation.invariants) :
+    (δ R H hS 0 1 rfl).hom (((cohomologyZeroIso R H).inv.app S.X₃).hom z) = 0 ↔
+      ∃ y : S.X₂.representation.invariants, S.g y = z.val := by
+  let e (V : PointRepresentationCat.{u, v, v} R H) :
+      V.representation.invariants ≃ₗ[R] Comodule.fixedSubcomodule R H
+        ((toComodule R H).obj V) :=
+    (LinearEquiv.ofEq _ _
+      (HopfAlgebra.PointRepresentation.invariants_eq_toSubmodule_fixedSubcomodule
+        V.representation)).trans
+      (Comodule.fixedSubcomodule R H ((toComodule R H).obj V)).toSubmoduleEquiv.symm
+  -- The inverse comparison is the comodule inverse after the carrier-preserving `e`.
+  refine (Comodule.Cohomology.δ_zero_eq_zero_iff
+    (hS.map_of_exact (toComodule R H)) (e S.X₃ z)).trans ?_
+  constructor
+  · rintro ⟨y, hy⟩
+    refine ⟨(e S.X₂).symm y, ?_⟩
+    exact congrArg Subtype.val hy
+  · rintro ⟨y, hy⟩
+    refine ⟨e S.X₂ y, Subtype.ext ?_⟩
+    exact hy
+
 omit hS in
 variable {R H} in
 /-- Connecting maps are natural in morphisms of short exact coefficient sequences. -/
@@ -187,10 +256,10 @@ theorem δ_naturality {S₁ S₂ : ShortComplex (PointRepresentationCat.{u, v, v
     (i j : ℕ) (hij : i + 1 = j) :
     δ R H hS₁ i j hij ≫ (cohomologyFunctor R H j).map f.τ₁ =
       (cohomologyFunctor R H i).map f.τ₃ ≫ δ R H hS₂ i j hij := by
-  exact HomologicalComplex.HomologySequence.δ_naturality
-    ((cochainComplexFunctor R H).mapShortComplex.map f)
-    (map_cochainComplexFunctor_shortExact R H hS₁)
-    (map_cochainComplexFunctor_shortExact R H hS₂) i j hij
+  -- Composition with `toComodule` identifies both coefficient maps and connecting maps.
+  exact Comodule.Cohomology.δ_naturality
+    (hS₁.map_of_exact (toComodule R H)) (hS₂.map_of_exact (toComodule R H))
+    ((toComodule R H).mapShortComplex.map f) i j hij
 
 end LongExactSequence
 

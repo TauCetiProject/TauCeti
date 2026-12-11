@@ -50,6 +50,8 @@ theorem _root_.CategoryTheory.ShortComplex.pointRepresentationCat_exact_iff_func
     S.Exact ↔ Function.Exact S.f S.g := by
   rw [← S.exact_map_iff_of_faithful (toComodule R H),
     ShortComplex.comoduleCat_exact_iff_function_exact]
+  -- The comodule functor retains the carrier and linear map; the coercions of its
+  -- morphisms and of the module forgetful functor therefore evaluate to the original map.
   rfl
 
 /-- An equivariant map is a monomorphism exactly when it is injective on vectors. -/
@@ -58,6 +60,8 @@ theorem mono_iff_injective {V W : PointRepresentationCat.{u, v, w} R H} (f : V �
   rw [← (toComodule R H).mono_map_iff_mono,
     ← (forget₂ (ComoduleCat.{u, v, w} R H) (ModuleCat.{w} R)).mono_map_iff_mono,
     ModuleCat.mono_iff_injective]
+  -- The comodule functor retains the carrier and linear map; the coercions of its
+  -- morphisms and of the module forgetful functor therefore evaluate to the original map.
   rfl
 
 omit [Module.Flat R H] in
@@ -67,6 +71,8 @@ theorem epi_iff_surjective {V W : PointRepresentationCat.{u, v, w} R H} (f : V �
   rw [← (toComodule R H).epi_map_iff_epi,
     ← (forget₂ (ComoduleCat.{u, v, w} R H) (ModuleCat.{w} R)).epi_map_iff_epi,
     ModuleCat.epi_iff_surjective]
+  -- The comodule functor retains the carrier and linear map; the coercions of its
+  -- morphisms and of the module forgetful functor therefore evaluate to the original map.
   rfl
 
 /-- A coefficient sequence is short exact exactly when its linear maps are exact, injective
