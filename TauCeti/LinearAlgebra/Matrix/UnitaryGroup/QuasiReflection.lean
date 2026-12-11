@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Isometry
 public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.UnitaryTransvection
 public import TauCeti.LinearAlgebra.SesquilinearForm.SignedHermitianSpace.Witt.Basic
+import TauCeti.LinearAlgebra.Matrix.DotProduct
 
 /-!
 # Witt's theorems for the unitary group of a hermitian matrix
@@ -98,8 +99,7 @@ theorem exists_mem_mul_eq_of_conjTranspose_mul_mul_eq (hσ : ∃ z : K, star z �
   -- The columns of a matrix `Z` have Gram matrix `Zᴴ A Z` in `H`.
   have hgram (Z : Matrix n m K) (i j : m) : H.form (Z.col i) (Z.col j) = (Zᴴ * A * Z) i j := by
     simp only [H, TauCeti.SignedHermitianSpace.ofMatrix_form_apply, ← mulVec_single_one]
-    rw [star_mulVec, mulVec_mulVec, dotProduct_mulVec, vecMul_vecMul, ← dotProduct_mulVec,
-      ← Matrix.mul_assoc]
+    rw [← star_dotProduct_conjTranspose_mul_mul_mulVec]
     simp [Pi.star_single]
   -- By Witt's theorem, a product of quasi-reflections of `H` sends the columns of `X` to those
   -- of `Y`; it is the isometry of some `g ∈ G`.

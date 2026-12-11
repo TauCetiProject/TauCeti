@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Group.Subgroup.Ker
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Idempotent
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Basic
 import TauCeti.Data.Set.Image
+import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Idempotent
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.UnitaryTransvection
 import TauCeti.Topology.Compactness.Compact
 
@@ -214,13 +215,11 @@ private theorem cutGL_mem {S : Set (HeightOneSpectrum (𝓞 E))} (hS : conjPlace
       finiteAdelicUnitaryGroup E ι := by
   have hstar : star (FiniteAdeleRing.indicatorOne (K := E) S) = FiniteAdeleRing.indicatorOne S := by
     rw [FiniteAdeleRing.star_indicatorOne, hS]
-  -- Along a self-adjoint idempotent, cutting is a star monoid endomorphism of `GL_n(𝔸_f)`, so it
-  -- preserves unitary elements.
-  let f : GL ι 𝔸ᶠ[E] →⋆* GL ι 𝔸ᶠ[E] :=
-    { (FiniteAdeleRing.isIdempotentElem_indicatorOne S).cutGL with
-      map_star' := fun x ↦ by simp only [MonoidHom.toFun_eq_coe, IsIdempotentElem.star_cutGL,
-        hstar] }
-  exact mem_unitarySubgroup_iff.2 (Unitary.map_mem f (mem_unitarySubgroup_iff.1 g.property))
+  -- `G_f` is the unitary group of the identity form, which cuts along self-adjoint idempotents
+  -- preserve.
+  exact (unitaryGroupOf_one (n := ι) (R := 𝔸ᶠ[E])).le <|
+    (FiniteAdeleRing.isIdempotentElem_indicatorOne S).cutGL_mem_unitaryGroupOf hstar <|
+      (unitaryGroupOf_one (n := ι) (R := 𝔸ᶠ[E])).ge g.property
 
 variable (E ι) in
 /-- The **cut** of `g ∈ G_f` along a set `S` of finite places stable under conjugation: the

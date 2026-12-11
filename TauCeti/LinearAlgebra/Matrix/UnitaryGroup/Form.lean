@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import Mathlib.LinearAlgebra.Matrix.Hermitian
 public import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 import Mathlib.LinearAlgebra.Matrix.SemiringInverse
+import TauCeti.LinearAlgebra.Matrix.DotProduct
 
 /-!
 # The unitary group of a sesquilinear form
@@ -121,8 +122,7 @@ theorem mem_unitaryGroupOf_iff_forall_dotProduct {g : GL n R} :
   -- `⟨g x, g y⟩` is the value at `(x, y)` of the form of `star g * A * g`.
   have key (x y : n → R) : star ((g : Matrix n n R) *ᵥ x) ⬝ᵥ A *ᵥ ((g : Matrix n n R) *ᵥ y) =
       star x ⬝ᵥ (star (g : Matrix n n R) * A * (g : Matrix n n R)) *ᵥ y := by
-    rw [star_mulVec, mulVec_mulVec, dotProduct_mulVec, vecMul_vecMul, ← dotProduct_mulVec,
-      ← Matrix.mul_assoc, star_eq_conjTranspose]
+    rw [star_eq_conjTranspose, star_dotProduct_conjTranspose_mul_mul_mulVec]
   simp only [key, mem_unitaryGroupOf_iff]
   refine ⟨fun h x y ↦ by rw [h], fun h ↦ ?_⟩
   -- Evaluate both forms at pairs of standard basis vectors.

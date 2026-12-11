@@ -27,7 +27,7 @@ that subgroup form a subgroup containing the rational unipotent elements of `D` 
 every element of `U(V₀)(E)` has a Levi lift in such a subgroup
 (`TauCeti.IsotropicSplitting.exists_levi_mem_of_unipotent_mem`, by Witt's theorem). Hence if left
 translation by the finite adelic unipotent elements of `D` and `D.swap` leaves a function `f` on
-`G(V)` unchanged, so does left translation by every cut of `m(t, γ)`, for the same `t`.
+`G(V)` unchanged, so does left translation by every cut of `m(t, γ)`.
 
 ## Main results
 
@@ -48,10 +48,6 @@ Adapted from `New.Exchange.exists_torus_mul_rational_fixes` in
 descends from https://github.com/lsernau/grh-lean). There the invariance is assumed under the
 radicals of all splittings and the torus part is adelic; here only the finite adelic unipotent
 elements of `D` and `D.swap` are used and the torus part is rational and independent of the cut.
-
-## References
-
-* M. Kneser, *Starke Approximation in algebraischen Gruppen I*, J. reine angew. Math. 218 (1965).
 -/
 
 public section
@@ -120,8 +116,9 @@ theorem exists_forall_cut_rationalEmbedding_levi_mem_closure
 that left translation by the finite adelic unipotent elements of `D` and of `D.swap`, those with
 archimedean parameters `0`, leaves `f` unchanged. Then every rational point `γ` of `U(V₀)` has a
 Levi lift `m(t, γ)`, with `t ∈ GL_1(E)`, such that for every conjugation-stable set `S` of finite
-places left translation by the cut of `m(t, γ)` along `S` leaves `f` unchanged. The lift is the
-one of `exists_forall_cut_rationalEmbedding_levi_mem_closure`, which does not depend on `f`. -/
+places left translation by the cut of `m(t, γ)` along `S` leaves `f` unchanged. A single lift
+serving every such `f` at once is provided by
+`exists_forall_cut_rationalEmbedding_levi_mem_closure`. -/
 theorem exists_forall_apply_cut_rationalEmbedding_levi_mul_eq
     (D : IsotropicSplitting V.gram V₀.gram Unit) {X : Type*} {f : adelicUnitaryGroup E s → X}
     (hf : ∀ c b g, f (D.adelicUnipotent hj (0, c) (0, b) * g) = f g)

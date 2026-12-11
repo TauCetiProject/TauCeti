@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Idempotent
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.IsotropicSplitting
+public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Idempotent
 import Mathlib.Tactic.Module
 
 /-!
@@ -16,7 +16,8 @@ Let `R` be a commutative ring with involution and `e` an idempotent of `R` with 
 **cut** of `g ∈ GL_n(R)` along `e` is `e g + (1 - e) 1` (`IsIdempotentElem.cutGL`): over a
 product of rings and for `e` the indicator of some factors, it is `g` on those factors and `1` on
 the others, and over the finite adeles it cuts `g` along a set of places. The cut of an element
-of the unitary group of a matrix `A` lies in that unitary group.
+of the unitary group of a matrix `A` lies in that unitary group
+(`IsIdempotentElem.cutGL_mem_unitaryGroupOf`).
 
 Let `D` be an isotropic splitting of a hermitian matrix `A` over `A₀`. The cuts along `e` of its
 unipotent and Levi elements are again unipotent and Levi elements: `n(e c, e b)` is the cut of
@@ -24,8 +25,6 @@ unipotent and Levi elements are again unipotent and Levi elements: `n(e c, e b)`
 
 ## Main results
 
-* `IsIdempotentElem.cutGL_mem_unitaryGroupOf`: the cut of an element of `unitaryGroupOf A` along a
-  self-adjoint idempotent lies in `unitaryGroupOf A`.
 * `TauCeti.IsotropicSplitting.coe_unipotent_smul_smul`: `n(e c, e b)` is the cut of `n(c, b)`
   along `e`.
 * `TauCeti.IsotropicSplitting.coe_levi_cutGL`: `m(cut t, cut g₀)` is the cut of `m(t, g₀)` along
@@ -44,26 +43,6 @@ set of places.
 public section
 
 open Matrix
-
-section CutGL
-
-variable {R n : Type*} [CommRing R] [StarRing R] [Fintype n] [DecidableEq n] {e : R}
-
-/-- **Cuts preserve unitary groups.** For an idempotent `e` with `star e = e`, the cut
-`e g + (1 - e) 1` of an element `g` of `unitaryGroupOf A` along `e` lies in `unitaryGroupOf A`. -/
-theorem IsIdempotentElem.cutGL_mem_unitaryGroupOf (he : IsIdempotentElem e)
-    (hse : Star.star e = e) {A : Matrix n n R} {g : GL n R} (hg : g ∈ unitaryGroupOf A) :
-    he.cutGL g ∈ unitaryGroupOf A := by
-  rw [mem_unitaryGroupOf_iff] at hg ⊢
-  rw [IsIdempotentElem.val_cutGL, star_add, star_smul, star_smul, hse, star_sub, star_one, hse,
-    star_one]
-  -- Expanding, `e² g* A g + e (1 - e) (g* A + A g) + (1 - e)² A = A` as `e² = e`.
-  simp only [Matrix.add_mul, Matrix.mul_add, Matrix.smul_mul, Matrix.mul_smul, Matrix.one_mul,
-    Matrix.mul_one]
-  linear_combination (norm := module) (e * e) • hg +
-    he.eq • ((2 : R) • A - Star.star (g : Matrix n n R) * A - A * (g : Matrix n n R))
-
-end CutGL
 
 namespace TauCeti
 
