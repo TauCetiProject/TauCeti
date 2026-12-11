@@ -94,6 +94,7 @@ functions for the self-dual lattice `Λ_Λ` form a line.
   `TauCeti.PolarizedPeriodMap.isZLattice_latticeOver`: for `S ⊆ T`, `Λ_S` is a full lattice.
 * `TauCeti.PolarizedPeriodMap.natCard_nsmul_mem_periodLattice`: `#S · Λ_S ⊆ Λ_0`; in particular
   `#T · Λ_T ⊆ Λ_0`.
+* `TauCeti.PolarizedPeriodMap.mem_latticeOver_rTorsion_iff`: `u ∈ Λ_{T[r]} ↔ r u ∈ Λ_0`.
 * `TauCeti.PolarizedPeriodMap.riemannForm_scalarAction_left`: `E_B (c u, w) = E_B (u, conj c w)`.
 * `TauCeti.PolarizedPeriodMap.riemannForm_scalarAction_rescaledBeta_add_eq_self`:
   `E_B (β₁ u, w) + E_B (u, β₁ w) = E_B (u, w)`.
@@ -130,6 +131,11 @@ functions for the self-dual lattice `Λ_Λ` form a line.
   `src/Lib/Shimura/ThetaModuli/PELThetaTori.lean` of
   https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0;
   descended from https://github.com/lsernau/grh-lean).
+* `TauCeti.PolarizedPeriodMap.mem_latticeOver_rTorsion_iff` is adapted from the proof of
+  `New.ThetaTori.ThetaTorus.riemann_relation` in
+  `src/Lib/Shimura/ThetaNormality/RiemannRelation.lean` of the folder `grh` of
+  https://github.com/lsernau/grh-lean at commit `72fead1` (Apache 2.0, Copyright 2026
+  Anthropic, PBC).
 -/
 
 public section
@@ -448,6 +454,19 @@ theorem mem_latticeOver_lagrangian_of_nsmul_mem {u : V}
     exact AddSubgroup.mem_bot.mp hy
   · refine smul_right_injective V (Nat.cast_ne_zero.mpr hr : (D.paddedNorm : ℝ) ≠ 0) ?_
     simp only [Nat.cast_smul_eq_nsmul, ← map_nsmul, hry, hyu]
+
+/-- `Λ_{T[r]}` is the set of `u` with `r u ∈ Λ_0`, as `Λ ⊆ T` contains every class killed by
+`r`. -/
+theorem mem_latticeOver_rTorsion_iff {u : V} :
+    u ∈ x.latticeOver D.rTorsion ↔ D.paddedNorm • u ∈ x.periodLattice := by
+  refine ⟨fun hu ↦ ?_, fun hu ↦ ?_⟩
+  · obtain ⟨y, hy, rfl⟩ := mem_latticeOver.mp hu
+    rw [← map_nsmul, periodPoint_mem_latticeOver, map_nsmul, AddSubgroup.mem_bot]
+    exact (D.mem_rTorsion_iff.mp hy).2
+  · obtain ⟨y, hy, rfl⟩ := mem_latticeOver.mp (x.mem_latticeOver_lagrangian_of_nsmul_mem hu)
+    rw [← map_nsmul, periodPoint_mem_latticeOver, map_nsmul, AddSubgroup.mem_bot] at hu
+    exact periodPoint_mem_latticeOver.mpr
+      (D.mem_rTorsion_iff.mpr ⟨D.lagrangian_le_dualTorsion hy, hu⟩)
 
 /-! ### Multiplication by elements of `E` -/
 

@@ -32,13 +32,10 @@ These are the inputs of Riemann's theta relation for products of theta coordinat
 
 * `TauCeti.PolarizedPeriodMap.paddedAppellHumbertData`: the datum `r (B, χ_D)` for `Λ_{T[r]}`,
   with form `r B` and Riemann form `r E_B`; it is positive.
-* `TauCeti.PolarizedPeriodMap.mem_latticeOver_rTorsion_iff`: `u ∈ Λ_{T[r]} ↔ r u ∈ Λ_0`.
 * `TauCeti.PolarizedPeriodMap.dualSubmodule_riemannForm_paddedAppellHumbertData`: the dual of
   `Λ_{T[r]}` for `r E_B` is `Λ_T`.
 * `TauCeti.PolarizedPeriodMap.finrank_thetaSpace_paddedAppellHumbertData_add_ofAddChar_sq`: the
   dimension `√[T : T[r]]`.
-* `TauCeti.PolarizedPeriodMap.exists_perm_add_liftPoint_sub_liftPoint_mem`: translations by `Λ_S`
-  permute the points over `S` modulo `Λ_0`, for every subgroup `S`.
 
 ## Attribution
 
@@ -62,20 +59,6 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} {φ
   {n : Type*} [Fintype n] [DecidableEq n] {D : PELData E Φ φ₀ n} {g : GL n 𝔸ᶠ[E]}
   {ℓ : Matrix n n ℂ} {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V]
   (x : PolarizedPeriodMap D g ℓ V)
-
-variable {x} in
-/-- `Λ_{T[r]}` is the set of `u` with `r u ∈ Λ_0`, as `Λ ⊆ T` contains every class killed by
-`r`. -/
-theorem mem_latticeOver_rTorsion_iff {u : V} :
-    u ∈ x.latticeOver D.rTorsion ↔ D.paddedNorm • u ∈ x.periodLattice := by
-  refine ⟨fun hu ↦ ?_, fun hu ↦ ?_⟩
-  · obtain ⟨y, hy, rfl⟩ := mem_latticeOver.mp hu
-    rw [← map_nsmul, periodPoint_mem_latticeOver, map_nsmul, AddSubgroup.mem_bot]
-    exact (D.mem_rTorsion_iff.mp hy).2
-  · obtain ⟨y, hy, rfl⟩ := mem_latticeOver.mp (x.mem_latticeOver_lagrangian_of_nsmul_mem hu)
-    rw [← map_nsmul, periodPoint_mem_latticeOver, map_nsmul, AddSubgroup.mem_bot] at hu
-    exact periodPoint_mem_latticeOver.mpr
-      (D.mem_rTorsion_iff.mpr ⟨D.lagrangian_le_dualTorsion hy, hu⟩)
 
 /-- **The Appell–Humbert datum of degree `r`**: `r (B, χ_D)` for the lattice `Λ_{T[r]}`, which lies
 in `Λ_Λ`, with form `r B` and semicharacter `χ_D ^ r`. -/
@@ -129,19 +112,5 @@ theorem finrank_thetaSpace_paddedAppellHumbertData_add_ofAddChar_sq
   rw [x.isPositive_paddedAppellHumbertData.finrank_thetaSpace_add_ofAddChar ψ,
     x.isPositive_paddedAppellHumbertData.finrank_thetaSpace_sq,
     dualSubmodule_riemannForm_paddedAppellHumbertData, relIndex_latticeOver]
-
-/-- **Translations permute the points over `S` modulo `Λ_0`.** For a subgroup `S` and `u ∈ Λ_S`
-there is a permutation `e` of `S` with `u + a_s - a_{e s} ∈ Λ_0` for every `s ∈ S`. -/
-theorem exists_perm_add_liftPoint_sub_liftPoint_mem
-    {S : AddSubgroup (n → AdeleQuotient (𝓞 E) E)} {u : V} (hu : u ∈ x.latticeOver S) :
-    ∃ e : Equiv.Perm S, ∀ s : S, u + x.liftPoint s - x.liftPoint (e s) ∈ x.periodLattice := by
-  obtain ⟨y, hy, rfl⟩ := mem_latticeOver.mp hu
-  refine ⟨Equiv.addLeft ⟨_, hy⟩, fun s ↦ ?_⟩
-  -- `Q y - a_t ∈ Λ_0` for `t = [y]_g`, and `a_{t + s} - (a_t + a_s) ∈ Λ_0`
-  have h := sub_mem (x.periodPoint_sub_liftPoint_mem_periodLattice (y := y) rfl)
-    (x.liftPoint_add_sub_mem_periodLattice (g.torsionClass y) s)
-  convert h using 1
-  simp only [Equiv.coe_addLeft, AddSubgroup.coe_add]
-  abel
 
 end TauCeti.PolarizedPeriodMap
