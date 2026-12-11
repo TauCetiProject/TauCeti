@@ -15,13 +15,14 @@ import TauCeti.Analysis.Normed.Module.BoundedCoefficients
 
 A Walsh difference on the uniform Boolean cube is the current sign times an amplitude
 depending only on earlier coordinates. `TauCeti.UMD.CubeBound` bounds all deterministic
-unimodular transforms of these differences, uniformly in the depth of the cube.
+unimodular transforms of these differences: the transformed sum has `eLpNorm` at most
+`C` times that of the untransformed sum on the uniform cube, uniformly in its depth.
 `TauCeti.UMD.beta` is the infimum of the finite admissible bounds, in the extended
 nonnegative reals. Its finite values are attained. The bound is zero on the zero space
-and at least one on every nonzero space at every nonzero exponent. Admissible bounds
-pull back along linear isometric embeddings, so the optimal constant of a subspace is
-at most that of the ambient space. Linear isometric equivalences preserve the optimal
-constant. At `1 ≤ p`, the same bound holds for every scalar coefficient in the
+and at least one on every space with nontrivial topology at every nonzero exponent.
+Admissible bounds pull back along linear isometric embeddings, so the optimal constant
+of a subspace is at most that of the ambient space. Linear isometric equivalences preserve
+the optimal constant. At `1 ≤ p`, the same bound holds for every scalar coefficient in the
 closed unit disk, including suppression of differences.
 
 We use Mathlib's `eLpNorm` and `ProbabilityTheory.uniformOn` so that the tests can be
@@ -104,10 +105,11 @@ theorem norm_walshDiff [SeminormedAddGroup E] {n : ℕ} (a : (i : Fin n) → Cub
   rw [walshDiff_apply]
   split <;> simp
 
-variable [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+variable [RCLike 𝕜] [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
 
-/-- A uniform bound on all finite Walsh transforms with deterministic scalar phases. -/
-def CubeBound (𝕜 E : Type*) [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+/-- Every finite Walsh sum transformed by deterministic scalar phases has `eLpNorm` at
+most `C` times that of the untransformed sum, both on the uniform Boolean cube. -/
+def CubeBound (𝕜 E : Type*) [RCLike 𝕜] [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
     (p : ℝ≥0∞) (C : ℝ≥0) : Prop :=
   ∀ (n : ℕ) (a : (i : Fin n) → Cube i.val → E) (c : Fin n → 𝕜), (∀ i, ‖c i‖ = 1) →
     eLpNorm (fun w ↦ ∑ i, c i • walshDiff a i w) p (uniformOn Set.univ) ≤
@@ -128,30 +130,11 @@ theorem CubeBound.eLpNorm_sum_le (h : CubeBound 𝕜 E p C) (hp : 1 ≤ p)
     (hc : ∀ i, ‖c i‖ ≤ 1) :
     eLpNorm (fun w ↦ ∑ i, c i • walshDiff a i w) p (uniformOn Set.univ) ≤
       C * eLpNorm (fun w ↦ ∑ i, walshDiff a i w) p (uniformOn Set.univ) := by
-  have : Fact (1 ≤ p) := ⟨hp⟩
-  let v (i : Fin n) : Lp E p (uniformOn (Set.univ : Set (Cube n))) :=
-    MemLp.toLp (walshDiff a i) MemLp.of_discrete
-  have hsum (b : Fin n → 𝕜) : ‖∑ i, b i • v i‖ₑ =
-      eLpNorm (fun w ↦ ∑ i, b i • walshDiff a i w) p (uniformOn Set.univ) := by
-    rw [Lp.eNorm_def]
-    apply eLpNorm_congr_ae
-    refine ((Lp.coeFn_finsetSum Finset.univ (fun i ↦ b i • v i)).trans
-      (eventuallyEq_sum fun i _ ↦ (Lp.coeFn_smul (b i) (v i)).trans
-        ((MemLp.coeFn_toLp MemLp.of_discrete).const_smul (b i)))).trans ?_
-    exact .of_forall fun w ↦ by simp
-  have hplain := hsum (fun _ ↦ 1)
-  simp only [one_smul] at hplain
-  have key (b : Fin n → 𝕜) :
-      eLpNorm (fun w ↦ ∑ i, b i • walshDiff a i w) p (uniformOn Set.univ) ≤
-        C * eLpNorm (fun w ↦ ∑ i, walshDiff a i w) p (uniformOn Set.univ) ↔
-      ‖∑ i, b i • v i‖ ≤ C * ‖∑ i, v i‖ := by
-    rw [← hsum, ← hplain, eNorm_eq_nnNorm, eNorm_eq_nnNorm, ← ENNReal.coe_mul]
-    exact_mod_cast Iff.rfl
-  have hphase (b : Fin n → 𝕜) (hb : ∀ i, ‖b i‖ = 1) :
-      ‖∑ i, b i • v i‖ ≤ C * ‖∑ i, v i‖ := (key b).mp (h n a b hb)
-  exact (key c).mpr (by
-    simpa using norm_sum_smul_le_of_forall_norm_eq_one (s := Finset.univ)
-      (v := v) (by simpa using hphase) (t := 1) zero_le_one (by simpa using hc))
+  have hf (i : Fin n) : MemLp (walshDiff a i) p (uniformOn (Set.univ : Set (Cube n))) :=
+    (MemLp.of_discrete (f := fun w ↦ ‖walshDiff a i w‖)).congr_eNorm .of_discrete
+      (.of_forall fun w ↦ by simp [← ofReal_norm])
+  exact eLpNorm_sum_smul_le_of_forall_norm_eq_one (s := Finset.univ) hp hf
+    (fun b hb ↦ h n a b hb) (fun i _ ↦ hc i)
 
 /-- For `1 ≤ p`, the phase test is equivalent to the test with all coefficients in the
 closed unit disk. -/
@@ -168,7 +151,7 @@ theorem CubeBound.mono (h : CubeBound 𝕜 E p C) (hCD : C ≤ D) : CubeBound �
   exact (h n a c hc).trans (mul_le_mul_left (ENNReal.coe_le_coe.mpr hCD) _)
 
 /-- The least finite Walsh bound, with value infinity when no finite bound exists. -/
-def beta (𝕜 E : Type*) [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+def beta (𝕜 E : Type*) [RCLike 𝕜] [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
     (p : ℝ≥0∞) : ℝ≥0∞ :=
   ⨅ C : {C : ℝ≥0 // CubeBound 𝕜 E p C}, (C.val : ℝ≥0∞)
 
@@ -184,10 +167,12 @@ theorem le_beta_iff {b : ℝ≥0∞} : b ≤ beta 𝕜 E p ↔
 
 /-- Every admissible bound dominates the optimal constant. -/
 theorem beta_le_of_cubeBound (h : CubeBound 𝕜 E p C) : beta 𝕜 E p ≤ C := by
+  rw [beta_def]
   exact iInf_le (fun D : {D : ℝ≥0 // CubeBound 𝕜 E p D} ↦ (D.val : ℝ≥0∞)) ⟨C, h⟩
 
 /-- The optimal constant is finite exactly when some finite Walsh bound exists. -/
 theorem beta_ne_top_iff : beta 𝕜 E p ≠ ∞ ↔ ∃ C : ℝ≥0, CubeBound 𝕜 E p C := by
+  rw [beta_def]
   constructor
   · intro h
     obtain ⟨C, _⟩ := iInf_lt_iff.mp (lt_top_iff_ne_top.mpr h)
@@ -204,10 +189,12 @@ theorem cubeBound_iff_beta_le : CubeBound 𝕜 E p C ↔ beta 𝕜 E p ≤ C := 
   have : Nonempty {D : ℝ≥0 // CubeBound 𝕜 E p D} := ⟨⟨D, hD⟩⟩
   intro n a c hc
   refine le_trans ?_ (mul_le_mul_left hC _)
-  rw [beta, ENNReal.iInf_mul (by
+  rw [beta_def, ENNReal.iInf_mul (by
     intro h _
-    exact False.elim ((eLpNorm_lt_top_of_finite (f := fun w ↦ ∑ i, walshDiff a i w)
-      .of_discrete).ne h))]
+    exact False.elim (((MemLp.of_discrete
+      (f := fun w : Cube n ↦ ‖∑ i, walshDiff a i w‖)).congr_eNorm
+      (.of_discrete : AEStronglyMeasurable (fun w ↦ ∑ i, walshDiff a i w) _)
+      (.of_forall fun w ↦ by simp [← ofReal_norm])).ne h))]
   exact le_iInf fun D ↦ D.property n a c hc
 
 /-- When finite, the nonnegative real representative of the optimal constant is admissible. -/
@@ -238,30 +225,30 @@ theorem cubeBound_zero : CubeBound 𝕜 E 0 C := by
 theorem beta_zero : beta 𝕜 E 0 = 0 := by
   exact le_antisymm (beta_le_of_cubeBound (C := 0) cubeBound_zero) bot_le
 
-/-- At a nonzero exponent, a one-step path forces every admissible bound on a nonzero space
-to be at least one. -/
-theorem CubeBound.one_le [Nontrivial E] (h : CubeBound 𝕜 E p C) (hp : p ≠ 0) : 1 ≤ C := by
-  obtain ⟨x, hx⟩ := exists_ne (0 : E)
+/-- At a nonzero exponent, a one-step path forces every admissible bound on a space with
+nontrivial topology to be at least one. -/
+theorem CubeBound.one_le [NontrivialTopology E] (h : CubeBound 𝕜 E p C) (hp : p ≠ 0) : 1 ≤ C := by
+  obtain ⟨x, hx⟩ := exists_norm_ne_zero E
   have hnorm : eLpNorm (fun w : Cube 1 ↦ walshDiff (fun _ _ ↦ x) 0 w) p
       (uniformOn Set.univ) = ‖x‖ₑ := by
     calc
       _ = eLpNorm (fun _ : Cube 1 ↦ x) p (uniformOn Set.univ) := by
-        apply eLpNorm_congr_norm_ae .of_discrete .of_discrete
-        exact .of_forall fun w ↦ by simp
+        apply eLpNorm_congr_eNorm_ae .of_discrete .of_discrete
+        exact .of_forall fun w ↦ by simp [← ofReal_norm]
       _ = ‖x‖ₑ := by simp [eLpNorm_const, hp]
   have hh := h 1 (fun _ _ ↦ x) (fun _ ↦ 1) (by simp)
   simp only [Fin.sum_univ_one, one_smul, hnorm] at hh
-  have he : ‖x‖ₑ ≠ 0 := by simpa using hx
+  have he : ‖x‖ₑ ≠ 0 := by simpa [← ofReal_norm] using (lt_of_le_of_ne (norm_nonneg x) hx.symm)
   have hh' : (1 : ℝ≥0∞) ≤ C := by
     apply (ENNReal.mul_le_mul_iff_left he (by simp)).mp
     simpa using hh
   exact ENNReal.coe_le_coe.mp hh'
 
-/-- The optimal constant on a nonzero space is at least one at every nonzero exponent. -/
-theorem one_le_beta [Nontrivial E] (hp : p ≠ 0) : 1 ≤ beta 𝕜 E p := by
+/-- With nontrivial topology, the optimal constant is at least one at every nonzero exponent. -/
+theorem one_le_beta [NontrivialTopology E] (hp : p ≠ 0) : 1 ≤ beta 𝕜 E p := by
   exact le_beta_iff.mpr fun _ h ↦ ENNReal.coe_le_coe.mpr (h.one_le hp)
 
-variable {𝕜' : Type*} [RCLike 𝕜'] [NormedAddCommGroup F] [NormedSpace 𝕜' F]
+variable {𝕜' : Type*} [RCLike 𝕜'] [SeminormedAddCommGroup F] [NormedSpace 𝕜' F]
   {σ : 𝕜 →+* 𝕜'} [RingHomIsometric σ]
 
 /-- Admissible bounds pull back along an isometric semilinear embedding. -/
@@ -272,12 +259,14 @@ theorem CubeBound.of_linearIsometry (h : CubeBound 𝕜' F p C) (T : E →ₛₗ
       eLpNorm (fun w ↦ ∑ i, σ (b i) • walshDiff (fun j v ↦ T (a j v)) i w) p
           (uniformOn Set.univ) =
         eLpNorm (fun w ↦ ∑ i, b i • walshDiff a i w) p (uniformOn Set.univ) := by
-    apply eLpNorm_congr_norm_ae .of_discrete .of_discrete
+    -- The general composition lemma requires a separated source; the finite cube gives
+    -- measurability directly even for seminormed fibres.
+    apply eLpNorm_congr_eNorm_ae .of_discrete .of_discrete
     exact .of_forall fun w ↦ by
       have hm (i : Fin n) :
           walshDiff (fun j v ↦ T (a j v)) i w = T (walshDiff a i w) :=
         (map_walshDiff T a i w).symm
-      simp only [hm, ← map_smulₛₗ, ← map_sum, T.norm_map]
+      simp only [hm, ← map_smulₛₗ, ← map_sum, ← ofReal_norm, T.norm_map]
   have hh := h n (fun j v ↦ T (a j v)) (σ ∘ c) (by simpa using hc)
   have hplain := hsum (fun _ ↦ 1)
   simp only [map_one, one_smul] at hplain
@@ -286,20 +275,21 @@ theorem CubeBound.of_linearIsometry (h : CubeBound 𝕜' F p C) (T : E →ₛₗ
 
 /-- Isometric semilinear embeddings can only increase the optimal constant. -/
 theorem _root_.LinearIsometry.umdBeta_le (T : E →ₛₗᵢ[σ] F) : beta 𝕜 E p ≤ beta 𝕜' F p := by
-  exact le_iInf fun C ↦ beta_le_of_cubeBound (C.property.of_linearIsometry T)
+  exact le_beta_iff.mpr fun _ h ↦ beta_le_of_cubeBound (h.of_linearIsometry T)
 
 variable {σ' : 𝕜' →+* 𝕜} [RingHomInvPair σ σ'] [RingHomInvPair σ' σ]
-  [RingHomIsometric σ']
 
 /-- Isometric semilinear equivalences preserve admissible bounds. -/
 theorem _root_.LinearIsometryEquiv.cubeBound_iff (T : E ≃ₛₗᵢ[σ] F) :
-    CubeBound 𝕜 E p C ↔ CubeBound 𝕜' F p C :=
-  ⟨fun h ↦ h.of_linearIsometry T.symm.toLinearIsometry,
+    CubeBound 𝕜 E p C ↔ CubeBound 𝕜' F p C := by
+  let := RingHomIsometric.inv σ (σ' := σ')
+  exact ⟨fun h ↦ h.of_linearIsometry T.symm.toLinearIsometry,
     fun h ↦ h.of_linearIsometry T.toLinearIsometry⟩
 
 /-- Isometric semilinear equivalences preserve the optimal constant. -/
-theorem _root_.LinearIsometryEquiv.umdBeta_eq (T : E ≃ₛₗᵢ[σ] F) : beta 𝕜 E p = beta 𝕜' F p :=
-  le_antisymm (T.toLinearIsometry.umdBeta_le)
+theorem _root_.LinearIsometryEquiv.umdBeta_eq (T : E ≃ₛₗᵢ[σ] F) : beta 𝕜 E p = beta 𝕜' F p := by
+  let := RingHomIsometric.inv σ (σ' := σ')
+  exact le_antisymm (T.toLinearIsometry.umdBeta_le)
     (T.symm.toLinearIsometry.umdBeta_le)
 
 end TauCeti.UMD
