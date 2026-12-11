@@ -80,7 +80,8 @@ products of the frame with its image under `γ`.
   an isometry fixing `e*_a`, respectively `e_a`, has the row `e_a`, respectively `e*_a`, of `1`;
   `TauCeti.apply_inl_row_of_mem_floorFixingSubgroup`,
   `TauCeti.apply_eStar_of_mem_floorFixingSubgroup`: the rows at `e_a` and `e*_a` of an element of
-  `H_l` are those of `1` for `a < l`.
+  `H_l` are those of `1` for `a < l`; `TauCeti.apply_row_of_mem_floorFixingSubgroup`: for
+  `l ≤ ϱ`, so are all its rows of floor below `l`.
 * `TauCeti.mul_apply_z_eStar_eq_zero_of_mem_frameFixingSubgroup`,
   `TauCeti.apply_z_eStar_eq_zero_of_mem_frameFixingSubgroup`: for `T = diag(1_κ, -N)`, the entry
   at `(z, e*_b)` of a frame-fixing isometry is killed by `N`, and is `0` when `N` is not a zero
@@ -749,6 +750,18 @@ theorem apply_inl_row_of_mem_floorFixingSubgroup {l : ℕ} {s : unitaryGroupOf (
       (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) (.inl a) k :=
   apply_inl_row_of_forall_apply_eStar
     (fun m ↦ (mem_floorFixingSubgroup ϱ T).1 hs m _ (by simpa using ha)) k
+
+/-- For `l ≤ ϱ`, the rows of floor below `l` of an element of `H_l` are those of `1`. -/
+theorem apply_row_of_mem_floorFixingSubgroup {l : ℕ} (hl : l ≤ ϱ)
+    {s : unitaryGroupOf (splitGram ϱ T)} (hs : s ∈ floorFixingSubgroup ϱ T l)
+    {k : BesselIndex ϱ κ} (hk : besselFloor k < l) (j : BesselIndex ϱ κ) :
+    ((s : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) k j =
+      (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) k j := by
+  rcases k with c | (r | ⟨⟩) | c
+  · exact apply_inl_row_of_mem_floorFixingSubgroup hs (by simpa using hk) j
+  · simp only [besselFloor_x] at hk; omega
+  · simp only [besselFloor_z] at hk; omega
+  · exact apply_eStar_of_mem_floorFixingSubgroup hs (by simpa using hk) j
 
 end Entries
 

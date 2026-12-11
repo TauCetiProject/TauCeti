@@ -25,12 +25,9 @@ if its orbit `Q_j g` meets `K`, that is, if `ξ g ∈ K` for some `ξ ∈ Q_j` (
   (`TauCeti.partialUnitriangularSubgroup_zero`), only the nonemptiness of `K` matters.
 * `TauCeti.IsFloorNear.of_floorFixingSubgroup_mul`: nearness passes from `x g` to `g` for
   `x ∈ H_j`.
-* `TauCeti.apply_eStar_eStar_of_mem_partialUnitriangularSubgroup`,
-  `TauCeti.apply_row_of_mem_floorFixingSubgroup`,
-  `TauCeti.apply_besselFrame_of_mem_floorFixingSubgroup`: entries of elements of `Q_l` and `H_l`
-  used by the Gram-size estimates at near points (`GramSize/Near.lean`); the last one says that
-  for `σ ∈ H_b` and `s ∈ Q_{b+1}` the column `f_b` of `σ` vanishes on the floors below `b` and is
-  that of `σ s` elsewhere.
+* `TauCeti.apply_besselFrame_of_mem_floorFixingSubgroup`: for `σ ∈ H_b` and `s ∈ Q_{b+1}` the
+  column `f_b` of `σ` vanishes on the floors below `b` and is that of `σ s` elsewhere; it is used
+  by the Gram-size estimates at near points (`GramSize/Near.lean`).
 
 ## Provenance
 
@@ -54,11 +51,6 @@ namespace TauCeti
 variable {R : Type*} [CommRing R] [StarRing R] {ϱ : ℕ} {κ : Type*} [Fintype κ] [DecidableEq κ]
   {T : Matrix (κ ⊕ Unit) (κ ⊕ Unit) R}
 
-/-- The group `Q_0` prescribes no entry: it is the whole unitary group. -/
-@[simp]
-theorem partialUnitriangularSubgroup_zero : partialUnitriangularSubgroup ϱ T 0 = ⊤ :=
-  eq_top_iff.2 fun _ _ ↦ mem_partialUnitriangularSubgroup.2 fun _ _ _ h ↦ by omega
-
 /-! ### Near points -/
 
 /-- A point `g` is **near (for the floor) at `j`** for a set `K`: its orbit under `Q_j`, the right
@@ -75,16 +67,18 @@ variable {K K' : Set (unitaryGroupOf (splitGram ϱ T))} {i j : ℕ}
 
 /-- A point `g` is near at `j` for `K` exactly when some `ξ ∈ Q_j` moves it into `K`. -/
 theorem isFloorNear_iff :
-    IsFloorNear K j g ↔ ∃ ξ ∈ partialUnitriangularSubgroup ϱ T j, ξ * g ∈ K :=
-  ⟨fun ⟨_, ⟨ξ, hξ⟩, hK⟩ ↦ ⟨ξ, ξ.property, by subst hξ; exact hK⟩,
-    fun ⟨ξ, hξ, hK⟩ ↦ ⟨_, ⟨⟨ξ, hξ⟩, rfl⟩, hK⟩⟩
+    IsFloorNear K j g ↔ ∃ ξ ∈ partialUnitriangularSubgroup ϱ T j, ξ * g ∈ K := by
+  simp only [IsFloorNear, Set.Nonempty, Set.mem_inter_iff, MulAction.mem_orbit_iff,
+    Subgroup.smul_def, smul_eq_mul, exists_exists_eq_and]
+  exact ⟨fun ⟨ξ, hK⟩ ↦ ⟨ξ, ξ.property, hK⟩, fun ⟨ξ, hξ, hK⟩ ↦ ⟨⟨ξ, hξ⟩, hK⟩⟩
 
 /-- Nearness at `j` does not change under left multiplication by an element of `Q_j`. -/
 @[simp]
 theorem isFloorNear_mul_iff (hξ : ξ ∈ partialUnitriangularSubgroup ϱ T j) :
-    IsFloorNear K j (ξ * g) ↔ IsFloorNear K j g :=
-  Iff.of_eq <| congrArg (fun O ↦ (O ∩ K).Nonempty)
-    (MulAction.orbit_smul (⟨ξ, hξ⟩ : partialUnitriangularSubgroup ϱ T j) g)
+    IsFloorNear K j (ξ * g) ↔ IsFloorNear K j g := by
+  simp only [isFloorNear_iff]
+  exact ⟨fun ⟨η, hη, hK⟩ ↦ ⟨η * ξ, mul_mem hη hξ, by rwa [mul_assoc]⟩, fun ⟨η, hη, hK⟩ ↦
+    ⟨η * ξ⁻¹, mul_mem hη (inv_mem hξ), by rwa [mul_assoc, inv_mul_cancel_left]⟩⟩
 
 /-- Nearness for `K` implies nearness for every larger set `K'`. -/
 theorem IsFloorNear.mono (h : IsFloorNear K j g) (hKK' : K ⊆ K') : IsFloorNear K' j g :=
@@ -110,28 +104,6 @@ theorem isFloorNear_zero_iff : IsFloorNear K 0 g ↔ K.Nonempty :=
 end IsFloorNear
 
 /-! ### Entries of the floor groups -/
-
-/-- For `s ∈ Q_l` and `b ≤ a` with `b < l`, the entry `(e*_b, e*_a)` of `s` is that of `1`. -/
-theorem apply_eStar_eStar_of_mem_partialUnitriangularSubgroup {l : ℕ}
-    {s : unitaryGroupOf (splitGram ϱ T)} (hs : s ∈ partialUnitriangularSubgroup ϱ T l)
-    {a b : Fin ϱ} (hb : (b : ℕ) < l) (hba : b ≤ a) :
-    ((s : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R)
-        (.inr (.inr b)) (.inr (.inr a)) =
-      (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) (.inr (.inr b)) (.inr (.inr a)) :=
-  apply_eStar_of_mem_partialUnitriangularSubgroup hs hb fun _ hc h ↦
-    (Fin.lt_def.2 hc).not_ge (Sum.inr_injective (Sum.inr_injective h) ▸ hba)
-
-/-- For `l ≤ ϱ`, the rows of floor below `l` of an element of `H_l` are those of `1`. -/
-theorem apply_row_of_mem_floorFixingSubgroup {l : ℕ} (hl : l ≤ ϱ)
-    {s : unitaryGroupOf (splitGram ϱ T)} (hs : s ∈ floorFixingSubgroup ϱ T l)
-    {k : BesselIndex ϱ κ} (hk : besselFloor k < l) (j : BesselIndex ϱ κ) :
-    ((s : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) k j =
-      (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) k j := by
-  rcases k with c | (r | ⟨⟩) | c
-  · exact apply_inl_row_of_mem_floorFixingSubgroup hs (by simpa using hk) j
-  · simp only [besselFloor_x] at hk; omega
-  · simp only [besselFloor_z] at hk; omega
-  · exact apply_eStar_of_mem_floorFixingSubgroup hs (by simpa using hk) j
 
 /-- For `σ ∈ H_b` and `s ∈ Q_{b+1}`, the column `f_b` of `σ` vanishes in the rows of floor below
 `b` and is that of `σ s` in the other rows. -/

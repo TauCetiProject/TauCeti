@@ -56,7 +56,8 @@ the unipotent Bessel group `U = TauCeti.besselU ϱ T` rests on:
 * `TauCeti.floorFixingSubgroup_antitone`, `TauCeti.unipotentBelow_monotone`,
   `TauCeti.partialUnitriangularSubgroup_antitone` and the extreme cases
   `TauCeti.floorFixingSubgroup_zero`, `TauCeti.floorFixingSubgroup_eq_bot`,
-  `TauCeti.unipotentBelow_eq_besselU`, `TauCeti.partialUnitriangularSubgroup_eq_besselU`.
+  `TauCeti.unipotentBelow_eq_besselU`, `TauCeti.partialUnitriangularSubgroup_zero`,
+  `TauCeti.partialUnitriangularSubgroup_eq_besselU`.
 * `TauCeti.besselU_le_partialUnitriangularSubgroup`,
   `TauCeti.floorFixingSubgroup_le_partialUnitriangularSubgroup`: `U ⊆ Q_l` and `H_l ⊆ Q_l`;
   `TauCeti.unipotentBelow_le_besselU`, `TauCeti.unipotentBelow_le_partialUnitriangularSubgroup`:
@@ -84,6 +85,8 @@ the unipotent Bessel group `U = TauCeti.besselU ϱ T` rests on:
   `j ≤ min(l + 1, ϱ)`, `δ_j(u⁻¹ w_p σ u')` is the product of the `p_a`, `a < min(j, l)`, times the
   pivot `σ_{e*_l, e_l}` when `j = l + 1`; `TauCeti.splitWeylElement_mul_apply_inl`: `w_p σ` sends
   `e_c` to `p_c e*_c` for `c < l`.
+* `TauCeti.apply_eStar_eStar_of_mem_partialUnitriangularSubgroup`: for `s ∈ Q_l` and `b ≤ a` with
+  `b < l`, the entry `(e*_b, e*_a)` of `s` is that of `1`.
 * `TauCeti.besselS_le_normalizer_besselU`: `S` normalises `U`, so
   `TauCeti.conj_mem_besselU_of_mem_besselS`: `s u s⁻¹ ∈ U` for `s ∈ S` and `u ∈ U`;
   `TauCeti.conj_mem_besselU0_of_mem_besselS`, `TauCeti.besselS_le_normalizer_besselU0`: `S`
@@ -309,6 +312,11 @@ theorem unipotentBelow_eq_besselU {l : ℕ} (hl : ϱ ≤ l) : unipotentBelow ϱ 
 theorem partialUnitriangularSubgroup_antitone : Antitone (partialUnitriangularSubgroup ϱ T) :=
   fun _ _ hll' _ hg ↦ mem_partialUnitriangularSubgroup.2 fun i j hji hj ↦
     mem_partialUnitriangularSubgroup.1 hg i j hji (by omega)
+
+/-- The group `Q_0` prescribes no entry: it is the whole unitary group. -/
+@[simp]
+theorem partialUnitriangularSubgroup_zero : partialUnitriangularSubgroup ϱ T 0 = ⊤ :=
+  eq_top_iff.2 fun _ _ ↦ mem_partialUnitriangularSubgroup.2 fun _ _ _ h ↦ by omega
 
 /-- For `l ≥ ϱ + 2` the group `Q_l` is the unipotent Bessel group `U`. -/
 theorem partialUnitriangularSubgroup_eq_besselU {l : ℕ} (hl : ϱ + 2 ≤ l) :
@@ -1058,6 +1066,16 @@ theorem apply_eStar_of_mem_partialUnitriangularSubgroup {l : ℕ} {s : unitaryGr
           rw [splitGram_apply_inl, Matrix.one_apply_ne (hk c hx).symm, mul_zero, mul_zero]
     _ = (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) (.inr (.inr a)) k := by
         rw [star_one, Matrix.one_mul, splitGram_apply_inl]
+
+/-- For `s ∈ Q_l` and `b ≤ a` with `b < l`, the entry `(e*_b, e*_a)` of `s` is that of `1`. -/
+theorem apply_eStar_eStar_of_mem_partialUnitriangularSubgroup {l : ℕ}
+    {s : unitaryGroupOf (splitGram ϱ T)} (hs : s ∈ partialUnitriangularSubgroup ϱ T l)
+    {a b : Fin ϱ} (hb : (b : ℕ) < l) (hba : b ≤ a) :
+    ((s : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R)
+        (.inr (.inr b)) (.inr (.inr a)) =
+      (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) (.inr (.inr b)) (.inr (.inr a)) :=
+  apply_eStar_of_mem_partialUnitriangularSubgroup hs hb fun _ hc h ↦
+    (Fin.lt_def.2 hc).not_ge (Sum.inr_injective (Sum.inr_injective h) ▸ hba)
 
 /-- The elements of the Bessel subgroup `S` are block upper triangular for the levels. -/
 theorem blockTriangular_of_mem_besselS {s : unitaryGroupOf (splitGram ϱ T)}
