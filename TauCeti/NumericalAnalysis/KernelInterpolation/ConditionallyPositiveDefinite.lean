@@ -122,6 +122,40 @@ theorem annihilatesPolynomials_zero (c : EuclideanSpace ℝ (Fin d) →₀ ℝ) 
     AnnihilatesPolynomials 0 c :=
   fun _ hp ↦ absurd hp (Nat.not_lt_zero _)
 
+/-- The zero coefficient vector annihilates the polynomials of every order. -/
+@[simp]
+theorem annihilatesPolynomials_zero_right :
+    AnnihilatesPolynomials m (0 : EuclideanSpace ℝ (Fin d) →₀ ℝ) := by
+  intro p _
+  simp
+
+/-- Adding coefficient vectors preserves annihilation of polynomials of degree `< m`. -/
+theorem AnnihilatesPolynomials.add {c' : EuclideanSpace ℝ (Fin d) →₀ ℝ}
+    (hc : AnnihilatesPolynomials m c) (hc' : AnnihilatesPolynomials m c') :
+    AnnihilatesPolynomials m (c + c') := by
+  intro p hp
+  rw [Finsupp.sum_add_index' (by simp) (fun _ _ _ ↦ add_mul _ _ _), hc p hp, hc' p hp,
+    add_zero]
+
+/-- Scaling a coefficient vector preserves annihilation of polynomials of degree `< m`. -/
+theorem AnnihilatesPolynomials.smul (hc : AnnihilatesPolynomials m c) (a : ℝ) :
+    AnnihilatesPolynomials m (a • c) := by
+  intro p hp
+  rw [Finsupp.sum_smul_index'
+    (h := fun (x : EuclideanSpace ℝ (Fin d)) b ↦ b * eval (⇑x) p) (by simp)]
+  simp [mul_assoc, ← Finsupp.mul_sum, hc p hp]
+
+/-- Negating a coefficient vector preserves annihilation of polynomials of degree `< m`. -/
+theorem AnnihilatesPolynomials.neg (hc : AnnihilatesPolynomials m c) :
+    AnnihilatesPolynomials m (-c) := by
+  simpa using hc.smul (-1)
+
+/-- Subtracting coefficient vectors preserves annihilation of polynomials of degree `< m`. -/
+theorem AnnihilatesPolynomials.sub {c' : EuclideanSpace ℝ (Fin d) →₀ ℝ}
+    (hc : AnnihilatesPolynomials m c) (hc' : AnnihilatesPolynomials m c') :
+    AnnihilatesPolynomials m (c - c') := by
+  simpa [sub_eq_add_neg] using hc.add hc'.neg
+
 /-- Annihilating the polynomials of degree `< n` implies annihilating those of degree `< m` for
 `m ≤ n`. -/
 theorem AnnihilatesPolynomials.mono (hmn : m ≤ n) (hc : AnnihilatesPolynomials n c) :
@@ -162,6 +196,30 @@ theorem IsCondPosDef.isCondPosSemidef (hK : IsCondPosDef m K) : IsCondPosSemidef
   rcases eq_or_ne c 0 with rfl | hc0
   · simp
   · exact (hK c hc0 hc).le
+
+/-- At distinct centres indexed by a finite type, a conditionally positive definite kernel has
+a positive quadratic form on every nonzero coefficient family annihilating the polynomials of
+degree `< m`. -/
+theorem IsCondPosDef.sum_sum_pos (hK : IsCondPosDef m K) {ι : Type*} [Fintype ι]
+    {x : ι → EuclideanSpace ℝ (Fin d)} (hx : Function.Injective x) {α : ι → ℝ} (hα0 : α ≠ 0)
+    (hann : ∀ p : MvPolynomial (Fin d) ℝ, p.totalDegree < m →
+      ∑ j, α j * eval (⇑(x j)) p = 0) :
+    0 < ∑ i, ∑ j, α i * K (x i) (x j) * α j := by
+  set c := (Finsupp.equivFunOnFinite.symm α).mapDomain x
+  have hc0 : c ≠ 0 := fun hc ↦ hα0 <| funext fun j ↦ by
+    simpa using DFunLike.congr_fun
+      (Finsupp.mapDomain_injective hx (hc.trans Finsupp.mapDomain_zero.symm)) j
+  have hc : AnnihilatesPolynomials m c := fun p hp ↦ by
+    rw [Finsupp.sum_mapDomain_equivFunOnFinite_symm α x (g := fun z a ↦ a * eval (⇑z) p)
+      (by simp) fun _ _ _ ↦ add_mul _ _ _]
+    exact hann p hp
+  have hform := hK c hc0 hc
+  rw [Finsupp.sum_mapDomain_equivFunOnFinite_symm α x
+    (g := fun z a ↦ c.sum fun w b ↦ a * K z w * b) (by simp)
+    fun _ _ _ ↦ by simp only [add_mul, Finsupp.sum_add]] at hform
+  rw [Finset.sum_congr rfl fun i _ ↦ Finsupp.sum_mapDomain_equivFunOnFinite_symm α x
+    (g := fun w b ↦ α i * K (x i) w * b) (by simp) fun _ _ _ ↦ by ring] at hform
+  exact hform
 
 /-- **Order `0` is positive semidefiniteness.** A symmetric kernel is conditionally positive
 semidefinite of order `0` exactly when it is positive semidefinite as a matrix indexed by `ℝᵈ`. -/
@@ -271,23 +329,10 @@ private theorem augmentedMap_injective
   have h2 (q : polyLT d m) := LinearMap.congr_fun (congr_arg Prod.snd h) q
   simp only [augmentedMap_apply_fst, Prod.fst_zero, Pi.zero_apply] at h1
   simp only [augmentedMap_apply_snd, Prod.snd_zero, LinearMap.zero_apply] at h2
-  -- `α` is `0`: otherwise its coefficient vector `c` is admissible and `cᵀAc = -(Pᵀα)(p) = 0`.
+  -- `α` is `0`: otherwise conditional positive definiteness contradicts `αᵀAα = -(Pᵀα)(p) = 0`.
   have hα : α = 0 := by
     by_contra hα
-    set c := (Finsupp.equivFunOnFinite.symm α).mapDomain x
-    have hc0 : c ≠ 0 := fun hc ↦ hα <| funext fun j ↦ by
-      simpa using DFunLike.congr_fun
-        (Finsupp.mapDomain_injective hx (hc.trans Finsupp.mapDomain_zero.symm)) j
-    have hann : AnnihilatesPolynomials m c := fun q hq ↦ by
-      rw [Finsupp.sum_mapDomain_equivFunOnFinite_symm α x (g := fun z a ↦ a * eval (⇑z) q)
-        (by simp) fun _ _ _ ↦ add_mul _ _ _]
-      exact h2 ⟨q, Or.inr hq⟩
-    have hform := hK c hc0 hann
-    rw [Finsupp.sum_mapDomain_equivFunOnFinite_symm α x
-      (g := fun z a ↦ c.sum fun w b ↦ a * K z w * b) (by simp)
-      fun _ _ _ ↦ by simp only [add_mul, Finsupp.sum_add]] at hform
-    rw [Finset.sum_congr rfl fun i _ ↦ Finsupp.sum_mapDomain_equivFunOnFinite_symm α x
-      (g := fun w b ↦ α i * K (x i) w * b) (by simp) fun _ _ _ ↦ by ring] at hform
+    have hform := hK.sum_sum_pos hx hα fun q hq ↦ h2 ⟨q, Or.inr hq⟩
     have hzero : ∑ i, ∑ j, α i * K (x i) (x j) * α j =
         -∑ i, α i * eval (⇑(x i)) (p : MvPolynomial (Fin d) ℝ) := by
       rw [← Finset.sum_neg_distrib]

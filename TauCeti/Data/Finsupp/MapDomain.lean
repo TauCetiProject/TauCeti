@@ -257,8 +257,8 @@ theorem sum_mapDomain_index_le {α β M N : Type*} [AddCommMonoid M] [AddCommMon
 
 
 /-- Summing an additive function over the push-forward along `x` of the finitely supported
-function on a finite type with values `α` is summing over the indices: this is
-`Finsupp.sum_mapDomain_index` followed by `Finsupp.sum_fintype`. -/
+function on a finite type with values `α` is summing over the indices, provided the summand
+`g b` is additive and satisfies `g b 0 = 0`. -/
 theorem sum_mapDomain_equivFunOnFinite_symm {ι β M N : Type*} [Fintype ι] [AddCommMonoid M]
     [AddCommMonoid N] (α : ι → M) (x : ι → β) {g : β → M → N} (hg0 : ∀ b, g b 0 = 0)
     (hgadd : ∀ b m₁ m₂, g b (m₁ + m₂) = g b m₁ + g b m₂) :
