@@ -282,6 +282,8 @@ theorem mem_levelParabolicSet {f : Fin n → α} {i : Fin (n - 1)} :
 elements of `Fin n`. -/
 theorem mem_levelParabolicSet_iff_mk {f : Fin n → α} {i : Fin (n - 1)} :
     i ∈ levelParabolicSet f ↔ f ⟨i + 1, by omega⟩ = f ⟨i, by omega⟩ := by
+  -- The value lemmas identify natural numbers; `f` takes `Fin n` arguments, so lift these
+  -- equalities with `Fin.ext` before rewriting the indices under `f`.
   rw [mem_levelParabolicSet, eq_comm, show strand i = ⟨i, by omega⟩ from Fin.ext (val_strand i),
     show strandSucc i = ⟨i + 1, by omega⟩ from Fin.ext (val_strandSucc i)]
 
