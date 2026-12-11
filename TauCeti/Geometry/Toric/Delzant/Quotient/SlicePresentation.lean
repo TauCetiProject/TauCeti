@@ -11,7 +11,6 @@ public import TauCeti.Geometry.Manifold.GroupAction.Slice.Cover
 public import TauCeti.Geometry.Symplectic.Manifold.SliceChart
 public import TauCeti.Geometry.Toric.Delzant.Quotient.Symplectic
 public import TauCeti.Topology.CategoryTheory.ActionGroupoid.Slice
-import TauCeti.CategoryTheory.IsomorphismClasses
 
 /-!
 # The symplectic slice presentation of the quotient of a simple polytope
@@ -42,13 +41,13 @@ slices, so the isotropy groups are the full stabilizers in `N_Δ`.
   pullback groupoid onto the Delzant quotient
   (`TauCeti.Toric.exists_homeomorph_isomorphismClasses_mk_eq_mk`).
 * **The symplectic form.** The restriction `ω_Z` of `ω` to `Z` is invariant under `N_Δ` and its
-  null directions are the orbit directions. So for every slice family `s`, the form `(i ∘ s)^* ω` is
-  an invariant form of the pullback groupoid
-  (`TauCeti.Toric.mpullback_mem_invariantForms_of_isLocalDiffeomorph_smul`) and a symplectic form on
-  `X` (`TauCeti.Toric.isSymplectic_mpullback_of_isLocalDiffeomorph_smul`).
+  null directions are the orbit directions. So for every slice family `s`, the form `s^* ω_Z` is an
+  invariant form of the pullback groupoid
+  (`TauCeti.Toric.mpullback_mem_invariantForms_of_isLocalDiffeomorph_smul`) and a symplectic form
+  on `X` (`TauCeti.Toric.isSymplectic_mpullback_of_isLocalDiffeomorph_smul`).
 
 Together: the pullback groupoid is a proper étale Lie groupoid presenting `M_Δ` and carrying the
-invariant symplectic form `(i ∘ s)^* ω` (`TauCeti.Toric.exists_isProperEtaleGroupoid_slice`). For a
+invariant symplectic form `s^* ω_Z` (`TauCeti.Toric.exists_isProperEtaleGroupoid_slice`). For a
 rational simple polytope with positive integer labels `m j` on its facets, the labeled presentation
 `(m j • u j, m j * c j)` is again simple and spanning
 (`TauCeti.Toric.IsRationalSimple.linearIndepOn_real_activeSet_nsmul`,
@@ -109,25 +108,11 @@ theorem exists_homeomorph_isomorphismClasses_mk_eq_mk {X : Type u} [TopologicalS
         (ActionCategory (kernelTorus i u) (delzantLevel i u c))
         fun x : X ↦ ActionCategory.objEquiv _ _ (s x))) ≃ₜ DelzantQuotient i u c,
       ∀ x, e (Quotient.mk _ x) = DelzantQuotient.mk (s x) := by
-  -- Compose the homeomorphism of coarse spaces induced by the slices with the identifications of
-  -- the coarse space of `N_Δ ⋉ Z` with the orbit space and with `M_Δ`.
-  have h :=
-    InducedCategory.isHomeomorph_isomorphismClasses_map_inducedFunctor_of_isLocalHomeomorph_smul
-      hs hsurj
-  refine ⟨(h.homeomorph _).trans ((ActionGroupoid.orbitQuotientHomeomorphIsomorphismClasses _
-    _).symm.trans (DelzantQuotient.homeomorphOrbitRelQuotient i u c).symm), fun x ↦ ?_⟩
-  -- The map on isomorphism classes sends the class of `x` to that of the object of `s x`. Its
-  -- domain is the coarse space of the bundled category, a type equal to the one in the statement
-  -- only up to unfolding `Cat.of`, so the step is applied as a term rather than rewritten.
-  refine (congrArg (fun q ↦ (DelzantQuotient.homeomorphOrbitRelQuotient i u c).symm
-    ((ActionGroupoid.orbitQuotientHomeomorphIsomorphismClasses _ _).symm q))
-    ((inducedFunctor fun x : X ↦ ActionCategory.objEquiv (kernelTorus i u) (delzantLevel i u c)
-      (s x)).isomorphismClasses_map_mk x)).trans ?_
-  -- The inverse of `objEquiv` is `ActionCategory.back`.
-  have hback : (ActionCategory.objEquiv (kernelTorus i u) (delzantLevel i u c) (s x)).back = s x :=
-    (ActionCategory.objEquiv (kernelTorus i u) (delzantLevel i u c)).symm_apply_apply (s x)
-  rw [inducedFunctor_obj, ActionGroupoid.orbitQuotientHomeomorphIsomorphismClasses_symm_mk, hback,
-    DelzantQuotient.homeomorphOrbitRelQuotient_symm_mk]
+  -- Compose the identification of the coarse space with the orbit space with that of the orbit
+  -- space with `M_Δ`.
+  obtain ⟨e, he⟩ := InducedCategory.exists_homeomorph_isomorphismClasses_orbitRel hs hsurj
+  exact ⟨e.trans (DelzantQuotient.homeomorphOrbitRelQuotient i u c).symm, fun x ↦ by
+    rw [Homeomorph.trans_apply, he, DelzantQuotient.homeomorphOrbitRelQuotient_symm_mk]⟩
 
 variable [FiniteDimensional ℝ V]
 
@@ -192,8 +177,8 @@ variable {EX HX X : Type*} [NormedAddCommGroup EX] [NormedSpace ℝ EX] [Topolog
 /-- **The restricted form is an invariant form of the slice presentation.** Let `s : X → Z` be a
 map into the level whose slice map `(g, x) ↦ g • s x` is a smooth local diffeomorphism
 `N_Δ × X → Z`, and give the total arrows of the pullback of `N_Δ ⋉ Z` along `s` the charts of `X`
-pulled back along the source. Then the standard symplectic form `ω` of `ℂ^ι`, pulled back to `X`
-along `i ∘ s` for the inclusion `i` of the level, is an invariant form of this presentation: its
+pulled back along the source. Then the restriction `ω_Z` of the standard symplectic form `ω` of
+`ℂ^ι` to the level, pulled back to `X` along `s`, is an invariant form of this presentation: its
 pullbacks along the source and the target of the arrows agree. -/
 theorem mpullback_mem_invariantForms_of_isLocalDiffeomorph_smul :
     letI := delzantLevelChartedSpace hΔ hβ
@@ -233,31 +218,20 @@ theorem mpullback_mem_invariantForms_of_isLocalDiffeomorph_smul :
         (kernelTorus i u) 𝓘(ℝ, Fin (Fintype.card ι + finrank ℝ V) → ℝ)
         (delzantLevel i u c)).orbitTangent z) :
       (SmoothForm.mpullback ((↑) : delzantLevel i u c → EuclideanSpace ℝ ι × EuclideanSpace ℝ ι)
-        (contMDiff_coe_delzantLevel hΔ hβ) stdSymplecticForm.constSmooth).val z v = 0 := by
-    have key (w w' : TangentSpace 𝓘(ℝ, Fin (Fintype.card ι + finrank ℝ V) → ℝ) z)
-        (hw : w ∈ (InfinitesimalAction.fundamental 𝓘(ℝ, kernelTorusLieAlgebra i u)
-          (kernelTorus i u) 𝓘(ℝ, Fin (Fintype.card ι + finrank ℝ V) → ℝ)
-          (delzantLevel i u c)).orbitTangent z) :
-        SmoothBundleForm.eval₂ (SmoothForm.mpullback
-          ((↑) : delzantLevel i u c → EuclideanSpace ℝ ι × EuclideanSpace ℝ ι)
-          (contMDiff_coe_delzantLevel hΔ hβ) stdSymplecticForm.constSmooth) z w w' = 0 := by
-      rw [orbitTangent_fundamental_kernelTorus hΔ hβ hi,
-        ← ker_bilinFormAt_mpullback_coe_delzantLevel hΔ hβ z] at hw
-      rw [← SmoothForm.bilinFormAt_apply, LinearMap.mem_ker.1 hw, LinearMap.zero_apply]
-    have hv : v = ![v 0, v 1] := (FinVec.etaExpand_eq v).symm
-    rw [hv, ← SmoothBundleForm.eval₂_apply]
-    obtain rfl | rfl : j = 0 ∨ j = 1 := by fin_cases j <;> simp
-    · exact key _ _ hj
-    · rw [SmoothBundleForm.eval₂_swap, key _ _ hj, neg_zero]
-  -- `(i ∘ s)^* ω` is `s^* (i^* ω)`, and `i^* ω` is invariant and vanishes on orbit directions.
+        (contMDiff_coe_delzantLevel hΔ hβ) stdSymplecticForm.constSmooth).val z v = 0 :=
+    SmoothTwoForm.apply_eq_zero_of_le_ker_bilinFormAt
+      ((ker_bilinFormAt_mpullback_coe_delzantLevel hΔ hβ z).trans
+        (orbitTangent_fundamental_kernelTorus hΔ hβ hi z).symm).ge v hj
+  -- The pullback of `ω` along `s` followed by the inclusion of the level is `s^* ω_Z`, and `ω_Z` is
+  -- invariant and vanishes on orbit directions.
   have key := InducedCategory.mpullback_mem_invariantForms_of_isLocalDiffeomorph_smul hs
     (mpullback_smul_mpullback_coe_delzantLevel hΔ hβ hi) hvert
   rwa [SmoothForm.mpullback_mpullback] at key
 
 /-- **The restricted form is symplectic on the slices.** Let `s : X → Z` be a map from a
 boundaryless manifold into the level whose slice map `(g, x) ↦ g • s x` is a smooth local
-diffeomorphism `N_Δ × X → Z`. Then the standard symplectic form `ω` of `ℂ^ι`, pulled back to `X`
-along `i ∘ s` for the inclusion `i` of the level, is a symplectic form on `X`. -/
+diffeomorphism `N_Δ × X → Z`. Then the restriction `ω_Z` of the standard symplectic form `ω` of
+`ℂ^ι` to the level, pulled back to `X` along `s`, is a symplectic form on `X`. -/
 theorem isSymplectic_mpullback_of_isLocalDiffeomorph_smul [CompleteSpace EX]
     [BoundarylessManifold J X] :
     letI := delzantLevelChartedSpace hΔ hβ
@@ -299,9 +273,9 @@ back to its arrows along the source,
 * is a proper étale Lie groupoid;
 * has coarse space homeomorphic to the Delzant quotient, by the map sending the class of `x` to
   the class of `s x`;
-* carries the pullback `(i ∘ s)^* ω` of the standard symplectic form `ω` of `ℂ^ι` along the
-  inclusion `i` of the level as an invariant form;
-* and `(i ∘ s)^* ω` is a symplectic form on the space of objects.
+* carries the pullback `s^* ω_Z` along `s` of the restriction `ω_Z` of the standard symplectic
+  form `ω` of `ℂ^ι` to the level as an invariant form;
+* and `s^* ω_Z` is a symplectic form on the space of objects.
 
 Its arrows from `x` to `y` are all the elements `g` of the kernel torus with `g • s x = s y`, so its
 isotropy groups are the finite stabilizers of the points of the level. -/
