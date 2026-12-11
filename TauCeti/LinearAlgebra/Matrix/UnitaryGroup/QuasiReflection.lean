@@ -38,6 +38,8 @@ the quasi-reflections generate `U(A)`, by
   Gram matrix differ by an element of `G` (Witt).
 * `Matrix.unitaryGroupOf.eq_top_of_quasiReflection_mem`: a subgroup of `U(A)` containing every
   quasi-reflection is `⊤` (Witt).
+* `Matrix.exists_unitaryGroupOf_mul_eq_of_gram_eq`: for invertible `A`, frames with independent
+  columns and the same Gram matrix differ by an element of `U(A)`.
 
 ## Attribution
 
@@ -132,5 +134,23 @@ theorem eq_top_of_quasiReflection_mem (hσ : ∃ z : K, star z ≠ z) (hA : A.Is
   rwa [Subtype.val_injective.comp (equivIsometryGroup A).injective hgγ] at hg
 
 end unitaryGroupOf
+
+/-- Two independent column families with the same Hermitian Gram matrix differ by an
+ambient isometry: `exists_mem_mul_eq_of_conjTranspose_mul_mul_eq` for the whole unitary group of
+an invertible `J`. The Gram matrix of the family itself may be singular, and the column index is
+finite by independence. -/
+theorem exists_unitaryGroupOf_mul_eq_of_gram_eq {K n ι : Type*} [Field K] [StarRing K]
+    [Fintype n] [DecidableEq n]
+    {J : Matrix n n K} (hJ : J.IsHermitian) (hu : IsUnit J) (hstar : ∃ z : K, star z ≠ z)
+    {A B : Matrix n ι K} (hA : LinearIndependent K A.col) (hB : LinearIndependent K B.col)
+    (hAB : Aᴴ * J * A = Bᴴ * J * B) :
+    ∃ g : unitaryGroupOf J, (g.val : Matrix n n K) * A = B := by
+  have : Fintype ι := have := hA.finite; Fintype.ofFinite ι
+  have hSep : J.SeparatingLeft :=
+    (Nondegenerate.of_det_ne_zero ((isUnit_iff_isUnit_det J).mp hu).ne_zero).separatingLeft
+  obtain ⟨g, -, hg⟩ := unitaryGroupOf.exists_mem_mul_eq_of_conjTranspose_mul_mul_eq hstar hJ hSep
+    (G := ⊤) (fun _ _ _ ↦ Subgroup.mem_top _) (mulVec_injective_iff.2 hA)
+    (mulVec_injective_iff.2 hB) hAB
+  exact ⟨g, hg⟩
 
 end Matrix
