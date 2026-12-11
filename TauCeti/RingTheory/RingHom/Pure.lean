@@ -199,10 +199,8 @@ theorem comap_map_eq_self {f : R →+* S} (hf : f.IsPure) (I : Ideal R) : (I.map
   rw [← Ideal.Quotient.eq_zero_iff_mem]
   -- `1 ⊗ x` is the image of the class of `x` in `S ⧸ I S ≃ S ⊗[R] (R ⧸ I)`, which is zero.
   apply hf.injective_tensorProduct_mk (R ⧸ I)
-  have := congrArg (quotIdealMapEquivTensorQuot S I) hx
-  rw [quotIdealMapEquivTensorQuot_mk, map_zero, Algebra.algebraMap_eq_smul_one, smul_tmul,
-    Algebra.smul_def, mul_one, Ideal.Quotient.algebraMap_eq, ← TensorProduct.mk_apply] at this
-  rw [this, map_zero]
+  rw [map_zero, ← (quotIdealMapEquivTensorQuot S I).symm.map_eq_zero_iff]
+  simp [← Algebra.algebraMap_eq_smul_one, hx]
 
 /-- Let `f : R →+* S` be pure, with `R` a domain, and let `t` be a nonzero nonunit of `R`. Then
 some prime of `S` not containing `f t` is contained in a prime containing `f t`. On spectra: the
@@ -223,7 +221,7 @@ theorem exists_isPrime_le_of_not_isUnit [IsDomain R] {f : R →+* S} (hf : f.IsP
     obtain ⟨c, rfl⟩ := Ideal.mem_span_singleton'.mp hy
     obtain ⟨n, hn⟩ := (hI i).mp hi
     have hmem : t ^ n ∈ ((Ideal.span {t ^ (n + 1)}).map f).comap f := by
-      rw [Ideal.mem_comap, Ideal.map_span, Set.image_singleton, Ideal.mem_span_singleton', map_pow,
+      simp only [Ideal.mem_comap, Ideal.map_span, Set.image_singleton, Ideal.mem_span_singleton',
         map_pow]
       refine ⟨c, ?_⟩
       calc c * f t ^ (n + 1) = f t ^ n * (i + c * f t) := by rw [mul_add, hn, zero_add]; ring
