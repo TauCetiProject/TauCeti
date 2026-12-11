@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.RCLike.Basic
+public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.Topology.Algebra.Support
 public import Mathlib.Topology.Instances.Matrix
 public import Mathlib.Topology.LocallyConstant.Basic
@@ -47,9 +47,9 @@ averaging inputs `New.schwartzBruhat.isLocallyConstant_curry` and
 [grh/src/Lib/Adelic/Adeles/LocalFactors.lean](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/Lib/Adelic/Adeles/LocalFactors.lean)
 (Apache 2.0, Copyright 2026 Anthropic, PBC). It is generalized from a semilocal field to a compact
 subring of a commutative topological ring, from a column `u` to a block of `p` columns, from `ℂ`
-to any `RCLike` field of values, and from `ℂ`-valued linear forms to `ℝ`-linear maps into any
-`ℝ`-module `E`; the space `M` is any set of locally constant, compactly supported functions, with
-no `Submodule` structure and no prescribed vanishing set `U`.
+to any complete normed field of values that is a normed `ℝ`-space, and from `ℂ`-valued linear
+forms to `ℝ`-linear maps into any `ℝ`-module `E`; the space `M` is any set of locally constant,
+compactly supported functions, with no `Submodule` structure and no prescribed vanishing set `U`.
 -/
 
 public section
@@ -61,8 +61,14 @@ open Matrix MeasureTheory
 namespace Subring
 
 variable {A C E b a p : Type*} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A]
-  [RCLike C] [AddCommGroup E] [Module ℝ E]
+  [NormedField C] [NormedSpace ℝ C] [CompleteSpace C] [AddCommGroup E] [Module ℝ E]
   [Fintype b] [Fintype a] [Fintype p] [DecidableEq b]
+
+omit [TopologicalSpace A] [IsTopologicalRing A] in
+/-- Taking values in `A` commutes with matrix multiplication over a subring `O`. -/
+theorem matrix_map_val_mul {m n l : Type*} [Fintype n] (O : Subring A) (x : Matrix m n O)
+    (y : Matrix n l O) : (x * y).map Subtype.val = x.map Subtype.val * y.map Subtype.val :=
+  Matrix.map_mul (f := O.subtype)
 
 /-- Let `O` be a compact subring of `A`, `s` an integral matrix, and `u`, `r` matrices with
 `s * u = 0` and `r * u = 0`. If an `ℝ`-linear map `Λ` is invariant under the shears
@@ -107,14 +113,12 @@ theorem map_shear_standardColDatum_eq (O : Subring A) (hO : IsCompact (O : Set A
     obtain ⟨ρ, hρ⟩ := hy
     obtain ⟨y₀, hy₀, hdet⟩ := (O.standardColDatum_ne_zero_iff χ s).1 hρ
     have hsy : s' * y = (s * y₀).map Subtype.val := by
-      rw [show (s * y₀).map Subtype.val = s' * y₀.map Subtype.val from
-        Matrix.map_mul (f := O.subtype), hy₀, Matrix.mul_add, ← Matrix.mul_assoc, hsu,
-        Matrix.zero_mul, add_zero]
+      rw [matrix_map_val_mul, hy₀, Matrix.mul_add, ← Matrix.mul_assoc, hsu, Matrix.zero_mul,
+        add_zero]
     let t₀ : S := y₀ * (s * y₀)⁻¹
     have ht₀ : t₀.map Subtype.val * (s' * y) = y + u * ρ := by
-      rw [hsy, show t₀.map Subtype.val * (s * y₀).map Subtype.val =
-        (t₀ * (s * y₀)).map Subtype.val from (Matrix.map_mul (f := O.subtype)).symm,
-        Matrix.mul_assoc, nonsing_inv_mul _ hdet, Matrix.mul_one, hy₀]
+      rw [hsy, ← matrix_map_val_mul, Matrix.mul_assoc, nonsing_inv_mul _ hdet, Matrix.mul_one,
+        hy₀]
     have h_shift (t : S) : τ t y + u * (r * τ t y) = τ (t + t₀) y := by
       simp [τ, Matrix.map_add Subtype.val (fun (_ _ : O) ↦ rfl) t t₀, Matrix.add_mul,
         Matrix.mul_add, Matrix.mul_assoc, ht₀, ← Matrix.mul_assoc r u, hru, add_assoc]
