@@ -192,3 +192,41 @@ theorem one_sub_mandelstamTammRatio {d : ℕ} (hC : coherenceConstantSq d ≠ 0)
   simpa only [mandelstamTammRatio, massConstantSq] using (one_sub_div (a := (1 : ℝ)) hC)
 
 end TauCeti.TightBinding
+
+namespace TauCeti.goldenRatio
+
+/-- Spectral discrete lattice gap of the open path: `λ₁(P_N) - λ₂(P_N)`.
+Overlap on Mathlib: `Real.cos` and `SimpleGraph.pathGraph`. At `N = 4` the gap equals `1`
+because `λ₁(P₄) = Real.goldenRatio` (`SimpleGraph.largestEigenvalue_pathGraph_four`).
+Hypothesis in PhyslibAlpha, `CondensedMatter.TightBindingChain`: the open Hamiltonian is
+`E0·I - t·A(pathGraph N)` (`inner_openHamiltonian_eq_adjMatrix`, #2096), and the gap is
+stated for `2 ≤ N`. -/
+noncomputable def spectralDiscreteLatticeGap (N : ℕ) : ℝ :=
+  TightBinding.chainSpectralGap N
+
+theorem spectralDiscreteLatticeGap_four : spectralDiscreteLatticeGap 4 = 1 :=
+  TightBinding.chainSpectralGap_four
+
+namespace invariant.adimensional
+
+open Real
+
+/-- Dimensionless mass `C_N(d)² - 1`. Overlap on Mathlib: `Real.goldenRatio` through
+`mass 4 = (94 - 42 √5) / 5`. Hypothesis in PhyslibAlpha: `one_lt_uncertaintyRatio` of the
+maximal-current state. For `2 ≤ d`, `mass d = 0` exactly at `d = 2` or `d = 3`; for
+`4 ≤ d`, `0 < mass d`. -/
+noncomputable def mass (d : ℕ) : ℝ :=
+  TightBinding.massConstantSq d
+
+theorem mass_four_eq : mass 4 = (94 - 42 * √5) / 5 :=
+  TightBinding.massConstantSq_four_eq
+
+/-- Mandelstam–Tamm ratio `1 / C_N(d)²`. Equals `1` at `d = 2, 3` and is strictly below `1`
+for `4 ≤ d`. Hypothesis: nonzero hopping, as in Physlib
+`mandelstamTammRatio_maxCurrentState`. -/
+noncomputable def mandelstamTamm (d : ℕ) : ℝ :=
+  TightBinding.mandelstamTammRatio d
+
+end invariant.adimensional
+
+end TauCeti.goldenRatio
