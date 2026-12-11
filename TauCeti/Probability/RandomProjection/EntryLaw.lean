@@ -52,6 +52,11 @@ Rademacher law and the sparse sign law. -/
 def IsJLEntryLaw (ν : Measure ℝ) : Prop :=
   ν = gaussianReal 0 1 ∨ ν = rademacherMeasure ∨ ν = sparseSignMeasure
 
+/-- The defining property of a Johnson–Lindenstrauss entry law. -/
+theorem isJLEntryLaw_iff {ν : Measure ℝ} :
+    IsJLEntryLaw ν ↔ ν = gaussianReal 0 1 ∨ ν = rademacherMeasure ∨ ν = sparseSignMeasure :=
+  Iff.rfl
+
 /-- The standard Gaussian law is a Johnson–Lindenstrauss entry law. -/
 theorem isJLEntryLaw_gaussianReal : IsJLEntryLaw (gaussianReal 0 1) :=
   Or.inl rfl
