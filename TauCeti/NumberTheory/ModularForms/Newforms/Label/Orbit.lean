@@ -69,6 +69,8 @@ the newspace `S_k^new(N, [χ])`; it is not identified with it here.
   (`HeckeRing.GL2.Newform.orbitIndex_lt_orbitIndex_of_finrank_lt`).
 * `HeckeRing.GL2.Newform.exists_orbitIndex_eq`: the indices of the orbits with a label prefix are
   `0, 1, …, n - 1`, where `n` is the number of orbits.
+* `HeckeRing.GL2.Newform.orbitIndex_eq_zero_of_forall_mem_orbit`: a newform whose Galois orbit
+  contains every newform with its label prefix has index `0`.
 * `HeckeRing.GL2.Newform.label_eq_label_iff`: two newforms have the same label exactly when they
   are Galois conjugate.
 * `HeckeRing.GL2.Newform.label_eq_of_forall_mem_orbit`: a newform of trivial nebentypus whose
@@ -160,7 +162,7 @@ theorem traceVector_eq_traceVector_iff {f g : Newform N k} :
   refine ⟨fun h ↦ ?_, fun ⟨σ, hσ⟩ ↦ by rw [← hσ, traceVector_smul]⟩
   obtain ⟨φ, rfl⟩ := exists_galoisConjugate_eq_of_forall_qExpansion_coeff_traceForm_eq
     (f := f) (g := g) fun n hn hnB ↦ by
-      have hi := congrFun (congrArg ofLex h) ⟨n - 1, by rw [sturmBound_def]; omega⟩
+      have hi := congrFun (congrArg ofLex h) ⟨n - 1, by omega⟩
       simp only [Pi.ofLex_apply, traceVector_apply, Nat.sub_add_cancel (show 1 ≤ n from hn)] at hi
       rw [← intCast_traceCoeff, ← intCast_traceCoeff, hi]
   rw [orbit_eq_range_galoisConjugate]
@@ -341,6 +343,19 @@ theorem exists_orbitIndex_eq {p : NewformLabelPrefix} {n : ℕ} (hn : n < #(p.tr
     Subtype.ext hv
   exact ⟨g, hg, by rw [orbitIndex_eq_of_labelPrefix_eq hg, hv', OrderIso.symm_apply_apply]⟩
 
+/-- **A newform whose Galois orbit holds every newform with its label prefix has index `0`**,
+whatever its nebentypus: all the newforms with this prefix have its trace vector
+(`traceVector_eq_traceVector_iff`), so there is only one orbit. -/
+theorem orbitIndex_eq_zero_of_forall_mem_orbit {f : Newform N k}
+    (h : ∀ g : Newform N k, g.labelPrefix = f.labelPrefix → g ∈ MulAction.orbit (ℂ ≃ₐ[ℚ] ℂ) f) :
+    f.orbitIndex = 0 := by
+  -- the trace vectors with the prefix of `f` are all that of `f`, so there is at most one
+  have hcard : #(f.labelPrefix.traceVectors N k) ≤ 1 := Finset.card_le_one.mpr fun v hv w hw ↦ by
+    obtain ⟨g, hg, rfl⟩ := NewformLabelPrefix.mem_traceVectors.mp hv
+    obtain ⟨g', hg', rfl⟩ := NewformLabelPrefix.mem_traceVectors.mp hw
+    rw [traceVector_eq_traceVector_iff.mpr (h g hg), traceVector_eq_traceVector_iff.mpr (h g' hg')]
+  exact Nat.lt_one_iff.mp (f.orbitIndex_lt_card.trans_le hcard)
+
 /-! ### Labels -/
 
 /-- **The label `N.k.a.x`** of a newform `f`: its label prefix `N.k.a` (`labelPrefix`) and the
@@ -373,18 +388,14 @@ theorem label_eq_label_iff {f g : Newform N k} :
   exact (orbitIndex_eq_orbitIndex_iff hp).mp (congrArg NewformLabel.orbit h)
 
 /-- **The first orbit for trivial nebentypus**: a newform `f` of trivial nebentypus whose Galois
-orbit contains every newform with its label prefix has the label `N.k.a.a`. -/
+orbit contains every newform with its label prefix has the label `N.k.a.a`. The orbit index is
+`0` for any nebentypus (`orbitIndex_eq_zero_of_forall_mem_orbit`); trivial nebentypus gives the
+character letter `a`. -/
 theorem label_eq_of_forall_mem_orbit {f : Newform N k} (hχ : f.χ = 1)
     (h : ∀ g : Newform N k, g.labelPrefix = f.labelPrefix → g ∈ MulAction.orbit (ℂ ≃ₐ[ℚ] ℂ) f) :
-    f.label = ⟨⟨N, k, 0⟩, 0⟩ := by
-  refine NewformLabel.ext f.labelPrefix_level f.labelPrefix_weight
-    (labelPrefix_charOrbit_eq_zero_iff.mpr hχ) (?_ : f.orbitIndex = 0)
-  -- the trace vectors with the prefix of `f` are all that of `f`, so there is at most one
-  have hcard : #(f.labelPrefix.traceVectors N k) ≤ 1 := Finset.card_le_one.mpr fun v hv w hw ↦ by
-    obtain ⟨g, hg, rfl⟩ := NewformLabelPrefix.mem_traceVectors.mp hv
-    obtain ⟨g', hg', rfl⟩ := NewformLabelPrefix.mem_traceVectors.mp hw
-    rw [traceVector_eq_traceVector_iff.mpr (h g hg), traceVector_eq_traceVector_iff.mpr (h g' hg')]
-  exact Nat.lt_one_iff.mp (f.orbitIndex_lt_card.trans_le hcard)
+    f.label = ⟨⟨N, k, 0⟩, 0⟩ :=
+  NewformLabel.ext f.labelPrefix_level f.labelPrefix_weight
+    (labelPrefix_charOrbit_eq_zero_iff.mpr hχ) (orbitIndex_eq_zero_of_forall_mem_orbit h)
 
 /-! ### Checks -/
 

@@ -40,8 +40,9 @@ vanishing of `f` at `∞` to the norm.
   (`ModularForm.sturmCoeffsₗ_injective`).
 * `TauCeti.finiteDimensional_modularForm_finiteIndex`: `ModularForm 𝒢 k` is
   finite-dimensional over `ℂ`.
-* `TauCeti.sturmBound N k`: the Sturm bound `⌊k [SL(2, ℤ) : Γ₁(N)] / 12⌋` of `Γ₁(N)`, positive
-  when there is a nonzero cusp form of weight `k` for `Γ₁(N)` (`TauCeti.sturmBound_pos`).
+* `TauCeti.sturmBound N k`: the Sturm bound `⌊k [SL(2, ℤ) : Γ₁(N)] / 12⌋` of `Γ₁(N)`, one less
+  than its `ModularForm.sturmLength` (`TauCeti.sturmLength_Gamma1`), and positive when there is a
+  nonzero cusp form of weight `k` for `Γ₁(N)` (`TauCeti.sturmBound_pos`).
 
 ## References
 
@@ -236,7 +237,8 @@ instance finiteDimensional_cuspForm_finiteIndex
 
 /-- The **Sturm bound** `B = ⌊k [SL(2, ℤ) : Γ₁(N)] / 12⌋` in level `N` and weight `k`: cusp forms
 for `Γ₁(N)` of weight `k` whose `q`-expansions agree in `a₁, …, a_B` are equal
-(`CuspForm.eq_of_sturm_bound_SL2Z`). -/
+(`CuspForm.eq_of_sturm_bound_SL2Z`). It is one less than `ModularForm.sturmLength` of `Γ₁(N)`
+(`sturmLength_Gamma1`). -/
 def sturmBound (N : ℕ) (k : ℤ) : ℕ :=
   (k * (CongruenceSubgroup.Gamma1 N).index).toNat / 12
 
@@ -244,6 +246,14 @@ def sturmBound (N : ℕ) (k : ℤ) : ℕ :=
 theorem sturmBound_def (N : ℕ) (k : ℤ) :
     sturmBound N k = (k * (CongruenceSubgroup.Gamma1 N).index).toNat / 12 :=
   (rfl)
+
+/-- The number `ModularForm.sturmLength` of coefficients `a₀, …, a_B` that determine a modular form
+for `Γ₁(N)` is one more than the Sturm bound `B`. -/
+theorem sturmLength_Gamma1 (N : ℕ) (k : ℤ) :
+    ModularForm.sturmLength
+      ((CongruenceSubgroup.Gamma1 N).map (Matrix.SpecialLinearGroup.mapGL ℝ)) k =
+      sturmBound N k + 1 := by
+  rw [ModularForm.sturmLength_def, Subgroup.card_quotient_mapGL_eq_index, sturmBound_def]
 
 /-- **The Sturm bound is positive when there is a nonzero cusp form**: if it is `0`, every cusp
 form of weight `k` for `Γ₁(N)` vanishes (`CuspForm.eq_zero_of_mul_index_lt_twelve`). -/

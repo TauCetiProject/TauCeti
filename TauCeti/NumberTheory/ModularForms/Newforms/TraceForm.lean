@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.Newforms.Galois.Orbit
 public import TauCeti.NumberTheory.ModularForms.Newforms.NumberField
+public import TauCeti.NumberTheory.ModularForms.SturmBound
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.NumberTheory.Real.Irrational
 import Mathlib.RingTheory.Trace.Basic
@@ -38,7 +39,8 @@ Since the newforms are linearly independent, a sum of newforms determines the mu
 summands (`HeckeRing.GL2.Newform.injective_multiset_sum_toCuspForm`), so the trace form of `f`
 determines the conjugates of `f`: newforms with the same trace form are Galois conjugate. By the
 Sturm bound (`CuspForm.eq_of_sturm_bound_SL2Z`), a cusp form of weight `k` on `Γ₁(N)` is
-determined by its coefficients `a₁, …, a_B`, where `B = ⌊k [SL(2, ℤ) : Γ₁(N)] / 12⌋`. Hence
+determined by its coefficients `a₁, …, a_B`, where `B = ⌊k [SL(2, ℤ) : Γ₁(N)] / 12⌋`
+(`TauCeti.sturmBound N k`). Hence
 newforms whose trace forms agree in `a₁, …, a_B` are Galois conjugate: distinct Galois orbits
 have distinct trace vectors `(a₁, …, a_B)`
 (`HeckeRing.GL2.Newform.eq_of_forall_qExpansion_coeff_orbitTraceForm_eq`). The same holds for any
@@ -199,14 +201,15 @@ theorem exists_galoisConjugate_eq_of_traceForm_eq {f g : Newform N k}
   exact ⟨φ, hφ⟩
 
 /-- **Orbit separation.** If the trace forms of two newforms `f` and `g` of level `N` and weight
-`k` agree in the coefficients `a₁, …, a_B`, `B = ⌊k [SL(2, ℤ) : Γ₁(N)] / 12⌋`, then `g` is a
-Galois conjugate of `f`. So distinct Galois orbits have distinct trace vectors `(a₁, …, a_B)`. -/
+`k` agree in the coefficients `a₁, …, a_B` up to the Sturm bound
+`B = sturmBound N k = ⌊k [SL(2, ℤ) : Γ₁(N)] / 12⌋`, then `g` is a Galois conjugate of `f`. So
+distinct Galois orbits have distinct trace vectors `(a₁, …, a_B)`. -/
 theorem exists_galoisConjugate_eq_of_forall_qExpansion_coeff_traceForm_eq {f g : Newform N k}
-    (h : ∀ n, 0 < n → n ≤ (k * (Gamma1 N).index).toNat / 12 →
+    (h : ∀ n, 0 < n → n ≤ sturmBound N k →
       (qExpansion 1 f.traceForm).coeff n = (qExpansion 1 g.traceForm).coeff n) :
     ∃ φ, f.galoisConjugate φ = g :=
   exists_galoisConjugate_eq_of_traceForm_eq
-    (CuspForm.eq_of_sturm_bound_SL2Z (by rwa [strictWidthInfty_Gamma1]))
+    (CuspForm.eq_of_sturm_bound_SL2Z (by rwa [strictWidthInfty_Gamma1, ← sturmBound_def]))
 
 /-! ### Galois orbits -/
 
