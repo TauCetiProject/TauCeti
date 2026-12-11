@@ -118,24 +118,6 @@ private lemma isMonomial_split_right {S : Set R} {D : ℕ} (ihD : AssocBelow S D
       convert hs using 2
       omega
 
-/-- An element of the form `x * n` (`n` in the nucleus) in an alternative ring satisfies
-`associator (x * n) y x = 0`. -/
-private lemma associator_mul_nucleus_left_outer (hR : AlternativeLaws R) {n : R}
-    (hn : n ∈ associativeNucleus R) (x y : R) : associator (x * n) y x = 0 := by
-  rw [mem_associativeNucleus_iff] at hn
-  have hc := associator_cocycle x n y x
-  rw [(hn y x).1, (hn x (y * x)).2.1, (hn x y).2.1, hR.associator_self_outer x (n * y)] at hc
-  simpa using hc
-
-/-- An element of the form `n * x` (`n` in the nucleus) in an alternative ring satisfies
-`associator x y (n * x) = 0`. -/
-private lemma associator_mul_nucleus_right_outer (hR : AlternativeLaws R) {n : R}
-    (hn : n ∈ associativeNucleus R) (x y : R) : associator x y (n * x) = 0 := by
-  rw [mem_associativeNucleus_iff] at hn
-  have hc := associator_cocycle x y n x
-  rw [(hn y x).2.1, (hn (x * y) x).2.1, (hn x y).2.2, hR.associator_self_outer x (y * n)] at hc
-  simpa using hc
-
 /-- Reduction when `2 ≤ d₁` in the minimal counterexample induction. -/
 private lemma step_left (hR : AlternativeLaws R) {S : Set R} {D K : ℕ}
     (ihD : AssocBelow S D) (ihK : AssocBelowK S D K)
@@ -155,27 +137,26 @@ private lemma step_left (hR : AlternativeLaws R) {S : Set R} {D K : ℕ}
   have hc := associator_cocycle p q m₂ m₃
   simpa [h₁, h₂, h₃, h₄] using hc
 
-omit [NonUnitalNonAssocRing R] in
-private lemma mem_pair_iff_mem_distinct {a b x y z : R}
-    (hx : x = a ∨ x = b) (hy : y = a ∨ y = b) (hne : x ≠ y) (hz : z = a ∨ z = b) :
-    z = x ∨ z = y := by
-  rcases hx with rfl | rfl <;> rcases hy with rfl | rfl <;> rcases hz with rfl | rfl <;> simp_all
+private lemma mem_nucleus_or_eq_of_mem_union_pair {a b x y t : R}
+    (hx : x = a ∨ x = b) (hy : y = a ∨ y = b) (hne : x ≠ y)
+    (ht : t ∈ associativeNucleus R ∪ {a, b}) :
+    t ∈ associativeNucleus R ∨ t = x ∨ t = y := by
+  rcases ht with ht | ht
+  · exact Or.inl ht
+  · rcases hx with rfl | rfl <;> rcases hy with rfl | rfl <;> rcases ht with rfl | rfl <;>
+      simp_all
 
 /-- Case `t ∈ associativeNucleus R` and `d₂ = 2` in `step_mid`. -/
 private lemma step_mid_nucleus_two (hR : AlternativeLaws R) {a b : R}
     {m₁ m₃ s t : R} (hm₁ : m₁ = a ∨ m₁ = b) (hm₃ : m₃ = a ∨ m₃ = b) (hne : m₁ ≠ m₃)
     (hs : IsMonomial (associativeNucleus R ∪ {a, b}) 1 s) (ht : t ∈ associativeNucleus R) :
     associator m₁ (s * t) m₃ = 0 := by
-  rcases isMonomial_one_iff.1 hs with hsN | hsab
+  rcases mem_nucleus_or_eq_of_mem_union_pair hm₁ hm₃ hne (isMonomial_one_iff.1 hs) with
+    hsN | hs1 | hs3
   · rw [(mem_associativeNucleus_iff.1 (mul_mem_associativeNucleus hsN ht) m₁ m₃).2.1]
-  · rcases mem_pair_iff_mem_distinct hm₁ hm₃ hne hsab with hs1 | hs3
-    · rw [hs1]
-      have hc := associator_cocycle m₁ m₁ t m₃
-      have htN := mem_associativeNucleus_iff.1 ht
-      rw [(htN m₁ m₃).2.1, (htN (m₁ * m₁) m₃).2.1, (htN m₁ m₁).2.2,
-        hR.associator_self_left m₁ (t * m₃)] at hc
-      simpa [sub_eq_zero] using hc
-    · rw [hs3, hR.associator_swap_left, associator_mul_nucleus_left_outer hR ht, neg_zero]
+  · rw [hs1, hR.associator_mul_middle_self_of_mem_associativeNucleus ht]
+  · rw [hs3, hR.associator_swap_left,
+      hR.associator_mul_left_outer_of_mem_associativeNucleus ht, neg_zero]
 
 /-- Case `t ∈ associativeNucleus R` in `step_mid`, where `m₁, m₃ ∈ {a, b}`, `m₁ ≠ m₃`,
 and `m₂ = s * t`. -/
@@ -192,11 +173,7 @@ private lemma step_mid_nucleus (hR : AlternativeLaws R) {a b : R} {D d₂ : ℕ}
     obtain ⟨u', v', hu', hv', huv⟩ := isMonomial_split_right ihD j hi hj (by omega) hu hv
     have hu'deg : IsMonomial (associativeNucleus R ∪ {a, b}) (d₂ - 2) u' :=
       (show i + j - 1 = d₂ - 2 by omega) ▸ hu'
-    have hv'_or : v' ∈ associativeNucleus R ∨ v' = m₁ ∨ v' = m₃ := by
-      rcases hv' with h | h
-      · exact Or.inl h
-      · exact Or.inr (mem_pair_iff_mem_distinct hm₁ hm₃ hne h)
-    rcases hv'_or with hvN | hv1 | hv3
+    rcases mem_nucleus_or_eq_of_mem_union_pair hm₁ hm₃ hne hv' with hvN | hv1 | hv3
     · have hst : u' * v' * t = u' * (v' * t) := (mem_associativeNucleus.1 ht u' v').2.2
       have hv't : IsMonomial (associativeNucleus R ∪ {a, b}) 1 (v' * t) :=
         .base (Or.inl (mul_mem_associativeNucleus hvN ht))
@@ -204,12 +181,9 @@ private lemma step_mid_nucleus (hR : AlternativeLaws R) {a b : R} {D d₂ : ℕ}
       exact ihD (.base (Or.inr hm₁)) (.mul (by omega) Nat.one_pos hu'deg hv't)
         (.base (Or.inr hm₃)) (by omega)
     · rw [huv, hv1, associator_mul_middle_of_mem_associativeNucleus ht]
-      have hlin := hR.linearize_one m₁ u' (t * m₃)
-      have h0 : associator u' m₁ (t * m₃) = 0 :=
+      exact hR.associator_mul_self_middle_of_eq_zero <|
         ihD hu'deg (.base (Or.inr hm₁)) (.mul Nat.one_pos Nat.one_pos (.base (Or.inl ht))
           (.base (Or.inr hm₃))) (by omega)
-      rw [h0, mul_zero, zero_add] at hlin
-      exact hlin
     · rw [huv, hv3, associator_mul_middle_of_mem_associativeNucleus ht]
       have hlin := hR.linearize_two m₁ u' m₃ (t * m₃)
       have h0₁ : associator u' m₃ (t * m₃) = 0 :=
@@ -219,7 +193,7 @@ private lemma step_mid_nucleus (hR : AlternativeLaws R) {a b : R} {D d₂ : ℕ}
         ihD hu'deg (.base (Or.inr hm₁)) (.mul Nat.one_pos Nat.one_pos (.base (Or.inl ht))
           (.base (Or.inr hm₃))) (by omega)
       have h0₃ : associator m₃ (u' * m₁) (t * m₃) = 0 :=
-        associator_mul_nucleus_right_outer hR ht m₃ (u' * m₁)
+        hR.associator_mul_right_outer_of_mem_associativeNucleus ht m₃ (u' * m₁)
       rw [h0₁, h0₂, h0₃] at hlin
       simpa using hlin
 
@@ -238,31 +212,21 @@ private lemma step_mid (hR : AlternativeLaws R) {a b : R} {D d₂ : ℕ}
   · subst heq; exact hR.associator_self_outer m₁ m₂
   rcases (show d₂ = 1 ∨ 2 ≤ d₂ by have := isMonomial_pos hm₂; omega) with hd21 | hd₂
   · subst hd21
-    rcases isMonomial_one_iff.1 hm₂ with h₂N | h₂ab
+    rcases mem_nucleus_or_eq_of_mem_union_pair h₁ab h₃ab heq (isMonomial_one_iff.1 hm₂) with
+      h₂N | hm21 | hm23
     · exact (mem_associativeNucleus_iff.1 h₂N m₁ m₃).2.1
-    · rcases mem_pair_iff_mem_distinct h₁ab h₃ab heq h₂ab with hm21 | hm23
-      · rw [hm21]; exact hR.associator_self_left m₁ m₃
-      · rw [hm23]; exact hR.associator_self_right m₁ m₃
+    · rw [hm21]; exact hR.associator_self_left m₁ m₃
+    · rw [hm23]; exact hR.associator_self_right m₁ m₃
   · obtain ⟨i, j, u, v, hi, hj, hij, hu, hv, rfl⟩ := isMonomial_split hd₂ hm₂
     obtain ⟨s, t, hs, ht, hst⟩ := isMonomial_split_right ihD j hi hj (by omega) hu hv
     rw [hst]
     have hs' : IsMonomial (associativeNucleus R ∪ {a, b}) (d₂ - 1) s := by rw [← hij]; exact hs
-    have ht_or : t ∈ associativeNucleus R ∨ t = m₁ ∨ t = m₃ := by
-      rcases ht with h | h
-      · exact Or.inl h
-      · exact Or.inr (mem_pair_iff_mem_distinct h₁ab h₃ab heq h)
-    rcases ht_or with htN | ht1 | ht3
+    rcases mem_nucleus_or_eq_of_mem_union_pair h₁ab h₃ab heq ht with htN | ht1 | ht3
     · exact step_mid_nucleus hR ihD h₁ab h₃ab heq hs' htN hd₂ hD
     · rw [ht1]
-      have hlin := hR.linearize_one m₁ s m₃
-      have h0 : associator s m₁ m₃ = 0 := ihD hs' hm₁ hm₃ (by omega)
-      rw [h0, mul_zero, zero_add] at hlin
-      exact hlin
-    · rw [ht3]
-      have hlin := hR.linearize_one m₃ s m₁
-      have h0 : associator s m₃ m₁ = 0 := ihD hs' hm₃ hm₁ (by omega)
-      rw [h0, mul_zero, zero_add] at hlin
-      rw [hR.associator_rev m₁ (s * m₃) m₃, hlin, neg_zero]
+      exact hR.associator_mul_self_middle_of_eq_zero (ihD hs' hm₁ hm₃ (by omega))
+    · rw [ht3, hR.associator_rev m₁ (s * m₃) m₃,
+        hR.associator_mul_self_middle_of_eq_zero (ihD hs' hm₃ hm₁ (by omega)), neg_zero]
 
 /-- Every triple of monomials in `associativeNucleus R ∪ {a, b}` has zero associator. -/
 private lemma associator_eq_zero_of_isMonomial (hR : AlternativeLaws R) (a b : R) :

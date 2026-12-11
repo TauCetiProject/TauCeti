@@ -81,14 +81,13 @@ nothing more.
   associated form is half of it, `TauCeti.Octonion.associated_normQuadraticForm_apply`.
 * `TauCeti.Octonion.left_alternative`, `TauCeti.Octonion.right_alternative`,
   `TauCeti.Octonion.alternativeLaws` and `TauCeti.Octonion.flexible`: `𝕆` is **alternative** and
-  **flexible**.
+  **flexible**, yielding the alternating associator identities and all three Moufang identities via
+  `TauCeti.Algebra.Ring.Alternative`.
 * `TauCeti.Octonion.conj_mul_mul` and `TauCeti.Octonion.mul_mul_conj`: multiplication by
   an octonion and its conjugate cancels to its norm, on either side, and so does multiplication
   by the conjugate of a product with it (`TauCeti.Octonion.mul_conj_mul_self` and
   `TauCeti.Octonion.conj_mul_mul_self`). Their polarizations reduce the corresponding mixed
   triple products to the polar form of the norm.
-* `TauCeti.Octonion.moufang_left`, `TauCeti.Octonion.moufang_right` and
-  `TauCeti.Octonion.moufang_middle`: the three **Moufang identities**.
 * `TauCeti.Octonion.mul_self`: every octonion satisfies its rank-two equation
   `x * x = trace x • x - norm x • 1`.
 * `TauCeti.Octonion.nondegenerate_associated_normQuadraticForm`: the symmetric bilinear form of the
@@ -114,11 +113,9 @@ equation of octonions into its four entries, a file-local simp set pushes the do
 of `Fin 3 → R` through the linear combinations that make up an entry of a product and reduces the
 compound products that survive by Mathlib's `Matrix.cross_dot_cross`,
 `Matrix.cross_cross_eq_smul_sub_smul` and `Matrix.cross_cross_eq_smul_sub_smul'`, and `module` or
-`ring` finishes. The two Moufang identities proved directly are the exception: they need relations
-special to three coordinates that Mathlib does not name, so they — and the worked examples — expand
-the vector entries into coordinates through `Matrix.vec3_dotProduct` and `Matrix.cross_apply`, with
-a private coordinate extensionality lemma splitting an equation of octonions into its eight scalar
-coordinates.
+`ring` finishes. All three Moufang identities likewise follow without coordinate expansion from
+`TauCeti.Octonion.alternativeLaws` via `TauCeti.Algebra.Ring.Alternative`. The worked examples
+below expand vector entries into coordinates through `Matrix.cross_apply`.
 
 No definition here is exposed: consumers work through the projection `simp` lemmas rather than
 through any definition body. The additive and module structures are transported from
@@ -162,18 +159,6 @@ structure Octonion (R : Type*) where
 namespace Octonion
 
 variable {R S : Type*}
-
-/-- Two vector matrices agreeing in each of their eight scalar coordinates are equal. This is the
-form of extensionality the coordinate computations of the Moufang identities use; it is private,
-since `Octonion.ext` is the extensionality lemma consumers want. -/
-private theorem ext_coords {x y : Octonion R} (ha : x.a = y.a) (hb : x.b = y.b)
-    (hv₀ : x.v 0 = y.v 0) (hv₁ : x.v 1 = y.v 1) (hv₂ : x.v 2 = y.v 2)
-    (hw₀ : x.w 0 = y.w 0) (hw₁ : x.w 1 = y.w 1) (hw₂ : x.w 2 = y.w 2) : x = y := by
-  refine Octonion.ext ha hb (funext fun i => ?_) (funext fun i => ?_)
-  · fin_cases i
-    exacts [hv₀, hv₁, hv₂]
-  · fin_cases i
-    exacts [hw₀, hw₁, hw₂]
 
 /-! ### The additive and module structure -/
 
@@ -843,53 +828,20 @@ theorem mul_mul_conj_add_mul_mul_conj (x y z : Octonion R) :
   simpa only [map_add, _root_.map_smul, conj_mul, conj_conj, polar_normQuadraticForm_conj,
     add_comm] using h
 
-/-! ### The Moufang identities
+/-! ### Alternativity
 
-The two Moufang identities proved directly are the one place where the vector simp set above does
-not suffice. Reducing them with it leaves obligations that hold only because the vector entries have
-three coordinates and that Mathlib does not name: the vanishing of `v ⬝ᵥ u ⨯₃ w + w ⬝ᵥ u ⨯₃ v` at
-the scalar entries, and a relation between a triple product and the entries themselves at the vector
-entries. Both are therefore proved in coordinates: dot
-products are expanded by Mathlib's `Matrix.vec3_dotProduct`, cross products by Mathlib's
-`Matrix.cross_apply`. The latter rewrites `u ⨯₃ t` to a `![…]` literal, and such a literal meeting
-the generic vector entries of a product fires `Matrix.sub_cons`, `Matrix.head_add` and
-`Matrix.dotProduct_cons`, which re-express the coordinates as `vecHead`/`vecTail` towers; unfolding
-those two definitions turns the towers back into the coordinates `u 0`, `u 1`, `u 2`, so that `ring`
-sees one atom per coordinate. -/
+`Octonion R` satisfies the left and right alternative laws (`TauCeti.Octonion.alternativeLaws`),
+which immediately yield `TauCeti.Octonion.flexible` as well as all three Moufang identities via
+`TauCeti.Algebra.Ring.Alternative` without coordinate expansion. -/
 
 /-- `Octonion R` satisfies the left and right alternative laws. -/
 theorem alternativeLaws : AlternativeLaws (Octonion R) :=
   alternativeLaws_iff.2 fun x y => ⟨left_alternative x y, right_alternative y x⟩
 
-/-- **The left Moufang identity**: `(z * x * z) * y = z * (x * (z * y))`. -/
-theorem moufang_left (x y z : Octonion R) : z * x * z * y = z * (x * (z * y)) :=
-  alternativeLaws.moufang_left z x y
-
 /-- **The flexible law**: `x * y * x = x * (y * x)`, so the two bracketings of `x * y * x` agree. -/
 @[grind =]
 theorem flexible (x y : Octonion R) : x * y * x = x * (y * x) :=
   sub_eq_zero.1 (alternativeLaws.associator_self_outer x y)
-
-section Coordinates
-
-attribute [local simp] vec3_dotProduct cross_apply Matrix.vecHead Matrix.vecTail
-
-/-- **The right Moufang identity**: `x * (z * y * z) = ((x * z) * y) * z`. -/
-theorem moufang_right (x y z : Octonion R) : x * (z * y * z) = x * z * y * z := by
-  -- The left identity read through the anti-automorphism `TauCeti.Octonion.conj_mul`, after the
-  -- flexible law `TauCeti.Octonion.flexible` has put the two brackets of `z * y * z` in the shape
-  -- the mirror produces.
-  have h : conj (conj z * conj y * conj z * conj x) =
-      conj (conj z * (conj y * (conj z * conj x))) :=
-    congrArg _ (moufang_left (conj y) (conj x) (conj z))
-  rw [flexible z y]
-  simpa only [conj_mul, conj_conj] using h
-
-/-- **The middle Moufang identity**: `(z * x) * (y * z) = (z * (x * y)) * z`. -/
-theorem moufang_middle (x y z : Octonion R) : z * x * (y * z) = z * (x * y) * z := by
-  refine ext_coords ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ <;> simp <;> ring
-
-end Coordinates
 
 /-! ### Worked examples: `Octonion ℤ` is neither commutative nor associative
 
