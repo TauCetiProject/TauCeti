@@ -8,6 +8,7 @@ module
 public import Mathlib.Probability.Process.HittingTime
 public import TauCeti.Probability.RandomWalk.Reflection
 import TauCeti.Analysis.SpecificLimits.CentralBinomial
+import TauCeti.Probability.Process.HittingTime
 
 /-!
 # The first passage of the simple random walk to `1`
@@ -15,11 +16,17 @@ import TauCeti.Analysis.SpecificLimits.CentralBinomial
 Let `S n = partialSum ξ n` be the position of a simple random walk and let
 `τ = hittingAfter (partialSum ξ) {1} 0` be the first time at which the walk is at `1`.
 
+* `IsSimpleRandomWalk.aemeasurable_partialSum`, `IsSimpleRandomWalk.aemeasurable_hittingAfter`:
+  the position `S n` and the hitting times of the walk are almost everywhere measurable.
+* `IsSimpleRandomWalk.measure_partialSum_eq_eq_zero_of_odd_add`: `S n = x` has probability `0`
+  when `n + x` is odd.
 * `IsSimpleRandomWalk.ae_hittingAfter_ne_top`: the walk reaches `1` almost surely.
-* `IsSimpleRandomWalk.measure_hittingAfter_eq_of_even`: `τ` is odd almost surely, since
-  `S n = 1` is impossible at an even time `n`.
-* `IsSimpleRandomWalk.measure_hittingAfter_eq_one` and
-  `IsSimpleRandomWalk.measure_hittingAfter_eq_three`: `P(τ = 1) = 1 / 2` and `P(τ = 3) = 1 / 8`.
+* `IsSimpleRandomWalk.measure_hittingAfter_eq_eq_zero_of_even`: `P(τ = n) = 0` at an even time
+  `n`, since `S n = 1` is impossible there.
+* `IsSimpleRandomWalk.ae_exists_odd_hittingAfter_eq`: `τ` is finite and odd almost surely.
+* `IsSimpleRandomWalk.measure_hittingAfter_eq_one_eq_inv_two` and
+  `IsSimpleRandomWalk.measure_hittingAfter_eq_three_eq_inv_eight`: `P(τ = 1) = 1 / 2` and
+  `P(τ = 3) = 1 / 8`.
 
 The proof of almost-sure finiteness uses the law of the maximum. By the symmetry of the walk,
 the maximum of `S 0, ..., S (2 * m)` is less than `1` with probability at most
@@ -53,21 +60,23 @@ private theorem exists_partialSum_eq_one {ω : Ω} (hξ : ∀ i, ξ i ω ≤ 1) 
     · rw [partialSum_succ] at hk
       exact ⟨k + 1, le_rfl, by rw [partialSum_succ]; linarith [hξ k]⟩
 
-omit [MeasurableSpace Ω] in
-/-- The walk first reaches `1` at time `n` if it is at `1` at time `n` and not before. -/
-private theorem hittingAfter_partialSum_eq_iff (ω : Ω) (n : ℕ) :
-    hittingAfter (partialSum ξ) {1} 0 ω = n ↔
-      partialSum ξ n ω = 1 ∧ ∀ j < n, partialSum ξ j ω ≠ 1 := by
-  rw [← WithTop.coe_natCast, Nat.cast_id, le_antisymm_iff, hittingAfter_le_iff, ← not_lt,
-    hittingAfter_lt_iff]
-  constructor
-  · rintro ⟨⟨j, hj, hj1⟩, hlt⟩
-    obtain rfl : j = n := by
-      by_contra hne
-      exact hlt ⟨j, ⟨hj.1, lt_of_le_of_ne hj.2 hne⟩, hj1⟩
-    exact ⟨hj1, fun k hk hk1 ↦ hlt ⟨k, ⟨Nat.zero_le k, hk⟩, hk1⟩⟩
-  · rintro ⟨hn, hlt⟩
-    exact ⟨⟨n, ⟨Nat.zero_le n, le_rfl⟩, hn⟩, fun ⟨k, hk, hk1⟩ ↦ hlt k hk.2 hk1⟩
+/-- The position of the simple random walk at each time is almost everywhere measurable. -/
+theorem IsSimpleRandomWalk.aemeasurable_partialSum (h : IsSimpleRandomWalk P ξ) (k : ℕ) :
+    AEMeasurable (partialSum ξ k) P :=
+  (aestronglyMeasurable_partialSum fun i _ ↦
+    (h.hasLaw i).aemeasurable.aestronglyMeasurable).aemeasurable
+
+/-- The hitting times of the simple random walk are almost everywhere measurable. -/
+theorem IsSimpleRandomWalk.aemeasurable_hittingAfter (h : IsSimpleRandomWalk P ξ) (s : Set ℤ)
+    (n : ℕ) : AEMeasurable (hittingAfter (partialSum ξ) s n) P :=
+  aemeasurable_hittingAfter_of_isClosed (fun k ↦ (h.aemeasurable_partialSum k).aestronglyMeasurable)
+    (ae_of_all _ fun _ ↦ continuous_of_discreteTopology) (isClosed_discrete s) n
+
+/-- The simple random walk is at `x` at time `n` with probability `0` when `n + x` is odd. -/
+theorem IsSimpleRandomWalk.measure_partialSum_eq_eq_zero_of_odd_add (h : IsSimpleRandomWalk P ξ)
+    {n : ℕ} {x : ℤ} (hx : Odd ((n : ℤ) + x)) : P {ω | partialSum ξ n ω = x} = 0 := by
+  rw [h.measure_partialSum_eq]
+  exact ite_eq_right fun hn ↦ absurd hn.2 (Int.not_even_iff_odd.2 hx)
 
 /-- The walk reaches `1` by time `2 * m` with probability at least `1 - C(2m, m) / 4 ^ m`. -/
 private theorem IsSimpleRandomWalk.one_le_measure_exists_le_partialSum_add
@@ -90,11 +99,8 @@ private theorem IsSimpleRandomWalk.one_le_measure_exists_le_partialSum_add
     intro ω _
     simp only [Set.mem_union, Set.mem_ofPred_eq]
     omega
-  have hodd : P {ω | partialSum ξ (2 * m) ω = -1} = 0 := by
-    rw [h.measure_partialSum_eq]
-    exact ite_eq_right fun hx ↦ by
-      obtain ⟨r, hr⟩ := hx.2
-      omega
+  have hodd : P {ω | partialSum ξ (2 * m) ω = -1} = 0 :=
+    h.measure_partialSum_eq_eq_zero_of_odd_add ⟨(m : ℤ) - 1, by push_cast; ring⟩
   calc
     1 = P Set.univ := measure_univ.symm
     _ ≤ _ := (measure_mono hcover).trans (measure_union_le _ _)
@@ -113,9 +119,6 @@ theorem IsSimpleRandomWalk.ae_hittingAfter_ne_top (h : IsSimpleRandomWalk P ξ) 
     rw [ae_iff, (h.hasLaw i).measure_eq (p := fun x : ℤ ↦ ¬ x ≤ 1) MeasurableSet.of_discrete,
       signLaw_apply]
     simp
-  have hS (k : ℕ) : AEMeasurable (partialSum ξ k) P :=
-    (aestronglyMeasurable_partialSum fun i _ ↦
-      (h.hasLaw i).aemeasurable.aestronglyMeasurable).aemeasurable
   -- Off a null set, the event that `1` is never reached lies in the complement of each
   -- event `max_{k ≤ 2m} S k ≥ 1`, whose probability is at most `C(2m, m) / 4 ^ m`.
   have hle (m : ℕ) : P {ω | hittingAfter (partialSum ξ) {1} 0 ω = ⊤} ≤
@@ -124,7 +127,7 @@ theorem IsSimpleRandomWalk.ae_hittingAfter_ne_top (h : IsSimpleRandomWalk P ξ) 
       rw [show {ω | ∃ k ≤ 2 * m, 1 ≤ partialSum ξ k ω} =
           ⋃ k, ⋃ (_ : k ≤ 2 * m), partialSum ξ k ⁻¹' Set.Ici 1 by ext; simp]
       exact .iUnion fun k ↦ .iUnion fun _ ↦
-        (hS k).nullMeasurable (MeasurableSet.of_discrete (s := Set.Ici 1))
+        (h.aemeasurable_partialSum k).nullMeasurable (MeasurableSet.of_discrete (s := Set.Ici 1))
     calc
       _ ≤ P {ω | ∃ k ≤ 2 * m, 1 ≤ partialSum ξ k ω}ᶜ := by
         refine measure_mono_ae (hstep.mono fun ω hω hτ hA ↦ ?_)
@@ -143,41 +146,51 @@ theorem IsSimpleRandomWalk.ae_hittingAfter_ne_top (h : IsSimpleRandomWalk P ξ) 
 
 /-- The simple random walk is not at `1` at an even time, so it does not first reach `1` at an
 even time. -/
-theorem IsSimpleRandomWalk.measure_hittingAfter_eq_of_even (h : IsSimpleRandomWalk P ξ) {n : ℕ}
-    (hn : Even n) : P {ω | hittingAfter (partialSum ξ) {1} 0 ω = n} = 0 := by
-  refine measure_mono_null (fun ω hω ↦ ?_) (t := {ω | partialSum ξ n ω = 1}) ?_
-  · have hmem := hittingAfter_mem_set_of_ne_top (hω.symm ▸ WithTop.coe_ne_top :
-      hittingAfter (partialSum ξ) {1} 0 ω ≠ ⊤)
-    rw [show hittingAfter (partialSum ξ) {1} 0 ω = n from hω] at hmem
-    exact hmem
-  · rw [h.measure_partialSum_eq]
-    exact ite_eq_right fun hx ↦ by
-      obtain ⟨r, hr⟩ := hx.2
-      obtain ⟨s, hs⟩ := hn
-      omega
+theorem IsSimpleRandomWalk.measure_hittingAfter_eq_eq_zero_of_even (h : IsSimpleRandomWalk P ξ)
+    {n : ℕ} (hn : Even n) : P {ω | hittingAfter (partialSum ξ) {1} 0 ω = n} = 0 := by
+  refine measure_mono_null (fun ω hω ↦ ?_) (t := {ω | partialSum ξ n ω = 1})
+    (h.measure_partialSum_eq_eq_zero_of_odd_add ((Int.even_natCast n).2 hn).add_one)
+  rw [Set.mem_ofPred_eq] at hω
+  exact (hittingAfter_eq_iff.1 hω).2.1
+
+/-- The first time at which the simple random walk reaches `1` is finite and odd almost
+surely. -/
+theorem IsSimpleRandomWalk.ae_exists_odd_hittingAfter_eq (h : IsSimpleRandomWalk P ξ) :
+    ∀ᵐ ω ∂P, ∃ n : ℕ, Odd n ∧ hittingAfter (partialSum ξ) {1} 0 ω = n := by
+  have hev : ∀ᵐ ω ∂P, ∀ n : ℕ, Even n → hittingAfter (partialSum ξ) {1} 0 ω ≠ n :=
+    ae_all_iff.2 fun n ↦ by
+      by_cases hn : Even n
+      · exact (ae_iff.2 (by simpa using h.measure_hittingAfter_eq_eq_zero_of_even hn)).mono
+          fun _ hω _ ↦ hω
+      · exact ae_of_all _ fun _ hn' ↦ absurd hn' hn
+  filter_upwards [h.ae_hittingAfter_ne_top, hev] with ω htop hω
+  obtain ⟨n, hn⟩ := WithTop.ne_top_iff_exists.1 htop
+  exact ⟨n, Nat.not_even_iff_odd.1 fun he ↦ hω n he hn.symm, hn.symm⟩
 
 /-- The simple random walk first reaches `1` at time `1` with probability `1 / 2`. -/
-theorem IsSimpleRandomWalk.measure_hittingAfter_eq_one (h : IsSimpleRandomWalk P ξ) :
+theorem IsSimpleRandomWalk.measure_hittingAfter_eq_one_eq_inv_two (h : IsSimpleRandomWalk P ξ) :
     P {ω | hittingAfter (partialSum ξ) {1} 0 ω = 1} = 2⁻¹ := by
   have hset : {ω | hittingAfter (partialSum ξ) {1} 0 ω = 1} = {ω | partialSum ξ 1 ω = 1} := by
     ext ω
     simp only [Set.mem_ofPred_eq]
-    rw [show (1 : WithTop ℕ) = ((1 : ℕ) : WithTop ℕ) from rfl, hittingAfter_partialSum_eq_iff]
+    rw [← Nat.cast_one (R := WithTop ℕ), hittingAfter_eq_iff]
     simp
   rw [hset, h.measure_partialSum_eq]
   norm_num
 
 /-- The simple random walk first reaches `1` at time `3` with probability `1 / 8`. -/
-theorem IsSimpleRandomWalk.measure_hittingAfter_eq_three (h : IsSimpleRandomWalk P ξ) :
+theorem IsSimpleRandomWalk.measure_hittingAfter_eq_three_eq_inv_eight
+    (h : IsSimpleRandomWalk P ξ) :
     P {ω | hittingAfter (partialSum ξ) {1} 0 ω = 3} = 8⁻¹ := by
   classical
   have hset : {ω | hittingAfter (partialSum ξ) {1} 0 ω = 3} = {ω | (fun i : Fin 3 ↦ ξ i ω) ∈
       {v : Fin 3 → ℤ | v 0 ≠ 1 ∧ v 0 + v 1 ≠ 1 ∧ v 0 + v 1 + v 2 = 1}} := by
     ext ω
     simp only [Set.mem_ofPred_eq]
-    rw [show (3 : WithTop ℕ) = ((3 : ℕ) : WithTop ℕ) from rfl, hittingAfter_partialSum_eq_iff]
-    simp only [partialSum_apply, Finset.sum_range_succ, Finset.sum_range_zero, zero_add,
-      Fin.isValue, Fin.val_zero, Fin.val_one, Fin.val_two]
+    rw [← Nat.cast_ofNat (R := WithTop ℕ) (n := 3), hittingAfter_eq_iff]
+    simp only [Nat.zero_le, true_and, Set.mem_Ico, Set.mem_singleton_iff, partialSum_apply,
+      Finset.sum_range_succ, Finset.sum_range_zero, zero_add, Fin.isValue,
+      Fin.val_zero, Fin.val_one, Fin.val_two]
     constructor
     · rintro ⟨h3, hlt⟩
       refine ⟨?_, ?_, h3⟩

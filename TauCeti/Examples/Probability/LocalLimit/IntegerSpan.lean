@@ -60,10 +60,7 @@ example {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {ξ : ℕ → Ω → 
       1 2 := by
   have hτ : AEMeasurable (fun ω ↦ (((hittingAfter (partialSum ξ) {1} 0 ω).untopD 0 : ℕ) : ℤ)) P :=
     (Measurable.of_discrete (f := fun x : WithTop ℕ ↦ ((x.untopD 0 : ℕ) : ℤ))).comp_aemeasurable
-      (aemeasurable_hittingAfter_of_isClosed (X := partialSum ξ)
-        (fun t ↦ aestronglyMeasurable_partialSum fun i _ ↦
-          (h.hasLaw i).aemeasurable.aestronglyMeasurable)
-        (ae_of_all _ fun _ ↦ continuous_of_discreteTopology) isClosed_singleton 0)
+      (h.aemeasurable_hittingAfter {1} 0)
   have hpt (k : ℕ) (hk : k ≠ 0) :
       (P.map fun ω ↦ (((hittingAfter (partialSum ξ) {1} 0 ω).untopD 0 : ℕ) : ℤ)) {(k : ℤ)} =
         P {ω | hittingAfter (partialSum ξ) {1} 0 ω = k} := by
@@ -79,26 +76,19 @@ example {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {ξ : ℕ → Ω → 
   refine hasMaximalSpan_of_measure_singleton_ne_zero_of_measure_singleton_add_ne_zero (k := 1)
     two_pos ?_ ?_ ?_
   · rw [Measure.map_apply_of_aemeasurable hτ MeasurableSet.of_discrete]
-    refine measure_mono_null (t := {ω | hittingAfter (partialSum ξ) {1} 0 ω = ⊤} ∪
-      ⋃ n : ℕ, ⋃ (_ : Even n), {ω | hittingAfter (partialSum ξ) {1} 0 ω = n}) ?_
-      (measure_union_null ?_ (measure_iUnion_null fun n ↦ measure_iUnion_null fun hn ↦
-        h.measure_hittingAfter_eq_of_even hn))
-    · intro ω hω
-      simp only [Set.mem_preimage, Set.mem_ofPred_eq, Set.mem_union, Set.mem_iUnion] at hω ⊢
-      by_cases htop : hittingAfter (partialSum ξ) {1} 0 ω = ⊤
-      · exact Or.inl htop
-      · obtain ⟨n, hn⟩ := WithTop.ne_top_iff_exists.1 htop
-        rw [← hn, WithTop.untopD_coe] at hω
-        push_cast at hω
-        exact Or.inr ⟨n, Nat.even_iff.2 (by omega), hn.symm⟩
-    · simpa using ae_iff.1 h.ae_hittingAfter_ne_top
+    refine measure_mono_null (fun ω hω ↦ ?_) (ae_iff.1 h.ae_exists_odd_hittingAfter_eq)
+    rintro ⟨n, ⟨r, rfl⟩, hτ⟩
+    simp only [Set.mem_preimage, Set.mem_ofPred_eq, hτ] at hω
+    rw [← WithTop.coe_natCast, Nat.cast_id, WithTop.untopD_coe] at hω
+    exact hω ⟨r, by push_cast; ring⟩
   · have h1 := hpt 1 one_ne_zero
     simp only [Nat.cast_one] at h1
-    rw [h1, h.measure_hittingAfter_eq_one]
+    rw [h1, h.measure_hittingAfter_eq_one_eq_inv_two]
     simp
   · have h3 := hpt 3 (by norm_num)
     simp only [Nat.cast_ofNat] at h3
-    rw [show (1 : ℤ) + ((2 : ℕ) : ℤ) = 3 by norm_num, h3, h.measure_hittingAfter_eq_three]
+    rw [show (1 : ℤ) + ((2 : ℕ) : ℤ) = 3 by norm_num, h3,
+      h.measure_hittingAfter_eq_three_eq_inv_eight]
     simp
 
 end TauCeti.Examples.IntegerSpan
