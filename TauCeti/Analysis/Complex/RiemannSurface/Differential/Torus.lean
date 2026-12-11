@@ -7,11 +7,9 @@ module
 
 public import TauCeti.Analysis.Complex.RiemannSurface.Differential.NowhereVanishing
 public import TauCeti.Analysis.Complex.RiemannSurface.Differential.Pullback
-public import TauCeti.Analysis.Complex.RiemannSurface.Divisor.RiemannRoch
 public import TauCeti.Geometry.Manifold.Algebra.Quotient
 public import Mathlib.Algebra.Module.ZLattice.Basic
 import TauCeti.Algebra.Module.ZLattice.Quotient
-import TauCeti.Analysis.Complex.RiemannSurface.Differential.Residue.Duality
 import TauCeti.Analysis.Complex.RiemannSurface.FunctionField.Divisor
 
 /-!
@@ -35,9 +33,7 @@ On the compact torus (`IsZLattice ℝ L`) the general results for nowhere vanish
   `1`-form is a constant multiple of `dz`, and
   `TauCeti.RiemannSurface.finrank_holomorphicOneForms_torus`: `h⁰(K) = 1`.
 
-These are the genus-one cases of `h⁰(K) = g` and `deg K = 2g - 2`. With `h⁰(K) = g_an`
-(`TauCeti.RiemannSurface.finrank_holomorphicOneForms_eq_analyticGenus`), the analytic genus of
-`ℂ / L` is `1` (`TauCeti.RiemannSurface.analyticGenus_torus`).
+These are the genus-one cases of `h⁰(K) = g` and `deg K = 2g - 2`.
 
 ## References
 
@@ -53,7 +49,7 @@ open scoped Manifold
 
 namespace TauCeti.RiemannSurface
 
-open TauCeti.AlgebraicGeometry
+open AlgebraicGeometry
 
 variable (L : Submodule ℤ ℂ) [DiscreteTopology L]
 
@@ -177,9 +173,5 @@ theorem finrank_holomorphicOneForms_torus :
     Module.finrank ℂ (holomorphicOneForms (AddAction.orbitRel.Quotient L ℂ)) = 1 :=
   OneForm.finrank_holomorphicOneForms_eq_one_of_apply_ne_zero
     torusDifferential_mem_holomorphicOneForms torusDifferential_apply_ne_zero
-
-/-- **`g_an = 1` on a complex torus**: the analytic genus `dim H¹(𝒪)` of `ℂ / L` is `h⁰(K) = 1`. -/
-theorem analyticGenus_torus : analyticGenus (AddAction.orbitRel.Quotient L ℂ) = 1 := by
-  rw [← finrank_holomorphicOneForms_eq_analyticGenus, finrank_holomorphicOneForms_torus]
 
 end TauCeti.RiemannSurface

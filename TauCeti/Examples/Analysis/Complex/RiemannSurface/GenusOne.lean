@@ -7,6 +7,7 @@ module
 
 import TauCeti.Analysis.Complex.RiemannSurface.Branch.Sphere
 import TauCeti.Analysis.Complex.RiemannSurface.Differential.Residue.Duality
+import TauCeti.Analysis.Complex.RiemannSurface.Differential.Torus.Genus
 import TauCeti.Analysis.Complex.RiemannSurface.Divisor.Sphere.Basic
 import TauCeti.Analysis.Complex.RiemannSurface.WeierstrassMap
 
