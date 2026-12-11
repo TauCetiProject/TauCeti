@@ -16,15 +16,23 @@ import Mathlib.Topology.ContinuousMap.StoneWeierstrass
 import TauCeti.Algebra.Polynomial.Eval.OnSet
 
 /-!
-# Polynomial approximation on compact subsets of the real line
+# Polynomial functions under compact convergence
 
 The real polynomial functions approximate every continuous restriction to a compact subset
-of the real line. The coordinate polynomial separates points of the compact set, so we can
-apply Mathlib's real Stone–Weierstrass theorem on that set.
+of the real line (`TauCeti.denseOnCompacts_polynomial_eval`). The coordinate polynomial separates
+points of the compact set, so we can apply Mathlib's real Stone–Weierstrass theorem on that set.
 
 Over `ℝ` or `ℂ`, the polynomial functions of bounded degree form a closed subspace for uniform
-convergence on compact sets, because on every closed ball they form a finite-dimensional subspace
-and a polynomial is uniquely determined by its values on the unit ball.
+convergence on compact sets (`TauCeti.closureOnCompacts_eval_degreeLT`), because on every closed
+ball they form a finite-dimensional subspace and a polynomial is uniquely determined by its values
+on the unit ball.
+
+## Main results
+
+* `TauCeti.denseOnCompacts_polynomial_eval`: real polynomial functions are dense on compact sets of
+  `ℝ`.
+* `TauCeti.closureOnCompacts_eval_degreeLT`: polynomial functions of degree `< k` over `ℝ` or `ℂ`
+  are closed under uniform convergence on compact sets.
 -/
 
 public section
@@ -85,14 +93,10 @@ private theorem exists_mem_degreeLT_eqOn_closedBall {𝕜 : Type*} [RCLike 𝕜]
     (Polynomial.degreeLT 𝕜 k).map (Polynomial.toContinuousMapOnAlgHom K).toLinearMap
   have hS : IsClosed (S : Set C(K, 𝕜)) := Submodule.isClosed_of_finiteDimensional S
   have hconv : Tendsto (fun n => (p n).toContinuousMapOn K) atTop (nhds fK) := by
-    rw [Metric.tendsto_atTop]
-    intro ε hε
-    obtain ⟨N, hN⟩ := exists_nat_one_div_lt hε
-    refine ⟨N, fun n hn => (ContinuousMap.dist_lt_iff hε).mpr fun ⟨t, ht⟩ => ?_⟩
-    rw [dist_comm]
-    refine (hpf n t ht).trans_le ?_
-    calc (1 / (n + 1 : ℝ)) ≤ 1 / (N + 1 : ℝ) := by gcongr
-      _ ≤ ε := hN.le
+    rw [ContinuousMap.tendsto_iff_tendstoUniformly]
+    convert tendstoUniformlyOn_iff_tendstoUniformly_comp_coe.mp htend
+    · simp
+    · ext; simp [fK]
   have hfKS : fK ∈ S := hS.mem_of_tendsto hconv (Eventually.of_forall fun n => ⟨p n, hp n, rfl⟩)
   obtain ⟨q, hq, hqf⟩ := hfKS
   refine ⟨q, hq, fun t ht => ?_⟩

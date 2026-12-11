@@ -5,8 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Algebra.Defs
+public import Mathlib.Data.NNRat.Defs
 public import Mathlib.RingTheory.Polynomial.DegreeLT
+import Mathlib.Algebra.Module.Rat
 import TauCeti.Algebra.Polynomial.Degree.Operations
+import TauCeti.Algebra.Polynomial.Derivative
 import Mathlib.Tactic.LinearCombination
 
 /-!
@@ -69,11 +73,14 @@ map of `g` and `h` on these degree bounds, in the explicit form consumed by Hens
   `b = u * c + h * ((v * c) /ₘ g)`.
 * `IsCoprime.exists_mem_degreeLT_mul_add_mul_eq`, `IsCoprime.eq_zero_of_mul_add_mul_eq_zero`:
   existence and uniqueness of degree-bounded solutions of `g * b + h * a = c`.
+* `Polynomial.exists_mem_degreeLT_derivative_eq`: over a `ℚ≥0`-algebra, every polynomial of
+  degree `< k` has an antiderivative of degree `< k + 1` with prescribed value at `0`.
 
 Stated over an arbitrary commutative ring, with the trivial ring dispatched by `nontriviality`
 rather than excluded by hypothesis; `mem_degreeLT_natDegree_iff` and
 `mem_degreeLT_succ_iff_natDegree_le` need only a semiring, `finrank_degreeLT` a semiring with the
-strong rank condition, and `Monic.sub_mem_degreeLT` and `divByMonic_mem_degreeLT` only a ring.
+strong rank condition, `exists_mem_degreeLT_derivative_eq` a semiring with a `ℚ≥0`-algebra
+structure, and `Monic.sub_mem_degreeLT` and `divByMonic_mem_degreeLT` only a ring.
 
 ## Provenance
 
@@ -179,6 +186,34 @@ instance [Finite R] {n : ℕ} : Finite (degreeLT R n) :=
 @[simp]
 theorem finrank_degreeLT [StrongRankCondition R] (n : ℕ) : Module.finrank R (degreeLT R n) = n := by
   rw [Module.finrank_eq_card_basis (degreeLT.basis R n), Fintype.card_fin]
+
+/-- Over a `ℚ≥0`-algebra, any polynomial of degree strictly less than `k` has an antiderivative
+of degree strictly less than `k + 1` with prescribed value `c` at `0`. -/
+theorem exists_mem_degreeLT_derivative_eq [Algebra ℚ≥0 R] {q : R[X]} {k : ℕ}
+    (hq : q ∈ degreeLT R k) (c : R) :
+    ∃ p ∈ degreeLT R (k + 1), p.derivative = q ∧ p.eval 0 = c := by
+  obtain ⟨r, hr⟩ := derivative_surjective q
+  refine ⟨r.divX * X + C c, ?_, ?_, ?_⟩
+  · rw [mem_degreeLT_succ_iff_natDegree_le]
+    refine (natDegree_add_le _ _).trans (max_le ?_ (by simp))
+    by_cases hr0 : r.natDegree = 0
+    · rw [eq_C_of_natDegree_eq_zero hr0, divX_C, zero_mul, natDegree_zero]
+      exact Nat.zero_le k
+    · have : HasUniqueDiv R := HasUniqueDiv.of_module_nnrat R
+      have hdeg : ((r.natDegree - 1 : ℕ) : WithBot ℕ) < k := by
+        rw [← degree_derivative hr0, hr]
+        exact mem_degreeLT.mp hq
+      have hrk : r.natDegree ≤ k := by
+        have : r.natDegree - 1 < k := WithBot.coe_lt_coe.mp hdeg
+        omega
+      exact natDegree_mul_le.trans (by
+        rw [natDegree_divX_eq_natDegree_tsub_one]
+        have hX : (X : R[X]).natDegree ≤ 1 := natDegree_X_le
+        omega)
+  · have hderiv : (r.divX * X).derivative = r.derivative := by
+      simpa using congrArg derivative (divX_mul_X_add r)
+    simp [hderiv, hr]
+  · simp [← coeff_zero_eq_eval_zero]
 
 variable (R)
 
