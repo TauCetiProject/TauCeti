@@ -9,8 +9,12 @@ public import TauCeti.CategoryTheory.DoubleCategory.Representation.Path.Pseudofu
 public import TauCeti.CategoryTheory.Bicategory.Functor.Pseudofunctor
 public import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Equivalence
 public import TauCeti.CategoryTheory.Bicategory.Biequivalence
+import TauCeti.CategoryTheory.Bicategory.Adjunction.Basic
+import TauCeti.CategoryTheory.Bicategory.Adjunction.Mate
 import TauCeti.CategoryTheory.Bicategory.Functor.Prelax
 import TauCeti.CategoryTheory.Bicategory.Basic
+import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Pseudo
+import TauCeti.CategoryTheory.Iso.HEq
 
 /-!
 # Comparing singleton inclusion and recursive reduction
@@ -312,6 +316,75 @@ theorem pathBiequivalence_unitEquiv_inv_naturality {a b : R.GeneratorBicategory}
       ((Bicategory.Equivalence.id a).mateIsoEquiv (Bicategory.Equivalence.id b)
         ((ρ_ f) ≪≫ (λ_ f).symm)).symm := (rfl)
 
+/-- The inverse unit naturality reduces to `(ρ_ f) ≪≫ (λ_ f).symm`. -/
+@[simp]
+theorem pathBiequivalence_unitEquiv_inv_naturality_eq {a b : R.GeneratorBicategory}
+    (f : a ⟶ b) :
+    R.pathBiequivalence.unitEquiv.inv.naturality f = (ρ_ f) ≪≫ (λ_ f).symm := by
+  rw [R.pathBiequivalence_unitEquiv_inv_naturality]
+  have h : (ρ_ f) ≪≫ (λ_ f).symm = ρ_ f ≪≫ Iso.refl f ≪≫ (λ_ f).symm := by
+    apply Iso.ext
+    simp
+  -- `(Bicategory.Equivalence.id _).hom` is definitionally `𝟙 _` at default transparency.
+  erw [h, Bicategory.Equivalence.mateIsoEquiv_id_rightUnitor_trans_leftUnitor_symm]
+  apply Iso.ext
+  -- Both `(λ_ f ≪≫ Iso.refl f ≪≫ (ρ_ f).symm).symm.hom` and
+  -- `(ρ_ f ≪≫ Iso.refl f ≪≫ (λ_ f).symm).hom` reduce to `(ρ_ f).hom ≫ (λ_ f).inv`.
+  change (λ_ f ≪≫ Iso.refl f ≪≫ (ρ_ f).symm).inv =
+    (ρ_ f ≪≫ Iso.refl f ≪≫ (λ_ f).symm).hom
+  simp
+
+/-- The unit modification of `R.pathBiequivalence.unitEquiv` has inverse right-unitor components. -/
+theorem pathBiequivalence_unitEquiv_unit_hom_as_app (a : R.GeneratorBicategory) :
+    R.pathBiequivalence.unitEquiv.unit.hom.as.app a = (ρ_ (𝟙 a)).inv := (rfl)
+
+/-- The counit modification of `R.pathBiequivalence.unitEquiv` has right-unitor components. -/
+theorem pathBiequivalence_unitEquiv_counit_hom_as_app (a : R.GeneratorBicategory) :
+    R.pathBiequivalence.unitEquiv.counit.hom.as.app a = (ρ_ (𝟙 a)).hom := (rfl)
+
+/-- The unit adjoint equivalence of `R.pathBiequivalence` agrees heterogeneously with the
+identity equivalence on `Pseudofunctor.id R.GeneratorBicategory`. -/
+theorem pathBiequivalence_unitEquiv_heq_id :
+    HEq R.pathBiequivalence.unitEquiv
+      (Bicategory.Equivalence.id (Pseudofunctor.id R.GeneratorBicategory)) := by
+  have heq : R.singletonPseudofunctor.comp R.repPseudofunctor =
+      Pseudofunctor.id R.GeneratorBicategory :=
+    R.singletonPseudofunctor_comp_repPseudofunctor
+  have hhom : HEq R.pathBiequivalence.unitEquiv.hom
+      (Bicategory.Equivalence.id (Pseudofunctor.id R.GeneratorBicategory)).hom := by
+    refine Pseudofunctor.StrongTrans.hext rfl heq (fun _ ↦ ?_) fun {a b} f ↦ ?_
+    · exact HEq.rfl
+    · refine Iso.hext _ _ rfl rfl ?_
+      rw [R.pathBiequivalence_unitEquiv_hom_naturality]
+      exact HEq.rfl
+  have hinv : HEq R.pathBiequivalence.unitEquiv.inv
+      (Bicategory.Equivalence.id (Pseudofunctor.id R.GeneratorBicategory)).inv := by
+    refine Pseudofunctor.StrongTrans.hext heq rfl (fun _ ↦ ?_) fun {a b} f ↦ ?_
+    · exact HEq.rfl
+    · refine Iso.hext _ _ rfl rfl ?_
+      rw [R.pathBiequivalence_unitEquiv_inv_naturality_eq]
+      exact HEq.rfl
+  have hcomp₁ : ∀ {F₁ F₂ F₃ : R.GeneratorBicategory ⥤ᵖ R.GeneratorBicategory} (_ : F₂ = F₃)
+      {a₁ : F₁ ⟶ F₂} {b₁ : F₂ ⟶ F₁} {a₂ : F₁ ⟶ F₃} {b₂ : F₃ ⟶ F₁},
+      HEq a₁ a₂ → HEq b₁ b₂ → HEq (a₁ ≫ b₁) (a₂ ≫ b₂) := by
+    rintro F₁ F₂ _ rfl a₁ b₁ a₂ b₂ ha hb
+    cases eq_of_heq ha
+    cases eq_of_heq hb
+    rfl
+  have hcomp₂ : ∀ {F₁ F₂ F₃ : R.GeneratorBicategory ⥤ᵖ R.GeneratorBicategory} (_ : F₁ = F₂)
+      {a₁ : F₁ ⟶ F₃} {b₁ : F₃ ⟶ F₁} {a₂ : F₂ ⟶ F₃} {b₂ : F₃ ⟶ F₂},
+      HEq a₁ a₂ → HEq b₁ b₂ → HEq (a₁ ≫ b₁) (a₂ ≫ b₂) := by
+    rintro F₁ _ F₃ rfl a₁ b₁ a₂ b₂ ha hb
+    cases eq_of_heq ha
+    cases eq_of_heq hb
+    rfl
+  refine Bicategory.Equivalence.hext rfl heq hhom hinv ?_ ?_
+  · refine Pseudofunctor.StrongTrans.iso_hext rfl rfl HEq.rfl (hcomp₁ heq hhom hinv)
+      fun a ↦ heq_of_eq (R.pathBiequivalence_unitEquiv_unit_hom_as_app a)
+  · refine Pseudofunctor.StrongTrans.iso_hext heq heq (hcomp₂ heq hinv hhom)
+      (congr_arg_heq (fun K : R.GeneratorBicategory ⥤ᵖ R.GeneratorBicategory ↦ 𝟙 K) heq)
+      fun a ↦ heq_of_eq (R.pathBiequivalence_unitEquiv_counit_hom_as_app a)
+
 /-- The counit transformation has identity object components. -/
 @[simp]
 theorem pathBiequivalence_counitEquiv_hom_app (a : D.HorizontalBicategory) :
@@ -323,6 +396,37 @@ theorem pathBiequivalence_counitEquiv_hom_naturality {a b : D.HorizontalBicatego
     R.pathBiequivalence.counitEquiv.hom.naturality p =
       ((Bicategory.Equivalence.id a).mateIsoEquiv (Bicategory.Equivalence.id b)
         (R.repComparisonStrongTrans.naturality p)).symm := (rfl)
+
+/-- The counit naturality reduces to `(ρ_ _) ≪≫ (R.repIso p.edge).symm ≪≫ (λ_ p).symm`. -/
+@[simp]
+theorem pathBiequivalence_counitEquiv_hom_naturality_eq {a b : D.HorizontalBicategory}
+    (p : a ⟶ b) :
+    R.pathBiequivalence.counitEquiv.hom.naturality p =
+      ρ_ (⟨(R.rep p.edge).toPath⟩ : D.HorizontalGlobular a.obj b.obj) ≪≫
+        (R.repIso p.edge).symm ≪≫ (λ_ p).symm := by
+  rw [R.pathBiequivalence_counitEquiv_hom_naturality,
+    R.repComparisonStrongTrans_naturality]
+  dsimp only [repComparisonNaturality]
+  -- `(Bicategory.Equivalence.id _).hom` is definitionally `𝟙 _` at default transparency.
+  erw [Bicategory.Equivalence.mateIsoEquiv_id_rightUnitor_trans_leftUnitor_symm]
+  apply Iso.ext
+  -- Expose `.symm.hom` as `.inv` and unfold `(Pseudofunctor.id _).map p` and
+  -- `(rep.comp singleton).map p`.
+  change (λ_ p ≪≫ R.repIso p.edge ≪≫
+      (@rightUnitor D.HorizontalBicategory _ a b
+        (⟨(R.rep p.edge).toPath⟩ : D.HorizontalGlobular a.obj b.obj)).symm).inv =
+    (ρ_ (⟨(R.rep p.edge).toPath⟩ : D.HorizontalGlobular a.obj b.obj) ≪≫
+      (R.repIso p.edge).symm ≪≫ (λ_ p).symm).hom
+  simp [Category.assoc]
+
+/-- The unit modification of `R.pathBiequivalence.counitEquiv` has inverse right-unitor
+components. -/
+theorem pathBiequivalence_counitEquiv_unit_hom_as_app (a : D.HorizontalBicategory) :
+    R.pathBiequivalence.counitEquiv.unit.hom.as.app a = (ρ_ (𝟙 a)).inv := (rfl)
+
+/-- The counit modification of `R.pathBiequivalence.counitEquiv` has right-unitor components. -/
+theorem pathBiequivalence_counitEquiv_counit_hom_as_app (a : D.HorizontalBicategory) :
+    R.pathBiequivalence.counitEquiv.counit.hom.as.app a = (ρ_ (𝟙 a)).hom := (rfl)
 
 /-- The inverse of the counit is the strong transformation of recursive path comparisons. -/
 @[simp]

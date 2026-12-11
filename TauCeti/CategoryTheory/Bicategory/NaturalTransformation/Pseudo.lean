@@ -19,7 +19,9 @@ For a pseudofunctor `P : B ⥤ᵖ B'` and a strong transformation `η : F ⟶ G`
 components `η.app (P.obj a)` and naturality isomorphisms `η.naturality (P.map f)`. This is the
 bicategorical analogue of `Functor.whiskerLeft`. Restricting a strong transformation along an
 inclusion of bicategories, for instance to a fiber of a product of locally discrete
-bicategories, is an instance of this construction.
+bicategories, is an instance of this construction. Extensionality for strong transformations and
+invertible modifications (`StrongTrans.ext`, `StrongTrans.hext`, `StrongTrans.iso_hext`)
+supports reasoning across equal pseudofunctors.
 
 Whiskering preserves identities and composites up to the invertible modifications
 `Pseudofunctor.whiskerLeftId` and `Pseudofunctor.whiskerLeftComp`, whose components are
@@ -182,6 +184,38 @@ lemma whiskerLeftComp_inv_as_app {F G H : B' ⥤ᵖ C} (η : F ⟶ G) (θ : G �
 namespace StrongTrans
 
 variable {F G : B ⥤ᵖ C}
+
+/-- Two strong transformations between the same pseudofunctors are equal when their object
+components agree and their naturality isomorphisms agree heterogeneously. -/
+@[ext]
+theorem ext {η θ : F ⟶ G} (happ : ∀ a : B, η.app a = θ.app a)
+    (hnat : ∀ {a b : B} (f : a ⟶ b), HEq (η.naturality f) (θ.naturality f)) : η = θ := by
+  cases η
+  cases θ
+  have h : _ := funext happ
+  subst h
+  congr
+  funext a b f
+  exact eq_of_heq (hnat f)
+
+/-- Two strong transformations between equal pseudofunctors are heterogeneously equal when their
+object components and naturality isomorphisms agree heterogeneously. -/
+theorem hext {F₁ F₂ G₁ G₂ : B ⥤ᵖ C} (hF : F₁ = F₂) (hG : G₁ = G₂)
+    {η : F₁ ⟶ G₁} {θ : F₂ ⟶ G₂} (happ : ∀ a : B, HEq (η.app a) (θ.app a))
+    (hnat : ∀ {a b : B} (f : a ⟶ b), HEq (η.naturality f) (θ.naturality f)) : HEq η θ := by
+  subst hF hG
+  exact heq_of_eq (ext (fun a ↦ eq_of_heq (happ a)) hnat)
+
+/-- Two invertible modifications between equal pseudofunctors and heterogeneously equal strong
+transformations are heterogeneously equal when their component morphisms agree heterogeneously. -/
+theorem iso_hext {F₁ F₂ G₁ G₂ : B ⥤ᵖ C} (hF : F₁ = F₂) (hG : G₁ = G₂)
+    {η₁ θ₁ : F₁ ⟶ G₁} {η₂ θ₂ : F₂ ⟶ G₂} (hη : HEq η₁ η₂) (hθ : HEq θ₁ θ₂)
+    {e₁ : η₁ ≅ θ₁} {e₂ : η₂ ≅ θ₂}
+    (happ : ∀ a : B, HEq (e₁.hom.as.app a) (e₂.hom.as.app a)) : HEq e₁ e₂ := by
+  subst hF hG
+  cases eq_of_heq hη
+  cases eq_of_heq hθ
+  exact heq_of_eq (Iso.ext (homCategory.ext fun a ↦ eq_of_heq (happ a)))
 
 /-- The unit condition of a strong transformation, for a `1`-morphism `f` equal to an identity:
 the inverse naturality isomorphism at `f` is determined by the comparisons `F.mapId' f` and

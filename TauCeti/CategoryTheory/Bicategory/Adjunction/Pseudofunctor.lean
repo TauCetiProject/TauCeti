@@ -250,6 +250,15 @@ theorem mapEquivalence_adj {a b : B} (e : a ≌ b) :
     (F.mapEquivalence e).adj = F.mapAdjunction e.adj := by
   ext <;> rfl
 
+/-- Mapping heterogeneously equal adjoint equivalences across equal endpoints along a
+pseudofunctor yields heterogeneously equal adjoint equivalences. -/
+theorem mapEquivalence_congr_heq {a₁ a₂ b₁ b₂ : B} (ha : a₁ = a₂) (hb : b₁ = b₂)
+    {e₁ : a₁ ≌ b₁} {e₂ : a₂ ≌ b₂} (h : HEq e₁ e₂) :
+    HEq (F.mapEquivalence e₁) (F.mapEquivalence e₂) := by
+  subst ha hb
+  cases eq_of_heq h
+  exact HEq.rfl
+
 end CategoryTheory.Pseudofunctor
 
 namespace CategoryTheory.Pseudofunctor

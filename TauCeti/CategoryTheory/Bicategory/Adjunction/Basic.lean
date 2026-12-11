@@ -27,6 +27,9 @@ satisfies the left triangle identity, so adjointification leaves it unchanged
 
 ## Main definitions
 
+* `CategoryTheory.Bicategory.Equivalence.ext`, `CategoryTheory.Bicategory.Equivalence.hext`,
+  `CategoryTheory.Bicategory.Equivalence.id_adj`: extensionality and identity adjunction for
+  adjoint equivalences;
 * `CategoryTheory.Bicategory.Equivalence.symm`, `CategoryTheory.Bicategory.Equivalence.trans`:
   the inverse and the composite of adjoint equivalences in a bicategory.
 
@@ -144,6 +147,31 @@ lemma adjointifyCounit_eq_of_left_triangle {f : a ⟶ b} {g : b ⟶ a} {η : �
   simp
 
 namespace Equivalence
+
+/-- Two adjoint equivalences between the same objects are equal when their 1-morphisms agree
+and their units and counits agree heterogeneously. -/
+@[ext]
+theorem ext {e₁ e₂ : a ≌ b} (hhom : e₁.hom = e₂.hom) (hinv : e₁.inv = e₂.inv)
+    (hunit : HEq e₁.unit e₂.unit) (hcounit : HEq e₁.counit e₂.counit) : e₁ = e₂ := by
+  cases e₁
+  cases e₂
+  subst hhom hinv
+  cases eq_of_heq hunit
+  cases eq_of_heq hcounit
+  rfl
+
+/-- Two adjoint equivalences across equal endpoints are heterogeneously equal when their
+1-morphisms, units, and counits agree heterogeneously. -/
+theorem hext {a₁ a₂ b₁ b₂ : B} (ha : a₁ = a₂) (hb : b₁ = b₂) {e₁ : a₁ ≌ b₁} {e₂ : a₂ ≌ b₂}
+    (hhom : HEq e₁.hom e₂.hom) (hinv : HEq e₁.inv e₂.inv)
+    (hunit : HEq e₁.unit e₂.unit) (hcounit : HEq e₁.counit e₂.counit) : HEq e₁ e₂ := by
+  subst ha hb
+  exact heq_of_eq (ext (eq_of_heq hhom) (eq_of_heq hinv) hunit hcounit)
+
+/-- The underlying specified adjunction of the identity equivalence is the identity adjunction. -/
+@[simp]
+theorem id_adj (a : B) : (Equivalence.id a).adj = Adjunction.id a := by
+  ext <;> simp [Equivalence.id, Adjunction.id]
 
 /-- The inverse of an adjoint equivalence in a bicategory: its `1`-morphisms are exchanged, and
 its unit and counit are the inverses of the counit and the unit. -/

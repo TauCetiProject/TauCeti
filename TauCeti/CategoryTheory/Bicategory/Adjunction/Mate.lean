@@ -45,7 +45,9 @@ inverse unit and inverse counit, giving `Equivalence.mateIsoEquiv`.
   `CategoryTheory.Bicategory.Adjunction.mateEquiv_counit_symm`: the unit and counit pasting
   identities characterizing `mateEquiv` and its inverse;
 * `CategoryTheory.Bicategory.Equivalence.mateIsoEquiv`: for adjoint equivalences `e₁ : a ≌ b` and
-  `e₂ : c ≌ d`, the bijection `(g ≫ e₂.hom ≅ e₁.hom ≫ h) ≃ (e₁.inv ≫ g ≅ h ≫ e₂.inv)`.
+  `e₂ : c ≌ d`, the bijection `(g ≫ e₂.hom ≅ e₁.hom ≫ h) ≃ (e₁.inv ≫ g ≅ h ≫ e₂.inv)`,
+  together with its evaluation on identity equivalences
+  (`Equivalence.mateIsoEquiv_id_rightUnitor_trans_leftUnitor_symm`).
 
 ## References
 
@@ -315,6 +317,18 @@ lemma mateIsoEquiv_leftUnitor_trans_rightUnitor_symm (e : a ≌ b) :
     e.mateIsoEquiv e (λ_ e.hom ≪≫ (ρ_ e.hom).symm) = ρ_ e.inv ≪≫ (λ_ e.inv).symm := by
   ext
   simp
+
+/-- Taking mates of `ρ_ S ≪≫ σ ≪≫ (λ_ T).symm` along identity equivalences reverses the flanking
+unitors, giving `λ_ S ≪≫ σ ≪≫ (ρ_ T).symm`. -/
+@[simp]
+theorem mateIsoEquiv_id_rightUnitor_trans_leftUnitor_symm
+    {a b : B} {S T : a ⟶ b} (σ : S ≅ T) :
+    (Equivalence.id a).mateIsoEquiv (Equivalence.id b) (ρ_ S ≪≫ σ ≪≫ (λ_ T).symm) =
+      λ_ S ≪≫ σ ≪≫ (ρ_ T).symm := by
+  apply Iso.ext
+  simp only [mateIsoEquiv_apply_hom, Iso.trans_hom, Iso.symm_hom, Equivalence.id_adj]
+  -- `Equivalence.id` reduces to `𝟙` at default transparency.
+  exact mateEquiv_adjunction_id σ.hom
 
 /-- Pasting `(e₁.mateIsoEquiv e₂ α).inv` with `α.hom` and `e₂.unit.hom` recovers `e₁.unit.hom`. -/
 lemma unit_mateIsoEquiv_inv (α : g ≫ e₂.hom ≅ e₁.hom ≫ h) :
