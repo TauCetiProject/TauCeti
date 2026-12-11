@@ -24,6 +24,8 @@ For `j < p`, the exponents `p i + q j` are pairwise distinct, so `A` and `B` hav
 
 ## Main statements
 
+* `Polynomial.coeff_sum_X_pow`: the coefficient of `X^n` in a sum of pairwise distinct monomials
+  `X^e`, `e ∈ u`, is `1` if `n ∈ u` and `0` otherwise.
 * `Polynomial.cyclotomic_mul_mul_X_pow_sub_one`: the product formula
   `Φ_{pq} (X^p - 1) (X^q - 1) = (X^{pq} - 1) (X - 1)` over every ring.
 * `Polynomial.X_pow_mul_cyclotomic_mul_eq_sub`: the decomposition
@@ -34,6 +36,9 @@ For `j < p`, the exponents `p i + q j` are pairwise distinct, so `A` and `B` hav
 ## References
 
 * I. Stewart, *Galois Theory*, 4th ed., CRC Press, 2015, Exercise 21.10, p. 264.
+* lean-POLY (https://github.com/bjbraams/lean-POLY, Apache-2.0),
+  `POLY/Cyclotomic/Coefficients.lean`: a prior formalization of the product formula and of
+  Migotti's theorem.
 -/
 
 public section
@@ -41,6 +46,11 @@ public section
 open Finset
 
 namespace Polynomial
+
+/-- The coefficient of `X ^ n` in `∑ e ∈ u, X ^ e` is `1` if `n ∈ u` and `0` otherwise. -/
+theorem coeff_sum_X_pow {R : Type*} [Semiring R] (u : Finset ℕ) (n : ℕ) :
+    (∑ e ∈ u, (X : R[X]) ^ e).coeff n = if n ∈ u then 1 else 0 := by
+  simp only [finsetSum_coeff, coeff_X_pow, sum_ite_eq]
 
 /-- **The product formula for `Φ_{pq}`**: for distinct primes `p` and `q`,
 `Φ_{pq} (X^p - 1) (X^q - 1) = (X^{pq} - 1) (X - 1)` over every ring. -/
@@ -116,20 +126,12 @@ theorem X_pow_mul_cyclotomic_mul_eq_sub {p q r s : ℕ} (hp : p.Prime) (hq : q.P
 `{-1, 0, 1}`. -/
 theorem coeff_cyclotomic_mul_mem {p q : ℕ} (hp : p.Prime) (hq : q.Prime) (i : ℕ) :
     (cyclotomic (p * q) ℤ).coeff i ∈ ({-1, 0, 1} : Set ℤ) := by
-  -- a sum of pairwise distinct monomials has coefficients in `{0, 1}`
-  have h01 (u : Finset ℕ) (n : ℕ) : (∑ e ∈ u, (X : ℤ[X]) ^ e).coeff n ∈ ({0, 1} : Set ℤ) := by
-    rw [finsetSum_coeff]
-    simp only [coeff_X_pow, sum_ite_eq]
-    split_ifs <;> simp
   rcases eq_or_ne p q with rfl | hpq
   · -- `Φ_{p²}(X) = Φ_p(X^p)` and `Φ_p = 1 + X + ... + X^(p - 1)`
     have : Fact p.Prime := ⟨hp⟩
-    rw [← cyclotomic_expand_eq_cyclotomic hp dvd_rfl, coeff_expand hp.pos, cyclotomic_prime]
-    split_ifs
-    · have := h01 (range p) (i / p)
-      simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at this ⊢
-      omega
-    · simp
+    rw [← cyclotomic_expand_eq_cyclotomic hp dvd_rfl, coeff_expand hp.pos, cyclotomic_prime,
+      coeff_sum_X_pow]
+    split_ifs <;> simp
   have hcop := (Nat.coprime_primes hp hq).mpr hpq
   obtain ⟨r, s, hrs⟩ := Nat.exists_add_mul_eq_of_gcd_dvd_of_mul_pred_le p q ((p - 1) * (q - 1))
     (by simp [hcop.gcd_eq_one]) (by simp [Nat.pred_eq_sub_one])
@@ -144,8 +146,8 @@ theorem coeff_cyclotomic_mul_mem {p q : ℕ} (hp : p.Prime) (hq : q.Prime) (i : 
     have himg : ∑ x ∈ t, (X : ℤ[X]) ^ (p * x.1 + q * x.2) =
         ∑ e ∈ t.image fun x : ℕ × ℕ ↦ p * x.1 + q * x.2, X ^ e :=
       (sum_image (f := fun e ↦ (X : ℤ[X]) ^ e) hinj).symm
-    rw [himg]
-    exact h01 _ n
+    rw [himg, coeff_sum_X_pow]
+    split_ifs <;> simp
   have hA := hdist (range (r + 1) ×ˢ range (s + 1))
     (fun x hx ↦ by simp only [mem_product, mem_range] at hx; omega) i
   have hB := hdist (Ico (r + 1) q ×ˢ Ico (s + 1) p)

@@ -24,11 +24,11 @@ For its use in the theory of aperiodic chains, see J. R. Norris, *Markov Chains*
 
 For two coprime generators, `Nat.Coprime.exists_le_and_eq_add_mul` shifts the conductor bound
 in `Nat.exists_add_mul_eq_of_gcd_dvd_of_mul_pred_le` to impose lower bounds on both coefficients,
-`Nat.lt_of_mul_add_mul_le_sub_one_mul_sub_one` bounds the coefficients of a representation of
-a number below the conductor, and `Nat.Coprime.dvd_sub_of_mul_add_mul_eq` says that two
-representations `q * i + h * j` of the same number have second coefficients differing by a
-multiple of `q`. Hence the representation with second coefficient below `q` is unique
-(`Nat.Coprime.eq_and_eq_of_mul_add_mul_eq`).
+`Nat.lt_of_mul_add_mul_le_sub_one_mul_sub_one` bounds the coefficient `s < p` of a
+representation `r * p + s * q` of a number at most the conductor `(p - 1) * (q - 1)`, and
+`Nat.Coprime.dvd_sub_of_mul_add_mul_eq` says that two representations `q * i + h * j` of the
+same number have second coefficients differing by a multiple of `q`. Hence the representation
+with second coefficient below `q` is unique (`Nat.Coprime.eq_and_eq_of_mul_add_mul_eq`).
 -/
 
 public section
