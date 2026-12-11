@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Semigroups.Generator.Basic
 public import TauCeti.Analysis.Semigroups.ExponentialShift
 import TauCeti.Analysis.SpecialFunctions.Exp.Limits
 import TauCeti.MeasureTheory.Integral.Exp.Decay
+import TauCeti.MeasureTheory.Integral.IntegralEqImproper
 public import Mathlib.MeasureTheory.Integral.ExpDecay
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 public import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
@@ -164,21 +165,6 @@ theorem StronglyContinuousSemigroup.resolvent_apply
 The resolvent maps into the generator domain and satisfies the right-inverse identity
 from [EN] Thm. II.1.10(i) / [Linares] eq. 0.15. These results need `X` to be complete. -/
 
-/-- Translation of set integral: `∫_{Ioi 0} f(t + h) = ∫_{Ioi h} f(u)`. -/
-private lemma integral_comp_add_right_Ioi (f : ℝ → X) (h : ℝ) :
-    ∫ t in Set.Ioi 0, f (t + h) = ∫ u in Set.Ioi h, f u := by
-  -- Express set integrals as full integrals with indicators
-  simp_rw [← MeasureTheory.integral_indicator measurableSet_Ioi]
-  -- Key: indicator_{Ioi 0}(fun t => f(t+h))(t) = indicator_{Ioi h}(f)(t+h)
-  have key : ∀ t, Set.indicator (Set.Ioi 0) (fun t ↦ f (t + h)) t =
-      Set.indicator (Set.Ioi h) f (t + h) := by
-    intro t
-    simp only [Set.indicator, Set.mem_Ioi]
-    split_ifs with h1 h2 h2 <;> [rfl; linarith; linarith; rfl]
-  simp_rw [key]
-  -- Apply translation invariance of Lebesgue measure
-  exact MeasureTheory.integral_add_right_eq_self _ h
-
 section CompleteSpace
 
 variable [CompleteSpace X]
@@ -209,7 +195,7 @@ private theorem StronglyContinuousSemigroup.resolvent_shift_identity
     rw [MeasureTheory.setIntegral_congr_fun measurableSet_Ioi h_eq]
     rw [integral_smul (μ := volume.restrict (Set.Ioi (0 : ℝ)))]
     congr 1
-    exact integral_comp_add_right_Ioi f h
+    rw [integral_comp_add_right_Ioi, zero_add]
   -- Step 2: split `∫_{Ioi h} = Rlx - ∫_{Ioc 0 h} f`
   have h_split : ∫ u in Set.Ioi h, f u = Rlx - ∫ u in Set.Ioc 0 h, f u := by
     have hint : IntegrableOn f (Set.Ioi 0) := S.integrableOn_resolvent_integrand hb lambda hlam x
