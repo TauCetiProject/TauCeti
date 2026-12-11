@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.MonoidAlgebra.Defs
-public import Mathlib.Data.Matrix.Mul
 public import Mathlib.GroupTheory.Perm.Sign
+import Mathlib.Algebra.BigOperators.GroupWithZero.Action
 
 /-!
 # Signed Laurent alternants
@@ -33,10 +33,14 @@ stabiliser of `ε` in the symmetric group (the Weyl group of `U(p) × U(q)` insi
   with `ε ∘ w = ε` and `κ ∘ w = γ`.
 * `TauCeti.coeff_signedAlternant_self`: if `i ↦ (ε i, κ i)` is injective, the coefficient at `κ`
   is `1`.
+* `TauCeti.exists_of_coeff_signedAlternant_ne_zero`: the exponents of the signed alternant of
+  `κ` are the `κ ∘ w` with `ε ∘ w = ε`.
+* `TauCeti.signedAlternant_comp_perm`: reindexing `κ` by `w` with `ε ∘ w = ε` multiplies the
+  signed alternant by `sgn(w)`.
 * `TauCeti.isWeylAntisymm_signedAlternant`: the coefficients of a signed alternant are
   antisymmetric.
-* `TauCeti.eq_smul_of_coeff_eq_of_level_le`: antisymmetric Laurent polynomials whose exponents
-  all have low-level conjugates and that agree in low level up to a scalar are proportional.
+* `TauCeti.eq_smul_of_coeff_eq_on`: antisymmetric Laurent polynomials whose exponents all have
+  conjugates in a set `L` and that agree on `L` up to a scalar are proportional.
 
 ## References
 
@@ -54,7 +58,7 @@ public section
 
 namespace TauCeti
 
-open AddMonoidAlgebra Equiv Finset Function Matrix
+open AddMonoidAlgebra Equiv Finset Function
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {S : Type*}
 
@@ -113,6 +117,23 @@ theorem coeff_signedAlternant_self {ε : ι → S} {κ : ι → ℤ} (hεκ : In
     hne]
   simp
 
+/-- If the coefficient of `x ^ γ` in the signed alternant of `κ` is nonzero, then `γ = κ ∘ w` for
+some permutation `w` with `ε ∘ w = ε`. -/
+theorem exists_of_coeff_signedAlternant_ne_zero {ε : ι → S} {κ γ : ι → ℤ}
+    (h : (signedAlternant R ε κ).coeff γ ≠ 0) : ∃ w : Perm ι, ε ∘ w = ε ∧ κ ∘ w = γ := by
+  rw [coeff_signedAlternant] at h
+  obtain ⟨w, hw, -⟩ := exists_ne_zero_of_sum_ne_zero h
+  exact ⟨w, (mem_filter.1 hw).2⟩
+
+/-- Reindexing `κ` by a permutation `w` with `ε ∘ w = ε` multiplies the signed alternant by
+`sgn(w)`. -/
+theorem signedAlternant_comp_perm {ε : ι → S} {w : Perm ι} (hw : ε ∘ w = ε) (κ : ι → ℤ) :
+    signedAlternant R ε (κ ∘ w) = ((Perm.sign w : ℤ) : R) • signedAlternant R ε κ := by
+  rw [signedAlternant, signedAlternant, smul_sum]
+  refine sum_equiv (Equiv.mulLeft w) (fun u ↦ ?_) fun u _ ↦ ?_
+  · simp [Perm.coe_mul, ← comp_assoc, hw]
+  · simp [smul_single, Perm.sign_mul, ← mul_assoc, ← Int.cast_mul, Perm.coe_mul, comp_assoc]
+
 /-- The coefficients of a signed alternant are Weyl antisymmetric. -/
 theorem isWeylAntisymm_signedAlternant (ε : ι → S) (κ : ι → ℤ) :
     IsWeylAntisymm ε (signedAlternant R ε κ).coeff := by
@@ -127,18 +148,17 @@ theorem isWeylAntisymm_signedAlternant (ε : ι → S) (κ : ι → ℤ) :
 
 end Ring
 
-/-- Let `P` and `Q` be Weyl antisymmetric, and let each of their exponents have a conjugate of
-level at most `m`. If `P` and `c • Q` agree at every exponent of level at most `m`, they are
-equal. -/
-theorem eq_smul_of_coeff_eq_of_level_le {R : Type*} [Ring R] {ε : ι → S} {o : ι → ℤ} {m : ℤ}
-    {c : R} {P Q : AddMonoidAlgebra R (ι → ℤ)} (hP : IsWeylAntisymm ε P.coeff)
+/-- Let `P` and `Q` be Weyl antisymmetric, and let each of their exponents have a conjugate in
+the set `L`. If `P` and `c • Q` agree at every exponent in `L`, they are equal. -/
+theorem eq_smul_of_coeff_eq_on {R : Type*} [Ring R] {ε : ι → S} {L : Set (ι → ℤ)} {c : R}
+    {P Q : AddMonoidAlgebra R (ι → ℤ)} (hP : IsWeylAntisymm ε P.coeff)
     (hQ : IsWeylAntisymm ε Q.coeff)
-    (hP_low : ∀ γ : ι → ℤ, P.coeff γ ≠ 0 → ∃ w : Perm ι, ε ∘ w = ε ∧ o ⬝ᵥ (γ ∘ w) ≤ m)
-    (hQ_low : ∀ γ : ι → ℤ, Q.coeff γ ≠ 0 → ∃ w : Perm ι, ε ∘ w = ε ∧ o ⬝ᵥ (γ ∘ w) ≤ m)
-    (h_low : ∀ γ : ι → ℤ, o ⬝ᵥ γ ≤ m → P.coeff γ = c * Q.coeff γ) : P = c • Q := by
+    (hP_low : ∀ γ : ι → ℤ, P.coeff γ ≠ 0 → ∃ w : Perm ι, ε ∘ w = ε ∧ γ ∘ w ∈ L)
+    (hQ_low : ∀ γ : ι → ℤ, Q.coeff γ ≠ 0 → ∃ w : Perm ι, ε ∘ w = ε ∧ γ ∘ w ∈ L)
+    (h_low : ∀ γ ∈ L, P.coeff γ = c * Q.coeff γ) : P = c • Q := by
   ext γ
   by_contra ne
-  obtain ⟨w, hw, low_w⟩ : ∃ w : Perm ι, ε ∘ w = ε ∧ o ⬝ᵥ (γ ∘ w) ≤ m := by
+  obtain ⟨w, hw, low_w⟩ : ∃ w : Perm ι, ε ∘ w = ε ∧ γ ∘ w ∈ L := by
     by_cases P_γ : P.coeff γ = 0
     · exact hQ_low γ fun Q_γ ↦ ne (by simp [P_γ, Q_γ])
     · exact hP_low γ P_γ
