@@ -35,6 +35,13 @@ zero, the compatibility degree `(α || β)` satisfies:
   degrees between `-α_j` and the reflection `s_j(α_i)` of a simple root, given by the Cartan entry
   and its transpose.
 
+## Convention note
+
+In `Mathlib` and `TauCeti`, `b.cartanMatrix i j = P.pairingIn ℤ i j = ⟨α_i, α_j^∨⟩`, whereas
+Fomin–Zelevinsky *Cluster algebras II* defines `a_{ij} = ⟨α_j, α_i^∨⟩ = b.cartanMatrixᵀ i j` so
+that `s_i(α_j) = α_j - a_{ij} α_i` by `RootPairing.reflection_apply_root' ℤ` and
+`RootPairing.Base.cartanMatrixIn_def`.
+
 ## References
 
 * S. Fomin and A. Zelevinsky, *Y-systems and generalized associahedra*,
@@ -89,7 +96,8 @@ private lemma rootForm_mul_compatibilityDegree_of_chain [Fintype ι] [DecidableE
       P.RootForm (P.root (almostPosChain b c j m : ι))
           (P.root (almostPosChain b c j m : ι)) *
         (b.compatibilityDegree (almostPosChain b c j m) (b.almostPosNegativeSimple i) : K) := by
-  obtain ⟨hm'1, hm'm, hRF⟩ := b.rootForm_weylWalk_smul_root_fundamentalWeight c i j hm1 h1ne
+  obtain ⟨hm'1, hm'm, hRF⟩ :=
+    b.rootForm_weylWalk_smul_root_fundamentalCoweightBasis_flip c i j hm1 h1ne
   let m' := if c i = altBool (c j) (m - 1) then m else m - 1
   have hpos1 := b.isPos_almostPosChain_and_coe_eq c hconn j hm1 hmh
   have hpos2 := b.isPos_almostPosChain_and_coe_eq c hconn i hm'1 (hm'm.trans hmh)
@@ -113,7 +121,8 @@ private lemma rootForm_mul_compatibilityDegree_of_chain [Fintype ι] [DecidableE
       Int.toNat_of_nonneg (b.zero_le_rootCoefficients_iff.mpr hpos2.1 j)]
   have h2 := congrArg (fun x : K ↦ 2 * x) hRF
   rw [P.weylGroup_apply_root, P.weylGroup_apply_root, ← hpos1.2, ← hpos2.2,
-    b.two_mul_rootForm_fundamentalWeight, b.two_mul_rootForm_fundamentalWeight,
+    b.two_mul_rootForm_fundamentalCoweightBasis_flip,
+    b.two_mul_rootForm_fundamentalCoweightBasis_flip,
     hcoe1, hcoe2, Int.cast_natCast, Int.cast_natCast] at h2
   have hnorm_j : P.RootForm (P.root (almostPosChain b c j m : ι))
       (P.root (almostPosChain b c j m : ι)) =
@@ -133,7 +142,7 @@ private lemma rootForm_mul_compatibilityDegree_of_connected [Fintype ι]
       P.RootForm (P.root (β : ι)) (P.root (β : ι)) *
         (b.compatibilityDegree β (b.almostPosNegativeSimple i) : K) := by
   classical
-  rcases b.mem_almostPosRoots.mp β.property with hpos | ⟨k, hk⟩
+  obtain hpos | ⟨k, rfl⟩ := b.isPos_or_exists_eq_almostPosNegativeSimple β
   · obtain ⟨j, m, hm, rfl⟩ := b.exists_almostPosChain_eq c hconn β
     let h := orderOf ((weylCoxeterSystem P b).bipartiteCoxeterElement c)
     have hm1 : 1 ≤ m := Nat.one_le_iff_ne_zero.mpr fun hm0 ↦ by
@@ -146,10 +155,7 @@ private lemma rootForm_mul_compatibilityDegree_of_connected [Fintype ι]
     · obtain ⟨rfl, hne⟩ := h1ne
       exact rootForm_mul_compatibilityDegree_of_one_ne b c hne
     · exact rootForm_mul_compatibilityDegree_of_chain b c hconn i j hm1 hmh h1ne
-  · have hβ : β = b.almostPosNegativeSimple k :=
-      Subtype.ext (hk.symm.trans (b.coe_almostPosNegativeSimple k).symm)
-    subst hβ
-    simp only [compatibilityDegree_almostPosNegativeSimple_almostPosNegativeSimple,
+  · simp only [compatibilityDegree_almostPosNegativeSimple_almostPosNegativeSimple,
       Nat.cast_zero, mul_zero]
 
 /-- **Exact root-length duality** for the compatibility degree:
@@ -275,7 +281,7 @@ private lemma compatibilityDegree_flip_negSimple (i : b.flip.support)
     rw [Equiv.symm_apply_eq, almostPosFlipEquiv_almostPosNegativeSimple, hi]
   have hβ : (β₀ : ι) = (β' : ι) := b.coe_almostPosFlipEquiv_symm β'
   rw [hneg, ← hβ, ← hi]
-  rcases b.mem_almostPosRoots.mp β₀.property with hpos | ⟨k, hk⟩
+  rcases b.isPos_or_exists_eq_almostPosNegativeSimple β₀ with hpos | ⟨k, hβ₀⟩
   · -- Root-length duality against `-α_i₀`, compared with the coroot coefficients of `β₀`.
     have h1 := b.rootForm_mul_compatibilityDegree_eq β₀ (b.almostPosNegativeSimple i₀)
     have hdeg : ((b.rootCoefficients (β₀ : ι) i₀).toNat : K) =
@@ -289,18 +295,15 @@ private lemma compatibilityDegree_flip_negSimple (i : b.flip.support)
         b.flip.rootCoefficients (β₀ : ι) (b.flipSupportEquiv.symm i₀) :=
       Int.cast_injective (α := K) (by rw [Int.cast_natCast]; exact hcancel)
     rw [← hint, Int.toNat_natCast]
-  · have hβ₀ : β₀ = b.almostPosNegativeSimple k :=
-      Subtype.ext (hk.symm.trans (b.coe_almostPosNegativeSimple k).symm)
-    have hk' : ((b.flipSupportEquiv.symm k : b.flip.support) : ι) = k := by
-      rw [← b.coe_flipSupportEquiv_apply, Equiv.apply_symm_apply]
-    rw [hβ₀, compatibilityDegree_almostPosNegativeSimple_almostPosNegativeSimple,
-      coe_almostPosNegativeSimple, ← P.flip_reflectionPerm, ← hk',
+  · rw [hβ₀, compatibilityDegree_almostPosNegativeSimple_almostPosNegativeSimple,
+      coe_almostPosNegativeSimple, ← P.flip_reflectionPerm, ← b.coe_flipSupportEquiv_symm_apply k,
       b.flip.rootCoefficients_reflectionPerm_self, b.flip.rootCoefficients_coe, Pi.neg_apply,
       Pi.single_apply]
     split_ifs <;> rfl
 
 /-- **Coroot-flip duality** (Fomin–Zelevinsky, *Y-systems and generalized associahedra*,
 Proposition 3.3): `(α^∨ || β^∨) = (β || α)` for all `α, β ∈ b.almostPosRoots`. -/
+@[simp]
 theorem compatibilityDegree_flip (α β : b.almostPosRoots) :
     b.flip.compatibilityDegree (b.almostPosFlipEquiv α) (b.almostPosFlipEquiv β) =
       b.compatibilityDegree β α := by
@@ -343,11 +346,10 @@ Cartan entry: by coroot-flip duality it is the degree of `-α_j^∨` with
 theorem compatibilityDegree_of_coe_eq_reflectionPerm_almostPosNegativeSimple {i j : b.support}
     {β : b.almostPosRoots} (hβ : (β : ι) = P.reflectionPerm j i) :
     b.compatibilityDegree β (b.almostPosNegativeSimple j) = (-b.cartanMatrix j i).toNat := by
-  have he (k : b.support) : ((b.flipSupportEquiv.symm k : b.flip.support) : ι) = k := by
-    rw [← b.coe_flipSupportEquiv_apply, Equiv.apply_symm_apply]
   have hβ' : (b.almostPosFlipEquiv β : ι) =
       P.flip.reflectionPerm (b.flipSupportEquiv.symm j) (b.flipSupportEquiv.symm i) := by
-    rw [b.coe_almostPosFlipEquiv, hβ, P.flip_reflectionPerm, he, he]
+    rw [b.coe_almostPosFlipEquiv, hβ, P.flip_reflectionPerm, coe_flipSupportEquiv_symm_apply,
+      coe_flipSupportEquiv_symm_apply]
   rw [← b.compatibilityDegree_flip, almostPosFlipEquiv_almostPosNegativeSimple,
     b.flip.compatibilityDegree_almostPosNegativeSimple_of_coe_eq_reflectionPerm hβ',
     b.cartanMatrix_flip, Equiv.apply_symm_apply, Equiv.apply_symm_apply]

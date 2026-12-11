@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Cluster.RootSystem.Bipartite.Orbit
-import TauCeti.GroupTheory.GroupAction.Closure
 
 /-!
 # Root lengths along bipartite orbits
@@ -49,14 +48,11 @@ theorem rootForm_self_bipartiteAlmostPosReflection
     P.RootForm (P.root (b.bipartiteAlmostPosReflection c x γ : ι))
         (P.root (b.bipartiteAlmostPosReflection c x γ : ι)) =
       P.RootForm (P.root (γ : ι)) (P.root (γ : ι)) := by
-  rcases b.mem_almostPosRoots.mp γ.property with hpos | ⟨i, hi⟩
+  obtain hpos | ⟨i, rfl⟩ := b.isPos_or_exists_eq_almostPosNegativeSimple γ
   · rw [b.coe_bipartiteAlmostPosReflection_of_isPos c x γ hpos, ← P.weylGroup_apply_root]
     exact InvariantForm.apply_weylGroup_smul P (B := P.toInvariantForm)
       ((TauCeti.weylCoxeterSystem P b).colorClassProd c x) (P.root (γ : ι)) (P.root (γ : ι))
-  · have hγ : γ = b.almostPosNegativeSimple i :=
-      Subtype.ext (hi.symm.trans (b.coe_almostPosNegativeSimple i).symm)
-    subst hγ
-    by_cases hci : c i = x
+  · by_cases hci : c i = x
     · rw [b.bipartiteAlmostPosReflection_almostPosNegativeSimple_of_eq c hci,
         rootForm_self_almostPosNegativeSimple, coe_almostPosSimple]
     · rw [b.bipartiteAlmostPosReflection_almostPosNegativeSimple_of_ne c hci]
@@ -70,12 +66,8 @@ theorem rootForm_self_mem_closure
     (γ : b.almostPosRoots) :
     P.RootForm (P.root (g γ : ι)) (P.root (g γ : ι)) =
       P.RootForm (P.root (γ : ι)) (P.root (γ : ι)) := by
-  refine TauCeti.apply_eq_of_mem_closure
+  exact b.apply_eq_of_mem_closure_bipartiteAlmostPosReflection c
     (f := fun a : b.almostPosRoots ↦ P.RootForm (P.root (a : ι)) (P.root (a : ι)))
-    (fun t ht a ↦ ?_) hg γ
-  rcases Set.mem_insert_iff.mp ht with rfl | ht
-  · exact b.rootForm_self_bipartiteAlmostPosReflection c true a
-  · rw [Set.mem_singleton_iff.mp ht]
-    exact b.rootForm_self_bipartiteAlmostPosReflection c false a
+    (b.rootForm_self_bipartiteAlmostPosReflection c) hg γ
 
 end RootPairing.Base

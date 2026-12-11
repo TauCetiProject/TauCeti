@@ -22,15 +22,8 @@ when their compatibility degree vanishes (`b.compatibilityDegree α β = 0`), a 
 A **cluster** (`b.IsCluster C`) is a maximal pairwise-compatible subset of `b.almostPosRoots`. The
 nonempty finite compatible sets are the faces of the **cluster complex** (`b.clusterComplex`), whose
 maximal faces are the nonempty clusters. The **cluster exchange graph** (`b.clusterExchangeGraph`)
-connects clusters differing in a single almost-positive root. Both are preserved by the bipartite
-reflections `τ_x`.
-
-## Convention note
-
-In `Mathlib` and `TauCeti`, `b.cartanMatrix i j = P.pairingIn ℤ i j = ⟨α_i, α_j^∨⟩`, whereas
-Fomin–Zelevinsky *Cluster algebras II* defines `a_{ij} = ⟨α_j, α_i^∨⟩ = b.cartanMatrixᵀ i j` so
-that `s_i(α_j) = α_j - a_{ij} α_i` by `RootPairing.reflection_apply_root' ℤ` and
-`RootPairing.Base.cartanMatrixIn_def`.
+connects clusters differing in a single almost-positive root. The bipartite reflections `τ_x`
+preserve compatible sets and clusters, and act as automorphisms of the cluster exchange graph.
 
 ## Main definitions
 
@@ -48,8 +41,8 @@ that `s_i(α_j) = α_j - a_{ij} α_i` by `RootPairing.reflection_apply_root' ℤ
 * `RootPairing.Base.maximal_mem_clusterComplex_faces_iff`: the maximal faces of the cluster complex
   are the nonempty clusters.
 * `RootPairing.Base.isCluster_range_almostPosNegativeSimple`: the initial negative simple cluster.
-* `RootPairing.Base.isCluster_insert_almostPosSimple_diff` and
-  `RootPairing.Base.existsUnique_isCluster_insert_diff_almostPosNegativeSimple`: unique exchange of
+* `RootPairing.Base.isCluster_insert_almostPosSimple_sdiff_almostPosNegativeSimple` and
+  `RootPairing.Base.existsUnique_isCluster_insert_sdiff_almostPosNegativeSimple`: unique exchange of
   each negative simple root `-α_i` with `+α_i`, yielding an edge in `b.clusterExchangeGraph`.
 
 ## References
@@ -132,8 +125,11 @@ theorem compatible_flip_iff (α β : b.almostPosRoots) :
     b.flip.Compatible (b.almostPosFlipEquiv α) (b.almostPosFlipEquiv β) ↔ b.Compatible α β := by
   rw [compatible_def, b.compatibilityDegree_flip, ← compatible_def, compatible_comm]
 
-private instance : Std.Symm b.Compatible := ⟨fun _ _ ↦ b.compatible_symm⟩
-private instance : Std.Refl b.Compatible := ⟨b.compatible_self⟩
+/-- Compatibility is a symmetric relation. -/
+instance : Std.Symm b.Compatible := ⟨fun _ _ ↦ b.compatible_symm⟩
+
+/-- Compatibility is a reflexive relation. -/
+instance : Std.Refl b.Compatible := ⟨b.compatible_self⟩
 
 /-- A subset of `b.almostPosRoots` is **compatible** when its elements are pairwise compatible. -/
 def IsCompatibleSet (S : Set b.almostPosRoots) : Prop :=
@@ -189,7 +185,7 @@ private lemma eq_almostPosSimple_of_isPos_of_forall_ne_compatible
 
 /-- **Compatible extensions of the initial cluster with `-α_i` removed**: adding `β` to the other
 negative simple roots gives a compatible set exactly when `β` is a negative simple root or `α_i`. -/
-theorem isCompatibleSet_insert_diff_almostPosNegativeSimple_iff (i : b.support)
+theorem isCompatibleSet_insert_sdiff_almostPosNegativeSimple_iff (i : b.support)
     (β : b.almostPosRoots) :
     b.IsCompatibleSet
         (insert β (Set.range b.almostPosNegativeSimple \ {b.almostPosNegativeSimple i})) ↔
@@ -201,10 +197,10 @@ theorem isCompatibleSet_insert_diff_almostPosNegativeSimple_iff (i : b.support)
     ⟨⟨j, rfl⟩, fun heq ↦ hj (b.almostPosNegativeSimple_injective heq)⟩
   constructor
   · intro h
-    rcases b.mem_almostPosRoots.mp β.property with hpos | ⟨k, hk⟩
+    obtain hpos | ⟨k, rfl⟩ := b.isPos_or_exists_eq_almostPosNegativeSimple β
     · refine Or.inr (b.eq_almostPosSimple_of_isPos_of_forall_ne_compatible hpos fun j hj ↦ ?_)
       exact h (Or.inr (hmem j hj)) (Or.inl rfl) (b.almostPosNegativeSimple_ne_of_isPos j hpos)
-    · exact Or.inl ⟨k, Subtype.ext ((b.coe_almostPosNegativeSimple k).trans hk)⟩
+    · exact Or.inl ⟨k, rfl⟩
   · rintro (hβ | rfl)
     · exact b.isCompatibleSet_range_almostPosNegativeSimple.mono
         (Set.insert_subset hβ Set.sdiff_subset)
@@ -251,7 +247,7 @@ theorem isCluster_range_almostPosNegativeSimple :
   classical
   refine maximal_subset_iff'.mpr ⟨b.isCompatibleSet_range_almostPosNegativeSimple,
     fun S hS hCS β hβ ↦ ?_⟩
-  rcases b.mem_almostPosRoots.mp β.property with hpos | ⟨k, hk⟩
+  obtain hpos | ⟨k, rfl⟩ := b.isPos_or_exists_eq_almostPosNegativeSimple β
   · -- A positive root compatible with every `-α_i` would have the zero coefficient column.
     exfalso
     apply b.rootCoefficients_ne_zero (β : ι)
@@ -260,19 +256,19 @@ theorem isCluster_range_almostPosNegativeSimple :
       ((b.compatible_almostPosNegativeSimple_iff i β).mp
         (hS (hCS ⟨i, rfl⟩) hβ (b.almostPosNegativeSimple_ne_of_isPos i hpos)))
       (b.zero_le_rootCoefficients_iff.mpr hpos i)
-  · exact ⟨k, Subtype.ext ((b.coe_almostPosNegativeSimple k).trans hk)⟩
+  · exact ⟨k, rfl⟩
 
 /-- Exchanging `-α_i` for `α_i` in the initial negative simple cluster produces a cluster. -/
-theorem isCluster_insert_almostPosSimple_diff (i : b.support) :
+theorem isCluster_insert_almostPosSimple_sdiff_almostPosNegativeSimple (i : b.support) :
     b.IsCluster (insert (b.almostPosSimple i)
       (Set.range b.almostPosNegativeSimple \ {b.almostPosNegativeSimple i})) := by
   refine maximal_subset_iff'.mpr
-    ⟨(b.isCompatibleSet_insert_diff_almostPosNegativeSimple_iff i _).mpr (Or.inr rfl),
+    ⟨(b.isCompatibleSet_insert_sdiff_almostPosNegativeSimple_iff i _).mpr (Or.inr rfl),
       fun S hS hsub γ hγ ↦ ?_⟩
   have hγS : b.IsCompatibleSet
       (insert γ (Set.range b.almostPosNegativeSimple \ {b.almostPosNegativeSimple i})) :=
     hS.mono (Set.insert_subset hγ ((Set.subset_insert _ _).trans hsub))
-  rcases (b.isCompatibleSet_insert_diff_almostPosNegativeSimple_iff i γ).mp hγS with
+  rcases (b.isCompatibleSet_insert_sdiff_almostPosNegativeSimple_iff i γ).mp hγS with
     ⟨k, rfl⟩ | rfl
   · refine Or.inr ⟨⟨k, rfl⟩, fun hki ↦ ?_⟩
     -- `-α_i` and `α_i` are not compatible, so they cannot both lie in `S`.
@@ -282,13 +278,13 @@ theorem isCluster_insert_almostPosSimple_diff (i : b.support) :
   · exact Set.mem_insert _ _
 
 /-- In the initial negative simple cluster, `-α_i` has a unique exchange partner, namely `α_i`. -/
-theorem existsUnique_isCluster_insert_diff_almostPosNegativeSimple (i : b.support) :
+theorem existsUnique_isCluster_insert_sdiff_almostPosNegativeSimple (i : b.support) :
     ∃! β : b.almostPosRoots, β ≠ b.almostPosNegativeSimple i ∧
       b.IsCluster (insert β
         (Set.range b.almostPosNegativeSimple \ {b.almostPosNegativeSimple i})) := by
   refine ⟨b.almostPosSimple i, ⟨(b.almostPosNegativeSimple_ne_almostPosSimple i i).symm,
-      b.isCluster_insert_almostPosSimple_diff i⟩, fun β ⟨hne, hC⟩ ↦ ?_⟩
-  rcases (b.isCompatibleSet_insert_diff_almostPosNegativeSimple_iff i β).mp hC.prop with hβ | hβ
+      b.isCluster_insert_almostPosSimple_sdiff_almostPosNegativeSimple i⟩, fun β ⟨hne, hC⟩ ↦ ?_⟩
+  rcases (b.isCompatibleSet_insert_sdiff_almostPosNegativeSimple_iff i β).mp hC.prop with hβ | hβ
   · -- Another negative simple root would leave a proper subset of the initial cluster.
     exfalso
     have hsub : insert β (Set.range b.almostPosNegativeSimple \ {b.almostPosNegativeSimple i}) ⊆
@@ -338,8 +334,8 @@ theorem maximal_mem_clusterComplex_faces_iff {s : Finset b.almostPosRoots} :
     refine ⟨⟨hne, hC.prop⟩, fun t ⟨_, ht⟩ hst ↦ ?_⟩
     exact Finset.coe_subset.mp (hC.eq_of_superset ht (Finset.coe_subset.mpr hst)).le
 
-/-- The **cluster exchange graph** on `b.almostPosRoots`: two clusters are adjacent when they
-differ by exchanging a single almost-positive root. -/
+/-- The **cluster exchange graph** of `b`: the simple graph on the clusters of `b`, in which two
+clusters are adjacent when they differ by exchanging a single almost-positive root. -/
 def clusterExchangeGraph : SimpleGraph {C : Set b.almostPosRoots // b.IsCluster C} where
   Adj C₁ C₂ := ∃ α ∈ C₁.val, ∃ β ∈ C₂.val, α ≠ β ∧ C₁.val \ {α} = C₂.val \ {β}
   symm := ⟨fun _ _ ⟨α, hα, β, hβ, hne, heq⟩ ↦ ⟨β, hβ, α, hα, hne.symm, heq.symm⟩⟩
@@ -407,7 +403,7 @@ theorem clusterExchangeGraph_adj_range_almostPosNegativeSimple (i : b.support) :
       ⟨Set.range b.almostPosNegativeSimple, b.isCluster_range_almostPosNegativeSimple⟩
       ⟨insert (b.almostPosSimple i)
           (Set.range b.almostPosNegativeSimple \ {b.almostPosNegativeSimple i}),
-        b.isCluster_insert_almostPosSimple_diff i⟩ := by
+        b.isCluster_insert_almostPosSimple_sdiff_almostPosNegativeSimple i⟩ := by
   have hnotMem : b.almostPosSimple i ∉
       Set.range b.almostPosNegativeSimple \ {b.almostPosNegativeSimple i} := by
     rintro ⟨⟨k, hk⟩, -⟩

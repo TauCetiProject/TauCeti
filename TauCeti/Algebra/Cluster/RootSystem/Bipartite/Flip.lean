@@ -56,17 +56,14 @@ theorem bipartiteAlmostPosReflection_almostPosFlipEquiv
     b.flip.bipartiteAlmostPosReflection (b.coloringFlip c) x (b.almostPosFlipEquiv γ) =
       b.almostPosFlipEquiv (b.bipartiteAlmostPosReflection c x γ) := by
   apply Subtype.ext
-  rcases b.mem_almostPosRoots.mp γ.property with hpos | ⟨k, hk⟩
+  obtain hpos | ⟨k, rfl⟩ := b.isPos_or_exists_eq_almostPosNegativeSimple γ
   · have hpos' : b.flip.IsPos (b.almostPosFlipEquiv γ : ι) := by
       rwa [b.coe_almostPosFlipEquiv, b.isPos_flip_iff]
     rw [b.flip.coe_bipartiteAlmostPosReflection_of_isPos _ x _ hpos',
       b.coe_almostPosFlipEquiv, b.coe_almostPosFlipEquiv,
       b.coe_bipartiteAlmostPosReflection_of_isPos c x γ hpos,
       b.weylGroupToPerm_colorClassProd_coloringFlip c x]
-  · have hγ : γ = b.almostPosNegativeSimple k :=
-      Subtype.ext (hk.symm.trans (b.coe_almostPosNegativeSimple k).symm)
-    subst hγ
-    have hk' : b.coloringFlip c (b.flipSupportEquiv.symm k) = c k := by
+  · have hk' : b.coloringFlip c (b.flipSupportEquiv.symm k) = c k := by
       rw [coloringFlip_apply, Equiv.apply_symm_apply]
     rw [almostPosFlipEquiv_almostPosNegativeSimple]
     by_cases hck : c k = x

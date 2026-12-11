@@ -80,6 +80,13 @@ lemma almostPosNegativeSimple_injective :
   simpa only [b.coe_almostPosNegativeSimple, P.root_reflectionPerm, P.reflection_apply_self]
     using h1
 
+/-- An almost-positive root is positive or a negative simple root. -/
+theorem isPos_or_exists_eq_almostPosNegativeSimple (γ : b.almostPosRoots) :
+    b.IsPos (γ : ι) ∨ ∃ k : b.support, γ = b.almostPosNegativeSimple k := by
+  rcases b.mem_almostPosRoots.mp γ.property with hpos | ⟨k, hk⟩
+  · exact Or.inl hpos
+  · exact Or.inr ⟨k, Subtype.ext hk.symm⟩
+
 /-- A negative simple root is not positive. -/
 lemma not_isPos_almostPosNegativeSimple (i : b.support) :
     ¬ b.IsPos (b.almostPosNegativeSimple i : ι) := by
@@ -113,12 +120,6 @@ theorem rootCoefficients_mem_almostPosCoefficients_iff {r : ι} :
 theorem rootCoefficients_coe_almostPosRoots_injective :
     Function.Injective fun r : b.almostPosRoots ↦ b.rootCoefficients (r : ι) :=
   b.rootCoefficients_injective.comp Subtype.val_injective
-
-/-- There are as many negative simple roots as simple roots. -/
-theorem ncard_range_almostPosNegativeSimple :
-    (Set.range b.almostPosNegativeSimple).ncard = b.support.card := by
-  rw [Set.ncard_range_of_injective b.almostPosNegativeSimple_injective,
-    Nat.card_eq_fintype_card, Fintype.card_coe]
 
 /-- The number of almost-positive roots equals the rank plus the number of positive roots. -/
 theorem natCard_almostPosRoots [Finite ι] :
@@ -382,10 +383,8 @@ theorem almostPosFlipEquiv_almostPosNegativeSimple (i : b.support) :
     b.almostPosFlipEquiv (b.almostPosNegativeSimple i) =
       b.flip.almostPosNegativeSimple (b.flipSupportEquiv.symm i) :=
   Subtype.ext <| by
-    have hi : ((b.flipSupportEquiv.symm i : b.flip.support) : ι) = i := by
-      rw [← b.coe_flipSupportEquiv_apply, Equiv.apply_symm_apply]
     rw [b.coe_almostPosFlipEquiv, b.flip.coe_almostPosNegativeSimple, coe_almostPosNegativeSimple,
-      P.flip_reflectionPerm, hi]
+      P.flip_reflectionPerm, coe_flipSupportEquiv_symm_apply]
 
 end Flip
 

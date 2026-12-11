@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.Cluster.RootSystem.Bipartite.Duality
 public import TauCeti.LinearAlgebra.RootSystem.Component.Coefficients
 public import TauCeti.LinearAlgebra.RootSystem.Coxeter.Bipartite.Coloring
-import TauCeti.GroupTheory.GroupAction.Closure
 
 /-!
 # Bipartite reflections and irreducible components
@@ -217,12 +216,9 @@ theorem componentOf_mem_closure_bipartiteAlmostPosReflection
       ({b.bipartiteAlmostPosReflection c true, b.bipartiteAlmostPosReflection c false} :
         Set (Equiv.Perm b.almostPosRoots)))
     (γ : b.almostPosRoots) : P.componentOf (g γ : ι) = P.componentOf (γ : ι) := by
-  refine TauCeti.apply_eq_of_mem_closure (f := fun a : b.almostPosRoots ↦ P.componentOf (a : ι))
-    (fun t ht a ↦ ?_) hg γ
-  rcases Set.mem_insert_iff.mp ht with rfl | ht
-  · exact b.componentOf_bipartiteAlmostPosReflection c true a
-  · rw [Set.mem_singleton_iff.mp ht]
-    exact b.componentOf_bipartiteAlmostPosReflection c false a
+  exact b.apply_eq_of_mem_closure_bipartiteAlmostPosReflection c
+    (f := fun a : b.almostPosRoots ↦ P.componentOf (a : ι))
+    (b.componentOf_bipartiteAlmostPosReflection c) hg γ
 
 /-- Every almost-positive root lies in the `⟨τ_true, τ_false⟩`-orbit of some negative simple
 root, without requiring connectedness of the Dynkin diagram. -/

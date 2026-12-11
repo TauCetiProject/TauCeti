@@ -11,6 +11,7 @@ public import TauCeti.LinearAlgebra.RootSystem.Coxeter.Bipartite.Walk
 public import TauCeti.LinearAlgebra.RootSystem.Opposition.Basic
 import Mathlib.Algebra.Pointwise.Stabilizer
 import TauCeti.Algebra.Group.Basic
+import TauCeti.GroupTheory.GroupAction.Closure
 import TauCeti.LinearAlgebra.RootSystem.Coxeter.Element.Orbit
 import TauCeti.LinearAlgebra.RootSystem.Coxeter.Bipartite.LongestElement
 
@@ -73,6 +74,21 @@ theorem bipartiteAlmostPosReflection_involutive
     (c : (coxeterMatrixOfBase P b).graph.Coloring Bool) (x : Bool) :
     (b.bipartiteAlmostPosReflection c x).symm = b.bipartiteAlmostPosReflection c x :=
   b.almostPosRootReflection_symm _ _
+
+/-- A function invariant under both bipartite reflections `τ_true` and `τ_false` is invariant
+under every element of the subgroup `⟨τ_true, τ_false⟩` they generate. -/
+theorem apply_eq_of_mem_closure_bipartiteAlmostPosReflection {α : Type*} {β : Sort*}
+    [MulAction (Equiv.Perm b.almostPosRoots) α]
+    (c : (coxeterMatrixOfBase P b).graph.Coloring Bool) {f : α → β}
+    (hf : ∀ x a, f (b.bipartiteAlmostPosReflection c x • a) = f a)
+    {g : Equiv.Perm b.almostPosRoots}
+    (hg : g ∈ Subgroup.closure
+      ({b.bipartiteAlmostPosReflection c true, b.bipartiteAlmostPosReflection c false} :
+        Set (Equiv.Perm b.almostPosRoots)))
+    (a : α) : f (g • a) = f a := by
+  refine TauCeti.apply_eq_of_mem_closure (fun t ht a ↦ ?_) hg a
+  rcases ht with rfl | rfl
+  exacts [hf true a, hf false a]
 
 @[simp] lemma bipartiteAlmostPosReflection_almostPosNegativeSimple_of_eq
     (c : (coxeterMatrixOfBase P b).graph.Coloring Bool) {x : Bool} {i : b.support} (hi : c i = x) :

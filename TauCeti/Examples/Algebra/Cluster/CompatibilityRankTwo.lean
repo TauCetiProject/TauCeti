@@ -61,7 +61,7 @@ theorem compatibilityDegree_almostPosNegativeSimple_reflectionPerm_eq_one_A_two
   rw [RootPairing.Base.compatibilityDegree_almostPosNegativeSimple, hβ,
     RootPairing.Base.rootCoefficients_reflectionPerm_coe, Pi.sub_apply, Pi.single_eq_same,
     Pi.single_eq_of_ne h01, sub_zero]
-  rfl
+  simp
 
 /-- In `A₂`, the roots `-α₀` and `α₁` are compatible. -/
 theorem compatible_almostPosNegativeSimple_almostPosSimple_A_two (ht : (A 2).Valid := by decide) :
@@ -82,7 +82,7 @@ theorem compatibilityDegree_almostPosNegativeSimple_reflectionPerm_eq_two_B_two
         ((B 2).simpleSupportEquiv ht (1 : Fin 2))) β = 2 := by
   rw [RootPairing.Base.compatibilityDegree_almostPosNegativeSimple_of_coe_eq_reflectionPerm _ hβ,
     (B 2).cartanMatrix_rationalBase ht (0 : Fin 2) (1 : Fin 2), cartanMatrix_B_two_eq]
-  rfl
+  simp
 
 /-- In `B₂`, with `α₀` long and `α₁` short, the root `s₁(α₀) = α₀ + 2 α₁` has compatibility
 degree `1` against `-α₁`, so `(-α₁ || s₁(α₀)) = 2 ≠ 1 = (s₁(α₀) || -α₁)`. -/
@@ -95,6 +95,6 @@ theorem compatibilityDegree_reflectionPerm_almostPosNegativeSimple_eq_one_B_two
         ((B 2).simpleSupportEquiv ht (1 : Fin 2))) = 1 := by
   rw [RootPairing.Base.compatibilityDegree_of_coe_eq_reflectionPerm_almostPosNegativeSimple _ hβ,
     (B 2).cartanMatrix_rationalBase ht (1 : Fin 2) (0 : Fin 2), cartanMatrix_B_two_eq]
-  rfl
+  simp
 
 end TauCeti.DynkinType
