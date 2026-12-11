@@ -28,10 +28,10 @@ satisfying the associativity and left/right unit coherence laws. A lax double fu
   and composition, normality (`LaxDoubleFunctor.IsNormal`), and the induced lax functor
   `toLaxFunctor : LooseBicat D ⥤ᴸ LooseBicat E`.
 * `TauCeti.LaxDoubleFunctor.mapUnitNatTrans` and `TauCeti.LaxDoubleFunctor.mapCompNatTrans`:
-  comparison cells packaged as natural transformations on `LooseArrow` and `ComposablePair`, with
-  invertibility characterizations (`isIso_mapUnitNatTrans_iff`, `isIso_mapCompNatTrans_iff`) and
-  `LooseArrow` coherence equations (`mapUnit_left_hom`, `mapUnit_right_hom`,
-  `mapComp_assoc_hom`).
+  comparison cells packaged as natural transformations indexed by the tight category `D` and by
+  `ComposablePair D` respectively (both valued in `LooseArrow E`), with invertibility
+  characterizations (`isIso_mapUnitNatTrans_iff`, `isIso_mapCompNatTrans_iff`) and `LooseArrow`
+  coherence equations (`mapUnit_left_hom`, `mapUnit_right_hom`, `mapComp_assoc_hom`).
 
 ## References
 
@@ -509,23 +509,25 @@ theorem mapCompNatTrans_app (F : LaxDoubleFunctor D E)
 
 theorem isIso_mapUnitNatTrans_app_iff (F : LaxDoubleFunctor D E) (a : D) :
     IsIso (F.mapUnitNatTrans.app a) ↔ IsIsoCell (F.mapUnit a) := by
-  rw [mapUnitNatTrans_app, LooseArrow.isIso_iff]
-  exact ⟨fun ⟨_, _, h⟩ => h,
-    fun h => ⟨inferInstanceAs (IsIso (𝟙 _)), inferInstanceAs (IsIso (𝟙 _)), h⟩⟩
+  rw [mapUnitNatTrans_app]
+  exact LooseArrow.isIso_mk_id_id_iff _
 
 theorem isIso_mapCompNatTrans_app_iff (F : LaxDoubleFunctor D E)
     (X : LooseArrow.ComposablePair.{u₁, v₁, w₁, x₁} D) :
     IsIso (F.mapCompNatTrans.app X) ↔ IsIsoCell (F.mapComp X.fstLoose X.sndLoose) := by
-  rw [mapCompNatTrans_app, LooseArrow.isIso_iff]
-  exact ⟨fun ⟨_, _, h⟩ => h,
-    fun h => ⟨inferInstanceAs (IsIso (𝟙 _)), inferInstanceAs (IsIso (𝟙 _)), h⟩⟩
+  rw [mapCompNatTrans_app]
+  exact LooseArrow.isIso_mk_id_id_iff _
 
+/-- The unit comparison natural transformation `F.mapUnitNatTrans` is an isomorphism iff `F` is
+normal (`F.IsNormal`). -/
 theorem isIso_mapUnitNatTrans_iff (F : LaxDoubleFunctor D E) :
     IsIso F.mapUnitNatTrans ↔ F.IsNormal := by
   rw [NatTrans.isIso_iff_isIso_app]
   simp only [isIso_mapUnitNatTrans_app_iff]
   exact ⟨fun h => ⟨h⟩, fun h => h.isIsoCell_mapUnit⟩
 
+/-- The composition comparison natural transformation `F.mapCompNatTrans` is an isomorphism iff
+every composition comparison cell `F.mapComp m n` is invertible. -/
 theorem isIso_mapCompNatTrans_iff (F : LaxDoubleFunctor D E) :
     IsIso F.mapCompNatTrans ↔
       ∀ {a b c : D} (m : Loose a b) (n : Loose b c), IsIsoCell (F.mapComp m n) := by
@@ -557,7 +559,7 @@ theorem mapUnit_left_hom (F : LaxDoubleFunctor D E) (X : LooseArrow.{u₁, v₁,
           F.mapComposablePair.obj ((leftUnitorPair D).obj X)))
     (F.mapCompNatTrans.app ((leftUnitorPair D).obj X))
     (F.mapLooseArrow.map ((leftUnitorNatIso D).hom.app X))
-    (by rw [Globular.whiskerRight_def]; rfl) HEq.rfl
+    (by rw [hcompFunctor_map, Globular.whiskerRight_def]; rfl) HEq.rfl
     (by rw [PrelaxDoubleFunctor.mapLooseArrow_map, leftUnitorNatIso_hom_app]
         exact (heq_of_eq (F.toPrelaxDoubleFunctor.mapCell_globular _)).trans
           (Cell.cast_heq _ _ _))
@@ -592,7 +594,7 @@ theorem mapUnit_right_hom (F : LaxDoubleFunctor D E) (X : LooseArrow.{u₁, v₁
           F.mapComposablePair.obj ((rightUnitorPair D).obj X)))
     (F.mapCompNatTrans.app ((rightUnitorPair D).obj X))
     (F.mapLooseArrow.map ((rightUnitorNatIso D).hom.app X))
-    (by rw [Globular.whiskerLeft_def]; rfl) HEq.rfl
+    (by rw [hcompFunctor_map, Globular.whiskerLeft_def]; rfl) HEq.rfl
     (by rw [PrelaxDoubleFunctor.mapLooseArrow_map, rightUnitorNatIso_hom_app]
         exact (heq_of_eq (F.toPrelaxDoubleFunctor.mapCell_globular _)).trans
           (Cell.cast_heq _ _ _))
@@ -617,7 +619,8 @@ private theorem mapComp_assoc_hom_left (F : LaxDoubleFunctor D E)
           (Globular.whiskerLeft (F.mapLoose T.fstLoose) (F.mapComp T.sndLoose T.thdLoose))
           (F.mapComp T.fstLoose (T.sndLoose ⊙ T.thdLoose))) :=
   LooseArrow.Hom.comp_comp_cell_heq _ _ _ _ _ _
-    (by rw [associatorNatIso_hom_app]; rfl) (by rw [Globular.whiskerLeft_def]; rfl) HEq.rfl
+    (by rw [associatorNatIso_hom_app]; rfl)
+    (by rw [hcompFunctor_map, Globular.whiskerLeft_def]; rfl) HEq.rfl
     (by rw [associatorNatIso_hom_app]; rfl) (by rw [associatorNatIso_hom_app]; rfl)
     rfl rfl rfl rfl
 
@@ -633,7 +636,8 @@ private theorem mapComp_assoc_hom_right (F : LaxDoubleFunctor D E)
         (Globular.whiskerRight (F.mapComp T.fstLoose T.sndLoose) (F.mapLoose T.thdLoose))
         (Globular.comp (F.mapComp (T.fstLoose ⊙ T.sndLoose) T.thdLoose)
           (F.mapGlobular (associator T.fstLoose T.sndLoose T.thdLoose))) :=
-  LooseArrow.Hom.comp_comp_cell_heq _ _ _ _ _ _ (by rw [Globular.whiskerRight_def]; rfl) HEq.rfl
+  LooseArrow.Hom.comp_comp_cell_heq _ _ _ _ _ _
+    (by rw [hcompFunctor_map, Globular.whiskerRight_def]; rfl) HEq.rfl
     (by rw [PrelaxDoubleFunctor.mapLooseArrow_map, associatorNatIso_hom_app]
         exact (heq_of_eq (F.toPrelaxDoubleFunctor.mapCell_globular _)).trans
           (Cell.cast_heq _ _ _))

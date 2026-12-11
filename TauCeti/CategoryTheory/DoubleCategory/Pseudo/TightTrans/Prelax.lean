@@ -483,8 +483,8 @@ theorem toLooseArrowNatTrans_whiskerRight_srcTgt {F G : PrelaxDoubleFunctor D E}
 private theorem naturality_cell_heq {F G : PrelaxDoubleFunctor D E} (τ : F ⟶ G)
     {a b c d : D} {m : Loose a b} {n : Loose c d} {f : a ⟶ c} {g : b ⟶ d} (α : Cell m n f g) :
     vcomp (F.mapCell α) (τ.appLoose n) rfl rfl ≍ vcomp (τ.appLoose m) (G.mapCell α) rfl rfl :=
-  (PseudoDoubleCategory.vcomp_heq_vcomp _ _ rfl rfl (τ.naturality f) (τ.naturality g)).trans
-    (heq_of_eq (τ.naturality_cell α))
+  congr_arg_heq LooseArrow.Hom.cell
+    (τ.toLooseArrowNatTrans.naturality (⟨f, g, α⟩ : (⟨a, b, m⟩ : LooseArrow D) ⟶ ⟨c, d, n⟩))
 
 /-- The natural transformation `F.mapComposablePair ⟶ G.mapComposablePair` induced by a prelax
 tight transformation. -/

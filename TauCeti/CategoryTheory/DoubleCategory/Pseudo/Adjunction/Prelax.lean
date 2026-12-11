@@ -379,20 +379,6 @@ end OfPrelaxTightTrans
 
 section OfLooseArrow
 
-private theorem eq_counit_of_unit_comp_eq {F : PrelaxDoubleFunctor D E}
-    {G : PrelaxDoubleFunctor E D} (adj₀ : F.toFunctor ⊣ G.toFunctor) {b : E}
-    (f : F.obj (G.obj b) ⟶ b) (h : adj₀.unit.app (G.obj b) ≫ G.map f = 𝟙 (G.obj b)) :
-    f = adj₀.counit.app b :=
-  (adj₀.homEquiv (G.obj b) b).injective <| by
-    rw [Adjunction.homEquiv_unit, Adjunction.homEquiv_unit, adj₀.right_triangle_components, h]
-
-private theorem eq_unit_of_comp_counit_eq {F : PrelaxDoubleFunctor D E}
-    {G : PrelaxDoubleFunctor E D} (adj₀ : F.toFunctor ⊣ G.toFunctor) {a : D}
-    (f : a ⟶ G.obj (F.obj a)) (h : F.map f ≫ adj₀.counit.app (F.obj a) = 𝟙 (F.obj a)) :
-    f = adj₀.unit.app a :=
-  (adj₀.homEquiv a (F.obj a)).symm.injective <| by
-    rw [Adjunction.homEquiv_counit, Adjunction.homEquiv_counit, adj₀.left_triangle_components, h]
-
 /-- Build a prelax adjunction `ofLooseArrow F₀ F₁ hsrc htgt ⊣ G` from tight and loose-arrow
 adjunctions whose units agree over `src` and `tgt`; counit frame compatibility is derived from
 the triangle identities. -/
@@ -409,31 +395,39 @@ def ofLooseArrowLeft (G : PrelaxDoubleFunctor E D) (F₀ : D ⥤ E)
   let hunit_left' (X : LooseArrow D) : (adj₁'.unit.app X).left = adj₀.unit.app X.src :=
     eq_of_heq <| by
       simp only [adj₁', Adjunction.ofNatIsoLeft, NatTrans.comp_app, Functor.whiskerRight_app,
-        eqToIso.hom, eqToHom_map, eqToHom_app]
-      have hG := Functor.congr_obj hF.symm X
-      exact (LooseArrow.Hom.comp_eqToHom_left_heq (adj₁.unit.app X)
-        (congrArg G.mapLooseArrow.obj hG)).trans (hunit_left X)
+        eqToIso.hom, eqToHom_map, eqToHom_app, LooseArrow.comp_left, LooseArrow.eqToHom_left]
+      exact (comp_eqToHom_heq (adj₁.unit.app X).left _).trans (hunit_left X)
   let hunit_right' (X : LooseArrow D) : (adj₁'.unit.app X).right = adj₀.unit.app X.tgt :=
     eq_of_heq <| by
       simp only [adj₁', Adjunction.ofNatIsoLeft, NatTrans.comp_app, Functor.whiskerRight_app,
-        eqToIso.hom, eqToHom_map, eqToHom_app]
-      have hG := Functor.congr_obj hF.symm X
-      exact (LooseArrow.Hom.comp_eqToHom_right_heq (adj₁.unit.app X)
-        (congrArg G.mapLooseArrow.obj hG)).trans (hunit_right X)
+        eqToIso.hom, eqToHom_map, eqToHom_app, LooseArrow.comp_right, LooseArrow.eqToHom_right]
+      exact (comp_eqToHom_heq (adj₁.unit.app X).right _).trans (hunit_right X)
   { adj₀ := adj₀
     adj₁ := adj₁'
     unit_left := hunit_left'
     unit_right := hunit_right'
-    counit_left Y := eq_counit_of_unit_comp_eq adj₀ (adj₁'.counit.app Y).left <| by
-      have h := congrArg LooseArrow.Hom.left (adj₁'.right_triangle_components Y)
-      rw [LooseArrow.comp_left, PrelaxDoubleFunctor.mapLooseArrow_map, LooseArrow.id_left,
-        hunit_left' (G.mapLooseArrow.obj Y)] at h
-      exact h
-    counit_right Y := eq_counit_of_unit_comp_eq adj₀ (adj₁'.counit.app Y).right <| by
-      have h := congrArg LooseArrow.Hom.right (adj₁'.right_triangle_components Y)
-      rw [LooseArrow.comp_right, PrelaxDoubleFunctor.mapLooseArrow_map, LooseArrow.id_right,
-        hunit_right' (G.mapLooseArrow.obj Y)] at h
-      exact h }
+    counit_left Y := by
+      have h : adj₀.unit.app (G.obj Y.src) ≫ G.map (adj₁'.counit.app Y).left =
+          𝟙 (G.obj Y.src) := by
+        have h' := congrArg LooseArrow.Hom.left (adj₁'.right_triangle_components Y)
+        rw [LooseArrow.comp_left, PrelaxDoubleFunctor.mapLooseArrow_map, LooseArrow.id_left,
+          hunit_left' (G.mapLooseArrow.obj Y)] at h'
+        exact h'
+      have h' := (adj₀.unit_comp_map_eq_iff (A := G.obj Y.src) (B := Y.src)
+        (adj₁'.counit.app Y).left (𝟙 (G.obj Y.src))).mp h
+      rw [F₀.map_id, Category.id_comp] at h'
+      exact h'
+    counit_right Y := by
+      have h : adj₀.unit.app (G.obj Y.tgt) ≫ G.map (adj₁'.counit.app Y).right =
+          𝟙 (G.obj Y.tgt) := by
+        have h' := congrArg LooseArrow.Hom.right (adj₁'.right_triangle_components Y)
+        rw [LooseArrow.comp_right, PrelaxDoubleFunctor.mapLooseArrow_map, LooseArrow.id_right,
+          hunit_right' (G.mapLooseArrow.obj Y)] at h'
+        exact h'
+      have h' := (adj₀.unit_comp_map_eq_iff (A := G.obj Y.tgt) (B := Y.tgt)
+        (adj₁'.counit.app Y).right (𝟙 (G.obj Y.tgt))).mp h
+      rw [F₀.map_id, Category.id_comp] at h'
+      exact h' }
 
 @[simp]
 theorem ofLooseArrowLeft_adj₀ (G : PrelaxDoubleFunctor E D) (F₀ : D ⥤ E)
@@ -489,29 +483,29 @@ def ofLooseArrowRight (F : PrelaxDoubleFunctor D E) (G₀ : E ⥤ D)
   let hcounit_left' (Y : LooseArrow E) : (adj₁'.counit.app Y).left = adj₀.counit.app Y.src :=
     eq_of_heq <| by
       simp only [adj₁', Adjunction.ofNatIsoRight, NatTrans.comp_app, Functor.whiskerRight_app,
-        eqToIso.inv, eqToHom_map, eqToHom_app]
-      have hF := Functor.congr_obj hG Y
-      exact (LooseArrow.Hom.eqToHom_comp_left_heq (congrArg F.mapLooseArrow.obj hF)
-        (adj₁.counit.app Y)).trans (hcounit_left Y)
+        eqToIso.inv, eqToHom_map, eqToHom_app, LooseArrow.comp_left, LooseArrow.eqToHom_left]
+      exact (eqToHom_comp_heq (adj₁.counit.app Y).left _).trans (hcounit_left Y)
   let hcounit_right' (Y : LooseArrow E) : (adj₁'.counit.app Y).right = adj₀.counit.app Y.tgt :=
     eq_of_heq <| by
       simp only [adj₁', Adjunction.ofNatIsoRight, NatTrans.comp_app, Functor.whiskerRight_app,
-        eqToIso.inv, eqToHom_map, eqToHom_app]
-      have hF := Functor.congr_obj hG Y
-      exact (LooseArrow.Hom.eqToHom_comp_right_heq (congrArg F.mapLooseArrow.obj hF)
-        (adj₁.counit.app Y)).trans (hcounit_right Y)
+        eqToIso.inv, eqToHom_map, eqToHom_app, LooseArrow.comp_right, LooseArrow.eqToHom_right]
+      exact (eqToHom_comp_heq (adj₁.counit.app Y).right _).trans (hcounit_right Y)
   { adj₀ := adj₀
     adj₁ := adj₁'
-    unit_left X := eq_unit_of_comp_counit_eq adj₀ (adj₁'.unit.app X).left <| by
+    unit_left X := by
       have h := congrArg LooseArrow.Hom.left (adj₁'.left_triangle_components X)
       rw [LooseArrow.comp_left, PrelaxDoubleFunctor.mapLooseArrow_map, LooseArrow.id_left,
         hcounit_left' (F.mapLooseArrow.obj X)] at h
-      exact h
-    unit_right X := eq_unit_of_comp_counit_eq adj₀ (adj₁'.unit.app X).right <| by
+      dsimp only [PrelaxDoubleFunctor.mapLooseArrow_obj, Functor.id_obj] at h
+      have h' := (adj₀.eq_unit_comp_map_iff (𝟙 (F.obj X.src)) (adj₁'.unit.app X).left).mpr h
+      rwa [G₀.map_id, Category.comp_id] at h'
+    unit_right X := by
       have h := congrArg LooseArrow.Hom.right (adj₁'.left_triangle_components X)
       rw [LooseArrow.comp_right, PrelaxDoubleFunctor.mapLooseArrow_map, LooseArrow.id_right,
         hcounit_right' (F.mapLooseArrow.obj X)] at h
-      exact h
+      dsimp only [PrelaxDoubleFunctor.mapLooseArrow_obj, Functor.id_obj] at h
+      have h' := (adj₀.eq_unit_comp_map_iff (𝟙 (F.obj X.tgt)) (adj₁'.unit.app X).right).mpr h
+      rwa [G₀.map_id, Category.comp_id] at h'
     counit_left := hcounit_left'
     counit_right := hcounit_right' }
 
@@ -574,55 +568,43 @@ private theorem right_triangle_vcomp_heq {c d : E} (n : Loose c d) :
     (adj.adj₀.right_triangle_components c) (adj.adj₀.right_triangle_components d)).trans
     (heq_of_eq (adj.right_triangle_appLoose n))
 
+private theorem composablePair_comp_eq_id_of_eq {X Y : LooseArrow.ComposablePair D}
+    {φ : X ⟶ Y} {ψ : Y ⟶ X}
+    {fl : X.left ⟶ Y.left} {fm : X.mid ⟶ Y.mid} {fr : X.right ⟶ Y.right}
+    {gl : Y.left ⟶ X.left} {gm : Y.mid ⟶ X.mid} {gr : Y.right ⟶ X.right}
+    {c₁ : Cell X.fstLoose Y.fstLoose fl fm} {c₂ : Cell X.sndLoose Y.sndLoose fm fr}
+    {d₁ : Cell Y.fstLoose X.fstLoose gl gm} {d₂ : Cell Y.sndLoose X.sndLoose gm gr}
+    (hφ : φ = ⟨fl, fm, fr, c₁, c₂⟩) (hψ : ψ = ⟨gl, gm, gr, d₁, d₂⟩)
+    (hl : fl ≫ gl = 𝟙 X.left) (hm : fm ≫ gm = 𝟙 X.mid) (hr : fr ≫ gr = 𝟙 X.right)
+    (hf : vcomp c₁ d₁ rfl rfl ≍ cellId X.fstLoose)
+    (hs : vcomp c₂ d₂ rfl rfl ≍ cellId X.sndLoose) :
+    φ ≫ ψ = 𝟙 X := by
+  subst hφ hψ
+  exact LooseArrow.ComposablePair.Hom.ext' hl hm hr hf hs
+
 /-- The induced adjunction `F.mapComposablePair ⊣ G.mapComposablePair` on composable pairs of
 loose arrows. -/
 def adjPair : F.mapComposablePair ⊣ G.mapComposablePair where
   unit := adj.unit.toComposablePairNatTrans
   counit := adj.counit.toComposablePairNatTrans
-  left_triangle_components X := by
-    refine LooseArrow.ComposablePair.Hom.ext' ?_ ?_ ?_ ?_ ?_
-    · rw [LooseArrow.ComposablePair.comp_left, PrelaxDoubleFunctor.mapComposablePair_map,
-        LooseArrow.ComposablePair.id_left, PrelaxTightTrans.toComposablePairNatTrans_app,
-        PrelaxTightTrans.toComposablePairNatTrans_app]
-      exact adj.adj₀.left_triangle_components _
-    · rw [LooseArrow.ComposablePair.comp_mid, PrelaxDoubleFunctor.mapComposablePair_map,
-        LooseArrow.ComposablePair.id_mid, PrelaxTightTrans.toComposablePairNatTrans_app,
-        PrelaxTightTrans.toComposablePairNatTrans_app]
-      exact adj.adj₀.left_triangle_components _
-    · rw [LooseArrow.ComposablePair.comp_right, PrelaxDoubleFunctor.mapComposablePair_map,
-        LooseArrow.ComposablePair.id_right, PrelaxTightTrans.toComposablePairNatTrans_app,
-        PrelaxTightTrans.toComposablePairNatTrans_app]
-      exact adj.adj₀.left_triangle_components _
-    · rw [LooseArrow.ComposablePair.comp_fstCell, PrelaxDoubleFunctor.mapComposablePair_map,
-        LooseArrow.ComposablePair.id_fstCell, PrelaxTightTrans.toComposablePairNatTrans_app,
-        PrelaxTightTrans.toComposablePairNatTrans_app]
-      exact left_triangle_vcomp_heq adj _
-    · rw [LooseArrow.ComposablePair.comp_sndCell, PrelaxDoubleFunctor.mapComposablePair_map,
-        LooseArrow.ComposablePair.id_sndCell, PrelaxTightTrans.toComposablePairNatTrans_app,
-        PrelaxTightTrans.toComposablePairNatTrans_app]
-      exact left_triangle_vcomp_heq adj _
-  right_triangle_components Y := by
-    refine LooseArrow.ComposablePair.Hom.ext' ?_ ?_ ?_ ?_ ?_
-    · rw [LooseArrow.ComposablePair.comp_left, PrelaxDoubleFunctor.mapComposablePair_map,
-        LooseArrow.ComposablePair.id_left, PrelaxTightTrans.toComposablePairNatTrans_app,
-        PrelaxTightTrans.toComposablePairNatTrans_app]
-      exact adj.adj₀.right_triangle_components _
-    · rw [LooseArrow.ComposablePair.comp_mid, PrelaxDoubleFunctor.mapComposablePair_map,
-        LooseArrow.ComposablePair.id_mid, PrelaxTightTrans.toComposablePairNatTrans_app,
-        PrelaxTightTrans.toComposablePairNatTrans_app]
-      exact adj.adj₀.right_triangle_components _
-    · rw [LooseArrow.ComposablePair.comp_right, PrelaxDoubleFunctor.mapComposablePair_map,
-        LooseArrow.ComposablePair.id_right, PrelaxTightTrans.toComposablePairNatTrans_app,
-        PrelaxTightTrans.toComposablePairNatTrans_app]
-      exact adj.adj₀.right_triangle_components _
-    · rw [LooseArrow.ComposablePair.comp_fstCell, PrelaxDoubleFunctor.mapComposablePair_map,
-        LooseArrow.ComposablePair.id_fstCell, PrelaxTightTrans.toComposablePairNatTrans_app,
-        PrelaxTightTrans.toComposablePairNatTrans_app]
-      exact right_triangle_vcomp_heq adj _
-    · rw [LooseArrow.ComposablePair.comp_sndCell, PrelaxDoubleFunctor.mapComposablePair_map,
-        LooseArrow.ComposablePair.id_sndCell, PrelaxTightTrans.toComposablePairNatTrans_app,
-        PrelaxTightTrans.toComposablePairNatTrans_app]
-      exact right_triangle_vcomp_heq adj _
+  left_triangle_components X :=
+    composablePair_comp_eq_id_of_eq
+      ((congrArg F.mapComposablePair.map
+        (PrelaxTightTrans.toComposablePairNatTrans_app adj.unit X)).trans
+        (PrelaxDoubleFunctor.mapComposablePair_map F _))
+      (PrelaxTightTrans.toComposablePairNatTrans_app adj.counit (F.mapComposablePair.obj X))
+      (adj.adj₀.left_triangle_components X.left) (adj.adj₀.left_triangle_components X.mid)
+      (adj.adj₀.left_triangle_components X.right)
+      (left_triangle_vcomp_heq adj X.fstLoose) (left_triangle_vcomp_heq adj X.sndLoose)
+  right_triangle_components Y :=
+    composablePair_comp_eq_id_of_eq
+      (PrelaxTightTrans.toComposablePairNatTrans_app adj.unit (G.mapComposablePair.obj Y))
+      ((congrArg G.mapComposablePair.map
+        (PrelaxTightTrans.toComposablePairNatTrans_app adj.counit Y)).trans
+        (PrelaxDoubleFunctor.mapComposablePair_map G _))
+      (adj.adj₀.right_triangle_components Y.left) (adj.adj₀.right_triangle_components Y.mid)
+      (adj.adj₀.right_triangle_components Y.right)
+      (right_triangle_vcomp_heq adj Y.fstLoose) (right_triangle_vcomp_heq adj Y.sndLoose)
 
 theorem adjPair_unit : adj.adjPair.unit = adj.unit.toComposablePairNatTrans :=
   (rfl)
@@ -642,70 +624,50 @@ theorem adjPair_counit_app (Y : LooseArrow.ComposablePair.{u₂, v₂, w₂, x�
       adj.counit.app Y.right, adj.counit.appLoose Y.fstLoose, adj.counit.appLoose Y.sndLoose⟩ :=
   PrelaxTightTrans.toComposablePairNatTrans_app _ _
 
+private theorem composableTriple_comp_eq_id_of_eq {X Y : LooseArrow.ComposableTriple D}
+    {φ : X ⟶ Y} {ψ : Y ⟶ X}
+    {f₀ : X.obj₀ ⟶ Y.obj₀} {f₁ : X.obj₁ ⟶ Y.obj₁}
+    {f₂ : X.obj₂ ⟶ Y.obj₂} {f₃ : X.obj₃ ⟶ Y.obj₃}
+    {g₀ : Y.obj₀ ⟶ X.obj₀} {g₁ : Y.obj₁ ⟶ X.obj₁}
+    {g₂ : Y.obj₂ ⟶ X.obj₂} {g₃ : Y.obj₃ ⟶ X.obj₃}
+    {c₁ : Cell X.fstLoose Y.fstLoose f₀ f₁} {c₂ : Cell X.sndLoose Y.sndLoose f₁ f₂}
+    {c₃ : Cell X.thdLoose Y.thdLoose f₂ f₃}
+    {d₁ : Cell Y.fstLoose X.fstLoose g₀ g₁} {d₂ : Cell Y.sndLoose X.sndLoose g₁ g₂}
+    {d₃ : Cell Y.thdLoose X.thdLoose g₂ g₃}
+    (hφ : φ = ⟨f₀, f₁, f₂, f₃, c₁, c₂, c₃⟩) (hψ : ψ = ⟨g₀, g₁, g₂, g₃, d₁, d₂, d₃⟩)
+    (h₀ : f₀ ≫ g₀ = 𝟙 X.obj₀) (h₁ : f₁ ≫ g₁ = 𝟙 X.obj₁)
+    (h₂ : f₂ ≫ g₂ = 𝟙 X.obj₂) (h₃ : f₃ ≫ g₃ = 𝟙 X.obj₃)
+    (hf : vcomp c₁ d₁ rfl rfl ≍ cellId X.fstLoose)
+    (hs : vcomp c₂ d₂ rfl rfl ≍ cellId X.sndLoose)
+    (ht : vcomp c₃ d₃ rfl rfl ≍ cellId X.thdLoose) :
+    φ ≫ ψ = 𝟙 X := by
+  subst hφ hψ
+  exact LooseArrow.ComposableTriple.Hom.ext' h₀ h₁ h₂ h₃ hf hs ht
+
 /-- The induced adjunction on composable triples of loose arrows. -/
 def adjTriple : F.mapComposableTriple ⊣ G.mapComposableTriple where
   unit := adj.unit.toComposableTripleNatTrans
   counit := adj.counit.toComposableTripleNatTrans
-  left_triangle_components X := by
-    refine LooseArrow.ComposableTriple.Hom.ext' ?_ ?_ ?_ ?_ ?_ ?_ ?_
-    · rw [LooseArrow.ComposableTriple.comp_f₀, PrelaxDoubleFunctor.mapComposableTriple_map,
-        LooseArrow.ComposableTriple.id_f₀, PrelaxTightTrans.toComposableTripleNatTrans_app,
-        PrelaxTightTrans.toComposableTripleNatTrans_app]
-      exact adj.adj₀.left_triangle_components _
-    · rw [LooseArrow.ComposableTriple.comp_f₁, PrelaxDoubleFunctor.mapComposableTriple_map,
-        LooseArrow.ComposableTriple.id_f₁, PrelaxTightTrans.toComposableTripleNatTrans_app,
-        PrelaxTightTrans.toComposableTripleNatTrans_app]
-      exact adj.adj₀.left_triangle_components _
-    · rw [LooseArrow.ComposableTriple.comp_f₂, PrelaxDoubleFunctor.mapComposableTriple_map,
-        LooseArrow.ComposableTriple.id_f₂, PrelaxTightTrans.toComposableTripleNatTrans_app,
-        PrelaxTightTrans.toComposableTripleNatTrans_app]
-      exact adj.adj₀.left_triangle_components _
-    · rw [LooseArrow.ComposableTriple.comp_f₃, PrelaxDoubleFunctor.mapComposableTriple_map,
-        LooseArrow.ComposableTriple.id_f₃, PrelaxTightTrans.toComposableTripleNatTrans_app,
-        PrelaxTightTrans.toComposableTripleNatTrans_app]
-      exact adj.adj₀.left_triangle_components _
-    · rw [LooseArrow.ComposableTriple.comp_fstCell, PrelaxDoubleFunctor.mapComposableTriple_map,
-        LooseArrow.ComposableTriple.id_fstCell, PrelaxTightTrans.toComposableTripleNatTrans_app,
-        PrelaxTightTrans.toComposableTripleNatTrans_app]
-      exact left_triangle_vcomp_heq adj _
-    · rw [LooseArrow.ComposableTriple.comp_sndCell, PrelaxDoubleFunctor.mapComposableTriple_map,
-        LooseArrow.ComposableTriple.id_sndCell, PrelaxTightTrans.toComposableTripleNatTrans_app,
-        PrelaxTightTrans.toComposableTripleNatTrans_app]
-      exact left_triangle_vcomp_heq adj _
-    · rw [LooseArrow.ComposableTriple.comp_thdCell, PrelaxDoubleFunctor.mapComposableTriple_map,
-        LooseArrow.ComposableTriple.id_thdCell, PrelaxTightTrans.toComposableTripleNatTrans_app,
-        PrelaxTightTrans.toComposableTripleNatTrans_app]
-      exact left_triangle_vcomp_heq adj _
-  right_triangle_components Y := by
-    refine LooseArrow.ComposableTriple.Hom.ext' ?_ ?_ ?_ ?_ ?_ ?_ ?_
-    · rw [LooseArrow.ComposableTriple.comp_f₀, PrelaxDoubleFunctor.mapComposableTriple_map,
-        LooseArrow.ComposableTriple.id_f₀, PrelaxTightTrans.toComposableTripleNatTrans_app,
-        PrelaxTightTrans.toComposableTripleNatTrans_app]
-      exact adj.adj₀.right_triangle_components _
-    · rw [LooseArrow.ComposableTriple.comp_f₁, PrelaxDoubleFunctor.mapComposableTriple_map,
-        LooseArrow.ComposableTriple.id_f₁, PrelaxTightTrans.toComposableTripleNatTrans_app,
-        PrelaxTightTrans.toComposableTripleNatTrans_app]
-      exact adj.adj₀.right_triangle_components _
-    · rw [LooseArrow.ComposableTriple.comp_f₂, PrelaxDoubleFunctor.mapComposableTriple_map,
-        LooseArrow.ComposableTriple.id_f₂, PrelaxTightTrans.toComposableTripleNatTrans_app,
-        PrelaxTightTrans.toComposableTripleNatTrans_app]
-      exact adj.adj₀.right_triangle_components _
-    · rw [LooseArrow.ComposableTriple.comp_f₃, PrelaxDoubleFunctor.mapComposableTriple_map,
-        LooseArrow.ComposableTriple.id_f₃, PrelaxTightTrans.toComposableTripleNatTrans_app,
-        PrelaxTightTrans.toComposableTripleNatTrans_app]
-      exact adj.adj₀.right_triangle_components _
-    · rw [LooseArrow.ComposableTriple.comp_fstCell, PrelaxDoubleFunctor.mapComposableTriple_map,
-        LooseArrow.ComposableTriple.id_fstCell, PrelaxTightTrans.toComposableTripleNatTrans_app,
-        PrelaxTightTrans.toComposableTripleNatTrans_app]
-      exact right_triangle_vcomp_heq adj _
-    · rw [LooseArrow.ComposableTriple.comp_sndCell, PrelaxDoubleFunctor.mapComposableTriple_map,
-        LooseArrow.ComposableTriple.id_sndCell, PrelaxTightTrans.toComposableTripleNatTrans_app,
-        PrelaxTightTrans.toComposableTripleNatTrans_app]
-      exact right_triangle_vcomp_heq adj _
-    · rw [LooseArrow.ComposableTriple.comp_thdCell, PrelaxDoubleFunctor.mapComposableTriple_map,
-        LooseArrow.ComposableTriple.id_thdCell, PrelaxTightTrans.toComposableTripleNatTrans_app,
-        PrelaxTightTrans.toComposableTripleNatTrans_app]
-      exact right_triangle_vcomp_heq adj _
+  left_triangle_components X :=
+    composableTriple_comp_eq_id_of_eq
+      ((congrArg F.mapComposableTriple.map
+        (PrelaxTightTrans.toComposableTripleNatTrans_app adj.unit X)).trans
+        (PrelaxDoubleFunctor.mapComposableTriple_map F _))
+      (PrelaxTightTrans.toComposableTripleNatTrans_app adj.counit (F.mapComposableTriple.obj X))
+      (adj.adj₀.left_triangle_components X.obj₀) (adj.adj₀.left_triangle_components X.obj₁)
+      (adj.adj₀.left_triangle_components X.obj₂) (adj.adj₀.left_triangle_components X.obj₃)
+      (left_triangle_vcomp_heq adj X.fstLoose) (left_triangle_vcomp_heq adj X.sndLoose)
+      (left_triangle_vcomp_heq adj X.thdLoose)
+  right_triangle_components Y :=
+    composableTriple_comp_eq_id_of_eq
+      (PrelaxTightTrans.toComposableTripleNatTrans_app adj.unit (G.mapComposableTriple.obj Y))
+      ((congrArg G.mapComposableTriple.map
+        (PrelaxTightTrans.toComposableTripleNatTrans_app adj.counit Y)).trans
+        (PrelaxDoubleFunctor.mapComposableTriple_map G _))
+      (adj.adj₀.right_triangle_components Y.obj₀) (adj.adj₀.right_triangle_components Y.obj₁)
+      (adj.adj₀.right_triangle_components Y.obj₂) (adj.adj₀.right_triangle_components Y.obj₃)
+      (right_triangle_vcomp_heq adj Y.fstLoose) (right_triangle_vcomp_heq adj Y.sndLoose)
+      (right_triangle_vcomp_heq adj Y.thdLoose)
 
 theorem adjTriple_unit : adj.adjTriple.unit = adj.unit.toComposableTripleNatTrans :=
   (rfl)

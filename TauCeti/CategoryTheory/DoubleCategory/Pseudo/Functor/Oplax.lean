@@ -28,8 +28,9 @@ satisfying the associativity and left/right unit coherence axioms. An oplax doub
   composition (`comp`), normality (`IsNormal`, `mapUnitIso`), and the induced oplax functor on
   loose bicategories (`toOplaxFunctor : LooseBicat D ⥤ᵒᵖᴸ LooseBicat E`).
 * `TauCeti.OplaxDoubleFunctor.mapUnitNatTrans` and `TauCeti.OplaxDoubleFunctor.mapCompNatTrans`:
-  comparison cells packaged as natural transformations on `LooseArrow` and `ComposablePair`, with
-  invertibility characterizations (`isIso_mapUnitNatTrans_iff`, `isIso_mapCompNatTrans_iff`).
+  comparison cells packaged as natural transformations indexed by the tight category `D` and by
+  `ComposablePair D` respectively (both valued in `LooseArrow E`), with invertibility
+  characterizations (`isIso_mapUnitNatTrans_iff`, `isIso_mapCompNatTrans_iff`).
 
 ## References
 
@@ -494,23 +495,25 @@ theorem mapCompNatTrans_app (F : OplaxDoubleFunctor D E)
 
 theorem isIso_mapUnitNatTrans_app_iff (F : OplaxDoubleFunctor D E) (a : D) :
     IsIso (F.mapUnitNatTrans.app a) ↔ IsIsoCell (F.mapUnit a) := by
-  rw [mapUnitNatTrans_app, LooseArrow.isIso_iff]
-  exact ⟨fun ⟨_, _, h⟩ => h,
-    fun h => ⟨inferInstanceAs (IsIso (𝟙 _)), inferInstanceAs (IsIso (𝟙 _)), h⟩⟩
+  rw [mapUnitNatTrans_app]
+  exact LooseArrow.isIso_mk_id_id_iff _
 
 theorem isIso_mapCompNatTrans_app_iff (F : OplaxDoubleFunctor D E)
     (X : LooseArrow.ComposablePair.{u₁, v₁, w₁, x₁} D) :
     IsIso (F.mapCompNatTrans.app X) ↔ IsIsoCell (F.mapComp X.fstLoose X.sndLoose) := by
-  rw [mapCompNatTrans_app, LooseArrow.isIso_iff]
-  exact ⟨fun ⟨_, _, h⟩ => h,
-    fun h => ⟨inferInstanceAs (IsIso (𝟙 _)), inferInstanceAs (IsIso (𝟙 _)), h⟩⟩
+  rw [mapCompNatTrans_app]
+  exact LooseArrow.isIso_mk_id_id_iff _
 
+/-- The unit comparison natural transformation `F.mapUnitNatTrans` is an isomorphism iff `F` is
+normal (`F.IsNormal`). -/
 theorem isIso_mapUnitNatTrans_iff (F : OplaxDoubleFunctor D E) :
     IsIso F.mapUnitNatTrans ↔ F.IsNormal := by
   rw [NatTrans.isIso_iff_isIso_app]
   simp only [isIso_mapUnitNatTrans_app_iff]
   exact ⟨fun h => ⟨h⟩, fun h => h.isIsoCell_mapUnit⟩
 
+/-- The composition comparison natural transformation `F.mapCompNatTrans` is an isomorphism iff
+every composition comparison cell `F.mapComp m n` is invertible. -/
 theorem isIso_mapCompNatTrans_iff (F : OplaxDoubleFunctor D E) :
     IsIso F.mapCompNatTrans ↔
       ∀ {a b c : D} (m : Loose a b) (n : Loose b c), IsIsoCell (F.mapComp m n) := by
