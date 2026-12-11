@@ -70,6 +70,13 @@ theorem eq_augmentation_of_kernelHopfIdeal_le_map (p : H ⟶ K)
     rwa [Ideal.mem_comap, RingHom.algebraMap_toAlgebra]
   rwa [Ideal.comap_map_eq_self_of_faithfullyFlat J.toIdeal] at hx'
 
+/-- A faithfully flat homomorphism whose scheme-theoretic kernel is the whole source group
+has trivial target. -/
+theorem augmentation_eq_bot_of_kernelHopfIdeal_eq_bot (p : H ⟶ K)
+    (hp : p.hom.toAlgHom.toRingHom.FaithfullyFlat) (h : kernelHopfIdeal p = ⊥) :
+    HopfIdeal.augmentation R H = ⊥ :=
+  (eq_augmentation_of_kernelHopfIdeal_le_map p hp (J := ⊥) (h ▸ bot_le)).symm
+
 end CommRing
 
 section Field

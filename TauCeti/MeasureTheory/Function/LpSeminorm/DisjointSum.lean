@@ -28,7 +28,8 @@ It is finite when the values are finite and the cells have finite measure
 cell (`TauCeti.eLpNorm_indicator_const_le_eLpNorm_sum_indicator`). Raising the values to a power
 `r` trades the exponent `p = q * r` for `q`: the values `N (c i / N) ^ r` have `L^q` seminorm at
 most `N` once the `c i` have `Lᵖ` seminorm at most `N`
-(`TauCeti.eLpNorm_sum_indicator_mul_div_rpow_le`).
+(`TauCeti.eLpNorm_sum_indicator_mul_div_rpow_le`), and in particular, with singleton cells, for
+functions on a finite discrete space (`TauCeti.eLpNorm_mul_div_rpow_le`).
 
 Consequently, when the values `y i t` also depend on a second variable `t`, taking the `Lᵖ`
 seminorm first in `t` or first on the cells gives the same mixed seminorm, for every exponent
@@ -172,6 +173,26 @@ theorem eLpNorm_sum_indicator_mul_div_rpow_le (hA : ∀ i, MeasurableSet (A i))
     _ = ENNReal.ofReal N := by
       rw [ENNReal.ofReal_rpow_of_nonneg hN.le hr, ← ENNReal.ofReal_mul (by positivity),
         ← Real.rpow_add hN, sub_add_cancel, Real.rpow_one]
+
+/-- **Rescaling by a power on a finite discrete space.** Let `N > 0` and `c a ≥ 0` on a finite
+type with measurable singletons. If `c` has `Lᵖ` seminorm at most `N`, then `N (c / N) ^ r` has
+`L^q` seminorm at most `N`, whenever `q * r = p` (and `q = ∞` when `r = 0`). This is the case of
+`TauCeti.eLpNorm_sum_indicator_mul_div_rpow_le` whose cells are the singletons. -/
+theorem eLpNorm_mul_div_rpow_le [Finite α] [MeasurableSingletonClass α] {p q : ℝ≥0∞} {r N : ℝ}
+    (hN : 0 < N) (hr : 0 ≤ r) (hqr : r ≠ 0 → q * ENNReal.ofReal r = p) (hq : r = 0 → q = ∞)
+    {c : α → ℝ} (hc : ∀ a, 0 ≤ c a) (hcN : eLpNorm (fun a ↦ ENNReal.ofReal (c a)) p μ ≤
+      ENNReal.ofReal N) :
+    eLpNorm (fun a ↦ ENNReal.ofReal (N * (c a / N) ^ r)) q μ ≤ ENNReal.ofReal N := by
+  classical
+  have := Fintype.ofFinite α
+  -- A function on `α` is the cell function of its values on the singletons.
+  have hcell (f : α → ℝ≥0∞) : (fun a ↦ ∑ i, ({i} : Set α).indicator (fun _ ↦ f i) a) = f := by
+    simp_rw [Set.indicator_singleton, ← Finset.sum_apply, Finset.univ_sum_single]
+  have hd : Pairwise (Function.onFun Disjoint fun i : α ↦ ({i} : Set α)) :=
+    fun i j hij ↦ Set.disjoint_singleton.2 hij
+  have h := eLpNorm_sum_indicator_mul_div_rpow_le (μ := μ) (fun i ↦ measurableSet_singleton i)
+    hd hN hr hqr hq hc (by rwa [hcell])
+  rwa [hcell] at h
 
 /-- **Mixed seminorms of cell functions.** For pairwise disjoint measurable sets `A i` and values
 `y i t` depending on a second variable, the `Lᵖ(ν)` seminorm in `t` of the `Lᵖ(μ)` seminorm of the

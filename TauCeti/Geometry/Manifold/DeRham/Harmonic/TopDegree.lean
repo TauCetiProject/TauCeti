@@ -510,19 +510,6 @@ local instance instIsContinuousRiemannianBundleTangentSpaceTopDegree :
     (IB := 𝓘(ℝ, CoordinateSpace n)) (n := ∞) (F := CoordinateSpace n)
     (V := fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)
 
-omit [T2Space M] in
-/-- The `L²` class of a difference of smooth forms is the difference of their classes. -/
-private theorem toL2Form_ofCompactSpace_sub {j : ℕ}
-    (φ ψ : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ j) :
-    compactlySupportedForms.toL2Form 𝓘(ℝ, CoordinateSpace n) M j
-        (compactlySupportedForms.ofCompactSpace 𝓘(ℝ, CoordinateSpace n) M j (φ - ψ)) =
-      compactlySupportedForms.toL2Form 𝓘(ℝ, CoordinateSpace n) M j
-          (compactlySupportedForms.ofCompactSpace 𝓘(ℝ, CoordinateSpace n) M j φ) -
-        compactlySupportedForms.toL2Form 𝓘(ℝ, CoordinateSpace n) M j
-          (compactlySupportedForms.ofCompactSpace 𝓘(ℝ, CoordinateSpace n) M j ψ) :=
-  (compactlySupportedForms.toL2Form 𝓘(ℝ, CoordinateSpace n) M j ∘ₗ
-    (compactlySupportedForms.ofCompactSpace 𝓘(ℝ, CoordinateSpace n) M j).toLinearMap).map_sub φ ψ
-
 /-- **The `L²` harmonic top forms are the smooth harmonic top forms**: the `L²` class of a smooth
 top form is weakly coclosed exactly when the form is harmonic. -/
 theorem toL2Form_mem_ker_weakCodifferential_iff_mem_harmonicForms
@@ -551,7 +538,7 @@ theorem toL2Form_harmonicProjectionTop (φ : SmoothForm 𝓘(ℝ, CoordinateSpac
   refine (Submodule.eq_starProjection_of_mem_orthogonal
     ((toL2Form_mem_ker_weakCodifferential_iff_mem_harmonicForms o hk _).2 (Submodule.coe_mem _))
     ?_).symm
-  rw [← toL2Form_ofCompactSpace_sub]
+  rw [← compactlySupportedForms.toL2Form_ofCompactSpace_sub]
   exact toL2Form_mem_orthogonal_ker_weakCodifferential_of_mem_exactForms
     (sub_harmonicProjectionTop_mem_exactForms o hk φ)
 
@@ -586,7 +573,7 @@ theorem toL2Form_greenOperatorTop_mem_graph_adjointComp_weakCodifferential
       compactlySupportedForms.ofCompactSpace 𝓘(ℝ, CoordinateSpace n) M (k + 1)
         (φ - harmonicProjectionTop o hk φ) :=
     Subtype.ext (by simp)
-  rw [← toL2Form_ofCompactSpace_sub, ← hΔ]
+  rw [← compactlySupportedForms.toL2Form_ofCompactSpace_sub, ← hΔ]
   exact L2Form.toL2Form_mem_graph_adjointComp_weakCodifferential o hk _
 
 end L2

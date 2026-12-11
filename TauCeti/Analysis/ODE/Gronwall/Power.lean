@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
+import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.Analysis.ODE.Gronwall.Integrable
 
@@ -61,6 +62,8 @@ bounds for `n = 1`, so their constants are optimal.
 * `TauCeti.rpow_le_div_one_sub_of_deriv_le_mul_rpow`: the bound before blow-up for `p = q + 1`.
 * `TauCeti.pow_le_div_one_sub_of_deriv_le_mul_pow`: the bound before blow-up for `p = n + 1`.
 * `TauCeti.inv_le_pow_of_deriv_le_mul_pow_of_not_bddAbove`: the blow-up rate for `p = n + 1`.
+* `TauCeti.mul_sub_lt_of_sq_le_mul_hasDerivAt`: a function with `φ ^ 2 ≤ ν φ'` on `[a, b]`,
+  `ν > 0`, satisfies `φ a (b - a) < ν`, the comparison with the Riccati solutions `ν / (c - s)`.
 
 ## References
 
@@ -285,5 +288,53 @@ theorem inv_le_pow_of_deriv_le_mul_pow_of_not_bddAbove {t T : ℝ} {n : ℕ}
   have h := rpow_one_sub_le_of_deriv_le_mul_rpow_of_not_bddAbove hp hy hnonneg hy' hle' hunb
   rw [rpow_one_sub_add_one hyt.le, Real.rpow_natCast, add_sub_cancel_right] at h
   exact inv_le_of_inv_le₀ (pow_pos hyt n) h
+
+/-- **A Riccati differential inequality.** Let `φ` be continuous on `[a, b]`, with derivative
+`φ' s` at every `s ∈ (a, b)`, and suppose `φ s ^ 2 ≤ ν * φ' s` on `(a, b)` for a constant
+`ν > 0`. Then `φ a * (b - a) < ν`. -/
+theorem mul_sub_lt_of_sq_le_mul_hasDerivAt {φ φ' : ℝ → ℝ} {a b ν : ℝ} (hab : a ≤ b)
+    (hν : 0 < ν) (hcont : ContinuousOn φ (Icc a b))
+    (hderiv : ∀ s ∈ Ioo a b, HasDerivAt φ (φ' s) s) (h : ∀ s ∈ Ioo a b, φ s ^ 2 ≤ ν * φ' s) :
+    φ a * (b - a) < ν := by
+  rcases le_or_gt (φ a) 0 with ha | ha
+  · exact (mul_nonpos_of_nonpos_of_nonneg ha (sub_nonneg.2 hab)).trans_lt hν
+  -- `φ` is nondecreasing, hence positive on `[a, b]`.
+  have hmono : MonotoneOn φ (Icc a b) := by
+    refine monotoneOn_of_deriv_nonneg (convex_Icc a b) hcont (fun s hs ↦ ?_) fun s hs ↦ ?_
+    · rw [interior_Icc] at hs
+      exact (hderiv s hs).differentiableAt.differentiableWithinAt
+    · rw [interior_Icc] at hs
+      rw [(hderiv s hs).deriv]
+      exact nonneg_of_mul_nonneg_right ((sq_nonneg _).trans (h s hs)) hν
+  have hpos : ∀ s ∈ Icc a b, 0 < φ s := fun s hs ↦
+    ha.trans_le (hmono (left_mem_Icc.2 hab) hs hs.1)
+  -- Apply Bihari's power inequality to the time-reversed function, with exponent `2`.
+  have hrev : ∀ s ∈ Icc a b, a + b - s ∈ Icc a b := fun s hs ↦ by
+    constructor <;> linarith [hs.1, hs.2]
+  have hrev' : ∀ s ∈ Ioo a b, a + b - s ∈ Ioo a b := fun s hs ↦ by
+    constructor <;> linarith [hs.1, hs.2]
+  have hle := rpow_one_sub_div_sub_le_of_deriv_le_mul_rpow
+    (y := fun s ↦ φ (a + b - s)) (y' := fun s ↦ -φ' (a + b - s))
+    (p := 2) (C := -ν⁻¹) hab (by norm_num)
+    (hcont.comp (continuous_const.sub continuous_id).continuousOn hrev)
+    (fun s hs ↦ hpos _ (hrev s hs))
+    (fun s hs ↦ by
+      simpa only [Function.comp_def, mul_neg_one] using ((hderiv _ (hrev' s hs)).comp s
+        ((hasDerivAt_id s).const_sub (a + b))).hasDerivWithinAt)
+    (fun s hs ↦ by
+      -- The bound `-φ' ≤ -ν⁻¹ * φ ^ 2` is `h` rearranged.
+      rw [Real.rpow_two, neg_mul, neg_le_neg_iff, inv_mul_le_iff₀ hν]
+      exact h _ (hrev' s hs))
+  -- With `p = 2` the primitive `y ^ (1 - p) / (1 - p)` is `-y⁻¹`.
+  have hexp : (1 : ℝ) - 2 = -1 := by norm_num
+  simp only [add_sub_cancel_right, add_sub_cancel_left, hexp, Real.rpow_neg_one, div_neg,
+    div_one] at hle
+  have key : (b - a) / ν + (φ b)⁻¹ ≤ (φ a)⁻¹ := by
+    rw [div_eq_inv_mul]
+    linarith
+  have hb := inv_pos.2 (hpos b (right_mem_Icc.2 hab))
+  have hlt : (b - a) / ν < (φ a)⁻¹ := by linarith
+  rw [div_lt_iff₀ hν, inv_mul_eq_div, lt_div_iff₀ ha] at hlt
+  rwa [mul_comm]
 
 end TauCeti

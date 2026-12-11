@@ -17,7 +17,9 @@ a polynomial has the algebraic one-sided signs `derivSignLeft` and `derivSignRig
 Consequently a polynomial changes sign across an isolated root exactly when the root has odd
 multiplicity, and at a simple root the signs on either side are determined by the sign of the
 derivative. Between two nonroots, the change of sign is the sum of the jumps
-`derivSignRight - derivSignLeft` of the one-sided signs at the roots in between.
+`derivSignRight - derivSignLeft` of the one-sided signs at the roots in between. A polynomial has
+constant sign on any set that none of its roots of odd multiplicity separates
+(`Polynomial.forall_eval_nonneg_or_forall_eval_nonpos_of_forall_odd_rootMultiplicity`).
 
 ## References
 
@@ -141,5 +143,65 @@ theorem sign_eval_sub_sign_eval_eq_sum (p : R[X]) {a b : R} (hab : a < b) (ha : 
     hab (by simpa [hS] using ha) (by simpa [hS] using hb)
   rw [← h]
   ring
+
+
+/-- A polynomial has constant sign on a set `S` if each of its roots of odd multiplicity lies on
+one side of `S`: below every point of `S` or above every point of `S`. For `S = Set.univ` this
+says that a polynomial whose roots all have even multiplicity does not change sign, and for
+`S = Set.Icc a b` that the roots of odd multiplicity lie outside `Set.Ioo a b`.
+
+Generalizes `eval_nonneg_or_nonpos` from B. Braams, `lean-DLMF`
+(<https://github.com/bjbraams/lean-DLMF>), file `DLMF/OrthogonalPolynomials/General.lean`. -/
+theorem forall_eval_nonneg_or_forall_eval_nonpos_of_forall_odd_rootMultiplicity
+    {p : R[X]} {S : Set R}
+    (hodd : ∀ r, Odd (p.rootMultiplicity r) → (∀ t ∈ S, r ≤ t) ∨ ∀ t ∈ S, t ≤ r) :
+    (∀ t ∈ S, 0 ≤ p.eval t) ∨ ∀ t ∈ S, p.eval t ≤ 0 := by
+  induction h : p.natDegree using Nat.strong_induction_on generalizing p with
+  | _ d ih =>
+  rcases eq_or_ne p 0 with rfl | hp
+  · simp
+  by_cases hroot : ∃ r, p.IsRoot r
+  · -- split off the factor `(X - r) ^ m` at a root `r` of multiplicity `m`
+    obtain ⟨r, hr⟩ := hroot
+    obtain ⟨q, hpq, hndvd⟩ := exists_eq_pow_rootMultiplicity_mul_and_not_dvd p hp r
+    set m := p.rootMultiplicity r
+    have hm : 0 < m := (rootMultiplicity_pos hp).2 hr
+    have hq0 : q ≠ 0 := right_ne_zero_of_mul (hpq ▸ hp)
+    have hdeg : q.natDegree < d := by
+      rw [← h, hpq, natDegree_mul (pow_ne_zero _ (X_sub_C_ne_zero r)) hq0, natDegree_pow,
+        natDegree_X_sub_C, mul_one]
+      omega
+    have hqodd (s : R) (hs : Odd (q.rootMultiplicity s)) : Odd (p.rootMultiplicity s) := by
+      have hsr : s ≠ r := by
+        rintro rfl
+        rw [rootMultiplicity_eq_zero (mt dvd_iff_isRoot.2 hndvd)] at hs
+        exact Nat.not_odd_zero hs
+      have h0 : ((X - C r) ^ m).rootMultiplicity s = 0 := rootMultiplicity_eq_zero fun hs0 =>
+        hsr (sub_eq_zero.1 ((pow_eq_zero_iff hm.ne').1 (by simpa using hs0)))
+      rwa [hpq, rootMultiplicity_mul (hpq ▸ hp), h0, zero_add]
+    have hqs := ih _ hdeg (fun s hs => hodd s (hqodd s hs)) rfl
+    -- the factor `(t - r) ^ m` has constant sign on `S`
+    have hfs : (∀ t ∈ S, 0 ≤ (t - r) ^ m) ∨ ∀ t ∈ S, (t - r) ^ m ≤ 0 := by
+      rcases Nat.even_or_odd m with he | ho
+      · exact Or.inl fun t _ => he.pow_nonneg _
+      · rcases hodd r ho with hS | hS
+        · exact Or.inl fun t ht => pow_nonneg (sub_nonneg.2 (hS t ht)) _
+        · exact Or.inr fun t ht => ho.pow_nonpos (sub_nonpos.2 (hS t ht))
+    have heval (t : R) : p.eval t = (t - r) ^ m * q.eval t := by
+      rw [hpq, eval_mul, eval_pow, eval_sub, eval_X, eval_C]
+    simp only [heval]
+    rcases hfs with hf | hf <;> rcases hqs with hg | hg
+    · exact Or.inl fun t ht => mul_nonneg (hf t ht) (hg t ht)
+    · exact Or.inr fun t ht => mul_nonpos_of_nonneg_of_nonpos (hf t ht) (hg t ht)
+    · exact Or.inr fun t ht => mul_nonpos_of_nonpos_of_nonneg (hf t ht) (hg t ht)
+    · exact Or.inl fun t ht => mul_nonneg_of_nonpos_of_nonpos (hf t ht) (hg t ht)
+  · -- without roots the sign is constant on all of `R`
+    push Not at hroot
+    by_cases hpos : ∃ t₀ ∈ S, 0 < p.eval t₀
+    · obtain ⟨t₀, -, ht₀⟩ := hpos
+      refine Or.inl fun t _ => (sign_eq_one_iff.1 ?_).le
+      rw [p.sign_eval_eq_of_forall_mem_uIcc fun x _ => hroot x, sign_pos ht₀]
+    · push Not at hpos
+      exact Or.inr hpos
 
 end Polynomial

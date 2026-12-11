@@ -6,9 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
+public import TauCeti.MeasureTheory.Function.SimpleFunc.Basic
 
 /-!
-# Pointwise Bochner integrals of function-valued simple functions
+# Bochner integrals along simple-function fibres
+
+For any function `g` of a simple function `f`,
+`MeasureTheory.SimpleFunc.integral_comp_eq_sum` computes its integral as the sum of `g`'s values
+weighted by the measures of `f`'s fibres. No regularity of `g` or zero-preserving condition is
+required.
 
 For a simple function `f : SimpleFunc X (Z → E)` taking values in a function space `Z → E` over a
 normed `ℝ`-vector space `E` under a finite measure `μ`:
@@ -30,6 +36,23 @@ namespace MeasureTheory.SimpleFunc
 variable {X Z E : Type*} [MeasurableSpace X] [NormedAddCommGroup E] [NormedSpace ℝ E]
   {μ : Measure X}
 
+/-- Integrating any function of a simple function against a finite measure gives the sum of its
+values weighted by the real measures of the original fibres. No regularity of `g` is required. -/
+theorem integral_comp_eq_sum {β : Type*} [CompleteSpace E] [IsFiniteMeasure μ]
+    (f : SimpleFunc X β) (g : β → E) :
+    ∫ x, g (f x) ∂μ = ∑ b ∈ f.range, μ.real (f ⁻¹' {b}) • g b := by
+  classical
+  calc
+    _ = ∫ x, ∑ b ∈ f.range, (f ⁻¹' {b}).indicator (fun _ ↦ g b) x ∂μ := by
+      simp_rw [← f.map_apply g, f.map_apply_eq_sum_restrict_const,
+        SimpleFunc.restrict_apply _ (f.measurableSet_fiber _), SimpleFunc.coe_const,
+        Function.const_def]
+    _ = ∑ b ∈ f.range, ∫ x, (f ⁻¹' {b}).indicator (fun _ ↦ g b) x ∂μ :=
+      integral_finsetSum _ fun b _ ↦
+        (integrable_const (g b)).indicator (f.measurableSet_fiber b)
+    _ = _ := Finset.sum_congr rfl fun b _ ↦
+      integral_indicator_const (g b) (f.measurableSet_fiber b)
+
 /-- The pointwise Bochner integral of a simple function `f : SimpleFunc X (Z → E)` into a complete
 normed `ℝ`-vector space equals the finite sum of its values weighted by the real measures of their
 fibres, for any finite measure `μ`. -/
@@ -37,16 +60,7 @@ theorem integral_apply_eq_sum_measureReal_smul [CompleteSpace E] [IsFiniteMeasur
     (f : SimpleFunc X (Z → E)) :
     (fun z ↦ ∫ x, f x z ∂μ) = ∑ v ∈ f.range, μ.real (f ⁻¹' {v}) • v := by
   ext z
-  calc ∫ x, f x z ∂μ
-      = ∫ x, ∑ v ∈ f.range, (f ⁻¹' {v}).indicator (fun _ ↦ v z) x ∂μ := by
-          congr 1; ext x; classical simp [Set.indicator_apply, f.mem_range_self]
-    _ = ∑ v ∈ f.range, ∫ x, (f ⁻¹' {v}).indicator (fun _ ↦ v z) x ∂μ :=
-          integral_finsetSum _ fun v _ ↦
-            (integrable_const (v z)).indicator (f.measurableSet_fiber v)
-    _ = (∑ v ∈ f.range, μ.real (f ⁻¹' {v}) • v) z := by
-          rw [Finset.sum_apply]
-          exact Finset.sum_congr rfl fun v _ ↦
-            integral_indicator_const (v z) (f.measurableSet_fiber v)
+  simpa only [Finset.sum_apply, Pi.smul_apply] using f.integral_comp_eq_sum (fun v ↦ v z)
 
 /-- The pointwise Bochner integral of a simple function `f : SimpleFunc X (Z → E)` taking values
 almost everywhere in an `R`-submodule `P : Submodule R (Z → E)` lies in `P`, for any finite measure

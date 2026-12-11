@@ -612,6 +612,15 @@ theorem embedding_eq_iff {w : InfinitePlace E} {φ : E →+* ℂ} :
     have := (Φ.star_mem_iff (Φ.embedding w)).1 (h ▸ hφ)
     exact absurd (Φ.embedding_mem w) this
 
+/-- Restricting the representative of an induced CM type gives the representative at the
+underlying place in the base CM type. -/
+@[simp] theorem embedding_induced_comp {K L : Type*} [Field K] [Field L]
+    (Φ : CMType K) (f : K →+* L) (w : InfinitePlace L) :
+    ((Φ.induced f).embedding w).comp f = Φ.embedding (w.comap f) := by
+  symm
+  exact Φ.embedding_eq_iff.mpr ⟨mem_induced.mp ((Φ.induced f).embedding_mem w), by
+    rw [← InfinitePlace.comap_mk, mk_embedding]⟩
+
 /-- An embedding of `Φ` is the embedding of `Φ` above the place it induces. -/
 @[simp]
 theorem embedding_mk {φ : E →+* ℂ} (hφ : φ ∈ Φ) : Φ.embedding (InfinitePlace.mk φ) = φ :=
