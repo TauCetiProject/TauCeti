@@ -139,6 +139,14 @@ theorem mem_crossings (x y : WallComplement W) (i : ι) (t : ℝ) :
     (i, t) ∈ crossings x y ↔
       t ∈ Icc (0 : ℝ) 1 ∧ AffineMap.lineMap x.val y.val t ∈ W i := Iff.rfl
 
+/-- A segment with both endpoints in a convex set disjoint from a wall does not cross it. -/
+theorem notMem_crossings_of_disjoint {x y : WallComplement W} {i : ι} {t : ℝ}
+    {U : Set V} (hU : Convex ℝ U) (hx : x.val ∈ U) (hy : y.val ∈ U)
+    (hi : Disjoint U (W i)) : (i, t) ∉ crossings x y := by
+  intro ht
+  obtain ⟨htI, htW⟩ := (mem_crossings x y i t).mp ht
+  exact disjoint_left.mp hi (hU.lineMap_mem hx hy htI) htW
+
 /-- A segment between off-wall vertices crosses walls only at strictly interior parameters. -/
 theorem mem_Ioo_of_mem_crossings {x y : WallComplement W} {i : ι} {t : ℝ}
     (h : (i, t) ∈ crossings x y) : t ∈ Ioo (0 : ℝ) 1 := by

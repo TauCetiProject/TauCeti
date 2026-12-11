@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Convex.PolyhedralCochain.Basic
 public import TauCeti.Geometry.ScatteringDiagram.DirectedDiagram.Basic
 public import TauCeti.Geometry.ScatteringDiagram.Path.Log
 public import TauCeti.Geometry.ScatteringDiagram.WallSpace.Joint
@@ -105,14 +106,56 @@ theorem loopObstruction_comp (q : AdmissiblePLPath x x) :
   exact (log_mul_of_right_mem_truncationMap_ker_succ d ℒℚ k
     (D.levelPathProduct (k + 1) q) hp).trans (add_comm _ _)
 
+include hk in
+/-- A nonzero homogeneous component of a loop logarithm at the successor of a
+consistent order has exactly the newly retained degree.
+
+Adapted from Mei's `degree_jointCorrectionIndex` in
+`Mei/Geometry/ScatteringDiagram/DirectedDiagram/Correction/Family.lean` at the commit
+cited above (Apache-2.0, copyright 2026 Mei contributors, original author Codex). -/
+theorem degree_eq_succ_of_homogeneousComponent_log_levelPathProduct_ne_zero {n : Γ}
+    (hn : homogeneousComponent (d.truncatedGrading ℒℚ (k + 1)) n
+      (log (L := d.truncatedLie ℒℚ (k + 1)) (D.levelPathProduct (k + 1) p)) ≠ 0) :
+    d.degree n = (k + 1 : ℕ) := by
+  have hp := (D.loopObstruction hk p).property
+  have hdeg := d.degree_bounds_of_homogeneousComponent_ne_zero_of_mem_ker_truncationMap ℒℚ
+    (Nat.le_succ k) hp (by simpa only [D.coe_loopObstruction] using hn)
+  omega
+
 end Successor
+
+section Cochain
+
+variable {J : Type*} [Fintype J] {k : ℕ}
+  {x : J → WallComplement (D.levelSupport (k + 1))}
+  (p : ∀ j, AdmissiblePLPath (x j) (x j))
+
+/-- The degree component of a joint loop logarithm at order `k + 1`. -/
+abbrev jointLoopComponent (j : J) (n : Γ) : d.truncatedLie ℒℚ (k + 1) :=
+  homogeneousComponent (d.truncatedGrading ℒℚ (k + 1)) n
+    (BCHGroup.log (L := d.truncatedLie ℒℚ (k + 1)) (D.levelPathProduct (k + 1) (p j)))
+
+variable (σ : J → OrientedCell h 2)
+
+/-- The oriented joint cochain with coefficients given by the loop logarithms at order `k + 1`.
+For positive meridians in the chosen orientations, these coefficients are the
+joint obstructions. -/
+def jointLoopCochain : PolyhedralCochain ℚ h (d.truncatedLie ℒℚ (k + 1)) 2 :=
+  ∑ j, PolyhedralCochain.mk (σ j)
+    (log (L := d.truncatedLie ℒℚ (k + 1)) (D.levelPathProduct (k + 1) (p j)))
+
+/-- The joint cochain is the sum of its oriented joint generators. -/
+theorem jointLoopCochain_def :
+    D.jointLoopCochain p σ =
+      ∑ j, PolyhedralCochain.mk (σ j)
+        (log (L := d.truncatedLie ℒℚ (k + 1)) (D.levelPathProduct (k + 1) (p j))) := (rfl)
+
+end Cochain
 
 section Homogeneous
 
 variable {k : ℕ} {x y : WallComplement (D.levelSupport k)}
 
-local notation "ν" => (fun j : DirectedDiagram.active D k =>
-  Toric.IsIntegralLattice.realCharacter h (DirectedWall.normal (DirectedDiagram.wall D j)))
 local notation "θ" => (fun j : DirectedDiagram.active D k =>
   (projection k (DirectedWall.label (DirectedDiagram.wall D j)) :
     BCHGroup (PositiveDegrees.truncatedLie d ℒℚ k)))
@@ -123,12 +166,13 @@ local notation "levelLog" => (BCHGroup.log (L := PositiveDegrees.truncatedLie d 
 /-- If the crossed normals annihilate a set of tangent vectors, the nonlinear remainder of
 the logarithm of transport lies in the transverse joint submodule for that tangent set. -/
 theorem log_levelPathProduct_sub_wallCrossingSum_mem (p : AdmissiblePLPath x y)
-    (U : Submodule ℝ V) (hnormal : ∀ S ∈ p.signedCrossingEvents ν,
-      ∀ a ∈ S, U ≤ (ν a.1).ker) :
-    levelLog (D.levelPathProduct k p) - p.wallCrossingSum ν (levelLog ∘ θ) ∈
+    (U : Submodule ℝ V) (hnormal : ∀ S ∈ p.signedCrossingEvents (D.levelNormal k),
+      ∀ a ∈ S, U ≤ (D.levelNormal k a.1).ker) :
+    levelLog (D.levelPathProduct k p) - p.wallCrossingSum (D.levelNormal k) (levelLog ∘ θ) ∈
       (Hₖ).transverseJointSubmodule (i ⁻¹' (U : Set V)) := by
   let W : Set Λ := i ⁻¹' (U : Set V)
-  have hlabel (S : Finset (D.active k × ℤ)) (hS : S ∈ p.signedCrossingEvents ν)
+  have hlabel (S : Finset (D.active k × ℤ))
+      (hS : S ∈ p.signedCrossingEvents (D.levelNormal k))
       (a : D.active k × ℤ) (ha : a ∈ S) : θ a.1 ∈ ((Hₖ).jointSubalgebra W).bchSubgroup := by
     have hm (v : Λ) (hv : v ∈ W) : (D.wall a.1).normal v = 0 := by
       simpa only [LinearMap.mem_ker, h.realCharacter_apply, Int.cast_eq_zero] using
@@ -137,10 +181,10 @@ theorem log_levelPathProduct_sub_wallCrossingSum_mem (p : AdmissiblePLPath x y)
       ((Hₖ).raySubmodule_le_jointSubalgebra W (D.wall a.1).ray hm
         ((DirectedWallSpaces.mem_wallGroup_iff.mp (D.wall a.1).label_mem) k))
   have hp : (D.levelPathProduct k p : BCHGroup (d.truncatedLie ℒℚ k)) =
-      p.wallPathProduct (G := BCHGroup (d.truncatedLie ℒℚ k)) ν θ
+      p.wallPathProduct (G := BCHGroup (d.truncatedLie ℒℚ k)) (D.levelNormal k) θ
         (D.commute_projection_of_affineSpan_eq k) := D.levelPathProduct_def k p
-  have hmem := p.log_wallPathProduct_sub_wallCrossingSum_mem (L := d.truncatedLie ℒℚ k) ν θ
-    (D.commute_projection_of_affineSpan_eq k) ((Hₖ).jointSubalgebra W) _
+  have hmem := p.log_wallPathProduct_sub_wallCrossingSum_mem (L := d.truncatedLie ℒℚ k)
+    (D.levelNormal k) θ (D.commute_projection_of_affineSpan_eq k) ((Hₖ).jointSubalgebra W) _
     (fun _ hx _ hy => (Hₖ).lie_mem_transverseJointSubmodule hx hy) hlabel
   exact hp.symm ▸ hmem
 
@@ -149,14 +193,14 @@ when the only nonzero degree components of the labels are on full affine hyperpl
 theorem homogeneousComponent_log_levelPathProduct_eq_homogeneousComponent_sub_wallCrossingSum
     (p : AdmissiblePLPath x x) (n : Γ)
     (hfull : ∀ j : D.active k, homogeneousComponent Gₖ n (levelLog (θ j)) ≠ 0 →
-      ∃ b, D.levelSupport k j = {v | ν j v = b}) :
+      ∃ b, D.levelSupport k j = {v | (D.levelNormal k) j v = b}) :
     homogeneousComponent Gₖ n (levelLog (D.levelPathProduct k p)) =
       homogeneousComponent Gₖ n (levelLog (D.levelPathProduct k p) -
-        p.wallCrossingSum ν (levelLog ∘ θ)) := by
+        p.wallCrossingSum (D.levelNormal k) (levelLog ∘ θ)) := by
   let f := (homogeneousComponent Gₖ n).toAddMonoidHom
-  have hc : f (p.wallCrossingSum ν (levelLog ∘ θ)) = 0 := by
+  have hc : f (p.wallCrossingSum (D.levelNormal k) (levelLog ∘ θ)) = 0 := by
     rw [f.map_wallCrossingSum]
-    exact p.wallCrossingSum_loop_eq_zero ν _ hfull
+    exact p.wallCrossingSum_loop_eq_zero (D.levelNormal k) _ hfull
   rw [map_sub]
   exact (sub_eq_self.mpr hc).symm
 
@@ -169,7 +213,7 @@ theorem exists_levelSupport_eq_levelSet_of_homogeneousComponent_ne_zero
       ∃ m : Γ, d.degree m < k ∧ ∃ a ∈ ℒ m, (D.wall j).label = d.expToCompletion ℒℚ a)
     {n : Γ} (hn : d.degree n = k) {j : D.active k}
     (hj : homogeneousComponent Gₖ n (levelLog (θ j)) ≠ 0) :
-    ∃ b, D.levelSupport k j = {v | ν j v = b} := by
+    ∃ b, D.levelSupport k j = {v | (D.levelNormal k) j v = b} := by
   by_cases hi : j.val ∈ initial
   · exact hfull j hi
   · obtain ⟨m, hm, a, ha, he⟩ := hpure j hi
@@ -196,8 +240,8 @@ include hfull in
 real subspace annihilated by all crossed normals and its linear term comes from full
 hyperplanes. -/
 theorem homogeneousComponent_log_levelPathProduct_eq_zero_of_direction_mem
-    (U : Submodule ℝ V) (hnormal : ∀ S ∈ p.signedCrossingEvents ν,
-      ∀ a ∈ S, U ≤ (ν a.1).ker) (hn : i (ρ n) ∈ U) :
+    (U : Submodule ℝ V) (hnormal : ∀ S ∈ p.signedCrossingEvents (D.levelNormal k),
+      ∀ a ∈ S, U ≤ (D.levelNormal k a.1).ker) (hn : i (ρ n) ∈ U) :
     homogeneousComponent Gₖ n (levelLog (D.levelPathProduct k p)) = 0 := by
   rw [D.homogeneousComponent_log_levelPathProduct_eq_homogeneousComponent_sub_wallCrossingSum
     p n hfull, homogeneousComponent_apply]
@@ -217,8 +261,8 @@ include hfull in
 component of the loop logarithm lies in the wall space with the contracted normal. -/
 theorem homogeneousComponent_log_levelPathProduct_mem_wall_bracketCharacter
     (f g : Λ →+ ℤ) (hn : i (ρ n) ∉ (h.realCharacter f).ker ⊓ (h.realCharacter g).ker)
-    (hnormal : ∀ S ∈ p.signedCrossingEvents ν,
-      ∀ a ∈ S, (h.realCharacter f).ker ⊓ (h.realCharacter g).ker ≤ (ν a.1).ker) :
+    (hnormal : ∀ S ∈ p.signedCrossingEvents (D.levelNormal k),
+      ∀ a ∈ S, (h.realCharacter f).ker ⊓ (h.realCharacter g).ker ≤ (D.levelNormal k a.1).ker) :
     homogeneousComponent Gₖ n (levelLog (D.levelPathProduct k p)) ∈
       (Hₖ).wall n (bracketCharacter ρ n n f g) := by
   let U := (h.realCharacter f).ker ⊓ (h.realCharacter g).ker
@@ -251,7 +295,7 @@ theorem exists_homogeneousComponent_log_levelPathProduct_mem_wall
     {P : Set V} (hP : IsRationalNormalPolyhedron h P) (hne : P.Nonempty)
     (hdim : Module.finrank ℝ (affineSpan ℝ P).direction + 2 = Module.finrank ℝ V)
     (hn : i (ρ n) ∉ (affineSpan ℝ P).direction)
-    (hcross : ∀ S ∈ p.signedCrossingEvents ν, ∀ a ∈ S, P ⊆ D.levelSupport k a.1) :
+    (hcross : ∀ S ∈ p.signedCrossingEvents (D.levelNormal k), ∀ a ∈ S, P ⊆ D.levelSupport k a.1) :
     ∃ m : Λ →+ ℤ, m ≠ 0 ∧
       (h.realCharacter m).ker = (affineSpan ℝ P).direction ⊔ ℝ ∙ i (ρ n) ∧
       homogeneousComponent Gₖ n (levelLog (D.levelPathProduct k p)) ∈ (Hₖ).wall n m := by
@@ -260,9 +304,10 @@ theorem exists_homogeneousComponent_log_levelPathProduct_mem_wall
   have hm : bracketCharacter ρ n n f g = f (ρ n) • g - g (ρ n) • f := by
     ext v
     simp [bracketCharacter_apply]
-  have hnormal (S : Finset (D.active k × ℤ)) (hS : S ∈ p.signedCrossingEvents ν)
+  have hnormal (S : Finset (D.active k × ℤ))
+      (hS : S ∈ p.signedCrossingEvents (D.levelNormal k))
       (a : D.active k × ℤ) (ha : a ∈ S) :
-      (h.realCharacter f).ker ⊓ (h.realCharacter g).ker ≤ (ν a.1).ker := by
+      (h.realCharacter f).ker ⊓ (h.realCharacter g).ker ≤ (D.levelNormal k a.1).ker := by
     rw [← hfg, ← (D.wall a.1).direction_support]
     exact AffineSubspace.direction_le (affineSpan_mono ℝ (hcross S hS a ha))
   refine ⟨bracketCharacter ρ n n f g, ?_, ?_,

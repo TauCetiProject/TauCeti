@@ -8,6 +8,8 @@ module
 public import TauCeti.CategoryTheory.DoubleCategory.Adjunction.Representation
 public import TauCeti.CategoryTheory.DoubleCategory.Adjunction.Left.Bicategory
 public import TauCeti.CategoryTheory.DoubleCategory.Implicit.RepresentedFunctor.Bicategory
+public import TauCeti.CategoryTheory.DoubleCategory.Representation.Path.Pseudofunctor
+import TauCeti.CategoryTheory.DoubleCategory.Implicit.RepresentedFunctor.Reduction
 
 /-!
 # The horizontal bicategory of right-adjoint squares
@@ -22,7 +24,8 @@ path comparisons `repIso` evaluate to equality transports, and the horizontal co
 comparisons `repCompIso` evaluate to `Quiver.Path.evalComp`.
 
 The construction uses the represented double isomorphism of mates and the horizontal
-comparison for left-adjoint squares.
+comparison for left-adjoint squares, and extends to compatibility with recursive path
+reduction (`repPseudofunctor`) at the full pseudofunctor level.
 
 ## References
 
@@ -144,6 +147,23 @@ theorem mates_generatorEvaluation :
     have h := congr_arg_heq (fun F ↦ F.map₂ α) hi
     exact heq_of_eq (congrArg (leftAdjointDoubleCategory.generatorEvaluation B).map₂
       (eq_of_heq h))
+
+/-- Reducing horizontal paths in `L(B)` and evaluating into `B` equals taking mates on
+horizontal globular paths followed by reducing and evaluating in `R(B)`, as an equality
+of complete pseudofunctors. -/
+theorem mates_horizontal_repPseudofunctor_comp_generatorEvaluation :
+    (leftAdjointDoubleCategory.horizontalRepresentation B).repPseudofunctor.comp
+        (leftAdjointDoubleCategory.generatorEvaluation B).toPseudofunctor =
+      (matesDoubleIso B).hom.mapHorizontalBicategory.toPseudofunctor.comp
+        ((horizontalRepresentation B).repPseudofunctor.comp
+          (generatorEvaluation B).toPseudofunctor) := by
+  have hhom : (representedMatesDoubleIso B).hom.toStrictDoubleFunctor = (matesDoubleIso B).hom :=
+    (representedMatesDoubleIso B).toStrictDoubleIso_hom.symm.trans
+      (congrArg StrictDoubleIso.hom (representedMatesDoubleIso_toStrictDoubleIso B))
+  have h := (representedMatesDoubleIso B).hom.horizontal.repPseudofunctor_comp_of_comp_eq
+    (congrArg (·.toPseudofunctor) (mates_generatorEvaluation B))
+  rw [hhom] at h
+  exact h
 
 /-- The cell map of `generatorEvaluation` is horizontal globular evaluation on singleton
 paths. -/
