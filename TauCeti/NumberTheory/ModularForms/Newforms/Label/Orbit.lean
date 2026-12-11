@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Finset.Sort
 public import TauCeti.Data.Nat.LetterCode
 public import TauCeti.NumberTheory.ModularForms.Newforms.Label
 public import TauCeti.NumberTheory.ModularForms.Newforms.TraceForm
 
-import TauCeti.Data.Finset.Rank
 import TauCeti.GroupTheory.GroupAction.Orbit.Finsum
 
 /-!
@@ -313,29 +313,31 @@ theorem eq_of_finrank_newformSpan_eq_one {f g : Newform N k}
 
 /-! ### The index of the orbit -/
 
-open scoped Classical in
 /-- **The index of the Galois orbit** of `f` among the orbits of the newforms with its label
-prefix: the number of their trace vectors below that of `f`. It is the position of the orbit of
-`f`, counted from `0`, when these orbits are listed in increasing order of their trace vectors,
-and it is written in base `26` with the digits `a, …, z`. -/
+prefix: the position of the trace vector of `f`, counted from `0`, when the trace vectors with this
+prefix are listed in increasing order (`Finset.orderIsoOfFin`). It is the position of the orbit of
+`f` when these orbits are listed in increasing order of their trace vectors, and it is written in
+base `26` with the digits `a, …, z`. -/
 def orbitIndex (f : Newform N k) : ℕ :=
-  #{v ∈ f.labelPrefix.traceVectors N k | v < f.traceVector}
+  ((f.labelPrefix.traceVectors N k).orderIsoOfFin rfl).symm
+    ⟨f.traceVector, NewformLabelPrefix.mem_traceVectors.mpr ⟨f, rfl, rfl⟩⟩
 
-open scoped Classical in
-/-- The index of `f` counts the trace vectors with its label prefix below that of `f`. -/
-theorem orbitIndex_def (f : Newform N k) :
-    f.orbitIndex = #{v ∈ f.labelPrefix.traceVectors N k | v < f.traceVector} :=
-  (rfl)
+/-- The index of `f` is the position of its trace vector among the trace vectors with any label
+prefix `p` equal to that of `f`. -/
+private theorem orbitIndex_eq_of_labelPrefix_eq {f : Newform N k} {p : NewformLabelPrefix}
+    (hp : f.labelPrefix = p) :
+    f.orbitIndex = ((p.traceVectors N k).orderIsoOfFin rfl).symm
+      ⟨f.traceVector, NewformLabelPrefix.mem_traceVectors.mpr ⟨f, hp, rfl⟩⟩ := by
+  subst hp
+  rfl
 
 /-- **For newforms with one label prefix, the index lists the Galois orbits in the order of their
 trace vectors.** -/
 theorem orbitIndex_lt_orbitIndex_iff {f g : Newform N k} (h : g.labelPrefix = f.labelPrefix) :
     g.orbitIndex < f.orbitIndex ↔ g.traceVector < f.traceVector := by
-  rw [orbitIndex_def, orbitIndex_def, h]
-  -- instance search finds no decidability for `<` on `Lex (Fin B → ℤ)`, so `orbitIndex` decides
-  -- it classically, while the counting lemmas use the decidability of the linear order
-  convert Finset.card_filter_lt_lt_card_filter_lt_iff (y := f.traceVector)
-    (NewformLabelPrefix.mem_traceVectors.mpr ⟨g, h, rfl⟩)
+  rw [orbitIndex_eq_of_labelPrefix_eq h, orbitIndex_eq_of_labelPrefix_eq (f := f) rfl,
+    Fin.val_fin_lt, OrderIso.lt_iff_lt]
+  exact Subtype.mk_lt_mk
 
 /-- For newforms with one label prefix, the index is monotone in the trace vector. -/
 theorem orbitIndex_le_orbitIndex_iff {f g : Newform N k} (h : g.labelPrefix = f.labelPrefix) :
@@ -366,20 +368,20 @@ theorem orbitIndex_lt_orbitIndex_of_finrank_lt {f g : Newform N k}
 /-- The index of `f` is less than the number of trace vectors with its label prefix, that is, the
 number of Galois orbits of the newforms with this prefix. -/
 theorem orbitIndex_lt_card (f : Newform N k) :
-    f.orbitIndex < #(f.labelPrefix.traceVectors N k) := by
-  rw [orbitIndex_def]
-  convert Finset.card_filter_lt_lt_card (NewformLabelPrefix.mem_traceVectors.mpr ⟨f, rfl, rfl⟩)
+    f.orbitIndex < #(f.labelPrefix.traceVectors N k) :=
+  Fin.is_lt _
 
 /-- **The indices of the orbits with a label prefix are `0, 1, …, n - 1`**, where `n` is the
 number of trace vectors with this prefix, one for each Galois orbit. -/
 theorem exists_orbitIndex_eq {p : NewformLabelPrefix} {n : ℕ} (hn : n < #(p.traceVectors N k)) :
     ∃ g : Newform N k, g.labelPrefix = p ∧ g.orbitIndex = n := by
-  rw [← Finset.mem_range, ← Finset.image_card_filter_lt_eq_range, Finset.mem_image] at hn
-  obtain ⟨v, hv, hvn⟩ := hn
-  obtain ⟨g, hg, rfl⟩ := NewformLabelPrefix.mem_traceVectors.mp hv
-  refine ⟨g, hg, ?_⟩
-  rw [orbitIndex_def, hg]
-  convert hvn
+  obtain ⟨g, hg, hv⟩ :=
+    NewformLabelPrefix.mem_traceVectors.mp ((p.traceVectors N k).orderIsoOfFin rfl ⟨n, hn⟩).property
+  -- the trace vector of `g`, as an element of the trace vectors with prefix `p`, is the `n`-th one
+  have hv' : (⟨g.traceVector, NewformLabelPrefix.mem_traceVectors.mpr ⟨g, hg, rfl⟩⟩ :
+      p.traceVectors N k) = (p.traceVectors N k).orderIsoOfFin rfl ⟨n, hn⟩ :=
+    Subtype.ext hv
+  exact ⟨g, hg, by rw [orbitIndex_eq_of_labelPrefix_eq hg, hv', OrderIso.symm_apply_apply]⟩
 
 /-! ### Labels -/
 
@@ -417,15 +419,14 @@ orbit contains every newform with its label prefix has the label `N.k.a.a`. -/
 theorem label_eq_of_forall_mem_orbit {f : Newform N k} (hχ : f.χ = 1)
     (h : ∀ g : Newform N k, g.labelPrefix = f.labelPrefix → g ∈ MulAction.orbit (ℂ ≃ₐ[ℚ] ℂ) f) :
     f.label = ⟨⟨N, k, 0⟩, 0⟩ := by
-  classical
   refine NewformLabel.ext f.labelPrefix_level f.labelPrefix_weight
     (labelPrefix_charOrbit_eq_zero_iff.mpr hχ) (?_ : f.orbitIndex = 0)
-  -- no trace vector with the prefix of `f` is below that of `f`
-  rw [orbitIndex_def, Finset.card_eq_zero, Finset.filter_eq_empty_iff]
-  intro v hv
-  obtain ⟨g, hg, rfl⟩ := NewformLabelPrefix.mem_traceVectors.mp hv
-  rw [traceVector_eq_traceVector_iff.mpr (h g hg)]
-  exact lt_irrefl _
+  -- the trace vectors with the prefix of `f` are all that of `f`, so there is at most one
+  have hcard : #(f.labelPrefix.traceVectors N k) ≤ 1 := Finset.card_le_one.mpr fun v hv w hw ↦ by
+    obtain ⟨g, hg, rfl⟩ := NewformLabelPrefix.mem_traceVectors.mp hv
+    obtain ⟨g', hg', rfl⟩ := NewformLabelPrefix.mem_traceVectors.mp hw
+    rw [traceVector_eq_traceVector_iff.mpr (h g hg), traceVector_eq_traceVector_iff.mpr (h g' hg')]
+  exact Nat.lt_one_iff.mp (f.orbitIndex_lt_card.trans_le hcard)
 
 /-! ### Checks -/
 
