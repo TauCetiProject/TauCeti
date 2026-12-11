@@ -71,9 +71,7 @@ private theorem finite_setOf_sum_eval_mul_zpow_eq_zero_of_essFiniteType {K ι : 
     (Polynomial.map_eq_zero g).mp (congrFun h i))
   refine (finite_setOf_sum_eval_mul_zpow_eq_zero_of_valuation_eq_one p hw hwinj hfP).subset ?_
   intro m hm
-  have heval (i : ι) : ((P i).map g).eval (m : L) = g ((P i).eval (m : K)) := by
-    rw [← map_intCast g, eval_map_apply]
-  simpa only [Set.mem_ofPred_eq, heval, hwval, map_sum, map_mul, map_zpow₀, map_zero]
+  simpa only [Set.mem_ofPred_eq, eval_intCast_map, hwval, map_sum, map_mul, map_zpow₀, map_zero]
     using congrArg g hm
 
 /-- A nontrivial exponential polynomial over a characteristic-zero field has finitely many
@@ -107,7 +105,7 @@ theorem finite_setOf_sum_eval_mul_zpow_eq_zero {K ι : Type*} [Field K] [CharZer
     exact hP (funext fun i ↦ by simpa only [Pi.zero_apply, Polynomial.map_zero] using (hQ i).symm)
   refine (finite_setOf_sum_eval_mul_zpow_eq_zero_of_essFiniteType hinj' hQ0).subset fun m hm ↦ ?_
   have heval (i : ι) : E.subtype ((Q i).eval (m : E)) = (P i).eval (m : K) := by
-    simpa only [hQ, map_intCast] using (eval_map_apply E.subtype (p := Q i) (m : E)).symm
+    rw [← hQ i, eval_intCast_map E.subtype (Q i) m]
   exact E.subtype.injective (by
     simpa only [Set.mem_ofPred_eq, map_sum, map_mul, map_zpow₀, map_zero, heval, hu'val]
       using hm)
