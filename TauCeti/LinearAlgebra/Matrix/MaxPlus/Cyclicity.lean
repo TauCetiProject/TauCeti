@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Matrix.Irreducible.Period
 public import TauCeti.LinearAlgebra.Matrix.MaxPlus.Critical
 import Mathlib.Algebra.Group.Fin.Basic
+import TauCeti.LinearAlgebra.Matrix.Communication
 
 /-!
 # The critical cyclicity of a max-plus matrix
@@ -100,31 +101,6 @@ theorem criticalPattern_apply_pos_iff {i j : n} :
   rw [criticalPattern_apply]
   split_ifs with h <;> simp [h]
 
-/-- The critical arcs are traversed in both directions by walks of critical arcs: the rest of a
-critical closed walk through `i → j` leads back from `j` to `i`. -/
-private theorem IsCriticalArc.reflTransGen_rev {i j : n} (h : A.IsCriticalArc i j) :
-    ReflTransGen A.IsCriticalArc j i := by
-  obtain ⟨k, c, hc, t, rfl, rfl⟩ := isCriticalArc_iff.mp h
-  -- The walk `c (t + 1) → c (t + 2) → ⋯ → c (t + 1 + k) = c t` follows `c`.
-  have hwalk (s : Fin (k + 1)) : ReflTransGen A.IsCriticalArc (c (t + 1)) (c (t + 1 + s)) := by
-    induction s using Fin.induction with
-    | zero => simpa using ReflTransGen.refl
-    | succ s ih =>
-      exact ih.tail (isCriticalArc_iff.mpr
-        ⟨k, c, hc, t + 1 + s.castSucc, rfl, by rw [add_assoc, Fin.coeSucc_eq_succ]⟩)
-  simpa [add_assoc, add_comm (1 : Fin (k + 1)), Fin.last_add_one] using hwalk (Fin.last k)
-
-/-- Two nodes are joined by a walk of critical arcs in one direction exactly when they are joined
-in the other direction. -/
-theorem reflTransGen_isCriticalArc_comm {i j : n} :
-    ReflTransGen A.IsCriticalArc i j ↔ ReflTransGen A.IsCriticalArc j i := by
-  suffices h : ∀ {i j : n}, ReflTransGen A.IsCriticalArc i j → ReflTransGen A.IsCriticalArc j i
-    from ⟨h, h⟩
-  intro i j hij
-  induction hij with
-  | refl => exact .refl
-  | tail _ hmj ih => exact hmj.reflTransGen_rev.trans ih
-
 variable [Fintype n] [DecidableEq n]
 
 /-- The entry `(i, j)` of the `k`-th power of the critical pattern is positive if and only if some
@@ -158,13 +134,10 @@ theorem period_criticalPattern_eq_of_reflTransGen {i j : n}
     (h : ReflTransGen A.IsCriticalArc i j) :
     (criticalPattern A).period i = (criticalPattern A).period j := by
   have hpos {i j : n} (h : ReflTransGen A.IsCriticalArc i j) :
-      ∃ k, 0 < (criticalPattern A ^ k) i j := by
-    induction h with
-    | refl => exact ⟨0, by simp⟩
-    | tail _ hmj ih =>
-      obtain ⟨k, hk⟩ := ih
-      exact ⟨k + 1, pow_add_apply_pos (criticalPattern_apply_nonneg A) hk
-        (by rwa [pow_one, criticalPattern_apply_pos_iff])⟩
+      ∃ k, 0 < (criticalPattern A ^ k) i j :=
+    (leadsTo_iff_exists_pow_apply_pos (criticalPattern_apply_nonneg A)).mp
+      (leadsTo_iff_reflTransGen_pos.mpr
+        (ReflTransGen.mono (fun _ _ ↦ criticalPattern_apply_pos_iff.mpr) _ _ h))
   obtain ⟨a, ha⟩ := hpos h
   obtain ⟨b, hb⟩ := hpos (reflTransGen_isCriticalArc_comm.mp h)
   exact period_eq_period_of_pow_pos (criticalPattern_apply_nonneg A) ha hb
@@ -268,7 +241,8 @@ private theorem period_criticalPattern_dvd_of_eventually (h0 : IsGreatest A.cycl
     induction r with
     | zero => simp
     | succ r ih =>
-      rw [Nat.succ_mul, ← add_assoc, hN _ (by lia), ih, add_assoc, ← WithBot.coe_add, ← add_nsmul]
+      rw [Nat.succ_mul, ← add_assoc, hN _ (by lia), ih]
+      simp [add_assoc, add_mul]
   obtain ⟨M, hM⟩ := eventually_atTop.mp (eventually_mpPow_period_mul_apply_self_eq_zero h0 hi)
   set m := max M N
   have hmN : N ≤ ρ * m := (le_max_right M N).trans (Nat.le_mul_of_pos_left m hρ)
@@ -276,9 +250,8 @@ private theorem period_criticalPattern_dvd_of_eventually (h0 : IsGreatest A.cycl
   -- Comparing the diagonal entries at the lengths `ρ * m` and `ρ * (m + p)` gives `μ = 0`.
   have hμ : μ = 0 := by
     have h1 := hiter (ρ * m) hmN ρ
-    rw [show ρ * m + ρ * p = ρ * (m + p) by ring, hM (m + p) (by lia), hm0, zero_add,
-      eq_comm, WithBot.coe_eq_zero, nsmul_eq_mul, mul_eq_zero] at h1
-    exact h1.resolve_left (Nat.cast_ne_zero.mpr (Nat.mul_pos hρ hp).ne')
+    rw [← mul_add, hM (m + p) (by lia), hm0] at h1
+    simpa [hρ.ne', hp.ne'] using h1
   -- A closed walk at `i` of length `ρ * m + p` and weight `0` is critical.
   obtain ⟨K, hK⟩ := Nat.exists_eq_add_one.mpr (Nat.add_pos_right (ρ * m) hp)
   have hw : mpPow A (K + 1) i i = 0 := by
@@ -310,7 +283,6 @@ theorem criticalCyclicity_dvd {p : ℕ} {μ : R}
   rw [mpPow_map_add, mpPow_map_add, map_apply, map_apply, hk, map_apply]
   simp only [← WithBot.coe_nsmul, add_assoc, ← WithBot.coe_add]
   congr 2
-  rw [add_nsmul, nsmul_sub, sub_eq_add_neg, ← smul_neg]
-  exact add_left_comm _ _ _
+  module
 
 end Matrix
