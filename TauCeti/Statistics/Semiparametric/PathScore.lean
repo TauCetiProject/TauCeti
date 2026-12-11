@@ -58,6 +58,8 @@ measures are probability measures when `P` is one and `∫ g dP = 0`.
 
 * `MeasureTheory.Measure.HasPathScore.hasDerivWithinAt_toLp_sqrt`: the square-root densities are
   right differentiable at `0` in `L²(ν)`, with derivative `(g √q_0) / 2`.
+* `MeasureTheory.Measure.HasPathScore.tendsto_eLpNorm_sqrt_sub`: along finite measures, the
+  square-root densities are right continuous at `0` in `L²(ν)`.
 * `MeasureTheory.Measure.HasPathScore.memLp`,
   `MeasureTheory.Measure.HasPathScore.integral_eq_zero`: a path score is in `L²(Q 0)` and,
   along probability measures, has mean zero.
@@ -100,6 +102,18 @@ theorem pathRemainder_apply (ν : Measure X) (Q : ℝ → Measure X) (g : X → 
       - t / 2 * g x * √((Q 0).rnDeriv ν x).toReal := by
   simp only [pathRemainder]
 
+/-- For `t ≠ 0`, the product `g √q_0` is recovered from the increment `√q_t - √q_0` and the
+remainder at `t`. -/
+private theorem mul_sqrt_eq_smul_sub_pathRemainder (ν : Measure X) (Q : ℝ → Measure X)
+    (g : X → ℝ) (ht : t ≠ 0) :
+    (fun x ↦ g x * √((Q 0).rnDeriv ν x).toReal) = (2 / t) •
+      ((fun x ↦ √((Q t).rnDeriv ν x).toReal - √((Q 0).rnDeriv ν x).toReal) -
+        pathRemainder ν Q g t) := by
+  funext x
+  simp only [Pi.smul_apply, Pi.sub_apply, smul_eq_mul, pathRemainder_apply]
+  field_simp
+  ring
+
 /-- The path `t ↦ Q t` of measures is *differentiable in quadratic mean from the right at `0`
 with score `g`*, relative to a reference measure `ν` dominating every `Q t`: with `q_t` the real
 Radon–Nikodym derivative of `Q t` with respect to `ν`,
@@ -126,22 +140,24 @@ theorem hasPathScore_const (hP : P ≪ ν) : HasPathScore ν (fun _ ↦ P) 0 whe
 
 namespace HasPathScore
 
+/-- Along a path with a path score, the remainder at `t` is square integrable for all small
+`t > 0`. -/
+theorem eventually_memLp_pathRemainder (h : HasPathScore ν Q g) :
+    ∀ᶠ t in 𝓝[>] 0, MemLp (pathRemainder ν Q g t) 2 ν := by
+  filter_upwards [h.tendsto.eventually (gt_mem_nhds zero_lt_one), self_mem_nhdsWithin]
+    with t ht ht0
+  refine lt_top_iff_ne_top.mpr fun htop ↦ ?_
+  rw [htop, ENNReal.mul_top (by simpa using ht0)] at ht
+  exact absurd ht (by simp)
+
 /-- The product `g √q_0` of a path score with the square-root density of `Q 0` is square
 integrable with respect to the reference measure. -/
 theorem memLp_mul_sqrt [∀ t, IsFiniteMeasure (Q t)] (h : HasPathScore ν Q g) :
     MemLp (fun x ↦ g x * √((Q 0).rnDeriv ν x).toReal) 2 ν := by
-  obtain ⟨t, ht, ht0⟩ := ((h.tendsto.eventually (gt_mem_nhds zero_lt_one)).and
-    self_mem_nhdsWithin).exists
-  have hR : MemLp (pathRemainder ν Q g t) 2 ν := by
-    refine lt_top_iff_ne_top.mpr fun htop ↦ ?_
-    rw [htop, ENNReal.mul_top (by simpa using ht0)] at ht
-    exact absurd ht (by simp)
-  have := (((memLp_two_sqrt_toReal_rnDeriv (Q t) ν).sub
-    (memLp_two_sqrt_toReal_rnDeriv (Q 0) ν)).sub hR).const_mul (2 / t)
-  convert this using 2 with x
-  simp only [Pi.sub_apply, pathRemainder_apply]
-  field_simp
-  ring
+  obtain ⟨t, hR, ht0⟩ := (h.eventually_memLp_pathRemainder.and self_mem_nhdsWithin).exists
+  rw [mul_sqrt_eq_smul_sub_pathRemainder ν Q g (ne_of_gt ht0)]
+  exact (((memLp_two_sqrt_toReal_rnDeriv (Q t) ν).sub
+    (memLp_two_sqrt_toReal_rnDeriv (Q 0) ν)).sub hR).const_smul _
 
 /-- **Differentiability of the square-root density in `L²`.** Along a path with score `g`, the
 square-root densities `t ↦ √q_t`, as elements of `L²(ν)`, have right derivative `(g √q_0) / 2`
@@ -266,6 +282,38 @@ theorem ae_eq [SigmaFinite ν] [SigmaFinite (Q 0)] (h : HasPathScore ν Q g)
   filter_upwards [(h.absolutelyContinuous 0).ae_le hD0,
     toReal_rnDeriv_pos (h.absolutelyContinuous 0)] with x hx hpos
   exact sub_eq_zero.mp ((mul_eq_zero.mp hx).resolve_right (Real.sqrt_pos.mpr hpos).ne')
+
+/-- Along a path with a path score, the product `g √q_0` is almost everywhere strongly
+measurable with respect to the reference measure. No measurability of `g` and no finiteness of
+the measures `Q t` is assumed. -/
+theorem aestronglyMeasurable_mul_sqrt (h : HasPathScore ν Q g) :
+    AEStronglyMeasurable (fun x ↦ g x * √((Q 0).rnDeriv ν x).toReal) ν := by
+  obtain ⟨s, hR, hs0⟩ := (h.eventually_memLp_pathRemainder.and self_mem_nhdsWithin).exists
+  rw [mul_sqrt_eq_smul_sub_pathRemainder ν Q g (ne_of_gt hs0)]
+  exact ((((Q s).measurable_rnDeriv ν).ennreal_toReal.sqrt.sub
+    ((Q 0).measurable_rnDeriv ν).ennreal_toReal.sqrt).aestronglyMeasurable.sub
+      hR.aestronglyMeasurable).const_smul _
+
+/-- Along a path with a path score, every remainder `√q_t - √q_0 - (t / 2) g √q_0` is almost
+everywhere strongly measurable with respect to the reference measure. No measurability of `g`
+and no finiteness of the measures `Q t` is assumed. -/
+theorem aestronglyMeasurable_pathRemainder (h : HasPathScore ν Q g) :
+    AEStronglyMeasurable (pathRemainder ν Q g t) ν := by
+  have hs (s : ℝ) : Measurable fun x ↦ √((Q s).rnDeriv ν x).toReal :=
+    ((Q s).measurable_rnDeriv ν).ennreal_toReal.sqrt
+  refine (((hs t).sub (hs 0)).aestronglyMeasurable.sub
+    (h.aestronglyMeasurable_mul_sqrt.const_mul (t / 2))).congr (ae_of_all _ fun x ↦ ?_)
+  simp only [Pi.sub_apply, pathRemainder_apply, mul_assoc]
+
+/-- **Continuity of the square-root density in `L²`.** Along a path of finite measures with a
+path score, `‖√q_t - √q_0‖_{L²(ν)} → 0` as `t ↓ 0`. -/
+theorem tendsto_eLpNorm_sqrt_sub [∀ t, IsFiniteMeasure (Q t)] (h : HasPathScore ν Q g) :
+    Tendsto (fun t ↦ eLpNorm (fun x ↦ √((Q t).rnDeriv ν x).toReal
+      - √((Q 0).rnDeriv ν x).toReal) 2 ν) (𝓝[>] 0) (𝓝 0) := by
+  -- Right differentiability of `t ↦ √q_t` in `L²(ν)` gives right continuity at `0`.
+  have hc := ((h.hasDerivWithinAt_toLp_sqrt.continuousWithinAt).mono Ioi_subset_Ici_self).tendsto
+  rw [tendsto_iff_edist_tendsto_0] at hc
+  simpa only [Lp.edist_toLp_toLp, Pi.sub_def] using hc
 
 end HasPathScore
 
