@@ -98,8 +98,32 @@ private theorem norm_charFun_map_sub_const {X : Ω → ℝ} (hX : AEMeasurable X
     congr 1 with ω
   rw [h, charFun_map_add_const, norm_mul, Complex.norm_exp_ofReal_mul_I, mul_one]
 
-/-- If `‖f‖^ν` is integrable on `ℝ` and `‖f‖ ≤ 1`... the exponent is positive, since the
-constant `1` is not integrable. -/
+/-- The characteristic function `χ` of `X - m` is continuous with `‖χ‖ ≤ 1`, and `‖χ‖^ν` is
+integrable when `‖φ‖^ν` is, for the characteristic function `φ` of `X`. -/
+private theorem charFun_map_sub_const_props [IsProbabilityMeasure P] {X : Ω → ℝ}
+    (hX : AEMeasurable X P) {ν : ℕ} (hν : Integrable fun t ↦ ‖charFun (P.map X) t‖ ^ ν)
+    (m : ℝ) :
+    Continuous (charFun (P.map fun ω ↦ X ω - m)) ∧
+      (∀ t, ‖charFun (P.map fun ω ↦ X ω - m) t‖ ≤ 1) ∧
+      Integrable fun t ↦ ‖charFun (P.map fun ω ↦ X ω - m) t‖ ^ ν :=
+  ⟨TauCeti.continuous_charFun_of_opensMeasurableSpace,
+    fun t ↦ (norm_charFun_map_sub_const hX m t).trans_le (norm_charFun_le_one t),
+    hν.congr (.of_forall fun t ↦ by simp only [norm_charFun_map_sub_const hX])⟩
+
+/-- With an infinite second moment, for every `M` there is `δ > 0` with
+`M t² ≤ 1 - ‖φ t‖²` for `|t| < δ`. -/
+private theorem exists_mul_sq_le_one_sub_norm_charFun_sq {μ : Measure ℝ}
+    [IsProbabilityMeasure μ] (hμ : ¬MemLp id 2 μ) (M : ℝ) :
+    ∃ δ > 0, ∀ t, |t| < δ → M * t ^ 2 ≤ 1 - ‖charFun μ t‖ ^ 2 := by
+  obtain ⟨δ, hδ, h⟩ := Metric.eventually_nhds_iff.1 (eventually_nhdsWithin_iff.1
+    ((tendsto_one_sub_norm_charFun_sq_div_sq_atTop hμ).eventually (eventually_ge_atTop M)))
+  refine ⟨δ, hδ, fun t ht ↦ ?_⟩
+  rcases eq_or_ne t 0 with rfl | ht₀
+  · simp
+  · exact (le_div_iff₀ (by positivity)).1 (h (by simpa using ht) ht₀)
+
+/-- If `‖f‖^ν` is integrable on `ℝ`, then `ν` is positive: the constant `1` is not
+integrable. -/
 private theorem pos_of_integrable_norm_pow {f : ℝ → ℂ} {ν : ℕ}
     (hν : Integrable fun t ↦ ‖f t‖ ^ ν) : 0 < ν := by
   refine Nat.pos_of_ne_zero fun h ↦ ?_
@@ -130,14 +154,10 @@ theorem localLimit_density_eq_withDensity [IsProbabilityMeasure P] (X : ℕ → 
     P.map (fun ω ↦ (√(n : ℝ))⁻¹ * (∑ i ∈ Finset.range n, X i ω - n * m)) =
       volume.withDensity fun x ↦ ENNReal.ofReal (Measure.charFunDensity
         (P.map fun ω ↦ (√(n : ℝ))⁻¹ * (∑ i ∈ Finset.range n, X i ω - n * m)) x) := by
-  have hX0 := (hident 0).aemeasurable_fst
+  obtain ⟨hc, h1, hint⟩ := charFun_map_sub_const_props (hident 0).aemeasurable_fst hν m
   refine Measure.eq_withDensity_charFunDensity ?_
   rw [funext (charFun_map_inv_sqrt_mul_sum_sub hindep hident m n)]
-  refine integrable_pow_comp_div TauCeti.continuous_charFun_of_opensMeasurableSpace
-    (fun v ↦ ?_) (hν.congr (.of_forall fun v ↦ ?_)) hn
-  · rw [norm_charFun_map_sub_const hX0]
-    exact norm_charFun_le_one v
-  · simp only [norm_charFun_map_sub_const hX0]
+  exact integrable_pow_comp_div hc h1 hint hn
 
 /-- **Cramér's condition for the centred summand.** Under the smoothing condition, for every
 `δ > 0` there is `0 < η < 1` with `‖χ v‖ ≤ η` on `δ ≤ |v|`, where `χ` is the characteristic
@@ -168,6 +188,31 @@ private theorem exists_forall_norm_charFun_sub_le [IsProbabilityMeasure P] {X : 
       = (‖charFun (P.map fun ω ↦ X 0 ω - m) v‖ ^ ν) ^ ((ν : ℝ)⁻¹) :=
         (Real.pow_rpow_inv_natCast (norm_nonneg _) hν0.ne').symm
     _ ≤ η₁ ^ ((ν : ℝ)⁻¹) := Real.rpow_le_rpow (by positivity) h1 (by positivity)
+
+/-- Under the smoothing condition the law of `X 0` is not a lattice law. -/
+private theorem not_isLatticeLaw_map [IsProbabilityMeasure P] {X : ℕ → Ω → ℝ}
+    (hindep : iIndepFun X P) (hident : ∀ i, IdentDistrib (X i) (X 0) P P) {ν : ℕ}
+    (hν : Integrable fun t ↦ ‖charFun (P.map (X 0)) t‖ ^ ν) :
+    ¬ (P.map (X 0)).IsLatticeLaw := by
+  rw [Measure.isLatticeLaw_iff_exists_norm_charFun_eq_one]
+  rintro ⟨t, ht, h1⟩
+  obtain ⟨η, -, hη, hfar⟩ := exists_forall_norm_charFun_sub_le hindep hident hν 0 (abs_pos.2 ht)
+  have h := hfar t le_rfl
+  rw [norm_charFun_map_sub_const (hident 0).aemeasurable_fst, h1] at h
+  linarith
+
+/-- The inversion density of `(√n)⁻¹ (X 0 + ⋯ + X (n - 1) - n m)` is at most `(2π)⁻¹ √n ∫ ‖χ‖ⁿ`,
+where `χ` is the characteristic function of `X 0 - m`. -/
+private theorem charFunDensity_map_le {X : ℕ → Ω → ℝ} (hindep : iIndepFun X P)
+    (hident : ∀ i, IdentDistrib (X i) (X 0) P P) (m : ℝ) {n : ℕ} (hn : n ≠ 0) (x : ℝ) :
+    Measure.charFunDensity
+        (P.map fun ω ↦ (√(n : ℝ))⁻¹ * (∑ i ∈ Finset.range n, X i ω - n * m)) x ≤
+      (2 * π)⁻¹ * (√n * ∫ v, ‖charFun (P.map fun ω ↦ X 0 ω - m) v‖ ^ n) := by
+  have hsn : 0 < √(n : ℝ) := Real.sqrt_pos.2 (Nat.cast_pos.2 (Nat.pos_of_ne_zero hn))
+  refine (Measure.charFunDensity_le _ x).trans_eq ?_
+  simp only [charFun_map_inv_sqrt_mul_sum_sub hindep hident, norm_pow]
+  rw [Measure.integral_comp_div (fun v ↦ ‖charFun (P.map fun ω ↦ X 0 ω - m) v‖ ^ n),
+    abs_of_pos hsn, smul_eq_mul]
 
 /-! ### Estimates for the Fourier integrals -/
 
@@ -319,24 +364,12 @@ theorem localLimit_density_of_memLp [IsProbabilityMeasure P] (X : ℕ → Ω →
   set m := P[X 0]
   have hX0 := (hident 0).aemeasurable_fst
   obtain ⟨χ, hχdef⟩ : ∃ χ : ℝ → ℂ, χ = charFun (P.map fun ω ↦ X 0 ω - m) := ⟨_, rfl⟩
-  have hχφ (t : ℝ) : ‖χ t‖ = ‖charFun (P.map (X 0)) t‖ := by
-    rw [hχdef, norm_charFun_map_sub_const hX0]
   have hχn (n : ℕ) (t : ℝ) : charFun (P.map fun ω ↦ (√(n : ℝ))⁻¹ *
       (∑ i ∈ Finset.range n, X i ω - n * m)) t = χ (t / √(n : ℝ)) ^ n := by
     rw [charFun_map_inv_sqrt_mul_sum_sub hindep hident, hχdef]
-  have hχc : Continuous χ := hχdef ▸ TauCeti.continuous_charFun_of_opensMeasurableSpace
-  have hχ1 (t : ℝ) : ‖χ t‖ ≤ 1 := (hχφ t).trans_le (norm_charFun_le_one t)
-  have hνχ : Integrable fun t ↦ ‖χ t‖ ^ ν := hν.congr (.of_forall fun t ↦ by simp only [hχφ])
+  obtain ⟨hχc, hχ1, hνχ⟩ := hχdef ▸ charFun_map_sub_const_props hX0 hν m
   -- The law of `X 0` is not a lattice law, so the variance is positive.
-  have hlat : ¬ (P.map (X 0)).IsLatticeLaw := by
-    rw [Measure.isLatticeLaw_iff_exists_norm_charFun_eq_one]
-    rintro ⟨t, ht, h1⟩
-    obtain ⟨η, -, hη, hfar⟩ :=
-      exists_forall_norm_charFun_sub_le hindep hident hν m (abs_pos.2 ht)
-    have h := hfar t le_rfl
-    rw [norm_charFun_map_sub_const hX0, h1] at h
-    linarith
-  have hV := variance_pos_of_not_isLatticeLaw hX hlat
+  have hV := variance_pos_of_not_isLatticeLaw hX (not_isLatticeLaw_map hindep hident hν)
   have hv : V.toNNReal ≠ 0 := by simpa using hV
   -- `Z = (X 0 - m) / σ` is standardized, and `χ(t) = ψ(σ t)` with `ψ` its characteristic function.
   set Z := fun ω ↦ (X 0 ω - m) / √V
@@ -380,23 +413,15 @@ theorem localLimit_density_of_not_memLp [IsProbabilityMeasure P] (X : ℕ → Ω
   intro ε hε
   have hX0 := (hident 0).aemeasurable_fst
   obtain ⟨χ, hχdef⟩ : ∃ χ : ℝ → ℂ, χ = charFun (P.map fun ω ↦ X 0 ω - m) := ⟨_, rfl⟩
-  have hχφ (t : ℝ) : ‖χ t‖ = ‖charFun (P.map (X 0)) t‖ := by
-    rw [hχdef, norm_charFun_map_sub_const hX0]
-  have hχc : Continuous χ := hχdef ▸ TauCeti.continuous_charFun_of_opensMeasurableSpace
-  have hχ1 (t : ℝ) : ‖χ t‖ ≤ 1 := (hχφ t).trans_le (norm_charFun_le_one t)
-  have hνχ : Integrable fun t ↦ ‖χ t‖ ^ ν := hν.congr (.of_forall fun t ↦ by simp only [hχφ])
+  obtain ⟨hχc, hχ1, hνχ⟩ := hχdef ▸ charFun_map_sub_const_props hX0 hν m
   have hμ : ¬MemLp id 2 (P.map (X 0)) := by
     rwa [memLp_map_measure_iff aestronglyMeasurable_id hX0]
   -- Near `0`, `‖χ t‖ ^ 2 ≤ 1 - M t ^ 2`, for `M` as large as we like.
   set M : ℝ := 2 / (π * ε ^ 2)
-  obtain ⟨δ, hδ, hnear⟩ : ∃ δ > 0, ∀ t, |t| < δ → M * t ^ 2 ≤ 1 - ‖χ t‖ ^ 2 := by
-    obtain ⟨δ, hδ, h⟩ := Metric.eventually_nhds_iff.1 (eventually_nhdsWithin_iff.1
-      ((tendsto_one_sub_norm_charFun_sq_div_sq_atTop hμ).eventually (eventually_ge_atTop M)))
-    refine ⟨δ, hδ, fun t ht ↦ ?_⟩
-    rcases eq_or_ne t 0 with rfl | ht₀
-    · simpa using hχ1 0
-    · rw [hχφ]
-      exact (le_div_iff₀ (by positivity)).1 (h (by simpa using ht) ht₀)
+  obtain ⟨δ, hδ, hnear⟩ := exists_mul_sq_le_one_sub_norm_charFun_sq hμ M
+  have hnear' (t : ℝ) (ht : |t| < δ) : M * t ^ 2 ≤ 1 - ‖χ t‖ ^ 2 := by
+    rw [hχdef, norm_charFun_map_sub_const hX0]
+    exact hnear t ht
   -- Away from `0`, Cramér's condition bounds `‖χ‖` by `η < 1`.
   obtain ⟨η, hη₀, hη, hfar⟩ := exists_forall_norm_charFun_sub_le hindep hident hν m hδ
   set C := ∫ v, ‖χ v‖ ^ ν
@@ -410,27 +435,24 @@ theorem localLimit_density_of_not_memLp [IsProbabilityMeasure P] (X : ℕ → Ω
   filter_upwards [eventually_ge_atTop (max ν 1),
     htail.eventually (ge_mem_nhds (half_pos hε))] with n hn htn x
   have hνn : ν ≤ n := (le_max_left _ _).trans hn
+  have hn0 : n ≠ 0 := Nat.one_le_iff_ne_zero.1 ((le_max_right _ _).trans hn)
   have hn1 : (1 : ℝ) ≤ n := by exact_mod_cast (le_max_right _ _).trans hn
-  have hsn : 0 < √(n : ℝ) := Real.sqrt_pos.2 (by linarith)
   have hs : √(n : ℝ) ≤ n := Real.sqrt_le_self_iff.2 (.inr hn1)
   have hgauss : √(n : ℝ) * √(2 * π / (n * M)) = π * ε := by
     rw [← Real.sqrt_mul (Nat.cast_nonneg _), ← Real.sqrt_sq (by positivity : 0 ≤ π * ε)]
     congr 1
     simp only [M]
     field_simp
-  have hint := integral_norm_pow_le hχc hχ1 (by positivity) hδ.le hη₀.le hnear
-    (fun v hv ↦ hχdef ▸ hfar v hv) hνχ hνn
-    (Nat.one_le_iff_ne_zero.1 ((le_max_right _ _).trans hn))
+  have hint := integral_norm_pow_le hχc hχ1 (by positivity) hδ.le hη₀.le hnear'
+    (fun v hv ↦ hχdef ▸ hfar v hv) hνχ hνn hn0
+  have hle := charFunDensity_map_le hindep hident m hn0 x
+  rw [← hχdef] at hle
   have hmono := mul_le_mul_of_nonneg_left hs
     (mul_nonneg (mul_nonneg (by positivity) (pow_nonneg hη₀.le n)) hK :
       0 ≤ (2 * π)⁻¹ * η ^ n * (2 * δ + (η ^ ν)⁻¹ * C))
   calc Measure.charFunDensity
         (P.map fun ω ↦ (√(n : ℝ))⁻¹ * (∑ i ∈ Finset.range n, X i ω - n * m)) x
-      ≤ (2 * π)⁻¹ * ∫ t, ‖charFun (P.map fun ω ↦ (√(n : ℝ))⁻¹ *
-          (∑ i ∈ Finset.range n, X i ω - n * m)) t‖ := Measure.charFunDensity_le _ x
-    _ = (2 * π)⁻¹ * (√n * ∫ v, ‖χ v‖ ^ n) := by
-        simp only [charFun_map_inv_sqrt_mul_sum_sub hindep hident, ← hχdef, norm_pow]
-        rw [Measure.integral_comp_div (fun v ↦ ‖χ v‖ ^ n), abs_of_pos hsn, smul_eq_mul]
+      ≤ (2 * π)⁻¹ * (√n * ∫ v, ‖χ v‖ ^ n) := hle
     _ ≤ (2 * π)⁻¹ * (√n * (√(2 * π / (n * M)) + 2 * δ * η ^ n + η ^ (n - ν) * C)) := by
         gcongr
     _ = (2 * π)⁻¹ * (√n * √(2 * π / (n * M))) +
