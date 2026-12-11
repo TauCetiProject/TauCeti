@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.MonoidAlgebra.TotalQuotient
 public import TauCeti.RepresentationTheory.BaseChange.Splitting
 public import TauCeti.RepresentationTheory.GroupAlgebra.Split
 public import TauCeti.RingTheory.Semisimple.Schur
@@ -67,7 +68,7 @@ theorem nonempty_splitWedderburn_quotientJacobson_of_finite_of_hasEnoughRootsOfU
       (MonoidAlgebra k G ⧸ Ring.jacobson (MonoidAlgebra k G))) := by
   have hss : IsSemisimpleRing
       (MonoidAlgebra k G ⧸ Ring.jacobson (MonoidAlgebra k G)) :=
-    MonoidAlgebra.isSemisimpleRing_quotientJacobson_baseChange (k := k) (L := k) (G := G)
+    inferInstance
   refine (IsSemisimpleRing.nonempty_splitWedderburnAlgebraPresentation_iff_finrank_end_eq_one
     k _).mpr ?_
   intro S _
@@ -80,16 +81,13 @@ end MonoidAlgebra
 
 namespace MonoidAlgebra
 
-variable {k L G : Type*} [Field k] [PerfectField k] [Field L] [Algebra k L] [IsAlgClosed L]
-  [Monoid G] [Finite G]
-
-include k in
+variable {L G : Type*} [Field L] [IsAlgClosed L] [Monoid G] [Finite G]
 /-- **The radical quotient stays split over an algebraically closed field.**
-Let `k` be a perfect field, `L` an algebraically closed field extension of
-`k`, and `G` a finite monoid. Then the quotient of `L[G]` by its Jacobson
-radical admits a split Wedderburn presentation over `L`. Semisimplicity of
-the quotient is the scalar-extension transport of
-`MonoidAlgebra.isSemisimpleRing_quotientJacobson_baseChange`, and every
+Let `L` be an algebraically closed field and `G` a finite monoid. Then the
+quotient of `L[G]` by its Jacobson radical admits a split Wedderburn
+presentation over `L`. Semisimplicity of the quotient is the general fact
+that the quotient of an Artinian ring by its Jacobson radical is semisimple
+(the group algebra `L[G]` is Artinian because `G` is finite), and every
 simple module over an algebraically closed field has endomorphism ring `L`
 itself, by Schur's lemma over an algebraically closed field
 (`TauCeti.endAlgEquivSelfOfIsSimpleModule`). -/
@@ -98,13 +96,14 @@ theorem nonempty_splitWedderburn_quotientJacobson_baseChange_of_isAlgClosed :
       (MonoidAlgebra L G ⧸ Ring.jacobson (MonoidAlgebra L G))) := by
   have hss : IsSemisimpleRing
       (MonoidAlgebra L G ⧸ Ring.jacobson (MonoidAlgebra L G)) :=
-    MonoidAlgebra.isSemisimpleRing_quotientJacobson_baseChange (k := k) (L := L) (G := G)
+    inferInstance
   refine (IsSemisimpleRing.nonempty_splitWedderburnAlgebraPresentation_iff_finrank_end_eq_one
     L _).mpr ?_
   intro S _
   have hfin : FiniteDimensional L S := inferInstance
   rw [(TauCeti.endAlgEquivSelfOfIsSimpleModule (k := L)
-    (A := MonoidAlgebra L G ⧸ Ring.jacobson (MonoidAlgebra L G)) (S := S)).toLinearEquiv.finrank_eq,
+    (A := MonoidAlgebra L G ⧸ Ring.jacobson (MonoidAlgebra L G))
+      (S := S)).toLinearEquiv.finrank_eq,
     Module.finrank_self]
 
 end MonoidAlgebra
