@@ -7,6 +7,8 @@ module
 
 public import TauCeti.RepresentationTheory.KLR.Filtered
 
+import all TauCeti.RepresentationTheory.KLR.Parameters.Basic
+
 /-!
 # One-parameter deformation of quiver Hecke parameters
 
@@ -46,10 +48,10 @@ def rees : Parameters A k[X] where
   t_symm i j h hz :=
     congrArg (Units.map (Polynomial.C : k →+* k[X]).toMonoidHom) (P.t_symm i j h hz)
   s i j h p q := Polynomial.C (P.s i j h p q) * Polynomial.X ^
-    (2 * (A.symmetrizer i * edgeDegree A i j) -
-      ((p : ℕ) * (2 * A.symmetrizer i) + (q : ℕ) * (2 * A.symmetrizer j)))
+    (coefficientDegree A i j p q)
   s_symm i j h p q := by
-    rw [P.s_symm i j h p q, symmetrizer_mul_edgeDegree A i j, add_comm]
+    rw [P.s_symm i j h p q]
+    simp only [coefficientDegree, symmetrizer_mul_edgeDegree A i j, add_comm]
 
 @[simp]
 theorem rees_t (i j : I) (h : i ≠ j) :
@@ -60,7 +62,8 @@ theorem rees_t (i j : I) (h : i ≠ j) :
 theorem rees_s (i j : I) (h : i ≠ j) (p q) :
     P.rees.s i j h p q = Polynomial.C (P.s i j h p q) * Polynomial.X ^
       (2 * (A.symmetrizer i * edgeDegree A i j) -
-        ((p : ℕ) * (2 * A.symmetrizer i) + (q : ℕ) * (2 * A.symmetrizer j))) := (rfl)
+        ((p : ℕ) * (2 * A.symmetrizer i) + (q : ℕ) * (2 * A.symmetrizer j))) := by
+  simp only [rees, coefficientDegree_eq]
 
 /-- Coefficient specialization commutes with the deformation. -/
 @[simp]
@@ -83,15 +86,6 @@ theorem rees_map_eval_one : P.rees.map (Polynomial.evalRingHom 1) = P := by
   · funext i j h p q
     simp
 
-private theorem rees_exponent (i j : I) (p q : ℕ) :
-    2 * (A.symmetrizer i * edgeDegree A i j) -
-        (p * (2 * A.symmetrizer i) + q * (2 * A.symmetrizer j)) =
-      2 * (A.symmetrizer i * edgeDegree A i j -
-        (p * A.symmetrizer i + q * A.symmetrizer j)) := by
-  rw [Nat.mul_sub_left_distrib]
-  congr 1
-  ring
-
 /-- For filtered parameters, the fibre at zero deletes precisely the terms below the
 leading weight. -/
 @[simp]
@@ -106,7 +100,10 @@ theorem IsFiltered.rees_map_eval_zero {P : Parameters A k} (hP : P.IsFiltered) :
       Polynomial.eval_C, Polynomial.eval_X, homogeneousPart_s]
     by_cases hw : (p : ℕ) * A.symmetrizer i + (q : ℕ) * A.symmetrizer j =
         A.symmetrizer i * edgeDegree A i j
-    · simp [hw, rees_exponent]
+    · rw [← coefficientDegree_eq]
+      simp only [coefficientDegree, mul_comm (A.symmetrizer i) (p : ℕ),
+        mul_comm (A.symmetrizer j) (q : ℕ)]
+      simp [hw]
     · by_cases hs : P.s i j h p q = 0
       · simp [hs, hw]
       · have hb := (P.isFiltered_iff.mp hP) i j h p q hs
@@ -115,7 +112,10 @@ theorem IsFiltered.rees_map_eval_zero {P : Parameters A k} (hP : P.IsFiltered) :
           lt_of_le_of_ne (by simpa only [mul_comm] using hb) hw
         have hd : A.symmetrizer i * edgeDegree A i j -
             ((p : ℕ) * A.symmetrizer i + (q : ℕ) * A.symmetrizer j) ≠ 0 := by omega
-        simp [hw, rees_exponent, hd]
+        rw [← coefficientDegree_eq]
+        simp only [coefficientDegree, mul_comm (A.symmetrizer i) (p : ℕ),
+          mul_comm (A.symmetrizer j) (q : ℕ)]
+        simp [hw, hd]
 
 /-- A homogeneous parameter family has constant deformation coefficients. -/
 @[simp]
@@ -128,7 +128,10 @@ theorem IsHomogeneous.rees_eq_map_C {P : Parameters A k} (hP : P.IsHomogeneous) 
     rw [rees_s, map_s]
     by_cases hw : (p : ℕ) * A.symmetrizer i + (q : ℕ) * A.symmetrizer j =
         A.symmetrizer i * edgeDegree A i j
-    · simp [rees_exponent, hw]
+    · rw [← coefficientDegree_eq]
+      simp only [coefficientDegree, mul_comm (A.symmetrizer i) (p : ℕ),
+        mul_comm (A.symmetrizer j) (q : ℕ)]
+      simp [hw]
     · simp [hP.s_eq_zero i j h p q hw]
 
 /-- The deformation preserves the filteredness condition, even before assigning a grading
@@ -161,8 +164,9 @@ theorem Q_rees (i j : I) :
   · congr 1
     · conv_rhs => rw [C_mul_X_pow_eq_monomial, weightHomogenization_monomial]
       simp only [Finsupp.weight_single, Matrix.cons_val_zero, smul_eq_mul]
-      have hd := rees_exponent (A := A) i j (edgeDegree A i j) 0
-      simp only [zero_mul, add_zero, mul_comm (edgeDegree A i j) (A.symmetrizer i), Nat.sub_self,
+      have hd := (coefficientDegree_eq A i j (edgeDegree A i j) 0).symm
+      simp only [coefficientDegree] at hd
+      simp only [zero_mul, add_zero, Nat.sub_self,
         mul_zero] at hd
       simp [hd, ← map_pow, ← map_mul, C_mul_X_pow_eq_monomial]
     · apply Finset.sum_congr rfl
@@ -204,7 +208,9 @@ private theorem rees_braid_term (i j : I) (he : 0 < edgeDegree A i j)
       2 * (A.symmetrizer i * (edgeDegree A i j - 1)) -
         (q * (2 * A.symmetrizer j) +
           (a * (2 * A.symmetrizer i) + (p - 1 - a) * (2 * A.symmetrizer i))) := by
-    rw [rees_exponent]
+    rw [← coefficientDegree_eq]
+    unfold coefficientDegree
+    rw [mul_comm (A.symmetrizer i) p, mul_comm (A.symmetrizer j) q]
     have hp : p - 1 - a + a + 1 = p := by omega
     have hd : edgeDegree A i j - 1 + 1 = edgeDegree A i j := by omega
     have hw : q * (2 * A.symmetrizer j) +
@@ -246,8 +252,9 @@ theorem braidPolynomial_rees (i j : I) :
     have ha' := Finset.mem_range.mp ha
     have ht := rees_braid_term (A := A) i j he (edgeDegree A i j) 0 a ha'
       (P.t i j h : k)
-    have hd := rees_exponent (A := A) i j (edgeDegree A i j) 0
-    simp only [zero_mul, add_zero, mul_comm (edgeDegree A i j) (A.symmetrizer i), Nat.sub_self,
+    have hd := (coefficientDegree_eq A i j (edgeDegree A i j) 0).symm
+    simp only [coefficientDegree] at hd
+    simp only [zero_mul, add_zero, Nat.sub_self,
       mul_zero] at hd
     simpa only [zero_mul, add_zero, hd, pow_zero, mul_one, rees_t, Units.coe_map,
       RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass] using ht

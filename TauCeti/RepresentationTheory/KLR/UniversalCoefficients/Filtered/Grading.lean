@@ -5,11 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.KLR.Parameters.Universal.Filtered
-public import TauCeti.Algebra.Module.GradedModule.Internal
+public import TauCeti.RepresentationTheory.KLR.UniversalCoefficients.Filtered.Basic
 public import TauCeti.Algebra.MonoidAlgebra.Grading
 public import Mathlib.RingTheory.MvPolynomial.WeightedHomogeneous
 
+import TauCeti.Algebra.DirectSum.Internal
+import TauCeti.Data.Finsupp.Weight
 import TauCeti.Algebra.MonoidAlgebra.Basic
 
 import all TauCeti.RepresentationTheory.KLR.UniversalCoefficients.Basic
@@ -23,7 +24,9 @@ degree zero and a lower parameter has twice its missing symmetrizer weight. All 
 nonnegative. Thus coefficients, rather than only dots and crossings, can supply the degree
 needed to make the universal quiver Hecke relations homogeneous.
 
-The grading is transported from the monomial grading of an integer monoid algebra. Its
+`AddMonoidAlgebra.gradeBy` supplies the monomial grading of an integer monoid algebra.
+`AddMonoidAlgebra.curryAlgEquiv` identifies it with the coefficient ring, and
+`DirectSum.IsInternal.map_linearEquiv` transports its internal direct sum. Its
 membership criterion and the degrees of the universal parameters make it usable without
 unfolding the transport. No finiteness assumption on the colour set is needed.
 
@@ -41,32 +44,6 @@ noncomputable section
 namespace TauCeti.KLR
 
 variable {I : Type*} {A : SymmetrizableDatum I}
-
-namespace LowerIndex
-
-/-- Twice the missing symmetrizer weight of a lower parameter. For filtered indices the
-subtraction is exact; on unrestricted indices above the weight bound it is truncated. -/
-def coefficientDegree (a : LowerIndex A) : ℕ :=
-  Quotient.lift (fun b : LowerSlot A =>
-    2 * (A.symmetrizer b.left * edgeDegree A b.left b.right -
-      (A.symmetrizer b.left * (b.leftPower : ℕ) +
-        A.symmetrizer b.right * (b.rightPower : ℕ)))) (by
-    intro a b h
-    rcases h with rfl | rfl
-    · rfl
-    · simp only [LowerSlot.swap_left, LowerSlot.swap_right, LowerSlot.swap_leftPower,
-        LowerSlot.swap_rightPower]
-      rw [symmetrizer_mul_edgeDegree A a.right a.left, add_comm]) a
-
-/-- The degree formula on an oriented lower-coefficient position. -/
-@[simp]
-theorem coefficientDegree_lowerIndex (a : LowerSlot A) :
-    (lowerIndex A a).coefficientDegree =
-      2 * (A.symmetrizer a.left * edgeDegree A a.left a.right -
-        (A.symmetrizer a.left * (a.leftPower : ℕ) +
-          A.symmetrizer a.right * (a.rightPower : ℕ))) := (rfl)
-
-end LowerIndex
 
 namespace FilteredCoefficients
 
@@ -89,12 +66,12 @@ theorem monomialDegree_apply (u : LeadingIndex A →₀ ℤ)
 theorem monomialDegree_nonneg
     (m : (LeadingIndex A →₀ ℤ) × (FilteredLowerIndex A →₀ ℕ)) :
     0 ≤ monomialDegree A m := by
-  simp only [monomialDegree, AddMonoidHom.coe_comp, Function.comp_apply,
-    AddMonoidHom.coe_snd, Finsupp.weight_apply]
-  exact Finset.sum_nonneg fun a _ => nsmul_nonneg (Int.natCast_nonneg _) _
+  rcases m with ⟨u, v⟩
+  rw [monomialDegree_apply]
+  exact Finsupp.weight_nonneg (fun _ => Int.natCast_nonneg _) v
 
 /-- Homogeneous pieces of the universal filtered ring, with degrees on its lower variables
-given by their missing symmetrizer weights. -/
+given by twice their missing symmetrizer weights. -/
 def grading (d : ℤ) : Submodule ℤ (FilteredCoefficients A) :=
   (AddMonoidAlgebra.gradeBy ℤ (monomialDegree A) d).map
     (AddMonoidAlgebra.curryAlgEquiv ℤ).toLinearMap
@@ -110,7 +87,8 @@ theorem mem_grading_iff (d : ℤ) (x : FilteredCoefficients A) :
     x ∈ grading A d ↔ ∀ m ∈ ((AddMonoidAlgebra.curryAlgEquiv ℤ).symm x).coeff.support,
       monomialDegree A m = d := by
   rw [grading, Submodule.mem_map_equiv, AddMonoidAlgebra.mem_gradeBy_iff]
-  rfl
+  simp only [Set.subset_def, Finset.mem_coe, Set.mem_preimage, Set.mem_singleton_iff,
+    AlgEquiv.coe_symm_toLinearEquiv]
 
 /-- Homogeneity can be checked separately on the polynomial coefficient of every leading
 Laurent monomial. -/
@@ -119,15 +97,16 @@ theorem mem_grading_iff_coeff (d : ℤ) (x : FilteredCoefficients A) :
     x ∈ grading A d ↔ ∀ u, MvPolynomial.IsWeightedHomogeneous
       (fun a : FilteredLowerIndex A => (a.val.coefficientDegree : ℤ)) (x.coeff u) d := by
   rw [mem_grading_iff]
+  unfold MvPolynomial.IsWeightedHomogeneous
   constructor
   · intro hx u v hv
     have hm : (u, v) ∈ ((AddMonoidAlgebra.curryAlgEquiv ℤ).symm x).coeff.support := by
       simpa only [Finsupp.mem_support_iff, AddMonoidAlgebra.coeff_curryAlgEquiv_symm] using hv
-    exact hx (u, v) hm
+    simpa only [monomialDegree_apply] using hx (u, v) hm
   · intro hx ⟨u, v⟩ hm
     have hv : (x.coeff u).coeff v ≠ 0 := by
       simpa only [Finsupp.mem_support_iff, AddMonoidAlgebra.coeff_curryAlgEquiv_symm] using hm
-    exact hx u hv
+    simpa only [monomialDegree_apply] using hx u hv
 
 instance : SetLike.GradedMonoid (grading A) where
   one_mem := by
@@ -140,31 +119,38 @@ instance : SetLike.GradedMonoid (grading A) where
 /-- The coefficient degree gives an actual direct-sum grading, not just a multiplicative
 family of submodules. -/
 instance : GradedAlgebra (grading A) := by
-  let G := (InternalGrading.ofDecomposition
-    (AddMonoidAlgebra.gradeBy ℤ (monomialDegree A))).map
-      (AddMonoidAlgebra.curryAlgEquiv ℤ).toLinearEquiv
-  have hG : G.piece = grading A := by
-    funext d
-    rw [InternalGrading.map_piece, InternalGrading.ofDecomposition_piece]
-    rw [grading_def]
-  exact (hG ▸ G.isInternal).gradedAlgebra
+  have h := (AddMonoidAlgebra.gradeBy.isInternal (R := ℤ) (monomialDegree A)).map_linearEquiv
+    (AddMonoidAlgebra.curryAlgEquiv ℤ).toLinearEquiv
+  rw [← grading_def] at h
+  exact h.gradedAlgebra
 
 /-- A Laurent monomial times a lower-parameter monomial has the sum of the degrees of its
-lower variables. -/
+lower variables, each multiplied by its exponent. -/
 theorem single_monomial_mem_grading (u : LeadingIndex A →₀ ℤ)
     (v : FilteredLowerIndex A →₀ ℕ) (z : ℤ) :
     AddMonoidAlgebra.single u (MvPolynomial.monomial v z) ∈
       grading A (Finsupp.weight (fun a : FilteredLowerIndex A =>
         (a.val.coefficientDegree : ℤ)) v) := by
   exact ⟨AddMonoidAlgebra.single (u, v) z,
-    AddMonoidAlgebra.single_mem_gradeBy (monomialDegree A) (u, v) z,
+    by
+      -- The mapped-submodule witness is stated using set membership; expose its submodule.
+      change AddMonoidAlgebra.single (u, v) z ∈
+        AddMonoidAlgebra.gradeBy ℤ (monomialDegree A) _
+      rw [← monomialDegree_apply A u v]
+      exact AddMonoidAlgebra.single_mem_gradeBy (monomialDegree A) (u, v) z,
     AddMonoidAlgebra.curryAlgEquiv_single (R := ℤ) u v z⟩
 
 /-- Leading units have degree zero. -/
 theorem unit_mem_grading (a : LeadingIndex A) :
     (unit A a : FilteredCoefficients A) ∈ grading A 0 := by
-  simpa [unit, project, UniversalCoefficients.coe_unit] using
+  simpa [coe_unit] using
     single_monomial_mem_grading A (Finsupp.single a 1) 0 1
+
+/-- Inverses of leading units have degree zero. -/
+theorem unit_inv_mem_grading (a : LeadingIndex A) :
+    (↑((unit A a)⁻¹) : FilteredCoefficients A) ∈ grading A 0 := by
+  simpa [coe_unit_inv] using
+    single_monomial_mem_grading A (Finsupp.single a (-1)) 0 1
 
 /-- Lower parameters have twice their missing weight as degree. -/
 theorem lowerVar_mem_grading (a : FilteredLowerIndex A) :
@@ -180,33 +166,5 @@ theorem grading_eq_bot_of_neg {d : ℤ} (hd : d < 0) : grading A d = ⊥ := by
   simp [grading, h]
 
 end FilteredCoefficients
-
-namespace Parameters
-
-/-- The leading parameters of the universal filtered family have degree zero. -/
-theorem universalFiltered_t_mem_grading (i j : I) (h : i ≠ j) :
-    ((universalFiltered A).t i j h : FilteredCoefficients A) ∈
-      FilteredCoefficients.grading A 0 := by
-  rw [universalFiltered_t]
-  exact FilteredCoefficients.unit_mem_grading A _
-
-/-- The lower parameters have precisely the degrees required to make every term of the
-quadratic relation polynomial have its Cartan degree. Parameters above the filtered bound
-are zero, so the formula also holds there. -/
-theorem universalFiltered_s_mem_grading (i j : I) (h : i ≠ j)
-    (p : Fin (edgeDegree A i j)) (q : Fin (edgeDegree A j i)) :
-    (universalFiltered A).s i j h p q ∈ FilteredCoefficients.grading A
-      (2 * ((A.symmetrizer i * edgeDegree A i j : ℕ) : ℤ) -
-        2 * ((A.symmetrizer i * (p : ℕ) + A.symmetrizer j * (q : ℕ) : ℕ) : ℤ)) := by
-  classical
-  rw [universalFiltered_s]
-  split_ifs with hw
-  · convert FilteredCoefficients.lowerVar_mem_grading A _ using 1
-    simp only [LowerIndex.coefficientDegree_lowerIndex, Fin.val_cast, Nat.cast_mul,
-      Nat.cast_ofNat, Nat.cast_sub hw]
-    ring_nf
-  · exact Submodule.zero_mem _
-
-end Parameters
 
 end TauCeti.KLR

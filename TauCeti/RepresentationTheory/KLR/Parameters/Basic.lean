@@ -82,6 +82,22 @@ theorem symmetrizer_mul_edgeDegree (A : SymmetrizableDatum I) (i j : I) :
     simpa only [hi, hj, mul_neg] using congrArg Neg.neg hs
   exact_mod_cast he
 
+/-- Twice the missing symmetrizer weight of an oriented coefficient position. Subtraction
+is truncated for positions above the filtered weight bound. -/
+def coefficientDegree (A : SymmetrizableDatum I) (i j : I) (p q : ℕ) : ℕ :=
+  2 * (A.symmetrizer i * edgeDegree A i j -
+    (A.symmetrizer i * p + A.symmetrizer j * q))
+
+/-- The missing degree is also the difference of the doubled weights. -/
+theorem coefficientDegree_eq (A : SymmetrizableDatum I) (i j : I) (p q : ℕ) :
+    coefficientDegree A i j p q =
+      2 * (A.symmetrizer i * edgeDegree A i j) -
+        (p * (2 * A.symmetrizer i) + q * (2 * A.symmetrizer j)) := by
+  unfold coefficientDegree
+  rw [Nat.mul_sub_left_distrib]
+  congr 1
+  ring
+
 /-- Ungraded Rouquier-style parameters for a fixed Cartan datum: off-diagonal units and bounded
 lower coefficients, symmetric under simultaneous exchange of colours and exponents.
 No homogeneity condition is imposed on the lower coefficients. -/
