@@ -7,10 +7,7 @@ module
 
 public import Mathlib.Probability.Martingale.Basic
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.CondJensen
-import Mathlib.MeasureTheory.Function.ConditionalExpectation.Real
-import Mathlib.Probability.Process.HittingTime
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
-import TauCeti.Probability.Martingale.Basic
 import TauCeti.Probability.Martingale.Difference.Series
 import TauCeti.Probability.Martingale.MaximalInequality.Basic
 import TauCeti.Probability.Martingale.StoppingNorm
