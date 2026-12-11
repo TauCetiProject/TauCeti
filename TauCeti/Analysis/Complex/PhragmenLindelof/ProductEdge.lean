@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Complex.PhragmenLindelof
 import TauCeti.Analysis.Complex.VerticalStrip.Basic
 import TauCeti.Analysis.Complex.VerticalStrip.Log
-import TauCeti.Analysis.Convex.Midpoint
+import TauCeti.Analysis.Convex.Midpoint.Basic
 
 /-!
 # The Phragmén–Lindelöf principle with products of powers on the edges
