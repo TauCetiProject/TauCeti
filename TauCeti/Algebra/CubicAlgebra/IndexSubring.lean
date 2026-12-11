@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Field.ZMod
 public import Mathlib.GroupTheory.Index
 public import TauCeti.Algebra.CubicAlgebra.Basic
-public import TauCeti.Algebra.Polynomial.Cubic.ProjectiveZeros
+public import TauCeti.Algebra.Polynomial.Cubic.ProjectiveZeros.Basic
 import Mathlib.FieldTheory.Finiteness
 import TauCeti.Algebra.Algebra.Subalgebra.ZMod
 import TauCeti.Algebra.CubicAlgebra.IndexForm
