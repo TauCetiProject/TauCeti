@@ -37,10 +37,12 @@ further checks, over `𝔽₂`, `𝔽₃` and `ℚ`, are in
 ## Main definitions
 
 * `TauCeti.lectureBoundary A`: the lecture boundary `λ`, `[x] ↦ (1 - x) ⊗ x`.
-* `TauCeti.lectureKernel A`: the full-tensor lecture kernel `B_raw(A)`, the kernel of `λ`.
+* `TauCeti.lectureKernel A`: the full-tensor lecture kernel `B_raw(A)`, the kernel of `λ`
+  (`TauCeti.lectureKernel_def`).
 * `TauCeti.lectureKernel.map f`: the map of lecture kernels induced by a ring homomorphism.
 * `TauCeti.lectureKernel.toBlochGroup A`: the map `μ : B_raw(A) → B(A)` induced by `q`.
-* `TauCeti.lectureKernel.relations A`: the subgroup `K_raw = R₅ ∩ B_raw(A)` of `B_raw(A)`.
+* `TauCeti.lectureKernel.relations A`: the subgroup `K_raw = R₅ ∩ B_raw(A)` of `B_raw(A)`, the
+  preimage of `R₅` under the inclusion (`TauCeti.lectureKernel.relations_def`).
 * `TauCeti.lectureKernel.quotientToBlochGroup A`: the injection `B_raw(A)/K_raw → B(A)`.
 
 ## Main results
@@ -55,6 +57,8 @@ further checks, over `𝔽₂`, `𝔽₃` and `ℚ`, are in
   lecture cycle maps to zero in `B(A)` exactly when it lies in `R₅`.
 * `TauCeti.lectureKernel.toBlochGroup_map`: `μ` commutes with the maps induced by a ring
   homomorphism.
+* `TauCeti.lectureKernel.quotientToBlochGroup_comp_mk'`: the induced map composed with the
+  quotient map is `μ`.
 * `TauCeti.lectureKernel.quotientToBlochGroup_injective`,
   `TauCeti.lectureKernel.range_quotientToBlochGroup`,
   `TauCeti.lectureKernel.eq_quotientToBlochGroup`: the induced map is injective, has the image of
@@ -152,6 +156,11 @@ exceptional units. Its elements are the *lecture cycles*. -/
 noncomputable def lectureKernel : AddSubgroup (FreeAddCommGroup (exceptionalUnits A)) :=
   (lectureBoundary A).ker
 
+variable (A) in
+/-- `B_raw(A)` is the kernel of the lecture boundary. -/
+theorem lectureKernel_def : lectureKernel A = (lectureBoundary A).ker := by
+  rw [lectureKernel]
+
 @[simp]
 theorem mem_lectureKernel {α : FreeAddCommGroup (exceptionalUnits A)} :
     α ∈ lectureKernel A ↔ lectureBoundary A α = 0 :=
@@ -237,6 +246,7 @@ theorem coe_toBlochGroup (α : lectureKernel A) :
 
 /-- A lecture cycle maps to zero in the Bloch group exactly when it lies in the subgroup of
 five-term relations. -/
+@[simp]
 theorem toBlochGroup_eq_zero_iff {α : lectureKernel A} :
     toBlochGroup A α = 0 ↔
       (α : FreeAddCommGroup (exceptionalUnits A)) ∈ preBlochReducedRelations A := by
@@ -255,6 +265,13 @@ five-term relations. It is the kernel of `μ : B_raw(A) → B(A)`
 (`TauCeti.lectureKernel.ker_toBlochGroup`). -/
 noncomputable def relations : AddSubgroup (lectureKernel A) :=
   (preBlochReducedRelations A).addSubgroupOf (lectureKernel A)
+
+variable (A) in
+/-- `K_raw` is the preimage of the subgroup `R₅` of five-term relations under the inclusion of
+`B_raw(A)` into the free abelian group on the exceptional units. -/
+theorem relations_def :
+    relations A = (preBlochReducedRelations A).comap (lectureKernel A).subtype := by
+  rw [relations, AddSubgroup.addSubgroupOf]
 
 @[simp]
 theorem mem_relations {α : lectureKernel A} :
@@ -277,6 +294,14 @@ theorem quotientToBlochGroup_mk (α : lectureKernel A) :
     quotientToBlochGroup A (α : lectureKernel A ⧸ relations A) = toBlochGroup A α :=
   QuotientAddGroup.lift_mk _ _ _
 
+variable (A) in
+/-- `μ` factors through the quotient map `B_raw(A) → B_raw(A)/K_raw`: composed with it,
+`B_raw(A)/K_raw → B(A)` is `μ`. -/
+@[simp]
+theorem quotientToBlochGroup_comp_mk' :
+    (quotientToBlochGroup A).comp (QuotientAddGroup.mk' (relations A)) = toBlochGroup A :=
+  AddMonoidHom.ext quotientToBlochGroup_mk
+
 /-- The map `B_raw(A)/K_raw → B(A)` induced by `μ` is injective. -/
 theorem quotientToBlochGroup_injective : Function.Injective (quotientToBlochGroup A) :=
   (QuotientAddGroup.injective_lift_iff _ _ _).2 (ker_toBlochGroup A).symm
@@ -295,7 +320,9 @@ theorem range_quotientToBlochGroup :
 /-- `B_raw(A)/K_raw → B(A)` is the only homomorphism through which `μ` factors. -/
 theorem eq_quotientToBlochGroup {g : lectureKernel A ⧸ relations A →+ blochGroup A}
     (hg : ∀ α : lectureKernel A, g α = toBlochGroup A α) : g = quotientToBlochGroup A :=
-  QuotientAddGroup.addMonoidHom_ext _ <| AddMonoidHom.ext fun α => by simp [hg]
+  QuotientAddGroup.addMonoidHom_ext _ <| by
+    rw [quotientToBlochGroup_comp_mk']
+    exact AddMonoidHom.ext hg
 
 end lectureKernel
 

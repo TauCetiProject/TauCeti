@@ -8,7 +8,6 @@ module
 public import Mathlib.Algebra.Field.Defs
 public import Mathlib.Algebra.GroupWithZero.Units.Lemmas
 public import Mathlib.GroupTheory.FreeAbelianGroup
-public import Mathlib.GroupTheory.OrderOfElement
 public import Mathlib.GroupTheory.QuotientGroup.Defs
 import Mathlib.Algebra.Field.ZMod
 import Mathlib.Algebra.Ring.Int.Units
@@ -630,18 +629,6 @@ theorem preBlochReducedRawSymbol_of_notMem {x : A} (hx : x ∉ exceptionalUnits 
     preBlochReducedRawSymbol x = 0 := by
   simp [preBlochReducedRawSymbol, hx]
 
-/-- A nonzero multiple of the generator `[x]` of an exceptional unit `x` has infinite order: the
-homomorphism to `ℤ` sending every generator to `1` sends `m • n • [x]` to `m * n`. -/
-theorem addOrderOf_nsmul_preBlochReducedRawSymbol {x : A} (hx : x ∈ exceptionalUnits A) {n : ℕ}
-    (hn : n ≠ 0) : addOrderOf (n • preBlochReducedRawSymbol x) = 0 := by
-  rw [addOrderOf_eq_zero_iff']
-  intro m hm h
-  have h1 := congrArg (FreeAddCommGroup.lift fun _ => (1 : ℤ)) h
-  rw [smul_smul, map_nsmul, preBlochReducedRawSymbol_of_mem hx, FreeAddCommGroup.lift_apply_of,
-    map_zero] at h1
-  simp at h1
-  omega
-
 /-- The five-term element `[x] - [y] + [y/x] - [(1 - x⁻¹)/(1 - y⁻¹)] + [(1 - x)/(1 - y)]` in the
 free abelian group on the exceptional units. -/
 noncomputable def preBlochReducedFiveTerm (x y : A) : FreeAddCommGroup (exceptionalUnits A) :=
@@ -802,6 +789,7 @@ theorem reducedMk_preBlochReducedRawSymbol (x : A) :
 theorem reducedMk_surjective : Function.Surjective (reducedMk A) :=
   preBlochEquivReduced.symm.surjective.comp (QuotientAddGroup.mk'_surjective _)
 
+@[simp]
 theorem reducedMk_eq_zero_iff {α : FreeAddCommGroup (exceptionalUnits A)} :
     reducedMk A α = 0 ↔ α ∈ preBlochReducedRelations A := by
   rw [reducedMk, AddMonoidHom.comp_apply, AddEquiv.coe_toAddMonoidHom,
@@ -835,6 +823,18 @@ theorem preBlochReducedMap_preBlochReducedRawSymbol (f : A →+* B) {x : A}
     preBlochReducedMap f (preBlochReducedRawSymbol x) = preBlochReducedRawSymbol (f x) := by
   rw [preBlochReducedRawSymbol_of_mem hx, preBlochReducedMap_of,
     preBlochReducedRawSymbol_of_mem (map_mem_exceptionalUnits f hx)]
+
+/-- Along a local homomorphism `f`, the induced map sends the symbol of every element `x` to the
+symbol of `f x`: when `x` is not an exceptional unit, neither is `f x`
+(`TauCeti.map_mem_exceptionalUnits_iff`), and both symbols vanish. -/
+@[simp]
+theorem preBlochReducedMap_preBlochReducedRawSymbol_of_isLocalHom (f : A →+* B) [IsLocalHom f]
+    (x : A) :
+    preBlochReducedMap f (preBlochReducedRawSymbol x) = preBlochReducedRawSymbol (f x) := by
+  by_cases hx : x ∈ exceptionalUnits A
+  · exact preBlochReducedMap_preBlochReducedRawSymbol f hx
+  · rw [preBlochReducedRawSymbol_of_notMem hx, map_zero,
+      preBlochReducedRawSymbol_of_notMem ((map_mem_exceptionalUnits_iff f).not.2 hx)]
 
 @[simp]
 theorem preBlochReducedMap_id :
