@@ -168,11 +168,26 @@ def specStalkDiagramι (t : (Finset (hU.primeIdealOf ⟨x, hx⟩).asIdeal.primeC
     (hU.specStalkDiagram hx).obj t ⟶ X :=
   Submonoid.localizationAwaySpecToSpec _ t ≫ hU.fromSpec
 
+/-- The stage map `AlgebraicGeometry.IsAffineOpen.specStalkDiagramι` is the inclusion of a
+principal open of `Spec Γ(X, U)` followed by `AlgebraicGeometry.IsAffineOpen.fromSpec`. -/
+lemma specStalkDiagramι_def (t : (Finset (hU.primeIdealOf ⟨x, hx⟩).asIdeal.primeCompl)ᵒᵖ) :
+    hU.specStalkDiagramι hx t = Submonoid.localizationAwaySpecToSpec _ t ≫ hU.fromSpec := by
+  rw [specStalkDiagramι]
+
 /-- The stage maps `AlgebraicGeometry.IsAffineOpen.specStalkDiagramι` are open immersions. -/
 instance (t : (Finset (hU.primeIdealOf ⟨x, hx⟩).asIdeal.primeCompl)ᵒᵖ) :
     IsOpenImmersion (hU.specStalkDiagramι hx t) := by
-  rw [specStalkDiagramι]
+  rw [specStalkDiagramι_def]
   infer_instance
+
+/-- Every principal open neighbourhood of `x` in `AlgebraicGeometry.IsAffineOpen.specStalkDiagram`
+lies in `U`. -/
+lemma opensRange_specStalkDiagramι_le
+    (t : (Finset (hU.primeIdealOf ⟨x, hx⟩).asIdeal.primeCompl)ᵒᵖ) :
+    (hU.specStalkDiagramι hx t).opensRange ≤ U := by
+  rintro _ ⟨y, rfl⟩
+  rw [specStalkDiagramι_def, Scheme.Hom.comp_apply]
+  exact hU.range_fromSpec.subset ⟨_, rfl⟩
 
 /-- The transition maps of `AlgebraicGeometry.IsAffineOpen.specStalkDiagram` commute with the
 open immersions into `X`. -/
@@ -188,7 +203,7 @@ into `X`, are `AlgebraicGeometry.Scheme.fromSpecStalk`. -/
 lemma specStalkCone_π_app_specStalkDiagramι
     (t : (Finset (hU.primeIdealOf ⟨x, hx⟩).asIdeal.primeCompl)ᵒᵖ) :
     (hU.specStalkCone hx).π.app t ≫ hU.specStalkDiagramι hx t = X.fromSpecStalk x := by
-  rw [specStalkDiagramι,
+  rw [specStalkDiagramι_def,
     Submonoid.localizationAwaySpecCone_π_app_localizationAwaySpecToSpec_assoc,
     ← hU.fromSpecStalk_eq_fromSpecStalk hx, IsAffineOpen.fromSpecStalk,
     TopCat.Presheaf.stalk_open_algebraMap X.presheaf ⟨x, hx⟩, CommRingCat.ofHom_hom]
