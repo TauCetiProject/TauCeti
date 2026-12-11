@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.WeilData
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.MulIndicator
 
 /-!
@@ -18,40 +17,37 @@ as the integers of a finite product of non-archimedean local fields. A ring homo
 continuous with a continuous additive section `σ` such that `σ (π x) = e_A x`. The model case is
 the projection onto the completions at a finite set `A`, with extension by zero as section.
 
-For a CM field `E` with Weil data, let `ψ₀` be the character of `𝔸_f` for which `Ô` is self-dual
-(`TauCeti.WeilData.selfDualAddChar`). The character `ψ_F = ψ₀ ∘ σ` of `F`
+Let `ψ₀` be a character of `𝔸_f` for which `Ô` is self-dual, such as the character
+`TauCeti.WeilData.selfDualAddChar` of a CM field. The character `ψ_F = ψ₀ ∘ σ` of `F`
 (`TauCeti.ReadsAt.addChar`) satisfies `ψ_F (π z) = ψ₀ (e_A z)` and has conductor `O`:
-`ψ_F (t s) = 1` for all `s ∈ O` exactly when `t ∈ O`. Writing `t = π x`, this is the
-self-duality of `Ô` for `ψ₀` at `e_A x`.
+`ψ_F (t s) = 1` for all `s ∈ O` exactly when `t ∈ O`.
 
 ## Main definitions
 
 * `TauCeti.ReadsAt O A π`: `π` reads the components at `A`.
-* `TauCeti.ReadsAt.lift`: a chosen continuous additive section `σ` with `σ (π x) = e_A x`.
+* `TauCeti.ReadsAt.lift`: the additive section `σ` with `σ (π x) = e_A x`.
 * `TauCeti.ReadsAt.addChar`: the character `ψ_F = ψ₀ ∘ σ` of `F`.
 
 ## Main results
 
 * `TauCeti.ReadsAt.addChar_apply_map`: `ψ_F (π z) = ψ₀ (e_A z)`.
-* `TauCeti.ReadsAt.continuous_addChar`: `ψ_F` is continuous.
-* `TauCeti.ReadsAt.forall_addChar_mul_eq_one_iff`: `ψ_F` has conductor `O`.
+* `TauCeti.ReadsAt.forall_addChar_mul_eq_one_iff`: if `Ô` is self-dual for `ψ₀`, then `ψ_F` has
+  conductor `O`.
 
 ## Attribution
 
-`TauCeti.ReadsAt` is adapted from `New.ReadsAt` in
-`src/Lib/ClassField/HeckeCharacter/SplitTameCharacters.lean`, and `TauCeti.ReadsAt.lift`, its
-lemmas, `TauCeti.ReadsAt.addChar`, `TauCeti.ReadsAt.addChar_apply_map` and
-`TauCeti.ReadsAt.forall_addChar_mul_eq_one_iff` from `New.Exchange.ReadsAt.lift`,
-`New.Exchange.ReadsAt.ψ`, `New.Exchange.ReadsAt.psi_apply` and
-`New.Exchange.ReadsAt.hasIntegralConductor_psi` in `src/Lib/Weil/MixedModel/Slices.lean` of
-`grh-lean` (https://github.com/lsernau/grh-lean, commit `72fead1`, Apache 2.0, Copyright 2026
-Anthropic, PBC). Here `ReadsAt` is stated for any Dedekind domain and any subring `O` of any
-topological ring, and does not include the condition that `A` is disjoint from its conjugate.
+`TauCeti.ReadsAt` is adapted from `New.Exchange.ReadsAt` in
+`src/Lib/ClassField/HeckeCharacter/SplitTameCharacters.lean`, and `TauCeti.ReadsAt.lift`,
+`TauCeti.ReadsAt.addChar` and their lemmas from `New.Exchange.ReadsAt.lift`,
+`New.Exchange.ReadsAt.ψ` and their lemmas in `src/Lib/Weil/MixedModel/Slices.lean` of `grh-lean`
+(https://github.com/lsernau/grh-lean, commit `72fead1`, Apache 2.0, Copyright 2026 Anthropic,
+PBC). Here the Dedekind domain, the subring `O` and the self-dual character `ψ₀` are arbitrary, and
+`A` need not be disjoint from its conjugate.
 -/
 
 public section
 
-open IsDedekindDomain IsDedekindDomain.FiniteAdeleRing NumberField
+open IsDedekindDomain IsDedekindDomain.FiniteAdeleRing
 
 namespace TauCeti
 
@@ -59,8 +55,8 @@ variable {R K F : Type*} [CommRing R] [IsDedekindDomain R] [Field K] [Algebra R 
   [IsFractionRing R K] [Ring F] [TopologicalSpace F]
 
 /-- A ring homomorphism `π : 𝔸_f → F` **reads the components at** a set `A` of finite places:
-`π x` lies in `O` exactly when `e_A x` is integral, and `π` is continuous with a continuous
-additive section `σ` such that `σ (π x) = e_A x`, where `e_A` is the indicator of `A`. -/
+`π x ∈ O` exactly when `e_A x` is integral, and `π` is continuous with a continuous additive
+section `σ` such that `σ (π x) = e_A x`, where `e_A` is the indicator of `A`. -/
 structure ReadsAt (O : Subring F) (A : Set (HeightOneSpectrum R))
     (π : FiniteAdeleRing R K →+* F) : Prop where
   /-- `π x ∈ O` exactly when `e_A x` is integral. -/
@@ -73,12 +69,11 @@ structure ReadsAt (O : Subring F) (A : Set (HeightOneSpectrum R))
 
 namespace ReadsAt
 
-section Lift
-
 variable {O : Subring F} {A : Set (HeightOneSpectrum R)} {π : FiniteAdeleRing R K →+* F}
-  (h : ReadsAt O A π)
+  (h : ReadsAt O A π) {M : Type*} [Monoid M] (ψ₀ : AddChar (FiniteAdeleRing R K) M)
 
-/-- A chosen continuous additive section `σ` of `π` with `σ (π x) = e_A x`. -/
+/-- The additive section `σ` of `π` with `σ (π x) = e_A x`. It is unique, since `π` is
+surjective. -/
 noncomputable def lift : F →+ FiniteAdeleRing R K := h.exists_section.choose
 
 theorem continuous_lift : Continuous h.lift := h.exists_section.choose_spec.1
@@ -87,38 +82,36 @@ theorem continuous_lift : Continuous h.lift := h.exists_section.choose_spec.1
 theorem apply_lift (y : F) : π (h.lift y) = y := h.exists_section.choose_spec.2.1 y
 
 @[simp]
-theorem lift_apply (x : FiniteAdeleRing R K) : h.lift (π x) = indicatorOne A * x :=
+theorem lift_apply_map (x : FiniteAdeleRing R K) : h.lift (π x) = indicatorOne A * x :=
   h.exists_section.choose_spec.2.2 x
 
 include h in
 /-- A map reading a set of places is surjective, since it has a section. -/
 theorem surjective : Function.Surjective π := fun y ↦ ⟨h.lift y, h.apply_lift y⟩
 
-end Lift
+/-- The character `ψ_F = ψ₀ ∘ σ` of `F`, where `σ = h.lift` is the section of `π`. -/
+noncomputable def addChar : AddChar F M := ψ₀.compAddMonoidHom h.lift
 
-variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E}
-  (W : WeilData Φ) {O : Subring F} {A : Set (HeightOneSpectrum (𝓞 E))}
-  {π : FiniteAdeleRing (𝓞 E) E →+* F} (h : ReadsAt O A π)
+/-- The defining formula `ψ_F y = ψ₀ (σ y)`. -/
+theorem addChar_apply (y : F) : h.addChar ψ₀ y = ψ₀ (h.lift y) := (rfl)
 
-/-- The character `ψ_F = ψ₀ ∘ σ` of `F`, where `ψ₀` is the self-dual character of the finite
-adeles and `σ = h.lift` the chosen section of `π`. -/
-noncomputable def addChar : AddChar F Circle := W.selfDualAddChar.compAddMonoidHom h.lift
+/-- `ψ_F (π z) = ψ₀ (e_A z)`. -/
+theorem addChar_apply_map (z : FiniteAdeleRing R K) :
+    h.addChar ψ₀ (π z) = ψ₀ (indicatorOne A * z) := by
+  rw [addChar_apply, lift_apply_map]
 
-/-- `ψ_F (π z) = ψ₀ (e_A z)`; in particular `ψ_F` does not depend on the chosen section. -/
-theorem addChar_apply_map (z : FiniteAdeleRing (𝓞 E) E) :
-    h.addChar W (π z) = W.selfDualAddChar (indicatorOne A * z) :=
-  congrArg W.selfDualAddChar (h.lift_apply z)
+/-- `ψ_F` is continuous if `ψ₀` is. -/
+theorem continuous_addChar [TopologicalSpace M] (hψ₀ : Continuous ψ₀) :
+    Continuous (h.addChar ψ₀) :=
+  hψ₀.comp h.continuous_lift
 
-/-- `ψ_F` is continuous. -/
-theorem continuous_addChar : Continuous (h.addChar W) :=
-  W.continuous_selfDualAddChar.comp h.continuous_lift
-
-/-- **`ψ_F` has conductor `O`**: `ψ_F (t s) = 1` for every `s ∈ O` exactly when `t ∈ O`. -/
-theorem forall_addChar_mul_eq_one_iff (t : F) :
-    (∀ s ∈ O, h.addChar W (t * s) = 1) ↔ t ∈ O := by
-  -- write `t = π x`: the claim is the self-duality of `Ô` for `ψ₀` at `e_A x`
+/-- **`ψ_F` has conductor `O`**: if `Ô` is self-dual for `ψ₀`, then `ψ_F (t s) = 1` for every
+`s ∈ O` exactly when `t ∈ O`. -/
+theorem forall_addChar_mul_eq_one_iff
+    (hψ₀ : ∀ z, (∀ u ∈ integralAdeles R K, ψ₀ (z * u) = 1) ↔ z ∈ integralAdeles R K) (t : F) :
+    (∀ s ∈ O, h.addChar ψ₀ (t * s) = 1) ↔ t ∈ O := by
   obtain ⟨x, rfl⟩ := h.surjective t
-  rw [h.mem_iff, ← W.forall_selfDualAddChar_mul_eq_one_iff]
+  rw [h.mem_iff, ← hψ₀]
   refine ⟨fun h_triv u hu ↦ ?_, fun h_triv s hs ↦ ?_⟩
   · have hu_mem : π u ∈ O :=
       (h.mem_iff u).2 (mul_mem (indicatorOne_mem_integralAdeles A) hu)

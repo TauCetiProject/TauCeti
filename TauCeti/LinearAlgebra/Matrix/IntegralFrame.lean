@@ -28,19 +28,16 @@ datum** of a function `G` is `x ↦ G(x (K | I))` on integral `x`, and `0` elsew
 * `TauCeti.IntegralFrame.dualK_mul_K`, ..., `TauCeti.IntegralFrame.dualL_mul_L`: the nine block
   relations; `TauCeti.IntegralFrame.mem_K`, ...: the six blocks are integral.
 * `TauCeti.IntegralFrame.mem_iff_blocks`: `z` is integral exactly when `zK`, `zI`, `zL` are.
-* `TauCeti.IntegralFrame.stdDatum_blocks`: the standard datum at `k K^∨ + l L^∨ + w I^∨` is
+* `TauCeti.IntegralFrame.stdDatum_blocks`: the standard datum at `k K^∨ + w I^∨ + l L^∨` is
   `G (k | w)` if `k, w, l` are integral, and `0` otherwise.
 
 ## Attribution
 
-`TauCeti.IntegralFrame`, its block relations and integrality lemmas, and
-`TauCeti.IntegralFrame.stdDatum` are adapted from `New.Exchange.IntegralFrame`,
-`New.Exchange.IntegralFrame.blockRelations` and `New.Exchange.IntegralFrame.stdDatum` in
-`src/Lib/Weil/TameGaussSum.lean`, and `TauCeti.IntegralFrame.mem_iff_blocks` and
-`TauCeti.IntegralFrame.stdDatum_blocks` from `New.Exchange.IntegralFrame.isIntMatrix_iff_blocks`
-and `New.Exchange.IntegralFrame.stdDatum_blocks` in `src/Lib/Weil/MixedModel/Slices.lean` of
-`grh-lean` (https://github.com/lsernau/grh-lean, commit `72fead1`, Apache 2.0, Copyright 2026
-Anthropic, PBC). Here `O` is any subring of any ring, and `G` takes values in any type with a zero.
+`TauCeti.IntegralFrame`, `TauCeti.IntegralFrame.stdDatum` and their lemmas are adapted from
+`New.Exchange.IntegralFrame` and `New.Exchange.IntegralFrame.stdDatum` and their lemmas in
+`src/Lib/Weil/TameGaussSum.lean` and `src/Lib/Weil/MixedModel/Slices.lean` of `grh-lean`
+(https://github.com/lsernau/grh-lean, commit `72fead1`, Apache 2.0, Copyright 2026 Anthropic,
+PBC). Here `O` is any subring of any ring, and `G` takes values in any type with a zero.
 -/
 
 public section
@@ -115,11 +112,12 @@ theorem dualL_mul_L : A.dualL * A.L = 1 :=
   ext fun i j ↦ by simpa [Matrix.one_apply] using A.QP_apply (.inr (.inr i)) (.inr (.inr j))
 
 /-- `P Q = 1` in blocks: `K K^∨ + I I^∨ + L L^∨ = 1`. -/
-theorem K_mul_dualK_add : A.K * A.dualK + (A.I * A.dualI + A.L * A.dualL) = 1 := by
+theorem K_mul_dualK_add_I_mul_dualI_add_L_mul_dualL :
+    A.K * A.dualK + (A.I * A.dualI + A.L * A.dualL) = 1 := by
   simpa only [fromCols_mul_fromRows] using A.P_mul_Q
 
 /-- A product of matrices with entries in `O` has entries in `O`. -/
-private theorem mul_mem {b c d : Type*} [Fintype c] {x : Matrix b c F} {y : Matrix c d F}
+private theorem mul_apply_mem {b c d : Type*} [Fintype c] {x : Matrix b c F} {y : Matrix c d F}
     (hx : ∀ i j, x i j ∈ O) (hy : ∀ i j, y i j ∈ O) (i : b) (j : d) : (x * y) i j ∈ O :=
   O.sum_mem fun k _ ↦ O.mul_mem (hx i k) (hy k j)
 
@@ -128,12 +126,13 @@ integral frame do. -/
 theorem mem_iff_blocks (z : Matrix a m F) :
     (∀ i j, z i j ∈ O) ↔
       (∀ i j, (z * A.K) i j ∈ O) ∧ (∀ i j, (z * A.I) i j ∈ O) ∧ (∀ i j, (z * A.L) i j ∈ O) := by
-  refine ⟨fun hz ↦ ⟨mul_mem hz A.mem_K, mul_mem hz A.mem_I, mul_mem hz A.mem_L⟩,
+  refine ⟨fun hz ↦ ⟨mul_apply_mem hz A.mem_K, mul_apply_mem hz A.mem_I, mul_apply_mem hz A.mem_L⟩,
     fun ⟨hK, hI, hL⟩ i j ↦ ?_⟩
   rw [show z = z * A.K * A.dualK + (z * A.I * A.dualI + z * A.L * A.dualL) by
-    simp only [Matrix.mul_assoc, ← Matrix.mul_add, A.K_mul_dualK_add, Matrix.mul_one]]
-  exact O.add_mem (mul_mem hK A.mem_dualK i j)
-    (O.add_mem (mul_mem hI A.mem_dualI i j) (mul_mem hL A.mem_dualL i j))
+    simp only [Matrix.mul_assoc, ← Matrix.mul_add, A.K_mul_dualK_add_I_mul_dualI_add_L_mul_dualL,
+      Matrix.mul_one]]
+  exact O.add_mem (mul_apply_mem hK A.mem_dualK i j)
+    (O.add_mem (mul_apply_mem hI A.mem_dualI i j) (mul_apply_mem hL A.mem_dualL i j))
 
 open scoped Classical in
 /-- The **standard datum** of a function `G` on matrices with `p + n` columns: the function of an
@@ -143,21 +142,23 @@ noncomputable def stdDatum {V : Type*} [Zero V] (G : Matrix a (p ⊕ n) F → V)
   if ∀ i j, x i j ∈ O then G (x * fromCols A.K A.I) else 0
 
 open scoped Classical in
-/-- At the matrix `k K^∨ + l L^∨ + w I^∨` with blocks of coordinates `k`, `w`, `l` in the frame,
+/-- The defining formula of the standard datum. -/
+theorem stdDatum_apply {V : Type*} [Zero V] (G : Matrix a (p ⊕ n) F → V) (x : Matrix a m F) :
+    A.stdDatum G x = if ∀ i j, x i j ∈ O then G (x * fromCols A.K A.I) else 0 := (rfl)
+
+open scoped Classical in
+/-- At the matrix `k K^∨ + w I^∨ + l L^∨` with blocks of coordinates `k`, `w`, `l` in the frame,
 the standard datum of `G` is `G (k | w)` if the three blocks have entries in `O` and `0`
 otherwise. -/
 theorem stdDatum_blocks {V : Type*} [Zero V] (G : Matrix a (p ⊕ n) F → V) (k l : Matrix a p F)
     (w : Matrix a n F) :
-    A.stdDatum G (k * A.dualK + l * A.dualL + w * A.dualI) =
+    A.stdDatum G (k * A.dualK + w * A.dualI + l * A.dualL) =
       if (∀ i j, k i j ∈ O) ∧ (∀ i j, w i j ∈ O) ∧ (∀ i j, l i j ∈ O) then G (fromCols k w)
       else 0 := by
-  have hK : (k * A.dualK + l * A.dualL + w * A.dualI) * A.K = k := by
-    simp [Matrix.add_mul, Matrix.mul_assoc, A.dualK_mul_K, A.dualL_mul_K, A.dualI_mul_K]
-  have hI : (k * A.dualK + l * A.dualL + w * A.dualI) * A.I = w := by
-    simp [Matrix.add_mul, Matrix.mul_assoc, A.dualK_mul_I, A.dualL_mul_I, A.dualI_mul_I]
-  have hL : (k * A.dualK + l * A.dualL + w * A.dualI) * A.L = l := by
-    simp [Matrix.add_mul, Matrix.mul_assoc, A.dualK_mul_L, A.dualL_mul_L, A.dualI_mul_L]
-  simp only [stdDatum, A.mem_iff_blocks, mul_fromCols, hK, hI, hL]
+  rw [stdDatum_apply, mul_fromCols]
+  simp only [A.mem_iff_blocks, Matrix.add_mul, Matrix.mul_assoc,
+    dualK_mul_K, dualI_mul_K, dualL_mul_K, dualK_mul_I, dualI_mul_I, dualL_mul_I, dualK_mul_L,
+    dualI_mul_L, dualL_mul_L, Matrix.mul_one, Matrix.mul_zero, add_zero, zero_add]
 
 end IntegralFrame
 
