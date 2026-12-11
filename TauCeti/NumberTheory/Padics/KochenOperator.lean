@@ -7,8 +7,7 @@ module
 
 public import Mathlib.NumberTheory.Padics.PadicNumbers
 public import TauCeti.RingTheory.Valuation.PValuation.Kochen
-import Mathlib.FieldTheory.Finite.Basic
-import Mathlib.NumberTheory.Padics.RingHoms
+import TauCeti.NumberTheory.Padics.FermatLittle
 import TauCeti.NumberTheory.Padics.PadicNumbers
 
 /-!
@@ -18,7 +17,7 @@ The p-adic Kochen operator of type `(1, 1)`,
 `γ(x) = p⁻¹ * ((x ^ p - x) - (x ^ p - x)⁻¹)⁻¹`, has no pole on `ℚ_[p]` and maps `ℚ_[p]` into
 `ℤ_[p]`. This is the integrality criterion `Valuation.forall_kochenOperator_le_one_iff` for the
 `p`-adic valuation: every `t` with `‖t‖ < 1` has `‖t‖ ≤ ‖p‖`, and every `p`-adic integer `x`
-satisfies `x ^ p ≡ x` modulo `p`, by Fermat's little theorem in the residue field `ZMod p`.
+satisfies `x ^ p ≡ x` modulo `p`, by Fermat's little theorem `Padic.norm_pow_sub_self_le`.
 
 ## Main results
 
@@ -52,13 +51,11 @@ private theorem pow_sub_self_sq_ne_one_and_mulValuation_kochenOperator_le_one (x
     rw [pow_one, ← norm_le_norm_iff_mulValuation_le, norm_p, ← zpow_neg_one,
       norm_le_pow_iff_norm_lt_pow_add_one]
     simpa using (hlt_one t).1 ht
-  · -- A `p`-adic integer `z` has `z ^ p - z` in the maximal ideal, the kernel of `toZMod`.
+  · -- Fermat's little theorem: a `p`-adic integer `y` has `‖y ^ p - y‖ ≤ p⁻¹ < 1`.
     rw [mulValuation_le_one_iff] at hy
-    let z : ℤ_[p] := ⟨y, hy⟩
-    have hz : z ^ p - z ∈ IsLocalRing.maximalIdeal ℤ_[p] := by
-      rw [← PadicInt.ker_toZMod, RingHom.mem_ker, map_sub, map_pow, ZMod.pow_card, sub_self]
     rw [hlt_one]
-    exact PadicInt.mem_nonunits.1 hz
+    exact (norm_pow_sub_self_le hy).trans_lt
+      (inv_lt_one_of_one_lt₀ (Nat.one_lt_cast.2 hp.out.one_lt))
 
 /-- The p-adic Kochen operator of type `(1, 1)` has no pole on `ℚ_[p]`:
 `(x ^ p - x) ^ 2 ≠ 1` for every `x`. -/

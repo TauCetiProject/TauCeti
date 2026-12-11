@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.LocalRing.ResidueField.Defs
 public import Mathlib.RingTheory.Valuation.ValuationSubring
+import TauCeti.RingTheory.Valuation.PowSubPow
 import TauCeti.RingTheory.Valuation.ValuesBelowOne
 
 /-!
@@ -16,8 +17,9 @@ For `a : K` and natural numbers `e, q`, the *Kochen operator* is
 `γ(x) = a⁻¹ * ((x ^ q - x) - (x ^ q - x)⁻¹)⁻¹ ^ e`. With `a = p` and `q = p ^ f` it is the p-adic
 Kochen operator of type `(e, f)`; over a p-valued base field with prime element `π` and residue
 field of order `q₀`, the relative operator takes `a = π` and `q = q₀ ^ f`. The operator has a pole
-where `(x ^ q - x) ^ 2 = 1`; in Lean, where `0⁻¹ = 0`, it takes the value `0` there, so the
-statements below carry the condition `(x ^ q - x) ^ 2 ≠ 1` explicitly.
+where `(x ^ q - x) ^ 2 = 1`; in Lean, where `0⁻¹ = 0`, it takes the junk value `0` there when
+`e ≠ 0` (and `a⁻¹` when `e = 0`), so the statements below carry the condition
+`(x ^ q - x) ^ 2 ≠ 1` explicitly.
 
 The Kochen operator plays for p-valuations the part that squares play for orderings. The main
 result is the valuation-theoretic core of Prestel–Roquette's Lemma 6.1: for a valuation `v` with
@@ -88,7 +90,7 @@ theorem map_inv_self_sub_inv_of_lt_one (hy : v y < 1) : v (y - y⁻¹)⁻¹ = v 
   · simp
   have hlt : v y < v y⁻¹ := by
     rw [map_inv₀]
-    exact hy.trans (one_lt_inv₀ (pos_iff_ne_zero.2 ((v.ne_zero_iff).2 hy0)) |>.2 hy)
+    exact hy.trans (one_lt_inv₀ (v.pos_iff.2 hy0) |>.2 hy)
   rw [map_inv₀, v.map_sub_eq_of_lt_right hlt, map_inv₀, inv_inv]
 
 /-- If `1 < v y`, then `(y - y⁻¹)⁻¹` has the value `(v y)⁻¹`. -/
@@ -108,26 +110,8 @@ theorem one_le_map_inv_self_sub_inv (hy : v y = 1) (hy2 : y ^ 2 ≠ 1) : 1 ≤ v
     rw [sq]
     nth_rw 2 [h]
     exact mul_inv_cancel₀ hy0
-  rw [map_inv₀, one_le_inv₀ (pos_iff_ne_zero.2 ((v.ne_zero_iff).2 hne))]
+  rw [map_inv₀, one_le_inv₀ (v.pos_iff.2 hne)]
   exact (v.map_sub _ _).trans (by simp [hy])
-
-/-- If `1 < q` and `v t < 1`, then `t ^ q - t` has the value of `t`. -/
-theorem map_pow_sub_self_of_lt_one (hq : 1 < q) {t : K} (ht : v t < 1) :
-    v (t ^ q - t) = v t := by
-  rcases eq_or_ne t 0 with rfl | ht0
-  · simp [zero_pow (by omega : q ≠ 0)]
-  have hlt : v (t ^ q) < v t := by
-    rw [map_pow]
-    exact pow_lt_self_of_lt_one₀ (pos_iff_ne_zero.2 ((v.ne_zero_iff).2 ht0)) ht hq
-  exact v.map_sub_eq_of_lt_right hlt
-
-/-- If `1 < q` and `1 < v x`, then `x ^ q - x` has the value `v x ^ q`. -/
-theorem map_pow_sub_self_of_one_lt (hq : 1 < q) (hx : 1 < v x) :
-    v (x ^ q - x) = v x ^ q := by
-  have hlt : v x < v (x ^ q) := by
-    rw [map_pow]
-    exact lt_self_pow₀ hx hq
-  rw [v.map_sub_eq_of_lt_left hlt, map_pow]
 
 /-- **Integrality of the Kochen operator** (Prestel–Roquette, Lemma 6.1). Let `a ≠ 0` with
 `v a < 1`, and `q ≠ 1`. The Kochen operator `γ` has no pole and satisfies `v (γ x) ≤ 1` at every
@@ -136,7 +120,7 @@ every `x` with `v x ≤ 1`. -/
 theorem forall_kochenOperator_le_one_iff (hq : q ≠ 1) (ha0 : a ≠ 0) (ha : v a < 1) :
     (∀ x, (x ^ q - x) ^ 2 ≠ 1 ∧ v (kochenOperator a e q x) ≤ 1) ↔
       (∀ t, v t < 1 → v t ^ e ≤ v a) ∧ ∀ x, v x ≤ 1 → v (x ^ q - x) < 1 := by
-  have hva : 0 < v a := pos_iff_ne_zero.2 ((v.ne_zero_iff).2 ha0)
+  have hva : 0 < v a := v.pos_iff.2 ha0
   -- `v (γ x) ≤ 1` says that the `e`-th power of the value of `β x` is at most `v a`.
   have hγ : ∀ x, v (kochenOperator a e q x) ≤ 1 ↔
       v ((x ^ q - x) - (x ^ q - x)⁻¹)⁻¹ ^ e ≤ v a := fun x ↦ by

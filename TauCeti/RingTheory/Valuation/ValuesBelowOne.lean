@@ -84,9 +84,9 @@ theorem encard_range_inter_Ico_le_iff :
     have hmem : v a ∉ (v t ^ ·) '' Set.Icc 1 n := by
       rintro ⟨i, hi, hia⟩
       exact (hpow i hi).1.ne' hia
-    rw [Set.encard_insert_of_notMem hmem,
-      hinj.encard_image, ← Finset.coe_Icc, Set.encard_coe_eq_coe_finsetCard, Nat.card_Icc,
-      Nat.add_sub_cancel] at hcard
+    have hIcc : (Set.Icc 1 n).encard = n := by
+      simp [← Finset.coe_Icc, Set.encard_coe_eq_coe_finsetCard]
+    rw [Set.encard_insert_of_notMem hmem, hinj.encard_image, hIcc] at hcard
     exact ((ENat.add_one_le_iff (ENat.natCast_ne_top n)).1 hcard).false
   · intro h
     by_contra! hS
