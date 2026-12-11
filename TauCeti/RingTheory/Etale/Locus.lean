@@ -65,7 +65,8 @@ at `q`; with formal unramifiedness it is étale over `R` at `q`.
 * `Algebra.isEtaleAt_bot_of_formallyEtale`, `Algebra.isEtaleAt_bot_of_isSeparable` and
   `Algebra.exists_etale_away_of_formallyEtale` are adapted and generalized from `grh-lean` (https://github.com/lsernau/grh-lean, Apache 2.0,
   Copyright 2026 Anthropic, PBC), file `src/Lib/Cohomology/PointClass/LinearIndependence.lean`
-  (`exists_etale_away_of_isAlgebraic`).
+  (`exists_etale_away_of_isAlgebraic`), through the closed TauCetiProject/TauCeti#52226 by
+  weiwensangsang.
 -/
 
 public section
