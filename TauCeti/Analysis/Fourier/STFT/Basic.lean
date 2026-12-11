@@ -55,13 +55,16 @@ def shift (z : E × E) : H →ₗᵢ[ℂ] H where
   toLinearMap := model (E := E) (lift z)
   norm_map' := LinearMap.norm_polarizedSchroedingerLp_apply (B := innerₗ E) (ψ := χ) _ _ _
 
+private theorem shift_apply_eq_model (z : E × E) (f : H) :
+    shift z f = model (E := E) (lift z) f := rfl
+
 /-- The shift modulates the translate of any representative almost everywhere. -/
 theorem coeFn_shift (z : E × E) (f : H) :
     ⇑(shift z f) =ᵐ[volume] fun t ↦ (Real.fourierChar ⟪t, z.2⟫_ℝ : ℂ) * f (t - z.1) := by
   filter_upwards [LinearMap.coeFn_polarizedSchroedingerLp (ψ := χ) χ_unit
     measurable_modulation (lift z) f] with t ht
-  -- Identify the isometry with its defining polarized action on representatives.
-  change model (E := E) (lift z) f t = χ ⟪t, z.2⟫_ℝ * f (t - z.1)
+  rw [shift_apply_eq_model]
+  change _ = χ ⟪t, z.2⟫_ℝ * f (t - z.1)
   simpa [model, LinearMap.polarizedSchroedinger_apply, lift, sub_eq_add_neg] using ht
 
 /-- Shifting a fixed signal is strongly continuous on phase space. -/
@@ -87,16 +90,36 @@ theorem shift_shift (z w : E × E) (f : H) :
     simpa [lift, LinearMap.polarizedForm_apply, ← ofAdd_add, Prod.mk_add_mk, add_comm] using
       (innerₗ E).polarizedForm.bilinearFactorSet.canonicalSection_mul
         (ofAdd (-z.1, z.2)) (ofAdd (-w.1, w.2))
-  change model (E := E) (lift z) (model (lift w) f) = _
+  simp only [shift_apply_eq_model]
   rw [← mul_apply_eq_comp, ← map_mul, hz, map_mul, mul_apply_eq_comp]
   exact LinearMap.congr_fun ((innerₗ E).polarizedSchroedingerLp_inl (ψ := χ)
-    χ_unit measurable_modulation (-⟪z.1, w.2⟫_ℝ)) (shift (z + w) f)
+    χ_unit measurable_modulation (-⟪z.1, w.2⟫_ℝ)) (model (lift (z + w)) f)
 
 /-- The short-time Fourier transform with window `g` and signal `f`, evaluated at `z`. -/
 def stft (g f : H) (z : E × E) : ℂ := ⟪shift z g, f⟫_ℂ
 
 /-- The pointwise coefficient is the inner product against the shifted window. -/
 theorem stft_apply (g f : H) (z : E × E) : stft g f z = ⟪shift z g, f⟫_ℂ := (rfl)
+
+theorem stft_add_left (g h f : H) (z : E × E) :
+    stft (g + h) f z = stft g f z + stft h f z := by
+  simp [stft_apply, inner_add_left]
+
+theorem stft_add_right (g f k : H) (z : E × E) :
+    stft g (f + k) z = stft g f z + stft g k z := by
+  simp [stft_apply, inner_add_right]
+
+@[simp] theorem stft_smul_left (c : ℂ) (g f : H) (z : E × E) :
+    stft (c • g) f z = conj c * stft g f z := by
+  simp [stft_apply, inner_smul_left]
+
+@[simp] theorem stft_smul_right (c : ℂ) (g f : H) (z : E × E) :
+    stft g (c • f) z = c * stft g f z := by
+  simp [stft_apply, inner_smul_right]
+
+@[simp] theorem stft_zero_left (f : H) (z : E × E) : stft 0 f z = 0 := by simp [stft_apply]
+
+@[simp] theorem stft_zero_right (g : H) (z : E × E) : stft g 0 z = 0 := by simp [stft_apply]
 
 /-- The STFT is continuous even for arbitrary L² signals and windows. -/
 theorem continuous_stft (g f : H) : Continuous (stft g f) :=

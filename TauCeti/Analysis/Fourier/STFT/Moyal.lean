@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Fourier.STFT.Basic
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 import TauCeti.Analysis.Fourier.LpSpace
+import TauCeti.MeasureTheory.Function.Lp.Product
 import TauCeti.MeasureTheory.Function.Lp.Iterated
 import TauCeti.MeasureTheory.Function.L2Space
 import Mathlib.MeasureTheory.Group.Prod
@@ -41,13 +42,11 @@ private def kernel (g f : H) (z : E × E) := f z.2 * conj (g (z.2 - z.1))
 
 private theorem memLp_kernel (g f : H) : MemLp (kernel g f) 2 := by
   have hg := (Lp.memLp g).star.comp_measurePreserving volume.measurePreserving_neg
-  have hf := Lp.memLp f
-  have ht : MemLp (fun z : E × E ↦ f z.1 • (star (g (-z.2)))) 2 (volume.prod volume) :=
-    memLp_iff.mpr ((eLpNorm_prod_smul hf.aestronglyMeasurable hg.aestronglyMeasurable).trans_lt
-      (ENNReal.mul_lt_top hf.eLpNorm_lt_top hg.eLpNorm_lt_top))
+  have ht : MemLp (fun z : E × E ↦ f z.1 * star (g (-z.2))) 2 (volume.prod volume) :=
+    (Lp.memLp f).mul_prod hg
   unfold kernel
   rw [Measure.volume_eq_prod E E]
-  simpa only [Function.comp_def, neg_sub, smul_eq_mul, starRingEnd_apply] using
+  simpa only [Function.comp_def, neg_sub, starRingEnd_apply] using
     ht.comp_measurePreserving (measurePreserving_prod_sub_swap volume volume)
 
 /-- Square integrability of the pointwise STFT for product Euclidean volume. -/
@@ -116,16 +115,33 @@ def analysis (g : H) : H →L[ℂ] K :=
       map_add' := fun f k ↦ by
         rw [← MemLp.toLp_add]
         apply MemLp.toLp_congr
-        exact .of_forall fun z ↦ by simp [stft_apply, inner_add_right]
+        exact .of_forall fun z ↦ by simp [stft_add_right]
       map_smul' := fun c f ↦ by
         rw [RingHom.id_apply, ← MemLp.toLp_const_smul]
         apply MemLp.toLp_congr
-        exact .of_forall fun z ↦ by simp [stft_apply, inner_smul_right] }
+        exact .of_forall fun z ↦ by simp }
     ‖g‖ fun f ↦ (norm_toLp_stft g f).le
 
 /-- The analysis map is represented by the continuous pointwise coefficient. -/
 theorem coeFn_analysis (g f : H) : ⇑(analysis g f) =ᵐ[volume] stft g f :=
   (memLp_stft g f).coeFn_toLp
+
+/-- Analysis is additive in its window. -/
+theorem analysis_add (g h : H) : analysis (g + h) = analysis g + analysis h := by
+  ext f : 1
+  apply Lp.ext
+  filter_upwards [coeFn_analysis (g + h) f, Lp.coeFn_add (analysis g f) (analysis h f),
+    coeFn_analysis g f, coeFn_analysis h f] with z hsum hadd hg hh
+  simp only [add_apply, hsum, hadd, Pi.add_apply, hg, hh, stft_add_left]
+
+/-- Scaling the window scales the analysis operator by the conjugate scalar. -/
+@[simp] theorem analysis_smul (c : ℂ) (g : H) : analysis (c • g) = conj c • analysis g := by
+  ext f : 1
+  apply Lp.ext
+  filter_upwards [coeFn_analysis (c • g) f, Lp.coeFn_smul (conj c) (analysis g f),
+    coeFn_analysis g f] with z hscaled hsmul hg
+  simp only [smul_apply, hscaled, hsmul, Pi.smul_apply, smul_eq_mul, hg,
+    stft_smul_left]
 
 /-- Analysis scales the signal norm by the window norm. -/
 @[simp] theorem norm_analysis (g f : H) : ‖analysis g f‖ = ‖g‖ * ‖f‖ := norm_toLp_stft g f
