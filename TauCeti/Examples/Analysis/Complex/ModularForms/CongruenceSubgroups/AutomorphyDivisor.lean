@@ -23,8 +23,10 @@ one cusp. The weight-`k` divisor of the automorphy sheaf of `SL(2, ℤ)` therefo
 * `automorphySections_two_eq_bot`: in weight `2` the degree is `-2 + 0 + 0 + 1 = -1`, so there are
   no modular forms of weight `2` and level one. Without the floors the degree would be
   `-2 + 1 / 2 + 2 / 3 + 1 = 1 / 6`.
-* `exists_meromorphic_weight_two`: meromorphic forms of weight `2` and level one do exist, such as
-  the coefficient `f` of `π^* ω = f dτ` for a meromorphic `1`-form `ω` on `X(1)`.
+* `exists_meromorphic_weight_two`: weight-`2` automorphic functions of level one that are
+  meromorphic on `ℍ` and not identically zero do exist, such as the coefficient `f` of
+  `π^* ω = f dτ` for a meromorphic `1`-form `ω` on `X(1)`. No condition at the cusp is asserted;
+  the vanishing above concerns forms holomorphic on `ℍ` and at the cusp.
 * `automorphySections_three_eq_bot`: in weight `3` the element `-I ∈ SL(2, ℤ)` acts by the
   scalar `(-1) ^ 3 = -1`, so every section vanishes.
 * `finrank_automorphySections_four`: in weight `4`, where `-I` acts by `+1`, the degree is
@@ -116,10 +118,12 @@ theorem automorphySections_two_eq_bot :
   norm_num only at this
   exact Submodule.eq_bot_of_subsingleton
 
-/-- **Meromorphic forms of weight `2` and level one exist**, although holomorphic ones do not
-(`automorphySections_two_eq_bot`): for a meromorphic `1`-form `ω` on `X(1)` that is not identically
-zero, the coefficient `f` of the pullback `π^* ω = f dτ` satisfies the weight-`2` transformation
-law of the automorphy sections, is meromorphic, and is not identically zero near any point. -/
+/-- **Weight-`2` automorphic functions of level one that are meromorphic on `ℍ` exist**: for a
+meromorphic `1`-form `ω` on `X(1)` that is not identically zero, the coefficient `f` of the
+pullback `π^* ω = f dτ` satisfies the weight-`2` transformation law of the automorphy sections, is
+meromorphic on `ℍ`, and is not identically zero near any point of `ℍ`. No condition at the cusp
+is asserted. The forms of weight `2` that are holomorphic on `ℍ` and at the cusp vanish
+(`automorphySections_two_eq_bot`). -/
 theorem exists_meromorphic_weight_two :
     ∃ f : ℍ → ℂ,
       (∀ g ∈ (⊤ : Subgroup SL(2, ℤ)).map (Matrix.SpecialLinearGroup.map (Int.castRingHom ℝ)),
