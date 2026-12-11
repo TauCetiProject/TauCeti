@@ -18,6 +18,12 @@ the endpoint formulas with the corresponding pointwise sets. Products and sums u
 subtraction in interval arithmetic, see S. M. Rump, *Verification methods*, Acta Numerica
 19 (2010), §5.2.
 
+Under the hypotheses with which Mathlib defines each operation, interval multiplication, addition
+and subtraction are monotone in both arguments for the inclusion order `≤` of intervals,
+and the product, respectively sum, of an element of `s` and an element of `t` lies in `s * t`,
+respectively `s + t`. Mathlib has the membership lemmas for subtraction and division,
+`NonemptyInterval.sub_mem_sub` and `NonemptyInterval.div_mem_div`.
+
 Over a preordered commutative monoid with monotone multiplication (`IsOrderedMonoid`), the endpoint
 projections and the point interval map are monoid homomorphisms. Hence the endpoints of a finite
 product of intervals are the products of the endpoints, a finite product of point intervals is the
@@ -35,6 +41,10 @@ monotone addition (`IsOrderedAddMonoid`), which is the case used in interval ari
 
 ## Main results
 
+* `NonemptyInterval.mul_mem_mul`, `NonemptyInterval.add_mem_add`: if `a ∈ s` and `b ∈ t`, then
+  `a * b ∈ s * t`, respectively `a + b ∈ s + t`.
+* `NonemptyInterval.mul_le_mul`, `NonemptyInterval.add_le_add`, `NonemptyInterval.sub_le_sub`: if
+  `s₁ ≤ t₁` and `s₂ ≤ t₂`, then `s₁ * s₂ ≤ t₁ * t₂`, and the same for `+` and `-`.
 * `NonemptyInterval.fst_prod`, `NonemptyInterval.snd_prod`: the endpoints of a finite product of
   intervals are the products of the endpoints.
 * `NonemptyInterval.fst_sum`, `NonemptyInterval.snd_sum`: the endpoints of a finite sum of
@@ -83,6 +93,38 @@ theorem coe_sub {α : Type*} [AddCommGroup α] [SemilatticeSup α] [IsOrderedAdd
     (X Y : NonemptyInterval α) :
     ((X - Y : NonemptyInterval α) : Set α) = (X : Set α) - (Y : Set α) := by
   rw [sub_eq_add_neg, coe_add, coe_neg, ← sub_eq_add_neg]
+
+section Preorder
+
+variable {α : Type*} [Preorder α]
+
+/-- The product of an element of `s` and an element of `t` lies in `s * t`. -/
+@[to_additive /-- The sum of an element of `s` and an element of `t` lies in `s + t`. -/]
+theorem mul_mem_mul [Mul α] [MulLeftMono α] [MulRightMono α] {s t : NonemptyInterval α}
+    {a b : α} (ha : a ∈ s) (hb : b ∈ t) : a * b ∈ s * t := by
+  rw [mem_def] at ha hb ⊢
+  rw [fst_mul, snd_mul]
+  exact ⟨mul_le_mul' ha.1 hb.1, mul_le_mul' ha.2 hb.2⟩
+
+/-- Interval multiplication is monotone in both arguments for the inclusion order: if `s₁ ≤ t₁` and
+`s₂ ≤ t₂`, then `s₁ * s₂ ≤ t₁ * t₂`. -/
+@[to_additive /-- Interval addition is monotone in both arguments for the inclusion order: if
+`s₁ ≤ t₁` and `s₂ ≤ t₂`, then `s₁ + s₂ ≤ t₁ + t₂`. -/]
+protected theorem mul_le_mul [Mul α] [MulLeftMono α] [MulRightMono α]
+    {s₁ s₂ t₁ t₂ : NonemptyInterval α} (h₁ : s₁ ≤ t₁) (h₂ : s₂ ≤ t₂) : s₁ * s₂ ≤ t₁ * t₂ := by
+  rw [le_def] at h₁ h₂ ⊢
+  rw [fst_mul, fst_mul, snd_mul, snd_mul]
+  exact ⟨mul_le_mul' h₁.1 h₂.1, mul_le_mul' h₁.2 h₂.2⟩
+
+/-- Interval subtraction is monotone in both arguments for the inclusion order: if `s₁ ≤ t₁` and
+`s₂ ≤ t₂`, then `s₁ - s₂ ≤ t₁ - t₂`. -/
+protected theorem sub_le_sub [AddCommSemigroup α] [Sub α] [OrderedSub α] [AddLeftMono α]
+    {s₁ s₂ t₁ t₂ : NonemptyInterval α} (h₁ : s₁ ≤ t₁) (h₂ : s₂ ≤ t₂) : s₁ - s₂ ≤ t₁ - t₂ := by
+  rw [le_def] at h₁ h₂ ⊢
+  rw [fst_sub, fst_sub, snd_sub, snd_sub]
+  exact ⟨tsub_le_tsub h₁.1 h₂.2, tsub_le_tsub h₁.2 h₂.1⟩
+
+end Preorder
 
 section CommMonoid
 

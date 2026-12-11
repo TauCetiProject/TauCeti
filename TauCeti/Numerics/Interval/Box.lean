@@ -17,10 +17,10 @@ public import Mathlib.Topology.Order.DenselyOrdered
 A family `X` of nonempty closed intervals in a partially ordered type `α` determines the box
 `TauCeti.box X`, the set of vectors whose coordinates lie in the corresponding intervals. In a
 linearly ordered field, and more generally in a partially ordered division semiring with
-`IsOrderedRing` and `MulPosReflectLT`, the vector of midpoints lies in the box. Over a finite index
-type and a densely linearly ordered topological space with the order topology and without least or
-greatest element, such as `ℝ` or `ℚ`, the interior of a box is the product of the open intervals
-between the endpoints.
+`IsOrderedRing` and `MulPosReflectLT`, the vector of midpoints lies in the box. In a topological
+space whose order is closed, a box is closed. Over a finite index type and a densely linearly
+ordered topological space with the order topology and without least or greatest element, such as
+`ℝ` or `ℚ`, the interior of a box is the product of the open intervals between the endpoints.
 
 ## Main definitions
 
@@ -33,6 +33,7 @@ between the endpoints.
   so does the vector of midpoints in a partially ordered division semiring with `IsOrderedRing` and
   `MulPosReflectLT`, such as a linearly ordered field.
 * `TauCeti.box_mono`: containment of the component intervals gives containment of the boxes.
+* `TauCeti.isClosed_box`: in a topological space whose order is closed, a box is closed.
 * `TauCeti.interior_box`: over a finite index type, in a densely linearly ordered space with the
   order topology and no least or greatest element, the interior of a box is the product of the
   open intervals between the endpoints.
@@ -82,6 +83,13 @@ theorem mid_mem_box {ι α : Type*} [DivisionSemiring α] [PartialOrder α] [IsO
   mem_box.mpr fun i ↦ NonemptyInterval.mem_def.mpr
     ⟨(le_div_iff₀ two_pos).2 (by rw [mul_two]; exact add_le_add_right (X i).fst_le_snd _),
       (div_le_iff₀ two_pos).2 (by rw [mul_two]; exact add_le_add_left (X i).fst_le_snd _)⟩
+
+/-- In a partially ordered topological space whose order is closed, such as `ℝ`, a box is
+closed. -/
+theorem isClosed_box {ι α : Type*} [PartialOrder α] [TopologicalSpace α] [OrderClosedTopology α]
+    (X : ι → NonemptyInterval α) : IsClosed (box X) := by
+  simp only [box_def, NonemptyInterval.coe_def]
+  exact isClosed_set_pi fun _ _ ↦ isClosed_Icc
 
 /-- Over a finite index type, in a densely linearly ordered space with the order topology and no
 least or greatest element, the interior of a box is the product of the open intervals between the
