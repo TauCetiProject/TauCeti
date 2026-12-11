@@ -7,8 +7,6 @@ module
 
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.AdmissibleData
 import TauCeti.Analysis.Normed.Operator.KernelChain
-import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.RamificationBudget
-import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.RowBudget
 
 /-!
 # The archimedean budget of a finite theta-lift chain
@@ -45,8 +43,7 @@ private theorem archimedeanOverheads_le (D : AdmissibleData P vacuumBound x) :
   have hL : 64 ≤ L := D.sixty_four_le_log_b
   have hx : (8 : ℝ) ≤ x := calc
     _ ≤ L := by linarith
-    _ ≤ L ^ 100 := le_self_pow₀ (by linarith) (by decide)
-    _ ≤ _ := D.log_b_pow_le
+    _ ≤ _ := D.log_b_le_cutoff
   have hm : ((2 ^ D.e : ℕ) : ℝ) ≤ x := Nat.cast_le.mpr D.chainLength_le_cutoff
   have hx₁ : (1 : ℝ) ≤ x := by linarith
   have hpow {i : ℕ} (hi : i ≤ 70) : (x : ℝ) ^ i ≤ x ^ 70 := pow_le_pow_right₀ hx₁ hi
@@ -64,11 +61,7 @@ private theorem archimedeanOverheads_le (D : AdmissibleData P vacuumBound x) :
       nlinarith [sq_nonneg ((x : ℝ) - 8)]
     _ = _ := by ring
   have hxb : (x : ℝ) ^ 72 ≤ D.b := by
-    exact_mod_cast (calc
-      x ^ 72 ≤ x ^ (10 ^ 6) := pow_le_pow_right₀ D.x_pos (by decide)
-      _ ≤ D.x₁ := D.pow_x_le_x₁
-      _ ≤ D.x₁ ^ (10 ^ 6) := Nat.le_self_pow (by decide) _
-      _ ≤ D.b := D.pow_x₁_le_b)
+    exact_mod_cast (D.pow_x_le_x₁_of_le (n := 72) (by decide)).trans D.x_le_x₁_and_x₁_le_b.2
   have hf : 1 ≤ f := Nat.one_le_cast.mpr Fintype.card_pos
   have hbA : (D.b : ℝ) ≤ A := by
     dsimp only [A]
@@ -87,19 +80,19 @@ private theorem archimedeanOverheads_le (D : AdmissibleData P vacuumBound x) :
 
 /-- Bound the squared norm of the restricted value of a finite theta-lift combination.
 Use the class representatives `classes`, coefficient function `c` (after conjugation if
-applicable), and kernel-sum evaluations `u`. Only the restriction estimate at the resulting
-vector is needed. The quantity `saving` is the part of the restriction exponent paid for
-by the level prime; `reference` is the main exponent after subtracting that saving.
-Neither is required to be nonnegative. -/
-theorem norm_sq_restricted_kernel_chain_le (D : AdmissibleData P vacuumBound x)
+applicable), and kernel-sum evaluations `u`. The initial bound need only hold on `classes 0`,
+and the restriction estimate only at the resulting vector. The quantity `saving` is the
+part of the restriction exponent paid for by the level prime; `reference` is the main exponent
+after subtracting that saving. Neither is required to be nonnegative. -/
+theorem norm_sq_le_exp_of_kernel_chain (D : AdmissibleData P vacuumBound x)
     {η Y : Type*} {X V : ℕ → Type*} [∀ j, SeminormedAddCommGroup (V j)]
-    [NormedSpace ℂ (V (2 ^ D.e))] [SeminormedAddCommGroup Y]
+    [SMulZeroClass ℂ (V (2 ^ D.e))] [IsBoundedSMul ℂ (V (2 ^ D.e))] [SeminormedAddCommGroup Y]
     (classes : ∀ j, Finset (X j)) (s : Finset η) (c : η → ℂ)
     (u : η → ∀ j, X j → V j) (K : η → ∀ j, X (j + 1) → X j → V j → V (j + 1))
     (q : X (2 ^ D.e)) (y : Y) (row : ℕ → ℝ) {B saving reference : ℝ}
     (hstep : ∀ t ∈ s, ∀ j < 2 ^ D.e, ∀ q,
       u t (j + 1) q = ∑ p ∈ classes j, K t j q p (u t j p))
-    (hinit : ∀ t ∈ s, ∀ p, ‖u t 0 p‖ ^ 2 ≤ exp B)
+    (hinit : ∀ t ∈ s, ∀ p ∈ classes 0, ‖u t 0 p‖ ^ 2 ≤ exp B)
     (hclasses : ∀ j < 2 ^ D.e, ((classes j).card : ℝ) ≤ exp ((x : ℝ) ^ 30))
     (hcoeff : ∑ t ∈ s, ‖c t‖ ≤ exp ((x : ℝ) ^ 60))
     (hK : ∀ t ∈ s, ∀ j < 2 ^ D.e, ∀ q p, p ∈ classes j →
@@ -115,9 +108,9 @@ theorem norm_sq_restricted_kernel_chain_le (D : AdmissibleData P vacuumBound x)
   let v := ∑ t ∈ s, c t • u t m q
   let R := ∑ j ∈ range m, row j
   let E : ℝ := x ^ 60 + m * (x ^ 30 + x ^ 50)
-  have hinput t (ht : t ∈ s) p : ‖u t 0 p‖ ≤ exp (B / 2) := by
-    have hsq : exp (B / 2) ^ 2 = exp B := by rw [← exp_natCast_mul]; congr 1; push_cast; ring
-    exact le_of_pow_le_pow_left₀ (by decide : 2 ≠ 0) (by positivity) (hsq ▸ hinit t ht p)
+  have hinput t (ht : t ∈ s) p (hp : p ∈ classes 0) : ‖u t 0 p‖ ≤ exp (B / 2) := by
+    rw [exp_half]
+    exact le_sqrt_of_sq_le (hinit t ht p hp)
   have hprod : (∏ j ∈ range m, ((classes j).card : ℝ) * exp (x ^ 50 + row j / 2)) ≤
       exp ((m : ℝ) * (x ^ 30 + x ^ 50) + R / 2) := calc
     _ ≤ ∏ j ∈ range m, exp (x ^ 30 + (x ^ 50 + row j / 2)) := by
@@ -133,7 +126,7 @@ theorem norm_sq_restricted_kernel_chain_le (D : AdmissibleData P vacuumBound x)
     _ ≤ (∑ t ∈ s, ‖c t‖) * (exp (B / 2) *
         ∏ j ∈ range m, ((classes j).card : ℝ) * exp (x ^ 50 + row j / 2)) :=
       norm_sum_smul_le_mul_prod_of_kernel_steps classes s c u K (fun _ _ ↦ by positivity)
-        hinput hstep hK q
+        (fun _ ↦ hinput) hstep hK q (by simp)
     _ ≤ exp (x ^ 60) * (exp (B / 2) * exp ((m : ℝ) * (x ^ 30 + x ^ 50) + R / 2)) := by
       gcongr
     _ = _ := by rw [← exp_add, ← exp_add]; congr 1; dsimp only [E]; ring
