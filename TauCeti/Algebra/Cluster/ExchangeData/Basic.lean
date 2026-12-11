@@ -63,6 +63,32 @@ section Basic
 variable {𝕂 : Type*} [CommMonoidWithZero 𝕂] {R : Type*} [CommSemiring R]
   {I K : Type*} {row : K ↪ I}
 
+/-- Construct exchange data from finite coefficient vectors of the prescribed degrees. -/
+def ofCoefficients (B : ExchangeMatrix row) (r : K → ℕ) (hr : ∀ k, 0 < r k)
+    (hd : ∀ i k, (r k : ℤ) ∣ B.matrix i k) (a : ∀ k, Fin (r k + 1) → 𝕂)
+    (hzero : ∀ k, IsUnit (a k 0)) (hlast : ∀ k, IsUnit (a k (Fin.last (r k)))) :
+    ExchangeData 𝕂 row where
+  exchange := B
+  polynomial k := ExchangePolynomial.ofCoefficients (hr k) (a k) (hzero k) (hlast k)
+  degree_dvd i k := by simpa using hd i k
+
+/-- The coefficient-vector construction keeps the supplied exchange matrix. -/
+@[simp]
+theorem ofCoefficients_exchange (B : ExchangeMatrix row) (r : K → ℕ) (hr : ∀ k, 0 < r k)
+    (hd : ∀ i k, (r k : ℤ) ∣ B.matrix i k) (a : ∀ k, Fin (r k + 1) → 𝕂)
+    (hzero : ∀ k, IsUnit (a k 0)) (hlast : ∀ k, IsUnit (a k (Fin.last (r k)))) :
+    (ofCoefficients B r hr hd a hzero hlast).exchange = B :=
+  (rfl)
+
+/-- The exchange polynomials are those formed from the supplied coefficient vectors. -/
+@[simp]
+theorem ofCoefficients_polynomial (B : ExchangeMatrix row) (r : K → ℕ) (hr : ∀ k, 0 < r k)
+    (hd : ∀ i k, (r k : ℤ) ∣ B.matrix i k) (a : ∀ k, Fin (r k + 1) → 𝕂)
+    (hzero : ∀ k, IsUnit (a k 0)) (hlast : ∀ k, IsUnit (a k (Fin.last (r k)))) (k : K) :
+    (ofCoefficients B r hr hd a hzero hlast).polynomial k =
+      ExchangePolynomial.ofCoefficients (hr k) (a k) (hzero k) (hlast k) :=
+  (rfl)
+
 /-- The divided column `β_k i = b_{ik} / r_k`, using exact integer division by
 `(polynomial k).degree`. -/
 def dividedColumn (d : ExchangeData 𝕂 row) (k : K) (i : I) : ℤ :=
@@ -105,27 +131,35 @@ noncomputable def dividedColumnVector [Finite I] (d : ExchangeData 𝕂 row) (k 
     I →₀ ℤ :=
   Finsupp.equivFunOnFinite.symm (d.dividedColumn k)
 
+/-- The lattice vector of a divided column corresponds to that column under the equivalence
+between finitely supported and ordinary functions on the finite index type. -/
+theorem dividedColumnVector_def [Finite I] (d : ExchangeData 𝕂 row) (k : K) :
+    d.dividedColumnVector k = Finsupp.equivFunOnFinite.symm (d.dividedColumn k) :=
+  (rfl)
+
 @[simp]
 theorem dividedColumnVector_apply [Finite I] (d : ExchangeData 𝕂 row) (k : K) (i : I) :
     d.dividedColumnVector k i = d.dividedColumn k i := (rfl)
+
+/-- The exchange column vector is the divided column vector scaled by the polynomial degree. -/
+theorem column_eq_degree_smul_dividedColumnVector [Finite I] (d : ExchangeData 𝕂 row) (k : K) :
+    Finsupp.equivFunOnFinite.symm (d.exchange.matrix.col k) =
+      ((d.polynomial k).degree : ℤ) • d.dividedColumnVector k := by
+  ext i
+  simp [d.mul_dividedColumn]
 
 /-- Two independent exchange columns remain independent after division by their degrees. -/
 theorem linearIndependent_pair_dividedColumnVector [Finite I] (d : ExchangeData 𝕂 row)
     {i j : K} (h : LinearIndependent ℤ ![d.exchange.matrix.col i, d.exchange.matrix.col j]) :
     LinearIndependent ℤ ![d.dividedColumnVector i, d.dividedColumnVector j] := by
-  have hdiv : LinearIndependent ℤ ![((d.polynomial i).degree : ℤ) • d.dividedColumn i,
-      ((d.polynomial j).degree : ℤ) • d.dividedColumn j] := by
-    have hcol (k : K) :
-        ((d.polynomial k).degree : ℤ) • d.dividedColumn k = d.exchange.matrix.col k := by
-      funext a
-      exact d.mul_dividedColumn k a
-    simpa only [hcol] using h
-  have hli := (LinearIndependent.pair_add_smul_add_smul_iff
-    (x := d.dividedColumn i) (y := d.dividedColumn j)
-    ((d.polynomial i).degree : ℤ) 0 0 ((d.polynomial j).degree : ℤ)).mp (by simpa using hdiv)
-  apply LinearIndependent.of_comp (Finsupp.lcoeFun : (I →₀ ℤ) →ₗ[ℤ] I → ℤ)
-  simpa only [Matrix.comp_vec2, Finsupp.lcoeFun_apply, dividedColumnVector,
-    Finsupp.coe_equivFunOnFinite_symm] using hli.1
+  have hcol : LinearIndependent ℤ ![Finsupp.equivFunOnFinite.symm (d.exchange.matrix.col i),
+      Finsupp.equivFunOnFinite.symm (d.exchange.matrix.col j)] := by
+    apply LinearIndependent.of_comp (Finsupp.lcoeFun : (I →₀ ℤ) →ₗ[ℤ] I → ℤ)
+    simpa only [Matrix.comp_vec2, Finsupp.lcoeFun_apply, Finsupp.coe_equivFunOnFinite_symm] using h
+  simp only [d.column_eq_degree_smul_dividedColumnVector] at hcol
+  exact ((LinearIndependent.pair_add_smul_add_smul_iff
+    (x := d.dividedColumnVector i) (y := d.dividedColumnVector j)
+    ((d.polynomial i).degree : ℤ) 0 0 ((d.polynomial j).degree : ℤ)).mp (by simpa using hcol)).1
 
 /-- A divided-column entry is positive iff the exchange matrix entry is positive. -/
 @[simp]
@@ -511,6 +545,22 @@ def map (ψ : 𝕂 →*₀ 𝕂') (d : ExchangeData 𝕂 row) : ExchangeData �
 
 @[simp] theorem map_polynomial (ψ : 𝕂 →*₀ 𝕂') (d : ExchangeData 𝕂 row) (k : K) :
     (d.map ψ).polynomial k = (d.polynomial k).map ψ := (rfl)
+
+/-- Equality of mapped exchange data identifies the degrees of the original polynomials. -/
+theorem degree_eq_of_map_eq {L : Type*} [CommMonoidWithZero L]
+    {φ : 𝕂 →*₀ L} {ψ : 𝕂' →*₀ L} {d : ExchangeData 𝕂 row} {d' : ExchangeData 𝕂' row}
+    (h : d.map φ = d'.map ψ) (k : K) :
+    (d.polynomial k).degree = (d'.polynomial k).degree := by
+  simpa only [map_polynomial, ExchangePolynomial.degree_map] using
+    congrArg (fun e ↦ (e.polynomial k).degree) h
+
+/-- Equality of mapped exchange data identifies the images of their polynomial coefficients. -/
+theorem map_coeff_eq_of_map_eq {L : Type*} [CommMonoidWithZero L]
+    {φ : 𝕂 →*₀ L} {ψ : 𝕂' →*₀ L} {d : ExchangeData 𝕂 row} {d' : ExchangeData 𝕂' row}
+    (h : d.map φ = d'.map ψ) (k : K) (l : ℕ) :
+    φ ((d.polynomial k).coeff l) = ψ ((d'.polynomial k).coeff l) := by
+  simpa only [map_polynomial, ExchangePolynomial.coeff_map] using
+    congrArg (fun e ↦ (e.polynomial k).coeff l) h
 
 @[simp] theorem map_id (d : ExchangeData 𝕂 row) : d.map (MonoidWithZeroHom.id 𝕂) = d := by
   ext : 2 <;> simp
