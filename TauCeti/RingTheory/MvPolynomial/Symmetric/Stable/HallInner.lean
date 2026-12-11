@@ -69,6 +69,10 @@ such as `(3 s_(2) + 4 s_(1,1)) / 5`.
   over `ℤ` the elements of norm one, in degree `n` and in all of `Λ_ℤ`, are the `± s_μ`.
 * `TauCeti.SymmetricFunction.hallInner_injective`: a symmetric function is determined by its Hall
   inner products.
+* `TauCeti.SymmetricFunction.hallInner_of_stableSchur_shapePartition`,
+  `TauCeti.SymmetricFunction.ext_hallInner_of_stableSchur_shapePartition`: the Schur functions of
+  Young diagrams are orthonormal, and a symmetric function is determined by its Hall inner products
+  with them.
 
 ## References
 
@@ -295,6 +299,29 @@ theorem hallInner_self_eq_one_iff (x : SymmetricFunction ℤ) :
       x = of _ n (stableSchur ℤ μ) ∨ x = -of _ n (stableSchur ℤ μ) := by
   rw [hallInner_def]
   simpa only [schurBasis_apply, Sigma.exists] using (schurBasis ℤ).toDual_self_eq_one_iff x
+
+open scoped Classical in
+/-- **The Schur functions of Young diagrams are orthonormal**: for diagrams `μ` and `ν`,
+`⟨s_μ, s_ν⟩` is `1` when `μ = ν` and `0` otherwise. -/
+theorem hallInner_of_stableSchur_shapePartition (μ ν : YoungDiagram) :
+    hallInner R (of _ μ.card (stableSchur R (shapePartition μ)))
+        (of _ ν.card (stableSchur R (shapePartition ν))) = if μ = ν then 1 else 0 := by
+  by_cases h : μ.card = ν.card
+  · rw [← of_stableSchur_toPartition ν h.symm, hallInner_of_of, stableHallInner_stableSchur]
+    refine if_congr ⟨fun e => ?_, fun e => ?_⟩ rfl rfl
+    · simpa [YoungDiagram.ofPartition_toPartition] using congrArg YoungDiagram.ofPartition e
+    · subst e
+      exact (toPartition_eq_shapePartition μ).symm
+  · rw [hallInner_of_of_of_ne h, ite_eq_right fun e : μ = ν => h (congrArg YoungDiagram.card e)]
+
+/-- **A symmetric function is determined by its Hall inner products with the Schur functions of
+all Young diagrams.** -/
+theorem ext_hallInner_of_stableSchur_shapePartition {x y : SymmetricFunction R}
+    (h : ∀ μ : YoungDiagram, hallInner R x (of _ μ.card (stableSchur R (shapePartition μ))) =
+      hallInner R y (of _ μ.card (stableSchur R (shapePartition μ)))) : x = y :=
+  hallInner_injective <| (schurBasis R).ext fun α => by
+    rw [schurBasis_apply, ← of_stableSchur_shapePartition_ofPartition]
+    exact h _
 
 end SymmetricFunction
 

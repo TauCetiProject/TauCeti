@@ -20,8 +20,15 @@ monomial of a tableau is the product of the variables given by its entries
 These identities allow straight and skew tableau generating functions to be used together.
 
 Containment is built into the tableau type: if `inner ≤ outer` fails the polynomial is zero.
-For `inner = outer` there is one empty tableau, contributing `1`, including in zero variables.
-No symmetry or Littlewood–Richardson expansion is asserted here.
+For `inner = outer` there is one empty tableau, contributing `1`, including in zero variables;
+in zero variables there is no other (`TauCeti.skewSchurPoly_zero`).
+
+Erasing the largest letter of the skew tableaux gives the branching rule for the coefficients
+(`TauCeti.coeff_skewSchurPoly_succ`): the coefficient of `x^a` in `n + 1` variables is the sum,
+over the diagrams `ν` with `outer / ν` a horizontal strip of `a n` cells, of the coefficient of the
+first `n` exponents of `a` in the skew Schur polynomial of `ν / inner` in `n` variables. This is the
+recursion that identifies the skew Schur polynomials with the specializations of the skew Schur
+functions.
 
 The file closes with the splitting of the alphabet. Cutting a tableau in `d + e` letters at the
 letter `d` (`TauCeti.BoundedSkewSSYT.sum_eq_sum_Icc`) gives
@@ -267,6 +274,106 @@ theorem aeval_snoc_zero_skewSchurPoly :
       simp only [Function.comp_apply, hi, Fin.snoc_castSucc]
     rw [hx, aeval_X_left_apply]
 
+open scoped Classical in
+/-- **With no letters there is only the empty skew shape**: in zero variables the skew Schur
+polynomial of `outer / inner` is `1` when the two diagrams agree and `0` otherwise, since a skew
+cell would need a letter. -/
+theorem skewSchurPoly_zero :
+    skewSchurPoly 0 R inner outer = if inner = outer then 1 else 0 := by
+  split_ifs with h
+  · subst h
+    exact skewSchurPoly_self inner
+  · have : IsEmpty (BoundedSkewSSYT 0 inner outer) := ⟨fun T => h (le_antisymm T.val.le
+      fun c hc => by
+        by_contra hci
+        have := T.entry_lt (i := c.1) (j := c.2) (by simp [hc, hci])
+        omega)⟩
+    simp [skewSchurPoly_eq_sum]
+
+namespace BoundedSkewSSYT
+
+variable {n : ℕ} {inner outer ν : YoungDiagram}
+
+/-- **Erasing the top letter changes no other multiplicity**: the skew cells carrying a letter
+smaller than the top letter `n` are exactly the skew cells of the sub-shape `ν`, and there the two
+tableaux agree. -/
+theorem weight_restrict (T : BoundedSkewSSYT (n + 1) inner outer) (hν : restrictShape T = ν)
+    (i : Fin n) : (restrict T ν hν).weight i = T.weight i.castSucc := by
+  rw [weight_apply, weight_apply, Fin.val_castSucc, SkewSemistandardYoungTableau.content_apply,
+    SkewSemistandardYoungTableau.content_apply]
+  congr 1
+  ext ⟨a, b⟩
+  have hmem := mem_iff_of_restrictShape_eq hν (i := a) (j := b)
+  simp only [Finset.mem_filter, Finset.mem_sdiff, YoungDiagram.mem_cells, restrict_apply]
+  grind
+
+/-- **The top letter fills exactly the cells the sub-shape drops**: the letters below the top one
+occupy the skew cells of `ν / inner`, so the multiplicity of the top letter is `|outer| - |ν|`. -/
+theorem card_add_weight_last (T : BoundedSkewSSYT (n + 1) inner outer) :
+    (restrictShape T).card + T.weight (Fin.last n) = outer.card := by
+  have hsum := T.sum_weight
+  have hsum' := (restrict T _ rfl).sum_weight
+  rw [Fin.sum_univ_castSucc] at hsum
+  simp only [weight_restrict] at hsum'
+  have h₁ : inner.card ≤ (restrictShape T).card :=
+    Finset.card_le_card (YoungDiagram.cells_subset_iff.mpr (le_restrictShape T))
+  have h₂ : (restrictShape T).card ≤ outer.card :=
+    Finset.card_le_card (YoungDiagram.cells_subset_iff.mpr (restrictShape_le T))
+  omega
+
+/-- **The weight-refined branching rule for skew tableaux.** The skew tableaux of shape
+`outer / inner` in the letters `{0, …, n}` with weight `c` are counted by the skew tableaux of
+shape `ν / inner` with weight `c` restricted to the letters `{0, …, n - 1}`, over the shapes `ν`
+interlacing `outer` whose size falls short of `|outer|` by the multiplicity `c n` of the top
+letter. -/
+theorem card_weight_eq_sum_interlacingShapes (inner outer : YoungDiagram)
+    (c : Fin (n + 1) → ℕ) :
+    Nat.card {T : BoundedSkewSSYT (n + 1) inner outer // ⇑T.weight = c} =
+      ∑ ν ∈ YoungDiagram.interlacingShapes (outer.colLen 0) outer with
+          ν.card + c (Fin.last n) = outer.card,
+        Nat.card {T : BoundedSkewSSYT n inner ν // ⇑T.weight = fun i => c i.castSucc} := by
+  classical
+  have key (T : BoundedSkewSSYT (n + 1) inner outer) : ⇑T.weight = c ↔
+      (⇑(restrict T (restrictShape T) rfl).weight = fun i => c i.castSucc) ∧
+        (restrictShape T).card + c (Fin.last n) = outer.card := by
+    have hlast := card_add_weight_last T
+    simp only [funext_iff, Fin.forall_fin_succ', weight_restrict]
+    exact and_congr_right fun _ => by omega
+  calc Nat.card {T : BoundedSkewSSYT (n + 1) inner outer // ⇑T.weight = c}
+      = ∑ T : BoundedSkewSSYT (n + 1) inner outer,
+          if (⇑(restrict T (restrictShape T) rfl).weight = fun i => c i.castSucc) ∧
+            (restrictShape T).card + c (Fin.last n) = outer.card then 1 else 0 := by
+        rw [Nat.card_eq_fintype_card, Fintype.card_subtype, Finset.card_filter]
+        exact Finset.sum_congr rfl fun T _ => if_congr (key T) rfl rfl
+    _ = ∑ ν ∈ YoungDiagram.interlacingShapes (outer.colLen 0) outer,
+          ∑ T : BoundedSkewSSYT n inner ν,
+            if (⇑T.weight = fun i => c i.castSucc) ∧ ν.card + c (Fin.last n) = outer.card
+            then 1 else 0 :=
+        sum_eq_sum_interlacingShapes n inner outer fun ν T =>
+          if (⇑T.weight = fun i => c i.castSucc) ∧ ν.card + c (Fin.last n) = outer.card
+          then 1 else 0
+    _ = _ := by
+        rw [Finset.sum_filter]
+        refine Finset.sum_congr rfl fun ν _ => ?_
+        by_cases h : ν.card + c (Fin.last n) = outer.card
+        · simp only [h, and_true, ↓reduceIte]
+          rw [← Finset.card_filter, ← Fintype.card_subtype, Nat.card_eq_fintype_card]
+        · simp [h]
+
+end BoundedSkewSSYT
+
+/-- **The branching rule for the coefficients of skew Schur polynomials.** The coefficient of
+`x^a` in the skew Schur polynomial of `outer / inner` in `n + 1` variables is the sum, over the
+shapes `ν` interlacing `outer` with `|ν| + a n = |outer|`, of the coefficient of `x^a` with its
+last exponent dropped in the skew Schur polynomial of `ν / inner` in `n` variables. -/
+theorem coeff_skewSchurPoly_succ (a : Fin (n + 1) →₀ ℕ) :
+    (skewSchurPoly (n + 1) R inner outer).coeff a =
+      ∑ ν ∈ YoungDiagram.interlacingShapes (outer.colLen 0) outer with
+          ν.card + a (Fin.last n) = outer.card,
+        (skewSchurPoly n R inner ν).coeff
+          (Finsupp.equivFunOnFinite.symm fun i => a i.castSucc) := by
+  simp only [coeff_skewSchurPoly, ← DFunLike.coe_fn_eq, Finsupp.coe_equivFunOnFinite_symm]
+  rw [BoundedSkewSSYT.card_weight_eq_sum_interlacingShapes inner outer a, Nat.cast_sum]
 
 /-! ### Splitting the alphabet -/
 
