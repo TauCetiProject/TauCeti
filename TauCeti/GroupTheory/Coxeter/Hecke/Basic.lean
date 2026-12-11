@@ -212,7 +212,7 @@ theorem ringHom_ext {A : Type*} [Semiring A] {F G : M.HeckeAlgebra c →+* A}
   obtain ⟨x, rfl⟩ := mkAlgHom_surjective M c x
   induction x using FreeAlgebra.induction with
   | grade0 r => simpa only [AlgHom.commutes] using hR r
-  | grade1 i => exact hT i
+  | grade1 i => simpa only [mkAlgHom_ι] using hT i
   | mul a b ha hb => simpa only [map_mul] using congrArg₂ (· * ·) ha hb
   | add a b ha hb => simpa only [map_add] using congrArg₂ (· + ·) ha hb
 
