@@ -250,45 +250,59 @@ theorem posPart_apply_le_of_le (φ : StrongDual ℝ E) (g : E →P[ℝ] ℝ)
 theorem norm_posPart_le (φ : StrongDual ℝ E) : ‖φ.posPart.toContinuousLinearMap‖ ≤ ‖φ‖ :=
   φ.norm_posPartOn_le AddSubmonoid.isHereditary_top
 
-/-- The negative part is the difference of the positive part and the original functional. -/
-def negPart (φ : StrongDual ℝ E) : E →P[ℝ] ℝ :=
-  PositiveContinuousLinearMap.mk₀ (φ.posPart.toContinuousLinearMap - φ) fun x hx ↦ by
-    rw [sub_apply, sub_nonneg]
-    exact φ.le_posPart_apply hx
+/-- The negative part is the positive part of the negated functional. -/
+def negPart (φ : StrongDual ℝ E) : E →P[ℝ] ℝ := (-φ).posPart
 
-/-- Evaluating the negative part subtracts the original value from the positive part. -/
-theorem negPart_apply (φ : StrongDual ℝ E) (x : E) :
-    φ.negPart x = φ.posPart x - φ x := by
-  rw [negPart, PositiveContinuousLinearMap.mk₀_apply, sub_apply,
-    PositiveContinuousLinearMap.coe_toContinuousLinearMap]
-
-/-- The negative part dominates the negated functional on the positive cone. -/
-theorem neg_apply_le_negPart_apply (φ : StrongDual ℝ E) {x : E} (hx : 0 ≤ x) :
-    -φ x ≤ φ.negPart x := by
-  rw [negPart_apply]
-  exact neg_le_sub_iff_le_add.2 (by simpa using φ.posPart.monotone hx)
-
-/-- Every positive majorant of the negated functional bounds its negative part. -/
-theorem negPart_apply_le_of_le (φ : StrongDual ℝ E) (g : E →P[ℝ] ℝ)
-    (hg : ∀ x, 0 ≤ x → -φ x ≤ g x) {x : E} (hx : 0 ≤ x) : φ.negPart x ≤ g x := by
-  let G := PositiveContinuousLinearMap.mk₀ (g.toContinuousLinearMap + φ) fun y hy => by
-    simpa [add_apply, ← neg_le_iff_add_nonneg] using hg y hy
-  have hG (y : E) (hy : 0 ≤ y) : φ y ≤ G y := by
-    change φ y ≤ g y + φ y
-    simpa using g.monotone hy
-  have h := φ.posPart_apply_le_of_le G hG hx
-  change φ.posPart x ≤ g x + φ x at h
-  exact (φ.negPart_apply x).trans_le (sub_le_iff_le_add.2 h)
-
-/-- The operator norm of the negative part is at most twice the original norm. -/
-theorem norm_negPart_le (φ : StrongDual ℝ E) : ‖φ.negPart.toContinuousLinearMap‖ ≤ 2 * ‖φ‖ := by
-  rw [negPart, PositiveContinuousLinearMap.toContinuousLinearMap_mk₀, two_mul]
-  exact (norm_sub_le _ _).trans (add_le_add_left φ.norm_posPart_le _)
+private theorem posPart_sub_negPart_apply_of_nonneg (φ : StrongDual ℝ E) (x : E) (hx : 0 ≤ x) :
+    φ.posPart x - φ.negPart x = φ x := by
+  rw [negPart, posPart_apply_of_nonneg φ hx, posPart_apply_of_nonneg (-φ) hx]
+  apply le_antisymm
+  · rw [sub_le_iff_le_add, add_comm]
+    refine posPartSupOn_le hx fun y hy hyx _ => ?_
+    have h := le_posPartSupOn (φ := -φ) (sub_nonneg.2 hyx) (sub_le_self _ hy)
+      (AddSubmonoid.mem_top (x - y))
+    rw [neg_apply, map_sub] at h
+    linarith
+  · rw [le_sub_iff_add_le, add_comm, ← le_sub_iff_add_le]
+    refine posPartSupOn_le hx fun y hy hyx _ => ?_
+    have h := le_posPartSupOn (φ := φ) (sub_nonneg.2 hyx) (sub_le_self _ hy)
+      (AddSubmonoid.mem_top (x - y))
+    rw [neg_apply]
+    rw [map_sub] at h
+    linarith
 
 /-- Subtracting the negative part from the positive part recovers the original functional. -/
 @[simp] theorem posPart_sub_negPart (φ : StrongDual ℝ E) :
     φ.posPart.toContinuousLinearMap - φ.negPart.toContinuousLinearMap = φ := by
-  rw [negPart, PositiveContinuousLinearMap.toContinuousLinearMap_mk₀, sub_sub_cancel]
+  ext x
+  have he (y : E) (hy : 0 ≤ y) :
+      (φ.posPart.toContinuousLinearMap - φ.negPart.toContinuousLinearMap) y = φ y := by
+    simpa only [sub_apply, PositiveContinuousLinearMap.coe_toContinuousLinearMap] using
+      φ.posPart_sub_negPart_apply_of_nonneg y hy
+  rw [← _root_.posPart_sub_negPart x, map_sub, map_sub,
+    he _ (posPart_nonneg x), he _ (negPart_nonneg x)]
+
+/-- Evaluating the negative part subtracts the original value from the positive part. -/
+theorem negPart_apply (φ : StrongDual ℝ E) (x : E) :
+    φ.negPart x = φ.posPart x - φ x := by
+  have h := congrArg (fun g : StrongDual ℝ E => g x) φ.posPart_sub_negPart
+  simp only [sub_apply, PositiveContinuousLinearMap.coe_toContinuousLinearMap] at h
+  linarith
+
+/-- The negative part dominates the negated functional on the positive cone. -/
+theorem neg_apply_le_negPart_apply (φ : StrongDual ℝ E) {x : E} (hx : 0 ≤ x) :
+    -φ x ≤ φ.negPart x := by
+  simpa only [neg_apply, negPart] using (-φ).le_posPart_apply hx
+
+/-- Every positive majorant of the negated functional bounds its negative part. -/
+theorem negPart_apply_le_of_le (φ : StrongDual ℝ E) (g : E →P[ℝ] ℝ)
+    (hg : ∀ x, 0 ≤ x → -φ x ≤ g x) {x : E} (hx : 0 ≤ x) : φ.negPart x ≤ g x := by
+  rw [negPart]
+  exact (-φ).posPart_apply_le_of_le g (fun y hy => by simpa only [neg_apply] using hg y hy) hx
+
+/-- The operator norm of the negative part is bounded by the original norm. -/
+theorem norm_negPart_le (φ : StrongDual ℝ E) : ‖φ.negPart.toContinuousLinearMap‖ ≤ ‖φ‖ := by
+  simpa only [negPart, norm_neg] using (-φ).norm_posPart_le
 
 /-- Every continuous real functional on a normed vector lattice is a difference of two positive
 continuous linear functionals. -/
