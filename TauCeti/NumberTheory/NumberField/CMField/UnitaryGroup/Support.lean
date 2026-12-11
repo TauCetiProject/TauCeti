@@ -120,6 +120,12 @@ leanprover-community/riemann-hypothesis
 (https://github.com/leanprover-community/riemann-hypothesis, commit `bc0e48a9c6`, Apache 2.0; it
 descends from grh-lean), which keeps the components on `S ∪ conj S`; here it is the composite of
 `finitePart`, the cut of `G_f` and `ofFinite`, for `S` stable under conjugation.
+
+`TauCeti.adelicUnitaryGroup.apply_ofFinite_mul_eq` is adapted from the step `h_agree` of
+`New.Exchange.IsAutFunction.apply_eq_apply_one` in
+`src/Lib/SiegelWeil/Formula/StrongApproximation.lean` of grh-lean
+(https://github.com/lsernau/grh-lean, commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
+Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
@@ -605,9 +611,6 @@ theorem apply_ofFinite_mul_eq {s : ι → ℤˣ} {S : Set (HeightOneSpectrum (�
   have hconj : ofFinite E s h * g =
       g * ofFinite E s ((finitePart E s g)⁻¹ * h * finitePart E s g) := by
     refine Subtype.ext (Prod.ext ?_ ?_) <;> simp [mul_assoc]
-  rw [hconj, hf _ ?_ g]
-  rw [finiteAdelicUnitaryGroup.mem_supportedOn_iff] at hh ⊢
-  intro w hw
-  simp [hh w hw]
+  rw [hconj, hf _ ((MonoidHom.kerOn_normal _ _).conj_mem' h hh _) g]
 
 end TauCeti.adelicUnitaryGroup
