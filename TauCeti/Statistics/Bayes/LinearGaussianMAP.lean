@@ -114,20 +114,24 @@ theorem minimizer_generalizedTikhonov_iff (A : Matrix κ ι ℝ) (Γ : Matrix κ
       gaussianPotential Γ A.toEuclideanLin v y + ⟪v, (C⁻¹).toEuclideanLin v⟫ / 2 =
         ofLp v ⬝ᵥ (C⁻¹ + Aᵀ * Γ⁻¹ * A) *ᵥ ofLp v / 2 - ((Aᵀ * Γ⁻¹) *ᵥ ofLp y) ⬝ᵥ ofLp v +
           ofLp y ⬝ᵥ Γ⁻¹ *ᵥ ofLp y / 2 := by
-    rw [gaussianPotential_eq_dotProduct, EuclideanSpace.inner_eq_star_dotProduct, star_trivial,
-      Matrix.ofLp_toLpLin, dotProduct_comm (C⁻¹ *ᵥ _), ofLp_sub, Matrix.ofLp_toLpLin,
-      hsymm.dotProduct_sub_mulVec_div_two_add]
+    simp only [gaussianPotential_eq_dotProduct, EuclideanSpace.inner_eq_star_dotProduct,
+      star_trivial, Matrix.ofLp_toLpLin, ofLp_sub]
+    rw [dotProduct_comm (C⁻¹ *ᵥ _), hsymm.dotProduct_sub_mulVec_div_two_add]
   have hM : (C⁻¹ + Aᵀ * Γ⁻¹ * A).PosDef := by
     rw [← inv_measurementUpdate hC hΓ]
     exact (hC.measurementUpdate hΓ A).inv
   have hK : (C⁻¹ + Aᵀ * Γ⁻¹ * A) *ᵥ (kalmanGain A Γ C *ᵥ ofLp y) = (Aᵀ * Γ⁻¹) *ᵥ ofLp y := by
     have h := inv_measurementUpdate_mulVec_add_kalmanGain (C := A) hC hΓ 0 (ofLp y)
     simpa [inv_measurementUpdate hC hΓ] using h
-  simp only [hJ, add_le_add_iff_right]
-  rw [(WithLp.toLp_surjective 2).forall,
-    hM.posSemidef.forall_dotProduct_mulVec_div_two_sub_le_iff, ← hK,
-    (mulVec_injective_of_isUnit hM.isUnit).eq_iff, ← Matrix.ofLp_toLpLin 2 2,
-    (WithLp.ofLp_injective 2).eq_iff]
+  have hsol : (C⁻¹ + Aᵀ * Γ⁻¹ * A) *ᵥ ofLp u = (Aᵀ * Γ⁻¹) *ᵥ ofLp y ↔
+      u = (kalmanGain A Γ C).toEuclideanLin y := by
+    calc
+      _ ↔ ofLp u = kalmanGain A Γ C *ᵥ ofLp y := by
+        rw [← hK, (mulVec_injective_of_isUnit hM.isUnit).eq_iff]
+      _ ↔ u = (kalmanGain A Γ C).toEuclideanLin y := by
+        rw [← Matrix.ofLp_toLpLin 2 2, (WithLp.ofLp_injective 2).eq_iff]
+  simp only [hJ, add_le_add_iff_right, (WithLp.toLp_surjective 2).forall]
+  exact (hM.posSemidef.forall_dotProduct_mulVec_div_two_sub_le_iff _ _).trans hsol
 
 end MAP
 
@@ -157,10 +161,16 @@ theorem kalmanGain_smul_one_eq_tikhonov (A : Matrix κ ι ℝ) {c γ : ℝ} (hc 
     refine (WithLp.ofLp_injective 2) ?_
     simp [Matrix.ofLp_toLpLin, mulVec_mulVec]
   have hiff := isUnit_innovationCov_smul_one_iff A hc hγ
+  have hU : IsUnit ((RCLike.ofReal (γ / c) : ℝ) •
+        (1 : EuclideanSpace ℝ ι →L[ℝ] EuclideanSpace ℝ ι) +
+        adjoint (LinearMap.toContinuousLinearMap A.toEuclideanLin) ∘L
+          LinearMap.toContinuousLinearMap A.toEuclideanLin) ↔
+      IsUnit (innovationCov A (γ • (1 : Matrix κ κ ℝ)) (c • (1 : Matrix ι ι ℝ))) := by
+    rw [hbr, isUnit_map_iff]
+    exact hiff.symm
   by_cases hS : IsUnit (innovationCov A (γ • (1 : Matrix κ κ ℝ)) (c • (1 : Matrix ι ι ℝ)))
   · ext y : 1
-    refine eq_tikhonov_of_smul_add_adjoint_apply_eq (α := γ / c) _
-      (hbr ▸ (isUnit_map_iff _ _).2 (hiff.1 hS)) ?_
+    refine eq_tikhonov_of_smul_add_adjoint_apply_eq (α := γ / c) _ (hU.mpr hS) ?_
     have hnormal : Matrix.toEuclideanCLM (n := ι) (𝕜 := ℝ)
           ((γ / c) • (1 : Matrix ι ι ℝ) + Aᵀ * A)
           (LinearMap.toContinuousLinearMap
@@ -170,10 +180,12 @@ theorem kalmanGain_smul_one_eq_tikhonov (A : Matrix κ ι ℝ) {c γ : ℝ} (hc 
       simp only [ofLp_toEuclideanCLM, LinearMap.coe_toContinuousLinearMap',
         Matrix.ofLp_toLpLin, mulVec_mulVec,
         smul_one_add_transpose_mul_self_mul_kalmanGain A hc hS]
-    simpa [← hbr, ← hadj] using hnormal
+    have happly := congrArg (· (LinearMap.toContinuousLinearMap
+      (kalmanGain A (γ • (1 : Matrix κ κ ℝ)) (c • (1 : Matrix ι ι ℝ))).toEuclideanLin y)) hbr
+    simp only [add_apply, smul_apply, ContinuousLinearMap.comp_apply, one_apply_eq_self] at happly
+    rw [happly, hnormal, hadj]
   · rw [kalmanGain_of_not_isUnit hS, tikhonov_def,
-      Ring.inverse_non_unit _ (hbr ▸ fun h ↦ hS (hiff.2 ((isUnit_map_iff _ _).1 h))), map_zero,
-      map_zero, zero_comp]
+      Ring.inverse_non_unit _ (fun h ↦ hS (hU.mp h)), map_zero, map_zero, zero_comp]
 
 end Tikhonov
 
