@@ -8,6 +8,8 @@ module
 public import TauCeti.CategoryTheory.DoubleCategory.Adjunction.Representation
 public import TauCeti.CategoryTheory.DoubleCategory.Adjunction.Vertical.Bicategory
 public import TauCeti.CategoryTheory.DoubleCategory.Implicit.RepresentedFunctor.Bicategory
+public import TauCeti.CategoryTheory.DoubleCategory.Representation.Path.Pseudofunctor
+import TauCeti.CategoryTheory.DoubleCategory.Implicit.RepresentedFunctor.Reduction
 
 /-!
 # The vertical bicategory of right-adjoint squares
@@ -25,7 +27,8 @@ concatenation comparisons `repCompIso` evaluate to the reversed opposite of
 unitors and associator agree with those in the 2-cell dual of `Adj B`.
 
 The construction uses the represented double isomorphism of mates and the vertical
-comparison for left-adjoint squares.
+comparison for left-adjoint squares, and extends to compatibility with recursive path
+reduction (`repPseudofunctor`) at the full pseudofunctor level.
 
 ## References
 
@@ -154,6 +157,27 @@ theorem mates_verticalGeneratorEvaluation :
     have h := congr_arg_heq (fun F ↦ F.map₂ α) hi
     exact heq_of_eq (congrArg (leftAdjointDoubleCategory.verticalGeneratorEvaluation B).map₂
       (eq_of_heq h))
+
+/-- Reducing vertical paths in `L(B)` and evaluating into `Co (Adj B)` equals taking
+mates on vertical globular paths followed by reducing and evaluating in `R(B)`, as an
+equality of complete pseudofunctors. -/
+theorem mates_vertical_repPseudofunctor_comp_verticalGeneratorEvaluation :
+    (leftAdjointDoubleCategory.verticalRepresentation B).repPseudofunctor.comp
+        (leftAdjointDoubleCategory.verticalGeneratorEvaluation B).toPseudofunctor =
+      (matesDoubleIso B).hom.transpose.mapHorizontalBicategory.toPseudofunctor.comp
+        ((verticalRepresentation B).repPseudofunctor.comp
+          (verticalGeneratorEvaluation B).toPseudofunctor) := by
+  have hhom :
+      (representedMatesDoubleIso B).hom.toImplicitDoubleFunctor.transpose.toStrictDoubleFunctor =
+        (matesDoubleIso B).hom.transpose := by
+    rw [ImplicitDoubleFunctor.transpose_toStrictDoubleFunctor]
+    exact congrArg StrictDoubleFunctor.transpose
+      ((representedMatesDoubleIso B).toStrictDoubleIso_hom.symm.trans
+        (congrArg StrictDoubleIso.hom (representedMatesDoubleIso_toStrictDoubleIso B)))
+  have h := (representedMatesDoubleIso B).hom.vertical.repPseudofunctor_comp_of_comp_eq
+    (congrArg (·.toPseudofunctor) (mates_verticalGeneratorEvaluation B))
+  rw [hhom] at h
+  exact h
 
 /-- Inserting a reversed conjugate pair into `rightAdjointDoubleCategory` wraps its right
 component in the right and inverse left unitors. -/

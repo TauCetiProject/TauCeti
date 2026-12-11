@@ -75,7 +75,7 @@ theorem separates_of_subsingleton_deRhamCohomology_one [CompactSpace M] [Connect
   refine ⟨ε, hε, c, hc, hc0, ?_, ?_⟩
   · intro p hp
     rw [he p hp, f.normalExp_apply, map_smul, huν]
-  · apply NormalCollar.exists_components_of_not_isPreconnected_compl hs hε hc0' hclosed
+  · apply NormalCollar.exists_components_of_not_isPreconnected_compl hs hε hc0'
     intro h
     let x : M := Classical.arbitrary M
     let r := ε / 2
