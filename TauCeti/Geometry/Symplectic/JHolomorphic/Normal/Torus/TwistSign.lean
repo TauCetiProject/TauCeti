@@ -278,9 +278,12 @@ theorem torusTwistSign_eq_of_forall_eq_neg {μ' : ℂ ⧸ Λ → ℂ}
     torusTwistSign A hν hμ's hp hp_top = torusTwistSign A hν hμ hp hp_top :=
   torusTwistSign_eq_of_frame A hν hμ hν hμ's contMDiff_const (fun _ ↦ I_ne_zero)
     (fun x ↦ by
-      simp only [SmoothAlmostComplexStructure.dbarFunction_const]
-      -- The zero map is read on the tangent space `ℂ` at `x`.
-      exact (add_eq_left.2 (div_eq_zero_iff.2 (.inl rfl))).symm)
+      have h0 : (SmoothAlmostComplexStructure.ofComplexManifold ℂ (ℂ ⧸ Λ)).dbarFunction
+          (fun _ ↦ I) x (1 : ℂ) = 0 :=
+        (DFunLike.congr_fun (SmoothAlmostComplexStructure.dbarFunction_const
+          (SmoothAlmostComplexStructure.ofComplexManifold ℂ (ℂ ⧸ Λ)) I x) (1 : ℂ)).trans
+          (zero_apply _)
+      rw [h0, zero_div, add_zero])
     (fun x ↦ by rw [hμ', conj_I, mul_neg, neg_div, mul_div_cancel_right₀ _ I_ne_zero]) hp hp_top
 
 /-- **The twisted signs are constant along nondegenerate segments.** Let `χ` be a sign character
