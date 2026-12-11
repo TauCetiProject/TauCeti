@@ -39,7 +39,7 @@ matrix elements in the Hermite basis are Charlier polynomials: for `x > 0` and `
 
 The statement is adapted from B. Braams, `lean-SFVK` (<https://github.com/bjbraams/lean-SFVK>),
 `SFVK/AffineHeisenberg/Charlier.lean` (`hermiteMatrixElement_charlier`); the proof is rewritten
-on main's Laguerre form of the matrix elements and of the Charlier polynomials.
+using `TauCeti.hermiteMatrixElement` and `Polynomial.charlier_eq_laguerre`.
 -/
 
 public section
@@ -48,6 +48,24 @@ open Complex Polynomial
 open scoped Nat
 
 namespace TauCeti
+
+-- The common normalized Charlier factor in both Laguerre branches.
+private theorem charlier_normalized_eval (s : ℂ) (hs : s ≠ 0) (m d : ℕ) :
+    (-1) ^ m / ((Real.sqrt (m ! : ℝ) : ℂ) * Real.sqrt ((m + d)! : ℝ)) *
+        s ^ (m + (m + d)) * (charlier (s ^ 2) m).eval ((m + d : ℕ) : ℂ) =
+      (Real.sqrt (m ! : ℝ) : ℂ) / Real.sqrt ((m + d)! : ℝ) * s ^ d *
+        (laguerre (d : ℂ) m).eval (s ^ 2) := by
+  have hm0 := Complex.ofReal_sqrt_ne_zero (Nat.cast_pos.2 m.factorial_pos)
+  have hmd0 := Complex.ofReal_sqrt_ne_zero (Nat.cast_pos.2 (m + d).factorial_pos)
+  rw [charlier_eq_laguerre _ (pow_ne_zero 2 hs), Nat.cast_add, add_sub_cancel_left,
+    ← Complex.mul_self_ofReal_sqrt_natCast m !]
+  -- The two factors of `(-1)^m` cancel since `(-1)^(2*m) = 1`.
+  have hsign : (-1 : ℂ) ^ m * (-1) ^ m = 1 := by
+    rw [← mul_pow]; norm_num
+  simp only [pow_add]
+  field_simp
+  ring_nf at hsign ⊢
+  simp [hsign]
 
 /-- **The Hermite matrix elements of a translation as Charlier polynomials**: for `x > 0` and
 `a = x²/2`, `E_{kn}(x, 0, 0) = (-1)^k (k! n!)^{-1/2} a^{(k+n)/2} e^{-a/2} c_k(n; a)`, where
@@ -69,37 +87,38 @@ theorem hermiteMatrixElement_charlier (x : ℝ) (hx : 0 < x) (k n : ℕ) :
     rw [hs_def]; push_cast; ring
   have hA : ((x ^ 2 + (0 : ℝ) ^ 2) / 2 : ℝ) = s ^ 2 := by rw [← hsq]; ring
   have hE : -((x ^ 2 + (0 : ℝ) ^ 2) / 2) / 2 = -(x ^ 2 / 4) := by ring
-  -- The Charlier value in `ℂ`, and the factorials as squares of their square roots.
   have hc : (((charlier (s ^ 2) k).eval (n : ℝ) : ℝ) : ℂ) =
       (charlier ((s : ℂ) ^ 2) k).eval (n : ℂ) := by
     rw [← ofRealHom_eq_coe, ← eval_natCast_map, map_charlier, map_pow, ofRealHom_eq_coe]
-  have hk := Complex.mul_self_ofReal_sqrt_natCast k !
-  have hn := Complex.mul_self_ofReal_sqrt_natCast n !
-  have hk0 := Complex.ofReal_sqrt_ne_zero (Nat.cast_pos.2 k.factorial_pos)
-  have hn0 := Complex.ofReal_sqrt_ne_zero (Nat.cast_pos.2 n.factorial_pos)
   have hs0 : (s : ℂ) ≠ 0 := ofReal_ne_zero.2 hs.ne'
-  have hsign (m : ℕ) : (-1 : ℂ) ^ (m * 2) = 1 := by rw [pow_mul']; norm_num
   rw [hsq, hpow, Real.sqrt_mul (Nat.cast_nonneg _)]
   rcases le_or_gt n k with h | h
   · obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le h
     rw [hermiteMatrixElement_of_le h, hα, hE, hA, Real.sqrt_div' _ (Nat.cast_nonneg _),
       Nat.add_sub_cancel_left]
     simp only [ofReal_mul, ofReal_div, ofReal_pow, ofReal_neg, ofReal_one]
-    rw [hc, charlier_symm, charlier_eq_laguerre _ (pow_ne_zero 2 hs0), ← hn]
+    rw [hc, charlier_symm]
     simp only [Nat.cast_add, add_sub_cancel_left, mul_zero, zero_div, sub_zero, ofReal_zero,
       zero_mul, Complex.exp_zero, one_mul]
-    field_simp
-    linear_combination (-((s : ℂ) ^ d * (s : ℂ) ^ (n * 2) *
-      (laguerre (d : ℂ) n).eval ((s : ℂ) ^ 2) * (-1) ^ d)) * hsign n
+    rw [pow_add]
+    calc
+      _ = (-1) ^ d * (Real.exp (-(x ^ 2 / 4)) : ℂ) *
+          ((-1) ^ n / ((Real.sqrt (n ! : ℝ) : ℂ) * Real.sqrt ((n + d)! : ℝ)) *
+            (s : ℂ) ^ (n + (n + d)) * (charlier ((s : ℂ) ^ 2) n).eval ((n + d : ℕ) : ℂ)) := by
+        rw [charlier_normalized_eval _ hs0]; ring
+      _ = _ := by push_cast; ring
   · obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le h.le
     rw [hermiteMatrixElement_of_lt h, hβ, hE, hA, Real.sqrt_div' _ (Nat.cast_nonneg _),
       Nat.add_sub_cancel_left]
     simp only [ofReal_mul, ofReal_div, ofReal_pow, ofReal_neg, ofReal_one]
-    rw [hc, charlier_eq_laguerre _ (pow_ne_zero 2 hs0), ← hk]
+    rw [hc]
     simp only [Nat.cast_add, add_sub_cancel_left, mul_zero, zero_div, sub_zero, ofReal_zero,
       zero_mul, Complex.exp_zero, one_mul]
-    field_simp
-    linear_combination (-((s : ℂ) ^ d * (s : ℂ) ^ (k * 2) *
-      (laguerre (d : ℂ) k).eval ((s : ℂ) ^ 2))) * hsign k
+    calc
+      _ = (Real.exp (-(x ^ 2 / 4)) : ℂ) *
+          ((-1) ^ k / ((Real.sqrt (k ! : ℝ) : ℂ) * Real.sqrt ((k + d)! : ℝ)) *
+            (s : ℂ) ^ (k + (k + d)) * (charlier ((s : ℂ) ^ 2) k).eval ((k + d : ℕ) : ℂ)) := by
+        rw [charlier_normalized_eval _ hs0]
+      _ = _ := by push_cast; ring
 
 end TauCeti
