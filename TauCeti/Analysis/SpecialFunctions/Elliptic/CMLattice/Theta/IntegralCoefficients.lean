@@ -73,16 +73,20 @@ private theorem norm_eval_add_mul_eval_le_one (ι : ℂ →+* K) {f : ℂ → �
       (P₀.eval (L.translatedX t z) + L.translatedY t a₁ z * P₁.eval (L.translatedX t z)))
     (h_int : ∀ u : ℂ, ∀ n : ℕ, n ≠ 0 → (n : ℂ) * u ∈ L.lattice →
       ‖ι ((m • ZLattice.sigmaSignData L.lattice).torsionValue f u)‖ ≤ 1)
-    {u : ℂ} {k : ℕ} (hk : k ≠ 0) (hku : (k : ℂ) * u ∈ L.lattice) (hu : u + t ∉ L.lattice)
+    {u : ℂ} {k : ℕ} (hk : k ≠ 0) (hku : (k : ℂ) * u ∈ L.lattice)
     (hθu : ‖ι ((ZLattice.sigmaSignData L.lattice).twistedTranslate u
       (L.translatedTheta t) 0)‖ = 1) :
     ‖ι (P₀.eval (L.translatedX t u) + L.translatedY t a₁ u * P₁.eval (L.translatedX t u))‖ ≤ 1 := by
-  have hval := h_int u k hk hku
-  rw [AppellHumbertData.torsionValue_nsmul, h_eq u hu] at hval
   -- `‖ι (twistedTranslate u θ 0)‖ = ‖ι (torsionValue 1 u)‖ * ‖ι (θ u)‖ = 1`.
   have hθu' : ‖ι ((ZLattice.sigmaSignData L.lattice).torsionValue 1 u)‖ *
       ‖ι (L.translatedTheta t u)‖ = 1 := by
     simpa [AppellHumbertData.torsionValue_eq] using hθu
+  -- So `θ u ≠ 0`, which forces `t ∉ Λ` and then `u + t ∉ Λ`.
+  have hθ0 : L.translatedTheta t u ≠ 0 := fun h0 ↦ by simp [h0] at hθu'
+  have ht : t ∉ L.lattice := fun ht ↦ hθ0 (L.translatedTheta_eq_zero_of_mem ht u)
+  have hu : u + t ∉ L.lattice := fun hu ↦ hθ0 ((L.translatedTheta_eq_zero_iff ht).2 hu)
+  have hval := h_int u k hk hku
+  rw [AppellHumbertData.torsionValue_nsmul, h_eq u hu] at hval
   simpa [← mul_assoc, ← mul_pow, hθu'] using hval
 
 /-- **Integral coefficients.** Let `(Λ, t, a₁)` be normalised pointed and `ι : ℂ →+* K` an
@@ -135,9 +139,9 @@ theorem norm_coeff_le_one_of_eq_translatedTheta_pow_mul (h : L.IsNormalizedPoint
       exact h.norm_deriv_translatedX_div_two_pow_succ ι hdisc i) 1).2 (fun i ↦ ?_) n
   · simpa only [Polynomial.coeff_map, NNReal.coe_one] using key
   simp only [Polynomial.eval_map, Polynomial.eval₂_hom, ← map_mul, ← map_add, NNReal.coe_one]
-  refine ⟨norm_eval_add_mul_eval_le_one ι h_eq h_int (hpos i) (htor i) (hvt i) (hθ i), ?_⟩
+  refine ⟨norm_eval_add_mul_eval_le_one ι h_eq h_int (hpos i) (htor i) (hθ i), ?_⟩
   have h2 := norm_eval_add_mul_eval_le_one ι h_eq h_int (hpos i)
-    (by simpa using neg_mem (htor i)) (hnot (hθneg i)) (hθneg i)
+    (by simpa using neg_mem (htor i)) (hθneg i)
   -- `x` is even, so the sample at `-vᵢ` uses the same node `x(vᵢ)`.
   rwa [L.translatedX_neg h.two_mul_mem (v i)] at h2
 
