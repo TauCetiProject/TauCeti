@@ -78,12 +78,6 @@ namespace TauCeti.FinitePolyhedralComplex
 variable {N V : Type*} [AddCommGroup N] [NormedAddCommGroup V] [NormedSpace ℝ V]
   {i : N →+ V} {h : Toric.IsIntegralLattice i} {C : FinitePolyhedralComplex h}
 
-/-- The singular support of the wall family lies in the codimension-at-least-two skeleton. -/
-theorem singularSupport_walls_subset_support_codimensionGE (C : FinitePolyhedralComplex h) :
-    singularSupport (fun W : C.walls => (W : Set V)) ⊆ (C.codimensionGE 2).support := by
-  rw [C.singularSupport_walls_eq_support_codimensionGE_wallSubcomplex, C.wallSubcomplex_def]
-  exact ((C.generatedSubcomplex_isSubcomplex _).codimensionGE 2).isWeakRefinement.support_subset
-
 /-- The relative interior of a wall of a complex avoids singular support. -/
 theorem notMem_singularSupport_of_mem_intrinsicInterior_wall (C : FinitePolyhedralComplex h)
     {P : C.walls} {p : V} (hp : p ∈ intrinsicInterior ℝ (P : Set V)) :

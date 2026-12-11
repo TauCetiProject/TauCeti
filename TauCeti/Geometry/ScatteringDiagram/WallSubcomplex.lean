@@ -70,6 +70,12 @@ theorem singularSupport_walls_eq_support_codimensionGE_wallSubcomplex :
     have hle := Submodule.finrank_mono (AffineSubspace.direction_le (affineSpan_mono ℝ hWP))
     omega
 
+/-- The singular support of the wall family lies in the codimension-at-least-two skeleton. -/
+theorem singularSupport_walls_subset_support_codimensionGE :
+    singularSupport (fun W : C.walls => (W : Set V)) ⊆ (C.codimensionGE 2).support := by
+  rw [C.singularSupport_walls_eq_support_codimensionGE_wallSubcomplex, C.wallSubcomplex_def]
+  exact ((C.generatedSubcomplex_isSubcomplex _).codimensionGE 2).isWeakRefinement.support_subset
+
 /-- The joints of the wall subcomplex are the original joints contained in a wall. -/
 theorem mem_joints_wallSubcomplex {J : Set V} :
     J ∈ C.wallSubcomplex.joints ↔ J ∈ C.joints ∧ ∃ P ∈ C.walls, J ⊆ P := by
