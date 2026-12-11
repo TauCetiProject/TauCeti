@@ -6,14 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Center.Linear
+public import Mathlib.CategoryTheory.Linear.FunctorCategory
 
 /-!
 # The centre of a preadditive or linear category as a commutative algebra
 
 Mathlib makes the centre `CatCenter C` of a preadditive category `C` a ring and records that it is
 commutative (`IsMulCommutative (CatCenter C)`). This file bundles the two into a `CommRing`
-instance. For an `R`-linear category `C`, Mathlib's ring morphism `Linear.toCatCenter R C`,
-`a ↦ (a • 𝟙 X)_X`, then makes `CatCenter C` an `R`-algebra.
+instance. For an `R`-linear category `C`, the centre is the endomorphism ring of the identity
+functor in the `R`-linear category `C ⥤ C`, so Mathlib's `CategoryTheory.Linear.instAlgebraEnd`
+already makes it an `R`-algebra, in which `a : R` acts on every object as the scalar `a`.
 -/
 
 @[expose] public section
@@ -28,14 +30,7 @@ variable {C : Type u} [Category.{v} C] [Preadditive C]
 instance instCommRing : CommRing (CatCenter C) where
   mul_comm := mul_comm'
 
-variable (R : Type w) [CommRing R] [Linear R C]
-
-/-- The centre of an `R`-linear category is an `R`-algebra: `a : R` acts on every object as the
-scalar `a` (Mathlib's `CategoryTheory.Linear.toCatCenter`). -/
-instance instAlgebra : Algebra R (CatCenter C) :=
-  (Linear.toCatCenter R C).toAlgebra
-
-variable {R}
+variable {R : Type w} [CommRing R] [Linear R C]
 
 /-- The image of `a : R` in the centre acts on every object `X` as `a • 𝟙 X`.
 
