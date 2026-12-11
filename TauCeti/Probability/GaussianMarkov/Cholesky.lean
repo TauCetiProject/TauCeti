@@ -54,17 +54,25 @@ section Innovation
 
 variable {ι : Type*} [Fintype ι] {L Q : Matrix ι ι ℝ}
 
+/-- If `L Lᵀ = Q` with `L` invertible, then `Lᵀ Q⁻¹ = L⁻¹`. -/
+private theorem transpose_mul_inv_eq_inv [DecidableEq ι] (hdet : IsUnit L.det)
+    (hLQ : L * Lᵀ = Q) : Lᵀ * Q⁻¹ = L⁻¹ := by
+  rw [← hLQ, Matrix.mul_inv_rev, ← Matrix.mul_assoc,
+    Matrix.mul_nonsing_inv _ (by rwa [Matrix.det_transpose]), Matrix.one_mul]
+
+/-- If `L Lᵀ = Q`, then `Q⁻¹` is positive semidefinite. -/
+private theorem posSemidef_inv_of_mul_transpose [DecidableEq ι] (hLQ : L * Lᵀ = Q) :
+    Q⁻¹.PosSemidef := by
+  simpa only [Matrix.conjTranspose_eq_transpose_of_trivial, hLQ] using
+    (Matrix.posSemidef_self_mul_conjTranspose L).inv
+
 /-- The innovation `z_i = (Lᵀ (x - μ))_i` of `x ~ N(μ, Q⁻¹)`, for invertible `L` with
 `L Lᵀ = Q`, is standard Gaussian. -/
 private theorem hasLaw_innovation [DecidableEq ι] (hdet : IsUnit L.det) (hLQ : L * Lᵀ = Q)
     (μ : ι → ℝ) (i : ι) :
     HasLaw (fun x ↦ ∑ j, L j i * (x j - μ j)) (gaussianReal 0 1) (gaussianLaw μ Q⁻¹) := by
-  have hTQ : Lᵀ * Q⁻¹ = L⁻¹ := by
-    rw [← hLQ, Matrix.mul_inv_rev, ← Matrix.mul_assoc,
-      Matrix.mul_nonsing_inv _ (by rwa [Matrix.det_transpose]), Matrix.one_mul]
-  have hS : Q⁻¹.PosSemidef := by
-    simpa only [Matrix.conjTranspose_eq_transpose_of_trivial, hLQ] using
-      (Matrix.posSemidef_self_mul_conjTranspose L).inv
+  have hTQ := transpose_mul_inv_eq_inv hdet hLQ
+  have hS := posSemidef_inv_of_mul_transpose hLQ
   have h := (hasLaw_toLp_sub_gaussianLaw μ Q⁻¹).inner_multivariateGaussian hS
     (WithLp.toLp 2 fun j ↦ L j i)
   -- The variance `(Lᵀ Q⁻¹ L)_{ii} = (L⁻¹ L)_{ii}` is `1`.
@@ -89,12 +97,8 @@ private theorem indepFun_innovation_future [LinearOrder ι] (hL : L.IsLowerTrian
       (gaussianLaw μ Q⁻¹) := by
   set F : Finset ι := {j | i < j}
   let := L.invertibleOfIsUnitDet hdet
-  have hTQ : Lᵀ * Q⁻¹ = L⁻¹ := by
-    rw [← hLQ, Matrix.mul_inv_rev, ← Matrix.mul_assoc,
-      Matrix.mul_nonsing_inv _ (by rwa [Matrix.det_transpose]), Matrix.one_mul]
-  have hS : Q⁻¹.PosSemidef := by
-    simpa only [Matrix.conjTranspose_eq_transpose_of_trivial, hLQ] using
-      (Matrix.posSemidef_self_mul_conjTranspose L).inv
+  have hTQ := transpose_mul_inv_eq_inv hdet hLQ
+  have hS := posSemidef_inv_of_mul_transpose hLQ
   have hLinv : L⁻¹.IsLowerTriangular := Matrix.blockTriangular_inv_of_blockTriangular hL
   let A : Matrix Unit ι ℝ := Matrix.of fun _ j ↦ L j i
   let B : Matrix F ι ℝ := (1 : Matrix ι ι ℝ).submatrix (↑) id
