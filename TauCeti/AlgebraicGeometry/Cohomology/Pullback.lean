@@ -163,9 +163,7 @@ theorem cohomologyZeroEquiv_cohomologyPullback (M : X.Modules) (x : Cohomology M
   refine (congrArg (((toSheafPullbackComparison g).app M).hom.app (op ⊤))
     (CategoryTheory.Sheaf.H.equiv₀_pullback_sheafPullback (Opens.map g.base) isTerminalTop
       isTerminalTop ((toSheaf X).obj M) x)).trans ?_
-  refine Eq.trans ?_ (g.pullbackSections_apply M ⊤ _).symm
-  exact (congrArg (fun φ ↦ φ.hom.app (op ⊤) (CategoryTheory.Sheaf.H.equiv₀ _ isTerminalTop x))
-    (toSheafPullbackComparison_unit g M)).symm
+  exact g.toSheafPullbackComparison_unit_apply M ⊤ _
 
 /-- The pullback map on cohomology is semilinear for the action of global functions along
 `g^♯ : Γ(X, 𝒪_X) ⟶ Γ(Y, 𝒪_Y)`. -/
@@ -363,9 +361,7 @@ lemma cohomologyOnZeroEquiv_cohomologyOnPullback (M : X.Modules) (U : X.Opens)
   -- The identity restriction is over `g⁻¹ U`, also written `(Opens.map g.base).obj U`.
   erw [CategoryTheory.Functor.map_id, ConcreteCategory.id_apply] at hx
   refine (congrArg (((toSheafPullbackComparison g).app M).hom.app (op (g ⁻¹ᵁ U))) hx).trans ?_
-  exact (congrArg (fun φ ↦ φ.hom.app (op U)
-    (TauCeti.CategoryTheory.cohomologyZeroSectionsEquiv ((toSheaf X).obj M) U x))
-    (g.toSheafPullbackComparison_unit M)).symm.trans (g.pullbackSections_apply M U _).symm
+  exact g.toSheafPullbackComparison_unit_apply M U _
 
 /-- Pullback commutes with the connecting maps of the Mayer–Vietoris sequences for two opens
 and their inverse images. No flatness or quasi-coherence hypothesis is required. -/
