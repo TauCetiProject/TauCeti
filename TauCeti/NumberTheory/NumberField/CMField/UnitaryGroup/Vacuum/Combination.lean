@@ -19,11 +19,14 @@ combination of size `B`* if `F = Σ_x r_x ϱ_f(x) vac°` for finitely many finit
 (`ϱ_f` is `TauCeti.WeilData.finHeisenbergOp`), with `Σ_x |σ(r_x)| ≤ B` for every automorphism `σ`
 of `ℂ`.
 
-The scale is an explicit parameter. It is meant to be the vacuum scale `c₀`: a chosen nonzero
-scalar such that `c₀` times the standard vacuum of rank one takes values at the finite adeles that
-are integral at every prime and whose conjugates satisfy the required uniform bound. Integrality
-alone does not determine `c₀`; it is a choice. Every statement here holds for an arbitrary `c`, so
-in particular for `c₀`.
+The scale is an explicit parameter. It is meant to be the vacuum scale `c₀`, chosen at each level
+`q₁`: a nonzero scalar such that, for every finite adelic vector `x`, the theta value of the finite
+Heisenberg translate `ϱ_f(x) (c₀ • vac₁)` of the scaled standard vacuum `vac₁` of rank one is
+integral at every prime, and each of its conjugates over the reflex field has absolute value at most
+`exp (C * q₁ ^ 2)`. The constant `C` depends only on the fixed parameters of the construction and
+is shared by all levels: scales that are bounded at each level separately, with constants growing
+with the level, do not qualify. Integrality alone does not determine `c₀`; it is a choice. Every
+statement here holds for an arbitrary `c`, so in particular for `c₀`.
 
 Vacuum combinations are bounded combinations in the sense of `TauCeti.IsBoundedCombination`, with
 denominator `1`, the subring `⊤ : Subring ℂ` (so every complex coefficient is allowed: there is no
