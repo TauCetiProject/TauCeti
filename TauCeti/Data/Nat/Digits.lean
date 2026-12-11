@@ -287,16 +287,16 @@ theorem sub_one_mul_sum_pow_mul_mod_eq_mul_sum_digits_div_mul {b f m t : ℕ}
 of `Nat.ofDigits b L` is entry `i` of `L`, and `0` beyond the end of `L`. -/
 theorem ofDigits_div_pow_mod {b : ℕ} {L : List ℕ} (hL : ∀ x ∈ L, x < b) (i : ℕ) :
     ofDigits b L / b ^ i % b = L.getD i 0 := by
-  induction L generalizing i with
-  | nil => simp
-  | cons a t ih =>
-    have ha : a < b := hL a List.mem_cons_self
-    cases i with
-    | zero => simp [ofDigits_cons, Nat.mod_eq_of_lt ha]
-    | succ i =>
-      rw [ofDigits_cons, pow_succ', ← Nat.div_div_eq_div_mul,
-        Nat.add_mul_div_left _ _ (by omega : 0 < b), Nat.div_eq_of_lt ha, zero_add,
-        ih (fun x hx ↦ hL x (List.mem_cons_of_mem a hx)), List.getD_cons_succ]
+  rcases Nat.eq_zero_or_pos b with rfl | hb
+  · -- No digit is less than zero, so the word is empty.
+    obtain rfl : L = [] := List.eq_nil_iff_forall_not_mem.2 fun x hx ↦ by simpa using hL x hx
+    simp
+  -- Dividing by `b ^ i` drops `i` digits, and the remainder modulo `b` is the head of the rest.
+  rw [ofDigits_div_pow_eq_ofDigits_drop i hb L hL, ofDigits_mod_eq_head!,
+    List.head!_eq_head?_getD, List.head?_drop, List.getD_eq_getElem?_getD]
+  rcases lt_or_ge i L.length with hi | hi
+  · simp [hi, Nat.mod_eq_of_lt (hL _ (List.getElem_mem hi))]
+  · simp [hi]
 
 /-- The word whose digits are the values `d 0, …, d (n - 1)` of a function has the value
 `∑_{k < n} d k * b ^ k`. -/
@@ -311,13 +311,17 @@ theorem ofDigits_map_range (b : ℕ) (d : ℕ → ℕ) (n : ℕ) :
 /-- A sum `∑_{k < n} d k * b ^ k` with digits `d k < b` is less than `b ^ n`. -/
 theorem sum_range_mul_pow_lt {b n : ℕ} {d : ℕ → ℕ} (hd : ∀ k < n, d k < b) :
     ∑ k ∈ Finset.range n, d k * b ^ k < b ^ n := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    have h1 := ih fun k hk ↦ hd k (by omega)
-    have h2 : (d n + 1) * b ^ n ≤ b * b ^ n := Nat.mul_le_mul_right _ (hd n (by omega))
-    rw [Finset.sum_range_succ, pow_succ']
-    linarith
+  rcases lt_or_ge 1 b with hb | hb
+  · simpa [ofDigits_map_range] using
+      ofDigits_lt_base_pow_length (l := (List.range n).map d) hb (by simpa using hd)
+  · -- For `b ≤ 1` every digit is zero, and there is no digit at all unless `b = 1`.
+    have hzero : ∀ k ∈ Finset.range n, d k * b ^ k = 0 := fun k hk ↦ by
+      have hk0 : d k = 0 := by have := hd k (Finset.mem_range.1 hk); omega
+      rw [hk0, zero_mul]
+    rw [Finset.sum_eq_zero hzero]
+    rcases n with _ | n
+    · simp
+    · exact pow_pos (by have := hd 0 (by omega); omega) _
 
 /-- **Digit `i` of a sum `∑_{k < n} d k * b ^ k`** with digits `d k < b`: it is `d i` if `i < n`,
 and `0` otherwise. -/
