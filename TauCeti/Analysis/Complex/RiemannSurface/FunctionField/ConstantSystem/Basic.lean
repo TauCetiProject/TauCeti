@@ -303,17 +303,6 @@ private theorem maxGenEigenspace_semisimpleFactor_eq (C : GL n ℂ) (μ : ℂ) :
       sup_inf_assoc_of_le _ (hle μ)
     _ ≤ Module.End.maxGenEigenspace S μ := by rw [hdisj.symm.eq_bot, sup_bot_eq]
 
-/-- The generalized `μ`-eigenspace of the semisimple Jordan part of `C` equals the generalized
-`μ`-eigenspace of `C`. -/
-theorem maxGenEigenspace_semisimplePart_eq (C : GL n ℂ) (μ : ℂ) :
-    Module.End.maxGenEigenspace
-        (LinearMap.GeneralLinearGroup.semisimplePart (Matrix.GeneralLinearGroup.toLin C) :
-          Module.End ℂ (n → ℂ)) μ =
-      Module.End.maxGenEigenspace (C : Matrix n n ℂ).mulVecLin μ := by
-  have h := maxGenEigenspace_semisimpleFactor_eq C μ
-  unfold semisimpleFactor at h
-  rwa [← Matrix.GeneralLinearGroup.coe_toLin, MulEquiv.apply_symm_apply] at h
-
 private theorem scalarOn_semisimpleFactor_eq (C : GL n ℂ) (φ : ℂ → 𝓜) :
     (semisimpleFactor C : Matrix n n ℂ).scalarOn φ = (C : Matrix n n ℂ).scalarOn φ := by
   refine (Matrix.eq_scalarOn_iff (Module.End.iSup_maxGenEigenspace_eq_top _) φ _).2 fun μ v hv ↦ ?_
