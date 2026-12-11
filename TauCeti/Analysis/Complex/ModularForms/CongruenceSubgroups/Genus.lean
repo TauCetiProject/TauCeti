@@ -41,7 +41,8 @@ that every elliptic point of `H` has order `2` or `3`, being a translate of `i` 
 the elliptic defect `∑ (1 - 1 / m)` of `H` is `ε₂ / 2 + 2 ε₃ / 3`.
 
 Specializing the counts already computed gives the genus of `X₀(N)`, `X₁(N)` and `X(N)`. For
-example `X₀(11)` has genus `1`, `X₁(13)` has genus `2`, and `X(3)` has genus `0`.
+example `X₀(2)` has genus `0`, `X₀(11)` has genus `1`, `X₁(13)` has genus `2`, and `X(3)` has
+genus `0`.
 
 ## Main results
 
@@ -55,15 +56,18 @@ example `X₀(11)` has genus `1`, `X₁(13)` has genus `2`, and `X(3)` has genus
   integral form `12 g + 3 ε₂ + 4 ε₃ + 6 ε∞ = 12 + d`.
 * `Subgroup.genus_compactifiedQuotient_map_sl2zToPSL2R_eq`: the genus formula
   `g = 1 + d / 12 - ε₂ / 4 - ε₃ / 3 - ε∞ / 2`.
-* `CongruenceSubgroup.twelve_mul_genus_compactifiedQuotient_Gamma0_add`: the genus of `X₀(N)`.
+* `CongruenceSubgroup.twelve_mul_genus_compactifiedQuotient_Gamma0_add`: the genus of `X₀(N)`,
+  and `CongruenceSubgroup.twelve_mul_genus_compactifiedQuotient_Gamma0_add_of_prime` its form
+  `12 g + 3 ε₂ + 4 ε₃ = p + 1` at a prime level `p`.
 * `CongruenceSubgroup.twenty_four_mul_genus_compactifiedQuotient_Gamma1_add`: the genus of
   `X₁(N)` for `N ≥ 4`.
 * `CongruenceSubgroup.twelve_mul_genus_compactifiedQuotient_Gamma_add`: the genus of `X(N)` for
   `N ≥ 2`.
-* `CongruenceSubgroup.genus_compactifiedQuotient_Gamma0_eleven`,
+* `CongruenceSubgroup.genus_compactifiedQuotient_Gamma0_two`,
+  `CongruenceSubgroup.genus_compactifiedQuotient_Gamma0_eleven`,
   `CongruenceSubgroup.genus_compactifiedQuotient_Gamma1_thirteen` and
-  `CongruenceSubgroup.genus_compactifiedQuotient_Gamma_three`: `X₀(11)` has genus `1`, `X₁(13)`
-  has genus `2` and `X(3)` has genus `0`.
+  `CongruenceSubgroup.genus_compactifiedQuotient_Gamma_three`: `X₀(2)`, `X₀(11)`, `X₁(13)` and
+  `X(3)` have genus `0`, `1`, `2` and `0`.
 
 ## References
 
@@ -207,8 +211,19 @@ theorem twelve_mul_genus_compactifiedQuotient_Gamma0_add :
         6 * ∑ g ∈ N.divisors, Nat.totient (Nat.gcd g (N / g)) =
       12 + (Gamma0 N).index := by
   rw [← card_orderTwoElliptic_Gamma0, ← card_orderThreeElliptic_Gamma0, ← card_cuspOrbit_Gamma0,
-    (Gamma0 N).twelve_mul_genus_compactifiedQuotient_map_sl2zToPSL2R_add,
-    le_antisymm (withCenter_le_Gamma0 le_rfl) (Gamma0 N).le_withCenter]
+    (Gamma0 N).twelve_mul_genus_compactifiedQuotient_map_sl2zToPSL2R_add, Gamma0_withCenter]
+
+/-- **The genus of `X₀(p)` for a prime `p`**: there `[SL(2, ℤ) : Γ₀(p)] = p + 1` and `ε∞ = 2`,
+so `12 g + 3 ε₂ + 4 ε₃ = p + 1`. -/
+theorem twelve_mul_genus_compactifiedQuotient_Gamma0_add_of_prime (hp : N.Prime) :
+    12 * genus ((Gamma0 N).map sl2zToPSL2R).CompactifiedQuotient +
+        3 * Fintype.card {x : ZMod N // x ^ 2 + 1 = 0} +
+        4 * Fintype.card {x : ZMod N // x ^ 2 - x + 1 = 0} = N + 1 := by
+  have : Fact N.Prime := ⟨hp⟩
+  have h := twelve_mul_genus_compactifiedQuotient_Gamma0_add N
+  rw [← card_cuspOrbit_Gamma0, card_cuspOrbit_Gamma0_of_prime, Gamma0_prime_index N hp,
+    Nat.card_eq_fintype_card, Nat.card_eq_fintype_card] at h
+  omega
 
 /-- **The genus of `X₁(N)` for `N ≥ 4`**: then `X₁(N)` has no elliptic points and
 `-I ∉ Γ₁(N)`, so `24 g + 12 ε∞ = 24 + [SL(2, ℤ) : Γ₁(N)]`. -/
@@ -217,9 +232,7 @@ theorem twenty_four_mul_genus_compactifiedQuotient_Gamma1_add (hN : 4 ≤ N) :
         12 * Nat.card ((Gamma1 N).map sl2zToPSL2R).CuspOrbit =
       24 + (Gamma1 N).index := by
   have h := (Gamma1 N).twelve_mul_genus_compactifiedQuotient_map_sl2zToPSL2R_add
-  have hneg : (-1 : SL(2, ℤ)) ∉ Gamma1 N := fun h ↦ by
-    have := Nat.le_of_dvd two_pos (neg_one_mem_Gamma1_iff.mp h)
-    omega
+  have hneg : (-1 : SL(2, ℤ)) ∉ Gamma1 N := neg_one_notMem_Gamma1 (by omega)
   rw [card_orderTwoElliptic_Gamma1, card_orderThreeElliptic_Gamma1] at h
   simp only [show ¬(N = 1 ∨ N = 2) by omega, show ¬(N = 1 ∨ N = 3) by omega, ↓reduceIte] at h
   rw [Matrix.SpecialLinearGroup.index_eq_two_mul_index_withCenter_of_neg_one_notMem hneg]
@@ -236,15 +249,63 @@ theorem twelve_mul_genus_compactifiedQuotient_Gamma_add (hN : 2 ≤ N) :
   simp only [show N ≠ 1 by omega, ↓reduceIte] at h
   omega
 
+/-- The invariants `(d, ε₂, ε₃, ε∞)` of `X₀(p)` for a prime `p`: `d = p + 1`, `ε₂` and `ε₃` count
+the roots of `x² + 1` and of `x² - x + 1` modulo `p`, and a prime level has two cusps. -/
+private theorem invariants_Gamma0_of_prime (hp : N.Prime) :
+    ((Gamma0 N).withCenter.index,
+      Nat.card {q : orbitRel.Quotient ((Gamma0 N).map sl2zToPSL2R) ℍ //
+        cardStabilizerOnOrbit q = 2},
+      Nat.card {q : orbitRel.Quotient ((Gamma0 N).map sl2zToPSL2R) ℍ //
+        cardStabilizerOnOrbit q = 3},
+      Nat.card ((Gamma0 N).map sl2zToPSL2R).CuspOrbit) =
+      (N + 1, Fintype.card {x : ZMod N // x ^ 2 + 1 = 0},
+        Fintype.card {x : ZMod N // x ^ 2 - x + 1 = 0}, 2) := by
+  have : Fact N.Prime := ⟨hp⟩
+  rw [Gamma0_withCenter, Gamma0_prime_index N hp, card_orderTwoElliptic_Gamma0,
+    card_orderThreeElliptic_Gamma0, card_cuspOrbit_Gamma0_of_prime, Nat.card_eq_fintype_card,
+    Nat.card_eq_fintype_card]
+
+/-- **The invariants of `X₀(11)`** are `(d, ε₂, ε₃, ε∞) = (12, 0, 0, 2)`: `d = 11 + 1`, neither
+`x² + 1` nor `x² - x + 1` has a root modulo `11`, and a prime level has two cusps. -/
+example :
+    ((Gamma0 11).withCenter.index,
+      Nat.card {q : orbitRel.Quotient ((Gamma0 11).map sl2zToPSL2R) ℍ //
+        cardStabilizerOnOrbit q = 2},
+      Nat.card {q : orbitRel.Quotient ((Gamma0 11).map sl2zToPSL2R) ℍ //
+        cardStabilizerOnOrbit q = 3},
+      Nat.card ((Gamma0 11).map sl2zToPSL2R).CuspOrbit) = (12, 0, 0, 2) := by
+  rw [invariants_Gamma0_of_prime 11 (by decide)]
+  decide
+
 /-- **`X₀(11)` has genus `1`**: `d = 12`, `ε₂ = ε₃ = 0` and `ε∞ = 2`, so `g = 1 + 1 - 1`. -/
 theorem genus_compactifiedQuotient_Gamma0_eleven :
     genus ((Gamma0 11).map sl2zToPSL2R).CompactifiedQuotient = 1 := by
   have h2 : Fintype.card {x : ZMod 11 // x ^ 2 + 1 = 0} = 0 := by decide
   have h3 : Fintype.card {x : ZMod 11 // x ^ 2 - x + 1 = 0} = 0 := by decide
-  have : Fact (Nat.Prime 11) := ⟨by decide⟩
-  have h := twelve_mul_genus_compactifiedQuotient_Gamma0_add 11
-  rw [← card_cuspOrbit_Gamma0, card_cuspOrbit_Gamma0_of_prime, Gamma0_prime_index 11 Fact.out,
-    Nat.card_eq_fintype_card, Nat.card_eq_fintype_card, h2, h3] at h
+  have h := twelve_mul_genus_compactifiedQuotient_Gamma0_add_of_prime 11 (by decide)
+  rw [h2, h3] at h
+  omega
+
+/-- **The invariants of `X₀(2)`** are `(d, ε₂, ε₃, ε∞) = (3, 1, 0, 2)`: `d = 2 + 1`, `x² + 1` has
+the single root `1` modulo `2` while `x² - x + 1` has none, and a prime level has two cusps. -/
+example :
+    ((Gamma0 2).withCenter.index,
+      Nat.card {q : orbitRel.Quotient ((Gamma0 2).map sl2zToPSL2R) ℍ //
+        cardStabilizerOnOrbit q = 2},
+      Nat.card {q : orbitRel.Quotient ((Gamma0 2).map sl2zToPSL2R) ℍ //
+        cardStabilizerOnOrbit q = 3},
+      Nat.card ((Gamma0 2).map sl2zToPSL2R).CuspOrbit) = (3, 1, 0, 2) := by
+  rw [invariants_Gamma0_of_prime 2 Nat.prime_two]
+  decide
+
+/-- **`X₀(2)` has genus `0`**: `d = 3`, `ε₂ = 1`, `ε₃ = 0` and `ε∞ = 2`, so
+`g = 1 + 1/4 - 1/4 - 1`. -/
+theorem genus_compactifiedQuotient_Gamma0_two :
+    genus ((Gamma0 2).map sl2zToPSL2R).CompactifiedQuotient = 0 := by
+  have h2 : Fintype.card {x : ZMod 2 // x ^ 2 + 1 = 0} = 1 := by decide
+  have h3 : Fintype.card {x : ZMod 2 // x ^ 2 - x + 1 = 0} = 0 := by decide
+  have h := twelve_mul_genus_compactifiedQuotient_Gamma0_add_of_prime 2 Nat.prime_two
+  rw [h2, h3] at h
   omega
 
 /-- **`X₁(13)` has genus `2`**: `[SL(2, ℤ) : Γ₁(13)] = 168`, there are `12` cusps and no elliptic
@@ -256,6 +317,26 @@ theorem genus_compactifiedQuotient_Gamma1_thirteen :
   rw [card_cuspOrbit_Gamma1_of_prime (by norm_num), Gamma1_index, Nat.card_eq_fintype_card,
     ZMod.card_units, Gamma0_prime_index 13 Fact.out] at h
   omega
+
+/-- **The degree of `X₁(13) → X(1)` is not the index.** `[SL(2, ℤ) : Γ₁(13)] = 168`, but
+`-1 ∉ Γ₁(13)`, so the degree is the projective index `[SL(2, ℤ) : ±Γ₁(13)] = 84`, and with no
+elliptic points and `12` cusps the genus is `1 + 7 - 6 = 2`. Putting the index `168` in place of
+the degree in the genus formula gives `1 + 14 - 6 = 9` instead. -/
+example : (Gamma1 13).index = 168 ∧ (Gamma1 13).withCenter.index = 84 ∧
+    (1 + (Gamma1 13).index / 12 -
+      Nat.card {q : orbitRel.Quotient ((Gamma1 13).map sl2zToPSL2R) ℍ //
+        cardStabilizerOnOrbit q = 2} / 4 -
+      Nat.card {q : orbitRel.Quotient ((Gamma1 13).map sl2zToPSL2R) ℍ //
+        cardStabilizerOnOrbit q = 3} / 3 -
+      Nat.card ((Gamma1 13).map sl2zToPSL2R).CuspOrbit / 2 : ℚ) = 9 := by
+  have : Fact (Nat.Prime 13) := ⟨by decide⟩
+  have hneg : (-1 : SL(2, ℤ)) ∉ Gamma1 13 := neg_one_notMem_Gamma1 (by norm_num)
+  have hindex : (Gamma1 13).index = 168 := Gamma1_prime_index 13 Fact.out
+  have hdeg := Matrix.SpecialLinearGroup.index_eq_two_mul_index_withCenter_of_neg_one_notMem hneg
+  refine ⟨hindex, by omega, ?_⟩
+  rw [hindex, card_orderTwoElliptic_Gamma1, card_orderThreeElliptic_Gamma1,
+    card_cuspOrbit_Gamma1_of_prime (by norm_num)]
+  norm_num
 
 /-- **`X(3)` has genus `0`**: its four cusps have width `3`, so `12 g + 24 = 12 + 12`. -/
 theorem genus_compactifiedQuotient_Gamma_three :

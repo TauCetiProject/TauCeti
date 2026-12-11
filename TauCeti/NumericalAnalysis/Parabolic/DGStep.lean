@@ -1,0 +1,427 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.NumericalAnalysis.Parabolic.DiscontinuousTimeStep
+import Mathlib.Analysis.Calculus.Deriv.Polynomial
+import Mathlib.MeasureTheory.Function.L2Space
+
+/-!
+# Operator-valued discontinuous Galerkin time steps
+
+The discontinuous Galerkin method for `u' + A u = f` represents the solution on each time
+interval by a polynomial with coefficients in the spatial trial space. `IsDGStep` expresses
+the tested equation after rescaling the interval to `[0, 1]`, including the jump from the
+previous nodal value. It requires a positive degree bound and integrable tested load moments.
+`IsDGSolution` joins these steps through their right endpoint values.
+
+`isDGStep_of_isDGHeatStep` reduces a homogeneous step along an eigenvector of `A` to the
+scalar step. `isDGSolution_of_isDGHeatStep` iterates this construction: at the nodes the
+amplification factor is the scalar polynomial's value at `1`. No self-adjointness or
+finite-dimensionality is needed for this reduction.
+
+The one-coefficient case is characterized by `isDGStep_one_iff`: it is the backward Euler
+resolvent equation with the time-averaged forcing.
+
+## References
+
+* V. Thomée, *Galerkin Finite Element Methods for Parabolic Problems*, 2nd ed., Springer,
+  2006, (12.4), p. 204, and (12.6), p. 205; the eigenvector reduction is on p. 206.
+-/
+
+public section
+
+noncomputable section
+
+open MeasureTheory Polynomial
+open scoped InnerProductSpace
+
+namespace TauCeti
+
+section Polynomial
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {q : ℕ}
+
+/-- The local polynomial with coefficients `c`, in the rescaled time variable. -/
+def dgPoly (c : Fin q → E) (τ : ℝ) : E :=
+  ∑ i : Fin q, τ ^ (i : ℕ) • c i
+
+/-- The derivative polynomial of `dgPoly c`. -/
+def dgPolyDeriv (c : Fin q → E) (τ : ℝ) : E :=
+  ∑ i : Fin q, ((i : ℕ) * τ ^ ((i : ℕ) - 1)) • c i
+
+/-- Evaluation of the local DG polynomial as a finite sum. -/
+theorem dgPoly_apply (c : Fin q → E) (τ : ℝ) :
+    dgPoly c τ = ∑ i : Fin q, τ ^ (i : ℕ) • c i := (rfl)
+
+/-- Evaluation of the derivative polynomial as a finite sum. -/
+theorem dgPolyDeriv_apply (c : Fin q → E) (τ : ℝ) :
+    dgPolyDeriv c τ = ∑ i : Fin q, ((i : ℕ) * τ ^ ((i : ℕ) - 1)) • c i := (rfl)
+
+/-- At the left endpoint, the local DG polynomial is its constant coefficient. -/
+@[simp]
+theorem dgPoly_apply_zero (hq : 0 < q) (c : Fin q → E) :
+    dgPoly c 0 = c ⟨0, hq⟩ := by
+  rw [dgPoly_apply, Finset.sum_eq_single ⟨0, hq⟩]
+  · simp
+  · intro i _ hi
+    have hi0 : (i : ℕ) ≠ 0 := fun h ↦ hi (Fin.ext h)
+    simp [zero_pow hi0]
+  · simp
+
+/-- At the right endpoint, the local DG polynomial is the sum of its coefficients. -/
+@[simp]
+theorem dgPoly_apply_one (c : Fin q → E) : dgPoly c 1 = ∑ i, c i := by
+  simp [dgPoly_apply]
+
+/-- The derivative of the local DG polynomial is `dgPolyDeriv`. -/
+theorem hasDerivAt_dgPoly (c : Fin q → E) (τ : ℝ) :
+    HasDerivAt (dgPoly c) (dgPolyDeriv c τ) τ := by
+  unfold dgPoly dgPolyDeriv
+  apply HasDerivAt.fun_sum
+  intro i _
+  exact (hasDerivAt_pow (i : ℕ) τ).smul_const (c i)
+
+/-- The local DG polynomial is continuous. -/
+@[fun_prop]
+theorem continuous_dgPoly (c : Fin q → E) : Continuous (dgPoly c) :=
+  continuous_iff_continuousAt.2 fun τ ↦ (hasDerivAt_dgPoly c τ).continuousAt
+
+/-- The derivative polynomial of the local DG polynomial is continuous. -/
+@[fun_prop]
+theorem continuous_dgPolyDeriv (c : Fin q → E) : Continuous (dgPolyDeriv c) := by
+  unfold dgPolyDeriv
+  fun_prop
+
+/-- Evaluation of the zero coefficient vector gives the zero polynomial. -/
+@[simp]
+theorem dgPoly_zero (τ : ℝ) : dgPoly (0 : Fin q → E) τ = 0 := by
+  simp [dgPoly_apply]
+
+/-- The derivative polynomial of the zero coefficient vector is zero. -/
+@[simp]
+theorem dgPolyDeriv_zero (τ : ℝ) : dgPolyDeriv (0 : Fin q → E) τ = 0 := by
+  simp [dgPolyDeriv_apply]
+
+/-- Scaling the coefficients scales the local polynomial. -/
+@[simp]
+theorem dgPoly_smul (r : ℝ) (c : Fin q → E) (τ : ℝ) :
+    dgPoly (r • c) τ = r • dgPoly c τ := by
+  simp only [dgPoly_apply, Pi.smul_apply, Finset.smul_sum]
+  exact Finset.sum_congr rfl fun i _ ↦ smul_comm _ _ _
+
+/-- Scaling the coefficients scales the derivative polynomial. -/
+@[simp]
+theorem dgPolyDeriv_smul (r : ℝ) (c : Fin q → E) (τ : ℝ) :
+    dgPolyDeriv (r • c) τ = r • dgPolyDeriv c τ := by
+  simp only [dgPolyDeriv_apply, Pi.smul_apply, Finset.smul_sum]
+  exact Finset.sum_congr rfl fun i _ ↦ smul_comm _ _ _
+
+/-- Adding coefficient vectors adds their local polynomials. -/
+@[simp]
+theorem dgPoly_add (c d : Fin q → E) (τ : ℝ) :
+    dgPoly (c + d) τ = dgPoly c τ + dgPoly d τ := by
+  simp [dgPoly_apply, smul_add, Finset.sum_add_distrib]
+
+/-- Adding coefficient vectors adds their derivative polynomials. -/
+@[simp]
+theorem dgPolyDeriv_add (c d : Fin q → E) (τ : ℝ) :
+    dgPolyDeriv (c + d) τ = dgPolyDeriv c τ + dgPolyDeriv d τ := by
+  simp [dgPolyDeriv_apply, smul_add, Finset.sum_add_distrib]
+
+/-- Negating the coefficients negates the local polynomial. -/
+@[simp]
+theorem dgPoly_neg (c : Fin q → E) (τ : ℝ) :
+    dgPoly (-c) τ = -dgPoly c τ := by
+  simpa only [neg_one_smul] using dgPoly_smul (-1) c τ
+
+/-- Negating the coefficients negates the derivative polynomial. -/
+@[simp]
+theorem dgPolyDeriv_neg (c : Fin q → E) (τ : ℝ) :
+    dgPolyDeriv (-c) τ = -dgPolyDeriv c τ := by
+  simpa only [neg_one_smul] using dgPolyDeriv_smul (-1) c τ
+
+/-- Subtracting coefficient vectors subtracts their local polynomials. -/
+@[simp]
+theorem dgPoly_sub (c d : Fin q → E) (τ : ℝ) :
+    dgPoly (c - d) τ = dgPoly c τ - dgPoly d τ := by
+  simp [dgPoly_apply, smul_sub, Finset.sum_sub_distrib]
+
+/-- Subtracting coefficient vectors subtracts their derivative polynomials. -/
+@[simp]
+theorem dgPolyDeriv_sub (c d : Fin q → E) (τ : ℝ) :
+    dgPolyDeriv (c - d) τ = dgPolyDeriv c τ - dgPolyDeriv d τ := by
+  simp [dgPolyDeriv_apply, smul_sub, Finset.sum_sub_distrib]
+
+/-- A finite sum of coefficient vectors gives the sum of their local polynomials. -/
+@[simp]
+theorem dgPoly_sum {ι : Type*} (s : Finset ι) (c : ι → Fin q → E) (τ : ℝ) :
+    dgPoly (∑ j ∈ s, c j) τ = ∑ j ∈ s, dgPoly (c j) τ := by
+  simp only [dgPoly_apply, Finset.sum_apply, Finset.smul_sum]
+  exact Finset.sum_comm
+
+/-- A finite sum of coefficient vectors gives the sum of their derivative polynomials. -/
+@[simp]
+theorem dgPolyDeriv_sum {ι : Type*} (s : Finset ι) (c : ι → Fin q → E) (τ : ℝ) :
+    dgPolyDeriv (∑ j ∈ s, c j) τ = ∑ j ∈ s, dgPolyDeriv (c j) τ := by
+  simp only [dgPolyDeriv_apply, Finset.sum_apply, Finset.smul_sum]
+  exact Finset.sum_comm
+
+/-- A one-coefficient DG polynomial is constant. -/
+@[simp]
+theorem dgPoly_fin_one (c : Fin 1 → E) (τ : ℝ) : dgPoly c τ = c 0 := by
+  simp [dgPoly_apply]
+
+/-- The derivative of a one-coefficient DG polynomial vanishes. -/
+@[simp]
+theorem dgPolyDeriv_fin_one (c : Fin 1 → E) (τ : ℝ) : dgPolyDeriv c τ = 0 := by
+  simp [dgPolyDeriv_apply]
+
+/-- Coefficients obtained from a scalar polynomial produce that polynomial times a vector. -/
+theorem dgPoly_coeff_smul {P : ℝ[X]} (hP : P.natDegree < q) (x : E) (τ : ℝ) :
+    dgPoly (fun i : Fin q ↦ P.coeff i • x) τ = P.eval τ • x := by
+  rw [P.eval_eq_sum_range' hP]
+  simp only [dgPoly_apply, Finset.sum_smul, smul_smul, mul_comm]
+  exact Fin.sum_univ_eq_sum_range (fun i ↦ (τ ^ i * P.coeff i) • x) q
+
+/-- The derivative of a scalar polynomial times a vector is its scalar derivative times
+that vector. -/
+theorem dgPolyDeriv_coeff_smul {P : ℝ[X]} (hP : P.natDegree < q) (x : E) (τ : ℝ) :
+    dgPolyDeriv (fun i : Fin q ↦ P.coeff i • x) τ = P.derivative.eval τ • x := by
+  have h := hasDerivAt_dgPoly (fun i : Fin q ↦ P.coeff i • x) τ
+  have heq : dgPoly (fun i : Fin q ↦ P.coeff i • x) = fun t ↦ P.eval t • x :=
+    funext (dgPoly_coeff_smul hP x)
+  rw [heq] at h
+  exact h.unique ((P.hasDerivAt τ).smul_const x)
+
+end Polynomial
+
+section Step
+
+variable {S : Type*} [NormedAddCommGroup S] [InnerProductSpace ℝ S]
+  {A : S →L[ℝ] S} {k : ℝ} {g : ℝ → S} {U₀ : S} {q : ℕ} {c : Fin q → S}
+
+/-- A DG step of degree less than `q` for `u' + A u = f`, of length `k` and starting from
+`U₀`, rescaled to `[0, 1]`. The load `g` is the forcing in the rescaled variable, and the
+equation is tested against every monomial of degree less than `q` and every spatial vector.
+The degree bound is positive and all tested load moments are interval integrable. -/
+def IsDGStep (A : S →L[ℝ] S) (k : ℝ) (g : ℝ → S) (U₀ : S) {q : ℕ}
+    (c : Fin q → S) : Prop :=
+  0 < q ∧
+  (∀ (l : Fin q) (ψ : S), IntervalIntegrable (fun τ ↦ ⟪g τ, ψ⟫_ℝ * τ ^ (l : ℕ))
+    volume 0 1) ∧
+  ∀ (l : Fin q) (ψ : S),
+    (∫ τ in (0 : ℝ)..1,
+      (⟪dgPolyDeriv c τ, ψ⟫_ℝ + k * ⟪A (dgPoly c τ), ψ⟫_ℝ) * τ ^ (l : ℕ)) +
+      (if (l : ℕ) = 0 then ⟪dgPoly c 0 - U₀, ψ⟫_ℝ else 0) =
+    k * ∫ τ in (0 : ℝ)..1, ⟪g τ, ψ⟫_ℝ * τ ^ (l : ℕ)
+
+/-- A DG step has positive degree bound, integrable load moments, and satisfies the tested
+equation for every monomial and spatial vector. -/
+theorem isDGStep_iff :
+    IsDGStep A k g U₀ c ↔ 0 < q ∧
+      (∀ (l : Fin q) (ψ : S), IntervalIntegrable (fun τ ↦ ⟪g τ, ψ⟫_ℝ * τ ^ (l : ℕ))
+        volume 0 1) ∧
+      ∀ (l : Fin q) (ψ : S),
+        (∫ τ in (0 : ℝ)..1,
+          (⟪dgPolyDeriv c τ, ψ⟫_ℝ + k * ⟪A (dgPoly c τ), ψ⟫_ℝ) * τ ^ (l : ℕ)) +
+          (if (l : ℕ) = 0 then ⟪dgPoly c 0 - U₀, ψ⟫_ℝ else 0) =
+        k * ∫ τ in (0 : ℝ)..1, ⟪g τ, ψ⟫_ℝ * τ ^ (l : ℕ) := (Iff.rfl)
+
+/-- Zero coefficients solve the homogeneous DG step from zero. -/
+theorem isDGStep_zero (A : S →L[ℝ] S) (k : ℝ) {q : ℕ} (hq : 0 < q) :
+    IsDGStep A k 0 0 (0 : Fin q → S) := by
+  rw [isDGStep_iff]
+  exact ⟨hq, by simp, by simp⟩
+
+/-- A scalar multiple of a DG step solves the step with scaled load and initial value. -/
+theorem IsDGStep.smul (hc : IsDGStep A k g U₀ c) (r : ℝ) :
+    IsDGStep A k (r • g) (r • U₀) (r • c) := by
+  obtain ⟨hq, hg, hc⟩ := isDGStep_iff.1 hc
+  refine isDGStep_iff.2 ⟨hq, ?_, ?_⟩
+  · intro l ψ
+    simpa only [Pi.smul_apply, real_inner_smul_left, mul_assoc] using (hg l ψ).const_mul r
+  intro l ψ
+  have heq := hc l ψ
+  have hi (τ : ℝ) :
+      (⟪dgPolyDeriv (r • c) τ, ψ⟫_ℝ + k * ⟪A (dgPoly (r • c) τ), ψ⟫_ℝ) *
+          τ ^ (l : ℕ) =
+        r * ((⟪dgPolyDeriv c τ, ψ⟫_ℝ + k * ⟪A (dgPoly c τ), ψ⟫_ℝ) * τ ^ (l : ℕ)) := by
+    simp only [dgPolyDeriv_smul, dgPoly_smul, map_smul, real_inner_smul_left]
+    ring
+  rw [intervalIntegral.integral_congr (fun τ _ ↦ hi τ),
+    intervalIntegral.integral_const_mul]
+  simp only [Pi.smul_apply, dgPoly_smul, ← smul_sub, real_inner_smul_left]
+  simp_rw [mul_assoc r, intervalIntegral.integral_const_mul]
+  split_ifs at heq ⊢ <;> linear_combination r * heq
+
+/-- Adding two DG steps adds their loads, initial values and coefficients. -/
+theorem IsDGStep.add {g' : ℝ → S} {U₀' : S} {d : Fin q → S}
+    (hc : IsDGStep A k g U₀ c) (hd : IsDGStep A k g' U₀' d) :
+    IsDGStep A k (g + g') (U₀ + U₀') (c + d) := by
+  obtain ⟨hq, hg, hc⟩ := isDGStep_iff.1 hc
+  obtain ⟨_, hg', hd⟩ := isDGStep_iff.1 hd
+  refine isDGStep_iff.2 ⟨hq, ?_, ?_⟩
+  · intro l ψ
+    simpa only [Pi.add_apply, inner_add_left, add_mul] using (hg l ψ).add (hg' l ψ)
+  intro l ψ
+  have hint (b : Fin q → S) : IntervalIntegrable
+      (fun τ ↦ (⟪dgPolyDeriv b τ, ψ⟫_ℝ + k * ⟪A (dgPoly b τ), ψ⟫_ℝ) * τ ^ (l : ℕ))
+      volume 0 1 := by
+    apply Continuous.intervalIntegrable
+    fun_prop
+  have hi (τ : ℝ) :
+      (⟪dgPolyDeriv (c + d) τ, ψ⟫_ℝ + k * ⟪A (dgPoly (c + d) τ), ψ⟫_ℝ) *
+          τ ^ (l : ℕ) =
+        (⟪dgPolyDeriv c τ, ψ⟫_ℝ + k * ⟪A (dgPoly c τ), ψ⟫_ℝ) * τ ^ (l : ℕ) +
+        (⟪dgPolyDeriv d τ, ψ⟫_ℝ + k * ⟪A (dgPoly d τ), ψ⟫_ℝ) * τ ^ (l : ℕ) := by
+    simp only [dgPolyDeriv_add, dgPoly_add, map_add, inner_add_left]
+    ring
+  rw [intervalIntegral.integral_congr (fun τ _ ↦ hi τ),
+    intervalIntegral.integral_add (hint c) (hint d)]
+  simp only [dgPoly_add, add_sub_add_comm, inner_add_left, Pi.add_apply, add_mul]
+  rw [intervalIntegral.integral_add (hg l ψ) (hg' l ψ)]
+  have hc' := hc l ψ
+  have hd' := hd l ψ
+  simp only [add_mul] at hc' hd'
+  split_ifs at hc' hd' ⊢ <;> linear_combination hc' + hd'
+
+/-- Negating a DG step negates its load, initial value and coefficients. -/
+theorem IsDGStep.neg (hc : IsDGStep A k g U₀ c) :
+    IsDGStep A k (-g) (-U₀) (-c) := by
+  simpa only [neg_one_smul] using hc.smul (-1)
+
+/-- Subtracting two DG steps subtracts their loads, initial values and coefficients. -/
+theorem IsDGStep.sub {g' : ℝ → S} {U₀' : S} {d : Fin q → S}
+    (hc : IsDGStep A k g U₀ c) (hd : IsDGStep A k g' U₀' d) :
+    IsDGStep A k (g - g') (U₀ - U₀') (c - d) := by
+  simpa only [sub_eq_add_neg] using hc.add hd.neg
+
+/-- On an eigenvector, a scalar homogeneous DG step gives an operator-valued DG step. -/
+theorem isDGStep_of_isDGHeatStep (A : S →L[ℝ] S) {lam : ℝ} {x : S}
+    (hx : A x = lam • x) {k : ℝ} {q : ℕ} {P : ℝ[X]}
+    (hP : IsDGHeatStep q (k * lam) P) :
+    IsDGStep A k 0 x (fun i : Fin q ↦ P.coeff i • x) := by
+  obtain ⟨hdeg, hstep⟩ := isDGHeatStep_iff.1 hP
+  refine isDGStep_iff.2 ⟨lt_of_le_of_lt (Nat.zero_le _) hdeg, by simp, ?_⟩
+  intro l ψ
+  have hl : (Polynomial.X ^ (l : ℕ) : ℝ[X]).natDegree < q := by
+    simp
+  have h := hstep (Polynomial.X ^ (l : ℕ)) hl
+  simp only [Polynomial.eval_pow, Polynomial.eval_X] at h
+  have hi (τ : ℝ) :
+      (⟪dgPolyDeriv (fun i : Fin q ↦ P.coeff i • x) τ, ψ⟫_ℝ +
+        k * ⟪A (dgPoly (fun i : Fin q ↦ P.coeff i • x) τ), ψ⟫_ℝ) * τ ^ (l : ℕ) =
+      ((P.derivative.eval τ + (k * lam) * P.eval τ) * τ ^ (l : ℕ)) * ⟪x, ψ⟫_ℝ := by
+    rw [dgPolyDeriv_coeff_smul hdeg, dgPoly_coeff_smul hdeg, map_smul, hx]
+    simp only [real_inner_smul_left]
+    ring
+  rw [intervalIntegral.integral_congr (fun τ _ ↦ hi τ),
+    intervalIntegral.integral_mul_const, dgPoly_coeff_smul hdeg]
+  simp only [Pi.zero_apply, inner_zero_left, zero_mul, intervalIntegral.integral_zero, mul_zero]
+  have hj : P.eval 0 • x - x = (P.eval 0 - 1) • x := by
+    rw [sub_smul, one_smul]
+  rw [hj, real_inner_smul_left]
+  by_cases hl0 : (l : ℕ) = 0
+  · simp only [hl0, pow_zero, mul_one, ite_true] at h ⊢
+    linear_combination ⟪x, ψ⟫_ℝ * h
+  · simp only [hl0, ite_false, zero_pow hl0, mul_zero, add_zero] at h ⊢
+    rw [h, zero_mul]
+
+/-- With one coefficient, the DG step is the backward Euler equation with the averaged load. -/
+theorem isDGStep_one_iff [CompleteSpace S] {c : Fin 1 → S}
+    (hg : IntervalIntegrable g volume 0 1) :
+    IsDGStep A k g U₀ c ↔
+      c 0 - U₀ + k • A (c 0) = k • ∫ τ in (0 : ℝ)..1, g τ := by
+  have heq (ψ : S) :
+      (∫ τ in (0 : ℝ)..1,
+          (⟪dgPolyDeriv c τ, ψ⟫_ℝ + k * ⟪A (dgPoly c τ), ψ⟫_ℝ) * τ ^ (0 : ℕ)) +
+          ⟪dgPoly c 0 - U₀, ψ⟫_ℝ = k * ∫ τ in (0 : ℝ)..1, ⟪g τ, ψ⟫_ℝ * τ ^ (0 : ℕ) ↔
+        ⟪c 0 - U₀ + k • A (c 0), ψ⟫_ℝ = ⟪k • ∫ τ in (0 : ℝ)..1, g τ, ψ⟫_ℝ := by
+    have hint : (∫ τ in (0 : ℝ)..1, ⟪g τ, ψ⟫_ℝ) =
+        ⟪∫ τ in (0 : ℝ)..1, g τ, ψ⟫_ℝ := by
+      simpa only [innerSL_apply_apply, real_inner_comm] using
+        (innerSL ℝ ψ).intervalIntegral_comp_comm hg
+    simp [hint, inner_add_left, real_inner_smul_left, add_comm]
+  constructor
+  · intro hc
+    exact ext_inner_right ℝ fun ψ ↦ (heq ψ).1 (by
+      simpa using (isDGStep_iff.1 hc).2.2 0 ψ)
+  · intro hc
+    refine isDGStep_iff.2 ⟨by decide, ?_, ?_⟩
+    · intro l ψ
+      have hi : IntervalIntegrable (fun τ ↦ ⟪g τ, ψ⟫_ℝ) volume 0 1 :=
+        ⟨hg.1.inner_const ψ, hg.2.inner_const ψ⟩
+      exact hi.mul_continuousOn (by fun_prop)
+    intro l ψ
+    have hl : l = 0 := Subsingleton.elim _ _
+    subst l
+    simpa using (heq ψ).2 (congrArg (fun y ↦ ⟪y, ψ⟫_ℝ) hc)
+
+end Step
+
+section Nodal
+
+variable {S : Type*} [NormedAddCommGroup S] [NormedSpace ℝ S] {q : ℕ}
+
+/-- Nodal values of DG coefficients: the initial value at zero, and each local polynomial's
+right endpoint thereafter. -/
+def dgNodal (v : S) (c : ℕ → Fin q → S) : ℕ → S
+  | 0 => v
+  | n + 1 => dgPoly (c n) 1
+
+/-- The initial DG node is the prescribed initial value. -/
+@[simp]
+theorem dgNodal_zero (v : S) (c : ℕ → Fin q → S) : dgNodal v c 0 = v := (rfl)
+
+/-- Each positive DG node is the right endpoint of the preceding polynomial. -/
+@[simp]
+theorem dgNodal_succ (v : S) (c : ℕ → Fin q → S) (n : ℕ) :
+    dgNodal v c (n + 1) = dgPoly (c n) 1 := (rfl)
+
+/-- Iterating the same scalar step along a vector multiplies its nodal value by `P(1)`
+at each step. -/
+theorem dgNodal_coeff_smul {P : ℝ[X]} (hP : P.natDegree < q) (x : S) (n : ℕ) :
+    dgNodal x (fun n (i : Fin q) ↦ P.eval 1 ^ n • (P.coeff i • x)) n =
+      P.eval 1 ^ n • x := by
+  cases n with
+  | zero => simp
+  | succ n =>
+    rw [dgNodal_succ]
+    have hc : (fun i : Fin q ↦ P.eval 1 ^ n • (P.coeff i • x)) =
+        P.eval 1 ^ n • (fun i : Fin q ↦ P.coeff i • x) := rfl
+    rw [hc, dgPoly_smul, dgPoly_coeff_smul hP, smul_smul, pow_succ]
+
+end Nodal
+
+section Solution
+
+variable {S : Type*} [NormedAddCommGroup S] [InnerProductSpace ℝ S] {q : ℕ}
+
+/-- A DG solution on uniform time steps, with initial value `v` and physical-time forcing `f`. -/
+def IsDGSolution (A : S →L[ℝ] S) (k : ℝ) (f : ℝ → S) (v : S)
+    {q : ℕ} (c : ℕ → Fin q → S) : Prop :=
+  ∀ n : ℕ, IsDGStep A k (fun τ ↦ f ((n + τ) * k)) (dgNodal v c n) (c n)
+
+/-- A DG solution satisfies the local step equation on every time interval. -/
+theorem isDGSolution_iff {A : S →L[ℝ] S} {k : ℝ} {f : ℝ → S} {v : S}
+    {c : ℕ → Fin q → S} :
+    IsDGSolution A k f v c ↔
+      ∀ n : ℕ, IsDGStep A k (fun τ ↦ f ((n + τ) * k)) (dgNodal v c n) (c n) := (Iff.rfl)
+
+/-- Iterating a scalar DG heat step on an eigenvector solves the homogeneous operator problem. -/
+theorem isDGSolution_of_isDGHeatStep (A : S →L[ℝ] S) {lam : ℝ} {x : S}
+    (hx : A x = lam • x) {k : ℝ} {P : ℝ[X]} (hP : IsDGHeatStep q (k * lam) P) :
+    IsDGSolution A k 0 x (fun n (i : Fin q) ↦ P.eval 1 ^ n • (P.coeff i • x)) := by
+  rw [isDGSolution_iff]
+  intro n
+  have h := (isDGStep_of_isDGHeatStep A hx hP).smul (P.eval 1 ^ n)
+  simpa only [Pi.smul_def, smul_zero, dgNodal_coeff_smul (isDGHeatStep_iff.1 hP).1,
+    Pi.zero_def] using h
+
+end Solution
+
+end TauCeti
