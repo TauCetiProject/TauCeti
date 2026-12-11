@@ -40,7 +40,10 @@ integers. Multiplication by `exp (-iπλ)` has the phase lift `φ ↦ φ - Re λ
 
 * `TauCeti.IsPhaseLift.mul`, `TauCeti.isPhaseLift_one`: phase lifts compose, and the identity
   lifts the identity.
-* `TauCeti.IsPhaseLift.injective`: a map with a phase lift is injective.
+* `TauCeti.isPhaseLift_iff`: the ray condition alone makes a `CircleDeg1Lift` a phase lift; it is
+  then strictly increasing.
+* `TauCeti.IsPhaseLift.injective`, `TauCeti.injective_of_exists_pos_mul_exp`: a map with a phase
+  lift is injective.
 * `TauCeti.IsPhaseLift.surjective`, `TauCeti.IsPhaseLift.continuous`: a phase lift is onto and
   continuous.
 * `TauCeti.IsPhaseLift.inv`: the inverse of a phase lift lifts a left inverse of the map.
@@ -77,17 +80,46 @@ structure IsPhaseLift (L : ℂ →ₗ[ℝ] ℂ) (f : CircleDeg1Lift) : Prop wher
   exists_pos_mul_exp (φ : ℝ) :
     ∃ m : ℝ, 0 < m ∧ L (exp (↑(π * φ) * I)) = m * exp (↑(π * f φ) * I)
 
+/-- A real-linear map of `ℂ` that sends the ray of each phase `φ` into the ray of a phase `f φ` is
+injective: it vanishes at no point of the unit circle. -/
+theorem injective_of_exists_pos_mul_exp {L : ℂ →ₗ[ℝ] ℂ} {f : ℝ → ℝ}
+    (h : ∀ φ : ℝ, ∃ m : ℝ, 0 < m ∧ L (exp (↑(π * φ) * I)) = m * exp (↑(π * f φ) * I)) :
+    Function.Injective L := by
+  refine (injective_iff_map_eq_zero L).2 fun z hz ↦ by_contra fun hz0 ↦ ?_
+  obtain ⟨r, hr, φ, rfl⟩ := exists_pos_mul_exp_eq hz0
+  obtain ⟨m, hm, hLφ⟩ := h φ
+  rw [← real_smul, map_smul, hLφ, real_smul] at hz
+  simp [hr.ne', hm.ne', Complex.exp_ne_zero] at hz
+
+/-- The ray condition alone makes `f` a phase lift of `L`: a `CircleDeg1Lift` that sends the phase
+of each ray to a phase of its image under `L` is strictly increasing. -/
+theorem isPhaseLift_iff {L : ℂ →ₗ[ℝ] ℂ} {f : CircleDeg1Lift} :
+    IsPhaseLift L f ↔
+      ∀ φ : ℝ, ∃ m : ℝ, 0 < m ∧ L (exp (↑(π * φ) * I)) = m * exp (↑(π * f φ) * I) := by
+  refine ⟨fun h ↦ h.exists_pos_mul_exp, fun h ↦ ⟨f.monotone.strictMono_of_injective ?_, h⟩⟩
+  intro a b hab
+  obtain ⟨m, hm, ha⟩ := h a
+  obtain ⟨m', hm', hb⟩ := h b
+  -- `L` sends `m' exp (iπa)` and `m exp (iπb)` to the same point, so they are equal.
+  have hL : L ((m' : ℝ) • exp (↑(π * a) * I)) = L ((m : ℝ) • exp (↑(π * b) * I)) := by
+    rw [map_smul, map_smul, ha, hb, hab]
+    simp only [real_smul]
+    ring
+  obtain ⟨n, hn⟩ := exists_int_eq_add_of_ofReal_mul_exp_eq hm' hm
+    (by simpa only [real_smul] using injective_of_exists_pos_mul_exp h hL)
+  -- Then `f a = f b + 2n`, so `f a = f b` forces `n = 0`.
+  have h2n := f.map_add_int b (2 * n)
+  push_cast at h2n
+  rw [← hn, hab] at h2n
+  linarith
+
 namespace IsPhaseLift
 
 variable {L M : ℂ →ₗ[ℝ] ℂ} {f g : CircleDeg1Lift}
 
 /-- A map with a phase lift is injective: it vanishes at no point of the unit circle. -/
-theorem injective (h : IsPhaseLift L f) : Function.Injective L := by
-  refine (injective_iff_map_eq_zero L).2 fun z hz ↦ by_contra fun hz0 ↦ ?_
-  obtain ⟨r, hr, φ, rfl⟩ := exists_pos_mul_exp_eq hz0
-  obtain ⟨m, hm, hLφ⟩ := h.exists_pos_mul_exp φ
-  rw [← real_smul, map_smul, hLφ, real_smul] at hz
-  simp [hr.ne', hm.ne', Complex.exp_ne_zero] at hz
+theorem injective (h : IsPhaseLift L f) : Function.Injective L :=
+  injective_of_exists_pos_mul_exp h.exists_pos_mul_exp
 
 /-- A phase lift is onto. -/
 theorem surjective (h : IsPhaseLift L f) : Function.Surjective f := by
@@ -123,10 +155,12 @@ theorem mul (hL : IsPhaseLift L f) (hM : IsPhaseLift M g) : IsPhaseLift (L * M) 
     obtain ⟨m, hm, hMφ⟩ := hM.exists_pos_mul_exp φ
     obtain ⟨m', hm', hLφ⟩ := hL.exists_pos_mul_exp (g φ)
     refine ⟨m * m', mul_pos hm hm', ?_⟩
-    rw [mul_apply_eq_comp, hMφ, ← real_smul, map_smul, hLφ, CircleDeg1Lift.mul_apply,
-      real_smul, ofReal_mul, mul_assoc]
-    push_cast
-    ring
+    calc (L * M) (exp (↑(π * φ) * I)) = m • L (exp (↑(π * g φ) * I)) := by
+          rw [mul_apply_eq_comp, hMφ, ← real_smul, map_smul]
+      _ = ↑(m * m') * exp (↑(π * (f * g) φ) * I) := by
+          rw [hLφ, real_smul, CircleDeg1Lift.mul_apply]
+          push_cast
+          ring
 
 /-- The inverse of a phase lift of `L` is a phase lift of every left inverse `M` of `L`. -/
 theorem inv (h : IsPhaseLift L f) (hML : M * L = 1) :
@@ -145,7 +179,7 @@ theorem inv (h : IsPhaseLift L f) (hML : M * L = 1) :
         M ((m : ℝ) • exp (↑(π * ψ) * I)) := by
       rw [hLφ, real_smul]
     rw [← mul_apply_eq_comp, hML, one_apply_eq_self, map_smul, real_smul] at hM
-    rw [hM, ← mul_assoc, ← ofReal_mul, inv_mul_cancel₀ hm.ne', ofReal_one, one_mul]
+    rw [hM, ofReal_inv, inv_mul_cancel_left₀ (ofReal_ne_zero.2 hm.ne')]
 
 end IsPhaseLift
 
@@ -190,8 +224,8 @@ theorem isPhaseLift_lmul_exp (l : ℂ) :
   strictMono := CircleDeg1Lift.strictMono_translate _
   exists_pos_mul_exp φ := by
     refine ⟨Real.exp (π * l.im), Real.exp_pos _, ?_⟩
-    rw [Algebra.coe_lmul_eq_mul, LinearMap.mul_apply', CircleDeg1Lift.translate_apply, ofReal_exp,
-      ← Complex.exp_add, ← Complex.exp_add]
+    rw [Algebra.coe_lmul_eq_mul, LinearMap.mul_apply', ofReal_exp, ← Complex.exp_add,
+      ← Complex.exp_add]
     congr 1
     apply Complex.ext
     · simp
@@ -278,13 +312,9 @@ theorem isPhaseLift_beltramiLift (μ : Metric.ball (0 : ℂ) 1) :
       rw [beltramiLift_def, ← hw]
       push_cast
       field_simp
-    rw [ContinuousLinearMap.coe_coe, wirtingerPartsCLM_apply, hphase, Complex.exp_add, hconj,
-      smul_eq_mul, smul_eq_mul, mul_one, mul_comm _ (μ : ℂ)]
-    calc exp (↑(π * φ) * I) + μ * (exp (↑(π * φ) * I) * exp (↑(-(2 * π * φ)) * I))
-        = (‖w‖ * exp (arg w * I)) * exp (↑(π * φ) * I) := by
-          rw [norm_mul_exp_arg_mul_I, hw]
-          ring
-      _ = ↑‖w‖ * (exp (↑(π * φ) * I) * exp (↑(arg w) * I)) := by ring
+    rw [ContinuousLinearMap.coe_coe, wirtingerPartsCLM_apply, hphase, Complex.exp_add, hconj]
+    simp only [smul_eq_mul]
+    linear_combination -exp (↑(π * φ) * I) * (hw + norm_mul_exp_arg_mul_I w)
 
 /-- Every nonzero complex number is `exp (-iπλ)` for some `λ ∈ ℂ`. -/
 theorem exists_exp_neg_pi_mul_mul_I_eq {a : ℂ} (ha : a ≠ 0) :

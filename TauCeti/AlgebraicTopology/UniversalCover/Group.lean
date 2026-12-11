@@ -62,6 +62,9 @@ for every topological group `G`: conjugating a loop `γ` by a path `α` from `1`
 * `TauCeti.UniversalCover.ker_projHom_le_center`: its kernel is central, for every topological
   group `G`.
 * `TauCeti.UniversalCover.discreteTopology_ker_projHom`: its kernel is discrete.
+* `IsCoveringMap.continuous_inv_of_monoidHom`: a simply connected, locally path-connected group
+  with continuous multiplication that covers a topological group by a homomorphism has continuous
+  inversion.
 * `IsCoveringMap.continuousMulEquivUniversalCover`: a simply connected covering group is
   continuously isomorphic to the universal covering group over the base.
 
@@ -333,6 +336,22 @@ end TauCeti.UniversalCover
 namespace IsCoveringMap
 
 open TauCeti
+
+/-- A simply connected, locally path-connected group with continuous multiplication that covers a
+topological group by a homomorphism has continuous inversion: it is a topological group. -/
+theorem continuous_inv_of_monoidHom {E G : Type*} [Group E] [TopologicalSpace E]
+    [ContinuousMul E] [SimplyConnectedSpace E] [LocallyPathConnectedSpace E] [Group G]
+    [TopologicalSpace G] [IsTopologicalGroup G] {p : E →* G} (hp : IsCoveringMap p) :
+    Continuous fun e : E ↦ e⁻¹ := by
+  let f : C(E, G) := ⟨fun e ↦ (p e)⁻¹, hp.continuous.inv⟩
+  obtain ⟨F, ⟨hF₀, hF⟩, -⟩ := hp.existsUnique_continuousMap_lifts f 1 1 (by simp [f])
+  -- `e ↦ F e * e` lifts the constant map `1` and sends `1` to `1`, so it is constant.
+  have hconst : (fun e ↦ F e * e) = fun _ ↦ 1 :=
+    hp.eq_of_comp_eq (by fun_prop) continuous_const
+      (funext fun e ↦ by
+        have he : p (F e) = (p e)⁻¹ := congrFun hF e
+        simp [he]) 1 (by simp [hF₀])
+  exact F.continuous.congr fun e ↦ eq_inv_of_mul_eq_one_left (congrFun hconst e)
 
 variable {E G : Type*} [Group E] [TopologicalSpace E]
   [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
