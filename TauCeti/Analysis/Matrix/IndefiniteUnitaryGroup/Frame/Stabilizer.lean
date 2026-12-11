@@ -25,7 +25,8 @@ This is the linear algebra used to test fixed Fock polynomials in a frame stabil
 geometric argument follows `New.Exchange.exists_unitary_mulVec_eq_single`,
 `New.Exchange.exists_unit_dotProduct_col_eq_zero` and
 `New.Exchange.exists_mem_maxCompactU_eq_rotation` in
-[lsernau/grh-lean, `New/Determinant/Exchange/NegativeIndices.lean`][negative-indices].
+[lsernau/grh-lean, `New/Determinant/Exchange/NegativeIndices.lean`][negative-indices]
+(Apache 2.0, Copyright 2026 Anthropic, PBC).
 
 [negative-indices]: https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/New/Determinant/Exchange/NegativeIndices.lean
 -/
@@ -43,7 +44,8 @@ namespace Matrix
 indefinite unitary matrix puts its stabilizer in a form that admits negative-line rotations.
 Each test matrix with at most `card q - card b` columns can be fixed by all rotations of some
 such line, using the same change of coordinates for all tests. -/
-theorem exists_indefiniteUnitaryGroup_negative_line_stabilizer {𝕜 p q b a : Type*} [RCLike 𝕜]
+theorem exists_indefiniteUnitaryGroup_forall_exists_negativeLineRotation_mul_eq_self
+    {𝕜 p q b a : Type*} [RCLike 𝕜]
     [Fintype p] [Fintype q] [DecidableEq p] [DecidableEq q] [Fintype b] [Fintype a]
     (X : Matrix (p ⊕ q) b 𝕜) (hX : ¬ (-(Xᴴ * indefiniteDiagonal p q 𝕜 * X)).PosSemidef)
     (hcard : Fintype.card b + Fintype.card a ≤ Fintype.card q) :
@@ -74,8 +76,9 @@ theorem exists_indefiniteUnitaryGroup_negative_line_stabilizer {𝕜 p q b a : T
     rw [← fromRows_toRows A, fromRows_mulVec] at h
     exact funext fun j ↦ by simpa using congrFun h (Sum.inr j)
   refine ⟨u, fun Y ↦ ?_⟩
-  obtain ⟨r, hrA, hrY, hr⟩ := A.toRows₂.exists_unit_vecMul_eq_zero_and_eq_zero_of_mulVec_eq_zero
-    Y.toRows₂ hcard hv₀ hA
+  obtain ⟨r, hrA, hrY, hr⟩ :=
+    A.toRows₂.exists_vecMul_eq_zero_and_vecMul_eq_zero_and_dotProduct_star_eq_one_of_mulVec_eq_zero
+      Y.toRows₂ hcard hv₀ hA
   refine ⟨r, hr, fun z ↦ ⟨negativeLineRotation_mem_unitaryGroup r hr z,
     det_negativeLineRotation r hr z, ?_, ?_⟩⟩
   · exact A.negativeLineRotation_mul_eq_self_of_vecMul_toRows₂_eq_zero r hr z hrA

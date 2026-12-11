@@ -16,6 +16,14 @@ import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Block
 
 The block-diagonal subgroup contains rotations of unit lines in the negative coordinate space.
 Such a rotation has determinant equal to its phase and fixes columns orthogonal to the line.
+
+## Provenance
+
+The rotation construction adapts `New.Exchange.exists_mem_maxCompactU_eq_rotation` from
+[lsernau/grh-lean, `NegativeIndices.lean` at `72fead1`][negative-indices]
+(Apache 2.0, Copyright 2026 Anthropic, PBC).
+
+[negative-indices]: https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/New/Determinant/Exchange/NegativeIndices.lean
 -/
 
 public section
