@@ -24,7 +24,9 @@ Hence it is bijective for every `P` as soon as the cokernel `N ⧸ range f` and 
 base change. For a complex `K₁ → K₂ → K₃`, let `f : K₂ ⧸ range d₁ → K₃` be the map induced by the
 second differential. Then `ker f` is the homology at `K₂`, and by right exactness of the tensor
 product `ker (P ⊗ f)` is the homology of the complex tensored with `P`
-(`LinearMap.map_ker_lTensor_liftQ`), so `tensorKer` is the base change map on homology.
+(`LinearMap.map_ker_lTensor_liftQ`), so `tensorKer` is the base change map on homology. In
+particular the tensored complex is exact at `P ⊗ K₂` exactly when `P ⊗ f` is injective, which
+holds for every `P` when the complex is exact at `K₂` and `range d₂` is a direct summand of `K₃`.
 
 ## Main results
 
@@ -36,6 +38,10 @@ product `ker (P ⊗ f)` is the homology of the complex tensored with `P`
   flat.
 * `LinearMap.map_ker_lTensor_liftQ`: for a complex, the kernel of `P ⊗ f` is the homology of the
   tensored complex.
+* `LinearMap.exact_lTensor_iff_injective_lTensor_liftQ`: for a complex `K₁ → K₂ → K₃`, the
+  tensored complex is exact in the middle exactly when `P ⊗ (K₂ ⧸ range d₁) → P ⊗ K₃` is injective.
+* `LinearMap.exact_lTensor_of_isComplemented_range`: a complex exact in the middle whose last
+  image has a complement stays exact after tensoring with any module.
 
 ## References
 
@@ -146,6 +152,32 @@ theorem map_ker_lTensor_liftQ (h : range d₁ ≤ ker d₂) :
     ext p x
     simp [e, lTensor.equiv_mk]
   rw [Submodule.map_equiv_eq_comap_symm, LinearEquiv.symm_symm, ← ker_comp, he]
+
+/-- **Exactness after base change through the induced map on the cokernel.** For a complex
+`K₁ → K₂ → K₃` with differentials `d₁`, `d₂`, the tensored complex `P ⊗ K₁ → P ⊗ K₂ → P ⊗ K₃` is
+exact at `P ⊗ K₂` if and only if the map `K₂ ⧸ range d₁ → K₃` induced by `d₂` stays injective
+after tensoring with `P`. Without the tensor product this is Mathlib's
+`LinearMap.ker_eq_bot_range_liftQ_iff`. -/
+theorem exact_lTensor_iff_injective_lTensor_liftQ (h : range d₁ ≤ ker d₂) :
+    Function.Exact (d₁.lTensor P) (d₂.lTensor P) ↔
+      Function.Injective (((range d₁).liftQ d₂ h).lTensor P) := by
+  rw [exact_iff, ← ker_eq_bot_range_liftQ_iff (range_lTensor_le_ker_lTensor P h),
+    ← map_ker_lTensor_liftQ P h, Submodule.map_eq_bot_iff, ker_eq_bot]
+
+/-- **Split exact complexes stay exact after base change.** If `K₁ → K₂ → K₃` is exact at `K₂`
+and the image of `d₂` has a complement in `K₃`, then the complex tensored with any module `P` is
+exact at `P ⊗ K₂`: the map `K₂ ⧸ range d₁ → K₃` induced by `d₂` is then a split injection. -/
+theorem exact_lTensor_of_isComplemented_range (hd : Function.Exact d₁ d₂)
+    (hC : IsComplemented (range d₂)) : Function.Exact (d₁.lTensor P) (d₂.lTensor P) := by
+  obtain ⟨C, hC⟩ := hC
+  have h : range d₁ ≤ ker d₂ := (hd · |>.mpr)
+  have hinj := injective_range_liftQ_of_exact hd
+  have hC' : IsCompl (range ((range d₁).liftQ d₂ h)) C := by rwa [Submodule.range_liftQ]
+  have hr : linearProjOfIsCompl C _ hinj hC' ∘ₗ (range d₁).liftQ d₂ h = id :=
+    LinearMap.ext fun x ↦ linearProjOfIsCompl_apply_left C _ hinj hC' x
+  refine (exact_lTensor_iff_injective_lTensor_liftQ P h).mpr <|
+    injective_of_comp_eq_id _ ((linearProjOfIsCompl C _ hinj hC').lTensor P) ?_
+  rw [← lTensor_comp, hr, lTensor_id]
 
 end Homology
 
