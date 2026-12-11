@@ -17,11 +17,11 @@ import TauCeti.MeasureTheory.Measure.CharacteristicFunction.WithDensity
 
 A measure `P` on a finite-dimensional real inner product space that is absolutely continuous with
 respect to Lebesgue measure has a characteristic function that tends to `0` at infinity: this is
-the Riemann-Lebesgue lemma, applied to the Radon-Nikodym density of `P`. On the real line such a
-law gives measure `0` to every countable set, so it is not a lattice law. A probability law on
-`ℝ` that is not a lattice law and whose characteristic function tends to `0` at infinity then
-satisfies Cramér's condition: for every `δ > 0` its characteristic function is bounded by some
-`η < 1` on `δ ≤ |t|`.
+the Riemann-Lebesgue lemma, applied to the Radon-Nikodym density of `P`. A probability law on `ℝ`
+whose characteristic function tends to `0` at infinity is not a lattice law, since the
+characteristic function of a lattice law has modulus one at arbitrarily large frequencies. It
+then satisfies Cramér's condition: for every `δ > 0` its characteristic function is bounded by
+some `η < 1` on `δ ≤ |t|`.
 
 A square-integrable real random variable whose law is not a lattice law is not almost surely
 constant, so its variance is positive.
@@ -30,10 +30,10 @@ constant, so its variance is positive.
 
 * `MeasureTheory.Measure.AbsolutelyContinuous.tendsto_charFun_cocompact`: the Riemann-Lebesgue
   lemma for absolutely continuous measures.
-* `MeasureTheory.Measure.AbsolutelyContinuous.not_isLatticeLaw`: a nonzero measure on `ℝ` that is
-  absolutely continuous with respect to Lebesgue measure is not a lattice law.
+* `MeasureTheory.Measure.not_isLatticeLaw_of_tendsto_cocompact`: a probability law on `ℝ` whose
+  characteristic function vanishes at infinity is not a lattice law.
 * `MeasureTheory.Measure.exists_lt_one_forall_norm_charFun_le_of_tendsto_cocompact`: Cramér's
-  condition for a nonlattice probability law whose characteristic function vanishes at infinity.
+  condition for a probability law whose characteristic function vanishes at infinity.
 * `MeasureTheory.Measure.AbsolutelyContinuous.exists_lt_one_forall_norm_charFun_le`: Cramér's
   condition for an absolutely continuous probability law on `ℝ`.
 * `TauCeti.Probability.variance_pos_of_not_isLatticeLaw`: a square-integrable random variable
@@ -66,22 +66,31 @@ theorem AbsolutelyContinuous.tendsto_charFun_cocompact {V : Type*} [NormedAddCom
       (rnDeriv_lt_top P volume))]
   exact (tendsto_integral_exp_inner_smul_cocompact _).comp hscale
 
-/-- A nonzero measure on `ℝ` that is absolutely continuous with respect to Lebesgue measure is not
-a lattice law: it gives measure `0` to every countable set. -/
-theorem AbsolutelyContinuous.not_isLatticeLaw {P : Measure ℝ} (h : P ≪ volume) (hP : P ≠ 0) :
-    ¬ P.IsLatticeLaw := by
-  rw [isLatticeLaw_def]
-  rintro ⟨a, b, -, hb⟩
-  have hnull : P (range fun k : ℤ ↦ a + b * k) = 0 := h ((countable_range _).measure_zero volume)
-  apply hP
-  rw [← measure_univ_eq_zero, ← union_compl_self (range fun k : ℤ ↦ a + b * k)]
-  exact measure_union_null hnull hb
+/-- A probability law on `ℝ` whose characteristic function tends to `0` at infinity is not a
+lattice law: a law carried by `a + hℤ` is also carried by `a + (h / k)ℤ`, so its characteristic
+function has modulus one at every frequency `2πk / h`. -/
+theorem not_isLatticeLaw_of_tendsto_cocompact {P : Measure ℝ} [IsProbabilityMeasure P]
+    (hdecay : Tendsto (charFun P) (cocompact ℝ) (𝓝 0)) : ¬ P.IsLatticeLaw := by
+  intro hP
+  obtain ⟨a, h, hh, ha⟩ := (isLatticeLaw_def P).1 hP
+  have h1 (k : ℕ) : ‖charFun P (2 * π / (h / (k + 1)))‖ = 1 := by
+    refine (norm_charFun_two_pi_div_eq_one_iff (by positivity)).2 ⟨a, measure_mono_null
+      (compl_subset_compl.2 (range_subset_iff.2 fun j ↦ ⟨j * (k + 1), ?_⟩)) ha⟩
+    push_cast
+    field_simp
+  have ht : Tendsto (fun k : ℕ ↦ 2 * π / (h / (k + 1))) atTop atTop := by
+    have h₀ := tendsto_natCast_atTop_atTop.atTop_add (tendsto_const_nhds (x := (1 : ℝ)))
+    refine (h₀.atTop_mul_const (div_pos Real.two_pi_pos hh)).congr fun k ↦ ?_
+    field_simp
+  have hlim := (hdecay.comp (ht.mono_right atTop_le_cocompact)).norm
+  rw [norm_zero] at hlim
+  exact one_ne_zero (tendsto_nhds_unique tendsto_const_nhds (hlim.congr h1))
 
-/-- **Cramér's condition.** If the characteristic function of a nonlattice probability law on `ℝ`
-tends to `0` at infinity, then for every `δ > 0` it is bounded by some `η < 1` on `δ ≤ |t|`. -/
+/-- **Cramér's condition.** If the characteristic function of a probability law on `ℝ` tends
+to `0` at infinity, then for every `δ > 0` it is bounded by some `η < 1` on `δ ≤ |t|`. -/
 theorem exists_lt_one_forall_norm_charFun_le_of_tendsto_cocompact {P : Measure ℝ}
-    [IsProbabilityMeasure P] (hP : ¬ P.IsLatticeLaw)
-    (hdecay : Tendsto (charFun P) (cocompact ℝ) (𝓝 0)) {δ : ℝ} (hδ : 0 < δ) :
+    [IsProbabilityMeasure P] (hdecay : Tendsto (charFun P) (cocompact ℝ) (𝓝 0)) {δ : ℝ}
+    (hδ : 0 < δ) :
     ∃ η < 1, ∀ t : ℝ, δ ≤ |t| → ‖charFun P t‖ ≤ η := by
   -- Outside a compact set `K` the modulus is at most `1 / 2`; on the rest it is bounded by
   -- compactness.
@@ -89,7 +98,8 @@ theorem exists_lt_one_forall_norm_charFun_le_of_tendsto_cocompact {P : Measure �
     hdecay (1 / 2) (by norm_num)
   have hK' : IsCompact (K ∩ {t : ℝ | δ ≤ |t|}) :=
     hK.inter_right (isClosed_le continuous_const continuous_abs)
-  obtain ⟨c, hc, hle⟩ := exists_lt_one_forall_norm_charFun_le_of_not_isLatticeLaw hP hK'
+  obtain ⟨c, hc, hle⟩ := exists_lt_one_forall_norm_charFun_le_of_not_isLatticeLaw
+    (not_isLatticeLaw_of_tendsto_cocompact hdecay) hK'
     fun h ↦ by simp only [mem_inter_iff, mem_ofPred_eq, abs_zero] at h; linarith [h.2]
   refine ⟨max c (1 / 2), max_lt hc (by norm_num), fun t ht ↦ ?_⟩
   by_cases htK : t ∈ K
@@ -104,8 +114,7 @@ for every `δ > 0`, by some `η < 1` on `δ ≤ |t|`. -/
 theorem AbsolutelyContinuous.exists_lt_one_forall_norm_charFun_le {P : Measure ℝ}
     [IsProbabilityMeasure P] (h : P ≪ volume) {δ : ℝ} (hδ : 0 < δ) :
     ∃ η < 1, ∀ t : ℝ, δ ≤ |t| → ‖charFun P t‖ ≤ η :=
-  exists_lt_one_forall_norm_charFun_le_of_tendsto_cocompact
-    (h.not_isLatticeLaw (IsProbabilityMeasure.ne_zero P)) h.tendsto_charFun_cocompact hδ
+  exists_lt_one_forall_norm_charFun_le_of_tendsto_cocompact h.tendsto_charFun_cocompact hδ
 
 end MeasureTheory.Measure
 
