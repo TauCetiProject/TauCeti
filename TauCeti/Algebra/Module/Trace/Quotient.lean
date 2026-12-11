@@ -13,16 +13,15 @@ public import Mathlib.LinearAlgebra.Quotient.Basic
 /-!
 # Quotients by traces of a family of modules
 
-For a family `P` of left modules, `TauCeti.Module.traceFamily P M` is the sum of their
-traces in `M`. The quotient is functorial in `M`. Maps into a module receiving no maps
-from the family factor uniquely through this quotient, without any projectivity assumption.
+The quotient of a left module `M` by the sum of the traces of a family `P` is
+functorial in `M`. Maps into a module receiving no maps from the family factor uniquely
+through this quotient, without any projectivity assumption.
 
 If a member of the family is projective, it has no nonzero maps into the quotient: lift
 such a map through the quotient projection and use the defining trace to kill the lift.
 For a projective family this proves that the construction is the largest quotient receiving
-no maps from that family. The standard quotients of StratifiedAlgebras S0.2 use the family
-of excluded projectives. The universal Hom equivalence is additive over an arbitrary ring;
-it does not assert linearity over a noncommutative coefficient ring.
+no maps from that family. Standard quotients for stratified algebras use the family of
+projectives at excluded labels. The universal Hom equivalence is additive over an arbitrary ring.
 -/
 
 public section
@@ -36,87 +35,58 @@ universe u v w
 variable {R : Type u} [Ring R] {ι : Type w}
   (P : ι → ModuleCat.{v} R) (M : ModuleCat.{v} R)
 
-/-- The sum of the traces in `M` of the members of a family. -/
-noncomputable def traceFamily : Submodule R M :=
-  ⨆ j, trace R (P j) M
-
-/-- The range of a map from a member of the family lies in its family trace. -/
-theorem range_le_traceFamily (j : ι) (f : P j →ₗ[R] M) :
-    LinearMap.range f ≤ traceFamily P M :=
-  (range_le_trace f).trans (le_iSup (fun j ↦ trace R (P j) M) j)
-
-/-- A map kills a family trace exactly when it kills every map from that family. -/
-theorem traceFamily_le_ker_iff (N : ModuleCat.{v} R) (g : M ⟶ N) :
-    traceFamily P M ≤ LinearMap.ker g.hom ↔ ∀ j (f : P j ⟶ M), f ≫ g = 0 := by
-  simp only [traceFamily, iSup_le_iff, trace_le_ker_iff]
+/-- A morphism kills a family trace exactly when it kills every morphism from that family. -/
+theorem traceFamily_le_ker_iff_comp_eq_zero (N : ModuleCat.{v} R) (g : M ⟶ N) :
+    traceFamily R (fun j ↦ ↥(P j)) M ≤ LinearMap.ker g.hom ↔
+      ∀ j (f : P j ⟶ M), f ≫ g = 0 := by
+  rw [traceFamily_le_ker_iff]
   exact ⟨fun h j f ↦ ModuleCat.hom_ext (h j f.hom),
     fun h j f ↦ congrArg ModuleCat.Hom.hom (h j (ModuleCat.ofHom f))⟩
 
 /-- The family trace is zero exactly when every morphism from the family is zero. -/
-theorem traceFamily_eq_bot_iff :
-    traceFamily P M = ⊥ ↔ ∀ j (f : P j ⟶ M), f = 0 := by
-  simp only [traceFamily, iSup_eq_bot, trace_eq_bot_iff]
+theorem traceFamily_eq_bot_iff_hom_eq_zero :
+    traceFamily R (fun j ↦ ↥(P j)) M = ⊥ ↔ ∀ j (f : P j ⟶ M), f = 0 := by
+  rw [traceFamily_eq_bot_iff]
   exact ⟨fun h j f ↦ ModuleCat.hom_ext (h j f.hom),
     fun h j f ↦ congrArg ModuleCat.Hom.hom (h j (ModuleCat.ofHom f))⟩
 
-variable {M} {N : ModuleCat.{v} R}
-
-/-- Morphisms carry a family trace into the corresponding trace in the target. -/
-theorem traceFamily_map_le (f : M ⟶ N) :
-    (traceFamily P M).map f.hom ≤ traceFamily P N := by
-  rw [traceFamily, Submodule.map_iSup]
-  exact iSup_le fun j ↦ (map_trace_le f.hom).trans
-    (le_iSup (fun j ↦ trace R (P j) N) j)
-
-/-- An isomorphism of targets carries a family trace onto the corresponding family trace. -/
-theorem map_traceFamily_iso (e : M ≅ N) :
-    (traceFamily P M).map e.hom.hom = traceFamily P N := by
-  simp only [traceFamily, Submodule.map_iSup]
-  exact iSup_congr fun j ↦ map_trace_linearEquiv e.toLinearEquiv
-
-variable (M)
-
-/-- Isomorphic source families define the same trace in every target. -/
-theorem traceFamily_congr {P' : ι → ModuleCat.{v} R} (e : ∀ j, P j ≅ P' j) :
-    traceFamily P M = traceFamily P' M := by
-  unfold traceFamily
-  exact iSup_congr fun j ↦ trace_eq_of_linearEquiv (e j).toLinearEquiv
-
-/-- A surjective reindexing, possibly repeating sources, does not change the family trace. -/
-theorem traceFamily_comp_of_surjective {κ : Type*} (e : κ → ι) (he : Function.Surjective e) :
-    traceFamily (P ∘ e) M = traceFamily P M := by
-  exact he.iSup_comp (fun j ↦ trace R (P j) M)
-
 /-- The quotient by the traces of a family, on the native module-category carrier. -/
 noncomputable abbrev traceQuotient : ModuleCat.{v} R :=
-  ModuleCat.of R (M ⧸ traceFamily P M)
+  ModuleCat.of R (M ⧸ traceFamily R (fun j ↦ ↥(P j)) M)
 
 /-- The canonical projection onto the quotient by a family trace. -/
 noncomputable def traceQuotientπ : M ⟶ traceQuotient P M :=
-  ModuleCat.ofHom (traceFamily P M).mkQ
+  ModuleCat.ofHom (traceFamily R (fun j ↦ ↥(P j)) M).mkQ
 
 /-- The underlying map of the trace-quotient projection is the native quotient map. -/
 @[simp]
-theorem traceQuotientπ_hom : (traceQuotientπ P M).hom = (traceFamily P M).mkQ := by
+theorem traceQuotientπ_hom :
+    (traceQuotientπ P M).hom = (traceFamily R (fun j ↦ ↥(P j)) M).mkQ := by
   rfl
+
+/-- The kernel of the trace-quotient projection is the family trace. -/
+theorem ker_traceQuotientπ :
+    LinearMap.ker (traceQuotientπ P M).hom = traceFamily R (fun j ↦ ↥(P j)) M := by
+  rw [traceQuotientπ_hom, Submodule.ker_mkQ]
 
 /-- The trace-quotient projection is an epimorphism. -/
 instance : Epi (traceQuotientπ P M) :=
-  (ModuleCat.epi_iff_surjective _).2 (traceFamily P M).mkQ_surjective
+  (ModuleCat.epi_iff_surjective _).2 (traceFamily R (fun j ↦ ↥(P j)) M).mkQ_surjective
 
-variable {M}
+variable {M} {N : ModuleCat.{v} R}
 
 /-- The map of trace quotients induced by a module morphism. -/
 noncomputable def traceQuotientMap (f : M ⟶ N) : traceQuotient P M ⟶ traceQuotient P N :=
-  ModuleCat.ofHom ((traceFamily P M).mapQ (traceFamily P N) f.hom
-    ((Submodule.map_le_iff_le_comap).1 (traceFamily_map_le P f)))
+  ModuleCat.ofHom ((traceFamily R (fun j ↦ ↥(P j)) M).mapQ
+    (traceFamily R (fun j ↦ ↥(P j)) N) f.hom
+    (Submodule.map_le_iff_le_comap.1 (map_traceFamily_le R (fun j ↦ ↥(P j)) M f.hom)))
 
 /-- The induced map commutes with the trace-quotient projections. -/
 @[reassoc (attr := simp)]
 theorem traceQuotientπ_map (f : M ⟶ N) :
     traceQuotientπ P M ≫ traceQuotientMap P f = f ≫ traceQuotientπ P N :=
   ModuleCat.hom_ext (Submodule.mapQ_mkQ _ _ _
-    (h := Submodule.map_le_iff_le_comap.1 (traceFamily_map_le P f)))
+    (h := Submodule.map_le_iff_le_comap.1 (map_traceFamily_le R (fun j ↦ ↥(P j)) M f.hom)))
 
 /-- The map on trace quotients preserves identity morphisms. -/
 @[simp]
@@ -141,6 +111,7 @@ noncomputable def traceQuotientFunctor : ModuleCat.{v} R ⥤ ModuleCat.{v} R whe
 /-- The trace-quotient functor is additive. -/
 instance : (traceQuotientFunctor P).Additive where
   map_add {X Y} {f g} := by
+    -- The functor maps a morphism by the induced map of trace quotients.
     change traceQuotientMap P (f + g) = traceQuotientMap P f + traceQuotientMap P g
     apply (cancel_epi (traceQuotientπ P _)).1
     simp only [Preadditive.comp_add, traceQuotientπ_map, Preadditive.add_comp]
@@ -155,8 +126,8 @@ variable (M N)
 /-- Every map into a module receiving no maps from the family descends to the trace quotient. -/
 noncomputable def traceQuotientLift (hN : ∀ j (f : P j ⟶ N), f = 0) (g : M ⟶ N) :
     traceQuotient P M ⟶ N :=
-  ModuleCat.ofHom ((traceFamily P M).liftQ g.hom
-    ((traceFamily_le_ker_iff P M N g).2 fun j f ↦ hN j (f ≫ g)))
+  ModuleCat.ofHom ((traceFamily R (fun j ↦ ↥(P j)) M).liftQ g.hom
+    ((traceFamily_le_ker_iff_comp_eq_zero P M N g).2 fun j f ↦ hN j (f ≫ g)))
 
 /-- The descended map recovers the original map on precomposition with the projection. -/
 @[reassoc (attr := simp)]
@@ -205,22 +176,29 @@ theorem traceQuotientHomEquiv_naturality_right {N' : ModuleCat.{v} R}
 theorem hom_traceQuotient_eq_zero (j : ι) [Module.Projective R (P j)]
     (f : P j ⟶ traceQuotient P M) : f = 0 := by
   obtain ⟨g, hg⟩ := Module.projective_lifting_property
-    (traceFamily P M).mkQ f.hom (traceFamily P M).mkQ_surjective
+    (traceQuotientπ P M).hom f.hom ((ModuleCat.epi_iff_surjective _).1 inferInstance)
   apply ModuleCat.hom_ext
-  change f.hom = 0
-  rw [← hg, ← LinearMap.range_le_ker_iff, Submodule.ker_mkQ]
-  exact range_le_traceFamily P M j g
+  rw [ModuleCat.hom_zero, ← hg, ← LinearMap.range_le_ker_iff, ker_traceQuotientπ]
+  exact range_le_traceFamily R (fun j ↦ ↥(P j)) M j g
 
 /-- A module already receiving no maps from the family is unchanged by the quotient. -/
 noncomputable def traceQuotientIso (hM : ∀ j (f : P j ⟶ M), f = 0) :
     traceQuotient P M ≅ M :=
-  ((traceFamily P M).quotEquivOfEqBot ((traceFamily_eq_bot_iff P M).2 hM)).toModuleIso
+  ((traceFamily R (fun j ↦ ↥(P j)) M).quotEquivOfEqBot
+    ((traceFamily_eq_bot_iff_hom_eq_zero P M).2 hM)).toModuleIso
 
-/-- The isomorphism on an already orthogonal module is inverse to the quotient projection. -/
+/-- The inverse comparison is the quotient projection. -/
 @[simp]
+theorem traceQuotientIso_inv (hM : ∀ j (f : P j ⟶ M), f = 0) :
+    (traceQuotientIso P M hM).inv = traceQuotientπ P M := by
+  apply ModuleCat.hom_ext
+  rw [traceQuotientπ_hom]
+  exact Submodule.coe_quotEquivOfEqBot_symm _ _
+
+/-- In a module already orthogonal to the family the comparison cancels the projection. -/
+@[reassoc (attr := simp)]
 theorem traceQuotientπ_iso_hom (hM : ∀ j (f : P j ⟶ M), f = 0) :
     traceQuotientπ P M ≫ (traceQuotientIso P M hM).hom = 𝟙 M := by
-  ext x
-  rfl
+  rw [← traceQuotientIso_inv P M hM, Iso.inv_hom_id]
 
 end TauCeti.Module

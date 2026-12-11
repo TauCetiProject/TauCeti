@@ -16,11 +16,20 @@ of all `P j` for which `j ≤ i` fails. When the excluded modules are projective
 quotient receives no nonzero maps from any of them. Every map from `P i` into a module
 with that vanishing property factors uniquely through the standard quotient.
 
-This is the trace-quotient construction of StratifiedAlgebras S0.2. It uses native
-`ModuleCat` objects over an arbitrary ring, without finite generation or cover hypotheses.
-The construction only needs a relation `≤`; its intended application is a preorder.
+For labelled projective covers this construction gives the standard modules of a stratified
+algebra. It uses native `ModuleCat` objects without finite generation or cover hypotheses.
+It extends the finite-dimensional, totally ordered setting of Ágoston–Dlab–Lukács to an
+arbitrary ring and an arbitrary `LE` relation; its intended application is a preorder.
 Pointwise isomorphisms of the family and surjective relabellings preserving the relevant
 order comparisons preserve the standard quotients, compatibly with their projections.
+
+## References
+
+* I. Ágoston, V. Dlab and E. Lukács, *Stratified algebras*, C. R. Math. Rep. Acad. Sci.
+  Canada 20 (1998), Definitions 1.1–1.2 and the following trace description.
+  [Author preprint](https://agostoni.web.elte.hu/papers/stratified.pdf).
+  The source defines right standard modules and gives the analogous left-module convention;
+  the modules here are left modules.
 -/
 
 public section
@@ -35,18 +44,27 @@ variable {R : Type u} [Ring R] {I : Type w} [LE I]
   (P : I → ModuleCat.{v} R) (i : I)
 
 /-- The sum of the traces in `P i` of the modules whose labels are not at most `i`. -/
-@[expose]
 noncomputable def standardKernel : Submodule R (P i) :=
-  Module.traceFamily (fun j : {j // ¬j ≤ i} ↦ P j) (P i)
+  Module.traceFamily R (fun j : {j // ¬j ≤ i} ↦ ↥(P j)) (P i)
 
 /-- The quotient by the traces of the excluded labels. -/
 noncomputable abbrev standardQuotient : ModuleCat.{v} R :=
-  Module.traceQuotient (fun j : {j // ¬j ≤ i} ↦ P j) (P i)
+  ModuleCat.of R ((P i) ⧸ standardKernel P i)
 
 /-- The canonical projection onto the standard quotient. -/
-@[expose]
 noncomputable def standardQuotientπ : P i ⟶ standardQuotient P i :=
   Module.traceQuotientπ (fun j : {j // ¬j ≤ i} ↦ P j) (P i)
+
+/-- The underlying standard-quotient projection is the native quotient map. -/
+@[simp]
+theorem standardQuotientπ_hom :
+    (standardQuotientπ P i).hom = (standardKernel P i).mkQ := by
+  exact Module.traceQuotientπ_hom _ _
+
+/-- The standard kernel is the kernel of the standard-quotient projection. -/
+theorem ker_standardQuotientπ :
+    LinearMap.ker (standardQuotientπ P i).hom = standardKernel P i := by
+  rw [standardQuotientπ_hom, Submodule.ker_mkQ]
 
 instance : Epi (standardQuotientπ P i) := by
   exact inferInstanceAs (Epi (Module.traceQuotientπ (fun j : {j // ¬j ≤ i} ↦ P j) (P i)))
@@ -56,7 +74,7 @@ theorem standardKernel_le_ker_iff {N : ModuleCat.{v} R} (g : P i ⟶ N) :
     standardKernel P i ≤ LinearMap.ker g.hom ↔
       ∀ j, ¬j ≤ i → ∀ f : P j ⟶ P i, f ≫ g = 0 := by
   simpa only [standardKernel, Subtype.forall] using
-    Module.traceFamily_le_ker_iff (fun j : {j // ¬j ≤ i} ↦ P j) (P i) N g
+    Module.traceFamily_le_ker_iff_comp_eq_zero (fun j : {j // ¬j ≤ i} ↦ P j) (P i) N g
 
 /-- Precomposition with the quotient projection identifies maps out of the standard quotient
 with maps out of `P i`, when the target receives no maps from the excluded labels. -/
@@ -75,7 +93,7 @@ theorem standardQuotientHomEquiv_apply (N : ModuleCat.{v} R)
   exact Module.traceQuotientHomEquiv_apply _ _ _ _ f
 
 /-- The map supplied by the universal property factors the original map. -/
-@[simp, reassoc]
+@[reassoc (attr := simp)]
 theorem standardQuotientπ_comp_homEquiv_symm (N : ModuleCat.{v} R)
     (hN : ∀ j, ¬j ≤ i → ∀ f : P j ⟶ N, f = 0) (g : P i ⟶ N) :
     standardQuotientπ P i ≫ (standardQuotientHomEquiv P i N hN).symm g = g := by
@@ -95,24 +113,24 @@ noncomputable def standardQuotientIsoOfKerEq {N : ModuleCat.{v} R} (g : P i ⟶ 
     (g.hom.quotKerEquivOfSurjective ((ModuleCat.epi_iff_surjective g).1 inferInstance))).toModuleIso
 
 /-- The quotient recognition isomorphism commutes with the given surjection. -/
-@[simp, reassoc]
+@[reassoc (attr := simp)]
 theorem standardQuotientπ_isoOfKerEq_hom {N : ModuleCat.{v} R} (g : P i ⟶ N) [Epi g]
     (hg : LinearMap.ker g.hom = standardKernel P i) :
     standardQuotientπ P i ≫ (standardQuotientIsoOfKerEq P i g hg).hom = g := by
   ext x
-  simp only [ModuleCat.hom_comp, LinearMap.comp_apply, standardQuotientπ,
-    Module.traceQuotientπ_hom]
-  exact LinearMap.quotKerEquivOfSurjective_apply_mk g.hom
-    ((ModuleCat.epi_iff_surjective g).1 inferInstance) x
+  simp only [ModuleCat.hom_comp, LinearMap.comp_apply, standardQuotientπ_hom,
+    standardQuotientIsoOfKerEq, LinearEquiv.toModuleIso_hom, ModuleCat.hom_ofHom,
+    LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply, Submodule.mkQ_apply,
+    Submodule.quotEquivOfEq_mk, LinearMap.quotKerEquivOfSurjective_apply_mk]
 
 variable {P i}
 
 /-- Isomorphisms of the chosen modules carry the standard kernels onto each other. -/
 theorem map_standardKernel {P' : I → ModuleCat.{v} R} (e : ∀ j, P j ≅ P' j) (i : I) :
     (standardKernel P i).map (e i).hom.hom = standardKernel P' i := by
-  change (Module.traceFamily (fun j : {j // ¬j ≤ i} ↦ P j) (P i)).map _ = _
-  rw [Module.map_traceFamily_iso]
-  exact Module.traceFamily_congr _ _ (fun j : {j // ¬j ≤ i} ↦ e j)
+  unfold standardKernel
+  rw [← Iso.toLinearMap_toLinearEquiv, Module.map_traceFamily_linearEquiv]
+  exact Module.traceFamily_congr R _ _ (fun j : {j // ¬j ≤ i} ↦ (e j).toLinearEquiv)
 
 /-- Pointwise isomorphisms of a family induce isomorphisms of its standard quotients. -/
 noncomputable def standardQuotientIso {P' : I → ModuleCat.{v} R}
@@ -120,15 +138,23 @@ noncomputable def standardQuotientIso {P' : I → ModuleCat.{v} R}
   (Submodule.Quotient.equiv _ _ (e i).toLinearEquiv (map_standardKernel e i)).toModuleIso
 
 /-- The standard quotient comparison is induced by the selected isomorphism at the label. -/
-@[simp, reassoc]
+@[reassoc (attr := simp)]
 theorem standardQuotientπ_iso_hom {P' : I → ModuleCat.{v} R}
     (e : ∀ j, P j ≅ P' j) (i : I) :
     standardQuotientπ P i ≫ (standardQuotientIso e i).hom =
       (e i).hom ≫ standardQuotientπ P' i := by
   ext x
-  simp only [ModuleCat.hom_comp, LinearMap.comp_apply, standardQuotientπ,
-    Module.traceQuotientπ_hom]
-  rfl
+  simp only [ModuleCat.hom_comp, LinearMap.comp_apply, standardQuotientπ_hom,
+    standardQuotientIso, LinearEquiv.toModuleIso_hom, ModuleCat.hom_ofHom,
+    LinearEquiv.coe_toLinearMap, Submodule.mkQ_apply]
+  calc
+    _ = (standardKernel P i).mapQ (standardKernel P' i)
+        ((e i).toLinearEquiv : (P i) →ₗ[R] P' i)
+        (Submodule.map_le_iff_le_comap.1 (map_standardKernel e i).le)
+        (Submodule.Quotient.mk x) :=
+      Submodule.Quotient.equiv_apply _ _ (e i).toLinearEquiv _ _
+    _ = Submodule.Quotient.mk ((e i).toLinearEquiv x) := Submodule.mapQ_apply _ _ _ _
+    _ = _ := by rw [Iso.toLinearEquiv_apply]
 
 variable {J : Type w'} [LE J]
 
@@ -144,8 +170,8 @@ theorem standardKernel_comp_of_surjective (e : J → I) (he : Function.Surjectiv
     obtain ⟨k, rfl⟩ := he j
     exact ⟨⟨k, fun h ↦ hj ((hi k).2 h)⟩, rfl⟩
   simpa only [standardKernel, Function.comp_def, e'] using
-    Module.traceFamily_comp_of_surjective
-      (fun j : {j : I // ¬j ≤ e i} ↦ P j) (P (e i)) e' he'
+    Module.traceFamily_comp_of_surjective R
+      (fun j : {j : I // ¬j ≤ e i} ↦ ↥(P j)) (P (e i)) e' he'
 
 /-- A surjective relabelling preserving comparison with the chosen label preserves its standard
 quotient. In particular, the construction is invariant under order isomorphisms. -/
@@ -155,14 +181,14 @@ noncomputable def standardQuotientReindexIso (e : J → I) (he : Function.Surjec
   (Submodule.quotEquivOfEq _ _ (standardKernel_comp_of_surjective e he P i hi)).toModuleIso
 
 /-- The reindexing comparison commutes with the quotient projection. -/
-@[simp, reassoc]
+@[reassoc (attr := simp)]
 theorem standardQuotientπ_reindexIso_hom (e : J → I) (he : Function.Surjective e)
     (P : I → ModuleCat.{v} R) (i : J) (hi : ∀ j, e j ≤ e i ↔ j ≤ i) :
     standardQuotientπ (P ∘ e) i ≫ (standardQuotientReindexIso e he P i hi).hom =
       standardQuotientπ P (e i) := by
   ext x
-  simp only [Function.comp_def, ModuleCat.hom_comp, LinearMap.comp_apply, standardQuotientπ,
-    Module.traceQuotientπ_hom]
-  rfl
+  simp only [Function.comp_def, ModuleCat.hom_comp, LinearMap.comp_apply, standardQuotientπ_hom,
+    standardQuotientReindexIso, LinearEquiv.toModuleIso_hom, ModuleCat.hom_ofHom,
+    LinearEquiv.coe_toLinearMap, Submodule.mkQ_apply, Submodule.quotEquivOfEq_mk]
 
 end TauCeti.StratifiedAlgebras
