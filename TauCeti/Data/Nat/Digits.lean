@@ -47,6 +47,8 @@ how a table of `n` fields is packed in one natural number and read again.
 * `Nat.sum_range_mul_pow_lt`, `Nat.sum_range_mul_pow_div_pow_mod`: for digits `d k < b`, the sum
   `∑_{k < n} d k * b ^ k` is less than `b ^ n`, and its digit `i` is `d i` if `i < n` and `0`
   otherwise.
+* `Nat.div_pow_pow_mod_pow_div_pow_mod`: when the digits of `M` are split into blocks of `n`
+  digits, digit `k < n` of block `i` is digit `n * i + k` of `M`.
 
 * `Nat.exists_length_eq_ofDigits_eq_of_le_two_mul_pow`: for `n ≥ 1`, every `z ≤ 2 b ^ n` is the
   value of a word of length `n` with digits at most `2b`.
@@ -329,6 +331,16 @@ theorem sum_range_mul_pow_div_pow_mod {b n : ℕ} {d : ℕ → ℕ} (hd : ∀ k 
     (∑ k ∈ Finset.range n, d k * b ^ k) / b ^ i % b = if i < n then d i else 0 := by
   rw [← ofDigits_map_range, ofDigits_div_pow_mod (by simpa using hd)]
   split_ifs with hi <;> simp [List.getD_eq_getElem?_getD, hi]
+
+/-- **Digit `k` of block `i`.** Split the base-`b` digits of `M` into blocks of `n` digits, so
+that block `i` is `M / (b ^ n) ^ i % b ^ n`. Then digit `k < n` of block `i` is digit `n * i + k`
+of `M`. -/
+theorem div_pow_pow_mod_pow_div_pow_mod (b M i : ℕ) {n k : ℕ} (hk : k < n) :
+    M / (b ^ n) ^ i % b ^ n / b ^ k % b = M / b ^ (n * i + k) % b := by
+  -- Write `n = k + (d + 1)`. The quotient by `b ^ k` of a remainder modulo `b ^ k * b ^ (d + 1)` is
+  -- the quotient by `b ^ k` modulo `b ^ (d + 1)`, and `b` divides `b ^ (d + 1)`.
+  obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_lt hk
+  simp [pow_add, pow_mul, mul_assoc, Nat.mod_mul_right_div_self, Nat.div_div_eq_div_mul]
 
 -- The endpoint has a redundant most-significant-first representation [4, 0].
 example : ofDigits 2 (([4, 0] : List ℕ).reverse) = 2 * 2 ^ 2 := by decide

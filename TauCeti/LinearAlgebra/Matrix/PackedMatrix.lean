@@ -211,13 +211,21 @@ def entry (A : PackedMatrix m n) (i k : ℕ) : ℕ :=
 
 /-- Row `i` of a packed matrix is field `i` of `width m n * n` bits of its packed number. -/
 theorem row_def (A : PackedMatrix m n) (i : ℕ) :
-    A.row i = Nat.bitField (width m n * n) A.toNat i :=
-  congrArg (· % 2 ^ (width m n * n)) (Nat.shiftRight_eq_div_pow _ _)
+    A.row i = Nat.bitField (width m n * n) A.toNat i := by
+  -- `row` applies the functions `Nat.mod`, `Nat.shiftRight`, `Nat.mul` and `Nat.pow` themselves,
+  -- which are the operations `%`, `>>>`, `*` and `^` of `ℕ` by unfolding the instances. No lemma
+  -- rewrites `Nat.mod a b` to `a % b`, so `change` restates the definition in notation.
+  change A.toNat >>> (width m n * n * i) % 2 ^ (width m n * n) = _
+  rw [Nat.bitField, Nat.shiftRight_eq_div_pow]
 
 /-- The entry in row `i` and column `k` is field `k` of `width m n` bits of row `i`. -/
 theorem entry_def (A : PackedMatrix m n) (i k : ℕ) :
-    A.entry i k = Nat.bitField (width m n) (A.row i) k :=
-  congrArg (· % 2 ^ width m n) (Nat.shiftRight_eq_div_pow _ _)
+    A.entry i k = Nat.bitField (width m n) (A.row i) k := by
+  -- `entry` applies the functions `Nat.mod`, `Nat.shiftRight`, `Nat.mul` and `Nat.pow` themselves,
+  -- which are the operations `%`, `>>>`, `*` and `^` of `ℕ` by unfolding the instances. No lemma
+  -- rewrites `Nat.mod a b` to `a % b`, so `change` restates the definition in notation.
+  change A.row i >>> (width m n * k) % 2 ^ width m n = _
+  rw [Nat.bitField, Nat.shiftRight_eq_div_pow]
 
 section NeZero
 
@@ -309,11 +317,8 @@ theorem entry_ofNat [NeZero m] (M i k : ℕ) :
   change (ofFn m n fun i k ↦ M / (m ^ n) ^ i % m ^ n / m ^ k).entry i k = _
   rw [entry_ofFn]
   split_ifs with h
-  · -- Write `n = k + (d + 1)`: digit `k` of the `n` digits of row `i` is digit `n * i + k` of `M`.
-    obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_lt h.2
-    rw [add_assoc k d 1, pow_add m k, Nat.mod_mul_right_div_self,
-      Nat.mod_mod_of_dvd _ (dvd_pow_self m (by omega)), Nat.div_div_eq_div_mul, ← pow_add,
-      ← pow_mul, ← pow_add]
+  · -- Digit `k` of the `n` digits of row `i` is digit `n * i + k` of `M`.
+    exact Nat.div_pow_pow_mod_pow_div_pow_mod m M i h.2
   · rfl
 
 /-! ### The product and the unit -/
@@ -362,6 +367,7 @@ variable [NeZero m]
 
 /-- **The entries of a packed product**: the entry `(i, k)` of `A * B` is the sum over `j < n` of
 the products of the entries `(i, j)` of `A` and `(j, k)` of `B`, reduced modulo `m`. -/
+@[simp]
 theorem entry_mul (A B : PackedMatrix m n) (i k : ℕ) :
     (A * B).entry i k = (∑ j ∈ Finset.range n, A.entry i j * B.entry j k) % m := by
   by_cases h : i < n ∧ k < n
