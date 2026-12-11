@@ -13,8 +13,8 @@ import TauCeti.Analysis.Complex.Fuchsian.Cusp.Basic
 import TauCeti.Analysis.Complex.RiemannSurface.Differential.Canonical.Existence
 import TauCeti.Analysis.Complex.RiemannSurface.Differential.Residue.Duality
 import TauCeti.Analysis.Complex.UpperHalfPlane.MoebiusAction
+import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.MapGL
 import TauCeti.NumberTheory.ModularForms.Basic
-import TauCeti.Topology.Compactification.OnePoint.ProjectiveLine
 
 /-!
 # Dimension formulas for modular forms of even weight

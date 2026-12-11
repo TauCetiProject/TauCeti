@@ -18,6 +18,7 @@ public import TauCeti.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup.Basic
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 -- `Matrix.SpecialLinearGroup.mapGL_neg_one` proves `OnePoint.mapGL_neg_one_smul`.
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
+import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.MapGL
 
 /-!
 # Möbius transformations of the projective line
@@ -630,16 +631,6 @@ theorem isParabolic_iff_exists_conj_upperRightHom [NeZero (2 : K)] {g : PSL(2, K
   exact ⟨σ, x, hx, by rw [← hgx]; group⟩
 
 end Matrix.ProjectiveSpecialLinearGroup
-
-namespace Matrix.SpecialLinearGroup
-
-/-- The lift of `γ ∈ SL(2, ℤ)` to `SL(2, ℝ)` has the image of `γ` in `GL(2, ℝ)`. -/
-theorem mapGL_map_intCastRingHom (γ : SL(2, ℤ)) :
-    mapGL ℝ (map (Int.castRingHom ℝ) γ) = mapGL ℝ γ := by
-  ext i j
-  simp [mapGL_coe_matrix]
-
-end Matrix.SpecialLinearGroup
 
 namespace TauCeti
 
