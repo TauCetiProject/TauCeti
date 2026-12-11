@@ -811,8 +811,16 @@ theorem isIso_toComposablePairNatTrans_iff {F G : PrelaxDoubleFunctor D E} (τ :
     intro X
     have hpair := (NatTrans.isIso_iff_isIso_app τ.toComposablePairNatTrans).mp h
       ((PseudoDoubleCategory.rightUnitorPair D).obj X)
+    have hproj : (LooseArrow.ComposablePair.fst E).map
+        (τ.toComposablePairNatTrans.app ((rightUnitorPair D).obj X)) =
+          τ.toLooseArrowNatTrans.app X := by
+      rw [toComposablePairNatTrans_app, LooseArrow.ComposablePair.fst_map,
+        toLooseArrowNatTrans_app]
+      -- The first arrow of the right-unitor pair is the original loose arrow.
+      rfl
+    rw [← hproj]
     exact (LooseArrow.ComposablePair.fst E).map_isIso
-      (τ.toComposablePairNatTrans.app ((PseudoDoubleCategory.rightUnitorPair D).obj X))
+      (τ.toComposablePairNatTrans.app ((rightUnitorPair D).obj X))
   · intro _
     infer_instance
 
@@ -827,6 +835,13 @@ theorem isIso_toComposableTripleNatTrans_iff {F G : PrelaxDoubleFunctor D E} (τ
     let T : LooseArrow.ComposableTriple D :=
       ⟨X.src, X.tgt, X.tgt, X.tgt, X.loose, looseId X.tgt, looseId X.tgt⟩
     have htriple := (NatTrans.isIso_iff_isIso_app τ.toComposableTripleNatTrans).mp h T
+    have hproj : (pairRight E ⋙ LooseArrow.ComposablePair.fst E).map
+        (τ.toComposableTripleNatTrans.app T) = τ.toLooseArrowNatTrans.app X := by
+      rw [Functor.comp_map, toComposableTripleNatTrans_app, pairRight_map,
+        LooseArrow.ComposablePair.fst_map, toLooseArrowNatTrans_app]
+      -- The first arrow of T is X; the two added loose identities are discarded.
+      rfl
+    rw [← hproj]
     exact (PseudoDoubleCategory.pairRight E ⋙ LooseArrow.ComposablePair.fst E).map_isIso
       (τ.toComposableTripleNatTrans.app T)
   · intro _

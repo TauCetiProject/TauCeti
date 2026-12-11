@@ -504,15 +504,16 @@ private theorem looseArrow_obj_eq_mk_cast (F₀ : D ⥤ E)
     (Functor.congr_obj hsrc ⟨x, y, k⟩) (Functor.congr_obj htgt ⟨x, y, k⟩)
     (Loose.cast_heq _ _ _).symm
 
-private def ofLooseArrowCopy (F₀ : D ⥤ E)
-    (F₁ : LooseArrow.{u₁, v₁, w₁, x₁} D ⥤ LooseArrow.{u₂, v₂, w₂, x₂} E)
+-- Expand the shared object transport in the exposed constructor without exposing a helper.
+local macro "ofLooseArrowCopy" : term =>
+  `(fun (F₀ : D ⥤ E)
+    (F₁ : LooseArrow D ⥤ LooseArrow E)
     (hsrc : F₁ ⋙ PseudoDoubleCategory.src E = PseudoDoubleCategory.src D ⋙ F₀)
-    (htgt : F₁ ⋙ PseudoDoubleCategory.tgt E = PseudoDoubleCategory.tgt D ⋙ F₀) :
-    LooseArrow.{u₁, v₁, w₁, x₁} D ⥤ LooseArrow.{u₂, v₂, w₂, x₂} E :=
+    (htgt : F₁ ⋙ PseudoDoubleCategory.tgt E = PseudoDoubleCategory.tgt D ⋙ F₀) ↦
   F₁.copyObj
-    (fun X => ⟨F₀.obj X.src, F₀.obj X.tgt, (F₁.obj X).loose.cast
-      (Functor.congr_obj hsrc X) (Functor.congr_obj htgt X)⟩)
-    (fun X => eqToIso (looseArrow_obj_eq_mk_cast F₀ F₁ hsrc htgt X.loose))
+    (fun X ↦ LooseArrow.mk (F₀.obj X.src) (F₀.obj X.tgt) ((F₁.obj X).loose.cast
+      (Functor.congr_obj hsrc X) (Functor.congr_obj htgt X)))
+    (fun X ↦ eqToIso (by exact looseArrow_obj_eq_mk_cast F₀ F₁ hsrc htgt X.loose)))
 
 private theorem ofLooseArrow_mapCell_left (F₀ : D ⥤ E)
     (F₁ : LooseArrow.{u₁, v₁, w₁, x₁} D ⥤ LooseArrow.{u₂, v₂, w₂, x₂} E)
@@ -582,12 +583,11 @@ private theorem ofLooseArrow_mapCell_vcomp (F₀ : D ⥤ E)
       (⟨f, g, α⟩ : (⟨a, b, m⟩ : LooseArrow D) ⟶ ⟨c, d, n⟩)
       (⟨f', g', β⟩ : (⟨c, d, n⟩ : LooseArrow D) ⟶ ⟨e, e', p⟩)
   refine (Cell.cast_eq_iff_heq _ _ _ _).mpr ((congr_arg_heq LooseArrow.Hom.cell hcomp).trans ?_)
-  rw [LooseArrow.comp_cell]
-  exact PseudoDoubleCategory.vcomp_heq_of_heq rfl rfl rfl
+  exact LooseArrow.Hom.comp_cell_heq φ₁ φ₂
     (ofLooseArrow_mapCell_left F₀ F₁ hsrc htgt α) (ofLooseArrow_mapCell_right F₀ F₁ hsrc htgt α)
+    (Cell.cast_heq _ _ _).symm
     (ofLooseArrow_mapCell_left F₀ F₁ hsrc htgt β) (ofLooseArrow_mapCell_right F₀ F₁ hsrc htgt β)
-    (Cell.cast_heq _ _ _).symm (Cell.cast_heq _ _ _).symm
-    rfl rfl (F₀.map_comp f f').symm (F₀.map_comp g g').symm
+    (Cell.cast_heq _ _ _).symm (F₀.map_comp f f').symm (F₀.map_comp g g').symm
 
 /-- Reconstruct a prelax double functor from a tight functor `F₀` and a loose-arrow functor `F₁`
 commuting strictly with `src` and `tgt`. -/
@@ -598,18 +598,10 @@ commuting strictly with `src` and `tgt`. -/
     (htgt : F₁ ⋙ PseudoDoubleCategory.tgt E = PseudoDoubleCategory.tgt D ⋙ F₀) :
     PrelaxDoubleFunctor D E where
   toFunctor := F₀
-  mapLoose {a b} m := (F₁.obj ⟨a, b, m⟩).loose.cast
-    (Functor.congr_obj hsrc ⟨a, b, m⟩) (Functor.congr_obj htgt ⟨a, b, m⟩)
+  mapLoose {a b} m := ((ofLooseArrowCopy F₀ F₁ hsrc htgt).obj ⟨a, b, m⟩).loose
   mapCell {a b c d m n f g} α :=
-    let em : F₁.obj ⟨a, b, m⟩ = ⟨F₀.obj a, F₀.obj b, (F₁.obj ⟨a, b, m⟩).loose.cast
-        (Functor.congr_obj hsrc ⟨a, b, m⟩) (Functor.congr_obj htgt ⟨a, b, m⟩)⟩ :=
-      by exact looseArrow_obj_eq_mk_cast F₀ F₁ hsrc htgt m
-    let en : F₁.obj ⟨c, d, n⟩ = ⟨F₀.obj c, F₀.obj d, (F₁.obj ⟨c, d, n⟩).loose.cast
-        (Functor.congr_obj hsrc ⟨c, d, n⟩) (Functor.congr_obj htgt ⟨c, d, n⟩)⟩ :=
-      by exact looseArrow_obj_eq_mk_cast F₀ F₁ hsrc htgt n
-    ((eqToHom em.symm ≫
-        F₁.map (⟨f, g, α⟩ : (⟨a, b, m⟩ : LooseArrow D) ⟶ ⟨c, d, n⟩) ≫
-        eqToHom en).cell).cast
+    (((ofLooseArrowCopy F₀ F₁ hsrc htgt).map
+      (⟨f, g, α⟩ : (⟨a, b, m⟩ : LooseArrow D) ⟶ ⟨c, d, n⟩)).cell).cast
       (by exact ofLooseArrow_mapCell_left F₀ F₁ hsrc htgt α)
       (by exact ofLooseArrow_mapCell_right F₀ F₁ hsrc htgt α)
   mapCell_id {a b} m := by exact ofLooseArrow_mapCell_id F₀ F₁ hsrc htgt m
@@ -645,12 +637,12 @@ theorem ofLooseArrow_mapCell_heq (F₀ : D ⥤ E)
     {a b c d : D} {m : Loose a b} {n : Loose c d} {f : a ⟶ c} {g : b ⟶ d} (α : Cell m n f g) :
     (ofLooseArrow F₀ F₁ hsrc htgt).mapCell α ≍
       (F₁.map (⟨f, g, α⟩ : (⟨a, b, m⟩ : LooseArrow D) ⟶ ⟨c, d, n⟩)).cell := by
-  dsimp only [ofLooseArrow]
+  dsimp only [ofLooseArrow, Functor.copyObj, eqToIso]
   refine (Cell.cast_heq _ _ _).trans ?_
-  exact LooseArrow.Hom.cell_heq_of_heq
+  refine LooseArrow.Hom.cell_heq_of_heq
     (looseArrow_obj_eq_mk_cast F₀ F₁ hsrc htgt m).symm
-    (looseArrow_obj_eq_mk_cast F₀ F₁ hsrc htgt n).symm
-    ((eqToHom_comp_heq _ _).trans (comp_eqToHom_heq _ _))
+    (looseArrow_obj_eq_mk_cast F₀ F₁ hsrc htgt n).symm ?_
+  exact (eqToHom_comp_heq _ _).trans (comp_eqToHom_heq _ _)
 
 /-- The induced loose-arrow functor of `ofLooseArrow F₀ F₁ hsrc htgt` recovers the input
 loose-arrow functor `F₁`. -/

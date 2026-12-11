@@ -293,6 +293,18 @@ theorem ofPrelaxTightTrans_counit :
 
 end OfPrelaxTightTrans
 
+/-- Reconstructing a prelax adjunction from its unit, counit, and triangle identities recovers
+that adjunction. -/
+@[simp]
+theorem ofPrelaxTightTrans_self {F : PrelaxDoubleFunctor D E} {G : PrelaxDoubleFunctor E D}
+    (adj : PrelaxAdjunction F G) :
+    ofPrelaxTightTrans F G adj.unit adj.counit adj.adj₀.left_triangle_components
+      adj.adj₀.right_triangle_components adj.left_triangle_appLoose adj.right_triangle_appLoose =
+        adj := by
+  apply ext <;> apply Adjunction.ext
+  · exact (ofPrelaxTightTrans_adj₀_unit F G _ _ _ _ _ _).trans adj.unit_toNatTrans
+  · exact (ofPrelaxTightTrans_adj₁_unit F G _ _ _ _ _ _).trans adj.unit_toLooseArrowNatTrans
+
 section OfLooseArrow
 
 private theorem ofLooseArrowLeft_unit_app_aux (G : PrelaxDoubleFunctor E D) (F₀ : D ⥤ E)
