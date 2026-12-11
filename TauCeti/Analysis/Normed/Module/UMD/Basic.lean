@@ -214,7 +214,7 @@ theorem cubeBound_of_indiscreteTopology [IndiscreteTopology E] : CubeBound 𝕜 
 theorem beta_of_indiscreteTopology [IndiscreteTopology E] : beta 𝕜 E p = 0 := by
   exact le_antisymm (beta_le_of_cubeBound (C := 0) cubeBound_of_indiscreteTopology) bot_le
 
-/-- At exponent zero every Walsh test has zero seminorm. -/
+/-- At exponent zero every nonnegative constant is admissible. -/
 @[simp]
 theorem cubeBound_zero : CubeBound 𝕜 E 0 C := by
   intro n a c _

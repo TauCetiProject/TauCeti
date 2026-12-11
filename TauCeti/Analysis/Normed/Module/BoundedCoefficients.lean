@@ -66,9 +66,11 @@ every finite set, with the following consequences:
 * `TauCeti.norm_tsum_smul_le_of_forall_norm_sum_le`: for coefficients of norm at most `M`, the
   sum `∑' i, a i • x i` has norm at most `4 * C * M`, also without completeness.
 
-The first estimate peels off the smallest coefficient, which multiplies the full sum; the others
-split coefficients into positive and negative parts, into signs and magnitudes, and into real and
-imaginary parts (`TauCeti.norm_sum_smul_le_norm_sum_re_add_norm_sum_im`). These are the
+The first estimate peels off the smallest coefficient, which multiplies the full sum; other
+estimates split coefficients into positive and negative parts or into real and imaginary parts
+(`TauCeti.norm_sum_smul_le_norm_sum_re_add_norm_sum_im`). The unimodular-to-disk bound
+`TauCeti.norm_sum_smul_le_of_forall_norm_eq_one` uses the convex hull of products of spheres;
+the real `±1` case reduces to it. These are the
 estimates by which the coordinate projections and signed multipliers of an unconditional basis
 control its bounded coordinate multipliers.
 
