@@ -60,6 +60,8 @@ the reduced coordinates of weight less than `N`, and its kernel is exactly `P_{R
   `TauCeti.TaylorProduct.weightIdeal_zero`, `TauCeti.TaylorProduct.weightIdeal_one`,
   `TauCeti.TaylorProduct.iInf_weightIdeal`: the filtration is principal, decreasing, starts at the
   whole product and meets in zero.
+* `TauCeti.TaylorProduct.map_mem_weightIdeal`, `TauCeti.TaylorProduct.weightIdeal_le_comap`:
+  coefficient change preserves the filtration, so it passes to the quotients by `P_{R,N}`.
 * `TauCeti.TaylorProduct.finite_jetIndex`, `TauCeti.TaylorProduct.instFiniteJetIndex`,
   `TauCeti.TaylorProduct.ker_jet`: the jet coordinates are finitely many, also as a type, and cut
   out exactly `P_{R,N}`.
@@ -255,6 +257,19 @@ theorem iInf_weightIdeal : ⨅ N, weightIdeal R N = ⊥ := by
   rw [Pi.zero_apply, map_zero]
   exact mem_weightIdeal_iff_coeff_eq_zero.1 (Ideal.mem_iInf.1 hx ((m : ℕ) * (k + 1) + 1)) m k
     (Nat.lt_succ_self _)
+
+/-- **Coefficient change preserves the filtration.** `map f` sends `P_{R,N}` into `P_{S,N}`: it
+applies a ring homomorphism to every coefficient, so vanishing coefficients stay zero. -/
+theorem map_mem_weightIdeal {S : Type*} [CommRing S] (f : R →+* S) {N : ℕ} {x : TaylorProduct R}
+    (hx : x ∈ weightIdeal R N) : map f x ∈ weightIdeal S N :=
+  mem_weightIdeal_iff_coeff_eq_zero.2 fun m k hk ↦ by
+    rw [map_apply, PowerSeries.coeff_map, mem_weightIdeal_iff_coeff_eq_zero.1 hx m k hk, map_zero]
+
+/-- `P_{R,N}` lies in the preimage of `P_{S,N}` under `map f`, so `map f` passes to the quotients
+`TaylorProduct R ⧸ P_{R,N} → TaylorProduct S ⧸ P_{S,N}` (`Ideal.quotientMap`). -/
+theorem weightIdeal_le_comap {S : Type*} [CommRing S] (f : R →+* S) (N : ℕ) :
+    weightIdeal R N ≤ (weightIdeal S N).comap (map f) :=
+  fun _ ↦ map_mem_weightIdeal f
 
 end WeightIdeal
 
