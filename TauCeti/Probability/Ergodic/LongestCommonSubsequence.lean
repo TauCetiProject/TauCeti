@@ -139,36 +139,6 @@ private theorem iSup_integral_lcsPrefix_div_le_one (μ : Measure (ℕ → α × 
   Real.iSup_le (fun n ↦ Real.iSup_le (fun _ ↦ (integral_lcsPrefix_div_mem μ n).2) zero_le_one)
     zero_le_one
 
-/-- The subadditive rate of `-L` is `-sup_{n ≥ 1} E L_n / n`. -/
-private theorem subadditiveRate_neg_lcsPrefix (μ : Measure (ℕ → α × α))
-    [IsZeroOrProbabilityMeasure μ] :
-    subadditiveRate μ (fun n ω ↦ -(lcsPrefix ω n : ℝ)) =
-      ((-⨆ (n : ℕ) (_ : 0 < n), (∫ ω, (lcsPrefix ω n : ℝ) ∂μ) / n : ℝ) : EReal) := by
-  set a : ℕ → ℝ := fun n ↦ (∫ ω, (lcsPrefix ω n : ℝ) ∂μ) / n
-  have ha : ∀ n, 0 ≤ a n ∧ a n ≤ 1 := integral_lcsPrefix_div_mem μ
-  have hfa : ∀ n, (∫ ω, -(lcsPrefix ω n : ℝ) ∂μ) / n = -a n := fun n ↦ by
-    rw [integral_neg, neg_div]
-  have hbdd : BddAbove (Set.range fun n ↦ ⨆ (_ : 0 < n), a n) :=
-    ⟨1, Set.forall_mem_range.mpr fun n ↦ Real.iSup_le (fun _ ↦ (ha n).2) zero_le_one⟩
-  have hle : ∀ n, 0 < n → a n ≤ ⨆ (k : ℕ) (_ : 0 < k), a k := fun n hn ↦
-    le_ciSup_of_le hbdd n (ciSup_pos (f := fun _ ↦ a n) hn).ge
-  refine le_antisymm ?_ (le_subadditiveRate_iff.mpr fun n hn ↦
-    EReal.coe_le_coe_iff.mpr ((hfa n).symm ▸ neg_le_neg (hle n hn)))
-  have hbot : ⊥ < subadditiveRate μ (fun n ω ↦ -(lcsPrefix ω n : ℝ)) :=
-    bot_lt_subadditiveRate_of_eventually_mul_le_integral (c := -1) (Eventually.of_forall fun n ↦
-      by rw [integral_neg]; linarith [integral_lcsPrefix_le μ n])
-  rw [← coe_toReal_subadditiveRate hbot, EReal.coe_le_coe_iff]
-  have hr : ∀ n, 0 < n → (subadditiveRate μ (fun n ω ↦ -(lcsPrefix ω n : ℝ))).toReal ≤ -a n :=
-    fun n hn ↦ EReal.coe_le_coe_iff.mp
-      ((coe_toReal_subadditiveRate hbot).trans_le ((subadditiveRate_le_div hn).trans_eq
-        (by rw [hfa n])))
-  have h0 : 0 ≤ -(subadditiveRate μ (fun n ω ↦ -(lcsPrefix ω n : ℝ))).toReal := by
-    linarith [hr 1 one_pos, (ha 1).1]
-  have hγ : ⨆ (k : ℕ) (_ : 0 < k), a k ≤
-      -(subadditiveRate μ (fun n ω ↦ -(lcsPrefix ω n : ℝ))).toReal :=
-    Real.iSup_le (fun n ↦ Real.iSup_le (fun hn ↦ by linarith [hr n hn]) h0) h0
-  linarith
-
 /-- **The Chvátal–Sankoff limit.** For a countable alphabet with measurable singletons and a
 shift-ergodic probability law `m` of the letter pairs, `L_n / n` converges almost surely to
 `sup_{n ≥ 1} E L_n / n`. (For the zero measure the statement is vacuous.) -/
@@ -184,7 +154,7 @@ theorem tendsto_lcsPrefix_div (m : Measure (ℕ → α × α)) [IsZeroOrProbabil
         linarith }
   filter_upwards [hf.ae_tendsto_subadditiveRate_of_ergodic hm
     fun n _ ↦ (integrable_lcsPrefix m n).neg] with ω hω
-  rw [subadditiveRate_neg_lcsPrefix] at hω
+  rw [subadditiveRate_neg_eq_neg_iSup (fun n _ ↦ integral_lcsPrefix_div_mem m n)] at hω
   simpa only [neg_div, neg_neg] using (EReal.tendsto_coe.mp hω).neg
 
 /-- **Bounds for the Chvátal–Sankoff constant.** For two independent i.i.d. words with letter law
@@ -201,6 +171,7 @@ theorem lcs_constant_bounds (ν : Measure α) [IsProbabilityMeasure ν] (a : α)
   have hfreq (g : α × α → α) (hg : MeasurePreserving g (ν.prod ν) ν) :
       ∀ᵐ ω ∂μ, Tendsto (fun n : ℕ ↦ ((((List.range n).map fun i ↦ g (ω i)).count a : ℕ) : ℝ) / n)
         atTop (𝓝 (ν {a}).toReal) := by
+    classical
     have hs : MeasurableSet (g ⁻¹' {a}) := hg.measurable (measurableSet_singleton a)
     filter_upwards [strong_law_ae_infinitePi (ν.prod ν)
       ((integrable_const (1 : ℝ)).indicator hs)] with ω hω
@@ -209,11 +180,8 @@ theorem lcs_constant_bounds (ν : Measure α) [IsProbabilityMeasure ν] (a : α)
     refine hω.congr fun n ↦ ?_
     rw [smul_eq_mul, inv_mul_eq_div]
     congr 1
-    induction n with
-    | zero => simp
-    | succ n ih =>
-      rw [List.range_succ, List.map_append, List.count_append, Finset.sum_range_succ, ih]
-      by_cases h : g (ω n) = a <;> simp [h]
+    rw [List.range_eq_range', List.count_map_range', zero_add, Nat.Ico_zero_eq_range]
+    simp [Set.indicator_apply, Finset.sum_boole]
   obtain ⟨ω, hω, h1, h2⟩ := ((tendsto_lcsPrefix_div μ
     (Measure.ergodic_shift_infinitePi_const (ν.prod ν))).and
       ((hfreq Prod.fst measurePreserving_fst).and (hfreq Prod.snd measurePreserving_snd))).exists
