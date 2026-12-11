@@ -19,7 +19,8 @@ between invariant bilinear forms and morphisms `M → M*`, and the equivalence `
 nondegenerate invariant form. All three are stated for an arbitrary Lie algebra acting on an
 arbitrary module. It also records that an integer eigenspace decomposition for one element passes
 to the dual, which is how polynomial functions on a module inherit a grading from such an
-element.
+element. Over an integral domain, eigenvectors of an element on a module and its dual pair to
+zero unless their weights sum to zero.
 
 The first is that irreducibility passes to the dual in finite dimensions. If `N ≤ M*` is stable
 under the action then so is the set of vectors every functional in `N` kills, because `⁅x, f⁆`
@@ -60,6 +61,8 @@ coadjoint modules.
 * `TauCeti.LieModule.iSup_eigenspace_toEnd_dual_eq_top`: if a finite-dimensional Lie module is
   the direct sum of the integer eigenspaces of `x`, then the integer eigenspaces of `x` acting on
   the dual span the dual.
+* `Module.Dual.apply_eq_zero_of_mem_eigenspace`: over an integral domain, eigenvectors of `x`
+  on a module and its dual pair to zero unless their weights sum to zero.
 
 ## References
 
