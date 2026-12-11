@@ -85,7 +85,7 @@ theorem twoLevelConstant_eq_inv_one_sub_norm_comp_subtypeL_sq (T : V →L[𝕜] 
   have hB : ∀ z : Kᗮ, RCLike.re ⟪B z, z⟫_𝕜 = ‖z‖ ^ 2 - ‖L z‖ ^ 2 := by
     intro z
     simp only [B, compression_apply_inner, Submodule.subtypeL_apply,
-      T.inner_symmetrized_apply, map_sub, ← RCLike.ofReal_pow, RCLike.ofReal_re, L, comp_apply,
+      T.re_inner_symmetrized_apply, L, comp_apply,
       Submodule.norm_coe]
   have hcoer : ∀ z : Kᗮ, a * ‖z‖ ^ 2 ≤ RCLike.re ⟪B z, z⟫_𝕜 := by
     intro z
