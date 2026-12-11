@@ -11,6 +11,7 @@ import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
 import Mathlib.RingTheory.Finiteness.Cardinality
 import Mathlib.RingTheory.IntegralClosure.IsIntegral.Basic
 import TauCeti.Algebra.GroupWithZero.Units.Finite
+import TauCeti.RingTheory.IntegralClosure.IsIntegral.Basic
 
 /-!
 # Integrality of Teichmüller lifts
@@ -43,8 +44,7 @@ namespace WittVector
 `WittVector.teichmuller p x` is integral over `ℤ`. -/
 theorem isIntegral_teichmuller_of_pow_eq_self {R : Type*} [CommRing R] (p : ℕ) [Fact p.Prime]
     {x : R} {m : ℕ} (hm : 1 < m) (hx : x ^ m = x) : IsIntegral ℤ (teichmuller p x) :=
-  ⟨Polynomial.X ^ m - Polynomial.X, Polynomial.monic_X_pow_sub (by simpa using hm), by
-    simp [← map_pow, hx]⟩
+  TauCeti.isIntegral_of_pow_eq_self hm.ne' (by rw [← map_pow, hx])
 
 /-- Every Teichmüller lift of an element integral over a finite field is integral over `ℤ`. -/
 theorem isIntegral_teichmuller_of_isIntegral {k K : Type*} [Field k] [Finite k]

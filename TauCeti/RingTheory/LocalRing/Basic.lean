@@ -12,6 +12,7 @@ public import Mathlib.RingTheory.LocalRing.Basic
 public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 import Mathlib.Data.Int.GCD
 import Mathlib.Data.Nat.Factorization.Basic
+import TauCeti.Algebra.Group.Pow
 
 /-!
 # Basic facts about local rings
@@ -186,23 +187,28 @@ theorem IsLocalRing.sq_add_self_eq_zero_iff {R : Type*} [Ring R] [IsLocalRing R]
   · exact IsIdempotentElem.eq_zero_or_eq_one_of_isLocalRing
   · rintro (rfl | rfl) <;> simp
 
-/-- Over a local ring, `x ^ n = x` with `n ≠ 0` holds exactly when `x = 0` or `x ^ (n - 1) = 1`,
-that is, when `x` is `0` or a root of unity of order dividing `n - 1`. -/
+/-- Over a local ring, `x ^ n = x` with `n ≠ 0` holds exactly when `x = 0` or `x ^ (n - 1) = 1`.
+For `n > 1` this says that `x` is `0` or a root of unity of order dividing `n - 1`; for `n = 1`
+both sides always hold. -/
 theorem IsLocalRing.pow_eq_self_iff {R : Type*} [Ring R] [IsLocalRing R] {n : ℕ} (hn : n ≠ 0)
     {x : R} : x ^ n = x ↔ x = 0 ∨ x ^ (n - 1) = 1 := by
-  obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
-  rw [Nat.succ_sub_one]
   refine ⟨fun h ↦ ?_, ?_⟩
-  · rcases m with _ | m
+  · obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
+    rw [Nat.succ_sub_one]
+    rcases m with _ | m
     · exact Or.inr (pow_zero x)
+    -- `x ^ (m + 1)` is idempotent: its square contains the factor `x ^ (m + 2) = x`.
+    have hexp : m + 1 + (m + 1) = m + 1 + 1 + m := by omega
     have he : IsIdempotentElem (x ^ (m + 1)) := by
-      rw [IsIdempotentElem, ← pow_add, show m + 1 + (m + 1) = m + 1 + 1 + m by lia, pow_add, h,
-        ← pow_succ']
+      rw [IsIdempotentElem]
+      calc x ^ (m + 1) * x ^ (m + 1) = x ^ (m + 1 + 1) * x ^ m := by
+            rw [← pow_add, ← pow_add, hexp]
+        _ = x ^ (m + 1) := by rw [h, ← pow_succ']
     refine he.eq_zero_or_eq_one_of_isLocalRing.imp_left fun h0 ↦ ?_
     rw [← h, pow_succ, h0, zero_mul]
   · rintro (rfl | h)
     · exact zero_pow hn
-    · rw [pow_succ, h, one_mul]
+    · exact pow_eq_self_of_pow_sub_one_eq_one hn h
 
 /-- Over a local ring in which `2` is a unit, the square roots of `1` are `1` and `-1`. -/
 theorem IsLocalRing.mul_self_eq_one_iff {R : Type*} [Ring R] [IsLocalRing R]

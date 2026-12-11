@@ -9,7 +9,6 @@ public import Mathlib.Algebra.Order.Archimedean.Basic
 public import Mathlib.GroupTheory.Index
 public import Mathlib.RingTheory.Valuation.ValuationSubring
 import Mathlib.RingTheory.Valuation.LocalSubring
-import TauCeti.RingTheory.IntegralClosure.IsIntegral.Basic
 import TauCeti.RingTheory.Valuation.Basic
 import TauCeti.RingTheory.Valuation.Surjective
 
@@ -80,8 +79,6 @@ Membership in the subring of an additive valuation is equivalent to nonnegativit
   valuation subrings whose restrictions contain the base valuation subring.
 * `ValuationSubring.algebraMap_integralClosure_mem`: a valuation subring whose restriction
   contains the base valuation subring contains its integral closure.
-* `ValuationSubring.mem_of_pow_eq_self`: a valuation subring contains every `x` with `x ^ n = x`
-  for some `n ≠ 1`.
 * `ValuationSubring.mem_of_isAlgebraic`: a valuation subring containing a subfield contains every
   element algebraic over it.
 * `ValuationSubring.eq_top_of_forall_algebraMap_mem`: for `L` algebraic over `k`, a valuation
@@ -393,12 +390,6 @@ theorem algebraMap_integralClosure_mem [Algebra K L] {O : ValuationSubring K}
 contains `ℤ` and is integrally closed. -/
 theorem mem_of_isIntegral_int (A : ValuationSubring L) {x : L} (hx : IsIntegral ℤ x) : x ∈ A :=
   Subring.isIntegrallyClosed_iff.mp inferInstance (hx.tower_top (A := A))
-
-/-- A valuation subring of `L` contains every `x` with `x ^ n = x` for some `n ≠ 1`, such as the
-roots of `X ^ q - X`, since these are integral over `ℤ`. -/
-theorem mem_of_pow_eq_self (A : ValuationSubring L) {x : L} {n : ℕ} (hn : n ≠ 1)
-    (h : x ^ n = x) : x ∈ A :=
-  A.mem_of_isIntegral_int (TauCeti.isIntegral_of_pow_eq_self hn h)
 
 /-- A valuation subring containing the image of a field `k` contains every element algebraic
 over `k`, since a valuation subring is integrally closed. -/
