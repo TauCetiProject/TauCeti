@@ -186,6 +186,13 @@ theorem star_inv_frame_snd :
       V.gram.map (algebraMap E _) * (↑V.frame.2 : Matrix ι ι 𝔸ᶠ[E]) :=
   (Matrix.mul_one _).symm.trans (Units.star_inv_mul_eq_of_star_mul_mul_eq V.star_mul_gram_mul_snd)
 
+/-- The moved finite frame still pulls the finite Gram form back to the identity form. -/
+theorem star_mul_gram_mul_finiteFrame (g : finiteAdelicUnitaryGroup E ι) :
+    star (↑(V.frame.2 * g) : Matrix ι ι 𝔸ᶠ[E]) * V.gram.map (algebraMap E 𝔸ᶠ[E]) *
+      (↑(V.frame.2 * g) : Matrix ι ι 𝔸ᶠ[E]) = 1 :=
+  star_mul_mul_mul_eq_of_mem_unitaryGroupOf V.star_mul_gram_mul_snd
+    (unitaryGroupOf_one.ge g.property)
+
 /-! ### The Gram pairing -/
 
 /-- The Hermitian pairing `h_J(u, v) = (conj u)ᵀ J v` of the rational Gram matrix,
@@ -247,6 +254,18 @@ theorem gramDual_def (L : Submodule (𝓞 E) (ι → E)) :
   simp only [RingHom.mem_range, ← Submodule.mem_one]
   exact LinearMap.mem_dualSubmodule
 
+/-- Read in `ℂ` at an infinite place `w`, the archimedean frame equation is
+`x_w* J_w x_w = diag(s)`, for the image `J_w` of `J` under the embedding of `w`. -/
+theorem map_star_mul_gram_mul_fst (w : InfinitePlace E) :
+    star ((V.frame.1 : Matrix ι ι (InfiniteAdeleRing E)).map (infiniteAdeleToComplex E w)) *
+        V.gram.map w.embedding *
+        (V.frame.1 : Matrix ι ι (InfiniteAdeleRing E)).map (infiniteAdeleToComplex E w) =
+      diagonal fun i ↦ ((s i : ℤ) : ℂ) := by
+  have h := congrArg (Matrix.map · (infiniteAdeleToComplex E w)) V.star_mul_gram_mul_fst
+  simpa only [Matrix.map_mul, Matrix.map_map, ← RingHom.coe_comp,
+    infiniteAdeleToComplex_comp_algebraMap, Matrix.map_star_infiniteAdeleToComplex,
+    diagonal_map (map_zero _), map_intCast] using h
+
 /-- **The Gram matrix of a definite frame is positive definite at every complex embedding**: at
 the infinite place `w` of `φ`, the frame conjugates the image of `J` to `1_n`, and the conjugate
 embedding of `w` transposes the Hermitian matrix. -/
@@ -254,14 +273,10 @@ theorem posDef_map_gram (V : FramedHermitianSpace E (1 : ι → ℤˣ)) (φ : E 
     (V.gram.map φ).PosDef := by
   let w := InfinitePlace.mk φ
   let A := (V.frame.1 : Matrix ι ι (InfiniteAdeleRing E))
-  have hA : star A * V.gram.map (algebraMap E (InfiniteAdeleRing E)) * A = 1 := by
-    simpa [A] using V.star_mul_gram_mul_fst
   have heq : star (A.map (infiniteAdeleToComplex E w)) * V.gram.map w.embedding *
       A.map (infiniteAdeleToComplex E w) = 1 := by
-    have h := congrArg (Matrix.map · (infiniteAdeleToComplex E w)) hA
-    simpa only [Matrix.map_mul, Matrix.map_map, ← RingHom.coe_comp,
-      infiniteAdeleToComplex_comp_algebraMap, Matrix.map_one _ (map_zero _) (map_one _),
-      star_eq_conjTranspose, Matrix.conjTranspose_map _ (infiniteAdeleToComplex_star w)] using h
+    simpa only [Pi.one_apply, Units.val_one, Int.cast_one, diagonal_one] using
+      V.map_star_mul_gram_mul_fst w
   have hpos : (V.gram.map w.embedding).PosDef := by
     apply (V.frame.1.isUnit.map
       (infiniteAdeleToComplex E w).mapMatrix).posDef_star_left_conjugate_iff.mp
@@ -515,9 +530,7 @@ instance : MulAction (adelicUnitaryGroup E s)ᵐᵒᵖ (FramedHermitianSpace E s
         rw [Prod.fst_mul, Units.val_mul]
         exact star_mul_mul_mul_eq_of_mem_unitaryGroupOf V.star_mul_gram_mul_fst g.unop.property.1
       star_mul_gram_mul_snd := by
-        rw [Prod.snd_mul, Units.val_mul]
-        exact star_mul_mul_mul_eq_of_mem_unitaryGroupOf V.star_mul_gram_mul_snd
-          (unitaryGroupOf_one.ge g.unop.property.2) }
+        exact V.star_mul_gram_mul_finiteFrame ⟨_, g.unop.property.2⟩ }
   -- Elaborated as tactic blocks, after the proofs in `smul`, so that the frames reduce.
   one_smul V := by exact FramedHermitianSpace.ext rfl (mul_one V.frame)
   mul_smul _ _ _ := by exact FramedHermitianSpace.ext rfl (mul_assoc _ _ _).symm

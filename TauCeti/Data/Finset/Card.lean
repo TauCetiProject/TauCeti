@@ -32,6 +32,8 @@ import Mathlib.Data.Rat.Cast.Order
 * `Finset.card_sdiff_insert_add_one`: adding an element `a ∈ T \ S` to `S` lowers the number of
   elements of `T` outside `S` by one.
 * `Finset.card_insert_erase`: exchanging an element of `s` for one outside `s` keeps `#s`.
+* `Finset.card_inter_insert_erase`: exchanging `a ∈ t` for `b ∉ t` changes `#(s ∩ t)` by `+1` if
+  `b ∈ s` and by `-1` if `a ∈ s`.
 * `Finset.subset_induction`: downward induction on `S ⊆ T`, from `T` itself and steps from
   `S ∪ {a}` to `S`. Mathlib's `Finset.induction_on'` is the upward analogue.
 * `Finset.card_sdiff_lt_of_card_eq_min`: if `F ⊆ U` has `min k #U` elements of a nonempty `U`
@@ -100,6 +102,24 @@ theorem card_sdiff_insert_add_one {S T : Finset ι} {a : ι} (ha : a ∈ T \ S) 
 theorem card_insert_erase {s : Finset ι} {a b : ι} (ha : a ∈ s) (hb : b ∉ s) :
     #(insert b (s.erase a)) = #s := by
   rw [card_insert_of_notMem fun h ↦ hb (mem_of_mem_erase h), card_erase_add_one ha]
+
+/-- Exchanging an element `a ∈ t` for an element `b ∉ t` changes the size of the intersection with
+a set `s` by `+1` if `b ∈ s` and by `-1` if `a ∈ s`. -/
+theorem card_inter_insert_erase (s : Finset ι) {t : Finset ι} {a b : ι} (ha : a ∈ t)
+    (hb : b ∉ t) :
+    #(s ∩ insert b (t.erase a)) + (if a ∈ s then 1 else 0) =
+      #(s ∩ t) + if b ∈ s then 1 else 0 := by
+  have hb' : b ∉ s ∩ t.erase a := fun h ↦ hb (mem_of_mem_erase (mem_inter.1 h).2)
+  have h₁ : #(s ∩ insert b (t.erase a)) = #(s ∩ t.erase a) + if b ∈ s then 1 else 0 := by
+    split_ifs with hbs
+    · rw [inter_insert_of_mem hbs, card_insert_of_notMem hb']
+    · rw [inter_insert_of_notMem hbs, add_zero]
+  have h₂ : #(s ∩ t.erase a) + (if a ∈ s then 1 else 0) = #(s ∩ t) := by
+    rw [inter_erase]
+    split_ifs with has
+    · exact card_erase_add_one (mem_inter.2 ⟨has, ha⟩)
+    · rw [erase_eq_of_notMem fun h ↦ has (mem_inter.1 h).1, add_zero]
+  omega
 
 /-- Downward induction on `S ⊆ T`: a property holding at `T`, and passing from `S ∪ {a}` to `S`,
 holds for every `S ⊆ T`. -/
