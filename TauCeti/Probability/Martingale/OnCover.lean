@@ -32,7 +32,8 @@ on a cover.
 
 ## References
 
-* T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces I*, §3.1.
+* T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces I*, §3.1, and
+  §3.6 for tensoring with an independent atomless factor.
 -/
 
 public section
