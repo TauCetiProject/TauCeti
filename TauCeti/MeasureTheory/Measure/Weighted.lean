@@ -22,7 +22,9 @@ turn, the weighted measure with density `Z / w` plus its restriction to the zero
 singular part (`MeasureTheory.Measure.singularPart_weighted_right`). With no condition on `Z`, the
 Radon–Nikodym derivative of the base measure with respect to the weighted measure is `Z / w`
 (`MeasureTheory.Measure.rnDeriv_weighted_right`). They also show that a jointly measurable
-family of weights applied to a kernel gives a measurable family of measures.
+family of weights applied to a kernel gives a measurable family of measures. On `ℕ`, a measure
+without mass at `0`, such as the size-biased law `μ.weighted (fun k ↦ k)`, is recovered by shifting
+it down by one and back up (`MeasureTheory.Measure.map_add_one_map_weighted_sub_one`).
 -/
 
 public section
@@ -297,6 +299,28 @@ theorem weighted_weighted {μ : Measure α} {w v : α → ℝ≥0} (hw : AEMeasu
   -- Cancel the common factor `Z⁻¹ = (∫⁻ x, w x ∂μ)⁻¹`.
   rw [ENNReal.mul_inv (.inl (ENNReal.inv_ne_zero.2 hwfin)) (.inl (ENNReal.inv_ne_top.2 h0)),
     inv_inv, mul_mul_mul_comm, ENNReal.mul_inv_cancel h0 hwfin, one_mul]
+
+/-- A measure on `ℕ` that gives no mass to `0` is recovered by shifting it down by one and back
+up. -/
+theorem map_add_one_map_sub_one {μ : Measure ℕ} (h : μ {0} = 0) :
+    (μ.map (· - 1)).map (· + 1) = μ := by
+  rw [map_map (measurable_of_countable _) (measurable_of_countable _)]
+  conv_rhs => rw [← map_id (μ := μ)]
+  refine map_congr ?_
+  filter_upwards [measure_eq_zero_iff_ae_notMem.1 h] with k hk
+  simp only [Set.mem_singleton_iff] at hk
+  simp only [Function.comp_apply, id]
+  omega
+
+/-- The size-biased law `μ.weighted (fun k ↦ k)` on `ℕ` gives no mass to `0`, so shifting it down
+by one and back up recovers it. -/
+theorem map_add_one_map_weighted_sub_one (μ : Measure ℕ) :
+    ((μ.weighted fun k : ℕ ↦ (k : ℝ≥0)).map (· - 1)).map (· + 1) =
+      μ.weighted fun k : ℕ ↦ (k : ℝ≥0) := by
+  refine map_add_one_map_sub_one ?_
+  have h := ae_iff.1 (ae_weighted_ne_zero (μ := μ) (w := fun k : ℕ ↦ (k : ℝ≥0))
+    (measurable_of_countable _).aemeasurable)
+  simpa using h
 
 end MeasureTheory.Measure
 

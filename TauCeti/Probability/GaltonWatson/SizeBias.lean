@@ -78,20 +78,6 @@ theorem gwKernel_conv_weighted_apply_singleton (ν : Measure ℕ) [IsProbability
   rw [div_eq_mul_inv, mul_comm ((k : ℝ≥0∞) * ν.gwKernel (n + 1) {k})]
   exact hk.symm
 
-/-- The size-biased offspring law gives no mass to `0`, so shifting it down by one and back up
-recovers it. -/
-private theorem map_add_one_map_weighted_sub_one (ν : Measure ℕ) :
-    ((ν.weighted fun k : ℕ ↦ (k : ℝ≥0)).map (· - 1)).map (· + 1) =
-      ν.weighted fun k : ℕ ↦ (k : ℝ≥0) := by
-  rw [map_map (measurable_of_countable _) (measurable_of_countable _)]
-  conv_rhs => rw [← map_id (μ := ν.weighted fun k : ℕ ↦ (k : ℝ≥0))]
-  refine map_congr ?_
-  filter_upwards [ae_weighted_ne_zero (μ := ν) (measurable_of_countable _).aemeasurable]
-    with k hk
-  have hk : k ≠ 0 := by exact_mod_cast hk
-  simp only [Function.comp_apply, id]
-  omega
-
 /-- One step of the Galton–Watson process whose immigration law is the size-biased offspring law
 shifted down by one: from `a + 1` individuals, the next generation has `b + 1` individuals with
 the probability of the ordinary process multiplied by the new population size and divided by the
