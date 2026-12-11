@@ -47,7 +47,9 @@ mean `r`.
 ## References
 
 * Martin Haugh, *Mean-variance optimization and the CAPM*, lecture notes for IEOR E4706,
-  Columbia University (2016): §1.1, problem (2) and Exercise 2, p. 2.
+  Columbia University (2016), from the author's page
+  (<https://www.columbia.edu/~mh2078/FoundationsFE/MeanVariance-CAPM.pdf>): §1.1, problem (2)
+  and Exercise 2, p. 2.
 -/
 
 public section

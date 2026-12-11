@@ -33,7 +33,7 @@ namespace Matrix
 variable {ι κ R : Type*} [Fintype ι]
 
 /-- The quadratic form `v ↦ v ⬝ᵥ K *ᵥ v` at `w + d`, expanded in `d`. -/
-theorem add_dotProduct_mulVec_add [CommRing R] (K : Matrix ι ι R) (w d : ι → R) :
+theorem add_dotProduct_mulVec_add [CommSemiring R] (K : Matrix ι ι R) (w d : ι → R) :
     (w + d) ⬝ᵥ K *ᵥ (w + d) = w ⬝ᵥ K *ᵥ w + d ⬝ᵥ (K + Kᵀ) *ᵥ w + d ⬝ᵥ K *ᵥ d := by
   have hsym : w ⬝ᵥ K *ᵥ d = d ⬝ᵥ Kᵀ *ᵥ w := (dotProduct_transpose_mulVec K d w).symm
   simp only [mulVec_add, add_mulVec, add_dotProduct, dotProduct_add, hsym]
