@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+public import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AutomorphicFunction
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Haar
 
@@ -197,6 +198,42 @@ theorem mem_formsOfType_iff (F : V.BoundedAutomorphicFunction) :
 /-- When `e` is not integrable, every bounded automorphic function is a form of type `e`. -/
 theorem formsOfType_eq_top (he : ¬Integrable e μ) : V.formsOfType μ e = ⊤ :=
   eq_top_iff.2 fun F _ ↦ (mem_formsOfType_iff F).2 fun h ↦ absurd h he
+
+section Conj
+
+variable {e' : infiniteAdelicUnitaryGroup E s → ℂ}
+
+/-- The complex conjugate of a form of type `e` is a form of type `e' = conj e`. -/
+theorem star_mem_formsOfType (h : e' = star e) {F : V.BoundedAutomorphicFunction}
+    (hF : F ∈ V.formsOfType μ e) :
+    (⟨star F.val, star_mem_boundedAutomorphicFunctions F⟩ : V.BoundedAutomorphicFunction) ∈
+      V.formsOfType μ e' := by
+  subst h
+  refine (mem_formsOfType_iff _).mpr fun he g ↦ ?_
+  have he' : Integrable e μ := by
+    simpa using Complex.conjCLE.toContinuousLinearMap.integrable_comp he
+  have hFg := (mem_formsOfType_iff F).mp hF he' g
+  simp only [adelicUnitaryGroup.infiniteConv_apply] at hFg ⊢
+  simp only [Pi.star_apply, star_apply, Complex.star_def]
+  rw [← hFg, ← integral_conj]
+  simp
+
+/-- **Conjugate forms.** Complex conjugation `F ↦ conj F`, a conjugate linear map from forms of
+type `e` to forms of type `e' = conj e`. -/
+def conjForm (h : e' = star e) :
+    (V.formsOfType μ e).toSubmodule →ₗ⋆[ℂ] (V.formsOfType μ e').toSubmodule where
+  toFun F := ⟨⟨star F.val.val, star_mem_boundedAutomorphicFunctions F.val⟩,
+    star_mem_formsOfType h F.property⟩
+  map_add' F F' := Subtype.ext <| BoundedAutomorphicFunction.ext fun g ↦ by simp
+  map_smul' c F := Subtype.ext <| BoundedAutomorphicFunction.ext fun g ↦ by simp
+
+/-- The function of `conjForm h F` is the complex conjugate of the function of `F`. -/
+@[simp]
+theorem coe_conjForm (h : e' = star e) (F : (V.formsOfType μ e).toSubmodule) :
+    ((conjForm h F).val : adelicUnitaryGroup E s → ℂ) = fun g ↦ conj (F.val g) :=
+  (rfl)
+
+end Conj
 
 variable (V μ e)
 
