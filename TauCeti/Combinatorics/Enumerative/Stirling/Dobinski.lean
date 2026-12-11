@@ -8,12 +8,14 @@ module
 public import Mathlib.Analysis.Complex.Exponential
 public import TauCeti.Combinatorics.Enumerative.Stirling.Bell
 import Mathlib.Analysis.SpecialFunctions.Exponential
+import Mathlib.Tactic.Ring
 
 /-!
 # Dobiński's formula
 
 Expanding a power in falling factorials expresses the associated exponential series as an
-exponential times a Touchard polynomial. At one this gives Dobiński's formula for Bell numbers.
+exponential times a Touchard polynomial. At one this gives Dobiński's formula for Bell numbers
+(`Real.hasSum_natCast_pow_div_factorial`).
 
 ## References
 
@@ -37,7 +39,7 @@ theorem hasSum_descFactorial_mul_pow_div_factorial (k : ℕ) (r : ℝ) :
       exact_mod_cast (by simpa using Nat.factorial_mul_descFactorial (Nat.le_add_left k j) :
         j.factorial * (j + k).descFactorial k = (j + k).factorial)
     rw [pow_add, ← mul_div_assoc, div_eq_div_iff (by positivity) (by positivity), ← h]
-    simp only [mul_assoc, mul_comm]
+    ring
   · exact fun j hj ↦ by simp [Nat.descFactorial_eq_zero_iff_lt.mpr (mem_range.mp hj)]
 
 /-- Dobiński's formula in its Touchard-polynomial form, valid also for negative `r`. -/
@@ -51,7 +53,7 @@ theorem hasSum_pow_mul_pow_div_factorial (n : ℕ) (r : ℝ) :
       (hasSum_descFactorial_mul_pow_div_factorial k r).mul_left (Nat.stirlingSecond n k : ℝ)
 
 /-- Dobiński's formula for the `n`-th Bell number, including `n = 0` with `0 ^ 0 = 1`. -/
-theorem hasSum_pow_div_factorial (n : ℕ) :
+theorem hasSum_natCast_pow_div_factorial (n : ℕ) :
     HasSum (fun j : ℕ ↦ (j : ℝ) ^ n / j.factorial) (exp 1 * Nat.bell n) := by
   simpa [Nat.bell_eq_sum_stirlingSecond] using hasSum_pow_mul_pow_div_factorial n 1
 

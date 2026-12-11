@@ -33,8 +33,9 @@ theorem bell_eq_sum_stirlingSecond (n : ℕ) :
     cases n with
     | zero => simp
     | succ n =>
-      rw [bell_succ, ← range_succ_eq_Iic, ← sum_range_reflect, sum_range_succ' _ (n + 1),
-        stirlingSecond_succ_zero, add_zero]
+      -- Reflect the Bell sum to replace `(n - i).bell` by `i.bell`, and peel off column zero.
+      rw [bell_succ, ← range_succ_eq_Iic, ← sum_range_reflect]
+      rw [sum_range_succ' _ (n + 1), stirlingSecond_succ_zero, add_zero]
       simp_rw [stirlingSecond_succ_succ_eq_sum_choose]
       rw [sum_comm]
       refine sum_congr rfl fun i hi ↦ ?_
