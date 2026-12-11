@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Algebra.Spectrum
+import TauCeti.Algebra.Order.Field.Basic
 import TauCeti.Analysis.Matrix.WeakRegularSplitting
 import TauCeti.Data.Matrix.Mul
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
@@ -20,8 +21,9 @@ and `G = M⁻¹ * N` are entrywise nonnegative. If `A` is invertible with entryw
 inverse, then the spectral radius of `G` over `ℂ` is `τ / (1 + τ)`, where `τ` is the spectral
 radius of `T = A⁻¹ * N`. So the stationary iteration converges at the rate `τ / (1 + τ) < 1`.
 
-Two regular splittings `A = M₁ - N₁ = M₂ - N₂` with `N₁ ≤ N₂` entrywise compare in the same
-direction: the spectral radius of `M₁⁻¹ * N₁` is at most that of `M₂⁻¹ * N₂`, because
+Let `A` be invertible with entrywise nonnegative inverse. Two regular splittings
+`A = M₁ - N₁ = M₂ - N₂` with `N₁ ≤ N₂` entrywise compare in the same direction: the spectral
+radius of `M₁⁻¹ * N₁` is at most that of `M₂⁻¹ * N₂`, because
 `0 ≤ A⁻¹ * N₁ ≤ A⁻¹ * N₂` and `t ↦ t / (1 + t)` is increasing on `[0, ∞)`.
 
 The proof uses only Perron eigenvectors. A nonnegative eigenvector `x` of `G` for its spectral
@@ -41,8 +43,9 @@ Both eigenvector relations are instances of
 * `Matrix.isUnit_and_inv_nonneg_of_eq_sub_of_le`: if `A = M - N` is a regular splitting of an
   invertible `A` with entrywise nonnegative inverse and `A = M' - N'` with `0 ≤ N' ≤ N`, then `M'`
   is invertible with entrywise nonnegative inverse.
-* `Matrix.spectralRadius_inv_mul_le_spectralRadius_inv_mul_of_le`: of two regular splittings
-  `A = M₁ - N₁ = M₂ - N₂` with `N₁ ≤ N₂`, the first has the smaller spectral radius.
+* `Matrix.spectralRadius_inv_mul_le_spectralRadius_inv_mul_of_le`: if `A` is invertible with
+  entrywise nonnegative inverse, and `A = M₁ - N₁ = M₂ - N₂` are two regular splittings with
+  `N₁ ≤ N₂`, then the spectral radius of the first is at most that of the second.
 
 ## References
 
@@ -74,7 +77,7 @@ private theorem exists_spectralRadius_eq_div_of_weakRegular {A M N : Matrix ι �
   have hMd := (isUnit_iff_isUnit_det M).1 hM
   have hTG : A⁻¹ * N = (1 - M⁻¹ * N)⁻¹ * (M⁻¹ * N) := by
     rw [← inv_mul_eq_one_sub_inv_mul hAMN hM, mul_inv_rev, nonsing_inv_nonsing_inv _ hMd,
-      Matrix.mul_assoc, ← Matrix.mul_assoc M, mul_nonsing_inv _ hMd, Matrix.one_mul]
+      Matrix.mul_assoc, mul_nonsing_inv_cancel_left M N hMd]
   have hT (i j : ι) : 0 ≤ (A⁻¹ * N) i j := by
     rw [hTG]
     exact mul_apply_nonneg hGinv hG i j
@@ -86,8 +89,8 @@ private theorem exists_spectralRadius_eq_div_of_weakRegular {A M N : Matrix ι �
     have hTx := smul_inv_mul_mulVec_eq_smul_of_inv_mul_mulVec_eq_smul (d := -1) hM hA
       (by rw [hAMN, neg_one_smul, sub_eq_add_neg]) hGx
     have hle := ofReal_le_spectralRadius_of_smul_le_mulVec hT hx hx0 (t := g / (1 - g)) <| by
-      rw [div_eq_inv_mul, mul_smul, ← hTx, smul_smul, neg_one_mul, ← sub_eq_add_neg,
-        inv_mul_cancel₀ (sub_pos.2 hρ).ne', one_smul]
+      rw [div_eq_inv_mul, mul_smul, ← hTx, neg_one_mul, ← sub_eq_add_neg,
+        inv_smul_smul₀ (sub_pos.2 hρ).ne']
     rw [hρT, ENNReal.ofReal_le_ofReal_iff hτ, div_le_iff₀ (sub_pos.2 hρ)] at hle
     rw [le_div_iff₀ (by positivity)]
     nlinarith
@@ -95,8 +98,7 @@ private theorem exists_spectralRadius_eq_div_of_weakRegular {A M N : Matrix ι �
     have hGy := smul_inv_mul_mulVec_eq_smul_of_inv_mul_mulVec_eq_smul (d := 1) hA hM
       (by rw [hAMN, one_smul, sub_add_cancel]) hTy
     have hle := ofReal_le_spectralRadius_of_smul_le_mulVec hG hy hy0 (t := τ / (1 + τ)) <| by
-      rw [div_eq_inv_mul, mul_smul, ← hGy, smul_smul, one_mul,
-        inv_mul_cancel₀ (by positivity), one_smul]
+      rw [div_eq_inv_mul, mul_smul, ← hGy, one_mul, inv_smul_smul₀ (by positivity)]
     rwa [hρG, ENNReal.ofReal_le_ofReal_iff hg] at hle
 
 /-- **The rate of a weak regular splitting.** Let `A = M - N` with `M` invertible, `M⁻¹` and
@@ -141,8 +143,9 @@ theorem isUnit_and_inv_nonneg_of_eq_sub_of_le {A M N M' N' : Matrix ι ι ℝ} (
     abel
   have hD (i j : ι) : 0 ≤ (N - N') i j := sub_nonneg.2 (hle i j)
   have hK (i j : ι) : (M⁻¹ * (N - N')) i j ≤ (M⁻¹ * N) i j := by
-    rw [Matrix.mul_sub, Matrix.sub_apply, sub_le_self_iff]
-    exact mul_apply_nonneg hMinv hN' i j
+    rw [Matrix.mul_apply', Matrix.mul_apply']
+    exact dotProduct_le_dotProduct_of_nonneg_left (fun k ↦ sub_le_self _ (hN' k j))
+      fun k ↦ hMinv i k
   refine (spectralRadius_inv_mul_lt_one_iff hM' hM hMinv hD).1 <|
     (spectralRadius_le_spectralRadius_of_nonneg_of_le (mul_apply_nonneg hMinv hD) hK).trans_lt <|
       (spectralRadius_inv_mul_lt_one_iff hAMN hM hMinv fun i j ↦
@@ -170,11 +173,9 @@ theorem spectralRadius_inv_mul_le_spectralRadius_inv_mul_of_le {A M₁ N₁ M₂
     rw [← ENNReal.ofReal_le_ofReal_iff hτ₂, ← hρT₁, ← hρT₂]
     refine spectralRadius_le_spectralRadius_of_nonneg_of_le (mul_apply_nonneg hAinv hN₁)
       fun i j ↦ ?_
-    rw [Matrix.mul_apply, Matrix.mul_apply]
-    exact Finset.sum_le_sum fun k _ ↦ mul_le_mul_of_nonneg_left (hN k j) (hAinv i k)
+    rw [Matrix.mul_apply', Matrix.mul_apply']
+    exact dotProduct_le_dotProduct_of_nonneg_left (fun k ↦ hN k j) fun k ↦ hAinv i k
   rw [hρG₁, hρG₂]
-  refine ENNReal.ofReal_le_ofReal ?_
-  rw [div_le_div_iff₀ (by positivity) (by positivity)]
-  nlinarith
+  exact ENNReal.ofReal_le_ofReal (TauCeti.div_one_add_mono hτ₁ hτ)
 
 end Matrix
