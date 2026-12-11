@@ -158,64 +158,6 @@ private theorem coefficient_principal_eq_of_coefficient_eq_compress_sub
     ClassicalSymbol.principal_smul, ClassicalSymbol.principal_frequencyDeriv]
   simp [Complex.coe_smul]
 
-/-- Let `c` and `s` be classical symbols of order `m`, `φ` a compactly supported smooth real
-function with `φ = 1` near `y`, and `d` a symbol of order `m - 1`. If `s` has the coefficient
-`φ (c # φ) + d`, then `s` and `c` have the same principal symbol at `y`. -/
-private theorem coefficient_principal_eq_of_coefficient_eq_compress_add
-    (c s : ClassicalSymbol n ℂ ℂ m) (d : Symbol n ℂ ℂ (m - 1))
-    {φ : CoordinateSpace n → ℝ} (hφ : ContDiff ℝ ∞ φ) (hφc : HasCompactSupport φ)
-    (hs : ∀ p, s.toSymbol.coefficient p =
-      (c.toSymbol.compress φ φ hφ hφ hφc).coefficient p + d.coefficient p)
-    {y : CoordinateSpace n} (hφy : φ =ᶠ[𝓝 y] fun _ ↦ 1) (η : CoordinateSpace n) :
-    s.principal.coefficient (y, η) = c.principal.coefficient (y, η) := by
-  obtain ⟨r, hr⟩ := c.toSymbol.exists_coefficient_compress_eq hφ hφ hφc
-  have hφ1 : φ y = 1 := hφy.self_of_nhds
-  have hdφ (k : Fin n) : coordinateDeriv [k] φ y = 0 := by
-    rw [coordinateDeriv_singleton, hφy.fderiv_eq]
-    simp
-  -- At `y`, `s = c + (r + d)` with `r + d` of order `m - 1`.
-  refine ClassicalSymbol.coefficient_principal_eq_of_forall_coefficient_eq_add (m' := m - 1)
-    (by linarith) (t := Symbol.inclusion (by linarith) r + d) (fun ζ ↦ ?_) η
-  rw [hs, hr]
-  simp [hφ1, hdφ, add_assoc]
-
-/-- Let `a` and `b` be classical symbols of compact spatial support and `c₀` the classical symbol
-of order `m' + m - 1` of their commutator `a # b - b # a`. If a classical symbol `s` quantizes to
-`u ↦ φ Op(a # b - b # a) (φ u) + Op(d) u`, then `s` has the coefficient `φ (c₀ # φ) + d`. -/
-private theorem coefficient_eq_compress_add_of_sharpCommutator {m m' : ℝ}
-    {a : ClassicalSymbol n ℂ ℂ m'} {b : ClassicalSymbol n ℂ ℂ m}
-    {ha : a.toSymbol.HasCompactSpatialSupport} {hb : b.toSymbol.HasCompactSpatialSupport}
-    {c₀ : ClassicalSymbol n ℂ ℂ (m' + m - 1)}
-    (hc₀ : ClassicalSymbol.inclusion 1 (by simp) c₀ = a.sharpCommutator b ha hb)
-    {s : ClassicalSymbol n ℂ ℂ (m' + m - 1)} {d : Symbol n ℂ ℂ (m' + m - 1 - 1)}
-    {φ : CoordinateSpace n → ℝ} (hφ : ContDiff ℝ ∞ φ) (hφc : HasCompactSupport φ)
-    (h : ∀ (u : 𝓢(CoordinateSpace n, ℂ)) (z : CoordinateSpace n),
-      quantizeSchwartzValue s.toSymbol.coefficient u z =
-        φ z • (quantizeSchwartzValue (a.sharp b hb).toSymbol.coefficient
-            (SchwartzMap.smulLeftCLM ℂ φ u) z -
-          quantizeSchwartzValue (b.sharp a ha).toSymbol.coefficient
-            (SchwartzMap.smulLeftCLM ℂ φ u) z) +
-        quantizeSchwartzValue d.coefficient u z)
-    (p : CoordinateSpace n × CoordinateSpace n) :
-    s.toSymbol.coefficient p =
-      (c₀.toSymbol.compress φ φ hφ hφ hφc).coefficient p + d.coefficient p := by
-  -- The coefficient of `c₀` is that of `a # b - b # a`.
-  have hc₀coef : c₀.toSymbol.coefficient + (b.sharp a ha).toSymbol.coefficient =
-      (a.sharp b hb).toSymbol.coefficient := by
-    funext z
-    have h := congrArg (fun t : ClassicalSymbol n ℂ ℂ (m' + m) ↦ t.toSymbol.coefficient z) hc₀
-    simp only [ClassicalSymbol.toSymbol_inclusion, Symbol.coefficient_inclusion,
-      ClassicalSymbol.coefficient_toSymbol_sharpCommutator] at h
-    rw [Pi.add_apply, h, ClassicalSymbol.toSymbol_sharp, ClassicalSymbol.toSymbol_sharp,
-      sub_add_cancel]
-  have hs := Symbol.coefficient_eq_of_forall_quantizeSchwartzValue_eq (a := s.toSymbol)
-    (b := c₀.toSymbol.compress φ φ hφ hφ hφc + Symbol.inclusion (by linarith) d)
-    fun u _ ↦ funext fun z ↦ by
-      rw [Symbol.coefficient_add, Symbol.coefficient_inclusion,
-        Symbol.quantizeSchwartzValue_coefficient_add, Symbol.quantizeSchwartzValue_compress, h,
-        ← hc₀coef, Symbol.quantizeSchwartzValue_coefficient_add, add_sub_cancel_right]
-  rw [hs, Symbol.coefficient_add, Symbol.coefficient_inclusion, Pi.add_apply]
-
 end Euclidean
 
 /-! ### The commutator in a chart -/
@@ -628,9 +570,9 @@ theorem chartClassicalPrincipalSymbol_lie {m m' : ℝ}
   obtain ⟨c₀, hc₀, hσ₀⟩ := exists_inclusion_eq_sharpCommutator_and_coefficient_principal_eq he
     hP hQ ha hb hy (hφsupp.mono hχφ) (hφsupp.mono hχ₂φ) hη
   -- In the chart `s = φ (c₀ # φ) + d`, so `s` and `c₀` have the same principal symbol at `y`.
-  have hσ := coefficient_principal_eq_of_coefficient_eq_compress_add c₀ s d.toSymbol φ.contDiff
-    φ.hasCompactSupport (coefficient_eq_compress_add_of_sharpCommutator hc₀ φ.contDiff
-      φ.hasCompactSupport fun u z ↦ by
+  have hσ := c₀.coefficient_principal_eq_of_coefficient_eq_compress_add s d.toSymbol φ.contDiff
+    φ.hasCompactSupport (ClassicalSymbol.coefficient_eq_compress_add_of_sharpCommutator hc₀
+      φ.contDiff φ.hasCompactSupport fun u z ↦ by
       rw [hs, complexChartCompression_lie_apply he hθφ hχφ hχ₂χ ha hb, hd]) hφy η
   have hL : s.principal.coefficient (y, η) 1 =
       chartClassicalPrincipalSymbol (m' + m - 1) ⁅P, Q⁆ e (y, η) :=
@@ -659,6 +601,20 @@ theorem smulCommutator_mem_classicalPseudodifferentialOperators
   rw [smulCommutator_eq_neg_lie_mulLeft]
   exact neg_mem (lie_mulLeft_mem_classicalPseudodifferentialOperators hP g)
 
+/-- **Sums of double commutators with multiplication operators lose two orders.** If `P` is a
+classical pseudodifferential operator of order `m` and the `gᵢ` are complex-valued smooth functions
+on `M`, then `∑ᵢ [[P, gᵢ], gᵢ]` (`TauCeti.smulCommutator`) is a classical pseudodifferential
+operator of order `m - 2`. -/
+theorem sum_smulCommutator_smulCommutator_mem_classicalPseudodifferentialOperators
+    (hP : P ∈ classicalPseudodifferentialOperators m)
+    (g : ι → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) :
+    ∑ i ∈ s, smulCommutator ℂ (g i) (smulCommutator ℂ (g i) P) ∈
+      classicalPseudodifferentialOperators (m - 2) :=
+  Submodule.sum_mem _ fun i _ ↦ by
+    simpa [sub_sub, one_add_one_eq_two] using
+      smulCommutator_mem_classicalPseudodifferentialOperators
+        (smulCommutator_mem_classicalPseudodifferentialOperators hP (g i)) (g i)
+
 /-- **Square partitions reproduce an operator modulo order `m - 2`.** If `P` is a classical
 pseudodifferential operator of order `m` and the smooth functions `gᵢ` satisfy `∑ᵢ gᵢ² = 1`, then
 `∑ᵢ gᵢ P gᵢ - P` has order `m - 2`, not only `m - 1`: it is `-½ ∑ᵢ ⁅gᵢ, ⁅gᵢ, P⁆⁆`, and each
@@ -668,19 +624,14 @@ theorem sum_mulLeft_comp_comp_mulLeft_sub_mem_classicalPseudodifferentialOperato
     {g : ι → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯} (hg : ∑ i ∈ s, g i ^ 2 = 1) :
     ∑ i ∈ s, LinearMap.mulLeft ℂ (g i) ∘ₗ P ∘ₗ LinearMap.mulLeft ℂ (g i) - P ∈
       classicalPseudodifferentialOperators (m - 2) := by
-  have hmem : ∑ i ∈ s, smulCommutator ℂ (g i) (smulCommutator ℂ (g i) P) ∈
-      classicalPseudodifferentialOperators (m - 2) :=
-    Submodule.sum_mem _ fun i _ ↦ by
-      simpa [sub_sub, one_add_one_eq_two] using
-        smulCommutator_mem_classicalPseudodifferentialOperators
-          (smulCommutator_mem_classicalPseudodifferentialOperators hP (g i)) (g i)
   -- `gᵢ P gᵢ` is `gᵢ • P ∘ₗ Algebra.lsmul ℂ ℂ _ gᵢ`.
   have hcomp : ∑ i ∈ s, LinearMap.mulLeft ℂ (g i) ∘ₗ P ∘ₗ LinearMap.mulLeft ℂ (g i) =
       ∑ i ∈ s, g i • P ∘ₗ Algebra.lsmul ℂ ℂ _ (g i) := by
     simp only [← Algebra.lsmul_eq_mulLeft, Algebra.lsmul_eq_smul_one, LinearMap.smul_comp,
       Module.End.one_eq_id, LinearMap.id_comp]
   rw [hcomp, ← neg_mem_iff, neg_sub, sub_sum_smul_comp_lsmul_eq hg]
-  exact Submodule.smul_mem _ _ hmem
+  exact Submodule.smul_mem _ _
+    (sum_smulCommutator_smulCommutator_mem_classicalPseudodifferentialOperators hP g)
 
 variable {e : ι → OpenPartialHomeomorph M (CoordinateSpace n)}
   {he : ∀ i, e i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M}

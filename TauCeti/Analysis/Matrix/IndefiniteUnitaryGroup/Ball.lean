@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup
+public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Projective
+import TauCeti.Analysis.Matrix.EuclideanLin
 
 /-!
 # The action of `U(1, n)` on the unit ball
@@ -33,9 +35,15 @@ The main results:
 * `Matrix.GeneralLinearGroup.ballMapDenom_ne_zero` and
   `Matrix.GeneralLinearGroup.one_sub_norm_ballMap_sq`: for `g ∈ U(1, q)`, the denominator does
   not vanish on the closed ball, and the transformation rule above.
+* `Matrix.GeneralLinearGroup.one_sub_inner_ballMap`: its polarized form
+  `1 - ⟪g · w, g · w'⟫ = (1 - ⟪w, w'⟫) / (conj (a + bᵀ w) * (a + bᵀ w'))`, from the value
+  `1 - ⟪w, w'⟫` of the form on `(1, w)` and `(1, w')`
+  (`LieAlgebra.Orthogonal.star_sumElim_one_dotProduct_indefiniteDiagonal_mulVec_sumElim_one`).
 * `Matrix.GeneralLinearGroup.mapsTo_ballMap_ball`, `mapsTo_ballMap_closedBall`,
   `mapsTo_ballMap_sphere`, `continuousOn_ballMap_closedBall`: `U(1, q)` acts on the closed ball by
   continuous maps preserving the open ball and the sphere.
+* `Matrix.GeneralLinearGroup.invOn_ballMap_ball`: `ballMap g⁻¹` inverts `ballMap g` on the open
+  ball.
 * `Matrix.GeneralLinearGroup.exists_val_eq_scalar_of_forall_ballMap_eq_self`: an invertible
   matrix whose map is the identity on the open ball is scalar.
 * `TauCeti.Matrix.indefiniteUnitaryGroup.ballHomeomorph`: the action of `U(1, q)` on the open
@@ -43,9 +51,13 @@ The main results:
   `sphereHomeomorph` on the closed ball and on the boundary sphere), and
   `TauCeti.Matrix.indefiniteUnitaryGroup.ker_ballHomeomorph`: its kernel is the centre of
   `U(1, q)`, the unit scalars, so the action of `PU(1, q)` is faithful.
+* `TauCeti.Matrix.indefiniteUnitaryGroup.eqOn_ballMap_ball_iff`: two elements of `U(1, q)` act in
+  the same way on the open ball exactly when they have the same image in `PU(1, q)`.
 * `TauCeti.Matrix.indefiniteUnitaryGroup.ballMap_zero_eq_zero_iff`: the stabilizer of the origin
   is the block-diagonal subgroup `U(1) × U(q)`, which acts by the unitary linear maps
   `w ↦ a⁻¹ D w` (`TauCeti.Matrix.indefiniteUnitaryGroup.ballMap_fromBlocksHom`).
+* `TauCeti.Matrix.indefiniteUnitaryGroup.exists_ballMap_eq_linearIsometryEquiv`: conversely, every
+  unitary linear map of `EuclideanSpace 𝕜 q` is the map of such a block-diagonal element.
 * `TauCeti.Matrix.indefiniteUnitaryGroup.exists_ballMap_zero_eq`: `U(1, q)` acts transitively on
   the open ball.
 
@@ -252,6 +264,35 @@ theorem one_sub_norm_ballMap_sq (hg : g ∈ indefiniteUnitaryGroup (Fin 1) q �
     Finset.sum_mul]
   simp [div_pow, div_mul_cancel₀ _ hd]
 
+/-- The indefinite form of signature `(1, q)` on the lifts `(1, w)` and `(1, w')` of two points of
+`EuclideanSpace 𝕜 q` is `1 - ⟪w, w'⟫`. -/
+theorem
+    _root_.LieAlgebra.Orthogonal.star_sumElim_one_dotProduct_indefiniteDiagonal_mulVec_sumElim_one
+    (w w' : EuclideanSpace 𝕜 q) :
+    star (Sum.elim 1 w.ofLp : Fin 1 ⊕ q → 𝕜) ⬝ᵥ
+        indefiniteDiagonal (Fin 1) q 𝕜 *ᵥ Sum.elim 1 w'.ofLp =
+      1 - inner 𝕜 w w' := by
+  simp [dotProduct, Fintype.sum_sum_type, EuclideanSpace.inner_eq_star_dotProduct,
+    indefiniteDiagonal, mulVec_diagonal, sub_eq_add_neg, mul_comm]
+
+open ComplexConjugate in
+/-- **The polarized transformation rule**: for `g ∈ U(1, q)`,
+`1 - ⟪g · w, g · w'⟫ = (1 - ⟪w, w'⟫) / (conj (ballMapDenom g w) * ballMapDenom g w')` wherever
+both denominators do not vanish. The case `w = w'` is `one_sub_norm_ballMap_sq`. -/
+theorem one_sub_inner_ballMap {w' : EuclideanSpace 𝕜 q}
+    (hg : g ∈ indefiniteUnitaryGroup (Fin 1) q 𝕜) (hw : ballMapDenom g w ≠ 0)
+    (hw' : ballMapDenom g w' ≠ 0) :
+    1 - inner 𝕜 (ballMap g w) (ballMap g w') =
+      (1 - inner 𝕜 w w') / (conj (ballMapDenom g w) * ballMapDenom g w') := by
+  have h := mem_unitaryGroupOf_iff_forall_dotProduct.mp hg (Sum.elim 1 w.ofLp)
+    (Sum.elim 1 w'.ofLp)
+  rw [(inv_smul_eq_iff₀ hw).mp (sumElim_one_ballMap hw).symm,
+    (inv_smul_eq_iff₀ hw').mp (sumElim_one_ballMap hw').symm] at h
+  simp only [star_smul, mulVec_smul, smul_dotProduct, dotProduct_smul, smul_eq_mul,
+    star_sumElim_one_dotProduct_indefiniteDiagonal_mulVec_sumElim_one, RCLike.star_def] at h
+  rw [eq_div_iff (mul_ne_zero ((map_ne_zero _).mpr hw) hw')]
+  linear_combination h
+
 /-- `g ∈ U(1, q)` maps points of the open ball, and only those, into the open ball. -/
 theorem norm_ballMap_lt_one_iff (hg : g ∈ indefiniteUnitaryGroup (Fin 1) q 𝕜)
     (hw : ballMapDenom g w ≠ 0) : ‖ballMap g w‖ < 1 ↔ ‖w‖ < 1 := by
@@ -306,6 +347,13 @@ theorem ballMap_inv_ballMap_of_mem (hg : g ∈ indefiniteUnitaryGroup (Fin 1) q 
 theorem ballMap_ballMap_inv_of_mem (hg : g ∈ indefiniteUnitaryGroup (Fin 1) q 𝕜) (hw : ‖w‖ ≤ 1) :
     ballMap g (ballMap g⁻¹ w) = w :=
   ballMap_ballMap_inv (ballMapDenom_ne_zero (inv_mem hg) hw)
+
+/-- On the open unit ball, `ballMap g⁻¹` and `ballMap g` are inverse to each other for
+`g ∈ U(1, q)`. -/
+theorem invOn_ballMap_ball (hg : g ∈ indefiniteUnitaryGroup (Fin 1) q 𝕜) :
+    Set.InvOn (ballMap g⁻¹) (ballMap g) (ball 0 1) (ball 0 1) :=
+  ⟨fun _ hw => ballMap_inv_ballMap_of_mem hg (mem_ball_zero_iff.mp hw).le,
+    fun _ hw => ballMap_ballMap_inv_of_mem hg (mem_ball_zero_iff.mp hw).le⟩
 
 /-- An element of `U(1, q)` acts continuously on the closed unit ball. -/
 theorem continuousOn_ballMap_closedBall (hg : g ∈ indefiniteUnitaryGroup (Fin 1) q 𝕜) :
@@ -514,6 +562,17 @@ theorem ballHomeomorph_eq_ballHomeomorph_iff {g h : indefiniteUnitaryGroup (Fin 
   exact ⟨fun ⟨u, hu⟩ => ⟨u, by rw [hu, mul_inv_cancel_left]⟩,
     fun ⟨u, hu⟩ => ⟨u, by rw [hu, inv_mul_cancel_left]⟩⟩
 
+/-- **Two elements of `U(1, q)` act in the same way on the ball exactly when they have the same
+image in `PU(1, q)`**, that is, when they differ by a unit scalar. -/
+theorem eqOn_ballMap_ball_iff {g h : indefiniteUnitaryGroup (Fin 1) q 𝕜} :
+    Set.EqOn (ballMap (g : GL (Fin 1 ⊕ q) 𝕜)) (ballMap (h : GL (Fin 1 ⊕ q) 𝕜)) (ball 0 1) ↔
+      (g : ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜) = h := by
+  rw [QuotientGroup.eq, ← ker_ballHomeomorph, MonoidHom.mem_ker, map_mul, map_inv,
+    inv_mul_eq_one]
+  refine ⟨fun H => Homeomorph.ext fun w => Subtype.ext ?_, fun H w hw => ?_⟩
+  · simpa using H w.property
+  · simpa using congrArg Subtype.val (DFunLike.congr_fun H ⟨w, hw⟩)
+
 /-- **The stabilizer of the origin.** An element of `U(1, q)` fixes the centre `0` of the ball
 exactly when it is block diagonal, that is lies in the image `U(1) × U(q)` of `fromBlocksHom`. -/
 theorem ballMap_zero_eq_zero_iff {g : indefiniteUnitaryGroup (Fin 1) q 𝕜} :
@@ -543,6 +602,17 @@ theorem ballMap_fromBlocksHom (x : unitaryGroup (Fin 1) 𝕜 × unitaryGroup q �
         ((x.2 : Matrix q q 𝕜) *ᵥ w.ofLp)) := by
   ext i
   simp [ballMapDenom_def, mulVec, dotProduct, Fintype.sum_sum_type, div_eq_inv_mul]
+
+/-- **Unitary maps are fractional linear maps.** A unitary linear map `L` of `EuclideanSpace 𝕜 q`
+is the fractional linear map of the block-diagonal element `diag(1, A)` of `U(1, q)`, where `A` is
+the unitary matrix of `L`. -/
+theorem exists_ballMap_eq_linearIsometryEquiv
+    (L : EuclideanSpace 𝕜 q ≃ₗᵢ[𝕜] EuclideanSpace 𝕜 q) :
+    ∃ g : indefiniteUnitaryGroup (Fin 1) q 𝕜, ballMap (g : GL (Fin 1 ⊕ q) 𝕜) = L := by
+  refine ⟨fromBlocksHom (Fin 1) q 𝕜 (1, UnitaryGroup.toLinearIsometryEquiv.symm L),
+    funext fun w => ?_⟩
+  rw [ballMap_fromBlocksHom]
+  simp
 
 /-- For `w ≠ 0` in the open ball, the reflection in `s e₀ - (1, w)`, where `s = √(1 - ‖w‖²)`, is
 an element of `U(1, q)` sending `e₀ = (1, 0)` to a nonzero multiple of `(1, w)`. -/

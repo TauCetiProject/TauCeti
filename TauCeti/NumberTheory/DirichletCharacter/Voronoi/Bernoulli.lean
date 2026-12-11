@@ -1,0 +1,103 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.NumberTheory.DirichletCharacter.GroupDeterminant
+import Mathlib.NumberTheory.Chebyshev
+import TauCeti.Algebra.MonoidAlgebra.Basic
+import TauCeti.Algebra.Regular.NatCast
+import TauCeti.Data.ZMod.FinEquiv
+import TauCeti.NumberTheory.Bernoulli.Progression
+import TauCeti.NumberTheory.DirichletCharacter.Voronoi.Progression
+import TauCeti.NumberTheory.MulChar.Basic
+
+/-!
+# The twisted Voronoi congruence at a multiple of the character level
+
+The floor sum at level `N * m`, weighted by a character at level `N`, is congruent after scaling
+modulo `m` to a Bernoulli sum at level `N`. The sum on the Bernoulli side uses the integral values
+from the Bernoulli group determinant. To prove the congruence in rings with torsion, it suffices to
+cancel `m` in the integral group ring of `(ZMod N)ˣ` and specialize its character.
+
+The factorial normalization is that of `New.OddPart.voronoi_congruence_bernoulli` in
+`grh/src/Lib/Cyclotomic/Voronoi.lean` of [grh-lean](https://github.com/lsernau/grh-lean) at
+`72fead102f663d5c7a407964a13dc0cf9d977207`. The untwisted congruence is classical; see Ireland and
+Rosen, *A Classical Introduction to Modern Number Theory*, 2nd ed.
+-/
+
+public section
+
+open Finset Nat TauCeti
+open scoped MonoidAlgebra
+
+namespace DirichletCharacter
+
+/-- Before cancellation, the two expressions scaled by `m` agree modulo `m²`. -/
+private theorem sq_dvd_mul_sum_primorialBernoulli_sub_floor_sum
+    {R : Type*} [CommRing R] {N m c : ℕ} [NeZero N]
+    (χ : DirichletCharacter R N) (hc : c.Coprime (N * m)) (e : ℕ) :
+    (m : R) ^ 2 ∣ (m : R) *
+      ((χ c * c ^ (e + 1) - 1) * (((e + 2)! / primorial (e + 2) : ℕ) : R) *
+        (∑ u : (ZMod N)ˣ, χ u * (primorialBernoulli N (e + 1) u : R)) -
+      ((e + 2)! : R) * (e + 1) * χ c * c ^ e * N *
+        ∑ t ∈ range (N * m), χ t * (t : R) ^ e * (c * t / (N * m) : ℕ)) := by
+  let d : ℕ := (e + 2)! / primorial (e + 2)
+  have hd : d * primorial (e + 2) = (e + 2)! :=
+    Nat.div_mul_cancel ((Nat.primorial_dvd_lcmUpto _).trans (Nat.lcmUpto_dvd_factorial _))
+  have hper : Function.Periodic (fun t : ℕ ↦ χ t) N := by
+    intro t
+    simp [Nat.cast_add]
+  have hβ (a : ℕ) (ha : a < N) : ((d * primorialBernoulli N (e + 1) (a : ZMod N) : ℤ) : ℚ) =
+      (e + 2)! * (N : ℚ) ^ (e + 1) * (Polynomial.bernoulli (e + 1)).eval ((a : ℚ) / N) := by
+    push_cast
+    rw [intCast_primorialBernoulli, ZMod.val_natCast_of_lt ha, ← mul_assoc, ← mul_assoc,
+      ← Nat.cast_mul, hd]
+  have hB := sq_dvd_factorial_mul_sum_range_mul_pow_sub_bernoulli (e + 1) m hper hβ
+  simp_rw [Int.cast_mul, Int.cast_natCast, mul_left_comm (χ _) (d : R), ← mul_sum] at hB
+  rw [← ZMod.sum_val_eq_sum_range
+    (fun a ↦ χ (a : ZMod N) * (primorialBernoulli N (e + 1) (a : ZMod N) : R))] at hB
+  simp only [ZMod.natCast_zmod_val, χ.sum_mul_eq_sum_units] at hB
+  obtain ⟨b, hb⟩ := hB
+  obtain ⟨p, hp⟩ := χ.sq_dvd_mul_sum_pow_sub_floor_sum (dvd_mul_right N m) hc e
+  push_cast at hp
+  -- The two congruences have the same power sum, so it cancels in their difference.
+  refine ⟨((e + 2)! : R) * (N : R) ^ 2 * p - (χ c * c ^ (e + 1) - 1) * b, ?_⟩
+  linear_combination ((e + 2)! : R) * hp - (χ c * c ^ (e + 1) - 1) * hb
+
+/-- **Twisted Voronoi congruence.** For `c` prime to `N * m`, the Bernoulli sum
+`∑ᵤ χ(u) (e+2)! N^(e+1) B_(e+1)(⟨u⟩/N)` times `χ(c)c^(e+1) − 1` is congruent modulo `m` to
+`(e+2)! (e+1) χ(c)c^e N` times the floor sum `∑_{t < N*m} χ(t)t^e ⌊ct/(Nm)⌋`. Both sums
+use the original character at level `N`. No torsion-freeness of the coefficient ring is needed. -/
+theorem dvd_mul_sum_primorialBernoulli_sub_floor_sum
+    {R : Type*} [CommRing R] {N m c : ℕ} [NeZero N]
+    (χ : DirichletCharacter R N) (hc : c.Coprime (N * m)) (e : ℕ) :
+    (m : R) ∣
+      (χ c * c ^ (e + 1) - 1) * (((e + 2)! / primorial (e + 2) : ℕ) : R) *
+        (∑ u : (ZMod N)ˣ, χ u * (primorialBernoulli N (e + 1) u : R)) -
+      ((e + 2)! : R) * (e + 1) * χ c * c ^ e * N *
+        ∑ t ∈ range (N * m), χ t * (t : R) ^ e * (c * t / (N * m) : ℕ) := by
+  rcases eq_or_ne m 0 with rfl | hm
+  · have hc' : c = 1 := by simpa using hc
+    simp [hc']
+  let U := (ZMod N)ˣ
+  let ψ : DirichletCharacter ℤ[U] N := MulChar.ofUnitHom (MonoidAlgebra.of ℤ U).toHomUnits
+  let f : ℤ[U] →ₐ[ℤ] R := MonoidAlgebra.lift ℤ R U
+    ((χ : ZMod N →* R).comp (Units.coeHom (ZMod N)))
+  have hψ (x : ZMod N) : f (ψ x) = χ x := by
+    by_cases hx : IsUnit x
+    · obtain ⟨u, rfl⟩ := hx
+      simpa only [ψ, f, MulChar.ofUnitHom_coe, MonoidHom.coe_toHomUnits, MonoidAlgebra.lift_of]
+        using MulChar.coe_comp_coeHom_apply χ u
+    · simp [MulChar.map_nonunit _ hx]
+  obtain ⟨z, hz⟩ := sq_dvd_mul_sum_primorialBernoulli_sub_floor_sum ψ hc e
+  -- Cancel `m` before specializing to a ring where its image might be a zero divisor.
+  refine ⟨f z, ?_⟩
+  rw [pow_two, mul_assoc (m : ℤ[U]) (m : ℤ[U]) z] at hz
+  have heq := (isRegular_natCast_of_ne_zero (S := ℤ[U]) hm).left hz
+  simpa only [map_natCast, map_add, map_sub, map_mul, map_one, map_pow, map_sum, map_intCast, hψ]
+    using congrArg f heq
+
+end DirichletCharacter

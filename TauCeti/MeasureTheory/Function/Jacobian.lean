@@ -13,6 +13,7 @@ public import Mathlib.MeasureTheory.Function.LocallyIntegrable
 public import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 public import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.Analysis.Calculus.FDeriv.Equiv
+import TauCeti.Analysis.Normed.Module.FiniteDimension
 import TauCeti.Analysis.Calculus.InverseFunctionTheorem
 import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
 import TauCeti.MeasureTheory.Measure.LocallyNull
@@ -45,8 +46,10 @@ bound on `|det Dg|` or on `‖Dg‖ ^ n` along `f '' s`
 (`MeasureTheory.map_restrict_le_smul_restrict_of_leftInvOn`,
 `MeasureTheory.map_restrict_le_smul_restrict_of_leftInvOn_of_norm_fderiv_le`).
 
-A differentiable bijection of the whole space with `|det f'| = 1` preserves `μ`
-(`Differentiable.measurePreserving_of_abs_det_fderiv_eq_one`).
+A differentiable bijection `f` of the whole space pushes the measure with density `p` with respect
+to `μ` forward to the measure with density `q` whenever `p = |det f'| * q ∘ f`
+(`Differentiable.map_withDensity_eq_withDensity`). In particular, if `|det f'| = 1`, then `f`
+preserves `μ` (`Differentiable.measurePreserving_of_abs_det_fderiv_eq_one`).
 
 Such a pushforward bound `μ.map f ≤ C • ν` gives the `eLpNorm` estimate for precomposition with
 `f` (`MeasureTheory.eLpNorm_comp_le_of_map_le_smul`). For a change of variables no upper bound on
@@ -90,6 +93,8 @@ a permutation of the vertices of a simplex, acts on integrals over it.
   differentiable on an open set `s` and mapping it into `t`, with `μ` on `t` as the target.
 * `MeasureTheory.map_addHaar_le_smul_of_leftInverse`: the pushforward `μ.map f` is at most `J • μ`
   when `f` admits a differentiable left inverse `g` with `|det (fderiv ℝ g)| ≤ J`.
+* `Differentiable.map_withDensity_eq_withDensity`: a differentiable bijection `f` pushes the
+  measure with density `p` to the measure with density `q` when `p = |det f'| * q ∘ f`.
 * `Differentiable.measurePreserving_of_abs_det_fderiv_eq_one`: a differentiable bijection with
   Jacobian determinant `± 1` preserves `μ`.
 * `MeasureTheory.map_restrict_le_smul_restrict_of_leftInvOn`,
@@ -259,16 +264,29 @@ theorem map_addHaar_le_smul_of_leftInverse {g : E → E} {J : ℝ} (hf : AEMeasu
         setLIntegral_mono' ht fun y _ ↦ ENNReal.ofReal_le_ofReal (hJ y)
     _ = (ENNReal.ofReal J • μ) t := by simp
 
+/-- **Change of variables for densities.** A differentiable bijection `f` pushes the measure with
+density `p` with respect to an additive Haar measure `μ` forward to the measure with density `q`
+whenever `p = |det f'| * q ∘ f`. No measurability of `p` or `q` is needed. -/
+theorem _root_.Differentiable.map_withDensity_eq_withDensity (hf : Differentiable ℝ f)
+    (hb : Function.Bijective f) {p q : E → ℝ≥0∞}
+    (hpq : ∀ x, p x = ENNReal.ofReal |(fderiv ℝ f x).det| * q (f x)) :
+    (μ.withDensity p).map f = μ.withDensity q := by
+  ext s hs
+  have hs' : MeasurableSet (f ⁻¹' s) := hf.continuous.measurable hs
+  rw [Measure.map_apply hf.continuous.measurable hs, withDensity_apply _ hs',
+    withDensity_apply _ hs]
+  conv_rhs => rw [← hb.surjective.image_preimage s]
+  rw [lintegral_image_eq_lintegral_abs_det_fderiv_mul μ hs'
+    (fun x _ ↦ (hf x).hasFDerivAt.hasFDerivWithinAt) hb.injective.injOn]
+  simp only [hpq]
+
 /-- **A differentiable bijection with Jacobian determinant `± 1` preserves volume**, that is,
 every additive Haar measure. -/
 theorem _root_.Differentiable.measurePreserving_of_abs_det_fderiv_eq_one
     (hf : Differentiable ℝ f) (hb : Function.Bijective f)
     (hdet : ∀ x, |(fderiv ℝ f x).det| = 1) : MeasurePreserving f μ μ := by
   refine ⟨hf.continuous.measurable, ?_⟩
-  simpa [hdet, hb.surjective.range_eq] using
-    map_withDensity_abs_det_fderiv_eq_addHaar μ (s := univ) (f' := fderiv ℝ f)
-      MeasurableSet.univ.nullMeasurableSet
-      (fun x _ ↦ (hf x).hasFDerivAt.hasFDerivWithinAt) hb.injective.injOn
+  simpa using hf.map_withDensity_eq_withDensity μ hb (p := 1) (q := 1) fun x ↦ by simp [hdet]
 
 /-- **Pushforward bound from a differentiable left inverse.** If `f` is almost everywhere
 measurable on `s`, `g` is differentiable on an open set `t`, `f` maps `s` into `t` with
@@ -313,7 +331,7 @@ theorem map_restrict_le_smul_restrict_of_leftInvOn_of_norm_fderiv_le {g : E → 
     (hmaps : MapsTo f s t) (hgf : LeftInvOn g f s) (hL : ∀ x ∈ s, ‖fderiv ℝ g (f x)‖ ≤ L) :
     (μ.restrict s).map f ≤ ENNReal.ofReal (L ^ Module.finrank ℝ E) • μ.restrict t :=
   map_restrict_le_smul_restrict_of_leftInvOn μ hf ht hg hmaps hgf fun x hx ↦
-    (fderiv ℝ g (f x)).abs_det_le_opNorm_pow.trans
+    ((Real.norm_eq_abs _).ge.trans (fderiv ℝ g (f x)).norm_det_le_opNorm_pow).trans
       (pow_le_pow_left₀ (norm_nonneg _) (hL x hx) _)
 
 /-- **Null sets pull back along a map with invertible derivative.** If `f` is injective and
@@ -552,34 +570,35 @@ theorem setIntegral_comp_of_image_eq (T : E →ᴬ[ℝ] E) (hμ : μ s ≠ ∞)
     rw [hT] at h
     exact ENNReal.ofReal_eq_one.1 ((ENNReal.mul_eq_right h₀ hμ).1 h.symm)
   -- Hence `T` preserves `μ`, and it is a measurable embedding.
-  have hmp := measurePreserving_of_abs_det_eq_one μ T habs
+  have hmp := (measurePreserving_iff_abs_det_eq_one μ T).2 habs
   have hpre : T ⁻¹' s = s := by simpa [hT] using hinj.preimage_image s
   rw [← hmp.setIntegral_preimage_emb (T.continuous.measurableEmbedding hinj) g s, hpre]
 
 end ContinuousAffineMap
 
-/-- **A lower bound for the Jacobian determinant.** If a bijection `φ` of a finite-dimensional real
-normed space is differentiable at `x`, its inverse is differentiable at `φ x`, and
-`‖Dφ⁻¹(φ x)‖ ≤ L`, then `|det Dφ(x)| ≥ L^{-n}` in dimension `n`. -/
+/-- **A lower bound for the Jacobian determinant.** If a bijection `φ` of a real normed space is
+differentiable at `x`, its inverse is differentiable at `φ x`, and `‖Dφ⁻¹(φ x)‖ ≤ L`, then
+`|det Dφ(x)| ≥ L^{-n}` in dimension `n`. -/
 theorem Equiv.inv_pow_le_abs_det_fderiv {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [FiniteDimensional ℝ E] (φ : E ≃ E) {x : E} (hφ : DifferentiableAt ℝ φ x)
+    (φ : E ≃ E) {x : E} (hφ : DifferentiableAt ℝ φ x)
     (hψ : DifferentiableAt ℝ φ.symm (φ x)) {L : ℝ} (hL : ‖fderiv ℝ φ.symm (φ x)‖ ≤ L) :
     (L ^ Module.finrank ℝ E)⁻¹ ≤ |(fderiv ℝ φ x).det| := by
   have h := φ.det_fderiv_symm_mul_det_fderiv (y := φ x) (by rwa [φ.symm_apply_apply]) hψ
   rw [φ.symm_apply_apply] at h
   have hle : |(fderiv ℝ φ.symm (φ x)).det| ≤ L ^ Module.finrank ℝ E :=
-    (ContinuousLinearMap.abs_det_le_opNorm_pow _).trans (pow_le_pow_left₀ (norm_nonneg _) hL _)
+    ((Real.norm_eq_abs _).ge.trans (ContinuousLinearMap.norm_det_le_opNorm_pow _)).trans
+      (pow_le_pow_left₀ (norm_nonneg _) hL _)
   have hpos : 0 < |(fderiv ℝ φ.symm (φ x)).det| := abs_pos.2 (left_ne_zero_of_mul_eq_one h)
   rw [eq_inv_of_mul_eq_one_left (by rw [← abs_mul, mul_comm, h, abs_one] :
     |(fderiv ℝ φ x).det| * |(fderiv ℝ φ.symm (φ x)).det| = 1)]
   exact inv_anti₀ hpos hle
 
-/-- **A uniform lower bound for the Jacobian determinant.** If a bijection `φ` of a
-finite-dimensional real normed space and its inverse are differentiable and `‖Dφ⁻¹‖ ≤ L`
-everywhere, then `|det Dφ| ≥ (max 1 L)^{-n}` everywhere, in dimension `n`. The bound is positive
-and depends only on `L` and `n`. -/
+/-- **A uniform lower bound for the Jacobian determinant.** If a bijection `φ` of a real normed
+space and its inverse are differentiable and `‖Dφ⁻¹‖ ≤ L` everywhere, then
+`|det Dφ| ≥ (max 1 L)^{-n}` everywhere, in dimension `n`. The bound is positive and depends only
+on `L` and `n`. -/
 theorem Equiv.inv_max_one_pow_le_abs_det_fderiv {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [FiniteDimensional ℝ E] (φ : E ≃ E) (hφ : Differentiable ℝ φ)
+    [NormedSpace ℝ E] (φ : E ≃ E) (hφ : Differentiable ℝ φ)
     (hψ : Differentiable ℝ φ.symm) {L : ℝ} (hL : ∀ y, ‖fderiv ℝ φ.symm y‖ ≤ L) (x : E) :
     (max 1 L ^ Module.finrank ℝ E)⁻¹ ≤ |(fderiv ℝ φ x).det| :=
   φ.inv_pow_le_abs_det_fderiv (hφ x) (hψ _) ((hL _).trans (le_max_right 1 L))

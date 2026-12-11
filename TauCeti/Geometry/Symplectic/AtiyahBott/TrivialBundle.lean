@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.DifferentialForm.Gauge.Curvature
+import TauCeti.Geometry.Manifold.DifferentialForm.Gauge.Bianchi
 public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Regularity
 public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.TopForm
 import TauCeti.Geometry.Manifold.DifferentialForm.Integration.BoundarylessStokes
@@ -33,11 +34,13 @@ compact Lie algebra and an `Ad`-invariant inner product satisfy all of them. Wed
 
 * **Covariant derivatives and curvature.** These are developed in
   `TauCeti.Geometry.Manifold.DifferentialForm.Gauge.Curvature`: the covariant derivatives
-  `d_A ξ = dξ + [A, ξ]` (`TauCeti.gaugeCovariantDeriv`) and `d_A b = db + [A ∧ b]`
-  (`TauCeti.gaugeCovariantExtDeriv`), the curvature `F_A = dA + ½ [A ∧ A]`
-  (`TauCeti.gaugeCurvature`), its expansion `F_(A + t b) = F_A + t d_A b + (t² / 2) [b ∧ b]`
-  along a line of connections (`TauCeti.gaugeCurvature_add_smul`), and
-  `d_A (d_A η) = [F_A, η]` (`TauCeti.gaugeCovariantExtDeriv_gaugeCovariantDeriv`).
+  `d_A ξ = dξ + [A, ξ]` (`TauCeti.gaugeCovariantDeriv`) and `d_A α = dα + [A ∧ α]` in every
+  degree (`TauCeti.gaugeCovariantExtDeriv`), used here on `1`-forms, the curvature
+  `F_A = dA + ½ [A ∧ A]` (`TauCeti.gaugeCurvature`), and its expansion
+  `F_(A + t b) = F_A + t d_A b + (t² / 2) [b ∧ b]` along a line of connections
+  (`TauCeti.gaugeCurvature_add_smul`). The square `d_A (d_A η) = [F_A, η]`
+  (`TauCeti.gaugeCovariantExtDeriv_gaugeCovariantDeriv`) is in
+  `TauCeti.Geometry.Manifold.DifferentialForm.Gauge.Bianchi`.
 * **The symplectic form.** `Ω(a, b) = ∫_M B(a ∧ b)` (`TauCeti.atiyahBottFormWith`) is a bilinear
   form on `Ω¹(M; 𝔨)`, alternating for a symmetric `B` (`TauCeti.atiyahBottFormWith_isAlt`) and
   weakly nondegenerate for a symmetric nondegenerate `B`
@@ -197,24 +200,9 @@ theorem atiyahBottFormWith_neg_gaugeCovariantDeriv (hB : ∀ u v, B u v = B v u)
     atiyahBottFormWith B o (-gaugeCovariantDeriv β A ξ) b =
       SmoothForm.integralTopFormₗ o
         (SmoothForm.wedgeWith B (gaugeCovariantExtDeriv β A b) ξ) := by
-  have hpt : SmoothForm.wedgeWith B (gaugeCovariantExtDeriv β A b) ξ =
-      mextDerivₗ I 1 (SmoothForm.wedgeWith B b ξ) +
-        SmoothForm.wedgeWith B (-gaugeCovariantDeriv β A ξ) b := by
-    refine SmoothBundleForm.ext_eval₂ fun x v w ↦ ?_
-    simp only [SmoothBundleForm.eval₂_apply, Submodule.coe_add, Pi.add_apply,
-      ContinuousAlternatingMap.add_apply, mextDerivₗ_apply, SmoothForm.coe_wedgeWith,
-      SmoothForm.mextDeriv_wedgeWith_apply_one_zero, RoughForm.wedgeWith_apply_zero_right,
-      RoughForm.wedgeWith_apply_one_one, gaugeCovariantExtDeriv_val, Submodule.coe_neg,
-      Pi.neg_apply, ContinuousAlternatingMap.neg_apply, LinearMap.neg_apply,
-      gaugeCovariantDeriv_val, map_add, map_sub, map_neg, add_apply, sub_apply, hBβ,
-      hβ (ξ.val x 0)]
-    linear_combination hB (b.val x ![v]) (mextDeriv ξ.val x ![w]) -
-      hB (b.val x ![w]) (mextDeriv ξ.val x ![v])
-  have hS : SmoothForm.integralTopFormₗ o (mextDerivₗ I 1 (SmoothForm.wedgeWith B b ξ)) = 0 := by
-    rw [SmoothForm.integralTopFormₗ_apply, mextDerivₗ_apply]
-    exact integralTopForm_mextDeriv_eq_zero (n := 1) o
-      ((SmoothForm.wedgeWith B b ξ).isSmoothForm.of_le (by simp)) (isClosed_tsupport _).isCompact
-  rw [hpt, map_add, hS, zero_add, atiyahBottFormWith, LinearMap.compr₂_apply]
+  rw [wedgeWith_gaugeCovariantExtDeriv β B hB hBβ hβ, map_add,
+    SmoothForm.integralTopFormₗ_mextDerivₗ_eq_zero, zero_add, atiyahBottFormWith,
+    LinearMap.compr₂_apply]
 
 /-- **The moment map along a line of connections.** For an `ad`-invariant symmetric bilinear
 form `B` and a skew-symmetric bracket,
@@ -264,7 +252,7 @@ theorem atiyahBottFormWith_neg_gaugeCovariantDeriv_neg_gaugeCovariantDeriv
       SmoothForm.wedgeWith B (gaugeCurvature β A) (SmoothForm.wedgeWith β ξ η) :=
     SmoothBundleForm.ext_eval₂ fun x v w ↦ by
       simp only [SmoothBundleForm.eval₂_apply, Submodule.coe_neg, Pi.neg_apply,
-        ContinuousAlternatingMap.neg_apply, SmoothForm.wedgeWith_apply_zero_right, hBβ,
+        _root_.neg_apply, SmoothForm.wedgeWith_apply_zero_right, hBβ,
         hβ (η.val x 0), map_neg, neg_neg]
       rw [SmoothForm.wedgeWith_apply_zero_right, SmoothForm.wedgeWith_apply_zero_right]
   rw [map_neg, atiyahBottFormWith_neg_gaugeCovariantDeriv β B o hB hBβ hβ,

@@ -211,6 +211,14 @@ theorem gaussianThetaSeries_congr {j : Fin 2} {c c' : ℕ → ℂ}
   simp only [gaussianThetaSeries_def, gaussianTheta_def]
   exact congrArg _ (tsum_congr fun n ↦ by rw [h n])
 
+open scoped ComplexConjugate in
+/-- Conjugating the coefficients conjugates the normalized Gaussian theta series, the weights
+being real. -/
+theorem gaussianThetaSeries_conj (j : Fin 2) (c : ℕ → ℂ) (u : ℝ) :
+    gaussianThetaSeries j (fun n ↦ conj (c n)) u = conj (gaussianThetaSeries j c u) := by
+  simp only [gaussianThetaSeries_def, gaussianTheta_def, map_mul, Complex.conj_tsum,
+    Complex.conj_ofReal]
+
 /-- The Mellin transform of the Gaussian weight of parity `j`. -/
 def gaussianMellin (j : Fin 2) : ℂ → ℂ := mellin fun x ↦ (gaussianMonomial j x : ℂ)
 

@@ -111,7 +111,8 @@ theorem laurentEval_one_laurentQuantumInteger {A : Type*} [Ring A] (r : ℤ) :
 
 /-- The value of `[r]_v` at a unit `q` of a ring satisfies
 `(q - q⁻¹) [r]_q = q^r - q^(-r)`. -/
-theorem sub_inv_mul_laurentEval_laurentQuantumInteger {S : Type*} [Ring S] (u : Sˣ) (r : ℤ) :
+theorem sub_inv_mul_laurentEval_laurentQuantumInteger {S : Type*} [Ring S] [Algebra ℤ S]
+    (u : Sˣ) (r : ℤ) :
     ((u : S) - (u⁻¹ : Sˣ)) * laurentEval u (laurentQuantumInteger r) =
       ((u ^ r : Sˣ) : S) - ((u ^ (-r) : Sˣ) : S) := by
   have h := congrArg (laurentEval (R := ℤ) u) (T_sub_T_neg_mul_laurentQuantumInteger r)
@@ -198,6 +199,30 @@ theorem isGenericQuantumParameter_laurentParameter [FaithfulSMul ℤ[T;T⁻¹] K
     ← map_one (algebraMap ℤ[T;T⁻¹] K), ← LaurentPolynomial.T_zero (R := ℤ)] at h
   exact T_sub_T_ne_zero (R := ℤ) (by omega)
     (sub_eq_zero.mpr (FaithfulSMul.algebraMap_injective _ _ h))
+
+variable {K}
+
+/-- The map `ℤ[v, v⁻¹] → K` is evaluation at the unit `v = laurentParameter K`. -/
+theorem algebraMap_eq_laurentEval_laurentParameter (p : ℤ[T;T⁻¹]) :
+    algebraMap ℤ[T;T⁻¹] K p =
+      laurentEval (Units.mk0 (laurentParameter K) (laurentParameter_ne_zero K)) p :=
+  DFunLike.congr_fun (laurentEval_unique (Units.mk0 (laurentParameter K)
+    (laurentParameter_ne_zero K)) (algebraMap ℤ[T;T⁻¹] K).toIntAlgHom
+    (laurentParameter_def K).symm) p
+
+/-- Every `ℤ[v, v⁻¹]`-subalgebra of a `K`-algebra is stable under multiplication by `v^n`. -/
+theorem laurentParameter_zpow_smul_mem {B : Type*} [Semiring B] [Algebra K B]
+    [Algebra ℤ[T;T⁻¹] B] [IsScalarTower ℤ[T;T⁻¹] K B] {S : Subalgebra ℤ[T;T⁻¹] B} (n : ℤ)
+    {x : B} (hx : x ∈ S) : laurentParameter K ^ n • x ∈ S := by
+  rw [← algebraMap_T_eq_laurentParameter_zpow, algebraMap_smul]
+  exact S.smul_mem hx _
+
+/-- Every `ℤ[v, v⁻¹]`-subalgebra of a `K`-algebra is stable under multiplication by `(v^d)^n`. -/
+theorem laurentParameter_pow_zpow_smul_mem {B : Type*} [Semiring B] [Algebra K B]
+    [Algebra ℤ[T;T⁻¹] B] [IsScalarTower ℤ[T;T⁻¹] K B] {S : Subalgebra ℤ[T;T⁻¹] B} (d : ℕ)
+    (n : ℤ) {x : B} (hx : x ∈ S) : (laurentParameter K ^ d) ^ n • x ∈ S := by
+  rw [← zpow_natCast, ← zpow_mul]
+  exact laurentParameter_zpow_smul_mem _ hx
 
 end Parameter
 

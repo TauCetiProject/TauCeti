@@ -9,9 +9,15 @@ public import TauCeti.AlgebraicGeometry.Cohomology.BaseChange
 public import TauCeti.AlgebraicGeometry.Cohomology.Trivial
 public import TauCeti.AlgebraicGeometry.LineBundle.Endomorphisms
 public import TauCeti.AlgebraicGeometry.LineBundle.Functoriality
-public import TauCeti.AlgebraicGeometry.LineBundle.Hom
+public import TauCeti.AlgebraicGeometry.LineBundle.Hom.Basic
 public import TauCeti.AlgebraicGeometry.Modules.Dual
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
+public import Mathlib.AlgebraicGeometry.Geometrically.Integral
+public import Mathlib.FieldTheory.IsAlgClosed.Basic
+import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
+import TauCeti.AlgebraicGeometry.Fibers.BaseChange
+import TauCeti.AlgebraicGeometry.Fibers.Composition
+import TauCeti.AlgebraicGeometry.ResidueField
 
 /-!
 # Line bundles under extension of the base field
@@ -35,7 +41,14 @@ of the affine real conic `x² + y² = 1` has order two, while its base change to
 whose Picard group is trivial.
 
 This gives the injectivity of `Pic(X)` into the `k`-points of the relative Picard sheaf,
-in particular for curves without rational points.
+in particular for curves without rational points. For a universally closed, quasi-separated
+morphism with geometrically integral fibres, it also shows that a line-bundle class is trivial on
+every residue fibre exactly when it is trivial on every geometric fibre
+(`TauCeti.AlgebraicGeometry.LineBundleClass.fiberwise_trivial_iff_geometrically_fiberwise_trivial`).
+Pointwise, triviality on the fibre over a field-valued point depends only on the image of that
+point (`TauCeti.AlgebraicGeometry.LineBundleClass.pullback_eq_one_iff_pullback_fiberι_eq_one`),
+and fibrewise triviality is compatible with every base change of the morphism
+(`TauCeti.AlgebraicGeometry.LineBundleClass.pullback_fiberι_pullback_eq_one_iff`).
 
 ## References
 
@@ -145,5 +158,64 @@ theorem pullback_injective {T : Scheme.{u}} {fY : Y ⟶ T} {φ : T ⟶ Spec (.of
   exact pullback_injective_of_algebraMap (K := T.residueField t) H' hab
 
 end
+
+section Fiber
+
+variable {X S : Scheme.{u}} (c : LineBundleClass X) (f : X ⟶ S) [UniversallyClosed f]
+  [QuasiSeparated f] [GeometricallyIntegral f]
+
+/-- For a universally closed, quasi-separated morphism with geometrically integral fibres, a
+line-bundle class is trivial on a fibre `Y = X ×_S Spec K` over a field-valued point `b` exactly
+when it is trivial on the residue fibre over the image `t` of `b`: `Y` is the base change of that
+residue fibre along the field extension `K / κ(t)` induced by `b`. -/
+theorem pullback_eq_one_iff_pullback_fiberι_eq_one {K : Type u} [Field K] {Y : Scheme.{u}}
+    {g : Y ⟶ X} {fY : Y ⟶ Spec (.of K)} {b : Spec (.of K) ⟶ S} (H : IsPullback g fY f b) :
+    pullback g c = 1 ↔ pullback (f.fiberι (b (IsLocalRing.closedPoint K))) c = 1 := by
+  let t := b (IsLocalRing.closedPoint K)
+  let p := f.fiberToSpecResidueField t
+  let k : Spec (.of K) ⟶ Spec (S.residueField t) :=
+    Spec.map (S.descResidueField (Scheme.stalkClosedPointTo b))
+  have hk : k ≫ S.fromSpecResidueField t = b :=
+    Scheme.descResidueField_stalkClosedPointTo_fromSpecResidueField K S b
+  -- `Y` is the base change of the residue fibre along `k`, by cancelling the residue-fibre square.
+  have H₂ : IsPullback (f.fiberι t) p f (S.fromSpecResidueField t) :=
+    IsPullback.of_hasPullback f (S.fromSpecResidueField t)
+  rw [← hk] at H
+  have hw : g ≫ f = (fY ≫ k) ≫ S.fromSpecResidueField t := by rw [H.w, Category.assoc]
+  rw [← H₂.lift_fst g (fY ≫ k) hw, ← pullback_comp, ← pullback_one (H₂.lift g (fY ≫ k) hw)]
+  exact (pullback_injective (k := S.residueField t) (H.of_right' H₂)).eq_iff
+
+/-- **Fibrewise triviality is stable under base change.** For a universally closed,
+quasi-separated morphism `f : X ⟶ S` with geometrically integral fibres and a base change
+`X' = X ×_S S'`, the pullback of a line-bundle class to `X'` is trivial on the fibre over `s'`
+exactly when the class is trivial on the fibre of `f` over the image of `s'`. -/
+theorem pullback_fiberι_pullback_eq_one_iff {X' S' : Scheme.{u}} {i : X' ⟶ X} {g : X' ⟶ S'}
+    {h : S' ⟶ S} (H : IsPullback i g f h) (s' : S') :
+    pullback (g.fiberι s') (pullback i c) = 1 ↔ pullback (f.fiberι (h s')) c = 1 := by
+  -- The fibre of `g` over `s'` is the base change of the fibre of `f` over `h s'` along
+  -- `Spec κ(s') ⟶ Spec κ(h s')`, through the fibre comparison map `fiberBaseChangeMap`.
+  rw [pullback_comp, ← H.toCommSq.fiberBaseChangeMap_comp_fiberι s', ← pullback_comp,
+    ← pullback_one (H.toCommSq.fiberBaseChangeMap s'), CommSq.fiberBaseChangeMap_def]
+  exact (pullback_injective (k := S.residueField (h s')) (X := f.fiber (h s'))
+    (isPullback_fiberToSpecResidueField_of_isPullback H s')).eq_iff
+
+end Fiber
+
+/-- For a universally closed, quasi-separated morphism with geometrically integral fibres,
+triviality on the residue fibres is equivalent to triviality on all geometric fibres: pass from a
+residue field to its algebraic closure with `LineBundleClass.pullback_injective`. -/
+theorem fiberwise_trivial_iff_geometrically_fiberwise_trivial {X S : Scheme.{u}}
+    (c : LineBundleClass X) (f : X ⟶ S) [UniversallyClosed f]
+    [QuasiSeparated f] [GeometricallyIntegral f] :
+    (∀ t, pullback (f.fiberι t) c = 1) ↔
+      ∀ (K : Type u) [Field K] [IsAlgClosed K] (b : Spec (.of K) ⟶ S),
+        pullback (Limits.pullback.fst f b) c = 1 := by
+  refine ⟨fun hc _ _ _ b ↦ c.pullback_eq_one_of_fiberwise_trivial f hc b, fun hc t ↦ ?_⟩
+  have h := (c.pullback_eq_one_iff_pullback_fiberι_eq_one f
+    (IsPullback.of_hasPullback f (S.fromSpecAlgebraicClosure t))).mp (hc _ _)
+  -- Stated as a term: `rw` cannot see the closed point as a point of the scheme `Spec`.
+  have hb : S.fromSpecAlgebraicClosure t (IsLocalRing.closedPoint _) = t :=
+    S.fromSpecAlgebraicClosure_apply t _
+  rwa [hb] at h
 
 end TauCeti.AlgebraicGeometry.LineBundleClass

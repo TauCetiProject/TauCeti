@@ -292,14 +292,10 @@ theorem image_rightNormedBracket_sum_map_eq_self {R M : Type*} [Semiring R] [Cha
     [AddCommMonoid M] [Module R M] {wt : ι → M} (hwt : LinearIndependent R wt) (i : ι) :
     (fun p : ι × List ι => rightNormedBracket f p.1 p.2) ''
       {p | ((p.1 :: p.2).map wt).sum = wt i} = {f i} := by
-  ext x
-  simp only [Set.mem_image, Set.mem_ofPred_eq, Prod.exists, Set.mem_singleton_iff]
-  refine ⟨?_, fun hx => ⟨i, [], by simp, by simp [hx]⟩⟩
-  rintro ⟨j, w, hw, rfl⟩
-  have hrep : j :: w = List.replicate 1 i :=
-    hwt.eq_replicate_of_sum_map_eq_nsmul (by rwa [one_nsmul])
-  rw [List.replicate_one, List.cons.injEq] at hrep
-  rw [hrep.1, hrep.2, rightNormedBracket_nil]
+  have hS : {p : ι × List ι | ((p.1 :: p.2).map wt).sum = wt i} = {(i, [])} := by
+    ext ⟨j, w⟩
+    simpa using hwt.sum_map_eq_nsmul_iff (l := j :: w) (i := i) (m := 1)
+  rw [hS, Set.image_singleton, rightNormedBracket_nil]
 
 /-- For a weight family `wt` linearly independent over a characteristic-zero semiring, every
 right-normed bracket of weight `m • wt i` with `m ≥ 2` vanishes. -/
@@ -308,10 +304,10 @@ theorem rightNormedBracket_eq_zero_of_sum_map_eq_nsmul {R M : Type*} [Semiring R
     {i j : ι} {w : List ι} {m : ℕ} (hm : 2 ≤ m)
     (hw : ((j :: w).map wt).sum = m • wt i) :
     rightNormedBracket f j w = 0 := by
-  have hrep : j :: w = List.replicate m i := hwt.eq_replicate_of_sum_map_eq_nsmul hw
+  rw [hwt.sum_map_eq_nsmul_iff] at hw
   obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hm
-  rw [List.replicate_succ, List.cons.injEq] at hrep
-  rw [hrep.1, hrep.2]
+  rw [List.replicate_succ, List.cons.injEq] at hw
+  rw [hw.1, hw.2]
   exact rightNormedBracket_eq_zero_of_forall_mem_eq f (by simp)
     fun l hl => List.eq_of_mem_replicate hl
 

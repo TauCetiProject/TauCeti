@@ -67,7 +67,7 @@ theorem gramForm_map (hL : L.IsPosDef) (b : Basis (Fin n) ℤ L) (e : L ≃ₗ[�
     gramForm hL (b.map e) = PosDefForm.actGL (b.toGL e) (gramForm hL b) := by
   have hmat : (b.toGL e : Matrix (Fin n) (Fin n) ℤ) = b.toMatrix (b.map e) := by
     simp only [Basis.coe_toGL, LinearMap.toMatrix_eq_basisToMatrix, Basis.coe_map,
-      LinearEquiv.coe_coe]
+      LinearEquiv.coe_toLinearMap]
   apply Subtype.ext
   simp only [PosDefForm.coe_actGL, hmat, coe_gramForm, L.gramMatrix_eq_toMatrix,
     ← Int.coe_castRingHom, ← Matrix.transpose_map, ← Matrix.map_mul,

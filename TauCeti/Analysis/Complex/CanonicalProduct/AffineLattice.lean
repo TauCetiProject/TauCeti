@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.FDeriv.Basic
 public import Mathlib.Analysis.Normed.Module.HahnBanach
 public import Mathlib.Analysis.SpecialFunctions.Exp
+public import TauCeti.Analysis.Normed.Module.AffineSpectralLattice
 import Mathlib.Analysis.Calculus.FDeriv.Mul
 import TauCeti.Analysis.Complex.CanonicalProduct.FiniteRank
 import TauCeti.Analysis.LocallyConvex.SeparatingDual
@@ -91,13 +92,14 @@ private theorem finite_image_lattice {ι : Type*} [Fintype ι] (a : E) (b : ι �
 
 /-- **Entire interpolation on an affine lattice.** For a finite complex-linearly independent
 family `b`, a base point `a` and a finite set `A`, some entire function `ν` of order at most `2`
-vanishes at every lattice point `a + ∑ i, m i • b i` (`m : ι → ℤ`) outside `A` and at no point
-of `A`. The points of `A` need not lie on the lattice. -/
+vanishes at every point of the affine lattice `TauCeti.affineSpectralLattice a b` of points
+`a + ∑ i, m i • b i` (`m : ι → ℤ`) outside `A` and at no point of `A`. The points of `A` need
+not lie on the lattice. -/
 theorem LinearIndependent.exists_affine_lattice_interpolation {ι : Type*} [Fintype ι]
     {b : ι → E} (hb : LinearIndependent ℂ b) (a : E) (A : Finset E) :
     ∃ ν : E → ℂ, Differentiable ℂ ν ∧
       (∃ C : ℝ, 0 < C ∧ ∀ z, ‖ν z‖ ≤ Real.exp (C * (1 + ‖z‖) ^ 2)) ∧
-      (∀ m : ι → ℤ, a + ∑ i, (m i : ℂ) • b i ∉ A → ν (a + ∑ i, (m i : ℂ) • b i) = 0) ∧
+      (∀ x ∈ TauCeti.affineSpectralLattice a b, x ∉ A → ν x = 0) ∧
       ∀ z ∈ A, ν z ≠ 0 := by
   classical
   obtain ⟨ℓ, hℓ⟩ := hb.exists_strongDual_apply_sum_smul_eq
@@ -133,19 +135,19 @@ theorem LinearIndependent.exists_affine_lattice_interpolation {ι : Type*} [Fint
     rw [add_mul, Real.exp_add]
     exact mul_le_mul (Finset.norm_prod_le_exp_sum_mul _ fun i _ ↦ hcoord i z)
       (Finset.norm_prod_le_exp_sum_mul F fun q _ ↦ haff q z) (norm_nonneg _) (Real.exp_pos _).le
-  · intro m hm
+  · intro x hx hm
+    obtain ⟨m, rfl⟩ := TauCeti.mem_affineSpectralLattice.1 hx
+    simp only [← Int.cast_smul_eq_zsmul ℂ] at hm ⊢
     by_cases hmV : ∀ i, (m i : ℂ) ∈ V i
     · refine mul_eq_zero_of_right _ (Finset.prod_eq_zero (i := a + ∑ i, (m i : ℂ) • b i) ?_
         (sub_self _))
       rw [Finset.mem_sdiff, Set.Finite.mem_toFinset]
       exact ⟨⟨m, fun i _ ↦ hmV i, rfl⟩, hm⟩
-    · push Not at hmV
-      obtain ⟨i, hi⟩ := hmV
+    · obtain ⟨i, hi⟩ := not_forall.1 hmV
       refine mul_eq_zero_of_left (Finset.prod_eq_zero (Finset.mem_univ i) ((hg0 i _).2 ?_)) _
       rw [← sub_eq_add_neg, ← map_sub, add_sub_cancel_left, hℓ]
       exact ⟨⟨m i, rfl⟩, hi⟩
-  · intro x hx
-    refine mul_ne_zero (Finset.prod_ne_zero_iff.2 fun i _ hzero ↦ ?_)
+  · refine fun x hx ↦ mul_ne_zero (Finset.prod_ne_zero_iff.2 fun i _ hzero ↦ ?_)
       (Finset.prod_ne_zero_iff.2 fun q hq ↦ sub_ne_zero.2 (hL q hq x hx))
     rw [hg0, ← sub_eq_add_neg, ← map_sub] at hzero
     exact hzero.2 (Finset.mem_image_of_mem _ hx)

@@ -56,8 +56,9 @@ theorem spinSixSpecialLinearToIsometryGroup_eq_one_iff
         using LinearMap.congr_fun h x
   rw [hext, (Pi.basisFun K (Fin 4)).exteriorPower_map_eq_id_iff_eq_or_eq_neg_id (by norm_num),
     stdSLRep_apply]
-  simp only [← Matrix.toLin'_apply', ← Matrix.toLin'_one, ← map_neg,
-    Matrix.toLin'.injective.eq_iff]
+  have h1 : Matrix.toLin' (1 : Matrix (Fin 4) (Fin 4) K) = LinearMap.id := by
+    rw [Matrix.toLin'_apply', Matrix.mulVecLin_one]
+  simp only [← Matrix.toLin'_apply', ← h1, ← map_neg, Matrix.toLin'.injective.eq_iff]
 
 /-- Away from characteristic two, the kernel of the exterior-square orthogonal action of
 `SL₄` has exactly two elements. -/

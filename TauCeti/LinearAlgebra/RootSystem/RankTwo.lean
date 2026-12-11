@@ -43,6 +43,8 @@ the Cartan matrix of `A₁ × A₁`, of finite type but not irreducible.
 
 * `TauCeti.DynkinType.valid_and_rank_eq_two_iff`: the valid Dynkin types of rank two are exactly
   `A 2`, `B 2` and `G2`.
+* `Matrix.dynkinType_cases_of_equiv`: a matrix matching a valid rank-two Cartan matrix
+  has Cartan product one, two or three according to its type.
 * `TauCeti.IsFiniteType.existsUnique_dynkinType_of_card_eq_two`: **an indecomposable finite-type
   matrix on two indices has exactly one valid Dynkin type.**
 * `TauCeti.cartanMatrix_ne_zero_of_card_support_eq_two`: the Cartan matrix of a base of an
@@ -144,6 +146,29 @@ theorem mul_apply_mul_apply_eq_of_equiv_fin_two {C : Matrix (Fin 2) (Fin 2) ℤ}
   generalize e y = b
   intro hne
   fin_cases a <;> fin_cases b <;> simp_all [mul_comm]
+
+/-- On two indices, a simultaneous relabelling to a valid Dynkin Cartan matrix identifies the
+type by the product of the two off-diagonal entries. -/
+theorem _root_.Matrix.dynkinType_cases_of_equiv (A : Matrix B B ℤ) {t : DynkinType} (ht : t.Valid)
+    (hB : Nat.card B = 2) (e : B ≃ Fin t.rank)
+    (he : ∀ i j, A i j = t.cartanMatrix (e i) (e j)) {x y : B} (hxy : x ≠ y) :
+    (t = .A 2 ∧ A x y * A y x = 1) ∨ (t = .B 2 ∧ A x y * A y x = 2) ∨
+      (t = .G2 ∧ A x y * A y x = 3) := by
+  have hrank : t.rank = 2 := by rw [← Nat.card_fin t.rank, ← Nat.card_congr e, hB]
+  -- The three explicit Cartan matrices are indexed by `Fin 2`, so after the type split
+  -- the product lemma applies to the given relabelling without an index cast.
+  rcases DynkinType.valid_and_rank_eq_two_iff.mp ⟨ht, hrank⟩ with rfl | rfl | rfl
+  · rw [DynkinType.cartanMatrix_A_two_eq] at he
+    refine Or.inl ⟨rfl, (TauCeti.Matrix.mul_apply_mul_apply_eq_of_equiv_fin_two e he hxy).trans ?_⟩
+    decide
+  · rw [DynkinType.cartanMatrix_B_two_eq] at he
+    refine Or.inr (Or.inl ⟨rfl,
+      (TauCeti.Matrix.mul_apply_mul_apply_eq_of_equiv_fin_two e he hxy).trans ?_⟩)
+    decide
+  · rw [DynkinType.cartanMatrix_G2_eq] at he
+    refine Or.inr (Or.inr ⟨rfl,
+      (TauCeti.Matrix.mul_apply_mul_apply_eq_of_equiv_fin_two e he hxy).trans ?_⟩)
+    decide
 
 end Matrix
 

@@ -12,7 +12,8 @@ public import Mathlib.Algebra.Group.Units.Equiv
 /-!
 # Units in monoids
 
-This file lifts units in the range of a local monoid homomorphism to units of its source.
+This file lifts units in the range of a local monoid homomorphism to units of its source, and
+units whose inverses also lie in the range of an injective monoid homomorphism.
 It also rewrites a strictly negative integer power of a product `a * b` with `a` a unit as an
 inverse monomial with consecutive natural exponents, which lets the negative half of a bilateral
 sum over integer powers be expressed as a sum over natural numbers without requiring a zero in the
@@ -23,8 +24,12 @@ ambient monoid. The nonnegative half is `TauCeti.mul_pow_mul_eq_pow_succ_mul_pow
 
 * `TauCeti.mem_range_iff_exists_units_map_eq`: a unit lies in the range of a local monoid
   homomorphism exactly when it is the image of a unit under `Units.map`.
+* `TauCeti.exists_units_map_eq_of_mem_range`: a unit which lies, together with its inverse, in the
+  range of an injective monoid homomorphism is the image of a unit under `Units.map`.
 * `TauCeti.isUnit_of_isUnit_mul_of_isUnit_mul`: in any monoid, if `y * x` and `x * y` are both
   units, then `x` is a unit.
+* `TauCeti.map_pow_toNat_eq_val_zpow`: a monoid homomorphism sending `r` to a unit `u` sends
+  `r ^ k.toNat` to `u ^ k` for every integer `k ≥ 0`.
 * `Units.mul_mul_inv_eq_iff_eq_of_commute`: for `z` commuting with a unit `u`, the conjugate of
   `a` by `u` equals `z` exactly when `a` does.
 * `Units.map_coeHom_bijective`: `Units.map (Units.coeHom M) : Mˣˣ →* Mˣ` is bijective: it is
@@ -33,6 +38,14 @@ ambient monoid. The nonnegative half is `TauCeti.mul_pow_mul_eq_pow_succ_mul_pow
 * `Units.val_inv_mul_mul_inv_mul_eq_one`: if `(a : M) = z` and `l ^ 2 * z = b`, then
   `(l * a)⁻¹ * l⁻¹ * b = 1`.
 * `Units.smul_mul_inv_smul`: `(c • a) * (c⁻¹ • b) = a * b` for a unit `c`.
+* `Units.val_zpow_smul_val_zpow_smul`: successive scalar actions by integer powers of a unit
+  combine by adding the exponents.
+* `Units.mul_unit_mul_eq_iff_mul_inv_mul_eq`: in a Dedekind-finite monoid, for any unit `K : Mˣ`,
+  `B * K * A = K ↔ A * K⁻¹ * B = K⁻¹`.
+* `Units.val_zpow_eq_pow_toNat`: for a nonnegative integer exponent `a`, `((u ^ a : Mˣ) : M)`
+  equals `(u : M) ^ a.toNat`.
+* `Units.mul_zpow_mul_zpow`: multiplying two elements scaled on the right by integer powers of
+  a unit `x` moves the first power past the middle factor by conjugation.
 * `IsUnit.mul_zpow_neg_natCast_succ_mul`: negative product powers give inverse monomials.
 -/
 
@@ -47,6 +60,16 @@ theorem mem_range_iff_exists_units_map_eq {M N F : Type*} [Monoid M] [Monoid N]
   ⟨fun ⟨a, ha⟩ ↦ ⟨(IsUnit.of_map f a (ha ▸ u.isUnit)).unit, Units.ext (by simp [ha])⟩,
     fun ⟨a, ha⟩ ↦ ⟨a, by simp [← ha]⟩⟩
 
+/-- A unit which lies, together with its inverse, in the range of an injective monoid
+homomorphism comes from a unit of the source. -/
+theorem exists_units_map_eq_of_mem_range {M N F : Type*} [Monoid M] [Monoid N]
+    [FunLike F M N] [MonoidHomClass F M N] {f : F} (hf : Function.Injective f) {u : Nˣ}
+    (hu : (u : N) ∈ Set.range f) (hu' : ((u⁻¹ : Nˣ) : N) ∈ Set.range f) :
+    ∃ a : Mˣ, Units.map (f : M →* N) a = u := by
+  obtain ⟨a, ha⟩ := hu
+  obtain ⟨b, hb⟩ := hu'
+  exact ⟨⟨a, b, hf (by simp [ha, hb]), hf (by simp [ha, hb])⟩, Units.ext (by simpa using ha)⟩
+
 /-- In any monoid, if both `y * x` and `x * y` are units, then `x` is a unit. -/
 theorem isUnit_of_isUnit_mul_of_isUnit_mul {M : Type*} [Monoid M] {x y : M}
     (h₁ : IsUnit (y * x)) (h₂ : IsUnit (x * y)) : IsUnit x := by
@@ -56,9 +79,29 @@ theorem isUnit_of_isUnit_mul_of_isUnit_mul {M : Type*} [Monoid M] {x y : M}
     ⟨⟨y * ↑v⁻¹, by rw [← mul_assoc, ← hv, v.mul_inv]⟩,
      ⟨↑u⁻¹ * y, by rw [mul_assoc, ← hu, u.inv_mul]⟩⟩
 
+/-- A monoid homomorphism sending `r` to the unit `u` sends the natural power `r ^ k.toNat` to the
+integral power `u ^ k`, for every integer `k ≥ 0`. -/
+theorem map_pow_toNat_eq_val_zpow {M N F : Type*} [Monoid M] [Monoid N] [FunLike F M N]
+    [MonoidHomClass F M N] (f : F) {r : M} {u : Nˣ} (h : f r = u) {k : ℤ} (hk : 0 ≤ k) :
+    f (r ^ k.toNat) = ((u ^ k : Nˣ) : N) := by
+  rw [map_pow, h, ← Units.val_pow_eq_pow_val, ← zpow_natCast, Int.toNat_of_nonneg hk]
+
 end TauCeti
 
 namespace Units
+
+/-- A monoid homomorphism maps a unit to another unit when it maps their values. -/
+theorem map_eq_of_val_eq {A B G : Type*} [Monoid A] [Monoid B] [FunLike G A B]
+    [MonoidHomClass G A B] {g : G} {u : Aˣ} {v : Bˣ} (h : g u = v) :
+    Units.map (g : A →* B) u = v :=
+  Units.ext (by simpa only [Units.coe_map, MonoidHom.coe_ofClass] using h)
+
+/-- A monoid homomorphism sending a unit `u` to a unit `v` sends `u ^ k` to `v ^ k`. -/
+theorem map_val_zpow {A B G : Type*} [Monoid A] [Monoid B] [FunLike G A B]
+    [MonoidHomClass G A B] {g : G} {u : Aˣ} {v : Bˣ} (h : g u = v) (k : ℤ) :
+    g ((u ^ k : Aˣ) : A) = ((v ^ k : Bˣ) : B) := by
+  rw [← map_eq_of_val_eq h, ← map_zpow, Units.coe_map, MonoidHom.coe_ofClass]
+
 
 /-- `Units.map (Units.coeHom M) : Mˣˣ →* Mˣ` is bijective, being the inverse of Mathlib's
 `toUnits : Mˣ ≃* Mˣˣ`: the units of the group `Mˣ` are the units of `M`. -/
@@ -93,6 +136,40 @@ theorem smul_mul_inv_smul {M α : Type*} [Monoid M] [Mul α] [MulAction M α]
     [IsScalarTower M α α] [SMulCommClass M α α] (c : Mˣ) (a b : α) :
     (c • a) * (c⁻¹ • b) = a * b := by
   rw [Units.smul_def, Units.smul_def, smul_mul_smul_comm, Units.mul_inv, one_smul]
+
+/-- Successive scalar actions by integer powers of a unit `u` combine by adding the exponents. -/
+theorem val_zpow_smul_val_zpow_smul {M α : Type*} [Monoid M] [MulAction M α]
+    (u : Mˣ) (m n : ℤ) (x : α) :
+    ((u ^ m : Mˣ) : M) • ((u ^ n : Mˣ) : M) • x = ((u ^ (m + n) : Mˣ) : M) • x := by
+  rw [smul_smul, ← Units.val_mul, ← zpow_add]
+
+/-- In a Dedekind-finite monoid, `B * K * A = K` holds if and only if `A * K⁻¹ * B = K⁻¹`,
+for any unit `K : Mˣ`. -/
+theorem mul_unit_mul_eq_iff_mul_inv_mul_eq {M : Type*} [Monoid M] [IsDedekindFiniteMonoid M]
+    (K : Mˣ) {A B : M} : B * (K : M) * A = K ↔ A * (↑K⁻¹ : M) * B = ↑K⁻¹ := by
+  constructor <;> intro h
+  · have h1 : A * (↑K⁻¹ * B * K) = 1 := _root_.mul_eq_one_comm.mp <| by
+      rw [mul_assoc, mul_assoc, ← mul_assoc B, h, Units.inv_mul]
+    calc A * ↑K⁻¹ * B = A * (↑K⁻¹ * B * K) * ↑K⁻¹ := by
+          simp only [mul_assoc, Units.mul_inv, mul_one]
+      _ = ↑K⁻¹ := by rw [h1, one_mul]
+  · have h1 : B * (K * A * ↑K⁻¹) = 1 := _root_.mul_eq_one_comm.mp <| by
+      rw [mul_assoc, mul_assoc, ← mul_assoc A, h, Units.mul_inv]
+    calc B * K * A = B * (K * A * ↑K⁻¹) * K := by simp only [mul_assoc, Units.inv_mul, mul_one]
+      _ = K := by rw [h1, one_mul]
+
+/-- For a nonnegative integer exponent, the coercion of an integer power of a unit equals the
+corresponding natural-number power of its underlying element. -/
+theorem val_zpow_eq_pow_toNat {M : Type*} [Monoid M] (u : Mˣ) {a : ℤ} (ha : 0 ≤ a) :
+    ((u ^ a : Mˣ) : M) = (u : M) ^ a.toNat := by
+  simpa only [← zpow_natCast, Int.toNat_of_nonneg ha] using Units.val_pow_eq_pow_val u a.toNat
+
+/-- Multiplying two elements scaled on the right by integer powers of a unit `x` moves the
+first power past the middle factor by conjugation. -/
+theorem mul_zpow_mul_zpow {M : Type*} [Monoid M] (x : Mˣ) (a b : M) (i j : ℤ) :
+    (a * ↑(x ^ i)) * (b * ↑(x ^ j)) =
+      (a * (↑(x ^ i) * b * ↑(x ^ (-i)))) * ↑(x ^ (i + j)) := by
+  simp only [zpow_add, zpow_neg, Units.val_mul, mul_assoc, Units.inv_mul_cancel_left]
 
 end Units
 
