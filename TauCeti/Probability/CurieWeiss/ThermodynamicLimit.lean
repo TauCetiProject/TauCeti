@@ -35,8 +35,9 @@ the magnetisation are governed on the exponential scale by the mean-field functi
   `I_{β,h}` is at least `s` on `J ∩ [-1, 1]` and `r < s`, then `P(m_N ∈ J) ≤ exp (-r N)` for all
   large `N`, for every set `J`.
 
-Both rest on `TauCeti.CurieWeiss.tendsto_log_sum_exp_neg_energy_div`: the configurations with
-magnetisation in a nonempty such set `J` have total Boltzmann weight `exp (N (sup_J g + o(1)))`,
+The first two results rest on `TauCeti.CurieWeiss.tendsto_log_sum_exp_neg_energy_div`: the
+configurations with magnetisation in a nonempty such set `J` have total Boltzmann weight
+`exp (N (sup_J g + o(1)))`,
 where `g(m) = h m - f_β(m)`. The upper bound counts the `N + 1` levels `m_k = (N - 2 k) / N` of the
 magnetisation, each of weight at most `exp (N g(m_k))`. For the lower bound, a point `m` of the
 interior of `J` is approached by the levels with `⌊(1 - m) / 2 · N⌋₊` spins `-1`, each of weight at
