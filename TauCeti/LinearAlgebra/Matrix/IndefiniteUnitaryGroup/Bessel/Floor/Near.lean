@@ -76,9 +76,9 @@ theorem isFloorNear_iff :
 @[simp]
 theorem isFloorNear_mul_iff (hξ : ξ ∈ partialUnitriangularSubgroup ϱ T j) :
     IsFloorNear K j (ξ * g) ↔ IsFloorNear K j g := by
-  simp only [isFloorNear_iff]
-  exact ⟨fun ⟨η, hη, hK⟩ ↦ ⟨η * ξ, mul_mem hη hξ, by rwa [mul_assoc]⟩, fun ⟨η, hη, hK⟩ ↦
-    ⟨η * ξ⁻¹, mul_mem hη (inv_mem hξ), by rwa [mul_assoc, inv_mul_cancel_left]⟩⟩
+  have h := MulAction.orbit_smul (⟨ξ, hξ⟩ : partialUnitriangularSubgroup ϱ T j) g
+  rw [Subgroup.mk_smul, smul_eq_mul] at h
+  rw [IsFloorNear, h, IsFloorNear]
 
 /-- Nearness for `K` implies nearness for every larger set `K'`. -/
 theorem IsFloorNear.mono (h : IsFloorNear K j g) (hKK' : K ⊆ K') : IsFloorNear K' j g :=
