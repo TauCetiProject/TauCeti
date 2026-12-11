@@ -17,7 +17,8 @@ import TauCeti.RingTheory.RootsOfUnity.Basic
 When the order is divisible by four, the value of the derivative of a cyclotomic polynomial
 at a primitive root of unity can be made real by multiplication by a power of that root.
 This lets one replace a cyclotomic generator of a relative different by a real associate,
-without changing its absolute value at any infinite place.
+without changing its absolute value at any infinite place. In particular such a value is
+associated to its complex conjugate.
 
 See also `New.Parameters.exists_unit_mul_relDifferentGen_real` in `grh-lean`
 (commit `72fead1`, `grh/src/New/Derivatives/Field/PrimeDecomposition.lean`).
@@ -82,5 +83,21 @@ theorem exists_unit_mul_cyclotomic_derivative_real {K : Type*} [Field K] [CharZe
   field_simp
   simp only [one_div]
   linear_combination -i * hrecip
+
+/-- At a primitive `n`-th root `ζ` in the integers of a CM field, if `4 ∣ n`, the value `Φₙ′(ζ)`
+is associated to its complex conjugate. -/
+theorem associated_ringOfIntegersComplexConj_aeval_derivative_cyclotomic {K : Type*} [Field K]
+    [CharZero K] [IsCMField K] [Algebra.IsIntegral ℚ K] {n : ℕ} {ζ : 𝓞 K}
+    (hζ : IsPrimitiveRoot ζ n) (h4 : 4 ∣ n) :
+    Associated (aeval ζ (cyclotomic n ℤ).derivative)
+      (ringOfIntegersComplexConj K (aeval ζ (cyclotomic n ℤ).derivative)) := by
+  obtain ⟨c, -, hc⟩ := hζ.exists_unit_mul_cyclotomic_derivative_real h4
+  set x := aeval ζ (cyclotomic n ℤ).derivative
+  have hx : (ringOfIntegersComplexConj K c : 𝓞 K) * ringOfIntegersComplexConj K x = c * x := by
+    apply RingOfIntegers.coe_injective
+    simpa [x, coe_ringOfIntegersComplexConj, ← aeval_algebraMap_apply] using hc
+  refine (associated_unit_mul_left x (c : 𝓞 K) c.isUnit).symm.trans ?_
+  rw [← hx]
+  exact associated_unit_mul_left _ _ (c.isUnit.map _)
 
 end IsPrimitiveRoot
