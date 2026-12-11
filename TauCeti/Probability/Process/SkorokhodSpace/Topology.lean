@@ -126,9 +126,14 @@ variable [EMetricSpace E]
 
 /-- The extended metric on half-line càdlàg paths given by `j1EDist`.
 This is a non-instance definition for local use, with the J1 topology. -/
-@[instance_reducible] def j1EMetricSpace : EMetricSpace (Cadlag E) where
+@[expose, instance_reducible] def j1EMetricSpace : EMetricSpace (Cadlag E) where
   toPseudoEMetricSpace := j1PseudoEMetricSpace
-  eq_of_edist_eq_zero := j1EDist_eq_zero_iff.1
+  eq_of_edist_eq_zero {x y} h :=
+    j1EDist_eq_zero_iff.1 (by simpa only [edist_j1PseudoEMetricSpace] using h)
+
+/-- The extended metric structure has the J1 extended pseudometric as its underlying structure. -/
+@[simp] theorem j1EMetricSpace_toPseudoEMetricSpace :
+    (j1EMetricSpace (E := E)).toPseudoEMetricSpace = j1PseudoEMetricSpace := (rfl)
 
 /-- The half-line J1 topology is metrizable, without completeness or separability assumptions
 on the state space. A compatible metric can be chosen locally with
