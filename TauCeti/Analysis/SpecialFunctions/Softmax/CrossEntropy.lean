@@ -8,11 +8,11 @@ module
 public import TauCeti.Analysis.SpecialFunctions.Softmax.Basic
 public import TauCeti.Topology.Algebra.Module.Matrix
 import Mathlib.Analysis.Calculus.FDeriv.Mul
-import Mathlib.Analysis.Calculus.LocalExtr.Basic
 import TauCeti.Analysis.Convex.Function.Basic
 import TauCeti.Analysis.Convex.Strong
 import TauCeti.Analysis.SpecialFunctions.Log.SoftMaximum
 import TauCeti.Analysis.SpecialFunctions.Log.SumExp.Convexity
+import TauCeti.Analysis.Variational.FirstVariation
 import TauCeti.Statistics.ExponentialFamily.Basic
 
 /-!
@@ -201,14 +201,13 @@ theorem not_convexOn_crossEntropy [Nontrivial ι] {y : ι → ℝ} (hy : ∑ j, 
 theorem isMinOn_crossEntropy_iff_smul_softmax_eq {y : ι → ℝ} (hy : 0 ≤ ∑ j, y j) (z : ι → ℝ) :
     IsMinOn (crossEntropy y) Set.univ z ↔ (∑ j, y j) • softmax z = y := by
   have hd := hasFDerivAt_crossEntropy y z
-  refine ⟨fun h ↦ ?_, fun h ↦ fun w _ ↦ ?_⟩
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
   · have h0 := DFunLike.congr_fun ((h.isLocalMin Filter.univ_mem).hasFDerivAt_eq_zero hd)
       ((∑ j, y j) • softmax z - y)
-    rw [dotProductCLM_apply, zero_apply, dotProduct_self_eq_zero] at h0
-    exact sub_eq_zero.1 h0
-  · have hle := (convexOn_crossEntropy hy).add_le_of_hasFDerivWithinAt (Set.mem_univ z)
-      (Set.mem_univ w) hd.hasFDerivWithinAt
-    rwa [dotProductCLM_apply, h, sub_self, zero_dotProduct, add_zero] at hle
+    simpa only [dotProductCLM_apply, zero_apply, dotProduct_self_eq_zero, sub_eq_zero] using h0
+  · refine (convexOn_crossEntropy hy).isMinOn_of_hasFDerivWithinAt_of_forall_apply_sub_nonneg
+      (Set.mem_univ z) hd.hasFDerivWithinAt fun w _ ↦ ?_
+    simp [dotProductCLM_apply, h]
 
 /-- **Minimizers of the cross-entropy against a probability vector.** If the label has total
 mass one, a score vector `z` minimizes `crossEntropy y` exactly when `softmax z = y`. -/
@@ -232,6 +231,7 @@ theorem exists_isMinOn_crossEntropy_iff {y : ι → ℝ} (hy : 0 < ∑ j, y j) :
 
 /-- **A one-hot label has no minimizing scores.** With at least two classes, the cross-entropy
 against the indicator of one class has no minimizer. -/
+@[simp]
 theorem not_exists_isMinOn_crossEntropy_single [DecidableEq ι] [Nontrivial ι] (a : ι) :
     ¬ ∃ z, IsMinOn (crossEntropy (Pi.single a 1)) Set.univ z := by
   obtain ⟨b, hba⟩ := exists_ne a
