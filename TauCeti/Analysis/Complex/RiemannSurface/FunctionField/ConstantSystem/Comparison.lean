@@ -8,20 +8,11 @@ module
 public import TauCeti.Analysis.Complex.RiemannSurface.FunctionField.ConstantSystem.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Kronecker
-import all TauCeti.Analysis.Complex.RiemannSurface.FunctionField.ConstantSystem.Basic
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.LinearAlgebra.Eigenspace.Semisimple
-import Mathlib.LinearAlgebra.Eigenspace.Triangularizable
-import Mathlib.LinearAlgebra.Semisimple
-import Mathlib.RingTheory.Nilpotent.Lemmas
-import TauCeti.FieldTheory.Galois.FixedField
-import TauCeti.LinearAlgebra.JordanChevalley.Functoriality
-import TauCeti.LinearAlgebra.JordanChevalley.Prod
-import TauCeti.LinearAlgebra.JordanChevalley.TensorProduct
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unipotent
+import Mathlib.RingTheory.MatrixAlgebra
+import TauCeti.Data.Matrix.Block
 import TauCeti.LinearAlgebra.Matrix.Transpose
-import TauCeti.RingTheory.Nilpotent.Exp.Basic
 
 /-!
 # Compatibility of constant fundamental solutions with matrix operations
@@ -51,37 +42,14 @@ public noncomputable section
 
 open Matrix
 
+open Matrix.GeneralLinearGroup (semisimplePart unipotentPart)
+
 open scoped Kronecker TensorProduct
 
 namespace TauCeti.RiemannSurface.MeromorphicFunction
 
 local notation "𝓜" => MeromorphicFunction ℂˣ
 local notation "ι" => algebraMap ℂ 𝓜
-
-section Bridge
-
-private theorem coe_inv_unipotentFundamental {n : Type*} [Fintype n] [DecidableEq n]
-    (q : ℂˣ) (hq : ‖(q : ℂ)‖ < 1) (C : GL n ℂ) :
-    (((unipotentFundamental q hq C)⁻¹ : GL n 𝓜) : Matrix n n 𝓜) =
-      IsNilpotent.exp (-(Matrix.scalar n (qLogFun q hq) *
-        (IsNilpotent.log (unipotentFactor C : Matrix n n ℂ)).map ι)) := by
-  have hnil := isNilpotent_scalar_mul_log (qLogFun q hq) C
-  have hmul_exp : (unipotentFundamental q hq C : Matrix n n 𝓜) *
-      IsNilpotent.exp (-(Matrix.scalar n (qLogFun q hq) *
-        (IsNilpotent.log (unipotentFactor C : Matrix n n ℂ)).map ι)) = 1 := by
-    rw [coe_unipotentFundamental, ← IsNilpotent.exp_add_of_commute (Commute.neg_right
-      (Commute.refl _)) hnil hnil.neg, add_neg_cancel, IsNilpotent.exp_zero]
-  have hL := congrArg ((((unipotentFundamental q hq C)⁻¹ : GL n 𝓜) : Matrix n n 𝓜) * ·)
-    hmul_exp
-  simpa only [← mul_assoc, ← Units.val_mul, inv_mul_cancel, Units.val_one, one_mul, mul_one]
-    using hL.symm
-
-private lemma dite_eq_of_not {P : Prop} [Decidable P] (hP : ¬ P) {x : 𝓜} (f : ¬ P → 𝓜) :
-    (if h : P then x else f h) = f hP := by
-  split_ifs
-  rfl
-
-end Bridge
 
 /-! ### Direct sum (`fromBlocksGL`) -/
 
@@ -90,55 +58,6 @@ section DirectSum
 variable (q : ℂˣ) (hq : ‖(q : ℂ)‖ < 1)
   {n m : Type*} [Fintype n] [DecidableEq n] [Fintype m] [DecidableEq m]
 include hq
-
-omit hq in
-private theorem fromBlocksGL_jordanFactors (C₁ : GL n ℂ) (C₂ : GL m ℂ) :
-    semisimpleFactor (TauCeti.fromBlocksGL (C₁, C₂)) =
-        TauCeti.fromBlocksGL (semisimpleFactor C₁, semisimpleFactor C₂) ∧
-      unipotentFactor (TauCeti.fromBlocksGL (C₁, C₂)) =
-        TauCeti.fromBlocksGL (unipotentFactor C₁, unipotentFactor C₂) := by
-  let e : (n ⊕ m → ℂ) ≃ₗ[ℂ] (n → ℂ) × (m → ℂ) := LinearEquiv.sumArrowLequivProdArrow n m ℂ ℂ
-  have hprod := LinearMap.GeneralLinearGroup.IsSemisimple.prodMap
-    ((LinearMap.GeneralLinearGroup.isSemisimple_def
-      (Matrix.GeneralLinearGroup.toLin (semisimpleFactor C₁))).mpr <| by
-        rw [Matrix.GeneralLinearGroup.coe_toLin]; exact isSemisimple_semisimpleFactor C₁)
-    ((LinearMap.GeneralLinearGroup.isSemisimple_def
-      (Matrix.GeneralLinearGroup.toLin (semisimpleFactor C₂))).mpr <| by
-        rw [Matrix.GeneralLinearGroup.coe_toLin]; exact isSemisimple_semisimpleFactor C₂)
-  have hcongr : LinearMap.GeneralLinearGroup.congrLinearEquiv e.symm
-      (LinearMap.GeneralLinearGroup.prodMap
-        (Matrix.GeneralLinearGroup.toLin (semisimpleFactor C₁))
-        (Matrix.GeneralLinearGroup.toLin (semisimpleFactor C₂))) =
-      Matrix.GeneralLinearGroup.toLin
-        (TauCeti.fromBlocksGL (semisimpleFactor C₁, semisimpleFactor C₂)) := by
-    apply Units.ext; refine LinearMap.ext fun v ↦ funext fun i ↦ ?_
-    rcases i with i | j <;>
-      simp [e, LinearMap.GeneralLinearGroup.congrLinearEquiv_apply, TauCeti.coe_fromBlocksGL,
-        Matrix.mulVec, dotProduct]
-  have hs' := (LinearMap.GeneralLinearGroup.isSemisimple_congrLinearEquiv_iff e.symm _).mpr hprod
-  rw [← LinearMap.GeneralLinearGroup.congrLinearEquiv_apply, hcongr,
-    LinearMap.GeneralLinearGroup.isSemisimple_def, Matrix.GeneralLinearGroup.coe_toLin] at hs'
-  have hu : IsNilpotent (((TauCeti.fromBlocksGL
-      (unipotentFactor C₁, unipotentFactor C₂) : GL (n ⊕ m) ℂ) :
-        Matrix (n ⊕ m) (n ⊕ m) ℂ) - 1) := by
-    obtain ⟨k₁, hk₁⟩ := isNilpotent_unipotentFactor_sub_one C₁
-    obtain ⟨k₂, hk₂⟩ := isNilpotent_unipotentFactor_sub_one C₂
-    have hsub : ((TauCeti.fromBlocksGL (unipotentFactor C₁, unipotentFactor C₂) : GL (n ⊕ m) ℂ) :
-          Matrix (n ⊕ m) (n ⊕ m) ℂ) - 1 = Matrix.fromBlocks
-          ((unipotentFactor C₁ : Matrix n n ℂ) - 1) 0 0
-          ((unipotentFactor C₂ : Matrix m m ℂ) - 1) := by
-      ext i j; rcases i with i | i <;> rcases j with j | j <;>
-        simp [TauCeti.coe_fromBlocksGL, Matrix.one_apply]
-    refine ⟨k₁ + k₂, ?_⟩
-    rw [hsub, fromBlocks_diagonal_pow, pow_add, hk₁, zero_mul, add_comm k₁ k₂, pow_add, hk₂,
-      zero_mul]
-    ext i j; rcases i with _ | _ <;> rcases j with _ | _ <;> simp
-  have heq := eq_jordanFactors_iff _ _ _ hs' hu
-    ((Commute.prod (commute_semisimpleFactor_unipotentFactor C₁)
-      (commute_semisimpleFactor_unipotentFactor C₂)).map TauCeti.fromBlocksGL)
-    (by rw [← map_mul, Prod.mk_mul_mk, semisimpleFactor_mul_unipotentFactor,
-      semisimpleFactor_mul_unipotentFactor])
-  exact ⟨heq.1.symm, heq.2.symm⟩
 
 /-- Direct-sum compatibility for `semisimpleFundamental`. -/
 theorem semisimpleFundamental_fromBlocksGL (C₁ : GL n ℂ) (C₂ : GL m ℂ) :
@@ -150,56 +69,44 @@ theorem semisimpleFundamental_fromBlocksGL (C₁ : GL n ℂ) (C₂ : GL m ℂ) :
     Matrix.scalarOn_fromBlocks (Module.End.iSup_maxGenEigenspace_eq_top _)
       (Module.End.iSup_maxGenEigenspace_eq_top _)]
 
-omit hq in
-private lemma log_fromBlocks_diag {n m : Type*} [Fintype n] [DecidableEq n]
-    [Fintype m] [DecidableEq m] {A : Matrix n n ℂ} {B : Matrix m m ℂ}
-    (hA : IsNilpotent (A - 1)) (hB : IsNilpotent (B - 1)) :
-    IsNilpotent.log (Matrix.fromBlocks A 0 0 B) =
-      Matrix.fromBlocks (IsNilpotent.log A) 0 0 (IsNilpotent.log B) := by
-  obtain ⟨k₁, hk₁⟩ := hA
-  obtain ⟨k₂, hk₂⟩ := hB
-  have hk₁' : (A - 1) ^ (k₁ + k₂) = 0 := by rw [pow_add, hk₁, zero_mul]
-  have hk₂' : (B - 1) ^ (k₁ + k₂) = 0 := by rw [pow_add, hk₂, mul_zero]
-  have hsub : Matrix.fromBlocks A 0 0 B - 1 = Matrix.fromBlocks (A - 1) 0 0 (B - 1) := by
-    ext i j; rcases i with i | i <;> rcases j with j | j <;> simp [Matrix.one_apply]
-  have hk12 : (Matrix.fromBlocks A 0 0 B - 1) ^ (k₁ + k₂) = 0 := by
-    rw [hsub, fromBlocks_diagonal_pow, hk₁', hk₂']
-    ext i j; rcases i with _ | _ <;> rcases j with _ | _ <;> simp
-  rw [IsNilpotent.log_eq_sum hk12, IsNilpotent.log_eq_sum hk₁', IsNilpotent.log_eq_sum hk₂', hsub]
-  refine Matrix.ext fun i j ↦ ?_
-  rcases i with i | i <;> rcases j with j | j <;> simp [fromBlocks_diagonal_pow, Rat.smul_def]
-
 /-- Direct-sum compatibility for `unipotentFundamental`. -/
 theorem unipotentFundamental_fromBlocksGL (C₁ : GL n ℂ) (C₂ : GL m ℂ) :
     unipotentFundamental q hq (TauCeti.fromBlocksGL (C₁, C₂)) =
       TauCeti.fromBlocksGL (unipotentFundamental q hq C₁, unipotentFundamental q hq C₂) := by
+  -- `Φ R` is the block-diagonal algebra homomorphism `(A, B) ↦ diag(A, B)`; the finite `log` and
+  -- `exp` commute with it, with the two projections, and hence act blockwise.
+  let Φ (R : Type) [Field R] : Matrix n n R × Matrix m m R →ₐ[R] Matrix (n ⊕ m) (n ⊕ m) R :=
+    (AlgHom.fst R _ _).fromBlocks (AlgHom.snd R _ _)
   apply Units.ext
   rw [TauCeti.coe_fromBlocksGL, coe_unipotentFundamental, coe_unipotentFundamental,
-    coe_unipotentFundamental, (fromBlocksGL_jordanFactors C₁ C₂).2, TauCeti.coe_fromBlocksGL,
-    log_fromBlocks_diag (isNilpotent_unipotentFactor_sub_one C₁)
-      (isNilpotent_unipotentFactor_sub_one C₂)]
-  let X₁ := Matrix.scalar n (qLogFun q hq) *
-    (IsNilpotent.log (unipotentFactor C₁ : Matrix n n ℂ)).map ι
-  let X₂ := Matrix.scalar m (qLogFun q hq) *
-    (IsNilpotent.log (unipotentFactor C₂ : Matrix m m ℂ)).map ι
-  obtain ⟨k₁, hk₁⟩ := isNilpotent_scalar_mul_log (qLogFun q hq) C₁
-  obtain ⟨k₂, hk₂⟩ := isNilpotent_scalar_mul_log (qLogFun q hq) C₂
-  have hmul_arg : Matrix.scalar (n ⊕ m) (qLogFun q hq) *
-      (Matrix.fromBlocks (IsNilpotent.log (unipotentFactor C₁ : Matrix n n ℂ)) 0 0
-        (IsNilpotent.log (unipotentFactor C₂ : Matrix m m ℂ))).map ι =
-      Matrix.fromBlocks X₁ 0 0 X₂ := by
-    refine Matrix.ext fun i j ↦ ?_
-    rcases i with i | i <;> rcases j with j | j <;> simp [X₁, X₂, Matrix.scalar_apply]
-  have hk₁' : X₁ ^ (k₁ + k₂) = 0 := by rw [pow_add, hk₁, zero_mul]
-  have hk₂' : X₂ ^ (k₁ + k₂) = 0 := by rw [pow_add, hk₂, mul_zero]
-  have hk12 : (Matrix.fromBlocks X₁ 0 0 X₂) ^ (k₁ + k₂) = 0 := by
-    rw [fromBlocks_diagonal_pow, hk₁', hk₂']
-    ext i j; rcases i with i | i <;> rcases j with j | j <;> simp
-  rw [hmul_arg, IsNilpotent.exp_eq_sum hk12, IsNilpotent.exp_eq_sum hk₁',
-    IsNilpotent.exp_eq_sum hk₂']
-  refine Matrix.ext fun i j ↦ ?_
-  rcases i with i | i <;> rcases j with j | j <;>
-    simp [fromBlocks_diagonal_pow, Rat.smul_def]
+    coe_unipotentFundamental, GeneralLinearGroup.unipotentPart_fromBlocksGL,
+    TauCeti.coe_fromBlocksGL]
+  dsimp only
+  obtain ⟨k₁, hk₁⟩ := GeneralLinearGroup.isNilpotent_unipotentPart_sub_one C₁
+  obtain ⟨k₂, hk₂⟩ := GeneralLinearGroup.isNilpotent_unipotentPart_sub_one C₂
+  obtain ⟨l₁, hl₁⟩ := isNilpotent_scalar_mul_map_log_unipotentPart (qLogFun q hq) C₁
+  obtain ⟨l₂, hl₂⟩ := isNilpotent_scalar_mul_map_log_unipotentPart (qLogFun q hq) C₂
+  set U₁ := (unipotentPart C₁ : Matrix n n ℂ)
+  set U₂ := (unipotentPart C₂ : Matrix m m ℂ)
+  set X₁ := Matrix.scalar n (qLogFun q hq) * (IsNilpotent.log U₁).map ι
+  set X₂ := Matrix.scalar m (qLogFun q hq) * (IsNilpotent.log U₂).map ι
+  have hU : IsNilpotent ((U₁, U₂) - 1) :=
+    ⟨k₁ + k₂, Prod.ext (by simp [pow_add, hk₁]) (by simp [pow_add, hk₂])⟩
+  have hX : IsNilpotent (X₁, X₂) :=
+    ⟨l₁ + l₂, Prod.ext (by simp [pow_add, hl₁]) (by simp [pow_add, hl₂])⟩
+  have hlog : (Matrix.scalar (n ⊕ m) (qLogFun q hq) *
+      (IsNilpotent.log (Φ ℂ (U₁, U₂))).map ι) = Φ 𝓜 (X₁, X₂) := by
+    rw [← IsNilpotent.map_log hU, show IsNilpotent.log (U₁, U₂) =
+      (IsNilpotent.log U₁, IsNilpotent.log U₂) from Prod.ext
+        (IsNilpotent.map_log hU (RingHom.fst _ _)) (IsNilpotent.map_log hU (RingHom.snd _ _))]
+    ext (i | i) (j | j) <;> simp [Φ, X₁, X₂, Matrix.scalar_apply]
+  rw [show Matrix.fromBlocks U₁ 0 0 U₂ = Φ ℂ (U₁, U₂) from
+      (AlgHom.fromBlocks_apply (AlgHom.fst ℂ _ _) (AlgHom.snd ℂ _ _) (U₁, U₂)).symm,
+    hlog,
+    ← IsNilpotent.map_exp hX, show IsNilpotent.exp (X₁, X₂) =
+      (IsNilpotent.exp X₁, IsNilpotent.exp X₂) from Prod.ext
+        (IsNilpotent.map_exp hX (RingHom.fst _ _)) (IsNilpotent.map_exp hX (RingHom.snd _ _))]
+  exact AlgHom.fromBlocks_apply _ _ _
 
 /-- Direct-sum compatibility: `E_{C₁ ⊕ C₂} = E_{C₁} ⊕ E_{C₂}`. -/
 theorem constantFundamental_fromBlocksGL (C₁ : GL n ℂ) (C₂ : GL m ℂ) :
@@ -219,161 +126,62 @@ variable (q : ℂˣ) (hq : ‖(q : ℂ)‖ < 1)
   {n m : Type*} [Fintype n] [DecidableEq n] [Fintype m] [DecidableEq m]
 include hq
 
-private def kroneckerOneLeftRingHom (R : Type*) [CommSemiring R] :
-    Matrix n n R →+* Matrix (n × m) (n × m) R where
-  toFun A := A ⊗ₖ (1 : Matrix m m R)
-  map_one' := Matrix.one_kronecker_one
-  map_mul' A B := by simp [← Matrix.mul_kronecker_mul]
-  map_zero' := by simp
-  map_add' A B := by simp [Matrix.add_kronecker]
-
-private def kroneckerOneRightRingHom (R : Type*) [CommSemiring R] :
-    Matrix m m R →+* Matrix (n × m) (n × m) R where
-  toFun B := (1 : Matrix n n R) ⊗ₖ B
-  map_one' := Matrix.one_kronecker_one
-  map_mul' A B := by simp [← Matrix.mul_kronecker_mul]
-  map_zero' := by simp
-  map_add' A B := by simp [Matrix.kronecker_add]
+omit hq in
+/-- `A ↦ A ⊗ₖ 1`, as the algebra homomorphism `kroneckerAlgEquiv ∘ includeLeft`. -/
+private abbrev kroneckerOneLeft (R : Type*) [CommRing R] :
+    Matrix n n R →ₐ[R] Matrix (n × m) (n × m) R :=
+  (kroneckerAlgEquiv n m R).toAlgHom.comp Algebra.TensorProduct.includeLeft
 
 omit hq in
-private lemma kronecker_isSemisimple (C₁ : GL n ℂ) (C₂ : GL m ℂ) :
-    Module.End.IsSemisimple ((Matrix.GeneralLinearGroup.kroneckerHom
-      (semisimpleFactor C₁, semisimpleFactor C₂) : GL (n × m) ℂ) :
-        Matrix (n × m) (n × m) ℂ).mulVecLin := by
-  let b₁ := Pi.basisFun ℂ n
-  let b₂ := Pi.basisFun ℂ m
-  let b₁₂ := Pi.basisFun ℂ (n × m)
-  let e : (n → ℂ) ⊗[ℂ] (m → ℂ) ≃ₗ[ℂ] (n × m → ℂ) := (b₁.tensorProduct b₂).equiv b₁₂ (Equiv.refl _)
-  have he_inter (A : Matrix n n ℂ) (B : Matrix m m ℂ) :
-      e.toLinearMap ∘ₗ TensorProduct.map A.mulVecLin B.mulVecLin =
-        (A ⊗ₖ B).mulVecLin ∘ₗ e.toLinearMap := by
-    refine (b₁.tensorProduct b₂).ext fun ⟨i, j⟩ ↦ ?_
-    have hA : A *ᵥ b₁ i = ∑ a, A a i • b₁ a := by
-      ext a; simp [b₁, Matrix.mulVec_single, Finset.sum_apply, Pi.single_apply]
-    have hB : B *ᵥ b₂ j = ∑ b, B b j • b₂ b := by
-      ext b; simp [b₂, Matrix.mulVec_single, Finset.sum_apply, Pi.single_apply]
-    rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-      Module.Basis.tensorProduct_apply, TensorProduct.map_tmul, mulVecLin_apply, mulVecLin_apply,
-      hA, hB]
-    simp only [TensorProduct.sum_tmul, TensorProduct.tmul_sum, TensorProduct.smul_tmul,
-      TensorProduct.tmul_smul, map_sum, map_smul, ← Module.Basis.tensorProduct_apply, e,
-      Module.Basis.equiv_apply, Equiv.refl_apply]
-    ext ⟨a, b⟩
-    have hinner : ∀ x, (∑ x₁, if a = x₁ ∧ b = x then A x₁ i else 0) =
-        if b = x then A a i else 0 := fun x ↦ by by_cases hx : b = x <;> simp [hx]
-    simp [b₁₂, Matrix.mulVec_single, Finset.sum_apply, Pi.single_apply, hinner, mul_comm]
-  have hcongr : LinearMap.GeneralLinearGroup.congrLinearEquiv e
-      (LinearMap.GeneralLinearGroup.tensorProduct
-        (Matrix.GeneralLinearGroup.toLin (semisimpleFactor C₁))
-        (Matrix.GeneralLinearGroup.toLin (semisimpleFactor C₂))) =
-      Matrix.GeneralLinearGroup.toLin (Matrix.GeneralLinearGroup.kroneckerHom
-        (semisimpleFactor C₁, semisimpleFactor C₂)) := by
-    apply Units.ext
-    refine LinearMap.ext fun v ↦ ?_
-    simpa [LinearMap.GeneralLinearGroup.congrLinearEquiv_apply,
-      LinearMap.GeneralLinearGroup.coe_tensorProduct, Matrix.GeneralLinearGroup.coe_toLin] using
-      LinearMap.congr_fun (he_inter _ _) (e.symm v)
-  have ht := LinearMap.GeneralLinearGroup.IsSemisimple.tensorProduct
-    ((LinearMap.GeneralLinearGroup.isSemisimple_def
-      (Matrix.GeneralLinearGroup.toLin (semisimpleFactor C₁))).mpr <| by
-        rw [Matrix.GeneralLinearGroup.coe_toLin]; exact isSemisimple_semisimpleFactor C₁)
-    ((LinearMap.GeneralLinearGroup.isSemisimple_def
-      (Matrix.GeneralLinearGroup.toLin (semisimpleFactor C₂))).mpr <| by
-        rw [Matrix.GeneralLinearGroup.coe_toLin]; exact isSemisimple_semisimpleFactor C₂)
-  have hs' := (LinearMap.GeneralLinearGroup.isSemisimple_congrLinearEquiv_iff e _).mpr ht
-  rwa [← LinearMap.GeneralLinearGroup.congrLinearEquiv_apply, hcongr,
-    LinearMap.GeneralLinearGroup.isSemisimple_def, Matrix.GeneralLinearGroup.coe_toLin] at hs'
+/-- `B ↦ 1 ⊗ₖ B`, as the algebra homomorphism `kroneckerAlgEquiv ∘ includeRight`. -/
+private abbrev kroneckerOneRight (R : Type*) [CommRing R] :
+    Matrix m m R →ₐ[R] Matrix (n × m) (n × m) R :=
+  (kroneckerAlgEquiv n m R).toAlgHom.comp Algebra.TensorProduct.includeRight
 
 omit hq in
-private lemma kronecker_jordanFactors (C₁ : GL n ℂ) (C₂ : GL m ℂ) :
-    semisimpleFactor (Matrix.GeneralLinearGroup.kroneckerHom (C₁, C₂)) =
-        Matrix.GeneralLinearGroup.kroneckerHom (semisimpleFactor C₁, semisimpleFactor C₂) ∧
-      unipotentFactor (Matrix.GeneralLinearGroup.kroneckerHom (C₁, C₂)) =
-        Matrix.GeneralLinearGroup.kroneckerHom (unipotentFactor C₁, unipotentFactor C₂) := by
-  have hu : IsNilpotent (((Matrix.GeneralLinearGroup.kroneckerHom
-      (unipotentFactor C₁, unipotentFactor C₂) : GL (n × m) ℂ) :
-        Matrix (n × m) (n × m) ℂ) - 1) := by
-    have hprod : kroneckerOneLeftRingHom (m := m) ℂ (unipotentFactor C₁ : Matrix n n ℂ) *
-        kroneckerOneRightRingHom (n := n) ℂ ((unipotentFactor C₂ : Matrix m m ℂ) - 1) =
-        (unipotentFactor C₁ : Matrix n n ℂ) ⊗ₖ ((unipotentFactor C₂ : Matrix m m ℂ) - 1) := by
-      simp [kroneckerOneLeftRingHom, kroneckerOneRightRingHom, ← Matrix.mul_kronecker_mul]
-    have hsub : ((unipotentFactor C₁ : Matrix n n ℂ) ⊗ₖ (unipotentFactor C₂ : Matrix m m ℂ)) - 1 =
-        kroneckerOneLeftRingHom (m := m) ℂ ((unipotentFactor C₁ : Matrix n n ℂ) - 1) +
-          kroneckerOneLeftRingHom (m := m) ℂ (unipotentFactor C₁ : Matrix n n ℂ) *
-            kroneckerOneRightRingHom (n := n) ℂ ((unipotentFactor C₂ : Matrix m m ℂ) - 1) := by
-      rw [hprod]
-      ext ⟨i₁, i₂⟩ ⟨j₁, j₂⟩
-      simp only [kroneckerOneLeftRingHom, RingHom.coe_mk, MonoidHom.coe_mk, OneHom.coe_mk,
-        Matrix.sub_apply, Matrix.add_apply, Matrix.kroneckerMap_apply, Matrix.one_apply]
-      by_cases h1 : i₁ = j₁ <;> by_cases h2 : i₂ = j₂ <;> simp [h1, h2] <;> ring
-    have hcomm1 : Commute (kroneckerOneLeftRingHom (m := m) ℂ (unipotentFactor C₁ : Matrix n n ℂ))
-        (kroneckerOneRightRingHom (n := n) ℂ ((unipotentFactor C₂ : Matrix m m ℂ) - 1)) := by
-      rw [Commute, SemiconjBy]
-      simp [kroneckerOneLeftRingHom, kroneckerOneRightRingHom, ← Matrix.mul_kronecker_mul]
-    have hcomm2 : Commute
-        (kroneckerOneLeftRingHom (m := m) ℂ ((unipotentFactor C₁ : Matrix n n ℂ) - 1))
-        (kroneckerOneLeftRingHom (m := m) ℂ (unipotentFactor C₁ : Matrix n n ℂ) *
-          kroneckerOneRightRingHom (n := n) ℂ ((unipotentFactor C₂ : Matrix m m ℂ) - 1)) :=
-      Commute.mul_right (((Commute.sub_left (Commute.refl _) (Commute.one_left _))).map _)
-        (by rw [Commute, SemiconjBy]
-            simp [kroneckerOneLeftRingHom, kroneckerOneRightRingHom, ← Matrix.mul_kronecker_mul])
-    obtain ⟨k, hk⟩ :=
-      (isNilpotent_unipotentFactor_sub_one C₂).map (kroneckerOneRightRingHom (n := n) ℂ)
-    rw [Matrix.GeneralLinearGroup.coe_kroneckerHom, hsub]
-    exact hcomm2.isNilpotent_add
-      ((isNilpotent_unipotentFactor_sub_one C₁).map (kroneckerOneLeftRingHom (m := m) ℂ))
-      ⟨k, by rw [hcomm1.mul_pow, hk, mul_zero]⟩
-  have heq := eq_jordanFactors_iff _ _ _ (kronecker_isSemisimple C₁ C₂) hu
-    ((Commute.prod (commute_semisimpleFactor_unipotentFactor C₁)
-      (commute_semisimpleFactor_unipotentFactor C₂)).map Matrix.GeneralLinearGroup.kroneckerHom)
-    (by rw [← map_mul, Prod.mk_mul_mk, semisimpleFactor_mul_unipotentFactor,
-      semisimpleFactor_mul_unipotentFactor])
-  exact ⟨heq.1.symm, heq.2.symm⟩
+private lemma kroneckerOneLeft_apply {R : Type*} [CommRing R] (A : Matrix n n R) :
+    kroneckerOneLeft (m := m) R A = A ⊗ₖ 1 := by
+  simp [kroneckerOneLeft]
+
+omit hq in
+private lemma kroneckerOneRight_apply {R : Type*} [CommRing R] (B : Matrix m m R) :
+    kroneckerOneRight (n := n) R B = 1 ⊗ₖ B := by
+  simp [kroneckerOneRight]
+
+omit hq in
+private lemma commute_kroneckerOneLeft_kroneckerOneRight {R : Type*} [CommRing R]
+    (A : Matrix n n R) (B : Matrix m m R) :
+    Commute (kroneckerOneLeft (m := m) R A) (kroneckerOneRight (n := n) R B) := by
+  rw [Commute, SemiconjBy, kroneckerOneLeft_apply, kroneckerOneRight_apply,
+    ← mul_kronecker_mul, ← mul_kronecker_mul, mul_one, one_mul, mul_one, one_mul]
 
 omit hq in
 private lemma log_kronecker_map (C₁ : GL n ℂ) (C₂ : GL m ℂ) :
-    (IsNilpotent.log ((unipotentFactor C₁ : Matrix n n ℂ) ⊗ₖ
-        (unipotentFactor C₂ : Matrix m m ℂ))).map ι =
-      kroneckerOneLeftRingHom (m := m) 𝓜
-          ((IsNilpotent.log (unipotentFactor C₁ : Matrix n n ℂ)).map ι) +
-        kroneckerOneRightRingHom (n := n) 𝓜
-          ((IsNilpotent.log (unipotentFactor C₂ : Matrix m m ℂ)).map ι) := by
-  have hcomm_mat : Commute
-      (kroneckerOneLeftRingHom (m := m) ℂ (unipotentFactor C₁ : Matrix n n ℂ))
-      (kroneckerOneRightRingHom (n := n) ℂ (unipotentFactor C₂ : Matrix m m ℂ)) := by
-    rw [Commute, SemiconjBy]
-    simp [kroneckerOneLeftRingHom, kroneckerOneRightRingHom, ← Matrix.mul_kronecker_mul]
-  have hmul : (unipotentFactor C₁ : Matrix n n ℂ) ⊗ₖ (unipotentFactor C₂ : Matrix m m ℂ) =
-      kroneckerOneLeftRingHom (m := m) ℂ (unipotentFactor C₁ : Matrix n n ℂ) *
-        kroneckerOneRightRingHom (n := n) ℂ (unipotentFactor C₂ : Matrix m m ℂ) := by
-    simp [kroneckerOneLeftRingHom, kroneckerOneRightRingHom, ← Matrix.mul_kronecker_mul]
+    (IsNilpotent.log ((unipotentPart C₁ : Matrix n n ℂ) ⊗ₖ
+        (unipotentPart C₂ : Matrix m m ℂ))).map ι =
+      kroneckerOneLeft (m := m) 𝓜 ((IsNilpotent.log (unipotentPart C₁ : Matrix n n ℂ)).map ι) +
+        kroneckerOneRight (n := n) 𝓜
+          ((IsNilpotent.log (unipotentPart C₂ : Matrix m m ℂ)).map ι) := by
+  have hmul : (unipotentPart C₁ : Matrix n n ℂ) ⊗ₖ (unipotentPart C₂ : Matrix m m ℂ) =
+      kroneckerOneLeft (m := m) ℂ (unipotentPart C₁ : Matrix n n ℂ) *
+        kroneckerOneRight (n := n) ℂ (unipotentPart C₂ : Matrix m m ℂ) := by
+    rw [kroneckerOneLeft_apply, kroneckerOneRight_apply, ← mul_kronecker_mul, mul_one, one_mul]
+  have hU₁ := GeneralLinearGroup.isNilpotent_unipotentPart_sub_one C₁
+  have hU₂ := GeneralLinearGroup.isNilpotent_unipotentPart_sub_one C₂
   have hn1 : IsNilpotent
-      (kroneckerOneLeftRingHom (m := m) ℂ (unipotentFactor C₁ : Matrix n n ℂ) - 1) := by
-    rw [← map_one (kroneckerOneLeftRingHom (m := m) ℂ), ← map_sub]
-    exact (isNilpotent_unipotentFactor_sub_one C₁).map _
+      (kroneckerOneLeft (m := m) ℂ (unipotentPart C₁ : Matrix n n ℂ) - 1) := by
+    rw [← map_one (kroneckerOneLeft (m := m) ℂ), ← map_sub]
+    exact hU₁.map _
   have hn2 : IsNilpotent
-      (kroneckerOneRightRingHom (n := n) ℂ (unipotentFactor C₂ : Matrix m m ℂ) - 1) := by
-    rw [← map_one (kroneckerOneRightRingHom (n := n) ℂ), ← map_sub]
-    exact (isNilpotent_unipotentFactor_sub_one C₂).map _
-  rw [hmul, IsNilpotent.log_mul_of_commute hcomm_mat hn1 hn2,
-    ← IsNilpotent.map_log (isNilpotent_unipotentFactor_sub_one C₁)
-      (kroneckerOneLeftRingHom (m := m) ℂ),
-    ← IsNilpotent.map_log (isNilpotent_unipotentFactor_sub_one C₂)
-      (kroneckerOneRightRingHom (n := n) ℂ)]
+      (kroneckerOneRight (n := n) ℂ (unipotentPart C₂ : Matrix m m ℂ) - 1) := by
+    rw [← map_one (kroneckerOneRight (n := n) ℂ), ← map_sub]
+    exact hU₂.map _
+  rw [hmul, IsNilpotent.log_mul_of_commute (commute_kroneckerOneLeft_kroneckerOneRight _ _) hn1 hn2,
+    ← IsNilpotent.map_log hU₁ (kroneckerOneLeft (m := m) ℂ),
+    ← IsNilpotent.map_log hU₂ (kroneckerOneRight (n := n) ℂ)]
   refine Matrix.ext fun ⟨i₁, i₂⟩ ⟨j₁, j₂⟩ ↦ ?_
   by_cases h1 : i₁ = j₁ <;> by_cases h2 : i₂ = j₂ <;>
-    simp [kroneckerOneLeftRingHom, kroneckerOneRightRingHom, h1, h2]
-
-omit hq in
-private lemma isNilpotent_scalar_mul_hom {k : Type*} [Fintype k] [DecidableEq k]
-    (r : 𝓜) {L : Matrix k k ℂ} (hL : IsNilpotent L)
-    (f : Matrix k k 𝓜 →+* Matrix (n × m) (n × m) 𝓜) :
-    IsNilpotent (Matrix.scalar (n × m) r * f (L.map ι)) := by
-  obtain ⟨d, hd⟩ := (hL.map (algebraMap ℂ 𝓜).mapMatrix).map f
-  refine ⟨d, ?_⟩
-  rw [(Matrix.scalar_commute r (fun _ ↦ Commute.all _ _) _).mul_pow]
-  simpa [RingHom.mapMatrix_apply] using
-    congrArg (fun M : Matrix (n × m) (n × m) 𝓜 ↦ Matrix.scalar (n × m) r ^ d * M) hd
+    simp [kroneckerOneLeft_apply, kroneckerOneRight_apply, h1, h2]
 
 /-- The unipotent factor of a tensor product equals the Kronecker product of the unipotent
 factors. -/
@@ -383,38 +191,29 @@ theorem unipotentFundamental_kroneckerHom (C₁ : GL n ℂ) (C₂ : GL m ℂ) :
         (unipotentFundamental q hq C₁, unipotentFundamental q hq C₂) := by
   apply Units.ext
   rw [Matrix.GeneralLinearGroup.coe_kroneckerHom, coe_unipotentFundamental,
-    coe_unipotentFundamental, coe_unipotentFundamental, (kronecker_jordanFactors C₁ C₂).2,
-    Matrix.GeneralLinearGroup.coe_kroneckerHom, log_kronecker_map C₁ C₂]
-  let L₁ := (IsNilpotent.log (unipotentFactor C₁ : Matrix n n ℂ)).map ι
-  let L₂ := (IsNilpotent.log (unipotentFactor C₂ : Matrix m m ℂ)).map ι
-  let A₁ := Matrix.scalar (n × m) (qLogFun q hq) * kroneckerOneLeftRingHom (m := m) 𝓜 L₁
-  let A₂ := Matrix.scalar (n × m) (qLogFun q hq) * kroneckerOneRightRingHom (n := n) 𝓜 L₂
-  have hcomm_lr : Commute (kroneckerOneLeftRingHom (m := m) 𝓜 L₁)
-      (kroneckerOneRightRingHom (n := n) 𝓜 L₂) := by
-    rw [Commute, SemiconjBy]
-    simp [kroneckerOneLeftRingHom, kroneckerOneRightRingHom, ← Matrix.mul_kronecker_mul]
+    coe_unipotentFundamental, coe_unipotentFundamental,
+    GeneralLinearGroup.unipotentPart_kroneckerHom, Matrix.GeneralLinearGroup.coe_kroneckerHom,
+    log_kronecker_map C₁ C₂, mul_add]
+  set L₁ := (IsNilpotent.log (unipotentPart C₁ : Matrix n n ℂ)).map ι
+  set L₂ := (IsNilpotent.log (unipotentPart C₂ : Matrix m m ℂ)).map ι
+  set A₁ := Matrix.scalar (n × m) (qLogFun q hq) * kroneckerOneLeft (m := m) 𝓜 L₁ with hA₁
+  set A₂ := Matrix.scalar (n × m) (qLogFun q hq) * kroneckerOneRight (n := n) 𝓜 L₂ with hA₂
   have hcomm_L : Commute A₁ A₂ := Commute.mul_left
     (Commute.mul_right (Commute.refl _) (Matrix.scalar_commute _ (fun _ ↦ Commute.all _ _) _))
-    ((Matrix.scalar_commute _ (fun _ ↦ Commute.all _ _) _).symm.mul_right hcomm_lr)
-  have h1 : IsNilpotent.exp A₁ = kroneckerOneLeftRingHom (m := m) 𝓜
-      (IsNilpotent.exp (Matrix.scalar n (qLogFun q hq) * L₁)) := by
-    rw [show A₁ = kroneckerOneLeftRingHom (m := m) 𝓜 (Matrix.scalar n (qLogFun q hq) * L₁) by
-      refine Matrix.ext fun ⟨i₁, i₂⟩ ⟨j₁, j₂⟩ ↦ ?_
-      simp [A₁, kroneckerOneLeftRingHom, Matrix.scalar_apply, mul_assoc],
-      ← IsNilpotent.map_exp (isNilpotent_scalar_mul_log (qLogFun q hq) C₁) _]
-  have h2 : IsNilpotent.exp A₂ = kroneckerOneRightRingHom (n := n) 𝓜
-      (IsNilpotent.exp (Matrix.scalar m (qLogFun q hq) * L₂)) := by
-    rw [show A₂ = kroneckerOneRightRingHom (n := n) 𝓜 (Matrix.scalar m (qLogFun q hq) * L₂) by
-      refine Matrix.ext fun ⟨i₁, i₂⟩ ⟨j₁, j₂⟩ ↦ ?_
-      simp [A₂, kroneckerOneRightRingHom, Matrix.scalar_apply, mul_left_comm],
-      ← IsNilpotent.map_exp (isNilpotent_scalar_mul_log (qLogFun q hq) C₂) _]
-  rw [mul_add]; change IsNilpotent.exp (A₁ + A₂) = _
-  rw [IsNilpotent.exp_add_of_commute hcomm_L
-    (isNilpotent_scalar_mul_hom (qLogFun q hq)
-      (IsNilpotent.isNilpotent_log (isNilpotent_unipotentFactor_sub_one C₁)) _)
-    (isNilpotent_scalar_mul_hom (qLogFun q hq)
-      (IsNilpotent.isNilpotent_log (isNilpotent_unipotentFactor_sub_one C₂)) _), h1, h2]
-  simp [L₁, L₂, kroneckerOneLeftRingHom, kroneckerOneRightRingHom, ← Matrix.mul_kronecker_mul]
+    ((Matrix.scalar_commute _ (fun _ ↦ Commute.all _ _) _).symm.mul_right
+      (commute_kroneckerOneLeft_kroneckerOneRight L₁ L₂))
+  have h1 : A₁ = kroneckerOneLeft (m := m) 𝓜 (Matrix.scalar n (qLogFun q hq) * L₁) := by
+    refine Matrix.ext fun ⟨i₁, i₂⟩ ⟨j₁, j₂⟩ ↦ ?_
+    simp [hA₁, kroneckerOneLeft_apply, Matrix.scalar_apply, mul_assoc]
+  have h2 : A₂ = kroneckerOneRight (n := n) 𝓜 (Matrix.scalar m (qLogFun q hq) * L₂) := by
+    refine Matrix.ext fun ⟨i₁, i₂⟩ ⟨j₁, j₂⟩ ↦ ?_
+    simp [hA₂, kroneckerOneRight_apply, Matrix.scalar_apply, mul_left_comm]
+  have hX₁ := isNilpotent_scalar_mul_map_log_unipotentPart (qLogFun q hq) C₁
+  have hX₂ := isNilpotent_scalar_mul_map_log_unipotentPart (qLogFun q hq) C₂
+  rw [IsNilpotent.exp_add_of_commute hcomm_L (by rw [h1]; exact hX₁.map _)
+      (by rw [h2]; exact hX₂.map _), h1, h2, ← IsNilpotent.map_exp hX₁,
+    ← IsNilpotent.map_exp hX₂, kroneckerOneLeft_apply, kroneckerOneRight_apply,
+    ← mul_kronecker_mul, mul_one, one_mul]
 
 /-- The elliptic comparison factor `E_{C₁ ⊗ C₂}⁻¹ (E_{C₁} ⊗ E_{C₂})`. -/
 def constantFundamentalTensorFactor (C₁ : GL n ℂ) (C₂ : GL m ℂ) : GL (n × m) 𝓜 :=
@@ -462,43 +261,40 @@ theorem constantFundamentalTensorFactor_mulVec (C₁ : GL n ℂ) (C₂ : GL m �
         (fun p ↦ ι (v p.1 * w p.2)) =
       qCharEllipticFactorFun q hq (Units.mk0 μ hμ) (Units.mk0 ν hν) •
         (fun p ↦ ι (v p.1 * w p.2)) := by
-  have hv_eig : (semisimpleFactor C₁ : Matrix n n ℂ) *ᵥ v = μ • v := by
-    rwa [← maxGenEigenspace_semisimpleFactor_eq,
-      (isSemisimple_semisimpleFactor C₁).isFinitelySemisimple.maxGenEigenspace_eq_eigenspace,
-      Module.End.mem_eigenspace_iff] at hv
-  have hw_eig : (semisimpleFactor C₂ : Matrix m m ℂ) *ᵥ w = ν • w := by
-    rwa [← maxGenEigenspace_semisimpleFactor_eq,
-      (isSemisimple_semisimpleFactor C₂).isFinitelySemisimple.maxGenEigenspace_eq_eigenspace,
-      Module.End.mem_eigenspace_iff] at hw
   have h12 : (Matrix.GeneralLinearGroup.kroneckerHom
       (semisimpleFundamental q hq C₁, semisimpleFundamental q hq C₂) :
         Matrix (n × m) (n × m) 𝓜) *ᵥ (fun p ↦ ι (v p.1 * w p.2)) =
       (qCharFun q hq (Units.mk0 μ hμ) * qCharFun q hq (Units.mk0 ν hν)) •
         (fun p ↦ ι (v p.1 * w p.2)) := by
     rw [Matrix.GeneralLinearGroup.coe_kroneckerHom, coe_semisimpleFundamental,
-      coe_semisimpleFundamental, ← scalarOn_semisimpleFactor_eq C₁ _,
-      ← scalarOn_semisimpleFactor_eq C₂ _]
+      coe_semisimpleFundamental]
     have hkron := Matrix.kronecker_scalarOn_mulVec (Module.End.iSup_maxGenEigenspace_eq_top _)
       (Module.End.iSup_maxGenEigenspace_eq_top _)
       (fun α ↦ if h : α = 0 then 1 else qCharFun q hq (Units.mk0 α h))
-      (fun α ↦ if h : α = 0 then 1 else qCharFun q hq (Units.mk0 α h)) hv_eig hw_eig
-    rw [dite_eq_of_not hμ, dite_eq_of_not hν] at hkron
-    exact hkron
+      (fun α ↦ if h : α = 0 then 1 else qCharFun q hq (Units.mk0 α h)) hv hw
+    rwa [dite_eq_right hμ, dite_eq_right hν] at hkron
+  have hv_eig : (semisimplePart C₁ : Matrix n n ℂ) *ᵥ v = μ • v := by
+    rwa [← GeneralLinearGroup.maxGenEigenspace_semisimplePart,
+      (GeneralLinearGroup.isSemisimple_semisimplePart C₁).isFinitelySemisimple
+        |>.maxGenEigenspace_eq_eigenspace, Module.End.mem_eigenspace_iff] at hv
+  have hw_eig : (semisimplePart C₂ : Matrix m m ℂ) *ᵥ w = ν • w := by
+    rwa [← GeneralLinearGroup.maxGenEigenspace_semisimplePart,
+      (GeneralLinearGroup.isSemisimple_semisimplePart C₂).isFinitelySemisimple
+        |>.maxGenEigenspace_eq_eigenspace, Module.End.mem_eigenspace_iff] at hw
   have h_inv_eig : (((semisimpleFundamental q hq
       (Matrix.GeneralLinearGroup.kroneckerHom (C₁, C₂)))⁻¹ : GL (n × m) 𝓜) :
         Matrix (n × m) (n × m) 𝓜) *ᵥ (fun p ↦ ι (v p.1 * w p.2)) =
       (qCharFun q hq (Units.mk0 μ hμ * Units.mk0 ν hν))⁻¹ •
         (fun p ↦ ι (v p.1 * w p.2)) := by
-    rw [coe_inv_semisimpleFundamental, ← scalarOn_semisimpleFactor_eq,
-      (kronecker_jordanFactors C₁ C₂).1, Matrix.GeneralLinearGroup.coe_kroneckerHom]
+    rw [coe_inv_semisimpleFundamental, ← Matrix.scalarOn_semisimplePart,
+      GeneralLinearGroup.semisimplePart_kroneckerHom, Matrix.GeneralLinearGroup.coe_kroneckerHom]
     have hkron := Matrix.scalarOn_kronecker_mulVec
-      (A := (semisimpleFactor C₁ : Matrix n n ℂ)) (B := (semisimpleFactor C₂ : Matrix m m ℂ))
+      (A := (semisimplePart C₁ : Matrix n n ℂ)) (B := (semisimplePart C₂ : Matrix m m ℂ))
       (Module.End.iSup_maxGenEigenspace_eq_top _)
       (fun α ↦ if h : α = 0 then 1 else (qCharFun q hq (Units.mk0 α h))⁻¹) hv_eig hw_eig
     have hmn : μ * ν ≠ 0 := mul_ne_zero hμ hν
-    rw [dite_eq_of_not hmn,
+    rwa [dite_eq_right hmn,
       show Units.mk0 (μ * ν) hmn = Units.mk0 μ hμ * Units.mk0 ν hν by ext; simp] at hkron
-    exact hkron
   rw [constantFundamentalTensorFactor_eq_semisimple, Units.val_mul, ← Matrix.mulVec_mulVec, h12,
     Matrix.mulVec_smul, h_inv_eig, smul_smul, ← div_eq_mul_inv, ← qCharEllipticFactorFun_def]
 
@@ -507,26 +303,10 @@ theorem map_rescale_constantFundamentalTensorFactor (C₁ : GL n ℂ) (C₂ : GL
     Matrix.GeneralLinearGroup.map (rescale q).toRingHom
         (constantFundamentalTensorFactor q hq C₁ C₂) =
       constantFundamentalTensorFactor q hq C₁ C₂ := by
-  have hkron_rescale : ∀ g : GL n 𝓜 × GL m 𝓜,
-      Matrix.GeneralLinearGroup.map (rescale q).toRingHom
-          (Matrix.GeneralLinearGroup.kroneckerHom g) =
-        Matrix.GeneralLinearGroup.kroneckerHom
-          (Matrix.GeneralLinearGroup.map (rescale q).toRingHom g.1,
-            Matrix.GeneralLinearGroup.map (rescale q).toRingHom g.2) := by
-    intro g
-    apply Units.ext
-    ext ⟨i₁, i₂⟩ ⟨j₁, j₂⟩
-    simp [Matrix.GeneralLinearGroup.map_apply]
-  have hkron_const : Matrix.GeneralLinearGroup.map ι
-      (Matrix.GeneralLinearGroup.kroneckerHom (C₁, C₂)) =
-      Matrix.GeneralLinearGroup.kroneckerHom
-        (Matrix.GeneralLinearGroup.map ι C₁, Matrix.GeneralLinearGroup.map ι C₂) := by
-    apply Units.ext
-    ext ⟨i₁, i₂⟩ ⟨j₁, j₂⟩
-    simp [Matrix.GeneralLinearGroup.map_apply]
   rw [constantFundamentalTensorFactor, map_mul, map_inv, map_rescale_constantFundamental,
-    hkron_rescale, map_rescale_constantFundamental, map_rescale_constantFundamental,
-    ← Prod.mk_mul_mk, Matrix.GeneralLinearGroup.kroneckerHom.map_mul, ← hkron_const,
+    Matrix.GeneralLinearGroup.map_kroneckerHom (rescale q).toRingHom,
+    map_rescale_constantFundamental, map_rescale_constantFundamental, ← Prod.mk_mul_mk,
+    Matrix.GeneralLinearGroup.kroneckerHom.map_mul, ← Matrix.GeneralLinearGroup.map_kroneckerHom,
     _root_.mul_inv_rev, mul_assoc, ← mul_assoc _ (Matrix.GeneralLinearGroup.map ι _),
     inv_mul_cancel, one_mul]
 
@@ -548,96 +328,39 @@ section Dual
 variable (q : ℂˣ) (hq : ‖(q : ℂ)‖ < 1) {n : Type*} [Fintype n] [DecidableEq n]
 include hq
 
-omit hq in
-private lemma mulVecLin_aeval {n : Type*} [Fintype n] [DecidableEq n]
-    (M : Matrix n n ℂ) (p : Polynomial ℂ) :
-    (Polynomial.aeval M p).mulVecLin = Polynomial.aeval M.mulVecLin p := by
-  rw [← Matrix.toLin'_apply', ← Matrix.toLin'_apply']
-  exact (Polynomial.aeval_algHom_apply Matrix.toLinAlgEquiv' M p).symm
-
-omit hq in
-private lemma isNilpotent_inv_unipotentFactor_sub_one (C : GL n ℂ) :
-    IsNilpotent ((((unipotentFactor C)⁻¹ : GL n ℂ) : Matrix n n ℂ) - 1) := by
-  rw [← LinearMap.GeneralLinearGroup.isUnipotent_toLin_iff, map_inv, unipotentFactor,
-    MulEquiv.apply_symm_apply]
-  exact (LinearMap.GeneralLinearGroup.isUnipotent_unipotentPart _).inv
-
-omit hq in
-private lemma inverseTranspose_jordanFactors (C : GL n ℂ) :
-    semisimpleFactor (Matrix.GeneralLinearGroup.inverseTranspose C) =
-        Matrix.GeneralLinearGroup.inverseTranspose (semisimpleFactor C) ∧
-      unipotentFactor (Matrix.GeneralLinearGroup.inverseTranspose C) =
-        Matrix.GeneralLinearGroup.inverseTranspose (unipotentFactor C) := by
-  have hss : Module.End.IsSemisimple ((Matrix.GeneralLinearGroup.inverseTranspose
-      (semisimpleFactor C) : GL n ℂ) : Matrix n n ℂ).mulVecLin := by
-    have hs_inv : LinearMap.GeneralLinearGroup.IsSemisimple
-        (Matrix.GeneralLinearGroup.toLin (semisimpleFactor C)⁻¹) := by
-      rw [map_inv]
-      exact ((LinearMap.GeneralLinearGroup.isSemisimple_def _).mpr <| by
-        rw [Matrix.GeneralLinearGroup.coe_toLin]; exact isSemisimple_semisimpleFactor C).inv
-    rw [LinearMap.GeneralLinearGroup.isSemisimple_def,
-      Matrix.GeneralLinearGroup.coe_toLin] at hs_inv
-    let p := minpoly ℂ (((semisimpleFactor C)⁻¹ : GL n ℂ) : Matrix n n ℂ).mulVecLin
-    have haeval : Polynomial.aeval (((semisimpleFactor C)⁻¹ : GL n ℂ) : Matrix n n ℂ) p = 0 := by
-      have h : (Polynomial.aeval (((semisimpleFactor C)⁻¹ : GL n ℂ) : Matrix n n ℂ) p).mulVecLin =
-          0 := by rw [mulVecLin_aeval]; exact minpoly.aeval ℂ _
-      ext i j; simpa [Matrix.mulVec_single] using congrFun (LinearMap.congr_fun h (Pi.single j 1)) i
-    refine Module.End.isSemisimple_of_squarefree_aeval_eq_zero hs_inv.minpoly_squarefree ?_
-    rw [Matrix.GeneralLinearGroup.coe_inverseTranspose, ← mulVecLin_aeval, Matrix.aeval_transpose,
-      haeval, Matrix.transpose_zero]; simp
-  obtain ⟨k, hk⟩ := isNilpotent_inv_unipotentFactor_sub_one C
-  have hu : IsNilpotent (((Matrix.GeneralLinearGroup.inverseTranspose
-      (unipotentFactor C) : GL n ℂ) : Matrix n n ℂ) - 1) := ⟨k, by
-    rw [Matrix.GeneralLinearGroup.coe_inverseTranspose, ← Matrix.transpose_one,
-      ← Matrix.transpose_sub, ← Matrix.transpose_pow, hk, Matrix.transpose_zero]⟩
-  have heq := eq_jordanFactors_iff _ _ _ hss hu
-    ((commute_semisimpleFactor_unipotentFactor C).map Matrix.GeneralLinearGroup.inverseTranspose)
-    (by rw [← map_mul, semisimpleFactor_mul_unipotentFactor])
-  exact ⟨heq.1.symm, heq.2.symm⟩
-
-omit hq in
-private lemma log_transpose {n : Type*} [Fintype n] [DecidableEq n]
-    (A : Matrix n n ℂ) (hA : IsNilpotent (A - 1)) :
-    IsNilpotent.log Aᵀ = (IsNilpotent.log A)ᵀ := by
-  obtain ⟨k, hk⟩ := hA
-  have hA1 : Aᵀ - 1 = (A - 1)ᵀ := by rw [Matrix.transpose_sub, Matrix.transpose_one]
-  have hpowT (x : ℕ) : (Aᵀ - 1) ^ x = ((A - 1) ^ x)ᵀ := by rw [hA1, ← Matrix.transpose_pow]
-  have hkT : (Aᵀ - 1) ^ k = 0 := by rw [hpowT, hk, Matrix.transpose_zero]
-  rw [IsNilpotent.log_eq_sum hkT, IsNilpotent.log_eq_sum hk]
-  refine Matrix.ext fun i j ↦ ?_
-  simp only [Matrix.sum_apply, Matrix.smul_apply, Matrix.transpose_apply, hpowT]
-
 /-- Compatibility of `unipotentFundamental` with `inverseTranspose`. -/
 theorem unipotentFundamental_inverseTranspose (C : GL n ℂ) :
     unipotentFundamental q hq (Matrix.GeneralLinearGroup.inverseTranspose C) =
       Matrix.GeneralLinearGroup.inverseTranspose (unipotentFundamental q hq C) := by
   apply Units.ext
   rw [coe_unipotentFundamental, Matrix.GeneralLinearGroup.coe_inverseTranspose,
-    (inverseTranspose_jordanFactors C).2, Matrix.GeneralLinearGroup.coe_inverseTranspose]
-  have hlog : (IsNilpotent.log (((unipotentFactor C)⁻¹ : GL n ℂ) : Matrix n n ℂ)ᵀ).map ι =
-      -(((IsNilpotent.log (unipotentFactor C : Matrix n n ℂ)).map ι)ᵀ) := by
-    rw [log_transpose _ (isNilpotent_inv_unipotentFactor_sub_one C)]
-    have hlog_inv : IsNilpotent.log (((unipotentFactor C)⁻¹ : GL n ℂ) : Matrix n n ℂ) =
-        -IsNilpotent.log (unipotentFactor C : Matrix n n ℂ) := by
+    GeneralLinearGroup.unipotentPart_inverseTranspose,
+    Matrix.GeneralLinearGroup.coe_inverseTranspose]
+  have hlog : (IsNilpotent.log (((unipotentPart C)⁻¹ : GL n ℂ) : Matrix n n ℂ)ᵀ).map ι =
+      -(((IsNilpotent.log (unipotentPart C : Matrix n n ℂ)).map ι)ᵀ) := by
+    rw [Matrix.log_transpose]
+    have hlog_inv : IsNilpotent.log (((unipotentPart C)⁻¹ : GL n ℂ) : Matrix n n ℂ) =
+        -IsNilpotent.log (unipotentPart C : Matrix n n ℂ) := by
       simpa [_root_.zpow_neg_one, neg_one_zsmul] using
-        Units.log_zpow (unipotentFactor C) (isNilpotent_unipotentFactor_sub_one C) (-1)
+        Units.log_zpow (unipotentPart C) (GeneralLinearGroup.isNilpotent_unipotentPart_sub_one C)
+          (-1)
     rw [hlog_inv]; refine Matrix.ext fun i j ↦ ?_; simp
   have harg : Matrix.scalar n (qLogFun q hq) *
-      -(((IsNilpotent.log (unipotentFactor C : Matrix n n ℂ)).map ι)ᵀ) =
+      -(((IsNilpotent.log (unipotentPart C : Matrix n n ℂ)).map ι)ᵀ) =
       (-(Matrix.scalar n (qLogFun q hq) *
-        (IsNilpotent.log (unipotentFactor C : Matrix n n ℂ)).map ι))ᵀ := by
+        (IsNilpotent.log (unipotentPart C : Matrix n n ℂ)).map ι))ᵀ := by
     refine Matrix.ext fun i j ↦ ?_
     simp only [Matrix.scalar_apply, Matrix.diagonal_mul, Matrix.neg_apply, Matrix.transpose_apply,
       Matrix.map_apply]
     exact mul_neg _ _
-  obtain ⟨k, hk_neg⟩ := (isNilpotent_scalar_mul_log (qLogFun q hq) C).neg
+  obtain ⟨k, hk_neg⟩ := (isNilpotent_scalar_mul_map_log_unipotentPart (qLogFun q hq) C).neg
   have hk_negT : ((-(Matrix.scalar n (qLogFun q hq) *
-      (IsNilpotent.log (unipotentFactor C : Matrix n n ℂ)).map ι))ᵀ) ^ k = 0 := by
+      (IsNilpotent.log (unipotentPart C : Matrix n n ℂ)).map ι))ᵀ) ^ k = 0 := by
     rw [← Matrix.transpose_pow, hk_neg, Matrix.transpose_zero]
   have hpow_negT (x : ℕ) : ((-(Matrix.scalar n (qLogFun q hq) *
-      (IsNilpotent.log (unipotentFactor C : Matrix n n ℂ)).map ι))ᵀ) ^ x =
+      (IsNilpotent.log (unipotentPart C : Matrix n n ℂ)).map ι))ᵀ) ^ x =
       ((-(Matrix.scalar n (qLogFun q hq) *
-        (IsNilpotent.log (unipotentFactor C : Matrix n n ℂ)).map ι)) ^ x)ᵀ :=
+        (IsNilpotent.log (unipotentPart C : Matrix n n ℂ)).map ι)) ^ x)ᵀ :=
     (Matrix.transpose_pow _ x).symm
   rw [hlog, harg, IsNilpotent.exp_eq_sum hk_negT, coe_inv_unipotentFundamental,
     IsNilpotent.exp_eq_sum hk_neg]
@@ -685,7 +408,8 @@ theorem constantFundamentalDualFactor_mulVec (C : GL n ℂ) {μ : ℂ} (hμ : μ
   have hC_top := Module.End.iSup_maxGenEigenspace_eq_top (C : Matrix n n ℂ).mulVecLin
   have hCT_top : ⨆ ν, Module.End.maxGenEigenspace (C : Matrix n n ℂ)ᵀ.mulVecLin ν = ⊤ :=
     Module.End.iSup_maxGenEigenspace_eq_top _
-  let φInv : ℂ → 𝓜 := fun ν ↦ if h : ν = 0 then 1 else (qCharFun q hq (Units.mk0 ν h))⁻¹
+  set φInv : ℂ → 𝓜 := fun ν ↦ if h : ν = 0 then 1 else (qCharFun q hq (Units.mk0 ν h))⁻¹
+    with hφInv
   have hT : ((C : Matrix n n ℂ).scalarOn φInv)ᵀ = (C : Matrix n n ℂ)ᵀ.scalarOn φInv :=
     Matrix.scalarOn_transpose hC_top hCT_top φInv
   have hCT_eq : (C : Matrix n n ℂ)ᵀ =
@@ -697,12 +421,11 @@ theorem constantFundamentalDualFactor_mulVec (C : GL n ℂ) {μ : ℂ} (hμ : μ
     rw [hCT_eq]
     exact Matrix.scalarOn_inv (Matrix.GeneralLinearGroup.inverseTranspose C) hT_top φInv
   have hμ_inv : Units.mk0 μ⁻¹ (inv_ne_zero hμ) = (Units.mk0 μ hμ)⁻¹ := by ext; simp
-  change (((Matrix.GeneralLinearGroup.inverseTranspose C : GL n ℂ) : Matrix n n ℂ).scalarOn φInv *
-      ((C : Matrix n n ℂ).scalarOn φInv)ᵀ) *ᵥ (ι ∘ v) = _
   rw [hT, hinvT, ← Matrix.scalarOn_mul hT_top,
     Matrix.scalarOn_mulVec_of_mem_maxGenEigenspace hT_top _ hv, Pi.mul_apply]
-  dsimp only [φInv]
-  rw [dite_eq_of_not hμ, dite_eq_of_not (inv_ne_zero hμ), hμ_inv, ← _root_.mul_inv,
+  rw [hφInv]
+  beta_reduce
+  rw [dite_eq_right hμ, dite_eq_right (inv_ne_zero hμ), hμ_inv, ← _root_.mul_inv,
     qCharFun_mul_inv_eq]
 
 /-- The dual comparison factor is invariant under `rescale q`. -/
@@ -710,6 +433,8 @@ theorem map_rescale_constantFundamentalDualFactor (C : GL n ℂ) :
     Matrix.GeneralLinearGroup.map (rescale q).toRingHom
         (constantFundamentalDualFactor q hq C) =
       constantFundamentalDualFactor q hq C := by
+  -- `Matrix.GeneralLinearGroup.map_inverseTranspose` is stated through `Units.map`, which is
+  -- `Matrix.GeneralLinearGroup.map` by definition.
   have hmap (f : 𝓜 →+* 𝓜) (g : GL n 𝓜) :
       Matrix.GeneralLinearGroup.map f (Matrix.GeneralLinearGroup.inverseTranspose g) =
         Matrix.GeneralLinearGroup.inverseTranspose (Matrix.GeneralLinearGroup.map f g) :=

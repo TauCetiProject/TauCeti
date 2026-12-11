@@ -9,6 +9,7 @@ public import Mathlib.Data.Matrix.Block
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.LinearAlgebra.Matrix.Kronecker
 public import TauCeti.LinearAlgebra.Eigenspace.Decomposition
+public import TauCeti.LinearAlgebra.JordanChevalley.Matrix
 import Mathlib.LinearAlgebra.Eigenspace.Basic
 import Mathlib.LinearAlgebra.Eigenspace.Minpoly
 import Mathlib.LinearAlgebra.Eigenspace.Semisimple
@@ -45,12 +46,14 @@ transposition, inversion, and Kronecker products on eigenvectors.
   action on generalized eigenspaces and uniqueness.
 * `Matrix.scalarOn_one`, `Matrix.scalarOn_mul`, `Matrix.scalarOn_algebraMap_of_isSemisimple`,
   `Matrix.map_scalarOn`: algebraic and functorial laws.
-* `Matrix.mul_scalarOn_of_mul_eq`, `Matrix.scalarOn_conj`, `Matrix.commute_scalarOn_map`:
+* `Matrix.mul_scalarOn_of_mul_eq`, `Matrix.scalarOn_conj`, `Matrix.commute_map_scalarOn`:
   intertwining, conjugation, and commutation.
 * `Matrix.scalarOn_fromBlocks`, `Matrix.scalarOn_transpose`, `Matrix.scalarOn_inv`:
   compatibility with block-diagonal matrices, transposition, and inversion.
 * `Matrix.kronecker_scalarOn_mulVec`, `Matrix.scalarOn_kronecker_mulVec`:
-  action of Kronecker products on tensor products of eigenvectors.
+  action of Kronecker products on tensor products of (generalized) eigenvectors.
+* `Matrix.scalarOn_semisimplePart`: `Matrix.scalarOn` only sees the semisimple factor of an
+  invertible matrix.
 -/
 
 public section
@@ -183,19 +186,6 @@ end Definition
 
 section Algebra
 
-omit [Fintype m] [Fintype n] in
-private lemma map_sum_matrix {ι F : Type*} [FunLike F R S] [RingHomClass F R S]
-    (s : Finset ι) (g : ι → Matrix m n R) (f : F) :
-    (∑ i ∈ s, g i).map f = ∑ i ∈ s, (g i).map f := by
-  ext a b
-  simp
-
-omit [Fintype m] [Fintype n] in
-private lemma map_smul_matrix (c : R) (M : Matrix m n R) (f : R →ₐ[K] S) :
-    (c • M).map f = f c • M.map f := by
-  ext a b
-  simp
-
 /-- `A.scalarOn φ` depends only on the values of `φ` at the eigenvalues of `A`. -/
 theorem scalarOn_congr {A : Matrix n n K} {φ ψ : K → R}
     (h : ∀ μ, HasEigenvalue A.mulVecLin μ → φ μ = ψ μ) :
@@ -221,6 +211,8 @@ theorem scalarOn_smul (A : Matrix n n K) (r : R) (φ : K → R) :
   classical
   simp [scalarOn, Finset.smul_sum, smul_smul]
 
+/-- When the generalized eigenspaces of `A` span, `A.scalarOn` sends the constant function `1`
+to the identity matrix. -/
 @[simp]
 theorem scalarOn_one [DecidableEq n] {A : Matrix n n K}
     (hA : ⨆ μ, maxGenEigenspace A.mulVecLin μ = ⊤) :
@@ -230,12 +222,16 @@ theorem scalarOn_one [DecidableEq n] {A : Matrix n n K}
   intro _ v _
   simp
 
+/-- When the generalized eigenspaces of `A` span, `A.scalarOn` sends the constant function `r`
+to the scalar matrix `r • 1`. -/
 theorem scalarOn_const [DecidableEq n] {A : Matrix n n K}
     (hA : ⨆ μ, maxGenEigenspace A.mulVecLin μ = ⊤) (r : R) :
     A.scalarOn (fun _ ↦ r) = r • 1 := by
   rw [show (fun _ : K ↦ r) = r • (1 : K → R) from funext fun _ ↦ by simp,
     scalarOn_smul, scalarOn_one hA]
 
+/-- When the generalized eigenspaces of `A` span, `A.scalarOn` is multiplicative in the
+function. -/
 theorem scalarOn_mul {A : Matrix n n K}
     (hA : ⨆ μ, maxGenEigenspace A.mulVecLin μ = ⊤) (φ ψ : K → R) :
     A.scalarOn (φ * ψ) = A.scalarOn φ * A.scalarOn ψ := by
@@ -259,10 +255,9 @@ theorem scalarOn_algebraMap_of_isSemisimple {A : Matrix n n K}
         α • LinearMap.toMatrix' (Module.End.scalarOn A.mulVecLin (Pi.single α 1)) := by
     have h := congrArg LinearMap.toMatrix' hsum
     simpa only [map_sum, map_smul, Matrix.toMatrix'_mulVecLin] using h.symm
-  conv_rhs => rw [hmap, map_sum_matrix]
+  conv_rhs => rw [hmap, ← RingHom.mapMatrix_apply, map_sum]
   refine Finset.sum_congr rfl fun α _ ↦ ?_
-  ext i j
-  simp only [Matrix.smul_apply, Matrix.map_apply, smul_eq_mul, map_mul]
+  rw [RingHom.mapMatrix_apply, Matrix.map_smul' _ _ _ (map_mul _), Algebra.smul_def]
 
 /-- Entrywise application of a `K`-algebra homomorphism commutes with `Matrix.scalarOn`. -/
 @[simp]
@@ -270,9 +265,9 @@ theorem map_scalarOn (f : R →ₐ[K] S) (A : Matrix n n K) (φ : K → R) :
     (A.scalarOn φ).map f = A.scalarOn (f ∘ φ) := by
   classical
   simp only [scalarOn_def]
-  rw [map_sum_matrix]
+  rw [← AlgHom.mapMatrix_apply, map_sum]
   refine Finset.sum_congr rfl fun α _ ↦ ?_
-  rw [map_smul_matrix, Matrix.map_map]
+  rw [AlgHom.mapMatrix_apply, Matrix.map_smul' f _ _ (map_mul f), Matrix.map_map]
   ext i j
   simp [AlgHom.commutes]
 
@@ -310,7 +305,7 @@ theorem coe_inv_scalarOnGL (A : Matrix n n K) (hA : ⨆ μ, maxGenEigenspace A.m
   (rfl)
 
 /-- `A.scalarOn φ` is invertible when `φ` takes unit values on the eigenvalues of `A`. -/
-theorem scalarOn_isUnit {A : Matrix n n K} (hA : ⨆ μ, maxGenEigenspace A.mulVecLin μ = ⊤)
+theorem isUnit_scalarOn {A : Matrix n n K} (hA : ⨆ μ, maxGenEigenspace A.mulVecLin μ = ⊤)
     (φ : K → R) (hφ : ∀ μ, HasEigenvalue A.mulVecLin μ → IsUnit (φ μ)) :
     IsUnit (A.scalarOn φ) :=
   ⟨scalarOnGL A hA φ hφ, rfl⟩
@@ -390,7 +385,7 @@ theorem scalarOn_conj [DecidableEq n] {A : Matrix n n K}
         rw [← Matrix.mul_assoc, ← hmul]
 
 /-- Any matrix commuting with `A` over `K` commutes with `A.scalarOn φ` over `R`. -/
-theorem commute_scalarOn_map {A : Matrix n n K}
+theorem commute_map_scalarOn {A : Matrix n n K}
     (hA : ⨆ μ, maxGenEigenspace A.mulVecLin μ = ⊤) {P : Matrix n n K} (hP : Commute P A)
     (φ : K → R) : Commute (P.map (algebraMap K R)) (A.scalarOn φ) :=
   mul_scalarOn_of_mul_eq hA hA hP.eq φ
@@ -612,21 +607,22 @@ private lemma kronecker_mulVec_prod {M : Matrix m m R} {N : Matrix n n R}
   rw [Fintype.sum_prod_type, Finset.sum_mul_sum]
   refine Finset.sum_congr rfl fun a _ ↦ Finset.sum_congr rfl fun b _ ↦ by ring
 
-/-- The Kronecker product `A.scalarOn φ ⊗ₖ B.scalarOn ψ` acts on a tensor product of eigenvectors
-of `A` and `B` by `φ μ * ψ ν`. -/
+/-- The Kronecker product `A.scalarOn φ ⊗ₖ B.scalarOn ψ` acts on a tensor product of generalized
+eigenvectors of `A` and `B` by `φ μ * ψ ν`. -/
 theorem kronecker_scalarOn_mulVec
     {A : Matrix m m K} {B : Matrix n n K}
     (hA : ⨆ μ, maxGenEigenspace A.mulVecLin μ = ⊤)
     (hB : ⨆ ν, maxGenEigenspace B.mulVecLin ν = ⊤) (φ ψ : K → R) {μ ν : K}
-    {v : m → K} {w : n → K} (hv : A *ᵥ v = μ • v) (hw : B *ᵥ w = ν • w) :
+    {v : m → K} {w : n → K} (hv : v ∈ maxGenEigenspace A.mulVecLin μ)
+    (hw : w ∈ maxGenEigenspace B.mulVecLin ν) :
     (A.scalarOn φ ⊗ₖ B.scalarOn ψ) *ᵥ (fun p : m × n ↦ algebraMap K R (v p.1 * w p.2)) =
       (φ μ * ψ ν) • fun p : m × n ↦ algebraMap K R (v p.1 * w p.2) := by
   have hprod : (fun p : m × n ↦ algebraMap K R (v p.1 * w p.2)) =
       fun p : m × n ↦ (algebraMap K R ∘ v) p.1 * (algebraMap K R ∘ w) p.2 := by
     ext p
     simp [map_mul]
-  rw [hprod, kronecker_mulVec_prod, scalarOn_mulVec_of_mulVec_eq_smul hA φ hv,
-    scalarOn_mulVec_of_mulVec_eq_smul hB ψ hw]
+  rw [hprod, kronecker_mulVec_prod, scalarOn_mulVec_of_mem_maxGenEigenspace hA φ hv,
+    scalarOn_mulVec_of_mem_maxGenEigenspace hB ψ hw]
   ext ⟨i, j⟩
   simp only [Pi.smul_apply, smul_eq_mul]
   ring
@@ -645,5 +641,18 @@ theorem scalarOn_kronecker_mulVec
   ring
 
 end Structural
+
+section JordanChevalley
+
+/-- Over an algebraically closed field, an invertible matrix and its semisimple factor have the
+same generalized eigenspaces, so `Matrix.scalarOn` does not distinguish them. -/
+theorem scalarOn_semisimplePart [DecidableEq n] [IsAlgClosed K] (C : GL n K) (φ : K → R) :
+    (GeneralLinearGroup.semisimplePart C : Matrix n n K).scalarOn φ =
+      (C : Matrix n n K).scalarOn φ := by
+  refine (eq_scalarOn_iff (iSup_maxGenEigenspace_eq_top _) φ _).2 fun μ v hv ↦ ?_
+  rw [← GeneralLinearGroup.maxGenEigenspace_semisimplePart] at hv
+  exact scalarOn_mulVec_of_mem_maxGenEigenspace (iSup_maxGenEigenspace_eq_top _) φ hv
+
+end JordanChevalley
 
 end Matrix

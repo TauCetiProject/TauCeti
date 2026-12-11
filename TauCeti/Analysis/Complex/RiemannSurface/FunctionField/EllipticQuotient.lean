@@ -6,11 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.Galois.Basic
+public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import TauCeti.Analysis.Complex.RiemannSurface.FunctionField.Rescale
 public import TauCeti.Analysis.Complex.UpperHalfPlane.PeriodPair.Uniformization
 public import TauCeti.Topology.Algebra.Group.Quotient.Basic
 import TauCeti.FieldTheory.Galois.FixedField
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 
 /-!
 # The function field of the multiplicative elliptic quotient
@@ -19,6 +21,12 @@ The pullback from the quotient of the punctured complex plane by the powers of a
 unit `q` identifies its meromorphic functions with the fixed field of the shift `f(z) ↦ f(qz)`.
 Invariance makes a function constant on each fibre of the projection. Holomorphy of the descended
 map to the Riemann sphere follows from the local biholomorphism property of the projection.
+
+Consequently an invertible matrix of meromorphic functions on the punctured plane descends to the
+elliptic quotient exactly when it is fixed by the shift
+(`mem_range_map_comapQuotientZPowers_iff`), and two fundamental solutions of the same
+`q`-difference system `σ_q Y = A Y` differ by right multiplication by such a matrix
+(`map_rescale_eq_mul_iff_exists_fixed`, `map_rescale_eq_mul_iff_exists_elliptic`).
 
 ## References
 
@@ -125,5 +133,80 @@ theorem quotientZPowersFixedFieldEquiv_symm_apply_mk
   have h := congrArg Subtype.val ((quotientZPowersFixedFieldEquiv q).apply_symm_apply f)
   rw [coe_quotientZPowersFixedFieldEquiv] at h
   rw [← comapQuotientZPowers_apply, h]
+
+/-! ### Elliptic descent -/
+
+local notation "𝓜" => MeromorphicFunction ℂˣ
+
+section EllipticDescent
+
+variable {n : Type*} [Fintype n] [DecidableEq n]
+
+/-- An invertible matrix over `𝓜` comes from the elliptic quotient
+`ℂˣ ⧸ Subgroup.zpowers q` if and only if it is fixed by `rescale q`. -/
+theorem mem_range_map_comapQuotientZPowers_iff (P : GL n (𝓜)) :
+    P ∈ (Matrix.GeneralLinearGroup.map (n := n) (comapQuotientZPowers q).toRingHom).range ↔
+      Matrix.GeneralLinearGroup.map (rescale q).toRingHom P = P := by
+  rw [Matrix.GeneralLinearGroup.mem_range_map_iff]
+  constructor
+  · intro h
+    apply Units.ext
+    refine Matrix.ext fun i j ↦ ?_
+    obtain ⟨g, hg⟩ := h i j
+    have hfix : rescale q ((P : Matrix n n (𝓜)) i j) = (P : Matrix n n (𝓜)) i j := by
+      have hmem : (P : Matrix n n (𝓜)) i j ∈ (comapQuotientZPowers q).fieldRange :=
+        AlgHom.mem_fieldRange.mpr ⟨g, hg⟩
+      rwa [fieldRange_comapQuotientZPowers, IntermediateField.mem_fixedField_zpowers_iff] at hmem
+    rw [Matrix.GeneralLinearGroup.map_apply]
+    exact hfix
+  · intro hP i j
+    have hfix : rescale q ((P : Matrix n n (𝓜)) i j) = (P : Matrix n n (𝓜)) i j := by
+      have h := congrArg (fun M : GL n (𝓜) ↦ (M : Matrix n n (𝓜)) i j) hP
+      rwa [Matrix.GeneralLinearGroup.map_apply] at h
+    have hmem : (P : Matrix n n (𝓜)) i j ∈ (comapQuotientZPowers q).fieldRange := by
+      rw [fieldRange_comapQuotientZPowers, IntermediateField.mem_fixedField_zpowers_iff]
+      exact hfix
+    simpa [AlgHom.mem_fieldRange, RingHom.mem_range] using hmem
+
+end EllipticDescent
+
+/-! ### Fundamental-solution freedom -/
+
+section Freedom
+
+variable {n : Type*} [Fintype n] [DecidableEq n]
+
+omit [Fact (‖(q : ℂ)‖ < 1)] in
+/-- Two fundamental solutions of the same `q`-difference system `σ_q Y = A Y` differ by right
+multiplication by a `rescale q`-invariant invertible matrix. -/
+theorem map_rescale_eq_mul_iff_exists_fixed {A Y Y' : GL n (𝓜)}
+    (hY : Matrix.GeneralLinearGroup.map (rescale q).toRingHom Y = A * Y) :
+    Matrix.GeneralLinearGroup.map (rescale q).toRingHom Y' = A * Y' ↔
+      ∃ P : GL n (𝓜), Matrix.GeneralLinearGroup.map (rescale q).toRingHom P = P ∧ Y' = Y * P := by
+  constructor
+  · intro hY'
+    refine ⟨Y⁻¹ * Y', ?_, by simp⟩
+    rw [map_mul, map_inv, hY, hY', _root_.mul_inv_rev]
+    simp [mul_assoc]
+  · rintro ⟨P, hP, rfl⟩
+    rw [map_mul, hY, hP, mul_assoc]
+
+/-- Two fundamental solutions of `σ_q Y = A Y` differ by right multiplication by an invertible
+matrix of meromorphic functions on the elliptic quotient `ℂˣ ⧸ Subgroup.zpowers q`. -/
+theorem map_rescale_eq_mul_iff_exists_elliptic {A Y Y' : GL n (𝓜)}
+    (hY : Matrix.GeneralLinearGroup.map (rescale q).toRingHom Y = A * Y) :
+    Matrix.GeneralLinearGroup.map (rescale q).toRingHom Y' = A * Y' ↔
+      ∃ P : GL n (MeromorphicFunction E),
+        Y' = Y * Matrix.GeneralLinearGroup.map (comapQuotientZPowers q).toRingHom P := by
+  rw [map_rescale_eq_mul_iff_exists_fixed q hY]
+  constructor
+  · rintro ⟨P, hP, rfl⟩
+    obtain ⟨Q, rfl⟩ := (mem_range_map_comapQuotientZPowers_iff q P).2 hP
+    exact ⟨Q, rfl⟩
+  · rintro ⟨Q, rfl⟩
+    exact ⟨Matrix.GeneralLinearGroup.map (comapQuotientZPowers q).toRingHom Q,
+      (mem_range_map_comapQuotientZPowers_iff q _).1 ⟨Q, rfl⟩, rfl⟩
+
+end Freedom
 
 end TauCeti.RiemannSurface.MeromorphicFunction
