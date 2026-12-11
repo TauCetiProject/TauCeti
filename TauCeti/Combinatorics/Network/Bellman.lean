@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.Network.WeightedDistance
+public import TauCeti.Combinatorics.Network.WeightedDistance.Basic
 
 import Mathlib.Data.Fintype.EquivFin
 
