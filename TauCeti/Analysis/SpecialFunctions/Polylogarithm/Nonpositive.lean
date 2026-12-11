@@ -111,7 +111,7 @@ theorem polylog_neg_two (z : ℂ) :
 
 /-- The first Euler derivative has numerator `z`, not `1`. At the totalised pole `z = 1` both sides
 vanish. -/
-@[simp] theorem polylog_neg_one {z : ℂ} :
+@[simp] theorem polylog_neg_one (z : ℂ) :
     polylog (-1) z = z / (1 - z) ^ 2 := by
   simpa using polylog_neg_nat_eq_div 1 z
 
