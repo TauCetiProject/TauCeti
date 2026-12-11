@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.BaseChange.GroupLaw
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Torsion
 public import TauCeti.AlgebraicGeometry.GroupScheme.RootsOfUnity
 public import TauCeti.AlgebraicGeometry.ModularCurve.ModuliProblem
+import TauCeti.CategoryTheory.Monoidal.Cartesian.Over.MonHom
 
 /-!
 # The multiplicative level problem
@@ -49,8 +49,6 @@ automorphisms (`ModuliProblem.multiplicativeLevelDiamond`).
 
 ## Main results
 
-* `TauCeti.AlgebraicGeometry.EllipticCurveGeom.mul_left_torsionMap`: the morphism `E'[n] ⟶ E[n]`
-  induced by a base change square carries the group law of `E'[n]` to that of `E[n]`.
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.isPullback_muHomPullback`: the base change of
   `α : μ_{N,S} ⟶ E[N]` is the base change of `α` along `E'[N] ⟶ E[N]`.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.multiplicativeLevelEquiv_map`: the pull-back of a level
@@ -60,6 +58,8 @@ automorphisms (`ModuliProblem.multiplicativeLevelDiamond`).
 
 * N. M. Katz and B. Mazur, *Arithmetic Moduli of Elliptic Curves*, Chapter 4: moduli problems over
   `Ell`.
+* M. Fütterer, *Motivic p-adic L-functions for families of modular forms*, doctoral thesis,
+  Heidelberg, 2018, Chapter II §3.4, pp. 95–96: the multiplicative marking `μ_N ↪ E[N]`.
 -/
 
 public section
@@ -75,33 +75,6 @@ namespace EllipticCurveGeom
 
 variable {S S' : Scheme.{u}} {E : EllipticCurveGeom S} {E' : EllipticCurveGeom S'}
   {g : E'.carrier ⟶ E.carrier} {f : S' ⟶ S}
-
-section Torsion
-
-variable (n : ℤ) (hg : IsPullback g E'.structureMap E.structureMap f)
-  (h0 : E'.zero ≫ g = f ≫ E.zero)
-
-include hg h0
-
-/-- **The `n`-torsion of a base change square is multiplicative.** For a morphism `g : E' ⟶ E` of
-elliptic curves forming a pullback square over `f : S' ⟶ S` and carrying zero to zero, the induced
-morphism `E'[n] ⟶ E[n]` carries the group law of `E'[n]` to that of `E[n]`. -/
-@[reassoc]
-theorem mul_left_torsionMap :
-    μ[(E'.torsion n).X].left ≫ torsionMap n hg h0 =
-      pullback.map _ _ _ _ (torsionMap n hg h0) (torsionMap n hg h0) f
-          (torsionMap_hom n hg h0).symm (torsionMap_hom n hg h0).symm ≫
-        μ[(E.torsion n).X].left := by
-  -- compare after the inclusion into `E`, where `g` carries the addition of `E'` to that of `E`
-  have h' := congrArg Over.Hom.left (IsMonHom.mul_hom (E'.torsionι n))
-  have h := congrArg Over.Hom.left (IsMonHom.mul_hom (E.torsionι n))
-  simp only [Over.comp_left, mul_left] at h h'
-  rw [← cancel_mono (E.torsionι n).left, Category.assoc, Category.assoc, torsionMap_torsionι,
-    reassoc_of% h', addition_comp_of_isPullback hg h0, h, ← Category.assoc, ← Category.assoc]
-  congr 1
-  apply pullback.hom_ext <;> simp [Over.tensorHom_left]
-
-end Torsion
 
 section Mu
 
@@ -170,24 +143,14 @@ instance isClosedImmersion_muHomPullback_left [IsClosedImmersion α.left] :
 instance isMonHom_muHomPullback [IsMonHom α] : IsMonHom (muHomPullback N hg h0 α) where
   one_hom := by
     ext1
-    refine (isPullback_torsionMap N hg h0).hom_ext ?_ (by simp only [Over.comp_left,
-      Category.assoc, Over.w])
-    have h := congrArg Over.Hom.left (IsMonHom.one_hom α)
-    simp only [Over.comp_left] at h
-    rw [Over.comp_left, Category.assoc, muHomPullback_left_torsionMap,
-      GroupScheme.one_left_muBaseChangeMap_assoc, h,
+    refine (isPullback_torsionMap N hg h0).hom_ext ?_ ((Over.w _).trans (Over.w _).symm)
+    simp [GroupScheme.one_left_muBaseChangeMap_assoc,
       Over.one_left_comp_of_mul_left_comp (torsionMap_hom N hg h0) (mul_left_torsionMap N hg h0)]
   mul_hom := by
     ext1
-    refine (isPullback_torsionMap N hg h0).hom_ext ?_ (by simp only [Over.comp_left,
-      Category.assoc, Over.w])
-    have h := congrArg Over.Hom.left (IsMonHom.mul_hom α)
-    simp only [Over.comp_left] at h
-    rw [Over.comp_left, Category.assoc, muHomPullback_left_torsionMap,
-      GroupScheme.mul_left_muBaseChangeMap_assoc, h, Over.comp_left, Category.assoc,
-      mul_left_torsionMap, ← Category.assoc, ← Category.assoc]
-    congr 1
-    apply pullback.hom_ext <;> simp [Over.tensorHom_left]
+    refine (isPullback_torsionMap N hg h0).hom_ext ?_ ((Over.w _).trans (Over.w _).symm)
+    simp [GroupScheme.mul_left_muBaseChangeMap_assoc, Over.mul_hom_left, Over.tensorHom_left,
+      mul_left_torsionMap, pullback.map_comp_assoc]
 
 /-- Base change commutes with precomposition by the power maps of `μ_N`. -/
 theorem muHomPullback_muPow (a : ZMod N) :
