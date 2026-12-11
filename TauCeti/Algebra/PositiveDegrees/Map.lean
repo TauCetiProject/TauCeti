@@ -23,7 +23,8 @@ order to the underlying maps. We construct maps from arbitrary cutoff bounds,
 linear degree bounds and injectivity on the allowed monoid.
 In the last case, the modulus is the maximum source degree over the inverse
 image of a target cutoff. In particular, changing the positive degree function
-on a fixed monoid admits cutoff bounds in both directions.
+on a fixed monoid admits cutoff bounds in both directions, and so does an additive
+isomorphism carrying one allowed monoid onto the other.
 
 Adapted from `Mei/Algebra/PositiveDegrees/Map.lean` in
 [yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei), commit
@@ -318,6 +319,45 @@ theorem changeDegree_apply (d e : PositiveDegrees N) (hP) (n : N) :
 theorem changeDegree_modulus_le_iff (d e : PositiveDegrees N) (hP) (k l : ℕ) :
     (changeDegree d e hP).modulus k ≤ l ↔
       ∀ n ∈ d.monoid, e.degree n ≤ k → d.degree n ≤ l :=
+  ofInjectiveOn_modulus_le_iff _ _ _ _ _
+
+/-- An additive isomorphism carrying the source allowed monoid into the target allowed monoid
+is a positive degree map. Its modulus is the maximum source degree over each inverse target
+cutoff, as for `ofInjectiveOn`. When the isomorphism carries one allowed monoid onto the other,
+`ofAddEquivSymm` gives the positive degree map in the reverse direction. -/
+noncomputable def ofAddEquiv (T : N ≃+ M) (hT : d.monoid.map T ≤ e.monoid) :
+    PositiveDegreeMap d e :=
+  ofInjectiveOn T (fun _ hn => hT (AddSubmonoid.mem_map_of_mem T hn)) T.injective.injOn
+
+@[simp]
+theorem ofAddEquiv_apply (T : N ≃+ M) (hT) (n : N) :
+    ofAddEquiv (d := d) (e := e) T hT n = T n := (rfl)
+
+/-- The modulus of an isomorphism is the maximum source degree at bounded target degree. -/
+theorem ofAddEquiv_modulus_le_iff (T : N ≃+ M) (hT) (k l : ℕ) :
+    (ofAddEquiv (d := d) (e := e) T hT).modulus k ≤ l ↔
+      ∀ n ∈ d.monoid, e.degree (T n) ≤ k → d.degree n ≤ l :=
+  ofInjectiveOn_modulus_le_iff _ _ _ _ _
+
+/-- The inverse of an additive isomorphism whose image of the source allowed monoid contains the
+target allowed monoid is a positive degree map in the reverse direction. Together with
+`ofAddEquiv`, an isomorphism carrying one allowed monoid onto the other has cutoff moduli in both
+directions. -/
+noncomputable def ofAddEquivSymm (T : N ≃+ M) (hT : e.monoid ≤ d.monoid.map T) :
+    PositiveDegreeMap e d :=
+  ofInjectiveOn T.symm (fun _ hm => by
+      obtain ⟨n, hn, rfl⟩ := AddSubmonoid.mem_map.mp (hT hm)
+      simpa using hn)
+    T.symm.injective.injOn
+
+@[simp]
+theorem ofAddEquivSymm_apply (T : N ≃+ M) (hT) (m : M) :
+    ofAddEquivSymm (d := d) (e := e) T hT m = T.symm m := (rfl)
+
+/-- The modulus of the inverse is the maximum target degree at bounded source degree. -/
+theorem ofAddEquivSymm_modulus_le_iff (T : N ≃+ M) (hT) (k l : ℕ) :
+    (ofAddEquivSymm (d := d) (e := e) T hT).modulus k ≤ l ↔
+      ∀ m ∈ e.monoid, d.degree (T.symm m) ≤ k → e.degree m ≤ l :=
   ofInjectiveOn_modulus_le_iff _ _ _ _ _
 
 end PositiveDegreeMap
