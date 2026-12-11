@@ -41,6 +41,7 @@ configurations near `μ` are constructed: the product law of `μ` plays their ro
 
 ## Main results
 
+* `MeasureTheory.Measure.pi_le_pow_card_smul_volume`: products of measures below `c • volume`.
 * `TauCeti.Probability.integrable_log_betaGasWeight_pi`,
   `TauCeti.Probability.integral_log_betaGasWeight_pi`: the logarithmic weight under a product law
   is integrable, with explicit mean.
@@ -64,6 +65,23 @@ noncomputable section
 
 open Filter MeasureTheory Set Topology Real
 open scoped ENNReal NNReal
+
+namespace MeasureTheory.Measure
+
+/-- A product of copies of a measure below `c • volume`, for a finite `c`, lies below
+`c ^ card ι • volume`. -/
+theorem pi_le_pow_card_smul_volume {ι α : Type*} [Fintype ι] [MeasureSpace α]
+    [SigmaFinite (volume : Measure α)] {μ : Measure α} {c : ℝ≥0∞} (hc : c ≠ ∞)
+    (hμ : μ ≤ c • volume) :
+    Measure.pi (fun _ : ι ↦ μ) ≤ c ^ Fintype.card ι • volume := by
+  lift c to ℝ≥0 using hc
+  rw [← ENNReal.smul_def] at hμ
+  have h := Measure.pi_mono fun _ : ι ↦ hμ
+  rw [Measure.pi_smul (fun _ ↦ c) (fun _ ↦ volume), Finset.prod_const, Finset.card_univ,
+    ← volume_pi] at h
+  simpa only [ENNReal.smul_def, ENNReal.coe_pow] using h
+
+end MeasureTheory.Measure
 
 namespace TauCeti.Probability
 
@@ -179,12 +197,7 @@ theorem ofReal_exp_le_pow_mul_lintegral_betaGasWeight {c : ℝ≥0∞} (hc : c �
       (congrArg Real.exp hFx)
   -- Comparison of the product law with Lebesgue measure.
   have hP : P ≤ c ^ n • volume := by
-    lift c to ℝ≥0 using hc
-    rw [← ENNReal.smul_def] at hμ
-    have h := Measure.pi_mono fun _ : Fin n ↦ hμ
-    rw [Measure.pi_smul (fun _ ↦ c) (fun _ ↦ volume), Finset.prod_const, Finset.card_univ,
-      Fintype.card_fin, ← volume_pi] at h
-    simpa only [ENNReal.smul_def, ENNReal.coe_pow] using h
+    simpa using Measure.pi_le_pow_card_smul_volume (ι := Fin n) hc hμ
   have hcomp : ∫⁻ x, ENNReal.ofReal (Real.exp (F x)) ∂P ≤
       c ^ n * ∫⁻ x, ENNReal.ofReal (betaGasWeight n β V x) := by
     rw [← smul_eq_mul, ← lintegral_smul_measure]
