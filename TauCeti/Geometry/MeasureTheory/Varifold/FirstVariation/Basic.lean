@@ -14,6 +14,7 @@ import Mathlib.MeasureTheory.Integral.Bochner.Set
 import TauCeti.Analysis.InnerProductSpace.Trace.OpNorm
 import TauCeti.MeasureTheory.Constructions.BorelSpace.Basic
 import TauCeti.MeasureTheory.Measure.Typeclasses.Finite
+import TauCeti.Topology.Maps.Proper.Basic
 
 /-!
 # The first variation of a varifold on an open subset of a Euclidean space
@@ -206,8 +207,8 @@ as a function on `W × G(E, k)`. -/
 theorem hasCompactSupport_tangentialDivergence {X : E → E} (hX : HasCompactSupport X)
     (hXW : tsupport X ⊆ W) :
     HasCompactSupport fun p : W × grassmannian ℝ E k ↦ tangentialDivergence X p.1 p.2 :=
-  HasCompactSupport.intro (isProperMap_fst_of_compactSpace.isCompact_preimage
-    (Topology.IsInducing.subtypeVal.isCompact_preimage' hX (by simpa using hXW))) fun _ hp ↦
+  isProperMap_fst_of_compactSpace.hasCompactSupport_of_eq_zero_of_notMem_of_codRestrict
+    hX hXW fun _ hp ↦
     tangentialDivergence_eq_zero_of_notMem_tsupport hp _
 
 /-- The tangential divergence of a `C¹` test vector field, as a compactly supported continuous
@@ -245,8 +246,7 @@ private theorem abs_integral_tangentialDivergence_le [IsFiniteMeasureOnCompacts 
     setIntegral_eq_integral_of_forall_compl_eq_zero fun p hp ↦
       tangentialDivergence_eq_zero_of_notMem_tsupport (fun h ↦ hp (hXK h)) _
   rw [← hS, ← Real.norm_eq_abs]
-  have hSc : IsCompact S := isProperMap_fst_of_compactSpace.isCompact_preimage
-    (Topology.IsInducing.subtypeVal.isCompact_preimage' hK (by simpa using hKW))
+  have hSc : IsCompact S := isProperMap_fst_of_compactSpace.isCompact_preimage_of_codRestrict hK hKW
   refine (norm_setIntegral_le_of_norm_le_const (C := k * c) hSc.measure_lt_top
     fun p _ ↦ ?_).trans_eq (by ring)
   exact (abs_tangentialDivergence_le p.2.property _ _).trans

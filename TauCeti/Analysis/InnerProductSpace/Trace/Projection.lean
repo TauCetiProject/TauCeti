@@ -184,3 +184,25 @@ theorem trace_adjoint_sub_normalPart_comp_normalPart_eq_zero (Θ Δ : E →ₗ[�
 end NormalPart
 
 end LinearMap
+
+namespace Submodule
+
+/-- The real part of the trace of the product of two orthogonal projections is the sum of
+squared lengths of the first projections of an orthonormal basis of the second subspace. -/
+theorem re_trace_starProjection_mul_starProjection_eq_sum {𝕜 E : Type*} [RCLike 𝕜]
+    [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [FiniteDimensional 𝕜 E]
+    (T S : Submodule 𝕜 E) {ι : Type*} [Fintype ι] (b : OrthonormalBasis ι 𝕜 S) :
+    RCLike.re (LinearMap.trace 𝕜 E (T.starProjection * S.starProjection).toLinearMap) =
+      ∑ i, ‖T.starProjection (b i : E)‖ ^ 2 := by
+  have hS : S.starProjection.toLinearMap =
+      S.subtype ∘ₗ S.orthogonalProjectionOnto.toLinearMap := by
+    ext x
+    exact S.starProjection_apply x
+  rw [ContinuousLinearMap.mul_def, ContinuousLinearMap.toLinearMap_comp, hS,
+    ← LinearMap.comp_assoc, LinearMap.trace_comp_comm',
+    LinearMap.re_trace_orthogonalProjectionOnto_comp_comp_subtype_eq_sum_re_inner _ S b]
+  exact Finset.sum_congr rfl fun i _ ↦ by
+    simpa only [ContinuousLinearMap.coe_coe, Submodule.starProjection_apply,
+      Submodule.norm_coe] using T.re_inner_starProjection_eq_normSq (b i : E)
+
+end Submodule

@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import Mathlib.Analysis.Calculus.ContDiff.Comp
 public import Mathlib.Analysis.Calculus.FDeriv.Measurable
 public import Mathlib.Analysis.InnerProductSpace.Symmetric
+public import Mathlib.Analysis.InnerProductSpace.Projection.Basic
 public import Mathlib.MeasureTheory.Function.LpSpace.Indicator
 public import TauCeti.Topology.MetricSpace.Holder
 -- Private: the derivative sum and scalar rules, the symmetry of second derivatives, the local
@@ -590,3 +591,22 @@ theorem norm_smul_gradient_add_smul_gradient_le {E : Type*} [NormedAddCommGroup 
     _ = 2 * N * P := by ring
 
 end TauCeti
+
+namespace Submodule
+
+open scoped Gradient InnerProductSpace
+
+/-- The derivative in a projected direction is bounded by the projected gradient times the
+length of that direction. No differentiability assumption is needed. -/
+theorem abs_fderiv_apply_starProjection_le {E : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] [CompleteSpace E] (S : Submodule ℝ E) [S.HasOrthogonalProjection]
+    (f : E → ℝ) (x v : E) :
+    |fderiv ℝ f x (S.starProjection v)| ≤ ‖S.starProjection (∇ f x)‖ * ‖S.starProjection v‖ := by
+  have hinner : ⟪∇ f x, S.starProjection v⟫_ℝ =
+      ⟪S.starProjection (∇ f x), S.starProjection v⟫_ℝ := by
+    rw [S.inner_starProjection_left_eq_right,
+      S.starProjection_eq_self_iff.mpr (S.starProjection_apply_mem v)]
+  rw [← inner_gradient_left, hinner]
+  exact abs_real_inner_le_norm _ _
+
+end Submodule

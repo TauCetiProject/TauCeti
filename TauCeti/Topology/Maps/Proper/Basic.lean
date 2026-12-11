@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Maps.Proper.Basic
+public import Mathlib.Topology.Algebra.Support
 import Mathlib.Topology.Sequences
 
 /-!
@@ -127,6 +128,14 @@ theorem IsProperMap.isCompact_preimage_of_codRestrict {s : Set Y} {hs : ∀ x, f
     (IsInducing.subtypeVal.isCompact_preimage' hK (by rwa [Subtype.range_coe]))
   rwa [← Set.preimage_comp, show Subtype.val ∘ s.codRestrict f hs = f from
     funext (Set.val_codRestrict_apply f s hs)] at h
+
+/-- A function vanishing outside the preimage of a compact set contained in `s` has compact
+support if the map into `s` is proper. -/
+theorem IsProperMap.hasCompactSupport_of_eq_zero_of_notMem_of_codRestrict
+    [R1Space X] {Z : Type*} [Zero Z] {s : Set Y} {hs : ∀ x, f x ∈ s}
+    (hf : IsProperMap (s.codRestrict f hs)) {K : Set Y} (hK : IsCompact K) (hKs : K ⊆ s)
+    {g : X → Z} (hg : ∀ x, f x ∉ K → g x = 0) : HasCompactSupport g :=
+  HasCompactSupport.intro (hf.isCompact_preimage_of_codRestrict hK hKs) hg
 
 /-- A map out of a disjoint union is proper when its restrictions to both summands are proper:
 it is closed, and each fibre is the union of a compact fibre of each restriction. -/

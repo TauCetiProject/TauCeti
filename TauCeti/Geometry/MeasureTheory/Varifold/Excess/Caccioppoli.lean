@@ -7,22 +7,23 @@ module
 
 public import TauCeti.Geometry.MeasureTheory.Varifold.Stationary
 public import TauCeti.Analysis.Calculus.Gradient
-import Mathlib.MeasureTheory.Integral.Bochner.Set
-import TauCeti.Analysis.InnerProductSpace.Projection.Basic
 import TauCeti.Analysis.InnerProductSpace.Trace.Projection
 
 /-!
 # Tilt Caccioppoli inequality for stationary Euclidean varifolds
 
-Testing the first variation against a fixed normal multiplied by a squared cutoff and the
-signed height in that normal direction controls the squared tilt by the squared height.
-Summing in an orthonormal basis of the normal space gives the estimate relative to an
-arbitrary affine plane.
+For a locally finite stationary varifold and a compactly supported C¹ cutoff `χ`, the
+one-direction estimate is `∫ χ² ‖Pν‖² ≤ 4 ∫ ⟪ν, x - a⟫² ‖P∇χ‖²`, where `P` is the tangent
+projection. Summing over an orthonormal basis of `Sᗮ` gives
+`∫ χ² tr(P P_{Sᗮ}) ≤ 4 ∫ ‖P_{Sᗮ}(x - a)‖² ‖P∇χ‖²` for the affine plane `a + S`, in arbitrary
+codimension. These weighted estimates convert height control into local tilt control for
+interior regularity.
 
 ## References
 
 * L. Simon, *Lectures on geometric measure theory*, Proceedings of the Centre for Mathematical
   Analysis, Australian National University 3 (1983), Lemma 22.2.
+* Adapted from Riccardo Brasca's [tilt estimate formalization](https://github.com/riccardobrasca/ColdingMinicozziTheory/blob/9962432ce5cb25009947aaa8c88effbb70799a6d/ForTauCeti/Geometry/MeasureTheory/Varifold/Excess/Caccioppoli.lean).
 -/
 
 public section
@@ -45,13 +46,6 @@ private theorem continuous_point : Continuous (fun q : W × G ↦ (q.1 : E)) :=
   continuous_subtypeVal.comp continuous_fst
 
 omit [MeasurableSpace E] [BorelSpace E] in
-private theorem inner_projection_eq_norm_sq (P : G) (ν : E) :
-    ⟪ν, (P : E →L[ℝ] E) ν⟫_ℝ = ‖(P : E →L[ℝ] E) ν‖ ^ 2 := by
-  obtain ⟨_, hP⟩ := grassmannian.eq_starProjection_range P.property
-  rw [hP]
-  rw [real_inner_comm, Submodule.norm_sq_starProjection_eq_inner]
-
-omit [MeasurableSpace E] [BorelSpace E] in
 private theorem tangentialDivergence_sq_smul_height (a ν : E) {χ : E → ℝ} {x : E}
     (P : G) (hχ : DifferentiableAt ℝ χ x) :
     tangentialDivergence (fun y ↦ (χ y ^ 2 * ⟪ν, y - a⟫_ℝ) • ν) x P =
@@ -61,32 +55,18 @@ private theorem tangentialDivergence_sq_smul_height (a ν : E) {χ : E → ℝ} 
     simpa only [Function.comp_def, ContinuousLinearMap.comp_id, id_eq, innerSL_apply_apply] using
       (innerSL ℝ ν).hasFDerivAt.comp x ((hasFDerivAt_id x).sub_const a)
   have h := (hχ.hasFDerivAt.pow 2).mul hh
-  change HasFDerivAt (fun y ↦ χ y ^ 2 * ⟪ν, y - a⟫_ℝ) _ _ at h
+  simp only [Pi.mul_def] at h
   rw [tangentialDivergence_def, (h.smul_const ν).fderiv]
-  have hcomp (L : E →L[ℝ] ℝ) :
-      (P : E →L[ℝ] E) ∘L L.smulRight ν = L.smulRight ((P : E →L[ℝ] E) ν) := by
-    ext y
-    simp
-  rw [hcomp]
+  rw [← ContinuousLinearMap.toSpanSingleton_comp, ← ContinuousLinearMap.comp_assoc,
+    ContinuousLinearMap.comp_toSpanSingleton, ContinuousLinearMap.toSpanSingleton_comp]
+  obtain ⟨_, hP⟩ := grassmannian.eq_starProjection_range P.property
+  have hinner : ⟪ν, (P : E →L[ℝ] E) ν⟫_ℝ = ‖(P : E →L[ℝ] E) ν‖ ^ 2 := by
+    rw [hP, real_inner_comm, ← Submodule.norm_sq_starProjection_eq_inner]
   simp only [ContinuousLinearMap.coe_smulRight, LinearMap.trace_smulRight,
     ContinuousLinearMap.coe_coe, add_apply, smul_apply,
     Nat.reduceSub, pow_one, two_nsmul, smul_eq_mul, innerSL_apply_apply,
-    inner_projection_eq_norm_sq]
+    hinner]
   ring
-
-omit [MeasurableSpace E] [BorelSpace E] in
-private theorem abs_fderiv_apply_projection_le (χ : E → ℝ) (x : E) (P : G) (ν : E) :
-    |fderiv ℝ χ x ((P : E →L[ℝ] E) ν)| ≤
-      ‖(P : E →L[ℝ] E) (∇ χ x)‖ * ‖(P : E →L[ℝ] E) ν‖ := by
-  obtain ⟨_, hP⟩ := grassmannian.eq_starProjection_range P.property
-  rw [← inner_gradient_left, hP]
-  let S := (P : E →L[ℝ] E).range
-  have hinner : ⟪∇ χ x, S.starProjection ν⟫_ℝ =
-      ⟪S.starProjection (∇ χ x), S.starProjection ν⟫_ℝ := by
-    rw [S.inner_starProjection_left_eq_right,
-      S.starProjection_eq_self_iff.mpr (S.starProjection_apply_mem ν)]
-  rw [hinner]
-  exact abs_real_inner_le_norm _ _
 
 omit [MeasurableSpace E] [BorelSpace E] in
 private theorem sq_projected_normal_le (a ν : E) {χ : E → ℝ} {x : E} (P : G)
@@ -104,31 +84,31 @@ private theorem sq_projected_normal_le (a ν : E) {χ : E → ℝ} {x : E} (P : 
       simp only [cross, abs_mul, abs_of_nonneg (by norm_num : (0 : ℝ) ≤ 2)]
     _ ≤ 2 * |χ x| * |⟪ν, x - a⟫_ℝ| *
         (‖(P : E →L[ℝ] E) (∇ χ x)‖ * ‖(P : E →L[ℝ] E) ν‖) :=
-      mul_le_mul_of_nonneg_left (abs_fderiv_apply_projection_le χ x P ν) (by positivity)
+      mul_le_mul_of_nonneg_left (by
+        obtain ⟨_, hP⟩ := grassmannian.eq_starProjection_range P.property
+        rw [hP]
+        exact Submodule.abs_fderiv_apply_starProjection_le _ χ x ν) (by positivity)
     _ = 2 * u * v := by
       dsimp only [u, v]
       ring
   have hYoung : 2 * u * v ≤
       χ x ^ 2 * ‖(P : E →L[ℝ] E) ν‖ ^ 2 / 2 +
         2 * (⟪ν, x - a⟫_ℝ ^ 2 * ‖(P : E →L[ℝ] E) (∇ χ x)‖ ^ 2) := calc
-    2 * u * v ≤ u ^ 2 / 2 + 2 * v ^ 2 := by nlinarith only [sq_nonneg (u - 2 * v)]
+    2 * u * v ≤ u ^ 2 / 2 + 2 * v ^ 2 := by
+      simpa only [one_div, inv_inv, inv_mul_eq_div] using
+        (two_mul_le_add_mul_sq (a := u) (b := v) (ε := (1 / 2 : ℝ)) (by norm_num))
     _ = _ := by simp only [u, v, mul_pow, sq_abs]
   rw [tangentialDivergence_sq_smul_height a ν P hχ]
-  change _ ≤ 2 * (χ x ^ 2 * ‖(P : E →L[ℝ] E) ν‖ ^ 2 + cross) + _
-  linarith only [hcross.trans hYoung]
-
-omit [MeasurableSpace E] [BorelSpace E] in
-private theorem isCompact_preimage_fst {K : Set E} (hK : IsCompact K)
-    (hKW : K ⊆ W) : IsCompact {q : W × G | (q.1 : E) ∈ K} :=
-  isProperMap_fst_of_compactSpace.isCompact_preimage
-    (Topology.IsInducing.subtypeVal.isCompact_preimage' hK (by simpa using hKW))
+  have hbound := hcross.trans hYoung
+  dsimp only [cross] at hbound
+  linarith only [hbound]
 
 private theorem integrable_sq_cutoff_mul (χ : 𝓓^{1}(W, ℝ)) {F : W × G → ℝ}
     (hF : Continuous F) [IsFiniteMeasureOnCompacts V] :
     Integrable (fun q : W × G ↦ χ q.1 ^ 2 * F q) V := by
   refine (((χ.continuous.comp continuous_point).pow 2).mul hF).integrable_of_hasCompactSupport ?_
-  refine HasCompactSupport.intro (isCompact_preimage_fst χ.hasCompactSupport χ.tsupport_subset)
-    fun q hq ↦ ?_
+  refine isProperMap_fst_of_compactSpace.hasCompactSupport_of_eq_zero_of_notMem_of_codRestrict
+    χ.hasCompactSupport χ.tsupport_subset fun q hq ↦ ?_
   simp [image_eq_zero_of_notMem_tsupport hq]
 
 omit [MeasurableSpace E] [BorelSpace E] in
@@ -147,62 +127,45 @@ private theorem integrable_sq_height_mul_sq_projected_gradient (χ : 𝓓^{1}(W,
   have hgrad := χ.contDiff.continuous_gradient one_ne_zero
   refine ((hheight.pow 2).mul
     ((hP.clm_apply (hgrad.comp continuous_point)).norm.pow 2)).integrable_of_hasCompactSupport ?_
-  refine HasCompactSupport.intro (isCompact_preimage_fst χ.hasCompactSupport χ.tsupport_subset)
-    fun q hq ↦ ?_
+  refine isProperMap_fst_of_compactSpace.hasCompactSupport_of_eq_zero_of_notMem_of_codRestrict
+    χ.hasCompactSupport χ.tsupport_subset fun q hq ↦ ?_
   simp [gradient_of_notMem_tsupport hq]
 
 /-- Tilt Caccioppoli inequality in one normal direction. The right-hand side uses the squared
 tangential gradient of the cutoff. The normal need not have unit length. -/
-theorem IsStationary.integral_sq_projected_normal_le [IsFiniteMeasureOnCompacts V]
+theorem IsStationary.integral_sq_mul_sq_norm_apply_le [IsFiniteMeasureOnCompacts V]
     (hV : IsStationary V) (a ν : E) (χ : 𝓓^{1}(W, ℝ)) :
     (∫ q : W × G, χ q.1 ^ 2 * ‖(q.2 : E →L[ℝ] E) ν‖ ^ 2 ∂V) ≤
       4 * ∫ q : W × G, ⟪ν, (q.1 : E) - a⟫_ℝ ^ 2 *
         ‖(q.2 : E →L[ℝ] E) (∇ χ q.1)‖ ^ 2 ∂V := by
-  let f : E → E := fun x ↦ (χ x ^ 2 * ⟪ν, x - a⟫_ℝ) • ν
-  have hf_support : Function.support f ⊆ Function.support χ := by
-    intro x hx
-    by_contra hχ
-    exact hx (by simp [f, Function.notMem_support.mp hχ])
   have hheight : ContDiff ℝ 1 (fun x : E ↦ ⟪ν, x - a⟫_ℝ) :=
     (innerSL ℝ ν).contDiff.comp (contDiff_id.sub contDiff_const)
-  let X : 𝓓^{1}(W, E) :=
-    ⟨f, ((χ.contDiff.pow 2).mul hheight).smul_const ν,
-      χ.hasCompactSupport.mono hf_support, (closure_mono hf_support).trans χ.tsupport_subset⟩
+  let X : 𝓓^{1}(W, E) := TestFunction.postcompCLM
+    (ContinuousLinearMap.toSpanSingleton ℝ ν)
+    (TestFunction.bilinLeftCLM (ContinuousLinearMap.mul ℝ ℝ) (χ.contDiff.mul hheight) χ)
+  have hX : ⇑X = fun x ↦ (χ x ^ 2 * ⟪ν, x - a⟫_ℝ) • ν := by
+    simp only [X, TestFunction.postcompCLM_apply, TestFunction.bilinLeftCLM_apply,
+      Function.comp_def, ContinuousLinearMap.toSpanSingleton_apply,
+      ContinuousLinearMap.mul_apply', pow_two, mul_assoc]
   have hδ : (∫ q : W × G, tangentialDivergence X q.1 q.2 ∂V) = 0 := by
     simpa only [firstVariation_apply] using isStationary_iff.mp hV X
   have hleft := integrable_sq_cutoff_mul χ (continuous_sq_projected_normal ν) (V := V)
   have hheightGradient := integrable_sq_height_mul_sq_projected_gradient χ a ν (V := V)
   have hdiv := integrable_tangentialDivergence (V := V) X
   have hle := integral_mono hleft ((hdiv.const_mul 2).add (hheightGradient.const_mul 4))
-    (fun q ↦ sq_projected_normal_le a ν q.2 (χ.contDiff.differentiable one_ne_zero (q.1 : E)))
+    (fun q ↦ by
+      rw [hX]
+      exact sq_projected_normal_le a ν q.2 (χ.contDiff.differentiable one_ne_zero (q.1 : E)))
   simp only [Pi.add_apply] at hle
   rwa [integral_add (hdiv.const_mul 2) (hheightGradient.const_mul 4),
     integral_const_mul, integral_const_mul, hδ, mul_zero, zero_add] at hle
 
-omit [MeasurableSpace E] [BorelSpace E] in
-/-- The trace of the tangent projection composed with projection onto `S` is the sum of the
-squared tangent projections of the vectors of an orthonormal basis of `S`. -/
-theorem trace_projection_mul_starProjection_eq_sum
-    (S : Submodule ℝ E) {ι : Type*} [Fintype ι] (b : OrthonormalBasis ι ℝ S) (P : G) :
-    LinearMap.trace ℝ E ((P : E →L[ℝ] E) * S.starProjection).toLinearMap =
-      ∑ i, ‖(P : E →L[ℝ] E) (b i : E)‖ ^ 2 := by
-  calc
-    _ = LinearMap.trace ℝ S ((S.orthogonalProjectionOnto : E →ₗ[ℝ] S) ∘ₗ
-          (P : E →L[ℝ] E).toLinearMap ∘ₗ S.subtype) := by
-      rw [ContinuousLinearMap.mul_def]
-      change LinearMap.trace ℝ E
-        (((P : E →L[ℝ] E).toLinearMap ∘ₗ S.subtype) ∘ₗ
-          (S.orthogonalProjectionOnto : E →ₗ[ℝ] S)) = _
-      rw [LinearMap.trace_comp_comm']
-    _ = ∑ i, ⟪(b i : E), (P : E →L[ℝ] E) (b i : E)⟫_ℝ :=
-      LinearMap.trace_orthogonalProjectionOnto_comp_comp_subtype_eq_sum_inner _ S b
-    _ = _ := Finset.sum_congr rfl fun i _ ↦ inner_projection_eq_norm_sq P (b i)
-
 /-- Tilt Caccioppoli inequality relative to the affine plane `a + S`, valid in arbitrary
 codimension. The trace is the sum of squared tangent projections of an orthonormal basis of
 the normal space. -/
-theorem IsStationary.integral_trace_normalProjection_le [IsFiniteMeasureOnCompacts V]
-    (hV : IsStationary V) (a : E) (S : Submodule ℝ E) (χ : 𝓓^{1}(W, ℝ)) :
+theorem IsStationary.integral_sq_mul_trace_mul_starProjection_orthogonal_le
+    [IsFiniteMeasureOnCompacts V] (hV : IsStationary V) (a : E) (S : Submodule ℝ E)
+    (χ : 𝓓^{1}(W, ℝ)) :
     (∫ q : W × G, χ q.1 ^ 2 *
         LinearMap.trace ℝ E ((q.2 : E →L[ℝ] E) * Sᗮ.starProjection).toLinearMap ∂V) ≤
       4 * ∫ q : W × G, ‖Sᗮ.starProjection ((q.1 : E) - a)‖ ^ 2 *
@@ -210,16 +173,21 @@ theorem IsStationary.integral_trace_normalProjection_le [IsFiniteMeasureOnCompac
   let b := stdOrthonormalBasis ℝ Sᗮ
   have hheight (x : E) : ‖Sᗮ.starProjection (x - a)‖ ^ 2 =
       ∑ i, ⟪(b i : E), x - a⟫_ℝ ^ 2 := by
-    change ‖Sᗮ.orthogonalProjectionOnto (x - a)‖ ^ 2 = _
+    rw [Submodule.starProjection_apply, Submodule.norm_coe]
     rw [← b.sum_sq_inner_right]
     exact Finset.sum_congr rfl fun i _ ↦ by
       rw [Submodule.inner_orthogonalProjectionOnto_eq_of_mem_left]
-  simp_rw [trace_projection_mul_starProjection_eq_sum Sᗮ b, hheight, Finset.mul_sum,
-    Finset.sum_mul]
+  have htrace (P : G) :
+      LinearMap.trace ℝ E ((P : E →L[ℝ] E) * Sᗮ.starProjection).toLinearMap =
+        ∑ i, ‖(P : E →L[ℝ] E) (b i : E)‖ ^ 2 := by
+    obtain ⟨_, hP⟩ := grassmannian.eq_starProjection_range P.property
+    rw [hP]
+    exact Submodule.re_trace_starProjection_mul_starProjection_eq_sum _ Sᗮ b
+  simp_rw [htrace, hheight, Finset.mul_sum, Finset.sum_mul]
   rw [integral_finsetSum _ (fun i _ ↦ integrable_sq_cutoff_mul χ
       (continuous_sq_projected_normal (b i : E))),
     integral_finsetSum _ (fun i _ ↦
       integrable_sq_height_mul_sq_projected_gradient χ a (b i : E)), Finset.mul_sum]
-  exact Finset.sum_le_sum fun i _ ↦ hV.integral_sq_projected_normal_le a (b i : E) χ
+  exact Finset.sum_le_sum fun i _ ↦ hV.integral_sq_mul_sq_norm_apply_le a (b i : E) χ
 
 end Euclidean

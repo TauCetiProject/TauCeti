@@ -130,11 +130,9 @@ private theorem tangentialDivergence_verticalField [FiniteDimensional ℝ E] {ψ
   have hPw : (ℝ ∙ w).starProjection w = w :=
     Submodule.starProjection_eq_self_iff.2 (Submodule.mem_span_singleton_self w)
   rw [tangentialDivergence_def, coe_verticalField, hX.fderiv]
-  have hlin : (((ℝ ∙ w).starProjection ∘L c'.smulRight w : E →L[ℝ] E) : E →ₗ[ℝ] E) =
-      (c' : E →ₗ[ℝ] ℝ).smulRight w := by
-    ext v
-    simp [hPw]
-  rw [hlin, LinearMap.trace_smulRight]
+  rw [← ContinuousLinearMap.toSpanSingleton_comp, ← ContinuousLinearMap.comp_assoc,
+    ContinuousLinearMap.comp_toSpanSingleton, hPw, ContinuousLinearMap.toSpanSingleton_comp,
+    ContinuousLinearMap.coe_smulRight, LinearMap.trace_smulRight]
   simp [c', hya, hw]
   field_simp
 
