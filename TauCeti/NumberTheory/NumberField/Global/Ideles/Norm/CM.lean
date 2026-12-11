@@ -15,6 +15,7 @@ public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Compatibility
 import Mathlib.Topology.Algebra.Group.OpenMapping
 import Mathlib.Topology.Baire.LocallyCompactRegular
 import TauCeti.Analysis.RCLike.Basic
+import TauCeti.FieldTheory.Galois.Hilbert90
 import TauCeti.NumberTheory.ClassFieldTheory.Global.Ideles.Hilbert90
 import TauCeti.NumberTheory.NumberField.CMField.IntegralNormOne
 import TauCeti.NumberTheory.NumberField.ComplexConjugation.MaximalRealSubfield
@@ -39,6 +40,8 @@ The kernel of the idele norm to the maximal real subfield consists of the ideles
 is a continuous surjection onto this kernel, so pullback distinguishes characters of the torus,
 and it is a quotient map (`TauCeti.GlobalNumberFields.isQuotientMap_ideleDivConj`), so continuous
 characters of the ideles trivial on its kernel descend to the torus.
+Principal norm-one ideles are quotients of principal ideles by their conjugates
+(`TauCeti.GlobalNumberFields.exists_ideleDivConj_unitEmbedding_eq`, Hilbert's Theorem 90).
 Since the relative norm preserves the idele norm, the ideles of this kernel have idele norm
 (module) `1` (`TauCeti.GlobalNumberFields.ideleNorm_eq_one_of_mul_complexConj_smul_eq_one`).
 
@@ -268,5 +271,24 @@ theorem exists_finiteIdele_div_conj_eq (x : normOneIdeles (maximalRealSubfield E
   obtain ⟨y, rfl⟩ := ideleDivConj_surjective x
   refine ⟨IdeleGroup.toFiniteIdele (𝓞 E) E y, ?_⟩
   rw [coe_ideleDivConj_apply, map_div, toFiniteIdele_smul]
+
+/-- **Hilbert's Theorem 90 for principal ideles.** Every principal norm-one idele of `E` is the
+quotient `b / conj b` of a principal idele `b`. -/
+theorem exists_ideleDivConj_unitEmbedding_eq (u : normOneIdeles (maximalRealSubfield E) E)
+    (hu : u.val ∈ IdeleGroup.principalSubgroup (𝓞 E) E) :
+    ∃ b : Eˣ, ideleDivConj (IdeleGroup.unitEmbedding (𝓞 E) E b) = u := by
+  obtain ⟨a, ha⟩ := hu
+  have hinj : Function.Injective
+      (IdeleGroup.unitEmbedding (𝓞 (maximalRealSubfield E)) (maximalRealSubfield E)) :=
+    Units.map_injective (AdeleRing.algebraMap_injective _ _)
+  have hn : Algebra.norm (maximalRealSubfield E) (a : E) = 1 := by
+    have h := mem_normOneIdeles_iff.mp u.property
+    rw [← ha, ideleNormMap_unitEmbedding, map_eq_one_iff _ hinj] at h
+    simpa only [Units.ext_iff, Algebra.coe_normUnits, Units.val_one] using h
+  obtain ⟨y, hy⟩ := (TauCeti.exists_smul_div_eq_iff_norm_eq_one (g := complexConj E)
+    (by simp [zpowers_complexConj_eq_top])).mpr hn
+  refine ⟨y⁻¹, Subtype.ext ?_⟩
+  rw [coe_ideleDivConj_apply, smul_unitEmbedding, ← map_div, ← ha, ← hy]
+  simp [div_eq_mul_inv, mul_comm]
 
 end TauCeti.GlobalNumberFields

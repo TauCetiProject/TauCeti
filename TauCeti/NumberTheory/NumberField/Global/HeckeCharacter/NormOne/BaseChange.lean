@@ -8,7 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.Basic
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Splitting.Basic
 import TauCeti.Algebra.Group.Hom.SplittingTwist
-import TauCeti.FieldTheory.Galois.Hilbert90
+import TauCeti.Topology.Algebra.ContinuousMonoidHom.Descent
 
 /-!
 # Base change from the CM norm-one torus and splitting characters of rank `k`
@@ -17,7 +17,8 @@ Let `E` be a CM field with maximal real subfield `E⁺`. A Hecke character `ξ` 
 change `y ↦ ν(y / conj y)` of an automorphic character `ν` of the norm-one torus `U(1)` of `E / E⁺`
 exactly when `ξ` is trivial on the ideles fixed by conjugation. The character descends along the
 division map `ideleDivConj`, which is a quotient map (`isQuotientMap_ideleDivConj`); the
-descended character kills the principal norm-one ideles by Hilbert's Theorem 90.
+descended character kills the principal norm-one ideles by Hilbert's Theorem 90
+(`exists_ideleDivConj_unitEmbedding_eq`).
 
 For a splitting character `υ` of `E`, a Hecke character `χ` is *splitting of rank `k`* when it
 agrees with `υ ^ k` on the ideles fixed by conjugation. This holds exactly when
@@ -36,8 +37,12 @@ agrees with `υ ^ k` on the ideles fixed by conjugation. This holds exactly when
 
 * `TauCeti.GlobalNumberFields.HeckeCharacter.exists_ofNormOne_eq_iff`: a Hecke character is a
   base change from `U(1)` iff it is trivial on the ideles fixed by conjugation.
-* `TauCeti.GlobalNumberFields.HeckeCharacter.IsSplitting.isSplittingOfRank_iff`: `χ` is splitting
-  of rank `k` iff `χ = ofNormOneHom ν * υ⁻¹ ^ k` for exactly one `ν`.
+* `TauCeti.GlobalNumberFields.HeckeCharacter.mem_range_ofNormOneHom_iff`: the same for the bundled
+  map `ofNormOneHom`.
+* `TauCeti.GlobalNumberFields.HeckeCharacter.isSplittingOfRank_iff_of_sq`: if `υ` squares to one
+  on the ideles fixed by conjugation, `χ` is splitting of rank `k` iff
+  `χ = ofNormOneHom ν * υ⁻¹ ^ k` for exactly one `ν`; this applies to a splitting character `υ`
+  (`TauCeti.GlobalNumberFields.HeckeCharacter.IsSplitting.isSplittingOfRank_iff`).
 
 ## Provenance
 
@@ -60,26 +65,6 @@ open scoped AdeleGaloisAction
 namespace TauCeti.GlobalNumberFields
 
 variable {E : Type} [Field E] [NumberField E] [IsCMField E]
-
-/-- **Hilbert's Theorem 90 for principal ideles.** Every principal norm-one idele of `E` is the
-quotient `b / conj b` of a principal idele `b`. -/
-private theorem exists_ideleDivConj_unitEmbedding_eq (u : normOneIdeles (maximalRealSubfield E) E)
-    (hu : u.val ∈ IdeleGroup.principalSubgroup (𝓞 E) E) :
-    ∃ b : Eˣ, ideleDivConj (IdeleGroup.unitEmbedding (𝓞 E) E b) = u := by
-  obtain ⟨a, ha⟩ := hu
-  have hinj : Function.Injective
-      (IdeleGroup.unitEmbedding (𝓞 (maximalRealSubfield E)) (maximalRealSubfield E)) :=
-    Units.map_injective (AdeleRing.algebraMap_injective _ _)
-  have hn : Algebra.norm (maximalRealSubfield E) (a : E) = 1 := by
-    have h := mem_normOneIdeles_iff.mp u.property
-    rw [← ha, ideleNormMap_unitEmbedding, map_eq_one_iff _ hinj] at h
-    simpa only [Units.ext_iff, Algebra.coe_normUnits, Units.val_one] using h
-  have hg (σ : E ≃ₐ[maximalRealSubfield E] E) : σ ∈ Subgroup.zpowers (complexConj E) := by
-    rw [zpowers_complexConj_eq_top]
-    exact Subgroup.mem_top σ
-  obtain ⟨y, hy⟩ := (TauCeti.exists_smul_div_eq_iff_norm_eq_one hg).mpr hn
-  refine ⟨y⁻¹, Subtype.ext ?_⟩
-  rw [coe_ideleDivConj_apply, smul_unitEmbedding, ← map_div, smul_inv', inv_div_inv, hy, ha]
 
 namespace HeckeCharacter
 
@@ -107,12 +92,13 @@ omit [IsCMField E] in
 characters of the norm-one torus to the Hecke characters. -/
 def ofNormOneHom : normOneAutomorphicCharacters E →* HeckeCharacter E where
   toFun ν := ofNormOne ν.val (mem_normOneAutomorphicCharacters_iff.mp ν.property)
-  map_one' := ContinuousMonoidHom.ext fun c ↦ QuotientGroup.induction_on c fun x ↦ by
-    rw [ofNormOne_apply_mk, OneMemClass.coe_one, ContinuousMonoidHom.coe_one, Pi.one_apply,
-      ContinuousMonoidHom.coe_one, Pi.one_apply]
-  map_mul' ν ν' := ContinuousMonoidHom.ext fun c ↦ QuotientGroup.induction_on c fun x ↦ by
-    rw [ContinuousMonoidHom.mul_apply, ofNormOne_apply_mk, ofNormOne_apply_mk,
-      ofNormOne_apply_mk, Subgroup.coe_mul, ContinuousMonoidHom.mul_apply]
+  map_one' := ContinuousMonoidHom.ext fun c ↦ QuotientGroup.induction_on c fun x ↦ by simp
+  map_mul' ν ν' := ContinuousMonoidHom.ext fun c ↦ QuotientGroup.induction_on c fun x ↦ by simp
+
+/-- `ofNormOneHom ν` is `ofNormOne` of the underlying character of `ν`. -/
+theorem ofNormOneHom_apply (ν : normOneAutomorphicCharacters E) :
+    ofNormOneHom ν = ofNormOne ν.val (mem_normOneAutomorphicCharacters_iff.mp ν.property) :=
+  (rfl)
 
 /-- On an idele representative, `ofNormOneHom ν` evaluates `ν` at the quotient by the
 conjugate. -/
@@ -139,25 +125,24 @@ theorem exists_ofNormOne_eq_iff {ξ : HeckeCharacter E} :
   refine ⟨?_, fun h ↦ ?_⟩
   · rintro ⟨ν, hν, rfl⟩ x hx
     rw [ofNormOne_apply_mk, hdiv.mpr hx, map_one]
-  let f := (ideleDivConj (E := E)).toMonoidHom
-  let g := (ξ : IdeleClassGroup (𝓞 E) E →* ℂˣ).comp (QuotientGroup.mk' _)
-  have hker : f.ker ≤ g.ker := fun x hx ↦ h x (hdiv.mp hx)
-  let ν₀ := f.liftOfSurjective ideleDivConj_surjective ⟨g, hker⟩
-  have hν₀ (x : IdeleGroup (𝓞 E) E) : ν₀ (ideleDivConj x) = ξ (QuotientGroup.mk x) :=
-    f.liftOfRightInverse_comp_apply _ _ ⟨g, hker⟩ x
-  let ν : normOneIdeles (maximalRealSubfield E) E →ₜ* ℂˣ :=
-    ⟨ν₀, isQuotientMap_ideleDivConj.continuous_iff.mpr <|
-      (ξ.continuous.comp QuotientGroup.continuous_mk).congr fun x ↦ (hν₀ x).symm⟩
-  have hν (u : normOneIdeles (maximalRealSubfield E) E)
-      (hu : u.val ∈ IdeleGroup.principalSubgroup (𝓞 E) E) : ν u = 1 := by
-    obtain ⟨b, rfl⟩ := exists_ideleDivConj_unitEmbedding_eq u hu
-    -- `ν` is `ν₀` bundled with its continuity, so it evaluates as `ν₀`.
-    change ν₀ _ = 1
-    rw [hν₀, (QuotientGroup.eq_one_iff (N := IdeleGroup.principalSubgroup (𝓞 E) E) _).mpr
-      ⟨b, rfl⟩, map_one]
-  exact ⟨ν, hν, ContinuousMonoidHom.ext fun c ↦ QuotientGroup.induction_on c fun x ↦ by
-    rw [ofNormOne_apply_mk]
-    exact hν₀ x⟩
+  let q : IdeleGroup (𝓞 E) E →ₜ* IdeleClassGroup (𝓞 E) E :=
+    ⟨QuotientGroup.mk' _, QuotientGroup.continuous_mk⟩
+  let ν := ContinuousMonoidHom.liftOfIsQuotientMap ideleDivConj isQuotientMap_ideleDivConj
+    (ξ.comp q) fun x hx ↦ h x (hdiv.mp hx)
+  have hν (x : IdeleGroup (𝓞 E) E) : ν (ideleDivConj x) = ξ (QuotientGroup.mk x) :=
+    ContinuousMonoidHom.liftOfIsQuotientMap_comp_apply _ _ _ _ x
+  refine ⟨ν, fun u hu ↦ ?_, ContinuousMonoidHom.ext fun c ↦ QuotientGroup.induction_on c fun x ↦
+    (ofNormOne_apply_mk _ _ x).trans (hν x)⟩
+  obtain ⟨b, rfl⟩ := exists_ideleDivConj_unitEmbedding_eq u hu
+  rw [hν, (QuotientGroup.eq_one_iff (N := IdeleGroup.principalSubgroup (𝓞 E) E) _).mpr
+    ⟨b, rfl⟩, map_one]
+
+/-- **Base change from `U(1)`**, for the bundled map: a Hecke character of a CM field lies in the
+range of `ofNormOneHom` if and only if it is trivial on the ideles fixed by conjugation. -/
+theorem mem_range_ofNormOneHom_iff {ξ : HeckeCharacter E} :
+    ξ ∈ Set.range ofNormOneHom ↔
+      ∀ x : IdeleGroup (𝓞 E) E, complexConj E • x = x → ξ (QuotientGroup.mk x) = 1 :=
+  Iff.trans ⟨fun ⟨ν, hν⟩ ↦ ⟨ν.val, _, hν⟩, fun ⟨ν, hν, h⟩ ↦ ⟨⟨ν, hν⟩, h⟩⟩ exists_ofNormOne_eq_iff
 
 /-- A Hecke character `χ` of a CM field is **splitting of rank `k`** relative to `υ` when it agrees
 with `υ ^ k` on the ideles fixed by conjugation. For a splitting character `υ`, whose restriction
@@ -166,29 +151,43 @@ def IsSplittingOfRank (χ υ : HeckeCharacter E) (k : ℕ) : Prop :=
   ∀ x : IdeleGroup (𝓞 E) E, complexConj E • x = x →
     χ (QuotientGroup.mk x) = υ (QuotientGroup.mk x) ^ k
 
-/-- **Splitting characters of rank `k`.** For a splitting character `υ`, a Hecke character `χ` is
-splitting of rank `k` if and only if `χ = ν(· / conj ·) · υ⁻ᵏ` for exactly one automorphic
-character `ν` of the norm-one torus. -/
-theorem IsSplitting.isSplittingOfRank_iff {Φ : CMType E} {υ : HeckeCharacter E}
-    (hυ : υ.IsSplitting Φ) (χ : HeckeCharacter E) (k : ℕ) :
+/-- Unfolding `IsSplittingOfRank`. -/
+theorem isSplittingOfRank_iff {χ υ : HeckeCharacter E} {k : ℕ} :
+    χ.IsSplittingOfRank υ k ↔ ∀ x : IdeleGroup (𝓞 E) E, complexConj E • x = x →
+      χ (QuotientGroup.mk x) = υ (QuotientGroup.mk x) ^ k :=
+  Iff.rfl
+
+/-- **Splitting characters of rank `k`.** If `υ` squares to one on the ideles fixed by
+conjugation, a Hecke character `χ` is splitting of rank `k` relative to `υ` if and only if
+`χ = ν(· / conj ·) · υ⁻ᵏ` for exactly one automorphic character `ν` of the norm-one torus. -/
+theorem isSplittingOfRank_iff_of_sq {υ : HeckeCharacter E}
+    (hυ : ∀ x : IdeleGroup (𝓞 E) E, complexConj E • x = x → υ (QuotientGroup.mk x) ^ 2 = 1)
+    (χ : HeckeCharacter E) (k : ℕ) :
     χ.IsSplittingOfRank υ k ↔ ∃! ν, ofNormOneHom ν * υ⁻¹ ^ k = χ := by
   -- Restriction to the ideles fixed by conjugation; it cuts out the range of `ofNormOneHom`.
   let res : HeckeCharacter E →* ({x : IdeleGroup (𝓞 E) E // complexConj E • x = x} → ℂˣ) :=
     { toFun := fun ψ x ↦ ψ (QuotientGroup.mk x.val)
       map_one' := rfl
       map_mul' := fun _ _ ↦ funext fun _ ↦ ContinuousMonoidHom.mul_apply _ _ _ }
-  have hrange (ψ : HeckeCharacter E) : ψ ∈ Set.range ofNormOneHom ↔ res ψ = 1 := by
-    refine Iff.trans ?_ ((exists_ofNormOne_eq_iff (ξ := ψ)).trans ?_)
-    · exact ⟨fun ⟨ν, hν⟩ ↦ ⟨ν.val, _, hν⟩, fun ⟨ν, hν, h⟩ ↦ ⟨⟨ν, hν⟩, h⟩⟩
-    · exact ⟨fun h ↦ funext fun x ↦ h x.val x.property, fun h x hx ↦ congrFun h ⟨x, hx⟩⟩
-  -- Conjugation inverts `υ` and fixes these ideles, so `υ` squares to one there.
-  have hsq : res υ ^ 2 = 1 := funext fun x ↦ by
-    have h := hυ.apply_conj (QuotientGroup.mk x.val)
-    rw [ideleClass_smul_mk, x.property] at h
-    exact (pow_two _).trans (mul_eq_one_iff_eq_inv.mpr h)
-  rw [MonoidHom.existsUnique_mul_inv_pow_eq_iff_map_eq_map_pow _ ofNormOneHom_injective res hrange
-    hsq]
-  exact ⟨fun h ↦ funext fun x ↦ h x.val x.property, fun h x hx ↦ congrFun h ⟨x, hx⟩⟩
+  have hres {a b : {x : IdeleGroup (𝓞 E) E // complexConj E • x = x} → ℂˣ} :
+      a = b ↔ ∀ x hx, a ⟨x, hx⟩ = b ⟨x, hx⟩ :=
+    funext_iff.trans Subtype.forall
+  rw [MonoidHom.existsUnique_mul_inv_pow_eq_iff_map_eq_map_pow _ ofNormOneHom_injective res
+    (fun ψ ↦ mem_range_ofNormOneHom_iff.trans (hres (a := res ψ) (b := 1)).symm)
+    (funext fun x ↦ hυ x.val x.property)]
+  exact (hres (a := res χ) (b := res υ ^ k)).symm
+
+/-- **Splitting characters of rank `k`.** For a splitting character `υ`, a Hecke character `χ` is
+splitting of rank `k` if and only if `χ = ν(· / conj ·) · υ⁻ᵏ` for exactly one automorphic
+character `ν` of the norm-one torus. -/
+theorem IsSplitting.isSplittingOfRank_iff {Φ : CMType E} {υ : HeckeCharacter E}
+    (hυ : υ.IsSplitting Φ) (χ : HeckeCharacter E) (k : ℕ) :
+    χ.IsSplittingOfRank υ k ↔ ∃! ν, ofNormOneHom ν * υ⁻¹ ^ k = χ := by
+  refine isSplittingOfRank_iff_of_sq (fun x hx ↦ ?_) χ k
+  -- Conjugation inverts `υ` and fixes `x`, so `υ` squares to one at `x`.
+  have h := hυ.apply_conj (QuotientGroup.mk x)
+  rw [ideleClass_smul_mk, hx] at h
+  exact (pow_two _).trans (mul_eq_one_iff_eq_inv.mpr h)
 
 end HeckeCharacter
 
