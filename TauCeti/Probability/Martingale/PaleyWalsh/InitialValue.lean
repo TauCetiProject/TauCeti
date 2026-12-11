@@ -15,10 +15,13 @@ zero-start process. Its first amplitude is `x`; subsequent amplitudes multiply t
 original amplitudes by the first sign. The resulting terminal value is the original
 terminal value, evaluated on the remaining bits, times the first sign.
 
-This operation preserves every terminal Lᵖ seminorm, including after deterministic
-scalar multiplication of the initial value and the differences. Consequently a common
-transform bound for zero-start paths also bounds transforms that include the initial value,
-with exactly the same constant.
+For a sequence of independent fair bits, this operation preserves every terminal Lᵖ
+seminorm, comparing the symmetrized path at time `n + 1` with the original at time `n`,
+including after deterministic scalar multiplication of the initial value and the differences.
+More generally, norm preservation only needs a.e. measurability of the length-`n + 1` prefix
+and identical laws for the original and shifted length-`n` prefixes. Consequently a common
+bound for transforms with deterministic scalar coefficients of norm one on zero-start paths
+also bounds transforms that include the initial value, with exactly the same constant.
 
 ## References
 
@@ -36,7 +39,7 @@ open scoped ENNReal
 namespace TauCeti
 
 variable {Ω E : Type*} [MeasurableSpace Ω]
-  {μ : Measure Ω} {r : ℕ → Ω → Bool} [NormedAddCommGroup E]
+  {μ : Measure Ω} {r : ℕ → Ω → Bool}
 
 section Amplitudes
 
@@ -65,7 +68,8 @@ end Amplitudes
 omit [MeasurableSpace Ω] in
 /-- After the inserted first increment, each increment is the corresponding tail increment
 multiplied by the first sign. -/
-theorem paleyWalshIncrement_symmetrized_succ (x : E)
+@[simp high]
+theorem paleyWalshIncrement_symmetrized_succ [InvolutiveNeg E] (x : E)
     (v : (n : ℕ) → (Fin n → Bool) → E) (n : ℕ) (ω : Ω) :
     paleyWalshIncrement r (paleyWalshSymmetrizedAmplitudes x v) (n + 1) ω =
       if r 0 ω then paleyWalshIncrement (fun k ↦ r (k + 1)) v n ω
@@ -79,42 +83,46 @@ theorem paleyWalshIncrement_symmetrized_succ (x : E)
 omit [MeasurableSpace Ω] in
 /-- The symmetrized zero-start path at time `n + 1` is the tail path at time `n`,
 multiplied by the first sign. -/
-theorem paleyWalshProcess_symmetrized (x : E)
+@[simp high]
+theorem paleyWalshProcess_symmetrized [AddCommGroup E] (x : E)
     (v : (n : ℕ) → (Fin n → Bool) → E) (n : ℕ) (ω : Ω) :
-    paleyWalshProcess r 0 (paleyWalshSymmetrizedAmplitudes x v) ((n + 1 : ℕ) : ℤ) ω =
+    paleyWalshProcess r 0 (paleyWalshSymmetrizedAmplitudes x v) (n + 1) ω =
       if r 0 ω then paleyWalshProcess (fun k ↦ r (k + 1)) x v n ω
         else -paleyWalshProcess (fun k ↦ r (k + 1)) x v n ω := by
-  induction n with
-  | zero => simp [paleyWalshProcess_apply]
-  | succ n ih =>
-    rw [Nat.cast_succ, paleyWalshProcess_natCast_add_one (n + 1),
-      ← paleyWalshIncrement_apply, paleyWalshIncrement_symmetrized_succ, ih,
-      Nat.cast_succ, paleyWalshProcess_natCast_add_one]
-    cases r 0 ω <;> simp [paleyWalshIncrement_apply, add_comm]
+  simp only [paleyWalshProcess_apply, ← paleyWalshIncrement_apply,
+    Int.toNat_natCast_add_one, Int.toNat_natCast, Finset.sum_range_succ',
+    paleyWalshIncrement_symmetrized_succ]
+  cases h : r 0 ω <;> simp [paleyWalshIncrement_apply, h, Finset.sum_neg_distrib, add_comm]
 
 /-- Inserting the first sign and absorbing the initial value preserves the terminal
-Lᵖ seminorm, for every extended nonnegative exponent. -/
-theorem eLpNorm_paleyWalshProcess_symmetrized (hr : ∀ i, Measurable (r i))
-    (hind : iIndepFun r μ) (hfair : ∀ i b, μ (r i ⁻¹' {b}) = 2⁻¹)
-    (x : E) (v : (n : ℕ) → (Fin n → Bool) → E) (n : ℕ) (p : ℝ≥0∞) :
+Lᵖ seminorm when the length-`n + 1` prefix is a.e. measurable and the original and shifted
+length-`n` prefixes have identical laws. In particular this holds for independent fair bits,
+comparing the symmetrized process at time `n + 1` with the original at time `n`. -/
+theorem eLpNorm_paleyWalshProcess_symmetrized [SeminormedAddCommGroup E]
+    (x : E) (v : (n : ℕ) → (Fin n → Bool) → E) (n : ℕ) (p : ℝ≥0∞)
+    (hr : AEMeasurable (bitPrefix r (n + 1)) μ)
+    (hlaw : IdentDistrib (bitPrefix (fun k ↦ r (k + 1)) n) (bitPrefix r n) μ μ) :
     eLpNorm (paleyWalshProcess r 0 (paleyWalshSymmetrizedAmplitudes x v)
-      ((n + 1 : ℕ) : ℤ)) p μ =
+      (n + 1)) p μ =
       eLpNorm (paleyWalshProcess r x v n) p μ := by
-  have := hind.isProbabilityMeasure
-  have hmeas (a : E) (w : (n : ℕ) → (Fin n → Bool) → E) (j : ℤ) :=
-    (integrable_paleyWalshProcess hr a w j).aestronglyMeasurable (μ := μ)
+  have hmeas : AEStronglyMeasurable
+      (paleyWalshProcess r 0 (paleyWalshSymmetrizedAmplitudes x v) (n + 1)) μ := by
+    rw [paleyWalshProcess_eq_comp_bitPrefix]
+    exact StronglyMeasurable.of_discrete.aestronglyMeasurable.comp_aemeasurable (by simpa using hr)
+  have htail : AEStronglyMeasurable (paleyWalshProcess (fun k ↦ r (k + 1)) x v n) μ := by
+    rw [paleyWalshProcess_eq_comp_bitPrefix]
+    exact StronglyMeasurable.of_discrete.aestronglyMeasurable.comp_aemeasurable
+      (by simpa using hlaw.aemeasurable_fst)
   calc
     _ = eLpNorm (paleyWalshProcess (fun k ↦ r (k + 1)) x v n) p μ :=
-      eLpNorm_congr_norm_ae (hmeas 0 _ _)
-        (integrable_paleyWalshProcess (μ := μ) (fun k ↦ hr (k + 1)) x v n).aestronglyMeasurable
+      eLpNorm_congr_eNorm_ae hmeas htail
         (ae_of_all μ fun ω ↦ by rw [paleyWalshProcess_symmetrized]; split <;> simp)
-    _ = _ := eLpNorm_paleyWalshProcess_eq (fun k ↦ hr (k + 1))
-      (hind.precomp Nat.succ_injective) (fun k b ↦ hfair (k + 1) b) hr hind hfair x v n p
+    _ = _ := eLpNorm_paleyWalshProcess_eq x v n p (by simpa using hlaw)
 
 /-- Absorbing the initial value commutes with applying scalar coefficients, with the
 initial coefficient occupying the new first position. -/
-theorem paleyWalshSymmetrizedAmplitudes_smul {𝕂 F : Type*} [Monoid 𝕂] [AddGroup F]
-    [DistribMulAction 𝕂 F] (x : F)
+theorem paleyWalshSymmetrizedAmplitudes_smul {𝕂 F : Type*} [AddGroup F]
+    [DistribSMul 𝕂 F] (x : F)
     (v : (n : ℕ) → (Fin n → Bool) → F) (c : ℕ → 𝕂) :
     paleyWalshSymmetrizedAmplitudes (c 0 • x) (fun k e ↦ c (k + 1) • v k e) =
       fun k e ↦ c k • paleyWalshSymmetrizedAmplitudes x v k e := by
@@ -125,13 +133,16 @@ theorem paleyWalshSymmetrizedAmplitudes_smul {𝕂 F : Type*} [Monoid 𝕂] [Add
 
 section Scalar
 
-variable {𝕂 : Type*} [NormedRing 𝕂] [Module 𝕂 E]
+variable [SeminormedAddCommGroup E] {𝕂 : Type*} [Norm 𝕂] [DistribSMul 𝕂 E]
 
-/-- A fixed constant bounds all deterministic sign transforms of zero-start Paley–Walsh
-paths if and only if it bounds the transforms that also act on the initial value.
+/-- For a sequence of independent fair bits, a fixed constant bounds all transforms of
+zero-start Paley–Walsh paths with deterministic scalar coefficients of norm one if and only
+if it bounds the transforms that also act on the initial value. The comparison uses the
+symmetrized path at time `n + 1` and the original at time `n`.
 The coefficient of the initial value is `c 0`, and the coefficient of difference `k` is
 `c (k + 1)`. -/
-theorem paleyWalsh_bound_zero_iff_initial (hr : ∀ i, Measurable (r i))
+theorem paleyWalshProcess_transform_bound_zero_start_iff_with_initial_value
+    (hr : ∀ i, Measurable (r i))
     (hind : iIndepFun r μ) (hfair : ∀ i b, μ (r i ⁻¹' {b}) = 2⁻¹)
     (p : ℝ≥0∞) (C : ℝ≥0∞) :
     (∀ (n : ℕ) (v : (k : ℕ) → (Fin k → Bool) → E) (c : ℕ → 𝕂),
@@ -142,12 +153,20 @@ theorem paleyWalsh_bound_zero_iff_initial (hr : ∀ i, Measurable (r i))
       (∀ k, ‖c k‖ = 1) →
       eLpNorm (paleyWalshProcess r (c 0 • x) (fun k e ↦ c (k + 1) • v k e) n) p μ ≤
         C * eLpNorm (paleyWalshProcess r x v n) p μ) := by
+  have hlaw (n : ℕ) : IdentDistrib (bitPrefix (fun k ↦ r (k + 1)) n)
+      (bitPrefix r n) μ μ :=
+    ⟨(measurable_bitPrefix (fun k ↦ hr (k + 1)) n).aemeasurable,
+      (measurable_bitPrefix hr n).aemeasurable,
+      (map_bitPrefix_eq_uniformOn (fun k ↦ hr (k + 1)) (hind.precomp Nat.succ_injective)
+        (fun k b ↦ hfair (k + 1) b) n).trans (map_bitPrefix_eq_uniformOn hr hind hfair n).symm⟩
   constructor
   · intro h n x v c hc
     have htest := h (n + 1) (paleyWalshSymmetrizedAmplitudes x v) c hc
-    rw [← paleyWalshSymmetrizedAmplitudes_smul,
-      eLpNorm_paleyWalshProcess_symmetrized hr hind hfair,
-      eLpNorm_paleyWalshProcess_symmetrized hr hind hfair] at htest
+    rw [Nat.cast_add_one, ← paleyWalshSymmetrizedAmplitudes_smul,
+      eLpNorm_paleyWalshProcess_symmetrized _ _ n p
+        (measurable_bitPrefix hr (n + 1)).aemeasurable (hlaw n),
+      eLpNorm_paleyWalshProcess_symmetrized _ _ n p
+        (measurable_bitPrefix hr (n + 1)).aemeasurable (hlaw n)] at htest
     exact htest
   · intro h n v c hc
     have htest := h n 0 v (fun k ↦ c (k - 1)) (fun k ↦ hc (k - 1))
