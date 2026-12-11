@@ -5,12 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Localization.Away.Basic
-public import TauCeti.NumberTheory.HeckeRing.GLn.Padic.Basic
+public import TauCeti.NumberTheory.HeckeRing.GLn.Padic.Commutativity
 
-import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.Commutativity
 import TauCeti.NumberTheory.Padics.Matrix
-import TauCeti.NumberTheory.Padics.RingHoms
 import TauCeti.RingTheory.Localization.Away.Basic
 
 /-!
@@ -22,36 +19,31 @@ ring `H(K, GL_n(ℚ_p))` over `S` is the localization of the integral one
 (`HeckeRing.GLn.padicScalarElem`), along the inclusion
 `HeckeRing.GLn.padicIntegralToRationalRingHom`. The coset becomes the unit
 `HeckeRing.GLn.padicScalarUnit`, and a basis element `[K g K]` times `[K (p I) K]^k` is
-`[K (p^k g) K]`, which is integral once `p^k g` has entries in `ℤ_p`. The inclusion has zero
-kernel: it identifies no two distinct integral elements, which is the equality criterion of the
-localization with exponent `0`. An integral element becomes a unit in the rational ring exactly
-when it divides a power of `[K (p I) K]` in the integral one, and by the universal property a ring
-homomorphism out of the integral ring extends to the rational one exactly when it sends
-`[K (p I) K]` to a unit.
+`[K (p^k g) K]`, which is integral once `p^k g` has entries in `ℤ_p`. The inclusion is injective,
+so it has zero kernel and equal images have equal preimages: the equality criterion of the
+localization holds with exponent `0`. An integral element becomes a unit in the rational ring
+exactly when it divides a power of `[K (p I) K]` in the integral one, and by the universal property
+a ring homomorphism out of the integral ring extends to the rational one exactly when it sends
+`[K (p I) K]` to a unit. The inverse of `[K (p I) K]` in the localization is the double coset
+`[K (p⁻¹ I) K]`.
 
-Both rings are commutative. Every double coset of `K` in `GL_n(ℚ_p)` is fixed by transposition, by
-the Cartan decomposition, which makes the rational ring commutative
-(`HeckeRing.GLn.mul_comm_integralGLHeckeRing`), and the integral ring embeds into it. The
-commutative structures are definitions, to be activated as local instances.
+The localization is taken for the commutative structures `commSemiringPadicIntegralHeckeRing` and
+`commSemiringPadicRationalHeckeRing` of `HeckeRing/GLn/Padic/Commutativity.lean`, activated as
+local instances.
 
 ## Main definitions
 
-* `HeckeRing.GLn.commSemiringPadicRationalHeckeRing`,
-  `HeckeRing.GLn.commSemiringPadicIntegralHeckeRing`: the two local Hecke rings over a
-  commutative semiring as commutative semirings; `HeckeRing.GLn.commRingPadicRationalHeckeRing`
-  and `HeckeRing.GLn.commRingPadicIntegralHeckeRing` over a commutative ring as commutative rings.
 * `HeckeRing.GLn.padicRationalHeckeRingLift`: the extension to the rational local Hecke ring of a
   ring homomorphism out of the integral one that inverts `[K (p I) K]`. It follows the global
   `HeckeRing.GLn.pLocalRationalSubringLift` and its extension and uniqueness API.
 
 ## Main results
 
-* `HeckeRing.GLn.mul_comm_padicRationalHeckeRing`, `HeckeRing.GLn.mul_comm_padicIntegralHeckeRing`:
-  both local Hecke rings are commutative.
 * `HeckeRing.GLn.exists_mul_padicScalarUnit_pow_eq`: every element of the rational ring times a
   power of `[K (p I) K]` is integral.
 * `HeckeRing.GLn.isLocalization_away_padicScalarElem`: the rational local Hecke ring is the
   localization of the integral one away from `[K (p I) K]`.
+* `HeckeRing.GLn.invSelf_padicScalarElem`: there the inverse of `[K (p I) K]` is `[K (p⁻¹ I) K]`.
 * `HeckeRing.GLn.padicRationalHeckeRingLift_padicIntegralToRationalRingHom`,
   `HeckeRing.GLn.padicRationalHeckeRingLift_comp_padicIntegralToRationalRingHom`,
   `HeckeRing.GLn.padicRationalHeckeRingLift_single_inv_padicScalar`,
@@ -74,67 +66,6 @@ namespace HeckeRing.GLn
 
 variable (n p : ℕ) [Fact p.Prime]
 
-section Commutativity
-
-/-- **The rational local Hecke ring of `GL_n` is commutative** over every commutative coefficient
-semiring: the case `ℤ_p ⊂ ℚ_p` of `HeckeRing.GLn.mul_comm_integralGLHeckeRing`. -/
-theorem mul_comm_padicRationalHeckeRing (S : Type*) [CommSemiring S]
-    (f g : 𝕋 (⊤ : Submonoid (GL (Fin n) ℚ_[p])) (GLPadicInt (Fin n) p) S) : f * g = g * f := by
-  -- `GLPadicInt (Fin n) p` is only propositionally equal to `integralGL ℤ_[p] ℚ_[p] (Fin n)`;
-  -- generalizing the subgroup lets `subst` transport the statement with its Hecke-triple instance.
-  have key (H : Subgroup (GL (Fin n) ℚ_[p])) [IsHeckeTriple (⊤ : Submonoid _) H H]
-      (hH : H = integralGL ℤ_[p] ℚ_[p] (Fin n))
-      (f g : 𝕋 (⊤ : Submonoid (GL (Fin n) ℚ_[p])) H S) : f * g = g * f := by
-    subst hH
-    exact mul_comm_integralGLHeckeRing ℤ_[p] ℚ_[p] n S f g
-  exact key _ glPadicInt_eq_integralGL f g
-
-/-- **The integral local Hecke ring of `GL_n` is commutative** over every commutative coefficient
-semiring, since it embeds into the rational one. -/
-theorem mul_comm_padicIntegralHeckeRing (S : Type*) [CommSemiring S]
-    (f g : 𝕋 (padicIntEntries (Fin n) p) (GLPadicInt (Fin n) p) S) : f * g = g * f :=
-  padicIntegralToRationalRingHom_injective n p S (by
-    rw [map_mul, map_mul, mul_comm_padicRationalHeckeRing])
-
-/-- The rational local Hecke ring over a commutative semiring `S` as a commutative semiring,
-extending the ambient `Semiring` instance. -/
--- `@[expose]` keeps `toSemiring` definitionally equal to the ambient `Semiring` instance when
--- activated as a local instance in downstream modules.
-@[expose, instance_reducible]
-noncomputable def commSemiringPadicRationalHeckeRing (S : Type*) [CommSemiring S] :
-    CommSemiring (𝕋 (⊤ : Submonoid (GL (Fin n) ℚ_[p])) (GLPadicInt (Fin n) p) S) :=
-  { (inferInstance : Semiring (𝕋 (⊤ : Submonoid (GL (Fin n) ℚ_[p])) (GLPadicInt (Fin n) p) S))
-    with mul_comm := mul_comm_padicRationalHeckeRing n p S }
-
-/-- The integral local Hecke ring over a commutative semiring `S` as a commutative semiring,
-extending the ambient `Semiring` instance. -/
--- See `commSemiringPadicRationalHeckeRing` for `@[expose]`.
-@[expose, instance_reducible]
-noncomputable def commSemiringPadicIntegralHeckeRing (S : Type*) [CommSemiring S] :
-    CommSemiring (𝕋 (padicIntEntries (Fin n) p) (GLPadicInt (Fin n) p) S) :=
-  { (inferInstance : Semiring (𝕋 (padicIntEntries (Fin n) p) (GLPadicInt (Fin n) p) S)) with
-    mul_comm := mul_comm_padicIntegralHeckeRing n p S }
-
-/-- The rational local Hecke ring over a commutative ring `S` as a commutative ring, extending the
-ambient `Ring` instance. -/
--- See `commSemiringPadicRationalHeckeRing` for `@[expose]`.
-@[expose, instance_reducible]
-noncomputable def commRingPadicRationalHeckeRing (S : Type*) [CommRing S] :
-    CommRing (𝕋 (⊤ : Submonoid (GL (Fin n) ℚ_[p])) (GLPadicInt (Fin n) p) S) :=
-  { (inferInstance : Ring (𝕋 (⊤ : Submonoid (GL (Fin n) ℚ_[p])) (GLPadicInt (Fin n) p) S)) with
-    mul_comm := mul_comm_padicRationalHeckeRing n p S }
-
-/-- The integral local Hecke ring over a commutative ring `S` as a commutative ring, extending the
-ambient `Ring` instance. -/
--- See `commSemiringPadicRationalHeckeRing` for `@[expose]`.
-@[expose, instance_reducible]
-noncomputable def commRingPadicIntegralHeckeRing (S : Type*) [CommRing S] :
-    CommRing (𝕋 (padicIntEntries (Fin n) p) (GLPadicInt (Fin n) p) S) :=
-  { (inferInstance : Ring (𝕋 (padicIntEntries (Fin n) p) (GLPadicInt (Fin n) p) S)) with
-    mul_comm := mul_comm_padicIntegralHeckeRing n p S }
-
-end Commutativity
-
 section CentralCoset
 
 variable (S : Type*) [Semiring S]
@@ -148,15 +79,16 @@ private theorem single_mul_padicScalarUnit_pow (g : GL (Fin n) ℚ_[p]) (k : ℕ
           𝕋 (⊤ : Submonoid (GL (Fin n) ℚ_[p])) (GLPadicInt (Fin n) p) S) ^ k =
       padicIntegralToRationalRingHom n p S (HeckeCosetModule.single S
         (HeckeCoset.mk (GLPadicInt (Fin n) p) (GLPadicInt (Fin n) p) ⟨_, hg⟩) b) := by
-  -- The normalizer product `[K g K] [K (p^k I) K] = [K (g p^k) K]`, with coefficients `1`.
-  have h := HeckeCosetModule.single_mul_single_of_mem_normalizer_right S
-    (Γ := GLPadicInt (Fin n) p) (x := ⟨g, Submonoid.mem_top _⟩)
-    (y := ⟨padicScalar n p ^ k, Submonoid.mem_top _⟩)
-    (center_le_normalizer _ (pow_mem (padicScalar_mem_center n p) k))
-  rw [HeckeCosetModule.single_mul_single, one_smul, one_smul] at h
-  rw [← Units.val_pow_eq_pow_val, val_padicScalarUnit_pow, HeckeCosetModule.single_mul_single,
-    one_smul, h, HeckeCosetModule.smul_single_one, padicIntegralToRationalRingHom_single_mk]
-  exact congrArg (HeckeCosetModule.single S · b) (HeckeCoset.mk_congr_val (by simp))
+  rw [← Units.val_pow_eq_pow_val, val_padicScalarUnit_pow]
+  simp only [padicIntegralToRationalRingHom_single, HeckeCoset.map_mk]
+  rw [← HeckeCosetModule.smul_single_one (b := b), ← HeckeCosetModule.smul_single_one (b := b)]
+  -- Pull `b` out of the left factor; the coefficient-`1` product is the normalizer product
+  -- `[K g K] [K (p^k I) K] = [K (g p^k) K]` for the central `(p I)^k`.
+  rw [HeckeCosetModule.mul_def, HeckeCosetModule.smul_mul, ← HeckeCosetModule.mul_def,
+    HeckeCosetModule.single_mul_single_of_mem_normalizer_right S
+      (center_le_normalizer _ (pow_mem (padicScalar_mem_center n p) k))]
+  -- Both sides are the double coset of the matrix `g (p I)^k`.
+  exact congrArg (b • HeckeCosetModule.single S · 1) (HeckeCoset.mk_congr_val (by simp))
 
 /-- **Denominator clearing in the rational local Hecke ring**: every element times a power of the
 central unit `[K (p I) K]` lies in the integral local Hecke ring. -/
@@ -207,6 +139,21 @@ theorem isLocalization_away_padicScalarElem :
       exact ⟨k, a, by rwa [RingHom.algebraMap_toAlgebra, ← val_padicScalarUnit]⟩)
     (fun _ _ h ↦ ⟨0, by rw [padicIntegralToRationalRingHom_injective n p S h]⟩)
 
+/-- In the localization away from `[K (p I) K]`, the inverse `IsLocalization.Away.invSelf` of
+`[K (p I) K]` is the double coset `[K (p⁻¹ I) K]`. -/
+theorem invSelf_padicScalarElem :
+    letI := (padicIntegralToRationalRingHom n p S).toAlgebra
+    haveI := isLocalization_away_padicScalarElem n p S
+    IsLocalization.Away.invSelf (padicScalarElem n p S) =
+      HeckeCosetModule.single S (HeckeCoset.mk (GLPadicInt (Fin n) p) (GLPadicInt (Fin n) p)
+        ⟨(padicScalar n p)⁻¹, Submonoid.mem_top _⟩) 1 := by
+  let _ := (padicIntegralToRationalRingHom n p S).toAlgebra
+  have := isLocalization_away_padicScalarElem n p S
+  rw [← val_inv_padicScalarUnit]
+  refine Units.eq_inv_of_mul_eq_one_left ?_
+  rw [val_padicScalarUnit]
+  exact IsLocalization.Away.mul_invSelf (padicScalarElem n p S)
+
 variable {n p S} {R : Type*} [Semiring R]
 
 /-- **The universal property of the central localization**: a ring homomorphism `g` from the
@@ -240,11 +187,14 @@ theorem padicRationalHeckeRingLift_comp_padicIntegralToRationalRingHom
     (g : 𝕋 (padicIntEntries (Fin n) p) (GLPadicInt (Fin n) p) S →+* R)
     (hg : IsUnit (g (padicScalarElem n p S))) :
     (padicRationalHeckeRingLift g hg).comp (padicIntegralToRationalRingHom n p S) = g :=
-  RingHom.ext (padicRationalHeckeRingLift_padicIntegralToRationalRingHom g hg)
+  letI := (padicIntegralToRationalRingHom n p S).toAlgebra
+  haveI := isLocalization_away_padicScalarElem n p S
+  IsLocalization.Away.liftNoncomm_comp (padicScalarElem n p S) g hg
 
 /-- `padicRationalHeckeRingLift g hg` sends `[K (p⁻¹ I) K]`, the inverse of the central unit
 `padicScalarUnit`, to the inverse of `g [K (p I) K]`. The left-hand side is stated with the basis
-element, the simp normal form of `↑(padicScalarUnit n p S)⁻¹` (`val_inv_padicScalarUnit`). -/
+element, the simp normal form of `↑(padicScalarUnit n p S)⁻¹` (`val_inv_padicScalarUnit`), which
+is `IsLocalization.Away.invSelf` (`invSelf_padicScalarElem`). -/
 @[simp]
 theorem padicRationalHeckeRingLift_single_inv_padicScalar
     (g : 𝕋 (padicIntEntries (Fin n) p) (GLPadicInt (Fin n) p) S →+* R)
@@ -252,10 +202,14 @@ theorem padicRationalHeckeRingLift_single_inv_padicScalar
     padicRationalHeckeRingLift g hg (HeckeCosetModule.single S (HeckeCoset.mk
         (GLPadicInt (Fin n) p) (GLPadicInt (Fin n) p) ⟨(padicScalar n p)⁻¹, Submonoid.mem_top _⟩)
         1) = ↑hg.unit⁻¹ := by
-  rw [← val_inv_padicScalarUnit]
-  refine Units.eq_inv_of_mul_eq_one_left ?_
-  rw [IsUnit.unit_spec, ← padicRationalHeckeRingLift_padicIntegralToRationalRingHom g hg,
-    ← val_padicScalarUnit, ← map_mul, Units.mul_inv, map_one]
+  let _ := (padicIntegralToRationalRingHom n p S).toAlgebra
+  have := isLocalization_away_padicScalarElem n p S
+  -- The lift of `1 / [K (p I) K]`, at numerator `1`.
+  have h := IsLocalization.Away.liftNoncomm_divBy
+    (S := 𝕋 (⊤ : Submonoid (GL (Fin n) ℚ_[p])) (GLPadicInt (Fin n) p) S)
+    (padicScalarElem n p S) g hg 1
+  rw [TauCeti.Localization.divBy_one, invSelf_padicScalarElem, map_one, one_mul] at h
+  exact h
 
 /-- Ring homomorphisms out of the rational local Hecke ring are determined by their restrictions
 to the integral one. -/
@@ -274,9 +228,11 @@ theorem eq_padicRationalHeckeRingLift_iff
     (hg : IsUnit (g (padicScalarElem n p S)))
     (f : 𝕋 (⊤ : Submonoid (GL (Fin n) ℚ_[p])) (GLPadicInt (Fin n) p) S →+* R) :
     f = padicRationalHeckeRingLift g hg ↔ f.comp (padicIntegralToRationalRingHom n p S) = g :=
+  letI := (padicIntegralToRationalRingHom n p S).toAlgebra
+  haveI := isLocalization_away_padicScalarElem n p S
   ⟨fun h ↦ h ▸ padicRationalHeckeRingLift_comp_padicIntegralToRationalRingHom g hg,
-    fun h ↦ padicRationalHeckeRing_ringHom_ext
-      (h.trans (padicRationalHeckeRingLift_comp_padicIntegralToRationalRingHom g hg).symm)⟩
+    fun h ↦ (IsLocalization.Away.liftNoncomm_unique (padicScalarElem n p S) g hg (j := f)
+      (fun a ↦ RingHom.congr_fun h a)).symm⟩
 
 end Localization
 

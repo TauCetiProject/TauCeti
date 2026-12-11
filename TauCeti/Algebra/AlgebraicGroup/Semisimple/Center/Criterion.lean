@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Semisimple.Center.Finite
 public import TauCeti.Algebra.AlgebraicGroup.Semisimple.Reductive
 import TauCeti.Algebra.AlgebraicGroup.Center.Descent
-import TauCeti.Algebra.AlgebraicGroup.Reductive.AlgebraicallyClosed
+import TauCeti.Algebra.AlgebraicGroup.Reductive.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Solvable.Radical.Reductive
 import TauCeti.Algebra.AlgebraicGroup.Solvable.Radical.Semisimple
 import TauCeti.Algebra.AlgebraicGroup.Connected.Finite
@@ -55,7 +55,7 @@ theorem reductiveCommHopfAlgProperty.semisimple_of_moduleFinite_centerCoordinate
   let G := FiniteTypeCommHopfAlgCat.baseChange (K := K) H
   let R := FiniteTypeCommHopfAlgCat.solvableRadical G
   let I := FiniteTypeCommHopfAlgCat.solvableRadicalDefiningIdeal G
-  have hG := hH.algebraicClosureBaseChange
+  have hG := hH.baseChange (K := AlgebraicClosure k)
   have hcentral : CommHopfAlgCat.centerDefiningIdeal G.obj ≤ I :=
     (CommHopfAlgCat.centerDefiningIdeal_le_iff G.obj I).mpr
       hG.isCentral_solvableRadicalDefiningIdeal
