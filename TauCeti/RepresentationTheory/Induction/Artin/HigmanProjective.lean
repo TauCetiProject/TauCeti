@@ -80,9 +80,7 @@ section Main
 open Finset
 
 variable [Fintype Δ] {z : Δ} {φ : ModuleCat.{v} R[Δ] → ℚ≥0}
-  (h_mul : ∀ S : ShortComplex (ModuleCat.{v} R[Δ]), S.ShortExact → Finite S.X₂ →
-    (∀ m : S.X₂, ℓ • m = 0) → (∀ m : S.X₂, MonoidAlgebra.of R Δ z • m = m → m = 0) →
-    φ S.X₂ = φ S.X₁ * φ S.X₃)
+  (h_mul : MultiplicativeInClass (MonoidAlgebra.of R Δ z) ℓ φ)
   (h_higman : ∀ P : ModuleCat.{v} R[Δ], Finite P → (∀ m : P, ℓ • m = 0) →
     (∀ m : P, MonoidAlgebra.of R Δ z • m = m → m = 0) → IsHigmanProjective R Δ P → φ P = 1)
 
@@ -251,9 +249,7 @@ statement that such an invariant is determined by its values on projective modul
 theorem eq_one_of_multiplicative_of_eq_one_of_higman {R : Type u} [Ring R] {Δ : Type}
     [Group Δ] [Fintype Δ] {z : Δ} (hz : ∀ g : Δ, z * g = g * z) {ℓ : ℕ} (hℓ : ℓ.Prime)
     (φ : ModuleCat.{v} R[Δ] → ℚ≥0)
-    (h_mul : ∀ S : ShortComplex (ModuleCat.{v} R[Δ]), S.ShortExact → Finite S.X₂ →
-      (∀ m : S.X₂, ℓ • m = 0) → (∀ m : S.X₂, MonoidAlgebra.of R Δ z • m = m → m = 0) →
-      φ S.X₂ = φ S.X₁ * φ S.X₃)
+    (h_mul : MultiplicativeInClass (MonoidAlgebra.of R Δ z) ℓ φ)
     (h_higman : ∀ P : ModuleCat.{v} R[Δ], Finite P → (∀ m : P, ℓ • m = 0) →
       (∀ m : P, MonoidAlgebra.of R Δ z • m = m → m = 0) → IsHigmanProjective R Δ P → φ P = 1)
     (M : ModuleCat.{v} R[Δ]) [Finite M] (hℓM : ∀ m : M, ℓ • m = 0)
