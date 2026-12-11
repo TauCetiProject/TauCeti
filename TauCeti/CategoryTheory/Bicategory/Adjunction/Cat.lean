@@ -13,8 +13,10 @@ import TauCeti.CategoryTheory.Category.Cat
 # Adjunctions along strictly unitary and strict 2-functors into `Cat`
 
 A pseudofunctor `P` into `Cat` sends any specified adjunction in `B` to an ordinary adjunction
-via `CategoryTheory.Adjunction.ofCat (P.mapAdjunction adj)`. When `P` is a
-`StrictlyUnitaryPseudofunctor`, this construction preserves identity adjunctions up to
+via `CategoryTheory.Adjunction.ofCat (P.mapAdjunction adj)`, and
+`CategoryTheory.Adjunction.ofCat_heq` gives heterogeneous congruence for `Adjunction.ofCat` across
+equal `1`-morphisms in `Cat`.
+When `P` is a `StrictlyUnitaryPseudofunctor`, this construction preserves identity adjunctions up to
 heterogeneous equality (`ofCat_mapAdjunction_id_heq`). When `P` is a `StrictPseudofunctor`, the
 unit and counit of the induced ordinary adjunction agree heterogeneously with
 `(P.map₂ adj.unit).toNatTrans` and `(P.map₂ adj.counit).toNatTrans`, and the construction also
@@ -29,13 +31,19 @@ namespace CategoryTheory
 
 open Bicategory
 
-private theorem ofCat_heq {C₁ C₂ : Cat.{v₂, u₂}} {F₁ F₂ : C₁ ⟶ C₂} {G₁ G₂ : C₂ ⟶ C₁}
+namespace Adjunction
+
+/-- `Adjunction.ofCat` respects heterogeneous equality of bicategorical adjunctions between
+equal `1`-morphisms in `Cat`. -/
+theorem ofCat_heq {C₁ C₂ : Cat.{v₂, u₂}} {F₁ F₂ : C₁ ⟶ C₂} {G₁ G₂ : C₂ ⟶ C₁}
     (hF : F₁ = F₂) (hG : G₁ = G₂) {adj₁ : Bicategory.Adjunction F₁ G₁}
     {adj₂ : Bicategory.Adjunction F₂ G₂} (h : adj₁ ≍ adj₂) :
     CategoryTheory.Adjunction.ofCat adj₁ ≍ CategoryTheory.Adjunction.ofCat adj₂ := by
   subst hF hG
   cases eq_of_heq h
   rfl
+
+end Adjunction
 
 namespace StrictlyUnitaryPseudofunctor
 
@@ -46,7 +54,8 @@ identity adjunction, up to heterogeneous equality. -/
 theorem ofCat_mapAdjunction_id_heq (P : StrictlyUnitaryPseudofunctor B Cat.{v₂, u₂}) (a : B) :
     CategoryTheory.Adjunction.ofCat (P.mapAdjunction (Bicategory.Adjunction.id a)) ≍
       CategoryTheory.Adjunction.id (C := P.obj a) :=
-  (ofCat_heq (P.map_id a) (P.map_id a) (P.mapAdjunction_id_heq a)).trans
+  (CategoryTheory.Adjunction.ofCat_heq (P.map_id a) (P.map_id a)
+    (P.mapAdjunction_id_heq a)).trans
     (heq_of_eq (Bicategory.Adjunction.ofCat_id (P.obj a)))
 
 end StrictlyUnitaryPseudofunctor
@@ -83,7 +92,8 @@ theorem ofCat_mapAdjunction_comp_heq (P : StrictPseudofunctor B Cat.{v₂, u₂}
     CategoryTheory.Adjunction.ofCat (P.mapAdjunction (adj₁.comp adj₂)) ≍
       (CategoryTheory.Adjunction.ofCat (P.mapAdjunction adj₁)).comp
         (CategoryTheory.Adjunction.ofCat (P.mapAdjunction adj₂)) :=
-  (ofCat_heq (P.map_comp f₁ f₂) (P.map_comp g₂ g₁) (P.mapAdjunction_comp_heq adj₁ adj₂)).trans
+  (CategoryTheory.Adjunction.ofCat_heq (P.map_comp f₁ f₂) (P.map_comp g₂ g₁)
+    (P.mapAdjunction_comp_heq adj₁ adj₂)).trans
     (heq_of_eq (Bicategory.Adjunction.ofCat_comp (P.mapAdjunction adj₁) (P.mapAdjunction adj₂)))
 
 end StrictPseudofunctor

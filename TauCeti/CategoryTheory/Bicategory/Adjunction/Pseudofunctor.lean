@@ -251,24 +251,6 @@ theorem mapEquivalence_adj {a b : B} (e : a ≌ b) :
 
 end CategoryTheory.Pseudofunctor
 
-namespace CategoryTheory
-
-open Bicategory
-
-private theorem adjunction_heq_of_eqToIso {C : Type u₂} [Bicategory.{w₂, v₂} C]
-    {a b : C} {f₁ f₂ : a ⟶ b} {g₁ g₂ : b ⟶ a} (hf : f₁ = f₂) (hg : g₁ = g₂)
-    {adj₁ : f₁ ⊣ g₁} {adj₂ : f₂ ⊣ g₂}
-    (hu : adj₁.unit ≫ (eqToIso hf).hom ▷ g₁ ≫ f₂ ◁ (eqToIso hg).hom = adj₂.unit)
-    (hc : (eqToIso hg).inv ▷ f₂ ≫ g₁ ◁ (eqToIso hf).inv ≫ adj₁.counit = adj₂.counit) :
-    HEq adj₁ adj₂ := by
-  subst hf hg
-  apply heq_of_eq
-  ext
-  · simpa using hu
-  · simpa using hc
-
-end CategoryTheory
-
 namespace CategoryTheory.StrictlyUnitaryPseudofunctor
 
 open Bicategory
@@ -281,9 +263,8 @@ heterogeneously with the identity adjunction on the image object. -/
 theorem mapAdjunction_id_heq (F : StrictlyUnitaryPseudofunctor B C) (a : B) :
     HEq (F.mapAdjunction (Adjunction.id a)) (Adjunction.id (F.obj a)) := by
   have hu := F.toPseudofunctor.mapAdjunction_id_unit a
-  have hc := F.toPseudofunctor.mapAdjunction_id_counit a
-  simp only [StrictlyUnitaryPseudofunctor.mapId_eq_eqToIso] at hu hc
-  exact adjunction_heq_of_eqToIso (F.map_id a) (F.map_id a) hu hc
+  simp only [StrictlyUnitaryPseudofunctor.mapId_eq_eqToIso] at hu
+  exact Adjunction.heq_of_eqToIso (F.map_id a) (F.map_id a) hu
 
 end CategoryTheory.StrictlyUnitaryPseudofunctor
 
@@ -341,8 +322,7 @@ theorem mapAdjunction_comp_heq (F : StrictPseudofunctor B C)
     HEq (F.mapAdjunction (adj₁.comp adj₂))
       ((F.mapAdjunction adj₁).comp (F.mapAdjunction adj₂)) := by
   have hu := F.toPseudofunctor.mapAdjunction_comp_unit adj₁ adj₂
-  have hc := F.toPseudofunctor.mapAdjunction_comp_counit adj₁ adj₂
-  simp only [StrictPseudofunctor.mapComp_eq_eqToIso] at hu hc
-  exact adjunction_heq_of_eqToIso (F.map_comp f₁ f₂) (F.map_comp g₂ g₁) hu hc
+  simp only [StrictPseudofunctor.mapComp_eq_eqToIso] at hu
+  exact Adjunction.heq_of_eqToIso (F.map_comp f₁ f₂) (F.map_comp g₂ g₁) hu
 
 end CategoryTheory.StrictPseudofunctor

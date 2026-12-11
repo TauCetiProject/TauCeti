@@ -14,7 +14,8 @@ The composite unit and counit of two specified adjunctions are expressed with ex
 associators and unitors by `Adjunction.compUnit_eq` and `Adjunction.compCounit_eq`, and
 `leftZigzag_eq` and `rightZigzag_eq` expand `leftZigzag` and `rightZigzag` with an explicit
 associator. Heterogeneous equality of specified adjunctions across equal endpoints is
-characterized by `Adjunction.heq_iff_unit_counit`, and `Adjunction.ofEq` transports a
+characterized by `Adjunction.heq_iff_unit_counit`, `Adjunction.heq_of_eqToIso` deduces
+heterogeneous equality from unit transport along `eqToIso`, and `Adjunction.ofEq` transports a
 specified adjunction along equalities of its left and right adjoints.
 
 An adjoint equivalence `a ≌ b` in a bicategory (Mathlib's `Bicategory.Equivalence`) has an
@@ -125,6 +126,34 @@ theorem ofEq_heq {l₁ l₂ : a ⟶ b} {r₁ r₂ : b ⟶ a} (adj : l₁ ⊣ r�
     HEq (adj.ofEq hl hr) adj := by
   subst hl hr
   exact heq_of_eq (by ext <;> simp)
+
+/-- Two specified adjunctions between equal `1`-morphisms are heterogeneously equal when
+transporting the unit of the first along the induced `eqToIso` `2`-cells gives the unit of
+the second (the unit uniquely determines the counit). -/
+theorem heq_of_eqToIso {f₁ f₂ : a ⟶ b} {g₁ g₂ : b ⟶ a} (hf : f₁ = f₂) (hg : g₁ = g₂)
+    {adj₁ : f₁ ⊣ g₁} {adj₂ : f₂ ⊣ g₂}
+    (hu : adj₁.unit ≫ (eqToIso hf).hom ▷ g₁ ≫ f₂ ◁ (eqToIso hg).hom = adj₂.unit) :
+    HEq adj₁ adj₂ := by
+  subst hf hg
+  have hunit : adj₁.unit = adj₂.unit := by simpa using hu
+  apply heq_of_eq
+  ext
+  · exact hunit
+  · calc adj₁.counit
+      _ = 𝟙 _ ⊗≫ g₁ ◁ ((λ_ f₁).hom ≫ (ρ_ f₁).inv) ⊗≫ adj₁.counit := by bicategory
+      _ = 𝟙 _ ⊗≫ g₁ ◁ leftZigzag adj₂.unit adj₂.counit ⊗≫ adj₁.counit := by
+            rw [adj₂.left_triangle]
+      _ = 𝟙 _ ⊗≫ g₁ ◁ adj₁.unit ▷ f₁ ⊗≫
+            ((g₁ ≫ f₁) ◁ adj₂.counit ≫ adj₁.counit ▷ 𝟙 b) ⊗≫ 𝟙 _ := by
+            rw [← hunit]; dsimp only [leftZigzag]; bicategory
+      _ = 𝟙 _ ⊗≫ g₁ ◁ adj₁.unit ▷ f₁ ⊗≫
+            (adj₁.counit ▷ (g₁ ≫ f₁) ≫ 𝟙 b ◁ adj₂.counit) ⊗≫ 𝟙 _ := by
+            rw [← whisker_exchange]
+      _ = 𝟙 _ ⊗≫ rightZigzag adj₁.unit adj₁.counit ▷ f₁ ⊗≫ adj₂.counit := by
+            dsimp only [rightZigzag]; bicategory
+      _ = 𝟙 _ ⊗≫ ((ρ_ g₁).hom ≫ (λ_ g₁).inv) ▷ f₁ ⊗≫ adj₂.counit := by
+            rw [adj₁.right_triangle]
+      _ = adj₂.counit := by bicategory
 
 end Adjunction
 
