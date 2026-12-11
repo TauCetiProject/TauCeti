@@ -75,9 +75,7 @@ theorem IsJLEntryLaw.integral_pow_two_mul_le {ν : Measure ℝ} (hν : IsJLEntry
   rcases hν with rfl | rfl | rfl
   · simpa using (integral_sub_pow_two_mul_gaussianReal 0 1 m).le
   · simpa using Nat.succ_le_of_lt (Nat.doubleFactorial_pos (2 * m - 1))
-  · rcases eq_or_ne m 0 with rfl | hm
-    · simp
-    rw [integral_pow_two_mul_sparseSignMeasure hm]
+  · rw [integral_pow_two_mul_sparseSignMeasure]
     exact_mod_cast Nat.three_pow_sub_one_le_doubleFactorial_two_mul_sub_one m
 
 /-- A Johnson-Lindenstrauss entry law has second moment `1`. -/

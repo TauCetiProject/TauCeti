@@ -30,8 +30,8 @@ the sparse random projections of Achlioptas: it is symmetric, its mean is `0`, i
 * `TauCeti.Probability.integral_sparseSignMeasure`: integration against the sparse sign law is the
   weighted average `f (√3) / 6 + 2 f 0 / 3 + f (-√3) / 6`.
 * `TauCeti.Probability.sparseSignMeasure_map_neg`: the law is invariant under `x ↦ -x`.
-* `TauCeti.Probability.integral_pow_two_mul_sparseSignMeasure`: for `m ≠ 0`, the even moment
-  `∫ x ^ (2 m)` is `3 ^ (m - 1)`.
+* `TauCeti.Probability.integral_pow_two_mul_sparseSignMeasure`: the even moment `∫ x ^ (2 m)` is
+  `3 ^ (m - 1)`, with natural subtraction, so the moment of order `0` is `1`.
 * `TauCeti.Probability.integral_pow_sparseSignMeasure_of_odd`: the odd moments are `0`.
 * `TauCeti.Probability.variance_id_sparseSignMeasure`: the variance is `1`.
 * `TauCeti.Probability.mgf_id_sparseSignMeasure`: the moment generating function is
@@ -115,10 +115,12 @@ theorem integral_pow_sparseSignMeasure_of_odd {n : ℕ} (hn : Odd n) :
   simp only [smul_eq_mul]
   ring
 
-/-- For `m ≠ 0`, the even moment of order `2 m` of the sparse sign law is `3 ^ (m - 1)`. -/
-theorem integral_pow_two_mul_sparseSignMeasure {m : ℕ} (hm : m ≠ 0) :
+/-- The even moment of order `2 m` of the sparse sign law is `3 ^ (m - 1)`. With natural
+subtraction, the case `m = 0` reads `∫ 1 = 1`. -/
+theorem integral_pow_two_mul_sparseSignMeasure (m : ℕ) :
     ∫ x : ℝ, x ^ (2 * m) ∂sparseSignMeasure = 3 ^ (m - 1) := by
-  obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hm
+  rcases m with _ | m
+  · simp
   have h3 : √3 ^ (2 * (m + 1)) = 3 ^ (m + 1) := by
     rw [pow_mul, sq_sqrt (by norm_num : (0 : ℝ) ≤ 3)]
   rw [integral_sparseSignMeasure, (even_two_mul _).neg_pow, h3, zero_pow (by omega),
@@ -134,13 +136,13 @@ theorem integral_id_sparseSignMeasure : ∫ x, x ∂sparseSignMeasure = 0 := by
 /-- The second moment of the sparse sign law is `1`. -/
 @[simp]
 theorem integral_sq_sparseSignMeasure : ∫ x : ℝ, x ^ 2 ∂sparseSignMeasure = 1 := by
-  simpa using integral_pow_two_mul_sparseSignMeasure one_ne_zero
+  simpa using integral_pow_two_mul_sparseSignMeasure 1
 
 /-- The fourth moment of the sparse sign law is `3`, the fourth moment of the standard Gaussian
 law. -/
 @[simp]
 theorem integral_pow_four_sparseSignMeasure : ∫ x : ℝ, x ^ 4 ∂sparseSignMeasure = 3 := by
-  simpa using integral_pow_two_mul_sparseSignMeasure two_ne_zero
+  simpa using integral_pow_two_mul_sparseSignMeasure 2
 
 /-- The variance of the sparse sign law is `1`. -/
 @[simp]
