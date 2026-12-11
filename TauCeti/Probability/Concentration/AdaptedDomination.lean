@@ -79,19 +79,18 @@ private lemma card_filter_le_add_eq_sum {N : ℕ} {S : Finset (Fin (N + 1))}
   rw [Fin.card_filter_eq_sum_card_filter_cons]
   simp_rw [Fin.card_filter_eq_ite_add_card_filter_succ S, hZ, ← add_assoc]
 
-/-- At most a proportion `p` of the first draws make the event at time `0` occur, if this event
-depends only on the first draw. -/
-private lemma card_filter_mem_and_le {N : ℕ} {S : Finset (Fin (N + 1))}
-    {Y : Fin (N + 1) → (Fin (N + 1) → α) → Prop} [∀ t, DecidablePred (Y t)] {p : ℝ}
-    (h0S : 0 ∈ S) (h0 : ∀ ω, Y 0 ω ↔ Y 0 fun _ => ω 0)
-    (hp : ∀ ω, (#{a | Y 0 (Function.update ω 0 a)} : ℝ) ≤ p * Fintype.card α) :
-    (#{a | 0 ∈ S ∧ Y 0 fun _ => a} : ℝ) ≤ p * #(univ : Finset α) := by
+/-- At most a proportion `p` of the first draws make an event `Q` occur on the constant outcome,
+if `Q` depends only on the first draw. -/
+private lemma card_filter_const_le {N : ℕ} {Q : (Fin (N + 1) → α) → Prop} [DecidablePred Q]
+    {p : ℝ} (h0 : ∀ ω, Q ω ↔ Q fun _ => ω 0)
+    (hp : ∀ ω, (#{a | Q (Function.update ω 0 a)} : ℝ) ≤ p * Fintype.card α) :
+    (#{a | Q fun _ => a} : ℝ) ≤ p * #(univ : Finset α) := by
   rcases isEmpty_or_nonempty α with hα | ⟨⟨a₀⟩⟩
   · simp
   refine le_of_eq_of_le ?_ ((hp fun _ => a₀).trans_eq (by rw [card_univ]))
   congr 2
   refine filter_congr fun a _ => ?_
-  rw [and_iff_right h0S, h0 (Function.update _ 0 a), Function.update_self]
+  rw [h0 (Function.update _ 0 a), Function.update_self]
 
 /-- The upper tail bound for the count shifted by `c`. The induction on `N` needs the shift. -/
 private theorem card_le_add_card_filter_le_binomial (p : unitInterval) : ∀ {N : ℕ}
@@ -140,7 +139,8 @@ private theorem card_le_add_card_filter_le_binomial (p : unitInterval) : ∀ {N 
       simp only [h]
       rw [hS, ite_eq_left h0S, add_comm 1, binomial_add_one_real_apply, hset, ← card_univ]
       refine (sum_ite_le_card_mul_of_card_filter_le univ _ (measureReal_mono fun j hj => ?_)
-        (card_filter_mem_and_le h0S (h0 h0S) (hp 0 h0S))).trans_eq (by ring)
+        (by simpa only [h0S, true_and] using card_filter_const_le (h0 h0S) (hp 0 h0S))).trans_eq
+        (by ring)
       simp only [Set.mem_ofPred_eq] at hj ⊢
       omega
     · rw [hS, ite_eq_right h0S, zero_add]
