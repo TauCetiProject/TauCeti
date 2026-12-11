@@ -25,13 +25,18 @@ lies in `s`, the time `n = 0` included and the time `τ` itself excluded:
 
 `μ.occupationMeasure X τ s = ∑ n, μ {X n ∈ s, n < τ} = 𝔼 #{n < τ | X n ∈ s}`.
 
+The first equality holds when every `X n` is almost everywhere measurable, and the second when
+moreover the events `{n < τ}` are measurable.
+
 For a Markov chain started at `a` this is the Green function `G_τ(a, ·)` of the chain stopped at
 `τ` (Levin and Peres, (9.16)), and for `τ` the first return time to `a` it is the occupation
 measure `ProbabilityTheory.Kernel.cycleOccupation` of one return cycle, which is invariant when
-`a` is recurrent (Norris, Theorem 1.7.5). Its total mass is the mean `𝔼 τ` of the time, which is
-how identities for occupation measures turn into identities for expected hitting, return and
-commute times: an occupation measure that is a multiple of a stationary probability `π` must be
-`𝔼 τ • π` (Levin and Peres, Lemma 10.5).
+`a` is recurrent (Norris, Theorem 1.7.5). When the events `{n < τ}` are measurable its total mass
+is the mean `𝔼 τ` of the time (without measurability only `𝔼 τ ≤` the total mass is known,
+`MeasureTheory.Measure.lintegral_le_occupationMeasure_univ`), which is how identities for
+occupation measures turn into identities for expected hitting, return and commute times: an
+occupation measure that is a multiple of a stationary probability `π` must be `𝔼 τ • π` (Levin and
+Peres, Lemma 10.5).
 
 The definition asks nothing of `τ`: it need not be a stopping time, nor measurable. The value
 `⊤` is allowed and means that every time is counted. A time `n` at which `X n` is not almost
@@ -48,12 +53,13 @@ the results below assume that every `X n` is almost everywhere measurable.
 * `MeasureTheory.Measure.occupationMeasure_apply` and
   `MeasureTheory.Measure.occupationMeasure_apply_singleton`: the mass of a measurable set, or of
   a state, is the sum over `n` of the probabilities of being there at time `n < τ`.
-* `MeasureTheory.Measure.occupationMeasure_apply_eq_lintegral_encard`: that mass is the expected
-  number of visits before `τ`.
+* `MeasureTheory.Measure.occupationMeasure_apply_eq_lintegral_encard`: when the events `{n < τ}`
+  are measurable, that mass is the expected number of visits before `τ`.
 * `MeasureTheory.Measure.lintegral_occupationMeasure` and
   `MeasureTheory.Measure.lintegral_occupationMeasure_eq_lintegral_tsum`: integrating `f` against
   the occupation measure computes the expected sum of `f (X n)` over the times `n < τ`.
-* `MeasureTheory.Measure.occupationMeasure_univ`: the total mass is the mean of `τ`.
+* `MeasureTheory.Measure.occupationMeasure_univ`: when the events `{n < τ}` are measurable, the
+  total mass is the mean of `τ`.
 * `MeasureTheory.Measure.occupationMeasure_const_natCast` and
   `MeasureTheory.Measure.occupationMeasure_top`: before a deterministic time `N` the occupation
   measure is the sum of the first `N` marginal laws, and before `⊤` the sum of all of them.
@@ -86,7 +92,10 @@ variable {Ω α : Type*} {mΩ : MeasurableSpace Ω} [MeasurableSpace α]
 /-- **The occupation measure of the process `X` before the random time `τ`**, under `μ`: the sum
 over the times `n` of the law of `X n` on the event `{n < τ}`. Its mass on a measurable set `s` is
 the expected number of times `n < τ` with `X n ∈ s`, counting time `0` and not the time `τ`
-itself (`MeasureTheory.Measure.occupationMeasure_apply_eq_lintegral_encard`).
+itself, when each `X n` is almost everywhere measurable and the events `{n < τ}` are measurable
+(`MeasureTheory.Measure.occupationMeasure_apply_eq_lintegral_encard`); with `X n` almost
+everywhere measurable alone it is `∑' n, μ {X n ∈ s, n < τ}`
+(`MeasureTheory.Measure.occupationMeasure_apply`).
 
 No measurability is assumed. A time `n` at which `X n` is not almost everywhere measurable on
 `{n < τ}` contributes the junk value of `MeasureTheory.Measure.map`. -/
@@ -210,7 +219,14 @@ theorem occupationMeasure_dirac_apply [MeasurableSingletonClass Ω] (X : ℕ →
     (dirac ω).occupationMeasure X τ s =
       ({n : ℕ | X n ω ∈ s ∧ (n : WithTop ℕ) < τ ω}.encard : ℝ≥0∞) := by
   rw [occupationMeasure_apply (fun n => aemeasurable_dirac) hs, ← ENNReal.tsum_indicator_one]
-  exact tsum_congr fun n => dirac_apply ω _
+  refine tsum_congr fun n => ?_
+  rw [dirac_apply]
+  by_cases h : X n ω ∈ s ∧ (n : WithTop ℕ) < τ ω
+  · rw [Set.indicator_of_mem (show ω ∈ {ω | X n ω ∈ s ∧ (n : WithTop ℕ) < τ ω} from h),
+      Set.indicator_of_mem (show n ∈ {n : ℕ | X n ω ∈ s ∧ (n : WithTop ℕ) < τ ω} from h)]
+    rfl
+  · rw [Set.indicator_of_notMem (show ω ∉ {ω | X n ω ∈ s ∧ (n : WithTop ℕ) < τ ω} from h),
+      Set.indicator_of_notMem (show n ∉ {n : ℕ | X n ω ∈ s ∧ (n : WithTop ℕ) < τ ω} from h)]
 
 /-! ### Dependence on the measure and on the time -/
 
