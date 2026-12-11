@@ -74,9 +74,12 @@ theorem finrank_splitDivisorCechCohomology_one [Fintype ι] (A : ι → WeilDivi
     (ModuleCat.finrank_biproduct (fun i ↦ divisorCechCohomology (A i) 1))
 
 /-- Twisting a split sum by any positive-degree divisor eventually kills its first cohomology. -/
-theorem eventually_isZero_splitDivisorCechCohomology_one_add_nsmul [ConnectedSpace X]
+theorem eventually_isZero_splitDivisorCechCohomology_one_add_nsmul [PreconnectedSpace X]
     [Finite ι] (A : ι → WeilDivisor X) {D : WeilDivisor X} (hD : 0 < WeilDivisor.degree D) :
     ∀ᶠ n : ℕ in atTop, IsZero (splitDivisorCechCohomology (fun i ↦ A i + n • D) 1) := by
+  obtain ⟨x, -⟩ : D.support.Nonempty :=
+    Finsupp.support_nonempty_iff.mpr fun h ↦ by simp [h] at hD
+  have : ConnectedSpace X := { toNonempty := ⟨x⟩ }
   simp only [isZero_splitDivisorCechCohomology_iff, eventually_all]
   intro i
   filter_upwards [(tendsto_natCast_atTop_atTop.atTop_mul_const' hD).eventually
