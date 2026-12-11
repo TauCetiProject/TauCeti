@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.SpecialFunctions.SU11.BoostMatrixElement.Basic
 public import TauCeti.RepresentationTheory.Continuous.MatrixCoefficient.HilbertBasis
 public import TauCeti.RepresentationTheory.SU11.PrincipalSeries
+import TauCeti.Analysis.Fourier.AddCircle
 import TauCeti.Analysis.Fourier.Monomial
 import TauCeti.Analysis.RCLike.Basic
 
@@ -29,8 +30,8 @@ gives the Euler factorization.
 
 ## Main results
 
-* `TauCeti.SU11.principalMultiplier_mul_zpow`: where `u = b e^{iθ} + conj a` has positive real
-  part, `|u|^{2τ} (u/|u|)^e (conj u / u)^n = u^{τ - m} (conj u)^{τ + m}` with `m = n - e/2`.
+* `TauCeti.SU11.principalMultiplier_mul_zpow`: where `u = b e^{iθ} + conj a` lies in the slit
+  plane, `|u|^{2τ} (u/|u|)^e (conj u / u)^n = u^{τ - m} (conj u)^{τ + m}` with `m = n - e/2`.
 * `TauCeti.SU11.principalSeries_matrixElement_boost`: `D_{m'm}(b_t) = 𝔓^τ_{m'm}(cosh t)`.
 * `TauCeti.SU11.principalSeries_matrixElement_euler`: the Euler factorization
   `D_{m'm}(g(α, t, γ)) = e^{im'α} D_{m'm}(b_t) e^{imγ}`.
@@ -63,10 +64,10 @@ local notation "𝕋" => AddCircle (2 * π)
 local instance : Fact (0 < 2 * π) := ⟨Real.two_pi_pos⟩
 
 /-- **The multiplier as a product of principal powers.** Where the denominator
-`u = b e^{iθ} + conj a` has positive real part,
+`u = b e^{iθ} + conj a` lies in the slit plane,
 `|u|^{2τ} (u/|u|)^e (conj u / u)^n = u^{τ - m} (conj u)^{τ + m}` with `m = n - e/2`. -/
 theorem principalMultiplier_mul_zpow (τ : ℂ) (e : Fin 2) (g : SU11) (θ : 𝕋) (n : ℤ)
-    (hu : 0 < (circleDenominator g (AddCircle.fourier 1 θ)).re) :
+    (hu : circleDenominator g (AddCircle.fourier 1 θ) ∈ slitPlane) :
     principalMultiplier τ e g θ *
         (conj (circleDenominator g (AddCircle.fourier 1 θ)) /
           circleDenominator g (AddCircle.fourier 1 θ)) ^ n =
@@ -74,9 +75,9 @@ theorem principalMultiplier_mul_zpow (τ : ℂ) (e : Fin 2) (g : SU11) (θ : �
         conj (circleDenominator g (AddCircle.fourier 1 θ)) ^ (τ + (n - (e : ℕ) / 2)) := by
   simp only [principalMultiplier_def]
   set u := circleDenominator g (AddCircle.fourier 1 θ)
-  have hu0 : u ≠ 0 := fun h ↦ by simp [h] at hu
+  have hu0 : u ≠ 0 := slitPlane_ne_zero hu
   have hc0 : conj u ≠ 0 := (map_ne_zero _).2 hu0
-  have harg : u.arg ≠ π := (mem_slitPlane_iff_arg.1 (mem_slitPlane_iff.2 (.inl hu))).1
+  have harg : u.arg ≠ π := (mem_slitPlane_iff_arg.1 hu).1
   have hnorm : (‖u‖ : ℂ) = exp (log u).re := by
     rw [← ofReal_exp, log_re, Real.exp_log (norm_pos_iff.2 hu0)]
   have hconj : conj u = exp (conj (log u)) := by rw [← log_conj u harg, exp_log hc0]
@@ -121,8 +122,6 @@ private theorem conj_fourier_mul_principalAction_boost (τ : ℂ) (e : Fin 2) (n
   have hz0 : (AddCircle.fourier 1 θ : ℂ) ≠ 0 :=
     norm_ne_zero_iff.1 (by rw [hz]; exact one_ne_zero)
   have hzc := TauCeti.RCLike.mul_conj_eq_one_iff.2 hz
-  have hpow (k : ℤ) (φ : 𝕋) : AddCircle.fourier k φ = (AddCircle.fourier 1 φ) ^ k := by
-    simp only [AddCircle.fourier_apply, one_zsmul, AddCircle.toCircle_zsmul, Circle.coe_zpow]
   have hdisk : diskAct (boost t) (AddCircle.fourier 1 θ) = AddCircle.fourier 1 θ *
       (conj (circleDenominator (boost t) (AddCircle.fourier 1 θ)) /
         circleDenominator (boost t) (AddCircle.fourier 1 θ)) := by
@@ -130,9 +129,12 @@ private theorem conj_fourier_mul_principalAction_boost (τ : ℂ) (e : Fin 2) (n
     congr 1
     simp only [circleDenominator_def, entryA_boost, entryB_boost, conj_ofReal, map_add, map_mul]
     linear_combination (-(Real.sinh (t / 2) : ℂ)) * hzc
-  rw [principalAction_def, hpow n (circleAct _ _), fourier_circleAct, hdisk, mul_zpow,
-    ← AddCircle.fourier_neg, hpow (-n'), hpow (-(n' - n)), show -(n' - n) = -n' + n by ring,
-    zpow_add₀ hz0, mul_comm (conj _ ^ _), ← principalMultiplier_mul_zpow τ e (boost t) θ n hre]
+  rw [principalAction_def, fourier_apply_eq_coe_toCircle_zpow n, ← AddCircle.fourier_one,
+    fourier_circleAct, hdisk, mul_zpow, ← AddCircle.fourier_neg,
+    fourier_apply_eq_coe_toCircle_zpow (-n'), ← AddCircle.fourier_one,
+    fourier_apply_eq_coe_toCircle_zpow (-(n' - n)), ← AddCircle.fourier_one,
+    show -(n' - n) = -n' + n by ring, zpow_add₀ hz0, mul_comm (conj _ ^ _),
+    ← principalMultiplier_mul_zpow τ e (boost t) θ n (mem_slitPlane_iff.2 (.inl hre))]
   ring
 
 /-- **Boost matrix elements of the principal series.** With `m' = n' - e/2` and `m = n - e/2`,
@@ -154,11 +156,11 @@ theorem principalSeries_matrixElement_boost (τ : ℂ) (e : Fin 2) (n' n : ℤ) 
     filter_upwards [principalSeries_ae_eq τ e (boost t) (AddCircle.fourierLp 2 n),
       AddCircle.coeFn_fourierLp 2 n', hq] with θ h₁ h₂ h₃
     simp only [Function.comp_apply] at h₃
-    rw [h₁, h₂, RCLike.inner_apply', principalAction_def, h₃, smul_eq_mul, ← principalAction_def,
+    rw [h₁, h₂, RCLike.inner_apply', principalAction_def, h₃, ← principalAction_def,
       conj_fourier_mul_principalAction_boost]
     simp only [m]
     push_cast
-    rfl
+    simp only [smul_eq_mul]
   rw [hint, show (n' : ℝ) - (e : ℕ) / 2 = m + ((n' - n : ℤ) : ℝ) by push_cast; ring,
     ← fourierCoeffOn_boostFactor_cpow_mul, AddCircle.fourierCoeffOn_eq_integral,
     AddCircle.fourierCoeff_eq_intervalIntegral _ _ 0, zero_add]
