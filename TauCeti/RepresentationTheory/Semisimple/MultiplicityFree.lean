@@ -8,28 +8,29 @@ module
 public import Mathlib.RepresentationTheory.Semisimple
 public import Mathlib.Topology.Algebra.Constructions
 public import Mathlib.Topology.Instances.Matrix
-public import TauCeti.Data.Matrix.Block
 public import TauCeti.RepresentationTheory.OfGL
-public import TauCeti.RingTheory.Semisimple.Wedderburn.Presentation
+import TauCeti.Data.Matrix.Block
 import TauCeti.LinearAlgebra.Matrix.PiRetract
-import TauCeti.LinearAlgebra.Matrix.Trace.Basic
+import TauCeti.LinearAlgebra.Matrix.Rank
+import TauCeti.RingTheory.Semisimple.Wedderburn.Presentation
 import TauCeti.RepresentationTheory.Semisimple.SemiprimeSpan
 import TauCeti.RingTheory.Semisimple.Semiprime
 
 /-!
 # Multiplicity-free retracts of semisimple matrix representations
 
-Let `K` be an algebraically closed field of characteristic zero and `R : G →* GL n K` a matrix
+Let `K` be an algebraically closed field and `R : G →* GL n K` a matrix
 representation of a group `G` that is semisimple. Keeping one copy of each irreducible
 constituent of `R` gives a representation `r : G →* GL (Fin b) K` such that
 
 * `r` is a retract of `R`: there are matrices `P` and `Q` with `Q * P = 1`, `R g * P = P * r g` and
   `r g * Q = Q * R g` for every `g`;
+* `r` keeps every constituent of `R`: `x ↦ Q * x * P`, which sends `R g` to `r g`, is injective on
+  the span of the image of `R`;
 * every diagonal matrix lies in the linear span of the image of `r`.
 
-This is `TauCeti.exists_retract_diagonal_mem_span_range`. The retract is continuous whenever `R`
-is (`TauCeti.continuous_of_mul_eq_mul`), and since `r g = Q * R g * P` it keeps every property of
-`R` that passes to retracts.
+This is `TauCeti.exists_retract_diagonal_mem_span_range`. Since `r g = Q * R g * P`, the retract
+is continuous whenever `R` is (`TauCeti.continuous_of_mul_eq_one_of_mul_eq_mul`).
 
 The construction: the span `A` of the image of `R` is a semisimple algebra, because a semisimple
 representation has semiprime span (`Representation.eq_zero_of_mem_span_of_forall_mul_mul_eq_zero`).
@@ -37,7 +38,7 @@ Over the algebraically closed field `K` it is a product `Π i, M_{d i}(K)` of ma
 (`IsSemisimpleRing.splitWedderburnAlgebraPresentation`), and `r` is the block-diagonal
 representation of `G` on `Π i, K^{d i}` through this product. Its image spans all block-diagonal
 matrices (`TauCeti.diagonal_mem_span_range_blockDiagonal'`), and the retract is
-`Matrix.exists_piMatrix_retract_of_trace_eq_one`.
+`Matrix.exists_piMatrix_retract`.
 
 ## Main results
 
@@ -45,8 +46,8 @@ matrices (`TauCeti.diagonal_mem_span_range_blockDiagonal'`), and the retract is
   spans, every diagonal matrix lies in the span of the image of its block-diagonal assembly.
 * `TauCeti.exists_retract_diagonal_mem_span_range`: the multiplicity-free retract of a
   semisimple matrix representation, whose image spans every diagonal matrix.
-* `TauCeti.continuous_of_mul_eq_mul`: a retract of a continuous matrix representation is
-  continuous.
+* `TauCeti.continuous_of_mul_eq_one_of_mul_eq_mul`: a retract of a continuous matrix
+  representation is continuous.
 
 ## Provenance
 
@@ -56,8 +57,8 @@ Adapted from `New.exists_wedderburn`
 `New.GaloisRep.exists_rep_span_diagonal` (`src/Lib/GaloisRep/Main/CuspidalTypes.lean`) in grh-lean
 (https://github.com/lsernau/grh-lean, commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
 Apache 2.0, Copyright 2026 Anthropic, PBC). There they are stated for Galois representations over
-`ℚ̄_ℓ`; here for an arbitrary group over an algebraically closed field of characteristic zero,
-through Tau Ceti's split Wedderburn presentations and semiprime spans.
+`ℚ̄_ℓ`; here for an arbitrary group over an arbitrary algebraically closed field, through Tau
+Ceti's split Wedderburn presentations and semiprime spans.
 -/
 
 public section
@@ -137,21 +138,36 @@ private theorem span_range_subtype_eq_top (R : G →* GL n K) :
   rw [hy']
   exact sum_mem fun g _ ↦ smul_mem _ _ (subset_span ⟨g, rfl⟩)
 
-/-- A diagonal matrix unit, placed in a block and reindexed, has trace `1`. -/
-private theorem trace_reindex_blockDiagonal'_single {ι : Type*} [Finite ι] [DecidableEq ι]
-    {d : ι → Type*} [∀ i, Finite (d i)] [∀ i, DecidableEq (d i)] {N : Type*} [Fintype N]
+/-- A diagonal matrix unit, placed in a block and reindexed, has rank at most `1`. -/
+private theorem rank_reindex_blockDiagonal'_single_le_one {ι : Type*} [DecidableEq ι]
+    {d : ι → Type*} [∀ i, DecidableEq (d i)] {N : Type*}
     (e : (Σ i, d i) ≃ N) (i : ι) (b : d i) :
-    (reindex e e (blockDiagonal' (Pi.single i (single b b (1 : K))))).trace = 1 := by
-  have := Fintype.ofFinite ι
-  have := fun i ↦ Fintype.ofFinite (d i)
-  rw [trace_reindex_self, trace_blockDiagonal',
-    Finset.sum_eq_single i (fun j _ hj ↦ by simp [Pi.single_eq_of_ne hj]) (by simp)]
-  simp
+    (reindex e e (blockDiagonal' (Pi.single i (single b b (1 : K))))).rank ≤ 1 := by
+  have h : blockDiagonal' (Pi.single i (single b b (1 : K))) = single ⟨i, b⟩ ⟨i, b⟩ 1 := by
+    ext ⟨j, x⟩ ⟨k, y⟩
+    rcases eq_or_ne j i with rfl | hj
+    · by_cases hk : j = k
+      · subst hk
+        simp [blockDiagonal'_apply, single_apply]
+      · simp [blockDiagonal'_apply, hk]
+    · simp [blockDiagonal'_apply, hj, Ne.symm hj]
+  rw [h, rank_reindex]
+  exact rank_single_le_one _ _ _
 
-variable [IsAlgClosed K] [CharZero K]
+/-- A nonzero square matrix has rank at least `1`. -/
+private theorem one_le_rank_of_ne_zero {N : Type*} [Finite N] {M : Matrix N N K} (hM : M ≠ 0) :
+    1 ≤ M.rank := by
+  classical
+  have := Fintype.ofFinite N
+  refine Nat.one_le_iff_ne_zero.2 fun h0 ↦ hM ?_
+  rw [rank_eq_finrank_range_toLin M (Pi.basisFun K N) (Pi.basisFun K N),
+    Submodule.finrank_eq_zero, LinearMap.range_eq_bot] at h0
+  exact (Matrix.toLin (Pi.basisFun K N) (Pi.basisFun K N)).injective (by simpa using h0)
+
+variable [IsAlgClosed K]
 
 /-- **The multiplicity-free retract of a semisimple matrix representation.** Over an algebraically
-closed field of characteristic zero, a semisimple matrix representation `R : G →* GL n K` has a
+closed field, a semisimple matrix representation `R : G →* GL n K` has a
 retract `r : G →* GL (Fin b) K` (matrices `P`, `Q` with `Q * P = 1`, `R g * P = P * r g` and
 `r g * Q = Q * R g`) whose image spans every diagonal matrix, and which keeps every constituent of
 `R`: the map `x ↦ Q * x * P`, which sends `R g` to `r g`, is injective on the span of the image of
@@ -186,11 +202,12 @@ theorem exists_retract_diagonal_mem_span_range (R : G →* GL n K)
     rfl
   let f := A.val.comp pres.equiv.symm.toAlgHom
   have hf (g : G) : f (s g) = R g := by simp [f, s, ι]
-  obtain ⟨P, Q, hQP, hfP, hf'Q⟩ := exists_piMatrix_retract_of_trace_eq_one f f'
-    (fun i b h ↦ by
-      have h0 := (map_eq_zero_iff f (Subtype.val_injective.comp pres.equiv.symm.injective)).1 h
-      simpa using congrFun (congrFun (congrFun h0 i) b) b)
-    (fun i b ↦ by rw [hf'z]; exact trace_reindex_blockDiagonal'_single eκ i b)
+  obtain ⟨P, Q, hQP, hfP, hf'Q⟩ := exists_piMatrix_retract f f' fun i b ↦ by
+    rw [hf'z]
+    refine (rank_reindex_blockDiagonal'_single_le_one eκ i b).trans (one_le_rank_of_ne_zero ?_)
+    intro h
+    have h0 := (map_eq_zero_iff f (Subtype.val_injective.comp pres.equiv.symm.injective)).1 h
+    simpa using congrFun (congrFun (congrFun h0 i) b) b
   let r := (f'.toMonoidHom.comp s).toHomUnits
   have hr (g : G) : (r g : Matrix _ _ K) = f' (s g) := rfl
   refine ⟨_, r, P, Q, hQP, fun g ↦ ?_, fun g ↦ ?_, fun x hx h0 ↦ ?_, fun v ↦ ?_⟩
@@ -212,10 +229,10 @@ theorem exists_retract_diagonal_mem_span_range (R : G →* GL n K)
     rw [map_span, ← Set.range_comp] at this
     simpa [r, f', Function.comp_def, submatrix_diagonal_equiv] using this
 
-omit [IsAlgClosed K] [CharZero K] in
+omit [IsAlgClosed K] in
 /-- **Retracts of continuous representations are continuous.** If `Q * P = 1` and
 `R g * P = P * r g` for all `g`, then `r g = Q * R g * P`, so `r` is continuous when `R` is. -/
-theorem continuous_of_mul_eq_mul [TopologicalSpace K] [IsTopologicalRing K]
+theorem continuous_of_mul_eq_one_of_mul_eq_mul [TopologicalSpace K] [IsTopologicalRing K]
     [TopologicalSpace G] {m : Type*} [Fintype m] [DecidableEq m] {R : G →* GL n K}
     {r : G →* GL m K} {P : Matrix n m K} {Q : Matrix m n K} (hQP : Q * P = 1)
     (hRP : ∀ g, (R g : Matrix n n K) * P = P * (r g : Matrix m m K)) (hR : Continuous R) :
