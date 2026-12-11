@@ -131,6 +131,13 @@ private theorem toPullbackCarrier_toBase (hP : IsPullback a p π (f ≫ c.baseMa
     c.toPullbackCarrier hP ≫ c.toBase = p ≫ f :=
   IsPullback.lift_snd _ _ _ _
 
+-- The chart base is open in `S`, so its pullback is already determined over `X`.
+private theorem comp_toPullbackCarrier (hP : IsPullback a p π (f ≫ c.baseMap))
+    {Z : Scheme.{u}} {n : Z ⟶ P} {m : Z ⟶ c.pullbackCarrier} (hn : n ≫ a = m ≫ c.toTotal) :
+    n ≫ c.toPullbackCarrier hP = m := by
+  have : Mono c.toTotal := c.isPullback.mono_fst_of_mono
+  rw [← cancel_mono c.toTotal, Category.assoc, toPullbackCarrier_toTotal, hn]
+
 private theorem isPullback_toPullbackCarrier (hP : IsPullback a p π (f ≫ c.baseMap)) :
     IsPullback (c.toPullbackCarrier hP) p c.toBase f :=
   .of_right (by rwa [toPullbackCarrier_toTotal]) (c.toPullbackCarrier_toBase hP) c.isPullback
@@ -199,7 +206,7 @@ section of the projective model. -/
 theorem toProjModel_zero {z : Y ⟶ P} (hza : z ≫ a = f ≫ c.baseMap ≫ zero) (hzp : z ≫ p = 𝟙 Y) :
     z ≫ c.toProjModel hP φ hφ = Y.toSpecΓ ≫ (c.equation.map φ).projModelZero := by
   have hz : z ≫ c.toPullbackCarrier hP = f ≫ c.pulledZero :=
-    c.isPullback.hom_ext (by simp [hza]) (by simp [reassoc_of% hzp])
+    c.comp_toPullbackCarrier hP (by simpa using hza)
   refine (c.equation.isPullback_projModelBaseChange φ).hom_ext ?_ ?_
   · rw [Category.assoc, toProjModel_projModelBaseChange, reassoc_of% hz, modelIso_zero,
       Category.assoc, projModelZero_projModelBaseChange, reassoc_of% hφ]
@@ -213,7 +220,7 @@ theorem comp_toProjModel {P' : Scheme.{u}} {a' : P' ⟶ X} {p' : P' ⟶ Y}
     (hP' : IsPullback a' p' π (f ≫ c.baseMap)) {n : P' ⟶ P} (hna : n ≫ a = a') (hnp : n ≫ p = p') :
     n ≫ c.toProjModel hP φ hφ = c.toProjModel hP' φ hφ := by
   have hn : n ≫ c.toPullbackCarrier hP = c.toPullbackCarrier hP' :=
-    c.isPullback.hom_ext (by simp [hna]) (by simp [reassoc_of% hnp])
+    c.comp_toPullbackCarrier hP (by simpa using hna)
   refine (c.equation.isPullback_projModelBaseChange φ).hom_ext ?_ ?_
   · rw [Category.assoc, toProjModel_projModelBaseChange, reassoc_of% hn,
       toProjModel_projModelBaseChange]
@@ -222,31 +229,23 @@ theorem comp_toProjModel {P' : Scheme.{u}} {a' : P' ⟶ X} {p' : P' ⟶ Y}
 /-- The morphism `c.toProjModel` commutes with base change along `g : Y' ⟶ Y`: for a morphism `n`
 of base changes of `X` lying over `g`, the morphism over `Y'`, with coefficients extended along
 `g.appTop.hom.comp φ`, followed by the base change of projective models along `g.appTop.hom`, is
-`n ≫ c.toProjModel hP φ hφ`. -/
+`n ≫ c.toProjModel hP φ hφ` after identifying the two coefficient extensions by `map_map`. -/
 theorem toProjModel_comp_projModelBaseChange {Y' P' : Scheme.{u}} {a' : P' ⟶ X}
     {p' : P' ⟶ Y'} (g : Y' ⟶ Y) (hP' : IsPullback a' p' π ((g ≫ f) ≫ c.baseMap))
     (hφ' : Y'.toSpecΓ ≫ Spec.map (CommRingCat.ofHom (g.appTop.hom.comp φ)) =
       (g ≫ f) ≫ c.baseIso.hom) {n : P' ⟶ P} (hna : n ≫ a = a') (hnp : n ≫ p = p' ≫ g) :
     c.toProjModel hP' (g.appTop.hom.comp φ) hφ' ≫
+        eqToHom (congrArg projModel (c.equation.map_map φ g.appTop.hom).symm) ≫
         (c.equation.map φ).projModelBaseChange g.appTop.hom =
       n ≫ c.toProjModel hP φ hφ := by
   have hn : n ≫ c.toPullbackCarrier hP = c.toPullbackCarrier hP' :=
-    c.isPullback.hom_ext (by simp [hna]) (by simp [reassoc_of% hnp])
-  have hcomp : (c.equation.map φ).projModelBaseChange g.appTop.hom ≫
-      c.equation.projModelBaseChange φ = c.equation.projModelBaseChange (g.appTop.hom.comp φ) := by
-    rw [projModelBaseChange_comp]
-    exact (Category.id_comp _).symm
-  have hover : c.toProjModel hP' (g.appTop.hom.comp φ) hφ' ≫
-      ((c.equation.map φ).map g.appTop.hom).projModelOver = p' ≫ Y'.toSpecΓ :=
-    c.toProjModel_projModelOver hP' _ hφ'
-  -- `c.equation.map (g.appTop.hom.comp φ)` is `(c.equation.map φ).map g.appTop.hom` only up to
-  -- definitional unfolding (`WeierstrassCurve.map_map`), hence `erw`.
+    c.comp_toPullbackCarrier hP (by simpa using hna)
   refine (c.equation.isPullback_projModelBaseChange φ).hom_ext ?_ ?_
-  · erw [Category.assoc, hcomp]
-    rw [toProjModel_projModelBaseChange, Category.assoc, toProjModel_projModelBaseChange,
-      reassoc_of% hn]
-  · erw [Category.assoc, projModelBaseChange_projModelOver, ← Category.assoc, hover,
-      Category.assoc, CommRingCat.ofHom_hom, ← Scheme.toSpecΓ_naturality]
+  · rw [Category.assoc, Category.assoc, ← projModelBaseChange_comp, toProjModel_projModelBaseChange,
+      Category.assoc, toProjModel_projModelBaseChange, reassoc_of% hn]
+  · rw [Category.assoc, Category.assoc, projModelBaseChange_projModelOver,
+      eqToHom_projModelOver_assoc (c.equation.map_map φ g.appTop.hom).symm,
+      toProjModel_projModelOver_assoc, CommRingCat.ofHom_hom, ← Scheme.toSpecΓ_naturality]
     simp [reassoc_of% hnp]
 
 end Model
@@ -414,6 +413,8 @@ theorem variableChange_comp {Y' : Scheme.{u}} (g : Y' ⟶ Y) :
   have hφ₁' := c₁.toSpecΓ_specMap_comp_coeffRingHom g f₁
   have hφ₂' := c₂.toSpecΓ_specMap_comp_coeffRingHom g f₂
   obtain ⟨hW, hm⟩ := variableChange_spec c₁ c₂ h hP₁ hP₂ hφ₁ hφ₂
+  -- In the two base-change identities the transport between the composite and iterated
+  -- extensions reduces to the identity, since `WeierstrassCurve.map_map` is proved by `rfl`.
   exact (eq_variableChange c₁ c₂ _ hP₁' hP₂' hφ₁' hφ₂'
     (exists_eq_comp_projModelVariableChangeIso_map_hom g.appTop.hom hW hm
       (c₁.toProjModel_comp_projModelBaseChange hP₁ _ hφ₁ g hP₁' hφ₁' rfl pullback.condition)
