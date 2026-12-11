@@ -14,16 +14,17 @@ public import TauCeti.RingTheory.Localization.TotalQuotient
 /-!
 # Cluster Laurent expansions of classical seeds
 
-For a classical seed `s` (unit parameter `1`) and a reachable chart `t` with
-`s.clusterAlgebra S ≤ t.chartAlgebra Set.univ`, `Seed.clusterLaurentExpansion` is the injective
-algebra map `s.clusterAlgebra S →ₐ[R] LaurentRing R I` restricting the inverse of
-`t.laurentChart`. It is characterized by evaluation along `t.laurentChart`, has explicit
-finite-support coefficient expansions, and commutes with re-rooting, simultaneous relabelling,
-and injective local ambient transport.
+For a classical seed `s` (unit parameter `1`) and any seed `t` (not necessarily reachable from
+`s`) whose chart satisfies `s.clusterAlgebra S ≤ t.chartAlgebra Set.univ`,
+`Seed.clusterLaurentExpansion` is the injective algebra map
+`s.clusterAlgebra S →ₐ[R] LaurentRing R I` restricting the inverse of `t.laurentChart`. It is
+characterized by evaluation along `t.laurentChart`, has explicit finite-support coefficient
+expansions, and commutes with re-rooting, simultaneous relabelling, and injective local ambient
+transport.
 
-The containment hypothesis holds for every generating seed over a domain, with arbitrary frozen
-rows: `Seed.IsGenerating.clusterAlgebra_le_chartAlgebra_univ` transports the seed to the fraction
-field of its Laurent ring and applies the common Laurent theorem
+The containment hypothesis holds with `t = s` for every generating seed over a domain, with
+arbitrary frozen rows: `Seed.IsGenerating.clusterAlgebra_le_chartAlgebra_univ` transports the
+seed to the fraction field of its Laurent ring and applies the common Laurent theorem
 `Seed.clusterAlgebra_le_chartAlgebra` there.
 
 The range of a Laurent chart is the full-inversion chart algebra, and a Laurent polynomial lands in
