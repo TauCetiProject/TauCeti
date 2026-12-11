@@ -157,7 +157,8 @@ theorem noise_eq_sum_walshCoeff (ρ : ℝ) (f : (ι → ZMod 2) → ℝ) (x : ι
     noise ρ f x = ∑ S, ρ ^ #S * walshCoeff f S * walsh S x := by
   have hcard : (Fintype.card (ι → ZMod 2) : ℝ) = 2 ^ Fintype.card ι := by
     simp [ZMod.card]
-  simp_rw [noise_def, noiseKernel_eq_sum_walsh, walshCoeff_def, Fintype.expect_eq_sum_div_card,
+  simp_rw [noise_def, noiseKernel_eq_sum_walsh, walshCoeff_eq_expect_mul_walsh,
+    Fintype.expect_eq_sum_div_card,
     hcard]
   simp only [sum_div, sum_mul, mul_sum]
   rw [sum_comm]

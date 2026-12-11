@@ -65,7 +65,7 @@ theorem expect_mul_eq_sum_walshCoeff (f g : (ι → ZMod 2) → ℝ) :
         exact sum_congr rfl fun S _ ↦ by ring
     _ = ∑ S, walshCoeff f S * walshCoeff g S := by
         rw [expect_sum_comm]
-        simp_rw [← mul_expect, ← walshCoeff_def, mul_comm]
+        simp_rw [← mul_expect, ← walshCoeff_eq_expect_mul_walsh, mul_comm]
 
 /-- **Parseval's identity** on the cube: the mean square of a function is the sum of its squared
 Walsh coefficients. -/
