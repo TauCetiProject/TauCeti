@@ -39,8 +39,9 @@ section Iwahori
 
 variable [CommRing K] (T : FrobeniusCycle W K N) [CharP K T.p]
 
-/-- A lower Iwahori translate does not kill an occurring coefficient of least height. -/
-theorem coeff_twistedAction_ne_zero_of_mem_lowerIwahori {g : GL (Fin k) W}
+/-- A translate by the identity-labelled parahoric subgroup (the lower Iwahori) does not kill
+an occurring coefficient of least height. -/
+theorem coeff_twistedAction_ne_zero_of_mem_parahoricSubgroup {g : GL (Fin k) W}
     (hg : g ∈ parahoricSubgroup id (maximalIdeal W))
     {f : MvPolynomial (Fin k × ZMod N) K} {α : Fin k × ZMod N →₀ ℕ}
     (hα : f.coeff α ≠ 0)
@@ -75,7 +76,8 @@ theorem coeff_twistedAction_ne_zero_of_mem_lowerIwahori {g : GL (Fin k) W}
     f.coeff_linearSubst_eq_coeff_rescale_of_least_weight M T.heightWeight hM α hmin,
     coeff_rescale]
   have hdiag (x : Fin k × ZMod N) : IsUnit (M x x) := by
-    simpa [M, blockDiagonal_apply] using T.isUnit_letterMatrix_diag_of_mem_lowerIwahori hg x.2 x.1
+    simpa [M, blockDiagonal_apply] using
+      T.isUnit_letterMatrix_diag_of_mem_parahoricSubgroup hg x.2 x.1
   have hu : IsUnit (α.prod fun x n ↦ M x x ^ n) :=
     IsUnit.prod_iff.mpr fun x _ ↦ (hdiag x).pow _
   exact fun h ↦ hα (hu.mul_right_eq_zero.mp h)
@@ -113,7 +115,7 @@ theorem exists_coeff_ne_zero_and_defect_nonpos {A J : Type*} (hw : T.w = 0) (τ 
       weight T.heightWeight α ≤ weight T.heightWeight β := hmin β ⟨g, hβ⟩
   have hα : (T.twistedAction (rep j) f).coeff α ≠ 0 := by
     -- Apply the inverse Iwahori factor to the translate with the known least term.
-    have hne := T.coeff_twistedAction_ne_zero_of_mem_lowerIwahori (inv_mem hb) hg
+    have hne := T.coeff_twistedAction_ne_zero_of_mem_parahoricSubgroup (inv_mem hb) hg
       (fun β hβ ↦ hleast g β (MvPolynomial.mem_support_iff.mp hβ))
     have heq : b⁻¹ * (g : GL (Fin k) W) = (rep j : GL (Fin k) W) := by simp [hgb]
     rwa [← AlgHom.mul_apply, ← map_mul, heq] at hne

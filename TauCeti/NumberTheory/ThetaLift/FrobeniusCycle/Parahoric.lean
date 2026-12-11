@@ -26,8 +26,8 @@ parahoric subgroup, `p` divides the entry `(i, j)` of `g_s` when `τ i < τ j` a
   `τ j < τ i` at an odd letter `s`.
 * `TauCeti.FrobeniusCycle.letterMatrix_apply_eq_zero_of_mem_parahoricSubgroup`: those entries
   vanish in characteristic `p`.
-* `TauCeti.FrobeniusCycle.isUnit_letterMatrix_diag_of_mem_lowerIwahori`: the diagonal entries
-  are units for elements of the lower Iwahori, without a characteristic assumption.
+* `TauCeti.FrobeniusCycle.isUnit_letterMatrix_diag_of_mem_parahoricSubgroup`: the diagonal
+  entries are units for elements of the lower Iwahori, without a characteristic assumption.
 * `TauCeti.FrobeniusCycle.letterMatrix_apply_eq_zero_of_mem_leviSubgroup`: vanishing of the
   entries between distinct labels for an element of the Levi subgroup.
 
@@ -71,8 +71,9 @@ theorem letterMatrix_apply_eq_zero_of_mem_parahoricSubgroup [CharP R T.p] [Linea
   simpa only [CharP.cast_eq_zero, zero_dvd_iff] using
     T.p_dvd_letterMatrix_of_mem_parahoricSubgroup hg h
 
-/-- Each diagonal entry of a lower Iwahori letter matrix is a unit, in any coefficient ring. -/
-theorem isUnit_letterMatrix_diag_of_mem_lowerIwahori {g : GL (Fin k) W}
+/-- Each diagonal entry of a letter matrix for the identity-labelled parahoric subgroup
+(the lower Iwahori) is a unit, in any coefficient ring. -/
+theorem isUnit_letterMatrix_diag_of_mem_parahoricSubgroup {g : GL (Fin k) W}
     (hg : g ∈ parahoricSubgroup id (maximalIdeal W)) (s : ZMod N) (i : Fin k) :
     IsUnit (T.letterMatrix s g i i) := by
   -- On the order-dual index, lower Iwahori membership is upper-triangular congruence.

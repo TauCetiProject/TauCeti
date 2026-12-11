@@ -446,6 +446,11 @@ negative at an odd letter. -/
 def heightWeight (x : Fin k × ZMod N) : ℝ :=
   if T.isEven x.2 then (x.1.val : ℝ) else -(x.1.val : ℝ)
 
+/-- The height weight is the row index with sign determined by the letter parity. -/
+theorem heightWeight_eq_ite (x : Fin k × ZMod N) :
+    T.heightWeight x = if T.isEven x.2 then (x.1.val : ℝ) else -(x.1.val : ℝ) :=
+  (rfl)
+
 /-- The height of a variable at an even letter. -/
 @[simp] theorem heightWeight_of_isEven {s : ZMod N} (hs : T.isEven s = true) (i : Fin k) :
     T.heightWeight (i, s) = (i.val : ℝ) := by simp [heightWeight, hs]
