@@ -49,17 +49,6 @@ namespace TauCeti
 
 open Finset
 
-/-- Exchange of the two outer and the two inner indices of a fourfold sum. -/
-private lemma sum_comm₄ {α β γ δ M : Type*} [Fintype α] [Fintype β] [Fintype γ] [Fintype δ]
-    [AddCommMonoid M] (f : α → β → γ → δ → M) :
-    ∑ a, ∑ b, ∑ c, ∑ d, f a b c d = ∑ c, ∑ d, ∑ a, ∑ b, f a b c d :=
-  calc ∑ a, ∑ b, ∑ c, ∑ d, f a b c d = ∑ a, ∑ c, ∑ b, ∑ d, f a b c d :=
-        sum_congr rfl fun _ _ ↦ sum_comm
-    _ = ∑ c, ∑ a, ∑ b, ∑ d, f a b c d := sum_comm
-    _ = ∑ c, ∑ a, ∑ d, ∑ b, f a b c d :=
-        sum_congr rfl fun _ _ ↦ sum_congr rfl fun _ _ ↦ sum_comm
-    _ = ∑ c, ∑ d, ∑ a, ∑ b, f a b c d := sum_congr rfl fun _ _ ↦ sum_comm
-
 variable {F : Type*} [Field F] [Fintype F] [DecidableEq F]
 
 /-- The duplication formula with values in an integral domain, by the Jacobi sum identity
@@ -110,8 +99,10 @@ private lemma sum_sum_eq_sum_sum_coeff {R : Type*} [CommRing R] (χ : MulChar F 
     ∑ x, ∑ y, (w x y : R) * (χ (T x y) * ψ (S x y)) = ∑ t, ∑ s,
       ((∑ x, ∑ y, if T x y = t ∧ S x y = s then w x y else 0 : ℤ) : R) * (χ t * ψ s) := by
   simp only [Int.cast_sum, sum_mul]
-  rw [sum_comm₄]
-  refine sum_congr rfl fun x _ ↦ sum_congr rfl fun y _ ↦ ?_
+  rw [sum_comm_cycle]
+  refine sum_congr rfl fun x _ ↦ ?_
+  rw [sum_comm_cycle]
+  refine sum_congr rfl fun y _ ↦ ?_
   simp [ite_and]
 
 /-- Both sides of the duplication formula as one double sum with the coefficients
@@ -151,7 +142,7 @@ complex multiplicative character and every complex additive character, and the o
 characters extracts each coefficient. -/
 private lemma dupCoeff_eq_zero (hF : ringChar F ≠ 2) {t₀ : F} (ht₀ : t₀ ≠ 0) (s₀ : F) :
     dupCoeff t₀ s₀ = 0 := by
-  let u := Units.mk0 t₀ ht₀
+  obtain ⟨u, rfl⟩ : ∃ u : Fˣ, (u : F) = t₀ := ⟨Units.mk0 t₀ ht₀, rfl⟩
   have h (χ : MulChar F ℂ) (ψ : AddChar F ℂ) :
       ∑ t, ∑ s, (dupCoeff t s : ℂ) * (χ t * ψ s) = 0 := by
     rw [← sub_eq_sum_dupCoeff, sub_eq_zero, hasseDavenport_two_of_isDomain hF]
@@ -162,8 +153,10 @@ private lemma dupCoeff_eq_zero (hF : ringChar F ≠ 2) {t₀ : F} (ht₀ : t₀ 
       ∑ t, ∑ s, (dupCoeff t s : ℂ) * (χ t * ψ s) = ∑ t, ∑ s, (dupCoeff t s : ℂ) *
         ((∑ χ : MulChar F ℂ, χ⁻¹ u * χ t) * ∑ ψ : AddChar F ℂ, ψ (s - s₀)) := by
     simp only [mul_sum]
-    rw [sum_comm₄]
-    refine sum_congr rfl fun t _ ↦ sum_congr rfl fun s _ ↦ ?_
+    rw [sum_comm_cycle]
+    refine sum_congr rfl fun t _ ↦ ?_
+    rw [sum_comm_cycle]
+    refine sum_congr rfl fun s _ ↦ ?_
     simp only [mul_sum, sum_mul]
     rw [sum_comm]
     refine sum_congr rfl fun ψ _ ↦ sum_congr rfl fun χ _ ↦ ?_
@@ -173,9 +166,7 @@ private lemma dupCoeff_eq_zero (hF : ringChar F ≠ 2) {t₀ : F} (ht₀ : t₀ 
     have := Fintype.one_lt_card (α := F)
     omega
   rw [h1] at h0
-  simp only [Units.sum_inv_mul_mulChar_apply_eq_ite, AddChar.sum_apply_eq_ite, sub_eq_zero,
-    mul_ite, mul_zero, ite_mul, zero_mul, sum_ite_eq', mem_univ, ite_true] at h0
-  simpa [u, Nat.card_eq_fintype_card, Fintype.card_units, Fintype.card_ne_zero, hq] using h0
+  simpa [AddChar.sum_apply_eq_ite, sub_eq_zero, Fintype.card_units, hq] using h0
 
 /-- **The Hasse-Davenport duplication formula**: in a finite field of odd characteristic, with
 `η` the quadratic character, `g(χ², ψ) g(η, ψ) = χ(2)² g(χ, ψ) g(χη, ψ)` for every additive
