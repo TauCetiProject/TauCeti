@@ -49,7 +49,7 @@ shows that `p(x)` is a unit (`Polynomial.isUnit_aeval_of_isCoprime`), and a prod
 `aeval x (p * q)` is a unit if and only if both factor evaluations are units
 (`Polynomial.isUnit_aeval_mul_iff`). If `(P * a)(x) = 0` and `(P * b)(x) = 0` with `a`, `b`
 coprime, then `P(x) = 0` (`Polynomial.aeval_eq_zero_of_mul_of_isCoprime`), the case
-`f = aeval x` of the same statement for any ring homomorphism `f`
+`f = aeval x` of the same statement for any non-unital ring homomorphism `f`
 (`TauCeti.map_eq_zero_of_map_mul_eq_zero_of_isCoprime`). If `(A * B)(x) = 0` and
 `u * A + v * B = 1`, then `(v * B)(x)` is idempotent
 (`Polynomial.isIdempotentElem_aeval_mul_of_add_eq_one`): for an endomorphism `x`, it is the
@@ -91,10 +91,11 @@ theorem irreducible_map_iff_of_algEquiv {F K K' : Type*} [CommSemiring F] [Semir
 -- @weiwensangsang, itself adapted from `New.GaloisRep.PolyKillsAt.of_mul_of_isCoprime` in
 -- `grh/src/Lib/GaloisRep/Main/AllRanks.lean` of [grh-lean](https://github.com/lsernau/grh-lean),
 -- commit `72fead102f663d5c7a407964a13dc0cf9d977207`.
-/-- A ring homomorphism killing `P * a` and `P * b` with `a`, `b` coprime kills `P`. -/
-theorem map_eq_zero_of_map_mul_eq_zero_of_isCoprime {F A B : Type*} [CommSemiring A] [Semiring B]
-    [FunLike F A B] [RingHomClass F A B] (f : F) {P a b : A} (ha : f (P * a) = 0)
-    (hb : f (P * b) = 0) (hab : IsCoprime a b) : f P = 0 := by
+/-- A (possibly non-unital) ring homomorphism killing `P * a` and `P * b` with `a`, `b` coprime
+kills `P`. -/
+theorem map_eq_zero_of_map_mul_eq_zero_of_isCoprime {F A B : Type*} [CommSemiring A]
+    [NonUnitalNonAssocSemiring B] [FunLike F A B] [NonUnitalRingHomClass F A B] (f : F) {P a b : A}
+    (ha : f (P * a) = 0) (hb : f (P * b) = 0) (hab : IsCoprime a b) : f P = 0 := by
   obtain ⟨u, v, huv⟩ := hab
   have hP : P = u * (P * a) + v * (P * b) :=
     calc P = P * (u * a + v * b) := by rw [huv, mul_one]
