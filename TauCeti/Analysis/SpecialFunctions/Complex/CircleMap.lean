@@ -53,6 +53,10 @@ import Mathlib.MeasureTheory.Integral.CircleIntegral
   its angle parametrization.
 * `ContinuousOn.continuous_uncurry_circleMap`: a function jointly continuous on a product of two
   circles pulls back along the two angle parametrizations to a continuous function on `ℝ × ℝ`.
+* `TauCeti.norm_circleMap_sub_mul_norm_circleMap_sub_conj`: the distances from `e^{iθ}` to
+  `e^{iφ}` and to `e^{-iφ}` multiply to `2 |cos φ - cos θ|`.
+* `Real.log_abs_cos_sub_cos_eq`: hence, off the angles with `cos θ = cos φ`, `log |cos φ - cos θ|`
+  is a sum of logarithmic distances on the unit circle, minus `log 2`.
 -/
 
 public section
@@ -236,3 +240,51 @@ theorem continuous_uncurry_circleMap {X : Type*} [TopologicalSpace X] {F : ℂ �
     (by fun_prop) fun p ↦ ⟨circleMap_mem_sphere' c R p.1, circleMap_mem_sphere' c' R' p.2⟩
 
 end ContinuousOn
+
+namespace TauCeti
+
+open ComplexConjugate
+
+/-- **The chord product of a conjugate pair.** The distances from `e^{iθ}` to `e^{iφ}` and to
+`e^{-iφ}` multiply to `2 |cos φ - cos θ|`. -/
+theorem norm_circleMap_sub_mul_norm_circleMap_sub_conj (θ φ : ℝ) :
+    ‖circleMap 0 1 θ - circleMap 0 1 φ‖ * ‖circleMap 0 1 θ - conj (circleMap 0 1 φ)‖ =
+      2 * |Real.cos φ - Real.cos θ| := by
+  -- Compare squares: by the law of cosines `norm_circleMap_sub_circleMap_sq`, the squared
+  -- product is `(2 - 2 cos (θ - φ)) (2 - 2 cos (θ + φ))`; expand it in `cos θ` and `cos φ`.
+  refine (sq_eq_sq₀ (by positivity) (by positivity)).1 ?_
+  calc (‖circleMap 0 1 θ - circleMap 0 1 φ‖ * ‖circleMap 0 1 θ - conj (circleMap 0 1 φ)‖) ^ 2
+      = (2 - 2 * Real.cos (θ - φ)) * (2 - 2 * Real.cos (θ + φ)) := by
+        rw [conj_circleMap_zero, mul_pow, norm_circleMap_sub_circleMap_sq,
+          norm_circleMap_sub_circleMap_sq, sub_neg_eq_add]
+        ring
+    _ = 4 * ((1 - Real.cos θ * Real.cos φ) ^ 2 - Real.sin θ ^ 2 * Real.sin φ ^ 2) := by
+        rw [Real.cos_sub, Real.cos_add]
+        ring
+    _ = (2 * |Real.cos φ - Real.cos θ|) ^ 2 := by
+        rw [Real.sin_sq, Real.sin_sq, mul_pow, sq_abs]
+        ring
+
+end TauCeti
+
+namespace Real
+
+open ComplexConjugate
+
+/-- Off the angles with the same cosine, `log |cos φ - cos θ|` is the sum of the logarithmic
+distances from `e^{iθ}` to `e^{iφ}` and to `e^{-iφ}`, minus `log 2`: the logarithm of
+`TauCeti.norm_circleMap_sub_mul_norm_circleMap_sub_conj`. -/
+theorem log_abs_cos_sub_cos_eq {φ θ : ℝ} (h : cos θ ≠ cos φ) :
+    log |cos φ - cos θ| =
+      log ‖circleMap 0 1 θ - circleMap 0 1 φ‖ +
+        log ‖circleMap 0 1 θ - conj (circleMap 0 1 φ)‖ - log 2 := by
+  have hpq := TauCeti.norm_circleMap_sub_mul_norm_circleMap_sub_conj θ φ
+  have hpq0 : ‖circleMap 0 1 θ - circleMap 0 1 φ‖ *
+      ‖circleMap 0 1 θ - conj (circleMap 0 1 φ)‖ ≠ 0 := by
+    rw [hpq]
+    exact mul_ne_zero two_ne_zero (abs_ne_zero.2 (sub_ne_zero.2 h.symm))
+  rw [← log_mul (left_ne_zero_of_mul hpq0) (right_ne_zero_of_mul hpq0), hpq,
+    log_mul two_ne_zero (abs_ne_zero.2 (sub_ne_zero.2 h.symm))]
+  ring
+
+end Real
