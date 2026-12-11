@@ -268,7 +268,8 @@ theorem picardNumber_eq_zero_of_dim_eq_zero {A : AbelianVariety K} (h : A.dim = 
   have := (isIso_toOver_hom_iff A).mpr h
   have : IsIso (A.baseChange (AlgebraicClosure K)).toOver.hom := by
     rw [baseChange_toOver]
-    exact inferInstanceAs (IsIso (Limits.pullback.snd A.toOver.hom _))
+    simp only [Over.pullback_obj_left, Over.pullback_obj_hom]
+    infer_instance
   have : Subsingleton (A.baseChange (AlgebraicClosure K)).toScheme :=
     (A.baseChange (AlgebraicClosure K)).toOver.hom.isOpenEmbedding.injective.subsingleton
   rw [picardNumber_def, Module.finrank_zero_of_subsingleton]
