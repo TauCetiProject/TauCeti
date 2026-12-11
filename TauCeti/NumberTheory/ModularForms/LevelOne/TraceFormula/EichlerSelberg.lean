@@ -84,7 +84,8 @@ theorem trace_heckeTCuspLevelOne_eq_neg_hurwitzClassNumber_sub_min (hk : k = w +
 `Tₙ` on `S_k(SL(2, ℤ))` is the image of the rational number on the right. It is the right side of
 `trace_heckeTCuspLevelOne_eq_neg_hurwitzClassNumber_sub_min`, with the sum over `t² ≤ 4n` written
 over `t = i - s` for `i ≤ 2 s` and `s = (4 * n).sqrt = ⌊√(4n)⌋`, and with `P_k(t, n)` the first
-entry of `w` steps of `(x, y) ↦ (y, t y - n x)` from `(1, t)` (`TauCeti.dickson_two_eval_intCast`).
+entry of `w` steps of `(x, y) ↦ (y, t y - n x)` from `(1, t)` (`TauCeti.dickson_eval_intCast` at
+`k = 2`).
 For given `w` and `n` the kernel can evaluate it, by `decide +kernel` on a rational equality. -/
 theorem trace_heckeTCuspLevelOne_eq_ratCast (hk : k = w + 2) (hw : Even w) (hw₀ : w ≠ 0) (n : ℕ)
     [NeZero n] :
@@ -97,12 +98,13 @@ theorem trace_heckeTCuspLevelOne_eq_ratCast (hk : k = w + 2) (hw : Even w) (hw�
   -- the range `t² ≤ 4n` of the trace formula is `|t| ≤ ⌊√(4n)⌋`
   have hfilter : (Finset.Icc (-4 * (n : ℤ)) (4 * n)).filter (fun t ↦ t ^ 2 ≤ 4 * (n : ℤ)) =
       Finset.Icc (-((4 * n).sqrt : ℤ)) (4 * n).sqrt := by
-    simpa using filter_sq_le_eq_Icc (4 * n)
+    simpa using Icc_filter_sq_le_eq_Icc_sqrt (4 * n)
   rw [trace_heckeTCuspLevelOne_eq_neg_hurwitzClassNumber_sub_min hk hw hw₀ n, hfilter,
     Finset.sum_Icc_neg_natCast_eq_sum_range,
     Nat.sum_divisorsAntidiagonal (fun a b ↦ ((min a b : ℕ) : ℂ) ^ (w + 1)),
     ← Int.cast_natCast (R := ℂ) n]
-  simp only [dickson_two_eval_intCast, Rat.cast_sub, Rat.cast_div, Rat.cast_neg, Rat.cast_sum,
-    Rat.cast_mul, Rat.cast_intCast, Rat.cast_pow, Rat.cast_natCast, Rat.cast_ofNat]
+  simp only [dickson_eval_intCast 2, Nat.cast_ofNat, Int.reduceSub, Rat.cast_sub, Rat.cast_div,
+    Rat.cast_neg, Rat.cast_sum, Rat.cast_mul, Rat.cast_intCast, Rat.cast_pow, Rat.cast_natCast,
+    Rat.cast_ofNat]
 
 end TauCeti

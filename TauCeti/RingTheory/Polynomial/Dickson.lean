@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Polynomial.Dickson
 public import Mathlib.RingTheory.PowerSeries.Basic
 import Mathlib.Algebra.Ring.GeomSum
+import TauCeti.Data.Nat.Choose.Pascal
 
 /-!
 # Evaluating Dickson polynomials
@@ -49,11 +50,12 @@ on homogeneous polynomials of degree `n`.
   (`Polynomial.dickson_eval_one_six_mul_add`, `Polynomial.dickson_eval_neg_one_three_mul_add`).
   The periods at `t = ±1` hold for Dickson polynomials of every kind with parameter `1`.
 * `TauCeti.X_pow_eq_sum_dickson_two`: `X ^ n = ∑_{2i ≤ n} (C(n, i) - C(n, i - 1)) eⁱ E_{n-2i}`
-  for `E_j = dickson 2 e j`, which inverts `E_n = X ^ n - (n - 1) e X ^ (n - 2) + ⋯`.
+  for `E_j = dickson 2 e j`, which inverts `E_n = X ^ n - (n - 1) e X ^ (n - 2) + ⋯` for `n ≥ 2`.
 * `TauCeti.iterate_eval_dickson`: for every kind `k`, iterating `(x, y) ↦ (y, t y - a x)` steps
   the values `E_j = (dickson k a j).eval t` from `(E_j, E_{j+1})` to `(E_{j+m}, E_{j+m+1})`.
-* `TauCeti.dickson_two_eval_intCast`: at integers `a` and `t`, `(dickson 2 a m).eval t` is the
-  image of the integer that `m` such steps compute from `(1, t)`, which the kernel can evaluate.
+* `TauCeti.dickson_eval_intCast`: for every kind `k`, at integers `a` and `t`,
+  `(dickson k a m).eval t` is the image of the integer that `m` such steps compute from
+  `(3 - k, t)`, which the kernel can evaluate.
 
 ## References
 
@@ -282,17 +284,12 @@ private def dicksonTwoCoeff (n i : ℕ) : ℤ :=
 private noncomputable def dicksonTwoTerm (e : R) (n i : ℕ) : R[X] :=
   if n < 2 * i then 0 else C (e ^ i) * dickson 2 e (n - 2 * i)
 
-/-- Pascal's rule for the coefficients: `c(n + 1, i + 1) = c(n, i + 1) + c(n, i)` for `i ≤ n`. -/
+/-- Pascal's rule for the coefficients: `c(n + 1, i + 1) = c(n, i + 1) + c(n, i)` for `i ≤ n`
+(`Nat.choose_succ_succ_sub_choose_succ_sub`). -/
 private theorem dicksonTwoCoeff_add_one {n i : ℕ} (hi : i ≤ n) :
     dicksonTwoCoeff (n + 1) (i + 1) = dicksonTwoCoeff n (i + 1) + dicksonTwoCoeff n i := by
-  -- the lower indices of the three subtracted binomial coefficients; two of them need `i ≤ n`
-  have h₁ : n + 1 + 1 - (i + 1) = n - i + 1 := by omega
-  have h₂ : n + 1 - (i + 1) = n - i := by omega
-  have h₃ : n + 1 - i = n - i + 1 := by omega
-  simp only [dicksonTwoCoeff]
-  rw [h₁, h₂, h₃, Nat.choose_succ_succ', Nat.choose_succ_succ']
-  push_cast
-  ring
+  simp only [dicksonTwoCoeff, Nat.add_sub_add_right]
+  exact Nat.choose_succ_succ_sub_choose_succ_sub hi
 
 /-- Multiplying by `X` raises the terms: `X E₀ = E₁`, and `X E_m = E_{m+1} + e E_{m-1}` for
 `m ≥ 1`. At `2 i = n + 1` this fails, as `E_{n-2i}` is then the `0` past the end. -/
@@ -315,7 +312,7 @@ private theorem X_mul_dicksonTwoTerm (e : R) {n i : ℕ} (hi : 2 * i ≠ n + 1) 
 
 /-- **Powers of `X` in terms of the Dickson polynomials of the second kind**:
 `X ^ n = ∑_{2i ≤ n} (C(n, i) - C(n, i - 1)) eⁱ E_{n-2i}` for `E_j = dickson 2 e j`, which inverts
-`E_n = X ^ n - (n - 1) e X ^ (n - 2) + ⋯`. The subtracted coefficient is written
+`E_n = X ^ n - (n - 1) e X ^ (n - 2) + ⋯` for `n ≥ 2`. The subtracted coefficient is written
 `n.choose (n + 1 - i)`: by symmetry it is `C(n, i - 1)` for `i ≥ 1`, and it is `0` at `i = 0`. -/
 theorem X_pow_eq_sum_dickson_two (e : R) (n : ℕ) :
     (X : R[X]) ^ n = ∑ i ∈ range (n / 2 + 1),
@@ -382,14 +379,15 @@ theorem iterate_eval_dickson (k : ℕ) (a t : R) (m j : ℕ) :
     rw [Function.iterate_succ_apply', ih, ← Nat.add_assoc]
     simp [dickson_add_two]
 
-/-- **Dickson values at integers by the recurrence**: at integers `a` and `t`, the value
-`(dickson 2 a m).eval t` is the image of the first entry of `m` steps of `(x, y) ↦ (y, t y - a x)`
-from `(E₀, E₁) = (1, t)`. As `Nat.iterate` is exposed, the kernel can evaluate this integer. -/
-theorem dickson_two_eval_intCast (a t : ℤ) (m : ℕ) :
-    (dickson 2 (a : R) m).eval (t : R) =
-      (((fun p : ℤ × ℤ ↦ (p.2, t * p.2 - a * p.1))^[m] (1, t)).1 : R) := by
-  have h := eval_intCast_map (Int.castRingHom R) (dickson 2 a m) t
-  have h₀ := iterate_eval_dickson 2 a t m 0
+/-- **Dickson values at integers by the recurrence**: for every kind `k`, at integers `a` and `t`,
+the value `(dickson k a m).eval t` is the image of the first entry of `m` steps of
+`(x, y) ↦ (y, t y - a x)` from `(E₀, E₁) = (3 - k, t)`. As `Nat.iterate` is exposed, the kernel
+can evaluate this integer. -/
+theorem dickson_eval_intCast (k : ℕ) (a t : ℤ) (m : ℕ) :
+    (dickson k (a : R) m).eval (t : R) =
+      (((fun p : ℤ × ℤ ↦ (p.2, t * p.2 - a * p.1))^[m] (3 - (k : ℤ), t)).1 : R) := by
+  have h := eval_intCast_map (Int.castRingHom R) (dickson k a m) t
+  have h₀ := iterate_eval_dickson k a t m 0
   norm_num [map_dickson] at h h₀
   rw [h, h₀]
 

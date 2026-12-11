@@ -20,7 +20,8 @@ strict lower bracket for nonsquare `z`. So `Int.sqrt z` is the floor of the real
 nonnegative integer `z`.
 
 The integers `t ∈ [-m, m]` with `t² ≤ m` are those with `|t| ≤ Nat.sqrt m`, the floor of `√m`
-(`TauCeti.filter_sq_le_eq_Icc`), which is the finset form of Mathlib's `Int.abs_le_sqrt_iff_sq_le`.
+(`TauCeti.Icc_filter_sq_le_eq_Icc_sqrt`), which is the finset form of Mathlib's
+`Int.abs_le_sqrt_iff_sq_le`.
 -/
 
 public section
@@ -48,7 +49,7 @@ namespace TauCeti
 
 /-- **The integers with square at most `m`**: the integers `t ∈ [-m, m]` with `t² ≤ m` are those
 with `|t| ≤ Nat.sqrt m`, the floor of `√m`. -/
-theorem filter_sq_le_eq_Icc (m : ℕ) :
+theorem Icc_filter_sq_le_eq_Icc_sqrt (m : ℕ) :
     (Finset.Icc (-(m : ℤ)) m).filter (fun t ↦ t ^ 2 ≤ (m : ℤ)) =
       Finset.Icc (-(m.sqrt : ℤ)) m.sqrt := by
   -- `t² ≤ m` is `|t| ≤ ⌊√m⌋`, and `⌊√m⌋ ≤ m`

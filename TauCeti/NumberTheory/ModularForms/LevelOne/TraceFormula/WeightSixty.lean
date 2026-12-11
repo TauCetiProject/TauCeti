@@ -25,7 +25,7 @@ This file computes it from the Eichler–Selberg trace formula
 * The trace formula gives the traces of `T₂`, `T₄`, `T₈`, `T₁₆` and `T₃₂`. Its right side needs
   the Hurwitz class numbers `H(4n - t²)` for `t² ≤ 4n` and the Dickson values
   `P₆₀(t, n) = E₅₈(t, n)`, which are integers computed by iterating their recurrence
-  (`TauCeti.dickson_two_eval_intCast`). So the trace is the image of a rational number
+  (`TauCeti.dickson_eval_intCast`). So the trace is the image of a rational number
   (`TauCeti.trace_heckeTCuspLevelOne_eq_ratCast`, in every even weight `w + 2 ≥ 4`), and the kernel
   checks a rational equality for it.
 * `T_{2^j} = E_j(T₂, 2⁵⁹)` and the expansion of `X ^ j` in the `E_i` write the trace of `T₂ʲ`
@@ -34,6 +34,11 @@ This file computes it from the Eichler–Selberg trace formula
 * Newton's identities (`LinearMap.mul_coeff_reverse_charpoly_eq_neg_sum`) turn the traces of
   `T₂, T₂², …, T₂⁵` into the coefficients of the characteristic polynomial.
 
+## Main definitions
+
+* `TauCeti.heckeCharpolySixtyTwo`: the quintic above, with integer coefficients
+  (`TauCeti.heckeCharpolySixtyTwo_def`).
+
 ## Main results
 
 * `TauCeti.trace_heckeTCuspLevelOne_sixty_two`, `TauCeti.trace_heckeTCuspLevelOne_sixty_four`,
@@ -41,7 +46,7 @@ This file computes it from the Eichler–Selberg trace formula
   `TauCeti.trace_heckeTCuspLevelOne_sixty_thirtyTwo`: the traces of `T₂`, `T₄`, `T₈`, `T₁₆` and
   `T₃₂` on `S₆₀(SL(2, ℤ))`.
 * `TauCeti.charpoly_heckeTCuspLevelOne_sixty_two`: the characteristic polynomial of `T₂` on
-  `S₆₀(SL(2, ℤ))` is the polynomial above.
+  `S₆₀(SL(2, ℤ))` is the image of `TauCeti.heckeCharpolySixtyTwo` in `ℂ[X]`.
 
 ## References
 
@@ -128,18 +133,34 @@ private theorem trace_pow_heckeTCuspLevelOne_sixty_two :
   · rw [trace_pow_heckeTCuspLevelOne_eq_sum]
     norm_num [Finset.sum_range_succ, Nat.choose, heckeTCuspLevelOne_one, finrank_cuspForm_sixty]
 
-/-- **The characteristic polynomial of `T₂` on `S₆₀(SL(2, ℤ))`**: on this five-dimensional space,
-`T₂` has the monic quintic characteristic polynomial
+/-- **The characteristic polynomial of `T₂` on `S₆₀(SL(2, ℤ))`, with integer coefficients**: the
+monic quintic
 
     X⁵ + 449691864 X⁴ - 2209450184054433792 X³ - 736010060393513697870348288 X²
-      + 810634763334812972416233648439689216 X + 263222216157060824115203098902237248565018624.
--/
-@[simp]
-theorem charpoly_heckeTCuspLevelOne_sixty_two :
-    (heckeTCuspLevelOne 60 2).charpoly =
+      + 810634763334812972416233648439689216 X + 263222216157060824115203098902237248565018624
+
+(`heckeCharpolySixtyTwo_def`, `charpoly_heckeTCuspLevelOne_sixty_two`). -/
+noncomputable def heckeCharpolySixtyTwo : ℤ[X] :=
+  X ^ 5 + C 449691864 * X ^ 4 - C 2209450184054433792 * X ^ 3 -
+    C 736010060393513697870348288 * X ^ 2 + C 810634763334812972416233648439689216 * X +
+    C 263222216157060824115203098902237248565018624
+
+/-- The coefficients of `heckeCharpolySixtyTwo`. -/
+theorem heckeCharpolySixtyTwo_def :
+    heckeCharpolySixtyTwo =
       X ^ 5 + C 449691864 * X ^ 4 - C 2209450184054433792 * X ^ 3 -
         C 736010060393513697870348288 * X ^ 2 + C 810634763334812972416233648439689216 * X +
-        C 263222216157060824115203098902237248565018624 := by
+        C 263222216157060824115203098902237248565018624 :=
+  (rfl)
+
+/-- **The characteristic polynomial of `T₂` on `S₆₀(SL(2, ℤ))`**: on this five-dimensional space,
+`T₂` has the characteristic polynomial `heckeCharpolySixtyTwo`, mapped to `ℂ[X]`. -/
+@[simp]
+theorem charpoly_heckeTCuspLevelOne_sixty_two :
+    (heckeTCuspLevelOne 60 2).charpoly = heckeCharpolySixtyTwo.map (Int.castRingHom ℂ) := by
+  rw [heckeCharpolySixtyTwo_def]
+  simp only [Polynomial.map_add, Polynomial.map_sub, Polynomial.map_mul, Polynomial.map_pow,
+    Polynomial.map_X, Polynomial.map_C, Int.coe_castRingHom, Int.cast_ofNat]
   obtain ⟨hp2, hp3, hp4, hp5⟩ := trace_pow_heckeTCuspLevelOne_sixty_two
   have hp1 : LinearMap.trace ℂ _ (heckeTCuspLevelOne 60 2 ^ 1) = -449691864 := by
     rw [pow_one, trace_heckeTCuspLevelOne_sixty_two]
