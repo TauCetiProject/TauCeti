@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Category.ModuleCat.Ext.HasExt
 public import TauCeti.Algebra.Homology.Ext.Presentation
 public import TauCeti.Algebra.SkewMonoidAlgebra.Laurent.Resolution
+import Mathlib.CategoryTheory.Adjunction.Additive
 import Mathlib.LinearAlgebra.Isomorphisms
 
 /-!
@@ -39,7 +40,8 @@ projective over `R`. We also record the covariant and contravariant naturality o
   is projective over `R`.
 * `ModuleCat.skewLaurentExtOneAddEquiv_symm_mk_comp_mk₀` and
   `ModuleCat.mk₀_comp_skewLaurentExtOneAddEquiv_symm_mk`: covariant and contravariant naturality.
-* `ModuleCat.skewLaurentExtOneAddEquiv_extClass_of_splitting`: the `Ext¹_D` class of a short
+* `ModuleCat.extClass_eq_comp_skewLaurentInducedHom_of_splitting` and
+  `ModuleCat.skewLaurentExtOneAddEquiv_extClass_of_splitting`: the `Ext¹_D` class of a short
   exact sequence computed from an `R`-linear splitting.
 
 ## References
@@ -68,29 +70,14 @@ local notation "adj" => BalancedExtension.adjunction C
 
 section HomDiff
 
-private theorem restrictScalars_map_apply {X Y : ModuleCat.{max u v} D} (g : X ⟶ Y) (x : X) :
-    ((res).map g).hom x = g.hom x :=
-  rfl
-
 private abbrev InducedObj (M : ModuleCat.{max u v} D) : ModuleCat.{max u v} D :=
   ModuleCat.of D (BalancedExtension C (ModuleCat.carrier (Functor.obj res M)))
 
 private def skewLaurentAdjLinearEquiv (M N : ModuleCat.{max u v} D) :
-    (InducedObj M ⟶ N) ≃ₗ[ℤ] ((res).obj M ⟶ (res).obj N) where
-  __ := ((adj).homEquiv ((res).obj M) N : (InducedObj M ⟶ N) ≃ ((res).obj M ⟶ (res).obj N))
-  map_add' φ ψ := by
-    apply ModuleCat.hom_ext
-    refine LinearMap.ext fun m ↦ ?_
-    change (adj).homEquiv ((res).obj M) N (φ + ψ) m =
-      (adj).homEquiv ((res).obj M) N φ m + (adj).homEquiv ((res).obj M) N ψ m
-    simp
-    rfl
-  map_smul' n φ := by
-    apply ModuleCat.hom_ext
-    refine LinearMap.ext fun m ↦ ?_
-    change (adj).homEquiv ((res).obj M) N (n • φ) m = n • (adj).homEquiv ((res).obj M) N φ m
-    simp
-    rfl
+    (InducedObj M ⟶ N) ≃ₗ[ℤ] ((res).obj M ⟶ (res).obj N) :=
+  have := (adj).left_adjoint_additive
+  ((adj).homAddEquiv ((res).obj M) N :
+    (InducedObj M ⟶ N) ≃+ ((res).obj M ⟶ (res).obj N)).toIntLinearEquiv
 
 private theorem skewLaurentAdjLinearEquiv_apply (M N : ModuleCat.{max u v} D)
     (φ : InducedObj M ⟶ N) :
@@ -115,6 +102,12 @@ theorem skewLaurentInducedHom_tmul {M N : ModuleCat.{max u v} D}
     (f : (res).obj M ⟶ (res).obj N) (d : D) (m : (res).obj M) :
     skewLaurentInducedHom f (BalancedExtension.tmul C d m) = d • f m :=
   BalancedExtension.adjunction_homEquiv_symm_apply_tmul C f d m
+
+@[simp]
+theorem skewLaurentInducedHom_add {M N : ModuleCat.{max u v} D}
+    (f g : (res).obj M ⟶ (res).obj N) :
+    skewLaurentInducedHom (f + g) = skewLaurentInducedHom f + skewLaurentInducedHom g :=
+  map_add (skewLaurentAdjLinearEquiv M N).symm f g
 
 /-- The difference operator `f ↦ Φ ∘ f ∘ Φ⁻¹ - f` on `R`-linear maps between the underlying
 modules of two skew Laurent modules. -/
@@ -199,6 +192,7 @@ private theorem restrictScalars_map_descOfMemKerSkewLaurentHomDiff (M N : Module
   -- Restriction of scalars keeps the underlying map on elements, and `1 ⊗ m` evaluates to `m`.
   change (descOfMemKerSkewLaurentHomDiff M N f).hom m = f.val.hom m
   rw [ModuleCat.hom_comp, LinearMap.comp_apply, skewLaurentAugmentation_tmul M 1 m, one_smul] at h
+  -- The source of the adjoint map is `InducedObj M` only up to unfolding the left adjoint.
   erw [BalancedExtension.adjunction_homEquiv_symm_apply_tmul C f.val 1 m] at h
   simpa only [one_smul] using h
 
@@ -228,8 +222,8 @@ def skewLaurentExtZeroAddEquiv (M N : ModuleCat.{max u v} D) :
 @[simp]
 theorem coe_skewLaurentExtZeroAddEquiv_mk₀ {M N : ModuleCat.{max u v} D} (f : M ⟶ N) :
     (skewLaurentExtZeroAddEquiv M N (Ext.mk₀ f) : (res).obj M ⟶ (res).obj N) = (res).map f := by
-  rw [skewLaurentExtZeroAddEquiv, AddEquiv.trans_apply, Ext.addEquiv₀_mk₀]
-  rfl
+  rw [skewLaurentExtZeroAddEquiv, AddEquiv.trans_apply, Ext.addEquiv₀_mk₀,
+    coe_skewLaurentHomAddEquivKer_apply]
 
 @[simp]
 theorem skewLaurentExtZeroAddEquiv_symm_apply {M N : ModuleCat.{max u v} D}
@@ -293,6 +287,8 @@ theorem skewLaurentExtOneAddEquiv_symm_mk {M N : ModuleCat.{max u v} D}
       (Ext.mk₀ (skewLaurentInducedHom f)) (add_zero 1)
   exact homCokernelEquivExt_mk ℤ (skewLaurentShortComplex_shortExact M) N _
 
+/-- Covariant naturality of `skewLaurentExtOneAddEquiv` in `N`: composing the class of `f` with
+`Ext.mk₀ g` gives the class of `f ≫ (restrictScalars singleOneRingHom).map g`. -/
 theorem skewLaurentExtOneAddEquiv_symm_mk_comp_mk₀ {M N N' : ModuleCat.{max u v} D}
     [Module.Projective R ((res).obj M)] (f : (res).obj M ⟶ (res).obj N) (g : N ⟶ N') :
     ((skewLaurentExtOneAddEquiv M N).symm (Submodule.Quotient.mk f)).comp (Ext.mk₀ g)
@@ -329,8 +325,12 @@ def skewLaurentShortComplexMap {M' M : ModuleCat.{max u v} D} (h : M' ⟶ M) :
     rw [ModuleCat.hom_comp, LinearMap.comp_apply, ModuleCat.hom_comp, LinearMap.comp_apply,
       ModuleCat.hom_ofHom, BalancedExtension.map_tmul, skewLaurentAugmentation_tmul,
       skewLaurentAugmentation_tmul, one_smul, one_smul]
+    -- Restriction of scalars keeps the underlying map of `h` on elements.
     rfl
 
+/-- Contravariant naturality of `skewLaurentExtOneAddEquiv` in `M`: precomposing the class of `f`
+with `Ext.mk₀ h` for `h : M' ⟶ M` gives the class of
+`(restrictScalars singleOneRingHom).map h ≫ f`. -/
 theorem mk₀_comp_skewLaurentExtOneAddEquiv_symm_mk {M' M N : ModuleCat.{max u v} D}
     [Module.Projective R ((res).obj M')] [Module.Projective R ((res).obj M)]
     (h : M' ⟶ M) (f : (res).obj M ⟶ (res).obj N) :
@@ -346,6 +346,7 @@ theorem mk₀_comp_skewLaurentExtOneAddEquiv_symm_mk {M' M N : ModuleCat.{max u 
     rw [ModuleCat.hom_comp, LinearMap.comp_apply, ModuleCat.hom_ofHom,
       BalancedExtension.map_tmul, skewLaurentInducedHom_tmul, skewLaurentInducedHom_tmul,
       one_smul, one_smul]
+    -- Restriction of scalars keeps the underlying map of `h` on elements.
     rfl
   rw [skewLaurentExtOneAddEquiv_symm_mk, skewLaurentExtOneAddEquiv_symm_mk,
     ← Ext.comp_assoc_of_first_deg_zero _ _ _ (add_zero 1)]
@@ -355,22 +356,24 @@ theorem mk₀_comp_skewLaurentExtOneAddEquiv_symm_mk {M' M N : ModuleCat.{max u 
   rw [hτ₃] at hnat
   rw [← hnat, Ext.comp_assoc_of_third_deg_zero _ _ _ (add_zero 1), Ext.mk₀_comp_mk₀, hcomm]
 
-/-- Given an `R`-linear splitting `s` of a short exact sequence `S` of `D`-modules, the extension
-class `hS.extClass` corresponds under `skewLaurentExtOneAddEquiv` to any `c` satisfying
-`c ≫ S.f = skewLaurentHomDiff S.X₃ S.X₂ s`. -/
-theorem skewLaurentExtOneAddEquiv_extClass_of_splitting
+/-- Given an `R`-linear splitting `s` of a short exact sequence `S` of `D`-modules and `c` with
+`c ≫ S.f = skewLaurentHomDiff S.X₃ S.X₂ s`, the extension class `hS.extClass` is the class of the
+two-term resolution of `S.X₃` composed with the `D`-linear map induced by `c`. -/
+theorem extClass_eq_comp_skewLaurentInducedHom_of_splitting
     {S : ShortComplex (ModuleCat.{max u v} D)} (hS : S.ShortExact)
-    [Module.Projective R ((res).obj S.X₃)]
     (s : (res).obj S.X₃ ⟶ (res).obj S.X₂) (hs : s ≫ (res).map S.g = 𝟙 ((res).obj S.X₃))
     (c : (res).obj S.X₃ ⟶ (res).obj S.X₁)
     (hc : c ≫ (res).map S.f = skewLaurentHomDiff S.X₃ S.X₂ s) :
-    skewLaurentExtOneAddEquiv S.X₃ S.X₁ hS.extClass = Submodule.Quotient.mk c := by
+    hS.extClass = (skewLaurentShortComplex_shortExact S.X₃).extClass.comp
+      (Ext.mk₀ (skewLaurentInducedHom c)) (add_zero 1) := by
   let φ : skewLaurentShortComplex S.X₃ ⟶ S :=
     { τ₁ := (skewLaurentAdjLinearEquiv S.X₃ S.X₁).symm c
       τ₂ := (skewLaurentAdjLinearEquiv S.X₃ S.X₂).symm s
       τ₃ := 𝟙 S.X₃
       comm₁₂ := by
         apply (skewLaurentAdjLinearEquiv S.X₃ S.X₂).injective
+        -- `skewLaurentAdjLinearEquiv` is the adjunction bijection, and `skewLaurentHomDiff` is
+        -- its conjugate of composition with the differential.
         change (adj).homEquiv ((res).obj S.X₃) S.X₂
             (((adj).homEquiv ((res).obj S.X₃) S.X₁).symm c ≫ S.f) =
           (skewLaurentAdjLinearEquiv S.X₃ S.X₂)
@@ -383,6 +386,7 @@ theorem skewLaurentExtOneAddEquiv_extClass_of_splitting
         rw [Category.comp_id]
         have heq : (skewLaurentAdjLinearEquiv S.X₃ S.X₃)
             ((skewLaurentAdjLinearEquiv S.X₃ S.X₂).symm s ≫ S.g) = s ≫ (res).map S.g := by
+          -- `skewLaurentAdjLinearEquiv` is the adjunction bijection.
           change (adj).homEquiv ((res).obj S.X₃) S.X₃
               (((adj).homEquiv ((res).obj S.X₃) S.X₂).symm s ≫ S.g) = s ≫ (res).map S.g
           rw [Adjunction.homEquiv_naturality_right, Equiv.apply_symm_apply]
@@ -391,15 +395,29 @@ theorem skewLaurentExtOneAddEquiv_extClass_of_splitting
         refine LinearMap.ext fun m ↦ ?_
         rw [ModuleCat.hom_id, LinearMap.id_apply]
         symm
+        -- The adjoint of the augmentation evaluates it on `1 ⊗ m`; its source is the induced
+        -- module only up to unfolding the left adjoint, so `rw` cannot match.
         change (adj).homEquiv ((res).obj S.X₃) S.X₃ (skewLaurentShortComplex S.X₃).g m = m
         erw [BalancedExtension.adjunction_homEquiv_apply]
         change skewLaurentAugmentation S.X₃ (BalancedExtension.tmul C 1 m) = m
         rw [skewLaurentAugmentation_tmul, one_smul] }
   have hnat := (skewLaurentShortComplex_shortExact S.X₃).extClass_naturality hS φ
   rw [Ext.mk₀_id_comp] at hnat
+  exact hnat.symm
+
+/-- Given an `R`-linear splitting `s` of a short exact sequence `S` of `D`-modules, the extension
+class `hS.extClass` corresponds under `skewLaurentExtOneAddEquiv` to any `c` satisfying
+`c ≫ S.f = skewLaurentHomDiff S.X₃ S.X₂ s`. -/
+theorem skewLaurentExtOneAddEquiv_extClass_of_splitting
+    {S : ShortComplex (ModuleCat.{max u v} D)} (hS : S.ShortExact)
+    [Module.Projective R ((res).obj S.X₃)]
+    (s : (res).obj S.X₃ ⟶ (res).obj S.X₂) (hs : s ≫ (res).map S.g = 𝟙 ((res).obj S.X₃))
+    (c : (res).obj S.X₃ ⟶ (res).obj S.X₁)
+    (hc : c ≫ (res).map S.f = skewLaurentHomDiff S.X₃ S.X₂ s) :
+    skewLaurentExtOneAddEquiv S.X₃ S.X₁ hS.extClass = Submodule.Quotient.mk c := by
   apply (skewLaurentExtOneAddEquiv S.X₃ S.X₁).symm.injective
-  rw [AddEquiv.symm_apply_apply, ← hnat, skewLaurentExtOneAddEquiv_symm_mk]
-  rfl
+  rw [AddEquiv.symm_apply_apply, skewLaurentExtOneAddEquiv_symm_mk,
+    extClass_eq_comp_skewLaurentInducedHom_of_splitting hS s hs c hc]
 
 end PositiveDegree
 
