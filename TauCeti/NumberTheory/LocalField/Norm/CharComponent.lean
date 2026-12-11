@@ -8,9 +8,7 @@ module
 public import TauCeti.NumberTheory.LocalField.Norm.Coefficients
 public import TauCeti.NumberTheory.LocalField.Norm.GaloisAction
 public import TauCeti.RepresentationTheory.BaseChange
-public import TauCeti.RepresentationTheory.GroupAlgebra.CharIdempotent
-import Mathlib.LinearAlgebra.Eigenspace.ContinuousLinearMap
-import TauCeti.RepresentationTheory.AsAlgebraHom
+public import TauCeti.RepresentationTheory.Continuous.CharProjector
 
 /-!
 # Character components of norm-compatible principal units with coefficients
@@ -31,13 +29,14 @@ locally constant.
 
 Now let `ι : Δ →* G` be a homomorphism from a finite group and `ω : Δ →* Oˣ` a character. The
 `ω`-component (`TauCeti.PrincipalUnitNormLimit.charComponent`) is the submodule of families `x`
-with `ι d • x = ω(d) x` for every `d ∈ Δ`. It is closed, hence compact when `O` is finite free
-over `ℤ_[p]`, and for such `O` membership is detected on the finite levels. The projector
-(`TauCeti.PrincipalUnitNormLimit.charProjector`) is the continuous `O`-linear map
-`e_ω = (#Δ)⁻¹ ∑_{d ∈ Δ} ω(d)⁻¹ ι(d)` through which the character idempotent
-`TauCeti.charIdempotent ω` acts. It is idempotent, has image the `ω`-component as soon as `#Δ` is
-a unit of `O`, kills the components of the other characters when `O` is a domain, commutes with
-the levelwise projectors and with every element of `G` commuting with the image of `Δ`.
+with `ι d • x = ω(d) x` for every `d ∈ Δ`. It is closed when `O` is free over `ℤ_[p]`, and
+compact when `O` is finite free; for such `O` membership is detected on the finite levels. The
+projector onto it is the character projector `ContRepresentation.charProjector` of the action with
+coefficients, the continuous `O`-linear map `e_ω = (#Δ)⁻¹ ∑_{d ∈ Δ} ω(d)⁻¹ ι(d)` through which
+the character idempotent `TauCeti.charIdempotent ω` acts. It is idempotent and commutes with
+every element of `G` commuting with the image of `Δ`, by the generic theory; here we show that it
+has image the `ω`-component as soon as `#Δ` is a unit of `O`, kills the components of the other
+characters when `O` is a domain, and commutes with the levelwise projectors.
 
 For the Lubin–Tate tower of the unramified quadratic extension `Φ` of `ℚ_[p]` with `p ≥ 5`, `O`
 the integers of `Φ`, `Δ` the Galois group of the first layer of the tower, embedded in the Galois
@@ -50,7 +49,6 @@ module of local units of Burungale–Kobayashi–Ota.
 * `TauCeti.PrincipalUnitNormLimit.tensorGaloisRep`: the Galois action on the norm-compatible
   families with coefficients.
 * `TauCeti.PrincipalUnitNormLimit.charComponent`: the `ω`-component of a finite group `Δ`.
-* `TauCeti.PrincipalUnitNormLimit.charProjector`: the projector `e_ω` onto the `ω`-component.
 
 ## Main results
 
@@ -59,12 +57,9 @@ module of local units of Burungale–Kobayashi–Ota.
 * `TauCeti.PrincipalUnitNormLimit.isCompact_charComponent`: the `ω`-component is compact.
 * `TauCeti.PrincipalUnitNormLimit.mem_charComponent_iff_forall_tensorProj`: membership in the
   `ω`-component is detected levelwise.
-* `TauCeti.PrincipalUnitNormLimit.range_charProjector` and
-  `TauCeti.PrincipalUnitNormLimit.charProjector_charProjector`: `e_ω` is an idempotent with image
+* `TauCeti.PrincipalUnitNormLimit.range_charProjector_eq_charComponent`: the image of `e_ω` is
   the `ω`-component.
 * `TauCeti.PrincipalUnitNormLimit.tensorProj_charProjector`: `e_ω` commutes with the projections.
-* `TauCeti.PrincipalUnitNormLimit.charProjector_tensorGaloisRep`: `e_ω` commutes with the action of
-  the elements commuting with `Δ`.
 
 ## References
 
@@ -191,10 +186,8 @@ theorem mem_charComponent_iff {x : O ⊗[ℤ_[p]] principalUnitNormLimit K p} :
 
 /-- For free `O`, the `ω`-component is closed. -/
 theorem isClosed_charComponent [Module.Free ℤ_[p] O] :
-    IsClosed (charComponent K p O ρ hρ ι ω : Set (O ⊗[ℤ_[p]] principalUnitNormLimit K p)) := by
-  rw [charComponent, Representation.charEigenspace_def, Submodule.coe_iInf]
-  exact isClosed_iInter fun d ↦
-    ContinuousLinearMap.isClosed_eigenspace (tensorGaloisRep K p O ρ hρ (ι d)) (ω d)
+    IsClosed (charComponent K p O ρ hρ ι ω : Set (O ⊗[ℤ_[p]] principalUnitNormLimit K p)) :=
+  (tensorGaloisRep K p O ρ hρ).isClosed_charEigenspace ι ω
 
 /-- **The `ω`-component is compact** for finite free `O`. -/
 theorem isCompact_charComponent [Module.Free ℤ_[p] O] [Module.Finite ℤ_[p] O] :
@@ -210,13 +203,16 @@ instance instCompactSpaceCharComponent [Module.Free ℤ_[p] O] [Module.Finite �
 every `ι d`, it carries the `ω`-component into itself; for commutative `G` this is every `g`. -/
 theorem tensorGaloisRep_mem_charComponent {g : G} (hg : ∀ d, Commute g (ι d))
     {x : O ⊗[ℤ_[p]] principalUnitNormLimit K p} (hx : x ∈ charComponent K p O ρ hρ ι ω) :
-    tensorGaloisRep K p O ρ hρ g x ∈ charComponent K p O ρ hρ ι ω := by
-  rw [mem_charComponent_iff] at hx ⊢
-  intro d
-  rw [ContRepresentation.apply_apply, ← (hg d).eq, ← ContRepresentation.apply_apply, hx d,
-    map_smul]
+    tensorGaloisRep K p O ρ hρ g x ∈ charComponent K p O ρ hρ ι ω :=
+  (tensorGaloisRep K p O ρ hρ).toRepresentation.apply_mem_charEigenspace_of_forall_commute hg hx
 
 end Component
+
+/-! The projector `e_ω` onto the `ω`-component is the character projector
+`ContRepresentation.charProjector (tensorGaloisRep K p O ρ hρ) ι ω` of the action with
+coefficients; its idempotence and its commutation with the elements commuting with `Δ` are the
+generic `ContRepresentation.charProjector_charProjector` and
+`ContRepresentation.charProjector_apply_of_forall_commute`. -/
 
 section Projector
 
@@ -226,90 +222,39 @@ variable (O : Type*) [CommRing O] [Algebra ℤ_[p] O]
     algebraMap (K n) (K (n + 1)) (ρ n g x))
   {Δ : Type*} [Group Δ] [Fintype Δ] (ι : Δ →* G) (ω : Δ →* Oˣ)
 
-/-- **The projector onto the `ω`-component**: the continuous `O`-linear map
-`e_ω = (#Δ)⁻¹ ∑_{d ∈ Δ} ω(d)⁻¹ ι(d)` on the norm-compatible families with coefficients, through
-which the character idempotent `TauCeti.charIdempotent ω` acts
-(`TauCeti.PrincipalUnitNormLimit.coe_charProjector`). Here `(#Δ)⁻¹` is `Ring.inverse (#Δ)`, so
-`e_ω` is `0` unless `#Δ` is a unit of `O`. -/
-def charProjector :
-    O ⊗[ℤ_[p]] principalUnitNormLimit K p →L[O] O ⊗[ℤ_[p]] principalUnitNormLimit K p :=
-  Ring.inverse (Nat.card Δ : O) • ∑ d : Δ, (((ω d)⁻¹ : Oˣ) : O) • tensorGaloisRep K p O ρ hρ (ι d)
-
-/-- The projector `e_ω` maps `x` to `(#Δ)⁻¹ ∑_{d ∈ Δ} ω(d)⁻¹ ι(d) x`. -/
-theorem charProjector_apply (x : O ⊗[ℤ_[p]] principalUnitNormLimit K p) :
-    charProjector K p O ρ hρ ι ω x =
-      Ring.inverse (Nat.card Δ : O) •
-        ∑ d : Δ, (((ω d)⁻¹ : Oˣ) : O) • tensorGaloisRep K p O ρ hρ (ι d) x := by
-  simp [charProjector]
-
-/-- The projector `e_ω` is the action of the character idempotent `e_χ ∈ O[Δ]` through the
-restriction of the Galois action to `Δ`. -/
-theorem coe_charProjector :
-    (charProjector K p O ρ hρ ι ω : _ →ₗ[O] _) =
-      Representation.asAlgebraHom ((tensorGaloisRep K p O ρ hρ).toRepresentation.comp ι)
-        (charIdempotent ω) := by
-  rw [Representation.asAlgebraHom_charIdempotent]
-  ext x
-  simp [charProjector_apply, ContRepresentation.toMonoidHom_apply]
-
 /-- The projector `e_ω` takes values in the `ω`-component. -/
-theorem charProjector_apply_mem (x : O ⊗[ℤ_[p]] principalUnitNormLimit K p) :
-    charProjector K p O ρ hρ ι ω x ∈ charComponent K p O ρ hρ ι ω := by
-  rw [← ContinuousLinearMap.coe_coe, coe_charProjector]
-  exact Representation.asAlgebraHom_charIdempotent_apply_mem _ ω x
+theorem charProjector_apply_mem_charComponent (x : O ⊗[ℤ_[p]] principalUnitNormLimit K p) :
+    (tensorGaloisRep K p O ρ hρ).charProjector ι ω x ∈ charComponent K p O ρ hρ ι ω :=
+  (tensorGaloisRep K p O ρ hρ).charProjector_apply_mem ι ω x
 
 /-- When `#Δ` is a unit of `O`, the projector `e_ω` fixes the `ω`-component. -/
-theorem charProjector_apply_of_mem (hΔ : IsUnit (Nat.card Δ : O))
+theorem charProjector_apply_of_mem_charComponent (hΔ : IsUnit (Nat.card Δ : O))
     {x : O ⊗[ℤ_[p]] principalUnitNormLimit K p} (hx : x ∈ charComponent K p O ρ hρ ι ω) :
-    charProjector K p O ρ hρ ι ω x = x := by
-  rw [← ContinuousLinearMap.coe_coe, coe_charProjector]
-  exact Representation.asAlgebraHom_charIdempotent_apply_of_mem _ hΔ hx
-
-/-- **The projector `e_ω` is idempotent.** This needs no hypothesis on `#Δ`: when `#Δ` is not a
-unit of `O`, the projector is `0`. -/
-@[simp]
-theorem charProjector_charProjector (x : O ⊗[ℤ_[p]] principalUnitNormLimit K p) :
-    charProjector K p O ρ hρ ι ω (charProjector K p O ρ hρ ι ω x) =
-      charProjector K p O ρ hρ ι ω x := by
-  simp only [← ContinuousLinearMap.coe_coe, coe_charProjector]
-  rw [← mul_apply_eq_comp, ← map_mul, (isIdempotentElem_charIdempotent ω).eq]
+    (tensorGaloisRep K p O ρ hρ).charProjector ι ω x = x :=
+  (tensorGaloisRep K p O ρ hρ).charProjector_apply_of_mem ι ω hΔ hx
 
 /-- When `#Δ` is a unit of `O`, the image of the projector `e_ω` is the `ω`-component. -/
-theorem range_charProjector (hΔ : IsUnit (Nat.card Δ : O)) :
-    LinearMap.range (charProjector K p O ρ hρ ι ω).toLinearMap =
-      charComponent K p O ρ hρ ι ω := by
-  rw [coe_charProjector]
-  exact Representation.range_asAlgebraHom_charIdempotent _ hΔ ω
+theorem range_charProjector_eq_charComponent (hΔ : IsUnit (Nat.card Δ : O)) :
+    LinearMap.range ((tensorGaloisRep K p O ρ hρ).charProjector ι ω).toLinearMap =
+      charComponent K p O ρ hρ ι ω :=
+  (tensorGaloisRep K p O ρ hρ).range_charProjector ι ω hΔ
 
 /-- **Projectors of distinct characters kill each other's components.** Over a domain, the
 projector `e_ω` vanishes on the `η`-component of every character `η ≠ ω`. -/
-theorem charProjector_apply_of_mem_of_ne [IsDomain O] {η : Δ →* Oˣ} (hωη : ω ≠ η)
+theorem charProjector_apply_of_mem_charComponent_of_ne [IsDomain O] {η : Δ →* Oˣ} (hωη : ω ≠ η)
     {x : O ⊗[ℤ_[p]] principalUnitNormLimit K p} (hx : x ∈ charComponent K p O ρ hρ ι η) :
-    charProjector K p O ρ hρ ι ω x = 0 := by
-  rw [← ContinuousLinearMap.coe_coe, coe_charProjector]
-  exact Representation.asAlgebraHom_charIdempotent_apply_of_mem_of_ne _ hωη hx
-
-/-- **The projector `e_ω` commutes with the elements commuting with `Δ`.** If `g` commutes with
-every `ι d`, then `e_ω (g • x) = g • e_ω x`; for commutative `G` this is every `g`. -/
-theorem charProjector_tensorGaloisRep {g : G} (hg : ∀ d, Commute g (ι d))
-    (x : O ⊗[ℤ_[p]] principalUnitNormLimit K p) :
-    charProjector K p O ρ hρ ι ω (tensorGaloisRep K p O ρ hρ g x) =
-      tensorGaloisRep K p O ρ hρ g (charProjector K p O ρ hρ ι ω x) := by
-  have h := Representation.commute_asAlgebraHom_of_forall_commute
-    ((tensorGaloisRep K p O ρ hρ).toRepresentation.comp ι)
-    (fun d ↦ (hg d).map (tensorGaloisRep K p O ρ hρ).toRepresentation) (charIdempotent ω)
-  rw [← coe_charProjector] at h
-  exact (LinearMap.congr_fun h.eq x).symm
+    (tensorGaloisRep K p O ρ hρ).charProjector ι ω x = 0 :=
+  (tensorGaloisRep K p O ρ hρ).charProjector_apply_of_mem_of_ne ι hωη hx
 
 /-- **The projector `e_ω` commutes with the projections.** The level-`n` projection of `e_ω x` is
 the character projector of the level-`n` action through `ρ n ∘ ι`, applied to the level-`n`
 projection of `x`. -/
 theorem tensorProj_charProjector (n : ℕ) (x : O ⊗[ℤ_[p]] principalUnitNormLimit K p) :
-    tensorProj K p O n (charProjector K p O ρ hρ ι ω x) =
+    tensorProj K p O n ((tensorGaloisRep K p O ρ hρ).charProjector ι ω x) =
       Representation.asAlgebraHom
         ((Representation.baseChange O (principalUnitGaloisRep F (K n) p).toRepresentation).comp
           ((ρ n).comp ι)) (charIdempotent ω) (tensorProj K p O n x) := by
-  rw [Representation.asAlgebraHom_charIdempotent, charProjector_apply]
+  rw [Representation.asAlgebraHom_charIdempotent, ContRepresentation.charProjector_apply]
   simp [tensorProj_tensorGaloisRep]
 
 end Projector
