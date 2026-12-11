@@ -65,36 +65,12 @@ private theorem star_unitary_smul_dotProduct (h : finiteAdelicUnitaryGroup E n)
     (mem_unitarySubgroup_GL_iff_mem_unitaryGroup.mp h.property) a b
 
 /-- The finite adelic unitary group keeps the semicharacter: `semi(h z) = semi(z)`. -/
+@[simp↓]
 theorem semichar_unitary_smul (h : finiteAdelicUnitaryGroup E n) (z : n → 𝔸ᶠ[E]) :
     W.semichar (h • z) = W.semichar z := by
   simpa only [semichar_apply, dotProduct, Pi.star_apply] using
     congrArg (W.selfDualAddChar <| algebraMap E _ (W.traceOne / 2) * ·)
       (star_unitary_smul_dotProduct h z z)
-
-/-- **The semicharacter law off the lattice**, for all `x, y ∈ 𝔸_fⁿ`. -/
-theorem semichar_mul_semichar_mul_finiteDatum_mul_semichar (x y : n → 𝔸ᶠ[E]) :
-    (W.semichar x * W.semichar y : ℂ) * W.finiteDatum n x y * W.semichar (x + y) =
-      (W.semichar (x + y) : ℂ) ^ 2 *
-        W.selfDualAddChar (algebraMap E 𝔸ᶠ[E] (star W.traceOne) * (star y ⬝ᵥ x)) := by
-  set u := star y ⬝ᵥ x
-  set c := algebraMap E 𝔸ᶠ[E] (W.traceOne / 2)
-  set c' := algebraMap E 𝔸ᶠ[E] (star W.traceOne / 2)
-  have hsum : ∑ i, star ((x + y) i) * (x + y) i =
-      ∑ i, star (x i) * x i + ∑ i, star (y i) * y i + (u + star u) := by
-    simp only [u, dotProduct, star_sum, star_mul, star_star, Pi.star_apply, Pi.add_apply,
-      star_add, ← Finset.sum_add_distrib]
-    exact Finset.sum_congr rfl fun i _ ↦ by ring
-  have hc : c + c' = algebraMap E 𝔸ᶠ[E] 2⁻¹ := (map_add _ _ _).symm.trans
-    (congrArg _ (by linear_combination (2⁻¹ : E) * W.traceOne_add_star))
-  have hstar : star (c' * u) = c * star u := by
-    rw [star_mul, ← algebraMap_star_comm, star_div₀, star_star, star_ofNat, mul_comm]
-  have hhalf : W.selfDualAddChar (algebraMap E 𝔸ᶠ[E] (star W.traceOne) * u) =
-      W.selfDualAddChar (c' * u - star (c' * u)) := by
-    rw [selfDualAddChar_sub_star, selfDualAddChar_algebraMap_div_two_mul_sq]
-  rw [hhalf, hstar, finiteDatum_apply, semichar_apply, semichar_apply, semichar_apply, hsum]
-  simp only [← Circle.coe_mul, sq, ← AddChar.map_add_eq_mul]
-  congr 2
-  linear_combination (-u) * hc
 
 /-- The `Ô`-module `M` of the pairs `(x, y)` with `x + y`, `s x` and `g s y` in `Ôⁿ`. -/
 private def cocyclePairs (g s : finiteAdelicUnitaryGroup E n) :
@@ -175,9 +151,8 @@ omit [DecidableEq n] in
 private theorem pairing_smul (t : Ô) (p : (n → 𝔸ᶠ[E]) × (n → 𝔸ᶠ[E])) :
     algebraMap E 𝔸ᶠ[E] (star W.traceOne) * (star (t • p).2 ⬝ᵥ (t • p).1) =
       star (t : 𝔸ᶠ[E]) * t * (algebraMap E 𝔸ᶠ[E] (star W.traceOne) * (star p.2 ⬝ᵥ p.1)) := by
-  have hv (v : n → 𝔸ᶠ[E]) : t • v = (t : 𝔸ᶠ[E]) • v := rfl
-  simp only [Prod.smul_fst, Prod.smul_snd, hv, star_smul, smul_dotProduct, dotProduct_smul,
-    smul_eq_mul]
+  simp only [Prod.smul_fst, Prod.smul_snd, Subalgebra.smul_def, star_smul, smul_dotProduct,
+    dotProduct_smul, smul_eq_mul]
   ring
 
 /-- If `t s⁻¹` is integral, then `t` carries `M` into `Ôⁿ × Ôⁿ`. -/
@@ -188,12 +163,16 @@ private theorem smul_mem_prod_of_mem_cocyclePairs {g s : finiteAdelicUnitaryGrou
   have he : t • p.1 = ((t : 𝔸ᶠ[E]) •
       (((s : GL n 𝔸ᶠ[E])⁻¹ : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E])) *ᵥ (s • p.1) := by
     rw [Subgroup.smul_def, Units.smul_def, smul_eq_mulVec, smul_mulVec, mulVec_mulVec,
-      Units.inv_mul, one_mulVec]
-    rfl -- `Ô` acts on `𝔸_fⁿ` through its inclusion in `𝔸_f`
+      Units.inv_mul, one_mulVec, Subalgebra.smul_def]
   have h₁ : t • p.1 ∈ Ôⁿ := he ▸ mem_piIntegralAdeles.mpr (Matrix.mulVec_apply_mem
     (fun i j ↦ by simpa only [Matrix.smul_apply, smul_eq_mul] using ht i j)
     (mem_piIntegralAdeles.mp hp.2.1))
   exact ⟨h₁, by simpa [smul_add] using sub_mem ((cocyclePairs g s).smul_mem t hp).1 h₁⟩
+
+/-- `M ⧸ N` is the quotient of groups that `setIntegral_addSubgroup_eq_smul_finsum` sums over. -/
+private def quotEquiv {R V : Type*} [Ring R] [AddCommGroup V] [Module R V] (K M : Submodule R V) :
+    M ⧸ K.submoduleOf M ≃ M.toAddSubgroup ⧸ K.toAddSubgroup.addSubgroupOf M.toAddSubgroup :=
+  Equiv.refl _
 
 /-- **The double integral of the finite cocycle is a Gauss sum** over a finite `Ô`-module `Q`, for
 a `γ : Q → 𝔸_f` hermitian modulo `ker ψ₀`, with `t Q = 0` whenever `t s⁻¹` is integral. -/
@@ -224,7 +203,8 @@ theorem exists_integral_finiteVacuum_eq_smul_sum (g s : finiteAdelicUnitaryGroup
     @AddSubgroup.finite_quotient_of_finiteIndex _ _ _ ⟨(AddSubgroup.inf_relIndex_right
       (L.prod L).toAddSubgroup M.toAddSubgroup).trans_ne
         (AddSubgroup.relIndex_ne_zero_of_isOpen_of_isCompact hLo hM)⟩
-  have hQ : Fintype (M ⧸ N) := @Fintype.ofFinite _ this -- `M ⧸ N` is that quotient
+  have hQ : Fintype (M ⧸ N) :=
+    have : Finite (M ⧸ N) := .of_equiv _ (quotEquiv _ M).symm; .ofFinite _
   have hMm : MeasurableSet (M : Set ((n → 𝔸ᶠ[E]) × (n → 𝔸ᶠ[E]))) := hM.isClosed.measurableSet
   let o : M ⧸ N → M := Quotient.out (s := N.quotientRel)
   refine ⟨M ⧸ N, inferInstance, inferInstance, hQ, fun q ↦ F (o q), ?_, fun t q ↦ ⟨?_, fun ht ↦ ?_⟩⟩
@@ -245,7 +225,7 @@ theorem exists_integral_finiteVacuum_eq_smul_sum (g s : finiteAdelicUnitaryGroup
       exact congrArg _ <| Set.ext fun _ ↦ ⟨fun ⟨⟨h₁, h₂⟩, _, h₃, h₄⟩ ↦
         ⟨⟨(hL _).mp h₁, h₃⟩, (hL _).mp h₂, h₄⟩,
         fun ⟨⟨h₁, h₃⟩, h₂, h₄⟩ ↦ ⟨⟨(hL _).mpr h₁, (hL _).mpr h₂⟩, add_mem h₁ h₂, h₃, h₄⟩⟩
-    · exact @finsum_eq_sum_of_fintype _ _ _ hQ _
+    · exact (finsum_comp_equiv (quotEquiv _ M)).symm.trans (finsum_eq_sum_of_fintype _)
   · have h₁ : (Submodule.Quotient.mk (o (t • q)) : M ⧸ N) = Submodule.Quotient.mk (t • o q) :=
       (Quotient.out_eq (t • q)).trans (congrArg (t • · : M ⧸ N → M ⧸ N) (Quotient.out_eq q)).symm
     have h₂ := ((Submodule.Quotient.eq N).mp h₁).1

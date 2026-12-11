@@ -34,7 +34,8 @@ and `e_f` is defined. It is an instance of the abstract lattice vacuum
   which reduces to the self-duality of `Ô` for `ψ₀`
   (`TauCeti.WeilData.forall_selfDualAddChar_mul_eq_one_iff`) on the vectors `u eᵢ`, `u ∈ Ô`;
 * the **semicharacter law** `semi(a + b) = semi(a) semi(b) β_f(a, b)` on `Ôⁿ`
-  (`TauCeti.WeilData.semichar_add_of_forall_mem`).
+  (`TauCeti.WeilData.semichar_add_of_forall_mem`), with its form off `Ôⁿ`
+  (`TauCeti.WeilData.semichar_mul_semichar_mul_finiteDatum_mul_semichar`).
 
 ## Main definitions
 
@@ -118,6 +119,32 @@ theorem finiteDatum_sq (x y : n → 𝔸ᶠ[E]) :
     (W.finiteDatum n x y : ℂ) ^ 2 = W.selfDualAddChar (star y ⬝ᵥ x) := by
   rw [finiteDatum_apply, ← Circle.coe_pow, ← one_div, selfDualAddChar_algebraMap_div_two_mul_sq,
     map_one, one_mul]
+
+variable {n} in
+/-- **The semicharacter law off the lattice**, for all `x, y ∈ 𝔸_fⁿ`. -/
+theorem semichar_mul_semichar_mul_finiteDatum_mul_semichar (x y : n → 𝔸ᶠ[E]) :
+    (W.semichar x * W.semichar y : ℂ) * W.finiteDatum n x y * W.semichar (x + y) =
+      (W.semichar (x + y) : ℂ) ^ 2 *
+        W.selfDualAddChar (algebraMap E 𝔸ᶠ[E] (star W.traceOne) * (star y ⬝ᵥ x)) := by
+  set u := star y ⬝ᵥ x
+  set c := algebraMap E 𝔸ᶠ[E] (W.traceOne / 2)
+  set c' := algebraMap E 𝔸ᶠ[E] (star W.traceOne / 2)
+  have hsum : ∑ i, star ((x + y) i) * (x + y) i =
+      ∑ i, star (x i) * x i + ∑ i, star (y i) * y i + (u + star u) := by
+    simp only [u, dotProduct, star_sum, star_mul, star_star, Pi.star_apply, Pi.add_apply,
+      star_add, ← Finset.sum_add_distrib]
+    exact Finset.sum_congr rfl fun i _ ↦ by ring
+  have hc : c + c' = algebraMap E 𝔸ᶠ[E] 2⁻¹ := (map_add _ _ _).symm.trans
+    (congrArg _ (by linear_combination (2⁻¹ : E) * W.traceOne_add_star))
+  have hstar : star (c' * u) = c * star u := by
+    rw [star_mul, ← algebraMap_star_comm, star_div₀, star_star, star_ofNat, mul_comm]
+  have hhalf : W.selfDualAddChar (algebraMap E 𝔸ᶠ[E] (star W.traceOne) * u) =
+      W.selfDualAddChar (c' * u - star (c' * u)) := by
+    rw [selfDualAddChar_sub_star, selfDualAddChar_algebraMap_div_two_mul_sq]
+  rw [hhalf, hstar, finiteDatum_apply, semichar_apply, semichar_apply, semichar_apply, hsum]
+  simp only [← Circle.coe_mul, sq, ← AddChar.map_add_eq_mul]
+  congr 2
+  linear_combination (-u) * hc
 
 /-- **`Ôⁿ` is self-dual for `β_f²`**: a vector `y` lies in `Ôⁿ` exactly when
 `β_f(z, y)² = ψ₀(y* z) = 1` for every `z ∈ Ôⁿ`. -/
