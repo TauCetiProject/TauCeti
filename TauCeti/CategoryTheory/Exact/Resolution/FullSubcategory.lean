@@ -43,11 +43,10 @@ def restrict : ∀ {X : C} (_r : E.FiniteResolution P X) (hX : Q X),
       let i' : (⟨K, hK⟩ : Q.FullSubcategory) ⟶ ⟨Y, hY'⟩ := ObjectProperty.homMk i
       let p' : (⟨Y, hY'⟩ : Q.FullSubcategory) ⟶ ⟨_, hX⟩ := ObjectProperty.homMk p
       have w' : i' ≫ p' = 0 := ObjectProperty.hom_ext _ w
-      -- The inclusion sends homMk maps to the original maps definitionally.
-      have hmap : (ShortComplex.mk i' p' w').map Q.ι = ShortComplex.mk i p w := by
-        rfl
+      -- `(ShortComplex.mk i' p' w').map Q.ι` is definitionally `ShortComplex.mk i p w`, since
+      -- `Q.ι` sends `ObjectProperty.homMk f` to `f`.
       exact .step ((P.prop_inverseImage_iff Q.ι ⟨Y, hY'⟩).2 hY) i' p' w'
-        ((E.fullSubcategory_conflation_iff hQ _).2 (hmap ▸ hc)) (restrict r hK)
+        ((E.fullSubcategory_conflation_iff hQ _).2 hc) (restrict r hK)
 
 @[simp]
 theorem restrict_base {X : C} (hP : P X) (hX : Q X) :
@@ -85,9 +84,9 @@ theorem foldAlternating_restrict {B : Type*} [AddGroup B] (f : ∀ Z : C, P Z �
           simpa only [ObjectProperty.ι_obj] using ((P.prop_inverseImage_iff _ _).1 hZ))) =
       r.foldAlternating f := by
   induction r with
-  | base hX => simp only [restrict, foldAlternating_base]
+  | base hP => simp only [restrict_base, foldAlternating_base]
   | step hY i p w hc r ih =>
-      simpa only [restrict, foldAlternating_step] using
+      simpa only [restrict_step, foldAlternating_step] using
         congrArg (f _ hY - ·) (ih _)
 
 end FiniteResolution

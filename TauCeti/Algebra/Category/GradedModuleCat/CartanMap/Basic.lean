@@ -68,6 +68,8 @@ Grothendieck groups live in the same universe as the coefficient data.
   in the abelian category of graded modules.
 * `TauCeti.isExtensionClosed_gradedFiniteProjectiveModules_in_finiteModules`: extension closure
   inside the exact category of finite graded modules.
+* `TauCeti.gradedFiniteProjectiveModules_in_finiteModules_prop_X₁`: kernel closure inside the
+  exact category of finite graded modules.
 * `TauCeti.gradedFiniteProjectiveModules_prop_X₁`: kernel closure when the middle term has finite
   projective underlying module and the quotient has projective underlying module.
 * `TauCeti.gradedFiniteModules_shift` and `TauCeti.gradedFiniteProjectiveModules_shift`: both
@@ -352,12 +354,12 @@ theorem gradedFiniteProjectiveModules_prop_X₁ {S : ShortComplex (GradedModuleC
   let : Module.Finite A S.X₂ := h₂fin
   let : Module.Projective A S.X₂ := h₂proj
   let : Module.Projective A S.X₃ := h₃
-  -- Identify the forgotten quotient with its underlying bundled module for instance search.
+  -- `GradedModuleCat.toModuleCat` is defined by `obj M := ModuleCat.of A M`, so each forgotten
+  -- term `(S.map GradedModuleCat.toModuleCat).Xᵢ` is definitionally `ModuleCat.of A S.Xᵢ`.
   have : Projective (S.map GradedModuleCat.toModuleCat).X₃ :=
     inferInstanceAs (Projective (ModuleCat.of A S.X₃))
   let s := (hS.map_of_exact GradedModuleCat.toModuleCat).splittingOfProjective
-  -- The forgetful functor sends each term to its underlying bundled module, so the
-  -- splitting gives a retract directly between these underlying modules.
+  -- By the same definitional equality, the splitting is a retract between underlying modules.
   let r : Retract (ModuleCat.of A S.X₁) (ModuleCat.of A S.X₂) :=
     ⟨(S.map GradedModuleCat.toModuleCat).f, s.r, s.f_r⟩
   exact gradedFiniteProjectiveModules_iff.2 ⟨r.moduleFinite, r.moduleProjective⟩
@@ -465,6 +467,14 @@ noncomputable def gradedFiniteProjectiveModulesExactStructureShiftFunctorCompιI
   rw [GradedExactStructure.abelian_shift] at e
   exact e
 
+/-- The underlying exact structure of finite graded modules is the full-subcategory exact
+structure induced from all graded modules. -/
+theorem gradedFiniteModulesExactStructure_toExactStructure :
+    (gradedFiniteModulesExactStructure 𝒜).toExactStructure =
+      (gradedModuleCanonicalExactStructure 𝒜).toExactStructure.fullSubcategory
+        (gradedFiniteModules 𝒜) isExtensionClosed_gradedFiniteModules_gradedAbelian := by
+  rw [gradedFiniteModulesExactStructure, GradedExactStructure.fullSubcategory_toExactStructure]
+
 /-- The conflations of finite graded modules are the short exact sequences of graded modules
 whose three terms are finitely generated. -/
 @[simp]
@@ -484,6 +494,19 @@ theorem isExtensionClosed_gradedFiniteProjectiveModules_in_finiteModules :
     (GradedConflationExact.ι (gradedModuleCanonicalExactStructure 𝒜) (gradedFiniteModules 𝒜)
       isExtensionClosed_gradedFiniteModules_gradedAbelian
       gradedFiniteModules_gradedAbelian_shift).isConflationExact
+
+/-- In the exact category of finite graded modules, the kernel of a conflation whose middle and
+quotient terms have finite projective underlying module again has this property. -/
+theorem gradedFiniteProjectiveModules_in_finiteModules_prop_X₁
+    {S : ShortComplex (gradedFiniteModules 𝒜).FullSubcategory}
+    (hS : (gradedFiniteModulesExactStructure 𝒜).Conflation S)
+    (h₂ : (gradedFiniteProjectiveModules 𝒜).inverseImage (gradedFiniteModules 𝒜).ι S.X₂)
+    (h₃ : (gradedFiniteProjectiveModules 𝒜).inverseImage (gradedFiniteModules 𝒜).ι S.X₃) :
+    (gradedFiniteProjectiveModules 𝒜).inverseImage (gradedFiniteModules 𝒜).ι S.X₁ := by
+  rw [ObjectProperty.prop_inverseImage_iff] at h₂ h₃ ⊢
+  exact gradedFiniteProjectiveModules_prop_X₁ (S := S.map (gradedFiniteModules 𝒜).ι)
+    ((gradedFiniteModulesExactStructure_conflation_iff _).1 hS) h₂
+    (gradedFiniteProjectiveModules_iff.1 h₃).2
 
 /-- The conflations of finite graded modules with projective underlying module are the short
 exact sequences of graded modules whose three terms are of this kind. -/

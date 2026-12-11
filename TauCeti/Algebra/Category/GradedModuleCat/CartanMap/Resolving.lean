@@ -63,11 +63,10 @@ theorem admitsFiniteResolution_gradedFiniteProjectiveModules_in_finiteModules_if
         ((gradedFiniteProjectiveModules 𝒜).inverseImage (gradedFiniteModules 𝒜).ι) M ↔
       (gradedModuleCanonicalExactStructure 𝒜).toExactStructure.admitsFiniteResolution
         (gradedFiniteProjectiveModules 𝒜) M.obj := by
-  simpa only [gradedFiniteModulesExactStructure,
-    GradedExactStructure.fullSubcategory_toExactStructure, ObjectProperty.ι_obj] using
-    ExactStructure.admitsFiniteResolution_fullSubcategory_iff
-      isExtensionClosed_gradedFiniteModules_gradedAbelian
-      (gradedAdmitsFiniteProjectiveResolution_le_finiteModules 𝒜) M
+  rw [gradedFiniteModulesExactStructure_toExactStructure]
+  exact ExactStructure.admitsFiniteResolution_fullSubcategory_iff
+    isExtensionClosed_gradedFiniteModules_gradedAbelian
+    (gradedAdmitsFiniteProjectiveResolution_le_finiteModules 𝒜) M
 
 /-- If every finite graded module admits a finite resolution by modules with finite projective
 underlying module, these objects form a resolving subcategory of finite graded modules. This
@@ -77,19 +76,11 @@ theorem isResolving_gradedFiniteProjectiveModules_in_finiteModules
       (gradedModuleCanonicalExactStructure 𝒜).toExactStructure.admitsFiniteResolution
         (gradedFiniteProjectiveModules 𝒜)) :
     (gradedFiniteModulesExactStructure 𝒜).toExactStructure.IsResolving
-      ((gradedFiniteProjectiveModules 𝒜).inverseImage (gradedFiniteModules 𝒜).ι) := by
-  exact
-    { isExtensionClosed := isExtensionClosed_gradedFiniteProjectiveModules_in_finiteModules (𝒜 := 𝒜)
-      prop_X₁ := fun {S} hS h₂ h₃ =>
-        ((gradedFiniteProjectiveModules 𝒜).prop_inverseImage_iff _ _).2 <|
-        gradedFiniteProjectiveModules_prop_X₁ (𝒜 := 𝒜)
-        (S := S.map (gradedFiniteModules 𝒜).ι)
-        ((gradedFiniteModulesExactStructure_conflation_iff (𝒜 := 𝒜) _).1 hS)
-        (((gradedFiniteProjectiveModules 𝒜).prop_inverseImage_iff _ _).1 h₂)
-        (gradedFiniteProjectiveModules_iff.1
-          (((gradedFiniteProjectiveModules 𝒜).prop_inverseImage_iff _ _).1 h₃)).2
-      finiteResolution := fun M =>
-        (admitsFiniteResolution_gradedFiniteProjectiveModules_in_finiteModules_iff 𝒜 M).2
-        (h M.obj M.property) }
+      ((gradedFiniteProjectiveModules 𝒜).inverseImage (gradedFiniteModules 𝒜).ι) where
+  isExtensionClosed := isExtensionClosed_gradedFiniteProjectiveModules_in_finiteModules
+  prop_X₁ := gradedFiniteProjectiveModules_in_finiteModules_prop_X₁
+  finiteResolution M :=
+    (admitsFiniteResolution_gradedFiniteProjectiveModules_in_finiteModules_iff 𝒜 M).2
+      (h M.obj M.property)
 
 end TauCeti
