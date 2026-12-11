@@ -16,10 +16,8 @@ import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
 import TauCeti.MeasureTheory.Function.ConditionalExpectation
 import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
-import TauCeti.MeasureTheory.Function.LpSeminorm.Telescoping
 import TauCeti.Order.Filter.AtTopBot.Group
 import TauCeti.Probability.Process.Filtration.Comp
-import TauCeti.Topology.Algebra.Group.Telescoping
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.CondJensen
 
 /-!
@@ -71,11 +69,6 @@ result (`Martingale/AntitoneLimit.lean`) all feed into `tendsto_ae_condExp_iInf`
   for an essentially bounded real function.
 - `tendsto_ae_condExp_iSup_int` and `MemLp.tendsto_eLpNorm_condExp_int`: the almost everywhere
   and `Lᵖ` forms of Lévy's upward theorem for a filtration `ℱ` indexed by `ℤ`, as `j → +∞`.
-- `MemLp.tendsto_eLpNorm_add_sum_Ioc_condExp_sub` and `tendsto_ae_add_sum_Ioc_condExp`: for a
-  filtration indexed by `ℤ`, if `μ[f | ℱ j]` has the limit `g` as `j → -∞`, then
-  `μ[f | ⨆ j, ℱ j]` is `g` plus the sum of all the differences `μ[f | ℱ j] - μ[f | ℱ (j - 1)]`,
-  in `Lᵖ` and almost everywhere, where the two ends `a < j ≤ b` of the summation range tend to
-  `-∞` and `+∞` independently.
 - `exists_forall_abs_measureReal_inter_sub_mul_le_of_forall_zero_or_one_iInf`: asymptotic
   independence along a decreasing filtration with `μ`-trivial intersection — for a measurable
   `A` and `ε > 0`, some `n` has `|μ (A ∩ B) - μ A * μ B| ≤ ε` for every `𝔽 n`-measurable `B`.
@@ -680,14 +673,7 @@ Along a filtration `ℱ` indexed by `ℤ`, the conditional expectations `μ[f | 
 `μ[f | ⨆ j, ℱ j]` as `j → +∞` (Lévy's upward theorem); this follows from the theorems for
 filtrations indexed by `ℕ`, applied to a sampled filtration `k ↦ ℱ (k + n)`. The almost everywhere
 form only needs `μ` to be σ-finite on one level `ℱ n`; the `Lᵖ` form is stated on a finite measure
-space. Given in addition a limit `g` of the `μ[f | ℱ j]` as `j → -∞`, the differences
-`μ[f | ℱ j] - μ[f | ℱ (j - 1)]` expand `μ[f | ⨆ j, ℱ j]` as `g` plus the ordered sum of all of
-them. For example, on a finite measure space Lévy's downward theorem applied to `k ↦ ℱ (-k)`
-provides such a limit `g` that agrees almost everywhere with the tail conditional expectation
-`μ[f | ⨅ k, ℱ (-k)]`: in `Lᵖ` for `f ∈ Lᵖ` with values in a real Banach space and `1 ≤ p < ∞`
-(`MemLp.tendsto_eLpNorm_condExp_iInf`), and almost everywhere for real-valued `f`
-(`tendsto_ae_condExp_iInf`). The expansions only use that `g` is such a limit; for `p = 0` the
-`Lᵖ` hypothesis holds for every `g`, so it does not determine `g`. -/
+space. -/
 
 /-- **Lévy's upward theorem along a filtration indexed by `ℤ`.** For a filtration `ℱ` indexed by
 `ℤ` such that `μ` is σ-finite on some level `ℱ n`, and a function `f` with values in a real Banach
@@ -724,36 +710,6 @@ theorem MemLp.tendsto_eLpNorm_condExp_int [IsFiniteMeasure μ] {ℱ : Filtration
   rw [h] at hlim
   rw [← Nat.map_cast_int_atTop, tendsto_map'_iff]
   simpa only [Function.comp_def, Filtration.comp_apply] using hlim
-
-/-- **Expansion of a generated martingale into its differences, in `Lᵖ`.** On a finite measure
-space, let `ℱ` be a filtration indexed by `ℤ`, `p` a finite exponent and `f ∈ Lᵖ` with values in
-a real Banach space, and let `μ[f | ℱ j]` converge in `Lᵖ` to `g` as `j → -∞`. Then `g` plus the
-differences `μ[f | ℱ j] - μ[f | ℱ (j - 1)]` over `a < j ≤ b` converges in `Lᵖ` to
-`μ[f | ⨆ j, ℱ j]` as `a → -∞` and `b → +∞` independently. -/
-theorem MemLp.tendsto_eLpNorm_add_sum_Ioc_condExp_sub [IsFiniteMeasure μ]
-    {ℱ : Filtration ℤ mΩ} {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
-    {p : ℝ≥0∞} (hp : p ≠ ∞) {f g : Ω → E} (hf : MemLp f p μ)
-    (hg : Tendsto (fun j => eLpNorm (μ[f | ℱ j] - g) p μ) atBot (𝓝 0)) :
-    Tendsto (fun t : ℤ × ℤ => eLpNorm (g +
-      ∑ j ∈ Finset.Ioc t.1 t.2, (μ[f | ℱ j] - μ[f | ℱ (j - 1)]) - μ[f | ⨆ j, ℱ j]) p μ)
-      (atBot ×ˢ atTop) (𝓝 0) :=
-  TauCeti.tendsto_eLpNorm_add_sum_Ioc_sub_sub_one_sub hg (hf.tendsto_eLpNorm_condExp_int hp)
-
-/-- **Expansion of a generated martingale into its differences, almost everywhere.** Let `ℱ` be a
-filtration indexed by `ℤ` such that `μ` is σ-finite on some level `ℱ n`, and `f` a function with
-values in a real Banach space, and let `μ[f | ℱ j]` converge almost everywhere to `g` as
-`j → -∞`. Then, almost everywhere, `g` plus the differences `μ[f | ℱ j] - μ[f | ℱ (j - 1)]` over
-`a < j ≤ b` converges to `μ[f | ⨆ j, ℱ j]` as `a → -∞` and `b → +∞` independently. -/
-theorem tendsto_ae_add_sum_Ioc_condExp {ℱ : Filtration ℤ mΩ} (n : ℤ)
-    [SigmaFinite (μ.trim (ℱ.le n))] {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [CompleteSpace E] {f g : Ω → E}
-    (hg : ∀ᵐ ω ∂μ, Tendsto (fun j => μ[f | ℱ j] ω) atBot (𝓝 (g ω))) :
-    ∀ᵐ ω ∂μ, Tendsto (fun t : ℤ × ℤ => g ω +
-      ∑ j ∈ Finset.Ioc t.1 t.2, (μ[f | ℱ j] ω - μ[f | ℱ (j - 1)] ω))
-      (atBot ×ˢ atTop) (𝓝 (μ[f | ⨆ j, ℱ j] ω)) := by
-  filter_upwards [hg, tendsto_ae_condExp_iSup_int (ℱ := ℱ) n f] with ω hl hu
-  have h := (TauCeti.tendsto_sum_Ioc_sub_sub_one _ hl hu).const_add (g ω)
-  rwa [add_sub_cancel] at h
 
 /-- **Asymptotic independence along a decreasing filtration with trivial tail.** If the
 intersection of an antitone sequence of sub-σ-algebras `𝔽 n` is `μ`-trivial, then every measurable
