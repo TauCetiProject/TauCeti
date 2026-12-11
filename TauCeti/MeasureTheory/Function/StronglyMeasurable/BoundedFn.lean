@@ -10,7 +10,7 @@ public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import TauCeti.Analysis.Normed.Lp.Infty
 import Mathlib.MeasureTheory.Function.Floor
 import TauCeti.Algebra.Order.Floor.Digits
-import TauCeti.MeasureTheory.Function.StronglyMeasurable.Separated
+import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
 
 /-!
 # Strong measurability of coordinatewise suprema in `ℓ^∞`
@@ -35,9 +35,9 @@ Without such a hypothesis on the past the running maximum can fail to be strongl
 the unit interval, let `f j ω` be the indicator in `ℓ^∞(ℕ)` of a code for the dyadic interval of
 generation `-j` containing `ω`. Each `f j` is strongly measurable with finitely many values and
 norm `1`, but the running maximum at `ω` records every dyadic interval of large generation
-containing `ω`. Distinct points therefore have running maxima at distance `1`, and an injective map
-with uncountably many separated values on an atomless space is not strongly measurable
-(`MeasureTheory.not_aestronglyMeasurable_of_injective_of_isSeparated`).
+containing `ω`. Distinct points therefore have running maxima at distance `1`, and a map sending a
+set of positive measure of an atomless space to pairwise separated values is not strongly
+measurable (`TauCeti.not_aestronglyMeasurable_restrict_of_pairwise_le_dist`).
 
 ## Main results
 
@@ -221,18 +221,9 @@ theorem exists_not_aestronglyMeasurable_iSupAbs_Iic :
     push_cast
     exact mul_le_of_le_one_right (pow_nonneg zero_le_two _) ω.property.2
   · -- The running maxima at distinct points are at distance at least `1`.
-    refine not_aestronglyMeasurable_of_injective_of_isSeparated (ε := 1 / 2)
-      (fun ω ω' heq ↦ ?_) ?_ (by simp)
-    · by_contra hne
-      have := one_le_dist_iSupAbs_dyadicSpike n hne
-      rw [heq, dist_self] at this
-      exact absurd this (by norm_num)
-    · rintro _ ⟨ω, rfl⟩ _ ⟨ω', rfl⟩ hne
-      have hωω' : ω ≠ ω' := fun h ↦ hne (by rw [h])
-      rw [edist_dist]
-      calc (1 / 2 : ℝ≥0∞) < ENNReal.ofReal 1 := by norm_num
-        _ ≤ ENNReal.ofReal (dist _ _) :=
-          ENNReal.ofReal_le_ofReal (one_le_dist_iSupAbs_dyadicSpike n hωω')
+    rw [← Measure.restrict_univ (μ := volume)]
+    exact not_aestronglyMeasurable_restrict_of_pairwise_le_dist (by simp) one_pos
+      fun ω _ ω' _ hne ↦ one_le_dist_iSupAbs_dyadicSpike n hne
 
 end Counterexample
 
