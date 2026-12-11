@@ -31,10 +31,9 @@ variable {Ω E : Type*} {m : MeasurableSpace Ω} {μ : Measure Ω}
 theorem MemLp.radialRetraction {r : Ω → ℝ} {g : Ω → E} (hg : MemLp g p μ)
     (hr : AEStronglyMeasurable r μ) (hr₀ : ∀ᵐ ω ∂μ, 0 ≤ r ω) :
     MemLp (fun ω ↦ TauCeti.radialRetraction (r ω) (g ω)) p μ := by
-  refine hg.norm.mono' (hr.radialRetraction_real hg.aestronglyMeasurable) ?_
+  refine hg.norm.mono' (hr.radialRetraction hg.aestronglyMeasurable) ?_
   filter_upwards [hr₀] with ω hω
-  rw [TauCeti.norm_radialRetraction hω]
-  exact min_le_left _ _
+  exact TauCeti.norm_radialRetraction_le_norm hω _
 
 end MeasureTheory
 
@@ -47,35 +46,40 @@ variable {Ω E F : Type*} {m : MeasurableSpace Ω} {μ : Measure Ω}
 /-- If the limiting norms are ordered, the Lᵖ clipping error is bounded by the sum of
 the two Lᵖ approximation errors. The vectors may take values in different spaces. -/
 theorem eLpNorm_sub_radialRetraction_norm_le {f u : Ω → F} {g v : Ω → E}
-    (hf : AEStronglyMeasurable f μ) (hg : AEStronglyMeasurable g μ)
     (hu : AEStronglyMeasurable u μ) (hv : AEStronglyMeasurable v μ)
     (hvu : ∀ᵐ ω ∂μ, ‖v ω‖ ≤ ‖u ω‖) (hp : 1 ≤ p) :
     eLpNorm (fun ω ↦ g ω - radialRetraction ‖f ω‖ (g ω)) p μ ≤
       eLpNorm (g - v) p μ + eLpNorm (f - u) p μ := by
-  calc
-    _ ≤ eLpNorm (fun ω ↦ ‖g ω - v ω‖ + ‖f ω - u ω‖) p μ := by
-      apply eLpNorm_mono_ae_real (hg.sub (hf.norm.radialRetraction_real hg))
-      filter_upwards [hvu] with ω hω
-      simp only [Pi.sub_apply]
-      rw [norm_sub_radialRetraction (norm_nonneg _)]
-      exact max_le (by
-        have := norm_sub_norm_le (g ω) (v ω)
-        have := norm_sub_norm_le (u ω) (f ω)
-        rw [norm_sub_rev (u ω)] at this
-        linarith) (by positivity)
-    _ ≤ eLpNorm (fun ω ↦ ‖g ω - v ω‖) p μ +
-        eLpNorm (fun ω ↦ ‖f ω - u ω‖) p μ := eLpNorm_add_le hp
-    _ = _ := by
-      rw [eLpNorm_norm (fun ω ↦ g ω - v ω) (hg.sub hv),
-        eLpNorm_norm (fun ω ↦ f ω - u ω) (hf.sub hu)]
-      simp only [Pi.sub_def]
+  by_cases hgv : AEStronglyMeasurable (g - v) μ
+  · by_cases hfu : AEStronglyMeasurable (f - u) μ
+    · have hg : AEStronglyMeasurable g μ := by
+        simpa only [sub_add_cancel] using hgv.add hv
+      have hf : AEStronglyMeasurable f μ := by
+        simpa only [sub_add_cancel] using hfu.add hu
+      calc
+        _ ≤ eLpNorm (fun ω ↦ ‖g ω - v ω‖ + ‖f ω - u ω‖) p μ := by
+          apply eLpNorm_mono_ae_real (hg.sub (hf.norm.radialRetraction hg))
+          filter_upwards [hvu] with ω hω
+          simp only [Pi.sub_apply]
+          rw [norm_sub_radialRetraction (norm_nonneg _)]
+          exact max_le (by
+            have := norm_sub_norm_le (g ω) (v ω)
+            have := norm_sub_norm_le (u ω) (f ω)
+            rw [norm_sub_rev (u ω)] at this
+            linarith) (by positivity)
+        _ ≤ eLpNorm (fun ω ↦ ‖g ω - v ω‖) p μ +
+            eLpNorm (fun ω ↦ ‖f ω - u ω‖) p μ := eLpNorm_add_le hp
+        _ = _ := by
+          rw [eLpNorm_norm (fun ω ↦ g ω - v ω) (hg.sub hv),
+            eLpNorm_norm (fun ω ↦ f ω - u ω) (hf.sub hu)]
+          simp only [Pi.sub_def]
+    · simp [eLpNorm_of_not_aestronglyMeasurable hfu]
+  · simp [eLpNorm_of_not_aestronglyMeasurable hgv]
 
 /-- Convergent Lᵖ approximations to vectors with ordered limiting norms have vanishing
 radial clipping error, for every exponent at least one, including infinity. -/
 theorem tendsto_eLpNorm_sub_radialRetraction_norm {ι : Type*} {l : Filter ι}
     {f : ι → Ω → F} {g : ι → Ω → E} {u : Ω → F} {v : Ω → E}
-    (hf : ∀ i, AEStronglyMeasurable (f i) μ)
-    (hg : ∀ i, AEStronglyMeasurable (g i) μ)
     (hu : AEStronglyMeasurable u μ) (hv : AEStronglyMeasurable v μ)
     (hvu : ∀ᵐ ω ∂μ, ‖v ω‖ ≤ ‖u ω‖) (hp : 1 ≤ p)
     (hflim : Tendsto (fun i ↦ eLpNorm (f i - u) p μ) l (𝓝 0))
@@ -84,6 +88,6 @@ theorem tendsto_eLpNorm_sub_radialRetraction_norm {ι : Type*} {l : Filter ι}
       l (𝓝 0) := by
   apply tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
     (by simpa using hglim.add hflim) (fun _ ↦ bot_le)
-  exact fun i ↦ eLpNorm_sub_radialRetraction_norm_le (hf i) (hg i) hu hv hvu hp
+  exact fun i ↦ eLpNorm_sub_radialRetraction_norm_le hu hv hvu hp
 
 end TauCeti

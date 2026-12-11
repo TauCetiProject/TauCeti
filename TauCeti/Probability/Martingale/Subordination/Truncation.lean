@@ -13,8 +13,9 @@ public import TauCeti.Probability.Martingale.Convergence.Backward
 
 At a lower cutoff `a`, replace the second path's value by its radial retraction to the
 ball of radius `‖f a‖`, and retain all subsequent increments. Before `a` the new path is
-constant. The resulting process is a martingale for the filtration sampled at `max a j`;
-its initial norm is subordinate and every later jump is unchanged.
+constant. If `g` is a martingale on a cover and `f` is strongly adapted, the resulting
+process is a martingale on a cover for the filtration sampled at `max a j`. Its initial
+norm is subordinate and every later jump is unchanged.
 
 When two integer-time martingales converge backwards in Lᵖ to limits with ordered norms,
 the terminal Lᵖ error of this modification tends to zero as `a` tends to minus infinity.
@@ -114,7 +115,7 @@ theorem eLpNorm_sub_subordinationCutoff_eq {p : ℝ≥0∞} {a j : ι}
     _ = eLpNorm (fun ω ↦ g a ω - radialRetraction ‖f a ω‖ (g a ω)) p μ :=
       eLpNorm_congr_ae (ae_of_all μ fun ω ↦ sub_subordinationCutoff f g h ω)
     _ = eLpNorm (fun ω ↦ ‖g a ω - radialRetraction ‖f a ω‖ (g a ω)‖) p μ :=
-      (eLpNorm_norm _ (hg.sub (hf.norm.radialRetraction_real hg))).symm
+      (eLpNorm_norm _ (hg.sub (hf.norm.radialRetraction hg))).symm
     _ = _ := eLpNorm_congr_ae (ae_of_all μ fun _ ↦ norm_sub_radialRetraction (norm_nonneg _) _)
 
 variable [CompleteSpace E]
@@ -140,9 +141,7 @@ theorem MartingaleOnCover.subordinationCutoff (hg : MartingaleOnCover g ℱ μ)
   have hc := (hf a).norm.radialRetraction (hg.stronglyAdapted a)
   have hcσ : SigmaIntegrable (ℱ a) (fun ω ↦ radialRetraction ‖f a ω‖ (g a ω)) μ := by
     apply (hg.sigmaIntegrable le_rfl).norm.mono' (hc.mono (ℱ.le a)).aestronglyMeasurable
-    exact ae_of_all μ fun ω ↦ by
-      rw [norm_radialRetraction (norm_nonneg _)]
-      exact min_le_left _ _
+    exact ae_of_all μ fun ω ↦ norm_radialRetraction_le_norm (norm_nonneg _) _
   exact ((hg.comp (monotone_const.max monotone_id)).sub hga).add (hconstant _ hc hcσ)
 
 end TauCeti
@@ -151,24 +150,24 @@ namespace TauCeti
 
 variable {Ω E F : Type*} {m : MeasurableSpace Ω} {μ : Measure Ω}
   [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F]
-  {p : ℝ≥0∞} {f : ℤ → Ω → F} {g : ℤ → Ω → E} {u : Ω → F} {v : Ω → E}
+  {ι : Type*} [LinearOrder ι] {p : ℝ≥0∞}
+  {f : ι → Ω → F} {g : ι → Ω → E} {u : Ω → F} {v : Ω → E}
 
 /-- Ordered backward limits in Lᵖ make the error at each fixed terminal time vanish as
 the lower cutoff tends to minus infinity. -/
 theorem tendsto_eLpNorm_sub_subordinationCutoff
-    (hf : ∀ a, AEStronglyMeasurable (f a) μ)
-    (hg : ∀ a, AEStronglyMeasurable (g a) μ)
     (hu : AEStronglyMeasurable u μ) (hv : AEStronglyMeasurable v μ)
     (hvu : ∀ᵐ ω ∂μ, ‖v ω‖ ≤ ‖u ω‖) (hp : 1 ≤ p)
     (hflim : Tendsto (fun a ↦ eLpNorm (f a - u) p μ) atBot (𝓝 0))
-    (hglim : Tendsto (fun a ↦ eLpNorm (g a - v) p μ) atBot (𝓝 0)) (j : ℤ) :
+    (hglim : Tendsto (fun a ↦ eLpNorm (g a - v) p μ) atBot (𝓝 0)) (j : ι) :
     Tendsto (fun a ↦ eLpNorm (g j - TauCeti.subordinationCutoff f g a j) p μ)
       atBot (𝓝 0) := by
-  refine (tendsto_eLpNorm_sub_radialRetraction_norm hf hg hu hv hvu hp hflim hglim).congr' ?_
+  refine (tendsto_eLpNorm_sub_radialRetraction_norm hu hv hvu hp hflim hglim).congr' ?_
   filter_upwards [eventually_le_atBot j] with a ha
   exact eLpNorm_congr_ae (ae_of_all μ fun ω ↦ (sub_subordinationCutoff f g ha ω).symm)
 
 variable [NormedSpace ℝ F] [CompleteSpace E] [CompleteSpace F]
+  {f : ℤ → Ω → F} {g : ℤ → Ω → E}
   {ℱ : Filtration ℤ m} [SigmaFinite (μ.trim (iInf_le_of_le 0 (ℱ.le 0)))]
 
 /-- For martingales on a cover, an ordered pair of relative tail expectations suffices
@@ -183,8 +182,6 @@ theorem MartingaleOnCover.tendsto_eLpNorm_sub_subordinationCutoff
     Tendsto (fun a ↦ eLpNorm (g j - TauCeti.subordinationCutoff f g a j) p μ)
       atBot (𝓝 0) := by
   exact TauCeti.tendsto_eLpNorm_sub_subordinationCutoff
-    (fun a ↦ ((hf.stronglyAdapted a).mono (ℱ.le a)).aestronglyMeasurable)
-    (fun a ↦ ((hg.stronglyAdapted a).mono (ℱ.le a)).aestronglyMeasurable)
     (hu.memLp hp hfn).aestronglyMeasurable (hv.memLp hp hgk).aestronglyMeasurable hvu hp
     (hf.tendsto_eLpNorm_atBot_of_isRelativeCondExp hfn hp hp_top hu)
     (hg.tendsto_eLpNorm_atBot_of_isRelativeCondExp hgk hp hp_top hv) j
