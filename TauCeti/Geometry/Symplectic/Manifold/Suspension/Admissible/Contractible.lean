@@ -50,6 +50,8 @@ through block structures with `ω_v`-compatible vertical part, continuously in e
 carrying prescribed data. A block section at `q` is determined by its vertical part at `q`
 (`TauCeti.SmoothMappingTorus.blockSection_apply_inj`), and the Cayley contraction of `V`
 centred at a compatible structure keeps the values where a structure agrees with the centre
+(`TauCeti.Bundle.tameCayleyContraction_apply_of_apply_eq`), so the compatible structures on `V`
+agreeing with the centre on `C` form a contractible space
 (`TauCeti.Bundle.contractibleSpace_compatibleComplexStructures_eqOn_frameTopology`). So for a
 block structure `J₀` with `ω_v`-compatible vertical part, the block structures with
 `ω_v`-compatible vertical part agreeing with `J₀` on `C` form a contractible space
@@ -291,15 +293,12 @@ theorem contractibleSpace_compatibleBlockStructures_eqOn_frameTopology (hσn : �
     ext J
     constructor
     · rintro ⟨S, rfl⟩
-      refine ⟨⟨S, S.property.1, blockOfCompatible_toEndomorphism hσn _⟩, fun q hq ↦ ?_⟩
-      rw [Function.comp_apply, blockOfCompatible_toEndomorphism, hJ₀S]
-      exact (blockSection_apply_inj _ _).2 (S.property.2 q hq)
-    · rintro ⟨⟨S, hS, hJS⟩, hC⟩
-      refine ⟨⟨S, hS, fun q hq ↦ (blockSection_apply_inj _ _).1 ?_⟩,
-        ContMDiffAlmostComplexStructure.toEndomorphism_injective
-          ((blockOfCompatible_toEndomorphism hσn _).trans hJS.symm)⟩
-      rw [← hJS, ← hJ₀S]
-      exact hC q hq
+      refine ⟨range_blockOfCompatible hσn ▸ mem_range_self _, fun q hq ↦ ?_⟩
+      simpa [hJ₀S] using S.property.2 q hq
+    · rintro ⟨hJ, hC⟩
+      rw [← range_blockOfCompatible hσn] at hJ
+      obtain ⟨S, rfl⟩ := hJ
+      exact ⟨⟨S, S.property, fun q hq ↦ by simpa [hJ₀S] using hC q hq⟩, rfl⟩
   rw [← hrange]
   exact (((isEmbedding_blockOfCompatible_frameTopology e₀ U₀ hU₀ e' U' hU' hσn hcover
     hcover').comp (.inclusion (sep_subset _ _))).toHomeomorph).symm.contractibleSpace
