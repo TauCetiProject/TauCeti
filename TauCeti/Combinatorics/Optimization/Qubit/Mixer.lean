@@ -10,7 +10,6 @@ public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import TauCeti.Combinatorics.Optimization.Qubit.Basic
-public import TauCeti.Analysis.Fourier.BooleanCube.Walsh
 import Mathlib.Analysis.SpecialFunctions.Exponential
 import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 import Mathlib.LinearAlgebra.Eigenspace.Matrix
@@ -62,7 +61,6 @@ depends on the number `d` of bits in which `x` and `y` differ.
   spanned by `plusState ι` and the bottom one by `x ↦ ∏ i, spin x i`.
 * `TauCeti.star_plusState_dotProduct_plusState`, `TauCeti.norm_plusState`: `plusState ι` is a
   unit vector; `TauCeti.plusState_re_pos` gives its positive entries.
-* `TauCeti.prod_spin_eq_walsh`: the spin products agree with the Walsh characters on `ZMod 2`.
 * `TauCeti.toMatrix_mixer_mixerEigenbasis`, `TauCeti.spectrum_mixer_complex`: the diagonal
   matrix in the eigenbasis and the complex spectrum.
 * `TauCeti.exp_smul_mixer`: the entry of `exp (z • mixer)` at `(x, y)` is the product over the
@@ -148,15 +146,6 @@ theorem isHermitian_mixer : (mixer ι).IsHermitian := by
   simp only [IsHermitian, mixer_def, conjTranspose_sum, (isHermitian_pauliX _).eq]
 
 /-! ### The eigenbasis -/
-
-omit [Fintype ι] [DecidableEq ι] in
-/-- Spin products are the Walsh characters on the corresponding `ZMod 2` configuration. -/
-theorem prod_spin_eq_walsh (S : Finset ι) (x : ι → Bool) :
-    ∏ i ∈ S, spin x i = walsh S (fun i ↦ (x i).toNat) := by
-  rw [walsh_def]
-  apply prod_congr rfl
-  intro i _
-  cases h : x i <;> simp [h, Bool.toNat, ZMod.val_one]
 
 /-- Summing `-c` over the qubits of `S` and `c` over the others gives `(n - 2 |S|) c`. -/
 private theorem sum_ite_mem_neg (S : Finset ι) (c : ℂ) :
@@ -378,21 +367,6 @@ theorem eigenspace_mixer_neg_card :
   ext x
   simp
 
-/-- The largest mixer eigenvalue is simple. -/
-theorem finrank_eigenspace_mixer_card :
-    finrank ℂ (End.eigenspace (mixer ι).mulVecLin (Fintype.card ι : ℂ)) = 1 := by
-  have h := finrank_eigenspace_mixer (ι := ι) 0
-  rw [Nat.cast_zero, mul_zero, sub_zero, Nat.choose_zero_right] at h
-  exact h
-
-/-- The smallest mixer eigenvalue is simple. -/
-theorem finrank_eigenspace_mixer_neg_card :
-    finrank ℂ (End.eigenspace (mixer ι).mulVecLin (-(Fintype.card ι : ℂ))) = 1 := by
-  have h := finrank_eigenspace_mixer (ι := ι) (Fintype.card ι)
-  have heq : (Fintype.card ι : ℂ) - 2 * Fintype.card ι = -(Fintype.card ι : ℂ) := by ring
-  rw [heq, Nat.choose_self] at h
-  exact h
-
 omit [DecidableEq ι] in
 /-- The entries of the uniform state are positive real numbers. -/
 theorem plusState_re_pos (x : ι → Bool) : 0 < (plusState ι x).re := by
@@ -418,15 +392,9 @@ theorem norm_plusState : ‖WithLp.toLp 2 (plusState ι)‖ = 1 := by
 /-- The uniform positive unit state is a top eigenvector. -/
 theorem hasEigenvector_mixer_plusState :
     End.HasEigenvector (mixer ι).mulVecLin (Fintype.card ι : ℂ) (plusState ι) :=
-  ⟨by rw [End.mem_eigenspace_iff, mulVecLin_apply, mixer_mulVec_plusState], plusState_ne_zero⟩
-
-/-- The product of all spins is an eigenvector for the smallest eigenvalue. -/
-theorem hasEigenvector_mixer_neg_card :
-    End.HasEigenvector (mixer ι).mulVecLin (-(Fintype.card ι : ℂ))
-      (mixerEigenbasis ι (univ : Finset ι)) := by
-  have h := hasEigenvector_mixer (univ : Finset ι)
-  have heq : (Fintype.card ι : ℂ) - 2 * Fintype.card ι = -(Fintype.card ι : ℂ) := by ring
-  simpa only [card_univ, heq] using h
+  End.hasEigenvector_iff.mpr
+    ⟨End.mem_eigenspace_iff.mpr (by rw [mulVecLin_apply, mixer_mulVec_plusState]),
+      plusState_ne_zero⟩
 
 /-! ### The exponential -/
 
