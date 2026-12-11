@@ -8,16 +8,18 @@ module
 public import Mathlib.Analysis.Asymptotics.Defs
 public import Mathlib.Analysis.Calculus.FDeriv.Defs
 public import Mathlib.Analysis.Normed.Operator.NormedSpace
+public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 import Mathlib.Analysis.Calculus.ContDiff.Operations
-import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Normed.Operator.BoundedLinearMaps
 import Mathlib.Analysis.SpecificLimits.Basic
+import TauCeti.Analysis.Calculus.MeanValue.Quadratic
+import TauCeti.Analysis.Normed.Operator.Basic
 
 /-!
 # Inexact Newton methods
 
 Let `E` be a Banach space and `F` a normed space, and let `f : E → F` have derivative `f' x` at
-every point `x` of a ball about a zero `x⋆`, with `f'(x⋆) = A` a continuous linear equivalence.
+every point `x` of a ball about a zero `x⋆`, with `f'(x⋆)` invertible.
 An *inexact Newton sequence* with forcing terms `η` solves the Newton equation only up to a
 relative residual: `‖f(x_k) + f'(x_k)(x_{k+1} - x_k)‖ ≤ η_k ‖f(x_k)‖`
 (`TauCeti.IsInexactNewtonSeq`).
@@ -57,7 +59,9 @@ The forcing terms may be negative; a step with `η < 0` forces `f x = 0` and `f'
 The linear-convergence statement corresponds to `exists_inexactNewton_linear_bound` of
 B. Braams, `lean-NASC` (<https://github.com/bjbraams/lean-NASC>), file
 `NASC/NonlinearEquations/Newton.lean`, here for maps between two spaces with a derivative given on
-a ball.
+a ball. The neighbourhood bounds behind all four results (an invertible derivative with bounded
+inverse and an `o(x - x⋆)` linearization error) adapt the proof of `TauCeti.newtonMap_sub_isLittleO`
+in `TauCeti.Analysis.NonlinearEquations.Superlinear`.
 -/
 
 public section
@@ -81,60 +85,26 @@ theorem isInexactNewtonSeq_iff {f : E → F} {f' : E → E →L[ℝ] F} {η : �
       ∀ k, ‖f (x k) + f' (x k) (x (k + 1) - x k)‖ ≤ η k * ‖f (x k)‖ :=
   Iff.rfl
 
-/-- The error after an inexact Newton step: if `D` is invertible, then
-`‖x + s - x⋆‖ ≤ ‖D⁻¹‖ (‖v + D s‖ + ‖v - D (x - x⋆)‖)` for every `v`, in particular for `v = f x`. -/
-private theorem norm_add_sub_le_of_isInvertible {D : E →L[ℝ] F} (hD : D.IsInvertible) (v : F)
-    (x s xStar : E) :
-    ‖x + s - xStar‖ ≤ ‖D.inverse‖ * (‖v + D s‖ + ‖v - D (x - xStar)‖) := by
-  have h : x + s - xStar = D.inverse ((v + D s) - (v - D (x - xStar))) := by
-    rw [← hD.inverse_apply_self (x + s - xStar)]
-    congr 1
+/-- The error of an inexact Newton step through the operator: for every `v`,
+`‖D (x + s - x⋆)‖ ≤ ‖v + D s‖ + ‖v - D (x - x⋆)‖`, in particular for `v = f x`. -/
+private theorem norm_apply_add_sub_le (D : E →L[ℝ] F) (v : F) (x s xStar : E) :
+    ‖D (x + s - xStar)‖ ≤ ‖v + D s‖ + ‖v - D (x - xStar)‖ := by
+  have h : D (x + s - xStar) = (v + D s) - (v - D (x - xStar)) := by
     simp only [map_sub, map_add]
     abel
   rw [h]
-  exact (D.inverse.le_opNorm _).trans (by gcongr; exact norm_sub_le _ _)
-
-/-- The error of a Newton linearization under a Lipschitz derivative on a ball: for `x` in the
-ball, `‖f x - f'(x)(x - x⋆)‖ ≤ |γ| ‖x - x⋆‖²` when `f(x⋆) = 0`. -/
-private theorem norm_sub_apply_sub_le_of_lipschitz {f : E → F} {f' : E → E →L[ℝ] F} {xStar : E}
-    {κ γ : ℝ} (hf : ∀ x ∈ ball xStar κ, HasFDerivAt f (f' x) x)
-    (hLip : ∀ x ∈ ball xStar κ, ∀ y ∈ ball xStar κ, ‖f' x - f' y‖ ≤ γ * ‖x - y‖)
-    (hzero : f xStar = 0) {x : E} (hx : x ∈ ball xStar κ) :
-    ‖f x - f' x (x - xStar)‖ ≤ |γ| * ‖x - xStar‖ ^ 2 := by
-  have hstar : xStar ∈ ball xStar κ := mem_ball_self (pos_of_mem_ball hx)
-  -- the mean value theorem for `y ↦ f y - f'(x) y` on `closedBall x ‖x⋆ - x‖ ∩ ball x⋆ κ`
-  have hderiv : ∀ y ∈ closedBall x ‖xStar - x‖ ∩ ball xStar κ, HasFDerivWithinAt
-      (fun y ↦ f y - f' x y) (f' y - f' x) (closedBall x ‖xStar - x‖ ∩ ball xStar κ) y :=
-    fun y hy ↦ ((hf y hy.2).sub (f' x).hasFDerivAt).hasFDerivWithinAt
-  have hbound : ∀ y ∈ closedBall x ‖xStar - x‖ ∩ ball xStar κ,
-      ‖f' y - f' x‖ ≤ |γ| * ‖xStar - x‖ := fun y hy ↦ by
-    have hy₁ := hy.1
-    rw [mem_closedBall, dist_eq_norm] at hy₁
-    exact (hLip y hy.2 x hx).trans ((mul_le_mul_of_nonneg_right (le_abs_self γ)
-      (norm_nonneg _)).trans (mul_le_mul_of_nonneg_left hy₁ (abs_nonneg γ)))
-  have hconv : Convex ℝ (closedBall x ‖xStar - x‖ ∩ ball xStar κ) :=
-    (convex_closedBall x _).inter (convex_ball xStar κ)
-  have hmv := hconv.norm_image_sub_le_of_norm_hasFDerivWithin_le hderiv hbound
-    ⟨mem_closedBall_self (norm_nonneg _), hx⟩ ⟨by rw [mem_closedBall, dist_eq_norm], hstar⟩
-  calc ‖f x - f' x (x - xStar)‖ = ‖f xStar - f' x xStar - (f x - f' x x)‖ := by
-        rw [← norm_neg]
-        simp only [hzero, map_sub]
-        congr 1
-        abel
-    _ ≤ |γ| * ‖xStar - x‖ * ‖xStar - x‖ := hmv
-    _ = |γ| * ‖x - xStar‖ ^ 2 := by rw [norm_sub_rev]; ring
+  exact norm_sub_le _ _
 
 variable [CompleteSpace E]
 
-/-- Near a zero `x⋆` with `f'(x⋆) = A` invertible and `f'` continuous at `x⋆`, the derivative is
+/-- Near a zero `x⋆` with `f'(x⋆)` invertible and `f'` continuous at `x⋆`, the derivative is
 invertible with inverse bounded by `M`, `‖f x‖ ≤ L ‖x - x⋆‖`, and the linearization error
 `f x - f'(x)(x - x⋆)` is at most `ε ‖x - x⋆‖`, for any `ε > 0`. -/
 private theorem eventually_inexactNewton_bounds {f : E → F} {f' : E → E →L[ℝ] F} {xStar : E}
-    {κ : ℝ} (A : E ≃L[ℝ] F) (hκ : 0 < κ) (hf : ∀ x ∈ ball xStar κ, HasFDerivAt f (f' x) x)
-    (hf' : ContinuousAt f' xStar) (hzero : f xStar = 0) (hA : f' xStar = (A : E →L[ℝ] F)) :
+    {κ : ℝ} (hκ : 0 < κ) (hf : ∀ x ∈ ball xStar κ, HasFDerivAt f (f' x) x)
+    (hf' : ContinuousAt f' xStar) (hzero : f xStar = 0) (hinv : (f' xStar).IsInvertible) :
     ∃ M > 0, ∃ L ≥ 0, ∀ ε > 0, ∀ᶠ x in 𝓝 xStar, (f' x).IsInvertible ∧ ‖(f' x).inverse‖ ≤ M ∧
       ‖f x‖ ≤ L * ‖x - xStar‖ ∧ ‖f x - f' x (x - xStar)‖ ≤ ε * ‖x - xStar‖ := by
-  have hinv : (f' xStar).IsInvertible := ⟨A, hA.symm⟩
   have hd : HasFDerivAt f (f' xStar) xStar := hf xStar (mem_ball_self hκ)
   have hcont : ContinuousAt (fun x ↦ (f' x).inverse) xStar :=
     (hinv.contDiffAt_map_inverse (n := 0)).continuousAt.comp hf'
@@ -161,23 +131,24 @@ private theorem eventually_inexactNewton_bounds {f : E → F} {f' : E → E →L
     _ = (‖f' xStar‖ + 1) * ‖x - xStar‖ := by ring
 
 /-- **The inexact Newton step near a nondegenerate zero.** Let `f` have derivative `f' x` on a
-ball about `x⋆`, with `f'` continuous at `x⋆`, `f(x⋆) = 0` and `f'(x⋆) = A` invertible. There is
+ball about `x⋆`, with `f'` continuous at `x⋆`, `f(x⋆) = 0` and `f'(x⋆)` invertible. There is
 `C ≥ 0` such that for every `ε > 0` there is `δ > 0` with
 `‖x + s - x⋆‖ ≤ (C max η 0 + ε) ‖x - x⋆‖` whenever `x ∈ B(x⋆, δ)` and
 `‖f x + f'(x) s‖ ≤ η ‖f x‖`. -/
 theorem inexactNewton_step_le {f : E → F} {f' : E → E →L[ℝ] F} {xStar : E} {κ : ℝ}
-    (A : E ≃L[ℝ] F) (hκ : 0 < κ) (hf : ∀ x ∈ ball xStar κ, HasFDerivAt f (f' x) x)
-    (hf' : ContinuousAt f' xStar) (hzero : f xStar = 0) (hA : f' xStar = (A : E →L[ℝ] F)) :
+    (hκ : 0 < κ) (hf : ∀ x ∈ ball xStar κ, HasFDerivAt f (f' x) x)
+    (hf' : ContinuousAt f' xStar) (hzero : f xStar = 0) (hinv : (f' xStar).IsInvertible) :
     ∃ C ≥ 0, ∀ ε > 0, ∃ δ > 0, ∀ x ∈ ball xStar δ, ∀ (s : E) (η : ℝ),
       ‖f x + f' x s‖ ≤ η * ‖f x‖ → ‖x + s - xStar‖ ≤ (C * max η 0 + ε) * ‖x - xStar‖ := by
-  obtain ⟨M, hM, L, hL, hev⟩ := eventually_inexactNewton_bounds A hκ hf hf' hzero hA
+  obtain ⟨M, hM, L, hL, hev⟩ := eventually_inexactNewton_bounds hκ hf hf' hzero hinv
   refine ⟨M * L, by positivity, fun ε hε ↦ ?_⟩
   obtain ⟨δ, hδ, hball⟩ := Metric.eventually_nhds_iff_ball.1 (hev (ε / M) (by positivity))
   refine ⟨δ, hδ, fun x hx s η hs ↦ ?_⟩
-  obtain ⟨hinv, hxM, hxf, hxr⟩ := hball x hx
+  obtain ⟨hinvx, hxM, hxf, hxr⟩ := hball x hx
   have hη := hs.trans (mul_le_mul_of_nonneg_right (le_max_left η 0) (norm_nonneg (f x)))
   calc ‖x + s - xStar‖ ≤ ‖(f' x).inverse‖ * (‖f x + f' x s‖ + ‖f x - f' x (x - xStar)‖) :=
-        norm_add_sub_le_of_isInvertible hinv _ _ _ _
+        (hinvx.norm_le_norm_inverse_mul_norm _).trans
+          (mul_le_mul_of_nonneg_left (norm_apply_add_sub_le _ _ _ _ _) (norm_nonneg _))
     _ ≤ M * (max η 0 * (L * ‖x - xStar‖) + ε / M * ‖x - xStar‖) := by
         gcongr
         exact hη.trans (mul_le_mul_of_nonneg_left hxf (le_max_right _ _))
@@ -185,13 +156,13 @@ theorem inexactNewton_step_le {f : E → F} {f' : E → E →L[ℝ] F} {xStar : 
         field_simp
 
 /-- **The one-step estimate of inexact Newton** (Kelley, Theorem 6.1.1). Let `f` have derivative
-`f' x` on a ball about `x⋆`, with `f'` Lipschitz there, `f(x⋆) = 0` and `f'(x⋆) = A` invertible.
+`f' x` on a ball about `x⋆`, with `f'` Lipschitz there, `f(x⋆) = 0` and `f'(x⋆)` invertible.
 There are `δ > 0` and `K` with `‖x + s - x⋆‖ ≤ K (‖x - x⋆‖ + η) ‖x - x⋆‖` whenever
 `x ∈ B(x⋆, δ)` and `‖f x + f'(x) s‖ ≤ η ‖f x‖`. -/
 theorem inexactNewton_one_step {f : E → F} {f' : E → E →L[ℝ] F} {xStar : E} {κ γ : ℝ}
-    (A : E ≃L[ℝ] F) (hκ : 0 < κ) (hf : ∀ x ∈ ball xStar κ, HasFDerivAt f (f' x) x)
+    (hκ : 0 < κ) (hf : ∀ x ∈ ball xStar κ, HasFDerivAt f (f' x) x)
     (hLip : ∀ x ∈ ball xStar κ, ∀ y ∈ ball xStar κ, ‖f' x - f' y‖ ≤ γ * ‖x - y‖)
-    (hzero : f xStar = 0) (hA : f' xStar = (A : E →L[ℝ] F)) :
+    (hzero : f xStar = 0) (hinv : (f' xStar).IsInvertible) :
     ∃ δ > 0, ∃ K, ∀ x ∈ ball xStar δ, ∀ (s : E) (η : ℝ), ‖f x + f' x s‖ ≤ η * ‖f x‖ →
       ‖x + s - xStar‖ ≤ K * (‖x - xStar‖ + η) * ‖x - xStar‖ := by
   -- a Lipschitz derivative is continuous at `x⋆`
@@ -200,18 +171,25 @@ theorem inexactNewton_one_step {f : E → F} {f' : E → E →L[ℝ] F} {xStar :
       norm_nonneg _) ?_ (by simpa using (tendsto_norm_sub_self xStar).const_mul γ))
     filter_upwards [ball_mem_nhds xStar hκ] with x hx
     exact hLip x hx xStar (mem_ball_self hκ)
-  obtain ⟨M, hM, L, hL, hev⟩ := eventually_inexactNewton_bounds A hκ hf hf' hzero hA
+  obtain ⟨M, hM, L, hL, hev⟩ := eventually_inexactNewton_bounds hκ hf hf' hzero hinv
   obtain ⟨δ₁, hδ₁, hball⟩ := Metric.eventually_nhds_iff_ball.1 (hev 1 one_pos)
   refine ⟨min (min δ₁ κ) (1 / (M * |γ| + 1)), by positivity, M * (L + |γ|), fun x hx s η hs ↦ ?_⟩
   have hx₁ : x ∈ ball xStar δ₁ := ball_subset_ball ((min_le_left _ _).trans (min_le_left _ _)) hx
   have hxκ : x ∈ ball xStar κ := ball_subset_ball ((min_le_left _ _).trans (min_le_right _ _)) hx
   have hxs : ‖x - xStar‖ < 1 / (M * |γ| + 1) :=
     (mem_ball_iff_norm.1 hx).trans_le (min_le_right _ _)
-  obtain ⟨hinv, hxM, hxf, -⟩ := hball x hx₁
-  have hr := norm_sub_apply_sub_le_of_lipschitz hf hLip hzero hxκ
+  obtain ⟨hinvx, hxM, hxf, -⟩ := hball x hx₁
+  -- the quadratic mean value inequality bounds the linearization error by `|γ| ‖e‖²`
+  have hr : ‖f x - f' x (x - xStar)‖ ≤ |γ| * ‖x - xStar‖ ^ 2 := by
+    have h := (convex_ball xStar κ).norm_image_sub_sub_le_of_norm_hasFDerivWithin_sub_le (z := x)
+      (fun y hy ↦ (hf y hy).hasFDerivWithinAt) (fun y hy ↦ (hLip y hy x hxκ).trans
+        (mul_le_mul_of_nonneg_right (le_abs_self γ) (norm_nonneg _))) (mem_ball_self hκ) hxκ
+    rw [hzero, sub_zero, sub_self, norm_zero, add_zero, norm_sub_rev xStar x] at h
+    nlinarith [abs_nonneg γ, norm_nonneg (x - xStar)]
   -- `‖x₊ - x⋆‖ ≤ M (‖f x + f'(x) s‖ + |γ| ‖e‖²)`, and the same with `s = 0`
   have key (t : E) : ‖x + t - xStar‖ ≤ M * (‖f x + f' x t‖ + |γ| * ‖x - xStar‖ ^ 2) :=
-    (norm_add_sub_le_of_isInvertible hinv _ _ _ _).trans (by gcongr)
+    (hinvx.norm_le_norm_inverse_mul_norm _).trans
+      (by gcongr; exact (norm_apply_add_sub_le _ (f x) _ _ _).trans (by gcongr))
   rcases le_or_gt 0 η with hη | hη
   · calc ‖x + s - xStar‖ ≤ M * (η * (L * ‖x - xStar‖) + |γ| * ‖x - xStar‖ ^ 2) :=
           (key s).trans (by gcongr; exact hs.trans (mul_le_mul_of_nonneg_left hxf hη))
@@ -240,17 +218,17 @@ theorem inexactNewton_one_step {f : E → F} {f' : E → E →L[ℝ] F} {xStar :
 
 /-- **Local linear convergence of inexact Newton** (Nocedal–Wright, Theorem 11.3(i); Kelley,
 Theorem 6.1.2). Let `f` have derivative `f' x` on a ball about `x⋆`, with `f'` continuous at `x⋆`,
-`f(x⋆) = 0` and `f'(x⋆) = A` invertible. There are `ηBar > 0`, `δ > 0` and `q < 1` such that every
+`f(x⋆) = 0` and `f'(x⋆)` invertible. There are `ηBar > 0`, `δ > 0` and `q < 1` such that every
 inexact Newton sequence with forcing terms `η_k ≤ ηBar` starting in `B(x⋆, δ)` stays there,
 contracts its error by `q` at every step, and converges to `x⋆`. -/
 theorem inexactNewton_linear {f : E → F} {f' : E → E →L[ℝ] F} {xStar : E} {κ : ℝ}
-    (A : E ≃L[ℝ] F) (hκ : 0 < κ) (hf : ∀ x ∈ ball xStar κ, HasFDerivAt f (f' x) x)
-    (hf' : ContinuousAt f' xStar) (hzero : f xStar = 0) (hA : f' xStar = (A : E →L[ℝ] F)) :
+    (hκ : 0 < κ) (hf : ∀ x ∈ ball xStar κ, HasFDerivAt f (f' x) x)
+    (hf' : ContinuousAt f' xStar) (hzero : f xStar = 0) (hinv : (f' xStar).IsInvertible) :
     ∃ ηBar > 0, ∃ δ > 0, ∃ q < 1, ∀ (η : ℕ → ℝ) (x : ℕ → E), x 0 ∈ ball xStar δ →
       (∀ k, η k ≤ ηBar) → IsInexactNewtonSeq f f' η x →
       (∀ k, x k ∈ ball xStar δ ∧ ‖x (k + 1) - xStar‖ ≤ q * ‖x k - xStar‖) ∧
       Tendsto x atTop (𝓝 xStar) := by
-  obtain ⟨C, hC, hstep⟩ := inexactNewton_step_le A hκ hf hf' hzero hA
+  obtain ⟨C, hC, hstep⟩ := inexactNewton_step_le hκ hf hf' hzero hinv
   obtain ⟨δ, hδ, hball⟩ := hstep 4⁻¹ (by norm_num)
   refine ⟨(4 * (C + 1))⁻¹, by positivity, δ, hδ, 2⁻¹, by norm_num, fun η x hx₀ hη hx ↦ ?_⟩
   -- from a point of the ball, a step halves the error
@@ -284,14 +262,14 @@ Kelley, Theorem 6.1.2). Under the hypotheses of `TauCeti.inexactNewton_linear` t
 terms are bounded by `ηBar` and tend to `0` converges to `x⋆` superlinearly:
 `x_{k+1} - x⋆ = o(x_k - x⋆)`. -/
 theorem inexactNewton_superlinear {f : E → F} {f' : E → E →L[ℝ] F} {xStar : E} {κ : ℝ}
-    (A : E ≃L[ℝ] F) (hκ : 0 < κ) (hf : ∀ x ∈ ball xStar κ, HasFDerivAt f (f' x) x)
-    (hf' : ContinuousAt f' xStar) (hzero : f xStar = 0) (hA : f' xStar = (A : E →L[ℝ] F)) :
+    (hκ : 0 < κ) (hf : ∀ x ∈ ball xStar κ, HasFDerivAt f (f' x) x)
+    (hf' : ContinuousAt f' xStar) (hzero : f xStar = 0) (hinv : (f' xStar).IsInvertible) :
     ∃ ηBar > 0, ∃ δ > 0, ∀ (η : ℕ → ℝ) (x : ℕ → E), x 0 ∈ ball xStar δ →
       (∀ k, η k ≤ ηBar) → Tendsto η atTop (𝓝 0) → IsInexactNewtonSeq f f' η x →
       Tendsto x atTop (𝓝 xStar) ∧
       (fun k ↦ x (k + 1) - xStar) =o[atTop] (fun k ↦ x k - xStar) := by
-  obtain ⟨ηBar, hηBar, δ, hδ, _q, -, hlin⟩ := inexactNewton_linear A hκ hf hf' hzero hA
-  obtain ⟨C, -, hstep⟩ := inexactNewton_step_le A hκ hf hf' hzero hA
+  obtain ⟨ηBar, hηBar, δ, hδ, _q, -, hlin⟩ := inexactNewton_linear hκ hf hf' hzero hinv
+  obtain ⟨C, -, hstep⟩ := inexactNewton_step_le hκ hf hf' hzero hinv
   refine ⟨ηBar, hηBar, δ, hδ, fun η x hx₀ hη hηt hx ↦ ?_⟩
   have htend := (hlin η x hx₀ hη hx).2
   refine ⟨htend, isLittleO_iff.2 fun ε hε ↦ ?_⟩
