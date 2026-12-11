@@ -24,10 +24,14 @@ setting for lifting functions modulo `𝔪`.
 
 ## Main results
 
+* `TauCeti.GlobalNumberFields.Modulus.isConjFree_def`,
+  `TauCeti.GlobalNumberFields.Modulus.IsConjFree.conjPlace_notMem`: unfolding and using the
+  definition.
 * `TauCeti.GlobalNumberFields.Modulus.isConjFree_iff`: `𝔪` is conjugation-free exactly when no
   finite place divides both the finite part of `𝔪` and its conjugate.
 * `TauCeti.GlobalNumberFields.Modulus.IsConjFree.indicatorOne_support_mul_star_eq_zero`: for the
-  support `A` of a conjugation-free modulus, `e_A · conj e_A = 0`.
+  support `A` of a conjugation-free modulus, `e_A · conj e_A = 0`; conversely
+  `TauCeti.GlobalNumberFields.Modulus.isConjFree_iff_indicatorOne_support_mul_star_eq_zero`.
 
 ## References
 
@@ -49,6 +53,18 @@ conjugate in the support. -/
 def IsConjFree (𝔪 : Modulus E) : Prop :=
   ∀ w ∈ 𝔪.support, HeightOneSpectrum.conjPlace w ∉ 𝔪.support
 
+/-- Unfolding `Modulus.IsConjFree`. -/
+theorem isConjFree_def {𝔪 : Modulus E} :
+    𝔪.IsConjFree ↔ ∀ w ∈ 𝔪.support, HeightOneSpectrum.conjPlace w ∉ 𝔪.support :=
+  Iff.rfl
+
+/-- For a conjugation-free modulus, the conjugate of a place in the support is not in the
+support. -/
+theorem IsConjFree.conjPlace_notMem {𝔪 : Modulus E} (h : 𝔪.IsConjFree)
+    {w : HeightOneSpectrum (𝓞 E)} (hw : w ∈ 𝔪.support) :
+    HeightOneSpectrum.conjPlace w ∉ 𝔪.support :=
+  h w hw
+
 /-- A modulus is conjugation-free exactly when no finite place divides both its finite part and
 the conjugate of its finite part. -/
 theorem isConjFree_iff {𝔪 : Modulus E} :
@@ -56,11 +72,17 @@ theorem isConjFree_iff {𝔪 : Modulus E} :
       𝔪.finitePart ≤ w.asIdeal → ¬𝔪.finitePart ≤ (HeightOneSpectrum.conjPlace w).asIdeal := by
   simp [IsConjFree, Ideal.dvd_iff_le]
 
+/-- A modulus is conjugation-free exactly when its support `A` satisfies `e_A · conj e_A = 0`. -/
+theorem isConjFree_iff_indicatorOne_support_mul_star_eq_zero {𝔪 : Modulus E} :
+    𝔪.IsConjFree ↔ indicatorOne (K := E) (𝔪.support : Set (HeightOneSpectrum (𝓞 E))) *
+      star (indicatorOne (K := E) (𝔪.support : Set (HeightOneSpectrum (𝓞 E)))) = 0 :=
+  indicatorOne_mul_star_eq_zero_iff.symm
+
 /-- The support `A` of a conjugation-free modulus is disjoint from its conjugate:
 `e_A · conj e_A = 0`. -/
 theorem IsConjFree.indicatorOne_support_mul_star_eq_zero {𝔪 : Modulus E} (h : 𝔪.IsConjFree) :
     indicatorOne (K := E) (𝔪.support : Set (HeightOneSpectrum (𝓞 E))) *
       star (indicatorOne (K := E) (𝔪.support : Set (HeightOneSpectrum (𝓞 E)))) = 0 :=
-  indicatorOne_mul_star_eq_zero_iff.2 h
+  isConjFree_iff_indicatorOne_support_mul_star_eq_zero.1 h
 
 end TauCeti.GlobalNumberFields.Modulus
