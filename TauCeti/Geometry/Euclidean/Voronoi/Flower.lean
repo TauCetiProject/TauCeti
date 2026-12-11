@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.MeasureTheory.Measure.MeasureSpaceDef
+public import TauCeti.Geometry.Euclidean.Voronoi.Cell
 
 /-!
 # The Voronoi flower
@@ -30,6 +30,11 @@ the probability that `K` lies in the cell of the origin of a Poisson–Voronoi t
   and commutes with unions, and the flower of a point is a ball.
 * `TauCeti.norm_pos_of_mem_voronoiFlower`, `TauCeti.zero_notMem_voronoiFlower`: no point of
   norm `0`, and in particular not the origin, lies in a flower.
+* `TauCeti.isBounded_voronoiFlower`: the flower of a bounded set is bounded.
+* `TauCeti.subset_voronoiCellSet_zero_iff_disjoint`,
+  `TauCeti.subset_voronoiCellSet_insert_zero_iff_disjoint`: `K` lies in the Voronoi cell of the
+  origin with respect to `A`, or to `A ∪ {0}`, exactly when no point of `A` lies in the flower of
+  `K`.
 * `TauCeti.mem_voronoiFlower_closedBall`, `TauCeti.voronoiFlower_closedBall`: in a real normed
   space the flower of the closed ball `closedBall 0 r` is the punctured open ball
   `ball 0 (2 * r) \ {0}`, for every real `r`.
@@ -127,6 +132,33 @@ theorem exists_norm_lt_two_mul_of_mem_voronoiFlower (hy : y ∈ voronoiFlower K)
   have h := norm_le_norm_add_norm_sub' y x
   rw [dist_eq_norm_sub] at hx
   linarith
+
+/-- The Voronoi flower of a bounded set is bounded: its points have norm less than twice the norm
+of some point of `K`. -/
+theorem isBounded_voronoiFlower (hK : Bornology.IsBounded K) :
+    Bornology.IsBounded (voronoiFlower K) := by
+  obtain ⟨R, hR⟩ := hK.subset_closedBall 0
+  refine (isBounded_closedBall (x := (0 : E)) (r := 2 * R)).subset fun y hy ↦ ?_
+  obtain ⟨x, hx, hyx⟩ := exists_norm_lt_two_mul_of_mem_voronoiFlower hy
+  have hxR := mem_closedBall_zero_iff.1 (hR hx)
+  rw [mem_closedBall_zero_iff]
+  linarith
+
+/-- **Containment in the cell of the origin.** A set `K` lies in the Voronoi cell of the origin
+with respect to `A` exactly when no point of `A` lies in the Voronoi flower of `K`. -/
+theorem subset_voronoiCellSet_zero_iff_disjoint {A : Set E} :
+    K ⊆ voronoiCellSet A 0 ↔ Disjoint (voronoiFlower K) A := by
+  simp only [subset_def, mem_voronoiCellSet, dist_zero_right, disjoint_left, mem_voronoiFlower]
+  refine ⟨fun h z ⟨x, hx, hzx⟩ hz ↦ (h x hx z hz).not_gt (by rwa [dist_comm]),
+    fun h x hx z hz ↦ not_lt.1 fun hlt ↦ h ⟨x, hx, by rwa [dist_comm]⟩ hz⟩
+
+/-- Adding the origin to the nuclei does not change the cell of the origin: `K` lies in the
+Voronoi cell of the origin with respect to `A ∪ {0}` exactly when no point of `A` lies in the
+Voronoi flower of `K`. -/
+theorem subset_voronoiCellSet_insert_zero_iff_disjoint {A : Set E} :
+    K ⊆ voronoiCellSet (insert 0 A) 0 ↔ Disjoint (voronoiFlower K) A := by
+  rw [← subset_voronoiCellSet_zero_iff_disjoint]
+  simp only [subset_def, mem_voronoiCellSet, forall_mem_insert, le_refl, true_and]
 
 variable [NormedSpace ℝ E]
 
