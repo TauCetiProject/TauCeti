@@ -39,7 +39,7 @@ see that neither orthogonality class of a point `a = [u]`, together with `a`, ca
 
 * if `x ≠ a` is orthogonal to `a`, some singular point is orthogonal to `x` and not to `a`: there
   is a singular vector `s` with `B u s = 1` and `B x s = 0`
-  (`QuadraticMap.exists_apply_eq_zero_and_polar_eq_one_and_polar_eq_zero`);
+  (`QuadraticMap.exists_isotropic_polar_eq_one_and_polar_eq_zero`);
 * if `x` is not orthogonal to `a` and `y = [w] ≠ a` is orthogonal to `a`, some singular point
   other than `a` is orthogonal to `a` and not to `x`: the point `y` itself if `B x w ≠ 0`, and
   `[w + u]` otherwise.
@@ -119,19 +119,19 @@ theorem isPreprimitive_singularPointsSubMulAction (hQ : (polarBilin Q).Nondegene
     (fun a x y => mem_orbit_stabilizer_singularPointsSubMulAction hQ hV hEH hH)
     (fun a x hxa hax => ?_) (fun a x y _ hax hya hay => ?_)
   · -- The point of a singular vector `s` orthogonal to `x` with `B a s = 1`.
-    obtain ⟨s, hs, has, hxs⟩ := exists_apply_eq_zero_and_polar_eq_one_and_polar_eq_zero hQ
+    obtain ⟨s, hs, has, hxs⟩ := exists_isotropic_polar_eq_one_and_polar_eq_zero hQ
       (map_rep_eq_zero a) hax
       (Projectivization.linearIndependent_pair_iff_ne.mpr (Subtype.coe_ne_coe.mpr hxa.symm))
     have hs₀ : s ≠ 0 := by
       rintro rfl
       simp at has
     have has' : ¬polar Q (a : ℙ K V).rep (Projectivization.mk K s hs₀).rep = 0 := by
-      simp [polar_rep_mk_eq_zero_iff, has]
+      simp [has]
     refine ⟨singularPointsSubMulAction.mk hH hs₀ hs, fun hsa => has' ?_, ?_, ?_⟩
     · -- A singular point is orthogonal to itself.
       rw [← singularPointsSubMulAction.coe_mk hH hs₀ hs, hsa, polar_self, map_rep_eq_zero a,
         smul_zero]
-    · simpa [polar_rep_mk_eq_zero_iff] using hxs
+    · simpa using hxs
     · simpa using has'
   · by_cases hxy : polar Q (x : ℙ K V).rep (y : ℙ K V).rep = 0
     swap
@@ -149,8 +149,7 @@ theorem isPreprimitive_singularPointsSubMulAction (hQ : (polarBilin Q).Nondegene
     · exact (Projectivization.mk_eq_mk_iff_mem_span hadd₀ (a : ℙ K V).rep_ne_zero).mp
         ((singularPointsSubMulAction.coe_mk hH hadd₀ hQadd).symm.trans
           ((congrArg Subtype.val hsa).trans (a : ℙ K V).mk_rep.symm))
-    · simp [polar_rep_mk_eq_zero_iff, polar_add_right, hay, polar_self, map_rep_eq_zero a]
-    · simpa [polar_rep_mk_eq_zero_iff, polar_add_right, hxy, polar_comm Q (a : ℙ K V).rep]
-        using hax
+    · simp [polar_add_right, hay, polar_self, map_rep_eq_zero a]
+    · simpa [polar_add_right, hxy, polar_comm Q (a : ℙ K V).rep] using hax
 
 end QuadraticMap

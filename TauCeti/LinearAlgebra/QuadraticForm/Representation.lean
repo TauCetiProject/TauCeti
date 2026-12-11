@@ -33,7 +33,7 @@ bridge from value questions to isotropy questions, following Lam, *Introduction 
 over Fields*, I.2.3 and I.3.5. When the polar form is nondegenerate, the isotropic partner of an
 isotropic vector `u` can moreover be chosen orthogonal to a given vector that is orthogonal to `u`
 and linearly independent of it
-(`QuadraticMap.exists_apply_eq_zero_and_polar_eq_one_and_polar_eq_zero`).
+(`QuadraticMap.exists_isotropic_polar_eq_one_and_polar_eq_zero`).
 
 An injective isometry identifies its source with the restriction of the target to its image.
 In equal finite dimensions over a field, `QuadraticMap.IsRepresentedBy.equivalent_of_finrank_eq`
@@ -437,7 +437,7 @@ theorem exists_isotropic_polar_eq_one_of_radical_eq_bot
 /-- **A singular partner orthogonal to a given vector.** Let the polar form `B` of `Q` be
 nondegenerate, let `u` be singular, and let `x` be orthogonal to `u` and linearly independent of
 it. Then some singular vector `s` satisfies `B u s = 1` and `B x s = 0`. -/
-theorem exists_apply_eq_zero_and_polar_eq_one_and_polar_eq_zero {Q : QuadraticForm K V}
+theorem exists_isotropic_polar_eq_one_and_polar_eq_zero {Q : QuadraticForm K V}
     (hQ : (polarBilin Q).Nondegenerate) {u x : V} (hu : Q u = 0) (hux : polar Q u x = 0)
     (hli : LinearIndependent K ![u, x]) :
     ∃ s, Q s = 0 ∧ polar Q u s = 1 ∧ polar Q x s = 0 := by

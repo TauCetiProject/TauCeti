@@ -466,6 +466,7 @@ theorem mem_submodule_iff {x : Projectivization K V} {v : V} :
 
 /-- The chosen representative of a point lies on the line spanned by the chosen representative of
 another point exactly when the two points are equal. -/
+@[simp]
 theorem rep_mem_span_rep_iff {p q : Projectivization K V} : p.rep ∈ K ∙ q.rep ↔ p = q := by
   rw [← submodule_eq, mem_submodule_iff]
   exact ⟨fun h => p.mk_rep ▸ h p.rep_ne_zero, fun h _ => by rw [mk_rep, h]⟩

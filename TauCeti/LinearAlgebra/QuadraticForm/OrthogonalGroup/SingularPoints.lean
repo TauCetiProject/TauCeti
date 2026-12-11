@@ -171,6 +171,7 @@ variable {K V N : Type*} [Field K] [AddCommGroup V] [Module K V] [AddCommGroup N
 
 /-- Whether a vector is orthogonal to the chosen representative of the point `[w]` does not depend
 on the choice: it is orthogonal to the representative exactly when it is orthogonal to `w`. -/
+@[simp]
 theorem polar_rep_mk_eq_zero_iff {v w : V} (hw : w ≠ 0) :
     polar Q v (Projectivization.mk K w hw).rep = 0 ↔ polar Q v w = 0 := by
   obtain ⟨a, ha⟩ := Projectivization.exists_smul_eq_mk_rep K w hw
