@@ -58,22 +58,23 @@ theorem apply_inl_smul_eq (s : S) (g : Γ) : ρ (inl (s • g)) = ρ (inl g) := 
     ext v
     simp [mul_apply_eq_comp, hc]
   have hconj : (inl (s • g) : Γ ⋊[MulDistribMulAction.toMulAut S Γ] S) =
-      inr s * inl g * inr s⁻¹ := inl_aut s g
+      inr s * inl g * inr s⁻¹ := by
+    simpa using inl_aut (φ := MulDistribMulAction.toMulAut S Γ) s g
   rw [hconj, map_mul, map_mul, hcomm.eq, mul_assoc]
   simp [← map_mul]
 
 /-- **The fixed subgroup and the kernel generate the whole group.** For a coprime action
 with either group solvable, an irreducible restriction to the fixed subgroup implies that
 every element of `Γ` is a fixed element times an element of the kernel of `ρ|_Γ`. -/
-theorem exists_fixed_mul_mem_ker
-    (hcop : (Nat.card S).Coprime (Nat.card Γ))
+theorem exists_mem_fixedPoints_subgroup_inv_mul_mem_ker
+    (hcop : (Nat.card Γ).Coprime (Nat.card S))
     (hsolv : Group.IsSolvable S ∨ Group.IsSolvable Γ) (g : Γ) :
     ∃ c : FixedPoints.subgroup S Γ, (c : Γ)⁻¹ * g ∈ (ρ.comp inl).ker := by
   have hg (s : S) : g⁻¹ * (s • g) ∈ (ρ.comp inl).ker := by
     simp only [MonoidHom.mem_ker, MonoidHom.comp_apply, map_mul]
-    rw [ρ.apply_inl_smul_eq, ← map_mul, ← map_mul, inv_mul_cancel, map_one, map_one]
+    simp [← map_mul]
   obtain ⟨c, hc, hgc⟩ := TauCeti.exists_mem_fixedPoints_subgroup_inv_mul_mem_of_coprime
-    hcop hsolv hg
+    hcop.symm hsolv hg
   exact ⟨⟨c, hc⟩, by simpa using (ρ.comp inl).ker.inv_mem hgc⟩
 
 end Representation
