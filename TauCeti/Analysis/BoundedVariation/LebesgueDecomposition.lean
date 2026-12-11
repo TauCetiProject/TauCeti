@@ -180,9 +180,8 @@ theorem ae_eq_acDerivativeDensity [SigmaFinite ν] {g τ : Ω → E} {ξ : Measu
   have hηρ : η ≪ ρ := Measure.absolutelyContinuous_of_le (Measure.le_add_left le_rfl)
   -- Transfer the difference of the absolutely continuous densities to the common measure.
   let f := fun x => (ν.rnDeriv ρ x).toReal • (g x - acDerivativeDensity μ Ω u ν x)
-  have hg' := hg.sub (locallyIntegrable_acDerivativeDensity hu hfin ν)
-  have := Ω.isOpen.locallyCompactSpace
-  have hf : LocallyIntegrable f ρ := locallyIntegrable_toReal_rnDeriv_smul hνρ hg'
+  have hac := locallyIntegrable_acDerivativeDensity hu hfin ν
+  have hf : LocallyIntegrable f ρ := locallyIntegrable_toReal_rnDeriv_smul hνρ (hg.sub hac)
   have hle := ae_enorm_le_of_forall_enorm_integral_inner_le hf
     (Measure.measurable_rnDeriv η ρ)
     (fun K hK => ne_top_of_le_ne_top hK.measure_lt_top.ne (Measure.setLIntegral_rnDeriv_le K))
@@ -192,20 +191,16 @@ theorem ae_eq_acDerivativeDensity [SigmaFinite ν] {g τ : Ω → E} {ξ : Measu
           (∫ x : Ω, ⟪φ x, polarDensity μ Ω u x⟫ ∂ω) - ∫ x : Ω, ⟪φ x, τ x⟫ ∂ξ := by
         simp only [f, inner_smul_right, inner_sub_right]
         rw [integral_toReal_rnDeriv_mul hνρ,
-          integral_sub (φ.integrable_inner_subtype hg)
-            (φ.integrable_inner_subtype (locallyIntegrable_acDerivativeDensity hu hfin ν))]
-        have h₁ := h φ
-        have h₂ :=
+          integral_sub (φ.integrable_inner_subtype hg) (φ.integrable_inner_subtype hac)]
+        linarith only [h φ,
           integral_divergenceCLM_mul_eq_neg_integral_inner_acDerivativeDensity_sub_singularPart
-            hu hfin ν φ
-        linarith
+            hu hfin ν φ]
       rw [heq, Measure.setLIntegral_rnDeriv hηρ]
-      exact eNorm_sub_le.trans (by
-        simpa only [η, _root_.add_apply, add_comm] using add_le_add
-          (TestFunction.enorm_integral_inner_le_withDensity (𝕜 := ℝ)
-            ((subset_tsupport _).trans hφU) hφ ω (polarDensity μ Ω u))
-          (TestFunction.enorm_integral_inner_le_withDensity (𝕜 := ℝ)
-            ((subset_tsupport _).trans hφU) hφ ξ τ))
+      have bound := TestFunction.enorm_integral_inner_le_withDensity (𝕜 := ℝ)
+        ((subset_tsupport φ).trans hφU) hφ
+      refine eNorm_sub_le.trans ?_
+      simpa only [η, _root_.add_apply, add_comm] using
+        add_le_add (bound ω (polarDensity μ Ω u)) (bound ξ τ)
   -- The singular bound vanishes ν-a.e., while the density of ν in ρ is positive there.
   filter_upwards [hνρ.ae_le hle, Measure.rnDeriv_eq_zero_of_mutuallySingular hην hνρ,
     Measure.rnDeriv_pos hνρ, hνρ.ae_le (Measure.rnDeriv_ne_top ν ρ)] with x hx hz hp ht

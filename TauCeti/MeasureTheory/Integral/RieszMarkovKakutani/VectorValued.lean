@@ -171,10 +171,9 @@ private lemma apply_eq_integral_testCLM (f : C_c(Ω, F)) :
     obtain ⟨φ, hφK, hφ⟩ := happrox ε hε
     set g := f - φ.toCompactlySupportedContinuousMap
     have hgK : tsupport g ⊆ ((↑) : Ω → E) ⁻¹' K :=
-      closure_minimal ((Function.support_sub _ _).trans (union_subset
-        ((subset_tsupport _).trans (image_subset_iff.1 hfK)) ((subset_tsupport _).trans
-          ((TestFunction.tsupport_toCompactlySupportedContinuousMap φ).subset.trans
-            (preimage_mono hφK))))) hK₁.isClosed
+      (tsupport_sub f φ.toCompactlySupportedContinuousMap).trans
+        (union_subset (image_subset_iff.1 hfK)
+          (φ.tsupport_toCompactlySupportedContinuousMap.subset.trans (preimage_mono hφK)))
     have hg (x : Ω) : ‖g x‖ ≤ ε := by
       simpa [g, dist_eq_norm, norm_sub_rev] using hφ x
     have hφ' : L φ.toCompactlySupportedContinuousMap = ∫ x, polarDensity (testCLM hL) x

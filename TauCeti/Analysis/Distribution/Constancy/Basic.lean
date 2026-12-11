@@ -155,26 +155,22 @@ theorem existsUnique_eq_ofFun_const_of_forall_lineDerivOp_eq_zero (T : 𝓓'(Ω,
     apply_eq_integral_smul_of_forall_lineDerivOp_eq_zero μ hT hball hχ hχint hφ⟩
 
 omit [FiniteDimensional ℝ E] [CompleteSpace F] in
-/-- Integration against a constant has vanishing directional derivatives. -/
+/-- Integration against a constant has vanishing directional derivatives for any
+left-invariant Borel measure. -/
 @[simp]
-theorem lineDerivOp_ofFun_const (μ : Measure E) [μ.IsAddHaarMeasure] (c : F) (v : E) :
+theorem lineDerivOp_ofFun_const (μ : Measure E) [μ.IsAddLeftInvariant] (c : F) (v : E) :
     ∂_{v} (ofFun Ω (fun _ ↦ c) μ ⊤) = 0 := by
   ext φ
-  by_cases hE : FiniteDimensional ℝ E
-  swap
-  · -- In an infinite-dimensional space every test function vanishes.
-    have h0 (χ : 𝓓(Ω, ℝ)) : χ = 0 :=
-      TestFunction.ext <| congrFun <|
-        (χ.hasCompactSupport.eq_zero_or_finiteDimensional ℝ χ.contDiff.continuous).resolve_right hE
-    simp [h0 φ]
-  by_cases hF : CompleteSpace F
-  swap
-  · -- In an incomplete space every Bochner integral is zero.
-    simp [lineDerivOp_apply_apply, ofFun_apply (locallyIntegrableOn_const c),
-      integral_of_not_completeSpace hF]
-  have hd : ∫ x, lineDeriv ℝ φ x v ∂μ = 0 := TestFunction.integral_lineDeriv_eq_zero φ le_top v
-  simp [lineDerivOp_apply_apply, ofFun_apply (locallyIntegrableOn_const c), integral_smul_const,
-    integral_neg, hd]
+  -- Apply the vector-valued integral identity directly to the test function `x ↦ φ x • c`.
+  let ψ := TestFunction.postcompCLM (ContinuousLinearMap.toSpanSingleton ℝ c) φ
+  have hd : ∫ x, ∂_{v} ψ x ∂μ = 0 := by
+    simpa only [TestFunction.lineDerivOp_apply] using ψ.integral_lineDeriv_eq_zero (μ := μ) le_top v
+  rw [show ∂_{v} ψ = TestFunction.postcompCLM (ContinuousLinearMap.toSpanSingleton ℝ c)
+    (∂_{v} φ) from TestFunction.lineDerivCLM_postcompCLM _ _ _] at hd
+  simp only [lineDerivOp_apply_apply, map_neg, zero_apply, neg_eq_zero, ofFun_apply_eq_ite,
+    ite_eq_right_iff]
+  intro _
+  simpa [TestFunction.postcompCLM_apply] using hd
 
 /-- On a connected nonempty open domain, vanishing of all directional derivatives characterizes
 the distributions given by integration against a constant, which is then unique. -/
