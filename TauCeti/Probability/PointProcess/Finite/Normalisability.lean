@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.PointProcess.Finite.Poisson.ConfigLaw
+public import TauCeti.Probability.PointProcess.Finite.ConfigLaw
 public import TauCeti.Probability.PointProcess.Finite.Stability
 import TauCeti.Analysis.SpecialFunctions.Exp.ENNReal.Series
 import TauCeti.MeasureTheory.Constructions.Pi
@@ -19,13 +19,36 @@ import TauCeti.MeasureTheory.Integral.Pi
 of the lower integral. The bound on each sector is
 `TauCeti.lintegral_map_toConfig_le_of_product_bound`.
 
+A function `h ≥ 0` on configurations whose integral `Z` against the Poisson law of the window is
+neither `0` nor `∞` is the unnormalised density of the probability measure
+`TauCeti.configLaw μ W h`, with density `h / Z`. A locally stable `h` with `h ∅ ≠ 0` and
+integrable bound on a window of finite measure is of this kind.
+
+The normalised law `TauCeti.configLaw` and its normalisation theorem
+`TauCeti.isProbabilityMeasure_configLaw` are defined in
+`TauCeti.Probability.PointProcess.Finite.ConfigLaw`.
+
+## Main statements
+
+* `TauCeti.lintegral_poissonConfigLaw_lt_top_of_isRuelleStable`: a Ruelle stable function with
+  integrable bound has finite integral.
+* `TauCeti.lintegral_poissonConfigLaw_le_of_isLocallyStable_const`: for a constant bound `β` and
+  an intensity without atoms in `W`, `∫ h ≤ h(∅) e^{(β - 1) μ(W)}`.
+* `TauCeti.normalisable_of_isLocallyStable`: a locally stable `h` with `h ∅ ≠ 0` and integrable
+  bound on a window of finite measure has `0 < ∫ h < ∞`, and `configLaw μ W h` is a probability
+  measure.
+
 ## References
 
 * J. Møller and R. P. Waagepetersen, *Statistical Inference and Simulation for Spatial Point
   Processes*, Chapman & Hall/CRC, 2004, Section 6.1 (after Definition 6.2).
+* M. N. M. van Lieshout, *Theory of Spatial Statistics*, Chapman & Hall/CRC, 2019,
+  Proposition 4.2, pp. 106–107.
 
-The counterpart for real-valued densities, `MSSS.poissonIntegral_lt_top_of_ruelle`, is proved in
-`MSSS/GibbsPointProcesses/Finite/Reference.lean` of https://github.com/bjbraams/lean-MSSS.
+The counterparts for real-valued densities, `MSSS.poissonIntegral_lt_top_of_ruelle`,
+`MSSS.poissonIntegral_le_of_locallyStable_const` and `MSSS.normalisable_of_locallyStable`, are
+proved in `MSSS/GibbsPointProcesses/Finite/Reference.lean` of B. Braams, `lean-MSSS`
+(https://github.com/bjbraams/lean-MSSS).
 -/
 
 public section
@@ -121,5 +144,39 @@ theorem lintegral_poissonConfigLaw_lt_top_of_isRuelleStable {S : Type*} [Measura
     _ < ∞ :=
       ENNReal.mul_lt_top ENNReal.coe_lt_top (ENNReal.tsum_pow_div_factorial_lt_top_iff.mpr hbfin)
 
+/-- For a function `h` that is locally stable on the window `W` with a constant bound `β`, and
+an intensity that gives every point of `W` measure zero, `∫ h ≤ h(∅) e^{(β - 1) μ(W)}`. When
+`μ W ≠ ∞`, there is equality for `h x = β ^ n(x)`, by `TauCeti.lintegral_pow_card_poissonConfigLaw`.
+See van Lieshout, *Theory of Spatial Statistics*, Proposition 4.2. -/
+theorem lintegral_poissonConfigLaw_le_of_isLocallyStable_const {S : Type*} [MeasurableSpace S]
+    [MeasurableEq S] [DecidableEq S] (μ : Measure S) {W : Set S}
+    [NullSingletonClass (μ.restrict W)] (hW : NullMeasurableSet W μ) {β : ℝ≥0}
+    {h : Finset S → ℝ≥0} (hls : Probability.IsLocallyStable W (fun _ => β) h) :
+    ∫⁻ x, (h x : ℝ≥0∞) ∂poissonConfigLaw μ W ≤
+      h ∅ * ENNReal.ofReal (Real.exp (((β : ℝ) - 1) * (μ W).toReal)) := by
+  by_cases hμ : μ W = ∞
+  · simp [poissonConfigLaw_eq_zero_of_measure_eq_top μ hμ]
+  rw [← lintegral_pow_card_poissonConfigLaw μ hμ β, ← lintegral_const_mul' _ _ ENNReal.coe_ne_top]
+  refine lintegral_mono_ae ((ae_subset_poissonConfigLaw μ hW).mono fun x hx => ?_)
+  have hx' : h x ≤ h ∅ * β ^ x.card := by
+    simpa only [Finset.prod_const] using hls.le_mul_prod hx
+  exact_mod_cast hx'
+
+variable {S : Type*} [MeasurableSpace S] {μ : Measure S} {W : Set S} {h : Finset S → ℝ≥0}
+
+/-- A function `h` that is locally stable on a window `W` of finite measure, with `h ∅ ≠ 0` and
+a bound `φ` of finite integral over `W`, is normalisable: `0 < ∫ h < ∞` against the Poisson law,
+so `configLaw μ W h` is a probability measure.
+See van Lieshout, *Theory of Spatial Statistics*, Proposition 4.2. -/
+theorem normalisable_of_isLocallyStable [DecidableEq S] (hWm : NullMeasurableSet W μ)
+    (hW : μ W ≠ ∞) {φ : S → ℝ≥0} (hφ : ∫⁻ u in W, (φ u : ℝ≥0∞) ∂μ ≠ ∞)
+    (hls : Probability.IsLocallyStable W φ h) (h0 : h ∅ ≠ 0) :
+    0 < ∫⁻ x, (h x : ℝ≥0∞) ∂poissonConfigLaw μ W ∧
+      ∫⁻ x, (h x : ℝ≥0∞) ∂poissonConfigLaw μ W < ∞ ∧ IsProbabilityMeasure (configLaw μ W h) := by
+  have hpos : 0 < ∫⁻ x, (h x : ℝ≥0∞) ∂poissonConfigLaw μ W :=
+    lintegral_poissonConfigLaw_pos hW (ENNReal.coe_ne_zero.mpr h0)
+  have hfin : ∫⁻ x, (h x : ℝ≥0∞) ∂poissonConfigLaw μ W < ∞ :=
+    lintegral_poissonConfigLaw_lt_top_of_isRuelleStable hWm hφ.lt_top hls.isRuelleStable
+  exact ⟨hpos, hfin, isProbabilityMeasure_configLaw hpos.ne' hfin.ne⟩
 
 end TauCeti
