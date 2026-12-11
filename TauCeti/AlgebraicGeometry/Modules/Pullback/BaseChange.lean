@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicGeometry.Modules.GlobalSections
 public import TauCeti.AlgebraicGeometry.Modules.Sections
 public import Mathlib.Topology.QuasiSeparated
 public import Mathlib.AlgebraicGeometry.Morphisms.Flat
+public import Mathlib.AlgebraicGeometry.Morphisms.ClosedImmersion
 import Mathlib.AlgebraicGeometry.Morphisms.QuasiCompact
 import TauCeti.AlgebraicGeometry.Modules.AffineGlobalSections
 import TauCeti.AlgebraicGeometry.Scheme.Opens
@@ -18,6 +19,7 @@ import TauCeti.RingTheory.Flat.IsBaseChange
 import TauCeti.RingTheory.TensorProduct.IsBaseChange
 import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
 import Mathlib.RingTheory.TensorProduct.IsBaseChangePi
+import TauCeti.LinearAlgebra.TensorProduct.Quotient
 /-!
 # Base change of quasicoherent sections
 
@@ -67,6 +69,10 @@ scalars gives a map of presheaves of `R'`-modules `R' ⊗_R Γ(M, -) ⟶ Γ(g^* 
 
 * `AlgebraicGeometry.Scheme.Hom.span_singleton_pullbackSections_eq_top`: over affine opens, the
   pullback of a generator of the sections generates the sections of the pullback.
+* `AlgebraicGeometry.Scheme.Hom.pullbackSections_surjective_of_isClosedImmersion` and
+  `AlgebraicGeometry.Scheme.Hom.ker_pullbackSections_of_isClosedImmersion`: along a closed
+  immersion with ideal sheaf `I`, pulling back sections over an affine open `U` is surjective with
+  kernel `I(U) · Γ(M, U)`.
 * `AlgebraicGeometry.Scheme.Hom.pullbackSections_injective`: over affine opens with faithfully
   flat coordinate-ring map, pulling back sections is injective;
   `AlgebraicGeometry.Scheme.Hom.pullbackSections_injective_of_field` treats any nonempty
@@ -235,6 +241,45 @@ theorem _root_.AlgebraicGeometry.Scheme.Hom.span_singleton_pullbackSections_eq_t
     (congrArg (b • ·) (g.pullbackSectionsEquiv_one_tmul M hU hV m₀))).symm⟩
 end AlgebraicGeometry.Scheme.Modules
 namespace AlgebraicGeometry.Scheme.Hom
+
+/-- Over an affine open `U`, every section of `i^* M` over `i⁻¹ U`, for a closed immersion `i`, is
+the pullback of a section of `M` over `U`: it is `1 ⊗ s` in `Γ(Z, i⁻¹ U) ⊗ Γ(M, U)`, and
+`Γ(X, U) → Γ(Z, i⁻¹ U)` is surjective. -/
+theorem pullbackSections_surjective_of_isClosedImmersion {X Z : Scheme.{u}}
+    (i : Z ⟶ X) [IsClosedImmersion i] (M : X.Modules) [M.IsQuasicoherent] {U : X.Opens}
+    (hU : IsAffineOpen U) : Function.Surjective (i.pullbackSections M U) := by
+  have hV := hU.preimage i
+  let := (i.app U).hom.toAlgebra
+  let e := i.pullbackSectionsEquiv M hU hV
+  have key : e.symm ∘ i.pullbackSections M U =
+      TensorProduct.mk Γ(X, U) Γ(Z, i ⁻¹ᵁ U) Γ(M, U) 1 :=
+    funext fun s ↦ i.pullbackSectionsEquiv_symm_pullbackSections M hU hV s
+  have hs : Function.Surjective (e.symm ∘ i.pullbackSections M U) :=
+    key ▸ TensorProduct.mk_surjective Γ(X, U) Γ(M, U) Γ(Z, i ⁻¹ᵁ U) (i.app_surjective U hU)
+  intro y
+  obtain ⟨s, hs⟩ := hs (e.symm y)
+  exact ⟨s, e.symm.injective hs⟩
+
+/-- Along a closed immersion `i` with ideal sheaf `I`, a section of a quasi-coherent `M` over an
+affine open `U` pulls back to zero on `i⁻¹ U` exactly when it lies in `I(U) · Γ(M, U)`: the
+sections of `i^* M` over `i⁻¹ U` are `Γ(Z, i⁻¹ U) ⊗ Γ(M, U)`, and `Γ(Z, i⁻¹ U) = Γ(X, U) ⧸ I(U)`. -/
+theorem ker_pullbackSections_of_isClosedImmersion {X Z : Scheme.{u}}
+    (i : Z ⟶ X) [IsClosedImmersion i] (M : X.Modules) [M.IsQuasicoherent] (U : X.affineOpens) :
+    LinearMap.ker (i.pullbackSections M U) = i.ker.ideal U • ⊤ := by
+  have hU : IsAffineOpen U.val := U.property
+  have hV := hU.preimage i
+  let := (i.app U).hom.toAlgebra
+  let e := i.pullbackSectionsEquiv M hU hV
+  have key : e.symm ∘ i.pullbackSections M U =
+      TensorProduct.mk Γ(X, U) Γ(Z, i ⁻¹ᵁ U) Γ(M, U) 1 :=
+    funext fun s ↦ i.pullbackSectionsEquiv_symm_pullbackSections M hU hV s
+  -- `x ↦ 1 ⊗ x` has kernel `I(U) · Γ(M, U)`, as `Γ(X, U) → Γ(Z, i⁻¹ U)` is onto with
+  -- kernel `I(U)`.
+  have h := TensorProduct.ker_mk_one_of_surjective (M := Γ(M, U)) (i.app_surjective U hU)
+  rw [RingHom.algebraMap_toAlgebra, ← i.ker_apply U] at h
+  ext s
+  rw [← h, LinearMap.mem_ker, LinearMap.mem_ker, ← congrFun key s]
+  exact e.symm.map_eq_zero_iff.symm
 
 /-- Over affine opens, a morphism out of a pulled-back module is bijective on sections if
 it sends the pullback of the source basis section to the target basis section. -/

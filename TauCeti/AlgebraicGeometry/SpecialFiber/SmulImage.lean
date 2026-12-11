@@ -22,10 +22,11 @@ special fibre: `rM ≅ i_* i^* M`, by `AlgebraicGeometry.Scheme.Modules.smulImag
 `AlgebraicGeometry.Scheme.Modules.torsionBy_le_ker_specialFiberι_ideal_smul_top`. This file proves
 these two hypotheses.
 
-Over an Artinian local ring, such elements `r` span the last nonzero power of `𝔪`. For a line bundle
-`L` on `X`, the obstruction to lifting a trivialization of `L/rL` to `L` lies in `H¹(X, rL)`, which
-is therefore the first cohomology of `L` restricted to the special fibre. This is the cohomological
-input of the infinitesimal step of the theorem of the cube.
+Over an Artinian local ring, every element of the last nonzero power of `𝔪` is annihilated by `𝔪`,
+so every nonzero such element is a valid `r`. For a line bundle `L` on `X`, the obstruction to
+lifting a trivialization of `L/rL` to `L` lies in `H¹(X, rL)`, which is therefore the first
+cohomology of `L` restricted to the special fibre. This is the cohomological input of the
+infinitesimal step of the theorem of the cube.
 
 ## Main results
 

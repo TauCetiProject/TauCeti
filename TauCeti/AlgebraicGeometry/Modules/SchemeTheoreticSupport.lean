@@ -9,7 +9,6 @@ public import Mathlib.AlgebraicGeometry.Morphisms.ClosedImmersion
 public import Mathlib.AlgebraicGeometry.Morphisms.QuasiFinite
 public import TauCeti.AlgebraicGeometry.Modules.Annihilator
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.Basic
-public import TauCeti.AlgebraicGeometry.Modules.Pullback.Sections
 public import TauCeti.AlgebraicGeometry.Modules.Stalk
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 import TauCeti.AlgebraicGeometry.IdealSheaf.Affine
@@ -61,9 +60,6 @@ every pushforward `f_* G`.
 * `Scheme.Modules.finite_setOf_nontrivial_stalk_of_subsingleton_stalk_genericPoint`:
   on a Noetherian irreducible scheme of dimension at most one, a quasi-coherent module of finite
   type whose stalk at the generic point vanishes has finite support.
-* `AlgebraicGeometry.Scheme.Hom.pullbackSections_surjective_of_isClosedImmersion`: along a closed
-  immersion, sections of a pulled-back quasi-coherent module over the preimage of an affine open
-  are pullbacks of sections.
 * `AlgebraicGeometry.Scheme.Modules.isIso_unit_app_of_ker_ideal_le_annihilator`: if the ideal
   sheaf of a closed immersion `i` annihilates the sections of a quasi-coherent `M`, then
   `M ⟶ i_* i^* M` is an isomorphism.
@@ -198,24 +194,6 @@ theorem ker_le_annihilator_of_iso_pushforward {M : X.Modules} [M.IsQuasicoherent
   IdealSheafData.le_def.mpr fun U ↦ by
     rw [annihilator_ideal, (sectionsLinearEquiv e U).annihilator_eq]
     exact f.ker_ideal_le_annihilator_pushforward G U
-
-/-- Over an affine open `U`, every section of `i^* M` over `i⁻¹ U`, for a closed immersion `i`, is
-the pullback of a section of `M` over `U`: it is `1 ⊗ s` in `Γ(Z, i⁻¹ U) ⊗ Γ(M, U)`, and
-`Γ(X, U) → Γ(Z, i⁻¹ U)` is surjective. -/
-theorem _root_.AlgebraicGeometry.Scheme.Hom.pullbackSections_surjective_of_isClosedImmersion
-    (i : Z ⟶ X) [IsClosedImmersion i] (M : X.Modules) [M.IsQuasicoherent] {U : X.Opens}
-    (hU : IsAffineOpen U) : Function.Surjective (i.pullbackSections M U) := by
-  have hV := hU.preimage i
-  let := (i.app U).hom.toAlgebra
-  let e := i.pullbackSectionsEquiv M hU hV
-  have key : e.symm ∘ i.pullbackSections M U =
-      TensorProduct.mk Γ(X, U) Γ(Z, i ⁻¹ᵁ U) Γ(M, U) 1 :=
-    funext fun s ↦ i.pullbackSectionsEquiv_symm_pullbackSections M hU hV s
-  have hs : Function.Surjective (e.symm ∘ i.pullbackSections M U) :=
-    key ▸ TensorProduct.mk_surjective Γ(X, U) Γ(M, U) Γ(Z, i ⁻¹ᵁ U) (i.app_surjective U hU)
-  intro y
-  obtain ⟨s, hs⟩ := hs (e.symm y)
-  exact ⟨s, e.symm.injective hs⟩
 
 /-- **Modules annihilated by the ideal of a closed immersion.** If the ideal sheaf of a closed
 immersion `i : Z ⟶ X` annihilates the sections of a quasi-coherent `M` over every affine open,
