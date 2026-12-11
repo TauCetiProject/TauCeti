@@ -88,9 +88,9 @@ theorem span_X_pow_sup_span_aeval_radical_minpoly [DecidableEq k] {n : ℕ} (hn 
           (radical (minpoly k
             (Ideal.Quotient.mk (Ideal.span {(X () ^ n : MvPolynomial Unit k)}) (X i))))) =
       Ideal.span {X ()} := by
-  rw [Set.range_unique, PUnit.default_eq_unit, minpoly_mk_X_span_X_pow hn, radical_pow _ hn,
-    Polynomial.radical_eq_self_iff.mpr ⟨Polynomial.monic_X, Polynomial.irreducible_X.squarefree⟩,
-    Polynomial.aeval_X, sup_eq_right, Ideal.span_singleton_le_span_singleton]
+  rw [Set.range_unique, PUnit.default_eq_unit, minpoly_mk_X_span_X_pow hn,
+    Polynomial.radical_X_pow hn, Polynomial.aeval_X, sup_eq_right,
+    Ideal.span_singleton_le_span_singleton]
   exact dvd_pow_self _ hn
 
 /-- The radical of `(x ^ n)`, `n ≠ 0`, is `(x)`. -/
@@ -105,7 +105,8 @@ theorem radical_span_X_pow {n : ℕ} (hn : n ≠ 0) :
   simp [hn]
 
 /-- In characteristic `p`, the derivative of `T ^ p` vanishes, so the squarefree part
-`T ^ p / gcd(T ^ p, (T ^ p)′)`, with the monic gcd, is `1`, while the radical of `T ^ p` is `T`. -/
+`T ^ p / gcd(T ^ p, (T ^ p)′)`, with the monic gcd, is `1`, while for `p ≠ 0` the radical of
+`T ^ p` is `T`. -/
 theorem X_pow_div_normalize_gcd_derivative (p : ℕ) [CharP k p] [DecidableEq k] :
     (Polynomial.X ^ p : Polynomial k) / normalize (EuclideanDomain.gcd (Polynomial.X ^ p)
       (Polynomial.derivative (Polynomial.X ^ p))) = 1 := by
@@ -183,8 +184,8 @@ theorem span_X_zero_sq_X_one_sup_span_aeval_radical_minpoly [DecidableEq k] :
           (radical (minpoly k (Ideal.Quotient.mk
             (Ideal.span {X 0 ^ 2, X 1} : Ideal (MvPolynomial (Fin 2) k)) (X i))))) =
       Ideal.span {X 0, X 1} := by
-  have hX : radical (Polynomial.X : Polynomial k) = Polynomial.X :=
-    Polynomial.radical_eq_self_iff.mpr ⟨Polynomial.monic_X, Polynomial.irreducible_X.squarefree⟩
+  have hX : radical (Polynomial.X : Polynomial k) = Polynomial.X := by
+    simpa using Polynomial.radical_X_pow (k := k) one_ne_zero
   have hrange : (Set.range fun i ↦ Polynomial.aeval (X i : MvPolynomial (Fin 2) k)
       (radical (minpoly k (Ideal.Quotient.mk
         (Ideal.span {X 0 ^ 2, X 1} : Ideal (MvPolynomial (Fin 2) k)) (X i))))) = {X 0, X 1} := by
@@ -192,7 +193,7 @@ theorem span_X_zero_sq_X_one_sup_span_aeval_radical_minpoly [DecidableEq k] :
     congr 1
     ext i
     fin_cases i
-    · simp [minpoly_mk_X_zero_span_X_zero_sq_X_one, radical_pow _ two_ne_zero, hX]
+    · simp [minpoly_mk_X_zero_span_X_zero_sq_X_one]
     · simp [minpoly_mk_X_one_span_X_zero_sq_X_one, hX]
   rw [hrange, sup_eq_right, Ideal.span_le, Set.insert_subset_iff, Set.singleton_subset_iff]
   exact ⟨Ideal.pow_mem_of_mem _ (Ideal.subset_span (Set.mem_insert _ _)) 2 two_pos,
@@ -276,8 +277,7 @@ theorem span_sq_sup_span_aeval_radical_minpoly [DecidableEq k] :
         (X 0 - C (c 0)) * (X 1 - C (c 1)), (X 1 - C (c 1)) ^ 2} :
           Ideal (MvPolynomial (Fin 2) k)) (X i))))) = fun i ↦ X i - C (c i) := by
     ext1 i
-    rw [minpoly_mk_X_span_sq, radical_pow _ two_ne_zero, Polynomial.radical_eq_self_iff.mpr
-      ⟨Polynomial.monic_X_sub_C _, (Polynomial.irreducible_X_sub_C _).squarefree⟩]
+    rw [minpoly_mk_X_span_sq, Polynomial.radical_X_sub_C_pow _ two_ne_zero]
     simp
   rw [hfun, sup_eq_right, Ideal.span_le, Set.insert_subset_iff, Set.insert_subset_iff,
     Set.singleton_subset_iff]
@@ -309,6 +309,13 @@ section Eliminant
 
 open Polynomial
 
+/-- Sturmfels's eliminant `x⁸ + (6/25) x⁶ + (17/625) x⁴ + (8/15625) x²` is `x` times
+`x⁷ + (6/25) x⁵ + (17/625) x³ + (8/15625) x`. -/
+private theorem eliminant_eq_X_mul :
+    (X ^ 8 + C (6 / 25) * X ^ 6 + C (17 / 625) * X ^ 4 + C (8 / 15625) * X ^ 2 : k[X]) =
+      X * (X ^ 7 + C (6 / 25) * X ^ 5 + C (17 / 625) * X ^ 3 + C (8 / 15625) * X) := by
+  ring
+
 variable [CharZero k]
 
 /-- `x⁷ + (6/25) x⁵ + (17/625) x³ + (8/15625) x` is separable in characteristic `0`, by an explicit
@@ -318,7 +325,11 @@ private theorem separable_eliminant_div_X :
   ⟨C (-61640625 / 128) * X + C (-986328125 / 128) * X ^ 3 + C (-3076171875 / 64) * X ^ 5,
     C (15625 / 8) + C (21796875 / 128) * X ^ 2 + C (201171875 / 128) * X ^ 4 +
       C (439453125 / 64) * X ^ 6,
-    Polynomial.funext fun x ↦ by simp; ring⟩
+    Polynomial.funext fun x ↦ by
+      simp only [derivative_X_pow_succ, Nat.cast_ofNat, map_add, map_one,
+        derivative_mul, derivative_C, zero_mul, zero_add, derivative_X, mul_one, eval_add, eval_mul,
+        eval_C, eval_X, eval_pow, eval_one]
+      ring⟩
 
 /-- **Sturmfels's eliminant: its radical.** The radical of
 `x⁸ + (6/25) x⁶ + (17/625) x⁴ + (8/15625) x²` is `x⁷ + (6/25) x⁵ + (17/625) x³ + (8/15625) x`. -/
@@ -327,9 +338,7 @@ theorem radical_eliminant [DecidableEq k] :
       X ^ 7 + C (6 / 25) * X ^ 5 + C (17 / 625) * X ^ 3 + C (8 / 15625) * X := by
   have hdvd : (X : k[X]) ∣ X ^ 7 + C (6 / 25) * X ^ 5 + C (17 / 625) * X ^ 3 + C (8 / 15625) * X :=
     ⟨X ^ 6 + C (6 / 25) * X ^ 4 + C (17 / 625) * X ^ 2 + C (8 / 15625), by ring⟩
-  have hmul : (X ^ 8 + C (6 / 25) * X ^ 6 + C (17 / 625) * X ^ 4 + C (8 / 15625) * X ^ 2 : k[X]) =
-      X * (X ^ 7 + C (6 / 25) * X ^ 5 + C (17 / 625) * X ^ 3 + C (8 / 15625) * X) := by ring
-  rw [hmul, radical_mul_of_dvd hdvd, Polynomial.radical_eq_self_iff]
+  rw [eliminant_eq_X_mul, radical_mul_of_dvd hdvd, Polynomial.radical_eq_self_iff]
   exact ⟨by monicity!, separable_eliminant_div_X.squarefree⟩
 
 /-- **Sturmfels's eliminant: its squarefree part.** For
@@ -350,16 +359,20 @@ theorem eliminant_div_normalize_gcd_derivative [DecidableEq k] :
     · have hX : X = (C (-7109375 / 16) * X + C (-208984375 / 32) * X ^ 3 +
           C (-634765625 / 16) * X ^ 5) * p + (C (15625 / 16) + C (7578125 / 64) * X ^ 2 +
           C (142578125 / 128) * X ^ 4 + C (634765625 / 128) * X ^ 6) * derivative p :=
-        Polynomial.funext fun x ↦ by simp [p]; ring
+        Polynomial.funext fun x ↦ by
+          simp only [eval_X, derivative_X_pow_succ, Nat.cast_ofNat, map_add,
+            map_one, derivative_mul, derivative_C, zero_mul, zero_add, Nat.cast_one, pow_one,
+            eval_add, eval_mul, eval_C, eval_pow, eval_one, p]
+          ring
       exact hX ▸ dvd_add (dvd_mul_of_dvd_right (EuclideanDomain.gcd_dvd_left _ _) _)
         (dvd_mul_of_dvd_right (EuclideanDomain.gcd_dvd_right _ _) _)
-    · refine EuclideanDomain.dvd_gcd ⟨X ^ 7 + C (6 / 25) * X ^ 5 + C (17 / 625) * X ^ 3 +
-        C (8 / 15625) * X, by ring⟩ ⟨8 * X ^ 6 + C (36 / 25) * X ^ 4 + C (68 / 625) * X ^ 2 +
-        C (16 / 15625), Polynomial.funext fun x ↦ ?_⟩
-      simp [p]
+    · refine EuclideanDomain.dvd_gcd ⟨_, eliminant_eq_X_mul⟩ ⟨8 * X ^ 6 + C (36 / 25) * X ^ 4 +
+        C (68 / 625) * X ^ 2 + C (16 / 15625), Polynomial.funext fun x ↦ ?_⟩
+      simp only [derivative_X_pow_succ, Nat.cast_ofNat, map_add, map_one,
+        derivative_mul, derivative_C, zero_mul, zero_add, Nat.cast_one, pow_one, eval_add, eval_mul,
+        eval_C, eval_one, eval_pow, eval_X, eval_ofNat, p]
       ring
-  rw [hgcd, show p = X * (X ^ 7 + C (6 / 25) * X ^ 5 + C (17 / 625) * X ^ 3 + C (8 / 15625) * X)
-    by ring]
+  rw [hgcd, show p = _ from eliminant_eq_X_mul]
   exact mul_div_cancel_left₀ _ X_ne_zero
 
 end Eliminant

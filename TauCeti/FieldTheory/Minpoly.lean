@@ -9,7 +9,7 @@ public import Mathlib.FieldTheory.Minpoly.Field
 import Mathlib.Algebra.Polynomial.Degree.IsMonicOfDegree
 
 /-!
-# Minimal polynomials of pure elements, quadratic elements and non-zero-divisors
+# Minimal polynomials of pure elements, nilpotent translates, quadratics and non-zero-divisors
 
 This file collects reusable facts about minimal polynomials of elements with a power in the base
 field, of elements differing from a base field element by a nilpotent, of quadratic elements, and

@@ -33,7 +33,9 @@ occurring once; for `f = 0`, `radical 0 = 1`.
 
 Over a field `k`, the prime factors in `radical f` are normalized, that is monic, so `radical f` is
 monic (`Polynomial.monic_radical`), and a polynomial is its own radical exactly when it is monic
-and squarefree (`Polynomial.radical_eq_self_iff`).
+and squarefree (`Polynomial.radical_eq_self_iff`). In particular the radical of a positive power of
+`X - C a` is `X - C a` (`Polynomial.radical_X_sub_C_pow`, and `Polynomial.radical_X_pow` for
+`a = 0`).
 -/
 
 public section
@@ -86,6 +88,7 @@ variable {k : Type*} [Field k] [DecidableEq k]
 
 /-- The radical of a polynomial over a field is monic: it is a product of normalized, hence monic,
 prime factors. -/
+@[simp]
 theorem monic_radical (f : k[X]) : (radical f).Monic :=
   monic_prod_of_monic _ _ fun q hq ↦ by
     have hq' := mem_primeFactors.mp hq
@@ -96,6 +99,16 @@ theorem monic_radical (f : k[X]) : (radical f).Monic :=
 theorem radical_eq_self_iff {f : k[X]} : radical f = f ↔ f.Monic ∧ Squarefree f := by
   refine ⟨fun h ↦ h ▸ ⟨monic_radical f, squarefree_radical⟩, fun ⟨hm, hf⟩ ↦ ?_⟩
   exact eq_of_monic_of_associated (monic_radical f) hm (radical_associated hf.isRadical hm.ne_zero)
+
+/-- Over a field, the radical of a positive power of `X - C a` is `X - C a`. -/
+@[simp]
+theorem radical_X_sub_C_pow (a : k) {n : ℕ} (hn : n ≠ 0) : radical ((X - C a) ^ n) = X - C a := by
+  rw [radical_pow_of_prime (prime_X_sub_C a) hn, (monic_X_sub_C a).normalize_eq_self]
+
+/-- Over a field, the radical of a positive power of `X` is `X`. -/
+@[simp]
+theorem radical_X_pow {n : ℕ} (hn : n ≠ 0) : radical (X ^ n : k[X]) = X := by
+  simpa using radical_X_sub_C_pow (0 : k) hn
 
 end Field
 
