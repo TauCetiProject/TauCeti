@@ -1,0 +1,461 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Analysis.CStarAlgebra.Matrix
+public import Mathlib.Data.Matrix.PEquiv
+public import TauCeti.Analysis.PDE.Ellipticity.SymmetricPart
+import Mathlib.Algebra.Order.Star.Real
+import Mathlib.LinearAlgebra.Matrix.Permutation
+import TauCeti.Analysis.Matrix.ConditionNumber
+import TauCeti.Data.Matrix.DotProduct
+
+/-!
+# The Legendre and Legendre–Hadamard conditions
+
+A coefficient tensor of a second-order system for `N` unknown functions of `d` variables is a
+matrix `A : Matrix (κ × ι) (κ × ι) R`, with `A (i, α) (j, β) = A^{αβ}_{ij}`, acting on matrices
+`ξ : κ × ι → R`. It satisfies the **Legendre condition** with constant `λ` when
+`λ (ξ ⬝ᵥ ξ) ≤ ξ ⬝ᵥ (A *ᵥ ξ)` for every `ξ`, and the **Legendre–Hadamard condition** with
+constant `λ` when the same inequality holds for the rank-one matrices `ζ ⊗ η = (ζ_i η_α)`, written
+`λ (∑ i, ζ i ^ 2) (∑ α, η α ^ 2) ≤ (ζ ⊗ η) ⬝ᵥ (A *ᵥ (ζ ⊗ η))`. Both conditions are written inline.
+The **symbol** of `A` at `η` is the `N × N` matrix
+`A(η)_{ij} = ∑_{α, β} A^{αβ}_{ij} η_α η_β` (`TauCeti.PDE.systemSymbol`).
+
+## Main results
+
+* `TauCeti.PDE.dotProduct_systemSymbol_mulVec`: `ζ ⬝ᵥ A(η) ζ = (ζ ⊗ η) ⬝ᵥ A (ζ ⊗ η)`, and
+  `TauCeti.PDE.systemSymbol_transpose`: the symbol of `Aᵀ` is the transpose of the symbol.
+* `TauCeti.PDE.legendreHadamard_of_legendre`: the Legendre condition implies the
+  Legendre–Hadamard condition with the same constant; conversely when every matrix has rank at
+  most one (`TauCeti.PDE.legendre_of_legendreHadamard_of_forall_exists_eq`), so that the two
+  coincide for one unknown (`TauCeti.PDE.legendre_iff_legendreHadamard_of_subsingleton_left`) and
+  for one variable (`TauCeti.PDE.legendre_iff_legendreHadamard_of_subsingleton_right`).
+* `TauCeti.PDE.legendreHadamard_iff_systemSymbol`: the Legendre–Hadamard condition says that
+  `ζ ⬝ᵥ A(η) ζ ≥ λ |ζ|² |η|²`. For `λ > 0` the symbol is then invertible at `η ≠ 0`
+  (`TauCeti.PDE.isUnit_det_systemSymbol`), and `‖A(η)⁻¹‖ ≤ (λ |η|²)⁻¹` in the Euclidean operator
+  norm (`TauCeti.PDE.l2_opNorm_inv_systemSymbol_le`), for every `η`.
+* `TauCeti.PDE.legendre_iff_of_coefficientSymmetricPart_eq` and
+  `TauCeti.PDE.legendreHadamard_iff_of_coefficientSymmetricPart_eq`: both conditions depend only
+  on the symmetric part `(A + Aᵀ) / 2` of `A`.
+* `TauCeti.PDE.isotropicTensor`: the isotropic tensor `C ξ = λ (tr ξ) I + μ (ξ + ξᵀ)` with Lamé
+  constants `λ`, `μ`, whose quadratic form is `λ (tr ξ)² + μ ∑ ξ_{iα} (ξ_{iα} + ξ_{αi})`
+  (`TauCeti.PDE.dotProduct_isotropicTensor_mulVec`), which is `λ (tr ξ)² + 2μ |(ξ + ξᵀ)/2|²`.
+  On rank-one matrices it is `(λ + μ)(ζ ⬝ᵥ η)² + μ |ζ|² |η|²`, and its symbol is
+  `μ |η|² I + (λ + μ) η ηᵀ` (`TauCeti.PDE.systemSymbol_isotropicTensor`).
+* `TauCeti.PDE.isotropicTensor_legendreHadamard_iff`: in dimension `d ≥ 2` the isotropic tensor
+  satisfies the Legendre–Hadamard condition with constant `c` exactly when
+  `c ≤ min μ (λ + 2μ)`, so with a positive constant exactly when `μ > 0` and `λ + 2μ > 0`
+  (`TauCeti.PDE.isotropicTensor_exists_pos_legendreHadamard_iff`), while it satisfies the Legendre
+  condition with no positive constant (`TauCeti.PDE.isotropicTensor_legendre_nonpos`), since its
+  quadratic form vanishes on antisymmetric matrices. In dimension one both conditions say
+  `c ≤ λ + 2μ` (`TauCeti.PDE.isotropicTensor_legendreHadamard_iff_of_unique`,
+  `TauCeti.PDE.isotropicTensor_legendre_iff_of_unique`).
+
+## References
+
+* M. Giaquinta and L. Martinazzi, *An Introduction to the Regularity Theory for Elliptic Systems,
+  Harmonic Maps and Minimal Graphs*, 2nd ed., Edizioni della Normale, 2012, Chapter 3.
+-/
+
+public section
+
+noncomputable section
+
+open Matrix
+open scoped Matrix.Norms.L2Operator
+
+namespace TauCeti.PDE
+
+variable {R κ ι : Type*} [Fintype ι]
+
+/-! ### The symbol of a coefficient tensor -/
+
+section Symbol
+
+variable [CommSemiring R]
+
+/-- The symbol `A(η)_{ij} = ∑_{α, β} A^{αβ}_{ij} η_α η_β` of a coefficient tensor
+`A : Matrix (κ × ι) (κ × ι) R` at the covector `η`. -/
+def systemSymbol (A : Matrix (κ × ι) (κ × ι) R) (η : ι → R) : Matrix κ κ R :=
+  Matrix.of fun i j => ∑ α, ∑ β, A (i, α) (j, β) * η α * η β
+
+/-- The entries of the symbol. -/
+@[simp]
+theorem systemSymbol_apply (A : Matrix (κ × ι) (κ × ι) R) (η : ι → R) (i j : κ) :
+    systemSymbol A η i j = ∑ α, ∑ β, A (i, α) (j, β) * η α * η β :=
+  (rfl)
+
+/-- The symbol at `η = 0` vanishes. -/
+@[simp]
+theorem systemSymbol_zero_right (A : Matrix (κ × ι) (κ × ι) R) : systemSymbol A 0 = 0 := by
+  ext i j
+  simp
+
+/-- The symbol of the transposed tensor is the transpose of the symbol. -/
+theorem systemSymbol_transpose (A : Matrix (κ × ι) (κ × ι) R) (η : ι → R) :
+    systemSymbol Aᵀ η = (systemSymbol A η)ᵀ := by
+  ext i j
+  simp only [systemSymbol_apply, transpose_apply]
+  rw [Finset.sum_comm]
+  exact Finset.sum_congr rfl fun _ _ => Finset.sum_congr rfl fun _ _ => mul_right_comm _ _ _
+
+variable [Fintype κ]
+
+/-- The entries of the symbol are values of the bilinear form of the tensor at rank-one
+matrices: `A(η)_{ij} = (e_i ⊗ η) ⬝ᵥ A (e_j ⊗ η)`. -/
+theorem systemSymbol_apply_eq_dotProduct [DecidableEq κ] (A : Matrix (κ × ι) (κ × ι) R)
+    (η : ι → R) (i j : κ) :
+    systemSymbol A η i j = (fun q : κ × ι => (Pi.single i 1 : κ → R) q.1 * η q.2) ⬝ᵥ
+      (A *ᵥ fun q : κ × ι => (Pi.single j 1 : κ → R) q.1 * η q.2) := by
+  simp only [systemSymbol_apply, dotProduct, mulVec, Fintype.sum_prod_type, Pi.single_apply,
+    ite_mul, one_mul, zero_mul, Finset.mul_sum, mul_ite, mul_zero, Finset.sum_ite_irrel,
+    Finset.sum_const_zero, Finset.sum_ite_eq', Finset.mem_univ, ite_true]
+  exact Finset.sum_congr rfl fun _ _ => Finset.sum_congr rfl fun _ _ => by ring
+
+/-- The quadratic form of the symbol at `ζ` is the quadratic form of the tensor at the rank-one
+matrix `ζ ⊗ η`: `ζ ⬝ᵥ A(η) ζ = (ζ ⊗ η) ⬝ᵥ A (ζ ⊗ η)`. -/
+theorem dotProduct_systemSymbol_mulVec (A : Matrix (κ × ι) (κ × ι) R) (ζ : κ → R)
+    (η : ι → R) :
+    ζ ⬝ᵥ (systemSymbol A η *ᵥ ζ) =
+      (fun q : κ × ι => ζ q.1 * η q.2) ⬝ᵥ (A *ᵥ fun q : κ × ι => ζ q.1 * η q.2) := by
+  simp only [dotProduct, mulVec, systemSymbol_apply, Fintype.sum_prod_type, Finset.mul_sum,
+    Finset.sum_mul]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun α _ => Finset.sum_congr rfl fun j _ =>
+    Finset.sum_congr rfl fun β _ => ?_
+  ring
+
+end Symbol
+
+/-! ### The two conditions -/
+
+section Conditions
+
+variable [Fintype κ] [CommSemiring R]
+
+/-- The squared length of a rank-one matrix is the product of the squared lengths of its
+factors. -/
+private theorem rankOne_dotProduct_self (ζ : κ → R) (η : ι → R) :
+    (fun q : κ × ι => ζ q.1 * η q.2) ⬝ᵥ (fun q : κ × ι => ζ q.1 * η q.2) =
+      (∑ i, ζ i ^ 2) * ∑ α, η α ^ 2 := by
+  rw [mul_dotProduct_mul]
+  simp only [dotProduct, sq]
+
+variable [LE R]
+
+/-- The Legendre condition with constant `λ` implies the Legendre–Hadamard condition with the
+same constant, since `|ζ ⊗ η|² = |ζ|² |η|²`. -/
+theorem legendreHadamard_of_legendre {A : Matrix (κ × ι) (κ × ι) R} {lam : R}
+    (hA : ∀ ξ : κ × ι → R, lam * (ξ ⬝ᵥ ξ) ≤ ξ ⬝ᵥ (A *ᵥ ξ)) (ζ : κ → R) (η : ι → R) :
+    lam * (∑ i, ζ i ^ 2) * (∑ α, η α ^ 2) ≤
+      (fun q : κ × ι => ζ q.1 * η q.2) ⬝ᵥ (A *ᵥ fun q : κ × ι => ζ q.1 * η q.2) := by
+  simpa only [rankOne_dotProduct_self, mul_assoc] using hA fun q => ζ q.1 * η q.2
+
+/-- If every matrix `ξ : κ × ι → R` has rank at most one, the Legendre–Hadamard condition with
+constant `λ` implies the Legendre condition with the same constant. -/
+theorem legendre_of_legendreHadamard_of_forall_exists_eq {A : Matrix (κ × ι) (κ × ι) R}
+    {lam : R} (hrank : ∀ ξ : κ × ι → R, ∃ (ζ : κ → R) (η : ι → R), ξ = fun q => ζ q.1 * η q.2)
+    (hA : ∀ (ζ : κ → R) (η : ι → R), lam * (∑ i, ζ i ^ 2) * (∑ α, η α ^ 2) ≤
+      (fun q : κ × ι => ζ q.1 * η q.2) ⬝ᵥ (A *ᵥ fun q : κ × ι => ζ q.1 * η q.2))
+    (ξ : κ × ι → R) : lam * (ξ ⬝ᵥ ξ) ≤ ξ ⬝ᵥ (A *ᵥ ξ) := by
+  obtain ⟨ζ, η, rfl⟩ := hrank ξ
+  simpa only [rankOne_dotProduct_self, mul_assoc] using hA ζ η
+
+/-- For a single unknown (`N = 1`, or no unknown at all) the Legendre and Legendre–Hadamard
+conditions coincide, since every `1 × d` matrix has rank at most one. -/
+theorem legendre_iff_legendreHadamard_of_subsingleton_left [Subsingleton κ]
+    {A : Matrix (κ × ι) (κ × ι) R} {lam : R} :
+    (∀ ξ : κ × ι → R, lam * (ξ ⬝ᵥ ξ) ≤ ξ ⬝ᵥ (A *ᵥ ξ)) ↔
+      ∀ (ζ : κ → R) (η : ι → R), lam * (∑ i, ζ i ^ 2) * (∑ α, η α ^ 2) ≤
+        (fun q : κ × ι => ζ q.1 * η q.2) ⬝ᵥ (A *ᵥ fun q : κ × ι => ζ q.1 * η q.2) := by
+  refine ⟨legendreHadamard_of_legendre, legendre_of_legendreHadamard_of_forall_exists_eq ?_⟩
+  intro ξ
+  rcases isEmpty_or_nonempty κ with hκ | ⟨⟨i₀⟩⟩
+  · exact ⟨fun _ => 1, fun _ => 1, funext fun q => isEmptyElim q.1⟩
+  · exact ⟨fun _ => 1, fun α => ξ (i₀, α), funext fun ⟨i, α⟩ => by
+      rw [one_mul, Subsingleton.elim i i₀]⟩
+
+/-- For a single variable (`d = 1`, or no variable at all) the Legendre and Legendre–Hadamard
+conditions coincide, since every `N × 1` matrix has rank at most one. -/
+theorem legendre_iff_legendreHadamard_of_subsingleton_right [Subsingleton ι]
+    {A : Matrix (κ × ι) (κ × ι) R} {lam : R} :
+    (∀ ξ : κ × ι → R, lam * (ξ ⬝ᵥ ξ) ≤ ξ ⬝ᵥ (A *ᵥ ξ)) ↔
+      ∀ (ζ : κ → R) (η : ι → R), lam * (∑ i, ζ i ^ 2) * (∑ α, η α ^ 2) ≤
+        (fun q : κ × ι => ζ q.1 * η q.2) ⬝ᵥ (A *ᵥ fun q : κ × ι => ζ q.1 * η q.2) := by
+  refine ⟨legendreHadamard_of_legendre, legendre_of_legendreHadamard_of_forall_exists_eq ?_⟩
+  intro ξ
+  rcases isEmpty_or_nonempty ι with hι | ⟨⟨α₀⟩⟩
+  · exact ⟨fun _ => 1, fun _ => 1, funext fun q => isEmptyElim q.2⟩
+  · exact ⟨fun i => ξ (i, α₀), fun _ => 1, funext fun ⟨i, α⟩ => by
+      rw [mul_one, Subsingleton.elim α α₀]⟩
+
+/-- The Legendre–Hadamard condition with constant `λ` says that the quadratic form of the
+symbol satisfies `ζ ⬝ᵥ A(η) ζ ≥ λ |ζ|² |η|²`. -/
+theorem legendreHadamard_iff_systemSymbol {A : Matrix (κ × ι) (κ × ι) R} {lam : R} :
+    (∀ (ζ : κ → R) (η : ι → R), lam * (∑ i, ζ i ^ 2) * (∑ α, η α ^ 2) ≤
+        (fun q : κ × ι => ζ q.1 * η q.2) ⬝ᵥ (A *ᵥ fun q : κ × ι => ζ q.1 * η q.2)) ↔
+      ∀ (ζ : κ → R) (η : ι → R),
+        lam * (∑ i, ζ i ^ 2) * (∑ α, η α ^ 2) ≤ ζ ⬝ᵥ (systemSymbol A η *ᵥ ζ) := by
+  simp only [dotProduct_systemSymbol_mulVec]
+
+end Conditions
+
+/-! ### Invertibility of the symbol -/
+
+section Invertibility
+
+variable [Fintype κ] [DecidableEq κ] {A : Matrix (κ × ι) (κ × ι) ℝ} {lam : ℝ}
+
+omit [DecidableEq κ] in
+/-- Under the Legendre–Hadamard condition with constant `λ`, the symbol at `η` satisfies the
+Legendre condition on `ℝ^N` with constant `λ |η|²`. -/
+private theorem le_dotProduct_systemSymbol_mulVec
+    (hA : ∀ (ζ : κ → ℝ) (η : ι → ℝ), lam * (∑ i, ζ i ^ 2) * (∑ α, η α ^ 2) ≤
+      (fun q : κ × ι => ζ q.1 * η q.2) ⬝ᵥ (A *ᵥ fun q : κ × ι => ζ q.1 * η q.2))
+    (η : ι → ℝ) (ζ : κ → ℝ) :
+    lam * (∑ α, η α ^ 2) * (ζ ⬝ᵥ ζ) ≤ ζ ⬝ᵥ (systemSymbol A η *ᵥ ζ) := by
+  have h := legendreHadamard_iff_systemSymbol.1 hA ζ η
+  have hζ : ζ ⬝ᵥ ζ = ∑ i, ζ i ^ 2 := by simp only [dotProduct, sq]
+  rw [hζ]
+  linarith
+
+/-- Under the Legendre–Hadamard condition with constant `λ > 0`, the symbol `A(η)` is invertible
+at every `η ≠ 0`. -/
+theorem isUnit_det_systemSymbol (hlam : 0 < lam)
+    (hA : ∀ (ζ : κ → ℝ) (η : ι → ℝ), lam * (∑ i, ζ i ^ 2) * (∑ α, η α ^ 2) ≤
+      (fun q : κ × ι => ζ q.1 * η q.2) ⬝ᵥ (A *ᵥ fun q : κ × ι => ζ q.1 * η q.2))
+    {η : ι → ℝ} (hη : η ≠ 0) : IsUnit (systemSymbol A η).det := by
+  have hη' : 0 < ∑ α, η α ^ 2 := by
+    simpa only [dotProduct, star_trivial, sq] using dotProduct_self_star_pos_iff.2 hη
+  exact isUnit_det_of_forall_mul_norm_le _ (mul_pos hlam hη')
+    (mul_norm_le_norm_toEuclideanLin_of_le_dotProduct_mulVec
+      (le_dotProduct_systemSymbol_mulVec hA η))
+
+/-- Under the Legendre–Hadamard condition with constant `λ > 0`, the inverse of the symbol has
+Euclidean operator norm `‖A(η)⁻¹‖ ≤ (λ |η|²)⁻¹`. At `η = 0` both sides are `0`. -/
+theorem l2_opNorm_inv_systemSymbol_le (hlam : 0 < lam)
+    (hA : ∀ (ζ : κ → ℝ) (η : ι → ℝ), lam * (∑ i, ζ i ^ 2) * (∑ α, η α ^ 2) ≤
+      (fun q : κ × ι => ζ q.1 * η q.2) ⬝ᵥ (A *ᵥ fun q : κ × ι => ζ q.1 * η q.2))
+    (η : ι → ℝ) : ‖(systemSymbol A η)⁻¹‖ ≤ (lam * ∑ α, η α ^ 2)⁻¹ := by
+  rcases eq_or_ne η 0 with rfl | hη
+  · simp
+  have hη' : 0 < ∑ α, η α ^ 2 := by
+    simpa only [dotProduct, star_trivial, sq] using dotProduct_self_star_pos_iff.2 hη
+  exact l2_opNorm_inv_le_inv_of_forall_mul_norm_le _ (mul_pos hlam hη')
+    (mul_norm_le_norm_toEuclideanLin_of_le_dotProduct_mulVec
+      (le_dotProduct_systemSymbol_mulVec hA η))
+
+end Invertibility
+
+/-! ### Dependence on the symmetric part -/
+
+section SymmetricPart
+
+variable [Fintype κ] {A B : Matrix (κ × ι) (κ × ι) ℝ}
+
+/-- The Legendre condition depends only on the symmetric part `(A + Aᵀ) / 2` of the tensor. -/
+theorem legendre_iff_of_coefficientSymmetricPart_eq
+    (h : coefficientSymmetricPart A = coefficientSymmetricPart B) {lam : ℝ} :
+    (∀ ξ : κ × ι → ℝ, lam * (ξ ⬝ᵥ ξ) ≤ ξ ⬝ᵥ (A *ᵥ ξ)) ↔
+      ∀ ξ : κ × ι → ℝ, lam * (ξ ⬝ᵥ ξ) ≤ ξ ⬝ᵥ (B *ᵥ ξ) := by
+  simp only [← dotProduct_coefficientSymmetricPart_mulVec A,
+    ← dotProduct_coefficientSymmetricPart_mulVec B, h]
+
+/-- The Legendre–Hadamard condition depends only on the symmetric part `(A + Aᵀ) / 2` of the
+tensor. -/
+theorem legendreHadamard_iff_of_coefficientSymmetricPart_eq
+    (h : coefficientSymmetricPart A = coefficientSymmetricPart B) {lam : ℝ} :
+    (∀ (ζ : κ → ℝ) (η : ι → ℝ), lam * (∑ i, ζ i ^ 2) * (∑ α, η α ^ 2) ≤
+        (fun q : κ × ι => ζ q.1 * η q.2) ⬝ᵥ (A *ᵥ fun q : κ × ι => ζ q.1 * η q.2)) ↔
+      ∀ (ζ : κ → ℝ) (η : ι → ℝ), lam * (∑ i, ζ i ^ 2) * (∑ α, η α ^ 2) ≤
+        (fun q : κ × ι => ζ q.1 * η q.2) ⬝ᵥ (B *ᵥ fun q : κ × ι => ζ q.1 * η q.2) := by
+  simp only [← dotProduct_coefficientSymmetricPart_mulVec A,
+    ← dotProduct_coefficientSymmetricPart_mulVec B, h]
+
+end SymmetricPart
+
+/-! ### The isotropic tensor -/
+
+section Isotropic
+
+variable [DecidableEq ι]
+
+section CommSemiring
+
+variable [CommSemiring R]
+
+/-- The isotropic tensor with Lamé constants `λ` and `μ`, acting on `ξ : ι × ι → R` by
+`C ξ = λ (tr ξ) I + μ (ξ + ξᵀ)`: its entries are
+`C^{αβ}_{ij} = λ δ_{iα} δ_{jβ} + μ (δ_{ij} δ_{αβ} + δ_{iβ} δ_{jα})`. -/
+def isotropicTensor (lam mu : R) : Matrix (ι × ι) (ι × ι) R :=
+  lam • vecMulVec (fun q : ι × ι => if q.1 = q.2 then 1 else 0)
+      (fun q : ι × ι => if q.1 = q.2 then 1 else 0) +
+    mu • (1 + Equiv.Perm.permMatrix R (Equiv.prodComm ι ι))
+
+/-- The action `C ξ = λ (tr ξ) I + μ (ξ + ξᵀ)` of the isotropic tensor. -/
+theorem isotropicTensor_mulVec (lam mu : R) (ξ : ι × ι → R) :
+    isotropicTensor lam mu *ᵥ ξ =
+      fun q => (if q.1 = q.2 then lam * ∑ i, ξ (i, i) else 0) + mu * (ξ q + ξ q.swap) := by
+  simp only [isotropicTensor, add_mulVec, smul_mulVec, one_mulVec, vecMulVec_mulVec,
+    PEquiv.toMatrix_toPEquiv_mulVec]
+  ext q
+  simp [dotProduct, Fintype.sum_prod_type, mul_add]
+
+/-- The quadratic form of the isotropic tensor, `λ (tr ξ)² + μ ∑ ξ_{iα} (ξ_{iα} + ξ_{αi})`, which
+is `λ (tr ξ)² + 2μ |(ξ + ξᵀ) / 2|²` when `2` is invertible. -/
+theorem dotProduct_isotropicTensor_mulVec (lam mu : R) (ξ : ι × ι → R) :
+    ξ ⬝ᵥ (isotropicTensor lam mu *ᵥ ξ) =
+      lam * (∑ i, ξ (i, i)) ^ 2 + mu * ∑ q, ξ q * (ξ q + ξ q.swap) := by
+  have h₁ : ∑ q : ι × ι, ξ q * (if q.1 = q.2 then lam * ∑ i, ξ (i, i) else 0) =
+      lam * (∑ i, ξ (i, i)) ^ 2 := by
+    simp only [Fintype.sum_prod_type, mul_ite, mul_zero, Finset.sum_ite_eq, Finset.mem_univ,
+      ite_true, ← Finset.sum_mul]
+    ring
+  have h₂ : ∑ q, ξ q * (mu * (ξ q + ξ q.swap)) = mu * ∑ q, ξ q * (ξ q + ξ q.swap) := by
+    rw [Finset.mul_sum]
+    exact Finset.sum_congr rfl fun _ _ => mul_left_comm _ _ _
+  rw [isotropicTensor_mulVec, ← h₁, ← h₂, ← Finset.sum_add_distrib]
+  simp only [dotProduct, mul_add]
+
+/-- On rank-one matrices the isotropic tensor gives
+`(ζ ⊗ η) ⬝ᵥ C (ζ ⊗ η) = (λ + μ) (ζ ⬝ᵥ η)² + μ |ζ|² |η|²`. -/
+theorem rankOne_dotProduct_isotropicTensor_mulVec (lam mu : R) (ζ η : ι → R) :
+    (fun q : ι × ι => ζ q.1 * η q.2) ⬝ᵥ
+        (isotropicTensor lam mu *ᵥ fun q : ι × ι => ζ q.1 * η q.2) =
+      (lam + mu) * (ζ ⬝ᵥ η) ^ 2 + mu * (∑ i, ζ i ^ 2) * (∑ α, η α ^ 2) := by
+  have htr : ∑ i, ζ i * η i = ζ ⬝ᵥ η := by rw [dotProduct]
+  have hswap : ∑ q : ι × ι, ζ q.1 * η q.2 * (ζ q.2 * η q.1) = (ζ ⬝ᵥ η) ^ 2 := by
+    rw [sq, ← htr, Finset.sum_mul_sum, Fintype.sum_prod_type]
+    exact Finset.sum_congr rfl fun _ _ => Finset.sum_congr rfl fun _ _ => by ring
+  have hself := rankOne_dotProduct_self ζ η
+  rw [dotProduct] at hself
+  rw [dotProduct_isotropicTensor_mulVec]
+  simp only [Prod.fst_swap, Prod.snd_swap, mul_add, Finset.sum_add_distrib, hswap, hself, htr]
+  ring
+
+/-- The symbol of the isotropic tensor is `C(η) = μ |η|² I + (λ + μ) η ηᵀ`. -/
+theorem systemSymbol_isotropicTensor (lam mu : R) (η : ι → R) :
+    systemSymbol (isotropicTensor lam mu) η =
+      (mu * ∑ α, η α ^ 2) • (1 : Matrix ι ι R) + (lam + mu) • vecMulVec η η := by
+  ext i j
+  rw [systemSymbol_apply_eq_dotProduct, isotropicTensor_mulVec]
+  simp only [dotProduct, Fintype.sum_prod_type, Pi.single_apply, ite_mul, one_mul, zero_mul,
+    Finset.sum_ite_eq', Finset.mem_univ, ite_true, Prod.swap_prod_mk]
+  simp only [Finset.sum_ite_irrel, Finset.sum_const_zero, Finset.sum_ite_eq, Finset.mem_univ,
+    ite_true, mul_add, Finset.sum_add_distrib, mul_ite, mul_zero, Finset.sum_ite_eq']
+  have hs : ∑ x, η x * (mu * η x) = mu * ∑ α, η α ^ 2 := by
+    rw [Finset.mul_sum]
+    exact Finset.sum_congr rfl fun _ _ => by ring
+  rw [hs, Matrix.add_apply, Matrix.smul_apply, Matrix.smul_apply, Matrix.one_apply,
+    vecMulVec_apply, smul_eq_mul, smul_eq_mul]
+  split_ifs <;> ring
+
+end CommSemiring
+
+/-- The quadratic form of the isotropic tensor vanishes on the antisymmetric matrices
+`ω - ωᵀ`. -/
+theorem dotProduct_isotropicTensor_mulVec_sub_swap [CommRing R] (lam mu : R)
+    (ω : ι × ι → R) :
+    (fun q => ω q - ω q.swap) ⬝ᵥ (isotropicTensor lam mu *ᵥ fun q => ω q - ω q.swap) = 0 := by
+  simp [dotProduct_isotropicTensor_mulVec]
+
+variable [CommRing R] [LinearOrder R] [IsStrictOrderedRing R] {lam mu c : R}
+
+/-- In dimension `d ≥ 2` the isotropic tensor satisfies the Legendre–Hadamard condition with
+constant `c` exactly when `c ≤ min μ (λ + 2μ)`. -/
+theorem isotropicTensor_legendreHadamard_iff [Nontrivial ι] :
+    (∀ ζ η : ι → R, c * (∑ i, ζ i ^ 2) * (∑ α, η α ^ 2) ≤
+      (fun q : ι × ι => ζ q.1 * η q.2) ⬝ᵥ
+        (isotropicTensor lam mu *ᵥ fun q : ι × ι => ζ q.1 * η q.2)) ↔
+      c ≤ min mu (lam + 2 * mu) := by
+  simp only [rankOne_dotProduct_isotropicTensor_mulVec]
+  constructor
+  · intro h
+    obtain ⟨i, j, hij⟩ := exists_pair_ne ι
+    have h₁ := h (Pi.single i 1) (Pi.single i 1)
+    have h₂ := h (Pi.single i 1) (Pi.single j 1)
+    simp only [single_dotProduct, Pi.single_apply, hij, ite_false, ite_pow, one_pow,
+      zero_pow two_ne_zero, Finset.sum_ite_eq', Finset.mem_univ, ite_true,
+      mul_one, mul_zero, zero_add] at h₁ h₂
+    exact le_min h₂ (by linarith)
+  · intro h ζ η
+    have hcs := dotProduct_sq_le_dotProduct_self_mul_dotProduct_self ζ η
+    have hζ : ζ ⬝ᵥ ζ = ∑ i, ζ i ^ 2 := by simp only [dotProduct, sq]
+    have hη : η ⬝ᵥ η = ∑ α, η α ^ 2 := by simp only [dotProduct, sq]
+    rw [hζ, hη] at hcs
+    have hST : 0 ≤ (∑ i, ζ i ^ 2) * ∑ α, η α ^ 2 :=
+      mul_nonneg (Finset.sum_nonneg fun _ _ => sq_nonneg _)
+        (Finset.sum_nonneg fun _ _ => sq_nonneg _)
+    have h₁ := h.trans (min_le_left _ _)
+    have h₂ := h.trans (min_le_right _ _)
+    rcases le_total 0 (lam + mu) with hlm | hlm
+    · nlinarith [mul_nonneg hlm (sq_nonneg (ζ ⬝ᵥ η)), mul_nonneg (sub_nonneg.2 h₁) hST]
+    · nlinarith [mul_nonneg (neg_nonneg.2 hlm) (sub_nonneg.2 hcs),
+        mul_nonneg (sub_nonneg.2 h₂) hST]
+
+/-- In dimension `d ≥ 2` the isotropic tensor satisfies the Legendre–Hadamard condition with
+some positive constant exactly when `μ > 0` and `λ + 2μ > 0`. -/
+theorem isotropicTensor_exists_pos_legendreHadamard_iff [Nontrivial ι] :
+    (∃ c > 0, ∀ ζ η : ι → R, c * (∑ i, ζ i ^ 2) * (∑ α, η α ^ 2) ≤
+      (fun q : ι × ι => ζ q.1 * η q.2) ⬝ᵥ
+        (isotropicTensor lam mu *ᵥ fun q : ι × ι => ζ q.1 * η q.2)) ↔
+      0 < mu ∧ 0 < lam + 2 * mu := by
+  simp only [isotropicTensor_legendreHadamard_iff]
+  constructor
+  · rintro ⟨c, hc, h⟩
+    exact ⟨hc.trans_le (h.trans (min_le_left _ _)), hc.trans_le (h.trans (min_le_right _ _))⟩
+  · rintro ⟨h₁, h₂⟩
+    exact ⟨min mu (lam + 2 * mu), lt_min h₁ h₂, le_rfl⟩
+
+/-- In dimension `d ≥ 2` the isotropic tensor satisfies the Legendre condition with no positive
+constant: its quadratic form vanishes on the antisymmetric matrices. -/
+theorem isotropicTensor_legendre_nonpos [Nontrivial ι]
+    (h : ∀ ξ : ι × ι → R, c * (ξ ⬝ᵥ ξ) ≤ ξ ⬝ᵥ (isotropicTensor lam mu *ᵥ ξ)) : c ≤ 0 := by
+  obtain ⟨i, j, hij⟩ := exists_pair_ne ι
+  set ω : ι × ι → R := Pi.single (i, j) 1
+  have hξ : (fun q => ω q - ω q.swap) ≠ 0 := by
+    intro h0
+    have := congr_fun h0 (i, j)
+    simp only [ω, Prod.swap_prod_mk, Pi.single_eq_same, Pi.zero_apply] at this
+    rw [Pi.single_eq_of_ne (fun h => hij (Prod.ext_iff.1 h).2), sub_zero] at this
+    exact one_ne_zero this
+  have hpos : 0 < (fun q => ω q - ω q.swap) ⬝ᵥ (fun q => ω q - ω q.swap) :=
+    lt_of_le_of_ne (dotProduct_self_nonneg _) (Ne.symm (dotProduct_self_eq_zero.not.2 hξ))
+  have := h fun q => ω q - ω q.swap
+  rw [dotProduct_isotropicTensor_mulVec_sub_swap] at this
+  exact nonpos_of_mul_nonpos_left this hpos
+
+/-- In dimension one the isotropic tensor satisfies the Legendre–Hadamard condition with
+constant `c` exactly when `c ≤ λ + 2μ`. -/
+theorem isotropicTensor_legendreHadamard_iff_of_unique [Unique ι] :
+    (∀ ζ η : ι → R, c * (∑ i, ζ i ^ 2) * (∑ α, η α ^ 2) ≤
+      (fun q : ι × ι => ζ q.1 * η q.2) ⬝ᵥ
+        (isotropicTensor lam mu *ᵥ fun q : ι × ι => ζ q.1 * η q.2)) ↔
+      c ≤ lam + 2 * mu := by
+  simp only [rankOne_dotProduct_isotropicTensor_mulVec]
+  simp only [dotProduct, Fintype.sum_unique]
+  constructor
+  · intro h
+    have h₁ := h 1 1
+    simp only [Pi.one_apply, one_pow, mul_one] at h₁
+    linarith
+  · intro h ζ η
+    have : 0 ≤ ζ default ^ 2 * η default ^ 2 := by positivity
+    nlinarith
+
+/-- In dimension one the isotropic tensor satisfies the Legendre condition with constant `c`
+exactly when `c ≤ λ + 2μ`. -/
+theorem isotropicTensor_legendre_iff_of_unique [Unique ι] :
+    (∀ ξ : ι × ι → R, c * (ξ ⬝ᵥ ξ) ≤ ξ ⬝ᵥ (isotropicTensor lam mu *ᵥ ξ)) ↔
+      c ≤ lam + 2 * mu := by
+  rw [legendre_iff_legendreHadamard_of_subsingleton_left,
+    isotropicTensor_legendreHadamard_iff_of_unique]
+
+end Isotropic
+
+end TauCeti.PDE
