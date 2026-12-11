@@ -93,8 +93,7 @@ theorem exactAt_supportPairPresheaf_comp_invariantChainsFunctor_obj (n : ℤ)
   suffices hL : ((localChainKPresheaf ((partialVirtualCoefficients ρ k B).obj
       (SingleObj.star _)) Z n).obj K).ExactAt i by
     rw [HomologicalComplex.exactAt_iff_isZero_homology] at hL ⊢
-    exact (IsZero.iff_id_eq_zero _).2
-      (r.retract.symm.trans (by rw [hL.eq_of_src r.r 0, comp_zero]))
+    exact IsZero.of_mono r.i hL
   rw [localChainKPresheaf_obj]
   by_cases hq : ∃ q : ℕ, n - q = i
   · obtain ⟨q, rfl⟩ := hq

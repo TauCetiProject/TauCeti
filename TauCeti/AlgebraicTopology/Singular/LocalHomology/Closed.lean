@@ -24,8 +24,9 @@ which its local homology along compact sets does
 `M ∖ Z` inherits the hypothesis on `M` by excision
 (`TauCeti.isZero_localHomology_of_isOpenEmbedding_of_isCompact`).
 
-Degree `n` is not covered: for `M = ℝ` and `Z = ℤ`, the group `H₁(ℝ, ℝ ∖ ℤ)` is the kernel of
-`H₀(ℝ ∖ ℤ) ⟶ H₀(ℝ)`, the reduced homology of `ℝ ∖ ℤ` in degree `0`, which is not zero.
+In degree `n + 1` the same sequence only identifies `Hₙ₊₁(M, M ∖ Z)` with the kernel of
+`Hₙ(M ∖ Z) ⟶ Hₙ(M)`, on which the hypothesis gives no information, so this method proves vanishing
+only for `k > n + 1`. The bound is not claimed to be sharp.
 
 The closed-set bound is the input for the lower bound of the cohomology of relative chain
 complexes `C(D, D ∖ Z)` along closed, noncompact supports `Z` in a manifold with corners `D`, as

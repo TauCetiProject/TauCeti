@@ -95,18 +95,6 @@ theorem isZero_localHomology_of_isCompact_deformationSpace (hJB : J ⊆ B) {n : 
   exact ⟨U, hU.mem_nhds hpU, fun L hL hLc k hk ↦ isZero_localHomology_of_homeomorph_quadrant N rfl
     hU (hO.preimage e.continuous) ψ hLc hL (hdim.trans_lt hk)⟩
 
-/-- **A deformation space of negative dimension is empty.** If `d + m_B + |I| < 0`, the deformation
-space `D_(I,J,B)` has no points: a point would have a chart onto an open subset of a quadrant of
-dimension `d + m_B + |I ∩ J| ≤ d + m_B + |I|`, a natural number. -/
-theorem isEmpty_deformationSpace_of_neg (hJB : J ⊆ B)
-    (h : d + ∑ α ∈ B, (finrank ℝ (E α) : ℤ) + I.card < 0) :
-    IsEmpty (𝒜.deformationSpace I hJB) := by
-  have hI := Finset.card_le_card (Finset.inter_subset_left (s₁ := I) (s₂ := J))
-  rw [← Core.deformationSpace_inter_left]
-  refine ⟨fun p ↦ ?_⟩
-  obtain ⟨m, hm, -⟩ := 𝒜.exists_homeomorph_deformationSpace Finset.inter_subset_right hJB p
-  lia
-
 /-- **Local homology of deformation spaces along closed sets vanishes two degrees above their
 dimension.** For finite sets of indices `I` and `J ⊆ B` and a closed subset `Z` of the deformation
 space `D_(I,J,B)`, compact or not, the local homology `Hₖ(D_(I,J,B), D_(I,J,B) ∖ Z)` with

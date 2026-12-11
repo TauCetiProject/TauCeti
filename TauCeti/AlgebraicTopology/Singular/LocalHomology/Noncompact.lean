@@ -273,10 +273,10 @@ private lemma isZero_singularHomology_of_forall_singularHomologyπ_compl_eq_zero
     hUK u (hπ hU hK hUK u)
 
 private lemma isZero_singularHomology_of_lt_aux (hn : finrank ℝ E = n) {k : ℕ} (hk : n < k) :
-    IsZero (((singularHomologyFunctor (ModuleCat.{w} Λ) k).obj N).obj (of M)) :=
-  isZero_singularHomology_of_forall_singularHomologyπ_compl_eq_zero N hn hk.le
-    fun _ _ _ hK _ _ ↦
-      (ModuleCat.subsingleton_of_isZero (isZero_localHomology_of_isCompact N hn hK hk)).elim _ 0
+    IsZero (((singularHomologyFunctor (ModuleCat.{w} Λ) k).obj N).obj (of M)) := by
+  have := ChartedSpace.locallyCompactSpace E M
+  exact isZero_singularHomology_of_forall_isCompact_isZero_localHomology N
+    (fun _ hK _ hk ↦ isZero_localHomology_of_isCompact N hn hK hk) hk
 
 private lemma isZero_singularHomology_of_forall_not_isCompact_connectedComponent_aux
     (hn : finrank ℝ E = n) (hnc : ∀ x : M, ¬ IsCompact (connectedComponent x)) {k : ℕ}
