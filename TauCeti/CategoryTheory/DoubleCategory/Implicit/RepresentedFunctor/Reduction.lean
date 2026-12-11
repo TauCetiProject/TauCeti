@@ -72,28 +72,24 @@ private theorem repPseudofunctor_naturality_map₂ {a b : D₁.HorizontalBicateg
       ((F.toStrictDoubleFunctor.mapHorizontalBicategory.toPseudofunctor.comp
         R₂.repPseudofunctor).toPrelaxFunctor.map₂ α) := by
   dsimp only [Pseudofunctor.comp_obj, Pseudofunctor.comp_map, Pseudofunctor.comp_map₂]
-  have hL₁ : R₁.repPseudofunctor.map₂ α = (R₁.repFunctor a.obj b.obj).map α :=
-    InducedCategory.hom_ext
-      ((R₁.repPseudofunctor_map₂_hom α).trans
-        (StrictDoubleCategory.HorizontalRepresentation.repFunctor_map_hom R₁ α).symm)
-  have hL : hF.generatorPseudofunctor.map₂ (R₁.repPseudofunctor.map₂ α) =
-      (F.horizontalGeneratorFunctor a.obj b.obj).map ((R₁.repFunctor a.obj b.obj).map α) :=
-    (hF.generatorPseudofunctor_map₂ (R₁.repPseudofunctor.map₂ α)).trans
-      (congrArg (F.horizontalGeneratorFunctor a.obj b.obj).map hL₁)
-  have hR₁ : F.toStrictDoubleFunctor.mapHorizontalBicategory.map₂ α =
-      (F.toStrictDoubleFunctor.horizontalGlobularFunctor a.obj b.obj).map α :=
-    HorizontalGlobular.hom_ext
-      ((F.toStrictDoubleFunctor.mapHorizontalBicategory_map₂_cell α).trans
-        (F.toStrictDoubleFunctor.horizontalGlobularFunctor_map_cell α).symm)
-  have hR : R₂.repPseudofunctor.map₂
-        (F.toStrictDoubleFunctor.mapHorizontalBicategory.map₂ α) =
-      (R₂.repFunctor (F.obj a.obj) (F.obj b.obj)).map
-        ((F.toStrictDoubleFunctor.horizontalGlobularFunctor a.obj b.obj).map α) :=
-    InducedCategory.hom_ext
-      ((R₂.repPseudofunctor_map₂_hom _).trans
-        ((congrArg (fun β ↦ _ ≫ β ≫ _) hR₁).trans
-          (StrictDoubleCategory.HorizontalRepresentation.repFunctor_map_hom R₂ _).symm))
-  refine (heq_of_eq hL).trans (HEq.trans ?_ (heq_of_eq hR).symm)
+  have hL : HEq (hF.generatorPseudofunctor.map₂ (R₁.repPseudofunctor.map₂ α))
+      ((F.horizontalGeneratorFunctor a.obj b.obj).map ((R₁.repFunctor a.obj b.obj).map α)) :=
+    (heq_of_eq ((hF.generatorPseudofunctor_map₂ _).trans
+      (congrArg (F.horizontalGeneratorFunctor a.obj b.obj).map
+        (R₁.repPseudofunctor.mapFunctor_map a b α).symm))).trans
+      (congr_arg_heq (fun G : _ ⥤ D₁.HorizontalGenerator a.obj b.obj ↦
+        (F.horizontalGeneratorFunctor a.obj b.obj).map (G.map α))
+        (R₁.repPseudofunctor_mapFunctor a b))
+  have hR : HEq (R₂.repPseudofunctor.map₂ (F.toStrictDoubleFunctor.mapHorizontalBicategory.map₂ α))
+      ((R₂.repFunctor (F.obj a.obj) (F.obj b.obj)).map
+        ((F.toStrictDoubleFunctor.horizontalGlobularFunctor a.obj b.obj).map α)) := by
+    rw [← PrelaxFunctor.mapFunctor_map]
+    refine (congr_arg_heq (fun G : _ ⥤ D₂.HorizontalGenerator (F.obj a.obj) (F.obj b.obj) ↦
+      G.map (F.toStrictDoubleFunctor.mapHorizontalBicategory.map₂ α))
+      (R₂.repPseudofunctor_mapFunctor _ _)).trans ?_
+    exact heq_of_eq (congrArg (R₂.repFunctor (F.obj a.obj) (F.obj b.obj)).map
+      (F.toStrictDoubleFunctor.mapHorizontalBicategory_map₂ α))
+  refine hL.trans (HEq.trans ?_ hR.symm)
   have h := (hF.repFunctorComparison a.obj b.obj).hom.naturality α
   simp only [Functor.comp_map, repFunctorComparison_hom_app] at h
   exact (comp_eqToHom_heq _ _).symm.trans ((heq_of_eq h).trans (eqToHom_comp_heq _ _))
@@ -235,8 +231,9 @@ as an equality of complete pseudofunctors. -/
 theorem vertical_repPseudofunctor_naturality (F : RepresentedImplicitDoubleFunctor R₁ R₂) :
     R₁.vertical.repPseudofunctor.comp F.verticalGeneratorPseudofunctor.toPseudofunctor =
       F.toStrictDoubleFunctor.transpose.mapHorizontalBicategory.toPseudofunctor.comp
-        R₂.vertical.repPseudofunctor :=
-  F.vertical.repPseudofunctor_naturality
+        R₂.vertical.repPseudofunctor := by
+  simpa only [ImplicitDoubleFunctor.transpose_toStrictDoubleFunctor] using
+    F.vertical.repPseudofunctor_naturality
 
 end RepresentedImplicitDoubleFunctor
 
