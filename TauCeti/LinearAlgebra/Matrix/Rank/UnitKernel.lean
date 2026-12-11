@@ -36,8 +36,8 @@ open scoped Matrix ComplexOrder
 namespace Matrix
 
 /-- A matrix of rank less than its row count has a unit row in its left kernel. -/
-theorem exists_vecMul_eq_zero_and_dotProduct_star_eq_one_of_rank_lt_card {𝕜 m n : Type*} [RCLike 𝕜]
-    [Fintype m] (A : Matrix m n 𝕜) (hrank : A.rank < Fintype.card m) :
+theorem exists_vecMul_eq_zero_and_dotProduct_self_star_eq_one_of_rank_lt_card
+    {𝕜 m n : Type*} [RCLike 𝕜] [Fintype m] (A : Matrix m n 𝕜) (hrank : A.rank < Fintype.card m) :
     ∃ r : m → 𝕜, r ᵥ* A = 0 ∧ r ⬝ᵥ star r = 1 := by
   classical
   let S := Submodule.span 𝕜 (Set.range A.col)
@@ -61,18 +61,18 @@ theorem exists_vecMul_eq_zero_and_dotProduct_star_eq_one_of_rank_lt_card {𝕜 m
 
 /-- Two matrices admit a common unit left null vector if their horizontal concatenation
 has rank less than its row count. -/
-theorem exists_vecMul_eq_zero_and_vecMul_eq_zero_and_dotProduct_star_eq_one_of_rank_fromCols_lt_card
+theorem exists_vecMul_eq_zero_and_eq_zero_and_dotProduct_self_star_eq_one_of_rank_fromCols_lt_card
     {𝕜 m b a : Type*} [RCLike 𝕜] [Fintype m] (X : Matrix m b 𝕜) (Y : Matrix m a 𝕜)
     (h : (fromCols X Y).rank < Fintype.card m) :
     ∃ r : m → 𝕜, r ᵥ* X = 0 ∧ r ᵥ* Y = 0 ∧ r ⬝ᵥ star r = 1 := by
   obtain ⟨r, hr, hunit⟩ :=
-    (fromCols X Y).exists_vecMul_eq_zero_and_dotProduct_star_eq_one_of_rank_lt_card h
+    (fromCols X Y).exists_vecMul_eq_zero_and_dotProduct_self_star_eq_one_of_rank_lt_card h
   rw [vecMul_fromCols] at hr
   exact ⟨r, funext fun j ↦ congrFun hr (Sum.inl j), funext fun j ↦ congrFun hr (Sum.inr j), hunit⟩
 
 /-- Two matrices admit a common unit left null vector if the first has a nonzero right null
 vector and their total column count is at most the row count. -/
-theorem exists_vecMul_eq_zero_and_vecMul_eq_zero_and_dotProduct_star_eq_one_of_mulVec_eq_zero
+theorem exists_vecMul_eq_zero_and_eq_zero_and_dotProduct_self_star_eq_one_of_mulVec_eq_zero
     {𝕜 m b a : Type*} [RCLike 𝕜] [Fintype m] [Fintype b] [Fintype a]
     (X : Matrix m b 𝕜) (Y : Matrix m a 𝕜)
     (hcard : Fintype.card b + Fintype.card a ≤ Fintype.card m)
@@ -84,7 +84,7 @@ theorem exists_vecMul_eq_zero_and_vecMul_eq_zero_and_dotProduct_star_eq_one_of_m
     hv (funext fun j ↦ congrFun h (Sum.inl j))
   have hrank := (rank_lt_card_iff_exists_mulVec_eq_zero A).2 ⟨_, hne, hker⟩
   exact
-    X.exists_vecMul_eq_zero_and_vecMul_eq_zero_and_dotProduct_star_eq_one_of_rank_fromCols_lt_card
+    X.exists_vecMul_eq_zero_and_eq_zero_and_dotProduct_self_star_eq_one_of_rank_fromCols_lt_card
       Y (hrank.trans_le (by simpa only [Fintype.card_sum] using hcard))
 
 end Matrix
