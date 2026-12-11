@@ -54,7 +54,7 @@ suitable `Q`, so it lifts to `(t, w) ↦ (t + Q w, e w)`.
 * `LinearMap.BilinForm.nonempty_groupExtensionEquiv_iff_toQuadraticMap_eq`: in characteristic two,
   the extensions of two scalar bilinear forms on a projective module are equivalent exactly when
   the forms have the same diagonal quadratic form.
-* `LinearMap.BilinForm.exists_mulEquiv_extension_of_isometryEquiv`: in characteristic two, an
+* `QuadraticMap.IsometryEquiv.exists_mulEquiv_extension`: in characteristic two, an
   isometry of the diagonal quadratic forms lifts to an isomorphism of the extensions that fixes
   the coefficients.
 * `LinearMap.BilinForm.exists_mulAut_extension_iff_mem_orthogonalGroup`: in characteristic two, a
@@ -143,20 +143,27 @@ theorem toQuadraticMap_toAdd_right_map {F : Type*}
   rw [bilinearExtension_toAdd_mul_left, add_self_eq_zero_of_charTwo R, zero_add] at h
   rw [toQuadraticMap_apply, toQuadraticMap_apply, h]
 
+end LinearMap.BilinMap
+
+namespace GroupExtension.Equiv
+
+variable {R W C : Type*} [CommSemiring R] [CharP R 2] [AddCommGroup W] [Module R W]
+  [AddCommGroup C] [Module R C] {B B' : LinearMap.BilinMap R W C}
+
 /-- In characteristic two, equivalent extensions come from bilinear maps with the same diagonal
 quadratic map. -/
-theorem toQuadraticMap_eq_of_groupExtensionEquiv {B' : LinearMap.BilinMap R W C}
+theorem toQuadraticMap_eq
     (F : B.bilinearFactorSet.groupExtension.Equiv B'.bilinearFactorSet.groupExtension) :
     B.toQuadraticMap = B'.toQuadraticMap := by
   ext w
-  have h := toQuadraticMap_toAdd_right_map F
+  have h := LinearMap.BilinMap.toQuadraticMap_toAdd_right_map F
     (fun c ↦ by simpa only [FactorSet.groupExtension_inl] using F.map_inl c) ⟨1, ofAdd w⟩
   have hr : (F ⟨1, ofAdd w⟩).right = ofAdd w := by
     simpa only [FactorSet.groupExtension_rightHom, FactorSet.rightHom_apply] using
       F.rightHom_map ⟨1, ofAdd w⟩
   simpa only [hr, toAdd_ofAdd] using h.symm
 
-end LinearMap.BilinMap
+end GroupExtension.Equiv
 
 /-! ### Dependence on the quadratic form, and lifting isometries -/
 
@@ -164,8 +171,8 @@ namespace LinearMap.BilinForm
 
 open LinearMap (BilinForm)
 
-variable {R W W' : Type*} [CommRing R] [CharP R 2] [AddCommGroup W] [Module R W]
-  [Module.Projective R W] [AddCommGroup W'] [Module R W']
+variable {R W : Type*} [CommRing R] [CharP R 2] [AddCommGroup W] [Module R W]
+  [Module.Projective R W]
 
 /-- **The extension depends only on the quadratic form**: in characteristic two, the extensions of
 two scalar bilinear forms on a projective module are equivalent exactly when the forms have the
@@ -173,16 +180,25 @@ same diagonal quadratic form `w ↦ B w w`. -/
 theorem nonempty_groupExtensionEquiv_iff_toQuadraticMap_eq {B B' : BilinForm R W} :
     Nonempty (B.bilinearFactorSet.groupExtension.Equiv B'.bilinearFactorSet.groupExtension) ↔
       B.toQuadraticMap = B'.toQuadraticMap := by
-  refine ⟨fun ⟨F⟩ ↦ BilinMap.toQuadraticMap_eq_of_groupExtensionEquiv F, fun h ↦ ?_⟩
+  refine ⟨fun ⟨F⟩ ↦ F.toQuadraticMap_eq, fun h ↦ ?_⟩
   obtain ⟨Q, rfl⟩ := toQuadraticMap_eq_iff_exists_add_polarBilin_eq.mp h
   exact ⟨BilinMap.addPolarBilinEquiv B Q⟩
+
+end LinearMap.BilinForm
+
+namespace QuadraticMap.IsometryEquiv
+
+open LinearMap (BilinForm BilinMap)
+
+variable {R W W' : Type*} [CommRing R] [CharP R 2] [AddCommGroup W] [Module R W]
+  [Module.Projective R W] [AddCommGroup W'] [Module R W']
 
 /-- **Isometries of the quadratic form lift**: in characteristic two, an isometry `e` between the
 diagonal quadratic forms of two scalar bilinear forms, the first on a projective module, is induced
 by an isomorphism of their extensions that fixes the coefficients. The isomorphism is
 `(t, w) ↦ (t + Q w, e w)` for a quadratic form `Q` whose polar form is the defect of `e` as an
 isometry of the bilinear forms. -/
-theorem exists_mulEquiv_extension_of_isometryEquiv {B : BilinForm R W} {B' : BilinForm R W'}
+theorem exists_mulEquiv_extension {B : BilinForm R W} {B' : BilinForm R W'}
     (e : B.toQuadraticMap.IsometryEquiv B'.toQuadraticMap) :
     ∃ φ : B.bilinearFactorSet.Extension ≃* B'.bilinearFactorSet.Extension,
       (∀ c, φ (FactorSet.inl _ c) = FactorSet.inl _ c) ∧
@@ -190,19 +206,26 @@ theorem exists_mulEquiv_extension_of_isometryEquiv {B : BilinForm R W} {B' : Bil
   have h : B.toQuadraticMap =
       BilinMap.toQuadraticMap (B'.compl₁₂ (e : W →ₗ[R] W') (e : W →ₗ[R] W')) :=
     QuadraticMap.ext fun w ↦ (e.map_app w).symm
-  obtain ⟨Q, hQ⟩ := toQuadraticMap_eq_iff_exists_add_polarBilin_eq.mp h
+  obtain ⟨Q, hQ⟩ := BilinForm.toQuadraticMap_eq_iff_exists_add_polarBilin_eq.mp h
   let f : (B + Q.polarBilin).IsometryEquiv B' :=
     { (e : W ≃ₗ[R] W') with map_app' := fun w v ↦ (LinearMap.congr_fun₂ hQ w v).symm }
+  -- The linear equivalence underlying `f` is that of `e`, by the definition of `f`.
+  have hf (w : W) : f w = e w := rfl
   refine ⟨(BilinMap.addPolarBilinEquiv B Q).toMulEquiv.trans f.extensionCongr, fun c ↦ ?_,
     fun p ↦ ?_⟩
   · have hc := (BilinMap.addPolarBilinEquiv B Q).map_inl c
-    rw [FactorSet.groupExtension_inl, FactorSet.groupExtension_inl] at hc
-    rw [MulEquiv.trans_apply, GroupExtension.Equiv.toMulEquiv_eq_coe,
-      GroupExtension.Equiv.coe_toMulEquiv, hc, f.extensionCongr_inl]
-  · rw [MulEquiv.trans_apply, GroupExtension.Equiv.toMulEquiv_eq_coe,
-      GroupExtension.Equiv.coe_toMulEquiv, BilinMap.addPolarBilinEquiv_apply,
-      IsometryEquiv.extensionCongr_apply]
-    rfl
+    simp only [FactorSet.groupExtension_inl] at hc
+    simp [hc, f.extensionCongr_inl]
+  · simp [hf]
+
+end QuadraticMap.IsometryEquiv
+
+namespace LinearMap.BilinForm
+
+open LinearMap (BilinForm)
+
+variable {R W : Type*} [CommRing R] [CharP R 2] [AddCommGroup W] [Module R W]
+  [Module.Projective R W]
 
 /-- **The automorphisms fixing the coefficients induce the orthogonal group**: in characteristic
 two, for a scalar bilinear form `B` on a projective module, a linear automorphism `g` is induced by
@@ -217,7 +240,7 @@ theorem exists_mulAut_extension_iff_mem_orthogonalGroup (B : BilinForm R W) (g :
     fun hg ↦ ?_⟩
   · simpa only [hright, toAdd_ofAdd] using
       BilinMap.toQuadraticMap_toAdd_right_map φ hinl ⟨1, ofAdd w⟩
-  · exact exists_mulEquiv_extension_of_isometryEquiv (B := B) (B' := B)
+  · exact QuadraticMap.IsometryEquiv.exists_mulEquiv_extension (B := B) (B' := B)
       { g with map_app' := QuadraticMap.mem_orthogonalGroup_iff.mp hg }
 
 end LinearMap.BilinForm
