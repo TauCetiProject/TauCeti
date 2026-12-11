@@ -64,7 +64,7 @@ theorem aeval_weilLift {A : Type*} [CommSemiring A] [Algebra R A] {q : R} {g : �
   refine sum_congr rfl fun i hi ↦ ?_
   have hi : i ≤ g := Nat.lt_succ_iff.1 (mem_range.1 hi)
   simp only [map_mul, map_pow, map_add, aeval_X, aeval_C, Algebra.smul_def]
-  rw [← hxy, show x ^ 2 + x * y = x * (x + y) by ring, mul_pow, ← pow_sub_mul_pow x hi]
+  rw [← hxy, pow_two x, ← mul_add, mul_pow, ← pow_sub_mul_pow x hi]
   ring
 
 /-- **The constant term of the Weil lift** is `q ^ g` times the coefficient of `X ^ g` in `h`. -/
