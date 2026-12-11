@@ -82,6 +82,8 @@ then gives `u t = S(t) u(0) = 0`.
 * `TauCeti.eqOn_zero_of_forall_inner_toLp_eq_I_mul_setIntegral_inner_toLp_laplacian`: on a bounded
   interval `[0, T]`, a continuous weak solution of the free equation with zero initial value,
   tested against Schwartz functions only, vanishes.
+* `TauCeti.eqOn_of_forall_inner_toLp_eq`: two continuous curves on `[0, T]` with the same weak
+  formulation against Schwartz functions coincide.
 
 ## References
 
@@ -321,5 +323,31 @@ theorem eqOn_zero_of_forall_inner_toLp_eq_I_mul_setIntegral_inner_toLp_laplacian
   rw [U.toSemigroup.eqOn_realOperator_sub_add_setIntegral_of_generator_setIntegral_eq
     integrableOn_zero hu hmild ht₀, hu0]
   simp
+
+/-- **Weak solutions of the free equation with the same data coincide.** Let `u` and `v` be
+continuous on `[0, T]` with values in `L²(E, F)`, and suppose that for every `φ ∈ 𝓢(E, F)` and
+every `t ∈ [0, T]`,
+
+`⟪φ, u t⟫ - i ∫_{(0,t]} ⟪Δφ, u s⟫ ds = ⟪φ, v t⟫ - i ∫_{(0,t]} ⟪Δφ, v s⟫ ds`.
+
+Then `u = v` on `[0, T]`. This is the form of uniqueness used for solutions whose weak formulation
+has a prescribed right-hand side, as for a free evolution, with or without forcing. -/
+theorem eqOn_of_forall_inner_toLp_eq {T : ℝ} {u v : ℝ → Lp F 2 (volume : Measure E)}
+    (hu : ContinuousOn u (Icc 0 T)) (hv : ContinuousOn v (Icc 0 T))
+    (h : ∀ φ : 𝓢(E, F), ∀ t ∈ Icc 0 T,
+      ⟪φ.toLp 2, u t⟫_ℂ - I * ∫ s in Ioc 0 t, ⟪(Δ φ).toLp 2, u s⟫_ℂ =
+        ⟪φ.toLp 2, v t⟫_ℂ - I * ∫ s in Ioc 0 t, ⟪(Δ φ).toLp 2, v s⟫_ℂ) :
+    EqOn u v (Icc 0 T) := by
+  have hint (φ : 𝓢(E, F)) {t : ℝ} (ht : t ∈ Icc 0 T) {w : ℝ → Lp F 2 (volume : Measure E)}
+      (hw : ContinuousOn w (Icc 0 T)) :
+      IntegrableOn (fun s ↦ ⟪(Δ φ).toLp 2, w s⟫_ℂ) (Ioc 0 t) :=
+    ((continuous_const.inner continuous_id).comp_continuousOn
+      (hw.mono (Icc_subset_Icc_right ht.2))).integrableOn_Icc.mono_set Ioc_subset_Icc_self
+  have h0 := eqOn_zero_of_forall_inner_toLp_eq_I_mul_setIntegral_inner_toLp_laplacian
+    (hu.sub hv) fun φ t ht ↦ by
+    simp only [Pi.sub_apply, inner_sub_right]
+    rw [integral_sub (hint φ ht hu) (hint φ ht hv)]
+    linear_combination h φ t ht
+  exact fun t ht ↦ sub_eq_zero.1 (h0 ht)
 
 end TauCeti

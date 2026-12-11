@@ -702,19 +702,11 @@ theorem eqOn_schrodingerPropagator_sub_smul_schrodingerRetardedL_of_forall_inner
     Complex.I • schrodingerRetardedL p₁ r₁' I Φ t
   have hu : Continuous u := (continuous_phasePropagator_apply laplacianSymbol f).sub
     ((schrodingerRetardedL p₁ r₁' I Φ).continuous.const_smul Complex.I)
-  -- The difference `v - u` is a weak solution of the free equation with zero initial value.
-  have h0 := eqOn_zero_of_forall_inner_toLp_eq_I_mul_setIntegral_inner_toLp_laplacian
-      (hv.sub hu.continuousOn) fun φ t ht ↦ by
-    have hint (g : ℝ → Lp ℂ 2 (volume : Measure E)) (hg : ContinuousOn g (Icc 0 T₀)) :
-        IntegrableOn (fun s ↦ ⟪(Δ φ).toLp 2, g s⟫_ℂ) (Ioc 0 t) :=
-      ((continuous_const.inner continuous_id).comp_continuousOn
-        (hg.mono (Icc_subset_Icc_right ht.2))).integrableOn_Icc.mono_set Ioc_subset_Icc_self
-    simp only [Pi.sub_apply, inner_sub_right]
-    rw [integral_sub (hint v hv) (hint u hu.continuousOn), h φ t ht,
-      inner_toLp_schrodingerPropagator_sub_smul_schrodingerRetardedL hE hq₁ hn₁ hqr₁ hI hI0 f Φ φ
-        ht.1]
+  exact eqOn_of_forall_inner_toLp_eq hv hu.continuousOn fun φ t ht ↦ by
+    rw [h φ t ht, inner_toLp_schrodingerPropagator_sub_smul_schrodingerRetardedL hE hq₁ hn₁ hqr₁
+      hI hI0 f Φ φ ht.1]
+    simp only [u]
     ring
-  exact fun t ht ↦ sub_eq_zero.1 (h0 ht)
 
 end Estimates
 

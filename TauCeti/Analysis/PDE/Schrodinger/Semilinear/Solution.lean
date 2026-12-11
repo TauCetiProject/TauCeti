@@ -311,22 +311,12 @@ theorem IsNLSSolution.eqOn_schrodingerPropagator (hu : IsNLSSolution 0 α T u) :
     EqOn u (fun t ↦ schrodingerPropagator ℂ t (u 0)) (Ico 0 T) := by
   intro t₀ ht₀
   have hsub : Icc 0 t₀ ⊆ Ico 0 T := fun t ht ↦ ⟨ht.1, ht.2.trans_lt ht₀.2⟩
-  have hv : Continuous fun t ↦ schrodingerPropagator ℂ t (u 0) :=
-    continuous_phasePropagator_apply laplacianSymbol (u 0)
-  -- The difference of `u` and the free evolution is a weak solution of the free equation on
-  -- `[0, t₀]` with zero initial value, so it vanishes.
-  have h0 := eqOn_zero_of_forall_inner_toLp_eq_I_mul_setIntegral_inner_toLp_laplacian
-      ((hu.continuousOn.mono hsub).sub hv.continuousOn) fun φ t ht ↦ by
-    have hint (w : ℝ → Lp ℂ 2 (volume : Measure E)) (hw : ContinuousOn w (Icc 0 t₀)) :
-        IntegrableOn (fun s ↦ ⟪(Δ φ).toLp 2, w s⟫_ℂ) (Ioc 0 t) :=
-      ((continuous_const.inner continuous_id).comp_continuousOn
-        (hw.mono (Icc_subset_Icc_right ht.2))).integrableOn_Icc.mono_set Ioc_subset_Icc_self
-    simp only [Pi.sub_apply, inner_sub_right]
-    rw [integral_sub (hint u (hu.continuousOn.mono hsub)) (hint _ hv.continuousOn),
-      hu.inner_toLp_eq φ t (hsub ht), inner_toLp_schrodingerPropagator (u 0) φ ht.1]
-    simp only [NLW.powerNonlinearity_zero_left, inner_zero_right, integral_zero, sub_zero]
-    ring
-  exact sub_eq_zero.1 (h0 ⟨ht₀.1, le_rfl⟩)
+  refine eqOn_of_forall_inner_toLp_eq (hu.continuousOn.mono hsub)
+    (continuous_phasePropagator_apply laplacianSymbol (u 0)).continuousOn
+    (fun φ t ht ↦ ?_) ⟨ht₀.1, le_rfl⟩
+  rw [hu.inner_toLp_eq φ t (hsub ht), inner_toLp_schrodingerPropagator (u 0) φ ht.1]
+  simp only [NLW.powerNonlinearity_zero_left, inner_zero_right, integral_zero, sub_zero]
+  ring
 
 /-- **The solutions of the free equation are the free evolutions.** For `(d - 2)α ≤ 4`, a curve
 `u` is a solution of `i∂ₜu + Δu = 0` on `[0, T)` exactly when `u(t) = S(t) u(0)` there. -/
