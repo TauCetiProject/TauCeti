@@ -39,6 +39,12 @@ base point `(x, y)` and every scalar `c` of norm one. -/
 def ZigzagConcave (𝕂 : Type*) [NormedField 𝕂] [Module 𝕂 E] (U : E → E → ℝ) : Prop :=
   ∀ (x y : E) (c : 𝕂), ‖c‖ = 1 → ConcaveOn ℝ univ (fun z ↦ U (x + z) (y + c • z))
 
+/-- Zigzag concavity is equivalent to real concavity on every affine slice in a scalar
+direction of norm one. -/
+theorem zigzagConcave_iff : ZigzagConcave 𝕂 U ↔
+    ∀ (x y : E) (c : 𝕂), ‖c‖ = 1 → ConcaveOn ℝ univ (fun z ↦ U (x + z) (y + c • z)) :=
+  Iff.rfl
+
 /-- Every affine slice of a zigzag-concave function in a scalar direction of norm one is
 real-concave. -/
 theorem ZigzagConcave.concaveOn (hU : ZigzagConcave 𝕂 U) (x y : E) {c : 𝕂}

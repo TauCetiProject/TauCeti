@@ -42,12 +42,12 @@ theorem ZigzagConcave.integral_simpleFunc_le (hU : ZigzagConcave 𝕂 U) (d : Si
   classical
   let w : E → ℝ := fun z ↦ μ.real (d ⁻¹' {z})
   have hw₁ : ∑ z ∈ d.range, w z = 1 := by
-    simp only [w, measureReal_def]
-    rw [← ENNReal.toReal_sum (fun _ _ ↦ measure_ne_top _ _),
-      d.sum_range_measure_preimage_singleton, measure_univ, ENNReal.toReal_one]
+    simpa only [w, SimpleFunc.coe_range, preimage_range, probReal_univ] using
+      sum_measureReal_preimage_singleton (μ := μ) d.range (fun z _ ↦ d.measurableSet_fiber z)
   have hz : ∑ z ∈ d.range, w z • z = 0 := by
     rwa [d.integral_eq_sum d.integrable_of_isFiniteMeasure] at hd
   have hsum := hU.sum_le d.range w id (fun _ _ ↦ measureReal_nonneg) hw₁ hz x y hc
+  -- Center the function so that V 0 = 0 and SimpleFunc.map_integral applies.
   let V : E → ℝ := fun z ↦ U (x + z) (y + c • z) - U x y
   have hV : V 0 = 0 := by simp [V]
   have hint : ∫ ω, V (d ω) ∂μ = ∑ z ∈ d.range, w z * V z := by
@@ -65,6 +65,6 @@ theorem ZigzagConcave.integral_simpleFunc_le (hU : ZigzagConcave 𝕂 U) (d : Si
   have hUi : Integrable (fun ω ↦ U (x + d ω) (y + c • d ω)) μ :=
     (d.map (fun z ↦ U (x + z) (y + c • z))).integrable_of_isFiniteMeasure
   simpa only [V, integral_sub hUi (integrable_const _), integral_const,
-    measureReal_def, measure_univ, ENNReal.toReal_one, one_smul, sub_nonpos] using hnonpos
+    probReal_univ, one_smul, sub_nonpos] using hnonpos
 
 end TauCeti
