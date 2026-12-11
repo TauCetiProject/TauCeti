@@ -60,6 +60,8 @@ sequence API follows Mathlib's group-cohomology version,
   connecting map on cocycles, and in degree zero on invariants.
 * `TauCeti.Comodule.Cohomology.δ_zero_eq_zero_iff`: an invariant of `M₃` lifts to an invariant of
   `M₂` exactly when its connecting image in `H¹(H, M₁)` vanishes.
+* `TauCeti.Comodule.Cohomology.shortExact_map_fixedFunctor`: invariants are exact on a short
+  exact sequence `0 → M₁ → M₂ → M₃ → 0` of comodules when `H¹(H, M₁) = 0`.
 
 ## References
 
@@ -108,6 +110,8 @@ theorem cochainsMap_exact {f : Hom R H M₁ M₂} {g : Hom R H M₂ M₃} (hfg :
   | zero => rw [cochainsMap_zero, cochainsMap_zero]; exact hfg
   | succ n ih =>
     rw [cochainsMap_succ, cochainsMap_succ]
+    -- `rTensor_exact` needs an additive group structure on `H`; since `R` is a ring, it is
+    -- recovered from the `R`-module structure.
     let : AddCommGroup H := Module.addCommMonoidToAddCommGroup R
     exact rTensor_exact H ih (cochainsMap_surjective hg n)
 

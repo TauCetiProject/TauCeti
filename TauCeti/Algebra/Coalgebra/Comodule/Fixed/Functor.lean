@@ -15,6 +15,7 @@ public import Mathlib.Algebra.Homology.ShortComplex.ExactFunctor
 The fixed submodule of a right comodule is functorial in comodule morphisms.
 `TauCeti.ComoduleCat.fixedFunctor` bundles this construction as an additive functor to
 `R`-modules; its action on vectors is restriction of the original comodule morphism.
+Over a flat coalgebra, invariants are left exact: the functor preserves finite limits.
 -/
 
 public section

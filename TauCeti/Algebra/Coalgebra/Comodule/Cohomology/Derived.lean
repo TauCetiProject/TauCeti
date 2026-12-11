@@ -45,8 +45,8 @@ coalgebra, as required by the enough-injectives instance.
 * `TauCeti.Comodule.Cohomology.rightDerivedFixedFunctorIso`: `Rⁿ(-)ᴴ (M) ≅ Hⁿ(H, M)`.
 * `TauCeti.Comodule.Cohomology.rightDerivedFixedFunctorIso_hom_comp_homologyMap`:
   characterization through an augmentation-preserving map to an injective resolution.
-* `TauCeti.Comodule.Cohomology.toRightDerivedZero_comp_rightDerivedFixedFunctorIso_hom`:
-  agreement with the invariants identification in degree zero.
+* `toRightDerivedZero_comp_rightDerivedFixedFunctorIso_hom_comp_cohomologyZeroIso_hom` (in
+  `TauCeti.Comodule.Cohomology`): agreement with the invariants identification in degree zero.
 
 ## References
 
@@ -138,12 +138,8 @@ theorem rightDerivedFixedFunctorIso_hom_comp_homologyMap (n : ℕ)
       ((ComoduleCat.fixedFunctor.{u, v, max u v w} R H).mapHomologicalComplex _ ⋙
         HomologicalComplex.homologyFunctor _ _ n).map φ =
       (I.isoRightDerivedObj (ComoduleCat.fixedFunctor.{u, v, max u v w} R H) n).hom := by
-  simp only [rightDerivedFixedFunctorIso, Iso.trans_hom, Functor.mapIso_hom, Iso.symm_hom]
-  -- The homology functor acts by `homologyMap` by definition.
-  change _ ≫ HomologicalComplex.homologyMap
-    (hochschildComplexIsoFixedCobarResolution R H M).inv n ≫
-      HomologicalComplex.homologyMap (hochschildComplexIsoFixedCobarResolution R H M).hom n ≫
-        _ = _
+  simp only [rightDerivedFixedFunctorIso, Iso.trans_hom, Functor.mapIso_hom, Iso.symm_hom,
+    HomologicalComplex.homologyFunctor_map, Category.assoc]
   rw [← HomologicalComplex.homologyMap_comp_assoc, Iso.inv_hom_id,
     HomologicalComplex.homologyMap_id,
     Category.id_comp]
@@ -152,7 +148,7 @@ theorem rightDerivedFixedFunctorIso_hom_comp_homologyMap (n : ℕ)
 /-- In degree zero, the derived comparison followed by the invariants identification is
 inverse to the canonical map from invariants to their zeroth right derived functor. -/
 @[reassoc (attr := simp)]
-theorem toRightDerivedZero_comp_rightDerivedFixedFunctorIso_hom
+theorem toRightDerivedZero_comp_rightDerivedFixedFunctorIso_hom_comp_cohomologyZeroIso_hom
     (X : ComoduleCat.{u, v, max u v w} R H) :
     (ComoduleCat.fixedFunctor.{u, v, max u v w} R H).toRightDerivedZero.app X ≫
       (rightDerivedFixedFunctorIso R H X 0).hom ≫ (cohomologyZeroIso.{u, v, max u v w} R H X).hom =
@@ -161,9 +157,8 @@ theorem toRightDerivedZero_comp_rightDerivedFixedFunctorIso_hom
   rw [← Category.assoc, ← Category.assoc,
     Functor.toRightDerivedZero_app_comp_rightDerivedObjIsoOfResolution_hom,
     Category.assoc]
-  dsimp only [HomologicalComplex.homologyFunctor]
-  -- The invariants functor value is the module on the fixed subcomodule by definition.
-  rw [Category.assoc, HomologicalComplex.homologyπ_naturality_assoc,
+  rw [HomologicalComplex.homologyFunctor_map, Category.assoc,
+    HomologicalComplex.homologyπ_naturality_assoc,
     ← Category.assoc, HomologicalComplex.liftCycles_comp_cyclesMap]
   apply ModuleCat.hom_ext
   apply LinearMap.ext

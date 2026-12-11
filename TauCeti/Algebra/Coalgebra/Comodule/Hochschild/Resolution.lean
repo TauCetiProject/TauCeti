@@ -16,12 +16,12 @@ import Mathlib.Tactic.Module
 Let `H` be a coalgebra over a commutative ring `R` and `M` a right `H`-comodule with coaction `ρ`.
 The cobar resolution of `M` is the complex of cofree comodules
 
-`M → M ⊗ H → M ⊗ H ⊗ H → M ⊗ H ⊗ H ⊗ H → ⋯`
+`M ⊗ H → M ⊗ H ⊗ H → M ⊗ H ⊗ H ⊗ H → ⋯`
 
 whose term of degree `n` is the cofree comodule on the Hochschild cochains `M ⊗ H^⊗n`, with the
 comodule structure on the last factor. Its differential applies `ρ` on `M`, then the
-comultiplication on each factor `H`, with alternating signs. The map
-`M → M ⊗ H` is the coaction.
+comultiplication on each factor `H`, with alternating signs. It is augmented by the coaction
+`M → M ⊗ H` (`TauCeti.Comodule.toCobarResolution`).
 
 The augmented complex is exact over any coalgebra: applying the counit to the last factor is a
 contracting homotopy (`TauCeti.Comodule.cofreeCounit_cobarDifferential_succ`). Over a flat
@@ -34,7 +34,11 @@ that identifies Hochschild cohomology with the right derived functors of the inv
 
 ## Main declarations
 
-* `TauCeti.Comodule.cobarDifferential`: the alternating sum of all Hochschild cofaces but the last.
+* `TauCeti.Comodule.cobarDifferential`: the cobar differential, defined recursively as the
+  coaction in degree zero and, in degree `n + 1`, the previous differential tensored with `H` plus
+  the signed cofree coaction.
+* `TauCeti.Comodule.cobarDifferential_eq_sum`: for a bialgebra, the cobar differential is the
+  alternating sum of all Hochschild cofaces but the last.
 * `TauCeti.Comodule.hochschildDifferential_eq_cobarDifferential_add`: the Hochschild differential
   is the cobar differential plus the signed last coface.
 * `TauCeti.Comodule.cobarDifferential_exact`: exactness at each positive cochain degree.
