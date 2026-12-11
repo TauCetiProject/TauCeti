@@ -118,19 +118,19 @@ theorem littlestoneDim_le_iff {n : ℕ∞} :
   simp only [littlestoneDim, iSup₂_le_iff, forall_exists_index]
 
 /-- If every labelling `y` of the instances `x 0, ..., x (d - 1)` is realized by a member of `H`,
-then the Littlestone dimension of `H` is at least `d`: `H` shatters the tree whose nodes at depth
-`i` all carry `x i`. -/
-theorem natCast_le_littlestoneDim_of_forall_exists (x : Fin d → X)
+then the Littlestone dimension of `H` is at least `d`. For `0 < d`, `H` shatters the tree whose
+nodes at depth `i` all carry `x i`. -/
+theorem natCast_le_littlestoneDim_of_forall_exists (H : Set (X → Bool)) (x : Fin d → X)
     (hx : ∀ y : Fin d → Bool, ∃ h ∈ H, ∀ i, h (x i) = y i) : (d : ℕ∞) ≤ H.littlestoneDim := by
   cases d with
   | zero => simp
   | succ n =>
-    refine (IsShatteredTree.iff_forall (t := fun l ↦ x ⟨min l.length n, by omega⟩)).2
+    refine (IsShatteredTree.iff_forall (t := fun l ↦ x (Fin.clamp l.length n))).2
       (fun y ↦ ?_) |>.le_littlestoneDim
     obtain ⟨h, hh, hy⟩ := hx y
     refine ⟨h, hh, fun i ↦ ?_⟩
-    have hi : (⟨min ((List.ofFn y).take i).length n, by omega⟩ : Fin (n + 1)) = i :=
-      Fin.ext (by simp only [List.length_take, List.length_ofFn]; omega)
+    have hi : Fin.clamp ((List.ofFn y).take i).length n = i :=
+      Fin.ext (by simp only [Fin.clamp, List.length_take, List.length_ofFn]; omega)
     rw [hi, hy]
 
 /-- The Littlestone dimension exceeds `n` exactly when a tree of depth `n + 1` is shattered. -/

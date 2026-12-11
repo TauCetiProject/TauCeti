@@ -18,22 +18,31 @@ that `C` shatters. The empty family shatters no set, not even `∅`, and has VC 
 
 Mathlib's `Finset.vcDim` is the same notion for a finite family `𝒜 : Finset (Finset α)`, with
 values in `ℕ`. The family of sets in an arbitrary type can be infinite and its VC dimension can
-be infinite, so `Set.vcDimSet` takes values in `ℕ∞`. The two agree on finite families
-(`Set.vcDimSet_image_coe`).
+be infinite, so `Set.vcDimSet` takes values in `ℕ∞`. The two agree on finite families of finite
+sets, after the coercion to sets (`Finset.vcDimSet_image_coe`). For an arbitrary family, the
+finite family `Set.traceFinset C s` of its traces on a finite set `s` connects the two notions.
 
 ## Main definitions
 
 * `Set.vcDimSet C`: the VC dimension of a family `C : Set (Set X)`, in `ℕ∞`.
+* `Set.traceFinset C s`: the traces of the members of `C` on a finite set `s`.
 
 ## Main statements
 
-* `Set.le_vcDimSet`, `Set.vcDimSet_le_iff`: the size of each shattered set is at most the VC
-  dimension, and the VC dimension is the least such bound.
+* `Set.card_le_vcDimSet`, `Set.vcDimSet_le_iff`: the size of each shattered set is at most the
+  VC dimension, and the VC dimension is the least such bound.
+* `Set.natCast_lt_vcDimSet_iff`: `n < C.vcDimSet` exactly when `C` shatters a finite set of size
+  `n + 1`.
 * `Set.vcDimSet_mono`: the VC dimension is monotone in the family.
-* `Set.vcDimSet_image_coe`: on a finite family of finite sets, `Set.vcDimSet` is
-  `Finset.vcDim`.
+* `Set.vcDimSet_le_one_of_isChain`, `Set.vcDimSet_eq_one_of_isChain`: a chain for inclusion has
+  VC dimension at most `1`, and exactly `1` when it has two members.
 * `Set.vcDimSet_range_Iio`: in a nontrivial linear order, the initial segments have VC
   dimension `1`.
+* `Finset.shatters_iff_image_coe`, `Finset.vcDimSet_image_coe`: on a finite family of finite
+  sets, shattering is `Finset.Shatters` and `Set.vcDimSet` is `Finset.vcDim`.
+* `Set.shatters_traceFinset_iff`, `Set.vcDim_traceFinset_le`, `Set.vcDim_traceFinset_univ`: the
+  traces on `s` shatter a subset of `s` exactly when `C` does, so their `Finset.vcDim` is at most
+  `C.vcDimSet`, with equality on a finite type when `s` is the whole type.
 
 ## References
 
@@ -55,8 +64,14 @@ the empty family, which shatters no set, not even `∅`. -/
 noncomputable def vcDimSet (C : Set (Set X)) : ℕ∞ :=
   ⨆ (s : Finset X) (_ : ∀ u ⊆ s, ∃ A ∈ C, ∀ x ∈ s, x ∈ A ↔ x ∈ u), (s.card : ℕ∞)
 
+/-- The defining equation of `Set.vcDimSet`. -/
+theorem vcDimSet_def (C : Set (Set X)) :
+    C.vcDimSet =
+      ⨆ (s : Finset X) (_ : ∀ u ⊆ s, ∃ A ∈ C, ∀ x ∈ s, x ∈ A ↔ x ∈ u), (s.card : ℕ∞) := by
+  rw [vcDimSet]
+
 /-- The size of a finite set shattered by `C` is at most the VC dimension of `C`. -/
-theorem le_vcDimSet (hs : ∀ u ⊆ s, ∃ A ∈ C, ∀ x ∈ s, x ∈ A ↔ x ∈ u) :
+theorem card_le_vcDimSet (hs : ∀ u ⊆ s, ∃ A ∈ C, ∀ x ∈ s, x ∈ A ↔ x ∈ u) :
     (s.card : ℕ∞) ≤ C.vcDimSet :=
   le_iSup₂ (f := fun (s : Finset X) (_ : ∀ u ⊆ s, ∃ A ∈ C, ∀ x ∈ s, x ∈ A ↔ x ∈ u) ↦
     (s.card : ℕ∞)) s hs
@@ -68,10 +83,25 @@ theorem vcDimSet_le_iff :
       ∀ s : Finset X, (∀ u ⊆ s, ∃ A ∈ C, ∀ x ∈ s, x ∈ A ↔ x ∈ u) → (s.card : ℕ∞) ≤ n := by
   simp only [vcDimSet, iSup₂_le_iff]
 
+/-- The VC dimension of `C` exceeds `n` exactly when `C` shatters a finite set of size `n + 1`.
+The strict form also holds for the empty family, which shatters no set. -/
+theorem natCast_lt_vcDimSet_iff {n : ℕ} :
+    (n : ℕ∞) < C.vcDimSet ↔
+      ∃ s : Finset X, s.card = n + 1 ∧ ∀ u ⊆ s, ∃ A ∈ C, ∀ x ∈ s, x ∈ A ↔ x ∈ u := by
+  refine ⟨fun h ↦ ?_, fun ⟨s, hs, hsh⟩ ↦ ?_⟩
+  · by_contra hn
+    refine h.not_ge (vcDimSet_le_iff.2 fun s hs ↦ le_of_not_gt fun hlt ↦ hn ?_)
+    -- A subset of size `n + 1` of a shattered set is shattered.
+    obtain ⟨r, hrs, hr⟩ := Finset.exists_subset_card_eq (ENat.natCast_lt_natCast.1 hlt)
+    refine ⟨r, hr, fun u hu ↦ ?_⟩
+    obtain ⟨A, hA, hAu⟩ := hs u (hu.trans hrs)
+    exact ⟨A, hA, fun x hx ↦ hAu x (hrs hx)⟩
+  · exact (ENat.natCast_lt_natCast.2 (Nat.lt_add_one n)).trans_le (hs ▸ card_le_vcDimSet hsh)
+
 /-- The VC dimension is monotone in the family. -/
 @[gcongr]
 theorem vcDimSet_mono (h : C ⊆ D) : C.vcDimSet ≤ D.vcDimSet :=
-  vcDimSet_le_iff.2 fun _ hs ↦ le_vcDimSet fun u hu ↦
+  vcDimSet_le_iff.2 fun _ hs ↦ card_le_vcDimSet fun u hu ↦
     let ⟨A, hA, hAu⟩ := hs u hu
     ⟨A, h hA, hAu⟩
 
@@ -82,46 +112,117 @@ theorem vcDimSet_empty : (∅ : Set (Set X)).vcDimSet = 0 :=
     let ⟨_, hA, _⟩ := hs ∅ s.empty_subset
     absurd hA (notMem_empty _)
 
-/-- On a finite family `𝒜` of finite sets, the VC dimension of the family of the underlying sets
-is Mathlib's `Finset.vcDim 𝒜`. -/
-theorem vcDimSet_image_coe [DecidableEq X] (𝒜 : Finset (Finset X)) :
-    ((fun t : Finset X ↦ (t : Set X)) '' 𝒜).vcDimSet = 𝒜.vcDim := by
-  -- Shattering by the coerced family is `Finset.Shatters`.
-  have key (s : Finset X) : (∀ u ⊆ s, ∃ A ∈ (fun t : Finset X ↦ (t : Set X)) '' 𝒜,
-      ∀ x ∈ s, x ∈ A ↔ x ∈ u) ↔ 𝒜.Shatters s := by
-    simp only [Finset.Shatters, mem_image, Finset.mem_coe, exists_exists_and_eq_and]
-    refine forall₂_congr fun u hu ↦ exists_congr fun t ↦ and_congr_right fun _ ↦ ?_
-    simp only [Finset.ext_iff, Finset.mem_inter]
-    exact ⟨fun h x ↦ ⟨fun hx ↦ (h x hx.1).1 hx.2, fun hx ↦ ⟨hu hx, (h x (hu hx)).2 hx⟩⟩,
-      fun h x hx ↦ ⟨fun ht ↦ (h x).1 ⟨hx, ht⟩, fun hu ↦ ((h x).2 hu).2⟩⟩
-  refine le_antisymm (vcDimSet_le_iff.2 fun s hs ↦ ?_) ?_
-  · exact_mod_cast ((key s).1 hs).card_le_vcDim
-  · rcases 𝒜.shatterer.eq_empty_or_nonempty with h | h
-    · simp [Finset.vcDim, h]
-    · obtain ⟨s, hs, hsup⟩ := Finset.exists_mem_eq_sup _ h Finset.card
-      rw [Finset.vcDim, hsup]
-      exact le_vcDimSet ((key s).2 (Finset.mem_shatterer.1 hs))
+/-- A chain for inclusion has VC dimension at most `1`: for two points `a ≠ b`, the members with
+the traces `{a}` and `{b}` on `{a, b}` are not nested. -/
+theorem vcDimSet_le_one_of_isChain (hC : IsChain (· ⊆ ·) C) : C.vcDimSet ≤ 1 := by
+  refine vcDimSet_le_iff.2 fun s hs ↦ ?_
+  have key : ∀ a ∈ s, ∀ b ∈ s, a = b := by
+    intro a ha b hb
+    by_contra hab
+    obtain ⟨A, hA, hAa⟩ := hs {a} (Finset.singleton_subset_iff.2 ha)
+    obtain ⟨B, hB, hBb⟩ := hs {b} (Finset.singleton_subset_iff.2 hb)
+    rcases hC.total hA hB with h | h
+    · have haB := h ((hAa a ha).2 (Finset.mem_singleton_self a))
+      exact hab (Finset.mem_singleton.1 ((hBb a ha).1 haB))
+    · have hbA := h ((hBb b hb).2 (Finset.mem_singleton_self b))
+      exact hab (Finset.mem_singleton.1 ((hAa b hb).1 hbA)).symm
+  exact_mod_cast Finset.card_le_one.2 key
 
-/-- In a nontrivial linear order, the initial segments `Set.Iio a` have VC dimension `1`: for
-`x < y` they shatter `{x}`, and for `a < b` no initial segment contains `b` but not `a`. -/
+/-- A chain for inclusion with two different members has VC dimension `1`: a point of the larger
+member that is not in the smaller one is shattered. -/
+theorem vcDimSet_eq_one_of_isChain (hC : IsChain (· ⊆ ·) C) (hC' : C.Nontrivial) :
+    C.vcDimSet = 1 := by
+  refine le_antisymm (vcDimSet_le_one_of_isChain hC) ?_
+  obtain ⟨A, hA, B, hB, hAB⟩ := hC'
+  wlog h : A ⊆ B generalizing A B
+  · exact this B hB A hA hAB.symm ((hC.total hA hB).resolve_left h)
+  obtain ⟨x, hxB, hxA⟩ := exists_of_ssubset (h.ssubset_of_ne hAB)
+  have hx : (({x} : Finset X).card : ℕ∞) ≤ C.vcDimSet := card_le_vcDimSet fun u hu ↦ by
+    rcases Finset.subset_singleton_iff.1 hu with rfl | rfl
+    · exact ⟨A, hA, by simp [hxA]⟩
+    · exact ⟨B, hB, by simp [hxB]⟩
+  simpa using hx
+
+/-- In a nontrivial linear order, the initial segments `Set.Iio a` have VC dimension `1`: they
+form a chain for inclusion, and `Iio x ≠ Iio y` for `x < y`. -/
 @[simp]
 theorem vcDimSet_range_Iio {α : Type*} [LinearOrder α] [Nontrivial α] :
     (range (Iio : α → Set α)).vcDimSet = 1 := by
-  refine le_antisymm (vcDimSet_le_iff.2 fun s hs ↦ ?_) ?_
-  · -- An initial segment that contains `b` contains each `a < b`.
-    have key : ∀ a ∈ s, ∀ b ∈ s, ¬a < b := by
-      intro a ha b hb hab
-      obtain ⟨_, ⟨c, rfl⟩, hc⟩ := hs {b} (Finset.singleton_subset_iff.2 hb)
-      have hbc : b < c := mem_Iio.1 ((hc b hb).2 (Finset.mem_singleton_self b))
-      exact hab.ne (Finset.mem_singleton.1 ((hc a ha).1 (mem_Iio.2 (hab.trans hbc))))
-    exact_mod_cast Finset.card_le_one.2 fun a ha b hb ↦
-      le_antisymm (not_lt.1 (key b hb a ha)) (not_lt.1 (key a ha b hb))
-  · obtain ⟨x, y, hxy⟩ := exists_pair_lt α
-    have h : (({x} : Finset α).card : ℕ∞) ≤ (range (Iio : α → Set α)).vcDimSet :=
-      le_vcDimSet fun u hu ↦ by
-        rcases Finset.subset_singleton_iff.1 hu with rfl | rfl
-        · exact ⟨Iio x, ⟨x, rfl⟩, by simp⟩
-        · exact ⟨Iio y, ⟨y, rfl⟩, by simp [hxy]⟩
-    simpa using h
+  obtain ⟨x, y, hxy⟩ := exists_pair_lt α
+  refine vcDimSet_eq_one_of_isChain (fun A hA B hB _ ↦ ?_)
+    ⟨Iio x, mem_range_self x, Iio y, mem_range_self y, fun h ↦ ?_⟩
+  · obtain ⟨a, rfl⟩ := mem_range.1 hA
+    obtain ⟨b, rfl⟩ := mem_range.1 hB
+    exact (le_total a b).imp Iio_subset_Iio Iio_subset_Iio
+  · exact lt_irrefl x ((Set.ext_iff.1 h x).2 hxy)
+
+/-- The traces on a finite set `s` of the members of a family `C`: the subsets `u` of `s` such
+that some member of `C` contains exactly the points of `u` among those of `s`. -/
+noncomputable def traceFinset (C : Set (Set X)) (s : Finset X) : Finset (Finset X) := by
+  classical exact s.powerset.filter fun u ↦ ∃ A ∈ C, ∀ x ∈ s, x ∈ A ↔ x ∈ u
+
+theorem mem_traceFinset {u : Finset X} :
+    u ∈ C.traceFinset s ↔ u ⊆ s ∧ ∃ A ∈ C, ∀ x ∈ s, x ∈ A ↔ x ∈ u := by
+  simp only [traceFinset, Finset.mem_filter, Finset.mem_powerset]
+
+/-- For `r ⊆ s`, the traces of `C` on `s` shatter `r` exactly when `C` shatters `r`. -/
+theorem shatters_traceFinset_iff [DecidableEq X] {r : Finset X} (hr : r ⊆ s) :
+    (C.traceFinset s).Shatters r ↔ ∀ u ⊆ r, ∃ A ∈ C, ∀ x ∈ r, x ∈ A ↔ x ∈ u := by
+  simp only [Finset.Shatters]
+  refine forall₂_congr fun u hu ↦ ⟨fun ⟨t, ht, hrt⟩ ↦ ?_, fun ⟨A, hA, hAu⟩ ↦ ?_⟩
+  · obtain ⟨-, A, hA, hAt⟩ := mem_traceFinset.1 ht
+    exact ⟨A, hA, fun x hx ↦ by rw [hAt x (hr hx), ← hrt, Finset.mem_inter, and_iff_right hx]⟩
+  · classical
+    refine ⟨s.filter (· ∈ A), mem_traceFinset.2 ⟨Finset.filter_subset _ _, A, hA, fun x hx ↦ ?_⟩,
+      ?_⟩
+    · rw [Finset.mem_filter, and_iff_right hx]
+    · ext x
+      rw [Finset.mem_inter, Finset.mem_filter]
+      exact ⟨fun ⟨hx, _, hxA⟩ ↦ (hAu x hx).1 hxA,
+        fun hx ↦ ⟨hu hx, hr (hu hx), (hAu x (hu hx)).2 hx⟩⟩
+
+/-- The `Finset.vcDim` of the traces of `C` on a finite set is at most `C.vcDimSet`. -/
+theorem vcDim_traceFinset_le [DecidableEq X] (C : Set (Set X)) (s : Finset X) :
+    ((C.traceFinset s).vcDim : ℕ∞) ≤ C.vcDimSet := by
+  rw [Finset.vcDim, Finset.apply_sup_eq_sup_comp_of_linearOrder _
+    (fun _ _ ↦ ENat.natCast_le_natCast.2) rfl]
+  refine Finset.sup_le fun r hr ↦ ?_
+  have hr := Finset.mem_shatterer.1 hr
+  obtain ⟨t, ht, hrt⟩ := hr.exists_superset
+  exact card_le_vcDimSet ((shatters_traceFinset_iff (hrt.trans (mem_traceFinset.1 ht).1)).1 hr)
+
+/-- On a finite type, the `Finset.vcDim` of the traces of `C` on the whole type is
+`C.vcDimSet`. -/
+theorem vcDim_traceFinset_univ [Fintype X] [DecidableEq X] (C : Set (Set X)) :
+    ((C.traceFinset Finset.univ).vcDim : ℕ∞) = C.vcDimSet :=
+  (vcDim_traceFinset_le C _).antisymm <| vcDimSet_le_iff.2 fun r hr ↦
+    ENat.natCast_le_natCast.2 ((shatters_traceFinset_iff r.subset_univ).2 hr).card_le_vcDim
 
 end Set
+
+namespace Finset
+
+variable {X : Type*} [DecidableEq X]
+
+/-- A finite family `𝒜` of finite sets shatters `s` exactly when every subset of `s` is the
+trace on `s` of a member of the family of the underlying sets. -/
+theorem shatters_iff_image_coe {𝒜 : Finset (Finset X)} {s : Finset X} :
+    𝒜.Shatters s ↔
+      ∀ u ⊆ s, ∃ A ∈ (fun t : Finset X ↦ (t : Set X)) '' 𝒜, ∀ x ∈ s, x ∈ A ↔ x ∈ u := by
+  simp only [Shatters, Set.mem_image, mem_coe, exists_exists_and_eq_and]
+  refine forall₂_congr fun u hu ↦ exists_congr fun t ↦ and_congr_right fun _ ↦ ?_
+  rw [← coe_inj, coe_inter, ← Set.sep_mem_eq, ← Set.sep_eq_of_subset (coe_subset.2 hu),
+    Set.sep_ext_iff]
+  simp only [mem_coe]
+
+/-- On a finite family `𝒜` of finite sets, the VC dimension of the family of the underlying sets
+is Mathlib's `Finset.vcDim 𝒜`. -/
+@[simp]
+theorem vcDimSet_image_coe (𝒜 : Finset (Finset X)) :
+    ((fun t : Finset X ↦ (t : Set X)) '' 𝒜).vcDimSet = 𝒜.vcDim := by
+  rw [vcDim, apply_sup_eq_sup_comp_of_linearOrder _
+    (fun _ _ ↦ ENat.natCast_le_natCast.2) rfl, sup_eq_iSup,
+    Set.vcDimSet_def]
+  simp only [mem_shatterer, shatters_iff_image_coe, Function.comp_apply]
+
+end Finset
