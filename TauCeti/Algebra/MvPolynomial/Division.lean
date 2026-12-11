@@ -302,11 +302,8 @@ theorem isUnit_of_subsingleton_support {K : Type*} [Field K] {p : MvPolynomial �
     rw [hp1 hs he']
     exact hi
   have hC : p = C (p.coeff 0) := by
-    ext s
-    rw [coeff_C]
-    split_ifs with hs0
-    · rw [hs0]
-    · exact notMem_support_iff.1 fun hs ↦ hs0 (hp1 he' hs)
+    simpa only [monomial_zero'] using
+      eq_monomial_of_support_subset_singleton (d₀ := 0) fun s hs ↦ hp1 hs he'
   rw [hC]
   exact (isUnit_iff_ne_zero.2 he).map C
 
