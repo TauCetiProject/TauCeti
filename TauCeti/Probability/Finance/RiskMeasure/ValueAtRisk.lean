@@ -23,6 +23,10 @@ larger is better) under a probability measure `P`, it is the least amount of cas
 
 ## Main results
 
+* `TauCeti.Finance.valueAtRisk_le_iff`, `TauCeti.Finance.lt_valueAtRisk_iff`: for a probability
+  law and a level `0 < t < 1`, `VaR_t(μ) ≤ m` exactly when `μ (-∞, -m) ≤ t`;
+  `TauCeti.Finance.valueAtRisk_of_neg` and `TauCeti.Finance.valueAtRisk_of_one_le` give the junk
+  value `0` at levels `t < 0` and `t ≥ 1`.
 * `TauCeti.Finance.valueAtRisk_monotone_cash_homogeneous`: for a probability measure `P` and a
   level `0 < t < 1`, Value at Risk of the law of an almost everywhere measurable position is
   antitone for almost sure order, cash invariant and positively homogeneous; the three parts are
@@ -65,6 +69,26 @@ noncomputable def valueAtRisk (μ : Measure ℝ) (t : ℝ) : ℝ :=
 theorem valueAtRisk_def (μ : Measure ℝ) (t : ℝ) : valueAtRisk μ t = -μ.upperQuantile t := by
   rw [valueAtRisk]
 
+/-- Value at Risk is the junk value `0` at levels `t < 0`. -/
+theorem valueAtRisk_of_neg (μ : Measure ℝ) {t : ℝ} (ht : t < 0) : valueAtRisk μ t = 0 := by
+  rw [valueAtRisk_def, Measure.upperQuantile_of_neg μ ht, neg_zero]
+
+/-- Value at Risk is the junk value `0` at levels `t ≥ 1`. -/
+theorem valueAtRisk_of_one_le (μ : Measure ℝ) {t : ℝ} (ht : 1 ≤ t) : valueAtRisk μ t = 0 := by
+  rw [valueAtRisk_def, Measure.upperQuantile_of_one_le μ ht, neg_zero]
+
+/-- For a probability law `μ` and a level `0 < t < 1`, `VaR_t(μ) ≤ m` exactly when
+`μ (-∞, -m) ≤ t`. -/
+theorem valueAtRisk_le_iff (μ : Measure ℝ) [IsProbabilityMeasure μ] {t : ℝ} (h0 : 0 < t)
+    (h1 : t < 1) {m : ℝ} : valueAtRisk μ t ≤ m ↔ μ.real (Iio (-m)) ≤ t := by
+  rw [valueAtRisk_def, neg_le, Measure.le_upperQuantile_iff μ h0 h1]
+
+/-- For a probability law `μ` and a level `0 < t < 1`, `m < VaR_t(μ)` exactly when
+`t < μ (-∞, -m)`. -/
+theorem lt_valueAtRisk_iff (μ : Measure ℝ) [IsProbabilityMeasure μ] {t : ℝ} (h0 : 0 < t)
+    (h1 : t < 1) {m : ℝ} : m < valueAtRisk μ t ↔ t < μ.real (Iio (-m)) := by
+  rw [valueAtRisk_def, lt_neg, Measure.upperQuantile_lt_iff μ h0 h1]
+
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {t : ℝ} {X Y : Ω → ℝ}
 
 /-- Value at Risk is antitone for almost sure order: if `X ≤ Y` almost surely, then
@@ -76,8 +100,8 @@ theorem valueAtRisk_map_le_of_ae_le [IsZeroOrProbabilityMeasure P] (h0 : 0 < t)
   · simp
   rcases lt_or_ge t 1 with h1 | h1
   swap
-  · simp [valueAtRisk_def, Measure.upperQuantile_of_one_le _ h1]
-  rw [valueAtRisk_def, valueAtRisk_def, neg_le_neg_iff, Measure.le_upperQuantile_iff _ h0 h1]
+  · rw [valueAtRisk_of_one_le _ h1, valueAtRisk_of_one_le _ h1]
+  rw [valueAtRisk_le_iff _ h0 h1, valueAtRisk_def, neg_neg]
   refine le_trans ?_ (Measure.measureReal_Iio_upperQuantile_le (P.map X) h0)
   rw [map_measureReal_apply_of_aemeasurable hY measurableSet_Iio,
     map_measureReal_apply_of_aemeasurable hX measurableSet_Iio, measureReal_def, measureReal_def]
@@ -101,7 +125,7 @@ theorem valueAtRisk_map_smul [IsProbabilityMeasure P] (h0 : 0 < t) (hX : AEMeasu
     {c : ℝ} (hc : 0 ≤ c) : valueAtRisk (P.map (c • X)) t = c * valueAtRisk (P.map X) t := by
   rcases lt_or_ge t 1 with h1 | h1
   swap
-  · simp [valueAtRisk_def, Measure.upperQuantile_of_one_le _ h1]
+  · rw [valueAtRisk_of_one_le _ h1, valueAtRisk_of_one_le _ h1, mul_zero]
   have hmap : P.map (c • X) = (P.map X).map (c * ·) :=
     (AEMeasurable.map_map_of_aemeasurable (measurable_const_mul c).aemeasurable hX).symm
   rw [valueAtRisk_def, valueAtRisk_def, hmap, Measure.upperQuantile_map_const_mul hc h0 h1,
@@ -131,14 +155,14 @@ theorem valueAtRisk_map_eq_sInf [IsProbabilityMeasure P] (h0 : 0 < t) (hX : AEMe
   swap
   · have huniv : {m : ℝ | P.real {ω | X ω + m < 0} ≤ t} = univ :=
       eq_univ_of_forall fun m => measureReal_le_one.trans h1
-    rw [huniv, Real.sInf_univ, valueAtRisk_def, Measure.upperQuantile_of_one_le _ h1, neg_zero]
+    rw [huniv, Real.sInf_univ, valueAtRisk_of_one_le _ h1]
   have hset : {m : ℝ | P.real {ω | X ω + m < 0} ≤ t} = Ici (valueAtRisk (P.map X) t) := by
     ext m
     have hpre : {ω | X ω + m < 0} = X ⁻¹' Iio (-m) := by
       ext ω
       simp only [mem_ofPred_eq, mem_preimage, mem_Iio, lt_neg_iff_add_neg]
     rw [mem_ofPred_eq, hpre, ← map_measureReal_apply_of_aemeasurable hX measurableSet_Iio,
-      ← Measure.le_upperQuantile_iff _ h0 h1, mem_Ici, valueAtRisk_def, neg_le]
+      mem_Ici, valueAtRisk_le_iff _ h0 h1]
   rw [hset, csInf_Ici]
 
 /-! ### Value at Risk is not subadditive -/
@@ -167,11 +191,11 @@ theorem exists_valueAtRisk_add_gt {t : ℝ} (h0 : 0 < t) (h1 : t < 1) :
   have hXY : (X + Y) ⁻¹' Iic (-1) = ({0} ×ˢ {0})ᶜ := by
     ext ⟨a, b⟩; fin_cases a <;> fin_cases b <;> norm_num [X, Y]
   have hVX : valueAtRisk (P.map X) t ≤ 0 := by
-    rw [valueAtRisk_def, neg_nonpos, Measure.le_upperQuantile_iff _ h0 h1,
+    rw [valueAtRisk_le_iff _ h0 h1, neg_zero,
       map_measureReal_apply (measurable_of_finite X) measurableSet_Iio, hX,
       measureReal_prod_prod, hB1, probReal_univ, mul_one]
   have hVY : valueAtRisk (P.map Y) t ≤ 0 := by
-    rw [valueAtRisk_def, neg_nonpos, Measure.le_upperQuantile_iff _ h0 h1,
+    rw [valueAtRisk_le_iff _ h0 h1, neg_zero,
       map_measureReal_apply (measurable_of_finite Y) measurableSet_Iio, hY,
       measureReal_prod_prod, hB1, probReal_univ, one_mul]
   have hVXY : 1 ≤ valueAtRisk (P.map (X + Y)) t := by
