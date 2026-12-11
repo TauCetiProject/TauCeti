@@ -8,7 +8,6 @@ module
 public import Mathlib.Probability.Moments.Basic
 public import TauCeti.Analysis.OrthogonalPolynomials.System
 public import TauCeti.LinearAlgebra.Matrix.Hankel
-import Mathlib.Algebra.Polynomial.Degree.IsMonicOfDegree
 import TauCeti.LinearAlgebra.Matrix.CornerMinor
 import TauCeti.MeasureTheory.Function.PolynomialMemLp
 
@@ -113,22 +112,6 @@ theorem hankelDet_moment_pos_iff {n : ℕ} :
   exact (normSq_def μ (monic μ) K).trans <| pairing_eq_zero_of_forall_mem_support
     (fun _ hx => eval_monic_eq_zero_of_mem_support hint hK.symm hx) _
 
-/-- Once a squared norm `h_k` of the monic orthogonal polynomials vanishes, so do all later ones:
-`monic μ k` vanishes on the support, and `monic μ n` differs from `X ^ (n - k) * monic μ k` by a
-polynomial of degree less than `n`. -/
-private theorem normSq_monic_eq_zero_of_le {k n : ℕ} (hk : normSq μ (monic μ) k = 0)
-    (hkn : k ≤ n) : normSq μ (monic μ) n = 0 := by
-  rcases hkn.eq_or_lt with rfl | hlt
-  · exact hk
-  have hvan := (pairing_self_eq_zero_iff hint).1 ((normSq_def μ (monic μ) k).symm.trans hk)
-  have hdeg : (monic μ n - X ^ (n - k) * monic μ k).natDegree < n := by
-    refine IsMonicOfDegree.natDegree_sub_lt (by omega) ⟨natDegree_monic μ n, monic_monic μ n⟩ ?_
-    simpa [Nat.sub_add_cancel hkn] using
-      (isMonicOfDegree_X_pow ℝ (n - k)).mul ⟨natDegree_monic μ k, monic_monic μ k⟩
-  rw [normSq_def, ← sub_add_cancel (monic μ n) (X ^ (n - k) * monic μ k), pairing_add_right hint,
-    sub_add_cancel, pairing_monic_eq_zero hint hdeg, pairing_comm,
-    pairing_eq_zero_of_forall_mem_support (fun x hx => by simp [hvan x hx]), add_zero]
-
 /-- **The squared norms as quotients of Hankel determinants.** For a measure with finite moments,
 `h_n = Δ_{n+1} / Δ_n`. When `Δ_n = 0`, that is when the support has fewer than `n` points, both
 sides are `0`. -/
@@ -163,8 +146,8 @@ theorem det_moment_eq_hankelDet_mul_eval_monic (n : ℕ) (x : ℝ) :
     have hin : (i : ℕ) ≠ n := fun h => hi (Fin.ext h)
     have hil : (i : ℕ) < n := lt_of_le_of_ne (Nat.lt_succ_iff.1 i.isLt) hin
     simp only [B, updateCol_self]
-    rw [← pairing_monic_eq_zero hint (q := X ^ (i : ℕ)) (by simpa using hil),
-      pairing_comm, pairing_eq_rieszFunctional_moment hint]
+    refine Eq.trans ?_ (pairing_monic_eq_zero hint (q := X ^ (i : ℕ)) (by simpa using hil))
+    rw [pairing_comm, pairing_eq_rieszFunctional_moment hint]
     conv_rhs => rw [(monic μ n).as_sum_range_C_mul_X_pow]
     simp only [A, of_apply, hin, ite_false, smul_eq_mul]
     rw [Fin.sum_univ_eq_sum_range (fun j => (monic μ n).coeff j * moment id (i + j) μ),
