@@ -91,7 +91,7 @@ end Add
 /-- **Replacing pairs of rows by their sums.** The Gram matrix of the matrix with rows `U + W`
 and `V` is the Gram matrix of the matrix with rows `U`, `W` and `V` plus the cross term
 `Uᴴ W + Wᴴ U`. -/
-theorem conjTranspose_mul_self_fromRows_add_eq {R ι κ m : Type*} [Ring R] [StarRing R]
+theorem conjTranspose_mul_self_fromRows_add_eq {R ι κ m : Type*} [Semiring R] [StarRing R]
     [Fintype ι] [Fintype κ] (U W : Matrix ι m R) (V : Matrix κ m R) :
     (fromRows (U + W) V)ᴴ * fromRows (U + W) V =
       (fromRows (fromRows U W) V)ᴴ * fromRows (fromRows U W) V + (Uᴴ * W + Wᴴ * U) := by
@@ -103,7 +103,7 @@ theorem conjTranspose_mul_self_fromRows_add_eq {R ι κ m : Type*} [Ring R] [Sta
 `Uᴴ W + Wᴴ U` is `c • 1`, then the matrix with rows `U + W` and `V` has Gram matrix
 `(M + c) • 1`. For the embeddings of a family of vectors this is the replacement of pairs of
 members of a tight frame by their sums. -/
-theorem conjTranspose_mul_self_fromRows_add {R ι κ m : Type*} [Ring R] [StarRing R]
+theorem conjTranspose_mul_self_fromRows_add {R ι κ m : Type*} [Semiring R] [StarRing R]
     [Fintype ι] [Fintype κ] [DecidableEq m] (U W : Matrix ι m R) (V : Matrix κ m R) {M c : R}
     (hframe : (fromRows (fromRows U W) V)ᴴ * fromRows (fromRows U W) V = M • 1)
     (hcross : Uᴴ * W + Wᴴ * U = c • 1) :
