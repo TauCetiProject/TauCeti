@@ -10,6 +10,7 @@ public import Mathlib.Probability.CDF
 public import TauCeti.Analysis.Calculus.HadamardDeriv
 public import TauCeti.Analysis.Normed.Lp.Infty
 import Mathlib.Analysis.Calculus.DSlope
+import TauCeti.Analysis.Normed.Lp.Basic
 
 /-!
 # Hadamard differentiability of the quantile functional
@@ -171,9 +172,12 @@ private theorem tendsto_of_bracket {u t S S' A B : ℕ → ℝ} {f c : ℝ} (hf 
 private theorem quantileFunctional_bracket {θ h : BoundedFn ℝ} {ξ t : ℝ} (hξ : θ ξ = p)
     (ht : 0 < t) (hz : Monotone (θ + t • h)) {a b : ℝ}
     (ha : (θ + t • h) a < p) (hb : p ≤ (θ + t • h) b) :
-    let Q := quantileFunctional p (θ + t • h)
-    (t⁻¹ * (Q - ξ) - t) * dslope θ ξ (Q - t ^ 2) + h (Q - t ^ 2) < 0 ∧
-      0 ≤ (t⁻¹ * (Q - ξ) + t) * dslope θ ξ (Q + t ^ 2) + h (Q + t ^ 2) := by
+    (t⁻¹ * (quantileFunctional p (θ + t • h) - ξ) - t) *
+        dslope θ ξ (quantileFunctional p (θ + t • h) - t ^ 2) +
+        h (quantileFunctional p (θ + t • h) - t ^ 2) < 0 ∧
+      0 ≤ (t⁻¹ * (quantileFunctional p (θ + t • h) - ξ) + t) *
+        dslope θ ξ (quantileFunctional p (θ + t • h) + t ^ 2) +
+        h (quantileFunctional p (θ + t • h) + t ^ 2) := by
   let Q := quantileFunctional p (θ + t • h)
   have hexp (s : ℝ) : (θ + t • h) (Q + s * t ^ 2) =
       p + t * ((t⁻¹ * (Q - ξ) + s * t) * dslope θ ξ (Q + s * t ^ 2) +
@@ -215,15 +219,14 @@ theorem hasHadamardDerivWithinAt_quantileFunctional_of_monotone {θ : BoundedFn 
   -- The slopes of `θ` at `ξ` converge.
   have hS := continuousAt_dslope_same.2 hderiv.differentiableAt
   rw [ContinuousAt, dslope_same, hderiv.deriv] at hS
+  have hbracket := hab.mono fun n hn ↦ by
+    obtain ⟨a, b, ha', hb'⟩ := hn
+    exact quantileFunctional_bracket hξ (ht n) (hdom n) ha' hb'
+  simp only [smul_apply, lp.evalCLM_apply, smul_eq_mul]
   refine (tendsto_of_bracket (u := fun n ↦ (t n)⁻¹ * (Q n - ξ)) hf ht0 (hS.comp ha) (hS.comp hb)
-    (lp.infty_tendsto_apply hv hv₀ ha) (lp.infty_tendsto_apply hv hv₀ hb) ?_ ?_).congr fun n ↦ ?_
-  · filter_upwards [hab] with n hn
-    obtain ⟨a, b, ha', hb'⟩ := hn
-    exact (quantileFunctional_bracket hξ (ht n) (hdom n) ha' hb').1
-  · filter_upwards [hab] with n hn
-    obtain ⟨a, b, ha', hb'⟩ := hn
-    exact (quantileFunctional_bracket hξ (ht n) (hdom n) ha' hb').2
-  · simp [hQθ, Q, smul_eq_mul]
+    (lp.infty_tendsto_apply hv hv₀ ha) (lp.infty_tendsto_apply hv hv₀ hb)
+    (hbracket.mono fun _ hn ↦ hn.1) (hbracket.mono fun _ hn ↦ hn.2)).congr fun n ↦ ?_
+  simp [hQθ, Q]
 
 /-- **The quantile functional is Hadamard differentiable at `ProbabilityTheory.cdf P`**: if
 `ProbabilityTheory.cdf P` has value `p` and a derivative `f > 0` at `ξ`, then the quantile
