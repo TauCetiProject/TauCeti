@@ -27,14 +27,13 @@ it counts the a-places in `Φ(Λ)`.
 * `TauCeti.OneSidedBound.AdmissibleData.sum_heckeScalingExponent`: `∑_{𝔩 ∈ Λ} A_𝔩` is `a`
   times the number of a-places in `Φ(Λ)`.
 
-## References
+## Provenance
 
-* TauCetiRoadmap, ShortGRH/CompositeThetaLiftsAndShortForms, §2.4 (c).
-* The definitions follow the formal proof in the folder `grh` of
-  <https://github.com/lsernau/grh-lean> (Apache 2.0, Copyright 2026 Anthropic, PBC)
-  at commit `72fead102f663d5c7a407964a13dc0cf9d977207`: `New.Data.placesInducing`,
-  `New.Data.heckeScalingExponent` and `New.Data.sum_heckeScalingExponent` in
-  `New/UpperBound/Divisibility/MarkedPrimes.lean`.
+The definitions follow the formal proof in the folder `grh` of
+<https://github.com/lsernau/grh-lean> (Apache 2.0, Copyright 2026 Anthropic, PBC)
+at commit `72fead102f663d5c7a407964a13dc0cf9d977207`: `New.Data.placesInducing`,
+`New.Data.heckeScalingExponent` and `New.Data.sum_heckeScalingExponent` in
+`New/UpperBound/Divisibility/MarkedPrimes.lean`.
 -/
 
 public noncomputable section
