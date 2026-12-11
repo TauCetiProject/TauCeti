@@ -46,6 +46,10 @@ weights `|B i j * B j i|` and satisfies `(h.matrixMutation k).diagram = h.diagra
 * `Matrix.IsSkewSymmetrizer.diagram_matrixMutation`: `Γ(μ_k B) = μ_k Γ(B)`.
 * `TauCeti.ExchangeDiagram.IsTwoFinite.not_nonoriented_triangle`: a 2-finite diagram with edge
   weights at least `1` contains no non-oriented triangle (FZ II, Lemma 7.5).
+* `TauCeti.ExchangeDiagram.IsTwoFinite.mul_weight_le_three_of_edge_edge_not_adj`: a directed path
+  `a → b → c` with non-adjacent ends in a 2-finite diagram has `w(a, b) * w(b, c) ≤ 3`.
+* `Matrix.IsSkewSymmetrizer.diagram_weight_mem_of_adj_of_isTwoFinite`: adjacent vertices of a
+  2-finite integer exchange diagram have weight `1`, `2`, or `3`.
 
 ## References
 
@@ -182,6 +186,21 @@ theorem graph_adj_iff_edge_or_edge (Γ : ExchangeDiagram K) (i j : K) :
 theorem graph_adj_iff_weight_pos (Γ : ExchangeDiagram K) (i j : K) :
     Γ.graph.Adj i j ↔ 0 < Γ.weight i j := by
   rw [graph_adj, Γ.weight_pos_iff i j]
+
+/-- On a linearly ordered vertex type, the weights of a diagram equal a symmetric function `w`
+with zero diagonal as soon as they agree with it on all pairs `i < j`. -/
+theorem weight_eq_of_forall_lt [LinearOrder K] (Γ : ExchangeDiagram K) {w : K → K → ℝ}
+    (hsymm : ∀ i j, w j i = w i j) (hdiag : ∀ i, w i i = 0)
+    (h : ∀ i j, i < j → Γ.weight i j = w i j) (i j : K) : Γ.weight i j = w i j := by
+  rcases lt_trichotomy i j with hij | rfl | hji
+  · exact h i j hij
+  · rw [weight_self, hdiag]
+  · rw [weight_symm, hsymm, h j i hji]
+
+/-- Non-adjacent vertices of the underlying graph have weight zero. -/
+theorem weight_eq_zero_of_not_adj (Γ : ExchangeDiagram K) {i j : K} (h : ¬Γ.graph.Adj i j) :
+    Γ.weight i j = 0 :=
+  (Γ.weight_eq_zero_iff i j).mpr (not_ne_iff.mp ((Γ.graph_adj i j).not.mp h))
 
 /-- Reversing all directed edges of a diagram negates its skew-symmetric matrix. -/
 instance instInvolutiveNeg : InvolutiveNeg (ExchangeDiagram K) where
@@ -591,6 +610,18 @@ theorem IsTwoFinite.not_nonoriented_triangle {Γ : ExchangeDiagram K} (hΓ : Γ.
     ((Γ.four_le_mutation_weight_of_nonoriented_triangle hab hbc hac wab wbc wac).trans
       ((hΓ.mutation b).weight_le_three a c))
 
+/-- If `a → b → c` is a directed path of length two in a 2-finite diagram and `a` and `c` are not
+adjacent, then `w(a, b) * w(b, c) ≤ 3`: mutating at `b` creates an edge `a → c` of this weight. -/
+theorem IsTwoFinite.mul_weight_le_three_of_edge_edge_not_adj {Γ : ExchangeDiagram K}
+    (hΓ : Γ.IsTwoFinite) {a b c : K} (hab : Γ.edge a b) (hbc : Γ.edge b c)
+    (hnac : ¬Γ.graph.Adj a c) : Γ.weight a b * Γ.weight b c ≤ 3 := by
+  have h0 : Γ.entry a c = 0 := not_ne_iff.mp ((Γ.graph_adj a c).not.mp hnac)
+  have hmut : (Γ.mutation b).entry a c = Γ.entry a b * Γ.entry b c := by
+    rw [Γ.mutation_entry_of_edge_edge hab hbc, h0, zero_add]
+  have hw := (hΓ.mutation b).weight_le_three a c
+  rw [weight_def, hmut, mul_pow, ← weight_def, ← weight_def] at hw
+  exact hw
+
 end TwoFinite
 
 end ExchangeDiagram
@@ -805,6 +836,48 @@ theorem isTwoFinite_diagram_iff [DecidableEq K] (h : B.IsSkewSymmetrizer s) :
           matrixMutationWord (Function.Embedding.refl K) B w j i| : ℝ) ≤ 3 := by
         exact_mod_cast hbound w i j hij
       simpa using hb
+
+/-- The diagram weight `h.diagram.weight i j` equals `B.cartanCompanion i j * B.cartanCompanion j i`
+for distinct indices `i ≠ j`. -/
+theorem diagram_weight_eq_cartanCompanion_mul [DecidableEq K]
+    (h : B.IsSkewSymmetrizer s) {i j : K} (hij : i ≠ j) :
+    h.diagram.weight i j = ((B.cartanCompanion i j * B.cartanCompanion j i : ℤ) : ℝ) := by
+  rw [h.diagram_weight]
+  exact_mod_cast (B.cartanCompanion_apply_mul_apply_of_ne hij).symm
+
+/-- In a 2-finite exchange diagram of a skew-symmetrizable integer matrix, every adjacent pair has
+weight `1`, `2`, or `3`. -/
+theorem diagram_weight_mem_of_adj_of_isTwoFinite [DecidableEq K] (h : B.IsSkewSymmetrizer s)
+    (htwo : h.diagram.IsTwoFinite) {i j : K} (hadj : h.diagram.graph.Adj i j) :
+    h.diagram.weight i j = 1 ∨ h.diagram.weight i j = 2 ∨ h.diagram.weight i j = 3 := by
+  have hle : |B i j * B j i| ≤ 3 := by
+    simpa [matrixMutationWord_nil] using
+      (h.isTwoFinite_diagram_iff.mp htwo) [] i j (h.diagram.graph.ne_of_adj hadj)
+  have hge : 1 ≤ |B i j * B j i| := by
+    have h1 := h.one_le_diagram_weight_of_adj hadj
+    rw [h.diagram_weight] at h1
+    exact_mod_cast h1
+  rw [h.diagram_weight]
+  rcases (by omega : |B i j * B j i| = 1 ∨ |B i j * B j i| = 2 ∨ |B i j * B j i| = 3) with
+    h1 | h2 | h3
+  · left; exact_mod_cast h1
+  · right; left; exact_mod_cast h2
+  · right; right; exact_mod_cast h3
+
+/-- If two distinct vertices have diagram weight `1`, the off-diagonal Cartan companion entry
+equals `-1`. -/
+theorem cartanCompanion_eq_neg_one_of_diagram_weight_eq_one [DecidableEq K]
+    (h : B.IsSkewSymmetrizer s) {i j : K} (hij : i ≠ j) (hw : h.diagram.weight i j = 1) :
+    B.cartanCompanion i j = -1 := by
+  rw [h.diagram_weight] at hw
+  have habs : |B i j| * |B j i| = 1 := by
+    have hz : |B i j * B j i| = 1 := by exact_mod_cast hw
+    rwa [abs_mul] at hz
+  have h1 : |B i j| = 1 := by
+    rcases Int.mul_eq_one_iff_eq_one_or_neg_one.mp habs with ⟨ha, _⟩ | ⟨ha, _⟩
+    · exact ha
+    · have := abs_nonneg (B i j); omega
+  rw [B.cartanCompanion_apply_of_ne hij, h1]
 
 end Diagram
 
