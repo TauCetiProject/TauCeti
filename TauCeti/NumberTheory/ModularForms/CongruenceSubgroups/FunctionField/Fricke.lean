@@ -166,7 +166,7 @@ the orbit of `τ` is `f_a(τ)` (`TauCeti.frickeMeromorphicFunction_ofQuotient_mk
 `f_a ∘ γ = f_{aγ}`, which is `O(exp (2π Im τ))` at `i∞`. -/
 def frickeMeromorphicFunction (a : Fin 2 → ZMod N) :
     MeromorphicFunction ((Gamma N).map sl2zToPSL2R).CompactifiedQuotient :=
-  meromorphicFunctionOfInvariant (Gamma N) (frickeFunction a) (mdifferentiable_frickeFunction a)
+  (Gamma N).meromorphicFunctionOfInvariant (frickeFunction a) (mdifferentiable_frickeFunction a)
     (fun _ hγ τ ↦ by rw [frickeFunction_smul]; simp [Gamma_mem'.mp hγ])
     (fun _ ↦ ⟨2 * π, by simpa only [frickeFunction_smul] using isBigO_frickeFunction_atImInfty _⟩)
 
@@ -174,14 +174,14 @@ def frickeMeromorphicFunction (a : Fin 2 → ZMod N) :
 @[simp]
 theorem frickeMeromorphicFunction_ofQuotient_mk (a : Fin 2 → ZMod N) (τ : ℍ) :
     frickeMeromorphicFunction a (ofQuotient (Quotient.mk _ τ)) = frickeFunction a τ :=
-  meromorphicFunctionOfInvariant_ofQuotient_mk _ _ _ _ τ
+  Subgroup.meromorphicFunctionOfInvariant_ofQuotient_mk _ _ _ _ τ
 
 /-- The finite part of `f_a` at the orbit of `τ` is `f_a(τ)`. -/
 @[simp]
 theorem finitePart_frickeMeromorphicFunction_ofQuotient_mk (a : Fin 2 → ZMod N) (τ : ℍ) :
     (frickeMeromorphicFunction a).finitePart (ofQuotient (Quotient.mk _ τ)) =
       frickeFunction a τ :=
-  finitePart_meromorphicFunctionOfInvariant_ofQuotient_mk _ _ _ _ τ
+  Subgroup.finitePart_meromorphicFunctionOfInvariant_ofQuotient_mk _ _ _ _ τ
 
 /-- **`SL(2, ℤ)` permutes the Fricke functions**: `γ` sends `f_a` to `f_{a γ}`. -/
 theorem unop_modularFunctionAction_frickeMeromorphicFunction (γ : SL(2, ℤ))

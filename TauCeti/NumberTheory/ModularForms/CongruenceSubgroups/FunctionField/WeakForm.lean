@@ -15,7 +15,7 @@ import TauCeti.Analysis.Complex.Fuchsian.Compactification.FunctionField
 Let `H` be a finite-index subgroup of `SL(2, ℤ)`. A weak form `F` of weight `0` on `H` is a
 holomorphic `H`-invariant function on `ℍ` of at most exponential growth at every cusp, so it
 extends to a meromorphic function on the compactified modular curve `X_H`
-(`TauCeti.IsWeakForm.meromorphicFunction`, by `TauCeti.meromorphicFunctionOfInvariant`). Its value
+(`TauCeti.IsWeakForm.meromorphicFunction`, by `Subgroup.meromorphicFunctionOfInvariant`). Its value
 at the orbit of `τ` is `F τ`, so it has no pole on the image of `ℍ`.
 
 Conversely, the pullback to `ℍ` of a meromorphic function `Ψ` on `X_H` without poles on the image
@@ -51,7 +51,7 @@ on the compactified modular curve `X_H`. It has no pole on the image of `ℍ`
 (`TauCeti.IsWeakForm.meromorphicFunction_ofQuotient_mk`). -/
 def IsWeakForm.meromorphicFunction {F : ℍ → ℂ} (hF : IsWeakForm H 0 F) :
     MeromorphicFunction (H.map sl2zToPSL2R).CompactifiedQuotient :=
-  meromorphicFunctionOfInvariant H F hF.mdifferentiable
+  H.meromorphicFunctionOfInvariant F hF.mdifferentiable
     (fun γ hγ τ ↦ by rw [← congrFun (ModularForm.SL_slash_zero F γ) τ, hF.slash_eq γ hγ])
     (fun γ ↦ by
       obtain ⟨c, hc⟩ := hF.exists_isBigO_exp γ
@@ -62,7 +62,7 @@ the orbit of `τ`. -/
 @[simp]
 theorem IsWeakForm.meromorphicFunction_ofQuotient_mk {F : ℍ → ℂ} (hF : IsWeakForm H 0 F)
     (τ : ℍ) : hF.meromorphicFunction (ofQuotient (Quotient.mk _ τ)) = F τ :=
-  meromorphicFunctionOfInvariant_ofQuotient_mk _ _ _ _ τ
+  Subgroup.meromorphicFunctionOfInvariant_ofQuotient_mk _ _ _ _ τ
 
 /-- The finite part of the meromorphic function on `X_H` of a weight-zero weak form `F` at the
 orbit of `τ` is `F τ`. -/

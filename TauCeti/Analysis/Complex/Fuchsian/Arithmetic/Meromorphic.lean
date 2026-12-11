@@ -23,15 +23,15 @@ condition is that each `τ ↦ f (γ • τ)` is `O(exp (c Im τ))` at `i∞` fo
 bound forces at most a pole at the cusp, since `exp (c Im τ)` is a power of `|q_w|⁻¹` up to a
 bounded factor, for `w` the width of the cusp.
 
-This file packages the extension (`TauCeti.meromorphicFunctionOfInvariant`), so that a modular
+This file packages the extension (`Subgroup.meromorphicFunctionOfInvariant`), so that a modular
 function for `H` can be produced from its formula on the upper half-plane, its transformation law
 under `H` and its growth at `i∞`.
 
 ## Main declarations
 
-* `TauCeti.meromorphicFunctionOfInvariant`: the meromorphic function on `X_H` defined by a
+* `Subgroup.meromorphicFunctionOfInvariant`: the meromorphic function on `X_H` defined by a
   holomorphic `H`-invariant function of exponential growth at every cusp.
-* `TauCeti.meromorphicFunctionOfInvariant_ofQuotient_mk`: its value at the orbit of `τ` is
+* `Subgroup.meromorphicFunctionOfInvariant_ofQuotient_mk`: its value at the orbit of `τ` is
   `f τ`.
 -/
 
@@ -49,7 +49,7 @@ variable (H : Subgroup SL(2, ℤ)) [H.FiniteIndex]
 
 /-- The descent of `f` to `X_H` is meromorphic. At the cusp of `γ • ∞` it is read in a cusp datum
 with scaling `γ⁻¹`, where it is `τ ↦ f (γ • τ)`. -/
-private theorem meromorphicAt_descend (hf : MDiff f)
+private theorem _root_.Subgroup.meromorphicAt_descend (hf : MDiff f)
     (hinv : ∀ γ ∈ H, ∀ τ : ℍ, f (γ • τ) = f τ)
     (hgrowth : ∀ γ : SL(2, ℤ), ∃ c : ℝ,
       (fun τ : ℍ ↦ f (γ • τ)) =O[atImInfty] fun τ ↦ Real.exp (c * τ.im))
@@ -71,35 +71,35 @@ private theorem meromorphicAt_descend (hf : MDiff f)
 `H` of `SL(2, ℤ)`, a holomorphic `H`-invariant function `f` on `ℍ` such that `τ ↦ f (γ • τ)` is
 `O(exp (c Im τ))` at `i∞` for every `γ ∈ SL(2, ℤ)` and some real `c` defines a meromorphic
 function on the compactified modular curve `X_H` whose value at the orbit of `τ` is `f τ`
-(`TauCeti.meromorphicFunctionOfInvariant_ofQuotient_mk`). -/
-def meromorphicFunctionOfInvariant (f : ℍ → ℂ) (hf : MDiff f)
+(`Subgroup.meromorphicFunctionOfInvariant_ofQuotient_mk`). -/
+def _root_.Subgroup.meromorphicFunctionOfInvariant (f : ℍ → ℂ) (hf : MDiff f)
     (hinv : ∀ γ ∈ H, ∀ τ : ℍ, f (γ • τ) = f τ)
     (hgrowth : ∀ γ : SL(2, ℤ), ∃ c : ℝ,
       (fun τ : ℍ ↦ f (γ • τ)) =O[atImInfty] fun τ ↦ Real.exp (c * τ.im)) :
     MeromorphicFunction (H.map sl2zToPSL2R).CompactifiedQuotient :=
-  MeromorphicFunction.ofMeromorphic (meromorphicAt_descend H hf hinv hgrowth)
+  MeromorphicFunction.ofMeromorphic (H.meromorphicAt_descend hf hinv hgrowth)
 
-/-- The value of `TauCeti.meromorphicFunctionOfInvariant H f` at the orbit of `τ` is `f τ`. -/
+/-- The value of `H.meromorphicFunctionOfInvariant f` at the orbit of `τ` is `f τ`. -/
 @[simp]
-theorem meromorphicFunctionOfInvariant_ofQuotient_mk (hf : MDiff f)
+theorem _root_.Subgroup.meromorphicFunctionOfInvariant_ofQuotient_mk (hf : MDiff f)
     (hinv : ∀ γ ∈ H, ∀ τ : ℍ, f (γ • τ) = f τ)
     (hgrowth : ∀ γ : SL(2, ℤ), ∃ c : ℝ,
       (fun τ : ℍ ↦ f (γ • τ)) =O[atImInfty] fun τ ↦ Real.exp (c * τ.im)) (τ : ℍ) :
-    meromorphicFunctionOfInvariant H f hf hinv hgrowth (ofQuotient (Quotient.mk _ τ)) = f τ := by
+    H.meromorphicFunctionOfInvariant f hf hinv hgrowth (ofQuotient (Quotient.mk _ τ)) = f τ := by
   have hinv' := H.forall_mem_map_sl2zToPSL2R_apply_smul_eq_iff.2 hinv
-  rw [meromorphicFunctionOfInvariant, MeromorphicFunction.ofMeromorphic_apply_of_continuousAt _
-    (continuousAt_descend hinv' (hf τ).continuousAt), descend_ofQuotient_mk hinv']
+  rw [Subgroup.meromorphicFunctionOfInvariant,
+    MeromorphicFunction.ofMeromorphic_apply_of_continuousAt _
+      (continuousAt_descend hinv' (hf τ).continuousAt), descend_ofQuotient_mk hinv']
 
-/-- The finite part of `TauCeti.meromorphicFunctionOfInvariant H f` at the orbit of `τ` is
-`f τ`. -/
+/-- The finite part of `H.meromorphicFunctionOfInvariant f` at the orbit of `τ` is `f τ`. -/
 @[simp]
-theorem finitePart_meromorphicFunctionOfInvariant_ofQuotient_mk (hf : MDiff f)
+theorem _root_.Subgroup.finitePart_meromorphicFunctionOfInvariant_ofQuotient_mk (hf : MDiff f)
     (hinv : ∀ γ ∈ H, ∀ τ : ℍ, f (γ • τ) = f τ)
     (hgrowth : ∀ γ : SL(2, ℤ), ∃ c : ℝ,
       (fun τ : ℍ ↦ f (γ • τ)) =O[atImInfty] fun τ ↦ Real.exp (c * τ.im)) (τ : ℍ) :
-    (meromorphicFunctionOfInvariant H f hf hinv hgrowth).finitePart
+    (H.meromorphicFunctionOfInvariant f hf hinv hgrowth).finitePart
       (ofQuotient (Quotient.mk _ τ)) = f τ :=
   MeromorphicFunction.finitePart_of_eq_coe
-    (meromorphicFunctionOfInvariant_ofQuotient_mk H hf hinv hgrowth τ)
+    (H.meromorphicFunctionOfInvariant_ofQuotient_mk hf hinv hgrowth τ)
 
 end TauCeti
