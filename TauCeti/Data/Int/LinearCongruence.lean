@@ -56,6 +56,36 @@ theorem exists_lt_add_mul_modEq (a : ℤ) {n : ℕ} (hn : 0 < n) (ha : Int.gcd a
   convert hdvd.neg_right using 1
   ring
 
+/-- Every odd integer has a unique odd representative `2i + 1`, with `i : Fin n`,
+modulo `2n`, for positive `n`. -/
+theorem existsUnique_fin_odd_modEq {n : ℕ} (hn : 0 < n) {θ : ℤ} (hθ : Odd θ) :
+    ∃! i : Fin n, 2 * (i : ℤ) + 1 ≡ θ [ZMOD (2 * (n : ℤ))] := by
+  have hres : ∃ i : Fin n, 2 * (i : ℤ) + 1 = θ % (2 * n) := by
+    have hbound := Int.emod_lt_of_pos θ (by positivity : (0 : ℤ) < 2 * n)
+    have hnonneg := Int.emod_nonneg θ (by positivity : (2 * (n : ℤ)) ≠ 0)
+    have hr2 : θ % (2 * n) % 2 = 1 := by
+      have h := (Int.mod_modEq θ (2 * n)).of_dvd (dvd_mul_right 2 (n : ℤ))
+      calc
+        θ % (2 * n) % 2 = θ % 2 := h
+        _ = 1 := Int.odd_iff.mp hθ
+    refine ⟨⟨((θ % (2 * n) - 1) / 2).toNat, by omega⟩, ?_⟩
+    dsimp only
+    omega
+  obtain ⟨i, hi⟩ := hres
+  have hiθ : 2 * (i : ℤ) + 1 ≡ θ [ZMOD (2 * (n : ℤ))] := by
+    rw [hi]
+    exact Int.mod_modEq θ (2 * n)
+  refine ⟨i, hiθ, ?_⟩
+  intro j hj
+  have hij := hj.trans hiθ.symm
+  have hi0 : (i : ℤ) < n := by exact_mod_cast i.isLt
+  have hj0 : (j : ℤ) < n := by exact_mod_cast j.isLt
+  simp only [Int.ModEq] at hij
+  rw [Int.emod_eq_of_lt (by omega) (by omega),
+    Int.emod_eq_of_lt (by omega) (by omega)] at hij
+  apply Fin.ext
+  omega
+
 /-- For odd `n`, the integer `(n + 1) / 2` is an inverse of `2` modulo `n`. -/
 theorem two_mul_add_one_ediv_two_modEq {n : ℤ} (hn : Odd n) : 2 * ((n + 1) / 2) ≡ 1 [ZMOD n] := by
   rw [two_mul_ediv_two_of_even hn.add_one]

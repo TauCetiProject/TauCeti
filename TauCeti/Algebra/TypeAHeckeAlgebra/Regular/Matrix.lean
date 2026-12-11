@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.TypeAHeckeAlgebra.Basis
+public import TauCeti.Algebra.TypeAHeckeAlgebra.Reverse
 public import TauCeti.GroupTheory.Coxeter.Hecke.Matrix
 
 /-!
@@ -68,6 +68,18 @@ theorem heckeRightMatrix_eq_toMatrix [DecidableEq W] (i : Fin (n - 1)) :
   simpa [LinearMap.toMatrix_apply, coe_basisTw, basisTw_repr_apply, map_mul,
     regularRep_T, mul_apply_eq_comp, cs.not_isLeftDescent_one, cs.not_isRightDescent_one]
     using congrArg (fun f : W →₀ R ↦ (q : R) * f v) hc.symm
+
+/-- Inverting the PBW indices converts left multiplication by the reversed element into
+right multiplication. -/
+theorem toMatrix_mulRight_eq_submatrix_leftMulMatrix [DecidableEq W]
+    (x : TypeAHeckeAlgebra R q n) :
+    LinearMap.toMatrix (basisTw q cs) (basisTw q cs) (LinearMap.mulRight R x) =
+      (Algebra.leftMulMatrix (basisTw q cs) (reverse q x)).submatrix Inv.inv Inv.inv := by
+  ext v w
+  rw [LinearMap.toMatrix_apply, LinearMap.mulRight_apply, Matrix.submatrix_apply,
+    Algebra.leftMulMatrix_eq_repr_mul]
+  simpa only [coe_basisTw, reverse_mul, reverse_Tw, reverse_reverse, inv_inv] using
+    cs.basisTw_repr_reverse_typeA (reverse q x * Tw q cs w⁻¹) v
 
 /-- The fixed-coordinate left action agrees with multiplication on every vector. -/
 theorem heckeLeftMatrix_mulVec_repr (i : Fin (n - 1))
