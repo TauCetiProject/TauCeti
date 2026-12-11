@@ -171,7 +171,7 @@ theorem restrict_splitHeckeOperator_mem_heckeAlgebraAwayFromLevel (hv : IsSplitO
         (supportedOn E (Fin n) (⋃ i, {w i, (w i).conjPlace})ᶜ) ρ := by
   obtain ⟨ϖ, hϖ⟩ := IsDiscreteValuationRing.exists_irreducible (v.adicCompletionIntegers E)
   let π := Units.mk0 (algebraMap _ (v.adicCompletion E) ϖ)
-    ((map_ne_zero_iff _ (IsFractionRing.injective _ _)).2 hϖ.ne_zero)
+    ((map_ne_zero_iff _ (IsFractionRing.injective _ _)).mpr hϖ.ne_zero)
   refine Subgroup.mem_heckeAlgebraAwayFromLevel_iff.mpr ⟨⟨doubleCosetSum hv (minusculeDiag π n j),
     ?_⟩, fun k ↦ LinearMap.ext fun x ↦ Subtype.ext ?_⟩
   · refine Subgroup.mem_sphericalSubalgebra_iff_forall.mpr fun _ _ _ ρ' x hx ↦ ?_
