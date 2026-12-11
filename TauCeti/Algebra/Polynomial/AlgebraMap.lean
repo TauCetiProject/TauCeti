@@ -18,6 +18,7 @@ import Mathlib.Tactic.Abel
 import Mathlib.Tactic.Module
 import Mathlib.Tactic.Ring
 import TauCeti.Algebra.Ring.SpectralIdempotent
+import TauCeti.RingTheory.Coprime.Lemmas
 
 /-!
 # Irreducibility under algebra isomorphisms, evaluation modulo an ideal and faithfulness
@@ -49,9 +50,8 @@ shows that `p(x)` is a unit (`Polynomial.isUnit_aeval_of_isCoprime`), and a prod
 `aeval x (p * q)` is a unit if and only if both factor evaluations are units
 (`Polynomial.isUnit_aeval_mul_iff`). If `(P * a)(x) = 0` and `(P * b)(x) = 0` with `a`, `b`
 coprime, then `P(x) = 0` (`Polynomial.aeval_eq_zero_of_mul_of_isCoprime`), the case
-`f = aeval x` of the same statement for any non-unital ring homomorphism `f`
-(`TauCeti.map_eq_zero_of_map_mul_eq_zero_of_isCoprime`). If `(A * B)(x) = 0` and
-`u * A + v * B = 1`, then `(v * B)(x)` is idempotent
+`f = aeval x` of `IsCoprime.map_eq_zero_of_map_mul_eq_zero` for any non-unital ring
+homomorphism `f`. If `(A * B)(x) = 0` and `u * A + v * B = 1`, then `(v * B)(x)` is idempotent
 (`Polynomial.isIdempotentElem_aeval_mul_of_add_eq_one`): for an endomorphism `x`, it is the
 projection onto the kernel of `A(x)` along the kernel of `B(x)`.
 
@@ -86,21 +86,6 @@ theorem irreducible_map_iff_of_algEquiv {F K K' : Type*} [CommSemiring F] [Semir
     RingHom.ext ψ.commutes
   rw [← MulEquiv.irreducible_iff (mapEquiv ψ.toRingEquiv), mapEquiv_apply, Polynomial.map_map,
     hψ]
-
--- Adapted from [TauCeti PR #47877](https://github.com/TauCetiProject/TauCeti/pull/47877) by
--- @weiwensangsang, itself adapted from `New.GaloisRep.PolyKillsAt.of_mul_of_isCoprime` in
--- `grh/src/Lib/GaloisRep/Main/AllRanks.lean` of [grh-lean](https://github.com/lsernau/grh-lean),
--- commit `72fead102f663d5c7a407964a13dc0cf9d977207`.
-/-- A (possibly non-unital) ring homomorphism killing `P * a` and `P * b` with `a`, `b` coprime
-kills `P`. -/
-theorem map_eq_zero_of_map_mul_eq_zero_of_isCoprime {F A B : Type*} [CommSemiring A]
-    [NonUnitalNonAssocSemiring B] [FunLike F A B] [NonUnitalRingHomClass F A B] (f : F) {P a b : A}
-    (ha : f (P * a) = 0) (hb : f (P * b) = 0) (hab : IsCoprime a b) : f P = 0 := by
-  obtain ⟨u, v, huv⟩ := hab
-  have hP : P = u * (P * a) + v * (P * b) :=
-    calc P = P * (u * a + v * b) := by rw [huv, mul_one]
-      _ = u * (P * a) + v * (P * b) := by ring
-  rw [hP, map_add, map_mul f u, map_mul f v, ha, hb, mul_zero, mul_zero, add_zero]
 
 end TauCeti
 
@@ -245,7 +230,7 @@ theorem isUnit_aeval_of_isCoprime {p q : R[X]} (hq : aeval x q = 0) (h : IsCopri
 /-- If `(P * a)(x) = 0`, `(P * b)(x) = 0` and `a`, `b` are coprime, then `P(x) = 0`. -/
 theorem aeval_eq_zero_of_mul_of_isCoprime {P a b : R[X]} (ha : aeval x (P * a) = 0)
     (hb : aeval x (P * b) = 0) (hab : IsCoprime a b) : aeval x P = 0 :=
-  TauCeti.map_eq_zero_of_map_mul_eq_zero_of_isCoprime (aeval x) ha hb hab
+  hab.map_eq_zero_of_map_mul_eq_zero (aeval x) ha hb
 
 /-- If `(A * B)(x) = 0` and `u * A + v * B = 1`, then `(v * B)(x)` is idempotent. -/
 theorem isIdempotentElem_aeval_mul_of_add_eq_one {A B u v : R[X]} (huv : u * A + v * B = 1)
