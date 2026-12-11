@@ -17,7 +17,7 @@ import TauCeti.Probability.Distributions.Gaussian.QuadraticForm.Pi
 /-!
 # The Gaussian estimator of the trace of a positive semidefinite matrix
 
-Let `A` be a positive semidefinite real matrix and let `z₁, …, z_k` be random vectors whose
+Let `A` be a positive semidefinite real matrix and let `z₁, ..., z_k` be random vectors whose
 coordinates are independent standard Gaussian variables. The average
 `k⁻¹ ∑ᵢ zᵢ ⬝ᵥ A *ᵥ zᵢ` has mean `tr A`. This file proves an exponential tail bound for its
 relative deviation from `tr A`.
@@ -40,8 +40,8 @@ deviation event is empty, because the average is nonnegative.
 ## References
 
 * Haim Avron and Sivan Toledo, *Randomized algorithms for estimating the trace of an implicit
-  symmetric positive semi-definite matrix*, Journal of the ACM 58 (2011), Article 8. Theorem 10
-  proves a bound of the same type.
+  symmetric positive semi-definite matrix*, Journal of the ACM 58 (2011), Article 8; the preprint
+  available from the second author's page. Compare Theorem 10, p. 6.
 -/
 
 public section
@@ -109,7 +109,7 @@ private theorem measureReal_sum_dotProduct_mulVec_le (hA : A.PosSemidef) (hτ : 
     (exp_pos _).le
 
 /-- The upper tail of the sum of `k` Gaussian quadratic forms of a positive semidefinite matrix
-`A` with `tr A > 0`, with the Johnson–Lindenstrauss exponent: for `ε ≥ 0`, it is at least
+`A` with `tr A > 0`, with the Johnson-Lindenstrauss exponent: for `ε ≥ 0`, it is at least
 `(1 + ε) k tr A` with probability at most `exp (-k (ε² / 2 - ε³ / 3) / 2)`. -/
 private theorem measureReal_one_add_mul_le_sum_dotProduct_mulVec (hA : A.PosSemidef)
     (hτ : 0 < A.trace) {ε : ℝ} (hε : 0 ≤ ε) :
@@ -125,7 +125,7 @@ private theorem measureReal_one_add_mul_le_sum_dotProduct_mulVec (hA : A.PosSemi
   linarith
 
 /-- The lower tail of the sum of `k` Gaussian quadratic forms of a positive semidefinite matrix
-`A` with `tr A > 0`, with the Johnson–Lindenstrauss exponent: for `ε ≥ 0`, it is less than
+`A` with `tr A > 0`, with the Johnson-Lindenstrauss exponent: for `ε ≥ 0`, it is less than
 `(1 - ε) k tr A` with probability at most `exp (-k (ε² / 2 - ε³ / 3) / 2)`. For `ε ≥ 1` the
 event is empty. -/
 private theorem measureReal_sum_dotProduct_mulVec_lt_one_sub_mul (hA : A.PosSemidef)

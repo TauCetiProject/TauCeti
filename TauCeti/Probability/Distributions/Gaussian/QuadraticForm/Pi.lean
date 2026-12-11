@@ -78,7 +78,7 @@ theorem mgf_dotProduct_mulVec_pi_gaussianReal (hA : A.IsHermitian)
 /-- For a positive semidefinite matrix `A` with eigenvalues `λ j` and `2 * t * tr A < 1`, every
 `2 * t * λ j` is less than `1`, and the product of the `1 - 2 * t * λ j` is at least
 `1 - 2 * t * tr A`. -/
-private theorem PosSemidef.forall_lt_and_le_prod (hA : A.PosSemidef)
+private theorem forall_lt_and_le_prod_of_posSemidef (hA : A.PosSemidef)
     (ht : 2 * t * A.trace < 1) :
     (∀ j, 2 * t * hA.1.eigenvalues j < 1) ∧
       1 - 2 * t * A.trace ≤ ∏ j, (1 - 2 * t * hA.1.eigenvalues j) := by
@@ -111,7 +111,7 @@ theorem mem_integrableExpSet_dotProduct_mulVec_pi_gaussianReal (hA : A.PosSemide
         (Measure.pi fun _ : ι ↦ gaussianReal 0 1) := by
   classical
   exact (mem_integrableExpSet_dotProduct_mulVec_pi_gaussianReal_iff hA.1 t).2
-    (PosSemidef.forall_lt_and_le_prod hA ht).1
+    (forall_lt_and_le_prod_of_posSemidef hA ht).1
 
 omit [DecidableEq ι] in
 /-- For a positive semidefinite matrix `A` and `2 * t * tr A < 1`, the moment-generating function
@@ -122,7 +122,7 @@ theorem mgf_dotProduct_mulVec_pi_gaussianReal_le (hA : A.PosSemidef)
     mgf (fun x : ι → ℝ ↦ x ⬝ᵥ (A *ᵥ x)) (Measure.pi fun _ : ι ↦ gaussianReal 0 1) t ≤
       (1 - 2 * t * A.trace) ^ (-1 / 2 : ℝ) := by
   classical
-  obtain ⟨hlt, hprod⟩ := PosSemidef.forall_lt_and_le_prod hA ht
+  obtain ⟨hlt, hprod⟩ := forall_lt_and_le_prod_of_posSemidef hA ht
   rw [mgf_dotProduct_mulVec_pi_gaussianReal hA.1 hlt,
     Real.finsetProd_rpow _ _ (fun j _ ↦ (sub_pos.2 (hlt j)).le)]
   exact Real.rpow_le_rpow_of_nonpos (sub_pos.2 ht) hprod (by norm_num)
