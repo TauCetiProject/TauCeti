@@ -29,6 +29,11 @@ by `tangentSpaceCast`.
   is a `C^(minSmoothness 𝕜 n)` manifold (opt-in local instance).
 * `IsManifold.one_of_two`, `IsManifold.two_of_three`, `IsManifold.three_of_infty`: shortcut
   instances that lower the order of a manifold from `2`, `3` and `∞` to `1`, `2` and `3`.
+* `TopologicalSpace.Opens.isManifold_one`, `TopologicalSpace.Opens.isManifold_two`,
+  `TopologicalSpace.Opens.isManifold_three`: shortcut instances that make an open subset of a
+  manifold of order `1`, `2` or `3` a manifold of the same order.
+* `ContMDiffVectorBundle.one_of_infty`, `ContMDiffVectorBundle.two_of_infty`: shortcut instances
+  that make a smooth vector bundle a `C^1` and a `C^2` vector bundle.
 * `TauCeti.isManifold_natCast_zero`: every charted space is a `C⁰` manifold for the order `0`
   written as the cast of the natural number `0`.
 * `TauCeti.finrank_tangentSpace`, `TauCeti.fact_finrank_tangentSpace`: the tangent space at any
@@ -109,7 +114,69 @@ instance IsManifold.two_of_three [IsManifold I 3 M] : IsManifold I 2 M :=
 instance IsManifold.three_of_infty [IsManifold I ∞ M] : IsManifold I 3 M :=
   .of_le (n := ∞) ENat.LEInfty.out
 
+/-! ### Shortcut instances for open subsets at the orders `1`, `2` and `3`
+
+`TopologicalSpace.Opens.isManifold_one`, `TopologicalSpace.Opens.isManifold_two` and
+`TopologicalSpace.Opens.isManifold_three` restate Mathlib's
+`TopologicalSpace.Opens.instIsManifoldSubtypeMem` for these three orders. They are declared again
+only for the order in which instances are tried. Mathlib's instance for open subsets is declared
+before the instances above and before Mathlib's `minSmoothness` instances, so a search for
+`IsManifold I 1 U` with `U : Opens M` first climbs through the orders `2`, `3` and `∞` on both `U`
+and `M` and fails there, before it reaches the open subset instance. The three instances below are
+declared after all of them and go from `U` to `M` directly. -/
+
+/-- An open subset of a `C^1` manifold is a `C^1` manifold. -/
+instance TopologicalSpace.Opens.isManifold_one [IsManifold I 1 M] (U : TopologicalSpace.Opens M) :
+    IsManifold I 1 U :=
+  inferInstance
+
+/-- An open subset of a `C^2` manifold is a `C^2` manifold. -/
+instance TopologicalSpace.Opens.isManifold_two [IsManifold I 2 M] (U : TopologicalSpace.Opens M) :
+    IsManifold I 2 U :=
+  inferInstance
+
+/-- An open subset of a `C^3` manifold is a `C^3` manifold. -/
+instance TopologicalSpace.Opens.isManifold_three [IsManifold I 3 M]
+    (U : TopologicalSpace.Opens M) : IsManifold I 3 U :=
+  inferInstance
+
 end Regularity
+
+section BundleRegularity
+
+open Bundle
+
+variable {𝕜 B F : Type*} {E : B → Type*} [NontriviallyNormedField 𝕜]
+  {EB : Type*} [NormedAddCommGroup EB] [NormedSpace 𝕜 EB]
+  {HB : Type*} [TopologicalSpace HB] {IB : ModelWithCorners 𝕜 EB HB}
+  [TopologicalSpace B] [ChartedSpace HB B]
+  [∀ x, AddCommMonoid (E x)] [∀ x, Module 𝕜 (E x)] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+  [TopologicalSpace (TotalSpace F E)] [∀ x, TopologicalSpace (E x)]
+  [FiberBundle F E] [VectorBundle 𝕜 F E]
+
+/-! ### Shortcut instances for smooth vector bundles at the orders `1` and `2`
+
+`ContMDiffVectorBundle.one_of_infty` and `ContMDiffVectorBundle.two_of_infty` are the cases `1`
+and `2` of Mathlib's instance giving a `C^n` vector bundle from a smooth one when `n ≤ ∞`. They
+are declared again only for the order in which instances are tried. A search for
+`IsManifold (IB.prod 𝓘(𝕜, F)) 1 (TotalSpace F E)` asks for `ContMDiffVectorBundle 1 F E IB`.
+Without the instances below, that search goes from the order `1` to the order `2`, tries the
+constructions of vector bundles there, and then the order `ω`, which fails, before it reaches the
+order `∞`, where the bundles in this library are declared. This matters most for open subsets of
+total spaces, where `TopologicalSpace.Opens.isManifold_one` asks for the total space at the
+order `1`. -/
+
+/-- A smooth vector bundle is a `C^2` vector bundle. -/
+instance ContMDiffVectorBundle.two_of_infty [ContMDiffVectorBundle ∞ F E IB] :
+    ContMDiffVectorBundle 2 F E IB :=
+  .of_le (n := ∞) ENat.LEInfty.out
+
+/-- A smooth vector bundle is a `C^1` vector bundle. -/
+instance ContMDiffVectorBundle.one_of_infty [ContMDiffVectorBundle ∞ F E IB] :
+    ContMDiffVectorBundle 1 F E IB :=
+  .of_le (n := ∞) ENat.LEInfty.out
+
+end BundleRegularity
 
 namespace TauCeti
 
