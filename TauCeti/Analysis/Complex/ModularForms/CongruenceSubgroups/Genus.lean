@@ -41,7 +41,8 @@ that every elliptic point of `H` has order `2` or `3`, being a translate of `i` 
 the elliptic defect `∑ (1 - 1 / m)` of `H` is `ε₂ / 2 + 2 ε₃ / 3`.
 
 Specializing the counts already computed gives the genus of `X₀(N)`, `X₁(N)` and `X(N)`. For
-example `X₀(2)` has genus `0`, `X₀(11)` has genus `1`, and `X₁(13)` has genus `2`.
+example `X₀(2)` has genus `0`, `X₀(11)` has genus `1`, `X₁(13)` has genus `2`, and `X(3)` has
+genus `0`.
 
 ## Main results
 
@@ -65,9 +66,10 @@ example `X₀(2)` has genus `0`, `X₀(11)` has genus `1`, and `X₁(13)` has ge
 * `CongruenceSubgroup.twelve_mul_genus_compactifiedQuotient_Gamma_add`: the genus of `X(N)` for
   `N ≥ 2`.
 * `CongruenceSubgroup.genus_compactifiedQuotient_Gamma0_two`,
-  `CongruenceSubgroup.genus_compactifiedQuotient_Gamma0_eleven` and
-  `CongruenceSubgroup.genus_compactifiedQuotient_Gamma1_thirteen`: `X₀(2)`, `X₀(11)` and `X₁(13)`
-  have genus `0`, `1` and `2`.
+  `CongruenceSubgroup.genus_compactifiedQuotient_Gamma0_eleven`,
+  `CongruenceSubgroup.genus_compactifiedQuotient_Gamma1_thirteen` and
+  `CongruenceSubgroup.genus_compactifiedQuotient_Gamma_three`: `X₀(2)`, `X₀(11)`, `X₁(13)` and
+  `X(3)` have genus `0`, `1`, `2` and `0`.
 
 ## References
 
@@ -345,5 +347,12 @@ example : (Gamma1 13).index = 168 ∧ (Gamma1 13).withCenter.index = 84 ∧
   rw [hindex, card_orderTwoElliptic_Gamma1, card_orderThreeElliptic_Gamma1,
     card_cuspOrbit_Gamma1_of_prime (by norm_num)]
   norm_num
+
+/-- **`X(3)` has genus `0`**: its four cusps have width `3`, so `12 g + 24 = 12 + 12`. -/
+theorem genus_compactifiedQuotient_Gamma_three :
+    genus ((Gamma 3).map sl2zToPSL2R).CompactifiedQuotient = 0 := by
+  have h := twelve_mul_genus_compactifiedQuotient_Gamma_add 3 (by norm_num)
+  rw [card_cuspOrbit_Gamma_three] at h
+  omega
 
 end CongruenceSubgroup
