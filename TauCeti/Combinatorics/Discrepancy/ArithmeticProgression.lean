@@ -122,10 +122,12 @@ theorem sum_arithProg_eq_sum_range {n : ℕ} (f : Fin n → M)
 
 /-- The sum `∑ k < L, f (m - k * d)` of the extension of `f` by `0`, over the terms with
 `k * d ≤ m`, is the sum of `f` over a set of `arithProg n`. -/
-private theorem exists_sum_arithProg_eq {n L d : ℕ} (f : Fin n → M) (hL : 0 < L) (hLn : L ≤ n)
+private theorem exists_sum_arithProg_eq {n L d : ℕ} (f : Fin n → M) (hLn : L ≤ n)
     (hd : 0 < d) (hdn : d < n) (m : ℕ) :
     ∃ p, ∑ v ∈ arithProg n p, f v =
       ∑ k ∈ range L, if k * d ≤ m then Function.extend Fin.val f 0 (m - k * d) else 0 := by
+  rcases Nat.eq_zero_or_pos L with rfl | hL
+  · exact ⟨(⟨0, by omega⟩, ⟨d, hdn⟩, 0), by rw [sum_arithProg_eq_sum_range f _ hd]; simp⟩
   obtain ⟨q, hq⟩ : ∃ q, q = m / d := ⟨_, rfl⟩
   have hqm : q * d ≤ m := hq ▸ Nat.div_mul_le_self m d
   have hmq : m < d * (q + 1) := hq ▸ Nat.lt_mul_div_succ m hd
@@ -162,8 +164,10 @@ private theorem exists_sum_arithProg_eq {n L d : ℕ} (f : Fin n → M) (hL : 0 
 
 /-- The number of pairs `(d, m)` with `1 ≤ d ≤ 4 L - 1` and `m < n + (L - 1) d` is at most
 `2 n (4 L - 1)` when `2 L (L - 1) ≤ n`. -/
-private theorem sum_range_add_mul_succ_le {n L : ℕ} (hL : 0 < L) (h : 2 * L * (L - 1) ≤ n) :
+private theorem sum_range_add_mul_succ_le {n L : ℕ} (h : 2 * L * (L - 1) ≤ n) :
     ∑ i ∈ range (4 * L - 1), (n + (L - 1) * (i + 1)) ≤ 2 * n * (4 * L - 1) := by
+  rcases Nat.eq_zero_or_pos L with rfl | hL
+  · simp
   obtain ⟨M, rfl⟩ : ∃ M, L = M + 1 := ⟨L - 1, by omega⟩
   rw [show 4 * (M + 1) - 1 = 4 * M + 3 by omega, Nat.add_sub_cancel] at *
   have g : (∑ i ∈ range (4 * M + 3), (i + 1)) * 2 = (4 * M + 4) * (4 * M + 3) := by
@@ -174,10 +178,10 @@ private theorem sum_range_add_mul_succ_le {n L : ℕ} (hL : 0 < L) (h : 2 * L * 
   nlinarith
 
 /-- The Fourier step of Roth's theorem: if `|f| = 1` on `{0, ..., n - 1}`, every set of
-`arithProg n` has imbalance at most `c`, and `0 < L` with `4 L ≤ n`, then
+`arithProg n` has imbalance at most `c`, and `4 L ≤ n`, then
 `L ^ 2 / 4 * n ≤ c ^ 2 * ∑_{1 ≤ d ≤ 4 L - 1} (n + (L - 1) d)`. -/
 private theorem sq_div_four_mul_le {n L : ℕ} (f : Fin n → ℝ) (hf : ∀ v, |f v| = 1) {c : ℝ}
-    (hc : ∀ p, |∑ v ∈ arithProg n p, f v| ≤ c) (hL : 0 < L) (h4L : 4 * L ≤ n) :
+    (hc : ∀ p, |∑ v ∈ arithProg n p, f v| ≤ c) (h4L : 4 * L ≤ n) :
     (L : ℝ) ^ 2 / 4 * n ≤
       c ^ 2 * ∑ i ∈ range (4 * L - 1), ((n + (L - 1) * (i + 1) : ℕ) : ℝ) := by
   set F : ℂ[X] := ∑ y ∈ range n, C ((Function.extend Fin.val f 0 y : ℝ) : ℂ) * X ^ y with hF
@@ -211,7 +215,7 @@ private theorem sq_div_four_mul_le {n L : ℕ} (f : Fin n → ℝ) (hf : ∀ v, 
     have hi := mem_range.1 hi
     rw [← sum_range_sq_norm_coeff_eq_circleAverage _ (hvanish (i + 1))]
     calc _ ≤ ∑ m ∈ range (n + (L - 1) * (i + 1)), c ^ 2 := sum_le_sum fun m _ ↦ by
-          obtain ⟨p, hp⟩ := exists_sum_arithProg_eq f hL (by omega) (Nat.succ_pos i)
+          obtain ⟨p, hp⟩ := exists_sum_arithProg_eq (L := L) (d := i + 1) f (by omega) i.succ_pos
             (by omega) m
           rw [hPc, Complex.norm_real, Real.norm_eq_abs, ← hp]
           exact pow_le_pow_left₀ (abs_nonneg _) (hc p) 2
@@ -232,7 +236,7 @@ private theorem sq_div_four_mul_le {n L : ℕ} (f : Fin n → ℝ) (hf : ∀ v, 
 /-- For `4096 ≤ n`, the length `L = ⌊√n⌋ / 2 + 1` satisfies `4 L ≤ n`, `2 L (L - 1) ≤ n` and
 `n < 4 L ^ 2`. -/
 private theorem exists_four_mul_le_of_le {n : ℕ} (hn : 4096 ≤ n) :
-    ∃ L, 0 < L ∧ 4 * L ≤ n ∧ 2 * L * (L - 1) ≤ n ∧ n < 4 * L * L := by
+    ∃ L, 4 * L ≤ n ∧ 2 * L * (L - 1) ≤ n ∧ n < 4 * L * L := by
   set s := Nat.sqrt n
   have hs2 : s * s ≤ n := Nat.sqrt_le n
   have hs3 : n < (s + 1) * (s + 1) := Nat.lt_succ_sqrt n
@@ -241,7 +245,7 @@ private theorem exists_four_mul_le_of_le {n : ℕ} (hn : 4096 ≤ n) :
     have : (s + 1) * (s + 1) ≤ 64 * 64 := Nat.mul_le_mul (by omega) (by omega)
     omega
   have h2s : 2 * (s / 2) ≤ s := by omega
-  refine ⟨s / 2 + 1, by omega, ?_, ?_, ?_⟩
+  refine ⟨s / 2 + 1, ?_, ?_, ?_⟩
   · have : 2 * s + 4 ≤ s * s := by nlinarith
     omega
   · rw [Nat.add_sub_cancel]
@@ -267,22 +271,23 @@ theorem rpow_div_eight_le_setSystemDisc_arithProg (n : ℕ) :
       rw [hc4, one_pow, div_le_one (by norm_num)]
       exact_mod_cast hsmall.le
     exact le_of_pow_le_pow_left₀ (by norm_num) (by norm_num) this
-  obtain ⟨L, hL0, h4L, hLL, hnL⟩ := exists_four_mul_le_of_le (not_lt.1 hsmall)
+  obtain ⟨L, h4L, hLL, hnL⟩ := exists_four_mul_le_of_le (not_lt.1 hsmall)
+  have hL1 : 1 ≤ L := Nat.pos_of_ne_zero fun h ↦ by simp [h] at hnL
   have : Nonempty (Fin n × Fin n × Fin (n + 1)) := ⟨(⟨0, hn⟩, ⟨0, hn⟩, 0)⟩
   rw [le_setSystemDisc_iff]
   intro x
   by_contra hx
   simp only [not_exists, not_le] at hx
   have hcore := sq_div_four_mul_le (fun v ↦ ((x v : ℤ) : ℝ)) (fun v ↦ abs_unit_intCast (x v))
-    (fun p ↦ (hx p).le) hL0 h4L
+    (fun p ↦ (hx p).le) h4L
   have hcount : (∑ i ∈ range (4 * L - 1), ((n + (L - 1) * (i + 1) : ℕ) : ℝ)) ≤
       2 * n * (4 * L - 1) := by
-    have := (Nat.cast_le (α := ℝ)).2 (sum_range_add_mul_succ_le hL0 hLL)
+    have := (Nat.cast_le (α := ℝ)).2 (sum_range_add_mul_succ_le hLL)
     rw [Nat.cast_sum] at this
     refine this.trans_eq ?_
     rw [Nat.cast_mul, Nat.cast_mul, Nat.cast_sub (by omega)]
     norm_num
-  have hLR : (1 : ℝ) ≤ L := by exact_mod_cast (show 1 ≤ L by omega)
+  have hLR : (1 : ℝ) ≤ L := by exact_mod_cast hL1
   have hnLR : (n : ℝ) < 4 * L * L := by exact_mod_cast hnL
   have h1 : (L : ℝ) ^ 2 ≤ 8 * c ^ 2 * (4 * L - 1) := by
     have h := hcore.trans (mul_le_mul_of_nonneg_left hcount (sq_nonneg c))
