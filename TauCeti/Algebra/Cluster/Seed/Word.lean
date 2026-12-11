@@ -329,6 +329,11 @@ theorem mutationWord_append (s : S) (w w' : List K) :
   rw [mutationWord_eq_foldl, mutationWord_eq_foldl, mutationWord_eq_foldl]
   exact List.foldl_append
 
+/-- Appending one direction to a word mutates its final seed in that direction. -/
+theorem isMutation_mutationWord_append_singleton (s : S) (w : List K) (k : K) :
+    (hS.mutationWord s w).val.IsMutation k (hS.mutationWord s (w ++ [k])).val := by
+  simpa using hS.isMutation_mutation (hS.mutationWord s w) k
+
 /-- Adjacent equal directions cancel in the total word action. -/
 theorem mutationWord_append_cons_cons_self (s : S) (w w' : List K) (k : K) :
     hS.mutationWord s (w ++ k :: k :: w') = hS.mutationWord s (w ++ w') := by
