@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.Dynamic.ClosedImmersion.Unipotent
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.LeviDecomposition.Coordinate
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Smooth
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Tangent.Smooth
@@ -40,6 +41,13 @@ The subgroup `U(λ)` is trivial exactly when `λ` has no positive adjoint weight
 group `G` of finite type over a field. So for a reductive group the triviality of `U(λ)` is a third
 equivalent condition: `U(λ)` is trivial exactly when `P(λ) = G`, and exactly when `λ` is central.
 
+Applied to a reductive closed subgroup `L` of an arbitrary affine group `G` of finite type through
+which `λ` factors, this says that `L` meets `U_G(λ)` trivially exactly when `L ⊆ Z_G(λ)`. When
+`U_G(λ)` is the unipotent radical of the dynamic parabolic `P_G(λ)`, a Levi subgroup of `P_G(λ)` is
+a reductive complement of `U_G(λ)`, so every Levi subgroup of `P_G(λ)` through which `λ` factors is
+contained in the dynamic Levi subgroup `Z_G(λ)`. This containment is the step behind the uniqueness
+of the Levi subgroup of a parabolic through a given maximal torus (Conrad–Feng, Proposition 12.3.1).
+
 For a cocharacter `ψ` of a diagonalizable subgroup `D(X) → G`, for instance a split maximal torus,
 this reads: if `⟨χ, ψ⟩ ≥ 0` for every nontrivial adjoint weight `χ` of `D(X)`, then `⟨χ, ψ⟩ = 0` for
 all of them. Thus no cocharacter is positive on some root without being negative on another, and
@@ -63,6 +71,9 @@ all of them. Thus no cocharacter is positive on some root without being negative
   reductive group, `U(λ)` is trivial if and only if `P(λ) = G`.
 * `unipotentDefiningHopfIdeal_eq_augmentation_iff_leviDefiningHopfIdeal_eq_bot`, in the same
   namespace: in a reductive group, `U(λ)` is trivial if and only if `Z(λ) = G`.
+* `sup_unipotentDefiningHopfIdeal_eq_augmentation_iff_leviDefiningHopfIdeal_le`, in the same
+  namespace: a reductive closed subgroup `L` through which `λ` factors has `L ∩ U_G(λ)` trivial
+  if and only if `L ⊆ Z_G(λ)`.
 * `TauCeti.reductiveCommHopfAlgProperty.unipotentDefiningHopfIdeal_cocharacter_eq_augmentation_iff`:
   for a cocharacter `ψ` of a diagonalizable subgroup of a reductive group, `U(λ)` is trivial if
   and only if `ψ` pairs to zero with every nontrivial adjoint weight of that subgroup.
@@ -77,6 +88,7 @@ all of them. Thus no cocharacter is positive on some root without being negative
 ## References
 
 * B. Conrad, O. Gabber, G. Prasad, *Pseudo-reductive Groups*, §2.1.
+* B. Conrad, T. Feng, *Reductive Groups over Fields*, Proposition 12.3.1.
 * J. S. Milne, *Algebraic Groups* (2017), Chapter 13.
 -/
 
@@ -227,6 +239,29 @@ theorem unipotentDefiningHopfIdeal_eq_augmentation_iff_leviDefiningHopfIdeal_eq_
     l.unipotentDefiningHopfIdeal = HopfIdeal.augmentation k H ↔ leviDefiningHopfIdeal l = ⊥ :=
   (hH.unipotentDefiningHopfIdeal_eq_augmentation_iff l).trans
     (hH.leviDefiningHopfIdeal_eq_bot_iff l).symm
+
+/-- **A reductive closed subgroup through which a cocharacter factors meets the dynamic unipotent
+subgroup trivially exactly when it centralizes the cocharacter.** Let `L` be the closed subgroup
+of `G` cut out by `I`, and let `λ` be a cocharacter of `G` that factors through `L`. If `L` is
+reductive, then `L ∩ U_G(λ)` is trivial if and only if `L ⊆ Z_G(λ)`. In particular, a reductive
+complement of `U_G(λ)` in the dynamic parabolic `P_G(λ)` through which `λ` factors is contained in
+`Z_G(λ)`. The ambient group `G` need not be reductive or smooth. -/
+theorem sup_unipotentDefiningHopfIdeal_eq_augmentation_iff_leviDefiningHopfIdeal_le
+    {I : HopfIdeal k H}
+    (hI : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient H I))
+    {l : H →ₐc[k] LaurentPolynomial k} (hl : I.toIdeal ≤ RingHom.ker l.toAlgHom.toRingHom) :
+    I ⊔ l.unipotentDefiningHopfIdeal = HopfIdeal.augmentation k H ↔
+      leviDefiningHopfIdeal l ≤ I := by
+  rw [← BialgHom.comapOfSurjective_unipotentDefiningHopfIdeal_liftBialgHom I l hl,
+    ← HopfIdeal.comapOfSurjective_augmentation (Bialgebra.Quotient.mkBialgHom I.toIdeal)
+      (Bialgebra.Quotient.mkBialgHom_surjective I.toIdeal),
+    HopfIdeal.comapOfSurjective_eq_comapOfSurjective_iff,
+    hI.unipotentDefiningHopfIdeal_eq_augmentation_iff_leviDefiningHopfIdeal_eq_bot,
+    BialgHom.leviDefiningHopfIdeal_eq_map_of_surjective _
+      (Bialgebra.Quotient.mkBialgHom_surjective I.toIdeal),
+    Bialgebra.Quotient.liftBialgHom_comp_mkBialgHom,
+    HopfIdeal.map_eq_bot_iff_le_ker _ _ (Bialgebra.Quotient.mkBialgHom_surjective I.toIdeal),
+    HopfIdeal.kerOfSurjective_mkBialgHom]
 
 /-- **The adjoint weights of a cocharacter of a reductive group are never all of one sign**: it
 has a negative adjoint weight exactly when it has a positive one. -/
