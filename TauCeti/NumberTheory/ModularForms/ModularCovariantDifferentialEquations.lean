@@ -36,20 +36,17 @@ open scoped BigOperators
 
 namespace TauCeti.ModularCovariantDifferentialEquations
 
-/-- The analytic quotient-independence step in the finite Wronskian induction. -/
-private lemma quotientDerivs_linearIndependent
-    {n : ℕ} (U : Set ℂ) (hUopen : IsOpen U) (hUconn : IsPreconnected U)
+private lemma quotientCombination_isConstant
+    {n : ℕ} (U : Set ℂ)
     (F : Fin (n + 1) → ℂ → ℂ)
     (hF : ∀ i, DifferentiableOn ℂ (F i) U)
-    (hli : LinearIndependent ℂ (fun i => fun z : U => F i z))
-    (z0 : ℂ) (r : ℝ) (hr : 0 < r)
+    (z0 : ℂ) (r : ℝ)
     (hballU : Metric.ball z0 r ⊆ U)
-    (hpivot : ∀ z ∈ Metric.ball z0 r, F 0 z ≠ 0) :
-    LinearIndependent ℂ
-      (fun i : Fin n => fun z : Metric.ball z0 r =>
-        deriv (F i.succ / F 0) z) := by
-  rw [Fintype.linearIndependent_iff]
-  intro c hc
+    (hpivot : ∀ z ∈ Metric.ball z0 r, F 0 z ≠ 0)
+    (c : Fin n → ℂ)
+    (hc : ∑ i, c i • (fun z : Metric.ball z0 r => deriv (F i.succ / F 0) z) = 0) :
+    ∃ a : ℂ, (Metric.ball z0 r).EqOn
+      (fun z => ∑ i, c i * (F i.succ / F 0) z) (fun _ => a) := by
   let B : Set ℂ := Metric.ball z0 r
   let q : Fin n → ℂ → ℂ := fun i => F i.succ / F 0
   have hq : ∀ i, DifferentiableOn ℂ (q i) B := by
@@ -74,12 +71,26 @@ private lemma quotientDerivs_linearIndependent
     simpa [q, Pi.smul_apply, smul_eq_mul] using hzrel
   obtain ⟨a, ha⟩ := Metric.isOpen_ball.exists_is_const_of_deriv_eq_zero
     (convex_ball z0 r).isPreconnected hQdiff hQderiv
+  exact ⟨a, fun z hz => by simpa [B, Q, q] using ha z hz⟩
+
+private lemma quotientCombination_eqOn
+    {n : ℕ} (U : Set ℂ) (hUopen : IsOpen U) (hUconn : IsPreconnected U)
+    (F : Fin (n + 1) → ℂ → ℂ)
+    (hF : ∀ i, DifferentiableOn ℂ (F i) U)
+    (z0 : ℂ) (r : ℝ) (hr : 0 < r)
+    (hballU : Metric.ball z0 r ⊆ U)
+    (hpivot : ∀ z ∈ Metric.ball z0 r, F 0 z ≠ 0)
+    (c : Fin n → ℂ) (a : ℂ)
+    (ha : (Metric.ball z0 r).EqOn
+      (fun z => ∑ i, c i * (F i.succ / F 0) z) (fun _ => a)) :
+    U.EqOn (fun z => ∑ i, c i * F i.succ z) (fun z => a * F 0 z) := by
+  let q : Fin n → ℂ → ℂ := fun i => F i.succ / F 0
   let L : ℂ → ℂ := fun z => ∑ i, c i * F i.succ z
   let R : ℂ → ℂ := fun z => a * F 0 z
   have hlocal : L =ᶠ[nhds z0] R := by
     filter_upwards [Metric.ball_mem_nhds z0 hr] with z hz
     have hz0 := hpivot z hz
-    have hQa := ha z hz
+    have hQa := ha hz
     change (∑ i, c i * F i.succ z) = a * F 0 z
     calc
       (∑ i, c i * F i.succ z) = (∑ i, c i * q i z) * F 0 z := by
@@ -88,8 +99,7 @@ private lemma quotientDerivs_linearIndependent
         intro i _
         dsimp [q]
         field_simp
-      _ = a * F 0 z := by
-        rw [show (∑ i, c i * q i z) = a by simpa [Q] using hQa]
+      _ = a * F 0 z := by rw [show (∑ i, c i * q i z) = a by simpa [q] using hQa]
   have hLdiff : DifferentiableOn ℂ L U := by
     intro z hz
     exact (DifferentiableAt.fun_sum fun i _ =>
@@ -97,9 +107,27 @@ private lemma quotientDerivs_linearIndependent
         ((hF i.succ z hz).differentiableAt (hUopen.mem_nhds hz))).differentiableWithinAt
   have hRdiff : DifferentiableOn ℂ R U :=
     (differentiableOn_const a).mul (hF 0)
-  have hglobal : Set.EqOn L R U :=
-    (hLdiff.analyticOnNhd hUopen).eqOn_of_preconnected_of_eventuallyEq
-      (hRdiff.analyticOnNhd hUopen) hUconn (hballU (Metric.mem_ball_self hr)) hlocal
+  exact (hLdiff.analyticOnNhd hUopen).eqOn_of_preconnected_of_eventuallyEq
+    (hRdiff.analyticOnNhd hUopen) hUconn (hballU (Metric.mem_ball_self hr)) hlocal
+
+/-- The analytic quotient-independence step in the finite Wronskian induction. -/
+private lemma quotientDerivs_linearIndependent
+    {n : ℕ} (U : Set ℂ) (hUopen : IsOpen U) (hUconn : IsPreconnected U)
+    (F : Fin (n + 1) → ℂ → ℂ)
+    (hF : ∀ i, DifferentiableOn ℂ (F i) U)
+    (hli : LinearIndependent ℂ (fun i => fun z : U => F i z))
+    (z0 : ℂ) (r : ℝ) (hr : 0 < r)
+    (hballU : Metric.ball z0 r ⊆ U)
+    (hpivot : ∀ z ∈ Metric.ball z0 r, F 0 z ≠ 0) :
+    LinearIndependent ℂ
+      (fun i : Fin n => fun z : Metric.ball z0 r =>
+        deriv (F i.succ / F 0) z) := by
+  rw [Fintype.linearIndependent_iff]
+  intro c hc
+  obtain ⟨a, ha⟩ := quotientCombination_isConstant U F hF z0 r
+    hballU hpivot c hc
+  have hglobal := quotientCombination_eqOn U hUopen hUconn F hF z0 r hr hballU
+    hpivot c a ha
   have hrel : ∑ j : Fin (n + 1), ((Fin.cons (-a) c : Fin (n + 1) → ℂ) j) •
       (fun z : U => F j z) = 0 := by
     funext z
@@ -108,8 +136,6 @@ private lemma quotientDerivs_linearIndependent
       Pi.smul_apply, smul_eq_mul, Pi.zero_apply]
     change -a * F 0 z + ∑ i, c i * F i.succ z = 0
     have hz := hglobal z.property
-    change L z = R z at hz
-    dsimp [L, R] at hz
     linear_combination hz
   have hcoeff := Fintype.linearIndependent_iff.mp hli (Fin.cons (-a) c) hrel
   intro i
@@ -120,23 +146,147 @@ successive complex derivatives. -/
 private def ordinaryWronskian {s : ℕ} (F : Fin s → ℂ → ℂ) : ℂ → ℂ :=
   fun z => Matrix.det (fun i j : Fin s => iteratedDeriv j.val (F i) z)
 
-private theorem exists_ordinaryWronskian_ne_zero :
-    ∀ s : ℕ, ∀ (U : Set ℂ), IsOpen U → IsPreconnected U → U.Nonempty →
-      ∀ (F : Fin s → ℂ → ℂ), (∀ i, DifferentiableOn ℂ (F i) U) →
+private lemma deriv_const_add_sum_eq {n : ℕ} (B : Set ℂ) (hBopen : IsOpen B)
+    (F : Fin (n + 1) → ℂ → ℂ) (z : ℂ) (hzB : z ∈ B)
+    (hqdiff : ∀ i : Fin n, DifferentiableOn ℂ (F i.succ / F 0) B)
+    (c : Fin (n + 1) → ℂ) :
+    deriv (fun w => c 0 + ∑ i : Fin n, c i.succ * (F i.succ / F 0) w) =ᶠ[nhds z]
+      fun w => ∑ i : Fin n, c i.succ * deriv (F i.succ / F 0) w := by
+  filter_upwards [hBopen.mem_nhds hzB] with w hw
+  let K : ℂ → ℂ := fun x => c 0 + ∑ i : Fin n, c i.succ * (F i.succ / F 0) x
+  change deriv K w = _
+  have hdiff : ∀ (i : Fin n), i ∈ Finset.univ →
+      DifferentiableAt ℂ (fun x => c i.succ * (F i.succ / F 0) x) w := by
+    intro i _
+    exact differentiableAt_const (c i.succ) |>.mul
+      ((hqdiff i w hw).differentiableAt (hBopen.mem_nhds hw))
+  rw [show deriv K w = ∑ i : Fin n,
+      deriv (fun x => c i.succ * (F i.succ / F 0) x) w by
+    simpa [K] using deriv_fun_sum hdiff]
+  simp only [deriv_const_mul_field]
+
+private lemma wronskianQuotient_deriv_order {n : ℕ} (B : Set ℂ) (hBopen : IsOpen B)
+    (F : Fin (n + 1) → ℂ → ℂ) (z : ℂ) (hzB : z ∈ B)
+    (hFanalytic : ∀ i : Fin (n + 1), AnalyticAt ℂ (F i) z)
+    (hqdiff : ∀ i : Fin n, DifferentiableOn ℂ (F i.succ / F 0) B)
+    (hpivot : ∀ w ∈ B, F 0 w ≠ 0) (c : Fin (n + 1) → ℂ)
+    (hc : ∑ i, c i • (fun j : Fin (n + 1) => iteratedDeriv j.val (F i) z) = 0) :
+    (n : ℕ∞) ≤ analyticOrderAt
+        (deriv (fun w => c 0 + ∑ i : Fin n, c i.succ * (F i.succ / F 0) w)) z ∧
+      deriv (fun w => c 0 + ∑ i : Fin n, c i.succ * (F i.succ / F 0) w) =ᶠ[nhds z]
+        fun w => ∑ i : Fin n, c i.succ * deriv (F i.succ / F 0) w := by
+  let H : ℂ → ℂ := fun w => ∑ i, c i * F i w
+  have hqanalytic : ∀ i : Fin n, AnalyticAt ℂ (F i.succ / F 0) z :=
+    fun i => ((hqdiff i).analyticOnNhd hBopen) z hzB
+  have hHanalytic : AnalyticAt ℂ H z :=
+    Finset.analyticAt_fun_sum _ fun i _ => analyticAt_const.mul (hFanalytic i)
+  have hHjet : ∀ j < n + 1, iteratedDeriv j H z = 0 := by
+    intro j hj
+    rw [show iteratedDeriv j H z = ∑ i, c i * iteratedDeriv j (F i) z by
+      simpa [H] using iteratedDeriv_fun_sum
+        (I := Finset.univ) (f := fun i w => c i * F i w)
+        (fun i _ => (analyticAt_const.mul (hFanalytic i)).contDiffAt)]
+    simpa [Pi.smul_apply, smul_eq_mul] using congrFun hc ⟨j, hj⟩
+  let K : ℂ → ℂ := fun w => c 0 + ∑ i : Fin n, c i.succ * (F i.succ / F 0) w
+  have hKanalytic : AnalyticAt ℂ K z := analyticAt_const.add
+    (Finset.analyticAt_fun_sum _ fun i _ => analyticAt_const.mul (hqanalytic i))
+  have hHK : H =ᶠ[nhds z] fun w => F 0 w * K w := by
+    filter_upwards [hBopen.mem_nhds hzB] with w hw
+    dsimp [H, K]
+    rw [Fin.sum_univ_succ, mul_add, Finset.mul_sum, mul_comm (F 0 w) (c 0)]
+    congr 1
+    apply Finset.sum_congr rfl
+    intro i _
+    have hw0 := hpivot w hw
+    field_simp
+  have hHorder : (n + 1 : ℕ∞) ≤ analyticOrderAt H z :=
+    (natCast_le_analyticOrderAt_iff_iteratedDeriv_eq_zero hHanalytic).2 hHjet
+  have hKorder : (n + 1 : ℕ∞) ≤ analyticOrderAt K z := by
+    rw [analyticOrderAt_congr hHK] at hHorder
+    change (n + 1 : ℕ∞) ≤ analyticOrderAt (F 0 * K) z at hHorder
+    rw [analyticOrderAt_mul (hFanalytic 0) hKanalytic,
+      analyticOrderAt_eq_zero.mpr (.inr (hpivot z hzB)), zero_add] at hHorder
+    exact hHorder
+  have hKzero : K z = 0 :=
+    (natCast_le_analyticOrderAt_iff_iteratedDeriv_eq_zero hKanalytic).1 hKorder 0
+      (Nat.zero_lt_succ n)
+  exact ⟨(analyticOrderAt_deriv_ge_iff hKanalytic hKzero).2 hKorder,
+    deriv_const_add_sum_eq B hBopen F z hzB hqdiff c⟩
+
+private lemma ordinaryWronskian_tail_coefficients_zero {n : ℕ} (B : Set ℂ)
+    (hBopen : IsOpen B) (F : Fin (n + 1) → ℂ → ℂ) (z : ℂ) (hzB : z ∈ B)
+    (hFanalytic : ∀ i : Fin (n + 1), AnalyticAt ℂ (F i) z)
+    (hqdiff : ∀ i : Fin n, DifferentiableOn ℂ (F i.succ / F 0) B)
+    (hpivot : ∀ w ∈ B, F 0 w ≠ 0)
+    (hGW : Matrix.det (fun i j : Fin n =>
+      iteratedDeriv j.val (deriv (F i.succ / F 0)) z) ≠ 0)
+    (c : Fin (n + 1) → ℂ)
+    (hc : ∑ i, c i • (fun j : Fin (n + 1) => iteratedDeriv j.val (F i) z) = 0) :
+    ∀ i : Fin n, c i.succ = 0 := by
+  obtain ⟨horder, hderiv⟩ := wronskianQuotient_deriv_order B hBopen F z hzB
+    hFanalytic hqdiff hpivot c hc
+  let d : Fin n → ℂ := fun i => c i.succ
+  let K : ℂ → ℂ := fun w => c 0 + ∑ i : Fin n, c i.succ * (F i.succ / F 0) w
+  have hqanalytic : ∀ i : Fin n, AnalyticAt ℂ (F i.succ / F 0) z :=
+    fun i => ((hqdiff i).analyticOnNhd hBopen) z hzB
+  have hGanalytic : ∀ i : Fin n, AnalyticAt ℂ (deriv (F i.succ / F 0)) z :=
+    fun i => (hqanalytic i).deriv
+  have hKanalytic : AnalyticAt ℂ K z := analyticAt_const.add
+    (Finset.analyticAt_fun_sum _ fun i _ => analyticAt_const.mul (hqanalytic i))
+  have horder' : (n : ℕ∞) ≤ analyticOrderAt (deriv K) z := by simpa [K] using horder
+  have hderiv' : deriv K =ᶠ[nhds z]
+      fun w => ∑ i : Fin n, c i.succ * deriv (F i.succ / F 0) w := by
+    simpa [K] using hderiv
+  have hdrel : ∑ i, d i • (fun j : Fin n =>
+      iteratedDeriv j.val (deriv (F i.succ / F 0)) z) = 0 := by
+    funext j
+    have hjzero := (natCast_le_analyticOrderAt_iff_iteratedDeriv_eq_zero
+      hKanalytic.deriv).1 horder' j.val j.isLt
+    rw [hderiv'.iteratedDeriv_eq j.val] at hjzero
+    rw [show iteratedDeriv j.val
+        (fun w => ∑ i : Fin n, c i.succ * deriv (F i.succ / F 0) w) z =
+        ∑ i : Fin n, c i.succ * iteratedDeriv j.val (deriv (F i.succ / F 0)) z by
+      simpa using iteratedDeriv_fun_sum
+        (I := Finset.univ)
+        (f := fun (i : Fin n) w => c i.succ * deriv (F i.succ / F 0) w)
+        (fun i _ => (analyticAt_const.mul (hGanalytic i)).contDiffAt)] at hjzero
+    simpa [d, Pi.smul_apply, smul_eq_mul, Pi.zero_apply] using hjzero
+  have hrowsG := Matrix.linearIndependent_rows_of_det_ne_zero hGW
+  exact Fintype.linearIndependent_iff.mp hrowsG d hdrel
+
+private lemma ordinaryWronskian_rows_linearIndependent {n : ℕ} (B : Set ℂ)
+    (hBopen : IsOpen B) (F : Fin (n + 1) → ℂ → ℂ) (z : ℂ) (hzB : z ∈ B)
+    (hFanalytic : ∀ i : Fin (n + 1), AnalyticAt ℂ (F i) z)
+    (hqdiff : ∀ i : Fin n, DifferentiableOn ℂ (F i.succ / F 0) B)
+    (hpivot : ∀ w ∈ B, F 0 w ≠ 0)
+    (hGW : Matrix.det (fun i j : Fin n =>
+      iteratedDeriv j.val (deriv (F i.succ / F 0)) z) ≠ 0) :
+    LinearIndependent ℂ (Matrix.row fun i j : Fin (n + 1) => iteratedDeriv j.val (F i) z) := by
+  rw [Fintype.linearIndependent_iff]
+  intro c hc
+  have htail := ordinaryWronskian_tail_coefficients_zero B hBopen F z hzB hFanalytic
+    hqdiff hpivot hGW c hc
+  intro i
+  refine Fin.cases ?_ (fun j => htail j) i
+  let H : ℂ → ℂ := fun w => ∑ i, c i * F i w
+  have hzero0 : iteratedDeriv 0 H z = 0 := by
+    rw [show iteratedDeriv 0 H z = ∑ i, c i * iteratedDeriv 0 (F i) z by simp [H]]
+    simpa [Matrix.row, Pi.smul_apply, smul_eq_mul, iteratedDeriv_zero] using
+      congrFun hc (0 : Fin (n + 1))
+  simp only [H, iteratedDeriv_zero] at hzero0
+  rw [Fin.sum_univ_succ] at hzero0
+  simp only [htail, zero_mul, Finset.sum_const_zero, add_zero] at hzero0
+  exact (mul_eq_zero.mp hzero0).resolve_right (hpivot z hzB)
+
+private lemma ordinaryWronskian_succ_step {n : ℕ}
+    (ih : ∀ (U : Set ℂ), IsOpen U → IsPreconnected U → U.Nonempty →
+      ∀ (F : Fin n → ℂ → ℂ), (∀ i, DifferentiableOn ℂ (F i) U) →
         LinearIndependent ℂ (fun i => fun z : U => F i z) →
-        ∃ z ∈ U, ordinaryWronskian F z ≠ 0 := by
-  intro s
-  induction s with
-  | zero =>
-      intro U _ _ hUne F _ _
-      obtain ⟨z, hz⟩ := hUne
-      refine ⟨z, hz, ?_⟩
-      have h : ordinaryWronskian F z = 1 := by
-        exact Matrix.det_isEmpty
-      rw [h]
-      exact one_ne_zero
-  | succ n ih =>
-      intro U hUopen hUconn _ F hF hli
+        ∃ z ∈ U, ordinaryWronskian F z ≠ 0)
+    (U : Set ℂ) (hUopen : IsOpen U) (hUconn : IsPreconnected U)
+    (F : Fin (n + 1) → ℂ → ℂ) (hF : ∀ i, DifferentiableOn ℂ (F i) U)
+    (hli : LinearIndependent ℂ (fun i => fun z : U => F i z)) :
+    ∃ z ∈ U, ordinaryWronskian F z ≠ 0 := by
       have hF0ne : (fun z : U => F 0 z) ≠ 0 := hli.ne_zero 0
       obtain ⟨z0, hz0⟩ := Function.ne_iff.mp hF0ne
       have hz0ne : F 0 z0 ≠ 0 := by simpa using hz0
@@ -165,99 +315,34 @@ private theorem exists_ordinaryWronskian_ne_zero :
         intro i
         exact ((hqdiff i).analyticOnNhd hBopen).deriv.differentiableOn
       obtain ⟨z, hzB, hGW⟩ := ih B hBopen hBconn ⟨z0, Metric.mem_ball_self hr⟩ G hGdiff hGli
-
       have hzU : z ∈ U := hballU hzB
-      have hFanalytic : ∀ i, AnalyticAt ℂ (F i) z := by
-        intro i
-        exact ((hF i).analyticOnNhd hUopen) z hzU
-      have hqanalytic : ∀ i, AnalyticAt ℂ (q i) z := by
-        intro i
-        exact ((hqdiff i).analyticOnNhd hBopen) z hzB
-      have hGanalytic : ∀ i, AnalyticAt ℂ (G i) z := fun i => (hqanalytic i).deriv
+      have hFanalytic : ∀ i, AnalyticAt ℂ (F i) z :=
+        fun i => ((hF i).analyticOnNhd hUopen) z hzU
       let M : Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ :=
         fun i j => iteratedDeriv j.val (F i) z
       have hMrows : LinearIndependent ℂ M.row := by
-        rw [Fintype.linearIndependent_iff]
-        intro c hc
-        let H : ℂ → ℂ := fun w => ∑ i, c i * F i w
-        have hHanalytic : AnalyticAt ℂ H z := by
-          exact Finset.analyticAt_fun_sum _ fun i _ =>
-            analyticAt_const.mul (hFanalytic i)
-        have hHjet : ∀ j < n + 1, iteratedDeriv j H z = 0 := by
-          intro j hj
-          rw [show iteratedDeriv j H z = ∑ i, c i * iteratedDeriv j (F i) z by
-            simpa [H] using iteratedDeriv_fun_sum
-              (I := Finset.univ) (f := fun i w => c i * F i w)
-              (fun i _ => (analyticAt_const.mul (hFanalytic i)).contDiffAt)]
-          have hcj := congrFun hc ⟨j, hj⟩
-          simpa [M, Matrix.row, Pi.smul_apply, smul_eq_mul] using hcj
-        have hHorder : (n + 1 : ℕ∞) ≤ analyticOrderAt H z :=
-          (natCast_le_analyticOrderAt_iff_iteratedDeriv_eq_zero hHanalytic).2 hHjet
-        let d : Fin n → ℂ := fun i => c i.succ
-        let K : ℂ → ℂ := fun w => c 0 + ∑ i, d i * q i w
-        have hKanalytic : AnalyticAt ℂ K z := by
-          exact analyticAt_const.add (Finset.analyticAt_fun_sum _ fun i _ =>
-            analyticAt_const.mul (hqanalytic i))
-        have hHK : H =ᶠ[nhds z] fun w => F 0 w * K w := by
-          filter_upwards [hBopen.mem_nhds hzB] with w hw
-          have hw0 := hpivot w hw
-          dsimp [H, K, d, q]
-          rw [Fin.sum_univ_succ]
-          rw [mul_add, Finset.mul_sum, mul_comm (F 0 w) (c 0)]
-          congr 1
-          apply Finset.sum_congr rfl
-          intro i _
-          field_simp
-
-        have hF0order : analyticOrderAt (F 0) z = 0 :=
-          analyticOrderAt_eq_zero.mpr (.inr (hpivot z hzB))
-        have hKorder : (n + 1 : ℕ∞) ≤ analyticOrderAt K z := by
-          rw [analyticOrderAt_congr hHK] at hHorder
-          change (n + 1 : ℕ∞) ≤ analyticOrderAt (F 0 * K) z at hHorder
-          rw [analyticOrderAt_mul (hFanalytic 0) hKanalytic, hF0order, zero_add] at hHorder
-          exact hHorder
-        have hKzero : K z = 0 := by
-          exact (natCast_le_analyticOrderAt_iff_iteratedDeriv_eq_zero hKanalytic).1 hKorder
-            0 (Nat.zero_lt_succ n)
-        have hDKorder : (n : ℕ∞) ≤ analyticOrderAt (deriv K) z :=
-          (analyticOrderAt_deriv_ge_iff hKanalytic hKzero).2 hKorder
-        have hderivK : deriv K =ᶠ[nhds z] fun w => ∑ i, d i * G i w := by
-          filter_upwards [hBopen.mem_nhds hzB] with w hw
-          have hdiff : ∀ i ∈ Finset.univ, DifferentiableAt ℂ (fun x => d i * q i x) w := by
-            intro i _
-            exact differentiableAt_const (d i) |>.mul
-              ((hqdiff i w hw).differentiableAt (hBopen.mem_nhds hw))
-          rw [show deriv K w = ∑ i, deriv (fun x => d i * q i x) w by
-            simpa [K] using deriv_fun_sum hdiff]
-          simp [G, deriv_const_mul_field]
-        have hdrel : ∑ i, d i • (fun j : Fin n => iteratedDeriv j.val (G i) z) = 0 := by
-          funext j
-          have hjzero := (natCast_le_analyticOrderAt_iff_iteratedDeriv_eq_zero
-            (hKanalytic.deriv)).1 hDKorder j.val j.isLt
-          have hjeq := hderivK.iteratedDeriv_eq j.val
-          rw [hjeq] at hjzero
-          rw [show iteratedDeriv j.val (fun w => ∑ i, d i * G i w) z =
-              ∑ i, d i * iteratedDeriv j.val (G i) z by
-            simpa using iteratedDeriv_fun_sum
-              (I := Finset.univ) (f := fun i w => d i * G i w)
-              (fun i _ => (analyticAt_const.mul (hGanalytic i)).contDiffAt)] at hjzero
-          simpa [Pi.smul_apply, smul_eq_mul, Pi.zero_apply] using hjzero
-
-        have hd0 : ∀ i, d i = 0 := by
-          have hrowsG := Matrix.linearIndependent_rows_of_det_ne_zero hGW
-          exact Fintype.linearIndependent_iff.mp hrowsG d hdrel
-        intro i
-        refine Fin.cases ?_ (fun j => ?_) i
-        · have hzero0 := hHjet 0 (Nat.zero_lt_succ n)
-          simp only [H, iteratedDeriv_zero] at hzero0
-          rw [Fin.sum_univ_succ] at hzero0
-          change ∀ i : Fin n, c i.succ = 0 at hd0
-          simp only [hd0, zero_mul, Finset.sum_const_zero, add_zero] at hzero0
-          exact (mul_eq_zero.mp hzero0).resolve_right (hpivot z hzB)
-        · exact hd0 j
+        simpa [M, q, G] using ordinaryWronskian_rows_linearIndependent B hBopen F z hzB
+          hFanalytic (by simpa [q] using hqdiff) hpivot hGW
       have hMunit : IsUnit M := Matrix.linearIndependent_row_iff_isUnit.mp hMrows
       have hMdet : Matrix.det M ≠ 0 := (M.isUnit_iff_isUnit_det.mp hMunit).ne_zero
       exact ⟨z, hzU, by simpa [ordinaryWronskian, M] using hMdet⟩
+
+private theorem exists_ordinaryWronskian_ne_zero :
+    ∀ s : ℕ, ∀ (U : Set ℂ), IsOpen U → IsPreconnected U → U.Nonempty →
+      ∀ (F : Fin s → ℂ → ℂ), (∀ i, DifferentiableOn ℂ (F i) U) →
+        LinearIndependent ℂ (fun i => fun z : U => F i z) →
+        ∃ z ∈ U, ordinaryWronskian F z ≠ 0 := by
+  intro s
+  induction s with
+  | zero =>
+      intro U _ _ hUne F _ _
+      obtain ⟨z, hz⟩ := hUne
+      refine ⟨z, hz, ?_⟩
+      have h : ordinaryWronskian F z = 1 := Matrix.det_isEmpty
+      simp [h]
+  | succ n ih =>
+      intro U hUopen hUconn _ F hF hli
+      exact ordinaryWronskian_succ_step ih U hUopen hUconn F hF hli
 
 private theorem ordinaryWronskian_ne_zero {s : ℕ} (U : Set ℂ) (hUopen : IsOpen U)
     (hUconn : IsPreconnected U) (hUne : U.Nonempty) (F : Fin s → ℂ → ℂ)
@@ -564,6 +649,53 @@ namespace TauCeti.ModularCovariantDifferentialEquations
 def wronskian {s : ℕ} (k : ℤ) (F : Fin s → ℍ → ℂ) : ℍ → ℂ :=
   fun τ => Matrix.det (fun i j : Fin s => serreIter k j.val (F i) τ)
 
+private lemma normalizedDerivation_iterate_apply (f : ℍ → ℂ) (hf : MDiff f) :
+    ∀ n (w : ℂ) (hw : w ∈ UpperHalfPlane.upperHalfPlaneSet),
+      ((normalizedDerivation^[n]) ⟨f, hf⟩).val ⟨w, hw⟩ =
+        ((2 * (Real.pi : ℂ) * Complex.I)⁻¹) ^ n *
+          iteratedDeriv n (f ∘ UpperHalfPlane.ofComplex) w := by
+  intro n
+  induction n with
+  | zero =>
+      intro w hw
+      simp [Function.comp_apply, UpperHalfPlane.ofComplex_apply_of_im_pos hw]
+  | succ n ih =>
+      intro w hw
+      rw [Function.iterate_succ_apply']
+      change (2 * (Real.pi : ℂ) * Complex.I)⁻¹ * deriv
+          (((normalizedDerivation^[n]) ⟨f, hf⟩).val ∘ UpperHalfPlane.ofComplex) w = _
+      have heq : (((normalizedDerivation^[n]) ⟨f, hf⟩).val ∘
+          UpperHalfPlane.ofComplex) =ᶠ[nhds w]
+          fun x => ((2 * (Real.pi : ℂ) * Complex.I)⁻¹) ^ n *
+            iteratedDeriv n (f ∘ UpperHalfPlane.ofComplex) x := by
+        filter_upwards [UpperHalfPlane.isOpen_upperHalfPlaneSet.mem_nhds hw] with x hx
+        simpa [Function.comp_apply, UpperHalfPlane.ofComplex_apply_of_im_pos hx] using ih x hx
+      rw [heq.deriv_eq, deriv_const_mul_field, iteratedDeriv_succ]
+      ring
+
+private lemma normalizedIter_det_ne_zero {s : ℕ} (F : Fin s → ℍ → ℂ)
+    (hF : ∀ i, MDiff (F i)) (z : ℂ) (hz : z ∈ UpperHalfPlane.upperHalfPlaneSet)
+    (hOW : ordinaryWronskian (fun i => F i ∘ UpperHalfPlane.ofComplex) z ≠ 0) :
+    Matrix.det (fun i j : Fin s =>
+      ((normalizedDerivation^[j.val]) ⟨F i, hF i⟩).val ⟨z, hz⟩) ≠ 0 := by
+  let c : ℂ := (2 * (Real.pi : ℂ) * Complex.I)⁻¹
+  have hc : c ≠ 0 := by simp [c]
+  let O : Matrix (Fin s) (Fin s) ℂ := fun i j =>
+    iteratedDeriv j.val (F i ∘ UpperHalfPlane.ofComplex) z
+  let N : Matrix (Fin s) (Fin s) ℂ := fun i j =>
+    ((normalizedDerivation^[j.val]) ⟨F i, hF i⟩).val ⟨z, hz⟩
+  have hNO : N = O * Matrix.diagonal (fun j : Fin s => c ^ j.val) := by
+    ext i j
+    rw [Matrix.mul_diagonal]
+    rw [show N i j = c ^ j.val * O i j by
+      simpa [N, O, c] using normalizedDerivation_iterate_apply (F i) (hF i) j.val z hz]
+    ring
+  have hdetO : Matrix.det O ≠ 0 := by simpa [ordinaryWronskian, O] using hOW
+  have hdetN : Matrix.det N ≠ 0 := by
+    rw [hNO, Matrix.det_mul, Matrix.det_diagonal]
+    exact mul_ne_zero hdetO (Finset.prod_ne_zero_iff.mpr (fun j _ => pow_ne_zero _ hc))
+  simpa only [N] using hdetN
+
 /-- A linearly independent analytic family has a Wronskian that is not identically zero. -/
 theorem wronskian_ne_zero {s : ℕ} (k : ℤ) (F : Fin s → ℍ → ℂ)
     (hF : ∀ i, MDifferentiable 𝓘(ℂ) 𝓘(ℂ, ℂ) (F i))
@@ -590,46 +722,10 @@ theorem wronskian_ne_zero {s : ℕ} (k : ℤ) (F : Fin s → ℍ → ℂ)
   obtain ⟨z, hzU, hOW⟩ :=
     exists_ordinaryWronskian_ne_zero s U hUopen hUconn hUne Fc hFc hliC
   let τ : ℍ := ⟨z, hzU⟩
-  let c : ℂ := (2 * (Real.pi : ℂ) * Complex.I)⁻¹
-  have hc : c ≠ 0 := by
-    dsimp [c]
-    simp
-  have hnorm (i : Fin s) : ∀ n (w : ℂ) (hw : w ∈ U),
-      ((normalizedDerivation^[n]) ⟨F i, hF i⟩).val ⟨w, hw⟩ =
-        c ^ n * iteratedDeriv n (Fc i) w := by
-    intro n
-    induction n with
-    | zero =>
-        intro w hw
-        simp [Fc, Function.comp_apply, UpperHalfPlane.ofComplex_apply_of_im_pos hw]
-    | succ n ih =>
-        intro w hw
-        rw [Function.iterate_succ_apply']
-        change c * deriv
-            (((normalizedDerivation^[n]) ⟨F i, hF i⟩).val ∘ UpperHalfPlane.ofComplex) w = _
-        have heq :
-            (((normalizedDerivation^[n]) ⟨F i, hF i⟩).val ∘ UpperHalfPlane.ofComplex) =ᶠ[nhds w]
-              fun x => c ^ n * iteratedDeriv n (Fc i) x := by
-          filter_upwards [hUopen.mem_nhds hw] with x hx
-          simpa [Function.comp_apply, UpperHalfPlane.ofComplex_apply_of_im_pos hx] using ih x hx
-        rw [heq.deriv_eq, deriv_const_mul_field, iteratedDeriv_succ]
-        ring
-  let O : Matrix (Fin s) (Fin s) ℂ :=
-    fun i j => iteratedDeriv j.val (Fc i) z
   let N : Matrix (Fin s) (Fin s) ℂ :=
     fun i j => ((normalizedDerivation^[j.val]) ⟨F i, hF i⟩).val τ
-  have hNO : N = O * Matrix.diagonal (fun j : Fin s => c ^ j.val) := by
-    ext i j
-    rw [Matrix.mul_diagonal]
-    rw [show N i j = c ^ j.val * O i j by simpa [N, O, τ] using hnorm i j.val z hzU]
-    ring
-  have hdetO : Matrix.det O ≠ 0 := by
-    simpa [ordinaryWronskian, O] using hOW
   have hdetN : Matrix.det N ≠ 0 := by
-    rw [hNO, Matrix.det_mul]
-    apply mul_ne_zero hdetO
-    rw [Matrix.det_diagonal]
-    exact Finset.prod_ne_zero_iff.mpr (fun j _ => pow_ne_zero _ hc)
+    simpa [N, τ, U, Fc] using normalizedIter_det_ne_zero F hF z hzU hOW
   have htransfer := serreIter_det_apply_eq_normalizedIter_det_apply k F hF τ
   intro hW
   have hτ := congrFun hW τ
