@@ -35,7 +35,6 @@ noncomputable section
 open scoped BigOperators
 
 namespace TauCeti.ModularCovariantDifferentialEquations
-
 private lemma quotientCombination_isConstant
     {n : ℕ} (U : Set ℂ)
     (F : Fin (n + 1) → ℂ → ℂ)
@@ -72,7 +71,6 @@ private lemma quotientCombination_isConstant
   obtain ⟨a, ha⟩ := Metric.isOpen_ball.exists_is_const_of_deriv_eq_zero
     (convex_ball z0 r).isPreconnected hQdiff hQderiv
   exact ⟨a, fun z hz => by simpa [B, Q, q] using ha z hz⟩
-
 private lemma quotientCombination_eqOn
     {n : ℕ} (U : Set ℂ) (hUopen : IsOpen U) (hUconn : IsPreconnected U)
     (F : Fin (n + 1) → ℂ → ℂ)
@@ -145,7 +143,6 @@ private lemma quotientDerivs_linearIndependent
 successive complex derivatives. -/
 private def ordinaryWronskian {s : ℕ} (F : Fin s → ℂ → ℂ) : ℂ → ℂ :=
   fun z => Matrix.det (fun i j : Fin s => iteratedDeriv j.val (F i) z)
-
 private lemma deriv_const_add_sum_eq {n : ℕ} (B : Set ℂ) (hBopen : IsOpen B)
     (F : Fin (n + 1) → ℂ → ℂ) (z : ℂ) (hzB : z ∈ B)
     (hqdiff : ∀ i : Fin n, DifferentiableOn ℂ (F i.succ / F 0) B)
@@ -164,7 +161,6 @@ private lemma deriv_const_add_sum_eq {n : ℕ} (B : Set ℂ) (hBopen : IsOpen B)
       deriv (fun x => c i.succ * (F i.succ / F 0) x) w by
     simpa [K] using deriv_fun_sum hdiff]
   simp only [deriv_const_mul_field]
-
 private lemma wronskianQuotient_deriv_order {n : ℕ} (B : Set ℂ) (hBopen : IsOpen B)
     (F : Fin (n + 1) → ℂ → ℂ) (z : ℂ) (hzB : z ∈ B)
     (hFanalytic : ∀ i : Fin (n + 1), AnalyticAt ℂ (F i) z)
@@ -212,7 +208,6 @@ private lemma wronskianQuotient_deriv_order {n : ℕ} (B : Set ℂ) (hBopen : Is
       (Nat.zero_lt_succ n)
   exact ⟨(analyticOrderAt_deriv_ge_iff hKanalytic hKzero).2 hKorder,
     deriv_const_add_sum_eq B hBopen F z hzB hqdiff c⟩
-
 private lemma ordinaryWronskian_tail_coefficients_zero {n : ℕ} (B : Set ℂ)
     (hBopen : IsOpen B) (F : Fin (n + 1) → ℂ → ℂ) (z : ℂ) (hzB : z ∈ B)
     (hFanalytic : ∀ i : Fin (n + 1), AnalyticAt ℂ (F i) z)
@@ -253,7 +248,6 @@ private lemma ordinaryWronskian_tail_coefficients_zero {n : ℕ} (B : Set ℂ)
     simpa [d, Pi.smul_apply, smul_eq_mul, Pi.zero_apply] using hjzero
   have hrowsG := Matrix.linearIndependent_rows_of_det_ne_zero hGW
   exact Fintype.linearIndependent_iff.mp hrowsG d hdrel
-
 private lemma ordinaryWronskian_rows_linearIndependent {n : ℕ} (B : Set ℂ)
     (hBopen : IsOpen B) (F : Fin (n + 1) → ℂ → ℂ) (z : ℂ) (hzB : z ∈ B)
     (hFanalytic : ∀ i : Fin (n + 1), AnalyticAt ℂ (F i) z)
@@ -277,7 +271,6 @@ private lemma ordinaryWronskian_rows_linearIndependent {n : ℕ} (B : Set ℂ)
   rw [Fin.sum_univ_succ] at hzero0
   simp only [htail, zero_mul, Finset.sum_const_zero, add_zero] at hzero0
   exact (mul_eq_zero.mp hzero0).resolve_right (hpivot z hzB)
-
 private lemma ordinaryWronskian_succ_step {n : ℕ}
     (ih : ∀ (U : Set ℂ), IsOpen U → IsPreconnected U → U.Nonempty →
       ∀ (F : Fin n → ℂ → ℂ), (∀ i, DifferentiableOn ℂ (F i) U) →
@@ -326,7 +319,6 @@ private lemma ordinaryWronskian_succ_step {n : ℕ}
       have hMunit : IsUnit M := Matrix.linearIndependent_row_iff_isUnit.mp hMrows
       have hMdet : Matrix.det M ≠ 0 := (M.isUnit_iff_isUnit_det.mp hMunit).ne_zero
       exact ⟨z, hzU, by simpa [ordinaryWronskian, M] using hMdet⟩
-
 private theorem exists_ordinaryWronskian_ne_zero :
     ∀ s : ℕ, ∀ (U : Set ℂ), IsOpen U → IsPreconnected U → U.Nonempty →
       ∀ (F : Fin s → ℂ → ℂ), (∀ i, DifferentiableOn ℂ (F i) U) →
@@ -343,7 +335,6 @@ private theorem exists_ordinaryWronskian_ne_zero :
   | succ n ih =>
       intro U hUopen hUconn _ F hF hli
       exact ordinaryWronskian_succ_step ih U hUopen hUconn F hF hli
-
 private theorem ordinaryWronskian_ne_zero {s : ℕ} (U : Set ℂ) (hUopen : IsOpen U)
     (hUconn : IsPreconnected U) (hUne : U.Nonempty) (F : Fin s → ℂ → ℂ)
     (hF : ∀ i, DifferentiableOn ℂ (F i) U)
@@ -366,11 +357,9 @@ namespace TauCeti.ModularCovariantDifferentialEquations
 section Algebraic
 
 variable {R A : Type*} [CommRing R] [CommRing A] [Algebra R A]
-
 private def monicDifferentialIter (δ : Derivation R A A) (a : ℕ → A) : ℕ → A → A
   | 0, x => x
   | n + 1, x => δ (monicDifferentialIter δ a n x) + a n * monicDifferentialIter δ a n x
-
 private def monicDifferentialCoeff (δ : Derivation R A A) (a : ℕ → A) : ℕ → ℕ → A
   | 0, 0 => 1
   | 0, _ + 1 => 0
@@ -378,7 +367,6 @@ private def monicDifferentialCoeff (δ : Derivation R A A) (a : ℕ → A) : ℕ
       a n * monicDifferentialCoeff δ a n 0
   | n + 1, i + 1 => δ (monicDifferentialCoeff δ a n (i + 1)) +
       a n * monicDifferentialCoeff δ a n (i + 1) + monicDifferentialCoeff δ a n i
-
 private lemma monicDifferentialCoeff_of_lt (δ : Derivation R A A) (a : ℕ → A)
     {n i : ℕ} (h : n < i) : monicDifferentialCoeff δ a n i = 0 := by
   induction n generalizing i with
@@ -389,7 +377,6 @@ private lemma monicDifferentialCoeff_of_lt (δ : Derivation R A A) (a : ℕ → 
       | succ i =>
           simp only [monicDifferentialCoeff]
           rw [ih (by omega), map_zero, mul_zero, zero_add, ih (by omega), add_zero]
-
 private lemma monicDifferentialCoeff_diag (δ : Derivation R A A) (a : ℕ → A) (n : ℕ) :
     monicDifferentialCoeff δ a n n = 1 := by
   induction n with
@@ -398,7 +385,6 @@ private lemma monicDifferentialCoeff_diag (δ : Derivation R A A) (a : ℕ → A
       simp only [monicDifferentialCoeff]
       rw [monicDifferentialCoeff_of_lt δ a (Nat.lt_succ_self n), map_zero, mul_zero]
       simpa using ih
-
 private lemma sum_shift_identity (c d y : ℕ → A) (n : ℕ) (hd : d (n + 1) = 0) :
     (∑ i ∈ Finset.range (n + 1), d i * y i) +
         ∑ i ∈ Finset.range (n + 1), c i * y (i + 1) =
@@ -408,7 +394,6 @@ private lemma sum_shift_identity (c d y : ℕ → A) (n : ℕ) (hd : d (n + 1) =
   rw [Finset.sum_range_succ (f := fun i => (d (i + 1) + c i) * y (i + 1))]
   simp only [hd, zero_add, add_mul, Finset.sum_add_distrib]
   ring
-
 private lemma monicDifferentialIter_eq_sum (δ : Derivation R A A) (a : ℕ → A) (n : ℕ) (x : A) :
     monicDifferentialIter δ a n x =
       ∑ i ∈ Finset.range (n + 1), monicDifferentialCoeff δ a n i * (δ^[i]) x := by
@@ -451,18 +436,15 @@ private lemma monicDifferentialIter_eq_sum (δ : Derivation R A A) (a : ℕ → 
               simp only [monicDifferentialCoeff, c, d, y,
                 Function.iterate_zero_apply, Function.iterate_succ_apply']
               rw [add_comm]
-
 private lemma monicDifferentialCoeff_upper (δ : Derivation R A A) (a : ℕ → A) (s : ℕ) :
     Matrix.IsUpperTriangular
       (fun i j : Fin s => monicDifferentialCoeff δ a j.val i.val) := by
   intro i j hij
   exact monicDifferentialCoeff_of_lt δ a hij
-
 private lemma monicDifferentialCoeff_det (δ : Derivation R A A) (a : ℕ → A) (s : ℕ) :
     Matrix.det (fun i j : Fin s => monicDifferentialCoeff δ a j.val i.val) = 1 := by
   rw [Matrix.det_of_isUpperTriangular (monicDifferentialCoeff_upper δ a s)]
   simp [monicDifferentialCoeff_diag]
-
 private theorem monicDifferentialIter_det (δ : Derivation R A A) (a : ℕ → A)
     (s : ℕ) (x : Fin s → A) :
     Matrix.det (fun i j : Fin s => monicDifferentialIter δ a j.val (x i)) =
@@ -495,7 +477,6 @@ end TauCeti.ModularCovariantDifferentialEquations
 namespace TauCeti.ModularCovariantDifferentialEquations
 
 /-! Concrete application to MDifferentiable functions on the upper half-plane. -/
-
 private def mdiffFunctions : Subalgebra ℂ (ℍ → ℂ) where
   carrier := {f | MDiff f}
   zero_mem' := mdifferentiable_const
@@ -505,7 +486,6 @@ private def mdiffFunctions : Subalgebra ℂ (ℍ → ℂ) where
   algebraMap_mem' c := by
     change MDiff (fun _ : ℍ => c)
     exact mdifferentiable_const
-
 private def normalizedDerivation : Derivation ℂ mdiffFunctions mdiffFunctions where
   toLinearMap :=
     { toFun := fun f => ⟨D (f : ℍ → ℂ),
@@ -528,10 +508,8 @@ private def normalizedDerivation : Derivation ℂ mdiffFunctions mdiffFunctions 
       (f : ℍ → ℂ) * D (g : ℍ → ℂ) + (g : ℍ → ℂ) * D (f : ℍ → ℂ)
     rw [normalizedDerivOfComplex_mul f g f.property g.property]
     ring
-
 private def mdiffE2 : mdiffFunctions :=
   ⟨EisensteinSeries.E2, E2_mdifferentiable⟩
-
 private def serreStepCoeff (k : ℤ) (n : ℕ) : mdiffFunctions :=
   -algebraMap ℂ mdiffFunctions (((k + 2 * (n : ℤ) : ℤ) : ℂ) * 12⁻¹) * mdiffE2
 
@@ -540,14 +518,12 @@ def serreIter (k : ℤ) : ℕ → (ℍ → ℂ) → (ℍ → ℂ)
   | 0, f => f
   | j + 1, f =>
       Derivative.serreDerivative ((k + 2 * (j : ℤ) : ℤ) : ℂ) (serreIter k j f)
-
 private lemma serreIter_mdifferentiable (k : ℤ) (n : ℕ) {f : ℍ → ℂ} (hf : MDiff f) :
     MDiff (serreIter k n f) := by
   induction n with
   | zero => exact hf
   | succ n ih =>
       exact serreDerivative_mdifferentiable ((k + 2 * (n : ℤ) : ℤ) : ℂ) ih
-
 private lemma serreIter_eq_monic (k : ℤ) (n : ℕ) {f : ℍ → ℂ} (hf : MDiff f) :
     (⟨serreIter k n f, serreIter_mdifferentiable k n hf⟩ : mdiffFunctions) =
       monicDifferentialIter normalizedDerivation (serreStepCoeff k) n ⟨f, hf⟩ := by
@@ -609,7 +585,6 @@ private theorem serreIter_det_eq_normalizedIter_det {s : ℕ} (k : ℤ)
       monicDifferentialIter_det normalizedDerivation (serreStepCoeff k) s X
     _ = Matrix.det (fun i j : Fin s =>
       (normalizedDerivation^[j.val]) ⟨F i, hF i⟩) := rfl
-
 private def mdiffEval (τ : ℍ) : mdiffFunctions →+* ℂ where
   toFun f := f.val τ
   map_one' := rfl
@@ -648,7 +623,6 @@ namespace TauCeti.ModularCovariantDifferentialEquations
 /-- The determinant of changing-weight Serre iterates of a finite family. -/
 def wronskian {s : ℕ} (k : ℤ) (F : Fin s → ℍ → ℂ) : ℍ → ℂ :=
   fun τ => Matrix.det (fun i j : Fin s => serreIter k j.val (F i) τ)
-
 private lemma normalizedDerivation_iterate_apply (f : ℍ → ℂ) (hf : MDiff f) :
     ∀ n (w : ℂ) (hw : w ∈ UpperHalfPlane.upperHalfPlaneSet),
       ((normalizedDerivation^[n]) ⟨f, hf⟩).val ⟨w, hw⟩ =
@@ -672,7 +646,6 @@ private lemma normalizedDerivation_iterate_apply (f : ℍ → ℂ) (hf : MDiff f
         simpa [Function.comp_apply, UpperHalfPlane.ofComplex_apply_of_im_pos hx] using ih x hx
       rw [heq.deriv_eq, deriv_const_mul_field, iteratedDeriv_succ]
       ring
-
 private lemma normalizedIter_det_ne_zero {s : ℕ} (F : Fin s → ℍ → ℂ)
     (hF : ∀ i, MDiff (F i)) (z : ℂ) (hz : z ∈ UpperHalfPlane.upperHalfPlaneSet)
     (hOW : ordinaryWronskian (fun i => F i ∘ UpperHalfPlane.ofComplex) z ≠ 0) :
@@ -790,7 +763,6 @@ theorem cofactorOperator_component {s : ℕ} (k : ℤ) (F : Fin s → ℍ → �
     (Fin.castSucc_ne_last i).symm
   funext j
   simp [cofactorMatrix]
-
 private lemma slash_serreIter_mdifferentiable {k : ℤ} {f : ℍ → ℂ}
     (hf : MDifferentiable 𝓘(ℂ) 𝓘(ℂ, ℂ) f) (n : ℕ) :
     MDifferentiable 𝓘(ℂ) 𝓘(ℂ, ℂ) (serreIter k n f) := by
@@ -800,7 +772,6 @@ private lemma slash_serreIter_mdifferentiable {k : ℤ} {f : ℍ → ℂ}
       simpa [serreIter] using
         Derivative.serreDerivative_mdifferentiable
           ((k + 2 * (n : ℤ) : ℤ) : ℂ) ih
-
 private lemma serreDerivative_fin_sum {s : ℕ} (w : ℂ) (c : Fin s → ℂ)
     (G : Fin s → ℍ → ℂ)
     (hG : ∀ i, MDifferentiable 𝓘(ℂ) 𝓘(ℂ, ℂ) (G i)) :
@@ -840,7 +811,6 @@ private lemma serreDerivative_fin_sum {s : ℕ} (w : ℂ) (c : Fin s → ℂ)
   apply Finset.sum_congr rfl
   intro i _
   exact Derivative.serreDerivative_smul w (c i) (hG i)
-
 private lemma serreIter_fin_sum {s : ℕ} (k : ℤ) (n : ℕ) (c : Fin s → ℂ)
     (F : Fin s → ℍ → ℂ)
     (hF : ∀ i, MDifferentiable 𝓘(ℂ) 𝓘(ℂ, ℂ) (F i)) :
@@ -853,7 +823,6 @@ private lemma serreIter_fin_sum {s : ℕ} (k : ℤ) (n : ℕ) (c : Fin s → ℂ
       rw [ih]
       exact serreDerivative_fin_sum _ c (fun i => serreIter k n (F i))
         (fun i => slash_serreIter_mdifferentiable (hF i) n)
-
 private lemma serreIter_slash {k : ℤ} {f : ℍ → ℂ}
     (hf : MDifferentiable 𝓘(ℂ) 𝓘(ℂ, ℂ) f)
     (n : ℕ) (g : SL(2, ℤ)) :
@@ -865,7 +834,6 @@ private lemma serreIter_slash {k : ℤ} {f : ℍ → ℂ}
       simp only [serreIter]
       rw [Derivative.serreDerivative_slash_equivariant
         (slash_serreIter_mdifferentiable hf n), ih]
-
 private lemma det_slash_columns {s : ℕ} (w : Fin s → ℤ)
     (A : Fin s → Fin s → ℍ → ℂ) (g : SL(2, ℤ)) :
     (fun z => Matrix.det ((fun i j => A i j z) : Matrix (Fin s) (Fin s) ℂ))
@@ -902,7 +870,6 @@ private lemma det_slash_columns {s : ℕ} (w : Fin s → ℤ)
     (ModularForm.prod_slash_sum_weights
       (k := w) (f := fun j => A (σ j) j) (s := Finset.univ)
       (g := (g : GL (Fin 2) ℝ)))
-
 private lemma sum_column_weights (s : ℕ) (k : ℤ) :
     (∑ j : Fin s, (k + 2 * (j.val : ℤ))) = (s : ℤ) * (k + (s : ℤ) - 1) := by
   calc
@@ -927,7 +894,6 @@ private lemma sum_column_weights (s : ℕ) (k : ℤ) :
       | succ s =>
           norm_num at h ⊢
           linear_combination h
-
 private lemma sum_succAbove_column_weights (s : ℕ) (k : ℤ) (l : Fin (s + 1)) :
     (∑ t : Fin s, (k + 2 * ((Fin.succAbove l t).val : ℤ))) =
       (s : ℤ) * (k + (s : ℤ) + 1) - 2 * (l.val : ℤ) := by
