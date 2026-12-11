@@ -53,8 +53,8 @@ theorem exp_neg_div_one_sub_le {t : ℝ} (ht : t ≤ 1 / 2) :
       rw [exp_sub, exp_log hpos]
     _ ≤ exp (2 * t ^ 2) := exp_le_exp.mpr hbound
 
-/-- For every real `ε`, `2 √(ε (1 - ε)) ≤ exp (-2 (1/2 - ε)²)`: the square of the left side is
-`1 - 4 (1/2 - ε)²` where it is nonnegative, and `1 + x ≤ exp x`. -/
+/-- For every real `ε`, `2 √(ε (1 - ε)) ≤ exp (-2 (1/2 - ε)²)`, bounding the normalizer of a
+boosting round by an exponential in its edge. -/
 theorem two_mul_sqrt_mul_one_sub_le_exp (ε : ℝ) :
     2 * √(ε * (1 - ε)) ≤ exp (-(2 * (1 / 2 - ε) ^ 2)) := by
   refine (pow_le_pow_iff_left₀ (by positivity) (by positivity) two_ne_zero).1 ?_

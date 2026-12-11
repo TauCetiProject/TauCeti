@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Order.Filter.Extr
+public import TauCeti.Analysis.SpecialFunctions.Softmax.Basic
 import Mathlib.Algebra.BigOperators.Field
 import TauCeti.Analysis.SpecialFunctions.Exp.CenteredBound
 
@@ -116,20 +117,52 @@ theorem adaScore_succ (y : Fin m → ℝ) (H : ℕ → Fin m → ℝ) (t : ℕ) 
     adaScore y H (t + 1) = adaScore y H t + adaAlpha y H t • H t := by
   rw [adaScore, adaAlpha_def, adaError_def]
 
+/-- The AdaBoost distribution is the softmax of the negative signed scores. -/
+theorem adaDist_eq_softmax (y F : Fin m → ℝ) :
+    adaDist y F = softmax (fun i ↦ -(y i * F i)) := by
+  funext i
+  rw [adaDist_def, softmax_apply]
+
 /-- The AdaBoost distribution is nonnegative. -/
 theorem adaDist_nonneg (y F : Fin m → ℝ) (i : Fin m) : 0 ≤ adaDist y F i := by
-  rw [adaDist_def]
-  positivity
+  rw [adaDist_eq_softmax]
+  exact (softmax_pos _ i).le
 
 /-- On a nonempty sample the AdaBoost distribution sums to `1`. -/
 theorem sum_adaDist (hm : 0 < m) (y F : Fin m → ℝ) : ∑ i, adaDist y F i = 1 := by
-  simp only [adaDist_def, ← Finset.sum_div]
-  exact div_self (Finset.sum_pos (fun j _ ↦ exp_pos _) ⟨⟨0, hm⟩, Finset.mem_univ _⟩).ne'
+  have : Nonempty (Fin m) := ⟨⟨0, hm⟩⟩
+  rw [adaDist_eq_softmax, sum_softmax]
 
 /-- At the score `0` the AdaBoost distribution is uniform. -/
 @[simp]
 theorem adaDist_zero_right (y : Fin m → ℝ) (i : Fin m) : adaDist y 0 i = (m : ℝ)⁻¹ := by
   simp [adaDist_def]
+
+/-- The weighted error of an AdaBoost round is nonnegative. -/
+theorem adaError_nonneg (y : Fin m → ℝ) (H : ℕ → Fin m → ℝ) (t : ℕ) :
+    0 ≤ adaError y H t := by
+  rw [adaError_def]
+  exact Finset.sum_nonneg fun i _ ↦
+    mul_nonneg (adaDist_nonneg _ _ i) (by split_ifs <;> norm_num)
+
+/-- The weighted error of an AdaBoost round is at most one, including on an empty sample. -/
+theorem adaError_le_one (y : Fin m → ℝ) (H : ℕ → Fin m → ℝ) (t : ℕ) :
+    adaError y H t ≤ 1 := by
+  rcases Nat.eq_zero_or_pos m with rfl | hm
+  · simp [adaError_def]
+  rw [adaError_def]
+  calc
+    _ ≤ ∑ i, adaDist y (adaScore y H t) i := by
+      apply Finset.sum_le_sum
+      intro i _
+      split_ifs <;> simp [adaDist_nonneg]
+    _ = 1 := sum_adaDist hm _ _
+
+/-- At round zero the weighted error is the unweighted error of the first learner. -/
+@[simp]
+theorem adaError_zero (y : Fin m → ℝ) (H : ℕ → Fin m → ℝ) :
+    adaError y H 0 = (m : ℝ)⁻¹ * ∑ i, (if H 0 i = y i then 0 else 1 : ℝ) := by
+  simp only [adaError_def, adaScore_zero, adaDist_zero_right, ← Finset.mul_sum]
 
 /-- The weighted error times the total weight `∑ᵢ exp (-yᵢ F_t(i))` is the total weight of the
 misclassified points. -/
@@ -139,7 +172,7 @@ private theorem adaError_mul_sum (y : Fin m → ℝ) (H : ℕ → Fin m → ℝ)
   rcases Nat.eq_zero_or_pos m with rfl | hm
   · simp
   have hS : ∑ i, exp (-(y i * adaScore y H t i)) ≠ 0 :=
-    (Finset.sum_pos (fun j _ ↦ exp_pos _) ⟨⟨0, hm⟩, Finset.mem_univ _⟩).ne'
+    (Finset.univ.sum_exp_pos ⟨⟨0, hm⟩, Finset.mem_univ _⟩ _).ne'
   simp only [adaError_def, adaDist_def, div_mul_eq_mul_div, ← Finset.sum_div]
   exact mul_div_cancel_right₀ _ hS
 
