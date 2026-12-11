@@ -548,6 +548,7 @@ theorem exchangeNumeratorPolynomial_def {R : Type*} [CommSemiring R] [Finite I]
   (rfl)
 
 /-- The ordinary exchange numerator embeds as the formal Laurent numerator. -/
+@[simp]
 theorem toLaurent_exchangeNumeratorPolynomial {R : Type*} [CommSemiring R] [Finite I]
     (c : CoefficientSystem 𝕂 R) (d : ExchangeData 𝕂 row) (k : K) :
     MvPolynomial.toLaurent (d.exchangeNumeratorPolynomial c k) =
@@ -561,7 +562,8 @@ theorem toLaurent_exchangeNumeratorPolynomial {R : Type*} [CommSemiring R] [Fini
     AddMonoidAlgebra.single_mul_single, mul_one]
   congr 1
   ext i
-  exact Int.toNat_of_nonneg (d.exchangeExponent_add_single_nonneg k l i)
+  simpa only [Finsupp.mapRange_apply] using
+    Int.toNat_of_nonneg (d.exchangeExponent_add_single_nonneg k l i)
 
 /-- Mapping the coefficients of an ordinary exchange numerator agrees with mapping the exchange
 data when the scalar maps commute. -/

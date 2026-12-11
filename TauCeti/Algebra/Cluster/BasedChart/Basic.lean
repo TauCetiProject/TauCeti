@@ -8,8 +8,6 @@ module
 public import TauCeti.Algebra.QuantumTorus.Basic
 public import Mathlib.GroupTheory.OrderOfElement
 
-import TauCeti.Algebra.MvPolynomial.Laurent.Basic
-
 /-!
 # Faithful based charts
 
@@ -573,29 +571,52 @@ theorem untwistedEquiv_apply_single (h : ∀ a b, u ^ (Λ a b) = 1)
     (untwistedEquiv h M).val (AddMonoidAlgebra.single a r) = r • (M.monomial a : B) := by
   simp [untwistedEquiv, evalEquiv]
 
-open LaurentRing in
-/-- In an untwisted chart, a based monomial is the product of coordinate powers over its support. -/
+/-- The monomials of an untwisted chart commute in any ambient algebra. -/
+theorem monomial_commute_of_untwisted (M : BasedChart u Λ B)
+    (h : ∀ a b, u ^ (Λ a b) = 1) (a b : L) : Commute (M.monomial a) (M.monomial b) := by
+  change M.monomial a * M.monomial b = M.monomial b * M.monomial a
+  simp only [monomial_mul, h, map_one, one_mul, add_comm a b]
+
+/-- An untwisted based monomial is the product of coordinate powers over any finite set
+containing its support. The factors commute even in a noncommutative ambient algebra. -/
+theorem monomial_eq_noncommProd_zpow {R I B : Type*} [CommSemiring R] [Semiring B] [Algebra R B]
+    {Λ : LinearMap.BilinForm ℤ (I →₀ ℤ)} {u : Rˣ} (M : BasedChart u Λ B)
+    (h : ∀ a b, u ^ (Λ a b) = 1) (a : I →₀ ℤ) {t : Finset I} (ht : a.support ⊆ t) :
+    M.monomial a = t.noncommProd (fun i ↦ M.monomial (Finsupp.single i 1) ^ a i)
+      (fun i _ j _ _ ↦ (M.monomial_commute_of_untwisted h _ _).zpow_zpow (a i) (a j)) := by
+  classical
+  let f : Multiplicative (I →₀ ℤ) →* Bˣ :=
+    { toFun := fun x ↦ M.monomial x.toAdd
+      map_one' := M.monomial_zero
+      map_mul' := fun x y ↦ by
+        simp only [M.monomial_mul, h, map_one, one_mul, toAdd_mul] }
+  have ha : (∑ i ∈ t, Finsupp.single i (a i)) = a := by
+    rw [← Finsupp.sum_of_support_subset a ht Finsupp.single (fun i _ ↦ Finsupp.single_zero i),
+      Finsupp.sum_single]
+  have hmap := Finset.map_noncommProd t
+    (fun i ↦ (Multiplicative.ofAdd (Finsupp.single i (1 : ℤ))) ^ a i)
+    (fun _ _ _ _ _ ↦ Commute.all _ _) f
+  simp only [Finset.noncommProd_eq_prod, map_zpow] at hmap
+  simpa only [f, MonoidHom.coe_mk, OneHom.coe_mk, toAdd_prod, toAdd_zpow,
+    toAdd_ofAdd, Finsupp.smul_single_one, ha] using hmap
+
+/-- In a commutative ambient algebra, an untwisted based monomial is the product of coordinate
+powers over its support. -/
 theorem monomial_eq_finsupp_prod_zpow {R I B : Type*} [CommSemiring R]
     [CommSemiring B] [Algebra R B] {Λ : LinearMap.BilinForm ℤ (I →₀ ℤ)}
     {u : Rˣ} (M : BasedChart u Λ B) (h : ∀ a b, u ^ (Λ a b) = 1) (a : I →₀ ℤ) :
     M.monomial a = a.prod (fun i n ↦ M.monomial (Finsupp.single i 1) ^ n) := by
-  classical
-  apply Units.ext
-  let f := (BasedChart.untwistedEquiv h M).val
-  have hf : f = aeval (fun i ↦ M.monomial (Finsupp.single i 1)) :=
-    aeval_unique _ _ fun i ↦ by simp [f, X_def]
-  have hval := congrArg (fun φ : LaurentRing R I →ₐ[R] B ↦ φ (AddMonoidAlgebra.single a 1)) hf
-  dsimp only [f] at hval
-  rw [BasedChart.untwistedEquiv_apply_single, one_smul, aeval_single, one_smul] at hval
-  exact hval
+  simpa only [Finset.noncommProd_eq_prod, Finsupp.prod] using
+    M.monomial_eq_noncommProd_zpow h a (fun _ hi ↦ hi)
 
-/-- On a finite index set, an untwisted based monomial is the product over all
-coordinate powers. -/
+/-- In a commutative ambient algebra and on a finite index set, an untwisted based monomial
+is the product over all coordinate powers. -/
 theorem monomial_eq_prod_zpow {R I B : Type*} [CommSemiring R] [Fintype I]
     [CommSemiring B] [Algebra R B] {Λ : LinearMap.BilinForm ℤ (I →₀ ℤ)}
     {u : Rˣ} (M : BasedChart u Λ B) (h : ∀ a b, u ^ (Λ a b) = 1) (a : I →₀ ℤ) :
     M.monomial a = ∏ i : I, M.monomial (Finsupp.single i 1) ^ a i := by
-  rw [M.monomial_eq_finsupp_prod_zpow h, Finsupp.prod_zpow]
+  simpa only [Finset.noncommProd_eq_prod] using
+    M.monomial_eq_noncommProd_zpow h a (Finset.subset_univ _)
 
 /-- Untwisting evaluates after transporting along the quantum-torus equivalence. -/
 theorem untwistedEquiv_apply (h : ∀ a b, u ^ (Λ a b) = 1) (M : BasedChart u Λ B) :

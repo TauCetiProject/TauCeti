@@ -61,8 +61,11 @@ private theorem toTotalLaurent_apply (r : K → ℕ) (p : LaurentRing (Universal
   rfl
 
 private theorem toTotalLaurent_injective (r : K → ℕ) (I : Type*) :
-    Function.Injective (toTotalLaurent r I) :=
-  Subtype.val_injective.comp (partiallyLaurentSumAlgEquiv ℤ I (endpoints r)).symm.injective
+    Function.Injective (toTotalLaurent r I) := by
+  intro p q hpq
+  simp only [toTotalLaurent_apply] at hpq
+  exact (partiallyLaurentSumAlgEquiv ℤ I (endpoints r)).symm.injective
+    (Subtype.val_injective hpq)
 
 private noncomputable def toTotalFractionRing (r : K → ℕ) (I : Type*) :
     FractionRing (LaurentRing (UniversalCoefficientRing r) I) →+*
@@ -172,7 +175,7 @@ private theorem map_exchangeData_eq_map_posExchangeData (B : ExchangeMatrix row)
       QsfZero.toLaurentFractionRing_X]
     let j : Σ k : K, Fin (r k + 1) := ⟨k, l, Nat.lt_succ_of_le hl'⟩
     have hX : X j.1 j.2 = ⟨LaurentRing.X j, X_mem_partiallyLaurent j⟩ := Subtype.ext (coe_X j.1 j.2)
-    rw [hX]
+    rw [hX, toTotalLaurent_apply]
     exact congrArg (algebraMap (LaurentRing ℤ (PosIdx K I r)) _)
       (partiallyLaurentSumAlgEquiv_symm_algebraMap_X (K := I) (S := endpoints r) j)
 
@@ -256,7 +259,7 @@ private theorem seed_coordinate_comparison [Fintype I] [DecidableEq I] [Decidabl
     rw [Seed.IsTotal.mutationWord_nil]
     simp only [posWord, List.foldl_nil, Qsf.val_X, QsfZero.toLaurentFractionRing_X,
       val_seed_chart_monomial, toTotalFractionRing_algebraMap]
-    rw [← LaurentRing.X_def]
+    rw [← LaurentRing.X_def, toTotalLaurent_apply]
     exact congrArg (algebraMap (LaurentRing ℤ (PosIdx K I r)) _)
       (partiallyLaurentSumAlgEquiv_symm_X (S := endpoints r) i)
   | append_singleton w k ih =>
@@ -289,17 +292,16 @@ private theorem tropicalEvaluation_mutated_coeff [DecidableEq I] [DecidableEq K]
     exact ihc j _ (Nat.sub_le _ _)
   · rw [ExchangeData.coeff_mutatedPolynomial_of_ne _ _ hj]
     simp only [CoefficientSystem.trivial_normalizer, Units.val_one, one_mul, map_mul]
-    have hu0 : Units.map ev.toMonoidHom (d.polynomial k).constantUnit = 1 :=
-      Units.ext (by simpa [ev] using ihc k 0 (Nat.zero_le _))
-    have hud : Units.map ev.toMonoidHom (d.polynomial k).leadingUnit = 1 :=
-      Units.ext (by simpa [ev] using ihc k _ le_rfl)
-    have hdiv : Units.map ev.toMonoidHom
-        ((d.polynomial k).dilationFactor (d.dividedColumn j (row k))) = 1 := by
-      simp only [ExchangePolynomial.dilationFactor_def, map_mul, map_inv, map_zpow, hu0, hud,
-        one_zpow, inv_one, mul_one]
-    have hdiv' : QsfZero.tropicalEvaluation (Sum.inl j₀)
-        (↑((d.polynomial k).dilationFactor (d.dividedColumn j (row k))) :
-          QsfZero (PosIdx K I r)) = 1 := congrArg Units.val hdiv
+    have hdiv : ((d.polynomial k).map ev.toMonoidWithZeroHom).dilationFactor
+        (d.dividedColumn j (row k)) = 1 := by
+      apply ExchangePolynomial.dilationFactor_eq_one
+      · simpa only [ExchangePolynomial.coeff_map, RingHom.coe_toMonoidWithZeroHom] using
+          ihc k 0 (Nat.zero_le _)
+      · simpa only [ExchangePolynomial.coeff_map, ExchangePolynomial.degree_map,
+          RingHom.coe_toMonoidWithZeroHom] using ihc k _ le_rfl
+    rw [ExchangePolynomial.dilationFactor_map] at hdiv
+    have hdiv' : ev (↑((d.polynomial k).dilationFactor (d.dividedColumn j (row k))) :
+        QsfZero (PosIdx K I r)) = 1 := congrArg Units.val hdiv
     rw [map_pow, hdiv', one_pow, ihc j l hl, one_mul]
 
 private theorem untrop_tropicalEvaluation_prod_coord_zpow [Fintype I]

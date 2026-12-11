@@ -49,7 +49,7 @@ theorem Reachable.coordinate_mem_chartAlgebra_empty {s t : Seed cC row 1 B}
   obtain ⟨w, hw⟩ := reachable_iff_exists_isMutationWord.mp ht'
   rw [← s.chartAlgebra_toScalarSeed ∅]
   refine htt'.symm.monomial_mem_of_mem ?_
-  rw [← hw.laurentChart_mapRingHom_laurentCoord
+  rw [← hw.laurentChart_mapRingHom_laurentCoordOf
     (fun k ↦ (s.toScalarSeed.state.polynomial k).degree) (fun _ ↦ rfl) i]
   apply (s.toScalarSeed.laurentChart_mem_chartAlgebra_iff ∅ _).2
   simpa using mapRingHom_mem_partiallyLaurent _

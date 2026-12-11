@@ -221,6 +221,13 @@ theorem laurentChartExpansion_coordinate (i : I) :
       LaurentRing.X i := by
   rw [LaurentRing.X_def, laurentChartExpansion_monomial]
 
+/-- Expansion sends an admitted inverse coordinate to the inverse Laurent variable. -/
+@[simp]
+theorem laurentChartExpansion_inv_coordinate (i : I)
+    (hi : (↑((s.chart.monomial (Finsupp.single i 1))⁻¹) : B) ∈ s.chartAlgebra S) :
+    s.laurentChartExpansion S ⟨_, hi⟩ = (↑((unitX (R := R) i)⁻¹) : LaurentRing R I) :=
+  (s.laurentChartExpansion_eq_iff S).2 (s.laurentChart_inv_unitX i)
+
 /-- Expansion commutes with the inclusion for a larger set of inverted frozen coordinates. -/
 @[simp]
 theorem laurentChartExpansion_inclusion {T : Set {i : I // i ∉ Set.range row}}
@@ -234,12 +241,16 @@ theorem laurentChartExpansion_map (f : B →ₐ[R] C) (hf : Function.Injective f
     {S : Set {i : I // i ∉ Set.range row}} (x : s.chartAlgebra S) :
     (s.map f hf).laurentChartExpansion S ⟨f x, s.map_mem_chartAlgebra f hf x.property⟩ =
       s.laurentChartExpansion S x := by
-  have hcomp : (s.map f hf).laurentChart = f.comp s.laurentChart := by
-    apply LaurentRing.algHom_ext
-    intro i
-    simp only [laurentChart_X, AlgHom.comp_apply, map_monomial, Units.coe_map,
-      AlgHom.coe_toMonoidHom]
-  rw [laurentChartExpansion_eq_iff, hcomp, AlgHom.comp_apply, s.laurentChart_laurentChartExpansion]
+  unfold laurentChartExpansion
+  simp only [AlgHom.comp_apply, s.laurentExpansion_map f hf]
+  have h (Λ : LinearMap.BilinForm ℤ (I →₀ ℤ)) (e : s.form = Λ) :
+      (QuantumTorus.untwistedEquiv (1 : Rˣ) Λ (fun _ _ ↦ one_zpow _))
+          (e ▸ s.laurentExpansion S x) =
+        (QuantumTorus.untwistedEquiv (1 : Rˣ) s.form (fun _ _ ↦ one_zpow _))
+          (s.laurentExpansion S x) := by
+    cases e
+    rfl
+  exact h _ (s.map_form f hf).symm
 
 /-- An exchange element expands to the formal exchange numerator divided by the old variable. -/
 theorem laurentChartExpansion_exchangeElement (k : K) :

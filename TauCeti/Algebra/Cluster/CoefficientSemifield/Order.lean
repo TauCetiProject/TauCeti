@@ -77,17 +77,14 @@ theorem untrop_tropicalEvaluation_zpow {f : K} (x : Qsf K) {a : ℤ}
     (hx : tropicalEvaluation f (x : QsfZero K) = trop (a : WithTop ℤ)) (e : ℤ) :
     untrop (tropicalEvaluation f ((x ^ e : Qsf K) : QsfZero K)) =
       ((e * a : ℤ) : WithTop ℤ) := by
-  let g := (withZeroEquiv (Γ := ℤ)).symm.toRingHom.comp (tropicalEvaluation f)
-  let f := WithZero.unitsWithZeroEquiv.toMonoidHom.comp (Units.map g.toMonoidHom)
-  have hf (y : Qsf K) : (f y : WithZero (MinTropical ℤ)) = g (y : QsfZero K) :=
-    WithZero.coe_unitsWithZeroEquiv_eq_units_val _
-  have hx' : f x = trop a := WithZero.coe_inj.mp (by
-    simp only [hf, g, RingHom.comp_apply, RingEquiv.toRingHom_eq_coe,
-      RingEquiv.coe_toRingHom, hx, withZeroEquiv_symm_trop])
-  have he := congrArg (withZeroEquiv (Γ := ℤ)) (hf (x ^ e))
-  simp only [g, RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom,
-    RingEquiv.apply_symm_apply, withZeroEquiv_coe, map_zpow, hx'] at he
-  rw [← he, untrop_trop, untrop_zpow, untrop_trop, Int.zsmul_eq_mul]
+  let y (i : K) := trop (Finsupp.single i (1 : ℤ) f)
+  have he (z : Qsf K) : tropicalEvaluation f (z : QsfZero K) =
+      trop (↑(untrop (Qsf.eval y z)) : WithTop ℤ) := by
+    simp only [tropicalEvaluation, RingHom.comp_apply, ← Qsf.coe_eval_apply]
+    exact withZeroEquiv_coe _
+  rw [he] at hx
+  have ha := WithTop.coe_inj.mp (trop_injective hx)
+  rw [he, untrop_trop, map_zpow, untrop_zpow, ha, Int.zsmul_eq_mul]
 
 private theorem tropicalEvaluation_comp_algebraMap (f : K) :
     (tropicalEvaluation f).comp (algebraMap (MvPolynomial K ℕ) (QsfZero K)) =

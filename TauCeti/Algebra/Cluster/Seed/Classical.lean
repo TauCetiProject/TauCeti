@@ -25,9 +25,10 @@ the form by zero (`Seed.withZeroForm`) yields an isomorphic mutation tree and id
 cluster variables, cluster algebras, upper cluster algebras, and upper bounds of any two seeds
 sharing the same exchange data and Laurent chart.
 
-Over a division ring (and in particular a field), every reachable coordinate of a classical seed
-has a unique finite expansion in the initial Laurent ring (`Seed.classicalLaurentExpansion`),
-invariant under injective ambient extensions. For a geometric binary seed over `ℤ` in the
+Over a commutative coefficient ring in an ambient semiring algebra, every reachable coordinate
+of a classical seed has a unique finite expansion in the initial Laurent ring
+(`Seed.classicalLaurentExpansion`) with nonnegative frozen exponents. The expansion is invariant
+under injective ambient extensions. For a geometric binary seed over `ℤ` in the
 polynomial fraction field (`Seed.classicalBinary`), the reachable mutable coordinates agree with
 the subtraction-free geometric coordinates of `YSeed.subtractionFreeCoordinate`. Specializing to
 the principal extension gives `Seed.classicalPrincipal` and the unique integral Laurent

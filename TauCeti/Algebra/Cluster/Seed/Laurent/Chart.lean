@@ -40,7 +40,8 @@ theorem laurentChart_eq_eval_comp (s : Seed c row 1 B) :
       (QuantumTorus.untwistedEquiv (1 : Rˣ) s.form (fun _ _ ↦ one_zpow _)).symm.toAlgHom :=
   BasedChart.untwistedEquiv_apply _ _
 
-/-- The Laurent chart evaluates a monomial at the corresponding based monomial. -/
+/-- A Laurent term of exponent `a` and coefficient `r` evaluates to `r` times the based
+monomial at `a`. -/
 @[simp] theorem laurentChart_single (s : Seed c row 1 B) (a : I →₀ ℤ) (r : R) :
     s.laurentChart (AddMonoidAlgebra.single a r) = r • (s.chart.monomial a : B) :=
   BasedChart.untwistedEquiv_apply_single _ _ _ _
@@ -49,6 +50,14 @@ theorem laurentChart_eq_eval_comp (s : Seed c row 1 B) :
 @[simp] theorem laurentChart_X (s : Seed c row 1 B) (i : I) :
     s.laurentChart (X i) = (s.chart.monomial (Finsupp.single i 1) : B) := by
   simp [X_def]
+
+/-- The Laurent chart sends an inverse Laurent variable to the inverse seed coordinate. -/
+@[simp↓]
+theorem laurentChart_inv_unitX (s : Seed c row 1 B) (i : I) :
+    s.laurentChart (↑((unitX (R := R) i)⁻¹) : LaurentRing R I) =
+      (↑((s.chart.monomial (Finsupp.single i 1))⁻¹) : B) := by
+  rw [val_inv_unitX, laurentChart_single, one_smul, Finsupp.single_neg,
+    ← s.chart.monomial_inv s.isAlt]
 
 /-- The Laurent chart of a seed is injective. -/
 theorem laurentChart_injective (s : Seed c row 1 B) : Function.Injective s.laurentChart :=
@@ -78,9 +87,9 @@ theorem exchangeElement_mul_coordinate_eq_laurentChart_toLaurent (s : Seed c row
   rw [ExchangeData.toLaurent_exchangeNumeratorPolynomial,
     exchangeElement_mul_coordinate_eq_laurentChart]
 
-/-- Evaluating a polynomial in Laurent representatives agrees with evaluating in the target
-chart when the representatives evaluate to its coordinates. -/
-theorem laurentChart_aeval_eq {A : Type*} [CommSemiring A] [Algebra R A]
+/-- Evaluating a polynomial at elements of a commutative `R`-algebra and applying `f` agrees
+with evaluation in the seed chart when `f` sends those elements to the seed coordinates. -/
+theorem map_aeval_eq_laurentChart_toLaurent {A : Type*} [CommSemiring A] [Algebra R A]
     (s : Seed c row 1 B) (f : A →ₐ[R] B) (x : I → A)
     (hx : ∀ i, f (x i) = (s.chart.monomial (Finsupp.single i 1) : B))
     (p : MvPolynomial I R) :

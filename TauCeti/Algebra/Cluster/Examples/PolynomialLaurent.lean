@@ -20,29 +20,50 @@ noncomputable section
 
 namespace TauCeti
 
-private def zmod6ZeroExchangePolynomial : ExchangePolynomial (ZMod 6) where
-  degree := 2
-  degree_pos := by decide
-  coeff l := match l with
-    | 0 => 1
-    | 1 => 3
-    | 2 => 1
-    | _ + 3 => 0
-  coeff_eq_zero l hl := by
-    obtain _ | _ | _ | l := l <;> [omega; omega; omega; rfl]
-  isUnit_coeff_zero := isUnit_one
-  isUnit_coeff_degree := isUnit_one
+private def zmod6ZeroExchangeMatrix : ExchangeMatrix (Function.Embedding.refl Unit) :=
+  ⟨0, fun _ ↦ 1, ⟨fun _ ↦ zero_lt_one, fun _ _ ↦ by simp⟩⟩
 
-private def zmod6ZeroExchangeData : ExchangeData (ZMod 6) (Function.Embedding.refl Unit) where
-  exchange := ⟨0, fun _ ↦ 1, ⟨fun _ ↦ zero_lt_one, fun _ _ ↦ by simp⟩⟩
-  polynomial _ := zmod6ZeroExchangePolynomial
-  degree_dvd _ _ := by simp [zmod6ZeroExchangePolynomial]
+private theorem zmod6ZeroExchangeMatrix_degree_dvd (i k : Unit) :
+    ((2 : ℕ) : ℤ) ∣ zmod6ZeroExchangeMatrix.matrix i k := by
+  simp [zmod6ZeroExchangeMatrix]
+
+private def zmod6Coefficients : Fin 3 → ZMod 6 := ![1, 3, 1]
+
+private theorem zmod6Coefficients_zero : IsUnit (zmod6Coefficients 0) := isUnit_one
+
+private theorem zmod6Coefficients_last : IsUnit (zmod6Coefficients (Fin.last 2)) := isUnit_one
+
+private def zmod6ZeroExchangeData : ExchangeData (ZMod 6) (Function.Embedding.refl Unit) :=
+  ExchangeData.ofCoefficients zmod6ZeroExchangeMatrix
+    (fun _ ↦ 2) (fun _ ↦ by decide) zmod6ZeroExchangeMatrix_degree_dvd
+    (fun _ ↦ zmod6Coefficients) (fun _ ↦ zmod6Coefficients_zero)
+    (fun _ ↦ zmod6Coefficients_last)
+
+private theorem zmod6ZeroExchangeData_degree :
+    (zmod6ZeroExchangeData.polynomial ()).degree = 2 := by
+  rw [zmod6ZeroExchangeData, ExchangeData.ofCoefficients_polynomial,
+    ExchangePolynomial.degree_ofCoefficients]
+
+private theorem zmod6ZeroExchangeData_coeff (l : ℕ) :
+    (zmod6ZeroExchangeData.polynomial ()).coeff l = match l with
+      | 0 => 1
+      | 1 => 3
+      | 2 => 1
+      | _ + 3 => 0 := by
+  rw [zmod6ZeroExchangeData, ExchangeData.ofCoefficients_polynomial]
+  obtain _ | _ | _ | l := l
+  · exact ExchangePolynomial.coeff_ofCoefficients _ _ _ _ (0 : Fin 3)
+  · exact ExchangePolynomial.coeff_ofCoefficients _ _ _ _ (1 : Fin 3)
+  · exact ExchangePolynomial.coeff_ofCoefficients _ _ _ _ (2 : Fin 3)
+  · apply ExchangePolynomial.coeff_eq_zero
+    rw [ExchangePolynomial.degree_ofCoefficients]
+    omega
 
 private theorem zmod6_valueAtOne_isRegular :
     IsRegular (zmod6ZeroExchangeData.valueAtOne (CoefficientSystem.trivial _) ()) := by
   have hval : zmod6ZeroExchangeData.valueAtOne (CoefficientSystem.trivial _) () = (5 : ZMod 6) := by
     rw [ExchangeData.valueAtOne_def]
-    simp only [zmod6ZeroExchangeData, zmod6ZeroExchangePolynomial,
+    simp only [zmod6ZeroExchangeData_degree, zmod6ZeroExchangeData_coeff,
       CoefficientSystem.trivial_toScalar, MonoidWithZeroHom.id_apply, Finset.sum_range_succ,
       Finset.sum_range_zero, zero_add]
     decide
@@ -81,13 +102,11 @@ public theorem exists_zmod6_zeroExchangeSeed :
   have hstate : zmod6ZeroExchangeSeed.state = zmod6ZeroExchangeData :=
     Seed.ofTotalQuotient_state _ _
   refine ⟨zmod6ZeroExchangeSeed, ?_, ?_, ?_, zmod6_seed_generating_admissible.1, ?_, ?_⟩
+  · rw [hstate, zmod6ZeroExchangeData, ExchangeData.ofCoefficients_exchange,
+      zmod6ZeroExchangeMatrix]
+  · rw [hstate, zmod6ZeroExchangeData_degree]
   · rw [hstate]
-    rfl
-  · rw [hstate]
-    rfl
-  · intro l
-    rw [hstate]
-    rfl
+    exact zmod6ZeroExchangeData_coeff
   · exact zmod6_seed_generating_admissible.1.exists_isMutationWord
       zmod6_seed_generating_admissible.2
   · exact zmod6ZeroExchangeSeed.clusterAlgebra_le_upperClusterAlgebra_of_commRing

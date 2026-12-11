@@ -76,8 +76,9 @@ theorem laurentChart_laurentCoord_of_isMutationWord (B : ExchangeMatrix row) (r 
     (Seed.isTotal_admissible.isMutationWord_iff _ t w).mp h
   rw [ht]
 
-/-- In any selected chart containing a reached universal coordinate, its expansion is
-the Laurent representative of that coordinate along the admitted word. -/
+/-- In the initial universal seed's chart, the expansion of a reached coordinate is its
+Laurent representative along the admitted word, for any frozen-inverse selection `S` admitting
+that coordinate. -/
 theorem laurentChartExpansion_coordinate_of_isMutationWord (B : ExchangeMatrix row) (r : K → ℕ)
     (hr : ∀ k, 0 < r k) (hd : ∀ i k, (r k : ℤ) ∣ B.matrix i k) {w : List K}
     {t : Seed (CoefficientSystem.trivial (UniversalCoefficientRing r)) row 1
@@ -144,7 +145,7 @@ theorem laurentCoord_append_singleton_mul (B : ExchangeMatrix row) (r : K → �
   apply s.laurentChart_injective
   rw [map_mul, laurentChart_laurentCoord, laurentChart_laurentCoord, hmut.coordinate_eq,
     t.exchangeElement_mul_coordinate_eq_laurentChart_toLaurent, hstate]
-  exact (t.laurentChart_aeval_eq s.laurentChart _
+  exact (t.map_aeval_eq_laurentChart_toLaurent s.laurentChart _
     (laurentChart_laurentCoord_of_isMutationWord B r hr hd ht) _).symm
 
 end TauCeti.UniversalCoefficientRing
