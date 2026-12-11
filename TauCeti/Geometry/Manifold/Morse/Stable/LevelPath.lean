@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.Morse.Stable.Concatenation
 public import TauCeti.Geometry.Manifold.Morse.PseudoGradient.Trapping
 public import TauCeti.Topology.Closure
 public import TauCeti.Topology.PathSpace.Moore
+public import TauCeti.Topology.PathSpace.Moore.Level
 import TauCeti.Data.Fin.Basic
 import TauCeti.Dynamics.Flow.LevelCrossing
 import TauCeti.Dynamics.Flow.Lyapunov
@@ -100,6 +101,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `morseLevelPath_apply`, `length_morseLevelPath`, `source_morseLevelPath`,
   `target_morseLevelPath`: the Moore path of a record.
 * `morseLevelPath_injective`: a record is determined by its Moore path.
+* `morseLevelPath_eq_ofLevel`: the Moore path of an unbroken trajectory is its orbit parametrized by
+  the values of `f`, `TauCeti.MoorePath.ofLevel`.
 * `morseLevelPoint_concatLevelRecords_of_le`, `morseLevelPoint_concatLevelRecords_of_ge`: the
   points of a concatenation at `q` are those of the first broken trajectory above the level of `q`,
   and of the second below.
@@ -812,6 +815,30 @@ theorem morseLevelPath_injective : Injective (hX.morseLevelPath hf hdense) := fu
       hX.morseLevelPoint_apply_level hf hdense w.property,
       hX.morseLevelPoint_apply_level hf hdense w'.property] at h'
     exact h'
+
+/-- **The Moore path of an unbroken trajectory is its orbit parametrized by the values of `f`.**
+If the record `w` lies on the orbit of a point `y` of a trajectory from the critical point `p` to a
+different critical point `r`, its Moore path is the orbit `t ↦ φ_t(y)` read at the speed at which
+`f` decreases along it, `TauCeti.MoorePath.ofLevel`. -/
+theorem morseLevelPath_eq_ofLevel (hp : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f p = 0)
+    (hr : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f r = 0) (hpr : p ≠ r) {y : M}
+    (hy : y ∈ hX.flow.unstableSet p ∩ hX.flow.stableSet r)
+    (hwy : ∀ i, f (w.val i) = c i ∧ ∃ t, hX.flow t y = w.val i) :
+    hX.morseLevelPath hf hdense w =
+      MoorePath.ofLevel (hX.flow.continuous continuous_id continuous_const)
+        (hX.strictAnti_flow_of_mfderiv_ne_zero
+          (hX.mfderiv_ne_zero_of_mem_unstableSet_inter_stableSet hpr hy))
+        (hf.contMDiff.continuous.comp (hX.flow.continuous continuous_id continuous_const))
+        ((hf.contMDiff.continuous.tendsto p).comp (Flow.mem_unstableSet.1 hy.1))
+        ((hf.contMDiff.continuous.tendsto r).comp (Flow.mem_stableSet.1 hy.2))
+        (Flow.mem_unstableSet.1 hy.1) (Flow.mem_stableSet.1 hy.2) := by
+  refine MoorePath.eq_ofLevel _ _ _ _ _ _ _ (length_morseLevelPath ..) fun s ↦ ?_
+  -- The time `f p - f (φ_s y)` is nonnegative, and the point on the level `f (φ_s y)` is `φ_s y`.
+  have hle : f (hX.flow s y) ≤ f p :=
+    (hX.mem_Ioo_of_mem_unstableSet_inter_stableSet hpr
+      (hX.flow.isInvariant_unstableSet_inter_stableSet p r s hy)).2.le
+  rw [morseLevelPath_apply, Real.coe_toNNReal _ (sub_nonneg.2 hle), sub_sub_cancel]
+  exact hX.morseLevelPoint_eq_of_orbit hf hdense hp hr hpr hy hwy (Or.inr (Or.inr ⟨s, rfl⟩))
 
 end LevelPath
 
