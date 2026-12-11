@@ -111,9 +111,8 @@ theorem ae_det_nonneg_withDensity_iff (hf : AEMeasurable f μ) (K : S → S → 
       (Measure.quasiMeasurePreserving_eval (fun _ : ι ↦ μ) i)).coe_nnreal_ennreal
   rw [pi_withDensity₀ (fun _ : ι ↦ μ) fun _ ↦ hf.coe_nnreal_ennreal, ae_withDensity_iff' hm]
   refine Filter.eventually_congr (ae_of_all _ fun x ↦ ?_)
-  have hprod : ∏ i, ((f (x i) : ℝ) : 𝕜) = (((∏ i, f (x i) : ℝ≥0) : ℝ) : 𝕜) := by push_cast; rfl
   have hne : ∏ i, (f (x i) : ℝ≥0∞) ≠ 0 ↔ ∏ i, f (x i) ≠ 0 := by exact_mod_cast Iff.rfl
-  rw [det_submatrix_sqrt_mul_mul_sqrt, hprod, hne]
+  rw [det_submatrix_sqrt_mul_mul_sqrt, ← RCLike.ofReal_prod, ← NNReal.coe_prod, hne]
   rcases eq_or_ne (∏ i, f (x i)) 0 with h0 | h0
   · simp [h0]
   · have hpos : (0 : ℝ) < ((∏ i, f (x i) : ℝ≥0) : ℝ) := by positivity
@@ -139,11 +138,10 @@ theorem setLIntegral_ofReal_re_det_withDensity (hf : AEMeasurable f μ) (K : S �
     setLIntegral_withDensity_eq_setLIntegral_mul_non_measurable₀' _ s hm.restrict _
       (ae_of_all _ fun x ↦ ENNReal.prod_lt_top fun i _ ↦ ENNReal.coe_lt_top)]
   refine lintegral_congr fun x ↦ ?_
-  have hprod : ∏ i, ((f (x i) : ℝ) : 𝕜) = (((∏ i, f (x i) : ℝ≥0) : ℝ) : 𝕜) := by push_cast; rfl
-  rw [det_submatrix_sqrt_mul_mul_sqrt, hprod, RCLike.re_ofReal_mul,
-    ENNReal.ofReal_mul (NNReal.coe_nonneg _), ENNReal.ofReal_coe_nnreal, Pi.mul_apply]
-  push_cast
-  rfl
+  rw [det_submatrix_sqrt_mul_mul_sqrt, ← RCLike.ofReal_prod, ← NNReal.coe_prod,
+    RCLike.re_ofReal_mul, ENNReal.ofReal_mul (NNReal.coe_nonneg _),
+    ENNReal.ofReal_coe_nnreal, Pi.mul_apply]
+  simp
 
 /-- **Change of reference measure** (Hough–Krishnapur–Peres–Virág, §4.2, observation (4);
 Baccelli–Błaszczyszyn–Karray, Remark 5.1.2). A point process is determinantal with kernel `K` for
