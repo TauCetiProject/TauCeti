@@ -361,7 +361,7 @@ theorem det_wirtingerPartsCLM_pos_iff {a b : ℂ} :
 /-- `z ↦ z + μ conj z` has positive determinant for `‖μ‖ < 1`. -/
 theorem det_wirtingerPartsCLM_one_pos {μ : ℂ} (hμ : ‖μ‖ < 1) :
     0 < (wirtingerPartsCLM 1 μ : ℂ →ₗ[ℝ] ℂ).det :=
-  det_wirtingerPartsCLM_pos_iff.2 (by rwa [norm_one])
+  det_wirtingerPartsCLM_pos_iff.2 (by rw [norm_one]; exact hμ)
 
 /-- `z ↦ a (z + μ conj z)` has positive determinant for `a ≠ 0` and `‖μ‖ < 1`. -/
 theorem det_mul_mul_wirtingerPartsCLM_one_pos {a μ : ℂ} (ha : a ≠ 0) (hμ : ‖μ‖ < 1) :
@@ -494,7 +494,7 @@ theorem conjCoeff_wirtingerPartsCLM (a b : ℂ) :
 `|a|² - |b|²`. -/
 theorem norm_conjCoeff_lt_norm_complexCoeff {L : ℂ →ₗ[ℝ] ℂ} (hL : 0 < L.det) :
     ‖L.conjCoeff‖ < ‖L.complexCoeff‖ :=
-  det_wirtingerPartsCLM_pos_iff.1 (by rwa [← L.eq_wirtingerPartsCLM])
+  det_wirtingerPartsCLM_pos_iff.1 (by rw [← L.eq_wirtingerPartsCLM]; exact hL)
 
 theorem complexCoeff_ne_zero {L : ℂ →ₗ[ℝ] ℂ} (hL : 0 < L.det) : L.complexCoeff ≠ 0 :=
   norm_pos_iff.1 ((norm_nonneg _).trans_lt (norm_conjCoeff_lt_norm_complexCoeff hL))
