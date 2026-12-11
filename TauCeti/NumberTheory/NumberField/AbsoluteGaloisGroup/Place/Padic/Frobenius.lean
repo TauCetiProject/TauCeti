@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.Decomposition
+public import TauCeti.NumberTheory.Padics.AlgebraicClosure.Galois
 
 import Mathlib.Topology.MetricSpace.Ultra.Basic
-import TauCeti.NumberTheory.Padics.AlgebraicClosure.Basic
 import TauCeti.NumberTheory.Padics.AlgebraicClosure.Topology
 
 /-!
@@ -19,9 +19,7 @@ an embedding, and `A = e⁻¹(𝒪_{ℚ_pᵃˡᵍ})` the place of `Ω` it induce
 isomorphism `TauCeti.PadicAlgCl.decompositionSubgroupEquiv K e` identifies the decomposition group
 of `A` in `Gal(Ω/K)` with the subgroup of `Gal(ℚ_pᵃˡᵍ/ℚ_p)` fixing `e(K)`, via `j(g)(e x) = e(g x)`.
 
-Every `ℚ_p`-automorphism of `ℚ_pᵃˡᵍ` preserves the norm and stabilizes `𝒪_{ℚ_pᵃˡᵍ}`
-(`TauCeti.PadicAlgCl.mem_decompositionSubgroup_integerValuationSubring`). In the ultrametric
-topology on `ℚ_pᵃˡᵍ`, `{x | ‖x‖ ≤ 1 → ‖f x - x ^ q‖ < 1}` is closed
+In the ultrametric topology on `ℚ_pᵃˡᵍ`, `{x | ‖x‖ ≤ 1 → ‖f x - x ^ q‖ < 1}` is closed
 (`TauCeti.PadicAlgCl.isClosed_frobeniusCongruence`). Since `e(Ω)` is dense in `ℚ_pᵃˡᵍ`, `j(g)` acts
 as `x ↦ x ^ q` on the residue field of `𝒪_{ℚ_pᵃˡᵍ}` iff `g` does on that of `A`
 (`TauCeti.PadicAlgCl.forall_norm_sub_pow_lt_one_iff`,
@@ -31,8 +29,6 @@ intertwining matches powers (`TauCeti.PadicAlgCl.decompositionSubgroupEquiv_appl
 
 ## Main results
 
-* `TauCeti.PadicAlgCl.mem_decompositionSubgroup_integerValuationSubring`: every
-  `ℚ_p`-automorphism of `PadicAlgCl p` stabilizes `integerValuationSubring p`.
 * `TauCeti.PadicAlgCl.isClosed_frobeniusCongruence`: `{x | ‖x‖ ≤ 1 → ‖f x - x ^ q‖ < 1}` is closed
   for any continuous `f : PadicAlgCl p → PadicAlgCl p`.
 * `TauCeti.PadicAlgCl.forall_norm_sub_pow_lt_one_iff` and
@@ -58,19 +54,11 @@ closed normal extension `Ω` via `TauCeti.PadicAlgCl.decompositionSubgroupEquiv`
 public section
 
 open PadicAlgCl ValuationSubring
+open scoped Pointwise
 
 namespace TauCeti.PadicAlgCl
 
 variable {p : ℕ} [Fact p.Prime]
-
-/-- Every `ℚ_p`-automorphism of `PadicAlgCl p` preserves the norm and therefore lies in the
-decomposition group of `PadicAlgCl.integerValuationSubring p`. -/
-theorem mem_decompositionSubgroup_integerValuationSubring
-    (σ : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p) :
-    σ ∈ (integerValuationSubring p).decompositionSubgroup ℚ_[p] := by
-  rw [mem_decompositionSubgroup_iff]
-  intro x
-  simp [mem_integerValuationSubring]
 
 /-- For a continuous map `f : PadicAlgCl p → PadicAlgCl p` and `q : ℕ`, the set of elements `x`
 satisfying `‖x‖ ≤ 1 → ‖f x - x ^ q‖ < 1` is closed in the ultrametric topology. -/
@@ -110,18 +98,7 @@ theorem forall_norm_sub_pow_lt_one_iff
     isClosed_frobeniusCongruence (AlgEquiv.continuous_padicAlgCl σ) q
   have hnu_iff (y : Ω) :
       y ∈ ((integerValuationSubring p).comap e).nonunits ↔ ‖e y‖ < 1 := by
-    rw [← mem_nonunits_integerValuationSubring, ValuationSubring.mem_nonunits_iff,
-      ValuationSubring.mem_nonunits_iff]
-    by_cases hy : y = 0
-    · simp [hy]
-    · have hey : e y ≠ 0 := (map_ne_zero e).mpr hy
-      have h1 : 1 ≤ ((integerValuationSubring p).comap e).valuation y ↔ y⁻¹ ∈
-          (integerValuationSubring p).comap e := by
-        rw [← ValuationSubring.valuation_le_one_iff, map_inv₀, inv_le_one_iff₀]; simp [hy]
-      have h2 : 1 ≤ (integerValuationSubring p).valuation (e y) ↔ (e y)⁻¹ ∈
-          integerValuationSubring p := by
-        rw [← ValuationSubring.valuation_le_one_iff, map_inv₀, inv_le_one_iff₀]; simp [hey]
-      rw [← not_le, ← not_le, h1, h2, ValuationSubring.mem_comap, map_inv₀]
+    rw [ValuationSubring.mem_nonunits_comap, mem_nonunits_integerValuationSubring]
   calc
     (∀ x : PadicAlgCl p, ‖x‖ ≤ 1 → ‖σ x - x ^ q‖ < 1)
       ↔ ∀ x : Ω, ‖e x‖ ≤ 1 → ‖σ (e x) - e x ^ q‖ < 1 :=
@@ -147,7 +124,9 @@ theorem residue_decompositionSubgroupEquiv_eq_pow_iff
     (∀ x : integerValuationSubring p,
         IsLocalRing.residue _
             ((⟨(decompositionSubgroupEquiv K e g).val,
-              mem_decompositionSubgroup_integerValuationSubring _⟩ :
+              MulAction.mem_stabilizer_iff.mpr
+                (((integerValuationSubring p).mem_decompositionGroup_iff _).mp
+                  (mem_decompositionGroup _))⟩ :
               (integerValuationSubring p).decompositionSubgroup ℚ_[p]) • x) =
           IsLocalRing.residue _ x ^ q) ↔
       ∀ x : (integerValuationSubring p).comap e,
@@ -157,7 +136,9 @@ theorem residue_decompositionSubgroupEquiv_eq_pow_iff
   · intro h x hx
     have hnu := (residue_smul_eq_pow_iff (integerValuationSubring p)
       ⟨(decompositionSubgroupEquiv K e g).val,
-        mem_decompositionSubgroup_integerValuationSubring _⟩
+        MulAction.mem_stabilizer_iff.mpr
+          (((integerValuationSubring p).mem_decompositionGroup_iff _).mp
+            (mem_decompositionGroup _))⟩
       ⟨x, mem_integerValuationSubring.mpr hx⟩ q).mp
       (h ⟨x, mem_integerValuationSubring.mpr hx⟩)
     exact mem_nonunits_integerValuationSubring.mp hnu
@@ -170,7 +151,9 @@ theorem residue_decompositionSubgroupEquiv_eq_pow_iff
 theorem decompositionSubgroupEquiv_mem_inertiaSubgroup_iff
     (g : ((integerValuationSubring p).comap e).decompositionSubgroup K) :
     (⟨(decompositionSubgroupEquiv K e g).val,
-        mem_decompositionSubgroup_integerValuationSubring _⟩ :
+        MulAction.mem_stabilizer_iff.mpr
+          (((integerValuationSubring p).mem_decompositionGroup_iff _).mp
+            (mem_decompositionGroup _))⟩ :
         (integerValuationSubring p).decompositionSubgroup ℚ_[p]) ∈
       (integerValuationSubring p).inertiaSubgroup ℚ_[p] ↔
       g ∈ ((integerValuationSubring p).comap e).inertiaSubgroup K := by
