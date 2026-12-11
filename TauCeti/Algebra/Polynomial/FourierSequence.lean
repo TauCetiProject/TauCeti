@@ -250,9 +250,9 @@ theorem exists_signVariationsLeft_fourierSequence (f : R[X]) (c : R) :
       generalize (derivative f).derivSignRight c = r at hr
       rcases Nat.even_or_odd ((derivative f).rootMultiplicity c) with ⟨j, hj⟩ | ⟨j, hj⟩
       · refine ⟨k + j, ?_⟩
-        rw [hj, ← two_mul, pow_mul, neg_one_sq, one_pow, one_mul]
+        rw [Even.neg_one_pow ⟨j, hj⟩, one_mul]
         omega
-      · rw [hj, pow_succ, pow_mul, neg_one_sq, one_pow, one_mul, neg_one_mul, mul_neg]
+      · rw [Odd.neg_one_pow ⟨j, hj⟩, neg_one_mul, mul_neg]
         refine ⟨k + j + if s * r = -1 then 0 else 1, ?_⟩
         cases s <;> cases r <;> simp at hs hr ⊢ <;> omega
 
