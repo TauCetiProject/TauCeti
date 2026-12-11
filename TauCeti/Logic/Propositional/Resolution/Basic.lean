@@ -40,6 +40,7 @@ an input clause of `S` as the other premise. It implies ordinary derivability fr
 ## Main definitions
 
 * `TauCeti.Propositional.resolve C D l`: the resolvent of `C` and `D` on `l`.
+* `TauCeti.Propositional.InputDerivable S D C`: input resolution from `D` using clauses of `S`.
 * `TauCeti.Propositional.Derivable S C`: `C` has a resolution derivation from `S`.
 * `TauCeti.Propositional.Derivation S C`: resolution derivation trees of `C` from `S`, and
   `TauCeti.Propositional.Derivation.size`, their number of nodes.
@@ -48,6 +49,8 @@ an input clause of `S` as the other premise. It implies ordinary derivability fr
 
 ## Main results
 
+* `TauCeti.Propositional.InputDerivable.derivable`: input derivations are resolution derivations
+  from the inputs together with the initial clause.
 * `TauCeti.Propositional.satisfies_resolve`: an assignment satisfying `C` and `D` satisfies every
   resolvent of them; `TauCeti.Propositional.Derivable.entails` and
   `TauCeti.Propositional.not_satisfiable_of_derivable_empty` are the soundness of resolution.
@@ -71,6 +74,11 @@ an input clause of `S` as the other premise. It implies ordinary derivability fr
 
 ## References
 
+* P. Beame, H. Kautz and A. Sabharwal, *Towards understanding and harnessing the potential of
+  clause learning*, J. Artificial Intelligence Res. **22** (2004), 319–351, Proposition 4.
+* R. Nieuwenhuis, A. Oliveras and C. Tinelli, *Solving SAT and SAT modulo theories: from an
+  abstract Davis–Putnam–Logemann–Loveland procedure to DPLL(T)*, J. ACM **53** (2006),
+  937–977, Example 2.6.
 * J. A. Robinson, *A machine-oriented logic based on the resolution principle*, J. ACM **12**
   (1965), 23–41.
 -/
@@ -403,7 +411,8 @@ theorem derivable_iff_exists_isDerivation : Derivable S C ↔ ∃ L, IsDerivatio
   exact ⟨C :: L, hL, List.mem_cons_self⟩
 
 /-- Input resolution starts at a clause `D` and repeatedly resolves the current result
-with an input clause from `S`. -/
+with an input clause from `S`. Such chains arise in conflict analysis (Beame, Kautz and
+Sabharwal, Proposition 4, and Nieuwenhuis, Oliveras and Tinelli, Example 2.6). -/
 inductive InputDerivable (S : Set (Clause V)) (D : Clause V) : Clause V → Prop
   /-- The initial clause requires no resolution steps. -/
   | refl : InputDerivable S D D
