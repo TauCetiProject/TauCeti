@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Projectivization.Basic
 public import Mathlib.SetTheory.Cardinal.Finite
 import Mathlib.LinearAlgebra.Projectivization.Cardinality
+import TauCeti.SetTheory.Cardinal.Finite
 
 /-!
 # The number of lines of `k^ι`
@@ -38,13 +39,8 @@ open scoped LinearAlgebra.Projectivization
 all read with `Nat.card` and with truncated subtraction in `ℕ`. For finite `k` this says that
 `ℙ(k^ι)` has at most `#k^{#ι}/(#k − 1)` points; for infinite `k` both `#k` and `#k − 1` are `0`. -/
 theorem card_pi_mul_le_pow (k ι : Type*) [DivisionRing k] :
-    Nat.card (ℙ k (ι → k)) * (Nat.card k - 1) ≤ Nat.card k ^ Nat.card ι := by
-  have hV : Nat.card (ι → k) ≤ Nat.card k ^ Nat.card ι := by
-    rcases finite_or_infinite ι with hι | hι
-    · rw [Nat.card_fun]
-    · rw [Nat.card_eq_zero_of_infinite]
-      exact Nat.zero_le _
-  exact card k (ι → k) ▸ (Nat.sub_le _ _).trans hV
+    Nat.card (ℙ k (ι → k)) * (Nat.card k - 1) ≤ Nat.card k ^ Nat.card ι :=
+  card k (ι → k) ▸ (Nat.sub_le _ _).trans TauCeti.natCard_fun_le
 
 /-- **The number of lines of `k^ι`, read in an ordered ring.** Over a division ring `k`,
 `#ℙ(k^ι) · (#k − 1) ≤ #k^{#ι}` in any ordered ring `R`, with the subtraction taken in `R`: this is
