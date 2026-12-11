@@ -62,18 +62,6 @@ theorem exists_sub_laurentToRatFunc_eq_X_zpow_mul (f : RatFunc K) (n : ℤ) :
   refine ⟨p, ⟨_, hr⟩, ?_⟩
   simp [← mul_assoc, mul_inv_cancel₀ (zpow_ne_zero n (RatFunc.X_ne_zero (K := K)))]
 
-/-- A power of `X` clears the pole at zero of any rational function. -/
-theorem exists_X_pow_mul_mem_regularSubring (f : RatFunc K) :
-    ∃ n : ℕ, RatFunc.X ^ n * f ∈ regularSubring (0 : K) := by
-  let P := Place.adicOfIrreducible (Polynomial.irreducible_X (R := K))
-  refine ⟨(-P.ord f).toNat, ?_⟩
-  rw [mem_regularSubring_zero_iff_mem_integers, P.mem_integers_iff_ord_nonneg]
-  rcases eq_or_ne f 0 with rfl | hf
-  · simp
-  rw [P.ord_mul (pow_ne_zero _ RatFunc.X_ne_zero) hf, P.ord_pow,
-    Place.ord_adicOfIrreducible_X_self, mul_one]
-  omega
-
 end RatFunc
 
 namespace Submodule
@@ -87,13 +75,6 @@ moved into it by a nonnegative power of `X`. -/
 theorem exists_ratFunc_X_pow_smul_mem (L : Submodule (regularSubring (0 : K)) V)
     (hL : Submodule.span (RatFunc K) (L : Set V) = ⊤) (v : V) :
     ∃ n : ℕ, (RatFunc.X : RatFunc K) ^ n • v ∈ L := by
-  have : IsFractionRing (regularSubring (0 : K)) (RatFunc K) := by
-    refine IsFractionRing.of_field (regularSubring (0 : K)) (RatFunc K) fun f ↦ ?_
-    obtain ⟨n, hn⟩ := RatFunc.exists_X_pow_mul_mem_regularSubring f
-    refine ⟨⟨_, hn⟩, ⟨RatFunc.X ^ n, ?_⟩, ?_⟩
-    · simpa using algebraMap_mem_regularSubring (0 : K) (Polynomial.X ^ n)
-    · simpa only [Algebra.algebraMap_ofSubsemiring_apply] using
-        (mul_div_cancel_left₀ f (pow_ne_zero n RatFunc.X_ne_zero)).symm
   obtain ⟨c, hc, hcv⟩ := Submodule.IsLattice.exists_ne_zero_smul_mem (RatFunc K) L hL v
   obtain ⟨n, hn⟩ := RatFunc.exists_X_pow_mul_mem_regularSubring (c : RatFunc K)⁻¹
   refine ⟨n, ?_⟩
@@ -101,8 +82,9 @@ theorem exists_ratFunc_X_pow_smul_mem (L : Submodule (regularSubring (0 : K)) V)
   have := L.smul_mem (⟨_, hn⟩ : regularSubring (0 : K)) hcv
   simpa only [Subring.smul_def, smul_smul, mul_assoc, inv_mul_cancel₀ hc', mul_one] using this
 
-/-- Laurent forms approximate every vector modulo any integer translate of a spanning
-`A₀`-submodule: `V = Q + Xⁿ L`. Neither submodule needs to be finitely generated. -/
+/-- If a Laurent-polynomial submodule `Q` and an `A₀`-submodule `L` both span `V`, then every
+vector lies in `Q + Xⁿ L` for every integer `n`. Neither submodule needs to be finitely
+generated. -/
 theorem exists_sub_eq_ratFunc_X_zpow_smul
     (Q : Submodule (laurentToRatFunc K).range V)
     (L : Submodule (regularSubring (0 : K)) V)
