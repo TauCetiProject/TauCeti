@@ -158,8 +158,8 @@ theorem convexKerMapOfLE_away (ht : t ≠ 0) :
   refine le_antisymm (fun γ hγ ↦ ?_) (ConvexSubgroup.closure_le.mpr ?_)
   · obtain ⟨x, hx⟩ := A.valuation_surjective γ
     have hx0 : x ≠ 0 := (Valuation.ne_zero_iff _).mp (hx ▸ γ.ne_zero)
-    rw [mem_convexKerMapOfLE, ← hx, mapOfLE_valuation_apply,
-      valuation_eq_one_iff_mem_and_inv_mem _ hx0] at hγ
+    rw [← (Units.ext hx : Units.mk0 _ ((Valuation.ne_zero_iff _).mpr hx0) = γ),
+      mk0_valuation_mem_convexKerMapOfLE_iff hx0] at hγ
     obtain ⟨⟨n, hn⟩, ⟨m, hm⟩⟩ := hγ
     rw [← A.valuation_le_one_iff, map_mul, map_pow, hx] at hn
     rw [← A.valuation_le_one_iff, map_mul, map_pow, map_inv₀, hx] at hm
@@ -174,8 +174,7 @@ theorem convexKerMapOfLE_away (ht : t ≠ 0) :
       (inv_mem (pow_mem (ConvexSubgroup.subset_closure _ rfl) n))
       (mul_inv_le_one_iff_le.mp hm') (le_inv_iff_mul_le_one_left.mpr hn')
   · rintro _ rfl
-    rw [SetLike.mem_coe, mem_convexKerMapOfLE, Units.val_mk0, mapOfLE_valuation_apply,
-      valuation_eq_one_iff_mem_and_inv_mem _ ht']
+    rw [SetLike.mem_coe, mk0_valuation_mem_convexKerMapOfLE_iff ht']
     exact ⟨le_away t t.property, inv_mem_away ht⟩
 
 /-- `A[1/t]` is the trivial valuation subring `⊤` exactly when the convex subgroup of `Γ_A`
