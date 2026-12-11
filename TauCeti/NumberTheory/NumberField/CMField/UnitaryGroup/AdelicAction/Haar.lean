@@ -78,9 +78,11 @@ theorem distribHaarChar_eq_one (g : infiniteAdelicUnitaryGroup E s) :
 `g ∈ G_∞(s)` preserves every additive Haar measure `μ` on `E_∞^ι`. -/
 theorem measurePreserving_smul (μ : Measure (ι → InfiniteAdeleRing E)) [μ.IsAddHaarMeasure]
     (g : infiniteAdelicUnitaryGroup E s) :
-    MeasurePreserving (g • · : (ι → InfiniteAdeleRing E) → ι → InfiniteAdeleRing E) μ μ :=
-  μ.measurePreserving_smul_of_distribHaarChar_eq_one (g := (g : GL ι (InfiniteAdeleRing E)))
-    (distribHaarChar_eq_one g)
+    MeasurePreserving (g • · : (ι → InfiniteAdeleRing E) → ι → InfiniteAdeleRing E) μ μ := by
+  -- `g` acts through its image in `GL`.
+  simpa only [Subgroup.smul_def] using
+    μ.measurePreserving_smul_of_distribHaarChar_eq_one (g := (g : GL ι (InfiniteAdeleRing E)))
+      (distribHaarChar_eq_one g)
 
 end infiniteAdelicUnitaryGroup
 
@@ -99,9 +101,11 @@ theorem distribHaarChar_eq_one (g : finiteAdelicUnitaryGroup E ι) :
 preserves every additive Haar measure `μ` on `𝔸_f^ι`. -/
 theorem measurePreserving_smul (μ : Measure (ι → 𝔸ᶠ[E])) [μ.IsAddHaarMeasure]
     (g : finiteAdelicUnitaryGroup E ι) :
-    MeasurePreserving (g • · : (ι → 𝔸ᶠ[E]) → ι → 𝔸ᶠ[E]) μ μ :=
-  μ.measurePreserving_smul_of_distribHaarChar_eq_one (g := (g : GL ι 𝔸ᶠ[E]))
-    (distribHaarChar_eq_one g)
+    MeasurePreserving (g • · : (ι → 𝔸ᶠ[E]) → ι → 𝔸ᶠ[E]) μ μ := by
+  -- `g` acts through its image in `GL`.
+  simpa only [Subgroup.smul_def] using
+    μ.measurePreserving_smul_of_distribHaarChar_eq_one (g := (g : GL ι 𝔸ᶠ[E]))
+      (distribHaarChar_eq_one g)
 
 end finiteAdelicUnitaryGroup
 
@@ -112,13 +116,19 @@ of the componentwise action is the product of the characters of `g_∞` on `E_�
 `𝔸_f^ι`. -/
 theorem distribHaarChar_eq_one (g : adelicUnitaryGroup E s) :
     distribHaarChar ((ι → InfiniteAdeleRing E) × (ι → 𝔸ᶠ[E])) g = 1 := by
-  rw [distribHaarChar_prod,
-    (ContinuousAddEquiv.refl _).distribHaarChar_eq g
-      ((infinitePart E s g : infiniteAdelicUnitaryGroup E s) : GL ι (InfiniteAdeleRing E))
-      (smul_infinite_def g),
-    (ContinuousAddEquiv.refl _).distribHaarChar_eq g
-      ((finitePart E s g : finiteAdelicUnitaryGroup E ι) : GL ι 𝔸ᶠ[E]) (smul_finite_def g),
-    infiniteAdelicUnitaryGroup.distribHaarChar_eq_one,
+  -- On each factor `g` acts as the matrix `g_∞`, resp. `g_f` (`smul_infinite_def`,
+  -- `smul_finite_def`, `Subgroup.smul_def`), so it has the same Haar character there.
+  have h_inf : distribHaarChar (ι → InfiniteAdeleRing E) g = distribHaarChar
+      (ι → InfiniteAdeleRing E) (infinitePart E s g : GL ι (InfiniteAdeleRing E)) :=
+    (ContinuousAddEquiv.refl _).distribHaarChar_eq g _ fun x ↦ by
+      rw [ContinuousAddEquiv.refl_apply, ContinuousAddEquiv.refl_apply, smul_infinite_def,
+        Subgroup.smul_def]
+  have h_fin : distribHaarChar (ι → 𝔸ᶠ[E]) g =
+      distribHaarChar (ι → 𝔸ᶠ[E]) (finitePart E s g : GL ι 𝔸ᶠ[E]) :=
+    (ContinuousAddEquiv.refl _).distribHaarChar_eq g _ fun x ↦ by
+      rw [ContinuousAddEquiv.refl_apply, ContinuousAddEquiv.refl_apply, smul_finite_def,
+        Subgroup.smul_def]
+  rw [distribHaarChar_prod, h_inf, h_fin, infiniteAdelicUnitaryGroup.distribHaarChar_eq_one,
     finiteAdelicUnitaryGroup.distribHaarChar_eq_one, mul_one]
 
 /-- **The adelic unitary group preserves Haar measure** on the adelic vectors: every
