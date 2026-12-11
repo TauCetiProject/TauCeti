@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Complex.VerticalStrip.Growth
 public import TauCeti.NumberTheory.DirichletCharacter.LFunction.Entire
-import TauCeti.Analysis.Complex.VerticalStrip.Growth
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 import TauCeti.NumberTheory.DirichletCharacter.Conductor
 import TauCeti.NumberTheory.DirichletCharacter.LFunction.ChangeLevel
@@ -22,6 +22,7 @@ On any fixed vertical strip, `DirichletCharacter.entireLFunction` has polynomial
 in the ambient level and height. For imprimitive characters this follows from the strip
 bounds for primitive L-functions and the polynomial growth of the deleted Euler factors.
 In the principal case use the pole-cleared zeta function in place of the primitive L-function.
+The unregularized L-function retains polynomial growth at large height.
 The relative version compares the values on a disc with the value at its centre, for use
 with Jensen's formula and Landau's local logarithmic derivative lemma.
 
@@ -125,3 +126,33 @@ theorem exists_norm_entireLFunction_le_rpow_mul {σ : ℝ} (hσ : 1 < σ) (R : �
     (hD _ _ (by nlinarith [abs_nonneg z.im]) hcentre)
 
 end TauCeti
+
+namespace DirichletCharacter
+
+/-- The continued Dirichlet L-function has polynomial growth at large height on every closed
+vertical strip, including for the principal character. -/
+theorem hasVerticalStripGrowth_LFunction {N : ℕ} [NeZero N] (χ : DirichletCharacter ℂ N) :
+    TauCeti.HasVerticalStripGrowth χ.LFunction := by
+  rw [TauCeti.hasVerticalStripGrowth_iff]
+  intro a b _
+  obtain ⟨C, A, hC, hA, hbound⟩ := TauCeti.exists_norm_entireLFunction_le_rpow a b
+  have hN : 0 < (N : ℝ) := Nat.cast_pos.mpr (NeZero.pos N)
+  refine ⟨C * (2 * N) ^ A, by positivity, A, hA, 1, zero_le_one, fun s hs ht ↦ ?_⟩
+  have hnorm : 1 ≤ ‖s - 1‖ := ht.trans (by simpa using abs_im_le_norm (s - 1))
+  have hL : ‖χ.LFunction s‖ ≤ ‖χ.entireLFunction s‖ := by
+    rcases eq_or_ne χ 1 with rfl | hχ
+    · have hne : s ≠ 1 := by
+        rintro rfl
+        norm_num at hnorm
+      rw [entireLFunction_one_apply hne, norm_mul]
+      exact le_mul_of_one_le_left (norm_nonneg _) hnorm
+    · rw [entireLFunction_of_ne_one hχ]
+  calc
+    ‖χ.LFunction s‖ ≤ C * (N * (|s.im| + 2)) ^ A := hL.trans (hbound χ s hs.1 hs.2)
+    _ ≤ C * ((2 * N) * (1 + |s.im|)) ^ A := by
+      refine mul_le_mul_of_nonneg_left (Real.rpow_le_rpow (by positivity) ?_ hA) hC.le
+      rw [mul_comm 2 (N : ℝ), mul_assoc]
+      exact mul_le_mul_of_nonneg_left (by nlinarith [abs_nonneg s.im]) hN.le
+    _ = _ := by rw [Real.mul_rpow (by positivity) (by positivity), mul_assoc]
+
+end DirichletCharacter
