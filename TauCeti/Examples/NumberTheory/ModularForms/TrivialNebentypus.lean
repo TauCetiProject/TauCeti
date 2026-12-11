@@ -6,9 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 import Mathlib.NumberTheory.ModularForms.LevelOne.DimensionFormula
+import TauCeti.Examples.Analysis.Complex.ModularForms.CongruenceSubgroups.Dimension
 import TauCeti.NumberTheory.ModularForms.EisensteinSeries.Dimension
+import TauCeti.NumberTheory.ModularForms.EisensteinSeries.WeightTwo.Dimension
 import TauCeti.NumberTheory.ModularForms.LevelOne.Eigenbasis
 import TauCeti.NumberTheory.ModularForms.Parity
+import TauCeti.NumberTheory.ModularForms.TrivialNebentypus
 
 /-!
 # Checks for the trivial nebentypus
@@ -20,6 +23,10 @@ import TauCeti.NumberTheory.ModularForms.Parity
   `M₄(1, 1) = S₄(1, 1) ⊕ E₄(1, 1)`
   (`TauCeti.isCompl_eisensteinSubspace_range_cuspToModFormCharSpace`) has dimensions
   `1 = 0 + 1`.
+* At level `11` and weight two the forms of trivial nebentypus are the forms on `Γ₀(11)`
+  (`TauCeti.modFormCharSpaceOneEquiv`). The decomposition `M₂(11, 1) = S₂(11, 1) ⊕ E₂(11, 1)`
+  (`TauCeti.isCompl_weightTwoEisensteinSubspace_range_cuspToModFormCharSpace`) has dimensions
+  `2 = 1 + 1`: `X₀(11)` has genus `1` and two cusps.
 -/
 
 public section
@@ -62,6 +69,23 @@ example : Module.finrank ℂ (modFormCharSpace (N := 1) ((4 : ℕ) : ℤ) 1) = 1
     exact Submodule.finrank_le _
   have h := Submodule.finrank_add_eq_of_isCompl
     (isCompl_eisensteinSubspace_range_cuspToModFormCharSpace (N := 1) (k := 4) 1 (by norm_num))
+  refine ⟨hM, hS, ?_⟩
+  omega
+
+/-- At level `11` and weight two, `M₂(11, 1)` is `M₂(Γ₀(11))`, of dimension `2`. Its cusp part is
+`S₂(Γ₀(11))`, of dimension `1`, so its Eisenstein part has dimension `1`. -/
+example : Module.finrank ℂ (modFormCharSpace (N := 11) 2 1) = 2 ∧
+    Module.finrank ℂ (LinearMap.range (cuspToModFormCharSpace (N := 11) 2 1)) = 1 ∧
+    Module.finrank ℂ (weightTwoEisensteinSubspace (N := 11) 1) = 1 := by
+  have hM : Module.finrank ℂ (modFormCharSpace (N := 11) 2 1) = 2 := by
+    rw [(modFormCharSpaceOneEquiv 11 2).finrank_eq]
+    exact Examples.Dimension.finrank_modularForm_Gamma0_eleven_two
+  have hS : Module.finrank ℂ (LinearMap.range (cuspToModFormCharSpace (N := 11) 2 1)) = 1 := by
+    rw [LinearMap.finrank_range_of_inj (cuspToModFormCharSpace_injective 2 1),
+      (cuspFormCharSpaceOneEquiv 11 2).finrank_eq]
+    exact Examples.Dimension.finrank_cuspForm_Gamma0_eleven_two
+  have h := Submodule.finrank_add_eq_of_isCompl
+    (isCompl_weightTwoEisensteinSubspace_range_cuspToModFormCharSpace (N := 11) 1)
   refine ⟨hM, hS, ?_⟩
   omega
 
