@@ -19,8 +19,8 @@ topological properties, and that continuity of a `1`-cocycle is decided at the i
 
 * `groupCohomology.isClosed_zeroLocus`: the zero locus of a continuous `1`-cocycle with values
   in a `T1` space is closed.
-* `groupCohomology.topologicalClosure_le_zeroLocus`: a continuous `1`-cocycle with values in a
-  `T1` space that vanishes on a subgroup vanishes on its closure.
+* `groupCohomology.IsCocycle₁.topologicalClosure_le_zeroLocus`: a continuous `1`-cocycle with
+  values in a `T1` space that vanishes on a subgroup vanishes on its closure.
 * `groupCohomology.eq_zero_of_eqOn_zero_of_topologicalClosure_closure_eq_top`: a continuous
   `1`-cocycle with values in a `T1` space that vanishes on a set whose generated subgroup is
   dense vanishes everywhere.
@@ -45,8 +45,8 @@ theorem isClosed_zeroLocus {f : G → M} (hf : IsCocycle₁ f) (hc : Continuous 
 
 /-- The zero locus of a continuous `1`-cocycle with values in a `T1` space contains the closure
 of every subgroup that it contains. -/
-theorem topologicalClosure_le_zeroLocus [IsTopologicalGroup G] {f : G → M} (hf : IsCocycle₁ f)
-    (hc : Continuous f) {H : Subgroup G} (hH : H ≤ zeroLocus hf) :
+theorem IsCocycle₁.topologicalClosure_le_zeroLocus [IsTopologicalGroup G] {f : G → M}
+    (hf : IsCocycle₁ f) (hc : Continuous f) {H : Subgroup G} (hH : H ≤ zeroLocus hf) :
     H.topologicalClosure ≤ zeroLocus hf :=
   Subgroup.topologicalClosure_minimal _ hH (isClosed_zeroLocus hf hc)
 
@@ -57,9 +57,8 @@ theorem eq_zero_of_eqOn_zero_of_topologicalClosure_closure_eq_top [IsTopological
     {f : G → M} (hf : IsCocycle₁ f) (hc : Continuous f) {s : Set G}
     (hs : (Subgroup.closure s).topologicalClosure = ⊤) (h : Set.EqOn f 0 s) : f = 0 := by
   have hle : (Subgroup.closure s).topologicalClosure ≤ zeroLocus hf :=
-    Subgroup.topologicalClosure_minimal _
+    hf.topologicalClosure_le_zeroLocus hc
       ((Subgroup.closure_le _).2 fun g hg ↦ (mem_zeroLocus hf).2 (h hg))
-      (isClosed_zeroLocus hf hc)
   funext g
   exact (mem_zeroLocus hf).1 (hle (hs ▸ Subgroup.mem_top g))
 

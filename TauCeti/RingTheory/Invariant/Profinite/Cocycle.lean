@@ -55,7 +55,7 @@ theorem IsCocycle₁.eq_zero_of_mem_stabilizer_of_isArithFrobAt {c : G → M} (h
     (hI : ∀ g ∈ Q.inertia G, c g = 0) (hσc : c σ = 0) {g : G} (hg : g ∈ stabilizer G Q) :
     c g = 0 := by
   rw [← Q.topologicalClosure_zpowers_sup_inertia_eq_stabilizer_of_isArithFrobAt hσ] at hg
-  refine (mem_zeroLocus hc).1 (sup_le (topologicalClosure_le_zeroLocus hc hcont ?_) ?_ hg)
+  refine (mem_zeroLocus hc).1 (sup_le (hc.topologicalClosure_le_zeroLocus hcont ?_) ?_ hg)
   · exact Subgroup.zpowers_le.2 ((mem_zeroLocus hc).2 hσc)
   · exact fun g hg ↦ (mem_zeroLocus hc).2 (hI g hg)
 

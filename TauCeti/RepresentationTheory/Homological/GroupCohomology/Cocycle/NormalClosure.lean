@@ -28,7 +28,7 @@ theorem topologicalClosure_normalClosure_le_zeroLocus {G M : Type*}
     {f : G → M} (hf : IsCocycle₁ f) (hc : Continuous f) {s : Set G}
     (hs : ∀ a ∈ s, ∀ m : M, a • m = m) (hz : Set.EqOn f 0 s) :
     (Subgroup.normalClosure s).topologicalClosure ≤ zeroLocus hf := by
-  refine Subgroup.topologicalClosure_minimal _ ?_ (isClosed_zeroLocus hf hc)
+  refine hf.topologicalClosure_le_zeroLocus hc ?_
   rw [Subgroup.normalClosure, Subgroup.closure_le]
   intro x hx
   obtain ⟨b, hb, h⟩ := Group.mem_conjugatesOfSet_iff.mp hx
