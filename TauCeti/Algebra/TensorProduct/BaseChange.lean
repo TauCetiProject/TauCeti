@@ -201,6 +201,16 @@ theorem baseChangeTensorAlgEquiv_toLinearEquiv :
     (baseChangeTensorAlgEquiv K L A B).toLinearEquiv =
       _root_.TensorProduct.AlgebraTensorModule.distribBaseChange K L A B := (rfl)
 
+/-- Distributing base change over `⊗` carries the first-factor inclusion of the base-changed
+factors to the base change of the first-factor inclusion. -/
+theorem baseChangeTensorAlgEquiv_symm_comp_includeLeft :
+    (baseChangeTensorAlgEquiv K L A B).symm.toAlgHom.comp
+        (Algebra.TensorProduct.includeLeft (R := L) (A := L ⊗[K] A) (B := L ⊗[K] B)) =
+      Algebra.TensorProduct.map (AlgHom.id L L) Algebra.TensorProduct.includeLeft := by
+  refine Algebra.TensorProduct.ext' fun l a ↦ ?_
+  rw [AlgHom.comp_apply, Algebra.TensorProduct.includeLeft_apply, Algebra.TensorProduct.one_def]
+  simp
+
 /-- Distributing base change over `⊗` carries the second-factor inclusion of the base-changed
 factors to the base change of the second-factor inclusion. -/
 theorem baseChangeTensorAlgEquiv_symm_comp_includeRight :
