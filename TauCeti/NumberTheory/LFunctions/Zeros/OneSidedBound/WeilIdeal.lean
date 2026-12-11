@@ -32,12 +32,12 @@ open scoped nonZeroDivisors
 
 namespace TauCeti.OneSidedBound
 
-/-- Split a conjugation-invariant ideal containing the cyclotomic level by a `β` of norm
-`(d+1)/4` coprime to its conjugate (in particular, the trace-one integer of `ℚ(√−d)`). The
-factor `I` has precisely the primes of `J` containing `β`. The
-fractional ideal `I⁻¹` contains the integers, and multiplication by the level makes it integral.
-If the absolute different is `(δ)J`, multiplication of `I⁻¹` and its conjugate by `δ⁻¹` gives
-its inverse. -/
+/-- Split a conjugation-invariant ideal containing the cyclotomic level by a `β` with
+`β · conj(β) = (d+1)/4`, coprime to its conjugate (in particular, the trace-one integer of
+`ℚ(√−d)`). The factor `I` has precisely the primes of `J` containing `β`, and its product with
+its conjugate is `J`. The fractional ideal `I⁻¹` contains the integers, and multiplication by the
+level makes it integral. If the absolute different is `(δ)J`, the product of `I⁻¹` and its
+conjugate, scaled once by `δ⁻¹`, is the inverse of the absolute different. -/
 theorem Parameters.exists_weilIdeal (P : Parameters) (s : ℕ) {E : Type*}
     [Field E] [NumberField E] [IsCMField E] (J : Ideal (𝓞 E)) {β δ : 𝓞 E}
     (hJ : J.map (ringOfIntegersComplexConj E).toRingHom = J) (hq : (P.q₁ s : 𝓞 E) ∈ J)
@@ -45,6 +45,7 @@ theorem Parameters.exists_weilIdeal (P : Parameters) (s : ℕ) {E : Type*}
     (hnorm : β * ringOfIntegersComplexConj E β = (((P.d + 1) / 4 : ℕ) : 𝓞 E))
     (hD : differentIdeal ℤ (𝓞 E) = span {δ} * J) :
     ∃ I : Ideal (𝓞 E),
+      I * I.map (ringOfIntegersComplexConj E).toRingHom = J ∧
       (∀ M : Ideal (𝓞 E), M.IsPrime → (I ≤ M ↔ J ≤ M ∧ β ∈ M)) ∧
       1 ≤ (I : FractionalIdeal (𝓞 E)⁰ E)⁻¹ ∧
       FractionalIdeal.spanSingleton (𝓞 E)⁰ (P.q₁ s : E) *
@@ -66,7 +67,7 @@ theorem Parameters.exists_weilIdeal (P : Parameters) (s : ℕ) {E : Type*}
     refine FractionalIdeal.coeIdeal_ne_zero.mpr fun h ↦ ?_
     rw [h, Ideal.mem_bot] at hqI
     exact (Nat.cast_ne_zero.mpr (P.q₁_pos s).ne') hqI
-  refine ⟨I, hsupport, ?_, ?_, ?_⟩
+  refine ⟨I, hI, hsupport, ?_, ?_, ?_⟩
   · rw [← inv_one, FractionalIdeal.inv_le_inv_iff (by simp) hI0]
     exact FractionalIdeal.coeIdeal_le_one
   · rw [mul_inv_le_iff₀ (bot_lt_iff_ne_bot.mpr hI0), one_mul, ← map_natCast

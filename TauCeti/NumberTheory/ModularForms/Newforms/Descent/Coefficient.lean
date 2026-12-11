@@ -13,6 +13,7 @@ public import TauCeti.NumberTheory.ModularForms.Newforms.Descent.LevelRaise.Basi
 public import TauCeti.NumberTheory.ModularForms.Newforms.Descent.LevelRaise.Commute
 public import TauCeti.NumberTheory.ModularForms.Newforms.SquarefreeDecomposition
 import Mathlib.RingTheory.Radical.NatInt
+import TauCeti.NumberTheory.ModularForms.QExpansion.Sum
 
 /-!
 # The coefficient formula of the descent
@@ -220,12 +221,8 @@ theorem qExpansion_coeff_descendSlash_eq_zero_of_coprime [NeZero M] (hp : p.Prim
   have hterm := exists_descendSlash_coe_levelRaise_eq_coe_and_coeff_eq_zero hp hpM hsq.ne_zero
     hpl hcomp hF hχ' hm
   choose W hW hW0 using hterm
-  have hsum := map_sum ((PowerSeries.coeff m).comp
-    ((ModularForm.qExpansionLinearMap (h := 1) one_pos (one_mem_strictPeriods_Gamma1_map _)
-      k).comp CuspForm.toModularFormₗ)) W l.primeFactors.attach
-  simp only [LinearMap.comp_apply, ModularForm.qExpansionLinearMap_apply,
-    CuspForm.toModularFormₗ_eq_coe, ModularFormClass.coe_modularForm] at hsum
-  rw [Finset.sum_congr rfl fun q _ ↦ hW q, ← FunLike.coe_sum, hsum]
+  rw [Finset.sum_congr rfl fun q _ ↦ hW q, ← FunLike.coe_sum,
+    CuspForm.qExpansion_coeff_sum one_pos (one_mem_strictPeriods_Gamma1_map _)]
   exact Finset.sum_eq_zero fun q _ ↦ hW0 q
 
 end Core

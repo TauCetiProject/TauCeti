@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Star.SelfAdjoint
+public import Mathlib.Algebra.Algebra.Defs
 public import Mathlib.Data.Fintype.Prod
 import Mathlib.Tactic.Abel
 import Mathlib.Tactic.LinearCombination
@@ -66,6 +67,8 @@ satisfying `w = x • star w` for some `x : L` becomes self-adjoint after scalin
 * `IsSelfAdjoint.eq_zero_of_mem_skewAdjoint`: if `2` is invertible in the scalars, an element
   that is both self-adjoint and skew-adjoint is zero.
 * `Units.inv_mem_skewAdjoint`: the inverse of a skew-adjoint unit is skew-adjoint.
+* `Units.star_mul_inv_star_of_star_eq_neg`: in a commutative star ring, for a skew-adjoint `a`
+  and a unit `u`, `star (a (star u)⁻¹) = -a u⁻¹`.
 * `Units.star_coe_map_eq_neg`: a star-preserving ring map preserves skew-adjoint units.
 * `TauCeti.exists_isSelfAdjoint_unit_smul`: in a star module over a star division ring `L` with
   nontrivial involution, any element `w` with `w = x • star w` becomes self-adjoint after scaling
@@ -194,6 +197,12 @@ theorem Units.inv_mem_skewAdjoint {R : Type*} [Ring R] [StarRing R] {u : Rˣ}
   refine Units.eq_inv_of_mul_eq_one_left ?_
   rw [mul_neg, ← neg_mul, ← hu, ← star_mul, Units.inv_mul, star_one]
 
+/-- In a commutative star ring, for a skew-adjoint `a` (`star a = -a`) and a unit `u`,
+`star (a (star u)⁻¹) = -a u⁻¹`. -/
+theorem Units.star_mul_inv_star_of_star_eq_neg {R : Type*} [CommRing R] [StarRing R] {a : R}
+    (ha : star a = -a) (u : Rˣ) : star (a * ↑(star u)⁻¹) = -a * ↑u⁻¹ := by
+  rw [star_mul', ha, ← Units.coe_star_inv, star_star, mul_comm]
+
 /-- **Self-adjoint coordinates along a skew-adjoint unit are unique**: if `2` is invertible in the
 scalars, `p` and `q` are self-adjoint and `t` is a skew-adjoint unit, then `p + t • q = 0` forces
 `p = 0` and `q = 0`. -/
@@ -272,6 +281,13 @@ theorem exists_isSelfAdjoint_unit_smul {L A : Type*} [DivisionRing L] [StarRing 
     simp only [Units.val_mk0, star_add, star_mul, star_star]
   rw [h_scalar, add_smul, mul_smul, h_star]
   simpa only [star_smul, star_star] using IsSelfAdjoint.add_star_self (star z • w)
+
+/-- The image of a skew-adjoint scalar under `algebraMap` is skew-adjoint. -/
+theorem algebraMap_mem_skewAdjoint {R A : Type*} [CommRing R] [StarRing R] [Ring A] [StarRing A]
+    [Algebra R A] [StarModule R A] {t : R} (ht : t ∈ skewAdjoint R) :
+    algebraMap R A t ∈ skewAdjoint A := by
+  rw [Algebra.algebraMap_eq_smul_one]
+  exact (IsSelfAdjoint.one A).smul_mem_skewAdjoint ht
 
 end TauCeti
 

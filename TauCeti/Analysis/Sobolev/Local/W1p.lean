@@ -113,13 +113,6 @@ end InnerProduct
 
 section Planar
 
-/-- On open subsets of `ℂ`, the order-one planar class `MemWkpLoc p Ω 1` is `MemW1pLoc p Ω`. -/
-@[simp]
-theorem memWkpLoc_one_iff_memW1pLoc {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-    {p : ℝ≥0∞} {Ω : Opens ℂ} {u : ℂ → F} :
-    MemWkpLoc p Ω 1 u ↔ MemW1pLoc p Ω u := by
-  simp only [memWkpLoc_succ_iff_of_isOpen, memWkpLoc_zero_iff, memW1pLoc_iff]
-
 variable {p : ℝ≥0∞} [Fact (1 ≤ p)] {Ω : Opens ℂ}
 
 /-- **The `W1p` norm is bounded by the `W^{1,p}` norm.** A real function `u` whose `W^{1,p}(Ω)`
