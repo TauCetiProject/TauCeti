@@ -40,6 +40,10 @@ that the beta law is carried by `[0, 1]`, so every exponential moment exists.
   `TauCeti.Probability.integrable_pow_abs_betaMeasure` — integrability of natural powers;
 * `TauCeti.Probability.betaPDFReal_mul_rpow_mul_one_sub_rpow` — on `(0, 1)`, the density times
   `x ^ q * (1 - x) ^ s` is the unnormalized kernel with both shapes shifted, over `B(α, β)`;
+* `TauCeti.Probability.withDensity_rpow_mul_one_sub_rpow_betaMeasure` — without normalizing,
+  weighting `Beta(a, b)` by `x ^ q * (1 - x) ^ r` gives `B(a + q, b + r) / B(a, b)` times
+  `Beta(a + q, b + r)` whenever `0 < a + q` and `0 < b + r`. With `q = k` and `r = n - k` for
+  natural `k ≤ n` this is a beta prior times a binomial likelihood, up to the factor `C(n, k)`;
 * `TauCeti.Probability.integrable_rpow_mul_one_sub_rpow_betaMeasure_iff` — the exact integrability
   criterion for mixed real powers;
 * `TauCeti.Probability.integral_rpow_mul_one_sub_rpow_betaMeasure` — the mixed real-power moments
@@ -231,6 +235,29 @@ theorem betaPDFReal_mul_rpow_mul_one_sub_rpow {α β q s x : ℝ}
     _ = (1 / beta α β) * (x ^ (α + q - 1) * (1 - x) ^ (β + s - 1)) := by
       rw [← Real.rpow_add hx.1, ← Real.rpow_add (sub_pos.mpr hx.2)]
       congr 3 <;> ring
+
+/-- Weighting the beta law of shapes `a` and `b` by `x ^ q * (1 - x) ^ r`, whenever `0 < a + q`
+and `0 < b + r`, gives the beta law of shapes `a + q` and `b + r`, scaled by the quotient
+`B(a + q, b + r) / B(a, b)` of beta functions. -/
+theorem withDensity_rpow_mul_one_sub_rpow_betaMeasure {a b q r : ℝ} (hq : 0 < a + q)
+    (hr : 0 < b + r) :
+    ((betaMeasure a b).withDensity fun x ↦ ENNReal.ofReal (x ^ q * (1 - x) ^ r)) =
+      ENNReal.ofReal (beta (a + q) (b + r) / beta a b) • betaMeasure (a + q) (b + r) := by
+  rw [betaMeasure_eq_withDensity_ofReal, betaMeasure_eq_withDensity_ofReal,
+    ← withDensity_mul _ (measurable_betaPDFReal a b).ennreal_ofReal (by fun_prop),
+    ← withDensity_smul _ (measurable_betaPDFReal _ _).ennreal_ofReal]
+  congr 1
+  funext x
+  simp only [Pi.mul_apply, Pi.smul_apply, smul_eq_mul]
+  by_cases hx : 0 < x ∧ x < 1
+  · rw [← ENNReal.ofReal_mul' (mul_nonneg (Real.rpow_nonneg hx.1.le q)
+        (Real.rpow_nonneg (sub_pos.2 hx.2).le r)),
+      ← ENNReal.ofReal_mul' (betaPDFReal_nonneg hq hr x)]
+    congr 1
+    have hB := (beta_pos hq hr).ne'
+    rw [betaPDFReal_mul_rpow_mul_one_sub_rpow hx, betaPDFReal, ite_eq_left hx]
+    field_simp
+  · simp [betaPDFReal, hx]
 
 private lemma betaPDFReal_mul_rpow_mul_one_sub_rpow_eq_indicator (α β q s : ℝ) :
     (fun x : ℝ => betaPDFReal α β x * (x ^ q * (1 - x) ^ s)) =
