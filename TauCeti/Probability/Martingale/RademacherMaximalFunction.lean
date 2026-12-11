@@ -29,8 +29,9 @@ strongly adapted to any filtration to which `f` is. It is monotone in the horizo
 running maximum, pointwise and hence in every `eLpNorm`. In an inner product space it equals the
 running maximum, so Doob's maximal inequality bounds its `Lᵖ` norm by `p / (p - 1)` times that of
 the terminal value of a martingale with values in a complete inner product space on a finite
-measure space, for `1 < p < ∞`. Paths within `δ` of each other in `Lᵖ` up to time `N` have
-Rademacher maximal functions within `(N + 1) δ` of each other.
+measure space, for `1 < p < ∞`. If two paths are within `δ` of each other in `Lᵖ` up to time `N`,
+then the `Lᵖ` norm of the Rademacher maximal function of the first exceeds that of the second by
+at most `(N + 1) δ`.
 
 The predicate `TauCeti.RMFBound 𝕜 X p C` records the RMF property of `X` with exponent `p` and
 constant `C`, tested on martingales on finite probability spaces. Its constant is at least `1` on
@@ -52,8 +53,9 @@ extension to general filtrations, to all horizons and to two-sided paths is in
   `MeasureTheory.StronglyAdapted.rademacherMaximalFunction`: measurability.
 * `TauCeti.memLp_rademacherMaximalFunction`: the Rademacher maximal function of a path in `Lᵖ` is
   in `Lᵖ`.
-* `TauCeti.eLpNorm_rademacherMaximalFunction_le_add`: the Rademacher maximal function depends
-  Lipschitz-continuously in `Lᵖ` on the path up to the horizon.
+* `TauCeti.eLpNorm_rademacherMaximalFunction_le_add`: perturbing the path by at most `δ` in `Lᵖ`
+  up to the horizon `N` raises the `Lᵖ` norm of its Rademacher maximal function by at most
+  `(N + 1) δ`.
 * `MeasureTheory.Martingale.eLpNorm_rademacherMaximalFunction_le`: Doob's inequality for the
   Rademacher maximal function of a martingale with values in a complete inner product space on a
   finite measure space.
@@ -182,10 +184,11 @@ theorem memLp_rademacherMaximalFunction {𝕜 E : Type*} [NormedField 𝕜] [Nor
     Real.norm_of_nonneg (Finset.sum_nonneg fun j _ ↦ norm_nonneg _)]
   exact rademacherMaximalNorm_le_sum_norm _
 
-/-- If two paths are within `δ` of each other in `Lᵖ` up to time `N`, `1 ≤ p`, then their
-Rademacher maximal functions are within `(N + 1) δ` of each other in `Lᵖ`. -/
+/-- If two paths are within `δ` of each other in `Lᵖ` up to time `N`, `1 ≤ p`, then the `Lᵖ`
+norm of the Rademacher maximal function of the first is at most that of the second plus
+`(N + 1) δ`. -/
 theorem eLpNorm_rademacherMaximalFunction_le_add {𝕜 E : Type*} [NormedField 𝕜]
-    [NormedAddCommGroup E] [NormedSpace 𝕜 E] {f g : ℕ → Ω → E} {N : ℕ} {p : ℝ≥0∞} (hp : 1 ≤ p)
+    [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] {f g : ℕ → Ω → E} {N : ℕ} {p : ℝ≥0∞} (hp : 1 ≤ p)
     (hf : ∀ j ≤ N, AEStronglyMeasurable (f j) μ) (hg : ∀ j ≤ N, AEStronglyMeasurable (g j) μ)
     {δ : ℝ≥0∞} (hfg : ∀ j ≤ N, eLpNorm (f j - g j) p μ ≤ δ) :
     eLpNorm (rademacherMaximalFunction 𝕜 f N) p μ ≤
@@ -195,9 +198,8 @@ theorem eLpNorm_rademacherMaximalFunction_le_add {𝕜 E : Type*} [NormedField �
       rademacherMaximalFunction 𝕜 g N ω + ∑ j : Fin (N + 1), ‖(f j - g j) ω‖ := by
     have h := rademacherMaximalNorm_add_le (𝕜 := 𝕜) (fun j : Fin (N + 1) ↦ g j ω)
       (fun j : Fin (N + 1) ↦ f j ω - g j ω)
-    rw [show ((fun j : Fin (N + 1) ↦ g j ω) + fun j : Fin (N + 1) ↦ f j ω - g j ω) =
-        fun j : Fin (N + 1) ↦ f j ω from
-      funext fun j ↦ add_sub_cancel _ _] at h
+    -- The sum of the two families is `j ↦ f j ω`.
+    simp only [Pi.add_def, add_sub_cancel] at h
     exact h.trans (add_le_add le_rfl (rademacherMaximalNorm_le_sum_norm _))
   calc eLpNorm (rademacherMaximalFunction 𝕜 f N) p μ
       ≤ eLpNorm (rademacherMaximalFunction 𝕜 g N +
@@ -211,7 +213,9 @@ theorem eLpNorm_rademacherMaximalFunction_le_add {𝕜 E : Type*} [NormedField �
     _ ≤ eLpNorm (rademacherMaximalFunction 𝕜 g N) p μ + ∑ _j : Fin (N + 1), δ := by
         gcongr with j
         have hj := Nat.le_of_lt_succ j.isLt
-        exact (eLpNorm_norm _ ((hf j hj).sub (hg j hj))).trans_le (hfg j hj)
+        have hd := (hf j hj).sub (hg j hj)
+        exact (eLpNorm_congr_eNorm_ae hd.norm hd (.of_forall fun _ ↦ eNorm_norm _)).trans_le
+          (hfg j hj)
     _ = eLpNorm (rademacherMaximalFunction 𝕜 g N) p μ + (N + 1) * δ := by
         rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
         push_cast

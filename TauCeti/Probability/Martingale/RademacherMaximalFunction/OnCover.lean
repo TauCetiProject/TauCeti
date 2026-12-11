@@ -36,8 +36,8 @@ The proof of the extension has two steps, as for martingale type and cotype in
   the terminal value and of the Rademacher maximal function change by the same constant factor.
 * A martingale on a cover with `Lᵖ` levels is approximated within `δ` in `Lᵖ` up to time `n` by a
   finitely-valued martingale for the measure restricted to a set of finite measure
-  (`TauCeti.MartingaleOnCover.exists_simple_martingale_eLpNorm_sub_lt`). The Rademacher maximal
-  functions of the two processes differ by at most `(n + 1) δ` in `Lᵖ`
+  (`TauCeti.MartingaleOnCover.exists_simple_martingale_eLpNorm_sub_lt`). The `Lᵖ` norms of the
+  Rademacher maximal functions of the two processes differ by at most `(n + 1) δ`
   (`TauCeti.eLpNorm_rademacherMaximalFunction_le_add`). Letting `δ → 0` gives the bound.
 
 ## Main results
