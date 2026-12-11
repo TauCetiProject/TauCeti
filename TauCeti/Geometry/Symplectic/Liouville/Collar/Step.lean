@@ -83,8 +83,10 @@ variable {M : Type*}
 open Classical in
 /-- The **step Hamiltonian** of a profile `φ` along a function `ρ` on a collar `U` of the boundary
 of `V`: it is `φ ∘ ρ` on `U`, and off `U` it is `φ a` on `V` and `φ b` outside `V`. For the radial
-coordinate `ρ` of a boundary collar of a Liouville domain `V` and a profile constant on `(-∞, a]`
-and on `[b, ∞)`, it is smooth (`TauCeti.contMDiff_stepHamiltonian`). -/
+coordinate `ρ` of a boundary collar `U` of a Liouville domain `V`, on which `ρ` takes its values
+in `(e^{-ε}, e^ε)`, and a smooth profile constant on `(-∞, a]` and on `[b, ∞)` with
+`e^{-ε} < a ≤ 1 ≤ b < e^ε`, it is smooth (`TauCeti.contMDiff_stepHamiltonian`,
+`TauCeti.IsLiouvilleDomain.exists_contMDiff_stepHamiltonian`). -/
 noncomputable def stepHamiltonian (φ : ℝ → ℝ) (a b : ℝ) (V U : Set M) (ρ : M → ℝ) : M → ℝ :=
   U.piecewise (φ ∘ ρ) (V.piecewise (fun _ ↦ φ a) fun _ ↦ φ b)
 
@@ -197,8 +199,9 @@ variable [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] [IsManifold I (�
 /-- **Step Hamiltonians on the boundary collar of a Liouville domain.** Let `V` be a Liouville
 domain with Liouville field `Z`, and let `ι : S → M` be a smooth injective immersion of a nonempty
 compact boundaryless manifold of one dimension less onto the boundary of `V`. Then for some
-`ε > 0` the boundary has an open collar `U` with a radial function `ρ` of `Z`, smooth on `U` with
-compact levels, `ρ = 1` on `∂V` and `V ∩ U = {ρ ≤ 1}`, such that for every smooth profile `φ`
+`ε > 0` the boundary has an open collar `U` with a radial function `ρ` of `Z`, smooth on `U`, with
+`ρ = 1` on `∂V`, `V ∩ U = {ρ ≤ 1}`, compact levels `{y ∈ U | ρ y = c}` and compact bands
+`{y ∈ U | c ≤ ρ y ≤ d}` for `e^{-ε} < c` and `d < e^ε`, such that for every smooth profile `φ`
 constant on `(-∞, a]` and on `[b, ∞)`, with `e^{-ε} < a ≤ 1 ≤ b < e^ε`, the step Hamiltonian is
 smooth. -/
 theorem exists_contMDiff_stepHamiltonian [Nonempty S] [CompactSpace S]
@@ -207,14 +210,19 @@ theorem exists_contMDiff_stepHamiltonian [Nonempty S] [CompactSpace S]
     (hιV : range ι = frontier V) (hdim : Module.finrank ℝ E' + 1 = Module.finrank ℝ E) :
     ∃ ε > 0, ∃ U : Set M, ∃ ρ : M → ℝ, IsOpen U ∧ frontier V ⊆ U ∧
       ContMDiffOn I 𝓘(ℝ) (⊤ : ℕ∞) ρ U ∧ (∀ y ∈ U, mvfderiv I ρ y (Z y) = ρ y) ∧
-      (∀ y ∈ U, y ∈ V ↔ ρ y ≤ 1) ∧ (∀ c, IsClosed {y | y ∈ U ∧ ρ y = c}) ∧
+      (∀ y ∈ frontier V, ρ y = 1) ∧ (∀ y ∈ U, y ∈ V ↔ ρ y ≤ 1) ∧
+      (∀ c, IsCompact {y | y ∈ U ∧ ρ y = c}) ∧
+      (∀ c d, Real.exp (-ε) < c → d < Real.exp ε → IsCompact {y | y ∈ U ∧ ρ y ∈ Icc c d}) ∧
       ∀ φ : ℝ → ℝ, ∀ a b : ℝ, ContDiff ℝ (⊤ : ℕ∞) φ → (∀ r ≤ a, φ r = φ a) →
         (∀ r, b ≤ r → φ r = φ b) → Real.exp (-ε) < a → a ≤ 1 → 1 ≤ b → b < Real.exp ε →
         ContMDiff I 𝓘(ℝ) (⊤ : ℕ∞) (stepHamiltonian φ a b V U ρ) := by
-  obtain ⟨ε, hε, U, ρ, hU, hιU, hρ, hρZ, -, hUV, -, -, hlev, hband⟩ :=
+  obtain ⟨ε, hε, U, ρ, hU, hιU, hρ, hρZ, hρι, hUV, -, -, hlev, hband⟩ :=
     h.exists_collarRadialFunction hZ hι hιs hιi (fun s ↦ hιV ▸ mem_range_self s) hdim
-  refine ⟨ε, hε, U, ρ, hU, hιV ▸ hιU, hρ, hρZ, hUV, fun c ↦ (hlev c).isClosed,
+  refine ⟨ε, hε, U, ρ, hU, hιV ▸ hιU, hρ, hρZ, ?_, hUV, hlev, hband,
     fun φ a b hφ hφa hφb hεa ha hb hbε ↦ ?_⟩
+  · rw [← hιV]
+    rintro _ ⟨s, rfl⟩
+    exact hρι s
   exact contMDiff_stepHamiltonian hU hρ hφ hφa hφb ha hb h.isClosed (hιV ▸ hιU) hUV
     (hband a b hεa hbε).isClosed
 
