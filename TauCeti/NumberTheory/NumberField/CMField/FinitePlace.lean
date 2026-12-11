@@ -136,6 +136,12 @@ theorem conjPlace_conjPlace (w : HeightOneSpectrum (𝓞 E)) : w.conjPlace.conjP
   (eq_conjPlace_iff.2 fun x ↦ by
     rw [← valuation_conjPlace w (complexConj E x), complexConj_apply_apply]).symm
 
+/-- The conjugate of a split finite place is also split. -/
+theorem conjPlace_conjPlace_ne {w : HeightOneSpectrum (𝓞 E)} (hw : w.conjPlace ≠ w) :
+    w.conjPlace.conjPlace ≠ w.conjPlace := by
+  rw [conjPlace_conjPlace]
+  exact hw.symm
+
 /-- The pair `{w, w.conjPlace}` is stable under `conjPlace`. -/
 @[simp]
 theorem preimage_conjPlace_pair (w : HeightOneSpectrum (𝓞 E)) :

@@ -28,6 +28,8 @@ exactness of interpolatory quadrature rules on polynomials of degree `< #s`.
 
 * `Polynomial.integral_eval_eq_sum`: the integral of `p.eval` in terms of the coefficients of `p`.
 * `Polynomial.integral_eval_mul_eval_derivative`: the integral of a polynomial times its derivative.
+* `Polynomial.integral_eval_pos`: a nonzero polynomial that is nonnegative on `[a, b]`, `a < b`,
+  has positive integral over `[a, b]`.
 * `Lagrange.integral_eval_eq_sum_mul_integral_basis`: the integral of `p.eval` in terms of the
   values of `p` at the nodes and the integrals of the Lagrange basis polynomials.
 
@@ -58,6 +60,20 @@ theorem integral_eval_mul_eval_derivative (W : ℝ[X]) (a b : ℝ) :
     (fun x _ ↦ by convert ((W.hasDerivAt x).pow 2).div_const 2 using 1; ring)
     ((by fun_prop : Continuous fun t ↦ W.eval t * W.derivative.eval t).intervalIntegrable a b)]
   ring
+
+open MeasureTheory in
+/-- A nonzero real polynomial that is nonnegative on `[a, b]`, with `a < b`, has positive integral
+over `[a, b]`, since it vanishes at only finitely many points. -/
+theorem integral_eval_pos {p : ℝ[X]} (hp : p ≠ 0) {a b : ℝ} (hab : a < b)
+    (hnn : ∀ x ∈ Set.Icc a b, 0 ≤ p.eval x) : 0 < ∫ x in a..b, p.eval x := by
+  rw [intervalIntegral.integral_pos_iff_support_of_nonneg_ae' ?_
+    (p.continuous.intervalIntegrable a b)]
+  · refine ⟨hab, lt_of_lt_of_le ?_ (measure_mono (s := Set.Ioc a b \ p.roots.toFinset) ?_)⟩
+    · rw [measure_sdiff_null (p.roots.toFinset.finite_toSet.measure_zero _), Real.volume_Ioc]
+      simpa using hab
+    · exact fun x hx => ⟨by simpa [hp] using hx.2, hx.1⟩
+  · rw [Set.uIoc_of_le hab.le]
+    exact (ae_restrict_iff' measurableSet_Ioc).mpr (ae_of_all _ fun x hx => hnn x ⟨hx.1.le, hx.2⟩)
 
 end Polynomial
 

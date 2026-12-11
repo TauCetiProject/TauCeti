@@ -82,6 +82,11 @@ theorem max_le_constantBound (P : Parameters) (vacuumBound : ℝ≥0) :
   exact ⟨by linarith only [hd, hv, hq, ha, hsum], by linarith only [hd, hv, hq, ha, hsum],
     by linarith only [hd, hv, ha, hsum]⟩
 
+/-- The base modulus is bounded by the parameter constant. -/
+theorem q₀_le_constantBound (P : Parameters) (vacuumBound : ℝ≥0) :
+    (P.q₀ : ℝ) ≤ P.constantBound vacuumBound :=
+  (le_max_right _ _).trans ((le_max_right _ _).trans (P.max_le_constantBound vacuumBound))
+
 /-- The logarithm of the quadratic prime is bounded by the parameter constant. -/
 theorem log_d_le_constantBound (P : Parameters) (vacuumBound : ℝ≥0) :
     log (P.d : ℝ) ≤ P.constantBound vacuumBound := by
@@ -92,8 +97,7 @@ theorem log_d_le_constantBound (P : Parameters) (vacuumBound : ℝ≥0) :
 /-- The totient of the base level is also bounded by the parameter constant. -/
 theorem totient_le_constantBound (P : Parameters) (vacuumBound : ℝ≥0) :
     (P.q₀.totient : ℝ) ≤ P.constantBound vacuumBound :=
-  (Nat.cast_le.mpr (Nat.totient_le _)).trans
-    ((le_max_right _ _).trans ((le_max_right _ _).trans (P.max_le_constantBound vacuumBound)))
+  (Nat.cast_le.mpr (Nat.totient_le _)).trans (P.q₀_le_constantBound vacuumBound)
 
 /-- The total logarithmic error budget at the primitive roots of the base level fits in the
 parameter bound, independently of the tower exponent. -/

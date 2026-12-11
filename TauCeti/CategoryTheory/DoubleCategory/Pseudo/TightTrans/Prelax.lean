@@ -400,6 +400,16 @@ theorem whiskerLeft_comp_assoc (F : PrelaxDoubleFunctor D E) (G : PrelaxDoubleFu
       eqToHom (PrelaxDoubleFunctor.comp_assoc F G H) ≫ whiskerLeft F (whiskerLeft G τ) :=
   comp_eqToHom_eq_eqToHom_comp _ _ (fun _ => HEq.rfl) (fun _ => HEq.rfl)
 
+/-- Associativity coherence for horizontal composition of prelax tight transformations,
+transporting along `PrelaxDoubleFunctor.comp_assoc`. -/
+theorem hcomp_assoc {F₁ F₂ : PrelaxDoubleFunctor D E} {G₁ G₂ : PrelaxDoubleFunctor E K}
+    {H₁ H₂ : PrelaxDoubleFunctor K L} (τ : F₁ ⟶ F₂) (σ : G₁ ⟶ G₂) (ρ : H₁ ⟶ H₂) :
+    hcomp (hcomp τ σ) ρ ≫ eqToHom (PrelaxDoubleFunctor.comp_assoc F₂ G₂ H₂) =
+      eqToHom (PrelaxDoubleFunctor.comp_assoc F₁ G₁ H₁) ≫ hcomp τ (hcomp σ ρ) := by
+  simp only [hcomp_def, comp_whiskerRight, whiskerLeft_comp, Category.assoc,
+    whiskerLeft_comp_assoc, reassoc_of% (whisker_assoc F₂ σ H₁),
+    reassoc_of% (whiskerRight_comp_assoc τ G₁ H₁)]
+
 /-! ### Induced natural transformation on loose arrows -/
 
 /-- The natural transformation `F.mapLooseArrow ⟶ G.mapLooseArrow` induced by a prelax tight

@@ -18,7 +18,8 @@ the chambers of any adapted complex at order `k + 1`. Its chamber values lift to
 the higher BCH group and the lift at the base chamber can be chosen to be the
 identity. Inserting the lifts at a path's endpoints gives an element of the
 central truncation kernel. These elements multiply under concatenation and
-recover the original product on a loop.
+recover the original product on a loop. Their logarithms take values in the
+successive Lie truncation kernel and add under concatenation.
 
 Adapted from `Mei/Geometry/ScatteringDiagram/DirectedDiagram/Trivialization.lean`
 in [yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei),
@@ -132,6 +133,11 @@ theorem exists_chamberTrivialization (D : DirectedDiagram (d := d) h H ι)
 
 namespace ChamberTrivialization
 
+open TauCeti.BCHGroup TauCeti.CompletedGroup
+
+local notation "ℒℚ" => (fun n => Submodule.restrictScalars ℚ (ℒ n))
+local notation "K" => LieHom.ker (PositiveDegrees.truncationMap d ℒℚ (Nat.le_succ k))
+
 variable {A} (T : ChamberTrivialization A)
 
 /-- The projection of a chamber lift is the projected product of any path from the base. -/
@@ -217,6 +223,51 @@ theorem pathDefect_nil (x : WallComplement (fun Q : C.walls => (Q : Set V))) :
   apply Subtype.ext
   simp only [coe_pathDefect_loop, IsAdapted.pathProduct_nil, Subgroup.coe_one]
 
+/-- The logarithm, in the central Lie kernel, of the path product gauged by the endpoint
+chamber lifts. -/
+def logPathDefect {x y : WallComplement (fun Q : C.walls => (Q : Set V))}
+    (p : AdmissiblePLPath x y) : K :=
+  ⟨log (T.pathDefect p : BCHGroup (d.truncatedLie ℒℚ (k + 1))),
+    (mem_ker_truncationMap_iff d ℒℚ (Nat.le_succ k)).mp (T.pathDefect p).property⟩
+
+/-- The coefficient is the logarithm of the path product gauged by the endpoint lifts. -/
+@[simp]
+theorem coe_logPathDefect {x y : WallComplement (fun Q : C.walls => (Q : Set V))}
+    (p : AdmissiblePLPath x y) :
+    (T.logPathDefect p : d.truncatedLie ℒℚ (k + 1)) =
+      log ((T.lift (A.chamber y))⁻¹ * A.pathProduct p * T.lift (A.chamber x)) := by
+  rw [logPathDefect, Subtype.coe_mk, coe_pathDefect]
+
+/-- The empty path has zero logarithmic defect. -/
+@[simp]
+theorem logPathDefect_nil (x : WallComplement (fun Q : C.walls => (Q : Set V))) :
+    T.logPathDefect (Quiver.Path.nil : AdmissiblePLPath x x) = 0 := by
+  apply Subtype.ext
+  simp only [logPathDefect, pathDefect_nil, Subgroup.coe_one, log_one, LieSubmodule.coe_zero]
+
+/-- Logarithmic defects add under concatenation, since the successive kernel is central. -/
+@[simp]
+theorem logPathDefect_comp {x y z : WallComplement (fun Q : C.walls => (Q : Set V))}
+    (p : AdmissiblePLPath x y) (q : AdmissiblePLPath y z) :
+    T.logPathDefect (p.comp q) = T.logPathDefect p + T.logPathDefect q := by
+  apply Subtype.ext
+  simp only [logPathDefect, pathDefect_comp, Subgroup.coe_mul, LieSubmodule.coe_add]
+  rw [log_mul_of_right_mem_truncationMap_ker_succ d ℒℚ k _ (T.pathDefect p).property, add_comm]
+
+/-- The coerced logarithmic defect of a loop equals the logarithm of its
+original path product. -/
+theorem coe_logPathDefect_loop {x : WallComplement (fun Q : C.walls => (Q : Set V))}
+    (p : AdmissiblePLPath x x) :
+    (T.logPathDefect p : d.truncatedLie ℒℚ (k + 1)) = log (A.pathProduct p) := by
+  rw [logPathDefect, Subtype.coe_mk, coe_pathDefect_loop]
+
+/-- Reversing a path negates the logarithmic defect. -/
+@[simp]
+theorem logPathDefect_reverse {x y : WallComplement (fun Q : C.walls => (Q : Set V))}
+    (p : AdmissiblePLPath x y) : T.logPathDefect p.reverse = -T.logPathDefect p := by
+  apply Subtype.ext
+  simp only [logPathDefect, pathDefect_reverse, Subgroup.coe_inv, log_inv, LieSubmodule.coe_neg]
+
 include T in
 /-- A positively oriented meridian can be chosen arbitrarily small around a
 joint. It encounters only active supports containing the joint, and its
@@ -239,15 +290,10 @@ theorem exists_positive_isolating_joint_loop {J : Set V} (hJ : J ∈ C.joints)
       γ.vertices.map WallComplement.val = [s.points 0, s.points 1, s.points 2, s.points 0] ∧
       A.pathProduct γ ∈
         (BCHGroup.truncationMap d (fun n => (ℒ n).restrictScalars ℚ) (Nat.le_succ k)).ker := by
-  obtain ⟨s, x, γ, hpos, hp', hplane, hball, hskeleton, hfront, _, hcells, hvert⟩ :=
-    C.exists_positive_isolating_joint_loop hJ hp hU o ho hε
-  refine ⟨s, x, γ, hpos, hp', hplane, hball, hskeleton, hfront, ?_, hvert, ?_⟩
-  · intro j hz
-    obtain ⟨z, hzs, hzj⟩ := hz
-    obtain ⟨Q, hzQ, hQ, -⟩ := A.wallCover j z hzj
-    exact (hcells Q (FinitePolyhedralComplex.mem_cellsOfCodimension.mp Q.property).1
-      ⟨z, hzs, hzQ⟩).trans hQ
-  · exact T.coe_pathDefect_loop γ ▸ (T.pathDefect γ).property
+  obtain ⟨s, x, γ, hpos, hp', hplane, hball, hskeleton, hfront, _, hactive, hvert⟩ :=
+    A.exists_positive_isolating_joint_loop hJ hp hU o ho hε
+  exact ⟨s, x, γ, hpos, hp', hplane, hball, hskeleton, hfront, hactive, hvert,
+    T.coe_pathDefect_loop γ ▸ (T.pathDefect γ).property⟩
 
 end ChamberTrivialization
 
