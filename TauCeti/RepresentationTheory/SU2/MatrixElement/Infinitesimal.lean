@@ -153,29 +153,34 @@ theorem lieMatrixY_eq :
     raisingMatrix_apply, smul_eq_mul]
   split_ifs with h₁ h₂ <;> first | omega | simp
 
+/-- The two scalars `-i (i / 2)` and `-i i (1 / 2)` met in `raisingMatrix_eq` and
+`loweringMatrix_eq` are both `1 / 2`. -/
+private theorem neg_I_mul_I_div_two : -I * (I / 2) = 1 / 2 ∧ -I * I * (1 / 2) = (1 / 2 : ℂ) :=
+  ⟨by linear_combination (-(1 / 2 : ℂ)) * I_mul_I, by linear_combination (-(1 / 2 : ℂ)) * I_mul_I⟩
+
 /-- **The raising operator** `J₊ = J_x + i J_y = -i (i J_x + i (i J_y))`. -/
 theorem raisingMatrix_eq :
     raisingMatrix d = -I • (lieMatrixX d + I • lieMatrixY d) := by
-  have h₁ : -I * (I / 2) = 1 / 2 := by
-    rw [neg_mul, mul_div_assoc', I_mul_I]
-    ring
-  have h₂ : -I * I * (1 / 2) = 1 / 2 := by
-    rw [neg_mul, I_mul_I]
-    ring
-  rw [lieMatrixX_eq, lieMatrixY_eq, smul_add, smul_smul, smul_smul, smul_smul, h₁, h₂]
+  rw [lieMatrixX_eq, lieMatrixY_eq, smul_add, smul_smul, smul_smul, smul_smul,
+    neg_I_mul_I_div_two.1, neg_I_mul_I_div_two.2]
   module
 
 /-- **The lowering operator** `J₋ = J_x - i J_y = -i (i J_x - i (i J_y))`. -/
 theorem loweringMatrix_eq :
     loweringMatrix d = -I • (lieMatrixX d - I • lieMatrixY d) := by
-  have h₁ : -I * (I / 2) = 1 / 2 := by
-    rw [neg_mul, mul_div_assoc', I_mul_I]
-    ring
-  have h₂ : -I * I * (1 / 2) = 1 / 2 := by
-    rw [neg_mul, I_mul_I]
-    ring
-  rw [lieMatrixX_eq, lieMatrixY_eq, smul_sub, smul_smul, smul_smul, smul_smul, h₁, h₂]
+  rw [lieMatrixX_eq, lieMatrixY_eq, smul_sub, smul_smul, smul_smul, smul_smul,
+    neg_I_mul_I_div_two.1, neg_I_mul_I_div_two.2]
   module
+
+/-- The surviving entry of the ladder products:
+`√((d - k) (k + 1)) √((k + 1) (d - (k + 1) + 1)) = (k + 1) (d - k)`. -/
+private theorem sqrt_mul_sqrt_ladder (d k : ℕ) :
+    √(((d - k : ℕ) : ℝ) * ((k : ℝ) + 1)) * √(((k + 1 : ℕ) : ℝ) * ((d - (k + 1) + 1 : ℕ) : ℝ)) =
+      ((k : ℝ) + 1) * (d - k : ℕ) := by
+  rcases lt_or_ge k d with hk | hk
+  · rw [show d - (k + 1) + 1 = d - k by omega, Nat.cast_add_one, mul_comm ((k : ℝ) + 1),
+      Real.mul_self_sqrt (by positivity)]
+  · simp [Nat.sub_eq_zero_of_le hk]
 
 /-- `J₊ J₋` is diagonal, with entries `k (d - k + 1) = (j + m) (j - m + 1)`. -/
 theorem raisingMatrix_mul_loweringMatrix :
@@ -189,9 +194,8 @@ theorem raisingMatrix_mul_loweringMatrix :
   · rw [Finset.sum_eq_single ⟨k, by omega⟩]
     · simp only [raisingMatrix_apply, loweringMatrix_apply, ite_true]
       by_cases hj : k + 1 = j
-      · rw [ite_eq_left hj, ite_eq_left (Fin.ext hj), ← hj, ← ofReal_mul]
-        have h : d - (k + 1) + 1 = d - k := by omega
-        rw [h, mul_comm ((d - k : ℕ) : ℝ), Nat.cast_add_one, Real.mul_self_sqrt (by positivity)]
+      · rw [ite_eq_left hj, ite_eq_left (Fin.ext hj), ← hj, ← ofReal_mul,
+          sqrt_mul_sqrt_ladder .., show d - (k + 1) + 1 = d - k by omega]
         push_cast
         ring
       · rw [ite_eq_right hj, mul_zero, ite_eq_right fun h ↦ hj (congrArg Fin.val h)]
@@ -212,9 +216,8 @@ theorem loweringMatrix_mul_raisingMatrix :
   · rw [Finset.sum_eq_single ⟨k + 1, by omega⟩]
     · simp only [raisingMatrix_apply, loweringMatrix_apply, ite_true]
       by_cases hj : k = j
-      · rw [ite_eq_left (congrArg (· + 1) hj), ite_eq_left (Fin.ext hj), ← hj, ← ofReal_mul]
-        have h : d - (k + 1) + 1 = d - k := by omega
-        rw [h, mul_comm ((d - k : ℕ) : ℝ), Nat.cast_add_one, Real.mul_self_sqrt (by positivity)]
+      · rw [ite_eq_left (congrArg (· + 1) hj), ite_eq_left (Fin.ext hj), ← hj, ← ofReal_mul,
+          mul_comm, sqrt_mul_sqrt_ladder ..]
         push_cast
         ring
       · rw [ite_eq_right fun h ↦ hj (Nat.succ_injective h), mul_zero,
@@ -225,7 +228,7 @@ theorem loweringMatrix_mul_raisingMatrix :
     · exact fun h ↦ absurd (Finset.mem_univ _) h
 
 /-- `[i J_z, J₊] = i J₊`: the raising operator raises the weight by one. -/
-theorem lieMatrixZ_mul_raisingMatrix_sub :
+theorem commutator_lieMatrixZ_raisingMatrix :
     lieMatrixZ d * raisingMatrix d - raisingMatrix d * lieMatrixZ d = I • raisingMatrix d := by
   ext k j
   rw [lieMatrixZ_def, Matrix.sub_apply, Matrix.diagonal_mul, Matrix.mul_diagonal,
@@ -237,7 +240,7 @@ theorem lieMatrixZ_mul_raisingMatrix_sub :
   · ring
 
 /-- `[i J_z, J₋] = -i J₋`: the lowering operator lowers the weight by one. -/
-theorem lieMatrixZ_mul_loweringMatrix_sub :
+theorem commutator_lieMatrixZ_loweringMatrix :
     lieMatrixZ d * loweringMatrix d - loweringMatrix d * lieMatrixZ d =
       -(I • loweringMatrix d) := by
   ext k j
@@ -272,8 +275,8 @@ theorem commutator_lieMatrixY_lieMatrixZ :
     lieMatrixY d * lieMatrixZ d - lieMatrixZ d * lieMatrixY d = -lieMatrixX d := by
   rw [lieMatrixX_eq, lieMatrixY_eq]
   simp only [Matrix.smul_mul, Matrix.mul_smul, mul_sub, sub_mul,
-    eq_add_of_sub_eq (lieMatrixZ_mul_raisingMatrix_sub d),
-    eq_add_of_sub_eq (lieMatrixZ_mul_loweringMatrix_sub d)]
+    eq_add_of_sub_eq (commutator_lieMatrixZ_raisingMatrix d),
+    eq_add_of_sub_eq (commutator_lieMatrixZ_loweringMatrix d)]
   module
 
 /-- **The commutation relation** `[i J_z, i J_x] = -i J_y`. -/
@@ -288,7 +291,7 @@ theorem commutator_lieMatrixZ_lieMatrixX :
   have hI : I / 2 * I = -(1 / 2) := by
     rw [div_mul_eq_mul_div, I_mul_I]
     ring
-  rw [h, lieMatrixZ_mul_loweringMatrix_sub, lieMatrixZ_mul_raisingMatrix_sub, lieMatrixY_eq]
+  rw [h, commutator_lieMatrixZ_loweringMatrix, commutator_lieMatrixZ_raisingMatrix, lieMatrixY_eq]
   simp only [smul_add, smul_neg, smul_smul, hI]
   module
 

@@ -285,7 +285,12 @@ theorem eulerMiddleX_add (θ θ' : ℝ) :
   push_cast
   congr 1
   ext i j
-  fin_cases i <;> fin_cases j <;> simp <;> ring_nf <;> simp [I_sq] <;> ring
+  -- the diagonal entries use `I * I = -1`
+  fin_cases i <;> fin_cases j <;> simp
+  · linear_combination (-(sin ((θ : ℂ) / 2) * sin ((θ' : ℂ) / 2))) * I_mul_I
+  · ring
+  · ring
+  · linear_combination (-(sin ((θ : ℂ) / 2) * sin ((θ' : ℂ) / 2))) * I_mul_I
 
 /-- The factor `exp(iθJ_x)` at `-θ` is the inverse of the factor at `θ`. -/
 @[simp]
