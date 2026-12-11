@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.Probability.Martingale.Convergence
 import TauCeti.MeasureTheory.Function.ConditionalExpectation
 import TauCeti.MeasureTheory.Function.L2Space
+import TauCeti.Probability.Martingale.Basic
 
 /-!
 # Series of square-integrable martingale differences
@@ -27,6 +28,8 @@ theorem shows that the series `∑ Y s` converges almost everywhere.
 
 * `TauCeti.MeasureTheory.martingale_sum_range`: the partial sums of martingale differences form
   a martingale.
+* `MeasureTheory.Martingale.martingale_sum_range_indicator_sub`: the martingale transform of a
+  martingale by predictable events, `∑_{k < n} 1_{A k} (f_{k+1} - f_k)`, is a martingale.
 * `TauCeti.MeasureTheory.martingale_condExp_add_sum_condExp_sub`: the synthesis
   `E₀ v₀ + ∑_{s < k} (E_{s + 1} - E_s) v_{s + 1}` of the conditional differences of any sequence
   `v` is a martingale.
@@ -55,19 +58,22 @@ theorem stronglyMeasurable_sum_range_of_succ {M : Type*} [AddCommMonoid M] [Topo
   Finset.stronglyMeasurable_fun_sum _ fun s hs ↦
     (hY s).mono (ℱ.mono (Nat.succ_le_of_lt (mem_range.1 hs)))
 
-/-- The partial sums of integrable martingale differences form a martingale. -/
+/-- The partial sums of integrable martingale differences form a martingale. The filtration
+only needs to be σ-finite, so the measure may be infinite. -/
 theorem martingale_sum_range {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [CompleteSpace E] [IsFiniteMeasure μ] {Y : ℕ → Ω → E}
+    [CompleteSpace E] [SigmaFiniteFiltration μ ℱ] {Y : ℕ → Ω → E}
     (hY : ∀ s, StronglyMeasurable[ℱ (s + 1)] (Y s)) (hint : ∀ s, Integrable (Y s) μ)
     (hc : ∀ s, μ[Y s | ℱ s] =ᵐ[μ] 0) :
-    Martingale (fun t ω ↦ ∑ s ∈ range t, Y s ω) ℱ μ :=
-  martingale_of_condExp_sub_eq_zero_nat (stronglyMeasurable_sum_range_of_succ hY)
-    (fun t ↦ integrable_finsetSum _ fun s _ ↦ hint s) fun t ↦ by
-      have h : ((fun ω ↦ ∑ s ∈ range (t + 1), Y s ω) - fun ω ↦ ∑ s ∈ range t, Y s ω) = Y t := by
-        ext ω
-        simp [sum_range_succ]
-      rw [h]
-      exact hc t
+    Martingale (fun t ω ↦ ∑ s ∈ range t, Y s ω) ℱ μ := by
+  refine (StronglyAdapted.martingale_iff_setIntegral_eq (stronglyMeasurable_sum_range_of_succ hY)
+    fun t ↦ integrable_finsetSum _ fun s _ ↦ hint s).2 fun s t hst A hA ↦ ?_
+  -- Each later difference has zero integral over the earlier event `A`.
+  have hzero (r : ℕ) (hr : r ∈ Ico s t) : ∫ ω in A, Y r ω ∂μ = 0 := by
+    rw [← setIntegral_condExp (ℱ.le r) (hint r) (ℱ.mono (mem_Ico.1 hr).1 A hA)]
+    exact (integral_congr_ae (ae_restrict_of_ae (hc r))).trans (integral_zero _ _)
+  rw [integral_finsetSum _ fun r _ ↦ (hint r).integrableOn,
+    integral_finsetSum _ fun r _ ↦ (hint r).integrableOn, ← sum_range_add_sum_Ico _ hst,
+    sum_eq_zero hzero, add_zero]
 
 /-- **Synthesis of conditional differences.** For any sequence `v` of functions, the process
 
@@ -152,3 +158,23 @@ theorem exists_ae_tendsto_sum_range_of_summable_integral_sq [IsFiniteMeasure μ]
 end MeasureTheory
 
 end TauCeti
+
+namespace MeasureTheory
+
+variable {Ω E : Type*} {m₀ : MeasurableSpace Ω} {μ : Measure Ω} {ℱ : Filtration ℕ m₀}
+  [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+
+/-- **Martingale transform by predictable events.** If `A k` is `ℱ k`-measurable for every `k`,
+the sums `∑_{k < n} 1_{A k} (f_{k+1} - f_k)` of the increments of a martingale `f` over these
+events form a martingale. The filtration only needs to be σ-finite, so the measure may be
+infinite. -/
+theorem Martingale.martingale_sum_range_indicator_sub [SigmaFiniteFiltration μ ℱ]
+    {f : ℕ → Ω → E} (hf : Martingale f ℱ μ) {A : ℕ → Set Ω}
+    (hA : ∀ k, MeasurableSet[ℱ k] (A k)) :
+    Martingale (fun n ω ↦ ∑ k ∈ range n, (A k).indicator (f (k + 1) - f k) ω) ℱ μ :=
+  TauCeti.MeasureTheory.martingale_sum_range
+    (fun k ↦ hf.stronglyAdapted.stronglyMeasurable_indicator_sub k.le_succ (hA k))
+    (fun k ↦ hf.integrable_indicator_sub k (k + 1) (ℱ.le k _ (hA k)))
+    fun k ↦ (hf.condExp_indicator_sub k.le_succ (hA k) k).trans (.of_eq (by simp))
+
+end MeasureTheory

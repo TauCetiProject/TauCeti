@@ -31,7 +31,11 @@ integral:
   (`MeasureTheory.Martingale.smul_of_stronglyMeasurable`, `MeasureTheory.Martingale.bdd_smul`);
 * restricting a martingale to an event measurable at every time preserves the martingale
   property (`MeasureTheory.Martingale.indicator`), and so does restricting the measure to such an
-  event when the measure is σ-finite on every level (`MeasureTheory.Martingale.restrict`);
+  event when the measure is σ-finite on every level (`MeasureTheory.Martingale.restrict`); an
+  increment restricted to a measurable event is integrable
+  (`MeasureTheory.Martingale.integrable_indicator_sub`), and restricted to an event known at its
+  starting date it is measurable at its end date
+  (`MeasureTheory.StronglyAdapted.stronglyMeasurable_indicator_sub`);
 * a martingale `X` with values in a Banach space, frozen at a fixed date `w`, `t ↦ X (min w t)`,
   is a martingale (`MeasureTheory.Martingale.const_min`);
 * if a real martingale `Y` vanishes up to a date `r`, then multiplying it by a random variable
@@ -643,6 +647,20 @@ theorem Submartingale.memLp_of_le (hY : Submartingale Y ℱ μ) {i j : ι} (hij 
     ((hY.stronglyAdapted i).mono (ℱ.le i)).aestronglyMeasurable
   filter_upwards [hpos, hY.ae_le_condExp hij] with ω hposω hω
   simpa only [Real.norm_eq_abs, abs_of_nonneg hposω] using hω
+
+omit [NormedSpace ℝ E] [CompleteSpace E] in
+/-- The increment over `[s, t]` of a strongly adapted process, restricted to an event known at
+time `s`, is strongly measurable at time `t`. -/
+theorem StronglyAdapted.stronglyMeasurable_indicator_sub (hX : StronglyAdapted ℱ X) {s t : ι}
+    (hst : s ≤ t) {A : Set Ω} (hA : MeasurableSet[ℱ s] A) :
+    StronglyMeasurable[ℱ t] (A.indicator (X t - X s)) :=
+  ((hX t).sub ((hX s).mono (ℱ.mono hst))).indicator (ℱ.mono hst _ hA)
+
+/-- The increment of a martingale between any two dates, restricted to a measurable event, is
+integrable. -/
+theorem Martingale.integrable_indicator_sub (hX : Martingale X ℱ μ) (s t : ι) {A : Set Ω}
+    (hA : MeasurableSet A) : Integrable (A.indicator (X t - X s)) μ :=
+  ((hX.integrable t).sub (hX.integrable s)).indicator hA
 
 end NormAndMultipliers
 
