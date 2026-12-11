@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
 public import TauCeti.Geometry.Manifold.Morse.Cell.Attachment
 public import TauCeti.Geometry.Manifold.Morse.Cell.Map
 public import TauCeti.Geometry.Manifold.Morse.Projectivization
+public import TauCeti.LinearAlgebra.Complex.Realification.Index
 public import TauCeti.Topology.CWComplex.Classical.ComplexProjective
 import Mathlib.Analysis.InnerProductSpace.Calculus
 
@@ -48,8 +49,9 @@ the radial homeomorphism `(TauCeti.complexEuclideanRealCoords _).unitBallHomeomo
 Euclidean disc of `ℂᵐ` onto that ball, it is this formula. So the Morse characteristic map
 `w ↦ ψ⁻¹(√ε • (w, 0))` of the chart, on the unit disc `D^{2m}`, is `cellMap m` composed with
 `(TauCeti.complexEuclideanRealCoords _).unitBallHomeomorph`, precomposed with the real-linear map
-`TauCeti.projectiveMomentCellScaling ε m` onto the ellipsoid `{v ∈ ℂᵐ | ∑ⱼ (m - j) ‖vⱼ‖² ≤ ε}` of
-the Euclidean disc, which sends `w` to `vⱼ = √(ε / (m - j)) * (w₂ⱼ + w₂ⱼ₊₁ i)`
+`TauCeti.projectiveMomentCellScaling ε m`, which sends `w` to
+`vⱼ = √(ε / (m - j)) * (w₂ⱼ + w₂ⱼ₊₁ i)` and for `0 ≤ ε` maps the disc onto the ellipsoid
+`{v ∈ ℂᵐ | ∑ⱼ (m - j) ‖vⱼ‖² ≤ ε}` of the Euclidean disc
 (`TauCeti.morseCellMap_projectiveMomentCellChart`).
 
 Feeding the chart into Milnor's cell attachment theorem
@@ -104,19 +106,6 @@ variable {n : ℕ}
 
 /-! ### The real coordinates of the chart -/
 
-/-- The interleaved real coordinates of `ℂⁿ`: the coordinate `(j, a)` goes to `2j + a`. -/
-private def realIdx (n : ℕ) : Fin n × Fin 2 ≃ Fin (2 * n) :=
-  finProdFinEquiv.trans (finCongr (Nat.mul_comm n 2))
-
-private theorem val_realIdx (p : Fin n × Fin 2) : (realIdx n p : ℕ) = p.2 + 2 * p.1 := by
-  simp [realIdx]
-
-private theorem realIdx_zero (j : Fin n) : realIdx n (j, 0) = ⟨2 * j, by omega⟩ :=
-  Fin.ext (by simp [val_realIdx])
-
-private theorem realIdx_one (j : Fin n) : realIdx n (j, 1) = ⟨2 * j + 1, by omega⟩ :=
-  Fin.ext (by simp [val_realIdx, add_comm])
-
 /-- The gap `|νⱼ - m|` between the weight `νⱼ = m.succAbove j` of the affine coordinate `j` at
 `[eₘ]` and the weight `m` of `[eₘ]`. -/
 private def gap (m : Fin (n + 1)) (j : Fin n) : ℝ := |((m.succAbove j : ℕ) : ℝ) - m|
@@ -144,13 +133,12 @@ private theorem sub_eq_sign_mul_gap (m : Fin (n + 1)) (j : Fin n) :
   unfold gap
   split_ifs with h
   · have : (m.succAbove j : ℕ) < m := by
-      rw [Fin.succAbove_of_castSucc_lt _ _ (by simpa [Fin.lt_def] using h)]
-      simpa using h
+      rw [Fin.succAbove_of_castSucc_lt _ _ (Fin.lt_def.2 h)]
+      exact h
     rw [abs_of_neg (sub_neg.2 (by exact_mod_cast this))]
     ring
   · have : (m : ℕ) < m.succAbove j := by
-      rw [Fin.succAbove_of_le_castSucc _ _ (by simpa [Fin.le_def] using h)]
-      simp only [Fin.val_succ]
+      rw [Fin.succAbove_of_le_castSucc _ _ (Fin.le_def.2 (not_lt.1 h)), Fin.val_succ]
       omega
     rw [abs_of_pos (sub_pos.2 (by exact_mod_cast this))]
     ring
@@ -158,8 +146,7 @@ private theorem sub_eq_sign_mul_gap (m : Fin (n + 1)) (j : Fin n) :
 private theorem gap_of_lt (m : Fin (n + 1)) {j : Fin n} (hj : (j : ℕ) < m) :
     gap m j = (m : ℕ) - (j : ℕ) := by
   have h := sub_eq_sign_mul_gap m j
-  rw [ite_eq_left hj, Fin.succAbove_of_castSucc_lt _ _ (by simpa [Fin.lt_def] using hj)] at h
-  simp only [Fin.val_castSucc] at h
+  rw [ite_eq_left hj, Fin.succAbove_of_castSucc_lt _ _ (Fin.lt_def.2 hj), Fin.val_castSucc] at h
   linarith
 
 /-- The basis `{eⱼ, i eⱼ}` of `ℂⁿ` over `ℝ`, in the interleaved order, with the vectors of index
@@ -167,8 +154,8 @@ private theorem gap_of_lt (m : Fin (n + 1)) {j : Fin n} (hj : (j : ℕ) < m) :
 private def realBasis (m : Fin (n + 1)) :
     Module.Basis (Fin (2 * n)) ℝ (EuclideanSpace ℂ (Fin n)) :=
   ((Complex.basisOneI.smulTower (EuclideanSpace.basisFun (Fin n) ℂ).toBasis).reindex
-    ((Equiv.prodComm _ _).trans (realIdx n))).unitsSMul
-      fun r ↦ (Units.mk0 √(gap m ((realIdx n).symm r).1)
+    ((Equiv.prodComm _ _).trans (complexRealIndexEquiv n))).unitsSMul
+      fun r ↦ (Units.mk0 √(gap m ((complexRealIndexEquiv n).symm r).1)
         (Real.sqrt_ne_zero'.2 (gap_pos _ _)))⁻¹
 
 /-- The scaled real coordinates `u ↦ (√|νⱼ - m| Re uⱼ, √|νⱼ - m| Im uⱼ)ⱼ` of `ℂⁿ`. -/
@@ -179,12 +166,13 @@ private def realCoords (m : Fin (n + 1)) :
 
 private theorem realCoords_apply (m : Fin (n + 1)) (u : EuclideanSpace ℂ (Fin n)) (j : Fin n)
     (a : Fin 2) :
-    realCoords m u (realIdx n (j, a)) = √(gap m j) * Complex.basisOneI.repr (u j) a := by
+    realCoords m u (complexRealIndexEquiv n (j, a)) =
+      √(gap m j) * Complex.basisOneI.repr (u j) a := by
   simp [realCoords, realBasis, Module.Basis.repr_unitsSMul, Module.Basis.smulTower_repr]
 
 /-- The two real coordinates of index `j` have squares summing to `|νⱼ - m| * ‖uⱼ‖ ^ 2`. -/
 private theorem sum_realCoords_sq (m : Fin (n + 1)) (u : EuclideanSpace ℂ (Fin n)) (j : Fin n) :
-    ∑ a : Fin 2, realCoords m u (realIdx n (j, a)) ^ 2 = gap m j * ‖u j‖ ^ 2 := by
+    ∑ a : Fin 2, realCoords m u (complexRealIndexEquiv n (j, a)) ^ 2 = gap m j * ‖u j‖ ^ 2 := by
   rw [Complex.sq_norm, Complex.normSq_apply]
   simp only [Fin.sum_univ_two, realCoords_apply, Complex.coe_basisOneI_repr, Matrix.cons_val_zero,
     Matrix.cons_val_one, mul_pow, Real.sq_sqrt (gap_nonneg m j)]
@@ -195,26 +183,26 @@ private theorem sum_realCoords_sq (m : Fin (n + 1)) (u : EuclideanSpace ℂ (Fin
 private theorem sum_sign_mul_realCoords_sq (m : Fin (n + 1)) (u : EuclideanSpace ℂ (Fin n)) :
     ∑ r : Fin (2 * n), (if r.val < 2 * m then -1 else 1) * realCoords m u r ^ 2 =
       ∑ j, (((m.succAbove j : ℕ) : ℝ) - m) * ‖u j‖ ^ 2 := by
-  rw [← (realIdx n).sum_comp, Fintype.sum_prod_type]
+  rw [← (complexRealIndexEquiv n).sum_comp, Fintype.sum_prod_type]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
-  have hiff (a : Fin 2) : (realIdx n (j, a) : ℕ) < 2 * m ↔ (j : ℕ) < m := by
-    rw [val_realIdx]
-    dsimp only
+  have hiff (a : Fin 2) : (complexRealIndexEquiv n (j, a) : ℕ) < 2 * m ↔ (j : ℕ) < m := by
+    rw [complexRealIndexEquiv_apply_val]
     omega
   simp only [hiff]
   rw [← Finset.mul_sum, sum_realCoords_sq, sub_eq_sign_mul_gap, mul_assoc]
 
 private theorem norm_sq_realCoords (m : Fin (n + 1)) (u : EuclideanSpace ℂ (Fin n)) :
     ‖realCoords m u‖ ^ 2 = ∑ j, gap m j * ‖u j‖ ^ 2 := by
-  rw [EuclideanSpace.real_norm_sq_eq, ← (realIdx n).sum_comp, Fintype.sum_prod_type]
+  rw [EuclideanSpace.real_norm_sq_eq, ← (complexRealIndexEquiv n).sum_comp, Fintype.sum_prod_type]
   exact Finset.sum_congr rfl fun j _ ↦ sum_realCoords_sq m u j
 
 private theorem realCoords_symm_apply (m : Fin (n + 1)) (y : EuclideanSpace ℝ (Fin (2 * n))) :
     (realCoords m).symm y = WithLp.toLp 2 fun j ↦
-      ((y (realIdx n (j, 0)) + y (realIdx n (j, 1)) * Complex.I) / √(gap m j) : ℂ) := by
+      ((y (complexRealIndexEquiv n (j, 0)) + y (complexRealIndexEquiv n (j, 1)) * Complex.I) /
+        √(gap m j) : ℂ) := by
   rw [ContinuousLinearEquiv.symm_apply_eq]
   ext r
-  obtain ⟨⟨j, a⟩, rfl⟩ := (realIdx n).surjective r
+  obtain ⟨⟨j, a⟩, rfl⟩ := (complexRealIndexEquiv n).surjective r
   have hg : √(gap m j) ≠ 0 := Real.sqrt_ne_zero'.2 (gap_pos _ _)
   rw [realCoords_apply]
   fin_cases a <;> simp [Complex.coe_basisOneI_repr, Complex.div_ofReal_re, Complex.div_ofReal_im,
@@ -222,7 +210,8 @@ private theorem realCoords_symm_apply (m : Fin (n + 1)) (y : EuclideanSpace ℝ 
 
 private theorem norm_sq_realCoords_symm (m : Fin (n + 1)) (y : EuclideanSpace ℝ (Fin (2 * n))) :
     ‖(realCoords m).symm y‖ ^ 2 =
-      ∑ j, (y (realIdx n (j, 0)) ^ 2 + y (realIdx n (j, 1)) ^ 2) / gap m j := by
+      ∑ j, (y (complexRealIndexEquiv n (j, 0)) ^ 2 + y (complexRealIndexEquiv n (j, 1)) ^ 2) /
+        gap m j := by
   rw [realCoords_symm_apply, EuclideanSpace.norm_sq_eq]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   rw [PiLp.toLp_apply, norm_div, Complex.norm_real, Real.norm_of_nonneg (Real.sqrt_nonneg _),
@@ -266,13 +255,15 @@ private theorem coordChart_target (m : Fin (n + 1)) :
 
 private theorem coe_coordChart (m : Fin (n + 1)) :
     ⇑(coordChart m) = realCoords m ∘ OpenPartialHomeomorph.univUnitBall ∘
-      (EuclideanSpace.equiv (Fin n) ℂ).symm :=
-  (rfl)
+      (EuclideanSpace.equiv (Fin n) ℂ).symm := by
+  ext z : 1
+  simp [coordChart]
 
 private theorem coe_coordChart_symm (m : Fin (n + 1)) :
     ⇑(coordChart m).symm = EuclideanSpace.equiv (Fin n) ℂ ∘
-      OpenPartialHomeomorph.univUnitBall.symm ∘ (realCoords m).symm :=
-  (rfl)
+      OpenPartialHomeomorph.univUnitBall.symm ∘ (realCoords m).symm := by
+  ext y : 1
+  simp [coordChart]
 
 private theorem contDiff_coordChart (m : Fin (n + 1)) : ContDiff ℝ ∞ (coordChart m) := by
   rw [coe_coordChart]
@@ -339,6 +330,20 @@ theorem projectiveMomentCellChart_symm_zero (m : Fin (n + 1)) :
     projectiveMomentCellChart_symm_apply_coordChart, coordChart_symm_apply, map_zero, smul_zero,
     WithLp.ofLp_zero, affineChart_symm_zero]
 
+/-- The real coordinates of the Morse chart at `[eₘ]`, in the affine coordinates `z` at `[eₘ]`:
+the coordinate `(j, a)` is `√|νⱼ - m|` times the `a`-th real coordinate of `zⱼ`, divided by
+`√(1 + ‖z‖²)`. -/
+private theorem projectiveMomentCellChart_apply_complexRealIndexEquiv (m : Fin (n + 1))
+    (x : ℙ ℂ (Fin (n + 1) → ℂ)) (j : Fin n) (a : Fin 2) :
+    projectiveMomentCellChart m x (complexRealIndexEquiv n (j, a)) =
+      √|((m.succAbove j : ℕ) : ℝ) - m| * Complex.basisOneI.repr (affineChart m x j) a /
+        √(1 + ∑ k, ‖affineChart m x k‖ ^ 2) := by
+  rw [projectiveMomentCellChart_apply_coordChart, coordChart_apply, realCoords_apply,
+    PiLp.smul_apply, PiLp.toLp_apply, map_smul, Finsupp.smul_apply, smul_eq_mul,
+    EuclideanSpace.norm_sq_eq]
+  simp only [gap]
+  ring
+
 /-- The even real coordinates of the Morse chart at `[eₘ]`: in the affine coordinates `z` at `[eₘ]`,
 `y₂ⱼ = √|νⱼ - m| Re zⱼ / √(1 + ‖z‖²)`. -/
 theorem projectiveMomentCellChart_apply_two_mul (m : Fin (n + 1)) (x : ℙ ℂ (Fin (n + 1) → ℂ))
@@ -346,11 +351,8 @@ theorem projectiveMomentCellChart_apply_two_mul (m : Fin (n + 1)) (x : ℙ ℂ (
     projectiveMomentCellChart m x ⟨2 * j, by omega⟩ =
       √|((m.succAbove j : ℕ) : ℝ) - m| * (affineChart m x j).re /
         √(1 + ∑ k, ‖affineChart m x k‖ ^ 2) := by
-  have hS : √(1 + ∑ k, ‖affineChart m x k‖ ^ 2) ≠ 0 := by positivity
-  rw [projectiveMomentCellChart_apply_coordChart, coordChart_apply, ← realIdx_zero,
-    realCoords_apply]
-  simp [Complex.coe_basisOneI_repr, EuclideanSpace.norm_sq_eq, gap]
-  field_simp
+  rw [← complexRealIndexEquiv_apply_zero, projectiveMomentCellChart_apply_complexRealIndexEquiv,
+    Complex.coe_basisOneI_repr, Matrix.cons_val_zero]
 
 /-- The odd real coordinates of the Morse chart at `[eₘ]`: in the affine coordinates `z` at `[eₘ]`,
 `y₂ⱼ₊₁ = √|νⱼ - m| Im zⱼ / √(1 + ‖z‖²)`. -/
@@ -359,11 +361,8 @@ theorem projectiveMomentCellChart_apply_two_mul_add_one (m : Fin (n + 1))
     projectiveMomentCellChart m x ⟨2 * j + 1, by omega⟩ =
       √|((m.succAbove j : ℕ) : ℝ) - m| * (affineChart m x j).im /
         √(1 + ∑ k, ‖affineChart m x k‖ ^ 2) := by
-  have hS : √(1 + ∑ k, ‖affineChart m x k‖ ^ 2) ≠ 0 := by positivity
-  rw [projectiveMomentCellChart_apply_coordChart, coordChart_apply, ← realIdx_one,
-    realCoords_apply]
-  simp [Complex.coe_basisOneI_repr, EuclideanSpace.norm_sq_eq, gap]
-  field_simp
+  rw [← complexRealIndexEquiv_apply_one, projectiveMomentCellChart_apply_complexRealIndexEquiv,
+    Complex.coe_basisOneI_repr, Matrix.cons_val_one, Matrix.cons_val_zero]
 
 /-- The inverse of the Morse chart at `[eₘ]`: it sends `y` to the point with affine coordinates
 `(√(1 - ‖u‖²))⁻¹ • u` at `[eₘ]`, where `uⱼ = (y₂ⱼ + y₂ⱼ₊₁ i) / √|νⱼ - m|`, so that
@@ -378,7 +377,8 @@ theorem projectiveMomentCellChart_symm_apply (m : Fin (n + 1))
   rw [← PartialDiffeomorph.coe_toOpenPartialHomeomorph_symm,
     projectiveMomentCellChart_symm_apply_coordChart, coordChart_symm_apply,
     norm_sq_realCoords_symm, realCoords_symm_apply]
-  simp only [realIdx_zero, realIdx_one, gap, WithLp.ofLp_smul]
+  simp only [complexRealIndexEquiv_apply_zero, complexRealIndexEquiv_apply_one, gap,
+    WithLp.ofLp_smul]
 
 /-- The target of the Morse chart at `[eₘ]` is the open ellipsoid
 `{y | ∑ⱼ (y₂ⱼ² + y₂ⱼ₊₁²) / |νⱼ - m| < 1}`. -/
@@ -392,7 +392,7 @@ theorem projectiveMomentCellChart_target (m : Fin (n + 1)) :
     OpenPartialHomeomorph.coe_toPartialEquiv_symm, mem_inter_iff, mem_preimage]
   rw [coordChart_target, mem_preimage, mem_ball_zero_iff, ← sq_lt_one_iff₀ (norm_nonneg _),
     norm_sq_realCoords_symm]
-  simp [realIdx_zero, realIdx_one, gap]
+  simp [complexRealIndexEquiv_apply_zero, complexRealIndexEquiv_apply_one, gap]
 
 /-- The target of the Morse chart at `[eₘ]` contains every closed ball of radius less than `1`. -/
 theorem closedBall_subset_projectiveMomentCellChart_target (m : Fin (n + 1)) {r : ℝ}
@@ -478,13 +478,14 @@ private theorem norm_sq_le_sum_mul_norm_sq {m : ℕ} (v : EuclideanSpace ℂ (Fi
 theorem sum_mul_norm_sq_projectiveMomentCellScaling {ε : ℝ} (hε : 0 ≤ ε) (m : ℕ)
     (w : EuclideanSpace ℝ (Fin (2 * m))) :
     ∑ j : Fin m, ((m : ℝ) - j) * ‖projectiveMomentCellScaling ε m w j‖ ^ 2 = ε * ‖w‖ ^ 2 := by
-  rw [EuclideanSpace.real_norm_sq_eq, ← (realIdx m).sum_comp, Fintype.sum_prod_type,
+  rw [EuclideanSpace.real_norm_sq_eq, ← (complexRealIndexEquiv m).sum_comp, Fintype.sum_prod_type,
     Finset.mul_sum]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   have hpos : (0 : ℝ) < m - j := natCast_sub_natCast_pos j.isLt
   rw [projectiveMomentCellScaling_apply, norm_mul, Complex.norm_real,
     Real.norm_of_nonneg (Real.sqrt_nonneg _), mul_pow, Real.sq_sqrt (div_nonneg hε hpos.le),
-    Complex.sq_norm, Complex.normSq_add_mul_I, Fin.sum_univ_two, realIdx_zero, realIdx_one]
+    Complex.sq_norm, Complex.normSq_add_mul_I, Fin.sum_univ_two, complexRealIndexEquiv_apply_zero,
+    complexRealIndexEquiv_apply_one]
   field_simp
 
 /-- For `ε < 1`, the scaling carries the closed unit disc into the open unit disc of `ℂᵐ`. -/
@@ -524,15 +525,17 @@ theorem projectiveMomentCellScaling_image_closedBall {ε : ℝ} (hε : 0 ≤ ε)
       (le_antisymm ((norm_sq_le_sum_mul_norm_sq v).trans hv) (sq_nonneg _))
   -- The preimage: undo the scalings coordinatewise, reading `vⱼ` as its real and imaginary parts.
   let w : EuclideanSpace ℝ (Fin (2 * m)) := WithLp.toLp 2 fun r ↦
-    √((m - ((realIdx m).symm r).1) / ε) *
-      Complex.basisOneI.repr (v ((realIdx m).symm r).1) ((realIdx m).symm r).2
+    √((m - ((complexRealIndexEquiv m).symm r).1) / ε) *
+      Complex.basisOneI.repr (v ((complexRealIndexEquiv m).symm r).1)
+        ((complexRealIndexEquiv m).symm r).2
   have hw : projectiveMomentCellScaling ε m w = v := by
     ext j
     have hpos : (0 : ℝ) < m - j := natCast_sub_natCast_pos j.isLt
     have hsq : √(ε / (m - j)) * √((m - j) / ε) = 1 := by
       rw [← Real.sqrt_mul (div_nonneg hε hpos.le),
         show ε / ((m : ℝ) - j) * (((m : ℝ) - j) / ε) = 1 by field_simp, Real.sqrt_one]
-    rw [projectiveMomentCellScaling_apply, ← realIdx_zero, ← realIdx_one]
+    rw [projectiveMomentCellScaling_apply, ← complexRealIndexEquiv_apply_zero,
+      ← complexRealIndexEquiv_apply_one]
     apply Complex.ext <;>
       simp [w, Complex.coe_basisOneI_repr, ← mul_assoc, hsq, -Real.sqrt_div, -Real.sqrt_div']
   refine ⟨w, ?_, hw⟩
@@ -551,19 +554,18 @@ private theorem realCoords_symm_smul_piLpExtendByZero (m : Fin (n + 1)) (ε : �
         (projectiveMomentCellScaling ε m w) := by
   rw [ContinuousLinearEquiv.symm_apply_eq]
   ext r
-  obtain ⟨⟨j, a⟩, rfl⟩ := (realIdx n).surjective r
+  obtain ⟨⟨j, a⟩, rfl⟩ := (complexRealIndexEquiv n).surjective r
   rw [realCoords_apply, PiLp.smul_apply, LinearIsometry.piLpExtendByZero_castLEEmb_apply,
-    LinearIsometry.piLpExtendByZero_castLEEmb_apply, val_realIdx]
-  dsimp only
+    LinearIsometry.piLpExtendByZero_castLEEmb_apply, complexRealIndexEquiv_apply_val]
   by_cases hj : (j : ℕ) < m
-  · have hja : (a : ℕ) + 2 * j < 2 * m := by omega
+  · have hja : 2 * (j : ℕ) + a < 2 * m := by omega
     rw [dite_eq_left hj, dite_eq_left hja, gap_of_lt m hj]
     have hpos : (0 : ℝ) < (m : ℕ) - (j : ℕ) := natCast_sub_natCast_pos hj
     have hsq : √(((m : ℕ) : ℝ) - (j : ℕ)) * √(ε / (((m : ℕ) : ℝ) - (j : ℕ))) = √ε := by
       rw [← Real.sqrt_mul hpos.le, mul_div_cancel₀ _ hpos.ne']
     simp only [projectiveMomentCellScaling_apply, Complex.coe_basisOneI_repr]
     fin_cases a <;> simp [← mul_assoc, hsq, add_comm, -Real.sqrt_div, -Real.sqrt_div']
-  · have hja : ¬ (a : ℕ) + 2 * j < 2 * m := by omega
+  · have hja : ¬ 2 * (j : ℕ) + a < 2 * m := by omega
     rw [dite_eq_right hj, dite_eq_right hja]
     simp
 
@@ -608,10 +610,10 @@ theorem morseCellMap_projectiveMomentCellChart (m : Fin (n + 1)) {ε : ℝ} (hε
   · have key : ComplexProjectiveSpace.hemispherePoint n v (m.succAbove j) = u j := by
       rw [LinearIsometry.piLpExtendByZero_castLEEmb_apply]
       by_cases hj : (j : ℕ) < m
-      · rw [dite_eq_left hj, Fin.succAbove_of_castSucc_lt _ _ (by simpa [Fin.lt_def] using hj),
+      · rw [dite_eq_left hj, Fin.succAbove_of_castSucc_lt _ _ (Fin.lt_def.2 hj),
           ComplexProjectiveSpace.hemispherePoint_apply_of_lt _ (by simpa using hj)]
         simp
-      · rw [dite_eq_right hj, Fin.succAbove_of_le_castSucc _ _ (by simpa [Fin.le_def] using hj),
+      · rw [dite_eq_right hj, Fin.succAbove_of_le_castSucc _ _ (Fin.le_def.2 (not_lt.1 hj)),
           ComplexProjectiveSpace.hemispherePoint_apply_of_gt _ (by simp; omega)]
     rw [Fin.insertNth_apply_succAbove, Pi.smul_apply, WithLp.ofLp_smul, Pi.smul_apply, key,
       Complex.coe_smul]
@@ -622,9 +624,10 @@ the characteristic map `TauCeti.ComplexProjectiveSpace.cellMap m`, read in
 `ℙ ℂ (Fin (n + 1) → ℂ)`, precomposed with the radial homeomorphism
 `(TauCeti.complexEuclideanRealCoords _).unitBallHomeomorph` from the Euclidean disc of `ℂᵐ` onto
 the sup-norm ball and with `TauCeti.projectiveMomentCellScaling ε m`
-(`TauCeti.projectiveMomentCell_eq_image`). So it is the piece of the cell over the ellipsoid
-`{v | ∑ⱼ (m - j) ‖vⱼ‖² ≤ ε}` in the Euclidean coordinates of `ℂᵐ`, that is, over the radial image of
-that ellipsoid in the coordinates of `cellMap m`. For `0 < ε < 1` it is the image of the Morse
+(`TauCeti.projectiveMomentCell_eq_image`). So for `0 ≤ ε` it is the piece of the cell over the
+ellipsoid `{v | ∑ⱼ (m - j) ‖vⱼ‖² ≤ ε}` in the Euclidean coordinates of `ℂᵐ`, that is, over the
+radial image of that ellipsoid in the coordinates of `cellMap m`. For `ε < 0` the scaling is zero
+and it is the single point `[eₘ]`. For `0 < ε < 1` it is the image of the Morse
 characteristic map of `TauCeti.projectiveMomentCellChart m`
 (`TauCeti.morseCellMap_projectiveMomentCellChart`). -/
 def projectiveMomentCell (ε : ℝ) (m : Fin (n + 1)) : Set (ℙ ℂ (Fin (n + 1) → ℂ)) :=
@@ -669,9 +672,9 @@ deformation retracts onto its intersection with the lower sublevel `{f ≤ m - �
 `TauCeti.projectiveMomentCell ε m`, the image of the unit disc under the characteristic map
 `TauCeti.ComplexProjectiveSpace.cellMap m` of the standard `2m`-cell precomposed with the radial
 homeomorphism `(TauCeti.complexEuclideanRealCoords _).unitBallHomeomorph` and with
-`TauCeti.projectiveMomentCellScaling ε m`, which is the piece of the cell over an ellipsoid in the
-Euclidean coordinates of `ℂᵐ`: there
-is a retraction `r` onto it and a homotopy from the retraction to the identity which fixes it
+`TauCeti.projectiveMomentCellScaling ε m`. For `0 ≤ ε` this is the piece of the cell over an
+ellipsoid in the Euclidean coordinates of `ℂᵐ`, and for `ε < 0` it is the single point `[eₘ]`.
+There is a retraction `r` onto it and a homotopy from the retraction to the identity which fixes it
 pointwise. For `0 < ε` this image is the cell of the Morse chart
 `TauCeti.projectiveMomentCellChart m`, and the retraction is Milnor's
 (`TauCeti.exists_sublevel_union_cells_deformation`); for `ε ≤ 0` the sublevel `{f ≤ m + ε}` lies
