@@ -304,6 +304,12 @@ theorem hasMFDerivAt_curveVelocity (hγ : MDifferentiableAt 𝓘(𝕜, 𝕜) I �
     HasMFDerivAt 𝓘(𝕜, 𝕜) I γ t ((1 : 𝕜 →L[𝕜] 𝕜).smulRight (curveVelocity I γ t)) :=
   hasMFDerivWithinAt_univ.mp (hasMFDerivWithinAt_curveVelocityWithin hγ.mdifferentiableWithinAt)
 
+/-- The derivative along a differentiable curve is the differential on its velocity. -/
+theorem deriv_comp_curve {g : M → F} (hg : MDifferentiableAt I 𝓘(𝕜, F) g (γ t))
+    (hγ : MDifferentiableAt 𝓘(𝕜, 𝕜) I γ t) :
+    deriv (g ∘ γ) t = mvfderiv I g (γ t) (curveVelocity I γ t) :=
+  (hasDerivAt_comp_curve hg (hasMFDerivAt_curveVelocity hγ)).deriv
+
 /-- A velocity witnessed by a `HasMFDerivWithinAt` statement is *the* velocity, as soon as the
 derivative within the parameter set is unique. -/
 theorem curveVelocityWithin_eq_of_hasMFDerivWithinAt

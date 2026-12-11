@@ -29,6 +29,10 @@ its total kinetic energy.
   piecewise `C¹` curve on `[a, b]`.
 * `TauCeti.IsRiemannianManifold.holderOnWith_of_two_mul_energy_le`: a
   square-root modulus on the closed interval for curves continuous there and `C¹` in its interior.
+* `TauCeti.Manifold.energy_eq_of_norm_curveVelocity_eq_one`: a unit-speed curve has energy
+  equal to half the parameter interval length.
+* `TauCeti.IsRiemannianManifold.dist_le_of_norm_curveVelocity_eq_one`: its endpoint distance
+  is at most the parameter interval length.
 
 ## References
 
@@ -41,6 +45,25 @@ public section
 
 open Bundle Filter MeasureTheory Set
 open scoped Manifold
+
+namespace TauCeti.Manifold
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
+  [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+
+/-- A unit-speed curve has energy equal to half the parameter interval length. -/
+theorem energy_eq_of_norm_curveVelocity_eq_one {γ : ℝ → M} {a b : ℝ} (hab : a ≤ b)
+    (hspeed : ∀ t ∈ Icc a b, ‖curveVelocity I γ t‖ = 1) : energy I γ a b = (b - a) / 2 := by
+  have hnorm : EqOn (fun t ↦ ‖curveVelocity I γ t‖ ^ 2) (fun _ ↦ (1 : ℝ)) (uIcc a b) := by
+    rw [uIcc_of_le hab]
+    intro t ht
+    simp [hspeed t ht]
+  rw [energy_def, intervalIntegral.integral_congr hnorm]
+  simp [intervalIntegral.integral_const]
+
+end TauCeti.Manifold
 
 namespace TauCeti.IsRiemannianManifold
 
@@ -71,6 +94,18 @@ theorem dist_le_sqrt_two_mul_energy {γ : ℝ → M} {s : Set ℝ}
     (hγ : ContMDiffOn 𝓘(ℝ, ℝ) I 1 γ s) {a b : ℝ} (hab : a ≤ b) (hsub : Icc a b ⊆ s) :
     dist (γ a) (γ b) ≤ Real.sqrt (2 * (b - a) * Manifold.energy I γ a b) :=
   (edist_le_ofReal (Real.sqrt_nonneg _)).mp (edist_le_ofReal_sqrt_two_mul_energy hγ hab hsub)
+
+/-- The distance between the endpoints of a unit-speed `C¹` curve is at most the
+parameter interval length. -/
+theorem dist_le_of_norm_curveVelocity_eq_one {γ : ℝ → M} {s : Set ℝ}
+    (hγ : ContMDiffOn 𝓘(ℝ, ℝ) I 1 γ s) {a b : ℝ} (hab : a ≤ b) (hsub : Icc a b ⊆ s)
+    (hspeed : ∀ t ∈ Icc a b, ‖Manifold.curveVelocity I γ t‖ = 1) :
+    dist (γ a) (γ b) ≤ b - a := by
+  have hE : 2 * (b - a) * Manifold.energy I γ a b = (b - a) ^ 2 := by
+    rw [Manifold.energy_eq_of_norm_curveVelocity_eq_one hab hspeed]
+    ring
+  simpa only [hE, Real.sqrt_sq (sub_nonneg.mpr hab)] using
+    dist_le_sqrt_two_mul_energy hγ hab hsub
 
 end Metric
 
