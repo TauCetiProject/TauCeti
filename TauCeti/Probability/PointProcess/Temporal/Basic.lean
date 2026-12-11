@@ -33,7 +33,7 @@ up to `t`.
 
 * `TauCeti.TemporalPointMeasure.isTimeSimple_iff_isSimple_ground`: time-simplicity is simplicity
   of the ground point measure.
-* `TauCeti.measurable_pastRestrict`, `TauCeti.pastRestrict_mono`, `TauCeti.pastRestrict_zero`:
+* `TauCeti.measurable_pastRestrict`, `TauCeti.pastRestrict_monotone`, `TauCeti.pastRestrict_zero`:
   the past is measurable and nondecreasing in time, and the past at time `0` is the zero measure.
 * `TauCeti.isInternalHistory_iff_eq`: a filtration is an internal history exactly when it is
   `internalHistory E`.
@@ -98,6 +98,13 @@ theorem toMarkedPointMeasure_mk (ξ : MarkedPointMeasure ℝ≥0 E)
     (h : (ξ : Measure (ℝ≥0 × E)) ({0} ×ˢ univ) = 0) : (mk ξ h).toMarkedPointMeasure = ξ :=
   (rfl)
 
+/-- Rebuilding a temporal point measure from its marked point measure gives the original. -/
+@[simp]
+theorem mk_toMarkedPointMeasure (N : TemporalPointMeasure E) :
+    mk N.toMarkedPointMeasure
+      (by simpa only [toMeasure_toMarkedPointMeasure] using N.measure_zero_prod_univ) = N :=
+  (rfl)
+
 @[simp]
 theorem toMeasure_mk (ξ : MarkedPointMeasure ℝ≥0 E)
     (h : (ξ : Measure (ℝ≥0 × E)) ({0} ×ˢ univ) = 0) :
@@ -122,6 +129,11 @@ theorem ext {N N' : TemporalPointMeasure E} (h : (N : Measure (ℝ≥0 × E)) = 
 /-- Temporal point measures carry the subtype σ-algebra of marked point measures, which is
 inherited from measure evaluation. -/
 instance : MeasurableSpace (TemporalPointMeasure E) := Subtype.instMeasurableSpace
+
+/-- Forgetting the no-event-at-zero condition is measurable. -/
+@[fun_prop]
+theorem measurable_toMarkedPointMeasure : Measurable (toMarkedPointMeasure (E := E)) :=
+  measurable_subtypeVal
 
 /-- The σ-algebra of temporal point measures is induced by the coercion to measures. -/
 theorem measurableSpace_eq_comap :
@@ -161,6 +173,15 @@ theorem isTimeSimple_iff_isSimple_ground {N : TemporalPointMeasure E} :
 
 end TemporalPointMeasure
 
+/-- A measurable family of marked point measures with no mass at time `0` is a measurable
+family of temporal point measures. -/
+@[fun_prop]
+theorem _root_.Measurable.temporalPointMeasureMk {Ω : Type*} [MeasurableSpace Ω]
+    {ξ : Ω → MarkedPointMeasure ℝ≥0 E} (hξ : Measurable ξ)
+    (h : ∀ ω, (ξ ω : Measure (ℝ≥0 × E)) ({0} ×ˢ univ) = 0) :
+    Measurable fun ω ↦ TemporalPointMeasure.mk (ξ ω) (h ω) :=
+  hξ.subtype_mk
+
 /-! ### The past of a temporal point measure -/
 
 /-- The **past** of a temporal point measure `ω` up to time `t`: its restriction to
@@ -183,7 +204,7 @@ theorem measurable_pastRestrict (t : ℝ≥0) : Measurable (pastRestrict (E := E
     TemporalPointMeasure.measurable_toMeasure
 
 /-- The past grows with time. -/
-theorem pastRestrict_mono (ω : TemporalPointMeasure E) :
+theorem pastRestrict_monotone (ω : TemporalPointMeasure E) :
     Monotone fun t ↦ pastRestrict t ω :=
   fun _ _ hst ↦ Measure.restrict_mono (prod_mono (Iic_subset_Iic.2 hst) subset_rfl) le_rfl
 
