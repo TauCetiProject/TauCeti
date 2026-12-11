@@ -112,7 +112,8 @@ The same argument is quantitative. The abstract theorem bounds `(λ/2) ‖u(t)�
 `A(t₀) u₀ u₀ ≤ (Λ + λ/2) ‖u₀‖²_{H¹}` plus the squared `L²` norm of the forcing. The lower-order
 part of the forcing has norm at most `(|β| + |γ| + λ/2) ‖u‖_{H¹}`, and `∫ ‖u‖²_{H¹}` is bounded
 by the energy estimate `TauCeti.HasWeakLineDerivOn.norm_sq_add_mul_integral_le_of_gelfandDual`
-for the full operator. This gives the estimate of Evans, §7.1.3, Theorem 5,
+for the full operator (`TauCeti.PDE.integral_norm_sq_le_of_ae_add_energyFormH1_eq`). This gives
+the estimate of Evans, §7.1.3, Theorem 5,
 `ess sup ‖u(t)‖²_{H¹₀} + ‖∂ₜu‖²_{L²(L²)} ≤ C (‖u₀‖²_{H¹₀} + ‖F‖²_{L²(L²)})`, with an explicit
 constant depending only on `λ, Λ, β, γ, L` and `t₁ - t₀`.
 
@@ -136,6 +137,9 @@ constant depending only on `λ, Λ, β, γ, L` and `t₁ - t₀`.
 * `exists_hasWeakLineDerivOn_valueL_and_ae_mul_norm_sq_add_integral_le_of_isSymm_of_lipschitz` in
   the `TauCeti.PDE` namespace: the time-regularity estimate, bounding `(λ/2) ‖u(t)‖²_{H¹}` plus
   `∫ ‖∂ₜu‖²_{L²}` by `‖u₀‖²_{H¹}` and `∫ ‖F‖²_{L²}` with an explicit constant.
+* `TauCeti.PDE.integral_norm_sq_le_of_ae_add_energyFormH1_eq`: the energy estimate
+  `∫ ‖u‖²_{H¹} ≤ (λ/2)⁻¹ e^{2κ (t₁ - t₀)} (‖u₀‖²_{H¹} + (λ/2)⁻¹ ∫ ‖F‖²_{L²})` for a weak
+  solution with forcing `F ∈ L²(t₀, t₁; L²(Ω))`, where `κ = λ/2 + |γ| + β²/(2λ)`.
 * `TauCeti.PDE.norm_sq_add_two_mul_integral_energyFormH1_eq_of_hasWeakLineDerivOn_gelfandDual`:
   the energy identity `‖u(t)‖² + 2 ∫ₛᵗ a_r(u, u) = ‖u(s)‖² + 2 ∫ₛᵗ f(u)` for weak solutions, and
   its unforced case
@@ -838,7 +842,7 @@ private theorem energyFormH1_add_inner_le [DecidableEq ι] {a : EuclideanSpace �
 `∂ₜu + L(t) u = F`, `u(t₀) = u₀`, with forcing `F ∈ L²(t₀, t₁; L²(Ω))`:
 `∫ ‖u‖²_{H¹} ≤ (λ/2)⁻¹ e^{2κ (t₁ - t₀)} (‖u₀‖²_{H¹} + (λ/2)⁻¹ ∫ ‖F‖²_{L²})`, where
 `κ = λ/2 + |γ| + β²/(2λ)` is the shift in Gårding's inequality. -/
-private theorem integral_norm_sq_le_of_ae_add_energyFormH1_eq [DecidableEq ι] (ht : t₀ ≤ t₁)
+theorem integral_norm_sq_le_of_ae_add_energyFormH1_eq [DecidableEq ι] (ht : t₀ ≤ t₁)
     (ha : ∀ t ∈ Icc t₀ t₁, AEStronglyMeasurable (a t) (mu.restrict Omega))
     (hell : ∀ t ∈ Icc t₀ t₁, UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) (a t) lam Lam)
     (hb : AEStronglyMeasurable (Function.uncurry b)
