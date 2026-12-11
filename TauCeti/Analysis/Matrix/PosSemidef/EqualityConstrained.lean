@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.Matrix.Order
 public import Mathlib.Order.Filter.Extr
-import Mathlib.Algebra.QuadraticDiscriminant
+import TauCeti.Analysis.Matrix.EqualityConstrained
 import TauCeti.LinearAlgebra.Matrix.Range
 
 /-!
@@ -60,40 +60,20 @@ theorem isMinOn_dotProduct_mulVec_sub_iff (hK : K.PosSemidef) (F : Matrix ι κ 
     IsMinOn (fun v ↦ v ⬝ᵥ K *ᵥ v - 2 * (v ⬝ᵥ k)) {v | Fᵀ *ᵥ v = f₀} w ↔
       ∃ μ, K *ᵥ w + F *ᵥ μ = k := by
   have hKt : Kᵀ = K := hK.isHermitian.isSymm.eq
-  -- the increment of the quadratic along a direction `d`
-  have hexp (d : ι → ℝ) : (w + d) ⬝ᵥ K *ᵥ (w + d) - 2 * ((w + d) ⬝ᵥ k) -
-      (w ⬝ᵥ K *ᵥ w - 2 * (w ⬝ᵥ k)) = d ⬝ᵥ K *ᵥ d - 2 * (d ⬝ᵥ (k - K *ᵥ w)) := by
-    have hsym : w ⬝ᵥ K *ᵥ d = d ⬝ᵥ K *ᵥ w := by rw [← dotProduct_transpose_mulVec, hKt]
-    simp only [mulVec_add, add_dotProduct, dotProduct_add, dotProduct_sub, hsym]
-    ring
-  rw [isMinOn_iff]
+  -- for symmetric `K` the first order condition along `d` reads `d ⬝ᵥ (k - K *ᵥ w) = 0`
+  have hfoc (d : ι → ℝ) : d ⬝ᵥ (K + Kᵀ) *ᵥ w = 2 * (d ⬝ᵥ k) ↔ d ⬝ᵥ (k - K *ᵥ w) = 0 := by
+    rw [hKt, add_mulVec, dotProduct_add, dotProduct_sub]
+    constructor <;> intro h <;> linarith
+  rw [Matrix.isMinOn_dotProduct_mulVec_sub_iff K F k hw]
   constructor
-  · intro hmin
-    have horth (d : ι → ℝ) (hd : Fᵀ *ᵥ d = 0) : d ⬝ᵥ (k - K *ᵥ w) = 0 := by
-      -- the increment along `t • d` is a nonnegative quadratic polynomial in `t`
-      have hq (t : ℝ) : 0 ≤ d ⬝ᵥ K *ᵥ d * (t * t) + -2 * (d ⬝ᵥ (k - K *ᵥ w)) * t + 0 := by
-        have hle := hmin (w + t • d) (by
-          rw [Set.mem_ofPred_eq, mulVec_add, mulVec_smul, hd, smul_zero, add_zero, hw])
-        have ht := hexp (t • d)
-        simp only [mulVec_smul, smul_dotProduct, dotProduct_smul, smul_eq_mul] at ht
-        linarith
-      have hdisc := discrim_le_zero hq
-      rw [discrim, mul_zero, sub_zero] at hdisc
-      exact pow_eq_zero_iff two_ne_zero |>.1 (le_antisymm (by linarith) (sq_nonneg _))
+  · intro h
     obtain ⟨μ, hμ⟩ := (mem_range_mulVecLin_iff_forall_vecMul_eq_zero F _).2
-      fun d hd ↦ horth d (by rwa [mulVec_transpose])
+      fun d hd ↦ (hfoc d).1 (h d (by rwa [mulVec_transpose])).1
     rw [mulVecLin_apply] at hμ
     exact ⟨μ, by rw [hμ, add_sub_cancel]⟩
-  · rintro ⟨μ, hμ⟩ v hv
-    rw [Set.mem_ofPred_eq] at hv
-    have hd : Fᵀ *ᵥ (v - w) = 0 := by rw [mulVec_sub, hv, hw, sub_self]
-    have hr : (v - w) ⬝ᵥ (k - K *ᵥ w) = 0 := by
-      rw [← hμ, add_sub_cancel_left, ← dotProduct_transpose_mulVec, hd, dotProduct_zero]
-    have h := hexp (v - w)
-    rw [add_sub_cancel, hr] at h
-    have hnn : 0 ≤ (v - w) ⬝ᵥ K *ᵥ (v - w) := by
-      simpa only [star_trivial] using hK.dotProduct_mulVec_nonneg (v - w)
-    linarith
+  · rintro ⟨μ, hμ⟩ d hd
+    refine ⟨(hfoc d).2 ?_, by simpa only [star_trivial] using hK.dotProduct_mulVec_nonneg d⟩
+    rw [← hμ, add_sub_cancel_left, ← dotProduct_transpose_mulVec, hd, dotProduct_zero]
 
 /-- The kernel of a symmetric bordered matrix with positive semidefinite leading block
 consists of vectors whose components are annihilated separately by `K`, `F` and `Fᵀ`. -/
