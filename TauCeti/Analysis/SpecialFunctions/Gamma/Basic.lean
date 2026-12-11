@@ -59,6 +59,8 @@ These bounds control the growth of hypergeometric coefficients.
 ## Main results
 
 * `Complex.analyticAt_Gamma` — Gamma is analytic away from the nonpositive integers.
+* `Real.analyticAt_Gamma` — the real Gamma function is real-analytic away from the nonpositive
+  integers.
 * `Real.measurable_Gamma` — `Real.Gamma` is measurable.
 * `Real.continuous_inv_Gamma` — `s ↦ (Real.Gamma s)⁻¹` is continuous.
 * `TauCeti.continuous_Gamma_sum_div_prod` — the finite Gamma quotient is jointly continuous on
@@ -898,3 +900,16 @@ theorem analyticAt_Gamma {s : ℂ} (hs : ∀ n : ℕ, s ≠ -(n : ℂ)) : Analyt
   simpa only [Pi.inv_def, inv_inv] using h
 
 end Complex
+
+namespace Real
+
+/-- The real Gamma function is real-analytic away from the nonpositive integers: it is the real
+part of the complex Gamma function on the real line (`Complex.analyticAt_Gamma`). -/
+theorem analyticAt_Gamma {s : ℝ} (hs : ∀ n : ℕ, s ≠ -(n : ℝ)) : AnalyticAt ℝ Gamma s := by
+  have hC : AnalyticAt ℂ Complex.Gamma (s : ℂ) := Complex.analyticAt_Gamma fun n h ↦
+    hs n (by exact_mod_cast h)
+  have h : AnalyticAt ℝ (fun t : ℝ ↦ (Complex.Gamma t).re) s :=
+    (Complex.reCLM.analyticAt _).comp (hC.restrictScalars.comp (Complex.ofRealCLM.analyticAt s))
+  exact h.congr (Filter.Eventually.of_forall fun t ↦ by simp [Complex.Gamma_ofReal])
+
+end Real
