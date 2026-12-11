@@ -115,9 +115,9 @@ private theorem conj_fourier_mul_principalAction_boost (τ : ℂ) (e : Fin 2) (n
       AddCircle.fourier (-(n' - n)) θ *
         (conj (circleDenominator (boost t) (AddCircle.fourier 1 θ)) ^ (τ + (n - (e : ℕ) / 2)) *
           circleDenominator (boost t) (AddCircle.fourier 1 θ) ^ (τ - (n - (e : ℕ) / 2))) := by
-  have hre : 0 < (circleDenominator (boost t) (AddCircle.fourier 1 θ)).re := by
+  have hu : circleDenominator (boost t) (AddCircle.fourier 1 θ) ∈ slitPlane := by
     induction θ using QuotientAddGroup.induction_on with
-    | H x => rw [circleDenominator_boost_fourier]; exact re_boostFactor_pos t x
+    | H x => rw [circleDenominator_boost_fourier]; exact boostFactor_mem_slitPlane t x
   have hz : ‖(AddCircle.fourier 1 θ : ℂ)‖ = 1 := norm_fourier_apply 1 θ
   have hz0 : (AddCircle.fourier 1 θ : ℂ) ≠ 0 :=
     norm_ne_zero_iff.1 (by rw [hz]; exact one_ne_zero)
@@ -129,12 +129,10 @@ private theorem conj_fourier_mul_principalAction_boost (τ : ℂ) (e : Fin 2) (n
     congr 1
     simp only [circleDenominator_def, entryA_boost, entryB_boost, conj_ofReal, map_add, map_mul]
     linear_combination (-(Real.sinh (t / 2) : ℂ)) * hzc
-  rw [principalAction_def, fourier_apply_eq_coe_toCircle_zpow n, ← AddCircle.fourier_one,
-    fourier_circleAct, hdisk, mul_zpow, ← AddCircle.fourier_neg,
-    fourier_apply_eq_coe_toCircle_zpow (-n'), ← AddCircle.fourier_one,
-    fourier_apply_eq_coe_toCircle_zpow (-(n' - n)), ← AddCircle.fourier_one,
-    show -(n' - n) = -n' + n by ring, zpow_add₀ hz0, mul_comm (conj _ ^ _),
-    ← principalMultiplier_mul_zpow τ e (boost t) θ n (mem_slitPlane_iff.2 (.inl hre))]
+  rw [principalAction_def, fourier_apply_eq_fourier_one_zpow n, fourier_circleAct, hdisk,
+    mul_zpow, ← AddCircle.fourier_neg, fourier_apply_eq_fourier_one_zpow (-n'),
+    fourier_apply_eq_fourier_one_zpow (-(n' - n)), show -(n' - n) = -n' + n by ring,
+    zpow_add₀ hz0, mul_comm (conj _ ^ _), ← principalMultiplier_mul_zpow τ e (boost t) θ n hu]
   ring
 
 /-- **Boost matrix elements of the principal series.** With `m' = n' - e/2` and `m = n - e/2`,
@@ -178,21 +176,22 @@ theorem principalSeries_matrixElement_euler (τ : ℂ) (e : Fin 2) (n' n : ℤ) 
       Complex.exp (((n' : ℂ) - (e : ℂ) / 2) * α * Complex.I) * D (boost t) *
         Complex.exp (((n : ℂ) - (e : ℂ) / 2) * γ * Complex.I) := by
   intro D
-  have hinv : (rotation α)⁻¹ = rotation (-α) :=
-    inv_eq_of_mul_eq_one_right (by rw [← rotation_add, add_neg_cancel, rotation_zero])
   have hτ : -conj (-conj τ - 1) - 1 = τ := by
     simp only [map_sub, map_neg, conj_conj, map_one]
     ring
   have hleft := inner_principalSeries (-conj τ - 1) e (rotation α)⁻¹ (AddCircle.fourierLp 2 n')
     (principalSeries τ e (boost t) (principalSeries τ e (rotation γ) (AddCircle.fourierLp 2 n)))
-  rw [hτ, inv_inv, hinv, principalSeries_rotation, inner_smul_left] at hleft
+  rw [hτ, inv_inv, rotation_inv, principalSeries_rotation, inner_smul_left] at hleft
   simp only [D, matrixElement_def, AddCircle.coe_fourierBasis, euler_def, map_mul,
     ContinuousLinearMap.mul_def, ContinuousLinearMap.comp_apply]
   rw [← hleft, principalSeries_rotation, map_smul, inner_smul_right, ← exp_conj]
   simp only [map_mul, map_sub, map_div₀, conj_ofReal, conj_I, map_intCast, map_natCast,
     map_ofNat]
   push_cast
-  ring_nf
+  -- The conjugated left factor is `e^{i m' α}`; the rest is a reordering.
+  rw [show ((n' : ℂ) - ((e : ℕ) : ℂ) / 2) * -(α : ℂ) * -I = ((n' : ℂ) - ((e : ℕ) : ℂ) / 2) * α * I
+    by ring]
+  ring
 
 /-- **Principal-series matrix elements.** With `m' = n' - e/2` and `m = n - e/2`,
 `D_{m'm}(g(α, t, γ)) = e^{i(m'α + mγ)} 𝔓^τ_{m'm}(cosh t)`. -/

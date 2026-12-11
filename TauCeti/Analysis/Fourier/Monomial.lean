@@ -34,6 +34,8 @@ integrates term by term against an `L¹` function.
 * `TauCeti.norm_fourier_apply`: every Fourier monomial on `AddCircle T` has pointwise modulus `1`.
 * `TauCeti.fourier_pow`, `TauCeti.fourier_one_pow`: `fourier k ^ m = fourier (m * k)` and
   `fourier 1 ^ m = fourier m` in `C(AddCircle T, ℂ)`.
+* `TauCeti.fourier_apply_eq_fourier_one_zpow`: pointwise, `fourier n = (fourier 1) ^ n` for every
+  integer `n`.
 * `TauCeti.fourier_add_eq_mul`, `TauCeti.star_fourier`: `fourier (m + n) = fourier m * fourier n`
   and `(fourier n)⋆ = fourier (-n)` in `C(AddCircle T, ℂ)`.
 * `TauCeti.fourier_apply_add`, `TauCeti.fourier_apply_sub`: `fourier n` turns sums and differences
@@ -119,6 +121,13 @@ theorem fourier_one_pow_apply (m : ℕ) (x : AddCircle T) :
     AddCircle.fourier 1 x ^ m = AddCircle.fourier (m : ℤ) x := by
   simpa only [ContinuousMap.pow_apply] using
     congrArg (fun f : C(AddCircle T, ℂ) ↦ f x) (fourier_one_pow m)
+
+/-- Pointwise, `fourier n` is the `n`-th power of the fundamental Fourier monomial `fourier 1`,
+for every integer `n`. -/
+theorem fourier_apply_eq_fourier_one_zpow (n : ℤ) (x : AddCircle T) :
+    AddCircle.fourier n x = AddCircle.fourier 1 x ^ n := by
+  rw [AddCircle.fourier_apply, AddCircle.fourier_apply, one_zsmul, AddCircle.toCircle_zsmul,
+    Circle.coe_zpow]
 
 /-- A Fourier monomial turns a sum of points into a product:
 `fourier n (x + y) = fourier n x * fourier n y`. -/
