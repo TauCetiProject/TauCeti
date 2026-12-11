@@ -70,7 +70,7 @@ theorem faithfullyFlat_of_le_jacobson (I : Ideal R) (hI : I ≤ Ring.jacobson R)
     (((quotientPowEquiv I 1).symm : _ →ₐ[R] _).comp (Ideal.Quotient.mkₐ R (extended I ^ 1)))
 
 /-- When `I` lies in the Jacobson radical of `R`, every quotient `R ⧸ J` injects into the
-corresponding quotient of the henselization of `(R, I)`, by faithful flatness. -/
+corresponding quotient of the henselization of `(R, I)`. -/
 theorem reducedMap_injective_of_le_jacobson {I : Ideal R} (hI : I ≤ Ring.jacobson R)
     (J : Ideal R) :
     Function.Injective (reducedMap J (algebra I)) := by
@@ -83,8 +83,7 @@ theorem reducedMap_injective_of_le_jacobson {I : Ideal R} (hI : I ≤ Ring.jacob
 
 /-- The henselization of a local ring `R` at its maximal ideal does not change the order of any
 quotient: `R ⧸ J` and `Rʰ ⧸ J Rʰ` have the same cardinality, with the junk value `0` of `Nat.card`
-on both sides when they are infinite. A finite quotient is Artinian, so henselization preserves it,
-and an infinite one injects into the quotient of the henselization by faithful flatness. -/
+on both sides when they are infinite. -/
 theorem natCard_quotient_map [IsLocalRing R] (J : Ideal R) :
     Nat.card (algebra (IsLocalRing.maximalIdeal R) ⧸
       J.map (algebraMap R (algebra (IsLocalRing.maximalIdeal R)))) = Nat.card (R ⧸ J) := by
