@@ -23,6 +23,8 @@ about relative entropies of marginals.
 
 * `MeasureTheory.Measure.entropy_eq_mul_toReal_klDiv`: `Ent_μ(g) = m · D(ν ‖ μ)` with
   `ν = (g / m) μ`. For `m = 0` both sides are `0`.
+* `TauCeti.integral_klFun_comp`: under a finite measure, `∫ klFun ∘ h` is
+  `∫ h log h + μ(univ) - ∫ h` when `h` is a.e. strongly measurable and `h log h` is integrable.
 
 ## References
 
@@ -59,3 +61,19 @@ theorem entropy_eq_mul_toReal_klDiv {α : Type*} [MeasurableSpace α] (μ : Meas
   ring
 
 end MeasureTheory.Measure
+
+namespace TauCeti
+
+/-- **The integral of `klFun ∘ h`.** Under a finite measure `μ`, if `h` is a.e. strongly measurable
+and `h log h` is integrable, then `∫ klFun (h x) dμ = ∫ h log h dμ + μ(univ) - ∫ h dμ`; `h` is
+then integrable (`MeasureTheory.AEStronglyMeasurable.integrable_of_integrable_mul_log`). -/
+theorem integral_klFun_comp {α : Type*} [MeasurableSpace α] {μ : Measure α} [IsFiniteMeasure μ]
+    {h : α → ℝ} (hm : AEStronglyMeasurable h μ) (hlog : Integrable (fun x ↦ h x * log (h x)) μ) :
+    ∫ x, klFun (h x) ∂μ = ∫ x, h x * log (h x) ∂μ + μ.real Set.univ - ∫ x, h x ∂μ := by
+  have hh := hm.integrable_of_integrable_mul_log hlog
+  simp only [klFun_apply]
+  rw [integral_sub ?_ hh, integral_add hlog (integrable_const 1), integral_const, smul_eq_mul,
+    mul_one]
+  exact hlog.add (integrable_const 1)
+
+end TauCeti
