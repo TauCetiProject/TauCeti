@@ -6,11 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.GradedMonoid
-public import Mathlib.Algebra.MvPolynomial.Basic
+public import Mathlib.Algebra.MvPolynomial.Variables
 public import Mathlib.Algebra.Order.Floor.Semiring
 public import Mathlib.Algebra.Order.Archimedean.Real.Basic
-public import Mathlib.RingTheory.MvPolynomial.WeightedHomogeneous
-import Mathlib.Algebra.MvPolynomial.Variables
+public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 import Mathlib.Algebra.Order.Floor.Ring
 import TauCeti.Data.Finsupp.Weight
 
@@ -36,6 +35,9 @@ filtration this is the Gauss valuation with weights of the variables, read as a 
 * `TauCeti.adicFiltration.gradedMonoid`, `TauCeti.gaussFiltration.gradedMonoid`: both filtrations
   are multiplicative, as `SetLike.GradedMonoid` instances; `TauCeti.antitone_adicFiltration` and
   `TauCeti.antitone_gaussFiltration` say that they decrease.
+* `MvPolynomial.IsHomogeneous.mem_gaussFiltration_of_dvd_coeff`: a homogeneous polynomial of
+  degree `n` whose coefficients are divisible by `w ^ a` lies at level `a + n * b` of the
+  `w`-adic Gauss filtration if all variables occurring in it have weight at least `b`.
 * `TauCeti.algHom_sub_mem_of_mem_gaussFiltration`: substitutions respect weights. If `χ` sends
   each variable `X i` to level `c i` of a multiplicative filtration `G` of an algebra, and
   `ψ X i - χ X i` lies higher, at level `c i + ε` for some `ε ≥ 0`, then `ψ` sends level `t` of
@@ -197,3 +199,27 @@ theorem abs_weight_sub_le_of_not_dvd_coeff {w : R} {f : MvPolynomial σ R} {e : 
 end Filtration
 
 end TauCeti
+
+open TauCeti MvPolynomial in
+/-- A homogeneous polynomial of degree `n` whose coefficients are divisible by `w ^ a`
+lies at Gauss level `a + n * b` if every variable occurring in it has weight at least `b`. -/
+theorem MvPolynomial.IsHomogeneous.mem_gaussFiltration_of_dvd_coeff
+    {σ R : Type*} [CommRing R] {p : MvPolynomial σ R} {n a : ℕ} (hp : p.IsHomogeneous n)
+    {w : R} {c : σ → ℝ} {b : ℝ} (hc : ∀ i ∈ p.vars, b ≤ c i)
+    (hw : ∀ α, w ^ a ∣ p.coeff α) :
+    p ∈ gaussFiltration (adicFiltration w) c (a + n * b) := by
+  classical
+  refine mem_gaussFiltration_iff.mpr fun α ↦ ?_
+  by_cases hα : α ∈ p.support
+  · have hweight : (n : ℝ) * b ≤ Finsupp.weight c α := calc
+      _ = ∑ i ∈ α.support, (α i : ℝ) * b := by
+        rw [hp.degree_eq_sum_deg_support hα, Nat.cast_sum, Finset.sum_mul]
+      _ ≤ _ := by
+        rw [Finsupp.weight_apply, Finsupp.sum]
+        exact Finset.sum_le_sum fun i hi ↦ by
+          rw [nsmul_eq_mul]
+          exact mul_le_mul_of_nonneg_left (hc i (support_subset_vars_of_mem_support hα hi))
+            (Nat.cast_nonneg _)
+    exact antitone_adicFiltration w (by linarith : (a : ℝ) + n * b - Finsupp.weight c α ≤ a)
+      (mem_adicFiltration_iff.mpr (by simpa using hw α))
+  · simp [notMem_support_iff.mp hα]

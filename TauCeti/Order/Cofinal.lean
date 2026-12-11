@@ -22,9 +22,11 @@ coinitial range is a dense map. Along such a map, coinitial sets transfer in bot
 image of a coinitial set under a monotone map with coinitial range is coinitial, and the
 conditions whose image lies below a member of a coinitial set form a coinitial set when the map
 reflects the order and has coinitial range. Composites of monotone maps with coinitial range have
-coinitial range. Finally, if `s` is coinitial, then for every `q` the elements that lie in `s` and
+coinitial range. If `s` is coinitial, then for every `q` the elements that lie in `s` and
 below `q`, or have no common lower bound with `q`, form a coinitial set: a filter meeting these
-sets has, below each of its members, a member lying in `s`.
+sets has, below each of its members, a member lying in `s`. Finally, the downward closure of a set
+`t` is coinitial exactly when every element has a common lower bound with a member of `t`: in
+forcing, a set of conditions is predense exactly when its downward closure is dense.
 
 ## Main results
 
@@ -36,6 +38,8 @@ sets has, below each of its members, a member lying in `s`.
   with coinitial range.
 * `IsCoinitial.isCoinitial_setOf_mem_and_le_or_not_compatible`: the localized tests of a
   coinitial set are coinitial.
+* `TauCeti.isCoinitial_lowerClosure_iff`, `TauCeti.isCoinitialFor_lowerClosure_iff`: coinitiality
+  of a downward closure, that is, predensity.
 -/
 
 public section
@@ -95,3 +99,25 @@ theorem IsCoinitial.isCoinitial_setOf_mem_and_le_or_not_compatible {s : Set α}
     obtain ⟨r, hr, hrt⟩ := hs t
     exact ⟨r, .inl ⟨hr, hrt.trans htq⟩, hrt.trans hta⟩
   · exact ⟨a, .inr h, le_rfl⟩
+
+namespace TauCeti
+
+/-- The downward closure of a set `t` is coinitial for the set `s`, every element of `s` lying
+above a member of the downward closure, exactly when every element of `s` has a common lower bound
+with a member of `t`. In forcing, for `s = Iic p` this says that `t` is *predense below `p`*. -/
+theorem isCoinitialFor_lowerClosure_iff {s t : Set α} :
+    IsCoinitialFor s (lowerClosure t) ↔ ∀ q ∈ s, ∃ a ∈ t, ∃ r, r ≤ q ∧ r ≤ a := by
+  simp only [IsCoinitialFor, SetLike.mem_coe, mem_lowerClosure]
+  exact forall₂_congr fun _ _ ↦
+    ⟨fun ⟨r, ⟨a, ha, hra⟩, hrq⟩ ↦ ⟨a, ha, r, hrq, hra⟩, fun ⟨a, ha, r, hrq, hra⟩ ↦
+      ⟨r, ⟨a, ha, hra⟩, hrq⟩⟩
+
+/-- The downward closure of a set `t` is coinitial exactly when every element has a common lower
+bound with a member of `t`. In forcing, `t` is then *predense*: a set of conditions is predense
+exactly when its downward closure is dense. -/
+theorem isCoinitial_lowerClosure_iff {t : Set α} :
+    IsCoinitial (lowerClosure t : Set α) ↔ ∀ q, ∃ a ∈ t, ∃ r, r ≤ q ∧ r ≤ a := by
+  simpa only [IsCoinitial, IsCoinitialFor, mem_univ, forall_const] using
+    isCoinitialFor_lowerClosure_iff (s := univ) (t := t)
+
+end TauCeti
