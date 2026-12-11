@@ -139,8 +139,9 @@ theorem exists_squarefree_root_adjoin_eq {ι : Type*} {d : ι → ℚ} (hd : ∀
       (∀ i, root' i ^ 2 = algebraMap ℚ L (a i)) ∧
       adjoin ℚ (Set.range root') = adjoin ℚ (Set.range root) := by
   choose c a hca ha using fun i => IsFractionRing.exists_sq_mul_squarefree ℤ (d i)
-  have hc : ∀ i, c i ≠ 0 := fun i h => hd i (by simpa [h] using (hca i).symm)
-  have hac : ∀ i, d i = a i * c i ^ 2 := fun i => by simpa [mul_comm] using (hca i).symm
+  have hc : ∀ i, c i ≠ 0 := fun i =>
+    (pow_ne_zero_iff two_ne_zero).mp (left_ne_zero_of_mul ((hca i).trans_ne (hd i)))
+  have hac : ∀ i, d i = a i * c i ^ 2 := fun i => by rw [← hca i, eq_intCast, mul_comm]
   exact ⟨a, c, fun i => algebraMap ℚ L (c i)⁻¹ * root i, ha, hc, hac, fun _ => rfl,
     fun i => by simpa using sq_algebraMap_inv_mul_eq_of_eq_mul_sq (hc i) (hac i) (hroot i),
     TauCeti.IntermediateField.adjoin_range_algebraMap_mul (fun i => inv_ne_zero (hc i)) root⟩

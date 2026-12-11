@@ -64,19 +64,19 @@ private theorem not_isSquare_two_mul_five : ¬ IsSquare (((2 : ℤ) : ℚ) * ((5
     ⟨(Int.isCoprime_iff_gcd_eq_one.mpr (by decide)).isRelPrime, Int.prime_two.squarefree,
       prime_five_int.squarefree⟩
   rw [← Int.cast_mul]
-  exact hsf.isSquare_intCast_iff_eq_one.not.mpr (by decide)
+  exact hsf.isSquare_intCast_rat_iff_eq_one.not.mpr (by decide)
 
 /-- The square root of two generates a quadratic extension of `ℚ`. -/
 private theorem finrank_adjoin_of_sq_eq_two {L : Type*} [Field L] [Algebra ℚ L] {x : L}
     (hx : x ^ 2 = algebraMap ℚ L ((2 : ℤ) : ℚ)) : Module.finrank ℚ ℚ⟮x⟯ = 2 :=
   TauCeti.IntermediateField.finrank_adjoin_simple_eq_two_of_not_isSquare hx
-    (Int.prime_two.squarefree.isSquare_intCast_iff_eq_one.not.mpr (by decide))
+    (Int.prime_two.squarefree.isSquare_intCast_rat_iff_eq_one.not.mpr (by decide))
 
 /-- The square root of five generates a quadratic extension of `ℚ`. -/
 private theorem finrank_adjoin_of_sq_eq_five {L : Type*} [Field L] [Algebra ℚ L] {x : L}
     (hx : x ^ 2 = algebraMap ℚ L ((5 : ℤ) : ℚ)) : Module.finrank ℚ ℚ⟮x⟯ = 2 :=
   TauCeti.IntermediateField.finrank_adjoin_simple_eq_two_of_not_isSquare hx
-    (prime_five_int.squarefree.isSquare_intCast_iff_eq_one.not.mpr (by decide))
+    (prime_five_int.squarefree.isSquare_intCast_rat_iff_eq_one.not.mpr (by decide))
 
 /-- **Two is not a square in a fifth cyclotomic field.** The unique quadratic subfield is
 `ℚ(√5)`, and `ℚ(√2) ≠ ℚ(√5)` because `10` is not a rational square. -/

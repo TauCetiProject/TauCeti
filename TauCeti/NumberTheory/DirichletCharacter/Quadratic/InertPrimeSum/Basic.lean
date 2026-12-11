@@ -421,7 +421,7 @@ theorem DirichletCharacter.IsPrimitive.sum_primesLE_filter_eq_neg_one_le {R : Ty
         hjac_cast⟩
   have hlarge := (Finset.sum_le_sum_of_subset_of_nonneg hlarge_sub fun _ _ _ ↦ by positivity).trans
     (TauCeti.sum_primesLE_jacobiSym_eq_neg_one_le
-      (hd.isSquare_iff_eq_one.not.mpr hd1) hq3 hdq hC6 hC3)
+      (hd.isSquare_int_iff_eq_one.not.mpr hd1) hq3 hdq hC6 hC3)
   linarith
 
 namespace TauCeti

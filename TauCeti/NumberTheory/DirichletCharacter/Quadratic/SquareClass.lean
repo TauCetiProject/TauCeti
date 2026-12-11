@@ -158,7 +158,7 @@ theorem _root_.Int.exists_eq_sq_mul_squareClassDiscr {n : ℤ} (hn : n % 4 = 0 �
   rcases eq_or_ne n 0 with rfl | hn0
   · exact ⟨1, one_ne_zero, by simp⟩
   obtain ⟨f, D, hD, rfl⟩ := Int.exists_isFundamentalDiscr_eq_sq_mul hn
-  have hf : (f : ℤ) ≠ 0 := fun h ↦ hn0 (by rw [h]; ring)
+  have hf := (pow_ne_zero_iff two_ne_zero).mp (left_ne_zero_of_mul hn0)
   refine ⟨f, hf, ?_⟩
   rw [show ((f ^ 2 * D : ℤ) : ℚ) = D * (f : ℚ) ^ 2 by push_cast; ring,
     squareClassDiscr_mul_sq _ (by exact_mod_cast hf),

@@ -178,8 +178,7 @@ theorem splits_iff_isSquare_discr_of_natDegree_eq_three_of_isRoot {g : F[X]}
     norm_num
     ring
   rw [hsplits, hcriterion, hdiscr]
-  exact ⟨(pow_ne_zero 2 (inv_ne_zero hlc)).isUnit.isSquare_mul_sq_iff.mp,
-    fun h => h.mul (Even.isSquare_pow even_two _)⟩
+  exact (pow_ne_zero 2 (inv_ne_zero hlc)).isUnit.isSquare_mul_sq_iff
 
 /-- A cubic with two distinct roots in its coefficient field splits there. -/
 theorem Splits.of_natDegree_eq_three_of_isRoot_of_isRoot_of_ne {g : F[X]} (hdeg : g.natDegree = 3)

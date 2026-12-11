@@ -101,13 +101,13 @@ genuine quadratic field: this is what keeps the genus-field constructions non-de
 theorem IsFundamentalDiscr.not_isSquare_rat {D : ℤ} (hD : IsFundamentalDiscr D)
     (h1 : D ≠ 1) : ¬ IsSquare ((D : ℤ) : ℚ) := by
   rcases isFundamentalDiscr_iff_squarefree.mp hD with ⟨-, hsf⟩ | ⟨h0, hmsf, hm4⟩
-  · exact hsf.isSquare_intCast_iff_eq_one.not.mpr h1
+  · exact hsf.isSquare_intCast_rat_iff_eq_one.not.mpr h1
   · obtain ⟨m, rfl⟩ : (4 : ℤ) ∣ D := Int.dvd_of_emod_eq_zero h0
     rw [Int.mul_ediv_cancel_left m four_ne_zero] at hmsf hm4
     have hm1 : m ≠ 1 := by rcases hm4 with h | h <;> omega
     have hcast : ((4 * m : ℤ) : ℚ) = 4 * ((m : ℤ) : ℚ) := by push_cast; ring
     rw [hcast]
-    exact fun h => hmsf.isSquare_intCast_iff_eq_one.not.mpr hm1
+    exact fun h => hmsf.isSquare_intCast_rat_iff_eq_one.not.mpr hm1
       (by simpa using h.div (⟨2, by norm_num⟩ : IsSquare (4 : ℚ)))
 
 /-- **Every discriminant is a square times a fundamental discriminant.** If

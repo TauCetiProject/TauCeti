@@ -14,9 +14,9 @@ import Mathlib.Tactic.LinearCombination
 /-!
 # The squarefree part of a rational number
 
-Every nonzero rational number `u` can be written uniquely as `u = d * c ^ 2` with `d` a squarefree
-integer and `c` a nonzero rational (`IsFractionRing.exists_sq_mul_squarefree` and
-Mathlib's `Rat.sq_mul_squarefree_unique`). This file names that integer `Rat.squarefreePart u`,
+For every nonzero rational number `u` there is a unique squarefree integer `d` such that
+`u = d * c ^ 2` for some nonzero rational `c` (Mathlib's `IsFractionRing.exists_sq_mul_squarefree`
+and `Rat.sq_mul_squarefree_unique`). This file names that integer `Rat.squarefreePart u`,
 with the convention `Rat.squarefreePart 0 = 0`. It is the canonical integer representative of the
 square class of `u` in `ℚˣ / (ℚˣ) ^ 2`: it keeps the sign of `u`, it is unchanged by multiplying
 `u` by a nonzero square, and a prime divides it exactly when the `p`-adic valuation of `u` is odd.
@@ -62,7 +62,7 @@ private theorem squarefreePart_spec {u : ℚ} (hu : u ≠ 0) :
   simp only [squarefreePart, hu, ↓reduceIte]
   have h := (IsFractionRing.exists_sq_mul_squarefree ℤ u).choose_spec.choose_spec
   refine ⟨h.2, (IsFractionRing.exists_sq_mul_squarefree ℤ u).choose,
-    fun hc ↦ left_ne_zero_of_mul (h.1.trans_ne hu) (by rw [hc, zero_pow two_ne_zero]), ?_⟩
+    (pow_ne_zero_iff two_ne_zero).mp (left_ne_zero_of_mul (h.1.trans_ne hu)), ?_⟩
   exact h.1.symm.trans (by rw [eq_intCast, mul_comm])
 
 /-- The squarefree part of `0` is `0`, by convention. -/
@@ -117,7 +117,7 @@ theorem exists_intCast_eq_squarefreePart_mul_sq (n : ℤ) :
   rcases eq_or_ne n 0 with rfl | hn
   · exact ⟨1, one_ne_zero, by simp⟩
   obtain ⟨b, a, hba, ha⟩ := exists_sq_mul_squarefree n
-  have hb : b ≠ 0 := by rintro rfl; simp [hn.symm] at hba
+  have hb := (pow_ne_zero_iff two_ne_zero).mp (left_ne_zero_of_mul (hba.trans_ne hn))
   have hab : n = a * b ^ 2 := by rw [← hba, mul_comm]
   rw [hab, (squarefreePart_eq_iff ha).mpr ⟨b, by exact_mod_cast hb, by push_cast; ring⟩]
   exact ⟨b, hb, rfl⟩

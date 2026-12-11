@@ -55,7 +55,7 @@ theorem notMem_maxUnramifiedOutside_of_sq_eq_of_dvd {S : Set (HeightOneSpectrum 
   -- `a ≠ 1` as `p ∣ a`, so `a` is not a rational square and `ℚ(x)` has discriminant
   -- `fundamentalDiscriminant a`.
   have hd := discr_adjoin_singleton_eq_fundamentalDiscriminant hsf hx'
-    (hsf.isSquare_intCast_iff_eq_one.not.mpr (by rintro rfl; exact hp'.not_dvd_one hpa))
+    (hsf.isSquare_intCast_rat_iff_eq_one.not.mpr (by rintro rfl; exact hp'.not_dvd_one hpa))
   extract_lets hint at hd
   have hfin := adjoin.finiteDimensional hint
   have : NumberField ℚ⟮x⟯ := { to_finiteDimensional := hfin }

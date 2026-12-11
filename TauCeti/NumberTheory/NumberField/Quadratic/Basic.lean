@@ -229,8 +229,8 @@ theorem exists_minpoly_eq_X_sq_sub_C_and_adjoin_eq_top (hK : finrank ℚ K = 2) 
       exact ((pow_eq_zero_iff two_ne_zero).mp (by rw [hy2, h0, map_zero])).symm⟩
   -- Represent the square class of `e` by a squarefree integer `d`; the square root shrinks by `c`.
   obtain ⟨c, d, hcd, hd⟩ := IsFractionRing.exists_sq_mul_squarefree ℤ e
-  have hc0 : c ≠ 0 := by rintro rfl; exact he0 (by simpa using hcd.symm)
-  have hdc : e = d * c ^ 2 := by simpa [mul_comm] using hcd.symm
+  have hc0 := (pow_ne_zero_iff two_ne_zero).mp (left_ne_zero_of_mul (hcd.trans_ne he0))
+  have hdc : e = d * c ^ 2 := by rw [← hcd, eq_intCast, mul_comm]
   have hcK : algebraMap ℚ K c ≠ 0 := fun h0 => hc0 ((map_eq_zero _).mp h0)
   have hw2 : (y / algebraMap ℚ K c) ^ 2 = (d : K) := by
     rw [div_pow, hy2, hdc, map_mul, map_pow, mul_div_assoc,

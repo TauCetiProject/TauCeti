@@ -9,8 +9,6 @@ public import TauCeti.NumberTheory.Multiquadratic.CandidateGenusField.Constructi
 public import TauCeti.NumberTheory.Multiquadratic.FundamentalDiscriminant.Factorization
 public import Mathlib.Analysis.Complex.Polynomial.Basic
 
-import TauCeti.Algebra.Squarefree
-
 /-!
 # The candidate genus field of `ℚ(√d)`
 
@@ -52,8 +50,8 @@ F. Lemmermeyer, *Reciprocity Laws*.
 
 * `TauCeti.Multiquadratic.genusPrimeDiscriminants_eq`: the chosen factor finset is equal to every
   prime-discriminant factorization satisfying the defining conditions.
-* `TauCeti.Multiquadratic.genusPrimeDiscriminants_eq_empty_of_isSquare`: the factor finset is empty
-  when `d` is a rational square (that is, `d = 1`).
+* `TauCeti.Multiquadratic.genusPrimeDiscriminants_eq_empty_iff`: the factor finset is empty
+  exactly when `d = 1`.
 * `TauCeti.Multiquadratic.candidateGenusFieldGen_ne_zero`: every chosen generator is nonzero.
 * `TauCeti.Multiquadratic.candidateGenusField_le_iff`: its universal property — it is below an
   intermediate field iff that field contains every chosen root.
@@ -92,14 +90,17 @@ theorem genusPrimeDiscriminants_eq {d : ℤ} (hd : Squarefree d) {s : Finset ℤ
   obtain ⟨hgenus, _, hgenusProd⟩ := genusPrimeDiscriminants_spec hd
   exact finset_primeDiscriminant_eq_of_prod_eq hgenus hs (hgenusProd.trans hprod.symm)
 
-/-- A squarefree integer that is a rational square is `1`, and then the prime-discriminant
-factorization of its fundamental discriminant is empty. -/
+/-- A squarefree integer has no prime-discriminant factors exactly when it is `1`. -/
 @[simp]
-theorem genusPrimeDiscriminants_eq_empty_of_isSquare {d : ℤ} (hd : Squarefree d)
-    (hsq : IsSquare (((d : ℤ) : ℚ))) : genusPrimeDiscriminants hd = ∅ := by
-  have hd1 : d = 1 := hd.isSquare_intCast_iff_eq_one.mp hsq
-  subst hd1
-  exact genusPrimeDiscriminants_eq hd (by simp) (by simp)
+theorem genusPrimeDiscriminants_eq_empty_iff {d : ℤ} (hd : Squarefree d) :
+    genusPrimeDiscriminants hd = ∅ ↔ d = 1 := by
+  constructor
+  · intro h
+    have hprod := (genusPrimeDiscriminants_spec hd).2.2
+    rw [h, Finset.prod_empty] at hprod
+    exact fundamentalDiscriminant_eq_one_iff.mp hprod.symm
+  · rintro rfl
+    exact genusPrimeDiscriminants_eq hd (by simp) (by simp)
 
 /-- A chosen complex square root of the radicand of each prime discriminant in
 `genusPrimeDiscriminants hd` (available since `ℂ` is algebraically closed). -/

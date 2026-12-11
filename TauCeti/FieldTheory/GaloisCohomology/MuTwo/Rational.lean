@@ -59,8 +59,8 @@ theorem exists_squarefree_int_kummerClass
     rw [← kummerSquareClassEquiv_squareClass]
     simp [a]
   obtain ⟨c, d, hcd, hd⟩ := IsFractionRing.exists_sq_mul_squarefree ℤ (a : ℚ)
-  have hc : c ≠ 0 := by rintro rfl; exact a.ne_zero (by simpa using hcd.symm)
-  have hdec : (a : ℚ) = d * c ^ 2 := by simpa [mul_comm] using hcd.symm
+  have hc := (pow_ne_zero_iff two_ne_zero).mp (left_ne_zero_of_mul (hcd.trans_ne a.ne_zero))
+  have hdec : (a : ℚ) = d * c ^ 2 := by rw [← hcd, eq_intCast, mul_comm]
   have hd0 : (d : ℚ) ≠ 0 := by exact_mod_cast hd.ne_zero
   let u := Units.mk0 (d : ℚ) hd0
   let v := Units.mk0 c hc

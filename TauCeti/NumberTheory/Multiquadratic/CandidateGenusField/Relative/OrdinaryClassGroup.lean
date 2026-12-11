@@ -110,12 +110,11 @@ theorem candidateGenusFieldNegativeSign_mem (hd : Squarefree d) (hpos : 0 < d) :
     candidateGenusFieldNegativeSign hd ∈ candidateGenusFieldRelativeSignSubmodule hd := by
   -- The case `d = 1` has no prime discriminants; otherwise use the genus-character realization.
   rcases eq_or_ne d 1 with rfl | hne
-  · have hempty : genusPrimeDiscriminants hd = ∅ :=
-      genusPrimeDiscriminants_eq_empty_of_isSquare hd ⟨1, by norm_num⟩
+  · have hempty : genusPrimeDiscriminants hd = ∅ := by simp
     rw [mem_candidateGenusFieldRelativeSignSubmodule_iff]
     exact Finset.sum_eq_zero fun P _ => (Finset.notMem_empty P.val (hempty ▸ P.property)).elim
   · have hnsq : ¬ IsSquare ((d : ℤ) : ℚ) :=
-      hd.isSquare_intCast_iff_eq_one.not.mpr hne
+      hd.isSquare_intCast_rat_iff_eq_one.not.mpr hne
     rw [← candidateGenusFieldBaseGenusCharLinearMap_narrowDefect hd hnsq hpos,
       ← range_candidateGenusFieldBaseGenusCharLinearMap hd hnsq]
     exact ⟨candidateGenusFieldBaseNarrowDefect hd hnsq, rfl⟩

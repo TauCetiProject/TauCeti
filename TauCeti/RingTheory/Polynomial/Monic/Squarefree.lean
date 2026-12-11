@@ -192,7 +192,7 @@ theorem Monic.eq_of_sq_mul_eq_sq_mul {e₁ e₂ d₁ d₂ : R[X]} (he₁ : e₁.
     e₁ = e₂ ∧ d₁ = d₂ := by
   have he : e₁ = e₂ :=
     eq_of_monic_of_associated he₁ he₂
-      (hd₁.associated_of_associated_sq_mul hd₂ he₁.ne_zero (h ▸ Associated.refl _)).1
+      (hd₁.associated_of_associated_sq_mul hd₂ he₁.ne_zero (Associated.of_eq h)).1
   subst he
   exact ⟨rfl, mul_left_cancel₀ (pow_ne_zero 2 he₁.ne_zero) h⟩
 
