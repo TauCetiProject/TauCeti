@@ -21,10 +21,11 @@ bound of a chi-squared variable with `k` degrees of freedom in rate-function for
 exponential moment `E exp (s X ^ 2) ≤ (1 - 2s) ^ (-1/2)` of a `1`-sub-Gaussian variable in place of
 the exact moment generating function of `χ²₁`.
 
-The lower tail does not follow from an upper bound on the moment generating function. If
-`E X i ^ 2 = 1` and `E X i ^ 4 ≤ 3`, the second and fourth moments of a standard Gaussian
-variable, then `e^(-u) ≤ 1 - u + u ^ 2 / 2` for `u ≥ 0` gives
-`E exp (-h X i ^ 2) ≤ 1 - h + 3 h ^ 2 / 2`, and the choice `h = ε / 2` gives the lower tail with
+The lower tail does not follow from an upper bound on the moment generating function, and its
+proof needs no sub-Gaussian hypothesis. If `E X i ^ 2 ≥ 1` and `E X i ^ 4 ≤ 3`, where `1` and
+`3` are the second and fourth moments of a standard Gaussian variable, then
+`e^(-u) ≤ 1 - u + u ^ 2 / 2` for `u ≥ 0` gives `E exp (-h X i ^ 2) ≤ 1 - h + 3 h ^ 2 / 2`, and
+the choice `h = ε / 2` gives the lower tail with
 the Johnson-Lindenstrauss exponent `g(ε) = ε ^ 2 / 2 - ε ^ 3 / 3`.
 
 ## Main statements
@@ -123,9 +124,9 @@ theorem measureReal_one_add_mul_card_le_sum_sq_le (hindep : iIndepFun X P)
   linarith
 
 /-- The exponential moment `E exp (-h X ^ 2)`, for `h ≥ 0`, is at most `1 - h + 3 h ^ 2 / 2` when
-`E X ^ 2 = 1` and `E X ^ 4 ≤ 3`. -/
+`E X ^ 2 ≥ 1` and `E X ^ 4 ≤ 3`. -/
 private theorem mgf_sq_neg_le {Y : Ω → ℝ} [IsProbabilityMeasure P] (hY : MemLp Y 4 P)
-    (h2 : ∫ ω, Y ω ^ 2 ∂P = 1) (h4 : ∫ ω, Y ω ^ 4 ∂P ≤ 3) {h : ℝ} (hh : 0 ≤ h) :
+    (h2 : 1 ≤ ∫ ω, Y ω ^ 2 ∂P) (h4 : ∫ ω, Y ω ^ 4 ∂P ≤ 3) {h : ℝ} (hh : 0 ≤ h) :
     mgf (fun ω ↦ Y ω ^ 2) P (-h) ≤ 1 - h + 3 * h ^ 2 / 2 := by
   have hY2 : Integrable (fun ω ↦ Y ω ^ 2) P := (hY.mono_exponent (by norm_num)).integrable_sq
   have hY4 : Integrable (fun ω ↦ Y ω ^ 4) P := by
@@ -150,15 +151,15 @@ private theorem mgf_sq_neg_le {Y : Ω → ℝ} [IsProbabilityMeasure P] (hY : Me
         rw [hsplit, hsub, integral_const_mul, integral_const_mul, integral_const,
           probReal_univ, one_smul]
     _ ≤ 1 - h + 3 * h ^ 2 / 2 := by
-        rw [h2]
-        nlinarith [mul_le_mul_of_nonneg_left h4 (by positivity : 0 ≤ h ^ 2 / 2)]
+        nlinarith [mul_le_mul_of_nonneg_left h4 (by positivity : 0 ≤ h ^ 2 / 2),
+          mul_le_mul_of_nonneg_left h2 hh]
 
 /-- **Lower tail with the Johnson-Lindenstrauss exponent.** If the `X i` are independent, lie in
-`L⁴`, and satisfy `E X i ^ 2 = 1` and `E X i ^ 4 ≤ 3`, then for `ε ≥ 0`,
+`L⁴`, and satisfy `E X i ^ 2 ≥ 1` and `E X i ^ 4 ≤ 3`, then for `ε ≥ 0`,
 `P(∑ i, X i ^ 2 < (1 - ε) k) ≤ exp (-k (ε² / 2 - ε³ / 3) / 2)`, where `k` is the number of
 variables. For `ε ≥ 1` the event is empty. -/
 theorem measureReal_sum_sq_lt_one_sub_mul_card_le (hindep : iIndepFun X P)
-    (hX : ∀ i, MemLp (X i) 4 P) (h2 : ∀ i, ∫ ω, X i ω ^ 2 ∂P = 1)
+    (hX : ∀ i, MemLp (X i) 4 P) (h2 : ∀ i, 1 ≤ ∫ ω, X i ω ^ 2 ∂P)
     (h4 : ∀ i, ∫ ω, X i ω ^ 4 ∂P ≤ 3) {ε : ℝ} (hε : 0 ≤ ε) :
     P.real {ω | ∑ i, X i ω ^ 2 < (1 - ε) * Fintype.card ι} ≤
       exp (-Fintype.card ι * (ε ^ 2 / 2 - ε ^ 3 / 3) / 2) := by
@@ -228,7 +229,8 @@ theorem measureReal_lt_abs_inv_card_mul_sum_sq_sub_one_le (hindep : iIndepFun X 
   calc _ ≤ _ := measureReal_mono hsub
     _ ≤ _ := measureReal_union_le _ _
     _ ≤ _ := add_le_add (hindep.measureReal_one_add_mul_card_le_sum_sq_le hX hε)
-        (hindep.measureReal_sum_sq_lt_one_sub_mul_card_le (fun i ↦ (hX i).memLp 4) h2 h4 hε)
+        (hindep.measureReal_sum_sq_lt_one_sub_mul_card_le (fun i ↦ (hX i).memLp 4)
+          (fun i ↦ (h2 i).ge) h4 hε)
     _ = _ := (two_mul _).symm
 
 end ProbabilityTheory.iIndepFun
