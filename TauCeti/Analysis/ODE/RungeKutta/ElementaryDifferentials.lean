@@ -172,19 +172,19 @@ theorem differential_mk [IsRCLikeNormedField 𝕜] (τ : OrderedTree)
 derivative applied to their elementary differentials, at a point where the vector field is
 smooth enough for the whole tree. -/
 @[simp]
-theorem differential_node_ofFn (m : ℕ) (ch : Fin m → OrderedTree)
-    (hf : ContDiffAt 𝕜 (minSmoothness 𝕜 (∑ i, ((ch i).order : ℕ∞ω))) f y) :
-    (node (List.ofFn fun i ↦ mk (ch i) : Multiset ButcherTree)).differential 𝕜 f y =
-      iteratedFDeriv 𝕜 m f y fun i ↦ (mk (ch i)).differential 𝕜 f y := by
+theorem differential_node_ofFn (m : ℕ) (ts : Fin m → ButcherTree)
+    (hf : ContDiffAt 𝕜 (minSmoothness 𝕜 (∑ i, ((ts i).order : ℕ∞ω))) f y) :
+    (node (List.ofFn ts : Multiset ButcherTree)).differential 𝕜 f y =
+      iteratedFDeriv 𝕜 m f y fun i ↦ (ts i).differential 𝕜 f y := by
+  have ho (i : Fin m) : (ts i).out.order = (ts i).order := by
+    rw [← order_mk, mk_out]
   have hf' : ContDiffAt 𝕜
-      (minSmoothness 𝕜 (((OrderedTree.node m ch).order - 1 : ℕ) : ℕ∞ω)) f y := by
-    simpa only [OrderedTree.order_node, Nat.add_sub_cancel_left, Nat.cast_sum] using hf
-  have hc (i : Fin m) : (mk (ch i)).differential 𝕜 f y = (ch i).differential 𝕜 f y :=
-    differential_mk_of_minSmoothness_le (ch i) hf'
-      (minSmoothness_monotone (Nat.cast_le.2 (Nat.sub_le_sub_right
-        (order_child_lt_order_node m ch i).le 1)))
-  rw [← mk_node, differential_mk_of_minSmoothness_le _ hf' le_rfl, OrderedTree.differential_node]
-  simp only [hc]
+      (minSmoothness 𝕜
+        (((OrderedTree.node m fun i ↦ (ts i).out).order - 1 : ℕ) : ℕ∞ω)) f y := by
+    simpa only [OrderedTree.order_node, Nat.add_sub_cancel_left, Nat.cast_sum, ho] using hf
+  have h := differential_mk_of_minSmoothness_le
+    (OrderedTree.node m fun i ↦ (ts i).out) hf' le_rfl
+  simpa only [mk_node, mk_out, OrderedTree.differential_node, differential_def] using h
 
 /-- The elementary differential of the single-vertex rooted tree is the vector field:
 `F(•)(y) = f(y)`, with no regularity assumption on `f`. -/
@@ -208,10 +208,9 @@ where the vector field is of class `C^n` with `minSmoothness 𝕜 |t| ≤ n`. -/
 theorem differential_node_singleton (t : ButcherTree)
     (hf : ContDiffAt 𝕜 (minSmoothness 𝕜 (t.order : ℕ∞ω)) f y) :
     (node {t}).differential 𝕜 f y = fderiv 𝕜 f y (t.differential 𝕜 f y) := by
-  rw [← mk_out t, order_mk] at hf
-  have h := differential_node_ofFn 1 (fun _ ↦ t.out)
+  have h := differential_node_ofFn 1 (fun _ ↦ t)
     (by simpa only [Finset.univ_unique, Finset.sum_singleton] using hf)
-  simpa only [List.ofFn_succ, List.ofFn_zero, mk_out, Multiset.coe_singleton,
+  simpa only [List.ofFn_succ, List.ofFn_zero, Multiset.coe_singleton,
     iteratedFDeriv_one_apply] using h
 
 end ButcherTree
