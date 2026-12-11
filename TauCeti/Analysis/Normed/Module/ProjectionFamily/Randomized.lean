@@ -14,8 +14,10 @@ public import TauCeti.Analysis.Normed.Module.RademacherSum.Contraction
 For a family of pairwise annihilating projections, compare the norm of a vector with the
 supremum of the Rademacher moments of its finite component sums. If the component ranges
 span densely, upper and lower bounds for this randomized quantity characterize unconditional
-convergence of the decomposition. The projections may have arbitrary rank and the index
-set need not be countable.
+convergence on a complete real or complex seminormed space
+(`unconditional_iff_dense_and_rademacherMoment_bounds`). Without completeness the bounds
+still imply unconditional convergence (`unconditional_of_dense_of_rademacherMoment_bounds`).
+The projections may have arbitrary rank and the index set need not be countable.
 
 The quantitative converse bounds every finite projection by the product of the two
 randomized bounds. Its key identity is that applying a finite projection to a vector
@@ -63,6 +65,59 @@ theorem rademacherMoment_partialSum_le [NormedSpace ℝ E] {p : ℝ} (hp : 1 ≤
   exact rademacherMoment_subtype_monotone hp (fun i : ι ↦ D.component i x)
     Finset.inter_subset_left
 
+omit [DecidableEq ι] in
+/-- A component of a finite integer-weighted component sum is its weighted component. -/
+theorem component_sum_zsmul_component (s : Finset ι) (a : s → ℤ) (i : s) (x : E) :
+    D.component i (∑ j : s, a j • D.component j x) = a i • D.component i x := by
+  classical
+  rw [map_sum, Fintype.sum_eq_single i]
+  · simp [D.component_component]
+  · intro j hji
+    have hij : (i : ι) ≠ j := fun h ↦ hji (Subtype.ext h.symm)
+    simp [D.component_component, hij]
+
+omit [DecidableEq ι] in
+/-- A finite projection fixes every integer-weighted sum of its components. -/
+theorem partialSum_sum_zsmul_component (s : Finset ι) (a : s → ℤ) (x : E) :
+    D.partialSum s (∑ i : s, a i • D.component i x) =
+      ∑ i : s, a i • D.component i x := by
+  classical
+  simp [map_sum, D.partialSum_component]
+
+omit [DecidableEq ι] in
+/-- Applying the same finite sign transform twice recovers the finite projection. -/
+theorem sum_units_smul_component_sum_units_smul_component
+    (s : Finset ι) (ε : s → ℤˣ) (x : E) :
+    ∑ i : s, ε i • D.component i (∑ j : s, ε j • D.component j x) =
+      D.partialSum s x := by
+  simp_rw [Units.smul_def, D.component_sum_zsmul_component, smul_smul,
+    ← Units.val_mul, Int.units_mul_self, Units.val_one, one_smul]
+  rw [D.partialSum_apply]
+  exact s.sum_coe_sort (fun i ↦ D.component i x)
+
+omit [DecidableEq ι] in
+/-- A closed-unit-ball coefficient bound controls finite integer-unit sign transforms with
+exactly the same constant. -/
+theorem norm_sum_units_smul_component_le_of_coefficient_bound {C : ℝ≥0}
+    (hC : ∀ (s : Finset ι) (x : E) (a : ι → 𝕜), (∀ i, ‖a i‖ ≤ 1) →
+      ‖∑ i ∈ s, a i • D.component i x‖ ≤ C * ‖D.partialSum s x‖)
+    (s : Finset ι) (x : E) (ε : s → ℤˣ) :
+    ‖∑ i : s, ε i • D.component i x‖ ≤ C * ‖D.partialSum s x‖ := by
+  classical
+  let a : ι → 𝕜 := fun i ↦ if hi : i ∈ s then ((ε ⟨i, hi⟩ : ℤ) : 𝕜) else 1
+  have ha (i : ι) : ‖a i‖ ≤ 1 := by
+    dsimp only [a]
+    split_ifs with hi
+    · rcases Int.units_eq_one_or (ε ⟨i, hi⟩) with h | h <;> simp [h]
+    · simp
+  have heq : ∑ i : s, ε i • D.component i x = ∑ i ∈ s, a i • D.component i x := by
+    rw [← s.sum_coe_sort]
+    apply Finset.sum_congr rfl
+    intro i _
+    simp [a, i.property, Units.smul_def, Int.cast_smul_eq_zsmul]
+  rw [heq]
+  exact hC s x a ha
+
 /-- A uniform finite sign bound gives the reverse randomized estimate with the same
 constant, at every moment of order at least one. -/
 theorem norm_partialSum_le_mul_rademacherMoment_of_sign_bound {p : ℝ} (hp : 1 ≤ p) {C : ℝ≥0}
@@ -73,23 +128,9 @@ theorem norm_partialSum_le_mul_rademacherMoment_of_sign_bound {p : ℝ} (hp : 1 
   classical
   have hinv (ε : s → ℤˣ) :
       ‖D.partialSum s x‖ ≤ C * ‖∑ i : s, ε i • D.component i x‖ := by
-    have hc (i : s) : D.component i (∑ j : s, ε j • D.component j x) =
-        ε i • D.component i x := by
-      rw [map_sum, Fintype.sum_eq_single i]
-      · simp [Units.smul_def, D.component_component]
-      · intro j hji
-        have hij : (i : ι) ≠ j := fun h ↦ hji (Subtype.ext h.symm)
-        simp [Units.smul_def, D.component_component, hij]
-    have heq : ∑ i : s, ε i • D.component i (∑ j : s, ε j • D.component j x) =
-        D.partialSum s x := by
-      simp only [hc]
-      simpa [smul_smul, Int.units_mul_self, D.partialSum_apply] using
-        s.sum_coe_sort (fun i ↦ D.component i x)
     have h := hC s (∑ j : s, ε j • D.component j x) ε
-    have hfix : D.partialSum s (∑ j : s, ε j • D.component j x) =
-        ∑ j : s, ε j • D.component j x := by
-      simp [Units.smul_def, map_sum, D.partialSum_component]
-    rwa [heq, hfix] at h
+    rw [D.sum_units_smul_component_sum_units_smul_component] at h
+    simpa only [Units.smul_def, D.partialSum_sum_zsmul_component] using h
   have havg := Finset.expect_le_expect (s := Finset.univ) fun ε _ ↦ hinv ε
   rw [Finset.expect_const Finset.univ_nonempty, ← Finset.mul_expect,
     ← rademacherMoment_one] at havg
@@ -146,21 +187,7 @@ theorem exists_rademacherMoment_bounds {p : ℝ} (hp : 1 ≤ p) :
       ∀ x : E, ‖x‖ ≤ B *
         ⨆ s : Finset ι, rademacherMoment p (fun i : s ↦ D.component i x) := by
   obtain ⟨_, C, hC⟩ := D.unconditional_iff_dense_and_coefficient_bound.1 hD
-  have hsign (s : Finset ι) (x : E) (ε : s → ℤˣ) :
-      ‖∑ i : s, ε i • D.component i x‖ ≤ C * ‖D.partialSum s x‖ := by
-    let a : ι → 𝕜 := fun i ↦ if hi : i ∈ s then ((ε ⟨i, hi⟩ : ℤ) : 𝕜) else 1
-    have ha (i : ι) : ‖a i‖ ≤ 1 := by
-      dsimp only [a]
-      split_ifs with hi
-      · rcases Int.units_eq_one_or (ε ⟨i, hi⟩) with h | h <;> simp [h]
-      · simp
-    have heq : ∑ i : s, ε i • D.component i x = ∑ i ∈ s, a i • D.component i x := by
-      rw [← s.sum_coe_sort]
-      apply Finset.sum_congr rfl
-      intro i _
-      simp [a, i.property, Units.smul_def, Int.cast_smul_eq_zsmul]
-    rw [heq]
-    exact hC s x a ha
+  have hsign := D.norm_sum_units_smul_component_le_of_coefficient_bound hC
   have hupper (s : Finset ι) (x : E) :
       rademacherMoment p (fun i : s ↦ D.component i x) ≤ (C * C : ℝ≥0) * ‖x‖ := by
     calc
