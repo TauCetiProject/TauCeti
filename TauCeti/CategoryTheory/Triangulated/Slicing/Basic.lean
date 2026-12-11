@@ -206,6 +206,7 @@ variable (F : HNFiltration P E)
 
 /-- The map `Eᵢ → E` from the step `Eᵢ` of a Harder–Narasimhan filtration to the filtered object:
 the composite of the maps `Eᵢ → Eᵢ₊₁ → ⋯ → Eₙ` and of the isomorphism `Eₙ ≅ E`. -/
+@[no_expose]
 def ι (i : Fin (F.n + 1)) : F.obj i ⟶ E :=
   Fin.reverseInduction (motive := fun i ↦ F.obj i ⟶ E) F.isoTop.hom (fun i f ↦ F.mor i ≫ f) i
 
@@ -421,18 +422,23 @@ section mapPhase
 variable {Q : ℝ → ObjectProperty C} (F : HNFiltration P E) (f : ℝ → ℝ)
   (hf : StrictMonoOn f (Set.range F.phase)) (hQ : ∀ i, Q (f (F.phase i)) (F.factor i))
 
--- Only `n` is generated: the rewrite rules for the other fields (`mapPhase_obj`,
--- `mapPhase_factor`, `mapPhase_mor`, `mapPhase_isoTop`, `mapPhase_phase`) are stated at the
--- indices of the mapped filtration, which `@[simps]` would state at the indices of `F`
+-- The body is not exposed, so the rewrite rules are written by hand rather than by `@[simps]`;
+-- those for the fields other than `n` (`mapPhase_obj`, `mapPhase_factor`, `mapPhase_mor`,
+-- `mapPhase_isoTop`, `mapPhase_phase`) are stated at the indices of the mapped filtration
 /-- A Harder–Narasimhan filtration of `E` for `P` with its phases moved along a map `f` that is
 strictly increasing on them, as a filtration for `Q` when `Q (f φᵢ)` contains the factor `Aᵢ`
 for every `i`: the steps, the maps and the factors are unchanged, and the phases are `f φᵢ`. -/
-@[simps n]
+@[no_expose]
 def mapPhase : HNFiltration Q E where
   __ := F
   phase i := f (F.phase i)
   phase_strictAnti _ _ hij := hf ⟨_, rfl⟩ ⟨_, rfl⟩ (F.phase_strictAnti hij)
   mem_factor := hQ
+
+/-- Moving the phases of a filtration keeps its number of factors. -/
+@[simp]
+lemma mapPhase_n : (F.mapPhase f hf hQ).n = F.n :=
+  (rfl)
 
 /-- The steps of `F.mapPhase f hf hQ` at its own indices: the step at
 `j : Fin ((F.mapPhase f hf hQ).n + 1)` is `Eⱼ`, with `j` carried to `Fin (F.n + 1)` along

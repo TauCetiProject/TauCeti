@@ -39,8 +39,8 @@ slices, which identify the extreme phases `TauCeti.Slicing.phiPlus` and
   They are the cases of `CategoryTheory.Pretriangulated.Triangle.mor₂_comp_injective` and
   `CategoryTheory.Pretriangulated.Triangle.comp_mor₁_injective` in which the phases give the
   vanishing of maps.
-* `TauCeti.Slicing.exists_comp_mor_eq`: every map into `Eᵢ₊₁` from an object with no nonzero map
-  to `P φᵢ` factors through `Eᵢ → Eᵢ₊₁`.
+* `TauCeti.HNFiltration.exists_comp_mor_eq`: for a filtration with respect to any family `P`,
+  every map into `Eᵢ₊₁` from an object with no nonzero map to `P φᵢ` factors through `Eᵢ → Eᵢ₊₁`.
 * `TauCeti.Slicing.comp_ι_injective_of_leftOrthogonal`, `TauCeti.Slicing.comp_ι_injective_of_iso`:
   postcomposition with the map `Eᵢ → E` is injective on maps from an object with no nonzero map to
   `P (φₗ - 1)` for every factor `Aₗ` with `i ≤ l`, in particular from an object isomorphic to a
@@ -91,6 +91,15 @@ holds for `E` when it holds for every factor of a Harder–Narasimhan filtration
 lemma prop_of_forall_factor (F : HNFiltration P E) (Q : ObjectProperty C) [Q.ContainsZero]
     [Q.IsClosedUnderIsomorphisms] [Q.IsTriangulatedClosed₂] (h : ∀ j, Q (F.factor j)) : Q E :=
   Q.prop_of_iso F.isoTop (F.prop_obj_of_forall_factor Q _ fun j _ ↦ h j)
+
+/-- Every map into the step `Eᵢ₊₁` of a Harder–Narasimhan filtration from an object with no
+nonzero map to `P φᵢ` factors through `Eᵢ → Eᵢ₊₁`. -/
+theorem exists_comp_mor_eq (F : HNFiltration P E) (i : Fin F.n) {W : C}
+    (hW : (P (F.phase i)).leftOrthogonal W) (f : W ⟶ F.obj i.succ) :
+    ∃ u : W ⟶ F.obj i.castSucc, u ≫ F.mor i = f := by
+  obtain ⟨g, k, hT⟩ := F.exists_distTriang i
+  obtain ⟨u, hu⟩ := Triangle.coyoneda_exact₂ _ hT f (hW _ (F.mem_factor i))
+  exact ⟨u, hu.symm⟩
 
 end HNFiltration
 
@@ -150,15 +159,6 @@ theorem comp_mor_injective (F : HNFiltration s.P E) (i : Fin F.n) {φ : ℝ}
   exact Triangle.comp_mor₁_injective _ hT fun u ↦
     s.hom_eq_zero (φ₂ := F.phase i + ((-1 : ℤ) : ℝ)) (by simpa [sub_eq_add_neg] using hφ) hA
       ((s.shift_int_iff _ _ _).2 (F.mem_factor i)) u
-
-/-- Every map into the step `Eᵢ₊₁` of a Harder–Narasimhan filtration for the slices of `s` from an
-object with no nonzero map to `P φᵢ` factors through `Eᵢ → Eᵢ₊₁`. -/
-theorem exists_comp_mor_eq (F : HNFiltration s.P E) (i : Fin F.n) {W : C}
-    (hW : (s.P (F.phase i)).leftOrthogonal W) (f : W ⟶ F.obj i.succ) :
-    ∃ u : W ⟶ F.obj i.castSucc, u ≫ F.mor i = f := by
-  obtain ⟨g, k, hT⟩ := F.exists_distTriang i
-  obtain ⟨u, hu⟩ := Triangle.coyoneda_exact₂ _ hT f (hW _ (F.mem_factor i))
-  exact ⟨u, hu.symm⟩
 
 /-- Postcomposition with the map `Eᵢ → E` of a Harder–Narasimhan filtration for the slices of `s`
 is injective on maps from an object with no nonzero map to `P (φₗ - 1)` for any factor `Aₗ` with

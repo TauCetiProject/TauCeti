@@ -85,7 +85,7 @@ theorem exists_comp_mor_eq_mor_comp (F : HNFiltration s.P X) (G : HNFiltration s
     ∃ u : F.obj i.castSucc ⟶ G.obj j.castSucc, u ≫ G.mor j = F.mor i ≫ f :=
   -- `Eᵢ` is built from the factors `Aₗ`, `l < i`, of phases `φₗ > ψⱼ`, so it has no nonzero map
   -- to `P ψⱼ`
-  s.exists_comp_mor_eq G j (s.leftOrthogonal_obj_of_lt_phase F i.castSucc fun l hl ↦
+  G.exists_comp_mor_eq j (s.leftOrthogonal_obj_of_lt_phase F i.castSucc fun l hl ↦
     hψ l (Fin.castSucc_lt_castSucc_iff.1 hl)) _
 
 /-- Two maps `u : Eᵢ → E'ⱼ` and `v : E'ⱼ → Eᵢ` that lift an isomorphism `e : Eᵢ₊₁ ≅ E'ⱼ₊₁` and
