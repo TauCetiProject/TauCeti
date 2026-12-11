@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.GroupWithZero.Associated
+public import Mathlib.Data.Nat.PrimeFin
 public import Mathlib.RingTheory.Localization.Away.Basic
+import Mathlib.Data.Nat.Prime.Int
 import TauCeti.GroupTheory.MonoidLocalization.Away
 
 /-!
@@ -23,7 +25,7 @@ becomes a unit after inverting `p`, allowing invertibility off a regular prime d
 to the original ring.
 
 A prime element becomes a unit in the localization away from any element `x` exactly when it
-divides `x`.
+divides `x`. So for `Δ ≠ 0` the primes inverted in `ℤ[1/Δ]` are the prime factors of `Δ`.
 
 ## Main results
 
@@ -33,6 +35,8 @@ divides `x`.
   away from a regular element associated to a finite product of primes.
 * `IsLocalization.Away.algebraMap_isUnit_iff_dvd_of_prime`: a prime becomes a unit in the
   localization away from `x` exactly when it divides `x`.
+* `TauCeti.isUnit_natCast_localizationAway_iff`: for `Δ ≠ 0`, the primes inverted in `ℤ[1/Δ]` are
+  the prime factors of `Δ`.
 * `IsLocalization.Away.exists_unit_mul_zpow_of_prime` and
   `IsLocalization.Away.isUnit_iff_exists_unit_mul_zpow_of_prime`: the units of a localization away
   from a regular prime `p` are the `u * p ^ k` with `u ∈ Rˣ` and `k ∈ ℤ`.
@@ -94,3 +98,16 @@ theorem algebraMap_isUnit_iff_dvd_of_prime (x : R) [IsLocalization.Away x S] {p 
   exact ⟨fun ⟨_, h⟩ ↦ hp.dvd_of_dvd_pow h, fun h ↦ ⟨1, by rwa [pow_one]⟩⟩
 
 end IsLocalization.Away
+
+namespace TauCeti
+
+/-- For `Δ ≠ 0`, a prime `p` is a unit of `ℤ[1/Δ]` exactly when it is a prime factor of `Δ`: the
+prime factors of `Δ` are the primes inverted in `ℤ[1/Δ]`. -/
+theorem isUnit_natCast_localizationAway_iff {Δ p : ℕ} (hΔ : Δ ≠ 0) (hp : p.Prime) :
+    IsUnit (p : Localization.Away (Δ : ℤ)) ↔ p ∈ Δ.primeFactors := by
+  rw [← map_natCast (algebraMap ℤ (Localization.Away (Δ : ℤ))),
+    IsLocalization.Away.algebraMap_isUnit_iff_dvd_of_prime (Δ : ℤ) (Nat.prime_iff_prime_int.1 hp),
+    Int.natCast_dvd_natCast, Nat.mem_primeFactors_of_ne_zero hΔ]
+  exact (and_iff_right hp).symm
+
+end TauCeti

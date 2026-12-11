@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Comaximal
-import TauCeti.RingTheory.Localization.Away.Units
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Comaximal
 
 /-!
@@ -48,8 +47,6 @@ has infinitely many idempotents, and it is not a domain, even when `R` is a doma
 * `TauCeti.prod_pow_mem_valuationOrders`: the class of `a` contains `∏ p, p ^ a p`.
 * `TauCeti.mem_valuationOrders_zero`: for `Δ ≠ 0`, the class of the zero tuple is the set of
   positive orders prime to `Δ`.
-* `TauCeti.isUnit_natCast_localizationAway_iff`: for `Δ ≠ 0`, the primes inverted in `ℤ[1/Δ]` are
-  the prime factors of `Δ`.
 * `TauCeti.isCoprime_cyclotomic_of_mem_valuationOrders`: if `Δ` is a unit of `R`, orders in
   different classes have coprime cyclotomic polynomials.
 * `TauCeti.CycloCompletion.valuationOrdersEquiv_apply`,
@@ -130,20 +127,12 @@ theorem prod_pow_mem_valuationOrders (a : Δ.primeFactors → ℕ) :
 
 /-- For `Δ ≠ 0`, the valuation class of the zero tuple is the set of positive orders prime to
 `Δ`. -/
+@[simp]
 theorem mem_valuationOrders_zero (hΔ : Δ ≠ 0) :
     n ∈ valuationOrders Δ 0 ↔ 0 < n ∧ n.Coprime Δ := by
   refine and_congr_right fun hn ↦ ?_
   rw [← Nat.disjoint_primeFactors hn.ne' hΔ, Finset.disjoint_right, Subtype.forall]
   simp [← Nat.support_factorization]
-
-/-- For `Δ ≠ 0`, a prime `p` is a unit of `ℤ[1/Δ]` exactly when it is a prime factor of `Δ`: the
-prime factors of `Δ` are the primes inverted in `ℤ[1/Δ]`. -/
-theorem isUnit_natCast_localizationAway_iff {p : ℕ} (hΔ : Δ ≠ 0) (hp : p.Prime) :
-    IsUnit (p : Localization.Away (Δ : ℤ)) ↔ p ∈ Δ.primeFactors := by
-  rw [← map_natCast (algebraMap ℤ (Localization.Away (Δ : ℤ))),
-    IsLocalization.Away.algebraMap_isUnit_iff_dvd_of_prime (Δ : ℤ) (Nat.prime_iff_prime_int.1 hp),
-    Int.natCast_dvd_natCast, Nat.mem_primeFactors_of_ne_zero hΔ]
-  exact (and_iff_right hp).symm
 
 /-- If `Δ` is a unit of `R`, orders in different valuation classes have coprime cyclotomic
 polynomials over `R`. -/
@@ -175,13 +164,13 @@ noncomputable def valuationOrdersEquiv (hΔ : IsUnit (Δ : R)) :
     valuationOrders_subset iUnion_valuationOrders.ge
 
 /-- The components of `R[q]^{n > 0} ≃ ∏ a, R[q]^{S_a}` are the order restrictions. -/
+@[simp]
 theorem valuationOrdersEquiv_apply (hΔ : IsUnit (Δ : R)) (x : CycloCompletion R {n | 0 < n})
     (a : Δ.primeFactors → ℕ) :
     valuationOrdersEquiv hΔ x a = restrict R (valuationOrders_subset a) x :=
   comaximalEquiv_apply _ _ _ x a
 
 /-- `R[q]^{n > 0} ≃ ∏ a, R[q]^{S_a}` keeps every polynomial. -/
-@[simp]
 theorem valuationOrdersEquiv_fromPoly (hΔ : IsUnit (Δ : R)) (p : R[X]) (a : Δ.primeFactors → ℕ) :
     valuationOrdersEquiv hΔ (fromPoly R {n | 0 < n} p) a = fromPoly R (valuationOrders Δ a) p := by
   rw [valuationOrdersEquiv_apply, restrict_fromPoly]

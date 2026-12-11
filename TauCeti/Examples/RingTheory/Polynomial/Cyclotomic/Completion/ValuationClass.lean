@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.ValuationClass
 
 import Mathlib.Tactic.Simproc.Factors
+import TauCeti.RingTheory.Localization.Away.Units
 
 /-!
 # Valuation classes of orders and the completion over `ℤ[1/Δ]`
