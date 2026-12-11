@@ -165,8 +165,8 @@ theorem f4ShortRootRepresentedIdealMatrixBaseChange_eq_span :
       (fun y : f4ShortRootLieIdeal =>
         f4ShortRootAdjointMatrixBaseChange (A := A) (y : f4ModularChevalleyLieAlgebra)) :=
     funext fun y ↦ by
-      rw [LinearMap.comp_apply, LinearMap.comp_apply]
-      exact f4ShortRootEndMatrixBaseChangeLinearMap_adjoint _
+      rw [LinearMap.comp_apply, LinearMap.comp_apply, Submodule.subtype_apply]
+      exact f4ShortRootEndMatrixBaseChangeLinearMap_adjoint (y : f4ModularChevalleyLieAlgebra)
   simpa only [f4ShortRootRepresentedIdealMatrixBaseChange, Function.comp_def, hfun] using
     (Submodule.span_range_eq_span_range_comp_of_span_eq_top (S := A)
       f4ShortRootLieIdealBasis.span_eq
