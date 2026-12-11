@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Abelian.GrothendieckAxioms.Basic
 public import TauCeti.Algebra.Homology.HomologicalComplex.Colimits
+public import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.Coefficients
 public import TauCeti.Topology.Separation.Regular
 public import TauCeti.Topology.Sets.Compacts
 public import TauCeti.Topology.Sheaves.Cech.Cofinal
@@ -53,6 +54,7 @@ The proof compares Čech complexes cover by cover.
 * `TopCat.Presheaf.cechKGerm P K U h`: the germ map `Č(U, P) ⟶ Č(K, P.toKPresheaf)`.
 * `TopCat.Presheaf.compactCoverCechCohomologyIso P n`: the isomorphism
   `Hⁿ(X; P.toKPresheaf) ≅ Hⁿ(X; P)` between compact-cover and open-cover Čech cohomology.
+* `TopCat.Presheaf.compactCoverCechCohomologyNatIso A n`: the same isomorphism, natural in `P`.
 
 ## Main results
 
@@ -64,6 +66,10 @@ The proof compares Čech complexes cover by cover.
   of `U`.
 * `TopCat.Presheaf.homologyMap_cechKGerm_comp_compactCoverCechCohomologyIso_hom`: the isomorphism
   identifies taking germs along a compact cover with the map to the open-cover Čech cohomology.
+* `TopCat.Presheaf.compactCoverCechCohomologyIso_hom_naturality`: the isomorphism is natural in
+  the presheaf, because taking germs is (`TopCat.Presheaf.cechKGerm_naturality`).
+* `TopCat.Presheaf.map_cechKGerm_comp_cechComplexFunctorMapIso_hom_app`: taking germs commutes
+  with a change of coefficients along a functor preserving filtered colimits.
 
 ## References
 
@@ -259,6 +265,59 @@ theorem cechKGerm_comp_cechComplexMap {U : ι → Opens X} (h : ∀ i, (K i : Se
   rw [cechComplexMap_f_comp_cechXIso_hom_π, cechKGerm_f_comp_cechXIso_hom_π_assoc,
     cechKGerm_f_comp_cechXIso_hom_π, cechComplexMap_f_comp_cechXIso_hom_π_assoc]
   simp
+
+/-- `cechKGerm` is natural in the presheaf: for a morphism of presheaves `α : P ⟶ Q`, applying `α`
+and then taking germs is taking germs and then applying the induced morphism of K-presheaves
+`TopCat.Presheaf.toKPresheafMap α`. -/
+@[reassoc]
+theorem cechKGerm_naturality {Q : Presheaf A X} (α : P ⟶ Q) (U : ι → Opens X)
+    (h : ∀ i, (K i : Set X) ⊆ U i) :
+    (cechComplexFunctor U).map α ≫ Q.cechKGerm K U h =
+      P.cechKGerm K U h ≫ (cechComplexFunctor K).map (toKPresheafMap α) := by
+  ext n : 1
+  rw [← cancel_mono (cechXIso K Q.toKPresheaf n).hom]
+  refine Pi.hom_ext _ _ fun a ↦ ?_
+  simp only [HomologicalComplex.comp_f, Category.assoc]
+  rw [cechKGerm_f_comp_cechXIso_hom_π, cechComplexFunctor_map_f_comp_cechXIso_hom_π_assoc,
+    cechComplexFunctor_map_f_comp_cechXIso_hom_π, cechKGerm_f_comp_cechXIso_hom_π_assoc,
+    kGerm_toKPresheafMap_app]
+
+/-- `cechKGerm` commutes with a change of coefficients: for a functor `G` preserving filtered
+colimits and the products of the Čech complexes, applying `G` to the germ map of `P` and then
+identifying with the Čech complex of `P.toKPresheaf ⋙ G` (`cechComplexFunctorMapIso`) is identifying
+with the Čech complex of `P ⋙ G`, taking its germs, and identifying the K-presheaf of `P ⋙ G` with
+`P.toKPresheaf ⋙ G` (`TopCat.Presheaf.toKPresheafCompIso`). -/
+@[reassoc]
+theorem map_cechKGerm_comp_cechComplexFunctorMapIso_hom_app {B : Type*} [Category* B]
+    [Preadditive B] [HasProducts.{u} B] [HasColimitsOfSize.{u, u} B] (G : A ⥤ B) [G.Additive]
+    [PreservesFilteredColimitsOfSize.{u, u} G]
+    [∀ n : ℕ, PreservesLimitsOfShape (Discrete (Fin (n + 1) → ι)) G] (U : ι → Opens X)
+    (h : ∀ i, (K i : Set X) ⊆ U i) :
+    (G.mapHomologicalComplex _).map (P.cechKGerm K U h) ≫
+        (cechComplexFunctorMapIso K G).hom.app P.toKPresheaf =
+      (cechComplexFunctorMapIso U G).hom.app P ≫ cechKGerm (P ⋙ G) K U h ≫
+        (cechComplexFunctor K).map (P.toKPresheafCompIso G).inv := by
+  ext n : 1
+  rw [← cancel_mono (cechXIso K (P.toKPresheaf ⋙ G) n).hom]
+  refine Pi.hom_ext _ _ fun a ↦ ?_
+  have hKU := Compacts.coe_piObj_subset_piObj fun j ↦ h (a j)
+  -- the factors of the coefficient comparisons are `G` applied to the projections; once
+  -- `cechXIso` is removed these are `cechComplexFunctorMapIso_hom_app_f_π`, matched up to defeq
+  have hK : ((cechComplexFunctorMapIso K G).hom.app P.toKPresheaf).f n ≫
+      (cechXIso K (P.toKPresheaf ⋙ G) n).hom ≫ Pi.π _ a =
+        G.map ((cechXIso K P.toKPresheaf n).hom ≫ Pi.π _ a) := by
+    rw [cechXIso_hom_π, cechXIso_hom_π]
+    exact cechComplexFunctorMapIso_hom_app_f_π K G P.toKPresheaf n a
+  have hU : ((cechComplexFunctorMapIso U G).hom.app P).f n ≫ (cechXIso U (P ⋙ G) n).hom ≫
+      Pi.π _ a ≫ G.map (P.kGerm _ _ hKU) =
+        G.map ((cechXIso U P n).hom ≫ Pi.π _ a) ≫ G.map (P.kGerm _ _ hKU) := by
+    rw [cechXIso_hom_π_assoc, cechXIso_hom_π]
+    exact (Category.assoc _ _ _).symm.trans (cechComplexFunctorMapIso_hom_app_f_π U G P n a =≫ _)
+  -- read both sides through the projections: each is `G` of the factor `a` of the germ map
+  simp only [HomologicalComplex.comp_f, Category.assoc]
+  rw [cechComplexFunctor_map_f_comp_cechXIso_hom_π, cechKGerm_f_comp_cechXIso_hom_π_assoc,
+    kGerm_toKPresheafCompIso_inv_app, hK, hU, Functor.mapHomologicalComplex_map_f, ← G.map_comp,
+    ← G.map_comp, cechKGerm_f_comp_cechXIso_hom_π, Category.assoc]
 
 /-- The Čech complexes of `P` for the open neighbourhoods of a family `K` of compact sets, as a
 diagram indexed by these neighbourhoods; its transition maps restrict to smaller neighbourhoods.
@@ -666,6 +725,61 @@ theorem toCechCohomology_comp_compactCoverCechCohomologyIso_inv (K : FiniteCompa
     (P.homologyMap_cechKGerm_comp_compactCoverCechCohomologyIso_hom n K U).symm.trans
       (Category.assoc _ _ _).symm
 
+/-- **Naturality of Lemma A.4.11.** The isomorphism `compactCoverCechCohomologyIso` is natural in
+the presheaf: a morphism `α : P ⟶ Q` acts on the compact-cover Čech cohomology through the induced
+morphism of K-presheaves `TopCat.Presheaf.toKPresheafMap α` as it acts on the open-cover Čech
+cohomology. -/
+@[reassoc]
+theorem compactCoverCechCohomologyIso_hom_naturality {Q : Presheaf A X} (α : P ⟶ Q) :
+    (compactCoverCechCohomology X A n).map (toKPresheafMap α) ≫
+        (Q.compactCoverCechCohomologyIso n).hom =
+      (P.compactCoverCechCohomologyIso n).hom ≫ (cechCohomology X A n).map α := by
+  refine cechCohomology_obj_hom_ext fun K ↦
+    (P.isColimitHomologyCechNhdsCocone K.compacts n).hom_ext fun U ↦ ?_
+  have hι := (cechCohomologyι FiniteCompactCover.toFormalCoproduct (fun _ _ h ↦ h) n K).naturality
+    (toKPresheafMap α)
+  have hU := (toCechCohomology A n U.opens (U.isOpenCover K.iUnion_eq_univ)).naturality α
+  -- the structure maps compose with the homology of the germ maps only after unfolding the
+  -- diagrams, so the composites are reassociated as terms
+  calc _ = HomologicalComplex.homologyMap (P.cechKGerm K.compacts U.opens U.subset_opens) n ≫
+        HomologicalComplex.homologyMap ((cechComplexFunctor K.compacts).map (toKPresheafMap α)) n ≫
+          (cechCohomologyι FiniteCompactCover.toFormalCoproduct (fun _ _ h ↦ h) n K).app
+            Q.toKPresheaf ≫ (Q.compactCoverCechCohomologyIso n).hom :=
+        _ ≫= ((Category.assoc _ _ _).symm.trans ((hι.symm =≫ _).trans (Category.assoc _ _ _)))
+    _ = HomologicalComplex.homologyMap ((cechComplexFunctor U.opens).map α) n ≫
+        (toCechCohomology A n U.opens (U.isOpenCover K.iUnion_eq_univ)).app Q := by
+      rw [← HomologicalComplex.homologyMap_comp_assoc, ← cechKGerm_naturality,
+        HomologicalComplex.homologyMap_comp_assoc,
+        homologyMap_cechKGerm_comp_compactCoverCechCohomologyIso_hom]
+    _ = _ := hU.trans <| (P.homologyMap_cechKGerm_comp_compactCoverCechCohomologyIso_hom n K U).symm
+        =≫ _ |>.trans <| (Category.assoc _ _ _).trans (_ ≫= Category.assoc _ _ _)
+
 end Comparison
+
+variable {X : TopCat.{u}} [CompactSpace X] [T2Space X] (A : Type u') [Category.{v'} A]
+  [Abelian A] [HasProducts.{u} A] [HasColimitsOfSize.{u, u} A] [AB5OfSize.{u, u} A] (n : ℕ)
+
+/-- **Lemma A.4.11 as a natural isomorphism.** On a compact Hausdorff space `X`, taking the
+K-presheaf of germs and then compact-cover Čech cohomology is naturally isomorphic to open-cover
+Čech cohomology, as functors on presheaves with values in an abelian category with exact filtered
+colimits. Its components are `TopCat.Presheaf.compactCoverCechCohomologyIso`. -/
+noncomputable def compactCoverCechCohomologyNatIso :
+    toKPresheafFunctor A X ⋙ compactCoverCechCohomology X A n ≅ cechCohomology X A n :=
+  NatIso.ofComponents (fun P ↦ P.compactCoverCechCohomologyIso n)
+    fun α ↦ compactCoverCechCohomologyIso_hom_naturality _ n α
+
+/-- The components of `compactCoverCechCohomologyNatIso` are the isomorphisms
+`compactCoverCechCohomologyIso`. -/
+@[simp]
+theorem compactCoverCechCohomologyNatIso_hom_app (P : Presheaf A X) :
+    (compactCoverCechCohomologyNatIso A n).hom.app P = (P.compactCoverCechCohomologyIso n).hom :=
+  (rfl)
+
+/-- The inverse components of `compactCoverCechCohomologyNatIso` are the inverses of
+`compactCoverCechCohomologyIso`. -/
+@[simp]
+theorem compactCoverCechCohomologyNatIso_inv_app (P : Presheaf A X) :
+    (compactCoverCechCohomologyNatIso A n).inv.app P = (P.compactCoverCechCohomologyIso n).inv :=
+  (rfl)
 
 end TopCat.Presheaf
