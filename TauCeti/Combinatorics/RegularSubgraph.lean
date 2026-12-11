@@ -62,13 +62,16 @@ variable {V E : Type*} [DecidableEq V] (ends : E → Sym2 V)
 def subDegree (S : Finset E) (v : V) : ℕ :=
   #{e ∈ S | v ∈ ends e}
 
+/-- Unfolding lemma for `subDegree`. -/
 theorem subDegree_def (S : Finset E) (v : V) : subDegree ends S v = #{e ∈ S | v ∈ ends e} :=
   (rfl)
 
+/-- The empty set of edges gives degree `0` at every vertex. -/
 @[simp]
 theorem subDegree_empty (v : V) : subDegree ends ∅ v = 0 := by
   simp [subDegree_def]
 
+/-- The degree of a vertex grows with the set of edges. -/
 theorem subDegree_mono {S T : Finset E} (h : S ⊆ T) (v : V) :
     subDegree ends S v ≤ subDegree ends T v :=
   card_le_card (filter_subset_filter _ h)
@@ -116,13 +119,6 @@ private theorem eval_vertexPoly {p : ℕ} [Fact p.Prime] (k : ℕ) {x : E → ZM
   simpa using (ZMod.natCast_eq_natCast_iff _ _ _).mpr
     (Choose.choose_pow_mul_modEq_choose_div_nat (subDegree ends {e | x e = 1} v) j 1)
 
-/-- A factor `1 - a ^ (p - 1)` over `ZMod p` that does not vanish has `a = 0`. -/
-private theorem eq_zero_of_one_sub_pow_ne_zero {p : ℕ} [Fact p.Prime] {a : ZMod p}
-    (h : 1 - a ^ (p - 1) ≠ 0) : a = 0 := by
-  by_contra ha
-  rw [ZMod.pow_card_sub_one_eq_one ha, sub_self] at h
-  exact h rfl
-
 private theorem eval_vertexPoly_zero {p : ℕ} [Fact p.Prime] (k : ℕ) (v : V) :
     eval 0 (vertexPoly ends p k v) = 1 := by
   rw [eval_vertexPoly ends k (x := 0) (fun _ => Or.inl rfl)]
@@ -131,12 +127,13 @@ private theorem eval_vertexPoly_zero {p : ℕ} [Fact p.Prime] (k : ℕ) (v : V) 
 
 variable [Fintype V]
 
-/-- The divisibility form of the theorem of Alon, Friedland and Kalai: for a prime `p`, a finite
-multigraph with more than `(p ^ k - 1) |V|` edges has a nonempty set of edges in which `p ^ k`
-divides the degree of every vertex. -/
-theorem exists_nonempty_forall_pow_dvd_subDegree {p k : ℕ} (hp : p.Prime)
+/-- The polynomial step: by the Combinatorial Nullstellensatz, applied to
+`∏_v D_v - (-1) ^ |E| ∏_e (x_e - 1)` on `{0, 1} ^ E`, some `{0, 1}`-point other than `0` is not a
+zero of any of the polynomials `D_v = vertexPoly ends p k v`. -/
+private theorem exists_eval_vertexPoly_ne_zero {p k : ℕ} (hp : p.Prime)
     (hedges : (p ^ k - 1) * Fintype.card V < Fintype.card E) :
-    ∃ S : Finset E, S.Nonempty ∧ ∀ v, p ^ k ∣ subDegree ends S v := by
+    ∃ x : E → ZMod p, (∀ e, x e = 0 ∨ x e = 1) ∧ (∃ e, x e = 1) ∧
+      ∀ v, eval x (vertexPoly ends p k v) ≠ 0 := by
   classical
   have := Fact.mk hp
   set D : MvPolynomial E (ZMod p) := ∏ v, vertexPoly ends p k v with hD
@@ -176,13 +173,27 @@ theorem exists_nonempty_forall_pow_dvd_subDegree {p k : ℕ} (hp : p.Prime)
   have hDx : eval x D ≠ 0 := by
     have hprod : (∏ e, (x e - 1)) = 0 := prod_eq_zero (mem_univ e₀) (by rw [he₀, sub_self])
     simpa [hP, hprod] using hPx
-  refine ⟨({e | x e = 1} : Finset E), ⟨e₀, by simp [he₀]⟩, fun v => ?_⟩
   rw [hD, map_prod] at hDx
-  have hv := (prod_ne_zero_iff.mp hDx) v (mem_univ v)
+  exact ⟨x, hx, ⟨e₀, he₀⟩, fun v => prod_ne_zero_iff.mp hDx v (mem_univ v)⟩
+
+/-- The divisibility form of the theorem of Alon, Friedland and Kalai: for a prime `p`, a finite
+multigraph with more than `(p ^ k - 1) |V|` edges has a nonempty set of edges in which `p ^ k`
+divides the degree of every vertex. -/
+theorem exists_nonempty_forall_pow_dvd_subDegree {p k : ℕ} (hp : p.Prime)
+    (hedges : (p ^ k - 1) * Fintype.card V < Fintype.card E) :
+    ∃ S : Finset E, S.Nonempty ∧ ∀ v, p ^ k ∣ subDegree ends S v := by
+  have := Fact.mk hp
+  obtain ⟨x, hx, ⟨e₀, he₀⟩, hD⟩ := exists_eval_vertexPoly_ne_zero ends hp hedges
+  refine ⟨({e | x e = 1} : Finset E), ⟨e₀, by simp [he₀]⟩, fun v => ?_⟩
+  have hv := hD v
   rw [eval_vertexPoly ends k hx] at hv
   refine Nat.pow_dvd_iff_forall_dvd_div_pow.mpr fun j hj => ?_
   rw [← ZMod.natCast_eq_zero_iff]
-  exact eq_zero_of_one_sub_pow_ne_zero ((prod_ne_zero_iff.mp hv) j (mem_range.mpr hj))
+  have hfac := prod_ne_zero_iff.mp hv j (mem_range.mpr hj)
+  -- By Fermat, a factor `1 - a ^ (p - 1)` with `a ≠ 0` vanishes.
+  by_contra ha
+  rw [ZMod.pow_card_sub_one_eq_one ha, sub_self] at hfac
+  exact hfac rfl
 
 /-- The theorem of Alon, Friedland and Kalai: let `q` be a prime power and let a finite
 multigraph have more than `(q - 1) |V|` edges and every degree at most `2q - 1`. Then some
