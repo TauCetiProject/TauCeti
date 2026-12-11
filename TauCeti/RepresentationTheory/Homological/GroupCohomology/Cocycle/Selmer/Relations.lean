@@ -29,6 +29,8 @@ fact says that the cocycle rule is among those relations when the module consist
 
 ## Main results
 
+* `TauCeti.linearCombination_single_mul_sub_eq_zero_of_apply_mul`: a map `c` with
+  `c (g * h) = c g + ρ g • c h` obeys `δ_{gh} - δ_g - ρ(g) δ_h`.
 * `TauCeti.linearCombination_single_mul_sub_eq_zero_of_mem_cocycleSelmerModule`: every member of
   `cocycleSelmerModule O V ρ X L` obeys `δ_{gh} - δ_g - ρ(g) δ_h`.
 * `TauCeti.sum_mul_sub_one_smul_eq_zero_iff`: the coboundary `g ↦ ρ(g) • v - v` obeys a relation
@@ -49,6 +51,14 @@ namespace TauCeti
 
 variable {G O A V : Type*} [Ring A] [AddCommGroup V] [Module A V]
 
+/-- **The cocycle rule is a relation.** If `c (g * h) = c g + ρ g • c h` for all `g` and `h`,
+then `c` obeys the relation `δ_{gh} - δ_g - ρ(g) δ_h`. -/
+theorem linearCombination_single_mul_sub_eq_zero_of_apply_mul [Mul G] {ρ : G → A} {c : G → V}
+    (hstep : ∀ g h, c (g * h) = c g + ρ g • c h) (g h : G) :
+    Finsupp.linearCombination A c
+      (Finsupp.single (g * h) 1 - Finsupp.single g 1 - Finsupp.single h (ρ g)) = 0 := by
+  simp [Finsupp.linearCombination_single, hstep]
+
 /-- **The cocycle rule is a relation that holds on the Selmer module.** Every member `c` of
 `cocycleSelmerModule O V ρ X L` obeys the relation `δ_{gh} - δ_g - ρ(g) δ_h`, that is
 `c (g * h) - c g - ρ g • c h = 0`. -/
@@ -57,8 +67,9 @@ theorem linearCombination_single_mul_sub_eq_zero_of_mem_cocycleSelmerModule [Mul
     {ρ : G → A} {X : Set G} {L : Set (G →₀ A)} {c : G → V}
     (hc : c ∈ cocycleSelmerModule O V ρ X L) (g h : G) :
     Finsupp.linearCombination A c
-      (Finsupp.single (g * h) 1 - Finsupp.single g 1 - Finsupp.single h (ρ g)) = 0 := by
-  simp [Finsupp.linearCombination_single, apply_mul_of_mem_cocycleSelmerModule hc]
+      (Finsupp.single (g * h) 1 - Finsupp.single g 1 - Finsupp.single h (ρ g)) = 0 :=
+  linearCombination_single_mul_sub_eq_zero_of_apply_mul (apply_mul_of_mem_cocycleSelmerModule hc)
+    g h
 
 /-- **Relations obeyed by a coboundary.** For `ρ : G → A`, a relation `f : G →₀ A` and `v : V`,
 the coboundary `g ↦ ρ g • v - v` obeys `f` if and only if the operator `∑_g f(g) (ρ(g) - 1)` kills

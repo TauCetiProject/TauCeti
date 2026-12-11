@@ -71,6 +71,8 @@ homomorphisms `g, g' : R →+* S` into a nontrivial commutative ring satisfy a n
 and that if `R` has no zero divisors then any subring containing all `a`-th powers (`0 < a`) is
 infinite (`Subring.infinite_of_pow_mem`). Dually, over a domain only finitely many elements have
 their `d`-th power (`0 < d`) in a given finite set (`Set.Finite.preimage_pow`).
+The same bound refines finite covers by powered coordinate ratios into covers by ordinary
+coordinate ratios (`Set.exists_finset_coordinate_eq_mul_cover_of_div_pow_eq_cover`).
 -/
 
 public section
@@ -408,6 +410,37 @@ theorem Finite.preimage_pow {R : Type*} [CommRing R] [IsDomain R] {D : Set R} (h
     {d : ℕ} (hd : 0 < d) : ((· ^ d) ⁻¹' D).Finite :=
   hD.preimage' fun a _ ↦ (Polynomial.nthRootsFinset d a).finite_toSet.subset fun _ hc ↦
     (Polynomial.mem_nthRootsFinset hd a).2 hc
+
+open Finset in
+/-- For `q > 0`, a cover of `S` by finitely many loci `(x i / x j) ^ q = u` with `i ≠ j` refines
+to a cover by at most `q` times as many loci `x i = b * x j` with `i ≠ j`, since each `u` has at
+most `q` `q`-th roots. -/
+theorem exists_finset_coordinate_eq_mul_cover_of_div_pow_eq_cover
+    {ι K : Type*} [CommRing K] [IsDomain K] (S : Set (ι → Kˣ)) {q : ℕ}
+    (hq : 0 < q) (B : Finset (ι × ι × Kˣ)) (hne : ∀ t ∈ B, t.1 ≠ t.2.1)
+    (hcov : ∀ x ∈ S, ∃ t ∈ B, (x t.1 / x t.2.1) ^ q = t.2.2) :
+    ∃ C : Finset (ι × ι × K), #C ≤ #B * q ∧ (∀ c ∈ C, c.1 ≠ c.2.1) ∧
+      ∀ x ∈ S, ∃ c ∈ C, (x c.1 : K) = c.2.2 * (x c.2.1 : K) := by
+  classical
+  let roots (t : ι × ι × Kˣ) : Finset (ι × ι × K) :=
+    (Polynomial.nthRootsFinset q (t.2.2 : K)).image fun z ↦ (t.1, t.2.1, z)
+  refine ⟨B.biUnion roots, ?_, ?_, ?_⟩
+  · calc
+      _ ≤ ∑ t ∈ B, #(roots t) := card_biUnion_le
+      _ ≤ ∑ _t ∈ B, q := sum_le_sum fun t _ ↦ card_image_le.trans <| by
+        rw [Polynomial.nthRootsFinset_def]
+        exact (Multiset.toFinset_card_le _).trans (Polynomial.card_nthRoots _ _)
+      _ = #B * q := by simp
+  · intro c hc
+    obtain ⟨t, ht, hct⟩ := Finset.mem_biUnion.mp hc
+    obtain ⟨z, _, rfl⟩ := Finset.mem_image.mp hct
+    exact hne t ht
+  · intro x hx
+    obtain ⟨t, ht, hxt⟩ := hcov x hx
+    refine ⟨(t.1, t.2.1, ((x t.1 / x t.2.1 : Kˣ) : K)),
+      Finset.mem_biUnion.mpr ⟨t, ht, Finset.mem_image_of_mem _ ?_⟩, ?_⟩
+    · exact (Polynomial.mem_nthRootsFinset hq _).2 (by rw [← Units.val_pow_eq_pow_val, hxt])
+    · rw [← Units.val_mul, div_mul_cancel]
 
 end Set
 

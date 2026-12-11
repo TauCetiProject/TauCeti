@@ -218,6 +218,18 @@ def rightComp (A : AbelianVariety K) {B C : AbelianVariety K} (g : B ⟶ C) : (A
 
 end Hom
 
+open scoped Hom
+
+/-- Post-composition by a homomorphism distributes over finite pointwise products. -/
+@[simp, reassoc] lemma finset_prod_comp {A B C : AbelianVariety K} {J : Type*} (s : Finset J)
+    (f : J → (A ⟶ B)) (g : B ⟶ C) : (∏ j ∈ s, f j) ≫ g = ∏ j ∈ s, f j ≫ g :=
+  map_prod (Hom.rightComp A g) f s
+
+/-- Pre-composition by a homomorphism distributes over finite pointwise products. -/
+@[simp, reassoc] lemma comp_finset_prod {A B C : AbelianVariety K} {J : Type*} (s : Finset J)
+    (f : A ⟶ B) (g : J → (B ⟶ C)) : f ≫ (∏ j ∈ s, g j) = ∏ j ∈ s, f ≫ g j :=
+  map_prod (Hom.leftComp C f) g s
+
 end
 
 end AbelianVariety

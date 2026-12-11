@@ -487,7 +487,7 @@ theorem tendsto_eLpNorm_condExp_iInf {𝔽 : ℕ → MeasurableSpace Ω} (h_filt
 
 /-- Running the time of a filtration `F` indexed by `ℤ` backwards from `n`, the levels `F (n - i)`
 decrease in `i : ℕ` to the same tail `⨅ j, F j`, so `μ` stays σ-finite on their tail. -/
-private lemma Filtration.antitone_sub_natCast_iInf (F : Filtration ℤ mΩ)
+lemma Filtration.antitone_sub_natCast_iInf (F : Filtration ℤ mΩ)
     [SigmaFinite (μ.trim (iInf_le_of_le 0 (F.le 0)))] (n : ℤ) :
     Antitone (fun i : ℕ => F (n - i)) ∧ ⨅ i : ℕ, F (n - i) = ⨅ j, F j ∧
       SigmaFinite (μ.trim ((iInf_le (fun i : ℕ => F (n - i)) 0).trans (F.le _))) := by

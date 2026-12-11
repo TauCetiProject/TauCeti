@@ -10,6 +10,9 @@ import TauCeti.Analysis.SpecialFunctions.Pow.Integral
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.Data.ENNReal.Inv
 import TauCeti.MeasureTheory.Integral.SchurTest
+import TauCeti.MeasureTheory.Integral.MeanInequalities
+import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
+import TauCeti.MeasureTheory.Integral.Lebesgue.Cumulative
 
 /-!
 # Weighted Hardy inequalities on `(0, ∞)`
@@ -62,6 +65,15 @@ optimality of the constant `p / (p - 1)` in Doob's maximal inequality reduces.
 * `TauCeti.hardy_tail_rpow_weight_le`: its tail form.
 * `TauCeti.hardy_rpow_weight_sharp`, `TauCeti.hardy_tail_rpow_weight_sharp`: their constants
   cannot be lowered.
+* `TauCeti.hardy_sharp`: the unweighted case `ε = 0`, so `(p / (p - 1))^p` is the best constant
+  in `TauCeti.hardy_le`.
+* `TauCeti.setLIntegral_Ioc_multHaar_ne_top`: for `θ > 0`, `1 ≤ p ≤ ∞` and an almost everywhere
+  measurable `ψ`, the prefix integral `a(s) = ∫₀ˢ ψ(r) dr / r` is finite when
+  `‖r ^ (-θ) ψ‖_{L^p(dr / r)}` is.
+* `TauCeti.lintegral_rpow_neg_mul_setLIntegral_Ioc_rpow_mul_le`: for `θ > 0`, `1 ≤ p < ∞` and an
+  almost everywhere measurable `ψ`, Hölder's inequality and the prefix inequality bound
+  `∫ (r ^ (-θ) a(r)) ^ (p - 1) r ^ (-θ) ψ(r) dr / r` by `θ ^ (1 - p)` times the `p`-th power of
+  `‖r ^ (-θ) ψ‖_{L^p(dr / r)}`.
 
 ## References
 
@@ -244,11 +256,16 @@ theorem hardy_rpow_weight_le {p ε : ℝ} (hp : 1 ≤ p) (hε : ε < 1 - p⁻¹)
       ENNReal.ofReal ((1 - p⁻¹ - ε) ^ (-p)) *
         ∫⁻ x in Ioi 0, f x ^ p * ENNReal.ofReal (x ^ (ε * p)) := by
   have hc : 0 < 1 - p⁻¹ - ε := by linarith
-  have hmono : Monotone fun t ↦ ∫⁻ s in Ioc 0 t, f s :=
-    fun _ _ hst ↦ lintegral_mono_set (Ioc_subset_Ioc_right hst)
   exact setLIntegral_rpow_weight_le_of_eLpNorm_le (zero_lt_one.trans_le hp) hc (by ring)
-    (by ring) hmono.measurable.aemeasurable hf
+    (by ring) (monotone_setLIntegral_Ioc f 0).measurable.aemeasurable hf
     (eLpNorm_rpow_neg_mul_setLIntegral_Ioc_le hc (ENNReal.one_le_ofReal.2 hp) hf)
+
+/-- At the weight exponent `ε = 0`, the constant `(1 - 1/p - ε)^(-p)` of the weighted Hardy
+inequality is `(p / (p - 1))^p`. -/
+private theorem one_sub_inv_sub_zero_rpow_neg {p : ℝ} (hp : 1 < p) :
+    (1 - p⁻¹ - 0) ^ (-p) = (p / (p - 1)) ^ p := by
+  rw [sub_zero, (Real.HolderConjugate.conjExponent hp).one_sub_inv, Real.rpow_neg_eq_inv_rpow,
+    inv_inv, Real.conjExponent]
 
 /-- **Hardy's inequality** (Hardy–Littlewood–Pólya, Theorem 327): for `p > 1`,
 `∫₀^∞ ((∫₀ˣ f) / x)^p dx ≤ (p / (p - 1))^p ∫₀^∞ f^p dx`. This is the case `ε = 0` of
@@ -257,15 +274,11 @@ theorem hardy_le {p : ℝ} (hp : 1 < p) {f : ℝ → ℝ≥0∞}
     (hf : AEMeasurable f (volume.restrict (Ioi 0))) :
     ∫⁻ x in Ioi 0, ((∫⁻ t in Ioc 0 x, f t) / ENNReal.ofReal x) ^ p ≤
       ENNReal.ofReal ((p / (p - 1)) ^ p) * ∫⁻ x in Ioi 0, f x ^ p := by
-  have hp0 : 0 < p := zero_lt_one.trans hp
   have h := hardy_rpow_weight_le hp.le (ε := 0) (by linarith [inv_lt_one_of_one_lt₀ hp]) hf
-  have hc : (1 - p⁻¹ - 0) ^ (-p) = (p / (p - 1)) ^ p := by
-    rw [sub_zero, (Real.HolderConjugate.conjExponent hp).one_sub_inv, Real.rpow_neg_eq_inv_rpow,
-      inv_inv, Real.conjExponent]
-  simp only [hc, zero_mul, Real.rpow_zero, ENNReal.ofReal_one, mul_one, zero_sub, mul_neg] at h
-  refine le_of_eq_of_le (setLIntegral_congr_fun measurableSet_Ioi fun x (hx : 0 < x) ↦ ?_) h
-  rw [← ENNReal.ofReal_rpow_of_pos hx, ENNReal.rpow_neg, ENNReal.div_rpow_of_nonneg _ _ hp0.le,
-    div_eq_mul_inv]
+  simp only [one_sub_inv_sub_zero_rpow_neg hp, zero_mul, Real.rpow_zero, ENNReal.ofReal_one,
+    mul_one, zero_sub, mul_neg] at h
+  exact le_of_eq_of_le (setLIntegral_congr_fun measurableSet_Ioi fun x (hx : 0 < x) ↦
+    ENNReal.div_ofReal_rpow_of_pos hx _) h
 
 /-- **The tail form of Hardy's inequality with a power weight** (Balinsky–Evans–Lewis,
 Theorem 1.2.1, (1.2.2); Hardy–Littlewood–Pólya, Theorem 330): for `p ≥ 1` and `ε > 1 - 1/p`,
@@ -366,6 +379,23 @@ theorem hardy_rpow_weight_sharp {p ε : ℝ} (hp : 0 < p) (hε : ε < 1 - p⁻¹
   exact (ENNReal.mul_lt_mul_left (ENNReal.ofReal_pos.2 (inv_pos.2 hδp)).ne'
     ENNReal.ofReal_ne_top hcδ).trans_le hL
 
+/-- **The constant of Hardy's inequality cannot be lowered** (Hardy–Littlewood–Pólya,
+Theorem 327): for `p > 1` and every `c < (p / (p - 1))^p` there is a measurable `f` with
+`∫₀^∞ f^p dx < ∞` and `c ∫₀^∞ f^p dx < ∫₀^∞ ((∫₀ˣ f) / x)^p dx`. Together with
+`TauCeti.hardy_le`, `(p / (p - 1))^p` is the best constant. This is the case `ε = 0` of
+`TauCeti.hardy_rpow_weight_sharp`. -/
+theorem hardy_sharp {p : ℝ} (hp : 1 < p) {c : ℝ≥0∞}
+    (hc : c < ENNReal.ofReal ((p / (p - 1)) ^ p)) :
+    ∃ f : ℝ → ℝ≥0∞, Measurable f ∧ ∫⁻ x in Ioi 0, f x ^ p ≠ ∞ ∧
+      c * ∫⁻ x in Ioi 0, f x ^ p <
+        ∫⁻ x in Ioi 0, ((∫⁻ t in Ioc 0 x, f t) / ENNReal.ofReal x) ^ p := by
+  obtain ⟨f, hf, hfin, hlt⟩ := hardy_rpow_weight_sharp (zero_lt_one.trans hp) (ε := 0)
+    (by linarith [inv_lt_one_of_one_lt₀ hp]) ((one_sub_inv_sub_zero_rpow_neg hp).symm ▸ hc)
+  simp only [zero_mul, Real.rpow_zero, ENNReal.ofReal_one, mul_one, zero_sub, mul_neg]
+    at hfin hlt
+  exact ⟨f, hf, hfin, hlt.trans_eq (setLIntegral_congr_fun measurableSet_Ioi fun x (hx : 0 < x) ↦
+    (ENNReal.div_ofReal_rpow_of_pos hx _).symm)⟩
+
 /-- **The constant of the tail form of Hardy's inequality with a power weight cannot be lowered**
 (Balinsky–Evans–Lewis, Theorem 1.2.1, p. 4): for `p > 0`, `ε > 1 - 1/p` and every
 `c < (ε - 1 + 1/p)^(-p)` there is a measurable `f` with `∫₀^∞ f^p x^(εp) dx < ∞` and
@@ -421,5 +451,57 @@ theorem hardy_tail_rpow_weight_sharp {p ε : ℝ} (hp : 0 < p) (hε : 1 - p⁻¹
   rw [hR]
   exact (ENNReal.mul_lt_mul_left (ENNReal.ofReal_pos.2 (inv_pos.2 hδp)).ne'
     ENNReal.ofReal_ne_top hcδ).trans_le hL
+
+/-! ### Prefix integrals against `dt / t` -/
+
+/-- The prefix integrals `a(s) = ∫₀ˢ ψ(r) dr / r` are finite when `‖r ^ (-θ) ψ‖_{L^p(dr / r)}` is,
+for `θ > 0` and `1 ≤ p ≤ ∞`. -/
+theorem setLIntegral_Ioc_multHaar_ne_top {θ : ℝ} {ψ : ℝ → ℝ≥0∞}
+    (hψ : AEMeasurable ψ multHaar) (hθ : 0 < θ) {p : ℝ≥0∞} (hp : 1 ≤ p)
+    (hA : eLpNorm (fun r ↦ ENNReal.ofReal (r ^ (-θ)) * ψ r) p multHaar ≠ ⊤) (s : ℝ) :
+    ∫⁻ r in Ioc 0 s, ψ r ∂multHaar ≠ ⊤ := by
+  -- By the prefix Hardy inequality `r ↦ r ^ (-θ) a(r)` is finite almost everywhere.
+  set a : ℝ → ℝ≥0∞ := fun s ↦ ∫⁻ r in Ioc 0 s, ψ r ∂multHaar
+  have ha_mono : Monotone a := monotone_setLIntegral_Ioc ψ 0
+  have hh_ae : ∀ᵐ t ∂multHaar, ENNReal.ofReal (t ^ (-θ)) * a t < ⊤ :=
+    ae_lt_top_of_eLpNorm_ne_top (zero_lt_one.trans_le hp).ne'
+      ((eLpNorm_rpow_neg_mul_setLIntegral_Ioc_multHaar_le hθ hp hψ).trans_lt
+        (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hA.lt_top)).ne
+  -- Some `t ∈ [m + 1, m + 2]`, `m = max s 1`, has `t ^ (-θ) a(t) < ⊤`, since that interval has
+  -- positive mass; as `a` is monotone, `a s ≤ a t < ⊤`.
+  set m := max s 1
+  have hm : 1 ≤ m := le_max_right s 1
+  have hpos : multHaar (Icc (m + 1) (m + 2)) ≠ 0 := by
+    have hlog : Real.log (m + 1) < Real.log (m + 2) := Real.log_lt_log (by linarith) (by linarith)
+    rw [multHaar_Icc (by linarith) (by linarith), Ne, ENNReal.ofReal_eq_zero, sub_nonpos]
+    linarith
+  obtain ⟨t, ht_mem, ht⟩ :=
+    Measure.exists_mem_of_measure_ne_zero_of_ae hpos (ae_restrict_of_ae hh_ae)
+  have hst : s < t := (le_max_left s 1).trans_lt (by linarith [ht_mem.1])
+  have ht0 : 0 < t := by linarith [ht_mem.1]
+  refine ne_top_of_le_ne_top (fun hat ↦ ?_) (ha_mono hst.le)
+  simp only [hat, ENNReal.mul_top (ENNReal.ofReal_pos.2 (Real.rpow_pos_of_pos ht0 _)).ne',
+    lt_self_iff_false] at ht
+
+/-- **Hölder and Hardy for prefix integrals.** For `θ > 0` and `1 ≤ p < ∞`, with
+`a(r) = ∫₀ʳ ψ(v) dv / v` and `A = ‖r ^ (-θ) ψ‖_{L^p(dr / r)}`,
+`∫ (r ^ (-θ) a(r)) ^ (p - 1) r ^ (-θ) ψ(r) dr / r ≤ (θ⁻¹ A) ^ (p - 1) A`. -/
+theorem lintegral_rpow_neg_mul_setLIntegral_Ioc_rpow_mul_le {θ : ℝ} (hθ : 0 < θ) {p : ℝ≥0∞}
+    (hp : 1 ≤ p) (hptop : p ≠ ⊤) {ψ : ℝ → ℝ≥0∞} (hψ : AEMeasurable ψ multHaar) :
+    ∫⁻ r, (ENNReal.ofReal (r ^ (-θ)) * ∫⁻ v in Ioc 0 r, ψ v ∂multHaar) ^ (p.toReal - 1) *
+        (ENNReal.ofReal (r ^ (-θ)) * ψ r) ∂multHaar ≤
+      (ENNReal.ofReal θ⁻¹ * eLpNorm (fun r ↦ ENNReal.ofReal (r ^ (-θ)) * ψ r) p multHaar) ^
+          (p.toReal - 1) * eLpNorm (fun r ↦ ENNReal.ofReal (r ^ (-θ)) * ψ r) p multHaar := by
+  have hP : 1 ≤ p.toReal := by simpa using ENNReal.toReal_mono hptop hp
+  have hh : AEMeasurable (fun r ↦ ENNReal.ofReal (r ^ (-θ)) *
+      ∫⁻ v in Ioc 0 r, ψ v ∂multHaar) multHaar :=
+    ((measurable_id.pow_const _).ennreal_ofReal.mul
+      (monotone_setLIntegral_Ioc (μ := multHaar) ψ 0).measurable).aemeasurable
+  have hφ : AEMeasurable (fun r ↦ ENNReal.ofReal (r ^ (-θ)) * ψ r) multHaar :=
+    (by fun_prop : Measurable fun r : ℝ ↦ ENNReal.ofReal (r ^ (-θ))).aemeasurable.mul hψ
+  have h1 := lintegral_rpow_sub_one_mul_le hh hφ hP
+  rw [ENNReal.ofReal_toReal hptop] at h1
+  exact h1.trans (mul_le_mul_left (ENNReal.rpow_le_rpow
+    (eLpNorm_rpow_neg_mul_setLIntegral_Ioc_multHaar_le hθ hp hψ) (by linarith)) _)
 
 end TauCeti
