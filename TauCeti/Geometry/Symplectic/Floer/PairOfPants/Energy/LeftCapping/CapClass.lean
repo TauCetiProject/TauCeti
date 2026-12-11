@@ -118,30 +118,6 @@ private theorem contMDiffAt_cappedExchangePerturbation_zero (hH : ∀ q, Periodi
   have h := contMDiffAt_cappedExchangePerturbation_apply hH hHs hL 0 _ hw x
   rwa [ContinuousLinearEquiv.symm_apply_apply] at h
 
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] [T2Space M] in
-/-- The symplectic area density of `u ∘ Φ_c` is integrable over `S` when that of `u` is, by the
-change of variables along `Φ_c`, which maps `S` onto itself. -/
-private theorem integrableOn_area_comp_exchangeMap (hc : |c| ≤ 1)
-    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u thricePuncturedSphereReal)
-    (hA : IntegrableOn (fun z ↦ ω.val (u z)
-      ![mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0), mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (0, 1)])
-      thricePuncturedSphereReal) :
-    IntegrableOn (fun z ↦ ω.val ((u ∘ exchangeMap c) z)
-      ![mfderiv 𝓘(ℝ, ℝ × ℝ) I (u ∘ exchangeMap c) z (1, 0),
-        mfderiv 𝓘(ℝ, ℝ × ℝ) I (u ∘ exchangeMap c) z (0, 1)]) thricePuncturedSphereReal := by
-  have hA' : IntegrableOn (fun z ↦ (SmoothBundleForm.eval₂ ω (u z)
-      (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
-      (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ))
-      (exchangeMap c '' thricePuncturedSphereReal) := by
-    simpa only [eval₂_mfderiv_stdComplexLine ω, image_exchangeMap_thricePuncturedSphereReal hc]
-      using hA
-  have hAv := integrableOn_of_integrableOn_image_exchangeMap hc
-    isOpen_thricePuncturedSphereReal.measurableSet hA'
-    fun w hw ↦ ω.eval₂_mfderiv_comp_stdComplexLine
-      ((contDiff_exchangeMap c).differentiable two_ne_zero w)
-      (mdifferentiableAt_exchangeMap hc hu hw)
-  simpa only [eval₂_mfderiv_stdComplexLine ω] using hAv
-
 omit [I.Boundaryless] [T2Space M] in
 /-- **Finite energy along the input-exchange family capped at `0` from converging end loops at cap
 classes.** A Floer solution `u` of the member `c` of the input-exchange family capped at `0`, for
@@ -310,6 +286,9 @@ theorem integral_floerEnergyDensity_cappedExchangePerturbation_eq_action_add_act
   rw [← himage] at hE
   have hEv := integrableOn_of_integrableOn_image_exchangeMap hc hs hE
     fun w hw ↦ ω.floerEnergyDensity_comp_exchangeMap hK hp hc hu₁ hw
+  have hAv := (ω.integrableOn_area_image_exchangeMap_iff hc hu₁ hs subset_rfl).1
+    (by simpa only [eval₂_mfderiv_stdComplexLine ω, himage] using hA)
+  simp only [eval₂_mfderiv_stdComplexLine ω] at hAv
   -- The datum `K_0` is `C¹` on `S × M` and cylindrical on all three ends, with the Hamiltonian `0`
   -- on the capped end, and its curvature along `u ∘ Φ_c` is integrable.
   have hH' : ∀ q, Periodic (update H zero 0 q) 1 :=
@@ -323,7 +302,7 @@ theorem integral_floerEnergyDensity_cappedExchangePerturbation_eq_action_add_act
     (K := cappedExchangePerturbation H L 0) (T₀ := L) (H := update H zero 0)
     (contMDiffAt_cappedExchangePerturbation_zero hH hHs hL)
     (fun q w x hw ↦ cappedExchangePerturbation_zero_eq_smul_endAngularForm (by linarith) q w x hw)
-    hH' hHc' hv hEv (integrableOn_area_comp_exchangeMap hc hu₁ hA) hRv
+    hH' hHc' hv hEv hAv hRv
     (fun t ↦ tendsto_comp_exchangeMap_comp_endChart (by decide) (hγ₀ t))
     (fun t ↦ tendsto_comp_exchangeMap_comp_endChart (by decide) (hγ₁ t))
     (fun t ↦ tendsto_comp_exchangeMap_comp_endChart_inf (hγ t))
@@ -340,8 +319,7 @@ theorem integral_floerEnergyDensity_cappedExchangePerturbation_eq_action_add_act
   have hEeq := ω.integral_floerEnergyDensity_image_exchangeMap hK hp hc hu₁ hs subset_rfl
   have hReq := ω.integral_hamiltonianCurvature_image_exchangeMap hK hp hc u hs subset_rfl
   rw [himage] at hEeq hReq
-  rw [hEeq, hReq]
-  exact key
+  rwa [hEeq, hReq]
 
 /-- **The capped actions along the input-exchange family capped at `0` are bounded below.** Under
 the hypotheses of
