@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Homology.DG.Module.Right.QuasiIso
 public import TauCeti.Algebra.Homology.DG.Module.Right.Restriction.Basic
 
 /-!
@@ -25,6 +26,11 @@ two free modules.
 
 * `TauCeti.DGAlgHom.toRestrictScalars`: a morphism of DG algebras `A → B` as a morphism of right DG
   `A`-modules `A → f^* B`.
+
+## Main results
+
+* `TauCeti.DGAlgHom.isQuasiIso_toRestrictScalars_iff`: `f.toRestrictScalars` is a
+  quasi-isomorphism exactly when every relative cycle of `f` is a relative boundary.
 
 ## References
 
@@ -69,6 +75,22 @@ noncomputable def toRestrictScalars :
 @[simp]
 theorem val_toRestrictScalars (a : A) : (f.toRestrictScalars a).val = f a :=
   (rfl)
+
+/-- **A morphism of DG algebras is a quasi-isomorphism of right DG modules on elements.**
+`f.toRestrictScalars` is a quasi-isomorphism exactly when every relative cycle `(c, w)` of `f`,
+with `d c = 0` and `f c = d w`, is a relative boundary `(d u, f u + d v)`. -/
+theorem isQuasiIso_toRestrictScalars_iff :
+    f.toRestrictScalars.IsQuasiIso ↔
+      ∀ c w, dA c = 0 → f c = dB w → ∃ u v, dA u = c ∧ f u + dB v = w := by
+  rw [DGRightModuleHom.isQuasiIso_iff_forall_exists]
+  refine ⟨fun h c w hc hcw ↦ ?_, fun h c w hc hcw ↦ ?_⟩
+  · obtain ⟨u, v, hu, huv⟩ := h c (DGRightModule.RestrictScalars.mk w) hc
+      (DGRightModule.RestrictScalars.ext (by simpa using hcw))
+    exact ⟨u, v.val, hu, by simpa using congrArg DGRightModule.RestrictScalars.val huv⟩
+  · obtain ⟨u, v, hu, huv⟩ := h c w.val hc (by
+      simpa using congrArg DGRightModule.RestrictScalars.val hcw)
+    exact ⟨u, DGRightModule.RestrictScalars.mk v, hu,
+      DGRightModule.RestrictScalars.ext (by simpa using huv)⟩
 
 end DGAlgHom
 

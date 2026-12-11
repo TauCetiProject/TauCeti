@@ -14,9 +14,10 @@ public import TauCeti.Geometry.Manifold.Morse.DG.Fibration
 Let `f` be a Morse function on a compact boundaryless manifold `M` with a Morse–Smale adapted
 pseudo-gradient, `θ : M → Y` a map sending every critical point to `y₀`, and `m` the
 Barraud–Cornea cocycle of a twisting chain system, over the chains `C_*(Ω_{y₀} Y)` on the Moore
-loops at `y₀`. Brown's theorem makes the Morse fibration comparison a quasi-isomorphism for every
-fibration over `Y` as soon as the path-loop fibration has the homology of a point (in the
-namespace `TauCeti.IsAdaptedPseudoGradient`,
+loops at `y₀`. Brown's theorem makes the Morse fibration comparison of a map `p : Z → Y` a
+quasi-isomorphism, when the end points of its Moore-path replacement lie in a CW complex `W ⊆ Y`
+containing the path component of `y₀`, as soon as the path-loop fibration has the homology of a
+point (in the namespace `TauCeti.IsAdaptedPseudoGradient`,
 `exists_coefficientDifferential_eq_and_morseFibrationComparison_add_eq`).
 When a critical point `q` lies below all the others, this reduces to a statement about the DG
 Morse complex with coefficients in the loop chains themselves: its cycles whose coefficient at `q`
@@ -47,8 +48,11 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   aspherical space, the path-loop hypothesis of the Morse Brown model from the twisted complex
   over the group ring.
 * `exists_coefficientDifferential_eq_and_morseFibrationComparison_add_eq_of_groupAlgebra`: over an
-  aspherical space, the Morse fibration comparison is a quasi-isomorphism as soon as the twisted
-  complex over the group ring is acyclic away from the critical point of minimal index.
+  aspherical space, the Morse fibration comparison of a map whose Moore-path replacement ends in a
+  CW complex containing the path component of `y₀` is a quasi-isomorphism, given a critical point
+  `q` of minimal index whose Latour cell carries a chain of unit augmentation and at which every
+  entry of the cocycle has augmentation zero, as soon as the twisted complex over the group ring is
+  acyclic away from `q`.
 
 ## References
 

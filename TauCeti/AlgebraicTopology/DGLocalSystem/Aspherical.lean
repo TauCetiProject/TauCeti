@@ -313,9 +313,8 @@ theorem loopChainRightCohomologyGradingZeroEquiv_apply (hB : ∀ n : ℕ, Subsin
 /-- **Over an aspherical space, a cycle of the loop chain algebra with vanishing truncation bounds a
 chain with any prescribed truncation.** If `π_(n + 2)(B, b)` vanishes for every `n` and the
 degree-zero truncation `C_*(Ω_b B; R) → R[π₁(B, b)]` of a cycle `c` vanishes, then for every `a` in
-the group ring there is a chain `u` with `∂u = c` whose truncation is `a`: `c` is a boundary, and
-adding a zero chain, which is a cycle, with the missing truncation corrects the truncation. Since
-the group ring has the zero differential, this says that the truncation is a quasi-isomorphism. -/
+the group ring there is a chain `u` with `∂u = c` whose truncation is `a`. Since the group ring has
+the zero differential, this says that the truncation is a quasi-isomorphism. -/
 theorem exists_cubicalChainDifferential_eq_and_loopChainToGroupAlgebra_eq
     (hB : ∀ n : ℕ, Subsingleton (π_ (n + 2) B b)) {c : loopChainAlgebra B b R}
     (hc : cubicalChainDifferential (MooreLoopSpace B b) R c = 0)
@@ -339,12 +338,9 @@ boundary as soon as its truncation is one.** Let `m` be a twisting cocycle over 
 finitely many generators, `u` a cycle of its free module `K_m`, written as a function on the
 generators, and suppose that `π_(n + 2)(B, b)` vanishes for every `n`. If the truncation of `u`,
 with values in `R[π₁(B, b)]`, is a boundary of the twisted complex of the truncated cocycle
-`m.map (loopChainToGroupAlgebraDGAlgHom B b R)`, then `u` is a boundary. The truncation is a
-quasi-isomorphism of DG algebras, so it induces a quasi-isomorphism of the free modules of `m` and
-of its image (`exists_rowFiniteTwistedDifferential_eq_and_mapRange_add_eq`, in the namespace
-`TauCeti.RowFiniteTwistingCocycle`), and this is its injectivity on cohomology. The twisted
-complex over the group ring only sees the entries of `m` between generators whose indices differ
-by one, since the truncation kills the chains of positive dimension. -/
+`m.map (loopChainToGroupAlgebraDGAlgHom B b R)`, then `u` is a boundary. The twisted complex over
+the group ring only sees the entries of `m` between generators whose indices differ by one, since
+the truncation kills the chains of positive dimension. -/
 theorem TwistingCocycle.exists_twistedDifferential_eq_of_map_loopChainToGroupAlgebraDGAlgHom
     (hB : ∀ n : ℕ, Subsingleton (π_ (n + 2) B b))
     (m : TwistingCocycle (R := R) (A := loopChainAlgebra B b R)
@@ -362,46 +358,26 @@ theorem TwistingCocycle.exists_twistedDifferential_eq_of_map_loopChainToGroupAlg
   set φ := loopChainToGroupAlgebraDGAlgHom B b R
   set E := Finsupp.linearEquivFunOnFinite R (loopChainAlgebra B b R) P
   set E' := Finsupp.linearEquivFunOnFinite R (MonoidAlgebra R (FundamentalGroup B b)) P
-  -- Write the free modules as finitely supported functions, where the change of algebra applies.
-  have hD (g : P →₀ loopChainAlgebra B b R) :
-      E (rowFiniteTwistedDifferential (R := R) (A := loopChainAlgebra B b R)
-          (𝒜 := cubicalChainGrading (MooreLoopSpace B b) R)
-          (d := cubicalChainDifferential (MooreLoopSpace B b) R) m.toRowFinite.m g) =
-        twistedDifferential m.m (cubicalChainGrading (MooreLoopSpace B b) R)
-          (cubicalChainDifferential (MooreLoopSpace B b) R) (E g) := by
-    have h := linearEquivFunOnFinite_rowFiniteTwistedDifferential (R := R)
-      (A := loopChainAlgebra B b R) (𝒜 := cubicalChainGrading (MooreLoopSpace B b) R)
-      (d := cubicalChainDifferential (MooreLoopSpace B b) R) m.toRowFinite.m g
-    simp only [TwistingCocycle.toRowFinite_m] at h
-    exact h
-  have hD' (g : P →₀ MonoidAlgebra R (FundamentalGroup B b)) :
-      E' (rowFiniteTwistedDifferential (R := R) (A := MonoidAlgebra R (FundamentalGroup B b))
-          (𝒜 := trivialGrading R (MonoidAlgebra R (FundamentalGroup B b))) (d := 0)
-          (m.toRowFinite.map φ).m g) =
-        twistedDifferential (m.map φ).m
-          (trivialGrading R (MonoidAlgebra R (FundamentalGroup B b))) 0 (E' g) := by
-    rw [← TwistingCocycle.toRowFinite_map]
-    have h := linearEquivFunOnFinite_rowFiniteTwistedDifferential (R := R)
-      (A := MonoidAlgebra R (FundamentalGroup B b))
-      (𝒜 := trivialGrading R (MonoidAlgebra R (FundamentalGroup B b))) (d := 0)
-      (m.map φ).toRowFinite.m g
-    simp only [TwistingCocycle.toRowFinite_m] at h
-    exact h
   -- The truncation is a quasi-isomorphism, since the group ring has the zero differential.
-  have hφ : ∀ c w, cubicalChainDifferential (MooreLoopSpace B b) R c = 0 →
-      φ c = (0 : MonoidAlgebra R (FundamentalGroup B b) →ₗ[R] _) w →
-      ∃ c' w', cubicalChainDifferential (MooreLoopSpace B b) R c' = c ∧
-        φ c' + (0 : MonoidAlgebra R (FundamentalGroup B b) →ₗ[R] _) w' = w := fun c w hc hcw ↦ by
+  have hφ := (DGAlgHom.isQuasiIso_toRestrictScalars_iff φ).2 fun c w hc hcw ↦ by
     obtain ⟨c', hc', hTc'⟩ := exists_cubicalChainDifferential_eq_and_loopChainToGroupAlgebra_eq R hB
       hc (by simpa [φ] using hcw) w
     exact ⟨c', 0, hc', by simpa [φ] using hTc'⟩
+  -- Its injectivity on the cohomology of the free modules, written as finitely supported
+  -- functions, gives the boundary.
   obtain ⟨u', -, hu', -⟩ := m.toRowFinite.exists_rowFiniteTwistedDifferential_eq_and_mapRange_add_eq
     m.wellFounded_mem_support_toRowFinite φ hφ (u := E.symm u) (w := E'.symm v)
-    (E.injective (by rw [hD, LinearEquiv.apply_symm_apply, hu, map_zero]))
+    (E.injective (by
+      rw [m.linearEquivFunOnFinite_rowFiniteTwistedDifferential_toRowFinite,
+        LinearEquiv.apply_symm_apply, hu, map_zero]))
     (E'.injective (by
-      rw [hD', LinearEquiv.apply_symm_apply, hv]
+      rw [← TwistingCocycle.toRowFinite_map,
+        (m.map φ).linearEquivFunOnFinite_rowFiniteTwistedDifferential_toRowFinite,
+        LinearEquiv.apply_symm_apply, hv]
       funext x
       simp [E, E', φ]))
-  exact ⟨E u', by rw [← hD, hu', LinearEquiv.apply_symm_apply]⟩
+  exact ⟨E u', by
+    rw [← m.linearEquivFunOnFinite_rowFiniteTwistedDifferential_toRowFinite, hu',
+      LinearEquiv.apply_symm_apply]⟩
 
 end TauCeti

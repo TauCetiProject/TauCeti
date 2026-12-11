@@ -38,10 +38,10 @@ three (`TauCeti.exists_differential_eq_and_add_eq_of_comp`):
 
 * the coefficientwise map `K_m → K_{C_*(Ωφ) ∘ m}` is a quasi-isomorphism
   (`TauCeti.RowFiniteTwistingCocycle.exists_rowFiniteTwistedDifferential_eq_and_mapRange_add_eq`).
-  Since `m` is semi-free, its free module is K-flat, and `C_*(Ωφ)` is a quasi-isomorphism,
-  because `Ωφ` is a weak homotopy equivalence and so induces a quasi-isomorphism of cubical chains
-  (in the namespace
-  `ContinuousMap.IsWeakHomotopyEquivalence`,
+  Since `m` is semi-free, its free module is K-flat, and `C_*(Ωφ)` is a quasi-isomorphism of
+  right modules over `C_*(Ω_b B)` (`TauCeti.isQuasiIso_toRestrictScalars_loopChainMap`), because
+  `Ωφ` is a weak homotopy equivalence and so induces a quasi-isomorphism of cubical chains (in the
+  namespace `ContinuousMap.IsWeakHomotopyEquivalence`,
   `exists_cubicalChainDifferential_eq_and_cubicalChainSumMap_add_eq`);
 * its composite with the comparison of the pushed-forward model is the comparison of `M` followed
   by `φ_*`, a map between the chains of the contractible based path spaces, and both are
@@ -210,10 +210,7 @@ private theorem exists_differential_eq_and_linearCombination_map_add_eq
     (fun v z hv hvz ↦ by
       obtain ⟨v', z', hv', hvz'⟩ :=
         M.cocycle.exists_rowFiniteTwistedDifferential_eq_and_mapRange_add_eq M.wellFounded
-          (loopChainMap R φ hb) (fun _ _ hc hcw ↦ by
-            rw [loopChainMap_apply] at hcw
-            simpa only [loopChainMap_apply] using
-              hφ.exists_cubicalChainDifferential_eq_and_cubicalChainSumMap_add_eq hc hcw) hv
+          (loopChainMap R φ hb) (isQuasiIso_toRestrictScalars_loopChainMap R φ hb hφ) hv
           ((hg v).symm.trans hvz)
       exact ⟨v', z', hv', (congrArg (· + _) (hg v')).trans hvz'⟩)
     (fun v z hv hvz ↦ ?_) u w hu hw

@@ -205,18 +205,15 @@ functions: the image of `D_m g` is `D_{f ∘ m} (f ∘ g)`. -/
 theorem TwistingCocycle.twistedDifferential_map_comp [Fintype P] (f : DGAlgHom hA hB)
     (m : TwistingCocycle 𝒜 dA P indP) (g : P → A) :
     twistedDifferential (m.map f).m ℬ dB (f ∘ g) = f ∘ twistedDifferential m.m 𝒜 dA g := by
-  have key := congrArg (Finsupp.linearEquivFunOnFinite R B P)
-    (mapRange_rowFiniteTwistedDifferential f m.toRowFinite.m
-      ((Finsupp.linearEquivFunOnFinite R A P).symm g))
-  rw [linearEquivFunOnFinite_rowFiniteTwistedDifferential] at key
-  convert key.symm using 1
-  · congr 1
-    ext x y
+  obtain ⟨g, rfl⟩ := (Finsupp.linearEquivFunOnFinite R A P).surjective g
+  have hf (v : P →₀ A) : f ∘ Finsupp.linearEquivFunOnFinite R A P v =
+      Finsupp.linearEquivFunOnFinite R B P (Finsupp.mapRange f (map_zero f) v) := by
+    ext
     simp
-  · ext y
-    rw [Function.comp_apply, Finsupp.linearEquivFunOnFinite_apply, Finsupp.mapRange_apply,
-      ← Finsupp.linearEquivFunOnFinite_apply R, linearEquivFunOnFinite_rowFiniteTwistedDifferential]
-    simp
+  rw [← linearEquivFunOnFinite_rowFiniteTwistedDifferential_toRowFinite, hf, hf,
+    ← linearEquivFunOnFinite_rowFiniteTwistedDifferential_toRowFinite, toRowFinite_map,
+    mapRange_rowFiniteTwistedDifferential]
+  rfl
 
 namespace RowFiniteContinuationCocycle
 
