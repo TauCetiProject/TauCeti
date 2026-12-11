@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Normed.Operator.Pseudospectrum
+public import TauCeti.Analysis.Normed.Operator.Pseudospectrum.Basic
 import Mathlib.Analysis.Complex.AbsMax
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.Analysis.Normed.Algebra.GelfandFormula
@@ -33,8 +33,6 @@ frontier, which lies outside the pseudospectrum, the resolvent has norm at most 
 * `ContinuousLinearMap.isOpen_pseudospectrum`: pseudospectra are open.
 * `ContinuousLinearMap.pseudospectrum_subset_ball`, `ContinuousLinearMap.isBounded_pseudospectrum`:
   the `ε`-pseudospectrum lies in the open ball of radius `‖T‖ + ε` about `0`.
-* `ContinuousLinearMap.iUnion_ball_subset_pseudospectrum`: in finite dimension, the open
-  `ε`-discs about the eigenvalues lie in the `ε`-pseudospectrum.
 * `ContinuousLinearMap.pseudospectrum_nonempty_isOpen_isBounded`: on a nonzero finite-dimensional
   complex space and for `ε > 0`, the pseudospectrum is nonempty, open and bounded.
 * `ContinuousLinearMap.connectedComponentIn_pseudospectrum_inter_spectrum_nonempty`,
@@ -90,21 +88,6 @@ theorem isBounded_pseudospectrum (T : E →L[𝕜] E) (ε : ℝ) :
   isBounded_ball.subset (T.pseudospectrum_subset_ball ε)
 
 end Bounded
-
-/-- **The `ε`-neighbourhood of the spectrum lies in the `ε`-pseudospectrum.** In finite dimension,
-the open `ε`-disc about every eigenvalue `μ` of `T` lies in the `ε`-pseudospectrum, whatever the
-norm: an eigenvector for `μ` has residual `‖(z - μ) • v‖` at `z`. -/
-theorem iUnion_ball_subset_pseudospectrum {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E]
-    [NormedSpace 𝕜 E] [FiniteDimensional 𝕜 E] (T : E →L[𝕜] E) (ε : ℝ) :
-    (⋃ μ ∈ spectrum 𝕜 T, ball μ ε) ⊆ T.pseudospectrum ε := by
-  simp only [iUnion_subset_iff]
-  intro μ hμ z hz
-  rw [spectrum_eq_of_finiteDimensional, ← Module.End.hasEigenvalue_iff_mem_spectrum] at hμ
-  obtain ⟨v, hv⟩ := hμ.exists_hasEigenvector
-  refine mem_pseudospectrum_iff_exists_ne_zero.mpr ⟨v, hv.2, ?_⟩
-  have hTv : T v = μ • v := hv.apply_eq_smul
-  rw [hTv, ← sub_smul, norm_smul, ← dist_eq_norm]
-  exact mul_lt_mul_of_pos_right (mem_ball.mp hz) (norm_pos_iff.mpr hv.2)
 
 section Complex
 
@@ -190,30 +173,13 @@ theorem connectedComponentIn_pseudospectrum (T : E →L[ℂ] E) (ε : ℝ) :
       (connectedComponentIn (T.pseudospectrum ε) z ∩ spectrum ℂ T).Nonempty := fun _ hz ↦
     T.connectedComponentIn_pseudospectrum_inter_spectrum_nonempty hz
   refine ⟨hmeet, ?_⟩
-  -- Choosing an eigenvalue in each component is injective, since components are disjoint.
-  classical
-  set f : Set ℂ → ℂ := fun C ↦ if h : (C ∩ spectrum ℂ T).Nonempty then h.choose else 0
-  have hf : ∀ z ∈ T.pseudospectrum ε,
-      f (connectedComponentIn (T.pseudospectrum ε) z) ∈
-        connectedComponentIn (T.pseudospectrum ε) z ∩ spectrum ℂ T := fun z hz ↦ by
-    simpa only [f, hmeet z hz, dite_true] using (hmeet z hz).choose_spec
-  have hinj : InjOn f (range fun z : T.pseudospectrum ε ↦
-      connectedComponentIn (T.pseudospectrum ε) z) := by
-    rintro _ ⟨⟨z₁, hz₁⟩, rfl⟩ _ ⟨⟨z₂, hz₂⟩, rfl⟩ heq
-    simp only at heq ⊢
-    rw [connectedComponentIn_eq (hf z₁ hz₁).1, connectedComponentIn_eq (hf z₂ hz₂).1, heq]
-  have hsub : f '' (range fun z : T.pseudospectrum ε ↦
-      connectedComponentIn (T.pseudospectrum ε) z) ⊆ spectrum ℂ T := by
-    rintro _ ⟨_, ⟨⟨z, hz⟩, rfl⟩, rfl⟩
-    exact (hf z hz).2
   have hfin : (spectrum ℂ T).encard ≤ Module.finrank ℂ E := by
     rw [spectrum_eq_of_finiteDimensional]
     have hfin : (spectrum ℂ (T : Module.End ℂ E)).Finite :=
       Module.End.finite_spectrum (T : Module.End ℂ E)
     rw [← hfin.cast_ncard_eq]
     exact_mod_cast Module.End.ncard_spectrum_le_finrank (T : Module.End ℂ E)
-  rw [← hinj.encard_image]
-  exact (encard_le_encard hsub).trans hfin
+  exact (TauCeti.encard_range_connectedComponentIn_le hmeet).trans hfin
 
 end Complex
 

@@ -37,6 +37,8 @@ Over `ℝ` or `ℂ`:
   `ε`-pseudospectrum of `T` exactly when it is an eigenvalue of `T + Δ` for some `Δ` with
   `‖Δ‖ < ε`; `ContinuousLinearMap.mem_pseudospectrum_iff_exists_mem_spectrum_add` is the same
   statement with the spectrum of `T + Δ`, in finite dimension.
+* `ContinuousLinearMap.iUnion_ball_subset_pseudospectrum`: in finite dimension, the open
+  `ε`-discs about the eigenvalues lie in the `ε`-pseudospectrum.
 * `ContinuousLinearMap.mem_pseudospectrum_iff_inv_lt_norm_inverse`: for `ε > 0` and `z` outside
   the spectrum, `z` is in the `ε`-pseudospectrum exactly when `ε⁻¹ < ‖(z - T)⁻¹‖`;
   `ContinuousLinearMap.mem_pseudospectrum_iff_resolvent` is the finite-dimensional form, in which
@@ -181,6 +183,21 @@ theorem mem_pseudospectrum_iff_exists_mem_spectrum_add [FiniteDimensional 𝕜 E
     z ∈ T.pseudospectrum ε ↔ ∃ Δ : E →L[𝕜] E, ‖Δ‖ < ε ∧ z ∈ spectrum 𝕜 (T + Δ) := by
   simp only [mem_pseudospectrum_iff_exists_hasEigenvalue_add, spectrum_eq_of_finiteDimensional,
     Module.End.hasEigenvalue_iff_mem_spectrum]
+
+/-- **The `ε`-neighbourhood of the spectrum lies in the `ε`-pseudospectrum.** In finite dimension,
+the open `ε`-disc about every eigenvalue `μ` of `T` lies in the `ε`-pseudospectrum, whatever the
+norm: an eigenvector for `μ` has residual `‖(z - μ) • v‖` at `z`. -/
+theorem iUnion_ball_subset_pseudospectrum {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E]
+    [NormedSpace 𝕜 E] [FiniteDimensional 𝕜 E] (T : E →L[𝕜] E) (ε : ℝ) :
+    (⋃ μ ∈ spectrum 𝕜 T, Metric.ball μ ε) ⊆ T.pseudospectrum ε := by
+  simp only [Set.iUnion_subset_iff]
+  intro μ hμ z hz
+  rw [spectrum_eq_of_finiteDimensional, ← Module.End.hasEigenvalue_iff_mem_spectrum] at hμ
+  obtain ⟨v, hv⟩ := hμ.exists_hasEigenvector
+  refine mem_pseudospectrum_iff_exists_ne_zero.mpr ⟨v, hv.2, ?_⟩
+  have hTv : T v = μ • v := hv.apply_eq_smul
+  rw [hTv, ← sub_smul, norm_smul, ← dist_eq_norm]
+  exact mul_lt_mul_of_pos_right (Metric.mem_ball.mp hz) (norm_pos_iff.mpr hv.2)
 
 /-- **Pseudospectra and resolvents.** For `ε > 0` and `z` outside the spectrum of `T`, the scalar
 `z` is in the `ε`-pseudospectrum exactly when the resolvent `(z - T)⁻¹` has norm greater than
