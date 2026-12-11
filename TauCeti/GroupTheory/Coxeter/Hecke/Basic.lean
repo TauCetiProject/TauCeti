@@ -159,6 +159,19 @@ theorem prod_map_T_braidWord (i j : B) :
   have h := mkAlgHom_rel (Rel.braid (M := M) (c := c) i j)
   simpa only [map_list_prod, List.map_map, Function.comp_def, mkAlgHom_ι] using h
 
+/-- Reading an alternating word backwards does not change the product of the Hecke generators
+along the two sides of a braid relation: the reversed braid relation is again a braid relation. -/
+theorem prod_map_T_reverse_braidWord (i j : B) :
+    ((braidWord M i j).reverse.map (T M c)).prod =
+      ((braidWord M j i).reverse.map (T M c)).prod := by
+  rw [braidWord, braidWord, TauCeti.reverse_alternatingWord, TauCeti.reverse_alternatingWord,
+    M.symmetric j i]
+  have h := prod_map_T_braidWord M c j i
+  rw [braidWord, braidWord, M.symmetric j i] at h
+  split_ifs
+  · exact h
+  · exact h.symm
+
 section Lift
 
 variable {M c} {A : Type*} [Semiring A] [Algebra R A]
@@ -217,6 +230,21 @@ theorem val_unitT (i : B) : (unitT M c i : M.HeckeAlgebra c) = T M c i := (rfl)
 @[simp]
 theorem val_inv_unitT (i : B) :
     ↑(unitT M c i)⁻¹ = T M c i - algebraMap R (M.HeckeAlgebra c) c := (rfl)
+
+/-- Coercion of a product of generator units is the corresponding generator product. -/
+@[simp]
+theorem val_prod_map_unitT (l : List B) :
+    (↑(l.map (unitT M c)).prod : M.HeckeAlgebra c) = (l.map (T M c)).prod := by
+  rw [← Units.coeHom_apply, map_list_prod]
+  simp only [List.map_map, Function.comp_def, Units.coeHom_apply, val_unitT]
+
+/-- Coercion of a product of inverse generator units. -/
+@[simp]
+theorem val_prod_map_inv_unitT (l : List B) :
+    (↑(l.map (fun k => (unitT M c k)⁻¹)).prod : M.HeckeAlgebra c) =
+      (l.map (fun k => T M c k - algebraMap R _ c)).prod := by
+  rw [← Units.coeHom_apply, map_list_prod]
+  simp only [List.map_map, Function.comp_def, Units.coeHom_apply, val_inv_unitT]
 
 /-- Each generator `T i` is invertible. -/
 theorem isUnit_T (i : B) : IsUnit (T M c i) := (unitT M c i).isUnit
