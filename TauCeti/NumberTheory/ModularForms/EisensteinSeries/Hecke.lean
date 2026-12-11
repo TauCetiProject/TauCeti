@@ -17,7 +17,7 @@ Let `ψ` and `φ` be Dirichlet characters modulo `u` and `v`, with `φ` primitiv
 For a prime `p ∤ N`, the normalized Eisenstein series `E_k^{ψ,φ}` of weight `k ≥ 3` is an
 eigenvector of `T_p` with eigenvalue `ψ(p) + φ(p) p^{k-1}`. Its positive coefficients are the
 twisted divisor sums `σ_{k-1}^{ψ,φ}(n)`, which satisfy the coefficient recurrence of `T_p` with
-this eigenvalue (`DirichletCharacter.twistedDivisorSum_apply_prime_mul_add`). Its constant
+this eigenvalue (`DirichletCharacter.isHeckeEigensequence_twistedDivisorSum`). Its constant
 coefficient vanishes unless `u = 1`, in which case `ψ(p) = 1` and `T_p` multiplies it by
 `1 + φ(p) p^{k-1}`. When `ψ(-1) φ(-1) ≠ (-1)^k` the series is zero.
 
@@ -75,12 +75,13 @@ theorem heckeTNat_normalizedCharEisensteinSeriesMF (hk : 3 ≤ (k : ℤ)) (huv :
       rw [Subsingleton.elim (p : ZMod 1) 1, map_one]
       ring
     · ring
-  · rw [hcoeff (mul_ne_zero hp.ne_zero hm), hcoeff hm, eq_sub_iff_add_eq,
-      ← DirichletCharacter.twistedDivisorSum_apply_prime_mul_add _ _ _ hp]
+  · have h := (DirichletCharacter.isHeckeEigensequence_twistedDivisorSum (k - 1) psi phi
+      ).apply_prime_mul_add p hp m
+    rw [DirichletCharacter.twistedDivisorSum_apply_prime _ _ _ hp] at h
+    rw [hcoeff (mul_ne_zero hp.ne_zero hm), hcoeff hm, eq_sub_iff_add_eq, ← h, mul_ite, mul_zero]
     congr 1
     split_ifs with hpm
     · rw [hcoeff (Nat.div_pos (Nat.le_of_dvd (Nat.pos_of_ne_zero hm) hpm) hp.pos).ne']
-      ring
     · rfl
 
 end TauCeti.EisensteinSeries
