@@ -279,7 +279,7 @@ private theorem neg_one_pow_mul_stabilizerRep_character_conj {k G : Type*} [Fiel
 
 private theorem indClassFun_stabilizerRep_apply {k G : Type*} [Field k] [Group G] (U : Subgroup G)
     [Fintype (G ⧸ U)] [DecidableEq (G ⧸ U)] (s : U.LeftTransversal)
-    (S : Finset (G ⧸ U)) [(MulAction.stabilizer G S).FiniteIndex] [Fintype (MulAction.orbit G S)]
+    (S : Finset (G ⧸ U)) [Fintype (MulAction.orbit G S)]
     (A B : FDRep k U) (g : G)
     [Fintype (MulAction.orbitRel.Quotient (Subgroup.zpowers g) (G ⧸ U))] :
     (-1 : k) ^ S.card *

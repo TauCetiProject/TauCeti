@@ -24,15 +24,16 @@ import TauCeti.GroupTheory.GroupAction.Orbit.Basic
 /-!
 # Orbit sizes and stabilizer-weighted orbit sums
 
-For a group `G` acting on a type `X` with finitely many orbits, the multiset of the sizes of the
-orbits of `G` on `X` is a basic invariant of the action. This file records two ways in which it is
-preserved: by a change of the acting group that does not change the orbits, and by an equivariant
-bijection of the underlying types. It also computes the natural cardinality of a cyclic orbit in
-terms of `Function.minimalPeriod` and bounds the length of a list of elements of a subset-like
-structure with distinct images of a point by the size of the orbit of that point. Finally, for a
-function `f` constant on orbits, it writes `∑ₓ f x` as the sum of `f` over the orbits, each orbit
-weighted by its size, and `|G|⁻¹ ∑ₓ f x` as the same sum with each orbit weighted by the inverse
-order of the stabilizer of one of its points.
+For a group `G` acting on a type `X` with finitely many orbits, the multiset of orbit sizes
+is preserved by equivariant bijections and by changes of the acting group that leave the orbits
+unchanged. We measure sizes with `Nat.card`, so each infinite orbit contributes a zero.
+We also compute the size of a cyclic orbit in terms of `Function.minimalPeriod` and bound the
+length of a list of elements sending a point to distinct images in a finite orbit.
+
+When `X` is finite and `f` is constant on orbits, we express `∑ₓ f x` as a sum over orbit
+representatives weighted by orbit size. If these sizes are nonzero in the coefficient division
+semiring, the normalized sum `|G|⁻¹ ∑ₓ f x` weights each representative by the inverse order of
+its stabilizer.
 
 By orbit–stabilizer, a point has finite orbit exactly when its stabilizer has finite index. Since
 the stabilizer in a subgroup is the restriction of the ambient stabilizer, finiteness of an orbit
@@ -49,8 +50,8 @@ passes from a subgroup to any subgroup relative to which it has finite index.
   distinct images of `x` is no longer than the orbit of `x` under `K`, if that orbit is finite.
 * `MulAction.sum_eq_sum_natCard_orbit_nsmul`: for a function constant on orbits, `∑ₓ f x` is the
   sum over the orbits of `|G • x| • f x`, each orbit represented by one of its points.
-* `MulAction.natCast_natCard_orbit_ne_zero`: if `|G|` is nonzero in a semiring `R`, then so is
-  the size of every `G`-orbit.
+* `MulAction.natCast_natCard_orbit_ne_zero`: if `|G|` casts to a nonzero element of an additive
+  monoid with one, so does the size of every `G`-orbit.
 * `MulAction.inv_natCard_mul_sum_eq_sum_quotient`: for a function constant on orbits and
   nonvanishing orbit sizes in `K`, `|G|⁻¹ ∑ₓ f x` is the sum over the orbits of `|G_x|⁻¹ f x`,
   each point weighted by the inverse order of its stabilizer.
@@ -146,45 +147,47 @@ theorem sum_eq_sum_natCard_orbit_nsmul {G X M : Type*} [Group G] [MulAction G X]
     exact hf g _
   simp only [hconst, Finset.sum_const, Finset.card_univ, Nat.card_eq_fintype_card]
 
-/-- If the order of `G` is nonzero in a semiring `R`, then so is the cardinality of every
-`G`-orbit (since `|G • x| · |G_x| = |G|`). -/
+/-- If the order of `G` casts to a nonzero element of `R`, so does the size of each orbit.
+Indeed, `|G|` is the sum of `|G_x|` copies of `|G • x|`. -/
 @[to_additive (dont_translate := R)
-  /-- If the order of an additive group `G` is nonzero in a semiring `R`, then so is the
-  cardinality of every `G`-orbit. -/]
+  /-- If the order of an additive group `G` casts to a nonzero element of `R`, so does the
+  size of each orbit. -/]
 theorem natCast_natCard_orbit_ne_zero {G X R : Type*} [Group G] [MulAction G X]
-    [NonAssocSemiring R] (h : (Nat.card G : R) ≠ 0) (x : X) :
-    (Nat.card (orbit G x) : R) ≠ 0 :=
-  left_ne_zero_of_mul (b := (Nat.card (stabilizer G x) : R)) <| by
-    rwa [← Nat.cast_mul, Nat.card_coe_set_eq, ← index_stabilizer, Subgroup.index_mul_card]
+    [AddMonoidWithOne R] (h : (Nat.card G : R) ≠ 0) (x : X) :
+    (Nat.card (orbit G x) : R) ≠ 0 := by
+  intro hx
+  apply h
+  rw [← (stabilizer G x).card_mul_index, index_stabilizer, ← Nat.card_coe_set_eq,
+    ← nsmul_one, mul_smul, nsmul_one, hx, smul_zero]
 
 /-- **Weighting the points of a finite action by their stabilizers.** For a group `G` acting on
 a finite type `X`, a function `f` constant on the orbits, and nonvanishing orbit sizes in `K`,
 `|G|⁻¹ ∑ₓ f x = ∑_{orbits} |G_x|⁻¹ f x`, where the right side evaluates at one chosen point `x` of
 each orbit. By orbit–stabilizer, the orbit of `x` has `[G : G_x]` points, and
-`|G| = [G : G_x] · |G_x|`. The nonvanishing hypothesis holds automatically in characteristic zero
-(since `X` is finite) and whenever `(Nat.card G : K) ≠ 0` (by
-`MulAction.natCast_natCard_orbit_ne_zero`). For infinite `G`, the stabilizers have finite index
-and so are infinite as well, and both sides are `0`. -/
-@[to_additive (dont_translate := K)
+`|G| = [G : G_x] · |G_x|`. In characteristic zero the default proof of `horbit` uses the fact
+that each orbit is finite and contains its representative. In positive characteristic,
+`MulAction.natCast_natCard_orbit_ne_zero` supplies `horbit` whenever `(Nat.card G : K) ≠ 0`.
+For infinite `G`, the stabilizers have finite index and so are infinite as well, and both
+sides are `0`. -/
+@[to_additive (dont_translate := K) AddAction.inv_natCard_mul_sum_eq_sum_quotient
   /-- **Weighting the points of a finite additive action by their stabilizers.** For an additive
   group `G` acting on a finite type `X`, a function `f` constant on the orbits, and nonvanishing
   orbit sizes in `K`, `|G|⁻¹ ∑ₓ f x = ∑_{orbits} |G_x|⁻¹ f x`, where the right side evaluates at
-  one chosen point `x` of each orbit. -/]
+  one chosen point `x` of each orbit. In characteristic zero, `horbit` is automatic. Otherwise
+  use `AddAction.natCast_natCard_orbit_ne_zero` when `(Nat.card G : K) ≠ 0`. -/]
 theorem inv_natCard_mul_sum_eq_sum_quotient {G X K : Type*} [Group G] [MulAction G X]
     [Fintype X] [Fintype (orbitRel.Quotient G X)] [DivisionSemiring K] (f : X → K)
     (hf : ∀ (g : G) (x : X), f (g • x) = f x)
-    (horbit : ∀ x : X, (Nat.card (orbit G x) : K) ≠ 0) :
+    (horbit : ∀ x : X, (Nat.card (orbit G x) : K) ≠ 0 := by
+      intro x
+      rw [Nat.cast_ne_zero, Nat.card_ne_zero, Set.nonempty_coe_sort]
+      exact ⟨⟨x, by simp⟩, inferInstance⟩) :
     (Nat.card G : K)⁻¹ * ∑ x, f x =
       ∑ ω : orbitRel.Quotient G X, (Nat.card (stabilizer G ω.out) : K)⁻¹ * f ω.out := by
   rw [sum_eq_sum_natCard_orbit_nsmul f hf, Finset.mul_sum]
   refine Finset.sum_congr rfl fun ω _ ↦ ?_
-  -- By orbit–stabilizer, the orbit has `[G : G_x]` points, and `|G| = [G : G_x] · |G_x|`.
-  have hI : ((stabilizer G ω.out).index : K) ≠ 0 := by
-    rw [index_stabilizer, ← Nat.card_coe_set_eq]
-    exact horbit ω.out
-  rw [nsmul_eq_mul, Nat.card_coe_set_eq, ← index_stabilizer,
-    ← (stabilizer G ω.out).index_mul_card, Nat.cast_mul]
-  simp [mul_assoc, hI]
+  rw [nsmul_eq_mul, ← (stabilizer G ω.out).index_mul_card, index_stabilizer,
+    ← Nat.card_coe_set_eq, Nat.cast_mul, mul_inv_rev, mul_assoc, inv_mul_cancel_left₀ (horbit _)]
 
 section OrbitFiniteness
 
@@ -276,9 +279,8 @@ theorem map_card_orbit_eq_of_image_orbit_eq {G G' X Y : Type*} [Group G] [Group 
   rw [orbitRel.Quotient.orbit_mk, Quotient.congr_mk, ← Quotient.mk''_eq_mk,
     orbitRel.Quotient.orbit_mk, ← h, Nat.card_image_of_injective e.injective]
 
-/-- **Equivariant bijections preserve orbit sizes.** If `e : X ≃ Y` is a bijection between `G`-sets
-with finitely many orbits commuting with the action, then the multisets of orbit sizes of `X` and
-of `Y` agree. -/
+/-- **Equivariant bijections preserve orbit sizes.** If `X` and `Y` are `G`-sets with finitely many
+orbits and `e : X ≃ Y` commutes with the action, then their multisets of orbit sizes agree. -/
 theorem map_card_orbit_eq_of_map_smul {G X Y : Type*} [Group G] [MulAction G X] [MulAction G Y]
     [Fintype (orbitRel.Quotient G X)] [Fintype (orbitRel.Quotient G Y)] (e : X ≃ Y)
     (he : ∀ (g : G) (x : X), e (g • x) = g • e x) :
