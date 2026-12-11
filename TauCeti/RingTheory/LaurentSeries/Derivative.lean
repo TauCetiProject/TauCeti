@@ -29,8 +29,8 @@ leading exponent `r` times the leading coefficient is nonzero, for instance over
 `r` is nonzero. In general the order of `D f` is one less than the first exponent `n` with
 `n • f.coeff n ≠ 0`, and `D f = 0` when there is no such exponent. Without additive torsion, as
 in characteristic zero, the kernel of `D` is the constants. Over a field, `D` satisfies the
-inverse and quotient rules, and it maps the neighbourhood `{f | v f ≤ exp (-m)}` of zero into
-`{f | v f ≤ exp (-(m - 1))}`, so it is continuous for the valuation topology.
+inverse, quotient and integer power rules, and it maps the neighbourhood `{f | v f ≤ exp (-m)}`
+of zero into `{f | v f ≤ exp (-(m - 1))}`, so it is continuous for the valuation topology.
 
 The underlying linear map is Mathlib's `LaurentSeries.derivative`; no new differentiation
 operation is introduced.
@@ -66,6 +66,8 @@ operation is introduced.
   a ring homomorphism.
 * `LaurentSeries.derivative_inv` and `LaurentSeries.derivative_div`: the inverse and quotient
   rules over a field.
+* `LaurentSeries.derivative_zpow`: the power rule `(fⁿ)' = n fⁿ⁻¹ f'` for integer exponents over a
+  field.
 * `LaurentSeries.continuous_derivative`: `D` is continuous for the valuation topology.
 * `LaurentSeries.derivative_expand`: the chain rule for Laurent expansion `X ↦ X ^ d`.
 * `LaurentSeries.ratHahnSeriesDerivation_ramifiedEmbedding`: **the chain rule on ramified
@@ -424,6 +426,11 @@ theorem derivative_div (f g : K⸨X⸩) :
   simp only [TauCeti.laurentSeriesDerivation_apply, smul_eq_mul] at h
   rw [h]
   ring
+
+/-- **The power rule** for integer exponents: `(f ^ n)' = n • (f ^ (n - 1) * f')`. -/
+theorem derivative_zpow (f : K⸨X⸩) (n : ℤ) :
+    derivative K (f ^ n) = n • (f ^ (n - 1) * derivative K f) := by
+  simpa using (TauCeti.laurentSeriesDerivation K).leibniz_zpow f n
 
 /-- If `f` vanishes to order at least `m`, then `f'` vanishes to order at least `m - 1`. -/
 theorem valuation_derivative_le {m : ℤ} {f : K⸨X⸩} (hf : Valued.v f ≤ WithZero.exp (-m)) :

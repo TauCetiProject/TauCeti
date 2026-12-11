@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.LaurentSeries.Substitution.Basic
 public import TauCeti.RingTheory.PowerSeries.Subst.Inv
+import TauCeti.RingTheory.LaurentSeries.ResiduePairing
 import TauCeti.RingTheory.PowerSeries.Order
 
 /-!
@@ -19,8 +20,8 @@ and every integer `n`, the Lagrange–Bürmann formula
 `n [Xⁿ] H(f) = [X⁻¹] H' g⁻ⁿ`
 
 holds, where `H(f)` is the Laurent substitution `TauCeti.LaurentSeries.substAlgHom` and `g⁻ⁿ` is
-taken in the field `K⸨X⸩`. There is no hypothesis on the characteristic of `K`; the natural
-multiple `n` on the left replaces the division by `n` of the classical statement, and at `n = 0`
+taken in the field `K⸨X⸩`. There is no hypothesis on the characteristic of `K`; the integer
+multiple `n • _` on the left replaces the division by `n` of the classical statement, and at `n = 0`
 both sides vanish.
 
 The formula rests on two facts of the residue calculus: the coordinate change `X ↦ g`, of order
@@ -63,16 +64,13 @@ theorem coeff_substAlgHom_substInvOfIsUnit (hg : constantCoeff g = 0) (hg₁ : c
         (substInvOfIsUnit_ne_zero g hg₁.isUnit) H).coeff n =
       ((g : K⸨X⸩) ^ (-n - 1) * LaurentSeries.derivative K (g : K⸨X⸩) * H).coeff (-1) := by
   have hg₀ : g ≠ 0 := fun h ↦ hg₁ (by simp [h])
-  -- substituting `f` and then `g` is substituting `f(g) = X`
-  have hX : ∀ {φ : K⟦X⟧} (h₀ : constantCoeff φ = 0) (h₁ : φ ≠ 0), φ = X →
-      TauCeti.LaurentSeries.substAlgHom h₀ h₁ H = H := by
-    rintro φ h₀ h₁ rfl
-    simp
   set F := TauCeti.LaurentSeries.substAlgHom (constantCoeff_substInvOfIsUnit g hg₁.isUnit)
     (substInvOfIsUnit_ne_zero g hg₁.isUnit) H
+  -- substituting `f` and then `g` is substituting `f(g) = X`
   have hF : TauCeti.LaurentSeries.substAlgHom hg hg₀ F = H := by
     rw [TauCeti.LaurentSeries.substAlgHom_comp_substAlgHom_apply]
-    exact hX _ _ (subst_substInvOfIsUnit_left g hg hg₁.isUnit)
+    exact TauCeti.LaurentSeries.substAlgHom_apply_of_eq_X _ _
+      (subst_substInvOfIsUnit_left g hg hg₁.isUnit) H
   -- `[Xⁿ] F` is the residue of `X⁻ⁿ⁻¹ F`, which the substitution `X ↦ g` preserves
   have hres : F.coeff n = (single (-n - 1) 1 * F).coeff (-1) := by
     rw [coeff_single_mul, one_mul]
@@ -90,14 +88,12 @@ theorem zsmul_coeff_substAlgHom_substInvOfIsUnit (hg : constantCoeff g = 0)
     n • (TauCeti.LaurentSeries.substAlgHom (constantCoeff_substInvOfIsUnit g hg₁.isUnit)
         (substInvOfIsUnit_ne_zero g hg₁.isUnit) H).coeff n =
       (LaurentSeries.derivative K H * (g : K⸨X⸩) ^ (-n)).coeff (-1) := by
-  -- integration by parts: the residue of `D(g⁻ⁿ H)` vanishes
-  have hD := LaurentSeries.coeff_neg_one_derivative (R := K) ((g : K⸨X⸩) ^ (-n) * H)
-  rw [LaurentSeries.derivative_mul, ← TauCeti.laurentSeriesDerivation_apply,
-    Derivation.leibniz_zpow, TauCeti.laurentSeriesDerivation_apply, coeff_add] at hD
-  simp only [smul_eq_mul, ← Int.cast_smul_eq_zsmul K, smul_mul_assoc, HahnSeries.coeff_smul,
-    Int.cast_neg] at hD
-  rw [coeff_substAlgHom_substInvOfIsUnit hg hg₁, zsmul_eq_mul,
-    mul_comm (LaurentSeries.derivative K H)]
-  linear_combination -hD
+  -- integration by parts: `Res(g⁻ⁿ dH) = -Res(H d(g⁻ⁿ))`
+  rw [mul_comm, ← LaurentSeries.residuePairing_apply, LaurentSeries.residuePairing_eq_neg_swap,
+    LaurentSeries.residuePairing_apply, LaurentSeries.derivative_zpow,
+    coeff_substAlgHom_substInvOfIsUnit hg hg₁]
+  simp only [mul_smul_comm, ← Int.cast_smul_eq_zsmul K, HahnSeries.coeff_smul, smul_eq_mul,
+    Int.cast_neg]
+  rw [mul_comm H, neg_mul, neg_neg]
 
 end PowerSeries

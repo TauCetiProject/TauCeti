@@ -137,8 +137,8 @@ theorem map_substInvOfIsUnit {S : Type*} [CommRing S] (f : R →+* S) {P : R⟦X
   simp only [substInvOfIsUnit, substInv, coeff_map, coeff_mk]
   exact map_substInvFun f P n
 
-/-- Over a nontrivial commutative ring, the compositional inverse of a series with a unit linear
-coefficient is nonzero: its own linear coefficient is a unit. -/
+/-- Over a nontrivial commutative ring, the explicit construction `substInvOfIsUnit` of a series
+with a unit linear coefficient is nonzero: its own linear coefficient is a unit. -/
 theorem substInvOfIsUnit_ne_zero [Nontrivial R] (P : R⟦X⟧) (hP' : IsUnit (coeff 1 P)) :
     P.substInvOfIsUnit hP' ≠ 0 := fun h ↦ by
   have hu := (hP'.unit⁻¹).isUnit
