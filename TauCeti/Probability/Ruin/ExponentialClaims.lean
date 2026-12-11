@@ -11,6 +11,7 @@ public import Mathlib.Probability.IdentDistrib
 public import Mathlib.Probability.Moments.Basic
 import TauCeti.Probability.Distributions.Exponential.Memoryless
 import TauCeti.Probability.Independence.Basic
+import TauCeti.Probability.Independence.DisjointBlocks
 import TauCeti.Probability.Independence.Sup
 import TauCeti.Probability.Process.StoppedValue
 import TauCeti.Probability.Ruin.Overshoot
@@ -73,21 +74,18 @@ private theorem exists_indep_comap_claim (hZ : ∀ i, Measurable (Z i))
   have hpair (i : ℕ) : Measurable fun ω ↦ (Z i ω, W i ω) := (hZ i).prodMk (hW i)
   -- The coordinates of the `n`-th pair are independent, like those of the first pair.
   have hZWn : IndepFun (Z n) (W n) P := indepFun_of_identDistrib_pair hZW (hident n).symm
-  have h𝒜le : ⨆ i ∈ Iio n, MeasurableSpace.comap (fun ω ↦ (Z i ω, W i ω)) inferInstance ≤ mΩ :=
-    iSup₂_le fun i _ ↦ (hpair i).comap_le
   -- The pairs before time `n` are independent of the `n`-th pair.
-  have h₂ := indep_iSup_of_disjoint (fun i ↦ (hpair i).comap_le)
-    ((iIndepFun_iff_iIndep _ _ _).1 hind) (S := Iio n) (T := {n})
+  have h₂ := indep_blockSigma_of_disjoint hind hpair (S := Iio n) (T := {n})
     (disjoint_singleton_right.2 (lt_irrefl n))
   have hcomap : MeasurableSpace.comap (fun ω ↦ (Z n ω, W n ω)) inferInstance =
       MeasurableSpace.comap (Z n) inferInstance ⊔ MeasurableSpace.comap (W n) inferInstance :=
     MeasurableSpace.comap_prodMk (Z n) (W n)
-  rw [iSup_singleton, hcomap, sup_comm] at h₂
+  have h𝒜le := blockSigma_le (Z := fun i ω ↦ (Z i ω, W i ω)) (Iio n) fun i _ ↦ hpair i
+  rw [blockSigma_def _ {n}, iSup_singleton, hcomap, sup_comm] at h₂
   refine ⟨_, sup_le (hW n).comap_le h𝒜le, (Indep.sup_left ((IndepFun_iff_Indep _ _ _).1
-    hZWn).symm h₂ (hW n).comap_le h𝒜le (hZ n).comap_le).symm, fun i hi ↦ ?_,
+    hZWn).symm h₂ (hW n).comap_le h𝒜le (hZ n).comap_le).symm, fun i hi ↦
+    (measurable_blockSigma_of_mem (Z := fun i ω ↦ (Z i ω, W i ω)) hi).mono le_sup_right le_rfl,
     (comap_measurable (W n)).mono le_sup_left le_rfl⟩
-  exact (comap_measurable _).mono (le_sup_of_le_right (le_iSup₂ (f := fun i (_ : i ∈ Iio n) ↦
-    MeasurableSpace.comap (fun ω ↦ (Z i ω, W i ω)) inferInstance) i hi)) le_rfl
 
 /-- At the step from time `n` to time `n + 1`, ruin happens exactly when the claim `Z n` exceeds
 `u - Sₙ + W n`, a threshold determined by the earlier pairs and by `W n`, and the overshoot is the
