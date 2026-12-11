@@ -45,12 +45,13 @@ highest weight of `μ` (`Matrix.principalMinorProd`): the superlevel set
 * `TauCeti.DualWeylModule.dotProduct_gramMatrix_mulVec_evalVector_toMatrix_toPEquiv` and
   `TauCeti.DualWeylModule.star_evalVector_toMatrix_toPEquiv`: the evaluation vector of a
   permutation array has length `1`, and is fixed by `star`.
-* `TauCeti.DualWeylModule.dotProduct_gramMatrix_mulVec_schurMatrix_mulVec_evalVector`: the
-  matrix coefficient `⟨v, S(g) *ᵥ v⟩` as a product of principal minors, over any commutative ring.
+* `DualWeylModule.dotProduct_gramMatrix_mulVec_schurMatrix_mulVec_evalVector_toMatrix_toPEquiv`:
+  the matrix coefficient `⟨v, S(g) *ᵥ v⟩` as a product of principal minors, over any commutative
+  ring.
 * `Matrix.principalMinorProd_const_add_rowLen`: the product of principal minors of the weight
   `a ↦ e + μ.rowLen (r a)` of an invertible matrix.
-* `TauCeti.DualWeylModule.dotProduct_gramMatrix_mulVec_schurRep_mulVec_evalVector`: the
-  highest coefficient `⟨v, ρ(g) *ᵥ v⟩` of `ρ = schurRep μ e` is `m_w(g)` with
+* `DualWeylModule.dotProduct_gramMatrix_mulVec_schurRep_mulVec_evalVector_toMatrix_toPEquiv`:
+  the highest coefficient `⟨v, ρ(g) *ᵥ v⟩` of `ρ = schurRep μ e` is `m_w(g)` with
   `w a = e + μ.rowLen (p a)`.
 
 ## References
@@ -171,8 +172,8 @@ theorem star_evalVector_toMatrix_toPEquiv [StarRing R] (hμ : μ.colLen 0 ≤ n)
 commutative ring: for the evaluation vector `v` of a permutation array `y_p`,
 `⟨v, S(g) *ᵥ v⟩ = v ⬝ᵥ (G *ᵥ (S(g) *ᵥ v))` is the product over the columns `j` of `μ` of the
 principal minors of `g` on `{a | p a < μ.colLen j}`. -/
-theorem dotProduct_gramMatrix_mulVec_schurMatrix_mulVec_evalVector (hμ : μ.colLen 0 ≤ n)
-    (p : Fin N ≃ Fin n) (g : Matrix (Fin N) (Fin N) R) :
+theorem dotProduct_gramMatrix_mulVec_schurMatrix_mulVec_evalVector_toMatrix_toPEquiv
+    (hμ : μ.colLen 0 ≤ n) (p : Fin N ≃ Fin n) (g : Matrix (Fin N) (Fin N) R) :
     evalVector μ hμ (p.toPEquiv.toMatrix : Matrix (Fin N) (Fin n) R) ⬝ᵥ
         (gramMatrix R N μ *ᵥ (schurMatrix μ g *ᵥ evalVector μ hμ p.toPEquiv.toMatrix)) =
       ∏ j : Fin (μ.rowLen 0), g.principalMinor {a | (p a : ℕ) < μ.colLen j} := by
@@ -183,16 +184,16 @@ theorem dotProduct_gramMatrix_mulVec_schurMatrix_mulVec_evalVector (hμ : μ.col
 array `y_p` and the representation `ρ = schurRep μ e`, `g ↦ det g ^ e • S(g)`, of `GL_N(K)`, the
 coefficient `⟨v, ρ(g) *ᵥ v⟩ = v ⬝ᵥ (G *ᵥ (ρ(g) *ᵥ v))` is the product of principal minors `m_w(g)`
 of the weight `w a = e + μ.rowLen (p a)`. -/
-theorem dotProduct_gramMatrix_mulVec_schurRep_mulVec_evalVector {K : Type*} [Field K]
-    [DecidableEq (BoundedSSYT N μ)] (hμ : μ.colLen 0 ≤ n) (p : Fin N ≃ Fin n) (e : ℤ)
-    (g : GL (Fin N) K) :
+theorem dotProduct_gramMatrix_mulVec_schurRep_mulVec_evalVector_toMatrix_toPEquiv
+    {K : Type*} [Field K] [DecidableEq (BoundedSSYT N μ)] (hμ : μ.colLen 0 ≤ n)
+    (p : Fin N ≃ Fin n) (e : ℤ) (g : GL (Fin N) K) :
     evalVector μ hμ (p.toPEquiv.toMatrix : Matrix (Fin N) (Fin n) K) ⬝ᵥ
         (gramMatrix K N μ *ᵥ
           ((schurRep μ e g : Matrix (BoundedSSYT N μ) (BoundedSSYT N μ) K) *ᵥ
             evalVector μ hμ p.toPEquiv.toMatrix)) =
       (g : Matrix (Fin N) (Fin N) K).principalMinorProd fun a ↦ e + μ.rowLen (p a) := by
   rw [coe_schurRep_apply, smul_mulVec, mulVec_smul, dotProduct_smul,
-    dotProduct_gramMatrix_mulVec_schurMatrix_mulVec_evalVector,
+    dotProduct_gramMatrix_mulVec_schurMatrix_mulVec_evalVector_toMatrix_toPEquiv,
     principalMinorProd_const_add_rowLen (g.det_ne_zero) μ (fun a ↦ (p a : ℕ)) e, smul_eq_mul,
     Units.val_zpow_eq_zpow_val, Matrix.GeneralLinearGroup.val_det_apply]
 
