@@ -84,14 +84,14 @@ theorem mapAlgHom_principalLaurentPoly (B : ExchangeMatrix (Function.Embedding.r
 @[simp]
 theorem principalLaurentPoly_nil (B : ExchangeMatrix (Function.Embedding.refl K)) (j : K) :
     B.principalLaurentPoly [] j = LaurentRing.X j := by
-  apply AddMonoidAlgebra.mapRingHom_injective MvPolynomial.toLaurent_injective
-  have h : AddMonoidAlgebra.mapAlgHom (K →₀ ℤ) MvPolynomial.toLaurent
-        (B.principalLaurentPoly [] j) =
-      AddMonoidAlgebra.mapAlgHom (K →₀ ℤ) MvPolynomial.toLaurent (LaurentRing.X j) := by
-    rw [mapAlgHom_principalLaurentPoly, principalLaurent_nil, LaurentRing.sumAlgEquiv_X_inl]
-    ext m
-    simp [LaurentRing.X_def]
-  exact h
+  have hinj : Function.Injective (AddMonoidAlgebra.mapAlgHom (K →₀ ℤ)
+      (MvPolynomial.toLaurent : MvPolynomial K ℤ →ₐ[ℤ] LaurentRing ℤ K)) := by
+    rw [← AlgHom.coe_toRingHom, AddMonoidAlgebra.toRingHom_mapAlgHom]
+    exact AddMonoidAlgebra.mapRingHom_injective MvPolynomial.toLaurent_injective
+  apply hinj
+  rw [mapAlgHom_principalLaurentPoly, principalLaurent_nil, LaurentRing.sumAlgEquiv_X_inl]
+  ext m
+  simp [LaurentRing.X_def]
 
 @[simp]
 theorem principalLaurentPoly_append_singleton_of_ne
@@ -231,17 +231,9 @@ theorem fPolynomial_singleton_self (B : ExchangeMatrix (Function.Embedding.refl 
     B.fPolynomial [k] k = 1 + MvPolynomial.X k := by
   have h := B.fPolynomial_append_singleton_mul [] k
   simp only [List.nil_append, fPolynomial_nil, mul_one, one_pow, Finset.prod_const_one,
-    cMatrix_nil] at h
-  have hpos : ∏ i : K, MvPolynomial.X (R := ℤ) i ^ ((1 : Matrix K K ℤ) i k)⁺.toNat =
-      MvPolynomial.X k := by
-    rw [Fintype.prod_eq_single k fun i hi ↦ by rw [Matrix.one_apply_ne hi]; simp]
-    simp
-  have hneg : ∏ i : K, MvPolynomial.X (R := ℤ) i ^ ((1 : Matrix K K ℤ) i k)⁻.toNat = 1 :=
-    Finset.prod_eq_one fun i _ ↦ by
-      by_cases hi : i = k
-      · rw [hi, Matrix.one_apply_eq]; simp
-      · rw [Matrix.one_apply_ne hi]; simp
-  rw [h, hpos, hneg, add_comm]
+    cMatrix_nil, Matrix.posPart_one_apply, Matrix.negPart_one_apply, Int.toNat_zero,
+    pow_zero] at h
+  simpa [Pi.single_apply, apply_ite Int.toNat, pow_ite, Finset.prod_ite_eq', add_comm] using h
 
 /-! ### Hatted principal variables, g-vector factorization, and homogeneity -/
 
@@ -399,17 +391,6 @@ theorem principalLaurent_eq_prod_gMatrix_mul_aeval_fPolynomial
   simpa only [mutableUnitPow, Matrix.col_apply] using
     B.principalLaurent_eq_mutableUnitPow_mul_aeval_fPolynomial w j
 
-private theorem principalHatVar_eq_single (B : ExchangeMatrix (Function.Embedding.refl K)) (l : K) :
-    (B.principalHatVar l : LaurentRing ℤ (K ⊕ K)) =
-      AddMonoidAlgebra.single
-        (Finsupp.equivFunOnFinite.symm (B.principalExtension.matrix.col l)) 1 := by
-  rw [principalHatVar_def, Units.val_mul, LaurentRing.val_unitX, LaurentRing.X_def,
-    LaurentRing.val_prod_unitX_zpow, AddMonoidAlgebra.single_mul_single, one_mul]
-  congr 1
-  ext (i | i)
-  · simp [principalExtension_matrix, Finsupp.single_apply]
-  · simp [principalExtension_matrix, Finsupp.single_apply, Matrix.one_apply, eq_comm]
-
 /-- A product of powers of the hatted variables `û_l` is a single monomial, whose exponent is
 the corresponding combination of the columns of the principal extension. -/
 private theorem val_prod_principalHatVar_pow (B : ExchangeMatrix (Function.Embedding.refl K))
@@ -417,8 +398,14 @@ private theorem val_prod_principalHatVar_pow (B : ExchangeMatrix (Function.Embed
     (∏ l : K, (B.principalHatVar l : LaurentRing ℤ (K ⊕ K)) ^ d l) =
       AddMonoidAlgebra.single
         (∑ l : K, d l • Finsupp.equivFunOnFinite.symm (B.principalExtension.matrix.col l)) 1 := by
-  simp_rw [principalHatVar_eq_single, AddMonoidAlgebra.single_pow, one_pow,
-    AddMonoidAlgebra.prod_single, Finset.prod_const_one]
+  simp only [← Units.val_pow_eq_pow_val, ← Units.coe_prod]
+  rw [prod_principalHatVar_pow, Units.val_mul]
+  simp only [mutableUnitPow, ← zpow_natCast, LaurentRing.val_prod_unitX_zpow,
+    AddMonoidAlgebra.single_mul_single, one_mul]
+  congr 1
+  ext (i | i) <;>
+    simp [principalExtension_matrix, Finsupp.single_apply, Matrix.mulVec, dotProduct,
+      Matrix.one_apply, mul_comm]
 
 private theorem principalDegree_aeval_principalHatVar
     (B : ExchangeMatrix (Function.Embedding.refl K)) (p : MvPolynomial K ℤ)
@@ -433,10 +420,11 @@ private theorem principalDegree_aeval_principalHatVar
     · exact hp hm'
     · exact hq hm'
   | monomial d a =>
-    rw [MvPolynomial.aeval_monomial, Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _),
-      B.val_prod_principalHatVar_pow, Algebra.algebraMap_eq_smul_one, smul_mul_assoc, one_mul,
-      AddMonoidAlgebra.smul_single, AddMonoidAlgebra.coeff_single] at hm
-    obtain rfl := Finset.mem_singleton.mp (Finsupp.support_single_subset hm)
+    obtain ⟨rfl, -⟩ : (∑ l : K, d l • Finsupp.equivFunOnFinite.symm
+        (B.principalExtension.matrix.col l)) = m ∧ a ≠ 0 := by
+      simpa [MvPolynomial.aeval_monomial, Finsupp.prod_fintype, B.val_prod_principalHatVar_pow,
+        AddMonoidAlgebra.intCast_def, AddMonoidAlgebra.single_mul_single,
+        Finsupp.single_apply] using hm
     refine (map_sum _ _ _).trans (Finset.sum_eq_zero fun l _ ↦ ?_)
     have hcol := B.principalDegree_column_eq_zero [] l
     rw [mutationWord_nil] at hcol
