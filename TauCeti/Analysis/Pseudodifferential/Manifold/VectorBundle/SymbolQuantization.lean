@@ -119,8 +119,7 @@ Neumann series.
 * `TauCeti.apply_zero_of_mem_sectionHomogeneousCotangentSymbols`: a smooth homogeneous symbol
   vanishes at the zero covector.
 * `TauCeti.comp_mem_sectionHomogeneousCotangentSymbols`: the fibrewise composite of smooth
-  homogeneous symbols of degrees `m` and `m'` is one of degree `m + m'`; in frames it is the
-  product of the frame matrices.
+  homogeneous symbols of degrees `m` and `m'` is one of degree `m + m'`.
 * `TauCeti.exists_contDiffOn_frameMatrix`: in a chart, a smooth homogeneous symbol is read in a
   pair of frames by a smooth family of matrices.
 * `TauCeti.exists_mem_sectionHomogeneousCotangentSymbols_comp_eq_id`: the fibrewise inverse of a
@@ -424,9 +423,8 @@ theorem apply_smul_covector_of_mem_sectionHomogeneousCotangentSymbols
     (hφU.trans inter_subset_right) (by simp [hφ1.self_of_nhds]) ξ hc
 
 omit [FiniteDimensional ℂ V] in
-/-- **Smooth homogeneous symbols vanish at the zero covector.** The readings of a smooth
-homogeneous symbol `s` through a cutoff equal to `1` at `x` vanish at the zero covector, so
-`s(x, 0) = 0`. -/
+/-- **Smooth homogeneous symbols vanish at the zero covector.** A smooth homogeneous symbol `s`
+satisfies `s(x, 0) = 0` at every point `x`. -/
 theorem apply_zero_of_mem_sectionHomogeneousCotangentSymbols
     (hs : s ∈ sectionHomogeneousCotangentSymbols n V E W F m) (x : M) : s x 0 = 0 := by
   obtain ⟨φ, hφU, hφ1⟩ := ContMDiffMap.exists_tsupport_subset_eventually_eq_one
@@ -520,6 +518,35 @@ private theorem exists_contDiffOn_inverse_frameMatrix
     t'.inverse_apply_of_bijective_conj hqU.1 hqU.2 hbq (apply_inverseSymbol_apply hξ hbq)
       (hAs q hφq)⟩
 
+omit [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
+/-- **Smoothness of a weighted reading from a local model.** In a chart `e` of the maximal atlas,
+let `p` be a point of `e.target × {η ≠ 0}` and `φ` a function equal to `1` near `e⁻¹ p.1`. If a
+function `f`, smooth at `p`, agrees with `R` at the points `(y, η)` of `e.target × {η ≠ 0}` with
+`φ(e⁻¹ y) = 1`, then `(y, η) ↦ g(e⁻¹ y) ℓ(R(y, η))` is smooth at `p` for every smooth real `g` on
+`M` and every functional `ℓ`. -/
+private theorem contDiffWithinAt_ofReal_mul_of_eqOn_eq_one {X : Type*} [NormedAddCommGroup X]
+    [NormedSpace ℂ X] {e : OpenPartialHomeomorph M (CoordinateSpace n)}
+    (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+    {p : CoordinateSpace n × CoordinateSpace n} (hp : p ∈ e.target ×ˢ {η | η ≠ 0})
+    {φ : M → ℝ} (hφ1 : ∀ᶠ x in 𝓝 (e.symm p.1), φ x = 1)
+    {f R : CoordinateSpace n × CoordinateSpace n → X}
+    (hf : ContDiffWithinAt ℝ ∞ f (e.target ×ˢ {η | η ≠ 0}) p)
+    (hfR : ∀ q ∈ e.target ×ˢ {η | η ≠ 0}, φ (e.symm q.1) = 1 → f q = R q)
+    {g : M → ℝ} (hg : ContMDiff 𝓘(ℝ, CoordinateSpace n) 𝓘(ℝ) ∞ g) (ℓ : X →L[ℂ] ℂ) :
+    ContDiffWithinAt ℝ ∞ (fun q : CoordinateSpace n × CoordinateSpace n ↦
+      (g (e.symm q.1) : ℂ) * ℓ (R q)) (e.target ×ˢ {η | η ≠ 0}) p := by
+  have hev : ∀ᶠ q in 𝓝 p, φ (e.symm q.1) = 1 :=
+    Filter.Tendsto.eventually ((e.continuousAt_symm hp.1).comp continuousAt_fst) hφ1
+  have hge : ContDiffOn ℝ ∞ (g ∘ e.symm) e.target :=
+    contMDiffOn_iff_contDiffOn.1 (hg.comp_contMDiffOn (contMDiffOn_symm_of_mem_maximalAtlas he))
+  refine ((Complex.ofRealCLM.contDiff.contDiffAt.comp_contDiffWithinAt p
+      ((hge.comp contDiffOn_fst mapsTo_fst_prod) p hp)).mul
+    ((ℓ.restrictScalars ℝ).contDiff.contDiffAt.comp_contDiffWithinAt p hf))
+    |>.congr_of_eventuallyEq_of_mem ?_ hp
+  filter_upwards [self_mem_nhdsWithin, eventually_nhdsWithin_of_eventually_nhds hev]
+    with q hq hqφ
+  simp [hfR q hq hqφ]
+
 /-- **Smoothness of the inverse reading at a point of the support.** Let `s` be a smooth
 homogeneous symbol that is bijective at nonzero covectors. In a chart `e` of the maximal atlas, let
 `g` be a smooth function supported in the common base set of trivializations `t'` of `E` and `t`
@@ -548,20 +575,12 @@ private theorem contDiffWithinAt_inverseSymbol_reading
     (I := 𝓘(ℝ, CoordinateSpace n)) (n := ∞)
     ((t'.open_baseSet.inter t.open_baseSet).mem_nhds (hgt hpg))
   obtain ⟨A, hA, hAinv⟩ := exists_contDiffOn_inverse_frameMatrix hs hb he hφU
-  have hev : ∀ᶠ q in 𝓝 p, φ (e.symm q.1) = 1 :=
-    Filter.Tendsto.eventually ((e.continuousAt_symm hp.1).comp continuousAt_fst) hφ1
   -- So the reading agrees near `p` with `g(x) ℓ(A⁻¹ w)`, which is smooth at `p`.
-  have hge : ContDiffOn ℝ ∞ (g ∘ e.symm) e.target :=
-    contMDiffOn_iff_contDiffOn.1 (hg.comp_contMDiffOn (contMDiffOn_symm_of_mem_maximalAtlas he))
-  have hinv := (hA p hp).clm_inverse (hAinv p hp hev.self_of_nhds).1
-  refine ((Complex.ofRealCLM.contDiff.contDiffAt.comp_contDiffWithinAt p
-      ((hge.comp contDiffOn_fst mapsTo_fst_prod) p hp)).mul
-    (((ℓ.comp (ContinuousLinearMap.apply ℂ V w)).restrictScalars ℝ).contDiff.contDiffAt
-      |>.comp_contDiffWithinAt p hinv)).congr_of_eventuallyEq ?_ ?_
-  · filter_upwards [self_mem_nhdsWithin, eventually_nhdsWithin_of_eventually_nhds hev]
-      with q hq hqφ
-    simp [(hAinv q hq hqφ).2 w]
-  · simp [(hAinv p hp hev.self_of_nhds).2 w]
+  have hp1 : φ (e.symm p.1) = 1 := hφ1.self_of_nhds
+  exact contDiffWithinAt_ofReal_mul_of_eqOn_eq_one he hp hφ1
+    (((ContinuousLinearMap.apply ℂ V w).restrictScalars ℝ).contDiff.contDiffAt
+      |>.comp_contDiffWithinAt p ((hA p hp).clm_inverse (hAinv p hp hp1).1))
+    (fun q hq hqφ ↦ by simp [(hAinv q hq hqφ).2 w]) hg ℓ
 
 /-- **The inverse of a bijective symbol is a smooth homogeneous symbol.** -/
 private theorem inverseSymbol_mem_sectionHomogeneousCotangentSymbols
@@ -640,31 +659,14 @@ private theorem contDiffWithinAt_comp_reading
     (hφU.trans inter_subset_left)
   obtain ⟨A, hA, hAs⟩ := exists_contDiffOn_frameMatrix hs he (t' := t₀) (t := t'')
     (hφU.trans fun x hx ↦ ⟨hx.1.2, hx.2⟩)
-  have hev : ∀ᶠ q in 𝓝 p, φ (e.symm q.1) = 1 :=
-    Filter.Tendsto.eventually ((e.continuousAt_symm hp.1).comp continuousAt_fst) hφ1
-  have hge : ContDiffOn ℝ ∞ (g ∘ e.symm) e.target :=
-    contMDiffOn_iff_contDiffOn.1 (hg.comp_contMDiffOn (contMDiffOn_symm_of_mem_maximalAtlas he))
   -- Where `φ = 1`, the reading of `s ∘ s'` is `g(x) ℓ(A (A' v))`, which is smooth.
-  have hAA' : ContDiffWithinAt ℝ ∞ (fun q ↦ A q (A' q v)) (e.target ×ˢ {η | η ≠ 0}) p :=
-    ((ContinuousLinearMap.restrictScalarsL ℂ W U ℝ ℝ).contDiff.contDiffAt.comp_contDiffWithinAt p
+  refine contDiffWithinAt_ofReal_mul_of_eqOn_eq_one he hp hφ1
+    (((ContinuousLinearMap.restrictScalarsL ℂ W U ℝ ℝ).contDiff.contDiffAt.comp_contDiffWithinAt p
       (hA p hp)).clm_apply
       (((ContinuousLinearMap.restrictScalarsL ℂ V W ℝ ℝ).contDiff.contDiffAt.comp_contDiffWithinAt
-        p (hA' p hp)).clm_apply contDiffWithinAt_const)
-  refine ((Complex.ofRealCLM.contDiff.contDiffAt.comp_contDiffWithinAt p
-      ((hge.comp contDiffOn_fst mapsTo_fst_prod) p hp)).mul
-    ((ℓ.restrictScalars ℝ).contDiff.contDiffAt.comp_contDiffWithinAt p hAA')).congr_of_eventuallyEq
-    ?_ ?_
-  · filter_upwards [eventually_nhdsWithin_of_eventually_nhds hev] with q hqφ
-    have hq₀ : e.symm q.1 ∈ t₀.baseSet := (hφU (subset_tsupport _ (by simp [hqφ]))).1.2
-    simp only [Function.comp_apply, Complex.ofRealCLM_apply,
-      ContinuousLinearMap.coe_restrictScalars']
-    rw [hAs q hqφ, hA's q hqφ]
-    simp [hq₀]
-  · have hp₀ : e.symm p.1 ∈ t₀.baseSet := FiberBundle.mem_baseSet_trivializationAt' _
-    simp only [Function.comp_apply, Complex.ofRealCLM_apply,
-      ContinuousLinearMap.coe_restrictScalars']
-    rw [hAs p hev.self_of_nhds, hA's p hev.self_of_nhds]
-    simp [hp₀]
+        p (hA' p hp)).clm_apply (contDiffWithinAt_const (c := v)))) (fun q _ hqφ ↦ ?_) hg ℓ
+  have hq₀ : e.symm q.1 ∈ t₀.baseSet := (hφU (subset_tsupport _ (by simp [hqφ]))).1.2
+  simp [hAs q hqφ, hA's q hqφ, hq₀]
 
 /-- **Composition of smooth homogeneous symbols.** If `s'` is a smooth positively homogeneous
 `Hom(E, F)`-valued symbol of degree `m'` and `s` a smooth positively homogeneous `Hom(F, G)`-valued
@@ -678,11 +680,12 @@ theorem comp_mem_sectionHomogeneousCotangentSymbols
     (fun x ξ ↦ s x ξ ∘ₗ s' x ξ) ∈ sectionHomogeneousCotangentSymbols n V E U G (m + m') :=
   mem_sectionHomogeneousCotangentSymbols_of_contDiffWithinAt
     (fun x ↦ by simp [apply_zero_of_mem_sectionHomogeneousCotangentSymbols hs x])
+    -- Both factors scale by a power of `c`, and the powers multiply: `c ^ m c ^ m' = c ^ (m + m')`.
     (fun x ξ c hc ↦ by
-      rw [apply_smul_covector_of_mem_sectionHomogeneousCotangentSymbols hs x ξ hc,
+      simp only [apply_smul_covector_of_mem_sectionHomogeneousCotangentSymbols hs x ξ hc,
         apply_smul_covector_of_mem_sectionHomogeneousCotangentSymbols hs' x ξ hc,
         LinearMap.smul_comp, LinearMap.comp_smul, smul_smul, Real.rpow_add hc,
-        Complex.ofReal_mul])
+        Complex.ofReal_mul, mul_comm])
     fun _ _ _ _ _ hg hgt v ℓ _ he _ hp hpg ↦
       contDiffWithinAt_comp_reading hs hs' he hg hgt v ℓ hp hpg
 

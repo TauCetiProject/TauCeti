@@ -41,8 +41,9 @@ its real powers (`TauCeti.sectionSymbolRpow`) are smooth homogeneous symbols, `(
 degree `2 m z`
 (`TauCeti.sectionSymbolRpow_adjoint_comp_self_mem_sectionHomogeneousCotangentSymbols`). The
 square root is the fibrewise modulus `|s(x, ξ)|` (`LinearMap.operatorAbs`) at nonzero covectors
-(`TauCeti.sectionSymbolRpow_adjoint_comp_self_half`), so the modulus of `s` is a smooth
-homogeneous symbol of degree `m`.
+(`TauCeti.sectionSymbolRpow_adjoint_comp_self_half`). So, when `s` is injective at nonzero
+covectors and the Hermitian structures are smooth, the square root `(s† s) ^ (1/2)` is a smooth
+homogeneous symbol of degree `m` that agrees with `|s(x, ξ)|` at nonzero covectors.
 
 ## Main definitions
 
@@ -178,50 +179,50 @@ private theorem continuousLinearMapAt_sectionSymbolAdjoint_apply {x : M}
   -- `K_E (L_E (t'ₓ (s† (tₓ⁻¹ w)))) = B† (K_F (L_F w))`, tested against every `a`.
   rw [ContinuousLinearEquiv.eq_symm_apply, eq_comm, hKEinv.inverse_apply_eq]
   refine ext_inner_left ℂ fun a ↦ ?_
-  rw [hKE, ContinuousLinearEquiv.symm_apply_apply, hstE, sectionSymbolAdjoint_eq,
-    LinearMap.adjoint_inner_right, ContinuousLinearMap.adjoint_inner_right, hKF,
-    ContinuousLinearEquiv.symm_apply_apply, ContinuousLinearEquiv.arrowCongr_apply]
-  simp only [ContinuousLinearEquiv.symm_apply_apply, hA, hstF]
+  -- Both sides are `⟪s (t'ₓ⁻¹ (L_E⁻¹ a)), tₓ⁻¹ w⟫` by the defining property of the adjoints.
+  simp only [hKE, hKF, ContinuousLinearEquiv.symm_apply_apply, hstE, hstF, sectionSymbolAdjoint_eq,
+    LinearMap.adjoint_inner_right, ContinuousLinearMap.adjoint_inner_right,
+    ContinuousLinearEquiv.arrowCongr_apply, hA]
 
-omit [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
-/-- **The adjoint read in a pair of frames.** In a chart `e` of the maximal atlas, let `φ` be a
-smooth function supported in the common base set of trivializations `t'` of `E` and `t` of `F`,
-equal to `1` on a set `U`. Over the points of `e.target × {η ≠ 0}` lying over `U`, the reading
-`tₓ' (s(x, ξ)† (tₓ⁻¹ w))` of the adjoint is a smooth function of `(y, η)`, with `x = e⁻¹ y` and
-`ξ = ⟪η, ·⟫ ∘ de_x`.
+/-- **The matrix of the adjoint near a point.** Near every point `x₀` and in every chart `e` of the
+maximal atlas, the adjoint of a smooth homogeneous symbol `s` has a smooth matrix in the preferred
+trivializations of `F` and `E` at `x₀`.
 
 In the frames `L_E ∘ t'ₓ` and `L_F ∘ tₓ` the matrix of `s(x, ξ)†` is `K_E⁻¹ B† K_F`, for the matrix
 `B` of `s(x, ξ)` and the Gram operators `K_E`, `K_F` of the frames, all smooth: the frames are not
 orthonormal, so `B†` alone is not the matrix of the adjoint. -/
-private theorem exists_contDiffOn_sectionSymbolAdjoint_reading
+private theorem exists_contDiffOn_sectionSymbolAdjoint_frameMatrix
     (hs : s ∈ sectionHomogeneousCotangentSymbols n V E W F m)
     (hE : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
       IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V E)
     (hF : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (F x)
       IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ W F)
-    {e : OpenPartialHomeomorph M (CoordinateSpace n)}
-    (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
-    (t : Trivialization W (π W F)) [MemTrivializationAtlas t]
-    (t' : Trivialization V (π V E)) [MemTrivializationAtlas t']
-    {φ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯} (hφ : tsupport φ ⊆ t'.baseSet ∩ t.baseSet)
-    {U : Set M} (hU : ∀ x ∈ U, φ x = 1) (w : W) :
-    ∃ f : CoordinateSpace n × CoordinateSpace n → V,
-      ContDiffOn ℝ ∞ f ((e.target ∩ e.symm ⁻¹' U) ×ˢ {η | η ≠ 0}) ∧
-      ∀ q ∈ (e.target ∩ e.symm ⁻¹' U) ×ˢ {η | η ≠ 0}, f q =
-        t'.continuousLinearMapAt ℂ (e.symm q.1) (sectionSymbolAdjoint V W s (e.symm q.1)
-          ((innerSL ℝ q.2).comp (mvfderiv 𝓘(ℝ, CoordinateSpace n) e (e.symm q.1)))
-          (t.symm (e.symm q.1) w)) := by
-  set O := (e.target ∩ e.symm ⁻¹' U) ×ˢ {η : CoordinateSpace n | η ≠ 0}
+    (x₀ : M) {e : OpenPartialHomeomorph M (CoordinateSpace n)}
+    (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M) :
+    ∃ U ∈ 𝓝 x₀, ∃ C : CoordinateSpace n × CoordinateSpace n → W →L[ℂ] V,
+      ContDiffOn ℝ ∞ C ((e.target ∩ e.symm ⁻¹' U) ×ˢ {η | η ≠ 0}) ∧
+      ∀ q ∈ (e.target ∩ e.symm ⁻¹' U) ×ˢ {η | η ≠ 0}, ∀ w,
+        C q w = (trivializationAt V E x₀).continuousLinearMapAt ℂ (e.symm q.1)
+          (sectionSymbolAdjoint V W s (e.symm q.1) ((innerSL ℝ q.2).comp
+            (mvfderiv 𝓘(ℝ, CoordinateSpace n) e (e.symm q.1)))
+            ((trivializationAt W F x₀).symm (e.symm q.1) w)) := by
+  set t' := trivializationAt V E x₀
+  set t := trivializationAt W F x₀
   have hfin : ∀ x, FiniteDimensional ℂ (E x) := fun x ↦ VectorBundle.finiteDimensional ℂ V E x
   have hfin' : ∀ x, FiniteDimensional ℂ (F x) := fun x ↦ VectorBundle.finiteDimensional ℂ W F x
-  have hUb : U ⊆ t'.baseSet ∩ t.baseSet := fun x hx ↦ hφ (subset_tsupport _ (by simp [hU x hx]))
+  -- A cutoff `φ` equal to `1` near `x₀`, and the matrix `A` of `s` where `φ = 1`.
+  obtain ⟨φ, hφ, hφ1⟩ := ContMDiffMap.exists_tsupport_subset_eventually_eq_one
+    (I := 𝓘(ℝ, CoordinateSpace n)) (n := ∞) ((t'.open_baseSet.inter t.open_baseSet).mem_nhds
+      ⟨FiberBundle.mem_baseSet_trivializationAt' x₀, FiberBundle.mem_baseSet_trivializationAt' x₀⟩)
+  set U := {x | φ x = 1}
+  set O := (e.target ∩ e.symm ⁻¹' U) ×ˢ {η : CoordinateSpace n | η ≠ 0}
+  have hUb : U ⊆ t'.baseSet ∩ t.baseSet := fun x (hx : φ x = 1) ↦
+    hφ (subset_tsupport _ (by simp [hx]))
   obtain ⟨A, hA, hAs⟩ := exists_contDiffOn_frameMatrix hs he hφ
   set LE : V ≃L[ℂ] EuclideanSpace ℂ (Fin (finrank ℂ V)) :=
-    (finBasis ℂ V).equivFun.toContinuousLinearEquiv.trans
-      (EuclideanSpace.equiv (Fin (finrank ℂ V)) ℂ).symm
+    .ofFinrankEq finrank_euclideanSpace_fin.symm
   set LF : W ≃L[ℂ] EuclideanSpace ℂ (Fin (finrank ℂ W)) :=
-    (finBasis ℂ W).equivFun.toContinuousLinearEquiv.trans
-      (EuclideanSpace.equiv (Fin (finrank ℂ W)) ℂ).symm
+    .ofFinrankEq finrank_euclideanSpace_fin.symm
   obtain ⟨KE, hKE, hKEs⟩ := t'.exists_contMDiffOn_gram hE LE
   obtain ⟨KF, hKF, hKFs⟩ := t.exists_contMDiffOn_gram hF LF
   -- The Gram operators are smooth on `O`, and `K_E` is the Gram operator `(T⁻¹)† T⁻¹` of the frame
@@ -234,72 +235,26 @@ private theorem exists_contDiffOn_sectionSymbolAdjoint_reading
     (contMDiffOn_iff_contDiffOn.1 (hK.comp ((contMDiffOn_symm_of_mem_maximalAtlas he).mono
       inter_subset_left) fun y hy ↦ hU hy.2)).comp contDiffOn_fst fun q hq ↦ hq.1
   have hKEinv : ∀ q ∈ O, (KE (e.symm q.1)).IsInvertible := fun q hq ↦ by
-    set T := (t'.continuousLinearEquivAt ℂ _ (hUb hq.1.2).1).trans LE
-    have hK' : KE (e.symm q.1) = T.symm.gram := by
-      ext1 b
-      refine ext_inner_left ℂ fun a ↦ ?_
-      rw [hKEs _ (hUb hq.1.2).1, T.symm.inner_gram_apply]
-      simp [T]
-    rw [hK', ContinuousLinearMap.isInvertible_iff_isUnit]
-    exact T.symm.isStrictlyPositive_gram.isUnit
+    rw [← t'.gram_symm_continuousLinearEquivAt_trans (hUb hq.1.2).1 LE (hKEs _ (hUb hq.1.2).1),
+      ContinuousLinearMap.isInvertible_iff_isUnit]
+    exact ContinuousLinearEquiv.isStrictlyPositive_gram _ |>.isUnit
   have hB : ContDiffOn ℝ ∞ (fun q ↦ ContinuousLinearMap.adjoint ((LE.arrowCongr LF) (A q))) O :=
     (ContinuousLinearMap.adjointRealCLM.contDiff.comp_contDiffOn
       (((LE.arrowCongr LF).toContinuousLinearMap.restrictScalars ℝ).contDiff.comp_contDiffOn
         (hA.mono (prod_mono inter_subset_left subset_rfl)))).congr fun q _ ↦ by simp
-  refine ⟨fun q ↦ LE.symm ((KE (e.symm q.1)).inverse
-      (ContinuousLinearMap.adjoint ((LE.arrowCongr LF) (A q)) (KF (e.symm q.1) (LF w)))),
-    (((LE.symm : _ →L[ℂ] V).restrictScalars ℝ).contDiff.comp_contDiffOn
-      (((ContinuousLinearMap.restrictScalarsL ℂ _ _ ℝ ℝ).contDiff.comp_contDiffOn
-        ((hK hKE fun x hx ↦ (hUb hx).1).clm_inverse hKEinv)).clm_apply
-        (((ContinuousLinearMap.restrictScalarsL ℂ _ _ ℝ ℝ).contDiff.comp_contDiffOn hB).clm_apply
-          (((ContinuousLinearMap.restrictScalarsL ℂ _ _ ℝ ℝ).contDiff.comp_contDiffOn
-            (hK hKF fun x hx ↦ (hUb hx).2)).clm_apply (contDiffOn_const (c := LF w)))))).congr
-      fun q _ ↦ by simp, fun q hq ↦ ?_⟩
-  exact (continuousLinearMapAt_sectionSymbolAdjoint_apply (hUb hq.1.2).1 (hUb hq.1.2).2 LE LF
-    (hKEs _ (hUb hq.1.2).1) (hKFs _ (hUb hq.1.2).2) (hKEinv q hq) (hAs q (hU _ hq.1.2)) w).symm
-
-/-- **Smoothness of the readings of the adjoint at a point of the support.** In a chart `e` of
-the maximal atlas, let `g` be a smooth function supported in the common base set of
-trivializations `t'` of `E` and `t` of `F`. The reading
-`(y, η) ↦ g(x) ℓ(t'ₓ (s(x, ξ)† (tₓ⁻¹ w)))` is smooth near every point of `e.target × {η ≠ 0}` over
-the support of `g`, by `exists_contDiffOn_sectionSymbolAdjoint_reading` for a cutoff equal to `1`
-near that point. -/
-private theorem contDiffWithinAt_sectionSymbolAdjoint_reading
-    (hs : s ∈ sectionHomogeneousCotangentSymbols n V E W F m)
-    (hE : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
-      IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V E)
-    (hF : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (F x)
-      IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ W F)
-    {e : OpenPartialHomeomorph M (CoordinateSpace n)}
-    (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
-    {t : Trivialization W (π W F)} [MemTrivializationAtlas t]
-    {t' : Trivialization V (π V E)} [MemTrivializationAtlas t']
-    {g : M → ℝ} (hg : ContMDiff 𝓘(ℝ, CoordinateSpace n) 𝓘(ℝ) ∞ g)
-    (hgt : tsupport g ⊆ t'.baseSet ∩ t.baseSet) (w : W) (ℓ : V →L[ℂ] ℂ)
-    {p : CoordinateSpace n × CoordinateSpace n} (hp : p ∈ e.target ×ˢ {η | η ≠ 0})
-    (hpg : e.symm p.1 ∈ tsupport g) :
-    ContDiffWithinAt ℝ ∞ (fun q : CoordinateSpace n × CoordinateSpace n ↦
-      (g (e.symm q.1) : ℂ) * ℓ (t'.continuousLinearMapAt ℂ (e.symm q.1)
-        (sectionSymbolAdjoint V W s (e.symm q.1) ((innerSL ℝ q.2).comp
-          (mvfderiv 𝓘(ℝ, CoordinateSpace n) e (e.symm q.1))) (t.symm (e.symm q.1) w))))
-      (e.target ×ˢ {η | η ≠ 0}) p := by
-  -- A cutoff `φ` equal to `1` on an open neighbourhood `U` of `e⁻¹ p.1`, supported in the base
-  -- sets of `t'` and `t`.
-  obtain ⟨φ, hφU, hφ1⟩ := ContMDiffMap.exists_tsupport_subset_eventually_eq_one
-    (I := 𝓘(ℝ, CoordinateSpace n)) (n := ∞)
-    ((t'.open_baseSet.inter t.open_baseSet).mem_nhds (hgt hpg))
-  obtain ⟨U, hU1, hUo, hpU⟩ := eventually_nhds_iff.1 hφ1
-  obtain ⟨f, hf, hfs⟩ := exists_contDiffOn_sectionSymbolAdjoint_reading hs hE hF he t t' hφU hU1 w
-  set O := (e.target ∩ e.symm ⁻¹' U) ×ˢ {η : CoordinateSpace n | η ≠ 0}
-  have hge : ContDiffOn ℝ ∞ (g ∘ e.symm) e.target :=
-    contMDiffOn_iff_contDiffOn.1 (hg.comp_contMDiffOn (contMDiffOn_symm_of_mem_maximalAtlas he))
-  refine (ContDiffOn.contDiffAt ?_ (((e.isOpen_inter_preimage_symm hUo).prod isOpen_ne).mem_nhds
-    (⟨⟨hp.1, hpU⟩, hp.2⟩ : p ∈ O))).contDiffWithinAt
-  refine ((Complex.ofRealCLM.contDiff.comp_contDiffOn
-    (hge.comp contDiffOn_fst fun q (hq : q ∈ O) ↦ hq.1.1)).mul
-    ((ℓ.restrictScalars ℝ).contDiff.comp_contDiffOn hf)).congr fun q hq ↦ ?_
-  simp only [Function.comp_apply, Complex.ofRealCLM_apply,
-    ContinuousLinearMap.coe_restrictScalars', hfs q hq]
+  -- Composition of complex-linear operators is real-bilinear, hence smooth.
+  have hmid : ContDiffOn ℝ ∞ (fun q ↦ (KE (e.symm q.1)).inverse ∘L
+      ContinuousLinearMap.adjoint ((LE.arrowCongr LF) (A q)) ∘L KF (e.symm q.1)) O := by
+    simpa using (((ContinuousLinearMap.compL ℂ _ _ _).bilinearRestrictScalars ℝ).contDiff
+      |>.comp_contDiffOn ((hK hKE fun x hx ↦ (hUb hx).1).clm_inverse hKEinv)).clm_apply
+      ((((ContinuousLinearMap.compL ℂ _ _ _).bilinearRestrictScalars ℝ).contDiff
+        |>.comp_contDiffOn hB).clm_apply (hK hKF fun x hx ↦ (hUb hx).2))
+  refine ⟨U, hφ1, fun q ↦ (LF.arrowCongr LE).symm ((KE (e.symm q.1)).inverse ∘L
+      ContinuousLinearMap.adjoint ((LE.arrowCongr LF) (A q)) ∘L KF (e.symm q.1)),
+    ((LF.arrowCongr LE).symm.toContinuousLinearMap.restrictScalars ℝ).contDiff.comp_contDiffOn
+      hmid, fun q hq w ↦ ?_⟩
+  simpa using (continuousLinearMapAt_sectionSymbolAdjoint_apply (hUb hq.1.2).1 (hUb hq.1.2).2 LE
+    LF (hKEs _ (hUb hq.1.2).1) (hKFs _ (hUb hq.1.2).2) (hKEinv q hq) (hAs q hq.1.2) w).symm
 
 /-- **The adjoint of a smooth homogeneous symbol is a smooth homogeneous symbol.** Let `E` and `F`
 be smooth complex vector bundles whose fibres carry Hermitian inner products depending smoothly on
@@ -314,7 +269,7 @@ theorem sectionSymbolAdjoint_mem_sectionHomogeneousCotangentSymbols
     (hF : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (F x)
       IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ W F) :
     sectionSymbolAdjoint V W s ∈ sectionHomogeneousCotangentSymbols n W F V E m :=
-  mem_sectionHomogeneousCotangentSymbols_of_contDiffWithinAt
+  mem_sectionHomogeneousCotangentSymbols_of_contDiffOn_frameMatrix
     (fun x ↦ by
       have := VectorBundle.finiteDimensional ℂ V E x
       have := VectorBundle.finiteDimensional ℂ W F x
@@ -325,8 +280,7 @@ theorem sectionSymbolAdjoint_mem_sectionHomogeneousCotangentSymbols
       rw [sectionSymbolAdjoint_eq, sectionSymbolAdjoint_eq,
         apply_smul_covector_of_mem_sectionHomogeneousCotangentSymbols hs x ξ hc,
         map_smulₛₗ, Complex.conj_ofReal])
-    fun _ _ _ _ _ hg hgt w ℓ _ he _ hp hpg ↦
-      contDiffWithinAt_sectionSymbolAdjoint_reading hs hE hF he hg hgt w ℓ hp hpg
+    fun x₀ _ he ↦ exists_contDiffOn_sectionSymbolAdjoint_frameMatrix hs hE hF x₀ he
 
 end Smooth
 
@@ -352,9 +306,9 @@ theorem sectionSymbolRpow_adjoint_comp_self_half {x : M}
     sectionSymbolRpow V (fun x ξ ↦ sectionSymbolAdjoint V W s x ξ ∘ₗ s x ξ) (1 / 2) x ξ =
       (s x ξ).operatorAbs := by
   have := FiniteDimensional.completeSpace ℂ (E x)
-  rw [sectionSymbolRpow_of_ne_zero _ hξ, ← CFC.sqrt_eq_rpow, sectionSymbolAdjoint_eq,
-    LinearMap.toContinuousLinearMap_comp, ← LinearMap.toContinuousLinearMap_operatorAbs,
-    LinearMap.coe_toContinuousLinearMap]
+  -- The power `1/2` is the square root, and `|s| = √(s† s)`.
+  rw [sectionSymbolRpow_of_ne_zero _ hξ, ← CFC.sqrt_eq_rpow]
+  simp [sectionSymbolAdjoint_eq, ← LinearMap.toContinuousLinearMap_operatorAbs]
 
 section Smooth
 
