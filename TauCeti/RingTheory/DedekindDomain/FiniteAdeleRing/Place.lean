@@ -442,12 +442,12 @@ theorem projectPlaces_smul (S : Set (HeightOneSpectrum R)) (t : (FiniteAdeleRing
 end ProjectPlaces
 
 /-- **A finite adele that preserves `Ô` under multiplication is an integral unit**: if `c z ∈ Ô`
-exactly when `z ∈ Ô`, then `c` is integral and a unit of the integral finite adeles. A local
-component `c_v` that is not a unit of `𝒪_v` gives the non-integral `z` supported at `v` with
-component `c_v⁻¹`, or any `z` supported at `v` when `c_v = 0`. -/
+exactly when `z ∈ Ô`, then `c` is integral and a unit of the integral finite adeles. -/
 theorem exists_isUnit_of_forall_mul_mem_integralAdeles_iff {c : FiniteAdeleRing R K}
     (h : ∀ z, c * z ∈ integralAdeles R K ↔ z ∈ integralAdeles R K) :
     ∃ hc : c ∈ integralAdeles R K, IsUnit (⟨c, hc⟩ : integralAdeles R K) := by
+  -- A local component `c_v` that is not a unit of `𝒪_v` gives the non-integral `z` supported
+  -- at `v` with component `c_v⁻¹`, or any `z` supported at `v` when `c_v = 0`.
   have hc : c ∈ integralAdeles R K := by simpa using (h 1).2 (one_mem _)
   refine ⟨hc, ?_⟩
   rw [← isUnit_map_iff (integralAdelesEquivPi K), Pi.isUnit_iff]
