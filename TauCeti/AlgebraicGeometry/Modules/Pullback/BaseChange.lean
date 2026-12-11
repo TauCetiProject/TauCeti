@@ -225,6 +225,12 @@ lemma _root_.AlgebraicGeometry.Scheme.Hom.pullbackSectionsEquiv_symm_pullbackSec
     (g.pullbackSectionsEquiv_one_tmul M hU hV s)
   erw [LinearEquiv.symm_apply_apply] at h
   exact h.symm
+/-- Over affine opens, pulling back sections followed by the inverse affine comparison is
+`s ↦ 1 ⊗ s`. -/
+lemma _root_.AlgebraicGeometry.Scheme.Hom.pullbackSectionsEquiv_symm_comp_pullbackSections :
+    ⇑(g.pullbackSectionsEquiv M hU hV).symm ∘ g.pullbackSections M U =
+      fun s ↦ (1 : Γ(Y, g ⁻¹ᵁ U)) ⊗ₜ[Γ(X, U), (g.app U).hom] s :=
+  funext (g.pullbackSectionsEquiv_symm_pullbackSections M hU hV)
 include hU hV in
 /-- If a single section `m₀` generates `Γ(U, M)` over `Γ(X, U)`, then its pullback generates
 `Γ(g⁻¹ U, g^* M)` over `Γ(Y, g⁻¹ U)`, when `U` and `g⁻¹ U` are affine. -/
@@ -250,15 +256,11 @@ theorem pullbackSections_surjective_of_isClosedImmersion {X Z : Scheme.{u}}
     (hU : IsAffineOpen U) : Function.Surjective (i.pullbackSections M U) := by
   have hV := hU.preimage i
   let := (i.app U).hom.toAlgebra
-  let e := i.pullbackSectionsEquiv M hU hV
-  have key : e.symm ∘ i.pullbackSections M U =
-      TensorProduct.mk Γ(X, U) Γ(Z, i ⁻¹ᵁ U) Γ(M, U) 1 :=
-    funext fun s ↦ i.pullbackSectionsEquiv_symm_pullbackSections M hU hV s
-  have hs : Function.Surjective (e.symm ∘ i.pullbackSections M U) :=
-    key ▸ TensorProduct.mk_surjective Γ(X, U) Γ(M, U) Γ(Z, i ⁻¹ᵁ U) (i.app_surjective U hU)
   intro y
-  obtain ⟨s, hs⟩ := hs (e.symm y)
-  exact ⟨s, e.symm.injective hs⟩
+  obtain ⟨x, rfl⟩ := (i.pullbackSectionsEquiv M hU hV).surjective y
+  obtain ⟨s, rfl⟩ :=
+    TensorProduct.mk_surjective Γ(X, U) Γ(M, U) Γ(Z, i ⁻¹ᵁ U) (i.app_surjective U hU) x
+  exact ⟨s, (i.pullbackSectionsEquiv_one_tmul M hU hV s).symm⟩
 
 /-- Along a closed immersion `i` with ideal sheaf `I`, a section of a quasi-coherent `M` over an
 affine open `U` pulls back to zero on `i⁻¹ U` exactly when it lies in `I(U) · Γ(M, U)`: the
@@ -269,17 +271,15 @@ theorem ker_pullbackSections_of_isClosedImmersion {X Z : Scheme.{u}}
   have hU : IsAffineOpen U.val := U.property
   have hV := hU.preimage i
   let := (i.app U).hom.toAlgebra
-  let e := i.pullbackSectionsEquiv M hU hV
-  have key : e.symm ∘ i.pullbackSections M U =
-      TensorProduct.mk Γ(X, U) Γ(Z, i ⁻¹ᵁ U) Γ(M, U) 1 :=
-    funext fun s ↦ i.pullbackSectionsEquiv_symm_pullbackSections M hU hV s
   -- `x ↦ 1 ⊗ x` has kernel `I(U) · Γ(M, U)`, as `Γ(X, U) → Γ(Z, i⁻¹ U)` is onto with
   -- kernel `I(U)`.
   have h := TensorProduct.ker_mk_one_of_surjective (M := Γ(M, U)) (i.app_surjective U hU)
   rw [RingHom.algebraMap_toAlgebra, ← i.ker_apply U] at h
   ext s
-  rw [← h, LinearMap.mem_ker, LinearMap.mem_ker, ← congrFun key s]
-  exact e.symm.map_eq_zero_iff.symm
+  rw [← h, LinearMap.mem_ker, LinearMap.mem_ker,
+    ← (i.pullbackSectionsEquiv M hU hV).symm.map_eq_zero_iff,
+    i.pullbackSectionsEquiv_symm_pullbackSections]
+  rfl
 
 /-- Over affine opens, a morphism out of a pulled-back module is bijective on sections if
 it sends the pullback of the source basis section to the target basis section. -/

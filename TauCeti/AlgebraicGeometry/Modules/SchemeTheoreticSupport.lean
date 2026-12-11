@@ -213,11 +213,9 @@ theorem isIso_unit_app_of_ker_ideal_le_annihilator (i : Z ⟶ X) [IsClosedImmers
     (S := Γ(Z, i ⁻¹ᵁ U)) (M := Γ(M, U)) (i.app_surjective U hU)
     ((i.ker_apply U).ge.trans (h U))
   -- Pulling back sections over `U` is `s ↦ 1 ⊗ s` followed by the affine base-change comparison.
-  let e := i.pullbackSectionsEquiv M hU hV
-  have key : e.symm ∘ i.pullbackSections M U = TensorProduct.mk Γ(X, U) Γ(Z, i ⁻¹ᵁ U) Γ(M, U) 1 :=
-    funext fun s ↦ i.pullbackSectionsEquiv_symm_pullbackSections M hU hV s
   have hp : Function.Bijective (i.pullbackSections M U) :=
-    (e.symm.bijective.of_comp_iff' _).mp (key ▸ hb)
+    ((i.pullbackSectionsEquiv M hU hV).symm.bijective.of_comp_iff' _).mp
+      (by rw [i.pullbackSectionsEquiv_symm_comp_pullbackSections]; exact hb)
   -- `Scheme.Hom.pullbackSections` is the unit on sections over `U`.
   rwa [show ⇑(i.pullbackSections M U) = _ from funext (i.pullbackSections_apply M U)] at hp
 
