@@ -11,6 +11,7 @@ public import Mathlib.Probability.Kernel.Invariance
 import TauCeti.MeasureTheory.MeasurableSpace.LeastENatBound
 import TauCeti.Probability.Kernel.Composition.Power
 import TauCeti.Probability.ProductMeasure
+import TauCeti.Probability.Independence.InfinitePi
 
 /-!
 # Coalescence times and the exactness theorem of Propp and Wilson
@@ -181,6 +182,20 @@ theorem backwardMap_toNat_backwardCoalescenceTime_eq_apply_shift
     backwardMap_toNat_backwardCoalescenceTime_eq_of_le (backwardCoalescenceTime_le_iff.2 hc1) x x,
     backwardMap_succ']
 
+/-- If the backward coalescence time exceeds `s + t`, then it exceeds `s`, and the backward
+coalescence time of the noise shifted by `s` places exceeds `t`: since
+`F_{s + t} = F_s ∘ F'_t`, where `F'` is the backward composition of the shifted noise, the
+composition `F_{s + t}` is constant as soon as `F_s` or `F'_t` is. -/
+theorem lt_backwardCoalescenceTime_of_add_lt {s t : ℕ}
+    (h : ((s + t : ℕ) : ℕ∞) < backwardCoalescenceTime f u) :
+    (s : ℕ∞) < backwardCoalescenceTime f u ∧
+      (t : ℕ∞) < backwardCoalescenceTime f (fun k => u (s + k)) := by
+  simp only [← not_le, backwardCoalescenceTime_le_iff] at h ⊢
+  refine ⟨fun hs => h fun x y => ?_, fun ht => h fun x y => ?_⟩
+  · exact (backwardMap_apply_eq_of_le hs (Nat.le_add_right s t) x y).trans
+      (backwardMap_apply_eq_of_le hs (Nat.le_add_right s t) y y).symm
+  · rw [backwardMap_add, comp_apply, comp_apply, ht x y]
+
 variable (f) in
 /-- On the event `T ≤ t`, the value `F_T x` is `F_t y`. So `F_T x ∈ A` implies `F_t y ∈ A` or
 `t < T`. -/
@@ -234,6 +249,12 @@ theorem measurable_backwardMap_toNat_backwardCoalescenceTime (hf : Measurable (u
     fun t => (measurable_pi_apply x).comp (measurable_backwardMap hf t)).comp
     (measurable_id.prodMk ((Measurable.of_discrete (f := ENat.toNat)).comp
       (measurable_backwardCoalescenceTime hf)))
+
+/-- The event that the backward coalescence time exceeds `n` is measurable. -/
+private theorem measurableSet_lt_backwardCoalescenceTime (hf : Measurable (uncurry f)) (n : ℕ) :
+    MeasurableSet {u | (n : ℕ∞) < backwardCoalescenceTime f u} :=
+  measurable_backwardCoalescenceTime hf
+    (MeasurableSet.of_discrete : MeasurableSet (Set.Ioi (n : ℕ∞)))
 
 end Measurable
 
@@ -297,6 +318,87 @@ theorem hasLaw_backwardMap_backwardCoalescenceTime [Countable S] [MeasurableSing
     _ = _ := by
       rw [lintegral_add_right _ measurable_const, lintegral_const, measure_univ, mul_one,
         ← Measure.bind_apply hA (κ ^ t).measurable.aemeasurable, (hπ.pow t).def]
+
+/-- The tail of the backward coalescence time under the product of copies of the noise law is
+submultiplicative. -/
+private theorem measure_lt_backwardCoalescenceTime_add_le_infinitePi [Countable S]
+    [MeasurableSingletonClass S] [IsProbabilityMeasure ρ] (hf : Measurable (uncurry f))
+    (s t : ℕ) :
+    Measure.infinitePi (fun _ : ℕ => ρ) {u | ((s + t : ℕ) : ℕ∞) < backwardCoalescenceTime f u} ≤
+      Measure.infinitePi (fun _ : ℕ => ρ) {u | (s : ℕ∞) < backwardCoalescenceTime f u} *
+        Measure.infinitePi (fun _ : ℕ => ρ) {u | (t : ℕ∞) < backwardCoalescenceTime f u} := by
+  classical
+  rcases isEmpty_or_nonempty ξ with hξ | hξ
+  · simp [Set.eq_empty_of_isEmpty]
+  -- `F_s` depends only on the first `s` coordinates; extend them to a noise sequence.
+  let ext : (Fin s → ξ) → ℕ → ξ := fun v k => if h : k < s then v ⟨k, h⟩ else Classical.arbitrary ξ
+  have hext : Measurable ext := measurable_pi_iff.mpr fun k => by
+    by_cases h : k < s
+    · simpa [ext, h] using measurable_pi_apply (⟨k, h⟩ : Fin s)
+    · simp [ext, h]
+  have hTm := measurableSet_lt_backwardCoalescenceTime hf
+  have hdisj : Disjoint (Set.range (Fin.val : Fin s → ℕ)) (Set.range (s + ·)) :=
+    Set.disjoint_left.2 fun _ ⟨a, ha⟩ ⟨b, hb⟩ => by
+      have := a.isLt
+      simp only at hb
+      omega
+  have hind : IndepFun (fun u : ℕ → ξ => ext fun a : Fin s => u a) (fun u k => u (s + k))
+      (Measure.infinitePi fun _ : ℕ => ρ) :=
+    (indepFun_comp_infinitePi (fun _ : ℕ => ρ) hdisj).comp hext measurable_id
+  have hev : {u : ℕ → ξ | (s : ℕ∞) < backwardCoalescenceTime f u} =
+      (fun u => ext fun a : Fin s => u a) ⁻¹' {v | (s : ℕ∞) < backwardCoalescenceTime f v} := by
+    have hFs : ∀ u : ℕ → ξ, backwardMap f (ext fun a : Fin s => u a) s = backwardMap f u s :=
+      fun u => backwardMap_congr fun k hk => by simp [ext, hk]
+    ext u
+    simp only [Set.mem_preimage, Set.mem_ofPred_eq, ← not_le, backwardCoalescenceTime_le_iff, hFs]
+  have hshift : (Measure.infinitePi fun _ : ℕ => ρ).map (fun u k => u (s + k)) =
+      Measure.infinitePi fun _ : ℕ => ρ :=
+    Measure.map_infinitePi_infinitePi_of_inj (add_right_injective s)
+  calc _ ≤ Measure.infinitePi (fun _ : ℕ => ρ)
+        ((fun u => ext fun a : Fin s => u a) ⁻¹' {v | (s : ℕ∞) < backwardCoalescenceTime f v} ∩
+          (fun u k => u (s + k)) ⁻¹' {v | (t : ℕ∞) < backwardCoalescenceTime f v}) :=
+        measure_mono fun u hu => ⟨hev.subset (lt_backwardCoalescenceTime_of_add_lt hu).1,
+          (lt_backwardCoalescenceTime_of_add_lt hu).2⟩
+    _ = _ := by
+      rw [hind.measure_inter_preimage_eq_mul _ _ (hTm s) (hTm t), ← hev,
+        ← Measure.map_apply (measurable_pi_iff.mpr fun k => measurable_pi_apply (s + k)) (hTm t),
+        hshift]
+
+/-- **The tail of the backward coalescence time is submultiplicative**:
+`P (s + t < T) ≤ P (s < T) * P (t < T)`, for a jointly measurable update on a countable state
+space with measurable singletons, driven by independent noise with a common law. -/
+theorem measure_lt_backwardCoalescenceTime_add_le [Countable S] [MeasurableSingletonClass S]
+    (hf : Measurable (uncurry f)) (hindep : iIndepFun U P) (hlaw : ∀ i, HasLaw (U i) ρ P)
+    (s t : ℕ) :
+    P {ω | ((s + t : ℕ) : ℕ∞) < backwardCoalescenceTime f (fun i => U i ω)} ≤
+      P {ω | (s : ℕ∞) < backwardCoalescenceTime f (fun i => U i ω)} *
+        P {ω | (t : ℕ∞) < backwardCoalescenceTime f (fun i => U i ω)} := by
+  have := hindep.isProbabilityMeasure
+  have : IsProbabilityMeasure ρ := (hlaw 0).isProbabilityMeasure_iff.mp inferInstance
+  have hU : AEMeasurable (fun ω i => U i ω) P :=
+    aemeasurable_pi_iff.mpr fun i => (hlaw i).aemeasurable
+  have hμ := (hindep.hasLaw_infinitePi hlaw hU).map_eq
+  have hev : ∀ n : ℕ, P {ω | (n : ℕ∞) < backwardCoalescenceTime f (fun i => U i ω)} =
+      Measure.infinitePi (fun _ : ℕ => ρ) {v | (n : ℕ∞) < backwardCoalescenceTime f v} :=
+    fun n => by
+      rw [← hμ, Measure.map_apply_of_aemeasurable hU
+        (measurableSet_lt_backwardCoalescenceTime hf n)]
+      rfl
+  rw [hev, hev, hev]
+  exact measure_lt_backwardCoalescenceTime_add_le_infinitePi hf s t
+
+/-- **The tail of the backward coalescence time is submultiplicative**, in real form:
+`P (s + t < T) ≤ P (s < T) * P (t < T)`. -/
+theorem measureReal_lt_backwardCoalescenceTime_add_le [Countable S]
+    [MeasurableSingletonClass S] (hf : Measurable (uncurry f)) (hindep : iIndepFun U P)
+    (hlaw : ∀ i, HasLaw (U i) ρ P) (s t : ℕ) :
+    P.real {ω | ((s + t : ℕ) : ℕ∞) < backwardCoalescenceTime f (fun i => U i ω)} ≤
+      P.real {ω | (s : ℕ∞) < backwardCoalescenceTime f (fun i => U i ω)} *
+        P.real {ω | (t : ℕ∞) < backwardCoalescenceTime f (fun i => U i ω)} := by
+  have := hindep.isProbabilityMeasure
+  simp only [measureReal_def, ← ENNReal.toReal_mul]
+  exact ENNReal.toReal_mono (ENNReal.mul_ne_top (measure_ne_top _ _) (measure_ne_top _ _))
+    (measure_lt_backwardCoalescenceTime_add_le hf hindep hlaw s t)
 
 /-- The law of `F_T x` under the product of copies of the noise law is invariant for `κ`. -/
 private theorem invariant_map_infinitePi [Countable S] [MeasurableSingletonClass S]
