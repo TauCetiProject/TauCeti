@@ -297,16 +297,19 @@ theorem card_defClauses_add_card_defClauses_le (φ : PropForm V) :
     rw [defClauses_true_neg, defClauses_false_neg, size_neg]
     refine (Nat.add_le_add (Finset.card_insert_le _ _) (Finset.card_insert_le _ _)).trans ?_
     omega
-  | and φ ψ ihφ ihψ | or φ ψ ihφ ihψ =>
-    have h (b : Bool) := Finset.card_union_le (φ.defClauses b) (ψ.defClauses b)
-    have ht := h true
-    have hf := h false
-    simp only [defClauses_true_and, defClauses_false_and, defClauses_true_or,
-      defClauses_false_or, size_and, size_or]
+  | and φ ψ ihφ ihψ =>
+    have ht := Finset.card_union_le (φ.defClauses true) (ψ.defClauses true)
+    have hf := Finset.card_union_le (φ.defClauses false) (ψ.defClauses false)
+    rw [defClauses_true_and, defClauses_false_and, size_and]
     refine (Nat.add_le_add (Finset.card_insert_le _ _) (Finset.card_insert_le _ _)).trans ?_
-    first
-    | refine (Nat.add_le_add_left (Nat.add_le_add_right (Finset.card_insert_le _ _) 1) _).trans ?_
-    | refine (Nat.add_le_add_right (Nat.add_le_add_right (Finset.card_insert_le _ _) 1) _).trans ?_
+    refine (Nat.add_le_add_right (Nat.add_le_add_right (Finset.card_insert_le _ _) 1) _).trans ?_
+    omega
+  | or φ ψ ihφ ihψ =>
+    have ht := Finset.card_union_le (φ.defClauses true) (ψ.defClauses true)
+    have hf := Finset.card_union_le (φ.defClauses false) (ψ.defClauses false)
+    rw [defClauses_true_or, defClauses_false_or, size_or]
+    refine (Nat.add_le_add (Finset.card_insert_le _ _) (Finset.card_insert_le _ _)).trans ?_
+    refine (Nat.add_le_add_left (Nat.add_le_add_right (Finset.card_insert_le _ _) 1) _).trans ?_
     omega
 
 /-- The Tseitin encoding uses at most three clauses per connective or constant
@@ -334,11 +337,8 @@ private theorem defClauses_shape (φ : PropForm V) (b : Bool) :
       defClauses_false_or, Finset.forall_mem_insert, Finset.forall_mem_union,
       hpair, Finset.card_le_three, true_and]
     all_goals
-      have h₁ : and φ ψ ≠ φ := ne_of_apply_ne size (by rw [size_and]; omega)
-      have h₂ : and φ ψ ≠ ψ := ne_of_apply_ne size (by rw [size_and]; omega)
-      have h₃ : or φ ψ ≠ φ := ne_of_apply_ne size (by rw [size_or]; omega)
-      have h₄ : or φ ψ ≠ ψ := ne_of_apply_ne size (by rw [size_or]; omega)
-      simp_all [Clause.isTautology_iff, Std.Sat.Literal.negate_mk, ne_comm]
+      simp_all [Clause.isTautology_iff, Std.Sat.Literal.negate_mk]
+      grind [and_ne_left, and_ne_right, or_ne_left, or_ne_right]
 
 /-- Every defining clause has at most three literals. -/
 theorem card_le_three_of_mem_defClauses (hC : C ∈ φ.defClauses b) : C.card ≤ 3 :=

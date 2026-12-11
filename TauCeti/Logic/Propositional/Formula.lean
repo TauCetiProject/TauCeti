@@ -158,6 +158,26 @@ theorem size_and : (and φ ψ).size = φ.size + ψ.size + 1 := (rfl)
 @[simp]
 theorem size_or : (or φ ψ).size = φ.size + ψ.size + 1 := (rfl)
 
+/-- A conjunction differs from its left operand. -/
+@[simp]
+theorem and_ne_left : and φ ψ ≠ φ :=
+  ne_of_apply_ne size (by rw [size_and]; omega)
+
+/-- A conjunction differs from its right operand. -/
+@[simp]
+theorem and_ne_right : and φ ψ ≠ ψ :=
+  ne_of_apply_ne size (by rw [size_and]; omega)
+
+/-- A disjunction differs from its left operand. -/
+@[simp]
+theorem or_ne_left : or φ ψ ≠ φ :=
+  ne_of_apply_ne size (by rw [size_or]; omega)
+
+/-- A disjunction differs from its right operand. -/
+@[simp]
+theorem or_ne_right : or φ ψ ≠ ψ :=
+  ne_of_apply_ne size (by rw [size_or]; omega)
+
 /-! ### Satisfiability, equivalence and equisatisfiability -/
 
 /-- A formula is **satisfiable** when it evaluates to `true` under some assignment. -/
