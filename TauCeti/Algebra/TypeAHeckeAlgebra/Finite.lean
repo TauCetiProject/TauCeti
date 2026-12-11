@@ -71,6 +71,8 @@ map is injective, so that the finite presentation is isomorphic to the stage, is
   algebra the right block map is the strand shift.
 * `TauCeti.TypeAHeckeAlgebra.algebraMap_injective`: the presentation does not collapse the
   scalars.
+* `TauCeti.TypeAHeckeAlgebra.negEquiv_cast`: the sign twist commutes with transport along an
+  equality of strand counts.
 
 ## References
 
@@ -586,6 +588,14 @@ theorem negEquiv_T (i : Fin (n - 1)) : negEquiv R q n (T q i) = -T (-q) i :=
 @[simp]
 theorem negEquiv_symm_T (i : Fin (n - 1)) : (negEquiv R q n).symm (T (-q) i) = -T q i :=
   negHom_T _ _ i
+
+/-- The sign twist commutes with the transport `AlgEquiv.cast` along an equality of strand
+counts. -/
+theorem negEquiv_cast {m : ℕ} (h : m = n) (x : TypeAHeckeAlgebra R q m) :
+    negEquiv R q n (AlgEquiv.cast (R := R) (A := TypeAHeckeAlgebra R q) h x) =
+      AlgEquiv.cast (R := R) (A := TypeAHeckeAlgebra R (-q)) h (negEquiv R q m x) := by
+  subst h
+  rw [AlgEquiv.cast_apply, AlgEquiv.cast_apply, cast_eq, cast_eq]
 
 end Neg
 
