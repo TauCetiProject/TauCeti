@@ -14,7 +14,6 @@ import TauCeti.RingTheory.RegularLocalRing.Kunz
 import TauCeti.AlgebraicGeometry.Scheme.Regular.Locus
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Locus.StalkDifferentials
 import TauCeti.AlgebraicGeometry.Scheme.Stalk.Specializes
-import TauCeti.Topology.Sober
 
 /-!
 # The differential smoothness criterion for normal schemes over perfect fields
@@ -65,32 +64,23 @@ theorem free_frobenius_stalk_of_kaehler_surjection (h : IsPureDimensional d X) {
   have : CharP (X.presheaf.stalk x) p :=
     charP_of_ringHom_of_prime (algebraMap k (X.presheaf.stalk x)) p
   -- Localizing the domain `𝒪_{X,x}` at zero gives the stalk at its component's generic point.
-  obtain ⟨η, hcoh, hηx, hzero⟩ :=
-    Scheme.exists_specializes_and_comap_stalkSpecializes_maximalIdeal_eq
-      (⊥ : Ideal (X.presheaf.stalk x))
-  have hmax : IsMax η := Order.coheight_eq_zero.mp (hcoh.trans (Ideal.height_bot))
-  have hη : η ∈ genericPoints X :=
-    TauCeti.mem_genericPoints_iff.mpr fun y (hy : y ⤳ η) ↦ (hy.antisymm (hmax hy)).eq
-  have hηsm : η ∈ smoothLocusOfDim k X d := by
-    have := LocallyOfFiniteType.isLocallyNoetherian (X ↘ Spec (.of k))
-    rw [smoothLocusOfDim_eq_smoothLocus h]
-    exact Scheme.Opens.genericPoints_subset_of_dense _
-      (X ↘ Spec (.of k)).dense_smoothLocus_of_perfectField hη
+  obtain ⟨η, hη, hηsm, hηx, hzero⟩ :=
+    exists_genericPoint_specializes_of_mem_minimalPrimes_stalk h
+      (X ↘ Spec (.of k)).dense_smoothLocus_of_perfectField
+      (⊥ : Ideal (X.presheaf.stalk x)) (Ideal.height_eq_zero_iff.mp Ideal.height_bot)
   let : Field (X.presheaf.stalk η) :=
     (isField_stalk_of_closure_mem_irreducibleComponents X η hη).toField
   let := (X.presheaf.stalkSpecializes hηx).hom.toAlgebra
   have : IsScalarTower k (X.presheaf.stalk x) (X.presheaf.stalk η) :=
     .of_algebraMap_eq fun c ↦ (Scheme.stalkSpecializes_algebraMap k hηx c).symm
   have hloc := Scheme.isLocalization_stalkSpecializes hηx
-  have hcompl : (⊥ : Ideal (X.presheaf.stalk x)).primeCompl =
-      nonZeroDivisors (X.presheaf.stalk x) := by
-    ext a
-    simp [Ideal.primeCompl, mem_nonZeroDivisors_iff_ne_zero]
   have : IsFractionRing (X.presheaf.stalk x) (X.presheaf.stalk η) := by
-    simpa only [IsLocalization.AtPrime, hzero, hcompl] using hloc
+    simpa only [IsLocalization.AtPrime, hzero, Ideal.primeCompl_bot] using hloc
   have := finite_kaehlerDifferential_stalk_of_mem_smoothLocusOfDim k hηsm
   exact free_frobenius_of_kaehler_surjection (K := X.presheaf.stalk η) q hq
     (by simpa using (finrank_kaehlerDifferential_stalk_of_mem_smoothLocusOfDim k hηsm).symm)
+
+variable (p)
 
 include p in
 /-- **A free quotient of the differentials forces smoothness for normal schemes.** A normal
@@ -116,6 +106,6 @@ theorem smooth_iff_hasLocallyFreeQuotientOfDifferentials_of_isNormalScheme
     (h : IsPureDimensional d X) :
     Smooth (X ↘ Spec (.of k)) ↔ HasLocallyFreeQuotientOfDifferentials k X d :=
   ⟨fun _ ↦ hasLocallyFreeQuotientOfDifferentials_of_smooth k X d h,
-    fun hq ↦ hq.smooth_of_isNormalScheme (p := p) h⟩
+    fun hq ↦ hq.smooth_of_isNormalScheme p h⟩
 
 end TauCeti.AlgebraicGeometry

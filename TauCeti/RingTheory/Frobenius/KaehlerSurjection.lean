@@ -8,11 +8,9 @@ module
 public import TauCeti.RingTheory.Frobenius.PMonomial
 public import TauCeti.RingTheory.Kaehler.Coordinates
 public import TauCeti.RingTheory.RingHom.Free
-public import Mathlib.RingTheory.RegularLocalRing.Defs
 import Mathlib.Algebra.CharP.Algebra
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import TauCeti.RingTheory.Derivation.Localization
-import TauCeti.RingTheory.RegularLocalRing.Kunz
 
 /-!
 # Free Frobenius from a quotient of the differentials
@@ -75,15 +73,5 @@ theorem free_frobenius_of_kaehler_surjection (q : Ω[R⁄k] →ₗ[R] ι → R)
   have hbij := sum_pow_mul_pMonomial_bijective_of_span_D (p := p) hδ hspan
   apply RingHom.Free.of_bijective_sum_mul (pMonomial p x)
   simpa only [frobenius_def, mul_comm] using hbij
-
-include p in
-/-- **A quotient of the differentials of generic rank forces regularity.** A Noetherian normal
-local algebra over a perfect ring in prime characteristic is regular if its differentials admit
-a free quotient of rank equal to the dimension of the differentials of its fraction field. -/
-theorem isRegularLocalRing_of_kaehler_surjection [IsNoetherianRing R]
-    (q : Ω[R⁄k] →ₗ[R] ι → R) (hq : Function.Surjective q)
-    (hdim : Fintype.card ι = Module.finrank K Ω[K⁄k]) : IsRegularLocalRing R :=
-  IsRegularLocalRing.of_flat_frobenius p
-    (free_frobenius_of_kaehler_surjection (p := p) q hq hdim).flat
 
 end TauCeti
