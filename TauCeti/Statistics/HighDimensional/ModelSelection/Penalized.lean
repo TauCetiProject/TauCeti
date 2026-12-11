@@ -61,9 +61,11 @@ of each model has expectation at most `16 √2 σ² π m'`, by the exponential m
 * P. Massart, *Concentration Inequalities and Model Selection*, Lecture Notes in Mathematics
   1896, Springer, 2007, Theorem 4.2, p. 90.
 
-The residual and risk expansions, the pointwise oracle inequality and the bound of the expected
-excess are adapted from B. Braams, `lean-CKSD` (https://github.com/bjbraams/lean-CKSD),
-`CKSD/Nonparametric/ModelSelection.lean` and `CKSD/Nonparametric/GaussianProjection.lean`.
+The pointwise oracle inequality and the bound of the expected excess are adapted from
+B. Braams, `lean-CKSD` (https://github.com/bjbraams/lean-CKSD),
+`CKSD/Nonparametric/ModelSelection.lean` and `CKSD/Nonparametric/GaussianProjection.lean`; the
+residual and risk expansions they use, in `TauCeti.Analysis.InnerProductSpace.Projection.Perturbed`,
+are credited there.
 -/
 
 public section
@@ -186,8 +188,7 @@ theorem penalizedCriterion_def (S : M → Submodule ℝ (EuclideanSpace ℝ (Fin
 /-- **Existence of a measurable penalized selector.** If the penalty dominates
 `κ σ² (dim S m + log (1 / π m)) / n` for positive summable weights `π`, `κ > 0` and `σ ≠ 0`,
 then the penalized criterion has a minimizer at every observation, and there is a measurable
-selector of one. At a given observation only finitely many models have a penalty below the
-criterion of a fixed model, since their weights are bounded below. -/
+selector of one. -/
 theorem exists_measurable_penalizedSelector (hn : 0 < n) [Countable M] [Nonempty M]
     [MeasurableSpace M] (S : M → Submodule ℝ (EuclideanSpace ℝ (Fin n)))
     (π pen : M → ℝ) {κ σ : ℝ} (hκ : 0 < κ) (hσ : σ ≠ 0) (hπ : ∀ m, 0 < π m) (hsum : Summable π)
@@ -199,6 +200,8 @@ theorem exists_measurable_penalizedSelector (hn : 0 < n) [Countable M] [Nonempty
     simp only [penalizedCriterion_def]; fun_prop
   refine exists_measurable_forall_le (penalizedCriterion S pen)
     (fun m m' ↦ measurableSet_le (hc m) (hc m')) fun Y ↦ ?_
+  -- At `Y` only finitely many models have a penalty below the criterion of a fixed model `m₀`,
+  -- since their weights are bounded below.
   obtain ⟨m₀⟩ := ‹Nonempty M›
   set a := κ * σ ^ 2 / n with ha
   have ha0 : 0 < a := div_pos (by positivity) hnR

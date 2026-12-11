@@ -53,12 +53,12 @@ variable {X M β : Type*} [MeasurableSpace X] [Countable M] [MeasurableSpace M] 
 /-- **Measurable minimizing selector.** Let `c x m` be indexed by `m` in a countable type, with
 measurable comparison sets `{x | c x m ≤ c x m'}` (for instance, measurable functions into a
 second-countable order-closed space, by `measurableSet_le`), and attaining their minimum at every
-`x`. Then there is a measurable `mh` with `mh x` a minimizer of `c x`. The selector takes the
-first minimizer in an enumeration of the index type. -/
+`x`. Then there is a measurable `mh` with `mh x` a minimizer of `c x`. -/
 theorem exists_measurable_forall_le (c : X → M → β)
     (hc : ∀ m m', MeasurableSet {x | c x m ≤ c x m'})
     (hatt : ∀ x, ∃ m, ∀ m', c x m ≤ c x m') :
     ∃ mh : X → M, Measurable mh ∧ ∀ x m, c x (mh x) ≤ c x m := by
+  -- The selector takes the first minimizer in an enumeration of the index type.
   obtain ⟨e, he⟩ := exists_injective_nat M
   set A : X → Set M := fun x ↦ {m | ∀ m', c x m ≤ c x m'} with hA
   have hne (x : X) : (A x).Nonempty := hatt x

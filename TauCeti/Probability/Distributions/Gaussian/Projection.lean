@@ -40,6 +40,8 @@ private helper `multivariateGaussian_map_norm_sq_of_quadratic_eq`), here general
 * `Submodule.map_orthogonalProjectionOnto_stdGaussian`,
   `Submodule.map_norm_sq_starProjection_stdGaussian`: the projected standard Gaussian and the
   chi-squared law of its squared norm;
+* `Submodule.lintegral_exp_mul_norm_starProjection_sq_stdGaussian`: the exponential moment
+  `E exp (t ‖P_K ξ‖²) = (1 - 2 t) ^ (-dim K / 2)` for `t < 1 / 2`;
 * `TauCeti.Probability.iIndepFun_orthogonalProjectionOnto_stdGaussian`: independence of the
   projections onto mutually orthogonal subspaces;
 * `TauCeti.Probability.multivariateGaussian_zero_eq_map_starProjection_stdGaussian`,

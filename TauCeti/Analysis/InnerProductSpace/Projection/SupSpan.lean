@@ -32,6 +32,8 @@ is controlled by the projection onto `W` and the pairings with the `aᵢ`: there
   `finrank (W ⊔ span (range v))ᗮ ≥ finrank Wᗮ - card ι` for a finite family `v : ι → E`. In a
   finite-dimensional space these finranks are codimensions, so adjoining `v` lowers the
   codimension of `W` by at most `card ι`.
+* `Submodule.norm_starProjection_sup_span_singleton_sq`: for `g ∈ Kᗮ`,
+  `‖P_{K ⊔ ℝ ∙ g} ε‖² = ‖P_K ε‖² + ⟪g, ε⟫² / ‖g‖²`.
 * `Submodule.exists_sq_norm_starProjection_sup_span_le`: the coercivity bound on
   `W ⊔ span {aᵢ | i ∈ N}`.
 -/
