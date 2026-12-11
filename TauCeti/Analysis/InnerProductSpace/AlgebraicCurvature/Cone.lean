@@ -91,7 +91,7 @@ along every linear isometric embedding.
   `TauCeti.FourTensor.mem_interior_nonnegSectionalCurvatureCone`,
   `TauCeti.FourTensor.mem_interior_nonnegRicciCone` and
   `TauCeti.FourTensor.mem_interior_nonnegScalarCone`: the interiors are the strict conditions.
-* `TauCeti.FourTensor.smul_constantCurvature_mem_interior_nonnegCurvatureOperatorCone` and its
+* `TauCeti.FourTensor.smul_roundTensor_mem_interior_nonnegCurvatureOperatorCone` and its
   analogues for the other four cones: the round ray lies in each interior.
 * `TauCeti.FourTensor.nonempty_interior_nonnegCurvatureOperatorCone` and its analogues for the
   other four cones: each cone has nonempty interior.
@@ -385,10 +385,8 @@ theorem twoNonnegCurvatureOperatorCone_le_nonnegRicciCone (hn : Module.finrank �
 
 /-- The constant-curvature tensor of the unit sphere, whose curvature operator is the identity,
 has nonnegative curvature operator. -/
-theorem constantCurvature_mem_nonnegCurvatureOperatorCone :
-    (⟨constantCurvature V, mem_algebraicCurvatureSubmodule.mpr
-      isAlgebraicCurvature_constantCurvature⟩ :
-      algebraicCurvatureSubmodule V) ∈ nonnegCurvatureOperatorCone V :=
+theorem roundTensor_mem_nonnegCurvatureOperatorCone :
+    roundTensor V ∈ nonnegCurvatureOperatorCone V :=
   mem_nonnegCurvatureOperatorCone.mpr fun _ ↦ by simp
 
 /-- The plane curvature tensor `planeCurvature u v`, the curvature tensor of `S² × ℝⁿ⁻²` for an
@@ -546,11 +544,6 @@ theorem comap_algebraicCurvaturePullback_nonnegScalarCone (e : W ≃ₗᵢ[ℝ] 
 
 /-! ### Interiors -/
 
-/-- The constant-curvature tensor of the unit sphere, as an element of
-`algebraicCurvatureSubmodule V`. -/
-private abbrev roundTensor : algebraicCurvatureSubmodule V :=
-  ⟨constantCurvature V, mem_algebraicCurvatureSubmodule.mpr isAlgebraicCurvature_constantCurvature⟩
-
 /-- An algebraic curvature tensor lies in the interior of the nonnegative-curvature-operator cone
 exactly when its curvature operator is positive definite. -/
 @[simp]
@@ -567,7 +560,8 @@ theorem mem_interior_nonnegCurvatureOperatorCone {r : algebraicCurvatureSubmodul
       simp only [curvatureOperatorEvalL_apply]
       exact (LinearMap.continuous_of_finiteDimensional _).inner continuous_id)
     curvatureOperatorEvalL_smul
-    fun ω hω h ↦ hω (by simpa [curvatureOperatorEvalL_apply] using congr($h roundTensor))]
+    fun ω hω h ↦ hω (by
+      simpa [curvatureOperatorEvalL_apply, coe_roundTensor] using congr($h (roundTensor V)))]
   simp only [Set.mem_ofPred_eq, curvatureOperatorEvalL_apply]
 
 /-- An algebraic curvature tensor lies in the interior of the 2-nonnegative cone exactly when its
@@ -595,8 +589,8 @@ theorem mem_interior_twoNonnegCurvatureOperatorCone {r : algebraicCurvatureSubmo
       simp only [φ, add_apply, curvatureOperatorEvalL_apply]
       exact ((hR.comp (continuous_apply 0)).add (hR.comp (continuous_apply 1))).continuousOn)
     fun ω hω h ↦ by
-      have := congr($h roundTensor)
-      simp only [φ, add_apply, curvatureOperatorEvalL_apply,
+      have := congr($h (roundTensor V))
+      simp only [φ, add_apply, curvatureOperatorEvalL_apply, coe_roundTensor,
         curvatureEndomorphism_constantCurvature, LinearMap.id_apply, real_inner_self_eq_norm_sq,
         hω.1, zero_apply] at this
       norm_num at this]
@@ -640,9 +634,9 @@ theorem mem_interior_nonnegSectionalCurvatureCone {r : algebraicCurvatureSubmodu
     (continuousOn_clm_apply.mpr fun q ↦ (q.val.cont.comp (continuous_pi fun k ↦ by
       fin_cases k <;> exact continuous_apply _)).continuousOn)
     fun f hf h ↦ by
-      have := congr($h roundTensor)
+      have := congr($h (roundTensor V))
       simp only [φ, ContinuousLinearMap.coe_comp, Function.comp_apply, Submodule.subtypeL_apply,
-        ContinuousMultilinearMap.apply_apply, constantCurvature_apply_self, hf.1,
+        ContinuousMultilinearMap.apply_apply, coe_roundTensor, constantCurvature_apply_self, hf.1,
         hf.2 zero_ne_one, zero_apply] at this
       norm_num at this]
   simp only [Set.mem_ofPred_eq, φ, ContinuousLinearMap.coe_comp, Function.comp_apply,
@@ -686,8 +680,8 @@ theorem mem_interior_nonnegRicciCone (hn : Module.finrank ℝ V ≠ 1)
     r ∈ interior (nonnegRicciCone V : Set (algebraicCurvatureSubmodule V)) ↔
       ∀ u, u ≠ 0 → 0 < ricci r.val u u := by
   rw [nonnegRicciCone]
-  refine mem_interior_nonnegDiagonalCone fun u hu ↦ ⟨roundTensor, ?_⟩
-  simp only [ricci_constantCurvature, LinearMap.smul_apply, innerₗ_apply_apply,
+  refine mem_interior_nonnegDiagonalCone fun u hu ↦ ⟨roundTensor V, ?_⟩
+  simp only [coe_roundTensor, ricci_constantCurvature, LinearMap.smul_apply, innerₗ_apply_apply,
     real_inner_self_eq_norm_sq, smul_eq_mul]
   exact mul_ne_zero (sub_ne_zero.mpr (by exact_mod_cast hn))
     (pow_ne_zero 2 (norm_ne_zero_iff.mpr hu))
@@ -708,9 +702,9 @@ theorem mem_interior_nonnegScalarCone (hn : 2 ≤ Module.finrank ℝ V)
   rw [hset, interior_setOf_forall_mem_nonneg_apply (E := algebraicCurvatureSubmodule V)
     isCompact_univ continuousOn_const
     fun _ _ h ↦ by
-      have := congr($h roundTensor)
+      have := congr($h (roundTensor V))
       simp only [ContinuousLinearMap.coe_comp, Function.comp_apply, Submodule.subtypeL_apply,
-        LinearMap.coe_toContinuousLinearMap', scalar_constantCurvature,
+        LinearMap.coe_toContinuousLinearMap', coe_roundTensor, scalar_constantCurvature,
         zero_apply] at this
       have h2 : (2 : ℝ) ≤ Module.finrank ℝ V := by exact_mod_cast hn
       nlinarith]
@@ -718,50 +712,46 @@ theorem mem_interior_nonnegScalarCone (hn : 2 ≤ Module.finrank ℝ V)
 
 /-- Every positive multiple of the constant-curvature tensor of the unit sphere lies in the
 interior of the nonnegative-curvature-operator cone. -/
-theorem smul_constantCurvature_mem_interior_nonnegCurvatureOperatorCone {κ : ℝ} (hκ : 0 < κ) :
-    (⟨κ • constantCurvature V, Submodule.smul_mem _ κ (mem_algebraicCurvatureSubmodule.mpr
-      isAlgebraicCurvature_constantCurvature)⟩ : algebraicCurvatureSubmodule V) ∈
+theorem smul_roundTensor_mem_interior_nonnegCurvatureOperatorCone {κ : ℝ} (hκ : 0 < κ) :
+    κ • roundTensor V ∈
       interior (nonnegCurvatureOperatorCone V : Set (algebraicCurvatureSubmodule V)) :=
   mem_interior_nonnegCurvatureOperatorCone.mpr fun ω hω ↦ by
-    simp only [map_smul, curvatureEndomorphism_constantCurvature, LinearMap.smul_apply,
-      LinearMap.id_apply, real_inner_smul_left, real_inner_self_eq_norm_sq]
+    simp only [Submodule.coe_smul, coe_roundTensor, map_smul,
+      curvatureEndomorphism_constantCurvature, LinearMap.smul_apply, LinearMap.id_apply,
+      real_inner_smul_left, real_inner_self_eq_norm_sq]
     exact mul_pos hκ (pow_pos (norm_pos_iff.mpr hω) 2)
 
 /-- Every positive multiple of the constant-curvature tensor of the unit sphere lies in the
 interior of the 2-nonnegative cone. -/
-theorem smul_constantCurvature_mem_interior_twoNonnegCurvatureOperatorCone {κ : ℝ} (hκ : 0 < κ) :
-    (⟨κ • constantCurvature V, Submodule.smul_mem _ κ (mem_algebraicCurvatureSubmodule.mpr
-      isAlgebraicCurvature_constantCurvature)⟩ : algebraicCurvatureSubmodule V) ∈
+theorem smul_roundTensor_mem_interior_twoNonnegCurvatureOperatorCone {κ : ℝ} (hκ : 0 < κ) :
+    κ • roundTensor V ∈
       interior (twoNonnegCurvatureOperatorCone V : Set (algebraicCurvatureSubmodule V)) :=
   interior_mono nonnegCurvatureOperatorCone_le_twoNonnegCurvatureOperatorCone
-    (smul_constantCurvature_mem_interior_nonnegCurvatureOperatorCone hκ)
+    (smul_roundTensor_mem_interior_nonnegCurvatureOperatorCone hκ)
 
 /-- Every positive multiple of the constant-curvature tensor of the unit sphere lies in the
 interior of the nonnegative-sectional-curvature cone. -/
-theorem smul_constantCurvature_mem_interior_nonnegSectionalCurvatureCone {κ : ℝ} (hκ : 0 < κ) :
-    (⟨κ • constantCurvature V, Submodule.smul_mem _ κ (mem_algebraicCurvatureSubmodule.mpr
-      isAlgebraicCurvature_constantCurvature)⟩ : algebraicCurvatureSubmodule V) ∈
+theorem smul_roundTensor_mem_interior_nonnegSectionalCurvatureCone {κ : ℝ} (hκ : 0 < κ) :
+    κ • roundTensor V ∈
       interior (nonnegSectionalCurvatureCone V : Set (algebraicCurvatureSubmodule V)) :=
   interior_mono nonnegCurvatureOperatorCone_le_nonnegSectionalCurvatureCone
-    (smul_constantCurvature_mem_interior_nonnegCurvatureOperatorCone hκ)
+    (smul_roundTensor_mem_interior_nonnegCurvatureOperatorCone hκ)
 
 /-- Every positive multiple of the constant-curvature tensor of the unit sphere lies in the
 interior of the nonnegative-Ricci cone, in every dimension. -/
-theorem smul_constantCurvature_mem_interior_nonnegRicciCone {κ : ℝ} (hκ : 0 < κ) :
-    (⟨κ • constantCurvature V, Submodule.smul_mem _ κ (mem_algebraicCurvatureSubmodule.mpr
-      isAlgebraicCurvature_constantCurvature)⟩ : algebraicCurvatureSubmodule V) ∈
+theorem smul_roundTensor_mem_interior_nonnegRicciCone {κ : ℝ} (hκ : 0 < κ) :
+    κ • roundTensor V ∈
       interior (nonnegRicciCone V : Set (algebraicCurvatureSubmodule V)) :=
   interior_mono nonnegSectionalCurvatureCone_le_nonnegRicciCone
-    (smul_constantCurvature_mem_interior_nonnegSectionalCurvatureCone hκ)
+    (smul_roundTensor_mem_interior_nonnegSectionalCurvatureCone hκ)
 
 /-- Every positive multiple of the constant-curvature tensor of the unit sphere lies in the
 interior of the nonnegative-scalar cone, in every dimension. -/
-theorem smul_constantCurvature_mem_interior_nonnegScalarCone {κ : ℝ} (hκ : 0 < κ) :
-    (⟨κ • constantCurvature V, Submodule.smul_mem _ κ (mem_algebraicCurvatureSubmodule.mpr
-      isAlgebraicCurvature_constantCurvature)⟩ : algebraicCurvatureSubmodule V) ∈
+theorem smul_roundTensor_mem_interior_nonnegScalarCone {κ : ℝ} (hκ : 0 < κ) :
+    κ • roundTensor V ∈
       interior (nonnegScalarCone V : Set (algebraicCurvatureSubmodule V)) :=
   interior_mono nonnegRicciCone_le_nonnegScalarCone
-    (smul_constantCurvature_mem_interior_nonnegRicciCone hκ)
+    (smul_roundTensor_mem_interior_nonnegRicciCone hκ)
 
 /-- **The product of two round spheres lies on the boundary of the cone of nonnegative curvature
 operators.** For an orthonormal four-frame `f`, the curvature tensor
@@ -794,27 +784,27 @@ theorem planeCurvature_add_planeCurvature_mem_frontier_nonnegCurvatureOperatorCo
 /-- The nonnegative-curvature-operator cone has nonempty interior. -/
 theorem nonempty_interior_nonnegCurvatureOperatorCone :
     (interior (nonnegCurvatureOperatorCone V : Set (algebraicCurvatureSubmodule V))).Nonempty :=
-  ⟨_, smul_constantCurvature_mem_interior_nonnegCurvatureOperatorCone one_pos⟩
+  ⟨_, smul_roundTensor_mem_interior_nonnegCurvatureOperatorCone one_pos⟩
 
 /-- The 2-nonnegative cone has nonempty interior. -/
 theorem nonempty_interior_twoNonnegCurvatureOperatorCone :
     (interior (twoNonnegCurvatureOperatorCone V : Set (algebraicCurvatureSubmodule V))).Nonempty :=
-  ⟨_, smul_constantCurvature_mem_interior_twoNonnegCurvatureOperatorCone one_pos⟩
+  ⟨_, smul_roundTensor_mem_interior_twoNonnegCurvatureOperatorCone one_pos⟩
 
 /-- The nonnegative-sectional-curvature cone has nonempty interior. -/
 theorem nonempty_interior_nonnegSectionalCurvatureCone :
     (interior (nonnegSectionalCurvatureCone V : Set (algebraicCurvatureSubmodule V))).Nonempty :=
-  ⟨_, smul_constantCurvature_mem_interior_nonnegSectionalCurvatureCone one_pos⟩
+  ⟨_, smul_roundTensor_mem_interior_nonnegSectionalCurvatureCone one_pos⟩
 
 /-- The nonnegative-Ricci cone has nonempty interior. -/
 theorem nonempty_interior_nonnegRicciCone :
     (interior (nonnegRicciCone V : Set (algebraicCurvatureSubmodule V))).Nonempty :=
-  ⟨_, smul_constantCurvature_mem_interior_nonnegRicciCone one_pos⟩
+  ⟨_, smul_roundTensor_mem_interior_nonnegRicciCone one_pos⟩
 
 /-- The nonnegative-scalar cone has nonempty interior. -/
 theorem nonempty_interior_nonnegScalarCone :
     (interior (nonnegScalarCone V : Set (algebraicCurvatureSubmodule V))).Nonempty :=
-  ⟨_, smul_constantCurvature_mem_interior_nonnegScalarCone one_pos⟩
+  ⟨_, smul_roundTensor_mem_interior_nonnegScalarCone one_pos⟩
 
 end InnerProductSpace
 
