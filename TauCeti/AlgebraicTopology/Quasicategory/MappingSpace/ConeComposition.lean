@@ -151,10 +151,10 @@ theorem isPullback_src :
       ((rightMappingSpace.sliceFiberIso y _).inv ≫
         (fiber (π (yonedaEquiv.symm (q.app _ c))) y).ι) := by
   refine (Subfunctor.isPullback_fromPreimage _ _).of_iso
-    (Subcomplex.eqToIso (postcompSpace_eq_preimage q y c)).symm
+    (Subcomplex.eqToIso ((postcompSpace_eq_preimage q y c).trans
+      (Subcomplex.preimage_eq_subfunctor_preimage _ _))).symm
     (Iso.refl _) (rightMappingSpace.sliceFiberIso y _) (Iso.refl _) ?_ ?_ ?_ ?_
-  -- the first two goals compare `Subfunctor.preimage` with `Subcomplex.preimage`
-  exacts [rfl, rfl, by simp, by simp [← Category.assoc]]
+  all_goals simp [src, Subcomplex.eqToIso, ← Category.assoc, Subcomplex.homOfLE_comp]
 
 /-- On underlying simplices the source projection composes the slice simplex with
 `q`, through the standard-simplex join isomorphism. -/
@@ -366,10 +366,10 @@ theorem isPullback_src :
       ((leftMappingSpace.cosliceFiberIso _ y).inv ≫
         (fiber (π (yonedaEquiv.symm (q.app _ c))) y).ι) := by
   refine (Subfunctor.isPullback_fromPreimage _ _).of_iso
-    (Subcomplex.eqToIso (precompSpace_eq_preimage q c y)).symm
+    (Subcomplex.eqToIso ((precompSpace_eq_preimage q c y).trans
+      (Subcomplex.preimage_eq_subfunctor_preimage _ _))).symm
     (Iso.refl _) (leftMappingSpace.cosliceFiberIso _ y) (Iso.refl _) ?_ ?_ ?_ ?_
-  -- the first two goals compare `Subfunctor.preimage` with `Subcomplex.preimage`
-  exacts [rfl, rfl, by simp, by simp [← Category.assoc]]
+  all_goals simp [src, Subcomplex.eqToIso, ← Category.assoc, Subcomplex.homOfLE_comp]
 
 /-- On underlying simplices the source projection composes the coslice simplex with
 `q`, through the standard-simplex join isomorphism. -/

@@ -26,8 +26,7 @@ functor `ℤ[V] / ℤ[U]` is `cokernel (Functor.whiskerRight U.ι AddCommGrpCat.
 
 For instance, for nested subfunctors `W ≤ U ≤ V`, the maps of pairs `(U, W) ⟶ (V, W) ⟶ (V, U)`
 induce the two arrows `ℤ[U] / ℤ[W] ⟶ ℤ[V] / ℤ[W] ⟶ ℤ[V] / ℤ[U]` of the exact sequence of the
-triple `(V, U, W)`: this is `CategoryTheory.Subfunctor.shortExact_relativeFreeMap` for the
-subfunctor `W` and the inclusion `u = U.ι` of `U`, as `range U.ι ⊔ W = U`.
+triple `(V, U, W)`: the case `u = U.ι` of `CategoryTheory.Subfunctor.shortExact_relativeFreeMap`.
 
 ## Main results
 
@@ -42,11 +41,9 @@ subfunctor `W` and the inclusion `u = U.ι` of `U`, as `range U.ι ⊔ W = U`.
 ## References
 
 The construction follows `New.Variety.relFreeAb.map`, and the short exact sequence
-`New.Variety.relFreeAb.shortExact_triple`, in `grh-lean`
-(https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/Lib/Cohomology/Etale/RelativeChains.lean,
+`New.Variety.relFreeAb.shortExact_triple`, in `grh-lean` (https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/Lib/Cohomology/Etale/RelativeChains.lean,
 Apache 2.0, Copyright 2026 Anthropic, PBC), and a first Tau Ceti formalization by
-weiwensangsang (https://github.com/TauCetiProject/TauCeti/pull/53079), whose proof of short
-exactness through a pushout square is followed here.
+weiwensangsang (https://github.com/TauCetiProject/TauCeti/pull/53079), whose proof of short exactness through a pushout square is followed here.
 -/
 
 public section
@@ -107,8 +104,9 @@ lemma relativeFreeMap_comp_relativeFreeMap_range_sup_eq_zero {V' V : C ⥤ Type 
       U.relativeFreeMap (range u ⊔ U) (𝟙 V) (le_sup_right.trans (preimage_id _).ge) = 0 := by
   refine (cancel_epi (cokernel.π _)).1 ?_
   simp only [relativeFreeMap_comp, π_comp_relativeFreeMap, Category.comp_id, comp_zero]
-  conv_lhs => arg 1; arg 1; rw [← lift_ι u (le_sup_left : range u ≤ range u ⊔ U)]
-  rw [Functor.whiskerRight_comp, Category.assoc, cokernel.condition, comp_zero]
+  have hu := congrArg (Functor.whiskerRight · AddCommGrpCat.free)
+    (lift_ι u (le_sup_left : range u ≤ range u ⊔ U))
+  rw [← hu, Functor.whiskerRight_comp, Category.assoc, cokernel.condition, comp_zero]
 
 /-- For `U : Subfunctor V` and `u : V' ⟶ V` injective off `u⁻¹ U` (e.g. a monomorphism), the
 sequence `0 ⟶ ℤ[V'] / ℤ[u⁻¹ U] ⟶ ℤ[V] / ℤ[U] ⟶ ℤ[V] / ℤ[range u ⊔ U] ⟶ 0` is short exact. -/

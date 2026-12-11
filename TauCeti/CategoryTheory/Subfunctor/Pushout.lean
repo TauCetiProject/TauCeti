@@ -41,9 +41,8 @@ theorem CategoryTheory.Subfunctor.isPushout_preimage {C : Type u} [Category.{v} 
         Set.range ((lift u (le_sup_left : range u ≤ range u ⊔ U)).app c) = Set.univ := by
       refine Set.eq_univ_of_forall fun ⟨x, hx⟩ ↦ ?_
       rw [max_obj, range_obj] at hx
-      rcases hx with ⟨y, rfl⟩ | hx
-      · exact Or.inr ⟨y, rfl⟩
-      · exact Or.inl ⟨⟨x, hx⟩, rfl⟩
+      obtain ⟨y, rfl⟩ | hx := hx
+      exacts [Or.inr ⟨y, rfl⟩, Or.inl ⟨⟨x, hx⟩, rfl⟩]
     exact (Limits.Types.isPushout_of_isPullback_of_mono ((U.isPullback_fromPreimage u).app c).flip
       (NatTrans.congr_app (homOfLe_ι _) c) (NatTrans.congr_app (lift_ι _ _) c) hsurj
       fun x y hx hy ↦ hu c (fun h ↦ hx ⟨⟨x, h⟩, rfl⟩) fun h ↦ hy ⟨⟨y, h⟩, rfl⟩).flip

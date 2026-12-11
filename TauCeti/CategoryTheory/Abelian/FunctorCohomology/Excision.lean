@@ -28,18 +28,13 @@ dense subfunctors, its long exact `Ext` sequence gives two comparison results.
 ## References
 
 Adapted from `New.Variety.relFreeAb.isCohomEquiv_of_le` and `New.Variety.relFreeAb.excision` in
-`grh-lean`
-(https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/Lib/Cohomology/Etale/RelativeChains.lean),
+`grh-lean` (https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/Lib/Cohomology/Etale/RelativeChains.lean),
 Apache 2.0, Copyright 2026 Anthropic, PBC, restated with Mathlib's Ext groups. A first Tau Ceti
-formalization of these statements is by weiwensangsang
-(https://github.com/TauCetiProject/TauCeti/pull/53079).
+formalization of these statements is by weiwensangsang (https://github.com/TauCetiProject/TauCeti/pull/53079).
 
-`CategoryTheory.isExtEquivFor_relFreeMap_of_isZariskiLocallyTop` in
-`TauCeti.CategoryTheory.Abelian.FunctorCohomology.Zariski.Excision` is a variant for the same map
-(`CategoryTheory.Subfunctor.relativeFreeMap_preimage_eq_relFreeMap`) and coefficients with Zariski
-descent: `u` need not be a monomorphism, and density is replaced by Zariski-local conditions on
-`range u ⊔ U` and on the same-class locus of `u`. Here `u` is injective off `u⁻¹ U` and the
-hypothesis is density for an arbitrary coefficient functor.
+`CategoryTheory.isExtEquivFor_relFreeMap_of_isZariskiLocallyTop` is a variant for the same map and
+coefficients with Zariski descent: `u` need not be injective off `u⁻¹ U`, and density for any `F`
+is replaced by Zariski-local conditions on `range u ⊔ U` and on the same-class locus of `u`.
 -/
 
 public section
@@ -68,9 +63,8 @@ theorem isExtEquivFor_relativeFreeMap_id {V : C ⥤ Type (max u v w)} {U' U : Su
   have hg := isExtEquivFor_g_of_shortExact (U'.shortExact_relativeFreeMap U.ι
     fun c ↦ (injective_of_mono (U.ι.app c)).injOn)
     ((isExtEquivFor_iff_of_shortExact (U'.preimage U.ι).shortExact_free).1 hd.isExtEquivFor)
-  obtain ⟨W, hW, _, hp⟩ : ∃ W, W = U ∧ ∃ p, IsExtEquivFor.{t} F (U'.relativeFreeMap W (𝟙 V) p) :=
-    ⟨_, by rw [range_ι, sup_eq_left.2 h], _, hg⟩
-  exact hW ▸ hp
+  have e : range U.ι ⊔ U' = U := by rw [range_ι, sup_eq_left.2 h]
+  convert hg using 2 <;> rw [e]
 
 /-- **Excision.** Let `U` be a subfunctor of `V` and `u : V' ⟶ V` injective off `u⁻¹ U` (e.g. a
 monomorphism) such that `range u ⊔ U` is dense in `V` for `F`. Then
