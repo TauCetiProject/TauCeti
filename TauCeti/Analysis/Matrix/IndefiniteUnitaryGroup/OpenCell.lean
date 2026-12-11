@@ -50,6 +50,7 @@ small ball around `Z`.
 * `TauCeti.Matrix.mem_besselOpenCell_iff_gramDisc_pos`, `TauCeti.Matrix.isOpen_besselOpenCell`,
   `Matrix.openCellNu_pos` and `Matrix.openCellNu_eq_sqrt_gramDisc_div`: the open cell and `ν`
   through the discriminant.
+* `TauCeti.Matrix.conjTranspose_mem_besselOpenCell_iff`: the open cell is stable under `ᴴ`.
 * `Matrix.isBoundedInCell_of_inv_le_gramDisc`: if `ϱ + 1 ≤ M`, the entries of `Z` have norm at
   most `M²` and `g_1(Z) ≥ M⁻¹`, then `Z` is bounded in the cell by every `T ≥ M ^ (8 (ϱ + 1))`.
 * `Matrix.gramDisc_div_two_le_and_isBoundedInCell`: if moreover `M ≥ 2` and
@@ -120,6 +121,11 @@ theorem openCellNu_def (Z : Matrix (Fin (ϱ + 1)) (Fin (ϱ + 1)) 𝕜) :
     openCellNu Z = √(1 - ‖Z⁻¹ (last ϱ) (last ϱ)‖ ^ 2) :=
   (rfl)
 
+/-- The discriminant is invariant under conjugate transposition. -/
+@[simp] theorem gramDisc_conjTranspose [StarRing 𝕜] [NormedStarGroup 𝕜] (N : ℝ)
+    (Z : Matrix (Fin (ϱ + 1)) (Fin (ϱ + 1)) 𝕜) : gramDisc N Zᴴ = gramDisc N Z := by
+  simp only [gramDisc_def, det_conjTranspose, ← conjTranspose_submatrix, norm_star]
+
 end SeminormedCommRing
 
 end Matrix
@@ -177,6 +183,11 @@ theorem isOpen_besselOpenCell : IsOpen (besselOpenCell 𝕜 ϱ) := by
     Set.ext fun _ ↦ mem_besselOpenCell_iff_gramDisc_pos
   rw [hcell]
   exact isOpen_Ioi.preimage hg
+
+/-- The open cell is stable under conjugate transposition. -/
+theorem conjTranspose_mem_besselOpenCell_iff
+    [StarRing 𝕜] [NormedStarGroup 𝕜] {Z : Matrix (Fin (ϱ + 1)) (Fin (ϱ + 1)) 𝕜} :
+    Zᴴ ∈ besselOpenCell 𝕜 ϱ ↔ Z ∈ besselOpenCell 𝕜 ϱ := by simp
 
 end NormedField
 
