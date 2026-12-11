@@ -20,7 +20,7 @@ duals, so this is the common carrier of the restricted dual constructions.
 ## Main definitions
 
 * `TauCeti.KacMoody.iSupWeightSpace`: the sum of the weight spaces, as a Lie submodule.
-* `TauCeti.KacMoody.iSupWeightSpaceEquiv`: its identification with `⨁ μ, M_μ`.
+* `TauCeti.KacMoody.directSumEquivISupWeightSpace`: its identification with `⨁ μ, M_μ`.
 * `TauCeti.KacMoody.weightSpaceISupWeightSpaceEquiv`: its `μ`-weight space is `M_μ`.
 * `LieModuleHom.kacMoodyISupWeightSpaceMap`: the restriction of a module homomorphism.
 
@@ -62,7 +62,7 @@ theorem weightSpace_le_iSupWeightSpace (μ : Module.Dual K H) :
   le_iSup (weightSpace R M) μ
 
 /-- The sum of weight spaces is the direct sum of the weight spaces. -/
-noncomputable def iSupWeightSpaceEquiv :
+noncomputable def directSumEquivISupWeightSpace :
     (⨁ μ, weightSpace R M μ) ≃ₗ[K] iSupWeightSpace R M := by
   classical
   exact (LinearEquiv.ofInjective (DirectSum.coeLinearMap (weightSpace R M))
@@ -71,9 +71,9 @@ noncomputable def iSupWeightSpaceEquiv :
 
 /-- The direct-sum equivalence is induced by summing the included weight vectors. -/
 @[simp]
-theorem coe_iSupWeightSpaceEquiv [DecidableEq (Module.Dual K H)]
+theorem coe_directSumEquivISupWeightSpace [DecidableEq (Module.Dual K H)]
     (f : ⨁ μ, weightSpace R M μ) :
-    (iSupWeightSpaceEquiv R M f : M) = DirectSum.coeLinearMap (weightSpace R M) f := by
+    (directSumEquivISupWeightSpace R M f : M) = DirectSum.coeLinearMap (weightSpace R M) f := by
   -- Decidable equality is unique; align instances so the equivalence computes.
   -- Its trans/ofInjective/ofEq wrappers preserve the underlying sum by defeq.
   obtain rfl : ‹DecidableEq (Module.Dual K H)› = fun a b => Classical.propDecidable (a = b) :=

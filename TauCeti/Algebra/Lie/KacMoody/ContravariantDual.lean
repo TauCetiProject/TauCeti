@@ -274,7 +274,7 @@ theorem toDual_contravariantRestrictedDualWeightSpaceEquiv_symm_apply
 noncomputable def contravariantRestrictedDualEquivDirectSum
     (hM : ⨆ ν, weightSpace R M ν = ⊤) :
     contravariantRestrictedDual R M ≃ₗ[K] ⨁ μ, Module.Dual K (weightSpace R M μ) :=
-  (iSupWeightSpaceEquiv R (ContravariantDual R M)).symm.trans
+  (directSumEquivISupWeightSpace R (ContravariantDual R M)).symm.trans
     (DFinsupp.mapRange.linearEquiv (fun μ => ContravariantDual.weightSpaceEquiv R M hM μ))
 
 /-- The direct-sum description restricts a homogeneous functional to its own weight space. -/
@@ -283,7 +283,7 @@ theorem contravariantRestrictedDualEquivDirectSum_apply_of [DecidableEq (Module.
     (hM : ⨆ ν, weightSpace R M ν = ⊤) (μ : Module.Dual K H)
     (f : weightSpace R (ContravariantDual R M) μ) :
     contravariantRestrictedDualEquivDirectSum R M hM
-        (iSupWeightSpaceEquiv R (ContravariantDual R M) (DirectSum.of _ μ f)) =
+        (directSumEquivISupWeightSpace R (ContravariantDual R M) (DirectSum.of _ μ f)) =
       DirectSum.of (fun ν => Module.Dual K (weightSpace R M ν)) μ
         (ContravariantDual.weightSpaceEquiv R M hM μ f) := by
   rw [contravariantRestrictedDualEquivDirectSum, LinearEquiv.trans_apply,
@@ -297,13 +297,13 @@ theorem contravariantRestrictedDualEquivDirectSum_apply (hM : ⨆ ν, weightSpac
     contravariantRestrictedDualEquivDirectSum R M hM f μ m =
       ContravariantDual.toDual R M (f : ContravariantDual R M) m := by
   classical
-  obtain ⟨d, rfl⟩ := (iSupWeightSpaceEquiv R (ContravariantDual R M)).surjective f
+  obtain ⟨d, rfl⟩ := (directSumEquivISupWeightSpace R (ContravariantDual R M)).surjective f
   induction d using DirectSum.induction_on with
   | zero => simp
   | add d d' hd hd' => simp only [map_add, DirectSum.add_apply, LinearMap.add_apply,
       LieSubmodule.coe_add, hd, hd']
   | of ν g =>
-    rw [contravariantRestrictedDualEquivDirectSum_apply_of, coe_iSupWeightSpaceEquiv,
+    rw [contravariantRestrictedDualEquivDirectSum_apply_of, coe_directSumEquivISupWeightSpace,
       DirectSum.coeLinearMap_of]
     by_cases hν : ν = μ
     · subst ν
