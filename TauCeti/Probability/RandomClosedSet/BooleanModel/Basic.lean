@@ -158,6 +158,14 @@ theorem coe_booleanClosed (κ : Ω → ℕ∞) (X : Ω → ℕ → E) (G : Ω �
     (ω : Ω) : (booleanClosed κ X G ω : Set E) = closure (booleanSet κ X G ω) := by
   rw [booleanClosed_def, Closeds.coe_closure]
 
+/-- A point lies in the closed union set exactly when that set does not miss `{x}`. -/
+theorem setOf_mem_booleanClosed_eq_compl (κ : Ω → ℕ∞) (X : Ω → ℕ → E)
+    (G : Ω → ℕ → NonemptyCompacts E) (x : E) :
+    {ω | x ∈ (booleanClosed κ X G ω : Set E)} =
+      {ω | Disjoint (booleanClosed κ X G ω : Set E) {x}}ᶜ := by
+  ext ω
+  simp only [mem_ofPred_eq, mem_compl_iff, Set.disjoint_singleton_right, not_not]
+
 end UnionSet
 
 /-- In a normed group, if every closed ball about the origin is hit by only finitely many of the
@@ -299,6 +307,14 @@ theorem nullMeasurableSet_setOf_disjoint (h : IsBooleanModel P κ X G γ Q)
     hC)).comp h.poisson.measurable) measurable_const).nullMeasurableSet.congr
     (h.setOf_disjoint_ae_eq hC).symm
 
+/-- For a Boolean model, the event that a point lies in the closed union set is null
+measurable. -/
+theorem nullMeasurableSet_setOf_mem (h : IsBooleanModel P κ X G γ Q)
+    (x : EuclideanSpace ℝ (Fin d)) :
+    NullMeasurableSet {ω | x ∈ (booleanClosed κ X G ω : Set (EuclideanSpace ℝ (Fin d)))} P := by
+  rw [setOf_mem_booleanClosed_eq_compl]
+  exact (h.nullMeasurableSet_setOf_disjoint isClosed_singleton).compl
+
 /-- **Miss probabilities of a Boolean model.** The closed union set misses a compact set `C`
 with probability `exp (-γ ∫⁻ λ_d(K - C) dQ)`. -/
 theorem measureReal_setOf_disjoint (h : IsBooleanModel P κ X G γ Q)
@@ -319,15 +335,11 @@ probability `1 - exp (-γ ∫⁻ λ_d(K) dQ)`. -/
 theorem volumeFraction (h : IsBooleanModel P κ X G γ Q) (x : EuclideanSpace ℝ (Fin d)) :
     (P {ω | x ∈ (booleanClosed κ X G ω : Set (EuclideanSpace ℝ (Fin d)))}).toReal =
       1 - Real.exp (-(γ * (∫⁻ K, volume (K : Set (EuclideanSpace ℝ (Fin d))) ∂Q).toReal)) := by
-  have hset : {ω | x ∈ (booleanClosed κ X G ω : Set (EuclideanSpace ℝ (Fin d)))} =
-      {ω | Disjoint (booleanClosed κ X G ω : Set (EuclideanSpace ℝ (Fin d))) {x}}ᶜ := by
-    ext ω
-    simp [Set.disjoint_singleton_right]
   have hvol (K : NonemptyCompacts (EuclideanSpace ℝ (Fin d))) :
       volume ((K : Set (EuclideanSpace ℝ (Fin d))) - {x}) =
         volume (K : Set (EuclideanSpace ℝ (Fin d))) := by
     rw [Set.sub_singleton, Set.image_sub_right, measure_preimage_add_right]
-  rw [hset, ← measureReal_def,
+  rw [setOf_mem_booleanClosed_eq_compl, ← measureReal_def,
     probReal_compl_eq_one_sub₀ (h.nullMeasurableSet_setOf_disjoint isClosed_singleton),
     h.measureReal_setOf_disjoint isCompact_singleton]
   simp_rw [hvol]

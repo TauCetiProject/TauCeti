@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.RandomClosedSet.BooleanModel.Basic
 
 import Mathlib.MeasureTheory.Measure.Haar.Unique
+import TauCeti.MeasureTheory.Group.Measure
 
 /-!
 # Covariance and contact distribution of the Boolean model
@@ -27,8 +28,6 @@ Both follow from the probability `exp(−γ ∫ λ_d(K − C) dQ)` that `Ξ` mis
 
 * `TauCeti.IsBooleanModel.covariance`: the covariance of the Boolean model.
 * `TauCeti.IsBooleanModel.contactDistribution`: the contact distribution of the Boolean model.
-* `MeasureTheory.Measure.measure_sub_pair_add_measure_inter_vadd`: for a translation-invariant
-  measure, `μ(K − {x, y}) + μ(K ∩ (K + x − y)) = 2 μ(K)`.
 
 ## References
 
@@ -51,27 +50,6 @@ open scoped ENNReal Pointwise
 
 attribute [local instance] TauCeti.compactsMeasurableSpace
 
-/-- For a measure `μ` invariant under translation and a measurable set `K`, the measure of
-`K − {x, y} = (K − x) ∪ (K − y)` and that of the overlap `K ∩ (K + (x − y))` add up to
-`2 μ(K)`: inclusion–exclusion for the two translates of `K`. -/
-theorem MeasureTheory.Measure.measure_sub_pair_add_measure_inter_vadd {E : Type*}
-    [MeasurableSpace E] [AddCommGroup E] [MeasurableAdd E] (μ : Measure E)
-    [μ.IsAddLeftInvariant] {K : Set E} (hK : MeasurableSet K) (x y : E) :
-    μ (K - {x, y}) + μ (K ∩ ((x - y) +ᵥ K)) = 2 * μ K := by
-  have hpair : K - {x, y} = (-x +ᵥ K) ∪ (-y +ᵥ K) := by
-    ext z
-    simp only [Set.mem_sub, Set.mem_insert_iff, Set.mem_singleton_iff, Set.mem_union,
-      Set.mem_vadd_set, vadd_eq_add]
-    constructor
-    · rintro ⟨k, hk, b, rfl | rfl, rfl⟩
-      exacts [Or.inl ⟨k, hk, by abel⟩, Or.inr ⟨k, hk, by abel⟩]
-    · rintro (⟨k, hk, rfl⟩ | ⟨k, hk, rfl⟩)
-      exacts [⟨k, hk, x, Or.inl rfl, by abel⟩, ⟨k, hk, y, Or.inr rfl, by abel⟩]
-  have hinter : (-x +ᵥ K) ∩ (-y +ᵥ K) = -x +ᵥ (K ∩ ((x - y) +ᵥ K)) := by
-    rw [Set.vadd_set_inter, vadd_vadd, show -x + (x - y) = -y by abel]
-  rw [hpair, ← measure_vadd μ (-x) (K ∩ _), ← hinter,
-    measure_union_add_inter _ (hK.const_vadd _), measure_vadd, measure_vadd, two_mul]
-
 namespace TauCeti.IsBooleanModel
 
 variable {Ω : Type*} [MeasurableSpace Ω] {d : ℕ} {P : Measure Ω} [IsProbabilityMeasure P]
@@ -93,10 +71,7 @@ theorem covariance (h : IsBooleanModel P κ X G γ Q) (x y : EuclideanSpace ℝ 
   have := h.isProbabilityMeasure_grain
   set A := {ω | x ∈ (booleanClosed κ X G ω : Set (EuclideanSpace ℝ (Fin d)))}
   set B := {ω | y ∈ (booleanClosed κ X G ω : Set (EuclideanSpace ℝ (Fin d)))}
-  have hB : NullMeasurableSet B P := by
-    convert (h.nullMeasurableSet_setOf_disjoint isClosed_singleton (C := {y})).compl using 1
-    ext ω
-    simp [B, Set.disjoint_singleton_right]
+  have hB : NullMeasurableSet B P := h.nullMeasurableSet_setOf_mem y
   have hAB : (A ∪ B)ᶜ =
       {ω | Disjoint (booleanClosed κ X G ω : Set (EuclideanSpace ℝ (Fin d))) {x, y}} := by
     ext ω
@@ -122,8 +97,9 @@ theorem covariance (h : IsBooleanModel P κ X G γ Q) (x y : EuclideanSpace ℝ 
   rw [ENNReal.toReal_add (ENNReal.add_ne_top.1 hne).1 (ENNReal.add_ne_top.1 hne).2,
     ENNReal.toReal_mul, ENNReal.toReal_ofNat] at hreal
   have hsplit := measureReal_union_add_inter₀ (s := A) hB (measure_ne_top P A) (measure_ne_top P B)
-  have hA' : P.real A = _ := h.volumeFraction x
-  have hB' : P.real B = _ := h.volumeFraction y
+  have hA' := h.volumeFraction x
+  have hB' := h.volumeFraction y
+  rw [← measureReal_def] at hA' hB'
   rw [hunion, hA', hB'] at hsplit
   have hexp : Real.exp (-(γ * (∫⁻ K, volume
       ((K : Set (EuclideanSpace ℝ (Fin d))) - {x, y}) ∂Q).toReal)) =
@@ -132,7 +108,7 @@ theorem covariance (h : IsBooleanModel P κ X G γ Q) (x y : EuclideanSpace ℝ 
           ((x - y) +ᵥ (K : Set (EuclideanSpace ℝ (Fin d))))) ∂Q).toReal) := by
     rw [sq, ← Real.exp_add, ← Real.exp_add, eq_sub_of_add_eq hreal]
     ring_nf
-  change P.real (A ∩ B) = _
+  rw [← measureReal_def, ofPred_and]
   linarith
 
 /-- **Contact distribution of a Boolean model.** For a compact set `B` and every real `r`, the
@@ -154,8 +130,7 @@ theorem contactDistribution (h : IsBooleanModel P κ X G γ Q)
   have hmiss0 : {ω | (0 : EuclideanSpace ℝ (Fin d)) ∉
       (booleanClosed κ X G ω : Set (EuclideanSpace ℝ (Fin d)))} =
       {ω | Disjoint (booleanClosed κ X G ω : Set (EuclideanSpace ℝ (Fin d))) {0}} := by
-    ext ω
-    simp [Set.disjoint_singleton_right]
+    rw [← compl_ofPred, setOf_mem_booleanClosed_eq_compl, compl_compl]
   have hmissB : {ω | (0 : EuclideanSpace ℝ (Fin d)) ∉
       (booleanClosed κ X G ω : Set (EuclideanSpace ℝ (Fin d))) + r • B} =
       {ω | Disjoint (booleanClosed κ X G ω : Set (EuclideanSpace ℝ (Fin d))) (-(r • B))} := by
