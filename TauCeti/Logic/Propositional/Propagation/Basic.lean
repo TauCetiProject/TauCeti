@@ -40,6 +40,11 @@ def IsPropagationClosed (S : Set (Clause V)) (M : Set (Literal V)) : Prop :=
 
 variable {S T : Set (Clause V)} {M N : Set (Literal V)} {l : Literal V}
 
+/-- Closedness is equivalent to closure under the single-clause unit rule. -/
+theorem isPropagationClosed_iff :
+    IsPropagationClosed S M ↔
+      ∀ C ∈ S, ∀ l ∈ C, (∀ k ∈ C, k ≠ l → k.negate ∈ M) → l ∈ M := Iff.rfl
+
 /-- Propagation stays inside any closed superset of the assumptions. -/
 theorem Propagated.mem_of_isPropagationClosed (h : Propagated S M l) (hMN : M ⊆ N)
     (hN : IsPropagationClosed S N) : l ∈ N := by
@@ -70,7 +75,7 @@ theorem Propagated.mono (h : Propagated S M l) (hST : S ⊆ T) (hMN : M ⊆ N) :
   | unit hC hl _ ih => exact .unit (hST hC) hl ih
 
 /-- A model that satisfies the assumptions satisfies every propagated literal. -/
-theorem Propagated.sound {τ : V → Bool} (h : Propagated S M l) (hS : Models τ S)
+theorem Propagated.apply_eq {τ : V → Bool} (h : Propagated S M l) (hS : Models τ S)
     (hM : ∀ k ∈ M, τ k.1 = k.2) : τ l.1 = l.2 := by
   induction h with
   | of_mem hl => exact hM _ hl
@@ -88,13 +93,14 @@ inductive PropagationStep (S : Set (Clause V)) (M : Set (Literal V)) : Set (Lite
       (∀ k ∈ C, k ≠ l → k.negate ∈ M) → PropagationStep S M (insert l M)
 
 /-- One step preserves the closure, even when both signs of a variable occur. -/
-theorem PropagationStep.closure_eq (h : PropagationStep S M N) :
+theorem PropagationStep.propagationClosure_eq (h : PropagationStep S M N) :
     propagationClosure S N = propagationClosure S M := by
   cases h with
   | unit hC hl hk =>
     refine le_antisymm ((propagationClosure S).le_closure_iff.mp ?_)
       ((propagationClosure S).monotone (Set.subset_insert ..))
-    exact Set.insert_subset (.unit hC hl fun k hC' hne ↦ .of_mem (hk k hC' hne))
+    exact Set.insert_subset
+      (mem_propagationClosure.mpr (.unit hC hl fun k hC' hne ↦ .of_mem (hk k hC' hne)))
       ((propagationClosure S).le_closure M)
 
 /-- Every propagation sequence ending in a closed set reaches the least closed extension,
@@ -105,7 +111,7 @@ theorem IsPropagationClosed.eq_propagationClosure (hN : IsPropagationClosed S N)
     clear hN
     induction h with
     | refl => rfl
-    | tail _ step ih => exact step.closure_eq.trans ih
+    | tail _ step ih => exact step.propagationClosure_eq.trans ih
   exact (isClosed_propagationClosure_iff.mpr hN).closure_eq.symm.trans he
 
 end TauCeti.Propositional
