@@ -415,4 +415,99 @@ theorem holomorphicSpace_exists {d : ℕ} (k : ℤ) (ρ : Rep d) (e : Exponent �
   }
   exact ⟨H, fun F ↦ Iff.rfl⟩
 
+
+/-- Shifting every chosen exponent by one preserves the prescribed translation matrix. -/
+def Exponent.shift {d : ℕ} {ρ : Rep d} (e : Exponent ρ) : Exponent ρ where
+  value j := e.value j + 1
+  t_eq := by
+    rw [e.t_eq]
+    apply Matrix.ext
+    intro i j
+    simp only [Matrix.diagonal_apply]
+    split_ifs with hij
+    · subst j
+      rw [mul_add, Complex.exp_add]
+      norm_num [Complex.exp_two_pi_mul_I]
+    · rfl
+
+private theorem gaugeFunction_shift {d : ℕ} {ρ : Rep d} (e : Exponent ρ)
+    (F : Values d) (j : Fin d) :
+    gaugeFunction e.shift F j =
+      (fun τ : ℍ ↦ (Function.Periodic.qParam 1 τ)⁻¹) * gaugeFunction e F j := by
+  funext tau
+  simp only [gaugeFunction, Exponent.shift, Pi.mul_apply, Function.Periodic.qParam]
+  rw [show -2 * Complex.ofReal Real.pi * Complex.I * (e.value j + 1) * tau =
+      -(2 * Complex.ofReal Real.pi * Complex.I * tau / 1) +
+        (-2 * Complex.ofReal Real.pi * Complex.I * e.value j * tau) by ring, Complex.exp_add]
+  rw [← Complex.exp_neg]
+  norm_num
+  ring
+
+/-- Increasing the chosen exponent by one shifts every gauged Laurent coefficient down by one:
+the new coefficient at `n` is the old coefficient at `n + 1`. -/
+theorem gaugeCoeff_shift {d : ℕ} {k : ℤ} {ρ : Rep d} (e : Exponent ρ)
+    {F : Values d} (hF : NativeWeak k ρ F) (j : Fin d) (n : ℤ) :
+    gaugeCoeff e.shift F j n = gaugeCoeff e F j (n + 1) := by
+  unfold gaugeCoeff
+  rw [gaugeFunction_shift]
+  rw [show (fun tau : ℍ => (Function.Periodic.qParam 1 tau)⁻¹) =
+    (fun tau : ℍ => Function.Periodic.qParam 1 tau)⁻¹ by rfl]
+  rw [TauCeti.UpperHalfPlane.laurentQExpansion_mul
+    (TauCeti.UpperHalfPlane.meromorphicAt_cuspFunction_inv
+      (TauCeti.UpperHalfPlane.analyticAt_cuspFunction_qParam 1).meromorphicAt)
+    (gaugeFunction_meromorphic e hF j)]
+  rw [TauCeti.UpperHalfPlane.laurentQExpansion_inv
+    (TauCeti.UpperHalfPlane.analyticAt_cuspFunction_qParam 1).meromorphicAt]
+  rw [TauCeti.UpperHalfPlane.laurentQExpansion_of_analyticAt
+    (TauCeti.UpperHalfPlane.analyticAt_cuspFunction_qParam 1)]
+  rw [TauCeti.UpperHalfPlane.qExpansion_qParam one_pos]
+  simp [HahnSeries.coeff_single_mul]
+
+/-- The index-zero boundary moves across an exponent shift: vanishing through degree zero
+is equivalent to vanishing in strictly negative degrees after the shift. -/
+theorem gaugeCoeff_nonpos_iff_shift_neg {d : ℕ} {k : ℤ} {ρ : Rep d} (e : Exponent ρ)
+    {F : Values d} (hF : NativeWeak k ρ F) (j : Fin d) :
+    (∀ n, n ≤ 0 → gaugeCoeff e F j n = 0) ↔
+      (∀ n, n < 0 → gaugeCoeff e.shift F j n = 0) := by
+  constructor
+  · intro h n hn
+    rw [gaugeCoeff_shift e hF j n]
+    exact h (n + 1) (by omega)
+  · intro h n hn
+    have hx := h (n - 1) (by omega)
+    rw [gaugeCoeff_shift e hF j (n - 1)] at hx
+    simpa only [sub_add_cancel] using hx
+
+/-- The degree-zero-inclusive principal-part kernel is exactly the
+gauged-holomorphic carrier for the exponent shifted by one. -/
+theorem principalPart_kernel_eq_shift_holomorphic {d : ℕ} {k : ℤ} {ρ : Rep d}
+    (e : Exponent ρ) (W : Submodule ℂ (Values d))
+    (P : W →ₗ[ℂ] PrincipalParts d) (H : Submodule ℂ (Values d))
+    (hW : ExactWeakCarrier k ρ W) (hP : ExactPrincipalMap e W P)
+    (hH : ExactHolomorphicCarrier k ρ e.shift H) :
+    P.ker = H.comap W.subtype := by
+  ext F
+  rw [LinearMap.mem_ker, Submodule.mem_comap]
+  change P F = 0 ↔ F.val ∈ H
+  rw [hP F, hH F.val]
+  have hNative : NativeWeak k ρ F.val := (hW F.val).mp F.property
+  constructor
+  · intro hzero
+    refine ⟨hNative, ?_⟩
+    intro j n hn
+    apply (gaugeCoeff_nonpos_iff_shift_neg e hNative j).mp ?_ n hn
+    intro r hr
+    let m : ℕ := (-r).toNat
+    have hm : (m : ℤ) = -r := Int.toNat_of_nonneg (by omega)
+    have hcoeff := congrArg (fun p : PrincipalParts d ↦ p j m) hzero
+    change gaugeCoeff e F.val j (-(m : ℤ)) = 0 at hcoeff
+    rwa [hm, neg_neg] at hcoeff
+  · rintro ⟨_hNative, hneg⟩
+    funext j
+    apply Finsupp.ext
+    intro m
+    change gaugeCoeff e F.val j (-(m : ℤ)) = 0
+    exact (gaugeCoeff_nonpos_iff_shift_neg e hNative j).mpr (hneg j)
+      (-(m : ℤ)) (by omega)
+
 end TauCetiRoadmap.PrincipalPartsOfVectorValuedModularForms
