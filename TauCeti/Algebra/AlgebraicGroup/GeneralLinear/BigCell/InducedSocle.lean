@@ -134,6 +134,8 @@ theorem injective_map_weightParabolic_upperUnitriangular_comp_comul [IsDomain R]
   obtain ⟨x, y, hxy⟩ := exists_mul_eq_blockBigCellCoordinateMap R hw
   refine LinearMap.injective_map_comp_comul_of_injective_convMul _ _
     x.ofConv.toLinearMap y.ofConv.toLinearMap ?_
+  -- Passing to linear maps commutes with the convolution product and with composition, and the
+  -- linear map of a restriction is the same through its algebra or its coalgebra morphism.
   have h : (toConv (x.ofConv.toLinearMap ∘ₗ
         ((weightParabolicCoordinateMap R w).hom.toCoalgHom :
           coordinateHopfAlgebra R n →ₗ[R] weightParabolicCoordinateHopfAlgebra R w)) *
@@ -142,9 +144,12 @@ theorem injective_map_weightParabolic_upperUnitriangular_comp_comul [IsDomain R]
           coordinateHopfAlgebra R n →ₗ[R] UpperUnitriangular.coordinateHopfAlgebra R (Fin n))) :
       WithConv (coordinateHopfAlgebra R n →ₗ[R] BlockBigCellCoordinateAlgebra R w)) =
       toConv ((blockBigCellCoordinateMap R n w).comp
-        (coordinateHopfAlgebraAlgEquiv R n).symm.toAlgHom).toLinearMap :=
-    congrArg (fun p : WithConv (coordinateHopfAlgebra R n →ₐ[R]
-      BlockBigCellCoordinateAlgebra R w) ↦ toConv p.ofConv.toLinearMap) hxy
+        (coordinateHopfAlgebraAlgEquiv R n).symm.toAlgHom).toLinearMap := by
+    simpa only [AlgHom.toLinearMap_convMul, AlgHom.comp_toLinearMap,
+      BialgHom.toCoalgHom_toLinearMap, ← BialgHom.toAlgHom_toLinearMap,
+      ← AlgHom.toLinearMap_eq_coe] using
+      congrArg (fun p : WithConv (coordinateHopfAlgebra R n →ₐ[R]
+        BlockBigCellCoordinateAlgebra R w) ↦ toConv p.ofConv.toLinearMap) hxy
   rw [h]
   exact (blockBigCellCoordinateMap_injective R n w).comp
     (coordinateHopfAlgebraAlgEquiv R n).symm.injective
