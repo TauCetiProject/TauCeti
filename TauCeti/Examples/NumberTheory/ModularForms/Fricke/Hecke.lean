@@ -8,7 +8,7 @@ module
 public import TauCeti.NumberTheory.ModularForms.EisensteinSeries.Hecke
 public import TauCeti.NumberTheory.ModularForms.Fricke.Hecke
 public import Mathlib.NumberTheory.MulChar.Lemmas
-import TauCeti.NumberTheory.DirichletCharacter.Basic
+import TauCeti.NumberTheory.DirichletCharacter.Conductor
 
 /-!
 # Checks for the Fricke–Hecke commutation law
@@ -72,16 +72,13 @@ theorem quarticChar_two : quarticChar 2 = I := by
   rw [← coe_two]
   exact MulChar.ofRootOfUnity_spec I_mem_rootsOfUnity mem_zpowers_two
 
-/-- The quartic character is primitive: its conductor divides `5` and is not `1`, since
+/-- The quartic character is primitive: its level `5` is prime and `χ ≠ 1`, since
 `χ(2) = i ≠ 1`. -/
 theorem isPrimitive_quarticChar : quarticChar.IsPrimitive := by
-  rw [DirichletCharacter.isPrimitive_def]
-  rcases (Nat.dvd_prime Nat.prime_five).mp (conductor_dvd_level quarticChar) with h | h
-  · have h2 := quarticChar_two
-    rw [(eq_one_iff_conductor_eq_one (χ := quarticChar)).mpr h,
-      MulChar.one_apply (by rw [← coe_two]; exact Units.isUnit _)] at h2
-    simpa using congrArg Complex.im h2
-  · exact h
+  refine isPrimitive_of_ne_one_of_prime Nat.prime_five fun h ↦ ?_
+  have h2 := quarticChar_two
+  rw [h, ← coe_two, MulChar.one_apply (Units.isUnit two)] at h2
+  simpa using congrArg Complex.im h2
 
 /-- The normalized Eisenstein series `E₃^{1,χ}`, of nebentypus `χ`. -/
 noncomputable abbrev eisensteinOneQuartic : ModularForm ((Gamma1 5).map (mapGL ℝ)) 3 :=
@@ -122,10 +119,7 @@ theorem heckeTNat_two_normalizedFrickeOperator_eisensteinOneQuartic :
   have hW := normalizedFrickeOperator_heckeTNat_of_mem_modFormCharSpace (k := 3) (n := 2)
     (by norm_num) (normalizedCharEisensteinSeriesMF_mem_modFormCharSpace (N := 5) (k := 3)
       (1 : DirichletCharacter ℂ 1) quarticChar (by norm_num) (by norm_num))
-  rw [heckeTNat_two_eisensteinOneQuartic, map_smul, MulChar.coe_toUnitHom,
-    ZMod.coe_unitOfCoprime, MulChar.mul_apply,
-    changeLevel_natCast_of_coprime _ _ (by norm_num : Nat.Coprime 2 5),
-    changeLevel_natCast_of_coprime _ _ (by norm_num : Nat.Coprime 2 5),
+  rw [heckeTNat_two_eisensteinOneQuartic, map_smul, coe_toUnitHom_changeLevel_mul_changeLevel,
     Subsingleton.elim ((2 : ℕ) : ZMod 1) 1, map_one, Nat.cast_ofNat, quarticChar_two,
     one_mul] at hW
   rw [← one_smul ℂ (heckeTNat 3 2 _), ← inv_mul_cancel₀ I_ne_zero, mul_smul, ← hW, smul_smul,

@@ -23,6 +23,8 @@ coefficient vanishes unless `u = 1`, in which case `ψ(p) = 1` and `T_p` multipl
 
 ## Main results
 
+* `DirichletCharacter.coe_toUnitHom_changeLevel_mul_changeLevel`: the nebentypus `ψ φ` of
+  `E_k^{ψ,φ}` takes the value `ψ(p) φ(p)` at `p ∤ N`.
 * `TauCeti.EisensteinSeries.heckeTNat_normalizedCharEisensteinSeriesMF`: the eigenvalue of `T_p`.
 
 ## References
@@ -34,6 +36,17 @@ public section
 
 open ModularForm CongruenceSubgroup HeckeRing.GL2
 open scoped MatrixGroups
+
+/-- At `p` prime to a common multiple `N` of the levels, the product `ψ φ` of two Dirichlet
+characters raised to level `N`, as a hom on units, takes the value `ψ(p) φ(p)`. This is the value
+at `p` of the nebentypus of `E_k^{ψ,φ}`. -/
+theorem DirichletCharacter.coe_toUnitHom_changeLevel_mul_changeLevel {R : Type*}
+    [CommMonoidWithZero R] {u v N p : ℕ} (psi : DirichletCharacter R u)
+    (phi : DirichletCharacter R v) (hu : u ∣ N) (hv : v ∣ N) (hp : p.Coprime N) :
+    (((psi.changeLevel hu * phi.changeLevel hv).toUnitHom (ZMod.unitOfCoprime p hp) : Rˣ) : R) =
+      psi p * phi p := by
+  rw [MulChar.coe_toUnitHom, ZMod.coe_unitOfCoprime, MulChar.mul_apply,
+    changeLevel_natCast_of_coprime hu psi hp, changeLevel_natCast_of_coprime hv phi hp]
 
 namespace TauCeti.EisensteinSeries
 
@@ -58,15 +71,10 @@ theorem heckeTNat_normalizedCharEisensteinSeriesMF (hk : 3 ≤ (k : ℤ)) (huv :
     qExpansion_normalizedCharEisensteinSeriesMF_coeff psi phi hk huv hpar hphi hn
   rw [heckeTNat_eq_smul_iff_forall_qExpansion_coeff_prime_mul hp hpN
     (normalizedCharEisensteinSeriesMF_mem_modFormCharSpace psi phi hk huv)]
-  have hχ : ((((psi.changeLevel hu * phi.changeLevel hv).toUnitHom
-      (ZMod.unitOfCoprime p hpN) : ℂˣ)) : ℂ) = psi p * phi p := by
-    rw [MulChar.coe_toUnitHom, ZMod.coe_unitOfCoprime, MulChar.mul_apply,
-      DirichletCharacter.changeLevel_natCast_of_coprime hu psi hpN,
-      DirichletCharacter.changeLevel_natCast_of_coprime hv phi hpN]
   have hpow : (p : ℂ) ^ ((k : ℤ) - 1) = (p : ℂ) ^ (k - 1) := by
     rw [← zpow_natCast, Nat.cast_sub (by omega), Nat.cast_one]
   intro m
-  rw [hχ, hpow]
+  rw [DirichletCharacter.coe_toUnitHom_changeLevel_mul_changeLevel psi phi hu hv hpN, hpow]
   rcases eq_or_ne m 0 with rfl | hm
   · rw [mul_zero, ite_eq_left (dvd_zero p), Nat.zero_div,
       qExpansion_normalizedCharEisensteinSeriesMF_coeff_zero psi phi hk huv hpar hphi]

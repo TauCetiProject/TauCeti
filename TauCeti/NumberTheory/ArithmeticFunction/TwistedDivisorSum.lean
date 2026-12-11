@@ -31,7 +31,9 @@ powers. For characters of level one it specializes to Mathlib's ordinary divisor
 
 * `DirichletCharacter.twistedDivisorSum`: the arithmetic function of twisted divisor sums;
 * `DirichletCharacter.isMultiplicative_twistedDivisorSum`: its multiplicativity;
-* `DirichletCharacter.twistedDivisorSum_apply_prime_pow`: its prime-power formula;
+* `DirichletCharacter.twistedDivisorSum_apply_prime_pow`: its prime-power formula, and
+  `DirichletCharacter.twistedDivisorSum_apply_prime_pow_succ` its recurrence along the powers of
+  a prime;
 * `DirichletCharacter.isHeckeEigensequence_twistedDivisorSum`: it is a normalized Hecke
   eigensequence for `p ↦ psi(p) phi(p) p ^ e`, the coefficient recurrence of a `T_p` eigenform;
 * `DirichletCharacter.twistedDivisorSum_apply_prime_pow_of_dvd_left_level`: its
@@ -139,6 +141,23 @@ theorem twistedDivisorSum_apply_prime_pow (e : ℕ) (psi : DirichletCharacter R 
   have hjr : j ≤ r := Nat.lt_succ_iff.mp (Finset.mem_range.mp hj)
   simp [Nat.pow_div hjr hp.pos, map_pow, Nat.cast_pow, pow_mul]
 
+/-- The twisted divisor sum on prime powers satisfies the recurrence
+`σ(p ^ (r + 1)) = psi(p) σ(p ^ r) + (phi(p) p ^ e) ^ (r + 1)`. -/
+theorem twistedDivisorSum_apply_prime_pow_succ (e : ℕ) (psi : DirichletCharacter R u)
+    (phi : DirichletCharacter R v) (r : ℕ) {p : ℕ} (hp : p.Prime) :
+    twistedDivisorSum e psi phi (p ^ (r + 1)) =
+      psi p * twistedDivisorSum e psi phi (p ^ r) + (phi p * (p : R) ^ e) ^ (r + 1) := by
+  have hpow (r : ℕ) : twistedDivisorSum e psi phi (p ^ r) =
+      ∑ i ∈ Finset.range (r + 1), psi p ^ (r - i) * (phi p * (p : R) ^ e) ^ i := by
+    rw [twistedDivisorSum_apply_prime_pow e psi phi r hp]
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    rw [mul_pow, ← pow_mul, mul_comm e i, mul_assoc]
+  rw [hpow, hpow, Finset.sum_range_succ, Nat.sub_self, pow_zero, one_mul, Finset.mul_sum]
+  congr 1
+  refine Finset.sum_congr rfl fun i hi ↦ ?_
+  rw [Nat.sub_add_comm (Nat.lt_succ_iff.mp (Finset.mem_range.mp hi)), pow_succ]
+  ring
+
 /-- At a prime, the twisted divisor sum has its two expected Euler-factor terms. -/
 theorem twistedDivisorSum_apply_prime (e : ℕ) (psi : DirichletCharacter R u)
     (phi : DirichletCharacter R v) {p : ℕ} (hp : p.Prime) :
@@ -156,36 +175,22 @@ theorem isHeckeEigensequence_twistedDivisorSum (e : ℕ) (psi : DirichletCharact
       (twistedDivisorSum e psi phi) where
   apply_one := twistedDivisorSum_one e psi phi
   apply_prime_mul_add p hp m := by
-    set σ := twistedDivisorSum e psi phi
-    set a := psi p
-    set b := phi p * (p : R) ^ e
-    have hσp : σ p = a + b := twistedDivisorSum_apply_prime e psi phi hp
-    have hpow (r : ℕ) : σ (p ^ r) = ∑ i ∈ Finset.range (r + 1), a ^ (r - i) * b ^ i := by
-      rw [twistedDivisorSum_apply_prime_pow e psi phi r hp]
-      refine Finset.sum_congr rfl fun i _ ↦ ?_
-      rw [mul_pow, ← pow_mul, mul_comm e i, mul_assoc]
-    have hsucc (r : ℕ) : σ (p ^ (r + 1)) = a * σ (p ^ r) + b ^ (r + 1) := by
-      rw [hpow, hpow, Finset.sum_range_succ, Nat.sub_self, pow_zero, one_mul, Finset.mul_sum]
-      congr 1
-      refine Finset.sum_congr rfl fun i hi ↦ ?_
-      rw [Nat.sub_add_comm (Nat.lt_succ_iff.mp (Finset.mem_range.mp hi)), pow_succ]
-      ring
-    change σ (p * m) + a * phi p * (p : R) ^ e * (if p ∣ m then σ (m / p) else 0) = σ p * σ m
-    rw [hσp, mul_assoc a, mul_ite, mul_zero]
+    rw [twistedDivisorSum_apply_prime e psi phi hp, mul_assoc (psi p), mul_ite, mul_zero]
     rcases eq_or_ne m 0 with rfl | hm
-    · simp [σ]
+    · simp
     obtain ⟨j, m', hpm', rfl⟩ := Nat.exists_eq_pow_mul_and_not_dvd hm p hp.ne_one
-    have hmul (i : ℕ) : σ (p ^ i * m') = σ (p ^ i) * σ m' :=
+    have hmul (i : ℕ) : twistedDivisorSum e psi phi (p ^ i * m') =
+        twistedDivisorSum e psi phi (p ^ i) * twistedDivisorSum e psi phi m' :=
       (isMultiplicative_twistedDivisorSum e psi phi).map_mul_of_coprime
         ((hp.coprime_iff_not_dvd.mpr hpm').pow_left i)
-    rw [← mul_assoc, ← pow_succ', hmul, hmul, hsucc]
+    rw [← mul_assoc, ← pow_succ', hmul, hmul, twistedDivisorSum_apply_prime_pow_succ e psi phi j hp]
     rcases j with _ | j
     · rw [ite_eq_right (by simpa using hpm'), pow_zero, twistedDivisorSum_one]
       ring
     · have hdiv : p ^ (j + 1) * m' / p = p ^ j * m' := by
         rw [pow_succ', mul_assoc, Nat.mul_div_cancel_left _ hp.pos]
       rw [ite_eq_left (Dvd.dvd.mul_right (dvd_pow_self p j.succ_ne_zero) m'), hdiv, hmul,
-        hsucc j]
+        twistedDivisorSum_apply_prime_pow_succ e psi phi j hp]
       ring
 
 /-- If `p` divides the level of the left character, only the right-character term remains in
