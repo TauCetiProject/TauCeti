@@ -201,10 +201,10 @@ theorem jumpNorm_add_le (f g : ℕ → Ω → E) (N : ℕ) {s : ℝ} (hs : 1 ≤
 
 /-- The jump terms of a.e. strongly measurable functions are a.e. measurable. -/
 theorem aemeasurable_jumpTerm [MeasurableSpace Ω] {μ : Measure Ω} {f : ℕ → Ω → E}
-    (hf : ∀ k, AEStronglyMeasurable (f k) μ) (i : ℕ) : AEMeasurable (jumpTerm f · i) μ := by
+    {i : ℕ} (hf : ∀ k ≤ i, AEStronglyMeasurable (f k) μ) : AEMeasurable (jumpTerm f · i) μ := by
   cases i with
-  | zero => exact (hf 0).eNorm
-  | succ j => exact ((hf (j + 1)).sub (hf j)).eNorm
+  | zero => exact (hf 0 le_rfl).eNorm
+  | succ j => exact ((hf (j + 1) le_rfl).sub (hf j (Nat.le_succ j))).eNorm
 
 /-- The jump norm of a.e. strongly measurable functions is a.e. measurable. -/
 theorem aemeasurable_jumpNorm [MeasurableSpace Ω] {μ : Measure Ω} {f : ℕ → Ω → E} {N : ℕ}

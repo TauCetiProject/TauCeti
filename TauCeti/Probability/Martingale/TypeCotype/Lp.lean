@@ -92,7 +92,7 @@ theorem eLpNorm_jumpNorm_coeFn_le [Fact (1 ≤ r)] (f : ℕ → Ω → Lp X r μ
     eLpNorm (jumpNorm (fun k ↦ ⇑(f k ω)) N s) r μ ≤ jumpNorm f N s ω := by
   rw [jumpNorm_coeFn_eq, jumpNorm_eq_sum_jumpTerm]
   refine (eLpNorm_rpow_sum_rpow_le _ (fun i _ ↦ aemeasurable_jumpTerm
-    (fun k ↦ Lp.aestronglyMeasurable _) i) hs hsr).trans_eq ?_
+    fun k _ ↦ Lp.aestronglyMeasurable _) hs hsr).trans_eq ?_
   simp_rw [eLpNorm_jumpTerm_coeFn]
 
 /-- **The jump norm above the diagonal, fibrewise.** For a sequence `f` in `Lʳ(T; X)` and an inner
@@ -105,7 +105,7 @@ theorem jumpNorm_le_eLpNorm_jumpNorm_coeFn [Fact (1 ≤ r)] (f : ℕ → Ω → 
     zero_lt_one.trans_le (ENNReal.one_le_ofReal.1 ((Fact.out : 1 ≤ r).trans hrs))
   rw [jumpNorm_coeFn_eq, jumpNorm_eq_sum_jumpTerm]
   refine le_of_eq_of_le ?_ (rpow_sum_eLpNorm_rpow_le _ (fun i _ ↦ aemeasurable_jumpTerm
-    (fun k ↦ Lp.aestronglyMeasurable _) i) hs hrs)
+    fun k _ ↦ Lp.aestronglyMeasurable _) hs hrs)
   simp_rw [eLpNorm_jumpTerm_coeFn]
 
 section Transfer
