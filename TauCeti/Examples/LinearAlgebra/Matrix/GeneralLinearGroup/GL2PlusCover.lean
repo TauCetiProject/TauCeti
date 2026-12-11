@@ -46,7 +46,8 @@ theorem phaseMap_ofComplex_neg_one :
     (GL2PlusCover.ofComplex (-1)).phaseMap = CircleDeg1Lift.translate (Multiplicative.ofAdd 1) :=
   CircleDeg1Lift.ext fun φ ↦ by simp [add_comm]
 
-/-- `(-1, φ ↦ φ + 1)` is an element of the cover, namely `ofComplex (-1)`. -/
+/-- `(-1, φ ↦ φ + 1)` is an element of the cover (`proj_ofComplex_neg_one`,
+`phaseMap_ofComplex_neg_one`). -/
 theorem exists_proj_eq_neg_one_phaseMap_eq_translate_one :
     ∃ g : GL2PlusCover,
       g.proj = -1 ∧ g.phaseMap = CircleDeg1Lift.translate (Multiplicative.ofAdd 1) :=

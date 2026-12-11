@@ -65,13 +65,14 @@ Writing a real-linear map `L : ℂ →ₗ[ℝ] ℂ` as `L z = a z + b conj z`
 (`LinearMap.eq_wirtingerPartsCLM`), its parts are `a = LinearMap.complexCoeff L = (L 1 - i L i) / 2`
 and `b = LinearMap.conjCoeff L = (L 1 + i L i) / 2`, the values at `1` of the complex-linear and
 complex-antilinear parts of `L` (`LinearMap.complexCoeff_eq_complexLinearPart`,
-`LinearMap.conjCoeff_eq_complexAntilinearPart`). If `det L > 0` then `|b| < |a|`
-(`LinearMap.norm_conjCoeff_lt_norm_complexCoeff`), so `a ≠ 0` and the Beltrami coefficient
-`μ = LinearMap.beltramiCoeff L = b / a` lies in the open unit disc `𝔻`. Then `L` is
-`z ↦ a (z + μ conj z)` (`LinearMap.mul_complexCoeff_mul_wirtingerPartsCLM_beltramiCoeff`), and the
-coefficients of `z ↦ a (z + μ conj z)` are `a` and `μ`
-(`LinearMap.complexCoeff_mul_mul_wirtingerPartsCLM`,
-`LinearMap.beltramiCoeff_mul_mul_wirtingerPartsCLM`). Conversely, for `a ≠ 0` and `μ ∈ 𝔻`
+`LinearMap.conjCoeff_eq_complexAntilinearPart`). The map `z ↦ a z + b conj z` has positive
+determinant exactly when `|b| < |a|` (`TauCeti.det_wirtingerPartsCLM_pos_iff`). So if `det L > 0`
+then `|b| < |a|` (`LinearMap.norm_conjCoeff_lt_norm_complexCoeff`), `a ≠ 0`, and the Beltrami
+coefficient `μ = LinearMap.beltramiCoeff L = b / a` lies in the open unit disc
+`Metric.ball (0 : ℂ) 1`. Then `L` is `z ↦ a (z + μ conj z)`
+(`LinearMap.mul_complexCoeff_mul_wirtingerPartsCLM_beltramiCoeff`), and the coefficients of
+`z ↦ a (z + μ conj z)` are `a` and `μ` (`LinearMap.complexCoeff_mul_mul_wirtingerPartsCLM_one`,
+`LinearMap.beltramiCoeff_mul_mul_wirtingerPartsCLM_one`). Conversely, for `a ≠ 0` and `‖μ‖ < 1`
 the map `z ↦ a (z + μ conj z)` has positive determinant (`TauCeti.det_wirtingerPartsCLM_one_pos`,
 `TauCeti.det_mul_mul_wirtingerPartsCLM_one_pos`).
 
@@ -349,6 +350,25 @@ theorem norm_wirtingerPartsCLM_sq_le_mul_det {k : ℝ} (hk : k < 1) {a b : ℂ}
   rw [Orientation.orientedJacobian_self, LinearMap.toContinuousLinearMap_coe] at h'
   exact h'
 
+/-! ### Maps `z ↦ a (z + μ conj z)` of positive determinant -/
+
+/-- `z ↦ a z + b conj z` has positive determinant exactly when `‖b‖ < ‖a‖`. -/
+theorem det_wirtingerPartsCLM_pos_iff {a b : ℂ} :
+    0 < (wirtingerPartsCLM a b : ℂ →ₗ[ℝ] ℂ).det ↔ ‖b‖ < ‖a‖ := by
+  rw [det_wirtingerPartsCLM, sub_pos,
+    pow_lt_pow_iff_left₀ (norm_nonneg _) (norm_nonneg _) two_ne_zero]
+
+/-- `z ↦ z + μ conj z` has positive determinant for `‖μ‖ < 1`. -/
+theorem det_wirtingerPartsCLM_one_pos {μ : ℂ} (hμ : ‖μ‖ < 1) :
+    0 < (wirtingerPartsCLM 1 μ : ℂ →ₗ[ℝ] ℂ).det :=
+  det_wirtingerPartsCLM_pos_iff.2 (by rwa [norm_one])
+
+/-- `z ↦ a (z + μ conj z)` has positive determinant for `a ≠ 0` and `‖μ‖ < 1`. -/
+theorem det_mul_mul_wirtingerPartsCLM_one_pos {a μ : ℂ} (ha : a ≠ 0) (hμ : ‖μ‖ < 1) :
+    0 < (LinearMap.mul ℝ ℂ a * wirtingerPartsCLM 1 μ : ℂ →ₗ[ℝ] ℂ).det := by
+  rw [← Algebra.coe_lmul_eq_mul, map_mul, ← Algebra.norm_apply, Algebra.norm_complex_apply]
+  exact mul_pos (normSq_pos.2 ha) (det_wirtingerPartsCLM_one_pos hμ)
+
 /-! ### Checks -/
 
 /-- Check: `z ↦ z + conj z / 2` has `‖A‖ = 3/2`, `ℓ(A) = 1/2`, `J(A) = 3/4` and
@@ -395,20 +415,6 @@ example :
       (by rw [h, norm_zero]; norm_num), h, norm_zero]
     norm_num
 
-/-! ### The coefficients `a` and `b / a` of `z ↦ a z + b conj z` -/
-
-/-- `z ↦ z + μ conj z` has positive determinant for `‖μ‖ < 1`. -/
-theorem det_wirtingerPartsCLM_one_pos {μ : ℂ} (hμ : ‖μ‖ < 1) :
-    0 < (wirtingerPartsCLM 1 μ : ℂ →ₗ[ℝ] ℂ).det := by
-  rw [det_wirtingerPartsCLM, norm_one, one_pow, sub_pos]
-  exact pow_lt_one₀ (norm_nonneg _) hμ two_ne_zero
-
-/-- `z ↦ a (z + μ conj z)` has positive determinant for `a ≠ 0` and `‖μ‖ < 1`. -/
-theorem det_mul_mul_wirtingerPartsCLM_one_pos {a μ : ℂ} (ha : a ≠ 0) (hμ : ‖μ‖ < 1) :
-    0 < (LinearMap.mul ℝ ℂ a * wirtingerPartsCLM 1 μ : ℂ →ₗ[ℝ] ℂ).det := by
-  rw [← Algebra.coe_lmul_eq_mul, map_mul, ← Algebra.norm_apply, Algebra.norm_complex_apply]
-  exact mul_pos (normSq_pos.2 ha) (det_wirtingerPartsCLM_one_pos hμ)
-
 /-- Check: `K = 2` corresponds to `k = 1/3`, and `z ↦ z + conj z / 3` has
 `q_O = (4/3) / (2/3) = 2`. -/
 example :
@@ -426,6 +432,8 @@ end TauCeti
 namespace LinearMap
 
 open TauCeti
+
+/-! ### The coefficients `a` and `b / a` of `z ↦ a z + b conj z` -/
 
 /-- The coefficient `a` of `L z = a z + b conj z`: the complex-linear part of `L`, evaluated at
 `1`. -/
@@ -485,9 +493,8 @@ theorem conjCoeff_wirtingerPartsCLM (a b : ℂ) :
 /-- If `L z = a z + b conj z` has positive determinant, then `|b| < |a|`: the determinant is
 `|a|² - |b|²`. -/
 theorem norm_conjCoeff_lt_norm_complexCoeff {L : ℂ →ₗ[ℝ] ℂ} (hL : 0 < L.det) :
-    ‖L.conjCoeff‖ < ‖L.complexCoeff‖ := by
-  rw [eq_wirtingerPartsCLM L, det_wirtingerPartsCLM] at hL
-  exact lt_of_pow_lt_pow_left₀ 2 (norm_nonneg _) (sub_pos.1 hL)
+    ‖L.conjCoeff‖ < ‖L.complexCoeff‖ :=
+  det_wirtingerPartsCLM_pos_iff.1 (by rwa [← L.eq_wirtingerPartsCLM])
 
 theorem complexCoeff_ne_zero {L : ℂ →ₗ[ℝ] ℂ} (hL : 0 < L.det) : L.complexCoeff ≠ 0 :=
   norm_pos_iff.1 ((norm_nonneg _).trans_lt (norm_conjCoeff_lt_norm_complexCoeff hL))
@@ -528,13 +535,13 @@ theorem mul_complexCoeff_mul_wirtingerPartsCLM_beltramiCoeff {L : ℂ →ₗ[ℝ
 
 /-- The complex coefficient of `z ↦ a (z + μ conj z)` is `a`. -/
 @[simp]
-theorem complexCoeff_mul_mul_wirtingerPartsCLM (a μ : ℂ) :
+theorem complexCoeff_mul_mul_wirtingerPartsCLM_one (a μ : ℂ) :
     (mul ℝ ℂ a * wirtingerPartsCLM 1 μ).complexCoeff = a := by
   rw [mul_mul_wirtingerPartsCLM_one, complexCoeff_wirtingerPartsCLM]
 
 /-- The Beltrami coefficient of `z ↦ a (z + μ conj z)` is `μ`. -/
 @[simp]
-theorem coe_beltramiCoeff_mul_mul_wirtingerPartsCLM {a μ : ℂ}
+theorem coe_beltramiCoeff_mul_mul_wirtingerPartsCLM_one {a μ : ℂ}
     (h : 0 < (mul ℝ ℂ a * wirtingerPartsCLM 1 μ).det) :
     ((mul ℝ ℂ a * wirtingerPartsCLM 1 μ).beltramiCoeff h : ℂ) = μ := by
   have ha : a ≠ 0 := by simpa using complexCoeff_ne_zero h
@@ -543,9 +550,9 @@ theorem coe_beltramiCoeff_mul_mul_wirtingerPartsCLM {a μ : ℂ}
 
 /-- The Beltrami coefficient of `z ↦ a (z + μ conj z)` is `μ`, as a point of the disc. -/
 @[simp]
-theorem beltramiCoeff_mul_mul_wirtingerPartsCLM {a : ℂ} (μ : Metric.ball (0 : ℂ) 1)
+theorem beltramiCoeff_mul_mul_wirtingerPartsCLM_one {a : ℂ} (μ : Metric.ball (0 : ℂ) 1)
     (h : 0 < (mul ℝ ℂ a * wirtingerPartsCLM 1 (μ : ℂ)).det) :
     (mul ℝ ℂ a * wirtingerPartsCLM 1 (μ : ℂ)).beltramiCoeff h = μ :=
-  Subtype.ext (coe_beltramiCoeff_mul_mul_wirtingerPartsCLM h)
+  Subtype.ext (coe_beltramiCoeff_mul_mul_wirtingerPartsCLM_one h)
 
 end LinearMap

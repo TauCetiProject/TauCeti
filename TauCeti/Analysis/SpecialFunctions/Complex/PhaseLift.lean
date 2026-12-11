@@ -10,7 +10,6 @@ public import Mathlib.Dynamics.Circle.RotationNumber.TranslationNumber
 public import TauCeti.Analysis.Complex.Wirtinger.Basic
 import TauCeti.Analysis.Complex.Wirtinger.LinearDistortion
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
-import TauCeti.Dynamics.Circle.RotationNumber.Displacement
 
 /-!
 # Phase lifts of real-linear maps of the plane
@@ -50,9 +49,7 @@ integers. Multiplication by `exp (-iπλ)` has the phase lift `φ ↦ φ - Re λ
   `φ ↦ φ - Re λ`.
 * `TauCeti.isPhaseLift_beltramiLift`: for `‖μ‖ < 1`, the map `z ↦ z + μ conj z` has the phase lift
   `φ ↦ φ + arg (1 + μ exp (-2πiφ)) / π`.
-* `TauCeti.exists_isPhaseLift`: every real-linear map of positive determinant has a phase lift,
-  through its coefficients `a` and `μ = b / a` (`LinearMap.complexCoeff`,
-  `LinearMap.beltramiCoeff`).
+* `TauCeti.exists_isPhaseLift`: every real-linear map of positive determinant has a phase lift.
 
 ## References
 

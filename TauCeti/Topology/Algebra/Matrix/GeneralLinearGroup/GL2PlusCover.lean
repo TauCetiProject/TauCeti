@@ -18,9 +18,11 @@ import TauCeti.Topology.Covering.Prod
 
 `GL2PlusCover` carries the topology induced from `GL⁺(2, ℝ) × C(ℝ, ℝ)`, where `C(ℝ, ℝ)` has the
 compact-open topology. The map `(λ, μ) ↦ ofComplex λ * beltrami μ` is a homeomorphism onto it from
-`ℂ × 𝔻`, with `𝔻` the open unit disc, and `GL⁺(2, ℝ)` is homeomorphic to `ℂ^× × 𝔻` through the
-coefficients of `T z = a (z + μ conj z)`. Read through these two homeomorphisms, the projection
-`(T, f) ↦ T` is `(λ, μ) ↦ (exp (-iπλ), μ)`, a covering map. So `GL2PlusCover` is a contractible
+`ℂ × 𝔻`, where `𝔻` stands for the open unit disc `Metric.ball (0 : ℂ) 1` (not Mathlib's
+`Complex.UnitDisc`). `GL⁺(2, ℝ)` is homeomorphic to `ℂ^× × 𝔻`, where `ℂ^×` stands for the
+subtype `{z : ℂ // z ≠ 0}`, through the coefficients of `T z = a (z + μ conj z)`. Read through
+these two homeomorphisms, the projection `(T, f) ↦ T` is `(λ, μ) ↦ (exp (-iπλ), μ)`, a covering
+map. So `GL2PlusCover` is a contractible
 topological group covering `GL⁺(2, ℝ)`, and it is continuously isomorphic, over `GL⁺(2, ℝ)`, to the
 universal covering group `TauCeti.UniversalCover (1 : GL⁺(2, ℝ))`.
 
@@ -107,7 +109,7 @@ theorem continuous_beltramiCoeff_toComplexEnd :
     fun T ↦ LinearMap.complexCoeff_ne_zero (det_toComplexEnd_pos T)
 
 /-- `GL⁺(2, ℝ)` through the coefficients `(a, μ)` of `T z = a (z + μ conj z)`: a homeomorphism
-onto `ℂ^× × 𝔻`. -/
+onto the pairs of a nonzero `a` and a `μ` in the open unit disc. -/
 def coeffHomeomorph : GLPos (Fin 2) ℝ ≃ₜ {z : ℂ // z ≠ 0} × Metric.ball (0 : ℂ) 1 where
   toFun T := (⟨LinearMap.complexCoeff (toComplexEnd T),
       LinearMap.complexCoeff_ne_zero (det_toComplexEnd_pos T)⟩,
@@ -159,6 +161,7 @@ theorem toProd_def (g : GL2PlusCover) :
   (rfl)
 
 theorem toProd_injective : Function.Injective toProd := fun _ _ e ↦
+  -- `toProd g` is the pair `(g.proj, g.phaseMap)`, by definition.
   GL2PlusCover.ext (congrArg Prod.fst e)
     (CircleDeg1Lift.ext fun φ ↦ DFunLike.congr_fun (congrArg Prod.snd e) φ)
 
@@ -172,6 +175,7 @@ theorem isEmbedding_toProd : IsEmbedding toProd :=
 
 /-- The projection `(T, f) ↦ T` is continuous. -/
 theorem continuous_proj : Continuous proj :=
+  -- `toProd g` is the pair `(g.proj, g.phaseMap)`, by definition.
   continuous_fst.comp isEmbedding_toProd.continuous
 
 /-- The phase map depends continuously on the element and the phase together. -/
@@ -202,7 +206,7 @@ theorem proj_ofComplex_mul_beltrami (l : ℂ) (μ : Metric.ball (0 : ℂ) 1) :
     Matrix.GLPos.toComplexEnd_ofComplexEnd]
 
 /-- **Coordinates on the cover.** `(λ, μ) ↦ ofComplex λ * beltrami μ` is a homeomorphism from
-`ℂ × 𝔻` onto the cover. -/
+`ℂ` times the open unit disc onto the cover. -/
 def coordHomeomorph : ℂ × Metric.ball (0 : ℂ) 1 ≃ₜ GL2PlusCover where
   toEquiv := coordEquiv
   continuous_toFun := by
@@ -238,10 +242,12 @@ def coordHomeomorph : ℂ × Metric.ball (0 : ℂ) 1 ≃ₜ GL2PlusCover where
 @[simp]
 theorem coordHomeomorph_apply (p : ℂ × Metric.ball (0 : ℂ) 1) :
     coordHomeomorph p = ofComplex p.1 * beltrami p.2 :=
+  -- `coordHomeomorph` has the underlying equivalence `coordEquiv`, by definition.
   coordEquiv_apply p
 
 @[simp]
 theorem coordHomeomorph_symm_apply (g : GL2PlusCover) : coordHomeomorph.symm g = coords g :=
+  -- `coordHomeomorph` has the underlying equivalence `coordEquiv`, by definition.
   coordEquiv_symm_apply g
 
 /-- The embedding of `ℂ` is continuous. -/
@@ -252,13 +258,15 @@ theorem continuous_ofComplex : Continuous ofComplex := by
 
 /-! ### Topological properties -/
 
-/-- The cover is locally equiconnected: it embeds openly in `ℂ × ℂ`, as `ℂ × 𝔻`. -/
+/-- The cover is locally equiconnected: it embeds openly in `ℂ × ℂ`, as `ℂ` times the open unit
+disc. -/
 instance instLocallyEquiconnectedSpace : LocallyEquiconnectedSpace GL2PlusCover :=
   ((IsOpenEmbedding.id.prodMap
     (Metric.isOpen_ball (x := (0 : ℂ)) (ε := 1)).isOpenEmbedding_subtypeVal).comp
       coordHomeomorph.symm.isOpenEmbedding).locallyEquiconnectedSpace
 
-/-- The cover is contractible: it is homeomorphic to `ℂ × 𝔻`, a product of convex sets. -/
+/-- The cover is contractible: it is homeomorphic to `ℂ` times the open unit disc, a product of
+convex sets. -/
 instance instContractibleSpace : ContractibleSpace GL2PlusCover :=
   haveI : ContractibleSpace (Metric.ball (0 : ℂ) 1) :=
     (convex_ball (0 : ℂ) 1).contractibleSpace ⟨0, Metric.mem_ball_self one_pos⟩
