@@ -411,25 +411,6 @@ private theorem exists_forall_one_le_translate_scale_mul_sqrt_cylindricalWeight 
   have hs := (positiveEndBandChart inf).scale_pos ζ
   nlinarith [Real.two_le_pi]
 
-/-- The output end chart recentred at `c` leaves every compact set of the plane. -/
-private theorem exists_forall_le_fst_translate_positiveEndBandChart_chart_notMem (c : ℝ)
-    {K : Set (ℝ × ℝ)} (hK : IsCompact K) :
-    ∃ N, ∀ ζ : ℝ × ℝ, N ≤ ζ.1 → ((positiveEndBandChart inf).translate (c, 0)).chart ζ ∉ K := by
-  obtain ⟨r, hr⟩ := hK.exists_bound_of_continuousOn
-    (Complex.equivRealProdCLM.symm.continuous.continuousOn (s := K))
-  set k := ‖Complex.equivRealProdCLM.symm ((c, 0) : ℝ × ℝ)‖
-  refine ⟨max (r + k + 1) 0, fun ζ hs hK ↦ ?_⟩
-  have h := hr _ hK
-  rw [ConformalBandChart.translate_chart, positiveEndBandChart_chart, map_add] at h
-  -- `‖φ'_∞(ζ)‖` is at least `r + k + 1` for `ζ.1 ≥ max (r + k + 1) 0`.
-  have hR := le_norm_equivRealProdCLM_symm_positiveEndChart_inf (R := r + k + 1) hs
-  have htri := norm_sub_le
-    (Complex.equivRealProdCLM.symm (positiveEndChart inf ζ) +
-      Complex.equivRealProdCLM.symm ((c, 0) : ℝ × ℝ))
-    (Complex.equivRealProdCLM.symm ((c, 0) : ℝ × ℝ))
-  rw [add_sub_cancel_right] at htri
-  linarith
-
 end Floer
 
 namespace SymplecticForm
@@ -481,13 +462,12 @@ private theorem exists_transferH1_translate_positiveEndBandChart_inf {c : ℝ} (
       exact fderiv_endCutoff_positiveEndChart_eq_zero inf (Or.inr (by linarith))
   have hψT (ξ : ℝ × ℝ → V) (hξ : ContDiff ℝ 2 ξ) (hξp : ∀ s t, ξ (s, t + 1) = ξ (s, t))
       (z : ℝ × ℝ) (hz : z ≠ Φc.center) : ContDiffAt ℝ 2 (ξ ∘ Φc.bandCoord) z := by
-    have hz' : Complex.equivRealProdCLM.symm (z - (c, 0)) ≠ inf.endCenter :=
-      ne_positiveEndBandChart_center_iff.1 fun h ↦ hz (by
-        rw [hΦc, ConformalBandChart.translate_center, ← h, sub_add_cancel])
-    refine ((contDiffAt_comp_endBandCoord inf hξ hξp hz').comp z
-      (contDiffAt_id.sub contDiffAt_const)).congr_of_eventuallyEq (.of_forall fun y ↦ ?_)
+    rw [hΦc, ConformalBandChart.translate_center, positiveEndBandChart_center, endCenter_inf,
+      map_zero, zero_add] at hz
+    refine (contDiffAt_comp_endBandCoord_inf_sub hξ hξp hz).congr_of_eventuallyEq
+      (.of_forall fun y ↦ ?_)
     simp only [hΦc, comp_apply, ConformalBandChart.translate_bandCoord,
-      positiveEndBandChart_bandCoord, id_eq]
+      positiveEndBandChart_bandCoord]
   exact ⟨_, τ, Φc.transferH1 hψT hβ hβS hβN, Φc.coe_transferH1 hψT hβ hβS hβN, hβN, hτ, hβ1⟩
 
 /-- **Comparing a map with its reading through `ψ`.** Let `z' = z - (c, 0)` be a point near which
@@ -1192,7 +1172,9 @@ theorem eventually_isFredholm_and_index_floerConformalSobolevOperator_preglueAff
     exact (contDiff_positiveEndBandChart_chart inf).add contDiff_const
   obtain ⟨δ, hδ, R₀, hglue⟩ := Φc.exists_forall_ge_isFredholm_and_index_jetOperator_endGluing_eq
     (Tr := Tr) (a := max 3 a) measurable_cylindricalWeight hφ
-    (fun _ _ hK ↦ exists_forall_le_fst_translate_positiveEndBandChart_chart_notMem c hK) hTr hβN
+    (fun _ _ hK ↦ by
+      simpa only [Φc, ConformalBandChart.translate_chart, positiveEndBandChart_chart] using
+        exists_forall_le_fst_positiveEndChart_inf_add_notMem (c, 0) hK) hTr hβN
     hτ (fun ζ hζ ↦ hβ1 ζ (le_of_max_le_left hζ)) (fun ζ hζ ↦ hρ ζ (le_of_max_le_right hζ)) hM
     hN hMGc hNG hDu hDv' B
   filter_upwards [hglued δ hδ, eventually_ge_atTop R₀] with R ⟨hM', hMB, hcore, hend⟩ hR

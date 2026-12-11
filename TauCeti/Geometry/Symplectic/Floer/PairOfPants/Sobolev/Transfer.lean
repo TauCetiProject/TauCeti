@@ -35,7 +35,8 @@ sides.
   and its derivative at `ζ` is a rotation followed by multiplication by the **conformal scale**
   `r(ζ) = 2π |φ'_q(ζ) - c_q|` (`TauCeti.Floer.positiveEndChartScale`), whose square is the
   Jacobian. The band coordinates read smooth sections of the cylinder as smooth maps away from
-  `c_q` (`TauCeti.Floer.contDiffAt_comp_endBandCoord`).
+  `c_q` (`TauCeti.Floer.contDiffAt_comp_endBandCoord`), and those of the output end moved by `v`
+  away from `v` (`TauCeti.Floer.contDiffAt_comp_endBandCoord_inf_sub`).
 * **Transfer of `W^{1,2}`.** If `|β|`, `|w - c_q| √ρ |β|` and `|w - c_q| ‖dβ‖` are bounded, the jet
   coefficient of the transfer with the cutoff `β` is bounded
   (`TauCeti.Floer.norm_transferCoeff_positiveEndBandChart_le_of_bound`), hence essentially bounded
@@ -189,6 +190,19 @@ theorem contDiffAt_comp_endBandCoord {E : Type*} [NormedAddCommGroup E] [NormedS
     ContDiffAt ℝ n (F ∘ endBandCoord q) z :=
   (contDiffAt_comp_positiveEndCoord q hF (periodic_zero_prodMk_iff.2 hFp) hz).congr_of_eventuallyEq
     (.of_forall fun y ↦ (apply_positiveEndCoord_eq_apply_endBandCoord hFp q y).symm)
+
+/-- **Sections of the cylinder in the band coordinates of the output end moved by `v`.** A `Cⁿ` map
+of period one in the angular coordinate, read in the band coordinates `w ↦ ψ_∞(w - v)` of the
+output end moved by `v`, is `Cⁿ` at every point other than `v`. -/
+theorem contDiffAt_comp_endBandCoord_inf_sub {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {n : WithTop ℕ∞} {F : ℝ × ℝ → E} (hF : ContDiff ℝ n F)
+    (hFp : ∀ s t, F (s, t + 1) = F (s, t)) {v z : ℝ × ℝ} (hz : z ≠ v) :
+    ContDiffAt ℝ n (fun z ↦ F (endBandCoord inf (z - v))) z := by
+  have hz' : Complex.equivRealProdCLM.symm (z - v) ≠ inf.endCenter := by
+    rwa [endCenter_inf, ne_eq, map_eq_zero_iff _ Complex.equivRealProdCLM.symm.injective,
+      sub_eq_zero]
+  exact (contDiffAt_comp_endBandCoord inf hF hFp hz').comp (g := F ∘ endBandCoord inf) z
+    (contDiffAt_id.sub contDiffAt_const)
 
 /-- The part of `S` beyond the height `R` of the end `q`, the points whose longitudinal coordinate
 in the positive end coordinates of `q` is at least `R`, is measurable. -/

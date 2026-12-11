@@ -111,41 +111,39 @@ open StripSobolev
 `φ'_∞` of the pair of pants, moved by `(c, 0)`, as a conformal band chart of the capped surface
 `ℂ ∖ {1}`. Its center is the point `(c, 0)`. -/
 def cappedOutputBandChart (c : ℝ) : ConformalBandChart cappedDomain :=
-  ConformalBandChart.translate
-    { positiveEndBandChart inf with
-      ae_mem := ae_mem_thricePuncturedSphereReal.mono fun _ hz ↦
-        thricePuncturedSphereReal_subset_cappedDomain hz } (c, 0)
+  { (positiveEndBandChart inf).translate (c, 0) with
+    ae_mem := ae_mem_thricePuncturedSphereReal.mono fun _ hz ↦
+      thricePuncturedSphereReal_subset_cappedDomain hz }
 
 variable {c : ℝ}
+
+/-! The structure update of `cappedOutputBandChart` keeps every field but `ae_mem` of the
+translated chart, so unfolding it reduces each field to that of the translated chart. -/
 
 @[simp]
 theorem cappedOutputBandChart_chart (c : ℝ) :
     (cappedOutputBandChart c).chart = fun ζ ↦ positiveEndChart inf ζ + (c, 0) := by
   ext1 ζ
-  rw [cappedOutputBandChart, ConformalBandChart.translate_chart]
-  exact congrArg (· + (c, 0)) (congrFun (positiveEndBandChart_chart inf) ζ)
+  dsimp only [cappedOutputBandChart]
+  rw [ConformalBandChart.translate_chart, positiveEndBandChart_chart]
 
 @[simp]
 theorem cappedOutputBandChart_scale (c : ℝ) :
     (cappedOutputBandChart c).scale = positiveEndChartScale inf := by
-  rw [cappedOutputBandChart, ConformalBandChart.translate_scale]
-  exact positiveEndBandChart_scale inf
+  dsimp only [cappedOutputBandChart]
+  rw [ConformalBandChart.translate_scale, positiveEndBandChart_scale]
 
 @[simp]
 theorem cappedOutputBandChart_bandCoord (c : ℝ) (z : ℝ × ℝ) :
     (cappedOutputBandChart c).bandCoord z = endBandCoord inf (z - (c, 0)) := by
-  rw [cappedOutputBandChart, ConformalBandChart.translate_bandCoord]
-  exact congrFun (positiveEndBandChart_bandCoord inf) (z - (c, 0))
+  dsimp only [cappedOutputBandChart]
+  rw [ConformalBandChart.translate_bandCoord, positiveEndBandChart_bandCoord]
 
 @[simp]
 theorem cappedOutputBandChart_center (c : ℝ) : (cappedOutputBandChart c).center = (c, 0) := by
-  -- The center is inherited from `positiveEndBandChart inf`, moved by `(c, 0)`.
-  rw [cappedOutputBandChart, ConformalBandChart.translate_center,
-    show ({ positiveEndBandChart inf with
-        ae_mem := ae_mem_thricePuncturedSphereReal.mono fun _ hz ↦
-          thricePuncturedSphereReal_subset_cappedDomain hz } :
-          ConformalBandChart cappedDomain).center = (positiveEndBandChart inf).center from rfl,
-    positiveEndBandChart_center, endCenter_inf, map_zero, zero_add]
+  dsimp only [cappedOutputBandChart]
+  rw [ConformalBandChart.translate_center, positiveEndBandChart_center, endCenter_inf, map_zero,
+    zero_add]
 
 /-- The band coordinates of the recentred output end read `C²` sections of the cylinder of period
 one in the angular coordinate as maps that are `C²` away from the center `(c, 0)`. -/
@@ -153,13 +151,10 @@ theorem contDiffAt_comp_cappedOutputBandChart_bandCoord {V : Type*} [NormedAddCo
     [NormedSpace ℝ V] (ξ : ℝ × ℝ → V) (hξ : ContDiff ℝ 2 ξ) (hξp : ∀ s t, ξ (s, t + 1) = ξ (s, t))
     (z : ℝ × ℝ) (hz : z ≠ (cappedOutputBandChart c).center) :
     ContDiffAt ℝ 2 (ξ ∘ (cappedOutputBandChart c).bandCoord) z := by
-  have hz' : Complex.equivRealProdCLM.symm (z - (c, 0)) ≠ inf.endCenter :=
-    ne_positiveEndBandChart_center_iff.1 fun h ↦ hz (by
-      rw [cappedOutputBandChart_center, ← sub_eq_zero, h, positiveEndBandChart_center,
-        endCenter_inf, map_zero])
-  refine ((contDiffAt_comp_endBandCoord inf hξ hξp hz').comp z
-    (contDiffAt_id.sub contDiffAt_const)).congr_of_eventuallyEq (.of_forall fun y ↦ ?_)
-  simp only [comp_apply, cappedOutputBandChart_bandCoord, id_eq]
+  rw [cappedOutputBandChart_center] at hz
+  refine (contDiffAt_comp_endBandCoord_inf_sub hξ hξp hz).congr_of_eventuallyEq
+    (.of_forall fun y ↦ ?_)
+  simp only [comp_apply, cappedOutputBandChart_bandCoord]
 
 /-- Beyond the height `0` of the output end recentred at `c ∈ [0, 1]`, the conformal scale
 `r = 2π |w - c|` of its chart and the cylindrical weight `ρ` of the capped surface satisfy
@@ -194,15 +189,8 @@ theorem cappedOutputBandChart_scale_mul_sqrt_le (hc₀ : 0 ≤ c) (hc₁ : c ≤
 theorem exists_forall_le_fst_cappedOutputBandChart_chart_notMem (c : ℝ) {K : Set (ℝ × ℝ)}
     (hK : IsCompact K) :
     ∃ N, ∀ ζ : ℝ × ℝ, N ≤ ζ.1 → (cappedOutputBandChart c).chart ζ ∉ K := by
-  obtain ⟨r, hr⟩ := hK.exists_bound_of_continuousOn
-    (Complex.equivRealProdCLM.symm.continuous.continuousOn (s := K))
-  refine ⟨max (r + |c| + 1) 0, fun ζ hs hζK ↦ ?_⟩
-  have h := hr _ hζK
-  rw [cappedOutputBandChart_chart, TauCeti.Complex.equivRealProdCLM_symm_add_prodMk_zero] at h
-  have hR := le_norm_equivRealProdCLM_symm_positiveEndChart_inf (R := r + |c| + 1) hs
-  have htri := norm_sub_norm_le (Complex.equivRealProdCLM.symm (positiveEndChart inf ζ)) (-(c : ℂ))
-  rw [sub_neg_eq_add, norm_neg, Complex.norm_real, Real.norm_eq_abs] at htri
-  linarith
+  simpa only [cappedOutputBandChart_chart] using
+    exists_forall_le_fst_positiveEndChart_inf_add_notMem (c, 0) hK
 
 /-! ### The transfer with the end cutoff -/
 
