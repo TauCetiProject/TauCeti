@@ -21,10 +21,9 @@ junk value `softCoupling (-1) = 0` makes it the zero matrix. It is not a transfe
 sense of the map `(ψ (n + 1), ψ n) ↦ (ψ (n + 2), ψ (n + 1))` of a one-dimensional recursion,
 which is invertible; for `v ≠ 0` and at least two indices this matrix is singular.
 
-Both definitions are the ones fixed in the Conventions of the `TightBindingAlphaModel` roadmap
-(Layer 3, Soft-coupling attenuation and dark-ring transfer matrix), where they are framework
-definitions with no external source; the statements here are the sanity checks 3.1 and 3.2 of
-that layer.
+Both are framework definitions with no external source. Positive semidefiniteness is the statement
+that a single rank-one summand `c • vecMulVec v v` with `c ≥ 0` is a nonnegative quadratic form, the
+shape of each term of the edge decomposition `L = ∑ (e_i - e_j)(e_i - e_j)ᵀ` of GraphSpectra 1.1.
 
 ## Main results
 
@@ -34,8 +33,8 @@ that layer.
   for `0 ≤ κ`.
 
 The namespace is `goldenRatio` because the scale of the discrete lattice is
-`SimpleGraph.largestEigenvalue_pathGraph_four`, `(pathGraph 4).largestEigenvalue = Real.goldenRatio`,
-already on main (Bors #54850).
+`SimpleGraph.largestEigenvalue_pathGraph_four`: `(pathGraph 4).largestEigenvalue` is
+`Real.goldenRatio`, already on main (Bors #54850).
 -/
 
 public section
