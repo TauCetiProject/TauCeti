@@ -6,15 +6,18 @@ Authors: Codex
 module
 
 public import Mathlib.RepresentationTheory.Basic
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.FiniteQuotient
-import Mathlib.RingTheory.Finiteness.Cardinality
+public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.FiniteQuotient
+import Mathlib.Data.FunLike.Fintype
 
 /-!
 # General linear group representations on finite modules
 
-A representation of `GL n F` on a finitely generated module over a finite semiring is
+A representation of `GL n F` on a finite module over any semiring is
 trivial on `SL n F` if `F` has characteristic zero. In positive rank it factors uniquely
 through a representation of `Fˣ` along the determinant. Continuity is not required.
+For a finitely generated module over a finite semiring, `Module.finite_of_finite` supplies
+the finiteness hypothesis.
 
 In particular this applies to every finite-dimensional representation over a finite field,
 such as the finite-dimensional subrepresentations of mod-p tower cohomology. It reduces
@@ -32,17 +35,16 @@ public section
 namespace Representation
 
 variable {F ι R V : Type*} [Field F] [CharZero F] [Fintype ι] [DecidableEq ι]
-  [Semiring R] [Finite R] [AddCommMonoid V] [Module R V] [Module.Finite R V]
+  [Semiring R] [AddCommMonoid V] [Module R V] [Finite V]
 
 /-- In positive rank, a representation of a general linear group over a characteristic-zero
-field on a finitely generated module over a finite semiring factors uniquely through the
+field on a finite module over any semiring factors uniquely through the
 determinant. In particular this applies to finite-dimensional representations over finite
 fields. -/
-theorem existsUnique_comp_det_of_moduleFinite [Nonempty ι]
+theorem existsUnique_comp_det_of_finite [Nonempty ι]
     (ρ : Representation R (Matrix.GeneralLinearGroup ι F) V) :
     ∃! χ : Representation R Fˣ V, χ.comp Matrix.GeneralLinearGroup.det = ρ := by
-  have : Finite V := Module.finite_of_finite R
-  have : Finite (V →ₗ[R] V) := Finite.of_injective _ DFunLike.coe_injective
+  have : Finite (V →ₗ[R] V) := FunLike.finite _
   exact MonoidHom.existsUnique_comp_det_of_finite ρ
 
 end Representation

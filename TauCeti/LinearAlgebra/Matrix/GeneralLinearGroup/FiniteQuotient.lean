@@ -6,19 +6,20 @@ Authors: Codex
 module
 
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
-public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.FiniteQuotient
+import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.FiniteQuotient
 import TauCeti.Algebra.Group.Hom.Lift
 
 /-!
 # Finite quotients of general linear groups factor through the determinant
 
 Over a characteristic-zero field, every homomorphism from `GL n F` to a finite group
-annihilates the determinant kernel. The same holds for maps to a finite monoid. In positive
-rank it therefore factors uniquely through `det : GL n F →* Fˣ`. The target need not be
-commutative: commutativity of the image is a consequence of the factorisation.
+annihilates the determinant kernel. The same holds for maps to a monoid with finitely many
+units. In positive rank it therefore factors uniquely through `det : GL n F →* Fˣ`. The target
+need not be commutative: commutativity of the image is a consequence of the factorisation.
 
-For finite coefficient representations this reduces the action to the abelian group `Fˣ`,
-the first step in finding a character subrepresentation after extending coefficients.
+For finite-dimensional representations over finite fields this reduces the action to the
+abelian group `Fˣ`, the first step in finding a character subrepresentation after extending
+coefficients.
 
 ## References
 
@@ -33,18 +34,18 @@ namespace MonoidHom
 open Matrix Matrix.GeneralLinearGroup
 
 variable {F ι H : Type*} [Field F] [CharZero F] [Fintype ι] [DecidableEq ι]
-  [Monoid H] [Finite H]
+  [Monoid H] [Finite Hˣ]
 
-/-- A homomorphism from `GL n F` to a finite monoid kills every determinant-one matrix when
-`F` has characteristic zero. -/
+/-- A homomorphism from `GL n F` to a monoid with finitely many units kills every
+determinant-one matrix when `F` has characteristic zero. -/
 theorem ker_det_le_ker_of_finite (f : GL ι F →* H) : det.ker ≤ f.ker := by
   rw [← SpecialLinearGroup.range_toGL_eq_ker_det]
-  rintro _ ⟨g, rfl⟩
-  exact congrArg (fun h : SpecialLinearGroup ι F →* H ↦ h g)
+  exact (MonoidHom.range_le_ker_iff _ f).2
     (eq_one_of_specialLinearGroup_of_finite (f.comp SpecialLinearGroup.toGL))
 
 /-- In positive rank, every homomorphism from a general linear group over a
-characteristic-zero field to a finite monoid factors uniquely through the determinant. -/
+characteristic-zero field to a monoid with finitely many units factors uniquely through
+the determinant. -/
 theorem existsUnique_comp_det_of_finite [Nonempty ι] (f : GL ι F →* H) :
     ∃! χ : Fˣ →* H, χ.comp det = f :=
   (MonoidHom.existsUnique_comp_eq_iff_ker_le f det det_surjective).mpr
