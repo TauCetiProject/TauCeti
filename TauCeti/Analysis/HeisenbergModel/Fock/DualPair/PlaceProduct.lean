@@ -31,10 +31,12 @@ the Fock space of the signs `(τ, r, c) ↦ ε r * ε' c` by the determinant cha
 ## Attribution
 
 Adapted from `New.pairHomInf`, `New.realPairWeil` and `New.continuous_realPairWeil` in
-`grh/src/Lib/Weil/DualPair/WeilAction.lean` of https://github.com/lsernau/grh-lean at commit
-`72fead102f663d5c7a407964a13dc0cf9d977207` (Apache 2.0, Copyright 2026 Anthropic, PBC). The
-source fixes `T` to the infinite places of a number field; here `T` is any finite type, and the
-characters are those of `TauCeti.Fock.pairCharacter`.
+`grh-lean` (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC),
+commit 72fead102f663d5c7a407964a13dc0cf9d977207, file `grh/src/Lib/Weil/DualPair/WeilAction.lean`:
+https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/Lib/Weil/DualPair/WeilAction.lean
+The source fixes `T` to the infinite places of a number field; here `T` is any finite type. The
+sign and order conventions differ: the source acts by `(x, y) ↦ det y^γ det x^(-γ')` times
+`z ↦ y z x⁻¹`, which is `piPairWeil` at `(y, x)` with weights `(γ, -γ')`.
 -/
 
 public noncomputable section
@@ -53,14 +55,14 @@ def piPairCharacter : (T → unitaryGroup ε) × (T → unitaryGroup ε') →* �
 
 /-- The determinant character of a pair of families is the product of the characters at the
 places. -/
-theorem piPairCharacter_def (p : (T → unitaryGroup ε) × (T → unitaryGroup ε')) :
+theorem piPairCharacter_apply (p : (T → unitaryGroup ε) × (T → unitaryGroup ε')) :
     piPairCharacter ε ε' T γ γ' p = ∏ τ, pairCharacter ε ε' (γ τ) (γ' τ) (p.1 τ, p.2 τ) := by
   simp [piPairCharacter, Prod.map]
 
 /-- The determinant character of a pair of families is continuous. -/
 theorem continuous_piPairCharacter :
     Continuous fun p ↦ (piPairCharacter ε ε' T γ γ' p : ℂ) := by
-  simp only [piPairCharacter_def, Units.coe_prod]
+  simp only [piPairCharacter_apply, Units.coe_prod]
   exact continuous_finsetProd _ fun τ _ ↦ (continuous_pairCharacter ε ε' (γ τ) (γ' τ)).comp
     (by fun_prop)
 
@@ -74,21 +76,26 @@ def piPairHom :
     (pairHom ε ε').comp ((Pi.evalMonoidHom _ τ).prodMap (Pi.evalMonoidHom _ τ))
 
 /-- The block diagonal element has the actions `x ↦ h_τ x g_τ⁻¹` as its blocks. -/
-theorem piPairHom_def (p : (T → unitaryGroup ε) × (T → unitaryGroup ε')) :
+theorem piPairHom_apply (p : (T → unitaryGroup ε) × (T → unitaryGroup ε')) :
     piPairHom ε ε' T p = blockDiagonalHom T fun τ ↦ pairHom ε ε' (p.1 τ, p.2 τ) := (rfl)
 
-/-- The block diagonal element of a pair of families depends continuously on the pair. -/
-theorem continuous_piPairHom : Continuous (piPairHom ε ε' T) := by
+omit [DecidableEq C] in
+/-- The block diagonal element of a family of unitary matrices depends continuously on the
+family. -/
+@[fun_prop]
+theorem continuous_blockDiagonalHom {ι : Type*} [Fintype ι] [DecidableEq ι] (η : ι → ℤˣ) :
+    Continuous (blockDiagonalHom (ε := η) T) := by
   refine (unitaryGroupOf.isClosedEmbedding_val isUnit_signMatrix).continuous_iff.mpr ?_
-  simp only [Function.comp_def, piPairHom_def, val_blockDiagonalHom]
-  refine continuous_pi fun ⟨τ, i⟩ ↦ continuous_pi fun ⟨σ, j⟩ ↦ ?_
-  simp only [reindex_apply, submatrix_apply, blockDiagonal_apply, Equiv.prodComm_symm,
-    Equiv.prodComm_apply, Prod.swap_prod_mk]
-  split_ifs
-  · have hc : Continuous fun a : (T → unitaryGroup ε) × (T → unitaryGroup ε') ↦
-        pairHom ε ε' (a.1 τ, a.2 τ) := (continuous_pairHom ε ε').comp (by fun_prop)
-    exact ((Units.continuous_val.comp continuous_subtypeVal).comp hc).matrix_elem _ _
-  · exact continuous_const
+  simp only [Function.comp_def, val_blockDiagonalHom]
+  exact (continuous_pi fun τ ↦ (Units.continuous_val.comp continuous_subtypeVal).comp
+    (continuous_apply τ)).matrix_blockDiagonal.matrix_reindex _ _
+
+/-- The block diagonal element of a pair of families depends continuously on the pair. -/
+@[fun_prop]
+theorem continuous_piPairHom : Continuous (piPairHom ε ε' T) :=
+  (continuous_blockDiagonalHom T _).comp <| continuous_pi fun τ ↦
+    (continuous_pairHom ε ε').comp (((continuous_apply τ).comp continuous_fst).prodMk
+      ((continuous_apply τ).comp continuous_snd))
 
 /-- The determinant-twisted Weil action of a pair of families of unitary matrices on the Fock
 space of the signs `(τ, r, c) ↦ ε r * ε' c`. -/
@@ -106,6 +113,7 @@ theorem piPairWeil_def (p : (T → unitaryGroup ε) × (T → unitaryGroup ε'))
       (piPairCharacter ε ε' T γ γ' p : ℂ) • weilRep _ (piPairHom ε ε' T p) := (rfl)
 
 /-- The action of a pair of families is jointly continuous. -/
+@[fun_prop]
 theorem continuous_piPairWeil :
     Continuous fun q : ((T → unitaryGroup ε) × (T → unitaryGroup ε')) ×
         FockSpace (blockSign T (pairSigns ε ε')) ↦ piPairWeil ε ε' T γ γ' q.1 q.2 :=
@@ -119,8 +127,8 @@ theorem piPairWeil_piTensor (p : (T → unitaryGroup ε) × (T → unitaryGroup 
     (v : T → FockSpace (pairSigns ε ε')) :
     piPairWeil ε ε' T γ γ' p (piTensor _ T v) =
       piTensor _ T fun τ ↦ pairWeil ε ε' (γ τ) (γ' τ) (p.1 τ, p.2 τ) (v τ) := by
-  simp only [piPairWeil_def, piPairHom_def, FunLike.coe_smul, Pi.smul_apply,
+  simp only [piPairWeil_def, piPairHom_apply, FunLike.coe_smul, Pi.smul_apply,
     weilRep_piTensor, pairWeil_apply, ContinuousMultilinearMap.map_smul_univ,
-    piPairCharacter_def, Units.coe_prod]
+    piPairCharacter_apply, Units.coe_prod]
 
 end TauCeti.Fock
