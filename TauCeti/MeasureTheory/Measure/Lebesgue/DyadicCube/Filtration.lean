@@ -9,6 +9,7 @@ public import Mathlib.Probability.Process.Filtration
 public import TauCeti.MeasureTheory.Function.ConditionalExpectation.Relative
 public import TauCeti.MeasureTheory.Measure.Lebesgue.DyadicCube.Shifted
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.Partition
+import TauCeti.MeasureTheory.MeasurableSpace.Comap
 import TauCeti.MeasureTheory.Measure.Trim
 
 /-!

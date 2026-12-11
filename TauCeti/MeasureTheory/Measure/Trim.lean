@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Measure.Trim
+import TauCeti.MeasureTheory.MeasurableSpace.Comap
 
 /-!
 # Restricting a measure to the σ-algebra of a countable partition
@@ -29,20 +30,10 @@ open scoped ENNReal
 
 namespace MeasureTheory
 
-/-- A set measurable for the σ-algebra `MeasurableSpace.comap f ⊤` of the fibres of `f` is a union
-of fibres, so it contains the whole fibre of each of its points. -/
-theorem _root_.MeasurableSet.preimage_singleton_subset_of_comap {α ι : Type*} {f : α → ι}
-    {s : Set α} {x : α} (hs : MeasurableSet[MeasurableSpace.comap f ⊤] s) (hx : x ∈ s) :
-    f ⁻¹' {f x} ⊆ s := by
-  obtain ⟨S, -, rfl⟩ := MeasurableSpace.measurableSet_comap.1 hs
-  intro y hy
-  rwa [mem_preimage, mem_singleton_iff.1 hy]
-
 variable {α ι : Type*} {m0 : MeasurableSpace α} {μ : Measure α} [Countable ι] {cell : α → ι}
 
 /-- The restriction of a measure to the σ-algebra of the fibres of a map to a countable type is
-σ-finite if and only if every fibre has finite measure. The forward direction is the argument of
-`TauCeti.sigmaIntegrable_comap_iff`: a cover member meeting a fibre contains the whole fibre. -/
+σ-finite if and only if every fibre has finite measure. -/
 theorem sigmaFinite_trim_comap_iff (hm : MeasurableSpace.comap cell ⊤ ≤ m0) :
     SigmaFinite (μ.trim hm) ↔ ∀ i, μ (cell ⁻¹' {i}) ≠ ∞ := by
   have hfib (i : ι) : MeasurableSet[MeasurableSpace.comap cell ⊤] (cell ⁻¹' {i}) :=

@@ -100,8 +100,7 @@ finiteness of the fibres the statement fails: the trimmed measure is then not σ
 conditional expectation is `0`, while the averages over the fibres of finite measure need not be.
 
 This is the nonnegative counterpart of `TauCeti.isRelativeCondExp_comap_iff` for relative
-conditional expectations of Banach-valued functions, and is proved in the same way: both sides
-are split along the fibres, on each of which the average integrates to the integral. -/
+conditional expectations of Banach-valued functions. -/
 theorem condLExp_comap_ae_eq_setLAverage (hm : MeasurableSpace.comap cell ⊤ ≤ m₀)
     (hfin : ∀ i, P (cell ⁻¹' {i}) ≠ ∞) (X : Ω → ℝ≥0∞) :
     P⁻[X | MeasurableSpace.comap cell ⊤] =ᵐ[P] fun x => ⨍⁻ y in cell ⁻¹' {cell x}, X y ∂P := by

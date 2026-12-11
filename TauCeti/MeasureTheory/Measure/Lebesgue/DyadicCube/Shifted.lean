@@ -7,7 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Measure.Lebesgue.DyadicCube
 import TauCeti.MeasureTheory.Constructions.Polish.SeparatesPoints
-import TauCeti.MeasureTheory.Measure.Trim
+import TauCeti.MeasureTheory.MeasurableSpace.Comap
 
 /-!
 # Shifted dyadic grids
