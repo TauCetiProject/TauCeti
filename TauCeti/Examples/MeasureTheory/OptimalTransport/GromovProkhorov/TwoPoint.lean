@@ -56,6 +56,7 @@ private theorem gp_le {X : Type*} [PseudoEMetricSpace X] [MeasurableSpace X]
     · simp [Measure.dirac_apply' _ hC, hc]
 
 
+/-- The metric induced from the natural-number coordinates places the two points one unit apart. -/
 local instance unitPairMetric : MetricSpace (Fin 2) :=
   MetricSpace.induced Fin.val Fin.val_injective inferInstance
 
