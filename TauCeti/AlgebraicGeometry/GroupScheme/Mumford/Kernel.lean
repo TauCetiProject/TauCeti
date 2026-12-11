@@ -350,14 +350,6 @@ theorem pullback_mk {H : Over S} [MonObj H] (f : G ⟶ H) [IsMonHom f]
   rw [LineBundleClass.pullbackHom_apply] at h
   exact h
 
-/-- Pullback of classes in `MumfordQuotient` depends only on the homomorphism, not on the proof
-that it is a homomorphism. This rewrites along an equation `f = g` of homomorphisms written in
-different forms, where `rw` cannot rewrite `f` without also rewriting its `IsMonHom` instance. -/
-theorem pullback_congr {H : Over S} [MonObj H] {f g : G ⟶ H} [IsMonHom f] [IsMonHom g]
-    (h : f = g) : pullback f = pullback g := by
-  subst h
-  rfl
-
 /-- Pullback along the identity is the identity of `MumfordQuotient G`. -/
 @[simp]
 theorem pullback_id : pullback (𝟙 G) = MonoidHom.id (MumfordQuotient G) := by

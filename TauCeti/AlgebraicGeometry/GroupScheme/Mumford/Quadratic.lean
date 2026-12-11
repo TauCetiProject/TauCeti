@@ -31,6 +31,10 @@ with `f`, and a trivial cube class makes the pairing bimultiplicative. Unlike th
 pullback of `c` itself along `[n]` (`LineBundleClass.pullback_zpow_of_cubeClass_eq_one`), no
 symmetry or normalization of `c` is needed: classes in `MumfordQuotient` only see the pairing.
 
+The results are conditional on `cubeClass c = 1`. On an abelian variety this hypothesis is the
+theorem of the cube, which is not proved here; once it is, these laws give `[n]^* = n²` and the
+parallelogram law on the Néron–Severi group for every class.
+
 ## Main results
 
 * `TauCeti.GroupScheme.MumfordQuotient.pullback_zsmul_mk_of_cubeClass_eq_one`:
