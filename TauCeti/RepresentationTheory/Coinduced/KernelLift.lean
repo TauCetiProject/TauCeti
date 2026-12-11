@@ -71,6 +71,7 @@ variable [AddCommMonoid W'] [Module R W'] (φ : H →* G) (φ' : H' →* G')
 
 /-- A **kernel** from `coind φ σ` to `coind φ' σ'` with data in `S`: a smooth representation `ω`
 of `G × G'` on `S` and a linear map `toHom` from `S` to `Hom(W, W')`, equivariant for `H × H'`. -/
+@[ext]
 structure CoindKernel where
   /-- The action of `G × G'` on the data. -/
   ω : Representation R (G × G') S
@@ -86,6 +87,10 @@ namespace CoindKernel
 
 variable {φ φ' σ σ' S} (k : CoindKernel φ φ' σ σ' S)
 
+/-- Acting by `y` and then by `x` on a datum is acting by `x * y`. -/
+@[simp] theorem ω_ω (x y : G × G') (Φ : S) : k.ω x (k.ω y Φ) = k.ω (x * y) Φ := by
+  rw [← mul_apply_eq_comp, ← map_mul]
+
 /-- The equivariance of a kernel in the first variable. -/
 theorem toHom_ω_left (γ : H) (Φ : S) (w : W) : k.toHom (k.ω (φ γ, 1) Φ) (σ γ w) = k.toHom Φ w := by
   simpa using k.toHom_equivariant γ 1 Φ w
@@ -100,8 +105,7 @@ theorem toHom_ω_right (δ : H') (Φ : S) (w : W) :
 theorem integrand_mul_left (Φ : S) (f : coindV φ σ) (h : G') {γ : G} (hγ : γ ∈ φ.range) (g : G) :
     k.toHom (k.ω (γ * g, h) Φ) (f.val (γ * g)) = k.toHom (k.ω (g, h) Φ) (f.val g) := by
   obtain ⟨γ, rfl⟩ := hγ
-  rw [f.property γ g, ← k.toHom_ω_left γ (k.ω (g, h) Φ), ← mul_apply_eq_comp, ← map_mul,
-    Prod.mk_mul_mk, one_mul]
+  rw [f.property γ g, ← k.toHom_ω_left γ (k.ω (g, h) Φ), ω_ω, Prod.mk_mul_mk, one_mul]
 
 /-- **The integrand has an open stabiliser**: for a smooth `f`, the function
 `g ↦ toHom (ω(g, h) Φ) (f g)` is fixed by right translation by an open subgroup of `G`. -/
@@ -117,8 +121,7 @@ theorem isOpen_rightTranslationStabilizer_integrand [SeparatelyContinuousMul G] 
   obtain ⟨haf, haΦ⟩ := Subgroup.mem_inf.1 ha
   refine mem_rightTranslationStabilizer.2 fun g ↦ ?_
   have h_ω : k.ω (g * a, h) Φ = k.ω (g, h) Φ := by
-    have h_a : k.ω (a, 1) Φ = Φ := mem_stabilizer.1 (Subgroup.mem_comap.1 haΦ)
-    rw [show (g * a, h) = (g, h) * (a, 1) by simp, map_mul, mul_apply_eq_comp, h_a]
+    simpa using congrArg (k.ω (g, h)) (mem_stabilizer.1 (Subgroup.mem_comap.1 haΦ))
   rw [h_ω, mem_rightTranslationStabilizer.1 haf g]
 
 end CoindKernel
@@ -165,16 +168,15 @@ private def liftVec (Φ : S) (f : (coind φ σ).smoothVectors.toSubmodule) :
   · -- `σ' δ` commutes with the integral, and `toHom_ω_right` moves it into `ω`.
     refine Eq.trans ?_ (map_classIntegral_integrand k hK (σ' δ).toAddMonoidHom Φ f h).symm
     refine congrArg _ (funext fun g ↦ ?_)
-    rw [LinearMap.toAddMonoidHom_coe, ← k.toHom_ω_right, ← mul_apply_eq_comp, ← map_mul,
-      Prod.mk_mul_mk, one_mul]
+    rw [LinearMap.toAddMonoidHom_coe, ← k.toHom_ω_right, ω_ω, Prod.mk_mul_mk, one_mul]
   · -- It is fixed by the `b` with `(1, b)` fixing `Φ`.
     rw [Subrepresentation.mem_toSubmodule, mem_smoothVectors_iff, stabilizer_coind_eq]
     refine Subgroup.isOpen_mono (H₁ := (k.ω.stabilizer Φ).comap (MonoidHom.inr G G'))
       (fun b hb ↦ mem_rightTranslationStabilizer.2 fun h ↦
         congrArg (classIntegral φ.range K) (funext fun g ↦ ?_))
       ((k.isSmooth.isOpen_stabilizer Φ).preimage (Continuous.prodMk_right 1))
-    have h_b : k.ω (1, b) Φ = Φ := mem_stabilizer.1 (Subgroup.mem_comap.1 hb)
-    rw [show (g, h * b) = (g, h) * (1, b) by simp, map_mul, mul_apply_eq_comp, h_b]
+    simpa using congrArg (fun Φ' ↦ k.toHom (k.ω (g, h) Φ') (f.val.val g))
+      (mem_stabilizer.1 (Subgroup.mem_comap.1 hb))
 
 /-- **The lift by a kernel**, `(lift Φ f)(h) = I_{φ(H), K}(g ↦ toHom (ω(g, h) Φ) (f g))`
 (`lift_apply`), bilinear in the datum `Φ` and the smooth coinduced vector `f`. -/
@@ -183,11 +185,16 @@ def lift :
       (coind φ' σ').smoothVectors.toSubmodule := by
   refine LinearMap.mk₂ R (liftVec k hK) (fun Φ Φ' f ↦ ?_) (fun c Φ f ↦ ?_) (fun Φ f f' ↦ ?_)
     (fun c Φ f ↦ ?_) <;> refine Subtype.ext <| Subtype.ext <| funext fun h ↦ ?_
-  -- Additivity from `classIntegral_integrand_add`; homogeneity from commuting with `c • ·`.
-  all_goals first
-    | simpa [liftVec] using classIntegral_integrand_add k hK _ _ _ _ h
-    | simpa [liftVec] using
-        (map_classIntegral_integrand k hK (DistribSMul.toAddMonoidHom W' c) Φ f h).symm
+  · -- Additivity in `Φ`.
+    simpa [liftVec] using classIntegral_integrand_add k hK Φ Φ' f f h
+  · -- Homogeneity in `Φ`: `c • ·` commutes with the class integral.
+    simpa [liftVec] using
+      (map_classIntegral_integrand k hK (DistribSMul.toAddMonoidHom W' c) Φ f h).symm
+  · -- Additivity in `f`.
+    simpa [liftVec] using classIntegral_integrand_add k hK Φ Φ f f' h
+  · -- Homogeneity in `f`.
+    simpa [liftVec] using
+      (map_classIntegral_integrand k hK (DistribSMul.toAddMonoidHom W' c) Φ f h).symm
 
 /-- `(lift Φ f)(h) = I_{φ(H), K}(g ↦ toHom (ω(g, h) Φ) (f g))`. -/
 @[simp]
@@ -213,7 +220,7 @@ theorem lift_equivariant (a : G) (b : G') (Φ : S) (f : (coind φ σ).smoothVect
       (coind φ' σ').smoothVectors.toRepresentation b (k.lift hK Φ f) := by
   refine Subtype.ext <| Subtype.ext <| funext fun h ↦ ?_
   simp only [lift_apply, Subrepresentation.coe_toRepresentation_apply, coe_coind_apply,
-    ← mul_apply_eq_comp, ← map_mul, Prod.mk_mul_mk]
+    ω_ω, Prod.mk_mul_mk]
   exact classIntegral_comp_mul_right hK (fun _ hγ g ↦ k.integrand_mul_left Φ f.val (h * b) hγ g)
     (k.isOpen_rightTranslationStabilizer_integrand Φ f.property (h * b)) a
 
