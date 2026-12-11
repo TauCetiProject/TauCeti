@@ -73,6 +73,9 @@ Hilbert's Theorem 90, and then `x / bⁿ` is fixed by complex conjugation.
 * `NumberField.IsCMField.unitsComplexConj_apply_apply`: so is its action on units, and
   `NumberField.IsCMField.units_map_mapRingEquiv_complexConj` identifies that action with the unit
   map of complex conjugation.
+* `NumberField.IsCMField.isCoprime_sub_intCast_mul_ringOfIntegersComplexConj`: if
+  `β₀ + conj β₀ = 1` and `β₀ - conj β₀` divides `d ∈ ℤ`, then `β₀ - c d` is coprime to its
+  conjugate for every `c ∈ ℤ`.
 * `NumberField.IsCMField.complexConj_smul_algebraMap_ringOfIntegers`: complex conjugations of CM
   fields are compatible along the map of rings of integers.
 * `NumberField.IsCMField.map_ringOfIntegersComplexConj_eq_smul`: mapping an ideal of `𝓞 K` by
@@ -257,6 +260,26 @@ variable {K} in
 theorem unitsComplexConj_apply_apply (u : (𝓞 K)ˣ) :
     unitsComplexConj K (unitsComplexConj K u) = u :=
   Units.ext <| RingOfIntegers.ext <| by simp
+
+-- Adapted and generalized from a step of `New.GaloisRep.isSplitPrimeToDisc_below_of_prime_norm` in
+-- `src/Lib/GaloisRep/Main/SeedRepresentation.lean` of `lsernau/grh-lean`
+-- (https://github.com/lsernau/grh-lean, commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
+-- Apache 2.0, Copyright 2026 Anthropic, PBC).
+variable {K} in
+/-- **Coprimality with the conjugate.** Let `β₀ ∈ 𝓞 K` with `β₀ + conj β₀ = 1`, and let `d ∈ ℤ`
+be divisible by `β₀ - conj β₀`, such as `d` with `(β₀ - conj β₀) ^ 2 = -d` (for instance
+`β₀ = (1 + √-d) / 2` with `d ≡ 3 mod 4`). Then for every `c ∈ ℤ` the element `β₀ - c d` is
+coprime to its conjugate. -/
+theorem isCoprime_sub_intCast_mul_ringOfIntegersComplexConj {β₀ : 𝓞 K} {d : ℤ}
+    (hβ : β₀ + ringOfIntegersComplexConj K β₀ = 1)
+    (hdvd : β₀ - ringOfIntegersComplexConj K β₀ ∣ (d : 𝓞 K)) (c : ℤ) :
+    IsCoprime (β₀ - (c * d : ℤ)) (ringOfIntegersComplexConj K (β₀ - (c * d : ℤ))) := by
+  obtain ⟨t, ht⟩ := hdvd
+  -- With `x = β₀ - c d` and `d = (x - conj x) t`: `(x + conj x) + 2ct (x - conj x) = 1`.
+  refine ⟨1 + 2 * c * t, 1 - 2 * c * t, ?_⟩
+  rw [map_sub, map_intCast]
+  push_cast
+  linear_combination hβ - 2 * (c : 𝓞 K) * ht
 
 section Pow
 

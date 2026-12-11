@@ -24,7 +24,8 @@ are the places at which the Hecke elements `τ_{w,j}` (`TauCeti.tauHecke`) are f
 Let `β₀ + conj β₀ = 1`, and let `d ∈ ℤ` be divisible by `β₀ - conj β₀`, as when
 `(β₀ - conj β₀) ^ 2 = -d` (for `β₀ = (1 + √-d) / 2`). Then every finite place of `E` of prime
 absolute norm not containing `d` satisfies the first condition: modulo such a place `β₀` is
-congruent to an integer multiple `c d` of `d`, and `β₀ - c d` is coprime to its conjugate. Such a
+congruent to an integer multiple `c d` of `d`, and `β₀ - c d` is coprime to its conjugate
+(`NumberField.IsCMField.isCoprime_sub_intCast_mul_ringOfIntegersComplexConj`). Such a
 `d ≠ 0` always exists, so if moreover `𝔑 ≠ ⊥`, all but finitely many finite places of prime
 absolute norm are safe.
 
@@ -37,8 +38,6 @@ absolute norm are safe.
 * `TauCeti.IsSafePlace.conjPlace_under_ne`: the place of `K₀` below a safe place is split.
 * `TauCeti.IsSafePlace.conjPlace_ne`, `TauCeti.IsSafePlace.not_le_conjPlace`: a safe place is
   split, and `𝔑 ⊄ conj w`.
-* `TauCeti.isCoprime_sub_intCast_mul_ringOfIntegersComplexConj`: `β₀ - c d` is coprime to its
-  conjugate.
 * `TauCeti.exists_sub_intCast_mem_of_prime_absNorm`, `TauCeti.IsSafePlace.of_prime_absNorm`: a
   place of prime norm not containing `d` lies over a place split prime to the discriminant.
 * `TauCeti.finite_prime_absNorm_and_not_isSafePlace`: all but finitely many places of prime norm
@@ -51,9 +50,10 @@ in `src/Lib/Shimura/HeckeTower/HeckeData.lean` of the Riemann Hypothesis project
 community (https://github.com/leanprover-community/riemann-hypothesis, Apache 2.0, at commit
 `bc0e48a9c6`), which descends from grh-lean (https://github.com/lsernau/grh-lean).
 
-`TauCeti.isCoprime_sub_intCast_mul_ringOfIntegersComplexConj` and
-`TauCeti.exists_sub_intCast_mem_of_prime_absNorm` are adapted and generalized from
-`New.GaloisRep.isSplitPrimeToDisc_below_of_prime_norm`, and
+`TauCeti.exists_sub_intCast_mem_of_prime_absNorm` is adapted and generalized from
+`New.GaloisRep.isSplitPrimeToDisc_below_of_prime_norm` (its coprimality step is
+`NumberField.IsCMField.isCoprime_sub_intCast_mul_ringOfIntegersComplexConj` in
+`TauCeti.NumberTheory.NumberField.CMField.Basic`), and
 `TauCeti.finite_prime_absNorm_and_not_isSafePlace` follows its combination with
 `New.GaloisRep.isSafe_of_notMem_image_below` in the proof of
 `New.GaloisRep.exists_padicRep_of_cuspidal_type_at_embedding`. All three are in
@@ -113,21 +113,6 @@ theorem not_le_conjPlace (hs : IsSafePlace β₀ 𝔑 w) : ¬ 𝔑 ≤ w.conjPla
   hs.not_le_of_under_eq _ (under_eq_iff_liesOver.2 inferInstance)
 
 end IsSafePlace
-
-/-- **Coprimality with the conjugate.** Let `β₀ ∈ 𝓞 K₀` with `β₀ + conj β₀ = 1`, and let `d ∈ ℤ`
-be divisible by `β₀ - conj β₀`, such as `d` with `(β₀ - conj β₀) ^ 2 = -d` (for instance
-`β₀ = (1 + √-d) / 2` with `d ≡ 3 mod 4`). Then for every `c ∈ ℤ` the element `β₀ - c d` is
-coprime to its conjugate. -/
-theorem isCoprime_sub_intCast_mul_ringOfIntegersComplexConj [IsCMField K₀] {β₀ : 𝓞 K₀} {d : ℤ}
-    (hβ : β₀ + ringOfIntegersComplexConj K₀ β₀ = 1)
-    (hdvd : β₀ - ringOfIntegersComplexConj K₀ β₀ ∣ (d : 𝓞 K₀)) (c : ℤ) :
-    IsCoprime (β₀ - (c * d : ℤ)) (ringOfIntegersComplexConj K₀ (β₀ - (c * d : ℤ))) := by
-  obtain ⟨t, ht⟩ := hdvd
-  -- With `x = β₀ - c d` and `d = (x - conj x) t`: `(x + conj x) + 2ct (x - conj x) = 1`.
-  refine ⟨1 + 2 * c * t, 1 - 2 * c * t, ?_⟩
-  rw [map_sub, map_intCast]
-  push_cast
-  linear_combination hβ - 2 * (c : 𝓞 K₀) * ht
 
 omit [IsCMField E] in
 /-- **Places of prime norm lie over places split prime to the discriminant.** Let `β₀ ∈ 𝓞 K₀`
