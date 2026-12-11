@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Normed.Unbundled.MulRingSeminorm
 public import TauCeti.LinearAlgebra.Finsupp.BoundedCombination
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData
 
@@ -20,8 +21,9 @@ of `ℂ`.
 
 The scale is an explicit parameter. It is meant to be the vacuum scale `c₀ ≠ 0` of the integral
 vacuum of rank one (a nonzero multiple of the vacuum of rank one whose values at the finite points
-are integral at every prime, with conjugates bounded independently of the level); every statement
-here holds for an arbitrary `c`, and specializes to `c₀` once that scale is available.
+are integral at every prime, with conjugates bounded by `exp(C·q₁²)` for a `C` independent of the
+level); every statement here holds for an arbitrary `c`, and specializes to `c₀` once that scale
+is available.
 
 Vacuum combinations are bounded combinations in the sense of `TauCeti.IsBoundedCombination`, with
 integrality condition `⊤` (no denominator) and the seminorms `x ↦ ‖σ x‖`, so the calculus of
@@ -29,7 +31,7 @@ bounded combinations applies to them.
 
 ## Main definitions
 
-* `TauCeti.autSeminorm σ`: the ring seminorm `x ↦ ‖σ x‖` on `ℂ` of an automorphism `σ` of `ℂ`.
+* `Complex.autSeminorm σ`: the ring seminorm `x ↦ ‖σ x‖` on `ℂ` of an automorphism `σ` of `ℂ`.
 * `TauCeti.WeilData.integralVacuum c s`: the integral vacuum `c ^ #n • vac`.
 * `TauCeti.WeilData.IsVacuumCombination c s B F`: `F` is a vacuum combination of size `B`.
 
@@ -37,8 +39,11 @@ bounded combinations applies to them.
 
 * `TauCeti.WeilData.IsVacuumCombination.finHeisenbergOp_integralVacuum`: each translate
   `ϱ_f(x) vac°` is a vacuum combination of size `1`.
-* `TauCeti.WeilData.IsVacuumCombination.add`, `TauCeti.WeilData.IsVacuumCombination.mono`: sums of
-  vacuum combinations are vacuum combinations, with the sizes added; the size can be raised.
+* `TauCeti.WeilData.IsVacuumCombination.zero`, `TauCeti.WeilData.IsVacuumCombination.add`,
+  `TauCeti.WeilData.IsVacuumCombination.sum`, `TauCeti.WeilData.IsVacuumCombination.mono`,
+  `TauCeti.WeilData.IsVacuumCombination.smul`: `0` and sums of vacuum combinations are vacuum
+  combinations, with the sizes added; the size can be raised; scaling by a number all of whose
+  conjugates have absolute value at most `1` keeps the size.
 * `TauCeti.WeilData.IsVacuumCombination.mem_finitePart`: a vacuum combination lies in the finite
   part `𝒮_f(V)` of the space of data, for any scale `c`.
 
@@ -57,19 +62,20 @@ public section
 open NumberField
 open scoped NumberField NumberField.AdeleRing
 
-namespace TauCeti
+namespace Complex
 
-/-- The ring seminorm `x ↦ ‖σ x‖` on `ℂ` attached to an automorphism `σ` of `ℂ`. -/
-noncomputable def autSeminorm (σ : ℂ ≃+* ℂ) : RingSeminorm ℂ where
-  toFun x := ‖σ x‖
-  map_zero' := by simp
-  add_le' x y := by simpa only [map_add] using norm_add_le (σ x) (σ y)
-  neg' x := by simp
-  mul_le' x y := by simp only [map_mul, norm_mul, le_refl]
+/-- The ring seminorm `x ↦ ‖σ x‖` on `ℂ` attached to an automorphism `σ` of `ℂ`: the absolute value
+composed with `σ`. -/
+noncomputable def autSeminorm (σ : ℂ ≃+* ℂ) : RingSeminorm ℂ :=
+  ((NormedField.toMulRingNorm ℂ).toMulRingSeminorm.comp σ.toRingHom).toRingSeminorm
 
 @[simp]
-theorem autSeminorm_apply (σ : ℂ ≃+* ℂ) (x : ℂ) : autSeminorm σ x = ‖σ x‖ :=
-  (rfl)
+theorem autSeminorm_apply (σ : ℂ ≃+* ℂ) (x : ℂ) : autSeminorm σ x = ‖σ x‖ := by
+  simp [autSeminorm]
+
+end Complex
+
+namespace TauCeti
 
 variable {E : Type*} [Field E] [NumberField E] [IsCMField E]
 
@@ -86,11 +92,16 @@ theorem integralVacuum_def (c : ℂ) (s : n → ℤˣ) :
     W.integralVacuum c s = c ^ Fintype.card n • W.dataVacuum s :=
   (rfl)
 
+/-- The integral vacuum of scale `1` is the vacuum. -/
+@[simp]
+theorem integralVacuum_one (s : n → ℤˣ) : W.integralVacuum 1 s = W.dataVacuum s := by
+  simp [integralVacuum_def]
+
 /-- **Vacuum combinations of size `B`.** `F = Σ_x r_x ϱ_f(x) vac°` for a finitely supported
 `r : (n → 𝔸_f) →₀ ℂ` with `Σ_x ‖σ (r x)‖ ≤ B` for every automorphism `σ` of `ℂ`, where `vac°` is
 the integral vacuum of scale `c` (`TauCeti.WeilData.integralVacuum`). -/
 def IsVacuumCombination (c : ℂ) (s : n → ℤˣ) (B : ℝ) (F : W.spaceOfData s) : Prop :=
-  IsBoundedCombination (⊤ : Subring ℂ) autSeminorm
+  IsBoundedCombination (⊤ : Subring ℂ) Complex.autSeminorm
     (fun x : n → 𝔸ᶠ[E] ↦ W.finHeisenbergOp s x (W.integralVacuum c s)) Set.univ 1 B F
 
 theorem isVacuumCombination_iff {c : ℂ} {s : n → ℤˣ} {B : ℝ} {F : W.spaceOfData s} :
@@ -111,10 +122,26 @@ theorem finHeisenbergOp_integralVacuum (x : n → 𝔸ᶠ[E]) :
     W.IsVacuumCombination c s 1 (W.finHeisenbergOp s x (W.integralVacuum c s)) :=
   IsBoundedCombination.of_mem (Set.mem_univ x) (Subring.mem_top _) fun σ ↦ by simp
 
+/-- `0` is a vacuum combination of every size `B ≥ 0`. -/
+theorem zero (hB : 0 ≤ B) : W.IsVacuumCombination c s B 0 :=
+  IsBoundedCombination.zero fun _ ↦ hB
+
 /-- The sum of two vacuum combinations is a vacuum combination, with the sizes added. -/
 theorem add (hF : W.IsVacuumCombination c s B F) (hF' : W.IsVacuumCombination c s B' F') :
     W.IsVacuumCombination c s (B + B') (F + F') :=
   IsBoundedCombination.add hF hF'
+
+/-- A finite sum of vacuum combinations is a vacuum combination, with the sizes added. -/
+theorem sum {β : Type*} {t : Finset β} {f : β → W.spaceOfData s} {C : β → ℝ}
+    (hf : ∀ j ∈ t, W.IsVacuumCombination c s (C j) (f j)) :
+    W.IsVacuumCombination c s (∑ j ∈ t, C j) (∑ j ∈ t, f j) :=
+  IsBoundedCombination.sum hf
+
+/-- Scaling a vacuum combination by a number all of whose conjugates have absolute value at most
+`1` (such as a root of unity) keeps its size. -/
+theorem smul (hF : W.IsVacuumCombination c s B F) {a : ℂ} (ha : ∀ σ : ℂ ≃+* ℂ, ‖σ a‖ ≤ 1) :
+    W.IsVacuumCombination c s B (a • F) :=
+  IsBoundedCombination.smul hF (Subring.mem_top a) fun σ ↦ by simpa using ha σ
 
 /-- The size of a vacuum combination can be raised. -/
 theorem mono (hF : W.IsVacuumCombination c s B F) (hB : B ≤ B') :
