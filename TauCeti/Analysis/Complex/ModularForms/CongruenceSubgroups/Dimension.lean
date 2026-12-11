@@ -25,10 +25,11 @@ and `ε₃` elliptic points of orders `2` and `3` and `ε∞` cusps. The modular
 (`Subgroup.modularFormEquivAutomorphySections`). For even `k = 2 n` these are the global sections
 of `𝒪(D_k)`, of degree `k (g - 1) + ⌊k / 4⌋ ε₂ + ⌊k / 3⌋ ε₃ + (k / 2) ε∞`, and the cusp forms are
 the global sections of `𝒪(D_k - C)` for the sum `C` of the cusps
-(`Subgroup.cuspFormEquivDivisorSections`). In any weight, an injective map from the global
-sections to the meromorphic functions on `X(H)`, with a criterion for vanishing at the cusps,
-identifies the cusp forms with the global sections of a divisor (`CuspForm.equivDivisorSections`);
-the odd weights use it too. The genus formula
+(`Subgroup.cuspFormEquivDivisorSections`), a cusp form being the lift of the meromorphic function
+of its section (`Subgroup.meromorphicLift_toMeromorphic_cuspFormEquivDivisorSections`). In any
+weight, an injective map from the global sections to the meromorphic functions on `X(H)`, with a
+criterion for vanishing at the cusps, identifies the cusp forms with the global sections of a
+divisor (`CuspForm.equivDivisorSections`); the odd weights use it too. The genus formula
 `12 g + 3 ε₂ + 4 ε₃ + 6 ε∞ = 12 + d` shows `deg D_k > 2 g - 2` for `k ≥ 2`, and
 `deg (D_k - C) > 2 g - 2` for `k ≥ 4`, so that Riemann–Roch computes both dimensions:
 
@@ -222,6 +223,18 @@ theorem toMeromorphic_cuspFormEquivDivisorSections (f : CuspForm H (2 * n)) :
         (modularFormEquivAutomorphySections H _ (f : ModularForm H (2 * n))) :=
   CuspForm.toMeromorphic_equivDivisorSections _ _ _ f
 
+/-- The cusp form `f` is the lift `(φ ∘ π) f_ω ^ n` of the meromorphic function `φ` of its global
+section of `𝒪(D_{2 n} - C)`, where `π^* ω = f_ω(τ) dτ`. -/
+theorem meromorphicLift_toMeromorphic_cuspFormEquivDivisorSections (f : CuspForm H (2 * n)) :
+    meromorphicLift ω hω n
+      (divisorSections.toMeromorphic _ (cuspFormEquivDivisorSections hω hω₀ n f)) = f := by
+  funext τ
+  rw [toMeromorphic_cuspFormEquivDivisorSections, meromorphicLift_def,
+    comap_automorphySectionsToMeromorphic_mul]
+  exact MeromorphicFunction.finitePart_of_eq_coe
+    (MeromorphicFunction.ofMeromorphic_apply_of_continuousAt _
+      (CuspFormClass.holo f τ).continuousAt)
+
 end CuspDivisor
 
 /-! ### The dimension formulas -/
@@ -285,8 +298,8 @@ theorem finrank_modularForm_map_mapGL {k : ℤ} (hk : Even k) (hk₂ : 2 ≤ k) 
           cardStabilizerOnOrbit q = 3} +
         k / 2 * Nat.card (H.map sl2zToPSL2R).CuspOrbit := by
   obtain ⟨n, rfl⟩ : ∃ n : ℕ, k = 2 * n := ⟨(k / 2).toNat, by rw [Int.even_iff] at hk; omega⟩
-  obtain ⟨K, hK⟩ := exists_isCanonicalDivisor (X := (H.map sl2zToPSL2R).CompactifiedQuotient)
-  obtain ⟨ω, hω, hω₀, -⟩ := hK.exists_divisor_eq
+  obtain ⟨ω, hω, hω₀⟩ :=
+    exists_oneForm_meromorphicAt_order_ne_top (X := (H.map sl2zToPSL2R).CompactifiedQuotient)
   -- the modular curve has a cusp, the orbit of `∞`
   have hc : 1 ≤ Nat.card (H.map sl2zToPSL2R).CuspOrbit :=
     have : Nonempty (H.map sl2zToPSL2R).CuspOrbit := ⟨H.cuspOrbitOfSL2Z 1⟩
@@ -318,8 +331,8 @@ theorem finrank_cuspForm_map_mapGL {k : ℤ} (hk : Even k) (hk₄ : 4 ≤ k) :
           cardStabilizerOnOrbit q = 3} +
         (k / 2 - 1) * Nat.card (H.map sl2zToPSL2R).CuspOrbit := by
   obtain ⟨n, rfl⟩ : ∃ n : ℕ, k = 2 * n := ⟨(k / 2).toNat, by rw [Int.even_iff] at hk; omega⟩
-  obtain ⟨K, hK⟩ := exists_isCanonicalDivisor (X := (H.map sl2zToPSL2R).CompactifiedQuotient)
-  obtain ⟨ω, hω, hω₀, -⟩ := hK.exists_divisor_eq
+  obtain ⟨ω, hω, hω₀⟩ :=
+    exists_oneForm_meromorphicAt_order_ne_top (X := (H.map sl2zToPSL2R).CompactifiedQuotient)
   -- `X(H) → X(1)` has positive degree
   have hd : 1 ≤ H.withCenter.index := by
     rw [Nat.one_le_iff_ne_zero, ← H.relIndex_map_sl2zToPSL2R]
@@ -346,8 +359,8 @@ genus of `X(H)`, since `D_2 - C` is a canonical divisor. -/
 theorem finrank_cuspForm_map_mapGL_two :
     Module.finrank ℂ (CuspForm H 2) =
       genus (H.map sl2zToPSL2R).CompactifiedQuotient := by
-  obtain ⟨K, hK⟩ := exists_isCanonicalDivisor (X := (H.map sl2zToPSL2R).CompactifiedQuotient)
-  obtain ⟨ω, hω, hω₀, -⟩ := hK.exists_divisor_eq
+  obtain ⟨ω, hω, hω₀⟩ :=
+    exists_oneForm_meromorphicAt_order_ne_top (X := (H.map sl2zToPSL2R).CompactifiedQuotient)
   have hK' := isCanonicalDivisor_divisor hω hω₀
   -- Riemann–Roch for `K`: `ℓ(K) - ℓ(0) = deg K + 1 - g`
   have h := hK'.finrank_divisorSheaf_sub_finrank_divisorSheaf (D := ω.divisor)
