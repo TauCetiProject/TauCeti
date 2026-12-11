@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Elliptic.Weierstrass
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Period.Pair
 import Mathlib.Analysis.Calculus.UniformLimitsDeriv
+import Mathlib.Analysis.Complex.LocallyUniformLimit
 
 /-!
 # The Weierstrass `ζ` function
@@ -40,6 +41,9 @@ Eisenstein series of level `Γ(N)`, as the values of `℘` are in weight two.
   series converges locally uniformly to `ζ`.
 * `PeriodPair.hasDerivAt_weierstrassZeta`: `ζ' = -℘` away from `Λ`.
 * `PeriodPair.differentiableOn_weierstrassZeta`: `ζ` is holomorphic away from `Λ`.
+* `PeriodPair.differentiableOn_weierstrassZeta_sub_inv`: `ζ(z) - 1 / z` is holomorphic away from
+  the nonzero lattice points.
+* `PeriodPair.meromorphic_weierstrassZeta`: `ζ` is meromorphic on `ℂ`.
 * `PeriodPair.weierstrassZeta_neg`: `ζ` is odd.
 * `PeriodPair.weierstrassZeta_coe`: the junk value `ζ(l) = η(l)` at a lattice point.
 * `PeriodPair.weierstrassZeta_add_coe`: the quasi-periodicity `ζ(z + l) = ζ(z) + η(l)`.
@@ -227,5 +231,66 @@ theorem weierstrassZeta_eq_of_lattice_eq {L L' : PeriodPair} (h : L.lattice = L'
 theorem quasiPeriod_eq_of_lattice_eq {L L' : PeriodPair} (h : L.lattice = L'.lattice)
     (l : L.lattice) : L.quasiPeriod l = L'.quasiPeriod ⟨l, h ▸ l.property⟩ := by
   rw [← weierstrassZeta_coe, ← weierstrassZeta_coe, weierstrassZeta_eq_of_lattice_eq h]
+
+/-- `ζ(z) - 1 / z` is holomorphic off the nonzero lattice points: it is the locally uniform sum of
+the terms of the series of `ζ` with `l ≠ 0`. (At `z = 0` its value is the junk value
+`ζ(0) - 0⁻¹ = 0`, which is also the value of the holomorphic extension.) -/
+theorem differentiableOn_weierstrassZeta_sub_inv :
+    DifferentiableOn ℂ (fun z ↦ L.weierstrassZeta z - z⁻¹) (L.lattice \ {0} : Set ℂ)ᶜ := by
+  set f : L.lattice → ℂ → ℂ := fun l z ↦
+    if (l : ℂ) = 0 then 0 else 1 / (z - l) + 1 / l + z / l ^ 2 with hf_def
+  have hf : HasSumLocallyUniformly f (∑' l, f l ·) := by
+    refine L.hasSumLocallyUniformly_aux f (u := (2 * · ^ 2 * ‖·‖ ^ (-3 : ℝ)))
+      (fun _ _ ↦ (ZLattice.summable_norm_rpow _ _ (by simp; norm_num)).mul_left _) fun r _ ↦
+      Filter.eventually_atTop.mpr ⟨2 * r, ?_⟩
+    rintro _ h s hs l rfl
+    simp only [hf_def]
+    split_ifs
+    · rw [norm_zero]
+      positivity
+    · exact weierstrassZeta_bound hs h
+  -- The sum of the terms with `l ≠ 0` is `ζ(z) - 1 / z`.
+  have heq : (fun z ↦ L.weierstrassZeta z - z⁻¹) = (∑' l, f l ·) := by
+    ext z
+    have h := (L.hasSum_weierstrassZeta z).update 0 0
+    simp only [ZeroMemClass.coe_zero, sub_zero, div_zero, add_zero, zero_pow two_ne_zero,
+      one_div, zero_sub] at h
+    have h2 : HasSum (fun l ↦ f l z) (-z⁻¹ + L.weierstrassZeta z) := h.congr_fun fun l ↦ by
+      by_cases hl : l = 0 <;> simp [hf_def, hl]
+    rw [h2.tsum_eq]
+    ring
+  rw [heq]
+  refine hf.hasSumLocallyUniformlyOn.differentiableOn
+    (.of_forall fun s ↦ .fun_sum fun l _ ↦ ?_) L.isOpen_compl_lattice_sdiff
+  simp only [hf_def]
+  split_ifs with hl
+  · exact differentiableOn_const 0
+  · refine .add (.add (.div (by fun_prop) (by fun_prop) fun z hz h0 ↦ hz ⟨?_, ?_⟩) (by fun_prop))
+      (by fun_prop)
+    · rw [sub_eq_zero.1 h0]
+      exact l.property
+    · rwa [sub_eq_zero.1 h0]
+
+/-- **`ζ` is meromorphic** on `ℂ`: it is holomorphic off the lattice, `ζ(z) - 1 / z` is
+holomorphic at `0`, and the quasi-periodicity `ζ(z) = ζ(z - l) + η(l)` carries this to every
+lattice point `l`. -/
+theorem meromorphic_weierstrassZeta : Meromorphic L.weierstrassZeta := by
+  have h0 : MeromorphicAt L.weierstrassZeta 0 := by
+    have ha := (L.differentiableOn_weierstrassZeta_sub_inv.analyticAt
+      (L.compl_lattice_sdiff_singleton_mem_nhds 0)).meromorphicAt
+    have hinv : MeromorphicAt (fun z : ℂ ↦ z⁻¹) 0 := by fun_prop
+    convert ha.add hinv using 1
+    ext z
+    simp
+  intro x
+  by_cases hx : x ∈ L.lattice
+  · have h : L.weierstrassZeta = fun z ↦ L.weierstrassZeta (z - x) + L.quasiPeriod ⟨x, hx⟩ := by
+      ext z
+      rw [L.weierstrassZeta_sub_coe z ⟨x, hx⟩, sub_add_cancel]
+    rw [h]
+    exact (meromorphicAt_fun_comp_sub_const_iff_meromorphicAt.2 (by rwa [sub_self])).add
+      (MeromorphicAt.const _ x)
+  · exact (L.differentiableOn_weierstrassZeta.analyticAt
+      (L.isClosed_lattice.isOpen_compl.mem_nhds hx)).meromorphicAt
 
 end PeriodPair
