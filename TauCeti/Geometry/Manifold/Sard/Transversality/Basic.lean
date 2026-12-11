@@ -42,7 +42,8 @@ Lindelöf hypothesis on `M` be dropped: for the discrete line `M = ℝ_δ`, `S =
 mapping to `0` and `F (m, s) = s - m`, every parameter is bad.
 
 All four manifolds `M`, `S`, `N` and `Z` are assumed boundaryless. Lee's version of the theorem
-also allows `M` to have boundary; that case is not covered here.
+also allows `M` to have boundary; that case, and sources modelled on the quadrant, are deduced from
+this one stratum by stratum in `TauCeti.Geometry.Manifold.Sard.Transversality.Strata`.
 
 For maps between normed spaces, the corresponding statement is
 `TauCeti.addHaar_setOf_not_isRegularIncidenceParameter_eq_zero`.
