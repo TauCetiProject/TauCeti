@@ -16,7 +16,8 @@ import TauCeti.NumberTheory.NumberField.TotallyPositive
 
 A circle weight `e` on the norm-one torus gives the angular frequency `2e` under the pullback
 along `y ↦ y / conj y`. The modulus exponent is zero, so the embedding exponents are `e` and
-`−e` at conjugate embeddings. A nonzero weight in particular rules out finite order.
+`−e` at conjugate embeddings: the infinity type is that of the algebraic infinity type
+`normOneInfinityType e`. A nonzero weight in particular rules out finite order.
 
 The weight and pullback conventions are those of `New.AutChar.HasWeight` and
 `New.AutChar.HasWeight.baseChange_mul_upsilon_zpow_inv_apply` in lsernau/grh-lean,
@@ -31,6 +32,29 @@ open NumberField NumberField.InfinitePlace NumberField.InfinitePlace.Completion
 namespace TauCeti.GlobalNumberFields.HeckeCharacter
 
 variable {E : Type} [Field E] [NumberField E] [IsCMField E]
+
+open scoped Classical in
+/-- The algebraic infinity type of the base change of a character of the norm-one torus of weight
+`e`: the exponent at `τ` is `e(w)` if `τ` is the embedding `w.embedding` of its place `w`, and
+`-e(w)` if it is the conjugate embedding. -/
+noncomputable def normOneInfinityType (e : InfinitePlace E → ℤ) : AlgebraicInfinityType E :=
+  fun τ ↦ if τ = (mk τ).embedding then e (mk τ) else -e (mk τ)
+
+omit [NumberField E] [IsCMField E] in
+/-- The exponent of `normOneInfinityType e` at `w.embedding` is `e(w)`. -/
+@[simp]
+theorem normOneInfinityType_embedding (e : InfinitePlace E → ℤ) (w : InfinitePlace E) :
+    normOneInfinityType e w.embedding = e w := by
+  simp [normOneInfinityType]
+
+/-- The exponent of `normOneInfinityType e` at the conjugate of `w.embedding` is `-e(w)`. -/
+@[simp]
+theorem normOneInfinityType_conjugate (e : InfinitePlace E → ℤ) (w : InfinitePlace E) :
+    normOneInfinityType e (ComplexEmbedding.conjugate w.embedding) = -e w := by
+  have hn : ComplexEmbedding.conjugate w.embedding ≠ w.embedding := fun hc ↦
+    (isComplex_iff.mp (IsTotallyComplex.isComplex w)) (ComplexEmbedding.isReal_iff.2 hc)
+  simp [normOneInfinityType, mk_conjugate_eq, hn]
+
 variable {χ : normOneIdeles (maximalRealSubfield E) E →ₜ* ℂˣ}
 variable (hχ : ∀ x : normOneIdeles (maximalRealSubfield E) E,
   x.val ∈ IdeleGroup.principalSubgroup (𝓞 E) E → χ x = 1)
@@ -99,28 +123,25 @@ theorem not_isFiniteOrder_ofNormOne (hne : e ≠ 0) : ¬ (ofNormOne χ hχ).IsFi
   simpa using hfreq
 
 include he in
+/-- The infinity type of the pullback is that of the algebraic infinity type
+`normOneInfinityType e`. -/
+theorem infinityType_ofNormOne_eq_toContinuous :
+    (ofNormOne χ hχ).infinityType = (normOneInfinityType e).toContinuous := by
+  rw [infinityType_ofNormOne hχ he]
+  ext w
+  · exact (not_isReal_of_isTotallyComplex w.val w.property).elim
+  · exact (not_isReal_of_isTotallyComplex w.val w.property).elim
+  · simp
+  · simp [two_mul, sub_neg_eq_add]
+
+include he in
 /-- The pullback is algebraic: at each chosen complex embedding and its conjugate, the
 exponents are respectively `e` and `−e`. -/
 theorem exists_algebraicInfinityType_ofNormOne :
     ∃ n : AlgebraicInfinityType E, (ofNormOne χ hχ).infinityType = n.toContinuous ∧
       (∀ w : InfinitePlace E, n w.embedding = e w) ∧
-      (∀ w : InfinitePlace E, n (ComplexEmbedding.conjugate w.embedding) = -e w) := by
-  classical
-  let n : AlgebraicInfinityType E := fun τ ↦
-    if τ = (InfinitePlace.mk τ).embedding then e (InfinitePlace.mk τ) else -e (InfinitePlace.mk τ)
-  have h₁ (w : InfinitePlace E) : n w.embedding = e w := by simp [n]
-  have h₂ (w : InfinitePlace E) : n (ComplexEmbedding.conjugate w.embedding) = -e w := by
-    have hn : ComplexEmbedding.conjugate w.embedding ≠ w.embedding := by
-      intro hc
-      exact (isComplex_iff.mp (IsTotallyComplex.isComplex w))
-        (ComplexEmbedding.isReal_iff.2 hc)
-    simp [n, mk_conjugate_eq, hn]
-  refine ⟨n, ?_, h₁, h₂⟩
-  rw [infinityType_ofNormOne hχ he]
-  ext w
-  · exact (not_isReal_of_isTotallyComplex w.val w.property).elim
-  · exact (not_isReal_of_isTotallyComplex w.val w.property).elim
-  · simp [h₁, h₂]
-  · simp [h₁, h₂, two_mul, sub_neg_eq_add]
+      (∀ w : InfinitePlace E, n (ComplexEmbedding.conjugate w.embedding) = -e w) :=
+  ⟨normOneInfinityType e, infinityType_ofNormOne_eq_toContinuous hχ he,
+    normOneInfinityType_embedding e, normOneInfinityType_conjugate e⟩
 
 end TauCeti.GlobalNumberFields.HeckeCharacter
