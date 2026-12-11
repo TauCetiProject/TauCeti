@@ -22,7 +22,7 @@ real number:
 * `SimpContFract.dens_add_two`: the recurrence `Bₙ₊₂ = bₙ₊₂ Bₙ₊₁ + Bₙ`, valid for every simple
   continued fraction;
 * `SimpContFract.one_le_dens`, `SimpContFract.dens_pos`: `1 ≤ Bₙ`;
-* `SimpContFract.monotone_dens`: `Bₙ ≤ Bₙ₊₁`;
+* `SimpContFract.dens_mono`: `Bₙ ≤ Bₙ₊₁`;
 * `SimpContFract.dens_add_dens_le`: `Bₙ + Bₙ₊₁ ≤ Bₙ₊₂` before the fraction terminates, hence
   `SimpContFract.fib_add_two_le_dens_add_one`: `Bₙ₊₁` is at least the Fibonacci number
   `Fₙ₊₂`;
@@ -58,7 +58,9 @@ open GenContFract
 
 namespace SimpContFract
 
-variable {K : Type*} [Field K] {s : SimpContFract K} {n : ℕ}
+section DivisionRing
+
+variable {K : Type*} [DivisionRing K] {s : SimpContFract K} {n : ℕ}
 
 /-- The recurrence `Bₙ₊₂ = bₙ₊₂ Bₙ₊₁ + Bₙ` for the denominators of a simple continued fraction,
 where `bₙ₊₂` is the partial denominator `(s : GenContFract K).partDens.get? (n + 1)`. -/
@@ -67,6 +69,10 @@ theorem dens_add_two {b : K} (hb : (s : GenContFract K).partDens.get? (n + 1) = 
       b * (s : GenContFract K).dens (n + 1) + (s : GenContFract K).dens n := by
   obtain ⟨gp, hgp, rfl⟩ := exists_s_b_of_partDen hb
   rw [dens_recurrence hgp rfl rfl, s.property _ _ (partNum_eq_s_a hgp), one_mul]
+
+end DivisionRing
+
+variable {K : Type*} [Field K] {s : SimpContFract K} {n : ℕ}
 
 /-- Before a simple continued fraction terminates, and provided `Bₙ` and `Bₙ₊₁` are nonzero,
 consecutive convergents differ by `(-1)ⁿ⁺¹ / (Bₙ Bₙ₊₁)`. -/
@@ -109,7 +115,7 @@ theorem dens_pos (hs : ∀ n b, (s : GenContFract K).partDens.get? n = some b �
 
 /-- The denominators of a simple continued fraction whose partial denominators are at least `1`
 form a monotone sequence. -/
-theorem monotone_dens (hs : ∀ n b, (s : GenContFract K).partDens.get? n = some b → 1 ≤ b) :
+theorem dens_mono (hs : ∀ n b, (s : GenContFract K).partDens.get? n = some b → 1 ≤ b) :
     Monotone (s : GenContFract K).dens := by
   refine monotone_nat_of_le_succ fun n ↦ ?_
   cases n with
