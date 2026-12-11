@@ -49,9 +49,9 @@ group scheme `A`, which is the common kernel of the actions of the elements of `
 
 ## References
 
-* N. M. Katz and B. Mazur, *Arithmetic Moduli of Elliptic Curves*, §1.3.6–1.3.7, as background:
-  the criterion for a proper effective Cartier divisor in a smooth group curve to be a subgroup
-  scheme.
+* The group law is the closed-subgroup criterion `TauCeti.GroupScheme.grpObjOfClosedImmersion`
+  of `TauCeti/AlgebraicGeometry/GroupScheme/ClosedSubgroup/Criterion.lean`, which applies to any
+  closed subscheme and cites its sources; no Cartier, smoothness or finiteness hypothesis is used.
 -/
 
 public section
@@ -238,39 +238,51 @@ section Unique
 
 variable [Unique I]
 
+/-- The inclusion of the common kernel of a one-member family, as a homomorphism of group schemes,
+is killed by the member of the family. -/
+private theorem homMk_commonKernelι_comp_default :
+    Grp.homMk (commonKernelι f) ≫ f default = 0 := Grp.hom_ext _ _ <| by
+  rw [Grp.comp_hom_hom, Grp.homMk_hom_hom, commonKernelι_comp, Grp.zero_hom, Mon.zero_hom,
+    Hom.one_def]
+
+/-- The lift of the common kernel of a one-member family to the kernel of its member commutes with
+the inclusions into `G`. -/
+@[reassoc]
+private theorem kernel_lift_hom_hom_ι :
+    (kernel.lift _ _ (homMk_commonKernelι_comp_default f)).hom.hom ≫
+      (kernel.ι (f default)).hom.hom = commonKernelι f := by
+  rw [← Grp.comp_hom_hom, kernel.lift_ι, Grp.homMk_hom_hom]
+
+omit [∀ i, IsClosedImmersion (kernel.ι (f i)).hom.hom.left] in
+/-- The kernel of the member of a one-member family is killed by every member of the family. -/
+private theorem kernel_ι_hom_hom_comp (i : I) :
+    (kernel.ι (f default)).hom.hom ≫ (f i).hom.hom = 1 := by
+  rw [Subsingleton.elim i default]
+  exact kernel_ι_comp_hom _
+
 /-- **The common kernel of a one-member family is the kernel of its member**, as group schemes
 over `S`. -/
 noncomputable def commonKernelIsoKernel : commonKernel f ≅ kernel (f default) where
-  hom := kernel.lift _ (Grp.homMk (commonKernelι f)) <| Grp.hom_ext _ _ <| by
-    have hzero : (0 : commonKernel f ⟶ H default).hom.hom = 1 := by
-      rw [Grp.zero_hom, Mon.zero_hom, Hom.one_def]
-    rw [Grp.comp_hom_hom, Grp.homMk_hom_hom, commonKernelι_comp, hzero]
-  inv := Grp.homMk (commonKernelLift (kernel.ι (f default)).hom.hom fun i ↦ by
-    rw [Subsingleton.elim i default]
-    exact kernel_ι_comp_hom _)
+  hom := kernel.lift _ _ (homMk_commonKernelι_comp_default f)
+  inv := Grp.homMk (commonKernelLift _ (kernel_ι_hom_hom_comp f))
   hom_inv_id := Grp.hom_ext _ _ <| (cancel_mono (commonKernelι f)).1 <| by
-    rw [Grp.comp_hom_hom (kernel.lift _ _ _) (Grp.homMk _), Grp.id_hom_hom, Category.assoc,
-      Grp.homMk_hom_hom (commonKernelLift _ _), commonKernelLift_ι, Category.id_comp,
-      ← Grp.comp_hom_hom (kernel.lift _ _ _) (kernel.ι _), kernel.lift_ι, Grp.homMk_hom_hom]
+    simpa [Grp.comp_hom_hom] using kernel_lift_hom_hom_ι f
   inv_hom_id := Grp.hom_ext _ _ <| (cancel_mono (kernel.ι (f default)).hom.hom).1 <| by
-    rw [Grp.comp_hom_hom (Grp.homMk _) (kernel.lift _ _ _), Grp.id_hom_hom, Category.assoc,
-      ← Grp.comp_hom_hom (kernel.lift _ _ _) (kernel.ι _), kernel.lift_ι, Grp.homMk_hom_hom,
-      Grp.homMk_hom_hom, commonKernelLift_ι, Category.id_comp]
+    simp [kernel_lift_hom_hom_ι]
 
 /-- The comparison of the common kernel of a one-member family with the kernel of its member
 commutes with the inclusions into `G`. -/
 @[reassoc (attr := simp)]
 theorem commonKernelIsoKernel_hom_hom_hom_ι :
-    (commonKernelIsoKernel f).hom.hom.hom ≫ (kernel.ι (f default)).hom.hom = commonKernelι f := by
-  rw [commonKernelIsoKernel, ← Grp.comp_hom_hom (kernel.lift _ _ _) (kernel.ι _), kernel.lift_ι,
-    Grp.homMk_hom_hom]
+    (commonKernelIsoKernel f).hom.hom.hom ≫ (kernel.ι (f default)).hom.hom = commonKernelι f :=
+  kernel_lift_hom_hom_ι f
 
 /-- The inverse comparison of the kernel of the member of a one-member family with the common
 kernel commutes with the inclusions into `G`. -/
 @[reassoc (attr := simp)]
 theorem commonKernelIsoKernel_inv_hom_hom_ι :
-    (commonKernelIsoKernel f).inv.hom.hom ≫ commonKernelι f = (kernel.ι (f default)).hom.hom := by
-  rw [commonKernelIsoKernel, Grp.homMk_hom_hom, commonKernelLift_ι]
+    (commonKernelIsoKernel f).inv.hom.hom ≫ commonKernelι f = (kernel.ι (f default)).hom.hom :=
+  commonKernelLift_ι _ (kernel_ι_hom_hom_comp f)
 
 end Unique
 

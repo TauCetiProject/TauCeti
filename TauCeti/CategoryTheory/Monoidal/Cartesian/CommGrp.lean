@@ -102,6 +102,11 @@ commutative group of morphisms of group objects into the commutative group objec
 noncomputable instance instAddCommGroupHom (A B : CommGrp C) : AddCommGroup (A ⟶ B) :=
   (InducedCategory.homEquiv.trans Additive.ofMul).addCommGroup
 
+/-- The group object underlying a commutative group object is commutative: it has the same carrier
+and the same group law. -/
+instance isCommMonObj_forget₂Grp_obj_X (A : CommGrp C) : IsCommMonObj ((forget₂Grp C).obj A).X :=
+  inferInstanceAs (IsCommMonObj A.X)
+
 variable {A B : CommGrp C}
 
 /-- Construct a morphism `A ⟶ B` of commutative group objects from a homomorphism of group objects

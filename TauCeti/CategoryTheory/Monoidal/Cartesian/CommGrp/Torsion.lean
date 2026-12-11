@@ -22,6 +22,7 @@ Mathlib's `Ideal.torsionOf` for an element of a module. For commutative group sc
 ## Main declarations
 
 * `TauCeti.torsionOf`: the left ideal of the elements of `O` killing a point of `G`.
+* `TauCeti.comp_mul_asHom`: acting by `a * b` on a point acts by `b` and then by `a`.
 * `TauCeti.torsionOf_le_torsionOf_comp`: an element killing a point also kills its composites.
 * `TauCeti.intCast_mem_torsionOf_iff`: an integer kills a point exactly when the point is
   torsion of that order.
@@ -42,7 +43,7 @@ variable {C : Type u} [Category.{v} C] [CartesianMonoidalCategory C] [BraidedCat
 
 /-- Acting through `ρ` by `a * b` on a point `x` of `G` applies `ρ b` to `x` and then applies
 `ρ a` to the result. -/
-private theorem comp_mul_asHom {Z : C} (x : Z ⟶ G.X) (a b : O) :
+theorem comp_mul_asHom {Z : C} (x : Z ⟶ G.X) (a b : O) :
     x ≫ (ρ (a * b)).asHom.hom.hom.hom =
       (x ≫ (ρ b).asHom.hom.hom.hom) ≫ (ρ a).asHom.hom.hom.hom := by
   simp [End.mul_asHom]
