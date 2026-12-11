@@ -7,7 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Trace
 public import Mathlib.MeasureTheory.Group.Circle
-public import TauCeti.Analysis.Fourier.Orthogonality
+public import TauCeti.MeasureTheory.Integral.AddChar
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.AddChar
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.CompactQuotient.Matrix
 import Mathlib.LinearAlgebra.Matrix.Bilinear
