@@ -86,6 +86,19 @@ noncomputable def cooleyTukeyFactors (t : ℕ) : List (Matrix (ZMod (2 ^ t)) (ZM
   ((List.range t).reverse.flatMap fun i => [butterflyMatrix t (i + 1), twiddleMatrix t (i + 1)])
     ++ [(bitReversalPerm t).permMatrix ℂ]
 
+/-- The Sande–Tukey factor list starts with bit reversal, followed by the stages in order. -/
+theorem sandeTukeyFactors_def (t : ℕ) :
+    sandeTukeyFactors t = (bitReversalPerm t).permMatrix ℂ ::
+      (List.range t).flatMap fun i => [twiddleMatrix t (i + 1), butterflyMatrix t (i + 1)] :=
+  sandeTukeyFactors.eq_def t
+
+/-- The Cooley–Tukey factor list has the stages in reverse order, followed by bit reversal. -/
+theorem cooleyTukeyFactors_def (t : ℕ) :
+    cooleyTukeyFactors t =
+      ((List.range t).reverse.flatMap fun i => [butterflyMatrix t (i + 1), twiddleMatrix t (i + 1)])
+        ++ [(bitReversalPerm t).permMatrix ℂ] :=
+  cooleyTukeyFactors.eq_def t
+
 /-- The entries of the butterfly factor. -/
 theorem butterflyMatrix_apply (t n : ℕ) (i j : ZMod (2 ^ t)) :
     butterflyMatrix t n i j =
@@ -185,8 +198,7 @@ private theorem twiddleMatrix_succ_eq_diagonal (t n : ℕ) :
     twiddleMatrix t (n + 1) = diagonal fun k : ZMod (2 ^ t) =>
       if 2 ^ n ≤ k.val % 2 ^ (n + 1) then expNeg (2 ^ (n + 1)) (k.val % 2 ^ (n + 1) - 2 ^ n)
       else 1 := by
-  rw [twiddleMatrix_eq_diagonal]
-  rfl
+  simp only [twiddleMatrix_eq_diagonal, Nat.add_sub_cancel, expNeg]
 
 /-- The pivot index `2ⁿ ⌊i / 2ⁿ⌋ + (j mod 2ⁿ)` is a valid index. -/
 private theorem pivot_lt {t n : ℕ} (hn : n ≤ t) {i : ℕ} (j : ℕ) (hi : i < 2 ^ t) :
@@ -255,35 +267,39 @@ private theorem prod_stages_apply {t n : ℕ} (hn : n ≤ t) (i j : ZMod (2 ^ t)
     rw [prod_flatMap_range_succ, Matrix.mul_apply, twiddleMatrix_succ_eq_diagonal]
     simp only [mul_diagonal, ih (by omega : n ≤ t), butterflyMatrix_apply, Nat.add_sub_cancel,
       Nat.testBit_eq_decide_div_mod_eq]
-    split_ifs with hblk
-    · -- the only surviving term is at the pivot `k₀ = 2ⁿ ⌊i / 2ⁿ⌋ + (j mod 2ⁿ)`
-      have hp := pivot_lt (by omega : n ≤ t) j.val i.val_lt
-      have hr : j.val % 2 ^ n < 2 ^ n := Nat.mod_lt _ (by positivity)
-      have hk₀ := ZMod.val_natCast_of_lt hp
-      have hdiv : (2 ^ n * (i.val / 2 ^ n) + j.val % 2 ^ n) / 2 ^ n = i.val / 2 ^ n := by
-        rw [Nat.mul_add_div (by positivity), Nat.div_eq_of_lt hr, add_zero]
-      have hmod : (2 ^ n * (i.val / 2 ^ n) + j.val % 2 ^ n) % 2 ^ n = j.val % 2 ^ n := by
-        rw [Nat.mul_add_mod, Nat.mod_eq_of_lt hr]
-      rw [Finset.sum_eq_single (((2 ^ n * (i.val / 2 ^ n) + j.val % 2 ^ n : ℕ)) : ZMod (2 ^ t))]
-      · rw [hk₀, Nat.mod_pow_succ, hdiv, hmod, div_two_pow_succ, hdiv, ← div_two_pow_succ, hblk,
-          bitReverse_succ, Nat.testBit_eq_decide_div_mod_eq]
-        simp only [and_self, ↓reduceIte]
-        convert pivot_term using 3
-        cases h : decide (i.val / 2 ^ n % 2 = 1) <;> simp_all
-      · intro k _ hne
-        by_cases h1 : i.val / 2 ^ n = k.val / 2 ^ n
-        · by_cases h2 : k.val / 2 ^ (n + 1) = j.val / 2 ^ (n + 1) ∧ k.val % 2 ^ n = j.val % 2 ^ n
-          · refine absurd (ZMod.val_injective _ ?_) hne
-            rw [hk₀, ← Nat.div_add_mod k.val (2 ^ n), ← h1, h2.2]
-          · simp [h2]
-        · simp [h1]
-      · exact fun h ↦ absurd (Finset.mem_univ _) h
-    · refine Finset.sum_eq_zero fun k _ ↦ ?_
+    -- Only the pivot can contribute, whether or not `i` and `j` share a block.
+    have hp := pivot_lt (by omega : n ≤ t) j.val i.val_lt
+    have hr : j.val % 2 ^ n < 2 ^ n := Nat.mod_lt _ (by positivity)
+    have hk₀ := ZMod.val_natCast_of_lt hp
+    have hdiv : (2 ^ n * (i.val / 2 ^ n) + j.val % 2 ^ n) / 2 ^ n = i.val / 2 ^ n := by
+      rw [Nat.mul_add_div (by positivity), Nat.div_eq_of_lt hr, add_zero]
+    have hmod : (2 ^ n * (i.val / 2 ^ n) + j.val % 2 ^ n) % 2 ^ n = j.val % 2 ^ n := by
+      rw [Nat.mul_add_mod, Nat.mod_eq_of_lt hr]
+    have hblock : (2 ^ n * (i.val / 2 ^ n) + j.val % 2 ^ n) / 2 ^ (n + 1) =
+        i.val / 2 ^ (n + 1) := by
+      rw [div_two_pow_succ, hdiv, ← div_two_pow_succ]
+    rw [Finset.sum_eq_single (((2 ^ n * (i.val / 2 ^ n) + j.val % 2 ^ n : ℕ)) : ZMod (2 ^ t))]
+    · rw [hk₀, Nat.mod_pow_succ, hdiv, hmod, hblock]
+      simp only [and_true, ite_true]
+      by_cases hblk : i.val / 2 ^ (n + 1) = j.val / 2 ^ (n + 1)
+      · have hbit : (decide (i.val / 2 ^ n % 2 = 1)).toNat = i.val / 2 ^ n % 2 := by
+          have hlt := Nat.mod_lt (i.val / 2 ^ n) two_pos
+          by_cases h : i.val / 2 ^ n % 2 = 1
+          · simp [h]
+          · have hz : i.val / 2 ^ n % 2 = 0 := by omega
+            simp [hz]
+        rw [ite_eq_left hblk, ite_eq_left hblk, bitReverse_succ, Nat.testBit_eq_decide_div_mod_eq,
+          hbit]
+        exact pivot_term
+      · simp [hblk]
+    · intro k _ hne
       by_cases h1 : i.val / 2 ^ n = k.val / 2 ^ n
       · by_cases h2 : k.val / 2 ^ (n + 1) = j.val / 2 ^ (n + 1) ∧ k.val % 2 ^ n = j.val % 2 ^ n
-        · exact absurd (by rw [div_two_pow_succ, h1, ← div_two_pow_succ, h2.1]) hblk
+        · refine absurd (ZMod.val_injective _ ?_) hne
+          rw [hk₀, ← Nat.div_add_mod k.val (2 ^ n), ← h1, h2.2]
         · simp [h2]
       · simp [h1]
+    · exact fun h ↦ absurd (Finset.mem_univ _) h
 
 /-! ### The factorizations -/
 
@@ -294,10 +310,12 @@ theorem dftMatrix_eq_prod_sandeTukeyFactors (t : ℕ) :
   ext k j
   have hc : bitReverse t k.val / 2 ^ t = j.val / 2 ^ t := by
     rw [Nat.div_eq_of_lt (bitReverse_lt _ _), Nat.div_eq_of_lt (ZMod.val_lt j)]
-  rw [sandeTukeyFactors, List.prod_cons, Equiv.Perm.permMatrix, PEquiv.toMatrix_toPEquiv_mul,
-    submatrix_apply, id, prod_stages_apply le_rfl, val_bitReversalPerm, dftMatrix_apply_eq_expNeg,
-    bitReverse_bitReverse, Nat.mod_eq_of_lt (ZMod.val_lt k)]
-  simp only [hc, ↓reduceIte]
+  rw [sandeTukeyFactors_def, List.prod_cons, Matrix.mul_apply]
+  simp only [permMatrix_bitReversalPerm_apply, ← val_bitReversalPerm,
+    (ZMod.val_injective _).eq_iff, ite_mul, one_mul, zero_mul, Finset.sum_ite_eq',
+    Finset.mem_univ, ↓reduceIte]
+  simp only [prod_stages_apply le_rfl, val_bitReversalPerm, hc, ↓reduceIte,
+    bitReverse_bitReverse, Nat.mod_eq_of_lt (ZMod.val_lt k), dftMatrix_apply_eq_expNeg]
 
 /-- The factors of the Sande–Tukey factorization are symmetric matrices. -/
 private theorem transpose_of_mem_sandeTukeyFactors {t : ℕ}
