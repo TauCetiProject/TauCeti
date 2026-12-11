@@ -43,8 +43,7 @@ Adapted from `New.ThetaTori.ThetaTorus.thetaProduct`, `New.ThetaTori.ThetaTorus.
 `src/Lib/Shimura/ThetaNormality/RiemannRelation.lean`, the folder `grh` of grh-lean,
 https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/Lib/Shimura/ThetaNormality/RiemannRelation.lean,
 commit `72fead1`, Apache 2.0, Copyright 2026 Anthropic, PBC). Here the product is shown to be a
-theta function by the Riemann tuple lemmas for Appell–Humbert data, and `ϑ` is any theta function
-for `Λ_{T[r]}`.
+theta function by the Riemann tuple lemmas, and `ϑ` is any theta function for `Λ_{T[r]}`.
 -/
 
 public section

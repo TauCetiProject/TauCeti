@@ -62,7 +62,8 @@ Heisenberg law `N_u N_v = exp (2πi E_B (v, b u)) N_{u + v}` and the integrality
 
 * `TauCeti.PolarizedPeriodMap.exists_perm_add_liftPoint_sub_liftPoint_mem`: translations by `Λ_S`
   permute the points over `S` modulo `Λ_0`, for every subgroup `S`.
-* `TauCeti.PolarizedPeriodMap.liftPoint_sum_smul_sub_mem_periodLattice`: `a_t` is `𝓞_E`-linear.
+* `TauCeti.PolarizedPeriodMap.liftPoint_sum_smul_sub_mem_periodLattice`: `a_t` is `𝓞_E`-linear
+  modulo `Λ_0`.
 * `TauCeti.PolarizedPeriodMap.bicharacter_apply_neg`: `c_{a_s} (-t) = c_{a_t} (s)`.
 * `TauCeti.PolarizedPeriodMap.bicharacter_congr`, `TauCeti.PolarizedPeriodMap.bicharacter_zero`,
   `TauCeti.PolarizedPeriodMap.bicharacter_add`: `c_u` depends on `u` modulo `Λ_0`, `c_0 = 1` and
