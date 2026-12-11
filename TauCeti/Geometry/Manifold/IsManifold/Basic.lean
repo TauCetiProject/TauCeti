@@ -122,8 +122,10 @@ instance IsManifold.three_of_infty [IsManifold I ∞ M] : IsManifold I 3 M :=
 only for the order in which instances are tried. Mathlib's instance for open subsets is declared
 before the instances above and before Mathlib's `minSmoothness` instances, so a search for
 `IsManifold I 1 U` with `U : Opens M` first climbs through the orders `2`, `3` and `∞` on both `U`
-and `M` and fails there, before it reaches the open subset instance. The three instances below are
-declared after all of them and go from `U` to `M` directly. -/
+and `M` before it reaches the open subset instance. When `M` has no structure at those orders (as
+for the cotangent bundle of a `C^2` manifold), each step of that climb fails and is undone; when it
+has, the search succeeds only after that detour. The three instances below are declared after all
+of them and go from `U` to `M` at the same order. -/
 
 /-- An open subset of a `C^1` manifold is a `C^1` manifold. -/
 instance TopologicalSpace.Opens.isManifold_one [IsManifold I 1 M] (U : TopologicalSpace.Opens M) :
@@ -161,10 +163,10 @@ and `2` of Mathlib's instance giving a `C^n` vector bundle from a smooth one whe
 are declared again only for the order in which instances are tried. A search for
 `IsManifold (IB.prod 𝓘(𝕜, F)) 1 (TotalSpace F E)` asks for `ContMDiffVectorBundle 1 F E IB`.
 Without the instances below, that search goes from the order `1` to the order `2`, tries the
-constructions of vector bundles there, and then the order `ω`, which fails, before it reaches the
-order `∞`, where the bundles in this library are declared. This matters most for open subsets of
-total spaces, where `TopologicalSpace.Opens.isManifold_one` asks for the total space at the
-order `1`. -/
+constructions of vector bundles there, and then the order `ω`, which fails for a bundle declared
+only at `∞`, before it reaches the order `∞`, where the bundles in this library are declared.
+This matters most for open subsets of total spaces, where
+`TopologicalSpace.Opens.isManifold_one` asks for the total space at the order `1`. -/
 
 /-- A smooth vector bundle is a `C^2` vector bundle. -/
 instance ContMDiffVectorBundle.two_of_infty [ContMDiffVectorBundle ∞ F E IB] :
