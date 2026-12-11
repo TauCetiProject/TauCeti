@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.MvPolynomial.Rename
-public import Mathlib.LinearAlgebra.Matrix.MvPolynomial
+public import Mathlib.RingTheory.MvPolynomial.DeterminantalIdeal
 
 /-!
 # Matched determinant polynomials
@@ -25,7 +25,7 @@ exchange identity between products of determinants.
 
 ## Main definitions and results
 
-* `TauCeti.variableMinor`: the minor of the variable matrix `X_τ` in given rows and columns.
+* `TauCeti.variableMinor`: the minor `Matrix.mvPolynomialMinor` renamed into the block `X_τ`.
 * `TauCeti.variableMinor_ne_zero`: over a nontrivial ring, a minor with injective row and column
   maps is nonzero.
 * `TauCeti.matchedPoly`: the matched determinant polynomial.
@@ -52,17 +52,16 @@ namespace TauCeti
 
 variable {R Φ N L l m p : Type*} [CommRing R]
 
-/-- The minor `det (X (τ, i a, i' b))`, with `a b : l`, of the variable matrix in block `τ`,
-taken in the rows `i` and the columns `i'`. -/
+/-- The minor `det (X (τ, i a, i' b))` of the variable matrix in block `τ` in the rows `i` and
+columns `i'`: the generic minor `Matrix.mvPolynomialMinor R i i'` renamed into block `τ`. -/
 noncomputable def variableMinor [Fintype l] [DecidableEq l] (τ : Φ) (i : l → N) (i' : l → L) :
     MvPolynomial (Φ × N × L) R :=
-  rename (Prod.mk τ) ((mvPolynomialX N L R).submatrix i i').det
+  rename (Prod.mk τ) (mvPolynomialMinor R i i')
 
 /-- Unfolding lemma for `TauCeti.variableMinor`. -/
 theorem variableMinor_def [Fintype l] [DecidableEq l] (τ : Φ) (i : l → N) (i' : l → L) :
     (variableMinor τ i i' : MvPolynomial (Φ × N × L) R) =
-      rename (Prod.mk τ) ((mvPolynomialX N L R).submatrix i i').det :=
-  (rfl)
+      rename (Prod.mk τ) (mvPolynomialMinor R i i') := (rfl)
 
 /-- Over a nontrivial ring, a minor of the variable matrix with injective row map `i` and
 injective column map `i'` is a nonzero polynomial. -/
@@ -70,19 +69,18 @@ theorem variableMinor_ne_zero [Nontrivial R] [Fintype l] [DecidableEq l] (τ : �
     {i' : l → L} (hi : i.Injective) (hi' : i'.Injective) :
     (variableMinor τ i i' : MvPolynomial (Φ × N × L) R) ≠ 0 := by
   have h : (mvPolynomialX N L R).submatrix i i' =
-      (mvPolynomialX l l R).map (rename (Prod.map i i')) :=
-    Matrix.ext fun _ _ ↦ by simp [mvPolynomialX_apply]
-  rw [variableMinor_def, h, ← AlgHom.mapMatrix_apply, ← AlgHom.map_det, rename_rename,
-    map_ne_zero_iff _ (rename_injective _ ((Prod.mk_right_injective τ).comp (hi.prodMap hi')))]
+      (mvPolynomialX l l R).map (rename (Prod.map i i')) := by ext; simp [mvPolynomialX_apply]
+  rw [variableMinor_def, map_ne_zero_iff _ (rename_injective _ (Prod.mk_right_injective τ)),
+    mvPolynomialMinor_eq_det_submatrix, h, ← AlgHom.mapMatrix_apply, ← AlgHom.map_det,
+    map_ne_zero_iff _ (rename_injective _ (hi.prodMap hi'))]
   exact det_mvPolynomialX_ne_zero l R
 
 /-- Mapping coefficients of `variableMinor τ i i'` along `φ` gives the same minor over `S`. -/
+@[simp]
 theorem map_variableMinor [Fintype l] [DecidableEq l] {S : Type*} [CommRing S] (φ : R →+* S)
     (τ : Φ) (i : l → N) (i' : l → L) :
     MvPolynomial.map φ (variableMinor τ i i') = variableMinor τ i i' := by
-  rw [variableMinor_def, variableMinor_def, map_rename, RingHom.map_det]
-  congr 2
-  exact Matrix.ext fun _ _ ↦ by simp [mvPolynomialX_apply]
+  rw [variableMinor_def, variableMinor_def, map_rename, map_mvPolynomialMinor]
 
 /-- Evaluating `variableMinor τ i i'` at a family of matrices `Y` over an `R`-algebra `S` gives
 the minor of `Y τ` in the rows `i` and the columns `i'`. -/
@@ -91,9 +89,8 @@ theorem aeval_variableMinor [Fintype l] [DecidableEq l] {S : Type*} [CommRing S]
     aeval (fun v : Φ × N × L ↦ Y v.1 v.2.1 v.2.2)
       (variableMinor τ i i' : MvPolynomial (Φ × N × L) R) =
       ((Y τ).submatrix i i').det := by
-  rw [variableMinor_def, aeval_rename, AlgHom.map_det]
-  congr 1
-  exact Matrix.ext fun _ _ ↦ by simp [mvPolynomialX_apply]
+  rw [variableMinor_def, aeval_rename]
+  exact aeval_mvPolynomialMinor R (Y τ) i i'
 
 section Matched
 
@@ -119,11 +116,13 @@ theorem matchedPoly_def :
 
 /-- Mapping coefficients of `matchedPoly j f η` along a ring homomorphism `φ` maps each matrix
 `η τ k` entrywise by `φ`. -/
+@[simp]
 theorem map_matchedPoly {S : Type*} [CommRing S] (φ : R →+* S) :
     MvPolynomial.map φ (matchedPoly j f η) = matchedPoly j f fun τ k ↦ (η τ k).map φ := by
+  have hX (τ : Φ) : (of fun a b ↦ (X (τ, j (inl a), f (inl b)) : MvPolynomial _ R)).map
+      (MvPolynomial.map φ) = of fun a b ↦ X (τ, j (inl a), f (inl b)) := by ext; simp
   simp only [matchedPoly_def, map_mul, map_prod, map_pow, map_variableMinor, RingHom.map_det,
-    RingHom.mapMatrix_apply, Matrix.map_mul]
-  simp [Matrix.map]
+    RingHom.mapMatrix_apply, Matrix.map_mul, hX, Matrix.map_map, Function.comp_def, map_C]
 
 /-- Evaluating `matchedPoly j f η` at a family of matrices `Y` over an `R`-algebra `S` replaces
 each variable matrix `X_τ` by `Y τ`. -/
@@ -132,9 +131,10 @@ theorem aeval_matchedPoly {S : Type*} [CommRing S] [Algebra R S] (Y : Φ → Mat
       (∏ τ : Φ, ((Y τ).submatrix (j ∘ inr) (f ∘ inr)).det ^ (card (ι τ) + card N - 2 * card l)) *
         ∏ τ : Φ, ∏ k : ι τ,
           ((η τ k).map (algebraMap R S) * (Y τ).submatrix (j ∘ inl) (f ∘ inl)).det := by
+  have hX (τ : Φ) : (of fun a b ↦ (X (τ, j (inl a), f (inl b)) : MvPolynomial _ R)).map
+      (aeval fun v ↦ Y v.1 v.2.1 v.2.2) = (Y τ).submatrix (j ∘ inl) (f ∘ inl) := by ext; simp
   simp only [matchedPoly_def, map_mul, map_prod, map_pow, aeval_variableMinor, AlgHom.map_det,
-    AlgHom.mapMatrix_apply, Matrix.map_mul]
-  simp [Matrix.map, Matrix.submatrix]
+    AlgHom.mapMatrix_apply, Matrix.map_mul, hX, Matrix.map_map, Function.comp_def, aeval_C]
 
 /-- Scaling every matrix `η τ k` by `w` multiplies `matchedPoly j f η` by
 `∏ τ, (w ^ card p) ^ card (ι τ)`, as each factor depending on `η` is a `p × p` determinant. -/
