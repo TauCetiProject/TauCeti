@@ -97,10 +97,8 @@ theorem vectorRepresentation_apply_repr_symm (g : SpinC) (w : EuclideanSpace ℝ
     w.ofLp
   rw [OrthonormalBasis.negRealCliffordFormIsometryEquiv_apply_eq_repr_symm,
     OrthonormalBasis.negRealCliffordFormIsometryEquiv_apply_eq_repr_symm, WithLp.toLp_ofLp] at h
-  rw [ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_ofClass, ContinuousMonoidHom.coe_comp,
-    Function.comp_apply,
-    coe_realCliffordSpecialOrthogonalToOrthogonal_realToSpecialOrthogonalRange_apply,
-    vectorRepresentation_apply, LinearEquiv.coe_toLinearMap, h]
+  simp [coe_realCliffordSpecialOrthogonalToOrthogonal_realToSpecialOrthogonalRange_apply,
+    vectorRepresentation_apply, h]
 
 /-! ### Clifford multiplication in the coordinates of the frames -/
 
