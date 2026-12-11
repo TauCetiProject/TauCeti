@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Cluster.ExchangeMatrix.Bipartite
+public import TauCeti.Algebra.Cluster.ExchangeMatrix.Diagram.Support
 public import TauCeti.Algebra.Cluster.ExchangeMatrix.Mutation.Components
+public import TauCeti.Algebra.Cluster.ExchangeMatrix.Mutation.Class
 public import TauCeti.Algebra.Cluster.ExchangeMatrix.Mutation.FiniteType
 public import TauCeti.Algebra.Cluster.ExchangeMatrix.QuasiCartan.FiniteType
 public import TauCeti.LinearAlgebra.RootSystem.DynkinType
@@ -14,7 +16,6 @@ public import TauCeti.LinearAlgebra.RootSystem.RootLength
 public import Mathlib.Data.Multiset.Basic
 
 import TauCeti.Algebra.Cluster.ExchangeMatrix.Diagram.Orientation
-import TauCeti.Algebra.Cluster.ExchangeMatrix.Diagram.Support
 import TauCeti.Algebra.Cluster.ExchangeMatrix.RankTwo.FiniteType
 import TauCeti.Algebra.Cluster.ExchangeMatrix.Symmetrizer
 import TauCeti.Data.Fintype.Fiber
@@ -522,7 +523,8 @@ theorem dynkinTypeMultiset_of_connected (h : B.IsSkewSymmetrizer s)
   rw [h.dynkinTypeMultiset_eq_map_univ hft, Finset.univ_unique, Finset.singleton_val,
     Multiset.map_singleton, Multiset.singleton_inj]
   let C₀ : (diagramGraph B.cartanCompanion).ConnectedComponent := default
-  let eC : C₀.supp ≃ K := Equiv.subtypeUnivEquiv fun _ ↦ Subsingleton.elim _ _
+  let eC : C₀.supp ≃ K := Equiv.subtypeUnivEquiv fun x ↦
+    (SimpleGraph.ConnectedComponent.mem_supp_iff C₀ x).mpr (Subsingleton.elim _ _)
   have hval : (fun x : C₀.supp ↦ x.val) = eC :=
     funext fun x ↦ (Equiv.subtypeUnivEquiv_apply _ x).symm
   have hB : B.submatrix (fun x : C₀.supp ↦ x.val) (fun x : C₀.supp ↦ x.val) =
@@ -717,19 +719,6 @@ private theorem exists_component_equiv_and_word_of_dynkinTypeMultiset_eq
   rw [hCw (eC.symm (eC C)) (eC.symm_apply_apply C)]
   exact hwC C
 
-omit [DecidableEq K₁] [DecidableEq K₂] in
-/-- The vertex equivalence assembled from an equivalence `eC` of connected components and
-equivalences `eBlk` of their supports sends `x` to its image under the support equivalence of the
-component of `x`. -/
-private theorem verticesEquivSigmaConnectedComponent_trans_sigmaCongr_apply
-    {G₁ : SimpleGraph K₁} {G₂ : SimpleGraph K₂}
-    (eC : G₁.ConnectedComponent ≃ G₂.ConnectedComponent)
-    (eBlk : ∀ C : G₁.ConnectedComponent, C.supp ≃ (eC C).supp) (x : K₁) :
-    G₁.verticesEquivSigmaConnectedComponent.trans
-        ((Equiv.sigmaCongr eC eBlk).trans G₂.verticesEquivSigmaConnectedComponent.symm) x =
-      (eBlk (G₁.connectedComponentMk x) ⟨x, rfl⟩).val :=
-  (rfl)
-
 private theorem apply_eq_matrixMutationWord_apply_of_connectedComponentMk_ne
     (h₁ : B₁.IsSkewSymmetrizer s₁) (h₂ : B₂.IsSkewSymmetrizer s₂)
     (eC : (diagramGraph B₁.cartanCompanion).ConnectedComponent ≃
@@ -747,16 +736,9 @@ private theorem apply_eq_matrixMutationWord_apply_of_connectedComponentMk_ne
   have hB₁_zero : B₁ i j = 0 := h₁.apply_eq_zero_of_connectedComponentMk_ne hcomp
   have hcomp2 : (diagramGraph B₂.cartanCompanion).connectedComponentMk (e i) ≠
       (diagramGraph B₂.cartanCompanion).connectedComponentMk (e j) := by
-    have h1 : (diagramGraph B₂.cartanCompanion).connectedComponentMk (e i) =
-        eC ((diagramGraph B₁.cartanCompanion).connectedComponentMk i) := by
-      rw [verticesEquivSigmaConnectedComponent_trans_sigmaCongr_apply]
-      exact (eBlk _ _).property
-    have h2 : (diagramGraph B₂.cartanCompanion).connectedComponentMk (e j) =
-        eC ((diagramGraph B₁.cartanCompanion).connectedComponentMk j) := by
-      rw [verticesEquivSigmaConnectedComponent_trans_sigmaCongr_apply]
-      exact (eBlk _ _).property
-    intro heq
-    exact hcomp (eC.injective (h1.symm.trans (heq.trans h2)))
+    simp only [e,
+      SimpleGraph.connectedComponentMk_verticesEquivSigmaConnectedComponent_trans_sigmaCongr_apply]
+    exact eC.injective.ne hcomp
   have hreach2 : ¬(diagramGraph
       (matrixMutationWord (Function.Embedding.refl K₂) B₂ w).cartanCompanion).Reachable
         (e i) (e j) := by
@@ -799,11 +781,14 @@ theorem exists_equiv_matrixMutationWord_eq_iff_dynkinTypeMultiset_eq
     rw [Matrix.submatrix_apply]
     by_cases hcomp : G₁.connectedComponentMk i = G₁.connectedComponentMk j
     · set C := G₁.connectedComponentMk i
-      have hblk := congrArg (fun M : Matrix C.supp C.supp ℤ ↦ M ⟨i, rfl⟩ ⟨j, hcomp.symm⟩) (hw C)
+      have hblk := congrArg (fun M : Matrix C.supp C.supp ℤ ↦
+        M ⟨i, SimpleGraph.ConnectedComponent.connectedComponentMk_mem⟩
+          ⟨j, (SimpleGraph.ConnectedComponent.mem_supp_iff C j).mpr hcomp.symm⟩) (hw C)
       have he_eq : ∀ (x : K₁) {C' : G₁.ConnectedComponent} (hx : G₁.connectedComponentMk x = C'),
-          e x = (eBlk C' ⟨x, hx⟩).val := fun x C' hx ↦ by
-        subst hx
-        exact verticesEquivSigmaConnectedComponent_trans_sigmaCongr_apply eC eBlk x
+          e x = (eBlk C' ⟨x, (SimpleGraph.ConnectedComponent.mem_supp_iff C' x).mpr hx⟩).val :=
+        fun x C' hx ↦ by
+          subst hx
+          exact SimpleGraph.verticesEquivSigmaConnectedComponent_trans_sigmaCongr_apply eC eBlk x
       simpa [he_eq i rfl, he_eq j hcomp.symm] using hblk
     · exact apply_eq_matrixMutationWord_apply_of_connectedComponentMk_ne h₁ h₂ eC eBlk w hcomp
 
@@ -947,8 +932,10 @@ private theorem subsingleton_supp_zero_fin_two (a : Fin 2) :
     Subsingleton
       ((diagramGraph (0 : Matrix (Fin 2) (Fin 2) ℤ).cartanCompanion).connectedComponentMk a).supp :=
   ⟨fun x y ↦ Subtype.ext
-    ((eq_of_reachable_zero_fin_two (SimpleGraph.ConnectedComponent.eq.mp x.property)).trans
-      (eq_of_reachable_zero_fin_two (SimpleGraph.ConnectedComponent.eq.mp y.property)).symm)⟩
+    ((eq_of_reachable_zero_fin_two (SimpleGraph.ConnectedComponent.eq.mp
+        ((SimpleGraph.ConnectedComponent.mem_supp_iff _ _).mp x.property))).trans
+      (eq_of_reachable_zero_fin_two (SimpleGraph.ConnectedComponent.eq.mp
+        ((SimpleGraph.ConnectedComponent.mem_supp_iff _ _).mp y.property))).symm)⟩
 
 private theorem exists_equiv_cartanCompanion_zero_fin_two (a : Fin 2) :
     ∃ e : ((diagramGraph (0 : Matrix (Fin 2) (Fin 2) ℤ).cartanCompanion).connectedComponentMk
@@ -957,7 +944,9 @@ private theorem exists_equiv_cartanCompanion_zero_fin_two (a : Fin 2) :
           (fun x ↦ x.val) (fun x ↦ x.val)).cartanCompanion i j =
         (DynkinType.A 1).cartanMatrixᵀ (e i) (e j) := by
   have := subsingleton_supp_zero_fin_two a
-  refine ⟨⟨fun _ ↦ ⟨0, by simp⟩, fun _ ↦ ⟨a, rfl⟩, fun _ ↦ Subsingleton.elim _ _,
+  refine ⟨⟨fun _ ↦ ⟨0, by simp⟩,
+    fun _ ↦ ⟨a, SimpleGraph.ConnectedComponent.connectedComponentMk_mem⟩,
+    fun _ ↦ Subsingleton.elim _ _,
     fun x ↦ Fin.ext (by simp only [DynkinType.rank_A] at x ⊢; omega)⟩, fun i j ↦ ?_⟩
   have hij : i = j := Subsingleton.elim i j
   subst hij

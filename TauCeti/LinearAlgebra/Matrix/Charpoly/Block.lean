@@ -157,13 +157,7 @@ theorem charpoly_toSquareBlock_const {n α : Type*} [Fintype n] [DecidableEq n] 
 theorem charpoly_eq_prod_toSquareBlock {n α : Type*} [Fintype n] [DecidableEq n] [Fintype α]
     [DecidableEq α] (M : Matrix n n R) {b : n → α} (h : ∀ i j, b i ≠ b j → M i j = 0) :
     M.charpoly = ∏ a, (M.toSquareBlock b a).charpoly := by
-  rw [← charpoly_blockDiagonal', ← charpoly_reindex (Equiv.sigmaFiberEquiv b)]
-  congr 1
-  ext i j
-  by_cases hij : b i = b j
-  · exact apply_eq_of_toSquareBlock_eq
-      (fun a ↦ (toSquareBlock_reindex_blockDiagonal' (fun a ↦ M.toSquareBlock b a) a).symm) hij
-  · rw [h i j hij, reindex_apply, submatrix_apply, blockDiagonal'_apply, dite_eq_right]
-    simpa using hij
+  rw [← charpoly_blockDiagonal', ← charpoly_reindex (Equiv.sigmaFiberEquiv b),
+    reindex_blockDiagonal'_toSquareBlock M h]
 
 end Matrix

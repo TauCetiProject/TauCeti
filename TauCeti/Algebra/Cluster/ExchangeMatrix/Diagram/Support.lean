@@ -8,15 +8,18 @@ module
 public import TauCeti.Algebra.Cluster.ExchangeMatrix.CartanCompanion
 public import TauCeti.LinearAlgebra.RootSystem.FiniteType.Diagram
 public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
+public import Mathlib.Data.Matrix.Block
 
 import TauCeti.Algebra.Cluster.ExchangeMatrix.Symmetrizer
+import TauCeti.Combinatorics.SimpleGraph.Connectivity.BlockDiagonal
 
 /-!
 # The diagram graph of a skew-symmetrizable matrix
 
 For a skew-symmetrizable integer matrix `B`, the diagram graph `diagramGraph B.cartanCompanion`
 joins distinct `i` and `j` precisely when `B i j ≠ 0`: it is the support graph of `B`.
-Consequently every entry of `B` between vertices in distinct connected components vanishes.
+Consequently every entry of `B` between vertices in distinct connected components vanishes, so
+regrouping the vertices by component puts `B` into block-diagonal form with connected blocks.
 
 ## Main results
 
@@ -27,6 +30,11 @@ Consequently every entry of `B` between vertices in distinct connected component
 * `Matrix.IsSkewSymmetrizer.apply_eq_zero_of_not_reachable` and
   `Matrix.IsSkewSymmetrizer.apply_eq_zero_of_connectedComponentMk_ne`: entries between distinct
   connected components vanish.
+* `Matrix.IsSkewSymmetrizer.submatrix_verticesEquivSigmaConnectedComponent_eq_blockDiagonal'`:
+  `B` is simultaneously permutation-equivalent to `Matrix.blockDiagonal'` of its connected
+  component blocks.
+* `TauCeti.connected_diagramGraph_cartanCompanion_component`: each of those blocks has a connected
+  diagram.
 -/
 
 public section
@@ -66,4 +74,33 @@ theorem apply_eq_zero_of_connectedComponentMk_ne (h : B.IsSkewSymmetrizer s) {i 
       (diagramGraph B.cartanCompanion).connectedComponentMk j) : B i j = 0 :=
   h.apply_eq_zero_of_not_reachable fun hr ↦ hij (SimpleGraph.ConnectedComponent.sound hr)
 
+/-- Partitioning `K` along `SimpleGraph.verticesEquivSigmaConnectedComponent` puts `B` into
+block-diagonal form `Matrix.blockDiagonal'` with connected blocks. -/
+theorem submatrix_verticesEquivSigmaConnectedComponent_eq_blockDiagonal'
+    [DecidableEq (diagramGraph B.cartanCompanion).ConnectedComponent]
+    (h : B.IsSkewSymmetrizer s) :
+    B.submatrix (diagramGraph B.cartanCompanion).verticesEquivSigmaConnectedComponent.symm
+        (diagramGraph B.cartanCompanion).verticesEquivSigmaConnectedComponent.symm =
+      Matrix.blockDiagonal' fun C : (diagramGraph B.cartanCompanion).ConnectedComponent ↦
+        B.submatrix (fun x : C.supp ↦ x.val) (fun x : C.supp ↦ x.val) :=
+  SimpleGraph.submatrix_verticesEquivSigmaConnectedComponent_symm_eq_blockDiagonal' _ B
+    fun _ _ ↦ h.apply_eq_zero_of_connectedComponentMk_ne
+
 end Matrix.IsSkewSymmetrizer
+
+namespace TauCeti
+
+variable {K : Type*} [DecidableEq K]
+
+/-- Every connected component of `diagramGraph B.cartanCompanion` induces a connected diagram
+graph on its restricted exchange matrix. -/
+theorem connected_diagramGraph_cartanCompanion_component {B : Matrix K K ℤ}
+    (C : (diagramGraph B.cartanCompanion).ConnectedComponent) :
+    (diagramGraph
+      (B.submatrix (fun x : C.supp ↦ x.val) (fun x : C.supp ↦ x.val)).cartanCompanion).Connected :=
+  by
+  rw [Matrix.cartanCompanion_submatrix _ Subtype.val_injective,
+    diagramGraph_submatrix Subtype.val_injective]
+  exact C.connected_toSimpleGraph
+
+end TauCeti

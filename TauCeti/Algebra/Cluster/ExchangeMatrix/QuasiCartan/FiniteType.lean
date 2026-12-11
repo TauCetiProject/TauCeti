@@ -181,6 +181,21 @@ private theorem exists_posDef_isQuasiCartanCompanion_matrixMutationWord_aux [Fin
       ← h.diagram_matrixMutation k, ← (h.matrixMutation k).diagram_matrixMutationWord w]
     exact hori''
 
+/-- Start the mutation induction `exists_posDef_isQuasiCartanCompanion_matrixMutationWord_aux` at
+`B.cartanCompanion`, whose invariants hold when it is of finite type. -/
+private theorem exists_posDef_isQuasiCartanCompanion_matrixMutationWord_of_isFiniteType
+    [Fintype K] [DecidableEq K] (h : B.IsSkewSymmetrizer s)
+    (hft : TauCeti.IsFiniteType B.cartanCompanion) (w : List K) :
+    ∃ A', (matrixMutationWord (Function.Embedding.refl K) B w).IsQuasiCartanCompanion s A' ∧
+      (Matrix.of fun i j ↦ (s i : ℚ) * (A' i j : ℚ)).PosDef ∧
+      (h.matrixMutationWord w).diagram.AllChordlessCyclesOriented ∧
+      A'.det = B.cartanCompanion.det :=
+  exists_posDef_isQuasiCartanCompanion_matrixMutationWord_aux w h
+    h.isQuasiCartanCompanion_cartanCompanion
+    (h.posDef_symmetrization_cartanCompanion_of_isFiniteType hft)
+    (ExchangeDiagram.AllChordlessCyclesOriented.of_isAcyclic
+      (h.diagram_graph ▸ hft.isAcyclic_diagramGraph))
+
 /-- If `B.cartanCompanion` is of finite type, every matrix in the mutation class of `B` admits a
 positive definite quasi-Cartan companion and has all chordless cycles coherently oriented. -/
 theorem exists_posDef_isQuasiCartanCompanion_matrixMutationWord [DecidableEq K]
@@ -190,11 +205,8 @@ theorem exists_posDef_isQuasiCartanCompanion_matrixMutationWord [DecidableEq K]
       (h.matrixMutationWord w).diagram.AllChordlessCyclesOriented := by
   have := hft.finite
   have := Fintype.ofFinite K
-  obtain ⟨A, hA, hpd, hori, -⟩ := exists_posDef_isQuasiCartanCompanion_matrixMutationWord_aux w h
-    h.isQuasiCartanCompanion_cartanCompanion
-    (h.posDef_symmetrization_cartanCompanion_of_isFiniteType hft)
-    (ExchangeDiagram.AllChordlessCyclesOriented.of_isAcyclic
-      (h.diagram_graph ▸ hft.isAcyclic_diagramGraph))
+  obtain ⟨A, hA, hpd, hori, -⟩ :=
+    exists_posDef_isQuasiCartanCompanion_matrixMutationWord_of_isFiniteType h hft w
   exact ⟨A, hA, hpd, hori⟩
 
 /-- A skew-symmetrizable integer matrix whose Cartan companion is of finite type has a 2-finite
@@ -246,11 +258,8 @@ theorem det_cartanCompanion_matrixMutationWord_eq (h : B.IsSkewSymmetrizer s)
       (matrixMutationWord (Function.Embedding.refl K) B w).cartanCompanion).IsAcyclic) :
     (matrixMutationWord (Function.Embedding.refl K) B w).cartanCompanion.det =
       B.cartanCompanion.det := by
-  obtain ⟨A', hA', -, -, hdet'⟩ := exists_posDef_isQuasiCartanCompanion_matrixMutationWord_aux w h
-    h.isQuasiCartanCompanion_cartanCompanion
-    (h.posDef_symmetrization_cartanCompanion_of_isFiniteType hft)
-    (ExchangeDiagram.AllChordlessCyclesOriented.of_isAcyclic
-      (h.diagram_graph ▸ hft.isAcyclic_diagramGraph))
+  obtain ⟨A', hA', -, -, hdet'⟩ :=
+    exists_posDef_isQuasiCartanCompanion_matrixMutationWord_of_isFiniteType h hft w
   rw [← hdet']
   exact (hA'.det_eq_det_cartanCompanion_of_isAcyclic h.pos hacyc).symm
 

@@ -128,10 +128,6 @@ private theorem occCount_rootLength_two_pos_iff {t : DynkinType} (ht : t.Valid) 
     Set.mem_singleton_iff]
   omega
 
-private theorem det_cartanMatrix_G2 : G2.cartanMatrix.det = 1 := by
-  rw [cartanMatrix_G2]
-  exact (Matrix.det_transpose _).trans CartanMatrix.G₂_det
-
 /-- **Uniqueness from rank, Cartan determinant, and long roots.** Two valid Dynkin types having
 the same rank, equal Cartan matrix determinants, and the same number of simple roots of length `2`
 are equal. In particular, this separates `Bₙ` from `Cₙ` (`n ≥ 3`) and `Aₙ` from `Dₙ`, `E₆`, `E₇`,
@@ -149,7 +145,11 @@ theorem eq_of_valid_of_rank_eq_of_det_eq_of_occCount_eq {t₁ t₂ : DynkinType}
   -- A simply-laced type of rank `2` is `A₂`, whose determinant `3` differs from that of `G₂`.
   have hG2 {t : DynkinType} (ht : t.Valid) (hs : t.IsSimplyLaced) (hrank : t.rank = G2.rank)
       (hdet : t.cartanMatrix.det = G2.cartanMatrix.det) : False := by
-    rw [det_cartanMatrix_G2] at hdet
+    -- `Matrix.det_transpose` cannot be rewritten at `hdet` directly: after `cartanMatrix_G2` the
+    -- determinant still carries the `Fintype (Fin G2.rank)` instance.
+    replace hdet : t.cartanMatrix.det = 1 := by
+      rw [hdet, cartanMatrix_G2]
+      exact (Matrix.det_transpose _).trans CartanMatrix.G₂_det
     rcases key_of_isSimplyLaced ht hs hrank hdet with
       ⟨-, hd⟩ | ⟨-, hd, -⟩ | ⟨-, hr, -⟩ | ⟨-, hr, -⟩ | ⟨-, hr, -⟩
     · simp at hd

@@ -101,7 +101,7 @@ theorem sum_addChar_dotProduct_blockDiagonal'_mulVec {o : Type*} [Fintype o] [De
   rw [Finset.prod_univ_sum, ← (Equiv.piCurry fun _ _ ↦ S).symm.sum_comp]
   refine Fintype.sum_congr _ _ fun y ↦ ?_
   rw [← AddChar.map_sum_eq_prod, dotProduct_blockDiagonal'_mulVec]
-  rfl
+  simp only [Equiv.piCurry_symm_apply, Sigma.uncurry]
 
 end Matrix
 

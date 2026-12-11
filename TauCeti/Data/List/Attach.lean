@@ -96,8 +96,9 @@ theorem mem_filterSubtype {l : List α} {x : S} : x ∈ l.filterSubtype S ↔ (x
 theorem map_filterSubtype_equivOfEq {S' : Set α} [DecidablePred (· ∈ S')] (hS : S = S')
     (l : List α) : (l.filterSubtype S).map (Set.equivOfEq hS) = l.filterSubtype S' := by
   subst hS
-  rw [show Set.equivOfEq (rfl : S = S) = Equiv.refl S from Equiv.ext fun _ ↦ rfl, Equiv.coe_refl,
-    map_id]
+  have hrefl : Set.equivOfEq (rfl : S = S) = Equiv.refl S :=
+    Equiv.ext fun x ↦ (Set.equivOfEq_apply rfl x).trans (Equiv.refl_apply x).symm
+  rw [hrefl, Equiv.coe_refl, map_id]
   congr
   exact Subsingleton.elim _ _
 
