@@ -32,6 +32,8 @@ affine base, see `TauCeti.FiniteLocallyFreeCommAffineGroupSchemeCat`.
   of schemes, with `grpMk_baseChange` identifying its group object with the image of that of `G`
   under `(Over.pullback f).mapGrp`. The functor `baseChangeFunctor` bundles base change on
   objects and homomorphisms.
+* `TauCeti.AlgebraicGeometry.FiniteFlatCommGroupScheme.ofGrp`: a commutative group object of
+  `Over S` with finite locally free structure morphism, as a finite flat group scheme.
 * `TauCeti.AlgebraicGeometry.FiniteFlatCommGroupScheme.ofKernel`: the scheme-theoretic kernel of a
   finite locally free homomorphism out of a commutative group scheme, with `grpMk_ofKernel`
   identifying its group object with the categorical kernel, and its inclusion `ofKernelι`, a kernel
@@ -317,6 +319,30 @@ theorem baseChangeFunctorCompToGrpIso_inv_app {S T : Scheme.{u}} (f : T ⟶ S)
     (baseChangeFunctorCompToGrpIso f).inv.app G = eqToHom (G.grpMk_baseChange f).symm :=
   (rfl)
 
+/-- A commutative group object of `Over S` whose structure morphism is finite, flat, and locally
+of finite presentation, as a finite locally free commutative group scheme over `S`. Its group
+object is `G` itself (`grpMk_ofGrp`). -/
+@[expose]
+noncomputable def ofGrp {S : Scheme.{u}} (G : Grp (Over S)) [IsCommMonObj G.X] [IsFinite G.X.hom]
+    [Flat G.X.hom] [LocallyOfFinitePresentation G.X.hom] : FiniteFlatCommGroupScheme S where
+  carrier := G.X.left
+  structureMap := G.X.hom
+  grp := inferInstanceAs (GrpObj G.X)
+  comm := inferInstanceAs (IsCommMonObj G.X)
+  finite := inferInstanceAs (IsFinite G.X.hom)
+  flat := inferInstanceAs (Flat G.X.hom)
+  locallyOfFinitePresentation := inferInstanceAs (LocallyOfFinitePresentation G.X.hom)
+
+/-- The scheme over `S` underlying `ofGrp G` is that of `G`. -/
+theorem ofGrp_toOver {S : Scheme.{u}} (G : Grp (Over S)) [IsCommMonObj G.X] [IsFinite G.X.hom]
+    [Flat G.X.hom] [LocallyOfFinitePresentation G.X.hom] : (ofGrp G).toOver = G.X :=
+  (rfl)
+
+/-- The group object underlying `ofGrp G` is `G`. -/
+theorem grpMk_ofGrp {S : Scheme.{u}} (G : Grp (Over S)) [IsCommMonObj G.X] [IsFinite G.X.hom]
+    [Flat G.X.hom] [LocallyOfFinitePresentation G.X.hom] : Grp.mk (ofGrp G).toOver = G :=
+  (rfl)
+
 section Kernel
 
 variable {S : Scheme.{u}} {G H : Grp (Over S)} (f : G ⟶ H) [IsCommMonObj G.X]
@@ -325,14 +351,8 @@ variable {S : Scheme.{u}} {G H : Grp (Over S)} (f : G ⟶ H) [IsCommMonObj G.X]
 /-- **The kernel of a finite locally free homomorphism of group schemes** out of a commutative group
 scheme, as a finite locally free commutative group scheme over the base. Its group object is the
 categorical kernel `Limits.kernel f` (`grpMk_ofKernel`). -/
-noncomputable def ofKernel : FiniteFlatCommGroupScheme S where
-  carrier := (kernel f).X.left
-  structureMap := (kernel f).X.hom
-  grp := inferInstanceAs (GrpObj (kernel f).X)
-  comm := inferInstanceAs (IsCommMonObj (kernel f).X)
-  finite := inferInstanceAs (IsFinite (kernel f).X.hom)
-  flat := inferInstanceAs (Flat (kernel f).X.hom)
-  locallyOfFinitePresentation := inferInstanceAs (LocallyOfFinitePresentation (kernel f).X.hom)
+noncomputable def ofKernel : FiniteFlatCommGroupScheme S :=
+  ofGrp (kernel f)
 
 /-- The underlying scheme of `ofKernel f` is that of the categorical kernel of `f`. -/
 theorem ofKernel_carrier : (ofKernel f).carrier = (kernel f).X.left :=

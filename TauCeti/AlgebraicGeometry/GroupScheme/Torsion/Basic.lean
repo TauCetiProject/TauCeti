@@ -65,6 +65,8 @@ commutative group schemes.
 * `TauCeti.GroupScheme.torsion_zpow_eq_one`: `G[n]` is killed by `n`.
 * `TauCeti.GroupScheme.isPullback_torsionι`: `G[n]` is the fibre of multiplication by `n` over the
   unit section.
+* `TauCeti.GroupScheme.isPullback_pullback_map_zpow`: base change preserves fibres of
+  multiplication by `n` over the unit section.
 * `TauCeti.GroupScheme.torsionBaseChangeIso_hom_hom_hom_comp_torsionMap`: the base-change
   comparison for the `n`-torsion is natural in `G`.
 * `TauCeti.GroupScheme.isIso_tensorHom_torsionι_comp_mul`: for `G` killed by `m * n` with `m` and
@@ -183,6 +185,12 @@ instance isMonHom_torsionLift {Z : Over S} [MonObj Z] (x : Z ⟶ G.X) [IsMonHom 
   one_hom := torsion_hom_ext G (by simp)
   mul_hom := torsion_hom_ext G (by simp [IsMonHom.mul_hom])
 
+/-- Multiplication by an integer on a commutative group object of `Over S` is a homomorphism. -/
+instance isMonHom_id_zpow (X : Over S) [GrpObj X] [IsCommMonObj X] (n : ℤ) :
+    IsMonHom (𝟙 X ^ n) := by
+  rw [← CommGrp.intCast_hom_hom_hom (CommGrp.mk X)]
+  infer_instance
+
 /-! ### Transitions between torsion levels -/
 
 section Transitions
@@ -202,9 +210,6 @@ theorem torsionMulBy_torsionι :
 
 /-- The torsion transition is a homomorphism of group schemes. -/
 instance isMonHom_torsionMulBy : IsMonHom (torsionMulBy G m n) := by
-  have : IsMonHom (𝟙 G.X ^ m) := by
-    rw [← CommGrp.intCast_hom_hom_hom]
-    infer_instance
   unfold torsionMulBy
   infer_instance
 
@@ -384,6 +389,23 @@ theorem torsionMap_comp (f : G ⟶ H) (g : H ⟶ K) (n : ℤ) :
 variable (G)
 
 /-! ### Base change of the `n`-torsion -/
+
+/-- **Base change of the kernel of multiplication by `n`.** If `i : A ⟶ B` is the fibre of
+multiplication by `n` on a group object `B` of `Over S` over the unit section, then its base
+change along `f : T ⟶ S` is the fibre of multiplication by `n` on the base change of `B`. -/
+theorem isPullback_pullback_map_zpow {T : Scheme.{u}} (f : T ⟶ S) {A B : Over S} [GrpObj B]
+    {i : A ⟶ B} {n : ℤ} (hi : IsPullback i (toUnit A) (𝟙 B ^ n) η[B]) :
+    IsPullback ((Over.pullback f).map i) (toUnit ((Over.pullback f).obj A))
+      (𝟙 ((Over.pullback f).obj B) ^ n) η[(Over.pullback f).obj B] := by
+  have hmul : (Over.pullback f).map (𝟙 B ^ n) = 𝟙 ((Over.pullback f).obj B) ^ n :=
+    (map_zpow (Over.pullback f).homMonoidHom (𝟙 B) n).trans
+      (congrArg (· ^ n) ((Over.pullback f).map_id B))
+  refine (hi.map (Over.pullback f)).of_iso (Iso.refl _) (Iso.refl _)
+    (Functor.Monoidal.εIso (Over.pullback f)).symm (Iso.refl _) ?_ ?_ ?_ ?_
+  · simp
+  · exact toUnit_unique _ _
+  · simp [hmul]
+  · simp
 
 /-- Base change along `s : T ⟶ S` takes multiplication by `n` on `G` to multiplication by `n` on
 the base change of `G`. -/

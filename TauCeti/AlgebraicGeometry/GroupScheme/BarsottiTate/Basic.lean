@@ -1,0 +1,316 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.CategoryTheory.Functor.OfSequence
+public import TauCeti.AlgebraicGeometry.GroupScheme.FiniteFlat
+public import TauCeti.AlgebraicGeometry.GroupScheme.Torsion.Tower
+import TauCeti.AlgebraicGeometry.GroupScheme.Torsion.Iterated
+import all TauCeti.AlgebraicGeometry.GroupScheme.FiniteFlat
+
+/-!
+# Barsotti–Tate groups
+
+A *Barsotti–Tate group* (or `p`-divisible group) of height `h` over a scheme `S` is a sequence
+`G₀ ⟶ G₁ ⟶ G₂ ⟶ ⋯` of finite locally free commutative group schemes over `S` such that `Gᵥ` has
+constant rank `p ^ (h * v)` and each transition `Gᵥ ⟶ Gᵥ₊₁` identifies `Gᵥ` with the
+scheme-theoretic kernel of multiplication by `p ^ v` on `Gᵥ₊₁`, i.e. the sequence
+`0 ⟶ Gᵥ ⟶ Gᵥ₊₁ ⟶ Gᵥ₊₁` (the last map multiplication by `p ^ v`) is exact. This is Tate's
+definition.
+
+## Main definitions
+
+* `TauCeti.AlgebraicGeometry.BarsottiTate S p h`: Barsotti–Tate groups of height `h` over `S`.
+* `TauCeti.AlgebraicGeometry.BarsottiTate.diagram`: the inductive system `ℕ ⥤ _` of levels.
+* `TauCeti.AlgebraicGeometry.BarsottiTate.mulP`: multiplication by `p` from `Gᵥ₊₁` to `Gᵥ`.
+* `TauCeti.AlgebraicGeometry.BarsottiTate.baseChange`: base change along a morphism of schemes.
+* `TauCeti.AlgebraicGeometry.BarsottiTate.ofTorsion`: the Barsotti–Tate group `G[p^∞]` of a
+  commutative group scheme `G` whose `p ^ v`-torsion is finite locally free of rank `p ^ (h * v)`
+  for every `v`.
+
+## Main statements
+
+* `TauCeti.AlgebraicGeometry.BarsottiTate.exists_comp_transition_iff`: a point of `Gᵥ₊₁` comes
+  from `Gᵥ` exactly when it is killed by `p ^ v`.
+* `TauCeti.AlgebraicGeometry.BarsottiTate.exists_comp_diagram_map_iff`: more generally, a point
+  of `Gᵥ₊ₖ` comes from `Gᵥ` exactly when it is killed by `p ^ v`.
+* `TauCeti.AlgebraicGeometry.BarsottiTate.zpow_eq_one`: the level `Gᵥ` is killed by `p ^ v`.
+* `TauCeti.AlgebraicGeometry.BarsottiTate.isIso_level_zero_structureMap`: the level `G₀` is the
+  trivial group scheme.
+
+## Implementation notes
+
+Nothing is assumed about `p`: the definition makes sense for every natural number, and the
+primality of `p` only enters the theory of Barsotti–Tate groups through its applications.
+
+## References
+
+* J. Tate, *`p`-divisible groups*, Proceedings of a Conference on Local Fields (Driebergen,
+  1966), Springer, 1967, §2.1.
+* W. Messing, *The crystals associated to Barsotti–Tate groups*, Lecture Notes in Mathematics
+  264, Springer, 1972, Chapter I, Definition 2.1.
+-/
+
+public section
+
+open CategoryTheory CategoryTheory.Limits AlgebraicGeometry MonObj CartesianMonoidalCategory
+open TauCeti.GroupScheme
+open scoped Obj
+
+universe u
+
+namespace TauCeti.AlgebraicGeometry
+
+/-- **A Barsotti–Tate group of height `h`** over `S`, also called a `p`-divisible group: a
+sequence of finite locally free commutative group schemes `Gᵥ` over `S` of constant rank
+`p ^ (h * v)`, with homomorphisms `Gᵥ ⟶ Gᵥ₊₁` identifying `Gᵥ` with the scheme-theoretic kernel
+of multiplication by `p ^ v` on `Gᵥ₊₁`. -/
+structure BarsottiTate (S : Scheme.{u}) (p h : ℕ) where
+  /-- The level `Gᵥ`. -/
+  level : ℕ → FiniteFlatCommGroupScheme S
+  /-- The transition homomorphism `Gᵥ ⟶ Gᵥ₊₁`. -/
+  transition (v : ℕ) : level v ⟶ level (v + 1)
+  /-- The level `Gᵥ` has constant rank `p ^ (h * v)` over `S`. -/
+  finrank_level (v : ℕ) (s : S) : (level v).structureMap.finrank s = p ^ (h * v)
+  /-- The transition `Gᵥ ⟶ Gᵥ₊₁` is the fibre of multiplication by `p ^ v` on `Gᵥ₊₁` over the
+  unit section. -/
+  isPullback_transition (v : ℕ) : IsPullback (transition v).hom.hom.hom
+    (toUnit (level v).toOver) (𝟙 (level (v + 1)).toOver ^ ((p : ℤ) ^ v)) η[(level (v + 1)).toOver]
+
+namespace BarsottiTate
+
+variable {S : Scheme.{u}} {p h : ℕ} (G : BarsottiTate S p h)
+
+/-! ### The levels and their transitions -/
+
+/-- The underlying morphism of schemes over `S` of a transition is a monomorphism. -/
+instance mono_transition_hom_hom_hom (v : ℕ) : Mono (G.transition v).hom.hom.hom :=
+  (G.isPullback_transition v).mono_fst_of_mono
+
+/-- The transitions of a Barsotti–Tate group are monomorphisms. -/
+instance mono_transition (v : ℕ) : Mono (G.transition v) :=
+  (FiniteFlatCommGroupScheme.toGrp S ⋙ Grp.forget (Over S)).mono_of_mono_map
+    (G.mono_transition_hom_hom_hom v)
+
+/-- **The points of a level of a Barsotti–Tate group.** A point of `Gᵥ₊₁` factors through the
+transition `Gᵥ ⟶ Gᵥ₊₁` if and only if it is killed by `p ^ v`. -/
+theorem exists_comp_transition_iff {v : ℕ} {Z : Over S} (x : Z ⟶ (G.level (v + 1)).toOver) :
+    (∃ y, y ≫ (G.transition v).hom.hom.hom = x) ↔ x ^ ((p : ℤ) ^ v) = 1 := by
+  have hx : x ^ ((p : ℤ) ^ v) = x ≫ 𝟙 _ ^ ((p : ℤ) ^ v) := by
+    rw [GrpObj.comp_zpow, Category.comp_id]
+  rw [hx, Hom.one_def]
+  refine ⟨?_, fun h ↦ ⟨(G.isPullback_transition v).lift x (toUnit Z) h,
+    (G.isPullback_transition v).lift_fst _ _ _⟩⟩
+  rintro ⟨y, rfl⟩
+  rw [Category.assoc, (G.isPullback_transition v).w, ← Category.assoc, comp_toUnit]
+
+/-- **The level `Gᵥ` of a Barsotti–Tate group is killed by `p ^ v`.** -/
+@[simp]
+theorem zpow_eq_one {v : ℕ} {Z : Over S} (y : Z ⟶ (G.level v).toOver) :
+    y ^ ((p : ℤ) ^ v) = 1 := by
+  rw [← cancel_mono (G.transition v).hom.hom.hom, GrpObj.zpow_comp, MonObj.one_comp]
+  exact (G.exists_comp_transition_iff _).1 ⟨y, rfl⟩
+
+/-- Multiplication by `p ^ v` on the level `Gᵥ` of a Barsotti–Tate group is trivial. -/
+theorem id_zpow_eq_one (v : ℕ) : 𝟙 (G.level v).toOver ^ ((p : ℤ) ^ v) = 1 :=
+  G.zpow_eq_one _
+
+/-- **The level `G₀` of a Barsotti–Tate group is trivial**: its structure morphism is an
+isomorphism. -/
+instance isIso_level_zero_structureMap : IsIso (G.level 0).structureMap := by
+  rw [Scheme.Hom.isIso_iff_finrank_eq]
+  funext s
+  rw [G.finrank_level, Nat.mul_zero, pow_zero, Pi.one_apply]
+
+/-- **The inductive system of levels** `G₀ ⟶ G₁ ⟶ G₂ ⟶ ⋯` of a Barsotti–Tate group. -/
+@[expose]
+noncomputable def diagram : ℕ ⥤ FiniteFlatCommGroupScheme S :=
+  Functor.ofSequence G.transition
+
+/-- The inductive system of levels has the levels as its values. -/
+@[simp]
+theorem diagram_obj (v : ℕ) : G.diagram.obj v = G.level v :=
+  (rfl)
+
+/-- The arrow `v ⟶ v + 1` of the inductive system of levels is the transition. -/
+@[simp]
+theorem diagram_map_homOfLE_succ (v : ℕ) :
+    G.diagram.map (homOfLE (Nat.le_succ v)) = G.transition v :=
+  Functor.ofSequence_map_homOfLE_succ _ v
+
+/-- Every arrow of the inductive system of levels is a monomorphism. -/
+instance mono_diagram_map {v w : ℕ} (f : v ⟶ w) : Mono (G.diagram.map f) := by
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le (leOfHom f)
+  induction k with
+  | zero =>
+    rw [Subsingleton.elim f (𝟙 v), CategoryTheory.Functor.map_id]
+    infer_instance
+  | succ k ih =>
+    rw [Subsingleton.elim f (homOfLE (Nat.le_add_right v k) ≫ homOfLE (Nat.le_succ (v + k))),
+      Functor.map_comp, diagram_map_homOfLE_succ]
+    exact @mono_comp _ _ _ _ _ _ (ih (homOfLE (Nat.le_add_right v k))) _
+      (G.mono_transition (v + k))
+
+/-- **The points of a level of a Barsotti–Tate group, in every later level.** A point of `Gᵥ₊ₖ`
+factors through the arrow `Gᵥ ⟶ Gᵥ₊ₖ` of the inductive system if and only if it is killed by
+`p ^ v`. -/
+theorem exists_comp_diagram_map_iff {v k : ℕ} {Z : Over S}
+    (x : Z ⟶ (G.diagram.obj (v + k)).toOver) :
+    (∃ y : Z ⟶ (G.diagram.obj v).toOver,
+      y ≫ (G.diagram.map (homOfLE (Nat.le_add_right v k))).hom.hom.hom = x) ↔
+      x ^ ((p : ℤ) ^ v) = 1 := by
+  refine ⟨?_, fun hx ↦ ?_⟩
+  · rintro ⟨y, rfl⟩
+    have hy : y ^ ((p : ℤ) ^ v) = 1 := G.zpow_eq_one (v := v) y
+    rw [← GrpObj.zpow_comp, hy, MonObj.one_comp]
+  induction k with
+  | zero =>
+    refine ⟨x, ?_⟩
+    rw [Subsingleton.elim (homOfLE (Nat.le_add_right v 0)) (𝟙 v),
+      CategoryTheory.Functor.map_id]
+    rfl
+  | succ k ih =>
+    have hx' : x ^ ((p : ℤ) ^ (v + k)) = 1 := by
+      obtain ⟨c, hc⟩ := pow_dvd_pow (p : ℤ) (Nat.le_add_right v k)
+      rw [hc, zpow_mul, hx, one_zpow]
+    obtain ⟨y, rfl⟩ := (G.exists_comp_transition_iff (v := v + k) x).2 hx'
+    have hy : y ^ ((p : ℤ) ^ v) = 1 := by
+      rw [← cancel_mono (G.transition (v + k)).hom.hom.hom, GrpObj.zpow_comp, MonObj.one_comp]
+      exact hx
+    obtain ⟨z, rfl⟩ := ih y hy
+    refine ⟨z, ?_⟩
+    rw [Subsingleton.elim (homOfLE (Nat.le_add_right v (k + 1)))
+      (homOfLE (Nat.le_add_right v k) ≫ homOfLE (Nat.le_succ (v + k))), Functor.map_comp,
+      diagram_map_homOfLE_succ]
+    rfl
+
+/-! ### Multiplication by `p` -/
+
+/-- **Multiplication by `p` from `Gᵥ₊₁` to `Gᵥ`**: the factorization of multiplication by `p` on
+`Gᵥ₊₁` through the transition `Gᵥ ⟶ Gᵥ₊₁` (`mulP_hom_hom_hom_transition`). -/
+noncomputable def mulP (v : ℕ) : G.level (v + 1) ⟶ G.level v :=
+  let m := (G.isPullback_transition v).lift (𝟙 (G.level (v + 1)).toOver ^ (p : ℤ)) (toUnit _)
+    (by rw [GrpObj.comp_zpow, Category.comp_id, ← zpow_mul, ← pow_succ', G.id_zpow_eq_one,
+      Hom.one_def])
+  have hm : m ≫ (G.transition v).hom.hom.hom = 𝟙 _ ^ (p : ℤ) :=
+    (G.isPullback_transition v).lift_fst _ _ _
+  have : IsMonHom m :=
+    { one_hom := by
+        rw [← cancel_mono (G.transition v).hom.hom.hom, Category.assoc, hm, IsMonHom.one_hom,
+          IsMonHom.one_hom]
+      mul_hom := by
+        rw [← cancel_mono (G.transition v).hom.hom.hom, Category.assoc, hm, IsMonHom.mul_hom,
+          Category.assoc, IsMonHom.mul_hom, MonoidalCategory.tensorHom_comp_tensorHom_assoc, hm] }
+  FiniteFlatCommGroupScheme.homMk (Grp.homMk m)
+
+/-- Multiplication by `p` from `Gᵥ₊₁` to `Gᵥ`, followed by the transition, is multiplication by
+`p` on `Gᵥ₊₁`. -/
+@[reassoc (attr := simp)]
+theorem mulP_hom_hom_hom_transition (v : ℕ) :
+    (G.mulP v).hom.hom.hom ≫ (G.transition v).hom.hom.hom =
+      𝟙 (G.level (v + 1)).toOver ^ (p : ℤ) :=
+  (G.isPullback_transition v).lift_fst _ _ _
+
+/-- The transition from `Gᵥ` to `Gᵥ₊₁`, followed by multiplication by `p` from `Gᵥ₊₁` to `Gᵥ`, is
+multiplication by `p` on `Gᵥ`. -/
+@[reassoc (attr := simp)]
+theorem transition_hom_hom_hom_mulP (v : ℕ) :
+    (G.transition v).hom.hom.hom ≫ (G.mulP v).hom.hom.hom = 𝟙 (G.level v).toOver ^ (p : ℤ) := by
+  rw [← cancel_mono (G.transition v).hom.hom.hom, Category.assoc, mulP_hom_hom_hom_transition,
+    GrpObj.comp_zpow, GrpObj.zpow_comp, Category.comp_id, Category.id_comp]
+
+/-! ### Base change -/
+
+section BaseChange
+
+variable {T : Scheme.{u}} (f : T ⟶ S)
+
+/-- **Base change of a Barsotti–Tate group** along a morphism of schemes `f : T ⟶ S`: its levels
+are the base changes of the levels, with the base-changed transitions. -/
+@[expose]
+noncomputable def baseChange : BarsottiTate T p h where
+  level v := (G.level v).baseChange f
+  transition v := (FiniteFlatCommGroupScheme.baseChangeFunctor f).map (G.transition v)
+  finrank_level v t := by
+    change (pullback.snd (G.level v).structureMap f).finrank t = _
+    rw [Scheme.Hom.finrank_pullback_snd, G.finrank_level]
+  isPullback_transition v := by
+    exact GroupScheme.isPullback_pullback_map_zpow f (G.isPullback_transition v)
+
+/-- The levels of the base change are the base changes of the levels. -/
+@[simp]
+theorem baseChange_level (v : ℕ) : (G.baseChange f).level v = (G.level v).baseChange f :=
+  (rfl)
+
+/-- The transitions of the base change are the base changes of the transitions. -/
+@[simp]
+theorem baseChange_transition (v : ℕ) :
+    (G.baseChange f).transition v =
+      (FiniteFlatCommGroupScheme.baseChangeFunctor f).map (G.transition v) :=
+  (rfl)
+
+end BaseChange
+
+/-! ### The Barsotti–Tate group of `p`-power torsion -/
+
+section OfTorsion
+
+variable (A : CommGrp (Over S)) (p h : ℕ)
+
+variable [∀ v, IsFinite ((A.torsionTower p).obj v).X.hom]
+  [∀ v, Flat ((A.torsionTower p).obj v).X.hom]
+  [∀ v, LocallyOfFinitePresentation ((A.torsionTower p).obj v).X.hom]
+
+/-- **The Barsotti–Tate group `A[p^∞]`** of a commutative group scheme `A` over `S` whose
+`p ^ v`-torsion is finite locally free of constant rank `p ^ (h * v)` for every `v`: its levels
+are the torsion subgroups `A[p ^ v]`, with the inclusions as transitions. -/
+@[expose]
+noncomputable def ofTorsion
+    (hrank : ∀ v s, ((A.torsionTower p).obj v).X.hom.finrank s = p ^ (h * v)) :
+    BarsottiTate S p h where
+  level v := @FiniteFlatCommGroupScheme.ofGrp S ((A.torsionTower p).obj v)
+    (inferInstanceAs (IsCommMonObj (torsion A ((p : ℤ) ^ v)).X)) _ _ _
+  transition v := FiniteFlatCommGroupScheme.homMk
+    ((A.torsionTower p).map (homOfLE (Nat.le_succ v)))
+  finrank_level := hrank
+  isPullback_transition v := by
+    -- identify `A[p ^ (v + 1)]` with `A[p ^ v * p]`, where the kernel square is known
+    have key : ∀ {b : ℤ}, (p : ℤ) ^ v * p = b → ∀ (hx : torsionι A ((p : ℤ) ^ v) ^ b = 1),
+        IsPullback (torsionLift (torsionι A ((p : ℤ) ^ v)) hx) (toUnit _)
+          (𝟙 (torsion A b).X ^ ((p : ℤ) ^ v)) η[(torsion A b).X] := by
+      rintro b rfl hx
+      rw [show torsionLift _ hx = torsionInclusion A ((p : ℤ) ^ v) p from
+        torsion_hom_ext A (by simp)]
+      exact isPullback_torsionInclusion_zpow A _ _
+    exact key (pow_succ (p : ℤ) v).symm _
+
+variable {A p h}
+variable (hrank : ∀ v s, ((A.torsionTower p).obj v).X.hom.finrank s = p ^ (h * v))
+
+/-- The levels of `A[p^∞]` have the torsion subgroups `A[p ^ v]` as underlying group objects. -/
+theorem grpMk_ofTorsion_level (v : ℕ) :
+    Grp.mk ((ofTorsion A p h hrank).level v).toOver = torsion A ((p : ℤ) ^ v) :=
+  (rfl)
+
+/-- The transitions of `A[p^∞]` are the arrows of the torsion tower. -/
+theorem ofTorsion_transition_hom (v : ℕ) :
+    ((ofTorsion A p h hrank).transition v).hom =
+      (A.torsionTower p).map (homOfLE (Nat.le_succ v)) :=
+  (rfl)
+
+/-- The transitions of `A[p^∞]` are compatible with the inclusions of the torsion subgroups
+into `A`. -/
+@[reassoc, simp]
+theorem ofTorsion_transition_hom_hom_hom_torsionι (v : ℕ) :
+    ((ofTorsion A p h hrank).transition v).hom.hom.hom ≫ torsionι A ((p : ℤ) ^ (v + 1)) =
+      torsionι A ((p : ℤ) ^ v) :=
+  A.torsionTower_map_ι p (homOfLE (Nat.le_succ v))
+
+end OfTorsion
+
+end BarsottiTate
+
+end TauCeti.AlgebraicGeometry
