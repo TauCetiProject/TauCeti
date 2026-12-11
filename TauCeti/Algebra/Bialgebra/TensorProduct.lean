@@ -117,35 +117,31 @@ theorem projectRight_comp_includeRight :
   ext y
   simp
 
-/-- The left projection is `rid ∘ (id ⊗ ε)`. -/
-theorem projectLeft_apply_eq_rid_lTensor_counit (z : H₁ ⊗[R] H₂) :
-    projectLeft (R := R) z =
-      _root_.TensorProduct.rid R H₁ ((Coalgebra.counit (R := R) (A := H₂)).lTensor H₁ z) := by
-  induction z using _root_.TensorProduct.inductionOn with
-  | tmul x y => simp
-  | add x y hx hy => simp only [map_add, hx, hy]
+/-- The left projection is `rid ∘ (id ⊗ ε)` as a linear map. -/
+theorem projectLeft_toLinearMap :
+    (projectLeft (R := R) (H₁ := H₁) (H₂ := H₂)).toLinearMap =
+      (_root_.TensorProduct.rid R H₁).toLinearMap ∘ₗ
+        (Coalgebra.counit (R := R) (A := H₂)).lTensor H₁ :=
+  _root_.TensorProduct.ext' fun x y => by simp
 
-/-- The right projection is `lid ∘ (ε ⊗ id)`. -/
-theorem projectRight_apply_eq_lid_rTensor_counit (z : H₁ ⊗[R] H₂) :
-    projectRight (R := R) z =
-      _root_.TensorProduct.lid R H₂ ((Coalgebra.counit (R := R) (A := H₁)).rTensor H₂ z) := by
-  induction z using _root_.TensorProduct.inductionOn with
-  | tmul x y => simp
-  | add x y hx hy => simp only [map_add, hx, hy]
+/-- The right projection is `lid ∘ (ε ⊗ id)` as a linear map. -/
+theorem projectRight_toLinearMap :
+    (projectRight (R := R) (H₁ := H₁) (H₂ := H₂)).toLinearMap =
+      (_root_.TensorProduct.lid R H₂).toLinearMap ∘ₗ
+        (Coalgebra.counit (R := R) (A := H₁)).rTensor H₂ :=
+  _root_.TensorProduct.ext' fun x y => by simp
 
 /-- The left projection is a left inverse of the comultiplication: `(id ⊗ ε) (Δ a) = a`. -/
 @[simp]
 theorem projectLeft_comul {A : Type*} [Semiring A] [_root_.Bialgebra R A] (a : A) :
     projectLeft (R := R) (H₁ := A) (H₂ := A) (Coalgebra.comul a) = a := by
-  rw [projectLeft_apply_eq_rid_lTensor_counit, Coalgebra.lTensor_counit_comul,
-    _root_.TensorProduct.rid_tmul, one_smul]
+  simpa using LinearMap.congr_fun projectLeft_toLinearMap (Coalgebra.comul (R := R) a)
 
 /-- The right projection is a left inverse of the comultiplication: `(ε ⊗ id) (Δ a) = a`. -/
 @[simp]
 theorem projectRight_comul {A : Type*} [Semiring A] [_root_.Bialgebra R A] (a : A) :
     projectRight (R := R) (H₁ := A) (H₂ := A) (Coalgebra.comul a) = a := by
-  rw [projectRight_apply_eq_lid_rTensor_counit, Coalgebra.rTensor_counit_comul,
-    _root_.TensorProduct.lid_tmul, one_smul]
+  simpa using LinearMap.congr_fun projectRight_toLinearMap (Coalgebra.comul (R := R) a)
 
 /-- Tensor products of bialgebra maps commute with the left inclusions. -/
 @[simp]
