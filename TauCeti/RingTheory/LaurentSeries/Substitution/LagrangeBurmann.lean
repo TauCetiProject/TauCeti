@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.LaurentSeries.Substitution.Basic
 public import TauCeti.RingTheory.PowerSeries.Subst.Inv
+import TauCeti.RingTheory.PowerSeries.Order
 
 /-!
 # The Lagrange–Bürmann formula in residue form
@@ -58,11 +59,7 @@ theorem zsmul_coeff_substAlgHom_substInvOfIsUnit {g : K⟦X⟧} (hg : constantCo
         (substInvOfIsUnit_ne_zero g hg₁.isUnit) H).coeff n =
       (_root_.LaurentSeries.derivative K H * (g : K⸨X⸩) ^ (-n)).coeff (-1) := by
   have hg₀ : g ≠ 0 := fun h => hg₁ (by rw [h, map_zero])
-  have hord : g.order = 1 := by
-    have h := (order_eq_nat (φ := g) (n := 1)).2 ⟨hg₁, fun i hi => by
-      obtain rfl : i = 0 := by omega
-      rwa [coeff_zero_eq_constantCoeff_apply]⟩
-    exact_mod_cast h
+  have hord : g.order = 1 := order_eq_one_iff.2 ⟨hg₁, hg⟩
   -- substituting `g` into `H(ψ)` gives back `H`, since `ψ(g) = X`
   have hgF : TauCeti.LaurentSeries.substAlgHom hg hg₀
       (TauCeti.LaurentSeries.substAlgHom (constantCoeff_substInvOfIsUnit g hg₁.isUnit)
@@ -71,12 +68,8 @@ theorem zsmul_coeff_substAlgHom_substInvOfIsUnit {g : K⟦X⟧} (hg : constantCo
     simp only [subst_substInvOfIsUnit_left g hg hg₁.isUnit, TauCeti.LaurentSeries.substAlgHom_X,
       AlgHom.id_apply]
   -- `n [Xⁿ] F` is the residue `[X⁻¹] X⁻ⁿ F′`
-  have hres : ∀ F : K⸨X⸩,
-      n • F.coeff n = (single (-n) (1 : K) * LaurentSeries.derivative K F).coeff (-1) :=
-    fun F => by
-      rw [coeff_single_mul, one_mul, show (-1 : ℤ) - -n = n - 1 by ring,
-        LaurentSeries.coeff_derivative_sub_one]
-  rw [hres, ← TauCeti.LaurentSeries.coeff_neg_one_substAlgHom_mul_derivative hg hg₀ hord,
+  rw [← LaurentSeries.coeff_neg_one_single_neg_mul_derivative,
+    ← TauCeti.LaurentSeries.coeff_neg_one_substAlgHom_mul_derivative hg hg₀ hord,
     map_mul, mul_assoc, ← TauCeti.LaurentSeries.derivative_substAlgHom, hgF,
     TauCeti.LaurentSeries.substAlgHom_single, HahnSeries.C_one, one_mul, mul_comm]
 
