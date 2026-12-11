@@ -6,10 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Bessel.K.Basic
-import Mathlib.Analysis.Calculus.Deriv.Shift
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Cotangent
 import TauCeti.Analysis.Complex.IntegerCompl
-import TauCeti.Analysis.SpecialFunctions.Trigonometric.DivSinPi
+import TauCeti.Analysis.SpecialFunctions.Bessel.Basic
 
 /-!
 # The derivative, the recurrences and the equation of `K_ν`
@@ -79,16 +78,21 @@ theorem two_mul_self_mul_besselK (ν z : ℂ) :
     ((continuous_const.mul (hK.comp (continuous_id.add continuous_const))).sub
       (continuous_const.mul (hK.comp (continuous_sub_right 1)))) fun ν hν' => ?_) ν
   have hν : ∀ n : ℤ, ν ≠ n := fun n hn => (mem_integerComplement_iff.mp hν') ⟨n, hn.symm⟩
-  have hνadd : ∀ n : ℤ, ν + 1 ≠ n := fun n hn => hν (n - 1) (by push_cast; rw [← hn]; ring)
-  have hνsub : ∀ n : ℤ, ν - 1 ≠ n := fun n hn => hν (n + 1) (by push_cast; rw [← hn]; ring)
+  have hνadd : ν + 1 ∈ integerComplement := by
+    simpa only [Int.cast_one] using (add_intCast_mem_integerComplement 1).mpr hν'
+  have hνsub : ν - 1 ∈ integerComplement := by
+    simpa only [Int.cast_neg, Int.cast_one, sub_eq_add_neg] using
+      (add_intCast_mem_integerComplement (-1)).mpr hν'
   have hs : sin (ν * π) ≠ 0 := by
     rw [mul_comm]
     exact sin_pi_mul_ne_zero hν'
   have hI₁ := two_mul_self_mul_besselI ν z
   have hI₂ := two_mul_self_mul_besselI (-ν) z
   dsimp only
-  rw [besselK_eq_div_sin hν, besselK_eq_div_sin hνadd, besselK_eq_div_sin hνsub, add_mul, one_mul,
-    sub_mul, one_mul, sin_add_pi, sin_sub_pi, neg_add', neg_sub', sub_neg_eq_add]
+  rw [besselK_eq_div_sin hν, besselK_eq_div_sin (fun n hn => hνadd ⟨n, hn.symm⟩),
+    besselK_eq_div_sin (fun n hn => hνsub ⟨n, hn.symm⟩)]
+  simp only [add_mul, one_mul, sub_mul, sin_add_pi, sin_sub_pi, neg_add', neg_sub',
+    sub_neg_eq_add]
   field_simp
   linear_combination -hI₁ - hI₂
 
@@ -124,12 +128,14 @@ theorem hasDerivAt_besselK (ν : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
     exact hasDerivAt_besselK_intCast n hz
   push Not at hν
   have hν' : ∀ n : ℤ, ν ≠ n := fun n hn => hν n hn.symm
-  have hνadd : ∀ n : ℤ, ν + 1 ≠ n := fun n hn => hν' (n - 1) (by push_cast; rw [← hn]; ring)
+  have hνadd : ν + 1 ∈ integerComplement := by
+    simpa only [Int.cast_one] using
+      (add_intCast_mem_integerComplement 1).mpr (mem_integerComplement_iff.mpr (not_exists.mpr hν))
   refine (((hasDerivAt_besselI' (-ν) hz).sub (hasDerivAt_besselI ν hz)).const_mul (π / 2 : ℂ)
     |>.div_const (sin (ν * π))).congr_deriv ?_
     |>.congr_of_eventuallyEq (Eventually.of_forall fun w => besselK_eq_div_sin hν' w)
-  rw [besselK_eq_div_sin hν', besselK_eq_div_sin hνadd, add_mul, one_mul, sin_add_pi, neg_add',
-    div_neg]
+  rw [besselK_eq_div_sin hν', besselK_eq_div_sin (fun n hn => hνadd ⟨n, hn.symm⟩)]
+  simp only [add_mul, one_mul, sin_add_pi, neg_add', div_neg]
   have hz0 := slitPlane_ne_zero hz
   field_simp
   ring
@@ -173,9 +179,9 @@ theorem besselK_ode (ν : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
       0 := by
   have hK₁ := (hasDerivAt_besselK' (ν + 1) hz).neg
   rw [add_sub_cancel_right] at hK₁
-  refine modifiedBessel_ode_of_hasDerivAt (g := fun w => -besselK (ν + 1) w)
-    (eventually_of_mem (isOpen_slitPlane.mem_nhds hz) fun w hw => ?_) (hK₁.congr_deriv ?_)
-  · exact (hasDerivAt_besselK ν hw).congr_deriv (by ring)
-  · ring
+  have h := bessel_ode_of_hasDerivAt (σ := -1) (g := fun w => -besselK (ν + 1) w)
+    (eventually_of_mem (isOpen_slitPlane.mem_nhds hz) fun w hw =>
+      (hasDerivAt_besselK ν hw).congr_deriv (by ring)) (hK₁.congr_deriv (by ring))
+  linear_combination h
 
 end Complex

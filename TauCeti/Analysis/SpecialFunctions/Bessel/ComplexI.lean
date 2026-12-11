@@ -10,6 +10,7 @@ public import TauCeti.Analysis.SpecialFunctions.Bessel.I
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Series
 import Mathlib.Analysis.Calculus.Deriv.Shift
 import TauCeti.Analysis.Calculus.ParametricFDeriv
+import TauCeti.Analysis.SpecialFunctions.Bessel.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.Analysis.SpecialFunctions.Pow.TwoDivPi
@@ -49,8 +50,6 @@ integer orders.
   `Complex.besselI_sub_one_add_besselI_add_one`: the recurrences DLMF 10.29.1–10.29.2;
 * `Complex.hasDerivAt_cpow_mul_besselI`, `Complex.hasDerivAt_cpow_neg_mul_besselI`: the
   derivatives of `z^ν I_ν(z)` and `z^{−ν} I_ν(z)` (DLMF 10.29.4 with `k = 1`);
-* `Complex.modifiedBessel_ode_of_hasDerivAt`: a function `f` with `f′ = (ν/z) f + g` and
-  `g′ = f − ((ν + 1)/z) g` solves the modified Bessel equation DLMF 10.25.1;
 * `Complex.besselI_ode`: the modified Bessel equation DLMF 10.25.1,
   `z² I_ν′′ + z I_ν′ − (z² + ν²) I_ν = 0` on the slit plane, for every complex `ν`;
 * `Complex.analyticAt_uncurry_besselI`, `Complex.hasDerivAt_deriv_besselI_left`,
@@ -308,45 +307,6 @@ theorem besselI_sub_one_add_besselI_add_one (ν : ℂ) {z : ℂ} (hz : z ∈ sli
   field_simp
   linear_combination -h
 
-/-- A function `f` with `f′(w) = (ν / w) f(w) + g(w)` near `z`, for a function `g` with
-`g′(z) = f(z) − ((ν + 1) / z) g(z)`, solves the modified Bessel equation (DLMF 10.25.1) at `z`:
-`z² f''(z) + z f′(z) − (z² + ν²) f(z) = 0`. This applies to `f = I_ν`, `g = I_{ν+1}`, and to
-`f = K_ν`, `g = −K_{ν+1}`. -/
-theorem modifiedBessel_ode_of_hasDerivAt {f g : ℂ → ℂ} {ν z : ℂ}
-    (hf : ∀ᶠ w in 𝓝 z, HasDerivAt f (ν / w * f w + g w) w)
-    (hg : HasDerivAt g (f z - (ν + 1) / z * g z) z) :
-    z ^ 2 * deriv^[2] f z + z * deriv f z - (z ^ 2 + ν ^ 2) * f z = 0 := by
-  rcases eq_or_ne z 0 with rfl | hz
-  · -- At `z = 0`, `f(w) = w (f′(w) − g(w)) / ν` off `0` forces `f(0) = 0` when `ν ≠ 0`.
-    rcases eq_or_ne ν 0 with rfl | hν
-    · simp
-    obtain ⟨s, hs, hfs⟩ := hf.exists_mem
-    have hfa : AnalyticAt ℂ f 0 :=
-      DifferentiableOn.analyticAt (fun w hw => (hfs w hw).differentiableAt.differentiableWithinAt)
-        hs
-    have h₁ : Tendsto (fun w => w * (deriv f w - g w) / ν) (𝓝[≠] 0) (𝓝 0) := by
-      have h : Tendsto (fun w => w * (deriv f w - g w) / ν) (𝓝 0)
-          (𝓝 (0 * (deriv f 0 - g 0) / ν)) :=
-        ((continuousAt_id.mul (hfa.deriv.continuousAt.sub hg.continuousAt)).div_const ν).tendsto
-      rw [zero_mul, zero_div] at h
-      exact h.mono_left nhdsWithin_le_nhds
-    have h₂ : Tendsto f (𝓝[≠] 0) (𝓝 (f 0)) := hfa.continuousAt.tendsto.mono_left nhdsWithin_le_nhds
-    have hf0 : f 0 = 0 := tendsto_nhds_unique h₂ (h₁.congr' (by
-      filter_upwards [nhdsWithin_le_nhds hs, self_mem_nhdsWithin] with w hw hw0
-      rw [(hfs w hw).deriv]
-      field_simp [show w ≠ 0 from hw0]
-      ring))
-    simp [hf0]
-  have hd : deriv f =ᶠ[𝓝 z] fun w => ν / w * f w + g w := hf.mono fun w hw => hw.deriv
-  have h2 : HasDerivAt (fun w => ν / w * f w + g w)
-      ((0 * z - ν * 1) / z ^ 2 * f z + ν / z * (ν / z * f z + g z) +
-        (f z - (ν + 1) / z * g z)) z :=
-    (((hasDerivAt_const z ν).div (hasDerivAt_id' z) hz).mul hf.self_of_nhds).add hg
-  rw [Function.iterate_succ_apply', Function.iterate_one, hd.deriv_eq, h2.deriv,
-    hf.self_of_nhds.deriv]
-  field_simp
-  ring
-
 /-- **The modified Bessel equation** (DLMF 10.25.1): on the slit plane, `I_ν` satisfies
 `z² I_ν′′(z) + z I_ν′(z) − (z² + ν²) I_ν(z) = 0`, for every complex order `ν`. -/
 theorem besselI_ode (ν : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
@@ -354,8 +314,10 @@ theorem besselI_ode (ν : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
       0 := by
   have hI₁ := hasDerivAt_besselI' (ν + 1) hz
   rw [add_sub_cancel_right] at hI₁
-  exact modifiedBessel_ode_of_hasDerivAt
-    (eventually_of_mem (isOpen_slitPlane.mem_nhds hz) fun w hw => hasDerivAt_besselI ν hw) hI₁
+  have h := bessel_ode_of_hasDerivAt (σ := -1)
+    (eventually_of_mem (isOpen_slitPlane.mem_nhds hz) fun w hw =>
+      by simpa only [neg_one_mul, sub_neg_eq_add] using hasDerivAt_besselI ν hw) hI₁
+  linear_combination h
 
 /-- The derivative of `z^ν I_ν(z)` on the slit plane is `z^ν I_{ν−1}(z)` (DLMF 10.29.4 with
 `k = 1`). -/
