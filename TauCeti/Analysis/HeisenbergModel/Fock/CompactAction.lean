@@ -140,8 +140,8 @@ theorem weilRep_mem_homogeneousPolyVectors_of_signBlocks (g : unitaryGroup ε)
   exact (homogeneousSubmodule ι ℂ d).smul_mem _ (hP.linearSubst _)
 
 /-- The determinant-twisted action of a pair on matrix Fock space preserves homogeneous degree
-when neither factor mixes its two signs, with arbitrary determinant twists. The case `h = 1` is
-`TauCeti.Fock.pairWeil_left_mem_homogeneousPolyVectors_of_signBlocks`. -/
+when neither factor mixes its two signs, with arbitrary determinant twists. For `h = 1` it is the
+statement for row elements in `U(p) × U(q)` block form. -/
 theorem pairWeil_mem_homogeneousPolyVectors_of_signBlocks
     {κ : Type*} [Fintype κ] [DecidableEq κ] {ε' : κ → ℤˣ} (γ γ' : ℤ) (g : unitaryGroup ε)
     (h : unitaryGroup ε')
@@ -149,11 +149,10 @@ theorem pairWeil_mem_homogeneousPolyVectors_of_signBlocks
     (hh : ∀ i j, ε' i ≠ ε' j → ((h : GL κ ℂ) : Matrix κ κ ℂ) i j = 0)
     {d : ℕ} {v : FockSpace (pairSigns ε ε')} (hv : v ∈ homogeneousPolyVectors (pairSigns ε ε') d) :
     pairWeil ε ε' γ γ' (g, h) v ∈ homogeneousPolyVectors (pairSigns ε ε') d := by
-  -- the transpose of `h⁻¹` does not mix the signs of `ε'` either
-  have hinv : (((h : GL κ ℂ)⁻¹ : GL κ ℂ) : Matrix κ κ ℂ)ᵀ ∈ blockDiagonalSubalgebra ε' :=
-    transpose_mem_blockDiagonalSubalgebra (by
-      simpa only [Matrix.coe_units_inv] using
-        Matrix.nonsing_inv_mem (mem_blockDiagonalSubalgebra_iff_apply_eq_zero.2 hh))
+  -- `h⁻¹` does not mix the signs of `ε'` either
+  have hinv : (((h : GL κ ℂ)⁻¹ : GL κ ℂ) : Matrix κ κ ℂ) ∈ blockDiagonalSubalgebra ε' := by
+    simpa only [Matrix.coe_units_inv] using
+      Matrix.nonsing_inv_mem (mem_blockDiagonalSubalgebra_iff_apply_eq_zero.2 hh)
   rw [pairWeil_apply]
   apply Submodule.smul_mem
   refine weilRep_mem_homogeneousPolyVectors_of_signBlocks _ ?_ hv
@@ -161,21 +160,10 @@ theorem pairWeil_mem_homogeneousPolyVectors_of_signBlocks
   rw [pairHom_apply]
   by_cases he : ε i = ε j
   · have hcol : ε' c ≠ ε' c' := fun he' ↦ hij (by rw [pairSigns_apply, pairSigns_apply, he, he'])
-    -- the second factor is the `(c, c')` entry of the transpose of `h⁻¹`, up to the
-    -- projections of `(g, h)`, `(i, c)`, `(j, c')`
-    exact mul_eq_zero_of_right _ (mem_blockDiagonalSubalgebra_iff_apply_eq_zero.1 hinv c c' hcol)
+    -- the second factor is the `(c', c)` entry of `h⁻¹`; `(g, h).2` and the coordinates of
+    -- `(i, c)`, `(j, c')` are projections of pairs
+    exact mul_eq_zero_of_right _
+      (mem_blockDiagonalSubalgebra_iff_apply_eq_zero.1 hinv c' c hcol.symm)
   · exact mul_eq_zero_of_left (hg i j he) _
-
-/-- The determinant-twisted row action on matrix Fock space preserves homogeneous degree
-for row elements in `U(p) × U(q)` block form relative to the given signs, with arbitrary
-determinant twists: the case `h = 1` of
-`TauCeti.Fock.pairWeil_mem_homogeneousPolyVectors_of_signBlocks`. -/
-theorem pairWeil_left_mem_homogeneousPolyVectors_of_signBlocks
-    {κ : Type*} [Fintype κ] [DecidableEq κ] (ε' : κ → ℤˣ) (γ γ' : ℤ) (g : unitaryGroup ε)
-    (hg : ∀ i j, ε i ≠ ε j → ((g : GL ι ℂ) : Matrix ι ι ℂ) i j = 0)
-    {d : ℕ} {v : FockSpace (pairSigns ε ε')} (hv : v ∈ homogeneousPolyVectors (pairSigns ε ε') d) :
-    pairWeil ε ε' γ γ' (g, 1) v ∈ homogeneousPolyVectors (pairSigns ε ε') d :=
-  pairWeil_mem_homogeneousPolyVectors_of_signBlocks γ γ' g 1 hg
-    (fun _ _ hne ↦ Matrix.one_apply_ne fun h ↦ hne (h ▸ rfl)) hv
 
 end TauCeti.Fock
