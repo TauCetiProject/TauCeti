@@ -43,7 +43,8 @@ theorem smul_one_add_transpose_mul_self_mul_kalmanGain (A : Matrix κ ι ℝ) {c
       Aᵀ * innovationCov A (γ • (1 : Matrix κ κ ℝ)) (c • (1 : Matrix ι ι ℝ)) := by
     simp only [innovationCov_def, Matrix.add_mul, Matrix.mul_add, Matrix.smul_mul,
       Matrix.mul_smul, Matrix.one_mul, Matrix.mul_one, smul_add, smul_smul, Matrix.mul_assoc]
-    rw [mul_div_cancel₀ _ hc, add_comm]
+    rw [mul_div_cancel₀ _ hc]
+    abel
   rw [kalmanGain_def, ← Matrix.mul_assoc, hpush, Matrix.mul_assoc,
     mul_nonsing_inv _ ((isUnit_iff_isUnit_det _).mp hS), Matrix.mul_one]
 
@@ -57,7 +58,8 @@ theorem isUnit_innovationCov_smul_one_iff (A : Matrix κ ι ℝ) {c γ : ℝ} (h
       γ • (1 + ((c / γ) • A) * Aᵀ) := by
     simp only [innovationCov_def, smul_add, Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_one,
       smul_smul]
-    rw [mul_div_cancel₀ _ hγ, add_comm]
+    rw [mul_div_cancel₀ _ hγ]
+    abel
   have h2 : (γ / c) • (1 : Matrix ι ι ℝ) + Aᵀ * A = (γ / c) • (1 + Aᵀ * ((c / γ) • A)) := by
     simp only [smul_add, Matrix.mul_smul, smul_smul]
     rw [div_mul_div_comm, mul_comm γ c, div_self (mul_ne_zero hc hγ), one_smul]

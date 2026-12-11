@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.PosDef
+import Mathlib.Algebra.QuadraticDiscriminant
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 
@@ -148,22 +149,20 @@ theorem PosSemidef.forall_dotProduct_mulVec_div_two_sub_le_iff {M : Matrix ι ι
     (∀ v, u ⬝ᵥ M *ᵥ u / 2 - b ⬝ᵥ u ≤ v ⬝ᵥ M *ᵥ v / 2 - b ⬝ᵥ v) ↔ M *ᵥ u = b := by
   have hsymm : M.IsSymm := by simpa using hM.isHermitian
   refine ⟨fun h ↦ ?_, fun h v ↦ ?_⟩
-  · -- Along the residual `r = M u - b` the function is `t ↦ q u + t (r ⬝ r) + t² (r ⬝ M r) / 2`.
-    have hm := hM.dotProduct_mulVec_nonneg (M *ᵥ u - b)
-    simp only [star_trivial] at hm
-    have hd : 0 < (M *ᵥ u - b) ⬝ᵥ M *ᵥ (M *ᵥ u - b) + 1 := by positivity
-    have ht := h (u + (-((M *ᵥ u - b) ⬝ᵥ (M *ᵥ u - b) /
-      ((M *ᵥ u - b) ⬝ᵥ M *ᵥ (M *ᵥ u - b) + 1))) • (M *ᵥ u - b))
-    simp only [hsymm.dotProduct_mulVec_add_smul, dotProduct_add, dotProduct_smul,
-      smul_eq_mul] at ht
-    have hr : (M *ᵥ u - b) ⬝ᵥ (M *ᵥ u - b) =
-        (M *ᵥ u - b) ⬝ᵥ M *ᵥ u - b ⬝ᵥ (M *ᵥ u - b) := by
-      rw [dotProduct_sub, dotProduct_comm b]
-    have hs : 0 ≤ (M *ᵥ u - b) ⬝ᵥ (M *ᵥ u - b) :=
-      Finset.sum_nonneg fun i _ ↦ mul_self_nonneg _
-    refine sub_eq_zero.1 (dotProduct_self_eq_zero.1 (le_antisymm ?_ hs))
-    field_simp at ht
-    nlinarith [mul_nonneg hs hm, mul_nonneg hs hs]
+  · -- Along the residual `r = M u - b` the function is `t ↦ q u + t (r ⬝ r) + t² (r ⬝ M r) / 2`;
+    -- this quadratic in `t` stays above `q u`, so its discriminant `(r ⬝ r)²` is at most `0`.
+    set r := M *ᵥ u - b
+    have hq (t : ℝ) : 0 ≤ r ⬝ᵥ M *ᵥ r / 2 * (t * t) + r ⬝ᵥ r * t + 0 := by
+      have ht := h (u + t • r)
+      rw [hsymm.dotProduct_mulVec_add_smul, dotProduct_add, dotProduct_smul, smul_eq_mul] at ht
+      have hr : r ⬝ᵥ r = r ⬝ᵥ M *ᵥ u - b ⬝ᵥ r := by
+        rw [dotProduct_sub, dotProduct_comm b]
+      rw [hr]
+      linarith
+    have hd := discrim_le_zero hq
+    rw [discrim, mul_zero, sub_zero] at hd
+    exact sub_eq_zero.1 (dotProduct_self_eq_zero.1
+      ((pow_eq_zero_iff two_ne_zero).1 (le_antisymm hd (sq_nonneg _))))
   · have h1 := hsymm.dotProduct_mulVec_div_two_sub_sub h v
     have hnn := hM.dotProduct_mulVec_nonneg (v - u)
     simp only [star_trivial] at hnn

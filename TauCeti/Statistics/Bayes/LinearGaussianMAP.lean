@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.InverseProblems.Tikhonov
 public import TauCeti.LinearAlgebra.Matrix.Control.Riccati
 import Mathlib.Analysis.CStarAlgebra.Matrix
+import TauCeti.Analysis.Matrix.EuclideanLin
 import TauCeti.LinearAlgebra.Matrix.Control.Isotropic
 import TauCeti.LinearAlgebra.Matrix.QuadraticForm
 
@@ -147,43 +148,26 @@ theorem kalmanGain_smul_one_eq_tikhonov (A : Matrix κ ι ℝ) {c γ : ℝ} (hc 
     LinearMap.toContinuousLinearMap
         (kalmanGain A (γ • (1 : Matrix κ κ ℝ)) (c • (1 : Matrix ι ι ℝ))).toEuclideanLin =
       tikhonov (𝕜 := ℝ) (LinearMap.toContinuousLinearMap A.toEuclideanLin) (γ / c) := by
-  have hadj : adjoint (LinearMap.toContinuousLinearMap A.toEuclideanLin) =
-      LinearMap.toContinuousLinearMap Aᵀ.toEuclideanLin := by
-    rw [← LinearMap.adjoint_toContinuousLinearMap,
-      ← Matrix.toEuclideanLin_conjTranspose_eq_adjoint, conjTranspose_eq_transpose_of_trivial]
-  have hbr : (RCLike.ofReal (γ / c) : ℝ) •
-        (1 : EuclideanSpace ℝ ι →L[ℝ] EuclideanSpace ℝ ι) +
-        adjoint (LinearMap.toContinuousLinearMap A.toEuclideanLin) ∘L
-          LinearMap.toContinuousLinearMap A.toEuclideanLin =
-      Matrix.toEuclideanCLM (n := ι) (𝕜 := ℝ) ((γ / c) • (1 : Matrix ι ι ℝ) + Aᵀ * A) := by
-    rw [hadj]
-    ext x : 1
-    refine (WithLp.ofLp_injective 2) ?_
-    simp [Matrix.ofLp_toLpLin, mulVec_mulVec]
-  have hiff := isUnit_innovationCov_smul_one_iff A hc hγ
+  set S := innovationCov A (γ • (1 : Matrix κ κ ℝ)) (c • (1 : Matrix ι ι ℝ))
+  set T := LinearMap.toContinuousLinearMap A.toEuclideanLin
+  -- The regularized normal operator of `T` is the map of the matrix `(γ / c) I + Aᵀ A`.
+  have hbr : (RCLike.ofReal (γ / c) : ℝ) • (1 : EuclideanSpace ℝ ι →L[ℝ] EuclideanSpace ℝ ι) +
+      adjoint T ∘L T = Matrix.toEuclideanCLM (n := ι) (𝕜 := ℝ) ((γ / c) • 1 + Aᵀ * A) := by
+    rw [smul_one_add_adjoint_comp_eq_toEuclideanCLM, conjTranspose_eq_transpose_of_trivial,
+      RCLike.ofReal_real_eq_id, id_eq]
   have hU : IsUnit ((RCLike.ofReal (γ / c) : ℝ) •
-        (1 : EuclideanSpace ℝ ι →L[ℝ] EuclideanSpace ℝ ι) +
-        adjoint (LinearMap.toContinuousLinearMap A.toEuclideanLin) ∘L
-          LinearMap.toContinuousLinearMap A.toEuclideanLin) ↔
-      IsUnit (innovationCov A (γ • (1 : Matrix κ κ ℝ)) (c • (1 : Matrix ι ι ℝ))) := by
-    rw [hbr, isUnit_map_iff]
-    exact hiff.symm
-  by_cases hS : IsUnit (innovationCov A (γ • (1 : Matrix κ κ ℝ)) (c • (1 : Matrix ι ι ℝ)))
+      (1 : EuclideanSpace ℝ ι →L[ℝ] EuclideanSpace ℝ ι) + adjoint T ∘L T) ↔ IsUnit S := by
+    rw [hbr, isUnit_map_iff, isUnit_innovationCov_smul_one_iff A hc hγ]
+  by_cases hS : IsUnit S
   · ext y : 1
     refine eq_tikhonov_of_smul_add_adjoint_apply_eq (α := γ / c) _ (hU.mpr hS) ?_
-    have hnormal : Matrix.toEuclideanCLM (n := ι) (𝕜 := ℝ)
-          ((γ / c) • (1 : Matrix ι ι ℝ) + Aᵀ * A)
-          (LinearMap.toContinuousLinearMap
-            (kalmanGain A (γ • (1 : Matrix κ κ ℝ)) (c • (1 : Matrix ι ι ℝ))).toEuclideanLin y) =
-        LinearMap.toContinuousLinearMap Aᵀ.toEuclideanLin y := by
-      refine (WithLp.ofLp_injective 2) ?_
-      simp only [ofLp_toEuclideanCLM, LinearMap.coe_toContinuousLinearMap',
-        Matrix.ofLp_toLpLin, mulVec_mulVec,
-        smul_one_add_transpose_mul_self_mul_kalmanGain A hc hS]
-    have happly := congrArg (· (LinearMap.toContinuousLinearMap
-      (kalmanGain A (γ • (1 : Matrix κ κ ℝ)) (c • (1 : Matrix ι ι ℝ))).toEuclideanLin y)) hbr
-    simp only [add_apply, smul_apply, ContinuousLinearMap.comp_apply, one_apply_eq_self] at happly
-    rw [happly, hnormal, hadj]
+    have happly := DFunLike.congr_fun hbr
+      (LinearMap.toContinuousLinearMap (kalmanGain A (γ • 1) (c • 1)).toEuclideanLin y)
+    rw [add_apply, smul_apply, ContinuousLinearMap.comp_apply, one_apply_eq_self] at happly
+    rw [happly, adjoint_toContinuousLinearMap_toEuclideanLin, conjTranspose_eq_transpose_of_trivial]
+    refine (WithLp.ofLp_injective 2) ?_
+    simp only [ofLp_toEuclideanCLM, LinearMap.coe_toContinuousLinearMap',
+      Matrix.ofLp_toLpLin, mulVec_mulVec, smul_one_add_transpose_mul_self_mul_kalmanGain A hc hS]
   · rw [kalmanGain_of_not_isUnit hS, tikhonov_def,
       Ring.inverse_non_unit _ (fun h ↦ hS (hU.mp h)), map_zero, map_zero, zero_comp]
 
