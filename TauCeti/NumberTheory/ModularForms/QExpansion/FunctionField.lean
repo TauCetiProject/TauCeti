@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Complex.Fuchsian.Compactification.Comap
 public import TauCeti.Analysis.Complex.Fuchsian.Compactification.FunctionField
-public import TauCeti.Analysis.Complex.Fuchsian.Compactification.Meromorphic
 public import TauCeti.Analysis.Complex.RiemannSurface.FunctionField.Order
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Laurent
 public import TauCeti.RingTheory.HahnSeries.Map

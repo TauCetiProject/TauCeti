@@ -235,8 +235,7 @@ invariant under the image of `Γ ≤ SL(2, ℤ)` in `PSL(2, ℝ)` exactly when i
 theorem _root_.Subgroup.forall_mem_map_sl2zToPSL2R_apply_smul_eq_iff {α : Type*}
     (Γ : Subgroup SL(2, ℤ)) {f : ℍ → α} :
     (∀ g ∈ Γ.map sl2zToPSL2R, ∀ τ : ℍ, f (g • τ) = f τ) ↔ ∀ γ ∈ Γ, ∀ τ : ℍ, f (γ • τ) = f τ := by
-  simp only [Subgroup.mem_map, forall_exists_index, and_imp, forall_apply_eq_imp_iff₂,
-    sl2zToPSL2R_smul]
+  simp only [← SetLike.mem_coe, Subgroup.coe_map, Set.forall_mem_image, sl2zToPSL2R_smul]
 
 /-- The `PSL(2, ℤ)`-action on `ℍ` is faithful, through the injective descent
 `psl2zToPSL2R` and the faithfulness of the `PSL(2, ℝ)`-action. -/

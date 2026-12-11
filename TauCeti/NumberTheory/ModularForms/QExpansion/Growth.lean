@@ -59,7 +59,7 @@ theorem meromorphicAt_cuspFunction_of_isBigO_exp (hh : 0 < h)
     (hC : f =O[atImInfty] fun τ ↦ Real.exp (C * τ.im)) :
     MeromorphicAt (cuspFunction h f) 0 := by
   obtain ⟨k, hk⟩ := exists_isBigO_exp_div hh hC
-  obtain ⟨n, hkn⟩ : ∃ n : ℕ, k ≤ n := ⟨k.toNat, k.self_le_toNat⟩
+  obtain ⟨n, hkn⟩ := exists_nat_ge k
   have hbound : f =O[atImInfty] fun τ ↦ Real.exp (2 * Real.pi * ((n : ℤ) : ℝ) * τ.im / h) :=
     isBigO_exp_of_le hh.le (Int.cast_le.2 hkn) hk
   have hbdd : IsBoundedAtImInfty fun τ ↦ 𝕢 h τ ^ n * f τ := by

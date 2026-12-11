@@ -113,13 +113,6 @@ end Interior
 
 variable {F : Γ.CompactifiedQuotient → ℂ} {f : ℍ → ℂ}
 
-omit [DiscreteTopology Γ] in
-/-- The pullback of a function on the compactified quotient is invariant under `Γ`. -/
-theorem apply_smul_of_forall_eq (hF : ∀ z, F (ofQuotient (Quotient.mk _ z)) = f z) (g : Γ)
-    (z : ℍ) : f (g • z) = f z := by
-  rw [← hF, ← hF]
-  exact congrArg (fun p ↦ F (ofQuotient p)) (Quotient.sound (orbitRel_apply.mpr (mem_orbit z g)))
-
 /-- **A function on the compactified quotient read in a cusp chart.** If `f` is the pullback of
 `F` to the upper half-plane, then near `q = 0`, away from `0`, the representative of `F` in the
 cusp chart of the cusp datum `D` is the cusp extension of `f` at `D`. -/
