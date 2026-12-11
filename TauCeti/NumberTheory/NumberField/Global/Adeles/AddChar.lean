@@ -66,6 +66,8 @@ complex embeddings above `w` identifies `K_w` with `ℂ`.
   pairing `(x, y) ↦ ψ_f (x y)` (`TauCeti.GlobalNumberFields.continuous_finiteAdeleAddChar_mul`).
 * `TauCeti.GlobalNumberFields.forall_finiteAdeleAddChar_mul_eq_one_iff`: the annihilator of `Ô`
   under `(z, u) ↦ ψ_f (z u)` is the finite adelic ideal of the inverse different.
+* `TauCeti.GlobalNumberFields.algebraMap_mul_mem_integralAdeles_of_mem_differentIdeal`:
+  the elements of the different multiply that annihilator into `Ô`.
 * `TauCeti.GlobalNumberFields.finiteAdeleAddChar_finiteAdeleExtension_mul_eq_one`,
   `TauCeti.GlobalNumberFields.finiteAdeleAddChar_zhatUnitsMap_mul_eq_one_iff`: the kernel of `ψ_f`
   is stable under multiplication by the integral finite adeles `Ô_ℚ` of `ℚ`, and units of `Ô_ℚ`
@@ -91,7 +93,9 @@ complex embeddings above `w` identifies `K_w` with `ℂ`.
   standard character of a totally complex field; file
   `grh/src/Lib/Shimura/ThetaModuli/PELThetaTori.lean`:
   `finiteAdeleAddChar_zhatUnitsMap_mul_eq_one_iff` follows `New.Variety.ψf_unit_mul_eq_one_iff`
-  and its density argument.
+  and its density argument; file `grh/src/Lib/Shimura/IntegralModel/PELDataExistence.lean`:
+  `algebraMap_mul_mem_integralAdeles_of_mem_differentIdeal` is the direction of
+  `New.forall_ψf_mul_eq_one_iff` used there in `New.Variety.map_dualOfIntegral_le_torsionBySet`.
 -/
 
 public section
@@ -224,6 +228,23 @@ theorem forall_finiteAdeleAddChar_mul_eq_one_iff (z : FiniteAdeleRing (𝓞 K) K
       (isOpen_integralAdeles (𝓞 K) K).preimage (by fun_prop)
     obtain ⟨_, hy, x, hx, rfl⟩ := mem_closure_iff.mp hcl _ hU (by simp)
     exact ⟨x, hx, hy⟩
+
+/-- **The different times the annihilator of `Ô` is integral.** If `ψ_f (z u) = 1` for every
+integral finite adele `u`, then `m z` is an integral finite adele for every `m` in the different
+`𝔇` of `K`: `z` lies in `𝔇⁻¹ Ô` (`forall_finiteAdeleAddChar_mul_eq_one_iff`) and `𝔇 𝔇⁻¹ = 1`. -/
+theorem algebraMap_mul_mem_integralAdeles_of_mem_differentIdeal {z : FiniteAdeleRing (𝓞 K) K}
+    (hz : ∀ u ∈ integralAdeles (𝓞 K) K, finiteAdeleAddChar K (z * u) = 1) {m : 𝓞 K}
+    (hm : m ∈ differentIdeal ℤ (𝓞 K)) :
+    algebraMap (𝓞 K) (FiniteAdeleRing (𝓞 K) K) m * z ∈ integralAdeles (𝓞 K) K := by
+  set D := Units.mk0 (FractionalIdeal.dual ℤ ℚ (1 : FractionalIdeal (𝓞 K)⁰ K))
+    (FractionalIdeal.dual_ne_zero ℤ ℚ one_ne_zero)
+  have hm' : algebraMap K (FiniteAdeleRing (𝓞 K) K) (algebraMap (𝓞 K) K m) ∈
+      finiteAdelicIdeal D⁻¹ := by
+    rw [algebraMap_mem_finiteAdelicIdeal_iff, Units.val_inv_eq_inv_val, Units.val_mk0,
+      ← coeIdeal_differentIdeal ℤ ℚ]
+    exact FractionalIdeal.mem_coeIdeal_of_mem _ hm
+  have h := mul_mem_finiteAdelicIdeal hm' ((forall_finiteAdeleAddChar_mul_eq_one_iff z).mp hz)
+  rwa [inv_mul_cancel, mem_finiteAdelicIdeal_one, ← IsScalarTower.algebraMap_apply] at h
 
 /-- `ψ_f` is trivial at every multiple `c b` of a finite adele `b` at which it is trivial by an
 integral finite adele `c ∈ Ô_ℚ` of `ℚ`, read in `𝔸ᶠ[K]` along `ℚ ⊆ K`: this holds for integers
