@@ -106,15 +106,15 @@ def PositiveFunctionalDisjoint.FinitelyMany (f : ℕ → E →P[ℝ] ℝ) : Prop
 
 /-- The domination hypotheses in Lotz's argument rule out uniform finite norming vectors
 for a weak-star null sequence of pairwise disjoint positive functionals. -/
-private theorem false_of_lotz_domination
+private theorem false_of_lotz_domination [IsOrderedAddMonoid E]
     (select : ∀ (f : ℕ → E →P[ℝ] ℝ) (u₀ : E) (δ : ℝ), 0 < δ → 0 ≤ u₀ →
       PositiveFunctionalDisjoint.FinitelyMany f → (∀ n, δ ≤ f n u₀) →
       ∃ (ν : ℕ → ℕ) (v : ℕ → E) (ε : ℝ), 0 < ε ∧ StrictMono ν ∧
         (∀ m, v m ∈ Set.Icc (0 : E) u₀) ∧ Pairwise (fun i j ↦ v i ⊓ v j = 0) ∧
         ∀ m, ε ≤ f (ν m) (v m))
     (G : Set (E →P[ℝ] E))
-    (hG : ∀ T ∈ G, ∀ {f g : E →P[ℝ] ℝ},
-      PositiveFunctionalDisjoint f g → PositiveFunctionalDisjoint (f.comp T) (g.comp T))
+    (hG : ∀ T ∈ G, ∀ (f g : E →P[ℝ] ℝ) (u : E), 0 ≤ u →
+      positiveFunctionalInfValue (f.comp T) (g.comp T) u = positiveFunctionalInfValue f g (T u))
     (u₀ : E) (hu₀ : 0 ≤ u₀)
     (h₁ : ∀ u : E, ‖u‖ ≤ 1 → ∃ T ∈ G, |u| ≤ T u₀)
     (h₂ : ∀ (u : ℕ → E) (T : ℕ → E →P[ℝ] E),
@@ -146,7 +146,8 @@ private theorem false_of_lotz_domination
     refine ⟨s, hcard, fun i hi j hj hij ↦ ?_⟩
     have hi' := hsqrt (hs hi)
     have hj' := hsqrt (hs hj)
-    simpa only [f, T, hi', hj'] using hG (S N) (hSG N) (hgdis hij)
+    simpa only [f, T, hi', hj'] using
+      (hgdis hij).comp_of_preserves_infValue (hG (S N) (hSG N))
   obtain ⟨ν, v, ε, hε, hν, hv, hvdis, hlarge⟩ := select f u₀ δ hδ hu₀ hfin hfu
   obtain ⟨w, hw⟩ := h₂ v (fun m ↦ T (ν m)) hv hvdis (fun m ↦ hSG _)
   have hwlower (m : ℕ) : ε ≤ g (ν m) w :=
@@ -193,15 +194,15 @@ theorem exists_unitBall_uniform_lt_of_le_bidual_apply
 
 /-- The domination hypotheses force a weak-star null sequence of pairwise disjoint positive
 functionals to converge weakly to zero whenever disjoint test vectors can be selected. -/
-theorem tendsto_bidual_apply_of_lotz_domination
+theorem tendsto_bidual_apply_of_lotz_domination [IsOrderedAddMonoid E]
     (select : ∀ (f : ℕ → E →P[ℝ] ℝ) (u₀ : E) (δ : ℝ), 0 < δ → 0 ≤ u₀ →
       PositiveFunctionalDisjoint.FinitelyMany f → (∀ n, δ ≤ f n u₀) →
       ∃ (ν : ℕ → ℕ) (v : ℕ → E) (ε : ℝ), 0 < ε ∧ StrictMono ν ∧
         (∀ m, v m ∈ Set.Icc (0 : E) u₀) ∧ Pairwise (fun i j ↦ v i ⊓ v j = 0) ∧
         ∀ m, ε ≤ f (ν m) (v m))
     (G : Set (E →P[ℝ] E))
-    (hG : ∀ T ∈ G, ∀ {f g : E →P[ℝ] ℝ},
-      PositiveFunctionalDisjoint f g → PositiveFunctionalDisjoint (f.comp T) (g.comp T))
+    (hG : ∀ T ∈ G, ∀ (f g : E →P[ℝ] ℝ) (u : E), 0 ≤ u →
+      positiveFunctionalInfValue (f.comp T) (g.comp T) u = positiveFunctionalInfValue f g (T u))
     (u₀ : E) (hu₀ : 0 ≤ u₀)
     (h₁ : ∀ u : E, ‖u‖ ≤ 1 → ∃ T ∈ G, |u| ≤ T u₀)
     (h₂ : ∀ (u : ℕ → E) (T : ℕ → E →P[ℝ] E),
