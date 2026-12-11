@@ -25,8 +25,9 @@ function `χ` (`Orientation.curlCLM`) is a solenoidal test field
 with weak derivative `V` against it extracts the weak scalar vorticity `ω = -trace (J V)`
 (`Orientation.weakScalarVorticity`):
 
-* `∫ ⟪v, -J ∇χ⟫ = ∫ ω χ` (`Orientation.integral_inner_curlCLM`), since `⟪v, -J ∇χ⟫ = ⟪J v, ∇χ⟫`
-  and the divergence of `J v` is `trace (J V) = -ω`;
+* `-J v` has weak divergence `ω` (`Orientation.hasWeakDivergenceOn_neg_rightAngleRotation`), so
+  `∫ ⟪v, -J ∇χ⟫ = ∫ ω χ` (`Orientation.integral_inner_curlCLM`), since
+  `⟪v, -J ∇χ⟫ = -⟪-J v, ∇χ⟫`;
 * `∫ ⟪V, D(-J ∇χ)⟫_HS = -∫ ω Δχ` (`Orientation.integral_hilbertSchmidtInner_fderiv_curlCLM`),
   since the curl commutes with the Laplacian;
 * `∫ ⟪v, D(-J ∇χ) (v)⟫ = ∫ ω ⟪v, ∇χ⟫` for a solenoidal `v ∈ L² ∩ L⁴` with `V ∈ L²`
@@ -70,19 +71,25 @@ theorem _root_.MeasureTheory.MemLp.weakScalarVorticity [MeasurableSpace E] {μ :
 variable {Ω : Opens E} [MeasurableSpace E] [BorelSpace E] {μ : Measure E} {v : E → E}
   {V : E → E →L[ℝ] E}
 
+/-- **The weak scalar vorticity is the weak divergence of `-J v`.** A field `v` with weak
+derivative `V` on `Ω` has vorticity `ω = -trace (J V)` in the sense of distributions: `-J v` has
+weak divergence `ω` on `Ω`. This is the weak form of `Orientation.scalarVorticity`. -/
+theorem hasWeakDivergenceOn_neg_rightAngleRotation (hv : HasWeakFDerivOn μ Ω v V) :
+    HasWeakDivergenceOn μ Ω (fun x ↦ -J (v x)) (o.weakScalarVorticity V) := by
+  rw [funext (o.weakScalarVorticity_def V)]
+  simpa using (hv.clm_comp (-J)).hasWeakDivergenceOn
+
 /-- **Pairing with a curl.** A field `v` with weak derivative `V` on `Ω` satisfies
 `∫ ⟪v, -J ∇χ⟫ = ∫ ω χ` for every test function `χ` on `Ω`, where `ω = -trace (J V)` is its weak
 scalar vorticity. -/
 theorem integral_inner_curlCLM (hv : HasWeakFDerivOn μ Ω v V) (χ : 𝓓(Ω, ℝ)) :
     ∫ x, ⟪v x, o.curlCLM χ x⟫_ℝ ∂μ = ∫ x, o.weakScalarVorticity V x * χ x ∂μ := by
-  have h := (hv.clm_comp J).integral_inner_gradient_eq_neg_integral_smul_trace χ
-  -- `⟪v, -J ∇χ⟫ = ⟪∇χ, J v⟫`, since `J` is skew-adjoint.
-  have hpt (x : E) : ⟪v x, o.curlCLM χ x⟫_ℝ = ⟪∇ (χ : E → ℝ) x, J (v x)⟫_ℝ := by
-    simp [o.inner_rightAngleRotation_swap, real_inner_comm]
-  simp_rw [hpt]
-  rw [h, ← integral_neg]
-  refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
-  simp [weakScalarVorticity_def, mul_comm]
+  have h :=
+    (o.hasWeakDivergenceOn_neg_rightAngleRotation hv).integral_inner_gradient_eq_neg_integral_mul χ
+  -- `⟪v, -J ∇χ⟫ = -⟪-J v, ∇χ⟫`, since `J` is skew-adjoint.
+  have hpt (x : E) : ⟪v x, o.curlCLM χ x⟫_ℝ = -⟪-J (v x), ∇ (χ : E → ℝ) x⟫_ℝ := by
+    simp [o.inner_rightAngleRotation_swap]
+  simp_rw [hpt, integral_neg, h, neg_neg, mul_comm]
 
 /-- **The viscous term against a curl.** A field `v` with weak derivative `V` on `Ω` satisfies
 `∫ ⟪V, D(-J ∇χ)⟫_HS = -∫ ω Δχ` for every test function `χ` on `Ω`, where `ω = -trace (J V)`. -/
@@ -95,8 +102,8 @@ theorem integral_hilbertSchmidtInner_fderiv_curlCLM (hv : HasWeakFDerivOn μ Ω 
 
 /-- **The convective term against a curl.** A divergence-free field `v ∈ L² ∩ L⁴` with weak
 derivative `V ∈ L²` on the whole space satisfies `∫ ⟪v, D(-J ∇χ) (v)⟫ = ∫ ω ⟪v, ∇χ⟫` for every
-test function `χ`, where `ω = -trace (J V)`: this is the weak form of `v · ∇ω`. Indeed
-`V = V† + ω J`, and `V† v = ½ ∇‖v‖²` pairs to zero with the solenoidal field `-J ∇χ`. -/
+test function `χ`, where `ω = -trace (J V)`. Since `v` is divergence-free, this is the weak form
+of `-v · ∇ω`, that is, `∫ (v · ∇ω) χ = -∫ ω ⟪v, ∇χ⟫`. -/
 theorem integral_inner_fderiv_curlCLM_apply [μ.IsAddHaarMeasure] (hsol : IsSolenoidalOn μ ⊤ v)
     (hv : HasWeakFDerivOn μ ⊤ v V) (hv2 : MemLp v 2 μ) (hv4 : MemLp v 4 μ) (hV2 : MemLp V 2 μ)
     (χ : 𝓓((⊤ : Opens E), ℝ)) :

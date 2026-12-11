@@ -25,8 +25,8 @@ test fields are dense among solenoidal fields.
 
 On an oriented Euclidean plane with quarter turn `J`, the curl of `φ` is `-J ∇φ`, with no choice
 of frame (`Orientation.curlCLM`). In every positively oriented orthonormal frame `(e, J e)` it is
-`TestFunction.curlCLM e (J e)` (`Orientation.curlCLM_eq_curlCLM`), and it commutes with directional
-derivatives and with the Laplacian.
+`TestFunction.curlCLM e (J e)` (`Orientation.curlCLM_eq_testFunctionCurlCLM`), and it commutes
+with directional derivatives and with the Laplacian.
 
 ## Main declarations
 
@@ -34,8 +34,8 @@ derivatives and with the Laplacian.
   `𝓓(Ω, ℝ) →L[ℝ] 𝓓(Ω, E)`.
 * `TestFunction.curlCLM_mem_solenoidalSubmodule`: curls of test functions are solenoidal.
 * `Orientation.curlCLM`: the curl `φ ↦ -J ∇φ` on an oriented plane.
-* `Orientation.curlCLM_eq_curlCLM`: in a positively oriented orthonormal frame `(e, J e)` it is
-  `TestFunction.curlCLM e (J e)`.
+* `Orientation.curlCLM_eq_testFunctionCurlCLM`: in a positively oriented orthonormal frame
+  `(e, J e)` it is `TestFunction.curlCLM e (J e)`.
 -/
 
 public section
@@ -92,7 +92,7 @@ local notation "J" => (o.rightAngleRotation : E →L[ℝ] E)
 /-- The **curl** `-J ∇χ` of a scalar test function `χ` on an oriented plane, where `J` is the
 quarter turn, as a continuous linear map into the test vector fields. In a positively oriented
 orthonormal frame `(e, J e)` it is the field `∂_{J e} χ • e - ∂_e χ • J e`, that is
-`TestFunction.curlCLM e (J e) χ` (`Orientation.curlCLM_eq_curlCLM`). -/
+`TestFunction.curlCLM e (J e) χ` (`Orientation.curlCLM_eq_testFunctionCurlCLM`). -/
 noncomputable def curlCLM : 𝓓(Ω, ℝ) →L[ℝ] 𝓓(Ω, E) :=
   TestFunction.postcompCLM (-J) ∘L TestFunction.gradientCLM
 
@@ -104,7 +104,7 @@ theorem curlCLM_apply (χ : 𝓓(Ω, ℝ)) (x : E) :
 
 /-- In a positively oriented orthonormal frame `(e, J e)` the curl `-J ∇χ` is the curl
 `∂_{J e} χ • e - ∂_e χ • J e` in the plane of `e` and `J e`. -/
-theorem curlCLM_eq_curlCLM {e : E} (he : ‖e‖ = 1) :
+theorem curlCLM_eq_testFunctionCurlCLM {e : E} (he : ‖e‖ = 1) :
     o.curlCLM = TestFunction.curlCLM (Ω := Ω) e (o.rightAngleRotation e) := by
   ext χ x
   have hg (v : E) : fderiv ℝ (χ : E → ℝ) x v = ⟪∇ (χ : E → ℝ) x, v⟫ := by
@@ -133,7 +133,7 @@ theorem curlCLM_mem_solenoidalSubmodule (χ : 𝓓(Ω, ℝ)) :
     o.curlCLM χ ∈ TestFunction.solenoidalSubmodule Ω := by
   have : Nontrivial E := Module.nontrivial_of_finrank_eq_succ (Fact.out : finrank ℝ E = 2)
   obtain ⟨e, he⟩ := exists_norm_eq E zero_le_one
-  rw [o.curlCLM_eq_curlCLM he]
+  rw [o.curlCLM_eq_testFunctionCurlCLM he]
   exact TestFunction.curlCLM_mem_solenoidalSubmodule _ _ χ
 
 end Orientation
