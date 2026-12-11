@@ -7,7 +7,9 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Data.Finset.Lattice.Fold
+public import Mathlib.Analysis.Convex.Function
 import Mathlib.Algebra.BigOperators.Field
+import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 
 /-!
 # Finite log-sum-exp identities and stability
@@ -19,6 +21,7 @@ underlie max-shift stabilization of log-domain algorithms; they assert no floati
 error bounds.
 
 `Finset.log_sum_exp_sub_log_sum_exp_mem_Icc` bounds changes of log-sum-exp by the changes of
+the log weights, and `Finset.convexOn_log_sum_exp` shows that log-sum-exp is a convex function of
 the log weights.
 -/
 
@@ -77,5 +80,39 @@ theorem log_sum_exp_sub_log_sum_exp_mem_Icc {ι : Type*} (B : Finset ι) (hB : B
   constructor
   · linarith [hle (f := g) (g := f) (δ := -l) fun s hs ↦ by linarith [(h s hs).1]]
   · linarith [hle (f := f) (g := g) (δ := u) fun s hs ↦ by linarith [(h s hs).2]]
+
+/-- **Log-sum-exp is convex.** The map `z ↦ log (∑ i ∈ s, exp (z i))` is convex on all of
+`ι → ℝ`. For an empty `s` it is the constant `log 0 = 0`. -/
+theorem convexOn_log_sum_exp (s : Finset ι) :
+    ConvexOn ℝ Set.univ fun z : ι → ℝ ↦ log (∑ i ∈ s, exp (z i)) := by
+  refine ⟨convex_univ, fun x _ y _ a b ha hb hab ↦ ?_⟩
+  rcases s.eq_empty_or_nonempty with rfl | hs
+  · simp
+  have hX := s.sum_exp_pos hs x
+  have hY := s.sum_exp_pos hs y
+  simp only [smul_eq_mul, Pi.add_apply, Pi.smul_apply]
+  rw [log_le_iff_le_exp (s.sum_exp_pos hs _)]
+  -- Normalizing by `X = ∑ exp (x i)` and `Y = ∑ exp (y i)`, convexity of `exp` bounds each term
+  -- by `exp (a log X + b log Y)` times a convex combination of two probability weights.
+  have key (i : ι) : exp (a * x i + b * y i) ≤ exp (a * log (∑ j ∈ s, exp (x j)) +
+      b * log (∑ j ∈ s, exp (y j))) * (a * (exp (x i) / ∑ j ∈ s, exp (x j)) +
+        b * (exp (y i) / ∑ j ∈ s, exp (y j))) := by
+    have h := convexOn_exp.2 (Set.mem_univ (x i - log (∑ j ∈ s, exp (x j))))
+      (Set.mem_univ (y i - log (∑ j ∈ s, exp (y j)))) ha hb hab
+    simp only [smul_eq_mul, exp_sub, exp_log hX, exp_log hY] at h
+    calc exp (a * x i + b * y i)
+        = exp (a * log (∑ j ∈ s, exp (x j)) + b * log (∑ j ∈ s, exp (y j))) *
+            exp (a * (x i - log (∑ j ∈ s, exp (x j))) +
+              b * (y i - log (∑ j ∈ s, exp (y j)))) := by
+          rw [← exp_add]
+          ring_nf
+      _ ≤ _ := mul_le_mul_of_nonneg_left h (exp_pos _).le
+  calc ∑ i ∈ s, exp (a * x i + b * y i)
+      ≤ ∑ i ∈ s, exp (a * log (∑ j ∈ s, exp (x j)) + b * log (∑ j ∈ s, exp (y j))) *
+          (a * (exp (x i) / ∑ j ∈ s, exp (x j)) + b * (exp (y i) / ∑ j ∈ s, exp (y j))) :=
+        sum_le_sum fun i _ ↦ key i
+    _ = exp (a * log (∑ j ∈ s, exp (x j)) + b * log (∑ j ∈ s, exp (y j))) := by
+        rw [← mul_sum, sum_add_distrib, ← mul_sum, ← mul_sum, ← sum_div, ← sum_div,
+          div_self hX.ne', div_self hY.ne', mul_one, mul_one, hab, mul_one]
 
 end Finset
