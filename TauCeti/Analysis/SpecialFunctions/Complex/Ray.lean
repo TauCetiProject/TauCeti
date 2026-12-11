@@ -29,6 +29,16 @@ open scoped Topology Interval
 
 namespace Complex
 
+/-- The real part of `e^{ζ + iu}` is `e^{Re ζ} cos (Im ζ + u)`. -/
+theorem re_exp_add_mul_I (ζ : ℂ) (u : ℝ) :
+    (exp (ζ + u * I)).re = Real.exp ζ.re * Real.cos (ζ.im + u) := by
+  simp [exp_re]
+
+/-- The norm of `r e^{iy}` is `r` for `r ≥ 0`. -/
+theorem norm_ofReal_mul_exp_mul_I {r : ℝ} (hr : 0 ≤ r) (y : ℝ) :
+    ‖(r : ℂ) * exp (y * I)‖ = r := by
+  rw [norm_mul, norm_exp_ofReal_mul_I, mul_one, norm_real, Real.norm_of_nonneg hr]
+
 /-- Restricting a function differentiable at every point of a ray to its positive radial
 parameter gives a continuous function. -/
 theorem continuousOn_ray_of_differentiableAt {E : Type*} [NormedAddCommGroup E]
@@ -74,8 +84,7 @@ theorem min_re_exp_add_mul_I_le {ζ : ℂ} {θ θ' u : ℝ} (hθ : |ζ.im + θ| 
     · exact Or.inl ⟨by linarith [h.1], by linarith [h.2]⟩
     · exact Or.inr ⟨by linarith [h.1], by linarith [h.2]⟩
   have h := strictConcaveOn_cos_Icc.concaveOn.min_le_of_mem_segment (hmem θ hθ) (hmem θ' hθ') hseg
-  simp only [exp_re, add_re, add_im, ofReal_re, ofReal_im, mul_re, mul_im, I_re, I_im,
-    mul_zero, mul_one, sub_zero, add_zero]
+  simp only [re_exp_add_mul_I]
   rw [← mul_min_of_nonneg _ _ (Real.exp_pos _).le]
   exact mul_le_mul_of_nonneg_left h (Real.exp_pos _).le
 

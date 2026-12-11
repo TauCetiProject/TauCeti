@@ -115,11 +115,6 @@ theorem isOpen_rayLaplaceDomain (σ θ : ℝ) : IsOpen (rayLaplaceDomain σ θ) 
   rw [rayLaplaceDomain, ofPred_and]
   exact (isOpen_lt (by fun_prop) continuous_const).inter (isOpen_lt continuous_const (by fun_prop))
 
-/-- The real part of `e^{ζ + iu}` is `e^{Re ζ} cos (Im ζ + u)`. -/
-private theorem re_cexp_add_mul_I (ζ : ℂ) (u : ℝ) :
-    (cexp (ζ + u * I)).re = Real.exp ζ.re * Real.cos (ζ.im + u) := by
-  simp [exp_re]
-
 /-- The convergence strip shrinks as the exponential growth bound increases. -/
 theorem rayLaplaceDomain_antitone (θ : ℝ) : Antitone (fun σ => rayLaplaceDomain σ θ) := by
   intro σ σ' hσ ζ hζ
@@ -132,7 +127,7 @@ theorem rayLaplaceDomain_of_nonpos {σ : ℝ} (hσ : σ ≤ 0) (θ : ℝ) :
   ext ζ
   rw [mem_rayLaplaceDomain, Set.mem_ofPred_eq]
   refine ⟨And.left, fun hζ => ⟨hζ, hσ.trans_lt ?_⟩⟩
-  rw [re_cexp_add_mul_I]
+  rw [re_exp_add_mul_I]
   exact mul_pos (Real.exp_pos _) (Real.cos_pos_of_mem_Ioo (abs_lt.mp hζ))
 
 /-- Replacing the growth exponent by its nonnegative part preserves the convergence strip. -/
@@ -141,11 +136,6 @@ private theorem rayLaplaceDomain_subset_max (σ θ : ℝ) :
   rcases le_total σ 0 with hσ | hσ
   · rw [max_eq_right hσ, rayLaplaceDomain_of_nonpos hσ, rayLaplaceDomain_of_nonpos le_rfl]
   · rw [max_eq_left hσ]
-
-/-- The norm of `r e^{iy}` is `r` for `r > 0`. -/
-private theorem norm_ofReal_mul_cexp {r : ℝ} (hr : 0 < r) (y : ℝ) :
-    ‖(r : ℂ) * cexp (y * I)‖ = r := by
-  rw [norm_mul, norm_exp_ofReal_mul_I, mul_one, norm_real, Real.norm_of_nonneg hr.le]
 
 /-- A bound `O(e^{σ|t|})` gives the bound `O(e^{max σ 0 |t|})`. -/
 private theorem isBigO_exp_max {l : Filter ℂ} {q : ℂ → ℂ} {σ : ℝ}
@@ -194,8 +184,8 @@ private theorem exists_norm_le_of_isBigO {q : ℂ → ℂ} {α₁ α₂ σ ρ δ
   have htS := hmem y hy
   rw [← harg r y hr hy] at htS
   rcases lt_or_ge r ε with hrε | hεr
-  · have h := hε0 (by rwa [dist_zero_right, norm_ofReal_mul_cexp hr]) ⟨hne r y hr, htS⟩
-    rw [norm_ofReal_mul_cexp hr, Real.norm_of_nonneg hpow] at h
+  · have h := hε0 (by rwa [dist_zero_right, norm_ofReal_mul_exp_mul_I hr.le]) ⟨hne r y hr, htS⟩
+    rw [norm_ofReal_mul_exp_mul_I hr.le, Real.norm_of_nonneg hpow] at h
     calc ‖q (r * cexp (y * I))‖ ≤ C * r ^ (ρ - 1) :=
           h.trans (mul_le_mul_of_nonneg_right ((le_max_left _ _).trans (le_max_left _ _)) hpow)
       _ ≤ C * (r ^ (ρ - 1) + Real.exp (max σ 0 * r)) := by gcongr; linarith
@@ -207,8 +197,8 @@ private theorem exists_norm_le_of_isBigO {q : ℂ → ℂ} {α₁ α₂ σ ρ δ
           gcongr
           linarith [Real.one_le_exp (mul_nonneg (le_max_right σ 0) hr.le)]
   · have h := hR (show R ≤ ‖(r : ℂ) * cexp (y * I)‖ by
-      rw [norm_ofReal_mul_cexp hr]; exact (le_max_left _ _).trans hRr.le) htS
-    rw [norm_ofReal_mul_cexp hr, Real.norm_of_nonneg hexp.le] at h
+      rw [norm_ofReal_mul_exp_mul_I hr.le]; exact (le_max_left _ _).trans hRr.le) htS
+    rw [norm_ofReal_mul_exp_mul_I hr.le, Real.norm_of_nonneg hexp.le] at h
     calc ‖q (r * cexp (y * I))‖ ≤ C * Real.exp (max σ 0 * r) :=
           h.trans (mul_le_mul_of_nonneg_right ((le_max_right _ _).trans (le_max_left _ _))
             hexp.le)
@@ -419,7 +409,7 @@ theorem exists_re_le_mem_iUnion_rayLaplaceDomain {σ a b L U : ℝ} (hab : a < b
     exact Real.cos_le_cos_of_nonneg_of_le_pi (abs_nonneg _) (by linarith [Real.pi_pos]) hphase
   refine mem_iUnion₂.mpr ⟨θ, ⟨by linarith, by linarith⟩, ?_⟩
   refine mem_rayLaplaceDomain.mpr ⟨hphase.trans_lt (by linarith), ?_⟩
-  rw [re_cexp_add_mul_I]
+  rw [re_exp_add_mul_I]
   calc σ < Real.exp ζ.re * Real.sin δ := (div_lt_iff₀ hsin).mp (hR ζ.re hζ)
     _ ≤ _ := mul_le_mul_of_nonneg_left hcos (Real.exp_pos _).le
 
@@ -452,7 +442,7 @@ private theorem isBigO_ray_sub_sum {q : ℂ → ℂ} {α c : ℕ → ℂ} {a b �
       ring_nf
     linear_combination (c s * (t : ℂ) ^ (α s - 1)) * he
   · filter_upwards [self_mem_nhdsWithin] with t ht
-    simp only [Function.comp_apply, norm_ofReal_mul_cexp ht]
+    simp only [Function.comp_apply, norm_ofReal_mul_exp_mul_I ht.le]
 
 /-- **Watson's lemma along a rotated ray**, in logarithmic coordinates (DLMF 2.4.1 and §2.4(i)).
 Let `q` be complex differentiable in the sector `α₁ < arg t < α₂`, with `-π ≤ α₁` and `α₂ ≤ π`, and
@@ -525,7 +515,7 @@ theorem rayLaplace_cpow_sub_one {α ζ : ℂ} {θ : ℝ} (hα : 0 < α.re) (hθ 
     (hζ : |ζ.im + θ| < π / 2) :
     rayLaplace (fun t => t ^ (α - 1)) θ ζ = Gamma α * cexp (-(α * ζ)) := by
   have hw : 0 < (cexp (ζ + θ * I)).re := by
-    rw [re_cexp_add_mul_I]
+    rw [re_exp_add_mul_I]
     exact mul_pos (Real.exp_pos _) (Real.cos_pos_of_mem_Ioo (abs_lt.mp hζ))
   have hlog : log (cexp (ζ + θ * I)) = ζ + θ * I := by
     apply log_exp <;> simp only [add_im, ofReal_im, mul_im, ofReal_re, I_re, I_im, mul_zero,
