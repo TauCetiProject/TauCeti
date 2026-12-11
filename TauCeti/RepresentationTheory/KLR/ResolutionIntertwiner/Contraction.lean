@@ -14,7 +14,8 @@ import Mathlib.Tactic.NoncommRing
 # Contracting a crossing with a resolution intertwiner
 
 All formulas here are right-multiplied by the sequence idempotent `e i`, the identity of the
-corner algebra at `i`; they are identities in that right ideal, not in the whole algebra.
+corner algebra at `i`; they are equalities in the KLR algebra between elements of the
+principal left ideal `R e i`.
 
 On unequal colours at strands `r` and `r + 1`, a crossing followed by a resolution
 intertwiner, times `e i`, is the parameter polynomial in the two adjacent dots times `e i`.
@@ -22,8 +23,9 @@ On equal colours it is `e i` plus the equal-colour reflection. On equal colours,
 multiplication by `p(yᵣ)`, subtracting the term `p(yᵣ) * e i` leaves the reflection times
 `p(yᵣ₊₁)`.
 
-This is the local calculation in the composite of the two maps of the cyclotomic
-induction resolution. It holds over every commutative ring and for all parameters.
+This is the local calculation in the composite of the presenting map `P` of the cyclotomic
+induction resolution and its auxiliary near-inverse `Q`. It holds over every commutative
+ring and for all parameters.
 
 ## References
 
