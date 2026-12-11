@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Lie.SkewAdjoint
 public import TauCeti.Algebra.Lie.Derivation.Basic
 public import TauCeti.Algebra.Octonion.Basic
 import Mathlib.Tactic.LinearCombination
+public import TauCeti.Algebra.Lie.Derivation.Skewness
 import TauCeti.Algebra.Lie.GeneralLinear.Finrank
 import TauCeti.LinearAlgebra.CrossProduct
 import TauCeti.LinearAlgebra.Matrix.CrossProduct
@@ -157,43 +158,32 @@ attribute [local instance 100] LieRing.ofAssociativeRing
 
 variable {R : Type*} [CommRing R] (D : derivationLieAlgebra R (Octonion R))
 
-/-! ### The key identity -/
+/-! ### The split octonions as a degree-two algebra with the separation property -/
+
+/-- The split octonions as a rank-two algebra with the separation property, instantiating
+the generic derivation skewness chain from `TauCeti.Algebra.Lie.Derivation.Skewness`.
+The five axioms — `mul_self`, `conj_eq_trace_smul_one_sub`, `mul_conj_add_mul_conj`,
+`eq_zero_of_forall_smul_self_eq_smul_one`, and faithfulness of the scalar action on `1` —
+are all proved in `TauCeti.Algebra.Octonion.Basic`. -/
+def degreeTwoAlgebraData : DegreeTwoAlgebraData R (Octonion R) where
+  trace := trace
+  conj := conj
+  normSq := norm
+  mul_self := mul_self
+  conj_eq := conj_eq_trace_smul_one_sub
+  polar := fun x y => by rw [trace_mul_conj]; exact mul_conj_add_mul_conj x y
+  sep := fun _ _ h => eq_zero_of_forall_smul_self_eq_smul_one h
+  faithful := fun r h => by simpa using congrArg Octonion.a h
+
+/-! ### Derivations are imaginary-valued and skew -/
 
 /-- **A derivation negates conjugated inputs.** It kills `1` and conjugation is the reflection
 `x ↦ tr x · 1 - x`, so `D (conj x) = -D x`. Once the values of `D` are known to have vanishing
-trace this
-upgrades to `TauCeti.Octonion.derivation_apply_conj`, the statement that `D` commutes with
-conjugation; that is the form to use, and this one is what proves it. -/
+trace this upgrades to `TauCeti.Octonion.derivation_apply_conj`, the statement that `D` commutes
+with conjugation; that is the form to use, and this one is what proves it. -/
 theorem derivation_apply_conj_eq_neg (x : Octonion R) :
-    (D : Module.End R (Octonion R)) (conj x) = -(D : Module.End R (Octonion R)) x := by
-  rw [conj_eq_trace_smul_one_sub, map_sub, _root_.map_smul,
-    derivationLieAlgebra.apply_one_eq_zero, smul_zero, zero_sub]
-
-/-- **The identity everything below comes from**: `tr (D x) · x = ⟨x, D x⟩ · 1`.
-
-Applying `D` to the rank-two equation `x² = tr x · x - N x · 1` gives
-`D x · x + x · D x = tr x · D x`,
-and the polarization `x * conj y + y * conj x = ⟨x, y⟩ · 1` of the norm at `y = D x`, with both
-conjugates
-rewritten as reflections in the trace, gives
-`tr (D x) · x + tr x · D x - (x · D x + D x · x) = ⟨x, D x⟩ · 1`. Substituting the first into the
-second is the statement. -/
-private theorem trace_derivation_smul_eq_polar_smul_one (x : Octonion R) :
-    trace ((D : Module.End R (Octonion R)) x) • x
-      = QuadraticMap.polar (normQuadraticForm R) x ((D : Module.End R (Octonion R)) x) •
-        (1 : Octonion R) := by
-  set d := (D : Module.End R (Octonion R)) x with hd
-  have h₁ : d * x + x * d = trace x • d := by
-    have h := derivationLieAlgebra.leibniz D x x
-    rw [mul_self, map_sub, _root_.map_smul, _root_.map_smul,
-      derivationLieAlgebra.apply_one_eq_zero, smul_zero, sub_zero, ← hd] at h
-    exact h.symm
-  have h₂ := mul_conj_add_mul_conj x d
-  rw [conj_eq_trace_smul_one_sub d, conj_eq_trace_smul_one_sub x, mul_sub, mul_sub,
-    mul_smul_comm, mul_one, mul_smul_comm, mul_one] at h₂
-  linear_combination (norm := module) h₂ + h₁
-
-/-! ### Derivations are imaginary-valued and skew -/
+    (D : Module.End R (Octonion R)) (conj x) = -(D : Module.End R (Octonion R)) x :=
+  degreeTwoAlgebraData.derivation_apply_conj_eq_neg D x
 
 /-- **A derivation of `𝕆` has values of trace `0`.**
 
@@ -203,10 +193,7 @@ linear functional `f = tr ∘ D`, and such a functional vanishes
 `TauCeti.Octonion.trace_apply` already takes its left-hand side apart. -/
 theorem trace_derivation_apply_eq_zero (x : Octonion R) :
     trace ((D : Module.End R (Octonion R)) x) = 0 :=
-  LinearMap.congr_fun (eq_zero_of_forall_smul_self_eq_smul_one
-    (f := trace ∘ₗ (D : Module.End R (Octonion R)))
-    (c := fun y => QuadraticMap.polar (normQuadraticForm R) y ((D : Module.End R (Octonion R)) y))
-    (trace_derivation_smul_eq_polar_smul_one D)) x
+  degreeTwoAlgebraData.trace_derivation_apply_eq_zero D x
 
 /-- **A derivation of `𝕆` takes imaginary values**, that is
 `TauCeti.Octonion.trace_derivation_apply_eq_zero` read through the definition of the imaginary
@@ -223,9 +210,8 @@ values of `D` are imaginary, so the sign in
 `TauCeti.Octonion.derivation_apply_conj_eq_neg` is the one conjugation itself supplies. -/
 @[simp]
 theorem derivation_apply_conj (x : Octonion R) :
-    (D : Module.End R (Octonion R)) (conj x) = conj ((D : Module.End R (Octonion R)) x) := by
-  rw [derivation_apply_conj_eq_neg,
-    mem_imaginary_iff_conj_eq_neg.mp (derivation_apply_mem_imaginary D x)]
+    (D : Module.End R (Octonion R)) (conj x) = conj ((D : Module.End R (Octonion R)) x) :=
+  degreeTwoAlgebraData.derivation_apply_conj D x
 
 /-- **A derivation is skew for the norm form**, in the quadratic form of that statement:
 `⟨x, D x⟩ = 0`. This is the key identity once its left-hand side is known to vanish, and it is the
@@ -233,10 +219,8 @@ infinitesimal norm-preservation statement `d/dt|₀ N (x + t • D x) = 0`. -/
 @[simp]
 theorem polar_derivation_apply_self_eq_zero (x : Octonion R) :
     QuadraticMap.polar (normQuadraticForm R) x ((D : Module.End R (Octonion R)) x) = 0 := by
-  have h := trace_derivation_smul_eq_polar_smul_one D x
-  rw [trace_derivation_apply_eq_zero, zero_smul] at h
-  have ha := congrArg Octonion.a h.symm
-  simpa using ha
+  rw [← trace_mul_conj]
+  exact degreeTwoAlgebraData.trace_mul_conj_derivation_apply_self_eq_zero D x
 
 /-- **A derivation is skew for the norm form**: `⟨D x, y⟩ = -⟨x, D y⟩`, the bilinear form of
 `TauCeti.Octonion.polar_derivation_apply_self_eq_zero`. Packaged as an inclusion of Lie subalgebras
@@ -244,12 +228,8 @@ this is `TauCeti.Octonion.derivationLieAlgebra_le_skewAdjointLieSubalgebra`. -/
 theorem polar_derivation_apply_left_eq_neg (x y : Octonion R) :
     QuadraticMap.polar (normQuadraticForm R) ((D : Module.End R (Octonion R)) x) y
       = -QuadraticMap.polar (normQuadraticForm R) x ((D : Module.End R (Octonion R)) y) := by
-  have h := polar_derivation_apply_self_eq_zero D (x + y)
-  rw [map_add, QuadraticMap.polar_add_left, QuadraticMap.polar_add_right,
-    QuadraticMap.polar_add_right, polar_derivation_apply_self_eq_zero,
-    polar_derivation_apply_self_eq_zero, zero_add, add_zero] at h
-  rw [QuadraticMap.polar_comm]
-  exact eq_neg_of_add_eq_zero_right h
+  simp only [← trace_mul_conj]
+  exact degreeTwoAlgebraData.trace_derivation_apply_mul_conj_eq_neg D x y
 
 /-- **A derivation is skew for the norm form**, in the half-polar form
 `QuadraticMap.associated`: `β (D x) y + β x (D y) = 0`. This is

@@ -9,12 +9,12 @@ public import TauCeti.Algebra.Lie.Derivation.Basic
 import Mathlib.Tactic.LinearCombination
 
 /-!
-# Derivation skewness for rank-two algebras with the separation property
+# Derivation skewness for degree-two algebras with the separation property
 
-A **rank-two algebra** over `R` is an `R`-algebra `A` with a trace `T : A →ₗ[R] R` and a
+A **degree-two algebra** over `R` is an `R`-algebra `A` with a trace `T : A →ₗ[R] R` and a
 conjugation `σ : A → A` satisfying:
 
-* `x * x = T x • x − N x • 1` (the rank-two equation),
+* `x * x = T x • x − N x • 1` (the degree-two equation),
 * `σ x = T x • 1 − x` (conjugation is reflection in the trace),
 * `x * σ y + y * σ x = T (x * σ y) • 1` (the norm polar identity).
 
@@ -23,36 +23,38 @@ If additionally the algebra has the **separation property** — a linear functio
 then every derivation `D` of `A` has imaginary values (`T (D x) = 0`), commutes with
 conjugation, and is skew-adjoint for the trace form: `T (D x * σ y) = −T (x * σ (D y))`.
 
-This file proves the full chain generically, in terms of a `RankTwoSeparation` structure.
+This file proves the full chain generically, in terms of a `DegreeTwoAlgebraData` structure.
 Both `TauCeti.Algebra.CayleyDickson.Derivation` and `TauCeti.Algebra.Octonion.Derivation`
 instantiate this structure to obtain their skewness theorems.
 
 ## Main results
 
-* `RankTwoSeparation.derivation_conj_eq_neg`: `D (σ x) = −D x`.
-* `RankTwoSeparation.trace_derivation_eq_zero`: `T (D x) = 0`.
-* `RankTwoSeparation.derivation_conj`: `D (σ x) = σ (D x)`.
-* `RankTwoSeparation.trace_conj_derivation_self_eq_zero`: `T (x * σ (D x)) = 0`.
-* `RankTwoSeparation.trace_derivation_conj_eq_neg`:
+* `DegreeTwoAlgebraData.derivation_apply_conj_eq_neg`: `D (σ x) = −D x`.
+* `DegreeTwoAlgebraData.trace_derivation_apply_eq_zero`: `T (D x) = 0`.
+* `DegreeTwoAlgebraData.derivation_apply_conj`: `D (σ x) = σ (D x)`.
+* `DegreeTwoAlgebraData.trace_mul_conj_derivation_apply_self_eq_zero`:
+  `T (x * σ (D x)) = 0`.
+* `DegreeTwoAlgebraData.trace_derivation_apply_mul_conj_eq_neg`:
   `T (D x * σ y) = −T (x * σ (D y))`.
 
 ## References
 
 * R. D. Schafer, *An Introduction to Nonassociative Algebras*, Ch. III, §8, pp. 79–80.
+* The proof chain was first written for the split octonions in
+  `TauCeti.Algebra.Octonion.Derivation` and then extracted to this generic setting.
 -/
 
 public section
 
 namespace TauCeti
 
-/-- The algebraic data needed to prove derivation skewness: a rank-two algebra over `R` with
-a trace, conjugation, and norm satisfying the rank-two equation and the norm polar identity,
+/-- The algebraic data needed to prove derivation skewness: a degree-two algebra over `R` with
+a trace, conjugation, and norm satisfying the degree-two equation and the norm polar identity,
 together with the separation property and faithfulness.
 
-The typeclasses match those of `derivationLieAlgebra`: `[NonUnitalNonAssocRing A]` with
-`[Module R A]`, `[SMulCommClass R A A]`, `[IsScalarTower R A A]`, and additionally `[One A]`
-(the unit element `1 : A` appears in every axiom). -/
-structure RankTwoSeparation (R : Type*) (A : Type*)
+The typeclasses are `[CommRing R]`, `[NonAssocRing A]`, `[Module R A]`, `[SMulCommClass R A A]`,
+and `[IsScalarTower R A A]`. -/
+structure DegreeTwoAlgebraData (R : Type*) (A : Type*)
     [CommRing R] [NonAssocRing A] [Module R A] [SMulCommClass R A A] [IsScalarTower R A A] where
   /-- The trace linear map `T : A →ₗ[R] R`. -/
   trace : A →ₗ[R] R
@@ -60,7 +62,7 @@ structure RankTwoSeparation (R : Type*) (A : Type*)
   conj : A → A
   /-- The norm map `N : A → R`. -/
   normSq : A → R
-  /-- The rank-two equation: `x² = T(x) · x − N(x) · 1`. -/
+  /-- The degree-two equation: `x² = T(x) · x − N(x) · 1`. -/
   mul_self : ∀ x : A, x * x = trace x • x - normSq x • (1 : A)
   /-- Conjugation is reflection in the trace: `σ(x) = T(x) · 1 − x`. -/
   conj_eq : ∀ x : A, conj x = trace x • (1 : A) - x
@@ -74,7 +76,7 @@ structure RankTwoSeparation (R : Type*) (A : Type*)
 
 variable {R : Type*} {A : Type*}
   [CommRing R] [NonAssocRing A] [Module R A] [SMulCommClass R A A] [IsScalarTower R A A]
-variable (data : RankTwoSeparation R A)
+variable (data : DegreeTwoAlgebraData R A)
 
 attribute [local instance 100] LieRing.ofAssociativeRing
 
@@ -82,20 +84,16 @@ variable (D : derivationLieAlgebra R A)
 
 /-! ### The derivation skewness chain -/
 
-/-- **Step 1**: A derivation negates conjugated inputs: `D (σ x) = −D x`.
-
+/-- A derivation negates conjugated inputs: `D (σ x) = −D x`.
 Conjugation is `σ x = T x • 1 − x`, and `D` is `R`-linear and kills `1`. -/
-theorem RankTwoSeparation.derivation_conj_eq_neg (x : A) :
+theorem DegreeTwoAlgebraData.derivation_apply_conj_eq_neg (x : A) :
     (D : Module.End R A) (data.conj x) = -(D : Module.End R A) x := by
   rw [data.conj_eq, map_sub, _root_.map_smul,
     derivationLieAlgebra.apply_one_eq_zero, smul_zero, zero_sub]
 
-/-- **Step 2**: The key identity: `T(D x) · x = T(x · σ(D x)) · 1`.
-
-Obtained by applying `D` to the rank-two equation (giving `Dx·x + x·Dx = T(x)·Dx`)
-and combining with the norm polar identity at `y = Dx` (with conjugates expanded via
-`σ z = T z · 1 − z`). -/
-private theorem RankTwoSeparation.key_identity (x : A) :
+/-- The key identity: `T(D x) · x = T(x · σ(D x)) · 1`.
+Obtained by applying `D` to the degree-two equation and combining with the norm polar identity. -/
+private theorem DegreeTwoAlgebraData.key_identity (x : A) :
     data.trace ((D : Module.End R A) x) • x =
       data.trace (x * data.conj ((D : Module.End R A) x)) • (1 : A) := by
   set d := (D : Module.End R A) x with hd
@@ -109,46 +107,41 @@ private theorem RankTwoSeparation.key_identity (x : A) :
   simp only [mul_sub, mul_smul_comm, mul_one] at h₂
   linear_combination (norm := module) h₂ + h₁
 
-/-- **Step 3**: `T(D x) = 0` — a derivation has trace-zero values.
-
+/-- `T(D x) = 0`: a derivation has trace-zero values.
 The key identity says `f(y) · y = c(y) · 1` for `f = T ∘ D`, and the separation
 property forces `f = 0`. -/
-theorem RankTwoSeparation.trace_derivation_eq_zero (x : A) :
+theorem DegreeTwoAlgebraData.trace_derivation_apply_eq_zero (x : A) :
     data.trace ((D : Module.End R A) x) = 0 := by
   have h := data.sep (data.trace ∘ₗ (D : Module.End R A))
     (fun y => data.trace (y * data.conj ((D : Module.End R A) y)))
     (data.key_identity D)
   simpa only [LinearMap.comp_apply, LinearMap.zero_apply] using LinearMap.congr_fun h x
 
-/-- **Step 5**: `D (σ x) = σ (D x)` — a derivation commutes with conjugation.
-
-Since `T(D x) = 0`, we have `σ(D x) = 0 · 1 − D x = −D x`, which matches step 1. -/
-theorem RankTwoSeparation.derivation_conj (x : A) :
+/-- `D (σ x) = σ (D x)`: a derivation commutes with conjugation.
+Since `T(D x) = 0`, we have `σ(D x) = 0 · 1 − D x = −D x`, which matches
+`derivation_apply_conj_eq_neg`. -/
+theorem DegreeTwoAlgebraData.derivation_apply_conj (x : A) :
     (D : Module.End R A) (data.conj x) = data.conj ((D : Module.End R A) x) := by
-  rw [data.derivation_conj_eq_neg, data.conj_eq,
-    data.trace_derivation_eq_zero, zero_smul, zero_sub]
+  rw [data.derivation_apply_conj_eq_neg, data.conj_eq,
+    data.trace_derivation_apply_eq_zero, zero_smul, zero_sub]
 
-/-- **Step 6**: `T(x · σ(D x)) = 0` — the quadratic skewness.
-
+/-- `T(x · σ(D x)) = 0`: the quadratic skewness.
 With `T(D x) = 0` the left side of the key identity vanishes; `T(x · σ(Dx)) · 1 = 0`
 and faithfulness gives the scalar. -/
-theorem RankTwoSeparation.trace_conj_derivation_self_eq_zero (x : A) :
+theorem DegreeTwoAlgebraData.trace_mul_conj_derivation_apply_self_eq_zero (x : A) :
     data.trace (x * data.conj ((D : Module.End R A) x)) = 0 := by
   have h := data.key_identity D x
-  rw [data.trace_derivation_eq_zero, zero_smul] at h
+  rw [data.trace_derivation_apply_eq_zero, zero_smul] at h
   exact data.faithful _ h.symm
 
-/-- **Step 7**: `T(Dx · σ y) = −T(x · σ(Dy))` — the polarized (bilinear) skewness.
-
-Apply `T ∘ D = 0` to `x · σ y` and expand via Leibniz and step 5. -/
-theorem RankTwoSeparation.trace_derivation_conj_eq_neg (x y : A) :
+/-- `T(Dx · σ y) = −T(x · σ(Dy))`: the polarized (bilinear) skewness.
+Expand `T ∘ D = 0` applied to `x · σ y` via Leibniz and `derivation_apply_conj`. -/
+theorem DegreeTwoAlgebraData.trace_derivation_apply_mul_conj_eq_neg (x y : A) :
     data.trace ((D : Module.End R A) x * data.conj y) =
       -data.trace (x * data.conj ((D : Module.End R A) y)) := by
-  have h := data.trace_derivation_eq_zero D (x * data.conj y)
-  rw [show (D : Module.End R A) (x * data.conj y) =
-    (D : Module.End R A) x * data.conj y + x * (D : Module.End R A) (data.conj y) from
-    derivationLieAlgebra.leibniz D x (data.conj y)] at h
-  rw [data.derivation_conj D y, map_add] at h
+  have h := data.trace_derivation_apply_eq_zero D (x * data.conj y)
+  rw [derivationLieAlgebra.leibniz D x (data.conj y),
+    data.derivation_apply_conj D y, map_add] at h
   linear_combination h
 
 end TauCeti

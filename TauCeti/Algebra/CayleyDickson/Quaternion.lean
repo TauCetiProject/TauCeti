@@ -308,16 +308,6 @@ theorem normSq_sub_eq_add_sub_trace_mul_star :
   rw [sub_eq_add_neg, normSq_add_eq_add_trace_mul_star, normSq_neg, star_neg, mul_neg, map_neg,
     sub_eq_add_neg]
 
-/-- **The trace pairing is the polar form of the norm**: `T (x * star y) = N(x + y) − N(x) − N(y)`.
-
-This is the "polar form" direction of `normSq_add_eq_add_trace_mul_star`.  Since a derivation
-satisfies `T (D x * star y) = −T (x * star (D y))` by `trace_derivation_apply_mul_star_eq_neg`,
-this identity says that derivations lie in the orthogonal Lie algebra `𝔰𝔬(N)`: they are
-infinitesimal rotations preserving the norm. -/
-theorem trace_mul_star_eq_normSq_polar :
-    trace (x * star y) = normSq (x + y) - normSq x - normSq y := by
-  rw [normSq_add_eq_add_trace_mul_star]; ring
-
 /-- `self_add_star` applied at `x * star y`:
 `x * star y + y * star x = trace (x * star y) • 1`. -/
 theorem mul_star_add_mul_star (x y : CayleyDickson ℍ[R]) :
@@ -334,7 +324,10 @@ theorem eq_zero_of_smul_one_eq_zero {r : R}
 
 /-- A linear functional `f` with `f y • y = c y • 1` for all `y` vanishes on
 `CayleyDickson ℍ[R]`.  The proof evaluates at `⟨0, 1⟩` to get `f ⟨0, 1⟩ = 0` (using that
-`1.snd = 0` while `⟨0, 1⟩.snd = 1`), then polarizes at `y + ⟨0, 1⟩` to extend to all `y`. -/
+`1.snd = 0` while `⟨0, 1⟩.snd = 1`), then polarizes at `y + ⟨0, 1⟩` to extend to all `y`.
+
+The split-octonion counterpart is `TauCeti.Octonion.eq_zero_of_forall_smul_self_eq_smul_one`,
+which uses the diagonal idempotent `⟨1, 0, 0, 0⟩` in place of `⟨0, 1⟩`. -/
 theorem eq_zero_of_forall_smul_self_eq_smul_one
     {f : CayleyDickson ℍ[R] →ₗ[R] R} {c : CayleyDickson ℍ[R] → R}
     (h : ∀ y, f y • y = c y • (1 : CayleyDickson ℍ[R])) : f = 0 := by
