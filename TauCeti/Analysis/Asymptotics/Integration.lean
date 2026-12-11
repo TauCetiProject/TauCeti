@@ -20,10 +20,14 @@ import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 /-!
 # Integration of asymptotic relations
 
-Order relations and asymptotic equivalences at `+∞` may be integrated (NIST DLMF §2.1(ii)). For
-a comparison function that is integrable on tails `(x, ∞)` one integrates over the tail; for one
-whose primitive `∫ t in a..x` grows without bound one integrates over `[a, x]`, and the fixed
-initial segment is negligible.
+Order relations and asymptotic equivalences at `+∞` with a power `x ^ ν` may be integrated (NIST
+DLMF §2.1(ii)). When the power is integrable on tails (`Re ν < -1`), a big-O or little-o relation
+passes to the tail integrals `∫ t in Ioi x`, and an equivalence `f ∼ x ^ ν` gives the equivalence
+of the tail integrals. When the primitive `∫ t in a..x` of the comparison function tends to `+∞`,
+a little-o relation passes to the primitives, and for `ν = -1` or `-1 < Re ν` an equivalence
+`f ∼ x ^ ν` gives the equivalence of the primitives, the fixed initial segment being negligible.
+These are the hypotheses of the results below; for a general comparison function, tail
+integrability alone does not preserve equivalence.
 
 ## Main results
 
