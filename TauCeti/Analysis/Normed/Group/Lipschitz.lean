@@ -33,6 +33,8 @@ converges.
   `Kᵢ`-Lipschitz maps is `∑ Kᵢ`-Lipschitz.
 * `LocallyLipschitz.fun_prod`, `LocallyLipschitz.fun_sum`: a finite product (resp. sum) of locally
   Lipschitz maps is locally Lipschitz.
+* `LipschitzOnWith.snd_sub_comp_fst`: for `w` `L`-Lipschitz on `s` with values in `E × F` and an
+  `M`-Lipschitz `A : E → F`, the map `u ↦ (w u).2 - A (w u).1` is `(1 + M) L`-Lipschitz on `s`.
 -/
 
 public section
@@ -130,5 +132,15 @@ theorem _root_.LocallyLipschitz.fun_prod {α ι F : Type*} [PseudoEMetricSpace �
   | insert i s hi ih =>
     simp only [Finset.prod_insert hi]
     exact (hu i (s.mem_insert_self i)).mul (ih fun j hj ↦ hu j (Finset.mem_insert_of_mem hj))
+
+/-- If `w` is `L`-Lipschitz on `s` with values in `E × F` and `A : E → F` is `M`-Lipschitz, then
+`u ↦ (w u).2 - A (w u).1` is `(1 + M) L`-Lipschitz on `s`. -/
+theorem _root_.LipschitzOnWith.snd_sub_comp_fst {α E F : Type*} [PseudoEMetricSpace α]
+    [SeminormedAddCommGroup E] [SeminormedAddCommGroup F] {w : α → E × F} {s : Set α}
+    {L M : ℝ≥0} {A : E → F} (hw : LipschitzOnWith L w s) (hA : LipschitzWith M A) :
+    LipschitzOnWith ((1 + M) * L) (fun u ↦ (w u).2 - A (w u).1) s :=
+  ((LipschitzWith.prod_snd.comp_lipschitzOnWith hw).sub
+    ((hA.comp LipschitzWith.prod_fst).comp_lipschitzOnWith hw)).weaken
+    (by rw [mul_one, ← add_mul])
 
 end TauCeti
