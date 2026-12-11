@@ -8,6 +8,7 @@ module
 public import TauCeti.Order.PFilter.Generic
 public import TauCeti.SetTheory.Forcing.ChainCondition
 public import TauCeti.SetTheory.Forcing.FinitePartialFunction
+public import TauCeti.SetTheory.Forcing.LtPartialFunction
 import Mathlib.Data.Set.Finite.Lattice
 
 /-!
@@ -18,7 +19,9 @@ function `sUnion G : (i : ι) → Option (β i)` that takes at `i` the value som
 assigns to `i`, and is undefined at the coordinates no member of `G` decides. When the members of
 `G` are pairwise compatible, as in a filter, they never assign two values to one coordinate, and
 `sUnion G` is the union of their graphs. This is how a generic filter of finite conditions produces
-a generic object: for Cohen forcing, a generic real.
+a generic object: for Cohen forcing, a generic real. The union is that of the corresponding
+partial functions of size less than `ℵ₀`, `TauCeti.Forcing.LtPartialFunction.sUnion`, and its
+basic lemmas are transported from there.
 
 Conversely, the finite restrictions of a partial function `f`, the conditions all of whose values
 are values of `f`, form a filter `restrictionFilter f`. A filter contains exactly the finite
@@ -118,13 +121,13 @@ variable [DecidableEq ι]
 
 /-! ### The union of a set of conditions -/
 
-open Classical in
 /-- The **union** of a set `G` of conditions, as a partial function: its value at `i` is a value
 that some member of `G` assigns to `i`, and it is undefined at `i` when no member of `G` decides
 `i`. When the members of `G` are pairwise compatible, for instance when `G` is a filter, this
-value is unique (`sUnion_eq_some_iff`). -/
+value is unique (`sUnion_eq_some_iff`). It is the union of the corresponding partial functions of
+size less than `ℵ₀`. -/
 noncomputable def sUnion (G : Set (FinitePartialFunction β)) (i : ι) : Option (β i) :=
-  if h : ∃ b : β i, ∃ p ∈ G, p.lookup i = some b then some h.choose else none
+  LtPartialFunction.sUnion (orderIsoLtPartialFunction '' G) i
 
 variable {G : Set (FinitePartialFunction β)} {p q : FinitePartialFunction β} {i : ι} {b : β i}
 
@@ -132,12 +135,7 @@ variable {G : Set (FinitePartialFunction β)} {p q : FinitePartialFunction β} {
 decides. -/
 @[simp]
 theorem sUnion_eq_none_iff : sUnion G i = none ↔ ∀ p ∈ G, i ∉ p.keys := by
-  simp only [sUnion, dite_eq_right_iff, reduceCtorEq, imp_false, not_exists, not_and,
-    ← lookup_eq_none_iff]
-  refine ⟨fun h p hp => ?_, fun h b p hp hb => by simp [h p hp] at hb⟩
-  cases hpi : p.lookup i with
-  | none => rfl
-  | some b => exact absurd hpi (h b p hp)
+  simp [sUnion, LtPartialFunction.sUnion_eq_none_iff, mem_keys]
 
 /-- The union of a set of conditions is defined exactly at the coordinates that some member
 decides. -/
@@ -149,15 +147,9 @@ theorem isSome_sUnion_iff : (sUnion G i).isSome ↔ ∃ p ∈ G, i ∈ p.keys :=
 the union of `G` assigns `b` to `i` exactly when some member of `G` does. -/
 theorem sUnion_eq_some_iff (hG : G.IsLinked) :
     sUnion G i = some b ↔ ∃ p ∈ G, p.lookup i = some b := by
-  rw [sUnion]
-  split_ifs with hc
-  · rw [Option.some_inj]
-    obtain ⟨q, hq, hqb⟩ := hc.choose_spec
-    refine ⟨fun h => ⟨q, hq, h ▸ hqb⟩, fun ⟨p, hp, hpb⟩ => ?_⟩
-    -- Two members of a linked set agree, so the chosen value is the value of `p`.
-    exact agree_iff.1 (exists_le_le_iff_agree.1 (Set.isLinked_iff.1 hG q hq p hp)) hqb hpb
-  · simp only [false_iff]
-    exact fun ⟨p, hp, hpb⟩ => hc ⟨b, p, hp, hpb⟩
+  rw [sUnion, LtPartialFunction.sUnion_eq_some_iff
+    (LtPartialFunction.agree_of_isLinked ((OrderIso.isLinked_image _).2 hG))]
+  simp
 
 /-- The union of a linked set of conditions takes every value its members assign. -/
 theorem sUnion_eq_some_of_mem (hG : G.IsLinked) (hp : p ∈ G) (h : p.lookup i = some b) :

@@ -129,8 +129,9 @@ theorem mem_dom : i ∈ p.dom ↔ (p.lookup i).isSome :=
 theorem mem_dom_iff_exists : i ∈ p.dom ↔ ∃ b, p.lookup i = some b :=
   Option.isSome_iff_exists
 
-/-- A coordinate is outside the domain exactly when the condition is undefined there. -/
-theorem notMem_dom : i ∉ p.dom ↔ p.lookup i = none := by
+/-- A condition is undefined exactly at the coordinates outside its domain. -/
+@[grind =]
+theorem lookup_eq_none_iff : p.lookup i = none ↔ i ∉ p.dom := by
   simp
 
 /-- The domain of a condition has fewer than `κ` coordinates. -/
@@ -219,7 +220,14 @@ theorem isSome_sUnion_iff : (sUnion G i).isSome ↔ ∃ p ∈ G, i ∈ p.dom := 
   · simp only [Option.isSome_none, Bool.false_eq_true, false_iff, not_exists, not_and]
     exact fun p hp b hb => h ⟨b, p, hp, hb⟩
 
+/-- The coordinates at which the union of a set of conditions is defined are the union of the
+domains of its members. -/
+theorem setOf_isSome_sUnion : {i | (sUnion G i).isSome} = ⋃ p ∈ G, p.dom := by
+  ext i
+  simp [-mem_dom, isSome_sUnion_iff]
+
 /-- The union of a set of conditions is undefined exactly at the coordinates no member decides. -/
+@[simp]
 theorem sUnion_eq_none_iff : sUnion G i = none ↔ ∀ p ∈ G, i ∉ p.dom := by
   rw [← Option.not_isSome_iff_eq_none, isSome_sUnion_iff]
   simp
@@ -263,12 +271,8 @@ theorem exists_le_le_iff_agree (hκ : ℵ₀ ≤ κ) : (∃ r, r ≤ p ∧ r ≤
     simp only [mem_insert_iff, mem_singleton_iff]
     rintro s (rfl | rfl) t (rfl | rfl)
     exacts [.refl _, h, h.symm, .refl _]
-  -- The domain of the union is the union of the two domains.
-  have hdom : {i | (sUnion {p, q} i).isSome} = p.dom ∪ q.dom := by
-    ext i
-    simp [-mem_dom, isSome_sUnion_iff]
   have hlt : #{i | (sUnion {p, q} i).isSome} < κ := by
-    rw [hdom]
+    rw [setOf_isSome_sUnion, biUnion_pair]
     exact (mk_union_le _ _).trans_lt (add_lt_of_lt hκ p.mk_dom_lt q.mk_dom_lt)
   have hglb := isGLB_of_mk_lt hG hlt
   exact ⟨_, hglb.1 (mem_insert p _), hglb.1 (mem_insert_of_mem p rfl)⟩
@@ -279,11 +283,8 @@ union of its members. -/
 theorem exists_isGLB_range (hκ : κ.IsRegular) {J : Type u} (hJ : #J < κ)
     {f : J → LtPartialFunction κ β} (hf : (range f).IsLinked) : ∃ q, IsGLB (range f) q := by
   -- The domain of the union is the union of fewer than `κ` domains of size less than `κ`.
-  have hdom : {i | (sUnion (range f) i).isSome} = ⋃ j, (f j).dom := by
-    ext i
-    simp [-mem_dom, isSome_sUnion_iff]
   have hlt : #{i | (sUnion (range f) i).isSome} < κ := by
-    rw [hdom, card_iUnion_lt_iff_forall_of_isRegular hκ hJ]
+    rw [setOf_isSome_sUnion, biUnion_range, card_iUnion_lt_iff_forall_of_isRegular hκ hJ]
     exact fun j => (f j).mk_dom_lt
   exact ⟨_, isGLB_of_mk_lt (agree_of_isLinked hf) hlt⟩
 
@@ -352,7 +353,7 @@ section Range
 
 variable {A : Type v}
 
-/-- The conditions taking a value somewhere form a lower set. -/
+/-- The conditions taking the value `a` at some coordinate form a lower set. -/
 theorem isLowerSet_setOf_exists_lookup_eq_some (a : A) :
     IsLowerSet {p : LtPartialFunction κ (fun _ : ι => A) | ∃ i, p.lookup i = some a} :=
   fun _ _ hqp ⟨i, hi⟩ => ⟨i, le_def.1 hqp hi⟩
@@ -427,6 +428,22 @@ lookups. -/
 theorem lookup_orderIsoLtPartialFunction_symm (q : LtPartialFunction ℵ₀ β) (i : ι) :
     (orderIsoLtPartialFunction.symm q).lookup i = q.lookup i := by
   simp [orderIsoLtPartialFunction]
+
+/-- The partial function of size less than `ℵ₀` of a finite partial function has the same
+domain. -/
+@[simp]
+theorem dom_orderIsoLtPartialFunction (p : FinitePartialFunction β) :
+    (orderIsoLtPartialFunction p).dom = ↑p.keys := by
+  ext i
+  simp [mem_keys]
+
+/-- The finite partial function of a partial function of size less than `ℵ₀` has the same
+domain. -/
+@[simp]
+theorem coe_keys_orderIsoLtPartialFunction_symm (q : LtPartialFunction ℵ₀ β) :
+    (↑(orderIsoLtPartialFunction.symm q).keys : Set ι) = q.dom := by
+  ext i
+  simp [mem_keys]
 
 end FinitePartialFunction
 
