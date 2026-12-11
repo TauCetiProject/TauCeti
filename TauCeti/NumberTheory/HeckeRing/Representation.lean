@@ -81,6 +81,7 @@ restricts to a map from `Γ₂`-invariants to `Γ₁`-invariants, sending `v` to
   intertwining maps on subgroup invariants via `Representation.IntertwiningMap.invariantsMap`.
 * `HeckeCoset.invariantsHecke_comp`: composition on invariants is given by the mixed-level
   product `HeckeCosetModule.mul`.
+* `HeckeCoset.invariantsHecke_one`: the identity double coset acts as the identity.
 
 ## References
 
@@ -231,6 +232,17 @@ theorem invariantsHecke_comp (D₁ : HeckeCoset Δ Γ₁ Γ₂) (D₂ : HeckeCos
     Submodule.coe_smul, coe_invariantsHecke, f, P]
 
 end Composition
+
+/-- **The identity double coset acts as the identity** on the `H`-invariants. -/
+@[simp]
+theorem invariantsHecke_one {H : Subgroup G} [IsHeckeTriple Δ H H] (ρ : Representation R G V) :
+    (1 : HeckeCoset Δ H H).invariantsHecke ρ = 1 := by
+  ext v
+  have hrep : (((1 : HeckeCoset Δ H H).rep : Δ) : G) ∈ doubleCoset (1 : G) H H :=
+    rep_mk_mem_doubleCoset (H₁ := H) (H₂ := H) ⟨1, Δ.one_mem⟩
+  rw [invariantsHecke_eq_sum_of_isCosetSystem _ ρ
+    ((Subgroup.isCosetSystem_congr_of_mem hrep).2 (Subgroup.isCosetSystem_one H)) v]
+  simp
 
 end Invariants
 

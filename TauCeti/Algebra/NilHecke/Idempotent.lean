@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.NilHecke.Basis
+public import TauCeti.Algebra.NilHecke.Grading
 public import TauCeti.Algebra.NilHecke.Scalars
 public import TauCeti.RingTheory.Idempotents.Corner.Basic
 public import TauCeti.RingTheory.Idempotents.Primitive.Basic
@@ -56,6 +56,16 @@ theorem dividedPowerIdempotent_def :
     dividedPowerIdempotent R n =
       polynomialMap R n (∏ i : Fin n, X i ^ (n - (i.val + 1))) * dPerm Fin.revPerm :=
   (rfl)
+
+variable {R n} in
+/-- The divided-power idempotent is homogeneous of degree zero. -/
+theorem dividedPowerIdempotent_mem_gradedPiece :
+    dividedPowerIdempotent R n ∈ gradedPiece R n 0 := by
+  rw [dividedPowerIdempotent_def]
+  have hp := polynomialMap_mem_gradedPiece (isWeightedHomogeneous_staircase R (2 : ℤ) n)
+  have hd := dPerm_mem_gradedPiece (R := R) (Fin.revPerm : Equiv.Perm (Fin n))
+  simpa [permCoxeterSystem_length_revPerm, nsmul_eq_mul, mul_comm] using
+    SetLike.mul_mem_graded hp hd
 
 /-- On polynomials, the divided-power idempotent applies the longest divided difference and
 multiplies by the descending staircase monomial. -/

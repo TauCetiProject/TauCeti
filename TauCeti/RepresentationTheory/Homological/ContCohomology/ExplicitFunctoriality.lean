@@ -262,6 +262,13 @@ theorem cocyclesMap1_apply (φ : H →ₜ* G) (f : M →+ N) (hf : Continuous f)
       f ((c : G → M) (φ h)) :=
   by rfl
 
+/-- Pulling a continuous cocycle `c` back along the identity of `G` and an equivariant
+coefficient map `f` composes it with `f`. -/
+theorem coe_cocyclesMap1_id_eq_comp [DistribSMul G N] (f : M →+ N) (hf : Continuous f)
+    (hequiv : ∀ (g : G) (m : M), f (ContinuousMonoidHom.id G g • m) = g • f m) (c : Z1 G M) :
+    (cocyclesMap1 G M G N (ContinuousMonoidHom.id G) f hf hequiv c : G → N) = f ∘ c :=
+  funext <| cocyclesMap1_apply G M G N _ f hf hequiv c
+
 /-- Pullback of continuous cocycles along the identity compatible pair is the identity. -/
 @[simp]
 theorem cocyclesMap1_id (hid : ∀ (g : G) (m : M),

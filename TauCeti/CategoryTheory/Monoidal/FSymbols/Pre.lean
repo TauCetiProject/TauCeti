@@ -17,6 +17,9 @@ supply invertible changes of fusion basis and the middle-unit triangle, without 
 pentagon. Thus an associator can be constructed and its coherence investigated before a monoidal
 category is available.
 
+`TauCeti.FusionRules.fuse` records the support of products of sets of labels;
+`TauCeti.FusionRules.fuse_assoc_iff` characterizes its associativity by nonzero fusion channels.
+
 `TauCeti.PreFSymbols.PentagonAt` expresses the pentagon at five fixed outer indices, with every
 internal channel quantified. `TauCeti.PreFSymbols.ext` says that the forward matrices determine
 all the data, because their two-sided inverses are unique.
@@ -73,6 +76,42 @@ theorem N_unit_right [DecidableEq ι] (a b : ι) : N.N a N.unit b = if a = b the
   · exact h ▸ N.N_unit_right_self a
   · exact N.N_unit_right_of_ne a b h
 
+/-- The labels occurring with nonzero multiplicity in a product of labels from `A` and `B`. -/
+def fuse (A B : Set ι) : Set ι :=
+  {c | ∃ a ∈ A, ∃ b ∈ B, N.N a b c ≠ 0}
+
+@[simp]
+theorem mem_fuse {A B : Set ι} {c : ι} :
+    c ∈ N.fuse A B ↔ ∃ a ∈ A, ∃ b ∈ B, N.N a b c ≠ 0 := Iff.rfl
+
+/-- Fusion support is monotone in both arguments. -/
+theorem fuse_mono {A A' B B' : Set ι} (hA : A ⊆ A') (hB : B ⊆ B') :
+    N.fuse A B ⊆ N.fuse A' B' := by
+  rintro c ⟨a, ha, b, hb, h⟩
+  exact ⟨a, hA ha, b, hB hb, h⟩
+
+@[simp]
+theorem fuse_empty (A : Set ι) : N.fuse A ∅ = ∅ := by
+  ext
+  simp
+
+@[simp]
+theorem empty_fuse (A : Set ι) : N.fuse ∅ A = ∅ := by
+  ext
+  simp
+
+@[simp]
+theorem fuse_unit (A : Set ι) : N.fuse A {N.unit} = A := by
+  classical
+  ext c
+  simp [N.N_unit_right]
+
+@[simp]
+theorem unit_fuse (A : Set ι) : N.fuse {N.unit} A = A := by
+  classical
+  ext c
+  simp [N.N_unit_left]
+
 /-- A fusion channel `u ⊗ a → b` exists only for `a = b`. -/
 theorem eq_of_unit_left {a b : ι} (i : Fin (N.N N.unit a b)) : a = b := by
   by_contra h
@@ -114,6 +153,39 @@ instance (a : ι) : Unique (Fin (N.N N.unit a a)) where
 instance (a : ι) : Unique (Fin (N.N a N.unit a)) where
   default := N.unitRight a
   uniq i := Fin.ext <| by simpa using i.isLt
+
+/-- Fusion support is associative exactly when the two bracketings have the same nonzero
+fusion channels for each quadruple of labels. -/
+theorem fuse_assoc_iff :
+    (∀ A B C, N.fuse (N.fuse A B) C = N.fuse A (N.fuse B C)) ↔
+      ∀ a b c d, (∃ e, N.N a b e ≠ 0 ∧ N.N e c d ≠ 0) ↔
+        ∃ f, N.N b c f ≠ 0 ∧ N.N a f d ≠ 0 := by
+  constructor
+  · intro h a b c d
+    have hd := Set.ext_iff.mp (h {a} {b} {c}) d
+    simpa [fuse] using hd
+  · intro h A B C
+    ext d
+    constructor
+    · rintro ⟨e, ⟨a, ha, b, hb, hab⟩, c, hc, hec⟩
+      obtain ⟨f, hbc, haf⟩ := (h a b c d).mp ⟨e, hab, hec⟩
+      exact ⟨a, ha, f, ⟨b, hb, c, hc, hbc⟩, haf⟩
+    · rintro ⟨a, ha, f, ⟨b, hb, c, hc, hbc⟩, haf⟩
+      obtain ⟨e, hab, hec⟩ := (h a b c d).mpr ⟨f, hbc, haf⟩
+      exact ⟨e, ⟨a, ha, b, hb, hab⟩, c, hc, hec⟩
+
+/-- Associativity of the sums of fusion multiplicities implies associativity of fusion support. -/
+theorem fuse_assoc_of_sum_eq [Fintype ι]
+    (h : ∀ a b c d, ∑ e, N.N a b e * N.N e c d = ∑ f, N.N b c f * N.N a f d)
+    (A B C : Set ι) : N.fuse (N.fuse A B) C = N.fuse A (N.fuse B C) := by
+  apply N.fuse_assoc_iff.mpr _ A B C
+  intro a b c d
+  have hs : ∀ f : ι → ℕ, (∑ e, f e) ≠ 0 ↔ ∃ e, f e ≠ 0 := by
+    intro f
+    simp
+  have heq : (∑ e, N.N a b e * N.N e c d) ≠ 0 ↔
+      (∑ f, N.N b c f * N.N a f d) ≠ 0 := by rw [h a b c d]
+  simpa only [hs, mul_ne_zero_iff] using heq
 
 end FusionRules
 

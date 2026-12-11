@@ -35,6 +35,8 @@ its determinant:
   `A' = U A` for some `U ∈ GL_n(R)` exactly when `ker Ā = ker Ā'`;
 * `Matrix.exists_residueKer_mul_eq`: right multiplication by `GL_n(R)` moves the kernel of the
   reduction of any square matrix over a local ring to every subspace of the same dimension.
+* `Matrix.residueKer_eq_bot_iff_isUnit_det`: over a local ring, `Ā` is injective exactly when
+  `det A` is a unit.
 
 In lattice terms, `A * B = ϖ • 1` says `ϖ Rⁿ ⊆ A Rⁿ ⊆ Rⁿ`, the lattice `A⁻¹ Rⁿ` lies between `Rⁿ`
 and `ϖ⁻¹ Rⁿ`, and `ker Ā` is its image in `ϖ⁻¹ Rⁿ / Rⁿ ≅ kⁿ`. These are the facts behind the
@@ -104,6 +106,13 @@ variable [DecidableEq ι]
 theorem residueKer_one : (1 : Matrix ι ι R).residueKer = ⊥ := by
   ext v
   simp [Submodule.mem_bot]
+
+/-- The reduction `Ā` is injective exactly when `det A` is a unit, that is when `A` is invertible
+over `R`. -/
+theorem residueKer_eq_bot_iff_isUnit_det {A : Matrix ι ι R} :
+    A.residueKer = ⊥ ↔ IsUnit A.det := by
+  rw [residueKer_def, LinearMap.ker_eq_bot, coe_mulVecLin, mulVec_injective_iff_isUnit,
+    isUnit_iff_isUnit_det, ← RingHom.mapMatrix_apply, ← RingHom.map_det, _root_.isUnit_map_iff]
 
 /-- Left multiplication by `GL_n(R)` does not change the kernel of the reduction. -/
 @[simp]
