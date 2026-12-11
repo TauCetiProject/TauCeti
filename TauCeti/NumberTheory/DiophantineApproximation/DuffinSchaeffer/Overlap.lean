@@ -35,6 +35,10 @@ namespace DuffinSchaeffer
   Icc 0 1 ∩ {x | ∃ a : ℕ, 1 ≤ a ∧ a ≤ q ∧ a.Coprime q ∧
     |x - (a : ℝ) / q| ≤ ψ q / q}
 
+@[simp] theorem dsSet_zero (ψ : ℕ → ℝ) : dsSet ψ 0 = ∅ := by
+  ext x
+  simp [dsSet]
+
 /-- Each denominator contributes a closed set, including when its radius is negative. -/
 theorem isClosed_dsSet (ψ : ℕ → ℝ) (q : ℕ) : IsClosed (dsSet ψ q) := by
   let s := (Finset.Icc 1 q).filter (fun a ↦ a.Coprime q)
@@ -47,7 +51,7 @@ theorem isClosed_dsSet (ψ : ℕ → ℝ) (q : ℕ) : IsClosed (dsSet ψ q) := b
 
 /-- Distinct reduced denominators force the absolute determinant of their
 numerators and denominators to be at least the gcd of their denominators. -/
-private theorem gcd_le_abs_det {a b q r : ℕ} (ha : a.Coprime q) (hb : b.Coprime r)
+theorem gcd_le_abs_det {a b q r : ℕ} (ha : a.Coprime q) (hb : b.Coprime r)
     (hne : q ≠ r) : (q.gcd r : ℝ) ≤ |(a : ℝ) * r - b * q| := by
   have hn : a * r ≠ b * q := by
     intro he
@@ -69,23 +73,23 @@ private theorem gcd_le_abs_det {a b q r : ℕ} (ha : a.Coprime q) (hb : b.Coprim
       exact_mod_cast Nat.le_of_dvd (Nat.sub_pos_of_lt h) (Nat.dvd_sub h₁ h₂)) |>.trans_eq
         (by simp [Nat.cast_sub h.le])
 
-private theorem gcd_le_scaled_radii {a b q r : ℕ} (ha : a.Coprime q) (hb : b.Coprime r)
-    (hne : q ≠ r) (hq : (0 : ℝ) < q) (hr : (0 : ℝ) < r) {x u v : ℝ}
+/-- A point common to two rational windows bounds the absolute determinant. -/
+theorem abs_det_le_scaled_radii {a b q r : ℕ} (hq : (0 : ℝ) < q) (hr : (0 : ℝ) < r) {x u v : ℝ}
     (hax : |x - (a : ℝ) / q| ≤ u / q) (hbx : |x - (b : ℝ) / r| ≤ v / r) :
-    (q.gcd r : ℝ) ≤ r * u + q * v := by
+    |(a : ℝ) * r - b * q| ≤ r * u + q * v := by
   have H := abs_sub_le ((a : ℝ) / q) x ((b : ℝ) / r)
   rw [abs_sub_comm ((a : ℝ) / q) x] at H
   have HH := mul_le_mul_of_nonneg_right (H.trans (add_le_add hax hbx)) (mul_nonneg hq.le hr.le)
   rw [← abs_of_nonneg (mul_nonneg hq.le hr.le), ← abs_mul, abs_of_nonneg (mul_nonneg hq.le hr.le)]
     at HH
-  apply (gcd_le_abs_det ha hb hne).trans
   convert HH using 1 <;> field_simp
 
 /-- A common approximant forces the sum of the two scaled radii to reach the gcd. -/
 theorem gcd_le_add_of_mem_inter {ψ : ℕ → ℝ} {x : ℝ} {q r : ℕ} (hne : q ≠ r)
     (hx : x ∈ dsSet ψ q ∩ dsSet ψ r) : (q.gcd r : ℝ) ≤ r * ψ q + q * ψ r := by
   obtain ⟨⟨_, a, ha₁, haq, ha, hax⟩, ⟨_, b, hb₁, hbr, hb, hbx⟩⟩ := hx
-  exact gcd_le_scaled_radii ha hb hne (by exact_mod_cast (by omega : 0 < q))
+  apply (gcd_le_abs_det ha hb hne).trans
+  exact abs_det_le_scaled_radii (by exact_mod_cast (by omega : 0 < q))
     (by exact_mod_cast (by omega : 0 < r)) hax hbx
 
 /-- The factor two in the maximum-radius obstruction is essential. -/
@@ -112,7 +116,7 @@ theorem measure_inter_dsSet_eq_zero_of_add_le_gcd (μ : Measure ℝ) [NullSingle
   have hq : (0 : ℝ) < q := by exact_mod_cast (by omega : 0 < q)
   have hr : (0 : ℝ) < r := by exact_mod_cast (by omega : 0 < r)
   have ht : |x - (a : ℝ) / q| ≤ q * |x - c a| / q := by simp [c, hq.ne']
-  have H := h.trans (gcd_le_scaled_radii ha hb hne hq hr ht hbx)
+  have H := (h.trans (gcd_le_abs_det ha hb hne)).trans (abs_det_le_scaled_radii hq hr ht hbx)
   have he : |x - c a| = ψ q / q := le_antisymm hax ((div_le_iff₀ hq).mpr (by
     have := (mul_le_mul_iff_right₀ hr).mp (le_of_add_le_add_right H)
     linarith))
