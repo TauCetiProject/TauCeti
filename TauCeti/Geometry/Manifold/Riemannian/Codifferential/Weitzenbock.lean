@@ -91,6 +91,11 @@ private theorem covariantDerivativeContract_apply (F : SmoothForm I M ℝ 2)
     covariantDerivativeContract F W y a c =
       (leviCivitaConnection I M).continuousAlternatingMap (Fin 2) (trivial ℝ) F.val y a
         ![c, W y] :=
+  -- Definitional unfolding: `ContinuousLinearMap.compL_apply` and `comp_apply` peel off the
+  -- composite, `curryLeftLI` applies as `curryLeft` (`curryLeftLI_apply`),
+  -- `ContinuousAlternatingMap.apply_apply` evaluates on `![W y]`, and `curryLeft_apply_apply`
+  -- gives `Matrix.vecCons c ![W y]`, which is `![c, W y]`. The rewrites themselves do not fire,
+  -- because `a` and `c` live in the type synonym `TangentSpace I y` rather than in `E`.
   (rfl)
 
 /-- **The covariant derivative of the codifferential of a two-form.** On an oriented Riemannian
