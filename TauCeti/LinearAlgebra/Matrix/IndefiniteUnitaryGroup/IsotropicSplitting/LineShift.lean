@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.GroupTheory.Commutator.Basic
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.IsotropicSplitting
 
 /-!
@@ -35,28 +34,6 @@ variable {R n n₀ p : Type*} [CommRing R] [StarRing R]
   [Fintype n] [Fintype n₀] [Fintype p] [DecidableEq n] [DecidableEq n₀] [DecidableEq p]
   {A : Matrix n n R} {A₀ : Matrix n₀ n₀ R} (D : IsotropicSplitting A A₀ p)
   [Invertible (2 : R)] {j : Rˣ} (hj : star (j : R) = -j)
-
-/-- The commutator of two unipotents of a splitting is a shear along its isotropic frame.
-The shear parameter depends only on the two core displacements, not on their corners. -/
-theorem commutatorElement_unipotent (c d : Matrix n₀ p R) (b e : Matrix p p R) :
-    ⁅D.unipotent hj c b, D.unipotent hj d e⁆ =
-      D.shear (dᴴ * A₀ * c - cᴴ * A₀ * d) (by
-        simp [conjTranspose_mul, D.isHermitian_core.eq, Matrix.mul_assoc, neg_sub]) := by
-  have hswap : D.unipotent hj c b * D.unipotent hj d e =
-      D.shear (dᴴ * A₀ * c - cᴴ * A₀ * d) (by
-        simp [conjTranspose_mul, D.isHermitian_core.eq, Matrix.mul_assoc, neg_sub]) *
-        (D.unipotent hj d e * D.unipotent hj c b) := by
-    rw [D.shear_eq_unipotent hj]
-    simp only [unipotent_mul_unipotent, zero_add, add_zero, conjTranspose_zero,
-      Matrix.zero_mul, smul_zero, unipotent_eq_unipotent_iff]
-    refine ⟨add_comm c d, ?_⟩
-    have hcorner : -((j : R) • (dᴴ * A₀ * c - cᴴ * A₀ * d)) +
-        (e + (j : R) • (dᴴ * A₀ * c) + b) = b + (j : R) • (cᴴ * A₀ * d) + e := by
-      simp only [smul_sub, neg_sub]
-      abel
-    rw [hcorner]
-  simpa [commutatorElement_def, mul_assoc] using
-    congrArg (· * (D.unipotent hj d e * D.unipotent hj c b)⁻¹) hswap
 
 /-- For an isotropic core column `u`, the translations with displacement `u * a` and
 zero corner form a homomorphism from the additive group of rows to the unitary group. -/
