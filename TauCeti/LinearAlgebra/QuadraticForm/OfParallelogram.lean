@@ -197,7 +197,7 @@ theorem polar_add_add_polar_sub_of_parallelogram (x y z : M) :
     polar f (x + y) z + polar f (x - y) z = 2 • polar f x z := by
   have p1 := hf (x + z) y
   have p2 := hf x y
-  rw [show x + z + y = x + y + z by abel, show x + z - y = x - y + z by abel] at p1
+  rw [add_right_comm x z y, add_sub_right_comm x z y] at p1
   simp only [polar]
   linear_combination (norm := module) p1 - p2
 
@@ -205,8 +205,11 @@ variable (hzero : f 0 = 0)
 
 include hzero
 
+-- The two homogeneity lemmas fire under `simp [hf, hzero]`: both side conditions then simplify
+-- to `True`.
 /-- **The polarisation is homogeneous for natural multiples in its left argument**:
 `polar f (n • x) y = n • polar f x y`, without any condition on doubling. -/
+@[simp]
 theorem polar_nsmul_left_of_parallelogram (n : ℕ) (x y : M) :
     polar f (n • x) y = n • polar f x y := by
   induction n using Nat.twoStepInduction with
@@ -215,12 +218,14 @@ theorem polar_nsmul_left_of_parallelogram (n : ℕ) (x y : M) :
   | more n ih ih' =>
     -- The parallelogram law for the polarisation at `((n + 1) • x, x)`.
     have h := polar_add_add_polar_sub_of_parallelogram hf ((n + 1) • x) x y
-    rw [← succ_nsmul x (n + 1), show (n + 1) • x - x = n • x by
-      rw [succ_nsmul, add_sub_cancel_right], ih, ih'] at h
+    -- `(n + 1) • x - x = n • x`, to match the induction hypothesis `ih`.
+    have hsub : (n + 1) • x - x = n • x := by rw [succ_nsmul, add_sub_cancel_right]
+    rw [← succ_nsmul x (n + 1), hsub, ih, ih'] at h
     linear_combination (norm := module) h
 
 /-- **The polarisation is homogeneous for integer multiples in its left argument**:
 `polar f (a • x) y = a • polar f x y`, without any condition on doubling. -/
+@[simp]
 theorem polar_zsmul_left_of_parallelogram (a : ℤ) (x y : M) :
     polar f (a • x) y = a • polar f x y := by
   -- The parallelogram law for the polarisation at `(0, x)` makes it odd in `x`.

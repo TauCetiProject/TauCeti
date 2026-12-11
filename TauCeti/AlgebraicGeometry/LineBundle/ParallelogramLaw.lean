@@ -101,8 +101,11 @@ private lemma normPullback_parallelogram (hc : ParallelogramLaw c) (T : Over S)
   simp only [ofMul_mul, ofMul_div, ofMul_pow] at h ⊢
   linear_combination (norm := module) h
 
+-- The `@[simp]` lemmas of this section fire under `simp [hc]`, which discharges their side
+-- condition `ParallelogramLaw c`.
 /-- A class satisfying the parallelogram law is symmetric: `(x⁻¹)^*c = x^*c`, additively
 `(−x)^*c = x^*c`. -/
+@[simp]
 lemma pullback_inv_point (hc : ParallelogramLaw c) {T : Over S} (x : T ⟶ G) :
     pullback (x⁻¹).left c = pullback x.left c := by
   have h := QuadraticMap.map_neg_of_parallelogram (normPullback_parallelogram hc T)
@@ -145,6 +148,7 @@ lemma pairing_mul_mul_pairing_div (hc : ParallelogramLaw c) {T : Over S} (x y z 
 
 /-- The pairing is a power map in its first argument: `⟨xⁿ, y⟩_c = ⟨x, y⟩_cⁿ`, additively
 `⟨n x, y⟩_c = n⟨x, y⟩_c`. -/
+@[simp]
 lemma pairing_pow_left (hc : ParallelogramLaw c) {T : Over S} (x y : T ⟶ G) (n : ℕ) :
     pairing c (x ^ n) y = pairing c x y ^ n := by
   have h := QuadraticMap.polar_nsmul_left_of_parallelogram (normPullback_parallelogram hc T)
@@ -154,6 +158,7 @@ lemma pairing_pow_left (hc : ParallelogramLaw c) {T : Over S} (x y : T ⟶ G) (n
 
 /-- The pairing is an integer power map in its first argument: `⟨xⁿ, y⟩_c = ⟨x, y⟩_cⁿ`,
 additively `⟨n x, y⟩_c = n⟨x, y⟩_c` for `n ∈ ℤ`. -/
+@[simp]
 lemma pairing_zpow_left (hc : ParallelogramLaw c) {T : Over S} (x y : T ⟶ G) (n : ℤ) :
     pairing c (x ^ n) y = pairing c x y ^ n := by
   have h := QuadraticMap.polar_zsmul_left_of_parallelogram (normPullback_parallelogram hc T)
