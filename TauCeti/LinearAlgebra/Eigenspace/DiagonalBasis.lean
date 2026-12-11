@@ -62,6 +62,10 @@ algebraic closedness, and the answer names the basis vectors involved.
 * `Module.Basis.eigenspace_eq_span_image` and `Module.Basis.finrank_eigenspace_eq_card`: with
   repeated eigenvalues allowed, the `μ`-eigenspace is spanned by the basis vectors of eigenvalue
   `μ`, and its dimension is their number.
+* `Module.Basis.iInf_eigenspace_eq_span_image` and
+  `Module.Basis.finrank_iInf_eigenspace_eq_natCard`: for a family of endomorphisms diagonal in the
+  same basis, the joint eigenspace of joint eigenvalue `c` is spanned by the basis vectors of joint
+  eigenvalue `c`, and its dimension is their number, with no finiteness assumption.
 * `LinearMap.charpoly_eq_prod_of_apply_eq_smul`, `LinearMap.roots_charpoly_of_apply_eq_smul`: the
   characteristic polynomial of an endomorphism diagonal in a basis is `∏ i, (X - a i)`, with roots
   the eigenvalues `a i` counted with multiplicity; consequently a mapped sum over the roots is
@@ -315,6 +319,35 @@ theorem _root_.Module.Basis.finrank_eigenspace_eq_card [Nontrivial K] (b : Modul
   rw [b.eigenspace_eq_span_image hf μ, ← Subtype.range_coe_subtype, ← Set.range_comp,
     finrank_span_eq_card (b.linearIndependent.comp _ Subtype.val_injective),
     Nat.card_eq_fintype_card]
+
+/-- **The joint eigenspaces of a family of endomorphisms diagonal in a basis are coordinate
+subspaces**: if `f j (b i) = a i j • b i`, the joint eigenspace `⨅ j, (f j).eigenspace (c j)` is
+spanned by the basis vectors of joint eigenvalue `c`. The joint eigenvalues need not be pairwise
+distinct. -/
+theorem _root_.Module.Basis.iInf_eigenspace_eq_span_image {κ : Type*} {f : κ → Module.End K V}
+    {a : ι → κ → K} (b : Module.Basis ι K V) (hf : ∀ i j, f j (b i) = a i j • b i) (c : κ → K) :
+    ⨅ j, (f j).eigenspace (c j) = Submodule.span K (b '' {i | a i = c}) := by
+  refine le_antisymm (fun w hw => b.mem_span_image.mpr fun i hi => ?_) (Submodule.span_le.mpr ?_)
+  · by_contra hic
+    refine Finsupp.mem_support_iff.mp hi (b.repr_eq_zero_of_weight_ne hf (fun j => ?_) hic)
+    exact Module.End.mem_eigenspace_iff.mp (Submodule.mem_iInf _ |>.mp hw j)
+  · rintro _ ⟨i, hi, rfl⟩
+    refine (Submodule.mem_iInf _).mpr fun j => ?_
+    rw [Module.End.mem_eigenspace_iff, hf i j, Set.mem_ofPred_eq.mp hi]
+
+/-- **The joint eigenspace dimensions of a family of endomorphisms diagonal in a basis count basis
+vectors**: if `f j (b i) = a i j • b i`, the joint eigenspace `⨅ j, (f j).eigenspace (c j)` has
+dimension the number of basis vectors of joint eigenvalue `c`. When there are infinitely many such
+basis vectors both sides are `0`. -/
+theorem _root_.Module.Basis.finrank_iInf_eigenspace_eq_natCard [Nontrivial K] {κ : Type*}
+    {f : κ → Module.End K V} {a : ι → κ → K} (b : Module.Basis ι K V)
+    (hf : ∀ i j, f j (b i) = a i j • b i) (c : κ → K) :
+    Module.finrank K ↥(⨅ j, (f j).eigenspace (c j)) = Nat.card {i // a i = c} := by
+  have hli : LinearIndependent K (b ∘ ((↑) : {i // a i = c} → ι)) :=
+    b.linearIndependent.comp _ Subtype.val_injective
+  rw [b.iInf_eigenspace_eq_span_image hf c, ← Subtype.range_coe_subtype, ← Set.range_comp,
+    Module.finrank, rank_span hli]
+  exact Nat.card_range_of_injective hli.injective
 
 end Eigenspace
 

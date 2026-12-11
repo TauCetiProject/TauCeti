@@ -9,7 +9,7 @@ public import TauCeti.Algebra.Lie.KacMoody.Borel
 public import TauCeti.Algebra.Lie.KacMoody.Verma.Basic
 public import TauCeti.Algebra.Lie.UniversalEnveloping.PBW.Basis
 public import TauCeti.Algebra.Lie.UniversalEnveloping.PBW.Character
--- Non-public: `Module.Basis.repr_eq_zero_of_weight_ne`, coordinates of a joint eigenvector.
+-- Non-public: `Module.Basis.iInf_eigenspace_eq_span_image`, joint eigenspaces in a diagonal basis.
 import TauCeti.LinearAlgebra.Eigenspace.DiagonalBasis
 
 /-!
@@ -46,7 +46,10 @@ multiplicities may exceed one, are counted in the same way.
 
 The argument follows the finite-type freeness `TauCeti.universalEnvelopingEquivVermaModule` of
 `TauCeti.Algebra.Lie.HighestWeight.Verma` and the finite-type Verma basis
-`TauCeti.vermaBasis` of `TauCeti.Algebra.Lie.HighestWeight.Weight.Verma`.
+`TauCeti.vermaBasis` of `TauCeti.Algebra.Lie.HighestWeight.Weight.Verma`: both are instances of
+the freeness of an induced module,
+`UniversalEnvelopingAlgebra.universalEnvelopingEquivCyclicModule`, and of the description
+of the joint eigenspaces of a diagonal family, `Module.Basis.iInf_eigenspace_eq_span_image`.
 
 ## Main definitions
 
@@ -69,9 +72,9 @@ The argument follows the finite-type freeness `TauCeti.universalEnvelopingEquivV
   `TauCeti.KacMoody.finrank_weightSpace_vermaModule_eq_natCard`: for a basis of `n⁻` made of root
   vectors, the basis of `M(λ)` consists of weight vectors and its vectors of weight `μ` span, and
   count the dimension of, `M(λ)_μ`.
-* `TauCeti.KacMoody.exists_basis_negativeSubalgebra_mem_rootSpace` and
-  `TauCeti.KacMoody.finrank_weightSpace_vermaModule`: in characteristic zero, `dim M(λ)_μ` is the
-  number of root partitions of `λ - μ`.
+* `TauCeti.KacMoody.finrank_weightSpace_vermaModule`: in characteristic zero, `dim M(λ)_μ` is the
+  number of root partitions of `λ - μ`, using the basis of `n⁻` made of root vectors given by
+  `TauCeti.KacMoody.exists_basis_negativeSubalgebra_mem_rootSpace`.
 
 ## References
 
@@ -145,29 +148,15 @@ the map `U(n⁻) → U(𝔤)` induced by the inclusion of the negative subalgebr
 multiplication on `U(n⁻)` with the action on `M(lam)`
 (`TauCeti.KacMoody.universalEnvelopingEquivVermaModule_mul`). -/
 noncomputable def universalEnvelopingEquivVermaModule : Un⁻ ≃ₗ[K] VermaModule R lam :=
-  LinearEquiv.ofBijective
-    (((cyclicMk (vermaIdeal R lam)).restrictScalars K).comp
-      (UniversalEnvelopingAlgebra.map K (negativeSubalgebra R).incl).toLinearMap)
-    ⟨(injective_iff_map_eq_zero _).mpr fun y hy ↦ by
-      rw [LinearMap.comp_apply, LinearMap.restrictScalars_apply, AlgHom.toLinearMap_apply,
-        cyclicMk_eq_zero_iff, vermaIdeal_eq_span_range_ι_sub_algebraMap hlam] at hy
-      exact (map_mem_span_range_ι_sub_algebraMap_iff_of_isCompl _
-        (isCompl_negativeSubalgebra_borelSubalgebra R)).mp hy,
-    fun m ↦ by
-      obtain ⟨u, rfl⟩ := cyclicMk_surjective _ m
-      obtain ⟨y, hy⟩ := exists_sub_map_mem_span_range_ι_sub_algebraMap (borelCharacter hlam)
-        (isCompl_negativeSubalgebra_borelSubalgebra R).sup_eq_top u
-      rw [← vermaIdeal_eq_span_range_ι_sub_algebraMap hlam, ← cyclicMk_eq_iff] at hy
-      exact ⟨y, hy.symm⟩⟩
+  universalEnvelopingEquivCyclicModule (borelCharacter hlam)
+    (isCompl_negativeSubalgebra_borelSubalgebra R) (vermaIdeal_eq_span_range_ι_sub_algebraMap hlam)
 
 /-- The equivalence `U(n⁻) ≃ M(lam)` sends `y` to `y · v_lam`. -/
 @[simp]
 theorem universalEnvelopingEquivVermaModule_apply (y : Un⁻) :
     universalEnvelopingEquivVermaModule hlam y =
-      UniversalEnvelopingAlgebra.map K (negativeSubalgebra R).incl y • vermaGenerator R lam := by
-  rw [smul_cyclicGenerator]
-  -- The forward map is `cyclicMk` after the induced map `U(n⁻) → U(𝔤)`, composed as linear maps.
-  exact LinearEquiv.ofBijective_apply _ _
+      UniversalEnvelopingAlgebra.map K (negativeSubalgebra R).incl y • vermaGenerator R lam :=
+  universalEnvelopingEquivCyclicModule_apply _ _ _ y
 
 /-- The equivalence `U(n⁻) ≃ M(lam)` sends `1` to the canonical generator `v_lam`. -/
 theorem universalEnvelopingEquivVermaModule_one :
@@ -246,12 +235,9 @@ theorem vermaBasis_mem_weightSpace {w : σ → Module.Dual K H}
     (hB : ∀ i, (B i : PresentedLieAlgebra R) ∈ rootSpace R (w i)) (n : σ →₀ ℕ) :
     vermaBasis hlam B n ∈
       weightSpace R (VermaModule R lam) (lam + n.sum fun i k ↦ k • w i) := by
-  have hsum : ((n.toMultiset.sort (· ≤ ·)).map w).sum = n.sum fun i k ↦ k • w i := by
-    rw [← Multiset.sum_coe, ← Multiset.map_coe, Multiset.sort_eq, Finsupp.toMultiset_map,
-      Finsupp.sum_toMultiset, Finsupp.sum_mapDomain_index (h := fun a k ↦ k • a)
-        (fun _ ↦ zero_nsmul _) fun _ _ _ ↦ add_nsmul _ _ _]
-  rw [← hsum, vermaBasis_apply, Basis.pbwBasis_apply, UniversalEnvelopingAlgebra.pbwMonomial_def,
-    map_list_prod, List.map_map, List.map_map]
+  rw [← Finsupp.sum_map_toMultiset, ← Multiset.sum_map_sort (· ≤ ·), vermaBasis_apply,
+    Basis.pbwBasis_apply, UniversalEnvelopingAlgebra.pbwMonomial_def, map_list_prod, List.map_map,
+    List.map_map]
   convert prod_smul_vermaGenerator_mem_weightSpace hB (n.toMultiset.sort (· ≤ ·))
   simp [Function.comp_def]
 
@@ -262,24 +248,12 @@ theorem weightSpace_vermaModule_eq_span {w : σ → Module.Dual K H}
     (hB : ∀ i, (B i : PresentedLieAlgebra R) ∈ rootSpace R (w i)) (mu : Module.Dual K H) :
     weightSpace R (VermaModule R lam) mu =
       Submodule.span K (vermaBasis hlam B '' {n | lam + (n.sum fun i k ↦ k • w i) = mu}) := by
-  set V := vermaBasis hlam B
-  refine le_antisymm (fun m hm ↦ ?_) (Submodule.span_le.mpr ?_)
-  · rw [Basis.mem_span_image]
-    intro n hn
-    rw [Finset.mem_coe, Finsupp.mem_support_iff] at hn
-    by_contra hns
-    -- The Cartan elements act diagonally in the basis `V`, with the weights of its vectors.
-    refine hn (V.repr_eq_zero_of_weight_ne
-      (f := fun x : H ↦ toEnd K (PresentedLieAlgebra R) (VermaModule R lam) (cartanElement R x))
-      (a := fun n ↦ ⇑(lam + n.sum fun i k ↦ k • w i)) (c := ⇑mu)
-      (fun n' x ↦ ?_) (fun x ↦ ?_) fun heq ↦ hns (DFunLike.coe_injective heq))
-    · rw [toEnd_apply_apply]
-      exact mem_weightSpace_iff.mp (vermaBasis_mem_weightSpace hlam B hB n') x
-    · rw [toEnd_apply_apply]
-      exact mem_weightSpace_iff.mp hm x
-  · rintro _ ⟨n, hn, rfl⟩
-    have := vermaBasis_mem_weightSpace hlam B hB n
-    rwa [Set.mem_ofPred_eq.mp hn] at this
+  -- The Cartan elements act diagonally in the basis, with the weights of its vectors.
+  rw [weightSpace_def, (vermaBasis hlam B).iInf_eigenspace_eq_span_image
+    (a := fun n ↦ ⇑(lam + n.sum fun i k ↦ k • w i)) (fun n x ↦ ?_) ⇑mu]
+  · simp only [DFunLike.coe_fn_eq]
+  · rw [toEnd_apply_apply]
+    exact mem_weightSpace_iff.mp (vermaBasis_mem_weightSpace hlam B hB n) x
 
 /-- **The weight multiplicities of a Verma module count exponents.** If each vector `B i` of the
 basis of `n⁻` is a root vector of root `w i`, then the weight space `M(lam)_mu` has dimension the
@@ -289,12 +263,12 @@ theorem finrank_weightSpace_vermaModule_eq_natCard {w : σ → Module.Dual K H}
     (hB : ∀ i, (B i : PresentedLieAlgebra R) ∈ rootSpace R (w i)) (mu : Module.Dual K H) :
     finrank K (weightSpace R (VermaModule R lam) mu) =
       Nat.card {n : σ →₀ ℕ // lam + (n.sum fun i k ↦ k • w i) = mu} := by
-  have hli : LinearIndependent K
-      fun n : ({n | lam + (n.sum fun i k ↦ k • w i) = mu} : Set (σ →₀ ℕ)) ↦ vermaBasis hlam B n :=
-    (vermaBasis hlam B).linearIndependent.comp _ Subtype.val_injective
-  rw [weightSpace_vermaModule_eq_span hlam B hB, Set.image_eq_range, Module.finrank,
-    rank_span hli]
-  exact Nat.card_range_of_injective hli.injective
+  -- The Cartan elements act diagonally in the basis, with the weights of its vectors.
+  rw [weightSpace_def, (vermaBasis hlam B).finrank_iInf_eigenspace_eq_natCard
+    (a := fun n ↦ ⇑(lam + n.sum fun i k ↦ k • w i)) (fun n x ↦ ?_) ⇑mu]
+  · simp only [DFunLike.coe_fn_eq]
+  · rw [toEnd_apply_apply]
+    exact mem_weightSpace_iff.mp (vermaBasis_mem_weightSpace hlam B hB n) x
 
 end VermaBasis
 
@@ -303,59 +277,6 @@ end VermaBasis
 section RootPartition
 
 variable [CharZero K]
-
-variable (R) in
-/-- **A basis of `n⁻` made of root vectors.** Over a field of characteristic zero, the negative
-subalgebra has a basis indexed by the pairs of a nonzero element `α` of the positive root cone `Q₊`
-and an index `j < dim 𝔤_{-α}`, whose vector of index `(α, j)` lies in the root space `𝔤_{-α}`. -/
-theorem exists_basis_negativeSubalgebra_mem_rootSpace :
-    ∃ B : Basis (Σ α : {α : Module.Dual K H // α ∈ R.posRootCone ∧ α ≠ 0},
-        Fin (finrank K (rootSpace R (-(α : Module.Dual K H))))) K (negativeSubalgebra R),
-      ∀ i, (B i : PresentedLieAlgebra R) ∈ rootSpace R (-(i.1 : Module.Dual K H)) := by
-  let S := {α : Module.Dual K H // α ∈ R.posRootCone ∧ α ≠ 0}
-  have _ (α : S) : FiniteDimensional K (rootSpace R (-(α : Module.Dual K H))) :=
-    finiteDimensional_rootSpace_of_ne_zero R (neg_ne_zero.mpr α.property.2)
-  let f (α : S) (j : Fin (finrank K (rootSpace R (-(α : Module.Dual K H))))) :
-      PresentedLieAlgebra R := Module.finBasis K (rootSpace R (-(α : Module.Dual K H))) j
-  have hspanα (α : S) :
-      Submodule.span K (Set.range (f α)) = rootSpace R (-(α : Module.Dual K H)) := by
-    have h := Submodule.span_image (s := Set.range
-      (Module.finBasis K (rootSpace R (-(α : Module.Dual K H))))) (rootSpace R _).subtype
-    rw [← Set.range_comp, (Module.finBasis K _).span_eq, Submodule.map_top,
-      Submodule.range_subtype] at h
-    exact h
-  -- The root spaces of distinct weights are independent, so the root vectors are independent.
-  have hindep : iSupIndep fun α : S => rootSpace R (-(α : Module.Dual K H)) :=
-    (iSupIndep_rootSpace R).comp (neg_injective.comp Subtype.val_injective)
-  have hli : LinearIndependent K
-      fun i : (Σ α : S, Fin (finrank K (rootSpace R (-(α : Module.Dual K H))))) => f i.1 i.2 :=
-    linearIndependent_iUnion_finite
-      (fun α => (Module.finBasis K _).linearIndependent.map' _ (Submodule.ker_subtype _))
-      fun α t _ hαt => by
-        simp only [hspanα]
-        exact hindep.disjoint_biSup hαt
-  -- They span `n⁻`, the sum of the root spaces of the negatives of nonzero elements of `Q₊`.
-  have hspan : Submodule.span K (Set.range
-      fun i : (Σ α : S, Fin (finrank K (rootSpace R (-(α : Module.Dual K H))))) => f i.1 i.2) =
-      (negativeSubalgebra R).toSubmodule := by
-    rw [negativeSubalgebra_toSubmodule_eq_biSup_rootSpace]
-    refine le_antisymm (Submodule.span_le.mpr ?_) (iSup₂_le fun β hβ => ?_)
-    · rintro _ ⟨⟨α, j⟩, rfl⟩
-      have hα : -(α : Module.Dual K H) ∈
-          {α : Module.Dual K H | -α ∈ R.posRootCone ∧ α ≠ 0} :=
-        ⟨by simpa using α.property.1, neg_ne_zero.mpr α.property.2⟩
-      exact (le_iSup₂_of_le (f := fun β (_ : β ∈ {α : Module.Dual K H |
-        -α ∈ R.posRootCone ∧ α ≠ 0}) => rootSpace R β) _ hα le_rfl)
-        (Module.finBasis K _ j).property
-    · let α : S := ⟨-β, hβ.1, neg_ne_zero.mpr hβ.2⟩
-      have hle : Submodule.span K (Set.range (f α)) ≤ Submodule.span K (Set.range
-          fun i : (Σ α : S, Fin (finrank K (rootSpace R (-(α : Module.Dual K H))))) =>
-            f i.1 i.2) :=
-        Submodule.span_mono (Set.range_subset_iff.mpr fun j => ⟨⟨α, j⟩, rfl⟩)
-      rwa [hspanα, neg_neg] at hle
-  refine ⟨(Basis.span hli).map (LinearEquiv.ofEq _ _ hspan), fun i => ?_⟩
-  rw [Basis.map_apply, LinearEquiv.coe_ofEq_apply, Basis.span_apply]
-  exact (Module.finBasis K _ i.2).property
 
 /-- **The weight multiplicities of a Verma module are counted by root partitions**: over a field
 of characteristic zero, `dim M(lam)_mu` is the number of ways of writing `lam - mu` as a sum

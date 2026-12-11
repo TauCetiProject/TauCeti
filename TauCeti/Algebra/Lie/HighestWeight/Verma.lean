@@ -69,7 +69,9 @@ The same relative Poincaré--Birkhoff--Witt input gives more than nonvanishing. 
 `L = n⁻ ⊕ 𝔟` (`TauCeti.isCompl_negativeNilradical_borelSubalgebra`), `U(L)` is a free right
 `U(𝔟)`-module on the ordered monomials in a basis of `n⁻`, and the induced module `M(lam)` is
 therefore a free `U(n⁻)`-module of rank one on `v_lam`: the map `U(n⁻) → M(lam)`, `y ↦ y · v_lam`,
-is a linear equivalence (`TauCeti.universalEnvelopingEquivVermaModule`). Through the PBW basis of
+is a linear equivalence (`TauCeti.universalEnvelopingEquivVermaModule`), the case of the Borel
+character of the freeness of induced modules
+`UniversalEnvelopingAlgebra.universalEnvelopingEquivCyclicModule`. Through the PBW basis of
 `U(n⁻)` this is the input for computing the weight multiplicities of `M(lam)`.
 
 ## Main definitions
@@ -336,30 +338,17 @@ the map `U(n⁻) → U(L)` induced by the inclusion of the negative nilradical. 
 `U(n⁻)` with the action on `M(lam)` (`TauCeti.universalEnvelopingEquivVermaModule_mul`). -/
 noncomputable def universalEnvelopingEquivVermaModule :
     _root_.UniversalEnvelopingAlgebra K (negativeNilradical H b) ≃ₗ[K] VermaModule b lam :=
-  LinearEquiv.ofBijective
-    (((cyclicMk (vermaIdeal b lam)).restrictScalars K).comp
-      (UniversalEnvelopingAlgebra.map K (negativeNilradical H b).incl).toLinearMap)
-    ⟨(injective_iff_map_eq_zero _).mpr fun y hy ↦ by
-      rw [LinearMap.comp_apply, LinearMap.restrictScalars_apply, AlgHom.toLinearMap_apply,
-        cyclicMk_eq_zero_iff, vermaIdeal_eq_span_range_ι_sub_algebraMap] at hy
-      exact (UniversalEnvelopingAlgebra.map_mem_span_range_ι_sub_algebraMap_iff_of_isCompl _
-        (isCompl_negativeNilradical_borelSubalgebra H b)).mp hy,
-    fun m ↦ by
-      obtain ⟨u, rfl⟩ := cyclicMk_surjective _ m
-      obtain ⟨y, hy⟩ := UniversalEnvelopingAlgebra.exists_sub_map_mem_span_range_ι_sub_algebraMap
-        (borelCharacter H b lam) (negativeNilradical_sup_borelSubalgebra_eq_top H b) u
-      rw [← vermaIdeal_eq_span_range_ι_sub_algebraMap, ← cyclicMk_eq_iff] at hy
-      exact ⟨y, hy.symm⟩⟩
+  UniversalEnvelopingAlgebra.universalEnvelopingEquivCyclicModule (borelCharacter H b lam)
+    (isCompl_negativeNilradical_borelSubalgebra H b)
+    (vermaIdeal_eq_span_range_ι_sub_algebraMap b lam)
 
 /-- The equivalence `U(n⁻) ≃ M(lam)` sends `y` to `y · v_lam`. -/
 @[simp]
 theorem universalEnvelopingEquivVermaModule_apply
     (y : _root_.UniversalEnvelopingAlgebra K (negativeNilradical H b)) :
     universalEnvelopingEquivVermaModule b lam y =
-      UniversalEnvelopingAlgebra.map K (negativeNilradical H b).incl y • vermaGenerator b lam := by
-  rw [smul_cyclicGenerator]
-  -- The forward map is `cyclicMk` after the induced map `U(n⁻) → U(L)`, composed as linear maps.
-  exact LinearEquiv.ofBijective_apply _ _
+      UniversalEnvelopingAlgebra.map K (negativeNilradical H b).incl y • vermaGenerator b lam :=
+  UniversalEnvelopingAlgebra.universalEnvelopingEquivCyclicModule_apply _ _ _ y
 
 /-- The equivalence `U(n⁻) ≃ M(lam)` sends `1` to the canonical generator `v_lam`. -/
 theorem universalEnvelopingEquivVermaModule_one :

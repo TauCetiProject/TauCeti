@@ -86,6 +86,7 @@ The root-space grading and bracket-word spanning arguments adapt those for Serre
   `TauCeti.KacMoody.rootSpace_nsmul_root_eq_bot`,
   `TauCeti.KacMoody.finrank_rootSpace_root`,
   `TauCeti.KacMoody.finiteDimensional_rootSpace_of_ne_zero`,
+  `TauCeti.KacMoody.exists_basis_negativeSubalgebra_mem_rootSpace`,
   `TauCeti.KacMoody.center_toSubmodule_eq_map_cartanCenter`,
   `TauCeti.KacMoody.cartanElement_cartanCenterEquiv_symm`.
 
@@ -598,6 +599,59 @@ instance finiteDimensional_rootSpace [FiniteDimensional K H] (α : Module.Dual K
       LinearMap.range_eq_map]
     exact Module.Finite.fg_top.map (cartanElement R)
   · exact finiteDimensional_rootSpace_of_ne_zero R hα
+
+/-- **A basis of `n⁻` made of root vectors.** Over a field of characteristic zero, the negative
+subalgebra has a basis indexed by the pairs of a nonzero element `α` of the positive root cone `Q₊`
+and an index `j < dim 𝔤_{-α}`, whose vector of index `(α, j)` lies in the root space `𝔤_{-α}`. -/
+theorem exists_basis_negativeSubalgebra_mem_rootSpace :
+    ∃ B : Module.Basis (Σ α : {α : Module.Dual K H // α ∈ R.posRootCone ∧ α ≠ 0},
+        Fin (Module.finrank K (rootSpace R (-(α : Module.Dual K H))))) K
+        (negativeSubalgebra R),
+      ∀ i, (B i : PresentedLieAlgebra R) ∈ rootSpace R (-(i.1 : Module.Dual K H)) := by
+  let S := {α : Module.Dual K H // α ∈ R.posRootCone ∧ α ≠ 0}
+  have _ (α : S) : FiniteDimensional K (rootSpace R (-(α : Module.Dual K H))) :=
+    finiteDimensional_rootSpace_of_ne_zero R (neg_ne_zero.mpr α.property.2)
+  let f (α : S) (j : Fin (Module.finrank K (rootSpace R (-(α : Module.Dual K H))))) :
+      PresentedLieAlgebra R := Module.finBasis K (rootSpace R (-(α : Module.Dual K H))) j
+  have hspanα (α : S) :
+      Submodule.span K (Set.range (f α)) = rootSpace R (-(α : Module.Dual K H)) := by
+    have h := Submodule.span_image (s := Set.range
+      (Module.finBasis K (rootSpace R (-(α : Module.Dual K H))))) (rootSpace R _).subtype
+    rw [← Set.range_comp, (Module.finBasis K _).span_eq, Submodule.map_top,
+      Submodule.range_subtype] at h
+    exact h
+  -- The root spaces of distinct weights are independent, so the root vectors are independent.
+  have hindep : iSupIndep fun α : S => rootSpace R (-(α : Module.Dual K H)) :=
+    (iSupIndep_rootSpace R).comp (neg_injective.comp Subtype.val_injective)
+  have hli : LinearIndependent K fun i : (Σ α : S,
+      Fin (Module.finrank K (rootSpace R (-(α : Module.Dual K H))))) => f i.1 i.2 :=
+    linearIndependent_iUnion_finite
+      (fun α => (Module.finBasis K _).linearIndependent.map' _ (Submodule.ker_subtype _))
+      fun α t _ hαt => by
+        simp only [hspanα]
+        exact hindep.disjoint_biSup hαt
+  -- They span `n⁻`, the sum of the root spaces of the negatives of nonzero elements of `Q₊`.
+  have hspan : Submodule.span K (Set.range fun i : (Σ α : S,
+      Fin (Module.finrank K (rootSpace R (-(α : Module.Dual K H))))) => f i.1 i.2) =
+      (negativeSubalgebra R).toSubmodule := by
+    rw [negativeSubalgebra_toSubmodule_eq_biSup_rootSpace]
+    refine le_antisymm (Submodule.span_le.mpr ?_) (iSup₂_le fun β hβ => ?_)
+    · rintro _ ⟨⟨α, j⟩, rfl⟩
+      have hα : -(α : Module.Dual K H) ∈
+          {α : Module.Dual K H | -α ∈ R.posRootCone ∧ α ≠ 0} :=
+        ⟨by simpa using α.property.1, neg_ne_zero.mpr α.property.2⟩
+      exact (le_iSup₂_of_le (f := fun β (_ : β ∈ {α : Module.Dual K H |
+        -α ∈ R.posRootCone ∧ α ≠ 0}) => rootSpace R β) _ hα le_rfl)
+        (Module.finBasis K _ j).property
+    · let α : S := ⟨-β, hβ.1, neg_ne_zero.mpr hβ.2⟩
+      have hle : Submodule.span K (Set.range (f α)) ≤ Submodule.span K (Set.range
+          fun i : (Σ α : S, Fin (Module.finrank K (rootSpace R (-(α : Module.Dual K H))))) =>
+            f i.1 i.2) :=
+        Submodule.span_mono (Set.range_subset_iff.mpr fun j => ⟨⟨α, j⟩, rfl⟩)
+      rwa [hspanα, neg_neg] at hle
+  refine ⟨(Module.Basis.span hli).map (LinearEquiv.ofEq _ _ hspan), fun i => ?_⟩
+  rw [Module.Basis.map_apply, LinearEquiv.coe_ofEq_apply, Module.Basis.span_apply]
+  exact (Module.finBasis K _ i.2).property
 
 /-! ### Simple multiplicities and center when `cartanElement` is injective -/
 
