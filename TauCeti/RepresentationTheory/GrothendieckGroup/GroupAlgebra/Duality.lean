@@ -10,6 +10,7 @@ public import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.Finran
 import TauCeti.RepresentationTheory.Dual
 import TauCeti.RepresentationTheory.FDRep.Dual
 import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.Universal
+import TauCeti.RepresentationTheory.Tensor.External
 
 /-!
 # Contragredient duality on the Grothendieck ring of a group algebra
@@ -97,7 +98,13 @@ private theorem groupAlgebraDualAddHom_mul
   simp only [AddMonoidHom.compr₂_apply, AddMonoidHom.compl₂_apply, AddMonoidHom.coe_comp,
     Function.comp_apply, AddMonoidHom.mul_apply, ← map_mul, ExactK0.of_mul_of,
     groupAlgebraDualAddHom_fdRepK0RingEquiv_of]
-  let e := (dualDistribReprEquiv V W).symm
+  -- The tensor-dual equivalence at the representation level is
+  -- `Representation.tprodDual`; the two `FDRep.tprodEquiv` factors rewrite the
+  -- `FDRep` tensor actions as internal tensor products (`FDRep.tensor_ρ`).
+  let e := ((FDRep.tprodEquiv V W).dual.trans
+    (_root_.Representation.tprodDual V.ρ W.ρ).symm).trans
+    (FDRep.tprodEquiv (FDRep.of (_root_.Representation.dual V.ρ))
+      (FDRep.of (_root_.Representation.dual W.ρ))).symm
   exact congrArg (fdRepK0RingEquiv k G) (ExactK0.of_congr.{u} e.toFDRepIso)
 
 variable (k G) in

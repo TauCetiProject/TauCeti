@@ -8,19 +8,19 @@ module
 public import TauCeti.RepresentationTheory.FDRep.Basic
 public import TauCeti.RepresentationTheory.Rep.Dual
 
+import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 import Mathlib.CategoryTheory.Abelian.ShortExact
 import TauCeti.LinearAlgebra.Exact
-import TauCeti.RepresentationTheory.Dual
 
 /-!
 # Duals of finite-dimensional representations
 
 For a field `k` and a group `G`, the contragredient (dual) representation `V ↦ V^*` on
 finite-dimensional representations is exact: over a field, transposing a short exact sequence
-of vector spaces gives a short exact sequence. It also distributes over tensor products,
-`(V ⊗ W)^* ≅ V^* ⊗ W^*`. This file records that representation-level duality API for objects
-of `FDRep k G`: the transpose morphism `TauCeti.fdRepDualMap`, exactness of dualisation on
-short complexes, and the tensor-distribution equivalence.
+of vector spaces gives a short exact sequence. This file records that representation-level
+duality API for objects of `FDRep k G`: the transpose morphism `TauCeti.fdRepDualMap` and
+exactness of dualisation on short complexes. (The tensor-distribution equivalence
+`(V ⊗ W)^* ≅ V^* ⊗ W^*` lives at the representation level, as `Representation.tprodDual`.)
 
 The declarations in this file are ported from PaperLib, file
 `PaperLib/RepresentationTheory/GrothendieckGroup/FrobeniusReciprocity.lean` of
@@ -34,12 +34,6 @@ released under the Apache 2.0 license.
 * `TauCeti.shortExact_fdRepDual`: dualising a short exact sequence of finite-dimensional
   representations gives a short exact sequence, in reverse order: the explicit complex
   `ShortComplex.mk (fdRepDualMap S.g) (fdRepDualMap S.f) _` is short exact.
-* `TauCeti.dualDistribReprEquiv`: the dual of a tensor product is the tensor product of the
-  duals.
-* `TauCeti.dualDistribReprEquiv_apply_tmul`: the tensor-distribution equivalence evaluates
-  on pure tensors by `(φ ⊗ₜ ψ) (v ⊗ₜ w) = φ v * ψ w`.
-* `TauCeti.dualDistribReprEquiv_toLinearEquiv`: the linear equivalence underlying the
-  tensor-distribution equivalence is `TensorProduct.dualDistribEquiv`.
 * `TauCeti.fdRepDualMap_id`, `TauCeti.fdRepDualMap_comp` and `TauCeti.fdRepDualMap_zero`:
   dualisation is functorial on morphisms of finite-dimensional representations.
 -/
@@ -167,58 +161,6 @@ theorem shortExact_fdRepDual {S : ShortComplex (FDRep k G)} (hS : S.ShortExact) 
     exact LinearMap.dualMap_injective_of_surjective hSF.moduleCat_surjective_g
   · rw [hFg]
     exact LinearMap.dualMap_surjective_of_injective hSF.moduleCat_injective_f
-
-omit [Finite G] in
-/-- The dual of a tensor product of finite-dimensional representations is the tensor product
-of the duals, as representations. -/
-noncomputable def dualDistribReprEquiv (V W : FDRep k G) :
-    _root_.Representation.Equiv
-      ((FDRep.of (_root_.Representation.dual V.ρ) ⊗
-        FDRep.of (_root_.Representation.dual W.ρ) : FDRep k G).ρ)
-      (_root_.Representation.dual (V ⊗ W : FDRep k G).ρ) :=
-  .mk (TensorProduct.dualDistribEquiv k V W) fun _ ↦ TensorProduct.ext' fun _ _ ↦
-    TensorProduct.ext' fun _ _ ↦ by
-      simp only [FDRep.of_ρ', Representation.dual_apply, FDRep.tensor_ρ,
-        Module.Dual.transpose_apply, LinearMap.comp_apply,
-        TensorProduct.toLinearMap_dualDistribEquiv]
-      rw [TensorProduct.map_tmul, TensorProduct.map_tmul]
-      -- The closing `rfl` unfolds the tensor action of `FDRep` on underlying carriers:
-      -- that action is not definitionally `TensorProduct.map` of the two dual actions,
-      -- so no `rw` or `simp` lemma states this identification and the goal can only be
-      -- closed by definitional unfolding.
-      rfl
-
-omit [Finite G] in
-/-- The linear equivalence underlying `TauCeti.dualDistribReprEquiv` is
-`TensorProduct.dualDistribEquiv`: the representation equivalence is built by
-`Representation.Equiv.mk` directly from that linear equivalence, so this identification
-is definitional. -/
-theorem dualDistribReprEquiv_toLinearEquiv (V W : FDRep k G) :
-    (dualDistribReprEquiv V W).toLinearEquiv = TensorProduct.dualDistribEquiv k V W := by
-  simp only [dualDistribReprEquiv, Representation.Equiv.toLinearEquiv_mk']
-
-omit [Finite G] in
-/-- The tensor-distribution equivalence `TauCeti.dualDistribReprEquiv` evaluates on pure
-tensors by `(φ ⊗ₜ ψ) (v ⊗ₜ w) = φ v * ψ w`. -/
-@[simp]
--- The coercions in the statement are spelled out with the carriers taken at the
--- tensor of the underlying module objects, the `simp` normal form for
--- `Action.tensorObj_V`: `simp` rewrites the plain application to this form.
-theorem dualDistribReprEquiv_apply_tmul (V W : FDRep k G)
-    (φ : Module.Dual k V) (ψ : Module.Dual k W) (v : V) (w : W) :
-    DFunLike.coe (F := Module.Dual k ↑(V.V ⊗ W.V)) (α := ↑(V.V ⊗ W.V))
-      (@DFunLike.coe
-        (_root_.Representation.Equiv
-          ((FDRep.of (_root_.Representation.dual V.ρ) ⊗
-            FDRep.of (_root_.Representation.dual W.ρ) : FDRep k G).ρ)
-          (_root_.Representation.dual (V ⊗ W : FDRep k G).ρ))
-        (↑((FDRep.of (_root_.Representation.dual V.ρ)).V ⊗
-          (FDRep.of (_root_.Representation.dual W.ρ)).V))
-        (fun _ => Module.Dual k ↑(V.V ⊗ W.V)) _
-        (dualDistribReprEquiv V W) (φ ⊗ₜ ψ))
-      ((v ⊗ₜ[k] w : ↑V.V ⊗[k] ↑W.V)) = φ v * ψ w := by
-  change (dualDistribReprEquiv V W).toLinearEquiv (φ ⊗ₜ ψ) (v ⊗ₜ w) = φ v * ψ w
-  rw [dualDistribReprEquiv_toLinearEquiv, TensorProduct.dualDistribEquiv_tmul_tmul, mul_comm]
 
 end Dual
 

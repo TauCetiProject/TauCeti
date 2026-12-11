@@ -50,6 +50,8 @@ representation of a finite group.
   `Representation.externalTensorDual`, `Representation.externalTensorProdLeft`,
   `Representation.externalTensorProdRight` and `Representation.externalTensorDirectSum`: the
   comparison equivalences.
+* `Representation.tprodDual`: the internal tensor product of the duals is the dual of the
+  internal tensor product.
 
 ## Main results
 
@@ -59,6 +61,8 @@ representation of a finite group.
 * `Representation.externalTensor_charTwist`: twisting the two factors by linear characters twists
   the external tensor product by their product.
 * `Representation.char_externalTensor`: the character is `χ_ρ(g) * χ_σ(h)`.
+* `Representation.tprodDual_tmul_apply_tmul`: the internal tensor-dual equivalence sends
+  `f ⊗ g` to the linear form `v ⊗ w ↦ f v * g w`.
 * `Representation.isIrreducible_externalTensor`: over an algebraically closed field, the external
   tensor product of a finite-dimensional irreducible representation and an irreducible
   representation is irreducible.
@@ -376,6 +380,27 @@ theorem toLinearEquiv_externalTensorDual :
 theorem externalTensorDual_tmul_apply_tmul (f : Module.Dual k V) (g : Module.Dual k W) (v : V)
     (w : W) : ρ.externalTensorDual σ (f ⊗ₜ g) (v ⊗ₜ w) = f v * g w := by
   simp [externalTensorDual, mul_comm]
+
+/-- **Duals of internal tensor products.** For finite projective modules, the internal tensor
+product of the duals is the dual of the internal tensor product, through
+`TensorProduct.dualDistribEquiv`, which sends `f ⊗ g` to the linear form
+`v ⊗ w ↦ f v * g w`. This is the internal-tensor analogue of
+`Representation.externalTensorDual`. -/
+noncomputable def tprodDual (ρ : Representation k G V) (σ : Representation k G W) :
+    Equiv (ρ.dual.tprod σ.dual) (ρ.tprod σ).dual :=
+  .mk (TensorProduct.dualDistribEquiv k V W) fun _ ↦ TensorProduct.ext' fun _ _ ↦
+    TensorProduct.ext' fun _ _ ↦ by simp [Module.Dual.transpose_apply]
+
+@[simp]
+theorem toLinearEquiv_tprodDual (ρ : Representation k G V) (σ : Representation k G W) :
+    (ρ.tprodDual σ).toLinearEquiv = TensorProduct.dualDistribEquiv k V W :=
+  (rfl)
+
+@[simp]
+theorem tprodDual_tmul_apply_tmul (ρ : Representation k G V) (σ : Representation k G W)
+    (f : Module.Dual k V) (g : Module.Dual k W) (v : V) (w : W) :
+    ρ.tprodDual σ (f ⊗ₜ g) (v ⊗ₜ w) = f v * g w := by
+  simp [tprodDual, mul_comm]
 
 end Group
 
