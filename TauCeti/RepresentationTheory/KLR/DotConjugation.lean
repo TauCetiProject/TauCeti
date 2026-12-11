@@ -120,6 +120,27 @@ theorem reflection_mul_y_swap {r : Fin (n - 1)} {i : Fin n → I}
         (((commute_y _ _).sub_left (commute_y _ _)).mul_left hd)).mul_left
           (commute_y_e _ i).symm).eq
 
+/-- An equal-colour crossing followed by the reflection changes sign. -/
+@[simp]
+theorem psi_mul_reflection {r : Fin (n - 1)} {i : Fin n → I}
+    (h : i ⟨r, by omega⟩ = i ⟨r + 1, by omega⟩) :
+    psi (P := P) r * reflection r i = -(psi r * e i) := by
+  rw [reflection_def]
+  simp only [mul_add, mul_sub, add_mul, sub_mul, mul_one, ← mul_assoc]
+  rw [psi_mul_y_mul_psi_mul_e_of_eq r h, psi_mul_y_succ_mul_psi_mul_e_of_eq r h]
+  abel
+
+/-- On equal colours the crossing times the dot difference is the identity plus reflection. -/
+theorem psi_mul_y_sub_mul_e {r : Fin (n - 1)} {i : Fin n → I}
+    (h : i ⟨r, by omega⟩ = i ⟨r + 1, by omega⟩) :
+    psi (P := P) r * (y ⟨r + 1, by omega⟩ - y ⟨r, by omega⟩) * e i =
+      e i + reflection r i := by
+  have h₁ := psi_mul_y (P := P) r i
+  have h₂ := y_mul_psi (P := P) r i
+  simp only [h, ↓reduceIte, add_mul, one_mul] at h₁ h₂
+  rw [reflection_def]
+  noncomm_ring [h₁, h₂]
+
 /-- On an equal-colour sequence, a polynomial in the right dot is the reflection conjugate of
 the same polynomial in the left dot. -/
 theorem aeval_y_succ_mul_e {r : Fin (n - 1)} {i : Fin n → I}
