@@ -9,6 +9,7 @@ import Mathlib.NumberTheory.ModularForms.LevelOne.DimensionFormula
 import TauCeti.NumberTheory.ModularForms.EisensteinSeries.Bernoulli
 import TauCeti.NumberTheory.ModularForms.EisensteinSeries.WeightOne.ConstantTerm
 import TauCeti.NumberTheory.ModularForms.EisensteinSeries.WeightTwo.Basic
+import TauCeti.NumberTheory.ModularForms.EisensteinSeries.WeightTwo.Normalized
 import TauCeti.NumberTheory.ModularForms.LevelOne.QExpansion
 
 /-!
@@ -22,8 +23,8 @@ import TauCeti.NumberTheory.ModularForms.LevelOne.QExpansion
 * For the odd quadratic character `χ = (-3 / ·)` modulo `3`, `B₁,χ = 1/3 - 2/3 = -1/3`. In both
   orderings `(1, χ)` and `(χ, 1)` the normalized weight-one series
   (`TauCeti.EisensteinSeries.normalizedCharE1MF`) has `a₀ = -B₁,χ / 2 = 1/6` and `a₁ = 1`. The
-  weight-two rule keeps the Bernoulli term only when the first character is trivial, so it would
-  give `0` in the second ordering.
+  normalized weight-two series (`TauCeti.EisensteinSeries.normalizedCharG2MF`) keeps the Bernoulli
+  term only when the first character is trivial, so in the second ordering it has `a₀ = 0`.
 * `E₂(z) - 2 E₂(2z)` (`TauCeti.EisensteinSeries.correctedE2 2`) begins `-1 - 24 q - 24 q² - ⋯`,
   and at `t = 1` the correction `E₂(z) - E₂(z)` is zero.
 -/
@@ -88,8 +89,8 @@ example : (qExpansion 1 E₄).coeff 0 = 1 ∧ (qExpansion 1 E₄).coeff 1 = 240 
 
 /-- For `χ = (-3 / ·)` modulo `3`, `B₁,χ = -1/3`, and the normalized weight-one series of both
 orderings `(1, χ)` and `(χ, 1)` have constant term `-B₁,χ / 2 = 1/6` and first coefficient `1`.
-In the ordering `(χ, 1)` the first character is not trivial, so the weight-two rule
-`a₀ = -B₂,φ / 4` if the first character is trivial, and `0` otherwise, would give `0`. -/
+In the ordering `(χ, 1)` the first character is not trivial, so the normalized weight-two series,
+with `a₀ = -B₂,φ / 4` if the first character is trivial and `0` otherwise, has `a₀ = 0`. -/
 example :
     (kroneckerChar ℂ (-3) (by decide) (by decide)).generalizedBernoulli 1 = -1 / 3 ∧
       (qExpansion 1 (normalizedCharE1MF (1 : DirichletCharacter ℂ 1)
@@ -100,8 +101,8 @@ example :
         (1 : DirichletCharacter ℂ 1) (N := 3) (by decide))).coeff 0 = 1 / 6 ∧
       (qExpansion 1 (normalizedCharE1MF (kroneckerChar ℂ (-3) (by decide) (by decide))
         (1 : DirichletCharacter ℂ 1) (N := 3) (by decide))).coeff 1 = 1 ∧
-      (if (-3 : ℤ).natAbs = 1 then
-        -(1 : DirichletCharacter ℂ 1).generalizedBernoulli 2 / 4 else 0) = 0 := by
+      (qExpansion 1 (normalizedCharG2MF (kroneckerChar ℂ (-3) (by decide) (by decide))
+        (1 : DirichletCharacter ℂ 1) (N := 3) (by decide))).coeff 0 = 0 := by
   have hB : (kroneckerChar ℂ (-3) (by decide) (by decide)).generalizedBernoulli 1 = -1 / 3 := by
     rw [DirichletCharacter.generalizedBernoulli_one_kroneckerChar_neg_three]
     norm_num
@@ -116,13 +117,19 @@ example :
   have hpar' : kroneckerChar ℂ (-3) (by decide) (by decide) (-1) *
       (1 : DirichletCharacter ℂ 1) (-1) = -1 := by
     rw [mul_comm, hpar]
+  have hne : kroneckerChar ℂ (-3) (by decide) (by decide) ≠ 1 := fun h ↦ by
+    rw [h, MulChar.one_apply isUnit_one.neg] at hodd
+    norm_num at hodd
   refine ⟨hB, ?_, qExpansion_normalizedCharE1MF_coeff_one _ _ _ hpar hprim, ?_,
     qExpansion_normalizedCharE1MF_coeff_one _ _ _ hpar'
-      DirichletCharacter.isPrimitive_one_level_one, by norm_num⟩
+      DirichletCharacter.isPrimitive_one_level_one, ?_⟩
   · rw [qExpansion_normalizedCharE1MF_coeff_zero _ _ _ hpar hprim, hB]
     norm_num
   · rw [qExpansion_normalizedCharE1MF_coeff_zero _ _ _ hpar'
       DirichletCharacter.isPrimitive_one_level_one, hB]
+    norm_num
+  · rw [qExpansion_normalizedCharG2MF_coeff_zero _ _ _ (Or.inl hne)
+      DirichletCharacter.isPrimitive_one_level_one]
     norm_num
 
 /-- `E₂(z) - 2 E₂(2z)` has first coefficients `(-1, -24, -24)`: the constant term is `1 - 2`, and

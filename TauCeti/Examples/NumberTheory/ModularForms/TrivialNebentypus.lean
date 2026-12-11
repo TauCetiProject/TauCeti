@@ -30,7 +30,8 @@ open scoped MatrixGroups
 namespace TauCeti.Examples.TrivialNebentypus
 
 /-- In odd weight the trivial character has `χ(-1) = 1 ≠ (-1)ᵏ`, so a form with trivial
-character is zero. The zero form lies in every character space. -/
+character is zero (`TauCeti.modFormCharSpace_one_eq_bot_of_odd`). The zero form lies in every
+character space. -/
 example (N : ℕ) {k : ℤ} (hk : Odd k) :
     (((1 : (ZMod N)ˣ →* ℂˣ) (-1) : ℂˣ) : ℂ) = 1 ∧ (1 : ℂ) ≠ (-1) ^ k ∧
       (∀ f ∈ modFormCharSpace (N := N) k 1, f = 0) ∧
@@ -39,9 +40,8 @@ example (N : ℕ) {k : ℤ} (hk : Odd k) :
   have hne : (1 : ℂ) ≠ (-1) ^ k := by
     rw [hk.neg_one_zpow]
     norm_num
-  refine ⟨by simp, hne, fun f hf ↦ ?_, fun χ ↦ Submodule.zero_mem _⟩
-  rw [modFormCharSpace_eq_bot_of_char_neg_one_ne (by simpa using hne)] at hf
-  exact (Submodule.mem_bot ℂ).mp hf
+  exact ⟨by simp, hne, fun f hf ↦ by simpa using (modFormCharSpace_one_eq_bot_of_odd hk).le hf,
+    fun χ ↦ Submodule.zero_mem _⟩
 
 /-- At level one and weight four, `M₄(1, 1)` is all of `M₄(SL(2, ℤ))`, of dimension `1`. Its cusp
 part is `0`, as `S₄(SL(2, ℤ)) = 0`, so its Eisenstein part has dimension `1`. -/
