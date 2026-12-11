@@ -47,21 +47,23 @@ term, whose integral is `√n η^(n - ν) ∫ ‖χ‖^ν → 0`.
 
 With an infinite second moment the density of `Zₙ` is at most `(2π)⁻¹ √n ∫ ‖χ‖ⁿ`. Near `0`,
 `‖χ(v)‖² ≤ 1 - M v²` for `M` as large as we like, which bounds the part of the integral over
-`|v| < δ` by `√(2π / (n M))`; the part over `|v| ≥ δ` is at most `η^(n - ν) ∫ ‖χ‖^ν`.
+`|v| ≤ δ` by `√(2π / (n M)) + 2 δ ηⁿ`; the rest is at most `η^(n - ν) ∫ ‖χ‖^ν`.
 
 ## Main results
 
 * `TauCeti.Probability.localLimit_density`: Gnedenko's local limit theorem for densities.
+* `TauCeti.Probability.charFun_map_inv_sqrt_mul_sum_sub`: the characteristic function of
+  `(Sₙ - n m) / √n` is `χ(t / √n)ⁿ`.
 * `TauCeti.Probability.localLimit_density_eq_withDensity`: for `n ≥ ν` the law of
   `(Sₙ - n m) / √n` is `volume.withDensity` of its inversion density, for every centre `m`.
-* `TauCeti.Probability.localLimit_density_of_memLp` and
-  `TauCeti.Probability.localLimit_density_of_not_memLp`: the cases of a finite and of an infinite
-  second moment.
+* `TauCeti.Probability.localLimit_density_of_not_memLp`: with an infinite second moment, the
+  densities of `(Sₙ - n m) / √n` tend to `0` uniformly, for every centre `m`.
 
 ## References
 
 * Sergey G. Bobkov and Arnaud Marsiglietti, *Asymptotic behavior of Rényi entropy in the central
-  limit theorem* (extended version), arXiv:1802.10212v1 (2018): §2, display (2.1), p. 4.
+  limit theorem* (extended version), arXiv:1802.10212v1 (2018): §2, display (2.1), p. 4, for the
+  statement with a finite second moment, mean `0` and variance `1`.
 * B. V. Gnedenko and A. N. Kolmogorov, *Limit Distributions for Sums of Independent Random
   Variables* (1954).
 -/
@@ -365,7 +367,7 @@ independent, identically distributed, real and square integrable, with mean `m` 
 `σ²`, and let `|φ|^ν` be integrable for the characteristic function `φ` of `X 0`. Then the
 inversion densities of the laws of `(X 0 + ⋯ + X (n - 1) - n m) / √n` converge to the normal
 density with mean `0` and variance `σ²` uniformly on `ℝ`. -/
-theorem localLimit_density_of_memLp (X : ℕ → Ω → ℝ)
+private theorem localLimit_density_of_memLp (X : ℕ → Ω → ℝ)
     (hindep : iIndepFun X P) (hident : ∀ i, IdentDistrib (X i) (X 0) P P) {ν : ℕ}
     (hν : Integrable fun t ↦ ‖charFun (P.map (X 0)) t‖ ^ ν) (hX : MemLp (X 0) 2 P) :
     ∀ ε > 0, ∀ᶠ n : ℕ in atTop, ∀ x : ℝ,
