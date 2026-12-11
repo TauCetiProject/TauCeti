@@ -24,6 +24,8 @@ mean. On the empty index type `H` is the empty matrix.
 ## Main results
 
 * `Matrix.centeringMatrix_apply`: the entries `δᵢⱼ - n⁻¹`.
+* `Matrix.centeringMatrix_mulVec_apply`, `Matrix.vecMul_centeringMatrix_apply`: multiplying a
+  column or row vector by the centering matrix subtracts its mean from each entry.
 * `Matrix.centeringMatrix_mul_mul_apply`: the entries
   `(H M H)ᵢⱼ = Mᵢⱼ - n⁻¹ ∑ₖ Mₖⱼ - n⁻¹ ∑ₖ Mᵢₖ + n⁻² ∑ₖ ∑ₗ Mₖₗ` of a doubly centred matrix.
 
@@ -60,6 +62,17 @@ theorem centeringMatrix_apply (i j : ι) :
 theorem transpose_centeringMatrix : (centeringMatrix ι)ᵀ = centeringMatrix ι := by
   ext i j
   simp [centeringMatrix_apply, eq_comm]
+
+/-- Multiplying a column vector by the centering matrix subtracts its mean from each entry. -/
+theorem centeringMatrix_mulVec_apply (v : ι → ℝ) (i : ι) :
+    (centeringMatrix ι *ᵥ v) i = v i - (Fintype.card ι : ℝ)⁻¹ * ∑ k, v k := by
+  rw [centeringMatrix_def, sub_mulVec, one_mulVec, smul_mulVec]
+  simp [mulVec, dotProduct]
+
+/-- Multiplying a row vector by the centering matrix subtracts its mean from each entry. -/
+theorem vecMul_centeringMatrix_apply (v : ι → ℝ) (i : ι) :
+    (v ᵥ* centeringMatrix ι) i = v i - (Fintype.card ι : ℝ)⁻¹ * ∑ k, v k := by
+  rw [← transpose_centeringMatrix, vecMul_transpose, centeringMatrix_mulVec_apply]
 
 /-- The centering matrix annihilates constant column vectors. -/
 @[simp]

@@ -133,13 +133,17 @@ theorem exists_euclidean_realization_iff (Δ : Matrix ι ι ℝ) (hsymm : Δ.IsS
     (hdiag : ∀ i, Δ i i = 0) (hnn : ∀ i j, 0 ≤ Δ i j) (p : ℕ) :
     (∃ x : ι → EuclideanSpace ℝ (Fin p), ∀ i j, Δ i j = dist (x i) (x j)) ↔
       (doubleCenteredGram Δ).PosSemidef ∧ (doubleCenteredGram Δ).rank ≤ p := by
-  rw [← Fintype.card_fin p, posSemidef_and_rank_le_iff_eq_gram, Fintype.card_fin]
+  have hG := posSemidef_and_rank_le_iff_eq_gram (m := Fin p) (B := doubleCenteredGram Δ)
+  rw [Fintype.card_fin] at hG
+  rw [hG]
   constructor
   · rintro ⟨x, hx⟩
     refine ⟨fun i ↦ x i - (Fintype.card ι : ℝ)⁻¹ • ∑ j, x j, ?_⟩
     rw [← doubleCenteredGram_dist]
     congr 1
-    exact ext fun i j ↦ hx i j
+    ext i j
+    rw [of_apply]
+    exact hx i j
   · rintro ⟨v, hv⟩
     refine ⟨v, fun i j ↦ ?_⟩
     have h := doubleCenteredGram_apply_add_apply_sub hsymm hdiag i j
