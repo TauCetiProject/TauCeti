@@ -76,9 +76,8 @@ theorem factor_smul {I J : Ideal R} [I.IsTwoSided] [J.IsTwoSided] (h : I ≤ J) 
     factor (smul_mono_left h) (c • x) =
       Ideal.Quotient.factor h c • factor (smul_mono_left h) x := by
   obtain ⟨r, rfl⟩ := Ideal.Quotient.mk_surjective c
-  induction x using Quotient.induction_on with
-  | H m =>
-    rw [Module.Quotient.mk_smul_mk, Ideal.Quotient.factor_mk, ← mkQ_apply, ← mkQ_apply, factor_mk,
-      factor_mk, mkQ_apply, mkQ_apply, Module.Quotient.mk_smul_mk]
+  obtain ⟨m, rfl⟩ := Quotient.mk_surjective _ x
+  simp only [Module.Quotient.mk_smul_mk, Ideal.Quotient.factor_mk, mapQ_apply, LinearMap.id_coe,
+    id_eq]
 
 end Submodule
