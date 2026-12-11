@@ -228,8 +228,7 @@ theorem PosSemidef.maxAbsRowSum_le_sqrt_card_mul_re_trace {𝕜 : Type*} [RCLike
     exact hA.normSq_le i j
   -- Cauchy–Schwarz for the sum, `∑ j, √(A j j) ≤ √n √(tr A)`.
   have hsum : ∑ j, √(d j) ≤ √(Fintype.card n) * √(RCLike.re A.trace) := by
-    simpa [htr] using Real.sum_sqrt_mul_sqrt_le univ (f := fun _ ↦ (1 : ℝ)) (g := d)
-      (fun _ ↦ zero_le_one) hd
+    simpa [htr] using sum_sqrt_le_sqrt_card_mul_sqrt_sum univ fun j _ ↦ hd j
   refine coe_maxAbsRowSum_le (by positivity) fun i ↦ ?_
   calc ∑ j, ‖A i j‖ ≤ ∑ j, √(d i) * √(d j) := sum_le_sum fun j _ ↦ hentry i j
     _ = √(d i) * ∑ j, √(d j) := (mul_sum _ _ _).symm
@@ -255,11 +254,9 @@ theorem maxAbsRowSum_vecMulVec_le (u : m → ℝ) (v : n → ℝ) :
       (single_le_sum (f := fun j ↦ u j * u j) (fun j _ ↦ mul_self_nonneg (u j)) (mem_univ i))
   -- Cauchy–Schwarz: the `ℓ¹` norm of `v` is at most `√k` times its Euclidean length.
   have hv : ∑ j, |v j| ≤ √(Fintype.card n) * √(v ⬝ᵥ v) := by
-    have h := Real.sum_sqrt_mul_sqrt_le univ (f := fun _ ↦ (1 : ℝ)) (g := fun j ↦ v j * v j)
-      (fun _ ↦ zero_le_one) (fun j ↦ mul_self_nonneg (v j))
     rw [dotProduct]
-    simpa only [Real.sqrt_one, one_mul, Real.sqrt_mul_self_eq_abs, sum_const, card_univ,
-      nsmul_eq_mul, mul_one] using h
+    simpa only [Real.sqrt_mul_self_eq_abs, card_univ] using
+      sum_sqrt_le_sqrt_card_mul_sqrt_sum univ fun j _ ↦ mul_self_nonneg (v j)
   rw [maxAbsRowSum_vecMulVec, NNReal.coe_mul, coe_nnNorm, NNReal.coe_sum]
   simp only [coe_nnNorm, Real.norm_eq_abs]
   calc ‖u‖ * ∑ j, |v j| ≤ √(u ⬝ᵥ u) * (√(Fintype.card n) * √(v ⬝ᵥ v)) := by gcongr

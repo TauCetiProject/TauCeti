@@ -21,6 +21,8 @@ that usually comes after Cauchy--Schwarz in bilinear-sum arguments.
   most one.
 * `Finset.sum_mul_sqrt_mul_sqrt_le`: the weighted form `∑ w √f √g ≤ √(∑ w f) √(∑ w g)` of the
   Cauchy--Schwarz inequality for nonnegative weights and functions.
+* `Finset.sum_sqrt_le_sqrt_card_mul_sqrt_sum`: the unweighted special case
+  `∑ √g ≤ √#s √(∑ g)`.
 * `Finset.sum_sum_abs_le_sqrt` and `Finset.sum_abs_le_sqrt`: uniform product and single-set
   Cauchy--Schwarz bounds from a mean-square bound.
 * `Finset.sum_sum_mul_mul_le_of_symm`: a quadratic form with a nonnegative symmetric kernel is
@@ -55,6 +57,14 @@ theorem sum_mul_sqrt_mul_sqrt_le {ι : Type*} (s : Finset ι) {w f g : ι → �
     fun i hi ↦ le_of_eq ?_)
   rw [mul_pow, mul_pow, Real.sq_sqrt (hf i hi), Real.sq_sqrt (hg i hi)]
   ring
+
+/-- **Cauchy--Schwarz for square roots.** For `g ≥ 0` on `s`,
+`∑ i ∈ s, √(g i) ≤ √#s √(∑ i ∈ s, g i)`. -/
+theorem sum_sqrt_le_sqrt_card_mul_sqrt_sum {ι : Type*} (s : Finset ι) {g : ι → ℝ}
+    (hg : ∀ i ∈ s, 0 ≤ g i) :
+    ∑ i ∈ s, √(g i) ≤ √(#s) * √(∑ i ∈ s, g i) := by
+  simpa using s.sum_mul_sqrt_mul_sqrt_le (w := 1) (f := 1) (fun _ _ ↦ zero_le_one)
+    (fun _ _ ↦ zero_le_one) hg
 
 /-- **Uniform product Cauchy--Schwarz.** If the average over `s` of `∑ a ∈ t, f i a ^ 2` is at most
 `ε`, then `∑ i ∈ s, ∑ a ∈ t, |f i a| ≤ √(#t * ε) * #s`. -/
