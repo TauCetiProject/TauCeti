@@ -9,17 +9,18 @@ public import TauCeti.NumberTheory.DirichletCharacter.Galois.OrbitLabel
 public import TauCeti.NumberTheory.ModularForms.Newforms.Conjugate
 
 /-!
-# The prefix `N.k.a` of the LMFDB label of a newform
+# The prefix `N.k.a` of the label of a newform
 
-The LMFDB labels a newform `f` of level `N`, weight `k` and nebentypus `χ` by `N.k.a.x`. The
-prefix `N.k.a` names the newspace `S_k^new(N, [χ])` spanned by the newforms of level `N` and
-weight `k` whose nebentypus lies in the Galois orbit `[χ]`: the component `a` is the label of the
-Galois orbit of `χ` among the Galois orbits of Dirichlet characters modulo `N`
-(`DirichletCharacter.galoisOrbitIndex`). The last component `x` labels the Galois orbit of `f`
-inside this newspace.
+A newform `f` of level `N`, weight `k` and nebentypus `χ` is labelled `N.k.a.x`, in the form of the
+LMFDB's labels. The prefix `N.k.a` names the newspace `S_k^new(N, [χ])` spanned by the newforms of
+level `N` and weight `k` whose nebentypus lies in the Galois orbit `[χ]`: the component `a` is the
+label of the Galois orbit of `χ` among the Galois orbits of Dirichlet characters modulo `N`
+(`DirichletCharacter.galoisOrbitIndex`), which lists the trivial orbit first and the others by
+their trace vectors. It agrees with the LMFDB's letter exactly when the two orders of the orbits
+modulo `N` agree. The last component `x` labels the Galois orbit of `f` inside this newspace.
 
 We record the prefix as a `TauCeti.NewformLabelPrefix`, with the character component as its
-index `0, 1, 2, …`, which the LMFDB writes in base `26` with the digits `a, …, z`. Two newforms
+index `0, 1, 2, …`, written in base `26` with the digits `a, …, z`. Two newforms
 of the same level have the same prefix exactly when they have the same weight and Galois
 conjugate nebentypus (`HeckeRing.GL2.Newform.labelPrefix_eq_labelPrefix_iff`). In particular the
 conjugate newform `f_ρ`, of nebentypus `χ⁻¹`, has the same prefix as `f`, and the prefix of a
@@ -51,8 +52,8 @@ public section
 
 namespace TauCeti
 
-/-- The prefix `N.k.a` of the LMFDB label `N.k.a.x` of a classical newform: a level `N`, a weight
-`k`, and the index `a` of a Galois orbit of Dirichlet characters modulo `N` in the LMFDB order
+/-- The prefix `N.k.a` of the label `N.k.a.x` of a classical newform: a level `N`, a weight `k`,
+and the index `a` of a Galois orbit of Dirichlet characters modulo `N`, the trivial orbit first
 (`DirichletCharacter.galoisOrbitIndex`). It names a newspace `S_k^new(N, [χ])`. -/
 @[ext]
 structure NewformLabelPrefix where
@@ -61,7 +62,7 @@ structure NewformLabelPrefix where
   /-- The weight `k`. -/
   weight : ℤ
   /-- The index of the Galois orbit of the nebentypus among the Galois orbits of Dirichlet
-  characters modulo the level, written by the LMFDB in base `26` with the digits `a, …, z`. -/
+  characters modulo the level, written in base `26` with the digits `a, …, z`. -/
   charOrbit : ℕ
 
 end TauCeti
@@ -72,7 +73,7 @@ open TauCeti
 
 variable {N : ℕ} [NeZero N] {k l : ℤ}
 
-/-- **The prefix `N.k.a` of the LMFDB label** of a newform `f` of level `N`, weight `k` and
+/-- **The prefix `N.k.a` of the label** of a newform `f` of level `N`, weight `k` and
 nebentypus `χ`: the level, the weight, and the index of the Galois orbit of `χ` among the Galois
 orbits of Dirichlet characters modulo `N`. -/
 noncomputable def labelPrefix (f : Newform N k) : NewformLabelPrefix where
