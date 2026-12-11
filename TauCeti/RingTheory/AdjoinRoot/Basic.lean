@@ -306,7 +306,7 @@ theorem natCard_algHom_eq_card_filter [IsDomain R] [DecidableEq R] {p : R[X]}
       (q := fun x ↦ P (h.eval x.val)) fun φ ↦ ?_).trans <|
     (Equiv.subtypeSubtypeEquivSubtypeInter (fun x : R ↦ aeval x p = 0)
       fun x ↦ P (h.eval x)).trans <| Equiv.subtypeEquivRight fun x ↦ ?_
-  · change P (φ (mk p h)) ↔ P (h.eval (φ (root p)))
+  · rw [coe_algHomEquiv_apply]
     simp [algHom_mk]
   · simp [mem_roots hp]
 
