@@ -304,6 +304,10 @@ theorem chainLength_le_cutoff (D : AdmissibleData P vacuumBound x) : (2 : ℕ) ^
   apply le_of_pow_le_pow_left₀ (n := 2) two_ne_zero (Nat.zero_le x)
   exact D.chainLength_sq_mem.2.trans (by nlinarith only [Nat.mul_le_mul_right x hx₄])
 
+/-- The dyadic chain length is at most the target rank. -/
+theorem chainLength_le_rank (D : AdmissibleData P vacuumBound x) : (2 : ℕ) ^ D.e ≤ 3 ^ D.e' :=
+  D.chainLength_le_cutoff.trans ((Nat.le_self_pow (by decide) x).trans D.rank_mem.1)
+
 /-- The order `d * q₁` of the containing rational cyclotomic field is at most `x ^ 12`. -/
 theorem d_mul_q₁_le_pow_twelve (D : AdmissibleData P vacuumBound x) :
     (P.d : ℝ) * P.q₁ (22 * D.e) ≤ (x : ℝ) ^ 12 := by

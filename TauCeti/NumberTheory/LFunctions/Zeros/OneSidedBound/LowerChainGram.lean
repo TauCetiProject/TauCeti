@@ -85,12 +85,7 @@ theorem card_lowerChainGram_index (j : ℕ) :
       r + j * t := by
   rw [Fintype.card_sum, Fintype.card_fin, Fintype.card_fin]
   by_cases hj : j < m
-  · have hs : 2 * Real.sqrt x ≤ (x : ℝ) + 1 := by
-      nlinarith [sq_nonneg (Real.sqrt x - 1), Real.sq_sqrt (Nat.cast_nonneg x)]
-    have hmx : m ≤ x + 1 := by
-      exact_mod_cast D.length_mem.2.trans hs
-    have hxr : x ≤ r := (Nat.le_self_pow (by decide : 5 ≠ 0) x).trans D.rank_mem.1
-    have hm : m ≤ r + 1 := hmx.trans (Nat.add_le_add_right hxr 1)
+  · have hm := D.chainLength_le_rank
     rw [D.lowerChainDefiniteRank_of_lt hj, lowerChainStringLength_def, Nat.mul_succ]
     omega
   · rw [D.lowerChainDefiniteRank_of_le (Nat.le_of_not_gt hj),

@@ -28,12 +28,12 @@ pairs, and of `-N` over its middle line if present. -/
 theorem det_gradedGram {X R : Type*} [Fintype X] [DecidableEq X] [CommRing R]
     (s : ℕ) (N : R) : (gradedGram X s N).det = (-1) ^ ((s + 1) / 2) * N ^ (s % 2) := by
   let d (a : Fin s) : R := if a.rev = a then -N else 1
-  have hblock : (gradedGram X s N).toBlocks₂₂ = (diagonal d).submatrix id Fin.revPerm := by
+  have hblock : gradedStringGram s N = (diagonal d).submatrix id Fin.revPerm := by
     ext i j
     by_cases h : i.rev = j
     · subst j
-      simp [toBlocks₂₂, d, eq_comm]
-    · simp [toBlocks₂₂, h, Fin.rev_ne_iff.mp h]
+      simp [d, eq_comm]
+    · simp [h, Fin.rev_ne_iff.mp h]
   have hsign : (↑(↑(Equiv.Perm.sign (Fin.revPerm (n := s))) : ℤ) : R) = (-1) ^ (s / 2) := by
     simp [Fin.sign_revPerm, Nat.neg_one_pow_choose_two, Units.val_pow_eq_pow_val, Units.val_neg]
   calc
@@ -47,15 +47,13 @@ theorem det_gradedGram {X R : Type*} [Fintype X] [DecidableEq X] [CommRing R]
           have hv := congrArg Fin.val ha
           simp only [Fin.val_rev] at hv
           omega
-        have hhalf := Nat.succ_div_of_mod_ne_zero (by
-          rw [Nat.succ_mod_two_eq_one_iff.mpr hs]
-          exact Nat.one_ne_zero)
+        have hhalf : (s + 1) / 2 = s / 2 := by omega
         simp [d, h, hs, hhalf]
       · let c : Fin s := ⟨s / 2, by omega⟩
         have h (a : Fin s) : a.rev = a ↔ a = c := by
           simp only [Fin.ext_iff, Fin.val_rev, c]
           omega
-        have hhalf := Nat.succ_div_of_mod_eq_zero (Nat.succ_mod_two_eq_zero_iff.mpr hs)
+        have hhalf : (s + 1) / 2 = s / 2 + 1 := by omega
         simp [d, h, hs, hhalf, pow_succ]
 
 /-- A graded Gram matrix is unimodular exactly when it has no middle line or that line has

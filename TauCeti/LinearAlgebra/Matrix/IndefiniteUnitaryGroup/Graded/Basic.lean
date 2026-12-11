@@ -385,7 +385,7 @@ theorem toBlocks₂₂_gradedGram [Zero R] [One R] [Neg R] (N : R) :
 /-- With an empty string the graded Gram matrix is the identity. -/
 @[simp] theorem gradedGram_zero [Zero R] [One R] [Neg R] (N : R) :
     gradedGram X 0 N = 1 := by
-  have h : (gradedGram X 0 N).toBlocks₂₂ = 1 := Matrix.ext fun i _ ↦ Fin.elim0 i
+  have h : gradedStringGram 0 N = 1 := Subsingleton.elim _ _
   rw [gradedGram_eq_fromBlocks, h, fromBlocks_one]
 
 /-- The graded Gram matrix acts as the identity on the rows indexed by `X`. -/
