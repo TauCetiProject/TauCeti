@@ -32,7 +32,7 @@ Wavelet Models*, §8.2).
 ## Main results
 
 * `TauCeti.eq_softThreshold_iff`: for `λ ≥ 0`, `b = η_λ(z)` iff `z - b` is a subgradient of
-  `λ |·|` at `b`, so `η_λ(z)` minimizes `b ↦ b² / 2 - z b + λ |b|`.
+  `λ |·|` at `b`.
 * `TauCeti.softThresholdRisk_zero_le`: `r(λ, 0) ≤ e^{-λ²/2}` for `λ ≥ 0` (Johnstone, (8.7)).
 * `TauCeti.softThresholdRisk_le_one_add_sq`: `r(λ, θ) ≤ 1 + λ²` for `λ ≥ 0`.
 * `TauCeti.hasDerivAt_softThresholdRisk_sub_sq`: for `λ ≥ 0`,
@@ -185,8 +185,8 @@ theorem monotone_sub_softThreshold {lam : ℝ} (hlam : 0 ≤ lam) :
   exact max_le_max le_rfl (min_le_min le_rfl hy)
 
 /-- For `λ ≥ 0`, `b = η_λ(z)` iff `z - b` is a subgradient of `λ |·|` at `b`: `z - b = λ sign b`
-when `b ≠ 0`, and `|z - b| ≤ λ` when `b = 0`. Equivalently, `η_λ(z)` is the unique minimizer of
-the strictly convex function `b ↦ b² / 2 - z b + λ |b|`. -/
+when `b ≠ 0`, and `|z - b| ≤ λ` when `b = 0`. This is the subgradient (first-order optimality)
+condition of the strictly convex problem `b ↦ b² / 2 - z b + λ |b|`. -/
 theorem eq_softThreshold_iff {lam z b : ℝ} (hlam : 0 ≤ lam) :
     b = softThreshold lam z ↔
       (b ≠ 0 → z - b = lam * Real.sign b) ∧ (b = 0 → |z - b| ≤ lam) := by

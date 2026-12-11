@@ -33,7 +33,7 @@ coordinatewise: for an orthogonal design `(Xᵀ(y - Xβ̂))ⱼ / n = zⱼ - β̂
 
 ## References
 
-* C. Giraud, *Introduction to High-Dimensional Statistics*, Chapman and Hall/CRC, 2015, §5.2.2
+* C. Giraud, *Introduction to High-Dimensional Statistics*, 2nd ed., CRC Press, 2022, §5.2.2
   and (5.7), pp. 92–94 (for the criterion `‖Y - Xβ‖² + λ |β|₁` with `XᵀX = I`).
 -/
 
