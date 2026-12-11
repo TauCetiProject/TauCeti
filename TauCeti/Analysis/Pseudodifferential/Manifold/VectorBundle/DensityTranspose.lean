@@ -477,43 +477,10 @@ theorem extendBundleDistributionCLM_sectionPseudodifferentialCLM_sub {m' m'' : �
     (sectionPseudodifferentialCLM (P - P') hPP').extendBundleDistributionCLM =
       (sectionPseudodifferentialCLM P hP).extendBundleDistributionCLM -
         (sectionPseudodifferentialCLM P' hP').extendBundleDistributionCLM := by
-  have hsub : sectionPseudodifferentialCLM (P - P') hPP' =
-      sectionPseudodifferentialCLM P hP - sectionPseudodifferentialCLM P' hP' := by
-    ext
-    simp
-  have h : (sectionPseudodifferentialCLM (P - P') hPP').densityTranspose =
-      (sectionPseudodifferentialCLM P hP).densityTranspose -
-        (sectionPseudodifferentialCLM P' hP').densityTranspose := by
-    refine ((eq_densityTranspose_sectionPseudodifferentialCLM_iff hPP').2 fun φ t ↦ ?_).symm
-    have hl : (fun x ↦ ((sectionPseudodifferentialCLM P hP).densityTranspose -
-        (sectionPseudodifferentialCLM P' hP').densityTranspose) φ x (t x) :
-          RoughDensity 𝓘(ℝ, CoordinateSpace n) M (Module.finrank ℝ (CoordinateSpace n))) =
-        (fun x ↦ (sectionPseudodifferentialCLM P hP).densityTranspose φ x (t x)) -
-          fun x ↦ (sectionPseudodifferentialCLM P' hP').densityTranspose φ x (t x) := by
-      funext x
-      rw [_root_.sub_apply, BundleTest.sub_apply, _root_.sub_apply]
-      rfl
-    have hr : (fun x ↦ φ x (sectionPseudodifferentialCLM (P - P') hPP' t x) :
-          RoughDensity 𝓘(ℝ, CoordinateSpace n) M (Module.finrank ℝ (CoordinateSpace n))) =
-        (fun x ↦ φ x (sectionPseudodifferentialCLM P hP t x)) -
-          fun x ↦ φ x (sectionPseudodifferentialCLM P' hP' t x) := by
-      rw [hsub]
-      funext x
-      rw [_root_.sub_apply, BundleTest.sub_apply, map_sub]
-      rfl
-    -- The pairings of dual-density tests with bundle tests are integrable, so the defining
-    -- identity of the density transpose is additive.
-    have ht := t.contMDiff.continuous.locallyIntegrableSection 𝓘(ℝ, CoordinateSpace n)
-    have hPt := (sectionPseudodifferentialCLM P hP t).contMDiff.continuous
-      |>.locallyIntegrableSection 𝓘(ℝ, CoordinateSpace n)
-    have hP't := (sectionPseudodifferentialCLM P' hP' t).contMDiff.continuous
-      |>.locallyIntegrableSection 𝓘(ℝ, CoordinateSpace n)
-    rw [hl, hr, integralDensity_sub (ht.integrableDensity _) (ht.integrableDensity _),
-      integralDensity_sub (hPt.integrableDensity φ) (hP't.integrableDensity φ),
-      integralDensity_densityTranspose_sectionPseudodifferentialCLM_apply,
-      integralDensity_densityTranspose_sectionPseudodifferentialCLM_apply]
-  ext T φ
-  simp [h]
+  rw [sectionPseudodifferentialCLM_sub hP hP' hPP']
+  exact ContinuousLinearMap.extendBundleDistributionCLM_sub
+    ⟨_, isDensityTranspose_densityTranspose_sectionPseudodifferentialCLM hP⟩
+    ⟨_, isDensityTranspose_densityTranspose_sectionPseudodifferentialCLM hP'⟩
 
 /-- **The kernel of the density transpose is the transposed kernel.** On a σ-compact manifold of
 positive dimension, the Schwartz kernel of the density transpose `Pᵗ` of a classical
