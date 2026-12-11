@@ -125,12 +125,12 @@ private theorem compatibilityDegreeOfColoring_eq_zero_of_componentOf_ne [Decidab
     b.exists_mem_closure_bipartiteAlmostPosReflection_apply_almostPosNegativeSimple c α
   rw [b.compatibilityDegreeOfColoring_eq_of_mem_closure c hg hα]
   have hi : P.componentOf (i : ι) = P.componentOf (α : ι) := by
-    have hcomp := b.componentOf_mem_closure_bipartiteAlmostPosReflection c hg
+    have hcomp := b.componentOf_apply_of_mem_closure_bipartiteAlmostPosReflection c hg
       (b.almostPosNegativeSimple i)
     rw [hα, coe_almostPosNegativeSimple, P.componentOf_reflectionPerm] at hcomp
     exact hcomp.symm
   have hginv : P.componentOf ((g⁻¹ β : b.almostPosRoots) : ι) = P.componentOf (β : ι) :=
-    b.componentOf_mem_closure_bipartiteAlmostPosReflection c (Subgroup.inv_mem _ hg) β
+    b.componentOf_apply_of_mem_closure_bipartiteAlmostPosReflection c (Subgroup.inv_mem _ hg) β
   rw [b.rootCoefficients_eq_zero_of_componentOf_ne (by rw [hginv, hi]; exact h.symm)]
   rfl
 

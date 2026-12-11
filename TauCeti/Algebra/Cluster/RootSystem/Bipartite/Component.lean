@@ -68,30 +68,24 @@ private lemma rootCoefficients_bipartiteAlmostPosReflection_component_mem
         (b.coloringComponent c C) hck',
       b.coe_almostPosComponentEquiv_symm, b.rootCoefficients_componentBase C α.val k']
     congr 1
-    let s : Finset b.support :=
-      (Finset.univ.erase k).filter fun j : b.support ↦ (j : ι) ∈ C.supp
-    have hsub : ∑ j ∈ Finset.univ.erase k,
-        b.cartanMatrix j k * max (b.rootCoefficients (α.val : ι) j) 0 =
-        ∑ j ∈ s, b.cartanMatrix j k * max (b.rootCoefficients (α.val : ι) j) 0 := by
-      refine (Finset.sum_subset (Finset.filter_subset _ _) fun j hju hj ↦ ?_).symm
-      have hjC : P.componentOf (α.val : ι) ≠ P.componentOf (j : ι) := fun heq ↦
-        hj (Finset.mem_filter.mpr ⟨hju, hβC ▸ heq.symm⟩)
-      rw [b.rootCoefficients_eq_zero_of_componentOf_ne hjC, max_self, mul_zero]
-    rw [hsub]
-    refine (Finset.sum_bij (s := Finset.univ.erase k')
-      (fun j _ ↦ ⟨j.val.val, (b.mem_support_componentBase C).mp j.property⟩)
-      (fun j hj ↦ Finset.mem_filter.mpr ⟨Finset.mem_erase.mpr
-        ⟨fun hjk ↦ (Finset.mem_erase.mp hj).1 (Subtype.ext (Subtype.ext (Subtype.mk.inj hjk))),
-          Finset.mem_univ _⟩, j.val.property⟩)
-      (fun j₁ _ j₂ _ h ↦ Subtype.ext (Subtype.ext (Subtype.mk.inj h)))
-      (fun j hj ↦ ⟨⟨⟨j.val, (Finset.mem_filter.mp hj).2⟩,
-        (b.mem_support_componentBase C).mpr j.property⟩,
-        Finset.mem_erase.mpr
-          ⟨fun hjk ↦ (Finset.mem_erase.mp (Finset.mem_filter.mp hj).1).1
-            (Subtype.ext (Subtype.mk.inj (Subtype.mk.inj hjk))), Finset.mem_univ _⟩, rfl⟩)
-      (fun j _ ↦ by
-        rw [← b.cartanMatrix_componentBase C j k',
-          b.rootCoefficients_componentBase C α.val j])).symm
+    let e : (b.componentBase C).support → b.support := fun j ↦ b.supportComponentBaseEquiv C j
+    have he : e.Injective := Subtype.val_injective.comp (b.supportComponentBaseEquiv C).injective
+    have hek : e k' = k := Subtype.ext (by simp [e, k'])
+    refine (Finset.sum_of_injOn e he.injOn (fun j hj ↦ ?_) (fun j hj hje ↦ ?_) fun j _ ↦ ?_).symm
+    · exact Finset.mem_erase.mpr ⟨hek ▸ he.ne (Finset.mem_erase.mp hj).1, Finset.mem_univ _⟩
+    · by_cases hjC : (j : ι) ∈ C.supp
+      · let jC : (b.componentBase C).support :=
+          ⟨⟨j, hjC⟩, (b.mem_support_componentBase C).mpr j.property⟩
+        have hejC : e jC = j := Subtype.ext (by simp [e, jC])
+        refine absurd ⟨jC, Finset.mem_coe.mpr (Finset.mem_erase.mpr ⟨fun h ↦ ?_,
+          Finset.mem_univ _⟩), hejC⟩ hje
+        exact (Finset.mem_erase.mp hj).1 (by rw [← hejC, h, hek])
+      · rw [b.rootCoefficients_eq_zero_of_componentOf_ne fun h ↦
+          hjC ((SimpleGraph.ConnectedComponent.mem_supp_iff C _).mpr (h.symm.trans hβC)),
+          max_self, mul_zero]
+    · simp only [e, coe_supportComponentBaseEquiv_apply, b.cartanMatrix_componentBase C j k',
+        b.rootCoefficients_componentBase C α.val j]
+      rfl
   · have hck' : b.coloringComponent c C k' ≠ x := by rwa [coloringComponent_apply]
     rw [b.rootCoefficients_bipartiteAlmostPosReflection_of_ne c hck,
       (b.componentBase C).rootCoefficients_bipartiteAlmostPosReflection_of_ne
@@ -210,7 +204,7 @@ private theorem exists_mem_closure_component_of_mem_closure
 
 /-- Every element of `⟨τ_true, τ_false⟩` preserves the irreducible component of an almost-positive
 root. -/
-theorem componentOf_mem_closure_bipartiteAlmostPosReflection
+theorem componentOf_apply_of_mem_closure_bipartiteAlmostPosReflection
     (c : (coxeterMatrixOfBase P b).graph.Coloring Bool) {g : Equiv.Perm b.almostPosRoots}
     (hg : g ∈ Subgroup.closure
       ({b.bipartiteAlmostPosReflection c true, b.bipartiteAlmostPosReflection c false} :
@@ -255,7 +249,7 @@ theorem rootCoefficients_apply_eq_of_mem_closure
   let C := P.componentOf (i : ι)
   obtain ⟨gC, hgC, hmap⟩ := b.exists_mem_closure_component_of_mem_closure c hg C
   have hj_comp : P.componentOf (j : ι) = C := by
-    have hcomp := b.componentOf_mem_closure_bipartiteAlmostPosReflection c hg
+    have hcomp := b.componentOf_apply_of_mem_closure_bipartiteAlmostPosReflection c hg
       (b.almostPosNegativeSimple i)
     rw [hgj] at hcomp
     simpa only [coe_almostPosNegativeSimple, P.componentOf_reflectionPerm] using hcomp
@@ -290,7 +284,7 @@ theorem rootCoefficients_apply_eq_of_mem_closure
   · have hβ_ne : P.componentOf (β : ι) ≠ P.componentOf (i : ι) := fun h ↦
       hβ ((SimpleGraph.ConnectedComponent.mem_supp_iff C _).mpr h)
     have hgβ_ne : P.componentOf (g β : ι) ≠ P.componentOf (j : ι) := by
-      rw [b.componentOf_mem_closure_bipartiteAlmostPosReflection c hg β, hj_comp]
+      rw [b.componentOf_apply_of_mem_closure_bipartiteAlmostPosReflection c hg β, hj_comp]
       exact hβ_ne
     rw [b.rootCoefficients_eq_zero_of_componentOf_ne hgβ_ne,
       b.rootCoefficients_eq_zero_of_componentOf_ne hβ_ne]

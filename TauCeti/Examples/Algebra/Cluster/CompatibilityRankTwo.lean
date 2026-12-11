@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Cluster.RootSystem.Compatibility.ClusterComplex
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.Rational
+import TauCeti.Algebra.Cluster.RootSystem.AlmostPositive.Rational
 import TauCeti.LinearAlgebra.RootSystem.RankTwo
 
 /-!
@@ -21,14 +22,6 @@ the compatibility degree is not symmetric: `(-α₁ || s₁(α₀)) = 2` but `(s
 public section
 
 namespace TauCeti.DynkinType
-
-/-- The rational root system of a valid Dynkin type `t` has `t.rank + t.numRoots / 2`
-almost-positive roots. -/
-theorem natCard_almostPosRoots_rationalBase (t : DynkinType) (ht : t.Valid) :
-    Nat.card (t.rationalBase ht).almostPosRoots = t.rank + t.numRoots / 2 := by
-  rw [RootPairing.Base.natCard_almostPosRoots_eq_card_support_add_div_two, ← Fintype.card_coe,
-    Fintype.card_congr (t.simpleSupportEquiv ht).symm, Fintype.card_fin, Nat.card_eq_fintype_card,
-    Fintype.card_fin]
 
 /-- Type `A₂` has `5` almost-positive roots. -/
 theorem natCard_almostPosRoots_A_two (ht : (A 2).Valid := by decide) :
@@ -93,7 +86,8 @@ theorem compatibilityDegree_reflectionPerm_almostPosNegativeSimple_eq_one_B_two
     ((B 2).rationalBase ht).compatibilityDegree β
       (((B 2).rationalBase ht).almostPosNegativeSimple
         ((B 2).simpleSupportEquiv ht (1 : Fin 2))) = 1 := by
-  rw [RootPairing.Base.compatibilityDegree_of_coe_eq_reflectionPerm_almostPosNegativeSimple _ hβ,
+  rw [RootPairing.Base.compatibilityDegree_almostPosNegativeSimple_right_of_coe_eq_reflectionPerm
+      _ hβ,
     (B 2).cartanMatrix_rationalBase ht (1 : Fin 2) (0 : Fin 2), cartanMatrix_B_two_eq]
   simp
 

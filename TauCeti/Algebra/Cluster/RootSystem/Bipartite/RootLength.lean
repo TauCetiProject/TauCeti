@@ -18,8 +18,8 @@ root form `P.RootForm` on each root, so the root length is constant along every
 
 * `RootPairing.Base.rootForm_self_almostPosNegativeSimple`: `-α_i` has the length of `α_i`.
 * `RootPairing.Base.rootForm_self_bipartiteAlmostPosReflection`: `τ_x` preserves root lengths.
-* `RootPairing.Base.rootForm_self_mem_closure`: every element of `⟨τ_true, τ_false⟩` preserves
-  root lengths.
+* `RootPairing.Base.rootForm_self_apply_of_mem_closure_bipartiteAlmostPosReflection`: every
+  element of `⟨τ_true, τ_false⟩` preserves root lengths.
 -/
 
 public noncomputable section
@@ -58,7 +58,7 @@ theorem rootForm_self_bipartiteAlmostPosReflection
     · rw [b.bipartiteAlmostPosReflection_almostPosNegativeSimple_of_ne c hci]
 
 /-- Every element of `⟨τ_true, τ_false⟩` preserves the root length of an almost-positive root. -/
-theorem rootForm_self_mem_closure
+theorem rootForm_self_apply_of_mem_closure_bipartiteAlmostPosReflection
     (c : (TauCeti.coxeterMatrixOfBase P b).graph.Coloring Bool) {g : Equiv.Perm b.almostPosRoots}
     (hg : g ∈ Subgroup.closure
       ({b.bipartiteAlmostPosReflection c true, b.bipartiteAlmostPosReflection c false} :

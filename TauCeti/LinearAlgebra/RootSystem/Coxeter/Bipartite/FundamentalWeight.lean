@@ -66,18 +66,7 @@ theorem weylWalk_smul_fundamentalCoweightBasis_flip_sub
       b.weylWalk c x (m + 2) • P.root (j : ι) := by
   induction m with
   | zero =>
-    have h2 : b.weylWalk c (!x) 3 =
-        (weylCoxeterSystem P b).colorClassProd c (!x) *
-          (weylCoxeterSystem P b).colorClassProd c x := by
-      rw [b.weylWalk_succ_succ c (!x) 1, b.weylWalk_succ_succ c (!x) 0]
-      simp only [Nat.zero_add, altBool_succ, altBool_zero, Bool.not_not, weylWalk_one, mul_one]
-    have hw : b.weylWalk c x 2 = (weylCoxeterSystem P b).colorClassProd c (!x) := by
-      simpa only [Nat.zero_add, altBool_succ, altBool_zero, weylWalk_one, mul_one] using
-        b.weylWalk_succ_succ c x 0
-    rw [weylWalk_one, one_smul, h2, mul_smul,
-      b.colorClassProd_smul_fundamentalCoweightBasis_flip c x j, ite_eq_left hj, smul_sub,
-      b.colorClassProd_smul_fundamentalCoweightBasis_flip c (!x) j,
-      ite_eq_right (by simp [hj]), hw, sub_sub_cancel]
+    simp [mul_smul, colorClassProd_smul_fundamentalCoweightBasis_flip, hj, smul_sub]
   | succ m ih =>
     have halt : altBool x (m + 2) = altBool x m := by
       rw [altBool_succ, altBool_succ, Bool.not_not]
@@ -156,10 +145,7 @@ private lemma rootForm_weylWalk_smul_root_fundamentalCoweightBasis_flip_add_two 
       b.weylWalk_smul_fundamentalCoweightBasis_flip_of_ne c hci_ne_y (k + 1)]
     cases k with
     | zero =>
-      rw [Nat.zero_add, weylWalk_one, one_smul, b.weylWalk_succ_succ c y 0, Nat.zero_add,
-        altBool_succ, altBool_zero, weylWalk_one, mul_one, ← hci,
-        b.colorClassProd_smul_fundamentalCoweightBasis_flip c (c i) i, ite_eq_left rfl,
-        sub_sub_cancel, weylWalk_one, one_smul]
+      simp [ω, ← hci, colorClassProd_smul_fundamentalCoweightBasis_flip]
     | succ k =>
       have hy : y = !(c i) := by rw [hci, Bool.not_not]
       rw [b.weylWalk_smul_fundamentalCoweightBasis_flip_of_ne c hci_ne_y k, hy,

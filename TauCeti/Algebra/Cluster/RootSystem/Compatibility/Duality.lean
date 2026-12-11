@@ -26,14 +26,14 @@ zero, the compatibility degree `(α || β)` satisfies:
 * `RootPairing.Base.rootForm_mul_compatibilityDegree_eq` and
   `RootPairing.Base.rootFormIn_mul_compatibilityDegree_eq`: exact root-length duality.
 * `RootPairing.Base.compatibilityDegree_eq_zero_comm`: symmetry of vanishing of compatibility.
-* `RootPairing.Base.compatibilityDegree_symm_of_rootForm_eq`: symmetry of compatibility degrees
+* `RootPairing.Base.compatibilityDegree_comm_of_rootForm_eq`: symmetry of compatibility degrees
   for roots of equal norm.
 * `RootPairing.Base.compatibilityDegree_flip`: reversal of compatibility degree under the coroot
   flip.
 * `RootPairing.Base.compatibilityDegree_almostPosNegativeSimple_of_coe_eq_reflectionPerm` and
-  `RootPairing.Base.compatibilityDegree_of_coe_eq_reflectionPerm_almostPosNegativeSimple`: the two
-  degrees between `-α_j` and the reflection `s_j(α_i)` of a simple root, given by the Cartan entry
-  and its transpose.
+  `RootPairing.Base.compatibilityDegree_almostPosNegativeSimple_right_of_coe_eq_reflectionPerm`:
+  the two degrees between `-α_j` and the reflection `s_j(α_i)` of a simple root, given by the
+  Cartan entry and its transpose.
 
 ## Convention note
 
@@ -128,7 +128,8 @@ private lemma rootForm_mul_compatibilityDegree_of_chain [Fintype ι] [DecidableE
       (P.root (almostPosChain b c j m : ι)) =
       P.RootForm (P.root (j : ι)) (P.root (j : ι)) := by
     rw [almostPosChain_def,
-      b.rootForm_self_mem_closure c (b.almostPosWalk_mem_closure c (c j) m),
+      b.rootForm_self_apply_of_mem_closure_bipartiteAlmostPosReflection c
+        (b.almostPosWalk_mem_closure c (c j) m),
       rootForm_self_almostPosNegativeSimple]
   rw [rootForm_self_almostPosNegativeSimple, hnorm_j]
   exact h2
@@ -182,12 +183,13 @@ theorem rootForm_mul_compatibilityDegree_eq [Fintype ι] (α β : b.almostPosRoo
         (P.componentPairing C).RootForm
           ((P.componentPairing C).root (bC.almostPosNegativeSimple i).val)
           ((P.componentPairing C).root (bC.almostPosNegativeSimple i).val) := by
-      rw [← hαC, bC.rootForm_self_mem_closure cC hg]
+      rw [← hαC, bC.rootForm_self_apply_of_mem_closure_bipartiteAlmostPosReflection cC hg]
     have hnormβ : (P.componentPairing C).RootForm
         ((P.componentPairing C).root (g⁻¹ βC).val) ((P.componentPairing C).root (g⁻¹ βC).val) =
         (P.componentPairing C).RootForm
           ((P.componentPairing C).root βC.val) ((P.componentPairing C).root βC.val) :=
-      bC.rootForm_self_mem_closure cC (Subgroup.inv_mem _ hg) βC
+      bC.rootForm_self_apply_of_mem_closure_bipartiteAlmostPosReflection cC
+        (Subgroup.inv_mem _ hg) βC
     have hdeg1 : bC.compatibilityDegree (bC.almostPosNegativeSimple i) (g⁻¹ βC) =
         bC.compatibilityDegree αC βC := by
       rw [← hαC, ← bC.compatibilityDegree_eq_of_mem_closure cC hg]; simp
@@ -245,7 +247,7 @@ theorem compatibilityDegree_eq_zero_comm (α β : b.almostPosRoots) :
 equal. This applies, for instance, to two roots of the same simply-laced irreducible component;
 roots in different irreducible components have both degrees zero
 (`RootPairing.Base.compatibilityDegree_eq_zero_of_componentOf_ne`). -/
-theorem compatibilityDegree_symm_of_rootForm_eq [Fintype ι] {α β : b.almostPosRoots}
+theorem compatibilityDegree_comm_of_rootForm_eq [Fintype ι] {α β : b.almostPosRoots}
     (h : P.RootForm (P.root (α : ι)) (P.root (α : ι)) =
       P.RootForm (P.root (β : ι)) (P.root (β : ι))) :
     b.compatibilityDegree α β = b.compatibilityDegree β α := by
@@ -295,11 +297,11 @@ private lemma compatibilityDegree_flip_negSimple (i : b.flip.support)
         b.flip.rootCoefficients (β₀ : ι) (b.flipSupportEquiv.symm i₀) :=
       Int.cast_injective (α := K) (by rw [Int.cast_natCast]; exact hcancel)
     rw [← hint, Int.toNat_natCast]
-  · rw [hβ₀, compatibilityDegree_almostPosNegativeSimple_almostPosNegativeSimple,
-      coe_almostPosNegativeSimple, ← P.flip_reflectionPerm, ← b.coe_flipSupportEquiv_symm_apply k,
-      b.flip.rootCoefficients_reflectionPerm_self, b.flip.rootCoefficients_coe, Pi.neg_apply,
-      Pi.single_apply]
-    split_ifs <;> rfl
+  · -- Both sides are degrees between negative simple roots, of `b` and of `b.flip`.
+    rw [hβ₀, compatibilityDegree_almostPosNegativeSimple_almostPosNegativeSimple,
+      ← b.coe_almostPosFlipEquiv, almostPosFlipEquiv_almostPosNegativeSimple,
+      ← b.flip.compatibilityDegree_almostPosNegativeSimple,
+      b.flip.compatibilityDegree_almostPosNegativeSimple_almostPosNegativeSimple]
 
 /-- **Coroot-flip duality** (Fomin–Zelevinsky, *Y-systems and generalized associahedra*,
 Proposition 3.3): `(α^∨ || β^∨) = (β || α)` for all `α, β ∈ b.almostPosRoots`. -/
@@ -343,8 +345,8 @@ theorem compatibilityDegree_almostPosNegativeSimple_of_coe_eq_reflectionPerm {i 
 `s_j(α_i)` of a simple root with `-α_j` is `max (-⟨α_j, α_i^∨⟩) 0`, given by the transposed
 Cartan entry: by coroot-flip duality it is the degree of `-α_j^∨` with
 `s_j(α_i)^∨ = α_i^∨ - ⟨α_j, α_i^∨⟩ α_j^∨`. -/
-theorem compatibilityDegree_of_coe_eq_reflectionPerm_almostPosNegativeSimple {i j : b.support}
-    {β : b.almostPosRoots} (hβ : (β : ι) = P.reflectionPerm j i) :
+theorem compatibilityDegree_almostPosNegativeSimple_right_of_coe_eq_reflectionPerm
+    {i j : b.support} {β : b.almostPosRoots} (hβ : (β : ι) = P.reflectionPerm j i) :
     b.compatibilityDegree β (b.almostPosNegativeSimple j) = (-b.cartanMatrix j i).toNat := by
   have hβ' : (b.almostPosFlipEquiv β : ι) =
       P.flip.reflectionPerm (b.flipSupportEquiv.symm j) (b.flipSupportEquiv.symm i) := by
