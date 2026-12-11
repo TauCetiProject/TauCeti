@@ -14,13 +14,18 @@ import Mathlib.Topology.Instances.Nat
 import Mathlib.Topology.Compactness.Lindelof
 
 /-!
-# Proper embeddings of zero-dimensional manifolds
+# Proper embeddings of zero-dimensional charted spaces
 
-A second-countable manifold with zero-dimensional model is a countable discrete space.
+A second-countable charted space with a subsingleton model is a countable discrete space.
+The model with corners may be arbitrary; no manifold assumption is needed.
 Enumerating its points by distinct natural numbers gives a closed, proper embedding into
-`ℝ`, and hence into `ℂ`. All maps out of such a manifold are smooth, and their differentials
-are injective. Consequently the enumeration is a regular analytic embedding in the real
-case and a regular holomorphic embedding in the complex case.
+`ℝ`, and hence into any `RCLike` scalar field `𝕜`. All maps out of such a space are smooth,
+and their differentials are injective. Consequently the enumeration is a regular analytic
+embedding in the real case and a regular holomorphic embedding in the complex case.
+
+`TauCeti.exists_contMDiff_isProperMap_of_subsingleton` expresses the enumeration as an
+injective proper `C^n` map to `Fin 1 → 𝕜`, with injective differential everywhere, for every
+order `n : ℕ∞ω`. For `𝕜 = ℂ` this gives the zero-dimensional holomorphic embedding case.
 
 We also give a real-analytic embedding into `Fin 2 → ℝ`, with closed discrete image. When
 the source is nonempty this image is a native zero-dimensional analytic submanifold;
@@ -90,42 +95,43 @@ theorem exists_isProperMap_isSmoothEmbedding_of_subsingleton (hn : 1 ≤ n) :
   exact ⟨_, hf.isProperMap, hf.isEmbedding.isSmoothEmbedding_of_subsingleton (I := I) hn,
     hf.isClosed_range⟩
 
-/-- Every second-countable complex charted space with subsingleton model admits an injective,
-proper `C^n` map to `Fin 1 → ℂ` with injective differential everywhere. -/
+/-- Every second-countable real or complex charted space with subsingleton model admits an
+injective proper `C^n` map to `Fin 1 → 𝕜` with injective differential everywhere. -/
 theorem exists_contMDiff_isProperMap_of_subsingleton
-    {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [Subsingleton E]
-    [TopologicalSpace H] (I : ModelWithCorners ℂ E H)
+    {𝕜 E H : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E] [Subsingleton E]
+    [TopologicalSpace H] (I : ModelWithCorners 𝕜 E H)
     (X : Type*) [TopologicalSpace X] [SecondCountableTopology X] [ChartedSpace H X]
     (n : ℕ∞ω) :
-    ∃ f : X → (Fin 1 → ℂ), ContMDiff I 𝓘(ℂ, Fin 1 → ℂ) n f ∧
+    ∃ f : X → (Fin 1 → 𝕜), ContMDiff I 𝓘(𝕜, Fin 1 → 𝕜) n f ∧
       Function.Injective f ∧ IsProperMap f ∧
-        ∀ x, Function.Injective (mfderiv I 𝓘(ℂ, Fin 1 → ℂ) f x) := by
+        ∀ x, Function.Injective (mfderiv I 𝓘(𝕜, Fin 1 → 𝕜) f x) := by
   let : DiscreteTopology X := I.discreteTopology X
   obtain ⟨g, -, hg, hcl⟩ :=
     exists_isProperMap_isSmoothEmbedding_of_subsingleton (I := I) (M := X) (n := 1) le_rfl
-  have hpi := (ContinuousLinearEquiv.funUnique (Fin 1) ℂ ℂ).symm.toHomeomorph.isClosedEmbedding
+  have hpi := (ContinuousLinearEquiv.funUnique (Fin 1) 𝕜 𝕜).symm.toHomeomorph.isClosedEmbedding
   have hf := hpi.comp ⟨hg.isEmbedding, hcl⟩
   refine ⟨_, contMDiff_of_discreteTopology, hf.injective, hf.isProperMap, fun x ↦ ?_⟩
   let : Subsingleton (TangentSpace I x) := inferInstanceAs (Subsingleton E)
   exact Function.injective_of_subsingleton _
 
-/-- A second-countable zero-dimensional real-analytic manifold has a proper regular
+/-- A second-countable real charted space with subsingleton model has a proper regular
 real-analytic embedding into `ℝ²` with closed image. Its image is empty if the source is
 empty, and is a zero-dimensional analytic submanifold otherwise. -/
 theorem exists_isProperMap_isSmoothEmbedding_real_two_of_subsingleton
-    {E M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Subsingleton E]
-    [TopologicalSpace M] [ChartedSpace E M] [SecondCountableTopology M] :
+    {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Subsingleton E]
+    [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+    [TopologicalSpace M] [ChartedSpace H M] [SecondCountableTopology M] :
     ∃ f : M → (Fin 2 → ℝ), IsProperMap f ∧
-      IsSmoothEmbedding 𝓘(ℝ, E) 𝓘(ℝ, Fin 2 → ℝ) ω f ∧ IsClosed (range f) ∧
+      IsSmoothEmbedding I 𝓘(ℝ, Fin 2 → ℝ) ω f ∧ IsClosed (range f) ∧
         (Nonempty M → IsAnalyticSubmanifold 0 (range f)) := by
-  let : DiscreteTopology M := ChartedSpace.discreteTopology E M
+  let : DiscreteTopology M := I.discreteTopology M
   obtain ⟨g, -, hgs, hgc⟩ :=
-    exists_isProperMap_isSmoothEmbedding_of_subsingleton (𝕜 := ℝ) (I := 𝓘(ℝ, E)) (M := M)
+    exists_isProperMap_isSmoothEmbedding_of_subsingleton (𝕜 := ℝ) (I := I) (M := M)
       (n := ω) (by simp)
   have hi : Isometry (fun t : ℝ ↦ fun _ : Fin 2 ↦ t) :=
     Isometry.of_dist_eq fun _ _ ↦ dist_pi_const _ _
   have hf := hi.isClosedEmbedding.comp ⟨hgs.isEmbedding, hgc⟩
-  refine ⟨_, hf.isProperMap, hf.isEmbedding.isSmoothEmbedding_of_subsingleton (by simp),
+  refine ⟨_, hf.isProperMap, hf.isEmbedding.isSmoothEmbedding_of_subsingleton (I := I) (by simp),
     hf.isClosed_range, fun hM ↦ ?_⟩
   exact hf.isEmbedding.isInducing.isDiscrete_range.isAnalyticSubmanifold_zero
     (range_nonempty_iff_nonempty.mpr hM)

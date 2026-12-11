@@ -45,12 +45,12 @@ theorem complexHyperbolaEmbedding_def (z : (⟨{0}ᶜ, isOpen_compl_singleton⟩
   (rfl)
 
 @[simp]
-theorem complexHyperbolaEmbedding_zero (z : (⟨{0}ᶜ, isOpen_compl_singleton⟩ : Opens ℂ)) :
+theorem complexHyperbolaEmbedding_apply_zero (z : (⟨{0}ᶜ, isOpen_compl_singleton⟩ : Opens ℂ)) :
     complexHyperbolaEmbedding z 0 = z.val :=
   (rfl)
 
 @[simp]
-theorem complexHyperbolaEmbedding_one (z : (⟨{0}ᶜ, isOpen_compl_singleton⟩ : Opens ℂ)) :
+theorem complexHyperbolaEmbedding_apply_one (z : (⟨{0}ᶜ, isOpen_compl_singleton⟩ : Opens ℂ)) :
     complexHyperbolaEmbedding z 1 = z.val⁻¹ :=
   (rfl)
 
@@ -62,15 +62,16 @@ theorem range_complexHyperbolaEmbedding :
   ext w
   constructor
   · rintro ⟨z, rfl⟩
-    simp only [mem_ofPred_eq, complexHyperbolaEmbedding_zero, complexHyperbolaEmbedding_one]
+    simp only [mem_ofPred_eq, complexHyperbolaEmbedding_apply_zero,
+      complexHyperbolaEmbedding_apply_one]
     exact mul_inv_cancel₀ (mem_compl_singleton_iff.1 z.property)
   · intro hw
     have hw0 : w 0 ≠ 0 := left_ne_zero_of_mul_eq_one hw
     refine ⟨⟨w 0, mem_compl_singleton_iff.2 hw0⟩, ?_⟩
     ext i
     fin_cases i
-    · exact complexHyperbolaEmbedding_zero _
-    · exact (complexHyperbolaEmbedding_one _).trans (eq_inv_of_mul_eq_one_right hw).symm
+    · exact complexHyperbolaEmbedding_apply_zero _
+    · exact (complexHyperbolaEmbedding_apply_one _).trans (eq_inv_of_mul_eq_one_right hw).symm
 
 /-- `TauCeti.complexHyperbolaEmbedding` is injective. -/
 theorem complexHyperbolaEmbedding_injective : Injective complexHyperbolaEmbedding :=
@@ -135,7 +136,7 @@ theorem isSmoothEmbedding_complexHyperbolaEmbedding (n : ℕ∞ω) :
 
 /-- The smooth affine hyperbola `{w : Fin 2 → ℂ | w 0 * w 1 = 1}` is a `1`-dimensional complex
 analytic submanifold of `Fin 2 → ℂ`. -/
-theorem isAnalyticSubmanifold_complexHyperbola :
+theorem isAnalyticSubmanifold_setOf_mul_eq_one :
     IsAnalyticSubmanifold 1 {w : Fin 2 → ℂ | w 0 * w 1 = 1} := by
   have hne : Nonempty (⟨{0}ᶜ, isOpen_compl_singleton⟩ : Opens ℂ) :=
     ⟨⟨1, mem_compl_singleton_iff.2 one_ne_zero⟩⟩
