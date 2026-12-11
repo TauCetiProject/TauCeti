@@ -279,7 +279,7 @@ section FiniteArrows
 variable [Finite Q] [Finite (Σ a b : Q, a ⟶ b)]
 
 /-- Map a relative word to the product of its arrows in path multiplication order. -/
-def toPathAlgebra : A →ₐ[k] P := by
+private def toPathAlgebra : A →ₐ[k] P := by
   refine RelativeTensorAlgebra.lift vertices (arrowToPathAlgebra k Q) ?_ ?_
   · intro s x
     rw [arrowToPathAlgebra_apply, arrowToPathAlgebra_apply, Finset.mul_sum]
@@ -291,12 +291,12 @@ def toPathAlgebra : A →ₐ[k] P := by
     rw [coord_op_smul, unop_op, smul_mul_assoc, arrow_mul_vertices, ← mul_smul, mul_comm]
 
 /-- The map to the native path algebra sends any degree-one element to its arrow combination. -/
-@[simp] theorem toPathAlgebra_ι_apply (x : V) :
+@[simp] private theorem toPathAlgebra_ι_apply (x : V) :
     toPathAlgebra k Q (RelativeTensorAlgebra.ι k S V x) = arrowToPathAlgebra k Q x := by
   rw [toPathAlgebra, RelativeTensorAlgebra.lift_ι_apply]
 
 /-- The map to the native path algebra sends each generator to its arrow. -/
-theorem toPathAlgebra_ι (a : J) :
+private theorem toPathAlgebra_ι (a : J) :
     toPathAlgebra k Q (RelativeTensorAlgebra.ι k S V (arrow k Q a)) = ofArrow a.2.2 := by
   rw [toPathAlgebra_ι_apply, arrowToPathAlgebra_arrow]
 
@@ -304,7 +304,7 @@ end FiniteArrows
 
 variable [Finite (Σ a b : Q, a ⟶ b)] in
 /-- The map to the native path algebra sums the vertex coefficients against the idempotents. -/
-@[simp] theorem toPathAlgebra_base [Fintype Q] (s : S) :
+@[simp] private theorem toPathAlgebra_base [Fintype Q] (s : S) :
     toPathAlgebra k Q (RelativeTensorAlgebra.base k S V s) =
       ∑ i : Q, s i • vertexIdempotent k i := by
   rw [toPathAlgebra, RelativeTensorAlgebra.lift_base]
@@ -334,18 +334,18 @@ section FiniteVertices
 variable [Finite Q]
 
 /-- Send each arrow and each vertex of the path algebra to its tensor-algebra generator. -/
-def fromPathAlgebra : P →ₐ[k] A :=
+private def fromPathAlgebra : P →ₐ[k] A :=
   liftAlgHomOfArrows k (fun i ↦ b₀ (ε i)) vertexFamily
     (fun {i j} a ↦ gen (arrow k Q ⟨i, j, a⟩)) (target_gen k Q) (gen_source k Q)
 
 /-- The stationary path at a vertex maps to the corresponding base idempotent. -/
-@[simp] theorem fromPathAlgebra_vertex [d : DecidableEq Q] (i : Q) :
+@[simp] private theorem fromPathAlgebra_vertex [d : DecidableEq Q] (i : Q) :
     fromPathAlgebra k Q (vertexIdempotent k i) = b₀ (ε i) := by
   simp only [Pi.single_decidableEq]
   exact liftAlgHomOfArrows_vertexIdempotent k _ _ _ (target_gen k Q) (gen_source k Q) i
 
 /-- An arrow maps to the corresponding free generator. -/
-theorem fromPathAlgebra_arrow {i j : Q} (a : i ⟶ j) :
+private theorem fromPathAlgebra_arrow {i j : Q} (a : i ⟶ j) :
     fromPathAlgebra k Q (ofArrow a) = gen (arrow k Q ⟨i, j, a⟩) := by
   rw [ofArrow_eq_ofPath]
   exact liftAlgHomOfArrows_ofPath_toPath k _ _ _ (target_gen k Q) (gen_source k Q) a

@@ -215,7 +215,8 @@ local instance pairingFintypeVertices : Fintype Q := Fintype.ofFinite Q
 
 /-- Membership in the actual native quadratic orthogonal is membership in the relative
 right orthogonal after reversing the labeled dual arrows. -/
-theorem mem_quadraticOrthogonal_iff (R : RelativeQuadraticAlgebra.Relations k S V) (z : U) :
+theorem dualReverse_mem_quadraticOrthogonal_iff
+    (R : RelativeQuadraticAlgebra.Relations k S V) (z : U) :
     (degreeTwoPath k Q (dualReverse k Q z) : P) ∈ quadraticOrthogonal k Q (pathRelations k Q R) ↔
       z ∈ RelativeQuadraticAlgebra.orthogonal R := by
   rw [pathRelations_def, mem_quadraticOrthogonal_span_iff,
@@ -237,13 +238,13 @@ theorem image_orthogonal (R : RelativeQuadraticAlgebra.Relations k S V) :
   ext p
   constructor
   · rintro ⟨z, hz, rfl⟩
-    exact (mem_quadraticOrthogonal_iff k Q R z).2 hz
+    exact (dualReverse_mem_quadraticOrthogonal_iff k Q R z).2 hz
   · intro hp
     have hg := quadraticOrthogonal_le_grade_two (pathRelations k Q R) hp
     obtain ⟨x, hx⟩ := (degreeTwoPathEquiv k Q).surjective ⟨p, hg⟩
     obtain ⟨z, rfl⟩ := (dualReverse k Q).surjective x
     have he : (degreeTwoPath k Q (dualReverse k Q z) : P) = p := by
       simpa only [degreeTwoPathEquiv_apply] using congrArg Subtype.val hx
-    exact ⟨z, (mem_quadraticOrthogonal_iff k Q R z).1 (he.symm ▸ hp), he⟩
+    exact ⟨z, (dualReverse_mem_quadraticOrthogonal_iff k Q R z).1 (he.symm ▸ hp), he⟩
 
 end TauCeti.PathAlgebra.ArrowBimodule

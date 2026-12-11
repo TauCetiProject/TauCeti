@@ -146,7 +146,7 @@ private def toNativeDual (R : RelativeQuadraticAlgebra.Relations k S V) :
       RelativeQuadraticAlgebra.eval₂ j g hl hr z = 0 := by
     rw [← RelativeTensorAlgebra.lift_ι₂, hf]
     simp only [f, AlgHom.comp_apply, AlgEquiv.toAlgHom_apply, dualPathAlgebraEquiv_degreeTwo]
-    exact quadraticDualMk_op_eq_zero ((mem_quadraticOrthogonal_iff k Q R z).2 hz)
+    exact quadraticDualMk_op_eq_zero ((dualReverse_mem_quadraticOrthogonal_iff k Q R z).2 hz)
   refine ⟨RelativeQuadraticAlgebra.lift (RelativeQuadraticAlgebra.orthogonal R) j g hl hr hR, ?_⟩
   intro x
   rw [RelativeQuadraticAlgebra.lift_mk, hf]

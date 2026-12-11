@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Basic
-public import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.UnipotentApproximation
+public import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Unipotent.Approximation
 import Mathlib.Topology.Algebra.Group.Matrix
 import Mathlib.Topology.Algebra.Group.Subgroup
 
