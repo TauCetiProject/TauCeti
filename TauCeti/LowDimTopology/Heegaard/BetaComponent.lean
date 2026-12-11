@@ -120,6 +120,12 @@ theorem sameBetaComponent_mapRegion_id_iff {Basepoint' : Type*} (b : Basepoint' 
       H.SameBetaComponent r r' := by
   simp only [sameBetaComponent_iff, Function.id_comp]
 
+/-- Replacing the basepoints does not change the components of `Σ - β`. -/
+@[simp]
+theorem sameBetaComponent_withBasepoints_iff {B : Type*} (b : B → Region) {r r' : Region} :
+    (H.withBasepoints b).SameBetaComponent r r' ↔ H.SameBetaComponent r r' :=
+  Iff.rfl
+
 /-- **Elimination principle for components of `Σ - β`.** A function of the regions taking the same
 value on the two sides of every `α`-arc takes the same value on two regions of a common
 component. -/
