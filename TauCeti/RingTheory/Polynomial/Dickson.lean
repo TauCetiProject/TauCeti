@@ -23,6 +23,12 @@ evaluation at a sum `x + y` with `x * y = a`: when `t` and `a` are the trace and
 `2 × 2` matrix with eigenvalues `x` and `y`, the weight `P_{n+2}(t, a)` is the trace of the matrix
 on homogeneous polynomials of degree `n`.
 
+## Main definitions
+
+* `Polynomial.dicksonIter a t m x y`: `m` steps of the recurrence `E_{j+2} = t E_{j+1} - a E_j` of
+  the values `E_j = (dickson 2 a j).eval t`, starting from `(x, y)`. It is tail recursive and
+  exposed, so the kernel evaluates large Dickson values in linear time.
+
 ## Main results
 
 * `Polynomial.dickson_one_eval_add`: if `x * y = a`, then
@@ -48,6 +54,10 @@ on homogeneous polynomials of degree `n`.
   `t = 0, 1, -1` of the elliptic elements of `SL(2, ℤ)`, which have periods `4`, `6` and `3` in `n`
   (`Polynomial.dickson_eval_one_six_mul_add`, `Polynomial.dickson_eval_neg_one_three_mul_add`).
   The periods at `t = ±1` hold for Dickson polynomials of every kind with parameter `1`.
+* `Polynomial.dicksonIter_eval_dickson`, `Polynomial.dickson_two_eval_intCast`: `dicksonIter`
+  computes the Dickson values, and at a natural number `a` and an integer `t` the value
+  `(dickson 2 a m).eval t` is the image of the integer it computes.
+* `Polynomial.X_pow_eq_dickson`: `X², …, X⁵` as combinations of the `dickson 2 e j`.
 
 ## References
 
@@ -257,5 +267,49 @@ theorem dickson_eval_neg_one_three_mul_add (k j r : ℕ) :
   | zero => simp
   | succ j ih =>
     rw [Nat.mul_succ, add_right_comm, dickson_eval_neg_one_add_three, ih]
+
+/-! ### Evaluation by the recurrence -/
+
+/-- `m` steps of the recurrence `E_{j+2} = t E_{j+1} - a E_j` of the Dickson values
+`E_j = (dickson 2 a j).eval t`, from the pair `(x, y) = (E_j, E_{j+1})` to `E_{j+m}`
+(`Polynomial.dicksonIter_eval_dickson`). It is tail recursive and exposed, so the kernel evaluates
+it in linear time, for instance at integers (`Polynomial.dickson_two_eval_intCast`). -/
+@[expose] def dicksonIter (a t : R) : ℕ → R → R → R
+  | 0, x, _ => x
+  | m + 1, x, y => dicksonIter a t m y (t * y - a * x)
+
+/-- `m` steps of `dicksonIter` from `(E_j, E_{j+1})` reach `E_{j+m}`, where
+`E_j = (dickson 2 a j).eval t`. -/
+theorem dicksonIter_eval_dickson (a t : R) (m j : ℕ) :
+    dicksonIter a t m ((dickson 2 a j).eval t) ((dickson 2 a (j + 1)).eval t) =
+      (dickson 2 a (j + m)).eval t := by
+  induction m generalizing j with
+  | zero => rfl
+  | succ m ih =>
+    have h : t * (dickson 2 a (j + 1)).eval t - a * (dickson 2 a j).eval t =
+        (dickson 2 a (j + 1 + 1)).eval t := by
+      simp [dickson_add_two]
+    rw [dicksonIter, h, ih, add_right_comm, add_assoc]
+
+/-- The Dickson value `(dickson 2 a m).eval t` at a natural number `a` and an integer `t` is the
+image of the integer that `dicksonIter` computes from `(E₀, E₁) = (1, t)`. -/
+theorem dickson_two_eval_intCast (a : ℕ) (t : ℤ) (m : ℕ) :
+    (dickson 2 (a : R) m).eval (t : R) = ((dicksonIter (a : ℤ) t m 1 t : ℤ) : R) := by
+  have h := eval_intCast_map (Int.castRingHom R) (dickson 2 (a : ℤ) m) t
+  have h₀ := dicksonIter_eval_dickson (a : ℤ) t m 0
+  norm_num [map_dickson] at h h₀
+  rw [h, h₀]
+
+/-- `X², …, X⁵` as combinations of the Dickson polynomials `dickson 2 e j` of degree at most `5`,
+inverting `dickson 2 e j = X ^ j - (j - 1) e X ^ (j - 2) + ⋯`. -/
+theorem X_pow_eq_dickson (e : R) :
+    (X : R[X]) ^ 2 = dickson 2 e 2 + C e ∧
+      (X : R[X]) ^ 3 = dickson 2 e 3 + C (2 * e) * dickson 2 e 1 ∧
+      (X : R[X]) ^ 4 = dickson 2 e 4 + C (3 * e) * dickson 2 e 2 + C (2 * e ^ 2) ∧
+      (X : R[X]) ^ 5 =
+        dickson 2 e 5 + C (4 * e) * dickson 2 e 3 + C (5 * e ^ 2) * dickson 2 e 1 := by
+  simp only [dickson_add_two, zero_add, Nat.reduceAdd, dickson_one, dickson_zero, map_mul,
+    map_pow, map_ofNat, Nat.cast_ofNat]
+  refine ⟨by ring, by ring, by ring, by ring⟩
 
 end Polynomial

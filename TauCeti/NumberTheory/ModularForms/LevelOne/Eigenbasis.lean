@@ -346,9 +346,8 @@ theorem heckeTCuspLevelOne_prime_pow_eq_aeval_dickson (k : ℤ) (p : ℕ) [Fact 
   | zero => norm_num [heckeTCuspLevelOne_one]
   | one => simp
   | more j ih₀ ih₁ =>
-    rw [heckeTCuspLevelOne_prime_pow_add_two, ih₀, ih₁, Polynomial.dickson_add_two, map_sub,
-      map_mul, map_mul, Polynomial.aeval_X, Polynomial.aeval_C, Algebra.algebraMap_eq_smul_one,
-      smul_mul_assoc, one_mul]
+    rw [heckeTCuspLevelOne_prime_pow_add_two, ih₀, ih₁]
+    simp [Polynomial.dickson_add_two, Algebra.algebraMap_eq_smul_one]
 
 /-- **The trace of `Tₙ` on `S_k(SL(2, ℤ))` is the sum of the `n`-th Fourier coefficients of the
 level-one newforms.** -/
