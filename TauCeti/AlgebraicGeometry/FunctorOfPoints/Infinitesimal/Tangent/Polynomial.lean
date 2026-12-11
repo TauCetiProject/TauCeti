@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Category.CommAlgCat.Basic
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Infinitesimal.Tangent.Family
-public import TauCeti.LinearAlgebra.Charpoly.Projective
+public import TauCeti.LinearAlgebra.Determinant.JacobianRatio
 
 /-!
 # Tangent polynomials of two maps at a point
@@ -28,6 +28,12 @@ finrank k V`, `P (1) ≠ 0` and `N ∘ (c A - c) = t • c A - c` for `N : End V
 * `TauCeti.FunctorOfPoints.IsTangentPoly`, `isTangentPoly_iff`: tangent polynomials of rank `d`.
 * `isTangentPoly_C_mul_projectiveCharpolyRev`: tangent data give the tangent polynomials of `A`.
 * `isTangentPoly_forgetSMul`: on the affine line, `(id, λ •)` has `C a * (1 - C λ * X)` at `0`.
+* `isTangentPoly_self`: for `u = c` (so `A = 1`), `C a * (1 - X) ^ d` is a tangent polynomial.
+* `IsTangentPoly.exists_eq_C_mul_charpolyRev`: over an infinite field, a tangent polynomial of
+  rank `d` is `C (P 0) * det (1 - X M)` for a `d × d` matrix `M`.
+* `IsTangentPoly.natDegree_le`: over an infinite field, it has degree at most `d`.
+* `eq_zero_of_app_tangentFamily_eq`: if `P (1) ≠ 0`, the only tangent vector `f x` with
+  `c (f x) = u (f x)` is `f 0`.
 
 ## Attribution
 
@@ -96,5 +102,46 @@ theorem isTangentPoly_forgetSMul (l a : k) :
     (fun x y h ↦ TrivSqZeroExt.inr_injective (R := k) (by simpa [hf] using h))
     (fun x ↦ by simp [hf, smul_smul]) a
   rwa [LinearMap.projectiveCharpolyRev_smul_id, finrank_self, pow_one] at h
+
+/-- For `u = c` the endomorphism is `A = 1`: if `v ∈ W(k ⊕ T*)` lies over `y`, `T` has dimension
+`d` and `x ↦ c (f x)` is injective, then `C a * (1 - X) ^ d` is a tangent polynomial of rank `d`
+of `(c, c)` at `y`. -/
+theorem isTangentPoly_self {T : Type u} [AddCommGroup T] [Module k T] [FiniteDimensional k T]
+    (v : W.obj (sqZeroExt (.of k k) (Dual k T))) (hd : finrank k T = d)
+    (hv : W.map (sqZeroExtFst _ _) v = y) (hc : Function.Injective (c.app _ ∘ W.tangentFamily v))
+    (a : k) : IsTangentPoly d c c y (C a * (1 - X) ^ d) := by
+  have h := isTangentPoly_C_mul_projectiveCharpolyRev (u := c) v ((1 : k) • LinearMap.id) hd hv hc
+    (fun x ↦ by simp) a
+  rwa [LinearMap.projectiveCharpolyRev_smul_id, hd, C_1, one_mul] at h
+
+/-- Over an infinite field, a tangent polynomial `P` of rank `d` is `C (P 0) * det (1 - X M)`
+for a `d × d` matrix `M`, the matrix of `A` in a basis of `T`. -/
+theorem IsTangentPoly.exists_eq_C_mul_charpolyRev [Infinite k] {P : k[X]}
+    (hP : IsTangentPoly d c u y P) :
+    ∃ M : Matrix (Fin d) (Fin d) k, P = C (P.eval 0) * M.charpolyRev := by
+  obtain ⟨T, _, _, _, -, A, hd, -, -, -, hA⟩ := isTangentPoly_iff.1 hP
+  exact ⟨_, (eq_C_eval_zero_mul_projectiveCharpolyRev hA).trans <| congrArg (C _ * ·) <|
+    LinearMap.projectiveCharpolyRev_eq_charpolyRev (finBasisOfFinrankEq k T hd) A⟩
+
+/-- Over an infinite field, a tangent polynomial of rank `d` has degree at most `d`. -/
+theorem IsTangentPoly.natDegree_le [Infinite k] {P : k[X]} (hP : IsTangentPoly d c u y P) :
+    P.natDegree ≤ d := by
+  obtain ⟨T, _, _, _, -, A, rfl, -, -, -, hA⟩ := isTangentPoly_iff.1 hP
+  rw [eq_C_eval_zero_mul_projectiveCharpolyRev hA]
+  exact (natDegree_C_mul_le _ _).trans (LinearMap.natDegree_projectiveCharpolyRev_le_finrank A)
+
+/-- **Coincident tangent vectors are trivial.** For tangent data `(T, v, A)` with
+`P (t) = P (0) * det (1 - t A)` for all `t` and `P (1) ≠ 0`, a tangent vector `f x` with
+`c (f x) = u (f x)` has `x = 0`: then `x = A x`, and `1 - A` is invertible. -/
+theorem eq_zero_of_app_tangentFamily_eq {T : Type u} [AddCommGroup T] [Module k T]
+    [FiniteDimensional k T] {v : W.obj (sqZeroExt (.of k k) (Dual k T))} {A : Module.End k T}
+    {P : k[X]} (hc : Function.Injective (c.app _ ∘ W.tangentFamily v))
+    (hu : ∀ x, u.app _ (W.tangentFamily v x) = c.app _ (W.tangentFamily v (A x)))
+    (hP : ∀ t : k, P.eval t = P.eval 0 * (1 - t • A).det) (hP1 : P.eval 1 ≠ 0) {x : T}
+    (hx : c.app _ (W.tangentFamily v x) = u.app _ (W.tangentFamily v x)) : x = 0 := by
+  have hA : (1 - A).det ≠ 0 := fun h ↦ hP1 (by rw [hP 1, one_smul, h, mul_zero])
+  have hxA : x = A x := hc (hx.trans (hu x))
+  refine ((1 - A).equivOfDetNeZero hA).injective (?_ : (1 - A) x = (1 - A) 0)
+  rw [map_zero, LinearMap.sub_apply, one_apply_eq_self, ← hxA, sub_self]
 
 end TauCeti.FunctorOfPoints
