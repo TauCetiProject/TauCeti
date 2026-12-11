@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Evaluation
 public import TauCeti.Geometry.Manifold.DeRham.FiniteDimensional
-public import TauCeti.Geometry.Manifold.MFDeriv.Curve.Lift
+public import TauCeti.Geometry.Manifold.DifferentialForm.ParametricIntegral
 public import TauCeti.Geometry.Manifold.VectorBundle.Cotangent.Basic
 public import Mathlib.Topology.Algebra.Module.FiniteDimension
 
@@ -37,19 +37,16 @@ coordinates in a basis are.
 The section of a one-form is a smooth map `M → T*M`, and on the space `C^∞(M, T*M)` of such
 maps the weak Whitney `C^∞` topology (`ContMDiffMap.manifoldWeakWhitneyTopology`, selected by
 `open scoped TauCeti.ManifoldWeakWhitney`) is the topology in which the Weinstein chart of the
-diagonal reads symplectomorphisms near the identity as small closed one-forms. When the model
-space of `M` is locally compact, evaluation is jointly continuous for this topology
-(`ContMDiffMap.continuous_eval_manifoldWeakWhitney`), so the de Rham class of a closed one-form
-depends continuously on its section in the weak Whitney topology
+diagonal reads symplectomorphisms near the identity as small closed one-forms. The model space
+of `M` being finite-dimensional, hence locally compact, evaluation is jointly continuous for this
+topology (`ContMDiffMap.continuous_eval_manifoldWeakWhitney`), so the de Rham class of a closed
+one-form depends continuously on its section in the weak Whitney topology
 (`TauCeti.deRhamCohomology.continuous_mk_of_continuous_manifoldWeakWhitney`). This is the continuity
 of the class projection from closed one-forms to `H¹_dR(M)` that the comparison of the flux of a
 symplectomorphism near the identity with the class of its one-form in the diagonal chart needs.
 
 ## Main results
 
-* `TauCeti.continuous_pathIntegral_of_continuous_degreeOneEquiv`: the line integral along a fixed
-  `C¹` curve of a family of one-forms with jointly continuous sections depends continuously on the
-  parameter.
 * `TauCeti.deRhamCohomology.continuous_mk_of_continuous_degreeOneEquiv`: the de Rham class of a
   family of closed one-forms with jointly continuous sections depends continuously on the
   parameter.
@@ -75,32 +72,6 @@ namespace TauCeti
 variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
   {I : ModelWithCorners ℝ E H} {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
   {P : Type*} [TopologicalSpace P]
-
-/-- **Line integrals depend continuously on the form.** Let `θ_p`, for `p` in a topological space,
-be smooth one-forms whose sections `(p, x) ↦ θ_p x` of the bundle of linear maps
-`T_x M →L[ℝ] F` are jointly continuous. Then the line integral of `θ_p` along a fixed `C¹` curve
-over a fixed interval depends continuously on `p`. -/
-theorem continuous_pathIntegral_of_continuous_degreeOneEquiv {F : Type*} [NormedAddCommGroup F]
-    [NormedSpace ℝ F] [IsManifold I 1 M] {θ : P → SmoothForm I M F 1}
-    (hθ : Continuous fun q : P × M ↦ TotalSpace.mk' (E →L[ℝ] F)
-      (E := fun x : M ↦ TangentSpace I x →L[ℝ] F) q.2 (SmoothForm.degreeOneEquiv (θ q.1) q.2))
-    {γ : ℝ → M} (hγ : ContMDiff 𝓘(ℝ, ℝ) I 1 γ) (a b : ℝ) :
-    Continuous fun p ↦ pathIntegral (θ p : RoughForm I M F 1) γ a b := by
-  simp only [pathIntegral_def]
-  refine intervalIntegral.continuous_parametric_intervalIntegral_of_continuous' ?_ a b
-  -- The integrand pairs the section `(p, t) ↦ θ_p(γ t)` of the cotangent bundle with the
-  -- velocity `t ↦ γ' t`, a section of the tangent bundle over the same base point.
-  have hϕ : Continuous fun q : P × ℝ ↦ TotalSpace.mk' (E →L[ℝ] F)
-      (E := fun x : M ↦ TangentSpace I x →L[ℝ] Trivial M F x) (γ q.2)
-        (SmoothForm.degreeOneEquiv (θ q.1) (γ q.2)) :=
-    hθ.comp (continuous_fst.prodMk (hγ.continuous.comp continuous_snd))
-  have hv : Continuous fun q : P × ℝ ↦
-      TotalSpace.mk' E (E := TangentSpace I) (γ q.2) (Manifold.curveVelocity I γ q.2) := by
-    simpa only [Function.comp_def, Manifold.curveVelocityLift_apply] using
-      hγ.continuous_curveVelocityLift.comp continuous_snd
-  have h := (Trivial.homeomorphProd M F).continuous.snd.comp (hϕ.clm_bundle_apply hv)
-  refine h.congr fun q ↦ ?_
-  simp [Trivial.homeomorphProd, Matrix.vec_single_eq_const, Function.uncurry_def]
 
 namespace deRhamCohomology
 
@@ -131,12 +102,11 @@ theorem continuous_mk_of_continuous_degreeOneEquiv {θ : P → closedForms I M 1
 
 open scoped TauCeti.ManifoldWeakWhitney in
 /-- **The de Rham class depends continuously on the section in the weak Whitney topology.** On a
-manifold with locally compact model space and finite-dimensional `H¹_dR(M)`, for instance a compact
-boundaryless finite-dimensional one, let `f_p`, for `p` in a topological space, be the sections
-`x ↦ θ_p x` of the cotangent bundle of closed one-forms `θ_p`, as smooth maps `M → T*M`. If
-`p ↦ f_p` is continuous for the weak Whitney topology, then the classes `[θ_p]` depend continuously
-on `p`. -/
-theorem continuous_mk_of_continuous_manifoldWeakWhitney [LocallyCompactSpace E]
+manifold with finite-dimensional `H¹_dR(M)`, for instance a compact boundaryless one, let `f_p`,
+for `p` in a topological space, be the sections `x ↦ θ_p x` of the cotangent bundle of closed
+one-forms `θ_p`, as smooth maps `M → T*M`. If `p ↦ f_p` is continuous for the weak Whitney
+topology, then the classes `[θ_p]` depend continuously on `p`. -/
+theorem continuous_mk_of_continuous_manifoldWeakWhitney
     {f : P → C^∞⟮I, M; I.prod 𝓘(ℝ, E →L[ℝ] ℝ), CotangentBundle I M⟯}
     (hf : Continuous f) {θ : P → closedForms I M 1}
     (hfθ : ∀ p x, f p x = TotalSpace.mk' (E →L[ℝ] ℝ) x (SmoothForm.degreeOneEquiv (θ p).val x)) :

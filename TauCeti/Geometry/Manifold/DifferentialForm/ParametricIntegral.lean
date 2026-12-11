@@ -7,8 +7,10 @@ module
 
 public import TauCeti.Geometry.Manifold.ContMDiff.ParametricIntegral.Deriv
 public import TauCeti.Geometry.Manifold.DifferentialForm.Continuity
+public import TauCeti.Geometry.Manifold.DifferentialForm.DegreeOne
 public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Path
 public import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Family
+public import TauCeti.Geometry.Manifold.MFDeriv.Curve.Lift
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.MeasureTheory.Integral.DominatedConvergence
 
@@ -72,6 +74,9 @@ parametric integral over the whole group of the family of pullbacks `(a •)^* �
 * `TauCeti.continuousOn_pathIntegral_family`, `TauCeti.continuous_pathIntegral_family`: line
   integrals of a jointly continuous family of one-forms along a jointly `C¹` family of curves depend
   continuously on the parameter, on the whole parameter space or on a set of parameters.
+* `TauCeti.continuous_pathIntegral_of_continuous_degreeOneEquiv`: the line integral along a fixed
+  `C¹` curve of a family of smooth one-forms, over an arbitrary topological parameter space, whose
+  sections are jointly continuous depends continuously on the parameter.
 * `TauCeti.intervalIntegrable_pathIntegral_family`,
   `TauCeti.continuousOn_apply_curveVelocity_family`: the line integrals of a jointly continuous
   family of one-forms along the curves `w (·, t)` of a `C¹` map are interval integrable in the
@@ -213,6 +218,33 @@ theorem continuous_pathIntegral_family [IsManifold I 1 M] [IsManifold J 1 N]
     (hγ : ContMDiff (J.prod 𝓘(ℝ, ℝ)) I 1 (uncurry γ)) (a b : ℝ) :
     Continuous fun p ↦ pathIntegral (θ p) (γ p) a b :=
   continuousOn_univ.1 <| continuousOn_pathIntegral_family (fun x p _ ↦ hθ p x) hγ a b
+
+omit [IsManifold I ∞ M] in
+/-- **Line integrals depend continuously on the form.** Let `θ_p`, for `p` in a topological space,
+be smooth one-forms whose sections `(p, x) ↦ θ_p x` of the bundle of linear maps
+`T_x M →L[ℝ] F` are jointly continuous. Then the line integral of `θ_p` along a fixed `C¹` curve
+over a fixed interval depends continuously on `p`. -/
+theorem continuous_pathIntegral_of_continuous_degreeOneEquiv {P : Type*} [TopologicalSpace P]
+    [IsManifold I 1 M] {θ : P → SmoothForm I M F 1}
+    (hθ : Continuous fun q : P × M ↦ TotalSpace.mk' (E →L[ℝ] F)
+      (E := fun x : M ↦ TangentSpace I x →L[ℝ] F) q.2 (SmoothForm.degreeOneEquiv (θ q.1) q.2))
+    {γ : ℝ → M} (hγ : ContMDiff 𝓘(ℝ, ℝ) I 1 γ) (a b : ℝ) :
+    Continuous fun p ↦ pathIntegral (θ p : RoughForm I M F 1) γ a b := by
+  simp only [pathIntegral_def]
+  refine intervalIntegral.continuous_parametric_intervalIntegral_of_continuous' ?_ a b
+  -- The integrand pairs the section `(p, t) ↦ θ_p(γ t)` of the cotangent bundle with the
+  -- velocity `t ↦ γ' t`, a section of the tangent bundle over the same base point.
+  have hϕ : Continuous fun q : P × ℝ ↦ TotalSpace.mk' (E →L[ℝ] F)
+      (E := fun x : M ↦ TangentSpace I x →L[ℝ] Trivial M F x) (γ q.2)
+        (SmoothForm.degreeOneEquiv (θ q.1) (γ q.2)) :=
+    hθ.comp (continuous_fst.prodMk (hγ.continuous.comp continuous_snd))
+  have hv : Continuous fun q : P × ℝ ↦
+      TotalSpace.mk' E (E := TangentSpace I) (γ q.2) (Manifold.curveVelocity I γ q.2) := by
+    simpa only [Function.comp_def, Manifold.curveVelocityLift_apply] using
+      hγ.continuous_curveVelocityLift.comp continuous_snd
+  have h := (Trivial.homeomorphProd M F).continuous.snd.comp (hϕ.clm_bundle_apply hv)
+  refine h.congr fun q ↦ ?_
+  simp [Trivial.homeomorphProd, Matrix.vec_single_eq_const, Function.uncurry_def]
 
 omit [IsManifold I ∞ M] in
 /-- **The flux term of a `C¹` map is interval integrable.** For a family of one-forms `θ_t` jointly
