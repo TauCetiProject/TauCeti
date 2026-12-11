@@ -22,6 +22,11 @@ projective graded module: after choosing homogeneous lifts of the fibre, it suff
 check the comparison on that fibre. In particular it is the isomorphism step in extending
 a projective graded deformation from its homogeneous specialization.
 
+On a bounded-below graded module, `isIso_of_sub_id_mem_positive_smul_top` shows that an
+endomorphism congruent to the identity modulo positive-degree scalars is an isomorphism,
+without any projectivity assumption. This criterion is used in the uniqueness of minimal
+resolutions.
+
 The reduction is a map of modules over the base ring. No assumption that the positive-degree
 part is an ideal, or that the scalar grading vanishes in negative degrees, is needed.
 
