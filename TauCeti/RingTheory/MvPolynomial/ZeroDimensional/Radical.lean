@@ -158,8 +158,6 @@ theorem not_isRadical_span_range_X_pow_sub_C (p : ℕ) [ExpChar k p] (hp : p.Pri
   -- `(X i - X j) ^ p` lies in `I`; if `I` were radical it would contain `X i - X j`, whose value
   -- at `a` is `-ε ≠ 0`.
   intro hrad
-  have : ExpChar (MvPolynomial σ k) p :=
-    expChar_of_injective_algebraMap (algebraMap k (MvPolynomial σ k)).injective p
   -- The difference of the generators for `i` and `j` is `(X i - X j) ^ p`.
   have hgen : (X i ^ p - C t) - (X j ^ p - C t) ∈ I :=
     I.sub_mem (Ideal.subset_span ⟨i, rfl⟩) (Ideal.subset_span ⟨j, rfl⟩)
@@ -167,7 +165,6 @@ theorem not_isRadical_span_range_X_pow_sub_C (p : ℕ) [ExpChar k p] (hp : p.Pri
   have hmem : (X i - X j : MvPolynomial σ k) ∈ I := hrad ⟨p, hgen⟩
   -- The value of `X i - X j` at `a` is `θ - (θ + ε) = -ε`.
   have hval : aeval a (X i - X j : MvPolynomial σ k) = -DualNumber.eps := by
-    rw [map_sub, aeval_X, aeval_X]
     simp [a, hij]
   refine DualNumber.eps_ne_zero (R := AlgebraicClosure k) ?_
   rw [← neg_eq_zero, ← hval]
