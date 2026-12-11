@@ -12,6 +12,7 @@ public import TauCeti.Topology.VectorBundle.OrthonormalFrame.Associated
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Coordinates
 public import TauCeti.Topology.VectorBundle.OrthonormalFrame.Lift.Fiber
 import TauCeti.Geometry.Manifold.ContMDiff.FiniteDimension
+import TauCeti.Geometry.Manifold.Diffeomorph.Basic
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.Equivariant
 import TauCeti.Geometry.Manifold.VectorBundle.GramSchmidt
 import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
@@ -658,13 +659,9 @@ theorem mdifferentiableAt_associatedLinearIsometryEquiv_iff (hn : n ≠ 0)
     MDifferentiableAt IB (IB.prod 𝓘(ℝ, F))
         (fun y ↦ TotalSpace.mk' F y (associatedLinearIsometryEquiv ℝ F E V y (σ y))) x ↔
       MDifferentiableAt IB (IB.prod 𝓘(ℝ, V)) (fun y ↦ TotalSpace.mk' V y (σ y)) x := by
-  constructor <;> intro h
-  · have h' := ((associatedBundleDiffeomorph n IB F E V).symm.contMDiff.mdifferentiableAt
-      hn).comp x h
-    simpa only [Function.comp_def, associatedBundleDiffeomorph_symm_apply,
-      LinearIsometryEquiv.symm_apply_apply] using h'
-  · have h' := ((associatedBundleDiffeomorph n IB F E V).contMDiff.mdifferentiableAt hn).comp x h
-    simpa only [Function.comp_def, associatedBundleDiffeomorph_apply] using h'
+  simpa only [Function.comp_def, associatedBundleDiffeomorph_apply] using
+    (associatedBundleDiffeomorph n IB F E V).mdifferentiableAt_diffeomorph_comp_iff hn
+      (f := fun y ↦ TotalSpace.mk' V y (σ y)) (x := x)
 
 end Associated
 
