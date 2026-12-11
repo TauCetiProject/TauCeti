@@ -43,8 +43,10 @@ the quasilinear section `TauCeti.quasilinearSection` of the nonlinear Floer oper
   integral of a function vanishing off `U` is the area integral of its product with `ρ⁻¹`
   (`TauCeti.ConformalSobolev.integral_inv_smul_areaMeasure`, with the scalar forms
   `TauCeti.ConformalSobolev.integral_inv_mul_smul_areaMeasure` and
-  `TauCeti.ConformalSobolev.integral_inv_sqrt_mul_smul_areaMeasure`). A function continuous on
-  `U` with compact support in `U` lies in every `Lᵖ` of the area measure
+  `TauCeti.ConformalSobolev.integral_inv_sqrt_mul_smul_areaMeasure`, and the pairing form
+  `TauCeti.ConformalSobolev.integral_sqrt_smul_apply_eq_integral_areaMeasure`, in which the
+  Lebesgue pairing with `√ρ η` is the area pairing with `η` of `ρ^(-1/2) h`). A function
+  continuous on `U` with compact support in `U` lies in every `Lᵖ` of the area measure
   (`TauCeti.ConformalSobolev.memLp_areaMeasure_of_continuousOn`).
 * **Bounded geometry.** The weight has bounded geometry
   (`TauCeti.ConformalSobolev.HasBoundedGeometry`) when for some `c > 0` and `C` the ball of radius
@@ -303,6 +305,19 @@ theorem integral_inv_sqrt_mul_smul_areaMeasure (hρ : IsWeight U ρ) {E : Type*}
   rw [smul_smul, hs]
   congr 1
   field_simp [(Real.sqrt_pos.2 hρz).ne']
+
+/-- For a field `h` vanishing outside `U` and a field `η` of continuous linear maps, the Lebesgue
+integral of `(√ρ η) h` is the integral of `η (ρ^(-1/2) h)` against the area measure `ρ ds dt`. -/
+theorem integral_sqrt_smul_apply_eq_integral_areaMeasure (hρ : IsWeight U ρ) {E F : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F]
+    (η : ℝ × ℝ → E →L[ℝ] F) {h : ℝ × ℝ → E} (hh : ∀ z ∉ U, h z = 0) :
+    ∫ z, (√(ρ z) • η z) (h z) = ∫ z, η z ((√(ρ z))⁻¹ • h z) ∂areaMeasure U ρ := by
+  rw [← integral_inv_smul_areaMeasure hρ (h := fun z ↦ (√(ρ z) • η z) (h z))
+    fun z hz ↦ by simp [hh z hz]]
+  refine integral_congr_ae (ae_of_all _ fun z ↦ ?_)
+  have hs : (ρ z)⁻¹ * √(ρ z) = (√(ρ z))⁻¹ := by
+    rw [inv_mul_eq_div, Real.sqrt_div_self', one_div]
+  simp only [FunLike.coe_smul, Pi.smul_apply, map_smul, smul_smul, hs]
 
 /-- A function continuous on `U` and vanishing outside a compact subset of `U` lies in every `Lᵖ`
 of the area measure. -/

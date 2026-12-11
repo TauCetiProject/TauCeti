@@ -9,9 +9,8 @@ public import Mathlib.Analysis.Convex.Uniform
 public import Mathlib.RingTheory.Finiteness.Cofinite
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Section
 public import TauCeti.Geometry.Symplectic.Floer.Transversality.WeakCokernel
-import TauCeti.Analysis.Normed.Module.Annihilator
 import TauCeti.LinearAlgebra.Submodule.Quotient
-import TauCeti.MeasureTheory.Function.Lp.Dual
+import TauCeti.MeasureTheory.Function.Lp.Dual.SupSpan
 
 /-!
 # Hamiltonian variations and the cokernel of the linearized Floer operator on `W^{1,p}`
@@ -64,10 +63,12 @@ The proof is the standard one (McDuff–Salamon, Proposition 3.2.1). The sum of 
 `D_u`, of finite codimension, and the span of the variations is closed, so by the Hahn–Banach
 theorem it is everything once every continuous functional `Λ` annihilating it vanishes. For a
 uniformly convex `V`, such as an inner product space, `Λ` is integration against a covector field
-`η ∈ L^{p'}(U, ρ ds dt; V⋆)` (`MeasureTheory.Lp.strongDualEquiv`). Against Lebesgue measure the
-pairing is integration against `√ρ η`, which is locally `L^{p'}` on `U`
-(`TauCeti.ConformalSobolev.memLpLoc_of_memLp_areaMeasure`). On the orthonormal jet of a test
-section `ξ`, `D_u` is `ρ^(-1/2) D_u ξ`
+`η ∈ L^{p'}(U, ρ ds dt; V⋆)` (`MeasureTheory.Lp.strongDualEquiv`). These two steps are
+`MeasureTheory.Lp.sup_span_eq_top_of_forall_ae_eq_zero`. Against Lebesgue measure the pairing is
+integration against `√ρ η`
+(`TauCeti.ConformalSobolev.integral_sqrt_smul_apply_eq_integral_areaMeasure`), which is locally
+`L^{p'}` on `U` (`TauCeti.ConformalSobolev.memLpLoc_of_memLp_areaMeasure`). On the orthonormal
+jet of a test section `ξ`, `D_u` is `ρ^(-1/2) D_u ξ`
 (`TauCeti.SymplecticForm.floerConformalW1pOperator_toW1p_ae_eq`), so `√ρ η` annihilates `D_u ξ`
 for every test section `ξ` and every variation `-X_{δK}(u)` over `O`: it is a weak cokernel element
 of the universal operator, and such elements vanish
@@ -169,20 +170,6 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimension
   {ω : SymplecticForm V} {U : Set (ℝ × ℝ)} {ρ : ℝ × ℝ → ℝ} {J : ℝ × ℝ → V → V →L[ℝ] V}
   {Ks Kt : ℝ × ℝ → V → ℝ} {u : ℝ × ℝ → V} {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
-omit [FiniteDimensional ℝ V] in
-/-- Against Lebesgue measure, integration against `√ρ η` of a field `h` vanishing outside `U` is
-integration of `η` against `ρ^(-1/2) h` for the area measure `ρ ds dt`. -/
-private theorem integral_sqrt_smul_apply_eq_integral_areaMeasure (hρ : IsWeight U ρ)
-    (η : ℝ × ℝ → V →L[ℝ] ℝ) {h : ℝ × ℝ → V} (hh : ∀ z ∉ U, h z = 0) :
-    ∫ z, (√(ρ z) • η z) (h z) = ∫ z, η z ((√(ρ z))⁻¹ • h z) ∂areaMeasure U ρ := by
-  rw [← integral_inv_smul_areaMeasure hρ (h := fun z ↦ (√(ρ z) • η z) (h z))
-    fun z hz ↦ by simp [hh z hz]]
-  refine integral_congr_ae (ae_of_all _ fun z ↦ ?_)
-  have hs : (ρ z)⁻¹ * √(ρ z) = (√(ρ z))⁻¹ := by
-    rw [inv_mul_eq_div, Real.sqrt_div_self', one_div]
-  simp only [FunLike.coe_smul, Pi.smul_apply, map_smul, smul_eq_mul, ← mul_assoc,
-    hs]
-
 /-- **Cokernel elements are weak cokernel elements on `U`.** A covector field `η` annihilating the
 range of `D_u : W^{1,p}_0(U, V) → Lᵖ(U, ρ ds dt; V)` for the area measure gives, against Lebesgue
 measure, the covector field `√ρ η` annihilating `D_u ξ` for every smooth map `ξ` with compact
@@ -259,26 +246,9 @@ theorem range_floerConformalW1pOperator_sup_span_conformalHamiltonianVariationsO
     {W : Set ((ℝ × ℝ) × V)} (hW : ∀ z ∈ O, W ∈ 𝓝 (z, u z)) :
     (ω.floerConformalW1pOperator U ρ p J Ks Kt u).range ⊔
       Submodule.span ℝ (ω.conformalHamiltonianVariationsOn U ρ p u W) = ⊤ := by
-  set μ := areaMeasure U ρ
-  set D := ω.floerConformalW1pOperator U ρ p J Ks Kt u
-  set T := ω.conformalHamiltonianVariationsOn U ρ p u W
-  have hUm := hρ.isOpen.measurableSet
-  -- The sum contains the closed range of `D_u`, of finite codimension, so it is closed, and it is
-  -- everything once every continuous functional annihilating it vanishes.
-  have hSc : IsClosed ((D.range ⊔ Submodule.span ℝ T : Submodule ℝ _) : Set (Lp V p μ)) := by
-    have : FiniteDimensional ℝ (Lp V p μ ⧸ D.range) := hDf
-    exact Submodule.isClosed_mono_of_finiteDimensional_quotient hDc le_sup_left
-  rw [← hSc.submodule_topologicalClosure_eq, Submodule.eq_top_iff']
-  intro f
-  rw [Submodule.mem_topologicalClosure_iff_forall_dual_eq_zero]
-  intro Λ hΛ
-  -- The functional `Λ` is integration against a covector field `η` in `L^{p'}` of the area
-  -- measure, for the conjugate exponent `p' > 1`.
-  have : Fact (1 ≤ p.conjExponent) := ⟨ENNReal.HolderConjugate.one_le _ p⟩
-  have : p.conjExponent.HolderConjugate p := (ENNReal.HolderConjugate.conjExponent hp.le).symm
-  set η := (Lp.strongDualEquiv ℝ μ p.conjExponent p hp hp_top).symm Λ
-  have hηΛ (g : Lp V p μ) : ∫ z, η z (g z) ∂μ = Λ g :=
-    Lp.integral_strongDualEquiv_symm_apply hp hp_top Λ g
+  -- The range of `D_u` is closed of finite codimension, so it suffices that every covector field
+  -- `η` in `L^{p'}` of the area measure annihilating the range and the variations vanishes.
+  refine Lp.sup_span_eq_top_of_forall_ae_eq_zero hp hp_top hDc hDf fun η hηD hηT ↦ ?_
   -- Against Lebesgue measure the pairing is integration against `√ρ η`, locally `L^{p'}` on `U`.
   have hη : MemLpLoc p.conjExponent U fun z ↦ √(ρ z) • η z :=
     (memLpLoc_of_memLp_areaMeasure hρ (Lp.memLp η)).continuousOn_smul
@@ -288,20 +258,14 @@ theorem range_floerConformalW1pOperator_sup_span_conformalHamiltonianVariationsO
     ((ENNReal.HolderConjugate.lt_top_iff_one_lt p p.conjExponent).1 hp_top.lt_top) hη
     -- `√ρ η` is a weak cokernel element of the universal operator on `U`.
     (fun ξ hξ hξc hξU ↦ integral_sqrt_smul_floerLinearization_eq_zero hρ hM
-      (fun x ↦ (hηΛ _).trans (hΛ _ (Submodule.mem_sup_left (LinearMap.mem_range.2 ⟨x, rfl⟩))))
-      hξ hξc hξU) hO hOne hOU
+      (fun x ↦ hηD _ (LinearMap.mem_range.2 ⟨x, rfl⟩)) hξ hξc hξU) hO hOne hOU
     (fun z hz ↦ inter_mem (hW z hz) ((hO.prod isOpen_univ).mem_nhds ⟨hz, mem_univ _⟩))
-    fun δK h₁ h₂ h₃ ↦ integral_sqrt_smul_floerOperator_add_sub_eq_zero hρ hOU hKs hu
-      (fun g hg ↦ (hηΛ g).trans (hΛ g (Submodule.mem_sup_right (Submodule.subset_span hg))))
-      h₁ h₂ h₃
+    fun δK h₁ h₂ h₃ ↦ integral_sqrt_smul_floerOperator_add_sub_eq_zero hρ hOU hKs hu hηT h₁ h₂ h₃
   -- So `√ρ η`, hence `η`, vanishes almost everywhere on `U`, which carries the area measure.
-  rw [← hηΛ]
-  refine integral_eq_zero_of_ae ?_
-  filter_upwards [areaMeasure_absolutelyContinuous.ae_le h0, ae_areaMeasure_mem hUm]
-    with z hz hzU
+  filter_upwards [areaMeasure_absolutelyContinuous.ae_le h0,
+    ae_areaMeasure_mem hρ.isOpen.measurableSet] with z hz hzU
   have hs : √(ρ z) ≠ 0 := (Real.sqrt_pos.2 (hρ.pos z hzU)).ne'
-  rw [Pi.zero_apply, smul_eq_zero_iff_right hs] at hz
-  simp [hz]
+  rwa [Pi.zero_apply, smul_eq_zero_iff_right hs] at hz
 
 /-- **Finitely many Hamiltonian variations make the linearized operator on `W^{1,p}` onto.** Under
 the hypotheses of
