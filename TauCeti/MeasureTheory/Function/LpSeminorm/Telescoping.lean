@@ -10,7 +10,7 @@ public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import Mathlib.Order.Filter.Prod
 import Mathlib.MeasureTheory.Function.LpSeminorm.TriangleInequality
 import Mathlib.Order.Filter.AtTopBot.Basic
-import TauCeti.Algebra.BigOperators.Intervals.Telescoping
+import TauCeti.Algebra.BigOperators.Intervals
 
 /-!
 # Two-ended `Lᵖ` limits of telescoping sums over integer intervals

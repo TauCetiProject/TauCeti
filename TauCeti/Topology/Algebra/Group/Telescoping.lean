@@ -10,7 +10,7 @@ public import Mathlib.Data.Int.Interval
 public import Mathlib.Order.Filter.Prod
 public import Mathlib.Topology.Algebra.Group.Defs
 import Mathlib.Order.Filter.AtTopBot.Basic
-import TauCeti.Algebra.BigOperators.Intervals.Telescoping
+import TauCeti.Algebra.BigOperators.Intervals
 
 /-!
 # Two-ended limits of telescoping sums over integer intervals

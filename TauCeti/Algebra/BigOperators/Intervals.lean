@@ -56,6 +56,8 @@ For `0 < n ≤ H`, each distance `k = |n - n'|` with `0 < n' ≤ H` lies in `[0,
 by at most two `n'`, so `∑_{0 < n' ≤ H} w(|n - n'|) ≤ 2 w(0) + 2 ∑_{1 ≤ k ≤ H} w(k)` for `w ≥ 0`.
 A sum over `U < m ≤ 2 ^ J U` is the sum of its dyadic blocks `2 ^ j U < m ≤ 2 · 2 ^ j U`,
 `j < J`.
+For `x : ℤ → G` in an additive commutative group, the backward differences `x j - x (j - 1)`
+over `a < j ≤ b` telescope to `x b - x a`.
 
 ## Main results
 
@@ -119,6 +121,9 @@ A sum over `U < m ≤ 2 ^ J U` is the sum of its dyadic blocks `2 ^ j U < m ≤ 
   `0 < n ≤ H` and nonnegative `w`.
 * `Finset.sum_Ioc_ite_le_eq_sub`:
   `∑ t ∈ Finset.Ioc a b, (if t ≤ c then (1 : R) else 0) = (c : R) - a` for `a ≤ c ≤ b`.
+* `Finset.sum_Ioc_sub_sub_one`: the backward differences `x j - x (j - 1)` of `x : ℤ → G` over
+  `a < j ≤ b` telescope to `x b - x a`, the integer-indexed counterpart of Mathlib's
+  `Finset.sum_Ico_sub`.
 -/
 
 public section
@@ -634,6 +639,16 @@ theorem sum_Ioc_ite_le_eq_sub {R : Type*} [AddCommGroupWithOne R] {a b c : ℤ}
     ∑ t ∈ Finset.Ioc a b, (if t ≤ c then (1 : R) else 0) = (c : R) - a := by
   rw [Finset.sum_boole, Finset.Ioc_filter_le_of_le_right hb, ← Int.cast_natCast,
     Int.card_Ioc, Int.toNat_of_nonneg (sub_nonneg.2 ha), Int.cast_sub]
+
+/-- **Telescoping over an integer interval.** For `a ≤ b`, the backward differences
+`x j - x (j - 1)` over `a < j ≤ b` add up to `x b - x a`. -/
+theorem sum_Ioc_sub_sub_one {G : Type*} [AddCommGroup G] (x : ℤ → G) {a b : ℤ} (h : a ≤ b) :
+    ∑ j ∈ Ioc a b, (x j - x (j - 1)) = x b - x a := by
+  induction b, h using Int.leInduction with
+  | base => simp
+  | succ b hab ih =>
+    rw [← insert_Ioc_right_eq_Ioc_add_one hab, sum_insert (by simp), ih, add_sub_cancel_right,
+      sub_add_sub_cancel]
 
 end Finset
 
