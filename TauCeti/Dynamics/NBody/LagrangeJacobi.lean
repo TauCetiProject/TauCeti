@@ -15,8 +15,9 @@ import Mathlib.Analysis.InnerProductSpace.Calculus
 
 Along a solution `(x, v)` of the Newtonian `n`-body problem, the moment of inertia
 `I = Σ mⱼ ‖xⱼ‖²` has derivative `2 Σ mⱼ ⟪xⱼ, vⱼ⟫`, and the virial `J = Σ mⱼ ⟪xⱼ, vⱼ⟫` has
-derivative `2T - U`, with `T` the kinetic energy and `U` the force function. So `Ï = 4T - 2U`.
-This holds for all real masses and about every origin, because the forces sum to zero.
+derivative `2T - U`, with `T` the kinetic energy and `U` the force function. So `Ï = 4T - 2U`
+(the first identity is `TauCeti.NBody.hasDerivWithinAt_inertia`). This holds for all real
+masses and about every origin, because the forces sum to zero.
 
 As a consequence, a solution on `[0, ∞)` with nonnegative masses, two of them positive, total
 momentum `0` and bounded mutual distances has negative energy: otherwise `Ï ≥ ε > 0` and the
@@ -24,8 +25,6 @@ moment of inertia about the centre of mass would grow quadratically.
 
 ## Main statements
 
-* `TauCeti.NBody.hasDerivWithinAt_inertia`: the derivative of the moment of inertia along a
-  curve.
 * `TauCeti.NBody.IsSolutionOn.hasDerivWithinAt_sum_mul_inner_sub`,
   `TauCeti.NBody.IsSolutionOn.hasDerivWithinAt_sum_mul_inner`: the **Lagrange-Jacobi identity**,
   the derivative `2T - U` of the virial about an arbitrary origin and about the origin.
@@ -49,18 +48,6 @@ open Finset Metric Set
 open scoped RealInnerProductSpace
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {n : ℕ}
-
-/-- Along a curve with velocity `x'`, the moment of inertia has derivative
-`2 Σ mⱼ ⟪xⱼ, x'ⱼ⟫`. -/
-theorem hasDerivWithinAt_inertia (m : Fin n → ℝ) {x : ℝ → Fin n → E} {x' : Fin n → E}
-    {s : Set ℝ} {t : ℝ} (hx : HasDerivWithinAt x x' s t) :
-    HasDerivWithinAt (fun τ ↦ inertia m (x τ)) (2 * ∑ j, m j * ⟪x t j, x' j⟫) s t := by
-  have hx' := hasDerivWithinAt_pi.1 hx
-  have h := HasDerivWithinAt.fun_sum (u := Finset.univ) fun j _ ↦ ((hx' j).norm_sq).const_mul (m j)
-  simp only [inertia_def]
-  convert h using 1
-  rw [mul_sum]
-  exact sum_congr rfl fun j _ ↦ by ring
 
 namespace IsSolutionOn
 
@@ -149,12 +136,13 @@ theorem energy_neg_of_bounded (h : IsSolutionOn m x v (Ici 0)) (hm : ∀ k, 0 �
   have hc (t : ℝ) (ht : 0 ≤ t) (k : Fin n) : ‖x t k - univ.centerMass m (x 0)‖ ≤ R := by
     have hS := (totalMomentum_eq h ordConnected_Ici self_mem_Ici (mem_Ici.2 ht)).2
     rw [hP, smul_zero, add_zero] at hS
+    have hfix : univ.centerMass m (x t) = univ.centerMass m (x 0) := by
+      simp only [Finset.centerMass, hS]
     have hmem : univ.centerMass m (x t) ∈ closedBall (x t k) R :=
       (convex_closedBall _ _).centerMass_mem (fun l _ ↦ hm l) hM fun l _ ↦ by
         rw [mem_closedBall, dist_eq_norm]
         exact hR t ht l k
-    rw [mem_closedBall, dist_eq_norm, norm_sub_rev, Finset.centerMass, hS] at hmem
-    rwa [Finset.centerMass]
+    rwa [mem_closedBall, dist_eq_norm, norm_sub_rev, hfix] at hmem
   have hI (t : ℝ) (ht : 0 ≤ t) :
       inertia m (fun k ↦ x t k - univ.centerMass m (x 0)) ≤ (∑ k, m k) * R ^ 2 := by
     rw [inertia_def, sum_mul]
@@ -170,18 +158,23 @@ theorem energy_neg_of_bounded (h : IsSolutionOn m x v (Ici 0)) (hm : ∀ k, 0 �
       (mul_div_norm_sub_le_forceFunction hm (x t) i j)
   -- Otherwise the moment of inertia about `c` grows quadratically, against its bound.
   by_contra hH
+  set δ := m i * m j / R
   set K₀ := ∑ k, m k * ⟪x 0 k - univ.centerMass m (x 0), v 0 k⟫
   set B := (∑ k, m k) * R ^ 2
   have hB : 0 ≤ B := mul_nonneg hM.le (sq_nonneg R)
-  set τ := (2 * |K₀| + B) / (m i * m j / R) + 1
+  set τ := (2 * |K₀| + B) / δ + 1
   have hτ : 1 ≤ τ := le_add_of_nonneg_left (div_nonneg (by positivity) hδ.le)
-  have hδτ : 2 * |K₀| + B + m i * m j / R ≤ m i * m j / R * τ := by
+  have hτ0 : 0 ≤ τ := zero_le_one.trans hτ
+  have hδτ : 2 * |K₀| + B + δ ≤ δ * τ := by
     rw [mul_add, mul_div_cancel₀ _ hδ.ne', mul_one]
-  have hlow := inertia_sub_ge h (univ.centerMass m (x 0)) (not_lt.1 hH) hU (by linarith : 0 ≤ τ)
+  -- `I(τ) ≥ I(0) + 2 K₀ τ + δ τ² ≥ 0 - 2 |K₀| τ + (2 |K₀| + B + δ) τ ≥ B + δ > B`.
+  have hlow := inertia_sub_ge h (univ.centerMass m (x 0)) (not_lt.1 hH) hU hτ0
   have hI0 := inertia_nonneg hm (fun k ↦ x 0 k - univ.centerMass m (x 0))
-  nlinarith [hI τ (by linarith), mul_le_mul_of_nonneg_left hδτ (by linarith : (0 : ℝ) ≤ τ),
-    mul_le_mul_of_nonneg_right (neg_abs_le K₀) (by linarith : (0 : ℝ) ≤ τ),
-    le_mul_of_one_le_right hB hτ]
+  have hsq : (2 * |K₀| + B + δ) * τ ≤ δ * τ ^ 2 := by
+    rw [sq, ← mul_assoc]
+    exact mul_le_mul_of_nonneg_right hδτ hτ0
+  linarith [hI τ hτ0, hsq, mul_le_mul_of_nonneg_right (neg_abs_le K₀) hτ0,
+    le_mul_of_one_le_right hB hτ, le_mul_of_one_le_right hδ.le hτ]
 
 end IsSolutionOn
 

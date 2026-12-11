@@ -50,6 +50,7 @@ derivative within `s`, so on `s = {0, 1}` any two collision-free states form a s
 * `TauCeti.NBody.angularMomentum_newtonAccel`: the total torque vanishes.
 * `TauCeti.NBody.hasDerivWithinAt_forceFunction`: along a collision-free curve,
   `dU/dt = Σ mⱼ ⟪x'ⱼ, newtonAccel m x j⟫`.
+* `TauCeti.NBody.hasDerivWithinAt_inertia`: along a curve, `dI/dt = 2 Σ mⱼ ⟪xⱼ, x'ⱼ⟫`.
 * `TauCeti.NBody.totalMomentum_eq`, `TauCeti.NBody.energy_eq`,
   `TauCeti.NBody.angularMomentum_eq`: conservation of momentum (with the uniform motion of the
   first moment `Σ mⱼ xⱼ`), of energy and of angular momentum.
@@ -344,6 +345,15 @@ theorem hasDerivWithinAt_kineticEnergy (m : Fin n → ℝ) {v : ℝ → Fin n �
   convert h using 1
   rw [sum_div]
   exact sum_congr rfl fun j _ ↦ by ring
+
+/-- Along a curve with velocity `x'`, the moment of inertia has derivative
+`2 Σ mⱼ ⟪xⱼ, x'ⱼ⟫`. -/
+theorem hasDerivWithinAt_inertia (m : Fin n → ℝ) {x : ℝ → Fin n → E} {x' : Fin n → E}
+    {s : Set ℝ} {t : ℝ} (hx : HasDerivWithinAt x x' s t) :
+    HasDerivWithinAt (fun τ ↦ inertia m (x τ)) (2 * ∑ j, m j * ⟪x t j, x' j⟫) s t := by
+  convert (hasDerivWithinAt_kineticEnergy m hx).const_mul 2 using 1
+  ext τ
+  rw [inertia_def, kineticEnergy_def, mul_div_cancel₀ _ two_ne_zero]
 
 /-! ### Conservation laws -/
 
