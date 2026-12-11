@@ -232,10 +232,12 @@ theorem _root_.Complex.cos_mem_bernsteinEllipse {ρ : ℝ} (hρ : 0 < ρ) {z : �
     rcases le_total 0 z.im with h | h
     · refine ⟨Complex.exp (-(z * Complex.I)), ?_, ?_⟩
       · simp [Complex.norm_exp, abs_of_nonneg h]
-      · rw [Complex.cos, ← Complex.exp_neg, neg_neg, neg_mul, add_comm]
+      · apply (eq_div_iff (two_ne_zero : (2 : ℂ) ≠ 0)).2
+        rw [mul_comm, Complex.two_cos, ← Complex.exp_neg, neg_neg, neg_mul, add_comm]
     · refine ⟨Complex.exp (z * Complex.I), ?_, ?_⟩
       · simp [Complex.norm_exp, abs_of_nonpos h]
-      · rw [Complex.cos, ← Complex.exp_neg, neg_mul]
+      · apply (eq_div_iff (two_ne_zero : (2 : ℂ) ≠ 0)).2
+        rw [mul_comm, Complex.two_cos, ← Complex.exp_neg, neg_mul]
   have hρ1 : 1 ≤ ρ := by
     have := (abs_nonneg z.im).trans_lt hz
     exact (Real.log_pos_iff hρ.le).1 this |>.le

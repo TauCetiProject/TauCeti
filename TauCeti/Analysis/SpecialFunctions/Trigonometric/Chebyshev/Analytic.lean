@@ -54,8 +54,10 @@ local instance chebyshevAnalyticTwoPiPos : Fact (0 < 2 * π) := ⟨Real.two_pi_p
 /-- **Chebyshev coefficients as Fourier coefficients.** If `F` is the function
 `θ ↦ f (cos θ)` on the circle of length `2π` and this composition is interval integrable on
 `[0, π]`, then the Chebyshev coefficient `a_k` of `f` is `c_k` times the `k`-th Fourier
-coefficient of `F`, with `c₀ = 1` and `c_k = 2` for `k ≥ 1`. -/
-theorem chebyshevCoeff_eq_smul_fourierCoeff {f : ℝ → ℂ} {F : AddCircle (2 * π) → ℂ}
+coefficient of `F`, with `c₀ = 1` and `c_k = 2` for `k ≥ 1`.
+The functions may take values in any complex normed space. -/
+theorem chebyshevCoeff_eq_smul_fourierCoeff {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+    {f : ℝ → E} {F : AddCircle (2 * π) → E}
     (hF : ∀ x : ℝ, F x = f (Real.cos x))
     (hi : IntervalIntegrable (fun θ ↦ f (Real.cos θ)) volume 0 π) (k : ℕ) :
     chebyshevCoeff f k = (if k = 0 then (1 : ℝ) else 2) • AddCircle.fourierCoeff F k := by

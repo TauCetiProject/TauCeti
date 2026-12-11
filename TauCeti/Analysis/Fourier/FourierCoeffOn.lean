@@ -372,9 +372,9 @@ theorem intervalIntegral_fourier_smul_eq_two_smul_of_symm {h : ℝ → E}
         Complex.exp_add, Complex.exp_int_mul_two_pi_mul_I, mul_one]
     rw [hexp, show 2 * π * Complex.I * n * (t : ℂ) / (2 * π : ℝ) = n * t * Complex.I by
       push_cast; field_simp]
-    rw [Complex.ofReal_mul, Complex.ofReal_ofNat, Complex.ofReal_cos, Complex.cos]
+    rw [Complex.ofReal_mul, Complex.ofReal_ofNat, Complex.ofReal_cos, Complex.two_cos]
     push_cast
-    ring_nf
+    rw [neg_mul]
   have hF' : IntervalIntegrable (fun t ↦ F (2 * π - t)) volume 0 π := by
     have := ((hi'.fourier_smul (2 * π) n).comp_sub_left (2 * π)).symm
     simpa only [sub_self, show 2 * π - π = π by ring] using this
