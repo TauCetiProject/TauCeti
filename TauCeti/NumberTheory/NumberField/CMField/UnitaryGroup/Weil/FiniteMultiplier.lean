@@ -383,8 +383,7 @@ theorem finitePart_adelicChar_unitsOfAdicCompletion_eq_neg {w : HeightOneSpectru
     {ϖ : (w.adicCompletion E)ˣ} (hϖ : Valued.v (ϖ : w.adicCompletion E) = WithZero.exp (-1)) :
     (W.adelicChar.finitePart (unitsOfAdicCompletion E w ϖ) : ℂ) = -(r : ℂ) := by
   have hυ : (W.υ.finitePart (unitsOfAdicCompletion E w ϖ) : ℂ) = -1 := by
-    rw [HeckeCharacter.finitePart_apply, ← ofAdicCompletion_eq_ofFiniteIdele,
-      ← IdeleClassGroup.ofAdicCompletion_apply, ← HeckeCharacter.finiteComponent_apply,
+    rw [HeckeCharacter.finitePart_unitsOfAdicCompletion,
       W.isSplitting.finiteComponent_apply_eq_neg_one hw hϖ, Units.val_neg, Units.val_one]
   -- `[ϖ_w] = |ϖ_w|⁻¹` is the norm of `w`, which is `r ^ 2`
   have hidx : (genIndex E (unitsOfAdicCompletion E w ϖ : 𝔸ᶠ[E]) : ℝ) = (r : ℝ) ^ 2 := by
