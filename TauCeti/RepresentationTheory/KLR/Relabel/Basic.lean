@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.KLR.Presentation
+public import TauCeti.RepresentationTheory.KLR.Restrict
 
 /-!
 # Relabelling the colours of a quiver Hecke algebra
@@ -71,21 +71,11 @@ variable {n : ℕ} {B : Type*} [Ring B] [Algebra k B]
 /-- Generator families satisfying the relations for `P'` give generator families for `P`
 by relabelling the sequence idempotents along `σ`. -/
 theorem Relations.relabel (σ : I ≃ J) (hQ : ∀ i j, P'.Q (σ i) (σ j) = P.Q i j)
-    (h : Relations (P := P') E Y Ψ) : Relations (P := P) (fun i => E (σ ∘ i)) Y Ψ where
-  idempotents i j := by
-    simpa [(σ.injective.comp_left).eq_iff] using h.idempotents (σ ∘ i) (σ ∘ j)
-  sum_idempotents :=
-    (Fintype.sum_equiv (Equiv.arrowCongr (Equiv.refl _) σ) _ E fun _ => rfl).trans
-      h.sum_idempotents
-  dot_idempotent r i := h.dot_idempotent r (σ ∘ i)
-  crossing_idempotent r i := h.crossing_idempotent r (σ ∘ i)
-  dots := h.dots
-  distant_dot := h.distant_dot
-  distant_crossing := h.distant_crossing
-  psi_mul_y r i := by simpa using h.psi_mul_y r (σ ∘ i)
-  y_mul_psi r i := by simpa using h.y_mul_psi r (σ ∘ i)
-  quadratic r i := by simpa [hQ] using h.quadratic r (σ ∘ i)
-  braid hrs i := by simpa [Parameters.braidPolynomial_def, hQ] using h.braid hrs (σ ∘ i)
+    (h : Relations (P := P') E Y Ψ) : Relations (P := P) (fun i => E (σ ∘ i)) Y Ψ := by
+  simpa only [Equiv.coe_toEmbedding] using
+    h.restrict σ.toEmbedding (by simpa only [Equiv.coe_toEmbedding] using hQ)
+      ((Fintype.sum_equiv (Equiv.arrowCongr (Equiv.refl _) σ) _ E fun _ => rfl).trans
+        h.sum_idempotents)
 
 end Relations
 
@@ -95,17 +85,31 @@ variable {n : ℕ}
 `e(σ ∘ i)` and fixes every dot and crossing. -/
 def relabelEquiv (σ : I ≃ J) (hQ : ∀ i j, P'.Q (σ i) (σ j) = P.Q i j) :
     QuiverHeckeAlgebra P n ≃ₐ[k] QuiverHeckeAlgebra P' n :=
-  AlgEquiv.ofAlgHom (lift (fun i => e (σ ∘ i)) y psi (relations.relabel σ hQ))
-    (lift (fun j => e (σ.symm ∘ j)) y psi
-      (relations.relabel σ.symm (Parameters.Q_symm_apply hQ)))
-    (by apply hom_ext <;> intro <;> simp [Function.comp_def])
-    (by apply hom_ext <;> intro <;> simp [Function.comp_def])
+  AlgEquiv.ofAlgHom
+    (restrictColors σ.symm.toEmbedding (Parameters.Q_symm_apply hQ))
+    (restrictColors σ.toEmbedding hQ)
+    (by
+      rw [restrictColors_comp_restrictColors]
+      simp only [Function.Embedding.equiv_symm_toEmbedding_trans_toEmbedding]
+      exact restrictColors_refl)
+    (by
+      rw [restrictColors_comp_restrictColors]
+      simp only [Function.Embedding.equiv_toEmbedding_trans_symm_toEmbedding]
+      exact restrictColors_refl)
 
 variable (hQ : ∀ i j, P'.Q (σ i) (σ j) = P.Q i j)
 
+/-- Relabelling is colour restriction along the inverse bijection. -/
+theorem relabelEquiv_toAlgHom :
+    (relabelEquiv (n := n) σ hQ).toAlgHom =
+      restrictColors σ.symm.toEmbedding (Parameters.Q_symm_apply hQ) := by
+  rfl
+
 @[simp]
 theorem relabelEquiv_e (i : Fin n → I) : relabelEquiv σ hQ (e i) = e (σ ∘ i) := by
-  simp [relabelEquiv]
+  rw [relabelEquiv, AlgEquiv.ofAlgHom_apply]
+  simpa only [Equiv.coe_toEmbedding, Function.comp_def, Equiv.symm_apply_apply] using
+    restrictColors_e_comp σ.symm.toEmbedding (Parameters.Q_symm_apply hQ) (σ ∘ i)
 
 @[simp]
 theorem relabelEquiv_y (r : Fin n) : relabelEquiv σ hQ (y (P := P) r) = y r := by

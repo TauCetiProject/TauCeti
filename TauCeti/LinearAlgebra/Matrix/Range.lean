@@ -74,6 +74,9 @@ vanishing on the range is a dot product with such a `z`.
   column-range `finrank` of `1` and of diagonal matrix units `Eᵢᵢ` under
   `StrongRankCondition Rᵐᵒᵖ`.
 * `Matrix.exists_mul_eq_of_range_le`: construct the right factor from column preimages.
+* `Matrix.exists_mul_GL_eq_of_range_le`: over a field, the right factor can be taken invertible
+  when the matrices have the same column index type and the matrix being factored has full
+  column rank.
 * `Matrix.exists_mul_map_eq_of_span_le`: if the columns of `C` lie in the `S`-span of those of
   `B`, then `C = B U` with `U` over `S`.
 * `Matrix.linearCombination_col_eq_mulVec`: an `S`-linear combination of the columns of a matrix
@@ -217,6 +220,19 @@ theorem _root_.Submodule.span_image_algebraMap_eq_range_mulVecLin {A : Type*} [C
 section Field
 
 variable {K m n : Type*} [Field K] [Fintype m] [Fintype n]
+
+omit [Fintype m] in
+/-- If `x` has full column rank and its column space is contained in that of `y`, then `x`
+is `y` times an invertible matrix on the right, provided they have the same column index type. -/
+theorem exists_mul_GL_eq_of_range_le [DecidableEq n] {x y : Matrix m n K}
+    (hx : Function.Injective x.mulVecLin) (h : LinearMap.range x.mulVecLin ≤
+      LinearMap.range y.mulVecLin) : ∃ t : GL n K, y * (t : Matrix n n K) = x := by
+  obtain ⟨t, ht⟩ := exists_mul_eq_of_range_le fun j ↦ h (x.col_mem_range_mulVecLin j)
+  rw [← ht, mulVecLin_mul, LinearMap.coe_comp] at hx
+  have ht_inj : Function.Injective t.mulVecLin := hx.of_comp
+  rw [Matrix.coe_mulVecLin] at ht_inj
+  obtain ⟨g, rfl⟩ := mulVec_injective_iff_isUnit.mp ht_inj
+  exact ⟨g, ht⟩
 
 /-- **The Fredholm alternative for matrices.** Over a field, `v` lies in the column range of `A`
 if and only if it is orthogonal, for the dot product, to every `z` with `z ᵥ* A = 0`. -/

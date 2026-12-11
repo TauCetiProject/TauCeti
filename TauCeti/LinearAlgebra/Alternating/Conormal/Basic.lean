@@ -210,6 +210,10 @@ representing form, by `Module.Ray.evalSign_rayOfNeZero`. -/
 noncomputable def evalSign (o : Module.Ray R (M [⋀^ι]→ₗ[R] R)) (v : ι → M) : SignType :=
   SignType.sign (o.someVector v)
 
+/-- The evaluation sign is the sign of the ray's chosen representative evaluated on the tuple. -/
+theorem evalSign_eq_sign_someVector (o : Module.Ray R (M [⋀^ι]→ₗ[R] R)) (v : ι → M) :
+    o.evalSign v = SignType.sign (o.someVector v) := (rfl)
+
 /-- The sign of a ray can be computed using any nonzero representing form. -/
 @[simp]
 theorem evalSign_rayOfNeZero {α : M [⋀^ι]→ₗ[R] R} (hα : α ≠ 0) (v : ι → M) :

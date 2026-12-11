@@ -86,6 +86,11 @@ theorem eval_monomial (M : BasedChart u Λ B) (a : L) :
     M.eval (QuantumTorus.monomial u Λ a) = M.monomial a :=
   QuantumTorus.lift_monomial ..
 
+/-- Every normalized monomial lies in the range of `M.eval`. -/
+theorem monomial_mem_range (M : BasedChart u Λ B) (a : L) :
+    (M.monomial a : B) ∈ M.eval.range :=
+  ⟨QuantumTorus.monomial u Λ a, M.eval_monomial a⟩
+
 /-- Chart evaluation is the linear extension along the normalized monomial basis. -/
 theorem eval_toLinearMap (M : BasedChart u Λ B) :
     M.eval.toLinearMap = (QuantumTorus.basis u Λ).constr R (fun a ↦ (M.monomial a : B)) := by

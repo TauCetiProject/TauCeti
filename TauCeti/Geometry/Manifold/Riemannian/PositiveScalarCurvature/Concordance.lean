@@ -157,11 +157,10 @@ variable [FiniteDimensional ℝ E] [T2Space M]
 @[simp]
 theorem scalarCurvature_cylinder (p : M × ℝ) :
     g.cylinder.scalarCurvature p = g.scalarCurvature p.1 := by
-  -- Mathlib's `RiemannianBundle` instance on the tangent spaces of `ℝ` is defined to be the
-  -- standard metric `riemannianMetricVectorSpace ℝ`, whose scalar curvature vanishes.
   rw [cylinder, scalarCurvature_prodTangentSpace,
     scalarCurvature_eq_scalarCurvature_leviCivitaConnection
-      ((riemannianMetricVectorSpace ℝ).ofLE le_top) (by rw [toRiemannianMetric_ofLE]; rfl),
+      ((riemannianMetricVectorSpace ℝ).ofLE le_top) (by
+        rw [toRiemannianMetric_ofLE, TauCeti.toRiemannianMetric_riemannianMetricVectorSpace]),
     TauCeti.Manifold.scalarCurvature_leviCivitaConnection_model_space, add_zero]
 
 /-- The cylinder metric `g + dt²` has positive scalar curvature exactly when `g` does. -/

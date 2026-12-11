@@ -61,7 +61,9 @@ are dense in `H^s`, the completion of the Schwartz functions for any of these we
   `BesselPotentialSpace.fourierFun_smul`); for `s ≥ 0` it is the `L²` Fourier transform of the
   `L²` function of `u` (`BesselPotentialSpace.coeFn_fourier_inclusionLp`).
 * `BesselPotentialSpace.norm_sq_eq_integral_one_add_norm_sq_rpow_mul_norm_fourierFun_sq`:
-  Plancherel's formula for the `H^s` norm.
+  Plancherel's formula for the `H^s` norm; for an `L²` function `g ∈ H^s` with `s ≥ 0`,
+  `TemperedDistribution.MemSobolev.ofReal_norm_toBesselPotentialSpace_sq` writes it with the `L²`
+  Fourier transform of `g`.
 * `BesselPotentialSpace.mul_norm_sq_le_integral_mul_norm_fourierFun_sq`,
   `BesselPotentialSpace.integral_mul_norm_fourierFun_sq_le`: a weight comparable to `⟨ξ⟩ ^ (2s)`
   defines an equivalent norm on `H^s`.
@@ -359,3 +361,27 @@ theorem mul_norm_sq_le_integral_one_add_norm_two_pi_smul_rpow_mul_norm_fourier_s
   rw [hξ]
 
 end SchwartzMap
+
+namespace TemperedDistribution.MemSobolev
+
+/-- **Plancherel's formula for an `L²` function in `H^s`**, `s ≥ 0`: its squared norm in the
+Bessel-potential space is `∫ (1 + ‖ξ‖ ^ 2) ^ s ‖𝓕 g ξ‖² dξ`, with `𝓕 g` the `L²` Fourier
+transform of `g`. -/
+theorem ofReal_norm_toBesselPotentialSpace_sq (hs : 0 ≤ s) {g : Lp F 2 (volume : Measure E)}
+    (hg : MemSobolev s 2 (g : 𝓢'(E, F))) :
+    ENNReal.ofReal (‖hg.toBesselPotentialSpace‖ ^ 2) =
+      ∫⁻ ξ, ENNReal.ofReal ((1 + ‖ξ‖ ^ 2) ^ s) *
+        ‖(𝓕 g : Lp F 2 (volume : Measure E)) ξ‖ₑ ^ 2 := by
+  set u := hg.toBesselPotentialSpace
+  have hu : BesselPotentialSpace.inclusionLp hs u = g :=
+    (BesselPotentialSpace.inclusionLp_eq_iff hs).2 hg.toBesselPotentialSpace_toDistr.symm
+  rw [BesselPotentialSpace.norm_sq_eq_integral_one_add_norm_sq_rpow_mul_norm_fourierFun_sq,
+    ofReal_integral_eq_lintegral_ofReal
+      (BesselPotentialSpace.integrable_one_add_norm_sq_rpow_mul_norm_fourierFun_sq u)
+      (.of_forall fun ξ ↦ by positivity)]
+  refine lintegral_congr_ae ?_
+  filter_upwards [BesselPotentialSpace.coeFn_fourier_inclusionLp hs u] with ξ hξ
+  rw [hu] at hξ
+  rw [← hξ, ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm]
+
+end TemperedDistribution.MemSobolev

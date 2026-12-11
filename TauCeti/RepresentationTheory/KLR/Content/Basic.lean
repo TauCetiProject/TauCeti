@@ -176,46 +176,38 @@ theorem sum_contentIdempotent :
   rw [← Finset.sum_coe_sort]
   exact completeOrthogonalIdempotents_contentIdempotent.complete
 
-/-- Content idempotents commute with sequence idempotents. -/
-theorem commute_contentIdempotent_e (ν : I →₀ ℕ) (i : Fin n → I) :
-    Commute (contentIdempotent (P := P) ν) (e i) := by
-  simp [commute_iff_eq]
-
-/-- Content idempotents commute with dots. -/
-theorem commute_contentIdempotent_y (ν : I →₀ ℕ) (r : Fin n) :
-    Commute (contentIdempotent (P := P) ν) (y r) :=
-  Commute.sum_left _ _ _ fun i _ ↦ (commute_y_e r i).symm
-
-/-- A crossing permutes the sequences of each content among themselves, so it commutes with
-the content idempotents. -/
-theorem commute_contentIdempotent_psi (ν : I →₀ ℕ) (r : Fin (n - 1)) :
-    Commute (contentIdempotent (P := P) ν) (psi r) := by
-  calc contentIdempotent ν * psi r = contentIdempotent ν * (psi r * ∑ i, e i) := by
-        rw [sum_e, mul_one]
-    _ = ∑ i, if content i = ν then
-          e (i ∘ Equiv.swap ⟨r, by omega⟩ ⟨r + 1, by omega⟩) * psi r else 0 := by
-        simp only [Finset.mul_sum, psi_mul_e, ← mul_assoc, contentIdempotent_mul_e,
-          content_comp_perm, ite_mul, zero_mul]
-    _ = psi r * contentIdempotent ν := by
-        rw [contentIdempotent_def, Finset.mul_sum, Finset.sum_filter]
-        simp only [psi_mul_e]
+/-- The content idempotents are central, in the form used by Mathlib's product decomposition
+`CompleteOrthogonalIdempotents.ringEquivOfIsMulCentral`. -/
+theorem isMulCentral_contentIdempotent (ν : I →₀ ℕ) :
+    IsMulCentral (contentIdempotent (P := P) (n := n) ν) := by
+  classical
+  have h : contentIdempotent (P := P) (n := n) ν =
+      diagonal (fun i => if content i = ν then (1 : k) else 0) := by
+    simp [contentIdempotent_def, diagonal_def, Finset.sum_filter, ite_smul]
+  rw [h]
+  exact isMulCentral_diagonal _ fun i σ => by simp only [content_comp_perm]
 
 /-- The content idempotents are central. -/
 theorem contentIdempotent_mem_center (ν : I →₀ ℕ) :
     contentIdempotent (P := P) (n := n) ν ∈ Subalgebra.center k (QuiverHeckeAlgebra P n) :=
-  Subalgebra.mem_center_iff.mpr fun b ↦ (Algebra.commute_of_mem_adjoin_of_forall_mem_commute
-    (by rw [adjoin_range_e_union_range_y_union_range_psi]; exact Algebra.mem_top)
-    (by
-      rintro _ ((⟨i, rfl⟩ | ⟨r, rfl⟩) | ⟨r, rfl⟩)
-      · exact commute_contentIdempotent_e ν i
-      · exact commute_contentIdempotent_y ν r
-      · exact commute_contentIdempotent_psi ν r)).eq.symm
+  Subalgebra.mem_center_iff.mpr (Semigroup.mem_center_iff.mp
+    (isMulCentral_contentIdempotent ν))
 
-/-- The content idempotents are central, in the form used by Mathlib's product decomposition
-`CompleteOrthogonalIdempotents.ringEquivOfIsMulCentral`. -/
-theorem isMulCentral_contentIdempotent (ν : I →₀ ℕ) :
-    IsMulCentral (contentIdempotent (P := P) (n := n) ν) :=
-  Semigroup.mem_center_iff.mpr (Subalgebra.mem_center_iff.mp (contentIdempotent_mem_center ν))
+/-- Content idempotents commute with sequence idempotents. -/
+theorem commute_contentIdempotent_e (ν : I →₀ ℕ) (i : Fin n → I) :
+    Commute (contentIdempotent (P := P) ν) (e i) :=
+  (isMulCentral_contentIdempotent ν).comm _
+
+/-- Content idempotents commute with dots. -/
+theorem commute_contentIdempotent_y (ν : I →₀ ℕ) (r : Fin n) :
+    Commute (contentIdempotent (P := P) ν) (y r) :=
+  (isMulCentral_contentIdempotent ν).comm _
+
+/-- A crossing permutes the sequences of each content among themselves, so it commutes with
+the content idempotents. -/
+theorem commute_contentIdempotent_psi (ν : I →₀ ℕ) (r : Fin (n - 1)) :
+    Commute (contentIdempotent (P := P) ν) (psi r) :=
+  (isMulCentral_contentIdempotent ν).comm _
 
 variable (P n) in
 /-- **The decomposition of `Rₙ` by content.** The quiver Hecke algebra on `n` strands is the

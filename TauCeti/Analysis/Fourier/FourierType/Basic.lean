@@ -55,7 +55,9 @@ A Fourier bound for a nonzero `X` restricts to scalar functions `φ ⊗ x`, `‖
 Fourier bound for the scalar field (`TauCeti.FourierBound.complex`). By the failure of the
 Hausdorff–Young inequality for `p > 2`, a nonzero space can therefore have a Fourier bound at the
 conjugate exponents `(p, p')` only for `p ≤ 2` (`TauCeti.FourierBound.le_two`), which is why
-Fourier type is only considered for `1 ≤ p ≤ 2`.
+Fourier type is only considered for `1 ≤ p ≤ 2`. Hence a nonzero space with no Fourier bound at
+finite conjugate exponents has a Fourier bound at `(p, p')` exactly when `p = 1`
+(`TauCeti.exists_fourierBound_iff_eq_top_of_forall_not_fourierBound`).
 
 Fourier type is a property of the scalar Fourier operator `T : Lᵖ(V) → L^q(V)` acting on the
 fibre. A bounded operator on `Lᵖ(V; X)` which sends each elementary tensor `φ ⊗ x` to `T φ ⊗ x`
@@ -330,6 +332,19 @@ theorem FourierBound.le_two [CompleteSpace X] [Nontrivial X] [Nontrivial V] (hpq
   · exact (h.eLpNorm_fourier_complex_le hφ hφp).trans (by gcongr; exact le_self_add)
   · rw [memLp_iff, not_lt, top_le_iff] at hφp
     simp [hφp]
+
+/-- **Fourier type `1` only.** Let `p, q` be conjugate exponents and `V` a nonzero space. If a
+nonzero complex Banach space `X` has no Fourier bound at `(p, q)` whenever `p, q < ∞`, then it has a
+Fourier bound at `(p, q)` if and only if `q = ∞`, that is, `p = 1`. -/
+theorem exists_fourierBound_iff_eq_top_of_forall_not_fourierBound [CompleteSpace X]
+    [Nontrivial X] [Nontrivial V] (hpq : p⁻¹ + q⁻¹ = 1)
+    (h : ∀ A, p ≠ ∞ → q ≠ ∞ → ¬ FourierBound X V p q A) :
+    (∃ A, FourierBound X V p q A) ↔ q = ∞ := by
+  refine ⟨fun ⟨A, hA⟩ ↦ by_contra fun hq ↦
+    h A ((hA.le_two hpq).trans_lt ENNReal.ofNat_lt_top).ne hq hA, ?_⟩
+  rintro rfl
+  obtain rfl : p = 1 := by simpa using hpq
+  exact ⟨1, fourierBound_one_top⟩
 
 /-! ### Fourier bounds and tensor extensions -/
 

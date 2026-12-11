@@ -58,6 +58,8 @@ orthogonality theory consumes.
   (`Polynomial.ascPochhammer_smeval_ne_zero_of_neg_two_lt_add`).
 * `Polynomial.jacobi_comp_neg_X`: the reflection symmetry `Pₙ^{(α,β)}(-X) = (-1)ⁿ Pₙ^{(β,α)}(X)`.
 * `Polynomial.eval_one_jacobi`, `Polynomial.eval_neg_one_jacobi`: the values at `±1`.
+* `Polynomial.eval_one_add_two_mul_jacobi`: the expansion about `1`,
+  `Pₙ^{(α,β)}(1 + 2u) = ∑ i ≤ n, jacobiCoeff α β i (n - i) uⁱ (1 + u)ⁿ⁻ⁱ`.
 
 ## References
 
@@ -335,5 +337,25 @@ theorem eval_neg_one_jacobi (α β : R) (n : ℕ) :
     (jacobi α β n).eval (-1) =
       (-1) ^ n * ((1 : ℚ) / n.factorial) • (ascPochhammer R n).smeval (β + 1) := by
   simpa [eval_comp, eval_smul] using congrArg (eval 1) (jacobi_comp_neg_X α β n)
+
+/-- The expansion of `Pₙ^{(α,β)}` about `1`: with `u = (x - 1) / 2`, so that `(x + 1) / 2 = 1 + u`,
+`Pₙ^{(α,β)}(1 + 2u) = ∑ i ≤ n, ((β + n - i + 1)_i (α + i + 1)_{n-i} / (i! (n-i)!)) uⁱ (1 + u)ⁿ⁻ⁱ`,
+with the coefficients `Polynomial.jacobiCoeff α β i (n - i)`. -/
+theorem eval_one_add_two_mul_jacobi (α β u : R) (n : ℕ) :
+    (jacobi α β n).eval (1 + 2 * u) =
+      ∑ i ∈ Finset.range (n + 1), jacobiCoeff α β i (n - i) * (u ^ i * (1 + u) ^ (n - i)) := by
+  have h2 : algebraMap ℚ R (1 / 2 ^ n) * 2 ^ n = 1 := by
+    rw [← map_ofNat (algebraMap ℚ R) 2, ← map_pow, ← map_mul, one_div,
+      inv_mul_cancel₀ (pow_ne_zero n two_ne_zero), map_one]
+  rw [jacobi_def, eval_smul, eval_finsetSum, Algebra.smul_def, mul_sum, ← sum_range_reflect]
+  refine sum_congr rfl fun i hi => ?_
+  have hi' : i ≤ n := Nat.lt_succ_iff.1 (mem_range.1 hi)
+  have e1 : 1 + 2 * u - 1 = 2 * u := by ring
+  have e2 : 1 + 2 * u + 1 = 2 * (1 + u) := by ring
+  have hpow : (2 : R) ^ n = 2 ^ i * 2 ^ (n - i) := by rw [← pow_add, Nat.add_sub_cancel' hi']
+  simp only [Nat.add_sub_cancel, Nat.sub_sub_self hi', eval_smul, eval_mul, eval_pow, eval_sub,
+    eval_add, eval_X, eval_one, smul_eq_mul, e1, e2, mul_pow]
+  rw [hpow] at h2
+  linear_combination (jacobiCoeff α β i (n - i) * (u ^ i * (1 + u) ^ (n - i))) * h2
 
 end Polynomial

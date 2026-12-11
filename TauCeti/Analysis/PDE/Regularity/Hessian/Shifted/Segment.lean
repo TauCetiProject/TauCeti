@@ -25,10 +25,14 @@ oscillation. The method of continuity for the shifted equation `∑ᵢⱼ aᵢ�
 builds that segment of operators on `W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)`, for the open sets `Ω` of any
 family on which the shifted a priori estimate holds with one constant and one threshold, and
 bounds all of them below with one constant above one threshold for `μ`
-(`TauCeti.PDE.exists_forall_norm_le_lineMap_of_memVMO`). The whole space and the half-spaces are
-the two families used for Krylov's theorem
-(`TauCeti.PDE.exists_forall_existsUnique_sum_mul_inner_sub_mul_eq_of_memVMO` and
-`TauCeti.PDE.exists_forall_existsUnique_sum_mul_inner_sub_mul_eq_of_memVMO_of_inner_lt`).
+(`TauCeti.PDE.exists_forall_norm_le_lineMap_of_memVMO`). When the estimate holds with one
+constant `C` and one threshold for all fields whose VMO modulus at a radius `r` is at most `η`, the
+threshold carries over unchanged to the whole segment of a field `a` with `η_a(r) ≤ η`, and the
+segment is bounded below with the constant `(1 + μ⁻¹) C`
+(`TauCeti.PDE.exists_forall_norm_le_lineMap_of_vmoModulus_le`), so the threshold is explicit in the
+VMO modulus of `a`. The whole space and the half-spaces are the two families used for Krylov's
+theorem (`TauCeti.PDE.exists_forall_existsUnique_sum_mul_inner_sub_mul_eq_of_vmoModulus_le` and
+`TauCeti.PDE.exists_forall_existsUnique_sum_mul_inner_sub_mul_eq_of_vmoModulus_le_of_inner_lt`).
 
 ## The argument
 
@@ -41,6 +45,15 @@ The operators at `t` and at `s` differ by `(t - s) ∑ᵢⱼ (aᵢⱼ - δᵢⱼ
 `μ ≥ λ₀(t)`, and by compactness of `[0, 1]` one threshold serves the whole segment
 (`IsCompact.mem_prod_nhdsSet_of_forall`). For `μ ≥ 1` the left side of the estimate bounds the
 `W^{2,p}` norm (`TauCeti.Wkp.norm_le_mul_norm_value_add_sqrt_mul_norm_add_norm`).
+
+No compactness is needed when the estimate is stated in terms of the VMO modulus. For
+`t ∈ [0, 1]` the field `aₜ` differs from `t a` by a constant, so its VMO modulus is `t η_a ≤ η_a`
+(`TauCeti.vmoModulus_add_const`, `TauCeti.vmoModulus_const_smul`), and an estimate holding for all
+fields with the constants `min λ 1`, `max Λ 1` and VMO modulus at most `η` at the radius `r` holds
+for every `aₜ` at once, with its own constant and threshold. For every `μ > 0` the left side of the
+estimate bounds `(1 + μ⁻¹)⁻¹` times the `W^{2,p}` norm
+(`TauCeti.Wkp.norm_le_one_add_inv_mul_mul_norm_value_add_sqrt_mul_norm_add_norm`), which is what
+the method of continuity needs at thresholds below `1`.
 
 Two such segments, in `W^{2,p}(Ω)` and in `W^{2,r}(Ω)`, carry agreement of solutions across
 exponents from `Δ - μ` to `∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼ - μ`
@@ -73,15 +86,45 @@ variable {n : ℕ} {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
 /-! ### The coefficients and operators of the segment -/
 
+/-- As a field of operators, the coefficients `t a + (1 - t) I` are `t` times the field of `a`
+plus a constant. -/
+private theorem toEuclideanCLM_smul_add_one_sub_smul_one (t : ℝ) :
+    (fun x => toEuclideanCLM (𝕜 := ℝ)
+      (t • a x + (1 - t) • 1 : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ)) =
+      fun x => (t • fun y => toEuclideanCLM (𝕜 := ℝ) (a y)) x +
+        (1 - t) • toEuclideanCLM (𝕜 := ℝ) (1 : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) := by
+  funext x
+  simp only [map_add, map_smul, Pi.smul_apply]
+
 /-- The coefficients `t a + (1 - t) I` have vanishing mean oscillation when `a` has. -/
 private theorem memVMO_smul_add_one_sub_smul_one
     (hvmo : MemVMO (fun x => toEuclideanCLM (𝕜 := ℝ) (a x)) volume) (t : ℝ) :
     MemVMO (fun x => toEuclideanCLM (𝕜 := ℝ)
       (t • a x + (1 - t) • 1 : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ)) volume := by
-  have hone : MemVMO (fun _ : EuclideanSpace ℝ (Fin (n + 1)) => (1 - t) •
-      toEuclideanCLM (𝕜 := ℝ) (1 : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ)) volume := memVMO_const _
-  refine ((hvmo.const_smul t).add hone).congr_ae (Eventually.of_forall fun x => ?_)
-  simp only [Pi.add_apply, Pi.smul_apply, map_add, map_smul]
+  rw [toEuclideanCLM_smul_add_one_sub_smul_one]
+  exact (hvmo.const_smul t).add (memVMO_const _)
+
+/-- The coefficients `t a + (1 - t) I` are locally integrable when `a` is. -/
+private theorem locallyIntegrable_smul_add_one_sub_smul_one
+    (hloc : LocallyIntegrable (fun x => toEuclideanCLM (𝕜 := ℝ) (a x)) volume) (t : ℝ) :
+    LocallyIntegrable (fun x => toEuclideanCLM (𝕜 := ℝ)
+      (t • a x + (1 - t) • 1 : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ)) volume := by
+  rw [toEuclideanCLM_smul_add_one_sub_smul_one]
+  exact (hloc.smul t).add (locallyIntegrable_const _)
+
+/-- For `t ∈ [0, 1]`, the coefficients `t a + (1 - t) I` oscillate in mean no more than `a`: their
+VMO modulus is `t η_a`. -/
+private theorem vmoModulus_smul_add_one_sub_smul_one_le
+    (ha : AEStronglyMeasurable (fun x => toEuclideanCLM (𝕜 := ℝ) (a x)) volume) {t : ℝ}
+    (ht : t ∈ Icc (0 : ℝ) 1) (r : ℝ) :
+    vmoModulus (fun x => toEuclideanCLM (𝕜 := ℝ)
+      (t • a x + (1 - t) • 1 : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ)) volume r ≤
+      vmoModulus (fun x => toEuclideanCLM (𝕜 := ℝ) (a x)) volume r := by
+  rw [toEuclideanCLM_smul_add_one_sub_smul_one, vmoModulus_add_const (ha.const_smul t),
+    vmoModulus_const_smul]
+  refine mul_le_of_le_one_left zero_le ?_
+  rw [← ofReal_norm, Real.norm_eq_abs, abs_of_nonneg ht.1]
+  exact ENNReal.ofReal_le_one.2 ht.2
 
 /-- **The shifted operator is bounded.** For a uniformly elliptic, almost everywhere strongly
 measurable coefficient field `a`, an open set `Ω` and `μ ∈ ℝ`,
@@ -283,6 +326,58 @@ private theorem exists_forall_shiftedEstimate {lam Lam : ℝ} (ha : AEStronglyMe
     isCompact_Icc.mem_prod_nhdsSet_of_forall hloc
   exact eventually_atTop.1 (hall.curry.mono fun _ h => h.self_of_nhdsSet)
 
+/-- **The segment from `Δ - μ` under one estimate.** Let `a` be uniformly elliptic with constants
+`λ, Λ` and let `𝒪` be a family of open sets of `ℝ^{n+1}`. If for every `μ ≥ λ₁` and `t ∈ [0, 1]`
+the shifted estimate with the coefficients `t a + (1 - t) I` holds with the constant `C` on every
+`Ω` of `𝒪`, then for such `μ` the operators `L₀ u = tr D²u - μ u` and
+`L₁ u = ∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu - μ u` satisfy `‖(L₁ - L₀) u‖ ≤ K ‖u‖` and
+`μ ‖u‖ + √μ ‖∇u‖ + ‖D²u‖ ≤ C ‖(1 - t) L₀ u + t L₁ u‖`. -/
+private theorem exists_forall_mul_norm_add_le_lineMap {lam Lam : ℝ}
+    (ha : AEStronglyMeasurable a volume) (hell : UniformlyEllipticOn univ a lam Lam)
+    {𝒪 : Opens (EuclideanSpace ℝ (Fin (n + 1))) → Prop} {C lam₁ : ℝ}
+    (hest : ∀ μ : ℝ, lam₁ ≤ μ → ∀ t ∈ Icc (0 : ℝ) 1,
+      ShiftedEstimate p 𝒪 (fun x => t • a x + (1 - t) • 1) μ C) :
+    ∃ K : ℝ, 0 ≤ K ∧ ∀ μ : ℝ, lam₁ ≤ μ → ∀ Ω, 𝒪 Ω →
+      ∃ L₀ L₁ : Wkp (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))) Ω p 2 →L[ℝ]
+          Lp ℝ p ((volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))).restrict Ω),
+        (∀ u, ∀ᵐ x ∂(volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))).restrict Ω,
+          L₀ u x = LinearMap.trace ℝ (EuclideanSpace ℝ (Fin (n + 1)))
+            (Wkp.iteratedGradient 1 u x) - μ * Wkp.value 2 u x) ∧
+        (∀ u, ∀ᵐ x ∂(volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))).restrict Ω,
+          L₁ u x = contraction (a x) (Wkp.iteratedGradient 1 u x) - μ * Wkp.value 2 u x) ∧
+        (∀ u, ‖(L₁ - L₀) u‖ ≤ K * ‖u‖) ∧
+        ∀ t ∈ Icc (0 : ℝ) 1, ∀ u, Wkp.firstOrder 1 u ∈ w1p0Submodule volume Ω p →
+          μ * ‖Wkp.value 2 u‖ + √μ * ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u)‖ +
+            ‖Wkp.iteratedGradient 1 u‖ ≤ C * ‖AffineMap.lineMap L₀ L₁ t u‖ := by
+  set K : ℝ := ((n + 1 : ℕ) : ℝ) ^ 2 * (Lam + 1)
+  have hK0 : 0 ≤ K := by
+    have := hell.pos.le.trans hell.le
+    positivity
+  refine ⟨K, hK0, fun μ hμ Ω hΩ => ?_⟩
+  obtain ⟨L₀, hL₀⟩ := exists_continuousLinearMap_contraction_sub_mul (p := p)
+    aestronglyMeasurable_const
+    (uniformlyEllipticOn_const_one_one (n := Fin (n + 1)) univ) Ω μ
+  obtain ⟨L₁, hL₁⟩ := exists_continuousLinearMap_contraction_sub_mul (p := p) ha hell Ω μ
+  have hL₀' : ∀ u, ∀ᵐ x ∂(volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))).restrict Ω,
+      L₀ u x = LinearMap.trace ℝ (EuclideanSpace ℝ (Fin (n + 1)))
+        (Wkp.iteratedGradient 1 u x) - μ * Wkp.value 2 u x := fun u => by
+    filter_upwards [hL₀ u] with x hx
+    rw [hx, contraction_one, traceCLM_apply]
+  refine ⟨L₀, L₁, hL₀', hL₁, fun u => ?_, fun t ht u hu => ?_⟩
+  · obtain ⟨g, hg, hgK⟩ := exists_lp_contraction_sub_one ha hell u
+    rw [show (L₁ - L₀) u = g from
+      Lp.ext ((coeFn_sub_ae_eq_contraction_sub_one hL₀' hL₁ u).trans hg.symm)]
+    exact hgK.trans (mul_le_mul_of_nonneg_left (Wkp.norm_iteratedGradient_le 1 u) hK0)
+  · -- `(1 - t) L₀ + t L₁` is the shifted operator with the coefficients `t a + (1 - t) I`.
+    refine hest μ hμ t ht Ω hΩ u hu _ ?_
+    rw [AffineMap.lineMap_apply_module]
+    filter_upwards [Lp.coeFn_add (((1 - t) • L₀) u) ((t • L₁) u),
+      Lp.coeFn_smul (1 - t) (L₀ u), Lp.coeFn_smul t (L₁ u), hL₀ u, hL₁ u] with x h₁ h₂ h₃ h₄ h₅
+    simp only [_root_.add_apply, _root_.smul_apply] at h₁ ⊢
+    simp only [h₁, h₂, h₃, h₄, h₅, Pi.add_apply, Pi.smul_apply, smul_eq_mul, contraction_add,
+      contraction_smul, _root_.add_apply, _root_.smul_apply]
+    ring
+
 /-- **The segment from `Δ - μ` with one bound.** Let `a` be uniformly elliptic with constants
 `λ, Λ` and have vanishing mean oscillation, and let `𝒪` be a family of open sets of `ℝ^{n+1}`.
 Suppose that for every coefficient field `b` uniformly elliptic with the constants `min λ 1` and
@@ -295,7 +390,9 @@ holds for every `u ∈ W^{2,p}(Ω)` whose first-order part lies in `W^{1,p}_0(Ω
 `K, C' ≥ 0` and `λ₀ ≥ 1` such that for every `μ ≥ λ₀` and `Ω` of `𝒪` the operators
 `L₀ u = tr D²u - μ u` and `L₁ u = ∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu - μ u` from `W^{2,p}(Ω)` to `Lᵖ(Ω)` satisfy
 `‖(L₁ - L₀) u‖ ≤ K ‖u‖`, and `‖u‖ ≤ C' ‖(1 - t) L₀ u + t L₁ u‖` for every `t ∈ [0, 1]` and every
-`u` whose first-order part lies in `W^{1,p}_0(Ω)`. -/
+`u` whose first-order part lies in `W^{1,p}_0(Ω)`. When the estimate is stated in terms of the
+VMO modulus, the threshold is that of the estimate and the constant is `(1 + μ⁻¹) C`, where `C`
+is the estimate's constant (`TauCeti.PDE.exists_forall_norm_le_lineMap_of_vmoModulus_le`). -/
 theorem exists_forall_norm_le_lineMap_of_memVMO {lam Lam : ℝ}
     (hvmo : MemVMO (fun x => toEuclideanCLM (𝕜 := ℝ) (a x)) volume)
     (hell : UniformlyEllipticOn univ a lam Lam)
@@ -325,41 +422,88 @@ theorem exists_forall_norm_le_lineMap_of_memVMO {lam Lam : ℝ}
           ‖u‖ ≤ C' * ‖AffineMap.lineMap L₀ L₁ t u‖ := by
   have ha : AEStronglyMeasurable a volume := aestronglyMeasurable_toEuclideanCLM_iff.1
     hvmo.memBMO.locallyIntegrable.aestronglyMeasurable
-  set K : ℝ := ((n + 1 : ℕ) : ℝ) ^ 2 * (Lam + 1)
-  have hK0 : 0 ≤ K := by
-    have := hell.pos.le.trans hell.le
-    positivity
   obtain ⟨lam₁, hest⟩ := exists_forall_shiftedEstimate ha hell C.coe_nonneg fun t ht => by
     obtain ⟨lam₁, hest⟩ := hC (memVMO_smul_add_one_sub_smul_one hvmo t)
       (hell.smul_add_one_sub_smul_one ht)
     exact ⟨lam₁, fun μ hμ Ω hΩ u hu f hf => hest μ hμ Ω hΩ u hu f (by
       filter_upwards [hf] with x hx
       rwa [← contraction_apply])⟩
+  obtain ⟨K, hK0, hseg⟩ := exists_forall_mul_norm_add_le_lineMap (lam₁ := max lam₁ 1) ha hell
+    fun μ hμ => hest μ ((le_max_left _ _).trans hμ)
   refine ⟨K, 2 * C, max lam₁ 1, hK0, by positivity, le_max_right _ _, fun μ hμ Ω hΩ => ?_⟩
-  obtain ⟨L₀, hL₀⟩ := exists_continuousLinearMap_contraction_sub_mul (p := p)
-    aestronglyMeasurable_const
-    (uniformlyEllipticOn_const_one_one (n := Fin (n + 1)) univ) Ω μ
-  obtain ⟨L₁, hL₁⟩ := exists_continuousLinearMap_contraction_sub_mul (p := p) ha hell Ω μ
-  have hL₀' : ∀ u, ∀ᵐ x ∂(volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))).restrict Ω,
-      L₀ u x = LinearMap.trace ℝ (EuclideanSpace ℝ (Fin (n + 1)))
-        (Wkp.iteratedGradient 1 u x) - μ * Wkp.value 2 u x := fun u => by
-    filter_upwards [hL₀ u] with x hx
-    rw [hx, contraction_one, traceCLM_apply]
-  refine ⟨L₀, L₁, hL₀', hL₁, fun u => ?_, fun t ht u hu => ?_⟩
-  · obtain ⟨g, hg, hgK⟩ := exists_lp_contraction_sub_one ha hell u
-    rw [show (L₁ - L₀) u = g from
-      Lp.ext ((coeFn_sub_ae_eq_contraction_sub_one hL₀' hL₁ u).trans hg.symm)]
-    exact hgK.trans (mul_le_mul_of_nonneg_left (Wkp.norm_iteratedGradient_le 1 u) hK0)
-  · -- `(1 - t) L₀ + t L₁` is the shifted operator with the coefficients `t a + (1 - t) I`.
-    refine (Wkp.norm_le_mul_norm_value_add_sqrt_mul_norm_add_norm ((le_max_right _ _).trans hμ)
-      u).trans (hest μ ((le_max_left _ _).trans hμ) t ht Ω hΩ u hu _ ?_)
-    rw [AffineMap.lineMap_apply_module]
-    filter_upwards [Lp.coeFn_add (((1 - t) • L₀) u) ((t • L₁) u),
-      Lp.coeFn_smul (1 - t) (L₀ u), Lp.coeFn_smul t (L₁ u), hL₀ u, hL₁ u] with x h₁ h₂ h₃ h₄ h₅
-    simp only [_root_.add_apply, _root_.smul_apply] at h₁ ⊢
-    simp only [h₁, h₂, h₃, h₄, h₅, Pi.add_apply, Pi.smul_apply, smul_eq_mul, contraction_add,
-      contraction_smul, _root_.add_apply, _root_.smul_apply]
-    ring
+  obtain ⟨L₀, L₁, hL₀, hL₁, hLK, hest'⟩ := hseg μ hμ Ω hΩ
+  -- For `μ ≥ 1` the left side of the shifted estimate bounds the `W^{2,p}` norm.
+  exact ⟨L₀, L₁, hL₀, hL₁, hLK, fun t ht u hu =>
+    (Wkp.norm_le_mul_norm_value_add_sqrt_mul_norm_add_norm ((le_max_right _ _).trans hμ)
+      u).trans (hest' t ht u hu)⟩
+
+/-- **The segment from `Δ - μ`, explicit in the VMO modulus.** Let `a` be locally integrable and
+uniformly elliptic with constants `λ, Λ`, let `r` be a radius at which its VMO modulus satisfies
+`η_a(r) ≤ η`, and let `𝒪` be a family of open sets of `ℝ^{n+1}`. Suppose that for every locally
+integrable coefficient field `b` uniformly elliptic with the constants `min λ 1` and `max Λ 1` and
+with `η_b(r) ≤ η`, the shifted estimate
+
+`μ ‖u‖ + √μ ‖∇u‖ + ‖D²u‖ ≤ C ‖f‖` whenever `∑ᵢⱼ bᵢⱼ ∂ᵢ∂ⱼu - μ u = f`
+
+holds for every `u ∈ W^{2,p}(Ω)` whose first-order part lies in `W^{1,p}_0(Ω)`, for every `Ω` of
+`𝒪` and every `μ ≥ λ₁`. Then there is `K ≥ 0` such that for every `μ ≥ λ₁` with `μ > 0` and every
+`Ω` of `𝒪` the operators `L₀ u = tr D²u - μ u` and `L₁ u = ∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu - μ u` from
+`W^{2,p}(Ω)` to `Lᵖ(Ω)` satisfy `‖(L₁ - L₀) u‖ ≤ K ‖u‖`, and
+
+`‖u‖ ≤ (1 + μ⁻¹) C ‖(1 - t) L₀ u + t L₁ u‖`
+
+for every `t ∈ [0, 1]` and every `u` whose first-order part lies in `W^{1,p}_0(Ω)`.
+
+The threshold is the `λ₁` of the hypothesis: the coefficients `t a + (1 - t) I` have VMO modulus
+`t η_a ≤ η`, so the hypothesis covers the whole segment at once. For coefficients of vanishing mean
+oscillation with a threshold depending on each field, see
+`TauCeti.PDE.exists_forall_norm_le_lineMap_of_memVMO`. -/
+theorem exists_forall_norm_le_lineMap_of_vmoModulus_le {lam Lam : ℝ}
+    (hloc : LocallyIntegrable (fun x => toEuclideanCLM (𝕜 := ℝ) (a x)) volume)
+    (hell : UniformlyEllipticOn univ a lam Lam) {r : ℝ} {η : ℝ≥0∞}
+    (hη : vmoModulus (fun x => toEuclideanCLM (𝕜 := ℝ) (a x)) volume r ≤ η)
+    {𝒪 : Opens (EuclideanSpace ℝ (Fin (n + 1))) → Prop} {C : ℝ≥0} {lam₁ : ℝ}
+    (hC : ∀ {b : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ},
+      LocallyIntegrable (fun x => toEuclideanCLM (𝕜 := ℝ) (b x)) volume →
+      UniformlyEllipticOn univ b (min lam 1) (max Lam 1) →
+      vmoModulus (fun x => toEuclideanCLM (𝕜 := ℝ) (b x)) volume r ≤ η →
+      ∀ μ : ℝ, lam₁ ≤ μ → ∀ Ω, 𝒪 Ω →
+      ∀ u : Wkp (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))) Ω p 2,
+        Wkp.firstOrder 1 u ∈ w1p0Submodule volume Ω p →
+      ∀ f : Lp ℝ p ((volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))).restrict Ω),
+        (∀ᵐ x ∂(volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))).restrict Ω,
+          ∑ i, ∑ j, b x i j * ⟪Wkp.iteratedGradient 1 u x (EuclideanSpace.single i 1),
+            EuclideanSpace.single j 1⟫_ℝ - μ * Wkp.value 2 u x = f x) →
+        μ * ‖Wkp.value 2 u‖ + √μ * ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u)‖ +
+          ‖Wkp.iteratedGradient 1 u‖ ≤ C * ‖f‖) :
+    ∃ K : ℝ, 0 ≤ K ∧ ∀ μ : ℝ, lam₁ ≤ μ → 0 < μ → ∀ Ω, 𝒪 Ω →
+      ∃ L₀ L₁ : Wkp (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))) Ω p 2 →L[ℝ]
+          Lp ℝ p ((volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))).restrict Ω),
+        (∀ u, ∀ᵐ x ∂(volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))).restrict Ω,
+          L₀ u x = LinearMap.trace ℝ (EuclideanSpace ℝ (Fin (n + 1)))
+            (Wkp.iteratedGradient 1 u x) - μ * Wkp.value 2 u x) ∧
+        (∀ u, ∀ᵐ x ∂(volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))).restrict Ω,
+          L₁ u x = contraction (a x) (Wkp.iteratedGradient 1 u x) - μ * Wkp.value 2 u x) ∧
+        (∀ u, ‖(L₁ - L₀) u‖ ≤ K * ‖u‖) ∧
+        ∀ t ∈ Icc (0 : ℝ) 1, ∀ u, Wkp.firstOrder 1 u ∈ w1p0Submodule volume Ω p →
+          ‖u‖ ≤ (1 + μ⁻¹) * C * ‖AffineMap.lineMap L₀ L₁ t u‖ := by
+  have ha : AEStronglyMeasurable a volume :=
+    aestronglyMeasurable_toEuclideanCLM_iff.1 hloc.aestronglyMeasurable
+  -- The hypothesis applies to every `t a + (1 - t) I` at once.
+  obtain ⟨K, hK0, hseg⟩ := exists_forall_mul_norm_add_le_lineMap (C := C) (lam₁ := lam₁) ha hell
+    fun μ hμ t ht Ω hΩ u hu f hf =>
+      hC (locallyIntegrable_smul_add_one_sub_smul_one hloc t) (hell.smul_add_one_sub_smul_one ht)
+        ((vmoModulus_smul_add_one_sub_smul_one_le hloc.aestronglyMeasurable ht r).trans hη) μ hμ
+        Ω hΩ u hu f (by
+          filter_upwards [hf] with x hx
+          rwa [← contraction_apply])
+  refine ⟨K, hK0, fun μ hμ hμ0 Ω hΩ => ?_⟩
+  obtain ⟨L₀, L₁, hL₀, hL₁, hLK, hest⟩ := hseg μ hμ Ω hΩ
+  -- For `μ > 0` the left side of the shifted estimate bounds `(1 + μ⁻¹)⁻¹ ‖u‖_{W^{2,p}}`.
+  refine ⟨L₀, L₁, hL₀, hL₁, hLK, fun t ht u hu =>
+    (Wkp.norm_le_one_add_inv_mul_mul_norm_value_add_sqrt_mul_norm_add_norm hμ0 u).trans ?_⟩
+  rw [mul_assoc]
+  exact mul_le_mul_of_nonneg_left (hest t ht u hu) (by positivity)
 
 /-! ### Agreement across exponents along the segment -/
 

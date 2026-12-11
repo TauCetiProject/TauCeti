@@ -323,4 +323,14 @@ theorem integers_integerValuationSubring :
       (integerValuationSubring p).toSubring :=
   Valuation.integer.integers _
 
+/-- The integer valuation subring of `PadicAlgCl p` equals the valuation subring of
+`NormedField.valuation`. -/
+theorem integerValuationSubring_eq_normedField_valuationSubring :
+    integerValuationSubring p =
+      (NormedField.valuation (K := PadicAlgCl p)).valuationSubring := by
+  ext x
+  simp only [mem_integerValuationSubring, Valuation.mem_valuationSubring_iff,
+    NormedField.valuation_apply]
+  exact ⟨fun h ↦ by exact_mod_cast h, fun h ↦ by exact_mod_cast h⟩
+
 end PadicAlgCl

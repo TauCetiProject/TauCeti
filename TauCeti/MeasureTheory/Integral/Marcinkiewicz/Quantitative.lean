@@ -92,6 +92,10 @@ on `Lˢ + Lʳ` (or `Lˢ + L^∞`), since both parts of the splitting lie in the 
   `TauCeti.rpow_mul_meas_lt_le_div_rpow_of_le_eLpNormEssSup_of_memLorentz`,
   `TauCeti.eLorentzNorm_top_rpow_le_div_rpow_of_le_eLpNormEssSup_of_memLorentz`: the same with an
   `L^∞` endpoint.
+* `TauCeti.eLorentzNorm_top_rpow_apply_rpow_neg_inv_smul_le_of_rpow_mul_meas_lt_le`,
+  `TauCeti.eLorentzNorm_top_rpow_apply_rpow_neg_inv_smul_le_of_le_eLpNormEssSup`: the weak bounds
+  for the input `t ↦ t ^ (-1 / p) • x` on `(0, ∞)`, which lies in `L^{p, ∞}` with gauge `‖x‖` but,
+  when `‖x‖ > 0`, not in `Lᵖ`, so that only the weak bounds apply to it.
 
 ## References
 
@@ -818,5 +822,92 @@ theorem eLorentzNorm_top_rpow_le_div_rpow_of_le_eLpNormEssSup_of_memLorentz
           hsp hB hd he hde hA₀ ht
 
 end Infinite
+
+/-! ### The weak power function
+
+On `(0, ∞)` the function `t ↦ t ^ (-1 / p) • x` lies in `L^{p, ∞}` with gauge `‖x‖`
+(`TauCeti.memLorentz_rpow_neg_inv_smul_Ioi`, `TauCeti.eLorentzNorm_rpow_neg_inv_smul_Ioi`) but,
+for `‖x‖ > 0`, not in `Lᵖ` (`TauCeti.not_memLp_rpow_neg_inv_smul_Ioi`, stated for a normed fibre,
+where `‖x‖ > 0` means `x ≠ 0`). The strong bounds therefore say nothing about it, while the weak
+bounds apply and bound `‖T (t ↦ t ^ (-1 / p) • x)‖_{p, ∞}` by the Marcinkiewicz constant times
+`‖x‖`. -/
+
+section WeakPower
+
+/-- With the real exponent `p > 0`, the power `t ↦ t ^ (-1 / p) • x` lies in `L^{p, ∞}((0, ∞))`
+(`TauCeti.memLorentz_rpow_neg_inv_smul_Ioi`) with gauge `‖x‖`
+(`TauCeti.eLorentzNorm_rpow_neg_inv_smul_Ioi`), so a bound by its gauge is a bound by `‖x‖`. -/
+private theorem le_mul_eNorm_rpow_of_memLorentz_rpow_neg_inv_smul_Ioi (hp : 0 < p) (x : E)
+    {X K : ℝ≥0∞} (h : MemLorentz (fun t : ℝ => t ^ (-p⁻¹) • x) (ENNReal.ofReal p) ∞
+      (volume.restrict (Ioi 0)) → X ≤ K * eLorentzNorm (fun t : ℝ => t ^ (-p⁻¹) • x)
+        (ENNReal.ofReal p) ∞ (volume.restrict (Ioi 0)) ^ p) :
+    X ≤ K * ‖x‖ₑ ^ p := by
+  have hp0 : ENNReal.ofReal p ≠ 0 := (ENNReal.ofReal_pos.2 hp).ne'
+  have hf := memLorentz_rpow_neg_inv_smul_Ioi hp0 ENNReal.ofReal_ne_top x
+  have hfx := eLorentzNorm_rpow_neg_inv_smul_Ioi hp0 ENNReal.ofReal_ne_top x
+  rw [ENNReal.toReal_inv, ENNReal.toReal_ofReal hp.le] at hf hfx
+  exact hfx ▸ h hf
+
+/-- **Marcinkiewicz interpolation of the weak power function between two finite exponents.**
+Let `T` be a.e. subadditive on pairs `g ∈ Lˢ((0, ∞); E)`, `h ∈ Lʳ((0, ∞); E)`, of weak type
+`(s, s)` with norm constant `Aₛ` and of weak type `(r, r)` with norm constant `Aᵣ`, where
+`0 < s < p < r` and `1 / p = (1 - θ) / s + θ / r`. For every `x : E` the function
+`f t = t ^ (-1 / p) • x`, which is not in `Lᵖ` when `‖x‖ > 0`
+(`TauCeti.not_memLp_rpow_neg_inv_smul_Ioi`), has, when `T f` is a.e. measurable,
+
+`‖T f‖_{p, ∞} ^ p ≤ K₀ (Aₛ / (1 - θ)) ^ (p (1 - θ)) (Aᵣ / θ) ^ (p θ) ‖x‖ ^ p`,
+
+with the constant `K₀` of
+`TauCeti.eLorentzNorm_top_rpow_le_mul_div_rpow_mul_div_rpow_of_rpow_mul_meas_lt_le_of_memLorentz`,
+which applies to `f` because `f ∈ L^{p, ∞}`. -/
+theorem eLorentzNorm_top_rpow_apply_rpow_neg_inv_smul_le_of_rpow_mul_meas_lt_le
+    {T : (ℝ → E) → β → ℝ≥0∞} {θ : ℝ} {Aₛ Aᵣ : ℝ≥0}
+    (hadd : ∀ g h : ℝ → E, MemLp g (ENNReal.ofReal s) (volume.restrict (Ioi 0)) →
+      MemLp h (ENNReal.ofReal r) (volume.restrict (Ioi 0)) → T (g + h) ≤ᵐ[ν] T g + T h)
+    (hweak₀ : ∀ g : ℝ → E, MemLp g (ENNReal.ofReal s) (volume.restrict (Ioi 0)) → ∀ c : ℝ≥0∞,
+      c ^ s * ν {y | c < T g y} ≤ (Aₛ : ℝ≥0∞) ^ s * ∫⁻ t in Ioi 0, ‖g t‖ₑ ^ s)
+    (hweak₁ : ∀ g : ℝ → E, MemLp g (ENNReal.ofReal r) (volume.restrict (Ioi 0)) → ∀ c : ℝ≥0∞,
+      c ^ r * ν {y | c < T g y} ≤ (Aᵣ : ℝ≥0∞) ^ r * ∫⁻ t in Ioi 0, ‖g t‖ₑ ^ r)
+    (x : E) (hTx : AEMeasurable (T fun t => t ^ (-p⁻¹) • x) ν) (hs : 0 < s) (hsp : s < p)
+    (hpr : p < r) (hθ : p⁻¹ = (1 - θ) / s + θ / r) :
+    eLorentzNorm (T fun t => t ^ (-p⁻¹) • x) (ENNReal.ofReal p) ∞ ν ^ p ≤
+      ENNReal.ofReal ((r - s) *
+          (Real.Gamma (s + 1) * Real.Gamma (p - s) / Real.Gamma p / (r - p)) ^
+            ((r - p) / (r - s)) *
+          (r / (r - p) / (p - s)) ^ ((p - s) / (r - s)) *
+          (Aₛ / (1 - θ)) ^ (p * (1 - θ)) * (Aᵣ / θ) ^ (p * θ)) * ‖x‖ₑ ^ p :=
+  le_mul_eNorm_rpow_of_memLorentz_rpow_neg_inv_smul_Ioi (hs.trans hsp) x fun hf =>
+    eLorentzNorm_top_rpow_le_mul_div_rpow_mul_div_rpow_of_rpow_mul_meas_lt_le_of_memLorentz
+      hadd hweak₀ hweak₁ hf hTx hs hsp hpr hθ
+
+/-- **Marcinkiewicz interpolation of the weak power function with an `L^∞` endpoint.** Let `T` be
+a.e. subadditive on pairs `g ∈ Lˢ((0, ∞); E)`, `h ∈ L^∞((0, ∞); E)`, of weak type `(s, s)` with
+constant `A₀` and bounded on `L^∞` with constant `B ≥ 0`, where `0 < s < p`. For every `x : E`
+the function `f t = t ^ (-1 / p) • x`, which is not in `Lᵖ` when `‖x‖ > 0`
+(`TauCeti.not_memLp_rpow_neg_inv_smul_Ioi`), has, when `T f` is a.e. measurable and for all
+splitting weights `d, e > 0` with `d + e ≤ 1`,
+
+`‖T f‖_{p, ∞} ^ p ≤ a(s, p) (B / e) ^ (p - s) d ^ (-s) A₀ ‖x‖ ^ p`,
+
+with `a(s, p) = Γ(s + 1) Γ(p - s) / Γ(p)`, as in
+`TauCeti.eLorentzNorm_top_rpow_le_div_rpow_of_le_eLpNormEssSup_of_memLorentz`. -/
+theorem eLorentzNorm_top_rpow_apply_rpow_neg_inv_smul_le_of_le_eLpNormEssSup
+    {T : (ℝ → E) → β → ℝ≥0∞} {B : ℝ}
+    (hadd : ∀ g h : ℝ → E, MemLp g (ENNReal.ofReal s) (volume.restrict (Ioi 0)) →
+      MemLp h ∞ (volume.restrict (Ioi 0)) → T (g + h) ≤ᵐ[ν] T g + T h)
+    (hweak₀ : ∀ g : ℝ → E, MemLp g (ENNReal.ofReal s) (volume.restrict (Ioi 0)) → ∀ c : ℝ≥0∞,
+      c ^ s * ν {y | c < T g y} ≤ A₀ * ∫⁻ t in Ioi 0, ‖g t‖ₑ ^ s)
+    (hinfty : ∀ g : ℝ → E, MemLp g ∞ (volume.restrict (Ioi 0)) →
+      T g ≤ᵐ[ν] fun _ => ENNReal.ofReal B * eLpNormEssSup g (volume.restrict (Ioi 0)))
+    (x : E) (hTx : AEMeasurable (T fun t => t ^ (-p⁻¹) • x) ν) (hs : 0 < s) (hsp : s < p)
+    (hB : 0 ≤ B) (hd : 0 < d) (he : 0 < e) (hde : d + e ≤ 1) (hA₀ : A₀ ≠ ∞) :
+    eLorentzNorm (T fun t => t ^ (-p⁻¹) • x) (ENNReal.ofReal p) ∞ ν ^ p ≤
+      ENNReal.ofReal (Real.Gamma (s + 1) * Real.Gamma (p - s) / Real.Gamma p * (B / e) ^ (p - s)) *
+        (A₀ * ENNReal.ofReal (d ^ (-s))) * ‖x‖ₑ ^ p :=
+  le_mul_eNorm_rpow_of_memLorentz_rpow_neg_inv_smul_Ioi (hs.trans hsp) x fun hf =>
+    eLorentzNorm_top_rpow_le_div_rpow_of_le_eLpNormEssSup_of_memLorentz hadd hweak₀ hinfty hf
+      hTx hs hsp hB hd he hde hA₀
+
+end WeakPower
 
 end TauCeti

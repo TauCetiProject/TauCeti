@@ -47,6 +47,8 @@ example `X₀(11)` has genus `1`, and `X₁(13)` has genus `2`.
 
 * `Subgroup.mem_ellipticOrbits_map_sl2zToPSL2R_iff`: the elliptic orbits of `H` are those of
   order `2` or `3`.
+* `Subgroup.finsum_mem_ellipticOrbits_map_sl2zToPSL2R_comp`: a sum over the elliptic orbits of a
+  function `g` of the stabilizer order is `ε₂ • g 2 + ε₃ • g 3`.
 * `Subgroup.finsum_mem_ellipticOrbits_map_sl2zToPSL2R`: the elliptic defect of `H` is
   `ε₂ / 2 + 2 ε₃ / 3`.
 * `Subgroup.twelve_mul_genus_compactifiedQuotient_map_sl2zToPSL2R_add`: the genus formula in the
@@ -98,16 +100,30 @@ private theorem finite_setOf_cardStabilizerOnOrbit_eq {m : ℕ} (hm : m = 2 ∨ 
   H.isCofinite_map_sl2zToPSL2R.finite_ellipticOrbits.subset fun q hq ↦
     (H.mem_ellipticOrbits_map_sl2zToPSL2R_iff q).mpr (hq ▸ hm)
 
-omit [H.FiniteIndex] in
-/-- On the orbits of stabilizer order `m` the summand `1 - 1 / m` of the elliptic defect
-is constant, so its sum is `1 - 1 / m` times the number of such orbits. -/
-private theorem finsum_mem_setOf_cardStabilizerOnOrbit_eq (m : ℕ) :
-    ∑ᶠ q ∈ {q : orbitRel.Quotient (H.map sl2zToPSL2R) ℍ | cardStabilizerOnOrbit q = m},
-        (1 - (cardStabilizerOnOrbit q : ℝ)⁻¹) =
-      Nat.card {q : orbitRel.Quotient (H.map sl2zToPSL2R) ℍ // cardStabilizerOnOrbit q = m} *
-        (1 - (m : ℝ)⁻¹) := by
-  rw [finsum_mem_congr rfl fun q (hq : cardStabilizerOnOrbit q = m) ↦ by rw [hq]]
-  exact (Set.finsum_mem_const _ _).trans (nsmul_eq_mul _ _)
+/-- **Sums over the elliptic orbits of a modular curve.** Every elliptic orbit of a finite-index
+subgroup of `SL(2, ℤ)` has stabilizer of order `2` or `3`, so summing a function of the stabilizer
+order over the elliptic orbits gives `ε₂` times its value at `2` plus `ε₃` times its value at
+`3`. -/
+theorem finsum_mem_ellipticOrbits_map_sl2zToPSL2R_comp {M : Type*} [AddCommMonoid M] (g : ℕ → M) :
+    ∑ᶠ q ∈ (H.map sl2zToPSL2R).ellipticOrbits, g (cardStabilizerOnOrbit q) =
+      Nat.card {q : orbitRel.Quotient (H.map sl2zToPSL2R) ℍ // cardStabilizerOnOrbit q = 2} • g 2 +
+        Nat.card {q : orbitRel.Quotient (H.map sl2zToPSL2R) ℍ // cardStabilizerOnOrbit q = 3} •
+          g 3 := by
+  have hconst (m : ℕ) :
+      ∑ᶠ q ∈ {q : orbitRel.Quotient (H.map sl2zToPSL2R) ℍ | cardStabilizerOnOrbit q = m},
+          g (cardStabilizerOnOrbit q) =
+        Nat.card {q : orbitRel.Quotient (H.map sl2zToPSL2R) ℍ // cardStabilizerOnOrbit q = m} •
+          g m := by
+    rw [finsum_mem_congr rfl fun q (hq : cardStabilizerOnOrbit q = m) ↦ by rw [hq]]
+    exact Set.finsum_mem_const _ _
+  have hdisj : Disjoint {q : orbitRel.Quotient (H.map sl2zToPSL2R) ℍ | cardStabilizerOnOrbit q = 2}
+      {q | cardStabilizerOnOrbit q = 3} :=
+    Set.disjoint_left.mpr fun q h2 h3 ↦ by simp_all
+  have hunion : (H.map sl2zToPSL2R).ellipticOrbits =
+      {q | cardStabilizerOnOrbit q = 2} ∪ {q | cardStabilizerOnOrbit q = 3} :=
+    Set.ext H.mem_ellipticOrbits_map_sl2zToPSL2R_iff
+  rw [hunion, finsum_mem_union hdisj (H.finite_setOf_cardStabilizerOnOrbit_eq (Or.inl rfl))
+      (H.finite_setOf_cardStabilizerOnOrbit_eq (Or.inr rfl)), hconst, hconst]
 
 /-- **The elliptic defect of a finite-index subgroup of `SL(2, ℤ)`.** Summing `1 - 1 / m` over the
 elliptic orbits, of orders `m = 2` and `m = 3`, gives `ε₂ / 2 + 2 ε₃ / 3`. -/
@@ -116,15 +132,8 @@ theorem finsum_mem_ellipticOrbits_map_sl2zToPSL2R :
       Nat.card {q : orbitRel.Quotient (H.map sl2zToPSL2R) ℍ // cardStabilizerOnOrbit q = 2} / 2 +
       2 * Nat.card {q : orbitRel.Quotient (H.map sl2zToPSL2R) ℍ // cardStabilizerOnOrbit q = 3} /
         3 := by
-  have hdisj : Disjoint {q : orbitRel.Quotient (H.map sl2zToPSL2R) ℍ | cardStabilizerOnOrbit q = 2}
-      {q | cardStabilizerOnOrbit q = 3} :=
-    Set.disjoint_left.mpr fun q h2 h3 ↦ by simp_all
-  rw [show (H.map sl2zToPSL2R).ellipticOrbits =
-      {q | cardStabilizerOnOrbit q = 2} ∪ {q | cardStabilizerOnOrbit q = 3} from
-      Set.ext H.mem_ellipticOrbits_map_sl2zToPSL2R_iff,
-    finsum_mem_union hdisj (H.finite_setOf_cardStabilizerOnOrbit_eq (Or.inl rfl))
-      (H.finite_setOf_cardStabilizerOnOrbit_eq (Or.inr rfl)),
-    H.finsum_mem_setOf_cardStabilizerOnOrbit_eq 2, H.finsum_mem_setOf_cardStabilizerOnOrbit_eq 3]
+  rw [H.finsum_mem_ellipticOrbits_map_sl2zToPSL2R_comp fun m ↦ 1 - (m : ℝ)⁻¹, nsmul_eq_mul,
+    nsmul_eq_mul]
   push_cast
   ring
 

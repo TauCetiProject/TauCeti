@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.Adjoin.Basic
 public import Mathlib.RingTheory.Derivation.Basic
+import TauCeti.LinearAlgebra.End.LocallyNilpotent
 
 /-!
 # Local nilpotence of a derivation on generators
@@ -37,6 +38,8 @@ entries and a few further coordinates.
   a set of elements killed by iterates of `D` is killed by an iterate of `D`.
 * `Derivation.exists_iterate_eq_zero_of_adjoin_eq_top`: a derivation which is locally nilpotent on
   a generating set is locally nilpotent.
+* `Derivation.exists_iterate_add_eq_zero_of_commute`: the sum of two commuting locally nilpotent
+  derivations is locally nilpotent.
 
 ## References
 
@@ -142,5 +145,15 @@ a set of generators of the algebra is locally nilpotent. -/
 theorem exists_iterate_eq_zero_of_adjoin_eq_top {s : Set A} (hgen : Algebra.adjoin R s = ⊤)
     (hs : ∀ x ∈ s, ∃ n, D^[n] x = 0) (a : A) : ∃ n, D^[n] a = 0 :=
   D.exists_iterate_eq_zero_of_mem_adjoin hs (hgen ▸ Algebra.mem_top)
+
+/-- **The sum of two commuting locally nilpotent derivations is locally nilpotent.** -/
+theorem exists_iterate_add_eq_zero_of_commute {D E : Derivation R A A}
+    (h : Commute (D : Module.End R A) E) (hD : ∀ a, ∃ n, D^[n] a = 0)
+    (hE : ∀ a, ∃ n, E^[n] a = 0) (a : A) : ∃ n, (D + E)^[n] a = 0 :=
+  (D + E).exists_pow_toLinearMap_iff.1 <| by
+    rw [coe_add_linearMap]
+    exact Module.End.exists_pow_add_apply_eq_zero_of_commute h
+      (fun b => D.exists_pow_toLinearMap_iff.2 (hD b))
+      (fun b => E.exists_pow_toLinearMap_iff.2 (hE b)) a
 
 end Derivation

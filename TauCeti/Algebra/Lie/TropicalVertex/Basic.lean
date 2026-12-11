@@ -11,6 +11,7 @@ public import TauCeti.Algebra.MonoidAlgebra.MonomialDerivation
 public import TauCeti.Algebra.PositiveDegrees.Grading
 public import TauCeti.LinearAlgebra.Dual.Basic
 import TauCeti.Algebra.Lie.Basic
+import TauCeti.Algebra.Lie.RestrictScalars
 
 /-!
 # The tropical vertex Lie algebra
@@ -24,6 +25,9 @@ with the two spatial directions. This is the logarithmic bracket in Mandel,
 The algebra is realized faithfully on a monoid algebra with independent exponent and tangent
 variables. The field `z^n ∂_m` has exponent `(n, ρ n)` there and its character acts on the
 tangent variable. Thus each character can be recovered even when the spatial map is zero.
+
+Use `open scoped TauCeti.TropicalVertex` for the Lie algebra structure over `ℚ` when `R`
+is a `ℚ`-algebra.
 
 Adapted from [Mei](https://github.com/yuma-mizuno-lean/Mei),
 `Mei/Algebra/Lie/Logarithmic/Basic.lean` and `Mei/Algebra/Lie/Logarithmic/Grading.lean`,
@@ -147,6 +151,16 @@ def tropicalVertexLieAlgebra (R : Type*) [CommRing R] (d : PositiveDegrees Γ) (
 namespace TropicalVertex
 
 variable (d : PositiveDegrees Γ) (ρ : Γ →+ Λ)
+
+variable [Algebra ℚ R] in
+/-- The rational Lie algebra uses the restricted scalar action of the coefficient algebra. -/
+scoped instance instRatLieAlgebra : LieAlgebra ℚ (tropicalVertexLieAlgebra R d ρ) where
+  lie_smul := by
+    let restricted := LieAlgebra.restrictScalars ℚ R (tropicalVertexLieAlgebra R d ρ)
+    -- The BCH action needs the inferred module to retain the coefficient scalar tower.
+    have hModule : restricted.toModule =
+        (inferInstance : Module ℚ (tropicalVertexLieAlgebra R d ρ)) := Subsingleton.elim _ _
+    simpa +instances only [hModule] using restricted.lie_smul
 
 /-- The logarithmic field with the indicated homogeneous degree and character. -/
 def single (n : Γ) : characters d ρ R n →ₗ[R] tropicalVertexLieAlgebra R d ρ :=

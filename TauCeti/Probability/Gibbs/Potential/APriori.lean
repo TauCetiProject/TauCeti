@@ -172,7 +172,7 @@ theorem gibbsDistributionWith_apply (Λ : Finset I) (ω : I → E) {A : Set (I �
       ∫⁻ ζ : Λ → E, A.indicator (fun x ↦ ENNReal.ofReal (Real.exp (-Φ.hamiltonian Λ x)))
         (updateFinset ω Λ ζ) ∂Measure.pi fun _ ↦ ρ := by
   have hA' : MeasurableSet (updateFinset ω Λ ⁻¹' A) := measurable_updateFinset hA
-  rw [gibbsDistributionWith_def, smul_apply, smul_eq_mul,
+  rw [gibbsDistributionWith_def, _root_.smul_apply, smul_eq_mul,
     Measure.map_apply measurable_updateFinset hA, withDensity_apply _ hA',
     ← lintegral_indicator hA']
   exact congrArg _ (lintegral_congr fun ζ ↦
@@ -260,7 +260,7 @@ theorem gibbsDistributionWith_eq_map_tilted [Countable I] [SigmaFinite ρ] [NeZe
   ext A hA
   have hA' : MeasurableSet (updateFinset ω Λ ⁻¹' A) := measurable_updateFinset hA
   rw [Measure.map_apply measurable_updateFinset hA, tilted_apply' _ _ hA', hint,
-    gibbsDistributionWith_def, smul_apply, smul_eq_mul,
+    gibbsDistributionWith_def, _root_.smul_apply, smul_eq_mul,
     Measure.map_apply measurable_updateFinset hA, withDensity_apply _ hA',
     ← lintegral_const_mul' _ _ (ENNReal.inv_ne_top.2 hZ₀)]
   refine lintegral_congr fun ζ ↦ ?_
@@ -299,7 +299,7 @@ theorem gibbsDistributionWith_inter_eq_indicator_mul {Λ : Finset I} {B : Set (I
   -- the mass of a measurable set none of whose points is of the form `ζ ω_{Λᶜ}` vanishes
   have hnull {C : Set (I → E)} (hC : MeasurableSet C) (h : ∀ ζ, updateFinset ω Λ ζ ∉ C) :
       Φ.gibbsDistributionWith ρ Λ ω C = 0 := by
-    rw [gibbsDistributionWith_def, smul_apply, Measure.map_apply measurable_updateFinset hC,
+    rw [gibbsDistributionWith_def, _root_.smul_apply, Measure.map_apply measurable_updateFinset hC,
       show updateFinset ω Λ ⁻¹' C = ∅ from eq_empty_of_forall_notMem h]
     simp
   by_cases hωB : ω ∈ B
@@ -399,7 +399,7 @@ theorem IsAbsSummable.isAdmissible [IsFiniteMeasure ρ] {Φ : Potential I E}
     (hΦ : Φ.IsAbsSummable) (hm : ∀ B, Measurable (Φ B))
     (hb : ∀ B, BddAbove (range fun ω ↦ |Φ B ω|)) : Φ.IsAdmissible ρ where
   measurable := hm
-  summable Λ ω := (hΦ.hasSum_hamiltonian hb Λ ω).summable
+  summable Λ ω := (hΦ.hasSum_hamiltonian Λ (fun B _ ↦ hb B) ω).summable
   partitionFunctionWith_ne_top Λ ω := by
     set C := ∑ i ∈ Λ, ∑' B : {B : Finset I | i ∈ B}, Φ.supNorm B
     refine ne_top_of_le_ne_top (b := ENNReal.ofReal (Real.exp C) * Measure.pi (fun _ : Λ ↦ ρ) univ)
@@ -436,7 +436,7 @@ theorem gibbsDistributionWith_count (Λ : Finset I) (ω : I → E) :
     Finset.sum_toFinset_setOf_forall_notMem_eq, Finset.mul_sum]
   refine Finset.sum_congr rfl fun ζ _ ↦ ?_
   simp only [Measure.pi_singleton, Measure.count_singleton, Finset.prod_const_one, mul_one,
-    smul_apply, smul_eq_mul, Measure.dirac_apply' _ hA]
+    _root_.smul_apply, smul_eq_mul, Measure.dirac_apply' _ hA]
   by_cases h : updateFinset ω Λ ζ ∈ A
   · rw [indicator_of_mem h, indicator_of_mem h, Pi.one_apply, mul_one,
       ENNReal.ofReal_div_of_pos hZ, div_eq_mul_inv, mul_comm]

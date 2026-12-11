@@ -7,7 +7,7 @@ module
 
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.IndexMonoid
-public import TauCeti.RingTheory.Polynomial.FamilyLimit
+public import TauCeti.RingTheory.Polynomial.FamilyLimit.Basic
 import Mathlib.RingTheory.Polynomial.Quotient
 import TauCeti.RingTheory.AdjoinRoot.Basic
 
@@ -58,6 +58,8 @@ completed element by `f` once its image modulo `f` vanishes.
   `TauCeti.CycloCompletion.not_isUnit_fromPoly_cyclotomic`: the image of an index `f` is a unit
   exactly when `f = 1`; over a nonzero ring the image of a cyclotomic polynomial of positive order
   in `S` is not a unit.
+* `TauCeti.CycloCompletion.isUnit_fromPoly_iff_forall_isCoprime`: the image of a polynomial is a
+  unit exactly when the polynomial is coprime to the cyclotomic polynomial of every order of `S`.
 * `TauCeti.CycloCompletion.isRegular_fromPoly`: the image of an index is a regular element.
 * `TauCeti.CycloCompletion.ker_proj`, `TauCeti.CycloCompletion.proj_eq_zero_iff_dvd`: the finite
   quotient theorem.
@@ -216,6 +218,18 @@ theorem not_isUnit_fromPoly_cyclotomic [Nontrivial R] {n : ℕ} (hn : n ∈ S) (
   have hu' := hu.map (proj ⟨cyclotomic n R, cyclotomic_mem_cycloIndex hn⟩)
   rw [proj_fromPoly, AdjoinRoot.mk_self] at hu'
   exact not_isUnit_zero hu'
+
+/-- The image of a polynomial `p` in `R[q]^S` is a unit exactly when `p` is coprime to the
+cyclotomic polynomial of every order of `S`. -/
+theorem isUnit_fromPoly_iff_forall_isCoprime {p : R[X]} :
+    IsUnit (fromPoly R S p) ↔ ∀ n ∈ S, IsCoprime (cyclotomic n R) p := by
+  rw [PolyFamilyLimit.isUnit_fromPoly_iff_forall_isCoprime]
+  refine ⟨fun h n hn ↦ h ⟨_, cyclotomic_mem_cycloIndex hn⟩, fun h ⟨f, hf⟩ ↦ ?_⟩
+  -- The indices are the products of the cyclotomic polynomials of the orders of `S`.
+  induction hf using cycloIndex_induction with
+  | one => exact isCoprime_one_left
+  | gen n hn => exact h n hn
+  | mul f g _ _ hf hg => exact hf.mul_left hg
 
 /-- If `S` contains a positive order, the polynomial map `R[q] → R[q]^S` is injective. -/
 theorem fromPoly_injective {n : ℕ} (hn : n ∈ S) (hpos : 0 < n) :

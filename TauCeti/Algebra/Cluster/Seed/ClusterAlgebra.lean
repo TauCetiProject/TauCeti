@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Algebra.Subalgebra.Basic
 public import TauCeti.Algebra.Cluster.Seed.Reindex
-public import TauCeti.Algebra.Cluster.Seed.UpperBound
+public import TauCeti.Algebra.Cluster.Seed.UpperBound.Basic
 public import TauCeti.Algebra.Cluster.Seed.Word
 public import TauCeti.RingTheory.Localization.Subalgebra.AdjoinInv
 

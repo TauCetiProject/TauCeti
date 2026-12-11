@@ -34,6 +34,12 @@ The continuous irredundant presentation additionally retains exposedness, withou
 dimension. The facet dimension formulas and facet coverage assume that the parent direction is
 finite-dimensional. With continuous addition and scalar multiplication, the intrinsic frontier
 is the union of its nonempty exposed facets.
+
+Near a relative interior point of a facet, the polyhedron agrees locally in its affine span
+with a single closed half-space. This local description is adapted from
+`Mei/Geometry/Convex/Polyhedron/Face/Local.lean` at commit
+`b8e87a259d4a511370e5f8365cc9bc604614d979` (Apache 2.0).
+
 General proper-exposed boundary characterizations belong to
 `TauCeti.Analysis.Convex.Polyhedron.Boundary`.
 -/
@@ -216,5 +222,52 @@ theorem intrinsicFrontier_eq_sUnion_facets (hP : IsConvexPolyhedron P) :
 end IsConvexPolyhedron
 
 end FiniteDimension
+
+namespace IsConvexPolyhedron
+
+open Filter Topology
+
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+  {P F : Set V} [FiniteDimensional ℝ (vectorSpan ℝ P)]
+
+/-- Near an intrinsic interior point of an exposed facet, a polyhedron is a closed half-space
+in its affine span. The inequality is given by a continuous affine map whose linear kernel
+cuts out the facet direction inside the polyhedron direction. -/
+theorem exists_eventually_mem_iff_of_facet (hP : IsConvexPolyhedron P)
+    (hF : IsExposed ℝ P F)
+    (hd : finrank ℝ (vectorSpan ℝ F) + 1 = finrank ℝ (vectorSpan ℝ P))
+    {p : V} (hp : p ∈ intrinsicInterior ℝ F) :
+    ∃ g : V →ᴬ[ℝ] ℝ, (∀ x ∈ P, g x ≤ 0) ∧ F = {x ∈ P | g x = 0} ∧
+      vectorSpan ℝ F = vectorSpan ℝ P ⊓ g.toAffineMap.linear.ker ∧
+      ∀ᶠ y in 𝓝 p, y ∈ P ↔ y ∈ affineSpan ℝ P ∧ g y ≤ 0 := by
+  obtain ⟨ι, _, g, hpres, hrows⟩ := hP.exists_irredundant_presentation
+  have hpF := intrinsicInterior_subset hp
+  have hfront := hF.subset_intrinsicFrontier (fun he => by subst F; omega) hpF
+  obtain ⟨j, _, hpP, hj⟩ :=
+    Set.mem_iUnion₂.mp (intrinsicFrontier_subset_iUnion_active g hpres hfront)
+  have hbound (k : ι) (x : V) (hx : x ∈ P) : g k x ≤ 0 :=
+    ((Set.ext_iff.mp hpres x).mp hx).2 k
+  have heq (k : ι) (hk : g k p = 0) : F = {x ∈ P | g k x = 0} :=
+    hF.eq_setOf_eq_zero_of_finrank_add_one (g := (g k).toAffineMap) hd hp hk (hbound k)
+      (hrows k).2.2.2
+  have hstrict (k : ι) (hk : k ≠ j) : g k p < 0 := by
+    refine lt_of_le_of_ne (hbound k p hpP) fun hz => ?_
+    obtain ⟨x, hx, hxj, hxk⟩ := (hrows j).2.1
+    have hxF : x ∈ F := (heq j hj).symm ▸ ⟨hx, hxj⟩
+    exact (hxk k hk).ne ((heq k hz ▸ hxF).2)
+  have hnear (k : ι) : ∀ᶠ y in 𝓝 p, k ≠ j → g k y ≤ 0 := by
+    by_cases hk : k = j
+    · exact Eventually.of_forall fun _ h => (h hk).elim
+    · exact ((g k).continuous.continuousAt.eventually (gt_mem_nhds (hstrict k hk))).mono
+        fun _ hy _ => hy.le
+  refine ⟨g j, hbound j, heq j hj, (heq j hj).symm ▸ (hrows j).2.2.1, ?_⟩
+  filter_upwards [eventually_all.mpr hnear] with y hy
+  rw [Set.ext_iff.mp hpres y]
+  exact ⟨fun h => ⟨h.1, h.2 j⟩, fun h => ⟨h.1, fun k => by
+    by_cases hk : k = j
+    · simpa only [hk] using h.2
+    · exact hy k hk⟩⟩
+
+end IsConvexPolyhedron
 
 end TauCeti

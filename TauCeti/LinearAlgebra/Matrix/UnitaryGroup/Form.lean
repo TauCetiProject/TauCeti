@@ -221,6 +221,17 @@ theorem star_mul_mul_mul_eq_of_mem_unitaryGroupOf {B x : Matrix n n R}
   rw [star_eq_conjTranspose, conjTranspose_mul_mul_mul_of_star_mul_mul_eq hx,
     ← star_eq_conjTranspose, mem_unitaryGroupOf_iff.1 hg]
 
+/-- An element of `unitaryGroupOf A` fixing the columns of a matrix `C` maps the orthogonal
+`{v | Cᴴ A v = 0}` of those columns into itself. -/
+theorem mulVec_mem_orthogonal_of_mem_unitaryGroupOf {m : Type*} {C : Matrix n m R} {g : GL n R}
+    (hg : g ∈ unitaryGroupOf A) (hgC : (g : Matrix n n R) * C = C) {v : n → R}
+    (hv : (Cᴴ * A) *ᵥ v = 0) : (Cᴴ * A) *ᵥ ((g : Matrix n n R) *ᵥ v) = 0 := by
+  -- `Cᴴ A g = Cᴴ A`, from `gᴴ A g = A` and `g C = C`.
+  have h := conjTranspose_mul_mul_mul_of_star_mul_mul_eq (A := A) (B := A)
+    (x := (g : Matrix n n R)) (mem_unitaryGroupOf_iff.mp hg) C (1 : Matrix n n R)
+  rw [hgC, Matrix.mul_one, Matrix.mul_one] at h
+  rw [mulVec_mulVec, h, hv]
+
 end Semiring
 
 section CommSemiring
