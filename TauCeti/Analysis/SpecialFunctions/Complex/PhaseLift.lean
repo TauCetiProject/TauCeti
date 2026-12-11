@@ -155,10 +155,10 @@ theorem mul (hL : IsPhaseLift L f) (hM : IsPhaseLift M g) : IsPhaseLift (L * M) 
     obtain ⟨m, hm, hMφ⟩ := hM.exists_pos_mul_exp φ
     obtain ⟨m', hm', hLφ⟩ := hL.exists_pos_mul_exp (g φ)
     refine ⟨m * m', mul_pos hm hm', ?_⟩
-    calc (L * M) (exp (↑(π * φ) * I)) = m • L (exp (↑(π * g φ) * I)) := by
-          rw [mul_apply_eq_comp, hMφ, ← real_smul, map_smul]
+    calc (L * M) (exp (↑(π * φ) * I)) = L (m • exp (↑(π * g φ) * I)) := by
+          rw [mul_apply_eq_comp, hMφ, real_smul]
       _ = ↑(m * m') * exp (↑(π * (f * g) φ) * I) := by
-          rw [hLφ, real_smul, CircleDeg1Lift.mul_apply]
+          rw [map_smul, hLφ, real_smul, CircleDeg1Lift.mul_apply]
           push_cast
           ring
 

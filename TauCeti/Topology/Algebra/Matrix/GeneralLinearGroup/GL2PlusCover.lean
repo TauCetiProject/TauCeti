@@ -177,6 +177,9 @@ def projContinuousHom : GL2PlusCover →ₜ* Matrix.GLPos (Fin 2) ℝ where
   toMonoidHom := projHom
   continuous_toFun := by simpa using continuous_proj
 
+theorem projContinuousHom_toMonoidHom : projContinuousHom.toMonoidHom = projHom :=
+  (rfl)
+
 @[simp]
 theorem coe_projContinuousHom : ⇑projContinuousHom = proj :=
   coe_projHom
