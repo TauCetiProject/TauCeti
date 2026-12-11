@@ -59,6 +59,20 @@ theorem positiveReduction_mk (f : M ⟶ N) (x : M) :
     positiveReduction f (Submodule.Quotient.mk x) = Submodule.Quotient.mk (f.hom x) :=
   Submodule.mapQ_apply _ _ _ x
 
+/-- Reduction preserves identity morphisms. -/
+@[simp]
+theorem positiveReduction_id (M : GradedModuleCat.{v} 𝒜) :
+    positiveReduction (𝟙 M) = LinearMap.id := by
+  ext x
+  simp
+
+/-- Reduction preserves composition of graded morphisms. -/
+@[simp]
+theorem positiveReduction_comp {L : GradedModuleCat.{v} 𝒜} (f : M ⟶ N) (g : N ⟶ L) :
+    positiveReduction (f ≫ g) = (positiveReduction g).comp (positiveReduction f) := by
+  ext x
+  simp
+
 /-- A graded map to a bounded-below module is surjective exactly when its reduction modulo
 positive-degree scalars is surjective. -/
 theorem surjective_positiveReduction_iff {b : ℤ}
@@ -116,32 +130,13 @@ theorem isIso_iff_bijective_positiveReduction [Projective N] {bM bN : ℤ}
     (hM : ∀ p < bM, M.grading.piece p = ⊥)
     (hN : ∀ p < bN, N.grading.piece p = ⊥) (f : M ⟶ N) :
     IsIso f ↔ Function.Bijective (positiveReduction f) := by
-  refine ⟨fun hf ↦ ?_, isIso_of_bijective_positiveReduction hM hN f⟩
-  let := hf
-  have hbij := (isIso_iff_bijective f).mp hf
-  refine ⟨?_, (surjective_positiveReduction_iff hN f).mpr hbij.2⟩
-  apply (Submodule.mapQ_injective_iff _ _ _ _).mpr
-  intro x hx
-  have h := Submodule.map_mem_smul_top _ (inv f).hom hx
-  have hcomp : (inv f).hom.comp f.hom = LinearMap.id := by
-    rw [← hom_comp, IsIso.hom_inv_id]
-    rfl
-  simpa only [LinearMap.restrictScalars_apply, ← LinearMap.comp_apply, hcomp,
-    LinearMap.id_apply] using h
-
-/-- Reduction preserves identity morphisms. -/
-@[simp]
-theorem positiveReduction_id (M : GradedModuleCat.{v} 𝒜) :
-    positiveReduction (𝟙 M) = LinearMap.id := by
-  ext x
-  simp
-
-/-- Reduction preserves composition of graded morphisms. -/
-@[simp]
-theorem positiveReduction_comp {L : GradedModuleCat.{v} 𝒜} (f : M ⟶ N) (g : N ⟶ L) :
-    positiveReduction (f ≫ g) = (positiveReduction g).comp (positiveReduction f) := by
-  ext x
-  simp
+  refine ⟨fun _ ↦ ⟨Function.LeftInverse.injective (g := positiveReduction (inv f)) fun x ↦ ?_,
+    Function.RightInverse.surjective (g := positiveReduction (inv f)) fun x ↦ ?_⟩,
+    isIso_of_bijective_positiveReduction hM hN f⟩
+  · rw [← LinearMap.comp_apply, ← positiveReduction_comp, IsIso.hom_inv_id, positiveReduction_id,
+      LinearMap.id_apply]
+  · rw [← LinearMap.comp_apply, ← positiveReduction_comp, IsIso.inv_hom_id, positiveReduction_id,
+      LinearMap.id_apply]
 
 /-- On a bounded-below projective graded module, an endomorphism congruent to the identity
 modulo positive-degree scalars is an isomorphism. -/
