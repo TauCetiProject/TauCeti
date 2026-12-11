@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.ModuleCat.CartanMap.RestrictScalars
-public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.KZero.Transfer
+public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.KZero.Transfer.ProjectionFormula
 
 /-!
 # The Cartan map commutes with restriction of scalars

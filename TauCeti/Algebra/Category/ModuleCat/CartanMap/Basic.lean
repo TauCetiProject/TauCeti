@@ -308,8 +308,7 @@ theorem fromSplit_finiteProjectiveModules_injective :
     Function.Injective (ExactK0.fromSplit.{u} (finiteProjectiveModulesExactStructure R)) := by
   intro x y h
   apply (ExactK0.fromSplitEquiv.{u} (E := finiteProjectiveModulesExactStructure R)
-    (fun hS ↦ by simpa only [finiteProjectiveModulesExactStructure_eq_split,
-      ExactStructure.split_conflation] using hS)).injective
+    (finiteProjectiveModulesExactStructure_splitting R)).injective
   simpa only [ExactK0.fromSplitEquiv_apply] using h
 
 /-- The conflations of finitely generated modules are the short exact sequences of `R`-modules
