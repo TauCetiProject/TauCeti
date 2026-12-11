@@ -104,6 +104,16 @@ noncomputable def standardQuotientLift (N : ModuleCat.{v} R)
   Module.traceQuotientLift (fun j : {j // ¬j ≤ i} ↦ P j) (P i) N
     (fun j ↦ hN j j.property) g
 
+/-- The underlying map of the standard quotient lift is the native quotient lift. -/
+@[simp]
+theorem standardQuotientLift_hom (N : ModuleCat.{v} R)
+    (hN : ∀ j, ¬j ≤ i → ∀ f : P j ⟶ N, f = 0) (g : P i ⟶ N) :
+    (standardQuotientLift P i N hN g).hom =
+      (standardKernel P i).liftQ g.hom
+        ((standardKernel_le_ker_iff P i g).2 fun j hji f ↦ hN j hji (f ≫ g)) := by
+  exact Module.traceQuotientLift_hom (fun j : {j // ¬j ≤ i} ↦ P j) (P i) N
+    (fun j ↦ hN j j.property) g
+
 /-- The descended map recovers the original map on precomposition with the projection. -/
 @[reassoc (attr := simp)]
 theorem standardQuotientπ_lift (N : ModuleCat.{v} R)
@@ -160,7 +170,7 @@ theorem standardQuotientIsoOfKerEq_hom {N : ModuleCat.{v} R} (g : P i ⟶ N) [Ep
     (standardQuotientIsoOfKerEq P i g hg).hom.hom = (standardKernel P i).liftQ g.hom hg.ge := by
   apply Submodule.quot_hom_ext
   intro x
-  simp only [standardQuotientIsoOfKerEq, LinearEquiv.toModuleIso, ModuleCat.hom_ofHom,
+  simp only [standardQuotientIsoOfKerEq, LinearEquiv.toModuleIso_hom, ModuleCat.hom_ofHom,
     LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply, Submodule.quotEquivOfEq_mk,
     LinearMap.quotKerEquivOfSurjective_apply_mk, Submodule.liftQ_apply]
 
@@ -194,7 +204,7 @@ theorem standardQuotientIso_hom {P' : I → ModuleCat.{v} R}
       (e i).hom.hom (Submodule.map_le_iff_le_comap.1 (map_standardKernel e i).le) := by
   apply LinearMap.ext
   intro x
-  simpa only [standardQuotientIso, LinearEquiv.toModuleIso, ModuleCat.hom_ofHom,
+  simpa only [standardQuotientIso, LinearEquiv.toModuleIso_hom, ModuleCat.hom_ofHom,
     LinearEquiv.coe_toLinearMap, Iso.toLinearMap_toLinearEquiv] using
     Submodule.Quotient.equiv_apply _ _ (e i).toLinearEquiv (map_standardKernel e i) x
 
@@ -238,8 +248,7 @@ theorem standardQuotientReindexIso_hom (e : J → I) (he : Function.Surjective e
     (standardQuotientReindexIso e he P i hi).hom.hom =
       (Submodule.quotEquivOfEq _ _
         (standardKernel_comp_of_surjective e he P i hi)).toLinearMap := by
-  unfold standardQuotientReindexIso
-  rfl
+  rw [standardQuotientReindexIso, LinearEquiv.toModuleIso_hom, ModuleCat.hom_ofHom]
 
 /-- The reindexing comparison commutes with the quotient projection. -/
 @[reassoc (attr := simp)]

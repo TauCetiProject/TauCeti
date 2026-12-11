@@ -45,9 +45,8 @@ theorem traceFamily_le_ker_iff_comp_eq_zero (N : ModuleCat.{v} R) (g : M ⟶ N) 
 /-- The family trace is zero exactly when every morphism from the family is zero. -/
 theorem traceFamily_eq_bot_iff_hom_eq_zero :
     traceFamily R (fun j ↦ ↥(P j)) M = ⊥ ↔ ∀ j (f : P j ⟶ M), f = 0 := by
-  rw [traceFamily_eq_bot_iff]
-  exact ⟨fun h j f ↦ ModuleCat.hom_ext (h j f.hom),
-    fun h j f ↦ congrArg ModuleCat.Hom.hom (h j (ModuleCat.ofHom f))⟩
+  simpa only [ModuleCat.hom_id, LinearMap.ker_id, le_bot_iff, Category.comp_id] using
+    traceFamily_le_ker_iff_comp_eq_zero P M M (𝟙 M)
 
 /-- The quotient by the traces of a family, on the native module-category carrier. -/
 noncomputable abbrev traceQuotient : ModuleCat.{v} R :=
@@ -133,9 +132,9 @@ theorem traceQuotientFunctor_map (f : M ⟶ N) :
 /-- The trace-quotient functor is additive. -/
 instance : (traceQuotientFunctor P).Additive where
   map_add {X Y} {f g} := by
-    change traceQuotientMap P (f + g) = traceQuotientMap P f + traceQuotientMap P g
     apply (cancel_epi (traceQuotientπ P X)).1
-    simp only [Preadditive.comp_add, traceQuotientπ_map, Preadditive.add_comp]
+    simp only [traceQuotientFunctor_map, Preadditive.comp_add, traceQuotientπ_map,
+      Preadditive.add_comp]
 
 /-- Quotient projections form a natural transformation from the identity functor. -/
 noncomputable def traceQuotientProjection : 𝟭 (ModuleCat.{v} R) ⟶ traceQuotientFunctor P where
