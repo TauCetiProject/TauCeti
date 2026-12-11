@@ -23,13 +23,16 @@ lie over identities in `D`.
 ## Main declarations
 
 * `TauCeti.LooseArrow` and `TauCeti.LooseArrow.Hom`: the category of loose arrows of `D`, whose
-  morphisms are cells `(left, right, cell)` composed via `vcomp`.
+  morphisms are cells `(left, right, cell)` composed via `vcomp`, with heterogeneous equality
+  and `eqToHom` transport lemmas (`Hom.hext`, `Hom.comp_cell_heq`, `Hom.vcomp_heq_of_comp_eq`,
+  `Hom.comp_comp_cell_heq`).
 * `TauCeti.PseudoDoubleCategory.src`, `TauCeti.PseudoDoubleCategory.tgt`,
   `TauCeti.PseudoDoubleCategory.srcTgt`, and `TauCeti.PseudoDoubleCategory.unit`: the source,
   target, source–target, and loose-unit functors, satisfying strict functorial equations such as
   `unit D ⋙ src D = 𝟭 D` and `unit D ⋙ tgt D = 𝟭 D`.
-* `TauCeti.LooseArrow.isIso_iff`: a morphism in `LooseArrow D` is an isomorphism iff both tight
-  frames are isomorphisms and its cell is invertible (`IsIsoCell`).
+* `TauCeti.LooseArrow.isIso_iff` and `TauCeti.LooseArrow.isIso_mk_id_id_iff`: a morphism in
+  `LooseArrow D` is an isomorphism iff both tight frames are isomorphisms and its cell is
+  invertible (`IsIsoCell`).
 * `TauCeti.LooseArrow.ComposablePair`, `TauCeti.LooseArrow.ComposableTriple`,
   `TauCeti.PseudoDoubleCategory.hcompFunctor`, `TauCeti.PseudoDoubleCategory.leftUnitorNatIso`,
   `TauCeti.PseudoDoubleCategory.rightUnitorNatIso`, and
@@ -115,6 +118,24 @@ theorem Hom.ext {X Y : LooseArrow.{u, v, w, x} D} {φ ψ : Hom X Y} (hl : φ.lef
     (hr : φ.right = ψ.right) (hc : φ.cell.cast hl hr = ψ.cell) : φ = ψ :=
   Hom.ext' hl hr ((Cell.cast_eq_iff_heq φ.cell ψ.cell hl hr).mp hc)
 
+/-- Morphisms `φ : Hom X Y` and `ψ : Hom X' Y'` of loose arrows are heterogeneously equal when
+their source and target loose arrows are equal (`X = X'` and `Y = Y'`) and their left tight
+frames, right tight frames, and underlying cells are heterogeneously equal. -/
+theorem Hom.hext {X X' Y Y' : LooseArrow.{u, v, w, x} D} (hX : X = X') (hY : Y = Y')
+    {φ : Hom X Y} {ψ : Hom X' Y'} (hl : φ.left ≍ ψ.left) (hr : φ.right ≍ ψ.right)
+    (hc : φ.cell ≍ ψ.cell) : φ ≍ ψ := by
+  subst hX hY
+  exact heq_of_eq (Hom.ext' (eq_of_heq hl) (eq_of_heq hr) hc)
+
+/-- Heterogeneously equal morphisms `φ : Hom X Y` and `ψ : Hom X' Y'` of loose arrows over equal
+source and target loose arrows (`X = X'` and `Y = Y'`) have heterogeneously equal underlying
+cells. -/
+theorem Hom.cell_heq_of_heq {X X' Y Y' : LooseArrow.{u, v, w, x} D} (hX : X = X') (hY : Y = Y')
+    {φ : Hom X Y} {ψ : Hom X' Y'} (h : φ ≍ ψ) : φ.cell ≍ ψ.cell := by
+  subst hX hY
+  cases eq_of_heq h
+  rfl
+
 end Struct
 
 section Category
@@ -187,6 +208,62 @@ theorem eqToHom_cell_vcomp_heq {D : Type u} [Category.{v} D]
     [PseudoDoubleCategory.{u, v, w, x} D] {X Y Z : LooseArrow D} (h : X = Y) (φ : Y ⟶ Z) :
     (eqToHom h ≫ φ).cell ≍ φ.cell := by
   subst h; rw [eqToHom_refl, Category.id_comp]
+
+/-- The underlying cell of a composite `φ ≫ ψ` in `LooseArrow D` is heterogeneously equal to
+the vertical composite of any cells heterogeneously equal to `φ.cell` and `ψ.cell` over matching
+tight frames. -/
+theorem Hom.comp_cell_heq {X Y Z : LooseArrow.{u, v, w, x} D} (φ : X ⟶ Y) (ψ : Y ⟶ Z)
+    {f₁ : X.src ⟶ Y.src} {g₁ : X.tgt ⟶ Y.tgt} {f₂ : Y.src ⟶ Z.src} {g₂ : Y.tgt ⟶ Z.tgt}
+    {c : Cell X.loose Y.loose f₁ g₁} {d : Cell Y.loose Z.loose f₂ g₂}
+    (hf₁ : φ.left = f₁) (hg₁ : φ.right = g₁) (hc : φ.cell ≍ c)
+    (hf₂ : ψ.left = f₂) (hg₂ : ψ.right = g₂) (hd : ψ.cell ≍ d)
+    {f : X.src ⟶ Z.src} {g : X.tgt ⟶ Z.tgt} (hf : f₁ ≫ f₂ = f) (hg : g₁ ≫ g₂ = g) :
+    (φ ≫ ψ).cell ≍ vcomp c d hf hg := by
+  rw [comp_cell]
+  exact PseudoDoubleCategory.vcomp_heq_of_heq rfl rfl rfl hf₁ hg₁ hf₂ hg₂ hc hd rfl rfl hf hg
+
+/-- Equal composites of two morphisms in `LooseArrow D` yield heterogeneously equal vertical
+composites of any cells heterogeneously equal to their underlying cells. -/
+theorem Hom.vcomp_heq_of_comp_eq {X Y Z W : LooseArrow.{u, v, w, x} D}
+    {φ₁ : X ⟶ Y} {ψ₁ : Y ⟶ Z} {φ₂ : X ⟶ W} {ψ₂ : W ⟶ Z} (h : φ₁ ≫ ψ₁ = φ₂ ≫ ψ₂)
+    {f₁ : X.src ⟶ Y.src} {g₁ : X.tgt ⟶ Y.tgt} {f₁' : Y.src ⟶ Z.src} {g₁' : Y.tgt ⟶ Z.tgt}
+    {f₂ : X.src ⟶ W.src} {g₂ : X.tgt ⟶ W.tgt} {f₂' : W.src ⟶ Z.src} {g₂' : W.tgt ⟶ Z.tgt}
+    {c₁ : Cell X.loose Y.loose f₁ g₁} (hf₁ : φ₁.left = f₁) (hg₁ : φ₁.right = g₁)
+    (hc₁ : φ₁.cell ≍ c₁)
+    {d₁ : Cell Y.loose Z.loose f₁' g₁'} (hf₁' : ψ₁.left = f₁') (hg₁' : ψ₁.right = g₁')
+    (hd₁ : ψ₁.cell ≍ d₁)
+    {c₂ : Cell X.loose W.loose f₂ g₂} (hf₂ : φ₂.left = f₂) (hg₂ : φ₂.right = g₂)
+    (hc₂ : φ₂.cell ≍ c₂)
+    {d₂ : Cell W.loose Z.loose f₂' g₂'} (hf₂' : ψ₂.left = f₂') (hg₂' : ψ₂.right = g₂')
+    (hd₂ : ψ₂.cell ≍ d₂)
+    {fL fR : X.src ⟶ Z.src} {gL gR : X.tgt ⟶ Z.tgt}
+    (hfL : f₁ ≫ f₁' = fL) (hgL : g₁ ≫ g₁' = gL)
+    (hfR : f₂ ≫ f₂' = fR) (hgR : g₂ ≫ g₂' = gR) :
+    vcomp c₁ d₁ hfL hgL ≍ vcomp c₂ d₂ hfR hgR :=
+  (Hom.comp_cell_heq φ₁ ψ₁ hf₁ hg₁ hc₁ hf₁' hg₁' hd₁ hfL hgL).symm.trans
+    ((congr_arg_heq Hom.cell h).trans
+      (Hom.comp_cell_heq φ₂ ψ₂ hf₂ hg₂ hc₂ hf₂' hg₂' hd₂ hfR hgR))
+
+/-- The underlying cell of a threefold composite in `LooseArrow D` with identity tight frames is
+heterogeneously equal to the globular composite of the corresponding globular cells. -/
+theorem Hom.comp_comp_cell_heq {a b : D} {m₁ m₂ m₃ m₄ : Loose a b}
+    (c₁ : Globular m₁ m₂) (c₂ : Globular m₂ m₃) (c₃ : Globular m₃ m₄)
+    (φ : (⟨a, b, m₁⟩ : LooseArrow.{u, v, w, x} D) ⟶ ⟨a, b, m₂⟩)
+    (ψ : (⟨a, b, m₂⟩ : LooseArrow.{u, v, w, x} D) ⟶ ⟨a, b, m₃⟩)
+    (χ : (⟨a, b, m₃⟩ : LooseArrow.{u, v, w, x} D) ⟶ ⟨a, b, m₄⟩)
+    (hc₁ : φ.cell ≍ c₁) (hc₂ : ψ.cell ≍ c₂) (hc₃ : χ.cell ≍ c₃)
+    (hφL : φ.left = 𝟙 a) (hφR : φ.right = 𝟙 b)
+    (hψL : ψ.left = 𝟙 a) (hψR : ψ.right = 𝟙 b)
+    (hχL : χ.left = 𝟙 a) (hχR : χ.right = 𝟙 b) :
+    (φ ≫ ψ ≫ χ).cell ≍ Globular.comp c₁ (Globular.comp c₂ c₃) := by
+  have h23 : (ψ ≫ χ).cell ≍ Globular.comp c₂ c₃ := by
+    rw [Globular.comp_def]
+    exact Hom.comp_cell_heq ψ χ hψL hψR hc₂ hχL hχR hc₃ (Category.id_comp _) (Category.id_comp _)
+  rw [Globular.comp_def]
+  exact Hom.comp_cell_heq φ (ψ ≫ χ) hφL hφR hc₁
+    (by rw [comp_left, hψL, hχL, Category.id_comp])
+    (by rw [comp_right, hψR, hχR, Category.id_comp])
+    h23 (Category.id_comp _) (Category.id_comp _)
 
 end Category
 
@@ -387,6 +464,16 @@ theorem isIso_iff {X Y : LooseArrow.{u, v, w, x} D} (φ : X ⟶ Y) :
     IsIso φ ↔ ∃ (_ : IsIso φ.left) (_ : IsIso φ.right), IsIsoCell φ.cell :=
   ⟨fun _ => ⟨inferInstance, inferInstance, inferInstance⟩,
     fun ⟨_, _, _⟩ => isIso_of_isIsoCell φ⟩
+
+/-- A globular cell bundled as a morphism in `LooseArrow D` with identity tight frames is an
+isomorphism iff the cell is invertible. -/
+@[simp]
+theorem isIso_mk_id_id_iff {a b : D} {m n : Loose a b} (γ : Globular m n) :
+    IsIso (X := (⟨a, b, m⟩ : LooseArrow.{u, v, w, x} D)) (Y := ⟨a, b, n⟩)
+      (Hom.mk (𝟙 a) (𝟙 b) γ) ↔ IsIsoCell γ := by
+  rw [isIso_iff]
+  exact ⟨fun ⟨_, _, h⟩ => h,
+    fun h => ⟨inferInstanceAs (IsIso (𝟙 a)), inferInstanceAs (IsIso (𝟙 b)), h⟩⟩
 
 @[simp]
 theorem inv_left {X Y : LooseArrow.{u, v, w, x} D} (φ : X ⟶ Y) [IsIso φ] :
