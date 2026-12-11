@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.Polynomial.Pochhammer
 import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
+import TauCeti.Algebra.BigOperators.TriangularInversion
 
 /-!
 # Signed Stirling numbers and factorial powers
@@ -159,31 +160,27 @@ theorem X_pow_eq_sum_stirlingSecond_mul_descPochhammer {R : Type*} [Ring R] (n :
   have h := pow_eq_sum_stirlingSecond_mul_descPochhammer_eval (R := R[X]) n X
   simpa only [← descPochhammer_map C, eval_map, eval₂_C_X] using h
 
-/-- The falling factorial at `-X` is the signed rising factorial: `(-X)^(n↓) = (-1)ⁿ X^(n↑)`, as
-polynomials over every ring. -/
-theorem descPochhammer_eval_neg_X {R : Type*} [Ring R] (n : ℕ) :
-    (descPochhammer R[X] n).eval (-X) = (-1) ^ n * ascPochhammer R n := by
-  have := ascPochhammer_eval_neg_eq_descPochhammer (R := R[X]) (-X) n
-  rw [neg_neg, ← ascPochhammer_map C, eval_map, eval₂_C_X] at this
-  rw [this, ← mul_assoc, ← pow_add, ← two_mul, pow_mul, neg_one_sq, one_pow, one_mul]
-
 /-- **Powers in rising factorials**: `Xⁿ = ∑_{k ≤ n} (-1)^(n-k) S(n, k) X^(k↑)` as polynomials
 over every ring (Graham–Knuth–Patashnik, (6.12)). -/
 theorem X_pow_eq_sum_stirlingSecond_mul_ascPochhammer {R : Type*} [Ring R] (n : ℕ) :
     (X ^ n : R[X]) = ∑ k ∈ range (n + 1),
       ((-1) ^ (n - k) * (Nat.stirlingSecond n k : R[X])) * ascPochhammer R k := by
+  -- Evaluate `Xⁿ = ∑ₖ S(n, k) X^(k↓)` at `-X`, where `(-X)^(k↓) = (-1)ᵏ X^(k↑)`.
   have h := pow_eq_sum_stirlingSecond_mul_descPochhammer_eval (R := R[X]) n (-X)
-  simp only [descPochhammer_eval_neg_X] at h
-  rw [neg_pow] at h
-  calc (X ^ n : R[X]) = (-1) ^ n * ((-1) ^ n * X ^ n) := by
-        rw [← mul_assoc, ← pow_add, ← two_mul, pow_mul, neg_one_sq, one_pow, one_mul]
+  simp only [descPochhammer_eval_neg, ← ascPochhammer_map C, eval_map, eval₂_C_X] at h
+  calc (X ^ n : R[X]) = (-1) ^ n * (-X) ^ n := by
+        rw [neg_pow (X : R[X]), ← mul_assoc, ← pow_add, Even.neg_one_pow ⟨n, rfl⟩, one_mul]
     _ = _ := by
       rw [h, mul_sum]
       refine sum_congr rfl fun k hk ↦ ?_
       obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le (Nat.lt_succ_iff.mp (mem_range.mp hk))
-      rw [Nat.add_sub_cancel_left, ← mul_assoc (Nat.stirlingSecond (k + m) k : R[X]),
-        ← ((Commute.neg_one_left _).pow_left k).eq, ← mul_assoc, ← mul_assoc, ← pow_add,
-        show k + m + k = 2 * k + m by ring, pow_add, pow_mul, neg_one_sq, one_pow, one_mul]
+      -- The signs combine to `(-1)^(k + m) (-1)^k = (-1)^m`, and `S(k + m, k)` is central.
+      have hs : ((-1 : R[X]) ^ (k + m)) * (-1) ^ k = (-1) ^ m := by
+        rw [← pow_add, show k + m + k = m + (k + k) by omega, pow_add,
+          Even.neg_one_pow ⟨k, rfl⟩, mul_one]
+      rw [Nat.add_sub_cancel_left, ← hs]
+      simp only [mul_assoc]
+      rw [(Nat.cast_commute (Nat.stirlingSecond (k + m) k) ((-1 : R[X]) ^ k)).left_comm]
 
 /-! ### Orthogonality and inversion -/
 
@@ -199,15 +196,6 @@ theorem sum_stirlingSecond_mul_signedStirlingFirst (n m : ℕ) :
   rw [← h]
   simp only [eq_comm]
 
-/-- A sum over `range (n + 1)` of a sequence vanishing beyond `n` is its sum over `Fin N` for any
-`N > n`. -/
-private theorem sum_range_eq_sum_fin {N n : ℕ} (hn : n < N) (f : ℕ → ℤ)
-    (hf : ∀ k, n < k → f k = 0) :
-    ∑ k ∈ range (n + 1), f k = ∑ k : Fin N, f k := by
-  rw [Fin.sum_univ_eq_sum_range f N]
-  exact sum_subset (range_subset_range.mpr hn) fun k _ hk ↦
-    hf k (by simpa [Nat.lt_succ_iff] using hk)
-
 /-- The truncated triangles `(S(i, j))` and `(s(i, j))` over `Fin N` are mutually inverse. -/
 private theorem signedStirlingFirst_matrix_mul_stirlingSecond_matrix (N : ℕ) :
     (Matrix.of fun i j : Fin N ↦ signedStirlingFirst i j) *
@@ -215,8 +203,10 @@ private theorem signedStirlingFirst_matrix_mul_stirlingSecond_matrix (N : ℕ) :
   refine mul_eq_one_comm.mp (Matrix.ext fun i j ↦ ?_)
   rw [Matrix.mul_apply, Matrix.one_apply]
   simp only [Matrix.of_apply]
-  rw [← sum_range_eq_sum_fin (f := fun k ↦ (Nat.stirlingSecond i k : ℤ) * signedStirlingFirst k j)
-      i.isLt fun k hk ↦ by simp [Nat.stirlingSecond_eq_zero_of_lt hk],
+  rw [Fin.sum_univ_eq_sum_range
+      (fun k ↦ (Nat.stirlingSecond i k : ℤ) * signedStirlingFirst k j) N,
+    ← sum_subset (range_subset_range.mpr i.isLt) fun k _ hk ↦ by
+      simp [Nat.stirlingSecond_eq_zero_of_lt (show (i : ℕ) < k by simpa using hk)],
     sum_stirlingSecond_mul_signedStirlingFirst]
   exact if_congr Fin.val_inj rfl rfl
 
@@ -229,9 +219,10 @@ theorem sum_signedStirlingFirst_mul_stirlingSecond (n m : ℕ) :
     (max n m + 1)) ⟨n, by omega⟩) ⟨m, by omega⟩
   rw [Matrix.mul_apply, Matrix.one_apply] at h
   simp only [Matrix.of_apply, Fin.mk.injEq] at h
-  rw [← h, sum_range_eq_sum_fin (N := max n m + 1)
-    (f := fun k ↦ signedStirlingFirst n k * Nat.stirlingSecond k m) (by omega)
-    fun k hk ↦ by simp [signedStirlingFirst_eq_zero_of_lt hk]]
+  rw [← h, Fin.sum_univ_eq_sum_range
+    (fun k ↦ signedStirlingFirst n k * (Nat.stirlingSecond k m : ℤ)) (max n m + 1)]
+  exact sum_subset (range_subset_range.mpr (by omega)) fun k _ hk ↦ by
+    simp [signedStirlingFirst_eq_zero_of_lt (show n < k by simpa using hk)]
 
 /-- The orthogonality relation `∑ₖ s(n, k) S(k, m) = δₙₘ` cast to a ring, with the sum over any
 range containing `n`. -/
@@ -259,34 +250,14 @@ theorem eq_sum_coeff_mul_stirlingSecond {R : Type*} [Ring R] {N : ℕ} {c : ℕ 
     rw [sum_signedStirlingFirst_mul_stirlingSecond_cast (by simpa [Nat.lt_succ_iff] using hk)]]
   simp [hm]
 
-/-- Inversion for a pair of triangles: if `∑_{k ≤ n} u(n, k) v(k, m) = δₙₘ` for `m ≤ n` and
-`v(k, j) = 0` for `k < j`, then `bₙ = ∑ₖ v(n, k) aₖ` for all `n` gives
-`aₙ = ∑ₖ u(n, k) bₖ` for all `n`. -/
-private theorem eq_sum_of_eq_sum_of_triangle {R : Type*} [Ring R] {u v : ℕ → ℕ → R}
-    (hv : ∀ k j, k < j → v k j = 0)
-    (huv : ∀ n m, m ≤ n → ∑ k ∈ range (n + 1), u n k * v k m = if n = m then 1 else 0)
-    {a b : ℕ → R} (h : ∀ n, b n = ∑ k ∈ range (n + 1), v n k * a k) (n : ℕ) :
-    a n = ∑ k ∈ range (n + 1), u n k * b k := by
-  have hext (k : ℕ) (hk : k ∈ range (n + 1)) :
-      ∑ j ∈ range (k + 1), v k j * a j = ∑ j ∈ range (n + 1), v k j * a j := by
-    refine sum_subset (range_subset_range.mpr (by simpa using hk)) fun j _ hj ↦ ?_
-    rw [hv k j (by simpa using hj), zero_mul]
-  simp_rw [h]
-  rw [sum_congr rfl fun k hk ↦ by rw [hext k hk]]
-  simp_rw [mul_sum, ← mul_assoc]
-  rw [sum_comm]
-  simp_rw [← sum_mul]
-  rw [sum_congr rfl fun j hj ↦ by rw [huv n j (by simpa [Nat.lt_succ_iff] using hj)]]
-  simp
-
 /-- **Stirling inversion**: for sequences `a, b` in a ring, `bₙ = ∑ₖ S(n, k) aₖ` for all `n` if
 and only if `aₙ = ∑ₖ s(n, k) bₖ` for all `n` (Stanley, Proposition 1.9.1(b), there over a
 field). -/
 theorem forall_eq_sum_stirlingSecond_iff {R : Type*} [Ring R] (a b : ℕ → R) :
     (∀ n, b n = ∑ k ∈ range (n + 1), (Nat.stirlingSecond n k : R) * a k) ↔
       ∀ n, a n = ∑ k ∈ range (n + 1), (signedStirlingFirst n k : R) * b k := by
-  refine ⟨fun h ↦ eq_sum_of_eq_sum_of_triangle (fun k j hkj ↦ ?_) (fun n m _ ↦ ?_) h,
-    fun h ↦ eq_sum_of_eq_sum_of_triangle (fun k j hkj ↦ ?_) (fun n m _ ↦ ?_) h⟩
+  refine ⟨fun h ↦ eq_sum_of_eq_sum_of_lowerTriangular (fun k j hkj ↦ ?_) (fun n m _ ↦ ?_) h,
+    fun h ↦ eq_sum_of_eq_sum_of_lowerTriangular (fun k j hkj ↦ ?_) (fun n m _ ↦ ?_) h⟩
   · rw [Nat.stirlingSecond_eq_zero_of_lt hkj, Nat.cast_zero]
   · exact sum_signedStirlingFirst_mul_stirlingSecond_cast le_rfl m
   · rw [signedStirlingFirst_eq_zero_of_lt hkj, Int.cast_zero]
