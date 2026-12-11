@@ -63,6 +63,12 @@ namespace TauCeti.ModularSymbol
 
 open ModularSymbols
 
+/-- The action of a subgroup of `SL(2, ℤ)` on the cusps through Möbius transformations. -/
+abbrev cuspMulAction {Γ : Subgroup SL(2, ℤ)} : MulAction Γ (OnePoint ℚ) :=
+  MulAction.compHom _ ((mapGL ℚ).comp Γ.subtype)
+
+attribute [local instance] cuspMulAction
+
 /-! ### Boundary symbols -/
 
 section AddCommMonoid
@@ -94,12 +100,12 @@ theorem apply_mapGL_smul {ψ : OnePoint ℚ → V} (hψ : ψ ∈ bsymb ρ) (γ :
 
 variable (ρ)
 
+-- The representation cannot be inferred from `MulAction Γ V`, so its coefficient action
+-- is supplied explicitly rather than registered as an instance.
 /-- Boundary symbols are equivariant maps for the cusp action and the coefficient action. -/
 def bsymbEquivMulActionHom :
-    letI : MulAction Γ (OnePoint ℚ) := MulAction.compHom _ ((mapGL ℚ).comp Γ.subtype)
     letI : MulAction Γ V := MulAction.compHom V ρ
     bsymb ρ ≃ (OnePoint ℚ →[Γ] V) := by
-  letI : MulAction Γ (OnePoint ℚ) := MulAction.compHom _ ((mapGL ℚ).comp Γ.subtype)
   letI : MulAction Γ V := MulAction.compHom V ρ
   exact
     { toFun := fun ψ ↦ ⟨ψ.val, fun g x ↦ by

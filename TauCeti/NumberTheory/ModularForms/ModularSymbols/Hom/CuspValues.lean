@@ -38,6 +38,8 @@ open scoped MatrixGroups DirectSum
 
 namespace TauCeti.ModularSymbol
 
+attribute [local instance] cuspMulAction
+
 variable {R V ι : Type*} [CommRing R] [AddCommGroup V] [Module R V]
   {Γ : Subgroup SL(2, ℤ)} (ρ : Representation R Γ V) (c : ι → OnePoint ℚ)
 
@@ -55,77 +57,46 @@ theorem coe_bsymbEval_apply (ψ : bsymb ρ) (i : ι) :
     (bsymbEval ρ c ψ i : V) = ψ.val (c i) :=
   (rfl)
 
-/-- The coefficient action identifies cusp invariants with stabilizer fixed points. -/
-private def cuspFixedPointsEquivInvariants (x : OnePoint ℚ) :
-    letI : MulAction Γ (OnePoint ℚ) := MulAction.compHom _ ((mapGL ℚ).comp Γ.subtype)
-    letI : MulAction Γ V := MulAction.compHom V ρ
-    MulAction.fixedPoints (MulAction.stabilizer Γ x) V ≃
-      invariants (ρ.comp (cuspStabilizer Γ x).subtype) := by
-  letI : MulAction Γ (OnePoint ℚ) := MulAction.compHom _ ((mapGL ℚ).comp Γ.subtype)
-  letI : MulAction Γ V := MulAction.compHom V ρ
-  exact Equiv.subtypeEquivRight fun v ↦ by
-    simp only [MulAction.mem_fixedPoints, mem_invariants, Subtype.forall,
-      Subgroup.smul_def, MulAction.compHom_smul_def, MonoidHom.comp_apply,
-      Subgroup.coe_subtype, Module.End.smul_def, MulAction.mem_stabilizer_iff,
-      mem_cuspStabilizer_iff]
-
 private theorem bsymbEval_eq_evalFixedPoints :
-    letI : MulAction Γ (OnePoint ℚ) := MulAction.compHom _ ((mapGL ℚ).comp Γ.subtype)
-    letI : MulAction Γ V := MulAction.compHom V ρ
+    let : MulAction Γ V := MulAction.compHom V ρ
     ⇑(bsymbEval ρ c) = (Equiv.piCongrRight fun i ↦ cuspFixedPointsEquivInvariants ρ (c i)) ∘
       MulActionHom.evalFixedPoints c ∘ bsymbEquivMulActionHom ρ := by
-  let : MulAction Γ (OnePoint ℚ) := MulAction.compHom _ ((mapGL ℚ).comp Γ.subtype)
   let : MulAction Γ V := MulAction.compHom V ρ
   funext ψ i
   apply Subtype.ext
-  exact ((MulActionHom.coe_evalFixedPoints c (bsymbEquivMulActionHom ρ ψ) i).trans
-    (bsymbEquivMulActionHom_apply ρ ψ (c i))).symm
+  simp only [Function.comp_apply, Equiv.piCongrRight_apply, Pi.map_apply,
+    coe_cuspFixedPointsEquivInvariants_apply, MulActionHom.coe_evalFixedPoints,
+    bsymbEquivMulActionHom_apply, coe_bsymbEval_apply]
 
 /-- Values at cusps meeting every orbit determine a boundary symbol. -/
 theorem bsymbEval_injective
     (hcover : ∀ x : OnePoint ℚ, ∃ (g : Γ) (i : ι), mapGL ℚ (g : SL(2, ℤ)) • c i = x) :
     Function.Injective (bsymbEval ρ c) := by
-  let : MulAction Γ (OnePoint ℚ) := MulAction.compHom _ ((mapGL ℚ).comp Γ.subtype)
   let : MulAction Γ V := MulAction.compHom V ρ
   rw [bsymbEval_eq_evalFixedPoints]
   exact (Equiv.piCongrRight fun i ↦ cuspFixedPointsEquivInvariants ρ (c i)).injective.comp
     ((MulActionHom.evalFixedPoints_injective c hcover).comp (bsymbEquivMulActionHom ρ).injective)
-
-/-- Boundary symbols are the product of the cusp-stabilizer invariants, by evaluation at one
-representative of every cusp orbit. -/
-noncomputable def bsymbEquivPi
-    (hcover : ∀ x : OnePoint ℚ, ∃ (g : Γ) (i : ι), mapGL ℚ (g : SL(2, ℤ)) • c i = x)
-    (hsep : ∀ (g : Γ) (i j : ι), mapGL ℚ (g : SL(2, ℤ)) • c i = c j → i = j) :
-    bsymb ρ ≃ₗ[R] ∀ i, invariants (ρ.comp (cuspStabilizer Γ (c i)).subtype) := by
-  letI : MulAction Γ (OnePoint ℚ) := MulAction.compHom _ ((mapGL ℚ).comp Γ.subtype)
-  letI : MulAction Γ V := MulAction.compHom V ρ
-  let e := (bsymbEquivMulActionHom ρ).trans
-    ((MulActionHom.equivPiFixedPoints c hcover hsep).trans
-      (Equiv.piCongrRight fun i ↦ cuspFixedPointsEquivInvariants ρ (c i)))
-  have heval : ⇑(MulActionHom.equivPiFixedPoints (Y := V) c hcover hsep) =
-      MulActionHom.evalFixedPoints c := by
-    funext f i
-    apply Subtype.ext
-    exact (MulActionHom.coe_equivPiFixedPoints_apply c hcover hsep f i).trans
-      (MulActionHom.coe_evalFixedPoints c f i).symm
-  have he : ⇑e = bsymbEval ρ c := by
-    simpa only [e, Equiv.coe_trans, heval, Function.comp_assoc]
-      using (bsymbEval_eq_evalFixedPoints ρ c).symm
-  exact
-    { toFun := bsymbEval ρ c
-      invFun := e.symm
-      left_inv := fun ψ ↦ by rw [← he]; exact e.symm_apply_apply ψ
-      right_inv := fun v ↦ by rw [← he]; exact e.apply_symm_apply v
-      map_add' := fun _ _ ↦ rfl
-      map_smul' := fun _ _ ↦ rfl }
 
 /-- Every independently prescribed family of cusp-stabilizer invariants extends to a boundary
 symbol when the cusps are exactly one representative of each orbit. -/
 theorem bsymbEval_surjective
     (hcover : ∀ x : OnePoint ℚ, ∃ (g : Γ) (i : ι), mapGL ℚ (g : SL(2, ℤ)) • c i = x)
     (hsep : ∀ (g : Γ) (i j : ι), mapGL ℚ (g : SL(2, ℤ)) • c i = c j → i = j) :
-    Function.Surjective (bsymbEval ρ c) :=
-  (bsymbEquivPi ρ c hcover hsep).surjective
+    Function.Surjective (bsymbEval ρ c) := by
+  let : MulAction Γ V := MulAction.compHom V ρ
+  rw [bsymbEval_eq_evalFixedPoints]
+  exact (Equiv.piCongrRight fun i ↦ cuspFixedPointsEquivInvariants ρ (c i)).surjective.comp
+    ((MulActionHom.evalFixedPoints_surjective c hcover hsep).comp
+      (bsymbEquivMulActionHom ρ).surjective)
+
+/-- Boundary symbols are the product of the cusp-stabilizer invariants, by evaluation at one
+representative of every cusp orbit. -/
+noncomputable def bsymbEquivPi
+    (hcover : ∀ x : OnePoint ℚ, ∃ (g : Γ) (i : ι), mapGL ℚ (g : SL(2, ℤ)) • c i = x)
+    (hsep : ∀ (g : Γ) (i j : ι), mapGL ℚ (g : SL(2, ℤ)) • c i = c j → i = j) :
+    bsymb ρ ≃ₗ[R] ∀ i, invariants (ρ.comp (cuspStabilizer Γ (c i)).subtype) :=
+  LinearEquiv.ofBijective (bsymbEval ρ c)
+    ⟨bsymbEval_injective ρ c hcover, bsymbEval_surjective ρ c hcover hsep⟩
 
 variable
   (hcover : ∀ x : OnePoint ℚ, ∃ (g : Γ) (i : ι), mapGL ℚ (g : SL(2, ℤ)) • c i = x)
