@@ -52,8 +52,8 @@ hence σ-compact, and `G(s)` is second countable with measurable multiplication,
 * `TauCeti.adelicUnitaryGroup.archMatrixAt_eq_coe_proj_infinitePart`: the complex matrix of
   `g ∈ G(s)` at `w` is the matrix of the component at `w` of `g_∞`.
 * `TauCeti.infiniteAdelicUnitaryGroup.one_le_norm_proj`,
-  `TauCeti.adelicUnitaryGroup.one_le_norm_archMatrixAt`: for a matrix of positive size, the
-  components have operator norm at least one.
+  `TauCeti.adelicUnitaryGroup.one_le_norm_archMatrixAt`: for `ι` nonempty, the components have
+  operator norm at least one.
 * `TauCeti.infiniteAdelicUnitaryGroup.one_le_size`, `continuous_size`, `size_one`, `size_mul_le`,
   `size_inv`: the size is continuous, at least one, submultiplicative and invariant under
   inversion.
@@ -110,8 +110,8 @@ theorem continuous_proj (w : InfinitePlace E) : Continuous (proj (E := E) s w) :
       unitaryGroupOf.continuous_val.matrix_map (continuous_infiniteAdeleToComplex w)
 
 open scoped Matrix.Norms.L2Operator in
-/-- For a matrix of positive size, the component at `w` of `g ∈ G_∞(s)` has operator norm at
-least one, regardless of the signs `s`. -/
+/-- For `ι` nonempty, the component at `w` of `g ∈ G_∞(s)` has operator norm at least one,
+regardless of the signs `s`. -/
 theorem one_le_norm_proj [Nonempty ι] (w : InfinitePlace E) (g : infiniteAdelicUnitaryGroup E s) :
     1 ≤ ‖((proj s w g : GL ι ℂ) : Matrix ι ι ℂ)‖ :=
   one_le_norm_val_of_mem_unitaryGroupOf (diagonal_intCast_units_mem_unitary s) (proj s w g).property
@@ -320,7 +320,7 @@ theorem archMatrixAt_eq_coe_proj_infinitePart (w : InfinitePlace E) (g : adelicU
   simp
 
 open scoped Matrix.Norms.L2Operator in
-/-- At each infinite place, the complex matrix of an adelic unitary matrix of positive size has
+/-- For `ι` nonempty, at each infinite place, the complex matrix of an adelic unitary matrix has
 operator norm at least one, regardless of the signs of its form. -/
 theorem one_le_norm_archMatrixAt [Nonempty ι] (w : InfinitePlace E)
     (g : adelicUnitaryGroup E s) : 1 ≤ ‖adelicUnitaryGroup.archMatrixAt w g‖ := by

@@ -127,8 +127,9 @@ theorem integral_mul_inv_mul (he : IsIdempotentKernel e μ) (y : G) :
     ∫ z, e z * e (z⁻¹ * y) ∂μ = e y := by
   simpa [div_self he.apply_one_ne_zero] using he.integral_mul_mul_inv_mul 1 y
 
-/-- The complex conjugate of an idempotent kernel is an idempotent kernel: conjugate each of the
-defining properties. -/
+/-- The complex conjugate `star e` of an idempotent kernel `e` is an idempotent kernel: it is
+again continuous, integrable and hermitian, with `star e 1 ≠ 0`, and it satisfies the conjugate
+of the defining identity. -/
 theorem star (he : IsIdempotentKernel e μ) : IsIdempotentKernel (star e) μ where
   continuous := he.continuous.star
   integrable := (starL' ℝ).integrable_comp_iff.2 he.integrable
