@@ -216,14 +216,6 @@ theorem entireThetaHom_injective (V : FramedHermitianSpace E s)
   rw [entireThetaHom_apply, entireTheta_apply, Pi.zero_apply] at hy
   exact (mul_eq_zero.1 hy).resolve_right (Complex.exp_ne_zero _)
 
-variable (s) in
-/-- The **vacuum vector of the space of data is nonzero**: it takes the value `1` at `0`. -/
-theorem dataVacuum_ne_zero : W.dataVacuum s ≠ 0 := fun h ↦ by
-  have h0 := congrArg (fun v : W.spaceOfData s ↦ v 0) h
-  simp only [dataVacuum_eq, ReproducingModel.vacuum_apply_zero,
-    ReproducingModel.zero_apply] at h0
-  exact one_ne_zero h0
-
 /-- **The entire theta function of the vacuum is nonzero**: for a theta functional `θ` of the
 rational vectors `Λ_V` of a hermitian space `V` with an adelic frame, `Θ_vac ≠ 0`. -/
 theorem entireTheta_dataVacuum_ne_zero (V : FramedHermitianSpace E s)
