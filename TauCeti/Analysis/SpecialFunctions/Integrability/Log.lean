@@ -114,6 +114,8 @@ has integrable logarithm whenever `1 - g` is integrable, since `|log g| ≤ 2 |1
   of a combination `a • μ + b • ν`, as a quadratic form in `a` and `b`.
 * `TauCeti.integrable_log_of_integrable_one_sub`: a continuous nowhere-vanishing `g` with `g → 1`
   at infinity and `1 - g` integrable has integrable `log g`.
+* `Real.intervalIntegrable_log_abs_cos_sub_cos`: `θ ↦ log |cos φ - cos θ|` is interval
+  integrable, as the logarithm of the norm of a real-analytic function.
 
 ## References
 
@@ -643,3 +645,15 @@ theorem integrable_log_of_integrable_one_sub {X : Type*} [TopologicalSpace X]
   constructor <;> linarith [neg_abs_le (1 - g x), le_abs_self (1 - g x)]
 
 end TauCeti
+
+namespace Real
+
+/-- `θ ↦ log |cos φ - cos θ|` is integrable on every interval: it is the logarithm of the norm of
+the real-analytic function `θ ↦ cos φ - cos θ`. -/
+theorem intervalIntegrable_log_abs_cos_sub_cos (φ : ℝ) {a b : ℝ} :
+    IntervalIntegrable (fun θ ↦ log |cos φ - cos θ|) MeasureTheory.volume a b := by
+  have hf : MeromorphicOn (fun θ ↦ cos φ - cos θ) (Set.uIcc a b) :=
+    AnalyticOnNhd.meromorphicOn fun θ _ ↦ analyticAt_const.sub analyticAt_cos
+  simpa only [Real.norm_eq_abs] using hf.intervalIntegrable_log_norm
+
+end Real

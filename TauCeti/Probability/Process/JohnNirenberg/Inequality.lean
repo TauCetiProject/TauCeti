@@ -22,7 +22,9 @@ all exponents `p, q > 0`,
 `B_p ≤ K(p, q) A_q`, where `K(p, q) = 2^max(1, 1/q) (1 + q/m)^(m/q) (1 + m/q)` and `m = max(p, 1)`.
 
 The constant `K(p, q)` is `TauCeti.johnNirenbergFactor p q`; for instance `K(1, 1) = 8`
-(`TauCeti.johnNirenbergFactor_one_one`). Together with `A_p ≤ B_p`
+(`TauCeti.johnNirenbergFactor_one_one`). For `1 ≤ q` it is at most `2e (1 + m/q)`
+(`TauCeti.johnNirenbergFactor_le_of_one_le`), so it grows linearly in `p / q` for `1 ≤ q ≤ p`:
+`K(p, q) ≤ 4e p/q` (`TauCeti.johnNirenbergFactor_le_mul_div`). Together with `A_p ≤ B_p`
 (`TauCeti.conditionalOscillation_le_maximalConditionalOscillation`), any one of the oscillations
 controls all the others: a bound on the increments `fₙ - fₖ₋₁` in one `L^q` average on the sets of
 `ℱₖ` gives bounds in every `L^p` average, even for the running oscillation `⨆ n ≥ k, ‖fₙ - fₖ₋₁‖`.
@@ -116,6 +118,33 @@ theorem johnNirenbergFactor_pos (p : ℝ) (hq : 0 < q) : 0 < johnNirenbergFactor
 @[simp]
 theorem johnNirenbergFactor_one_one : johnNirenbergFactor 1 1 = 8 := by
   norm_num [johnNirenbergFactor_def]
+
+/-- For `1 ≤ q`, the John–Nirenberg factor satisfies `K(p, q) ≤ 2e (1 + m/q)`, with
+`m = max(p, 1)`. -/
+theorem johnNirenbergFactor_le_of_one_le (p : ℝ) (hq : 1 ≤ q) :
+    johnNirenbergFactor p q ≤ 2 * Real.exp 1 * (1 + max p 1 / q) := by
+  have hq0 : 0 < q := one_pos.trans_le hq
+  have hm : 0 < max p 1 := lt_max_of_lt_right one_pos
+  have htwo : (2 : ℝ) ^ max 1 (1 / q) = 2 := by
+    rw [max_eq_left ((div_le_one hq0).2 hq), Real.rpow_one]
+  have hexp : (1 + q / max p 1) ^ (max p 1 / q) ≤ Real.exp 1 := by
+    calc (1 + q / max p 1) ^ (max p 1 / q) ≤ Real.exp (q / max p 1) ^ (max p 1 / q) := by
+          gcongr
+          linarith [Real.add_one_le_exp (q / max p 1)]
+      _ = Real.exp 1 := by
+          rw [← Real.exp_mul, div_mul_div_cancel₀ hm.ne', div_self hq0.ne']
+  rw [johnNirenbergFactor_def, htwo]
+  gcongr
+
+/-- **Linear growth of the John–Nirenberg factor.** For `1 ≤ q ≤ p`,
+`K(p, q) ≤ 4e p/q`. -/
+theorem johnNirenbergFactor_le_mul_div (hq : 1 ≤ q) (hqp : q ≤ p) :
+    johnNirenbergFactor p q ≤ 4 * Real.exp 1 * (p / q) := by
+  have hpq : 1 ≤ p / q := (one_le_div (one_pos.trans_le hq)).2 hqp
+  calc johnNirenbergFactor p q ≤ 2 * Real.exp 1 * (1 + p / q) := by
+        simpa [max_eq_left (hq.trans hqp)] using johnNirenbergFactor_le_of_one_le p hq
+    _ ≤ 2 * Real.exp 1 * (p / q + p / q) := by gcongr
+    _ = 4 * Real.exp 1 * (p / q) := by ring
 
 /-- The fraction `η = (m / (m + q))^m` and the height `2^max(1, 1/q) (1 + q/m)^(m/q) c` balance
 the Markov step: `η a^q = 2^max(q, 1) c^q`. -/
