@@ -17,11 +17,12 @@ import TauCeti.NumberTheory.LSeries.RiemannZeta.Basic
 # Checks for the abscissa of convergence
 
 The `q`-expansion coefficients `240 σ₃(n)` of the Eisenstein series `E₄` give the L-series
-`240 ζ(s) ζ(s - 3)` on `Re s > 4`. Its abscissa of absolute convergence is exactly `4`: the bound
-`k` of `TauCeti.ModularFormClass.abscissaOfAbsConv_qExpansion_coeff_le_of_Gamma1_le` is attained
-in weight `4`. The series diverges at its abscissa: `(x - 4) L(E₄, x) → 240 ζ(4) = 8π⁴/3` as real
-`x ↓ 4`, where `L(E₄, x)` is Mathlib's `LSeries` of the coefficients. `E₄` is not a cusp form: its
-constant coefficient is `1`.
+`240 ζ(s) ζ(s - 3)` on `Re s > 4`. It converges absolutely exactly there, so its abscissa of
+absolute convergence is `4`: the bound `k` of
+`TauCeti.ModularFormClass.abscissaOfAbsConv_qExpansion_coeff_le_of_Gamma1_le` is attained in
+weight `4`. As real `x ↓ 4`, `(x - 4) L(E₄, x) → 240 ζ(4) = 8π⁴/3`, where `L(E₄, x)` is
+Mathlib's `LSeries` of the coefficients. `E₄` is not a cusp form: its constant coefficient
+is `1`.
 -/
 
 public section
@@ -46,17 +47,21 @@ theorem LSeries_E₄ {s : ℂ} (hs : 4 < s.re) :
     LSeries_sigmaC (by norm_num; linarith)]
 
 /-- The L-series of `E₄` converges absolutely exactly on `Re s > 4`. -/
+theorem LSeriesSummable_E₄_iff {s : ℂ} :
+    LSeriesSummable (fun n ↦ (qExpansion 1 E₄).coeff n) s ↔ 4 < s.re := by
+  rw [LSeriesSummable_congr s (fun hn ↦ coeff_E₄_eq hn), LSeriesSummable.smul_iff (by norm_num),
+    LSeriesSummable_sigmaC_iff]
+  norm_num
+
+/-- The abscissa of absolute convergence of `L(E₄, s)` is `4`. -/
 theorem abscissaOfAbsConv_E₄ :
     LSeries.abscissaOfAbsConv (fun n ↦ (qExpansion 1 E₄).coeff n) = 4 := by
   have h := TauCeti.LSeries.abscissaOfAbsConv_eq_of_LSeriesSummable_iff
-    (f := fun n ↦ (qExpansion 1 E₄).coeff n) (a := 4) fun s ↦ by
-      rw [LSeriesSummable_congr s (fun hn ↦ coeff_E₄_eq hn),
-        LSeriesSummable.smul_iff (by norm_num), LSeriesSummable_sigmaC_iff]
-      norm_num
+    (f := fun n ↦ (qExpansion 1 E₄).coeff n) (a := 4) fun _ ↦ LSeriesSummable_E₄_iff
   exact_mod_cast h
 
-/-- The L-series of `E₄` diverges at its abscissa `4`: `(x - 4) L(E₄, x) → 240 ζ(4) = 8π⁴/3` as
-real `x ↓ 4`. -/
+/-- `(x - 4) L(E₄, x) → 240 ζ(4) = 8π⁴/3` as real `x ↓ 4`, where `L(E₄, x)` is Mathlib's
+`LSeries` of the coefficients. -/
 theorem tendsto_sub_four_mul_LSeries_E₄ :
     Tendsto (fun x : ℝ ↦ ((x : ℂ) - 4) * LSeries (fun n ↦ (qExpansion 1 E₄).coeff n) x)
       (𝓝[>] 4) (𝓝 (8 * (π : ℂ) ^ 4 / 3)) := by
