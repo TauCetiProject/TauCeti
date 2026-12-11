@@ -61,6 +61,20 @@ theorem coe_compactPrymDeckRepresentation_apply (hφ : Function.Surjective φ) (
     (compactPrymDeckRepresentation φ R hφ h f : φ.kerCharacters R) =
       φ.kerCharacterConjugationRepresentation R R hφ h f := (rfl)
 
+/-- The Prym stabilizer action normalizes the deck action by target conjugation. -/
+theorem prymCohomologyRepresentation_mul_kerCharacterConjugationRepresentation
+    (hφ : Function.Surjective φ) (γ : prymStabilizer φ) (h : H)
+    (hh : φ.comp γ.val.toMonoidHom = (MulAut.conj h).toMonoidHom.comp φ) (a : H) :
+    prymCohomologyRepresentation φ R γ * φ.kerCharacterConjugationRepresentation R R hφ a =
+      φ.kerCharacterConjugationRepresentation R R hφ (h * a * h⁻¹) *
+        prymCohomologyRepresentation φ R γ := by
+  apply LinearMap.ext
+  intro f
+  simpa only [mul_apply_eq_comp, prymCohomologyRepresentation_apply] using
+    LinearMap.congr_fun
+      (φ.conjStabilizerRepresentation_mul_kerCharacterConjugationRepresentation
+        R R hφ (Subgroup.inclusion (prymStabilizer_le_conjStabilizer φ) γ) h hh a) f
+
 /-- The compact stabilizer action normalizes the compact deck action by target conjugation. -/
 theorem compactPrymCohomologyRepresentation_mul_compactPrymDeckRepresentation
     (hφ : Function.Surjective φ) (γ : prymStabilizer φ) (h : H)
@@ -72,9 +86,8 @@ theorem compactPrymCohomologyRepresentation_mul_compactPrymDeckRepresentation
   intro f
   apply Subtype.ext
   simp only [mul_apply_eq_comp, coe_compactPrymCohomologyRepresentation_apply,
-    coe_compactPrymDeckRepresentation_apply, prymCohomologyRepresentation_apply]
+    coe_compactPrymDeckRepresentation_apply]
   exact LinearMap.congr_fun
-    (φ.conjStabilizerRepresentation_mul_kerCharacterConjugationRepresentation
-      R R hφ (Subgroup.inclusion (prymStabilizer_le_conjStabilizer φ) γ) h hh a) f
+    (prymCohomologyRepresentation_mul_kerCharacterConjugationRepresentation φ R hφ γ h hh a) f
 
 end TauCeti.SurfaceGroup.Orientable

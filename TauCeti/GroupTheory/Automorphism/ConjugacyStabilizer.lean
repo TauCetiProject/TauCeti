@@ -47,6 +47,7 @@ instance (φ : G →* H) [Group.FG G] [Finite (MonoidHom.mrange φ)] :
   have : Monoid.FG G := Group.fg_iff_monoid_fg.mp inferInstance
   apply (MulAction.finite_orbit_iff_finiteIndex_stabilizer φ.conjugacyClass).mp
   rw [← MulAction.orbit_eq_of_eq_top (H := ⊤) rfl]
+  -- The finite-orbit predicate has a hidden body; use its public index characterization.
   exact (MulAction.finite_orbit_iff_finiteIndex_stabilizer φ.conjugacyClass).mpr
     (hasFiniteConjugacyOrbitUnder_iff_finiteIndex.mp
       (hasFiniteConjugacyOrbitUnder_of_finite_range (H := ⊤) (ρ := φ)))
