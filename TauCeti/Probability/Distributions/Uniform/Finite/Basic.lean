@@ -280,11 +280,7 @@ namespace TauCeti
 theorem measurePreserving_tail_uniformOn (n : ℕ) :
     MeasurePreserving (Fin.tail : (Fin (n + 1) → Bool) → (Fin n → Bool))
       (uniformOn Set.univ) (uniformOn Set.univ) := by
-  have hpi (k : ℕ) : uniformOn (Set.univ : Set (Fin k → Bool)) =
-      Measure.pi (fun _ : Fin k ↦ uniformOn (Set.univ : Set Bool)) := by
-    simpa only [Set.pi_univ] using
-      (uniformOn_pi (f := fun _ : Fin k ↦ (Set.univ : Set Bool)))
-  simp only [hpi]
+  simp only [Probability.uniformOn_univ_pi]
   have htail :
       (Prod.snd ∘ MeasurableEquiv.piFinSuccAbove (fun _ : Fin (n + 1) ↦ Bool) 0) =
         Fin.tail := by
