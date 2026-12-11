@@ -8,6 +8,8 @@ module
 public import TauCeti.Analysis.Spline.Cubic.Basic
 import Mathlib.Analysis.Calculus.ContDiff.Polynomial
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
+import Mathlib.Analysis.Calculus.MeanValue
+import Mathlib.Analysis.Calculus.LocalExtr.Rolle
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 
@@ -18,9 +20,10 @@ Let `s` be a cubic spline on increasing breakpoints `a = x 0 < ⋯ < x n = b` an
 function of the class `K²[a, b]` that agrees with `s` at the breakpoints. Holladay's identity
 (Stoer–Bulirsch, (2.4.1.4)) is
 `∫ (f'' − s'')² = ∫ f''² − ∫ s''² − 2 [(f' − s') s'']_a^b`.
-On each piece `[x i, x (i + 1)]` two integrations by parts give
-`∫ (f'' − s'') s'' = [(f' − s') s''] − s''' ∫ (f' − s')`, the last integral is
-`[f − s] = 0`, and the boundary terms telescope because `s''` is continuous. The integration by
+On each piece `[x i, x (i + 1)]` one integration by parts gives
+`∫ (f'' − s'') s'' = [(f' − s') s''] − s''' ∫ (f' − s')`. By the fundamental theorem of
+calculus the last integral is `[f − s] = 0`, and the boundary terms telescope because `s''`
+is continuous. The integration by
 parts is Mathlib's for absolutely continuous functions, so `f''` need only exist almost
 everywhere.
 
@@ -60,23 +63,12 @@ private theorem hasDerivAt_derivWithin_Icc {a b y : ℝ} {φ : ℝ → ℝ}
   rw [derivWithin_of_mem_nhds hn]
   exact ((h y (Ioo_subset_Icc_self hy)).differentiableAt hn).hasDerivAt
 
-/-- At an interior point, the second derivative within `[a, b]` of a `C²` function is the
-derivative of its first derivative within `[a, b]`. -/
-private theorem hasDerivAt_derivWithin_Icc_two {a b y : ℝ} {s : ℝ → ℝ} (hab : a < b)
-    (hs : ContDiffOn ℝ 2 s (Icc a b)) (hy : y ∈ Ioo a b) :
-    HasDerivAt (derivWithin s (Icc a b)) (iteratedDerivWithin 2 s (Icc a b) y) y := by
-  rw [iteratedDerivWithin_succ', iteratedDerivWithin_one]
-  exact hasDerivAt_derivWithin_Icc
-    ((hs.derivWithin (uniqueDiffOn_Icc hab) (m := 1) (by norm_num)).differentiableOn
-      (by norm_num)) hy
-
 /-- Almost every point of `Ι a b`, for `a < b`, lies in `Ioo a b`. -/
 private theorem ae_mem_Ioo {a b : ℝ} (hab : a < b) :
     ∀ᵐ y ∂volume, y ∈ Ι a b → y ∈ Ioo a b := by
-  have hne : ∀ᵐ y ∂volume, y ≠ b := by simp [ae_iff]
-  filter_upwards [hne] with y hyb hy
-  rw [uIoc_of_le hab.le] at hy
-  exact ⟨hy.1, hy.2.lt_of_ne hyb⟩
+  rw [uIoc_of_le hab.le]
+  filter_upwards [(Ioo_ae_eq_Ioc (μ := volume) (a := a) (b := b)).mem_iff] with y hy
+  exact hy.mpr
 
 /-- Almost everywhere in `[a, b]`, the second derivative of `f - s` is `f'' - s''`. -/
 private theorem ae_deriv_derivWithin_sub {a b : ℝ} {f s : ℝ → ℝ} (hab : a < b) (hf : IsK2 a b f)
@@ -93,17 +85,10 @@ private theorem ae_deriv_derivWithin_sub {a b : ℝ} {f s : ℝ → ℝ} (hab : 
       (hs.differentiableOn (by norm_num) z (Ioo_subset_Icc_self hz))
   rw [hev.deriv_eq]
   exact ((hd (Icc_subset_uIcc (Ioo_subset_Icc_self hy'))).hasDerivAt.sub
-    (hasDerivAt_derivWithin_Icc_two hab hs hy')).deriv
-
-/-- The bending energy of a `C²` function is the integral of the square of its second derivative
-within `[a, b]`. -/
-private theorem bendingEnergy_eq_integral {a b : ℝ} {s : ℝ → ℝ} (hab : a < b)
-    (hs : ContDiffOn ℝ 2 s (Icc a b)) :
-    bendingEnergy a b s = ∫ y in a..b, iteratedDerivWithin 2 s (Icc a b) y ^ 2 := by
-  rw [bendingEnergy_def]
-  refine intervalIntegral.integral_congr_ae ?_
-  filter_upwards [ae_mem_Ioo hab] with y hy hyI
-  rw [(hasDerivAt_derivWithin_Icc_two hab hs (hy hyI)).deriv]
+    (by
+      simpa only [iteratedDerivWithin_one] using
+        hs.hasDerivAt_iteratedDerivWithin (k := 1) (by norm_num)
+          (Icc_mem_nhds hy'.1 hy'.2))).deriv
 
 /-- The second derivative within `[a, b]` of a `C²` function is continuous on `[a, b]`. -/
 private theorem continuousOn_iteratedDerivWithin_two {a b : ℝ} {s : ℝ → ℝ} (hab : a < b)
@@ -154,34 +139,6 @@ private theorem integral_sub_sq {a b : ℝ} {f s : ℝ → ℝ} (hab : a < b) (h
       ((intervalIntegrable_sub_mul hab hf hs).const_mul 2),
     intervalIntegral.integral_sub hf.intervalIntegrable_sq hS2sq,
     intervalIntegral.integral_const_mul, bendingEnergy_def]
-
-/-- If `f' - s'` is constant on `[a, b]` and `f = s` at both ends, then `f = s` on `[a, b]`. -/
-private theorem eqOn_of_derivWithin_sub_eq {a b C : ℝ} {f s : ℝ → ℝ} (hab : a < b)
-    (hf : ContDiffOn ℝ 1 f (Icc a b)) (hs : ContDiffOn ℝ 1 s (Icc a b))
-    (hC : ∀ y ∈ Icc a b, derivWithin f (Icc a b) y - derivWithin s (Icc a b) y = C)
-    (ha : f a = s a) (hb : f b = s b) : EqOn f s (Icc a b) := by
-  have key (y : ℝ) (hy : y ∈ Icc a b) : f y - s y = (y - a) * C := by
-    rcases hy.1.eq_or_lt with rfl | hay
-    · simp [ha]
-    have hder (z : ℝ) (hz : z ∈ Ioo a y) : HasDerivAt (f - s) C z := by
-      have hz' : z ∈ Ioo a b := ⟨hz.1, hz.2.trans_le hy.2⟩
-      have h := (hasDerivAt_derivWithin_Icc (hf.differentiableOn (by norm_num)) hz').sub
-        (hasDerivAt_derivWithin_Icc (hs.differentiableOn (by norm_num)) hz')
-      rwa [hC z (Ioo_subset_Icc_self hz')] at h
-    have h := intervalIntegral.integral_eq_sub_of_hasDerivAt_of_le hay.le
-      ((hf.continuousOn.sub hs.continuousOn).mono (Icc_subset_Icc le_rfl hy.2)) hder
-      intervalIntegrable_const
-    simp only [intervalIntegral.integral_const, smul_eq_mul, Pi.sub_apply, ha, sub_self,
-      sub_zero] at h
-    exact h.symm
-  have hC0 : C = 0 := by
-    have h := key b (right_mem_Icc.2 hab.le)
-    rw [hb, sub_self] at h
-    exact (mul_eq_zero.1 h.symm).resolve_left (sub_ne_zero.2 hab.ne')
-  intro y hy
-  have h := key y hy
-  rw [hC0, mul_zero] at h
-  exact sub_eq_zero.1 h
 
 /-- One piece of Holladay's identity: on `[c, d] ⊆ [a, b]`, where `s` is a cubic polynomial and
 `f = s` at both ends, `∫ (f'' - s'') s'' = [(f' - s') s'']_c^d`. -/
@@ -236,7 +193,10 @@ private theorem integral_piece {a b c d : ℝ} {f s : ℝ → ℝ} {p : ℝ[X]} 
     have hder : deriv (derivWithin f (Icc a b) - derivWithin s (Icc a b)) y =
         deriv (derivWithin f (Icc a b)) y - iteratedDerivWithin 2 s (Icc a b) y :=
       ((hd (Icc_subset_uIcc (Ioo_subset_Icc_self hy'))).hasDerivAt.sub
-        (hasDerivAt_derivWithin_Icc_two hab hs hy')).deriv
+        (by
+          simpa only [iteratedDerivWithin_one] using
+            hs.hasDerivAt_iteratedDerivWithin (k := 1) (by norm_num)
+              (Icc_mem_nhds hy'.1 hy'.2))).deriv
     rw [hder, hS2 (Ioo_subset_Icc_self hyo)]
     ring
   · simp only [Pi.sub_apply, he₁, he₂]
@@ -260,16 +220,10 @@ private theorem integral_sub_mul_eq (hx : StrictMono x) (hn : 0 < n)
           derivWithin s (Icc (x 0) (x (Fin.last n))) (x 0)) *
           iteratedDerivWithin 2 s (Icc (x 0) (x (Fin.last n))) (x 0) := by
   set D := Icc (x 0) (x (Fin.last n))
-  have hab : x 0 < x (Fin.last n) := hx (by rw [Fin.lt_def]; simpa using hn)
+  have hab : x 0 < x (Fin.last n) := hx.zero_lt_last hn
   let A (i : ℕ) := x ⟨min i n, Nat.lt_succ_of_le (min_le_right _ _)⟩
   let G (y : ℝ) := (derivWithin f D y - derivWithin s D y) * iteratedDerivWithin 2 s D y
-  have hS2 : ContinuousOn (iteratedDerivWithin 2 s D) (uIcc (x 0) (x (Fin.last n))) := by
-    rw [uIcc_of_le hab.le]
-    exact hs.contDiffOn.continuousOn_iteratedDerivWithin le_rfl (uniqueDiffOn_Icc hab)
-  have hint : IntervalIntegrable (fun y => (deriv (derivWithin f D) y -
-      iteratedDerivWithin 2 s D y) * iteratedDerivWithin 2 s D y) volume (x 0) (x (Fin.last n)) :=
-    (hf.absolutelyContinuous.intervalIntegrable_deriv.sub hS2.intervalIntegrable).mul_continuousOn
-      hS2
+  have hint := intervalIntegrable_sub_mul hab hf hs.contDiffOn
   have hA (i : ℕ) : A i ∈ uIcc (x 0) (x (Fin.last n)) := by
     rw [uIcc_of_le hab.le]
     exact ⟨hx.monotone (Fin.zero_le _), hx.monotone (Fin.le_last _)⟩
@@ -277,15 +231,25 @@ private theorem integral_sub_mul_eq (hx : StrictMono x) (hn : 0 < n)
       iteratedDerivWithin 2 s D y) * iteratedDerivWithin 2 s D y) = G (A (i + 1)) - G (A i) := by
     let j : Fin n := ⟨i, hi⟩
     obtain ⟨p, hp, he⟩ := hs.exists_eq_eval j
-    have hA₁ : A i = x j.castSucc := by simp only [A, min_eq_left hi.le]; rfl
+    have hA₁ : A i = x j.castSucc := by
+      apply congrArg x
+      ext
+      simp [j, min_eq_left hi.le]
     have hA₂ : A (i + 1) = x j.succ := by
-      simp only [A, min_eq_left (Nat.succ_le_of_lt hi)]
-      rfl
+      apply congrArg x
+      ext
+      simp [j, min_eq_left (Nat.succ_le_of_lt hi)]
     rw [hA₁, hA₂]
-    exact integral_piece hab (hx j.castSucc_lt_succ) (Icc_castSucc_succ_subset hx.monotone j) hp
+    exact integral_piece hab (hx j.castSucc_lt_succ) (hx.monotone.Icc_castSucc_succ_subset j) hp
       hf hs.contDiffOn (hs.eqOn_iteratedDerivWithin_two hx j he) (hfs _) (hfs _)
-  have hA₀ : A 0 = x 0 := by simp only [A, zero_min]; rfl
-  have hAₙ : A n = x (Fin.last n) := by simp only [A, min_self]; rfl
+  have hA₀ : A 0 = x 0 := by
+    apply congrArg x
+    ext
+    simp
+  have hAₙ : A n = x (Fin.last n) := by
+    apply congrArg x
+    ext
+    simp
   calc _ = ∑ i ∈ Finset.range n, ∫ y in A i..A (i + 1), (deriv (derivWithin f D) y -
           iteratedDerivWithin 2 s D y) * iteratedDerivWithin 2 s D y := by
         rw [intervalIntegral.sum_integral_adjacent_intervals fun i _ =>
@@ -310,7 +274,7 @@ theorem bendingEnergy_sub_cubicSpline (hx : StrictMono x) (hf : IsK2 (x 0) (x (F
             iteratedDerivWithin 2 s (Icc (x 0) (x (Fin.last n))) (x 0)) := by
   rcases Nat.eq_zero_or_pos n with rfl | hn
   · simp [bendingEnergy_def]
-  have hab : x 0 < x (Fin.last n) := hx (by rw [Fin.lt_def]; simpa using hn)
+  have hab : x 0 < x (Fin.last n) := hx.zero_lt_last hn
   rw [bendingEnergy_sub_eq_integral hab hf hs.contDiffOn,
     (integral_sub_sq hab hf hs.contDiffOn).2, integral_sub_mul_eq hx hn hf hs hfs,
     bendingEnergy_eq_integral hab hs.contDiffOn]
@@ -326,7 +290,7 @@ private theorem eqOn_of_bendingEnergy_sub_eq_zero (hx : StrictMono x)
   · intro y hy
     rw [le_antisymm hy.2 hy.1]
     exact hfs _
-  have hab : x 0 < x (Fin.last n) := hx (by rw [Fin.lt_def]; simpa using hn)
+  have hab : x 0 < x (Fin.last n) := hx.zero_lt_last hn
   set D := Icc (x 0) (x (Fin.last n))
   rw [bendingEnergy_sub_eq_integral hab hf hs.contDiffOn] at h0
   have hae := (intervalIntegral.integral_eq_zero_iff_of_le_of_nonneg_ae hab.le
@@ -349,11 +313,25 @@ private theorem eqOn_of_bendingEnergy_sub_eq_zero (hx : StrictMono x)
       have h := h1 hyI
       simp only [Pi.zero_apply] at h
       exact (pow_eq_zero_iff two_ne_zero).1 h
-    have h := (h3 hy).hasDerivAt.sub (hasDerivAt_derivWithin_Icc_two hab hs.contDiffOn hyo)
+    have h := (h3 hy).hasDerivAt.sub (by
+      simpa only [iteratedDerivWithin_one] using
+        hs.contDiffOn.hasDerivAt_iteratedDerivWithin (k := 1) (by norm_num)
+          (Icc_mem_nhds hyo.1 hyo.2))
     rwa [hz] at h
   obtain ⟨C, hC⟩ := hg.const_of_ae_hasDerivAt_zero hae'
-  exact eqOn_of_derivWithin_sub_eq hab hf.contDiffOn (hs.contDiffOn.of_le (by norm_num))
-    (fun y hy => hC y (by rwa [uIcc_of_le hab.le])) (hfs 0) (hfs (Fin.last n))
+  simp only [D, Pi.sub_apply] at hC
+  have hder (y : ℝ) (hy : y ∈ Ioo (x 0) (x (Fin.last n))) :
+      HasDerivAt (f - s) C y := by
+    have hd := (hasDerivAt_derivWithin_Icc (hf.contDiffOn.differentiableOn (by norm_num)) hy).sub
+      (hasDerivAt_derivWithin_Icc (hs.contDiffOn.differentiableOn (by norm_num)) hy)
+    rwa [hC y (Icc_subset_uIcc (Ioo_subset_Icc_self hy))] at hd
+  obtain ⟨_, _, hC0⟩ := exists_hasDerivAt_eq_zero hab
+    (hf.contDiffOn.continuousOn.sub hs.contDiffOn.continuousOn)
+    (by simp only [Pi.sub_apply, hfs, sub_self]) hder
+  exact eq_of_derivWithin_eq (hf.contDiffOn.differentiableOn (by norm_num))
+    (hs.contDiffOn.differentiableOn (by norm_num))
+    (fun y hy => sub_eq_zero.mp ((hC y (Icc_subset_uIcc (Ico_subset_Icc_self hy))).trans hC0))
+    (hfs 0)
 
 /-- **Minimum curvature of interpolating cubic splines** (Stoer–Bulirsch, (2.4.1.5)). Let `s` be
 a cubic spline on `a = x 0 < ⋯ < x n = b` that agrees with `f ∈ K²[a, b]` at the breakpoints and
@@ -388,9 +366,7 @@ theorem bendingEnergy_cubicSpline_le (hx : StrictMono x) (hf : IsK2 (x 0) (x (Fi
       rw [h.1, h.2]
       ring
   have hab : x 0 ≤ x (Fin.last n) := hx.monotone (Fin.zero_le _)
-  have hnn : 0 ≤ bendingEnergy (x 0) (x (Fin.last n)) (f - s) := by
-    rw [bendingEnergy_def]
-    exact intervalIntegral.integral_nonneg hab fun y _ => sq_nonneg _
+  have hnn := bendingEnergy_nonneg hab (f - s)
   refine ⟨hid, by linarith, ⟨fun heq => ?_, fun heq => ?_⟩⟩
   · exact eqOn_of_bendingEnergy_sub_eq_zero hx hf hs hfs (by linarith)
   · have h0 : bendingEnergy (x 0) (x (Fin.last n)) (f - s) = 0 := by

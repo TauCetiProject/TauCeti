@@ -7,9 +7,11 @@ module
 
 public import Mathlib.Algebra.Polynomial.Derivative
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
+public import TauCeti.Analysis.Calculus.IteratedDeriv.Within
 public import Mathlib.MeasureTheory.Function.AbsolutelyContinuous
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
 
 /-!
 # Cubic splines, the class `K²` and end conditions
@@ -47,11 +49,10 @@ that piece.
 
 public section
 
-open MeasureTheory Polynomial Set
+open Filter MeasureTheory Polynomial Set
+open scoped Interval Topology
 
 namespace TauCeti
-
-section Definitions
 
 variable {n : ℕ}
 
@@ -98,6 +99,47 @@ noncomputable def bendingEnergy (a b : ℝ) (f : ℝ → ℝ) : ℝ :=
 theorem bendingEnergy_def (a b : ℝ) (f : ℝ → ℝ) :
     bendingEnergy a b f = ∫ y in a..b, deriv (derivWithin f (Icc a b)) y ^ 2 := (rfl)
 
+/-- Bending energy is nonnegative on an ordered interval. -/
+theorem bendingEnergy_nonneg {a b : ℝ} (hab : a ≤ b) (f : ℝ → ℝ) :
+    0 ≤ bendingEnergy a b f := by
+  rw [bendingEnergy_def]
+  exact intervalIntegral.integral_nonneg hab fun y _ => sq_nonneg _
+
+/-- The bending energy of a `C²` function is the integral of the square of its second derivative
+within `[a, b]`. -/
+theorem bendingEnergy_eq_integral {a b : ℝ} {s : ℝ → ℝ} (hab : a < b)
+    (hs : ContDiffOn ℝ 2 s (Icc a b)) :
+    bendingEnergy a b s = ∫ y in a..b, iteratedDerivWithin 2 s (Icc a b) y ^ 2 := by
+  rw [bendingEnergy_def]
+  refine intervalIntegral.integral_congr_ae ?_
+  rw [uIoc_of_le hab.le]
+  filter_upwards [(Ioo_ae_eq_Ioc (μ := volume) (a := a) (b := b)).mem_iff] with y hy hyI
+  have hyo := hy.mpr hyI
+  have hd := hs.hasDerivAt_iteratedDerivWithin (k := 1) (by norm_num)
+    (Icc_mem_nhds hyo.1 hyo.2)
+  simpa only [iteratedDerivWithin_one] using congrArg (fun z : ℝ => z ^ 2) hd.deriv
+
+end TauCeti
+
+/-- A twice continuously differentiable function on a nondegenerate compact interval belongs to
+`K²`: its first derivative is absolutely continuous and its second derivative is square
+integrable. -/
+theorem ContDiffOn.isK2 {a b : ℝ} {f : ℝ → ℝ} (hf : ContDiffOn ℝ 2 f (Icc a b))
+    (hab : a < b) : TauCeti.IsK2 a b f := by
+  refine ⟨hf.of_le (by norm_num), ?_, ?_⟩
+  · exact ((hf.derivWithin (uniqueDiffOn_Icc hab) (m := 1) (by norm_num)).mono
+      (uIcc_of_le hab.le).subset).absolutelyContinuousOnInterval
+  · have hc := hf.continuousOn_iteratedDerivWithin le_rfl (uniqueDiffOn_Icc hab)
+    refine ((hc.pow 2).mono (uIcc_of_le hab.le).subset).intervalIntegrable.congr_uIoo ?_
+    rw [uIoo_of_lt hab]
+    intro y hyo
+    have hd := hf.hasDerivAt_iteratedDerivWithin (k := 1) (by norm_num)
+      (Icc_mem_nhds hyo.1 hyo.2)
+    simpa only [iteratedDerivWithin_one, Pi.pow_apply] using
+      congrArg (fun z : ℝ => z ^ 2) hd.deriv.symm
+
+namespace TauCeti
+
 /-- The three end conditions of cubic spline interpolation. -/
 inductive EndCondition
   /-- The natural end condition `s''(a) = s''(b) = 0`. -/
@@ -138,8 +180,6 @@ theorem EndCondition.holds_complete {a b α β : ℝ} {s : ℝ → ℝ} :
       derivWithin s (Icc a b) a = α ∧ derivWithin s (Icc a b) b = β :=
   (Iff.rfl)
 
-end Definitions
-
 /-- If `g` is differentiable within `[a, b]` at `y` and agrees with a polynomial `P` on a
 nondegenerate interval `[c, d] ⊆ [a, b]` containing `y`, then its derivative within `[a, b]` at
 `y` is `P' y`. -/
@@ -151,12 +191,22 @@ theorem derivWithin_Icc_eq_eval_derivative {a b c d y : ℝ} {g : ℝ → ℝ} {
   rw [← derivWithin_subset hsub hu hg, derivWithin_congr hgP (hgP hy),
     P.differentiableAt.derivWithin hu, Polynomial.deriv]
 
-variable {n : ℕ} {x : Fin (n + 1) → ℝ} {s : ℝ → ℝ}
+end TauCeti
+
+/-- The first value of a strictly increasing nonempty subdivision is less than its last value. -/
+theorem StrictMono.zero_lt_last {n : ℕ} {x : Fin (n + 1) → ℝ} (hx : StrictMono x)
+    (hn : 0 < n) : x 0 < x (Fin.last n) :=
+  hx (by simpa only [Fin.lt_def, Fin.val_zero, Fin.val_last] using hn)
 
 /-- Every piece `[x i, x (i + 1)]` lies in `[x 0, x n]`. -/
-theorem Icc_castSucc_succ_subset (hx : Monotone x) (i : Fin n) :
+theorem Monotone.Icc_castSucc_succ_subset {n : ℕ} {x : Fin (n + 1) → ℝ}
+    (hx : Monotone x) (i : Fin n) :
     Icc (x i.castSucc) (x i.succ) ⊆ Icc (x 0) (x (Fin.last n)) :=
   Icc_subset_Icc (hx (Fin.zero_le _)) (hx (Fin.le_last _))
+
+namespace TauCeti
+
+variable {n : ℕ} {x : Fin (n + 1) → ℝ} {s : ℝ → ℝ}
 
 /-- On a piece, the derivative of a cubic spline within `[x 0, x n]` is the derivative of the
 polynomial of the piece. -/
@@ -165,8 +215,8 @@ theorem IsCubicSpline.eqOn_derivWithin (hx : StrictMono x) (hs : IsCubicSpline x
     EqOn (derivWithin s (Icc (x 0) (x (Fin.last n)))) (fun y => p.derivative.eval y)
       (Icc (x i.castSucc) (x i.succ)) := fun y hy =>
   derivWithin_Icc_eq_eval_derivative (hx i.castSucc_lt_succ)
-    (Icc_castSucc_succ_subset hx.monotone i) hy
-    ((hs.1.differentiableOn (by norm_num)) y (Icc_castSucc_succ_subset hx.monotone i hy)) hp
+    (hx.monotone.Icc_castSucc_succ_subset i) hy
+    ((hs.1.differentiableOn (by norm_num)) y (hx.monotone.Icc_castSucc_succ_subset i hy)) hp
 
 /-- On a piece, the second derivative of a cubic spline within `[x 0, x n]` is the second
 derivative of the polynomial of the piece. -/
@@ -175,10 +225,9 @@ theorem IsCubicSpline.eqOn_iteratedDerivWithin_two (hx : StrictMono x) (hs : IsC
     EqOn (iteratedDerivWithin 2 s (Icc (x 0) (x (Fin.last n))))
       (fun y => p.derivative.derivative.eval y) (Icc (x i.castSucc) (x i.succ)) := by
   intro y hy
-  have hsub := Icc_castSucc_succ_subset hx.monotone i
+  have hsub := hx.monotone.Icc_castSucc_succ_subset i
   have hab : x 0 < x (Fin.last n) :=
-    (hx.monotone (Fin.zero_le _)).trans_lt
-      ((hx i.castSucc_lt_succ).trans_le (hx.monotone (Fin.le_last _)))
+    hx.zero_lt_last (Nat.zero_lt_of_lt i.isLt)
   have hd : DifferentiableOn ℝ (derivWithin s (Icc (x 0) (x (Fin.last n))))
       (Icc (x 0) (x (Fin.last n))) :=
     (hs.1.derivWithin (uniqueDiffOn_Icc hab) (m := 1) (by norm_num)).differentiableOn
