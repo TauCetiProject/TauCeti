@@ -12,6 +12,8 @@ public import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Basic
 public import TauCeti.AlgebraicGeometry.AbelianVariety.NeronSeveri
 public import TauCeti.AlgebraicGeometry.LineBundle.Ample
 
+import TauCeti.Algebra.Group.TypeTags.Hom
+import TauCeti.Algebra.Module.LinearMap.Defs
 import TauCeti.AlgebraicGeometry.AbelianVariety.DimensionZero
 import TauCeti.Geometry.Convex.Cone.Basic
 import TauCeti.LinearAlgebra.TensorProduct.Torsion
@@ -198,19 +200,15 @@ theorem realPullback_toReal {A B : AbelianVariety K} (f : A ⟶ B) (x : NeronSev
 @[simp]
 theorem realPullback_id : realPullback (𝟙 A) = LinearMap.id := by
   rw [realPullback, MumfordQuotient.pullback_congr (Hom.toOverHom_id A),
-    MumfordQuotient.pullback_id, MonoidHom.toAdditive_id]
-  -- `AddMonoidHom.toIntLinearMap` sends the identity to the identity by definition.
-  exact LinearMap.baseChange_id
+    MumfordQuotient.pullback_id, MonoidHom.toAdditive_id, AddMonoidHom.toIntLinearMap_id,
+    LinearMap.baseChange_id]
 
 /-- Pullback on `NS(-)_ℝ` is contravariantly functorial. -/
 theorem realPullback_comp {A B C : AbelianVariety K} (f : A ⟶ B) (g : B ⟶ C) :
     realPullback (f ≫ g) = realPullback f ∘ₗ realPullback g := by
   rw [realPullback, realPullback, realPullback,
     MumfordQuotient.pullback_congr (Hom.toOverHom_comp f g), MumfordQuotient.pullback_comp,
-    ← LinearMap.baseChange_comp]
-  -- `MonoidHom.toAdditive` and `AddMonoidHom.toIntLinearMap` commute with composition by
-  -- definition; Mathlib states no lemma for either.
-  rfl
+    MonoidHom.toAdditive_comp, AddMonoidHom.toIntLinearMap_comp, LinearMap.baseChange_comp]
 
 /-- **Pullback along an affine homomorphism preserves the ample cone.** If the underlying morphism
 of `f : A ⟶ B` is affine, then pullback maps the ample cone of `B` into the ample cone of `A`. -/
