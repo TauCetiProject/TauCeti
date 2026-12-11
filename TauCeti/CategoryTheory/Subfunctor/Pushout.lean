@@ -17,6 +17,10 @@ import TauCeti.CategoryTheory.Subfunctor.Pullback
 
 * `CategoryTheory.Subfunctor.isPushout_preimage`: for `u : V' ⟶ Y` injective off `u⁻¹ U`, the
   square of `u⁻¹ U ⟶ V'`, `U ⟶ range u ⊔ U` and the maps induced by `u` is a pushout.
+
+## References
+
+The pushout-square approach follows a first Tau Ceti formalization by weiwensangsang (https://github.com/TauCetiProject/TauCeti/pull/53079).
 -/
 
 public section

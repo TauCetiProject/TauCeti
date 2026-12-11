@@ -68,12 +68,9 @@ theorem isExtEquivFor_relativeFreeMap_id {V : C ⥤ Type (max u v w)} {U' U : Su
   have hg := isExtEquivFor_g_of_shortExact (U'.shortExact_relativeFreeMap U.ι
     fun c ↦ (injective_of_mono (U.ι.app c)).injOn)
     ((isExtEquivFor_iff_of_shortExact (U'.preimage U.ι).shortExact_free).1 hd.isExtEquivFor)
-  have hU : range U.ι ⊔ U' = U := by rw [range_ι, sup_eq_left.2 h]
-  -- transport along `range U.ι ⊔ U' = U`
   obtain ⟨W, hW, _, hp⟩ : ∃ W, W = U ∧ ∃ p, IsExtEquivFor.{t} F (U'.relativeFreeMap W (𝟙 V) p) :=
-    ⟨_, hU, _, hg⟩
-  subst hW
-  exact hp
+    ⟨_, by rw [range_ι, sup_eq_left.2 h], _, hg⟩
+  exact hW ▸ hp
 
 /-- **Excision.** Let `U` be a subfunctor of `V` and `u : V' ⟶ V` injective off `u⁻¹ U` (e.g. a
 monomorphism) such that `range u ⊔ U` is dense in `V` for `F`. Then
