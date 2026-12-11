@@ -135,11 +135,9 @@ private noncomputable def kernelEquivFixed :
   LinearEquiv.ofEq _ _ <| by
     -- After `hochschildComplex_d`, the map is
     -- `(ModuleCat.ofHom (hochschildDifferential R H M 0)).hom`, which is
-    -- `hochschildDifferential R H M 0` by `ModuleCat.hom_ofHom`; the lemma cannot
-    -- be rewritten
-    -- here because the source and target are spelled `(hochschildComplex R H M).X
-    -- n`, so `exact`
-    -- applies it by unfolding.
+    -- `hochschildDifferential R H M 0` by `ModuleCat.hom_ofHom`.
+    -- The source and target are spelled `(hochschildComplex R H M).X n`, so the
+    -- lemma cannot be rewritten here; `exact` applies it by unfolding.
     rw [hochschildComplex_d]
     exact ker_hochschildDifferential_zero R H M
 
@@ -176,9 +174,8 @@ theorem coe_cohomologyZeroIso_hom_homologyπ (x : (hochschildComplex.{u, v, max 
   -- The remaining step is `(kernelEquivFixed R H M).toModuleIso`, which is `LinearEquiv.ofEq`
   -- and so the identity on elements (`LinearEquiv.coe_ofEq_apply`). That lemma cannot be
   -- rewritten here: the kernel lives in `(hochschildComplex R H M).X 0`, which is
-  -- `M` only by
-  -- unfolding (`hochschildComplex_X`), so `exact` closes the goal with `hx` up to that
-  -- identification.
+  -- `M` only by unfolding (`hochschildComplex_X`), so `exact` closes the goal with
+  -- `hx` up to that identification.
   exact hx
 
 section Cocycles
@@ -339,10 +336,9 @@ theorem cochainComplexMap_f (f : Hom R H M N) (n : ℕ) :
 theorem cochainComplexMap_id : cochainComplexMap (Hom.id R H M) = 𝟙 _ := by
   ext n : 1
   rw [cochainComplexMap_f, cochainsMap_id, HomologicalComplex.id_f]
-  -- `𝟙 ((hochschildComplex R H M).X n)` is `𝟙 (ModuleCat.of R
-  -- (hochschildCochains R H M n))` only
-  -- by unfolding the complex (`hochschildComplex_X`), so `exact` closes the goal up to that
-  -- identification.
+  -- The identity on `(hochschildComplex R H M).X n` is the module identity on
+  -- `hochschildCochains R H M n` only by unfolding `hochschildComplex_X`.
+  -- Thus `exact` closes the goal up to that identification.
   exact ModuleCat.ofHom_id
 
 /-- The cochain map induced by a composite is the composite of the induced cochain maps. -/
@@ -385,8 +381,8 @@ theorem homologyMap_comp_cohomologyZeroIso_hom (f : Hom R H M N) :
   rw [coe_cohomologyZeroIso_hom_homologyπ, ModuleCat.hom_ofHom, Hom.fixedMap_apply,
     coe_cohomologyZeroIso_hom_homologyπ]
   -- `hx`, with `(cochainComplexMap f).f 0` unfolded to `f` (`cochainComplexMap_f`,
-  -- `cochainsMap_zero_apply`) up to the identification of `(hochschildComplex R H
-  -- M).X 0` with `M`.
+  -- `cochainsMap_zero_apply`) up to the identification of
+  -- `(hochschildComplex R H M).X 0` with `M`.
   exact hx
 
 end Functoriality

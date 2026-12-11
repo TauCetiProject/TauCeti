@@ -31,7 +31,10 @@ the injective comodules, which are direct summands of cofree ones; the long exac
 closed under cokernels of monomorphisms; and it makes the invariants exact, the connecting map to
 `H¹` being zero. The cobar resolution `M → M ⊗ H → M ⊗ H ⊗ H → ⋯` is a resolution of `M` by cofree
 comodules, and its invariants are the Hochschild complex of `M`
-(`TauCeti.Comodule.Cohomology.hochschildComplexIsoFixedCobarResolution`).
+(`TauCeti.Comodule.Cohomology.hochschildComplexIsoFixedCobarResolution` in
+`TauCeti.Algebra.Coalgebra.Comodule.Hochschild.FixedResolution`). Injective acyclicity is
+`TauCeti.Comodule.Cohomology.isZero_cohomology_succ_of_injective` in
+`TauCeti.Algebra.Coalgebra.Comodule.Cohomology.Acyclic`.
 
 No flatness or finiteness is imposed on the coefficient comodule. Its carrier universe
 contains those of both the base ring and
@@ -39,11 +42,11 @@ coalgebra, as required by the enough-injectives instance.
 
 ## Main definitions and results
 
-* `TauCeti.Comodule.Cohomology.hochschildComplexIsoFixedCobarResolution`: the invariants of the
-  cobar resolution are the Hochschild complex.
-* `TauCeti.Comodule.Cohomology.isZero_cohomology_succ_of_injective`: injective comodules have no
-  positive-degree Hochschild cohomology.
 * `TauCeti.Comodule.Cohomology.rightDerivedFixedFunctorIso`: `Rⁿ(-)ᴴ (M) ≅ Hⁿ(H, M)`.
+* `TauCeti.Comodule.Cohomology.rightDerivedFixedFunctorIso_hom_comp_homologyMap`:
+  characterization through an augmentation-preserving map to an injective resolution.
+* `TauCeti.Comodule.Cohomology.toRightDerivedZero_comp_rightDerivedFixedFunctorIso_hom`:
+  agreement with the invariants identification in degree zero.
 
 ## References
 
@@ -160,7 +163,7 @@ theorem toRightDerivedZero_comp_rightDerivedFixedFunctorIso_hom
     Category.assoc]
   dsimp only [HomologicalComplex.homologyFunctor]
   -- The invariants functor value is the module on the fixed subcomodule by definition.
-  erw [Category.assoc, HomologicalComplex.homologyπ_naturality_assoc,
+  rw [Category.assoc, HomologicalComplex.homologyπ_naturality_assoc,
     ← Category.assoc, HomologicalComplex.liftCycles_comp_cyclesMap]
   apply ModuleCat.hom_ext
   apply LinearMap.ext
@@ -170,7 +173,7 @@ theorem toRightDerivedZero_comp_rightDerivedFixedFunctorIso_hom
   rw [coe_cohomologyZeroIso_hom_homologyπ]
   -- In degree zero the complex object is `X`; the cycle inclusion applied after its lift
   -- computes the underlying map. The identity on the fixed-functor object is pointwise identity.
-  erw [← ModuleCat.comp_apply, HomologicalComplex.liftCycles_i]
+  rw [← ModuleCat.comp_apply, HomologicalComplex.liftCycles_i]
   simp only [CochainComplex.fromSingle₀Equiv_apply_coe, toCobarResolution_f_zero,
     hochschildComplexIsoFixedCobarResolution_inv_f]
   -- The zero-degree objects are `X` and its cofree comodule. Unwrap the bundled composition
@@ -180,9 +183,7 @@ theorem toRightDerivedZero_comp_rightDerivedFixedFunctorIso_hom
       (ComoduleCat.ofHom (R := R) (C := H) (Hom.cofreeUnit (R := R) (C := H) X))).hom x) = x.val
   rw [ComoduleCat.fixedFunctorObjCofreeIso_inv_apply]
   simp only [ComoduleCat.coe_fixedFunctor_map_hom_apply]
-  -- The underlying map of the bundled cofree unit is the coaction.
-  change TensorProduct.rid R X
-    (Coalgebra.counit.lTensor X (coact (R := R) (C := H) x.val)) = x.val
+  rw [ComoduleCat.ofHom_apply, Hom.cofreeUnit_apply]
   exact rid_lTensor_counit_coact x.val
 
 end Comparison

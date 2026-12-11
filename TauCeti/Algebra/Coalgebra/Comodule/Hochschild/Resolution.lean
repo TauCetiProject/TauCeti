@@ -113,8 +113,11 @@ noncomputable def cobarHom (n : ℕ) :
         cofreeCoact R H (hochschildCochains R H M n) =
       cofreeCoact R H (hochschildCochains R H M (n + 1)) ∘ₗ cobarDifferential R H M (n + 1)
     rw [cobarDifferential_succ, LinearMap.rTensor_add, LinearMap.add_comp, LinearMap.comp_add,
-      ← cofreeCoact_comp_rTensor, LinearMap.rTensor_smul, LinearMap.smul_comp, LinearMap.comp_smul,
-      cofreeCoact_rTensor_comp_cofreeCoact]
+      ← cofreeCoact_comp_rTensor, LinearMap.rTensor_smul, LinearMap.smul_comp, LinearMap.comp_smul]
+    congr 2
+    simpa only [cofree_coact, cofreeCoact_def, LinearMap.comp_assoc] using
+      (coact_coassoc_symm (R := R) (C := H)
+        (M := hochschildCochains R H M n ⊗[R] H)).symm
 
 /-- The underlying linear map of `cobarHom` is the cobar differential. -/
 @[simp]
@@ -302,7 +305,7 @@ variable (R H M)
 
 /-- For a bialgebra, the cobar differential is the alternating sum of the cofaces other than
 the last. -/
-theorem cobarDifferential_def (n : ℕ) :
+theorem cobarDifferential_eq_sum (n : ℕ) :
     cobarDifferential R H M n =
       ∑ i : Fin (n + 1), (-1 : ℤ) ^ (i : ℕ) • hochschildCoface R H M n i.castSucc := by
   induction n with
@@ -325,7 +328,7 @@ appends the unit of `H`. -/
 theorem hochschildDifferential_eq_cobarDifferential_add (n : ℕ) :
     hochschildDifferential R H M n =
       cobarDifferential R H M n + (-1 : ℤ) ^ (n + 1) • hochschildCoface R H M n (Fin.last _) := by
-  simp only [hochschildDifferential_def, Fin.sum_univ_castSucc, cobarDifferential_def,
+  simp only [hochschildDifferential_def, Fin.sum_univ_castSucc, cobarDifferential_eq_sum,
     Fin.val_last, Fin.val_castSucc]
 
 /-- The Hochschild differential of a cochain `x` is its cobar differential plus
