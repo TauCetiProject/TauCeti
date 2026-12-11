@@ -16,9 +16,9 @@ zero-start finite Paley–Walsh path has terminal Lᵖ seminorm at most `C` time
 original path. The tests use uniform probability on finite Boolean cubes. Their least
 constant `beta` is an extended nonnegative real, equal to infinity if no finite bound exists.
 Every finite upper bound on `beta` is admissible, so a finite optimal constant is attained.
-For real or complex scalars, `beta 𝕜 E p` is the Paley–Walsh form of the UMD constant
-β_{p,E} of Hytönen–van Neerven–Veraar–Weis §4.2, using 𝕜-unimodular phases (±1 over ℝ).
-It supplies the finite-test constant for UMD estimates.
+These unimodular-phase finite-test constants are motivated by the UMD estimates of
+Hytönen–van Neerven–Veraar–Weis §4.2. The phases are ±1 over ℝ and all unit-modulus scalars
+over ℂ, and the definitions allow every extended nonnegative exponent.
 
 Linear isometric embeddings pull bounds back to their source; isometric equivalences
 preserve the optimal constant. A one-step path forces every admissible bound to be at
@@ -186,17 +186,6 @@ theorem CubeBound.eLpNorm_paleyWalshProcess_le {Ω : Type*} [MeasurableSpace Ω]
   rw [eLpNorm_paleyWalshProcess_eq_cube _ _ _ _ hr hlaw,
     eLpNorm_paleyWalshProcess_eq_cube _ _ _ _ hr hlaw]
   exact h n v c hc
-
-/-- A cube bound has the same constant for paths driven by any independent fair signs. -/
-theorem CubeBound.eLpNorm_paleyWalshProcess_le_of_independent {Ω : Type*}
-    [MeasurableSpace Ω] {μ : Measure Ω} {r : ℕ → Ω → Bool} (h : CubeBound 𝕜 E p C)
-    (hr : ∀ i, Measurable (r i)) (hind : iIndepFun r μ)
-    (hfair : ∀ i b, μ (r i ⁻¹' {b}) = 2⁻¹)
-    (n : ℕ) (v : (k : ℕ) → (Fin k → Bool) → E) (c : ℕ → 𝕜) (hc : ∀ k, ‖c k‖ = 1) :
-    eLpNorm (paleyWalshProcess r 0 (fun k a ↦ c k • v k a) n) p μ ≤
-      C * eLpNorm (paleyWalshProcess r 0 v n) p μ :=
-  h.eLpNorm_paleyWalshProcess_le n v c hc (measurable_bitPrefix hr n).aemeasurable
-    (map_bitPrefix_eq_uniformOn hr hind hfair n)
 
 /-- On any realization with uniform finite prefix laws, the zero-start path tests characterize
 exactly the same admissible constants as the finite uniform cubes. -/

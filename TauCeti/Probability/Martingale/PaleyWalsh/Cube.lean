@@ -43,8 +43,9 @@ theorem measurePreserving_tail_uniformOn (n : ℕ) :
   have htail :
       (Prod.snd ∘ MeasurableEquiv.piFinSuccAbove (fun _ : Fin (n + 1) ↦ Bool) 0) =
         Fin.tail := by
-    funext e i
-    rfl
+    funext e
+    simp only [Function.comp_apply, MeasurableEquiv.piFinSuccAbove_apply,
+      Fin.insertNthEquiv_symm_apply, Fin.removeNth_zero]
   rw [← htail]
   exact
     (measurePreserving_snd (μ := uniformOn (Set.univ : Set Bool))
