@@ -231,8 +231,7 @@ theorem hasSum_couplings_sq {R : Type*} [Semiring R] [TopologicalSpace R]
       (fun ij _ hij ↦ hzero ij (fun hmem ↦ hij (hsub hmem))) (fun _ _ _ ↦ rfl)
   refine hprod.sum_fiberwise_nat_pair_gap.congr_fun ?_
   intro ⟨e, j⟩
-  have hdeg : (p ^ e + 1) * p ^ j = p ^ j + p ^ (j + e) := by
-    rw [add_mul, one_mul, pow_add, mul_comm (p ^ e), add_comm]
+  have hdeg : (p ^ e + 1) * p ^ j = p ^ j + p ^ (j + e) := by ring
   by_cases he : e = 0
   · simp [f, he, two_mul]
   · simp [f, he, hdeg, add_comm (p ^ (j + e)), two_mul]

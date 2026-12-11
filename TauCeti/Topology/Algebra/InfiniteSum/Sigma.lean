@@ -83,10 +83,8 @@ theorem HasSum.sum_fiberwise_nat_pair_gap {A : Type*} [AddCommMonoid A] [Topolog
   have hg (ej : ℕ × ℕ) : {v | g v = ej}.Finite :=
     hset ej ▸ (Nat.gapFiber ej.1 ej.2).finite_toSet
   refine (h.sum_fiberwise_of_finite g hg).congr_fun fun ⟨e, j⟩ ↦ ?_
-  have hf : (hg (e, j)).toFinset = Nat.gapFiber e j := by
-    ext v
-    rw [Set.Finite.mem_toFinset, Nat.mem_gapFiber]
-    rfl
+  have hf : (hg (e, j)).toFinset = Nat.gapFiber e j :=
+    Finset.coe_injective ((hg (e, j)).coe_toFinset.trans (hset (e, j)))
   rw [hf, Nat.gapFiber_def]
   by_cases he : e = 0
   · simp [he]
