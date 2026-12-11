@@ -528,4 +528,32 @@ theorem eventually_add_mem_slitPlane_cobounded_sector (a : ℂ) {δ : ℝ} (hδ 
     with z hz0 hz
   exact mem_slitPlane_of_abs_arg_le (half_pos hδ) hz hz0
 
+/-- On the closed sector `|arg z| ≤ π - δ` with `-π / 2 ≤ δ`, every translate of `z` by a
+nonnegative real `t` satisfies `sin (min δ (π / 2)) * ‖z‖ ≤ ‖z + t‖`. The constant is `1` when
+`π / 2 ≤ δ` and `sin δ` otherwise; it is positive exactly when `0 < δ`. -/
+theorem sin_min_mul_norm_le_norm_add_ofReal_of_abs_arg_le {z : ℂ} {δ t : ℝ}
+    (hδ : -(π / 2) ≤ δ) (hs : |arg z| ≤ π - δ) (ht : 0 ≤ t) :
+    Real.sin (min δ (π / 2)) * ‖z‖ ≤ ‖z + (t : ℂ)‖ := by
+  rcases le_or_gt 0 z.re with hre | hre
+  · -- For `0 ≤ Re z`, adding `t` does not decrease the real part in absolute value.
+    refine (mul_le_of_le_one_left (norm_nonneg _) (Real.sin_le_one _)).trans ?_
+    rw [← sq_le_sq₀ (norm_nonneg _) (norm_nonneg _), ← normSq_eq_norm_sq, ← normSq_eq_norm_sq,
+      normSq_apply, normSq_apply, add_re, add_im, ofReal_re, ofReal_im, add_zero]
+    nlinarith [mul_nonneg hre ht]
+  · -- Otherwise `π / 2 < |arg z| ≤ π - δ`, and `‖z‖ sin δ ≤ |Im z| ≤ ‖z + t‖`.
+    have harg : π / 2 < |arg z| := lt_of_not_ge fun h => hre.not_ge (abs_arg_le_pi_div_two_iff.1 h)
+    rw [min_eq_left (by linarith)]
+    have hsin : Real.sin δ ≤ |Real.sin (arg z)| := by
+      have hmono := Real.sin_le_sin_of_le_of_le_pi_div_two hδ
+        (by linarith) (by linarith : δ ≤ π - |arg z|)
+      rw [Real.sin_pi_sub] at hmono
+      rcases le_total 0 (arg z) with h | h
+      · rw [abs_of_nonneg h] at hmono
+        exact hmono.trans (le_abs_self _)
+      · rw [abs_of_nonpos h, Real.sin_neg] at hmono
+        exact hmono.trans (neg_le_abs _)
+    calc Real.sin δ * ‖z‖ ≤ |Real.sin (arg z)| * ‖z‖ := by gcongr
+      _ = |z.im| := by rw [← norm_mul_sin_arg, abs_mul, abs_norm, mul_comm]
+      _ ≤ ‖z + (t : ℂ)‖ := by simpa using abs_im_le_norm (z + t)
+
 end Complex
