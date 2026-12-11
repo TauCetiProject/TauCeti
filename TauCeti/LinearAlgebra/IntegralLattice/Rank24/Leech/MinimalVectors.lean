@@ -693,19 +693,17 @@ theorem leechOctadVector_sq (c d : Fin 24 → ZMod 2) (k : Fin 24) :
 /-- The coordinates of a vector of the second shape are `0` or `±2`. -/
 theorem leechOctadVector_eq_zero_or (c d : Fin 24 → ZMod 2) (k : Fin 24) :
     leechOctadVector c d k = 0 ∨ leechOctadVector c d k = 2 ∨ leechOctadVector c d k = -2 := by
-  rw [leechOctadVector_apply]
-  generalize c k = x
-  generalize d k = y
-  revert x y
-  decide
+  have h := abs_leechOctadVector c d k
+  have hlt := (c k).val_lt
+  rw [Int.abs_eq_natAbs] at h
+  omega
 
 /-- A vector of the second shape has the coordinates `±2` on the support of its octad. -/
 theorem exists_units_leechOctadVector_eq {c : Fin 24 → ZMod 2} (d : Fin 24 → ZMod 2)
     {k : Fin 24} (hk : c k ≠ 0) : ∃ ε : ℤˣ, leechOctadVector c d k = 2 * (ε : ℤ) := by
-  have hck : c k = 1 := (c k).eq_zero_or_eq_one.resolve_left hk
-  rcases (d k).eq_zero_or_eq_one with h | h
-  · exact ⟨1, by simp [hck, h, ZMod.val_one]⟩
-  · exact ⟨-1, by simp [hck, h, ZMod.val_one]⟩
+  rcases (abs_eq zero_le_two).mp (abs_leechOctadVector_of_ne_zero d hk) with h | h
+  · exact ⟨1, by simpa using h⟩
+  · exact ⟨-1, by simpa using h⟩
 
 /-- A vector of the third shape has the coordinates `±1` away from its distinguished
 coordinate. -/

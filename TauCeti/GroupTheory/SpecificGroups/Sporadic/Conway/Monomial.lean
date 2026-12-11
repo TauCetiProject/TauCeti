@@ -384,19 +384,9 @@ theorem exists_mem_monomialSubgroup_forall_apply_eq {n : ℕ} (hn : n ≤ 5) (p 
     rw [hk, Fin.append_left]
     simp [a]
   -- Golay automorphisms moving the coordinates `0, …, n - 1` to the `pₖ` and to the `qₖ`.
-  have : MulAction.IsMultiplyPretransitive
-      (AdditiveCode.permutationAut BinaryGolay.code.toAddSubgroup) (Fin 24) n :=
-    MulAction.isMultiplyPretransitive_of_le (n := 5) hn (by simp)
-  obtain ⟨σ, hσ⟩ := MulAction.exists_smul_eq
-    (AdditiveCode.permutationAut BinaryGolay.code.toAddSubgroup) (Fin.castLEEmb hn24) p
-  obtain ⟨τ, hτ⟩ := MulAction.exists_smul_eq
-    (AdditiveCode.permutationAut BinaryGolay.code.toAddSubgroup) (Fin.castLEEmb hn24) q
-  have hσk (k : Fin n) : (σ : Equiv.Perm (Fin 24)) (Fin.castLE hn24 k) = p k := by
-    have h := DFunLike.congr_fun hσ k
-    rwa [smul_apply, Subgroup.smul_def, Equiv.Perm.smul_def] at h
-  have hτk (k : Fin n) : (τ : Equiv.Perm (Fin 24)) (Fin.castLE hn24 k) = q k := by
-    have h := DFunLike.congr_fun hτ k
-    rwa [smul_apply, Subgroup.smul_def, Equiv.Perm.smul_def] at h
+  obtain ⟨σ, hσk⟩ := exists_permutationAut_apply_eq hn (Fin.castLEEmb hn24) p
+  obtain ⟨τ, hτk⟩ := exists_permutationAut_apply_eq hn (Fin.castLEEmb hn24) q
+  simp only [Fin.castLEEmb_apply] at hσk hτk
   refine ⟨coordPermHom τ * signChangeHom (Multiplicative.ofAdd ⟨_, hc⟩) * coordPermHom σ⁻¹,
     mul_mem (mul_mem (coordPermHom_mem_monomialSubgroup τ) (signChangeHom_mem_monomialSubgroup _))
       (coordPermHom_mem_monomialSubgroup _), fun x k ↦ ?_⟩
