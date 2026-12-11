@@ -160,24 +160,17 @@ private theorem bddAbove_range_norm_dyadicSpike {κ : Type*} (e : κ → ℤ) (�
     BddAbove (range fun k ↦ ‖dyadicSpike (e k) ω‖) :=
   ⟨1, by rintro _ ⟨k, rfl⟩; exact (norm_dyadicSpike _ _).le⟩
 
-/-- Two distinct points of `[0, 1]` lie in distinct dyadic intervals of every large enough
-generation. -/
-private theorem exists_le_floor_ne {ω ω' : unitInterval} (h : ω ≠ ω') (K : ℕ) :
-    ∃ k, K ≤ k ∧ ⌊(2 : ℝ) ^ k * ω⌋₊ ≠ ⌊(2 : ℝ) ^ k * ω'⌋₊ := by
-  -- Reduce to `ω < ω'`, then use `TauCeti.exists_forall_floor_pow_mul_lt`.
-  wlog hlt : (ω : ℝ) < ω' generalizing ω ω'
-  · obtain ⟨k, hk, hne⟩ := this h.symm
-      ((lt_or_gt_of_ne (Subtype.coe_injective.ne h)).resolve_left hlt)
-    exact ⟨k, hk, hne.symm⟩
-  obtain ⟨k₀, hk₀⟩ := exists_forall_floor_pow_mul_lt one_lt_two ω.property.1 hlt
-  exact ⟨max K k₀, le_max_left _ _, (hk₀ _ (le_max_right _ _)).ne⟩
-
 /-- The coordinatewise running maxima of the dyadic spikes at two distinct points are at distance
 at least `1`. -/
 private theorem one_le_dist_iSupAbs_dyadicSpike (n : ℤ) {ω ω' : unitInterval} (h : ω ≠ ω') :
     1 ≤ dist (iSupAbs fun j : Iic n ↦ dyadicSpike j ω)
       (iSupAbs fun j : Iic n ↦ dyadicSpike j ω') := by
-  obtain ⟨k, hk, hne⟩ := exists_le_floor_ne h (-n).toNat
+  -- Some generation `k ≥ -n` separates `ω` and `ω'`.
+  obtain ⟨k₀, hk₀⟩ :=
+    exists_forall_floor_pow_mul_ne one_lt_two ω.property.1 ω'.property.1
+      (Subtype.coe_injective.ne h)
+  obtain ⟨k, hk, hne⟩ : ∃ k, (-n).toNat ≤ k ∧ ⌊(2 : ℝ) ^ k * ω⌋₊ ≠ ⌊(2 : ℝ) ^ k * ω'⌋₊ :=
+    ⟨max (-n).toNat k₀, le_max_left _ _, hk₀ _ (le_max_right _ _)⟩
   have hj : -(k : ℤ) ∈ Iic n := by rw [mem_Iic]; omega
   set G := iSupAbs fun j : Iic n ↦ dyadicSpike j ω
   set G' := iSupAbs fun j : Iic n ↦ dyadicSpike j ω'

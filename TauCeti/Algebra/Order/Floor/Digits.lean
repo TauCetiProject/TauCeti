@@ -26,6 +26,7 @@ decomposition of `{(x, y) | x < y}` in `[0, 1)²`.
 * `TauCeti.floor_pow_mul_eq_div`: `⌊bᵐ x⌋₊ = ⌊b^{m + d} x⌋₊ / bᵈ`.
 * `TauCeti.exists_forall_floor_pow_mul_lt`: points `0 ≤ x < y` have distinct base-`b` digits
   among the first `m`, for every large `m`.
+* `TauCeti.exists_forall_floor_pow_mul_ne`: the same for any two distinct points `x, y ≥ 0`.
 * `TauCeti.exists_floor_two_pow_mul_eq`: points `0 ≤ x < y < 1` lie in sibling dyadic intervals at
   some level.
 * `TauCeti.eq_of_floor_two_pow_mul_eq`: that level and the common parent are unique.
@@ -137,6 +138,16 @@ theorem exists_forall_floor_pow_mul_lt {b x y : K} (hb : 1 < b) (hx : 0 ≤ x) (
   have hpow : b ^ m₀ ≤ b ^ m := pow_le_pow_right₀ hb.le hm
   rw [Nat.lt_iff_add_one_le, ← Nat.floor_add_one (mul_nonneg (pow_nonneg (by linarith) m) hx)]
   exact Nat.floor_mono (by nlinarith)
+
+/-- Two distinct points `x, y ≥ 0` lie in distinct base-`b` intervals `[j b^{-m}, (j + 1) b^{-m})`
+of every fine enough level `m`. -/
+theorem exists_forall_floor_pow_mul_ne {b x y : K} (hb : 1 < b) (hx : 0 ≤ x) (hy : 0 ≤ y)
+    (hxy : x ≠ y) : ∃ m₀ : ℕ, ∀ m, m₀ ≤ m → ⌊b ^ m * x⌋₊ ≠ ⌊b ^ m * y⌋₊ := by
+  rcases hxy.lt_or_gt with hlt | hlt
+  · obtain ⟨m₀, hm₀⟩ := exists_forall_floor_pow_mul_lt hb hx hlt
+    exact ⟨m₀, fun m hm ↦ (hm₀ m hm).ne⟩
+  · obtain ⟨m₀, hm₀⟩ := exists_forall_floor_pow_mul_lt hb hy hlt
+    exact ⟨m₀, fun m hm ↦ (hm₀ m hm).ne'⟩
 
 /-- Two points `x < y` of `[0, 1)` lie in sibling dyadic intervals at some level: the first level
 `n + 1` at which their binary digits differ. -/
