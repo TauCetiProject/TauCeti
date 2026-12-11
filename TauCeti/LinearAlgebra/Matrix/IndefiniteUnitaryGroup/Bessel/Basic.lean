@@ -49,6 +49,8 @@ products of the frame with its image under `γ`.
   block is invertible, and `middleGram N` is invertible for a unit `N`.
 * `TauCeti.splitGram_middleGram_one_mul_self`: the split form with middle Gram matrix
   `diag(1_κ, -1)` is an involution.
+* `TauCeti.splitGram_middleGram_one_mem_unitary`: the split form with middle Gram matrix
+  `diag(1_κ, -1)` is unitary.
 * `Matrix.frameGram_one`: the frame Gram matrix of `1` has the single entry `T z z`.
 * `Matrix.frameColumns_gram`, `Matrix.frameColumns_gram_self`: the frame Gram matrices as
   pairings of selected columns of the identity and their translates.
@@ -223,6 +225,15 @@ theorem splitGram_middleGram_one_mul_self {R : Type*} [Ring R] {ϱ : ℕ} {κ : 
   rw [splitGram_mul_splitGram]
   ext (a | (k | u) | a) (b | (l | v) | b) <;>
     simp [Matrix.mul_apply, Fintype.sum_sum_type, Matrix.one_apply]
+
+/-- The split form of `diag(1_κ, -1)` is unitary: it is hermitian and squares to `1`. -/
+theorem splitGram_middleGram_one_mem_unitary {R : Type*} [Ring R] [StarRing R] {ϱ : ℕ}
+    {κ : Type*} [Fintype κ] [DecidableEq κ] :
+    splitGram ϱ (middleGram (κ := κ) (1 : R)) ∈
+      unitary (Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) := by
+  rw [Unitary.mem_iff, star_eq_conjTranspose,
+    (isHermitian_splitGram (isHermitian_middleGram (κ := κ) (star_one R))).eq]
+  exact ⟨splitGram_middleGram_one_mul_self, splitGram_middleGram_one_mul_self⟩
 
 section LevelFloorFrame
 

@@ -6,7 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.CStarAlgebra.Matrix
+public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.HomogeneousCoordinates
+public import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Bessel
+import TauCeti.Analysis.Matrix.EntrywiseOpNorm
+import TauCeti.Analysis.Matrix.L2OpNorm
 
 /-!
 # Homogeneous balls in the group `U⁰` of the split form
@@ -34,11 +38,16 @@ The composition law `ω(uv) = ω(u) + ω(v)`, `μ(uv) = μ(u) + μ(v) + ω(u)ᴴ
   `B(ρ) ⊆ B(ρ')` for `ρ ≤ ρ'`.
 * `TauCeti.homogeneousBall_mul_subset`: `B(ρ) B(ρ') ⊆ B(ρ + ρ')`.
 * `TauCeti.inv_homogeneousBall`: `B(ρ)⁻¹ = B(ρ)`.
+* `TauCeti.norm_le_of_mem_homogeneousBall`, `TauCeti.isCompact_homogeneousBall`: for `𝕜 = ℂ`,
+  `N = 1`, `‖u‖ ≤ r (1 + ρ)²` on `B(ρ)` (`r` the size of the basis), and `B(ρ)` is compact.
+* `TauCeti.mem_homogeneousBall_of_norm_le`: an element of `U⁰` of norm at most `t` lies in `B(t)`.
 
 ## References
 
 * the folder `grh` of https://github.com/lsernau/grh-lean at commit
-  72fead102f663d5c7a407964a13dc0cf9d977207, declaration `New.RealPlace.besselHaar₀_homogeneousBall`.
+  72fead102f663d5c7a407964a13dc0cf9d977207, declarations
+  `New.RealPlace.besselHaar₀_homogeneousBall`, `New.RealPlace.norm_le_of_mem_homogeneousBall`,
+  `New.RealPlace.mem_homogeneousBall_of_norm_le` and `New.RealPlace.isCompact_homogeneousBall`.
 * H. Xue, *Bessel models for real unitary groups: the tempered case*, Duke Math. J. 172 (2023).
 -/
 
@@ -109,5 +118,78 @@ theorem homogeneousBall_mul_subset (ρ ρ' : ℝ) :
     · rwa [InvMemClass.coe_inv, Matrix.coe_units_inv, besselMu_inv, l2_opNorm_conjTranspose]
   ext u
   exact ⟨fun h ↦ inv_inv u ▸ key _ h, key u⟩
+
+section Complex
+
+local notation "G₁" => unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) (1 : ℂ)))
+local notation "U⁰" => besselU0 ϱ (middleGram (κ := κ) (1 : ℂ))
+local notation "⌜" g "⌝" =>
+  ((g : GL (BesselIndex ϱ κ) ℂ) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ)
+
+/-- On the homogeneous ball `B(ρ)` the operator norm is at most `r (1 + ρ)²`, where `r` is the size
+of the basis. -/
+theorem norm_le_of_mem_homogeneousBall {ρ : ℝ} {u : G₁} (hu : u ∈ homogeneousBall ϱ κ 1 ρ) :
+    ‖⌜u⌝‖ ≤ Fintype.card (BesselIndex ϱ κ) * (1 + ρ) ^ 2 := by
+  obtain ⟨hu, hω, hμ⟩ := mem_homogeneousBall.mp hu
+  have hρ : 0 ≤ ρ := (norm_nonneg _).trans hω
+  have hω' (i : κ) (a : Fin ϱ) : ‖⌜u⌝ (.inr (.inl (.inl i))) (.inr (.inr a))‖ ≤ (1 + ρ) ^ 2 := by
+    have := norm_apply_le_l2_opNorm (besselOmega ⌜u⌝) i a
+    rw [besselOmega_apply, norm_neg] at this
+    nlinarith
+  have hμ' (a b : Fin ϱ) : ‖⌜u⌝ (.inl a) (.inr (.inr b))‖ ≤ (1 + ρ) ^ 2 := by
+    have := norm_apply_le_l2_opNorm (besselMu ⌜u⌝) a b
+    rw [besselMu_apply, norm_neg] at this
+    nlinarith
+  have h1 : (1 : ℝ) ≤ (1 + ρ) ^ 2 := by nlinarith
+  have h1' : (1 : ℝ) ≤ |1 + ρ| := by rw [abs_of_nonneg (by linarith)]; linarith
+  have h0 : (0 : ℝ) ≤ (1 + ρ) ^ 2 := by positivity
+  -- every entry of the Eichler matrix of `(ω, μ)` is `0`, `1`, or an entry of `ω`, `ωᴴ`, `-ω`, `-μ`
+  rw [← besselEichler_besselOmega_besselMu isRegular_one.left hu]
+  refine l2_opNorm_le_card_mul_of_norm_apply_le fun i j ↦ ?_
+  have hone (p : Prop) [Decidable p] : ‖if p then (1 : ℂ) else 0‖ ≤ (1 + ρ) ^ 2 := by
+    split_ifs <;> simp [h0, h1]
+  rcases i with a | (i | ⟨⟩) | a <;> rcases j with b | (j | ⟨⟩) | b <;>
+    simp [besselEichler_def, Matrix.one_apply, h0, h1', hω', hμ', hone]
+
+/-- An element of `U⁰` of operator norm at most `t` lies in the homogeneous ball `B(t)`. -/
+theorem mem_homogeneousBall_of_norm_le {t : ℝ} {u : G₁} (hu : u ∈ U⁰) (hut : ‖⌜u⌝‖ ≤ t) :
+    u ∈ homogeneousBall ϱ κ 1 t := by
+  -- up to sign, `ω` and `μ` are submatrices of `u`, and `t ≤ t²` as `1 ≤ ‖u‖ ≤ t`
+  have ht : 1 ≤ t := (one_le_norm_val_of_mem_unitaryGroupOf
+    splitGram_middleGram_one_mem_unitary u.property).trans hut
+  have hω : besselOmega ⌜u⌝ =
+      -⌜u⌝.submatrix (fun i : κ ↦ (.inr (.inl (.inl i)) : BesselIndex ϱ κ))
+        (fun b ↦ .inr (.inr b)) := by
+    ext; simp
+  have hμ : besselMu ⌜u⌝ = -⌜u⌝.submatrix (fun a : Fin ϱ ↦ (.inl a : BesselIndex ϱ κ))
+      (fun b ↦ .inr (.inr b)) := by
+    ext; simp
+  refine mem_homogeneousBall.mpr ⟨hu, ?_, ?_⟩
+  · rw [hω, norm_neg]
+    exact (l2_opNorm_submatrix_le _ (fun _ _ h ↦ by simpa using h)
+      (fun _ _ h ↦ by simpa using h)).trans hut
+  · rw [hμ, norm_neg]
+    exact ((l2_opNorm_submatrix_le _ (fun _ _ h ↦ by simpa using h)
+      (fun _ _ h ↦ by simpa using h)).trans hut).trans (le_self_pow₀ ht two_ne_zero)
+
+/-- The homogeneous balls of `U⁰ ⊆ G₁` are compact. -/
+theorem isCompact_homogeneousBall (ρ : ℝ) : IsCompact (homogeneousBall ϱ κ (1 : ℂ) ρ) := by
+  have hc : Continuous fun u : G₁ ↦ ⌜u⌝ := unitaryGroupOf.continuous_val
+  have hω : Continuous fun M : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ ↦ besselOmega M :=
+    continuous_pi fun _ ↦ continuous_pi fun _ ↦ by simp only [besselOmega_apply]; fun_prop
+  have hμ : Continuous fun M : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ ↦ besselMu M :=
+    continuous_pi fun _ ↦ continuous_pi fun _ ↦ by simp only [besselMu_apply]; fun_prop
+  refine (unitaryGroupOf.isCompact_setOf_norm_le (isUnit_splitGram ϱ (isUnit_middleGram isUnit_one))
+    ((Fintype.card (BesselIndex ϱ κ) : ℝ) * (1 + ρ) ^ 2)).of_isClosed_subset ?_
+    fun u hu ↦ norm_le_of_mem_homogeneousBall hu
+  have h : homogeneousBall ϱ κ (1 : ℂ) ρ = (U⁰ : Set G₁) ∩
+      ({u | ‖besselOmega ⌜u⌝‖ ≤ ρ} ∩ {u | ‖besselMu ⌜u⌝‖ ≤ ρ ^ 2}) := by
+    ext u
+    simp [mem_homogeneousBall]
+  rw [h]
+  exact (Matrix.isClosed_besselU0 _).inter ((isClosed_le (hω.comp hc).norm continuous_const).inter
+    (isClosed_le (hμ.comp hc).norm continuous_const))
+
+end Complex
 
 end TauCeti
