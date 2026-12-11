@@ -62,6 +62,9 @@ tends to `L` at `-∞`, then `L + ∑_{j ≤ n} (a j - a (j - 1)) = a n`, with n
 assumption. Applied to running maxima, this writes a running maximum as its value at `-∞`
 plus the sum of its increments.
 
+Pairing a sequence `u` with the tails of a sequence `a` is pairing `a` with the partial sums of
+`u` (summation by parts in `ℝ≥0∞`, with no finiteness assumption).
+
 ## Main declarations
 
 * `HasSum.toReal`: a series in `ℝ≥0∞` with finite sum has the termwise `toReal` sum.
@@ -96,6 +99,8 @@ plus the sum of its increments.
   weights `Mᵏ`, with `q M < 1`.
 * `ENNReal.add_tsum_sub_eq_of_monotone`: the increments of a monotone sequence `a : ℤ → ℝ≥0∞`
   up to time `n`, together with its limit `L` at `-∞`, add up to `a n`.
+* `ENNReal.tsum_mul_tsum_add`: summation by parts for tails,
+  `∑ₙ uₙ ∑_{k ≥ n} aₖ = ∑ₘ (∑_{n ≤ m} uₙ) aₘ`.
 
 ## Provenance
 
@@ -542,3 +547,21 @@ theorem ENNReal.add_tsum_sub_eq_of_monotone {a : ℤ → ℝ≥0∞} (ha : Monot
   simp_rw [hterm, ENNReal.tsum_eq_iSup_nat, hsum, ← ENNReal.sub_iInf, hinf]
   rw [add_tsub_cancel_of_le (hinf ▸ iInf_le b 0)]
   simp [hb]
+
+/-- Summation by parts for tails in `ℝ≥0∞`: pairing `u` with the tails of `a` is pairing `a` with
+the partial sums of `u`. -/
+theorem ENNReal.tsum_mul_tsum_add (u a : ℕ → ℝ≥0∞) :
+    ∑' n, u n * ∑' k, a (n + k) = ∑' m, (∑ n ∈ Finset.range (m + 1), u n) * a m := by
+  have htail : ∀ n, ∑' k, a (n + k) = ∑' m, if n ≤ m then a m else 0 := fun n ↦ by
+    refine Eq.trans ?_ ((add_right_injective n).tsum_eq
+      (f := fun m ↦ if n ≤ m then a m else 0) fun m hm ↦ ?_)
+    · simp
+    · have hnm : n ≤ m := by by_contra h; simp [h] at hm
+      exact ⟨m - n, by simp only; omega⟩
+  simp_rw [htail, ← ENNReal.tsum_mul_left, mul_ite, mul_zero]
+  rw [tsum_comm]
+  refine tsum_congr fun m ↦ ?_
+  rw [tsum_eq_sum (s := Finset.range (m + 1)) fun n hn ↦ by
+    simp only [Finset.mem_range, not_lt] at hn
+    simp [show ¬n ≤ m by omega], Finset.sum_mul]
+  exact Finset.sum_congr rfl fun n hn ↦ by simp [Nat.lt_succ_iff.1 (Finset.mem_range.1 hn)]
