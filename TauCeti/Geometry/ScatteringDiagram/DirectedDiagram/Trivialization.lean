@@ -37,9 +37,7 @@ namespace TauCeti.DirectedDiagram
 
 noncomputable section
 
-universe u
-
-variable {Γ : Type} {Λ R V : Type*} {L : Type u} {ι : Type*}
+variable {Γ Λ R V L ι : Type*}
   [AddCommGroup Γ] [DecidableEq Γ] [AddCommGroup Λ]
   [CommRing R] [Algebra ℚ R] [LieRing L] [LieAlgebra R L]
   [LieAlgebra ℚ L] [IsScalarTower ℚ R L]

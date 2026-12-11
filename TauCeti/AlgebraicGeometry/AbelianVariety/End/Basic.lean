@@ -296,10 +296,7 @@ lemma intCast_asHom_eq_mulBy_hom (A : AbelianVariety K) (n : ℤ) :
   apply CommGrp.hom_ext
   calc
     _ = (𝟙 A.toOver) ^ n := CommGrp.intCast_hom_hom_hom _ _
-    _ = (Hom.toOverHom (𝟙 A)) ^ n := by rw [Hom.toOverHom_id]
-    _ = Hom.toOverHom (mulBy A n) := by
-      simp only [mulBy_eq_zpow, toOverHom_eq_forget₂Grp_map, CommGrp.forget₂Grp_map_hom,
-        ← Hom.homMulEquiv_apply, map_zpow, Grp.Hom.hom_hom_zpow]
+    _ = Hom.toOverHom (mulBy A n) := by rw [mulBy_eq_zpow, toOverHom_zpow, Hom.toOverHom_id]
     _ = _ := by rw [toOverHom_eq_forget₂Grp_map, CommGrp.forget₂Grp_map_hom]
 
 open scoped CategoryTheory.MonObj in
