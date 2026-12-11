@@ -430,7 +430,7 @@ instance : he.cornerFunctor.{v}.Additive where
   map_add {_ _ f g} := ModuleCat.hom_ext (LinearMap.ext fun x ↦ Subtype.ext <| by
     calc
       _ = (f + g).hom x.val := he.coe_cornerFunctor_map_hom_apply (f + g) x
-      _ = f.hom x.val + g.hom x.val := by rw [ModuleCat.hom_add]; rfl
+      _ = f.hom x.val + g.hom x.val := by rw [ModuleCat.hom_add, LinearMap.add_apply]
       _ = _ := congrArg₂ (· + ·) (he.coe_cornerFunctor_map_hom_apply f x).symm
         (he.coe_cornerFunctor_map_hom_apply g x).symm)
 

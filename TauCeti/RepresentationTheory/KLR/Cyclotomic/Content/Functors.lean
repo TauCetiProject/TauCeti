@@ -116,17 +116,9 @@ theorem exists_restrictionInclusion_eq_iff (x : M) :
         (P := P) (n := β.degree + ν.degree) (Λ := Λ) (β + ν)).compressAlgHom k
         (isMulCentral_mkAlgHom_contentIdempotent (β + ν))
         (concatIdempotent P Λ β.degree ν.degree β ν) • x = x := by
-  let M' := (ModuleCat.restrictScalars
-    ((isIdempotentElem_mkAlgHom_contentIdempotent (β + ν)).compressAlgHom k
-      (isMulCentral_mkAlgHom_contentIdempotent (β + ν))).toRingHom).obj M
-  have h := IsIdempotentElem.mem_smul_top_iff_smul_eq_self
-    (isIdempotentElem_concatIdempotent P Λ β.degree ν.degree β ν)
-    (S := ℤ) (M := M') (x := x)
-  -- The scalar restrictions preserve carriers, so a restricted element is definitionally
-  -- a vector in the idempotent image of M', with the same underlying value.
   constructor
-  · rintro ⟨z, rfl⟩
-    exact h.mp z.property
+  · rintro ⟨y, rfl⟩
+    exact concatIdempotent_smul_restrictionInclusion P Λ β ν M y
   · intro hx
     exact ⟨restrictionMk P Λ β ν M x hx, restrictionInclusion_restrictionMk P Λ β ν M x hx⟩
 
