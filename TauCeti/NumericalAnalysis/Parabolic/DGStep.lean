@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumericalAnalysis.Parabolic.DiscontinuousTimeStep
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
+import Mathlib.MeasureTheory.Function.L2Space
 
 /-!
 # Operator-valued discontinuous Galerkin time steps
@@ -59,6 +60,22 @@ theorem dgPoly_apply (c : Fin q → E) (τ : ℝ) :
 /-- Evaluation of the derivative polynomial as a finite sum. -/
 theorem dgPolyDeriv_apply (c : Fin q → E) (τ : ℝ) :
     dgPolyDeriv c τ = ∑ i : Fin q, ((i : ℕ) * τ ^ ((i : ℕ) - 1)) • c i := (rfl)
+
+/-- At the left endpoint, the local DG polynomial is its constant coefficient. -/
+@[simp]
+theorem dgPoly_apply_zero (hq : 0 < q) (c : Fin q → E) :
+    dgPoly c 0 = c ⟨0, hq⟩ := by
+  rw [dgPoly_apply, Finset.sum_eq_single ⟨0, hq⟩]
+  · simp
+  · intro i _ hi
+    have hi0 : (i : ℕ) ≠ 0 := fun h ↦ hi (Fin.ext h)
+    simp [zero_pow hi0]
+  · simp
+
+/-- At the right endpoint, the local DG polynomial is the sum of its coefficients. -/
+@[simp]
+theorem dgPoly_apply_one (c : Fin q → E) : dgPoly c 1 = ∑ i, c i := by
+  simp [dgPoly_apply]
 
 /-- The derivative of the local DG polynomial is `dgPolyDeriv`. -/
 theorem hasDerivAt_dgPoly (c : Fin q → E) (τ : ℝ) :
@@ -114,6 +131,18 @@ theorem dgPoly_add (c d : Fin q → E) (τ : ℝ) :
 theorem dgPolyDeriv_add (c d : Fin q → E) (τ : ℝ) :
     dgPolyDeriv (c + d) τ = dgPolyDeriv c τ + dgPolyDeriv d τ := by
   simp [dgPolyDeriv_apply, smul_add, Finset.sum_add_distrib]
+
+/-- Negating the coefficients negates the local polynomial. -/
+@[simp]
+theorem dgPoly_neg (c : Fin q → E) (τ : ℝ) :
+    dgPoly (-c) τ = -dgPoly c τ := by
+  simpa only [neg_one_smul] using dgPoly_smul (-1) c τ
+
+/-- Negating the coefficients negates the derivative polynomial. -/
+@[simp]
+theorem dgPolyDeriv_neg (c : Fin q → E) (τ : ℝ) :
+    dgPolyDeriv (-c) τ = -dgPolyDeriv c τ := by
+  simpa only [neg_one_smul] using dgPolyDeriv_smul (-1) c τ
 
 /-- Subtracting coefficient vectors subtracts their local polynomials. -/
 @[simp]
@@ -324,10 +353,8 @@ theorem isDGStep_one_iff [CompleteSpace S] {c : Fin 1 → S}
   · intro hc
     refine isDGStep_iff.2 ⟨by decide, ?_, ?_⟩
     · intro l ψ
-      have hi : IntervalIntegrable (fun τ ↦ ⟪g τ, ψ⟫_ℝ) volume 0 1 := by
-        simpa only [innerSL_apply_apply, real_inner_comm] using
-          (show IntervalIntegrable (fun τ ↦ innerSL ℝ ψ (g τ)) volume 0 1 from
-            ⟨(innerSL ℝ ψ).integrable_comp hg.1, (innerSL ℝ ψ).integrable_comp hg.2⟩)
+      have hi : IntervalIntegrable (fun τ ↦ ⟪g τ, ψ⟫_ℝ) volume 0 1 :=
+        ⟨hg.1.inner_const ψ, hg.2.inner_const ψ⟩
       exact hi.mul_continuousOn (by fun_prop)
     intro l ψ
     have hl : l = 0 := Subsingleton.elim _ _
