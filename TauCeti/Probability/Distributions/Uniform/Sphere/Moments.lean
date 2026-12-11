@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Distributions.Uniform.Sphere.Basic
-public import TauCeti.Probability.Moments.Covariance
+public import TauCeti.Probability.Moments.Covariance.Basic
 
 /-!
 # Second moments of the uniform sphere law

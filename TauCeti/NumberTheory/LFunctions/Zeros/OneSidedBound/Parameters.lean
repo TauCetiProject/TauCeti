@@ -176,6 +176,13 @@ instance neZero_q₀ : NeZero P.q₀ := ⟨P.q₀_ne_zero⟩
 /-- `1680 ≤ q₀`. -/
 theorem le_q₀ : 1680 ≤ P.q₀ := Nat.le_of_dvd P.q₀_pos P.dvd_q₀
 
+/-- The negative unit is distinct from the identity at the base level. -/
+theorem units_q₀_neg_one_ne_one : (-1 : (ZMod P.q₀)ˣ) ≠ 1 := by
+  let : Fact (2 < P.q₀) := ⟨(by decide : 2 < 1680).trans_le P.le_q₀⟩
+  intro h
+  apply ZMod.neg_one_ne_one (n := P.q₀)
+  simpa only [Units.val_neg, Units.val_one] using congrArg Units.val h
+
 /-- `2 ∣ q₀`. -/
 theorem two_dvd_q₀ : 2 ∣ P.q₀ := (by norm_num : 2 ∣ 1680).trans P.dvd_q₀
 

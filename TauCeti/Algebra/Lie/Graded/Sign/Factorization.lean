@@ -69,23 +69,6 @@ theorem map_truncatedSignSubgroup {k l : ℕ} (h : k ≤ l) (s : SignType) :
     exact ⟨exp b, (d.mem_truncatedSignSubgroup ℒ θ).mpr (by simpa using hb),
       by rw [truncationMap_exp, he, exp_log]⟩
 
-private theorem log_mem_center_of_mem_truncationMap_ker_succ (k : ℕ)
-    {a : BCHGroup (d.truncatedLie ℒ (k + 1))}
-    (ha : a ∈ (BCHGroup.truncationMap d ℒ (Nat.le_succ k)).ker) :
-    log a ∈ LieAlgebra.center ℚ (d.truncatedLie ℒ (k + 1)) := by
-  rw [ker_truncationMap, LieSubalgebra.mem_bchSubgroup, LieIdeal.mem_toLieSubalgebra] at ha
-  exact d.ker_truncationMap_succ_le_center ℒ k ha
-
-private theorem log_mul_of_right_mem_truncationMap_ker_succ (k : ℕ)
-    (a : BCHGroup (d.truncatedLie ℒ (k + 1)))
-    (b : (BCHGroup.truncationMap d ℒ (Nat.le_succ k)).ker) :
-    log (a * (b : BCHGroup (d.truncatedLie ℒ (k + 1)))) =
-      log a + log (b : BCHGroup (d.truncatedLie ℒ (k + 1))) := by
-  have hc := d.log_mem_center_of_mem_truncationMap_ker_succ ℒ k b.property
-  have hz := (LieModule.mem_maxTrivSubmodule ℚ _ _ _).mp hc (log a)
-  apply exp.injective
-  simp only [exp_log, exp_add_of_lie_eq_zero hz]
-
 private theorem exp_signDecomposition_log_mem_truncationMap_ker_succ (k : ℕ)
     (a : (BCHGroup.truncationMap d ℒ (Nat.le_succ k)).ker) (s : SignType) :
     exp (signDecomposition (d.truncatedGrading ℒ (k + 1)) θ (log a) s :
@@ -123,8 +106,8 @@ private theorem bijective_mul_kernelSigns (k : ℕ) :
       log (((f .pos : p.ker) * f .zero * f .neg : p.ker) : BCHGroup (d.truncatedLie ℒ (k + 1))) =
         ∑ s, log ((f s : p.ker) : BCHGroup (d.truncatedLie ℒ (k + 1))) := by
     rw [Subgroup.coe_mul, Subgroup.coe_mul,
-      d.log_mul_of_right_mem_truncationMap_ker_succ ℒ k _ (f .neg : p.ker),
-      d.log_mul_of_right_mem_truncationMap_ker_succ ℒ k _ (f .zero : p.ker)]
+      log_mul_of_right_mem_truncationMap_ker_succ d ℒ k _ (f .neg : p.ker).property,
+      log_mul_of_right_mem_truncationMap_ker_succ d ℒ k _ (f .zero : p.ker).property]
     simp only [SignType.sum_univ, SignType.pos_eq_one, SignType.zero_eq_zero,
       SignType.neg_eq_neg_one]
   refine ⟨?_, ?_⟩
@@ -162,9 +145,9 @@ private theorem bijective_mul_truncatedSigns (k : ℕ) :
       intro a ha
       rw [Subgroup.mem_center_iff]
       intro b
-      have ha' := d.log_mem_center_of_mem_truncationMap_ker_succ ℒ k ha
+      have ha' := log_mem_center_of_mem_truncationMap_ker_succ d ℒ k ha
       have hz := (LieModule.mem_maxTrivSubmodule ℚ _ _ _).mp ha' (log b)
-      simpa only [exp_log] using (commute_exp_of_lie_eq_zero hz).eq
+      exact (commute_of_lie_log_eq_zero hz).eq
     have hbottom : Function.Bijective (fun (a :
         (S .pos).map p × (S .zero).map p × (S .neg).map p) =>
         (a.1 : BCHGroup (d.truncatedLie ℒ k)) * a.2.1 * a.2.2) := by
@@ -213,6 +196,25 @@ theorem signFactorizationEquiv_symm_of_mem {k : ℕ} {s : SignType}
   · subst t
     simp
   · simp [h]
+
+/-- The sign factors of a product of positive, zero and negative subgroup elements,
+multiplied in that order, are the respective elements. -/
+theorem signFactorizationEquiv_symm_mul_of_mem {k : ℕ}
+    {a b c : BCHGroup (d.truncatedLie ℒ k)}
+    (ha : a ∈ d.truncatedSignSubgroup ℒ θ k .pos)
+    (hb : b ∈ d.truncatedSignSubgroup ℒ θ k .zero)
+    (hc : c ∈ d.truncatedSignSubgroup ℒ θ k .neg) (t : SignType) :
+    ((d.signFactorizationEquiv ℒ θ k).symm (a * b * c) t : BCHGroup (d.truncatedLie ℒ k)) =
+      match t with
+      | .pos => a
+      | .zero => b
+      | .neg => c := by
+  let parts := (SignType.piEquivProd fun s => ↥(d.truncatedSignSubgroup ℒ θ k s)).symm
+    (⟨a, ha⟩, ⟨b, hb⟩, ⟨c, hc⟩)
+  have he : (d.signFactorizationEquiv ℒ θ k).symm (a * b * c) = parts :=
+    (d.signFactorizationEquiv ℒ θ k).symm_apply_eq.mpr (by simp [parts])
+  rw [he]
+  cases t <;> simp [parts]
 
 /-- The three factors of the identity at finite order are identities. -/
 @[simp]

@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.AbelianScheme.AbelianVariety
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Basic
 public import TauCeti.AlgebraicGeometry.GroupScheme.Isogeny.BaseChange
 import TauCeti.AlgebraicGeometry.GroupScheme.FaithfullyFlat
+import Mathlib.AlgebraicGeometry.ZariskisMainTheorem
 
 /-!
 # Isogenies of abelian schemes
@@ -18,6 +19,8 @@ underlying schemes. For a finite surjective homomorphism, flatness follows by ch
 fibres over the base. This gives the finite-surjective criterion, even over nonreduced bases,
 and identifies the relative predicate with the isogenies of abelian varieties under the field
 equivalence.
+Since homomorphisms of abelian schemes are proper, Zariski's main theorem upgrades this to a
+locally-quasi-finite-surjective criterion.
 
 The predicate uses `GroupScheme.isogenies` via the forgetful functor to group schemes, so
 isogenies of abelian schemes can be used directly with group-scheme constructions.
@@ -57,6 +60,15 @@ theorem isIsogeny_iff_isFinite_and_surjective (f : A ⟶ B) :
   exact ⟨fun h ↦ ⟨h.1, h.2.2⟩, fun ⟨hf, hs⟩ ↦
     ⟨hf, (toOverHom f).flat_left_of_finite_of_surjective, hs⟩⟩
 
+/-- A homomorphism of abelian schemes over any base is an isogeny exactly when it is locally
+quasi-finite and surjective on underlying schemes. Homomorphisms of abelian schemes are proper, so
+by Zariski's main theorem local quasi-finiteness implies finiteness. -/
+theorem isIsogeny_iff_locallyQuasiFinite_and_surjective (f : A ⟶ B) :
+    IsIsogeny f ↔ LocallyQuasiFinite (toOverHom f).left ∧ Surjective (toOverHom f).left := by
+  rw [isIsogeny_iff_isFinite_and_surjective]
+  exact and_congr_left fun _ ↦
+    ⟨fun _ ↦ inferInstance, fun _ ↦ .of_isProper_of_locallyQuasiFinite _⟩
+
 /-- Isogenies of abelian schemes contain identities and are closed under composition. -/
 instance : (isogenies S).IsMultiplicative := by
   unfold isogenies
@@ -77,6 +89,11 @@ theorem isIsogeny_of_isIso (f : A ⟶ B) [IsIso f] : IsIsogeny f :=
   (isogenies S).of_isIso f
 
 namespace IsIsogeny
+
+/-- An isogeny of abelian schemes is an isogeny of the underlying group schemes. -/
+theorem toGrpFunctor_map {f : A ⟶ B} (hf : IsIsogeny f) :
+    GroupScheme.IsIsogeny (toGrpFunctor.map f) :=
+  hf
 
 /-- The underlying scheme morphism of an abelian-scheme isogeny is finite. -/
 theorem isFinite {f : A ⟶ B} (hf : IsIsogeny f) : IsFinite (toOverHom f).left :=

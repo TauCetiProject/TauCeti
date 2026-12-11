@@ -59,7 +59,9 @@ relative chains (`TauCeti/AlgebraicTopology/Singular/AlexanderWhitney/RelativeCu
   `TopPair.singularCup_gradedComm`.
 * `TopCat.singularRelativeCup`, characterized by
   `TopCat.homologyMap_cochainComplexMap_singularRelativeCup`, with
-  `TopCat.singularCohomologyπ_singularRelativeCup` and `TopCat.singularRelativeCup_naturality`.
+  `TopCat.singularCohomologyπ_singularRelativeCup` and `TopCat.singularRelativeCup_naturality`;
+  `TopCat.singularCup_mem_range_singularCohomologyπ`: the cup product of classes coming from
+  `Hᵖ(X, U)` and `H^q(X, V)` comes from `Hⁿ(X, U ∪ V)`.
 * `TauCeti.singularRelativeCross`, with `TauCeti.singularRelativeCross_apply`,
   `TauCeti.singularCohomologyπ_singularRelativeCross` and
   `TauCeti.singularRelativeCross_naturality`.
@@ -412,6 +414,21 @@ lemma singularCohomologyπ_singularRelativeCup (u : T ⟶ R ⊗ S) (μ : M ⊗ N
   exact (TauCeti.ChainComplex.cup_naturality (relativeAlexanderWhitneyDiagonal U V u) μ
     (X.alexanderWhitneyDiagonal u) _ _ _ (chainComplexπ_relativeAlexanderWhitneyDiagonal U V u)
     p q n h a b).symm
+
+/-- The cup product of a class of `Hᵖ(X)` coming from `Hᵖ(X, U)` and a class of `H^q(X)` coming
+from `H^q(X, V)`, for subsets `U` and `V` open in `U ∪ V`, comes from `Hⁿ(X, U ∪ V)`: it is the
+image of their relative cup product. -/
+lemma singularCup_mem_range_singularCohomologyπ (u : T ⟶ R ⊗ S) (μ : M ⊗ N ⟶ L) {U V : Set X}
+    (hU : IsOpen ((↑) ⁻¹' U : Set ↥(U ∪ V))) (hV : IsOpen ((↑) ⁻¹' V : Set ↥(U ∪ V)))
+    {p q n : ℕ} (h : p + q = n) {x : X.singularCohomology R k M p}
+    {y : X.singularCohomology S k N q}
+    (hx : x ∈ Set.range ((TopPair.ofSubset U).singularCohomologyπ R k M p))
+    (hy : y ∈ Set.range ((TopPair.ofSubset V).singularCohomologyπ S k N q)) :
+    X.singularCup k u μ p q n h x y ∈
+      Set.range ((TopPair.ofSubset (U ∪ V)).singularCohomologyπ T k L n) := by
+  obtain ⟨a, rfl⟩ := hx
+  obtain ⟨b, rfl⟩ := hy
+  exact ⟨_, singularCohomologyπ_singularRelativeCup k u μ U V hU hV p q n h a b⟩
 
 /-- **Naturality of the relative cup product** in maps `f : X ⟶ Y` carrying `U` into `U'` and `V`
 into `V'`. -/

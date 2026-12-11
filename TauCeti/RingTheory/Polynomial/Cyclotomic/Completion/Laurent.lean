@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Algebra.Polynomial.Laurent.AdjoinRoot
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Factorial.Series
-public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Taylor
+public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Taylor.Basic
+
+import Mathlib.RingTheory.PowerSeries.WellKnown
 
 /-!
 # The unit `q` and the Laurent map of a cyclotomic completion
@@ -58,6 +60,8 @@ The inverse of `q` does not make the cyclotomic factors units: over a nonzero ri
   `q⁻¹ = ∑_{n ≥ 0} q ^ n P_n`.
 * `TauCeti.CycloCompletion.factorialDigit_val_inv_unitX`: the `n`th normalized factorial digit of
   `q⁻¹` is `q ^ n`.
+* `TauCeti.CycloCompletion.taylorAt_one_val_inv_unitX`: when `1 ∈ S`, the Taylor expansion of
+  `q⁻¹` at one is the alternating geometric series `∑ (-1) ^ n X ^ n`.
 
 ## References
 
@@ -253,6 +257,20 @@ theorem proj_factorialIndex_val_inv_unitX (N : ℕ) :
     proj (factorialIndex R N) (↑(unitX R {n | 0 < n})⁻¹ : CycloCompletion R {n | 0 < n}) =
       AdjoinRoot.mk _ (∑ n ∈ range N, X ^ n * factorialPoly R n) := by
   rw [val_inv_unitX_eq_factorialSeries, proj_factorialIndex_factorialSeries]
+
+/-! ### The Taylor expansion of `q⁻¹` at one -/
+
+/-- **The Taylor expansion of `q⁻¹` at one.** When `1 ∈ S`, the expansion at the root one of
+`Φ_1` of the inverse of `q` is the alternating geometric series `∑ (-1) ^ n X ^ n`, the inverse of
+the expansion `1 + X` of `q`. -/
+@[simp]
+theorem taylorAt_one_val_inv_unitX {B : Type*} [CommRing B] [Algebra R B] (h1 : 1 ∈ S) :
+    taylorAt h1 (1 : B) (by simp) (↑(unitX R S)⁻¹ : CycloCompletion R S) =
+      PowerSeries.mk fun n ↦ (-1 : B) ^ n := by
+  refine left_inv_eq_right_inv (a := taylorAt h1 (1 : B) (by simp) (fromPoly R S X)) ?_ ?_
+  · rw [← map_mul, val_inv_unitX_mul_fromPoly_X, map_one]
+  · rw [mul_comm, ← PowerSeries.mk_neg_one_pow_mul_one_add_eq_one B]
+    simp [taylorAt_fromPoly, add_comm]
 
 end CycloCompletion
 

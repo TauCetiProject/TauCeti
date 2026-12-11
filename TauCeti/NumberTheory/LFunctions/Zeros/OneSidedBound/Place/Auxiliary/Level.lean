@@ -89,10 +89,10 @@ theorem liesOver_of_auxiliaryLevelFactor_mem {w : HeightOneSpectrum (𝓞 E)}
   · let : Fact D.p₁.Prime := ⟨D.prime_p₁⟩
     exact Or.inr ((TauCeti.NumberField.liesOver_span_natCast_iff w.isPrime.ne_top).2 h₁)
 
-private theorem auxiliaryLevelFactor_notMem_sq (w : HeightOneSpectrum (𝓞 E)) :
-    D.auxiliaryLevelFactor ∉ w.asIdeal ^ 2 := by
-  intro hsq
-  have hw : D.auxiliaryLevelFactor ∈ w.asIdeal := Ideal.pow_le_self two_ne_zero hsq
+/-- At a place containing the auxiliary factor, the rational auxiliary modulus `p₀ p₁` is not in
+the square of the prime: the two auxiliary primes split completely in the host. -/
+theorem natCast_mul_notMem_sq_of_auxiliaryLevelFactor_mem {w : HeightOneSpectrum (𝓞 E)}
+    (hw : D.auxiliaryLevelFactor ∈ w.asIdeal) : (D.p₀ : 𝓞 E) * D.p₁ ∉ w.asIdeal ^ 2 := by
   have hlocal {p q : ℕ} [Fact p.Prime]
       (hpq : p ≠ q) (hq : q.Prime) (hp : p ≡ 1 [MOD P.q₂ (22 * D.e)])
       [w.asIdeal.LiesOver (span {(p : ℤ)})] : (p : 𝓞 E) * q ∉ w.asIdeal ^ 2 := by
@@ -106,14 +106,19 @@ private theorem auxiliaryLevelFactor_notMem_sq (w : HeightOneSpectrum (𝓞 E)) 
       (w.asIdeal.mem_and_notMem_sq_algebraMap_mul (r := (p : ℤ)) (c := (q : ℤ))
         (by simpa using (Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero : (p : 𝓞 E) ≠ 0))
         hq' he).2
-  have hM : (D.p₀ : 𝓞 E) * D.p₁ ∉ w.asIdeal ^ 2 := by
-    rcases D.liesOver_of_auxiliaryLevelFactor_mem hw with h | h
-    · let : Fact D.p₀.Prime := ⟨D.prime_p₀⟩
-      exact hlocal D.p₀_ne_p₁ D.prime_p₁ D.p₀_modEq_one_q₂
-    · let : Fact D.p₁.Prime := ⟨D.prime_p₁⟩
-      simpa only [mul_comm (D.p₁ : 𝓞 E)] using
-        hlocal D.p₀_ne_p₁.symm D.prime_p₀ D.p₁_modEq_one_q₂
-  exact hM (D.auxiliaryLevelFactor_mul ▸ (w.asIdeal ^ 2).mul_mem_right _ hsq)
+  rcases D.liesOver_of_auxiliaryLevelFactor_mem hw with h | h
+  · let : Fact D.p₀.Prime := ⟨D.prime_p₀⟩
+    exact hlocal D.p₀_ne_p₁ D.prime_p₁ D.p₀_modEq_one_q₂
+  · let : Fact D.p₁.Prime := ⟨D.prime_p₁⟩
+    simpa only [mul_comm (D.p₁ : 𝓞 E)] using
+      hlocal D.p₀_ne_p₁.symm D.prime_p₀ D.p₁_modEq_one_q₂
+
+private theorem auxiliaryLevelFactor_notMem_sq (w : HeightOneSpectrum (𝓞 E)) :
+    D.auxiliaryLevelFactor ∉ w.asIdeal ^ 2 := by
+  intro hsq
+  have hw : D.auxiliaryLevelFactor ∈ w.asIdeal := Ideal.pow_le_self two_ne_zero hsq
+  exact D.natCast_mul_notMem_sq_of_auxiliaryLevelFactor_mem hw
+    (D.auxiliaryLevelFactor_mul ▸ (w.asIdeal ^ 2).mul_mem_right _ hsq)
 
 /-- The auxiliary level ideal is the product of the prime ideals containing the factor,
 with no repeated factors. The indexing finset can be supplied by any enumeration of those places. -/

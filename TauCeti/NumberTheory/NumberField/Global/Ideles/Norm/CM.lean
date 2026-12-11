@@ -53,7 +53,7 @@ statement that norm-one ideles have module `1` is `New.ideleAbs_eq_one_of_mem_un
 
 public section
 
-open IsDedekindDomain NumberField NumberField.IsCMField
+open IsDedekindDomain NumberField NumberField.IsCMField FiniteAdeleRing
   NumberField.InfinitePlace NumberField.InfinitePlace.Completion
 open scoped AdeleGaloisAction
 
@@ -184,6 +184,39 @@ noncomputable def ideleDivConj :
 theorem coe_ideleDivConj_apply (y : IdeleGroup (𝓞 E) E) :
     (ideleDivConj y : IdeleGroup (𝓞 E) E) = y / (complexConj E • y) :=
   (complexConj E).coe_normOneIdeleDivSmul_apply y
+
+/-- Dividing a local idele by its conjugate gives the finite idele obtained by dividing the
+embedded local unit by its conjugate, with trivial infinite component. -/
+theorem coe_ideleDivConj_ofAdicCompletion (v : HeightOneSpectrum (𝓞 E))
+    (u : (v.adicCompletion E)ˣ) :
+    (ideleDivConj (IdeleGroup.ofAdicCompletion (𝓞 E) E v u)).val =
+      IdeleGroup.ofFiniteIdele (𝓞 E) E
+        (FiniteAdeleRing.unitsOfAdicCompletion E v u /
+          star (FiniteAdeleRing.unitsOfAdicCompletion E v u)) := by
+  rw [HeightOneSpectrum.ofAdicCompletion_eq_ofFiniteIdele, coe_ideleDivConj_apply,
+    ← ofFiniteIdele_map_finiteAdeleGaloisAction, units_map_finiteAdeleGaloisAction_complexConj,
+    ← map_div]
+
+/-- Division by the conjugate turns conjugation of an idele into inversion:
+`conj x / conj (conj x) = (x / conj x)⁻¹`. -/
+@[simp]
+theorem _root_.NumberField.IdeleGroup.ideleDivConj_complexConj_smul (x : IdeleGroup (𝓞 E) E) :
+    ideleDivConj (complexConj E • x) = (ideleDivConj x)⁻¹ := by
+  have hσ : complexConj E * complexConj E = 1 := by ext; simp
+  apply Subtype.ext
+  rw [coe_ideleDivConj_apply, Subgroup.coe_inv, coe_ideleDivConj_apply, smul_smul, hσ, one_smul,
+    inv_div]
+
+/-- On a local integral unit, the quotient by conjugation is represented by an integral
+finite idele with trivial infinite component. -/
+theorem coe_ideleDivConj_of_integralUnit (v : HeightOneSpectrum (𝓞 E))
+    (u : (v.adicCompletionIntegers E).unitGroup) :
+    (ideleDivConj (IdeleGroup.ofAdicCompletion (𝓞 E) E v u.val)).val =
+      IdeleGroup.ofFiniteIdele (𝓞 E) E
+        ((integralUnitsOfAdicCompletion E v u / star (integralUnitsOfAdicCompletion E v u) :
+          integralUnits (𝓞 E) E) : (FiniteAdeleRing (𝓞 E) E)ˣ) := by
+  rw [Subgroup.coe_div, coe_star_integralUnits, coe_integralUnitsOfAdicCompletion]
+  exact coe_ideleDivConj_ofAdicCompletion v u.val
 
 /-- At a complex place, division by conjugation squares the unit-modulus part of the idele
 coordinate. The complex coordinate is oriented by the place's chosen embedding. -/

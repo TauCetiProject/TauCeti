@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.AdmissibleData
-public import TauCeti.RepresentationTheory.LevelForms.GroupAlgebra
+public import TauCeti.RepresentationTheory.GroupAlgebra.ScaledProjection.DoubleCoset
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.ProjectionBudget
 
 /-!
@@ -51,23 +51,10 @@ theorem doubleCosetClassSum_norm_sq_card_nsmul_asAlgebraHom_apply_le
     (hB : ∀ (q : DoubleCoset.Quotient (Γ : Set G) J) t, ‖ev q.out (ρ t v)‖ ^ 2 ≤ exp B) :
     doubleCosetClassSum Γ J (fun g ↦ ‖ev g (Fintype.card H • ρ.asAlgebraHom e (ρ s v))‖ ^ 2) ≤
       exp ((x : ℝ) ^ 99 + B) := by
-  let C := DoubleCoset.Quotient (Γ : Set G) J
-  have hC : (0 : ℝ) < Nat.card C := Nat.cast_pos.mpr Nat.card_pos
-  have hH : (0 : ℝ) < Fintype.card H := Nat.cast_pos.mpr Fintype.card_pos
-  have hcard : Fintype.card H = Nat.card (∀ i, GL (Fin (3 ^ D.e')) (R i)) :=
-    Nat.card_eq_fintype_card.symm.trans (Nat.card_congr equiv)
   have hlog := D.log_classCount_add_four_mul_log_reductionOrder_le R hclass hres
-  rw [← hcard] at hlog
-  have hpow : exp (4 * log (Fintype.card H)) = (Fintype.card H : ℝ) ^ 4 := by
-    simpa only [Nat.cast_ofNat, exp_log hH] using exp_natCast_mul 4 (log (Fintype.card H))
-  have hnorm :=
-    ρ.doubleCosetClassSum_norm_sq_card_nsmul_asAlgebraHom_apply_le Γ J he hc σ ev s v hB
-  refine hnorm.trans ?_
-  calc
-    _ = exp (log (Nat.card C) + 4 * log (Fintype.card H) + B) := by
-      rw [exp_add, exp_add, exp_log hC, hpow]
-      ring
-    _ ≤ _ := exp_le_exp.mpr (add_le_add_left hlog B)
+  rw [← Nat.card_congr equiv] at hlog
+  simpa only [Nat.card_eq_fintype_card, ← Nat.cast_smul_eq_nsmul ℂ, map_smul, LinearMap.smul_apply]
+    using ρ.doubleCosetClassSum_norm_sq_asAlgebraHom_natCard_smul_le Γ J he hc σ ev s v hB hlog
 
 /-- For a lift equivariant under right translation, the good projection costs at most
 `x^99` in the exponent of the squared class-sum norm under the stated class-count and

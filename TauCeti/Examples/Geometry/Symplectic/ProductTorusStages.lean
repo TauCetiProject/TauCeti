@@ -781,15 +781,6 @@ theorem exists_smul_eq_residual (y y' : Z₂) : ∃ r : S¹, r • (y' : ℂ¹) 
   rw [residual_smul_ofAdd_coe, ← hθ, show (fun _ : Fin 1 ↦ θ 0) = θ from
     funext fun j ↦ by rw [Subsingleton.elim j 0]]
 
-/-- The map from the residual level to the point is a submersion. -/
-theorem isSubmersion_residualLevel_const :
-    letI := residualAtlas
-    Manifold.IsSubmersion 𝓘(ℝ, Fin 1 → ℝ) 𝓘(ℝ, PUnit.{1}) ∞ fun _ : Z₂ ↦ PUnit.unit := by
-  let := residualAtlas
-  have := isEquivariantMomentMap_residualMomentMap.isManifold_levelSubMulAction
-    differential_residual_surjective finrank_residual
-  exact Manifold.isSubmersion_punit _
-
 /-- A tangent vector `v` of the residual level at `w` is orthogonal to `w`. -/
 private theorem inner_eq_zero_of_mem_ker_residual {w : ℂ¹} {v : TangentSpace 𝓘(ℝ, ℂ¹) w}
     (hv : isEquivariantMomentMap_residualMomentMap.differential w v = 0) :
@@ -862,15 +853,6 @@ theorem exists_smul_eq_torus (z z' : Zc) : ∃ g : T², g • (z' : ℂ²) = z :
   obtain ⟨θ, hθ⟩ := (exists_weightRotation_apply_eq_iff (z' : ℂ²) z).2
     (Fin.forall_fin_two.2 ⟨by rw [hz₀, hz₀'], by rw [hz₁, hz₁']⟩)
   exact ⟨.ofAdd fun j ↦ (θ j : AddCircle (2 * π)), by rw [torus_smul_ofAdd_coe, hθ]⟩
-
-/-- The map from the direct level to the point is a submersion. -/
-theorem isSubmersion_torusLevel_const :
-    letI := torusAtlas
-    Manifold.IsSubmersion 𝓘(ℝ, Fin 2 → ℝ) 𝓘(ℝ, PUnit.{1}) ∞ fun _ : Zc ↦ PUnit.unit := by
-  let := torusAtlas
-  have := isEquivariantMomentMap_torusMomentMap.isManifold_levelSubMulAction
-    differential_torus_surjective finrank_torus
-  exact Manifold.isSubmersion_punit _
 
 /-- A tangent vector `v` of the direct level at `z` is orthogonal to both coordinates of `z`. -/
 private theorem inner_eq_zero_of_mem_ker_torus {z : ℂ²} {v : TangentSpace 𝓘(ℝ, ℂ²) z}
@@ -972,8 +954,8 @@ example : ∃ Φ : PUnit.{1} ≃ₘ⟮𝓘(ℝ, PUnit.{1}), 𝓘(ℝ, PUnit.{1})
     (fun y y' ↦ ⟨fun _ ↦ exists_smul_eq_residual y y', fun _ ↦ rfl⟩)
     (fun _ ↦ ⟨torusLevelPoint, rfl⟩ : Surjective fun _ : Zc ↦ PUnit.unit.{1})
     (fun z z' ↦ ⟨fun _ ↦ exists_smul_eq_torus z z', fun _ ↦ rfl⟩)
-    isSubmersion_firstStageProjection isSubmersion_residualLevel_const
-    isSubmersion_torusLevel_const mpullback_firstStageProjection
+    isSubmersion_firstStageProjection (isSubmersion_levelSubMulAction_punit _ _ _)
+    (isSubmersion_levelSubMulAction_punit _ _ _) mpullback_firstStageProjection
     ((map_zero _).trans mpullback_coe_residualLevel_eq_zero.symm)
     ((map_zero _).trans mpullback_coe_torusLevel_eq_zero.symm)
   exact ⟨Φ, hΦ⟩

@@ -25,15 +25,21 @@ exp d = ε ∘ exp D : H →ₐ[R] R.
 The invariance `Δ ∘ D = (id ⊗ D) ∘ Δ` shows that `exp D` is right translation by this point:
 `exp D h = ∑ h₍₁₎ (exp d)(h₍₂₎)`. Thus the flow of the invariant vector field is the finite
 Taylor series, and its value at the identity is the exponential of the tangent vector.
+Consequently the product of two exponential points in the monoid of points is
+`exp d * exp e = ε ∘ exp D ∘ exp E`, whether or not `d` and `e` commute.
 
 ## Main declarations
 
+* `TauCeti.Bialgebra.hasUniqueDiv_of_algebra_rat`: every algebra over the base ring has no
+  additive torsion, so polynomial identities over it can be checked at natural numbers.
 * `TauCeti.Bialgebra.expPoint`: the exponential `ε ∘ exp D` of a tangent vector whose
   left-invariant derivation is locally nilpotent.
 * `TauCeti.Bialgebra.expPoint_zero`: the exponential of the zero tangent vector is the identity
   point.
 * `TauCeti.Bialgebra.taylorExp_leftInvariantDerivation_apply`: the Taylor exponential of the
   invariant vector field is right translation by the exponential point.
+* `TauCeti.Bialgebra.toConv_expPoint_mul_toConv_expPoint`: the product of two exponential points
+  is `ε ∘ exp D ∘ exp E`.
 
 ## References
 
@@ -47,6 +53,17 @@ public section
 open TensorProduct LinearMap
 
 namespace TauCeti.Bialgebra
+
+/-- Every algebra `B` over the base ring `R` of a bialgebra `H` which is a `ℚ`-algebra has no
+additive torsion: the counit `H → R` followed by the structure map `R → B` makes `B` a
+`ℚ`-module. This applies to `R` itself and to polynomials over `R`, where it shows that a
+polynomial vanishing at all natural numbers is zero
+(`Polynomial.eq_zero_of_eval_natCast_eq_zero`). -/
+theorem hasUniqueDiv_of_algebra_rat (R H B : Type*) [CommRing R] [CommRing H]
+    [_root_.Bialgebra R H] [Algebra ℚ H] [Ring B] [Algebra R B] : HasUniqueDiv B := by
+  let : Module ℚ B := Module.compHom B
+    ((algebraMap R B).comp ((_root_.Bialgebra.counitAlgHom R H).toRingHom.comp (algebraMap ℚ H)))
+  exact .of_module_rat B
 
 variable {R H : Type*} [CommRing R] [CommRing H] [_root_.Bialgebra R H]
 
@@ -63,6 +80,14 @@ field. -/
 theorem expPoint_apply (d : Derivation R H (CounitAlgebra R H R))
     (hd : ∀ h, ∃ n, (leftInvariantDerivation d)^[n] h = 0) (h : H) :
     expPoint d hd h = Coalgebra.counit (R := R) ((leftInvariantDerivation d).taylorExp hd h) :=
+  (rfl)
+
+/-- The exponential point is the counit after the Taylor exponential of the invariant vector
+field, as a composite of algebra homomorphisms. -/
+theorem expPoint_def (d : Derivation R H (CounitAlgebra R H R))
+    (hd : ∀ h, ∃ n, (leftInvariantDerivation d)^[n] h = 0) :
+    expPoint d hd =
+      (_root_.Bialgebra.counitAlgHom R H).comp ((leftInvariantDerivation d).taylorExp hd) :=
   (rfl)
 
 /-- The exponential of the zero tangent vector is the identity point, the counit. -/
@@ -120,5 +145,21 @@ theorem taylorExp_leftInvariantDerivation_apply
     _ = tensorComponent (expPoint d hd).toLinearMap (Coalgebra.comul (R := R) h) := by
         rw [← 𝓡.eq, map_sum]
         simp only [tensorComponent_tmul, AlgHom.toLinearMap_apply]
+
+/-- **The product of two exponential points** is `ε ∘ exp D ∘ exp E`: the Taylor exponential of
+the second invariant vector field followed by the first exponential point. The two tangent
+vectors need not commute. -/
+theorem toConv_expPoint_mul_toConv_expPoint {d e : Derivation R H (CounitAlgebra R H R)}
+    (hd : ∀ h, ∃ n, (leftInvariantDerivation d)^[n] h = 0)
+    (he : ∀ h, ∃ n, (leftInvariantDerivation e)^[n] h = 0) :
+    WithConv.toConv (expPoint d hd) * WithConv.toConv (expPoint e he) =
+      WithConv.toConv ((expPoint d hd).comp ((leftInvariantDerivation e).taylorExp he)) := by
+  apply WithConv.ext
+  ext h
+  rw [WithConv.ofConv_toConv, AlgHom.comp_apply, taylorExp_leftInvariantDerivation_apply,
+    AlgHom.convMul_apply]
+  induction Coalgebra.comul (R := R) h using TensorProduct.inductionOn with
+  | tmul x y => simp [mul_comm]
+  | add x y hx hy => simp only [map_add, hx, hy]
 
 end TauCeti.Bialgebra

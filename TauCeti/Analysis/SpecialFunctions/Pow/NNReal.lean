@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
+public import Mathlib.Basic.Real.ConjExponents
 import Mathlib.Analysis.MeanInequalities
 import Mathlib.Analysis.MeanInequalitiesPow
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
@@ -23,6 +24,11 @@ exponent `p < 1` gives `m ^ (1 - p) ≤ K`, which turns an estimate `μ(A) ≤ K
 isoperimetric form `μ(A) ^ (1 - 1/n) ≤ K`. Two variants of this cancellation, with an extra
 factor `x` or an outer power `s`, turn the inequalities of Maz'ya's truncation method into
 Sobolev–Poincaré inequalities.
+
+Dually, for conjugate exponents `p` and `q` and `0 < A < ∞`, the bounds `C H < A ^ (1 / q)` and
+`A ≤ L H` give `C A ^ (1 / p) < L`, since `A ^ (1 / q) A ^ (1 / p) = A`. This is the last step of a
+duality argument, which turns a lower bound on a pairing into a lower bound on the norm of a dual
+operator.
 
 For `1 ≤ r`, the tangent-line inequality `v ^ r ≤ u ^ r + r v ^ (r - 1) (v - u)` holds for all
 `u, v` in `ℝ≥0∞`, with truncated subtraction; summed along partial sums it bounds the `r`-th power
@@ -128,6 +134,10 @@ For `0 < r` and `0 ≤ p`, the `p`-th power of each term of a family in `ℝ≥0
 
 On a seminormed group, `x ↦ c * ‖x‖₊ ^ a` tends to `0` at `0` for every positive exponent `a`.
 
+For `γ > 0`, a monotone `a : ℝ → ℝ≥0∞` that is nonzero somewhere and a finite cutoff
+`ENNReal.ofReal b` with `b : ℝ`, the sublevel set `{r > 0 | r ^ γ a(r) ≤ b}` is bounded above,
+since `r ^ γ a(r)` tends to `∞`.
+
 For nonnegative reals and a nonnegative exponent, `ENNReal.ofReal` preserves the power of a
 finite average (`ENNReal.ofReal_sum_range_div_rpow`).
 
@@ -136,8 +146,12 @@ finite average (`ENNReal.ofReal_sum_range_div_rpow`).
 * `ENNReal.pow_rpow_comm`: natural and real powers commute in `ℝ≥0∞`.
 * `ENNReal.le_rpow_inv_mul_of_rpow_le_mul_rpow`: `x ^ ρ ≤ c * y ^ ρ` gives `x ≤ c ^ ρ⁻¹ * y` for
   `ρ > 0`.
+* `ENNReal.rpow_one_div_le_rpow_one_div_mul_of_le_mul_rpow`: `a ≤ C * b ^ δ` gives
+  `a ^ (1 / δ) ≤ C ^ (1 / δ) * b` for `δ > 0`.
 * `ENNReal.le_of_rpow_le_mul_rpow_sub_one`: `X ^ r ≤ C * X ^ (r - 1)` gives `X ≤ C` for a finite
   `X`.
+* `ENNReal.mul_rpow_lt_of_lt_rpow_of_le_mul`: `C H < A ^ (1 / q)` and `A ≤ L H` give
+  `C A ^ (1 / p) < L` for conjugate `p, q` and `0 < A < ∞`.
 * `ENNReal.rpow_le_rpow_sub_one_mul`: `a ^ r ≤ b ^ (r - 1) * a` for `a ≤ b` and `1 ≤ r`.
 * `ENNReal.rpow_one_sub_le_of_le_mul_rpow`: `m ≤ K * m ^ p` gives `m ^ (1 - p) ≤ K` for a finite
   `m` and `p < 1`.
@@ -170,6 +184,8 @@ finite average (`ENNReal.ofReal_sum_range_div_rpow`).
 * `ENNReal.ofReal_rpow_sub_one`: `ofReal (x ^ (a - 1)) = ofReal (x ^ a) * (ofReal x)⁻¹` for `0 < x`.
 * `ENNReal.ofReal_eq_ofReal_rpow_mul_ofReal_rpow`:
   `ofReal x = ofReal (x ^ a) * ofReal (x ^ (1 - a))` for `0 < x`.
+* `ENNReal.div_ofReal_rpow_of_pos`: `(a / ofReal x) ^ p = a ^ p * ofReal (x ^ (-p))` for `0 < x`
+  and any real `p`.
 * `ENNReal.ofReal_rpow_le`: `ofReal (x ^ p) ≤ ofReal x ^ p` for `0 ≤ x` and any real `p`.
 * `ENNReal.min_le_rpow_one_sub_mul_rpow`: `min x y ≤ x ^ (1 - p) * y ^ p` for `p ∈ [0, 1]`.
 * `ENNReal.rpow_le_rpow_of_nonpos`: `x ≤ y` gives `y ^ z ≤ x ^ z` for `z ≤ 0`.
@@ -212,6 +228,9 @@ finite average (`ENNReal.ofReal_sum_range_div_rpow`).
   for the reciprocal parameter `α / r`.
 * `Real.eNorm_abs_rpow_of_ne_zero`: `‖|y| ^ s‖ₑ = ‖y‖ₑ ^ s` for `y ≠ 0` and any real `s`.
 * `TauCeti.tendsto_const_mul_nnnorm_rpow_nhds_zero`: `c * ‖x‖₊ ^ a → 0` as `x → 0` for `0 < a`.
+* `TauCeti.bddAbove_setOf_ofReal_rpow_mul_le`: `{r > 0 | r ^ γ a(r) ≤ b}` is bounded above for
+  `γ > 0`, a monotone `a` that is nonzero somewhere and a finite cutoff `ENNReal.ofReal b`
+  with `b : ℝ`.
 -/
 
 public section
@@ -235,6 +254,13 @@ theorem le_rpow_inv_mul_of_rpow_le_mul_rpow {x y c : ℝ≥0∞} {ρ : ℝ} (hρ
   calc x ≤ (c * y ^ ρ) ^ ρ⁻¹ := (le_rpow_inv_iff hρ).2 h
     _ = c ^ ρ⁻¹ * y := by rw [mul_rpow_of_nonneg _ _ (inv_nonneg.2 hρ.le), rpow_rpow_inv hρ.ne']
 
+/-- Taking `δ`-th roots, `δ > 0`: if `a ≤ C * b ^ δ`, then `a ^ (1 / δ) ≤ C ^ (1 / δ) * b`. -/
+theorem rpow_one_div_le_rpow_one_div_mul_of_le_mul_rpow {a b C : ℝ≥0∞} {δ : ℝ} (hδ : 0 < δ)
+    (h : a ≤ C * b ^ δ) : a ^ (1 / δ) ≤ C ^ (1 / δ) * b :=
+  (rpow_le_rpow h (one_div_pos.2 hδ).le).trans_eq <| by
+    rw [mul_rpow_of_nonneg _ _ (one_div_pos.2 hδ).le, ← rpow_mul, mul_one_div_cancel hδ.ne',
+      rpow_one]
+
 /-- If `X ^ r ≤ C * X ^ (r - 1)` for a finite `X`, then `X ≤ C`. -/
 theorem le_of_rpow_le_mul_rpow_sub_one {X C : ℝ≥0∞} {r : ℝ} (hX : X ≠ ∞)
     (h : X ^ r ≤ C * X ^ (r - 1)) : X ≤ C := by
@@ -246,6 +272,26 @@ theorem le_of_rpow_le_mul_rpow_sub_one {X C : ℝ≥0∞} {r : ℝ} (hX : X ≠ 
   have hpow0 : X ^ (r - 1) ≠ 0 := by simp [rpow_eq_zero_iff, hX0, hX]
   rw [hXr, mul_comm C] at h
   exact (ENNReal.mul_le_mul_iff_right hpow0 (rpow_ne_top_of_ne_zero hX0 hX)).1 h
+
+/-- For conjugate exponents `p` and `q` and `0 < A < ∞`: if `C * H < A ^ (1 / q)` and
+`A ≤ L * H`, then `C * A ^ (1 / p) < L`. This is the last step of a duality argument, where `A`
+is the pairing of a test function `A ^ (1 / p)` with a function of norm `H` and `L` bounds the
+norm of the dual operator applied to the test function. -/
+theorem mul_rpow_lt_of_lt_rpow_of_le_mul {p q : ℝ} (hpq : p.HolderConjugate q)
+    {A C H L : ℝ≥0∞} (hA0 : A ≠ 0) (hA : A ≠ ∞) (hC : C * H < A ^ (1 / q)) (hL : A ≤ L * H) :
+    C * A ^ (1 / p) < L := by
+  have hp : 0 < 1 / p := one_div_pos.2 hpq.pos
+  have hAp0 : A ^ (1 / p) ≠ 0 := by simp [rpow_eq_zero_iff, hA0, hpq.nonneg]
+  have hApt : A ^ (1 / p) ≠ ∞ := rpow_ne_top_of_nonneg hp.le hA
+  -- `C H A^(1/p) < A^(1/q) A^(1/p) = A ≤ L H`, and `H` cancels.
+  have h₁ : C * H * A ^ (1 / p) < A := by
+    have hsplit : A ^ (1 / q) * A ^ (1 / p) = A := by
+      rw [← rpow_add_of_nonneg _ _ (one_div_pos.2 hpq.symm.pos).le hp.le, add_comm,
+        hpq.one_div_add_one_div, one_div_one, rpow_one]
+    simpa only [hsplit] using ENNReal.mul_lt_mul_left hAp0 hApt hC
+  refine lt_of_not_ge fun hle ↦ (h₁.trans_le hL).not_ge ?_
+  calc L * H ≤ C * A ^ (1 / p) * H := by gcongr
+    _ = C * H * A ^ (1 / p) := by ring
 
 /-- For `1 ≤ r` and `a ≤ b`, `a ^ r ≤ b ^ (r - 1) * a`. -/
 theorem rpow_le_rpow_sub_one_mul {a b : ℝ≥0∞} (hab : a ≤ b) {r : ℝ} (hr : 1 ≤ r) :
@@ -567,6 +613,13 @@ real exponent `a`. -/
 theorem ofReal_eq_ofReal_rpow_mul_ofReal_rpow {x : ℝ} (hx : 0 < x) (a : ℝ) :
     ENNReal.ofReal x = ENNReal.ofReal (x ^ a) * ENNReal.ofReal (x ^ (1 - a)) := by
   rw [← ofReal_rpow_add hx, add_sub_cancel, Real.rpow_one]
+
+/-- For a positive real `x` and any real exponent `p`, dividing by `ENNReal.ofReal x` before
+raising to the power `p` is multiplying by `ENNReal.ofReal (x ^ (-p))` afterwards. -/
+theorem div_ofReal_rpow_of_pos {p x : ℝ} (hx : 0 < x) (a : ℝ≥0∞) :
+    (a / ENNReal.ofReal x) ^ p = a ^ p * ENNReal.ofReal (x ^ (-p)) := by
+  rw [div_eq_mul_inv, mul_rpow_eq_ite, ite_eq_right_iff.2 (by simp [hx]), inv_rpow, ← rpow_neg,
+    ofReal_rpow_of_pos hx]
 
 /-- For any nonnegative real base `x` and any real exponent `p`,
 `ENNReal.ofReal (x ^ p) ≤ ENNReal.ofReal x ^ p`. Equality holds except when `x = 0` and `p < 0`,
@@ -985,5 +1038,28 @@ theorem tendsto_const_mul_nnnorm_rpow_nhds_zero {E : Type*} [SeminormedAddGroup 
   have h : Continuous fun x : E ↦ c * ‖x‖₊ ^ a :=
     continuous_const.mul ((NNReal.continuous_rpow_const ha.le).comp continuous_nnNorm)
   simpa [NNReal.zero_rpow ha.ne'] using h.tendsto 0
+
+/-- For `γ > 0` and a monotone `a : ℝ → ℝ≥0∞` with `a(s₁) ≠ 0`, the set of `r > 0` with
+`r ^ γ a(r) ≤ ENNReal.ofReal b` is bounded above for every finite cutoff `b : ℝ`. -/
+theorem bddAbove_setOf_ofReal_rpow_mul_le {γ : ℝ} (hγ : 0 < γ) {a : ℝ → ℝ≥0∞} (ha : Monotone a)
+    {s₁ : ℝ} (hs₁ : a s₁ ≠ 0) (b : ℝ) :
+    BddAbove {r : ℝ | 0 < r ∧ ENNReal.ofReal (r ^ γ) * a r ≤ ENNReal.ofReal b} := by
+  -- Beyond `s₁`, `a` is at least `α = min (a s₁) 1`, which is neither `0` nor `∞`.
+  set α := min (a s₁) 1
+  have hαtop : α ≠ ∞ := ((min_le_right _ _).trans_lt ENNReal.one_lt_top).ne
+  have hα : 0 < α.toReal :=
+    ENNReal.toReal_pos (lt_min (pos_iff_ne_zero.2 hs₁) zero_lt_one).ne' hαtop
+  refine ⟨max s₁ ((max b 0 / α.toReal) ^ γ⁻¹), fun r hr ↦ ?_⟩
+  by_contra hrM
+  rw [not_le, max_lt_iff] at hrM
+  have hlt : max b 0 < r ^ γ * α.toReal := by
+    rw [← div_lt_iff₀ hα]
+    calc max b 0 / α.toReal
+        = ((max b 0 / α.toReal) ^ γ⁻¹) ^ γ := (Real.rpow_inv_rpow (by positivity) hγ.ne').symm
+      _ < r ^ γ := Real.rpow_lt_rpow (by positivity) hrM.2 hγ
+  refine hr.2.not_gt ((ENNReal.ofReal_le_ofReal (le_max_left b 0)).trans_lt
+    ((ENNReal.ofReal_lt_ofReal_iff_of_nonneg (le_max_right b 0)).2 hlt) |>.trans_le ?_)
+  rw [ENNReal.ofReal_mul (Real.rpow_nonneg hr.1.le _), ENNReal.ofReal_toReal hαtop]
+  exact mul_le_mul_right ((min_le_left _ _).trans (ha hrM.1.le)) _
 
 end TauCeti

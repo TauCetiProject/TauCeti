@@ -512,8 +512,6 @@ theorem Copy.exists_iso_of_sum_le_two_mul [Nonempty V] (f : Copy G H) (hH : H.Pr
   have := Fintype.ofFinite V
   have hpos : ∀ x, 0 < a x :=
     hH.pos_of_sum_le_smul ha0 ha fun x ↦ (hle x).trans_eq (smul_eq_mul 2 (a x)).symm
-  -- `f.toEmbedding` is `f` bundled with its injectivity.
-  have hcoe : ⇑f.toEmbedding = ⇑f := rfl
   -- Paired with `δ`, the sums over the edges of `G` dominate `2 * a (f v)`.
   have hswap : ∑ v, δ v * (2 * a (f v)) ≤ ∑ v, δ v * ∑ u ∈ G.neighborFinset v, a (f u) := by
     simp_rw [mul_sum]
@@ -526,9 +524,8 @@ theorem Copy.exists_iso_of_sum_le_two_mul [Nonempty V] (f : Copy G H) (hH : H.Pr
   have hnbr (v : V) : ∀ y ∈ H.neighborFinset (f v), ∃ u ∈ G.neighborFinset v, f u = y := by
     intro y hy
     by_contra hy'
-    have hlt := sum_lt_sum_of_subset (f.map_neighborFinset_subset v) hy
-      (by rwa [mem_map, hcoe]) (hpos y) fun z _ _ ↦ ha0 z
-    rw [sum_map, hcoe] at hlt
+    have hlt := f.sum_neighborFinset_comp_lt hy (by rwa [mem_map, Copy.coe_toEmbedding]) (hpos y)
+      fun z _ _ ↦ ha0 z
     have h₁ : ∑ w, δ w * ∑ u ∈ G.neighborFinset w, a (f u) <
         ∑ w, δ w * ∑ y ∈ H.neighborFinset (f w), a y :=
       sum_lt_sum

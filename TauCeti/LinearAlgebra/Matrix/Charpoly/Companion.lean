@@ -165,6 +165,31 @@ section CommRing
 
 variable {R : Type*} [CommRing R] {p : R[X]}
 
+/-- At a root of a monic polynomial, its row of successive powers is a left eigenvector of
+the companion matrix. -/
+theorem vecMul_companion_of_isRoot (hp : p.Monic) {x : R} (hx : p.IsRoot x) :
+    (fun i : Fin p.natDegree ↦ x ^ (i : ℕ)) ᵥ* p.companion =
+      x • (fun i : Fin p.natDegree ↦ x ^ (i : ℕ)) := by
+  ext j
+  by_cases hj : j.val + 1 = p.natDegree
+  · have hlast (i : Fin p.natDegree) : i.val ≠ p.natDegree := i.isLt.ne
+    have heval := hx.eq_zero
+    rw [eval_eq_sum_range, Finset.sum_range_succ, hp.coeff_natDegree, one_mul] at heval
+    simp only [vecMul, dotProduct, companion_apply, hj, hlast, ↓reduceIte,
+      mul_neg, Finset.sum_neg_distrib, Pi.smul_apply, smul_eq_mul]
+    rw [Fin.sum_univ_eq_sum_range (fun i ↦ x ^ i * p.coeff i)]
+    rw [← pow_succ', hj]
+    simp_rw [mul_comm (x ^ _) (p.coeff _)]
+    linear_combination -heval
+  · have hlt : j.val + 1 < p.natDegree := by omega
+    let k : Fin p.natDegree := ⟨j.val + 1, hlt⟩
+    rw [vecMul, dotProduct, Finset.sum_eq_single k]
+    · simp [k, pow_succ']
+    · intro i _ hi
+      have hne : i.val ≠ j.val + 1 := fun he ↦ hi (Fin.ext he)
+      simp [hne, hj]
+    · simp
+
 /-- For a monic polynomial `p`, the matrix of multiplication by the root of `AdjoinRoot p` in the
 power basis `1, root p, …, root p ^ (d - 1)` is the companion matrix of `p`. -/
 theorem leftMulMatrix_root_eq_companion (hp : p.Monic) :
