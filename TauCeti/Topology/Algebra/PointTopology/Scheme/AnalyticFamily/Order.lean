@@ -9,12 +9,11 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
 public import Mathlib.AlgebraicGeometry.OrderOfVanishing.Basic
 public import Mathlib.Analysis.Meromorphic.Order
 public import Mathlib.RingTheory.DualNumber
-public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Regular
+public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.RelativeDimension
+public import TauCeti.AlgebraicGeometry.RationalPoint.ClosedPoint
 public import TauCeti.Topology.Algebra.PointTopology.Scheme.AnalyticFamily
 import Mathlib.AlgebraicGeometry.OrderOfVanishing.DVR
 import TauCeti.Algebra.DualNumber.Basic
-import TauCeti.AlgebraicGeometry.Morphisms.Smooth.RelativeDimension
-import TauCeti.AlgebraicGeometry.RationalPoint.ClosedPoint
 import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.Order
 import TauCeti.Topology.Algebra.PointTopology.Scheme.AnalyticFamily.Chart
 import TauCeti.Topology.Algebra.PointTopology.Scheme.AnalyticFamily.Jet
@@ -39,7 +38,9 @@ valuation ring, and algebraic and analytic orders at `x` agree.
   vanish to order exactly `n` at `e x`.
 
 When the local ring at `x` is a discrete valuation ring, as at every `K`-point of a scheme smooth
-of relative dimension one over `Spec K`, every nonzero germ is a unit times a power of `t - t(x)`.
+of relative dimension one over `Spec K` (see
+`TauCeti.AlgebraicGeometry.isDiscreteValuationRing_stalk_of_isClosed_of_smoothOfRelativeDimension`),
+every nonzero germ is a unit times a power of `t - t(x)`.
 So the order of vanishing at `x` of a regular function, its valuation in the local ring or, when
 `X` is integral, `AlgebraicGeometry.Scheme.ord`, is the analytic order at `e x` of its values in
 the coordinate `t`, and the order of a rational function `a / b` is the meromorphic order of the
@@ -54,9 +55,6 @@ algebraic and analytic orders agree at every complex point of a smooth curve.
 
 ## Main results
 
-* `TauCeti.SchemePointTopology.isDiscreteValuationRing_stalk_apply_closedPoint`: the local ring at
-  a `K`-point of a scheme smooth of relative dimension one over `Spec K` is a discrete valuation
-  ring.
 * `TauCeti.SchemePointTopology.irreducible_germ_sub_germ_app`: for a regular function `t` with
   nonzero differential at `x`, the germ of `t - t(x)` is irreducible in the local ring at `x`.
 * `TauCeti.SchemePointTopology.exists_sectionValue_snd_eq_one_of_isAnalyticFamilyAt`: the
@@ -111,25 +109,6 @@ end IsLocalRing
 section Field
 
 variable {K : Type u} [Field K] {X : Scheme.{u}} {f : X ⟶ Spec (.of K)}
-
-/-- **The local ring at a rational point of a smooth curve is a discrete valuation ring.** On a
-scheme smooth of relative dimension one over `Spec K`, the underlying point of a `K`-point is
-closed, hence of codimension one, and the local ring of a smooth scheme at a point of codimension
-one is a discrete valuation ring
-(`TauCeti.AlgebraicGeometry.isDiscreteValuationRing_stalk_of_smooth`). -/
-theorem isDiscreteValuationRing_stalk_apply_closedPoint [SmoothOfRelativeDimension 1 f]
-    (x : Points (R := K) f) :
-    haveI := SmoothOfRelativeDimension.smooth 1 f
-    haveI := TauCeti.AlgebraicGeometry.isRegularLocalRing_stalk_of_smooth f (x.val (closedPoint K))
-    IsDiscreteValuationRing (X.presheaf.stalk (x.val (closedPoint K))) := by
-  have hf : Smooth f := SmoothOfRelativeDimension.smooth 1 f
-  let : X.Over (Spec (.of K)) := ⟨f⟩
-  have : Smooth (X ↘ Spec (.of K)) := hf
-  -- the underlying point of `x` is closed, hence of codimension one
-  have hx : Order.coheight (x.val (closedPoint K)) = 1 := by
-    exact_mod_cast TauCeti.AlgebraicGeometry.coheight_eq_of_isClosed_of_smoothOfRelativeDimension f
-      (f.isClosed_singleton_apply_closedPoint x.property)
-  exact TauCeti.AlgebraicGeometry.isDiscreteValuationRing_stalk_of_smooth K ⟨_, hx⟩
 
 /-- **A nonzero differential keeps `t - t(x)` out of `𝔪²`.** Let `t` be a regular function near a
 `K`-point `x` with nonzero differential at `x`: some point `y` with values in the dual numbers
@@ -278,9 +257,10 @@ private theorem analyticOrderAt_sectionValue_of_germ_eq_zero (hx : x ∈ e.sourc
 /-- **Algebraic and analytic orders of regular functions agree.** Let `t` be a regular function on
 an open `U` containing the `K`-point `x`, whose values form a chart `e` at `x` with inverse
 analytic at `e x`, and suppose that the local ring at `x` is a discrete valuation ring, as on a
-scheme smooth of relative dimension one over `Spec K`
-(`isDiscreteValuationRing_stalk_apply_closedPoint`). Then the values of a regular function `a` in
-the coordinate `t` vanish at `e x` to the order of the germ of `a` in that local ring. -/
+scheme smooth of relative dimension one over `Spec K` (see
+`TauCeti.AlgebraicGeometry.isDiscreteValuationRing_stalk_of_isClosed_of_smoothOfRelativeDimension`).
+Then the values of a regular function `a` in the coordinate `t` vanish at `e x` to the order of
+the germ of `a` in that local ring. -/
 theorem analyticOrderAt_sectionValue_eq_addVal
     [IsDomain (X.presheaf.stalk (x.val (closedPoint K)))]
     [IsDiscreteValuationRing (X.presheaf.stalk (x.val (closedPoint K)))] (hx : x ∈ e.source)
@@ -385,10 +365,10 @@ variable [IsLocallyNoetherian X]
 `AlgebraicGeometry.Scheme.ord`. On a locally Noetherian integral scheme, let `t` be a regular
 function on an open `U` containing the `K`-point `x`, whose values form a chart `e` at `x` with
 inverse analytic at `e x`, and suppose that the local ring at `x` is a discrete valuation ring, as
-on a scheme smooth of relative dimension one over `Spec K`
-(`isDiscreteValuationRing_stalk_apply_closedPoint`). Then for a regular function `a` with nonzero
-germ at `x`, the values of `a` in the coordinate `t` vanish at `e x` to the order of vanishing of
-`a` at `x`. -/
+on a scheme smooth of relative dimension one over `Spec K` (see
+`TauCeti.AlgebraicGeometry.isDiscreteValuationRing_stalk_of_isClosed_of_smoothOfRelativeDimension`).
+Then for a regular function `a` with nonzero germ at `x`, the values of `a` in the coordinate `t`
+vanish at `e x` to the order of vanishing of `a` at `x`. -/
 theorem analyticOrderAt_sectionValue_eq_ord
     [IsDiscreteValuationRing (X.presheaf.stalk (x.val (closedPoint K)))] (hx : x ∈ e.source)
     (hU : x.val (closedPoint K) ∈ U) (he : ∀ z ∈ e.source, e z = z.val.sectionValue t)
@@ -439,6 +419,7 @@ section Smooth
 variable {K : Type u} [NontriviallyNormedField K] [CompleteSpace K] {X : Scheme.{u}}
   {f : X ⟶ Spec (.of K)} [SmoothOfRelativeDimension 1 f]
 
+open TauCeti.AlgebraicGeometry in
 /-- **Algebraic and analytic orders agree at every rational point of a smooth curve.** Over a
 complete field, every `K`-point `x` of a scheme smooth of relative dimension one over `Spec K` has
 a regular function `t` on an open neighbourhood `U` whose values form a chart `e` at `x` with
@@ -447,8 +428,9 @@ function near `x` vanishes at `e x` to the order of its germ in the local ring a
 valuation ring, so the other results of this file apply to `e`. -/
 theorem exists_openPartialHomeomorph_analyticOrderAt_eq_addVal (x : Points (R := K) f) :
     haveI := SmoothOfRelativeDimension.smooth 1 f
-    haveI := TauCeti.AlgebraicGeometry.isRegularLocalRing_stalk_of_smooth f (x.val (closedPoint K))
-    haveI := isDiscreteValuationRing_stalk_apply_closedPoint x
+    haveI := isRegularLocalRing_stalk_of_smooth f (x.val (closedPoint K))
+    haveI := isDiscreteValuationRing_stalk_of_isClosed_of_smoothOfRelativeDimension f
+      (f.isClosed_singleton_apply_closedPoint x.property)
     ∃ (U : X.Opens) (t : Γ(X, U)) (e : OpenPartialHomeomorph (Points (R := K) f) K),
       x.val (closedPoint K) ∈ U ∧ x ∈ e.source ∧ (∀ z ∈ e.source, e z = z.val.sectionValue t) ∧
         (∀ w ∈ e.target, IsAnalyticFamilyAt e.symm w) ∧
@@ -456,8 +438,9 @@ theorem exists_openPartialHomeomorph_analyticOrderAt_eq_addVal (x : Points (R :=
             analyticOrderAt (fun w ↦ (e.symm w).val.sectionValue a) (e x) =
               IsDiscreteValuationRing.addVal _ (X.presheaf.germ V _ hV a) := by
   have := SmoothOfRelativeDimension.smooth 1 f
-  have := TauCeti.AlgebraicGeometry.isRegularLocalRing_stalk_of_smooth f (x.val (closedPoint K))
-  have := isDiscreteValuationRing_stalk_apply_closedPoint x
+  have := isRegularLocalRing_stalk_of_smooth f (x.val (closedPoint K))
+  have := isDiscreteValuationRing_stalk_of_isClosed_of_smoothOfRelativeDimension f
+    (f.isClosed_singleton_apply_closedPoint x.property)
   obtain ⟨U, t, e, hU, hx, he, han⟩ := exists_openPartialHomeomorph_isAnalyticFamilyAt x
   exact ⟨U, t, e, hU, hx, he, han, fun V hV a ↦
     analyticOrderAt_sectionValue_eq_addVal hx hU he (han _ (e.map_source hx)) hV a⟩
