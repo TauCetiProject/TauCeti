@@ -31,8 +31,10 @@ moreover the events `{n < τ}` are measurable.
 For a Markov chain started at `a` this is the Green function `G_τ(a, ·)` of the chain stopped at
 `τ` (Levin and Peres, (9.16)), and for `τ` the first return time to `a` it is the occupation
 measure `ProbabilityTheory.Kernel.cycleOccupation` of one return cycle, which is invariant when
-`a` is recurrent (Norris, Theorem 1.7.5). When the events `{n < τ}` are measurable its total mass
-is the mean `𝔼 τ` of the time (without measurability only `𝔼 τ ≤` the total mass is known,
+`a` is recurrent and the singletons of the state space are measurable (Norris, Theorem 1.7.5).
+When every `X n` is almost everywhere measurable and the events `{n < τ}` are measurable, its
+total mass is the mean `𝔼 τ` of the time (when only every `X n` is almost everywhere measurable,
+`𝔼 τ ≤` the total mass is known,
 `MeasureTheory.Measure.lintegral_le_occupationMeasure_univ`), which is how identities for
 occupation measures turn into identities for expected hitting, return and commute times: an
 occupation measure that is a multiple of a stationary probability `π` must be `𝔼 τ • π` (Levin and
@@ -51,26 +53,32 @@ the results below assume that every `X n` is almost everywhere measurable.
 ## Main results
 
 * `MeasureTheory.Measure.occupationMeasure_apply` and
-  `MeasureTheory.Measure.occupationMeasure_apply_singleton`: the mass of a measurable set, or of
-  a state, is the sum over `n` of the probabilities of being there at time `n < τ`.
-* `MeasureTheory.Measure.occupationMeasure_apply_eq_lintegral_encard`: when the events `{n < τ}`
-  are measurable, that mass is the expected number of visits before `τ`.
-* `MeasureTheory.Measure.lintegral_occupationMeasure` and
-  `MeasureTheory.Measure.lintegral_occupationMeasure_eq_lintegral_tsum`: integrating `f` against
-  the occupation measure computes the expected sum of `f (X n)` over the times `n < τ`.
-* `MeasureTheory.Measure.occupationMeasure_univ`: when the events `{n < τ}` are measurable, the
-  total mass is the mean of `τ`.
+  `MeasureTheory.Measure.occupationMeasure_apply_singleton`: when every `X n` is almost everywhere
+  measurable, the mass of a measurable set, or of a state in a space with measurable singletons,
+  is the sum over `n` of the measures of the events `{X n ∈ s, n < τ}`.
+* `MeasureTheory.Measure.occupationMeasure_apply_eq_lintegral_encard`: when moreover the events
+  `{n < τ}` are measurable, that mass is the expected number of visits before `τ`.
+* `MeasureTheory.Measure.lintegral_occupationMeasure`: when every `X n` is almost everywhere
+  measurable and `f` is almost everywhere measurable for the occupation measure, the integral of
+  `f` against the occupation measure is the sum over `n` of the integrals of `f (X n)` over the
+  events `{n < τ}`.
+* `MeasureTheory.Measure.lintegral_occupationMeasure_eq_lintegral_tsum`: when moreover the events
+  `{n < τ}` are measurable, that integral is the expectation of the pathwise sum of `f (X n)`
+  over the times `n < τ`.
+* `MeasureTheory.Measure.occupationMeasure_univ`: when every `X n` is almost everywhere measurable
+  and the events `{n < τ}` are measurable, the total mass is the mean of `τ`.
 * `MeasureTheory.Measure.occupationMeasure_const_natCast` and
   `MeasureTheory.Measure.occupationMeasure_top`: before a deterministic time `N` the occupation
   measure is the sum of the first `N` marginal laws, and before `⊤` the sum of all of them.
-* `MeasureTheory.Measure.occupationMeasure_dirac_apply`: under a point mass, the occupation
-  measure counts the visits of one path.
+* `MeasureTheory.Measure.occupationMeasure_dirac_apply`: under a point mass on a space with
+  measurable singletons, the occupation measure counts the visits of one path.
 * `MeasureTheory.Measure.occupationMeasure_mono`,
   `MeasureTheory.Measure.occupationMeasure_congr_ae`,
   `MeasureTheory.Measure.map_occupationMeasure` and
-  `MeasureTheory.Measure.occupationMeasure_map`: monotonicity in the time, invariance under
+  `MeasureTheory.Measure.occupationMeasure_map`: monotonicity in the time and invariance under
   almost sure modifications, and compatibility with maps of the state space and of the sample
-  space.
+  space (for almost everywhere measurable `X n`, and for the sample space also an almost
+  everywhere measurable map and measurable events `{n < τ}`).
 
 ## References
 
@@ -124,7 +132,8 @@ instance instSFiniteOccupationMeasure [SFinite μ] : SFinite (μ.occupationMeasu
 /-! ### Evaluation on sets -/
 
 /-- The mass that the occupation measure before `τ` gives to a measurable set `s` is the sum over
-the times `n` of the measure of the event that `X n ∈ s` and `n < τ`. -/
+the times `n` of the measure of the event that `X n ∈ s` and `n < τ`, when every `X n` is almost
+everywhere measurable. -/
 theorem occupationMeasure_apply (hX : ∀ n, AEMeasurable (X n) μ) {s : Set α}
     (hs : MeasurableSet s) :
     μ.occupationMeasure X τ s = ∑' n : ℕ, μ {ω | X n ω ∈ s ∧ (n : WithTop ℕ) < τ ω} := by
@@ -135,19 +144,21 @@ theorem occupationMeasure_apply (hX : ∀ n, AEMeasurable (X n) μ) {s : Set α}
   rfl
 
 /-- The mass that the occupation measure before `τ` gives to a state `x` is the sum over the
-times `n` of the measure of the event that `X n = x` and `n < τ`. -/
+times `n` of the measure of the event that `X n = x` and `n < τ`, when every `X n` is almost
+everywhere measurable and singletons are measurable. -/
 theorem occupationMeasure_apply_singleton [MeasurableSingletonClass α]
     (hX : ∀ n, AEMeasurable (X n) μ) (x : α) :
     μ.occupationMeasure X τ {x} = ∑' n : ℕ, μ {ω | X n ω = x ∧ (n : WithTop ℕ) < τ ω} := by
   simpa using occupationMeasure_apply (τ := τ) hX (measurableSet_singleton x)
 
-/-- The total mass of the occupation measure before `τ` is the sum of the tails `μ {n < τ}`. -/
+/-- The total mass of the occupation measure before `τ` is the sum of the tails `μ {n < τ}`, when
+every `X n` is almost everywhere measurable. -/
 theorem occupationMeasure_univ_eq_tsum (hX : ∀ n, AEMeasurable (X n) μ) :
     μ.occupationMeasure X τ Set.univ = ∑' n : ℕ, μ {ω | (n : WithTop ℕ) < τ ω} := by
   simp [occupationMeasure_apply hX MeasurableSet.univ]
 
 /-- **The total mass of the occupation measure before `τ` is the mean of `τ`**, read in `ℝ≥0∞`,
-when the events `{n < τ}` are measurable. -/
+when every `X n` is almost everywhere measurable and the events `{n < τ}` are measurable. -/
 theorem occupationMeasure_univ (hX : ∀ n, AEMeasurable (X n) μ)
     (hτ : ∀ n : ℕ, MeasurableSet {ω | (n : WithTop ℕ) < τ ω}) :
     μ.occupationMeasure X τ Set.univ = ∫⁻ ω, ENat.toENNReal (τ ω) ∂μ := by
@@ -156,8 +167,8 @@ theorem occupationMeasure_univ (hX : ∀ n, AEMeasurable (X n) μ)
   -- the events `{n < τ}`.
   exact (lintegral_enat_eq_tsum μ hτ).symm
 
-/-- The mean of `τ` is at most the total mass of the occupation measure before `τ`, even when the
-events `{n < τ}` are not measurable. -/
+/-- The mean of `τ` is at most the total mass of the occupation measure before `τ`, when every
+`X n` is almost everywhere measurable, even if the events `{n < τ}` are not measurable. -/
 theorem lintegral_le_occupationMeasure_univ (hX : ∀ n, AEMeasurable (X n) μ) :
     ∫⁻ ω, ENat.toENNReal (τ ω) ∂μ ≤ μ.occupationMeasure X τ Set.univ := by
   rw [occupationMeasure_univ_eq_tsum hX]
@@ -165,7 +176,8 @@ theorem lintegral_le_occupationMeasure_univ (hX : ∀ n, AEMeasurable (X n) μ) 
   -- the events `{n < τ}`.
   exact lintegral_enat_le_tsum μ τ
 
-/-- The occupation measure before a time of finite mean is a finite measure. -/
+/-- The occupation measure before a time of finite mean is a finite measure, when every `X n` is
+almost everywhere measurable and the events `{n < τ}` are measurable. -/
 theorem isFiniteMeasure_occupationMeasure (hX : ∀ n, AEMeasurable (X n) μ)
     (hτ : ∀ n : ℕ, MeasurableSet {ω | (n : WithTop ℕ) < τ ω})
     (h : ∫⁻ ω, ENat.toENNReal (τ ω) ∂μ ≠ ∞) : IsFiniteMeasure (μ.occupationMeasure X τ) :=
@@ -174,7 +186,8 @@ theorem isFiniteMeasure_occupationMeasure (hX : ∀ n, AEMeasurable (X n) μ)
 /-! ### Integration -/
 
 /-- Integrating `f` against the occupation measure before `τ` sums, over the times `n`, the
-integral of `f (X n)` over the event `{n < τ}`. -/
+integral of `f (X n)` over the event `{n < τ}`, when every `X n` is almost everywhere measurable
+and `f` is almost everywhere measurable for the occupation measure. -/
 theorem lintegral_occupationMeasure (hX : ∀ n, AEMeasurable (X n) μ) {f : α → ℝ≥0∞}
     (hf : AEMeasurable f (μ.occupationMeasure X τ)) :
     ∫⁻ y, f y ∂μ.occupationMeasure X τ =
@@ -184,7 +197,8 @@ theorem lintegral_occupationMeasure (hX : ∀ n, AEMeasurable (X n) μ) {f : α 
     lintegral_map' (hf.mono_measure (map_restrict_le_occupationMeasure μ X τ n)) (hX n).restrict
 
 /-- Integrating `f` against the occupation measure before `τ` computes the expected sum of
-`f (X n)` over the times `n < τ`, when the events `{n < τ}` are measurable. -/
+`f (X n)` over the times `n < τ`, when every `X n` is almost everywhere measurable, `f` is almost
+everywhere measurable for the occupation measure and the events `{n < τ}` are measurable. -/
 theorem lintegral_occupationMeasure_eq_lintegral_tsum (hX : ∀ n, AEMeasurable (X n) μ)
     (hτ : ∀ n : ℕ, MeasurableSet {ω | (n : WithTop ℕ) < τ ω}) {f : α → ℝ≥0∞}
     (hf : AEMeasurable f (μ.occupationMeasure X τ)) :
@@ -199,7 +213,7 @@ theorem lintegral_occupationMeasure_eq_lintegral_tsum (hX : ∀ n, AEMeasurable 
 
 /-- **The occupation measure counts visits.** The mass that the occupation measure before `τ`
 gives to a measurable set `s` is the expected number of times `n < τ` at which `X n` lies in `s`,
-when the events `{n < τ}` are measurable. -/
+when every `X n` is almost everywhere measurable and the events `{n < τ}` are measurable. -/
 theorem occupationMeasure_apply_eq_lintegral_encard (hX : ∀ n, AEMeasurable (X n) μ)
     (hτ : ∀ n : ℕ, MeasurableSet {ω | (n : WithTop ℕ) < τ ω}) {s : Set α}
     (hs : MeasurableSet s) :
@@ -209,11 +223,14 @@ theorem occupationMeasure_apply_eq_lintegral_encard (hX : ∀ n, AEMeasurable (X
     (measurable_one.indicator hs).aemeasurable]
   refine lintegral_congr fun ω => ?_
   rw [← ENNReal.tsum_indicator_one]
-  exact tsum_congr fun n => by
-    by_cases h1 : X n ω ∈ s <;> by_cases h2 : (n : WithTop ℕ) < τ ω <;> simp [h1, h2]
+  classical
+  refine tsum_congr fun n => ?_
+  simp only [Set.indicator_apply, Set.mem_ofPred_eq, Pi.one_apply, ite_and]
+  split_ifs <;> rfl
 
-/-- **Under a point mass the occupation measure counts the visits of one path**: its mass on a
-measurable set `s` is the number of times `n < τ ω` at which `X n ω` lies in `s`. -/
+/-- **Under a point mass the occupation measure counts the visits of one path**: on a space with
+measurable singletons, its mass on a measurable set `s` is the number of times `n < τ ω` at which
+`X n ω` lies in `s`. -/
 theorem occupationMeasure_dirac_apply [MeasurableSingletonClass Ω] (X : ℕ → Ω → α)
     (τ : Ω → WithTop ℕ) (ω : Ω) {s : Set α} (hs : MeasurableSet s) :
     (dirac ω).occupationMeasure X τ s =
@@ -221,12 +238,10 @@ theorem occupationMeasure_dirac_apply [MeasurableSingletonClass Ω] (X : ℕ →
   rw [occupationMeasure_apply (fun n => aemeasurable_dirac) hs, ← ENNReal.tsum_indicator_one]
   refine tsum_congr fun n => ?_
   rw [dirac_apply]
+  classical
   by_cases h : X n ω ∈ s ∧ (n : WithTop ℕ) < τ ω
-  · rw [Set.indicator_of_mem (show ω ∈ {ω | X n ω ∈ s ∧ (n : WithTop ℕ) < τ ω} from h),
-      Set.indicator_of_mem (show n ∈ {n : ℕ | X n ω ∈ s ∧ (n : WithTop ℕ) < τ ω} from h)]
-    rfl
-  · rw [Set.indicator_of_notMem (show ω ∉ {ω | X n ω ∈ s ∧ (n : WithTop ℕ) < τ ω} from h),
-      Set.indicator_of_notMem (show n ∉ {n : ℕ | X n ω ∈ s ∧ (n : WithTop ℕ) < τ ω} from h)]
+  · simp only [Set.indicator_apply, Set.mem_ofPred_eq, Pi.one_apply, h, and_self, ↓reduceIte]
+  · simp only [Set.indicator_apply, Set.mem_ofPred_eq, h, ↓reduceIte]
 
 /-! ### Dependence on the measure and on the time -/
 
@@ -236,14 +251,16 @@ theorem occupationMeasure_zero_measure (X : ℕ → Ω → α) (τ : Ω → With
     (0 : Measure Ω).occupationMeasure X τ = 0 := by
   simp [occupationMeasure_def]
 
-/-- The occupation measure is homogeneous in the underlying measure. -/
+/-- The occupation measure is homogeneous in the underlying measure, when every `X n` is almost
+everywhere measurable. -/
 theorem occupationMeasure_smul_measure (hX : ∀ n, AEMeasurable (X n) μ) (c : ℝ≥0∞) :
     (c • μ).occupationMeasure X τ = c • μ.occupationMeasure X τ := by
   ext s hs
   simp only [occupationMeasure_def, restrict_smul, Measure.map_smul c (hX _).restrict,
     Measure.sum_apply _ hs, smul_apply, smul_eq_mul, ENNReal.tsum_mul_left]
 
-/-- The occupation measure is additive in the underlying measure. -/
+/-- The occupation measure is additive in the underlying measure, when every `X n` is almost
+everywhere measurable for both measures. -/
 theorem occupationMeasure_add_measure (hμ : ∀ n, AEMeasurable (X n) μ)
     (hν : ∀ n, AEMeasurable (X n) ν) :
     (μ + ν).occupationMeasure X τ = μ.occupationMeasure X τ + ν.occupationMeasure X τ := by
@@ -273,14 +290,16 @@ theorem occupationMeasure_const_natCast (μ : Measure Ω) (X : ℕ → Ω → α
     tsum_eq_sum (s := Finset.range N) fun n hn => by simp [Finset.mem_range.not.1 hn]]
   exact Finset.sum_congr rfl fun n hn => by simp [Finset.mem_range.1 hn]
 
-/-- The occupation measure is monotone in the random time. -/
+/-- The occupation measure is monotone in the random time, when every `X n` is almost everywhere
+measurable. -/
 theorem occupationMeasure_mono (hX : ∀ n, AEMeasurable (X n) μ) (h : τ ≤ σ) :
     μ.occupationMeasure X τ ≤ μ.occupationMeasure X σ := by
   refine Measure.le_iff.2 fun s hs => ?_
   rw [occupationMeasure_apply hX hs, occupationMeasure_apply hX hs]
   exact tsum_le_tsum fun n => measure_mono fun ω hω => ⟨hω.1, hω.2.trans_le (h ω)⟩
 
-/-- The occupation measure is monotone in the underlying measure. -/
+/-- The occupation measure is monotone in the underlying measure, when every `X n` is almost
+everywhere measurable for the larger measure. -/
 theorem occupationMeasure_mono_measure (hX : ∀ n, AEMeasurable (X n) ν) (h : μ ≤ ν) :
     μ.occupationMeasure X τ ≤ ν.occupationMeasure X τ := by
   refine Measure.le_iff.2 fun s hs => ?_
@@ -302,7 +321,8 @@ theorem occupationMeasure_congr_ae (hX : ∀ n, X n =ᵐ[μ] Y n) (hτ : τ =ᵐ
 /-! ### Compatibility with maps -/
 
 /-- The image of the occupation measure under a measurable map `g` of the state space is the
-occupation measure of the image process `g ∘ X n`. -/
+occupation measure of the image process `g ∘ X n`, when every `X n` is almost everywhere
+measurable. -/
 theorem map_occupationMeasure {β : Type*} [MeasurableSpace β]
     (hX : ∀ n, AEMeasurable (X n) μ) {g : α → β} (hg : Measurable g) :
     (μ.occupationMeasure X τ).map g = μ.occupationMeasure (fun n => g ∘ X n) τ := by
@@ -312,7 +332,8 @@ theorem map_occupationMeasure {β : Type*} [MeasurableSpace β]
   rfl
 
 /-- The occupation measure under an image measure `μ.map φ` is the occupation measure under `μ`
-of the process and of the random time composed with `φ`, when the events `{n < τ}` are
+of the process and of the random time composed with `φ`, when `φ` is almost everywhere measurable,
+every `X n` is almost everywhere measurable under `μ.map φ` and the events `{n < τ}` are
 measurable. -/
 theorem occupationMeasure_map {Ω' : Type*} {mΩ' : MeasurableSpace Ω'} {μ : Measure Ω'}
     {φ : Ω' → Ω} (hφ : AEMeasurable φ μ) (hX : ∀ n, AEMeasurable (X n) (μ.map φ))

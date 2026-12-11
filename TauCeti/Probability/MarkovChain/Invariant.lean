@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.MarkovChain.Recurrence
 public import TauCeti.Probability.Process.Occupation.Measure
+import TauCeti.MeasureTheory.Measure.AEMeasurable
 import TauCeti.MeasureTheory.Measure.GiryMonad
 import TauCeti.Probability.Kernel.Invariance
 
@@ -265,11 +266,9 @@ theorem cycleOccupation_singleton_eq_zero_of_not_reaches {κ : Kernel α α} [Is
   have hle : ((markovChainLaw (Measure.dirac x) κ).restrict
       {w | (n : WithTop ℕ) < hittingAfter (fun k w => w k) {x} 1 w}).map (fun w => w n) {y} ≤
       (κ ^ n) x {y} := by
-    have hres : (markovChainLaw (Measure.dirac x) κ).restrict
-        {w | (n : WithTop ℕ) < hittingAfter (fun k w => w k) {x} 1 w} ≤
-        markovChainLaw (Measure.dirac x) κ := Measure.restrict_le_self
     simpa only [Measure.markovChainLaw_map_eval, Measure.dirac_bind (κ ^ n).measurable] using
-      Measure.map_mono hres (measurable_pi_apply n) ({y} : Set α)
+      Measure.map_restrict_le_map (μ := markovChainLaw (Measure.dirac x) κ)
+        (measurable_pi_apply (X := fun _ : ℕ => α) n).aemeasurable _ ({y} : Set α)
   exact nonpos_iff_eq_zero.mp (hle.trans (not_lt.mp fun hn => hxy ((reaches_def x y).mpr ⟨n, hn⟩)))
 
 private theorem cycleStep_zero (κ : Kernel α α) [IsMarkovKernel κ] (x : α) :
@@ -796,33 +795,20 @@ theorem cycleOccupation_deterministic {f : α → α} (hf : Measurable f) (x : �
         ∑ k ∈ Finset.range (Function.minimalPeriod f x), Measure.dirac (f^[k] x)
       else
         Measure.sum fun k : ℕ => Measure.dirac (f^[k] x) := by
-  rw [cycleOccupation_eq_occupationMeasure, Measure.occupationMeasure_def,
-    markovChainLaw_dirac_deterministic]
-  have hterm (k : ℕ) :
-      ((Measure.dirac fun n => f^[n] x).restrict
-          {w | (k : WithTop ℕ) < hittingAfter (fun j w => w j) {x} 1 w}).map (fun w => w k) =
-        if (k : WithTop ℕ) <
-            (if x ∈ Function.periodicPts f then
-              (Function.minimalPeriod f x : WithTop ℕ)
-            else ⊤)
-          then Measure.dirac (f^[k] x) else 0 := by
-    rw [restrict_dirac, apply_ite (Measure.map fun w : ℕ → α => w k)]
-    simp only [Set.mem_ofPred_eq, hittingAfter_one_iterate, Measure.map_dirac, Measure.map_zero]
-  simp_rw [hterm]
+  classical
+  -- Along the orbit the return time is the constant `minimalPeriod f x` or `⊤`.
+  have hτ : hittingAfter (fun j (w : ℕ → α) => w j) {x} 1 =ᵐ[Measure.dirac fun n => f^[n] x]
+      fun _ => if x ∈ Function.periodicPts f then (Function.minimalPeriod f x : WithTop ℕ) else ⊤ :=
+    (ae_eq_dirac _).trans (by rw [hittingAfter_one_iterate]; exact Filter.EventuallyEq.rfl)
+  rw [cycleOccupation_eq_occupationMeasure, markovChainLaw_dirac_deterministic,
+    Measure.occupationMeasure_congr_ae (fun _ => .rfl) hτ]
   by_cases hx : x ∈ Function.periodicPts f
   · simp only [hx, ↓reduceIte]
-    ext s hs
-    rw [Measure.sum_apply _ hs, sum_apply,
-      tsum_eq_sum (s := Finset.range (Function.minimalPeriod f x))]
-    · refine Finset.sum_congr rfl fun k hk => ?_
-      have hklt : (k : WithTop ℕ) < (Function.minimalPeriod f x : WithTop ℕ) :=
-        WithTop.coe_lt_coe.mpr (Finset.mem_range.mp hk)
-      simp [hklt]
-    · intro k hk
-      have hklt : ¬ (k : WithTop ℕ) < (Function.minimalPeriod f x : WithTop ℕ) := by
-        simpa [WithTop.coe_lt_coe] using hk
-      simp [hklt]
-  · simp [hx]
+    refine (Measure.occupationMeasure_const_natCast _ _ _).trans ?_
+    simp [Measure.map_dirac]
+  · simp only [hx, ↓reduceIte]
+    refine (Measure.occupationMeasure_top _ _).trans ?_
+    simp [Measure.map_dirac]
 
 /-- Under `const α (Measure.dirac a)`, `x` is positive recurrent if and only if `x = a`. -/
 @[simp]
