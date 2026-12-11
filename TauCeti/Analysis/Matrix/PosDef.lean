@@ -15,6 +15,7 @@ import Mathlib.Analysis.Matrix.PosDef
 import Mathlib.Analysis.Matrix.Spectrum
 import Mathlib.Algebra.Order.Star.Real
 import TauCeti.Analysis.Matrix.DotProduct
+import TauCeti.LinearAlgebra.Matrix.Diagonal
 import TauCeti.Topology.Instances.Matrix
 
 /-!
@@ -71,6 +72,9 @@ bound. These inverse-segment arguments are adapted from the
 * `TauCeti.exists_uniform_inv_segment_apply_bound` — a common entry bound on compact fields;
 * `Matrix.PosDef.of_le` — a matrix above a positive-definite matrix in Loewner order is positive
   definite.
+* `Matrix.posDef_diagonal_inv_mul_iff_forall_mem_spectrum_pos` — for a positive vector `κ` and a
+  real matrix `A` with `diag(κ)⁻¹ A` symmetric, `diag(κ)⁻¹ A` is positive definite exactly when
+  the real spectrum of `A` is positive.
 -/
 
 public section
@@ -361,3 +365,52 @@ theorem exists_uniform_inv_segment_apply_bound (H : X → Matrix ι ι ℝ) {s :
 end CompactPositiveFields
 
 end TauCeti
+
+/-- **Positive definiteness after a positive diagonal scaling.** Let `κ` be a positive vector and
+`A` a real square matrix such that `diag(κ)⁻¹ A` is symmetric. Then `diag(κ)⁻¹ A` is positive
+definite if and only if every point of the real spectrum of `A` is positive. Indeed
+`A = diag(√κ) S diag(√κ)⁻¹` for the symmetric matrix `S = diag(√κ) (diag(κ)⁻¹ A) diag(√κ)`,
+which is congruent to `diag(κ)⁻¹ A` and has the spectrum of `A`. -/
+theorem Matrix.posDef_diagonal_inv_mul_iff_forall_mem_spectrum_pos {n : Type*} [Fintype n]
+    [DecidableEq n] {A : Matrix n n ℝ} {κ : n → ℝ} (hκ : ∀ i, 0 < κ i)
+    (hA : ((Matrix.diagonal κ)⁻¹ * A).IsHermitian) :
+    ((Matrix.diagonal κ)⁻¹ * A).PosDef ↔ ∀ r ∈ spectrum ℝ A, 0 < r := by
+  have hs : ∀ i, √(κ i) ≠ 0 := fun i ↦ (Real.sqrt_pos.2 (hκ i)).ne'
+  set D := Matrix.diagonal fun i ↦ √(κ i)
+  set E := Matrix.diagonal fun i ↦ (√(κ i))⁻¹
+  have hDE : D * E = 1 := by
+    rw [Matrix.diagonal_mul_diagonal, ← Matrix.diagonal_one]
+    exact congrArg Matrix.diagonal (funext fun i ↦ mul_inv_cancel₀ (hs i))
+  have hED : E * D = 1 := by
+    rw [Matrix.diagonal_mul_diagonal, ← Matrix.diagonal_one]
+    exact congrArg Matrix.diagonal (funext fun i ↦ inv_mul_cancel₀ (hs i))
+  have hinv : (Matrix.diagonal κ)⁻¹ = E * E := by
+    rw [Matrix.inv_diagonal_of_ne_zero fun i ↦ (hκ i).ne', Matrix.diagonal_mul_diagonal]
+    exact congrArg Matrix.diagonal (funext fun i ↦ by
+      rw [Pi.inv_apply, ← mul_inv, Real.mul_self_sqrt (hκ i).le])
+  have hDt : Dᴴ = D := by
+    rw [Matrix.diagonal_conjTranspose, star_trivial]
+  have hEt : Eᴴ = E := by
+    rw [Matrix.diagonal_conjTranspose, star_trivial]
+  have hDE' : ∀ X, D * (E * X) = X := fun X ↦ by rw [← mul_assoc, hDE, one_mul]
+  set Q := (Matrix.diagonal κ)⁻¹ * A with hQ
+  have hA' : A = D * (D * Q * D) * E := by
+    rw [hQ, hinv]
+    simp only [mul_assoc, hDE, hDE', mul_one]
+  let u : (Matrix n n ℝ)ˣ := ⟨D, E, hDE, hED⟩
+  have hspec : spectrum ℝ A = spectrum ℝ (D * Q * D) := by
+    rw [hA']
+    exact spectrum.units_conjugate (u := u)
+  have hS : (D * Q * D).IsHermitian := by
+    simpa only [hDt] using Matrix.isHermitian_conjTranspose_mul_mul D hA
+  have hQS : Q.PosDef ↔ (D * Q * D).PosDef := by
+    constructor
+    · intro hP
+      simpa only [hDt] using hP.conjTranspose_mul_mul_same (B := D)
+        ((Matrix.mulVec_injective_iff_isUnit).2 u.isUnit)
+    · intro hP
+      have h := hP.conjTranspose_mul_mul_same (B := E)
+        ((Matrix.mulVec_injective_iff_isUnit).2 u⁻¹.isUnit)
+      rwa [hEt, ← mul_assoc, ← mul_assoc, hED, one_mul, mul_assoc, hDE, mul_one] at h
+  rw [hQS, hS.posDef_iff_eigenvalues_pos, hspec, hS.spectrum_real_eq_range_eigenvalues,
+    Set.forall_mem_range]
