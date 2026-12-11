@@ -218,15 +218,11 @@ example (p : OnePoint ℂ) :
     simp
 
 /-- **On `ℙ¹`, evaluation at `P` is the identity in the constant trivialization.** The map
-`H⁰(𝒪(-P + P)) → ℂ` of the point-twist sequence sends the constant section `c` to `c`. -/
+`H⁰(𝒪(-P + P)) → ℂ` of the point-twist sequence sends the constant section `c`
+(`pointTwistConstSection`) to `c`. -/
 example (p : OnePoint ℂ) (c : ℂ) :
-    pointTwistGlobalCoefficient (-WeilDivisor.ofPoint p) p
-      ((divisorSheafSectionsEquiv _ ⊤).symm ⟨(fun _ : OnePoint ℂ ↦ c) ∘ Subtype.val,
-        comp_val_mem_divisorSections fun _ _ ↦
-          (isDivisorSectionAt_iff_of_eq_zero (by simp)).2 contMDiffAt_const⟩) = c := by
-  have h₁ : (WeilDivisor.ofPoint p) p = 1 := WeilDivisor.coeff_ofPoint_self p
-  rw [pointTwistGlobalCoefficient_eq_apply (by simp [h₁]), LinearEquiv.apply_symm_apply]
-  rfl
+    pointTwistGlobalCoefficient (-WeilDivisor.ofPoint p) p (pointTwistConstSection p c) = c :=
+  pointTwistGlobalCoefficient_pointTwistConstSection p c
 
 /-- **`𝒪(-2)` on `ℙ¹` has `(h⁰, h¹) = (0, 1)` and `χ = -1 = -2 + 1`, and `𝒪(-1)` has `(0, 0)`.**
 Here `𝒪(-2) = 𝒪(-2P)` and `𝒪(-1) = 𝒪(-P)` for a point `P`. -/
