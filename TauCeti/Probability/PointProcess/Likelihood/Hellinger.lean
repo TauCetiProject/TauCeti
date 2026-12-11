@@ -13,11 +13,13 @@ public import TauCeti.Probability.PointProcess.Finite.Poisson.Density
 
 For intensity functions `ρ₀, ρ₁ : S → ℝ≥0` against a reference measure `μ`, the Poisson laws on
 a window `W` with intensities `ρ₀ · μ` and `ρ₁ · μ` have the Hellinger affinity
-`exp (-½ ∫_W (√ρ₁ - √ρ₀)² dμ)`, provided `μ(W) < ∞`, `μ` has no atoms in `W`, and `ρ₀` has finite
-integral over `W`. The affinity is therefore `1` exactly when `ρ₀ = ρ₁` almost everywhere on `W`,
-and it decays with the `L²(μ|W)` distance of the square roots of the intensities. It is the
-quantity behind the large-deviation bounds for Poisson likelihoods, and on pieces of finite mass
-it drives the equivalence-or-singularity dichotomy for Poisson laws of infinite mass.
+`exp (-½ ∫_W (√ρ₁ - √ρ₀)² dμ)`, provided `μ(W) < ∞`, `μ` has no atoms in `W`, and both `ρ₀` and
+`ρ₁` have finite integral over `W`. The identity `∫ √(f₀ f₁) dπ = exp (-½ ∫_W (√ρ₁ - √ρ₀)² dμ)`
+in `ℝ≥0∞` for the Poisson densities `fᵢ` needs only `ρ₀` to have finite integral over `W`. The
+affinity is therefore `1` exactly when `ρ₀ = ρ₁` almost everywhere on `W`, and it decays with the
+`L²(μ|W)` distance of the square roots of the intensities. It is the quantity behind the
+large-deviation bounds for Poisson likelihoods, and on pieces of finite mass it drives the
+equivalence-or-singularity dichotomy for Poisson laws of infinite mass.
 
 The identity behind the computation is pointwise: with `g = √(ρ₀ ρ₁)`, the geometric mean
 `√(f₀ f₁)` of the Poisson densities `fᵢ = poissonConfigDensity μ W ρᵢ` is the constant
@@ -53,6 +55,21 @@ variable {S : Type*} [MeasurableSpace S]
 
 variable {μ : Measure S} {W : Set S} {ρ₀ ρ₁ : S → ℝ≥0}
 
+/-- Integrating the pointwise identity `(√ρ₁ - √ρ₀)² + 2 √(ρ₀ ρ₁) = ρ₀ + ρ₁` over `W`. -/
+private theorem lintegral_sq_sub_sqrt_add_two_mul (hρ₀ : Measurable ρ₀) (hρ₁ : Measurable ρ₁) :
+    ∫⁻ u in W, ENNReal.ofReal ((√(ρ₁ u : ℝ) - √(ρ₀ u : ℝ)) ^ 2) ∂μ +
+        2 * ∫⁻ u in W, (NNReal.sqrt (ρ₀ u * ρ₁ u) : ℝ≥0∞) ∂μ =
+      (∫⁻ u in W, ρ₀ u ∂μ) + ∫⁻ u in W, ρ₁ u ∂μ := by
+  rw [← lintegral_const_mul _ (by fun_prop), ← lintegral_add_right _ (by fun_prop),
+    ← lintegral_add_left (by fun_prop)]
+  refine lintegral_congr fun u ↦ ?_
+  rw [ENNReal.ofReal_eq_coe_nnreal (sq_nonneg _)]
+  norm_cast
+  ext
+  push_cast
+  rw [Real.sqrt_mul (ρ₀ u).coe_nonneg]
+  nlinarith [Real.sq_sqrt (ρ₀ u).coe_nonneg, Real.sq_sqrt (ρ₁ u).coe_nonneg]
+
 /-- The geometric mean of two Poisson densities is `exp (-½ ∫_W (√ρ₁ - √ρ₀)² dμ)` times the
 Poisson density of the geometric mean `√(ρ₀ ρ₁)` of the intensities. -/
 private theorem poissonConfigDensity_mul_eq_sq (hρ₀ : Measurable ρ₀) (hρ₁ : Measurable ρ₁)
@@ -63,19 +80,6 @@ private theorem poissonConfigDensity_mul_eq_sq (hρ₀ : Measurable ρ₀) (hρ�
         poissonConfigDensity μ W (fun u ↦ NNReal.sqrt (ρ₀ u * ρ₁ u)) x) ^ 2 := by
   set D := ∫⁻ u in W, ENNReal.ofReal ((√(ρ₁ u : ℝ) - √(ρ₀ u : ℝ)) ^ 2) ∂μ
   set c := ∫⁻ u in W, (NNReal.sqrt (ρ₀ u * ρ₁ u) : ℝ≥0∞) ∂μ
-  -- Integrating the pointwise identity `(√ρ₁ - √ρ₀)² + 2 √(ρ₀ ρ₁) = ρ₀ + ρ₁` over `W`.
-  have hint : D + c * 2 = (∫⁻ u in W, ρ₀ u ∂μ) + ∫⁻ u in W, ρ₁ u ∂μ := by
-    rw [← lintegral_add_left (by fun_prop), mul_comm, ← lintegral_const_mul _ (by fun_prop),
-      ← lintegral_add_right _ (by fun_prop)]
-    refine lintegral_congr fun u ↦ ?_
-    have h : (√(ρ₁ u : ℝ) - √(ρ₀ u : ℝ)) ^ 2 + 2 * (NNReal.sqrt (ρ₀ u * ρ₁ u) : ℝ) =
-        ρ₀ u + ρ₁ u := by
-      rw [Real.coe_sqrt, NNReal.coe_mul, Real.sqrt_mul (ρ₀ u).coe_nonneg]
-      nlinarith [Real.sq_sqrt (ρ₀ u).coe_nonneg, Real.sq_sqrt (ρ₁ u).coe_nonneg]
-    rw [← ENNReal.ofReal_coe_nnreal (p := NNReal.sqrt _), ← ENNReal.ofReal_ofNat 2,
-      ← ENNReal.ofReal_mul zero_le_two, ← ENNReal.ofReal_add (sq_nonneg _) (by positivity), h,
-      ENNReal.ofReal_add (ρ₀ u).coe_nonneg (ρ₁ u).coe_nonneg, ENNReal.ofReal_coe_nnreal,
-      ENNReal.ofReal_coe_nnreal]
   -- The normalising constants: `e^{-D/2}² e^{-c}² = e^{-∫ρ₀} e^{-∫ρ₁}`.
   have hexp : ENNReal.expNeg ((1 / 2 : ℝ≥0∞) * D) ^ 2 * ENNReal.expNeg c ^ 2 =
       ENNReal.expNeg (∫⁻ u in W, ρ₀ u ∂μ) * ENNReal.expNeg (∫⁻ u in W, ρ₁ u ∂μ) := by
@@ -83,7 +87,8 @@ private theorem poissonConfigDensity_mul_eq_sq (hρ₀ : Measurable ρ₀) (hρ�
       rw [Nat.cast_ofNat, mul_comm, ← mul_assoc, one_div,
         ENNReal.mul_inv_cancel two_ne_zero ENNReal.ofNat_ne_top, one_mul]
     rw [← ENNReal.expNeg_mul_natCast, ← ENNReal.expNeg_mul_natCast, hD, Nat.cast_ofNat,
-      ← ENNReal.expNeg_add, hint, ENNReal.expNeg_add]
+      ← ENNReal.expNeg_add, mul_comm c, lintegral_sq_sub_sqrt_add_two_mul hρ₀ hρ₁,
+      ENNReal.expNeg_add]
   -- The products over the points: `(∏ √(ρ₀ ρ₁))² = ∏ ρ₀ ∏ ρ₁`.
   have hprod : (∏ u ∈ x, (NNReal.sqrt (ρ₀ u * ρ₁ u) : ℝ≥0∞)) ^ 2 =
       (∏ u ∈ x, (ρ₀ u : ℝ≥0∞)) * ∏ u ∈ x, (ρ₁ u : ℝ≥0∞) := by
@@ -129,13 +134,12 @@ theorem lintegral_sqrt_poissonConfigDensity_mul [MeasurableEq S]
       rw [← lintegral_const_mul _ (by fun_prop), ← lintegral_add_left (by fun_prop)]
       refine lintegral_mono fun u ↦ ?_
       -- Pointwise, `√(ρ₀ ρ₁) ≤ 2 ρ₀ + (√ρ₁ - √ρ₀)²`.
-      have h : (g u : ℝ) ≤ 2 * ρ₀ u + (√(ρ₁ u : ℝ) - √(ρ₀ u : ℝ)) ^ 2 := by
-        rw [Real.coe_sqrt, NNReal.coe_mul, Real.sqrt_mul (ρ₀ u).coe_nonneg]
-        nlinarith [Real.sq_sqrt (ρ₀ u).coe_nonneg, sq_nonneg (2 * √(ρ₀ u : ℝ) - √(ρ₁ u : ℝ))]
-      rw [← ENNReal.ofReal_coe_nnreal (p := g u), ← ENNReal.ofReal_coe_nnreal (p := ρ₀ u),
-        ← ENNReal.ofReal_ofNat 2, ← ENNReal.ofReal_mul zero_le_two,
-        ← ENNReal.ofReal_add (by positivity) (sq_nonneg _)]
-      exact ENNReal.ofReal_le_ofReal h
+      rw [ENNReal.ofReal_eq_coe_nnreal (sq_nonneg _)]
+      norm_cast
+      rw [ENNReal.coe_le_coe, ← NNReal.coe_le_coe]
+      push_cast [g]
+      rw [Real.sqrt_mul (ρ₀ u).coe_nonneg]
+      nlinarith [Real.sq_sqrt (ρ₀ u).coe_nonneg, sq_nonneg (2 * √(ρ₀ u : ℝ) - √(ρ₁ u : ℝ))]
     rw [withDensity_apply _ hWm]
     exact ne_top_of_le_ne_top (ENNReal.add_ne_top.2
       ⟨ENNReal.mul_ne_top ENNReal.ofNat_ne_top hρ₀W, hD⟩) hle
@@ -163,34 +167,23 @@ theorem hellingerAffinity_poissonConfigLaw [MeasurableEq S]
     (poissonConfigLaw_withDensity_eq μ hWm hW hρ₁) (by fun_prop) (by fun_prop),
     integral_eq_lintegral_of_nonneg_ae (ae_of_all _ fun _ ↦ Real.sqrt_nonneg _) (by fun_prop)]
   -- Both densities are finite, so `√(f₀ f₁)` agrees with its `ℝ≥0∞`-valued counterpart.
-  have hfin (ρ : S → ℝ≥0) (x : Finset S) : poissonConfigDensity μ W ρ x ≠ ∞ := by
-    rw [poissonConfigDensity_def]
-    exact ENNReal.mul_ne_top (by finiteness) (ENNReal.prod_ne_top fun _ _ ↦ ENNReal.coe_ne_top)
   have hcongr (x : Finset S) :
       ENNReal.ofReal √((poissonConfigDensity μ W ρ₀ x).toReal *
           (poissonConfigDensity μ W ρ₁ x).toReal) =
         (poissonConfigDensity μ W ρ₀ x * poissonConfigDensity μ W ρ₁ x) ^ (1 / 2 : ℝ) := by
     rw [← ENNReal.toReal_mul, Real.sqrt_eq_rpow, ENNReal.toReal_rpow,
-      ENNReal.ofReal_toReal (by finiteness [hfin ρ₀ x, hfin ρ₁ x])]
+      ENNReal.ofReal_toReal (by finiteness [poissonConfigDensity_ne_top μ W ρ₀ x,
+        poissonConfigDensity_ne_top μ W ρ₁ x])]
   simp_rw [hcongr]
   -- The real integral of `(√ρ₁ - √ρ₀)²` is the real part of its lower integral, which is finite.
   rw [lintegral_sqrt_poissonConfigDensity_mul hWm hW hρ₀ hρ₁ hρ₀W,
     integral_eq_lintegral_of_nonneg_ae (ae_of_all _ fun _ ↦ sq_nonneg _) (by fun_prop)]
   set D := ∫⁻ u in W, ENNReal.ofReal ((√(ρ₁ u : ℝ) - √(ρ₀ u : ℝ)) ^ 2) ∂μ
-  have hD : D ≠ ∞ := by
-    refine ne_top_of_le_ne_top (b := ∫⁻ u in W, ((ρ₀ u : ℝ≥0∞) + ρ₁ u) ∂μ) ?_
-      (lintegral_mono fun u ↦ ?_)
-    · rw [lintegral_add_left (by fun_prop)]
-      exact ENNReal.add_ne_top.2 ⟨hρ₀W, hρ₁W⟩
-    · rw [← ENNReal.coe_add, ← ENNReal.ofReal_coe_nnreal]
-      refine ENNReal.ofReal_le_ofReal ?_
-      push_cast
-      nlinarith [Real.sq_sqrt (ρ₀ u).coe_nonneg, Real.sq_sqrt (ρ₁ u).coe_nonneg,
-        mul_nonneg (Real.sqrt_nonneg (ρ₀ u)) (Real.sqrt_nonneg (ρ₁ u))]
-  obtain ⟨d, hd⟩ : ∃ d : ℝ≥0, (d : ℝ≥0∞) = D := ⟨D.toNNReal, ENNReal.coe_toNNReal hD⟩
-  rw [← hd, ← ENNReal.coe_ofNat, ← ENNReal.coe_one, ← ENNReal.coe_div two_ne_zero,
-    ← ENNReal.coe_mul, ENNReal.expNeg_coe, ENNReal.coe_toReal, ENNReal.coe_toReal,
-    Real.coe_toNNReal _ (Real.exp_nonneg _), NNReal.coe_mul, NNReal.coe_div, NNReal.coe_one,
-    NNReal.coe_ofNat, neg_mul]
+  -- `D ≤ ∫_W ρ₀ dμ + ∫_W ρ₁ dμ < ∞` by the integrated identity.
+  have hD : D ≠ ∞ := ne_top_of_le_ne_top (ENNReal.add_ne_top.2 ⟨hρ₀W, hρ₁W⟩)
+    (le_self_add.trans_eq (lintegral_sq_sub_sqrt_add_two_mul hρ₀ hρ₁))
+  lift D to ℝ≥0 using hD with d
+  rw [show (1 / 2 : ℝ≥0∞) * d = ((2⁻¹ * d : ℝ≥0) : ℝ≥0∞) by simp, ENNReal.expNeg_coe]
+  simp [Real.exp_nonneg]
 
 end TauCeti

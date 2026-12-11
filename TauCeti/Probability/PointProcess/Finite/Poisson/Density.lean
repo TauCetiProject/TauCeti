@@ -80,6 +80,12 @@ theorem poissonConfigDensity_insert [DecidableEq S] (μ : Measure S) (W : Set S)
   simp only [poissonConfigDensity_def, prod_insert hξ]
   ring
 
+/-- The Poisson density is finite at every configuration. -/
+theorem poissonConfigDensity_ne_top (μ : Measure S) (W : Set S) (ρ : S → ℝ≥0) (x : Finset S) :
+    poissonConfigDensity μ W ρ x ≠ ∞ := by
+  rw [poissonConfigDensity_def]
+  exact ENNReal.mul_ne_top (by finiteness) (ENNReal.prod_ne_top fun _ _ ↦ ENNReal.coe_ne_top)
+
 /-- The Poisson density of a measurable intensity function is measurable in the configuration,
 for a measurable diagonal. -/
 @[fun_prop] theorem measurable_poissonConfigDensity [MeasurableEq S] (μ : Measure S) (W : Set S)
