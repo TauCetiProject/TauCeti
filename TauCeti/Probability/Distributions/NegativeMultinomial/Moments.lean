@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Probability.Distributions.NegativeMultinomial.Basic
 public import TauCeti.Probability.Distributions.Multinomial.Basic
-public import TauCeti.Probability.Moments.Covariance
+public import TauCeti.Probability.Moments.Covariance.Basic
 import TauCeti.Probability.Distributions.NegativeMultinomial.FactorialMoments
 import Mathlib.Data.Nat.Factorial.Cast
 

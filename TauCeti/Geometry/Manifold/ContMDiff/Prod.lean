@@ -47,6 +47,8 @@ slice.
   `C^n` along a compact slice.
 * `TauCeti.contMDiffAt_uncurry_iterate`: the iterates of a family of self-maps which is jointly
   `C^n` along a slice `{p₀} × M` are jointly `C^n` along it.
+* `TauCeti.contMDiffAt_uncurry_of_eventually_const_off`: joint regularity along a slice extends
+  off a closed set where nearby members of the family are constant.
 * `TauCeti.eventually_mdifferentiableAt_slice`: a jointly `C¹` family along a compact slice
   has differentiable slices uniformly on that compact set for all nearby parameters.
 * `TauCeti.eventually_mdifferentiableAt_family`: a family `Φ : P → M → N` which is jointly `C^n`,
@@ -67,7 +69,7 @@ slice.
 
 public section
 
-open Set
+open Set Filter
 open scoped ContDiff Manifold Topology
 
 variable {𝕜 E₁ E₂ E' H' M : Type*} [NontriviallyNormedField 𝕜]
@@ -147,6 +149,22 @@ theorem ContMDiffAt.mdifferentiableAt_slice_left {F : E₁ → E₂ → M} {x : 
   (hF.comp x (contDiff_prodMk_left y).contMDiff.contMDiffAt).mdifferentiableAt hn
 
 namespace TauCeti
+
+/-- Joint regularity along a parameter slice extends off a closed set when the
+family is constant there for all nearby parameters. -/
+theorem contMDiffAt_uncurry_of_eventually_const_off
+    {E₀ H₀ P : Type*} [NormedAddCommGroup E₀] [NormedSpace 𝕜 E₀]
+    [TopologicalSpace H₀] {I₀ : ModelWithCorners 𝕜 E₀ H₀}
+    [TopologicalSpace P] [ChartedSpace H₀ P]
+    {F : P → M → E₂} {p₀ : P} {K : Set M} {c : E₂}
+    (hK : IsClosed K) (hconst : ∀ᶠ p in 𝓝 p₀, ∀ x ∉ K, F p x = c)
+    (hF : ∀ x ∈ K, ContMDiffAt (I₀.prod I') 𝓘(𝕜, E₂) n (Function.uncurry F) (p₀, x))
+    (x : M) : ContMDiffAt (I₀.prod I') 𝓘(𝕜, E₂) n (Function.uncurry F) (p₀, x) := by
+  by_cases hx : x ∈ K
+  · exact hF x hx
+  · refine (contMDiffAt_const (c := c)).congr_of_eventuallyEq ?_
+    rw [nhds_prod_eq]
+    exact (hconst.prod_mk (hK.isOpen_compl.mem_nhds hx)).mono fun p hp ↦ hp.1 _ hp.2
 
 section NestedProd
 

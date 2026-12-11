@@ -33,10 +33,11 @@ conjugation by an isomorphism transports Mathlib's `CategoryTheory.Iso.conj`.
 * `AbelianVariety.End A`: the endomorphism ring, with `AbelianVariety.End.instRing`, and
   `AbelianVariety.End.instUnique` recognizing it as the zero ring when `A` has one endomorphism;
 * `AbelianVariety.mulBy A n`: the endomorphism `[n]`, with `AbelianVariety.mulBy_eq_zpow`
-  identifying it with the `n`-th power map and `AbelianVariety.mulBy_comp` recording that every
-  homomorphism of abelian varieties commutes with it, and
+  identifying it with the `n`-th power map, `AbelianVariety.mulBy_comp` recording that every
+  homomorphism of abelian varieties commutes with it,
   `AbelianVariety.intCast_asHom_eq_mulBy_hom` identifying it with the integer `n` in the
-  endomorphism ring of `A` as a commutative group scheme;
+  endomorphism ring of `A` as a commutative group scheme, and
+  `AbelianVariety.comp_toOverHom_mulBy` sending each point `x` to `x ^ n`;
 * `AbelianVariety.End.congr`: an isomorphism of abelian varieties conjugates one endomorphism ring
   isomorphically onto the other.
 
@@ -295,11 +296,19 @@ lemma intCast_asHom_eq_mulBy_hom (A : AbelianVariety K) (n : ℤ) :
   apply CommGrp.hom_ext
   calc
     _ = (𝟙 A.toOver) ^ n := CommGrp.intCast_hom_hom_hom _ _
-    _ = (Hom.toOverHom (𝟙 A)) ^ n := by rw [Hom.toOverHom_id]
-    _ = Hom.toOverHom (mulBy A n) := by
-      simp only [mulBy_eq_zpow, toOverHom_eq_forget₂Grp_map, CommGrp.forget₂Grp_map_hom,
-        ← Hom.homMulEquiv_apply, map_zpow, Grp.Hom.hom_hom_zpow]
+    _ = Hom.toOverHom (mulBy A n) := by rw [mulBy_eq_zpow, toOverHom_zpow, Hom.toOverHom_id]
     _ = _ := by rw [toOverHom_eq_forget₂Grp_map, CommGrp.forget₂Grp_map_hom]
+
+open scoped CategoryTheory.MonObj in
+/-- The integer `n` in the commutative group endomorphism ring maps to multiplication by
+`n` in the category of group schemes over `Spec K`. -/
+lemma forget₂Grp_map_intCast (A : AbelianVariety K) (n : ℤ) :
+    (CommGrp.forget₂Grp (Over (Spec (.of K)))).map
+        (n : CategoryTheory.End (CommGrp.mk A.toOver)).asHom =
+      Grp.ofHom (Hom.toOverHom (mulBy A n)) := by
+  rw [intCast_asHom_eq_mulBy_hom]
+  apply Grp.hom_ext
+  rw [Grp.ofHom_hom_hom, toOverHom_eq_forget₂Grp_map]
 
 /-- The natural number `n` of the endomorphism ring of `A`, regarded as a commutative group object
 of schemes over `K`, is multiplication by `n`. -/
@@ -307,6 +316,14 @@ of schemes over `K`, is multiplication by `n`. -/
 lemma natCast_asHom_eq_mulBy_hom (A : AbelianVariety K) (n : ℕ) :
     (n : CategoryTheory.End (CommGrp.mk A.toOver)).asHom = (mulBy A n).hom := by
   rw [← Int.cast_natCast, intCast_asHom_eq_mulBy_hom]
+
+open scoped CategoryTheory.MonObj in
+/-- Composing a point `x` of `A`, with values in a scheme over `K`, with `[n]` gives the `n`-th
+power `x ^ n` for the group law on points. -/
+lemma comp_toOverHom_mulBy {T : Over (Spec (.of K))} (x : T ⟶ A.toOver) (n : ℤ) :
+    x ≫ Hom.toOverHom (mulBy A n) = x ^ n := by
+  rw [toOverHom_eq_forget₂Grp_map, CommGrp.forget₂Grp_map_hom, ← intCast_asHom_eq_mulBy_hom,
+    CommGrp.intCast_hom_hom_hom, GrpObj.comp_zpow, Category.comp_id]
 
 /-- Conjugating `[n]` by an isomorphism of abelian varieties gives `[n]`.
 
