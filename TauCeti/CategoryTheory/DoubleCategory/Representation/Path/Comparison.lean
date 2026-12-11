@@ -95,11 +95,6 @@ theorem singletonPseudofunctor_comp_repPseudofunctor :
     exact (Category.comp_id _).trans
       ((Category.id_comp _).trans (R.mulIso f g).inv_hom_id)
 
-private theorem rep_singleton_map₂ {a b : D.HorizontalBicategory} {p q : a ⟶ b}
-    (α : p ⟶ q) :
-    (R.repPseudofunctor.comp R.singletonPseudofunctor).map₂ α =
-      (R.repIso p.edge).inv ≫ α ≫ (R.repIso q.edge).hom := (rfl)
-
 private theorem rep_singleton_mapId_hom (a : D.HorizontalBicategory) :
     ((R.repPseudofunctor.comp R.singletonPseudofunctor).mapId a).hom =
       (R.unitIso a.obj).inv := by
@@ -143,7 +138,11 @@ private theorem repComparisonStrongTrans_naturality_naturality
     α ▷ 𝟙 b ≫ (R.repComparisonNaturality q).hom =
       (R.repComparisonNaturality p).hom ≫
         𝟙 a ◁ (R.repPseudofunctor.comp R.singletonPseudofunctor).map₂ α := by
-  rw [R.rep_singleton_map₂]
+  -- Singleton inclusion projects the reduced 2-cell's induced-hom wrapper.
+  change α ▷ 𝟙 b ≫ (R.repComparisonNaturality q).hom =
+    (R.repComparisonNaturality p).hom ≫
+      𝟙 a ◁ (R.repPseudofunctor.map₂ α).hom
+  rw [R.repPseudofunctor_map₂_hom]
   -- Normalize the composite's object wrappers before applying bicategorical naturality.
   change α ▷ 𝟙 b ≫ (R.repComparisonNaturality q).hom =
     (R.repComparisonNaturality p).hom ≫
