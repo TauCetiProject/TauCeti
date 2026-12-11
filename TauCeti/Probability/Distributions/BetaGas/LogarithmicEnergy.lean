@@ -19,7 +19,7 @@ import TauCeti.Data.EReal.Operations
 import TauCeti.Data.EReal.Quantale
 import TauCeti.MeasureTheory.Integral.ERealTruncation
 import TauCeti.MeasureTheory.Measure.LowerSemicontinuousLintegral
-import TauCeti.MeasureTheory.Measure.Prod
+import TauCeti.MeasureTheory.Measure.Prod.Diagonal
 import TauCeti.Topology.Compactness.Normed
 import TauCeti.Topology.Instances.EReal
 
@@ -500,18 +500,11 @@ theorem integrable_log_one_add_abs_of_le_logarithmicConfinement {V : ℝ → ℝ
   rw [Real.norm_eq_abs, abs_of_nonneg h0, Pi.sub_apply]
   linarith
 
-/-- Under a probability measure without atoms, collisions `x = y` are null for `μ ⊗ μ`. -/
-theorem ae_fst_ne_snd_of_nullSingletonClass (μ : ProbabilityMeasure ℝ)
-    [NullSingletonClass μ.toMeasure] : ∀ᵐ z ∂(μ.prod μ).toMeasure, z.1 ≠ z.2 := by
-  rw [ProbabilityMeasure.toMeasure_prod]
-  exact (measure_eq_zero_iff_ae_notMem.mp
-    (Measure.prod_graph_eq_zero (ν := μ.toMeasure) measurable_id)).mono fun _ hz h ↦ hz h.symm
-
 /-- Under a measure of finite weighted energy, collisions `x = y` are null for `μ ⊗ μ`. -/
 theorem ae_fst_ne_snd_of_logarithmicEnergy_ne_top {V : ℝ → ℝ} {μ : ProbabilityMeasure ℝ}
     (hμ : logarithmicEnergy V μ ≠ ⊤) : ∀ᵐ z ∂(μ.prod μ).toMeasure, z.1 ≠ z.2 :=
   have := nullSingletonClass_of_logarithmicEnergy_ne_top hμ
-  ae_fst_ne_snd_of_nullSingletonClass μ
+  Measure.ae_fst_ne_snd_of_nullSingletonClass
 
 /-- Conversely to `TauCeti.Probability.logarithmicEnergy_eq_integral_sub`, a measure of finite
 weighted energy whose potential is integrable has an integrable pair logarithm. -/
@@ -547,7 +540,7 @@ theorem logarithmicEnergy_ne_top_of_integrable {V : ℝ → ℝ} {μ : Probabili
     logarithmicEnergy V μ ≠ ⊤ := by
   rw [logarithmicEnergy_eq_integral_sub μ ha hV
     (by rw [ProbabilityMeasure.toMeasure_prod]; exact hlog)
-    (ae_fst_ne_snd_of_nullSingletonClass μ)]
+    Measure.ae_fst_ne_snd_of_nullSingletonClass]
   exact EReal.coe_ne_top _
 
 /-- The energy attains a finite global minimum for a continuous confining potential.
@@ -564,7 +557,7 @@ theorem exists_isMinOn_logarithmicEnergy {V : ℝ → ℝ} (hV : Continuous V)
   have hv : Integrable V ν := hV.continuousOn.integrableOn_compact isCompact_Icc
   have hval := logarithmicEnergy_eq_integral_sub μ₀
     (coe_two_mul_le_logarithmicEnergyKernel fun x ↦ hb (mem_range_self x)) hv
-    (integrable_log_abs_sub_restrict_Icc_prod 0 1 0 1) (ae_fst_ne_snd_of_nullSingletonClass μ₀)
+    (integrable_log_abs_sub_restrict_Icc_prod 0 1 0 1) Measure.ae_fst_ne_snd_of_nullSingletonClass
   have hfin : logarithmicEnergy V μ₀ < ⊤ := hval.symm ▸ EReal.coe_lt_top _
   let S := {μ | logarithmicEnergy V μ ≤ logarithmicEnergy V μ₀}
   have hS : IsCompact S := by

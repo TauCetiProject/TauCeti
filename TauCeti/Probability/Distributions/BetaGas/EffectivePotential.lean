@@ -12,7 +12,7 @@ import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.Probability.ConditionalProbability
 import TauCeti.Analysis.SpecialFunctions.Integrability.Log
 import TauCeti.MeasureTheory.Measure.LogarithmicPotential.Basic
-import TauCeti.MeasureTheory.Measure.Prod
+import TauCeti.MeasureTheory.Measure.Prod.Diagonal
 
 /-!
 # The effective potential of a logarithmic energy minimizer
@@ -130,14 +130,15 @@ private theorem le_of_isMinOn_mixture {a : ℝ}
   have hint := integrable_log_abs_sub_smul_add_smul_prod hμμ hνν hμν r s
   -- The energy of `μ`.
   have hEμ := logarithmicEnergy_eq_integral_sub μ ha hVμ
-    (by rwa [ProbabilityMeasure.toMeasure_prod]) (ae_fst_ne_snd_of_nullSingletonClass μ)
+    (by rwa [ProbabilityMeasure.toMeasure_prod]) Measure.ae_fst_ne_snd_of_nullSingletonClass
   rw [ProbabilityMeasure.toMeasure_prod] at hEμ
   -- The energy of the mixture `ρ`, from its potential term and its quadratic logarithmic term.
   have hVρ : ∫ x, V x ∂ρ.toMeasure = r * ∫ x, V x ∂μ.toMeasure + s * ∫ x, V x ∂ν.toMeasure := by
     rw [hρ, integral_add_measure hVμ.smul_measure_nnreal hVν.smul_measure_nnreal]
     simp only [integral_smul_nnreal_measure, NNReal.smul_def, smul_eq_mul]
   have hEρ := logarithmicEnergy_eq_integral_sub ρ ha hVm
-    (by rw [ProbabilityMeasure.toMeasure_prod]; exact hint) (ae_fst_ne_snd_of_nullSingletonClass ρ)
+    (by rw [ProbabilityMeasure.toMeasure_prod]; exact hint)
+    Measure.ae_fst_ne_snd_of_nullSingletonClass
   rw [ProbabilityMeasure.toMeasure_prod, hVρ, hρ,
     integral_log_abs_sub_smul_add_smul_prod hμμ hνν hμν r s] at hEρ
   -- Minimality compares the two energies.

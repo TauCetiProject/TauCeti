@@ -10,7 +10,7 @@ public import TauCeti.Probability.Distributions.Semicircle.LogPotential
 import TauCeti.Analysis.PositiveDefinite.Kernel.Logarithmic
 import TauCeti.Analysis.SpecialFunctions.Integrability.Log
 import TauCeti.MeasureTheory.Measure.LogarithmicPotential.Basic
-import TauCeti.MeasureTheory.Measure.Prod
+import TauCeti.MeasureTheory.Measure.Prod.Diagonal
 import TauCeti.Probability.Distributions.Semicircle.Moments
 
 /-!
@@ -81,12 +81,10 @@ theorem logarithmicEnergy_semicircleReal_zero_one :
       ((3 / 4 : ℝ) : EReal) := by
   obtain ⟨a, ha⟩ := exists_le_logarithmicEnergyKernel_sq_div_two
   have := nullSingletonClass_semicircleReal 0 (v := 1) one_pos
-  have hne : ∀ᵐ z ∂(semicircleReal 0 1).prod (semicircleReal 0 1), z.1 ≠ z.2 :=
-    (measure_eq_zero_iff_ae_notMem.mp (Measure.prod_graph_eq_zero measurable_id)).mono
-      fun _ hz h ↦ hz h.symm
   have hval := logarithmicEnergy_eq_integral_sub (semicircleReal 0 1).toProbabilityMeasure ha
     ((integrable_pow_semicircleReal 0 1 2).div_const 2)
-    (integrable_log_abs_sub_prod_semicircleReal 0 1) hne
+    (integrable_log_abs_sub_prod_semicircleReal 0 1)
+    (Measure.ae_fst_ne_snd_of_nullSingletonClass (ν := semicircleReal 0 1))
   rw [hval]
   simp only [ProbabilityMeasure.toMeasure_prod, Measure.coe_toProbabilityMeasure, integral_div,
     integral_sq_semicircleReal_zero, NNReal.coe_one,

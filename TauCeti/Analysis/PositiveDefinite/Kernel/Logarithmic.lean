@@ -10,7 +10,7 @@ public import Mathlib.Probability.Distributions.Gaussian.Real
 import Mathlib.MeasureTheory.Measure.CharacteristicFunction.TaylorExpansion
 import TauCeti.Analysis.Bochner.CharFun.Basic
 import TauCeti.Analysis.SpecialFunctions.Integrals.FrullaniExp
-import TauCeti.MeasureTheory.Measure.Prod
+import TauCeti.MeasureTheory.Measure.Prod.Diagonal
 
 /-!
 # The logarithmic kernel is conditionally strictly positive definite
@@ -213,16 +213,12 @@ private theorem integrableOn_and_integral_inv_mul_integral_norm_charFun_sub_sq
         2 * (2 * (∫ z, Real.log |z.1 - z.2| ∂μ.prod ν) - (∫ z, Real.log |z.1 - z.2| ∂μ.prod μ) -
           ∫ z, Real.log |z.1 - z.2| ∂ν.prod ν) := by
   have : IsFiniteMeasure ν := ⟨hmass ▸ measure_lt_top μ univ⟩
-  -- Collisions are null under `ρ ⊗ σ` when `σ` has null singletons.
-  have hdiag (ρ σ : Measure ℝ) [NullSingletonClass σ] : ∀ᵐ z ∂ρ.prod σ, z.1 ≠ z.2 :=
-    (measure_eq_zero_iff_ae_notMem.1 (Measure.prod_graph_eq_zero (μ := ρ) (ν := σ)
-      measurable_id)).mono fun z hz h ↦ hz h.symm
   obtain ⟨i₁, e₁⟩ := integrableOn_and_integral_inv_mul_integral_exp_neg_mul_sq_sub
-    (hdiag μ μ) hμ
+    Measure.ae_fst_ne_snd_of_nullSingletonClass hμ
   obtain ⟨i₂, e₂⟩ := integrableOn_and_integral_inv_mul_integral_exp_neg_mul_sq_sub
-    (hdiag ν ν) hν
+    Measure.ae_fst_ne_snd_of_nullSingletonClass hν
   obtain ⟨i₃, e₃⟩ := integrableOn_and_integral_inv_mul_integral_exp_neg_mul_sq_sub
-    (hdiag μ ν) hμν
+    Measure.ae_fst_ne_snd_of_nullSingletonClass hμν
   have hm : ν.real univ = μ.real univ := by simp [measureReal_def, hmass]
   have hpm (α β : Measure ℝ) [IsFiniteMeasure α] [IsFiniteMeasure β] :
       (α.prod β).real univ = α.real univ * β.real univ := by
