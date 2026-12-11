@@ -36,6 +36,9 @@ factors that can affect it. Over a discrete commutative ring, the coefficientwis
   coefficients for products whose factors approach `1` modulo increasing powers of `X`.
 * `PowerSeries.WithPiTopology.isAdic_span_X`: over a discrete commutative ring, the
   coefficientwise topology on `R⟦X⟧` is `(X)`-adic.
+* `PowerSeries.WithPiTopology.one_add_tsum_pow_succ_mul_one_sub_of_constantCoeff_eq_zero`: the
+  geometric series `1 + ∑_{j ≥ 0} f ^ (j + 1)` inverts `1 - f` when `f` has constant coefficient
+  `0`.
 -/
 
 public section
@@ -167,5 +170,16 @@ theorem isAdic_span_X [DiscreteTopology R] :
       ⟨max i j, Filter.principal_mono.mpr (hf_anti (le_max_left _ _)),
         Filter.principal_mono.mpr (hf_anti (le_max_right _ _))⟩
     simpa only [Filter.mem_principal] using (Filter.mem_iInf_of_directed hdir s).mp (hle hs)
+
+/-- **The geometric series from its first term**: `1 + ∑_{j ≥ 0} f ^ (j + 1)` inverts `1 - f`
+when `f` has constant coefficient `0`. -/
+theorem one_add_tsum_pow_succ_mul_one_sub_of_constantCoeff_eq_zero {R : Type*} [Ring R]
+    [TopologicalSpace R] [IsTopologicalRing R] [T2Space R] {f : R⟦X⟧}
+    (h : constantCoeff f = 0) :
+    (1 + ∑' j : ℕ, f ^ (j + 1)) * (1 - f) = 1 := by
+  have hs := (summable_pow_of_constantCoeff_eq_zero h).tsum_eq_zero_add
+  rw [pow_zero] at hs
+  rw [← hs]
+  exact tsum_pow_mul_one_sub_of_constantCoeff_eq_zero h
 
 end PowerSeries.WithPiTopology

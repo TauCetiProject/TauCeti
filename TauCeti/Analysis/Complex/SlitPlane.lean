@@ -26,6 +26,7 @@ displacement smaller than the distance to a pole also gives a slit-plane quotien
 `‖a - b‖ ≤ ‖a‖ + ‖b‖` is strict, the symmetric form of Rouché's hypothesis. A product of two
 points in the right half-plane lies in the slit plane as well, and positive real scaling preserves
 it. A real line `t ↦ 1 + t c` with nonreal direction `c` stays in the slit plane.
+The slit plane is invariant under complex conjugation and under inversion `z ↦ z⁻¹`.
 
 For a point `z ≠ 1` of the unit circle, `-z` lies in the slit plane, and for a point `z ≠ 1` of
 the closed unit disc, `1 - z` has positive real part. When `‖x‖ + ‖y‖ < 1`, the point
@@ -68,7 +69,8 @@ star-convex about every negative real, hence connected.
 
 * `Complex.dense_slitPlane`
 * `Complex.closedBall_one_subset_slitPlane_iff`
-* `Complex.conj_mem_slitPlane`, `Complex.mem_slitPlane_iff_add_ofReal_ne_zero`
+* `Complex.conj_mem_slitPlane`, `Complex.inv_mem_slitPlane_iff`,
+  `Complex.mem_slitPlane_iff_add_ofReal_ne_zero`
 * `Complex.neg_mem_slitPlane_of_norm_eq_one`, `Complex.re_one_sub_pos`
 * `Complex.one_sub_mul_ofReal_mem_slitPlane`, `Complex.one_sub_ofReal_mul_mem_slitPlane`,
   `Complex.one_sub_sub_neg_mul_ofReal_mem_slitPlane`,
@@ -520,6 +522,16 @@ theorem im_eq_zero_of_notMem_slitPlane {z : ℂ} (hz : z ∉ slitPlane) : z.im =
 theorem conj_mem_slitPlane {z : ℂ} : (starRingEnd ℂ) z ∈ slitPlane ↔ z ∈ slitPlane := by
   simp [mem_slitPlane_iff]
 
+/-- Inversion `z ↦ z⁻¹` preserves membership in the slit plane. -/
+@[simp]
+theorem inv_mem_slitPlane_iff {z : ℂ} : z⁻¹ ∈ slitPlane ↔ z ∈ slitPlane := by
+  simp only [mem_slitPlane_iff, inv_re, inv_im, neg_div, ne_eq, neg_eq_zero, div_eq_zero_iff,
+    normSq_eq_zero]
+  rcases eq_or_ne z 0 with rfl | hz
+  · simp
+  · have hn : 0 < normSq z := normSq_pos.mpr hz
+    simp only [hz, or_false, div_pos_iff_of_pos_right hn]
+
 /-- A complex number lies in the slit plane if and only if no nonnegative real translate
 vanishes. -/
 theorem mem_slitPlane_iff_add_ofReal_ne_zero {z : ℂ} :
@@ -642,6 +654,18 @@ theorem starConvex_zero_setOf_one_sub_mem_slitPlane :
 theorem isPreconnected_setOf_one_sub_mem_slitPlane :
     IsPreconnected {z : ℂ | 1 - z ∈ slitPlane} :=
   (starConvex_zero_setOf_one_sub_mem_slitPlane.isPathConnected (by simp)).isConnected.isPreconnected
+
+/-- The slit disk `slitPlane ∩ Metric.ball 0 r` is preconnected: it is star-convex about `r / 2`. -/
+theorem isPreconnected_slitPlane_inter_ball (r : ℝ) :
+    IsPreconnected (slitPlane ∩ Metric.ball (0 : ℂ) r) := by
+  rcases le_or_gt r 0 with hr | hr
+  · rw [Metric.ball_eq_empty.mpr hr, Set.inter_empty]
+    exact isPreconnected_empty
+  have hx : ((r / 2 : ℝ) : ℂ) ∈ slitPlane ∩ Metric.ball 0 r :=
+    ⟨ofReal_mem_slitPlane.mpr (by positivity), by
+      rw [mem_ball_zero_iff, norm_real, Real.norm_of_nonneg (by positivity)]; linarith⟩
+  exact (((starConvex_ofReal_slitPlane (by positivity)).inter
+    ((convex_ball 0 r).starConvex hx.2)).isPathConnected hx).isConnected.isPreconnected
 
 /-- Identity theorem on the principal cut plane: two functions analytic on
 `{w : ℂ | 1 - w ∈ slitPlane}` that agree on the open unit disc agree on the whole cut plane. -/

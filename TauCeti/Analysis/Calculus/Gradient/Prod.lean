@@ -5,29 +5,54 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import Mathlib.Analysis.InnerProductSpace.ProdL2
+public import Mathlib.Analysis.Normed.Operator.Bilinear
+import Mathlib.Analysis.Calculus.FDeriv.Comp
+import Mathlib.Analysis.Calculus.FDeriv.Linear
+import Mathlib.Analysis.InnerProductSpace.Calculus
+import Mathlib.Analysis.SpecialFunctions.Sqrt
 import TauCeti.Analysis.Calculus.FDeriv.Comp
+import TauCeti.Analysis.Calculus.FDeriv.Prod
+import TauCeti.Analysis.InnerProductSpace.Dual
 
 /-!
-# Gradients of functions of one factor of a Euclidean product
+# Gradients on products
 
 On the Euclidean product `WithLp 2 (E × F)` of two inner product spaces, a function
 `y ↦ f y.fst` of the first factor alone has gradient `(∇f(y.fst), 0)`, and a function
 `y ↦ g y.snd` of the second factor alone has gradient `(0, ∇g(y.snd))`.
 
+For a scalar function `f` on `D × E`, with `E` a Hilbert space, the gradient of the
+second-variable slice `y ↦ f (a, y)` is the Riesz representative of the derivative of `f`
+restricted to the second factor. Over `ℝ`, the field of these slice gradients is continuous when
+`f` is `C¹`, and differentiable at every point near which `f` is differentiable and at which the
+derivative of `f` is differentiable, with derivative read off the second derivative of `f`.
+
 ## Main statements
 
 * `HasGradientAt.comp_fst`, `TauCeti.gradient_comp_fst`: the gradient of `y ↦ f y.fst`.
 * `HasGradientAt.comp_snd`, `TauCeti.gradient_comp_snd`: the gradient of `y ↦ g y.snd`.
+* `TauCeti.gradient_slice_right`: `∇ (fun y ↦ f (a, y)) b = (toDual 𝕜 E).symm (df(a, b) ∘ inr)`.
+* `TauCeti.continuous_gradient_slice_right`: the gradients of the second-variable slices of a
+  `C¹` function of two variables are continuous in both variables.
+* `TauCeti.hasFDerivAt_gradient_slice_right`: the derivative of
+  `q ↦ ∇ (fun y ↦ f (q.1, y)) q.2` at `p` is `X ↦ (toDual ℝ E).symm (f'' X ∘ inr)`, where `f''`
+  is the derivative of `fderiv ℝ f` at `p`.
+* `TauCeti.hasFDerivAt_norm_gradient_slice_right`: where the slice gradient `g` at `p` is
+  nonzero, the derivative of `q ↦ ‖∇ (fun y ↦ f (q.1, y)) q.2‖` at `p` is
+  `X ↦ ‖g‖⁻¹ f'' X (0, g)`.
 -/
 
 public section
 
-open InnerProductSpace
-open scoped Gradient
+open Filter InnerProductSpace
+open scoped Gradient Topology
 
 namespace TauCeti
+
+section EuclideanProd
 
 variable {𝕜 E F : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
   [CompleteSpace E] [NormedAddCommGroup F] [InnerProductSpace 𝕜 F] [CompleteSpace F]
@@ -75,5 +100,61 @@ theorem gradient_comp_snd (g : F → 𝕜) (y : WithLp 2 (E × F)) :
   refine ext_inner_right 𝕜 fun w ↦ ?_
   rw [inner_gradient_left, h, WithLp.prod_inner_apply]
   simp [inner_gradient_left]
+
+end EuclideanProd
+
+/-- The gradient of the second-variable slice `y ↦ f (a, y)` of a function differentiable at
+`(a, b)` is the Riesz representative of the derivative of `f` restricted to the second factor. -/
+theorem gradient_slice_right {𝕜 D E : Type*} [RCLike 𝕜] [NormedAddCommGroup D]
+    [NormedSpace 𝕜 D] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [CompleteSpace E]
+    {f : D × E → 𝕜} {a : D} {b : E} (hf : DifferentiableAt 𝕜 f (a, b)) :
+    ∇ (fun y ↦ f (a, y)) b =
+      (toDual 𝕜 E).symm ((fderiv 𝕜 f (a, b)).comp (ContinuousLinearMap.inr 𝕜 D E)) := by
+  rw [gradient, fderiv_slice_right hf]
+
+/-- Over `ℝ`, the gradient `∇ (f a) y` of the second-variable slices of a `C¹` function of `(a, y)`
+is continuous in `(a, y)`, as is the derivative (`TauCeti.continuous_fderiv_slice_right`). -/
+theorem continuous_gradient_slice_right {D E : Type*} [NormedAddCommGroup D] [NormedSpace ℝ D]
+    [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E] {f : D → E → ℝ}
+    (hf : ContDiff ℝ 1 fun p : D × E ↦ f p.1 p.2) :
+    Continuous fun p : D × E ↦ ∇ (f p.1) p.2 :=
+  (toDual ℝ E).symm.continuous.comp (continuous_fderiv_slice_right hf)
+
+/-- Over `ℝ`, if `f` is differentiable near `p` and `fderiv ℝ f` has derivative `f''` at `p`, the
+field `q ↦ ∇ (fun y ↦ f (q.1, y)) q.2` of second-variable slice gradients has derivative
+`X ↦ (toDual ℝ E).symm (f'' X ∘ inr)` at `p`. -/
+theorem hasFDerivAt_gradient_slice_right {D E : Type*} [NormedAddCommGroup D] [NormedSpace ℝ D]
+    [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E] {f : D × E → ℝ}
+    {f'' : D × E →L[ℝ] D × E →L[ℝ] ℝ} {p : D × E} (hf : ∀ᶠ q in 𝓝 p, DifferentiableAt ℝ f q)
+    (hf'' : HasFDerivAt (fderiv ℝ f) f'' p) :
+    HasFDerivAt (fun q : D × E ↦ ∇ (fun y ↦ f (q.1, y)) q.2)
+      ((toDual ℝ E).symm.toContinuousLinearEquiv.toContinuousLinearMap.comp
+        (((ContinuousLinearMap.compL ℝ E (D × E) ℝ).flip (ContinuousLinearMap.inr ℝ D E)).comp
+          f'')) p := by
+  set R := (ContinuousLinearMap.compL ℝ E (D × E) ℝ).flip (ContinuousLinearMap.inr ℝ D E)
+  have hR := HasFDerivAt.comp (𝕜 := ℝ) (g := R) p R.hasFDerivAt hf''
+  refine ((toDual ℝ E).symm.toContinuousLinearEquiv.toContinuousLinearMap.hasFDerivAt.comp p
+    hR).congr_of_eventuallyEq (hf.mono fun q hq ↦ ?_)
+  simp [R, gradient_slice_right (a := q.1) (b := q.2) hq]
+
+/-- Over `ℝ`, if `f` is differentiable near `p`, `fderiv ℝ f` has derivative `f''` at `p` and the
+slice gradient `g = ∇ (fun y ↦ f (p.1, y)) p.2` is nonzero, the norm
+`q ↦ ‖∇ (fun y ↦ f (q.1, y)) q.2‖` of the field of second-variable slice gradients has derivative
+`X ↦ ‖g‖⁻¹ f'' X (0, g)` at `p`. -/
+theorem hasFDerivAt_norm_gradient_slice_right {D E : Type*} [NormedAddCommGroup D]
+    [NormedSpace ℝ D] [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
+    {f : D × E → ℝ} {f'' : D × E →L[ℝ] D × E →L[ℝ] ℝ} {p : D × E}
+    (hf : ∀ᶠ q in 𝓝 p, DifferentiableAt ℝ f q) (hf'' : HasFDerivAt (fderiv ℝ f) f'' p)
+    (hg : ∇ (fun y ↦ f (p.1, y)) p.2 ≠ 0) :
+    HasFDerivAt (fun q : D × E ↦ ‖∇ (fun y ↦ f (q.1, y)) q.2‖)
+      (‖∇ (fun y ↦ f (p.1, y)) p.2‖⁻¹ • f''.flip (0, ∇ (fun y ↦ f (p.1, y)) p.2)) p := by
+  have h := (hasFDerivAt_gradient_slice_right hf hf'').norm_sq.sqrt (by simpa using hg)
+  simp only [Real.sqrt_sq_eq_abs, abs_norm] at h
+  refine h.congr_fderiv (ContinuousLinearMap.ext fun X ↦ ?_)
+  set g := ∇ (fun y ↦ f (p.1, y)) p.2
+  have hX : ⟪g, (toDual ℝ E).symm ((f'' X).comp (ContinuousLinearMap.inr ℝ D E))⟫_ℝ =
+      f'' X (0, g) := by
+    rw [real_inner_comm, inner_toDual_symm_comp_inr]
+  simp [hX, mul_assoc]
 
 end TauCeti

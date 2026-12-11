@@ -10,11 +10,14 @@ public import Mathlib.Topology.Algebra.Constructions
 public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.Analysis.Matrix.DotProduct
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup
+public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.OrthogonalSum
 public import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Basic
 public import TauCeti.Topology.Algebra.UnitaryGroup
 public import TauCeti.Topology.Instances.Matrix
 import Mathlib.Topology.Algebra.Group.Units
+import TauCeti.Analysis.Matrix.L2OpNorm
 import TauCeti.Analysis.Matrix.UnitaryGroup.Basic
+import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Block
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 
 /-!
@@ -56,6 +59,8 @@ that use the topology or the order of `ℝ` and `ℂ`.
   preserves the squared Euclidean norm `∑ i, ‖v i‖ ^ 2`.
 * `Matrix.norm_det_eq_one_of_mem_unitaryGroupOf`: over `ℝ` or `ℂ` and for invertible `A`,
   `‖det g‖ = 1`.
+* `Matrix.det_eq_one_of_mem_unitaryGroupOf_of_posDef`: over `ℝ` or `ℂ` and for invertible `A`,
+  a positive definite `g` has `det g = 1`.
 * `Matrix.norm_val_inv_of_mem_unitaryGroupOf`: for unitary `A`, `‖g⁻¹‖ = ‖g‖` in the operator
   norm.
 * `Matrix.one_le_norm_val_of_mem_unitaryGroupOf`: for unitary `A`, `1 ≤ ‖g‖` in the operator norm.
@@ -63,6 +68,8 @@ that use the topology or the order of `ℝ` and `ℂ`.
   `Matrix.unitaryGroupOf.isCompact_setOf_norm_le`:
   for invertible `A`, closed balls and norm balls `{g | ‖g‖ ≤ T}` of `unitaryGroupOf A` in the
   operator norm are compact.
+* `Matrix.unitaryGroupOf.norm_conj_fromBlocksInl_le`: for unitary Gram matrices `A`, `D`,
+  `‖w (g ⊕ 1) w⁻¹‖ ≤ 1 + ‖w‖ ^ 2 ‖g - 1‖` for `w` in the unitary group of `A ⊕ D`.
 * `Matrix.unitaryGroupOf.continuous_conjEquiv`, `Matrix.unitaryGroupOf.continuous_transport`: the
   conjugation and transport maps between unitary groups of congruent forms are continuous.
 * `TauCeti.Matrix.indefiniteUnitaryGroup.continuous_fromBlocksHom`: the block-diagonal embedding
@@ -83,6 +90,14 @@ treats complex Hermitian involutions `J`, and the generalisation to unitary Gram
 or `ℂ` is new here. `Matrix.unitaryGroupOf.isCompact_setOf_norm_le` is adapted from
 `New.isCompact_U_norm_le` (file `src/Lib/DiscreteSeries/Haar/TotalMass.lean`) there, stated for
 any invertible Gram matrix over `ℝ` or `ℂ` and generalised to closed balls around any matrix.
+`Matrix.unitaryGroupOf.norm_conj_fromBlocksInl_le` is adapted from
+`New.DiscreteSeries.norm_conj_inl_le` (file `src/New/Appendix/DiscreteSeries/PositionGroup.lean`,
+same project), generalised from `ℂ`, a `Unit` second block and `‖g - 1‖ ≤ 1`.
+`Matrix.det_eq_one_of_mem_unitaryGroupOf_of_posDef` is adapted from a step of
+`New.Fock.fockInner_detTwist_pos` (file `src/Lib/Weil/Fock/OscillatorPair.lean`) in
+leanprover-community/riemann-hypothesis
+(https://github.com/leanprover-community/riemann-hypothesis at commit bc0e48a9c6, Apache 2.0,
+descended from grh-lean), generalised from the signed forms over `ℂ`.
 -/
 
 public section
@@ -148,6 +163,18 @@ theorem norm_det_eq_one_of_mem_unitaryGroupOf {𝕜 : Type*} [RCLike 𝕜] {A : 
     (hA : IsUnit A) {g : GL n 𝕜} (hg : g ∈ unitaryGroupOf A) : ‖(g : Matrix n n 𝕜).det‖ = 1 :=
   CStarRing.norm_of_mem_unitary (det_mem_unitary_of_mem_unitaryGroupOf hA hg)
 
+open scoped ComplexOrder in
+/-- Over `ℝ` or `ℂ`, a positive definite element of `unitaryGroupOf A`, for invertible `A`, has
+determinant `1`: the determinant is positive and has norm `1`
+(`Matrix.norm_det_eq_one_of_mem_unitaryGroupOf`). -/
+theorem det_eq_one_of_mem_unitaryGroupOf_of_posDef {𝕜 : Type*} [RCLike 𝕜] {A : Matrix n n 𝕜}
+    (hA : IsUnit A) {g : GL n 𝕜} (hg : g ∈ unitaryGroupOf A) (hg_pos : (g : Matrix n n 𝕜).PosDef) :
+    (g : Matrix n n 𝕜).det = 1 := by
+  obtain ⟨x, hx, hx_det⟩ := RCLike.nonneg_iff_exists_ofReal.1 hg_pos.det_pos.le
+  have h_norm := norm_det_eq_one_of_mem_unitaryGroupOf hA hg
+  rw [← hx_det, RCLike.norm_ofReal, abs_of_nonneg hx] at h_norm
+  rw [← hx_det, h_norm, RCLike.ofReal_one]
+
 section OperatorNorm
 
 open scoped Matrix.Norms.L2Operator
@@ -193,6 +220,47 @@ theorem unitaryGroupOf.isCompact_setOf_norm_sub_le (hA : IsUnit A) (x : Matrix n
 theorem unitaryGroupOf.isCompact_setOf_norm_le (hA : IsUnit A) (T : ℝ) :
     IsCompact {g : unitaryGroupOf A | ‖((g : GL n 𝕜) : Matrix n n 𝕜)‖ ≤ T} := by
   simpa using unitaryGroupOf.isCompact_setOf_norm_sub_le hA 0 T
+
+/-- For unitary Gram matrices `A` and `D`, `w ∈ unitaryGroupOf (fromBlocks A 0 0 D)`, and
+`g ∈ unitaryGroupOf A`, the `ℓ²` operator norm of `w * fromBlocksInl A D g * w⁻¹` is at most
+`1 + ‖w‖ ^ 2 * ‖g - 1‖`. -/
+theorem unitaryGroupOf.norm_conj_fromBlocksInl_le {m : Type*} [Fintype m] [DecidableEq m]
+    {A : Matrix m m 𝕜} (hA : A ∈ unitary (Matrix m m 𝕜))
+    {D : Matrix n n 𝕜} (hD : D ∈ unitary (Matrix n n 𝕜))
+    (w : unitaryGroupOf (fromBlocks A 0 0 D)) (g : unitaryGroupOf A) :
+    ‖(((w * unitaryGroupOf.fromBlocksInl A D g * w⁻¹ :
+        unitaryGroupOf (fromBlocks A 0 0 D)) :
+          GL (m ⊕ n) 𝕜) : Matrix (m ⊕ n) (m ⊕ n) 𝕜)‖ ≤
+      1 + ‖((w : GL (m ⊕ n) 𝕜) : Matrix (m ⊕ n) (m ⊕ n) 𝕜)‖ ^ 2 *
+        ‖((g : GL m 𝕜) : Matrix m m 𝕜) - 1‖ := by
+  let J : Matrix (m ⊕ n) (m ⊕ n) 𝕜 := fromBlocks A 0 0 D
+  have hJ : J ∈ unitary (Matrix (m ⊕ n) (m ⊕ n) 𝕜) :=
+    fromBlocks_zero_zero_mem_unitary_iff.2 ⟨hA, hD⟩
+  let W : Matrix (m ⊕ n) (m ⊕ n) 𝕜 := ((w : GL (m ⊕ n) 𝕜) : Matrix (m ⊕ n) (m ⊕ n) 𝕜)
+  let Y : Matrix (m ⊕ n) (m ⊕ n) 𝕜 := fromBlocks (((g : GL m 𝕜) : Matrix m m 𝕜) - 1) 0 0 0
+  have hinv : ‖(((w⁻¹ : unitaryGroupOf J) : GL (m ⊕ n) 𝕜) : Matrix (m ⊕ n) (m ⊕ n) 𝕜)‖ = ‖W‖ := by
+    simpa [W, Subgroup.coe_inv] using norm_val_inv_of_mem_unitaryGroupOf hJ w.property
+  -- The conjugate minus `1` is `W Y w⁻¹`. It is stated with the names `W`, `Y`, which unfold to
+  -- the right side of `conj_fromBlocksInl_sub_one`, so the rewrite below matches syntactically.
+  have hconj : (((w * unitaryGroupOf.fromBlocksInl A D g * w⁻¹ : unitaryGroupOf J) :
+      GL (m ⊕ n) 𝕜) : Matrix (m ⊕ n) (m ⊕ n) 𝕜) - 1 =
+        W * Y * (((w⁻¹ : unitaryGroupOf J) : GL (m ⊕ n) 𝕜) : Matrix (m ⊕ n) (m ⊕ n) 𝕜) :=
+    unitaryGroupOf.conj_fromBlocksInl_sub_one w g
+  calc ‖(((w * unitaryGroupOf.fromBlocksInl A D g * w⁻¹ : unitaryGroupOf J) : GL (m ⊕ n) 𝕜) :
+          Matrix (m ⊕ n) (m ⊕ n) 𝕜)‖
+      = ‖1 + W * Y * (((w⁻¹ : unitaryGroupOf J) : GL (m ⊕ n) 𝕜) :
+          Matrix (m ⊕ n) (m ⊕ n) 𝕜)‖ := by
+        rw [← hconj, add_sub_cancel]
+    _ ≤ ‖(1 : Matrix (m ⊕ n) (m ⊕ n) 𝕜)‖ + ‖W * Y * (((w⁻¹ : unitaryGroupOf J) :
+          GL (m ⊕ n) 𝕜) : Matrix (m ⊕ n) (m ⊕ n) 𝕜)‖ := norm_add_le _ _
+    _ ≤ 1 + ‖W‖ * ‖Y‖ * ‖W‖ := by
+        refine add_le_add l2_opNorm_one_le ?_
+        calc ‖W * Y * _‖ ≤ ‖W * Y‖ * ‖_‖ := norm_mul_le _ _
+          _ ≤ ‖W‖ * ‖Y‖ * ‖W‖ := by
+              rw [hinv]; exact mul_le_mul_of_nonneg_right (norm_mul_le _ _) (norm_nonneg _)
+    _ ≤ 1 + ‖W‖ * ‖((g : GL m 𝕜) : Matrix m m 𝕜) - 1‖ * ‖W‖ := by
+        gcongr; exact (l2_opNorm_fromBlocks_zero₁₂_zero₂₁_zero₂₂ _).le
+    _ = 1 + ‖W‖ ^ 2 * ‖((g : GL m 𝕜) : Matrix m m 𝕜) - 1‖ := by ring
 
 end OperatorNorm
 

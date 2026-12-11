@@ -41,10 +41,10 @@ This file proves the **isotropic neighbourhood theorem** in this setting
 (`TauCeti.SmoothEmbedding.exists_partialDiffeomorph_comp_eq_comap_mfderiv_of_isHorizontalMap`):
 there is a partial diffeomorphism `φ` from a neighbourhood of `i(Q)` in `M` to `N` with
 `φ ∘ i = j`, whose differential carries `D` onto `D'` at every point of its source, and which pulls
-`σ' q` back to a positive multiple of `σ q` at `i q`, so that it induces the given identification
-of contact lines along `Q` up to a positive factor. Neither compactness of `Q` nor closedness of
-its images is assumed. As in the theorem for contact forms that it rests on, the map induced by `φ`
-on conformal symplectic normal spaces is not claimed to be the one given by `C`.
+`σ' q` back to `c q • σ q` at `i q`, so that it induces exactly the given identification of contact
+lines along `Q`. Neither compactness of `Q` nor closedness of its images is assumed. As in the
+theorem for contact forms that it rests on, the map induced by `φ` on conformal symplectic normal
+spaces is not claimed to be the one given by `C`.
 
 The proof reduces to the theorem for contact forms
 (`TauCeti.SmoothEmbedding.exists_partialDiffeomorph_comp_eq_mpullback_eq_smul_of_isHorizontalMap`).
@@ -56,7 +56,9 @@ The trivialization `σ` gives a contact form `α` with kernel `D` on an open nei
 (`TauCeti.mem_leviOrthogonal_iff_of_ker_eq`, `TauCeti.leviOrthogonal_comp_subtypeVal`), and `α`
 carries the Levi form of `D` to `dα`. So `C` is conformal for `dα` and `dβ`, with factor
 `c k / k'`, and the theorem for contact forms on `W` and `W'` gives `φ`, read in `M` and `N`
-through the inclusions of `W` and `W'` (`PartialDiffeomorph.liftOpens`).
+through the inclusions of `W` and `W'` (`PartialDiffeomorph.liftOpens`). That theorem pulls `β`
+back to exactly `(c k / k') • α` at `i q`; since `σ = k α` and `σ' = k' β` there, `φ` pulls `σ'`
+back to `k' (c k / k') k⁻¹ • σ = c • σ`.
 
 ## Main results
 
@@ -184,9 +186,9 @@ omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ E'] [FiniteDimensional ℝ
   [SecondCountableTopology N] [TopologicalSpace Q] [ChartedSpace H' Q] [IsManifold J ∞ Q] in
 /-- A partial diffeomorphism `φ₀` between open subsets `W ⊆ M` and `W' ⊆ N`, pulling a contact
 form `β` defining `D'` on `W'` back to positive multiples of a contact form `α` defining `D` on
-`W`, carries `D` onto `D'` when read in `M` and `N`. If moreover `φ₀ ∘ i' = j'` and `α`, `β` are
-positive multiples of `σ`, `σ'` along `i'`, `j'`, then it pulls `σ'` back to a positive multiple
-of `σ` along `i`. -/
+`W`, carries `D` onto `D'` when read in `M` and `N`. If moreover `φ₀ ∘ i' = j'`, `α = k⁻¹ σ` and
+`β = k'⁻¹ σ'` along `i'` and `j'`, and `φ₀` pulls `β` back to `(c k / k') • α` along `i'`, then it
+pulls `σ'` back to `c • σ` along `i`. -/
 private theorem exists_partialDiffeomorph_of_opens {W : Opens M} {W' : Opens N}
     {i : Q → M} {i' : Q → W} (hi' : Subtype.val ∘ i' = i) {j : Q → N} {j' : Q → W'}
     (hj' : Subtype.val ∘ j' = j) {α : SmoothForm I W ℝ 1} {β : SmoothForm K W' ℝ 1}
@@ -196,10 +198,12 @@ private theorem exists_partialDiffeomorph_of_opens {W : Opens M} {W' : Opens N}
     (hαk : ∀ q v, α.val (i' q) ![v] = (k q)⁻¹ * σ q v)
     (hβk : ∀ q v, β.val (j' q) ![v] = (k' q)⁻¹ * σ' q v)
     (φ₀ : PartialDiffeomorph I K W W' ∞) (hsrc : range i' ⊆ φ₀.source) (hφi : ⇑φ₀ ∘ i' = j')
-    (hφ : ∀ x ∈ φ₀.source, ∃ h : ℝ, 0 < h ∧ TauCeti.mpullback I K φ₀ β.val x = h • α.val x) :
+    (hφ : ∀ x ∈ φ₀.source, ∃ h : ℝ, 0 < h ∧ TauCeti.mpullback I K φ₀ β.val x = h • α.val x)
+    {c : Q → ℝ}
+    (hφα : ∀ q, TauCeti.mpullback I K φ₀ β.val (i' q) = (c q * k q / k' q) • α.val (i' q)) :
     ∃ φ : PartialDiffeomorph I K M N ∞, range i ⊆ φ.source ∧ ⇑φ ∘ i = j ∧
       (∀ x ∈ φ.source, D x = (D' (φ x)).comap (mfderiv I K φ x).toLinearMap) ∧
-      ∀ q, ∃ a : ℝ, 0 < a ∧ ∀ v, σ' q (mfderiv I K φ (i q) v) = a * σ q v := by
+      ∀ q v, σ' q (mfderiv I K φ (i q) v) = c q * σ q v := by
   have hW : Nonempty W := ⟨i' (Classical.arbitrary Q)⟩
   have hW' : Nonempty W' := ⟨j' (Classical.arbitrary Q)⟩
   -- `φ₀` pulls `β` back to `h α` with `h > 0`.
@@ -208,7 +212,11 @@ private theorem exists_partialDiffeomorph_of_opens {W : Opens M} {W' : Opens N}
     obtain ⟨h, hh, hpb⟩ := hφ y hy
     exact ⟨h, hh, fun v ↦ ((TauCeti.mpullback_apply_one (⇑φ₀) β.val y v).symm.trans
       (DFunLike.congr_fun hpb ![v])).trans (smul_apply _ _ _)⟩
-  refine ⟨φ₀.liftOpens hW hW', ?_, ?_, fun x hx ↦ ?_, fun q ↦ ?_⟩
+  -- The binder `v` of the last component is re-typed as a vector at `(i' q : M)`, so that `hφα`
+  -- and `hαk` apply to it. This is definitional because `TangentSpace I x` is `E` for every `x`,
+  -- even though `(i' q : M) = i q` holds only propositionally (`congrFun hi' q`).
+  refine ⟨φ₀.liftOpens hW hW', ?_, ?_, fun x hx ↦ ?_,
+    fun q (v : TangentSpace I (i' q)) ↦ ?_⟩
   · rintro _ ⟨q, rfl⟩
     rw [PartialDiffeomorph.liftOpens_source]
     exact ⟨i' q, hsrc ⟨q, rfl⟩, congrFun hi' q⟩
@@ -224,12 +232,10 @@ private theorem exists_partialDiffeomorph_of_opens {W : Opens M} {W' : Opens N}
     refine RoughForm.mem_ker.trans (Iff.trans ?_ RoughForm.mem_ker.symm)
     exact ⟨fun h₀ ↦ (e v).trans (by rw [h₀, mul_zero]),
       fun h₀ ↦ (mul_eq_zero.1 ((e v).symm.trans h₀)).resolve_left hh.ne'⟩
-  · obtain ⟨h, hh, e⟩ := hβα (i' q) (hsrc ⟨q, rfl⟩)
-    -- The binder re-types `v : TangentSpace I (i q)` as a vector at `(i' q : M)`, so that `e` and
-    -- `hαk` apply to it. This is definitional because `TangentSpace I x` is `E` for every `x`,
-    -- even though `(i' q : M) = i q` holds only propositionally (`congrFun hi' q`).
-    refine ⟨k' q * h * (k q)⁻¹, by have := hk₀ q; have := hk'₀ q; positivity,
-      fun (v : TangentSpace I (i' q)) ↦ ?_⟩
+  · -- `φ₀` pulls `β` back to `(c k / k') α` at `i' q`.
+    have e : β.val (φ₀ (i' q)) ![mfderiv I K φ₀ (i' q) v] = c q * k q / k' q * α.val (i' q) ![v] :=
+      ((TauCeti.mpullback_apply_one (⇑φ₀) β.val (i' q) v).symm.trans
+        (DFunLike.congr_fun (hφα q) ![v])).trans (smul_apply _ _ _)
     -- Along `i`, the differential of the lift is that of `φ₀`, and `σ'` is `k' β` along `j`.
     have hd (x : M) (hx : (i' q : M) = x) (w : TangentSpace I x) :
         mfderiv I K (φ₀.liftOpens hW hW') x w = mfderiv I K φ₀ (i' q) w := by
@@ -240,7 +246,7 @@ private theorem exists_partialDiffeomorph_of_opens {W : Opens M} {W' : Opens N}
       subst hy
       rw [hβk, ← mul_assoc, mul_inv_cancel₀ (hk'₀ q).ne', one_mul]
     rw [hd (i q) (congrFun hi' q) v, hσβ (φ₀ (i' q)) (congrFun hφi q), e, hαk q v]
-    ring
+    field_simp [(hk₀ q).ne', (hk'₀ q).ne']
 
 /-- **The isotropic neighbourhood theorem for contact structures with trivial contact lines.**
 Let `D` and `D'` be contact structures on Hausdorff second-countable boundaryless manifolds `M` and
@@ -252,8 +258,9 @@ the Levi orthogonal of the tangent image of `i` into that of `j` and are conform
 Levi forms read in these trivializations: `σ'(L_D'(C v, C w)) = c q σ(L_D(v, w))` for a smooth
 positive function `c`. Then there is a partial diffeomorphism `φ` from `M` to `N`, whose source
 contains `i(Q)`, with `φ ∘ i = j`, whose differential carries `D` onto `D'` at every point of its
-source, and which pulls `σ' q` back to a positive multiple of `σ q` at `i q`. Neither `Q` nor `M`
-need be compact, and `D` and `D'` need not be coorientable away from the images. -/
+source, and which pulls `σ' q` back to `c q • σ q` at `i q`: it induces exactly the given
+identification of contact lines along `Q`. Neither `Q` nor `M` need be compact, and `D` and `D'`
+need not be coorientable away from the images. -/
 theorem exists_partialDiffeomorph_comp_eq_comap_mfderiv_of_isHorizontalMap
     (hD : IsContactDistribution I ∞ D) (hD' : IsContactDistribution K ∞ D')
     (i : SmoothEmbedding J I ∞ Q M) (j : SmoothEmbedding J K ∞ Q N)
@@ -282,7 +289,7 @@ theorem exists_partialDiffeomorph_comp_eq_comap_mfderiv_of_isHorizontalMap
         σ' q u' = c q * σ q u) :
     ∃ φ : PartialDiffeomorph I K M N ∞, range i ⊆ φ.source ∧ ⇑φ ∘ i = j ∧
       (∀ x ∈ φ.source, D x = (D' (φ x)).comap (mfderiv I K φ x).toLinearMap) ∧
-      ∀ q, ∃ a : ℝ, 0 < a ∧ ∀ v, σ' q (mfderiv I K φ (i q) v) = a * σ q v := by
+      ∀ q v, σ' q (mfderiv I K φ (i q) v) = c q * σ q v := by
   obtain ⟨W, i', α, k, hi', hi'α, hα, hαD, hk, hk₀, hαk, hαL, hαd⟩ :=
     exists_isContactForm_eq_inv_mul hD i hi hσ hσ₀ hσD
   obtain ⟨W', j', β, k', hj', hj'β, hβ, hβD, hk', hk'₀, hβk, hβL, hβd⟩ :=
@@ -323,12 +330,12 @@ theorem exists_partialDiffeomorph_comp_eq_comap_mfderiv_of_isHorizontalMap
       (hβd q _ _ u' hu').symm.trans (hβk q u')
     rw [hα', hβ', hσu]
     field_simp [(hk₀ q).ne', (hk'₀ q).ne']
-  obtain ⟨φ₀, hsrc, hφi, hφ⟩ :=
+  obtain ⟨φ₀, hsrc, hφi, hφ, hφα⟩ :=
     exists_partialDiffeomorph_comp_eq_mpullback_eq_smul_of_isHorizontalMap i' j' hi'α hj'β hα hβ
       hdim ((hc.mul hk).div₀ hk' fun q ↦ (hk'₀ q).ne')
       (fun q ↦ div_pos (mul_pos (hc₀ q) (hk₀ q)) (hk'₀ q))
       (Manifold.contMDiff_pullback_codRestrict i.contMDiff i'.contMDiff hi' hj' hC) hCL' hCω'
-  exact exists_partialDiffeomorph_of_opens hi' hj' hαD hβD hk₀ hk'₀ hαk hβk φ₀ hsrc hφi hφ
+  exact exists_partialDiffeomorph_of_opens hi' hj' hαD hβD hk₀ hk'₀ hαk hβk φ₀ hsrc hφi hφ hφα
 
 end SmoothEmbedding
 

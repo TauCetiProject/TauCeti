@@ -9,10 +9,10 @@ public import TauCeti.Analysis.SpecialFunctions.NewtonSchulz
 import Mathlib.Topology.Order.IntermediateValue
 
 /-!
-# Checks for the cubic and quintic Newton–Schulz maps
+# Checks for the cubic and quintic Newton–Schulz maps and Muon's quintic
 
-These checks pin down the conventions of `TauCeti.oddScalar`, `TauCeti.cubicCoeffs` and
-`TauCeti.quinticCoeffs`, and show where the convergence statements stop.
+These checks pin down the conventions of `TauCeti.oddScalar`, `TauCeti.cubicCoeffs`,
+`TauCeti.quinticCoeffs` and `TauCeti.muonCoeffs`, and show where the convergence statements stop.
 
 * The cubic map sends `1/2` to `11/16`, and its error recursion `e' = e² (3 - e) / 2` agrees with
   the map at `e = 2/5`.
@@ -25,6 +25,13 @@ These checks pin down the conventions of `TauCeti.oddScalar`, `TauCeti.cubicCoef
 * `q(1) = 1` and `q'(1) = 0`, and the cofactor `(3t² + 9t + 8)/8` of the quintic defect has
   greatest value `5/2` on `[0, 1]`, so the constant `5/2` in `1 - q(t) ≤ (5/2) (1 - t)³` cannot
   be lowered.
+* Muon's quintic sends `1/2` to `1.188859375` and `5/4` to `482959/409600 ≈ 1.1791`.
+* Its positive fixed points lie in `(0.86, 0.87)` and `(1.26, 1.27)`, on either side of `1`.
+* It maps the band `[17/25, 5/4]` into `[0.6818, 482959/409600]`, and `m(1.05) < 0.682`, so the
+  lower end `17/25` of the band leaves a margin of less than `0.002`.
+* On `(0, 3/10]` the least value of `m(t)/t` is `3.03120515`, at `3/10`, so the factor `3` in
+  `three_mul_le_oddScalar_muonCoeffs` is close to optimal there.
+* The entry time `1 + ⌈log₃ (3 / (10 s))⌉₊` at `s = 1/1000` is `7`.
 -/
 
 public section
@@ -96,5 +103,69 @@ example : IsGreatest ((fun t : ℝ ↦ (3 * t ^ 2 + 9 * t + 8) / 8) '' Icc 0 1) 
   refine ⟨⟨1, ⟨by norm_num, le_rfl⟩, by norm_num⟩, ?_⟩
   rintro _ ⟨t, ht, rfl⟩
   nlinarith [ht.1, ht.2]
+
+/-- Muon's quintic sends `1/2` to `1.188859375` and `5/4` to `482959/409600`. -/
+example : oddScalar muonCoeffs (1 / 2) = 1188859375 / 1000000000 ∧
+    oddScalar muonCoeffs (5 / 4) = 482959 / 409600 := by
+  norm_num
+
+/-- Muon's quintic has a fixed point between `0.86` and `0.87`. -/
+example : ∃ t ∈ Ioo (86 / 100 : ℝ) (87 / 100), Function.IsFixedPt (oddScalar muonCoeffs) t := by
+  have hcont : ContinuousOn
+      (fun t : ℝ ↦ 20315 / 10000 * t ^ 4 - 4775 / 1000 * t ^ 2 + 24445 / 10000)
+      (Icc (86 / 100) (87 / 100)) := by
+    fun_prop
+  obtain ⟨t, ht, h0⟩ := intermediate_value_Ioo' (by norm_num) hcont
+    (show (0 : ℝ) ∈ Ioo _ _ by norm_num)
+  exact ⟨t, ht, isFixedPt_oddScalar_muonCoeffs_iff.2 (Or.inr h0)⟩
+
+/-- Muon's quintic has a fixed point between `1.26` and `1.27`. -/
+example : ∃ t ∈ Ioo (126 / 100 : ℝ) (127 / 100), Function.IsFixedPt (oddScalar muonCoeffs) t := by
+  have hcont : ContinuousOn
+      (fun t : ℝ ↦ 20315 / 10000 * t ^ 4 - 4775 / 1000 * t ^ 2 + 24445 / 10000)
+      (Icc (126 / 100) (127 / 100)) := by
+    fun_prop
+  obtain ⟨t, ht, h0⟩ := intermediate_value_Ioo (by norm_num) hcont
+    (show (0 : ℝ) ∈ Ioo _ _ by norm_num)
+  exact ⟨t, ht, isFixedPt_oddScalar_muonCoeffs_iff.2 (Or.inr h0)⟩
+
+/-- Muon's quintic maps the band `[17/25, 5/4]` into `[0.6818, m(5/4)]`. The lower bound comes
+from the local minimum of `m` near `1.05014`. -/
+example : MapsTo (oddScalar muonCoeffs) (Icc (17 / 25) (5 / 4))
+    (Icc (6818 / 10000) (482959 / 409600)) := by
+  intro t ht
+  have h1 := sub_nonneg.2 ht.1
+  have h2 := sub_nonneg.2 ht.2
+  rw [oddScalar_muonCoeffs]
+  constructor
+  · have hr := sq_nonneg (t - 105014 / 100000)
+    nlinarith [mul_nonneg h1 hr, mul_nonneg (mul_nonneg h1 h1) hr,
+      mul_nonneg (mul_nonneg h1 (mul_nonneg h1 h1)) hr]
+  · nlinarith [mul_nonneg h1 h2, mul_nonneg (mul_nonneg h1 h2) h2,
+      mul_nonneg (mul_nonneg h1 h1) h2, sq_nonneg (t - 1)]
+
+/-- Muon's quintic takes a value below `0.682` at `1.05`, inside the band. -/
+example : oddScalar muonCoeffs (105 / 100) < 682 / 1000 := by
+  norm_num
+
+/-- On `(0, 3/10]` the least value of `m(t)/t` is `3.03120515`, attained at `3/10`. -/
+example : IsLeast ((fun t : ℝ ↦ oddScalar muonCoeffs t / t) '' Ioc 0 (3 / 10))
+    (303120515 / 100000000) := by
+  refine ⟨⟨3 / 10, ⟨by norm_num, le_rfl⟩, by norm_num⟩, ?_⟩
+  rintro _ ⟨t, ht, rfl⟩
+  rw [le_div_iff₀ ht.1, oddScalar_muonCoeffs]
+  have h1 := ht.1.le
+  have h2 := sub_nonneg.2 ht.2
+  nlinarith [mul_nonneg h1 h2, mul_nonneg (mul_nonneg h1 h2) (mul_nonneg h1 h1),
+    mul_nonneg (mul_nonneg h1 h2) (mul_nonneg h1 (sq_nonneg t))]
+
+/-- The entry time of the Muon band at `s = 1/1000` is `1 + 6 = 7`. -/
+example : ⌈Real.logb 3 (3 / (10 * (1 / 1000 : ℝ)))⌉₊ = 6 := by
+  rw [Nat.ceil_eq_iff (by norm_num)]
+  constructor
+  · rw [Real.lt_logb_iff_rpow_lt (by norm_num) (by norm_num)]
+    norm_num
+  · rw [Real.logb_le_iff_le_rpow (by norm_num) (by norm_num)]
+    norm_num
 
 end TauCeti

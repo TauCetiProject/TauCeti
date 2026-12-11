@@ -270,12 +270,11 @@ private theorem bijective_quotientMk_comp_stalkPrecomp_finInitTop
     (hz : z.val (Fin.last n) * MvPolynomial.eval (Fin.init z.val) p = 1) :
     Bijective ((Ideal.Quotient.mk (Ideal.span {topGraphEquationGerm p z})).comp
       (stalkPrecomp _ _ finInitTop contMDiff_finInitTop z)) := by
-  let β := RingEquiv.ofBijective _
-    (stalkPrecomp_subtypeVal_top_bijective (I := 𝓘(ℂ, Fin (n + 1) → ℂ)) z)
+  let β := stalkPrecompSubtypeValEquiv 𝓘(ℂ, Fin (n + 1) → ℂ) ⊤ z
   -- Both germs are represented by the evaluation of `Xₙ p - 1`.
   have hβ : topGraphEquationGerm p z = β (graphEquationGerm p z.val) := by
     refine toFilterGerm_nhds_injective z ?_
-    rw [RingEquiv.ofBijective_apply, toFilterGerm_stalkPrecomp, toFilterGerm_germOfContMDiff,
+    rw [stalkPrecompSubtypeValEquiv_apply, toFilterGerm_stalkPrecomp, toFilterGerm_germOfContMDiff,
       Germ.coe_compTendsto, topGraphEquationGerm,
       MvPolynomial.toFilterGerm_germ_polynomialToHolomorphic, Function.comp_def]
   have hK : Ideal.span {topGraphEquationGerm p z} =
@@ -285,14 +284,15 @@ private theorem bijective_quotientMk_comp_stalkPrecomp_finInitTop
   have hcomm (s) : Ideal.Quotient.mk _ (stalkPrecomp _ _ finInitTop contMDiff_finInitTop z
       (topStalkPrecomp (finInitTop z) s)) =
       e (Ideal.Quotient.mk _ (stalkPrecomp _ _ Fin.init contMDiff_finInit z.val s)) :=
-    (congrArg (Ideal.Quotient.mk _) (stalkPrecomp_finInitTop_topStalkPrecomp z s)).trans
+    (congrArg (Ideal.Quotient.mk _) ((stalkPrecomp_finInitTop_topStalkPrecomp z s).trans
+      (stalkPrecompSubtypeValEquiv_apply _ z _).symm)).trans
       (Ideal.quotientEquiv_mk _ _ β hK _).symm
   have hcomm' : (Ideal.Quotient.mk _).comp (stalkPrecomp _ _ finInitTop contMDiff_finInitTop z) ∘
       topStalkPrecomp (finInitTop z) =
       e ∘ (Ideal.Quotient.mk (Ideal.span {graphEquationGerm p z.val})).comp
         (stalkPrecomp _ _ Fin.init contMDiff_finInit z.val) := funext hcomm
   refine (Bijective.of_comp_iff _
-    (stalkPrecomp_subtypeVal_top_bijective (I := 𝓘(ℂ, Fin n → ℂ)) (finInitTop z))).mp ?_
+    (stalkPrecomp_subtypeVal_bijective (I := 𝓘(ℂ, Fin n → ℂ)) ⊤ (finInitTop z))).mp ?_
   rw [hcomm']
   exact e.bijective.comp (bijective_quotientMk_comp_stalkPrecomp_init hz)
 

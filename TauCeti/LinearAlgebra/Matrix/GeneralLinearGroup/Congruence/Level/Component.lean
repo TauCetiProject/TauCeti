@@ -56,6 +56,10 @@ of `𝔞`.
   element of `Γ₀(𝔫, 𝔞)` fixes `A ⊕ 𝔞` and `A ⊕ 𝔞𝔫`, for every fractional ideal `𝔞`.
 * `TauCeti.Gamma0Component.stabilizer_lattice_inf_stabilizer_lattice`: for invertible `𝔞`,
   `Γ₀(𝔫, 𝔞)` is the stabilizer of the pair of column submodules `(A ⊕ 𝔞, A ⊕ 𝔞𝔫)`.
+* `TauCeti.Gamma0Component.stabilizer_lattice_one`: the stabilizer of `A ⊕ A` is the image of
+  `GL₂(A)`.
+* `TauCeti.Gamma0Component.stabilizer_lattice_inf_stabilizer_lattice_inf_range`: for nonzero `𝔞`,
+  the elements of the image of `GL₂(A)` fixing `A ⊕ 𝔞` and `A ⊕ 𝔞𝔫` are those of `Γ₀(𝔫, 𝔞)`.
 
 ## References
 
@@ -108,6 +112,11 @@ theorem lattice_le_lattice_iff {𝔞 𝔟 : FractionalIdeal A⁰ K} : lattice �
   have hv : (Pi.single 1 y : Fin 2 → K) ∈ lattice 𝔟 :=
     mem_lattice.mpr ⟨by simp, by simpa using hy⟩
   simpa using (mem_lattice.mp (h hv)).2
+
+/-- The column submodule `A ⊕ 𝔞` is finitely generated when `𝔞` is. -/
+theorem fg_lattice {𝔞 : FractionalIdeal A⁰ K} (h𝔞 : (𝔞 : Submodule A K).FG) :
+    (lattice 𝔞).FG :=
+  Submodule.fg_pi <| Fin.forall_fin_two.mpr ⟨fg_of_isUnit 1 isUnit_one, h𝔞⟩
 
 variable [IsLocalization A⁰ K] in
 /-- **Diagonal transport of column submodules**: `diag(1, x)` carries `A ⊕ 𝔞` onto `A ⊕ x𝔞`. -/
@@ -378,6 +387,40 @@ theorem stabilizer_lattice_inf_stabilizer_lattice (h𝔞 : IsUnit 𝔞) :
     rw [map_mul, hr, hs, map_one, ← Matrix.det_mul, ← Units.val_mul, mul_inv_cancel,
       Units.val_one, Matrix.det_one]
   exact mem_iff.mpr ⟨h00, h11, h01, h10, ⟨r, s, hrs, mul_comm s r ▸ hrs⟩, hr⟩
+
+/-- **The stabilizer of `A ⊕ A` is `GL₂(A)`**: an element of `GL₂(K)` fixes the column submodule
+`A ⊕ A` exactly when it is the image of an element of `GL₂(A)`. -/
+theorem stabilizer_lattice_one :
+    MulAction.stabilizer (GL (Fin 2) K) (lattice (1 : FractionalIdeal A⁰ K)) =
+      (GeneralLinearGroup.map (algebraMap A K)).range := by
+  -- Specialise the stabilizer description to `𝔫 = ⊤` and `𝔞 = 1`: then `A ⊕ 𝔞𝔫 = A ⊕ 𝔞 = A ⊕ A`,
+  -- so the pair of stabilizers is the single stabilizer of `A ⊕ A`, and `Γ₀(⊤, 1)` is the image
+  -- of `Γ₀(⊤) = GL₂(A)`.
+  have h := stabilizer_lattice_inf_stabilizer_lattice (⊤ : Ideal A)
+    (isUnit_one (M := FractionalIdeal A⁰ K))
+  rwa [coeIdeal_top, mul_one, inf_idem, ← map_GL2K0, GL2K0_top, ← MonoidHom.range_eq_map] at h
+
+variable (𝔫) in
+/-- **The integral elements of `Γ₀(𝔫, 𝔞)`**: an element of the image of `GL₂(A)` lies in
+`Γ₀(𝔫, 𝔞)` exactly when it fixes the column submodules `A ⊕ 𝔞` and `A ⊕ 𝔞𝔫`, for every nonzero
+fractional ideal `𝔞`. Unlike `TauCeti.Gamma0Component.stabilizer_lattice_inf_stabilizer_lattice`,
+this needs no invertibility of `𝔞`, because the determinant condition comes from `GL₂(A)`. -/
+theorem stabilizer_lattice_inf_stabilizer_lattice_inf_range (h𝔞 : 𝔞 ≠ 0) :
+    MulAction.stabilizer (GL (Fin 2) K) (lattice 𝔞) ⊓
+        MulAction.stabilizer (GL (Fin 2) K) (lattice (𝔞 * 𝔫 : FractionalIdeal A⁰ K)) ⊓
+        (GeneralLinearGroup.map (algebraMap A K)).range =
+      Gamma0Component 𝔫 𝔞 ⊓ (GeneralLinearGroup.map (algebraMap A K)).range := by
+  refine le_antisymm (fun γ ⟨⟨hL, hM⟩, hγ⟩ ↦ ⟨?_, hγ⟩) (inf_le_inf_right _ fun γ hγ ↦
+    ⟨MulAction.mem_stabilizer_iff.mpr (smul_lattice hγ),
+      MulAction.mem_stabilizer_iff.mpr (smul_lattice_mul hγ)⟩)
+  obtain ⟨-, h10, hL'⟩ := entries_of_smul_lattice_le (Submodule.mem_stabilizer_iff_smul_le.mp hL).1
+  obtain ⟨g, rfl⟩ := hγ
+  simp only [GeneralLinearGroup.map_apply] at h10 hL' ⊢
+  refine mem_iff.mpr ⟨coe_mem_one _ _, coe_mem_one _ _, ?_, ?_, GeneralLinearGroup.det g, ?_⟩
+  · exact (mem_inv_iff h𝔞).mpr fun y hy ↦ (hL' y hy).1
+  · simpa only [GeneralLinearGroup.map_apply] using
+      (entries_of_smul_lattice_le (Submodule.mem_stabilizer_iff_smul_le.mp hM).1).2.1
+  · exact (congrArg Units.val (GeneralLinearGroup.map_det (algebraMap A K) g)).symm
 
 end Gamma0Component
 

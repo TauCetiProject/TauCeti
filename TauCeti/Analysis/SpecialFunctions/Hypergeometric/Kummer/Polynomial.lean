@@ -7,7 +7,10 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.RegularizedHypergeometric
 public import TauCeti.RingTheory.Polynomial.Laguerre.Basic
+import Mathlib.Data.Nat.Choose.Cast
+import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Contiguous.Basic
+import TauCeti.RingTheory.Polynomial.Pochhammer
 
 /-!
 # Polynomial cases of the regularized Kummer function
@@ -33,8 +36,17 @@ cannot be dropped.
 
 * `Complex.regularizedHGFun_singleton_neg_natCast` — the Kummer case DLMF 13.2.3 with `a = -n`.
 * `Complex.regularizedHGFun_singleton_neg_one` — `𝐌(-1, b, z) = Γ(b)⁻¹ - z Γ(b + 1)⁻¹`.
+* `Complex.regularizedHGFun_singleton_neg_natCast_eq_inv_Gamma_mul_sum` — the pole-free
+  binomial expansion, with the common factor `Γ(b + m)⁻¹`.
+* `Complex.ascPochhammer_eval_mul_Gamma_mul_regularizedHGFun_singleton_neg_natCast` —
+  `(b)ₘ Γ(b) 𝐌(-m, b, z) = ∑_{s ≤ m} C(m, s) (b + s)_{m - s} (-z)^s` for `b` outside the
+  nonpositive integers, the Kummer side of DLMF 13.2.7.
 * `Complex.eval_laguerre_eq_regularizedHGFun` — the Laguerre polynomials as Kummer functions
   (DLMF 13.6.19).
+
+The binomial expansion follows `neg_nat_sum_eq` in
+`DLMF/Confluent/BasicProperties/Continuity.lean` of B. Braams, `lean-DLMF`
+(<https://github.com/bjbraams/lean-DLMF>), adapted to the regularized Kummer function.
 -/
 
 public section
@@ -62,39 +74,56 @@ theorem regularizedHGFun_singleton_neg_one (b z : ℂ) :
   simpa [sum_range_succ, sub_eq_add_neg, div_eq_mul_inv] using
     regularizedHGFun_singleton_neg_natCast b z 1
 
+/-- A pole-free binomial expansion of the terminating regularized Kummer function:
+`𝐌(-m, b, z) = Γ(b + m)⁻¹ ∑_{s ≤ m} C(m, s) (b + s)_{m-s} (-z)^s` for every complex `b`. -/
+theorem regularizedHGFun_singleton_neg_natCast_eq_inv_Gamma_mul_sum (b z : ℂ) (m : ℕ) :
+    regularizedHGFun {-(m : ℂ)} {b} z = (Gamma (b + m))⁻¹ *
+      ∑ s ∈ range (m + 1), (m.choose s : ℂ) * (ascPochhammer ℂ (m - s)).eval (b + s) *
+        (-z) ^ s := by
+  rw [regularizedHGFun_singleton_neg_natCast, mul_sum]
+  refine sum_congr rfl fun s hs => ?_
+  have hsm : s ≤ m := Nat.lt_succ_iff.1 (mem_range.1 hs)
+  have hG := inv_Gamma_eq_ascPochhammer_mul_inv_Gamma_add (b + s) (m - s)
+  -- Combine the two shifts to match the common Gamma factor `Γ(b + m)⁻¹`.
+  rw [show b + s + ((m - s : ℕ) : ℂ) = b + m by
+    push_cast [Nat.cast_sub hsm]
+    ring] at hG
+  rw [div_eq_mul_inv, mul_inv_rev, hG, TauCeti.ascPochhammer_eval_neg_natCast, neg_pow z]
+  have hs0 : (s ! : ℂ) ≠ 0 := by exact_mod_cast Nat.factorial_ne_zero s
+  field_simp
+
+/-- The Kummer side of **DLMF 13.2.7**: for `b` outside the nonpositive integers,
+`(b)ₘ Γ(b) 𝐌(-m, b, z) = ∑_{s ≤ m} C(m, s) (b + s)_{m - s} (-z)^s`, that is `(b)ₘ M(-m, b, z)` with
+Kummer's function `M(a, b, z) = Γ(b) 𝐌(a, b, z)`. At `b = -j` the left side is `0` through
+`Γ(b) = 0`, while the right side is not `0` in general (it is `-z` at `m = 1`, `b = 0`). -/
+theorem ascPochhammer_eval_mul_Gamma_mul_regularizedHGFun_singleton_neg_natCast {b : ℂ}
+    (hb : ∀ k : ℕ, b ≠ -k) (m : ℕ) (z : ℂ) :
+    (ascPochhammer ℂ m).eval b * (Gamma b * regularizedHGFun {-(m : ℂ)} {b} z) =
+      ∑ s ∈ range (m + 1), (m.choose s : ℂ) * (ascPochhammer ℂ (m - s)).eval (b + s) *
+        (-z) ^ s := by
+  have hG := Gamma_add_natCast_eq_ascPochhammer_eval_mul hb m
+  have hGm : Gamma (b + m) ≠ 0 := Gamma_ne_zero fun k hk => hb (k + m) (by
+    push_cast
+    linear_combination hk)
+  rw [regularizedHGFun_singleton_neg_natCast_eq_inv_Gamma_mul_sum]
+  rw [← mul_assoc, ← hG, ← mul_assoc, mul_inv_cancel₀ hGm, one_mul]
+
 /-- **The Laguerre polynomials as Kummer functions** (DLMF 13.6.19): for `α + 1` outside the
 nonpositive integers, `Lₙ^{(α)}(z) = (α + 1)ₙ / n! · Γ(α + 1) 𝐌(-n, α + 1, z)`, that is
 `(α + 1)ₙ / n! · M(-n, α + 1, z)` with Kummer's function `M(a, b, z) = Γ(b) 𝐌(a, b, z)`. -/
 theorem eval_laguerre_eq_regularizedHGFun {α : ℂ} (hα : ∀ m : ℕ, α + 1 ≠ -m) (n : ℕ) (z : ℂ) :
     (laguerre α n).eval z = (ascPochhammer ℂ n).eval (α + 1) / n ! *
       (Gamma (α + 1) * regularizedHGFun {-(n : ℂ)} {α + 1} z) := by
-  have hΓ : Gamma (α + 1) ≠ 0 := Gamma_ne_zero hα
-  rw [eval_eq_sum_range' (Nat.lt_succ_of_le (natDegree_laguerre_le α n)),
-    regularizedHGFun_singleton_neg_natCast, mul_sum, mul_sum]
+  rw [div_mul_eq_mul_div,
+    ascPochhammer_eval_mul_Gamma_mul_regularizedHGFun_singleton_neg_natCast hα, sum_div,
+    eval_eq_sum_range' (Nat.lt_succ_of_le (natDegree_laguerre_le α n))]
   refine sum_congr rfl fun k hk => ?_
   have hkn : k ≤ n := Nat.lt_succ_iff.1 (mem_range.1 hk)
-  -- `Γ(α + 1 + k) = Γ(α + 1) (α + 1)ₖ` and `(α + 1)ₙ = (α + 1)ₖ (α + k + 1)ₙ₋ₖ`
-  have hG : Gamma (α + 1 + k) = Gamma (α + 1) * (ascPochhammer ℂ k).eval (α + 1) := by
-    rw [Gamma_add_natCast_eq_ascPochhammer_eval_mul hα, mul_comm]
-  have hP : (ascPochhammer ℂ n).eval (α + 1) =
-      (ascPochhammer ℂ k).eval (α + 1) * (ascPochhammer ℂ (n - k)).eval (α + k + 1) := by
-    rw [← Nat.add_sub_cancel' hkn, ← ascPochhammer_mul, eval_mul, eval_comp,
-      Nat.add_sub_cancel' hkn]
-    simp [add_right_comm]
-  have hGk : Gamma (α + 1 + k) ≠ 0 := Gamma_ne_zero fun m hm => hα (m + k) (by
-    push_cast
-    linear_combination hm)
-  have hk0 : (ascPochhammer ℂ k).eval (α + 1) ≠ 0 := right_ne_zero_of_mul (hG ▸ hGk)
-  -- `(-n)ₖ (n - k)! = (-1)ᵏ n!`
-  have hN : (ascPochhammer ℂ k).eval (-(n : ℂ)) * (n - k)! = (-1) ^ k * n ! := by
-    rw [ascPochhammer_eval_neg_eq_descPochhammer, descPochhammer_eval_eq_descFactorial, mul_assoc,
-      ← Nat.cast_mul, mul_comm (n.descFactorial k), Nat.factorial_mul_descFactorial hkn]
-  rw [coeff_laguerre_of_le_eq_algebraMap_mul_eval _ hkn, hG, hP]
-  have := Nat.factorial_ne_zero n
-  have := Nat.factorial_ne_zero (n - k)
-  have := Nat.factorial_ne_zero k
+  rw [coeff_laguerre_of_le_eq_algebraMap_mul_eval _ hkn, Nat.cast_choose ℂ hkn, neg_pow z]
   simp only [eq_ratCast, Rat.cast_div, Rat.cast_one, Rat.cast_mul, Rat.cast_natCast]
+  -- Match the shifted Pochhammer arguments after expanding the Laguerre coefficient.
+  rw [show α + 1 + k = α + k + 1 by ring]
+  have hn0 : (n ! : ℂ) ≠ 0 := by exact_mod_cast Nat.factorial_ne_zero n
   field_simp
-  linear_combination -(z ^ k * (ascPochhammer ℂ (n - k)).eval (α + k + 1)) * hN
 
 end Complex

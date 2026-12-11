@@ -50,15 +50,17 @@ The file develops:
   names closed under subnames, and the least such family containing a given one.
 * `TauCeti.Forcing.PName.val`: the valuation of a name at a set of conditions, characterised by
   `TauCeti.Forcing.PName.mem_val_iff`.
-* `TauCeti.Forcing.PName.SubnameClosed.exists_mem_equiv_val_of_mem_val`: the valuations of a
-  subname-closed family form a transitive family of pre-sets.
+* `TauCeti.Forcing.PName.SubnameClosed.exists_mem_equiv_val_of_mem_val`,
+  `TauCeti.Forcing.PName.SubnameClosed.exists_mem_eq_mk_val_of_mem_mk_val`: the valuations of a
+  subname-closed family form a transitive family of pre-sets, and of sets.
 * `PSet.toPName`, `PSet.toPName_val_equiv`: the canonical name of a pre-set and its valuation;
   `TauCeti.Forcing.PName.subnameClosed_range_toPName`: canonical names form a subname-closed
   family.
 * `TauCeti.Forcing.PName.generic`, `TauCeti.Forcing.PName.mem_val_generic_iff`: the generic name
   and its valuation.
-* `TauCeti.Forcing.PName.relabel`, `TauCeti.Forcing.PName.val_relabel`: relabelling along a map
-  into a Boolean algebra, and its valuation.
+* `TauCeti.Forcing.PName.relabel`, `TauCeti.Forcing.PName.val_relabel`,
+  `TauCeti.Forcing.PName.val_relabel_of_forall_mem_iff`: relabelling along a map into a Boolean
+  algebra, and its valuation.
 
 ## References
 
@@ -245,6 +247,15 @@ theorem SubnameClosed.exists_mem_equiv_val_of_mem_val (hN : SubnameClosed N) (h�
   obtain ⟨i, -, hi⟩ := mem_val_iff.1 hz
   exact ⟨τ.child i, hN.child_mem hτ i, hi⟩
 
+/-- The valuations of the members of a subname-closed family, as sets, form a transitive family:
+each element of such a valuation is the valuation of a member of the family. -/
+theorem SubnameClosed.exists_mem_eq_mk_val_of_mem_mk_val (hN : SubnameClosed N) (hτ : τ ∈ N)
+    {G : Set P} {z : ZFSet.{w}} (hz : z ∈ ZFSet.mk (τ.val G)) :
+    ∃ σ ∈ N, z = ZFSet.mk (σ.val G) := by
+  rw [← ZFSet.mk_out z, ZFSet.mk_mem_iff] at hz
+  obtain ⟨σ, hσ, he⟩ := hN.exists_mem_equiv_val_of_mem_val hτ hz
+  exact ⟨σ, hσ, (ZFSet.mk_out z).symm.trans (ZFSet.sound he)⟩
+
 end PName
 
 end TauCeti.Forcing
@@ -381,6 +392,15 @@ theorem val_relabel (f : P → B) (U : Set B) (τ : PName.{u, w} P) :
     -- `simp` cannot rewrite it, as the family of children depends on the index type.
     rfl
 
+/-- If the map `f` sends exactly the conditions of `G` into the set `U` of truth values, the
+valuation of the relabelling of a poset name at `U` is the valuation of the poset name at `G`. -/
+theorem val_relabel_of_forall_mem_iff {f : P → B} {U : Set B} {G : Set P}
+    (hG : ∀ p, f p ∈ U ↔ p ∈ G) (τ : PName.{u, w} P) : (τ.relabel f).val U = τ.val G := by
+  rw [val_relabel]
+  congr 1
+  ext p
+  exact hG p
+
 /-- Relabelling along a map preserving `⊤` sends the canonical poset name of a pre-set to its
 canonical Boolean-weighted name. -/
 @[simp]
@@ -390,5 +410,15 @@ theorem relabel_toPName [Top P] [Top B] {f : P → B} (hf : f ⊤ = ⊤) (x : PS
   | mk α A ih =>
     rw [PSet.toPName_mk, relabel_mk, PSet.toBName_mk]
     simp only [ih, hf]
+
+/-- The relabellings of the members of a subname-closed family of poset names are closed under
+children: the children of `τ.relabel f` are the relabellings of the children of `τ`. -/
+theorem SubnameClosed.child_mem_image_relabel {N : Set (PName.{u, w} P)} (hN : SubnameClosed N)
+    (f : P → B) {x : BName.{v, w} B} (hx : x ∈ relabel f '' N) (i : x.Index) :
+    x.child i ∈ relabel f '' N := by
+  obtain ⟨⟨ι, c, p⟩, hτ, rfl⟩ := hx
+  -- The child of `(mk ι c p).relabel f` at `i` is `(c i).relabel f` (`relabel_mk`), and
+  -- `c i = (mk ι c p).child i` lies in `N`; both identities hold by unfolding the accessors.
+  exact ⟨c i, hN.child_mem hτ i, rfl⟩
 
 end TauCeti.Forcing.PName

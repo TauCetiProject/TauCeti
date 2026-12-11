@@ -13,7 +13,7 @@ public import Mathlib.Algebra.Homology.Additive
 # Cochain tensor comparison for the identity functor
 
 The degreewise identity functor commutes with the tensor product of unbounded cochain
-complexes through its native `mapHomologicalComplexIdIso`. This structural comparison
+complexes through its native `mapHomologicalComplexIdIso`. This structural isomorphism
 specializes `Functor.bifunctorCompIsoOfIsoId` and is used to normalize tensor comparisons
 on derived categories.
 
@@ -39,33 +39,36 @@ variable {C : Type*} [Category* C] [MonoidalCategory C] [Preadditive C]
 
 attribute [local instance] Functor.preservesInitialObject_of_preservesZeroMorphisms
 
-/-- Cochain tensor compatibility for the identity functor. -/
-noncomputable def identityCochainComparison : MonoidalCategory.curriedTensor (CochainComplex C ℤ) ⋙
-    (whiskeringRight _ _ _).obj ((𝟭 C).mapHomologicalComplex (.up ℤ)) ≅
-  (((whiskeringLeft₂ (CochainComplex C ℤ)).obj ((𝟭 C).mapHomologicalComplex (.up ℤ))).obj
-    ((𝟭 C).mapHomologicalComplex (.up ℤ))).obj
-      (MonoidalCategory.curriedTensor (CochainComplex C ℤ)) :=
-  ((MonoidalCategory.curriedTensor (CochainComplex C ℤ)).bifunctorCompIsoOfIsoId
-    (mapHomologicalComplexIdIso C (.up ℤ))).symm
+/-- The cochain tensor isomorphism for the identity functor, from the tensor product of the
+images of two complexes to the image of their tensor product, oriented like the cochain tensor
+map of `Functor.mapDerivedTensorComparison`. -/
+noncomputable def cochainTensorIdIso :
+    (((whiskeringLeft₂ (CochainComplex C ℤ)).obj ((𝟭 C).mapHomologicalComplex (.up ℤ))).obj
+      ((𝟭 C).mapHomologicalComplex (.up ℤ))).obj
+        (MonoidalCategory.curriedTensor (CochainComplex C ℤ)) ≅
+      MonoidalCategory.curriedTensor (CochainComplex C ℤ) ⋙
+        (whiskeringRight _ _ _).obj ((𝟭 C).mapHomologicalComplex (.up ℤ)) :=
+  (MonoidalCategory.curriedTensor (CochainComplex C ℤ)).bifunctorCompIsoOfIsoId
+    (mapHomologicalComplexIdIso C (.up ℤ))
 
-/-- The forward identity comparison applies the cochain identity isomorphism to the tensor
-and its inverses to the two factors. -/
+/-- The forward identity isomorphism applies the cochain identity isomorphism to the two factors
+and its inverse to their tensor. -/
 @[simp]
-lemma identityCochainComparison_hom_app_app (K L : CochainComplex C ℤ) :
-    ((identityCochainComparison (C := C)).hom.app K).app L =
-      (mapHomologicalComplexIdIso C (.up ℤ)).hom.app (K ⊗ L) ≫
-        ((mapHomologicalComplexIdIso C (.up ℤ)).inv.app K ⊗ₘ
-          (mapHomologicalComplexIdIso C (.up ℤ)).inv.app L) := by
-  simp [identityCochainComparison, tensorHom_def']
-
-/-- The inverse identity comparison applies the cochain identity isomorphism to the two
-factors and its inverse to their tensor. -/
-@[simp]
-lemma identityCochainComparison_inv_app_app (K L : CochainComplex C ℤ) :
-    ((identityCochainComparison (C := C)).inv.app K).app L =
+lemma cochainTensorIdIso_hom_app_app (K L : CochainComplex C ℤ) :
+    ((cochainTensorIdIso (C := C)).hom.app K).app L =
       ((mapHomologicalComplexIdIso C (.up ℤ)).hom.app K ⊗ₘ
         (mapHomologicalComplexIdIso C (.up ℤ)).hom.app L) ≫
           (mapHomologicalComplexIdIso C (.up ℤ)).inv.app (K ⊗ L) := by
-  simp [identityCochainComparison, tensorHom_def]
+  simp [cochainTensorIdIso, tensorHom_def]
+
+/-- The inverse identity isomorphism applies the cochain identity isomorphism to the tensor and
+its inverses to the two factors. -/
+@[simp]
+lemma cochainTensorIdIso_inv_app_app (K L : CochainComplex C ℤ) :
+    ((cochainTensorIdIso (C := C)).inv.app K).app L =
+      (mapHomologicalComplexIdIso C (.up ℤ)).hom.app (K ⊗ L) ≫
+        ((mapHomologicalComplexIdIso C (.up ℤ)).inv.app K ⊗ₘ
+          (mapHomologicalComplexIdIso C (.up ℤ)).inv.app L) := by
+  simp [cochainTensorIdIso, tensorHom_def']
 
 end TauCeti

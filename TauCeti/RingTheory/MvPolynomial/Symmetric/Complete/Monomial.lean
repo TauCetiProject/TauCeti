@@ -37,6 +37,7 @@ semistandard tableaux of the same shape.
   natural numbers with row sums `r` and column sums `e`.
 * `Nat.Partition.natMatrixCount_eq_sum_kostkaNumber_mul`: `N_{μν} = ∑_ξ K_{ξμ} K_{ξν}`.
 * `TauCeti.hsymmPart_eq_sum_natMatrixCount_smul_msymm`: **`h_μ = ∑_ν N_{μν} m_ν`**.
+* `TauCeti.hsymm_eq_sum_msymm`: `h_n = ∑_ν m_ν`, the sum of all monomials of degree `n`.
 * `TauCeti.coeff_hsymmPart_eq_natMatrixCount`: the coefficient of `h_μ` at any monomial `x^e` of
   degree `n` is `N_{μν}` for the partition `ν` of the exponents of `e`.
 
@@ -106,12 +107,18 @@ theorem hsymmPart_eq_sum_natMatrixCount_smul_msymm (μ : n.Partition) :
     Nat.Partition.natMatrixCount_eq_sum_kostkaNumber_mul, Nat.cast_sum, Nat.cast_mul, sum_smul]
   exact sum_comm
 
+variable (σ R) in
+/-- **The complete homogeneous symmetric polynomial is the sum of the monomial symmetric
+polynomials**: `h_n = ∑_{ν ⊢ n} m_ν`, the monomials of degree `n` being grouped by the partition of
+their exponents. -/
+theorem hsymm_eq_sum_msymm (n : ℕ) : hsymm σ R n = ∑ ν : n.Partition, msymm σ R ν :=
+  (Fintype.sum_fiberwise (fun s : Sym σ n => Nat.Partition.ofSym s)
+    fun s => (s.val.map X).prod).symm
+
 /-- **The coefficients of `h_μ` are the numbers `N_{μν}`**: the coefficient of `h_μ` at a monomial
 `x^e` of degree `n` is `N_{μν}` for the partition `ν` of the exponents of `e`. -/
 theorem coeff_hsymmPart_eq_natMatrixCount (μ : n.Partition) {e : σ →₀ ℕ} (he : e.degree = n) :
     (hsymmPart σ R μ).coeff e = μ.natMatrixCount (weightPartition e he) := by
-  simp_rw [hsymmPart_eq_sum_natMatrixCount_smul_msymm σ R μ, coeff_sum,
-    AddMonoidAlgebra.coeff_smul_apply, coeff_msymm R _ he, smul_eq_mul, mul_ite, mul_one,
-    mul_zero, sum_ite_eq, mem_univ, ite_true]
+  rw [hsymmPart_eq_sum_natMatrixCount_smul_msymm σ R μ, coeff_sum_smul_msymm R _ he]
 
 end TauCeti

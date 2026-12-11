@@ -89,7 +89,15 @@ over its units (`MulChar.sum_mul_eq_sum_units`). On the units, the restriction
 
 On a finite commutative ring, the convolution `S(t) = ∑ x, χ x ψ (t - x)` of two characters
 satisfies `S(u t) = (χ ψ)(u) S(t)` for every unit `u` (`MulChar.sum_mul_apply_mul_sub_eq`), with
-values in any commutative semiring.
+values in any commutative semiring. A nontrivial character sums to zero over a finite unit group
+(`MulChar.sum_apply_units_eq_zero_of_ne_one`) and over a finite commutative monoid
+(`MulChar.sum_eq_zero_of_ne_one_of_isCancelMulZero`) with values in any commutative semiring in
+which nonzero factors cancel, weakening Mathlib's `MulChar.sum_eq_zero_of_ne_one`.
+
+By Dedekind's linear independence of characters (`linearIndependent_monoidHom`), distinct
+multiplicative characters of any commutative monoid `M` with values in a commutative ring without
+zero divisors are linearly independent as functions on `Mˣ`
+(`TauCeti.linearIndependent_mulChar_apply_units`).
 -/
 
 public section
@@ -382,14 +390,28 @@ theorem sum_mul_eq_sum_units {M R : Type*} [CommMonoid M] [CommSemiring R] [Fint
   · have ha' : ¬ IsUnit a := fun ⟨u, hu⟩ ↦ ha (by simp [← hu])
     simp [χ.map_nonunit ha']
 
-/-- A nontrivial character sums to zero over a finite unit group. -/
+/-- A nontrivial character sums to zero over a finite unit group, with values in any commutative
+semiring in which nonzero factors cancel. -/
 theorem sum_apply_units_eq_zero_of_ne_one {F K : Type*} [CommMonoid F] [Fintype Fˣ]
-    [CommRing K] [IsDomain K] {χ : MulChar F K} (hχ : χ ≠ 1) :
+    [CommSemiring K] [IsCancelMulZero K] {χ : MulChar F K} (hχ : χ ≠ 1) :
     ∑ t : Fˣ, χ (t : F) = 0 := by
+  -- Uses the unit-translation cancellation argument of Mathlib's `MulChar.sum_eq_zero_of_ne_one`.
   obtain ⟨b, hb⟩ := ne_one_iff.mp hχ
   refine eq_zero_of_mul_eq_self_left hb ?_
   simp only [Finset.mul_sum, ← map_mul, ← Units.val_mul]
   exact (Equiv.mulLeft b).bijective.sum_comp (fun t : Fˣ ↦ χ (t : F))
+
+/-- A nontrivial multiplicative character on a finite commutative monoid with values in a
+commutative semiring in which nonzero factors cancel sums to zero. This weakens the target
+assumptions of Mathlib's `MulChar.sum_eq_zero_of_ne_one` from an integral domain to a cancellative
+commutative semiring. -/
+theorem sum_eq_zero_of_ne_one_of_isCancelMulZero {M R : Type*} [CommMonoid M] [Fintype M]
+    [CommSemiring R] [IsCancelMulZero R] {χ : MulChar M R} (hχ : χ ≠ 1) :
+    ∑ a, χ a = 0 := by
+  classical
+  have h := sum_mul_eq_sum_units χ (fun _ ↦ (1 : R))
+  simp only [mul_one] at h
+  exact h.trans (sum_apply_units_eq_zero_of_ne_one hχ)
 
 /-- **Scaling the shift of a convolution.** On a finite commutative ring, for a unit `u` and any
 `t`, `∑ x, χ x ψ (u t - x) = (χ ψ)(u) ∑ x, χ x ψ (t - x)`, by the substitution `x = u y`. This is
@@ -439,3 +461,22 @@ theorem map_pow_apply_of_map_apply (h : ∀ a, f (χ a) = χ' (e a)) (n : ℕ) (
 end Transport
 
 end MulChar
+
+namespace TauCeti
+
+/-- **Dedekind linear independence for multiplicative characters.** Distinct multiplicative
+characters of a commutative monoid `M` with values in a commutative ring without zero divisors
+are linearly independent as functions on `Mˣ`. This lifts Mathlib's
+`linearIndependent_monoidHom` from `Mˣ →* R` to `MulChar M R`. -/
+theorem linearIndependent_mulChar_apply_units (M R : Type*) [CommMonoid M] [CommRing R]
+    [NoZeroDivisors R] :
+    LinearIndependent R (fun (χ : MulChar M R) (u : Mˣ) ↦ χ u) := by
+  rcases subsingleton_or_nontrivial R with _ | _
+  · exact linearIndependent_iff'.2 fun _ _ _ _ _ ↦ Subsingleton.elim _ _
+  have : IsDomain R := NoZeroDivisors.to_isDomain R
+  exact (linearIndependent_monoidHom Mˣ R).comp
+    (fun χ : MulChar M R ↦ (χ : M →* R).comp (Units.coeHom M))
+    (fun _ _ h ↦ MulChar.ext fun u ↦ by
+      simpa only [MulChar.coe_comp_coeHom_apply] using DFunLike.congr_fun h u)
+
+end TauCeti

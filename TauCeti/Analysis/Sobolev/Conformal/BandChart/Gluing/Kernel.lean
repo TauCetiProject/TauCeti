@@ -748,8 +748,8 @@ theorem exists_forall_ge_forall_endGluingKerMap_injective
   have hBdM : ∀ᵐ z ∂(volume.restrict U), ‖M' z - M z‖ ≤ Bd := by
     filter_upwards [hMB', ae_le_lpNorm_exponent_top hM] with z h₁ h₂
     exact (norm_sub_le _ _).trans (hBd ▸ add_le_add h₁ (h₂.trans (le_max_left _ _)))
-  have hGN := Φ.ae_norm_comp_transferCoeff_sub_le hβ1 hτ (M := M) hR0 hRa hRT₁ hRT₂ hδ0.le hT₁
-    hT₂ hcore hend
+  have hGN := Φ.ae_norm_comp_sub_le Φ.quasiMeasurePreserving_chart hβ1 hτ (M := M) hR0 hRa hRT₁
+    hRT₂ hδ0.le hT₁ hT₂ hcore hend
   have hsmall := endGluingKer_arith (norm_nonneg Q) (hQC.trans (hC' ▸ le_max_left C 0)) hBd0 hτ0
     hR0 hθ hδ hε₀ hRB
   refine (injective_iff_map_eq_zero _).2 fun ⟨⟨k₁, hk₁⟩, ⟨k₂, hk₂⟩⟩ hk ↦ ?_

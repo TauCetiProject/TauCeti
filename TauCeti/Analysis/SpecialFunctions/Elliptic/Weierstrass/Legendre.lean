@@ -56,6 +56,7 @@ quadratic exponential correction used to construct the reduced sigma function in
   `Im(ω₂ / ω₁) < 0`.
 * `PeriodPair.sigmaCorrection`: the complex-linear coefficient `s₂` of the quasi-period map.
 * `PeriodPair.quasiPeriod_sub_sigmaCorrection_mul`: `η(l) - s₂ l = (π/A) conj(l)`.
+* `PeriodPair.weierstrassZeta_eq_of_two_mul_mem`: `ζ(t) = s₂ t + (π/A) conj(t)` when `2 t ∈ Λ`.
 * `PeriodPair.eq_sigmaCorrection_iff`: uniqueness of the correction coefficient.
 * `PeriodPair.sigmaCorrection_eq_of_lattice_eq`: independence from the lattice generators.
 * `PeriodPair.sigmaCorrection_smul`: `s₂(c • Λ) = c⁻² s₂(Λ)` for `c ∈ ℂˣ`.
@@ -241,6 +242,17 @@ theorem quasiPeriod_sub_sigmaCorrection_mul (l : L.lattice) :
   rw [L.quasiPeriod_eq_intCast_mul_add l h, ← h, map_add, map_mul, map_mul]
   simp only [map_intCast]
   linear_combination (m : ℂ) * h₁ + (n : ℂ) * h₂
+
+/-- **`ζ (t) = s₂ t + (π / A) conj(t)` at a half-period.** For `2 t ∈ Λ`, where `A` is the
+area of `ℂ / Λ`. -/
+theorem weierstrassZeta_eq_of_two_mul_mem {t : ℂ} (h2t : 2 * t ∈ L.lattice) :
+    L.weierstrassZeta t = L.sigmaCorrection * t +
+      (Real.pi / ZLattice.covolume L.lattice : ℝ) * conj t := by
+  -- `ζ (t) = η (2 t) / 2` by `quasiPeriod_eq_two_mul_weierstrassZeta`
+  have h := L.quasiPeriod_sub_sigmaCorrection_mul ⟨2 * t, h2t⟩
+  rw [L.quasiPeriod_eq_two_mul_weierstrassZeta, mul_div_cancel_left₀ _ two_ne_zero] at h
+  simp only [map_mul, map_ofNat] at h
+  linear_combination h / 2
 
 /-- The sigma correction is the unique coefficient making the corrected quasi-period map
 conjugate-linear with coefficient `π / area(ℂ/Λ)`. -/

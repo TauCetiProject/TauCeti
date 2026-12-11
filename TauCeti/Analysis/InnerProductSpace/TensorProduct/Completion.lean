@@ -296,6 +296,13 @@ theorem mapLCompletion_mul (f₁ f₂ : E →L[𝕜] E) (g₁ g₂ : F →L[𝕜
     mapLCompletion (f₁ * f₂) (g₁ * g₂) = mapLCompletion f₁ g₁ * mapLCompletion f₂ g₂ :=
   mapLCompletion_comp f₁ f₂ g₁ g₂
 
+/-- The tensor product of two involutions is an involution: if `f * f = 1` and `g * g = 1`, then
+`(f ⊗ g) * (f ⊗ g) = 1`. -/
+theorem mapLCompletion_mul_self_eq_one {f : E →L[𝕜] E} {g : F →L[𝕜] F} (hf : f * f = 1)
+    (hg : g * g = 1) : mapLCompletion f g * mapLCompletion f g = 1 := by
+  rw [← mapLCompletion_mul, hf, hg]
+  exact mapLCompletion_id
+
 /-- The tensor product `f† ⊗ g†` is the adjoint of `f ⊗ g`. -/
 @[simp]
 theorem adjoint_mapLCompletion [CompleteSpace E] [CompleteSpace E'] [CompleteSpace F]

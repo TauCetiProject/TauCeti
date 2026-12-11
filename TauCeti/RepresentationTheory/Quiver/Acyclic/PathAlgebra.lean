@@ -80,9 +80,8 @@ basis paths, of which there are finitely many. -/
 theorem finite_hom_of_module_finite_pathAlgebra (k : Type w) (Q : Type u) [Semiring k]
     [Nontrivial k] [Quiver.{v} Q] (h : Module.Finite k (pathAlgebra k Q)) (a b : Q) :
     Finite (a ⟶ b) :=
-  have : Finite (Σ a b : Q, Path a b) := (module_finite_pathAlgebra_iff k Q).mp h
-  Finite.of_injective (fun e : a ⟶ b ↦ (⟨a, b, Path.nil.cons e⟩ : Σ a b : Q, Path a b))
-    fun _ _ he ↦ by simpa using he
+  have := (module_finite_pathAlgebra_iff k Q).mp h
+  Finite.of_injective (fun e : a ⟶ b ↦ Path.nil.cons e) fun _ _ he ↦ by simpa using he
 
 /-- **Finiteness of the path algebra as a module is acyclicity of the quiver**, for a finite quiver
 with finite arrow types over a nonzero base semiring.  This is the extensional reading of "no
