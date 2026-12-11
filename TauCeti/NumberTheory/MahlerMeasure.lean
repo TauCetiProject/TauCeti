@@ -73,6 +73,10 @@ hence on the unit circle, and Kronecker's theorem for the unit circle
   Mathematics, Springer, 2002, p. 15 and p. 43.
 * V. V. Prasolov, *Polynomials*, Algorithms and Computation in Mathematics 11, Springer, 2004,
   Theorem 4.5.4(a), p. 175.
+
+Compare B. Braams, `lean-POLY` (<https://github.com/bjbraams/lean-POLY>, Apache-2.0), file
+`POLY/IntegerPolynomial/Kronecker.lean`, which proves `mahlerMeasure_map_prod_cyclotomic`,
+`exists_eq_prod_cyclotomic_of_norm_le_one` and `mahlerMeasure_eq_one_iff` in other forms.
 -/
 
 public section
