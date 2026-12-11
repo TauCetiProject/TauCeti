@@ -22,6 +22,11 @@ Jacobian, working in `Over S` (where `⊗` is the fibre product over `S`), the d
 the curve difference `j(x, y) = [y] − [x]`. Since every statement here is an equality of
 morphisms, it holds on points with values in every `S`-scheme, nonreduced ones included.
 
+Restricting the difference to the slice `{x₀} ⊗ X` at a global point `x₀` gives the **pointed
+translate** `x ↦ a x / a x₀` of `a`, which sends `x₀` to the identity. For a scheme with a
+rational point and a morphism to an abelian variety, this is the normalization `x ↦ a(x) − a(x₀)`
+through which the morphism factors through an Albanese morphism.
+
 The difference commutes with a monoidal, equivalently finite-product-preserving, functor
 `F : C ⥤ D` (for instance base change along `S' ⟶ S`) through the product comparison map
 `prodComparison`, with `F.obj G` carrying the image group structure.
@@ -29,6 +34,7 @@ The difference commutes with a monoidal, equivalently finite-product-preserving,
 ## Main definitions
 
 * `TauCeti.GrpObj.difference a`: the morphism `(x, y) ↦ a y / a x`.
+* `TauCeti.GrpObj.pointedTranslate x₀ a`: the morphism `x ↦ a x / a x₀`.
 
 ## Main results
 
@@ -37,6 +43,9 @@ The difference commutes with a monoidal, equivalently finite-product-preserving,
 * `TauCeti.GrpObj.difference_mul_toUnit_comp`: the difference does not see right translation by a
   global point.
 * `TauCeti.GrpObj.map_difference`: compatibility with monoidal functors.
+* `TauCeti.GrpObj.comp_pointedTranslate`: the pointed translate sends `x₀` to the identity.
+* `TauCeti.GrpObj.pointedTranslate_pointedTranslate`: translating again at another global point
+  `x₁` is translating at `x₁`.
 
 ## References
 
@@ -110,5 +119,54 @@ theorem map_difference {D : Type u'} [Category.{v'} D] [CartesianMonoidalCategor
   simp only [difference_def, div_eq_mul_inv, Functor.map_mul, Functor.map_inv', F.map_comp,
     MonObj.comp_mul, GrpObj.comp_inv, CartesianMonoidalCategory.prodComparison_fst_assoc,
     CartesianMonoidalCategory.prodComparison_snd_assoc]
+
+/-! ### The translate by the value at a global point -/
+
+section PointedTranslate
+
+variable (x₀ : 𝟙_ C ⟶ X)
+
+/-- The **pointed translate** of `a : X ⟶ G` at a global point `x₀ : 𝟙_ C ⟶ X`: the slice of the
+difference of `a` at `x₀`, the morphism `x ↦ a x / a x₀` (`pointedTranslate_eq_div`). It sends
+`x₀` to the identity (`comp_pointedTranslate`). -/
+noncomputable def pointedTranslate (a : X ⟶ G) : X ⟶ G :=
+  lift (toUnit X ≫ x₀) (𝟙 X) ≫ difference a
+
+/-- The pointed translate of `a` at `x₀` is the difference of `a` on the slice `{x₀} ⊗ X`. -/
+theorem pointedTranslate_def (a : X ⟶ G) :
+    pointedTranslate x₀ a = lift (toUnit X ≫ x₀) (𝟙 X) ≫ difference a :=
+  (rfl)
+
+/-- The pointed translate of `a` at `x₀` is `a` divided by the constant point `a x₀`. -/
+theorem pointedTranslate_eq_div (a : X ⟶ G) :
+    pointedTranslate x₀ a = a / (toUnit X ≫ x₀ ≫ a) := by
+  simp [pointedTranslate_def]
+
+/-- The pointed translate at `x₀` sends `x₀` to the identity. -/
+@[reassoc (attr := simp)]
+theorem comp_pointedTranslate (a : X ⟶ G) : x₀ ≫ pointedTranslate x₀ a = η[G] := by
+  rw [pointedTranslate_eq_div, GrpObj.comp_div, ← Category.assoc x₀, comp_toUnit, toUnit_unit,
+    Category.id_comp, div_self', Hom.one_def, toUnit_unit, Category.id_comp]
+
+variable {x₀} in
+/-- A morphism sending `x₀` to the identity is its own pointed translate. -/
+theorem pointedTranslate_eq_self {a : X ⟶ G} (ha : x₀ ≫ a = η[G]) : pointedTranslate x₀ a = a := by
+  rw [pointedTranslate_eq_div, ha, ← Hom.one_def, div_one]
+
+/-- Composing `a` with a homomorphism of group objects composes its pointed translate. -/
+theorem pointedTranslate_comp {H : C} [GrpObj H] (a : X ⟶ G) (f : G ⟶ H) [IsMonHom f] :
+    pointedTranslate x₀ (a ≫ f) = pointedTranslate x₀ a ≫ f := by
+  rw [pointedTranslate_def, pointedTranslate_def, difference_comp, Category.assoc]
+
+/-- Translating at `x₁` after translating at `x₀` is translating at `x₁`: the two translates
+differ by a constant point, which the second translation removes. -/
+@[simp]
+theorem pointedTranslate_pointedTranslate (x₁ : 𝟙_ C ⟶ X) (a : X ⟶ G) :
+    pointedTranslate x₁ (pointedTranslate x₀ a) = pointedTranslate x₁ a := by
+  have h : x₁ ≫ toUnit X = 𝟙 _ := by rw [comp_toUnit, toUnit_unit]
+  simp only [pointedTranslate_eq_div, GrpObj.comp_div, ← Category.assoc x₁, h, Category.id_comp]
+  rw [div_div_div_cancel_right]
+
+end PointedTranslate
 
 end TauCeti.GrpObj
