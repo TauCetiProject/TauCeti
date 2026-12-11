@@ -23,13 +23,14 @@ matrix in the points `e^{iθⱼ}`. So the density above is the determinantal den
 `K(θ, ψ) = ∑_{k<n} φₖ(θ) conj (φₖ(ψ)) = (2π)⁻¹ ∑_{k<n} e^{ik(θ-ψ)}`.
 
 This file develops the kernel: it is Hermitian, translation invariant and `2π`-periodic, its
-diagonal is the constant `n / (2π)`, it reproduces itself and is the kernel of the orthogonal
-projection onto the span of the `φₖ`, and it has the Dirichlet closed form
-`|K(θ, ψ)| = (2π)⁻¹ |sin (n (θ - ψ) / 2) / sin ((θ - ψ) / 2)|`, which gives the pair correlation
-function `1 - (sin (n t / 2) / (n sin (t / 2)))²`, `t = θ - ψ`. Its full-size determinants are the
-squared Vandermonde products, which identifies the determinantal ensemble with the eigenangle
-density and evaluates the normalization `∫ ∏_{i<j} |e^{iθⱼ} - e^{iθᵢ}|² dθ = (2π) ^ n n!` over
-`[0, 2π) ^ n`. Gap probabilities are Toeplitz determinants.
+diagonal is the constant `n / (2π)`, it reproduces itself and fixes each `φₖ`, `k < n`, and it has
+the Dirichlet closed form `|K(θ, ψ)| = (2π)⁻¹ |sin (n (θ - ψ) / 2) / sin ((θ - ψ) / 2)|`, which
+gives the pair correlation function `1 - (sin (n t / 2) / (n sin (t / 2)))²`, `t = θ - ψ`. Its
+full-size determinants are the squared Vandermonde products, so the determinantal density of the
+`φₖ` is the eigenangle density above, and the normalization
+`∫ ∏_{i<j} |e^{iθⱼ} - e^{iθᵢ}|² dθ = (2π) ^ n n!` over `[0, 2π) ^ n` follows. Gap probabilities are
+Toeplitz determinants. That this density is the law of the eigenangles of a Haar unitary matrix is
+Weyl's integration formula, which is cited from Anderson–Guionnet–Zeitouni and not proved here.
 
 ## Main definitions
 
@@ -176,10 +177,12 @@ private theorem integral_cueFunction_mul_star (i j : Fin n) :
 
 /-- The **CUE kernel** of size `n`, `K(θ, ψ) = ∑_{k<n} φₖ(θ) conj (φₖ(ψ))` for the normalized
 characters `φₖ = TauCeti.Probability.cueFunction k`; explicitly
-`K(θ, ψ) = (2π)⁻¹ ∑_{k<n} e^{ik(θ-ψ)}` (`TauCeti.Probability.cueKernel_eq_sum`). It is the kernel of
-the orthogonal projection of `L²([0, 2π))` onto the span of the `φₖ`, `k < n`, and the correlation
-kernel of the eigenangles of the circular unitary ensemble, relative to Lebesgue measure on
-`[0, 2π)`. -/
+`K(θ, ψ) = (2π)⁻¹ ∑_{k<n} e^{ik(θ-ψ)}` (`TauCeti.Probability.cueKernel_eq_sum`). For Lebesgue
+measure on `[0, 2π)` it reproduces itself
+(`TauCeti.Probability.integral_cueKernel_mul_cueKernel`) and fixes each `φₖ`, `k < n`
+(`TauCeti.Probability.integral_cueKernel_mul_cueFunction`). By Weyl's integration formula
+(Anderson–Guionnet–Zeitouni, Proposition 4.1.6, cited and not proved here) it is the correlation
+kernel of the eigenangles of the circular unitary ensemble. -/
 def cueKernel (n : ℕ) (θ ψ : ℝ) : ℂ :=
   finiteRankKernel (fun k : Fin n ↦ cueFunction k) θ ψ
 
@@ -197,7 +200,8 @@ theorem cueKernel_eq_sum (n : ℕ) (θ ψ : ℝ) :
   rw [RCLike.star_def, cueFunction_mul_conj, mul_sub]
 
 /-- The CUE kernel depends only on the difference of its arguments. -/
-theorem cueKernel_sub (n : ℕ) (θ ψ : ℝ) : cueKernel n θ ψ = cueKernel n (θ - ψ) 0 := by
+theorem cueKernel_eq_cueKernel_sub_zero (n : ℕ) (θ ψ : ℝ) :
+    cueKernel n θ ψ = cueKernel n (θ - ψ) 0 := by
   simp [cueKernel_eq_sum]
 
 /-- The CUE kernel is `2π`-periodic in its first argument. -/
@@ -253,9 +257,12 @@ theorem norm_cueKernel (n : ℕ) {θ ψ : ℝ} (h : Real.sin ((θ - ψ) / 2) ≠
   rw [eq_div_iff (abs_pos.2 h).ne']
   linear_combination (1 / 2 : ℝ) * h2
 
-/-- **The pair correlation function of the CUE**: for `t = θ - ψ` with `sin (t / 2) ≠ 0`,
-`ρ₂(θ, ψ) / (ρ₁(θ) ρ₁(ψ)) = 1 - (sin (n t / 2) / (n sin (t / 2)))²`. For `n = 0` both sides are
-`1`, by the convention `a / 0 = 0`. -/
+/-- **The pair correlation function of the CUE**: for `t = θ - ψ` with `sin (t / 2) ≠ 0`, the pair
+correlation function `1 - ‖K(θ, ψ)‖² / (K(θ, θ) K(ψ, ψ))` of the CUE kernel `K` is
+`1 - (sin (n t / 2) / (n sin (t / 2)))²`. Once the two-point correlation `ρ₂(θ, ψ)` is identified
+with the `2 × 2` kernel determinant, this is the normalized two-point correlation
+`ρ₂(θ, ψ) / (ρ₁(θ) ρ₁(ψ))`. For `n = 0` both sides are `1`, by the convention `a / 0 = 0` (in the
+definition of `TauCeti.Probability.pairCorrelation` and on the right-hand side). -/
 theorem pairCorrelation_cueKernel {θ ψ : ℝ} (h : Real.sin ((θ - ψ) / 2) ≠ 0) :
     pairCorrelation (cueKernel n) θ ψ =
       1 - (Real.sin (n * (θ - ψ) / 2) / (n * Real.sin ((θ - ψ) / 2))) ^ 2 := by
@@ -332,8 +339,9 @@ theorem det_cueKernel (θ : Fin n → ℝ) :
   rw [det_finiteRankKernel, norm_det_cueFunction_sq, RCLike.ofReal_eq_complex_ofReal]
 
 /-- **The CUE eigenangle density is determinantal**: the determinantal density of the normalized
-characters `φₖ`, `k < n`, is `((2π) ^ n n!)⁻¹ ∏_{i<j} |e^{iθⱼ} - e^{iθᵢ}|²`, the density of the
-eigenangles of the circular unitary ensemble on `[0, 2π) ^ n`. -/
+characters `φₖ`, `k < n`, is `((2π) ^ n n!)⁻¹ ∏_{i<j} |e^{iθⱼ} - e^{iθᵢ}|²`. By Weyl's integration
+formula (Anderson–Guionnet–Zeitouni, Proposition 4.1.6, cited and not proved here) this is the
+density of the eigenangles of the circular unitary ensemble on `[0, 2π) ^ n`. -/
 theorem determinantalDensity_cueFunction (θ : Fin n → ℝ) :
     determinantalDensity (fun k : Fin n ↦ cueFunction k) θ =
       ((2 * Real.pi) ^ n * n !)⁻¹ *
@@ -354,9 +362,10 @@ theorem integral_prod_norm_exp_mul_I_sub_sq (n : ℕ) :
   rw [inv_mul_eq_iff_eq_mul₀ hπ] at h
   exact h
 
-/-- The determinantal ensemble of the normalized characters is the CUE eigenangle law: Lebesgue
-measure on `[0, 2π) ^ n` with density `((2π) ^ n n!)⁻¹ ∏_{i<j} |e^{iθⱼ} - e^{iθᵢ}|²`. It is a
-probability measure (`TauCeti.Probability.isProbabilityMeasure_determinantalEnsemble`). -/
+/-- The determinantal ensemble of the normalized characters is Lebesgue measure on `[0, 2π) ^ n`
+with density `((2π) ^ n n!)⁻¹ ∏_{i<j} |e^{iθⱼ} - e^{iθᵢ}|²`, the CUE eigenangle law of Weyl's
+integration formula (cited, not proved here). It is a probability measure
+(`TauCeti.Probability.isProbabilityMeasure_determinantalEnsemble`). -/
 theorem determinantalEnsemble_cueFunction (n : ℕ) :
     determinantalEnsemble (volume.restrict (Set.Ico 0 (2 * Real.pi)))
         (fun k : Fin n ↦ cueFunction k) =
