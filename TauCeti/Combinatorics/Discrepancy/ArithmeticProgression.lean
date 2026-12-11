@@ -20,7 +20,8 @@ For a natural number `n`, the family `TauCeti.arithProg n` of arithmetic progres
 the triple is the set of points `x < n` of the form `a + k * d` with `k < ℓ`. With `d = 0` the set
 of a triple is a single point or empty. For `n = 0` the index type is empty.
 
-Roth's theorem gives the lower bound `n ^ (1 / 4) / 8` for the discrepancy of this family. Fix a
+Roth's theorem gives a lower bound of order `n ^ (1 / 4)` for the discrepancy of this family; this
+file proves it with the constant `1 / 8`. Fix a
 colouring `χ`, let `F = ∑ x < n, χ x X ^ x`, and for `L = ⌊√n⌋ / 2 + 1` and `1 ≤ d ≤ 4 L - 1` let
 `G_d = ∑ k < L, X ^ (k d)`. The coefficient of `X ^ m` in `F * G_d` is the imbalance of `χ` on a
 set of the family. Parseval's identity on the unit circle and Dirichlet's approximation theorem
@@ -34,7 +35,8 @@ terms is at most `2 n (4 L - 1)`, so some set has imbalance at least `n ^ (1 / 4
 ## Main statements
 
 * `TauCeti.mem_arithProg`: membership in a set of the family.
-* `TauCeti.arithProg_singleton`: a triple of length `1` gives a single point.
+* `TauCeti.arithProg_singleton`, `TauCeti.arithProg_length_zero`: a triple of length `1` gives a
+  single point, and a triple of length `0` gives the empty set.
 * `TauCeti.sum_arithProg_eq_sum_range`: for a positive difference, the sum over the progression
   of `(a, d, ℓ)` is a sum over `k < ℓ`.
 * `TauCeti.one_le_setSystemDisc_arithProg`: for `0 < n` the discrepancy of the family is at
@@ -83,6 +85,12 @@ theorem arithProg_singleton {n : ℕ} (a d : Fin n) : arithProg n (a, d, 1) = {a
   ext x
   simp [Fin.ext_iff, Nat.mod_eq_of_lt h1]
 
+/-- The arithmetic progression of length `0` is empty. -/
+@[simp]
+theorem arithProg_length_zero {n : ℕ} (a d : Fin n) : arithProg n (a, d, 0) = ∅ := by
+  ext x
+  simp
+
 /-- For `0 < n`, the discrepancy of the arithmetic progressions in `{0, ..., n - 1}` is at least
 `1`: every colouring has imbalance `1` on a single point. -/
 theorem one_le_setSystemDisc_arithProg {n : ℕ} (hn : 0 < n) :
@@ -94,10 +102,6 @@ theorem one_le_setSystemDisc_arithProg {n : ℕ} (hn : 0 < n) :
 open Polynomial
 
 variable {M : Type*} [AddCommMonoid M]
-
-private theorem extend_val_of_lt {n : ℕ} (f : Fin n → M) {y : ℕ} (h : y < n) :
-    Function.extend Fin.val f 0 y = f ⟨y, h⟩ :=
-  Fin.val_injective.extend_apply f 0 ⟨y, h⟩
 
 private theorem extend_val_of_le {n : ℕ} (f : Fin n → M) {y : ℕ} (h : n ≤ y) :
     Function.extend Fin.val f 0 y = 0 :=
@@ -114,7 +118,8 @@ theorem sum_arithProg_eq_sum_range {n : ℕ} (f : Fin n → M)
       (fun k hk ↦ extend_val_of_le f (not_lt.1 (mem_filter.1 hk).2)), add_zero]
   symm
   refine sum_bij (fun k hk ↦ ⟨p.1 + k * p.2.1, (mem_filter.1 hk).2⟩) (fun k hk ↦ ?_)
-    (fun k₁ _ k₂ _ h ↦ ?_) (fun x hx ↦ ?_) (fun k hk ↦ extend_val_of_lt f (mem_filter.1 hk).2)
+    (fun k₁ _ k₂ _ h ↦ ?_) (fun x hx ↦ ?_) (fun k hk ↦
+      Fin.val_injective.extend_apply f 0 ⟨_, (mem_filter.1 hk).2⟩)
   · exact mem_arithProg.2 ⟨k, mem_range.1 (mem_filter.1 hk).1, rfl⟩
   · exact Nat.eq_of_mul_eq_mul_right hd (Nat.add_left_cancel (Fin.ext_iff.1 h))
   · obtain ⟨k, hk, hx⟩ := mem_arithProg.1 hx
@@ -127,10 +132,10 @@ private theorem exists_sum_arithProg_eq {n L d : ℕ} (f : Fin n → M) (hLn : L
     ∃ p, ∑ v ∈ arithProg n p, f v =
       ∑ k ∈ range L, if k * d ≤ m then Function.extend Fin.val f 0 (m - k * d) else 0 := by
   rcases Nat.eq_zero_or_pos L with rfl | hL
-  · exact ⟨(⟨0, by omega⟩, ⟨d, hdn⟩, 0), by rw [sum_arithProg_eq_sum_range f _ hd]; simp⟩
+  · exact ⟨(⟨0, by omega⟩, ⟨d, hdn⟩, 0), by simp⟩
   obtain ⟨q, hq⟩ : ∃ q, q = m / d := ⟨_, rfl⟩
-  have hqm : q * d ≤ m := hq ▸ Nat.div_mul_le_self m d
-  have hmq : m < d * (q + 1) := hq ▸ Nat.lt_mul_div_succ m hd
+  have hqm : q * d ≤ m := by rw [hq]; exact Nat.div_mul_le_self m d
+  have hmq : m < d * (q + 1) := by rw [hq]; exact Nat.lt_mul_div_succ m hd
   set k₁ := min (L - 1) q with hk₁
   have hk₁d : k₁ * d ≤ m := (Nat.mul_le_mul_right d (min_le_right _ _)).trans hqm
   have hle : ∀ k ≤ k₁, k * d ≤ k₁ * d := fun k hk ↦ Nat.mul_le_mul_right d hk
@@ -158,7 +163,7 @@ private theorem exists_sum_arithProg_eq {n L d : ℕ} (f : Fin n → M) (hLn : L
     rw [show k₁ + 1 - 1 - j = k₁ - j by omega, Nat.sub_mul]
     omega
   · refine ⟨(⟨0, by omega⟩, ⟨d, hdn⟩, 0), ?_⟩
-    rw [sum_arithProg_eq_sum_range f _ hd, Fin.val_zero, sum_range_zero]
+    rw [arithProg_length_zero, sum_empty]
     exact (sum_eq_zero fun k hk ↦ extend_val_of_le f
       (by have := hle k (by have := mem_range.1 hk; omega); omega)).symm
 
@@ -168,10 +173,10 @@ private theorem sum_range_add_mul_succ_le {n L : ℕ} (h : 2 * L * (L - 1) ≤ n
     ∑ i ∈ range (4 * L - 1), (n + (L - 1) * (i + 1)) ≤ 2 * n * (4 * L - 1) := by
   rcases Nat.eq_zero_or_pos L with rfl | hL
   · simp
-  obtain ⟨M, rfl⟩ : ∃ M, L = M + 1 := ⟨L - 1, by omega⟩
-  rw [show 4 * (M + 1) - 1 = 4 * M + 3 by omega, Nat.add_sub_cancel] at *
-  have g : (∑ i ∈ range (4 * M + 3), (i + 1)) * 2 = (4 * M + 4) * (4 * M + 3) := by
-    have := sum_range_id_mul_two (4 * M + 3 + 1)
+  obtain ⟨K, rfl⟩ : ∃ K, L = K + 1 := ⟨L - 1, by omega⟩
+  rw [show 4 * (K + 1) - 1 = 4 * K + 3 by omega, Nat.add_sub_cancel] at *
+  have g : (∑ i ∈ range (4 * K + 3), (i + 1)) * 2 = (4 * K + 4) * (4 * K + 3) := by
+    have := sum_range_id_mul_two (4 * K + 3 + 1)
     rw [sum_range_succ'] at this
     simpa using this
   rw [sum_add_distrib, sum_const, card_range, smul_eq_mul, ← mul_sum]
@@ -225,8 +230,9 @@ private theorem sq_div_four_mul_le {n L : ℕ} (f : Fin n → ℝ) (hf : ∀ v, 
       fun i hi ↦ by rw [hFc, extend_val_of_le f hi, Complex.ofReal_zero]]
     calc ∑ y ∈ range n, ‖F.coeff y‖ ^ 2 = ∑ _y ∈ range n, (1 : ℝ) :=
           sum_congr rfl fun y hy ↦ by
-            rw [hFc, Complex.norm_real, Real.norm_eq_abs, extend_val_of_lt f (mem_range.1 hy),
-              hf, one_pow]
+            have hy' := Fin.val_injective.extend_apply f 0 ⟨y, mem_range.1 hy⟩
+            rw [Fin.val_mk] at hy'
+            rw [hFc, Complex.norm_real, Real.norm_eq_abs, hy', hf, one_pow]
       _ = n := by simp
   have hlower := sq_div_four_mul_circleAverage_le_sum_circleAverage F L
   rw [hF2] at hlower
