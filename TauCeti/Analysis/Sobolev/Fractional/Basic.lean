@@ -57,6 +57,7 @@ compared with the `K`-method in the theory of Banach-valued function spaces.
 * `TauCeti.slobodeckijEnergy_eq_lintegral_lintegral`: the energy as an iterated integral.
 * `TauCeti.slobodeckijEnergy_eq_lintegral_eLpNorm_rpow`: for a translation-invariant measure, the
   energy is `∫ ‖f(· + h) - f‖ₚᵖ / ‖h‖ ^ (d + s p) dh`.
+* `TauCeti.slobodeckijEnergy_add_rpow_le`: Minkowski's inequality for the seminorm `[f]_{s,p}`.
 * `TauCeti.FractionalSobolev.mem_range_toLp_iff`: the image of the fractional Sobolev space in
   `Lᵖ(μ; X)` consists of the classes of finite energy.
 * `TauCeti.FractionalSobolev.norm_eq`: the norm is `‖f‖ₚ + [f]_{s,p}`, so the inclusion in `Lᵖ`
@@ -210,6 +211,30 @@ theorem slobodeckijEnergy_eq_lintegral_eLpNorm_rpow [BorelSpace E] [SFinite μ]
   simp only [hF']
   rw [lintegral_mul_const'' _ (hfh.eNorm.pow_const _),
     lintegral_rpow_enorm_eq_eLpNorm_rpow hp0 hp hfh, div_eq_mul_inv]
+
+/-- **Minkowski's inequality** for the Gagliardo–Slobodeckij energy: for `1 ≤ p < ∞` the
+fractional seminorm `[f]_{s,p} = ([f]_{s,p}ᵖ) ^ (1 / p)` is subadditive on a.e. strongly
+measurable functions. For `p = ∞` the exponent `1 / p.toReal` is `0` and the inequality reads
+`1 ≤ 1 + 1`. -/
+theorem slobodeckijEnergy_add_rpow_le (hp : 1 ≤ p) (hf : AEStronglyMeasurable f μ)
+    (hg : AEStronglyMeasurable g μ) :
+    slobodeckijEnergy μ s p (f + g) ^ (1 / p.toReal) ≤
+      slobodeckijEnergy μ s p f ^ (1 / p.toReal) + slobodeckijEnergy μ s p g ^ (1 / p.toReal) := by
+  rcases eq_or_ne p ∞ with rfl | hp'
+  · simp only [ENNReal.toReal_top, div_zero, ENNReal.rpow_zero]
+    exact le_add_self
+  have hp0 : p ≠ 0 := (zero_lt_one.trans_le hp).ne'
+  have hpr : p.toReal ≠ 0 := (ENNReal.toReal_pos hp0 hp').ne'
+  simp only [slobodeckijEnergy_eq_eLpNorm_rpow hp0 hp' (hf.add hg),
+    slobodeckijEnergy_eq_eLpNorm_rpow hp0 hp' hf, slobodeckijEnergy_eq_eLpNorm_rpow hp0 hp' hg,
+    one_div, ENNReal.rpow_rpow_inv hpr]
+  -- The difference field of `f + g` is the sum of the difference fields of `f` and `g`.
+  have h : (fun z : E × E => (f + g) z.1 - (f + g) z.2) =
+      (fun z => f z.1 - f z.2) + fun z => g z.1 - g z.2 := by
+    funext z
+    simp only [Pi.add_apply, add_sub_add_comm]
+  rw [h]
+  exact eLpNorm_add_le hp
 
 end Energy
 
