@@ -20,8 +20,10 @@ is required.
 
 `Matrix.isLeast_locallyLinearEmbedding` gives both the lower bound and an attaining family,
 including when the reconstruction matrix has a kernel of dimension greater than one.
-It applies `LinearMap.IsSymmetric.isLeast_sum_re_inner_apply_self_of_apply_eq`, Ky Fan's
-minimum principle orthogonal to a bottom eigenvector, to the constant vector.
+It specializes `Matrix.PosSemidef.isLeast_sum_dotProduct_mulVec_of_mulVec_one_eq_zero` to
+`(1 - R)ᴴ * (1 - R)`, using `Matrix.dotProduct_conjTranspose_one_sub_mul_mulVec` to identify
+the reconstruction error. The matrix lemma rests on Ky Fan's minimum principle orthogonal
+to a bottom eigenvector, `LinearMap.IsSymmetric.isLeast_sum_re_inner_apply_self_of_apply_eq`.
 
 ## References
 

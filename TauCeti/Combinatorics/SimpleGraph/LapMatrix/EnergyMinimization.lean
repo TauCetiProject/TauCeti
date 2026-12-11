@@ -18,10 +18,9 @@ Let `G` be a finite simple graph on `n` vertices with Laplacian `L` and Laplacia
 smallest eigenvalues after `νₙ` (at the indices `n - 2, …, n - 1 - k`). This holds for every
 graph, connected or not, since `𝟙` always spans part of the kernel of `L`.
 
-The proof is Ky Fan's minimum principle orthogonal to a bottom eigenvector
-(`LinearMap.IsSymmetric.isLeast_sum_re_inner_apply_self_of_apply_eq`), for the positive
-operator of `L` on Euclidean space and the kernel vector `𝟙`, an eigenvector for the eigenvalue
-`0 ≤ νₙ`.
+The proof applies `Matrix.PosSemidef.isLeast_sum_dotProduct_mulVec_of_mulVec_one_eq_zero` to
+`L`, using `SimpleGraph.posSemidef_lapMatrix` and `SimpleGraph.lapMatrix_mulVec_one_eq_zero`.
+This matrix lemma rests on Ky Fan's minimum principle orthogonal to a bottom eigenvector.
 
 ## Main results
 
