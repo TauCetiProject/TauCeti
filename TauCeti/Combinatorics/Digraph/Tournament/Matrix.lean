@@ -37,7 +37,7 @@ variable {V R : Type*} {T : Digraph V}
 variable [DecidableRel T.Adj]
 
 /-- The dominance matrix plus its transpose and the identity is the all-ones matrix. -/
-theorem adjMatrix_add_transpose_add_one [Semiring R] [DecidableEq V]
+theorem adjMatrix_add_transpose_add_one [AddZeroClass R] [One R] [DecidableEq V]
     (hT : T.IsTournament) :
     T.adjMatrix R + (T.adjMatrix R)ᵀ + 1 = Matrix.of (fun _ _ => 1) := by
   ext i j
@@ -68,11 +68,14 @@ theorem sum_det_updateCol_eq_sum_proper_principalMinor [Fintype V] [DecidableEq 
     (∑ k, ((T.adjMatrix R).updateCol k (fun _ => 1)).det) =
       ∑ s : Finset V with s ≠ Finset.univ, (T.adjMatrix R).principalMinor s := by
   let A := T.adjMatrix R
+  have hones : vecMulVec (fun _ : V => (1 : R)) (fun _ : V => 1) =
+      Matrix.of (fun _ _ => 1) := by
+    ext i j
+    simp [vecMulVec_apply]
   have hdet : (A + Matrix.of (fun _ _ => 1)).det =
       A.det + ∑ k, (A.updateCol k (fun _ => 1)).det := by
-    have h := det_add_vecMulVec A (fun _ => 1) (fun _ => 1)
-    simp only [← cramer_apply, cramer_eq_adjugate_mulVec]
-    simpa [vecMulVec, dotProduct, mulVec] using h
+    simpa only [hones, one_mul] using
+      det_add_vecMulVec_eq_add_sum_det_updateCol A (fun _ => 1) (fun _ => 1)
   have hmin : (A + 1).det = ∑ s : Finset V, A.principalMinor s := by
     simpa using det_add_smul_one_eq_sum_principalMinor A (1 : R)
   have hfull : (∑ s : Finset V, A.principalMinor s) =
