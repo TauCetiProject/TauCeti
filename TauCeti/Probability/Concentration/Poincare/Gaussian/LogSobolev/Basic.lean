@@ -345,21 +345,20 @@ private theorem hasDerivAt_integral_gaussianInterp_mul_log_fisher
         ae_of_all _ fun y ↦ (Real.norm_eq_abs _).trans_le (hdg _)
       simpa only [Real.norm_eq_abs, probReal_univ, mul_one] using
         norm_integral_le_of_norm_le_const hnorm_le
-    exact (div_le_div_of_nonneg_right (by
-        simpa only [one_mul] using
-          mul_le_mul (abs_cos_le_one θ) hint_le (abs_nonneg _) zero_le_one) (hP_pos x).le).trans <|
-      div_le_div_of_nonneg_left ((abs_nonneg _).trans (hdg 0)) hε
-        (gaussianInterp_mem_Icc hg hε hlo hhi θ x).1
+    have hL0 : 0 ≤ L := (abs_nonneg _).trans (hdg 0)
+    calc
+      _ ≤ 1 * L / ε := by
+        gcongr
+        · exact abs_cos_le_one θ
+        · exact (gaussianInterp_mem_Icc hg hε hlo hhi θ x).1
+      _ = _ := by rw [one_mul]
   have hraw := hasDerivAt_integral_gaussianInterp_mul_log hg hε hlo hhi hdg θ
   rw [integral_mul_deriv_rot_gaussianReal hΦ_cd
     (abs_log_gaussianInterp_add_one_le hg hε hlo hhi θ) hΦ_db hg hdg θ] at hraw
   have hK_int : Integrable (fun p : ℝ × ℝ ↦ deriv Φ p.1 * deriv g (cos θ * p.1 + sin θ * p.2))
       (Measure.prod γ γ) := by
-    have := hΦ_cd.continuous_deriv le_rfl
-    exact Integrable.of_bound (by fun_prop : Continuous _).aestronglyMeasurable (L / ε * L) <|
-      ae_of_all _ fun p ↦ by
-        rw [Real.norm_eq_abs, abs_mul]
-        exact mul_le_mul (hΦ_db p.1) (hdg _) (abs_nonneg _) ((abs_nonneg _).trans (hΦ_db 0))
+    exact integrable_rot_product_gaussianReal (by fun_prop) (by fun_prop)
+      hdg hΦ_db (cos θ) (sin θ)
   refine hraw.congr_deriv ?_
   have h_ident (x : ℝ) :
       (∫ y, deriv Φ x * deriv g (cos θ * x + sin θ * y) ∂γ) =
@@ -401,9 +400,11 @@ private theorem entropy_add_pos_le_two_mul_integral_deriv_sq_gaussianReal
   have hle := hmono ⟨le_rfl, by linarith [pi_pos]⟩ ⟨by linarith [pi_pos], le_rfl⟩
     (by linarith [pi_pos])
   have hψ0 : ψ 0 = ∫ x, g x * log (g x) ∂γ := by
-    simp [ψ, gaussianInterp]
+    simp only [ψ, gaussianInterp, cos_zero, sin_zero, one_mul, zero_mul, add_zero,
+      integral_const, probReal_univ, one_smul]
   have hψ1 : ψ (π / 2) = (∫ x, g x ∂γ) * log (∫ x, g x ∂γ) := by
-    simp [ψ, gaussianInterp]
+    simp only [ψ, gaussianInterp, cos_pi_div_two, sin_pi_div_two, zero_mul, zero_add, one_mul,
+      integral_const, probReal_univ, one_smul]
   dsimp only at hle
   rw [hψ0, hψ1] at hle
   simp only [sin_zero, sin_pi_div_two, one_pow] at hle
