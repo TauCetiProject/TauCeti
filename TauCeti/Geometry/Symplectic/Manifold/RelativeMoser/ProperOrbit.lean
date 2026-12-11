@@ -168,9 +168,7 @@ private theorem trans_liftOpens_spec {θ : SmoothTwoForm J Y} {σ₂ : SmoothTwo
     -- `Φ'`, the identity.
     have hΛx : Λ x = x := by rw [hΛ, hfix]
     refine ContinuousLinearMap.ext fun v ↦ ?_
-    rw [PartialDiffeomorph.coe_trans, mfderiv_comp_apply (x : Y)
-      (Ψ.mdifferentiableAt (by simp) (by rw [hΛx]; exact x.property))
-      (Λ.mdifferentiableAt (by simp) (hΛs.2 ⟨x, hx, rfl⟩)), hΛx]
+    rw [Λ.mfderiv_trans Ψ (by simp) (hsrcΦ.2 (hΛs.2 ⟨x, hx, rfl⟩)), hΛx]
     have h := Φ'.mfderiv_liftOpens_apply_coe ⟨x₀⟩ ⟨x₀⟩ x v
     rw [hid] at h
     exact congrArg (mfderiv J I₂ Ψ x) h
