@@ -49,6 +49,9 @@ notions.
 * `TauCeti.Forcing.FinitePartialFunction.exists_le_restrict_eq_iff`: the restrictions of the
   strengthenings of `p` are exactly the conditions supported in `s` that strengthen
   `p.restrict s`.
+* `TauCeti.Forcing.FinitePartialFunction.restrict_map`, `restrict_congrRight` and
+  `restrict_congrLeft`: restriction commutes with transport along coordinates and values, the
+  coordinate set being pulled back along the map of coordinates.
 
 ## References
 
@@ -216,5 +219,42 @@ theorem exists_le_restrict_eq_iff :
   · refine agree_iff.2 fun i b b' hb hb' => Option.some.inj (hb.symm.trans (le_def.1 h ?_))
     rwa [lookup_restrict_of_mem (hx (Finset.mem_coe.2 (mem_keys_iff_exists.2 ⟨_, hb⟩)))]
   · rw [restrict_union, restrict_eq_self_iff.2 hx, union_eq_left_of_le h]
+
+/-! ### Restriction and transport -/
+
+section Map
+
+variable {ι' : Type*} {β' : ι' → Type*} {γ : ι → Type*} [DecidableEq ι']
+
+/-- Restricting a transported condition to `t` is transporting its restriction to the preimage of
+`t`. -/
+@[simp]
+theorem restrict_map (f : ι ↪ ι') (g : ∀ i, β i → β' (f i)) (t : Set ι')
+    [DecidablePred (· ∈ t)] [DecidablePred (· ∈ f ⁻¹' t)] (p : FinitePartialFunction β) :
+    (p.map f g).restrict t = (p.restrict (f ⁻¹' t)).map f g := by
+  refine ext fun j => ?_
+  by_cases hj : j ∈ Set.range f
+  · obtain ⟨i, rfl⟩ := hj
+    by_cases hi : f i ∈ t <;> simp [hi]
+  · have hk (q : FinitePartialFunction β) : (q.map f g).lookup j = none := by
+      rw [lookup_eq_none_iff, keys_map, Finset.mem_map]
+      exact fun ⟨i, _, hi⟩ => hj ⟨i, hi⟩
+    rw [hk, lookup_restrict, hk, ite_self]
+
+/-- The action on values commutes with restriction. -/
+@[simp]
+theorem restrict_congrRight (σ : ∀ i, β i ≃ γ i) (p : FinitePartialFunction β) :
+    (congrRight σ p).restrict s = congrRight σ (p.restrict s) :=
+  ext fun i => by by_cases hi : i ∈ s <;> simp [hi]
+
+/-- Restricting a reindexed condition to `t` is reindexing its restriction to the preimage of
+`t`. -/
+@[simp]
+theorem restrict_congrLeft {α : Type*} (e : ι ≃ ι') (t : Set ι') [DecidablePred (· ∈ t)]
+    [DecidablePred (· ∈ e ⁻¹' t)] (p : FinitePartialFunction fun _ : ι => α) :
+    (congrLeft e p).restrict t = congrLeft e (p.restrict (e ⁻¹' t)) :=
+  ext fun j => by by_cases hj : j ∈ t <;> simp [hj]
+
+end Map
 
 end TauCeti.Forcing.FinitePartialFunction
