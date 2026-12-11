@@ -117,9 +117,9 @@ theorem mem_unitFiltration_one_iff_padicNormedField_norm_sub_one_lt_one (u : Kˣ
     u ∈ unitFiltration K 1 ↔ ‖(u : K) - 1‖ < 1 := by
   let _ := padicNormedField K p
   rw [unitFiltration_one, ValuationSubring.mem_principalUnitGroup_iff,
-    ← (Valuation.isEquiv_valuation_valuationSubring (valuation K)).lt_one_iff_lt_one,
-    ← map_one (valuation K), ← norm_one (α := K), lt_iff_not_ge, lt_iff_not_ge,
-    padicNormedField_norm_le_norm_iff p]
+    ← (Valuation.isEquiv_valuation_valuationSubring (valuation K)).lt_one_iff_lt_one]
+  simpa only [norm_one, map_one] using
+    (lt_iff_lt_of_le_iff_le (padicNormedField_norm_le_norm_iff p 1 ((u : K) - 1))).symm
 
 variable {K} in
 /-- The `p`-adic norm of a finite extension `K` of `ℚ_[p]` extends the norm of `ℚ_[p]`. -/

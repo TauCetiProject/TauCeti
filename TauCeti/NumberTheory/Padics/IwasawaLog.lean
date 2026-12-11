@@ -7,10 +7,8 @@ module
 
 public import Mathlib.Analysis.Normed.Algebra.Logarithm
 public import Mathlib.NumberTheory.Padics.PadicNumbers
-public import Mathlib.Topology.Algebra.Monoid
 import Mathlib.Algebra.CharP.Algebra
 import Mathlib.Analysis.Normed.Algebra.Ultra
-import Mathlib.Topology.Algebra.Group.Neighborhood
 import Mathlib.Topology.Algebra.Group.Units
 import TauCeti.Algebra.GroupWithZero.MapMul
 import TauCeti.Analysis.Normed.Algebra.Logarithm.Naturality
@@ -294,20 +292,6 @@ theorem eq_of_hasIwasawaDecomposition [CharZero K] (hK : HasIwasawaDecomposition
   rw [hL'.map_p, mul_zero, add_zero] at this
   exact mul_left_cancel₀ (Nat.cast_ne_zero.mpr hN.ne') this
 
-/-- A continuous field homomorphism commutes with the logarithm wherever its series is summable
-in the source. -/
-private theorem map_log_eq_of_summable [CharZero K] {E F : Type*} [NormedField E] [CharZero E]
-    [FunLike F K E] [RingHomClass F K E] (f : F) (hf : Continuous f) {x : K}
-    (hx : Summable fun n : ℕ ↦ ((-1 : K) ^ (n + 1) / n) • (x - 1) ^ n) :
-    f (log x) = log (f x) := by
-  have hsum : HasSum (fun n : ℕ ↦ ((-1 : K) ^ (n + 1) / n) • (x - 1) ^ n) (log x) := by
-    rw [log_eq_tsum K]
-    exact hx.hasSum
-  rw [← (hsum.map f hf).tsum_eq, log_eq_tsum E (𝔸 := E)]
-  exact tsum_congr fun n ↦ by
-    simpa only [logSeries_apply_eq, Function.comp_def, _root_.map_sub, _root_.map_one] using
-      map_logSeries_apply (𝕂 := K) (𝕃 := E) f (fun _ : Fin n ↦ x - 1)
-
 /-- A continuous field homomorphism intertwines the Iwasawa logarithms if its source is complete,
 has characteristic zero and admits the Iwasawa decomposition. -/
 theorem map_of_continuous [CharZero K] [CompleteSpace K] {E F : Type*} [NormedField E]
@@ -330,7 +314,7 @@ theorem map_of_continuous [CharZero K] [CompleteSpace K] {E F : Type*} [NormedFi
     rcases eq_or_ne u 1 with h | h
     · simp only [h, _root_.map_one, log_one, _root_.map_zero]
     let : NontriviallyNormedField K := .ofNormNeOne ⟨u - 1, sub_ne_zero.mpr h, hu.ne⟩
-    exact map_log_eq_of_summable f hf (logSeries_summable_of_norm_lt_one K K hu)
+    exact map_log_of_summable f hf (logSeries_summable_of_norm_lt_one K K hu)
   have hsource : (N : K) * L x = log u := by
     simpa only [hL.map_p, mul_zero, sub_zero, u] using
       natCast_mul_sub_eq_log hL.map_mul hL.map_one_add hx hu

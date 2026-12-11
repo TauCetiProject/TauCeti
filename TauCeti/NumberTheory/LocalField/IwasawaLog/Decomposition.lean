@@ -7,7 +7,6 @@ module
 
 public import TauCeti.NumberTheory.LocalField.FiniteExtension.PadicNorm
 public import TauCeti.NumberTheory.Padics.IwasawaLog
-import TauCeti.NumberTheory.LocalField.FiniteExtension.Basic
 import TauCeti.NumberTheory.LocalField.MultiplicativeGroup
 
 /-!
@@ -55,9 +54,11 @@ theorem hasIwasawaDecomposition_finiteDimensional (p : ℕ) [Fact p.Prime] (K : 
   obtain ⟨u, hu, m, hm⟩ := hpow (Units.mk0 x hx)
   have heq : x ^ N = (u : K) * (p : K) ^ m := by
     simpa using congrArg (Units.val : Kˣ → K) hm
+  have hnormalized : x ^ N * (p : K) ^ (-m) = (u : K) := by
+    rw [heq, mul_assoc, ← zpow_add₀ hp]
+    simp
   refine ⟨N, Nat.pos_of_ne_zero hN, m, ?_⟩
-  rw [heq, mul_assoc, ← zpow_add₀ hp, add_neg_cancel, zpow_zero, mul_one, hnorm,
-    ← padicNormedField_norm_def (K := K) (p := p)]
+  rw [hnormalized, hnorm, ← padicNormedField_norm_def (K := K) (p := p)]
   exact (mem_unitFiltration_one_iff_padicNormedField_norm_sub_one_lt_one p u).mp hu
 
 /-- A finite compatible extension of `ℚ_[p]`, endowed with its spectral norm, has the Iwasawa

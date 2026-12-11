@@ -58,7 +58,6 @@ noncomputable def principalUnitsEquivMaximalProPQuotient :
     ((isProPSylow_unitFiltration_one K p).continuousMulEquivMaximalProPQuotient)
 
 /-- On a principal unit, the comparison with the maximal pro-`p` quotient takes its class. -/
-@[simp]
 theorem principalUnitsEquivMaximalProPQuotient_apply (u : unitFiltration K 1) :
     principalUnitsEquivMaximalProPQuotient K p u =
       maximalProPQuotient.mk p (unitFiltration K 0)
@@ -72,9 +71,10 @@ theorem principalUnitsEquivMaximalProPQuotient_apply (u : unitFiltration K 1) :
 
 /-- The comparison inverse sends the class of an integral unit to its principal component in
 the Teichmüller decomposition. -/
-@[simp]
+@[simp↓]
 theorem principalUnitsEquivMaximalProPQuotient_symm_mk (u : unitFiltration K 0) :
-    (principalUnitsEquivMaximalProPQuotient K p).symm (QuotientGroup.mk u) =
+    (principalUnitsEquivMaximalProPQuotient K p).symm
+        (maximalProPQuotient.mk p (unitFiltration K 0) u) =
       (unitFiltrationZeroEquivProd K u).2 := by
   let e := principalUnitsEquivMaximalProPQuotient K p
   let f := (MonoidHom.snd _ _).comp (MonoidHom.ofClass (unitFiltrationZeroEquivProd K))
@@ -88,17 +88,18 @@ theorem principalUnitsEquivMaximalProPQuotient_symm_mk (u : unitFiltration K 0) 
     obtain ⟨v, rfl⟩ := e.surjective x
     rw [ContinuousMulEquiv.symm_apply_apply, principalUnitsEquivMaximalProPQuotient_apply,
       hg_mk, hf_apply, unitFiltrationZeroEquivProd_apply_inclusion]
-  rw [← maximalProPQuotient.mk_apply p (unitFiltration K 0) u, hg, hg_mk, hf_apply]
+  rw [hg, hg_mk, hf_apply]
 
 /-- An integral unit and its principal component have the same class in the maximal pro-`p`
 quotient. -/
-@[simp]
+@[simp↓]
 theorem maximalProPQuotient_mk_unitFiltrationZeroEquivProd_snd (u : unitFiltration K 0) :
-    (QuotientGroup.mk (Subgroup.inclusion (unitFiltration_antitone (Nat.zero_le 1))
-      (unitFiltrationZeroEquivProd K u).2) : maximalProPQuotient p (unitFiltration K 0)) =
-      QuotientGroup.mk u := by
+    maximalProPQuotient.mk p (unitFiltration K 0)
+      (Subgroup.inclusion (unitFiltration_antitone (Nat.zero_le 1))
+        (unitFiltrationZeroEquivProd K u).2) = maximalProPQuotient.mk p (unitFiltration K 0) u := by
   simpa only [principalUnitsEquivMaximalProPQuotient_symm_mk,
-    principalUnitsEquivMaximalProPQuotient_apply, maximalProPQuotient.mk_apply] using
-    (principalUnitsEquivMaximalProPQuotient K p).apply_symm_apply (QuotientGroup.mk u)
+    principalUnitsEquivMaximalProPQuotient_apply] using
+    (principalUnitsEquivMaximalProPQuotient K p).apply_symm_apply
+      (maximalProPQuotient.mk p (unitFiltration K 0) u)
 
 end TauCeti

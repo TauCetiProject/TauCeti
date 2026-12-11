@@ -24,9 +24,8 @@ as supplied by `TauCeti.hasIwasawaDecomposition_finitePadicExtension`.
 The logarithm on integral units has kernel the roots of unity and the same image as on principal
 units. The image is an open `ℤ_[p]`-submodule of the field. For absolute ramification index
 one and odd `p`, the logarithm on principal units identifies them with `p 𝒪[K]`.
-The deep-filtration image comes from `TauCeti.deepUnitExpLogEquiv`, and the equality of the
-integral- and principal-unit images uses the Teichmüller splitting
-`TauCeti.unitFiltrationZeroEquivProd`.
+If the absolute ramification index `e` satisfies `e < (p - 1) * i`, the logarithm is injective
+on `unitFiltration K i` and has image `𝓂[K] ^ i` in `K`.
 
 ## Main results
 
@@ -183,11 +182,11 @@ theorem range_finiteExtensionIwasawaLog_unitFiltration {i : ℕ}
         (coe_deepUnitExpLogEquiv_apply hi u).symm
     _ = Set.range coeIdeal := (toAdd.surjective.comp e.surjective).range_comp coeIdeal
     _ = _ := by
-      change Set.range (fun x : (𝓂[K] ^ i : Ideal 𝒪[K]) ↦ ((x : 𝒪[K]) : K)) = _
+      unfold coeIdeal
       rw [Set.range_comp', Subtype.range_coe]
 
 /-- Removing the Teichmüller factor of an integral unit preserves its Iwasawa logarithm. -/
-theorem finiteExtensionIwasawaLog_principalComponent (u : unitFiltration K 0) :
+theorem finiteExtensionIwasawaLog_unitFiltrationZeroEquivProd_snd (u : unitFiltration K 0) :
     finiteExtensionIwasawaLog K p (((unitFiltrationZeroEquivProd K u).2 : Kˣ) : K) =
       finiteExtensionIwasawaLog K p ((u : Kˣ) : K) := by
   let _ := padicNormedField K p
@@ -206,18 +205,16 @@ theorem range_finiteExtensionIwasawaLog_integralUnits :
       Set.range (fun u : unitFiltration K 1 ↦ finiteExtensionIwasawaLog K p ((u : Kˣ) : K)) := by
   apply Set.Subset.antisymm
   · rintro _ ⟨u, rfl⟩
-    exact ⟨(unitFiltrationZeroEquivProd K u).2, finiteExtensionIwasawaLog_principalComponent p u⟩
+    exact ⟨(unitFiltrationZeroEquivProd K u).2,
+      finiteExtensionIwasawaLog_unitFiltrationZeroEquivProd_snd p u⟩
   · rintro _ ⟨u, rfl⟩
     exact ⟨⟨u, unitFiltration_antitone (Nat.zero_le 1) u.property⟩, rfl⟩
 
 variable (K) in
-/-- The restriction of the Iwasawa logarithm to the principal units is `ℤ_[p]`-linear.
-The scalar action on principal units is p-adic exponentiation. The scalar action on the field
-is via the inclusion into `ℚ_[p]`. -/
-noncomputable def principalUnitIwasawaLog :
+private noncomputable def principalUnitIwasawaLogContinuous :
     letI := charP_residueField K p
     letI := Module.compHom K (algebraMap ℤ_[p] ℚ_[p])
-    Additive (unitFiltration K 1) →ₗ[ℤ_[p]] K := by
+    Additive (unitFiltration K 1) →L[ℤ_[p]] K := by
   letI := charP_residueField K p
   letI := Module.compHom K (algebraMap ℤ_[p] ℚ_[p])
   letI := padicNormedField K p
@@ -229,7 +226,19 @@ noncomputable def principalUnitIwasawaLog :
   have hf : Continuous f :=
     continuous_toAdd.comp ((finiteExtensionIwasawaLogHom K p).continuous.comp
       (continuous_subtypeVal.comp continuous_toMul))
-  exact (f.toPadicIntLinearMap p hf).toLinearMap
+  exact f.toPadicIntLinearMap p hf
+
+variable (K) in
+/-- The restriction of the Iwasawa logarithm to the principal units is `ℤ_[p]`-linear.
+The scalar action on principal units is p-adic exponentiation. The scalar action on the field
+is via the inclusion into `ℚ_[p]`. -/
+noncomputable def principalUnitIwasawaLog :
+    letI := charP_residueField K p
+    letI := Module.compHom K (algebraMap ℤ_[p] ℚ_[p])
+    Additive (unitFiltration K 1) →ₗ[ℤ_[p]] K :=
+  letI := charP_residueField K p
+  letI := Module.compHom K (algebraMap ℤ_[p] ℚ_[p])
+  (principalUnitIwasawaLogContinuous K p).toLinearMap
 
 variable (K) in
 /-- Evaluation of the linear logarithm on a principal unit. -/
@@ -239,7 +248,8 @@ theorem principalUnitIwasawaLog_apply (u : Additive (unitFiltration K 1)) :
   let _ := charP_residueField K p
   let _ := Module.compHom K (algebraMap ℤ_[p] ℚ_[p])
   simp only [principalUnitIwasawaLog, ContinuousLinearMap.coe_coe,
-    AddMonoidHom.coe_toPadicIntLinearMap, MonoidHom.coe_toAdditiveLeft, Function.comp_apply,
+    principalUnitIwasawaLogContinuous, AddMonoidHom.coe_toPadicIntLinearMap,
+    MonoidHom.coe_toAdditiveLeft, Function.comp_apply,
     MonoidHom.comp_apply, Subgroup.subtype_apply, ContinuousMonoidHom.coe_toMonoidHom]
   exact congrArg toAdd (finiteExtensionIwasawaLogHom_apply K p u.toMul)
 
@@ -247,11 +257,10 @@ variable (K) in
 /-- The linear logarithm on principal units is continuous for the subspace topology. -/
 theorem continuous_principalUnitIwasawaLog :
     Continuous (principalUnitIwasawaLog K p) := by
-  refine (continuous_toAdd.comp ((finiteExtensionIwasawaLogHom K p).continuous.comp
-    (continuous_subtypeVal.comp continuous_toMul))).congr ?_
-  intro u
-  rw [principalUnitIwasawaLog_apply]
-  simp
+  let _ := charP_residueField K p
+  let _ := Module.compHom K (algebraMap ℤ_[p] ℚ_[p])
+  simpa only [principalUnitIwasawaLog, ContinuousLinearMap.coe_coe] using
+    (principalUnitIwasawaLogContinuous K p).continuous
 
 /-- The range of the linear logarithm on the principal units is open in the field. It is also
 the range on all integral units, by `range_finiteExtensionIwasawaLog_integralUnits`. -/
@@ -264,15 +273,16 @@ theorem isOpen_range_principalUnitIwasawaLog :
   let i := absoluteRamificationIndex K p + 1
   have hi := absoluteRamificationIndex_lt_sub_one_mul_succ K p
   let H := ((𝓂[K] ^ i : Ideal 𝒪[K]).toAddSubgroup.map (Subring.subtype 𝒪[K]).toAddMonoidHom)
+  have hH : (H : Set K) = Subtype.val '' ((𝓂[K] ^ i : Ideal 𝒪[K]) : Set 𝒪[K]) := by
+    simp only [H, AddSubgroup.coe_map, Submodule.coe_toAddSubgroup,
+      RingHom.toAddMonoidHom_eq_coe, AddMonoidHom.coe_ofClass, Subring.coe_subtype]
   refine AddSubgroup.isOpen_mono (H₁ := H)
     (H₂ := (principalUnitIwasawaLog K p).range.toAddSubgroup) ?_
-    (isOpen_image_maximalIdeal_pow K i)
+    (hH ▸ isOpen_image_maximalIdeal_pow K i)
   intro x hx
-  change x ∈ (H : Set K) at hx
-  rw [AddSubgroup.coe_map, Submodule.coe_toAddSubgroup] at hx
-  change x ∈ Subtype.val '' ((𝓂[K] ^ i : Ideal 𝒪[K]) : Set 𝒪[K]) at hx
-  rw [← range_finiteExtensionIwasawaLog_unitFiltration p hi] at hx
-  obtain ⟨u, hu⟩ := hx
+  have hx' : x ∈ (H : Set K) := hx
+  rw [hH, ← range_finiteExtensionIwasawaLog_unitFiltration p hi] at hx'
+  obtain ⟨u, hu⟩ := hx'
   let v : unitFiltration K 1 := ⟨u, unitFiltration_antitone (Nat.succ_pos _) u.property⟩
   exact ⟨Additive.ofMul v, by simpa [v] using hu⟩
 

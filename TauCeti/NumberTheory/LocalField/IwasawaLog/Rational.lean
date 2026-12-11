@@ -14,11 +14,9 @@ import TauCeti.Topology.Algebra.Group.Profinite.ProP.Torsion
 /-!
 # Base change of the Iwasawa logarithm on local units
 
-The Iwasawa logarithm becomes a linear equivalence after extending scalars from `ℤ_[p]` to
-`ℚ_[p]`. The denominator argument uses the open range of the principal-unit logarithm and
-`TauCeti.exists_padicInt_pow_smul_mem`. The comparison with the completed integral units uses
-`TauCeti.principalUnitsEquivMaximalProPQuotient`, whose inverse is the principal component of
-the Teichmüller splitting.
+Tensoring the principal units, written additively, with `ℚ_[p]` over `ℤ_[p]` gives the field `K`
+via the Iwasawa logarithm. The identification of principal units with the maximal pro-`p`
+quotient of the integral units gives the same linear equivalence for completed integral units.
 
 ## Main results
 
@@ -97,6 +95,21 @@ theorem principalUnitIwasawaLogBaseChangeEquiv_tmul (a : ℚ_[p])
   rw [principalUnitIwasawaLogBaseChangeEquiv, IsBaseChange.equiv_tmul,
     principalUnitIwasawaLog_apply]
 
+private theorem additiveTransport_apply {G H : Type*} [Mul G] [TopologicalSpace G]
+    [Mul H] [TopologicalSpace H] (e : G ≃ₜ* H) (x : Additive G) :
+    e.toMulEquiv.toAdditive x = Additive.ofMul (e x.toMul) := by
+  rw [MulEquiv.toAdditive_apply_apply, ContinuousMulEquiv.toMulEquiv_eq_coe,
+    ContinuousMulEquiv.coe_toMulEquiv]
+
+private theorem additiveTransport_symm_apply {G H : Type*} [Mul G] [TopologicalSpace G]
+    [Mul H] [TopologicalSpace H] (e : G ≃ₜ* H) (x : Additive H) :
+    (e.toMulEquiv.toAdditive).symm x = Additive.ofMul (e.symm x.toMul) := by
+  -- The underlying multiplicative equivalence of the continuous inverse is the inverse of
+  -- the underlying multiplicative equivalence.
+  have hinv : e.toMulEquiv.symm = e.symm.toMulEquiv := rfl
+  rw [MulEquiv.toAdditive_apply_symm_apply, hinv, ContinuousMulEquiv.toMulEquiv_eq_coe,
+    ContinuousMulEquiv.coe_toMulEquiv]
+
 private noncomputable def completedUnitsLinearEquiv (K : Type*) [Field K] [ValuativeRel K]
     [TopologicalSpace K] [IsNonarchimedeanLocalField K] (p : ℕ) [Fact p.Prime] [CharP 𝓀[K] p] :
     letI := IsProP.module (p := p) (A := maximalProPQuotient p (unitFiltration K 0))
@@ -110,9 +123,11 @@ private noncomputable def completedUnitsLinearEquiv (K : Type*) [Field K] [Valua
   let e := (principalUnitsEquivMaximalProPQuotient K p).symm
   let a := e.toMulEquiv.toAdditive
   have ha : Continuous a :=
-    (continuous_ofMul.comp (e.continuous.comp continuous_toMul)).congr (fun _ ↦ rfl)
+    (continuous_ofMul.comp (e.continuous.comp continuous_toMul)).congr
+      (fun x ↦ additiveTransport_apply e x)
   have haInv : Continuous a.symm :=
-    (continuous_ofMul.comp (e.symm.continuous.comp continuous_toMul)).congr (fun _ ↦ rfl)
+    (continuous_ofMul.comp (e.symm.continuous.comp continuous_toMul)).congr
+      (fun x ↦ additiveTransport_symm_apply e x)
   exact (a.toPadicIntLinearEquiv p ha haInv).toLinearEquiv
 
 omit [FinitePadicExtension K p] in
@@ -125,8 +140,7 @@ private theorem completedUnitsLinearEquiv_apply [CharP 𝓀[K] p]
   have := IsProP.continuousSMul_module (p := p) (A := maximalProPQuotient p (unitFiltration K 0))
     isProP_maximalProPQuotient
   simp only [completedUnitsLinearEquiv, ContinuousLinearEquiv.coe_toLinearEquiv,
-    AddEquiv.coe_toPadicIntLinearEquiv, MulEquiv.toAdditive_apply_apply, toMul_ofMul]
-  rfl
+    AddEquiv.coe_toPadicIntLinearEquiv, additiveTransport_apply, toMul_ofMul]
 
 variable (K) in
 /-- The pro-`p` completion of the integral units, tensored with `ℚ_[p]`, is identified with the
@@ -150,7 +164,7 @@ theorem integralUnitIwasawaLogBaseChangeEquiv_tmul_mk
     let _ := IsProP.module (p := p) (A := maximalProPQuotient p (unitFiltration K 0))
       isProP_maximalProPQuotient
     integralUnitIwasawaLogBaseChangeEquiv K p
-      (a ⊗ₜ[ℤ_[p]] Additive.ofMul (QuotientGroup.mk u)) =
+      (a ⊗ₜ[ℤ_[p]] Additive.ofMul (maximalProPQuotient.mk p (unitFiltration K 0) u)) =
       a • finiteExtensionIwasawaLog K p ((u : Kˣ) : K) := by
   have := charP_residueField K p
   let _ := IsProP.module (p := p) (A := maximalProPQuotient p (unitFiltration K 0))
@@ -158,6 +172,7 @@ theorem integralUnitIwasawaLogBaseChangeEquiv_tmul_mk
   simp only [integralUnitIwasawaLogBaseChangeEquiv, LinearEquiv.trans_apply,
     LinearEquiv.baseChange_tmul, principalUnitIwasawaLogBaseChangeEquiv_tmul,
     completedUnitsLinearEquiv_apply, toMul_ofMul,
-    principalUnitsEquivMaximalProPQuotient_symm_mk, finiteExtensionIwasawaLog_principalComponent]
+    principalUnitsEquivMaximalProPQuotient_symm_mk,
+    finiteExtensionIwasawaLog_unitFiltrationZeroEquivProd_snd]
 
 end TauCeti
