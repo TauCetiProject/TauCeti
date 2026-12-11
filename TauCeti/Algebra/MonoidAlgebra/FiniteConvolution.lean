@@ -9,10 +9,10 @@ public import Mathlib.Algebra.MonoidAlgebra.Defs
 import TauCeti.Algebra.MonoidAlgebra.Basic
 
 /-!
-# Counting and probability convolution on a finite group
+# Counting and normalized convolution on a finite group
 
 Counting convolution sums over the group, and in a semiring it gives the coefficient formula
-for group-algebra multiplication. Probability convolution scales the counting sum by the inverse
+for group-algebra multiplication. Normalized convolution scales the counting sum by the inverse
 of the cast group order and is zero if that cast vanishes. Both products are associative under the
 corresponding coefficient hypotheses.
 -/
@@ -101,67 +101,67 @@ theorem countingConvolution_assoc [Semiring A] (f g h : G → A) :
 
 /-- Counting convolution scaled by the inverse of the cast group order.
 If that cast vanishes, the resulting function is zero. -/
-def probabilityConvolution [DivisionSemiring A] (f g : G → A) : G → A :=
+def normalizedConvolution [DivisionSemiring A] (f g : G → A) : G → A :=
   (Fintype.card G : A)⁻¹ • countingConvolution f g
 
-/-- Probability convolution scales the counting convolution by the inverse of the cast group
+/-- Normalized convolution scales the counting convolution by the inverse of the cast group
 order, giving zero when that cast vanishes. -/
-theorem probabilityConvolution_eq_inv_card_smul_countingConvolution [DivisionSemiring A]
+theorem normalizedConvolution_eq_inv_card_smul_countingConvolution [DivisionSemiring A]
     (f g : G → A) :
-    probabilityConvolution f g = (Fintype.card G : A)⁻¹ • countingConvolution f g :=
+    normalizedConvolution f g = (Fintype.card G : A)⁻¹ • countingConvolution f g :=
   (rfl)
 
-/-- The probability convolution value is the counting sum times the inverse cast group
+/-- The normalized convolution value is the counting sum times the inverse cast group
 order, and is zero when that cast vanishes. -/
-theorem probabilityConvolution_apply [DivisionSemiring A] (f g : G → A) (x : G) :
-    probabilityConvolution f g x = (Fintype.card G : A)⁻¹ * countingConvolution f g x :=
+theorem normalizedConvolution_apply [DivisionSemiring A] (f g : G → A) (x : G) :
+    normalizedConvolution f g x = (Fintype.card G : A)⁻¹ * countingConvolution f g x :=
   (rfl)
 
-/-- Probability convolution with zero in the first argument is zero. -/
-@[simp] theorem probabilityConvolution_zero_left [DivisionSemiring A] (g : G → A) :
-    probabilityConvolution 0 g = 0 := by
-  simp [probabilityConvolution_eq_inv_card_smul_countingConvolution]
+/-- Normalized convolution with zero in the first argument is zero. -/
+@[simp] theorem normalizedConvolution_zero_left [DivisionSemiring A] (g : G → A) :
+    normalizedConvolution 0 g = 0 := by
+  simp [normalizedConvolution_eq_inv_card_smul_countingConvolution]
 
-/-- Probability convolution with zero in the second argument is zero. -/
-@[simp] theorem probabilityConvolution_zero_right [DivisionSemiring A] (f : G → A) :
-    probabilityConvolution f 0 = 0 := by
-  simp [probabilityConvolution_eq_inv_card_smul_countingConvolution]
+/-- Normalized convolution with zero in the second argument is zero. -/
+@[simp] theorem normalizedConvolution_zero_right [DivisionSemiring A] (f : G → A) :
+    normalizedConvolution f 0 = 0 := by
+  simp [normalizedConvolution_eq_inv_card_smul_countingConvolution]
 
-/-- Probability convolution is additive in its first argument. -/
-theorem probabilityConvolution_add_left [DivisionSemiring A] (f₁ f₂ g : G → A) :
-    probabilityConvolution (f₁ + f₂) g =
-      probabilityConvolution f₁ g + probabilityConvolution f₂ g := by
-  simp only [probabilityConvolution_eq_inv_card_smul_countingConvolution,
+/-- Normalized convolution is additive in its first argument. -/
+theorem normalizedConvolution_add_left [DivisionSemiring A] (f₁ f₂ g : G → A) :
+    normalizedConvolution (f₁ + f₂) g =
+      normalizedConvolution f₁ g + normalizedConvolution f₂ g := by
+  simp only [normalizedConvolution_eq_inv_card_smul_countingConvolution,
     countingConvolution_add_left, smul_add]
 
-/-- Probability convolution is additive in its second argument. -/
-theorem probabilityConvolution_add_right [DivisionSemiring A] (f g₁ g₂ : G → A) :
-    probabilityConvolution f (g₁ + g₂) =
-      probabilityConvolution f g₁ + probabilityConvolution f g₂ := by
-  simp only [probabilityConvolution_eq_inv_card_smul_countingConvolution,
+/-- Normalized convolution is additive in its second argument. -/
+theorem normalizedConvolution_add_right [DivisionSemiring A] (f g₁ g₂ : G → A) :
+    normalizedConvolution f (g₁ + g₂) =
+      normalizedConvolution f g₁ + normalizedConvolution f g₂ := by
+  simp only [normalizedConvolution_eq_inv_card_smul_countingConvolution,
     countingConvolution_add_right, smul_add]
 
-/-- Probability convolution commutes with scaling its first argument by compatible scalars. -/
-theorem probabilityConvolution_smul_left {R : Type*} [DivisionSemiring A]
+/-- Normalized convolution commutes with scaling its first argument by compatible scalars. -/
+theorem normalizedConvolution_smul_left {R : Type*} [DivisionSemiring A]
     [DistribSMul R A] [IsScalarTower R A A] [SMulCommClass R A A] (c : R) (f g : G → A) :
-    probabilityConvolution (c • f) g = c • probabilityConvolution f g := by
-  simp only [probabilityConvolution_eq_inv_card_smul_countingConvolution,
+    normalizedConvolution (c • f) g = c • normalizedConvolution f g := by
+  simp only [normalizedConvolution_eq_inv_card_smul_countingConvolution,
     countingConvolution_smul_left]
   exact (smul_comm c _ _).symm
 
-/-- Probability convolution commutes with scaling its second argument. -/
-theorem probabilityConvolution_smul_right {R : Type*} [DivisionSemiring A]
+/-- Normalized convolution commutes with scaling its second argument. -/
+theorem normalizedConvolution_smul_right {R : Type*} [DivisionSemiring A]
     [DistribSMul R A] [SMulCommClass R A A] (c : R) (f g : G → A) :
-    probabilityConvolution f (c • g) = c • probabilityConvolution f g := by
-  simp only [probabilityConvolution_eq_inv_card_smul_countingConvolution,
+    normalizedConvolution f (c • g) = c • normalizedConvolution f g := by
+  simp only [normalizedConvolution_eq_inv_card_smul_countingConvolution,
     countingConvolution_smul_right]
   exact (smul_comm c _ _).symm
 
-/-- Probability convolution is associative on functions on a finite group. -/
-theorem probabilityConvolution_assoc [Semifield A] (f g h : G → A) :
-    probabilityConvolution (probabilityConvolution f g) h =
-      probabilityConvolution f (probabilityConvolution g h) := by
-  simp only [probabilityConvolution_eq_inv_card_smul_countingConvolution,
+/-- Normalized convolution is associative on functions on a finite group. -/
+theorem normalizedConvolution_assoc [Semifield A] (f g h : G → A) :
+    normalizedConvolution (normalizedConvolution f g) h =
+      normalizedConvolution f (normalizedConvolution g h) := by
+  simp only [normalizedConvolution_eq_inv_card_smul_countingConvolution,
     countingConvolution_smul_left, countingConvolution_smul_right,
     countingConvolution_assoc]
 

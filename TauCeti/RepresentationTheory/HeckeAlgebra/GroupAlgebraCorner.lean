@@ -15,8 +15,8 @@ public import TauCeti.RingTheory.Idempotents.Hom
 When the subgroup order is nonzero in the coefficient field, the Hecke function algebra
 is isomorphic to the subgroup-average corner, with coefficients given by the Hecke
 function divided by the subgroup order. If the group order is nonzero, this is also
-the probability-normalized function divided by the group order. Right multiplication
-by the corner element on the subgroup-average left ideal then gives probability convolution.
+the normalized function divided by the group order. Right multiplication
+by the corner element on the subgroup-average left ideal then gives normalized convolution.
 
 The group-algebra convention is that of I. G. Macdonald, *Symmetric Functions and Hall
 Polynomials*, second edition, Chapter VII, §1.
@@ -123,7 +123,8 @@ noncomputable def toGroupAlgebraCornerAlgEquiv (hK : (Nat.card K : A) ≠ 0) :
     countingConvolution_smul_right,
     f.isHeckeFunction.countingConvolution_eq_natCast_smul_heckeConv g.isHeckeFunction]
   simp only [Pi.smul_apply, smul_eq_mul, coe_mul]
-  rw [inv_mul_cancel_left₀ hK]
+  field_simp [d]
+  ring
 
 /-- The coefficient in the corner is the value of the Hecke function divided by the
 subgroup order. -/
@@ -157,9 +158,9 @@ theorem toGroupAlgebraCornerAlgEquiv_coeff_eq_inv_card_mul_toNormalizedFunction
     mul_assoc, inv_mul_cancel_left₀ hG]
 
 /-- When the group order is nonzero in the coefficient field, right multiplication
-by the corner element is probability convolution of the input ideal element's coefficients
+by the corner element is normalized convolution of the input ideal element's coefficients
 with the normalized Hecke function. -/
-theorem coeff_endSpanSingletonRingEquiv_symm_eq_probabilityConvolution
+theorem coeff_endSpanSingletonRingEquiv_symm_eq_normalizedConvolution
     (hG : (Fintype.card G : A) ≠ 0)
     (f : K.HeckeFunctionAlgebra A)
     (v : (Ideal.span {groupAlgebraSubgroupAverage A K} : Ideal A[G])) (x : G) :
@@ -167,10 +168,10 @@ theorem coeff_endSpanSingletonRingEquiv_symm_eq_probabilityConvolution
         (toGroupAlgebraCornerAlgEquiv
           (K.natCast_card_ne_zero_of_natCast_fintypeCard_group_ne_zero hG) f)).unop v :
           A[G]).coeff x =
-      probabilityConvolution (v : A[G]).coeff f.toNormalizedFunction x := by
+      normalizedConvolution (v : A[G]).coeff f.toNormalizedFunction x := by
   rw [IsIdempotentElem.coe_unop_endSpanSingletonRingEquiv_symm_apply,
     MonoidAlgebra.coeff_mul_eq_countingConvolution,
-    probabilityConvolution_eq_inv_card_smul_countingConvolution, ← countingConvolution_smul_right]
+    normalizedConvolution_eq_inv_card_smul_countingConvolution, ← countingConvolution_smul_right]
   exact congrArg (fun g ↦ countingConvolution (v : A[G]).coeff g x) <|
     funext fun y ↦ toGroupAlgebraCornerAlgEquiv_coeff_eq_inv_card_mul_toNormalizedFunction hG f y
 

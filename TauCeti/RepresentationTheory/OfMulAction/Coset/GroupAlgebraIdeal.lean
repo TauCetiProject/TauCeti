@@ -54,11 +54,8 @@ private noncomputable def cosetCoeffLift (hK : (Nat.card K : A) ≠ 0) :
 
 private theorem cosetCoeffLift_coeff (hK : (Nat.card K : A) ≠ 0) (v : A[G ⧸ K]) (x : G) :
     (cosetCoeffLift hK v : A[G]).coeff x = v.coeff (x : G ⧸ K) := by
-  unfold cosetCoeffLift
-  rw [Equiv.trans_apply, Equiv.trans_apply, Equiv.subtypeEquiv_symm,
-    Equiv.coe_subtypeEquiv_eq_map]
-  simp only [Subtype.map, MonoidAlgebra.coeffEquiv_apply, MonoidAlgebra.coeffEquiv_symm_apply,
-    MonoidAlgebra.coeff_ofCoeff]
+  simp only [cosetCoeffLift, Equiv.subtypeEquiv_symm, Equiv.trans_apply,
+    MonoidAlgebra.coeffEquiv_apply, Equiv.subtypeEquiv_apply, MonoidAlgebra.coeffEquiv_symm_apply]
   exact Setoid.liftFinsuppEquiv_symm_apply _ v.coeff x
 
 variable (K) in

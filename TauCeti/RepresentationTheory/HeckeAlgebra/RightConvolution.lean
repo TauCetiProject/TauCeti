@@ -8,13 +8,12 @@ module
 public import TauCeti.RepresentationTheory.HeckeAlgebra.GroupAlgebraCorner
 public import TauCeti.RepresentationTheory.HeckeAlgebra.Level
 public import TauCeti.RepresentationTheory.OfMulAction.Coset.GroupAlgebraIdeal
-import TauCeti.GroupTheory.Coset.Basic
 
 /-!
 # Right convolution on the finite coset permutation representation
 
 If the group order is nonzero in the coefficient field, the Hecke operator on the coset
-permutation representation is probability convolution in normalized coordinates. When
+permutation representation acts by normalized convolution. When
 the subgroup order is nonzero, the coset-constant coefficient lift to the subgroup-average
 left ideal intertwines the operator with right multiplication by the corner element.
 -/
@@ -38,17 +37,17 @@ private theorem heckeConv_cosetCoeff_eq_inv_card_mul_countingConvolution {k : Ty
     (fun _ _ h ↦ f.isHeckeFunction.mul_left _ h), inv_mul_cancel_left₀ hK]
 
 /-- When the group order is nonzero in `k`, the operator `toRightConvolutionAlgEquiv f`
-acts by probability convolution of the coset-constant lift of the input with
+acts by normalized convolution of the coset-constant lift of the input with
 `f.toNormalizedFunction`. -/
-theorem toRightConvolutionAlgEquiv_apply_eq_probabilityConvolution {k : Type*} [Field k] [Fintype G]
+theorem toRightConvolutionAlgEquiv_apply_eq_normalizedConvolution {k : Type*} [Field k] [Fintype G]
     (hG : (Fintype.card G : k) ≠ 0) (f : K.HeckeFunctionAlgebra k) (v : k[G ⧸ K]) (x : G) :
     ((toRightConvolutionAlgEquiv f).unop v).coeff (x : G ⧸ K) =
-      probabilityConvolution (fun y : G ↦ v.coeff (y : G ⧸ K)) f.toNormalizedFunction x := by
+      normalizedConvolution (fun y : G ↦ v.coeff (y : G ⧸ K)) f.toNormalizedFunction x := by
   have hK := K.natCast_card_ne_zero_of_natCast_fintypeCard_group_ne_zero hG
   rw [toRightConvolutionAlgEquiv_apply, heckeConv_cosetCoeff_eq_inv_card_mul_countingConvolution hK,
-    probabilityConvolution_apply, toNormalizedFunction_eq_card_div_smul,
-    countingConvolution_smul_right, Pi.smul_apply, smul_eq_mul, ← mul_assoc,
-    div_eq_mul_inv, inv_mul_cancel_left₀ hG]
+    normalizedConvolution_apply, toNormalizedFunction_eq_card_div_smul,
+    countingConvolution_smul_right, Pi.smul_apply, smul_eq_mul]
+  field_simp
 
 /-- When the subgroup order is nonzero in the coefficient field, the coset-constant
 coefficient lift intertwines right convolution with right multiplication by the corner
