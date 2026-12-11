@@ -9,6 +9,7 @@ public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.RingTheory.Valuation.ValuationSubring
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Separated
 import Mathlib.RingTheory.Valuation.LocalSubring
+import TauCeti.RingTheory.Valuation.ValuationSubring
 
 /-!
 # Functors on rings that are proper over a ring
@@ -107,14 +108,12 @@ theorem isProperOver_uliftCoyoneda_of_isIntegral {D B : CommRingCat.{u}} (φ : D
   exists_universal_valuative_lift := by
     refine ⟨B, ⟨𝟙 B⟩, fun K _ _ O z hz ↦ ?_⟩
     obtain ⟨ψ : B ⟶ CommRingCat.of K⟩ := z
-    -- The restriction `D ⟶ O` of `φ ≫ ψ`, through which the integrality of `B` is transported.
-    let φ' : D →+* O := (ψ.hom.comp φ.hom).codRestrict O hz
     have hB (b : B) : ψ b ∈ O := by
       let := φ.hom.toAlgebra
-      have hb : IsIntegral D b := hφ b
-      have hint : IsIntegral O (ψ b) :=
-        hb.map_of_comp_eq φ' ψ.hom (by ext; simp [φ', RingHom.algebraMap_toAlgebra])
-      exact (Subring.isIntegrallyClosed_iff (S := O)).1 inferInstance hint
-    exact ⟨CommRingCat.ofHom (ψ.hom.codRestrict O hB), ULift.ext (CommRingCat.hom_ext rfl)⟩
+      let := (φ ≫ ψ).hom.toAlgebra
+      exact ValuationSubring.isIntegral_iff_forall_algebraMap_mem.1
+        ((show IsIntegral D b from hφ b).map_of_comp_eq (RingHom.id D) ψ.hom rfl) O hz
+    exact ⟨CommRingCat.ofHom (ψ.hom.codRestrict O hB),
+      ULift.ext (CommRingCat.hom_ext (RingHom.ext fun b ↦ by simp))⟩
 
 end CategoryTheory.Functor
