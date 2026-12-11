@@ -11,6 +11,7 @@ import Mathlib.Data.Fintype.CardEmbedding
 import Mathlib.Logic.Equiv.Fintype
 
 import TauCeti.Algebra.BigOperators.Finset.Powerset
+import TauCeti.Data.Finset.Card
 import TauCeti.Data.Fintype.Card.Embedding
 
 /-!
@@ -21,6 +22,11 @@ fixed-cardinality subsets. `Set.powersetCard.map_refl` and `Set.powersetCard.map
 these induced maps respect identities and composition of embeddings, and
 `Set.powersetCard.card_filter_map_equiv` shows that mapping along an equivalence of the ground types
 does not change how many `n`-element subsets have a given property.
+
+`Set.powersetCard.card_filter_exists_eq_insert_erase`: for a `k`-subset `t`, `A ⊆ t` and `B`
+disjoint from `t`, exactly `#A * #B` of the `k`-subsets arise from `t` by exchanging an element
+of `A`
+for an element of `B`.
 
 `Set.powersetCard.coe_ofSingleton`, `Set.powersetCard.mem_ofSingleton`, and
 `Set.powersetCard.map_ofSingleton` relate the singleton equivalence to finite sets and embeddings,
@@ -390,5 +396,39 @@ theorem card_filter_map_equiv {α β : Type*} [Fintype α] [Fintype β] (n : ℕ
   Finset.card_equiv (e.finsetCardCongr n) fun _ ↦ by
     simp only [Finset.mem_filter, Finset.mem_univ, true_and]
     rfl
+
+open Finset in
+/-- **Counting exchanges.** For a `k`-subset `t`, a set `A ⊆ t` and a set `B` disjoint from `t`,
+exactly `#A * #B` of the `k`-subsets of `ι` arise from `t` by exchanging an element of `A` for an
+element of `B`. -/
+theorem card_filter_exists_eq_insert_erase {ι : Type*} [DecidableEq ι] [Fintype ι] {k : ℕ}
+    (t : {s : Finset ι | s.card = k}) {A B : Finset ι} (hA : A ⊆ t) (hB : Disjoint B t) :
+    #{u : {s : Finset ι | s.card = k} | ∃ a ∈ A, ∃ b ∈ B,
+      (u : Finset ι) = insert b ((t : Finset ι).erase a)} = #A * #B := by
+  have ht : #(t : Finset ι) = k := t.property
+  rw [← card_product]
+  symm
+  refine card_bij (fun p hp ↦ ⟨insert p.2 ((t : Finset ι).erase p.1),
+      (card_insert_erase (hA (mem_product.1 hp).1)
+        (Finset.disjoint_left.1 hB (mem_product.1 hp).2)).trans ht⟩)
+    (fun p hp ↦ ?_) (fun p hp q hq h ↦ ?_) (fun u hu ↦ ?_)
+  · rw [mem_product] at hp
+    exact mem_filter.2 ⟨Finset.mem_univ _, _, hp.1, _, hp.2, rfl⟩
+  · rw [mem_product] at hp hq
+    have h' : insert p.2 ((t : Finset ι).erase p.1) = insert q.2 ((t : Finset ι).erase q.1) :=
+      congrArg Subtype.val h
+    have hpt := Finset.disjoint_left.1 hB hp.2
+    have hqt := Finset.disjoint_left.1 hB hq.2
+    have hb : p.2 = q.2 := by
+      have := h' ▸ Finset.mem_insert_self p.2 _
+      grind
+    have ha : p.1 = q.1 := by
+      by_contra hne
+      have := h' ▸ (Finset.mem_insert_of_mem (mem_erase.2 ⟨fun h ↦ hne h.symm, hA hq.1⟩) :
+        q.1 ∈ insert p.2 ((t : Finset ι).erase p.1))
+      grind
+    exact Prod.ext ha hb
+  · obtain ⟨a, ha, b, hb, h⟩ := (mem_filter.1 hu).2
+    exact ⟨(a, b), mem_product.2 ⟨ha, hb⟩, Subtype.ext h.symm⟩
 
 end Set.powersetCard

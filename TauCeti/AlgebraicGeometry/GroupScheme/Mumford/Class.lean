@@ -7,6 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.Over
 public import TauCeti.AlgebraicGeometry.LineBundle.PairingKernel
+public import TauCeti.CategoryTheory.Monoidal.Grp.Translation
 
 /-!
 # The Mumford correspondence on line-bundle classes
@@ -15,13 +16,18 @@ On a monoid scheme `G` over `S`, the normalized Mumford construction is a homomo
 `Pic(G)` to `Pic(G ×ₛ G)`. It kills classes pulled back from `S`, commutes with pullback along
 homomorphisms, also along those lying over a change of base such as the passage to a fibre, so
 isomorphisms of monoid schemes preserve its triviality, and it is invariant under interchange of
-the factors when `G` is commutative.
+the factors when `G` is commutative. For a class with trivial cube class it is also invariant
+under left multiplication by an `S`-point (`mumfordClass_pullback_mulLeft_of_cubeClass_eq_one`).
 
 On a group scheme, the kernel `K(c)` of the pairing of a class `c`
 (`TauCeti.AlgebraicGeometry.LineBundleClass.pairingKernel`) consists of the `T`-points `a` along
 which `a × id : T ×ₛ G ⟶ G ×ₛ G` pulls the Mumford class of `c` back to the trivial class. Hence
 `K(c)` is everything exactly when the Mumford class of `c` is trivial, and pulling `c` back along a
 homomorphism `f` enlarges its kernel to contain `f⁻¹ K(c)`.
+
+## References
+
+* D. Mumford, *Abelian Varieties*, §6, Corollary 4.
 -/
 
 public section
@@ -138,6 +144,16 @@ theorem mumfordClass_pullback_eq_one_iff_of_isIso {G H : Over S} [MonObj G] [Mon
 theorem mumfordClass_pullback_hom (G : Over S) [MonObj G] (L : LineBundleClass S) :
     mumfordClass G (pullback G.hom L) = 1 := by
   rw [mumfordClass_eq_pairing, pairing_pullback_hom]
+
+/-- **Translation invariance of the Mumford class.** For a class `c` with trivial cube class and
+an `S`-point `a` of `G`, the left translate `t_a^*c`, the pullback of `c` along left multiplication
+`t_a = TauCeti.MonObj.mulLeft a : x ↦ a x`, has the same Mumford class as `c`. -/
+@[simp]
+theorem mumfordClass_pullback_mulLeft_of_cubeClass_eq_one (G : Over S) [MonObj G]
+    {c : LineBundleClass G.left} (h : cubeClass c = 1) (a : 𝟙_ (Over S) ⟶ G) :
+    mumfordClass G (pullback (MonObj.mulLeft a).left c) = mumfordClass G c := by
+  rw [mumfordClass_eq_pairing, mumfordClass_eq_pairing,
+    pairing_pullback_mulLeft_of_cubeClass_eq_one h]
 
 section Group
 
