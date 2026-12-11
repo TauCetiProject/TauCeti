@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.DividedPowers.DPMorphism
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Module
 public import TauCeti.AlgebraicGeometry.Morphisms.Thickening
+import TauCeti.RingTheory.DividedPowers.Extension
 
 /-!
 # Divided power schemes
@@ -83,28 +84,26 @@ theorem Hom.mkOfApp_hom (f : X.scheme ⟶ Y.scheme) (h) : (Hom.mkOfApp f h).hom 
 /-- The identity and composition of divided power morphisms are given by those of schemes. -/
 instance : Category DividedPowerScheme.{u} where
   Hom := Hom
-  id X :=
-    { hom := 𝟙 X.scheme
-      isDPMorphism_appLE := fun U V h ↦ by
-        have hVU : V ≤ U := Scheme.Hom.id_preimage U ▸ h
-        have he : Scheme.Hom.appLE (𝟙 X.scheme) U V h =
-            X.scheme.presheaf.map (homOfLE hVU).op := by
-          simp only [Scheme.Hom.appLE, Scheme.Hom.id_app]
-          exact Category.id_comp _
-        rw [he]
-        exact X.isDPMorphism_res (homOfLE hVU) }
+  id X := Hom.mkOfApp (𝟙 X.scheme) fun U ↦ by
+    rw [Scheme.Hom.id_app]
+    exact (DividedPowers.DPMorphism.id (X.dividedPowers U)).isDPMorphism
   comp f g :=
     { hom := f.hom ≫ g.hom
       isDPMorphism_appLE := fun U V h ↦ by
         rw [Scheme.Hom.comp_appLE]
         exact (f.isDPMorphism_appLE (g.hom ⁻¹ᵁ U) V h).comp _ (g.isDPMorphism_app U) }
-  id_comp _ := Hom.ext (Category.id_comp _)
-  comp_id _ := Hom.ext (Category.comp_id _)
+  id_comp f := Hom.ext (by simpa only [Hom.mkOfApp_hom] using Category.id_comp f.hom)
+  comp_id f := Hom.ext (by simpa only [Hom.mkOfApp_hom] using Category.comp_id f.hom)
   assoc _ _ _ := Hom.ext (Category.assoc _ _ _)
+
+/-- Divided power scheme morphisms are equal when their underlying scheme maps agree. -/
+@[ext]
+theorem hom_ext {f g : X ⟶ Y} (h : f.hom = g.hom) : f = g := Hom.ext h
 
 /-- The identity of a divided power scheme has underlying scheme map the identity. -/
 @[simp]
-theorem Hom.id_hom (X : DividedPowerScheme.{u}) : Hom.hom (𝟙 X) = 𝟙 X.scheme := (rfl)
+theorem Hom.id_hom (X : DividedPowerScheme.{u}) : Hom.hom (𝟙 X) = 𝟙 X.scheme :=
+  Hom.mkOfApp_hom _ _
 
 /-- The underlying scheme map of a composite is the composite of the underlying scheme maps. -/
 @[simp]
@@ -182,23 +181,9 @@ theorem dpow_mk'_basicOpen (X : DividedPowerScheme.{u}) {U : X.scheme.Opens}
   let := hU.isLocalization_basicOpen f
   let V := X.scheme.basicOpen f
   let i : V ⟶ U := homOfLE (X.scheme.basicOpen_le f)
-  have h := X.isDPMorphism_res i
   -- The algebra map into the basic-open sections is restriction along `i`.
   have hmap : algebraMap Γ(X.scheme, U) Γ(X.scheme, V) = (X.scheme.presheaf.map i.op).hom := rfl
-  have hp : IsLocalization.mk' Γ(X.scheme, V) 1 s ^ n =
-      IsLocalization.mk' Γ(X.scheme, V) 1 (s ^ n) := by
-    rw [← IsLocalization.mk'_pow, one_pow]
-  dsimp only
-  calc
-    (X.dividedPowers V).dpow n (IsLocalization.mk' Γ(X.scheme, V) x s) =
-        (X.dividedPowers V).dpow n
-          ((X.scheme.presheaf.map i.op).hom x * IsLocalization.mk' Γ(X.scheme, V) 1 s) := by
-      rw [IsLocalization.mk'_eq_mul_mk'_one, hmap]
-    _ = algebraMap Γ(X.scheme, U) Γ(X.scheme, V) ((X.dividedPowers U).dpow n x) *
-          IsLocalization.mk' Γ(X.scheme, V) 1 (s ^ n) := by
-      simp only [hmap, hp, h.map_dpow hx,
-        (X.dividedPowers V).dpow_mul_right (h.ideal_comp (Ideal.mem_map_of_mem _ hx))]
-    _ = _ := (IsLocalization.mk'_eq_mul_mk'_one _ _).symm
+  exact DividedPowers.IsDPMorphism.dpow_mk' (hmap.symm ▸ X.isDPMorphism_res i) n hx s
 
 /-- Divided power schemes are determined by their ambient scheme, ideal sheaf, and divided
 powers on affine opens. The heterogeneous equalities identify the dependent data. -/
@@ -277,14 +262,14 @@ theorem closedFiberInclusion_app (X : DividedPowerScheme.{u}) :
     closedFiberInclusion.app X = X.closedFiberι := (rfl)
 
 /-- A divided power scheme is a divided power thickening when its closed fibre is a thickening. -/
-abbrev IsPDThickening (X : DividedPowerScheme.{u}) : Prop :=
+abbrev IsDPThickening (X : DividedPowerScheme.{u}) : Prop :=
   AlgebraicGeometry.IsThickening X.closedFiberι
 
 /-- A divided power scheme is a divided power thickening exactly when its ideal lies in the
 nilradical. -/
-theorem isPDThickening_iff (X : DividedPowerScheme.{u}) :
-    X.IsPDThickening ↔ X.ideal ≤ X.scheme.nilradical := by
-  unfold IsPDThickening
+theorem isDPThickening_iff (X : DividedPowerScheme.{u}) :
+    X.IsDPThickening ↔ X.ideal ≤ X.scheme.nilradical := by
+  unfold IsDPThickening
   rw [AlgebraicGeometry.isThickening_iff_ker_le_nilradical, ker_subschemeι]
 
 /-- Equip ordinary schemes with the zero divided power ideal. -/
@@ -335,8 +320,8 @@ theorem Hom.fromTrivial_hom {T : Scheme.{u}} (f : T ⟶ X.scheme) (h) :
     (Hom.fromTrivial f h).hom = f := (rfl)
 
 /-- The trivial divided power scheme is a divided power thickening. -/
-instance isPDThickening_trivial_obj (T : Scheme.{u}) : (trivial.obj T).IsPDThickening := by
-  rw [isPDThickening_iff, trivial_obj_ideal]
+instance isDPThickening_trivial_obj (T : Scheme.{u}) : (trivial.obj T).IsDPThickening := by
+  rw [isDPThickening_iff, trivial_obj_ideal]
   exact bot_le
 
 /-- Maps from a trivial divided power scheme factor uniquely through the closed fibre. -/

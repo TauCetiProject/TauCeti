@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.DividedPowerScheme.Basic
 public import TauCeti.AlgebraicGeometry.IdealSheaf.OpenImmersion
+import TauCeti.AlgebraicGeometry.Morphisms.OpenImmersion
 
 /-!
 # Restricting divided power schemes along open immersions
@@ -141,10 +142,10 @@ theorem isPullback_comapHom_closedFiberι :
   (isPullback_of_isClosedImmersion _ _ _ _ (by simp) (by simp)).flip
 
 /-- Restriction along an open immersion preserves divided power thickenings. -/
-instance isPDThickening_comapOfIsOpenImmersion [X.IsPDThickening] :
-    (X.comapOfIsOpenImmersion f).IsPDThickening :=
+instance isDPThickening_comapOfIsOpenImmersion [X.IsDPThickening] :
+    (X.comapOfIsOpenImmersion f).IsDPThickening :=
   MorphismProperty.of_isPullback (P := @AlgebraicGeometry.IsThickening)
-    (X.isPullback_comapHom_closedFiberι f) ‹X.IsPDThickening›
+    (X.isPullback_comapHom_closedFiberι f) ‹X.IsDPThickening›
 
 end
 

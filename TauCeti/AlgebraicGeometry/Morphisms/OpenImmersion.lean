@@ -64,6 +64,7 @@ theorem Hom.app_eq_zero_iff {U X : Scheme.{u}} (j : U ⟶ X) [IsOpenImmersion j]
 /-- The section isomorphisms of an open immersion commute with restriction of sections.
 Adapted from [jizhi-de-jichi's formalization](https://github.com/TauCetiProject/TauCeti/pull/46534).
 -/
+@[simp]
 theorem Hom.appIso_hom_naturality_apply {X Y : Scheme.{u}} (f : X ⟶ Y) [IsOpenImmersion f]
     {U V : X.Opens} (i : V ⟶ U) (s : Γ(Y, f ''ᵁ U)) :
     (f.appIso V).hom (Y.presheaf.map (f.opensFunctor.map i).op s) =
