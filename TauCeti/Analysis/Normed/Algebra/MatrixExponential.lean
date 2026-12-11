@@ -12,6 +12,7 @@ public import Mathlib.Analysis.Matrix.Order
 public import Mathlib.Analysis.Matrix.PosDef
 public import Mathlib.LinearAlgebra.Matrix.Trace
 public import Mathlib.Analysis.Calculus.TangentCone.Defs
+import Mathlib.Algebra.CharP.Algebra
 import Mathlib.Analysis.Calculus.TangentCone.Real
 import Mathlib.LinearAlgebra.Matrix.Bilinear
 import Mathlib.LinearAlgebra.Matrix.RowCol
@@ -605,14 +606,12 @@ theorem exp_mulVec_mem_of_forall_mulVec_mem {M : Matrix l l 𝕜} {W : Submodule
   obtain hl | ⟨i⟩ := isEmpty_or_nonempty l
   · rwa [Subsingleton.elim (exp M *ᵥ v) v]
   -- A rational structure on a nonzero matrix algebra forces characteristic zero.
-  have : CharZero 𝕜 := charZero_of_inj_zero fun k hk ↦ by
+  have : CharZero 𝕜 := by
     let := h.some
-    by_contra hk0
-    have hu : IsUnit (k : Matrix l l 𝕜) := by
-      simpa only [map_natCast] using
-        ((Nat.cast_ne_zero (R := ℚ)).2 hk0).isUnit.map (algebraMap ℚ (Matrix l l 𝕜))
-    rw [← diagonal_natCast, hk, diagonal_zero] at hu
-    exact not_isUnit_zero hu
+    have : Nonempty l := i
+    have := algebraRat.charZero (Matrix l l 𝕜)
+    exact charZero_of_inj_zero fun k hk ↦
+      (Nat.cast_eq_zero (R := Matrix l l 𝕜)).1 (by rw [← diagonal_natCast, hk, diagonal_zero])
   -- The matrices preserving `W` form a closed subalgebra containing `M`.
   let S : Subalgebra 𝕜 (Matrix l l 𝕜) :=
     { carrier := {N | ∀ v ∈ W, N *ᵥ v ∈ W}
