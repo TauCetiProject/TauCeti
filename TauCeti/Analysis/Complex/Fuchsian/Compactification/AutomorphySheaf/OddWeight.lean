@@ -220,7 +220,7 @@ theorem referenceFunctionDivisor_add_automorphyDivisor_ofCusp_emod_two_of_not_is
     (hr.referenceFunctionDivisor ω hΓ hω hω₀ (ofCusp C) +
       automorphyDivisor ω k (ofCusp C)) % 2 = 1 := by
   obtain ⟨s, hs⟩ := QuotientGroup.mk_surjective C.cuspDatum.scaling
-  obtain ⟨g, hgΓ, hg⟩ := exists_mem_coe_eq_generator hΓ C.cuspDatum
+  obtain ⟨g, hgΓ, hg⟩ := C.cuspDatum.exists_mem_coe_eq_generator hΓ
   obtain ⟨m, hm⟩ := hr.exists_referenceFunctionDivisor_add_automorphyDivisor_ofCusp_eq ω hΓ hω
     hω₀ C.cuspDatum hs hg hgΓ (ρ := 1) <| by
       rw [Subgroup.CuspOrbit.conj_eq_neg_one_of_not_isRegular hΓ hC C.cuspOrbit_cuspDatum hs hg

@@ -104,8 +104,8 @@ theorem coe_cuspFormEquivDivisorSections_symm_apply (hk : Odd k)
       hr.referenceLift (divisorSections.toMeromorphic _ φ) := by
   obtain ⟨f, rfl⟩ := (hr.cuspFormEquivDivisorSections hω hω₀ hk).surjective φ
   rw [LinearEquiv.symm_apply_apply, toMeromorphic_cuspFormEquivDivisorSections,
-    hr.referenceLift_automorphySectionsToMeromorphic, coe_modularFormEquivAutomorphySections]
-  rfl
+    hr.referenceLift_automorphySectionsToMeromorphic, coe_modularFormEquivAutomorphySections,
+    ModularFormClass.coe_modularForm]
 
 end CompactifiedQuotient.IsMeromorphicReference
 

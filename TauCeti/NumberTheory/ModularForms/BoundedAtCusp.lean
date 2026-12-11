@@ -138,14 +138,14 @@ lemma isZeroAt_mul_self_iff {f : ℍ → ℂ} : IsZeroAt c (f * f) (2 * k) ↔ I
   refine forall₂_congr fun A _ ↦ ?_
   have hd : (|(A.det : ℝ)| : ℝ) ≠ 0 := abs_ne_zero.mpr A.det.ne_zero
   rw [two_mul, ModularForm.mul_slash]
+  simp only [IsZeroAtImInfty, Filter.ZeroAtFilter]
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
   · have h2 : ((f ∣[k] A) ^ 2) =o[atImInfty] ((1 : ℍ → ℂ) ^ 2) := by
       rw [one_pow, sq]
       exact (Asymptotics.isLittleO_const_smul_left hd).mp
         ((Asymptotics.isLittleO_one_iff ℂ).mpr h)
     exact (Asymptotics.isLittleO_one_iff ℂ).mp (h2.of_pow two_ne_zero)
-  · have h' : Filter.Tendsto (f ∣[k] A) atImInfty (𝓝 0) := h
-    have h2 := (h'.mul h').const_smul |(A.det : ℝ)|
+  · have h2 := (h.mul h).const_smul |(A.det : ℝ)|
     rw [mul_zero, smul_zero] at h2
     exact h2
 

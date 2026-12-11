@@ -65,6 +65,19 @@ namespace Subgroup
 
 variable {Γ : Subgroup PSL(2, ℝ)}
 
+/-- For `Γ'` lifting `Γ`, every element of `Γ` lifts to `Γ'`. -/
+theorem exists_mem_coe_eq_of_mem {Γ' : _root_.Subgroup SL(2, ℝ)}
+    (hΓ : Γ'.map (QuotientGroup.mk' (_root_.Subgroup.center SL(2, ℝ))) = Γ) {γ : PSL(2, ℝ)}
+    (hγ : γ ∈ Γ) : ∃ g ∈ Γ', (g : PSL(2, ℝ)) = γ := by
+  obtain ⟨g, hg, hgγ⟩ := _root_.Subgroup.mem_map.mp ((SetLike.ext_iff.mp hΓ _).mpr hγ)
+  exact ⟨g, hg, hgγ⟩
+
+/-- For `Γ'` lifting `Γ`, the generator of a cusp datum lifts to `Γ'`. -/
+theorem CuspDatum.exists_mem_coe_eq_generator {Γ' : _root_.Subgroup SL(2, ℝ)}
+    (hΓ : Γ'.map (QuotientGroup.mk' (_root_.Subgroup.center SL(2, ℝ))) = Γ) (D : Γ.CuspDatum) :
+    ∃ g ∈ Γ', (g : PSL(2, ℝ)) = D.generator :=
+  exists_mem_coe_eq_of_mem hΓ D.generator.property
+
 namespace CuspDatum
 
 variable {D : Γ.CuspDatum} {s g : SL(2, ℝ)}
@@ -120,7 +133,7 @@ theorem isRegular_iff_of_cuspOrbit_eq
     isRegular_iff.mpr fun D' hD' ↦ ?_⟩
   -- the cusp of `D'` is `γ • c` for the cusp `c` of `D` and some `γ ∈ Γ`, with a lift `t ∈ Γ'`
   obtain ⟨γ, hγ⟩ := (D'.cuspOrbit_eq_iff D).mp (hD'.trans hD.symm)
-  obtain ⟨t, htΓ, ht⟩ := _root_.Subgroup.mem_map.mp ((SetLike.ext_iff.mp hΓ _).mpr γ.property)
+  obtain ⟨t, htΓ, ht⟩ := exists_mem_coe_eq_of_mem hΓ γ.property
   have hconj : ConjAct.toConjAct (γ : PSL(2, ℝ)) • Γ = Γ := by
     ext x
     rw [mem_pointwise_smul_iff_inv_smul_mem, ← ConjAct.toConjAct_inv, ConjAct.toConjAct_smul,
@@ -129,8 +142,8 @@ theorem isRegular_iff_of_cuspOrbit_eq
     (by rw [CuspDatum.conj_cusp]; exact hγ)
   refine ⟨t * g * t⁻¹, Γ'.mul_mem (Γ'.mul_mem htΓ hgΓ) (Γ'.inv_mem htΓ), ?_,
     (Matrix.SpecialLinearGroup.trace_mul_mul_inv t g).trans htr⟩
-  rw [← hgen, CuspDatum.coe_conj_generator, ← hg, ← ht, QuotientGroup.mk'_apply,
-    QuotientGroup.mk_mul, QuotientGroup.mk_mul, QuotientGroup.mk_inv]
+  rw [← hgen, CuspDatum.coe_conj_generator, ← hg, ← ht, QuotientGroup.mk_mul, QuotientGroup.mk_mul,
+    QuotientGroup.mk_inv]
 
 /-- **At a regular cusp some conjugated lift is a translation matrix.** If `C` is regular, then for
 every cusp datum of `C` and every lift `s` of its scaling, some lift `g ∈ Γ'` of the generator has
@@ -162,8 +175,7 @@ theorem isRegular_of_forall_trace_ne_neg_two
     (htr : ∀ g ∈ Γ', trace (g : Matrix (Fin 2) (Fin 2) ℝ) ≠ -2) (C : Γ.CuspOrbit) :
     C.IsRegular Γ' := by
   refine isRegular_iff.mpr fun D _ ↦ ?_
-  obtain ⟨g, hgΓ, hg⟩ := _root_.Subgroup.mem_map.mp
-    ((SetLike.ext_iff.mp hΓ _).mpr D.generator.property)
+  obtain ⟨g, hgΓ, hg⟩ := D.exists_mem_coe_eq_generator hΓ
   obtain ⟨s, hs⟩ := QuotientGroup.mk_surjective D.scaling
   refine ⟨g, hgΓ, hg, ?_⟩
   have h := CuspDatum.trace_eq_two_mul_conj hs hg
@@ -177,8 +189,7 @@ theorem isRegular_of_neg_one_mem
     (hΓ : Γ'.map (QuotientGroup.mk' (_root_.Subgroup.center SL(2, ℝ))) = Γ) (hΓ' : -1 ∈ Γ')
     (C : Γ.CuspOrbit) : C.IsRegular Γ' := by
   refine isRegular_iff.mpr fun D _ ↦ ?_
-  obtain ⟨g, hgΓ, hg⟩ := _root_.Subgroup.mem_map.mp
-    ((SetLike.ext_iff.mp hΓ _).mpr D.generator.property)
+  obtain ⟨g, hgΓ, hg⟩ := D.exists_mem_coe_eq_generator hΓ
   obtain ⟨s, hs⟩ := QuotientGroup.mk_surjective D.scaling
   have h := CuspDatum.trace_eq_two_mul_conj hs hg
   rcases TauCeti.Subgroup.CuspDatum.conj_eq_one_or_eq_neg_one hs hg with h1 | h1
@@ -293,8 +304,7 @@ theorem isRegular_iff_isRegularAtInfty
     refine ⟨g ^ n, zpow_mem hgΓ n, ?_⟩
     rw [← conj_zpow, map_zpow, hsg, ← AddChar.map_zsmul_eq_zpow, zsmul_eq_mul]
   · intro h𝒢
-    obtain ⟨g, hgΓ, hg⟩ := _root_.Subgroup.mem_map.mp
-      ((SetLike.ext_iff.mp hΓ _).mpr D.generator.property)
+    obtain ⟨g, hgΓ, hg⟩ := D.exists_mem_coe_eq_generator hΓ
     -- the width is a period, hence a strict period: `s t s⁻¹ = [1, w; 0, 1]` for some `t ∈ Γ'`
     have hw := (mem_periods_conj_map_mapGL_iff (Γ' := Γ')).mpr
       ⟨g, hgΓ, TauCeti.Subgroup.CuspDatum.coe_conj_eq_upperRightHom hs hg⟩

@@ -141,8 +141,7 @@ theorem degree_regularCuspDivisor :
       Nat.card {C : Γ.CuspOrbit // C.IsRegular Γ'} := by
   rw [regularCuspDivisor, WeilDivisor.degree_ofFinset,
     ← Set.ncard_eq_toFinset_card _ (Set.toFinite _),
-    Set.ncard_image_of_injective _ fun _ _ h ↦ ofCusp.inj h, ← Nat.card_coe_set_eq]
-  rfl
+    Set.ncard_image_of_injective _ fun _ _ h ↦ ofCusp.inj h, ← Nat.card_coe_set_eq, Set.coe_ofPred]
 
 end RegularCuspDivisor
 
@@ -186,7 +185,7 @@ theorem isZeroAt_iff_le_order_ofCusp
           (automorphySectionsToMeromorphic ω hΓ hω hω₀ F) := by
   obtain ⟨s, hs⟩ := QuotientGroup.mk_surjective D.scaling
   have hG := analyticAt_automorphyDescent_zero_of_automorphySections hΓ F D hs
-  obtain ⟨g, hgΓ', hg⟩ := exists_mem_coe_eq_generator hΓ D
+  obtain ⟨g, hgΓ', hg⟩ := D.exists_mem_coe_eq_generator hΓ
   have hF := isAutomorphySection_coe F
   have hk := TauCeti.Subgroup.CuspDatum.zpow_two_mul_conj hs hg n
   set G := TauCeti.Subgroup.CuspDatum.automorphyDescent D s (2 * n) 0 F

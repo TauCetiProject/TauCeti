@@ -17,6 +17,7 @@ import TauCeti.Analysis.Complex.Fuchsian.Compactification.AutomorphySheaf.Invert
 import TauCeti.Analysis.Complex.Fuchsian.Compactification.Compactness
 import TauCeti.Analysis.Complex.Fuchsian.Compactification.Meromorphic
 import TauCeti.Analysis.Complex.Fuchsian.Cusp.Automorphy.Section
+import TauCeti.Analysis.Complex.Fuchsian.Cusp.Regular
 import TauCeti.Analysis.Complex.Fuchsian.Elliptic.Finite
 import TauCeti.Analysis.Complex.RiemannSurface.Differential.Residue.Duality
 import TauCeti.Data.Int.NegEDiv
@@ -226,15 +227,6 @@ theorem div_pullbackCoeff_pow_smul
   rw [QuotientGroup.mk'_apply, UpperHalfPlane.pslMk_smul, hF g hg τ, pullbackCoeff_smul ω hgΓ τ,
     mul_pow, zpow_mul, zpow_ofNat, zpow_natCast, mul_div_mul_left _ _ hd]
 
-omit [DiscreteTopology Γ] in
-include hΓ in
-/-- A lift in `Γ'` of the generator of a cusp datum. -/
-theorem exists_mem_coe_eq_generator (D : Γ.CuspDatum) :
-    ∃ g ∈ Γ', (g : PSL(2, ℝ)) = D.generator := by
-  obtain ⟨g, hg, hgD⟩ := _root_.Subgroup.mem_map.mp
-    ((SetLike.ext_iff.mp hΓ _).mpr D.generator.property)
-  exact ⟨g, hg, hgD⟩
-
 include hΓ in
 /-- The coefficient of a global section of weight `2 n` in the automorphy frame at the cusp of a
 cusp datum `D` is analytic at `q = 0`, for every lift `s` of the scaling of `D`. -/
@@ -242,7 +234,7 @@ theorem analyticAt_automorphyDescent_zero_of_automorphySections
     (F : automorphySections Γ' (2 * n) (univ : Set Γ.CompactifiedQuotient)) (D : Γ.CuspDatum)
     {s : SL(2, ℝ)} (hs : (s : PSL(2, ℝ)) = D.scaling) :
     AnalyticAt ℂ (TauCeti.Subgroup.CuspDatum.automorphyDescent D s (2 * n) 0 F) 0 := by
-  obtain ⟨g, hgΓ', hg⟩ := exists_mem_coe_eq_generator hΓ D
+  obtain ⟨g, hgΓ', hg⟩ := D.exists_mem_coe_eq_generator hΓ
   exact analyticAt_automorphyDescent_zero (V := ⊤) hs hg
     (TauCeti.Subgroup.CuspDatum.zpow_two_mul_conj hs hg n) two_pos hgΓ' trivial
     (isAutomorphySection_coe F)
@@ -260,7 +252,7 @@ theorem descend_div_cuspChart_symm
       TauCeti.Subgroup.CuspDatum.automorphyDescent D s (2 * n) 0 F q /
         (ω.coeff (cuspChart D hA) q ^ n *
           ((2 * Real.pi * Complex.I / D.width) ^ n * q ^ n)) := by
-  obtain ⟨g, hgΓ', hg⟩ := exists_mem_coe_eq_generator hΓ D
+  obtain ⟨g, hgΓ', hg⟩ := D.exists_mem_coe_eq_generator hΓ
   obtain ⟨τ, hqτ, hτ, hsymm⟩ := exists_coordinate_eq D hA hq hq0
   rw [hsymm, descend_ofQuotient_mk (div_pullbackCoeff_pow_smul ω hΓ hF)]
   have hframe := TauCeti.Subgroup.CuspDatum.automorphyFrame_mul_automorphyDescent hs hg
@@ -323,7 +315,7 @@ theorem meromorphicAt_descend_div (hω : ∀ x, ω.MeromorphicAt x)
   | ofCusp C =>
     obtain ⟨D, rfl⟩ : ∃ D : Γ.CuspDatum, D.cuspOrbit = C := ⟨C.cuspDatum, C.cuspOrbit_cuspDatum⟩
     obtain ⟨s, hs⟩ := QuotientGroup.mk_surjective D.scaling
-    obtain ⟨g, hgΓ', hg⟩ := exists_mem_coe_eq_generator hΓ D
+    obtain ⟨g, hgΓ', hg⟩ := D.exists_mem_coe_eq_generator hΓ
     rw [TauCeti.RiemannSurface.meromorphicAt_iff_of_mem_maximalAtlas
       (subset_maximalAtlas (cuspChart_mem_atlas D le_rfl)) (ofCusp_mem_cuspChart_source D le_rfl),
       cuspChart_ofCusp]
@@ -491,7 +483,7 @@ theorem order_ofCusp_ofMeromorphic_descend_div (hV : ∀ C : Γ.CuspOrbit, ofCus
         (MeromorphicFunction.ofMeromorphic (meromorphicAt_descend_div ω hΓ hω hV hF hFm)) =
       _root_.meromorphicOrderAt (TauCeti.Subgroup.CuspDatum.automorphyDescent D s (2 * n) 0 F) 0 +
         ((-automorphyDivisor ω n (ofCusp D.cuspOrbit) : ℤ) : WithTop ℤ) := by
-  obtain ⟨g, hgΓ', hg⟩ := exists_mem_coe_eq_generator hΓ D
+  obtain ⟨g, hgΓ', hg⟩ := D.exists_mem_coe_eq_generator hΓ
   have hG := analyticAt_automorphyDescent_zero hs hg
     (TauCeti.Subgroup.CuspDatum.zpow_two_mul_conj hs hg n) two_pos hgΓ' (hV _) hF
   have hden := meromorphicAt_coeff_cuspChart_pow_mul ω D (hω _) n
@@ -604,7 +596,7 @@ the lift `(φ ∘ π) f ^ n` is bounded at the cusp of `D` in weight `2 n`. -/
 theorem isBoundedAt_meromorphicLift (D : Γ.CuspDatum) :
     OnePoint.IsBoundedAt D.cusp (meromorphicLift ω hω n φ) (2 * n) := by
   obtain ⟨s, hs⟩ := QuotientGroup.mk_surjective D.scaling
-  obtain ⟨g, hgΓ', hg⟩ := exists_mem_coe_eq_generator hΓ D
+  obtain ⟨g, hgΓ', hg⟩ := D.exists_mem_coe_eq_generator hΓ
   set F := meromorphicLift ω hω n φ
   set G := TauCeti.Subgroup.CuspDatum.automorphyDescent D s (2 * n) 0 F
   have hframe (τ : ℍ) :
