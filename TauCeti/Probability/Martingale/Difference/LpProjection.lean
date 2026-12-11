@@ -27,16 +27,18 @@ coordinatewise conditional differences
 define a bounded linear projection `P` of the Bochner space `Lʳ(μ; ℓˢ(E))`
 (`TauCeti.exists_conditionalDifference_projection`). Its norm is at most `2 (r / s) ^ (1 / s)`,
 by the mixed-norm estimate `TauCeti.eLpNorm_rpow_add_tsum_rpow_sub_le_of_isRelativeCondExp`, and
-it is idempotent by the tower property: every coordinate of `P u` is already a martingale
+it is idempotent by the tower property: each coordinate of `P u` is already a conditional
 difference, which `P` leaves unchanged. The measure may be infinite, and the coordinates of an
 element of `Lʳ(μ; ℓˢ(E))` need not be integrable.
 
-Each output `P u` is the difference sequence of the martingale
-`j ↦ E₀ u₀ + ∑ₖ₌₁ʲ (Eₖ - Eₖ₋₁) uₖ`, with its initial value in coordinate zero. Bounds for
-martingale difference sequences, such as martingale type and cotype inequalities, thus pass
-through `P` to arbitrary inputs of `Lʳ(μ; ℓˢ(E))`, at the cost of the norm of `P`. This is how
-the projection enters the comparison of martingale type and cotype at different exponents and
-under duality.
+Up to null sets, the coordinates of each output `P u` are the differences of the partial sums
+`j ↦ E₀ u₀ + ∑ₖ₌₁ʲ (Eₖ - Eₖ₋₁) uₖ`, with the initial value in coordinate zero. These partial
+sums need not be integrable, so they form a martingale only in the relative sense of
+`TauCeti.MartingaleOnCover`, after choosing adapted representatives. Bounds for the difference
+sequences of martingales on a cover thus pass through `P` to arbitrary inputs of
+`Lʳ(μ; ℓˢ(E))`, at the cost of the norm of `P`; martingale type and cotype inequalities transfer
+in this way only in a form that holds for that class. This is how the projection enters the
+comparison of martingale type and cotype at different exponents and under duality.
 
 ## Main results
 

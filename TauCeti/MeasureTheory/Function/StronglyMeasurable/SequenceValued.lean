@@ -15,7 +15,7 @@ For a countable index type and a finite exponent `1 ≤ p < ∞`, a function wit
 almost everywhere strongly measurable exactly when each of its coordinates is
 (`MeasureTheory.aestronglyMeasurable_lp_iff`). Every element of `ℓᵖ` is the sum of its
 coordinates placed at their indices, so the function is the pointwise limit of its finite
-truncations, each of which is a finite sum of measurable functions.
+truncations, each of which is a finite sum of almost everywhere strongly measurable functions.
 
 The finiteness of `p` matters: `ℓ^∞` is not separable, and a function with values in it whose
 coordinates are all strongly measurable need not be strongly measurable
