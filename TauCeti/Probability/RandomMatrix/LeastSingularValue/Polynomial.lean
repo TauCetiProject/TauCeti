@@ -121,13 +121,14 @@ private theorem eventually_parameters (s : ℝ) {η B κ : ℝ} (hη : 0 < η) (
     linarith [mul_comm (log N) (-B)]
 
 /-- The level `max (2 ^ (-k)) (q / 2)` is at most twice the next one. -/
-private theorem max_half_pow_le_two_mul (q : ℝ) (hq : 0 ≤ q) (k : ℕ) :
+private theorem max_half_pow_le_two_mul (q : ℝ) (k : ℕ) :
     max ((1 / 2 : ℝ) ^ k) (q / 2) ≤ 2 * max ((1 / 2 : ℝ) ^ (k + 1)) (q / 2) := by
-  refine max_le ?_ ?_
-  · calc (1 / 2 : ℝ) ^ k = 2 * (1 / 2) ^ (k + 1) := by rw [pow_succ]; ring
-      _ ≤ 2 * max ((1 / 2 : ℝ) ^ (k + 1)) (q / 2) := by gcongr; exact le_max_left _ _
-  · calc q / 2 ≤ 2 * (q / 2) := by linarith
-      _ ≤ 2 * max ((1 / 2 : ℝ) ^ (k + 1)) (q / 2) := by gcongr; exact le_max_right _ _
+  have hleft := le_max_left ((1 / 2 : ℝ) ^ (k + 1)) (q / 2)
+  have hright := le_max_right ((1 / 2 : ℝ) ^ (k + 1)) (q / 2)
+  have h0 : (0 : ℝ) ≤ (1 / 2) ^ (k + 1) := by positivity
+  refine max_le ?_ (by linarith)
+  calc (1 / 2 : ℝ) ^ k = 2 * (1 / 2) ^ (k + 1) := by rw [pow_succ]; ring
+    _ ≤ 2 * max ((1 / 2 : ℝ) ^ (k + 1)) (q / 2) := by gcongr
 
 /-- One level of the sum over level sets: a net of size `N ^ (-3 N / 8) / P' ^ N + exp (η N / 2)`,
 where each point fails with probability `min (N ^ (1 / 8) P, 1 - η) ^ N` and `P ≤ 2 P'`,
@@ -183,7 +184,7 @@ private theorem card_mul_min_pow_le {N : ℕ} {η P P' a : ℝ} (hN : 0 < (N : �
 /-- The final count: if `q y = 1`, `a y = N ²` and `y ρ ≤ 2 / (4 J + 4)` with `N ≥ 2`, then
 `N q + J N ρ ≤ a`. -/
 private theorem mul_add_mul_mul_le {x q a y ρ J : ℝ} (hx : 2 ≤ x) (hJ : 0 ≤ J) (ha : 0 < a)
-    (hqy : q * y = 1) (hay : a * y = x ^ 2) (hyρ0 : 0 ≤ y * ρ) (hyρ : y * ρ ≤ 2 / (4 * J + 4)) :
+    (hqy : q * y = 1) (hay : a * y = x ^ 2) (hyρ : y * ρ ≤ 2 / (4 * J + 4)) :
     x * q + J * (x * ρ) ≤ a := by
   -- `N q = a / N` and `N ρ = (a / N) (y ρ)`, with `a / N ≤ a / 2`.
   have hxq : x * q = a / x := by
@@ -197,13 +198,10 @@ private theorem mul_add_mul_mul_le {x q a y ρ J : ℝ} (hx : 2 ≤ x) (hJ : 0 �
   have hJ2 : J * (2 / (4 * J + 4)) ≤ 1 / 2 := by
     rw [mul_div_assoc', div_le_iff₀ (by positivity)]
     linarith
-  rw [hxq, hxρ]
-  have h1 : a / x * (y * ρ) ≤ a / 2 * (2 / (4 * J + 4)) :=
-    mul_le_mul hax hyρ hyρ0 (by positivity)
-  calc a / x + J * (a / x * (y * ρ)) ≤ a / 2 + J * (a / 2 * (2 / (4 * J + 4))) := by
-        linarith [mul_le_mul_of_nonneg_left h1 hJ]
-    _ = a / 2 + a / 2 * (J * (2 / (4 * J + 4))) := by ring
-    _ ≤ a / 2 + a / 2 * (1 / 2) := by gcongr
+  rw [hxq, hxρ, mul_left_comm J (a / x)]
+  calc a / x + a / x * (J * (y * ρ)) ≤ a / x + a / x * (1 / 2) := by
+        gcongr
+        exact (mul_le_mul_of_nonneg_left hyρ hJ).trans hJ2
     _ ≤ a := by linarith
 
 /-- The ratio of consecutive radii, `R = 1 + (N ^ C₁ + N N ^ C₂) √N + N ^ C₂ N`, is at most
@@ -404,7 +402,7 @@ theorem exists_forall_measure_minimalStretch_toEuclideanLin_add_lt_le (κ A C₁
     rw [hnorm, zero_add, Nat.sub_zero, Nat.choose_self, Nat.cast_one, one_mul,
       ← ENNReal.ofReal_natCast, hc]
     exact card_mul_min_pow_le hx0 hη1 (by positivity) (by positivity)
-      (max_half_pow_le_two_mul q hq.le k) hquart (hVcard j k)
+      (max_half_pow_le_two_mul q k) hquart (hVcard j k)
   calc (Fintype.card n : ℝ≥0∞) * ENNReal.ofReal q + ∑ j ∈ Finset.range J,
         ∑ k ∈ Finset.range (Fintype.card n), (P {ω | L < ‖M + X ω‖} + ((V j k).card : ℝ≥0∞) *
           (((Fintype.card n).choose (Fintype.card n - 0) : ℝ≥0∞) *
@@ -422,8 +420,7 @@ theorem exists_forall_measure_minimalStretch_toEuclideanLin_add_lt_le (κ A C₁
         simp only [ENNReal.ofReal_natCast]
     _ ≤ ENNReal.ofReal (x ^ (-A)) := by
         refine ENNReal.ofReal_le_ofReal ((mul_add_mul_mul_le h2 (Nat.cast_nonneg J) ha hqy hay
-          (mul_nonneg (rpow_nonneg hx0.le _) (add_nonneg (pow_nonneg (by norm_num) _)
-            (exp_pos _).le)) ?_).trans
+          ?_).trans
           (rpow_le_rpow_of_exponent_le hx1 (neg_le_neg (le_max_left A 0))))
         rw [mul_add]
         have := add_le_add hhalf hexpN
