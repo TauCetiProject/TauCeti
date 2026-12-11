@@ -11,6 +11,7 @@ public import TauCeti.Algebra.MonoidAlgebra.CharEval.TorusCharacter
 
 import Mathlib.Analysis.SpecificLimits.Normed
 import Mathlib.LinearAlgebra.LinearIndependent.Basic
+import TauCeti.Algebra.Group.ZPow
 
 /-!
 # Vanishing of Laurent coefficients of low level from decay along rays
@@ -68,12 +69,6 @@ omit [Fintype ι] in
 @[simp] theorem rayPoint_apply (b : ℂˣ) (u : ι → ℂˣ) (o : ι → ℤ) (s : ℕ) (e : ι → ℤ) (a : ι) :
     rayPoint b u o s e a = u a * b ^ (-(s * o a + e a)) :=
   (rfl)
-
-/-- In a division monoid, the power `x ^ (-(s * a))` along a ray is the `s`-th power of
-`x ^ (-a)`. -/
-private lemma zpow_neg_natCast_mul {M : Type*} [DivisionMonoid M] (x : M) (s : ℕ) (a : ℤ) :
-    x ^ (-(s * a)) = (x ^ (-a)) ^ s := by
-  rw [← mul_neg, zpow_mul', zpow_natCast]
 
 /-- The value of a Laurent polynomial at a twisted ray point, sorted by levels. -/
 theorem addMonoidAlgebraLift_rayPoint (b : ℂˣ) (u : ι → ℂˣ) (P : AddMonoidAlgebra ℂ (ι → ℤ))
@@ -192,7 +187,7 @@ theorem exists_norm_addMonoidAlgebraLift_rayPoint_le (hb : 1 ≤ ‖(b : ℂ)‖
 let `P` and `Q` be Laurent polynomials with `P = Q * f` at the points `rayPoint b u o s e` for
 large `s`, where `f` is `O(‖b‖ ^ (-(s * K)))` there for every `e`. If `o ⬝ᵥ γ < K + o ⬝ᵥ β` for
 every `β` in the support of `Q`, then `P.coeff γ = 0`. For a sign vector `u = ε`, the twisted ray
-points `ε a * b ^ (-(s * o a + e a))` are sent by `x ↦ ε * x` to the positive points
+points `ε a * b ^ (-(s * o a + e a))` are sent by `x ↦ ε * x` to the untwisted ray points
 `b ^ (-(s * o a + e a))`. -/
 theorem coeff_eq_zero_of_addMonoidAlgebraLift_rayPoint_eq_mul (hb : 1 < ‖(b : ℂ)‖)
     {P Q : AddMonoidAlgebra ℂ (ι → ℤ)} {f : (ι → ℂˣ) → ℂ} {o : ι → ℤ} {K : ℤ}
