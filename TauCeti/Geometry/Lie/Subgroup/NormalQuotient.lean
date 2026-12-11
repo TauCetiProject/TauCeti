@@ -57,8 +57,10 @@ of `G ⧸ N` is smooth, and describes its Lie algebra and its actions.
   `dπ : 𝔤 → Lie(G ⧸ N)` of the projection form a short exact sequence: `dι` is injective
   (`TauCeti.Lie.EmbeddedLieSubgroupData.injective_mfderiv_subtypeVal`), `ker dπ = range dι`
   (`Subgroup.ker_groupLieAlgebraMap_mk'`) and `dπ` is surjective
-  (`Subgroup.surjective_groupLieAlgebraMap_mk'`). Consequently `N` acts trivially on `𝔤 ⧸ 𝔫`:
-  `Ad_n ξ - ξ ∈ 𝔫` for `n ∈ N`
+  (`Subgroup.surjective_groupLieAlgebraMap_mk'`). The same holds for any surjective smooth
+  homomorphism `φ` with surjective Lie map and kernel `N` in place of `π`: `ker dφ = range dι`
+  (`Subgroup.ker_groupLieAlgebraMap_eq_range_groupLieAlgebraMap_subtype`). Consequently `N` acts
+  trivially on `𝔤 ⧸ 𝔫`: `Ad_n ξ - ξ ∈ 𝔫` for `n ∈ N`
   (`Subgroup.adjointContinuousLinearMap_sub_self_mem_range_groupLieAlgebraMap_subtype`).
 * **The residual action.** Let `G` act smoothly on a boundaryless manifold `M`, with `N` acting
   freely and properly. By the quotient manifold theorem the orbit space `M ⧸ N` is a smooth
@@ -520,6 +522,45 @@ theorem ker_groupLieAlgebraMap_mk' [N.Normal] (hN : IsClosed (N : Set G))
     ← map_eq_zero_iff e'.symm e'.symm.injective, hπ, lieMap_quotientMkSmoothHom_eq_zero_iff hN,
     hrange, LieSubalgebra.mem_toSubmodule, LieSubalgebra.mem_map]
   exact ⟨fun hD ↦ ⟨D, hD, rfl⟩, fun ⟨_, hD, h⟩ ↦ e.injective h ▸ hD⟩
+
+/-- **The kernel of `dφ` is the image of `dι` for the kernel of `φ`.** If `N` is the kernel of a
+surjective smooth homomorphism `φ : G → G'` of finite-dimensional Lie groups with surjective Lie
+map, then the kernel of the differential `dφ : 𝔤 → Lie(G')` at the identity is the image of the
+differential `dι : Lie(N) → 𝔤` of the inclusion of `N`, for any embedded-Lie-subgroup structure
+`d` on `N`. Indeed `φ` factors as the projection `π` onto `G ⧸ N` followed by the diffeomorphism
+`G ⧸ N ≃ G'` of the first isomorphism theorem (`Subgroup.quotientKerDiffeomorph`), so
+`ker dφ = ker dπ`, which is the image of `dι` (`Subgroup.ker_groupLieAlgebraMap_mk'`). -/
+theorem ker_groupLieAlgebraMap_eq_range_groupLieAlgebraMap_subtype [N.Normal]
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+    {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners ℝ F H'}
+    {G' : Type*} [TopologicalSpace G'] [ChartedSpace H' G'] [Group G'] [LieGroup I' ∞ G']
+    (φ : ContMDiffMonoidMorphism I I' ∞ G G') (hφ : φ.toMonoidHom.ker = N)
+    (hsurj : Surjective φ) (hlie : Surjective (lieMap φ)) (d : Lie.EmbeddedLieSubgroupData I N E') :
+    letI := d.chartedSpace
+    LinearMap.ker (φ.toMonoidHom.groupLieAlgebraMap I I').toLinearMap =
+      LinearMap.range (N.subtype.groupLieAlgebraMap 𝓘(ℝ, E') I).toLinearMap := by
+  have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
+  have hN := d.isClosed
+  let _ := quotientChartedSpaceOfIsClosed I hN
+  have := lieGroup_quotientOfIsClosed (I := I) hN
+  let Ψ := quotientKerDiffeomorph I hN φ hφ hsurj hlie
+  let ψ := quotientLiftSmoothHom hN φ hφ.ge
+  -- The descended homomorphism `ψ` is the diffeomorphism `Ψ`, and `φ = ψ ∘ π`.
+  have hψ : (ψ.toMonoidHom : G ⧸ N → G') = Ψ := funext fun x ↦ by
+    induction x using QuotientGroup.induction_on with
+    | H g => exact (quotientKerDiffeomorph_mk hN φ hφ hsurj hlie g).symm
+  have hcomp : φ.toMonoidHom = ψ.toMonoidHom.comp (QuotientGroup.mk' N) :=
+    MonoidHom.ext fun g ↦ (quotientLiftSmoothHom_mk hN φ hφ.ge g).symm
+  rw [← ker_groupLieAlgebraMap_mk' hN d, hcomp,
+    MonoidHom.groupLieAlgebraMap_comp _ _ (ψ.contMDiff_toFun.mdifferentiableAt (by simp))
+      ((isSubmersion_quotientMk (I := I) hN).contMDiff.mdifferentiableAt (by simp)),
+    ContinuousLinearMap.toLinearMap_comp, LinearMap.ker_comp_of_ker_eq_bot]
+  -- `dψ = dΨ` is injective.
+  refine LinearMap.ker_eq_bot.2 fun a b hab ↦ ?_
+  rw [ContinuousLinearMap.coe_coe, MonoidHom.groupLieAlgebraMap_apply,
+    MonoidHom.groupLieAlgebraMap_apply, hψ, ← Ψ.mfderivToContinuousLinearEquiv_coe (by simp),
+    ContinuousLinearEquiv.coe_coe] at hab
+  exact (Ψ.mfderivToContinuousLinearEquiv (by simp) 1).injective hab
 
 /-- **A normal subgroup acts trivially on `𝔤 ⧸ 𝔫`.** For `n ∈ N` and `ξ ∈ 𝔤`, the difference
 `Ad_n ξ - ξ` lies in the image `𝔫` of the differential `dι` of the inclusion of `N`, for any

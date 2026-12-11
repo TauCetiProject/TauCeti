@@ -38,6 +38,8 @@ We establish the basic algebra and convexity properties of `K_p`:
 ## Main declarations
 
 * `TauCeti.rademacherMoment`: the `p`-th Rademacher moment `K_p(y)`.
+* `TauCeti.ofReal_rademacherMoment_rpow`: `K_p(y) ^ p` as a sign-cube average in `ℝ≥0∞` for
+  `0 ≤ p`.
 * `TauCeti.rademacherMoment_eq_zero_iff`, `TauCeti.rademacherMoment_eq_zero`: vanishing
   characterizations for `p ≠ 0`.
 * `TauCeti.rademacherMoment_comp_equiv`, `TauCeti.rademacherMoment_units_smul`,
@@ -94,6 +96,21 @@ theorem rademacherMoment_rpow (p : ℝ) (y : ι → E) :
   · rw [rademacherMoment, ← Real.rpow_mul
       (expect_nonneg fun _ _ ↦ Real.rpow_nonneg (norm_nonneg _) _),
       one_div_mul_cancel hp, Real.rpow_one]
+
+/-- The `p`-th power of a Rademacher moment, for `0 ≤ p`, as an average over the sign cube in
+`ℝ≥0∞`. -/
+theorem ofReal_rademacherMoment_rpow (y : ι → E) {p : ℝ} (hp : 0 ≤ p) :
+    ENNReal.ofReal (rademacherMoment p y) ^ p =
+      (Fintype.card (ι → ℤˣ) : ℝ≥0∞)⁻¹ * ∑ ε : ι → ℤˣ, ‖∑ i, ε i • y i‖ₑ ^ p := by
+  have hexp : ENNReal.ofReal (rademacherMoment p y) ^ p =
+      ENNReal.ofReal (𝔼 ε : ι → ℤˣ, ‖∑ i, ε i • y i‖ ^ p) := by
+    rw [ENNReal.ofReal_rpow_of_nonneg (rademacherMoment_nonneg _ _) hp, rademacherMoment_rpow]
+  have hterm (ε : ι → ℤˣ) :
+      ENNReal.ofReal (‖∑ i, ε i • y i‖ ^ p) = ‖∑ i, ε i • y i‖ₑ ^ p := by
+    rw [← ofReal_norm, ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) hp]
+  rw [hexp, expect_eq_sum_div_card, ENNReal.ofReal_div_of_pos (by simp),
+    ENNReal.ofReal_sum_of_nonneg fun _ _ ↦ by positivity, ENNReal.div_eq_inv_mul]
+  simp [hterm]
 
 /-- At exponent `0`, the Rademacher moment is `1` through `1 / 0 = 0` and `x ^ 0 = 1`. -/
 @[simp]

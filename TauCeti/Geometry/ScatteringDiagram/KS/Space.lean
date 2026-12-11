@@ -15,6 +15,7 @@ A Kontsevich–Soibelman space identifies the ambient vector space with the real
 of a degree lattice, compatibly with the integral dual lattice. Evaluating at a degree gives
 the real normal that coorients a wall. The cutoff functional determines a point on the positive
 side of every hyperplane indexed by a nonzero allowed degree.
+For a finite free degree group, an integral lattice indexed by its dual determines such a model.
 
 ## References
 
@@ -65,6 +66,12 @@ theorem normal_eq_realCharacter (n : N) :
     s.normal n = h.realCharacter (AddMonoidHom.eval n) :=
   h.eq_realCharacter (s.evaluation_lattice · n)
 
+/-- Evaluating the ambient character at a degree agrees with real extension of integral
+evaluation at that degree. -/
+theorem evaluation_apply_eq_realCharacter (x : V) (n : N) :
+    s.evaluation x n = h.realCharacter (AddMonoidHom.eval n) x := by
+  rw [← s.normal_apply, s.normal_eq_realCharacter]
+
 /-- An integral dual lattice of a finite free degree group determines a real dual model. -/
 def ofLattice [Module.Free ℤ N] [Module.Finite ℤ N]
     (h : Toric.IsIntegralLattice i) : KSSpace h := by
@@ -113,6 +120,12 @@ theorem normal_degreePoint_pos (d : PositiveDegrees N) {n : N}
     (hn : n ∈ d.monoid) (hn0 : n ≠ 0) : 0 < s.normal n (s.degreePoint d) := by
   simpa only [normal_apply, evaluation_degreePoint] using
     (Int.cast_pos.mpr (d.degree_pos hn hn0) : (0 : ℝ) < d.degree n)
+
+/-- Every nonzero allowed degree defines a nonzero normal. -/
+theorem normal_ne_zero (d : PositiveDegrees N) {n : N}
+    (hn : n ∈ d.monoid) (hn0 : n ≠ 0) : s.normal n ≠ 0 := by
+  intro he
+  simpa only [he, LinearMap.zero_apply, lt_self_iff_false] using s.normal_degreePoint_pos d hn hn0
 
 end KSSpace
 

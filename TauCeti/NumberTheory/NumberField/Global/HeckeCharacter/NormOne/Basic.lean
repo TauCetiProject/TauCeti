@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Residue
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.FiniteComponent
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.CM
-public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Residue
+
+import TauCeti.NumberTheory.NumberField.Global.Ideles.CM
 
 /-!
 # Hecke characters from the CM norm-one torus
@@ -15,8 +17,10 @@ public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Residue
 `HeckeCharacter.ofNormOne` pulls an automorphic character of the CM norm-one torus back to
 the idele class group along `ideleDivConj`.
 `HeckeCharacter.conductorExponent_ofNormOne_eq_zero` gives unramifiedness away from the
-tame support and its conjugate. The local calculation uses
-`FiniteAdeleRing.unitsProj_star_eq_one_iff` to locate the two possible nontrivial coordinates.
+tame support and its conjugate, using the imported lemma `integralUnitsReduction_star_eq_one_iff`.
+By `ContinuousMonoidHom.finiteComponent_ofNormOne_conjPlace_eq_inv`, the components at conjugate
+places are inverse to each other, and by `ContinuousMonoidHom.ofNormOne_inv` pulling back commutes
+with inversion.
 
 This is the character calculation used in
 `New.Data.charUnramifiedAt_rankTwist_of_N_mem` in
@@ -51,6 +55,37 @@ def ofNormOne (χ : normOneIdeles (maximalRealSubfield E) E →ₜ* ℂˣ)
     (x : IdeleGroup (𝓞 E) E) :
     ofNormOne χ hχ (QuotientGroup.mk x) = χ (ideleDivConj x) := (rfl)
 
+/-- The pullback of the inverse of a norm-one character is the inverse of its pullback. -/
+@[simp]
+theorem _root_.ContinuousMonoidHom.ofNormOne_inv
+    (χ : normOneIdeles (maximalRealSubfield E) E →ₜ* ℂˣ) (hχ) :
+    ofNormOne χ⁻¹ (fun x hx ↦ by rw [ContinuousMonoidHom.inv_apply, hχ x hx, inv_one]) =
+      (ofNormOne χ hχ)⁻¹ := by
+  ext x
+  induction x using QuotientGroup.induction_on
+  simp only [ofNormOne_apply_mk, ContinuousMonoidHom.inv_apply]
+
+/-- The finite component of a norm-one pullback evaluates the character at the supported
+local idele divided by its conjugate. -/
+theorem finiteComponent_ofNormOne_apply
+    (χ : normOneIdeles (maximalRealSubfield E) E →ₜ* ℂˣ) (hχ)
+    (v : HeightOneSpectrum (𝓞 E)) (u : (v.adicCompletion E)ˣ) :
+    (ofNormOne χ hχ).finiteComponent v u =
+      χ (ideleDivConj (IdeleGroup.ofAdicCompletion (𝓞 E) E v u)) := by
+  rw [finiteComponent_apply, IdeleClassGroup.ofAdicCompletion_apply, ofNormOne_apply_mk]
+
+/-- **Conjugate local components of a norm-one pullback are inverse.** Transporting a local
+unit to the conjugate place inverts the value of the component of the pullback, because
+division by the conjugate turns conjugation into inversion. -/
+theorem _root_.ContinuousMonoidHom.finiteComponent_ofNormOne_conjPlace_eq_inv
+    (χ : normOneIdeles (maximalRealSubfield E) E →ₜ* ℂˣ) (hχ)
+    (v : HeightOneSpectrum (𝓞 E)) (u : (v.adicCompletion E)ˣ) :
+    (ofNormOne χ hχ).finiteComponent v.conjPlace
+      (Units.map (v.adicCompletionCongr v.conjPlace (complexConj E).toRingEquiv
+        v.valuation_conjPlace).toMonoidHom u) = ((ofNormOne χ hχ).finiteComponent v u)⁻¹ := by
+  rw [finiteComponent_ofNormOne_apply, finiteComponent_ofNormOne_apply,
+    ← v.complexConj_smul_ofAdicCompletion, IdeleGroup.ideleDivConj_complexConj_smul, map_inv]
+
 /-- Suppose the restriction of a norm-one character to integral finite ideles is trivial
 whenever its reductions at the places of `Q` are all trivial. Then its Hecke pullback is
 unramified at every place `v` for which both `v` and its conjugate are outside `Q`.
@@ -65,33 +100,13 @@ theorem conductorExponent_ofNormOne_eq_zero
     (ofNormOne χ hχ).conductorExponent v = 0 := by
   rw [conductorExponent_eq_zero_iff]
   intro u hu
-  let a := unitsOfAdicCompletion E v u
-  have ha : a ∈ integralUnits (𝓞 E) E := unitsOfAdicCompletion_mem_integralUnits_iff.mpr
-    ((v.mem_unitFiltration_zero_adicCompletion_iff).mp hu)
-  have hstar : star a ∈ integralUnits (𝓞 E) E := star_mem_integralUnits_iff.mpr ha
-  let z : integralUnits (𝓞 E) E := ⟨a / star a, (integralUnits (𝓞 E) E).div_mem ha hstar⟩
-  have hlocal : IdeleGroup.ofAdicCompletion (𝓞 E) E v u = IdeleGroup.ofFiniteIdele (𝓞 E) E a := by
-    apply Units.ext
-    rw [IdeleGroup.val_ofAdicCompletion_apply, IdeleGroup.coe_ofFiniteIdele,
-      coe_unitsOfAdicCompletion_apply]
-  -- At infinity the local idele and its conjugate are both trivial.
-  have hz : (ideleDivConj (IdeleGroup.ofAdicCompletion (𝓞 E) E v u)).val =
-      IdeleGroup.ofFiniteIdele (𝓞 E) E z := by
-    rw [hlocal, coe_ideleDivConj_apply, ← ofFiniteIdele_map_finiteAdeleGaloisAction,
-      units_map_finiteAdeleGaloisAction_complexConj, ← map_div]
-  have hred (w : HeightOneSpectrum (𝓞 E)) (hw : w ∈ Q) :
-      w.integralUnitsReduction z = 1 := by
-    have hwv : w ≠ v := fun h ↦ hv (h ▸ hw)
-    have hwc : w.conjPlace ≠ v :=
-      fun h ↦ hvc ((w.conjPlace_conjPlace.symm.trans (congrArg HeightOneSpectrum.conjPlace h)) ▸ hw)
-    have hleft : unitsProj E w a = 1 := unitsProj_unitsOfAdicCompletion_of_ne hwv u
-    have hright : unitsProj E w (star a) = 1 :=
-      unitsProj_star_eq_one_iff.mpr (unitsProj_unitsOfAdicCompletion_of_ne hwc u)
-    have hproj : unitsProj E w z = 1 := by
-      simp only [z, map_div, hleft, hright, div_one]
-    simpa only [Subgroup.coe_one, map_one] using
-      w.integralUnitsReduction_eq_of_unitsProj_eq z 1 hproj
-  rw [finiteComponent_apply, IdeleClassGroup.ofAdicCompletion_apply, ofNormOne_apply_mk]
-  exact htame _ z hz hred
+  let t := v.unitGroupOfMemUnitFiltration hu
+  let a := integralUnitsOfAdicCompletion E v t
+  rw [← v.coe_unitGroupOfMemUnitFiltration hu, finiteComponent_ofNormOne_apply]
+  refine htame _ (a / star a) (coe_ideleDivConj_of_integralUnit v t) fun w hw ↦ ?_
+  rw [map_div, w.integralUnitsReduction_integralUnitsOfAdicCompletion_of_ne
+    (ne_of_mem_of_not_mem hw hv) t,
+    w.integralUnitsReduction_star_integralUnitsOfAdicCompletion_of_ne
+      (ne_of_mem_of_not_mem hw hvc) t, div_one]
 
 end TauCeti.GlobalNumberFields.HeckeCharacter

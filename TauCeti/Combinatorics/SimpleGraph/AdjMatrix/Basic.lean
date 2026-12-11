@@ -12,6 +12,9 @@ import TauCeti.Combinatorics.SimpleGraph.Clique.Basic
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 import TauCeti.Combinatorics.SimpleGraph.Finite
 
+import TauCeti.Combinatorics.SimpleGraph.Degree
+public import TauCeti.Combinatorics.SimpleGraph.Sum
+
 /-!
 # The adjacency, degree and Laplacian matrices
 
@@ -34,6 +37,9 @@ edge-disjoint graphs on one vertex type. Consequently, for `G ≤ H` the Laplaci
 `H \ G` of the edges of `H` not in `G` is the difference `L(H) - L(G)`; comparisons of Laplacian
 spectra under adding edges rest on this decomposition.
 
+The disjoint-union matrix identities are adapted from B. Braams, `lean-ASGT`
+(https://github.com/bjbraams/lean-ASGT), `ASGT/GraphSpectra/SpectralTheory.lean`.
+
 ## Main results
 
 * `SimpleGraph.adjMatrix_map`: the adjacency matrix is preserved by any map sending `0` to `0`
@@ -52,12 +58,15 @@ spectra under adding edges rest on this decomposition.
   `∑ v, deg v * x v`.
 * `SimpleGraph.adjMatrix_apply_nonneg`, `SimpleGraph.adjMatrix_apply_pos_iff`: the entries of
   the adjacency matrix are nonnegative, and positive exactly at the edges.
+* `SimpleGraph.diagonal_mul_adjMatrix_eq_neg_adjMatrix_mul_diagonal`: a function `ε` with
+  `ε v = -ε w` on every edge makes `diagonal ε` anticommute with the adjacency matrix.
 * `SimpleGraph.adjMatrix_sq_apply`: the `(v, w)` entry of `A²` is the number of common neighbours
   of `v` and `w`.
 * `SimpleGraph.IsRegularOfDegree.adjMatrix_mul_of_one`,
   `SimpleGraph.IsRegularOfDegree.of_one_mul_adjMatrix`: for a `d`-regular graph,
   `A J = J A = d J`, where `J` is the all-ones matrix; equivalently `(A - d I) J = 0`
-  (`SimpleGraph.IsRegularOfDegree.adjMatrix_sub_smul_one_mul_of_one`).
+  (`SimpleGraph.IsRegularOfDegree.adjMatrix_sub_smul_one_mul_of_one`), and every row of `A` sums
+  to `d` (`SimpleGraph.IsRegularOfDegree.sum_adjMatrix_apply`).
 * `Matrix.of_one_mul_of_one`: the product of two all-ones matrices is `n J`, where `n` is the
   inner dimension.
 * `SimpleGraph.submatrix_adjMatrix_induce`: a principal submatrix of the adjacency matrix is the
@@ -79,6 +88,55 @@ public section
 open Matrix
 
 namespace SimpleGraph
+
+section Decomposition
+
+variable {V W : Type*} (G : SimpleGraph V) (H : SimpleGraph W)
+
+variable [DecidableRel G.Adj] [DecidableRel H.Adj] [DecidableRel (G ⊕g H).Adj]
+
+/-- The adjacency matrix of a disjoint union is block diagonal. -/
+theorem adjMatrix_sum (R : Type*) [Zero R] [One R] :
+    (G ⊕g H).adjMatrix R = fromBlocks (G.adjMatrix R) 0 0 (H.adjMatrix R) := by
+  ext (i | i) (j | j) <;> simp [adjMatrix_apply]
+
+variable [Fintype V] [Fintype W] [DecidableEq V] [DecidableEq W]
+
+/-- The degree matrix of a disjoint union is block diagonal. -/
+theorem degMatrix_sum (R : Type*) [AddMonoidWithOne R] :
+    (G ⊕g H).degMatrix R = fromBlocks (G.degMatrix R) 0 0 (H.degMatrix R) := by
+  ext (i | i) (j | j) <;> simp [degMatrix, diagonal_apply]
+
+/-- The Laplacian of a disjoint union is block diagonal. -/
+theorem lapMatrix_sum (R : Type*) [AddGroupWithOne R] :
+    (G ⊕g H).lapMatrix R = fromBlocks (G.lapMatrix R) 0 0 (H.lapMatrix R) := by
+  rw [lapMatrix, adjMatrix_sum, degMatrix_sum, lapMatrix, lapMatrix]
+  ext (i | i) (j | j) <;> simp
+
+end Decomposition
+
+section ConnectedComponent
+
+variable {V : Type*} (G : SimpleGraph V)
+
+/-- The adjacency matrix has no entries between different connected components. -/
+theorem adjMatrix_apply_eq_zero_of_connectedComponentMk_ne [DecidableRel G.Adj] (R : Type*)
+    [Zero R] [One R] {v w : V} (h : G.connectedComponentMk v ≠ G.connectedComponentMk w) :
+    G.adjMatrix R v w = 0 := by
+  rw [adjMatrix_apply, ite_eq_right]
+  exact fun hvw ↦ (h (ConnectedComponent.connectedComponentMk_eq_of_adj hvw)).elim
+
+variable [Fintype V] [DecidableEq V] [DecidableRel G.Adj]
+
+/-- The principal submatrix of the degree matrix on a connected component is the degree matrix of
+the induced subgraph. -/
+theorem ConnectedComponent.submatrix_degMatrix_induce_supp (R : Type*) [AddMonoidWithOne R]
+    (c : G.ConnectedComponent) [Fintype c.supp] [DecidableRel (G.induce c.supp).Adj] :
+    (G.degMatrix R).submatrix ((↑) : c.supp → V) (↑) = (G.induce c.supp).degMatrix R := by
+  ext v w
+  simp [degMatrix, diagonal_apply, Subtype.ext_iff, c.degree_induce_supp]
+
+end ConnectedComponent
 
 variable {V R S F : Type*} {G : SimpleGraph V} [DecidableRel G.Adj] [FunLike F R S]
 
@@ -176,6 +234,19 @@ theorem adjMatrix_apply_pos_iff [Zero R] [One R] [PartialOrder R] [ZeroLEOneClas
   rw [adjMatrix_apply]
   split_ifs with h <;> simp [h]
 
+variable (G) in
+/-- If a function `ε` with values in a ring satisfies `ε v = -ε w` on every edge `v w`, then
+`diagonal ε` anticommutes with the adjacency matrix. -/
+theorem diagonal_mul_adjMatrix_eq_neg_adjMatrix_mul_diagonal [Fintype V] [DecidableEq V]
+    [NonAssocRing R] {ε : V → R}
+    (hε : ∀ ⦃v w⦄, G.Adj v w → ε v = -ε w) :
+    diagonal ε * G.adjMatrix R = -(G.adjMatrix R * diagonal ε) := by
+  ext u v
+  rw [diagonal_mul, Matrix.neg_apply, mul_diagonal]
+  by_cases hadj : G.Adj u v
+  · simp [adjMatrix_apply, hadj, hε hadj]
+  · simp [adjMatrix_apply, hadj]
+
 /-- The `(v, w)` entry of the square of the adjacency matrix is the number of common neighbours
 of `v` and `w`; on the diagonal this is the degree of `v`. -/
 theorem adjMatrix_sq_apply [Fintype V] [DecidableEq V] [Semiring R] (v w : V) :
@@ -201,6 +272,12 @@ theorem IsRegularOfDegree.of_one_mul_adjMatrix [Fintype V] [NonAssocSemiring R] 
     Matrix.of (fun _ _ ↦ (1 : R)) * G.adjMatrix R = (d : R) • Matrix.of (fun _ _ ↦ (1 : R)) := by
   ext v w
   simp [mul_adjMatrix_apply, hd w]
+
+/-- For a graph that is regular of degree `d`, every row of the adjacency matrix sums to `d`. -/
+theorem IsRegularOfDegree.sum_adjMatrix_apply [Fintype V] [NonAssocSemiring R] {d : ℕ}
+    (hd : G.IsRegularOfDegree d) (v : V) : ∑ w, G.adjMatrix R v w = d := by
+  simpa [mulVec, dotProduct] using
+    adjMatrix_mulVec_const_apply_of_regular (a := (1 : R)) hd (v := v)
 
 /-- For a graph that is regular of degree `d`, `(A - d I) J = 0`, where `J` is the all-ones
 matrix. -/
