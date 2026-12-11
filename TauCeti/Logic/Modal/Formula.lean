@@ -53,9 +53,9 @@ def neg (φ : Formula α) : Formula α := imp φ bot
 /-- Possibility is the dual of necessity. -/
 def dia (φ : Formula α) : Formula α := (box φ.neg).neg
 
-@[simp] theorem neg_def (φ : Formula α) : φ.neg = imp φ bot := (rfl)
+theorem neg_def (φ : Formula α) : φ.neg = imp φ bot := (rfl)
 
-@[simp] theorem dia_def (φ : Formula α) : φ.dia = (box φ.neg).neg := (rfl)
+theorem dia_def (φ : Formula α) : φ.dia = (box φ.neg).neg := (rfl)
 
 /-- The number of nodes of the syntax tree, counting each occurrence of each variable. -/
 def size : Formula α → ℕ
@@ -70,6 +70,10 @@ def size : Formula α → ℕ
 @[simp] theorem size_imp (φ ψ : Formula α) : (imp φ ψ).size = φ.size + ψ.size + 1 := (rfl)
 
 @[simp] theorem size_box (φ : Formula α) : (box φ).size = φ.size + 1 := (rfl)
+
+@[simp] theorem size_neg (φ : Formula α) : φ.neg.size = φ.size + 2 := (rfl)
+
+@[simp] theorem size_dia (φ : Formula α) : φ.dia.size = φ.size + 5 := (rfl)
 
 variable [DecidableEq α]
 
@@ -89,6 +93,16 @@ def subformulas : Formula α → Finset (Formula α)
 
 @[simp] theorem subformulas_box (φ : Formula α) :
     (box φ).subformulas = insert (box φ) φ.subformulas := (rfl)
+
+@[simp] theorem subformulas_neg (φ : Formula α) :
+    φ.neg.subformulas = insert φ.neg (insert bot φ.subformulas) := by
+  rw [neg_def, subformulas_imp, subformulas_bot, Finset.union_singleton]
+
+@[simp] theorem subformulas_dia (φ : Formula α) :
+    φ.dia.subformulas = insert φ.dia
+      (insert (box φ.neg) (insert φ.neg (insert bot φ.subformulas))) := by
+  rw [dia_def, subformulas_neg, subformulas_box, subformulas_neg]
+  simp
 
 /-- Every formula is a subformula of itself. -/
 @[simp] theorem mem_subformulas_self (φ : Formula α) : φ ∈ φ.subformulas := by
