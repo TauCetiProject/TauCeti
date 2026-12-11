@@ -82,34 +82,40 @@ theorem posSemidef_scatterMatrix (x : ι → EuclideanSpace ℝ d) : (scatterMat
 theorem isSymm_scatterMatrix (x : ι → EuclideanSpace ℝ d) : (scatterMatrix x).IsSymm :=
   (posSemidef_scatterMatrix x).isHermitian.isSymm
 
+/-- The sum of outer products about a point is the scatter matrix plus the sample size times
+the outer product of the displacement of the mean from that point. -/
+theorem sum_vecMulVec_sub_eq_scatterMatrix_add (x : ι → EuclideanSpace ℝ d)
+    (m : EuclideanSpace ℝ d) :
+    ∑ i, vecMulVec (x i - m).ofLp (x i - m).ofLp =
+      scatterMatrix x + (Fintype.card ι : ℝ) •
+        vecMulVec (finiteMean ℝ x - m).ofLp (finiteMean ℝ x - m).ofLp := by
+  have h := congrArg (fun T : EuclideanSpace ℝ d →L[ℝ] EuclideanSpace ℝ d ↦
+    toEuclideanLin.symm T.toLinearMap)
+    (sum_rankOne_sub_eq_centeredScatter_add (𝕜 := ℝ) x m)
+  simp only [centeredScatter_def, ContinuousLinearMap.toLinearMap_sum,
+    ContinuousLinearMap.toLinearMap_add, ContinuousLinearMap.toLinearMap_smul,
+    map_sum, map_add, map_smul, InnerProductSpace.symm_toEuclideanLin_rankOne,
+    star_trivial] at h
+  rwa [← scatterMatrix_eq_sum_vecMulVec] at h
+
 /-- The scatter matrix of a sample is the sum of the rank-one matrices `xᵢ xᵢᵀ` less the sample
 size times the rank-one matrix `a aᵀ` of the sample mean `a`. -/
 theorem scatterMatrix_eq_sum_sub (x : ι → EuclideanSpace ℝ d) :
     scatterMatrix x = ∑ i, vecMulVec (x i).ofLp (x i).ofLp -
       (Fintype.card ι : ℝ) • vecMulVec (finiteMean ℝ x).ofLp (finiteMean ℝ x).ofLp := by
-  have h := congrArg (fun T : EuclideanSpace ℝ d →L[ℝ] EuclideanSpace ℝ d ↦
-    toEuclideanLin.symm T.toLinearMap)
-    (sum_rankOne_sub_eq_centeredScatter_add (𝕜 := ℝ) x 0)
-  simp only [centeredScatter_def, ContinuousLinearMap.toLinearMap_sum,
-    ContinuousLinearMap.toLinearMap_add, ContinuousLinearMap.toLinearMap_smul,
-    map_sum, map_add, map_smul, InnerProductSpace.symm_toEuclideanLin_rankOne,
-    star_trivial, sub_zero] at h
-  rw [← scatterMatrix_eq_sum_vecMulVec] at h
+  have h := sum_vecMulVec_sub_eq_scatterMatrix_add x 0
+  simp only [sub_zero] at h
   exact eq_sub_of_add_eq h.symm
 
 /-- The scatter matrix of a sample of at most one point is zero. -/
 @[simp]
 theorem scatterMatrix_of_subsingleton [Subsingleton ι] (x : ι → EuclideanSpace ℝ d) :
     scatterMatrix x = 0 := by
-  ext j k
-  rw [scatterMatrix_apply]
-  refine Finset.sum_eq_zero fun i _ ↦ ?_
-  have h : x i - finiteMean ℝ x = 0 := by
+  have h (i : ι) : x i - finiteMean ℝ x = 0 := by
     rw [← Fintype.sum_subsingleton (fun i ↦ x i - finiteMean ℝ x) i]
     exact sum_sub_finiteMean x
-  have hj : x i j - finiteMean ℝ x j = 0 := by
-    simpa using congrArg (fun v : EuclideanSpace ℝ d ↦ v j) h
-  rw [hj, zero_mul]
+  rw [scatterMatrix_eq_sum_vecMulVec]
+  simp [h]
 
 /-- **Centering a sum of quadratic forms.** The sum of the quadratic forms of `B` at the
 deviations of a sample from a point `m` is the trace pairing of the scatter matrix with `B`,
@@ -119,19 +125,12 @@ theorem sum_euclideanQuadForm_sub (x : ι → EuclideanSpace ℝ d) (m : Euclide
     ∑ i, euclideanQuadForm B (x i - m) =
       (scatterMatrix x * B).trace +
         Fintype.card ι * euclideanQuadForm B (finiteMean ℝ x - m) := by
-  have h := congrArg (fun T : EuclideanSpace ℝ d →L[ℝ] EuclideanSpace ℝ d ↦
-    toEuclideanLin.symm T.toLinearMap)
-    (sum_rankOne_sub_eq_centeredScatter_add (𝕜 := ℝ) x m)
-  simp only [centeredScatter_def, ContinuousLinearMap.toLinearMap_sum,
-    ContinuousLinearMap.toLinearMap_add, ContinuousLinearMap.toLinearMap_smul,
-    map_sum, map_add, map_smul, InnerProductSpace.symm_toEuclideanLin_rankOne,
-    star_trivial] at h
-  rw [← scatterMatrix_eq_sum_vecMulVec] at h
   have htr (v : EuclideanSpace ℝ d) :
       (vecMulVec v.ofLp v.ofLp * B).trace = euclideanQuadForm B v := by
     rw [trace_mul_comm, mul_vecMulVec, trace_vecMulVec,
       euclideanQuadForm_eq_dotProduct, dotProduct_comm]
   simp_rw [← htr]
-  rw [← trace_sum, ← Matrix.sum_mul, h, add_mul, smul_mul, trace_add, trace_smul, smul_eq_mul]
+  rw [← trace_sum, ← Matrix.sum_mul, sum_vecMulVec_sub_eq_scatterMatrix_add, add_mul,
+    smul_mul, trace_add, trace_smul, smul_eq_mul]
 
 end TauCeti
