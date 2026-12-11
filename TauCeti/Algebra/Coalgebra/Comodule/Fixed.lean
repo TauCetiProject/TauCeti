@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Module.Submodule.EqLocus
 public import Mathlib.LinearAlgebra.TensorProduct.Decomposition
 public import Mathlib.RingTheory.Flat.Basic
+public import TauCeti.Algebra.Coalgebra.Comodule.Hom
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Basic
 
 /-!
@@ -122,6 +123,30 @@ theorem fixedMap_comp {P : Type*} [AddCommMonoid P] [Module R P] [Comodule R C P
     (g.comp f).fixedMap = g.fixedMap.comp f.fixedMap := by
   ext m
   rfl
+
+/-- Restriction to invariants is additive. -/
+@[simp]
+theorem fixedMap_add (f g : Hom R C M N) : (f + g).fixedMap = f.fixedMap + g.fixedMap := by
+  ext m
+  simp
+
+/-- Taking invariants preserves exactness when every invariant in the image of the first map
+has an invariant preimage. -/
+theorem exact_fixedMap_of_fixed_preimage {P : Type*} [AddCommMonoid P] [Module R P]
+    [Comodule R C P] (f : Hom R C M N) (g : Hom R C N P)
+    (hLift : ∀ {n : N}, n ∈ fixedSubcomodule R C N →
+      n ∈ LinearMap.range f.toLinearMap → ∃ m ∈ fixedSubcomodule R C M, f m = n)
+    (hfg : Function.Exact f g) :
+    Function.Exact f.fixedMap g.fixedMap := by
+  intro n
+  constructor
+  · intro hn
+    have hgn : g (n : N) = 0 := by simpa using congrArg Subtype.val hn
+    obtain ⟨m, hm, hfm⟩ := hLift n.property ((hfg n).mp hgn)
+    exact ⟨⟨m, hm⟩, Subtype.ext (by simpa using hfm)⟩
+  · rintro ⟨m, rfl⟩
+    apply Subtype.ext
+    simpa using hfg.apply_apply_eq_zero m
 
 /-- An injective comodule morphism induces an injective map on invariants. -/
 theorem fixedMap_injective (f : Hom R C M N) (hf : Function.Injective f) :

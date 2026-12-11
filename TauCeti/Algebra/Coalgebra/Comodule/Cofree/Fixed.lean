@@ -93,4 +93,16 @@ theorem cofreeFixedEquiv_symm_apply (z : fixedSubcomodule R H (N ⊗[R] H)) :
       TensorProduct.rid R N (LinearMap.lTensor N (Coalgebra.counit (R := R)) (z : N ⊗[R] H)) :=
   (rfl)
 
+/-- A morphism of cofree comodules sending `n ⊗ 1` to `g n ⊗ 1` acts as `g` on invariants, through
+their identification `cofreeFixedEquiv` with the coefficients. -/
+theorem Hom.fixedMap_comp_cofreeFixedEquiv {N' : Type*} [AddCommMonoid N'] [Module R N']
+    (f : Hom R H (N ⊗[R] H) (N' ⊗[R] H)) (g : N →ₗ[R] N')
+    (hfg : ∀ n, f (n ⊗ₜ[R] (1 : H)) = g n ⊗ₜ[R] (1 : H)) :
+    f.fixedMap ∘ₗ (cofreeFixedEquiv R H N).toLinearMap =
+      (cofreeFixedEquiv R H N').toLinearMap ∘ₗ g :=
+  LinearMap.ext fun n ↦ Subtype.ext <| by
+    rw [LinearMap.comp_apply, LinearMap.comp_apply, Hom.fixedMap_apply, LinearEquiv.coe_toLinearMap,
+      LinearEquiv.coe_toLinearMap, cofreeFixedEquiv_apply, cofreeFixedEquiv_apply]
+    exact hfg n
+
 end TauCeti.Comodule

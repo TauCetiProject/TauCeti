@@ -123,22 +123,6 @@ theorem Hom.fixedMap_surjective_of_isCompletelyReducible (f : Hom R C M N)
     Function.Surjective f.fixedMap :=
   f.fixedMap_surjective_of_fixed_preimage (f.exists_fixed_preimage_of_isCompletelyReducible hM) hf
 
-omit [Module.Flat R C] in
-private theorem Hom.exact_fixedMap_of_fixed_preimage (f : Hom R C M N) (g : Hom R C N P)
-    (hLift : ∀ {n : N}, n ∈ fixedSubcomodule R C N →
-      n ∈ LinearMap.range f.toLinearMap → ∃ m ∈ fixedSubcomodule R C M, f m = n)
-    (hfg : Function.Exact f g) :
-    Function.Exact f.fixedMap g.fixedMap := by
-  intro n
-  constructor
-  · intro hn
-    have hgn : g (n : N) = 0 := by simpa using congrArg Subtype.val hn
-    obtain ⟨m, hm, hfm⟩ := hLift n.property ((hfg n).mp hgn)
-    exact ⟨⟨m, hm⟩, Subtype.ext (by simpa using hfm)⟩
-  · rintro ⟨m, rfl⟩
-    apply Subtype.ext
-    simpa using hfg.apply_apply_eq_zero m
-
 /-- Taking invariants preserves an exact pair of comodule morphisms when the source of the
 first morphism is completely reducible and the coefficient coalgebra is flat. -/
 theorem Hom.exact_fixedMap_of_isCompletelyReducible (f : Hom R C M N) (g : Hom R C N P)

@@ -213,6 +213,19 @@ theorem rTensor_cofreeCounit_comp_cofreeCoact :
   rw [h, Coalgebra.rTensor_counit_comul]
   simp
 
+/-- The counit of the last factor is a left inverse of the bare cofree coaction. -/
+theorem cofreeCounit_comp_cofreeCoact :
+    cofreeCounit R C (M ⊗[R] C) ∘ₗ cofreeCoact R C M = LinearMap.id := by
+  refine LinearMap.ext fun z ↦ ?_
+  exact rid_lTensor_counit_coact (R := R) (C := C) (M := M ⊗[R] C) z
+
+/-- The counit of the last factor is a left inverse of the bare cofree coaction, evaluated on a
+simple cofree tensor. -/
+@[simp]
+theorem cofreeCounit_comp_cofreeCoact_apply (z : M ⊗[R] C) :
+    cofreeCounit R C (M ⊗[R] C) (cofreeCoact R C M z) = z :=
+  rid_lTensor_counit_coact (R := R) (C := C) (M := M ⊗[R] C) z
+
 namespace Hom
 
 /-- Functoriality of the cofree comodule in the coefficient module: an `R`-linear map
