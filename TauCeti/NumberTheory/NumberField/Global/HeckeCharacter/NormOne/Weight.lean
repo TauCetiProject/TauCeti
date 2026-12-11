@@ -46,6 +46,9 @@ predicate.
   `New.AutChar.exists_hasWeight_of_prod_eq_one` in `src/Lib/ClassField/HeckeCharacter/Basic.lean`
   of [leanprover-community/riemann-hypothesis](https://github.com/leanprover-community/riemann-hypothesis)
   at `bc0e48a9c6` (Apache 2.0), which descends from lsernau/grh-lean.
+* `TauCeti.CMType.HasWeightTamePart.zpow` has the statement of `New.AutChar.HasWeight.zpow` in
+  `grh/src/Lib/ClassField/HeckeCharacter/Basic.lean` of
+  [lsernau/grh-lean](https://github.com/lsernau/grh-lean) at `72fead1`; the proof is independent.
 * A. Raghuram, *Notes on the Arithmetic of Hecke L-Functions*, arXiv:2207.03399, §4.
 -/
 

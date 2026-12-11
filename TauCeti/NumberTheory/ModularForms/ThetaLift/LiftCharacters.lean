@@ -53,6 +53,11 @@ noncomputable def untwistedLiftCharacter (g j : ℕ) (μ υ χ : G →ₜ* Circl
     untwistedLiftCharacter g 0 μ υ χ = μ := by
   simp [untwistedLiftCharacter]
 
+/-- The lift character is trivial where its three input characters are trivial. -/
+theorem untwistedLiftCharacter_apply_eq_one (g j : ℕ) {μ υ χ : G →ₜ* Circle} {x : G}
+    (hμ : μ x = 1) (hυ : υ x = 1) (hχ : χ x = 1) : untwistedLiftCharacter g j μ υ χ x = 1 := by
+  simp [hμ, hυ, hχ]
+
 end General
 
 variable {E : Type*} [Field E] [NumberField E]
@@ -65,9 +70,8 @@ splitting characters are both trivial. -/
 theorem untwistedLiftCharacter_apply_principal (g j : ℕ) {μ υ : U →ₜ* Circle}
     {Q : Finset (HeightOneSpectrum (𝓞 E))} (χ : NormOneTameCharacter E⁺ E Q)
     (x : U) (hx : x.val ∈ IdeleGroup.principalSubgroup (𝓞 E) E) (hμ : μ x = 1) (hυ : υ x = 1) :
-    untwistedLiftCharacter g j μ υ χ.toContinuousMonoidHom x = 1 := by
-  rw [untwistedLiftCharacter_apply, hμ, hυ, χ.apply_principal x hx]
-  simp
+    untwistedLiftCharacter g j μ υ χ.toContinuousMonoidHom x = 1 :=
+  untwistedLiftCharacter_apply_eq_one g j hμ hυ (χ.apply_principal x hx)
 
 /-- The local residue product of the `j`-th power of the level character and the `n`-th power
 of the twist, extended by one outside their respective moduli. See

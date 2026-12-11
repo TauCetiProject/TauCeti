@@ -77,8 +77,11 @@ theorem normOneRestriction_apply_of_mem_principalSubgroup (χ : HeckeCharacter E
   rw [coe_normOneRestriction_apply, (QuotientGroup.eq_one_iff _).2 hx, map_one]
   rfl
 
-/-- The restriction read on the kernel of the relative norm, the domain of
-`TauCeti.CMType.HasWeightTamePart`; it equals `normOneIdeles K E` (`mem_normOneIdeles_iff`). -/
+/-- `normOneIdeles K E` has the elements of the kernel of the relative norm
+(`mem_normOneIdeles_iff`), but its definition is not exposed, so the two types are not
+interchangeable and the `rw`/`simp` lemmas of `normOneRestriction` do not fire at the kernel type,
+which is the domain of `HasWeightTamePart` and `CriticalPair`; this is the same restriction typed
+on the kernel. -/
 noncomputable def kerNormOneRestriction (χ : HeckeCharacter E) :
     MonoidHom.ker (ContinuousMonoidHom.toMonoidHom (ideleNormMap K E)) →ₜ* Circle :=
   χ.normOneRestriction.comp
