@@ -6,9 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Convex.Zigzag
-public import TauCeti.Probability.Martingale.PaleyWalsh
+public import TauCeti.Probability.Martingale.PaleyWalsh.Basic
 public import TauCeti.Probability.Process.Filtration.Comp
 import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.Probability.Independence.DisjointBlocks
 
 /-!
 # Zigzag-concave functions along Paley–Walsh paths
@@ -102,31 +103,28 @@ theorem supermartingale_paleyWalshProcess (hU : ZigzagConcave 𝕂 U)
   have hnat : Supermartingale (fun n : ℕ ↦ fun ω ↦ U (paleyWalshProcess r x v n ω)
       (paleyWalshProcess r y (fun k e ↦ c k e • v k e) n ω))
       ((binaryFiltration hr).comp (Nat.mono_cast : Monotone (Nat.cast : ℕ → ℤ))) μ := by
-    have hfactor (n : ℕ) : ∃ X Y : (Fin n → Bool) → E,
-        paleyWalshProcess r x v n = X ∘ bitPrefix r n ∧
-        paleyWalshProcess r y (fun k e ↦ c k e • v k e) n = Y ∘ bitPrefix r n := by
-      have hX := paleyWalshProcess_eq_comp_bitPrefix r x v n
-      have hY := paleyWalshProcess_eq_comp_bitPrefix r y (fun k e ↦ c k e • v k e) n
-      simp only [Int.toNat_natCast] at hX hY
-      exact ⟨_, _, hX, hY⟩
     refine supermartingale_nat ?_ ?_ ?_
     · intro n
-      obtain ⟨X, Y, hX, hY⟩ := hfactor n
+      obtain ⟨X, hX⟩ := exists_paleyWalshProcess_natCast_eq_comp_bitPrefix r x v n
+      obtain ⟨Y, hY⟩ := exists_paleyWalshProcess_natCast_eq_comp_bitPrefix r y
+        (fun k e ↦ c k e • v k e) n
       simp only [hX, hY, Function.comp_apply]
       rw [Filtration.stronglyMeasurable_comp_iff, binaryFiltration_apply, Int.toNat_natCast]
       exact (StronglyMeasurable.of_discrete (f := fun e ↦ U (X e) (Y e))).comp_measurable
         (comap_measurable (bitPrefix r n))
     · intro n
       exact integrable_comp_paleyWalshProcess U x y v (fun k e ↦ c k e • v k e) n
-        (measurable_bitPrefix hr _).aemeasurable
+        (measurable_bitPrefix (fun i ↦ hr i)).aemeasurable
     · intro n
-      obtain ⟨X, Y, hX, hY⟩ := hfactor n
+      obtain ⟨X, hX⟩ := exists_paleyWalshProcess_natCast_eq_comp_bitPrefix r x v n
+      obtain ⟨Y, hY⟩ := exists_paleyWalshProcess_natCast_eq_comp_bitPrefix r y
+        (fun k e ↦ c k e • v k e) n
       simp only [Filtration.comp_apply, binaryFiltration_apply, Int.toNat_natCast,
         Nat.cast_add, Nat.cast_one, paleyWalshProcess_natCast_add_one]
       simp only [hX, hY, Function.comp_apply]
-      exact hU.condExp_comap_bitPrefix_ae_le n (measurable_bitPrefix hr n) (hr n)
-        (indepFun_bitPrefix (fun i : Fin (n + 1) ↦ hr i)
-          (hind.precomp Fin.val_injective) (Fin.last n)) (hfair n) X Y (v n) (c n) (hc n)
+      exact hU.condExp_comap_bitPrefix_ae_le n (measurable_bitPrefix (n := n) (fun i ↦ hr i)) (hr n)
+        (by simpa only [← bitPrefix_apply] using hind.indepFun_prefix hr n)
+        (hfair n) X Y (v n) (c n) (hc n)
   refine ⟨fun j ↦ ?_, fun i j hij ↦ ?_, fun j ↦ ?_⟩
   · rw [binaryFiltration_apply]
     have hj := hnat.stronglyAdapted j.toNat
@@ -151,17 +149,10 @@ theorem integral_paleyWalshProcess_le (hU : ZigzagConcave 𝕂 U) {n : ℕ}
   induction n with
   | zero => simp
   | succ n ih =>
-    have hp : Measurable (bitPrefix r n) :=
-      Measurable.of_eval fun i ↦ by
-        simpa only [bitPrefix_apply, Fin.val_castSucc] using hr i.castSucc
-    obtain ⟨X, hX⟩ : ∃ X : (Fin n → Bool) → E,
-        paleyWalshProcess r x v n = X ∘ bitPrefix r n :=
-      ⟨_, by simpa only [Int.toNat_natCast] using
-        paleyWalshProcess_eq_comp_bitPrefix r x v (n : ℤ)⟩
-    obtain ⟨Y, hY⟩ : ∃ Y : (Fin n → Bool) → E,
-        paleyWalshProcess r y (fun k e ↦ c k e • v k e) n = Y ∘ bitPrefix r n :=
-      ⟨_, by simpa only [Int.toNat_natCast] using
-        paleyWalshProcess_eq_comp_bitPrefix r y (fun k e ↦ c k e • v k e) (n : ℤ)⟩
+    have hp : Measurable (bitPrefix r n) := measurable_bitPrefix (fun i ↦ hr i.castSucc)
+    obtain ⟨X, hX⟩ := exists_paleyWalshProcess_natCast_eq_comp_bitPrefix r x v n
+    obtain ⟨Y, hY⟩ := exists_paleyWalshProcess_natCast_eq_comp_bitPrefix r y
+      (fun k e ↦ c k e • v k e) n
     have hstep := hU.condExp_comap_bitPrefix_ae_le n hp (hr (Fin.last n))
       (indepFun_bitPrefix hr hind (Fin.last n)) (hfair (Fin.last n)) X Y (v n) (c n)
       (hc n (by omega))
@@ -191,9 +182,7 @@ theorem eLpNorm_paleyWalshProcess_le (hU : ZigzagConcave 𝕂 U) {n : ℕ}
       C * eLpNorm (paleyWalshProcess r 0 v n) p μ := by
   have := hind.isProbabilityMeasure
   have hpref : AEMeasurable (bitPrefix r (n : ℤ).toNat) μ := by
-    simpa only [Int.toNat_natCast] using
-      (Measurable.of_eval (fun i ↦ by simpa only [bitPrefix_apply] using hr i) :
-        Measurable (bitPrefix r n)).aemeasurable
+    simpa only [Int.toNat_natCast] using (measurable_bitPrefix hr).aemeasurable
   by_cases hp₀ : p = 0
   · subst p
     rw [eLpNorm_exponent_zero
@@ -220,13 +209,11 @@ theorem eLpNorm_paleyWalshProcess_le (hU : ZigzagConcave 𝕂 U) {n : ℕ}
   apply (ENNReal.rpow_le_rpow_iff hq).mp
   rw [ENNReal.mul_rpow_of_nonneg _ _ hq.le,
     hg.eLpNorm_rpow_toReal_eq_enorm_integral (𝕜 := ℝ) hp₀ hptop,
-    hf.eLpNorm_rpow_toReal_eq_enorm_integral (𝕜 := ℝ) hp₀ hptop,
-    RCLike.ofReal_real_eq_id, Function.id_def,
-    Real.eNorm_eq_ofReal (integral_nonneg fun ω ↦ Real.rpow_nonneg (norm_nonneg _) _),
-    Real.eNorm_eq_ofReal (integral_nonneg fun ω ↦ Real.rpow_nonneg (norm_nonneg _) _),
-    ← ENNReal.ofReal_coe_nnreal, ENNReal.ofReal_rpow_of_nonneg C.coe_nonneg hq.le,
-    ← ENNReal.ofReal_mul (Real.rpow_nonneg C.coe_nonneg _)]
-  exact ENNReal.ofReal_le_ofReal hmoment
+    hf.eLpNorm_rpow_toReal_eq_enorm_integral (𝕜 := ℝ) hp₀ hptop]
+  simpa [Real.eNorm_eq_ofReal (integral_nonneg fun _ ↦ Real.rpow_nonneg (norm_nonneg _) _),
+    ENNReal.ofReal_mul (Real.rpow_nonneg C.coe_nonneg _),
+    ← ENNReal.ofReal_rpow_of_nonneg C.coe_nonneg hq.le] using
+    ENNReal.ofReal_le_ofReal hmoment
 
 end ZigzagConcave
 
