@@ -71,8 +71,8 @@ variable {K : Type*} [Field K] [NumberField K] (W : WeierstrassCurve K)
 /-- **The `L`-function of `W` does not vanish at `s = 1`**: there is an entire function `F`
 agreeing with the `L`-series `∑ aₙ n⁻ˢ` of `W` (`WeierstrassCurve.LSeries`) on the half-plane
 `3 / 2 < re s`, and `F 1 ≠ 0`. The half-plane does not contain `s = 1`, so the value there is that
-of a continuation, whose existence is part of the assertion; by the identity theorem `F` is unique
-(`WeierstrassCurve.LNonvanishingAtOne.apply_one_ne_zero`). -/
+of a continuation, whose existence is part of the assertion; by the identity theorem every entire
+continuation is nonzero at `1` (`WeierstrassCurve.LNonvanishingAtOne.apply_one_ne_zero`). -/
 def LNonvanishingAtOne : Prop :=
   ∃ F : ℂ → ℂ, Differentiable ℂ F ∧ (∀ s : ℂ, 3 / 2 < s.re → F s = W.LSeries s) ∧ F 1 ≠ 0
 
@@ -87,9 +87,9 @@ theorem lNonvanishingAtOne_def :
 
 namespace LNonvanishingAtOne
 
-/-- **The continuation is unique**: if the `L`-function of `W` does not vanish at `s = 1`, then
-every entire function agreeing with the `L`-series of `W` on some right half-plane `c < re s` is
-nonzero at `1`. -/
+/-- **Every entire continuation is nonzero at `1`**: if the `L`-function of `W` does not vanish at
+`s = 1`, then every entire function agreeing with the `L`-series of `W` on some right half-plane
+`c < re s` is nonzero at `1`. -/
 theorem apply_one_ne_zero (h : W.LNonvanishingAtOne) {G : ℂ → ℂ} {c : ℝ}
     (hG : Differentiable ℂ G) (hGW : ∀ s : ℂ, c < s.re → G s = W.LSeries s) : G 1 ≠ 0 := by
   obtain ⟨F, hF, hFW, hF₁⟩ := h

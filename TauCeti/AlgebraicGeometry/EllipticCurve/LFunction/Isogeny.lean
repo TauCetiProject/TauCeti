@@ -30,8 +30,8 @@ of degree one. This applies to the nonvanishing of the L-function at `s = 1`
 * `TauCeti.Isogeny.LFunction_eq`: isogenous elliptic curves have the same L-function.
 * `TauCeti.Isogeny.lNonvanishingAtOne_iff`: the L-functions of isogenous elliptic curves vanish or
   not at `s = 1` together.
-* `WeierstrassCurve.VariableChange.LFunction_smul` and
-  `WeierstrassCurve.VariableChange.lNonvanishingAtOne_smul_iff`: the L-function of an elliptic
+* `WeierstrassCurve.variableChange_LFunction` and
+  `WeierstrassCurve.variableChange_lNonvanishingAtOne_iff`: the L-function of an elliptic
   curve, and its nonvanishing at `s = 1`, do not depend on the Weierstrass model.
 
 ## References
@@ -104,22 +104,22 @@ theorem lNonvanishingAtOne_iff {K : Type*} [Field K] [NumberField K]
 
 end TauCeti.Isogeny
 
-namespace WeierstrassCurve.VariableChange
+namespace WeierstrassCurve
 
 variable {K : Type*} [Field K] [NumberField K]
 
 /-- **The L-function of an elliptic curve over a number field does not depend on the Weierstrass
 model**: a change of variables does not change the formal Dirichlet series. -/
 @[simp]
-theorem LFunction_smul (C : VariableChange K) (W : WeierstrassCurve K) [W.IsElliptic] :
+theorem variableChange_LFunction (C : VariableChange K) (W : WeierstrassCurve K) [W.IsElliptic] :
     (C • W).LFunction = W.LFunction :=
   (TauCeti.Isogeny.variableChangeIsogeny C rfl).LFunction_eq.symm
 
 /-- Whether the L-function of an elliptic curve over a number field vanishes at `s = 1` does not
 depend on the Weierstrass model. -/
 @[simp]
-theorem lNonvanishingAtOne_smul_iff (C : VariableChange K) (W : WeierstrassCurve K)
+theorem variableChange_lNonvanishingAtOne_iff (C : VariableChange K) (W : WeierstrassCurve K)
     [W.IsElliptic] : (C • W).LNonvanishingAtOne ↔ W.LNonvanishingAtOne :=
-  lNonvanishingAtOne_congr (LFunction_smul C W)
+  lNonvanishingAtOne_congr (variableChange_LFunction C W)
 
-end WeierstrassCurve.VariableChange
+end WeierstrassCurve
