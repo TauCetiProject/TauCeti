@@ -11,6 +11,8 @@ public import Mathlib.NumberTheory.ModularForms.ArithmeticSubgroups
 import TauCeti.GroupTheory.Index.Map
 -- `card_center_subgroupOf_eq_two_iff` and `mapGL_neg_one` for the `SL` facts.
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
+-- `index_map_mk'_of_neg_one_mem` and its companion: the index of the image in `PSL(2, R)`.
+import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Projective
 
 /-!
 # The projective index of a subgroup
@@ -34,7 +36,8 @@ from `GL₂(ℤ/m)` to `GL₂(ℤ/n)` for `n ∣ m` and `m ≠ 0`.
 
 ## Main results
 
-* `Subgroup.projectiveIndex_eq_index`: if `-1 ∈ H`, the projective index is the index.
+* `Subgroup.projectiveIndex_eq_index`: if `-1 ∈ H`, the projective index is the index; in
+  particular the projective index of `⊤` is `1` (`Subgroup.projectiveIndex_top`).
 * `Subgroup.two_mul_projectiveIndex`: if `-1 ∉ H`, the index is twice the projective index.
 * `Subgroup.map_subgroupOf_le_map_adjoinNegOne_subgroupOf`: inside any subgroup, the image of `H`
   lies in the image of `±H`.
@@ -46,6 +49,8 @@ from `GL₂(ℤ/m)` to `GL₂(ℤ/n)` for `n ∣ m` and `m ≠ 0`.
   projective index is unchanged by surjective pullback and by conjugation.
 * `Subgroup.card_center_subgroupOf_mul_relIndex_adjoinNegOne`: for `H ≤ SL(2, R)`,
   `|H ∩ {±I}| · [±H : H] = 2`.
+* `Subgroup.projectiveIndex_eq_index_map_mk'`: for `H ≤ SL(2, R)`, the projective index is the
+  index of the image of `H` in `PSL(2, R)`.
 * `Subgroup.map_mapGL_adjoinNegOne`: adjoining `-I` commutes with `SL(n, R) → GL(n, S)`.
 
 ## References
@@ -78,6 +83,11 @@ theorem projectiveIndex_dvd_index (H : Subgroup G) : H.projectiveIndex ∣ H.ind
 /-- If `-1 ∈ H`, then `±H = H` and the projective index is the index. -/
 theorem projectiveIndex_eq_index {H : Subgroup G} (h : -1 ∈ H) : H.projectiveIndex = H.index := by
   rw [projectiveIndex_def, adjoinNegOne_eq_self_iff.mpr h]
+
+/-- The projective index of `⊤` is `1`, as `±⊤ = ⊤`. -/
+@[simp]
+theorem projectiveIndex_top : (⊤ : Subgroup G).projectiveIndex = 1 := by
+  rw [projectiveIndex_eq_index (mem_top _), index_top]
 
 /-- If `-1 ∉ H`, then `H` has index `2` in `±H`, so the index of `H` is twice its projective
 index. -/
@@ -145,6 +155,16 @@ theorem card_center_subgroupOf_mul_relIndex_adjoinNegOne {R : Type*} [CommRing R
   · rw [(card_center_subgroupOf_eq_two_iff H).mpr h, adjoinNegOne_eq_self_iff.mpr h,
       relIndex_self]
   · rw [(card_center_subgroupOf_eq_one_iff H).mpr h, relIndex_adjoinNegOne_eq_two h]
+
+/-- The projective index of `H ≤ SL(2, R)` is the index of its image in `PSL(2, R)`: both are the
+index of `H` when `-I ∈ H`, and half of it otherwise. -/
+theorem projectiveIndex_eq_index_map_mk' {R : Type*} [CommRing R] [NoZeroDivisors R]
+    (H : Subgroup SL(2, R)) :
+    H.projectiveIndex = (H.map (QuotientGroup.mk' (center SL(2, R)))).index := by
+  by_cases h : (-1 : SL(2, R)) ∈ H
+  · rw [projectiveIndex_eq_index h, index_map_mk'_of_neg_one_mem h]
+  · have := (two_mul_index_map_mk'_of_neg_one_notMem h).trans (two_mul_projectiveIndex h).symm
+    omega
 
 /-- Adjoining `-I` commutes with mapping `SL(n, R)` into `GL(n, S)`. For `Γ ≤ SL(2, ℤ)` this says
 that `±Γ`, read in `GL(2, ℝ)`, is the image of `Γ` with `-I` adjoined. -/
