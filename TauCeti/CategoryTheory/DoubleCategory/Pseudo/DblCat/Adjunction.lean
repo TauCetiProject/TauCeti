@@ -178,7 +178,7 @@ theorem adjunctionOfLooseArrow_counit (η : 𝟙 D ⟶ F ≫ G) (ε : G ≫ F �
 
 /-- The loose-arrow projection recovers the ordinary adjunction used for reconstruction. -/
 @[simp]
-theorem adjunctionOfLooseArrow_toLooseArrow (η : 𝟙 D ⟶ F ≫ G) (ε : G ≫ F ⟶ 𝟙 E)
+theorem toLooseArrow_adjunctionOfLooseArrow (η : 𝟙 D ⟶ F ≫ G) (ε : G ≫ F ⟶ 𝟙 E)
     (adj : F.toPrelaxDoubleFunctor.mapLooseArrow ⊣ G.toPrelaxDoubleFunctor.mapLooseArrow)
     (hη : η.toPrelaxTightTrans.toLooseArrowNatTrans = adj.unit)
     (hε : ε.toPrelaxTightTrans.toLooseArrowNatTrans = adj.counit) :
@@ -213,31 +213,6 @@ namespace AdjunctionData
 
 attribute [simp] unit_tight counit_tight unit_looseArrow counit_looseArrow
 
-/-- All adjunction data are determined by the lifted unit. -/
-@[ext]
-theorem ext {A B : AdjunctionData F G} (hu : A.unit = B.unit) :
-    A = B := by
-  have ht : A.tight = B.tight := CategoryTheory.Adjunction.ext
-    (A.unit_tight.symm.trans ((congrArg (fun η ↦ η.toPrelaxTightTrans.toNatTrans) hu).trans
-      B.unit_tight))
-  have hl : A.looseArrow = B.looseArrow := CategoryTheory.Adjunction.ext
-    (A.unit_looseArrow.symm.trans
-      ((congrArg (fun η ↦ η.toPrelaxTightTrans.toLooseArrowNatTrans) hu).trans
-        B.unit_looseArrow))
-  have hc : A.counit = B.counit := by
-    apply (DblCat.looseArrow.mapFunctor E E).map_injective
-    apply Cat.Hom₂.ext
-    simp only [PrelaxFunctor.mapFunctor_map, looseArrow_map₂_toNatTrans]
-    exact A.counit_looseArrow.trans
-      ((congrArg CategoryTheory.Adjunction.counit hl).trans B.counit_looseArrow.symm)
-  cases A
-  cases B
-  cases ht
-  cases hl
-  cases hu
-  cases hc
-  rfl
-
 /-- Reconstruct the double adjunction. Its triangle laws follow from the loose-arrow
 adjunction, and its tight projection recovers the given tight adjunction. -/
 def toAdjunction (A : AdjunctionData F G) : Bicategory.Adjunction F G :=
@@ -254,16 +229,16 @@ theorem toAdjunction_counit (A : AdjunctionData F G) : A.toAdjunction.counit = A
 /-- The tight projection of the reconstructed double adjunction recovers the supplied ordinary
 adjunction on tight categories. -/
 @[simp]
-theorem toAdjunction_toTight (A : AdjunctionData F G) : A.toAdjunction.toTight = A.tight := by
+theorem toTight_toAdjunction (A : AdjunctionData F G) : A.toAdjunction.toTight = A.tight := by
   apply CategoryTheory.Adjunction.ext
   simp
 
 /-- The loose-arrow projection of the reconstructed double adjunction recovers the supplied
 ordinary adjunction on loose-arrow categories. -/
 @[simp]
-theorem toAdjunction_toLooseArrow (A : AdjunctionData F G) :
+theorem toLooseArrow_toAdjunction (A : AdjunctionData F G) :
     A.toAdjunction.toLooseArrow = A.looseArrow :=
-  adjunctionOfLooseArrow_toLooseArrow _ _ _ _ _
+  toLooseArrow_adjunctionOfLooseArrow _ _ _ _ _
 
 /-- Postwhiskering the loose-arrow unit by the source projection equals prewhiskering the
 tight unit by the source projection. -/
@@ -300,26 +275,38 @@ theorem looseArrow_counit_whiskerRight_tgt (A : AdjunctionData F G) :
 /-- The unit of the loose-arrow adjunction has as its left frame the unit on tight objects. -/
 @[simp]
 theorem looseArrow_unit_app_left (A : AdjunctionData F G) (X : LooseArrow D) :
-    (A.looseArrow.unit.app X).left = A.tight.unit.app X.src :=
-  congrArg (fun τ ↦ τ.app X) A.looseArrow_unit_whiskerRight_src
+    (A.looseArrow.unit.app X).left = A.tight.unit.app X.src := by
+  have h := NatTrans.congr_app A.looseArrow_unit_whiskerRight_src X
+  dsimp only [Functor.whiskerRight_app, Functor.whiskerLeft_app,
+    PseudoDoubleCategory.src_map, PseudoDoubleCategory.src_obj] at h
+  exact h
 
 /-- The unit of the loose-arrow adjunction has as its right frame the unit on tight objects. -/
 @[simp]
 theorem looseArrow_unit_app_right (A : AdjunctionData F G) (X : LooseArrow D) :
-    (A.looseArrow.unit.app X).right = A.tight.unit.app X.tgt :=
-  congrArg (fun τ ↦ τ.app X) A.looseArrow_unit_whiskerRight_tgt
+    (A.looseArrow.unit.app X).right = A.tight.unit.app X.tgt := by
+  have h := NatTrans.congr_app A.looseArrow_unit_whiskerRight_tgt X
+  dsimp only [Functor.whiskerRight_app, Functor.whiskerLeft_app,
+    PseudoDoubleCategory.tgt_map, PseudoDoubleCategory.tgt_obj] at h
+  exact h
 
 /-- The counit of the loose-arrow adjunction has as its left frame the counit on tight objects. -/
 @[simp]
 theorem looseArrow_counit_app_left (A : AdjunctionData F G) (X : LooseArrow E) :
-    (A.looseArrow.counit.app X).left = A.tight.counit.app X.src :=
-  congrArg (fun τ ↦ τ.app X) A.looseArrow_counit_whiskerRight_src
+    (A.looseArrow.counit.app X).left = A.tight.counit.app X.src := by
+  have h := NatTrans.congr_app A.looseArrow_counit_whiskerRight_src X
+  dsimp only [Functor.whiskerRight_app, Functor.whiskerLeft_app,
+    PseudoDoubleCategory.src_map, PseudoDoubleCategory.src_obj] at h
+  exact h
 
 /-- The counit of the loose-arrow adjunction has as its right frame the counit on tight objects. -/
 @[simp]
 theorem looseArrow_counit_app_right (A : AdjunctionData F G) (X : LooseArrow E) :
-    (A.looseArrow.counit.app X).right = A.tight.counit.app X.tgt :=
-  congrArg (fun τ ↦ τ.app X) A.looseArrow_counit_whiskerRight_tgt
+    (A.looseArrow.counit.app X).right = A.tight.counit.app X.tgt := by
+  have h := NatTrans.congr_app A.looseArrow_counit_whiskerRight_tgt X
+  dsimp only [Functor.whiskerRight_app, Functor.whiskerLeft_app,
+    PseudoDoubleCategory.tgt_map, PseudoDoubleCategory.tgt_obj] at h
+  exact h
 
 end AdjunctionData
 
@@ -361,7 +348,7 @@ theorem toDoubleAdjunctionData_looseArrow (adj : Bicategory.Adjunction F G) :
 /-- Reconstructing a double adjunction from its unpacked `AdjunctionData` recovers the original
 double adjunction. -/
 @[simp]
-theorem toDoubleAdjunctionData_toAdjunction (adj : Bicategory.Adjunction F G) :
+theorem toAdjunction_toDoubleAdjunctionData (adj : Bicategory.Adjunction F G) :
     adj.toDoubleAdjunctionData.toAdjunction = adj := by
   ext <;> simp
 
@@ -376,10 +363,19 @@ variable {D E : DblCat.{u, v, w, x}} {F : D ⟶ E} {G : E ⟶ D}
 /-- Unpacking the reconstructed double adjunction recovers the full supplied `AdjunctionData`
 bundle. -/
 @[simp]
-theorem AdjunctionData.toAdjunction_toDoubleAdjunctionData (A : AdjunctionData F G) :
+theorem AdjunctionData.toDoubleAdjunctionData_toAdjunction (A : AdjunctionData F G) :
     A.toAdjunction.toDoubleAdjunctionData = A := by
-  ext
-  simp
+  apply (AdjunctionData.mk.injEq ..).mpr
+  exact ⟨A.toTight_toAdjunction, A.toLooseArrow_toAdjunction,
+    A.toAdjunction_unit, A.toAdjunction_counit⟩
+
+/-- All adjunction data are determined by the lifted unit. -/
+@[ext]
+theorem AdjunctionData.ext {A B : AdjunctionData F G} (hu : A.unit = B.unit) : A = B := by
+  apply (Function.LeftInverse.injective
+    AdjunctionData.toDoubleAdjunctionData_toAdjunction)
+  apply Bicategory.Adjunction.ext_of_unit
+  simpa only [AdjunctionData.toAdjunction_unit] using hu
 
 /-- Adjunctions in the bicategory of pseudo double categories are precisely pairs of ordinary
 adjunctions with a single tight unit and a single tight counit, each projecting to the
@@ -387,8 +383,8 @@ corresponding transformations of both ordinary adjunctions. -/
 def adjunctionDataEquiv : Bicategory.Adjunction F G ≃ AdjunctionData F G where
   toFun := Bicategory.Adjunction.toDoubleAdjunctionData
   invFun := AdjunctionData.toAdjunction
-  left_inv := Bicategory.Adjunction.toDoubleAdjunctionData_toAdjunction
-  right_inv := AdjunctionData.toAdjunction_toDoubleAdjunctionData
+  left_inv := Bicategory.Adjunction.toAdjunction_toDoubleAdjunctionData
+  right_inv := AdjunctionData.toDoubleAdjunctionData_toAdjunction
 
 @[simp]
 theorem adjunctionDataEquiv_apply (adj : Bicategory.Adjunction F G) :

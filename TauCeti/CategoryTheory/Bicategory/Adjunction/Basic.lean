@@ -136,10 +136,9 @@ theorem ext_of_unit {f : a ⟶ b} {g : b ⟶ a} {adj₁ adj₂ : f ⊣ g}
   have hpost : adj₁.postcomp b = adj₂.postcomp b := by
     apply CategoryTheory.Adjunction.ext
     ext p
-    simp [postcomp_unit_app, hunit]
-    -- The morphism types still contain the object maps of the identity, composite and
-    -- postcomposition functors; these reduce to p and (p ≫ f) ≫ g.
-    rfl
+    exact (postcomp_unit_app adj₁ b p).trans
+      ((congrArg (fun η ↦ (ρ_ p).inv ≫ p ◁ η ≫ (α_ p f g).inv) hunit).trans
+        (postcomp_unit_app adj₂ b p).symm)
   have hcounit : adj₁.counit = adj₂.counit := by
     have hc : (α_ (𝟙 b) g f).hom ≫ 𝟙 b ◁ adj₁.counit ≫ (ρ_ (𝟙 b)).hom =
         (α_ (𝟙 b) g f).hom ≫ 𝟙 b ◁ adj₂.counit ≫ (ρ_ (𝟙 b)).hom := by

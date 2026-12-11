@@ -13,6 +13,22 @@ public import Mathlib.Algebra.BigOperators.Ring.Finset
 `Nat.bitReverse t k` reverses the low `t` digits of `k` using `BitVec.reverse`. Its finite-sum
 formula records the contribution of each set bit. Reversing twice gives `k % 2 ^ t`, and splitting
 the width into two blocks swaps their positions and reverses the digits within each block.
+
+Bit `i` of `Nat.bitReverse t k` is bit `t - 1 - i` of `k` for `i < t`, and is clear above the
+width. The equations `Nat.bitReverse_def` and `BitVec.toNat_reverse` pass between this
+natural-number view and the bit-vector view of `BitVec.reverse`, in both directions.
+
+On the grid `k < 2 ^ t` of a transform of length `2 ^ t`, `Nat.bitReverse_lt` and
+`Nat.bitReverse_bitReverse` say that bit reversal maps the grid to itself and is an involution
+there [PPST, Lemma 5.1]. This is the reordering of the radix-two fast Fourier transform
+[SB, (2.3.2.8)].
+
+## References
+
+* [PPST] G. Plonka, D. Potts, G. Steidl and M. Tasche, *Numerical Fourier Analysis*,
+  Birkhäuser, 2018, Lemma 5.1, p. 238.
+* [SB] J. Stoer and R. Bulirsch, *Introduction to Numerical Analysis*, 3rd ed., Springer, 2002,
+  (2.3.2.8), p. 85.
 -/
 
 public section
@@ -23,6 +39,9 @@ namespace Nat
 
 /-- Reverse the low `t` bits of `k`, counting leading zeros as digits. -/
 def bitReverse (t k : ℕ) : ℕ := (BitVec.ofNat t k).reverse.toNat
+
+/-- Bit reversal of a natural number is `BitVec.reverse` of its `t`-bit vector. -/
+theorem bitReverse_def (t k : ℕ) : bitReverse t k = (BitVec.ofNat t k).reverse.toNat := (rfl)
 
 /-- The result of reversing `t` bits fits in `t` bits. -/
 theorem bitReverse_lt (t k : ℕ) : bitReverse t k < 2 ^ t :=
@@ -38,6 +57,24 @@ theorem bitReverse_lt (t k : ℕ) : bitReverse t k < 2 ^ t :=
 @[simp] theorem bitReverse_mod (t k : ℕ) : bitReverse t (k % 2 ^ t) = bitReverse t k := by
   rw [← bitReverse_bitReverse t k, bitReverse_bitReverse, mod_eq_of_lt (bitReverse_lt t k)]
 
+/-- Bit `i` of the reversal is bit `t - 1 - i` of the input when `i < t`, and is clear otherwise. -/
+@[simp] theorem testBit_bitReverse (t k i : ℕ) :
+    (bitReverse t k).testBit i = (decide (i < t) && k.testBit (t - 1 - i)) := by
+  simp only [bitReverse_def, BitVec.testBit_toNat, BitVec.getLsbD_reverse,
+    BitVec.getMsbD_eq_getLsbD, BitVec.getLsbD_ofNat]
+  by_cases hi : i < t
+  · have hidx : t - 1 - i < t := by omega
+    simp [hi, hidx]
+  · simp [hi]
+
+/-- Reversing zero digits gives zero. -/
+@[simp] theorem bitReverse_zero_left (k : ℕ) : bitReverse 0 k = 0 := by
+  simpa using bitReverse_lt 0 k
+
+/-- Reversing the digits of zero gives zero. -/
+@[simp] theorem bitReverse_zero_right (t : ℕ) : bitReverse t 0 = 0 :=
+  Nat.eq_of_testBit_eq fun i ↦ by simp
+
 /-- As the width grows by one, the new most significant bit becomes the low bit. -/
 theorem bitReverse_succ (t k : ℕ) :
     bitReverse (t + 1) k = bitReverse t k * 2 + (k.testBit t).toNat := by
@@ -50,11 +87,7 @@ theorem bitReverse_succ (t k : ℕ) :
 theorem bitReverse_eq_sum (t k : ℕ) :
     bitReverse t k = ∑ i ∈ range t, if k.testBit i then 2 ^ (t - 1 - i) else 0 := by
   induction t with
-  | zero =>
-    rw [range_zero, sum_empty]
-    have h := bitReverse_lt 0 k
-    rw [pow_zero] at h
-    omega
+  | zero => rw [range_zero, sum_empty, bitReverse_zero_left]
   | succ t ih =>
     rw [bitReverse_succ, ih, sum_mul, sum_range_succ]
     congr 1
@@ -79,3 +112,29 @@ theorem bitReverse_add (u v k : ℕ) :
   simp only [bitReverse]
 
 end Nat
+
+namespace BitVec
+
+/-- The value of a reversed bit vector is the bit reversal of its value at the same width. -/
+theorem toNat_reverse {w : ℕ} (x : BitVec w) : x.reverse.toNat = Nat.bitReverse w x.toNat := by
+  rw [Nat.bitReverse_def, ofNat_toNat, setWidth_eq]
+
+end BitVec
+
+/-! ### Examples -/
+
+/-- On the grid `k < 2 ^ t`, bit reversal stays in the grid and is an involution. -/
+example (t k : ℕ) (hk : k < 2 ^ t) :
+    Nat.bitReverse t k < 2 ^ t ∧ Nat.bitReverse t (Nat.bitReverse t k) = k :=
+  ⟨Nat.bitReverse_lt t k, by rw [Nat.bitReverse_bitReverse, Nat.mod_eq_of_lt hk]⟩
+
+/-- The bit-reversed order of eight samples. -/
+example : (List.range 8).map (Nat.bitReverse 3) = [0, 4, 2, 6, 1, 5, 3, 7] := by
+  decide
+
+/-- At width zero the only grid point is `0`, which is fixed. -/
+example : Nat.bitReverse 0 0 = 0 := Nat.bitReverse_zero_left 0
+
+/-- Off the grid, reversing twice need not recover the input: at width `1`, `2` goes to `0`. -/
+example : Nat.bitReverse 1 2 = 0 ∧ Nat.bitReverse 1 (Nat.bitReverse 1 2) ≠ 2 := by
+  decide

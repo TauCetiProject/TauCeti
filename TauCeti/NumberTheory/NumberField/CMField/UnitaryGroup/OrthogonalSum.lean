@@ -135,6 +135,18 @@ theorem coe_sumHom (g : adelicUnitaryGroup E s × adelicUnitaryGroup E s') :
           (g.2 : GL κ (InfiniteAdeleRing E) × GL κ 𝔸ᶠ[E]).2)) :=
   (rfl)
 
+/-- The infinite component of a block-diagonal pair depends only on the infinite components of
+its summands. -/
+theorem infinitePart_sumHom_congr {g g' : adelicUnitaryGroup E s}
+    {h h' : adelicUnitaryGroup E s'} (hg : infinitePart E s g = infinitePart E s g')
+    (hh : infinitePart E s' h = infinitePart E s' h') :
+    infinitePart E _ (sumHom E s s' (g, h)) = infinitePart E _ (sumHom E s s' (g', h')) := by
+  apply Subtype.ext
+  have hg' := congrArg Subtype.val hg
+  have hh' := congrArg Subtype.val hh
+  rw [coe_infinitePart, coe_infinitePart] at hg' hh'
+  simp only [coe_infinitePart, coe_sumHom, hg', hh']
+
 /-- The block-diagonal embedding `G(s) × G(s′) →* G(Sum.elim s s′)` is injective. -/
 theorem sumHom_injective : Function.Injective (sumHom E s s') := by
   intro g h hgh

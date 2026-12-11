@@ -152,9 +152,9 @@ theorem mk_one_mem_innerTwists_iff (f : Newform N k) (ψ : PrimitiveDirichletCha
       ⇑(f.primitiveTwist ψ.character).toCuspForm = ⇑f.toCuspForm := by
   rw [mem_innerTwists_iff]
   refine ⟨fun h' ↦ (level_eq_and_coe_eq_of_forall_notMem_qExpansion_coeff_eq _ f (S := ∅)
-    fun n _ _ _ ↦ h'.qExpansion_coeff_primitiveTwist n).2,
-    fun h ↦ ⟨fun a ↦ by rw [AlgEquiv.one_apply], fun n ↦ ?_⟩⟩
-  rw [h, AlgEquiv.one_apply]
+    fun n _ _ _ ↦ ?_).2, fun h ↦ ⟨fun a ↦ by rw [AlgEquiv.one_apply], fun n ↦ ?_⟩⟩
+  · simpa only [AlgEquiv.one_apply] using h'.qExpansion_coeff_primitiveTwist n
+  · rw [h, AlgEquiv.one_apply]
 
 /-- **Self-twists are quadratic**: an inner twist `(ψ, id)` of `f` has `ψ² = 1`. -/
 theorem sq_eq_one_of_mk_one_mem_innerTwists {f : Newform N k} {ψ : PrimitiveDirichletCharacter}
