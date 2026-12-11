@@ -8,7 +8,6 @@ module
 public import TauCeti.Probability.GaltonWatson.Immigration
 public import Mathlib.Probability.Independence.InfinitePi
 import TauCeti.Probability.Independence.Basic
-import TauCeti.Probability.Independence.ConvolutionPower
 import TauCeti.Probability.Independence.DisjointBlocks
 import TauCeti.Probability.Independence.Prod
 import TauCeti.Probability.MarkovChain.Simulation
@@ -155,24 +154,6 @@ section Law
 variable {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {ν ρ : Measure ℕ}
   [IsProbabilityMeasure ν] [IsProbabilityMeasure ρ]
 
-/-- One generation of the recursion: from `x` individuals whose offspring counts are independent
-with law `ν`, together with an independent number of immigrants with law `ρ`, the next generation
-has law `ν.immigrationKernel ρ x`. -/
-private theorem hasLaw_sum_range_add_infinitePi_prod (ν ρ : Measure ℕ) [IsProbabilityMeasure ν]
-    [IsProbabilityMeasure ρ] (x : ℕ) :
-    HasLaw (fun u : (ℕ → ℕ) × ℕ => ∑ i ∈ range x, u.1 i + u.2) (ν.immigrationKernel ρ x)
-      ((Measure.infinitePi fun _ : ℕ => ν).prod ρ) := by
-  have hrow : HasLaw (fun v : ℕ → ℕ => ∑ i ∈ range x, v i) (ν.convolutionPower x)
-      (Measure.infinitePi fun _ : ℕ => ν) := by
-    simpa only [card_range, sum_fn, id_eq] using
-      (iIndepFun_infinitePi (P := fun _ : ℕ => ν) (X := fun _ => (id : ℕ → ℕ))
-        fun _ => measurable_id).hasLaw_finset_sum_convolutionPower
-        (fun i => (measurePreserving_eval_infinitePi (fun _ : ℕ => ν) i).hasLaw) (range x)
-  have hmeas : Measurable fun v : ℕ → ℕ => ∑ i ∈ range x, v i := by fun_prop
-  rw [Measure.immigrationKernel_apply]
-  exact IndepFun.hasLaw_add (hrow.comp measurePreserving_fst.hasLaw) measurePreserving_snd.hasLaw
-    (indepFun_prod hmeas measurable_id)
-
 /-- The path law of the recursion when the pairs formed by the offspring counts and the
 immigration count of each generation are independent, each with the law of an independent
 sequence with law `ν` paired with an independent count with law `ρ`. -/
@@ -206,7 +187,7 @@ private theorem hasLaw_gwRecursion_of_iIndepFun_prodMk {V : ℕ → Ω → (ℕ 
       (markovChainLaw (Measure.dirac a) (ν.immigrationKernel ρ)) μ := by
     simpa only [hchain] using hasLaw_randomizedChain (g := fun _ => a) measurable_const hf hV
       hindep hlaw (Measure.dirac a) (ν.immigrationKernel ρ) (by simp [β])
-      fun x => (hasLaw_sum_range_add_infinitePi_prod ν ρ x).map_eq
+      fun x => (Measure.hasLaw_immigrationKernel_apply ν ρ x).map_eq
   -- The noise sequence and its shift have the same law, so `Ψ` of either has the same law.
   have hseq : HasLaw (fun ω n => V n ω) (Measure.infinitePi fun _ : ℕ => β) μ :=
     hindep.hasLaw_infinitePi hlaw (measurable_pi_iff.2 hV).aemeasurable
