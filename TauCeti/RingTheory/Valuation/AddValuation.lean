@@ -37,6 +37,10 @@ ring.
 * `AddValuation.map_eq_zero_of_isUnit`, `AddValuation.map_le_map_of_dvd`: for an additive valuation
   which is nonnegative on the whole ring, units have valuation `0` and divisors have smaller
   valuation.
+* `AddValuation.map_one_sub_mul_eq`: `v (1 - a * c) = v (b - 1)` when `a ≡ b` and `c ≡ 1` up to
+  a valuation `M > v (b - 1)` and `0 ≤ v a`.
+* `AddValuation.map_inv_of_map_eq_zero`, `AddValuation.map_inv_sub_inv`,
+  `AddValuation.map_sub_one_le_map_zpow_sub_one`: over a field, elements of valuation `0`.
 * `AddValuation.eq_zero_of_eq_top_of_forall_ne_zero`: an additive valuation taking integer
   values on nonzero elements is infinite only at zero.
 * `AddValuation.toValuation_le_toValuation_iff`: the multiplicative form of an additive valuation
@@ -46,6 +50,14 @@ ring.
 -/
 
 public section
+
+/-- In a nontrivial linearly ordered additive monoid with top, `0 ≠ ⊤`, since `x = x + 0` and
+`x + ⊤ = ⊤`. -/
+theorem LinearOrderedAddCommMonoidWithTop.zero_ne_top {Γ : Type*}
+    [LinearOrderedAddCommMonoidWithTop Γ] [Nontrivial Γ] : (0 : Γ) ≠ ⊤ := by
+  intro h
+  obtain ⟨x, hx⟩ := exists_ne (⊤ : Γ)
+  exact hx (by rw [← add_zero x, h]; simp)
 
 namespace AddValuation
 
@@ -74,6 +86,15 @@ length `k` of their valuations. -/
 theorem map_prod_castLE {n k : ℕ} (hk : k ≤ n) (s : Fin n → R) :
     v (∏ j : Fin k, s (Fin.castLE hk j)) = TauCeti.prefixSum k fun i ↦ v (s i) := by
   rw [map_prod, TauCeti.prefixSum_eq_sum_castLE hk]
+
+/-- If `0 ≤ v a`, `a ≡ b` and `c ≡ 1` up to valuation `M`, and `v (b - 1) < M`, then
+`v (1 - a * c) = v (b - 1)`. -/
+theorem map_one_sub_mul_eq {a b c : R} {M : Γ₀} (ha : 0 ≤ v a) (hab : M ≤ v (a - b))
+    (hc : M ≤ v (c - 1)) (hb : v (b - 1) < M) : v (1 - a * c) = v (b - 1) := by
+  have h_rest : M ≤ v (a * (c - 1) + (a - b)) :=
+    v.map_le_add (by rw [v.map_mul]; exact le_add_of_nonneg_of_le ha hc) hab
+  rw [v.map_sub_swap, show a * c - 1 = (b - 1) + (a * (c - 1) + (a - b)) by ring,
+    v.map_add_eq_of_lt_left (hb.trans_le h_rest)]
 
 section Ring
 
@@ -127,6 +148,44 @@ theorem eq_zero_of_eq_top_of_forall_ne_zero
   exact WithTop.coe_ne_top (hn.symm.trans hx)
 
 end Ring
+
+section Field
+
+variable {K : Type*} [Field K]
+
+/-- Over a field, the inverse of an element of valuation `0` has valuation `0`. -/
+theorem map_inv_of_map_eq_zero (v : AddValuation K Γ₀) {a : K} (ha : v a = 0) : v a⁻¹ = 0 := by
+  rcases eq_or_ne a 0 with rfl | h0
+  · rwa [inv_zero]
+  have h := v.map_mul a a⁻¹
+  rwa [mul_inv_cancel₀ h0, v.map_one, ha, zero_add, eq_comm] at h
+
+/-- Over a field, for elements `a`, `b` of valuation `0`, `v (a⁻¹ - b⁻¹) = v (a - b)`. -/
+theorem map_inv_sub_inv (v : AddValuation K Γ₀) {a b : K} (ha : v a = 0) (hb : v b = 0) :
+    v (a⁻¹ - b⁻¹) = v (a - b) := by
+  rcases subsingleton_or_nontrivial Γ₀ with _ | _
+  · exact Subsingleton.elim _ _
+  rw [inv_sub_inv' (v.ne_top_iff.1 (ha ▸ LinearOrderedAddCommMonoidWithTop.zero_ne_top))
+    (v.ne_top_iff.1 (hb ▸ LinearOrderedAddCommMonoidWithTop.zero_ne_top)), v.map_mul, v.map_mul,
+    v.map_inv_of_map_eq_zero ha, v.map_inv_of_map_eq_zero hb, zero_add, add_zero, v.map_sub_swap]
+
+/-- Over a field, if `v q = 0`, then `v (q - 1) ≤ v (q ^ k - 1)` for every integer `k`. -/
+theorem map_sub_one_le_map_zpow_sub_one (v : AddValuation K Γ₀) {q : K} (hq : v q = 0)
+    (k : ℤ) : v (q - 1) ≤ v (q ^ k - 1) := by
+  have h_nat (n : ℕ) : v (q - 1) ≤ v (q ^ n - 1) := by
+    induction n with
+    | zero => simp
+    | succ n ih =>
+      rw [show q ^ (n + 1) - 1 = q * (q ^ n - 1) + (q - 1) by ring]
+      exact v.map_le_add (by rwa [v.map_mul, hq, zero_add]) le_rfl
+  obtain ⟨n, rfl | rfl⟩ := k.eq_nat_or_neg
+  · simpa using h_nat n
+  · have hqn : v (q ^ n) = 0 := by rw [v.map_pow, hq, nsmul_zero]
+    calc v (q - 1) ≤ v (q ^ n - 1) := h_nat n
+      _ = v ((q ^ n)⁻¹ - 1⁻¹) := (v.map_inv_sub_inv hqn v.map_one).symm
+      _ = v (q ^ (-(n : ℤ)) - 1) := by rw [zpow_neg, zpow_natCast, inv_one]
+
+end Field
 
 /-- The multiplicative form `AddValuation.toValuation v` of an additive valuation reverses the order
 of its values. -/
