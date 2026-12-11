@@ -32,6 +32,8 @@ same character `χ`.
 ## Main results
 
 * `TauCeti.CMType.isTameFor_iff`: the defining conditions of `IsTameFor`.
+* `TauCeti.CMType.HasWeightTamePart.isTameFor`: a tame part on the primes dividing `𝔪`,
+  nontrivial at each of them, makes the character tame for `𝔪`.
 * `TauCeti.CMType.IsTameFor.inv`, `TauCeti.CMType.IsTameFor.mul`: closure under inverses and under
   products with characters of trivial tame part.
 
@@ -107,6 +109,15 @@ theorem isTameFor_iff : Φ.IsTameFor 𝔪 ν d χ ↔
       Φ.HasWeightTamePart d ψ ν ∧ (∀ v, ψ v ≠ 1) ∧
         χ = tamePartCharacter 𝔪 (fun v hv ↦ (hQ v).1 hv) ψ :=
   Iff.rfl
+
+/-- A character with weight `d` and a tame part `ψ` on the set `Q` of primes dividing a proper
+ideal `𝔪`, nontrivial at each of them, is tame for `𝔪` with weight `d` and the character
+`tamePartCharacter 𝔪 _ ψ` of `(𝓞_E ⧸ 𝔪)ˣ`. -/
+theorem HasWeightTamePart.isTameFor {Q : Finset (HeightOneSpectrum (𝓞 E))}
+    {ψ : (v : Q) → (IsLocalRing.ResidueField (v.val.adicCompletionIntegers E))ˣ →* Circle}
+    (h : Φ.HasWeightTamePart d ψ ν) (hψ : ∀ v, ψ v ≠ 1) (hQ : ∀ v, v ∈ Q ↔ 𝔪 ≤ v.asIdeal)
+    (h𝔪 : 𝔪 ≠ ⊤) : Φ.IsTameFor 𝔪 ν d (tamePartCharacter 𝔪 (fun v hv ↦ (hQ v).1 hv) ψ) :=
+  isTameFor_iff.2 ⟨h𝔪, Q, hQ, ψ, h, hψ, rfl⟩
 
 namespace IsTameFor
 

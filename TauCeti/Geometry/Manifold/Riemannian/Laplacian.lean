@@ -1327,6 +1327,7 @@ theorem laplaceBeltrami_eq_laplacian_of_eq
     (hg : RiemannianBundle.g = (riemannianMetricVectorSpace F).toRiemannianMetric)
     {f : F → ℝ} {x : F} (hgrad : DifferentiableAt ℝ (∇ f) x) :
     laplaceBeltrami (modelWithCornersSelf ℝ F) f x = Δ f x := by
+  rw [TauCeti.toRiemannianMetric_riemannianMetricVectorSpace] at hg
   obtain ⟨_⟩ := inst
   subst hg
   exact laplaceBeltrami_eq_laplacian_of_differentiableAt_gradient hgrad

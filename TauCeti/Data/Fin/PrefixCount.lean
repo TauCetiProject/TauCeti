@@ -32,6 +32,7 @@ tuple doing as well is monotone.
 * `Finset.card_filter_val_lt_le_add`: from `j` to `m` the count grows by at most `m - j`.
 * `Finset.card_filter_val_lt_eq_add`: it grows by exactly `m - j` when `S` contains every index
   with value from `j` to `m`.
+* `Fin.card_filter_le_val_lt`: `min n b - a` indices of `Fin n` have value in `[a, b)`.
 * `Fin.monotone_of_card_filter_val_lt_le`: a boolean tuple with at least as many `true` entries as
   a monotone one, and at most as many below every bound, is monotone.
 * `Fin.notMem_map_castLEEmb`, `Fin.card_insert_map_castLEEmb`: membership and cardinality when
@@ -126,6 +127,16 @@ theorem card_filter_val_lt_eq_add {n : ℕ} (S : Finset (Fin n)) {j m : ℕ} (hj
 end Finset
 
 namespace Fin
+
+/-- The number of indices of `Fin n` with value in `[a, b)` is `min n b - a`. -/
+theorem card_filter_le_val_lt (n a b : ℕ) :
+    #{l : Fin n | a ≤ (l : ℕ) ∧ (l : ℕ) < b} = min n b - a := by
+  have h : ({l : Fin n | a ≤ (l : ℕ) ∧ (l : ℕ) < b} : Finset (Fin n)).map valEmbedding =
+      Ico a (min n b) := by
+    ext x
+    simp only [mem_map, mem_filter, mem_univ, true_and, valEmbedding_apply, mem_Ico, lt_min_iff]
+    exact ⟨fun ⟨l, hl, h⟩ ↦ h ▸ ⟨hl.1, l.isLt, hl.2⟩, fun h ↦ ⟨⟨x, h.2.1⟩, ⟨h.1, h.2.2⟩, rfl⟩⟩
+  rw [← card_map, h, Nat.card_Ico]
 
 /-- A tuple `y` of booleans is monotone if it has at least as many `true` entries as a monotone
 tuple `z` and, below every bound `j`, at most as many: among the tuples with a given number of

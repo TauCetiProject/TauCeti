@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.MeasureTheory.Function.L1Space.Integrable
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Integral.IntegrableOn
@@ -85,7 +86,10 @@ has finite lower integral, the real supremum is an integrable majorant
 (`MeasureTheory.integrable_toReal_iSup_eNorm`) dominating every member almost everywhere
 (`MeasureTheory.ae_norm_le_toReal_iSup_eNorm`).
 An integrable product with a multiplier bounded away from zero has an integrable
-unweighted factor (`MeasureTheory.Integrable.of_mul_lower_bound`).
+unweighted factor (`MeasureTheory.Integrable.of_mul_lower_bound`). A weight fixing a nonzero
+vector `v` under an integrated family of linear isometries, `∫ k x • A x v = v`, is integrable
+when the orbit `x ↦ A x v` is a.e. strongly measurable
+(`TauCeti.integrable_kernel_of_integral_smul_eq_self`).
 
 The reciprocal of a density over a finite base measure is integrable under the weighted measure,
 even when that measure is infinite (`AEMeasurable.integrable_inv_toReal_withDensity`).
@@ -607,5 +611,21 @@ theorem integrable_pow_of_ae_abs_le {μ : Measure ℝ} [IsFiniteMeasure μ] {R :
     (hae : ∀ᵐ x ∂μ, |x| ≤ R) (n : ℕ) : Integrable (fun x : ℝ => x ^ n) μ :=
   integrable_pow_of_ae_norm_le (g := fun x : ℝ => x) aestronglyMeasurable_id
     (hae.mono fun x hx => (Real.norm_eq_abs x).trans_le hx) n
+
+/-- A weight fixing a nonzero vector under the integrated field of linear isometries is
+integrable if the vector's orbit is almost everywhere strongly measurable. -/
+theorem integrable_kernel_of_integral_smul_eq_self {S 𝕜 V : Type*} [RCLike 𝕜]
+    [MeasurableSpace S] [NormedAddCommGroup V] [NormedSpace ℝ V] [InnerProductSpace 𝕜 V]
+    (A : S → V →ₗᵢ[𝕜] V) {ν : Measure S} {k : S → 𝕜} {v : V} (hv₀ : v ≠ 0)
+    (hA : AEStronglyMeasurable (fun x ↦ A x v) ν) (hv : ∫ x, k x • A x v ∂ν = v) :
+    Integrable k ν := by
+  have hiv := Integrable.of_integral_ne_zero (hv.trans_ne hv₀)
+  have hnorm : (‖v‖ : 𝕜) ^ 2 ≠ 0 := by exact_mod_cast pow_ne_zero 2 (norm_ne_zero_iff.mpr hv₀)
+  have hk := (hA.inner hiv.aestronglyMeasurable).const_mul (((‖v‖ : 𝕜) ^ 2)⁻¹)
+  have hme : AEStronglyMeasurable k ν := hk.congr (.of_forall fun x ↦ by
+    simp [inner_smul_right, inner_self_eq_norm_sq_to_K, mul_left_comm, hnorm])
+  refine (integrable_norm_iff hme).mp ((integrable_mul_const_iff
+    (isUnit_iff_ne_zero.mpr (norm_ne_zero_iff.mpr hv₀)) (fun x ↦ ‖k x‖)).mp ?_)
+  simpa only [norm_smul, LinearIsometry.norm_map] using hiv.norm
 
 end TauCeti

@@ -7,7 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Bicategory.CatEnriched
 public import Mathlib.CategoryTheory.Bicategory.Functor.StrictPseudofunctor
-public import TauCeti.CategoryTheory.DoubleCategory.Globular.Basic
+public import TauCeti.CategoryTheory.DoubleCategory.Globular.Pasting
 
 /-!
 # The globular strict bicategories of a double category
@@ -145,6 +145,16 @@ theorem hComp_cell {f f' : a ⟶ b} {g g' : b ⟶ c} (α : f ⟶ f') (β : g ⟶
   rfl
 
 end HorizontalBicategory
+
+open scoped Bicategory in
+/-- Pasting invertible globular cells is right whiskering followed by left whiskering
+in the horizontal bicategory. -/
+theorem hCompIso_hom_eq_whisker {a b c : D.HorizontalBicategory}
+    {p p' : a ⟶ b} {q q' : b ⟶ c} (e : p ≅ p') (e' : q ≅ q') :
+    (D.hCompIso e e').hom = e.hom ▷ q ≫ p' ◁ e'.hom := by
+  apply HorizontalGlobular.hom_ext
+  exact (D.hCompIso_hom_cell e e').trans
+    (HorizontalBicategory.hComp_cell e.hom e'.hom).symm
 
 /-- The vertical globular bicategory, obtained by applying the horizontal construction to the
 transpose. Its 2-cells are read from left to right and composed by horizontal pasting in `D`. -/

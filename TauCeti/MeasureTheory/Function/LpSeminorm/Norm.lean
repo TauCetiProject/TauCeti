@@ -16,7 +16,9 @@ Passing from an almost everywhere strongly measurable function `f` to its pointw
 states this for normed additive commutative groups only. Similarly, the `Lᵖ` seminorm of a finite
 sum of almost everywhere nonnegative real functions is that of the sum of their `ℝ≥0∞`-valued
 versions (`MeasureTheory.eLpNorm_sum_ofReal`), a finite-sum form of Mathlib's
-`MeasureTheory.eLpNorm_ofReal`.
+`MeasureTheory.eLpNorm_ofReal`. Multiplying the summands by vectors of extended norm one
+almost everywhere does not change the `Lᵖ` seminorm of the sum of pointwise extended norms
+(`MeasureTheory.eLpNorm_sum_eNorm_smul_of_eNorm_eq_one`).
 -/
 
 public section
@@ -49,5 +51,16 @@ theorem eLpNorm_sum_ofReal {ι : Type*} {s : Finset ι} {f : ι → α → ℝ}
   have hf' : ∀ᵐ x ∂μ, ∀ i ∈ s, 0 ≤ f i x := (Filter.eventually_all_finset s).2 hf
   rw [← eLpNorm_ofReal _ (hf'.mono fun x hx ↦ Finset.sum_nonneg hx)]
   exact eLpNorm_congr_ae (hf'.mono fun x hx ↦ (ENNReal.ofReal_sum_of_nonneg hx).symm)
+
+/-- Multiplying the summands by vectors of extended norm one almost everywhere does not change
+the `Lᵖ` seminorm of the sum of pointwise extended norms. For instance, real functions `a i`
+times unit vectors `e_(U i)` of `ℓ¹` have the mixed norms of the `a i`. -/
+theorem eLpNorm_sum_eNorm_smul_of_eNorm_eq_one {ι 𝕜 F : Type*} [ENorm 𝕜] [ENorm F] [SMul 𝕜 F]
+    [ENormSMulClass 𝕜 F] {s : Finset ι} (a : ι → α → 𝕜) {g : ι → α → F}
+    (hg : ∀ i ∈ s, ∀ᵐ x ∂μ, ‖g i x‖ₑ = 1) :
+    eLpNorm (fun x ↦ ∑ i ∈ s, ‖a i x • g i x‖ₑ) p μ = eLpNorm (fun x ↦ ∑ i ∈ s, ‖a i x‖ₑ) p μ := by
+  refine eLpNorm_congr_ae ?_
+  filter_upwards [(Filter.eventually_all_finset s).2 hg] with x hx
+  exact Finset.sum_congr rfl fun i hi ↦ by rw [eNorm_smul, hx i hi, mul_one]
 
 end MeasureTheory

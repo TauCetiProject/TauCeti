@@ -262,6 +262,12 @@ theorem selfDualAddChar_apply (z : FiniteAdeleRing (𝓞 E) E) :
     W.selfDualAddChar z = finiteAdeleAddChar E (W.scaleIdele * z) :=
   (rfl)
 
+/-- The self-dual character `ψ₀` is locally constant. -/
+theorem isLocallyConstant_selfDualAddChar : IsLocallyConstant W.selfDualAddChar := by
+  change IsLocallyConstant fun z ↦ W.selfDualAddChar z -- eta-expand for `simp`
+  simp only [selfDualAddChar_apply]
+  exact isLocallyConstant_finiteAdeleAddChar.comp_continuous (continuous_const.mul continuous_id)
+
 /-- `t = j α (conj α)` is purely imaginary: `conj t = −t`. -/
 theorem star_coe_scaleIdele :
     star (W.scaleIdele : FiniteAdeleRing (𝓞 E) E) = -W.scaleIdele := by
@@ -440,6 +446,12 @@ def semichar (z : n → FiniteAdeleRing (𝓞 E) E) : Circle :=
 theorem semichar_apply (z : n → FiniteAdeleRing (𝓞 E) E) :
     W.semichar z = W.selfDualAddChar (algebraMap E _ (W.traceOne / 2) * ∑ i, star (z i) * z i) :=
   (rfl)
+
+/-- The semicharacter `semi(z) = ψ₀(½ c₀ z* z)` is locally constant. -/
+theorem isLocallyConstant_semichar : IsLocallyConstant (W.semichar (n := n)) := by
+  change IsLocallyConstant fun z ↦ W.semichar z -- eta-expand for `simp`
+  simp only [semichar_apply]
+  exact W.isLocallyConstant_selfDualAddChar.comp_continuous (by fun_prop)
 
 /-- **The semicharacter as a value of `ψ_f`**: `semi(z) = ψ_f(−¼ (α z)* (α z))` for every
 `z ∈ 𝔸_f^n`. Indeed `½ j c₀ = (j − 1)/4`, and `ψ_f` is trivial on the skew-adjoint finite adele

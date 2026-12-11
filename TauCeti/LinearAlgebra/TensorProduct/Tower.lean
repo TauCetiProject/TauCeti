@@ -87,6 +87,10 @@ an `A`-linear map `A ⊗[R] M → M`. Mathlib's `LinearMap.liftBaseChange` and
   `grh/src/Lib/PadicComparison/Primitive/PeriodCoefficients.lean` of `grh-lean`
   (<https://github.com/lsernau/grh-lean/tree/72fead102f663d5c7a407964a13dc0cf9d977207>; Apache 2.0,
   Copyright 2026 Anthropic, PBC).
+* `AddMonoidHom.ext_on_of_span_one_tmul_eq_top` generalizes the spanning argument in
+  `Mei/Algebra/Lie/Logarithmic/Detection.lean` at commit `b8e87a259d4a511370e5f8365cc9bc604614d979`
+  ([Mei](https://github.com/yuma-mizuno-lean/Mei), Apache 2.0, Copyright 2026 Mei contributors,
+  original author Codex).
 -/
 
 public section
@@ -502,6 +506,19 @@ theorem AddMonoidHom.eq_liftBaseChangeSemilinear_iff {f : X →+ V} {σ : S →+
     {g : (S ⊗[ℤ] X) →ₛₗ[σ] V} :
     g = f.liftBaseChangeSemilinear σ ↔ ∀ x : X, g (1 ⊗ₜ[ℤ] x) = f x :=
   LinearMap.eq_liftBaseChangeSemilinear_iff
+
+/-- Additive homomorphisms into an `S`-module are determined by their values on a set whose
+images under `x ↦ 1 ⊗ₜ x` span `S ⊗[ℤ] X` over `S`. -/
+theorem AddMonoidHom.ext_on_of_span_one_tmul_eq_top [Module S V] {f g : X →+ V} {s : Set X}
+    (hspan : Submodule.span S ((fun x : X ↦ (1 : S) ⊗ₜ[ℤ] x) '' s) = ⊤)
+    (h : Set.EqOn f g s) : f = g := by
+  have hlift : f.liftBaseChangeSemilinear (RingHom.id S) =
+      g.liftBaseChangeSemilinear (RingHom.id S) := by
+    refine LinearMap.ext_on hspan ?_
+    rintro _ ⟨x, hx, rfl⟩
+    simpa using h hx
+  ext x
+  simpa using DFunLike.congr_fun hlift ((1 : S) ⊗ₜ[ℤ] x)
 
 /-- Evaluating `F : V →ₗ[T] T` on `f.liftBaseChangeSemilinear σ z` agrees with `σ (φ z)` whenever
 they agree on every `1 ⊗ₜ[ℤ] x`. -/

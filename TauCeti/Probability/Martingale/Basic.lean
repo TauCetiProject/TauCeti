@@ -30,7 +30,8 @@ integral:
   martingale property when the products are integrable, in particular for bounded scalars
   (`MeasureTheory.Martingale.smul_of_stronglyMeasurable`, `MeasureTheory.Martingale.bdd_smul`);
 * restricting a martingale to an event measurable at every time preserves the martingale
-  property (`MeasureTheory.Martingale.indicator`);
+  property (`MeasureTheory.Martingale.indicator`), and so does restricting the measure to such an
+  event when the measure is σ-finite on every level (`MeasureTheory.Martingale.restrict`);
 * a martingale `X` with values in a Banach space, frozen at a fixed date `w`, `t ↦ X (min w t)`,
   is a martingale (`MeasureTheory.Martingale.const_min`);
 * if a real martingale `Y` vanishes up to a date `r`, then multiplying it by a random variable
@@ -40,15 +41,28 @@ integral:
 Together they show that a position chosen at `r`, times the change of a martingale over
 `(r, r']`, is a martingale whenever this product is integrable at every time.
 
+A martingale can be moved to another measure space: a process on the target of a measurable map
+`π` that is adapted to a filtration whose pullback along `π` lies in the original one, and
+whose composition with `π` is a martingale, is a martingale for the image measure
+(`MeasureTheory.Martingale.map`). Scaling the measure by a finite constant preserves
+σ-finiteness relative to a filtration (an instance) and martingales on σ-finite filtrations
+(`MeasureTheory.Martingale.smul_measure`). Combining these, a martingale for
+a finite measure whose levels up to time `n` take finitely many values factors, up to time `n`,
+through a measurable map onto some `Fin N`, for the image measure
+(`MeasureTheory.Martingale.exists_fin_factor_of_finite_range`), and for a nonzero finite measure
+also for a probability measure on `Fin N` that scales all `Lᵖ` norms by a common factor
+(`MeasureTheory.Martingale.exists_fin_probability_factor_of_finite_range`).
+
 The following results need only a preordered time index. Sampling along a monotone time map
 preserves martingales, supermartingales, and submartingales with respect to the sampled
 filtration (`MeasureTheory.Martingale.comp`, `MeasureTheory.Supermartingale.comp`, and
 `MeasureTheory.Submartingale.comp`). The norm of a Banach-valued
-martingale is a submartingale (`MeasureTheory.Martingale.norm`), and raising an almost everywhere
-nonnegative real submartingale — in particular the norm of a Banach-valued martingale — to an
-integrable power `p ≥ 1` gives a submartingale (`MeasureTheory.Submartingale.rpow` and
-`MeasureTheory.Martingale.norm_rpow`). A square-integrable real
-martingale has conditional square equal to its current square plus the conditional square
+martingale is a submartingale (`MeasureTheory.Martingale.norm`), a continuous linear map between
+Banach spaces sends martingales to martingales (`ContinuousLinearMap.martingale_comp`), and raising
+an almost everywhere nonnegative real submartingale — in particular the norm of a Banach-valued
+martingale — to an integrable power `p ≥ 1` gives a submartingale
+(`MeasureTheory.Submartingale.rpow` and `MeasureTheory.Martingale.norm_rpow`). A square-integrable
+real martingale has conditional square equal to its current square plus the conditional square
 of its future increment (`MeasureTheory.Martingale.condExp_sq`), and the integral of its squared
 increment on an earlier event equals the integral of the difference of its squares
 (`MeasureTheory.Martingale.setIntegral_sub_sq`). For a real submartingale,
@@ -82,7 +96,7 @@ public section
 noncomputable section
 
 open Filter
-open scoped ENNReal
+open scoped ENNReal NNReal
 
 namespace MeasureTheory
 
@@ -163,6 +177,128 @@ theorem StronglyAdapted.martingale_iff_setIntegral_eq {Ω ι E : Type*}
     (fun _ _ _ ↦ (hint s).integrableOn) (fun A hA _ ↦ h s t hst A hA)
     (hX s).aestronglyMeasurable).symm
 
+section Transfer
+
+variable {Ω Ω' ι E : Type*} {m : MeasurableSpace Ω} {m' : MeasurableSpace Ω'} {μ : Measure Ω}
+  [Preorder ι] [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+  {ℱ : Filtration ι m} {X : ι → Ω → E}
+
+/-- **Pushing a martingale forward.** Let `π : Ω → Ω'` be measurable and `𝒢` a filtration on `Ω'`
+whose pullback along `π` is contained in `ℱ`. A process `Y` adapted to `𝒢` with `Y i ∘ π = X i`
+almost everywhere, for a martingale `X`, is a martingale for the image measure. -/
+theorem Martingale.map [SigmaFiniteFiltration μ ℱ] {𝒢 : Filtration ι m'} {π : Ω → Ω'}
+    [SigmaFiniteFiltration (μ.map π) 𝒢] {Y : ι → Ω' → E} (hX : Martingale X ℱ μ)
+    (hπ : Measurable π) (h𝒢 : ∀ i, (𝒢 i).comap π ≤ ℱ i) (hY : StronglyAdapted 𝒢 Y)
+    (hYX : ∀ i, Y i ∘ π =ᵐ[μ] X i) : Martingale Y 𝒢 (μ.map π) := by
+  have hYm (i : ι) : AEStronglyMeasurable (Y i) (μ.map π) :=
+    ((hY i).mono (𝒢.le i)).aestronglyMeasurable
+  refine (hY.martingale_iff_setIntegral_eq fun i ↦ ?_).2 fun i j hij A hA ↦ ?_
+  · exact (integrable_map_measure (hYm i) hπ.aemeasurable).2
+      ((hX.integrable i).congr (hYX i).symm)
+  -- Both set integrals are integrals of `X` over the `ℱ i`-measurable set `π ⁻¹' A`.
+  rw [setIntegral_map (𝒢.le i A hA) (hYm i) hπ.aemeasurable,
+    setIntegral_map (𝒢.le i A hA) (hYm j) hπ.aemeasurable]
+  calc ∫ ω in π ⁻¹' A, Y i (π ω) ∂μ = ∫ ω in π ⁻¹' A, X i ω ∂μ :=
+        integral_congr_ae (ae_restrict_of_ae (hYX i))
+    _ = ∫ ω in π ⁻¹' A, X j ω ∂μ := hX.setIntegral_eq hij (h𝒢 i _ ⟨A, hA, rfl⟩)
+    _ = ∫ ω in π ⁻¹' A, Y j (π ω) ∂μ := (integral_congr_ae (ae_restrict_of_ae (hYX j))).symm
+
+/-- A martingale on a σ-finite filtration stays a martingale when the measure is scaled by a
+constant. -/
+theorem Martingale.smul_measure [SigmaFiniteFiltration μ ℱ] (hX : Martingale X ℱ μ)
+    (c : NNReal) : Martingale X ℱ (c • μ) := by
+  refine (hX.stronglyAdapted.martingale_iff_setIntegral_eq (μ := c • μ) fun i ↦
+    (hX.integrable i).smul_measure ENNReal.coe_ne_top).2 fun i j hij A hA ↦ ?_
+  rw [Measure.restrict_smul, integral_smul_nnreal_measure, integral_smul_nnreal_measure,
+    hX.setIntegral_eq hij hA]
+
+end Transfer
+
+section FiniteRange
+
+variable {Ω E : Type*} {m : MeasurableSpace Ω} {μ : Measure Ω} [NormedAddCommGroup E]
+  [NormedSpace ℝ E] [CompleteSpace E] {G : Filtration ℕ m} {g : ℕ → Ω → E}
+
+/-- A martingale for a finite measure whose levels up to time `n` take finitely many values is,
+up to time `n`, a martingale on some `Fin N`, for the image measure under a measurable map `π`,
+composed with `π`. -/
+theorem Martingale.exists_fin_factor_of_finite_range [IsFiniteMeasure μ] (hg : Martingale g G μ)
+    {n : ℕ} (hfin : ∀ j ≤ n, (Set.range (g j)).Finite) :
+    ∃ (N : ℕ) (π : Ω → Fin N) (F : Filtration ℕ (inferInstance : MeasurableSpace (Fin N)))
+      (f : ℕ → Fin N → E), Measurable π ∧ Martingale f F (μ.map π) ∧ ∀ j ≤ n, f j ∘ π = g j := by
+  classical
+  -- The point of `Fin N` records the values of the levels up to time `n`.
+  let v : Ω → (Fin (n + 1) → E) := fun ω k ↦ g k ω
+  have hv : (Set.range v).Finite :=
+    (Set.Finite.pi fun k : Fin (n + 1) ↦ hfin k (Nat.lt_succ_iff.1 k.isLt)).subset <| by
+      rintro _ ⟨ω, rfl⟩
+      exact Set.mem_univ_pi.2 fun k ↦ ⟨ω, rfl⟩
+  have := hv.to_subtype
+  have e := Finite.equivFin (Set.range v)
+  let π : Ω → Fin (Nat.card (Set.range v)) := fun ω ↦ e ⟨v ω, ω, rfl⟩
+  let f : ℕ → Fin (Nat.card (Set.range v)) → E := fun j i ↦
+    (e.symm i).val ⟨min j n, Nat.lt_succ_of_le (min_le_right j n)⟩
+  have hfπ (j : ℕ) : f j ∘ π = g (min j n) := by
+    funext ω
+    simp only [Function.comp_apply, f, π, Equiv.symm_apply_apply]
+    -- The coordinate `min j n` of `v ω` is `g (min j n) ω` by definition of `v`.
+    rfl
+  have hgm (k : ℕ) (x : E) : MeasurableSet[G k] {ω | g k ω = x} :=
+    (hg.stronglyAdapted k).measurableSet_eq_fun stronglyMeasurable_const
+  have hπ : Measurable π := measurable_to_countable' fun i ↦ by
+    have : π ⁻¹' {i} = ⋂ k : Fin (n + 1), {ω | g k ω = (e.symm i).val k} := by
+      ext ω
+      simp only [Set.mem_preimage, Set.mem_singleton_iff, Set.mem_iInter, Set.mem_ofPred_eq, π]
+      rw [← Equiv.eq_symm_apply, Subtype.ext_iff, funext_iff]
+    rw [this]
+    exact MeasurableSet.iInter fun k ↦ G.le k _ (hgm k _)
+  -- Freeze the martingale at time `n` and push its filtration forward along `π`.
+  have hmin : Monotone fun j : ℕ ↦ min j n := fun _ _ h ↦ min_le_min_right n h
+  let F : Filtration ℕ (inferInstance : MeasurableSpace (Fin (Nat.card (Set.range v)))) :=
+    ⟨fun j ↦ (G (min j n)).map π, fun _ _ h ↦ MeasurableSpace.map_mono (G.mono (hmin h)),
+      fun _ ↦ le_top⟩
+  -- Each level is a simple function for the pushed-forward σ-algebra: its fibres pull back to
+  -- fibres of `g (min j n)`. The coercion of `SimpleFunc.mk (f j) _ _` is `f j` by definition
+  -- (`SimpleFunc.coe_mk`).
+  have hfF : StronglyAdapted F f := fun j ↦
+    (@SimpleFunc.mk _ (F j) _ (f j) (fun x ↦ MeasurableSpace.map_def.2 <| by
+      rw [← Set.preimage_comp, hfπ]
+      exact hgm _ x) (Set.toFinite _)).stronglyMeasurable
+  refine ⟨_, π, F, f, hπ, ?_, fun j hj ↦ by rw [hfπ, min_eq_left hj]⟩
+  exact (hg.comp hmin).map hπ (fun j ↦ by
+      simpa only [Filtration.comp_apply] using
+        MeasurableSpace.comap_map_le (m := G (min j n)) (f := π)) hfF fun j ↦ .of_eq (hfπ j)
+
+/-- A martingale for a finite nonzero measure whose levels up to time `n` take finitely many
+values is, up to time `n`, a martingale on a finite probability space composed with a measurable
+map `π`. The `Lᵖ` norms of functions on the finite space are those of their compositions with `π`
+times a common constant factor. -/
+theorem Martingale.exists_fin_probability_factor_of_finite_range [IsFiniteMeasure μ] (hμ : μ ≠ 0)
+    (hg : Martingale g G μ) {n : ℕ} (hfin : ∀ j ≤ n, (Set.range (g j)).Finite) (p : ℝ≥0∞) :
+    ∃ (N : ℕ) (π : Ω → Fin N) (ν : Measure (Fin N))
+      (F : Filtration ℕ (inferInstance : MeasurableSpace (Fin N))) (f : ℕ → Fin N → E),
+      IsProbabilityMeasure ν ∧ Martingale f F ν ∧ (∀ j ≤ n, f j ∘ π = g j) ∧
+      ∃ k : ℝ≥0∞, k ≠ 0 ∧ k ≠ ∞ ∧ (∀ φ : Fin N → E, eLpNorm φ p ν = k * eLpNorm (φ ∘ π) p μ) ∧
+        ∀ φ : Fin N → ℝ≥0∞, eLpNorm φ p ν = k * eLpNorm (φ ∘ π) p μ := by
+  obtain ⟨N, π, F, f, hπ, hM, hfg⟩ := hg.exists_fin_factor_of_finite_range hfin
+  -- Normalize the image measure.
+  have hμ0 : μ Set.univ ≠ 0 := by simpa using hμ
+  have hc0 : (μ Set.univ).toNNReal ≠ 0 := ENNReal.toNNReal_ne_zero.2 ⟨hμ0, measure_ne_top μ _⟩
+  set c : ℝ≥0 := (μ Set.univ).toNNReal⁻¹
+  have hc : c ≠ 0 := inv_ne_zero hc0
+  have hprob : IsProbabilityMeasure (c • μ.map π) := ⟨by
+    simp [c, Measure.map_apply hπ MeasurableSet.univ, ENNReal.smul_def, ENNReal.coe_inv hc0,
+      ENNReal.inv_mul_cancel hμ0 (measure_ne_top μ _)]⟩
+  refine ⟨N, π, c • μ.map π, F, f, hprob, hM.smul_measure c, hfg, (c : ℝ≥0∞) ^ p.toReal⁻¹, ?_,
+    ?_, fun φ ↦ ?_, fun φ ↦ ?_⟩
+  · exact (ENNReal.rpow_pos (ENNReal.coe_pos.2 (pos_iff_ne_zero.2 hc)) ENNReal.coe_ne_top).ne'
+  · exact ENNReal.rpow_ne_top_of_nonneg (inv_nonneg.2 ENNReal.toReal_nonneg) ENNReal.coe_ne_top
+  all_goals
+    rw [eLpNorm_smul_measure_of_ne_zero' hc, eLpNorm_map_measure .of_discrete hπ.aemeasurable,
+      ENNReal.smul_def, smul_eq_mul, ENNReal.coe_rpow_of_ne_zero hc]
+
+end FiniteRange
+
 section Div
 
 variable {Ω ι : Type*} {mΩ : MeasurableSpace Ω} {P Q : Measure Ω} [Preorder ι]
@@ -208,6 +344,17 @@ theorem Martingale.indicator {Ω ι E : Type*} {m : MeasurableSpace Ω} {μ : Me
   refine ⟨fun t ↦ (hX.stronglyMeasurable t).indicator (hs t), fun i j hij ↦ ?_⟩
   exact (condExp_indicator (hX.integrable j) (hs i)).trans (hX.condExp_ae_eq hij).indicator
 
+/-- Restricting the measure to an event measurable at every time preserves the martingale
+property, when the measure is σ-finite on every level of the filtration. In particular, for an
+index with a bottom element it suffices that the event be measurable at the bottom time. -/
+theorem Martingale.restrict {Ω ι E : Type*} {m : MeasurableSpace Ω} {μ : Measure Ω}
+    [Preorder ι] [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+    {ℱ : Filtration ι m} [SigmaFiniteFiltration μ ℱ] {X : ι → Ω → E} (hX : Martingale X ℱ μ)
+    {s : Set Ω} (hs : ∀ t, MeasurableSet[ℱ t] s) :
+    Martingale X ℱ (μ.restrict s) :=
+  ⟨hX.stronglyAdapted, fun i j hij ↦ (condExp_restrict_ae_eq_restrict (ℱ.le i) (hs i)
+    (hX.integrable j)).trans (ae_restrict_of_ae (hX.condExp_ae_eq hij))⟩
+
 section NormAndMultipliers
 
 variable {Ω ι E : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω} [Preorder ι]
@@ -241,6 +388,14 @@ theorem Martingale.norm (hX : Martingale X ℱ μ) :
     fun t => (hX.integrable t).norm⟩
   filter_upwards [hX.condExp_ae_eq hst, norm_condExp_le (m := ℱ s) (X t)] with ω he hle
   simpa only [he] using hle
+
+/-- A continuous linear map between Banach spaces sends martingales to martingales. -/
+theorem _root_.ContinuousLinearMap.martingale_comp {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] [CompleteSpace F] (T : E →L[ℝ] F) (hX : Martingale X ℱ μ) :
+    Martingale (fun t ω ↦ T (X t ω)) ℱ μ :=
+  ⟨fun t ↦ T.continuous.comp_stronglyMeasurable (hX.stronglyAdapted t), fun s t hst ↦
+    (T.comp_condExp_comm (hX.integrable t)).symm.trans
+      ((hX.condExp_ae_eq hst).mono fun ω hω ↦ by simp only [Function.comp_apply, hω])⟩
 
 /-- A martingale value inherits Lᵖ integrability from a later value for `p ≥ 1`. -/
 theorem Martingale.memLp_of_le (hX : Martingale X ℱ μ) {i j : ι} (hij : i ≤ j)
@@ -376,6 +531,20 @@ theorem Submartingale.integral_mul_le [SigmaFiniteFiltration μ ℱ]
       exact mul_le_mul_of_nonneg_left hle hp
     _ = ∫ ω, μ[a * Y j | ℱ i] ω ∂μ := integral_congr_ae he.symm
     _ = _ := integral_condExp (ℱ.le i)
+
+/-- **Positive parts of a submartingale in set integrals.** On a σ-finite filtration, the
+nonnegative integral of the positive part of a real submartingale over a set measurable at time
+`i` does not decrease from time `i` to a later time `j`. -/
+theorem Submartingale.setLIntegral_ofReal_le [SigmaFiniteFiltration μ ℱ]
+    (hY : Submartingale Y ℱ μ) {i j : ι} (hij : i ≤ j) {s : Set Ω} (hs : MeasurableSet[ℱ i] s) :
+    ∫⁻ ω in s, ENNReal.ofReal (Y i ω) ∂μ ≤ ∫⁻ ω in s, ENNReal.ofReal (Y j ω) ∂μ := by
+  have hpos := hY.pos
+  have h (k : ι) : ∫⁻ ω in s, ENNReal.ofReal (Y k ω) ∂μ = ENNReal.ofReal (∫ ω in s, Y⁺ k ω ∂μ) := by
+    rw [ofReal_integral_eq_lintegral_ofReal (hpos.integrable k).integrableOn
+      (Eventually.of_forall fun ω ↦ posPart_nonneg (Y k ω))]
+    exact lintegral_congr fun ω ↦ by simp [posPart_def]
+  rw [h, h]
+  exact ENNReal.ofReal_le_ofReal (hpos.setIntegral_le hij hs)
 
 omit [CompleteSpace E] in
 /-- The integral of a predictable height times a later martingale increment is zero.

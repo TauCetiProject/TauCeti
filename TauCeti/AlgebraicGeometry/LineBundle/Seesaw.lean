@@ -17,6 +17,7 @@ import TauCeti.AlgebraicGeometry.Cohomology.FiberVanishing
 import TauCeti.AlgebraicGeometry.Cohomology.Grauert
 import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveSpace.Finite
 import TauCeti.AlgebraicGeometry.Cohomology.Proper.Basic
+import TauCeti.AlgebraicGeometry.Fibers.Composition
 import TauCeti.AlgebraicGeometry.LineBundle.Affine.Basic
 import TauCeti.AlgebraicGeometry.LineBundle.FieldExtension
 import TauCeti.AlgebraicGeometry.LineBundle.LocalRing
@@ -84,8 +85,8 @@ theorem nonvanishingLocus_eq_top_of_section_of_fiberwise_trivial (L : Invertible
   let i := f.fiberι t
   let p := f.fiberToSpecResidueField t
   let : F.Over (Spec (S.residueField t)) := f.fiberOverSpecResidueField t
-  have : UniversallyClosed (F ↘ Spec (S.residueField t)) :=
-    universallyClosed_snd f (S.fromSpecResidueField t)
+  -- The structure map `F ↘ Spec κ(t)` is `p`, but instance search does not unfold it.
+  have : UniversallyClosed (F ↘ Spec (S.residueField t)) := inferInstanceAs (UniversallyClosed p)
   have : IsIntegral F := GeometricallyIntegral.isIntegral_of_subsingleton p
   let M := (InvertibleSheaf.pullback i).obj L
   have hM : LineBundleClass.mk M = 1 := by

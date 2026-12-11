@@ -95,7 +95,7 @@ theorem rootDiscr_hostField_le_b :
     rootDiscr (P.hostField (22 * D.e)) ≤ (D.b : ℝ) := by
   have hd : (P.d : ℝ) ≤ log (D.b : ℝ) :=
     ((le_max_left _ _).trans ((le_max_right _ _).trans (P.max_le_constantBound vacuumBound))).trans
-      (P.constantBound_le_log vacuumBound D.constant_le)
+      D.constantBound_le_log_b
   have hlogx : log (D.b : ℝ) ≤ x := by
     calc
       _ = log (D.b : ℝ) ^ 1 := (pow_one _).symm

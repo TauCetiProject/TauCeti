@@ -51,6 +51,8 @@ kernel `φ(x) conj (φ(y))`: the projection process of rank one.
 * `TauCeti.IsDeterminantal.intensity_eq_withDensity`: the intensity measure is `K x x μ(dx)`.
 * `TauCeti.IsDeterminantal.lintegral_factorialCountMoment_le_prod`: domination of the factorial
   count moments by those of the Poisson process with the same intensity.
+* `TauCeti.IsDeterminantal.lintegral_descFactorial_count_le_pow`: domination of the factorial
+  moments of a single count by those of a Poisson count with the same mean.
 * `TauCeti.IsDeterminantal.lintegral_count_mul_count_le`: second-order repulsion,
   `𝔼 N(B) N(B') ≤ 𝔼 N(B) 𝔼 N(B')` for disjoint bounded windows.
 * `TauCeti.isDeterminantal_dirac_mul_conj`: the one-point process with density `‖φ‖²` is
@@ -185,6 +187,18 @@ theorem lintegral_factorialCountMoment_le_prod [SigmaFinite μ] (h : IsDetermina
         ENNReal.ofReal_le_ofReal (by simpa using hx.re_det_le_prod_re_diag)
     _ = ∏ i, ENNReal.ofReal (RCLike.re (K (x i) (x i))) :=
         ENNReal.ofReal_prod_of_nonneg fun i _ ↦ by simpa using hx.re_apply_self_nonneg i
+
+/-- **Domination of the factorial moments of one count** by those of a Poisson count: for an
+almost everywhere positive semidefinite kernel, `𝔼 N(W)^{(n)} ≤ (∫_W K x x dμ)ⁿ`. -/
+theorem lintegral_descFactorial_count_le_pow [SigmaFinite μ] (h : IsDeterminantal P N K μ)
+    (hK : IsAEPSDKernel K μ) {W : Set S} (hW : MeasurableSet W)
+    (hWc : IsCompact (closure W)) (n : ℕ) :
+    ∫⁻ ω, (((N ω).count W).toNat.descFactorial n : ℝ≥0∞) ∂P ≤
+      (∫⁻ x in W, ENNReal.ofReal (RCLike.re (K x x)) ∂μ) ^ n := by
+  have := h.lintegral_factorialCountMoment_le_prod hK (fun _ : Fin 1 ↦ W) (fun _ : Fin n ↦ 0)
+    (fun _ ↦ hW) (fun _ ↦ hWc) Subsingleton.pairwise
+  simpa only [PointMeasure.factorialCountMoment_const, Fintype.card_fin, Fin.prod_const]
+    using this
 
 /-- **Second-order repulsion**: for an almost everywhere positive semidefinite kernel and two
 disjoint bounded windows `B` and `B'`, `𝔼 N(B) N(B') ≤ 𝔼 N(B) 𝔼 N(B')` in `ℝ≥0∞`. When both

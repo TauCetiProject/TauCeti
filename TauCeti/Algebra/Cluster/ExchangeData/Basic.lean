@@ -105,27 +105,35 @@ noncomputable def dividedColumnVector [Finite I] (d : ExchangeData 𝕂 row) (k 
     I →₀ ℤ :=
   Finsupp.equivFunOnFinite.symm (d.dividedColumn k)
 
+/-- The lattice vector of a divided column corresponds to that column under the equivalence
+between finitely supported and ordinary functions on the finite index type. -/
+theorem dividedColumnVector_def [Finite I] (d : ExchangeData 𝕂 row) (k : K) :
+    d.dividedColumnVector k = Finsupp.equivFunOnFinite.symm (d.dividedColumn k) :=
+  (rfl)
+
 @[simp]
 theorem dividedColumnVector_apply [Finite I] (d : ExchangeData 𝕂 row) (k : K) (i : I) :
     d.dividedColumnVector k i = d.dividedColumn k i := (rfl)
+
+/-- The exchange column vector is the divided column vector scaled by the polynomial degree. -/
+theorem column_eq_degree_smul_dividedColumnVector [Finite I] (d : ExchangeData 𝕂 row) (k : K) :
+    Finsupp.equivFunOnFinite.symm (d.exchange.matrix.col k) =
+      ((d.polynomial k).degree : ℤ) • d.dividedColumnVector k := by
+  ext i
+  simp [d.mul_dividedColumn]
 
 /-- Two independent exchange columns remain independent after division by their degrees. -/
 theorem linearIndependent_pair_dividedColumnVector [Finite I] (d : ExchangeData 𝕂 row)
     {i j : K} (h : LinearIndependent ℤ ![d.exchange.matrix.col i, d.exchange.matrix.col j]) :
     LinearIndependent ℤ ![d.dividedColumnVector i, d.dividedColumnVector j] := by
-  have hdiv : LinearIndependent ℤ ![((d.polynomial i).degree : ℤ) • d.dividedColumn i,
-      ((d.polynomial j).degree : ℤ) • d.dividedColumn j] := by
-    have hcol (k : K) :
-        ((d.polynomial k).degree : ℤ) • d.dividedColumn k = d.exchange.matrix.col k := by
-      funext a
-      exact d.mul_dividedColumn k a
-    simpa only [hcol] using h
-  have hli := (LinearIndependent.pair_add_smul_add_smul_iff
-    (x := d.dividedColumn i) (y := d.dividedColumn j)
-    ((d.polynomial i).degree : ℤ) 0 0 ((d.polynomial j).degree : ℤ)).mp (by simpa using hdiv)
-  apply LinearIndependent.of_comp (Finsupp.lcoeFun : (I →₀ ℤ) →ₗ[ℤ] I → ℤ)
-  simpa only [Matrix.comp_vec2, Finsupp.lcoeFun_apply, dividedColumnVector,
-    Finsupp.coe_equivFunOnFinite_symm] using hli.1
+  have hcol : LinearIndependent ℤ ![Finsupp.equivFunOnFinite.symm (d.exchange.matrix.col i),
+      Finsupp.equivFunOnFinite.symm (d.exchange.matrix.col j)] := by
+    apply LinearIndependent.of_comp (Finsupp.lcoeFun : (I →₀ ℤ) →ₗ[ℤ] I → ℤ)
+    simpa only [Matrix.comp_vec2, Finsupp.lcoeFun_apply, Finsupp.coe_equivFunOnFinite_symm] using h
+  simp only [d.column_eq_degree_smul_dividedColumnVector] at hcol
+  exact ((LinearIndependent.pair_add_smul_add_smul_iff
+    (x := d.dividedColumnVector i) (y := d.dividedColumnVector j)
+    ((d.polynomial i).degree : ℤ) 0 0 ((d.polynomial j).degree : ℤ)).mp (by simpa using hcol)).1
 
 /-- A divided-column entry is positive iff the exchange matrix entry is positive. -/
 @[simp]
@@ -181,6 +189,14 @@ def binary (B : ExchangeMatrix row) : ExchangeData 𝕂 row where
 @[simp]
 theorem binary_polynomial (B : ExchangeMatrix row) (k : K) :
     (binary (𝕂 := 𝕂) B).polynomial k = ExchangePolynomial.binary := (rfl)
+
+/-- Binary exchange data have degree one in every direction, so the divided column
+is the original column. -/
+@[simp]
+theorem dividedColumn_binary (B : ExchangeMatrix row) (k : K) (i : I) :
+    (binary (𝕂 := 𝕂) B).dividedColumn k i = B.matrix i k := by
+  rw [dividedColumn_def, binary_exchange, binary_polynomial, ExchangePolynomial.degree_binary,
+    Nat.cast_one, Int.ediv_one]
 
 /-- Binary exchange data: `H_k = 1 + T` (`ExchangePolynomial.binary`) in every direction. -/
 def IsBinary (d : ExchangeData 𝕂 row) : Prop := ∀ k, d.polynomial k = ExchangePolynomial.binary
@@ -414,6 +430,16 @@ theorem mutationWord_eq_foldl (c : CoefficientSystem 𝕂 R) (d : ExchangeData �
 @[simp]
 theorem mutationWord_cons (c : CoefficientSystem 𝕂 R) (d : ExchangeData 𝕂 row)
     (k : K) (w : List K) : d.mutationWord c (k :: w) = (d.mutation c k).mutationWord c w := (rfl)
+
+/-- Mutating normalized binary exchange data along a word mutates its exchange matrix
+and retains binary polynomials. -/
+theorem mutationWord_binary {c : CoefficientSystem 𝕂 R}
+    (hc : c.IsNormalized ExchangePolynomial.binary) (B : ExchangeMatrix row) (w : List K) :
+    (binary (𝕂 := 𝕂) B).mutationWord c w = binary (B.mutationWord w) := by
+  induction w generalizing B with
+  | nil => simp
+  | cons k w ih =>
+    rw [mutationWord_cons, mutation_binary hc, ExchangeMatrix.mutationWord_cons, ih]
 
 @[simp]
 theorem mutationWord_append (c : CoefficientSystem 𝕂 R) (d : ExchangeData 𝕂 row) (u v : List K) :
