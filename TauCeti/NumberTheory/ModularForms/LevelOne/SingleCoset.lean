@@ -7,7 +7,6 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.LevelOne.Eigenbasis
 
-import TauCeti.LinearAlgebra.Matrix.ImprimitiveReps
 import TauCeti.NumberTheory.HeckeRing.GL2.Gamma1.LevelOneCosets
 
 /-!
@@ -22,9 +21,9 @@ determinant `n`, so its right cosets are represented by `FixedDetMatrices.primit
 (`HeckeRing.GL2.doubleCoset_natDiagGL_Gamma1_one_eq_iUnion`).
 
 Write `T(1, n)` for the single-coset operator. When `n` is squarefree every integral matrix of
-determinant `n` is primitive, so `Tₙ = T(1, n)`. At `n = p²` the only imprimitive representative is
-the scalar matrix `p` (`FixedDetMatrices.toFinset_reps_eq_insert_scalarRep_primitiveReps`), which
-slashes by `p^(k-2)`, so `T_{p²} = T(1, p²) + p^(k-2)`. Taking traces,
+determinant `n` is primitive (`TauCeti.heckeSlashLevelOne_of_squarefree`), so `Tₙ = T(1, n)`. At
+`n = p²` the only imprimitive representative is the scalar matrix `p`, which slashes by `p^(k-2)`
+(`TauCeti.heckeSlashLevelOne_prime_sq`), so `T_{p²} = T(1, p²) + p^(k-2)`. Taking traces,
 `tr T(1, p²) = tr T_{p²} - p^(k-2) dim S_k(SL(2, ℤ))`.
 
 ## Main results
@@ -32,9 +31,6 @@ slashes by `p^(k-2)`, so `T_{p²} = T(1, p²) + p^(k-2)`. Taking traces,
 * `HeckeRing.GL2.heckeSlashSum_diagCosetGamma1_one`: the single-coset slash sum of a level-one
   form is its slash sum over `primitiveReps n`, and `TauCeti.coe_conj_heckeTCuspNat_one`: so is
   `T(1, n)` carried to `S_k(SL(2, ℤ))`.
-* `TauCeti.heckeSlashLevelOne_of_squarefree` and `TauCeti.heckeSlashLevelOne_prime_sq`: the
-  level-one slash sum at squarefree `n` is the slash sum over `primitiveReps n`, and at `p²` it is
-  the slash sum over `primitiveReps (p²)` plus `p^(k-2)` times the function.
 * `TauCeti.heckeTCuspLevelOne_of_squarefree`: `Tₙ = T(1, n)` on `S_k(SL(2, ℤ))` for squarefree `n`.
 * `TauCeti.heckeTCuspLevelOne_prime_sq`: `T_{p²} = T(1, p²) + p^(k-2)` on `S_k(SL(2, ℤ))`.
 * `TauCeti.trace_heckeTCuspNat_one_prime_sq`: the trace of `T(1, p²)`.
@@ -91,16 +87,6 @@ theorem coe_conj_heckeTCuspNat_one (n : ℕ) [NeZero n] (f : CuspForm 𝒮ℒ k)
   rw [CuspForm.coe_cuspFormGamma1OneEquiv_symm_apply] at h
   simp [LinearEquiv.conj_apply, h]
 
-/-- **The level-one slash sum at squarefree `n`** is the slash sum over `primitiveReps n`: an
-integral matrix of squarefree determinant is primitive
-(`FixedDetMatrices.isPrimitive_of_squarefree`). -/
-theorem heckeSlashLevelOne_of_squarefree (n : ℕ) [NeZero n] (hn : Squarefree n) (f : ℍ → ℂ) :
-    heckeSlashLevelOne k n f =
-      ∑ A ∈ primitiveReps (n : ℤ), f ∣[k] toGL (Int.natCast_ne_zero.2 (NeZero.ne n)) A := by
-  rw [heckeSlashLevelOne_def,
-    primitiveReps_eq_toFinset_reps_of_squarefree (Int.squarefree_natCast.mpr hn),
-    Finset.sum_set_coe (f := fun A ↦ f ∣[k] toGL (Int.natCast_ne_zero.2 (NeZero.ne n)) A)]
-
 /-- **`Tₙ = T(1, n)` on `S_k(SL(2, ℤ))` for squarefree `n`**, where `T(1, n)` is the single-coset
 operator `heckeTCuspNat k n` of level `Γ₁(1)`, carried to `S_k(SL(2, ℤ))` by
 `cuspFormGamma1OneEquiv`. -/
@@ -110,31 +96,7 @@ theorem heckeTCuspLevelOne_of_squarefree (n : ℕ) [NeZero n] (hn : Squarefree n
   refine DFunLike.coe_injective ?_
   rw [coe_heckeTCuspLevelOne, coe_conj_heckeTCuspNat_one, heckeSlashLevelOne_of_squarefree k n hn]
 
-variable (p : ℕ)
-
-/-- The scalar matrix `p` is `diag(p, p)` in `GL(2, ℚ)`. -/
-private theorem toGL_scalarRep [NeZero p] :
-    toGL (Int.natCast_ne_zero.2 (NeZero.ne (p ^ 2))) (scalarRep p) = natDiagGL 2 ![p, p] := by
-  ext i j
-  rw [coe_toGL, natDiagGL_coe 2 ![p, p] fun i ↦ by fin_cases i <;> simp [NeZero.pos p]]
-  fin_cases i <;> fin_cases j <;> simp
-
-variable [Fact p.Prime]
-
-/-- **The level-one slash sum at `p²`**: the representatives of determinant `p²` are the primitive
-ones and the scalar matrix `p`, which slashes by `p^(k-2)`. -/
-theorem heckeSlashLevelOne_prime_sq (f : ℍ → ℂ) :
-    heckeSlashLevelOne k (p ^ 2) f =
-      ∑ A ∈ primitiveReps ((p ^ 2 : ℕ) : ℤ),
-          f ∣[k] toGL (Int.natCast_ne_zero.2 (NeZero.ne (p ^ 2))) A +
-        (p : ℂ) ^ (k - 2) • f := by
-  classical
-  have hp : p.Prime := Fact.out
-  rw [heckeSlashLevelOne_def,
-    Finset.sum_set_coe (f := fun A ↦ f ∣[k] toGL (Int.natCast_ne_zero.2 (NeZero.ne (p ^ 2))) A),
-    toFinset_reps_eq_insert_scalarRep_primitiveReps hp, Finset.sum_insert fun h ↦
-      not_isPrimitive_scalarRep hp.ne_one (mem_primitiveReps.mp h).right,
-    toGL_scalarRep, ModularForm.rat_slash_natDiagGL_const, add_comm]
+variable (p : ℕ) [Fact p.Prime]
 
 /-- **`T_{p²} = T(1, p²) + p^(k-2)` on `S_k(SL(2, ℤ))`**, where `T(1, p²)` is the single-coset
 operator `heckeTCuspNat k (p²)` of level `Γ₁(1)`, carried to `S_k(SL(2, ℤ))` by

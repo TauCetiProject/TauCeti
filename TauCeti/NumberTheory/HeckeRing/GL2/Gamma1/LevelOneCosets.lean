@@ -28,6 +28,8 @@ in one right coset are equal (`FixedDetMatrices.eq_of_smul_eq_of_mem_reps`).
 * `HeckeRing.GL2.doubleCoset_natDiagGL_Gamma1_one_eq_iUnion`: `SL(2, ℤ) diag(1, n) SL(2, ℤ)` is
   the union of the right cosets `SL(2, ℤ) A` over `A ∈ primitiveReps n`.
 * `HeckeRing.GL2.op_toGL_smul_Gamma1_one_injective`: these right cosets are distinct.
+* `FixedDetMatrices.toGL_scalarRep`: the scalar representative `p` of determinant `p²` is
+  `diag(p, p)` in `GL(2, ℚ)`.
 
 ## References
 
@@ -108,3 +110,14 @@ theorem op_toGL_smul_Gamma1_one_injective :
   rw [FixedDetMatrices.toGL_smul, hγ, inv_mul_cancel_right]
 
 end HeckeRing.GL2
+
+namespace FixedDetMatrices
+
+/-- The scalar representative `p` of determinant `p²` is `diag(p, p)` in `GL(2, ℚ)`. -/
+theorem toGL_scalarRep (p : ℕ) [NeZero p] :
+    toGL (Int.natCast_ne_zero.2 (NeZero.ne (p ^ 2))) (scalarRep p) = natDiagGL 2 ![p, p] := by
+  ext i j
+  rw [coe_toGL, natDiagGL_coe 2 ![p, p] fun i ↦ by fin_cases i <;> simp [NeZero.pos p]]
+  fin_cases i <;> fin_cases j <;> simp
+
+end FixedDetMatrices
