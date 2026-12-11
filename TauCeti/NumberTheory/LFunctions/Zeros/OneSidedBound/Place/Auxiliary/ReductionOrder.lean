@@ -14,7 +14,6 @@ import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Cardinality
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.RamificationBudget
 import TauCeti.NumberTheory.ModularForms.ThetaLift.ChosenGroupOrder
 import TauCeti.NumberTheory.NumberField.Ideal.LogNorm
-import TauCeti.NumberTheory.NumberField.RingOfIntegers.IntCast
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Basic
 
 /-!
@@ -63,24 +62,6 @@ theorem natCast_mem_of_mem_auxiliaryPrimePlaces {w : HeightOneSpectrum (𝓞 E)}
   simp [auxiliaryLevelFactor_def, RingOfIntegers.coe_eq_algebraMap,
     ← IsScalarTower.algebraMap_apply (𝓞 P.baseField) (𝓞 E) E,
     IsScalarTower.algebraMap_apply (𝓞 P.baseField) P.baseField E]
-
-/-- The auxiliary level factor has at least one prime divisor in the host. -/
-theorem auxiliaryPrimePlaces_nonempty : D.auxiliaryPrimePlaces.Nonempty := by
-  have hne : (span {D.auxiliaryLevelFactor} : Ideal (𝓞 E)) ≠ ⊤ := by
-    intro htop
-    have hu := span_singleton_eq_top.mp htop
-    have : Algebra.IsIntegral ℚ E := Algebra.IsIntegral.of_finite ℚ E
-    have hcu : IsUnit (ringOfIntegersComplexConj E D.auxiliaryLevelFactor) :=
-      hu.map (ringOfIntegersComplexConj E).toRingHom
-    have hprod := hu.mul hcu
-    rw [D.ringOfIntegersComplexConj_auxiliaryLevelFactor, D.auxiliaryLevelFactor_mul] at hprod
-    exact D.prime_p₀.ne_one (Nat.isUnit_iff.mp
-      (RingOfIntegers.isUnit_natCast.mp (isUnit_of_mul_isUnit_left hprod)))
-  obtain ⟨M, hM, hle⟩ := Ideal.exists_le_maximal _ hne
-  have hM₀ : M ≠ ⊥ := by
-    intro h
-    exact D.auxiliaryLevelFactor_ne_zero (span_singleton_eq_bot.mp (le_bot_iff.mp (h ▸ hle)))
-  exact ⟨⟨M, hM.isPrime, hM₀⟩, D.mem_auxiliaryPrimePlaces_iff.mpr (hle (mem_span_singleton_self _))⟩
 
 /-- No chosen auxiliary place is the conjugate of a chosen auxiliary place: a prime containing
 the auxiliary factor and its conjugate `π_M` would contain `p₀ p₁` in its square. -/
