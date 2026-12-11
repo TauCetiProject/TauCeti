@@ -294,6 +294,12 @@ private theorem fiedlerValue_le_zero_of_graphVolume_eq_zero {W : Matrix V V ℝ}
   refine (fiedlerValue_le hW hg hgd).trans_eq ?_
   rw [← cutWeight_eq_dotProduct_laplacian_mulVec, hcut, zero_div]
 
+/-- A vertex of degree `0` makes the spectral gap at most `0`. -/
+theorem fiedlerValue_nonpos_of_degree_eq_zero {W : Matrix V V ℝ} (hW : IsWeightedGraph W) {v : V}
+    (h : degree W v = 0) : fiedlerValue W ≤ 0 :=
+  (fiedlerValue_le_zero_of_graphVolume_eq_zero hW (singleton_nonempty v)
+    (by rw [graphVolume_def, sum_singleton, h])).2
+
 /-- **The spectral relaxation of the normalized cut.** The spectral gap of a weighted graph is
 at most the normalized cut of every nonempty proper set of vertices. When `S` and its
 complement have positive volume, the test function is `1 / vol S` on `S` and `-1 / vol Sᶜ` off
@@ -456,11 +462,9 @@ weighted graph have `W s t = 0`, then the spectral gap is at most `1`
 theorem fiedlerValue_le_one {W : Matrix V V ℝ} (hW : IsWeightedGraph W) {s t : V} (hst : s ≠ t)
     (h : W s t = 0) : fiedlerValue W ≤ 1 := by
   rcases (degree_nonneg (hW.nonneg s)).eq_or_lt with hs | hs
-  · exact (fiedlerValue_le_zero_of_graphVolume_eq_zero hW (singleton_nonempty s)
-      (by rw [graphVolume_def, sum_singleton, ← hs])).2.trans zero_le_one
+  · exact (fiedlerValue_nonpos_of_degree_eq_zero hW hs.symm).trans zero_le_one
   rcases (degree_nonneg (hW.nonneg t)).eq_or_lt with ht | ht
-  · exact (fiedlerValue_le_zero_of_graphVolume_eq_zero hW (singleton_nonempty t)
-      (by rw [graphVolume_def, sum_singleton, ← ht])).2.trans zero_le_one
+  · exact (fiedlerValue_nonpos_of_degree_eq_zero hW ht.symm).trans zero_le_one
   -- With positive degrees, use the test function `e_s / d_s - e_t / d_t`.
   set a := (degree W s)⁻¹
   set b := (degree W t)⁻¹
@@ -473,15 +477,17 @@ theorem fiedlerValue_le_one {W : Matrix V V ℝ} (hW : IsWeightedGraph W) {s t :
     rw [← dotProduct]
     simp only [g, dotProduct_sub, dotProduct_single, ha, hb, sub_self]
   have hsq : ∑ i, degree W i * g i ^ 2 = a + b := by
-    have hdiag : g ⬝ᵥ (diagonal (degree W) *ᵥ g) = a + b := by
-      simp [g, mulVec_sub, dotProduct_sub, hst, hst.symm]
-      linear_combination a * ha + b * hb
+    have hdiag : g ⬝ᵥ (diagonal (degree W) *ᵥ g) = a + b := calc
+      _ = a * (a * degree W s) + b * (b * degree W t) := by
+        simp [g, mulVec_sub, dotProduct_sub, hst, hst.symm]
+      _ = a + b := by linear_combination a * ha + b * hb
     simpa [dotProduct, mulVec_diagonal, pow_two, mul_comm, mul_left_comm] using hdiag
   have hnum : g ⬝ᵥ (laplacian W *ᵥ g) =
-      a ^ 2 * (degree W s - W s s) + b ^ 2 * (degree W t - W t t) := by
-    simp [g, sub_dotProduct, mulVec_sub, dotProduct_sub, laplacian_apply_self,
-      laplacian_apply_of_ne W hst, laplacian_apply_of_ne W hst.symm, hW.symm.apply s t, h]
-    ring
+      a ^ 2 * (degree W s - W s s) + b ^ 2 * (degree W t - W t t) := calc
+    _ = a * (a * (degree W s - W s s)) + b * (b * (degree W t - W t t)) := by
+      simp [g, sub_dotProduct, mulVec_sub, dotProduct_sub, laplacian_apply_self,
+        laplacian_apply_of_ne W hst, laplacian_apply_of_ne W hst.symm, hW.symm.apply s t, h]
+    _ = _ := by ring
   have hpos : 0 < a + b := add_pos (inv_pos.2 hs) (inv_pos.2 ht)
   refine (fiedlerValue_le hW hg hgd).trans ?_
   rw [hnum, hsq, div_le_one hpos]
