@@ -116,7 +116,8 @@ theorem exists_isAttached_of_isApproximating
   let b := Pi.basisFun K n
   let e : Module.End K (n → K) →* Matrix n n K :=
     (LinearMap.toMatrixAlgEquiv b).toRingHom.toMonoidHom
-  have he (f : Module.End K (n → K)) : e f = LinearMap.toMatrix b b f := rfl
+  have he (f : Module.End K (n → K)) : e f = LinearMap.toMatrix b b f :=
+    Matrix.ext fun i j ↦ by simp [e, LinearMap.toMatrixAlgEquiv_apply, LinearMap.toMatrix_apply]
   have hmat_mem (g : Field.absoluteGaloisGroup F) :
       (((e.comp ρ_rep) g).trace, fun i ↦ ((e.comp (r i).toRepresentation) g).trace) ∈ N := by
     simpa only [MonoidHom.comp_apply, he, ← LinearMap.trace_eq_matrix_trace K b,
