@@ -23,6 +23,10 @@ carrier. A comparison with the pinned simply connected G2 group scheme requires 
 preserving the root subgroups and exceptional endomorphism. No finiteness or simplicity is assumed
 or proved here. The conventions follow Carter, *Simple Groups of Lie Type*, §12.4.
 
+For the parameter `q = 3^(2m+1)`, the Steinberg map is the exceptional endomorphism after the
+`3^m`-power Frobenius (`steinberg_eq_halfFrobenius_frobenius`). On matrices it therefore raises
+every entry to its `3^m`-th power and applies the signed-minor formula (`coe_steinberg`).
+
 The root equations cover both positive and negative simple roots. They specialize
 `G2ShortRoot.PrimeField.specialIsogeny_rootSubgroupPoints` and use
 `SuzukiReeIndex.pow_fieldExponent_apply_lengthPerm` for the odd iterate, following A.-C. Radu,
@@ -120,6 +124,42 @@ theorem steinberg_def :
     d.steinberg (d.steinberg g) = d.frobenius g := by
   rw [d.frobenius_eq_primeFrobenius_pow]
   exact d.toSuzukiReeIndex.pow_fieldExponent_pow_fieldExponent d.halfFrobenius_halfFrobenius g
+
+/-- The Steinberg endomorphism is the half-Frobenius after the `3^m`-power Frobenius, for the
+parameter `q = 3^(2m+1)`. -/
+theorem steinberg_eq_halfFrobenius_frobenius (g : d.AmbientGroup) :
+    d.steinberg g = d.halfFrobenius
+      (G2ShortRoot.PrimeField.frobenius d.toSuzukiReeIndex.halfExponent d.val.Closure g) := by
+  have hpow : (G2ShortRoot.PrimeField.frobenius 1 d.val.Closure :
+      d.AmbientGroup → d.AmbientGroup)^[d.toSuzukiReeIndex.halfExponent] =
+        G2ShortRoot.PrimeField.frobenius d.toSuzukiReeIndex.halfExponent d.val.Closure := by
+    have h := G2ShortRoot.PrimeField.frobenius_pow 1 d.toSuzukiReeIndex.halfExponent d.val.Closure
+    rw [one_mul] at h
+    rw [← h]
+    exact (Monoid.End.coe_pow (M := d.AmbientGroup) _ _).symm
+  have h : (d.halfFrobenius : d.AmbientGroup → d.AmbientGroup)^[
+      2 * d.toSuzukiReeIndex.halfExponent + 1] g = d.halfFrobenius
+        (G2ShortRoot.PrimeField.frobenius d.toSuzukiReeIndex.halfExponent d.val.Closure g) := by
+    rw [Function.iterate_succ_apply', Function.iterate_mul,
+      (Function.iterate_two _).trans (funext d.halfFrobenius_halfFrobenius), primeFrobenius_def,
+      hpow]
+  rw [steinberg_def, ← h, ← d.toSuzukiReeIndex.fieldExponent_eq_two_mul_halfExponent_add_one]
+  exact congrFun (Monoid.End.coe_pow (M := d.AmbientGroup) d.halfFrobenius _) g
+
+/-- The matrix of a Steinberg image: raise every entry to its `3^m`-th power, for the parameter
+`q = 3^(2m+1)`, and apply the signed-minor formula of the special isogeny. -/
+theorem coe_steinberg (g : d.AmbientGroup) :
+    ((d.steinberg g : Matrix.GeneralLinearGroup (Fin 7) d.val.Closure) :
+        Matrix (Fin 7) (Fin 7) d.val.Closure) =
+      Matrix.g2SpecialIsogeny
+        (((g : Matrix.GeneralLinearGroup (Fin 7) d.val.Closure) :
+          Matrix (Fin 7) (Fin 7) d.val.Closure).map
+            (iterateFrobenius d.val.Closure 3 d.toSuzukiReeIndex.halfExponent)) := by
+  rw [steinberg_eq_halfFrobenius_frobenius, halfFrobenius_def,
+    G2ShortRoot.PrimeField.coe_specialIsogeny]
+  congr 1
+  ext i j
+  rw [G2ShortRoot.PrimeField.coe_frobenius_apply, Matrix.map_apply, iterateFrobenius_def]
 
 /-- The odd iterate exchanges the numbered roots with the prescribed parameter power. -/
 @[simp] theorem steinberg_simpleRootSubgroup (i : Fin d.val.rank)
