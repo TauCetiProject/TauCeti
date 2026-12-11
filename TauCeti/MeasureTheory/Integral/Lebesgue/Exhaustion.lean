@@ -7,6 +7,8 @@ module
 
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Basic
 import Mathlib.Topology.Order.MonotoneConvergence
+public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
+import Mathlib.MeasureTheory.Integral.Lebesgue.Add
 
 /-!
 # Lebesgue integrals over an increasing family of sets
@@ -35,6 +37,12 @@ theorem MeasureTheory.setLIntegral_Ioi_eq_iSup_Ioc_nat (μ : MeasureTheory.Measu
     (Set.iUnion_Ioc_eq_Ioi_self_iff.2 (fun r _ ↦ exists_nat_ge r)).symm
   rw [hu, MeasureTheory.setLIntegral_iUnion_of_directed _
     (Monotone.directed_le fun m n hmn ↦ Set.Ioc_subset_Ioc le_rfl (by exact_mod_cast hmn))]
+
+/-- Integrating a constant shift over `(a, t]` adds the length times the constant. -/
+theorem MeasureTheory.setLIntegral_Ioc_add_const (g : ℝ → ℝ≥0∞) (c : ℝ≥0∞) (a t : ℝ) :
+    ∫⁻ s in Set.Ioc a t, (g s + c) = (∫⁻ s in Set.Ioc a t, g s) + ENNReal.ofReal (t - a) * c := by
+  simp only [lintegral_add_right _ measurable_const, setLIntegral_const, Real.volume_Ioc,
+    mul_comm]
 
 namespace TauCeti
 
