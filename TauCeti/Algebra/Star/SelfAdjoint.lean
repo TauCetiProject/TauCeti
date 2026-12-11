@@ -195,13 +195,6 @@ theorem Units.inv_mem_skewAdjoint {R : Type*} [Ring R] [StarRing R] {u : Rˣ}
   refine Units.eq_inv_of_mul_eq_one_left ?_
   rw [mul_neg, ← neg_mul, ← hu, ← star_mul, Units.inv_mul, star_one]
 
-/-- The image of a skew-adjoint scalar under `algebraMap` is skew-adjoint. -/
-theorem algebraMap_mem_skewAdjoint {R A : Type*} [CommRing R] [StarRing R] [Ring A] [StarRing A]
-    [Algebra R A] [StarModule R A] {t : R} (ht : t ∈ skewAdjoint R) :
-    algebraMap R A t ∈ skewAdjoint A := by
-  rw [Algebra.algebraMap_eq_smul_one]
-  exact (IsSelfAdjoint.one A).smul_mem_skewAdjoint ht
-
 /-- **Self-adjoint coordinates along a skew-adjoint unit are unique**: if `2` is invertible in the
 scalars, `p` and `q` are self-adjoint and `t` is a skew-adjoint unit, then `p + t • q = 0` forces
 `p = 0` and `q = 0`. -/
@@ -280,6 +273,13 @@ theorem exists_isSelfAdjoint_unit_smul {L A : Type*} [DivisionRing L] [StarRing 
     simp only [Units.val_mk0, star_add, star_mul, star_star]
   rw [h_scalar, add_smul, mul_smul, h_star]
   simpa only [star_smul, star_star] using IsSelfAdjoint.add_star_self (star z • w)
+
+/-- The image of a skew-adjoint scalar under `algebraMap` is skew-adjoint. -/
+theorem algebraMap_mem_skewAdjoint {R A : Type*} [CommRing R] [StarRing R] [Ring A] [StarRing A]
+    [Algebra R A] [StarModule R A] {t : R} (ht : t ∈ skewAdjoint R) :
+    algebraMap R A t ∈ skewAdjoint A := by
+  rw [Algebra.algebraMap_eq_smul_one]
+  exact (IsSelfAdjoint.one A).smul_mem_skewAdjoint ht
 
 end TauCeti
 
