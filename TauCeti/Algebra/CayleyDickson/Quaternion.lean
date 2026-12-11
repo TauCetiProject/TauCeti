@@ -304,6 +304,12 @@ theorem normSq_sub_eq_add_sub_trace_mul_star :
   rw [sub_eq_add_neg, normSq_add_eq_add_trace_mul_star, normSq_neg, star_neg, mul_neg, map_neg,
     sub_eq_add_neg]
 
+/-- `self_add_star` applied at `x * star y`:
+`x * star y + y * star x = trace (x * star y) • 1`. -/
+theorem mul_star_add_mul_star (x y : CayleyDickson ℍ[R]) :
+    x * star y + y * star x = trace (x * star y) • (1 : CayleyDickson ℍ[R]) := by
+  simpa only [star_mul, star_star] using self_add_star (x * star y)
+
 end CommRing
 
 /-! ### Definiteness of the norm -/

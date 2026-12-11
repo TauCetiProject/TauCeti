@@ -22,13 +22,13 @@ Cayley–Dickson pair plays the analogous role.
 
 ## Main results
 
-* `TauCeti.CayleyDickson.trace_derivation_apply_eq_zero`: trace-zero values.
-* `TauCeti.CayleyDickson.derivation_apply_mem_imaginary`: image lies in `imaginary R`.
-* `TauCeti.CayleyDickson.derivation_apply_star`: commutation with conjugation.
+* `TauCeti.CayleyDickson.trace_derivation_apply_eq_zero`: `trace (D x) = 0`.
+* `TauCeti.CayleyDickson.derivation_apply_mem_imaginary`: `D x ∈ imaginary R`.
+* `TauCeti.CayleyDickson.derivation_apply_star`: `D (star x) = star (D x)`.
 * `TauCeti.CayleyDickson.trace_mul_star_derivation_apply_self_eq_zero`:
-  quadratic skewness `trace (x * star (D x)) = 0`.
+  `trace (x * star (D x)) = 0`.
 * `TauCeti.CayleyDickson.trace_derivation_apply_mul_star_eq_neg`:
-  polarized skewness `trace (D x * star y) = −trace (x * star (D y))`.
+  `trace (D x * star y) = −trace (x * star (D y))`.
 
 ## References
 
@@ -47,14 +47,6 @@ open scoped Quaternion
 attribute [local instance 100] LieRing.ofAssociativeRing
 
 variable {R : Type*} [CommRing R]
-
-/-! ### Norm identity applied to conjugate products -/
-
-/-- `self_add_star` applied at `x * star y`:
-`x * star y + y * star x = trace (x * star y) • 1`. -/
-theorem mul_star_add_mul_star (x y : CayleyDickson ℍ[R]) :
-    x * star y + y * star x = trace (x * star y) • (1 : CayleyDickson ℍ[R]) := by
-  simpa only [star_mul, star_star] using self_add_star (x * star y)
 
 /-! ### Auxiliary lemmas -/
 
