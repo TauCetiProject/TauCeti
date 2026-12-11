@@ -73,6 +73,7 @@ theorem integrable_prodHaar_iff {W : Type*} [NormedAddCommGroup W]
   integrable_map_equiv (prodEquiv E s).symm.toHomeomorph.toMeasurableEquiv F
 
 /-- Pushing `ν × vol` forward along `prodEquiv` gives back the product measure. -/
+@[simp]
 theorem map_prodEquiv_prodHaar :
     (prodHaar E s ν).map (prodEquiv E s) = ν.prod (finiteAdelicUnitaryGroup.haar E ι) := by
   rw [prodHaar_def, Measure.map_map (g := ⇑(prodEquiv E s)) (f := ⇑(prodEquiv E s).symm)
