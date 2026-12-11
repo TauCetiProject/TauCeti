@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Matrix.Adjugate
 public import Mathlib.LinearAlgebra.Matrix.Trace
 public import TauCeti.LinearAlgebra.Matrix.Module
 import Mathlib.LinearAlgebra.Matrix.Block
+import Mathlib.Tactic.LinearCombination
 import TauCeti.LinearAlgebra.Matrix.Congruence
 
 /-!
@@ -271,18 +272,11 @@ theorem det_submatrix_adjugate_vecCons {n : ℕ} (A : Matrix (Fin (n + 1)) (Fin 
       (-1 : R) ^ ((i : ℕ) + i' + j + j') := by rw [← pow_add]; congr 1; omega
   have hs2 : (-1 : R) ^ ((i' : ℕ) + j) * (-1) ^ ((i : ℕ) + j') =
       (-1 : R) ^ ((i : ℕ) + i' + j + j') := by rw [← pow_add]; congr 1; omega
-  calc
-    (-1 : R) ^ ((i : ℕ) + j) * (A.submatrix i.succAbove j.succAbove).det *
-        ((-1) ^ ((i' : ℕ) + j') * (A.submatrix i'.succAbove j'.succAbove).det) -
-      (-1) ^ ((i' : ℕ) + j) * (A.submatrix i'.succAbove j.succAbove).det *
-        ((-1) ^ ((i : ℕ) + j') * (A.submatrix i.succAbove j'.succAbove).det)
-      = (-1 : R) ^ ((i : ℕ) + j) * (-1) ^ ((i' : ℕ) + j') *
-          ((A.submatrix i.succAbove j.succAbove).det *
-            (A.submatrix i'.succAbove j'.succAbove).det) -
-        (-1) ^ ((i' : ℕ) + j) * (-1) ^ ((i : ℕ) + j') *
-          ((A.submatrix i.succAbove j'.succAbove).det *
-            (A.submatrix i'.succAbove j.succAbove).det) := by ring
-    _ = _ := by rw [hs1, hs2]; ring
+  set X := (A.submatrix i.succAbove j.succAbove).det
+  set Y := (A.submatrix i'.succAbove j'.succAbove).det
+  set Z := (A.submatrix i.succAbove j'.succAbove).det
+  set W := (A.submatrix i'.succAbove j.succAbove).det
+  linear_combination (X * Y) * hs1 - (Z * W) * hs2
 
 /-- A diagonal entry `adj A i i` of the adjugate is the principal minor of `A` obtained by deleting
 the row and the column of `i`. -/
