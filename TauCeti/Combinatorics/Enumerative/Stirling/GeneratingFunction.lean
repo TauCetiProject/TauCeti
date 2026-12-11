@@ -17,6 +17,11 @@ of the second kind. This identity supplies the starting point for the complete h
 symmetric polynomial formula `S(n + k, k) = h_n(1, …, k)`. Deriving that formula also requires
 inverting the linear factors and extracting the coefficient of degree `n + k`.
 
+Mathlib's `PowerSeries.eq_shift_mul_X_add_const` splits off the constant term of each column's
+series. For column `k + 1` that term vanishes. The recurrence `Nat.stirlingSecond_succ_succ`
+identifies the shifted series and hence gives the one-factor identity relating columns `k`
+and `k + 1`.
+
 ## References
 
 * R. P. Stanley, *Enumerative Combinatorics*, vol. 1, 2nd ed., (1.94c).
