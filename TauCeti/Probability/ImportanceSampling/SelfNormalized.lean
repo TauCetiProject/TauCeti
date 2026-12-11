@@ -15,7 +15,8 @@ The self-normalized importance-sampling variance is the proposal integral of the
 weighted, target-centered observable. Under absolute continuity of the target with respect to the
 proposal it is also a target integral with a single weight. If the weight is bounded by `c` almost
 everywhere under the proposal, the variance is at most `c` times the extended target variance,
-even when the target has a singular part. These bounds apply to defensive and optimal proposals.
+even when the target has a singular part.
+The bounded-weight estimate applies when the proposal dominates a positive fraction of the target.
 -/
 
 public section
@@ -47,7 +48,7 @@ theorem snisAsymptoticVariance_eq_lintegral_rnDeriv {p q : Measure α}
     ((hf.sub_const _).eNorm.pow_const 2))
 
 /-- A proposal-a.e. weight bound controls the squared weighted variance even when the target
-has a singular part. The absolutely continuous part contributes at most the full target variance. -/
+has a singular part. The bound requires neither absolute continuity nor σ-finiteness. -/
 theorem snisAsymptoticVariance_le_mul_of_rnDeriv_le {p q : Measure α} {c : ℝ≥0∞}
     (hc : ∀ᵐ x ∂q, p.rnDeriv q x ≤ c) {f : α → ℝ} (hf : AEMeasurable f q) :
     snisAsymptoticVariance p q f ≤ c * evariance f p := by

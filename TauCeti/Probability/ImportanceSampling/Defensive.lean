@@ -36,7 +36,8 @@ asymptotic variance by the target variance divided by that fraction. -/
 theorem snisAsymptoticVariance_le_div_of_smul_le {p q : Measure α} [SigmaFinite q]
     {a : ℝ≥0} (ha : a ≠ 0) (hpq : a • p ≤ q) {f : α → ℝ} (hf : AEMeasurable f q) :
     snisAsymptoticVariance p q f ≤ evariance f p / a := by
-  have hw := rnDeriv_le_inv_of_smul_le (μ := p) (ν := q) (c := a) hpq
+  have hpq' : (a : ℝ≥0∞) • p ≤ q := by rwa [Measure.coe_nnreal_smul]
+  have hw := rnDeriv_le_inv_of_smul_le (μ := p) (ν := q) (c := a) hpq'
   have hw' : ∀ᵐ x ∂q, p.rnDeriv q x ≤ ((a⁻¹ : ℝ≥0) : ℝ≥0∞) := by
     filter_upwards [hw] with x hx
     simpa only [ENNReal.coe_inv ha] using hx
@@ -49,11 +50,16 @@ theorem snisAsymptoticVariance_defensive_le (p r : Measure α) {a : ℝ≥0} (ha
     [SigmaFinite (a • p + (1 - a) • r)] {f : α → ℝ}
     (hf : AEMeasurable f (a • p + (1 - a) • r)) :
     snisAsymptoticVariance p (a • p + (1 - a) • r) f ≤ evariance f p / a :=
-  snisAsymptoticVariance_le_div_of_smul_le ha (fun _ ↦ le_self_add) hf
+  snisAsymptoticVariance_le_div_of_smul_le ha (le_add_of_nonneg_right (Measure.zero_le _)) hf
+
+private theorem evariance_div_eq_lintegral (p : Measure α) (f : α → ℝ) {a : ℝ≥0} (ha : a ≠ 0) :
+    evariance f p / a = ∫⁻ x, (a : ℝ≥0∞)⁻¹ * ‖f x - ∫ y, f y ∂p‖ₑ ^ 2 ∂p := by
+  rw [evariance, div_eq_mul_inv, mul_comm, lintegral_const_mul' _ _
+    (ENNReal.inv_ne_top.mpr (ENNReal.coe_ne_zero.mpr ha))]
 
 /-- For a finite target variance, the defensive bound is attained exactly when the likelihood
 ratio reaches its upper bound wherever the observable differs from its target mean. -/
-theorem snisAsymptoticVariance_eq_div_iff {α : Type*} [MeasurableSpace α] {p q : Measure α}
+theorem snisAsymptoticVariance_eq_div_iff {p q : Measure α}
     [SigmaFinite p] [SigmaFinite q] {a : ℝ≥0} (ha : a ≠ 0) (hpq : a • p ≤ q)
     {f : α → ℝ} (hf : AEMeasurable f q) (hfinite : evariance f p ≠ ∞) :
     snisAsymptoticVariance p q f = evariance f p / a ↔
@@ -62,7 +68,8 @@ theorem snisAsymptoticVariance_eq_div_iff {α : Type*} [MeasurableSpace α] {p q
     (Measure.absolutelyContinuous_of_le hpq)
   let c := (a : ℝ≥0∞)⁻¹
   let g := fun x ↦ ‖f x - ∫ y, f y ∂p‖ₑ ^ 2
-  have hwq := rnDeriv_le_inv_of_smul_le (μ := p) (ν := q) (c := a) hpq
+  have hpq' : (a : ℝ≥0∞) • p ≤ q := by rwa [Measure.coe_nnreal_smul]
+  have hwq := rnDeriv_le_inv_of_smul_le (μ := p) (ν := q) (c := a) hpq'
   have hw : ∀ᵐ x ∂p, p.rnDeriv q x ≤ c := hac.ae_le hwq
   have hg : AEMeasurable g p := ((hf.mono_ac hac).sub_const _).eNorm.pow_const 2
   have hcmp : (fun x ↦ p.rnDeriv q x * g x) ≤ᵐ[p] (fun x ↦ c * g x) :=
@@ -72,9 +79,7 @@ theorem snisAsymptoticVariance_eq_div_iff {α : Type*} [MeasurableSpace α] {p q
     apply ne_top_of_le_ne_top _ (lintegral_mono_ae hcmp)
     rw [lintegral_const_mul' _ _ hct]
     exact ENNReal.mul_ne_top hct hfinite
-  rw [snisAsymptoticVariance_eq_lintegral_rnDeriv hac hf, evariance, div_eq_mul_inv, mul_comm]
-  change (∫⁻ x, p.rnDeriv q x * g x ∂p) = c * (∫⁻ x, g x ∂p) ↔ _
-  rw [← lintegral_const_mul' _ _ hct]
+  rw [snisAsymptoticVariance_eq_lintegral_rnDeriv hac hf, evariance_div_eq_lintegral p f ha]
   refine (lintegral_eq_iff_ae_eq_of_ae_le htop
     (show AEMeasurable (fun x ↦ c * g x) p from aemeasurable_const.mul hg) hcmp).trans ?_
   constructor
@@ -103,9 +108,8 @@ theorem snisAsymptoticVariance_defensive_eq_of_mutuallySingular
   have hw : ∀ᵐ x ∂p, p.rnDeriv (a • p + (1 - a) • r) x = (a : ℝ≥0∞)⁻¹ := by
     filter_upwards [hadd, rnDeriv_smul_right' p p ha, rnDeriv_self p] with x hx h1 h2
     simp [hx, h1, Pi.smul_apply, h2, ENNReal.coe_inv ha]
-  rw [snisAsymptoticVariance_eq_lintegral_rnDeriv (hac.add_right _) hf, evariance, div_eq_mul_inv,
-    mul_comm]
-  rw [← lintegral_const_mul' _ _ (ENNReal.inv_ne_top.mpr (ENNReal.coe_ne_zero.mpr ha))]
+  rw [snisAsymptoticVariance_eq_lintegral_rnDeriv (hac.add_right _) hf,
+    evariance_div_eq_lintegral p f ha]
   apply lintegral_congr_ae
   filter_upwards [hw] with x hx
   rw [hx]
