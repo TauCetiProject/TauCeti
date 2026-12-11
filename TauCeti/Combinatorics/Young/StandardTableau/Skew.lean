@@ -191,8 +191,7 @@ noncomputable def ofSemistandard (T : SkewSemistandardYoungTableau inner outer)
   labeling := Equiv.ofBijective (fun c => ⟨T c.val.1 c.val.2, apply_lt_of_content_eq hT c⟩) <|
     (Fintype.bijective_iff_injective_and_card _).mpr
       ⟨fun a b hab => injective_of_content_eq hT (Fin.ext_iff.mp hab), by
-        rw [Fintype.card_coe, Fintype.card_fin,
-          Finset.card_sdiff_of_subset (YoungDiagram.cells_subset_iff.mpr T.le)]⟩
+        rw [Fintype.card_coe, Fintype.card_fin, YoungDiagram.card_cells_sdiff T.le]⟩
   row_strict' a b hi hj := by
     have hle : T a.val.1 a.val.2 ≤ T b.val.1 b.val.2 := by
       rw [hi]
