@@ -81,13 +81,22 @@ variable {A B C : Type*} [CommRing A] [CommRing B] [CommRing C]
 variable (A) in
 /-- The *lecture boundary* `λ : ℤ[exceptional units of A] → Additive Aˣ ⊗[ℤ] Additive Aˣ` of a
 commutative ring `A`, sending the generator `[x]` of an exceptional unit `x` to `(1 - x) ⊗ x`
-(`TauCeti.lectureBoundary_preBlochReducedRawSymbol_coe`). Its source carries no five-term
-relation, and its target is the full tensor square of the unit group. -/
+(`TauCeti.lectureBoundary_of`, `TauCeti.lectureBoundary_preBlochReducedRawSymbol_coe`). Its source
+carries no five-term relation, and its target is the full tensor square of the unit group. -/
 noncomputable def lectureBoundary :
     FreeAddCommGroup (exceptionalUnits A) →+ Additive Aˣ ⊗[ℤ] Additive Aˣ :=
   FreeAddCommGroup.lift fun w =>
     ofMul (mem_exceptionalUnits.1 w.property).2.unit ⊗ₜ
       ofMul (mem_exceptionalUnits.1 w.property).1.unit
+
+/-- The lecture boundary of the generator `[w]` of an exceptional unit `w` is `(1 - w) ⊗ w`, with
+the units `1 - w` and `w` that `w.property` provides. -/
+@[simp]
+theorem lectureBoundary_of (w : exceptionalUnits A) :
+    lectureBoundary A (FreeAddCommGroup.of w) =
+      ofMul (mem_exceptionalUnits.1 w.property).2.unit ⊗ₜ
+        ofMul (mem_exceptionalUnits.1 w.property).1.unit := by
+  rw [lectureBoundary, FreeAddCommGroup.lift_apply_of]
 
 /-- The lecture boundary of the generator of a unit `u` whose complement `1 - u` is the unit `v`
 is `v ⊗ u`. -/
@@ -95,7 +104,7 @@ theorem lectureBoundary_preBlochReducedRawSymbol_coe {u v : Aˣ} (huv : (u : A) 
     lectureBoundary A (preBlochReducedRawSymbol (u : A)) = ofMul v ⊗ₜ ofMul u := by
   have hv : 1 - (u : A) = v := (eq_sub_of_add_eq' huv).symm
   have hu : (u : A) ∈ exceptionalUnits A := mem_exceptionalUnits.2 ⟨u.isUnit, hv ▸ v.isUnit⟩
-  rw [preBlochReducedRawSymbol_of_mem hu, lectureBoundary, FreeAddCommGroup.lift_apply_of]
+  rw [preBlochReducedRawSymbol_of_mem hu, lectureBoundary_of]
   congr 3
   · exact Units.ext (by rw [IsUnit.unit_spec, hv])
   · exact Units.ext (IsUnit.unit_spec _)

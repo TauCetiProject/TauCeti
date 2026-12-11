@@ -814,17 +814,26 @@ theorem ker_reducedMk : (reducedMk A).ker = preBlochReducedRelations A :=
 end preBloch
 
 /-- The map `[x] ↦ [f x]` between the free abelian groups on the exceptional units induced by a
-ring homomorphism `f : A →+* B`. It lifts `TauCeti.preBloch.map f` along the quotient maps of the
-reduced presentations (`TauCeti.preBloch.reducedMk_preBlochReducedMap`). -/
+ring homomorphism `f : A →+* B` (`TauCeti.preBlochReducedMap_of`). It lifts `TauCeti.preBloch.map f`
+along the quotient maps of the reduced presentations
+(`TauCeti.preBloch.reducedMk_preBlochReducedMap`). -/
 noncomputable def preBlochReducedMap (f : A →+* B) :
     FreeAddCommGroup (exceptionalUnits A) →+ FreeAddCommGroup (exceptionalUnits B) :=
   FreeAddCommGroup.map fun w => ⟨f w, map_mem_exceptionalUnits f w.property⟩
+
+/-- The map induced by `f` sends the generator of an exceptional unit `w` to the generator of
+`f w`. -/
+@[simp]
+theorem preBlochReducedMap_of (f : A →+* B) (w : exceptionalUnits A) :
+    preBlochReducedMap f (FreeAddCommGroup.of w) =
+      FreeAddCommGroup.of ⟨f w, map_mem_exceptionalUnits f w.property⟩ := by
+  rw [preBlochReducedMap, FreeAddCommGroup.map_of_apply]
 
 @[simp]
 theorem preBlochReducedMap_preBlochReducedRawSymbol (f : A →+* B) {x : A}
     (hx : x ∈ exceptionalUnits A) :
     preBlochReducedMap f (preBlochReducedRawSymbol x) = preBlochReducedRawSymbol (f x) := by
-  rw [preBlochReducedRawSymbol_of_mem hx, preBlochReducedMap, FreeAddCommGroup.map_of_apply,
+  rw [preBlochReducedRawSymbol_of_mem hx, preBlochReducedMap_of,
     preBlochReducedRawSymbol_of_mem (map_mem_exceptionalUnits f hx)]
 
 @[simp]
@@ -845,7 +854,7 @@ theorem preBloch.reducedMk_preBlochReducedMap (f : A →+* B)
   induction α using FreeAddCommGroup.induction_on with
   | zero => simp
   | of w =>
-    simp [preBlochReducedMap, FreeAddCommGroup.map_of_apply, map_preBlochSymbol _ w.property]
+    simp [map_preBlochSymbol _ w.property]
   | neg w ih => simp only [map_neg, ih]
   | add α β hα hβ => simp only [map_add, hα, hβ]
 
