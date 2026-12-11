@@ -152,8 +152,8 @@ example : OrthogonalIdempotents (fun n : ({1, 2} : Set ℕ) ↦
     ∀ n : ({1, 2} : Set ℕ),
       (piSingletonEquiv (Pairwise.set_pairwise (fun _ _ ↦ cyclotomic.isCoprime_rat) _)).symm
         (Pi.single n 1) ≠ 0 :=
-  ⟨orthogonalIdempotents_comaximalEquiv_symm_single _ _ _, fun n ↦
-    comaximalEquiv_symm_single_ne_zero _ _ _ (Set.mem_singleton _)
+  ⟨orthogonalIdempotents_piSingletonEquiv_symm_single _, fun n ↦
+    piSingletonEquiv_symm_single_ne_zero _
       (Nat.pos_of_ne_zero fun h ↦ by simpa [h] using n.property)⟩
 
 /-- `ℚ[q]^{1, 2}` is not a domain. -/

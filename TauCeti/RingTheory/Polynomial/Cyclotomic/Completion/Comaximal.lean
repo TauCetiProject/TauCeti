@@ -76,6 +76,10 @@ are coprime. For instance over `ℤ` the orders `1` and `6` are, as `Φ₆ - q �
 * `TauCeti.CycloCompletion.piSingletonEquiv_apply`,
   `TauCeti.CycloCompletion.restrict_piSingletonEquiv_symm`: the components of the decomposition into
   single orders are the restrictions, and its inverse has the prescribed restrictions.
+* `TauCeti.CycloCompletion.orthogonalIdempotents_piSingletonEquiv_symm_single`,
+  `TauCeti.CycloCompletion.piSingletonEquiv_symm_single_ne_zero`: the elements restricting to `1`
+  at one order and to `0` at the others are orthogonal idempotents, nonzero at a positive order
+  over a nontrivial ring.
 * `TauCeti.CycloCompletion.piAdicCompletionEquiv_apply`: the component at an order `n` of the
   decomposition into adic completions is the restriction to `{n}` followed by the map to the
   `(Φ_n)`-adic completion.
@@ -366,7 +370,6 @@ theorem restrict_union_right_comaximalProdEquiv_symm {T : Set ℕ}
 /-- **Singleton decomposition**: if the cyclotomic polynomials of distinct orders of `S` are
 coprime, then `R[q]^S ≃ ∏_{n ∈ S} R[q]^{n}` by the restrictions to the single orders, as
 topological `R`-algebras. It is the comaximal decomposition for the parts `{n}`, `n ∈ S`. -/
-@[expose]
 noncomputable def piSingletonEquiv
     (hS : S.Pairwise fun m n ↦ IsCoprime (cyclotomic m R) (cyclotomic n R)) :
     CycloCompletion R S ≃A[R] ∀ n : S, CycloCompletion R {(n : ℕ)} :=
@@ -391,6 +394,20 @@ theorem restrict_piSingletonEquiv_symm
     restrict R (Set.singleton_subset_iff.2 n.property) ((piSingletonEquiv hS).symm y) = y n := by
   rw [← piSingletonEquiv_apply hS, ContinuousAlgEquiv.apply_symm_apply]
 
+/-- The elements of `R[q]^S` restricting to `1` at one order and to `0` at all other orders are
+orthogonal idempotents. -/
+theorem orthogonalIdempotents_piSingletonEquiv_symm_single
+    (hS : S.Pairwise fun m n ↦ IsCoprime (cyclotomic m R) (cyclotomic n R)) :
+    OrthogonalIdempotents fun n : S ↦ (piSingletonEquiv hS).symm (Pi.single n 1) :=
+  orthogonalIdempotents_comaximalEquiv_symm_single _ _ _
+
+/-- Over a nontrivial ring, the element of `R[q]^S` restricting to `1` at a positive order and to
+`0` at all other orders is nonzero. -/
+theorem piSingletonEquiv_symm_single_ne_zero [Nontrivial R]
+    (hS : S.Pairwise fun m n ↦ IsCoprime (cyclotomic m R) (cyclotomic n R)) {n : S}
+    (hn : 0 < (n : ℕ)) : (piSingletonEquiv hS).symm (Pi.single n 1) ≠ 0 :=
+  comaximalEquiv_symm_single_ne_zero _ _ _ (Set.mem_singleton _) hn
+
 /-- **Adic singleton decomposition**: if the cyclotomic polynomials of distinct orders of `S` are
 coprime, then `R[q]^S` is the product of the `(Φ_n)`-adic completions of `R[q]`, `n ∈ S`. It is
 the singleton decomposition followed by the isomorphisms of the single-order completions with these
@@ -405,6 +422,7 @@ noncomputable def piAdicCompletionEquiv
 
 /-- The component at an order `n` of the adic singleton decomposition is the restriction to `{n}`
 followed by the map to the `(Φ_n)`-adic completion. -/
+@[simp]
 theorem piAdicCompletionEquiv_apply
     (hS : S.Pairwise fun m n ↦ IsCoprime (cyclotomic m R) (cyclotomic n R))
     (x : CycloCompletion R S) (n : S) :
@@ -416,17 +434,17 @@ theorem piAdicCompletionEquiv_apply
 
 /-- If the cyclotomic polynomials of distinct orders of `S` are coprime and `S` has two positive
 orders, then `R[q]^S` is not a domain: the idempotents of these orders in the singleton
-decomposition are zero divisors. -/
+decomposition are nonzero, with product `0`. -/
 theorem not_isDomain_of_pairwise_isCoprime_of_nontrivial
     (hS : S.Pairwise fun m n ↦ IsCoprime (cyclotomic m R) (cyclotomic n R))
-    (hS0 : (S \ {0}).Nontrivial) : ¬IsDomain (CycloCompletion R S) := by
+    (hS0 : (S \ {0}).Nontrivial) : ¬IsDomain (CycloCompletion R S) := fun _ ↦ by
+  have : Nontrivial R := (algebraMap R (CycloCompletion R S)).domain_nontrivial
   obtain ⟨m, ⟨hm, hm0⟩, n, ⟨hn, hn0⟩, hmn⟩ := hS0
-  exact not_isDomain_of_comaximal (C := fun k : S ↦ {(k : ℕ)})
-    (fun _ _ hij _ hk _ hl ↦
-      (Set.mem_singleton_iff.1 hk) ▸ (Set.mem_singleton_iff.1 hl) ▸ hS.subtype _ _ hij)
-    (fun k ↦ Set.singleton_subset_iff.2 k.property) (Set.iUnion_of_singleton_coe S).symm.subset
-    (i := ⟨m, hm⟩) (j := ⟨n, hn⟩) (Subtype.coe_ne_coe.1 hmn) rfl (Nat.pos_of_ne_zero hm0) rfl
-    (Nat.pos_of_ne_zero hn0)
+  have hmn' : (⟨m, hm⟩ : S) ≠ ⟨n, hn⟩ := Subtype.coe_ne_coe.1 hmn
+  exact mul_ne_zero
+    (piSingletonEquiv_symm_single_ne_zero hS (n := ⟨m, hm⟩) (Nat.pos_of_ne_zero hm0))
+    (piSingletonEquiv_symm_single_ne_zero hS (n := ⟨n, hn⟩) (Nat.pos_of_ne_zero hn0))
+    ((orthogonalIdempotents_piSingletonEquiv_symm_single hS).ortho hmn')
 
 /-- If every order of `S` is a unit of `R` and `S` has two orders, then `R[q]^S` is not a domain:
 the cyclotomic polynomials of distinct orders of `S` are coprime, and over a nontrivial ring the
