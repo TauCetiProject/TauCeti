@@ -44,6 +44,14 @@ namespace MvPolynomial
 
 variable {σ R : Type*} [CommSemiring R]
 
+/-- Substituting the constant polynomials of the original variables embeds a multivariate
+polynomial as a constant polynomial in one additional variable. -/
+theorem aeval_C_X (p : MvPolynomial σ R) :
+    aeval (fun i => Polynomial.C (X i)) p = Polynomial.C p := by
+  simpa only [aeval_X_left_apply, Polynomial.CAlgHom_apply] using
+    (comp_aeval_apply (f := X) (Polynomial.CAlgHom (R := R)
+      (A := MvPolynomial σ R)) p).symm
+
 /-- Renaming every variable to `X_c` is the map sending every variable to `X`, followed by
 `X ↦ X_c`. -/
 theorem rename_const_eq_aeval_aeval_X (c : σ) (p : MvPolynomial σ R) :
