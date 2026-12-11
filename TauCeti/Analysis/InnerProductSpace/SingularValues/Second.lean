@@ -23,6 +23,8 @@ regular graphs, where `w` is the constant vector.
 * `LinearMap.norm_apply_le_singularValues_one_mul_norm_of_inner_eq_zero`: if `‖A y‖ ≤ c ‖y‖`
   for every `y`, `A† A w = c² w` with `w ≠ 0`, and `x` is orthogonal to `w`, then
   `‖A x‖ ≤ σ₁ ‖x‖`.
+* `LinearMap.singularValues_one_le_of_norm_apply_le_of_inner_eq_zero`: conversely, if `A`
+  stretches every vector orthogonal to some `w` by at most `c ≥ 0`, then `σ₁ ≤ c`.
 -/
 
 public section
@@ -113,5 +115,33 @@ theorem norm_apply_le_singularValues_one_mul_norm_of_inner_eq_zero (A : E →ₗ
     (by rintro rfl; simp at hv1)
   rw [hv1, mul_one] at this
   exact this.not_ge hAv
+
+/-- **The second singular value from a bound off one vector.** If `A` stretches every vector
+orthogonal to a fixed vector `w` by at most `c ≥ 0`, then the second singular value of `A` is at
+most `c`: the plane spanned by the first two right singular vectors, on which `A` stretches every
+vector by at least `σ₁`, contains a nonzero vector orthogonal to `w`. -/
+theorem singularValues_one_le_of_norm_apply_le_of_inner_eq_zero (A : E →ₗ[𝕜] F) {c : ℝ}
+    (hc : 0 ≤ c) (w : E) (h : ∀ x, ⟪w, x⟫_𝕜 = 0 → ‖A x‖ ≤ c * ‖x‖) :
+    A.singularValues 1 ≤ c := by
+  rcases le_or_gt (finrank 𝕜 E) 1 with hE | hE
+  · rw [A.singularValues_of_finrank_le hE]
+    exact hc
+  set e := A.rightSingularBasis
+  have hS (i : Fin (finrank 𝕜 E)) (hi : (i : ℕ) ≤ 1) : e i ∈ e.spanIndices {i | (i : ℕ) ≤ 1} :=
+    e.mem_spanIndices_of_mem hi
+  -- A nonzero vector of the plane spanned by `e₀` and `e₁` that is orthogonal to `w`.
+  obtain ⟨y, hyS, hy0, hwy⟩ : ∃ y ∈ e.spanIndices {i | (i : ℕ) ≤ 1}, y ≠ 0 ∧ ⟪w, y⟫_𝕜 = 0 := by
+    set e₀ := e ⟨0, by omega⟩
+    set e₁ := e ⟨1, hE⟩
+    by_cases hx : ⟪w, e₁⟫_𝕜 • e₀ - ⟪w, e₀⟫_𝕜 • e₁ = 0
+    · have h₁ : ⟪w, e₁⟫_𝕜 = 0 := by
+        have := congrArg (fun z ↦ ⟪e₀, z⟫_𝕜) hx
+        simpa [e₀, e₁, inner_sub_right, inner_smul_right, e.inner_eq_ite] using this
+      exact ⟨e₁, hS _ le_rfl, e.orthonormal.ne_zero _, h₁⟩
+    · refine ⟨_, Submodule.sub_mem _ (Submodule.smul_mem _ _ (hS _ zero_le_one))
+        (Submodule.smul_mem _ _ (hS _ le_rfl)), hx, ?_⟩
+      rw [inner_sub_right, inner_smul_right, inner_smul_right, mul_comm, sub_self]
+  exact le_of_mul_le_mul_right ((A.singularValues_mul_norm_le_norm_apply hyS).trans (h y hwy))
+    (norm_pos_iff.2 hy0)
 
 end LinearMap
