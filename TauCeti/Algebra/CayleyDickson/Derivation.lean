@@ -12,27 +12,28 @@ import Mathlib.Tactic.LinearCombination
 /-!
 # Derivations of the Cayley–Dickson double of the quaternions are skew for the norm
 
-Over any commutative ring `R`, a derivation `D` of the Cayley–Dickson double `CayleyDickson ℍ[R]`
-has imaginary values (`trace (D x) = 0`), commutes with conjugation, and is skew-adjoint for the
-symmetric bilinear form of the norm: `trace (D x * star y) = -trace (x * star (D y))`.
+Over any commutative ring `R`, a derivation `D` of `CayleyDickson ℍ[R]` has imaginary values
+(`trace (D x) = 0`), commutes with conjugation, and is skew-adjoint for the norm bilinear form:
+`trace (D x * star y) = -trace (x * star (D y))`.
 
-Over `ℝ` the carrier is the compact real division octonions; the identities proved here
-specialise to that setting, but the proofs work over any `[CommRing R]` without choosing an
-idempotent.
+Adapted from `TauCeti.Algebra.Octonion.Derivation`, which proves the same results for the split
+octonions `ℍ[R, 0, 1, 1]` using the Zorn-matrix idempotent. Here the second component of the
+Cayley–Dickson pair plays the analogous role.
 
 ## Main results
 
-* `TauCeti.CayleyDickson.trace_derivation_apply_eq_zero`: a derivation has trace-zero values.
-* `TauCeti.CayleyDickson.derivation_apply_mem_imaginary`: its image lies in `imaginary R`.
-* `TauCeti.CayleyDickson.derivation_apply_star`: it commutes with conjugation.
+* `TauCeti.CayleyDickson.trace_derivation_apply_eq_zero`: trace-zero values.
+* `TauCeti.CayleyDickson.derivation_apply_mem_imaginary`: image lies in `imaginary R`.
+* `TauCeti.CayleyDickson.derivation_apply_star`: commutation with conjugation.
 * `TauCeti.CayleyDickson.trace_mul_star_derivation_apply_self_eq_zero`:
-  the quadratic skewness `trace (x * star (D x)) = 0`.
+  quadratic skewness `trace (x * star (D x)) = 0`.
 * `TauCeti.CayleyDickson.trace_derivation_apply_mul_star_eq_neg`:
-  the polarized skewness `trace (D x * star y) = −trace (x * star (D y))`.
+  polarized skewness `trace (D x * star y) = −trace (x * star (D y))`.
 
 ## References
 
 * R. D. Schafer, *An Introduction to Nonassociative Algebras*, Ch. III, §8, pp. 79–80.
+* `TauCeti.Algebra.Octonion.Derivation` for the split-octonion counterpart.
 -/
 
 public section
@@ -47,9 +48,9 @@ attribute [local instance 100] LieRing.ofAssociativeRing
 
 variable {R : Type*} [CommRing R]
 
-/-! ### Polarization of the norm identity -/
+/-! ### Norm identity applied to conjugate products -/
 
-/-- The polarization of `self_add_star` at `x * star y`:
+/-- `self_add_star` applied at `x * star y`:
 `x * star y + y * star x = trace (x * star y) • 1`. -/
 theorem mul_star_add_mul_star (x y : CayleyDickson ℍ[R]) :
     x * star y + y * star x = trace (x * star y) • (1 : CayleyDickson ℍ[R]) := by
@@ -57,17 +58,17 @@ theorem mul_star_add_mul_star (x y : CayleyDickson ℍ[R]) :
 
 /-! ### Auxiliary lemmas -/
 
-/-- An element of the base ring that kills `1` as a scalar is zero: `r • 1 = 0 → r = 0`.
-Follows from the injectivity of `algebraMap R ℍ[R]` applied to the first component. -/
+/-- `r • 1 = 0 → r = 0` in `CayleyDickson ℍ[R]`, via the injectivity of `algebraMap R ℍ[R]`
+applied to the first component. -/
 private theorem eq_zero_of_smul_one_eq_zero {r : R}
     (h : r • (1 : CayleyDickson ℍ[R]) = 0) : r = 0 := by
   have := congr_arg CayleyDickson.fst h
   simp only [smul_fst, one_fst, zero_fst] at this
   exact Quaternion.algebraMap_injective (by rwa [Algebra.algebraMap_eq_smul_one, map_zero])
 
-/-- A linear functional `f` with `f y • y = c y • 1` for all `y` vanishes on
-`CayleyDickson ℍ[R]`. -/
-theorem eq_zero_of_forall_smul_self_eq_smul_one
+/-- A linear functional `f` with `f y • y = c y • 1` for all `y` vanishes. The proof evaluates
+at `⟨0, 1⟩` and polarizes. -/
+private theorem eq_zero_of_forall_smul_self_eq_smul_one
     {f : CayleyDickson ℍ[R] →ₗ[R] R} {c : CayleyDickson ℍ[R] → R}
     (h : ∀ y, f y • y = c y • (1 : CayleyDickson ℍ[R])) : f = 0 := by
   have hsnd : ∀ y : CayleyDickson ℍ[R], f y • y.snd = 0 := fun y => by
@@ -91,14 +92,14 @@ theorem eq_zero_of_forall_smul_self_eq_smul_one
 
 variable (D : derivationLieAlgebra R (CayleyDickson ℍ[R]))
 
-/-- **A derivation negates conjugated inputs**: `D (star x) = −D x`. -/
+/-- `D (star x) = −D x`. -/
 theorem derivation_apply_star_eq_neg (x : CayleyDickson ℍ[R]) :
     (D : Module.End R (CayleyDickson ℍ[R])) (star x) =
       -(D : Module.End R (CayleyDickson ℍ[R])) x := by
   rw [star_eq_trace_smul_one_sub, map_sub, _root_.map_smul,
     derivationLieAlgebra.apply_one_eq_zero, smul_zero, zero_sub]
 
-/-- The key identity: `trace (D x) • x = trace (x * star (D x)) • 1`. -/
+/-- `trace (D x) • x = trace (x * star (D x)) • 1`. -/
 private theorem trace_derivation_apply_smul_eq_smul_one (x : CayleyDickson ℍ[R]) :
     trace ((D : Module.End R (CayleyDickson ℍ[R])) x) • x =
       trace (x * star ((D : Module.End R (CayleyDickson ℍ[R])) x)) •
@@ -116,7 +117,7 @@ private theorem trace_derivation_apply_smul_eq_smul_one (x : CayleyDickson ℍ[R
 
 /-! ### Derivations are imaginary-valued and skew -/
 
-/-- **A derivation of `CayleyDickson ℍ[R]` has values of trace `0`.** -/
+/-- **Trace-zero values**: `trace (D x) = 0`. -/
 theorem trace_derivation_apply_eq_zero (x : CayleyDickson ℍ[R]) :
     trace ((D : Module.End R (CayleyDickson ℍ[R])) x) = 0 := by
   have h := eq_zero_of_forall_smul_self_eq_smul_one
@@ -125,12 +126,12 @@ theorem trace_derivation_apply_eq_zero (x : CayleyDickson ℍ[R]) :
     (trace_derivation_apply_smul_eq_smul_one D)
   simpa only [LinearMap.comp_apply, LinearMap.zero_apply] using LinearMap.congr_fun h x
 
-/-- **A derivation takes imaginary values.** -/
+/-- **Imaginary values**: `D x ∈ imaginary R`. -/
 theorem derivation_apply_mem_imaginary (x : CayleyDickson ℍ[R]) :
     (D : Module.End R (CayleyDickson ℍ[R])) x ∈ imaginary R :=
   mem_imaginary.mpr (trace_derivation_apply_eq_zero D x)
 
-/-- **A derivation commutes with conjugation.** -/
+/-- **Commutation with conjugation**: `D (star x) = star (D x)`. -/
 @[simp]
 theorem derivation_apply_star (x : CayleyDickson ℍ[R]) :
     (D : Module.End R (CayleyDickson ℍ[R])) (star x) =
@@ -145,9 +146,6 @@ theorem trace_mul_star_derivation_apply_self_eq_zero (x : CayleyDickson ℍ[R]) 
   rw [trace_derivation_apply_eq_zero, zero_smul] at h
   exact eq_zero_of_smul_one_eq_zero h.symm
 
-@[deprecated (since := "2026-12-10")]
-alias trace_mul_star_derivation_eq_zero := trace_mul_star_derivation_apply_self_eq_zero
-
 /-- **Polarized skewness**: `trace (D x * star y) = −trace (x * star (D y))`. -/
 theorem trace_derivation_apply_mul_star_eq_neg (x y : CayleyDickson ℍ[R]) :
     trace ((D : Module.End R (CayleyDickson ℍ[R])) x * star y) =
@@ -155,9 +153,6 @@ theorem trace_derivation_apply_mul_star_eq_neg (x y : CayleyDickson ℍ[R]) :
   have h₁ := trace_derivation_apply_eq_zero D (x * star y)
   rw [derivationLieAlgebra.leibniz, derivation_apply_star, map_add] at h₁
   linear_combination h₁
-
-@[deprecated (since := "2026-12-10")]
-alias trace_mul_star_derivation_left_eq_neg := trace_derivation_apply_mul_star_eq_neg
 
 end CayleyDickson
 
