@@ -51,6 +51,7 @@ convex.
 * `TauCeti.Probability.noisyScore_eq_denoiser`: Tweedie's formula `∇ log p = (c m - y) / s²`.
 * `TauCeti.Probability.isPositive_posteriorCov`: the posterior covariance is a positive operator.
 * `TauCeti.Probability.hasFDerivAt_noisyScore`: the second-order Tweedie formula.
+* `TauCeti.Probability.hasFDerivAt_denoiser`: the derivative of the denoiser is `(c / s²) Σ(y)`.
 * `TauCeti.Probability.le_inner_fderiv_noisyScore`: the derivative of the score is at least
   `-1 / s²` as a quadratic form.
 * `TauCeti.Probability.norm_noisyScore_le_of_ae_norm_le` and
@@ -621,5 +622,61 @@ theorem posteriorCov_dirac (x₀ : EuclideanSpace ℝ ι) (c s : ℝ) (y : Eucli
   rcases eq_or_ne (multivariateGaussianPDFReal 0 (s ^ 2 • 1) (y - c • x₀)) 0 with hq | hq
   · simp [hq]
   · simp [inv_smul_smul₀ hq]
+
+/-! ### The derivative of the denoiser -/
+
+/-- At signal level `0` and noise level `s ≠ 0` the observation carries no information on the data,
+and the denoiser is the mean `μ₀(univ)⁻¹ ∫ x dμ₀` of the normalized data measure, whatever the
+observation. With totalized conventions both sides vanish when `μ₀` is zero or of infinite mass. -/
+theorem denoiser_zero_signal (μ₀ : Measure (EuclideanSpace ℝ ι)) (hs : s ≠ 0)
+    (y : EuclideanSpace ℝ ι) : denoiser μ₀ 0 s y = (μ₀.real Set.univ)⁻¹ • ∫ x, x ∂μ₀ := by
+  have hφ : multivariateGaussianPDFReal 0 (s ^ 2 • 1) y ≠ 0 := (multivariateGaussianPDFReal_pos
+    (Matrix.PosDef.one.smul (by positivity : 0 < s ^ 2)).det_pos _ _).ne'
+  simp only [denoiser_def, smoothedDensity_apply, zero_smul, sub_zero, integral_const,
+    smul_eq_mul]
+  rw [integral_smul, smul_smul, mul_inv, mul_assoc, inv_mul_cancel₀ hφ, mul_one]
+
+/-- At noise level `0` the totalized denoiser does not depend on the observation: the Gaussian
+weight at zero covariance is constant. -/
+theorem denoiser_zero_noise (μ₀ : Measure (EuclideanSpace ℝ ι)) (c : ℝ) (y : EuclideanSpace ℝ ι) :
+    denoiser μ₀ c 0 y = denoiser μ₀ c 0 0 := by
+  have h (z : EuclideanSpace ℝ ι) :
+      multivariateGaussianPDFReal 0 ((0 : ℝ) ^ 2 • (1 : Matrix ι ι ℝ)) z =
+        multivariateGaussianPDFReal 0 ((0 : ℝ) ^ 2 • (1 : Matrix ι ι ℝ)) 0 := by
+    simp only [multivariateGaussianPDFReal_smul, zero_pow two_ne_zero, inv_zero, zero_mul,
+      neg_zero, zero_div, Real.exp_zero]
+  simp only [denoiser_def, smoothedDensity_apply, h]
+
+/-- **The derivative of the denoiser.** For a finite data law `μ₀`, every signal level `c` and
+every noise level `s`, the denoiser has at every `y` the derivative `(c / s²) Σ(y)`, with `Σ` the
+posterior covariance. For `c = 0` the denoiser is constant; for `s = 0` the totalized denoiser
+is constant and `c / s² = 0`. -/
+theorem hasFDerivAt_denoiser [IsFiniteMeasure μ₀] (c s : ℝ) (y : EuclideanSpace ℝ ι) :
+    HasFDerivAt (denoiser μ₀ c s) ((c / s ^ 2) • posteriorCov μ₀ c s y) y := by
+  rcases eq_or_ne s 0 with rfl | hs
+  · rw [funext (denoiser_zero_noise μ₀ c), zero_pow two_ne_zero, div_zero]
+    exact (hasFDerivAt_const _ _).congr_fderiv (by ext; simp)
+  rcases eq_zero_or_neZero μ₀ with rfl | _
+  · have h0 : denoiser (0 : Measure (EuclideanSpace ℝ ι)) c s = fun _ ↦ 0 :=
+      funext fun _ ↦ by simp [denoiser_def]
+    have hcov : posteriorCov (0 : Measure (EuclideanSpace ℝ ι)) c s y = 0 := by
+      simp [posteriorCov_def]
+    rw [h0, hcov]
+    exact (hasFDerivAt_const _ _).congr_fderiv (by ext; simp)
+  rcases eq_or_ne c 0 with rfl | hc
+  · rw [funext (denoiser_zero_signal μ₀ hs), zero_div]
+    exact (hasFDerivAt_const _ _).congr_fderiv (by ext; simp)
+  -- For `c ≠ 0`, Tweedie's formula expresses the denoiser through the score.
+  have h := (((hasFDerivAt_noisyScore (μ₀ := μ₀) (c := c) hs y).const_smul (s ^ 2)).add
+    (hasFDerivAt_id y)).const_smul c⁻¹
+  have hfun : denoiser μ₀ c s = fun y ↦ c⁻¹ • (s ^ 2 • noisyScore μ₀ c s y + y) :=
+    funext fun y ↦ by
+      rw [noisyScore_eq_denoiser hs, smul_inv_smul₀ (pow_ne_zero 2 hs), sub_add_cancel,
+        inv_smul_smul₀ hc]
+  rw [hfun]
+  refine h.congr_fderiv ?_
+  rw [smul_inv_smul₀ (pow_ne_zero 2 hs), sub_add_cancel, smul_smul]
+  congr 1
+  field_simp
 
 end TauCeti.Probability
