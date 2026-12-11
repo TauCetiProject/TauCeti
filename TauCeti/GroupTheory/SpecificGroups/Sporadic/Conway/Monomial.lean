@@ -59,6 +59,8 @@ this subgroup and one further isometry is not proved here.
 * `TauCeti.Sporadic.Co0.signChangeHom_mem_monomialSubgroup` and
   `TauCeti.Sporadic.Co0.coordPermHom_mem_monomialSubgroup`: the sign changes and the coordinate
   permutations lie in the monomial subgroup.
+* `TauCeti.Sporadic.Co0.exists_mem_monomialSubgroup_forall_apply_eq`: the monomial subgroup is
+  transitive on signed tuples of at most five coordinates.
 * `TauCeti.Sporadic.Co0.signChangeHom_ofAdd_one`: the sign change by the all-ones word is `-1`.
 
 ## References
@@ -360,6 +362,51 @@ theorem coordPermHom_mem_monomialSubgroup
     (σ : AdditiveCode.permutationAut BinaryGolay.code.toAddSubgroup) :
     coordPermHom σ ∈ monomialSubgroup :=
   ⟨SemidirectProduct.inr σ, SemidirectProduct.lift_inr _ _ _ σ⟩
+
+/-- **The monomial subgroup is transitive on signed tuples of at most five coordinates**: for
+distinct coordinates `p₁, …, pₙ`, distinct coordinates `q₁, …, qₙ` and signs `u₁, …, uₙ`, with
+`n ≤ 5`, some element `g` of the monomial subgroup `2¹² : M₂₄` satisfies
+`(g x) (qₖ) = uₖ x (pₖ)` for every vector `x`. The coordinate permutations come from the
+5-transitivity of the automorphism group of the Golay code, and the signs from a Golay codeword
+with prescribed values at the first five coordinates. -/
+theorem exists_mem_monomialSubgroup_forall_apply_eq {n : ℕ} (hn : n ≤ 5) (p q : Fin n ↪ Fin 24)
+    (u : Fin n → ℤˣ) :
+    ∃ g ∈ monomialSubgroup, ∀ (x : Fin 24 → ℚ) (k : Fin n),
+      g x (q k) = ((u k : ℤ) : ℚ) * x (p k) := by
+  have hn12 : n ≤ 12 := by omega
+  have hn24 : n ≤ 24 := by omega
+  -- A Golay codeword with prescribed values at the coordinates `0, …, n - 1`.
+  let a : Fin 12 → ZMod 2 := fun i ↦ if h : i.val < n then (if u ⟨i, h⟩ = 1 then 0 else 1) else 0
+  have hc : Fin.append a (Matrix.vecMul a block) ∈ BinaryGolay.code := mem_code_iff.mpr ⟨a, rfl⟩
+  have hck (k : Fin n) :
+      Fin.append a (Matrix.vecMul a block) (Fin.castLE hn24 k) = if u k = 1 then 0 else 1 := by
+    have hk : Fin.castLE hn24 k = Fin.castAdd 12 (Fin.castLE hn12 k) := rfl
+    rw [hk, Fin.append_left]
+    simp [a]
+  -- Golay automorphisms moving the coordinates `0, …, n - 1` to the `pₖ` and to the `qₖ`.
+  have : MulAction.IsMultiplyPretransitive
+      (AdditiveCode.permutationAut BinaryGolay.code.toAddSubgroup) (Fin 24) n :=
+    MulAction.isMultiplyPretransitive_of_le (n := 5) hn (by simp)
+  obtain ⟨σ, hσ⟩ := MulAction.exists_smul_eq
+    (AdditiveCode.permutationAut BinaryGolay.code.toAddSubgroup) (Fin.castLEEmb hn24) p
+  obtain ⟨τ, hτ⟩ := MulAction.exists_smul_eq
+    (AdditiveCode.permutationAut BinaryGolay.code.toAddSubgroup) (Fin.castLEEmb hn24) q
+  have hσk (k : Fin n) : (σ : Equiv.Perm (Fin 24)) (Fin.castLE hn24 k) = p k := by
+    have h := DFunLike.congr_fun hσ k
+    rwa [smul_apply, Subgroup.smul_def, Equiv.Perm.smul_def] at h
+  have hτk (k : Fin n) : (τ : Equiv.Perm (Fin 24)) (Fin.castLE hn24 k) = q k := by
+    have h := DFunLike.congr_fun hτ k
+    rwa [smul_apply, Subgroup.smul_def, Equiv.Perm.smul_def] at h
+  refine ⟨coordPermHom τ * signChangeHom (Multiplicative.ofAdd ⟨_, hc⟩) * coordPermHom σ⁻¹,
+    mul_mem (mul_mem (coordPermHom_mem_monomialSubgroup τ) (signChangeHom_mem_monomialSubgroup _))
+      (coordPermHom_mem_monomialSubgroup _), fun x k ↦ ?_⟩
+  rw [Isometry.mul_apply, Isometry.mul_apply, coordPermHom_apply, ← hτk k,
+    Equiv.symm_apply_apply, signChangeHom_apply]
+  simp only [toAdd_ofAdd, hck k, coordPermHom_apply, InvMemClass.coe_inv, Equiv.Perm.inv_def,
+    Equiv.symm_symm, hσk]
+  rcases Int.units_eq_one_or (u k) with h | h
+  · simp [h]
+  · simp [h, (by decide : (-1 : ℤˣ) ≠ 1)]
 
 /-- The monomial subgroup is isomorphic to the semidirect product `2¹² ⋊ Aut(𝒢)` of the Golay
 code by its permutation automorphism group, which is `M₂₄` by

@@ -54,6 +54,8 @@ proved here.
   permutation preserving the Golay code permutes the sextet.
 * `TauCeti.Sporadic.Co0.sextetIsometry_perm_comp`: `ξ` depends only on the partition into tetrads
   and on the negated tetrad, not on the names of the tetrads.
+* `TauCeti.Sporadic.Co0.sextetIsometry_standardSextet_apply_of_eq_zero`: the coordinates of `ξ`
+  on the negated tetrad `{0, 1, 2, 3}` of the standard sextet.
 * `TauCeti.Sporadic.Co0.sextetIsometry_notMem_monomialSubgroup` and
   `TauCeti.Sporadic.Co0.monomialSubgroup_ne_top`: `ξ` is not monomial, so the monomial subgroup
   is proper.
@@ -320,6 +322,19 @@ theorem sextetIsometry_single (hτ : IsSextet τ) (k : Fin 6) (i : Fin 24) (c : 
         ((Pi.single i c : Fin 24 → ℚ) l - if τ i = τ l then c / 2 else 0) := by
   rw [sextetIsometry_apply, sum_pi_single', ite_div, zero_div]
   simp only [mem_filter, mem_univ, true_and]
+
+/-- **Conway's isometry of the standard sextet on the tetrad `{0, 1, 2, 3}`**, which is the
+negated one: `(ξ x)ᵢ = (x₀ + x₁ + x₂ + x₃) / 2 - xᵢ` for `i` in this tetrad. -/
+theorem sextetIsometry_standardSextet_apply_of_eq_zero {i : Fin 24} (hi : standardSextet i = 0)
+    (x : Fin 24 → ℚ) :
+    sextetIsometry isSextet_standardSextet 0 x i = (x 0 + x 1 + x 2 + x 3) / 2 - x i := by
+  have hfilter : (univ.filter fun j ↦ standardSextet j = standardSextet i) =
+      {0, 1, 2, 3} := by
+    rw [hi, standardSextet_def]
+    decide
+  rw [sextetIsometry_apply, hfilter, ite_eq_left hi, sum_insert (by decide),
+    sum_insert (by decide), sum_pair (by decide)]
+  ring
 
 /-- Conway's isometry fixes the coordinate sum over the negated tetrad `k` and negates the
 coordinate sums over the other five tetrads. -/
