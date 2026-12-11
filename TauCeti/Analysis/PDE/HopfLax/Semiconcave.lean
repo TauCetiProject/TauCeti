@@ -48,7 +48,7 @@ Lagrangian, the Hamiltonian, or the space.
 ## Provenance
 
 Lemmas 3 and 4 are ported, with their authors' agreement, from PDEAtlas
-(https://github.com/lean-dojo/PDEAtlas, commit 69b65dd,
+(https://github.com/lean-dojo/PDEAtlas, Apache-2.0, commit 69b65dd,
 `PDE/Hyperbolic/HamiltonJacobi/HopfLax/Semiconcavity.lean` and
 `PDE/Hyperbolic/HamiltonJacobi/HopfLax/Semiconcavity/Hamiltonian.lean`), where they are proved as
 bounds on second differences, Lemma 3 in a proper space and Lemma 4 in finite dimensions. Here
@@ -73,12 +73,6 @@ section Normed
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {L g : E → ℝ} {ψ : ℝ → ℝ} {t : ℝ}
   {K : ℝ≥0}
 
-/-- Adding a constant preserves a uniform concavity modulus. -/
-private theorem uniformConcaveOn_const_add {s : Set E} {f : E → ℝ}
-    (hf : UniformConcaveOn s ψ f) (c : ℝ) : UniformConcaveOn s ψ fun x ↦ c + f x := by
-  simpa only [zero_add, Pi.add_def] using
-    (concaveOn_const c hf.1).uniformConcaveOn_zero.add hf
-
 /-- The penalty `x ↦ t L (t⁻¹ (x - y))` of a Lagrangian with modulus `ψ` has modulus
 `r ↦ t ψ (t⁻¹ r)` for `t ≥ 0`. -/
 private theorem uniformConcaveOn_mul_comp_inv_smul_sub (hL : UniformConcaveOn univ ψ L)
@@ -99,7 +93,8 @@ private theorem uniformConcaveOn_mul_comp_inv_smul_sub (hL : UniformConcaveOn un
 /-- For a Lipschitz datum, the infimum defining the Hopf–Lax value is bounded below at every point
 as soon as it is bounded below at one: translating `y` by `x₀ - x` changes `g y` by at most
 `K ‖x₀ - x‖`. -/
-private theorem bddBelow_range_hopfLax_of_lipschitzWith (hg : LipschitzWith K g) {x₀ : E}
+theorem _root_.LipschitzWith.bddBelow_range_hopfLax_penalty_of_bddBelow
+    (hg : LipschitzWith K g) {x₀ : E}
     (h : BddBelow (range fun y ↦ g y + t * L (t⁻¹ • (x₀ - y)))) (x : E) :
     BddBelow (range fun y ↦ g y + t * L (t⁻¹ • (x - y))) := by
   obtain ⟨m, hm⟩ := h
@@ -115,52 +110,12 @@ private theorem bddBelow_range_hopfLax_of_lipschitzWith (hg : LipschitzWith K g)
 
 /-- If the infimum defining the Hopf–Lax value of a Lipschitz datum is unbounded below at one
 point, the value is `0` everywhere. -/
-private theorem hopfLax_eq_zero_of_lipschitzWith (hg : LipschitzWith K g) {x₀ : E}
+theorem _root_.LipschitzWith.hopfLax_eq_zero_of_not_bddBelow (hg : LipschitzWith K g) {x₀ : E}
     (h : ¬BddBelow (range fun y ↦ g y + t * L (t⁻¹ • (x₀ - y)))) : hopfLax L g t = 0 :=
   funext fun x ↦ by
     rw [hopfLax_def, Pi.zero_apply]
     exact Real.iInf_of_not_bddBelow fun hb ↦
-      h (bddBelow_range_hopfLax_of_lipschitzWith hg hb x₀)
-
-/-- A Lipschitz function on the whole space has no positive uniform concavity modulus. With
-`w = (y - x) / 2` and `φ k = g (x + k w)`, the modulus bounds the second differences of `φ` by
-`-ψ ‖x - y‖ / 2`, and the first differences of `φ` are bounded by `K ‖w‖`. -/
-private theorem apply_norm_sub_nonpos_of_lipschitzWith (hgc : UniformConcaveOn univ ψ g)
-    (hg : LipschitzWith K g) (x y : E) : ψ ‖x - y‖ ≤ 0 := by
-  set w : E := (2⁻¹ : ℝ) • (y - x) with hw
-  obtain ⟨φ, hφ⟩ : ∃ φ : ℕ → ℝ, ∀ k, φ k = g (x + (k : ℝ) • w) := ⟨_, fun _ ↦ rfl⟩
-  have hgap (k : ℕ) : φ (k + 1 + 1) - 2 * φ (k + 1) + φ k ≤ -(ψ ‖x - y‖ / 2) := by
-    have h := hgc.2 (mem_univ (x + (k : ℝ) • w)) (mem_univ (x + ((k + 1 + 1 : ℕ) : ℝ) • w))
-      (by norm_num : (0 : ℝ) ≤ 1 / 2) (by norm_num : (0 : ℝ) ≤ 1 / 2) (by norm_num)
-    have hm : (1 / 2 : ℝ) • (x + (k : ℝ) • w) + (1 / 2 : ℝ) • (x + ((k + 1 + 1 : ℕ) : ℝ) • w) =
-        x + ((k + 1 : ℕ) : ℝ) • w := by
-      push_cast
-      module
-    have hd : x + (k : ℝ) • w - (x + ((k + 1 + 1 : ℕ) : ℝ) • w) = x - y := by
-      rw [hw]
-      push_cast
-      module
-    rw [hm, hd] at h
-    simp only [smul_eq_mul] at h
-    rw [hφ, hφ, hφ]
-    linarith
-  have hdiff (n : ℕ) : φ (n + 1) - φ n ≤ φ 1 - φ 0 - n * (ψ ‖x - y‖ / 2) := by
-    induction n with
-    | zero => simp
-    | succ n ih =>
-      rw [Nat.cast_succ]
-      linarith [hgap n]
-  have hlip (k : ℕ) : |φ (k + 1) - φ k| ≤ K * ‖w‖ := by
-    have h := hg.dist_le_mul (x + ((k + 1 : ℕ) : ℝ) • w) (x + (k : ℝ) • w)
-    rw [Real.dist_eq, dist_add_left, dist_eq_norm, ← sub_smul, Nat.cast_succ,
-      add_sub_cancel_left, one_smul] at h
-    rwa [hφ, hφ, Nat.cast_succ]
-  have h₀ := hlip 0
-  rw [zero_add] at h₀
-  by_contra! hpos
-  obtain ⟨n, hn⟩ := exists_nat_gt (4 * K * ‖w‖ / ψ ‖x - y‖)
-  rw [div_lt_iff₀ hpos] at hn
-  linarith [hdiff n, (abs_le.1 (hlip n)).1, (abs_le.1 h₀).2]
+      h (hg.bddBelow_range_hopfLax_penalty_of_bddBelow hb x₀)
 
 /-- A uniform concavity modulus of the datum `g` is one of the Hopf–Lax value `u (t, ·)`, whenever
 the infimum defining it is finite. Semiconcavity with constant `C` is the modulus
@@ -178,7 +133,7 @@ theorem _root_.UniformConcaveOn.hopfLax (hg : UniformConcaveOn univ ψ g)
     exact ⟨x - z, by simp only [sub_sub_cancel]⟩
   have hf (z : E) : UniformConcaveOn univ ψ fun x ↦ g (x - z) + t * L (t⁻¹ • z) := by
     simpa only [add_comm (t * L (t⁻¹ • z))] using
-      uniformConcaveOn_const_add (hg.comp_sub convex_univ z fun _ _ ↦ mem_univ _)
+      (hg.comp_sub convex_univ z fun _ _ ↦ mem_univ _).const_add
         (t * L (t⁻¹ • z))
   exact (uniformConcaveOn_ciInf hf fun x _ ↦ hbz x).congr fun x _ ↦ (hre x).symm
 
@@ -190,11 +145,11 @@ theorem _root_.UniformConcaveOn.hopfLax_of_lipschitzWith (hgc : UniformConcaveOn
   by_cases hb : ∀ x, BddBelow (range fun y ↦ g y + t * L (t⁻¹ • (x - y)))
   · exact hgc.hopfLax hb
   obtain ⟨x₀, h₀⟩ := not_forall.1 hb
-  rw [hopfLax_eq_zero_of_lipschitzWith hg h₀]
+  rw [hg.hopfLax_eq_zero_of_not_bddBelow h₀]
   refine ⟨convex_univ, fun x _ y _ a b ha hb _ ↦ ?_⟩
   simp only [Pi.zero_apply, smul_zero, zero_add]
   exact mul_nonpos_of_nonneg_of_nonpos (mul_nonneg ha hb)
-    (apply_norm_sub_nonpos_of_lipschitzWith hgc hg x y)
+    (hgc.apply_norm_sub_nonpos_of_lipschitzWith hg x y)
 
 /-- **Semiconcavity from the Lagrangian.** If the Lagrangian has a uniform concavity modulus `ψ`,
 then for `t ≥ 0` the Hopf–Lax value `u (t, ·)` of every datum has modulus `r ↦ t ψ (t⁻¹ r)`,
@@ -203,7 +158,7 @@ theorem _root_.UniformConcaveOn.hopfLax_of_lagrangian (hL : UniformConcaveOn uni
     (ht : 0 ≤ t) (hb : ∀ x, BddBelow (range fun y ↦ g y + t * L (t⁻¹ • (x - y)))) :
     UniformConcaveOn univ (fun r ↦ t * ψ (t⁻¹ * r)) (TauCeti.hopfLax L g t) :=
   (uniformConcaveOn_ciInf
-    (fun y ↦ uniformConcaveOn_const_add (uniformConcaveOn_mul_comp_inv_smul_sub hL ht y) (g y))
+    (fun y ↦ (uniformConcaveOn_mul_comp_inv_smul_sub hL ht y).const_add (g y))
     fun x _ ↦ hb x).congr fun x _ ↦ (hopfLax_def L g t x).symm
 
 end Normed
@@ -230,7 +185,7 @@ theorem _root_.StrongConvexOn.strongConcaveOn_hopfLax_legendreTransformToReal
     rw [strongConcaveOn_iff_uniformConcaveOn, ← hψ]
     exact (hH.strongConcaveOn_legendreTransformToReal hθ).hopfLax_of_lagrangian ht hb
   obtain ⟨x₀, h₀⟩ := not_forall.1 hb
-  rw [hopfLax_eq_zero_of_lipschitzWith hg h₀]
+  rw [hg.hopfLax_eq_zero_of_not_bddBelow h₀]
   refine ⟨convex_univ, fun x _ y _ a b ha hb _ ↦ ?_⟩
   simp only [Pi.zero_apply, smul_zero, zero_add]
   have := mul_nonneg (mul_nonneg ha hb) (mul_nonneg

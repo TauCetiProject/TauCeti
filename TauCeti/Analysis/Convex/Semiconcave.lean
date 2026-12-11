@@ -9,7 +9,8 @@ public import Mathlib.Analysis.Convex.Strong
 public import TauCeti.Analysis.Convex.Conjugate
 import Mathlib.Analysis.InnerProductSpace.LinearMap
 import Mathlib.Tactic.Module
-import TauCeti.Analysis.Convex.Midpoint
+import TauCeti.Analysis.Convex.Midpoint.Basic
+import TauCeti.Analysis.InnerProductSpace.Young
 
 /-!
 # Semiconcave functions and the Legendre transform of a strongly convex function
@@ -49,7 +50,7 @@ facts behind the semiconcavity of the Hopf–Lax formula in
 ## Provenance
 
 The bound on second differences of the Legendre transform is ported, with its authors'
-agreement, from PDEAtlas (https://github.com/lean-dojo/PDEAtlas, commit 69b65dd,
+agreement, from PDEAtlas (https://github.com/lean-dojo/PDEAtlas, Apache-2.0, commit 69b65dd,
 `PDE/Hyperbolic/HamiltonJacobi/HopfLax/Semiconcavity/Hamiltonian.lean`), where it is proved at
 midpoints for superlinear `H`. Here it is proved for every convex combination, which is strong
 concavity, with no hypothesis of superlinearity or finiteness.
@@ -64,7 +65,7 @@ public section
 noncomputable section
 
 open Set
-open scoped InnerProductSpace
+open scoped InnerProductSpace NNReal
 
 namespace TauCeti
 
@@ -72,6 +73,52 @@ section Normed
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {s : Set E} {ψ : ℝ → ℝ}
   {u : E → ℝ}
+
+/-- Adding a constant preserves a uniform concavity modulus. -/
+theorem _root_.UniformConcaveOn.const_add {f : E → ℝ}
+    (hf : UniformConcaveOn s ψ f) (c : ℝ) : UniformConcaveOn s ψ fun x ↦ c + f x := by
+  simpa only [zero_add, Pi.add_def] using
+    (concaveOn_const c hf.1).uniformConcaveOn_zero.add hf
+
+/-- A Lipschitz function on the whole space has no positive uniform concavity modulus. With
+`w = (y - x) / 2` and `φ k = u (x + k w)`, the modulus bounds the second differences of `φ` by
+`-ψ ‖x - y‖ / 2`, and the first differences of `φ` are bounded by `K ‖w‖`. -/
+theorem _root_.UniformConcaveOn.apply_norm_sub_nonpos_of_lipschitzWith {K : ℝ≥0}
+    (hgc : UniformConcaveOn univ ψ u) (hg : LipschitzWith K u) (x y : E) : ψ ‖x - y‖ ≤ 0 := by
+  set w : E := (2⁻¹ : ℝ) • (y - x) with hw
+  let φ (k : ℕ) := u (x + (k : ℝ) • w)
+  have hgap (k : ℕ) : φ (k + 1 + 1) - 2 * φ (k + 1) + φ k ≤ -(ψ ‖x - y‖ / 2) := by
+    have h := hgc.2 (mem_univ (x + (k : ℝ) • w)) (mem_univ (x + ((k + 1 + 1 : ℕ) : ℝ) • w))
+      (by norm_num : (0 : ℝ) ≤ 1 / 2) (by norm_num : (0 : ℝ) ≤ 1 / 2) (by norm_num)
+    have hm : (1 / 2 : ℝ) • (x + (k : ℝ) • w) + (1 / 2 : ℝ) • (x + ((k + 1 + 1 : ℕ) : ℝ) • w) =
+        x + ((k + 1 : ℕ) : ℝ) • w := by
+      push_cast
+      module
+    have hd : x + (k : ℝ) • w - (x + ((k + 1 + 1 : ℕ) : ℝ) • w) = x - y := by
+      rw [hw]
+      push_cast
+      module
+    rw [hm, hd] at h
+    simp only [smul_eq_mul] at h
+    dsimp only [φ]
+    linarith
+  have hdiff (n : ℕ) : φ (n + 1) - φ n ≤ φ 1 - φ 0 - n * (ψ ‖x - y‖ / 2) := by
+    induction n with
+    | zero => simp
+    | succ n ih =>
+      rw [Nat.cast_succ]
+      linarith [hgap n]
+  have hlip (k : ℕ) : |φ (k + 1) - φ k| ≤ K * ‖w‖ := by
+    have h := hg.dist_le_mul (x + ((k + 1 : ℕ) : ℝ) • w) (x + (k : ℝ) • w)
+    rw [Real.dist_eq, dist_add_left, dist_eq_norm, ← sub_smul, Nat.cast_succ,
+      add_sub_cancel_left, one_smul] at h
+    simpa only [φ, Nat.cast_succ] using h
+  have h₀ := hlip 0
+  rw [zero_add] at h₀
+  by_contra! hpos
+  obtain ⟨n, hn⟩ := exists_nat_gt (4 * K * ‖w‖ / ψ ‖x - y‖)
+  rw [div_lt_iff₀ hpos] at hn
+  linarith [hdiff n, (abs_le.1 (hlip n)).1, (abs_le.1 h₀).2]
 
 /-- A pointwise infimum of functions with a common uniform concavity modulus, bounded below at
 each point of the domain, has the same modulus. -/
@@ -130,7 +177,7 @@ theorem strongConcaveOn_neg_iff_forall_sub_two_mul_add_le {C : ℝ} (hs : Convex
       ∀ x z, x + z ∈ s → x - z ∈ s → u (x + z) - 2 * u x + u (x - z) ≤ C * ‖z‖ ^ 2 := by
   refine ⟨fun h x z h₁ h₂ ↦ h.sub_two_mul_add_le h₁ h₂,
     fun h ↦ ⟨hs, fun x hx y hy a b ha hb hab ↦ ?_⟩⟩
-  obtain ⟨ℓ, hℓ⟩ : ∃ ℓ : ℝ →ᵃ[ℝ] E, ℓ = AffineMap.lineMap x y := ⟨_, rfl⟩
+  set ℓ : ℝ →ᵃ[ℝ] E := AffineMap.lineMap x y with hℓ
   have hℓc : Continuous ℓ := by
     rw [hℓ]
     exact AffineMap.lineMap_continuous
@@ -166,17 +213,9 @@ section InnerProduct
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {H : E → ℝ} {θ : ℝ}
 
-/-- The inequality `⟪d, e⟫ ≤ θ / 2 ‖d‖ ^ 2 + θ⁻¹ / 2 ‖e‖ ^ 2` for `θ > 0`. -/
-private theorem inner_sub_mul_norm_sq_le (hθ : 0 < θ) (d e : E) :
-    ⟪d, e⟫_ℝ - θ / 2 * ‖d‖ ^ 2 ≤ θ⁻¹ / 2 * ‖e‖ ^ 2 := by
-  have h := mul_nonneg (inv_nonneg.2 hθ.le) (sq_nonneg ‖θ • d - e‖)
-  rw [norm_sub_sq_real, norm_smul, real_inner_smul_left, Real.norm_of_nonneg hθ.le] at h
-  have hθ' : θ⁻¹ * θ = 1 := inv_mul_cancel₀ hθ.ne'
-  linear_combination (1 / 2 : ℝ) * h + (θ / 2 * ‖d‖ ^ 2 - ⟪d, e⟫_ℝ) * hθ'
-
 /-- A function bounded below by `θ / 2 ‖·‖ ^ 2` plus a continuous affine function, `θ > 0`, has an
 everywhere finite conjugate. -/
-private theorem fenchelConjugate_coe_ne_top_of_le (hθ : 0 < θ) (l : E →L[ℝ] ℝ) (c : ℝ)
+theorem fenchelConjugate_coe_ne_top_of_quadratic_minorant (hθ : 0 < θ) (l : E →L[ℝ] ℝ) (c : ℝ)
     (hl : ∀ p, l p + c ≤ H p - θ / 2 * ‖p‖ ^ 2) (q : E) :
     fenchelConjugate (innerₗ E) (fun p ↦ (H p : EReal)) q ≠ ⊤ := by
   refine ne_top_of_le_ne_top (EReal.coe_ne_top (θ⁻¹ / 2 * (‖q‖ + ‖l‖) ^ 2 - c))
@@ -197,7 +236,7 @@ theorem _root_.StrongConvexOn.fenchelConjugate_coe_ne_top_of_ne_top
     (hH : StrongConvexOn univ θ H) (hθ : 0 < θ) {q₀ : E}
     (h₀ : fenchelConjugate (innerₗ E) (fun p ↦ (H p : EReal)) q₀ ≠ ⊤) (q : E) :
     fenchelConjugate (innerₗ E) (fun p ↦ (H p : EReal)) q ≠ ⊤ := by
-  refine fenchelConjugate_coe_ne_top_of_le (half_pos hθ) (innerSL ℝ q₀)
+  refine fenchelConjugate_coe_ne_top_of_quadratic_minorant (half_pos hθ) (innerSL ℝ q₀)
     (-2 * legendreTransformToReal H q₀ - H 0) (fun p ↦ ?_) q
   have h := hH.2 (mem_univ p) (mem_univ 0) (by norm_num : (0 : ℝ) ≤ 1 / 2)
     (by norm_num : (0 : ℝ) ≤ 1 / 2) (by norm_num)
@@ -242,7 +281,10 @@ theorem _root_.StrongConvexOn.strongConcaveOn_legendreTransformToReal
     simp only [inner_add_left, inner_add_right, inner_sub_left, inner_sub_right,
       real_inner_smul_left, real_inner_smul_right]
     ring
-  have hy := inner_sub_mul_norm_sq_le hθ (p₁ - p₂) (q₁ - q₂)
+  have hy : ⟪p₁ - p₂, q₁ - q₂⟫_ℝ - θ / 2 * ‖p₁ - p₂‖ ^ 2 ≤ θ⁻¹ / 2 * ‖q₁ - q₂‖ ^ 2 := by
+    have h := two_mul_re_inner_le_add_mul_norm_sq (𝕜 := ℝ) (p₁ - p₂) (q₁ - q₂) hθ
+    change 2 * ⟪_, _⟫_ℝ ≤ _ at h
+    linarith
   have hε' : a * ε + b * ε = ε := by rw [← add_mul, hab, one_mul]
   simp only [smul_eq_mul] at hconv ⊢
   linarith [mul_le_mul_of_nonneg_left hp₁.le ha, mul_le_mul_of_nonneg_left hp₂.le hb,
