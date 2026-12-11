@@ -5,16 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Polynomial.RuleOfSigns
+public import TauCeti.Algebra.Polynomial.RuleOfSigns
 public import Mathlib.Algebra.QuadraticAlgebra.Basic
 public import Mathlib.FieldTheory.IsRealClosed.Basic
 public import TauCeti.Algebra.Ring.Semireal
 import Mathlib.Tactic.ComputeDegree
 import TauCeti.Algebra.Polynomial.Coeff.Basic
-import TauCeti.Algebra.Polynomial.Coeff.List
+import TauCeti.Algebra.Polynomial.Normalize
 import TauCeti.Algebra.Order.BigOperators.Ring.Finset
 import TauCeti.Algebra.QuadraticAlgebra.RealPolynomial
-import TauCeti.Data.List.SignVariations
 import TauCeti.FieldTheory.RealClosure.AlgebraicClosed
 
 /-!
@@ -77,57 +76,6 @@ open Polynomial
 
 namespace Polynomial
 
-section SignVariations
-
-variable {R : Type*} [Semiring R] [LinearOrder R]
-
-/-- A polynomial with nonnegative coefficients has no sign variation. -/
-theorem signVariations_eq_zero_of_coeff_nonneg {P : R[X]} (h : ∀ i, 0 ≤ P.coeff i) :
-    P.signVariations = 0 := by
-  refine List.signVariations_eq_zero_of_forall_nonneg fun x hx => ?_
-  obtain ⟨i, rfl⟩ := exists_eq_coeff_of_mem_coeffList hx
-  exact h i
-
-/-- If every coefficient of `P` after a positive one is nonnegative, then `P` has at most one
-sign variation. -/
-theorem signVariations_le_one_of_coeff {P : R[X]}
-    (h : ∀ k m, k ≤ m → 0 < P.coeff k → 0 ≤ P.coeff m) : P.signVariations ≤ 1 := by
-  classical
-  by_cases hP : P = 0
-  · simp [hP, signVariations_zero]
-  by_cases hpos : ∃ k, 0 < P.coeff k
-  · set K := Nat.find hpos
-    have hK : K ≤ P.natDegree + 1 := by
-      by_contra hc
-      exact (Nat.find_spec hpos).ne' (coeff_eq_zero_of_natDegree_lt (by omega))
-    have hsplit : List.range (P.natDegree + 1) =
-        List.range K ++ List.range' K (P.natDegree + 1 - K) := by
-      have := List.range'_append_1 (s := 0) (m := K) (n := P.natDegree + 1 - K)
-      rw [List.range_eq_range', List.range_eq_range']
-      simpa [Nat.add_sub_cancel' hK] using this.symm
-    rw [signVariations, coeffList_of_ne_zero hP, hsplit, List.reverse_append, List.map_append,
-      List.signVariations_append]
-    have h1 : (List.map P.coeff (List.range' K (P.natDegree + 1 - K)).reverse).signVariations =
-        0 := by
-      refine List.signVariations_eq_zero_of_forall_nonneg fun x hx => ?_
-      obtain ⟨m, hm, rfl⟩ := List.mem_map.1 hx
-      rw [List.mem_reverse, List.mem_range'_1] at hm
-      exact h K m hm.1 (Nat.find_spec hpos)
-    have h2 : (List.map P.coeff (List.range K).reverse).signVariations = 0 := by
-      refine List.signVariations_eq_zero_of_forall_nonpos fun x hx => ?_
-      obtain ⟨m, hm, rfl⟩ := List.mem_map.1 hx
-      rw [List.mem_reverse, List.mem_range] at hm
-      exact not_lt.1 (Nat.find_min hpos hm)
-    rw [h1, h2]
-    split <;> omega
-  · push Not at hpos
-    rw [signVariations]
-    refine (List.signVariations_eq_zero_of_forall_nonpos fun x hx => ?_).trans_le zero_le_one
-    obtain ⟨i, rfl⟩ := exists_eq_coeff_of_mem_coeffList hx
-    exact hpos i
-
-end SignVariations
-
 section Normal
 
 variable {R : Type*} [CommRing R] [LinearOrder R]
@@ -151,6 +99,15 @@ theorem IsNormal.leadingCoeff_pos {p : R[X]} (hp : IsNormal p) : 0 < p.leadingCo
 
 /-- A normal polynomial has nonnegative coefficients. -/
 theorem IsNormal.coeff_nonneg {p : R[X]} (hp : IsNormal p) (i : ℕ) : 0 ≤ p.coeff i := hp.2.1 i
+
+/-- The coefficients of a normal polynomial are log-concave. -/
+theorem IsNormal.coeff_mul_coeff_add_two_le {p : R[X]} (hp : IsNormal p) (k : ℕ) :
+    p.coeff k * p.coeff (k + 2) ≤ p.coeff (k + 1) ^ 2 := hp.2.2.1 k
+
+/-- A coefficient between two nonzero coefficients of a normal polynomial is nonzero. -/
+theorem IsNormal.coeff_ne_zero_of_lt_of_lt {p : R[X]} (hp : IsNormal p) {i j k : ℕ}
+    (hij : i < j) (hjk : j < k) (hi : p.coeff i ≠ 0) (hk : p.coeff k ≠ 0) :
+    p.coeff j ≠ 0 := hp.2.2.2 i j k hij hjk hi hk
 
 /-- A normal polynomial is nonzero. -/
 theorem IsNormal.ne_zero {p : R[X]} (hp : IsNormal p) : p ≠ 0 := by
@@ -206,6 +163,12 @@ theorem isNormal_iff_mul_le [IsStrictOrderedRing R] {p : R[X]} :
     | succ d ih =>
       have := ih (i + 1) (step i (by omega) hi) (by omega) (by omega)
       rwa [show i + 1 + d + 1 = i + (d + 1) + 1 by omega] at this
+
+/-- The coefficients of a normal polynomial satisfy `aᵢ aⱼ₊₁ ≤ aᵢ₊₁ aⱼ` for `i ≤ j`. -/
+theorem IsNormal.coeff_mul_coeff_succ_le [IsStrictOrderedRing R] {p : R[X]} (hp : IsNormal p)
+    {i j : ℕ} (hij : i ≤ j) :
+    p.coeff i * p.coeff (j + 1) ≤ p.coeff (i + 1) * p.coeff j :=
+  (isNormal_iff_mul_le.1 hp).2.2 i j hij
 
 /-- The coefficients of `p` extended by zero to negative indices. -/
 private noncomputable def cz (p : R[X]) (n : ℤ) : R := if 0 ≤ n then p.coeff n.toNat else 0
@@ -311,9 +274,9 @@ private theorem MulLe.mul [IsStrictOrderedRing R] {p q : R[X]} (hp : MulLe p) (h
   rw [cz_natCast] at c2 c3
   have key := Finset.sum_mul_sum_sub_sum_mul_sum_nonneg S (fun u => cz p ((i : ℤ) + 1 - u))
     (fun w => cz p ((j : ℤ) + 1 - w)) (fun u => cz q u) (fun u => cz q (u - 1))
-    (fun u w huw => sub_nonneg.2 (hp.cz_le ((w - u).toNat) (α := i + 1 - w) (β := i + 1 - u)
+    (fun u _ w _ huw => sub_nonneg.2 (hp.cz_le ((w - u).toNat) (α := i + 1 - w) (β := i + 1 - u)
       (γ := j + 1 - w) (δ := j + 1 - u) (by omega) (by omega) (by ring)))
-    (fun u w huw => sub_nonneg.2 (by
+    (fun u _ w _ huw => sub_nonneg.2 (by
       rw [mul_comm (cz q w)]
       exact hq.cz_le 1 (α := u - 1) (β := u) (γ := w - 1) (δ := w) (by omega) (by omega)
         (by ring)))
@@ -348,14 +311,6 @@ private theorem mulLe_X_sub_C [IsStrictOrderedRing R] {r : R} (hr : r ≤ 0) : M
   obtain rfl : i = 0 := by omega
   rw [mul_comm]
 
-omit [LinearOrder R] in
-/-- The coefficients of the quadratic `X² - 2s X + c`. -/
-theorem coeff_X_sq_sub_C_mul_X_add_C (s c : R) (i : ℕ) :
-    (X ^ 2 - C (2 * s) * X + C c : R[X]).coeff i =
-      if i = 0 then c else if i = 1 then -(2 * s) else if i = 2 then 1 else 0 := by
-  rw [coeff_add, coeff_sub, coeff_X_pow, coeff_C_mul_X, coeff_C]
-  rcases i with _ | _ | _ | i <;> simp
-
 /-- `X² - 2s X + (s² + t²)` with `s ≤ 0`, `t² ≤ 3 s²` has `MulLe` (Basu–Pollack–Roy, Lemma 2.42). -/
 private theorem mulLe_quadratic [IsStrictOrderedRing R] {s t : R} (hs : s ≤ 0)
     (ht : t ^ 2 ≤ 3 * s ^ 2) :
@@ -380,7 +335,7 @@ private theorem coeff_X_sub_C_mul_eq_cz (y : R) (A : R[X]) (k : ℕ) :
 /-- If `A` has `MulLe` and `y > 0`, then `(X - y) A` has at most one sign variation. -/
 private theorem MulLe.signVariations_X_sub_C_mul_le_one [IsStrictOrderedRing R] {A : R[X]}
     (hA : MulLe A) {y : R} (hy : 0 < y) : ((X - C y) * A).signVariations ≤ 1 := by
-  refine signVariations_le_one_of_coeff fun k m hkm hk => ?_
+  refine signVariations_le_one_of_coeff_pos_imp_nonneg fun k m hkm hk => ?_
   rw [coeff_X_sub_C_mul_eq_cz] at hk ⊢
   rw [← cz_natCast] at hk ⊢
   have h1 := hA.cz_le 1 (α := (k : ℤ) - 1) (β := k) (γ := (m : ℤ) - 1) (δ := m) (by ring)
@@ -407,7 +362,7 @@ theorem isNormal_X_sub_C [IsStrictOrderedRing R] {r : R} (hr : r ≤ 0) : IsNorm
 
 /-- A quadratic `X² - 2s X + (s² + t²)` with `s ≤ 0` and `t² ≤ 3 s²`, that is, with roots
 `s ± t i` in the sector `B`, is normal (Basu–Pollack–Roy, Lemma 2.42, p. 48). -/
-theorem isNormal_quadratic [IsStrictOrderedRing R] {s t : R} (hs : s ≤ 0)
+theorem isNormal_X_sq_sub_C_mul_X_add_C [IsStrictOrderedRing R] {s t : R} (hs : s ≤ 0)
     (ht : t ^ 2 ≤ 3 * s ^ 2) :
     IsNormal (X ^ 2 - C (2 * s) * X + C (s ^ 2 + t ^ 2) : R[X]) := by
   refine isNormal_iff_mul_le.2 ⟨Monic.ne_zero ?_, mulLe_quadratic hs ht⟩
@@ -514,18 +469,7 @@ theorem isNormal_of_forall_mem_sector {T : R[X]} (hT : T.Monic)
     IsNormal T :=
   monic_induction_on_roots hT h isNormal_one (fun _ _ => IsNormal.mul)
     (fun _ hr => isNormal_X_sub_C (by simpa [mem_sector] using hr.1))
-    (fun z (hz : z ∈ sector) _ => isNormal_quadratic hz.1 hz.2)
-
-omit [LinearOrder R] [IsStrictOrderedRing R] [IsRealClosed R] in
-/-- A nonzero polynomial over a field is its leading coefficient times a monic polynomial with the
-same roots in every domain `A` it maps to. -/
-theorem exists_monic_eq_C_leadingCoeff_mul {A : Type*} [CommRing A] [IsDomain A] (f : R →+* A)
-    {T : R[X]} (hT : T ≠ 0) :
-    ∃ T' : R[X], T'.Monic ∧ T = C T.leadingCoeff * T' ∧ (T'.map f).roots = (T.map f).roots := by
-  have hc : T.leadingCoeff ≠ 0 := leadingCoeff_ne_zero.2 hT
-  refine ⟨C T.leadingCoeff⁻¹ * T, monic_C_mul_of_mul_leadingCoeff_eq_one (inv_mul_cancel₀ hc),
-    by rw [← mul_assoc, ← C_mul, mul_inv_cancel₀ hc, C_1, one_mul], ?_⟩
-  rw [Polynomial.map_mul, map_C, roots_C_mul _ ((map_ne_zero_iff f f.injective).2 (inv_ne_zero hc))]
+    (fun z (hz : z ∈ sector) _ => isNormal_X_sq_sub_C_mul_X_add_C hz.1 hz.2)
 
 /-- **No sign variation** (Basu–Pollack–Roy, Proposition 2.39, p. 47). If all roots in `R[i]`
 of a polynomial `T` over a real closed field have nonpositive real part, then `T` has no sign

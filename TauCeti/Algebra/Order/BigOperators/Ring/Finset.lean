@@ -72,7 +72,7 @@ the deficit is the weighted sum of squared residuals `∑ (a i - c * b i) ^ 2 / 
 
 `Finset.sum_mul_sum_sub_sum_mul_sum_nonneg` is the sign form of the Cauchy–Binet formula for
 `2 × 2` minors over a linearly ordered index set: if all minors `A₁(u) A₂(w) - A₁(w) A₂(u)` and
-`B₁(u) B₂(w) - B₁(w) B₂(u)` with `u ≤ w` are nonnegative, then so is
+`B₁(u) B₂(w) - B₁(w) B₂(u)` with `u, w ∈ S` and `u ≤ w` are nonnegative, then so is
 `(∑ A₁ B₁)(∑ A₂ B₂) - (∑ A₁ B₂)(∑ A₂ B₁)`. It shows that products of normal polynomials are
 normal.
 
@@ -181,12 +181,12 @@ theorem sum_div_sub_lt_sum_div_sub {ι K : Type*} [Field K] [LinearOrder K] [IsS
   · simp [← h]
 
 /-- **Cauchy–Binet for `2 × 2` minors, sign form.** If all the minors
-`A₁(u) A₂(w) - A₁(w) A₂(u)` and `B₁(u) B₂(w) - B₁(w) B₂(u)` with `u ≤ w` are nonnegative, then
-so is `(∑ A₁ B₁)(∑ A₂ B₂) - (∑ A₁ B₂)(∑ A₂ B₁)`. -/
+`A₁(u) A₂(w) - A₁(w) A₂(u)` and `B₁(u) B₂(w) - B₁(w) B₂(u)` with `u, w ∈ S` and `u ≤ w`
+are nonnegative, then so is `(∑ A₁ B₁)(∑ A₂ B₂) - (∑ A₁ B₂)(∑ A₂ B₁)`. -/
 theorem sum_mul_sum_sub_sum_mul_sum_nonneg {R ι : Type*} [CommRing R] [LinearOrder R]
     [IsStrictOrderedRing R] [LinearOrder ι] (S : Finset ι) (A₁ A₂ B₁ B₂ : ι → R)
-    (hA : ∀ u w, u ≤ w → 0 ≤ A₁ u * A₂ w - A₁ w * A₂ u)
-    (hB : ∀ u w, u ≤ w → 0 ≤ B₁ u * B₂ w - B₁ w * B₂ u) :
+    (hA : ∀ u ∈ S, ∀ w ∈ S, u ≤ w → 0 ≤ A₁ u * A₂ w - A₁ w * A₂ u)
+    (hB : ∀ u ∈ S, ∀ w ∈ S, u ≤ w → 0 ≤ B₁ u * B₂ w - B₁ w * B₂ u) :
     0 ≤ (∑ u ∈ S, A₁ u * B₁ u) * (∑ w ∈ S, A₂ w * B₂ w) -
         (∑ u ∈ S, A₁ u * B₂ u) * (∑ w ∈ S, A₂ w * B₁ w) := by
   set F : ι → ι → R := fun u w => A₁ u * A₂ w * (B₁ u * B₂ w - B₁ w * B₂ u)
@@ -200,17 +200,17 @@ theorem sum_mul_sum_sub_sum_mul_sum_nonneg {R ι : Type*} [CommRing R] [LinearOr
     conv_lhs => arg 2; rw [Finset.sum_comm]
     simp only [← Finset.sum_add_distrib]
   have hG : 0 ≤ ∑ u ∈ S, ∑ w ∈ S, (F u w + F w u) := by
-    refine Finset.sum_nonneg fun u _ => Finset.sum_nonneg fun w _ => ?_
+    refine Finset.sum_nonneg fun u hu => Finset.sum_nonneg fun w hw => ?_
     have e : F u w + F w u = (A₁ u * A₂ w - A₁ w * A₂ u) * (B₁ u * B₂ w - B₁ w * B₂ u) := by
       simp only [F]
       ring
     rw [e]
     rcases le_total u w with h | h
-    · exact mul_nonneg (hA u w h) (hB u w h)
+    · exact mul_nonneg (hA u hu w hw h) (hB u hu w hw h)
     · have e' : (A₁ u * A₂ w - A₁ w * A₂ u) * (B₁ u * B₂ w - B₁ w * B₂ u) =
           (A₁ w * A₂ u - A₁ u * A₂ w) * (B₁ w * B₂ u - B₁ u * B₂ w) := by ring
       rw [e']
-      exact mul_nonneg (hA w u h) (hB w u h)
+      exact mul_nonneg (hA w hw u hu h) (hB w hw u hu h)
   rw [hD]
   linarith
 

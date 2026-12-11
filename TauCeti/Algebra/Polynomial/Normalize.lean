@@ -8,17 +8,30 @@ module
 public import Mathlib.Algebra.Polynomial.FieldDivision
 
 /-!
-# Degree of a normalized polynomial
+# Normalizing polynomials
 
 Over a commutative ring `R` without zero divisors carrying a `NormalizationMonoid`, `normalize p`
 is `p` times a unit constant, so it has the same degree as `p`. Mathlib states this
 (`Polynomial.degree_normalize`, `Polynomial.natDegree_normalize`) only over a field; here it is
 proved for any such ring, for instance for `ℤ[X]`.
+
+Over a field, a nonzero polynomial is its leading coefficient times a monic polynomial with the
+same roots in any domain it maps to (`Polynomial.exists_monic_eq_C_leadingCoeff_mul`).
 -/
 
 public section
 
 namespace Polynomial
+
+/-- A nonzero polynomial over a field is its leading coefficient times a monic polynomial with the
+same roots in every domain `A` it maps to. -/
+theorem exists_monic_eq_C_leadingCoeff_mul {R A : Type*} [Field R] [CommRing A] [IsDomain A]
+    (f : R →+* A) {T : R[X]} (hT : T ≠ 0) :
+    ∃ T' : R[X], T'.Monic ∧ T = C T.leadingCoeff * T' ∧ (T'.map f).roots = (T.map f).roots := by
+  have hc : T.leadingCoeff ≠ 0 := leadingCoeff_ne_zero.2 hT
+  refine ⟨C T.leadingCoeff⁻¹ * T, monic_C_mul_of_mul_leadingCoeff_eq_one (inv_mul_cancel₀ hc),
+    by rw [← mul_assoc, ← C_mul, mul_inv_cancel₀ hc, C_1, one_mul], ?_⟩
+  rw [Polynomial.map_mul, map_C, roots_C_mul _ ((map_ne_zero_iff f f.injective).2 (inv_ne_zero hc))]
 
 variable {R : Type*} [CommRing R] [NoZeroDivisors R] [NormalizationMonoid R]
 
