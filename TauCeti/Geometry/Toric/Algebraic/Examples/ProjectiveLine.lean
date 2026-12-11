@@ -184,6 +184,10 @@ theorem isComplete_projectiveLineFan : projectiveLineFan.IsComplete := by
   · refine ⟨negativeRayCone, negativeRayCone_mem_projectiveLineFan, ?_⟩
     exact (mem_negativeRayCone_iff x).mpr (le_of_lt (lt_of_not_ge hx))
 
+/-- The projective-line fan is nonempty. -/
+instance nonempty_cones_projectiveLineFan : Nonempty projectiveLineFan.cones :=
+  isComplete_projectiveLineFan.nonempty_cones
+
 /-! ### Rays and character weights -/
 
 /-- The positive standard ray spans a line. -/
