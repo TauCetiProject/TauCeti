@@ -6,16 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Measure.Chart.MeasurableMFDeriv
+public import TauCeti.Geometry.Manifold.Sobolev.LocalMap.WeakDeriv.Basic
 public import TauCeti.Geometry.Manifold.Sobolev.Map
 public import TauCeti.Geometry.Manifold.Sobolev.WeakDifferential
 public import Mathlib.Geometry.Manifold.IsManifold.Basic
-import TauCeti.Analysis.Sobolev.W1p.ChangeOfVariables
-import TauCeti.Analysis.Sobolev.WeakDeriv.ChainRule
 import TauCeti.Analysis.Sobolev.WeakDeriv.Local
+import TauCeti.Geometry.Manifold.Complex.Analytic
 import TauCeti.Geometry.Manifold.ExtChartAt
-import TauCeti.Geometry.Manifold.ExtChartAt.ExtendCoordChange
 import TauCeti.Geometry.Manifold.Measure.Atlas
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Preferred
+import TauCeti.Geometry.Manifold.Sobolev.LocalMap.WeakDeriv.Calculus
 import TauCeti.Geometry.Manifold.Sobolev.Map.Atlas
 
 /-!
@@ -46,8 +46,8 @@ Banach space, and continuous `f`:
   (`TauCeti.HasWeakMFDerivMap.hasWeakFDerivOn_extend_comp_extend_symm`), and it suffices to test
   the charts of any two atlases (`TauCeti.hasWeakMFDerivMap_iff_of_iUnion_source_eq_univ`). The
   target charts change by the weak chain rule for continuous maps
-  (`TauCeti.HasWeakFDerivOn.contDiffOn_comp`), the source charts by the change of variables
-  (`TauCeti.HasWeakFDerivOn.comp_contDiffOn_diffeo`);
+  (`TauCeti.hasWeakFDerivOn_extend_comp`), the source charts by the change of variables
+  (`TauCeti.hasWeakFDerivOn_comp_chart_transition`);
 * a weak differential is chart measurable (`TauCeti.HasWeakMFDerivMap.isChartMeasurableMFDeriv`);
 * on a second-countable `M`, every member of `W^{1,p}_loc(M, N)` has a weak differential
   (`TauCeti.IsSobolevMap.exists_hasWeakMFDerivMap`), whose chart expressions are locally `Lᵖ`
@@ -230,45 +230,29 @@ theorem hasWeakFDerivOn_extend_comp_extend_symm_of_mem_maximalAtlas (hf : Contin
       (e₂'.extend J ∘ f ∘ (e₂.extend I).symm) (chartTangentHom I J e₂ e₂' f Df) := by
   have hΩ₁ := e₁.isOpen_extend_target_inter_preimage (I := I)
     ((e₁'.open_source.inter e₂'.open_source).preimage hf)
-  have hΩ₂ := e₂.isOpen_extend_target_inter_preimage (I := I)
-    (e₁.open_source.inter ((e₁'.open_source.inter e₂'.open_source).preimage hf))
-  -- Change the chart of `N`, on the part of the target of `e₁.extend I` that `f` maps into the
-  -- sources of both `e₁'` and `e₂'`, by the weak chain rule along the `C¹` transition map.
-  have h₁ : HasWeakFDerivOn volume ⟨_, hΩ₁⟩ (e₂'.extend J ∘ f ∘ (e₁.extend I).symm)
-      (chartTangentHom I J e₁ e₂' f Df) := by
-    have hle : (e₁.extend I).target ∩ (e₁.extend I).symm ⁻¹' (f ⁻¹' (e₁'.source ∩ e₂'.source)) ⊆
-        interior ((e₁.extend I).target ∩ (e₁.extend I).symm ⁻¹' (f ⁻¹' e₁'.source)) :=
-      interior_maximal (fun y hy ↦ ⟨hy.1, hy.2.1⟩) hΩ₁
-    refine (((h.mono (Ω' := ⟨_, hΩ₁⟩) hle).contDiffOn_comp
-      ((ContinuousOn.extend_comp_extend_symm (s := univ) hf.continuousOn e₁ e₁').mono
-        fun y hy ↦ ⟨hy.1, mem_univ _, hy.2.1⟩)
-      (e₁'.isOpen_extend_target_inter_preimage e₂'.open_source)
-      (J.contDiffOn_extend_comp_extend_symm he₁' he₂') fun y hy ↦ ?_).congr_ae
-        ((ae_restrict_iff' hΩ₁.measurableSet).2 (.of_forall fun y hy ↦ ?_))).congr_ae_deriv
-        ((ae_restrict_iff' hΩ₁.measurableSet).2 (.of_forall fun y hy ↦ ?_))
-    · refine ⟨(e₁'.extend J).map_source (by rw [e₁'.extend_source]; exact hy.2.1), ?_⟩
-      rw [mem_preimage, Function.comp_apply, Function.comp_apply, e₁'.extend_left_inv hy.2.1]
-      exact hy.2.2
-    · simp only [Function.comp_apply, e₁'.extend_left_inv hy.2.1]
-    · exact (fderiv_extend_comp_chartTangentHom he₁' he₂' contMDiffOn_id isOpen_univ Df
-        ⟨hy.2.1, mem_univ _, hy.2.2⟩).trans
-        (chartTangentHom_congr (by rw [mfderiv_id, ContinuousLinearMap.id_comp]))
-  -- Change the chart of `M`, along the transition map `e₁.extend I ∘ (e₂.extend I).symm`, whose
-  -- derivative is invertible on the open set `hΩ₂`.
   have hsub : (e₂.extend I).target ∩
       (e₂.extend I).symm ⁻¹' (e₁.source ∩ f ⁻¹' (e₁'.source ∩ e₂'.source)) ⊆
       (e₂.extend I).target ∩ (e₂.extend I).symm ⁻¹' e₁.source := fun y hy ↦ ⟨hy.1, hy.2.1⟩
-  refine ((h₁.comp_contDiffOn_diffeo (U := ⟨_, hΩ₂⟩)
-    ((I.contDiffOn_extend_comp_extend_symm he₂ he₁).mono hsub)
-    (fun y hy ↦ I.det_fderiv_extendCoordChange_ne_zero one_ne_zero he₂ he₁
-      (interior_maximal hsub hΩ₂ hy)) fun y hy ↦ ?_).congr_ae
-        ((ae_restrict_iff' hΩ₂.measurableSet).2 (.of_forall fun y hy ↦ ?_))).congr_ae_deriv
-        ((ae_restrict_iff' hΩ₂.measurableSet).2 (.of_forall fun y hy ↦ ?_))
-  · refine ⟨(e₁.extend I).map_source (by rw [e₁.extend_source]; exact hy.2.1), ?_⟩
-    rw [mem_preimage, Function.comp_apply, e₁.extend_left_inv hy.2.1]
-    exact hy.2.2
-  · simp only [Function.comp_apply, e₁.extend_left_inv hy.2.1]
-  · exact chartTangentHom_comp_fderiv_transition he₁ he₂ e₂' Df (interior_maximal hsub hΩ₂ hy)
+  -- Change the chart of `N`, on the part of the target of `e₁.extend I` that `f` maps into the
+  -- sources of both `e₁'` and `e₂'`, by the weak chain rule along `id : N → N`.
+  have hle : (e₁.extend I).target ∩ (e₁.extend I).symm ⁻¹' (f ⁻¹' (e₁'.source ∩ e₂'.source)) ⊆
+      interior ((e₁.extend I).target ∩ (e₁.extend I).symm ⁻¹' (f ⁻¹' e₁'.source)) :=
+    interior_maximal (fun y hy ↦ ⟨hy.1, hy.2.1⟩) hΩ₁
+  have h₁ : HasWeakFDerivOn volume ⟨_, hΩ₁⟩ (e₂'.extend J ∘ f ∘ (e₁.extend I).symm)
+      (chartTangentHom I J e₁ e₂' f Df) :=
+    (hasWeakFDerivOn_extend_comp he₁' he₂' contMDiffOn_id isOpen_univ (h.mono (Ω' := ⟨_, hΩ₁⟩) hle)
+      ((ContinuousOn.extend_comp_extend_symm (s := univ) hf.continuousOn e₁ e₁').mono
+        fun y hy ↦ ⟨hy.1, mem_univ _, hy.2.1⟩)
+      fun y hy ↦ ⟨hy.2.1, mem_univ _, hy.2.2⟩).congr_ae_deriv
+      ((ae_restrict_iff' hΩ₁.measurableSet).2 (.of_forall fun _ _ ↦
+        chartTangentHom_congr (by rw [mfderiv_id, ContinuousLinearMap.id_comp])))
+  -- Change the chart of `M`, along the transition map `e₁.extend I ∘ (e₂.extend I).symm`.
+  refine hasWeakFDerivOn_comp_chart_transition he₁ he₂ e₂' h₁
+    (interior_maximal hsub (e₂.isOpen_extend_target_inter_preimage
+      (e₁.open_source.inter ((e₁'.open_source.inter e₂'.open_source).preimage hf)))) fun y hy ↦ ?_
+  refine ⟨(e₁.extend I).map_source (by rw [e₁.extend_source]; exact hy.2.1), ?_⟩
+  rw [mem_preimage, Function.comp_apply, e₁.extend_left_inv hy.2.1]
+  exact hy.2.2
 
 /-- **Locality in charts.** Let `f` be continuous, and `e₂`, `e₂'` charts of the `C¹` maximal
 atlases of `M` and `N`. If every point of the source of `e₂` that `f` maps into the source of `e₂'`
@@ -474,5 +458,35 @@ theorem isSobolevMap_iff_exists_hasWeakMFDerivMap [SecondCountableTopology M] :
   exact ⟨hy'.1, mem_univ _, by rw [← extChartAt_source (I := J)]; exact hy'.2⟩
 
 end Atlas
+
+/-! ### Maps from a Riemann surface -/
+
+section RiemannSurface
+
+open scoped ContDiff
+
+variable [J.Boundaryless] [CompleteSpace E'] [IsManifold J ∞ N] {X : Type*} [TopologicalSpace X]
+  [ChartedSpace ℂ X] [IsManifold 𝓘(ℂ) 1 X] {u : X → N}
+  {du : (x : X) → TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] TangentSpace J (u x)}
+
+/-- On a Riemann surface `X` without boundary, `du` is a weak differential of `u : X → N` in the
+sense of `TauCeti.HasWeakMFDeriv`, tested on the holomorphic maximal atlas of `X`, exactly when `u`
+is continuous and `du` is a weak differential of `u` in the sense of `HasWeakMFDerivMap`, for `X`
+seen as a real manifold. -/
+theorem hasWeakMFDeriv_iff_hasWeakMFDerivMap :
+    HasWeakMFDeriv J u du ↔ Continuous u ∧ HasWeakMFDerivMap 𝓘(ℝ, ℂ) J u du := by
+  have : IsManifold 𝓘(ℝ, ℂ) 1 X := IsManifold.restrictScalars_of_ne_zero 1 one_ne_zero ‹_›
+  have : IsManifold J 1 N := IsManifold.of_le (n := ∞) (by simp)
+  rw [hasWeakMFDeriv_iff_chartAt]
+  refine and_congr_right fun hc ↦ ?_
+  rw [hasWeakMFDerivMap_iff_of_iUnion_source_eq_univ hc IsManifold.chart_mem_maximalAtlas
+    (iUnion_source_chartAt ℂ X) IsManifold.chart_mem_maximalAtlas (iUnion_source_chartAt H' N)]
+  simp only [extChartAt, OpenPartialHomeomorph.extend_modelWithCornersSelf,
+    OpenPartialHomeomorph.coe_toPartialEquiv_symm]
+  -- The two sides differ only in writing the open set as `Opens.interior s` or as
+  -- `⟨interior s, isOpen_interior⟩`, which agree by the definition of `Opens.interior`.
+  rfl
+
+end RiemannSurface
 
 end TauCeti
