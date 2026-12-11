@@ -17,8 +17,9 @@ parameter families over arbitrary commutative rings. Reducing universal filtered
 sets exactly the strictly lower-weight coefficients to zero. Including the result back into
 the filtered ring gives the homogeneous part of the universal filtered family.
 
-Thus specialization at a filtered parameter family, restricted to homogeneous coefficients,
-produces its homogeneous part. The coefficient reduction is the one used in comparing
+Thus specialization at any parameter family, restricted to homogeneous coefficients, produces
+its homogeneous part; for a homogeneous family it factors the filtered specialization through
+homogeneous reduction. The coefficient reduction is the one used in comparing
 cyclotomic quotients for filtered parameters with quotients for their homogeneous parts.
 
 ## References
@@ -114,32 +115,42 @@ theorem homogeneousSpecialization_lowerVar (a : LowerSlot A)
         (a.rightPower.cast (edgeDegree_def A a.right a.left).symm) := by
   simp [homogeneousSpecialization]
 
-/-- Restricting a filtered specialization produces exactly the homogeneous part. -/
+/-- Restricting specialization to homogeneous coefficients produces exactly the homogeneous
+part, for every parameter family. -/
 @[simp]
-theorem map_universalHomogeneous_homogeneousSpecialization (hP : P.IsFiltered) :
+theorem map_universalHomogeneous_homogeneousSpecialization :
     (universalHomogeneous A).map P.homogeneousSpecialization = P.homogeneousPart := by
-  rw [homogeneousSpecialization, ← map_map, map_universalHomogeneous_embed,
-    ← homogeneousPart_map, map_universalFiltered_filteredSpecialization P hP]
+  classical
+  apply Parameters.ext
+  · funext i j h
+    apply Units.ext
+    simp
+  · funext i j h p q
+    rw [map_s, universalHomogeneous_s, homogeneousPart_s]
+    by_cases hw : A.symmetrizer i * (p : ℕ) + A.symmetrizer j * (q : ℕ) =
+        A.symmetrizer i * edgeDegree A i j
+    · simp [hw, mul_comm (p : ℕ), mul_comm (q : ℕ)]
+    · simp [hw, mul_comm (p : ℕ), mul_comm (q : ℕ)]
+
+/-- For a homogeneous family, specialization factors through homogeneous reduction. -/
+theorem homogeneousSpecialization_comp_project (hP : P.IsHomogeneous) :
+    P.homogeneousSpecialization.comp (HomogeneousCoefficients.project A) =
+      P.filteredSpecialization :=
+  ((filteredSpecialization_eq_iff P hP.isFiltered _).mpr (by
+    rw [← map_map, ← universalHomogeneous, map_universalHomogeneous_homogeneousSpecialization,
+      (homogeneousPart_eq_self_iff P).mpr hP])).symm
 
 /-- Homogeneous specialization is characterized by the homogeneous parameter family it produces. -/
 theorem homogeneousSpecialization_eq_iff (hP : P.IsHomogeneous)
     (f : HomogeneousCoefficients A →+* k) :
     P.homogeneousSpecialization = f ↔ (universalHomogeneous A).map f = P := by
-  have hPf : P.IsFiltered := by
-    rw [isFiltered_iff]
-    intro i j h p q hs
-    by_contra hw
-    exact hs (hP.s_eq_zero i j h p q (by simpa [mul_comm] using (not_le.mp hw).ne'))
   refine ⟨fun h => ?_, fun h => ?_⟩
-  · rw [← h, map_universalHomogeneous_homogeneousSpecialization P hPf,
+  · rw [← h, map_universalHomogeneous_homogeneousSpecialization,
       (homogeneousPart_eq_self_iff P).mpr hP]
-  · have hf : f.comp (HomogeneousCoefficients.project A) = P.filteredSpecialization :=
-      ((filteredSpecialization_eq_iff P hPf _).mpr (by
-        simpa only [universalHomogeneous, map_map] using h)).symm
-    rw [homogeneousSpecialization, ← hf, RingHom.comp_assoc]
-    apply RingHom.ext
-    intro x
-    simp
+  · apply (RingHom.cancel_right (HomogeneousCoefficients.project_surjective A)).mp
+    rw [homogeneousSpecialization_comp_project P hP]
+    apply (filteredSpecialization_eq_iff P hP.isFiltered _).mpr
+    simpa only [universalHomogeneous, map_map] using h
 
 /-- Ring maps from universal homogeneous coefficients classify homogeneous parameter families. -/
 def universalHomogeneousEquiv (A : SymmetrizableDatum I) (k : Type*) [CommRing k] :
@@ -164,5 +175,27 @@ theorem universalHomogeneousEquiv_symm_apply (P : {P : Parameters A k // P.IsHom
 theorem homogeneousSpecialization_map (f : k →+* k') :
     (P.map f).homogeneousSpecialization = f.comp P.homogeneousSpecialization := by
   simp [homogeneousSpecialization, RingHom.comp_assoc]
+
+/-- Specializing the universal homogeneous family to itself is the identity. -/
+@[simp]
+theorem homogeneousSpecialization_universalHomogeneous (A : SymmetrizableDatum I) :
+    (universalHomogeneous A).homogeneousSpecialization = RingHom.id _ := by
+  apply (homogeneousSpecialization_eq_iff _ (isHomogeneous_universalHomogeneous A) _).mpr
+  exact map_id _
+
+/-- The quadratic relation polynomials specialize along the universal homogeneous family. -/
+@[simp]
+theorem map_Q_universalHomogeneous (hP : P.IsHomogeneous) (i j : I) :
+    MvPolynomial.map P.homogeneousSpecialization ((universalHomogeneous A).Q i j) = P.Q i j := by
+  rw [← Q_map, map_universalHomogeneous_homogeneousSpecialization,
+    (homogeneousPart_eq_self_iff P).mpr hP]
+
+/-- The braid defect polynomials specialize along the universal homogeneous family. -/
+@[simp]
+theorem map_braidPolynomial_universalHomogeneous (hP : P.IsHomogeneous) (i j : I) :
+    MvPolynomial.map P.homogeneousSpecialization ((universalHomogeneous A).braidPolynomial i j) =
+      P.braidPolynomial i j := by
+  rw [← braidPolynomial_map, map_universalHomogeneous_homogeneousSpecialization,
+    (homogeneousPart_eq_self_iff P).mpr hP]
 
 end TauCeti.KLR.Parameters
