@@ -7,7 +7,8 @@ module
 
 public import TauCeti.Combinatorics.ComparisonTree.Complexity
 public import Mathlib.Data.Nat.Log
-import Mathlib.Data.List.NodupEquivFin
+import Mathlib.Data.List.FinRange
+import Mathlib.Data.List.Sort
 
 /-!
 # Binary insertion in comparison trees
@@ -28,6 +29,8 @@ permutation-valued tree returns the ranking on inputs with pairwise different va
 
 * `TauCeti.CompTree.depth_binaryInsert_le`: the logarithmic depth bound for one insertion.
 * `TauCeti.CompTree.depth_binaryInsertionSort_le`: the sum of logarithmic insertion bounds.
+* `TauCeti.CompTree.exists_solves_depth_le_of_perm_of_pairwise`: a list-valued tree that outputs
+  all items sorted by each ranking of a set can be relabelled to output the ranking itself.
 * `TauCeti.CompTree.exists_sorting_tree_depth_le`: a permutation-valued sorting tree with
   this depth bound for every number of items.
 
@@ -222,36 +225,47 @@ theorem depth_binaryInsertionSort_le (l : List (Fin n)) :
     exact (depth_bind_le _ _ (fun _ => depth_binaryInsertWithHeight_le _ _ _)).trans
       (Nat.add_le_add_right ih _)
 
+/-! ### From sorted lists to rankings -/
+
+/-- If a list-valued tree outputs, on every ranking of `A`, a list of all items sorted by that
+ranking, then it gives pairwise different outputs on `A`. -/
+theorem injOn_eval_of_perm_of_pairwise (t : CompTree n (List (Fin n)))
+    {A : Set (Equiv.Perm (Fin n))}
+    (hp : ∀ σ ∈ A, (t.eval ⇑σ).Perm (List.finRange n))
+    (hs : ∀ σ ∈ A, (t.eval ⇑σ).Pairwise fun i j => σ i ≤ σ j) :
+    Set.InjOn (fun σ : Equiv.Perm (Fin n) => t.eval ⇑σ) A := by
+  -- A ranking sends the `r`-th entry of a list of all items sorted by it to `r`.
+  have key (σ) (hσ : σ ∈ A) : (t.eval ⇑σ).map σ = List.finRange n :=
+    (((hp σ hσ).map σ).trans σ.map_finRange_perm).eq_of_sortedLE
+      (List.pairwise_map.2 (hs σ hσ)).sortedLE (List.sortedLT_finRange n).sortedLE
+  intro σ hσ τ hτ h
+  have hσ' := key σ hσ
+  dsimp only at h
+  rw [h] at hσ'
+  ext i
+  have hi : i ∈ t.eval ⇑τ := (hp τ hτ).mem_iff.2 (List.mem_finRange i)
+  exact congrArg Fin.val (List.map_eq_map_iff.1 (hσ'.trans (key τ hτ).symm) i hi)
+
+/-- A list-valued tree that outputs, on every ranking of `A`, a list of all items sorted by that
+ranking can be relabelled into a tree of no greater depth that outputs every ranking of `A`. -/
+theorem exists_solves_depth_le_of_perm_of_pairwise (s : CompTree n (List (Fin n)))
+    {A : Set (Equiv.Perm (Fin n))}
+    (hp : ∀ σ ∈ A, (s.eval ⇑σ).Perm (List.finRange n))
+    (hs : ∀ σ ∈ A, (s.eval ⇑σ).Pairwise fun i j => σ i ≤ σ j) :
+    ∃ t : CompTree n (Equiv.Perm (Fin n)), t.Solves A (fun σ τ => τ = σ) ∧ t.depth ≤ s.depth := by
+  obtain ⟨f, hf⟩ := s.exists_map_solves_of_injOn (s.injOn_eval_of_perm_of_pairwise hp hs)
+  exact ⟨s.map f, hf, (depth_map f s).le⟩
+
 /-- **Binary insertion sorting bound.** There exists a tree that returns the ranking of every
 input and has depth at most `⌈log₂ 1⌉ + ⋯ + ⌈log₂ n⌉`. -/
 theorem exists_sorting_tree_depth_le (n : ℕ) :
     ∃ t : CompTree n (Equiv.Perm (Fin n)),
       t.Solves Set.univ (fun σ τ => τ = σ) ∧
         t.depth ≤ ∑ i ∈ Finset.range n, Nat.clog 2 (i + 1) := by
-  classical
-  let toPerm (s : List (Fin n)) (hs : s.Perm (List.finRange n)) : Equiv.Perm (Fin n) :=
-    (finCongr (hs.length_eq.trans (List.length_finRange (n := n))).symm).trans
-      (List.Nodup.getEquivOfForallMemList s
-        (hs.nodup_iff.mpr (List.nodup_finRange n))
-        (fun i => hs.mem_iff.mpr (List.mem_finRange i)))
-  let f (s : List (Fin n)) : Equiv.Perm (Fin n) :=
-    if hs : s.Perm (List.finRange n) then (toPerm s hs).symm else Equiv.refl _
-  refine ⟨(binaryInsertionSort (List.finRange n)).map f, ?_, ?_⟩
-  · rw [solves_iff]
-    intro σ _
-    let s := (binaryInsertionSort (List.finRange n)).eval (⇑σ)
-    have hp : s.Perm (List.finRange n) := eval_binaryInsertionSort_perm _ _
-    have hs : s.Pairwise (fun i j => σ i ≤ σ j) := eval_binaryInsertionSort_pairwise _ _
-    have hm : Monotone (toPerm s hp |>.trans σ) := by
-      intro i j hij
-      simp only [toPerm, Equiv.trans_apply, List.Nodup.getEquivOfForallMemList_apply]
-      exact hs.rel_get_of_le (by simpa using hij)
-    have he := (Equiv.Perm.monotone_iff _).mp hm
-    simp only [eval_map]
-    dsimp only [f]
-    rw [dite_eq_left hp]
-    exact Equiv.trans_eq_refl_iff_symm_eq.mp he
-  · simpa only [depth_map, List.length_finRange] using
-      depth_binaryInsertionSort_le (List.finRange n)
+  obtain ⟨t, ht, hdepth⟩ := exists_solves_depth_le_of_perm_of_pairwise
+    (binaryInsertionSort (List.finRange n)) (A := Set.univ)
+    (fun σ _ => eval_binaryInsertionSort_perm _ _) fun σ _ => eval_binaryInsertionSort_pairwise _ _
+  refine ⟨t, ht, hdepth.trans ?_⟩
+  simpa only [List.length_finRange] using depth_binaryInsertionSort_le (List.finRange n)
 
 end TauCeti.CompTree

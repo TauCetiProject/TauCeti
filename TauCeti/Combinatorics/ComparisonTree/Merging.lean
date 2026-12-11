@@ -9,8 +9,10 @@ public import Mathlib.Data.Nat.Choose.Basic
 public import TauCeti.Combinatorics.ComparisonTree.Insertion
 import Mathlib.Data.Finset.Sort
 import Mathlib.Data.List.FinRange
+import Mathlib.Order.SuccPred.Nat
 import TauCeti.Combinatorics.ComparisonTree.Counting
 import TauCeti.Data.Fin.Basic
+import TauCeti.Logic.Equiv.Basic
 
 /-!
 # Merging two sorted sequences by comparisons
@@ -232,26 +234,7 @@ theorem eval_merge_pairwise (a b : List (Fin n)) (x : Fin n → β)
       rw [(eval_merge_perm (i :: a) b x).mem_iff] at hy
       grind
 
-/-! ### From sorted lists to rankings -/
-
-/-- If a list-valued tree outputs, on every ranking of `A`, a list of all items sorted by that
-ranking, then it gives pairwise different outputs on `A`. -/
-theorem injOn_eval_of_perm_of_pairwise (t : CompTree n (List (Fin n)))
-    {A : Set (Equiv.Perm (Fin n))}
-    (hp : ∀ σ ∈ A, (t.eval ⇑σ).Perm (List.finRange n))
-    (hs : ∀ σ ∈ A, (t.eval ⇑σ).Pairwise fun i j => σ i ≤ σ j) :
-    Set.InjOn (fun σ : Equiv.Perm (Fin n) => t.eval ⇑σ) A := by
-  -- A ranking sends the `r`-th entry of a list of all items sorted by it to `r`.
-  have key (σ) (hσ : σ ∈ A) : (t.eval ⇑σ).map σ = List.finRange n :=
-    (((hp σ hσ).map σ).trans σ.map_finRange_perm).eq_of_sortedLE
-      (List.pairwise_map.2 (hs σ hσ)).sortedLE (List.sortedLT_finRange n).sortedLE
-  intro σ hσ τ hτ h
-  have hσ' := key σ hσ
-  dsimp only at h
-  rw [h] at hσ'
-  ext i
-  have hi : i ∈ t.eval ⇑τ := (hp τ hτ).mem_iff.2 (List.mem_finRange i)
-  exact congrArg Fin.val (List.map_eq_map_iff.1 (hσ'.trans (key τ hτ).symm) i hi)
+/-! ### Merging with `m + k - 1` comparisons -/
 
 /-- The first `m` items are sorted along an admissible ranking of merging. -/
 private theorem pairwise_ofFn_castAdd {σ : Equiv.Perm (Fin (m + k))}
@@ -271,23 +254,14 @@ theorem exists_merging_tree_depth_le (m k : ℕ) :
   have hall : List.ofFn (Fin.castAdd k) ++ List.ofFn (Fin.natAdd m) = List.finRange (m + k) := by
     rw [List.finRange, List.ofFn_add]
     simp [funext_iff, Fin.ext_iff]
-  let s := merge (List.ofFn (Fin.castAdd k)) (List.ofFn (Fin.natAdd m))
-  obtain ⟨f, hf⟩ := s.exists_map_solves_of_injOn (s.injOn_eval_of_perm_of_pairwise
+  obtain ⟨t, ht, hdepth⟩ := exists_solves_depth_le_of_perm_of_pairwise
+    (merge (List.ofFn (Fin.castAdd k)) (List.ofFn (Fin.natAdd m)))
     (fun σ _ => hall ▸ eval_merge_perm _ _ _)
-    fun σ hσ => eval_merge_pairwise _ _ _ (pairwise_ofFn_castAdd hσ) (pairwise_ofFn_natAdd hσ))
-  refine ⟨s.map f, hf, ?_⟩
-  simpa [s] using depth_merge_le (List.ofFn (Fin.castAdd k)) (List.ofFn (Fin.natAdd m))
+    fun σ hσ => eval_merge_pairwise _ _ _ (pairwise_ofFn_castAdd hσ) (pairwise_ofFn_natAdd hσ)
+  refine ⟨t, ht, hdepth.trans ?_⟩
+  simpa using depth_merge_le (List.ofFn (Fin.castAdd k)) (List.ofFn (Fin.natAdd m))
 
 /-! ### The adversary bound for sequences of equal length -/
-
-/-- Exchanging two consecutive values `r` and `r'` keeps every comparison except the one between
-`r` and `r'`. -/
-private theorem lt_iff_swap_lt_swap {N : ℕ} {r r' x y : Fin N} (hr : (r' : ℕ) = r + 1)
-    (h₁ : ¬(x = r ∧ y = r')) (h₂ : ¬(x = r' ∧ y = r)) :
-    x < y ↔ Equiv.swap r r' x < Equiv.swap r r' y := by
-  rw [Fin.lt_def, Fin.lt_def]
-  simp only [Equiv.swap_apply_def]
-  split_ifs <;> simp only [Fin.ext_iff] at * <;> omega
 
 /-- A tree that solves merging compares, on the branch of an admissible ranking `σ`, any two items
 `a` and `b` of consecutive ranks that lie in different sequences: exchanging their ranks gives an
@@ -308,8 +282,9 @@ private theorem card_le_cost_of_mem_mergeInputs
     have hpair (i j : Fin (m + k)) (h₁ : ¬(i = a ∧ j = b)) (h₂ : ¬(i = b ∧ j = a)) :
         σ i < σ j ↔ τ i < τ j := by
       simp only [τ, Equiv.trans_apply]
-      exact lt_iff_swap_lt_swap hab (by simpa only [σ.injective.eq_iff] using h₁)
-        (by simpa only [σ.injective.eq_iff] using h₂)
+      exact (Equiv.swap_apply_lt_swap_apply_iff (by simp [hab])
+        (by simpa only [σ.injective.eq_iff] using h₁)
+        (by simpa only [σ.injective.eq_iff] using h₂)).symm
     -- Two items of one sequence are never the pair `a, b`, which lies in both sequences.
     have hτ : τ ∈ mergeInputs m k := by
       obtain ⟨hσ₁, hσ₂⟩ := mem_mergeInputs.1 hσ
@@ -365,8 +340,7 @@ private theorem alternating_mem_mergeInputs : alternating m ∈ mergeInputs m m 
     split_ifs <;> omega
 
 /-- **The adversary bound for merging.** A tree that merges two sequences of length `m` costs at
-least `2m - 1` comparisons on some admissible ranking, namely on the ranking in which the items
-of the two sequences alternate. -/
+least `2m - 1` comparisons on some admissible ranking. -/
 theorem exists_two_mul_sub_one_le_cost (t : CompTree (m + m) (Equiv.Perm (Fin (m + m))))
     (ht : t.Solves ↑(mergeInputs m m) fun σ τ => τ = σ) :
     ∃ σ ∈ mergeInputs m m, 2 * m - 1 ≤ t.cost ⇑σ := by
@@ -420,12 +394,12 @@ theorem isComparisonComplexity_merge_one (k : ℕ) :
   · have hall : Fin.castAdd k 0 :: List.ofFn (Fin.natAdd 1) = List.finRange (1 + k) := by
       rw [List.finRange, List.ofFn_add]
       simp [Fin.ext_iff]
-    let s := CompTree.binaryInsert (Fin.castAdd k 0) (List.ofFn (Fin.natAdd 1))
-    obtain ⟨f, hf⟩ := s.exists_map_solves_of_injOn (s.injOn_eval_of_perm_of_pairwise
+    obtain ⟨t, ht, hdepth⟩ := CompTree.exists_solves_depth_le_of_perm_of_pairwise
+      (CompTree.binaryInsert (Fin.castAdd k 0) (List.ofFn (Fin.natAdd 1)))
       (fun σ _ => hall ▸ CompTree.eval_binaryInsert_perm _ _ _)
-      fun σ hσ => CompTree.eval_binaryInsert_pairwise _ _ _ (CompTree.pairwise_ofFn_natAdd hσ))
-    refine ⟨s.map f, hf, ?_⟩
-    simpa [s] using CompTree.depth_binaryInsert_le (Fin.castAdd k 0) (List.ofFn (Fin.natAdd 1))
+      fun σ hσ => CompTree.eval_binaryInsert_pairwise _ _ _ (CompTree.pairwise_ofFn_natAdd hσ)
+    refine ⟨t, ht, hdepth.trans ?_⟩
+    simpa using CompTree.depth_binaryInsert_le (Fin.castAdd k 0) (List.ofFn (Fin.natAdd 1))
   · obtain ⟨σ, hσ, hcost⟩ := CompTree.exists_clog_choose_le_cost t ht
     refine ⟨σ, hσ, ?_⟩
     simpa [Nat.choose_one_right, add_comm] using hcost
