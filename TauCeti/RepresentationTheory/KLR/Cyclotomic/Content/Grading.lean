@@ -76,6 +76,20 @@ instance [Fact P.IsHomogeneous] (ν : I →₀ ℕ) :
     (isIdempotentElem_mkAlgHom_contentIdempotent (P := P) (n := n) (Λ := Λ) ν).isInternal_grading
       (gradedPiece P n Λ) (mkAlgHom_contentIdempotent_mem_gradedPiece P Λ ν)
 
+/-- Homogeneous components in a cyclotomic content block are the ambient components. -/
+@[simp]
+theorem val_decompose_contentGradedPiece [Fact P.IsHomogeneous] (ν : I →₀ ℕ)
+    (x : (isIdempotentElem_mkAlgHom_contentIdempotent
+      (P := P) (n := n) (Λ := Λ) ν).Corner) (d : ℤ) :
+    (DirectSum.decompose (contentGradedPiece P Λ ν) x d :
+      (isIdempotentElem_mkAlgHom_contentIdempotent ν).Corner).val =
+      (DirectSum.decompose (gradedPiece P n Λ) x.val d :
+        CyclotomicQuiverHeckeAlgebra P n Λ) := by
+  let : GradedAlgebra ((isIdempotentElem_mkAlgHom_contentIdempotent
+      (P := P) (n := n) (Λ := Λ) ν).grading (gradedPiece P n Λ)) :=
+    inferInstanceAs (GradedAlgebra (contentGradedPiece P Λ ν))
+  exact IsIdempotentElem.val_decompose_grading _ _ _ _
+
 /-- The quotient from a fixed-content quiver Hecke algebra to its cyclotomic quotient is graded. -/
 def contentMkGradedAlgHom [Fact P.IsHomogeneous] (ν : I →₀ ℕ) :
     QuiverHeckeAlgebra.contentGradedPiece P (n := n) ν →ₐᵍ[k]
@@ -90,6 +104,13 @@ def contentMkGradedAlgHom [Fact P.IsHomogeneous] (ν : I →₀ ℕ) :
 @[simp]
 theorem contentMkGradedAlgHom_toAlgHom [Fact P.IsHomogeneous] (ν : I →₀ ℕ) :
     (contentMkGradedAlgHom P Λ (n := n) ν).toAlgHom = contentMkAlgHom ν := (rfl)
+
+/-- On ambient values the graded content quotient map is the cyclotomic quotient map. -/
+@[simp]
+theorem val_contentMkGradedAlgHom_apply [Fact P.IsHomogeneous] (ν : I →₀ ℕ)
+    (x : (isIdempotentElem_contentIdempotent (P := P) (n := n) ν).Corner) :
+    (contentMkGradedAlgHom P Λ ν x).val = mkAlgHom x.val :=
+  val_contentMkAlgHom_apply ν x
 
 /-- Projection onto a fixed-content cyclotomic block preserves degrees. -/
 def contentProjection [Fact P.IsHomogeneous] (ν : I →₀ ℕ) :
@@ -153,8 +174,21 @@ instance [Fact P.IsHomogeneous] (β ν : I →₀ ℕ) :
     (isIdempotentElem_concatIdempotent P Λ n m β ν).isInternal_grading
       (gradedPiece P (n + m) Λ) (concatIdempotent_mem_gradedPiece P Λ β ν)
 
+/-- Homogeneous components in a cyclotomic two-block corner are the ambient components. -/
+@[simp]
+theorem val_decompose_concatGradedPiece [Fact P.IsHomogeneous] (β ν : I →₀ ℕ)
+    (x : (isIdempotentElem_concatIdempotent P Λ n m β ν).Corner) (d : ℤ) :
+    (DirectSum.decompose (concatGradedPiece P Λ β ν) x d :
+      (isIdempotentElem_concatIdempotent P Λ n m β ν).Corner).val =
+      (DirectSum.decompose (gradedPiece P (n + m) Λ) x.val d :
+        CyclotomicQuiverHeckeAlgebra P (n + m) Λ) := by
+  let : GradedAlgebra ((isIdempotentElem_concatIdempotent P Λ n m β ν).grading
+      (gradedPiece P (n + m) Λ)) :=
+    inferInstanceAs (GradedAlgebra (concatGradedPiece P Λ β ν))
+  exact IsIdempotentElem.val_decompose_grading _ _ _ _
+
 /-- The fixed-content scalar map for cyclotomic induction and restriction preserves degrees. -/
-theorem contentInitialBlockMap_mem_gradedPiece (β ν : I →₀ ℕ) {d : ℤ}
+theorem contentInitialBlockMap_mem_concatGradedPiece (β ν : I →₀ ℕ) {d : ℤ}
     {x : (isIdempotentElem_mkAlgHom_contentIdempotent
       (P := P) (n := n) (Λ := Λ) β).Corner}
     (hx : x ∈ contentGradedPiece P Λ β d) :
@@ -169,7 +203,7 @@ theorem contentInitialBlockMap_mem_gradedPiece (β ν : I →₀ ℕ) {d : ℤ}
 def contentInitialBlockMapGraded [Fact P.IsHomogeneous] (β ν : I →₀ ℕ) :
     contentGradedPiece P Λ (n := n) β →ₐᵍ[k] concatGradedPiece P Λ (n := n) (m := m) β ν where
   __ := contentInitialBlockMap P Λ n m β ν
-  map_mem := contentInitialBlockMap_mem_gradedPiece P Λ β ν
+  map_mem := contentInitialBlockMap_mem_concatGradedPiece P Λ β ν
 
 @[simp]
 theorem contentInitialBlockMapGraded_toAlgHom [Fact P.IsHomogeneous] (β ν : I →₀ ℕ) :
