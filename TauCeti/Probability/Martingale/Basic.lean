@@ -23,7 +23,9 @@ representatives.
 `MeasureTheory.supermartingale_nat_of_condExp_succ_le` extend the one-step criteria from
 `Mathlib.Probability.Martingale.Basic` to arbitrary measures, and
 `MeasureTheory.martingale_of_condExp_succ` gives the one-step criterion for martingales on any
-discrete time order, such as `ℕ` or `ℤ`, again for arbitrary measures.
+discrete time order, such as `ℕ` or `ℤ`, again for arbitrary measures. On a time order with a
+least element `⊥`, adding a null function known at time `⊥` to every value of a martingale gives a
+martingale (`MeasureTheory.Martingale.add_of_ae_eq_zero`).
 
 Closure properties of martingales, including building blocks of the elementary stochastic
 integral:
@@ -165,6 +167,21 @@ theorem martingale_of_condExp_succ {ℱ : Filtration ι m} {f : ι → Ω → E}
     exact h
 
 end OfSuccDiscrete
+
+section AddNull
+
+variable {Ω ι E : Type*} {m : MeasurableSpace Ω} {μ : Measure Ω} [Preorder ι] [OrderBot ι]
+  [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+
+/-- Adding to every value of a martingale a fixed null function known at the initial time `⊥`
+gives a martingale. -/
+theorem Martingale.add_of_ae_eq_zero {ℱ : Filtration ι m} {f : ι → Ω → E}
+    (hf : Martingale f ℱ μ) {c : Ω → E} (hc : StronglyMeasurable[ℱ ⊥] c) (hc₀ : c =ᵐ[μ] 0) :
+    Martingale (fun i ↦ f i + c) ℱ μ :=
+  hf.add ⟨fun i ↦ hc.mono (ℱ.mono bot_le), fun _ _ _ ↦
+    (condExp_congr_ae hc₀).trans (by rw [condExp_zero]; exact hc₀.symm)⟩
+
+end AddNull
 
 section Sampling
 

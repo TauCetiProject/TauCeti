@@ -8,6 +8,7 @@ module
 public import Mathlib.Probability.Martingale.Basic
 import TauCeti.Probability.Martingale.Basic
 import TauCeti.Probability.Martingale.Gundy.TwoSided
+import TauCeti.Probability.Process.LimitAtBot
 
 /-!
 # The Gundy decomposition of a Banach-valued martingale
@@ -66,23 +67,6 @@ namespace MeasureTheory.Martingale
 
 variable {Ω E : Type*} {m : MeasurableSpace Ω} {μ : Measure Ω} [NormedAddCommGroup E]
 
-/-- A process indexed by `ℤ` that does not move almost everywhere at negative times is almost
-everywhere equal at time `0` to its limit at `-∞`. -/
-private theorem ae_eq_of_tendsto_atBot {X : ℤ → Ω → E} {L : Ω → E}
-    (hX : ∀ n < 0, X (n + 1) =ᵐ[μ] X n) (hL : ∀ᵐ ω ∂μ, Tendsto (X · ω) atBot (𝓝 (L ω))) :
-    X 0 =ᵐ[μ] L := by
-  have h : ∀ᵐ ω ∂μ, ∀ n : ℤ, n < 0 → X (n + 1) ω = X n ω := by
-    refine ae_all_iff.2 fun n ↦ ?_
-    by_cases hn : n < 0
-    · exact (hX n hn).mono fun ω hω _ ↦ hω
-    · exact ae_of_all _ fun ω h ↦ absurd h hn
-  filter_upwards [h, hL] with ω h₁ h₂
-  refine tendsto_nhds_unique (tendsto_const_nhds.congr' ?_) h₂
-  filter_upwards [eventually_le_atBot 0] with n hn
-  induction n, hn using Int.leInductionDown with
-  | base => rfl
-  | pred k hk ih => rw [ih, ← h₁ (k - 1) (by omega), sub_add_cancel]
-
 /-- The level sets of the running maximum contain the events where a value up to time `n` is
 nonzero. -/
 private theorem measure_exists_ne_zero_le (b : ℤ → Ω → E) (n : ℕ) :
@@ -105,12 +89,6 @@ private theorem sum_eLpNorm_sub_le_tsum (h : ℤ → Ω → E) (n : ℕ) :
           fun j : {k : ℤ // k ≤ n} ↦ eLpNorm (h j - h (j - 1)) 1 μ
 
 variable [NormedSpace ℝ E] [CompleteSpace E] {ℱ : Filtration ℕ m}
-
-/-- Adding a null function known at time `0` to every value of a martingale gives a martingale. -/
-private theorem add_of_ae_eq_zero {X : ℕ → Ω → E} (hX : Martingale X ℱ μ) {c : Ω → E}
-    (hc : StronglyMeasurable[ℱ 0] c) (hc₀ : c =ᵐ[μ] 0) : Martingale (fun n ↦ X n + c) ℱ μ :=
-  hX.add ⟨fun n ↦ hc.mono (ℱ.mono n.zero_le), fun _ _ _ ↦
-    (condExp_congr_ae hc₀).trans (by rw [condExp_zero]; exact hc₀.symm)⟩
 
 variable {f : ℕ → Ω → E}
 
@@ -142,9 +120,10 @@ private theorem exists_gundy_decomposition_ae [SigmaFiniteFiltration μ ℱ]
     rw [← hr]
     exact hX.comp Nat.mono_cast
   refine ⟨fun n ↦ g n, fun n ↦ b n, fun n ↦ h n, hrest hg, hrest hb, hrest hh, fun n ↦ hsum n,
-    ae_eq_of_tendsto_atBot (fun n hn ↦ (hstep₀ n hn).1) (hlim.mono fun _ h ↦ h.1),
-    ae_eq_of_tendsto_atBot (fun n hn ↦ (hstep₀ n hn).2.1) (hlim.mono fun _ h ↦ h.2.1),
-    ae_eq_of_tendsto_atBot (L := 0) (fun n hn ↦ (hstep₀ n hn).2.2) (hlim.mono fun _ h ↦ h.2.2),
+    TauCeti.ae_eq_of_tendsto_atBot (fun n hn ↦ (hstep₀ n hn).1) (hlim.mono fun _ h ↦ h.1),
+    TauCeti.ae_eq_of_tendsto_atBot (fun n hn ↦ (hstep₀ n hn).2.1) (hlim.mono fun _ h ↦ h.2.1),
+    TauCeti.ae_eq_of_tendsto_atBot (L := 0) (fun n hn ↦ (hstep₀ n hn).2.2)
+      (hlim.mono fun _ h ↦ h.2.2),
     fun n hn ↦ ?_, fun n ↦ ⟨(hbd n).1, (hbd n).2.1,
       (hbd n).2.2.1.trans' (by gcongr (a : ℝ≥0∞) * ?_; exact measure_exists_ne_zero_le b n),
       (hbd n).2.2.2.trans' (sum_eLpNorm_sub_le_tsum h n)⟩⟩
@@ -194,10 +173,10 @@ theorem exists_gundy_decomposition [SigmaFiniteFiltration μ ℱ] (hf : Martinga
       hcompl, Set.indicator_self_add_compl, ← hsum 0, sub_self]
   have hgn (n : ℕ) : g n + cg =ᵐ[μ] g n := by simpa using EventuallyEq.rfl.add hcg₀
   refine ⟨fun n ↦ g n + cg, fun n ↦ b n + cb, fun n ↦ h n + ch,
-    add_of_ae_eq_zero hg (((hf.stronglyAdapted 0).indicator hD).sub (hg.stronglyAdapted 0)) hcg₀,
-    add_of_ae_eq_zero hb (((hf.stronglyAdapted 0).indicator (hcompl ▸ hD.compl)).sub
+    hg.add_of_ae_eq_zero (((hf.stronglyAdapted 0).indicator hD).sub (hg.stronglyAdapted 0)) hcg₀,
+    hb.add_of_ae_eq_zero (((hf.stronglyAdapted 0).indicator (hcompl ▸ hD.compl)).sub
       (hb.stronglyAdapted 0)) hcb₀,
-    add_of_ae_eq_zero hh (hh.stronglyAdapted 0).neg hch₀, fun n ↦ ?_, by simp [hcg],
+    hh.add_of_ae_eq_zero (hh.stronglyAdapted 0).neg hch₀, fun n ↦ ?_, by simp [hcg],
     by simp [hcb], by simp [hch], fun n hn ↦ ?_, fun n ↦ ⟨?_, ?_, ?_, ?_⟩⟩
   · rw [show g n + cg + (b n + cb) + (h n + ch) = g n + b n + h n + (cg + cb + ch) by abel, hc,
       add_zero, hsum]
