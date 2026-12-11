@@ -7,7 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import Mathlib.RingTheory.Bialgebra.GroupLike
-public import TauCeti.Algebra.Coalgebra.Comodule.Fixed
+public import TauCeti.Algebra.Coalgebra.Comodule.Fixed.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Weight.Vector
 import TauCeti.Algebra.Module.Submodule.Finite
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
