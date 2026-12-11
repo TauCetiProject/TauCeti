@@ -46,8 +46,9 @@ fixes, by a product of block reflections
 
 * `TauCeti.DynkinType.diagramLieEquiv_chevalleySystem_eq_self_iff`: `τ` fixes `e_α` if and only if
   `ρ α = α` and `ε_α = 1`.
-* `TauCeti.DynkinType.diagramLieEquiv_chevalleySystem_of_diagramRootPerm_eq`: if the nodes of each
-  cycle of `σ` are pairwise non-adjacent, `τ` fixes the root vector of every root fixed by `ρ`.
+* `TauCeti.DynkinType.diagramLieEquiv_chevalleySystem_eq_self_of_diagramRootPerm_eq`: if the nodes
+  of each cycle of `σ` are pairwise non-adjacent, `τ` fixes the root vector of every root fixed by
+  `ρ`.
 * `TauCeti.DynkinType.chevalleyDiagramSign_eq_one_of_diagramRootPerm_eq`: the sign of such a `σ` at
   a root fixed by `ρ` is one.
 * `TauCeti.DynkinType.prod_range_chevalleyDiagramSign_iterate_eq_one_of_iterate_eq`: the signs of
@@ -319,7 +320,7 @@ private theorem diagramLieEquiv_chevalleySystem_of_isPos (hsl : t.IsSimplyLaced)
 each cycle of the diagram symmetry `σ` are pairwise non-adjacent, the diagram automorphism of `σ`
 fixes the named root vector `e_α` of every root `α` fixed by the root permutation of `σ`. This
 fails for the chain reversal in type `A₂`, which negates the root vector of `α₁ + α₂`. -/
-theorem diagramLieEquiv_chevalleySystem_of_diagramRootPerm_eq {α : Fin t.numRoots}
+theorem diagramLieEquiv_chevalleySystem_eq_self_of_diagramRootPerm_eq {α : Fin t.numRoots}
     (hα : t.diagramRootPerm ht hσ α = α) :
     t.diagramLieEquiv ht hσ (t.chevalleySystem ht α) = t.chevalleySystem ht α := by
   by_cases hsl : t.IsSimplyLaced
@@ -327,8 +328,7 @@ theorem diagramLieEquiv_chevalleySystem_of_diagramRootPerm_eq {α : Fin t.numRoo
   · -- Outside the simply laced types the only diagram symmetry is the identity.
     obtain rfl : σ = 1 := by
       simpa only [diagramSymmetry_eq_bot_of_not_isSimplyLaced hsl, Subgroup.mem_bot] using hσ
-    rw [diagramLieEquiv_one]
-    rfl
+    rw [diagramLieEquiv_one, LieEquiv.refl_apply]
   by_cases hpos : (t.rationalBase ht).IsPos α
   · exact diagramLieEquiv_chevalleySystem_of_isPos ht hσ horth hsl hpos hα
   · -- The root vector of `-α` is fixed, and the sign agrees at opposite roots.
@@ -348,7 +348,7 @@ fixed by the root permutation of `σ`. -/
 theorem chevalleyDiagramSign_eq_one_of_diagramRootPerm_eq {α : Fin t.numRoots}
     (hα : t.diagramRootPerm ht hσ α = α) : t.chevalleyDiagramSign ht hσ α = 1 :=
   ((diagramLieEquiv_chevalleySystem_eq_self_iff ht hσ).mp
-    (diagramLieEquiv_chevalleySystem_of_diagramRootPerm_eq ht hσ horth hα)).2
+    (diagramLieEquiv_chevalleySystem_eq_self_of_diagramRootPerm_eq ht hσ horth hα)).2
 
 /-- **The signs of a diagram symmetry multiply to one along an orbit of roots.** If the nodes of
 each cycle of the diagram symmetry `σ` are pairwise non-adjacent and `n` steps of the root
