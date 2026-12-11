@@ -161,4 +161,22 @@ theorem halfSerreEquivHalf_apply
       halfSerreToHalf D q (fun i j _ => quantumFactorial_ne_zero (hgen i) (D.serreLength i j)) x :=
   (rfl)
 
+/-- The inverse isomorphism sends a free representative in Lusztig's half to the same
+representative in the Serre presentation. -/
+@[simp]
+theorem halfSerreEquivHalf_symm_halfMk
+    (hgen : ∀ i, IsGenericQuantumParameter (q ^ D.symmetrizer i)) (x : FreeAlgebra K I) :
+    (halfSerreEquivHalf D q hgen).symm (halfMk (cartanBraiding D q) (cartanBraiding_symm D q) x) =
+      halfSerreMk D q x :=
+  (halfSerreEquivHalf D q hgen).symm_apply_eq.mpr (by simp)
+
+/-- The inverse isomorphism sends simple generators to simple generators. -/
+@[simp]
+theorem halfSerreEquivHalf_symm_halfGenerator
+    (hgen : ∀ i, IsGenericQuantumParameter (q ^ D.symmetrizer i)) (i : I) :
+    (halfSerreEquivHalf D q hgen).symm
+        (halfGenerator (cartanBraiding D q) (cartanBraiding_symm D q) i) =
+      halfSerreGenerator D q i :=
+  (halfSerreEquivHalf D q hgen).symm_apply_eq.mpr (by simp)
+
 end TauCeti
