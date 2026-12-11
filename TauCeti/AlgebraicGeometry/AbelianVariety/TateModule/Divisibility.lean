@@ -88,20 +88,6 @@ theorem tateModuleTransition_surjective (A : AbelianVariety K) (ℓ : ℕ)
   rw [AddSubgroup.torsionBy.nsmul_iff, pow_succ', mul_nsmul, hz']
   exact AddSubgroup.torsionBy.nsmul_iff.mp hx
 
-/-- Multiplication by `n ^ r` inherits from multiplication by `n` every property of scheme
-morphisms that holds for identities and is stable under composition, such as surjectivity and
-étaleness. -/
-private theorem toSchemeHom_mulBy_pow_mem (P : MorphismProperty Scheme.{u})
-    [P.IsMultiplicative] (A : AbelianVariety K) (n : ℤ)
-    (h : P (Hom.toSchemeHom (mulBy A n))) (r : ℕ) : P (Hom.toSchemeHom (mulBy A (n ^ r))) := by
-  induction r with
-  | zero =>
-    rw [pow_zero, mulBy_one, Hom.toSchemeHom_id]
-    exact P.id_mem _
-  | succ r ih =>
-    rw [pow_succ, mulBy_mul, Hom.toSchemeHom_comp]
-    exact P.comp_mem _ _ h ih
-
 /-- **Tate maps detect divisibility.** Let `ℓ` be a prime such that multiplication by `ℓ` on `A`
 is surjective and étale, as it is when `ℓ` is nonzero in `K`. A homomorphism `f : A ⟶ B` is
 `ℓ ^ r` times a homomorphism if and only if its Tate map `T_ℓ f` is `ℓ ^ r` times a `ℤ_ℓ`-linear

@@ -9,6 +9,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Etale
 public import Mathlib.AlgebraicGeometry.Morphisms.Separated
 public import Mathlib.FieldTheory.IsSepClosed
 import Mathlib.AlgebraicGeometry.Sites.EtalePoint
+import TauCeti.AlgebraicGeometry.Morphisms.Separated
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyReduced
 
 /-!
@@ -51,19 +52,15 @@ theorem hom_ext_of_etale_of_isSepClosed {K Ω : Type u} [Field K] [Field Ω] [Is
     (h : ∀ x : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap K Ω))) ⟶ X, x ≫ f = x ≫ g) :
     f = g := by
   have : IsReduced X.left := X.hom.isReduced_of_smooth
-  have : Surjective (equalizer.ι f g).left := by
-    refine ⟨fun x ↦ ?_⟩
-    -- Every point of the étale scheme `X` lifts to an `Ω`-valued point.
+  -- Every point of the étale scheme `X` lifts to an `Ω`-valued point.
+  have hcover : ⋃ x : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap K Ω))) ⟶ X,
+      Set.range x.left = Set.univ := Set.iUnion_eq_univ_iff.mpr fun x ↦ by
     obtain ⟨l, hl, rfl⟩ := Scheme.exists_fac_of_etale_of_isSepClosed X.hom
       (Spec.map (CommRingCat.ofHom (algebraMap K Ω))) x (Subsingleton.elim _ _)
-    refine ⟨(equalizer.lift (Over.homMk l hl :
-      Over.mk (Spec.map (CommRingCat.ofHom (algebraMap K Ω))) ⟶ X) (h _)).left
-        (default : Spec (.of Ω)), ?_⟩
-    rw [← Scheme.Hom.comp_apply, ← Over.comp_left, equalizer.lift_ι]
-    simp only [Over.homMk_left]
-  have := isIso_of_isClosedImmersion_of_surjective (Y := X.left) (equalizer.ι f g).left
+    exact ⟨Over.homMk l hl, (default : Spec (.of Ω)), rfl⟩
   ext1
-  rw [← cancel_epi (equalizer.ι f g).left, ← Over.comp_left, ← Over.comp_left,
-    equalizer.condition]
+  exact ext_of_dense_iUnion_range_of_isSeparated Y.hom (by rw [Over.w f, Over.w g])
+    (fun x : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap K Ω))) ⟶ X ↦ x.left)
+    (hcover ▸ dense_univ) fun x ↦ congrArg CommaMorphism.left (h x)
 
 end TauCeti.AlgebraicGeometry
