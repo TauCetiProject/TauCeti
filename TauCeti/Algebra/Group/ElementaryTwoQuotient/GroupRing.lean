@@ -174,6 +174,7 @@ theorem map_unitSquareClass {F : Type*} [FunLike F M N] [MonoidHomClass F M N] (
 
 /-- A homomorphism that reflects units maps the square class of every element to the square class
 of its image: an element is a unit exactly when its image is, and both classes vanish otherwise. -/
+@[simp]
 theorem map_unitSquareClass_of_isLocalHom {F : Type*} [FunLike F M N] [MonoidHomClass F M N]
     (f : F) [IsLocalHom f] (x : M) :
     ElementaryTwoQuotientGroupRing.map (Units.map (f : M →* N)) (unitSquareClass M x) =
@@ -183,11 +184,18 @@ theorem map_unitSquareClass_of_isLocalHom {F : Type*} [FunLike F M N] [MonoidHom
   · rw [unitSquareClass_of_not_isUnit hx, map_zero,
       unitSquareClass_of_not_isUnit ((isUnit_map_iff f x).not.2 hx)]
 
-/-- Multiplying an element by the square of a unit does not change its square class. -/
+/-- Multiplying an element by the square of a unit does not change its square class. Not
+`@[simp]`: `simp` proves it, through `map_mul`. -/
 theorem unitSquareClass_mul_self_mul (u : Mˣ) (x : M) :
     unitSquareClass M (u * u * x) = unitSquareClass M x := by
   rw [map_mul, map_mul, unitSquareClass_coe, ElementaryTwoQuotientGroupRing.of_mul_of_self,
     one_mul]
+
+/-- Two elements that differ by the square of a unit have the same square class. -/
+theorem unitSquareClass_eq_of_eq_mul_self_mul {x y t : M} (ht : IsUnit t) (h : x = t * t * y) :
+    unitSquareClass M x = unitSquareClass M y := by
+  obtain ⟨u, rfl⟩ := ht
+  rw [h, unitSquareClass_mul_self_mul]
 
 end CommMonoid
 

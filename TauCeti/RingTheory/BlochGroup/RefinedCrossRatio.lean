@@ -69,27 +69,6 @@ open scoped LinearAlgebra.Projectivization Ring
 
 variable {F : Type*} [Field F]
 
-/-! ### Brackets of columns -/
-
-/-- The bracket of two rescaled columns is the bracket of the columns times both scalars. -/
-private theorem det_of_smul_smul (s t : F) (v w : Fin 2 → F) :
-    (of ![s • v, t • w]).det = s * t * (of ![v, w]).det := by
-  simp only [det_fin_two, of_apply, cons_val_zero, cons_val_one, Pi.smul_apply, smul_eq_mul]
-  ring
-
-/-- The bracket of the images of two columns under a matrix is their bracket times the
-determinant. -/
-private theorem det_of_mulVec_mulVec (A : Matrix (Fin 2) (Fin 2) F) (v w : Fin 2 → F) :
-    (of ![A *ᵥ v, A *ᵥ w]).det = A.det * (of ![v, w]).det := by
-  simp only [det_fin_two, of_apply, cons_val_zero, cons_val_one, mulVec, dotProduct,
-    Fin.sum_univ_two]
-  ring
-
-/-- Two elements that differ by the square of a nonzero element have the same square class. -/
-private theorem unitSquareClass_eq_of_eq_mul_self_mul {x y t : F} (ht : t ≠ 0)
-    (h : x = t * t * y) : unitSquareClass F x = unitSquareClass F y := by
-  rw [h, ← Units.val_mk0 ht, unitSquareClass_mul_self_mul]
-
 /-- Two quotients whose numerators and denominators differ by the same nonzero factor are equal.
 This also holds when the denominators vanish. -/
 private theorem div_eq_div_of_eq_mul {a b a' b' t : F} (ht : t ≠ 0) (ha : a' = t * a)
@@ -165,7 +144,7 @@ theorem refinedCrossRatio_smul (g : GL (Fin 2) F) (a b c d : ℙ F (Fin 2 → F)
   simp only [smul_mk, refinedCrossRatio_mk, Units.smul_def, smul_eq_mulVec, det_of_mulVec_mulVec,
     smul_smul, ← map_mul]
   congr 1
-  · exact unitSquareClass_eq_of_eq_mul_self_mul hg (by ring)
+  · exact unitSquareClass_eq_of_eq_mul_self_mul hg.isUnit (by ring)
   · congr 1
     exact div_eq_div_of_eq_mul (mul_ne_zero hg hg) (by ring) (by ring)
 
@@ -211,14 +190,9 @@ theorem refinedPreBloch.forget_refinedCrossRatio (a b c d : ℙ F (Fin 2 → F))
     simp only [RingHom.coe_coe, Bialgebra.counitAlgHom_apply, counit_unitSquareClass hunit,
       one_smul]
   -- Otherwise both sides vanish. The cross-ratio is `0` or `1`.
+  simp only [not_and_or, not_not] at h
   have hrhs : preBlochSymbol (a.crossRatio b c d) = 0 := by
-    classical
-    have h01 : a.crossRatio b c d = 0 ∨ a.crossRatio b c d = 1 := by
-      rw [Projectivization.crossRatio_def, inv_eq_zero, inv_eq_one,
-        OnePoint.crossRatioSphere_eq_zero_iff, OnePoint.crossRatioSphere_eq_one_iff]
-      simp only [ne_eq, EmbeddingLike.apply_eq_iff_eq] at h ⊢
-      tauto
-    rcases h01 with h01 | h01
+    rcases crossRatio_eq_zero_or_eq_one h with h01 | h01
     · rw [h01, preBlochSymbol_zero]
     · rw [h01, preBlochSymbol_one]
   -- Either a bracket in the coefficient vanishes, or `c = d` and the argument is `0` or `1`.
@@ -231,7 +205,6 @@ theorem refinedPreBloch.forget_refinedCrossRatio (a b c d : ℙ F (Fin 2 → F))
     · rw [h, div_zero, preBlochSymbol_zero]
     · rw [div_self h, preBlochSymbol_one]
   rw [hrhs, refinedCrossRatio, map_smulₛₗ, refinedPreBloch.forget_refinedPreBlochSymbol]
-  simp only [not_and_or, not_not] at h
   rcases h with rfl | rfl | rfl | rfl <;> simp [hself, hdiv, unitSquareClass_of_not_isUnit]
 
 /-! ### The five-term relation -/
@@ -268,7 +241,7 @@ theorem refinedCrossRatio_faces_zero_infty_one {x y : F} (hx : x ≠ 0) (hy : y 
         unitSquareClass F (x⁻¹ʳ - 1) • refinedPreBlochSymbol ((1 - x⁻¹ʳ) * (1 - y⁻¹ʳ)⁻¹ʳ) := by
     rw [refinedCrossRatio_mk, Ring.inverse_eq_inv']
     congr 1
-    · refine unitSquareClass_eq_of_eq_mul_self_mul hx ?_
+    · refine unitSquareClass_eq_of_eq_mul_self_mul hx.isUnit ?_
       simp only [det_fin_two, of_apply, cons_val_zero, cons_val_one]
       field_simp
       ring
@@ -319,7 +292,7 @@ theorem refinedCrossRatio_fiveTerm {s : Fin 5 → ℙ F (Fin 2 → F)} (hs : Inj
       unitSquareClass F (g : Matrix (Fin 2) (Fin 2) F).det •
         refinedCrossRatio (g • s i) (g • s j) (g • s k) (g • s l) := by
     rw [refinedCrossRatio_smul, smul_smul, ← map_mul,
-      unitSquareClass_eq_of_eq_mul_self_mul hg (mul_one _).symm, map_one, one_smul]
+      unitSquareClass_eq_of_eq_mul_self_mul hg.isUnit (mul_one _).symm, map_one, one_smul]
   rw [hface 1 2 3 4, hface 0 2 3 4, hface 0 1 3 4, hface 0 1 2 4, hface 0 1 2 3, ← smul_sub,
     ← smul_add, ← smul_sub, ← smul_add, h0, h1, h2, h3, h4,
     refinedCrossRatio_faces_zero_infty_one hx0 hy0,

@@ -65,7 +65,9 @@ vanishing of a single determinant (`Projectivization.mk_eq_mk_iff_det_eq_zero`).
 coordinates, the points `[1 : x]` and `[1 : y]` coincide exactly when `x = y`
 (`Projectivization.mk_one_eq_mk_one_iff`), none of them is `[0 : 1]`
 (`Projectivization.mk_one_ne_mk_zero_one`), and every other point is one of them
-(`Projectivization.exists_eq_mk_one_of_ne`).
+(`Projectivization.exists_eq_mk_one_of_ne`). The determinant of the rows `v`, `w` is multiplied by
+`s t` when they are rescaled to `s v`, `t w` (`Matrix.det_of_smul_smul`), and by `det A` when a
+matrix `A` is applied to both (`Matrix.det_of_mulVec_mulVec`).
 
 The normalization lemmas are adapted from Ralf Stephan's `ArithmeticHeights/Northcott.lean` in
 [`rwst/Subspace-Theorems`](https://github.com/rwst/Subspace-Theorems/blob/e443c2479e19f7665b31d8e94e2317c8ced1ca06/ArithmeticHeights/Northcott.lean),
@@ -293,6 +295,23 @@ theorem mk_eq_mk_iff_det_eq_zero {x y : Fin 2 → K} (hx : x ≠ 0) (hy : y ≠ 
   refine ⟨fun h ↦ h 0 1, fun h i j ↦ ?_⟩
   fin_cases i <;> fin_cases j
   exacts [rfl, h, h.symm, rfl]
+
+/-- The determinant of two rescaled rows is the determinant of the rows times both scalars. -/
+theorem _root_.Matrix.det_of_smul_smul {R : Type*} [CommRing R] (s t : R) (v w : Fin 2 → R) :
+    (Matrix.of ![s • v, t • w]).det = s * t * (Matrix.of ![v, w]).det := by
+  simp only [Matrix.det_fin_two, Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
+    Pi.smul_apply, smul_eq_mul]
+  ring
+
+open scoped Matrix in
+/-- The determinant of the images of two rows under a matrix `A` is their determinant times
+`det A`. -/
+theorem _root_.Matrix.det_of_mulVec_mulVec {R : Type*} [CommRing R] (A : Matrix (Fin 2) (Fin 2) R)
+    (v w : Fin 2 → R) :
+    (Matrix.of ![A *ᵥ v, A *ᵥ w]).det = A.det * (Matrix.of ![v, w]).det := by
+  simp only [Matrix.det_fin_two, Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
+    Matrix.mulVec, dotProduct, Fin.sum_univ_two]
+  ring
 
 /-- The point `[1 : x]` of the projective line is never the point `[0 : 1]`. -/
 @[simp]
