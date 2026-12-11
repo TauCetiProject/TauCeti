@@ -304,8 +304,6 @@ theorem tangentSpaceProdInr_apply (p : M × N) (w : TangentSpace J p.2) :
 theorem inner_tangentSpaceProdInl_tangentSpaceProdInr (p : M × N) (v : TangentSpace I p.1)
     (w : TangentSpace J p.2) :
     inner ℝ (tangentSpaceProdInl p v) (tangentSpaceProdInr p w) = 0 := by
-  rw [inner_tangentSpace_prod, tangentSpaceProdInl_apply, tangentSpaceProdInr_apply,
-    ContinuousLinearEquiv.apply_symm_apply, ContinuousLinearEquiv.apply_symm_apply,
-    inner_zero_right, inner_zero_left, add_zero]
+  simp [inner_tangentSpace_prod, -tangentSpaceProdEquiv_symm_apply]
 
 end TauCeti.Manifold
