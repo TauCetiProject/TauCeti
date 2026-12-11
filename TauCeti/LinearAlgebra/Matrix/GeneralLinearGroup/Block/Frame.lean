@@ -117,8 +117,10 @@ theorem existsUnique_toCols₁_eq_mul_of_toRows₂_inv_eq (g k : GL (b ⊕ a) R)
   · rw [← ht, Units.val_mul, det_mul, hblock, det_fromBlocks_zero₂₁, det_one, mul_one]
   · have hleft : g⁻¹.val.toRows₁ * g.val.toCols₁ = 1 := by
       calc
-        _ = (g⁻¹.val * g.val).toBlocks₁₁ :=
-          submatrix_mul_equiv _ _ Sum.inl (Equiv.refl _) Sum.inl
+        _ = (g⁻¹.val * g.val).toBlocks₁₁ := by
+          conv_rhs =>
+            rw [← fromRows_toRows g⁻¹.val, ← fromCols_toCols g.val, fromRows_mul_fromCols,
+              toBlocks_fromBlocks₁₁]
         _ = 1 := by rw [Units.inv_mul, toBlocks₁₁_one]
     simpa only [← Matrix.mul_assoc, hleft, Matrix.one_mul] using
       congrArg (g⁻¹.val.toRows₁ * ·) (hv.1.symm.trans hcol)
