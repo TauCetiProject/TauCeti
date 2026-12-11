@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 public import Mathlib.RingTheory.MvPolynomial.EulerIdentity
 public import TauCeti.Algebra.MvPolynomial.Equiv
+public import TauCeti.Data.Nat.Choose.Monotone
 public import TauCeti.RingTheory.MvPolynomial.Finrank
 public import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
 import Mathlib.Algebra.MvPolynomial.Equiv
@@ -894,11 +895,6 @@ of every degree: `0 < dim H_d`. -/
 theorem finrank_harmonicSubmodule_pos (hσ : 2 ≤ Fintype.card σ) (d : ℕ) :
     0 < Module.finrank K (harmonicSubmodule σ K d) := by
   obtain ⟨m, hm⟩ : ∃ m, Fintype.card σ = m + 2 := ⟨Fintype.card σ - 2, by omega⟩
-  -- Pascal's rule `((m + 2) multichoose (j + 1)) = ((m + 1) multichoose (j + 1)) +
-  -- ((m + 2) multichoose j)`, whose first term is positive.
-  have hlt (j : ℕ) : (m + 2).multichoose j < (m + 2).multichoose (j + 1) := by
-    rw [Nat.multichoose_succ_succ (m + 1) j, Nat.multichoose_eq (m + 1) (j + 1)]
-    exact Nat.lt_add_of_pos_left (Nat.choose_pos (by omega))
   rcases Nat.lt_or_ge d 2 with hd | hd
   · rw [finrank_harmonicSubmodule_of_le_one (by omega), hm, Nat.multichoose_eq]
     exact Nat.choose_pos (by omega)
@@ -918,7 +914,9 @@ theorem finrank_harmonicSubmodule_pos (hσ : 2 ≤ Fintype.card σ) (d : ℕ) :
     rfl
   have := f.finrank_range_add_finrank_ker
   rw [TauCeti.finrank_homogeneousSubmodule_eq_multichoose, hm] at hrange this
-  have : (m + 2).multichoose e < (m + 2).multichoose (e + 2) := (hlt e).trans (hlt (e + 1))
+  have : (m + 2).multichoose e < (m + 2).multichoose (e + 2) :=
+    (Nat.multichoose_lt_multichoose_succ (by omega) e).trans
+      (Nat.multichoose_lt_multichoose_succ (by omega) (e + 1))
   omega
 
 omit [Nonempty σ] in
@@ -927,11 +925,6 @@ harmonic homogeneous polynomials of degree `d` is strictly increasing in `d`. -/
 theorem strictMono_finrank_harmonicSubmodule (hσ : 3 ≤ Fintype.card σ) :
     StrictMono fun d ↦ Module.finrank K (harmonicSubmodule σ K d) := by
   obtain ⟨m, hm⟩ : ∃ m, Fintype.card σ = m + 2 + 1 := ⟨Fintype.card σ - 3, by omega⟩
-  -- Pascal's rule `((m + 2) multichoose (j + 1)) = ((m + 1) multichoose (j + 1)) +
-  -- ((m + 2) multichoose j)`, whose first term is positive.
-  have hlt (j : ℕ) : (m + 2).multichoose j < (m + 2).multichoose (j + 1) := by
-    rw [Nat.multichoose_succ_succ (m + 1) j, Nat.multichoose_eq (m + 1) (j + 1)]
-    exact Nat.lt_add_of_pos_left (Nat.choose_pos (by omega))
   refine strictMono_nat_of_lt_succ fun d ↦ ?_
   cases d with
   | zero =>
@@ -940,7 +933,8 @@ theorem strictMono_finrank_harmonicSubmodule (hσ : 3 ≤ Fintype.card σ) :
     omega
   | succ e =>
     simp only [finrank_harmonicSubmodule_succ_eq_multichoose_add hm]
-    exact Nat.add_lt_add (hlt (e + 1)) (hlt e)
+    exact Nat.add_lt_add (Nat.multichoose_lt_multichoose_succ (by omega) (e + 1))
+      (Nat.multichoose_lt_multichoose_succ (by omega) e)
 
 end Fischer
 
@@ -951,15 +945,13 @@ theorem harmonicSubmodule_fin_two_eq_span
     {K : Type*} [Field K] [CharZero K] {a : K} (ha : a ^ 2 = -1) (l : ℕ) :
     harmonicSubmodule (Fin 2) K l =
       Submodule.span K {(X 0 + C a * X 1) ^ l, (X 0 - C a * X 1) ^ l} := by
-  have hneg : (X 0 - C a * X 1 : MvPolynomial (Fin 2) K) = X 0 + C (-a) * X 1 := by
-    rw [map_neg, neg_mul, sub_eq_add_neg]
   have hle : Submodule.span K {(X 0 + C a * X 1) ^ l, (X 0 - C a * X 1) ^ l} ≤
       harmonicSubmodule (Fin 2) K l := by
     refine Submodule.span_le.2 ?_
     rintro p (rfl | rfl)
     · exact X_add_C_mul_X_pow_mem_harmonicSubmodule ha l
-    · rw [hneg]
-      exact X_add_C_mul_X_pow_mem_harmonicSubmodule (by rw [neg_sq, ha]) l
+    · simpa only [map_neg, neg_mul, sub_eq_add_neg, SetLike.mem_coe] using
+        X_add_C_mul_X_pow_mem_harmonicSubmodule (by rw [neg_sq, ha] : (-a) ^ 2 = -1) l
   refine (Submodule.eq_of_le_of_finrank_le hle ?_).symm
   rcases eq_or_ne l 0 with rfl | hl
   · rw [finrank_harmonicSubmodule_of_le_one zero_le_one, Nat.multichoose_zero_right, pow_zero,
