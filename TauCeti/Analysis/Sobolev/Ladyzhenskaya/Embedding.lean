@@ -13,6 +13,7 @@ import TauCeti.Analysis.Sobolev.Ladyzhenskaya.Basic
 import TauCeti.Analysis.Sobolev.WeakDeriv.AddHaar
 import TauCeti.MeasureTheory.Function.Lp.IntermediateExponent
 import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.MeasureTheory.Function.LpSeminorm.AddHaar
 
 /-!
 # The embedding `H¹(E, F) → L⁴(E, F)` in dimensions two to four
@@ -110,17 +111,15 @@ volume. -/
 theorem HasWeakFDerivOn.memLp_four (hd : finrank ℝ E ∈ Icc 2 4) {μ : Measure E}
     [μ.IsAddHaarMeasure] {u : E → F} {U : E → E →L[ℝ] F} (hu : HasWeakFDerivOn μ ⊤ u U)
     (hu2 : MemLp u 2 μ) (hU : MemLp U 2 μ) : MemLp u 4 μ := by
-  have hvol := Measure.isAddLeftInvariant_eq_smul (volume : Measure E) μ
-  have hu2' : MemLp u 2 volume := by rw [hvol]; exact hu2.smul_measure_nnreal
-  have hU' : MemLp U 2 volume := by rw [hvol]; exact hU.smul_measure_nnreal
+  have hu2' := hu2.of_isAddHaarMeasure volume
+  have hU' := hU.of_isAddHaarMeasure volume
   have hθ := div_four_mem_Icc hd.2
   have h4 : MemLp u 4 volume := memLp_iff.2
     (((hu.of_isAddHaarMeasure volume).eLpNorm_four_le hd hu2' hU').trans_lt (ENNReal.mul_lt_top
       (ENNReal.mul_lt_top ENNReal.coe_lt_top
         (ENNReal.rpow_lt_top_of_nonneg (sub_nonneg.2 hθ.2) hu2'.eLpNorm_ne_top))
       (ENNReal.rpow_lt_top_of_nonneg hθ.1 hU'.eLpNorm_ne_top)))
-  rw [Measure.isAddLeftInvariant_eq_smul μ volume]
-  exact h4.smul_measure_nnreal
+  exact h4.of_isAddHaarMeasure μ
 
 namespace WeakDerivStep
 

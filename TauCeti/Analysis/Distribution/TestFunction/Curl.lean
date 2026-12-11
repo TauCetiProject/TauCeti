@@ -117,9 +117,9 @@ theorem curlCLM_eq_curlCLM {e : E} (he : ‖e‖ = 1) :
 
 /-- Directional derivatives commute with the curl. -/
 theorem lineDerivOp_curlCLM (w : E) (χ : 𝓓(Ω, ℝ)) : ∂_{w} (o.curlCLM χ) = o.curlCLM (∂_{w} χ) := by
-  rw [curlCLM, ContinuousLinearMap.coe_comp, Function.comp_apply, Function.comp_apply,
-    TestFunction.lineDerivOp_eq_lineDerivCLM ℝ, TestFunction.lineDerivCLM_postcompCLM,
-    ← TestFunction.lineDerivOp_eq_lineDerivCLM ℝ, TestFunction.lineDerivOp_gradientCLM]
+  have h := TestFunction.lineDerivOp_gradientCLM (Ω := Ω) w χ
+  simp only [TestFunction.lineDerivOp_eq_lineDerivCLM ℝ] at h ⊢
+  simp only [curlCLM, ContinuousLinearMap.comp_apply, TestFunction.lineDerivCLM_postcompCLM, h]
 
 /-- The Laplacian commutes with the curl. -/
 theorem laplacianCLM_curlCLM (χ : 𝓓(Ω, ℝ)) :
