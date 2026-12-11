@@ -428,30 +428,23 @@ theorem TimelikeVectorField.exists_contMDiff_equiv (T : g.TimelikeVectorField) :
       ContMDiff I (I.prod 𝓘(ℝ, E)) ∞ (fun x ↦ TotalSpace.mk' E (E := TangentSpace I) x (T' x)) ∧
         T' ≈ T := by
   -- The time cones of `T` are convex, so a smooth partition of unity glues local smooth fields
-  -- lying in them. Near each `x₀`, the field that is constant, equal to `T x₀`, in the
+  -- lying in them. Near each `x₀`, the extension `FiberBundle.extend E (T x₀)` of `T x₀` by the
   -- tangent-bundle trivialization at `x₀` is such a local field.
   have hloc (x₀ : M) : ∃ U ∈ 𝓝 x₀, ∃ S : (x : M) → TangentSpace I x,
       ContMDiffOn I (I.prod 𝓘(ℝ, E)) ∞ (fun y ↦ TotalSpace.mk' E (E := TangentSpace I) y (S y))
         U ∧ ∀ y ∈ U, S y ∈ (g y).toBilinForm.timeCone (T y) := by
-    set e := trivializationAt E (TangentSpace I : M → Type _) x₀
-    have hx₀ : x₀ ∈ e.baseSet := FiberBundle.mem_baseSet_trivializationAt E _ x₀
-    let S : (x : M) → TangentSpace I x := fun y ↦ e.symm y (e ⟨x₀, T x₀⟩).2
-    have hS : ContMDiffOn I (I.prod 𝓘(ℝ, E)) ∞
-        (fun y ↦ TotalSpace.mk' E (E := TangentSpace I) y (S y)) e.baseSet := by
-      rw [e.contMDiffOn_section_baseSet_iff]
-      exact (contMDiffOn_const (c := (e ⟨x₀, T x₀⟩).2)).congr fun y hy ↦ by
-        simp [S, e.apply_mk_symm hy]
-    have hSx₀ : S x₀ = T x₀ := e.symm_apply_apply_mk hx₀ (T x₀)
-    have hcont := hS.continuousOn.continuousAt (e.open_baseSet.mem_nhds hx₀)
+    let S : (x : M) → TangentSpace I x := FiberBundle.extend E (T x₀)
+    obtain ⟨U, hU, hS⟩ := FiberBundle.exists_contMDiffOn_extend (k := ∞) I E (T x₀)
+    have hcont := hS.continuousOn.continuousAt hU
     have hSS : ∀ᶠ y in 𝓝 x₀, g y (S y) (S y) < 0 := by
       simpa only [val_apply] using (g.val.continuousAt_apply hcont hcont).eventually_lt
-        continuousAt_const (by simpa [hSx₀] using T.apply_self_neg x₀)
+        continuousAt_const (by simpa [S] using T.apply_self_neg x₀)
     have hTS : ∀ᶠ y in 𝓝 x₀, g y (T y) (S y) < 0 := by
       simpa only [val_apply] using
         (g.val.continuousAt_apply T.continuous.continuousAt hcont).eventually_lt
-          continuousAt_const (by simpa [hSx₀] using T.apply_self_neg x₀)
-    refine ⟨_, Filter.inter_mem (e.open_baseSet.mem_nhds hx₀) (Filter.inter_mem hSS hTS), S,
-      hS.mono inter_subset_left, fun y ⟨_, hy₁, hy₂⟩ ↦ ?_⟩
+          continuousAt_const (by simpa [S] using T.apply_self_neg x₀)
+    refine ⟨_, Filter.inter_mem hU (Filter.inter_mem hSS hTS), S, hS.mono inter_subset_left,
+      fun y ⟨_, hy₁, hy₂⟩ ↦ ?_⟩
     simpa [LinearMap.BilinForm.mem_timeCone, LinearMap.BilinForm.isTimelike_iff] using
       ⟨hy₁, hy₂⟩
   obtain ⟨s, hs⟩ := exists_contMDiffSection_forall_mem_convex_of_local I (F_fiber := E) (n := ⊤)
