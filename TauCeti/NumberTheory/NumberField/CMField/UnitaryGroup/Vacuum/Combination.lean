@@ -24,8 +24,10 @@ scalar making the vacuum of rank one integral at the finite places. Every statem
 an arbitrary `c`, so in particular for `c₀`.
 
 Vacuum combinations are bounded combinations in the sense of `TauCeti.IsBoundedCombination`, with
-integrality condition `⊤` (no denominator) and the seminorms `x ↦ ‖σ x‖`, so the calculus of
-bounded combinations applies to them.
+denominator `1`, the subring `⊤ : Subring ℂ` (so every complex coefficient is allowed: there is no
+integrality condition) and the seminorms `x ↦ ‖σ x‖`, so the calculus of bounded combinations
+applies to them. `TauCeti.WeilData.isVacuumCombination_iff` states the definition directly in
+terms of a coefficient family.
 
 ## Main definitions
 
@@ -90,6 +92,9 @@ def IsVacuumCombination (c : ℂ) (s : n → ℤˣ) (B : ℝ) (F : W.spaceOfData
   IsBoundedCombination (⊤ : Subring ℂ) Complex.autSeminorm
     (fun x : n → 𝔸ᶠ[E] ↦ W.finHeisenbergOp s x (W.integralVacuum c s)) Set.univ 1 B F
 
+/-- A datum is a vacuum combination of size `B` if and only if it is the linear combination
+`Σ_x r_x ϱ_f(x) vac°` of a finitely supported family `r` of complex coefficients with
+`Σ_x ‖σ (r x)‖ ≤ B` for every automorphism `σ` of `ℂ`. -/
 theorem isVacuumCombination_iff {c : ℂ} {s : n → ℤˣ} {B : ℝ} {F : W.spaceOfData s} :
     W.IsVacuumCombination c s B F ↔
       ∃ r : (n → 𝔸ᶠ[E]) →₀ ℂ, (∀ σ : ℂ ≃+* ℂ, r.sum (fun _ a ↦ ‖σ a‖) ≤ B) ∧
