@@ -595,21 +595,18 @@ theorem cornerAlgHom_surjective {f : A →ₐ[R] B} (h : f e = e') (hf : Functio
     Function.Surjective (he.cornerAlgHom he' f h) :=
   he.cornerMap_surjective he' _ h hf
 
-/-- An algebra homomorphism `f` sending an idempotent `E` to `1` and injective on the corner `EAE`
-is injective on the corner of every idempotent `e` below `E`, that is with `E * e = e = e * E`. -/
+/-- An algebra homomorphism `f` injective on the corner `EAE` of an idempotent `E` is injective on
+the corner of every idempotent `e` below `E`, that is with `E * e = e = e * E`. -/
 theorem cornerAlgHom_injective {E : A} (hE : IsIdempotentElem E) (hEe : E * e = e)
-    (heE : e * E = e) {f : A →ₐ[R] B} (h : f e = e') (hfE : f E = 1)
-    (hf : Function.Injective (hE.restrictCorner f hfE)) :
+    (heE : e * E = e) {f : A →ₐ[R] B} (h : f e = e') (hf : Set.InjOn f (Subsemigroup.corner E)) :
     Function.Injective (he.cornerAlgHom he' f h) := by
   have hmem (x : he.Corner) : x.val ∈ Subsemigroup.corner E :=
     (Subsemigroup.mem_corner_iff hE).mpr
       ⟨by rw [← he.mul_corner_val x, ← mul_assoc, hEe],
         by rw [← he.corner_val_mul x, mul_assoc, heE]⟩
   intro x y hxy
-  have hval : f x.val = f y.val := by
-    simpa only [val_cornerAlgHom_apply] using congrArg Subtype.val hxy
-  have hxy' := @hf ⟨x.val, hmem x⟩ ⟨y.val, hmem y⟩ hval
-  exact Subtype.ext (congrArg (fun z : hE.Corner ↦ z.val) hxy')
+  exact Subtype.ext (hf (hmem x) (hmem y)
+    (by simpa only [val_cornerAlgHom_apply] using congrArg Subtype.val hxy))
 
 /-- An algebra equivalence `f` with `f e = e'` restricts to an equivalence of corner algebras
 `eAe ≃ₐ[R] e'Be'`. -/
