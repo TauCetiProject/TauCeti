@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.GroupScheme.Separated
 public import TauCeti.AlgebraicGeometry.NormalCone.Pullback
+public import TauCeti.AlgebraicGeometry.Modules.Differentials.Section
 
 /-!
 # The conormal sheaf at the identity of a group scheme
@@ -17,6 +18,12 @@ inverse image of the identity section under `(x, y) ↦ y⁻¹x`.
 If the group scheme is flat, the conormal sheaf of the diagonal is thus the
 pullback of the conormal sheaf of the identity section. This is the left-translation trivialization
 of relative differentials in the conormal presentation.
+
+Over an affine base `Spec R`, the conormal sheaf of the identity section `e` is the cotangent space
+`e^* Ω_{G/R}` at the identity (`AlgebraicGeometry.Scheme.Hom.isIso_conormalMap`). For a flat group
+scheme whose identity section is a closed immersion, for instance a separated one, the conormal
+sheaf of the diagonal is therefore `π^* e^* Ω_{G/R}`, where `π : G ⟶ Spec R` is the structure
+morphism (`TauCeti.GroupScheme.conormalDiagonalIsoPullbackPullbackRelativeDifferentials`).
 
 ## References
 
@@ -57,6 +64,41 @@ theorem conormalDiagonalIsoPullbackOne_inv {S : Scheme.{u}} (G : Over S) [GrpObj
     [Flat G.hom] :
     (conormalDiagonalIsoPullbackOne G).inv =
       η[G].left.conormalPullbackHom (isPullback_diagonal_one G) :=
+  (rfl)
+
+/-- **The conormal sheaf of the diagonal of a group scheme over `Spec R`.** For a flat group
+scheme `X` over `Spec R` whose identity section `e` is a closed immersion, for instance a separated
+one, the conormal sheaf of the relative diagonal is `π^* e^* Ω_{X/R}`, the pullback along the
+structure morphism `π : X ⟶ Spec R` of the cotangent space at the identity. -/
+def conormalDiagonalIsoPullbackPullbackRelativeDifferentials (R : Type u) [CommRing R]
+    (X : Scheme.{u}) [X.Over (Spec (.of R))] [GrpObj (X.asOver (Spec (.of R)))]
+    [Flat (X ↘ Spec (.of R))] [IsClosedImmersion η[X.asOver (Spec (.of R))].left] :
+    (pullback.diagonal (X ↘ Spec (.of R))).conormal.obj ≅
+      (Scheme.Modules.pullback (X ↘ Spec (.of R))).obj
+        ((Scheme.Modules.pullback η[X.asOver (Spec (.of R))].left).obj
+          (X.relativeDifferentials R)) :=
+  have : Flat (X.asOver (Spec (.of R))).hom := ‹Flat (X ↘ Spec (.of R))›
+  -- The identity section is a section: its composite with the structure morphism is the
+  -- structure morphism of the terminal object `𝟙_ (Over (Spec R))`, the identity.
+  have hη : IsIso (η[X.asOver (Spec (.of R))].left ≫ X ↘ Spec (.of R)) := by
+    rw [← OverClass.asOver_hom, Over.w]
+    exact inferInstanceAs (IsIso (𝟙 (Spec (.of R))))
+  conormalDiagonalIsoPullbackOne (X.asOver (Spec (.of R))) ≪≫
+    (Scheme.Modules.pullback (X ↘ Spec (.of R))).mapIso
+      (@asIso _ _ _ _ (η[X.asOver (Spec (.of R))].left.conormalMap R)
+        (@Scheme.Hom.isIso_conormalMap R _ _ _ _ _ _ hη))
+
+/-- The isomorphism `C_Δ ≅ π^* e^* Ω_{X/R}` is the conormal comparison of the diagonal with the
+identity section, followed by the pullback of the conormal map of the identity section. -/
+theorem conormalDiagonalIsoPullbackPullbackRelativeDifferentials_hom (R : Type u) [CommRing R]
+    (X : Scheme.{u}) [X.Over (Spec (.of R))] [GrpObj (X.asOver (Spec (.of R)))]
+    [Flat (X ↘ Spec (.of R))] [IsClosedImmersion η[X.asOver (Spec (.of R))].left] :
+    (conormalDiagonalIsoPullbackPullbackRelativeDifferentials R X).hom =
+      -- `(X.asOver (Spec R)).hom` unfolds to `X ↘ Spec R`, whose flatness we pass explicitly.
+      (@conormalDiagonalIsoPullbackOne _ (X.asOver (Spec (.of R))) _
+        ‹Flat (X ↘ Spec (.of R))›).hom ≫
+        (Scheme.Modules.pullback (X ↘ Spec (.of R))).map
+          (η[X.asOver (Spec (.of R))].left.conormalMap R) :=
   (rfl)
 
 end TauCeti.GroupScheme
