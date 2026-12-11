@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ModularForms.DedekindEta.Nebentypus
-public import TauCeti.NumberTheory.ModularForms.ModularSymbols.WeightTwo
+public import TauCeti.NumberTheory.ModularForms.ModularSymbols.Period.Map
 public import TauCeti.NumberTheory.ModularForms.Petersson.FiniteIndex
 
 /-!
