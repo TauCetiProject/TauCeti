@@ -1021,10 +1021,13 @@ the VMO modulus satisfies `η_a(16 r₀) ≤ δ`, and let `b`, `c` be measurable
 
 `μ ‖u‖_{Lᵖ} + √μ ‖∇u‖_{Lᵖ} + ‖D²u‖_{Lᵖ} ≤ C ‖f‖_{Lᵖ}`.
 
-So the lower-order terms raise the threshold `λ₀ = K r₀⁻²` but not the constant `C`, and the
-coefficients enter only through `λ`, `Λ`, the VMO modulus of `a` and the dimensionless bounds
-`r₀ ‖b‖_∞` and `r₀² ‖c‖_∞`. For `b = 0` and `c = 0` this is, in the `TauCeti.PDE` namespace,
-`exists_mul_norm_add_sqrt_mul_norm_add_norm_le_of_sum_mul_inner_sub_mul_eq_of_vmoModulus_le`. -/
+So the lower-order terms raise the threshold `λ₀ = K r₀⁻²`, while the constant `C` depends only
+on `n`, `p`, `λ` and `Λ`, not on `B` or `G`: it is twice the constant of the estimate without
+lower-order terms. The coefficients enter only through `λ`, `Λ`, the VMO modulus of `a` and the
+dimensionless bounds `r₀ ‖b‖_∞` and `r₀² ‖c‖_∞`. The theorem generalises, in the `TauCeti.PDE`
+namespace,
+`exists_mul_norm_add_sqrt_mul_norm_add_norm_le_of_sum_mul_inner_sub_mul_eq_of_vmoModulus_le`: with
+`b = 0` and `c = 0` it recovers that estimate up to a factor `2` in the constant. -/
 theorem
     exists_mul_norm_add_sqrt_mul_norm_add_norm_le_of_add_inner_add_mul_sub_mul_eq_of_vmoModulus_le
     (hp : 1 < p) (hp_top : p ≠ ⊤) (lam Lam : ℝ) :

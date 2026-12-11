@@ -648,8 +648,9 @@ everywhere. Then every `u ∈ W^{2,p}(ℝ^{n+1})` with
 `‖D²u‖_{Lᵖ} ≤ C (‖f‖_{Lᵖ} + r₀⁻² ‖u‖_{Lᵖ})`.
 
 So the coefficients enter only through `λ`, `Λ`, the VMO modulus of `a` and the dimensionless
-bounds `r₀ ‖b‖_∞` and `r₀² ‖c‖_∞`. For `b = 0` and `c = 0` this is
-`TauCeti.PDE.exists_norm_iteratedGradient_le_of_sum_mul_inner_eq_of_vmoModulus_le`. -/
+bounds `r₀ ‖b‖_∞` and `r₀² ‖c‖_∞`. The theorem generalises
+`TauCeti.PDE.exists_norm_iteratedGradient_le_of_sum_mul_inner_eq_of_vmoModulus_le`: with `b = 0`
+and `c = 0` it recovers that estimate with a larger constant. -/
 theorem exists_norm_iteratedGradient_le_of_sum_mul_inner_add_inner_add_mul_eq_of_vmoModulus_le
     (hp : 1 < p) (hp_top : p ≠ ⊤) (lam Lam : ℝ) :
     ∃ δ : ℝ, 0 < δ ∧ ∀ B G : ℝ≥0, ∃ C : ℝ≥0,
