@@ -93,12 +93,11 @@ theorem extensionRestrictionHomEquiv_eq_iff {m : LooseHom a b} {n : LooseHom c d
       vcomp β (restrictCell f n g) (Category.id_comp f) (Category.id_comp g) =
         vcomp (extendCell f m g) α (Category.comp_id f) (Category.comp_id g) := by
   rw [extensionRestrictionHomEquiv_apply, restrictCell_eq_ofCompanionConjoint,
-    extendCell_eq_ofConjointCompanion,
-    slideExtensionEquiv_symm_apply (Conjoint.choose f) (Companion.choose g) α]
-  have h := slideRestrictionEquiv_eq_iff (Companion.choose f) (Conjoint.choose g)
+    extendCell_eq_ofConjointCompanion]
+  -- Unsliding has the same source after reducing the chosen extension's loose arrow.
+  erw [← slideExtensionEquiv_symm_apply (Conjoint.choose f) (Companion.choose g) α]
+  exact slideRestrictionEquiv_eq_iff (Companion.choose f) (Conjoint.choose g)
     ((slideExtensionEquiv (Conjoint.choose f) (Companion.choose g)).symm α) β
-  rw [slideExtensionEquiv_symm_apply (Conjoint.choose f) (Companion.choose g) α] at h
-  exact h
 
 @[simp]
 theorem extensionRestrictionHomEquiv_vcomp {m : LooseHom a b} {n : LooseHom c d}
@@ -143,13 +142,13 @@ noncomputable def extensionRestrictionAdjunction : extendFunctor f g ⊣ restric
     { homEquiv := extensionRestrictionHomEquiv f g
       homEquiv_naturality_left_symm := by
         intro m' m n φ β
+        -- Reduce the functors in β and the goal together to preserve the dependent cell types.
         dsimp only [extendFunctor, restrictFunctor] at β ⊢
         apply (extensionRestrictionHomEquiv f g m' n).injective
-        exact ((extensionRestrictionHomEquiv f g m' n).apply_symm_apply
-          (Globular.comp φ β)).trans
-          (((extensionRestrictionHomEquiv_naturality_left f g φ _).trans
-            (congrArg (Globular.comp φ)
-              ((extensionRestrictionHomEquiv f g m n).apply_symm_apply β))).symm)
+        -- Rewriting must also reduce the functor-object types in the equivalence coercions.
+        erw [Equiv.apply_symm_apply, extensionRestrictionHomEquiv_naturality_left,
+          Equiv.apply_symm_apply]
+        rfl
       homEquiv_naturality_right := extensionRestrictionHomEquiv_naturality_right f g }
 
 @[simp]
@@ -162,21 +161,23 @@ theorem extensionRestrictionAdjunction_homEquiv (m : LooseHom a b) (n : LooseHom
 theorem extensionRestrictionAdjunction_unit_app (m : LooseHom a b) :
     (extensionRestrictionAdjunction f g).unit.app m =
       extensionRestrictionHomEquiv f g m (extend f m g) (cellId (extend f m g)) := by
-  have h := (extensionRestrictionAdjunction f g).homEquiv_id m
-  rw [extensionRestrictionAdjunction_homEquiv] at h
-  dsimp only [extendFunctor, restrictFunctor] at h
-  rw [LooseHom.id_def] at h
-  exact h.symm
+  rw [← (extensionRestrictionAdjunction f g).homEquiv_id m,
+    extensionRestrictionAdjunction_homEquiv]
+  -- Reduce the functor object inside both the identity cell and the hom-equivalence argument.
+  dsimp only [extendFunctor]
+  rw [LooseHom.id_def]
+  rfl
 
 /-- The counit is the inverse transpose of the identity on the restriction. -/
 theorem extensionRestrictionAdjunction_counit_app (n : LooseHom c d) :
     (extensionRestrictionAdjunction f g).counit.app n =
       (extensionRestrictionHomEquiv f g (restrict f n g) n).symm (cellId (restrict f n g)) := by
-  have h := (extensionRestrictionAdjunction f g).homEquiv_symm_id n
-  rw [extensionRestrictionAdjunction_homEquiv] at h
-  dsimp only [extendFunctor, restrictFunctor] at h
-  rw [LooseHom.id_def] at h
-  exact h.symm
+  rw [← (extensionRestrictionAdjunction f g).homEquiv_symm_id n,
+    extensionRestrictionAdjunction_homEquiv]
+  -- Reduce the functor object inside both the identity cell and the hom-equivalence argument.
+  dsimp only [restrictFunctor]
+  rw [LooseHom.id_def]
+  rfl
 
 /-- Pasting the adjunction unit before the restriction cell recovers the extension cell. -/
 @[simp]
@@ -184,9 +185,10 @@ theorem extensionRestrictionAdjunction_unit_app_vcomp (m : LooseHom a b) :
     vcomp ((extensionRestrictionAdjunction f g).unit.app m)
         (restrictCell f (extend f m g) g) (Category.id_comp f) (Category.id_comp g) =
       extendCell f m g := by
-  have h := extensionRestrictionHomEquiv_vcomp f g (cellId (extend f m g))
-  rw [← extensionRestrictionAdjunction_unit_app] at h
-  exact h.trans (PseudoDoubleCategory.vcomp_id _)
+  -- The unit's functor-object endpoints must reduce to the concrete cell endpoints.
+  erw [extensionRestrictionAdjunction_unit_app, extensionRestrictionHomEquiv_vcomp,
+    PseudoDoubleCategory.vcomp_id]
+  rfl
 
 /-- Pasting the extension cell before the adjunction counit recovers the restriction cell. -/
 @[simp]
@@ -194,9 +196,10 @@ theorem extendCell_vcomp_extensionRestrictionAdjunction_counit_app (n : LooseHom
     vcomp (extendCell f (restrict f n g) g)
         ((extensionRestrictionAdjunction f g).counit.app n)
         (Category.comp_id f) (Category.comp_id g) = restrictCell f n g := by
-  have h := extendCell_vcomp_extensionRestrictionHomEquiv_symm f g (cellId (restrict f n g))
-  rw [← extensionRestrictionAdjunction_counit_app] at h
-  exact h.trans (PseudoDoubleCategory.id_vcomp _)
+  -- The counit's functor-object endpoints must reduce to the concrete cell endpoints.
+  erw [extensionRestrictionAdjunction_counit_app,
+    extendCell_vcomp_extensionRestrictionHomEquiv_symm, PseudoDoubleCategory.id_vcomp]
+  rfl
 
 variable (a b)
 
@@ -214,20 +217,19 @@ noncomputable def restrictFunctorIdIso : restrictFunctor (𝟙 a) (𝟙 b) ≅ �
 @[simp]
 theorem restrictFunctorIdIso_hom_app (n : LooseHom a b) :
     (restrictFunctorIdIso a b).hom.app n = restrictCell (𝟙 a) n (𝟙 b) := by
-  have h := GlobularIso.toIso_hom
-    (Restriction.ofIsCartesianCell (restrictCell (𝟙 a) n (𝟙 b))).toGlobularIso
-  rw [Restriction.toGlobularIso_hom, Restriction.ofIsCartesianCell_cell] at h
-  exact (NatIso.ofComponents_hom_app _ _ n).trans h
+  -- Match the component through the dependent functor-object types.
+  erw [restrictFunctorIdIso, NatIso.ofComponents_hom_app _ _ n, GlobularIso.toIso_hom,
+    Restriction.toGlobularIso_hom, Restriction.ofIsCartesianCell_cell]
 
 @[simp]
 theorem restrictFunctorIdIso_inv_app (n : LooseHom a b) :
     (restrictFunctorIdIso a b).inv.app n =
       IsCartesianCell.lift (restrictCell (𝟙 a) n (𝟙 b)) (cellId n)
         (Category.id_comp _) (Category.id_comp _) := by
-  have h := GlobularIso.toIso_inv
-    (Restriction.ofIsCartesianCell (restrictCell (𝟙 a) n (𝟙 b))).toGlobularIso
-  rw [Restriction.toGlobularIso_inv, Restriction.ofIsCartesianCell_lift] at h
-  exact (NatIso.ofComponents_inv_app _ _ n).trans h
+  -- Match the component through the dependent functor-object types.
+  erw [restrictFunctorIdIso, NatIso.ofComponents_inv_app _ _ n, GlobularIso.toIso_inv,
+    Restriction.toGlobularIso_inv, Restriction.ofIsCartesianCell_lift]
+  rfl
 
 /-- Extension along identity tight frames is naturally isomorphic to the identity. -/
 noncomputable def extendFunctorIdIso : 𝟭 (LooseHom a b) ≅ extendFunctor (𝟙 a) (𝟙 b) :=
@@ -243,19 +245,18 @@ noncomputable def extendFunctorIdIso : 𝟭 (LooseHom a b) ≅ extendFunctor (�
 @[simp]
 theorem extendFunctorIdIso_hom_app (m : LooseHom a b) :
     (extendFunctorIdIso a b).hom.app m = extendCell (𝟙 a) m (𝟙 b) := by
-  have h := GlobularIso.toIso_hom
-    (Extension.ofIsOpcartesianCell (extendCell (𝟙 a) m (𝟙 b))).toGlobularIso
-  rw [Extension.toGlobularIso_hom, Extension.ofIsOpcartesianCell_cell] at h
-  exact (NatIso.ofComponents_hom_app _ _ m).trans h
+  -- Match the component through the dependent functor-object types.
+  erw [extendFunctorIdIso, NatIso.ofComponents_hom_app _ _ m, GlobularIso.toIso_hom,
+    Extension.toGlobularIso_hom, Extension.ofIsOpcartesianCell_cell]
 
 @[simp]
 theorem extendFunctorIdIso_inv_app (m : LooseHom a b) :
     (extendFunctorIdIso a b).inv.app m =
       IsOpcartesianCell.desc (extendCell (𝟙 a) m (𝟙 b)) (cellId m)
         (Category.id_comp _) (Category.id_comp _) := by
-  have h := GlobularIso.toIso_inv
-    (Extension.ofIsOpcartesianCell (extendCell (𝟙 a) m (𝟙 b))).toGlobularIso
-  rw [Extension.toGlobularIso_inv, Extension.ofIsOpcartesianCell_desc] at h
-  exact (NatIso.ofComponents_inv_app _ _ m).trans h
+  -- Match the component through the dependent functor-object types.
+  erw [extendFunctorIdIso, NatIso.ofComponents_inv_app _ _ m, GlobularIso.toIso_inv,
+    Extension.toGlobularIso_inv, Extension.ofIsOpcartesianCell_desc]
+  rfl
 
 end TauCeti.IsEquipment
