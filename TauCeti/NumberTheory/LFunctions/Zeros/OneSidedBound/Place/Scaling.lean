@@ -5,11 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.LevelPrime
+public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.LevelPrime.Basic
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Scalar
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Support
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Residue
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.LevelPrime.Factorization
 import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Units
 import TauCeti.NumberTheory.NumberField.CMField.SplitIdele
 
@@ -40,8 +41,12 @@ variable {P : Parameters} {C : ℝ≥0} {x : ℕ} (D : AdmissibleData P C x)
 
 local notation "E" => P.hostField (22 * D.e)
 
-private theorem scalingPlace_conjPlace_ne (w : D.levelPrimePlaces) : w.val.conjPlace ≠ w.val :=
-  fun h ↦ D.conjPlace_notMem_levelPrimePlaces w (h.symm ▸ w.property)
+private theorem scalingPlace_conjPlace_ne (w : D.levelPrimePlaces) : w.val.conjPlace ≠ w.val := by
+  intro h
+  have hval := (D.intValuation_πN_eq_and_intValuation_conjPlace_πN_eq_one_of_mem w.property).2
+  rw [h] at hval
+  exact (HeightOneSpectrum.intValuation_eq_one_iff.mp hval)
+    (D.mem_levelPrimePlaces_iff.mp w.property)
 
 /-- A choice of integral norm-one idele supported on `w` and its conjugate whose residue
 generates the unit group at `w`. -/

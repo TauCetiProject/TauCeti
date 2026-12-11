@@ -33,13 +33,6 @@ noncomputable def integralScalar :
 
 variable {E ι}
 
-private theorem toUnits_scalarHom (z : unitary (integralAdeles (𝓞 E) E)) :
-    Unitary.toUnits (UnitaryGroup.scalarHom ι _ z) =
-      GeneralLinearGroup.scalar ι (Unitary.toUnits z) := by
-  apply Units.ext
-  rw [Unitary.val_toUnits_apply, UnitaryGroup.coe_scalarHom, GeneralLinearGroup.coe_scalar,
-    Unitary.val_toUnits_apply]
-
 /-- The integral scalar map is the usual scalar matrix over the finite adeles. -/
 @[simp] theorem coe_integralScalar (z : unitary (integralAdeles (𝓞 E) E)) :
     ((integralScalar E ι z : finiteAdelicUnitaryGroup E ι) : GL ι 𝔸ᶠ[E]) =
@@ -47,7 +40,7 @@ private theorem toUnits_scalarHom (z : unitary (integralAdeles (𝓞 E) E)) :
         (Units.map (integralAdeles (𝓞 E) E).val.toRingHom (Unitary.toUnits z)) := by
   rw [integralScalar]
   simp only [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, coe_integralAdelicUnitaryGroupEquiv,
-    coe_unitarySubgroupUnitsEquiv_symm_apply, toUnits_scalarHom, integralGL_def,
+    coe_unitarySubgroupUnitsEquiv_symm_apply, UnitaryGroup.toUnits_scalarHom, integralGL_def,
     GeneralLinearGroup.map_scalar]
 
 /-- An integral norm-one scalar commutes with every finite adelic unitary matrix. -/
@@ -76,7 +69,7 @@ theorem commute_integralScalar (z : unitary (integralAdeles (𝓞 E) E))
   rw [integralScalar]
   simp only [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
     integralProj_integralAdelicUnitaryGroupEquiv, coe_unitarySubgroupUnitsEquiv_symm_apply,
-    toUnits_scalarHom, GeneralLinearGroup.map_scalar]
+    UnitaryGroup.toUnits_scalarHom, GeneralLinearGroup.map_scalar]
 
 /-- Reducing an integral scalar matrix gives the scalar matrix of the reduced local unit. -/
 @[simp] theorem residueProj_integralScalar (z : unitary (integralAdeles (𝓞 E) E))

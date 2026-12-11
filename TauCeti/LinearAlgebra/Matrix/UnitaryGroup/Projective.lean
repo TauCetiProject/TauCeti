@@ -7,6 +7,7 @@ module
 
 public import Mathlib.GroupTheory.QuotientGroup.Basic
 public import Mathlib.GroupTheory.Subgroup.Center
+public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Block
 
 /-!
@@ -66,6 +67,14 @@ variable {n R}
 theorem coe_scalarHom (c : unitary R) :
     (scalarHom n R c : Matrix n n R) = scalar n (c : R) :=
   (rfl)
+
+/-- Viewed as a unit in the matrix ring, a unitary scalar matrix is the general linear
+scalar matrix of the corresponding unit. -/
+@[simp] theorem toUnits_scalarHom (c : unitary R) :
+    Unitary.toUnits (scalarHom n R c) = GeneralLinearGroup.scalar n (Unitary.toUnits c) := by
+  apply Units.ext
+  rw [Unitary.val_toUnits_apply, coe_scalarHom, GeneralLinearGroup.coe_scalar,
+    Unitary.val_toUnits_apply]
 
 /-- On a nonempty index type, distinct unitary scalars give distinct scalar matrices. -/
 theorem scalarHom_injective [Nonempty n] : Function.Injective (scalarHom n R) :=

@@ -12,6 +12,7 @@ public import TauCeti.Analysis.Complex.Fuchsian.Compactification.AutomorphySheaf
 public import TauCeti.Analysis.Complex.Fuchsian.Cusp.Automorphy.Basic
 import TauCeti.Analysis.Complex.Fuchsian.Cusp.Automorphy.Section
 import TauCeti.Geometry.Manifold.ChartedSpace
+import TauCeti.Geometry.Manifold.VectorBundle.Section.Opens
 import TauCeti.NumberTheory.ModularForms.Basic
 import TauCeti.Topology.MetricSpace.ProperlyDiscontinuous
 
@@ -47,11 +48,20 @@ The trivializations are built by explicit local descent, chart by chart of `X(Γ
   at the cusp (`TauCeti.Subgroup.CuspDatum.differentiableOn_automorphyDescent`).
 
 In each chart every local section over an open subset is the frame times a unique holomorphic
-function on that subset, which is the local basis criterion
+function on that subset: the frame is a local frame of the automorphy sheaf in the sense of
+`Subgroup.CompactifiedQuotient.IsAutomorphyFrame`, and one exists about every point
+(`Subgroup.CompactifiedQuotient.exists_isAutomorphyFrame`). This is the local basis criterion
 `TauCeti.SheafOfModules.IsInvertible.of_bijective_smul`.
 
 ## Main declarations
 
+* `Subgroup.CompactifiedQuotient.IsAutomorphyFrame`: a local frame of the automorphy sheaf, with
+  unique coefficients (`Subgroup.CompactifiedQuotient.IsAutomorphyFrame.eqOn_of_mul_eq`).
+* `Subgroup.CompactifiedQuotient.IsAutomorphyFrame.coeff`: the coefficient of a local section in a
+  local frame, with the change of frame law
+  `Subgroup.CompactifiedQuotient.IsAutomorphyFrame.coeff_mul_coeff`.
+* `Subgroup.CompactifiedQuotient.exists_isAutomorphyFrame`: the automorphy sheaf has a local frame
+  about every point.
 * `Subgroup.CompactifiedQuotient.isInvertible_automorphySheafOfModules`: the weight-`k` automorphy
   sheaf is invertible.
 * `Subgroup.CompactifiedQuotient.analyticAt_automorphyDescent_zero`: the coefficient of a section at
@@ -221,54 +231,174 @@ private theorem exists_mem_ball_of_mem_ofQuotientChart_source {z : ℍ} {ε : �
 
 end Charts
 
-/-! ### Local frames are local bases -/
+/-! ### Local frames and their coefficients -/
 
 variable [DiscreteTopology Γ]
 
-/-- The data of a local frame of the automorphy sheaf about `x`, in the form consumed by
-`bijective_smul_map`. -/
-private def HasLocalFrame (Γ' : _root_.Subgroup SL(2, ℝ)) (k : ℤ) (x : Γ.CompactifiedQuotient) :
-    Prop :=
-  ∃ (U : Opens Γ.CompactifiedQuotient) (e : OpenPartialHomeomorph Γ.CompactifiedQuotient ℂ)
-    (F : ℍ → ℂ) (x₀ : Γ.CompactifiedQuotient), x ∈ U ∧ e ∈ atlas ℂ Γ.CompactifiedQuotient ∧
-    (U : Set Γ.CompactifiedQuotient) ⊆ e.source ∧
-    IsAutomorphySection Γ' k (U : Set Γ.CompactifiedQuotient) F ∧
-    (∀ y ∈ U, y ≠ x₀ → ∃ τ : ℍ, ofQuotient (Quotient.mk (orbitRel Γ ℍ) τ) = y ∧ F τ ≠ 0) ∧
-    ∀ V : Opens Γ.CompactifiedQuotient, V ≤ U → ∀ G : ℍ → ℂ,
-      IsAutomorphySection Γ' k (V : Set Γ.CompactifiedQuotient) G →
-      ∃ c : ℂ → ℂ, (∀ y ∈ V, DifferentiableAt ℂ c (e y)) ∧
-        ∀ τ : ℍ, ofQuotient (Quotient.mk (orbitRel Γ ℍ) τ) ∈ V →
-          G τ = c (e (ofQuotient (Quotient.mk (orbitRel Γ ℍ) τ))) * F τ
+/-- **A local frame of the automorphy sheaf** over an open set `U` of the compactified quotient: a
+local section `F` over `U` such that the points of `U` over which `F` is nonzero somewhere are dense
+in `U`, and every local section over an open `V ⊆ U` is, on the preimage of `V`, `F` times a
+function on the compactified quotient holomorphic on `V`. This coefficient is unique on `V`
+(`Subgroup.CompactifiedQuotient.IsAutomorphyFrame.eqOn_of_mul_eq`). -/
+structure IsAutomorphyFrame (Γ' : _root_.Subgroup SL(2, ℝ)) (k : ℤ)
+    (U : Opens Γ.CompactifiedQuotient) (F : ℍ → ℂ) : Prop where
+  /-- The frame is a local section over `U`. -/
+  isAutomorphySection : IsAutomorphySection Γ' k (U : Set Γ.CompactifiedQuotient) F
+  /-- The points over which the frame is nonzero somewhere are dense in `U`. -/
+  subset_closure_ne_zero : (U : Set Γ.CompactifiedQuotient) ⊆
+    _root_.closure {y | ∃ τ : ℍ, ofQuotient (Quotient.mk (orbitRel Γ ℍ) τ) = y ∧ F τ ≠ 0}
+  /-- Every local section over an open subset `V` of `U` is a multiple of the frame by a function
+  holomorphic on `V`. -/
+  exists_eq_mul : ∀ V : Opens Γ.CompactifiedQuotient, V ≤ U → ∀ G : ℍ → ℂ,
+    IsAutomorphySection Γ' k (V : Set Γ.CompactifiedQuotient) G →
+    ∃ c : Γ.CompactifiedQuotient → ℂ, (∀ y ∈ V, MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) c y) ∧
+      ∀ τ : ℍ, ofQuotient (Quotient.mk (orbitRel Γ ℍ) τ) ∈ V →
+        G τ = c (ofQuotient (Quotient.mk (orbitRel Γ ℍ) τ)) * F τ
 
-/-- **A local frame is a local basis.** Let `e` be a chart of the compactified quotient whose
-source contains the open set `U`, and let `F` be a local section over `U` such that every point of
-`U` other than `x₀` is the orbit of a point of `ℍ` at which `F` does not vanish. Suppose every local
-section `G` over an open `V ⊆ U` is `F` times a coefficient `c ∘ e`, a function of the point of the
-compactified quotient read in the chart `e`, with `c` holomorphic on `e '' V`. Then over every open
+namespace IsAutomorphyFrame
+
+variable {U U' V W : Opens Γ.CompactifiedQuotient} {F F' G : ℍ → ℂ}
+
+/-- **Coefficients with respect to a local frame are unique.** If two functions continuous at the
+points of an open `V ⊆ U` multiply a local frame over `U` to the same function on the preimage of
+`V`, they agree on `V`: by cancellation over the points where the frame is nonzero somewhere, which
+are dense in `V`, and on all of `V` by continuity. -/
+theorem eqOn_of_mul_eq (hF : IsAutomorphyFrame Γ' k U F) (hVU : V ≤ U)
+    {c c' : Γ.CompactifiedQuotient → ℂ} (hc : ∀ y ∈ V, ContinuousAt c y)
+    (hc' : ∀ y ∈ V, ContinuousAt c' y)
+    (h : ∀ τ : ℍ, ofQuotient (Quotient.mk (orbitRel Γ ℍ) τ) ∈ V →
+      c (ofQuotient (Quotient.mk (orbitRel Γ ℍ) τ)) * F τ =
+        c' (ofQuotient (Quotient.mk (orbitRel Γ ℍ) τ)) * F τ) :
+    EqOn c c' V := by
+  refine EqOn.of_subset_closure ?_ (fun y hy ↦ (hc y hy).continuousWithinAt)
+    (fun y hy ↦ (hc' y hy).continuousWithinAt) inter_subset_left
+    fun y hy ↦ V.isOpen.inter_closure ⟨hy, hF.subset_closure_ne_zero (hVU hy)⟩
+  rintro _ ⟨hy, τ, rfl, hτ⟩
+  exact mul_right_cancel₀ hτ (h τ hy)
+
+variable (hΓ : Γ'.map (QuotientGroup.mk' (_root_.Subgroup.center SL(2, ℝ))) ≤ Γ)
+
+include hΓ in
+/-- The restriction of a local section over `V` to `V ⊓ U` is a multiple of a local frame over
+`U`. -/
+private theorem exists_eq_mul_inf (hF : IsAutomorphyFrame Γ' k U F)
+    (hG : IsAutomorphySection Γ' k (V : Set Γ.CompactifiedQuotient) G) :
+    ∃ c : Γ.CompactifiedQuotient → ℂ, (∀ y ∈ V ⊓ U, MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) c y) ∧
+      ∀ τ : ℍ, ofQuotient (Quotient.mk (orbitRel Γ ℍ) τ) ∈ V ⊓ U →
+        ((fun σ : ℍ ↦ ofQuotient (Quotient.mk (orbitRel Γ ℍ) σ)) ⁻¹'
+          ((V ⊓ U : Opens Γ.CompactifiedQuotient) : Set Γ.CompactifiedQuotient)).indicator G τ =
+            c (ofQuotient (Quotient.mk (orbitRel Γ ℍ) τ)) * F τ :=
+  hF.exists_eq_mul (V ⊓ U) inf_le_right _ (hG.indicator hΓ (V ⊓ U).isOpen inter_subset_left)
+
+/-- **The coefficient of a local section in a local frame.** For a local section `G` over an open
+`V` and a local frame `F` over `U`, the function on the compactified quotient that is holomorphic on
+`V ⊓ U`, has product `G` with `F` on the preimage of `V ⊓ U`, and vanishes off `V ⊓ U`. It is
+unique (`Subgroup.CompactifiedQuotient.IsAutomorphyFrame.eqOn_coeff`). For a second local frame
+`F'` over `U'`, `hF'.coeff hΓ hF.isAutomorphySection` is the transition function from `F` to `F'`,
+and coefficients change by it (`Subgroup.CompactifiedQuotient.IsAutomorphyFrame.coeff_mul_coeff`).
+-/
+def coeff (hF : IsAutomorphyFrame Γ' k U F)
+    (hG : IsAutomorphySection Γ' k (V : Set Γ.CompactifiedQuotient) G) :
+    Γ.CompactifiedQuotient → ℂ :=
+  ((V ⊓ U : Opens Γ.CompactifiedQuotient) : Set Γ.CompactifiedQuotient).indicator
+    (hF.exists_eq_mul_inf hΓ hG).choose
+
+/-- On the overlap of the domains, the coefficient is the chosen multiplier of the restricted
+section. -/
+private theorem coeff_of_mem (hF : IsAutomorphyFrame Γ' k U F)
+    (hG : IsAutomorphySection Γ' k (V : Set Γ.CompactifiedQuotient) G)
+    {y : Γ.CompactifiedQuotient} (hy : y ∈ V ⊓ U) :
+    hF.coeff hΓ hG y = (hF.exists_eq_mul_inf hΓ hG).choose y :=
+  indicator_of_mem hy _
+
+/-- The coefficient of a local section in a local frame vanishes off the overlap of their
+domains. -/
+theorem coeff_of_notMem (hF : IsAutomorphyFrame Γ' k U F)
+    (hG : IsAutomorphySection Γ' k (V : Set Γ.CompactifiedQuotient) G)
+    {y : Γ.CompactifiedQuotient} (hy : y ∉ V ⊓ U) : hF.coeff hΓ hG y = 0 :=
+  indicator_of_notMem hy _
+
+/-- The coefficient of a local section in a local frame is holomorphic on the overlap of their
+domains. -/
+theorem mdifferentiableAt_coeff (hF : IsAutomorphyFrame Γ' k U F)
+    (hG : IsAutomorphySection Γ' k (V : Set Γ.CompactifiedQuotient) G)
+    {y : Γ.CompactifiedQuotient} (hy : y ∈ V ⊓ U) :
+    MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) (hF.coeff hΓ hG) y :=
+  ((hF.exists_eq_mul_inf hΓ hG).choose_spec.1 y hy).congr_of_eventuallyEq
+    (eventuallyEq_of_mem ((V ⊓ U).isOpen.mem_nhds hy) fun _ hz ↦ hF.coeff_of_mem hΓ hG hz)
+
+/-- On the preimage of the domain of a local frame, a local section is its coefficient times the
+frame. -/
+theorem eq_coeff_mul (hF : IsAutomorphyFrame Γ' k U F)
+    (hG : IsAutomorphySection Γ' k (V : Set Γ.CompactifiedQuotient) G) {τ : ℍ}
+    (hτ : ofQuotient (Quotient.mk (orbitRel Γ ℍ) τ) ∈ U) :
+    G τ = hF.coeff hΓ hG (ofQuotient (Quotient.mk (orbitRel Γ ℍ) τ)) * F τ := by
+  by_cases hτV : ofQuotient (Quotient.mk (orbitRel Γ ℍ) τ) ∈ V
+  · have hτ' : ofQuotient (Quotient.mk (orbitRel Γ ℍ) τ) ∈ V ⊓ U := ⟨hτV, hτ⟩
+    have h := (hF.exists_eq_mul_inf hΓ hG).choose_spec.2 τ hτ'
+    rwa [indicator_of_mem (mem_preimage.2 hτ' : τ ∈ _), ← hF.coeff_of_mem hΓ hG hτ'] at h
+  · rw [hG.eq_zero_of_notMem τ hτV, hF.coeff_of_notMem hΓ hG fun h ↦ hτV h.1, zero_mul]
+
+/-- **Uniqueness of coefficients.** A function continuous at the points of an open `W ≤ V ⊓ U`,
+whose product with the local frame is the local section on the preimage of `W`, is the coefficient
+of the section on `W`. -/
+theorem eqOn_coeff (hF : IsAutomorphyFrame Γ' k U F)
+    (hG : IsAutomorphySection Γ' k (V : Set Γ.CompactifiedQuotient) G) (hW : W ≤ V ⊓ U)
+    {c : Γ.CompactifiedQuotient → ℂ} (hc : ∀ y ∈ W, ContinuousAt c y)
+    (h : ∀ τ : ℍ, ofQuotient (Quotient.mk (orbitRel Γ ℍ) τ) ∈ W →
+      G τ = c (ofQuotient (Quotient.mk (orbitRel Γ ℍ) τ)) * F τ) :
+    EqOn (hF.coeff hΓ hG) c W :=
+  hF.eqOn_of_mul_eq (hW.trans inf_le_right)
+    (fun _ hy ↦ (hF.mdifferentiableAt_coeff hΓ hG (hW hy)).continuousAt) hc
+    fun τ hτ ↦ (hF.eq_coeff_mul hΓ hG (hW hτ).2).symm.trans (h τ hτ)
+
+/-- The coefficient of a local frame in itself is `1` on its domain. -/
+@[simp]
+theorem coeff_self (hF : IsAutomorphyFrame Γ' k U F) {y : Γ.CompactifiedQuotient} (hy : y ∈ U) :
+    hF.coeff hΓ hF.isAutomorphySection y = 1 :=
+  hF.eqOn_coeff hΓ hF.isAutomorphySection (le_inf le_rfl le_rfl) (c := 1)
+    (fun _ _ ↦ continuousAt_const) (fun τ _ ↦ (one_mul (F τ)).symm) hy
+
+/-- **Change of frame.** Over the domain of a local frame `F`, the coefficient of a local section in
+a local frame `F'` is the transition function from `F` to `F'`, the coefficient of `F` in `F'`,
+times the coefficient of the section in `F`. -/
+theorem coeff_mul_coeff (hF : IsAutomorphyFrame Γ' k U F) (hF' : IsAutomorphyFrame Γ' k U' F')
+    (hG : IsAutomorphySection Γ' k (V : Set Γ.CompactifiedQuotient) G)
+    {y : Γ.CompactifiedQuotient} (hy : y ∈ U) :
+    hF'.coeff hΓ hF.isAutomorphySection y * hF.coeff hΓ hG y = hF'.coeff hΓ hG y := by
+  by_cases hyV : y ∈ V
+  · by_cases hyU' : y ∈ U'
+    · refine (hF'.eqOn_coeff hΓ hG (W := V ⊓ U ⊓ U') (inf_le_inf_right U' inf_le_left)
+        (c := fun z ↦ hF'.coeff hΓ hF.isAutomorphySection z * hF.coeff hΓ hG z)
+        (fun z hz ↦ (hF'.mdifferentiableAt_coeff hΓ _ ⟨hz.1.2, hz.2⟩).continuousAt.mul
+          (hF.mdifferentiableAt_coeff hΓ hG hz.1).continuousAt) (fun τ hτ ↦ ?_)
+        ⟨⟨hyV, hy⟩, hyU'⟩).symm
+      rw [hF.eq_coeff_mul hΓ hG hτ.1.2, hF'.eq_coeff_mul hΓ hF.isAutomorphySection hτ.2]
+      ring
+    · rw [hF'.coeff_of_notMem hΓ _ fun h ↦ hyU' h.2, hF'.coeff_of_notMem hΓ _ fun h ↦ hyU' h.2,
+        zero_mul]
+  · rw [hF.coeff_of_notMem hΓ _ fun h ↦ hyV h.1, hF'.coeff_of_notMem hΓ _ fun h ↦ hyV h.1,
+      mul_zero]
+
+end IsAutomorphyFrame
+
+/-! ### Local frames are local bases -/
+
+/-- **A local frame is a local basis.** If `F` is a local frame over `U`, then over every open
 `V ⊆ U` every local section is a unique multiple of the restriction of `F` by a holomorphic
 function on `V`. -/
 private theorem bijective_smul_map
     (hΓ : Γ'.map (QuotientGroup.mk' (_root_.Subgroup.center SL(2, ℝ))) ≤ Γ)
-    {e : OpenPartialHomeomorph Γ.CompactifiedQuotient ℂ} (he : e ∈ atlas ℂ Γ.CompactifiedQuotient)
-    {U : Opens Γ.CompactifiedQuotient}
-    (hUe : (U : Set Γ.CompactifiedQuotient) ⊆ e.source) {F : ℍ → ℂ}
-    (hF : IsAutomorphySection Γ' k (U : Set Γ.CompactifiedQuotient) F)
-    {x₀ : Γ.CompactifiedQuotient}
-    (hF0 : ∀ y ∈ U, y ≠ x₀ → ∃ τ : ℍ, ofQuotient (Quotient.mk (orbitRel Γ ℍ) τ) = y ∧ F τ ≠ 0)
-    (hcoef : ∀ V : Opens Γ.CompactifiedQuotient, V ≤ U → ∀ G : ℍ → ℂ,
-      IsAutomorphySection Γ' k (V : Set Γ.CompactifiedQuotient) G →
-      ∃ c : ℂ → ℂ, (∀ y ∈ V, DifferentiableAt ℂ c (e y)) ∧
-        ∀ τ : ℍ, ofQuotient (Quotient.mk (orbitRel Γ ℍ) τ) ∈ V →
-          G τ = c (e (ofQuotient (Quotient.mk (orbitRel Γ ℍ) τ))) * F τ)
+    {U : Opens Γ.CompactifiedQuotient} {F : ℍ → ℂ} (hF : IsAutomorphyFrame Γ' k U F)
     {V : Opens Γ.CompactifiedQuotient} (f : V ⟶ U) :
     Function.Bijective fun φ : ((sheafCompose (Opens.grothendieckTopology (TopCat.of
         Γ.CompactifiedQuotient)) (forget₂ CommRingCat RingCat)).obj
           (holomorphicStructureSheaf 𝓘(ℂ) Γ.CompactifiedQuotient)).obj.obj (op V) ↦
       φ • (automorphySheafOfModules hΓ k).val.map f.op
         ((automorphySheafOfModulesSectionsEquiv hΓ k U).symm
-          ⟨F, mem_automorphySections_iff.mpr hF⟩) := by
+          ⟨F, mem_automorphySections_iff.mpr hF.isAutomorphySection⟩) := by
   set s := (automorphySheafOfModulesSectionsEquiv hΓ k U).symm
-    ⟨F, mem_automorphySections_iff.mpr hF⟩
+    ⟨F, mem_automorphySections_iff.mpr hF.isAutomorphySection⟩
   -- on the preimage of `V`, a multiple of the restricted frame is the function times `F`
   have hval (φ : (holomorphicStructureSheaf 𝓘(ℂ) Γ.CompactifiedQuotient).obj.obj (op V)) {τ : ℍ}
       (hτ : ofQuotient (Quotient.mk (orbitRel Γ ℍ) τ) ∈ V) :
@@ -280,34 +410,28 @@ private theorem bijective_smul_map
       indicator_of_mem (mem_preimage.2 hτ : τ ∈ _)]
   refine ⟨fun (φ₁ φ₂ : (holomorphicStructureSheaf 𝓘(ℂ) Γ.CompactifiedQuotient).obj.obj (op V)) h ↦
     ?_, fun t ↦ ?_⟩
-  · -- away from `x₀` the frame does not vanish, so the coefficients agree there
-    have hpt (y : V) (hy : (y : Γ.CompactifiedQuotient) ≠ x₀) : φ₁ y = φ₂ y := by
-      obtain ⟨τ, hτy, hFτ⟩ := hF0 y (f.le y.property) hy
-      have hτ : ofQuotient (Quotient.mk (orbitRel Γ ℍ) τ) ∈ V := hτy ▸ y.property
-      have h' := congrArg (fun t ↦ (automorphySheafOfModulesSectionsEquiv hΓ k V t : ℍ → ℂ) τ) h
-      have hy' : y = ⟨_, hτ⟩ := Subtype.ext hτy.symm
+  · -- extended by zero, the two coefficients multiply the frame to the same function on the
+    -- preimage of `V`, so they agree on `V`
+    have hc (φ : (holomorphicStructureSheaf 𝓘(ℂ) Γ.CompactifiedQuotient).obj.obj (op V))
+        (z : Γ.CompactifiedQuotient) (hz : z ∈ V) :
+        ContinuousAt (TauCeti.extendSectionByZero (V := fun _ ↦ ℂ) fun y : V ↦ φ y) z := by
+      refine (continuousOn_iff_continuous_domRestrict.2 ?_).continuousAt (V.isOpen.mem_nhds hz)
+      convert (TauCeti.holomorphicStructureSheaf.contMDiff φ).continuous using 1
+      exact funext (TauCeti.extendSectionByZero_apply_coe _)
+    refine TauCeti.holomorphicStructureSheaf.ext fun y ↦ ?_
+    have hy := hF.eqOn_of_mul_eq f.le (hc φ₁) (hc φ₂) (fun τ hτ ↦ ?_) y.property
+    · simpa only [TauCeti.extendSectionByZero_apply_coe] using hy
+    · have h' := congrArg (fun t ↦ (automorphySheafOfModulesSectionsEquiv hΓ k V t : ℍ → ℂ) τ) h
       simp only at h'
       rw [hval φ₁ hτ, hval φ₂ hτ] at h'
-      rw [hy']
-      exact mul_right_cancel₀ hFτ h'
-    -- at `x₀` they agree by continuity, since `x₀` is not isolated
-    have : PerfectSpace V := ChartedSpace.perfectSpace (H := ℂ)
-    refine TauCeti.holomorphicStructureSheaf.ext fun y ↦ ?_
-    by_cases hx₀ : x₀ ∈ V
-    · exact congrFun ((TauCeti.holomorphicStructureSheaf.contMDiff φ₁).continuous.ext_on
-        (dense_compl_singleton (⟨x₀, hx₀⟩ : V))
-        (TauCeti.holomorphicStructureSheaf.contMDiff φ₂).continuous
-        fun y hy ↦ hpt y fun h ↦ hy (Subtype.ext h)) y
-    · exact hpt y fun h ↦ hx₀ (h ▸ y.property)
-  · -- the coefficient of a section, read in the chart, is a holomorphic function on `V`
+      rwa [TauCeti.extendSectionByZero_of_mem _ hτ, TauCeti.extendSectionByZero_of_mem _ hτ]
+  · -- the coefficient of a section is a holomorphic function on `V`
     set G : ℍ → ℂ := (automorphySheafOfModulesSectionsEquiv hΓ k V t : ℍ → ℂ)
     have hG : IsAutomorphySection Γ' k (V : Set Γ.CompactifiedQuotient) G :=
       mem_automorphySections_iff.mp (automorphySheafOfModulesSectionsEquiv hΓ k V t).property
-    obtain ⟨c, hcd, hc⟩ := hcoef V f.le G hG
-    have hφ : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) fun y : V ↦ c (e y) := fun y ↦
-      ((hcd y y.property).comp_mdifferentiableAt
-        (mdifferentiableAt_atlas he (hUe (f.le y.property)))).comp y
-        ((contMDiff_subtypeVal (n := 1)).mdifferentiable one_ne_zero y)
+    obtain ⟨c, hcd, hc⟩ := hF.exists_eq_mul V f.le G hG
+    have hφ : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) fun y : V ↦ c y := fun y ↦
+      (hcd y y.property).comp y ((contMDiff_subtypeVal (n := 1)).mdifferentiable one_ne_zero y)
     refine ⟨TauCeti.holomorphicStructureSheaf.ofMDifferentiable _ hφ,
       (automorphySheafOfModulesSectionsEquiv hΓ k V).injective
         (Subtype.ext (funext fun τ ↦ ?_))⟩
@@ -323,9 +447,10 @@ private theorem bijective_smul_map
 has as preimage in `ℍ` the saturation of an open set `W`, and let `F₀` be holomorphic on `W` and
 compatible with the weight-`k` action of `Γ'`, with automorphic extension bounded at the cusps in
 the source. Suppose every point of the source other than `x₀` is the orbit of a point of `W` at
-which `F₀` does not vanish, and every local section over an open subset `V` of the source is, on
-the points of `W` over `V`, a coefficient holomorphic in the chart times `F₀`. Then the automorphic
-extension of `F₀` is a local frame about `x`. -/
+which `F₀` does not vanish, so that these points are dense in the source, and every local section
+over an open subset `V` of the source is, on the points of `W` over `V`, a coefficient holomorphic
+in the chart times `F₀`. Then the automorphic extension of `F₀` is a local frame over the source of
+`e`. -/
 private theorem hasLocalFrame_of_automorphyExtension
     (hΓ : Γ'.map (QuotientGroup.mk' (_root_.Subgroup.center SL(2, ℝ))) ≤ Γ)
     {x x₀ : Γ.CompactifiedQuotient} {e : OpenPartialHomeomorph Γ.CompactifiedQuotient ℂ}
@@ -344,15 +469,19 @@ private theorem hasLocalFrame_of_automorphyExtension
       ∃ c : ℂ → ℂ, (∀ y ∈ V, DifferentiableAt ℂ c (e y)) ∧
         ∀ σ ∈ W, ofQuotient (Quotient.mk (orbitRel Γ ℍ) σ) ∈ V →
           G σ = c (e (ofQuotient (Quotient.mk (orbitRel Γ ℍ) σ))) * F₀ σ) :
-    HasLocalFrame Γ' k x := by
-  refine ⟨⟨e.source, e.open_source⟩, e, _, x₀, hx, he, subset_rfl,
-    isAutomorphySection_automorphyExtension hW hF₀ hF₀d hU hb, fun y hy hyx ↦ ?_,
-    fun V hVU G hG ↦ ?_⟩
-  · obtain ⟨σ, hσ, rfl, hσ0⟩ := hF0 y hy hyx
+    ∃ (U : Opens Γ.CompactifiedQuotient) (F : ℍ → ℂ), x ∈ U ∧ IsAutomorphyFrame Γ' k U F := by
+  refine ⟨⟨e.source, e.open_source⟩, _, hx,
+    ⟨isAutomorphySection_automorphyExtension hW hF₀ hF₀d hU hb, ?_, fun V hVU G hG ↦ ?_⟩⟩
+  · -- the points of the source other than `x₀` are dense in it
+    have : PerfectSpace Γ.CompactifiedQuotient := ChartedSpace.perfectSpace (H := ℂ)
+    refine ((dense_compl_singleton x₀).open_subset_closure_inter e.open_source).trans
+      (_root_.closure_mono fun y hy ↦ ?_)
+    obtain ⟨σ, hσ, rfl, hσ0⟩ := hF0 y hy.1 hy.2
     exact ⟨σ, rfl, by rwa [automorphyExtension_of_mem hF₀ hσ]⟩
   · obtain ⟨c, hcd, hc⟩ := hcoef V hVU G hG
-    exact ⟨c, hcd, fun τ hτ ↦
-      eq_mul_automorphyExtension hΓ hF₀ hU hVU hG (c := fun y ↦ c (e y)) hc hτ⟩
+    exact ⟨fun y ↦ c (e y), fun y hy ↦ (hcd y hy).comp_mdifferentiableAt
+      (mdifferentiableAt_atlas he (hVU hy)), fun τ hτ ↦
+        eq_mul_automorphyExtension hΓ hF₀ hU hVU hG (c := fun y ↦ c (e y)) hc hτ⟩
 
 /-- **The local frame at a point of the coarse quotient.** About the orbit of `z ∈ ℍ`, on a
 precisely invariant disc whose local orbit space is a chart, the automorphic extension of the frame
@@ -361,7 +490,9 @@ the orbit of `z`, and the coefficient of a section with respect to it is its des
 `u ↦ u ^ m`, a holomorphic function of the chart. -/
 private theorem hasLocalFrame_ofQuotient
     (hΓ : Γ'.map (QuotientGroup.mk' (_root_.Subgroup.center SL(2, ℝ))) = Γ)
-    (hk : -1 ∈ Γ' → Even k) (p : orbitRel.Quotient Γ ℍ) : HasLocalFrame Γ' k (ofQuotient p) := by
+    (hk : -1 ∈ Γ' → Even k) (p : orbitRel.Quotient Γ ℍ) :
+    ∃ (U : Opens Γ.CompactifiedQuotient) (F : ℍ → ℂ), ofQuotient p ∈ U ∧
+      IsAutomorphyFrame Γ' k U F := by
   induction p using Quotient.inductionOn with | h z => ?_
   have : Finite (stabilizer Γ z) := (ProperlyDiscontinuousSMul.finite_stabilizer z).to_subtype
   obtain ⟨ε, hε, hopen, hsep⟩ := exists_pos_isOpenEmbedding_and_smul_eq_self Γ z
@@ -444,7 +575,9 @@ the coefficient of a section with respect to it is its descent through `q₂ ↦
 function of the cusp coordinate `q`, also at `q = 0`. -/
 private theorem hasLocalFrame_ofCusp
     (hΓ : Γ'.map (QuotientGroup.mk' (_root_.Subgroup.center SL(2, ℝ))) = Γ)
-    (hk : -1 ∈ Γ' → Even k) (C : Γ.CuspOrbit) : HasLocalFrame Γ' k (ofCusp C) := by
+    (hk : -1 ∈ Γ' → Even k) (C : Γ.CuspOrbit) :
+    ∃ (U : Opens Γ.CompactifiedQuotient) (F : ℍ → ℂ), ofCusp C ∈ U ∧
+      IsAutomorphyFrame Γ' k U F := by
   set D := C.cuspDatum
   have hA : D.width ≤ D.width := le_rfl
   obtain ⟨s, hs⟩ := QuotientGroup.mk_surjective D.scaling
@@ -489,6 +622,21 @@ private theorem hasLocalFrame_ofCusp
       exact (TauCeti.Subgroup.CuspDatum.automorphyFrame_mul_automorphyDescent hs hg₀gen' hkr₀
         (fun τ _ ↦ hG.apply_smul g₀ hg₀ τ) hr hσ).symm
 
+/-- **The automorphy sheaf has local frames.** Let `Γ ≤ PSL(2, ℝ)` be discrete and let
+`Γ' ≤ SL(2, ℝ)` have image `Γ`. If `k` is even or `-1 ∉ Γ'`, then every point of the compactified
+quotient `X(Γ)` has an open neighbourhood over which the weight-`k` automorphy sheaf has a local
+frame. The proof exhibits examples: near the orbit of a point `z` of `ℍ` the automorphic extension
+of `(τ - conj z) ^ (-k) * u ^ r` in the disc coordinate `u` at `z`, and near a cusp that of
+`denom s τ ^ (-k) * q₂ ^ r` in the width parameter `q₂`. The statement asserts only existence, so a
+frame chosen from it need not be one of these. -/
+theorem exists_isAutomorphyFrame
+    (hΓ : Γ'.map (QuotientGroup.mk' (_root_.Subgroup.center SL(2, ℝ))) = Γ)
+    (hk : -1 ∈ Γ' → Even k) (x : Γ.CompactifiedQuotient) :
+    ∃ (U : Opens Γ.CompactifiedQuotient) (F : ℍ → ℂ), x ∈ U ∧ IsAutomorphyFrame Γ' k U F := by
+  cases x with
+  | ofQuotient p => exact hasLocalFrame_ofQuotient hΓ hk p
+  | ofCusp C => exact hasLocalFrame_ofCusp hΓ hk C
+
 /-- **The weight-`k` automorphy sheaf is invertible.** Let `Γ ≤ PSL(2, ℝ)` be discrete and let
 `Γ' ≤ SL(2, ℝ)` have image `Γ`. If the ineffective stabilizer acts trivially, that is, if `k` is
 even or `-1 ∉ Γ'`, then the sheaf of local weight-`k` automorphic forms for `Γ'` on the compactified
@@ -503,17 +651,13 @@ theorem isInvertible_automorphySheafOfModules
     (hΓ : Γ'.map (QuotientGroup.mk' (_root_.Subgroup.center SL(2, ℝ))) = Γ)
     (hk : -1 ∈ Γ' → Even k) :
     TauCeti.SheafOfModules.IsInvertible (automorphySheafOfModules hΓ.le k) := by
-  have hloc (x : Γ.CompactifiedQuotient) : HasLocalFrame Γ' k x := by
-    cases x with
-    | ofQuotient p => exact hasLocalFrame_ofQuotient hΓ hk p
-    | ofCusp C => exact hasLocalFrame_ofCusp hΓ hk C
-  choose U e F x₀ hxU he hUe hF hF0 hcoef using hloc
+  choose U F hxU hF using exists_isAutomorphyFrame hΓ hk
   exact TauCeti.SheafOfModules.IsInvertible.of_bijective_smul
     (M := automorphySheafOfModules hΓ.le k) U
     ((Opens.coversTop_iff _ U).mpr
       (IsOpenCover.mk (top_unique fun x _ ↦ Opens.mem_iSup.mpr ⟨x, hxU x⟩)))
     (fun x ↦ (automorphySheafOfModulesSectionsEquiv hΓ.le k (U x)).symm
-      ⟨F x, mem_automorphySections_iff.mpr (hF x)⟩)
-    fun x _ f ↦ bijective_smul_map hΓ.le (he x) (hUe x) (hF x) (hF0 x) (hcoef x) f
+      ⟨F x, mem_automorphySections_iff.mpr (hF x).isAutomorphySection⟩)
+    fun x _ f ↦ bijective_smul_map hΓ.le (hF x) f
 
 end Subgroup.CompactifiedQuotient
