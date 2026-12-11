@@ -175,7 +175,7 @@ theorem HeightLe.neg_finrank_mul_le_log_abs_norm {K : Type*} [Field K] [Algebra 
     rw [← eq_ratCast (algebraMap ℚ ℂ), Algebra.norm_eq_prod_embeddings]
     simpa only [AlgHom.card, prod_fn, sum_const, card_univ, nsmul_eq_mul] using hg
   refine hprod.neg_le_of_norm_map_le (by exact_mod_cast hq) fun σ ↦ ?_
-  rw [map_ratCast, Complex.norm_ratCast, Real.exp_log (abs_pos.mpr hq)]
+  simp [Real.exp_log_eq_abs, hq]
 
 /-- If the constant family of a nonzero complex number `z` has height at most `c`, then
 `-[ℚ(z) : ℚ] c ≤ log |N_{ℚ(z)/ℚ}(z)|`, where `z` is viewed as the generator of `ℚ(z)`. The degree
@@ -212,9 +212,8 @@ theorem heightLe_ratCast_iff {q : ℚ} (hq : q ≠ 0) {c : ℝ} :
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
   · simpa only [finrank_self, Nat.cast_one, one_mul, Algebra.norm_self, MonoidHom.id_apply] using
       h.neg_finrank_mul_le_log_abs_norm (Rat.castHom ℂ) hq
-  · have hpos : 0 < |(q : ℝ)| := abs_pos.mpr (by exact_mod_cast hq)
-    have hinv := HeightLe.inv_const (c := -Real.log |(q : ℝ)|) (H := (q : ℂ)⁻¹) fun σ ↦ by
-      rw [map_inv₀, map_ratCast, norm_inv, Complex.norm_ratCast, Real.exp_neg, Real.exp_log hpos]
+  · have hinv := HeightLe.inv_const (c := -Real.log |(q : ℝ)|) (H := (q : ℂ)⁻¹) fun σ ↦ by
+      simp [Real.exp_neg, Real.exp_log_eq_abs, hq]
     simpa only [inv_inv] using hinv.mono (by linarith) fun _ ↦ le_rfl
 
 end TauCeti.PrimePadicIso
