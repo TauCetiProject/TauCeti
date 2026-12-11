@@ -58,6 +58,10 @@ fixed-point theorem (`IsCompact.exists_mem_apply_self_eq`) some `M ∈ J` satisf
 
 * S. M. Rump, *Verification methods: rigorous results using floating-point arithmetic*,
   Acta Numerica 19 (2010), 287–449, Theorem 13.2, p. 374.
+* math-convex-analysis, commit `9b561c9`, `ConvexAnalysis/IntervalNewton.lean`,
+  `ConvexAnalysis.exists_eq_zero_of_intervalNewton_subset`, Apache-2.0. Its existence proof
+  applies Kakutani's fixed-point theorem to a correspondence on pairs of a point and a matrix.
+  The existence proof here uses the same idea, with a correspondence on the matrices alone.
 -/
 
 public section
