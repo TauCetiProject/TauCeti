@@ -374,15 +374,24 @@ def ofSplitPlace (w : HeightOneSpectrum (𝓞 E)) (hw : w.conjPlace ≠ w) :
       finiteAdelicUnitaryGroup.ofSplitPlace E ι w hw
         (GeneralLinearGroup.map (w.adicCompletionIntegers E).subtype g) := (rfl)
 
+/-- The integral component at the chosen split place recovers the input matrix. -/
+@[simp]
+theorem integralProj_ofSplitPlace_self {w : HeightOneSpectrum (𝓞 E)} (hw : w.conjPlace ≠ w)
+    (g : GL ι (w.adicCompletionIntegers E)) :
+    integralProj E ι w (ofSplitPlace E ι w hw g) = g := by
+  rw [integralProj_eq_iff, coe_ofSplitPlace, proj_ofSplitPlace_self]
+
+/-- The integral component away from the split place and its conjugate is `1`. -/
+@[simp]
+theorem integralProj_ofSplitPlace_of_ne {w u : HeightOneSpectrum (𝓞 E)} (hw : w.conjPlace ≠ w)
+    (hu : u ≠ w) (hu' : u ≠ w.conjPlace) (g : GL ι (w.adicCompletionIntegers E)) :
+    integralProj E ι u (ofSplitPlace E ι w hw g) = 1 := by
+  rw [integralProj_eq_iff, coe_ofSplitPlace, proj_ofSplitPlace_of_ne hw hu hu', map_one]
+
 /-- The integral split-place embedding is injective. -/
 theorem ofSplitPlace_injective (w : HeightOneSpectrum (𝓞 E)) (hw : w.conjPlace ≠ w) :
-    Function.Injective (ofSplitPlace E ι w hw) := by
-  intro g h hgh
-  have hcoe := congrArg (fun k : integralAdelicUnitaryGroup E ι ↦
-    (k : finiteAdelicUnitaryGroup E ι)) hgh
-  rw [coe_ofSplitPlace, coe_ofSplitPlace] at hcoe
-  exact GeneralLinearGroup.map_injective (w.adicCompletionIntegers E).subtype_injective
-    (finiteAdelicUnitaryGroup.ofSplitPlace_injective hw hcoe)
+    Function.Injective (ofSplitPlace E ι w hw) :=
+  (Function.LeftInverse.injective (integralProj_ofSplitPlace_self hw))
 
 /-- **Prescribing integral components at places pairwise distinct and non-conjugate.** For any
 family `w` of finite places with `wᵢ ≠ wⱼ` for `i ≠ j` and `conj wᵢ ≠ wⱼ` for all `i, j` (so

@@ -195,14 +195,9 @@ theorem residuePi_ofSplitPlace {σ : Type*} [DecidableEq σ]
   rw [residuePi_apply, residueProj_apply]
   by_cases hj : j = x
   · subst j
-    have hp : integralProj E ι (w x) (ofSplitPlace E ι (w x) (hc x) k) = k :=
-      integralProj_eq_iff.mpr (by rw [coe_ofSplitPlace, proj_ofSplitPlace_self])
-    rw [Pi.mulSingle_eq_same, hp]
-  · rw [Pi.mulSingle_eq_of_ne hj]
-    have hp : integralProj E ι (w j) (ofSplitPlace E ι (w x) (hc x) k) = 1 :=
-      integralProj_eq_iff.mpr (by
-        rw [coe_ofSplitPlace, proj_ofSplitPlace_of_ne (hc x) (hw j hj) (hc j).symm, map_one])
-    rw [hp, map_one]
+    rw [Pi.mulSingle_eq_same, integralProj_ofSplitPlace_self]
+  · rw [Pi.mulSingle_eq_of_ne hj,
+      integralProj_ofSplitPlace_of_ne (hc x) (hw j hj) (hc j).symm, map_one]
 
 /-! ### Surjectivity of the reduction at split places -/
 
