@@ -19,8 +19,9 @@ separates every pair of coordinates.
 
 If the torus does not separate the coordinates `i` and `j`, every determinant-one diagonal
 matrix has equal entries at `i` and `j`, so it commutes with the transvections `1 + c Eᵢⱼ`. These
-centralize the torus and are not monomial. This is what happens for `SL₂` over `𝔽₂` and `𝔽₃`, where
-the torus is central, and for every `SLₙ` with `n ≥ 2` over `𝔽₂`, where it is trivial.
+centralize the torus, and for `c ≠ 0` they are not monomial. This is what happens for `SL₂` over
+`𝔽₂` and `𝔽₃`, where the torus is the centre and its normalizer is all of `SL₂`, and for every
+`SLₙ` with `n ≥ 2` over `𝔽₂`, where it is trivial.
 
 ## Main declarations
 
@@ -31,6 +32,8 @@ the torus is central, and for every `SLₙ` with `n ≥ 2` over `𝔽₂`, where
 * `Matrix.SpecialLinearGroup.normalizer_diagonalTorus_eq_comap_monomialGL_iff`: the normalizer of
   the diagonal torus is the group of determinant-one monomial matrices exactly when the torus
   separates coordinates.
+* `Matrix.SpecialLinearGroup.normalizer_diagonalTorus_two_eq_top`: over a ring in which every unit
+  has square one, the normalizer of the diagonal torus of `SL₂` is the whole group.
 
 ## References
 
@@ -71,6 +74,14 @@ theorem transvection_mem_centralizer_diagonalTorus {i j : Fin n} (hij : i ≠ j)
   rw [map_mul, map_mul, toGL_transvection_eq_transvectionUnit, ← ht,
     transvectionUnit_mul_diagGL, hc]
 
+/-- **Over a ring in which every unit has square one, every matrix of `SL₂(k)` normalizes the
+diagonal torus**, because the torus is then the centre
+(`Matrix.SpecialLinearGroup.diagonalTorus_two_eq_center_iff`). This applies to `𝔽₂` and `𝔽₃`. -/
+theorem normalizer_diagonalTorus_two_eq_top (h : ∀ a : kˣ, a ^ 2 = 1) :
+    Subgroup.normalizer (diagonalTorus k 2 : Set (SpecialLinearGroup (Fin 2) k)) = ⊤ := by
+  rw [diagonalTorus_two_eq_center_iff.mpr h]
+  exact (Subgroup.center (SpecialLinearGroup (Fin 2) k)).normalizer_eq_top
+
 variable [IsCancelMulZero k]
 
 /-- When the determinant-one diagonal torus separates coordinates, its normalizer in `SLₙ(k)` is
@@ -90,8 +101,9 @@ theorem normalizer_diagonalTorus_eq_comap_monomialGL
     exact (mem_normalizer_diagonalTorus_iff_toGL_mem hsep).mp hg
 
 /-- **The normalizer of the diagonal torus of `SLₙ(k)` is the group of determinant-one monomial
-matrices exactly when the torus separates coordinates.** If two coordinates are not separated,
-the transvections at them normalize the torus without being monomial. -/
+matrices exactly when the torus separates coordinates.** If two coordinates `i` and `j` are not
+separated, the transvections `1 + c Eᵢⱼ` with `c ≠ 0` normalize the torus without being
+monomial. -/
 theorem normalizer_diagonalTorus_eq_comap_monomialGL_iff [Nontrivial k] :
     Subgroup.normalizer (diagonalTorus k n : Set (SpecialLinearGroup (Fin n) k)) =
         (monomialGL k n).comap toGL ↔

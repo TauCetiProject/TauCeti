@@ -9,6 +9,8 @@ public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.Geom
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.DiagonalTorus.Maximal
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Diagonal.Monomial
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Diagonal.TitsSystem
+-- Fermat's little theorem for the units of `ZMod 3`, used only in the closing check.
+import Mathlib.FieldTheory.Finite.Basic
 import TauCeti.Algebra.Ring.Card
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Lift
 
@@ -24,9 +26,11 @@ determinant-one monomial matrices.
 Consequently the subgroup `N` of the Tits system `TauCeti.slTitsSystem` is the group of rational
 points of the scheme normalizer of `T`, whenever that Tits system is defined. It is the normalizer
 of the group `T(k)` of rational diagonal matrices exactly when `T(k)` separates the coordinates.
-For `SL₂` this fails over `𝔽₂` and `𝔽₃`: there `T(k)` is central, so its normalizer is all of
-`SL₂(k)`, while the rational points of the scheme normalizer are the determinant-one monomial
-matrices.
+For `SL₂` this fails over `𝔽₂` and `𝔽₃`: there `T(k)` is the centre
+(`Matrix.SpecialLinearGroup.diagonalTorus_two_eq_center_iff`), so its normalizer is all of
+`SL₂(k)` (`Matrix.SpecialLinearGroup.normalizer_diagonalTorus_two_eq_top`), while the rational
+points of the scheme normalizer are the determinant-one monomial matrices, a proper subgroup. The
+file ends with these statements over `ZMod 3`.
 
 ## Main declarations
 
@@ -151,5 +155,26 @@ theorem map_normalizerPoints_diagonalTorusCoordinateMap_one_ne_normalizer
   obtain ⟨a, ha⟩ := Matrix.SpecialLinearGroup.diagonalTorusSeparatesCoordinates_two_iff.mp
     ((map_normalizerPoints_diagonalTorusCoordinateMap_eq_normalizer_iff k 1).mp heq)
   exact ha (h a)
+
+/-- Over the field `𝔽₃` with three elements, the group `T(𝔽₃)` of rational diagonal matrices of
+`SL₂` is the centre and its normalizer is all of `SL₂(𝔽₃)`, while the rational normalizer of the
+diagonal torus is the group of determinant-one monomial matrices, a proper subgroup. -/
+example :
+    Matrix.SpecialLinearGroup.diagonalTorus (ZMod 3) 2 =
+        Subgroup.center (Matrix.SpecialLinearGroup (Fin 2) (ZMod 3)) ∧
+      Subgroup.normalizer (Matrix.SpecialLinearGroup.diagonalTorus (ZMod 3) 2 :
+        Set (Matrix.SpecialLinearGroup (Fin 2) (ZMod 3))) = ⊤ ∧
+      (BialgHom.normalizerPoints (diagonalTorusCoordinateMap 1 (ZMod 3)).hom
+          (diagonalTorusCoordinateMap_surjective 1 (ZMod 3))).map
+          (pointsMulEquiv (R := ZMod 3) (A := ZMod 3) 2).toMonoidHom =
+        (monomialGL (ZMod 3) 2).comap Matrix.SpecialLinearGroup.toGL ∧
+      (monomialGL (ZMod 3) 2).comap Matrix.SpecialLinearGroup.toGL ≠ ⊤ := by
+  have h : ∀ a : (ZMod 3)ˣ, a ^ 2 = 1 := ZMod.units_pow_card_sub_one_eq_one 3
+  refine ⟨Matrix.SpecialLinearGroup.diagonalTorus_two_eq_center_iff.mpr h,
+    Matrix.SpecialLinearGroup.normalizer_diagonalTorus_two_eq_top h,
+    map_normalizerPoints_diagonalTorusCoordinateMap (ZMod 3) 1, fun htop ↦ ?_⟩
+  exact map_normalizerPoints_diagonalTorusCoordinateMap_one_ne_normalizer (ZMod 3) h
+    ((map_normalizerPoints_diagonalTorusCoordinateMap (ZMod 3) 1).trans
+      (htop.trans (Matrix.SpecialLinearGroup.normalizer_diagonalTorus_two_eq_top h).symm))
 
 end TauCeti.SpecialLinear
