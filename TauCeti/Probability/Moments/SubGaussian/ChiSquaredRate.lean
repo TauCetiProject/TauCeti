@@ -28,6 +28,9 @@ proof needs no sub-Gaussian hypothesis. If `E X i ^ 2 ≥ 1` and `E X i ^ 4 ≤ 
 the choice `h = ε / 2` gives the lower tail with
 the Johnson-Lindenstrauss exponent `g(ε) = ε ^ 2 / 2 - ε ^ 3 / 3`.
 
+`TauCeti.Probability.Moments.SubGaussian.SquaredSum` gives a Bernstein tail for the centred sum
+of squares with an absolute constant; the bounds here have the sharp chi-squared exponent.
+
 ## Main statements
 
 * `ProbabilityTheory.iIndepFun.measureReal_mul_card_le_sum_sq_le`: the upper tail in
@@ -50,27 +53,32 @@ public section
 open MeasureTheory Real
 open scoped ENNReal NNReal
 
-/-- For `0 ≤ ε ≤ 1`,
+/-- For `ε ≥ 0`,
 `ε (1 - ε) / 2 + log (1 - ε / 2 + 3 ε ^ 2 / 8) ≤ -(ε ^ 2 / 2 - ε ^ 3 / 3) / 2`: the exponent of
 the lower tail bound at the rate `ε / 2`. -/
-private theorem lower_tail_exponent_le {ε : ℝ} (hε0 : 0 ≤ ε) (hε1 : ε ≤ 1) :
+private theorem lower_tail_exponent_le {ε : ℝ} (hε0 : 0 ≤ ε) :
     ε / 2 * (1 - ε) + log (1 - ε / 2 + 3 * ε ^ 2 / 8) ≤ -(ε ^ 2 / 2 - ε ^ 3 / 3) / 2 := by
-  -- `1 - ε / 2 + 3 ε ^ 2 / 8 = 1 - x` with `0 ≤ x < 1`, and
-  -- `log (1 - x) ≤ -x - x ^ 2 / 2 - x ^ 3 / 3`.
-  set x := ε / 2 - 3 * ε ^ 2 / 8 with hx
-  have hx0 : 0 ≤ x := by nlinarith
-  have hx1 : x < 1 := by nlinarith
-  have hlog := Real.neg_log_one_sub_sub_sum_Icc_nonneg hx0 hx1 3
-  norm_num [Finset.sum_Icc_succ_top] at hlog
-  have hq : 1 - ε / 2 + 3 * ε ^ 2 / 8 = 1 - x := by rw [hx]; ring
-  rw [hq]
-  -- The remaining polynomial inequality is `ε ^ 3 p(ε) ≤ 0` with `p` negative on `[0, 1]`.
-  have hp : -1 / 48 + 3 * ε / 128 - 9 * ε ^ 2 / 128 + 9 * ε ^ 3 / 512 ≤ 0 := by
-    nlinarith [sq_nonneg (ε - 2 / 9), pow_le_pow_of_le_one hε0 hε1 (by norm_num : 2 ≤ 3)]
-  have hpoly : ε / 2 * (1 - ε) + (-x - x ^ 2 / 2 - x ^ 3 / 3) + (ε ^ 2 / 2 - ε ^ 3 / 3) / 2 =
-      ε ^ 3 * (-1 / 48 + 3 * ε / 128 - 9 * ε ^ 2 / 128 + 9 * ε ^ 3 / 512) := by
-    rw [hx]; ring
-  nlinarith [mul_nonpos_of_nonneg_of_nonpos (pow_nonneg hε0 3) hp]
+  rcases le_or_gt ε 1 with hε1 | hε1
+  · -- `1 - ε / 2 + 3 ε ^ 2 / 8 = 1 - x` with `0 ≤ x < 1`, and
+    -- `log (1 - x) ≤ -x - x ^ 2 / 2 - x ^ 3 / 3`.
+    set x := ε / 2 - 3 * ε ^ 2 / 8 with hx
+    have hx0 : 0 ≤ x := by nlinarith
+    have hx1 : x < 1 := by nlinarith
+    have hlog := Real.neg_log_one_sub_sub_sum_Icc_nonneg hx0 hx1 3
+    norm_num [Finset.sum_Icc_succ_top] at hlog
+    have hq : 1 - ε / 2 + 3 * ε ^ 2 / 8 = 1 - x := by rw [hx]; ring
+    rw [hq]
+    -- The remaining polynomial inequality is `ε ^ 3 p(ε) ≤ 0` with `p` negative on `[0, 1]`.
+    have hp : -1 / 48 + 3 * ε / 128 - 9 * ε ^ 2 / 128 + 9 * ε ^ 3 / 512 ≤ 0 := by
+      nlinarith [sq_nonneg (ε - 2 / 9), pow_le_pow_of_le_one hε0 hε1 (by norm_num : 2 ≤ 3)]
+    have hpoly : ε / 2 * (1 - ε) + (-x - x ^ 2 / 2 - x ^ 3 / 3) + (ε ^ 2 / 2 - ε ^ 3 / 3) / 2 =
+        ε ^ 3 * (-1 / 48 + 3 * ε / 128 - 9 * ε ^ 2 / 128 + 9 * ε ^ 3 / 512) := by
+      rw [hx]; ring
+    nlinarith [mul_nonpos_of_nonneg_of_nonpos (pow_nonneg hε0 3) hp]
+  · -- For `ε > 1`, `log q ≤ q - 1` bounds the left side by `-ε ^ 2 / 8`.
+    have hq : 0 < 1 - ε / 2 + 3 * ε ^ 2 / 8 := by nlinarith
+    have := Real.log_le_sub_one_of_pos hq
+    nlinarith [mul_le_mul_of_nonneg_left (show (1 : ℝ) / 8 ≤ ε / 6 by linarith) (sq_nonneg ε)]
 
 namespace ProbabilityTheory.iIndepFun
 
@@ -167,15 +175,6 @@ theorem measureReal_sum_sq_lt_one_sub_mul_card_le (hindep : iIndepFun X P)
   have : IsProbabilityMeasure P := hindep.isProbabilityMeasure
   set k : ℝ := (Fintype.card ι : ℝ) with hkdef
   have hk : 0 ≤ k := Nat.cast_nonneg _
-  rcases le_or_gt 1 ε with hε1 | hε1
-  · -- The sum of squares is nonnegative, so the event is empty.
-    have hempty : {ω | ∑ i, X i ω ^ 2 < (1 - ε) * k} = ∅ := by
-      ext ω
-      simp only [Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false, not_lt]
-      exact (mul_nonpos_of_nonpos_of_nonneg (by linarith) hk).trans
-        (Finset.sum_nonneg fun i _ ↦ sq_nonneg _)
-    rw [hempty, measureReal_empty]
-    positivity
   set h := ε / 2
   have hh : 0 ≤ h := by positivity
   have hsq : iIndepFun (fun i ω ↦ X i ω ^ 2) P := hindep.comp (fun _ x ↦ x ^ 2) fun _ ↦ by fun_prop
@@ -198,7 +197,7 @@ theorem measureReal_sum_sq_lt_one_sub_mul_card_le (hindep : iIndepFun X P)
     (mul_le_mul_of_nonneg_left hmgf (exp_pos _).le).trans ?_
   rw [← exp_add, exp_le_exp, Finset.sum_const, Finset.card_univ, nsmul_eq_mul, ← hkdef,
     show 1 - h + 3 * h ^ 2 / 2 = 1 - ε / 2 + 3 * ε ^ 2 / 8 by ring]
-  have := mul_le_mul_of_nonneg_left (lower_tail_exponent_le hε hε1.le) hk
+  have := mul_le_mul_of_nonneg_left (lower_tail_exponent_le hε) hk
   linear_combination this
 
 /-- **Two-sided chi-squared tail for sums of squares of sub-Gaussian variables.** If the `X i`
@@ -231,7 +230,8 @@ theorem measureReal_lt_abs_inv_card_mul_sum_sq_sub_one_le (hindep : iIndepFun X 
     _ ≤ _ := measureReal_union_le _ _
     _ ≤ _ := add_le_add (hindep.measureReal_one_add_mul_card_le_sum_sq_le hX hε)
         (hindep.measureReal_sum_sq_lt_one_sub_mul_card_le (fun i ↦ (hX i).memLp 4)
-          (fun i ↦ (h2 i).ge) (fun i ↦ (hX i).integral_pow_four_le_three (h2 i)) hε)
+          (fun i ↦ (h2 i).ge)
+          (fun i ↦ ((hX i).integral_pow_four_le_three_mul_sq (h2 i).ge).trans_eq (by norm_num)) hε)
     _ = _ := (two_mul _).symm
 
 end ProbabilityTheory.iIndepFun
