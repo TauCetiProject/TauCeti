@@ -8,13 +8,10 @@ module
 public import TauCeti.AlgebraicTopology.UniversalCover.Group
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.GL2PlusCover
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.GLPos
-public import TauCeti.Topology.Homotopy.LocallyEquiconnected.Basic
 import Mathlib.Analysis.Complex.CoveringMap
 import Mathlib.Analysis.Convex.Contractible
-import Mathlib.Topology.Algebra.Module.FiniteDimension
 import TauCeti.Topology.Covering.Homeomorph
 import TauCeti.Topology.Covering.Prod
-import TauCeti.Topology.Instances.Matrix
 
 /-!
 # The universal cover of `GL⁺(2, ℝ)` as a topological group
@@ -56,19 +53,6 @@ noncomputable section
 open Complex Real Topology
 
 namespace Matrix.GLPos
-
-variable {n : Type*} [Fintype n] [DecidableEq n]
-
-/-- The matrix of an element of `GL⁺(n, ℝ)` is an open embedding into the real matrices. -/
-theorem isOpenEmbedding_coe_matrix :
-    IsOpenEmbedding fun T : GLPos n ℝ ↦ ((T : GL n ℝ) : Matrix n n ℝ) :=
-  -- The coercion is the composite `Units.val ∘ Subtype.val`.
-  IsOpenUnits.isOpenEmbedding_unitsVal.comp (isOpen (n := n) (R := ℝ)).isOpenEmbedding_subtypeVal
-
-/-- `GL⁺(n, ℝ)` is locally equiconnected, as an open subset of the real matrices. -/
-instance instLocallyEquiconnectedSpace : TauCeti.LocallyEquiconnectedSpace (GLPos n ℝ) :=
-  haveI := (isOpenEmbedding_coe_matrix (n := n)).isOpen_range.locallyEquiconnectedSpace
-  (isOpenEmbedding_coe_matrix (n := n)).isEmbedding.toHomeomorph.symm.locallyEquiconnectedSpace
 
 /-- The image of a fixed `z` under the action of `T ∈ GL⁺(2, ℝ)` on `ℂ` depends continuously on
 `T`. -/
@@ -122,24 +106,26 @@ def coeffHomeomorph : GLPos (Fin 2) ℝ ≃ₜ {z : ℂ // z ≠ 0} × Metric.ba
   toFun T := (⟨TauCeti.complexCoeff (toComplexEnd T),
       TauCeti.complexCoeff_ne_zero (det_toComplexEnd_pos T)⟩,
     TauCeti.beltramiCoeff _ (det_toComplexEnd_pos T))
-  invFun p := ofComplexEnd _ (TauCeti.det_lmul_mul_beltramiMap_pos p.1.property p.2)
+  invFun p := ofComplexEnd _ (TauCeti.det_lmul_mul_wirtingerPartsCLM_one_pos p.1.property p.2)
   left_inv T := toComplexEnd_injective <| by
-    rw [toComplexEnd_ofComplexEnd, ← TauCeti.eq_lmul_mul_beltramiMap]
+    rw [toComplexEnd_ofComplexEnd, TauCeti.lmul_complexCoeff_mul_wirtingerPartsCLM_beltramiCoeff]
   right_inv p := by
     obtain ⟨ha, hμ⟩ := TauCeti.complexCoeff_eq_and_beltramiCoeff_eq
       (det_toComplexEnd_pos _) (toComplexEnd_ofComplexEnd _
-        (TauCeti.det_lmul_mul_beltramiMap_pos p.1.property p.2))
+        (TauCeti.det_lmul_mul_wirtingerPartsCLM_one_pos p.1.property p.2))
     exact Prod.ext (Subtype.ext ha) (Subtype.ext hμ)
   continuous_toFun :=
     (continuous_complexCoeff_toComplexEnd.subtype_mk _).prodMk
       continuous_beltramiCoeff_toComplexEnd
   continuous_invFun := continuous_of_continuous_toComplexEnd_apply
     (by
-      simp only [toComplexEnd_ofComplexEnd, mul_apply_eq_comp, TauCeti.beltramiMap_apply,
+      simp only [toComplexEnd_ofComplexEnd, mul_apply_eq_comp, ContinuousLinearMap.coe_coe,
+        TauCeti.wirtingerPartsCLM_apply, smul_eq_mul,
         Algebra.coe_lmul_eq_mul, LinearMap.mul_apply', map_one]
       fun_prop)
     (by
-      simp only [toComplexEnd_ofComplexEnd, mul_apply_eq_comp, TauCeti.beltramiMap_apply,
+      simp only [toComplexEnd_ofComplexEnd, mul_apply_eq_comp, ContinuousLinearMap.coe_coe,
+        TauCeti.wirtingerPartsCLM_apply, smul_eq_mul,
         Algebra.coe_lmul_eq_mul, LinearMap.mul_apply', conj_I]
       fun_prop)
 
@@ -211,7 +197,7 @@ theorem coords_ofComplex_mul_beltrami (l : ℂ) (μ : Metric.ball (0 : ℂ) 1) :
   · simp [beltramiLift_def]
   · simp [pi_ne_zero]
 
-/-- **Bridgeland's coordinates.** `(λ, μ) ↦ ofComplex λ * beltrami μ` is a homeomorphism from
+/-- **Coordinates on the cover.** `(λ, μ) ↦ ofComplex λ * beltrami μ` is a homeomorphism from
 `ℂ × 𝔻` onto the cover. -/
 @[expose, simps]
 def coordHomeomorph : ℂ × Metric.ball (0 : ℂ) 1 ≃ₜ GL2PlusCover where
@@ -226,7 +212,8 @@ def coordHomeomorph : ℂ × Metric.ball (0 : ℂ) 1 ≃ₜ GL2PlusCover where
     refine isEmbedding_toProd.continuous_iff.2 (Continuous.prodMk ?_ ?_)
     · refine Matrix.GLPos.continuous_of_continuous_toComplexEnd_apply ?_ ?_ <;>
         simp only [toComplexEnd_proj_ofComplex_mul_beltrami, mul_apply_eq_comp,
-          beltramiMap_apply, Algebra.coe_lmul_eq_mul, LinearMap.mul_apply'] <;> fun_prop
+          ContinuousLinearMap.coe_coe, wirtingerPartsCLM_apply, smul_eq_mul,
+          Algebra.coe_lmul_eq_mul, LinearMap.mul_apply'] <;> fun_prop
     · refine ContinuousMap.continuous_of_continuous_uncurry _ ?_
       simp only [Function.uncurry_def, phaseMap_mul, ofComplex_phaseMap, beltrami_phaseMap]
       -- By definition `(f * g) φ = f (g φ)` and `translate (ofAdd x) φ = x + φ`.
