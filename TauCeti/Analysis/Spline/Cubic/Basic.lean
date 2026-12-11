@@ -8,9 +8,10 @@ module
 public import Mathlib.Algebra.Polynomial.Derivative
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import TauCeti.Analysis.Calculus.IteratedDeriv.Within
+public import TauCeti.Analysis.Calculus.Deriv.Polynomial
+public import TauCeti.Order.Fin.Basic
 public import Mathlib.MeasureTheory.Function.AbsolutelyContinuous
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
-import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
 
 /-!
@@ -176,32 +177,6 @@ theorem EndCondition.holds_complete {a b α β : ℝ} {s : ℝ → ℝ} :
     (EndCondition.complete α β).Holds a b s ↔
       derivWithin s (Icc a b) a = α ∧ derivWithin s (Icc a b) b = β :=
   (Iff.rfl)
-
-/-- If `g` is differentiable within `[a, b]` at `y` and agrees with a polynomial `P` on a
-nondegenerate interval `[c, d] ⊆ [a, b]` containing `y`, then its derivative within `[a, b]` at
-`y` is `P' y`. -/
-theorem derivWithin_Icc_eq_eval_derivative {a b c d y : ℝ} {g : ℝ → ℝ} {P : ℝ[X]} (hcd : c < d)
-    (hsub : Icc c d ⊆ Icc a b) (hy : y ∈ Icc c d)
-    (hg : DifferentiableWithinAt ℝ g (Icc a b) y) (hgP : EqOn g (fun z => P.eval z) (Icc c d)) :
-    derivWithin g (Icc a b) y = P.derivative.eval y := by
-  have hu := uniqueDiffOn_Icc hcd y hy
-  rw [← derivWithin_subset hsub hu hg, derivWithin_congr hgP (hgP hy),
-    P.differentiableAt.derivWithin hu, Polynomial.deriv]
-
-end TauCeti
-
-/-- The first value of a strictly increasing nonempty subdivision is less than its last value. -/
-theorem StrictMono.zero_lt_last {n : ℕ} {x : Fin (n + 1) → ℝ} (hx : StrictMono x)
-    (hn : 0 < n) : x 0 < x (Fin.last n) :=
-  hx (by simpa only [Fin.lt_def, Fin.val_zero, Fin.val_last] using hn)
-
-/-- Every piece `[x i, x (i + 1)]` lies in `[x 0, x n]`. -/
-theorem Monotone.Icc_castSucc_succ_subset {n : ℕ} {x : Fin (n + 1) → ℝ}
-    (hx : Monotone x) (i : Fin n) :
-    Icc (x i.castSucc) (x i.succ) ⊆ Icc (x 0) (x (Fin.last n)) :=
-  Icc_subset_Icc (hx (Fin.zero_le _)) (hx (Fin.le_last _))
-
-namespace TauCeti
 
 variable {n : ℕ} {x : Fin (n + 1) → ℝ} {s : ℝ → ℝ}
 
