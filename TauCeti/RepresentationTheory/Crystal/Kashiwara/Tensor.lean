@@ -440,49 +440,54 @@ variable {B₄ B₅ B₆ : Type*}
   {c : KashiwaraCrystal D B₁} {c' : KashiwaraCrystal D B₂} {c'' : KashiwaraCrystal D B₃}
   {d : KashiwaraCrystal D B₄} {d' : KashiwaraCrystal D B₅} {d'' : KashiwaraCrystal D B₆}
 
+private theorem option_prod_eq_some_iff {α β : Type*} (o₁ : Option α) (o₂ : Option β)
+    (y : α × β) :
+    (o₁.bind fun y₁ => o₂.map (y₁, ·)) = some y ↔ o₁ = some y.1 ∧ o₂ = some y.2 := by
+  cases o₁ <;> cases o₂ <;> simp [Prod.ext_iff]
+
 /-- The tensor product `ψ ⊗ χ` of two crystal morphisms, acting factorwise and returning `none`
 whenever either factor does. -/
 def Hom.tensor (ψ : Hom c c') (χ : Hom d d') : Hom (c.tensor d) (c'.tensor d') where
   toFun x := (ψ x.1).bind fun y₁ => (χ x.2).map (y₁, ·)
   wt_of_eq_some := fun hxy => by
-    rw [Option.bind_eq_some_iff] at hxy
-    obtain ⟨y₁, hy₁, hy₂⟩ := hxy
-    rw [Option.map_eq_some_iff] at hy₂
-    obtain ⟨y₂, hy₂, rfl⟩ := hy₂
+    obtain ⟨hy₁, hy₂⟩ := (option_prod_eq_some_iff ..).mp hxy
     simp [ψ.wt_of_eq_some hy₁, χ.wt_of_eq_some hy₂]
   ε_of_eq_some i := fun hxy => by
-    rw [Option.bind_eq_some_iff] at hxy
-    obtain ⟨y₁, hy₁, hy₂⟩ := hxy
-    rw [Option.map_eq_some_iff] at hy₂
-    obtain ⟨y₂, hy₂, rfl⟩ := hy₂
+    obtain ⟨hy₁, hy₂⟩ := (option_prod_eq_some_iff ..).mp hxy
     simp [ψ.ε_of_eq_some i hy₁, χ.ε_of_eq_some i hy₂, ψ.wt_of_eq_some hy₁]
   e_of_eq_some i := fun {x x' y y'} hxy he hxy' => by
-    rw [Option.bind_eq_some_iff] at hxy hxy'
-    obtain ⟨y₁, hy₁, h2⟩ := hxy
-    rw [Option.map_eq_some_iff] at h2
-    obtain ⟨y₂, hy₂, rfl⟩ := h2
-    obtain ⟨y₁', hy₁', h2'⟩ := hxy'
-    rw [Option.map_eq_some_iff] at h2'
-    obtain ⟨y₂', hy₂', rfl⟩ := h2'
     obtain ⟨x₁, x₂⟩ := x
     obtain ⟨x₁', x₂'⟩ := x'
+    obtain ⟨y₁, y₂⟩ := y
+    obtain ⟨y₁', y₂'⟩ := y'
+    obtain ⟨hy₁, hy₂⟩ := (option_prod_eq_some_iff ..).mp hxy
+    obtain ⟨hy₁', hy₂'⟩ := (option_prod_eq_some_iff ..).mp hxy'
     rw [tensor_e] at he
     simp only [tensor_e, χ.ε_of_eq_some i hy₂, ψ.φ_of_eq_some i hy₁]
     split_ifs at he with hle
     · obtain ⟨z, hz, hzx⟩ := Option.map_eq_some_iff.1 he
       obtain ⟨rfl, rfl⟩ := Prod.mk.inj hzx
-      have hy₂eq : y₂' = y₂ := Option.some.inj (hy₂'.symm.trans hy₂)
-      subst hy₂eq
+      obtain rfl : y₂' = y₂ := Option.some.inj (hy₂'.symm.trans hy₂)
       rw [ite_eq_left hle, ψ.e_of_eq_some i hy₁ hz hy₁', Option.map_some]
     · obtain ⟨z, hz, hzx⟩ := Option.map_eq_some_iff.1 he
       obtain ⟨rfl, rfl⟩ := Prod.mk.inj hzx
-      have hy₁eq : y₁' = y₁ := Option.some.inj (hy₁'.symm.trans hy₁)
-      subst hy₁eq
+      obtain rfl : y₁' = y₁ := Option.some.inj (hy₁'.symm.trans hy₁)
       rw [ite_eq_right hle, χ.e_of_eq_some i hy₂ hz hy₂', Option.map_some]
 
 @[simp]
 theorem Hom.tensor_apply (ψ : Hom c c') (χ : Hom d d') (x : B₁ × B₄) :
     ψ.tensor χ x = (ψ x.1).bind fun y₁ => (χ x.2).map (y₁, ·) := (rfl)
+
+/-- `ψ.tensor χ` sends `x` to `some y` iff `ψ` sends `x.1` to `some y.1` and `χ` sends `x.2` to
+`some y.2`. -/
+theorem Hom.tensor_eq_some_iff (ψ : Hom c c') (χ : Hom d d') (x : B₁ × B₄) (y : B₂ × B₅) :
+    ψ.tensor χ x = some y ↔ ψ x.1 = some y.1 ∧ χ x.2 = some y.2 :=
+  option_prod_eq_some_iff (ψ x.1) (χ x.2) y
+
+/-- `ψ.tensor χ` sends `x` to `none` iff either `ψ x.1 = none` or `χ x.2 = none`. -/
+theorem Hom.tensor_eq_none_iff (ψ : Hom c c') (χ : Hom d d') (x : B₁ × B₄) :
+    ψ.tensor χ x = none ↔ ψ x.1 = none ∨ χ x.2 = none := by
+  cases h1 : ψ x.1 <;> cases h2 : χ x.2 <;> simp [Hom.tensor_apply, h1, h2]
 
 @[simp]
 theorem Hom.tensor_id :
@@ -498,48 +503,46 @@ private theorem Hom.IsStrict.tensor_e {ψ : Hom c c'} {χ : Hom d d'}
     (hψ : ψ.IsStrict) (hχ : χ.IsStrict) (i : ι) (x : B₁ × B₄) :
     (ψ.tensor χ x).bind ((c'.tensor d').e i) = ((c.tensor d).e i x).bind (ψ.tensor χ) := by
   obtain ⟨x₁, x₂⟩ := x
-  have h1e := hψ.e_bind i x₁
-  have h2e := hχ.e_bind i x₂
-  rw [KashiwaraCrystal.tensor_e]
-  cases h1 : ψ x₁ with
-  | none =>
-    simp only [tensor_apply, h1]
-    split_ifs
-    · cases he : c.e i x₁ with
-      | none => simp
-      | some z =>
-        have hz : ψ z = none := by simpa [h1, he] using h1e.symm
-        simp [hz]
-    · cases he : d.e i x₂ <;> simp [h1]
-  | some y₁ =>
+  by_cases hle : d.ε i x₂ ≤ c.φ i x₁
+  · rw [tensor_e_of_le hle, Option.bind_map]
     cases h2 : χ x₂ with
     | none =>
-      simp only [tensor_apply, h2]
-      split_ifs
-      · cases he : c.e i x₁ <;> simp [h2]
-      · cases he : d.e i x₂ with
-        | none => simp
-        | some z =>
-          have hz : χ z = none := by simpa [h2, he] using h2e.symm
-          simp [hz]
+      have hx : ψ.tensor χ (x₁, x₂) = none := (Hom.tensor_eq_none_iff ..).mpr (Or.inr h2)
+      simp [hx, h2]
     | some y₂ =>
-      simp only [tensor_apply, h1, h2, Option.bind_some, Option.map_some,
-        KashiwaraCrystal.tensor_e, χ.ε_of_eq_some i h2, ψ.φ_of_eq_some i h1]
-      split_ifs
-      · simp only [h1, Option.bind_some] at h1e
-        rw [h1e]
-        cases he : c.e i x₁ with
-        | none => simp
-        | some z => cases hψz : ψ z <;> simp [hψz, h2]
-      · simp only [h2, Option.bind_some] at h2e
-        rw [h2e]
-        cases he : d.e i x₂ with
-        | none => simp
-        | some z => cases hχz : χ z <;> simp [hχz, h1]
+      rw [show (ψ.tensor χ ∘ (·, x₂)) = Option.map (·, y₂) ∘ ψ from
+        funext fun z => by simp [Hom.tensor_apply, h2, Option.map_eq_bind]]
+      rw [← Option.map_bind, ← hψ.e_bind i x₁]
+      cases h1 : ψ x₁ with
+      | none => simp [h1]
+      | some y₁ =>
+        have hxy : ψ.tensor χ (x₁, x₂) = some (y₁, y₂) := (Hom.tensor_eq_some_iff ..).mpr ⟨h1, h2⟩
+        have hle' : d'.ε i y₂ ≤ c'.φ i y₁ := by
+          simpa [ψ.φ_of_eq_some i h1, χ.ε_of_eq_some i h2] using hle
+        rw [hxy, Option.bind_some, tensor_e_of_le hle', Option.bind_some]
+  · have hlt : c.φ i x₁ < d.ε i x₂ := not_le.mp hle
+    rw [tensor_e_of_lt hlt, Option.bind_map]
+    cases h1 : ψ x₁ with
+    | none =>
+      have hx : ψ.tensor χ (x₁, x₂) = none := (Hom.tensor_eq_none_iff ..).mpr (Or.inl h1)
+      simp [hx, h1]
+    | some y₁ =>
+      rw [show (ψ.tensor χ ∘ (x₁, ·)) = Option.map (y₁, ·) ∘ χ from
+        funext fun z => by simp [Hom.tensor_apply, h1]]
+      rw [← Option.map_bind, ← hχ.e_bind i x₂]
+      cases h2 : χ x₂ with
+      | none => simp [h2]
+      | some y₂ =>
+        have hxy : ψ.tensor χ (x₁, x₂) = some (y₁, y₂) := (Hom.tensor_eq_some_iff ..).mpr ⟨h1, h2⟩
+        have hlt' : c'.φ i y₁ < d'.ε i y₂ := by
+          simpa [ψ.φ_of_eq_some i h1, χ.ε_of_eq_some i h2] using hlt
+        rw [hxy, Option.bind_some, tensor_e_of_lt hlt', Option.bind_some]
 
 private theorem Hom.tensor_map_swap (ψ : Hom c c') (χ : Hom d d') (x : B₁ × B₄) :
-    (ψ.tensor χ x).map Prod.swap = (χ.dual.tensor ψ.dual) x.swap := by
-  cases h1 : ψ x.1 <;> cases h2 : χ x.2 <;> simp [Hom.tensor_apply, h1, h2]
+    (ψ.tensor χ x).map Prod.swap = (χ.dual.tensor ψ.dual) x.swap :=
+  Option.ext fun _ => by
+    simp only [Option.map_eq_some_iff, Hom.tensor_eq_some_iff, Hom.dual_apply,
+      Prod.fst_swap, Prod.snd_swap, Prod.swap_eq_iff_eq_swap, exists_eq_left, and_comm]
 
 private theorem tensor_f_map_swap (c : KashiwaraCrystal D B₁) (d : KashiwaraCrystal D B₂)
     (i : ι) (y : B₁ × B₂) :
@@ -574,20 +577,14 @@ theorem Hom.IsStrict.tensor {ψ : Hom c c'} {χ : Hom d d'}
 theorem Hom.IsEmbedding.tensor {ψ : Hom c c'} {χ : Hom d d'}
     (hψ : ψ.IsEmbedding) (hχ : χ.IsEmbedding) : (ψ.tensor χ).IsEmbedding := by
   rw [Hom.isEmbedding_iff] at hψ hχ ⊢
-  refine ⟨fun ⟨x₁, x₂⟩ => ?_, fun ⟨x₁, x₂⟩ ⟨y₁, y₂⟩ heq => ?_⟩
-  · simp only [Hom.tensor_apply]
-    obtain ⟨z₁, hz₁⟩ := Option.ne_none_iff_exists'.mp (hψ.1 x₁)
-    obtain ⟨z₂, hz₂⟩ := Option.ne_none_iff_exists'.mp (hχ.1 x₂)
-    simp [hz₁, hz₂]
-  · obtain ⟨z₁, hz₁⟩ := Option.ne_none_iff_exists'.mp (hψ.1 x₁)
-    obtain ⟨z₂, hz₂⟩ := Option.ne_none_iff_exists'.mp (hχ.1 x₂)
-    obtain ⟨w₁, hw₁⟩ := Option.ne_none_iff_exists'.mp (hψ.1 y₁)
-    obtain ⟨w₂, hw₂⟩ := Option.ne_none_iff_exists'.mp (hχ.1 y₂)
-    simp only [Hom.tensor_apply, hz₁, hz₂, hw₁, hw₂, Option.bind_some, Option.map_some,
-      Option.some.injEq, Prod.mk.injEq] at heq
-    ext
-    · exact hψ.2 (hz₁.trans (congrArg some heq.1) |>.trans hw₁.symm)
-    · exact hχ.2 (hz₂.trans (congrArg some heq.2) |>.trans hw₂.symm)
+  have hne : ∀ x : B₁ × B₄, ψ.tensor χ x ≠ none := fun x => by
+    rw [ne_eq, Hom.tensor_eq_none_iff]
+    exact not_or.mpr ⟨hψ.1 x.1, hχ.1 x.2⟩
+  refine ⟨hne, fun x y heq => ?_⟩
+  obtain ⟨z, hz⟩ := Option.ne_none_iff_exists'.mp (hne x)
+  obtain ⟨hx₁, hx₂⟩ := (Hom.tensor_eq_some_iff ..).mp hz
+  obtain ⟨hy₁, hy₂⟩ := (Hom.tensor_eq_some_iff ..).mp (heq.symm.trans hz)
+  exact Prod.ext (hψ.2 (hx₁.trans hy₁.symm)) (hχ.2 (hx₂.trans hy₂.symm))
 
 /-- The tensor product `ψ ⊗ χ` of two crystal isomorphisms. -/
 def Iso.tensor (ψ : Iso c c') (χ : Iso d d') : Iso (c.tensor d) (c'.tensor d') where

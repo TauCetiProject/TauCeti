@@ -181,6 +181,18 @@ theorem IsStrict.fIter_bind (hψ : ψ.IsStrict) (i : ι) (n : ℕ) (x : B) :
     (ψ x).bind (d.fIter i n) = (c.fIter i n x).bind ψ := by
   simpa using hψ.dual.eIter_bind i n x
 
+/-- If a strict morphism sends `x` to `none` and `c.e i x = some z`, then it also sends `z` to
+`none`. -/
+theorem IsStrict.eq_none_of_e_eq_some {i : ι} {x z : B} (hψ : ψ.IsStrict)
+    (hx : ψ x = none) (he : c.e i x = some z) : ψ z = none := by
+  simpa [hx, he] using (hψ.e_bind i x).symm
+
+/-- If a strict morphism sends `x` to `none` and `c.f i x = some z`, then it also sends `z` to
+`none`. -/
+theorem IsStrict.eq_none_of_f_eq_some {i : ι} {x z : B} (hψ : ψ.IsStrict)
+    (hx : ψ x = none) (hf : c.f i x = some z) : ψ z = none := by
+  simpa [hx, hf] using (hψ.f_bind i x).symm
+
 /-- A morphism `ψ : Hom c d` is an **embedding** (Banff §7.2) when the induced map
 `B ∪ {0} → B' ∪ {0}` is injective, equivalently `∀ x, ψ x ≠ none` and `Function.Injective ψ`. -/
 def IsEmbedding (ψ : Hom c d) : Prop :=

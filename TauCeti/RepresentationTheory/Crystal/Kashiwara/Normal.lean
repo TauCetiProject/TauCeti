@@ -361,13 +361,15 @@ def strictHomEquivKashiwaraCrystalHom (D : CartanDatum b.support X Y')
       {ψ : KashiwaraCrystal.Hom (c.toKashiwaraCrystal D hroot hpair)
         (d.toKashiwaraCrystal D hroot hpair) // ψ.IsStrict ∧ ∀ x, (ψ x).isSome} where
   toFun ψ := ⟨ψ.toKashiwaraCrystalHom D hroot hpair,
-    ψ.toKashiwaraCrystalHom_isStrict (hroot := hroot) (hpair := hpair), fun _ => rfl⟩
+    ψ.toKashiwaraCrystalHom_isStrict (hroot := hroot) (hpair := hpair), fun _ => by simp⟩
   invFun ψ :=
     { toFun := ψ.val.totalMap ψ.property.2
       wt_toFun := fun x => by simpa using ψ.val.wt_totalMap ψ.property.2 x
       e_toFun := fun i x => by simpa using ψ.property.1.e_totalMap ψ.property.2 i x }
   left_inv ψ := StrictHom.ext fun x =>
-    Option.some.inj ((ψ.toKashiwaraCrystalHom D hroot hpair).some_totalMap (fun _ => rfl) x)
+    Option.some.inj (((ψ.toKashiwaraCrystalHom D hroot hpair).some_totalMap
+      (fun _ => by simp) x).trans
+      (ψ.toKashiwaraCrystalHom_apply (D := D) (hroot := hroot) (hpair := hpair) x))
   right_inv ψ :=
     Subtype.ext (KashiwaraCrystal.Hom.ext fun x => ψ.val.some_totalMap ψ.property.2 x)
 
