@@ -7,9 +7,10 @@ module
 
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.MostFrobenii.Attached
 public import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Operations
+import TauCeti.Analysis.Normed.Algebra.ScaleRoots
 import TauCeti.Analysis.Normed.Ring.CompactMonoid
 import TauCeti.Analysis.Polynomial.SupNorm.Basic
-import TauCeti.LinearAlgebra.Matrix.Charpoly.Smul
+import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Charpoly.Twist
 import TauCeti.RepresentationTheory.Semisimple.CharacterTwist
 
 /-!
@@ -82,13 +83,9 @@ theorem twist_of_scaleRoots_eq (hρ : ρ.IsAttached Q j) (χ : H →ₜ* Kˣ)
   rw [Polynomial.supNorm_le_iff]
   intro i
   have hcoeff := Polynomial.supNorm_le_iff.mp (hy x hx) i
-  rw [Polynomial.coeff_sub] at hcoeff ⊢
-  rw [twist_apply_eq_smul, LinearMap.charpoly_smul_eq_scaleRoots, ← hQ_scale, ← hχ_val,
-    Polynomial.coeff_scaleRoots, Polynomial.coeff_scaleRoots,
-    LinearMap.charpoly_natDegree, hQ_deg, ← sub_mul, norm_mul, norm_pow]
-  have hpow : ‖(χ x : K)‖ ^ (Module.finrank K M - i) ≤ 1 :=
-    pow_le_one₀ (norm_nonneg _) hχ_norm
-  exact (mul_le_of_le_one_right (norm_nonneg _) hpow).trans hcoeff
+  rw [charpoly_twist_apply, ← hQ_scale, ← hχ_val]
+  exact (Polynomial.norm_coeff_scaleRoots_sub_scaleRoots_le
+    (LinearMap.charpoly_natDegree _) hQ_deg hχ_norm i).trans hcoeff
 
 /-- If `H` is compact, `ρ` is attached to `Q` through `j`, and `χ : H →ₜ* Kˣ` is a continuous
 character whose values along `mostFrobenii F` match `z` with
