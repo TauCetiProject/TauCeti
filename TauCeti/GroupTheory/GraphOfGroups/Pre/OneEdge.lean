@@ -76,7 +76,9 @@ instance (b : Bool) : Group ((segment f g).vertexGroup b) :=
 theorem segmentMaps_eq_graphOfGroups (hf : Function.Injective f) (hg : Function.Injective g) :
     GraphOfGroups.segmentMaps f g hf hg = segmentMaps f g := by
   funext b
-  cases b <;> (simp; rfl)
+  cases b
+  · rw [GraphOfGroups.segmentMaps_false, segmentMaps_false]
+  · rw [GraphOfGroups.segmentMaps_true, segmentMaps_true]
 
 namespace π₁Tree
 
@@ -145,6 +147,17 @@ theorem equivPushoutI_edge (hT : T.Nonempty) (e : SerreGraph.segment.E) :
     (equivPushoutI f g hT).symm (Monoid.PushoutI.of b a) = of T b a :=
   (MulEquiv.symm_apply_eq _).2 (equivPushoutI_of hT b a).symm
 
+private theorem cast_pushoutI_of_segmentMaps (hf : Function.Injective f)
+    (hg : Function.Injective g) (b : SerreGraph.segment.V) (a : (segment f g).vertexGroup b) :
+    MulEquiv.cast (M := Monoid.PushoutI) (segmentMaps_eq_graphOfGroups f g hf hg)
+        (Monoid.PushoutI.of b a) =
+      Monoid.PushoutI.of (φ := segmentMaps f g) b a := by
+  generalize segmentMaps_eq_graphOfGroups f g hf hg = h
+  revert h
+  generalize GraphOfGroups.segmentMaps f g hf hg = φ
+  rintro rfl
+  rfl
+
 /-- For injective `f` and `g`, `equivPushoutI` agrees with
 `TauCeti.GraphOfGroups.π₁Tree.equivPushoutI` through `equivOfGraphOfGroups`. -/
 theorem equivPushoutI_equivOfGraphOfGroups (hf : Function.Injective f)
@@ -153,39 +166,26 @@ theorem equivPushoutI_equivOfGraphOfGroups (hf : Function.Injective f)
     equivPushoutI f g hT (equivOfGraphOfGroups (GraphOfGroups.segment f g hf hg) T x) =
       MulEquiv.cast (M := Monoid.PushoutI) (segmentMaps_eq_graphOfGroups f g hf hg)
         (GraphOfGroups.π₁Tree.equivPushoutI f g hf hg hT x) := by
-  have hcast : ∀ (b : SerreGraph.segment.V) (a : (GraphOfGroups.segment f g hf hg).vertexGroup b),
-      MulEquiv.cast (M := Monoid.PushoutI) (segmentMaps_eq_graphOfGroups f g hf hg)
-          (Monoid.PushoutI.of b a) =
-        Monoid.PushoutI.of (φ := segmentMaps f g) b a := by
-    have key : ∀ (φ ψ : ∀ b : SerreGraph.segment.V, C →* (segment f g).vertexGroup b)
-        (h : φ = ψ) (b : SerreGraph.segment.V) (a : (segment f g).vertexGroup b),
-        MulEquiv.cast (M := Monoid.PushoutI) h (Monoid.PushoutI.of b a) =
-          Monoid.PushoutI.of (φ := ψ) b a := by
-      rintro φ _ rfl b a
-      rfl
-    exact fun b a => key _ _ (segmentMaps_eq_graphOfGroups f g hf hg) b a
-  let F : (GraphOfGroups.segment f g hf hg).π₁Tree T →* Monoid.PushoutI (segmentMaps f g) :=
-    { toFun := fun y => equivPushoutI f g hT
-        (equivOfGraphOfGroups (GraphOfGroups.segment f g hf hg) T y)
-      map_one' := (congrArg (equivPushoutI f g hT) (map_one _)).trans (map_one _)
-      map_mul' := fun a b =>
-        (congrArg (equivPushoutI f g hT) (map_mul _ a b)).trans (map_mul _ _ _) }
-  have hF : F =
-      (MulEquiv.cast (M := Monoid.PushoutI)
-          (segmentMaps_eq_graphOfGroups f g hf hg)).toMonoidHom.comp
-        (GraphOfGroups.π₁Tree.equivPushoutI f g hf hg hT).toMonoidHom := by
+  have hF :
+      (equivPushoutI f g hT).toMonoidHom.comp
+          (equivOfGraphOfGroups (GraphOfGroups.segment f g hf hg) T).toMonoidHom =
+        (MulEquiv.cast (M := Monoid.PushoutI)
+            (segmentMaps_eq_graphOfGroups f g hf hg)).toMonoidHom.comp
+          (GraphOfGroups.π₁Tree.equivPushoutI f g hf hg hT).toMonoidHom := by
     refine GraphOfGroups.π₁Tree.hom_ext (fun b => MonoidHom.ext fun a => ?_) fun e => ?_
-    · dsimp only [F, MonoidHom.coe_mk, OneHom.coe_mk, MonoidHom.comp_apply,
-        MulEquiv.coe_toMonoidHom]
+    · change equivPushoutI f g hT
+          (equivOfGraphOfGroups (GraphOfGroups.segment f g hf hg) T
+            (GraphOfGroups.π₁Tree.of T b a)) =
+        MulEquiv.cast (M := Monoid.PushoutI) (segmentMaps_eq_graphOfGroups f g hf hg)
+          (GraphOfGroups.π₁Tree.equivPushoutI f g hf hg hT (GraphOfGroups.π₁Tree.of T b a))
       rw [equivOfGraphOfGroups_of, GraphOfGroups.π₁Tree.equivPushoutI_of]
-      have h2 : equivPushoutI f g hT
-          (of (𝔸 := ofGraphOfGroups (GraphOfGroups.segment f g hf hg)) T b a) =
-          Monoid.PushoutI.of (φ := segmentMaps f g) b a :=
-        equivPushoutI_of hT b a
-      rw [h2]
-      exact (hcast b a).symm
-    · dsimp only [F, MonoidHom.coe_mk, OneHom.coe_mk, MonoidHom.comp_apply,
-        MulEquiv.coe_toMonoidHom]
+      exact (equivPushoutI_of hT b a).trans (cast_pushoutI_of_segmentMaps hf hg b a).symm
+    · change equivPushoutI f g hT
+          (equivOfGraphOfGroups (GraphOfGroups.segment f g hf hg) T
+            (GraphOfGroups.π₁Tree.edge T e)) =
+        (MulEquiv.cast (M := Monoid.PushoutI)
+            (segmentMaps_eq_graphOfGroups f g hf hg)).toMonoidHom
+          (GraphOfGroups.π₁Tree.equivPushoutI f g hf hg hT (GraphOfGroups.π₁Tree.edge T e))
       rw [equivOfGraphOfGroups_edge, GraphOfGroups.π₁Tree.equivPushoutI_edge, map_one]
       exact equivPushoutI_edge hT e
   exact DFunLike.congr_fun hF x
@@ -364,22 +364,13 @@ def equivSemidirectProduct :
         (congrArg (ofSemidirect ψ) (toSemidirect_of ψ g)).trans (ofSemidirect_inl ψ g))
       fun e => by
         obtain ⟨⟨⟩, _ | _⟩ := e
-        · refine (congrArg (ofSemidirect ψ) (toSemidirect_edge_false ψ)).trans ?_
-          refine (ofSemidirect_inr ψ (Multiplicative.ofAdd 1)).trans ?_
-          rw [toAdd_ofAdd, zpow_one]
-          rfl
-        · refine (congrArg (ofSemidirect ψ) (toSemidirect_edge_true ψ)).trans ?_
-          refine (ofSemidirect_inr ψ (Multiplicative.ofAdd (-1))).trans ?_
-          rw [toAdd_ofAdd, zpow_neg_one]
-          exact (edge_rev (𝔸 := loop (MonoidHom.id G) (ψ : G →* G)) (T := ∅) ((), false)).symm)
+        · simp [toSemidirect_edge_false, ofSemidirect_inr]
+        · simpa [toSemidirect_edge_true, ofSemidirect_inr] using
+            (edge_rev (𝔸 := loop (MonoidHom.id G) (ψ : G →* G)) (T := ∅) ((), false)).symm)
     (SemidirectProduct.hom_ext
       (MonoidHom.ext fun g =>
         (congrArg (toSemidirect ψ) (ofSemidirect_inl ψ g)).trans (toSemidirect_of ψ g))
-      ((zpowersHom (G ⋊[zpowersHom (MulAut G) ψ] Multiplicative ℤ)).symm.injective <| by
-        rw [zpowersHom_symm_apply, zpowersHom_symm_apply, MonoidHom.comp_apply,
-          MonoidHom.comp_apply, MonoidHom.comp_apply, MonoidHom.id_apply,
-          ofSemidirect_inr, toAdd_ofAdd, zpow_one]
-        exact toSemidirect_edge_false ψ))
+      (MonoidHom.ext_mint (by simp [ofSemidirect_inr, toSemidirect_edge_false])))
 
 @[simp] theorem equivSemidirectProduct_of (g : G) :
     equivSemidirectProduct ψ (of ∅ () g) = SemidirectProduct.inl g :=

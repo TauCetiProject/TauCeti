@@ -21,9 +21,10 @@ not `π₁`-injective, such as gluing two solid tori along their boundary tori t
 and a pre-graph of groups whose edge homomorphisms are all injective lifts back via
 `toGraphOfGroups`.
 
-This file also develops morphisms, isomorphisms, twisted morphisms (conjugating the boundary
-homomorphisms by vertex elements `γ_e ∈ B_{tgt e}`), and twisted isomorphisms over the identity
-of `Γ`, together with the one-edge examples `segment` and `loop`.
+This file also develops morphisms, isomorphisms, twisted morphisms (Bass's morphisms over the
+identity of `Γ` without injectivity, conjugating the boundary homomorphisms by vertex elements
+`γ_e ∈ B_{tgt e}`), and twisted isomorphisms, together with the one-edge examples `segment` and
+`loop`.
 
 ## Main definitions
 
@@ -40,6 +41,7 @@ of `Γ`, together with the one-edge examples `segment` and `loop`.
 
 ## References
 
+* H. Bass, *Covering theory for graphs of groups*, J. Pure Appl. Algebra 89 (1993), §2.
 * R. Geoghegan, *Topological Methods in Group Theory*, Graduate Texts in Mathematics 243,
   Springer, 2008, Appendix to Section 6.2.
 -/
@@ -81,18 +83,21 @@ theorem α_apply (e : Γ.E) (c : 𝔸.edgeGroup (Γ.toGeomEdge e)) :
       (𝔸.ω (Γ.rev e) (MulEquiv.cast (M := 𝔸.edgeGroup) (Γ.toGeomEdge_rev e).symm c)) :=
   (rfl)
 
+/-- `ω` commutes with transport along an equality of darts `e = e'`. -/
+theorem ω_cast {e e' : Γ.E} (he : e = e') (h₁ : Γ.tgt e = Γ.tgt e')
+    (h₂ : Γ.toGeomEdge e = Γ.toGeomEdge e') (c : 𝔸.edgeGroup (Γ.toGeomEdge e)) :
+    MulEquiv.cast (M := 𝔸.vertexGroup) h₁ (𝔸.ω e c) =
+      𝔸.ω e' (MulEquiv.cast (M := 𝔸.edgeGroup) h₂ c) := by
+  subst he
+  simp only [MulEquiv.cast_apply, cast_eq]
+
 /-- The map `α` of a reversed dart is `ω` of the dart: `α_{rev e} = ω_e`. -/
 @[simp] theorem α_rev_apply (e : Γ.E) (c : 𝔸.edgeGroup (Γ.toGeomEdge (Γ.rev e))) :
     𝔸.α (Γ.rev e) c = 𝔸.ω e (MulEquiv.cast (M := 𝔸.edgeGroup) (Γ.toGeomEdge_rev e) c) := by
-  have key : ∀ f (_ : f = e) (d : 𝔸.edgeGroup (Γ.toGeomEdge f))
-      (d' : 𝔸.edgeGroup (Γ.toGeomEdge e)), d ≍ d' → 𝔸.ω f d ≍ 𝔸.ω e d' := by
-    rintro f rfl d d' h
-    rw [eq_of_heq h]
   rw [α_apply]
-  apply eq_of_heq
-  simp only [MulEquiv.cast_apply]
-  exact (cast_heq _ _).trans
-    (key _ (Γ.rev_rev e) _ _ ((cast_heq _ _).trans (cast_heq _ _).symm))
+  refine (𝔸.ω_cast (Γ.rev_rev e) (Γ.tgt_rev (Γ.rev e))
+    (congrArg Γ.toGeomEdge (Γ.rev_rev e)) _).trans ?_
+  simp only [MulEquiv.cast_apply, cast_cast]
 
 /-- The map `ω` of a reversed dart is `α` of the dart: `ω_{rev e} = α_e`. -/
 @[simp] theorem ω_rev_apply (e : Γ.E) (c : 𝔸.edgeGroup (Γ.toGeomEdge (Γ.rev e))) :
@@ -153,14 +158,12 @@ Exposed at instance reducibility so vertex and edge groups and `ω` agree defini
 @[simp] theorem ofGraphOfGroups_α (𝔸 : GraphOfGroups.{u, v, w, x} Γ) (e : Γ.E) :
     (ofGraphOfGroups 𝔸).α e = 𝔸.α e := by
   ext c
-  rw [α_apply, GraphOfGroups.α_apply]
-  rfl
+  rw [α_apply, GraphOfGroups.α_apply, ofGraphOfGroups_ω]
 
 @[simp] theorem toGraphOfGroups_α (hω : ∀ e, Function.Injective (𝔸.ω e)) (e : Γ.E) :
     (𝔸.toGraphOfGroups hω).α e = 𝔸.α e := by
   ext c
-  rw [GraphOfGroups.α_apply, α_apply]
-  rfl
+  rw [GraphOfGroups.α_apply, α_apply, toGraphOfGroups_ω]
 
 @[simp] theorem ofGraphOfGroups_toGraphOfGroups (hω : ∀ e, Function.Injective (𝔸.ω e)) :
     ofGraphOfGroups (𝔸.toGraphOfGroups hω) = 𝔸 :=
@@ -333,6 +336,22 @@ namespace TwistedHom
 variable {𝔸 : PreGraphOfGroups.{u, v, w₁, x₁} Γ} {𝔹 : PreGraphOfGroups.{u, v, w₂, x₂} Γ}
   {ℂ : PreGraphOfGroups.{u, v, w₃, x₃} Γ}
 
+/-- Vertex homomorphisms of a twisted morphism commute with transport along an equality of
+vertices. -/
+theorem vertexHom_cast (F : TwistedHom 𝔸 𝔹) {u v : Γ.V} (h : u = v) (a : 𝔸.vertexGroup u) :
+    F.vertexHom v (MulEquiv.cast (M := 𝔸.vertexGroup) h a) =
+      MulEquiv.cast (M := 𝔹.vertexGroup) h (F.vertexHom u a) := by
+  subst h
+  rfl
+
+/-- Edge homomorphisms of a twisted morphism commute with transport along an equality of
+geometric edges. -/
+theorem edgeHom_cast (F : TwistedHom 𝔸 𝔹) {y z : Γ.GeomEdge} (h : y = z) (c : 𝔸.edgeGroup y) :
+    F.edgeHom z (MulEquiv.cast (M := 𝔸.edgeGroup) h c) =
+      MulEquiv.cast (M := 𝔹.edgeGroup) h (F.edgeHom y c) := by
+  subst h
+  rfl
+
 /-- Compatibility of a twisted morphism with `α_e`, up to conjugation by `γ_{rev e}` transported
 along `tgt (rev e) = src e`. -/
 theorem vertexHom_α (F : TwistedHom 𝔸 𝔹) (e : Γ.E) (c : 𝔸.edgeGroup (Γ.toGeomEdge e)) :
@@ -340,21 +359,9 @@ theorem vertexHom_α (F : TwistedHom 𝔸 𝔹) (e : Γ.E) (c : 𝔸.edgeGroup (
       MulEquiv.cast (M := 𝔹.vertexGroup) (Γ.tgt_rev e) (F.twist (Γ.rev e)) *
         𝔹.α e (F.edgeHom (Γ.toGeomEdge e) c) *
         (MulEquiv.cast (M := 𝔹.vertexGroup) (Γ.tgt_rev e) (F.twist (Γ.rev e)))⁻¹ := by
-  have hv : ∀ {u v : Γ.V} (hu : u = v) (x : 𝔸.vertexGroup u),
-      F.vertexHom v (cast (congrArg 𝔸.vertexGroup hu) x) =
-        cast (congrArg 𝔹.vertexGroup hu) (F.vertexHom u x) := by
-    rintro u _ rfl x
-    rfl
-  have he : ∀ {y z : Γ.GeomEdge} (hy : y = z) (x : 𝔸.edgeGroup y),
-      F.edgeHom z (cast (congrArg 𝔸.edgeGroup hy) x) =
-        cast (congrArg 𝔹.edgeGroup hy) (F.edgeHom y x) := by
-    rintro y _ rfl x
-    rfl
   have h := F.vertexHom_ω (Γ.rev e)
     (MulEquiv.cast (M := 𝔸.edgeGroup) (Γ.toGeomEdge_rev e).symm c)
-  rw [𝔸.ω_rev_apply, 𝔹.ω_rev_apply] at h
-  simp only [MulEquiv.cast_apply, cast_cast, cast_eq] at h
-  rw [hv (Γ.tgt_rev e).symm, he (Γ.toGeomEdge_rev e).symm] at h
+  rw [𝔸.ω_rev_apply, F.vertexHom_cast, F.edgeHom_cast, 𝔹.ω_rev_apply] at h
   have h' := congrArg (MulEquiv.cast (M := 𝔹.vertexGroup) (Γ.tgt_rev e)) h
   simpa only [map_mul, map_inv, MulEquiv.cast_apply, cast_cast, cast_eq] using h'
 
@@ -610,11 +617,15 @@ variable {A B : Type w} {C : Type x} [Group A] [Group B] [Group C] (f : C →* A
 
 @[simp] theorem segment_ω_true : (segment f g).ω true = f := (rfl)
 
-@[simp] theorem segment_α_false : (segment f g).α false = f :=
-  MonoidHom.ext fun c => (segment f g).α_rev_apply true c
+@[simp] theorem segment_α_false : (segment f g).α false = f := by
+  ext c
+  -- `SerreGraph.segment.rev true = false` and `MulEquiv.cast rfl c = c` hold definitionally.
+  exact (segment f g).α_rev_apply true c
 
-@[simp] theorem segment_α_true : (segment f g).α true = g :=
-  MonoidHom.ext fun c => (segment f g).α_rev_apply false c
+@[simp] theorem segment_α_true : (segment f g).α true = g := by
+  ext c
+  -- `SerreGraph.segment.rev false = true` and `MulEquiv.cast rfl c = c` hold definitionally.
+  exact (segment f g).α_rev_apply false c
 
 @[simp] theorem ofGraphOfGroups_segment (hf : Function.Injective f) (hg : Function.Injective g) :
     ofGraphOfGroups (GraphOfGroups.segment f g hf hg) = segment f g :=
@@ -645,11 +656,17 @@ variable {G : Type w} {C : Type x} [Group G] [Group C] (f g : C →* G)
 
 @[simp] theorem loop_ω_false : (loop f g).ω ((), false) = f := (rfl)
 
-@[simp] theorem loop_α_true : (loop f g).α ((), true) = f :=
-  MonoidHom.ext fun c => (loop f g).α_rev_apply ((), false) c
+@[simp] theorem loop_α_true : (loop f g).α ((), true) = f := by
+  ext c
+  -- `(SerreGraph.rose Unit).rev ((), false) = ((), true)` and `MulEquiv.cast rfl c = c` hold
+  -- definitionally.
+  exact (loop f g).α_rev_apply ((), false) c
 
-@[simp] theorem loop_α_false : (loop f g).α ((), false) = g :=
-  MonoidHom.ext fun c => (loop f g).α_rev_apply ((), true) c
+@[simp] theorem loop_α_false : (loop f g).α ((), false) = g := by
+  ext c
+  -- `(SerreGraph.rose Unit).rev ((), true) = ((), false)` and `MulEquiv.cast rfl c = c` hold
+  -- definitionally.
+  exact (loop f g).α_rev_apply ((), true) c
 
 @[simp] theorem ofGraphOfGroups_loop (hf : Function.Injective f) (hg : Function.Injective g) :
     ofGraphOfGroups (GraphOfGroups.loop f g hf hg) = loop f g :=

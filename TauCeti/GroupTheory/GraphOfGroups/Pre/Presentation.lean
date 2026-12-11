@@ -20,10 +20,11 @@ relations `rev e = e⁻¹`, `e ω_e(c) e⁻¹ = α_e(c)`, and `e = 1` for `e ∈
 assumption on `ω_e` or `α_e`.
 
 This file provides the full universal property (`lift`, `conjLift`, `homEquiv`), untwisted and
-twisted functoriality (`map`, `mapEquiv`, `twistedMap`, `twistedMapEquiv`), the canonical
-identification `equivOfGraphOfGroups` with `TauCeti.GraphOfGroups.π₁Tree` when `𝔸` comes from a
-`GraphOfGroups`, and the degenerate cases (one-vertex graphs without edges, trivial vertex
-groups, trivial edge groups, and generation by vertex groups when every geometric edge meets `T`).
+twisted functoriality (`map`, `mapEquiv`, `twistedMap`, `twistedMapEquiv` for Bass's morphisms
+over the identity of `Γ`), the canonical identification `equivOfGraphOfGroups` with
+`TauCeti.GraphOfGroups.π₁Tree` when `𝔸` comes from a `GraphOfGroups`, and the degenerate cases
+(one-vertex graphs without edges, trivial vertex groups, trivial edge groups, and generation by
+vertex groups when every geometric edge meets `T`).
 
 ## Main definitions
 
@@ -42,6 +43,7 @@ groups, trivial edge groups, and generation by vertex groups when every geometri
 
 ## References
 
+* H. Bass, *Covering theory for graphs of groups*, J. Pure Appl. Algebra 89 (1993), §2.
 * R. Geoghegan, *Topological Methods in Group Theory*, Graduate Texts in Mathematics 243,
   Springer, 2008, Appendix to Section 6.2.
 -/
@@ -411,11 +413,6 @@ section TwistedMap
 
 variable {𝔹 : PreGraphOfGroups.{u, v, w₂, x₂} Γ} {ℂ : PreGraphOfGroups.{u, v, w₃, x₃} Γ}
 
-private theorem of_twist_congr (F : TwistedHom 𝔸 𝔹) (T : Set Γ.E) {e e' : Γ.E} (h : e = e') :
-    of T (Γ.tgt e) (F.twist e) = of T (Γ.tgt e') (F.twist e') := by
-  subst h
-  rfl
-
 /-- The local edge element `of (src e) γ_{rev e} * edge e * (of (tgt e) γ_e)⁻¹` of a twisted
 morphism `F : 𝔸 → 𝔹`. -/
 def twistedEdge (F : TwistedHom 𝔸 𝔹) (T : Set Γ.E) (e : Γ.E) : 𝔹.π₁Tree T :=
@@ -428,8 +425,8 @@ theorem twistedEdge_def (F : TwistedHom 𝔸 𝔹) (T : Set Γ.E) (e : Γ.E) :
 
 @[simp] theorem twistedEdge_rev (F : TwistedHom 𝔸 𝔹) (T : Set Γ.E) (e : Γ.E) :
     twistedEdge F T (Γ.rev e) = (twistedEdge F T e)⁻¹ := by
-  simp only [twistedEdge_def, edge_rev, mul_inv_rev, inv_inv, mul_assoc,
-    of_twist_congr F T (Γ.rev_rev e)]
+  simp only [twistedEdge_def, edge_rev, mul_inv_rev, inv_inv, mul_assoc]
+  rw [congrArg (fun d => of T (Γ.tgt d) (F.twist d)) (Γ.rev_rev e)]
 
 theorem twistedEdge_mul_of_ω_mul_twistedEdge_inv (F : TwistedHom 𝔸 𝔹) (T : Set Γ.E) (e : Γ.E)
     (c : 𝔸.edgeGroup (Γ.toGeomEdge e)) :
@@ -507,13 +504,8 @@ private theorem twistedMap_twistedEdge (G : TwistedHom 𝔹 ℂ) (F : TwistedHom
     twistedMap G T v₀ (twistedEdge F T.darts e) =
       treeTwist G T v₀ (Γ.src e) * twistedEdge (G.comp F) T.darts e *
         (treeTwist G T v₀ (Γ.tgt e))⁻¹ := by
-  have hcast : ∀ {u v : Γ.V} (_ : u = v) (x : ℂ.π₁Tree T.darts),
-      treeTwist G T v₀ u * x * (treeTwist G T v₀ u)⁻¹ =
-        treeTwist G T v₀ v * x * (treeTwist G T v₀ v)⁻¹ := by
-    rintro u _ rfl x
-    rfl
   simp only [twistedEdge_def, map_mul, map_inv, twistedMap_of, twistedMap_edge]
-  rw [hcast (Γ.tgt_rev e)]
+  rw [congrArg (treeTwist G T v₀) (Γ.tgt_rev e)]
   simp only [TwistedHom.comp_twist, map_mul]
   group
 
@@ -671,28 +663,27 @@ darts, has fundamental group free on the darts of `O \ T` for any orientation `O
 noncomputable def equivFreeGroup [∀ v, Subsingleton (𝔸.vertexGroup v)] {O : Set Γ.E}
     (hO : Γ.IsOrientation O) (hT : ∀ e ∈ T, Γ.rev e ∈ T) :
     π₁Tree 𝔸 T ≃* FreeGroup ↥(O \ T) :=
-  MonoidHom.toMulEquiv
-    (lift (fun _ => 1) (GraphOfGroups.π₁Tree.dartWord O T)
-      (fun _ => GraphOfGroups.π₁Tree.dartWord_of_mem_tree hT)
-      (GraphOfGroups.π₁Tree.dartWord_rev (hO.rev_notMem_of_mem _))
-      (fun _ _ => by simp))
-    (FreeGroup.lift fun x => edge T x.val)
-    (hom_ext (fun v => MonoidHom.ext fun a => by simp [Subsingleton.elim a 1]) fun e => by
-      have h : e ∈ O \ T ∨ Γ.rev e ∈ O \ T ∨ (edge (𝔸 := 𝔸) T e) = 1 := by
-        rcases hO.mem_or_rev_mem e with h | h
-        · by_cases he : e ∈ T
-          · exact Or.inr (Or.inr (edge_eq_one he))
-          · exact Or.inl ⟨h, he⟩
-        · by_cases hr : Γ.rev e ∈ T
-          · exact Or.inr (Or.inr (edge_eq_one_of_rev_mem hr))
-          · exact Or.inr (Or.inl ⟨h, hr⟩)
-      simpa using GraphOfGroups.π₁Tree.freeGroupLift_dartWord (edge_rev (𝔸 := 𝔸) (T := T) e) h)
-    (FreeGroup.ext_hom _ _ fun x => by simp)
+  let 𝔹 : GraphOfGroups.{u, v, 0, 0} Γ :=
+    { vertexGroup := fun _ => PUnit
+      edgeGroup := fun _ => PUnit
+      ω := fun _ => 1
+      ω_injective := fun _ => Function.injective_of_subsingleton _ }
+  (MonoidHom.toMulEquiv
+    (lift (fun _ => 1) (GraphOfGroups.π₁Tree.edge (𝔸 := 𝔹) T)
+      (fun _ => GraphOfGroups.π₁Tree.edge_eq_one) GraphOfGroups.π₁Tree.edge_rev
+      fun e c => by
+        simp [Subsingleton.elim (𝔸.ω e c) 1, Subsingleton.elim (𝔸.α e c) 1])
+    (GraphOfGroups.π₁Tree.lift (𝔸 := 𝔹) (fun _ => 1) (edge T)
+      (fun _ => edge_eq_one) edge_rev fun _ _ => by simp)
+    (hom_ext (fun _ => MonoidHom.ext fun a => by simp [Subsingleton.elim a 1]) fun e => by simp)
+    (GraphOfGroups.π₁Tree.hom_ext
+      (fun _ => MonoidHom.ext fun a => by simp [Subsingleton.elim a 1]) fun e => by simp)).trans
+    (GraphOfGroups.π₁Tree.equivFreeGroup 𝔹 hO hT)
 
 theorem equivFreeGroup_edge_eq_dartWord [∀ v, Subsingleton (𝔸.vertexGroup v)] {O : Set Γ.E}
     (hO : Γ.IsOrientation O) (hT : ∀ e ∈ T, Γ.rev e ∈ T) (e : Γ.E) :
     equivFreeGroup 𝔸 T hO hT (edge T e) = GraphOfGroups.π₁Tree.dartWord O T e := by
-  simp [equivFreeGroup]
+  simp [equivFreeGroup, GraphOfGroups.π₁Tree.equivFreeGroup_edge_eq_dartWord]
 
 @[simp] theorem equivFreeGroup_edge [∀ v, Subsingleton (𝔸.vertexGroup v)] {O : Set Γ.E}
     (hO : Γ.IsOrientation O) (hT : ∀ e ∈ T, Γ.rev e ∈ T) {e : Γ.E} (he : e ∈ O \ T) :
@@ -702,7 +693,8 @@ theorem equivFreeGroup_edge_eq_dartWord [∀ v, Subsingleton (𝔸.vertexGroup v
 @[simp] theorem equivFreeGroup_symm_of [∀ v, Subsingleton (𝔸.vertexGroup v)] {O : Set Γ.E}
     (hO : Γ.IsOrientation O) (hT : ∀ e ∈ T, Γ.rev e ∈ T) (x : ↥(O \ T)) :
     (equivFreeGroup 𝔸 T hO hT).symm (FreeGroup.of x) = edge T x.val := by
-  simp [equivFreeGroup]
+  rw [MulEquiv.symm_apply_eq]
+  exact (equivFreeGroup_edge 𝔸 T hO hT x.property).symm
 
 /-- When every geometric edge meets `T` (in particular, when `Γ` is a tree and `T` is the set of
 all darts), `π₁(𝔸, T)` is generated by the images of the vertex groups. -/
