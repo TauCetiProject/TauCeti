@@ -75,6 +75,13 @@ theorem capacity_le_one (P : Measure Ω) [IsZeroOrProbabilityMeasure P] (Z : Ω 
     (C : Set E) : capacity P Z C ≤ 1 :=
   ENNReal.toReal_le_of_le_ofReal zero_le_one (by simpa using prob_le_one (μ := P))
 
+/-- Under a finite measure the capacity is monotone: a set containing `C` is hit whenever `C`
+is. -/
+theorem capacity_mono (P : Measure Ω) [IsFiniteMeasure P] (Z : Ω → Closeds E) {C D : Set E}
+    (h : C ⊆ D) : capacity P Z C ≤ capacity P Z D :=
+  ENNReal.toReal_mono (measure_ne_top _ _)
+    (measure_mono fun _ hω ↦ hω.mono (inter_subset_inter_right _ h))
+
 /-- The **successive differences** of a set function `T`: `S_0(C_0) = 1 − T(C_0)` and
 `S_k(C_0; C_1, …, C_k) = S_{k−1}(C_0; C_1, …, C_{k−1}) − S_{k−1}(C_0 ∪ C_k; C_1, …, C_{k−1})`. -/
 def succDiff (T : Set E → ℝ) : (k : ℕ) → Set E → (Fin k → Set E) → ℝ
@@ -100,12 +107,17 @@ theorem succDiff_one (T : Set E → ℝ) (C₀ : Set E) (C : Fin 1 → Set E) :
   simp only [succDiff_succ, succDiff_zero, Fin.last_zero]
   ring
 
+/-- For a random closed set, missing a compact set is a measurable event. -/
+theorem measurableSet_setOf_inter_eq_empty_of_isCompact {Z : Ω → Closeds E} (hZ : Measurable Z)
+    {C : Set E} (hC : IsCompact C) : MeasurableSet {ω | (Z ω : Set E) ∩ C = ∅} := by
+  simpa only [preimage_ofPred_eq, disjoint_iff_inter_eq_empty] using
+    hZ (measurableSet_fell_setOf_disjoint hC)
+
 /-- For a random closed set, hitting a compact set is a measurable event. -/
 theorem measurableSet_setOf_inter_nonempty_of_isCompact {Z : Ω → Closeds E} (hZ : Measurable Z)
     {C : Set E} (hC : IsCompact C) : MeasurableSet {ω | ((Z ω : Set E) ∩ C).Nonempty} := by
-  convert (hZ (measurableSet_fell_setOf_disjoint hC)).compl using 1
-  ext ω
-  simp [not_disjoint_iff_nonempty_inter]
+  simpa only [← not_nonempty_iff_eq_empty, compl_ofPred, not_not] using
+    (measurableSet_setOf_inter_eq_empty_of_isCompact hZ hC).compl
 
 /-- For a random closed set and a compact set `C`, the probability of missing `C` is
 `1 − T(C)`. -/
@@ -134,11 +146,10 @@ theorem succDiff_eq {P : Measure Ω} [IsProbabilityMeasure P] {Z : Ω → Closed
     let B := {ω | (Z ω : Set E) ∩ (C₀ ∪ C (Fin.last k)) = ∅ ∧
       ∀ i, ((Z ω : Set E) ∩ Fin.init C i).Nonempty}
     have hB : MeasurableSet B := by
-      have hmiss := hZ (measurableSet_fell_setOf_disjoint (hC₀.union (hC (Fin.last k))))
-      convert hmiss.inter (MeasurableSet.iInter fun i : Fin k ↦
-        measurableSet_setOf_inter_nonempty_of_isCompact hZ (hC i.castSucc)) using 1
-      ext ω
-      simp [B, Fin.init, disjoint_iff_inter_eq_empty, inter_union_distrib_left]
+      simp only [B, ofPred_and, ofPred_forall, Fin.init]
+      exact (measurableSet_setOf_inter_eq_empty_of_isCompact hZ (hC₀.union (hC (Fin.last k)))).inter
+        (MeasurableSet.iInter fun i : Fin k ↦
+          measurableSet_setOf_inter_nonempty_of_isCompact hZ (hC i.castSucc))
     have hBA : B ⊆ A := fun ω ⟨hmiss, hhit⟩ ↦
       ⟨eq_empty_of_subset_empty (hmiss ▸ inter_subset_inter_right _ subset_union_left), hhit⟩
     rw [succDiff_succ, ih C₀ (Fin.init C) hC₀ (fun i ↦ hC i.castSucc),
