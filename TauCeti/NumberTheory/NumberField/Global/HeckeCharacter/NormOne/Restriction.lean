@@ -77,26 +77,24 @@ theorem normOneRestriction_apply_of_mem_principalSubgroup (χ : HeckeCharacter E
   rw [coe_normOneRestriction_apply, (QuotientGroup.eq_one_iff _).2 hx, map_one]
   rfl
 
-/-- `normOneIdeles K E` has the elements of the kernel of the relative norm
-(`mem_normOneIdeles_iff`), but its definition is not exposed, so the two types are not
-interchangeable and the `rw`/`simp` lemmas of `normOneRestriction` do not fire at the kernel type,
-which is the domain of `HasWeightTamePart` and `CriticalPair`; this is the same restriction typed
-on the kernel. -/
+/-- The restriction of a Hecke character `χ` of `E` to the kernel of the relative idele norm to
+`K`, as a continuous circle-valued character; it agrees with `normOneRestriction` under
+`mem_normOneIdeles_iff`. It is typed on the kernel, the domain of `HasWeightTamePart`. -/
 noncomputable def kerNormOneRestriction (χ : HeckeCharacter E) :
-    MonoidHom.ker (ContinuousMonoidHom.toMonoidHom (ideleNormMap K E)) →ₜ* Circle :=
+    MonoidHom.ker (ideleNormMap K E : IdeleGroup (𝓞 E) E →* IdeleGroup (𝓞 K) K) →ₜ* Circle :=
   χ.normOneRestriction.comp
     { toMonoidHom := Subgroup.inclusion fun _ hx ↦
         mem_normOneIdeles_iff.mpr (MonoidHom.mem_ker.mp hx)
       continuous_toFun := continuous_induced_rng.2 continuous_subtypeVal }
 
 /-- Evaluation of the kernel restriction is the Hecke character on the idele class. -/
-theorem coe_kerNormOneRestriction_apply (χ : HeckeCharacter E)
-    (x : MonoidHom.ker (ContinuousMonoidHom.toMonoidHom (ideleNormMap K E))) :
+@[simp] theorem coe_kerNormOneRestriction_apply (χ : HeckeCharacter E)
+    (x : MonoidHom.ker (ideleNormMap K E : IdeleGroup (𝓞 E) E →* IdeleGroup (𝓞 K) K)) :
     (χ.kerNormOneRestriction x : ℂ) = χ (x.val : IdeleClassGroup (𝓞 E) E) := (rfl)
 
 /-- The kernel restriction kills the principal norm-one ideles. -/
 theorem kerNormOneRestriction_apply_of_mem_principalSubgroup (χ : HeckeCharacter E)
-    (x : MonoidHom.ker (ContinuousMonoidHom.toMonoidHom (ideleNormMap K E)))
+    (x : MonoidHom.ker (ideleNormMap K E : IdeleGroup (𝓞 E) E →* IdeleGroup (𝓞 K) K))
     (hx : x.val ∈ IdeleGroup.principalSubgroup (𝓞 E) E) : χ.kerNormOneRestriction x = 1 :=
   χ.normOneRestriction_apply_of_mem_principalSubgroup
     ⟨x.val, mem_normOneIdeles_iff.mpr (MonoidHom.mem_ker.mp x.property)⟩ hx
