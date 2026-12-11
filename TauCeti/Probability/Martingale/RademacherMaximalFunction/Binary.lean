@@ -9,7 +9,6 @@ public import TauCeti.MeasureTheory.Constructions.UnitInterval.Dyadic
 public import TauCeti.Probability.Martingale.BinaryModel
 public import TauCeti.Probability.Martingale.RademacherMaximalFunction
 import TauCeti.MeasureTheory.Constructions.UnitInterval.BinaryDigit
-import TauCeti.MeasureTheory.Integral.Average.ChangeOfVariables
 import TauCeti.Probability.Martingale.RademacherMaximalFunction.OnCover
 
 /-!
@@ -50,8 +49,6 @@ martingale, needs the approximation of general martingales by binary models.
 
 ## Main results
 
-* `MeasureTheory.Martingale.binaryModel_two_pow`: the full binary generations of a martingale for
-  the dyadic filtration of the unit interval form a binary model.
 * `TauCeti.binaryRMFBound_iff_interval`: binary models and the dyadic filtration of the unit
   interval test the same constants.
 * `TauCeti.RMFBound.binaryRMFBound`: an RMF bound with exponent `p ≥ 1`, tested on finite
@@ -80,30 +77,6 @@ section Transfer
 
 variable {Ω X : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {b : ℕ → Ω → Bool}
   [NormedAddCommGroup X] [NormedSpace ℝ X] {j N : ℕ}
-
-/-- The words of length `N` agreeing with `e` in their first `j` letters. -/
-private def cylinder (j : ℕ) (e : Fin N → Bool) : Set (Fin N → Bool) :=
-  {y | ∀ i : Fin N, (i : ℕ) < j → y i = e i}
-
-omit [MeasurableSpace Ω] in
-/-- For `j ≤ N`, sharing the first `j` bits of `ω` means that the first `N` bits lie in the
-cylinder of `ω`'s first `N` bits. -/
-private theorem preimage_bitPrefix_singleton_eq (hj : j ≤ N) (ω : Ω) :
-    bitPrefix b j ⁻¹' {bitPrefix b j ω} =
-      bitPrefix b N ⁻¹' cylinder j (bitPrefix b N ω) := by
-  ext x
-  simp only [mem_preimage, mem_singleton_iff, cylinder, mem_ofPred_eq, funext_iff,
-    bitPrefix_apply]
-  exact ⟨fun h i hi ↦ h ⟨i, hi⟩, fun h i ↦ h ⟨i, i.isLt.trans_le hj⟩ i.isLt⟩
-
-/-- The average of a function of the first `N` bits over a prefix cell of length `j ≤ N` is its
-average over the corresponding cylinder for the law of the first `N` bits. -/
-private theorem setAverage_bitPrefix_comp (hb : ∀ i, Measurable (b i)) (hj : j ≤ N)
-    (F : (Fin N → Bool) → X) (ω : Ω) :
-    ⨍ x in bitPrefix b j ⁻¹' {bitPrefix b j ω}, F (bitPrefix b N x) ∂μ =
-      ⨍ y in cylinder j (bitPrefix b N ω), F y ∂(μ.map (bitPrefix b N)) := by
-  rw [preimage_bitPrefix_singleton_eq hj, setAverage_map (measurable_bitPrefix hb N).aemeasurable
-    StronglyMeasurable.of_discrete.aestronglyMeasurable .of_discrete]
 
 omit [NormedSpace ℝ X] in
 /-- If a process is, up to the horizon `N` and up to null sets, a function `Ψ j` of the first `N`
@@ -150,13 +123,15 @@ private theorem BinaryModel.exists_martingale_dyadicFiltration {𝕜 : Type*} [N
     filter_upwards [hav j hj] with ω hω
     simp [hω, bitPrefix_preimage_singleton]
   -- The terminal value is a function `A` of the first `N` bits, and each `g j` is the function
-  -- `Ψ j` of the first `N` bits averaging `A` over the cylinder of the first `j` of them.
+  -- `Ψ j` of the first `N` bits averaging `A` over the prefix cylinder of length `j`.
   set A : (Fin N → Bool) → X := fun e ↦ ⨍ x in bitPrefix b N ⁻¹' {e}, g N x ∂μ
-  set Ψ : ℕ → (Fin N → Bool) → X := fun j e ↦ ⨍ y in cylinder j e, A y ∂(uniformOn univ)
+  set Ψ : ℕ → (Fin N → Bool) → X :=
+    fun j e ↦ ⨍ y in prefixCylinder j e, A y ∂(uniformOn univ)
   have hA : g N =ᵐ[μ] fun ω ↦ A (bitPrefix b N ω) := hav' N le_rfl
   have hΨ (j : ℕ) (hj : j ≤ N) : g j =ᵐ[μ] fun ω ↦ Ψ j (bitPrefix b N ω) := by
     filter_upwards [hav' j hj] with ω hω
-    rw [hω, average_congr (ae_restrict_of_ae hA), setAverage_bitPrefix_comp hb hj, hmap]
+    rw [hω, average_congr (ae_restrict_of_ae hA),
+      setAverage_bitPrefix_preimage_singleton_comp hb hj, hmap]
   -- On the unit interval, condition `A` of the first `N` binary digits on the dyadic filtration.
   have hβI := measurable_bitPrefix measurable_binaryDigit N
   have hG : Integrable (fun x ↦ A (bitPrefix binaryDigit N x)) volume := by
@@ -168,7 +143,8 @@ private theorem BinaryModel.exists_martingale_dyadicFiltration {𝕜 : Type*} [N
       volume[fun x ↦ A (bitPrefix binaryDigit N x) | dyadicFiltration (2 ^ j)] =ᵐ[volume]
         fun x ↦ Ψ j (bitPrefix binaryDigit N x) := by
     filter_upwards [condExp_dyadicFiltration_two_pow_ae_eq j hG] with x hx
-    rw [hx, setAverage_bitPrefix_comp measurable_binaryDigit hj, map_bitPrefix_binaryDigit]
+    rw [hx, setAverage_bitPrefix_preimage_singleton_comp measurable_binaryDigit hj,
+      map_bitPrefix_binaryDigit]
   obtain ⟨hR, hN⟩ := eLpNorm_eq_of_ae_eq_comp_bitPrefix (𝕜 := 𝕜) hb hmap hΨ q
   obtain ⟨hRI, hNI⟩ := eLpNorm_eq_of_ae_eq_comp_bitPrefix (𝕜 := 𝕜) measurable_binaryDigit
     (map_bitPrefix_binaryDigit N) hΨI q
@@ -176,28 +152,6 @@ private theorem BinaryModel.exists_martingale_dyadicFiltration {𝕜 : Type*} [N
     martingale_condExp _ _ _, hRI.trans hR.symm, hNI.trans hN.symm⟩
 
 end Transfer
-
-end TauCeti
-
-/-- **The full binary generations of a dyadic martingale form a binary model.** For a martingale
-`g` for the dyadic filtration of the unit interval and a horizon `N`, the values
-`g 1, g 2, g 4, …, g (2 ^ N)` at the full binary generations form a binary model of length `N` on
-the whole interval, with the binary digits as bits. -/
-theorem MeasureTheory.Martingale.binaryModel_two_pow {X : Type*} [NormedAddCommGroup X]
-    [NormedSpace ℝ X] [CompleteSpace X] {g : ℕ → I → X}
-    (hg : Martingale g TauCeti.unitInterval.dyadicFiltration volume) (N : ℕ) :
-    TauCeti.BinaryModel volume univ N fun j ↦ g (2 ^ j) := by
-  open TauCeti TauCeti.unitInterval in
-  refine (binaryModel_setAverage MeasurableSet.univ (by simp) (measure_lt_top _ _)
-    measurable_binaryDigit (fun j _ e ↦ ?_) (hg.integrable (2 ^ N)).integrableOn).congr
-    fun j hj ↦ ?_
-  · rw [univ_inter, ← bitPrefix_preimage_singleton,
-      volume_bitPrefix_binaryDigit_preimage_singleton, measure_univ, one_div, ENNReal.inv_pow]
-  · filter_upwards [condExp_dyadicFiltration_two_pow_ae_eq j (hg.integrable (2 ^ N)),
-      hg.condExp_ae_eq (Nat.pow_le_pow_right two_pos hj)] with x hx hx'
-    simp [← hx', hx, bitPrefix_preimage_singleton]
-
-namespace TauCeti
 
 section BinaryRMF
 
@@ -225,6 +179,18 @@ theorem binaryRMFBound_iff : BinaryRMFBound 𝕜 X p C ↔
         C * eLpNorm (g N) (.ofReal p) ν :=
   Iff.rfl
 
+/-- A bound on binary models applied to a binary model on a probability space. -/
+theorem BinaryRMFBound.eLpNorm_le (h : BinaryRMFBound 𝕜 X p C) {S : Type} [MeasurableSpace S]
+    {ν : Measure S} [IsProbabilityMeasure ν] {N : ℕ} {g : ℕ → S → X}
+    (hg : BinaryModel ν univ N g) :
+    eLpNorm (rademacherMaximalFunction 𝕜 g N) (.ofReal p) ν ≤ C * eLpNorm (g N) (.ofReal p) ν :=
+  h S ν N g hg
+
+/-- A bound on binary models holds for every larger constant. -/
+theorem BinaryRMFBound.mono (h : BinaryRMFBound 𝕜 X p C) {D : ℝ≥0} (hCD : C ≤ D) :
+    BinaryRMFBound 𝕜 X p D :=
+  fun S _ ν _ N g hg ↦ (h S ν N g hg).trans (mul_le_mul' (by exact_mod_cast hCD) le_rfl)
+
 /-- **The dyadic interval tests the RMF bound on binary models.** A complete space satisfies the
 RMF bound on binary models with exponent `p` and constant `C` if and only if, for every martingale
 `g` for the dyadic filtration of the unit interval and every horizon `N`, the Rademacher maximal
@@ -235,7 +201,7 @@ theorem binaryRMFBound_iff_interval [CompleteSpace X] :
       ∀ g : ℕ → I → X, Martingale g unitInterval.dyadicFiltration volume → ∀ N : ℕ,
         eLpNorm (rademacherMaximalFunction 𝕜 (fun j ↦ g (2 ^ j)) N) (.ofReal p) volume ≤
           C * eLpNorm (g (2 ^ N)) (.ofReal p) volume := by
-  refine ⟨fun h g hg N ↦ h I volume N _ (hg.binaryModel_two_pow N), fun h S _ ν _ N g hg ↦ ?_⟩
+  refine ⟨fun h g hg N ↦ h.eLpNorm_le (hg.binaryModel_two_pow N), fun h S _ ν _ N g hg ↦ ?_⟩
   obtain ⟨f, hf, hR, hN⟩ := hg.exists_martingale_dyadicFiltration (𝕜 := 𝕜) (.ofReal p)
   rw [← hR, ← hN]
   exact h f hf N
@@ -243,32 +209,26 @@ theorem binaryRMFBound_iff_interval [CompleteSpace X] :
 /-- **RMF bounds hold on binary models.** An RMF bound with exponent `p ≥ 1` and constant `C`,
 tested on martingales on finite probability spaces, holds with the same constant on binary
 models. -/
-theorem RMFBound.binaryRMFBound [CompleteSpace X] (h : RMFBound 𝕜 X p C) (hp : 1 ≤ p) :
-    BinaryRMFBound 𝕜 X p C := by
+theorem RMFBound.binaryRMFBound (h : RMFBound 𝕜 X p C) (hp : 1 ≤ p) :
+    BinaryRMFBound 𝕜 X p C := fun S _ ν _ N g hg ↦ by
   open _root_.TauCeti.unitInterval in
-  refine binaryRMFBound_iff_interval.2 fun g hg N ↦ ?_
+  -- Every binary model carries completeness of `X`.
+  have := (binaryModel_iff.1 hg).1
+  refine (binaryRMFBound_iff_interval.2 fun f hf n ↦ ?_).eLpNorm_le hg
   -- The full binary generations form a martingale for the filtration they are adapted to.
-  let ℱ : MeasureTheory.Filtration ℕ (inferInstance : MeasurableSpace I) :=
-    { seq := fun j ↦ dyadicFiltration (2 ^ j)
-      mono' := fun _ _ hij ↦ dyadicFiltration.mono (Nat.pow_le_pow_right two_pos hij)
-      le' := fun _ ↦ dyadicFiltration.le _ }
-  have hg' : Martingale (fun j ↦ g (2 ^ j)) ℱ volume :=
-    ⟨fun j ↦ hg.stronglyAdapted (2 ^ j),
-      fun _ _ hij ↦ hg.condExp_ae_eq (Nat.pow_le_pow_right two_pos hij)⟩
-  refine h.eLpNorm_le_of_martingaleOnCover hp hg'.martingaleOnCover fun j _ ↦ ?_
-  -- Each `g (2 ^ j)` is a function of the first `j` binary digits, so it is bounded.
-  have hj : g (2 ^ j) =ᵐ[volume] fun x ↦
-      ⨍ y in bitPrefix binaryDigit j ⁻¹' {bitPrefix binaryDigit j x}, g (2 ^ j) y :=
-    (hg.condExp_ae_eq le_rfl).symm.trans
-      (condExp_dyadicFiltration_two_pow_ae_eq j (hg.integrable (2 ^ j)))
-  set F : (Fin j → Bool) → X := fun e ↦ ⨍ y in bitPrefix binaryDigit j ⁻¹' {e}, g (2 ^ j) y
+  have hf' := hf.comp (τ := fun j ↦ 2 ^ j) fun _ _ h ↦ Nat.pow_le_pow_right two_pos h
+  refine h.eLpNorm_le_of_martingaleOnCover hp hf'.martingaleOnCover fun j _ ↦ ?_
+  -- Each `f (2 ^ j)` is a function of the first `j` binary digits, so it is bounded.
+  have hj : f (2 ^ j) =ᵐ[volume] fun x ↦
+      ⨍ y in bitPrefix binaryDigit j ⁻¹' {bitPrefix binaryDigit j x}, f (2 ^ j) y :=
+    (hf.condExp_ae_eq le_rfl).symm.trans
+      (condExp_dyadicFiltration_two_pow_ae_eq j (hf.integrable (2 ^ j)))
+  set F : (Fin j → Bool) → X := fun e ↦ ⨍ y in bitPrefix binaryDigit j ⁻¹' {e}, f (2 ^ j) y
   refine MemLp.ae_eq hj.symm ((memLp_map_measure_iff (g := F)
     StronglyMeasurable.of_discrete.aestronglyMeasurable
     (measurable_bitPrefix measurable_binaryDigit j).aemeasurable).1 ?_)
   rw [map_bitPrefix_binaryDigit]
-  exact .of_bound StronglyMeasurable.of_discrete.aestronglyMeasurable (∑ e, ‖F e‖)
-    (ae_of_all _ fun e ↦ Finset.single_le_sum (f := fun e ↦ ‖F e‖) (fun _ _ ↦ norm_nonneg _)
-      (Finset.mem_univ e))
+  exact .of_discrete
 
 end BinaryRMF
 

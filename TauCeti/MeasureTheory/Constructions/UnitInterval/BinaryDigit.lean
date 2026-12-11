@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Constructions.UnitInterval.Dyadic
+public import TauCeti.Probability.Martingale.BinaryModel
 public import TauCeti.Probability.Martingale.PaleyWalsh
 
 /-!
@@ -39,6 +40,9 @@ digits of `x`, so conditioning on that step averages over these prefix cells.
   containing `x` is the set of points with the same first `j` digits.
 * `TauCeti.unitInterval.condExp_dyadicFiltration_two_pow_ae_eq`: conditioning on
   `dyadicFiltration (2 ^ j)` averages over the points with the same first `j` digits.
+* `MeasureTheory.Martingale.binaryModel_two_pow`: the full binary generations
+  `g 1, g 2, g 4, …, g (2 ^ N)` of a martingale for the dyadic filtration form a binary model
+  (`TauCeti.BinaryModel`) with the binary digits as bits.
 -/
 
 public section
@@ -56,6 +60,22 @@ cell of level `i + 1` containing `x` is odd, that is, when `x` lies in the right
 cell of level `i`. The point `1` lies in the top cell of every level, so all its digits are
 `true`. -/
 def binaryDigit (i : ℕ) (x : I) : Bool := decide (cellIdx (2 ^ (i + 1)) x % 2 = 1)
+
+/-- The binary digit `i` of `x` is `true` exactly when the index of the dyadic cell of level
+`i + 1` containing `x` is odd. -/
+theorem binaryDigit_eq_true_iff (i : ℕ) (x : I) :
+    binaryDigit i x = true ↔ cellIdx (2 ^ (i + 1)) x % 2 = 1 :=
+  decide_eq_true_iff
+
+/-- The point `1` lies in the top cell of every level, so all its binary digits are `true`. -/
+@[simp]
+theorem binaryDigit_one (i : ℕ) : binaryDigit i 1 = true := by
+  have h : cellIdx (2 ^ (i + 1)) 1 = 2 ^ (i + 1) - 1 :=
+    (cellIdx_eq_sub_one_iff 1).2 <| by
+      simpa using div_le_one_of_le₀ (by simp) (by positivity : (0 : ℝ) ≤ 2 ^ (i + 1))
+  rw [binaryDigit_eq_true_iff, h, pow_succ]
+  have := Nat.two_pow_pos i
+  omega
 
 /-- The binary digits are measurable. -/
 @[fun_prop]
@@ -138,3 +158,21 @@ theorem condExp_dyadicFiltration_two_pow_ae_eq {E : Type*} [NormedAddCommGroup E
   rw [hx, dyadicCell_dyadicAtom_two_pow]
 
 end TauCeti.unitInterval
+
+/-- **The full binary generations of a dyadic martingale form a binary model.** For a martingale
+`g` for the dyadic filtration of the unit interval and a horizon `N`, the values
+`g 1, g 2, g 4, …, g (2 ^ N)` at the full binary generations form a binary model of length `N` on
+the whole interval, with the binary digits as bits. -/
+theorem MeasureTheory.Martingale.binaryModel_two_pow {X : Type*} [NormedAddCommGroup X]
+    [NormedSpace ℝ X] [CompleteSpace X] {g : ℕ → I → X}
+    (hg : Martingale g TauCeti.unitInterval.dyadicFiltration volume) (N : ℕ) :
+    TauCeti.BinaryModel volume Set.univ N fun j ↦ g (2 ^ j) := by
+  open TauCeti TauCeti.unitInterval Set in
+  refine (binaryModel_setAverage MeasurableSet.univ (by simp) (measure_lt_top _ _)
+    measurable_binaryDigit (fun j _ e ↦ ?_) (hg.integrable (2 ^ N)).integrableOn).congr
+    fun j hj ↦ ?_
+  · rw [univ_inter, ← bitPrefix_preimage_singleton,
+      volume_bitPrefix_binaryDigit_preimage_singleton, measure_univ, one_div, ENNReal.inv_pow]
+  · filter_upwards [condExp_dyadicFiltration_two_pow_ae_eq j (hg.integrable (2 ^ N)),
+      hg.condExp_ae_eq (Nat.pow_le_pow_right two_pos hj)] with x hx hx'
+    simp [← hx', hx, bitPrefix_preimage_singleton]
