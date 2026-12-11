@@ -20,7 +20,7 @@ bounded real functions (`TauCeti.BoundedFn ℝ`) takes a distribution function t
 `ξ`, then the quantile functional is Hadamard differentiable at `θ`, within the nondecreasing
 functions and tangentially to the functions continuous at `ξ`, with derivative `h ↦ -h(ξ)/f`
 (`TauCeti.hasHadamardDerivWithinAt_quantileFunctional_of_monotone`). In particular this holds at
-the distribution function of a measure on `ℝ`
+`ProbabilityTheory.cdf P` (the distribution function of `P` when `P` is a probability measure)
 (`TauCeti.hasHadamardDerivWithinAt_quantileFunctional`).
 
 The tangent set matters: for `θ` the uniform distribution function on `[0, 1]`, `p = 1/2` and
@@ -65,28 +65,33 @@ theorem quantileFunctional_def (p : ℝ) (z : BoundedFn ℝ) :
 
 variable {p : ℝ} {z : BoundedFn ℝ}
 
-/-- For nondecreasing `z` with `z(a) < p`, the set `{x | p ≤ z(x)}` is bounded below by `a`. -/
-private theorem bddBelow_setOf_le (hz : Monotone z) {a : ℝ} (ha : z a < p) :
-    BddBelow {x | p ≤ z x} :=
-  ⟨a, fun _ hx ↦ le_of_not_gt fun hxa ↦ (ha.trans_le hx).not_ge (hz hxa.le)⟩
+/-- If `z(x) < p` below `a`, then `a` is a lower bound of `{x | p ≤ z(x)}`. -/
+private theorem mem_lowerBounds_setOf_le {a : ℝ} (hlt : ∀ x < a, z x < p) :
+    a ∈ lowerBounds {x | p ≤ z x} :=
+  fun _ hx ↦ le_of_not_gt fun hxa ↦ (hlt _ hxa).not_ge hx
+
+/-- For nondecreasing `z` with `z(a) < p`, `a` is a lower bound of `{x | p ≤ z(x)}`. -/
+private theorem mem_lowerBounds_setOf_le_of_monotone (hz : Monotone z) {a : ℝ}
+    (ha : z a < p) : a ∈ lowerBounds {x | p ≤ z x} :=
+  mem_lowerBounds_setOf_le fun _ hxa ↦ (hz hxa.le).trans_lt ha
 
 /-- For nondecreasing `z`, a point `a` with `z(a) < p` lies below the `p`-quantile, provided
 `p ≤ z(b)` for some `b`. -/
 theorem le_quantileFunctional (hz : Monotone z) {a b : ℝ} (ha : z a < p) (hb : p ≤ z b) :
     a ≤ quantileFunctional p z :=
-  le_csInf ⟨b, hb⟩ fun _ hx ↦ le_of_not_gt fun hxa ↦ (ha.trans_le hx).not_ge (hz hxa.le)
+  le_csInf ⟨b, hb⟩ (mem_lowerBounds_setOf_le_of_monotone hz ha)
 
 /-- For nondecreasing `z`, a point `b` with `p ≤ z(b)` lies above the `p`-quantile, provided
 `z(a) < p` for some `a`. -/
 theorem quantileFunctional_le (hz : Monotone z) {a b : ℝ} (ha : z a < p) (hb : p ≤ z b) :
     quantileFunctional p z ≤ b :=
-  csInf_le (bddBelow_setOf_le hz ha) hb
+  csInf_le ⟨a, mem_lowerBounds_setOf_le_of_monotone hz ha⟩ hb
 
 /-- For nondecreasing `z` with `z(a) < p` for some `a`, `z(x) < p` at every `x` below the
 `p`-quantile. -/
 theorem lt_of_lt_quantileFunctional (hz : Monotone z) {a x : ℝ} (ha : z a < p)
     (hx : x < quantileFunctional p z) : z x < p :=
-  lt_of_not_ge (notMem_of_lt_csInf hx (bddBelow_setOf_le hz ha))
+  lt_of_not_ge (notMem_of_lt_csInf hx ⟨a, mem_lowerBounds_setOf_le_of_monotone hz ha⟩)
 
 /-- For nondecreasing `z` with `p ≤ z(b)` for some `b`, `p ≤ z(x)` at every `x` above the
 `p`-quantile. -/
@@ -98,8 +103,8 @@ theorem le_of_quantileFunctional_lt (hz : Monotone z) {b x : ℝ} (hb : p ≤ z 
 /-- The `p`-quantile of `z` is `ξ` when `p ≤ z(ξ)` and `z(x) < p` for `x < ξ`. -/
 theorem quantileFunctional_eq {ξ : ℝ} (hξ : p ≤ z ξ) (hlt : ∀ x < ξ, z x < p) :
     quantileFunctional p z = ξ :=
-  le_antisymm (csInf_le ⟨ξ, fun _ hx ↦ le_of_not_gt fun h ↦ (hlt _ h).not_ge hx⟩ hξ)
-    (le_csInf ⟨ξ, hξ⟩ fun _ hx ↦ le_of_not_gt fun h ↦ (hlt _ h).not_ge hx)
+  le_antisymm (csInf_le ⟨ξ, mem_lowerBounds_setOf_le hlt⟩ hξ)
+    (le_csInf ⟨ξ, hξ⟩ (mem_lowerBounds_setOf_le hlt))
 
 /-- Near a point `ξ` where a nondecreasing `θ` has `θ(ξ) = p` and a derivative `f > 0`, the
 `p`-quantiles of nondecreasing `zₙ → θ` tend to `ξ`, and eventually `zₙ` takes values below and
@@ -162,6 +167,34 @@ private theorem tendsto_of_bracket {u t S S' A B : ℕ → ℝ} {f c : ℝ} (hf 
     have : A n / S n < -(u n - t n) := by rw [div_lt_iff₀ h2]; nlinarith
     linarith
 
+/-- The quantile bracket at `Q ± t²`, divided by the positive perturbation size `t`. -/
+private theorem quantileFunctional_bracket {θ h : BoundedFn ℝ} {ξ t : ℝ} (hξ : θ ξ = p)
+    (ht : 0 < t) (hz : Monotone (θ + t • h)) {a b : ℝ}
+    (ha : (θ + t • h) a < p) (hb : p ≤ (θ + t • h) b) :
+    let Q := quantileFunctional p (θ + t • h)
+    (t⁻¹ * (Q - ξ) - t) * dslope θ ξ (Q - t ^ 2) + h (Q - t ^ 2) < 0 ∧
+      0 ≤ (t⁻¹ * (Q - ξ) + t) * dslope θ ξ (Q + t ^ 2) + h (Q + t ^ 2) := by
+  let Q := quantileFunctional p (θ + t • h)
+  have hexp (s : ℝ) : (θ + t • h) (Q + s * t ^ 2) =
+      p + t * ((t⁻¹ * (Q - ξ) + s * t) * dslope θ ξ (Q + s * t ^ 2) +
+        h (Q + s * t ^ 2)) := by
+    have heq := sub_smul_dslope (⇑θ) ξ (Q + s * t ^ 2)
+    rw [smul_eq_mul, hξ] at heq
+    simp only [lp.coeFn_add, lp.coeFn_smul, Pi.add_apply, Pi.smul_apply, smul_eq_mul]
+    field_simp [ht.ne']
+    nlinarith [heq]
+  constructor
+  · have hlow := lt_of_lt_quantileFunctional hz ha (x := Q - t ^ 2) (by nlinarith)
+    have heq := hexp (-1)
+    simp only [neg_one_mul, ← sub_eq_add_neg] at heq
+    rw [heq] at hlow
+    exact neg_of_mul_neg_right (by linarith) ht.le
+  · have hup := le_of_quantileFunctional_lt hz hb (x := Q + t ^ 2) (by nlinarith)
+    have heq := hexp 1
+    simp only [one_mul] at heq
+    rw [heq] at hup
+    exact nonneg_of_mul_nonneg_right (by linarith) ht
+
 /-- **The quantile functional is Hadamard differentiable** at a nondecreasing bounded function `θ`
 with `θ(ξ) = p` and a derivative `f > 0` at `ξ`, within the nondecreasing functions and
 tangentially to the functions continuous at `ξ`, with derivative `h ↦ -h(ξ)/f`. -/
@@ -182,42 +215,22 @@ theorem hasHadamardDerivWithinAt_quantileFunctional_of_monotone {θ : BoundedFn 
   -- The slopes of `θ` at `ξ` converge.
   have hS := continuousAt_dslope_same.2 hderiv.differentiableAt
   rw [ContinuousAt, dslope_same, hderiv.deriv] at hS
-  -- The bracket `zₙ(Qₙ - tₙ²) < p ≤ zₙ(Qₙ + tₙ²)`, divided by `tₙ`.
-  have hexp (x : ℝ) (n : ℕ) : (θ + t n • h n) x =
-      p + t n * ((t n)⁻¹ * (x - ξ) * dslope θ ξ x + h n x) := by
-    have := sub_smul_dslope (⇑θ) ξ x
-    rw [smul_eq_mul] at this
-    simp only [lp.coeFn_add, lp.coeFn_smul, Pi.add_apply, Pi.smul_apply, smul_eq_mul]
-    field_simp [(ht n).ne']
-    linarith
-  have hu (n : ℕ) (s : ℝ) : (t n)⁻¹ * (Q n + s * t n ^ 2 - ξ) = (t n)⁻¹ * (Q n - ξ) + s * t n := by
-    field_simp [(ht n).ne']
-    ring
   refine (tendsto_of_bracket (u := fun n ↦ (t n)⁻¹ * (Q n - ξ)) hf ht0 (hS.comp ha) (hS.comp hb)
     (lp.infty_tendsto_apply hv hv₀ ha) (lp.infty_tendsto_apply hv hv₀ hb) ?_ ?_).congr fun n ↦ ?_
   · filter_upwards [hab] with n hn
-    obtain ⟨a, -, ha', -⟩ := hn
-    have h1 := lt_of_lt_quantileFunctional (hdom n) ha' (x := Q n - t n ^ 2) (by nlinarith [ht n])
-    have h2 := hu n (-1)
-    rw [hexp, show Q n + -1 * t n ^ 2 = Q n - t n ^ 2 by ring] at *
-    rw [h2] at h1
-    simp only [Function.comp_apply]
-    exact neg_of_mul_neg_right (by linarith) (ht n).le
+    obtain ⟨a, b, ha', hb'⟩ := hn
+    exact (quantileFunctional_bracket hξ (ht n) (hdom n) ha' hb').1
   · filter_upwards [hab] with n hn
-    obtain ⟨-, b, -, hb'⟩ := hn
-    have h1 := le_of_quantileFunctional_lt (hdom n) hb' (x := Q n + t n ^ 2) (by nlinarith [ht n])
-    have h2 := hu n 1
-    rw [hexp, one_mul] at *
-    rw [h2] at h1
-    simp only [Function.comp_apply]
-    exact nonneg_of_mul_nonneg_right (by linarith) (ht n)
+    obtain ⟨a, b, ha', hb'⟩ := hn
+    exact (quantileFunctional_bracket hξ (ht n) (hdom n) ha' hb').2
   · simp [hQθ, Q, smul_eq_mul]
 
-/-- **The quantile functional is Hadamard differentiable at a distribution function**: if the
-distribution function `F` of a measure on `ℝ` has `F(ξ) = p` and a derivative `f > 0` at `ξ`,
-then the quantile functional is Hadamard differentiable at `F` (as an element `θ` of `ℓ^∞(ℝ)`),
-within the nondecreasing functions and tangentially to the functions continuous at `ξ`, with
-derivative `h ↦ -h(ξ)/f`. -/
+/-- **The quantile functional is Hadamard differentiable at `ProbabilityTheory.cdf P`**: if
+`ProbabilityTheory.cdf P` has value `p` and a derivative `f > 0` at `ξ`, then the quantile
+functional is Hadamard differentiable at its representative `θ` in `ℓ^∞(ℝ)`, within the
+nondecreasing functions and tangentially to the functions continuous at `ξ`, with derivative
+`h ↦ -h(ξ)/f`. When `P` is a probability measure, `ProbabilityTheory.cdf P` is its distribution
+function. -/
 theorem hasHadamardDerivWithinAt_quantileFunctional (P : MeasureTheory.Measure ℝ)
     {θ : BoundedFn ℝ} (hθ : ⇑θ = ProbabilityTheory.cdf P) {ξ f : ℝ}
     (hξ : ProbabilityTheory.cdf P ξ = p) (hderiv : HasDerivAt (ProbabilityTheory.cdf P) f ξ)
