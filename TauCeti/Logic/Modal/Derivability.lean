@@ -6,8 +6,7 @@ Authors: Wentao Li
 module
 
 public import TauCeti.Logic.Modal.Formula
-import Mathlib.Data.Fintype.EquivFin
-import Mathlib.Data.Set.Function
+import Mathlib.Data.Set.Card
 
 /-!
 # Derivability in normal modal logic
@@ -83,6 +82,33 @@ inductive Formula.PropositionalSubst (σ : α → Formula β) : Formula α → F
       PropositionalSubst σ φ φ' → PropositionalSubst σ ψ ψ' →
       PropositionalSubst σ (.imp φ ψ) (.imp φ' ψ')
 
+namespace Formula.PropositionalSubst
+
+variable {σ : α → Formula β} {ξ η : Formula α} {θ : Formula β}
+
+@[simp] theorem var_iff {p : α} : PropositionalSubst σ (Formula.var p) θ ↔ θ = σ p := by
+  refine ⟨fun h => ?_, fun h => h.symm ▸ .var p⟩
+  cases h
+  rfl
+
+@[simp] theorem bot_iff : PropositionalSubst σ Formula.bot θ ↔ θ = Formula.bot := by
+  refine ⟨fun h => ?_, fun h => h.symm ▸ .bot⟩
+  cases h
+  rfl
+
+@[simp] theorem imp_iff : PropositionalSubst σ (Formula.imp ξ η) θ ↔
+    ∃ ξ' η', θ = Formula.imp ξ' η' ∧ PropositionalSubst σ ξ ξ' ∧ PropositionalSubst σ η η' := by
+  constructor
+  · intro h
+    cases h with
+    | imp hξ hη => exact ⟨_, _, rfl, hξ, hη⟩
+  · rintro ⟨_, _, h, hξ, hη⟩
+    exact h.symm ▸ .imp hξ hη
+
+@[simp] theorem not_box : ¬ PropositionalSubst σ (box ξ) θ := fun h => by cases h
+
+end Formula.PropositionalSubst
+
 /-- Substitution into a modal-free tautology gives a tautological instance. -/
 theorem Formula.PropositionalSubst.isTautology {σ : α → Formula β} {φ : Formula α}
     {ψ : Formula β} (h : PropositionalSubst σ φ ψ) (hφ : IsTautology φ) : IsTautology ψ := by
@@ -112,23 +138,21 @@ private theorem exists_propositionalSubst [DecidableEq α] (φ : Formula α)
     obtain ⟨η, hη, eη⟩ := ihθ fun ξ h => hf ξ (by simp [h])
     exact ⟨imp χ η, .imp hχ hη, fun v => by simp only [boolEval_imp, eχ, eη]⟩
 
-/-- With infinitely many variables, name the distinct maximal atoms by fresh variables.
-Substituting the atoms back recovers the original formula. -/
+/-- Over an infinite variable type, a formula is tautological exactly when it is a
+substitution instance of a modal-free tautology. -/
 theorem isTautology_iff_exists_propositionalSubst [Infinite α] (φ : Formula α) :
     IsTautology φ ↔ ∃ (χ : Formula α) (σ : α → Formula α),
       IsTautology χ ∧ PropositionalSubst σ χ φ := by
   classical
   refine ⟨fun h => ?_, fun ⟨_, _, hχ, hs⟩ => hs.isTautology hχ⟩
   let s : Set (Formula α) := ↑φ.subformulas
-  let : Fintype s := inferInstanceAs (Fintype ↥φ.subformulas)
-  have hinj : ∃ f : Formula α → α, Set.InjOn f s :=
-    Set.exists_injOn_iff_injective.mpr
-      ⟨_, (Infinite.natEmbedding α).injective.comp
-        (Fin.val_injective.comp (Fintype.equivFin s).injective)⟩
-  obtain ⟨f, hf⟩ := hinj
+  have hle : s.encard ≤ (Set.univ : Set α).encard := by
+    rw [Set.encard_eq_top Set.infinite_univ]
+    exact le_top
+  obtain ⟨f, _, hf⟩ := φ.subformulas.finite_toSet.exists_injOn_of_encard_le hle
   let : Nonempty (Formula α) := ⟨bot⟩
-  obtain ⟨χ, hχ, eχ⟩ :=
-    exists_propositionalSubst φ f (Function.invFunOn f s) (fun _ h => hf.leftInvOn_invFunOn h)
+  obtain ⟨χ, hχ, eχ⟩ := exists_propositionalSubst φ f (Function.invFunOn f s)
+    (fun _ h => hf.leftInvOn_invFunOn (Finset.mem_coe.mpr h))
   exact ⟨χ, _, fun v => (eχ v).mpr (h _), hχ⟩
 
 /-- Theorems of the normal modal logic with extra axioms `Ax`. -/
@@ -166,11 +190,19 @@ theorem Proves.of_axioms (h : Proves Ax φ) (hAx : ∀ ξ ∈ Ax, Proves Ax' ξ)
 theorem Proves.mono (h : Proves Ax φ) (hAx : Ax ⊆ Ax') : Proves Ax' φ :=
   h.of_axioms fun _ hξ => .ax (hAx hξ)
 
-/-- Two theorems imply any propositional consequence of them. -/
-theorem Proves.of_boolEval (hφ : Proves Ax φ) (hψ : Proves Ax ψ)
-    (h : ∀ v, boolEval v φ → boolEval v ψ → boolEval v χ) : Proves Ax χ :=
-  .mp (.mp (.taut (fun v => (boolEval_imp ..).mpr fun hv =>
-    (boolEval_imp ..).mpr (h v hv))) hφ) hψ
+/-- A provable implication chain with provable antecedents yields its conclusion. -/
+theorem Proves.of_foldr_imp {l : List (Formula α)} (h : Proves Ax (l.foldr imp φ))
+    (hl : ∀ ξ ∈ l, Proves Ax ξ) : Proves Ax φ := by
+  induction l with
+  | nil => exact h
+  | cons ξ l ih =>
+    obtain ⟨hξ, hl'⟩ := List.forall_mem_cons.mp hl
+    exact ih (h.mp hξ) hl'
+
+/-- A finite list of theorems entails all its propositional consequences. -/
+theorem Proves.of_boolEval {l : List (Formula α)} (hl : ∀ ξ ∈ l, Proves Ax ξ)
+    (h : ∀ v, (∀ ξ ∈ l, boolEval v ξ) → boolEval v χ) : Proves Ax χ :=
+  (Proves.taut (fun v => (boolEval_foldr_imp v l χ).mpr (h v))).of_foldr_imp hl
 
 /-- A boxed implication chain distributes over all of its antecedents. -/
 theorem Proves.box_foldr_imp (l : List (Formula α)) (φ : Formula α) :
@@ -178,10 +210,14 @@ theorem Proves.box_foldr_imp (l : List (Formula α)) (φ : Formula α) :
   induction l with
   | nil => exact .taut fun v => by simp
   | cons ψ l ih =>
-    refine (Proves.distrib ψ (l.foldr imp φ)).of_boolEval ih ?_
-    intro v
-    simp only [List.foldr_cons, List.map_cons, boolEval_imp]
-    exact fun hd hi hb hψ => hi (hd hb hψ)
+    refine Proves.of_boolEval (l := [imp (box (imp ψ (l.foldr imp φ)))
+      (imp (box ψ) (box (l.foldr imp φ))),
+      imp (box (l.foldr imp φ)) ((l.map box).foldr imp (box φ))]) ?_ ?_
+    · exact List.forall_mem_cons.mpr ⟨Proves.distrib _ _, by simpa using ih⟩
+    · intro v hv
+      have ⟨hd, hi⟩ := (List.forall_mem_cons.mp hv).imp_right List.forall_mem_singleton.mp
+      simp only [List.foldr_cons, List.map_cons, boolEval_imp] at hd hi ⊢
+      exact fun hb hψ => hi (hd hb hψ)
 
 /-- The rule rk boxes each premise and the conclusion of a provable implication chain. -/
 theorem Proves.rk {l : List (Formula α)} (h : Proves Ax (l.foldr imp φ)) :
@@ -192,6 +228,7 @@ theorem Proves.rk {l : List (Formula α)} (h : Proves Ax (l.foldr imp φ)) :
 theorem Proves.derives (h : Proves Ax φ) : Derives Ax Γ φ :=
   ⟨[], by simp, h⟩
 
+/-- Derivability without local hypotheses is theoremhood in the same axiom system. -/
 @[simp] theorem derives_empty_iff : Derives Ax ∅ φ ↔ Proves Ax φ := by
   refine ⟨fun ⟨l, hl, h⟩ => ?_, Proves.derives⟩
   have he : l = [] := List.eq_nil_iff_forall_not_mem.mpr fun ξ hξ => hl ξ hξ
@@ -212,17 +249,21 @@ theorem Derives.mono_axioms (h : Derives Ax Γ φ) (hAx : Ax ⊆ Ax') : Derives 
   obtain ⟨l, hl, hp⟩ := h
   exact ⟨l, hl, hp.mono hAx⟩
 
-/-- Modus ponens concatenates the lists of local hypotheses. -/
+/-- An implication and its antecedent derivable in the same context yield its consequent
+in that context. -/
 theorem Derives.mp (h : Derives Ax Γ (imp φ ψ)) (hφ : Derives Ax Γ φ) :
     Derives Ax Γ ψ := by
   obtain ⟨l, hl, hp⟩ := h
   obtain ⟨m, hm, hq⟩ := hφ
-  refine ⟨l ++ m, ?_, hp.of_boolEval hq ?_⟩
-  · exact fun ξ hξ => (List.mem_append.mp hξ).elim (hl ξ) (hm ξ)
-  · intro v
-    simp only [boolEval_foldr_imp, boolEval_imp]
-    exact fun h₁ h₂ hv => h₁ (fun ξ hx => hv ξ (List.mem_append_left _ hx))
-      (h₂ fun ξ hx => hv ξ (List.mem_append_right _ hx))
+  refine ⟨l ++ m, List.forall_mem_append.mpr ⟨hl, hm⟩, ?_⟩
+  refine Proves.of_boolEval (l := [l.foldr imp (imp φ ψ), m.foldr imp φ]) ?_ ?_
+  · exact List.forall_mem_cons.mpr ⟨hp, by simpa using hq⟩
+  · intro v h
+    have ⟨h₁, h₂⟩ := (List.forall_mem_cons.mp h).imp_right List.forall_mem_singleton.mp
+    simp only [boolEval_foldr_imp, boolEval_imp] at h₁ h₂ ⊢
+    intro hv
+    obtain ⟨hₗ, hₘ⟩ := List.forall_mem_append.mp hv
+    exact h₁ hₗ (h₂ hₘ)
 
 /-- Cut replaces each local hypothesis by a derivation from a new context. -/
 theorem Derives.cut (h : Derives Ax Γ φ) (hΓ : ∀ ξ ∈ Γ, Derives Ax Δ ξ) :
