@@ -332,20 +332,14 @@ theorem sampleQuantile_le_iff [Nonempty κ] (x : κ → ℝ) {p : ℝ} (hp0 : 0 
     Measure.quantile_le_iff_of_nonempty _ hp0 (Measure.nonempty_setOf_le_cdf_of_ae_mem_finset _
       (Probability.ae_mem_image_empiricalFiniteMeasure x) hp1)]
 
-/-- The median of `2 m + 1` observations is at most `t` exactly when more than `m` of them are at
-most `t`. -/
-theorem sampleQuantile_half_le_iff {m : ℕ} (y : Fin (2 * m + 1) → ℝ) (t : ℝ) :
-    sampleQuantile y (1 / 2) ≤ t ↔ m < #{i | y i ≤ t} := by
+/-- The median of a nonempty finite sample is at most `t` exactly when at least half the
+observations are at most `t`. -/
+theorem sampleQuantile_half_le_iff [Nonempty κ] (y : κ → ℝ) (t : ℝ) :
+    sampleQuantile y (1 / 2) ≤ t ↔ Fintype.card κ ≤ 2 * #{i | y i ≤ t} := by
   rw [sampleQuantile_le_iff y (by norm_num) (by norm_num), empiricalCdf_eq_card_filter_div,
-    Fintype.card_fin, le_div_iff₀ (by positivity)]
-  -- In natural numbers the inequality reads `2 * m + 1 ≤ 2 * #{i | y i ≤ t}`.
-  have hcast : (1 / 2 : ℝ) * ((2 * m + 1 : ℕ) : ℝ) ≤ (#{i | y i ≤ t} : ℝ) ↔
-      2 * m + 1 ≤ 2 * #{i | y i ≤ t} := by
-    rw [← Nat.cast_le (α := ℝ)]
-    push_cast
-    constructor <;> intro h <;> linarith
-  rw [hcast]
-  omega
+    le_div_iff₀ (by positivity), ← Nat.cast_le (α := ℝ)]
+  push_cast
+  constructor <;> intro h <;> linarith
 
 /-- The set-level form of the Galois inequality `TauCeti.sampleQuantile_le_iff`: at a level
 `p ∈ (0, 1]`, the empirical distribution function of a nonempty sample reaches `p` exactly on the

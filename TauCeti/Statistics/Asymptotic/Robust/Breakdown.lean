@@ -206,14 +206,16 @@ theorem breakdownPoint_sampleMedian (m : ℕ) (x : Fin (2 * m + 1) → ℝ) :
       rw [hammingDist]
       exact (card_filter_add_card_filter_not _).trans (by rw [card_univ, Fintype.card_fin])
     refine ⟨le_of_forall_lt fun t ht ↦ ?_, (sampleQuantile_half_le_iff y M).2 ?_⟩
-    · rw [← not_le, sampleQuantile_half_le_iff, not_lt]
+    · rw [← not_le, sampleQuantile_half_le_iff, Fintype.card_fin, not_le]
       rw [hammingDist] at hy'
-      refine (card_le_card fun i hi ↦ ?_).trans hy'
-      rw [mem_filter] at hi ⊢
-      exact ⟨hi.1, fun h ↦ (ht.trans_le (hL ⟨i, rfl⟩)).not_ge (h ▸ hi.2)⟩
+      have hsub : #{i | y i ≤ t} ≤ #{i | y i ≠ x i} := card_le_card fun i hi ↦ by
+        rw [mem_filter] at hi ⊢
+        exact ⟨hi.1, fun h ↦ (ht.trans_le (hL ⟨i, rfl⟩)).not_ge (h ▸ hi.2)⟩
+      omega
     · have hsub : #{i | y i = x i} ≤ #{i | y i ≤ M} := card_le_card fun i hi ↦ by
         rw [mem_filter] at hi ⊢
         exact ⟨hi.1, hi.2 ▸ hM ⟨i, rfl⟩⟩
+      rw [Fintype.card_fin]
       omega
   · -- Replacing `m + 1` observations by a value above a bound of the medians moves the median.
     obtain ⟨R, hR⟩ := (isBounded_iff_bddBelow_bddAbove.1 hb).2
@@ -225,6 +227,7 @@ theorem breakdownPoint_sampleMedian (m : ℕ) (x : Fin (2 * m + 1) → ℝ) :
       by_contra his
       exact (mem_filter.1 hi).2 (piecewise_eq_of_notMem _ _ _ his)
     have hlt := (sampleQuantile_half_le_iff _ R).1 (hR (Set.mem_image_of_mem _ hmem))
+    rw [Fintype.card_fin] at hlt
     have hcompl : #{i | s.piecewise (fun _ ↦ R + 1) x i ≤ R} ≤ #sᶜ := card_le_card fun i hi ↦ by
       rw [mem_compl]
       intro his
