@@ -26,6 +26,9 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 -- Non-public: `PadicInt.toZModPow_eq_iff_dvd_sub`, used only in the proof of
 -- `PadicInt.exists_eq_one_add_pow_smul_of_mem_ker`.
 import TauCeti.NumberTheory.Padics.RingHoms
+-- Non-public: the surjectivity of `SLₙ(ℤ) → SLₙ(ℤ/p^N)`, used only in the proof of
+-- `PadicInt.exists_mapGL_inv_mul_mem_ker_toZModPow`.
+import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 
 /-!
 # The integral subgroup `GLₙ(ℤ_p)` of `GLₙ(ℚ_p)`
@@ -55,6 +58,8 @@ of the entries alone is not enough: `!![p, 0; 0, 1]` has integral entries, but i
 * `TauCeti.GLPadicInt.isOpen`, `TauCeti.GLPadicInt.isCompact`: `GLₙ(ℤ_p)` is open and compact.
 * `PadicInt.exists_eq_one_add_pow_smul_of_mem_ker`: an invertible matrix over `ℤ_p` that reduces
   to `1` modulo `p ^ m` is `1 + p ^ m C` for a matrix `C` over `ℤ_p`.
+* `PadicInt.exists_mapGL_inv_mul_mem_ker_toZModPow`: strong approximation for `SLₙ`, every
+  element of `GLₙ(ℤ_p)` of determinant one is congruent modulo `p ^ N` to an element of `SLₙ(ℤ)`.
 
 ## References
 
@@ -203,5 +208,25 @@ theorem exists_eq_one_add_pow_smul_of_mem_ker {n : Type*} [Fintype n] [Decidable
   refine ⟨Matrix.of C, ?_⟩
   ext i j
   rw [Matrix.add_apply, Matrix.smul_apply, Matrix.of_apply, smul_eq_mul, ← hC, add_sub_cancel]
+
+/-- **Strong approximation for `SLₙ`**: every element of `GLₙ(ℤ_p)` of determinant one is
+congruent modulo `p ^ N` to an element of `SLₙ(ℤ)`. -/
+theorem exists_mapGL_inv_mul_mem_ker_toZModPow {n : Type*} [Fintype n] [DecidableEq n]
+    {V : GL n ℤ_[p]} (hV : Matrix.GeneralLinearGroup.det V = 1) (N : ℕ) :
+    ∃ σ : Matrix.SpecialLinearGroup n ℤ, (Matrix.SpecialLinearGroup.mapGL ℤ_[p] σ)⁻¹ * V ∈
+      (Matrix.GeneralLinearGroup.map (toZModPow (p := p) N)).ker := by
+  let V' : Matrix.SpecialLinearGroup n (ZMod (p ^ N)) :=
+    ⟨(toZModPow N).mapMatrix (V : Matrix n n ℤ_[p]), by
+      rw [← RingHom.map_det, ← Matrix.GeneralLinearGroup.val_det_apply, hV, Units.val_one,
+        map_one]⟩
+  obtain ⟨σ, hσ⟩ := Matrix.SpecialLinearGroup.map_intCast_zmod_surjective V'
+  have h (i j : n) : (((σ : Matrix n n ℤ) i j : ℤ) : ZMod (p ^ N)) =
+      toZModPow N ((V : Matrix n n ℤ_[p]) i j) := by
+    simpa [V'] using congrArg (fun M : Matrix.SpecialLinearGroup n (ZMod (p ^ N)) ↦
+      (M : Matrix n n (ZMod (p ^ N))) i j) hσ
+  refine ⟨σ, ?_⟩
+  rw [MonoidHom.mem_ker, map_mul, map_inv, inv_mul_eq_one]
+  ext i j
+  simp [Matrix.GeneralLinearGroup.map_apply, Matrix.SpecialLinearGroup.mapGL_coe_matrix, h]
 
 end PadicInt

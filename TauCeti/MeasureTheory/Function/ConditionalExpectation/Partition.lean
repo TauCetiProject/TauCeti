@@ -27,6 +27,12 @@ with respect to `a` is almost everywhere the function equal on each cell to the 
 The σ-algebra `a` may contain further null sets, so it need not be the σ-algebra pulled back
 along the index of the cells.
 
+For an arbitrary finite measure and sub-σ-algebra of a finite discrete space, the conditional
+expectation is still given by a single real matrix, the conditional expectations of the point
+masses, for functions with values in every real Banach space. Operators assembled from conditional
+expectations, such as martingale differences, therefore act on every Banach space by the same
+scalar matrix.
+
 ## Main declarations
 
 * `TauCeti.measurable_fiberAverage`: the fibre average `Function.fiberAverage q g` is
@@ -36,6 +42,8 @@ along the index of the cells.
 * `TauCeti.condExp_ae_eq_sum_indicator_setAverage`: for a finite measure and cells generating
   `a` up to null sets, `μ[f | a]` is almost everywhere the sum over the cells of the indicator of
   the average of `f` over each cell.
+* `TauCeti.condExp_ae_eq_sum_smul`: on a finite discrete space, `μ[g | m]` is almost everywhere
+  `x ↦ ∑ y, μ[fun z ↦ Pi.single z 1 | m] x y • g y`.
 -/
 
 public section
@@ -119,5 +127,32 @@ theorem condExp_ae_eq_sum_indicator_setAverage [Fintype ι] [IsFiniteMeasure μ]
   exact Finset.sum_congr rfl fun i _ ↦ hcell i
 
 end AePartition
+
+section Matrix
+
+variable {α F : Type*} [Fintype α] [DecidableEq α] [MeasurableSpace α] [DiscreteMeasurableSpace α]
+  [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
+
+/-- **The conditional expectation on a finite discrete space is a scalar matrix.** For a finite
+measure `μ` and a sub-σ-algebra `m`, the conditional expectation of every function `g` with values
+in a real Banach space is almost everywhere `x ↦ ∑ y, a x y • g y`, where
+`a = μ[fun z ↦ Pi.single z 1 | m]` is the conditional expectation of the point masses. The matrix
+`a` depends neither on `g` nor on its target space. -/
+theorem condExp_ae_eq_sum_smul (μ : Measure α) [IsFiniteMeasure μ] (m : MeasurableSpace α)
+    (g : α → F) :
+    μ[g | m] =ᵐ[μ] fun x ↦ ∑ y, μ[fun z ↦ (Pi.single z (1 : ℝ) : α → ℝ) | m] x y • g y := by
+  -- `g` is the image of the point masses under the linear map `c ↦ ∑ y, c y • g y`.
+  set L : (α → ℝ) →L[ℝ] F := ∑ y, (ContinuousLinearMap.proj y).smulRight (g y)
+  have hL (c : α → ℝ) : L c = ∑ y, c y • g y := by simp [L]
+  have hg : L ∘ (fun z ↦ (Pi.single z (1 : ℝ) : α → ℝ)) = g := by
+    funext z
+    simp [hL, Pi.single_apply, ite_smul]
+  have h := L.comp_condExp_comm (m := m) (μ := μ) (f := fun z ↦ (Pi.single z (1 : ℝ) : α → ℝ))
+    Integrable.of_finite
+  rw [hg] at h
+  filter_upwards [h] with x hx
+  rw [← hx, Function.comp_apply, hL]
+
+end Matrix
 
 end TauCeti
