@@ -13,7 +13,9 @@ public import TauCeti.NumberTheory.ModularForms.Newforms.Dimension
 In weight two and trivial nebentypus, the newspace dimension formula
 `dim S₂(N, 1)ⁿᵉʷ = ∑_{M ∣ N} β(N / M) dim S₂(Γ₀(M))` with `β = μ * μ`
 (`TauCeti.natCast_finrank_cuspFormsNew_inf_cuspFormCharSpace_one_eq_sum_divisors`) has the
-coefficients `β(1) = 1`, `β(p) = -2` for a prime `p` and `β(pq) = 4` for distinct primes `p`, `q`.
+coefficients `β(1) = 1`, `β(p) = -2` for a prime `p` and `β(pq) = 4` for distinct primes `p`, `q`
+(`ArithmeticFunction.moebius_mul_moebius_apply_prime`,
+`ArithmeticFunction.moebius_mul_moebius_apply_mul_of_prime`).
 This file evaluates the coefficients at levels `11` and `22`:
 
 * `natCast_newDimension_eleven_eq_finrank_sub`:
@@ -48,9 +50,10 @@ theorem natCast_newDimension_eleven_eq_finrank_sub :
       finrank ℂ (CuspForm (Gamma0 11) 2) - 2 * finrank ℂ (CuspForm (Gamma0 1) 2) := by
   have h11 : Nat.Prime 11 := by decide
   have hβ := isMultiplicative_moebius.mul isMultiplicative_moebius
+  have hβ₁₁ : (μ * μ) 11 = -2 := moebius_mul_moebius_apply_prime h11
   rw [newDimension_def, natCast_finrank_cuspFormsNew_inf_cuspFormCharSpace_one_eq_sum_divisors,
-    h11.divisors, Finset.sum_pair (by norm_num), Nat.div_one, Nat.div_self h11.pos,
-    moebius_mul_moebius_apply_prime h11, hβ.map_one]
+    h11.divisors, Finset.sum_pair (by norm_num)]
+  norm_num [hβ₁₁, hβ.map_one]
   ring
 
 /-- **The newspace formula at level `22`**: `β(1) = 1`, `β(2) = β(11) = -2` and `β(22) = 4` give
@@ -60,13 +63,12 @@ theorem natCast_newDimension_twentyTwo_eq_finrank_sub_sub_add :
       2 * finrank ℂ (CuspForm (Gamma0 11) 2) - 2 * finrank ℂ (CuspForm (Gamma0 2) 2) +
         4 * finrank ℂ (CuspForm (Gamma0 1) 2) := by
   have h11 : Nat.Prime 11 := by decide
-  have hcop : Nat.Coprime 2 11 := by decide
   have hdiv : Nat.divisors 22 = {1, 2, 11, 22} := by decide
   have hβ := isMultiplicative_moebius.mul isMultiplicative_moebius
   have hβ₂ : (μ * μ) 2 = -2 := moebius_mul_moebius_apply_prime Nat.prime_two
   have hβ₁₁ : (μ * μ) 11 = -2 := moebius_mul_moebius_apply_prime h11
   have hβ₂₂ : (μ * μ) 22 = 4 :=
-    (hβ.map_mul_of_coprime hcop).trans (by rw [hβ₂, hβ₁₁]; norm_num)
+    moebius_mul_moebius_apply_mul_of_prime Nat.prime_two h11 (by decide)
   rw [newDimension_def, natCast_finrank_cuspFormsNew_inf_cuspFormCharSpace_one_eq_sum_divisors,
     hdiv, Finset.sum_insert (by simp), Finset.sum_insert (by simp), Finset.sum_pair (by simp)]
   norm_num [hβ₂₂, hβ₁₁, hβ₂, hβ.map_one]

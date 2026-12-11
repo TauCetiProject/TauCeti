@@ -15,15 +15,17 @@ import TauCeti.NumberTheory.ModularForms.SturmBound
 The old part of `S_k(N, χ)` is spanned by the level raises `V_d S_k(M, χ_M)` from the proper
 divisor levels `M` of `N` (`TauCeti.cuspFormsOld_inf_cuspFormCharSpace_eq_iSup`), and `S_k(N, χ)`
 is the direct sum of its old and new parts, so that their dimensions add up
-(`TauCeti.finrank_cuspFormCharSpace_eq_add`). With the dimensions `dim S₂(Γ₀(11)) = 1` and
-`dim S₂(Γ₀(22)) = 2` of the genus formula, in weight two and trivial nebentypus:
+(`TauCeti.finrank_cuspFormCharSpace_eq_add`). In weight two and trivial nebentypus, the genus
+formula gives `dim S₂(11, 1) = dim S₂(Γ₀(11)) = 1` and `dim S₂(22, 1) = dim S₂(Γ₀(22)) = 2`
+(`finrank_cuspFormCharSpace_one_eleven`, `finrank_cuspFormCharSpace_one_twentyTwo`):
 
-* At level `11` the only proper divisor level is `1`, where `S₂(1) = 0`
-  (`CuspForm.eq_zero_of_Gamma1_one_weight_two`), so the old part of `S₂(11, 1)` is zero
-  (`cuspFormsOld_inf_cuspFormCharSpace_eleven`) and its new part has dimension `1`
-  (`newDimension_eleven`). Allowing `M = N`, the sum of the raises `V_d S₂(M, ψ)` over all
-  `d * M ∣ 11` and the characters `ψ` that pull back to the trivial character has dimension `1`
-  (`finrank_iSup_levelRaise_eleven`), since its term `V₁ S₂(11, 1)` is all of `S₂(11, 1)`.
+* At level `11` the only proper divisor level is `1`, where `S₂(1) = 0` since
+  `2 · [SL(2, ℤ) : Γ₁(1)] < 12` (`CuspForm.eq_zero_of_mul_index_lt_twelve`), so the old part of
+  `S₂(11, 1)` is zero (`cuspFormsOld_inf_cuspFormCharSpace_eleven`) and its new part has
+  dimension `1` (`newDimension_eleven`). Allowing `M = N`, the sum of the raises `V_d S₂(M, ψ)`
+  over all `d * M ∣ 11` and the characters `ψ` that pull back to the trivial character has
+  dimension `1` (`finrank_iSup_levelRaise_eleven`), since its term `V₁ S₂(11, 1)` is all of
+  `S₂(11, 1)`.
 * At level `22`, the newform `f` of level `11` gives the old forms `f(z)` and `f(2z)`, with leading
   terms `q` and `q²` (`trunc_qExpansion_levelRaise_one_eleven` and
   `trunc_qExpansion_levelRaise_two_eleven`, by `HeckeRing.GL2.Newform.trunc_qExpansion_levelRaise`).
@@ -45,12 +47,14 @@ open scoped MatrixGroups
 
 namespace TauCeti.Examples.Nebentypus
 
-/-- **`S₂(1) = 0`**: a cusp form of weight two and level one vanishes. -/
-theorem _root_.CuspForm.eq_zero_of_Gamma1_one_weight_two
-    (g : CuspForm ((Gamma1 1).map (mapGL ℝ)) 2) : g = 0 :=
-  CuspForm.eq_zero_of_mul_index_lt_twelve (by simp [Gamma1_index]) g
-
 /-! ### Level `11` -/
+
+/-- **`S₂(11, 1)` has dimension `1`**: it is `S₂(Γ₀(11))`, of dimension the genus of `X₀(11)`. -/
+@[simp]
+theorem finrank_cuspFormCharSpace_one_eleven :
+    finrank ℂ (cuspFormCharSpace 2 (1 : (ZMod 11)ˣ →* ℂˣ)) = 1 := by
+  rw [(cuspFormCharSpaceOneEquiv 11 2).finrank_eq,
+    Examples.Dimension.finrank_cuspForm_Gamma0_eleven_two]
 
 /-- **There are no old forms of weight two and trivial nebentypus at level `11`**: the only
 proper divisor level is `1`, and `S₂(1) = 0`. -/
@@ -60,16 +64,15 @@ theorem cuspFormsOld_inf_cuspFormCharSpace_eleven :
   refine le_bot_iff.mp (cuspFormsOld_inf_cuspFormCharSpace_le fun M d _ h hM _ _ g _ ↦ ?_)
   obtain rfl : M = 1 :=
     ((Nat.dvd_prime (by decide)).1 ((Dvd.intro_left d rfl).trans h)).resolve_right hM
-  rw [g.eq_zero_of_Gamma1_one_weight_two, CuspForm.levelRaise_zero]
+  rw [CuspForm.eq_zero_of_mul_index_lt_twelve (by simp [Gamma1_index]) g, CuspForm.levelRaise_zero]
   exact zero_mem _
 
 /-- **The new part of `S₂(11, 1)` has dimension `1`**: it is all of `S₂(11, 1) ≅ S₂(Γ₀(11))`. -/
 @[simp]
 theorem newDimension_eleven : newDimension 11 = 1 := by
   have h := finrank_cuspFormCharSpace_eq_add 2 (1 : (ZMod 11)ˣ →* ℂˣ)
-  rw [(cuspFormCharSpaceOneEquiv 11 2).finrank_eq,
-    Examples.Dimension.finrank_cuspForm_Gamma0_eleven_two,
-    cuspFormsOld_inf_cuspFormCharSpace_eleven, finrank_bot, zero_add] at h
+  rw [finrank_cuspFormCharSpace_one_eleven, cuspFormsOld_inf_cuspFormCharSpace_eleven,
+    finrank_bot, zero_add] at h
   rw [newDimension_def, ← h]
 
 /-- **Allowing `M = N` would give old dimension `1`**: the sum of the level raises
@@ -82,11 +85,8 @@ theorem finrank_iSup_levelRaise_eleven :
         haveI : NeZero d := NeZero.of_dvd (dvd_of_mul_right_dvd h)
         (cuspFormCharSpace 2 ψ).map
           (CuspForm.levelRaiseₗ (k := 2) d (Gamma1_map_le_conjAct_scaleGL_of_dvd h))) = 1 := by
-  have hchar : finrank ℂ (cuspFormCharSpace 2 (1 : (ZMod 11)ˣ →* ℂˣ)) = 1 := by
-    rw [(cuspFormCharSpaceOneEquiv 11 2).finrank_eq,
-      Examples.Dimension.finrank_cuspForm_Gamma0_eleven_two]
   refine le_antisymm ?_ ?_
-  · refine le_of_le_of_eq ?_ hchar
+  · refine le_of_le_of_eq ?_ finrank_cuspFormCharSpace_one_eleven
     apply Submodule.finrank_mono
     refine iSup_le fun M ↦ iSup_le fun d ↦ iSup_le fun h ↦ iSup_le fun ψ ↦ iSup_le fun hψ ↦ ?_
     have : NeZero d := NeZero.of_dvd (dvd_of_mul_right_dvd h)
@@ -96,7 +96,7 @@ theorem finrank_iSup_levelRaise_eleven :
   · have h₁ : 1 * 11 ∣ 11 := (one_mul 11).dvd
     calc 1 = finrank ℂ ((cuspFormCharSpace 2 (1 : (ZMod 11)ˣ →* ℂˣ)).map
           (CuspForm.levelRaiseₗ (k := 2) 1 (Gamma1_map_le_conjAct_scaleGL_of_dvd h₁))) := by
-          rw [CuspForm.finrank_map_levelRaiseₗ, hchar]
+          rw [CuspForm.finrank_map_levelRaiseₗ, finrank_cuspFormCharSpace_one_eleven]
       _ ≤ _ := by
           apply Submodule.finrank_mono
           exact le_iSup_of_le 11 <| le_iSup_of_le 1 <| le_iSup_of_le h₁ <| le_iSup_of_le 1 <|
@@ -116,6 +116,13 @@ theorem one_mul_eleven_dvd_twentyTwo : 1 * 11 ∣ 22 := by norm_num
 
 /-- `2 * 11 ∣ 22`: the raise `V₂` takes level `11` to level `22`. -/
 theorem two_mul_eleven_dvd_twentyTwo : 2 * 11 ∣ 22 := by norm_num
+
+/-- **`S₂(22, 1)` has dimension `2`**: it is `S₂(Γ₀(22))`, of dimension the genus of `X₀(22)`. -/
+@[simp]
+theorem finrank_cuspFormCharSpace_one_twentyTwo :
+    finrank ℂ (cuspFormCharSpace 2 (1 : (ZMod 22)ˣ →* ℂˣ)) = 2 := by
+  rw [(cuspFormCharSpaceOneEquiv 22 2).finrank_eq,
+    Examples.Dimension.finrank_cuspForm_Gamma0_twentyTwo_two]
 
 section TwentyTwo
 
@@ -178,9 +185,7 @@ theorem exists_span_levelRaise_eq_cuspFormsOld_inf_cuspFormCharSpace_twentyTwo :
   · rw [finrank_span_eq_card (linearIndependent_levelRaise_eleven f), Fintype.card_fin]
     calc _ ≤ finrank ℂ (cuspFormCharSpace 2 (1 : (ZMod 22)ˣ →* ℂˣ)) :=
           Submodule.finrank_mono inf_le_right
-      _ = 2 := by
-        rw [(cuspFormCharSpaceOneEquiv 22 2).finrank_eq,
-          Examples.Dimension.finrank_cuspForm_Gamma0_twentyTwo_two]
+      _ = 2 := finrank_cuspFormCharSpace_one_twentyTwo
 
 /-- **The old part of `S₂(22, 1)` has dimension `2`**: it is spanned by the independent forms
 `f(z)` and `f(2z)`. -/
@@ -195,8 +200,7 @@ theorem finrank_cuspFormsOld_inf_cuspFormCharSpace_twentyTwo :
 @[simp]
 theorem newDimension_twentyTwo : newDimension 22 = 0 := by
   have h := finrank_cuspFormCharSpace_eq_add 2 (1 : (ZMod 22)ˣ →* ℂˣ)
-  rw [(cuspFormCharSpaceOneEquiv 22 2).finrank_eq,
-    Examples.Dimension.finrank_cuspForm_Gamma0_twentyTwo_two,
+  rw [finrank_cuspFormCharSpace_one_twentyTwo,
     finrank_cuspFormsOld_inf_cuspFormCharSpace_twentyTwo] at h
   rw [newDimension_def]
   omega
