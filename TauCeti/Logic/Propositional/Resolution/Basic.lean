@@ -34,6 +34,9 @@ lemma says that replacing every clause of `S` by a subset of it replaces every d
 by a derivable subset of it; it is the form in which derivations survive the deletion of
 subsumed clauses.
 
+The restricted relation `InputDerivable S D C` starts with `D` and requires each step to use
+an input clause of `S` as the other premise. It implies ordinary derivability from `insert D S`.
+
 ## Main definitions
 
 * `TauCeti.Propositional.resolve C D l`: the resolvent of `C` and `D` on `l`.
@@ -398,5 +401,21 @@ theorem derivable_iff_exists_isDerivation : Derivable S C ↔ ∃ L, IsDerivatio
   obtain ⟨t⟩ := h.nonempty_derivation
   obtain ⟨L, hL, -⟩ := t.exists_isDerivation_length_le_size
   exact ⟨C :: L, hL, List.mem_cons_self⟩
+
+/-- Input resolution starts at a clause `D` and repeatedly resolves the current result
+with an input clause from `S`. -/
+inductive InputDerivable (S : Set (Clause V)) (D : Clause V) : Clause V → Prop
+  /-- The initial clause requires no resolution steps. -/
+  | refl : InputDerivable S D D
+  /-- Resolve an input clause against the current clause. -/
+  | resolve {R E : Clause V} {l : Literal V} :
+      InputDerivable S D E → R ∈ S → l ∈ R → l.negate ∈ E →
+        InputDerivable S D (Propositional.resolve R E l)
+
+/-- Input resolution uses only the input clauses and the initial clause as premises. -/
+theorem InputDerivable.derivable (h : InputDerivable S D C) : Derivable (insert D S) C := by
+  induction h with
+  | refl => exact .of_mem (Set.mem_insert ..)
+  | resolve _ hR hl hn ih => exact (Derivable.of_mem (Set.mem_insert_of_mem _ hR)).resolve ih hl hn
 
 end TauCeti.Propositional
