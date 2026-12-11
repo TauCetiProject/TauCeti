@@ -33,6 +33,8 @@ measurable constant scalar multiplications. An action on configurations `I → S
   addition on `MulMemClass` / `AddMemClass` subobjects.
 * `InvMemClass.measurableInv`, `NegMemClass.measurableNeg`: measurable inversion and negation on
   `InvMemClass` / `NegMemClass` subobjects.
+* `Subgroup.instMeasurableSMul₂`, `AddSubgroup.instMeasurableVAdd₂`: joint measurability after
+  restricting the acting group.
 * `SubMulAction.instMeasurableSMul₂`, `SubAddAction.instMeasurableVAdd₂`: the jointly measurable
   action on a `SubMulAction` / `SubAddAction`.
 * `Prod.instMeasurableConstSMul`, `Prod.instMeasurableConstVAdd`: the diagonal action on a
@@ -70,6 +72,16 @@ instance MulMemClass.measurableMul₂ {M S : Type*} [Mul M] [MeasurableSpace M] 
 instance InvMemClass.measurableInv {G S : Type*} [Inv G] [MeasurableSpace G] [MeasurableInv G]
     [SetLike S G] [InvMemClass S G] (s : S) : MeasurableInv s where
   measurable_inv := measurable_subtypeVal.inv.subtype_mk
+
+/-- Restricting a jointly measurable group action to an acting subgroup preserves joint
+measurability. -/
+@[to_additive AddSubgroup.instMeasurableVAdd₂
+  /-- Restricting a jointly measurable additive action to an acting subgroup
+preserves joint measurability. -/]
+instance Subgroup.instMeasurableSMul₂ {G X : Type*} [Group G] [MulAction G X]
+    [MeasurableSpace G] [MeasurableSpace X] [MeasurableSMul₂ G X] (H : Subgroup G) :
+    MeasurableSMul₂ H X :=
+  ⟨measurable_fst.subtypeVal.smul measurable_snd⟩
 
 /-- The restriction of a jointly measurable action to an invariant subset is jointly
 measurable. -/
