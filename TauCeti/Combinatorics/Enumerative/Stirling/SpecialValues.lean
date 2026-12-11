@@ -9,7 +9,6 @@ public import Mathlib.Combinatorics.Enumerative.Stirling
 public import Mathlib.NumberTheory.Harmonic.Defs
 import Mathlib.Data.Nat.Choose.Sum
 import Mathlib.Tactic.FieldSimp
-import Mathlib.Tactic.Positivity
 import TauCeti.Combinatorics.Enumerative.Stirling.Binomial
 
 /-!
