@@ -102,3 +102,18 @@ theorem connected_le_exp (hT : T.IsHermitian) (i0 : Fin n) {l1 : ℝ} (hl1 : 0 <
         rw [div_pow]; field_simp
 
 end SpectralGap
+
+namespace TauCeti.goldenRatio
+
+/-- Spectral gap `Δ = log (μ / λ₁)` of a real symmetric transfer matrix.
+The scope word is the golden ratio already on main: `SimpleGraph.largestEigenvalue_pathGraph_four`,
+`(pathGraph 4).largestEigenvalue = Real.goldenRatio` (Bors #54850). The discrete-lattice case of
+this gap is `TauCeti.goldenRatio.spectralDiscreteLatticeGap`, which equals `1` at `N = 4`.
+Overlap on Mathlib: `Real.log` and `Matrix.IsHermitian`. The dimensionless square in the
+connected weight is `‖hT.eigenvectorBasis.repr x j‖²`.
+Hypotheses, as in `SpectralGap.connected_le_exp`, rest on the open chain in PhyslibAlpha
+(`CondensedMatter.TightBindingChain`): `0 < λ₁ < μ` and `0 ≤ μⱼ ≤ λ₁` for every other mode. -/
+noncomputable def spectralGap (l1 mu : ℝ) : ℝ :=
+  Real.log (mu / l1)
+
+end TauCeti.goldenRatio
