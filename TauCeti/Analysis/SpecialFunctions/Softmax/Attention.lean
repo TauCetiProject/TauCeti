@@ -44,8 +44,12 @@ weights are uniform.
 
 ## Main results
 
+* `TauCeti.attentionScores_vecMul`, `TauCeti.attentionScores_vecMul_sqrt_smul`: the scores of
+  queries and keys obtained by right multiplication by matrices are the values of a bilinear form.
 * `TauCeti.hasFDerivAt_attention`: attention has derivative `TauCeti.attentionDerivCLM` at every
   `(Q, K, V)`; `TauCeti.differentiable_attention` and `TauCeti.fderiv_attention_apply` follow.
+* `TauCeti.attentionDeriv_eq_sum_smul_sub_attention`: the derivative of attention with the values
+  centred at the output row.
 * `TauCeti.sum_attentionDeriv_dotProduct`: the backward maps are the transpose of the derivative.
 
 ## References
@@ -138,6 +142,30 @@ theorem attentionScores_apply (j : m) :
     attentionScores Q K i j = Q i ⬝ᵥ K j / √(Fintype.card d : ℝ) := by
   rw [attentionScores.eq_def]
 
+omit [Fintype m] in
+/-- Scaled dot-product attention scores with queries `y_iᵀ (√(card d) A)` and keys `z_j` are the
+scores `y_iᵀ A z_j` of the bilinear form `A`. When `d` is empty both sides are `0`. -/
+theorem attentionScores_vecMul_sqrt_smul (A : Matrix d d ℝ) (Y : n → d → ℝ) (Z : m → d → ℝ)
+    (i : n) (j : m) :
+    attentionScores (fun i ↦ Y i ᵥ* (√(Fintype.card d : ℝ) • A)) Z i j = Y i ⬝ᵥ A *ᵥ Z j := by
+  rcases isEmpty_or_nonempty d with hd | hd
+  · simp [attentionScores_apply, dotProduct]
+  have : √(Fintype.card d : ℝ) ≠ 0 := by positivity
+  simp only [attentionScores_apply, vecMul_smul, smul_dotProduct, smul_eq_mul,
+    ← dotProduct_mulVec]
+  field_simp
+
+omit [Fintype m] in
+/-- Scaled dot-product attention scores with queries `y_iᵀ W_Q` and keys `z_jᵀ W_K` are the scores
+`y_iᵀ A z_j` of the bilinear form `A = (√(card k))⁻¹ W_Q W_Kᵀ`. -/
+theorem attentionScores_vecMul {k : Type*} [Fintype k] (WQ WK : Matrix d k ℝ) (Y : n → d → ℝ)
+    (Z : m → d → ℝ) (i : n) (j : m) :
+    attentionScores (fun i ↦ Y i ᵥ* WQ) (fun j ↦ Z j ᵥ* WK) i j =
+      Y i ⬝ᵥ ((√(Fintype.card k : ℝ))⁻¹ • (WQ * WKᵀ)) *ᵥ Z j := by
+  simp only [attentionScores_apply, smul_mulVec, dotProduct_smul, ← mulVec_mulVec,
+    mulVec_transpose, dotProduct_mulVec, smul_eq_mul]
+  ring
+
 /-- The weights of row `i` are the softmax of the scores of query `i`. -/
 theorem attentionProbs_def : attentionProbs Q K i = softmax (attentionScores Q K i) := by
   rw [attentionProbs.eq_def]
@@ -170,6 +198,18 @@ theorem attentionDeriv_def (dQ : n → d → ℝ) (dK : m → d → ℝ) (dV : m
           ∑ l, attentionProbs Q K i l * (attentionScores dQ K i l + attentionScores Q dK i l))) •
         V j := by
   rw [attentionDeriv.eq_def]
+
+/-- Row `i` of the derivative of attention in centred form:
+`Σ_j P_ij dV_j + Σ_j P_ij dS_ij (V_j - attention Q K V i)`, the values being centred at row `i`
+of attention. -/
+theorem attentionDeriv_eq_sum_smul_sub_attention (dQ : n → d → ℝ) (dK : m → d → ℝ)
+    (dV : m → e → ℝ) :
+    attentionDeriv Q K V dQ dK dV i = ∑ j, attentionProbs Q K i j • dV j +
+      ∑ j, (attentionProbs Q K i j * (attentionScores dQ K i j + attentionScores Q dK i j)) •
+        (V j - attention Q K V i) := by
+  classical
+  rw [attentionDeriv_def, attention_def, ← sum_softmaxJacobian_mulVec_smul]
+  simp only [softmaxJacobian_mulVec, dotProduct]
 
 variable [Fintype e]
 

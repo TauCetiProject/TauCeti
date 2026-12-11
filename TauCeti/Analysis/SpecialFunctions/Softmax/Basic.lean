@@ -32,10 +32,13 @@ structure of that derivative.
 
 ## Main results
 
+* `TauCeti.softmax_const`: the softmax of a constant score vector is uniform.
 * `TauCeti.log_softmax`: `log (softmax z i) = z i - log (∑ j, exp (z j))`.
 * `TauCeti.hasFDerivAt_softmax`: the derivative of `softmax` at `z` is the matrix
   `softmaxJacobian (softmax z)`, that is `∂ softmax(z)_i / ∂ z_j = p_i (δ_ij - p_j)` with
   `p = softmax z`.
+* `TauCeti.sum_softmaxJacobian_mulVec_smul`: weighting vectors by the coordinates of
+  `softmaxJacobian p *ᵥ w` centres them at their `p`-weighted sum.
 * `TauCeti.sum_abs_softmaxJacobian_apply`: for a probability vector `p`, row `i` of
   `softmaxJacobian p` has absolute sum `2 p_i (1 - p_i)`.
 * `TauCeti.softmaxJacobian_mulVec_dotProduct`: the quadratic form of `softmaxJacobian p` is
@@ -111,6 +114,14 @@ theorem softmax_add_const (z : ι → ℝ) (c : ℝ) : softmax (fun i ↦ z i + 
   funext i
   simp_rw [softmax_apply, Real.exp_add, ← Finset.sum_mul]
   exact mul_div_mul_right _ _ (Real.exp_pos c).ne'
+
+/-- The softmax of a constant score vector is the uniform probability vector. -/
+@[simp]
+theorem softmax_const (c : ℝ) : softmax (fun _ : ι ↦ c) = fun _ ↦ (Fintype.card ι : ℝ)⁻¹ := by
+  funext i
+  have := (Real.exp_pos c).ne'
+  simp only [softmax_apply, Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+  field_simp
 
 /-- The logarithm of a softmax coordinate: `log (softmax z i) = z i - log (∑ j, exp (z j))`. -/
 theorem log_softmax (z : ι → ℝ) (i : ι) :
