@@ -33,7 +33,7 @@ variable {X H J : Type*} [MeasurableSpace X]
   [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
 
 /-- A countable total family yields a finite measure with exactly the PVM's
-null sets and almost-everywhere filter. The null-set statement covers all sets. -/
+null sets and almost-everywhere filter. -/
 theorem exists_isFiniteMeasure_ae_eq_of_dense_span [Countable J] (P : ProjValMeasure X H)
     (u : J → H) (htotal : (Submodule.span ℂ (Set.range u)).topologicalClosure = ⊤) :
     ∃ ν : Measure X, IsFiniteMeasure ν ∧
