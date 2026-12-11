@@ -320,7 +320,8 @@ variable {R R' M M' : Type*} [CommSemiring R] [CommSemiring R'] [Algebra R R'] [
 /-- For a base change `f : M → M'` along `R → R'`, a semiring `B` over `R` and `R'`, and a
 `B`-module `P`, the `B`-linear isomorphism `P ⊗[R'] M' ≃ₗ[B] P ⊗[R] M` sending `p ⊗ f m` to
 `p ⊗ m` (`IsBaseChange.cancelBaseChange_tmul`). For `M' = R' ⊗[R] M` with `f m = 1 ⊗ₜ m` it is
-Mathlib's `TensorProduct.AlgebraTensorModule.cancelBaseChange`. For an additive group `P`, its
+Mathlib's `TensorProduct.AlgebraTensorModule.cancelBaseChange`
+(`IsBaseChange.cancelBaseChange_isBaseChange`). For an additive group `P`, its
 restriction to `R'`-linearity is Mathlib's `IsBaseChange.tensorEquiv`
 (`IsBaseChange.restrictScalars_cancelBaseChange`). -/
 noncomputable def cancelBaseChange : P ⊗[R'] M' ≃ₗ[B] P ⊗[R] M :=
@@ -338,7 +339,35 @@ theorem cancelBaseChange_symm_tmul (p : P) (m : M) :
     (hf.cancelBaseChange B P).symm (p ⊗ₜ m) = p ⊗ₜ f m :=
   (LinearEquiv.symm_apply_eq _).2 (hf.cancelBaseChange_tmul B p m).symm
 
+-- The inverse has domain `P ⊗[R] M`, where we can test equality on arbitrary pure tensors.
+private theorem cancelBaseChange_eq_of_symm_tmul (e : P ⊗[R'] M' ≃ₗ[B] P ⊗[R] M)
+    (h : ∀ (p : P) (m : M), e.symm (p ⊗ₜ m) = p ⊗ₜ f m) :
+    hf.cancelBaseChange B P = e := by
+  apply LinearEquiv.symm_bijective.injective
+  apply LinearEquiv.toLinearMap_inj.mp
+  ext p m
+  simp [h]
+
+variable (P) in
+/-- Cancelling the canonical map `m ↦ 1 ⊗ₜ m` recovers Mathlib's cancellation equivalence. -/
+@[simp]
+theorem cancelBaseChange_isBaseChange :
+    (TensorProduct.isBaseChange R M R').cancelBaseChange B P =
+      TensorProduct.AlgebraTensorModule.cancelBaseChange R R' B P M := by
+  apply cancelBaseChange_eq_of_symm_tmul
+  simp
+
 end CancelBaseChange
+
+/-- Over unchanged scalars, cancellation tensors the inverse equivalence with the identity. -/
+@[simp]
+theorem cancelBaseChange_ofEquiv {R M N : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
+    [AddCommMonoid N] [Module R N] (e : M ≃ₗ[R] N) (B P : Type*) [Semiring B] [Algebra R B]
+    [AddCommMonoid P] [Module R P] [Module B P] [IsScalarTower R B P] :
+    (IsBaseChange.ofEquiv e).cancelBaseChange B P =
+      TensorProduct.AlgebraTensorModule.congr (LinearEquiv.refl B P) e.symm := by
+  apply cancelBaseChange_eq_of_symm_tmul
+  simp
 
 section CancelBaseChangeTrans
 
@@ -359,10 +388,9 @@ variable {R R' R'' M M' M'' : Type*} [CommSemiring R] [CommSemiring R'] [CommSem
 `p ⊗ g (f m)` to `p ⊗ m`. -/
 theorem cancelBaseChange_trans_cancelBaseChange :
     (hg.cancelBaseChange B P).trans (hf.cancelBaseChange B P) = hgf.cancelBaseChange B P := by
-  refine LinearEquiv.symm_bijective.injective (LinearEquiv.ext fun x ↦ ?_)
-  induction x using TensorProduct.inductionOn with
-  | tmul p m => simp [LinearEquiv.trans_symm]
-  | add x y hx hy => rw [map_add, map_add, hx, hy]
+  symm
+  apply cancelBaseChange_eq_of_symm_tmul
+  simp [LinearEquiv.trans_symm]
 
 end CancelBaseChangeTrans
 

@@ -485,13 +485,8 @@ variable {R'} in
 /-- `baseChangeEquiv` is `IsBaseChange.grassmannianEquiv` for the base change `m ↦ 1 ⊗ m`. -/
 theorem baseChangeEquiv_eq_grassmannianEquiv (N : G(k, A ⊗[R'] (R' ⊗[R] M); A)) :
     baseChangeEquiv R' N = (TensorProduct.isBaseChange R M R').grassmannianEquiv A N := by
-  ext : 1
-  rw [toSubmodule_baseChangeEquiv, IsBaseChange.toSubmodule_grassmannianEquiv]
-  congr 1
-  refine LinearMap.ext fun x ↦ ?_
-  induction x using (TensorProduct.isBaseChange R M R').tensorProduct_induction A with
-  | add x y hx hy => simp only [map_add, hx, hy]
-  | tmul a m => simpa using ((TensorProduct.isBaseChange R M R').cancelBaseChange_tmul A a m).symm
+  rw [IsBaseChange.grassmannianEquiv_apply, IsBaseChange.cancelBaseChange_isBaseChange,
+    baseChangeEquiv]
 
 /-- **Naturality of `baseChangeEquiv`.** Base change of points along an `R'`-algebra map
 `f : A → B` corresponds to base change along `f` as an `R`-algebra map. -/
