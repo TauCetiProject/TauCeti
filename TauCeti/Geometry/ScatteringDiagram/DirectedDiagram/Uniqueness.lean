@@ -54,40 +54,11 @@ section FiniteFamily
 
 variable {ι : Type*} [Finite ι] (F : ι → DirectedWall (d := d) h H)
 
-private noncomputable def projectedLabel (k : ℕ) (j : ι) :
-    BCHGroup (d.truncatedLie (rationalGrading ℒ) k) :=
-  projection k (F j).label
-
-private noncomputable def subsetLabel (s : Set ι) (k : ℕ) : ι →
-    BCHGroup (d.truncatedLie (rationalGrading ℒ) k) :=
-  s.mulIndicator (projectedLabel F k)
-
-omit [Finite ι] in
-private theorem commute_subsetLabel (s : Set ι) (k : ℕ) (j j' : ι)
-    (he : affineSpan ℝ (F j).support = affineSpan ℝ (F j').support) :
-    Commute (subsetLabel F s k j) (subsetLabel F s k j') := by
-  by_cases hj : j ∈ s
-  · by_cases hj' : j' ∈ s
-    · simp only [subsetLabel, mulIndicator_of_mem hj, mulIndicator_of_mem hj']
-      exact ((F j).commute_label_of_direction_eq (F j') (congrArg AffineSubspace.direction he)).map
-        (projection k)
-    · simp [subsetLabel, mulIndicator_of_notMem hj']
-  · simp [subsetLabel, mulIndicator_of_notMem hj]
-
 private noncomputable def subsetProduct (s : Set ι) (k : ℕ)
     {x y : WallComplement (DirectedWall.support ∘ F)} (p : AdmissiblePLPath x y) :
     BCHGroup (d.truncatedLie (rationalGrading ℒ) k) :=
   p.wallPathProduct (h.realCharacter ∘ DirectedWall.normal ∘ F)
     (subsetLabel F s k) (commute_subsetLabel F s k)
-
-omit [Finite ι] in
-private theorem truncationMap_subsetLabel (s : Set ι) {k l : ℕ} (hkl : k ≤ l) (j : ι) :
-    BCHGroup.truncationMap d (rationalGrading ℒ) hkl (subsetLabel F s l j) =
-      subsetLabel F s k j := by
-  rw [subsetLabel, map_mulIndicator, subsetLabel]
-  congr 1
-  funext j
-  exact truncationMap_projection d (rationalGrading ℒ) hkl (F j).label
 
 private theorem truncationMap_subsetProduct (s : Set ι) {k l : ℕ} (hkl : k ≤ l)
     {x y : WallComplement (DirectedWall.support ∘ F)} (p : AdmissiblePLPath x y) :
@@ -114,16 +85,18 @@ private theorem mem_symmDiff_and_mem_rayDegrees_of_component_sub_ne_zero {s t : 
   have hzero (u : Set ι) (hn : n ∉ (F j).ray.rayDegrees) :
       DirectSum.decompose 𝒜 (log (subsetLabel F u k j)) n = 0 := by
     by_cases hju : j ∈ u
-    · rw [subsetLabel, mulIndicator_of_mem hju]
+    · rw [subsetLabel_of_mem F k hju]
       exact hz hn
-    · simp only [subsetLabel, mulIndicator_of_notMem hju, log_one, DirectSum.decompose_zero,
+    · simp only [subsetLabel_of_notMem F k hju, log_one, DirectSum.decompose_zero,
         DFinsupp.zero_apply]
   refine ⟨?_, ?_⟩
   · rw [Set.mem_symmDiff]
     by_contra hmem
     have he : j ∈ s ↔ j ∈ t := by tauto
-    have hlabel : subsetLabel F s k j = subsetLabel F t k j :=
-      mulIndicator_eq_mulIndicator he rfl
+    have hlabel : subsetLabel F s k j = subsetLabel F t k j := by
+      by_cases hj : j ∈ s
+      · rw [subsetLabel_of_mem F k hj, subsetLabel_of_mem F k (he.mp hj)]
+      · rw [subsetLabel_of_notMem F k hj, subsetLabel_of_notMem F k (he.not.mp hj)]
     apply hne
     rw [hlabel, sub_self]
   · by_contra hn
@@ -138,11 +111,12 @@ private theorem ofAdd_log_subsetProduct_div {s t : Set ι} {k : ℕ}
         (fun j => Multiplicative.ofAdd
           (log (subsetLabel F s (k + 1) j) - log (subsetLabel F t (k + 1) j)))
         (fun _ _ _ => Commute.all _ _) := by
-  apply p.ofAdd_log_wallPathProduct_div (h.realCharacter ∘ DirectedWall.normal ∘ F) _ _
+  apply p.ofAdd_log_wallPathProduct_div_of_map_eq
+    (d.truncationMap (rationalGrading ℒ) (Nat.le_succ k))
+    (d.ker_truncationMap_succ_le_center (rationalGrading ℒ) k)
+    (h.realCharacter ∘ DirectedWall.normal ∘ F) _ _
     (commute_subsetLabel F s _) (commute_subsetLabel F t _)
   intro x y e
-  apply log_div_mem_center_of_map_eq (d.truncationMap (rationalGrading ℒ) (Nat.le_succ k))
-    (d.ker_truncationMap_succ_le_center (rationalGrading ℒ) k)
   have he : BCHGroup.truncationMap d (rationalGrading ℒ) (Nat.le_succ k)
       (subsetProduct F s (k + 1) e.toPath) =
       BCHGroup.truncationMap d (rationalGrading ℒ) (Nat.le_succ k)
@@ -248,9 +222,11 @@ private theorem subsetProduct_range [Finite η] {W : η → Set V}
     ((selectPath F e he).mapPath p).wallPathProduct ν label hc = subsetProduct F (range e) k p := by
   subst W
   have hoff (j : ι) (hj : j ∉ range e) : subsetLabel F (range e) k j = 1 :=
-    mulIndicator_of_notMem hj _
-  have hon : label = subsetLabel F (range e) k ∘ e :=
-    hlabel.trans (Set.mulIndicator_range_comp e _).symm
+    subsetLabel_of_notMem F k hj
+  have hon : label = subsetLabel F (range e) k ∘ e := by
+    rw [hlabel]
+    funext j
+    exact (subsetLabel_of_mem F k (mem_range_self j)).symm
   choose r hr hν using hν
   calc
     _ = ((selectPath F e rfl).mapPath p).wallPathProduct
@@ -260,9 +236,7 @@ private theorem subsetProduct_range [Finite η] {W : η → Set V}
         ((h.realCharacter ∘ DirectedWall.normal ∘ F) ∘ e) label hc :=
       Quiver.Path.wallPathProduct_smul _ _ _ r hr _
     _ = subsetProduct F (range e) k p :=
-      (Quiver.Path.wallPathProduct_congr _ rfl hon).trans
-        (p.wallPathProduct_restrict (h.realCharacter ∘ DirectedWall.normal ∘ F)
-          _ (commute_subsetLabel F (range e) k) e e.injective hoff)
+      p.wallPathProduct_restrict_congr e.injective rfl hon hoff
 
 end FiniteFamily
 
