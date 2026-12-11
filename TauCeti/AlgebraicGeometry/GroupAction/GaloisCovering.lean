@@ -66,7 +66,7 @@ structure IsGaloisCovering [Finite Δ] : Prop where
 
 namespace IsGaloisCovering
 
-attribute [simp] comp_eq
+attribute [reassoc (attr := simp)] comp_eq
 
 variable {c a} [Finite Δ]
 
