@@ -123,8 +123,9 @@ theorem det_hornerMatrix (f : R[X]) :
   push_cast at h
   rw [← Nat.choose_two_right, h, ← mul_assoc, ← mul_pow, neg_one_mul, neg_neg, one_pow, one_mul]
 
-/-- Over a domain the Horner matrix is invertible: its determinant `(-1)^(n(n-1)/2) lc(f)ⁿ` is
-nonzero, including for `f = 0`, whose Horner matrix is empty. -/
+/-- Over a domain the determinant `(-1)^(n(n-1)/2) lc(f)ⁿ` of the Horner matrix is nonzero
+(so the matrix is invertible over the fraction field), including for `f = 0`, whose Horner matrix
+is empty. -/
 theorem det_hornerMatrix_ne_zero [IsDomain R] (f : R[X]) : (hornerMatrix f).det ≠ 0 := by
   rw [det_hornerMatrix]
   refine mul_ne_zero (pow_ne_zero _ (neg_ne_zero.2 one_ne_zero)) ?_
