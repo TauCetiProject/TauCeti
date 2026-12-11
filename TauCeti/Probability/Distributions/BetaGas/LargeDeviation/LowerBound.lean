@@ -27,7 +27,11 @@ bounded below, every neighbourhood `U` of every probability measure `μ` satisfi
 
 `liminf N⁻² log ∫_{L_N ∈ U} w ≥ -(β / 2) E_V(μ)`,
 
-where `E_V(μ) = ∫ V dμ - ∫∫ log |x - y| dμ dμ` is the weighted logarithmic energy.
+where `E_V(μ)` (`TauCeti.Probability.logarithmicEnergy`) is the weighted logarithmic energy: the
+extended integral against `μ ⊗ μ` of the kernel `(V(x) + V(y)) / 2 - log |x - y|`
+(`TauCeti.Probability.logarithmicEnergyKernel`), which is `+∞` on the diagonal. When `V` and
+`log |x - y|` are integrable and the diagonal is `μ ⊗ μ`-null, it equals
+`∫ V dμ - ∫∫ log |x - y| dμ dμ` (`TauCeti.Probability.logarithmicEnergy_eq_integral_sub`).
 
 At a measure `μ` with a bounded density for which `V` is integrable, the configurations near `μ`
 are sampled rather than constructed. Under the product law `μ^⊗N` the empirical measure of the
