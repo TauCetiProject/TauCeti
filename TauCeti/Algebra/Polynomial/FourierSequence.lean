@@ -202,7 +202,8 @@ theorem signVariationsRight_fourierSequence (f : R[X]) (c : R) :
     have hd : derivative f ≠ 0 := derivative_ne_zero.2 hf
     rw [fourierSequence_eq_cons hf, signVariationsRight_cons, signVariationsAt_cons, ih,
       firstSign_map_fourierSequence_of_ne_zero (φ := (·.derivSignRight c)) _
-        (by simpa using hd), SignType.sign_eq_self,
+        (by simpa only [derivSignRight_eq_signRight, ne_eq, signRight_eq_zero_iff] using hd),
+      SignType.sign_eq_self,
       firstSign_map_eval_fourierSequence]
     congr 1
     by_cases hc : f.eval c = 0
@@ -245,7 +246,8 @@ theorem exists_signVariationsLeft_fourierSequence (f : R[X]) (c : R) :
       -- right-hand signs of `f′` agree or differ according to the parity of its multiplicity.
       rw [derivSignLeft_eq_sign_eval _ hc, rootMultiplicity_eq_zero hc, derivSignLeft_def]
       have hs : sign (f.eval c) ≠ 0 := sign_ne_zero.2 hc
-      have hr : (derivative f).derivSignRight c ≠ 0 := by simpa using hd
+      have hr : (derivative f).derivSignRight c ≠ 0 := by
+        simpa only [derivSignRight_eq_signRight, ne_eq, signRight_eq_zero_iff] using hd
       generalize sign (f.eval c) = s at hs
       generalize (derivative f).derivSignRight c = r at hr
       rcases Nat.even_or_odd ((derivative f).rootMultiplicity c) with ⟨j, hj⟩ | ⟨j, hj⟩
