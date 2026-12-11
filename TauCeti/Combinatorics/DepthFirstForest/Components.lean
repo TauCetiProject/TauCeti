@@ -8,7 +8,6 @@ module
 public import TauCeti.Combinatorics.DepthFirstForest.Basic
 public import TauCeti.Combinatorics.Quiver.StronglyConnectedComponent
 public import TauCeti.RepresentationTheory.Quiver.Acyclic.Basic
-import TauCeti.RepresentationTheory.Quiver.Acyclic.Rank
 
 /-!
 # Depth-first forests: acyclicity and strongly connected components
@@ -25,8 +24,8 @@ times decrease strictly along the reachability order of the components.
   depth-first forest decrease strictly along every arrow.
 * `TauCeti.IsDFSForest.exists_mk_eq_forall_isAncestor`: every strongly connected component has
   a vertex that is an ancestor of all its vertices.
-* `TauCeti.IsDFSForest.existsUnique_parent_notMem`: every strongly connected component contains
-  exactly one vertex with no parent in the component.
+* `TauCeti.IsDFSForest.existsUnique_mk_eq_forall_parent_mk_ne`: every strongly connected
+  component contains exactly one vertex with no parent in the component.
 * `TauCeti.IsDFSForest.exists_forall_post_lt`: if the component of `u` is strictly below that of
   `v`, some vertex of the component of `u` finishes after every vertex of the component of `v`.
 
@@ -123,7 +122,7 @@ theorem exists_mk_eq_forall_isAncestor
 /-- Every strongly connected component contains exactly one vertex with no parent in the
 component: either the vertex is a root or its parent lies in another component (Erickson,
 Lemma 6.2). -/
-theorem existsUnique_parent_notMem
+theorem existsUnique_mk_eq_forall_parent_mk_ne
     (h : IsDFSForest (fun a b : V ↦ Nonempty (a ⟶ b)) pre post parent)
     (C : StronglyConnectedComponent V) :
     ∃! v, StronglyConnectedComponent.mk v = C ∧
