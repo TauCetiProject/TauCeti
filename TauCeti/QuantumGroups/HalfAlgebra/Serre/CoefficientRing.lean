@@ -204,6 +204,15 @@ theorem algHom_ext {A : Type*} [Ring A] {f g : SerreCoefficientRing →ₐ[ℤ] 
   rw [coe_parameter] at h
   exact Polynomial.algHom_ext h
 
+/-- A ring homomorphism out of the coefficient ring is determined by the image of its
+parameter. -/
+@[ext]
+theorem ringHom_ext {A : Type*} [Ring A] {f g : SerreCoefficientRing →+* A}
+    (h : f (parameter : SerreCoefficientRing) = g (parameter : SerreCoefficientRing)) : f = g := by
+  apply IsLocalization.ringHom_ext serreCoefficientDenominators
+  rw [coe_parameter] at h
+  exact Polynomial.ringHom_ext' (RingHom.ext_int _ _) h
+
 private theorem isUnit_parameter_pow_sub_inv {n : ℕ} (hn : 0 < n) :
     IsUnit ((↑(parameter ^ n) : SerreCoefficientRing) - ↑((parameter ^ n)⁻¹)) := by
   have h : (↑(parameter ^ n) : SerreCoefficientRing) *
@@ -250,15 +259,8 @@ theorem map_laurentEval_laurentQuantumFactorial {K : Type*} [Field K]
     f (laurentEval (parameter ^ d) (laurentQuantumFactorial n)) =
       quantumFactorial (f (parameter : SerreCoefficientRing) ^ d) n := by
   have hq := isGenericQuantumParameter_apply_parameter f
-  have hf : (specialize hq : SerreCoefficientRing →+* K) = f := by
-    apply IsLocalization.ringHom_ext serreCoefficientDenominators
-    apply Polynomial.ringHom_ext
-    · intro z
-      rw [show C z = (z : ℤ[X]) from map_intCast C z]
-      simp only [map_intCast]
-    · simp only [RingHom.comp_apply, AlgHom.coe_toRingHom]
-      rw [← coe_parameter]
-      exact specialize_parameter hq
+  have hf : (specialize hq : SerreCoefficientRing →+* K) = f :=
+    ringHom_ext (specialize_parameter hq)
   rw [← specialize_laurentEval_laurentQuantumFactorial hq hd n, ← RingHom.congr_fun hf,
     AlgHom.coe_toRingHom]
 
