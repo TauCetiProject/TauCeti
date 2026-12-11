@@ -13,18 +13,14 @@ import TauCeti.AlgebraicGeometry.Cohomology.InjectiveResolution
 /-!
 # Cohomology of an open as cohomology of the open subscheme
 
-Let `W` be an open of a scheme `X` and `M` a sheaf of modules on `X`. Pullback along the inclusion
-`W.ι : W ⟶ X`, followed by restriction to all of `W`, is a map
-`Scheme.Opens.cohomologyOnPullbackι W M n : Hⁿ(W, M) ⟶ Hⁿ(W, M|_W)` from the cohomology of `M` over
-the open `W` to the cohomology of the open subscheme `W` with coefficients in the pullback of `M`.
-It is bijective (`AlgebraicGeometry.Scheme.Opens.cohomologyOnPullbackι_bijective`), so the
-cohomology of `M` over the open `W` is the cohomology of the open subscheme `W` with coefficients in
-`M|_W`. Both directions compute with one injective resolution `P` of `M`, whose pullback to `W` is
-again a resolution by flasque modules: a class over `W` is the class of a cocycle of `P` over `W`,
-pullback to `W` is a bijection on the sections of each term of `P`
-(`AlgebraicGeometry.Scheme.Modules.bijective_pullbackSectionsLE_ι`), and it commutes with the
-differentials, so cocycles and coboundaries of `P` over `W` correspond to those of the pulled-back
-resolution over all of `W`.
+Pullback along an open immersion `j : Y ⟶ X` induces a bijection on cohomology over any
+open `U` contained in `j.opensRange`, with arbitrary module coefficients
+(`Scheme.Hom.cohomologyOnPullback_bijective_of_le_opensRange`). For the terms of an
+injective resolution, the section bijections
+(`Scheme.Hom.bijective_pullbackSections_of_le_opensRange`) commute with the differentials.
+Taking `j = W.ι` for an open `W` of `X` identifies the cohomology of `M` over `W` with
+the cohomology of the open subscheme with coefficients in `M|_W`
+(`Scheme.Opens.cohomologyOnPullbackι_bijective`).
 
 The target is a module over the global functions of the open subscheme `W`, which are the
 functions on the open `W` of `X` (`AlgebraicGeometry.Scheme.Opens.topIso`). The library's
@@ -159,72 +155,76 @@ lemma cohomologyOnPullbackι_resolutionClass_smul {M : X.Modules} (P : Injective
   rw [(W.ι.pullbackSections (P.cocomplex.X n) W).map_smulₛₗ, Scheme.Modules.map_smul]
   exact congrArg (· • _) hsc
 
-/-- Pullback along the inclusion of an open `W` is injective on the cohomology of `W`. -/
-theorem cohomologyOnPullbackι_injective (M : X.Modules) (n : ℕ) :
-    Function.Injective (W.cohomologyOnPullbackι M n) := by
+/-- Pullback along an open immersion is bijective on the cohomology of any open in
+its image, with arbitrary module coefficients. -/
+theorem _root_.AlgebraicGeometry.Scheme.Hom.cohomologyOnPullback_bijective_of_le_opensRange
+    {Y : Scheme.{u}} (j : Y ⟶ X) [IsOpenImmersion j] (M : X.Modules) (n : ℕ)
+    {U : X.Opens} (hU : U ≤ j.opensRange) :
+    Function.Bijective (j.cohomologyOnPullback M n U) := by
   let P := injectiveResolution M
-  refine (injective_iff_map_eq_zero _).2 fun x hx ↦ ?_
-  obtain ⟨s, hs, rfl⟩ := CategoryTheory.Sheaf.H'.resolutionClass_surjective
-    (K := ((toSheaf X).mapHomologicalComplex _).obj P.cocomplex) ((toSheaf X).map (P.ι.f 0))
-    (CochainComplex.map_augmentation_comp_d _ P.ι_f_zero_comp_complex_d)
-    (CochainComplex.map_augmentation_exact _ P.exact₀)
-    (CochainComplex.map_exactAt_succ _ P.cocomplex_exactAt_succ) W
-    (fun j k ↦ Scheme.Modules.subsingleton_cohomologyOn_succ_of_isFlasque (P.cocomplex.X j) k W) x
-  have hQ : ∀ j k, Subsingleton ((((Scheme.Modules.pullback W.ι ⋙ toSheaf W).mapHomologicalComplex
-      _).obj P.cocomplex).X j |>.H' (k + 1) ⊤) := fun j k ↦
+  let V := j ⁻¹ᵁ U
+  have hP := fun a b ↦ Scheme.Modules.subsingleton_cohomologyOn_succ_of_isFlasque
+    (P.cocomplex.X a) b U
+  let Q := ((Scheme.Modules.pullback j ⋙ toSheaf Y).mapHomologicalComplex _).obj P.cocomplex
+  have hQ : ∀ a b, Subsingleton ((Q.X a).H' (b + 1) V) := fun a b ↦
     Scheme.Modules.subsingleton_cohomologyOn_succ_of_isFlasque
-      ((Scheme.Modules.pullback W.ι).obj (P.cocomplex.X j)) k ⊤
-  have hx' := (cohomologyOnPullbackι_resolutionClass W P s hs).symm.trans hx
-  have hP := fun j k ↦
-    Scheme.Modules.subsingleton_cohomologyOn_succ_of_isFlasque (P.cocomplex.X j) k W
-  cases n with
-  | zero =>
-    have h0 := (CategoryTheory.Sheaf.H'.resolutionClass_zero_eq_zero_iff _ _ _ _ _ _ _).1 hx'
-    have hs0 : s = 0 := (Scheme.Modules.bijective_pullbackSectionsLE_ι (P.cocomplex.X 0) W ⊤
-      rfl).1 ((Scheme.Hom.pullbackSectionsLE_apply W.ι _ W ⊤ _ s).trans
-        (h0.trans (map_zero _).symm))
-    exact (CategoryTheory.Sheaf.H'.resolutionClass_zero_eq_zero_iff _ _ _ _ _ _ _).2 hs0
-  | succ m =>
-    obtain ⟨t', ht'⟩ := (CategoryTheory.Sheaf.H'.resolutionClass_succ_eq_zero_iff _ _ _ _ ⊤ hQ
-      _ _).1 hx'
-    obtain ⟨t, rfl⟩ := (Scheme.Modules.bijective_pullbackSectionsLE_ι (P.cocomplex.X m) W ⊤
-      rfl).2 t'
-    refine (CategoryTheory.Sheaf.H'.resolutionClass_succ_eq_zero_iff _ _ _ _ W hP _ _).2
-      ⟨t, (Scheme.Modules.bijective_pullbackSectionsLE_ι (P.cocomplex.X (m + 1)) W ⊤ rfl).1 ?_⟩
-    exact (Scheme.Hom.pullbackSectionsLE_naturality _ _ _ _ _ _ _).symm.trans
-      (ht'.trans (Scheme.Hom.pullbackSectionsLE_apply W.ι _ W ⊤ _ s).symm)
-
-/-- Pullback along the inclusion of an open `W` is surjective on the cohomology of `W`: every class
-of the open subscheme `W` with coefficients in `M|_W` is the image of a class of `M` over `W`. -/
-theorem cohomologyOnPullbackι_surjective (M : X.Modules) (n : ℕ) :
-    Function.Surjective (W.cohomologyOnPullbackι M n) := by
-  let P := injectiveResolution M
-  intro y
-  -- A class of `M|_W` is the class of a cocycle `t'` of the pulled-back resolution over `W`, whose
-  -- terms are flasque, and `t'` is the pullback of a section `t` of `P` over `W`.
-  obtain ⟨t', ht', rfl⟩ := CategoryTheory.Sheaf.H'.resolutionClass_surjective
-    (K := ((Scheme.Modules.pullback W.ι ⋙ toSheaf W).mapHomologicalComplex _).obj P.cocomplex)
-    ((Scheme.Modules.pullback W.ι ⋙ toSheaf W).map (P.ι.f 0))
-    (CochainComplex.map_augmentation_comp_d _ P.ι_f_zero_comp_complex_d)
-    (CochainComplex.map_augmentation_exact _ P.exact₀)
-    (CochainComplex.map_exactAt_succ _ P.cocomplex_exactAt_succ) ⊤
-    (fun j k ↦ Scheme.Modules.subsingleton_cohomologyOn_succ_of_isFlasque
-      ((Scheme.Modules.pullback W.ι).obj (P.cocomplex.X j)) k ⊤) y
-  obtain ⟨t, rfl⟩ := (Scheme.Modules.bijective_pullbackSectionsLE_ι (P.cocomplex.X n) W ⊤ rfl).2 t'
-  -- The section `t` is a cocycle, since its pullback is and pullback to `W` is injective.
-  have ht : (P.cocomplex.d n (n + 1)).app W t = 0 :=
-    (Scheme.Modules.bijective_pullbackSectionsLE_ι (P.cocomplex.X (n + 1)) W ⊤ rfl).1
-      ((Scheme.Hom.pullbackSectionsLE_naturality _ _ _ _ _ _ _).symm.trans
+      ((Scheme.Modules.pullback j).obj (P.cocomplex.X a)) b V
+  have hsec (i : ℕ) := j.bijective_pullbackSections_of_le_opensRange (P.cocomplex.X i) U hU
+  constructor
+  · refine (injective_iff_map_eq_zero _).2 fun x hx ↦ ?_
+    obtain ⟨s, hs, rfl⟩ := CategoryTheory.Sheaf.H'.resolutionClass_surjective
+      (K := ((toSheaf X).mapHomologicalComplex _).obj P.cocomplex) ((toSheaf X).map (P.ι.f 0))
+      (CochainComplex.map_augmentation_comp_d _ P.ι_f_zero_comp_complex_d)
+      (CochainComplex.map_augmentation_exact _ P.exact₀)
+      (CochainComplex.map_exactAt_succ _ P.cocomplex_exactAt_succ) U hP x
+    rw [j.cohomologyOnPullback_resolutionClass P U s hs] at hx
+    cases n with
+    | zero =>
+      have h0 := (CategoryTheory.Sheaf.H'.resolutionClass_zero_eq_zero_iff _ _ _ _ _ _ _).1 hx
+      exact (CategoryTheory.Sheaf.H'.resolutionClass_zero_eq_zero_iff _ _ _ _ _ _ _).2
+        ((hsec 0).1 (h0.trans (map_zero _).symm))
+    | succ m =>
+      obtain ⟨t', ht'⟩ := (CategoryTheory.Sheaf.H'.resolutionClass_succ_eq_zero_iff _ _ _ _ V hQ
+        _ _).1 hx
+      obtain ⟨t, rfl⟩ := (hsec m).2 t'
+      exact (CategoryTheory.Sheaf.H'.resolutionClass_succ_eq_zero_iff _ _ _ _ U hP _ _).2
+        ⟨t, (hsec (m + 1)).1
+          ((j.pullbackSections_naturality (P.cocomplex.X m) U _ t).symm.trans ht')⟩
+  · intro y
+    obtain ⟨t', ht', rfl⟩ := CategoryTheory.Sheaf.H'.resolutionClass_surjective
+      (K := ((Scheme.Modules.pullback j ⋙ toSheaf Y).mapHomologicalComplex _).obj P.cocomplex)
+      ((Scheme.Modules.pullback j ⋙ toSheaf Y).map (P.ι.f 0))
+      (CochainComplex.map_augmentation_comp_d _ P.ι_f_zero_comp_complex_d)
+      (CochainComplex.map_augmentation_exact _ P.exact₀)
+      (CochainComplex.map_exactAt_succ _ P.cocomplex_exactAt_succ) V hQ y
+    obtain ⟨s, rfl⟩ := (hsec n).2 t'
+    have hs : (P.cocomplex.d n (n + 1)).app U s = 0 := (hsec (n + 1)).1
+      ((j.pullbackSections_naturality (P.cocomplex.X n) U _ s).symm.trans
         (ht'.trans (map_zero _).symm))
-  exact ⟨_, (cohomologyOnPullbackι_resolutionClass W P t ht).trans
-    (by congr 1; exact (Scheme.Hom.pullbackSectionsLE_apply _ _ _ _ _ t).symm)⟩
+    exact ⟨_, j.cohomologyOnPullback_resolutionClass P U s hs⟩
 
 /-- Pullback along the inclusion of an open `W` is bijective on the cohomology of `W`: the
 cohomology of `M` over `W` is the cohomology of the open subscheme `W` with coefficients in
 `M|_W`. -/
 theorem cohomologyOnPullbackι_bijective (M : X.Modules) (n : ℕ) :
-    Function.Bijective (W.cohomologyOnPullbackι M n) :=
-  ⟨W.cohomologyOnPullbackι_injective M n, W.cohomologyOnPullbackι_surjective M n⟩
+    Function.Bijective (W.cohomologyOnPullbackι M n) := by
+  have hW : W ≤ W.ι.opensRange := by rw [Scheme.Opens.opensRange_ι]
+  have he : IsIso (homOfLE W.ι_preimage_self.ge) :=
+    homOfLE_isIso_of_eq _ W.ι_preimage_self.symm
+  have hb := W.ι.cohomologyOnPullback_bijective_of_le_opensRange M n hW
+  rw [cohomologyOnPullbackι_def, CategoryTheory.hom_comp]
+  exact (ConcreteCategory.bijective_of_isIso (cohomologyOnRes _ n W.ι_preimage_self.ge)).comp hb
+
+/-- Pullback along the inclusion of an open `W` is injective on the cohomology of `W`. -/
+theorem cohomologyOnPullbackι_injective (M : X.Modules) (n : ℕ) :
+    Function.Injective (W.cohomologyOnPullbackι M n) :=
+  (W.cohomologyOnPullbackι_bijective M n).1
+
+/-- Pullback along the inclusion of an open `W` is surjective on the cohomology of `W`: every class
+of the open subscheme `W` with coefficients in `M|_W` is the image of a class of `M` over `W`. -/
+theorem cohomologyOnPullbackι_surjective (M : X.Modules) (n : ℕ) :
+    Function.Surjective (W.cohomologyOnPullbackι M n) :=
+  (W.cohomologyOnPullbackι_bijective M n).2
 
 /-- Pullback along the inclusion of an open `W` is an isomorphism on the cohomology of `W`. -/
 instance isIso_cohomologyOnPullbackι (M : X.Modules) (n : ℕ) :
