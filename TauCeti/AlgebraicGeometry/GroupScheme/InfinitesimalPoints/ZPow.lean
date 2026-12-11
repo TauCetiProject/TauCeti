@@ -28,10 +28,10 @@ thickening can be corrected uniquely by an infinitesimal point at the identity.
 
 ## Main results
 
-* `TauCeti.GroupScheme.bijective_zpow_ker_squareZero`: for a group scheme over a field, an
-  affine test scheme `Spec B` and an ideal `I` of `B` with `I ^ 2 = ⊥`, multiplication by an
-  integer that is a unit in `B` is bijective on the points over `Spec B` that are infinitesimal
-  for the reduction modulo `I`, that is, that reduce to the identity modulo `I`.
+* `TauCeti.GroupScheme.bijective_zpow_infinitesimalPoints_quotient_of_sq_eq_bot`: for a group
+  scheme over a field, an affine test scheme `Spec B` and an ideal `I` of `B` with `I ^ 2 = ⊥`,
+  multiplication by an integer that is a unit in `B` is bijective on the points over `Spec B` that
+  are infinitesimal for the reduction modulo `I`, that is, that reduce to the identity modulo `I`.
 * `TauCeti.GroupScheme.etale_zpow_of_intCast_ne_zero`: on a smooth commutative group scheme over
   a field `K`, multiplication by an integer `n` with `(n : K) ≠ 0` is étale.
 
@@ -385,7 +385,7 @@ private lemma exists_scaled_coordinates {A B R : CommRingCat.{u}}
 
 /-- If an integer is a unit on an affine test scheme, multiplication by it is bijective on the
 kernel of reduction of points of a group scheme over a square-zero ideal. -/
-public theorem bijective_zpow_ker_squareZero {K : Type u} [Field K]
+public theorem bijective_zpow_infinitesimalPoints_quotient_of_sq_eq_bot {K : Type u} [Field K]
     (G : Over (Spec (.of K))) [GrpObj G] {B : CommRingCat.{u}} (t : Spec B ⟶ Spec (.of K))
     (I : Ideal B) (hI : I ^ 2 = ⊥) (n : ℤ) (hn : IsUnit (n : B)) :
     Function.Bijective
@@ -450,7 +450,7 @@ private theorem existsUnique_mulBy_lift (G : CommGrp (Over (Spec (.of K))))
     obtain ⟨t', _⟩ := Spec.map_surjective t
     rw [← map_intCast t'.hom]
     exact (isUnit_iff_ne_zero.mpr hn).map t'.hom
-  have hb := bijective_zpow_ker_squareZero G.X t I hI n hunit
+  have hb := bijective_zpow_infinitesimalPoints_quotient_of_sq_eq_bot G.X t I hI n hunit
   -- Divide the discrepancy between the desired image and the current image in the kernel.
   let d : infinitesimalPoints G.X (CommRingCat.ofHom (Ideal.Quotient.mk I)) t := ⟨y / x ^ n, h⟩
   obtain ⟨w, hw⟩ : ∃ w, w ^ n = d := hb.2 d
