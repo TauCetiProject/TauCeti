@@ -26,8 +26,6 @@ its conjugate, the setting for lifting functions modulo `𝔪`.
 ## Main results
 
 * `TauCeti.ConjFreeModulus.indicatorOne_places_mul_star_eq_zero`: `e_A · conj e_A = 0`.
-* `TauCeti.ConjFreeModulus.indicatorOne_places_union_preimage_conjPlace`: the indicator of
-  `A ∪ conj A` is `e_A + conj e_A`.
 
 ## References
 
@@ -78,12 +76,6 @@ theorem indicatorOne_places_mul_star_eq_zero :
     indicatorOne (K := E) 𝔪.places * star (indicatorOne (K := E) 𝔪.places) = 0 :=
   indicatorOne_mul_star_eq_zero_iff.2 fun w hw hcw ↦
     𝔪.not_le_conjPlace w (𝔪.mem_places.1 hw) (𝔪.mem_places.1 hcw)
-
-/-- The indicator of the places `A` dividing `𝔪` and their conjugates is `e_A + conj e_A`. -/
-theorem indicatorOne_places_union_preimage_conjPlace :
-    indicatorOne (K := E) (𝔪.places ∪ HeightOneSpectrum.conjPlace ⁻¹' 𝔪.places) =
-      indicatorOne (K := E) 𝔪.places + star (indicatorOne (K := E) 𝔪.places) :=
-  indicatorOne_union_preimage_conjPlace_of_mul_star_eq_zero 𝔪.indicatorOne_places_mul_star_eq_zero
 
 end ConjFreeModulus
 
