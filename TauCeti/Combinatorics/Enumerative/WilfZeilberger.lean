@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.Algebra.InfiniteSum.ConditionalInt
 public import Mathlib.Topology.Algebra.Group.Defs
 import Mathlib.Order.Filter.AtTopBot.Archimedean
+import Mathlib.Order.SuccPred.Int
 import TauCeti.Algebra.BigOperators.Intervals
 
 /-!
@@ -51,15 +52,6 @@ namespace TauCeti
 
 variable {E : Type*} [AddCommGroup E]
 
-/-- Telescoping over an interval of integers: `∑_{m ≤ k < n} (G(k + 1) - G(k)) = G(n) - G(m)` for
-`m ≤ n`. -/
-private theorem sum_Ico_int_sub (G : ℤ → E) {m n : ℤ} (h : m ≤ n) :
-    ∑ k ∈ Ico m n, (G (k + 1) - G k) = G n - G m := by
-  obtain ⟨t, rfl⟩ : ∃ t : ℕ, n = m + t := ⟨(n - m).toNat, by omega⟩
-  have := sum_range_sub (fun j : ℕ ↦ G (m + j)) t
-  simp only [Nat.cast_add, Nat.cast_one, Nat.cast_zero, add_zero, ← add_assoc] at this
-  rw [sum_Ico_int_add_eq_sum_range, this]
-
 /-- `F G : ℕ → ℤ → E` form a *Wilf–Zeilberger pair* if
 `F(n + 1, k) - F(n, k) = G(n, k + 1) - G(n, k)` for all `n ∈ ℕ` and `k ∈ ℤ`
 (Petkovšek–Wilf–Zeilberger, (7.1.2)). -/
@@ -95,11 +87,7 @@ theorem hasSum_symmetricIcc_eq (h : IsWZPair F G)
         tendsto_natCast_atTop_atTop)).sub
         ((hG_bot n).comp (tendsto_neg_atTop_atBot.comp tendsto_natCast_atTop_atTop))
     refine sub_eq_zero.1 (tendsto_nhds_unique hsum (hdiff.congr fun N ↦ ?_))
-    have hI : Icc (-(N : ℤ)) N = Ico (-(N : ℤ)) (N + 1) := by
-      ext k
-      simp only [mem_Icc, mem_Ico]
-      omega
-    rw [← sum_sub_distrib, hI, ← sum_Ico_int_sub (G n) (by omega)]
+    rw [← sum_sub_distrib, ← Ico_add_one_right_eq_Icc, ← sum_Ico_int_sub_of_le (G n) (by omega)]
     exact sum_congr rfl fun k _ ↦ (h n k).symm
 
 /-- **Wilf–Zeilberger certification**, unconditional form: for a WZ pair with values in a
@@ -122,16 +110,16 @@ theorem tendsto_sum_Ico_companion (h : IsWZPair F G) {f g : ℤ → E}
     (hG₂ : Tendsto g atBot (𝓝 0)) (k : ℤ) :
     Tendsto (fun L : ℕ ↦ ∑ j ∈ Ico (-(L : ℤ)) k, (f j - F 0 j)) atTop (𝓝 (g k)) := by
   have hstep (j : ℤ) : f j - F 0 j = g (j + 1) - g j := by
-    refine tendsto_nhds_unique ((hF₁ j).comp (tendsto_add_atTop_nat 0) |>.sub_const (F 0 j))
+    refine tendsto_nhds_unique ((hF₁ j).sub_const (F 0 j))
       (((hg (j + 1)).sub (hg j)).congr fun N ↦ ?_)
-    rw [Function.comp_apply, Nat.add_zero, ← sum_range_sub (fun n ↦ F n j), ← sum_sub_distrib]
+    rw [← sum_range_sub (fun n ↦ F n j), ← sum_sub_distrib]
     exact sum_congr rfl fun n _ ↦ (h n j).symm
   have hlim : Tendsto (fun L : ℕ ↦ g k - g (-(L : ℤ))) atTop (𝓝 (g k)) := by
     simpa using tendsto_const_nhds.sub
       (hG₂.comp (tendsto_neg_atTop_atBot.comp tendsto_natCast_atTop_atTop))
   refine hlim.congr' ?_
   filter_upwards [eventually_ge_atTop (-k).toNat] with L hL
-  rw [sum_congr rfl fun j _ ↦ hstep j, sum_Ico_int_sub g (by omega)]
+  rw [sum_congr rfl fun j _ ↦ hstep j, sum_Ico_int_sub_of_le g (by omega)]
 
 end IsWZPair
 

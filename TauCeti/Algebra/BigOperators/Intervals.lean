@@ -341,6 +341,20 @@ theorem sum_Ico_int_add_eq_sum_range {α : Type*} [AddCommMonoid α]
   rw [Int.Ico_eq_finset_map, sum_map, add_sub_cancel_left, Int.toNat_natCast]
   simp only [Function.Embedding.trans_apply, Nat.castEmbedding_apply, addLeftEmbedding_apply]
 
+/-- Telescoping over an interval of integers:
+`∏_{m ≤ k < n} f (k + 1) / f k = f n / f m` for `m ≤ n`. -/
+@[to_additive /-- Telescoping over an interval of integers:
+`∑_{m ≤ k < n} (f (k + 1) - f k) = f n - f m` for `m ≤ n`. -/]
+theorem prod_Ico_int_div_of_le {α : Type*} [CommGroup α] (f : ℤ → α) {m n : ℤ} (h : m ≤ n) :
+    ∏ k ∈ Ico m n, f (k + 1) / f k = f n / f m := by
+  obtain ⟨t, rfl⟩ : ∃ t : ℕ, n = m + t := ⟨(n - m).toNat, by omega⟩
+  clear h
+  induction t with
+  | zero => simp
+  | succ t ih =>
+    rw [Nat.cast_succ, ← add_assoc, Ico_add_one_right_eq_Icc, ← insert_right_Ico (by omega),
+      prod_insert (by simp), ih, div_mul_div_cancel]
+
 /-- Reindex a sum over the symmetric integer interval `[-K, K]` by `Fin (2 * K + 1)`. -/
 theorem sum_Icc_neg_eq_sum_fin {M : Type*} [AddCommMonoid M] (K : ℕ) (g : ℤ → M) :
     ∑ n ∈ Icc (-(K : ℤ)) K, g n = ∑ k : Fin (2 * K + 1), g ((k : ℤ) - K) := by
