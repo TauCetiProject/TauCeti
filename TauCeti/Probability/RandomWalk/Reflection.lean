@@ -292,9 +292,7 @@ theorem IsSimpleRandomWalk.measure_exists_le_partialSum
     · rintro (hn | ⟨hω, -⟩)
       · exact ⟨n, le_rfl, hn⟩
       · exact hω
-  have hS : AEMeasurable (partialSum ξ n) P :=
-    (aestronglyMeasurable_partialSum fun i _ ↦
-      (h.hasLaw i).aemeasurable.aestronglyMeasurable).aemeasurable
+  have hS : AEMeasurable (partialSum ξ n) P := h.aemeasurable_partialSum n
   have hdisj : Disjoint {ω | (a : ℤ) ≤ partialSum ξ n ω}
       {ω | (∃ k ≤ n, (a : ℤ) ≤ partialSum ξ k ω) ∧ partialSum ξ n ω < a} :=
     Set.disjoint_left.2 fun ω hle hlt ↦ (not_lt.2 hle) hlt.2
