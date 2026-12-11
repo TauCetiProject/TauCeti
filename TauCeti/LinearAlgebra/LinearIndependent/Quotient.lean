@@ -30,8 +30,11 @@ public section
 
 open Set Submodule
 
-variable {R M M' ι : Type*} [Ring R] [AddCommGroup M] [Module R M] [AddCommGroup M']
-  [Module R M'] {v : ι → M} {s A : Set ι} {φ : M →ₗ[R] M'}
+variable {R M M' ι : Type*} {v : ι → M} {s A : Set ι}
+
+section Ring
+
+variable [Ring R] [AddCommGroup M] [Module R M] [AddCommGroup M'] [Module R M'] {φ : M →ₗ[R] M'}
 
 /-- Let `v` be linearly independent on `A` and `s ⊆ A`. A linear map whose kernel is the span of
 `v '' s` is injective on the span of the remaining vectors: their images `φ (v j)`, `j ∈ A \ s`,
@@ -45,6 +48,13 @@ theorem LinearIndepOn.comp_sdiff_of_ker_eq_span (hv : LinearIndepOn R v A) (hsA 
   have hinj := hq.map' ((span R (v '' s)).liftQ φ hφ.ge) (ker_liftQ_eq_bot _ _ _ hφ.le)
   simpa [LinearIndepOn, Function.comp_def] using hinj
 
+end Ring
+
+section Semiring
+
+variable [Semiring R] [AddCommMonoid M] [Module R M] [AddCommMonoid M'] [Module R M']
+  {φ : M →ₗ[R] M'}
+
 /-- If `v '' A` spans `M` and the onto linear map `φ` kills `v j` for `j ∈ s`, the images of the
 remaining vectors `φ (v j)`, `j ∈ A \ s`, span `M'`. -/
 theorem Submodule.span_image_comp_sdiff_eq_top (hA : span R (v '' A) = ⊤)
@@ -57,3 +67,5 @@ theorem Submodule.span_image_comp_sdiff_eq_top (hA : span R (v '' A) = ⊤)
   by_cases hjs : j ∈ s
   · simp [hφs j hjs]
   · exact subset_span ⟨j, ⟨hj, hjs⟩, rfl⟩
+
+end Semiring
