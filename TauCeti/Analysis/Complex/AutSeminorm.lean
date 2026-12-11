@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Normed.Field.Basic
 public import TauCeti.Analysis.Normed.Unbundled.MulRingSeminorm
 
 /-!
@@ -30,6 +29,7 @@ composed with `σ`. -/
 noncomputable def autSeminorm (σ : ℂ ≃+* ℂ) : RingSeminorm ℂ :=
   ((NormedField.toMulRingNorm ℂ).toMulRingSeminorm.comp σ.toRingHom).toRingSeminorm
 
+/-- The seminorm attached to `σ` evaluated at `x` is `‖σ x‖`. -/
 @[simp]
 theorem autSeminorm_apply (σ : ℂ ≃+* ℂ) (x : ℂ) : autSeminorm σ x = ‖σ x‖ := by
   simp [autSeminorm]

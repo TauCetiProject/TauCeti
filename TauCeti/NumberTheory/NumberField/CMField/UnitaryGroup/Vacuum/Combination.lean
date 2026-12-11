@@ -19,9 +19,11 @@ combination of size `B`* if `F = Σ_x r_x ϱ_f(x) vac°` for finitely many finit
 (`ϱ_f` is `TauCeti.WeilData.finHeisenbergOp`), with `Σ_x |σ(r_x)| ≤ B` for every automorphism `σ`
 of `ℂ`.
 
-The scale is an explicit parameter. It is meant to be the vacuum scale `c₀ ≠ 0`: the nonzero
-scalar making the vacuum of rank one integral at the finite places. Every statement here holds for
-an arbitrary `c`, so in particular for `c₀`.
+The scale is an explicit parameter. It is meant to be the vacuum scale `c₀`: a chosen nonzero
+scalar such that `c₀` times the standard vacuum of rank one takes values at the finite adeles that
+are integral at every prime and whose conjugates satisfy the required uniform bound. Integrality
+alone does not determine `c₀`; it is a choice. Every statement here holds for an arbitrary `c`, so
+in particular for `c₀`.
 
 Vacuum combinations are bounded combinations in the sense of `TauCeti.IsBoundedCombination`, with
 denominator `1`, the subring `⊤ : Subring ℂ` (so every complex coefficient is allowed: there is no
@@ -41,13 +43,12 @@ terms of a coefficient family.
 * `TauCeti.WeilData.IsVacuumCombination.finHeisenbergOp_integralVacuum`: each translate
   `ϱ_f(x) vac°` is a vacuum combination of size `1`.
 * `TauCeti.WeilData.IsVacuumCombination.zero`, `TauCeti.WeilData.IsVacuumCombination.add`,
-  `TauCeti.WeilData.IsVacuumCombination.sum`, `TauCeti.WeilData.IsVacuumCombination.mono`,
-  `TauCeti.WeilData.IsVacuumCombination.smul`: `0` and sums of vacuum combinations are vacuum
-  combinations, with the sizes added; the size can be raised; scaling by a number all of whose
-  conjugates have absolute value at most `1` keeps the size.
-* `TauCeti.WeilData.IsVacuumCombination.smul_of_le`,
-  `TauCeti.WeilData.IsVacuumCombination.smul_finHeisenbergOp_integralVacuum`: scaling by a number
-  all of whose conjugates have absolute value at most `C` multiplies the size by `C`.
+  `TauCeti.WeilData.IsVacuumCombination.sum`, `TauCeti.WeilData.IsVacuumCombination.mono`: `0` and
+  sums of vacuum combinations are vacuum combinations, the sum of the bounds being a bound for the
+  sum; a bound can be raised.
+* `TauCeti.WeilData.IsVacuumCombination.smul_of_le`: if all conjugates of `a` have absolute value
+  at most `C`, then `C * B` is a bound for `a • F` when `B` is one for `F` (so `C` is a bound for
+  a single scaled translate `a • ϱ_f(x) vac°`).
 * `TauCeti.WeilData.IsVacuumCombination.mem_finitePart`: a vacuum combination lies in the finite
   part `𝒮_f(V)` of the space of data, for any scale `c`.
 
@@ -79,6 +80,7 @@ scale `c₀ ≠ 0` of the integral vacuum of rank one; nothing here depends on t
 noncomputable def integralVacuum (c : ℂ) (s : n → ℤˣ) : W.spaceOfData s :=
   c ^ Fintype.card n • W.dataVacuum s
 
+/-- The integral vacuum of rank `#n` and scale `c` is `c ^ #n` times `dataVacuum s`. -/
 theorem integralVacuum_def (c : ℂ) (s : n → ℤˣ) :
     W.integralVacuum c s = c ^ Fintype.card n • W.dataVacuum s :=
   (rfl)
@@ -120,39 +122,30 @@ theorem finHeisenbergOp_integralVacuum (x : n → 𝔸ᶠ[E]) :
 theorem zero (hB : 0 ≤ B) : W.IsVacuumCombination c s B 0 :=
   IsBoundedCombination.zero fun _ ↦ hB
 
-/-- The sum of two vacuum combinations is a vacuum combination, with the sizes added. -/
+/-- The sum of two vacuum combinations is a vacuum combination: the sum of their sizes is a valid
+size for it. -/
 theorem add (hF : W.IsVacuumCombination c s B F) (hF' : W.IsVacuumCombination c s B' F') :
     W.IsVacuumCombination c s (B + B') (F + F') :=
   IsBoundedCombination.add hF hF'
 
-/-- A finite sum of vacuum combinations is a vacuum combination, with the sizes added. -/
+/-- A finite sum of vacuum combinations is a vacuum combination: the sum of their sizes is a valid
+size for it. -/
 theorem sum {β : Type*} {t : Finset β} {f : β → W.spaceOfData s} {C : β → ℝ}
     (hf : ∀ j ∈ t, W.IsVacuumCombination c s (C j) (f j)) :
     W.IsVacuumCombination c s (∑ j ∈ t, C j) (∑ j ∈ t, f j) :=
   IsBoundedCombination.sum hf
 
-/-- Scaling a vacuum combination by a number all of whose conjugates have absolute value at most
-`1` (such as a root of unity) keeps its size. -/
-theorem smul (hF : W.IsVacuumCombination c s B F) {a : ℂ} (ha : ∀ σ : ℂ ≃+* ℂ, ‖σ a‖ ≤ 1) :
-    W.IsVacuumCombination c s B (a • F) :=
-  IsBoundedCombination.smul hF (Subring.mem_top a) fun σ ↦ by simpa using ha σ
-
-/-- Scaling a vacuum combination of size `B` by a number all of whose conjugates have absolute
-value at most `C` gives a vacuum combination of size `C * B`. -/
+/-- If all conjugates of `a` have absolute value at most `C` and `F` is a vacuum combination of
+size `B`, then `C * B` is a valid size for `a • F`. With `C = 1` (for instance `a` a root of
+unity) `B` stays a valid size; applied to `finHeisenbergOp_integralVacuum`, `C` is a valid size
+for `a • ϱ_f(x) vac°`. -/
 theorem smul_of_le (hF : W.IsVacuumCombination c s B F) {a : ℂ} {C : ℝ}
     (ha : ∀ σ : ℂ ≃+* ℂ, ‖σ a‖ ≤ C) : W.IsVacuumCombination c s (C * B) (a • F) := by
   have h := (IsBoundedCombination.mono hF subset_rfl (Subring.mem_top a) le_rfl).denominator_smul
     (C := C) fun σ ↦ by simpa using ha σ
   rwa [mul_one] at h
 
-/-- A multiple `a • ϱ_f(x) vac°` of a translate of the integral vacuum, by a number all of whose
-conjugates have absolute value at most `C`, is a vacuum combination of size `C`. -/
-theorem smul_finHeisenbergOp_integralVacuum (x : n → 𝔸ᶠ[E]) {a : ℂ} {C : ℝ}
-    (ha : ∀ σ : ℂ ≃+* ℂ, ‖σ a‖ ≤ C) :
-    W.IsVacuumCombination c s C (a • W.finHeisenbergOp s x (W.integralVacuum c s)) := by
-  simpa using (finHeisenbergOp_integralVacuum (W := W) (c := c) x).smul_of_le ha
-
-/-- The size of a vacuum combination can be raised. -/
+/-- The size of a vacuum combination is an upper bound, so it can be raised. -/
 theorem mono (hF : W.IsVacuumCombination c s B F) (hB : B ≤ B') :
     W.IsVacuumCombination c s B' F := by
   have h := IsBoundedCombination.mono hF subset_rfl (Subring.mem_top (1 : ℂ)) hB
