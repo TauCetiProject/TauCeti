@@ -62,36 +62,6 @@ public section
 open Module Finset
 open scoped TensorProduct
 
-namespace SymmetricPower
-
-section CommSemiring
-
-variable {R : Type*} {M : Type*} {κ : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
-  [Fintype κ] [DecidableEq κ]
-
-/-- The trace of `Sym^n f` as a polynomial in the matrix entries of `f` in a finite basis `b`:
-the diagonal entry of the matrix of `Sym^n f` at an unordered tuple `s` is a sum over the ordered
-tuples underlying `s`. The chosen ordering of `s` is `Function.surjInv Sym.ofFn_surjective s`;
-any other ordering gives the same entry. -/
-private theorem trace_map_eq_sum_toMatrix (b : Basis κ R M) (f : M →ₗ[R] M) (n : ℕ) :
-    LinearMap.trace R (Sym[R]^n M) (map (ι := Fin n) f) =
-      ∑ s : Sym κ n, ∑ p ∈ univ.filter (fun p : Fin n → κ ↦ Sym.ofFn p = s),
-        ∏ i, LinearMap.toMatrix b b f (p i) (Function.surjInv Sym.ofFn_surjective s i) := by
-  rw [LinearMap.trace_eq_matrix_trace R (b.symmetricPower n), Matrix.trace]
-  refine Finset.sum_congr rfl fun s _ ↦ ?_
-  have hs : b.symmetricPower n s =
-      ⨂ₛ[R] i, b (Function.surjInv Sym.ofFn_surjective s i) := by
-    rw [Basis.symmetricPower_apply, ← tprodOfSym_ofFn,
-      Function.surjInv_eq Sym.ofFn_surjective s]
-  rw [Matrix.diag_apply, LinearMap.toMatrix_apply, hs, map_tprod,
-    Basis.symmetricPower_repr_tprod_apply]
-  simp only [LinearMap.toMatrix_apply]
-  exact finsum_cond_eq_sum_of_cond_iff _ fun _ ↦ by simp
-
-end CommSemiring
-
-end SymmetricPower
-
 /-- **The trace on a symmetric power is compatible with ring homomorphisms.** Let `f` and `f'` be
 endomorphisms of modules with finite bases `b` and `b'` indexed by the same type, over commutative
 semirings `R` and `S`. If `g : R →+* S` carries the matrix of `f` in `b` to the matrix of `f'` in
@@ -103,8 +73,9 @@ theorem RingHom.map_trace_symmetricPower_map {R S M N κ : Type*} [CommSemiring 
     (n : ℕ) :
     g (LinearMap.trace R (Sym[R]^n M) (SymmetricPower.map (ι := Fin n) f)) =
       LinearMap.trace S (Sym[S]^n N) (SymmetricPower.map (ι := Fin n) f') := by
-  simp only [SymmetricPower.trace_map_eq_sum_toMatrix b,
-    SymmetricPower.trace_map_eq_sum_toMatrix b', map_sum, map_prod, ← h, Matrix.map_apply]
+  rw [LinearMap.trace_eq_matrix_trace R (b.symmetricPower n),
+    LinearMap.trace_eq_matrix_trace S (b'.symmetricPower n),
+    ← g.map_toMatrix_symmetricPower_map b b' f f' h n, AddMonoidHom.map_trace]
 
 namespace SymmetricPower
 

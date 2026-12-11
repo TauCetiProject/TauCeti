@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 public import Mathlib.LinearAlgebra.Trace
 import TauCeti.LinearAlgebra.Charpoly.Trace
@@ -23,6 +24,8 @@ is how a characteristic polynomial is computed from a trace formula.
 ## Main results
 
 * `LinearMap.charpoly_of_finrank_eq_two`: `f.charpoly = X ^ 2 - C (tr f) * X + C (det f)`.
+* `LinearMap.exists_map_charpoly_eq_mul_of_finrank_eq_two`: over an algebraically closed field `Ω`,
+  the characteristic polynomial becomes `(X - α) (X - β)` with `αβ = det(f)`.
 * `LinearMap.trace_mul_self_of_finrank_eq_two`: `tr (f * f) = tr f ^ 2 - 2 * det f`.
 * `LinearMap.det_mul_trace_mul_sub_trace_mul_trace_add_trace_mul_of_finrank_eq_two`: for
   `f' * f = 1`, `det f * tr (f' g) - tr f * tr g + tr (f g) = 0`.
@@ -50,6 +53,27 @@ theorem charpoly_of_finrank_eq_two (h : finrank R M = 2) (f : M →ₗ[R] M) :
     f.charpoly = X ^ 2 - C (trace R M f) * X + C (LinearMap.det f) := by
   let b := Module.finBasisOfFinrankEq R M h
   rw [← charpoly_toMatrix f b, Matrix.charpoly_fin_two, ← trace_eq_matrix_trace, det_toMatrix]
+
+/-- **The eigenvalues of an endomorphism of a free module of rank two.** Over an algebraically
+closed field `Ω` over `R`, the characteristic polynomial of `f` becomes `(X - α) (X - β)`, and the
+determinant of `f` becomes `αβ`. -/
+theorem exists_map_charpoly_eq_mul_of_finrank_eq_two (Ω : Type*) [Field Ω] [IsAlgClosed Ω]
+    [Algebra R Ω] (h : finrank R M = 2) (f : M →ₗ[R] M) :
+    ∃ α β : Ω, f.charpoly.map (algebraMap R Ω) = (X - C α) * (X - C β) ∧
+      algebraMap R Ω (LinearMap.det f) = α * β := by
+  obtain ⟨α, hα⟩ := IsAlgClosed.exists_root
+    (X ^ 2 - C (algebraMap R Ω (trace R M f)) * X + C (algebraMap R Ω (LinearMap.det f))) (by
+      have h2 : (X ^ 2 - C (algebraMap R Ω (trace R M f)) * X +
+          C (algebraMap R Ω (LinearMap.det f))).degree = 2 := by compute_degree!
+      rw [h2]; decide)
+  simp only [IsRoot, eval_add, eval_sub, eval_mul, eval_pow, eval_X, eval_C] at hα
+  have hd : algebraMap R Ω (LinearMap.det f) = α * (algebraMap R Ω (trace R M f) - α) := by
+    linear_combination hα
+  refine ⟨α, algebraMap R Ω (trace R M f) - α, ?_, hd⟩
+  rw [charpoly_of_finrank_eq_two h]
+  simp only [Polynomial.map_add, Polynomial.map_sub, Polynomial.map_mul, Polynomial.map_pow,
+    map_X, map_C, hd, C_mul, C_sub]
+  ring
 
 /-- **The trace of the square of an endomorphism of a free module of rank two**:
 `tr(f²) = tr(f)² - 2 det(f)`, the trace of the Cayley–Hamilton identity

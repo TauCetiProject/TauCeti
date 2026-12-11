@@ -15,7 +15,8 @@ public import TauCeti.LinearAlgebra.SymmetricPower.Derivation
 Write `e₀, e₁` for the standard basis of `R²` over a commutative semiring `R`. The monomials
 `e₀ ^ (m - j) e₁ ^ j` (`TauCeti.symFinTwoMonomial`) for `j = 0, …, m` are the basis of
 `Sym^m (R²)` induced by the standard basis (`TauCeti.symFinTwoMonomial_eq_symmetricPower`), so
-they are nonzero over a nontrivial semiring (`TauCeti.symFinTwoMonomial_ne_zero`), and their
+they form a basis indexed by `Fin (m + 1)` (`TauCeti.symFinTwoBasis`), they are nonzero over a
+nontrivial semiring (`TauCeti.symFinTwoMonomial_ne_zero`), and their
 images in the symmetric algebra are the products `x ^ (m - j) * y ^ j`
 (`TauCeti.toSymmetricAlgebra_symFinTwoMonomial`).
 
@@ -27,6 +28,8 @@ and kills the top monomial `e₁ ^ m` (`TauCeti.differential_finShift_symFinTwoM
 ## Main definitions
 
 * `TauCeti.symFinTwoMonomial`: the monomial `e₀ ^ (m - j) e₁ ^ j` in `Sym^m (R²)`.
+* `TauCeti.symFinTwoBasis`: the basis of `Sym^m (R²)` formed by these monomials, the `j`-th vector
+  being `e₀ ^ (m - j) e₁ ^ j`.
 -/
 
 public section
@@ -65,6 +68,21 @@ theorem symFinTwoMonomial_eq_symmetricPower (m j : ℕ) :
     rw [Fin.card_filter_val_lt, min_eq_right (Nat.sub_le m j)]
   rw [← this, tprodOfSym_ofFn]
   simp
+
+variable (R) in
+/-- **The monomial basis of `Sym^m (R²)`**: the basis induced by the standard basis of `R²`,
+indexed so that its `j`-th vector is the monomial `e₀ ^ (m - j) e₁ ^ j`
+(`TauCeti.symFinTwoBasis_apply`). -/
+def symFinTwoBasis (m : ℕ) : Basis (Fin (m + 1)) R (Sym[R]^m (Fin 2 → R)) :=
+  ((Pi.basisFun R (Fin 2)).symmetricPower m).reindex ((symFinTwoEquiv m).trans Fin.revPerm)
+
+/-- The `j`-th vector of the monomial basis of `Sym^m (R²)` is `e₀ ^ (m - j) e₁ ^ j`. -/
+@[simp]
+theorem symFinTwoBasis_apply (m : ℕ) (j : Fin (m + 1)) :
+    symFinTwoBasis R m j = symFinTwoMonomial R m j := by
+  rw [symFinTwoBasis, Basis.reindex_apply, symFinTwoMonomial_eq_symmetricPower]
+  congr 1
+  simp [Fin.rev]
 
 /-- The monomial `e₀ ^ (m - j) e₁ ^ j` is nonzero over a nontrivial semiring: it is a basis
 vector. -/
