@@ -12,15 +12,15 @@ public import Mathlib.Topology.ContinuousMap.Polynomial
 import Mathlib.Analysis.RCLike.Lemmas
 import Mathlib.Order.Interval.Set.Infinite
 import Mathlib.Topology.Algebra.Module.FiniteDimension
-import Mathlib.Topology.ContinuousMap.StoneWeierstrass
 import TauCeti.Algebra.Polynomial.Eval.OnSet
+import TauCeti.Topology.ContinuousMap.CompactConvergence.StoneWeierstrass
 
 /-!
 # Polynomial functions under compact convergence
 
 The real polynomial functions approximate every continuous restriction to a compact subset
 of the real line (`TauCeti.denseOnCompacts_polynomial_eval`). The coordinate polynomial separates
-points of the compact set, so we can apply Mathlib's real Stone–Weierstrass theorem on that set.
+points of `ℝ`, so density follows from `TauCeti.denseOnCompacts_of_separatesPoints`.
 
 Over `ℝ` or `ℂ`, the polynomial functions of bounded degree form a closed subspace for uniform
 convergence on compact sets (`TauCeti.closureOnCompacts_eval_degreeLT`), because on every closed
@@ -45,21 +45,17 @@ namespace TauCeti
 /-- Real polynomial functions are dense on compact sets of the real line. -/
 theorem denseOnCompacts_polynomial_eval :
     DenseOnCompacts (Set.range (fun p : ℝ[X] => fun x => p.eval x)) := by
-  refine denseOnCompacts_iff.mpr fun K hK f hf ε hε => ?_
-  let : CompactSpace K := isCompact_iff_compactSpace.mp hK
-  obtain ⟨g, hg⟩ := ContinuousMap.exists_mem_subalgebra_near_continuous_of_separatesPoints
-    (polynomialFunctions K) (polynomialFunctions_separatesPoints K) (K.domRestrict f)
-    (continuousOn_iff_continuous_domRestrict.mp hf) ε hε
-  have hgmem : (g : C(K, ℝ)) ∈ (polynomialFunctions K : Set C(K, ℝ)) := g.property
-  rw [polynomialFunctions_coe] at hgmem
-  obtain ⟨p, hp⟩ := hgmem
-  refine ⟨fun x => p.eval x, ⟨p, rfl⟩, fun x hx => ?_⟩
-  have hpx := congrFun (congrArg DFunLike.coe hp) ⟨x, hx⟩
-  have hnear := hg ⟨x, hx⟩
-  rw [Real.dist_eq, abs_sub_comm]
-  simpa only [Real.norm_eq_abs, Set.domRestrict_apply, ← hpx,
-    Polynomial.toContinuousMapOnAlgHom_apply, Polynomial.toContinuousMapOn_apply,
-    Polynomial.toContinuousMap_apply] using hnear
+  let A : Subalgebra ℝ C(ℝ, ℝ) := (Polynomial.toContinuousMapAlgHom (R := ℝ)).range
+  have hsep : A.SeparatesPoints := by
+    intro x y hxy
+    refine ⟨_, ⟨_, AlgHom.mem_range_self _ (Polynomial.X : ℝ[X]), rfl⟩, ?_⟩
+    simpa using hxy
+  have himg : ((fun g : C(ℝ, ℝ) => (g : ℝ → ℝ)) '' (A : Set C(ℝ, ℝ))) =
+      Set.range (fun p : ℝ[X] => fun x => p.eval x) := by
+    dsimp only [A]
+    rw [AlgHom.coe_range, ← Set.range_comp]
+    exact congrArg Set.range (funext fun p => funext fun x => by simp)
+  simpa only [himg] using denseOnCompacts_of_separatesPoints hsep
 
 /-- A function in the compact-convergence closure of polynomials of degree `< k` agrees with a
 polynomial of degree `< k` on each closed ball about `0`. -/
