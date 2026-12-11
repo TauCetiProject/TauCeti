@@ -60,6 +60,8 @@ cyclotomic completions `R[q]^{m, n}` and `R[q]^{n}`.
   when `p` is a unit.
 * `TauCeti.isCoprime_cyclotomic_iff_isUnit_cycloAdjIndex`: `Φ_m` and `Φ_n` are coprime exactly
   when the adjacency index is a unit.
+* `TauCeti.isCoprime_cyclotomic_of_factorization_ne`: orders with different multiplicities at a
+  prime that is a unit of `R` have coprime cyclotomic polynomials.
 * `TauCeti.pairwise_isCoprime_cyclotomic_fin_two`: two sets of orders with coprime cyclotomic
   polynomials across them, as a family of two parts with coprime cyclotomic polynomials across
   parts.
@@ -274,6 +276,18 @@ theorem isCoprime_cyclotomic_iff_isUnit_cycloAdjIndex {m n : ℕ} (h : m ≠ 0 �
       rw [isCoprime_comm, isCoprime_cyclotomic_mul_prime_pow_iff hn0 hp ha.ne']
     · have hm0 : m ≠ 0 := by rintro rfl; simp at hmn
       rw [isCoprime_cyclotomic_mul_prime_pow_iff hm0 hp ha.ne']
+
+/-- If `p` is a unit of `R` and the orders `m`, `n` have different multiplicities at `p`, then
+`Φ_m` and `Φ_n` are coprime in `R[X]`. -/
+theorem isCoprime_cyclotomic_of_factorization_ne {m n p : ℕ} (hp : IsUnit (p : R))
+    (h : m.factorization p ≠ n.factorization p) :
+    IsCoprime (cyclotomic m R) (cyclotomic n R) := by
+  have hmn : m ≠ n := fun hmn ↦ h (by rw [hmn])
+  rw [isCoprime_cyclotomic_iff_isUnit_cycloAdjIndex (hmn.ne_or_ne 0)]
+  by_cases h1 : cycloAdjIndex m n = 1
+  · rw [h1, Nat.cast_one]
+    exact isUnit_one
+  · rwa [← eq_cycloAdjIndex_of_factorization_ne h1 h]
 
 /-- If every cyclotomic polynomial of an order in `S` is coprime to every one of an order in `T`,
 then the two parts `![S, T]` have coprime cyclotomic polynomials across parts. -/
