@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Riemannian.Immersion.Prod
 public import TauCeti.Geometry.Manifold.Riemannian.Sphere.Curvature
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Prod
+import TauCeti.Geometry.Manifold.IsManifold.Basic
 
 /-!
 # Nonnegative Ricci curvature does not suffice in Frankel's theorem: `S² × S¹`
@@ -19,6 +20,17 @@ So `Ric ≥ 0`, and `Ric(∂_θ, ∂_θ) = 0` for the unit vector `∂_θ` of th
 closed surfaces of the compact manifold `S² × S¹`, and they do not meet. Every hypothesis of
 Frankel's theorem holds except the positivity of the Ricci curvature, which cannot be weakened to
 `Ric ≥ 0`.
+
+The embeddedness, closedness and compactness above describe the geometric context. The theorems
+below certify minimal isometric immersion, disjointness and the two Ricci claims.
+
+## References
+
+Adapted from Giada Franz's formalization in
+[ColdingMinicozziTheory](https://github.com/riccardobrasca/ColdingMinicozziTheory/tree/06591152bd92304f5abc49c038bd1eeee1b46e0a).
+
+* T. Frankel, *On the fundamental group of a compact minimal submanifold*,
+  Ann. of Math. (2) 83 (1966), 68–73, doi:10.2307/1970471.
 -/
 
 public section
@@ -58,7 +70,8 @@ theorem ricciTensor_nonneg (p : S² × S¹) (v : TangentSpace I p) :
   exact real_inner_self_nonneg
 
 /-- The Ricci curvature of `S² × S¹` vanishes in the directions of the circle. -/
-theorem ricciTensor_zero_mk (p : S² × S¹) (w : TangentSpace (𝓡 1) p.2) :
+theorem ricciTensor_tangentSpaceProdEquiv_symm_zero_left (p : S² × S¹)
+    (w : TangentSpace (𝓡 1) p.2) :
     (leviCivitaConnection I (S² × S¹)).ricciTensor p ((tangentSpaceProdEquiv p).symm (0, w))
       ((tangentSpaceProdEquiv p).symm (0, w)) = 0 := by
   rw [ricciTensor_eq, ContinuousLinearEquiv.apply_symm_apply]
@@ -71,34 +84,50 @@ theorem not_forall_ricciTensor_pos :
   intro h
   let x : S² := ⟨EuclideanSpace.single 0 1, by simp⟩
   let θ : S¹ := ⟨EuclideanSpace.single 0 1, by simp⟩
-  let w : TangentSpace (𝓡 1) θ := EuclideanSpace.single 0 1
-  have hw : w ≠ 0 := by
-    have : (EuclideanSpace.single 0 1 : EuclideanSpace ℝ (Fin 1)) ≠ 0 := by simp
-    exact this
+  have : Nontrivial (TangentSpace (𝓡 1) θ) :=
+    Module.nontrivial_of_finrank_pos (R := ℝ) (by rw [TauCeti.finrank_tangentSpace]; norm_num)
+  obtain ⟨w, hw⟩ := exists_ne (0 : TangentSpace (𝓡 1) θ)
   have hv : ((tangentSpaceProdEquiv (x, θ)).symm (0, w) : TangentSpace I (x, θ)) ≠ 0 := by
     rw [Ne, ContinuousLinearEquiv.map_eq_zero_iff, Prod.mk_eq_zero]
     exact fun h ↦ hw h.2
   have := h (x, θ) _ hv
-  rw [ricciTensor_zero_mk] at this
+  rw [ricciTensor_tangentSpaceProdEquiv_symm_zero_left] at this
   exact lt_irrefl _ this
 
-/-- Slices of `S² × S¹` at distinct points of the circle do not meet. -/
-theorem prodMk_ne_prodMk {θ₁ θ₂ : S¹} (h : θ₁ ≠ θ₂) (x₁ x₂ : S²) : (x₁, θ₁) ≠ (x₂, θ₂) :=
-  fun hx ↦ h (Prod.ext_iff.mp hx).2
-
-/-- **Positive Ricci curvature is needed in Frankel's theorem.** For `θ₁ ≠ θ₂` in the circle, the
-slices `S² × {θ₁}` and `S² × {θ₂}` are minimal isometric immersions of the closed surface `S²` into
-the compact manifold `S² × S¹`, whose Ricci curvature is nonnegative but not positive, and they do
-not meet. -/
-theorem frankel_fails_of_ricciTensor_nonneg {θ₁ θ₂ : S¹} (h : θ₁ ≠ θ₂) :
+/-- Distinct sphere slices are minimal isometric immersions with disjoint ranges in a
+product whose Ricci curvature is nonnegative but not positive. -/
+theorem isMinimalImmersion_prodMk_const_and_ricciTensor_nonneg_and_disjoint
+    {θ₁ θ₂ : S¹} (h : θ₁ ≠ θ₂) :
     IsMinimalImmersion (𝓡 2) (leviCivitaConnection I (S² × S¹)) (fun x : S² ↦ (x, θ₁)) ∧
       IsMinimalImmersion (𝓡 2) (leviCivitaConnection I (S² × S¹)) (fun x : S² ↦ (x, θ₂)) ∧
       (∀ (p : S² × S¹) (v : TangentSpace I p),
         0 ≤ (leviCivitaConnection I (S² × S¹)).ricciTensor p v v) ∧
       (¬ ∀ (p : S² × S¹) (v : TangentSpace I p), v ≠ 0 →
         0 < (leviCivitaConnection I (S² × S¹)).ricciTensor p v v) ∧
-      ¬ ∃ x₁ x₂ : S², (x₁, θ₁) = (x₂, θ₂) :=
+      Disjoint (range (fun x : S² ↦ (x, θ₁))) (range (fun x : S² ↦ (x, θ₂))) :=
   ⟨isMinimalImmersion_prodMk_const θ₁, isMinimalImmersion_prodMk_const θ₂, ricciTensor_nonneg,
-    not_forall_ricciTensor_pos, fun ⟨x₁, x₂, hx⟩ ↦ prodMk_ne_prodMk h x₁ x₂ hx⟩
+    not_forall_ricciTensor_pos, by
+      rw [Set.disjoint_left]
+      rintro _ ⟨x₁, rfl⟩ ⟨x₂, hx⟩
+      exact h (congrArg Prod.snd hx).symm⟩
+
+/-- There exist two disjoint minimal isometric sphere slices in `S² × S¹`, whose Ricci
+curvature is nonnegative but not positive. The circle coordinates can be chosen antipodal. -/
+theorem exists_isMinimalImmersion_and_ricciTensor_nonneg_and_disjoint :
+    ∃ θ₁ θ₂ : S¹,
+      IsMinimalImmersion (𝓡 2) (leviCivitaConnection I (S² × S¹)) (fun x : S² ↦ (x, θ₁)) ∧
+      IsMinimalImmersion (𝓡 2) (leviCivitaConnection I (S² × S¹)) (fun x : S² ↦ (x, θ₂)) ∧
+      (∀ (p : S² × S¹) (v : TangentSpace I p),
+        0 ≤ (leviCivitaConnection I (S² × S¹)).ricciTensor p v v) ∧
+      (¬ ∀ (p : S² × S¹) (v : TangentSpace I p), v ≠ 0 →
+        0 < (leviCivitaConnection I (S² × S¹)).ricciTensor p v v) ∧
+      Disjoint (range (fun x : S² ↦ (x, θ₁))) (range (fun x : S² ↦ (x, θ₂))) := by
+  let θ₁ : S¹ := ⟨EuclideanSpace.single 0 1, by simp⟩
+  let θ₂ : S¹ := ⟨-EuclideanSpace.single 0 1, by simp⟩
+  have h : θ₁ ≠ θ₂ := by
+    intro heq
+    have hc := congrArg (fun θ : S¹ ↦ θ.val 0) heq
+    norm_num [θ₁, θ₂] at hc
+  exact ⟨θ₁, θ₂, isMinimalImmersion_prodMk_const_and_ricciTensor_nonneg_and_disjoint h⟩
 
 end TauCeti.Manifold.SphereCircle
