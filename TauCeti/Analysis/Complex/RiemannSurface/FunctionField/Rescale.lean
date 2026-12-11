@@ -30,7 +30,22 @@ public noncomputable section
 
 open scoped Manifold
 
-namespace TauCeti.RiemannSurface.MeromorphicFunction
+namespace TauCeti.RiemannSurface
+
+open Filter Topology
+
+/-- A function on `ℂˣ` induced by `f : ℂ → E` is meromorphic at `x : ℂˣ` in the Riemann-surface
+sense if and only if `f` is meromorphic at `(x : ℂ)` in the complex plane. -/
+theorem meromorphicAt_units_iff {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+    {f : ℂ → E} {x : ℂˣ} :
+    MeromorphicAt (fun z : ℂˣ ↦ f z) x ↔ _root_.MeromorphicAt f x := by
+  rw [meromorphicAt_def, Units.chartAt_apply]
+  refine _root_.MeromorphicAt.meromorphicAt_congr ?_
+  filter_upwards [nhdsWithin_le_nhds ((chartAt ℂ x).open_target.mem_nhds
+    (mem_chart_target ℂ x))] with w hw
+  exact congrArg f ((chartAt ℂ x).right_inv hw)
+
+namespace MeromorphicFunction
 
 /-- Pullback along multiplication on the punctured complex plane, as a multiplicative family
 of automorphisms of its meromorphic function field. -/
@@ -140,4 +155,6 @@ theorem comapInv_rescale (q : ℂˣ) (f : MeromorphicFunction ℂˣ) :
     comapInv (rescale q f) = rescale q⁻¹ (comapInv f) :=
   ext fun z ↦ by simp only [comapInv_apply, rescale_apply, mul_inv_rev, inv_inv, mul_comm]
 
-end TauCeti.RiemannSurface.MeromorphicFunction
+end MeromorphicFunction
+
+end TauCeti.RiemannSurface
