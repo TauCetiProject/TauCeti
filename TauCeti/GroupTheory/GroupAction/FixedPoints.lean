@@ -308,7 +308,6 @@ theorem coe_smul_fixedPoints_subgroup (g : G) (a : FixedPoints.subgroup H α) :
 /-- The `G ⧸ H`-action on the fixed-point subgroup `α ^ H` is the `G`-action through the quotient
 map. Mathlib's `coe_quotient_smul_fixedPoints` is stated for the carrier `↥(fixedPoints H α)` and
 so does not fire on `FixedPoints.subgroup`. -/
-@[simp]
 theorem coe_quotient_smul_fixedPoints_subgroup (g : G) (a : FixedPoints.subgroup H α) :
     (((g : G ⧸ H) • a : FixedPoints.subgroup H α) : α) = g • (a : α) :=
   rfl
@@ -318,7 +317,7 @@ theorem coe_quotient_smul_fixedPoints_subgroup (g : G) (a : FixedPoints.subgroup
 theorem quotient_smul_fixedPoints_subgroup (g : G) (a : FixedPoints.subgroup H α) :
     ((g : G ⧸ H) • a : FixedPoints.subgroup H α) = g • a := by
   apply Subtype.ext
-  simp
+  simp [coe_quotient_smul_fixedPoints_subgroup]
 
 /-- A point of the normal subgroup's fixed subgroup is fixed by the quotient action exactly when
 it is fixed by the original group. It has high priority so that `simp` uses it before unfolding
