@@ -28,8 +28,8 @@ outside a set `T` of places with `K^× · U^T = 𝔸_{K,f}^×`. Such `T` exist b
   `μ (Art_K a) = ψ a` for every `a ∈ U`.
 
 The proof extends `ψ|_U` to a homomorphism `θ` on `𝔸_{K,f}^×` trivial on `K^×`, by injectivity
-of divisible groups (`AddMonoidHom.exists_comp_eq_iff_ker_le_ker_of_divisibleBy`). Its kernel
-contains `ker ψ ∩ U`, so it is open, and `pθ` vanishes on `K^×` and on `U^T`, hence everywhere.
+of divisible groups (`MonoidHom.exists_le_ker_and_eqOn_of_inf_le_ker`). Its kernel contains
+`ker ψ ∩ U`, so it is open, and `pθ` vanishes on `K^×` and on `U^T`, hence everywhere.
 The existence theorem is applied to `θ` with values in the `p`-torsion of `A`, which gives
 `pμ = 0` without surjectivity of `Art_K`.
 
@@ -53,27 +53,6 @@ namespace TauCeti.ClassFieldTheory
 
 variable {K : Type} [Field K] [NumberField K] {A : Type*} [AddCommGroup A] [DivisibleBy A ℤ]
 
-/-- A homomorphism `ψ` of the finite ideles to a divisible group that is trivial on the principal
-ideles in a subgroup `U` agrees on `U` with a homomorphism trivial on all of `K^×`. -/
-private theorem exists_eqOn_of_unitEmbedding_eq_one
-    (ψ : (FiniteAdeleRing (𝓞 K) K)ˣ →* Multiplicative A) (U : Subgroup (FiniteAdeleRing (𝓞 K) K)ˣ)
-    (hψ : ∀ x : Kˣ, FiniteAdeleRing.unitEmbedding (𝓞 K) K x ∈ U →
-      ψ (FiniteAdeleRing.unitEmbedding (𝓞 K) K x) = 1) :
-    ∃ θ : (FiniteAdeleRing (𝓞 K) K)ˣ →* Multiplicative A,
-      (∀ x : Kˣ, θ (FiniteAdeleRing.unitEmbedding (𝓞 K) K x) = 1) ∧ ∀ a ∈ U, θ a = ψ a := by
-  set R := (FiniteAdeleRing.unitEmbedding (𝓞 K) K).range
-  -- `ψ|_U` kills the kernel of `U → 𝔸_{K,f}^× / K^×`, so it extends to the quotient.
-  obtain ⟨e, he⟩ := (AddMonoidHom.exists_comp_eq_iff_ker_le_ker_of_divisibleBy
-    (H := Additive U) (G := Additive ((FiniteAdeleRing (𝓞 K) K)ˣ ⧸ R))
-    ((QuotientGroup.mk' R).comp U.subtype).toAdditive
-    (MonoidHom.toAdditiveLeft (ψ.comp U.subtype))).2 fun ⟨a, ha⟩ hk ↦ by
-      obtain ⟨x, rfl⟩ := (QuotientGroup.eq_one_iff a).mp hk
-      exact hψ x ha
-  refine ⟨(AddMonoidHom.toMultiplicativeRight e).comp (QuotientGroup.mk' R), fun x ↦ ?_,
-    fun a ha ↦ congrArg Multiplicative.ofAdd (DFunLike.congr_fun he (Additive.ofMul ⟨a, ha⟩))⟩
-  rw [MonoidHom.comp_apply, QuotientGroup.mk'_apply,
-    (QuotientGroup.eq_one_iff _).mpr (MonoidHom.mem_range.mpr ⟨x, rfl⟩), map_one]
-
 /-- **Existence relative to an open subgroup.** Let `ψ` be a homomorphism from the finite ideles
 of a number field `K` to a divisible abelian group `A`, with open kernel and killed by `p`. Let
 `T` be a set of places such that `K^×` and the ideles that are units outside `T` generate the
@@ -94,9 +73,22 @@ theorem exists_eqOn_comp_finiteIdeleArtinMap_of_pow_eq_one {p : ℕ}
     ∃ μ : Field.absoluteGaloisGroupAbelianization K →* Multiplicative A,
       IsOpen (μ.ker : Set (Field.absoluteGaloisGroupAbelianization K)) ∧
         (∀ g, μ g ^ p = 1) ∧ Set.EqOn (μ ∘ finiteIdeleArtinMap K) ψ U := by
-  obtain ⟨θ, hθK, hθU⟩ := exists_eqOn_of_unitEmbedding_eq_one ψ U hψU
+  let : DivisibleBy A ℕ := AddGroup.divisibleByNatOfDivisibleByInt A
+  -- `Multiplicative A` is `ℕ`-rootable: the `n`-th root of `ofAdd a` is `ofAdd (a / n)`.
+  let : RootableBy (Multiplicative A) ℕ :=
+    { root a n := .ofAdd (DivisibleBy.div a.toAdd n)
+      root_zero a := by rw [DivisibleBy.div_zero, ofAdd_zero]
+      root_cancel a hn := by rw [← ofAdd_nsmul, DivisibleBy.div_cancel _ hn, ofAdd_toAdd] }
+  -- Extend `ψ|_U` to a homomorphism `θ` trivial on `K^×`.
+  obtain ⟨θ, hθR, hθU⟩ := ψ.exists_le_ker_and_eqOn_of_inf_le_ker
+    (R := (FiniteAdeleRing.unitEmbedding (𝓞 K) K).range) (U := U) fun a ha ↦ by
+      obtain ⟨haR, haU⟩ := Subgroup.mem_inf.mp ha
+      obtain ⟨x, rfl⟩ := MonoidHom.mem_range.mp haR
+      exact MonoidHom.mem_ker.mpr (hψU x haU)
+  have hθK (x : Kˣ) : θ (FiniteAdeleRing.unitEmbedding (𝓞 K) K x) = 1 :=
+    MonoidHom.mem_ker.mp (hθR (MonoidHom.mem_range.mpr ⟨x, rfl⟩))
   have hθ_open : IsOpen (θ.ker : Set (FiniteAdeleRing (𝓞 K) K)ˣ) :=
-    Subgroup.isOpen_mono (H₁ := ψ.ker ⊓ U) (fun a ha ↦ (hθU a ha.2).trans ha.1)
+    Subgroup.isOpen_mono (H₁ := ψ.ker ⊓ U) (fun a ha ↦ (hθU ha.2).trans ha.1)
       (hψ_open.inter hU_open)
   -- `pθ` vanishes on `U^T` and on `K^×`, which generate the finite ideles.
   let H := (powMonoidHom p : Multiplicative A →* Multiplicative A).ker
@@ -104,7 +96,7 @@ theorem exists_eqOn_comp_finiteIdeleArtinMap_of_pow_eq_one {p : ℕ}
     refine (sup_le (c := ((powMonoidHom p).comp θ).ker) (fun b hb ↦ ?_) (fun b hb ↦ ?_))
       (hT.ge (Subgroup.mem_top a))
     · rw [MonoidHom.mem_ker, MonoidHom.comp_apply, powMonoidHom_apply, ← map_pow,
-        hθU _ (hU_pow b hb), map_pow, hψ_pow]
+        hθU (hU_pow b hb), map_pow, hψ_pow]
     · obtain ⟨x, rfl⟩ := hb
       rw [MonoidHom.mem_ker, MonoidHom.comp_apply, hθK, powMonoidHom_apply, one_pow]
   obtain ⟨μ, hμ_open, hμ⟩ := exists_comp_finiteIdeleArtinMap_eq_of_isOpen_ker
@@ -114,6 +106,6 @@ theorem exists_eqOn_comp_finiteIdeleArtinMap_of_pow_eq_one {p : ℕ}
     fun a ha ↦ ?_⟩
   · rw [MonoidHom.mem_ker] at hg ⊢
     rw [MonoidHom.comp_apply, hg, map_one]
-  · exact (congrArg Subtype.val (DFunLike.congr_fun hμ a)).trans (hθU a ha)
+  · exact (congrArg Subtype.val (DFunLike.congr_fun hμ a)).trans (hθU ha)
 
 end TauCeti.ClassFieldTheory
