@@ -389,3 +389,17 @@ theorem ofCoeffList_reverse_modByMonicList (t l : List R) :
 end Ring
 
 end TauCeti.Polynomial
+
+namespace Polynomial
+
+/-- Every entry of the coefficient list of `P` is a coefficient of `P`. -/
+theorem exists_eq_coeff_of_mem_coeffList {R : Type*} [Semiring R] {P : R[X]} {x : R}
+    (hx : x ∈ P.coeffList) :
+    ∃ i, P.coeff i = x := by
+  by_cases hP : P = 0
+  · simp [hP] at hx
+  rw [coeffList_of_ne_zero hP] at hx
+  obtain ⟨i, -, rfl⟩ := List.mem_map.1 hx
+  exact ⟨i, rfl⟩
+
+end Polynomial

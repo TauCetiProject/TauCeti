@@ -15,7 +15,8 @@ the first nonzero sign of a second list decide whether concatenation creates one
 extra variation at the junction (`List.signVariations_append`). Consequences are
 invariance under reversal and splitting the count at any nonzero entry. Finally,
 scaling every entry by a nonzero element of an ordered ring, or a list of signs by a nonzero
-sign, preserves the count.
+sign, preserves the count, and a list whose nonzero entries all have the same sign (for instance a
+list of nonnegative or of nonpositive entries) has no sign variation.
 
 These are the append and scaling laws for variations of sign sequences used in
 the Sturm and Descartes counting arguments; see Basu–Pollack–Roy, *Algorithms
@@ -159,6 +160,42 @@ theorem signVariations_append_cons_of_ne_zero (l₁ l₂ : List R) {a : R} (ha :
       signVariations (l₁ ++ [a]) + signVariations (a :: l₂) := by
   rw [signVariations_append, signVariations_append, firstSign_cons_of_ne_zero _ ha,
     firstSign_singleton, signVariations_singleton, add_zero]
+
+/-- A list all of whose entries have the same sign has no sign variation. -/
+theorem signVariations_eq_zero_of_forall_sign_eq {l : List R} {s : SignType}
+    (h : ∀ x ∈ l, SignType.sign x = s) : l.signVariations = 0 := by
+  induction l with
+  | nil => simp
+  | cons a l ih =>
+    rw [List.signVariations_cons, ih fun x hx => h x (List.mem_cons_of_mem _ hx)]
+    have ha := h a List.mem_cons_self
+    rcases l with _ | ⟨b, l⟩
+    · simp
+    · by_cases hb : b = 0
+      · subst hb
+        have : s = 0 := by rw [← h 0 (by simp)]; simp
+        rw [this, sign_eq_zero_iff] at ha
+        simp [ha]
+      · rw [List.firstSign_cons_of_ne_zero _ hb, h b (by simp), ha]
+        cases s <;> decide
+
+/-- A list of nonnegative entries has no sign variation. -/
+theorem signVariations_eq_zero_of_forall_nonneg {l : List R} (h : ∀ x ∈ l, 0 ≤ x) :
+    l.signVariations = 0 := by
+  rw [← List.signVariations_filter_ne_zero]
+  refine signVariations_eq_zero_of_forall_sign_eq (s := 1) fun x hx => ?_
+  obtain ⟨hx, hx0⟩ := List.mem_filter.1 hx
+  have hx0 : x ≠ 0 := by simpa using hx0
+  exact sign_pos ((h x hx).lt_of_ne hx0.symm)
+
+/-- A list of nonpositive entries has no sign variation. -/
+theorem signVariations_eq_zero_of_forall_nonpos {l : List R} (h : ∀ x ∈ l, x ≤ 0) :
+    l.signVariations = 0 := by
+  rw [← List.signVariations_filter_ne_zero]
+  refine signVariations_eq_zero_of_forall_sign_eq (s := -1) fun x hx => ?_
+  obtain ⟨hx, hx0⟩ := List.mem_filter.1 hx
+  have hx0 : x ≠ 0 := by simpa using hx0
+  exact sign_neg ((h x hx).lt_of_ne hx0)
 
 end List
 

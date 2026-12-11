@@ -10,6 +10,10 @@ public import Mathlib.Algebra.QuadraticAlgebra.Basic
 public import Mathlib.FieldTheory.IsRealClosed.Basic
 public import TauCeti.Algebra.Ring.Semireal
 import Mathlib.Tactic.ComputeDegree
+import TauCeti.Algebra.Polynomial.Coeff.Basic
+import TauCeti.Algebra.Polynomial.Coeff.List
+import TauCeti.Algebra.Order.BigOperators.Ring.Finset
+import TauCeti.Algebra.QuadraticAlgebra.RealPolynomial
 import TauCeti.Data.List.SignVariations
 import TauCeti.FieldTheory.RealClosure.AlgebraicClosed
 
@@ -71,63 +75,11 @@ public section
 
 open Polynomial
 
-namespace List
-
-variable {α : Type*} [Zero α] [LinearOrder α]
-
-/-- A list all of whose entries have the same sign has no sign variation. -/
-theorem signVariations_eq_zero_of_forall_sign_eq {l : List α} {s : SignType}
-    (h : ∀ x ∈ l, SignType.sign x = s) : l.signVariations = 0 := by
-  induction l with
-  | nil => simp
-  | cons a l ih =>
-    rw [List.signVariations_cons, ih fun x hx => h x (List.mem_cons_of_mem _ hx)]
-    have ha := h a List.mem_cons_self
-    rcases l with _ | ⟨b, l⟩
-    · simp
-    · by_cases hb : b = 0
-      · subst hb
-        have : s = 0 := by rw [← h 0 (by simp)]; simp
-        simp [this] at ha
-        simp [ha]
-      · rw [List.firstSign_cons_of_ne_zero _ hb, h b (by simp), ha]
-        cases s <;> decide
-
-/-- A list of nonnegative entries has no sign variation. -/
-theorem signVariations_eq_zero_of_forall_nonneg {l : List α} (h : ∀ x ∈ l, 0 ≤ x) :
-    l.signVariations = 0 := by
-  rw [← List.signVariations_filter_ne_zero]
-  refine signVariations_eq_zero_of_forall_sign_eq (s := 1) fun x hx => ?_
-  obtain ⟨hx, hx0⟩ := List.mem_filter.1 hx
-  have hx0 : x ≠ 0 := by simpa using hx0
-  exact sign_pos ((h x hx).lt_of_ne hx0.symm)
-
-/-- A list of nonpositive entries has no sign variation. -/
-theorem signVariations_eq_zero_of_forall_nonpos {l : List α} (h : ∀ x ∈ l, x ≤ 0) :
-    l.signVariations = 0 := by
-  rw [← List.signVariations_filter_ne_zero]
-  refine signVariations_eq_zero_of_forall_sign_eq (s := -1) fun x hx => ?_
-  obtain ⟨hx, hx0⟩ := List.mem_filter.1 hx
-  have hx0 : x ≠ 0 := by simpa using hx0
-  exact sign_neg ((h x hx).lt_of_ne hx0)
-
-end List
-
 namespace Polynomial
 
 section SignVariations
 
-variable {R : Type*} [CommRing R] [LinearOrder R]
-
-omit [LinearOrder R] in
-/-- Every entry of the coefficient list of `P` is a coefficient of `P`. -/
-theorem exists_eq_coeff_of_mem_coeffList {P : R[X]} {x : R} (hx : x ∈ P.coeffList) :
-    ∃ i, P.coeff i = x := by
-  by_cases hP : P = 0
-  · simp [hP] at hx
-  rw [coeffList_of_ne_zero hP] at hx
-  obtain ⟨i, -, rfl⟩ := List.mem_map.1 hx
-  exact ⟨i, rfl⟩
+variable {R : Type*} [Semiring R] [LinearOrder R]
 
 /-- A polynomial with nonnegative coefficients has no sign variation. -/
 theorem signVariations_eq_zero_of_coeff_nonneg {P : R[X]} (h : ∀ i, 0 ≤ P.coeff i) :
@@ -344,46 +296,10 @@ private theorem cz_mul (p q : R[X]) (k t : ℤ) {S : Finset ℤ} (hS : Finset.Ic
     rw [h1, h2, cz_natCast, cz_natCast]
     simp only [Int.toNat_natCast]
 
-/-- **Cauchy–Binet for `2 × 2` minors, sign form.** If all the minors
-`A₁(u) A₂(w) - A₁(w) A₂(u)` and `B₁(u) B₂(w) - B₁(w) B₂(u)` with `u ≤ w` are nonnegative, then
-so is `(∑ A₁ B₁)(∑ A₂ B₂) - (∑ A₁ B₂)(∑ A₂ B₁)`. -/
-private theorem sum_mul_sum_sub_sum_mul_sum_nonneg [IsStrictOrderedRing R] {ι : Type*}
-    [LinearOrder ι] (S : Finset ι) (A₁ A₂ B₁ B₂ : ι → R)
-    (hA : ∀ u w, u ≤ w → 0 ≤ A₁ u * A₂ w - A₁ w * A₂ u)
-    (hB : ∀ u w, u ≤ w → 0 ≤ B₁ u * B₂ w - B₁ w * B₂ u) :
-    (∑ u ∈ S, A₁ u * B₁ u) * (∑ w ∈ S, A₂ w * B₂ w) -
-        (∑ u ∈ S, A₁ u * B₂ u) * (∑ w ∈ S, A₂ w * B₁ w) ≥ 0 := by
-  set F : ι → ι → R := fun u w => A₁ u * A₂ w * (B₁ u * B₂ w - B₁ w * B₂ u)
-  have hD : (∑ u ∈ S, A₁ u * B₁ u) * (∑ w ∈ S, A₂ w * B₂ w) -
-      (∑ u ∈ S, A₁ u * B₂ u) * (∑ w ∈ S, A₂ w * B₁ w) = ∑ u ∈ S, ∑ w ∈ S, F u w := by
-    simp only [Finset.sum_mul_sum, ← Finset.sum_sub_distrib, F]
-    refine Finset.sum_congr rfl fun u _ => Finset.sum_congr rfl fun w _ => ?_
-    ring
-  have h2 : 2 * ∑ u ∈ S, ∑ w ∈ S, F u w = ∑ u ∈ S, ∑ w ∈ S, (F u w + F w u) := by
-    rw [two_mul]
-    conv_lhs => arg 2; rw [Finset.sum_comm]
-    simp only [← Finset.sum_add_distrib]
-  have hG : 0 ≤ ∑ u ∈ S, ∑ w ∈ S, (F u w + F w u) := by
-    refine Finset.sum_nonneg fun u _ => Finset.sum_nonneg fun w _ => ?_
-    have e : F u w + F w u = (A₁ u * A₂ w - A₁ w * A₂ u) * (B₁ u * B₂ w - B₁ w * B₂ u) := by
-      simp only [F]
-      ring
-    rw [e]
-    rcases le_total u w with h | h
-    · exact mul_nonneg (hA u w h) (hB u w h)
-    · have e' : (A₁ u * A₂ w - A₁ w * A₂ u) * (B₁ u * B₂ w - B₁ w * B₂ u) =
-          (A₁ w * A₂ u - A₁ u * A₂ w) * (B₁ w * B₂ u - B₁ u * B₂ w) := by ring
-      rw [e']
-      exact mul_nonneg (hA w u h) (hB w u h)
-  rw [hD]
-  linarith
-
 /-- The product of two polynomials with `MulLe` has `MulLe` (Basu–Pollack–Roy, Lemma 2.43). -/
 private theorem MulLe.mul [IsStrictOrderedRing R] {p q : R[X]} (hp : MulLe p) (hq : MulLe q) :
     MulLe (p * q) := by
-  refine ⟨fun i => ?_, fun i j hij => ?_⟩
-  · rw [coeff_mul]
-    exact Finset.sum_nonneg fun x _ => mul_nonneg (hp.1 _) (hq.1 _)
+  refine ⟨coeff_mul_nonneg hp.1 hq.1, fun i j hij => ?_⟩
   set S := Finset.Icc (0 : ℤ) (j + 1)
   have e (k : ℕ) : cz (p * q) ((k : ℤ) + 1) = (p * q).coeff (k + 1) := by
     exact_mod_cast cz_natCast (p * q) (k + 1)
@@ -393,7 +309,7 @@ private theorem MulLe.mul [IsStrictOrderedRing R] {p q : R[X]} (hp : MulLe p) (h
   have c4 := cz_mul p q ((j : ℤ) + 1) 0 (S := S) (by intro u; simp only [S, Finset.mem_Icc]; omega)
   rw [e] at c1 c4
   rw [cz_natCast] at c2 c3
-  have key := sum_mul_sum_sub_sum_mul_sum_nonneg S (fun u => cz p ((i : ℤ) + 1 - u))
+  have key := Finset.sum_mul_sum_sub_sum_mul_sum_nonneg S (fun u => cz p ((i : ℤ) + 1 - u))
     (fun w => cz p ((j : ℤ) + 1 - w)) (fun u => cz q u) (fun u => cz q (u - 1))
     (fun u w huw => sub_nonneg.2 (hp.cz_le ((w - u).toNat) (α := i + 1 - w) (β := i + 1 - u)
       (γ := j + 1 - w) (δ := j + 1 - u) (by omega) (by omega) (by ring)))
@@ -432,14 +348,19 @@ private theorem mulLe_X_sub_C [IsStrictOrderedRing R] {r : R} (hr : r ≤ 0) : M
   obtain rfl : i = 0 := by omega
   rw [mul_comm]
 
+omit [LinearOrder R] in
+/-- The coefficients of the quadratic `X² - 2s X + c`. -/
+theorem coeff_X_sq_sub_C_mul_X_add_C (s c : R) (i : ℕ) :
+    (X ^ 2 - C (2 * s) * X + C c : R[X]).coeff i =
+      if i = 0 then c else if i = 1 then -(2 * s) else if i = 2 then 1 else 0 := by
+  rw [coeff_add, coeff_sub, coeff_X_pow, coeff_C_mul_X, coeff_C]
+  rcases i with _ | _ | _ | i <;> simp
+
 /-- `X² - 2s X + (s² + t²)` with `s ≤ 0`, `t² ≤ 3 s²` has `MulLe` (Basu–Pollack–Roy, Lemma 2.42). -/
 private theorem mulLe_quadratic [IsStrictOrderedRing R] {s t : R} (hs : s ≤ 0)
     (ht : t ^ 2 ≤ 3 * s ^ 2) :
     MulLe (X ^ 2 - C (2 * s) * X + C (s ^ 2 + t ^ 2) : R[X]) := by
-  have hc (i : ℕ) : (X ^ 2 - C (2 * s) * X + C (s ^ 2 + t ^ 2) : R[X]).coeff i =
-      if i = 0 then s ^ 2 + t ^ 2 else if i = 1 then -(2 * s) else if i = 2 then 1 else 0 := by
-    rw [coeff_add, coeff_sub, coeff_X_pow, coeff_C_mul_X, coeff_C]
-    rcases i with _ | _ | _ | i <;> simp
+  have hc := coeff_X_sq_sub_C_mul_X_add_C s (s ^ 2 + t ^ 2)
   have hdeg : (X ^ 2 - C (2 * s) * X + C (s ^ 2 + t ^ 2) : R[X]).natDegree ≤ 2 := by
     compute_degree
   refine mulLe_of_le_natDegree (fun i => ?_) fun i j hij hj => ?_
@@ -514,65 +435,21 @@ section RealClosed
 
 variable {R : Type*} [Field R]
 
-/-- Conjugation in `R[i]` commutes with evaluation of polynomials over `R`. -/
-theorem eval_map_star (T : R[X]) (z : QuadraticAlgebra R (-1) 0) :
-    (T.map (algebraMap R (QuadraticAlgebra R (-1) 0))).eval (star z) =
-      star ((T.map (algebraMap R (QuadraticAlgebra R (-1) 0))).eval z) := by
-  rw [eval_map, eval_map, ← starRingEnd_apply, ← starRingEnd_apply, hom_eval₂]
-  congr 1
-  ext r
-  · simp [starRingEnd_apply]
-  · simp [starRingEnd_apply]
-
-/-- The real quadratic `X² - 2 Re(z) X + |z|²` is `(X - z)(X - star z)` over `R[i]`. -/
-theorem map_quadratic_eq (z : QuadraticAlgebra R (-1) 0) :
-    (X ^ 2 - C (2 * z.re) * X + C (z.re ^ 2 + z.im ^ 2) : R[X]).map
-        (algebraMap R (QuadraticAlgebra R (-1) 0)) = (X - C z) * (X - C (star z)) := by
-  have h1 : algebraMap R (QuadraticAlgebra R (-1) 0) (2 * z.re) = z + star z := by
-    ext <;> simp; ring
-  have h2 : algebraMap R (QuadraticAlgebra R (-1) 0) (z.re ^ 2 + z.im ^ 2) = z * star z := by
-    ext <;> simp [sq]
-    ring
-  rw [Polynomial.map_add, Polynomial.map_sub, Polynomial.map_mul, Polynomial.map_pow, map_X,
-    map_C, map_C, h1, h2, C_add, C_mul]
-  ring
-
 variable [LinearOrder R] [IsStrictOrderedRing R] [IsRealClosed R]
 
 open scoped TauCeti.RealClosure
-
-omit [IsRealClosed R] in
-/-- If `z ∈ R[i] \ R` is a root of `T ∈ R[x]`, then `X² - 2 Re(z) X + |z|²` divides `T`. -/
-theorem quadratic_dvd_of_root {T : R[X]} {z : QuadraticAlgebra R (-1) 0} (hz :
-    (T.map (algebraMap R (QuadraticAlgebra R (-1) 0))).IsRoot z) (him : z.im ≠ 0) :
-    (X ^ 2 - C (2 * z.re) * X + C (z.re ^ 2 + z.im ^ 2) : R[X]) ∣ T := by
-  set ι := algebraMap R (QuadraticAlgebra R (-1) 0)
-  rw [← map_dvd_map' ι, map_quadratic_eq]
-  set U := T.map ι /ₘ (X - C z)
-  have hU : (X - C z) * U = T.map ι := mul_divByMonic_eq_iff_isRoot.2 hz
-  have hne : star z - z ≠ 0 := by
-    intro h
-    apply him
-    have := congrArg QuadraticAlgebra.im h
-    simp at this
-    linarith
-  have hroot : U.IsRoot (star z) := by
-    have h := eval_map_star T z
-    rw [hz.eq_zero, star_zero, ← hU, eval_mul] at h
-    simpa [hne] using h
-  rw [← hU]
-  exact mul_dvd_mul_left _ (dvd_iff_isRoot.2 hroot)
 
 /-- **Induction on the roots in `R[i]`.** Let `S ⊆ R[i]` and let `P` be a property of
 polynomials over a real closed field `R` that holds for `1`, is closed under products, and holds
 for `X - r` with `r ∈ S` and for `X² - 2 Re(z) X + |z|²` with `z ∈ S \ R`. Then `P` holds for
 every monic polynomial all of whose roots in `R[i]` lie in `S`. -/
 theorem monic_induction_on_roots {P : R[X] → Prop} {S : Set (QuadraticAlgebra R (-1) 0)}
+    {T : R[X]} (hT : T.Monic)
+    (h : ∀ z ∈ (T.map (algebraMap R (QuadraticAlgebra R (-1) 0))).roots, z ∈ S)
     (one : P 1) (mul : ∀ p q, P p → P q → P (p * q))
     (lin : ∀ r : R, algebraMap R (QuadraticAlgebra R (-1) 0) r ∈ S → P (X - C r))
-    (quad : ∀ z ∈ S, z.im ≠ 0 → P (X ^ 2 - C (2 * z.re) * X + C (z.re ^ 2 + z.im ^ 2)))
-    {T : R[X]} (hT : T.Monic)
-    (h : ∀ z ∈ (T.map (algebraMap R (QuadraticAlgebra R (-1) 0))).roots, z ∈ S) : P T := by
+    (quad : ∀ z ∈ S, z.im ≠ 0 → P (X ^ 2 - C (2 * z.re) * X + C (z.re ^ 2 + z.im ^ 2))) :
+    P T := by
   set ι := algebraMap R (QuadraticAlgebra R (-1) 0)
   induction hn : T.natDegree using Nat.strong_induction_on generalizing T with
   | _ n ih =>
@@ -595,13 +472,11 @@ theorem monic_induction_on_roots {P : R[X] → Prop} {S : Set (QuadraticAlgebra 
     rw [hT₁]
     exact mul _ _ hPD (ih _ hdeg hT₁m hroots rfl)
   by_cases him : z.im = 0
-  · have hzx : z = ι z.re := QuadraticAlgebra.ext (by simp [ι]) (by simp [ι, him])
-    have hx : T.IsRoot z.re := by
-      have := hz
-      rw [hzx, IsRoot, eval_map, eval₂_at_apply, map_eq_zero_iff _ ι.injective] at this
-      exact this
-    exact descend _ (monic_X_sub_C _) (by simp) (lin _ (hzx ▸ h z hzr)) (dvd_iff_isRoot.2 hx)
-  · refine descend _ ?_ ?_ (quad z (h z hzr) him) (quadratic_dvd_of_root hz him)
+  · have hzx : ι z.re = z := QuadraticAlgebra.algebraMap_re_of_im_eq_zero him
+    exact descend _ (monic_X_sub_C _) (by simp) (lin _ (hzx ▸ h z hzr))
+      (dvd_iff_isRoot.2 (QuadraticAlgebra.isRoot_re_of_isRoot_map hz him))
+  · refine descend _ ?_ ?_ (quad z (h z hzr) him)
+      (QuadraticAlgebra.X_sq_sub_C_mul_X_add_C_dvd_of_isRoot_map hz him)
     · monicity!
     · have : (X ^ 2 - C (2 * z.re) * X + C (z.re ^ 2 + z.im ^ 2) : R[X]).natDegree = 2 := by
         compute_degree!
@@ -623,37 +498,34 @@ real part has nonnegative coefficients. -/
 theorem coeff_nonneg_of_forall_re_nonpos {T : R[X]} (hT : T.Monic)
     (h : ∀ z ∈ (T.map (algebraMap R (QuadraticAlgebra R (-1) 0))).roots, z.re ≤ 0) (i : ℕ) :
     0 ≤ T.coeff i := by
-  refine monic_induction_on_roots (P := fun p => ∀ i, 0 ≤ p.coeff i) (S := {z | z.re ≤ 0})
-    (fun i => by rw [coeff_one]; split <;> simp) (fun p q hp hq i => ?_) (fun r hr => ?_)
-    (fun z hz _ => ?_) hT h i
-  · rw [coeff_mul]
-    exact Finset.sum_nonneg fun x _ => mul_nonneg (hp _) (hq _)
+  refine monic_induction_on_roots (P := fun p => ∀ i, 0 ≤ p.coeff i) (S := {z | z.re ≤ 0}) hT h
+    isNormal_one.coeff_nonneg (fun p q hp hq => coeff_mul_nonneg hp hq) (fun r hr => ?_)
+    (fun z hz _ => ?_) i
   · exact (isNormal_X_sub_C (by simpa using hr)).coeff_nonneg
   · intro i
-    rw [coeff_add, coeff_sub, coeff_X_pow, coeff_C_mul_X, coeff_C]
     have : z.re ≤ 0 := hz
-    rcases i with _ | _ | _ | i <;> simp <;> nlinarith
+    rw [coeff_X_sq_sub_C_mul_X_add_C]
+    split_ifs <;> nlinarith
 
 /-- A monic polynomial over a real closed field all of whose roots in `R[i]` lie in the sector
 `B` is normal (Basu–Pollack–Roy, Proposition 2.40, p. 48). -/
 theorem isNormal_of_forall_mem_sector {T : R[X]} (hT : T.Monic)
     (h : ∀ z ∈ (T.map (algebraMap R (QuadraticAlgebra R (-1) 0))).roots, z ∈ sector) :
     IsNormal T :=
-  monic_induction_on_roots isNormal_one (fun _ _ => IsNormal.mul)
+  monic_induction_on_roots hT h isNormal_one (fun _ _ => IsNormal.mul)
     (fun _ hr => isNormal_X_sub_C (by simpa [mem_sector] using hr.1))
-    (fun z (hz : z ∈ sector) _ => isNormal_quadratic hz.1 hz.2) hT h
+    (fun z (hz : z ∈ sector) _ => isNormal_quadratic hz.1 hz.2)
 
-omit [LinearOrder R] [IsStrictOrderedRing R] in
-/-- A nonzero polynomial is its leading coefficient times a monic polynomial with the same roots
-in `R[i]`. -/
-theorem exists_monic_eq_C_mul {T : R[X]} (hT : T ≠ 0) :
-    ∃ T' : R[X], T'.Monic ∧ T = C T.leadingCoeff * T' ∧
-      (T'.map (algebraMap R (QuadraticAlgebra R (-1) 0))).roots =
-        (T.map (algebraMap R (QuadraticAlgebra R (-1) 0))).roots := by
+omit [LinearOrder R] [IsStrictOrderedRing R] [IsRealClosed R] in
+/-- A nonzero polynomial over a field is its leading coefficient times a monic polynomial with the
+same roots in every domain `A` it maps to. -/
+theorem exists_monic_eq_C_leadingCoeff_mul {A : Type*} [CommRing A] [IsDomain A] (f : R →+* A)
+    {T : R[X]} (hT : T ≠ 0) :
+    ∃ T' : R[X], T'.Monic ∧ T = C T.leadingCoeff * T' ∧ (T'.map f).roots = (T.map f).roots := by
   have hc : T.leadingCoeff ≠ 0 := leadingCoeff_ne_zero.2 hT
   refine ⟨C T.leadingCoeff⁻¹ * T, monic_C_mul_of_mul_leadingCoeff_eq_one (inv_mul_cancel₀ hc),
     by rw [← mul_assoc, ← C_mul, mul_inv_cancel₀ hc, C_1, one_mul], ?_⟩
-  rw [Polynomial.map_mul, map_C, roots_C_mul _ (by simpa using hc)]
+  rw [Polynomial.map_mul, map_C, roots_C_mul _ ((map_ne_zero_iff f f.injective).2 (inv_ne_zero hc))]
 
 /-- **No sign variation** (Basu–Pollack–Roy, Proposition 2.39, p. 47). If all roots in `R[i]`
 of a polynomial `T` over a real closed field have nonpositive real part, then `T` has no sign
@@ -663,7 +535,8 @@ theorem signVariations_eq_zero_of_forall_re_nonpos {T : R[X]}
     T.signVariations = 0 := by
   by_cases hT : T = 0
   · simp [hT, signVariations_zero]
-  obtain ⟨T', hT', hTT', hroots⟩ := exists_monic_eq_C_mul hT
+  obtain ⟨T', hT', hTT', hroots⟩ :=
+    exists_monic_eq_C_leadingCoeff_mul (algebraMap R (QuadraticAlgebra R (-1) 0)) hT
   rw [hTT', signVariations_C_mul _ (leadingCoeff_ne_zero.2 hT)]
   exact signVariations_eq_zero_of_coeff_nonneg
     (coeff_nonneg_of_forall_re_nonpos hT' (hroots ▸ h))
@@ -694,42 +567,37 @@ theorem signVariations_eq_countP_not_mem_sector {T : R[X]}
   rw [h1]
   obtain ⟨y, hy, hyB⟩ := Multiset.countP_pos.1 (h1 ▸ Nat.one_pos)
   have hTmap : T.map ι ≠ 0 := (Polynomial.map_ne_zero hT)
-  -- the root outside the sector is real
+  -- the root outside the sector is real: otherwise it and its conjugate are two roots outside
   have him : y.im = 0 := by
     by_contra him
-    have hsy : star y ∈ (T.map ι).roots := by
-      rw [mem_roots hTmap, IsRoot, eval_map_star, (mem_roots hTmap).1 hy, star_zero]
     have hsyB : star y ∉ sector := by simpa [mem_sector] using hyB
-    have hne : y ≠ star y := fun he => him (by
-      have := congrArg QuadraticAlgebra.im he; simp at this; linarith)
-    have hle : ({y, star y} : Multiset _) ≤ (T.map ι).roots.filter (· ∉ sector) := by
-      rw [Multiset.le_iff_subset (by simp [hne])]
-      intro w hw
-      simp only [Multiset.insert_eq_cons, Multiset.mem_cons, Multiset.mem_singleton] at hw
-      rcases hw with rfl | rfl
-      · exact Multiset.mem_filter.2 ⟨hy, hyB⟩
-      · exact Multiset.mem_filter.2 ⟨hsy, hsyB⟩
-    have := Multiset.card_le_card hle
-    rw [← Multiset.countP_eq_card_filter, h1] at this
-    simp at this
-  have hyx : y = ι y.re := QuadraticAlgebra.ext (by simp [ι]) (by simp [ι, him])
+    have hle := Multiset.filter_le_filter (· ∉ sector)
+      (QuadraticAlgebra.pair_star_le_roots_map hT ((mem_roots hTmap).1 hy) him)
+    rw [Multiset.filter_eq_self.2 (by
+      simp only [Multiset.insert_eq_cons, Multiset.mem_cons, Multiset.mem_singleton,
+        forall_eq_or_imp, forall_eq]
+      exact ⟨hyB, hsyB⟩)] at hle
+    have hcard := Multiset.card_le_card hle
+    rw [← Multiset.countP_eq_card_filter, h1, Multiset.insert_eq_cons, Multiset.card_cons,
+      Multiset.card_singleton] at hcard
+    omega
+  have hyx : ι y.re = y := QuadraticAlgebra.algebraMap_re_of_im_eq_zero him
   have hr : 0 < y.re := by
     by_contra hr
     exact hyB ⟨not_lt.1 hr, by rw [him, zero_pow two_ne_zero]; positivity⟩
-  have hroot : T.IsRoot y.re := by
-    have := (mem_roots hTmap).1 hy
-    rwa [hyx, IsRoot, eval_map, eval₂_at_apply, map_eq_zero_iff _ ι.injective] at this
+  have hroot : T.IsRoot y.re :=
+    QuadraticAlgebra.isRoot_re_of_isRoot_map ((mem_roots hTmap).1 hy) him
   set A := T /ₘ (X - C y.re)
   have hTA : (X - C y.re) * A = T := mul_divByMonic_eq_iff_isRoot.2 hroot
   have hA : A ≠ 0 := by rintro hA; rw [hA, mul_zero] at hTA; exact hT hTA.symm
   have hrootsT : (T.map ι).roots = y ::ₘ (A.map ι).roots := by
     rw [← hTA, Polynomial.map_mul, roots_mul (by rw [← Polynomial.map_mul, hTA]; exact hTmap),
-      Polynomial.map_sub, map_X, map_C, roots_X_sub_C, ← hyx, Multiset.singleton_add]
+      Polynomial.map_sub, map_X, map_C, roots_X_sub_C, hyx, Multiset.singleton_add]
   have hAB : ∀ z ∈ (A.map ι).roots, z ∈ sector := fun z hz => by_contra fun hzB => by
     rw [hrootsT, Multiset.countP_cons_of_pos (p := fun x => x ∉ sector) _ hyB] at h1
     have : 0 < (A.map ι).roots.countP (· ∉ sector) := Multiset.countP_pos.2 ⟨z, hz, hzB⟩
     omega
-  obtain ⟨A', hA', hAA', hrootsA⟩ := exists_monic_eq_C_mul hA
+  obtain ⟨A', hA', hAA', hrootsA⟩ := exists_monic_eq_C_leadingCoeff_mul ι hA
   rw [← hTA, hAA', mul_left_comm, signVariations_C_mul _ (leadingCoeff_ne_zero.2 hA)]
   exact (isNormal_of_forall_mem_sector hA' (hrootsA ▸ hAB)).signVariations_X_sub_C_mul hr
 
