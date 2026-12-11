@@ -86,6 +86,8 @@ noncomputable def weightSubmoduleEquiv :
 theorem coe_weightSubmoduleEquiv [DecidableEq (Module.Dual K H)]
     (f : ⨁ μ, weightSpace R M μ) :
     (weightSubmoduleEquiv R M f : M) = DirectSum.coeLinearMap (weightSpace R M) f := by
+  -- Decidable equality is unique; align instances so the equivalence computes.
+  -- Its trans/ofInjective/ofEq wrappers preserve the underlying sum by defeq.
   obtain rfl : ‹DecidableEq (Module.Dual K H)› = fun a b => Classical.propDecidable (a = b) :=
     Subsingleton.elim _ _
   rfl
@@ -108,6 +110,12 @@ noncomputable def weightSpaceWeightSubmoduleEquiv (μ : Module.Dual K H) :
 theorem coe_weightSpaceWeightSubmoduleEquiv (μ : Module.Dual K H)
     (m : weightSpace R (weightSubmodule R M) μ) :
     (weightSpaceWeightSubmoduleEquiv R M μ m : M) = ((m : weightSubmodule R M) : M) := (rfl)
+
+/-- The inverse weight-space equivalence preserves the underlying module vector. -/
+@[simp]
+theorem coe_weightSpaceWeightSubmoduleEquiv_symm (μ : Module.Dual K H)
+    (m : weightSpace R M μ) :
+    (((weightSpaceWeightSubmoduleEquiv R M μ).symm m : weightSubmodule R M) : M) = m := (rfl)
 
 /-- The weight submodule is a weight module, even if `M` is not. -/
 theorem iSup_weightSpace_weightSubmodule_eq_top :

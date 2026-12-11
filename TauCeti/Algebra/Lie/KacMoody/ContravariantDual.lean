@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Lie.KacMoody.WeightSubmodule
 public import TauCeti.LinearAlgebra.Projection
 import TauCeti.Algebra.Lie.Dual.Transpose
 import TauCeti.Algebra.Lie.Faithful
+import TauCeti.LinearAlgebra.LinearMap.EqOn
 
 /-!
 # Contravariant duals of Kac–Moody modules
@@ -109,17 +110,6 @@ theorem apply_eq_zero_of_ne {μ ν : Module.Dual K H} {f : ContravariantDual R M
   rw [KacMoody.mem_weightSpace_iff.mp hm h, map_smul, smul_eq_mul] at heq
   exact (mul_eq_mul_right_iff.mp heq).resolve_left hh.symm
 
-/-- On a weight module, linear maps agreeing on every weight space are equal. -/
-private theorem linearMap_ext_of_weightSpace {P : Type*} [AddCommGroup P] [Module K P]
-    (hM : ⨆ ν, weightSpace R M ν = ⊤) {f g : M →ₗ[K] P}
-    (h : ∀ ν, ∀ m ∈ weightSpace R M ν, f m = g m) : f = g := by
-  ext m
-  have hm : m ∈ ⨆ ν, weightSpace R M ν := by rw [hM]; exact Submodule.mem_top
-  induction hm using Submodule.iSup_induction' with
-  | mem ν m hm => exact h ν m hm
-  | zero => simp
-  | add m n _ _ hm hn => simp only [map_add, hm, hn]
-
 variable (R M)
 
 /-- On a weight module, dual weight vectors are exactly the functionals supported at one weight.
@@ -131,7 +121,7 @@ theorem mem_weightSpace_iff_forall_apply_eq_zero
   refine ⟨fun hf ν hν m hm => apply_eq_zero_of_ne hf hm (Ne.symm hν), fun hf => ?_⟩
   rw [mem_weightSpace_iff]
   intro h
-  refine LinearMap.congr_fun (linearMap_ext_of_weightSpace hM
+  refine LinearMap.congr_fun (LinearMap.ext_of_iSup_eq_top hM
     (f := (toDual R M f).comp (LieModule.toEnd K (PresentedLieAlgebra R) M (cartanElement R h)))
     (g := μ h • toDual R M f) fun ν m hm => ?_)
   simp only [LinearMap.comp_apply, LieModule.toEnd_apply_apply, LinearMap.smul_apply,
@@ -159,7 +149,7 @@ theorem weightSpaceToDual_injective (hM : ⨆ ν, weightSpace R M ν = ⊤) (μ 
   intro f hf
   apply Subtype.ext
   ext m
-  refine LinearMap.congr_fun (linearMap_ext_of_weightSpace hM (f := toDual R M f) (g := 0)
+  refine LinearMap.congr_fun (LinearMap.ext_of_iSup_eq_top hM (f := toDual R M f) (g := 0)
     fun ν m hm => ?_) m
   by_cases hν : ν = μ
   · subst ν
@@ -223,6 +213,8 @@ noncomputable def map (g : M →ₗ⁅K,PresentedLieAlgebra R⁆ N) :
 @[simp]
 theorem toDual_map (g : M →ₗ⁅K,PresentedLieAlgebra R⁆ N) (f : ContravariantDual R N) (m : M) :
     toDual R M (map R M g f) m = toDual R N f (g m) := by
+  -- `ContravariantDual` and `toDual` transport the underlying functional by defeq.
+  -- Expose that functional before rewriting the pullback and transpose evaluations.
   change g.dualMap.compLieHom (chevalleyInvolution R).toLieHom (toDual R N f) m = _
   rw [LieModuleHom.coe_compLieHom, LieModuleHom.dualMap_apply]
 
@@ -265,6 +257,18 @@ theorem contravariantRestrictedDualWeightSpaceEquiv_apply (hM : ⨆ ν, weightSp
         ContravariantDual R M) m := by
   rw [contravariantRestrictedDualWeightSpaceEquiv, LinearEquiv.trans_apply,
     ContravariantDual.weightSpaceEquiv_apply, coe_weightSpaceWeightSubmoduleEquiv]
+
+/-- Extending a weight-space functional to the restricted dual uses the weight projection. -/
+@[simp]
+theorem toDual_contravariantRestrictedDualWeightSpaceEquiv_symm_apply
+    (hM : ⨆ ν, weightSpace R M ν = ⊤) (μ : Module.Dual K H)
+    (φ : Module.Dual K (weightSpace R M μ)) (m : M) :
+    ContravariantDual.toDual R M
+        (((contravariantRestrictedDualWeightSpaceEquiv R M hM μ).symm φ :
+          contravariantRestrictedDual R M) : ContravariantDual R M) m =
+      φ (internalProjection (iSupIndep_weightSpace R M) hM μ m) := by
+  rw [contravariantRestrictedDualWeightSpaceEquiv, LinearEquiv.symm_trans_apply,
+    coe_weightSpaceWeightSubmoduleEquiv_symm, ContravariantDual.toDual_weightSpaceEquiv_symm_apply]
 
 /-- For a weight module the restricted dual has precisely the direct-sum carrier
 `⨁ μ, (M_μ)*`, with no finiteness condition on the weight spaces. -/
