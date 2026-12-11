@@ -57,7 +57,8 @@ Euclidean disc of `ℂᵐ` onto that ball, it is this formula. So the Morse char
 Feeding the chart into Milnor's cell attachment theorem
 (`TauCeti.exists_sublevel_union_cells_deformation`) shows that, for `0 < ε < 1/2`, the sublevel
 `{f ≤ m + ε}` strong deformation retracts onto `{f ≤ m - ε}` together with this piece of the
-standard `2m`-cell (`TauCeti.exists_sublevel_union_cellMap_deformation_projectiveMomentFunction`).
+standard `2m`-cell
+(`TauCeti.exists_sublevel_union_projectiveMomentCell_deformation_projectiveMomentFunction`).
 This refines the identification of the sublevels with the skeleta
 (`TauCeti.exists_sublevel_deformation_projectiveMomentFunction_natCast_complex`): crossing the
 critical value `m` attaches, through the Morse chart at `[eₘ]`, a piece of the standard `2m`-cell:
@@ -81,9 +82,9 @@ the piece over a small ellipsoid in the Euclidean coordinates of `ℂᵐ`
   to the ellipsoid `TauCeti.projectiveMomentCellScaling ε m '' D^{2m}` of the Euclidean disc
   (`TauCeti.projectiveMomentCellScaling_image_closedBall`); its image is
   `TauCeti.projectiveMomentCell ε m`.
-* `TauCeti.exists_sublevel_union_cellMap_deformation_projectiveMomentFunction`: Milnor's cell
-  attachment at the level `m`, with the piece `TauCeti.projectiveMomentCell ε m` of the standard
-  cell.
+* `TauCeti.exists_sublevel_union_projectiveMomentCell_deformation_projectiveMomentFunction`:
+  Milnor's cell attachment at the level `m`, with the piece `TauCeti.projectiveMomentCell ε m` of
+  the standard cell.
 
 ## References
 
@@ -679,8 +680,8 @@ pointwise. For `0 < ε` this image is the cell of the Morse chart
 `TauCeti.projectiveMomentCellChart m`, and the retraction is Milnor's
 (`TauCeti.exists_sublevel_union_cells_deformation`); for `ε ≤ 0` the sublevel `{f ≤ m + ε}` lies
 in `{f ≤ m - ε}` and the retraction is the identity. -/
-theorem exists_sublevel_union_cellMap_deformation_projectiveMomentFunction (m : Fin (n + 1))
-    {ε : ℝ} (hε : 2 * ε < 1) :
+theorem exists_sublevel_union_projectiveMomentCell_deformation_projectiveMomentFunction
+    (m : Fin (n + 1)) {ε : ℝ} (hε : 2 * ε < 1) :
     ∃ r : C({x | projectiveMomentFunction ℂ (fun i ↦ ((i : ℕ) : ℝ)) x ≤ m + ε},
       ↥({x | projectiveMomentFunction ℂ (fun i ↦ ((i : ℕ) : ℝ)) x ≤ m + ε} ∩
         ({x | projectiveMomentFunction ℂ (fun i ↦ ((i : ℕ) : ℝ)) x ≤ m - ε} ∪
