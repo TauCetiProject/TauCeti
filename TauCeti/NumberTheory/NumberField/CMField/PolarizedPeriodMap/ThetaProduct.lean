@@ -100,7 +100,8 @@ theorem IsThetaTorus.isRiemannTuple (hx : x.IsThetaTorus) {a b : K → 𝓞 E}
   let : Star (𝓞 E) := ⟨IsCMField.ringOfIntegersComplexConj E⟩
   exact IsRiemannTuple.of_sum_star_mul (F := x.scalarAction.comp (algebraMap (𝓞 E) E))
     (fun c u v ↦ (hx.form_scalarAction c u v).trans
-      (by rw [IsCMField.star_algebraMap_ringOfIntegers]; rfl)) ha hb w
+      (by rw [IsCMField.star_eq_complexConj, ← RingOfIntegers.coe_eq_algebraMap,
+        ← IsCMField.coe_ringOfIntegersComplexConj]; rfl)) ha hb w
 
 /-- **Theta products are theta functions.** Let `x` be a theta torus, `ϑ` a theta function of
 `(B, χ_D)` for `Λ_{T[r]}`, `a, b : K → 𝓞_E` with `Σ_k conj (a_k) a_k = r` and
@@ -155,7 +156,8 @@ theorem IsThetaTorus.thetaProduct_mem_thetaSpace (hx : x.IsThetaTorus) {ϑ : V �
         (∑ k, x.scalarAction (algebraMap (𝓞 E) E
           (IsCMField.ringOfIntegersComplexConj E (a k))) (x.liftPoint (μ k))) l := by
     simp only [map_sum, LinearMap.sum_apply, Finset.mul_sum, riemannForm_scalarAction_left,
-      IsCMField.star_algebraMap_ringOfIntegers, IsCMField.ringOfIntegersComplexConj_apply_apply]
+      IsCMField.star_eq_complexConj, ← RingOfIntegers.coe_eq_algebraMap,
+      ← IsCMField.coe_ringOfIntegersComplexConj, IsCMField.ringOfIntegersComplexConj_apply_apply]
   simp only [AppellHumbertData.semichar_add, Pi.mul_apply, semichar_paddedAppellHumbertData_apply,
     AppellHumbertData.semichar_ofAddChar, AppellHumbertData.riemannChar_apply, D₀,
     semichar_appellHumbertData_apply, riemannForm_appellHumbertData, Finset.prod_mul_distrib,

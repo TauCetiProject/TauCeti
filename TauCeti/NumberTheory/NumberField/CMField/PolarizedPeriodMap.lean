@@ -527,7 +527,9 @@ theorem riemannForm_scalarAction_rescaledBeta_add_eq_self (u w : V) :
         x.form.riemannForm u (x.scalarAction (algebraMap (𝓞 E) E D.rescaledBeta) w) =
       x.form.riemannForm u w := by
   have h : star (algebraMap (𝓞 E) E D.rescaledBeta) = 1 - algebraMap (𝓞 E) E D.rescaledBeta := by
-    rw [IsCMField.star_algebraMap_ringOfIntegers, D.conj_rescaledBeta, map_sub, map_one]
+    rw [IsCMField.star_eq_complexConj, ← map_one (algebraMap (𝓞 E) E), ← map_sub,
+      ← D.conj_rescaledBeta]
+    exact (IsCMField.coe_ringOfIntegersComplexConj (K := E) _).symm
   rw [riemannForm_scalarAction_left, h]
   simp only [map_sub, map_one, _root_.sub_apply, one_apply_eq_self, sub_add_cancel]
 

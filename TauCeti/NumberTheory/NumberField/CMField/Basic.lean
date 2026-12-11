@@ -79,7 +79,6 @@ Hilbert's Theorem 90, and then `x / bⁿ` is fixed by complex conjugation.
   `ringOfIntegersComplexConj K` agrees with the Galois action `complexConj K • I`.
 * `NumberField.IsCMField.complexConj_algebraMap_mem_one`: complex conjugation maps `𝓞 K` into
   itself, as a membership in the submodule `1` of `K`.
-* `NumberField.IsCMField.star_algebraMap_ringOfIntegers`: `star x = conj x` for `x ∈ 𝓞 K`.
 * `NumberField.IsCMField.div_complexConj_mul_complexConj_div_complexConj_eq_one`: for a unit `x`,
   `u = x / conj x` satisfies `u * conj u = 1`.
 * `NumberField.IsCMField.mul_complexConj_eq_one_of_pow_eq`: `n`-th roots of elements with
@@ -403,11 +402,6 @@ theorem complexConj_algebraMap_mem_one (x : 𝓞 K) :
   refine Submodule.mem_one.mpr ⟨ringOfIntegersComplexConj K x, ?_⟩
   rw [← RingOfIntegers.coe_eq_algebraMap, ← RingOfIntegers.coe_eq_algebraMap,
     coe_ringOfIntegersComplexConj]
-
-/-- On `𝓞 K`, the star structure of a CM number field is complex conjugation of integers. -/
-theorem star_algebraMap_ringOfIntegers (x : 𝓞 K) :
-    star (algebraMap (𝓞 K) K x) = algebraMap (𝓞 K) K (ringOfIntegersComplexConj K x) :=
-  (coe_ringOfIntegersComplexConj (K := K) x).symm
 
 /-- For a CM field `K` of degree `2` over `ℚ` (an imaginary quadratic field), its maximal real
 subfield has degree `1` over `ℚ`. -/
