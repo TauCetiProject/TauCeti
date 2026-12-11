@@ -124,26 +124,16 @@ private theorem mul_im_eq_half_of_proper (D : ℤ) [Fact (¬ IsSquare D)]
   let θ : QuadraticAlgebra ℚ (D : ℚ) 0 := (a : QuadraticAlgebra ℚ (D : ℚ) 0) * τ
   -- Properness identifies the computed multiplier lattice with the given quadratic order.
   have hmult (x : QuadraticAlgebra ℚ (D : ℚ) 0) :
-      (∀ z ∈ I, x * z ∈ I) ↔
-        ∃ m n : ℤ, x = m • (1 : QuadraticAlgebra ℚ (D : ℚ) 0) + n • θ :=
-    QuadraticOrder.forall_mul_mem_iff_exists_int_coefficients D hD I q β τ hq
+      x ∈ QuadraticOrder.toSubalgebra D hD ↔
+        ∃ m n : ℤ, x = m • (1 : QuadraticAlgebra ℚ (D : ℚ) 0) + n • θ := by
+    rw [← QuadraticOrder.numberFieldOrder_toSubalgebra, ← Subalgebra.mem_toSubring,
+      ← (O.isProperFractionalIdeal_def I).mp hI, O.mem_multiplierRing_iff]
+    exact QuadraticOrder.forall_mul_mem_iff_exists_int_coefficients D hD I q β τ hq
       (right_ne_zero_of_mul hθim.ne') hgen hβτ a b e hrel hprim x
-  have hθ : θ ∈ O.toSubalgebra := by
-    apply (O.isProperFractionalIdeal_iff I).mp hI θ
-    exact (hmult θ).mpr ⟨0, 1, by simp⟩
-  have hgenO : QuadraticOrder.generator D ∈ O.toSubalgebra := by simp [O]
-  have hgen_stable : ∀ z ∈ I, QuadraticOrder.generator D * z ∈ I := by
-    intro z hz
-    have h := (I : Submodule O.toSubalgebra (QuadraticAlgebra ℚ (D : ℚ) 0)).smul_mem
-      ⟨QuadraticOrder.generator D, hgenO⟩ (FractionalIdeal.mem_coeToSubmodule.mpr hz)
-    apply FractionalIdeal.mem_coeToSubmodule.mp
-    simpa only [Algebra.smul_def, Subalgebra.algebraMap_apply] using h
-  have hθorder : θ ∈ QuadraticOrder.toSubalgebra D hD := by
-    exact (congrArg (fun A ↦ θ ∈ A)
-      (QuadraticOrder.numberFieldOrder_toSubalgebra D hD)).mp hθ
-  obtain ⟨M, N, hθrep⟩ := (QuadraticOrder.mem_toSubalgebra_iff D hD θ).mp hθorder
+  have hθ := (hmult θ).mpr ⟨0, 1, by simp⟩
+  obtain ⟨M, N, hθrep⟩ := (QuadraticOrder.mem_toSubalgebra_iff D hD θ).mp hθ
   obtain ⟨r, s, hgenrep⟩ :=
-    (hmult (QuadraticOrder.generator D)).mp hgen_stable
+    (hmult _).mp (QuadraticOrder.generator_mem_toSubalgebra D hD)
   -- Compare the integral order generators, with positivity fixing their orientation: mutual
   -- integral coordinates force the positive imaginary coefficient to be one half.
   have hθim' : 0 < θ.im := by simpa [θ] using hθim
@@ -169,9 +159,9 @@ theorem exists_pos_primitive_form_fractionalIdeal_eq (D : ℤ) [Fact (¬ IsSquar
   obtain ⟨q, β, hq, hβ, hgen⟩ := QuadraticOrder.exists_rational_axis_generators D hD I hI.ne_zero
   obtain ⟨τ, a, b, e, hτim, hβτ, ha, hb, he, hrel, hprim⟩ :=
     exists_primitive_relation_of_axis D q β hq hβ
-  obtain ⟨u, v, w, huvw⟩ := hprim
   have hhalf := mul_im_eq_half_of_proper D hD I hI q β τ hgen hβτ a b e
-    (mul_pos (Int.cast_pos.mpr ha) hτim) hrel ⟨u, v, w, huvw⟩
+    (mul_pos (Int.cast_pos.mpr ha) hτim) hrel hprim
+  obtain ⟨u, v, w, huvw⟩ := hprim
   -- Recover the discriminant and primitive coefficients from the cleared relation.
   have hdisc : b ^ 2 + 4 * a * e = D := by
     apply Int.cast_injective (α := ℚ)
