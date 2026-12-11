@@ -55,16 +55,11 @@ private theorem singleton_naturality_pre :
     change F.toStrictDoubleFunctor.mapHorizontalBicategory.map₂
         (R₁.singletonPseudofunctor.map₂ α) ≍
       R₂.singletonPseudofunctor.map₂ (hF.generatorPseudofunctor.map₂ α)
-    apply (conj_eqToHom_iff_heq _ _
-      (HorizontalGlobular.ext (F.hMap_toPath f))
-      (HorizontalGlobular.ext (F.hMap_toPath g))).1
-    apply HorizontalGlobular.hom_ext
-    -- Bridge the `HorizontalBicategory` hom-category instance and `HorizontalGlobular`.
-    erw [HorizontalGlobular.eqToHom_comp_eqToHom_cell]
-    rw [StrictDoubleFunctor.mapHorizontalBicategory_map₂_cell]
+    refine (F.toStrictDoubleFunctor.mapHorizontalBicategory_map₂_heq_iff ?_ ?_).2 ?_
+    · exact HorizontalGlobular.ext (F.hMap_toPath f)
+    · exact HorizontalGlobular.ext (F.hMap_toPath g)
     simp only [BicategoryInductionData.inclusion_map₂, generatorPseudofunctor_map₂_cell]
-    exact eq_of_heq ((Cell.cast_heq ..).trans
-      (((Cell.cast_heq ..).trans (Cell.cast_heq ..)).symm))
+    exact (Cell.cast_heq ..).symm
 
 private theorem singleton_comparison_heq {a b : O₁}
     {p₁ q₁ : (⟨a⟩ : D₁.HorizontalBicategory) ⟶ ⟨b⟩}
@@ -88,12 +83,7 @@ private theorem singleton_comparison_heq {a b : O₁}
   apply Iso.hext _ _ hp hq
   simp only [Iso.trans_hom, PrelaxFunctor.map₂Iso_hom, eqToIso_refl, Iso.refl_hom,
     PrelaxFunctor.map₂_id, Category.comp_id, Category.id_comp]
-  apply (conj_eqToHom_iff_heq _ _ hp hq).1
-  apply HorizontalGlobular.hom_ext
-  -- Bridge the `HorizontalBicategory` hom-category instance and `HorizontalGlobular`.
-  erw [HorizontalGlobular.eqToHom_comp_eqToHom_cell]
-  rw [StrictDoubleFunctor.mapHorizontalBicategory_map₂_cell]
-  exact eq_of_heq ((Cell.cast_heq ..).trans (hcell.trans (Cell.cast_heq ..).symm))
+  exact (F.toStrictDoubleFunctor.mapHorizontalBicategory_map₂_heq_iff hp hq).2 hcell
 
 private theorem singleton_naturality_mapId (a : R₁.GeneratorBicategory) :
     HEq ((R₁.singletonPseudofunctor.comp
