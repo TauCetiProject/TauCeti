@@ -10,10 +10,10 @@ public import Mathlib.Data.Nat.Log
 public import Mathlib.Data.Nat.Prime.Defs
 public import Mathlib.RingTheory.Nilpotent.Basic
 public import TauCeti.Algebra.Polynomial.Order
+import Mathlib.Algebra.CharP.Invertible
 import Mathlib.Algebra.CharP.Lemmas
 import Mathlib.Data.Nat.Factorization.Basic
 import Mathlib.FieldTheory.Separable
-import Mathlib.RingTheory.Coprime.Lemmas
 
 /-!
 # Order of a polynomial power in prime characteristic
@@ -55,9 +55,7 @@ theorem order_pow {R : Type*} [CommRing R] {p : ℕ} [hp : Fact p.Prime] [CharP 
     (pow_dvd_pow _ (Nat.clog_le_of_le_pow ?_))
   -- A further copy of f would give a square factor of the separable polynomial X^m - 1.
   by_contra! h
-  have hm' : IsUnit (m : R) := by
-    have hc := (hp.out.coprime_iff_not_dvd.mpr hm).cast (R := R)
-    rwa [CharP.cast_eq_zero R p, isCoprime_zero_left] at hc
+  have hm' : IsUnit (m : R) := (CharP.isUnit_natCast_iff hp.out).mpr hm
   have hs : Squarefree (X ^ m - 1 : R[X]) := by
     simpa using (separable_X_pow_sub_C_unit (1 : Rˣ) hm').squarefree
   have hr : IsRegular (X ^ m - 1 : R[X]) := by
