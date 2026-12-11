@@ -67,6 +67,14 @@ theorem baseChangeEquiv_tmul_generator (a : S) (i : I) :
     baseChangeEquiv D c c' hc (a ⊗ₜ[R] generator D c i) = a • generator D c' i := by
   simp [baseChangeEquiv, specialize]
 
+/-- The inverse comparison sends a simple generator to the scalar extension of the
+corresponding source generator. -/
+@[simp]
+theorem baseChangeEquiv_symm_generator (i : I) :
+    (baseChangeEquiv D c c' hc).symm (generator D c' i) = (1 : S) ⊗ₜ[R] generator D c i := by
+  apply (baseChangeEquiv D c c' hc).injective
+  simp
+
 private theorem baseChangeEquiv_word (l : List I) :
     baseChangeEquiv D c c' hc ((1 : S) ⊗ₜ[R] (l.map (generator D c)).prod) =
       (l.map (generator D c')).prod := by

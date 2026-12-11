@@ -250,19 +250,17 @@ theorem map_laurentEval_laurentQuantumFactorial {K : Type*} [Field K]
     f (laurentEval (parameter ^ d) (laurentQuantumFactorial n)) =
       quantumFactorial (f (parameter : SerreCoefficientRing) ^ d) n := by
   have hq := isGenericQuantumParameter_apply_parameter f
-  have hf : (specialize hq).toRingHom = f := by
+  have hf : (specialize hq : SerreCoefficientRing →+* K) = f := by
     apply IsLocalization.ringHom_ext serreCoefficientDenominators
     apply Polynomial.ringHom_ext
     · intro z
       rw [show C z = (z : ℤ[X]) from map_intCast C z]
       simp only [map_intCast]
-    · change specialize hq (algebraMap ℤ[X] SerreCoefficientRing X) =
-        f (algebraMap ℤ[X] SerreCoefficientRing X)
+    · simp only [RingHom.comp_apply, AlgHom.coe_toRingHom]
       rw [← coe_parameter]
       exact specialize_parameter hq
-  have h := specialize_laurentEval_laurentQuantumFactorial hq hd n
-  change (specialize hq).toRingHom _ = _ at h
-  rwa [hf] at h
+  rw [← specialize_laurentEval_laurentQuantumFactorial hq hd n, ← RingHom.congr_fun hf,
+    AlgHom.coe_toRingHom]
 
 end SerreCoefficientRing
 
