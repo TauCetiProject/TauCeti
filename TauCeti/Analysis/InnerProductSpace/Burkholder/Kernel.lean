@@ -58,19 +58,6 @@ theorem osekKernel_nonpos (p : ℝ) {x y : ℝ} (hy : 0 ≤ y) (hyx : y ≤ x) :
   rw [osekKernel_def]
   split_ifs <;> nlinarith
 
-/-- At fixed sum of nonnegative radii, the absolute kernel is bounded by its negative
-value on the first coordinate axis. This controls the absolute integral of rescaled kernels. -/
-theorem abs_osekKernel_le_neg_osekKernel_add (p : ℝ) {x y : ℝ}
-    (hx : 0 ≤ x) (hy : 0 ≤ y) :
-    |osekKernel p x y| ≤ -osekKernel p (x + y) 0 := by
-  simp only [osekKernel_def, add_zero, zero_pow (by decide : 2 ≠ 0)]
-  split_ifs with hp h h
-  · exact abs_le.mpr ⟨by nlinarith, by nlinarith⟩
-  · exact abs_le.mpr ⟨by linarith, by linarith⟩
-  · simp
-  · exact abs_le.mpr ⟨by nlinarith [mul_nonneg (by linarith : 0 ≤ x + y - 1) hy],
-      by nlinarith [mul_nonneg (by linarith : 0 ≤ x + y - 1) hx]⟩
-
 variable {H K : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
   [NormedAddCommGroup K] [InnerProductSpace ℝ K]
 
