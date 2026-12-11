@@ -16,7 +16,9 @@ import TauCeti.Analysis.PDE.PoissonIntegral.Ball
 
 Let `E` be a finite-dimensional real inner product space of dimension `n ≥ 2`. A single point is
 invisible to the maximum principle there, and so is an isolated singularity of a bounded harmonic
-function.
+function. In dimension at least three, subfundamental growth also suffices for removability:
+`‖x - a‖ ^ (n - 2) * u x → 0` on a punctured neighbourhood
+(`TauCeti.exists_harmonicOnNhd_eqOn_of_tendsto`).
 
 * **The maximum principle with an exceptional point.** Let `U` be a bounded open set, `a` a point
   of `E`, `u` subharmonic and `w` superharmonic on `U \ {a}`, both continuous on
@@ -54,7 +56,7 @@ about `a` (`TauCeti.exists_harmonicOnNhd_ball_continuousOn_closedBall_eqOn_spher
 ## References
 
 * S. Axler, P. Bourdon, W. Ramey, *Harmonic Function Theory*, 2nd ed., Springer GTM 137,
-  Chapter 2 (bounded isolated singularities of harmonic functions are removable).
+  Chapter 2, Theorem 2.3 and Exercise 2(a) (bounded and subfundamental isolated singularities).
 -/
 
 public section
@@ -175,6 +177,83 @@ theorem SubharmonicOn.le_of_le_frontier_of_isBoundedUnder (hE : 2 ≤ Module.fin
     le_add_mul_sub_of_le_frontier hU hUb hu huc hw hwc hψa hψt hψh hR hδ₀
       (fun y hyU hya hy ↦ hM ⟨mem_ball.2 hy, hyU, hya⟩) hle (mem_Ioi.1 hε) hxU hxa)
 
+/-- The comparison principle with an exceptional point under subfundamental growth: if
+`‖x - a‖ ^ (dim E - 2) * (u x - w x)` tends to zero within `closure U \ {a}` at `a`,
+boundary comparison away from `a` implies comparison throughout the punctured closure.
+Here the dimension is at least two, `u` is subharmonic, and `w` is superharmonic. -/
+theorem SubharmonicOn.le_of_le_frontier_of_tendsto (hE : 2 ≤ Module.finrank ℝ E)
+    (hU : IsOpen U) (hUb : Bornology.IsBounded U) (hu : SubharmonicOn u (U \ {a}))
+    (huc : ContinuousOn u (closure U \ {a})) (hw : SubharmonicOn (-w) (U \ {a}))
+    (hwc : ContinuousOn w (closure U \ {a}))
+    (ht : Tendsto (fun x ↦ ‖x - a‖ ^ (Module.finrank ℝ E - 2 : ℝ) * (u x - w x))
+      (𝓝[closure U \ {a}] a) (𝓝 0))
+    (hle : ∀ x ∈ frontier U, x ≠ a → u x ≤ w x) :
+    ∀ x ∈ closure U \ {a}, u x ≤ w x := by
+  intro x hx
+  have hε (ε : ℝ) (hε : 0 < ε) : u x ≤ w x + ε * ‖x - a‖ ^ (2 - Module.finrank ℝ E : ℝ) := by
+    let g : E → ℝ := ε • (fun y ↦ ‖y - a‖ ^ (2 - Module.finrank ℝ E : ℝ))
+    have hg : HarmonicOnNhd g {a}ᶜ := (harmonicOnNhd_norm_sub_rpow_two_sub_finrank a).const_smul
+    -- Subtracting a positive multiple of the pole makes the difference bounded above.
+    have hb : IsBoundedUnder (· ≤ ·) (𝓝[closure U \ {a}] a) (u - (w + g)) := by
+      refine isBoundedUnder_of_eventually_le (a := 0) ?_
+      filter_upwards [ht.eventually (gt_mem_nhds hε), self_mem_nhdsWithin] with y hy hya
+      have hr : 0 < ‖y - a‖ := norm_pos_iff.2 (sub_ne_zero.2 hya.2)
+      have hc : ‖y - a‖ ^ (Module.finrank ℝ E - 2 : ℝ) *
+          ‖y - a‖ ^ (2 - Module.finrank ℝ E : ℝ) = 1 := by
+        rw [← Real.rpow_add hr, sub_add_sub_cancel, sub_self, Real.rpow_zero]
+      have hbound : u y - w y ≤ ε * ‖y - a‖ ^ (2 - Module.finrank ℝ E : ℝ) :=
+        (mul_le_mul_iff_right₀ (Real.rpow_pos_of_pos hr _)).1 (by
+          calc _ ≤ ε := hy.le
+            _ = _ := by rw [mul_left_comm, hc, mul_one])
+      simpa only [Pi.sub_apply, Pi.add_apply, g, Pi.smul_apply, smul_eq_mul] using
+        (sub_nonpos.2 (by linarith : u y ≤ w y + ε * ‖y - a‖ ^ (2 - Module.finrank ℝ E : ℝ)))
+    have hwg : SubharmonicOn (-(w + g)) (U \ {a}) := by
+      rw [neg_add']
+      exact hw.sub_harmonicOnNhd (hg.mono fun _ hy ↦ hy.2) (hU.sdiff isClosed_singleton)
+    exact hu.le_of_le_frontier_of_isBoundedUnder hE hU hUb huc hwg
+      (hwc.add (hg.continuousOn.mono fun _ hy ↦ hy.2))
+      hb
+      (fun y hy hya ↦ (hle y hy hya).trans (le_add_of_nonneg_right (by
+        exact mul_nonneg hε.le (Real.rpow_nonneg (norm_nonneg _) _)))) x hx
+  -- Let the multiple of the pole tend to zero at the fixed point `x ≠ a`.
+  have hlim : Tendsto (fun ε : ℝ ↦ w x + ε * ‖x - a‖ ^ (2 - Module.finrank ℝ E : ℝ))
+      (𝓝[>] 0) (𝓝 (w x)) := by
+    have hc : Continuous fun ε : ℝ ↦ w x + ε * ‖x - a‖ ^ (2 - Module.finrank ℝ E : ℝ) := by
+      fun_prop
+    simpa using (hc.tendsto 0).mono_left (nhdsWithin_le_nhds (s := Ioi 0))
+  exact ge_of_tendsto hlim (eventually_nhdsWithin_of_forall fun ε hε' ↦ hε ε hε')
+
+omit [MeasurableSpace E] [BorelSpace E] in
+/-- The common Poisson construction for removability: a two-sided comparison condition,
+stable under subtraction of a continuous function, identifies the punctured-ball solution. -/
+private theorem exists_harmonicOnNhd_ball_eqOn_sdiff_of_comparison
+    {p : (E → ℝ) → Prop} (hs : s ∈ 𝓝 a) (hu : HarmonicOnNhd u (s \ {a}))
+    (hp : ∀ P : E → ℝ, ContinuousAt P a → p (u - P) ∧ p (P - u))
+    (hle : ∀ {r : ℝ} {v : E → ℝ}, 0 < r → HarmonicOnNhd v (ball a r \ {a}) →
+      ContinuousOn v (closedBall a r \ {a}) → p v → EqOn v 0 (sphere a r) →
+      ∀ x ∈ ball a r \ {a}, v x ≤ 0) :
+    ∃ r > 0, ∃ P, HarmonicOnNhd P (ball a r) ∧ EqOn u P (ball a r \ {a}) := by
+  rcases subsingleton_or_nontrivial E with _ | _
+  · exact ⟨1, zero_lt_one, fun _ ↦ u a, harmonicOnNhd_const _,
+      fun x _ ↦ congrArg u (Subsingleton.elim x a)⟩
+  obtain ⟨r, hr, hrs⟩ := nhds_basis_closedBall.mem_iff.1 hs
+  have hcl : closedBall a r \ {a} ⊆ s \ {a} := sdiff_subset_sdiff_left hrs
+  have hsph : sphere a r ⊆ closedBall a r \ {a} := fun y hy ↦
+    ⟨sphere_subset_closedBall hy, ne_of_mem_sphere hy hr.ne'⟩
+  obtain ⟨P, hP, hPc, hPu⟩ := exists_harmonicOnNhd_ball_continuousOn_closedBall_eqOn_sphere
+    (hu.continuousOn.mono (hsph.trans hcl))
+  have hball : ball a r \ {a} ⊆ s \ {a} :=
+    (sdiff_subset_sdiff_left ball_subset_closedBall).trans hcl
+  obtain ⟨huP, hPu'⟩ := hp P (hP a (mem_ball_self hr)).1.continuousAt
+  have hle' := hle hr ((hu.mono hball).sub (hP.mono sdiff_subset))
+    ((hu.continuousOn.mono hcl).sub (hPc.mono sdiff_subset)) huP
+    (fun x hx ↦ sub_eq_zero.2 (hPu hx).symm)
+  have hge' := hle hr ((hP.mono sdiff_subset).sub (hu.mono hball))
+    ((hPc.mono sdiff_subset).sub (hu.continuousOn.mono hcl)) hPu'
+    (fun x hx ↦ sub_eq_zero.2 (hPu hx))
+  exact ⟨r, hr, P, hP, fun x hx ↦ le_antisymm (sub_nonpos.1 (hle' x hx))
+    (sub_nonpos.1 (hge' x hx))⟩
+
 omit [MeasurableSpace E] [BorelSpace E] in
 /-- A harmonic function on a punctured neighbourhood of `a`, bounded near `a`, agrees on a punctured
 ball about `a` with a function harmonic on the whole ball: the Poisson integral of its values on
@@ -184,42 +263,29 @@ private theorem exists_harmonicOnNhd_ball_eqOn_sdiff (hE : 2 ≤ Module.finrank 
     (hb : IsBoundedUnder (· ≤ ·) (𝓝[≠] a) fun x ↦ |u x|) :
     ∃ r > 0, ∃ P, HarmonicOnNhd P (ball a r) ∧ EqOn u P (ball a r \ {a}) := by
   borelize E
-  have : Nontrivial E := Module.nontrivial_of_finrank_pos (R := ℝ) (by omega)
-  obtain ⟨r, hr, hrs⟩ := nhds_basis_closedBall.mem_iff.1 hs
-  have hcl : closedBall a r \ {a} ⊆ s \ {a} := sdiff_subset_sdiff_left hrs
-  have hsph : sphere a r ⊆ closedBall a r \ {a} := fun y hy ↦
-    ⟨sphere_subset_closedBall hy, ne_of_mem_sphere hy hr.ne'⟩
-  -- The Poisson integral `P` of the values of `u` on `sphere a r`.
-  obtain ⟨P, hP, hPc, hPu⟩ := exists_harmonicOnNhd_ball_continuousOn_closedBall_eqOn_sphere
-    (hu.continuousOn.mono (hsph.trans hcl))
-  have hPa : Tendsto P (𝓝[≠] a) (𝓝 (P a)) :=
-    (hP a (mem_ball_self hr)).1.continuousAt.tendsto.mono_left nhdsWithin_le_nhds
-  -- Compare `u` and `P` from both sides on the punctured ball.
-  have hball : ball a r \ {a} ⊆ s \ {a} :=
-    (sdiff_subset_sdiff_left ball_subset_closedBall).trans hcl
-  have hclb : closure (ball a r) \ {a} ⊆ closedBall a r \ {a} := by rw [closure_ball a hr.ne']
-  have hfr : frontier (ball a r) = sphere a r := frontier_ball a hr.ne'
-  have huP : IsBoundedUnder (· ≤ ·) (𝓝[≠] a) (u - P) := by
-    simpa only [sub_eq_add_neg, Pi.neg_def] using
-      isBoundedUnder_le_add (isBoundedUnder_le_abs.1 hb).1
-        (isBoundedUnder_le_neg.2 hPa.isBoundedUnder_ge)
-  have hPu' : IsBoundedUnder (· ≤ ·) (𝓝[≠] a) (P - u) := by
-    simpa only [sub_eq_add_neg, Pi.neg_def] using
-      isBoundedUnder_le_add hPa.isBoundedUnder_le
-        (isBoundedUnder_le_neg.2 (isBoundedUnder_le_abs.1 hb).2)
-  have hle := SubharmonicOn.le_of_le_frontier_of_isBoundedUnder hE isOpen_ball isBounded_ball
-    ((hu.mono hball).subharmonicOn) (hu.continuousOn.mono (hclb.trans hcl))
-    ((hP.neg.mono sdiff_subset).subharmonicOn) (hPc.mono (hclb.trans sdiff_subset))
-    (huP.mono (nhdsWithin_mono a fun _ hx ↦ hx.2))
-    (fun x hx _ ↦ (hPu (hfr ▸ hx)).ge)
-  have hge := SubharmonicOn.le_of_le_frontier_of_isBoundedUnder hE isOpen_ball isBounded_ball
-    ((hP.mono sdiff_subset).subharmonicOn) (hPc.mono (hclb.trans sdiff_subset))
-    ((hu.neg.mono hball).subharmonicOn) (hu.continuousOn.mono (hclb.trans hcl))
-    (hPu'.mono (nhdsWithin_mono a fun _ hx ↦ hx.2))
-    (fun x hx _ ↦ (hPu (hfr ▸ hx)).le)
-  refine ⟨r, hr, P, hP, fun x hx ↦ ?_⟩
-  have hx' : x ∈ closure (ball a r) \ {a} := ⟨subset_closure hx.1, hx.2⟩
-  exact le_antisymm (hle x hx') (hge x hx')
+  refine exists_harmonicOnNhd_ball_eqOn_sdiff_of_comparison
+    (p := fun v ↦ IsBoundedUnder (· ≤ ·) (𝓝[≠] a) v) hs hu ?_ ?_
+  · intro P hP
+    have hPa := hP.tendsto.mono_left (nhdsWithin_le_nhds (s := {a}ᶜ))
+    constructor
+    · simpa only [sub_eq_add_neg, Pi.neg_def] using
+        isBoundedUnder_le_add (isBoundedUnder_le_abs.1 hb).1
+          (isBoundedUnder_le_neg.2 hPa.isBoundedUnder_ge)
+    · simpa only [sub_eq_add_neg, Pi.neg_def] using
+        isBoundedUnder_le_add hPa.isBoundedUnder_le
+          (isBoundedUnder_le_neg.2 (isBoundedUnder_le_abs.1 hb).2)
+  · intro r v hr hv hvc hvb hv0 x hx
+    have hclb : closure (ball a r) \ {a} ⊆ closedBall a r \ {a} := by
+      rw [closure_ball a hr.ne']
+    have hfr : frontier (ball a r) = sphere a r := frontier_ball a hr.ne'
+    have hwithin : 𝓝[closure (ball a r) \ {a}] a ≤ 𝓝[≠] a :=
+      nhdsWithin_mono a fun _ hy ↦ hy.2
+    exact hv.subharmonicOn.le_of_le_frontier_of_isBoundedUnder (w := 0) hE
+      isOpen_ball isBounded_ball
+      (hvc.mono hclb) (harmonicOnNhd_const (0 : ℝ)).neg.subharmonicOn
+      continuousOn_const
+      (by simpa only [sub_zero] using hvb.mono hwithin)
+      (fun y hy _ ↦ (hv0 (hfr ▸ hy)).le) x ⟨subset_closure hx.1, hx.2⟩
 
 omit [MeasurableSpace E] [BorelSpace E] in
 /-- **Removable singularity theorem for harmonic functions.** In dimension at least two, let `s`
@@ -291,5 +357,63 @@ theorem harmonicOnNhd_sdiff_singleton_and_continuousAt_iff (hE : 2 ≤ Module.fi
   refine ⟨fun ⟨hu, hc⟩ ↦ ?_, fun hu ↦
     ⟨hu.mono sdiff_subset, (hu a (mem_of_mem_nhds hs)).1.continuousAt⟩⟩
   simpa using harmonicOnNhd_update_of_tendsto hE hs hu (hc.tendsto.mono_left nhdsWithin_le_nhds)
+
+omit [MeasurableSpace E] [BorelSpace E] in
+/-- A harmonic function with subfundamental growth agrees with its harmonic Poisson extension
+on a sufficiently small punctured ball. -/
+private theorem exists_harmonicOnNhd_ball_eqOn_of_tendsto (hE : 3 ≤ Module.finrank ℝ E)
+    (hs : s ∈ 𝓝 a) (hu : HarmonicOnNhd u (s \ {a}))
+    (ht : Tendsto (fun x ↦ ‖x - a‖ ^ (Module.finrank ℝ E - 2 : ℝ) * u x)
+      (𝓝[≠] a) (𝓝 0)) :
+    ∃ r > 0, ∃ P, HarmonicOnNhd P (ball a r) ∧ EqOn u P (ball a r \ {a}) := by
+  borelize E
+  have hp : (0 : ℝ) < Module.finrank ℝ E - 2 := by
+    have : (3 : ℝ) ≤ Module.finrank ℝ E := by exact_mod_cast hE
+    linarith
+  have hweight : Tendsto (fun x : E ↦ ‖x - a‖ ^ (Module.finrank ℝ E - 2 : ℝ))
+      (𝓝[≠] a) (𝓝 0) := by
+    have hc : Continuous (fun x : E ↦ ‖x - a‖ ^ (Module.finrank ℝ E - 2 : ℝ)) := by
+      fun_prop
+    simpa [Real.zero_rpow hp.ne'] using
+      (hc.tendsto a).mono_left (nhdsWithin_le_nhds (s := {a}ᶜ))
+  refine exists_harmonicOnNhd_ball_eqOn_sdiff_of_comparison
+    (p := fun v ↦ Tendsto (fun x ↦ ‖x - a‖ ^ (Module.finrank ℝ E - 2 : ℝ) * v x)
+      (𝓝[≠] a) (𝓝 0)) hs hu ?_ ?_
+  · intro P hP
+    have hPt := hweight.mul (hP.tendsto.mono_left (nhdsWithin_le_nhds (s := {a}ᶜ)))
+    rw [zero_mul] at hPt
+    constructor
+    · simpa only [Pi.sub_apply, mul_sub, sub_zero] using ht.sub hPt
+    · simpa only [Pi.sub_apply, mul_sub, sub_zero] using hPt.sub ht
+  · intro r v hr hv hvc hvt hv0 x hx
+    have hclb : closure (ball a r) \ {a} ⊆ closedBall a r \ {a} := by
+      rw [closure_ball a hr.ne']
+    have hfr : frontier (ball a r) = sphere a r := frontier_ball a hr.ne'
+    have hwithin : 𝓝[closure (ball a r) \ {a}] a ≤ 𝓝[≠] a :=
+      nhdsWithin_mono a fun _ hy ↦ hy.2
+    exact hv.subharmonicOn.le_of_le_frontier_of_tendsto (w := 0) (by omega)
+      isOpen_ball isBounded_ball
+      (hvc.mono hclb) (harmonicOnNhd_const (0 : ℝ)).neg.subharmonicOn continuousOn_const
+      (by simpa only [Pi.zero_apply, sub_zero] using hvt.mono_left hwithin)
+      (fun y hy _ ↦ (hv0 (hfr ▸ hy)).le) x ⟨subset_closure hx.1, hx.2⟩
+
+omit [MeasurableSpace E] [BorelSpace E] in
+/-- **Removable isolated singularities under subfundamental growth.** In dimension at least
+three, if `u` is harmonic on a punctured neighbourhood `s \ {a}` and
+`‖x - a‖ ^ (dim E - 2) * u x → 0` as `x → a`, `x ≠ a`, then it has a harmonic extension to `s`.
+No condition is imposed on its original value at `a`. -/
+theorem exists_harmonicOnNhd_eqOn_of_tendsto (hE : 3 ≤ Module.finrank ℝ E)
+    (hs : s ∈ 𝓝 a) (hu : HarmonicOnNhd u (s \ {a}))
+    (ht : Tendsto (fun x ↦ ‖x - a‖ ^ (Module.finrank ℝ E - 2 : ℝ) * u x)
+      (𝓝[≠] a) (𝓝 0)) :
+    ∃ v, HarmonicOnNhd v s ∧ EqOn v u (s \ {a}) := by
+  classical
+  obtain ⟨r, hr, P, hP, heq⟩ := exists_harmonicOnNhd_ball_eqOn_of_tendsto hE hs hu ht
+  have hb : Tendsto u (𝓝[≠] a) (𝓝 (P a)) :=
+    ((hP a (mem_ball_self hr)).1.continuousAt.tendsto.mono_left nhdsWithin_le_nhds).congr'
+      (mem_nhdsWithin.2
+        ⟨ball a r, isOpen_ball, mem_ball_self hr, fun x hx ↦ (heq ⟨hx.1, hx.2⟩).symm⟩)
+  exact ⟨update u a (P a), harmonicOnNhd_update_of_tendsto (by omega) hs hu hb,
+    fun x hx ↦ update_of_ne hx.2 _ _⟩
 
 end TauCeti
