@@ -46,13 +46,14 @@ namespace AlgebraicGeometry.Scheme.Modules
 variable {X : Scheme.{u}} (L : X.Modules)
   [TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible X L]
 
+variable {L} in
 /-- A morphism `σ : M ⟶ L` of line bundles is an isomorphism if, for a nilpotent global
 function `f`, its reduction `M ⟶ L/fL` is an epimorphism. -/
 theorem isIso_of_isNilpotent_of_epi_comp_cokernel_π {M : X.Modules}
     [TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible X M] (σ : M ⟶ L)
-    {f : Γ(X, ⊤)} (hf : IsNilpotent f) [Epi (σ ≫ cokernel.π (L.globalSectionsSmul f))] :
+    {f : Γ(X, ⊤)} (hf : IsNilpotent f) (hσ : Epi (σ ≫ cokernel.π (L.globalSectionsSmul f))) :
     IsIso σ :=
-  have := L.epi_of_isNilpotent_of_epi_comp_cokernel_π σ hf
+  have := epi_of_isNilpotent_of_epi_comp_cokernel_π σ hf hσ
   Hom.isIso_of_epi_of_isInvertible σ
 
 /-- Let `f` be a nilpotent global function and `σ : 𝒪_X ⟶ L/fL` an epimorphism, a trivialization
@@ -76,9 +77,8 @@ theorem exists_isIso_comp_cokernel_π_eq_of_cohomologyPullback {f : Γ(X, ⊤)} 
   have hτ : L.unitHomEquivTop.symm t ≫ cokernel.π (L.globalSectionsSmul f) = σ :=
     (L.scalarQuotient f).unitHomEquivTop.injective (by
       rwa [unitHomEquivTop_comp, Equiv.apply_symm_apply])
-  have : Epi (L.unitHomEquivTop.symm t ≫ cokernel.π (L.globalSectionsSmul f)) := hτ ▸ inferInstance
-  -- The epimorphism hypothesis is stated with `𝒪_X` as a sheaf of modules rather than as an
-  -- object of `X.Modules`, so it is passed explicitly instead of found by instance search.
-  exact ⟨_, @isIso_of_isNilpotent_of_epi_comp_cokernel_π X L _ _ _ _ f hf this, hτ⟩
+  have hε : Epi (L.unitHomEquivTop.symm t ≫ cokernel.π (L.globalSectionsSmul f)) :=
+    hτ ▸ inferInstance
+  exact ⟨_, isIso_of_isNilpotent_of_epi_comp_cokernel_π _ hf hε, hτ⟩
 
 end AlgebraicGeometry.Scheme.Modules

@@ -116,10 +116,11 @@ abbrev scalarPowerQuotientTransition (f : Γ(X, ⊤)) {m n : ℕ} (h : m ≤ n) 
     M.scalarPowerQuotient f n ⟶ M.scalarPowerQuotient f m :=
   M.scalarQuotientTransition (pow_dvd_pow f h)
 
+variable {M} in
 /-- **Nakayama's lemma** for a nilpotent global function `f`: a morphism `φ : N ⟶ M` whose
 composite with the quotient map `M ⟶ M/fM` is an epimorphism is itself an epimorphism. -/
 theorem epi_of_isNilpotent_of_epi_comp_cokernel_π {N : X.Modules} (φ : N ⟶ M) {f : Γ(X, ⊤)}
-    (hf : IsNilpotent f) [Epi (φ ≫ cokernel.π (M.globalSectionsSmul f))] : Epi φ := by
+    (hf : IsNilpotent f) (hφ : Epi (φ ≫ cokernel.π (M.globalSectionsSmul f))) : Epi φ := by
   -- Multiplication by `f` on the cokernel `C` of `φ` is an epimorphism: the quotient
   -- `C ⟶ C/fC` vanishes, because its composite with `M ⟶ C` factors through `M/fM` by a map
   -- killed by the epimorphism `N ⟶ M/fM`.
