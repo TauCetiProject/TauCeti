@@ -52,25 +52,6 @@ open adelicUnitaryGroup
 
 variable {s : ι → ℤˣ} (V : FramedHermitianSpace E s)
 
-/-- The bijection `Γ_V ≃ Γ_{V,f}`, `γ ↦ γ_f`: both are images of `U(J)(E⁺)` under injective
-embeddings. -/
-def rationalPointsEquivFinite : V.rationalPoints ≃* V.finiteRationalPoints :=
-  (MulEquiv.subgroupCongr V.rationalPoints_def).trans <|
-    (MonoidHom.ofInjective V.rationalEmbedding_injective).symm.trans <|
-      (MonoidHom.ofInjective V.finiteRationalEmbedding_injective).trans
-        (MulEquiv.subgroupCongr V.finiteRationalPoints_def).symm
-
-/-- `rationalPointsEquivFinite` is the finite component. -/
-@[simp]
-theorem coe_rationalPointsEquivFinite (γ : V.rationalPoints) :
-    (V.rationalPointsEquivFinite γ : finiteAdelicUnitaryGroup E ι) = finitePart E s γ := by
-  set a := (MonoidHom.ofInjective V.rationalEmbedding_injective).symm
-    (MulEquiv.subgroupCongr V.rationalPoints_def γ)
-  have ha : V.rationalEmbedding a = γ :=
-    congrArg Subtype.val ((MonoidHom.ofInjective V.rationalEmbedding_injective).apply_symm_apply _)
-  calc _ = V.finiteRationalEmbedding a := rfl
-    _ = _ := by rw [← finitePart_rationalEmbedding, ha]
-
 variable {W : Type*} [NormedAddCommGroup W]
 
 /-- **Counting the rational points moving `g` into `G_∞ × u K`.** For `F` left
@@ -91,7 +72,8 @@ private theorem tsum_indicator_rationalPoints_mul {F : adelicUnitaryGroup E s �
   rw [h_ind, ← tsum_subtype, tsum_const]
   congr 1
   exact Nat.card_congr (V.rationalPointsEquivFinite.toEquiv.subtypeEquiv fun γ ↦ by
-    simp only [MulEquiv.toEquiv_eq_coe, EquivLike.coe_coe, coe_rationalPointsEquivFinite]; rfl)
+    simp only [MulEquiv.toEquiv_eq_coe, EquivLike.coe_coe, coe_rationalPointsEquivFinite,
+      Set.mem_ofPred_eq])
 
 variable [NormedSpace ℝ W]
 
