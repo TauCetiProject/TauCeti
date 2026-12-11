@@ -8,7 +8,6 @@ module
 public import Mathlib.MeasureTheory.Measure.FiniteMeasureProd
 public import TauCeti.Probability.LargeDeviations.Basic
 public import TauCeti.Probability.Process.EmpiricalMeasure
-import Mathlib.Analysis.SpecialFunctions.Integrability.Basic
 import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLogExp
 import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
@@ -19,6 +18,7 @@ import TauCeti.Analysis.SpecialFunctions.Log.Limits
 import TauCeti.Data.EReal.Operations
 import TauCeti.Data.EReal.Quantale
 import TauCeti.MeasureTheory.Integral.ERealTruncation
+import TauCeti.MeasureTheory.Measure.LogarithmicPotential.Basic
 import TauCeti.MeasureTheory.Measure.LowerSemicontinuousLintegral
 import TauCeti.MeasureTheory.Measure.Prod
 import TauCeti.Topology.Compactness.Normed
@@ -529,54 +529,23 @@ theorem integrable_log_abs_sub_of_le_smul_volume {V : ℝ → ℝ} {μ : Probabi
     (ha : ∀ z, (a : EReal) ≤ logarithmicEnergyKernel V z) (hV : Integrable V μ.toMeasure) :
     Integrable (fun z : ℝ × ℝ ↦ Real.log |z.1 - z.2|) (μ.prod μ).toMeasure := by
   rw [ProbabilityMeasure.toMeasure_prod]
-  have hlogm : Measurable fun z : ℝ × ℝ ↦ Real.log |z.1 - z.2| := by fun_prop
-  have hm : Measurable fun z : ℝ × ℝ ↦ ENNReal.ofReal (-Real.log |z.1 - z.2|) :=
-    hlogm.neg.ennreal_ofReal
-  -- `log⁻ |t|` vanishes off `(-1, 1]`, where it is at most `|log t|`.
-  have hfin : ∫⁻ t, ENNReal.ofReal (-Real.log |t|) ≠ ∞ := by
-    have h1 : ∫⁻ t in Ioc (-1) 1, ‖Real.log t‖ₑ < ∞ :=
-      (intervalIntegral.intervalIntegrable_log' (a := -1) (b := 1)).1.2
-    refine ne_top_of_le_ne_top h1.ne ?_
-    rw [← lintegral_indicator measurableSet_Ioc]
-    refine lintegral_mono fun t ↦ ?_
-    by_cases ht : t ∈ Ioc (-1) 1
-    · rw [indicator_of_mem ht, Real.log_abs, Real.eNorm_eq_ofReal_abs]
-      exact ENNReal.ofReal_le_ofReal (neg_le_abs _)
-    · have h1t : 1 ≤ |t| := not_lt.1 fun h ↦
-        ht ⟨by linarith [neg_abs_le t], by linarith [le_abs_self t]⟩
-      rw [ENNReal.ofReal_eq_zero.2 (neg_nonpos.2 (Real.log_nonneg h1t))]
-      exact zero_le
-  -- Integrating out the second coordinate against `c • volume` leaves a constant.
-  have hneg :
-      ∫⁻ z, ENNReal.ofReal (-Real.log |z.1 - z.2|) ∂(μ.toMeasure.prod μ.toMeasure) ≠ ∞ := by
-    refine (lt_of_le_of_lt ?_ (ENNReal.mul_lt_top hc.lt_top hfin.lt_top)).ne
-    rw [lintegral_prod _ hm.aemeasurable]
-    calc ∫⁻ x, ∫⁻ y, ENNReal.ofReal (-Real.log |x - y|) ∂μ.toMeasure ∂μ.toMeasure
-        ≤ ∫⁻ x, ∫⁻ y, ENNReal.ofReal (-Real.log |x - y|) ∂(c • volume) ∂μ.toMeasure :=
-          lintegral_mono fun x ↦ lintegral_mono' hμ le_rfl
-      _ = ∫⁻ _, c * (∫⁻ t, ENNReal.ofReal (-Real.log |t|)) ∂μ.toMeasure := by
-          refine lintegral_congr fun x ↦ ?_
-          rw [lintegral_smul_measure, smul_eq_mul,
-            ← lintegral_sub_right_eq_self (fun t ↦ ENNReal.ofReal (-Real.log |t|)) x]
-          simp_rw [abs_sub_comm x]
-      _ = c * ∫⁻ t, ENNReal.ofReal (-Real.log |t|) := by
-          rw [lintegral_const, measure_univ, mul_one]
   have hhalf : Integrable (fun z : ℝ × ℝ ↦ (V z.1 + V z.2) / 2)
       (μ.toMeasure.prod μ.toMeasure) :=
     ((hV.comp_fst μ.toMeasure).add (hV.comp_snd μ.toMeasure)).div_const 2
   refine ((hhalf.sub (integrable_const a)).norm.add
-    (integrable_toReal_of_lintegral_ne_top hm.aemeasurable hneg)).mono'
-    hlogm.aestronglyMeasurable (Eventually.of_forall fun z ↦ ?_)
+    (Measure.integrable_negPart_log_abs_sub_prod_of_le_smul_volume hc hμ)).mono'
+    (by fun_prop : Measurable fun z : ℝ × ℝ ↦ Real.log |z.1 - z.2|).aestronglyMeasurable
+    (Eventually.of_forall fun z ↦ ?_)
   obtain ⟨x, y⟩ := z
-  simp only [Pi.add_apply, Pi.sub_apply, ENNReal.toReal_ofReal', Real.norm_eq_abs]
+  simp only [Pi.add_apply, Pi.sub_apply, Real.norm_eq_abs]
   rcases eq_or_ne x y with rfl | h
   · rw [sub_self, abs_zero, Real.log_zero, abs_zero]
-    exact add_nonneg (abs_nonneg _) (le_max_right _ _)
+    exact add_nonneg (abs_nonneg _) (negPart_nonneg _)
   · have hz := ha (x, y)
     rw [logarithmicEnergyKernel_of_ne V h, EReal.coe_le_coe_iff] at hz
     exact abs_le.2
-      ⟨by linarith [abs_nonneg ((V x + V y) / 2 - a), le_max_left (-Real.log |x - y|) 0],
-        by linarith [le_abs_self ((V x + V y) / 2 - a), le_max_right (-Real.log |x - y|) 0]⟩
+      ⟨by linarith [abs_nonneg ((V x + V y) / 2 - a), neg_le_negPart (Real.log |x - y|)],
+        by linarith [le_abs_self ((V x + V y) / 2 - a), negPart_nonneg (Real.log |x - y|)]⟩
 
 /-- The energy attains a finite global minimum for a continuous confining potential.
 Normalized Lebesgue measure on the unit interval supplies a finite-energy competitor. -/
