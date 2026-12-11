@@ -134,7 +134,7 @@ theorem exists_integral_abs_dgHeatStep_error_le_pow (q : ℕ) :
         ((dgHeatForm 1 (X ^ n) - dgHeatForm 0 (X ^ n)).comp (degreeLT ℝ (n + 1)).subtype)
       have hm (p : ℝ[X]) (hp : p.natDegree < n + 1) :
           dgHeatForm 0 D p = ∫ t in (0 : ℝ)..1, t ^ n * p.eval t := by
-        have hDp := hD ⟨p, mem_degreeLT_succ_iff_natDegree_le.2 (Nat.lt_succ_iff.1 hp)⟩
+        have hDp := hD ⟨p, (mem_degreeLT_iff_natDegree_lt (Nat.succ_ne_zero n)).2 hp⟩
         rw [hDp, LinearMap.comp_apply, Submodule.subtype_apply, LinearMap.sub_apply,
           dgHeatForm_eq_add_sub_mul_integral 1 0]
         simp only [sub_zero, eval_pow, eval_X, one_mul, add_sub_cancel_left]
@@ -166,7 +166,7 @@ theorem exists_integral_abs_dgHeatStep_error_le_pow (q : ℕ) :
             (Continuous.intervalIntegrable (by fun_prop) 0 1) intervalIntegrable_const]
           simp
         _ ≤ _ := by
-          have hdeg := Nat.lt_succ_iff.2 (mem_degreeLT_succ_iff_natDegree_le.1 D.property)
+          have hdeg := (mem_degreeLT_iff_natDegree_lt (Nat.succ_ne_zero n)).1 D.property
           have hb := integral_abs_sub_taylor_le hz hU hdeg hm
           simp only [T]
           nlinarith only [hb]

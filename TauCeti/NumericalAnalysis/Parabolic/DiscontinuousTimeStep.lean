@@ -255,16 +255,16 @@ theorem existsUnique_forall_dgHeatForm_eq {q : ℕ} {z : ℝ} (hz : 0 ≤ z)
   have hinj : Function.Injective B := by
     rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
     intro W hW
-    cases q with
-    | zero => exact (degreeLTEquiv ℝ 0).injective (Subsingleton.elim _ _)
-    | succ n =>
-      apply Subtype.ext
+    by_cases hq : q = 0
+    · subst q
+      exact (degreeLTEquiv ℝ 0).injective (Subsingleton.elim _ _)
+    · apply Subtype.ext
       simp only [Submodule.coe_zero]
       refine eq_zero_of_forall_dgHeatForm_eq_zero hz
-        (Nat.lt_succ_iff.2 (mem_degreeLT_succ_iff_natDegree_le.1 W.property)) fun p hp ↦ ?_
+        ((mem_degreeLT_iff_natDegree_lt hq).1 W.property) fun p hp ↦ ?_
       simpa only [B, LinearMap.compl₁₂_apply, Submodule.subtype_apply, LinearMap.zero_apply]
         using LinearMap.congr_fun hW
-          ⟨p, mem_degreeLT_succ_iff_natDegree_le.2 (Nat.lt_succ_iff.1 hp)⟩
+          ⟨p, (mem_degreeLT_iff_natDegree_lt hq).2 hp⟩
   have hsurj : Function.Surjective B :=
     (LinearMap.injective_iff_surjective_of_finrank_eq_finrank Subspace.dual_finrank_eq.symm).1 hinj
   simpa only [B, LinearMap.ext_iff, LinearMap.compl₁₂_apply, Submodule.subtype_apply] using
@@ -275,17 +275,17 @@ polynomial `U` of degree less than `q` with `∫₀¹ (U' + z U) p + (U(0) - 1) 
 `p` of degree less than `q` (Thomée, p. 205). -/
 theorem existsUnique_isDGHeatStep {q : ℕ} (hq : 1 ≤ q) {z : ℝ} (hz : 0 ≤ z) :
     ∃! U, IsDGHeatStep q z U := by
-  obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : q ≠ 0)
+  have hq0 := Nat.ne_of_gt hq
   obtain ⟨U, hU, huniq⟩ := existsUnique_forall_dgHeatForm_eq hz
-    ((leval 0).comp (degreeLT ℝ (n + 1)).subtype)
+    ((leval 0).comp (degreeLT ℝ q).subtype)
   refine ⟨U, isDGHeatStep_iff_dgHeatForm.2 ⟨?_, ?_⟩, fun V hV ↦ ?_⟩
-  · exact Nat.lt_succ_iff.2 (mem_degreeLT_succ_iff_natDegree_le.1 U.property)
+  · exact (mem_degreeLT_iff_natDegree_lt hq0).1 U.property
   · intro p hp
-    exact hU ⟨p, mem_degreeLT_succ_iff_natDegree_le.2 (Nat.lt_succ_iff.1 hp)⟩
+    exact hU ⟨p, (mem_degreeLT_iff_natDegree_lt hq0).2 hp⟩
   · obtain ⟨hVdeg, hVform⟩ := isDGHeatStep_iff_dgHeatForm.1 hV
-    have hVmem := mem_degreeLT_succ_iff_natDegree_le.2 (Nat.lt_succ_iff.1 hVdeg)
+    have hVmem := (mem_degreeLT_iff_natDegree_lt hq0).2 hVdeg
     exact congrArg Subtype.val (huniq ⟨V, hVmem⟩ fun p ↦ hVform p
-      (Nat.lt_succ_iff.2 (mem_degreeLT_succ_iff_natDegree_le.1 p.property)))
+      ((mem_degreeLT_iff_natDegree_lt hq0).1 p.property))
 
 /-- **Backward Euler**: for `q = 1` the dG step is the constant `(1 + z)⁻¹`, provided
 `1 + z ≠ 0` (Thomée (12.6), p. 205). -/
