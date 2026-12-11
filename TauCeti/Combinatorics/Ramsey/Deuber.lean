@@ -30,8 +30,8 @@ A length `n` is a row-monochromatic `(m, p, c)` bound for colours `κ`
 on each row (an integer `z` gets the colour `χ z.toNat`). The number
 `TauCeti.mpcRowMonoNumber m p c κ` is the infimum of these lengths.
 
-The step from `m` to `m + 1` follows Chua: a monochromatic progression `c (u + j e)`,
-`0 ≤ j ≤ 2 m p M`, of the colouring `t ↦ χ (c t)` gives the first generator `u + m p M e`, and a
+The step from `m` to `m + 1` follows Chua: a progression `u + j e`, `0 ≤ j ≤ 2 m p M`, that is
+monochromatic for the colouring `t ↦ χ (c t)` gives the first generator `u + m p M e`, and a
 row-monochromatic set inside `[1, M]` of the colouring `t ↦ χ (c e t)`, scaled by `c e`, gives
 the other generators.
 

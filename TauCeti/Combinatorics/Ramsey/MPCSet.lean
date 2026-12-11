@@ -101,6 +101,7 @@ theorem mpcSet_mono (hp : p ≤ p') (x : Fin m → ℤ) : mpcSet p c x ⊆ mpcSe
   exact mpcRow_subset_mpcSet x j (mpcRow_mono hp x j hj)
 
 /-- For `p = 0`, the `j`-th row is the single number `c * x j`. -/
+@[simp]
 theorem mpcRow_zero_left (c : ℕ) (x : Fin m → ℤ) (j : Fin m) :
     mpcRow 0 c x j = {(c : ℤ) * x j} := by
   ext z
@@ -169,6 +170,7 @@ theorem mpcRow_cons_zero (x₀ : ℤ) (y : Fin m → ℤ) :
 
 /-- The row `j.succ` of the set with generators `Fin.cons x₀ y` is the row `j` of the set with
 generators `y`. -/
+@[simp]
 theorem mpcRow_cons_succ (x₀ : ℤ) (y : Fin m → ℤ) (j : Fin m) :
     mpcRow p c (Fin.cons x₀ y : Fin (m + 1) → ℤ) j.succ = mpcRow p c y j := by
   ext z
