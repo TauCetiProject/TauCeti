@@ -9,13 +9,17 @@ public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Relabel.Ba
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Subdivision.Neighborhood
 public import TauCeti.Topology.EuclideanNeighborhoodRetract
 public import TauCeti.Topology.Triangulable.Basic
+import Mathlib.Analysis.InnerProductSpace.PiL2
 import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Compact
 import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Skeleton
 import TauCeti.AlgebraicTopology.SimplicialComplex.Simplex.Realization
+import TauCeti.AlgebraicTopology.SimplicialComplex.Subdivision.Iterated.Neighborhood
+import TauCeti.Analysis.Convex.StdSimplex.Boundary
 import TauCeti.Analysis.Convex.StdSimplex.ProbabilitySimplex
+import TauCeti.Probability.Distributions.LogisticNormal.Chart
 
 /-!
-# Finite polyhedra are Euclidean neighbourhood retracts
+# Finite polyhedra and Euclidean neighbourhood retracts
 
 Let `K` be an abstract simplicial complex on a finite vertex type `ι`. This file shows that its
 realization `|K|` is a Euclidean neighbourhood retract, a retract of an open subset of some `ℝⁿ`
@@ -45,6 +49,24 @@ The proof has two steps.
   subset of a Euclidean neighbourhood retract is one
   (`TauCeti.IsEuclideanNeighborhoodRetract.of_retract`).
 
+Conversely, every compact Euclidean neighbourhood retract is a retract of a finite polyhedron
+(`TauCeti.IsEuclideanNeighborhoodRetract.exists_realization_retract`), so the compact Euclidean
+neighbourhood retracts are exactly the retracts of finite polyhedra. This is how theorems proved for
+finite polyhedra by simplicial approximation, such as the Lefschetz fixed point theorem, reach
+compact Euclidean neighbourhood retracts, among them all compact smooth manifolds.
+
+* **Polyhedral neighbourhoods.** If `C ⊆ O` are a closed and an open subset of a finite
+  polyhedron `|K|`, some finite polyhedron lies between them
+  (`AbstractSimplicialComplex.exists_isClosedEmbedding_subset_range_subset`): after enough
+  barycentric subdivisions every open vertex star lies in `O` or misses `C`, and the vertices
+  whose open stars lie in `O` span it.
+* **Retracts.** If a compact space `X` is a retract of an open subset of `|K|`, it is therefore a
+  retract of a polyhedral neighbourhood of its image
+  (`TauCeti.NeighborhoodRetraction.exists_realization_retract`). A retract of an open subset of
+  `ℝⁿ` is one of an open subset of the standard `n`-simplex, since the logistic chart
+  `x ↦ (1 : eˣ¹ : ⋯ : eˣⁿ)` (`TauCeti.Probability.logisticNormalChartHomeomorph`) is a
+  homeomorphism of `ℝⁿ` onto the open simplex.
+
 ## Main results
 
 * `AbstractSimplicialComplex.instIsEuclideanNeighborhoodRetractRealization`: the realization of a
@@ -53,13 +75,18 @@ The proof has two steps.
   skeleta, as subspaces of the realization.
 * `TauCeti.IsTriangulable.isEuclideanNeighborhoodRetract`: a compact triangulable space is a
   Euclidean neighbourhood retract.
+* `TauCeti.NeighborhoodRetraction.exists_realization_retract`: a compact retract of an open subset
+  of a finite polyhedron is a retract of a finite polyhedron.
+* `TauCeti.IsEuclideanNeighborhoodRetract.exists_realization_retract`: a compact Euclidean
+  neighbourhood retract is a retract of a finite polyhedron.
 
 ## References
 
 * A. Dold, *Lectures on Algebraic Topology*, Springer, 1972, Chapter IV, §8 (Euclidean
   neighbourhood retracts).
 * A. Hatcher, *Algebraic Topology*, Cambridge University Press 2002, Appendix (Euclidean
-  neighborhood retracts).
+  neighborhood retracts), Corollary A.8 (compact Euclidean neighbourhood retracts are the retracts
+  of finite simplicial complexes).
 -/
 
 public section
@@ -174,5 +201,88 @@ theorem IsTriangulable.isEuclideanNeighborhoodRetract {X : Type*} [TopologicalSp
   have := e.symm.compactSpace
   have : Finite ι := K.compactSpace_realization_iff_finite.mp inferInstance
   exact .of_homeomorph e
+
+end TauCeti
+
+/-! ### Compact Euclidean neighbourhood retracts are retracts of finite polyhedra -/
+
+open Topology AbstractSimplicialComplex
+
+namespace TauCeti
+
+universe u
+
+namespace NeighborhoodRetraction
+
+variable {ι : Type u} {X : Type*} [TopologicalSpace X]
+
+/-- **A compact retract of an open subset of a finite polyhedron is a retract of a finite
+polyhedron.** If a compact space `X` is a retract of an open subset of the realization of a complex
+with finitely many faces, then there are a complex `L` with finitely many faces and maps
+`i : X → |L|` and `r : |L| → X` with `r ∘ i = id`. -/
+theorem exists_realization_retract [CompactSpace X] {K : AbstractSimplicialComplex ι}
+    (hfin : K.faces.Finite) (ρ : NeighborhoodRetraction X (Realization K)) :
+    ∃ (κ : Type u) (L : AbstractSimplicialComplex κ), L.faces.Finite ∧
+      ∃ (i : C(X, Realization L)) (r : C(Realization L, X)), r.comp i = ContinuousMap.id X := by
+  have hincl : Continuous fun x ↦ (ρ.incl x : Realization K) :=
+    continuous_subtypeVal.comp ρ.incl.continuous
+  obtain ⟨κ, L, f, hL, hf, hCf, hfO⟩ := exists_isClosedEmbedding_subset_range_subset hfin
+    (isCompact_range hincl).isClosed ρ.nhd.isOpen
+    (Set.range_subset_iff.2 fun x ↦ (ρ.incl x).property)
+  let e := hf.isEmbedding.toHomeomorph
+  refine ⟨κ, L, hL, ⟨fun x ↦ e.symm ⟨ρ.incl x, hCf ⟨x, rfl⟩⟩,
+    e.symm.continuous.comp (hincl.subtype_mk _)⟩,
+    ⟨fun z ↦ ρ.retract ⟨f z, hfO ⟨z, rfl⟩⟩, ρ.retract.continuous.comp (f.continuous.subtype_mk _)⟩,
+    ContinuousMap.ext fun x ↦ ?_⟩
+  have he : f (e.symm ⟨ρ.incl x, hCf ⟨x, rfl⟩⟩) = ρ.incl x :=
+    congrArg Subtype.val (e.apply_symm_apply ⟨ρ.incl x, hCf ⟨x, rfl⟩⟩)
+  exact (congrArg ρ.retract (Subtype.ext he)).trans (ρ.retract_incl x)
+
+end NeighborhoodRetraction
+
+section LogisticChart
+
+variable {ι : Type*} [Fintype ι] [DecidableEq ι]
+
+open Convexity Probability
+
+/-- A neighbourhood retraction into `ℝ^{ι ∖ {r}}` gives one into the standard simplex on `ι`,
+through the logistic chart `TauCeti.Probability.logisticNormalChartHomeomorph r`, a homeomorphism
+onto the open simplex, which is open in the standard simplex. -/
+private def stdSimplexRetraction {X : Type*} [TopologicalSpace X] (r : ι)
+    (ρ : NeighborhoodRetraction X (EuclideanSpace ℝ {i // i ≠ r})) :
+    NeighborhoodRetraction X (StdSimplex ℝ ι) :=
+  -- The logistic chart, as a homeomorphism onto the open simplex inside `StdSimplex ℝ ι`.
+  let e : EuclideanSpace ℝ {i // i ≠ r} ≃ₜ
+      (fun t : StdSimplex ℝ ι ↦ ⇑t.weights) ⁻¹' openStdSimplex ℝ ι :=
+    (logisticNormalChartHomeomorph r).trans <|
+      ((EuclideanSpace.equiv ι ℝ).toHomeomorph.subtype fun _ ↦ by simp).trans
+        ((StdSimplex.isEmbedding_toFun_comp_weights ℝ ι).homeomorphOfSubsetRange
+          openStdSimplex_subset).symm
+  ρ.transIsOpenEmbedding
+    (isOpen_preimage_openStdSimplex.isOpenEmbedding_subtypeVal.comp e.isOpenEmbedding)
+
+end LogisticChart
+
+/-- **Compact Euclidean neighbourhood retracts are retracts of finite polyhedra.** A compact
+Euclidean neighbourhood retract `X` admits, for a complex `L` with finitely many faces, maps
+`i : X → |L|` and `r : |L| → X` with `r ∘ i = id`. The vertex type of `L` may be taken in any
+universe. Together with `AbstractSimplicialComplex.instIsEuclideanNeighborhoodRetractRealization`,
+this characterizes the compact Euclidean neighbourhood retracts as the retracts of finite
+polyhedra. -/
+theorem IsEuclideanNeighborhoodRetract.exists_realization_retract (X : Type*) [TopologicalSpace X]
+    [CompactSpace X] [IsEuclideanNeighborhoodRetract X] :
+    ∃ (κ : Type u) (L : AbstractSimplicialComplex κ), L.faces.Finite ∧
+      ∃ (i : C(X, Realization L)) (r : C(Realization L, X)), r.comp i = ContinuousMap.id X := by
+  obtain ⟨n, ⟨ρ⟩⟩ := IsEuclideanNeighborhoodRetract.exists_neighborhoodRetraction (X := X)
+  -- Relabel the coordinates of `ℝⁿ` by the vertices other than `none` of `Option (ULift (Fin n))`.
+  let e : EuclideanSpace ℝ (Fin n) ≃ₜ
+      EuclideanSpace ℝ {i : Option (ULift.{u} (Fin n)) // i ≠ none} :=
+    (LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ
+      (Equiv.ulift.symm.trans (Equiv.removeNone (Equiv.optionSubtypeNe none)).symm)).toHomeomorph
+  exact NeighborhoodRetraction.exists_realization_retract
+    (K := (⊤ : AbstractSimplicialComplex (Option (ULift.{u} (Fin n))))) (Set.toFinite _)
+    ((stdSimplexRetraction none (ρ.transHomeomorph e)).transHomeomorph
+      realizationTopHomeomorphStdSimplex.symm)
 
 end TauCeti

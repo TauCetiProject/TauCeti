@@ -11,8 +11,6 @@ public import TauCeti.Topology.Circle.Degree
 public import TauCeti.Topology.Circle.Normalize
 public import TauCeti.Topology.Homotopy.AddCircle
 
-import Mathlib.Analysis.Complex.Polynomial.Basic
-import Mathlib.Topology.CompactOpen
 import TauCeti.Analysis.Complex.ContinuousLog.AddCircle
 import TauCeti.Analysis.Contour.Winding.Number.Circle.Basic
 import TauCeti.Analysis.Fourier.Monomial
@@ -38,7 +36,7 @@ pure Fourier mode `fourier k`, classifying homotopy classes in `C(AddCircle T, �
 winding number.
 
 This representation also bridges the topological winding number with the contour winding integral
-`TauCeti.Contour.windingNumber`: when the unit-interval pullback of `f` is piecewise `C¹` on
+`TauCeti.Contour.windingNumber`: when the unit-interval pullback of `f` is absolutely continuous on
 `[0, 1]`, damping the periodic exponent `g x - g 0` gives a fixed-endpoint path homotopy in
 `ℂ \ {0}` to `t ↦ f 0 * exp(2πikt)`, whose contour integral evaluates directly to `k`.
 
@@ -74,9 +72,9 @@ Toeplitz symbols.
   homotopic through nowhere-zero symbols to `fourier k` with `k = f.windingNumber hf`, and `k` is
   uniquely determined by this property.
 * `ContinuousMap.coe_windingNumber_eq_contour_windingNumber`,
-  `ContinuousMap.coe_windingNumber_eq_contour_windingNumber_unitAddCircle`: for piecewise-`C¹`
-  pullbacks on `[0, 1]`, `(f.windingNumber hf : ℂ)` equals `TauCeti.Contour.windingNumber` about
-  `0`.
+  `ContinuousMap.coe_windingNumber_eq_contour_windingNumber_unitAddCircle`: for absolutely
+  continuous pullbacks on `[0, 1]`, `(f.windingNumber hf : ℂ)` equals
+  `TauCeti.Contour.windingNumber` about `0`.
 * `ContinuousMap.exists_norm_sub_lt_windingNumber_ne`: if `f x₀ = 0`, every uniform neighborhood of
   `f` contains two nowhere-zero continuous functions with distinct winding numbers.
 
@@ -346,11 +344,11 @@ section ContourComparison
 
 /-- **Equality of topological and contour winding numbers on `AddCircle T`.** For a nowhere-zero
 continuous function `f : C(AddCircle T, ℂ)` whose unit-interval pullback
-`t ↦ f (((t * T : ℝ) : AddCircle T))` is piecewise `C¹` on `[0, 1]`, the integer winding number
-`f.windingNumber hf` equals the contour winding integral about `0`. -/
+`t ↦ f (((t * T : ℝ) : AddCircle T))` is absolutely continuous on `[0, 1]`, the integer winding
+number `f.windingNumber hf` equals the contour winding integral about `0`. -/
 theorem coe_windingNumber_eq_contour_windingNumber {T : ℝ} [hT : Fact (0 < T)]
     (f : C(AddCircle T, ℂ)) (hf : ∀ x, f x ≠ 0)
-    (hC1 : TauCeti.IsPiecewiseC1On (fun t : ℝ => f (((t * T : ℝ) : AddCircle T))) 0 1) :
+    (hac : AbsolutelyContinuousOnInterval (fun t : ℝ => f (((t * T : ℝ) : AddCircle T))) 0 1) :
     (f.windingNumber hf : ℂ) =
       TauCeti.Contour.windingNumber (fun t : ℝ => f (((t * T : ℝ) : AddCircle T))) 0 1 0 := by
   have hTℂ : (T : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hT.out.ne'
@@ -392,34 +390,29 @@ theorem coe_windingNumber_eq_contour_windingNumber {T : ℝ} [hT : Fact (0 < T)]
   have hq_eq : EqOn δ q.extend (uIcc 0 1) := fun t ht => by
     rw [uIcc_of_le zero_le_one] at ht
     exact (hδ_fourier t).symm.trans (q.extend_extends' ⟨t, ht⟩).symm
-  have hpC1 : TauCeti.IsPiecewiseC1On p.extend 0 1 := hC1.congr hp_eq.symm
+  have hpac : AbsolutelyContinuousOnInterval p.extend 0 1 := hac.congr hp_eq
   have hδ_contDiff : ContDiff ℝ 1 δ :=
     contDiff_const.mul ((contDiff_const.mul Complex.ofRealCLM.contDiff).cexp)
-  have hqC1 : TauCeti.IsPiecewiseC1On q.extend 0 1 :=
-    (TauCeti.IsPiecewiseC1On.of_contDiffOn hδ_contDiff.contDiffOn).congr hq_eq.symm
+  have hqac : AbsolutelyContinuousOnInterval q.extend 0 1 :=
+    hδ_contDiff.contDiffOn.absolutelyContinuousOnInterval.congr hq_eq
   have havoid (st : I × I) : φ st ≠ 0 :=
     mul_ne_zero (mul_ne_zero (hf 0) (fourier_apply_ne_zero _ _)) (Complex.exp_ne_zero _)
-  have hhom := TauCeti.Contour.windingNumber_eq_of_pathHomotopy φ hpC1 hqC1 havoid
-  have hp_wind : TauCeti.Contour.windingNumber γ 0 1 0 =
-      TauCeti.Contour.windingNumber p.extend 0 1 0 :=
-    TauCeti.Contour.windingNumber_congr_curve (hp_eq.mono uIoo_subset_uIcc_self)
-  have hq_wind : TauCeti.Contour.windingNumber δ 0 1 0 =
-      TauCeti.Contour.windingNumber q.extend 0 1 0 :=
-    TauCeti.Contour.windingNumber_congr_curve (hq_eq.mono uIoo_subset_uIcc_self)
-  rw [hp_wind, hhom, ← hq_wind]
+  rw [TauCeti.Contour.windingNumber_congr_curve (hp_eq.mono uIoo_subset_uIcc_self),
+    TauCeti.Contour.windingNumber_eq_of_pathHomotopy φ hpac hqac havoid,
+    ← TauCeti.Contour.windingNumber_congr_curve (hq_eq.mono uIoo_subset_uIcc_self)]
   exact (TauCeti.Contour.windingNumber_const_mul_exp (hf 0) k).symm
 
 /-- **Equality of topological and contour winding numbers on `UnitAddCircle`.** For a nowhere-zero
-continuous symbol `f : C(UnitAddCircle, ℂ)` whose pullback `t ↦ f (t : UnitAddCircle)` is piecewise
-`C¹` on `[0, 1]`, `(f.windingNumber hf : ℂ)` equals the contour winding integral
+continuous symbol `f : C(UnitAddCircle, ℂ)` whose pullback `t ↦ f (t : UnitAddCircle)` is
+absolutely continuous on `[0, 1]`, `(f.windingNumber hf : ℂ)` equals the contour winding integral
 `TauCeti.Contour.windingNumber (fun t : ℝ => f (t : UnitAddCircle)) 0 1 0`. -/
 theorem coe_windingNumber_eq_contour_windingNumber_unitAddCircle (f : C(UnitAddCircle, ℂ))
     (hf : ∀ x, f x ≠ 0)
-    (hC1 : TauCeti.IsPiecewiseC1On (fun t : ℝ => f (t : UnitAddCircle)) 0 1) :
+    (hac : AbsolutelyContinuousOnInterval (fun t : ℝ => f (t : UnitAddCircle)) 0 1) :
     (f.windingNumber hf : ℂ) =
       TauCeti.Contour.windingNumber (fun t : ℝ => f (t : UnitAddCircle)) 0 1 0 := by
   simpa only [mul_one] using
-    f.coe_windingNumber_eq_contour_windingNumber hf (by simpa only [mul_one] using hC1)
+    f.coe_windingNumber_eq_contour_windingNumber hf (by simpa only [mul_one] using hac)
 
 end ContourComparison
 

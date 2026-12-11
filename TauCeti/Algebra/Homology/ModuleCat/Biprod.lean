@@ -14,6 +14,7 @@ public import TauCeti.Algebra.Category.ModuleCat.Biproducts
 public import TauCeti.Algebra.Homology.HomologicalComplex.Biprod
 import Mathlib.LinearAlgebra.Basis.VectorSpace
 import Mathlib.LinearAlgebra.Dimension.Constructions
+import TauCeti.LinearAlgebra.Dimension.Prod
 
 /-!
 # Biproducts of complexes of modules
@@ -293,8 +294,7 @@ theorem finrank_range_biprod_d (i j : ι) [Module.Finite F (K.X i)] [Module.Fini
     rw [← LinearMap.range_comp, ← LinearMap.range_prodMap,
       ← LinearMap.range_comp_of_range_eq_top _ (e i).toLinearEquiv.range]
     exact congrArg (fun f ↦ LinearMap.range (ModuleCat.Hom.hom f)) hd
-  rw [← LinearEquiv.finrank_map_eq (e j).toLinearEquiv, hrange,
-    (Submodule.prodEquiv _ _).finrank_eq, Module.finrank_prod]
+  rw [← LinearEquiv.finrank_map_eq (e j).toLinearEquiv, hrange, Submodule.finrank_prod]
 
 end Finrank
 

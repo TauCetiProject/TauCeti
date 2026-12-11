@@ -45,6 +45,11 @@ instance subsingletonCell {a b c d : CommSqDouble C}
     Subsingleton (Cell m n f g) :=
   inferInstanceAs (Subsingleton ((StrictDoubleCategory.commutativeSquares C).Cell m n f g))
 
+/-- A tight arrow in `CommSqDouble C` is an isomorphism iff it is an isomorphism in `C`. -/
+theorem isIso_iff {a b : CommSqDouble C} (f : a ⟶ b) :
+    IsIso f ↔ IsIso (C := C) f :=
+  ⟨fun ⟨⟨g, hu, hc⟩⟩ => ⟨⟨g, hu, hc⟩⟩, fun ⟨⟨g, hu, hc⟩⟩ => ⟨⟨g, hu, hc⟩⟩⟩
+
 /-- A globular commutative square identifies its two loose edges. -/
 theorem eq_of_hom {a b : LooseBicat (CommSqDouble C)} {m n : a ⟶ b} (α : m ⟶ n) :
     m = n := by

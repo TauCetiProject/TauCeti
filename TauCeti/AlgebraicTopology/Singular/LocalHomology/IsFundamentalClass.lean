@@ -96,6 +96,8 @@ map this multiple is the degree of the map with coefficients in `K`, the mod `2`
   circle, the image of `2 • [S¹]` at each point is twice a generator.
 * `TauCeti.HomologicalOrientation.isFundamentalClass_iff_eq_or_eq_neg`: on a compact connected
   oriented manifold, the integral fundamental classes are exactly `[M]` and `-[M]`.
+* `TauCeti.HomologicalOrientation.isFundamentalClass_iff_eq_intFundamentalClass_or_eq_neg`: with
+  chain coefficients `ℤ`, they are exactly `[M]_ℤ` and `-[M]_ℤ`.
 * `TauCeti.HomologicalOrientation.exists_eq_smul_mapFundamentalClass_of_isFundamentalClass`: the
   integral fundamental classes of a space homeomorphic to such a manifold through `e` are
   `±e_*[M]`.
@@ -617,6 +619,27 @@ theorem isFundamentalClass_iff_eq_or_eq_neg [ConnectedSpace M]
   · rintro (h | h)
     · exact Or.inl (((o.fundamentalClassEquiv hn).injective (by simpa using h)))
     · exact Or.inr (((o.fundamentalClassEquiv hn).injective (by simpa using h)))
+
+open AlgebraicTopology CategoryTheory MonoidalCategory in
+/-- **The fundamental classes of a connected manifold, with chain coefficients `ℤ`.** On a compact
+connected oriented manifold, the fundamental classes of `Hₙ(M; ℤ)` are exactly `[M]_ℤ` and
+`-[M]_ℤ`. -/
+theorem isFundamentalClass_iff_eq_intFundamentalClass_or_eq_neg [ConnectedSpace M]
+    (μ : ((singularHomologyFunctor (ModuleCat.{0} ℤ) n).obj (𝟙_ (ModuleCat.{0} ℤ))).obj
+      (TopCat.of M)) :
+    IsFundamentalClass μ ↔ μ = o.intFundamentalClass hn ∨ μ = -o.intFundamentalClass hn := by
+  -- Read `μ` with chain coefficients `ULift ℤ`, where the statement is
+  -- `TauCeti.HomologicalOrientation.isFundamentalClass_iff_eq_or_eq_neg`.
+  obtain ⟨γ, rfl⟩ : ∃ γ, (((singularHomologyFunctor (ModuleCat.{0} ℤ) n).map uliftIntIso.hom).app
+      (TopCat.of M)) γ = μ :=
+    ⟨_, (((singularHomologyFunctor (ModuleCat.{0} ℤ) n).mapIso uliftIntIso).app
+      (TopCat.of M)).inv_hom_id_apply μ⟩
+  have hinj := (((singularHomologyFunctor (ModuleCat.{0} ℤ) n).mapIso uliftIntIso).app
+    (TopCat.of M)).toLinearEquiv.injective
+  rw [intFundamentalClass_def]
+  exact (isFundamentalClass_singularHomologyFunctor_map_app_iff uliftIntIso γ).trans
+    ((o.isFundamentalClass_iff_eq_or_eq_neg hn γ).trans (or_congr hinj.eq_iff.symm
+      (hinj.eq_iff.symm.trans (Eq.congr_right (map_neg _ _)))))
 
 open AlgebraicTopology CategoryTheory in
 /-- **Fundamental classes of a homeomorphic copy.** If `e : M ≃ₜ X` is a homeomorphism from a

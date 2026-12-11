@@ -23,6 +23,9 @@ import TauCeti.LinearAlgebra.TensorProduct.Pi.Basic
 -- Non-public: bijectivity of the base-changed quotient map (`QuotSMulTop.baseChange_mkQ_bijective`)
 -- is used only to construct `Representation.baseChangeQuotSMulTopEquiv`.
 import TauCeti.LinearAlgebra.TensorProduct.Quotient
+-- Non-public: the torsion criterion `TauCeti.one_tmul_eq_zero_iff_isOfFinAddOrder` is used only
+-- in the proof of `Representation.one_tmul_mem_invariants_baseChange_iff`.
+import TauCeti.LinearAlgebra.TensorProduct.Torsion
 -- Non-public: the `FGModuleCat`-level projection lemmas `FGModuleCat.hom_hom_ofHom` and
 -- `FGModuleCat.hom_hom_add` are used only inside the proofs of the `FDRep` base-change API.
 import TauCeti.Algebra.Category.FGModuleCat.Basic
@@ -85,6 +88,9 @@ to torsion modules and do not require the coefficient algebra to be flat.
   (`Representation.invariantsBaseChangeMap_injective`).
 * `Representation.averageMap_baseChange`: the averaging projection commutes with scalar
   extension.
+* `Representation.one_tmul_mem_invariants_baseChange_iff`: over a field of characteristic zero,
+  `1 ⊗ v` is invariant under the base change of a `ℤ`-representation exactly when `v` is fixed up
+  to torsion.
 * `Representation.equivFinsuppOfBasisLeft_apply_fixed_of_baseChange`: the coordinates of a fixed
   vector of a free scalar extension are fixed.
 * `Representation.exists_common_fixed_vector_of_baseChange`: descent of a nonzero common
@@ -374,6 +380,22 @@ theorem averageMap_baseChange (ρ : Representation R G V) :
   exact congrArg _ (map_sum (LinearMap.baseChangeHom R A V V) _ _).symm
 
 end Average
+
+section Torsion
+
+variable {G : Type w} [Group G] {A : Type v} [Field A] [CharZero A]
+variable [AddCommGroup V] [Module ℤ V]
+
+/-- **Vectors fixed up to torsion**: for a representation `ρ` over `ℤ` and a field `A` of
+characteristic zero, `1 ⊗ v` is invariant under the scalar extension of `ρ` to `A` exactly when
+every `ρ g v - v` has finite additive order, since `1 ⊗ m` vanishes in `A ⊗[ℤ] V` exactly when
+`m` is torsion. -/
+theorem one_tmul_mem_invariants_baseChange_iff (ρ : Representation ℤ G V) (v : V) :
+    (1 : A) ⊗ₜ[ℤ] v ∈ (baseChange A ρ).invariants ↔ ∀ g, IsOfFinAddOrder (ρ g v - v) := by
+  simp only [mem_invariants, baseChange_apply, LinearMap.baseChange_tmul,
+    ← TauCeti.one_tmul_eq_zero_iff_isOfFinAddOrder (A := A), TensorProduct.tmul_sub, sub_eq_zero]
+
+end Torsion
 
 variable {R : Type u} {A : Type v} [CommSemiring R] [Semiring A] [Algebra R A]
 variable [Module.Free R A] [AddCommMonoid V] [Module R V]

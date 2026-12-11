@@ -205,12 +205,10 @@ that along `Θ₁ = Φ 1`. The integral continuation maps along the two edges ar
 -/
 noncomputable def signedDigonHomotopy :
     Homotopy
-      (signedContinuationHom (h₀.signedMorseBoundary_comp_signedMorseBoundary hf₀ 𝔬₀)
-        (h₁.signedMorseBoundary_comp_signedMorseBoundary hf₁ 𝔬₁)
+      (signedContinuationHom h₀ h₁
         (hedge.signedMorseBoundary_comp_signedContinuationMap (.inl rfl) hΘ₀
           (fun _ ↦ hΦ.mdifferentiable (by simp) _) h₀ h₁ hf₀ hf₁ 𝔬₀ 𝔬₁ R))
-      (signedContinuationHom (h₀.signedMorseBoundary_comp_signedMorseBoundary hf₀ 𝔬₀)
-        (h₁.signedMorseBoundary_comp_signedMorseBoundary hf₁ 𝔬₁)
+      (signedContinuationHom h₀ h₁
         (hedge.signedMorseBoundary_comp_signedContinuationMap (.inr rfl) hΘ₁
           (fun _ ↦ hΦ.mdifferentiable (by simp) _) h₀ h₁ hf₀ hf₁ 𝔬₀ 𝔬₁ R)) :=
   signedContinuationHomotopy _ _ _ _
@@ -232,13 +230,11 @@ hypotheses of `signedDigonHomotopy`, the integral continuation morphisms along `
 `Θ₁ = Φ 1` induce the same map on Morse homology with coefficients in `R`, in every degree. -/
 theorem homologyMap_signedContinuationHom_eq (n : ℕ) :
     HomologicalComplex.homologyMap
-        (signedContinuationHom (h₀.signedMorseBoundary_comp_signedMorseBoundary hf₀ 𝔬₀)
-          (h₁.signedMorseBoundary_comp_signedMorseBoundary hf₁ 𝔬₁)
+        (signedContinuationHom h₀ h₁
           (hedge.signedMorseBoundary_comp_signedContinuationMap (.inl rfl) hΘ₀
             (fun _ ↦ hΦ.mdifferentiable (by simp) _) h₀ h₁ hf₀ hf₁ 𝔬₀ 𝔬₁ R)) n =
       HomologicalComplex.homologyMap
-        (signedContinuationHom (h₀.signedMorseBoundary_comp_signedMorseBoundary hf₀ 𝔬₀)
-          (h₁.signedMorseBoundary_comp_signedMorseBoundary hf₁ 𝔬₁)
+        (signedContinuationHom h₀ h₁
           (hedge.signedMorseBoundary_comp_signedContinuationMap (.inr rfl) hΘ₁
             (fun _ ↦ hΦ.mdifferentiable (by simp) _) h₀ h₁ hf₀ hf₁ 𝔬₀ 𝔬₁ R)) n :=
   (h.signedDigonHomotopy h₀ h₁ hf₀ hf₁ hΦ hΨ hΨΦ hΦΨ hedge hΘ₀ hΘ₁ 𝔬₀ 𝔬₁).homologyMap_eq n

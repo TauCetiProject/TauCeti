@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Geometry.Manifold.LocalDiffeomorph
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Fiber
+public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.LocalUniqueness.Basic
+public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.LocalUniqueness.Interior
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Stabilizer
 public import TauCeti.Geometry.Symplectic.Manifold.SymplecticMap
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
@@ -46,6 +48,17 @@ For injectivity, only `M₁` needs its fibres to be orbits; `M₂` enters only t
 stabilizers. The other two steps use the bound `dim M₂ ≤ 2 dim G`, the connectedness of `M₂` and
 its Hausdorff property.
 
+The pieces to be glued are local models defined over full preimages of open sets of `𝔤*`. A
+`G`-invariant open set contains the full preimage of a neighbourhood of the moment image of each of
+its points (`TauCeti.SmoothTwoForm.HamiltonianTorusData.exists_isOpen_preimage_subset_of_smul_mem`).
+Applied to the source and the target of an equivariant partial diffeomorphism intertwining the
+moment maps, this shows that they contain the preimages in `M₁` and in `M₂` of one open set `W`
+of `𝔤*`. In particular the local models at a vertex
+(`TauCeti.SmoothTwoForm.IsMomentMap.exists_partialDiffeomorph_of_convexHull_range_eventuallyEq`)
+and over the interior of the polytope (`exists_partialDiffeomorph_of_mem_interior_convexHull_range`
+in the namespace `TauCeti.SmoothTwoForm.HamiltonianTorusData`) are defined over such full
+preimages (`TauCeti.SmoothTwoForm.HamiltonianTorusData.exists_partialDiffeomorph_preimage_subset`).
+
 ## Main results
 
 All in the namespace `TauCeti.SmoothTwoForm.HamiltonianTorusData`.
@@ -54,6 +67,11 @@ All in the namespace `TauCeti.SmoothTwoForm.HamiltonianTorusData`.
   toric manifolds intertwining the moment maps is injective.
 * `exists_diffeomorph_coe_eq_of_isSymplecticMap`: a smooth one is an equivariant
   symplectomorphism intertwining the moment maps.
+* `exists_isOpen_preimage_subset_source_target`: an equivariant partial diffeomorphism of symplectic
+  toric manifolds intertwining the moment maps is defined over a neighbourhood of the moment image
+  of each point of its source.
+* `exists_partialDiffeomorph_preimage_subset`: over the interior of the polytope and at common
+  vertices, there are local models defined over full preimages of neighbourhoods.
 
 ## References
 
@@ -153,6 +171,115 @@ theorem exists_diffeomorph_coe_eq_of_isSymplecticMap [Nonempty M₁]
   refine ⟨Φ, hΦ, by rwa [isSymplectomorphism_iff, hΦ], fun g y ↦ hΘinj ?_, fun y ↦ ?_⟩
   · rw [← hΦ, Φ.apply_symm_apply, hΦ, hΘg, ← hΦ, Φ.apply_symm_apply]
   · rw [← hμΘ, ← hΦ, Φ.apply_symm_apply]
+
+omit [T2Space G] [IsTopologicalGroup G] in
+/-- **Local models of symplectic toric manifolds are defined over full preimages.** Let a torus `G`
+act smoothly and effectively on two compact connected symplectic manifolds `(M₁, σ₁)` and
+`(M₂, σ₂)` without boundary, preserving the forms, with moment maps `μ₁` and `μ₂`, and with
+`dim M₁ = dim M₂ = 2 dim G`. Let `Ψ` be a partial diffeomorphism from `M₁` to `M₂` which is
+`G`-equivariant and intertwines the moment maps on its source. Then for every `x` in the source of
+`Ψ` there is an open neighbourhood `W` of `μ₁(x)` whose preimages `μ₁⁻¹(W)` and `μ₂⁻¹(W)` lie in
+the source and in the target of `Ψ`. -/
+theorem exists_isOpen_preimage_subset_source_target (h₁ : σ₁.HamiltonianTorusData μ₁)
+    (hσ₁ : σ₁.IsSymplectic) (hdim₁ : finrank ℝ E₁ = 2 * finrank ℝ E)
+    (h₂ : σ₂.HamiltonianTorusData μ₂) (hσ₂ : σ₂.IsSymplectic)
+    (hdim₂ : finrank ℝ E₂ = 2 * finrank ℝ E) (Ψ : PartialDiffeomorph I₁ I₂ M₁ M₂ ∞)
+    (hΨg : ∀ g : G, ∀ x ∈ Ψ.source, g • x ∈ Ψ.source ∧ Ψ (g • x) = g • Ψ x)
+    (hμΨ : ∀ x ∈ Ψ.source, μ₂ (Ψ x) = μ₁ x) {x : M₁} (hx : x ∈ Ψ.source) :
+    ∃ W : Set (StrongDual ℝ E), IsOpen W ∧
+      (LinearMap.toContinuousLinearMap (μ₁ x) : StrongDual ℝ E) ∈ W ∧
+      (fun y ↦ (LinearMap.toContinuousLinearMap (μ₁ y) : StrongDual ℝ E)) ⁻¹' W ⊆ Ψ.source ∧
+      (fun y ↦ (LinearMap.toContinuousLinearMap (μ₂ y) : StrongDual ℝ E)) ⁻¹' W ⊆ Ψ.target := by
+  obtain ⟨W₁, hW₁, hxW₁, hW₁s⟩ := h₁.exists_isOpen_preimage_subset_of_smul_mem hσ₁ hdim₁
+    Ψ.open_source (fun g x hx ↦ (hΨg g x hx).1) hx
+  -- The target is invariant, since `Ψ` is equivariant on its source.
+  have htg (g : G) (y : M₂) (hy : y ∈ Ψ.target) : g • y ∈ Ψ.target := by
+    obtain ⟨hgs, hgΨ⟩ := hΨg g _ (Ψ.map_target hy)
+    rw [Ψ.right_inv hy] at hgΨ
+    exact hgΨ ▸ Ψ.map_source hgs
+  obtain ⟨W₂, hW₂, hxW₂, hW₂t⟩ := h₂.exists_isOpen_preimage_subset_of_smul_mem hσ₂ hdim₂
+    Ψ.open_target htg (Ψ.map_source hx)
+  rw [hμΨ x hx] at hxW₂
+  exact ⟨W₁ ∩ W₂, hW₁.inter hW₂, ⟨hxW₁, hxW₂⟩, fun y hy ↦ hW₁s hy.1, fun y hy ↦ hW₂t hy.2⟩
+
+end SmoothTwoForm.HamiltonianTorusData
+
+/-! ### Local models over full preimages at vertices and over the interior -/
+
+namespace SmoothTwoForm.HamiltonianTorusData
+
+attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
+  {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [CommGroup G] [LieGroup I ∞ G] [T2Space G]
+  [IsTopologicalGroup G] [CompactSpace G] [PreconnectedSpace G]
+  {E₁ : Type*} [NormedAddCommGroup E₁] [NormedSpace ℝ E₁] [FiniteDimensional ℝ E₁]
+  {M₁ : Type*} [TopologicalSpace M₁] [ChartedSpace E₁ M₁] [IsManifold 𝓘(ℝ, E₁) ∞ M₁] [T2Space M₁]
+  [CompactSpace M₁] [PreconnectedSpace M₁] [MulAction G M₁] [ContMDiffSMul I 𝓘(ℝ, E₁) ∞ G M₁]
+  [FaithfulSMul G M₁]
+  {E₂ : Type*} [NormedAddCommGroup E₂] [NormedSpace ℝ E₂] [FiniteDimensional ℝ E₂]
+  {M₂ : Type*} [TopologicalSpace M₂] [ChartedSpace E₂ M₂] [IsManifold 𝓘(ℝ, E₂) ∞ M₂] [T2Space M₂]
+  [CompactSpace M₂] [PreconnectedSpace M₂] [MulAction G M₂] [ContMDiffSMul I 𝓘(ℝ, E₂) ∞ G M₂]
+  [FaithfulSMul G M₂]
+  {σ₁ : SmoothTwoForm 𝓘(ℝ, E₁) M₁} {μ₁ : M₁ → Module.Dual ℝ (GroupLieAlgebra I G)}
+  {σ₂ : SmoothTwoForm 𝓘(ℝ, E₂) M₂} {μ₂ : M₂ → Module.Dual ℝ (GroupLieAlgebra I G)}
+
+/-- **Local models over full preimages.** Let `M₁` and `M₂` be symplectic toric manifolds for the
+same torus whose moment maps have the same image. A point `x₁ ∈ M₁` whose moment image lies in the
+interior of the moment polytope, or is the moment image of fixed points of both manifolds, lies over
+an equivariant partial diffeomorphism `Ψ` intertwining the moment maps whose source and target
+contain the preimages in `M₁` and in `M₂` of an open neighbourhood `W` of `μ₁(x₁)`. -/
+theorem exists_partialDiffeomorph_preimage_subset (h₁ : σ₁.HamiltonianTorusData μ₁)
+    (hσ₁ : σ₁.IsSymplectic) (hdim₁ : finrank ℝ E₁ = 2 * finrank ℝ E)
+    (h₂ : σ₂.HamiltonianTorusData μ₂) (hσ₂ : σ₂.IsSymplectic)
+    (hdim₂ : finrank ℝ E₂ = 2 * finrank ℝ E) (hμ : range μ₁ = range μ₂) {x₁ : M₁}
+    (hx₁ : (LinearMap.toContinuousLinearMap (μ₁ x₁) : StrongDual ℝ E) ∈ interior (convexHull ℝ
+        (range fun x ↦ (LinearMap.toContinuousLinearMap (μ₁ x) : StrongDual ℝ E))) ∨
+      ∃ y₁ ∈ MulAction.fixedPoints G M₁, ∃ y₂ ∈ MulAction.fixedPoints G M₂,
+        μ₁ y₁ = μ₁ x₁ ∧ μ₂ y₂ = μ₁ x₁) :
+    ∃ Ψ : PartialDiffeomorph 𝓘(ℝ, E₁) 𝓘(ℝ, E₂) M₁ M₂ ∞,
+      (∀ g : G, ∀ x ∈ Ψ.source, g • x ∈ Ψ.source ∧ Ψ (g • x) = g • Ψ x) ∧
+      σ₁.IsSymplecticMapOn σ₂ Ψ Ψ.source ∧ (∀ x ∈ Ψ.source, μ₂ (Ψ x) = μ₁ x) ∧
+      ∃ W : Set (StrongDual ℝ E), IsOpen W ∧
+        (LinearMap.toContinuousLinearMap (μ₁ x₁) : StrongDual ℝ E) ∈ W ∧
+        (fun x ↦ (LinearMap.toContinuousLinearMap (μ₁ x) : StrongDual ℝ E)) ⁻¹' W ⊆ Ψ.source ∧
+        (fun y ↦ (LinearMap.toContinuousLinearMap (μ₂ y) : StrongDual ℝ E)) ⁻¹' W ⊆ Ψ.target := by
+  have hrange : (range fun x ↦ (LinearMap.toContinuousLinearMap (μ₁ x) : StrongDual ℝ E)) =
+      range fun y ↦ (LinearMap.toContinuousLinearMap (μ₂ y) : StrongDual ℝ E) := by
+    -- Both ranges are images under `LinearMap.toContinuousLinearMap`, which `range_comp` needs
+    -- written as composites.
+    change range (LinearMap.toContinuousLinearMap ∘ μ₁) =
+      range (LinearMap.toContinuousLinearMap ∘ μ₂)
+    rw [range_comp, range_comp, hμ]
+  -- A local model with a point `w₁` over `μ₁ x₁` in its source, in either case.
+  obtain ⟨Ψ, w₁, hw₁, hμw, hg, hσ, hμΨ⟩ : ∃ Ψ : PartialDiffeomorph 𝓘(ℝ, E₁) 𝓘(ℝ, E₂) M₁ M₂ ∞,
+      ∃ w₁ ∈ Ψ.source, μ₁ w₁ = μ₁ x₁ ∧
+        (∀ g : G, ∀ x ∈ Ψ.source, g • x ∈ Ψ.source ∧ Ψ (g • x) = g • Ψ x) ∧
+        (∀ x ∈ Ψ.source, ∀ v w : TangentSpace 𝓘(ℝ, E₁) x,
+          σ₂.eval₂ (Ψ x) (mfderiv 𝓘(ℝ, E₁) 𝓘(ℝ, E₂) Ψ x v)
+            (mfderiv 𝓘(ℝ, E₁) 𝓘(ℝ, E₂) Ψ x w) = σ₁.eval₂ x v w) ∧
+        ∀ x ∈ Ψ.source, μ₂ (Ψ x) = μ₁ x := by
+    rcases hx₁ with hint | ⟨y₁, hy₁, y₂, hy₂, hy₁x, hy₂x⟩
+    · -- Over the interior, compare `x₁` with a point `x₂` of `M₂` over the same value.
+      obtain ⟨x₂, hx₂⟩ : μ₁ x₁ ∈ range μ₂ := hμ ▸ mem_range_self x₁
+      have hx₂' : (LinearMap.toContinuousLinearMap (μ₂ x₂) : StrongDual ℝ E) ∈
+          interior (convexHull ℝ
+            (range fun y ↦ (LinearMap.toContinuousLinearMap (μ₂ y) : StrongDual ℝ E))) := by
+        rwa [← hrange, hx₂]
+      obtain ⟨Ψ, hxΨ, -, hΨ⟩ := exists_partialDiffeomorph_of_mem_interior_convexHull_range
+        h₁ hσ₁ hdim₁ h₂ hσ₂ hdim₂ hint hx₂' hx₂.symm
+      exact ⟨Ψ, x₁, hxΨ, rfl, hΨ⟩
+    · -- Over a vertex, compare the fixed points `y₁` and `y₂`, whose polytopes agree.
+      obtain ⟨Ψ, hyΨ, -, hΨ⟩ :=
+        h₁.toIsMomentMap.exists_partialDiffeomorph_of_convexHull_range_eventuallyEq hσ₁
+          h₁.mpullback_smul hdim₁ h₂.toIsMomentMap hσ₂ h₂.mpullback_smul hdim₂ hy₁ hy₂
+          (hy₁x.trans hy₂x.symm) (by rw [hrange])
+      exact ⟨Ψ, y₁, hyΨ, hy₁x, hΨ⟩
+  obtain ⟨W, hW, hwW, hs, ht⟩ :=
+    exists_isOpen_preimage_subset_source_target h₁ hσ₁ hdim₁ h₂ hσ₂ hdim₂ Ψ hg hμΨ hw₁
+  rw [hμw] at hwW
+  exact ⟨Ψ, hg, isSymplecticMapOn_iff.2 hσ, hμΨ, W, hW, hwW, hs, ht⟩
 
 end SmoothTwoForm.HamiltonianTorusData
 

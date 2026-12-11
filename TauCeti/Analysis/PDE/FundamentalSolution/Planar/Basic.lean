@@ -32,6 +32,7 @@ and scaling API used when the kernel is integrated against a source to form a Ne
 
 * `TauCeti.planarNewtonianKernel`: the logarithmic kernel for `-Δ` on `ℂ`.
 * `TauCeti.measurable_planarNewtonianKernel`: `G` is measurable.
+* `TauCeti.planarNewtonianKernel_nonneg_iff`: `G` is nonnegative exactly on the closed unit disk.
 * `TauCeti.harmonicAt_planarNewtonianKernel`: harmonicity away from the origin.
 * `TauCeti.harmonicAt_planarNewtonianKernel_sub`: harmonicity of a kernel with pole `a`.
 * `AnalyticAt.harmonicAt_planarNewtonianKernel`: harmonicity of `G ∘ f` for analytic `f` off the
@@ -93,6 +94,13 @@ theorem norm_planarNewtonianKernel (z : ℂ) :
     ‖planarNewtonianKernel z‖ = (2 * Real.pi)⁻¹ * |Real.log ‖z‖| := by
   rw [planarNewtonianKernel_def, Real.norm_eq_abs, abs_mul, abs_neg, abs_inv,
     abs_of_pos (by positivity : (0 : ℝ) < 2 * Real.pi)]
+
+/-- The planar Newtonian kernel is nonnegative exactly on the closed unit disk: the negative
+factor `-(2π)⁻¹` flips the sign of `log ‖z‖`. -/
+theorem planarNewtonianKernel_nonneg_iff {z : ℂ} : 0 ≤ planarNewtonianKernel z ↔ ‖z‖ ≤ 1 := by
+  have hc : 0 < (2 * Real.pi)⁻¹ := by positivity
+  rw [planarNewtonianKernel_def, neg_mul, ← mul_neg, mul_nonneg_iff_of_pos_left hc, neg_nonneg,
+    Real.log_nonpos_iff (norm_nonneg z)]
 
 /-- The planar Newtonian kernel is invariant under multiplication by a unit complex number. -/
 theorem planarNewtonianKernel_unit_mul {u z : ℂ} (hu : ‖u‖ = 1) :

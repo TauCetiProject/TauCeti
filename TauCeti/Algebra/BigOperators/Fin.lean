@@ -31,13 +31,20 @@ including the empty edge sequence. Reversing every difference reverses the endpo
 Around a cycle, where the successor of the last index is the first one, the increments
 `f (finRotate n i) - f i` sum to zero (`Fin.sum_univ_finRotate_sub`, multiplicatively
 `Fin.prod_univ_finRotate_div`).
+Read backwards, a sum over `Fin (n + 1)` is the sum over `Finset.range (n + 1)` of the values at
+`n - i` (`Fin.sum_univ_eq_sum_range_sub`, multiplicatively `Fin.prod_univ_eq_prod_range_sub`).
 The alternating sum over the faces of a simplex of the products of values on its front and back
 faces splits as in the Leibniz rule for cup products (`Fin.sum_neg_one_pow_zsmul_mul_succAbove`).
 Summing a tuple on `Fin (k + 1)` with one index left out, over all choices of the omitted
 index, counts every entry `k` times (`Fin.sum_sum_succAbove`, multiplicatively
 `Fin.prod_prod_succAbove`).
+A product over the increasing pairs `i < j` of `Fin n` of a function of the underlying natural
+numbers is a product over `i ∈ range n` and `j ∈ Ico (i + 1) n`
+(`Fin.prod_prod_Ioi_eq_prod_range_prod_Ico`, additively `Fin.sum_sum_Ioi_eq_sum_range_sum_Ico`).
 The sum `∑ₗ D l ∏_{l' ≠ l} A l'`, which replaces one entry of a product at a time, splits off its
 first index (`Fin.sum_mul_prod_erase_succ`).
+A product over `Fin (n + 2)` splits off its first two, its last two, or its first and last indices
+(`Fin.prod_univ_succ_succ`, `Fin.prod_univ_castSucc_castSucc`, `Fin.prod_univ_castSucc_succ`).
 The equivalence omitting the last index also reindexes sums by the preceding indices, and a
 filtered product over `Fin (n + 1)` splits off its first index; when two such products agree and
 so do their first factors, the products over the remaining indices agree. In particular a
@@ -115,6 +122,19 @@ theorem prod_prod_Ioi_mul {M : Type*} [CommMonoid M] {n : ℕ} (a : Fin n → M)
   rw [Finset.prod_prod_Ioi_mul_eq_prod_prod_off_diag (fun _ j ↦ a j)]
   simp [Finset.card_compl, ← Finset.prod_pow]
 
+/-- A product over the increasing pairs `i < j` of `Fin n` of a function of the underlying natural
+numbers, as a product over `i ∈ range n` and `j ∈ Ico (i + 1) n`. -/
+@[to_additive /-- A sum over the increasing pairs `i < j` of `Fin n` of a function of the
+underlying natural numbers, as a sum over `i ∈ range n` and `j ∈ Ico (i + 1) n`. -/]
+theorem prod_prod_Ioi_eq_prod_range_prod_Ico {M : Type*} [CommMonoid M] (n : ℕ)
+    (f : ℕ → ℕ → M) :
+    ∏ i : Fin n, ∏ j ∈ Finset.Ioi i, f i j =
+      ∏ i ∈ Finset.range n, ∏ j ∈ Finset.Ico (i + 1) n, f i j := by
+  rw [← Fin.prod_univ_eq_prod_range (fun i => ∏ j ∈ Finset.Ico (i + 1) n, f i j)]
+  refine Finset.prod_congr rfl fun i _ => ?_
+  rw [Finset.Ico_add_one_left_eq_Ioo, ← Fin.map_valEmbedding_Ioi, Finset.prod_map]
+  simp only [Fin.valEmbedding_apply]
+
 /-- Reindex the product omitting an index by the order-preserving map `Fin.succAbove`. -/
 @[to_additive /-- Reindex the sum omitting an index by the order-preserving map
 `Fin.succAbove`. -/]
@@ -123,6 +143,24 @@ theorem prod_univ_succAbove_eq_erase {M : Type*} [CommMonoid M] {n : ℕ}
     (∏ i : Fin n, f (j.succAbove i)) = ∏ i ∈ Finset.univ.erase j, f i := by
   classical
   simp only [univ_succAbove n j, Finset.erase_cons, Finset.prod_map, coe_succAboveEmb]
+
+/-- A product over `Fin (n + 2)` splits off its first two indices. -/
+@[to_additive /-- A sum over `Fin (n + 2)` splits off its first two indices. -/]
+theorem prod_univ_succ_succ {M : Type*} [CommMonoid M] {n : ℕ} (f : Fin (n + 2) → M) :
+    ∏ i, f i = f 0 * f 1 * ∏ i : Fin n, f i.succ.succ := by
+  rw [prod_univ_succ, prod_univ_succ, succ_zero_eq_one, mul_assoc]
+
+/-- A product over `Fin (n + 2)` splits off its last two indices. -/
+@[to_additive /-- A sum over `Fin (n + 2)` splits off its last two indices. -/]
+theorem prod_univ_castSucc_castSucc {M : Type*} [CommMonoid M] {n : ℕ} (f : Fin (n + 2) → M) :
+    ∏ i, f i = (∏ i : Fin n, f i.castSucc.castSucc) * f (last n).castSucc * f (last (n + 1)) := by
+  rw [prod_univ_castSucc, prod_univ_castSucc]
+
+/-- A product over `Fin (n + 2)` splits off its first and last indices. -/
+@[to_additive /-- A sum over `Fin (n + 2)` splits off its first and last indices. -/]
+theorem prod_univ_castSucc_succ {M : Type*} [CommMonoid M] {n : ℕ} (f : Fin (n + 2) → M) :
+    ∏ i, f i = f 0 * (∏ i : Fin n, f i.castSucc.succ) * f (last (n + 1)) := by
+  rw [prod_univ_succ, prod_univ_castSucc, succ_last, mul_assoc]
 
 /-- Splitting off the first index in `∑ₗ D l ∏_{l' ≠ l} A l'`, the sum over `l` of the product of
 `A` with its entry at `l` replaced by `D l`. -/
@@ -175,6 +213,18 @@ theorem sum_univ_castSucc_sub_succ {G : Type*} [AddCommGroup G] {n : ℕ}
 theorem prod_univ_finRotate_div {G : Type*} [CommGroup G] {n : ℕ} (f : Fin n → G) :
     ∏ i, f (finRotate n i) / f i = 1 := by
   rw [Finset.prod_div_distrib, Equiv.prod_comp, div_self']
+
+/-- A product over `Fin (n + 1)` read backwards, as a product over `Finset.range (n + 1)` of the
+values at `n - i`. -/
+@[to_additive /-- A sum over `Fin (n + 1)` read backwards, as a sum over `Finset.range (n + 1)` of
+the values at `n - i`. -/]
+theorem prod_univ_eq_prod_range_sub {M : Type*} [CommMonoid M] {n : ℕ} (f : Fin (n + 1) → M) :
+    ∏ i, f i = ∏ i ∈ Finset.range (n + 1), f ⟨n - i, Nat.lt_succ_of_le (Nat.sub_le n i)⟩ := by
+  rw [← prod_univ_eq_prod_range (fun i ↦ f ⟨n - i, Nat.lt_succ_of_le (Nat.sub_le n i)⟩),
+    ← Equiv.prod_comp revPerm f]
+  refine Fintype.prod_congr _ _ fun i ↦ congrArg f (Fin.ext ?_)
+  simp only [revPerm_apply, val_rev]
+  omega
 
 /-- A sum of piece-indexed endpoint differences splits into the outer endpoint difference plus the
 sum of interior jumps between consecutive pieces. -/
@@ -389,6 +439,25 @@ theorem sum_sum_ite_apply_last_eq_apply_zero {X N : Type*} [Fintype X] [Decidabl
         simpa [hi] using hp
       · simp only [show ¬ (i + t ≤ i) by omega, dite_false]
         exact congrArg p.2 (Fin.ext (by simp))
+
+/-- If the total product is `1`, the partial products satisfy the same successor
+recurrence when the index wraps back to zero. -/
+@[to_additive /-- If the total sum is `0`, the partial sums satisfy the same successor
+recurrence when the index wraps back to zero. -/]
+theorem partialProd_castSucc_finRotate_eq_mul_of_prod_eq_one {M : Type*} [CommMonoid M] {n : ℕ}
+    (f : Fin n → M) (h : ∏ i, f i = 1) (i : Fin n) :
+    partialProd f (finRotate n i).castSucc = partialProd f i.castSucc * f i := by
+  cases n with
+  | zero => exact i.elim0
+  | succ n =>
+    by_cases hi : i = last n
+    · subst i
+      rw [finRotate_last, castSucc_zero, partialProd_zero, ← h, ← partialProd_last,
+        ← succ_last, partialProd_succ]
+    · have hsucc : (finRotate (n + 1) i).castSucc = i.succ := by
+        apply Fin.ext
+        simp only [val_castSucc, val_succ, coe_finRotate_of_ne_last hi]
+      rw [hsucc, partialProd_succ]
 
 /-- Deleting the entry at position `p` does not change the partial products up to `p`. -/
 @[to_additive /-- Deleting the entry at position `p` does not change the partial sums up to

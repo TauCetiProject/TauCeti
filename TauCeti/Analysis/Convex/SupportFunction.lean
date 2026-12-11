@@ -56,7 +56,8 @@ space satisfies these hypotheses (`TauCeti.fenchelConjugate_innerₗ_supportFunc
 * `Set.realSupportFunction`: the real supremum of inner products in a given direction
   (`Set.realSupportFunction_eq_sSup`); it is invariant under convex hull and closure
   (`Set.realSupportFunction_convexHull`, `Set.realSupportFunction_closure`), is attained on
-  nonempty compact sets (`IsCompact.isGreatest_realSupportFunction`), and satisfies the
+  nonempty compact sets (`IsCompact.isGreatest_realSupportFunction`), is nonnegatively
+  homogeneous in the direction (`Set.realSupportFunction_smul_right`), and satisfies the
   closed-ball estimate `Set.abs_realSupportFunction_sub_le_of_subset_closedBall`, so it is
   continuous for bounded sets (`Set.continuous_realSupportFunction`). It transforms under
   linear isometries by `Set.realSupportFunction_image_linearIsometryEquiv`, and the support
@@ -413,6 +414,18 @@ theorem realSupportFunction_neg (K : Set E) (u : E) :
     realSupportFunction (-K) u = realSupportFunction K (-u) := by
   simp only [realSupportFunction_eq_sSup, ← Set.image_neg_eq_neg (s := K), image_image,
     inner_neg_left, inner_neg_right]
+
+/-- The real support function is nonnegatively homogeneous in the direction. This holds for every
+set, including empty sets and sets unbounded in the direction. -/
+theorem realSupportFunction_smul_right (K : Set E) {c : ℝ} (hc : 0 ≤ c) (u : E) :
+    realSupportFunction K (c • u) = c * realSupportFunction K u := by
+  rw [← realSupportFunction_smul K u hc, realSupportFunction_eq_sSup, realSupportFunction_eq_sSup,
+    ← image_smul, image_image]
+  simp only [real_inner_smul_left, real_inner_smul_right]
+
+/-- The real support function vanishes in the zero direction. -/
+@[simp] theorem realSupportFunction_zero_right (K : Set E) : realSupportFunction K 0 = 0 := by
+  simpa only [zero_smul, zero_mul] using realSupportFunction_smul_right K le_rfl (0 : E)
 
 /-- A set contained in the closed ball of nonnegative radius `R` about zero has a real
 support function with Lipschitz bound `R`. This includes the empty set, whose support

@@ -50,6 +50,9 @@ The commutant computation is what determines the centralizers of elements of `GL
   equations.
 * `TauCeti.commute_fin_two_iff`: a matrix commutes with a non-scalar `2 × 2` matrix `M` over a field
   exactly when it is of the form `a • 1 + b • M`.
+* `TauCeti.eq_scalar_add_smul_of_commute_fin_two`: over any commutative ring, when the lower-left
+  entry of `M` is invertible, the coefficients `a` and `b` are explicit linear functions of the
+  first column of the commuting matrix.
 * `TauCeti.commute_of_commute_fin_two`: over a commutative ring without zero divisors, two matrices
   commuting with a common non-scalar `2 × 2` matrix commute with each other.
 * `Matrix.mem_span_singleton_of_mulVec_eq_zero_fin_two`: a nonzero `2 × 2` matrix over a field
@@ -100,11 +103,10 @@ theorem commute_fin_two_iff_entries :
       by linear_combination h3, by linear_combination -h1⟩
 
 /-- A `2 × 2` matrix whose off-diagonal entries and diagonal difference are `b` times those of `M`
-is of the form `a • 1 + b • M`. -/
-private theorem exists_eq_scalar_add_smul_fin_two (b : R) (h01 : N 0 1 = b * M 0 1)
+is `a • 1 + b • M` with `a = N 0 0 - b * M 0 0`. -/
+private theorem eq_scalar_add_smul_fin_two (b : R) (h01 : N 0 1 = b * M 0 1)
     (h10 : N 1 0 = b * M 1 0) (hd : N 0 0 - N 1 1 = b * (M 0 0 - M 1 1)) :
-    ∃ a b : R, N = Matrix.scalar (Fin 2) a + b • M := by
-  refine ⟨N 0 0 - b * M 0 0, b, ?_⟩
+    N = Matrix.scalar (Fin 2) (N 0 0 - b * M 0 0) + b • M := by
   ext i j
   fin_cases i <;> fin_cases j <;> simp [Matrix.scalar_apply, h01, h10]
   linear_combination -hd
@@ -129,6 +131,16 @@ theorem commute_of_commute_fin_two [NoZeroDivisors R]
     · refine ⟨mul_left_cancel₀ h10 ?_, mul_left_cancel₀ h10 ?_, mul_left_cancel₀ h10 ?_⟩ <;> grind
   · refine ⟨mul_left_cancel₀ h01 ?_, mul_left_cancel₀ h01 ?_, mul_left_cancel₀ h01 ?_⟩ <;> grind
 
+/-- **Coordinates in the commutant of a `2 × 2` matrix with invertible lower-left entry**, over
+any commutative ring. If `u * M 1 0 = 1`, a matrix `N` commuting with `M` is
+`a • 1 + c • M` with `c = u * N 1 0` and `a = N 0 0 - c * M 0 0`: the vector `(1, 0)` is cyclic
+for `M`, and `N` is determined by its first column. -/
+theorem eq_scalar_add_smul_of_commute_fin_two {u : R} (hu : u * M 1 0 = 1) (h : Commute M N) :
+    N = Matrix.scalar (Fin 2) (N 0 0 - u * N 1 0 * M 0 0) + (u * N 1 0) • M := by
+  obtain ⟨h1, -, h3⟩ := commute_fin_two_iff_entries.mp h
+  exact eq_scalar_add_smul_fin_two (u * N 1 0) (by linear_combination (-N 0 1) * hu - u * h1)
+    (by linear_combination (-N 1 0) * hu) (by linear_combination (N 1 1 - N 0 0) * hu + u * h3)
+
 end CommRing
 
 section Field
@@ -150,10 +162,10 @@ theorem commute_fin_two_iff (hM : M ∉ Set.range (Matrix.scalar (Fin 2))) :
     by_cases h01 : M 0 1 = 0
     · by_cases h10 : M 1 0 = 0
       · have _ : M 0 0 - M 1 1 ≠ 0 := sub_ne_zero.mpr fun h => hM ⟨h01, h10, h⟩
-        refine exists_eq_scalar_add_smul_fin_two ((N 0 0 - N 1 1) / (M 0 0 - M 1 1)) ?_ ?_ ?_ <;>
+        refine ⟨_, _, eq_scalar_add_smul_fin_two ((N 0 0 - N 1 1) / (M 0 0 - M 1 1)) ?_ ?_ ?_⟩ <;>
           grind
-      · refine exists_eq_scalar_add_smul_fin_two (N 1 0 / M 1 0) ?_ ?_ ?_ <;> grind
-    · refine exists_eq_scalar_add_smul_fin_two (N 0 1 / M 0 1) ?_ ?_ ?_ <;> grind
+      · refine ⟨_, _, eq_scalar_add_smul_fin_two (N 1 0 / M 1 0) ?_ ?_ ?_⟩ <;> grind
+    · refine ⟨_, _, eq_scalar_add_smul_fin_two (N 0 1 / M 0 1) ?_ ?_ ?_⟩ <;> grind
   · rintro ⟨a, b, rfl⟩
     exact ((Matrix.scalar_commute a (Commute.all a) M).symm).add_right
       ((Commute.refl M).smul_right b)

@@ -15,6 +15,7 @@ import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
 import Mathlib.MeasureTheory.Function.LpSpace.Complete
 import Mathlib.MeasureTheory.Integral.Lebesgue.DominatedConvergence
+import TauCeti.Analysis.Normed.Module.Basic
 import TauCeti.MeasureTheory.Integral.Lebesgue.DominatedConvergence
 import TauCeti.Topology.Compactness.SigmaCompact
 
@@ -36,6 +37,8 @@ The results on `Lᵖ` seminorms over sets only need a topology and an extended n
 ## Main declarations
 
 * `TauCeti.tendsto_eLpNorm_sub_of_ae_tendsto`: the convergence `eLpNorm (f n - g) q m → 0`.
+* `TauCeti.tendsto_eLpNorm_smul_sub_of_ae_tendsto_one`: uniformly bounded scalar multipliers
+  `c n` tending to `1` almost everywhere give `c n • f → f` in `Lᵖ` for `f ∈ Lᵖ`.
 * `TauCeti.ae_norm_le_of_ae_tendsto`: an almost everywhere bound passes to almost everywhere
   limits.
 * `TauCeti.ae_norm_sub_le_of_ae_tendsto`: functions bounded by `C` almost everywhere are within
@@ -109,6 +112,24 @@ theorem tendsto_eLpNorm_sub_of_ae_tendsto {α ι F G : Type*} [MeasurableSpace �
         simpa [hr] using (hx.sub (tendsto_const_nhds (x := g x))).eNorm.ennrpow_const q.toReal)
   simpa only [ENNReal.zero_rpow_of_pos (one_div_pos.2 hr)] using
     hlint.ennrpow_const (1 / q.toReal)
+
+/-- **Multipliers tending to one.** For a finite exponent `q` and `f ∈ Lᵖ`, if the scalar
+functions `c n` are eventually almost everywhere strongly measurable and almost everywhere bounded
+by a constant `C`, and `c n → 1` almost everywhere, then `c n • f → f` in the `Lᵖ` seminorm. The
+errors `‖c n • f - f‖ₑ` are dominated by `(C + 1) ‖f‖ₑ`
+(`TauCeti.eNorm_smul_sub_self_le`). -/
+theorem tendsto_eLpNorm_smul_sub_of_ae_tendsto_one {α ι 𝕜 F : Type*} [MeasurableSpace α]
+    {m : Measure α} [NormedField 𝕜] [SeminormedAddCommGroup F] [NormedSpace 𝕜 F]
+    {l : Filter ι} [l.IsCountablyGenerated] {q : ℝ≥0∞} (hq : q ≠ ∞) {f : α → F}
+    (hf : MemLp f q m) {c : ι → α → 𝕜} (hc : ∀ᶠ n in l, AEStronglyMeasurable (c n) m) {C : ℝ}
+    (hcC : ∀ᶠ n in l, ∀ᵐ x ∂m, ‖c n x‖ ≤ C) (hlim : ∀ᵐ x ∂m, Tendsto (fun n ↦ c n x) l (𝓝 1)) :
+    Tendsto (fun n ↦ eLpNorm ((fun x ↦ c n x • f x) - f) q m) l (𝓝 0) := by
+  refine tendsto_eLpNorm_sub_of_ae_tendsto hq (hc.mono fun _ hn ↦ hn.smul hf.aestronglyMeasurable)
+    hf (C := C.toNNReal + 1) (hcC.mono fun _ hn ↦ hn.mono fun x hx ↦ ?_)
+    (hlim.mono fun x hx ↦ by simpa only [one_smul] using hx.smul_const (f x))
+  refine (eNorm_smul_sub_self_le _ _).trans (mul_le_mul_left ?_ _)
+  rw [ENNReal.coe_add, ENNReal.coe_one, ← ofReal_norm]
+  exact add_le_add_left (ENNReal.ofReal_le_ofReal hx) 1
 
 /-- An almost everywhere limit of functions bounded almost everywhere by `C` is bounded almost
 everywhere by `C`. -/

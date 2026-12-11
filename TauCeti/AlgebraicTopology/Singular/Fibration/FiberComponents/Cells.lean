@@ -40,7 +40,7 @@ Since the fibre-class maps also commute with the differentials
 (`TauCeti.TopCat.singularHomologyδ_comp_serreFiberClassMap`), they form an isomorphism from the
 row `q = 0` of the first page to the cellular chain complex of `(C, D)` with coefficients in
 `H₀(F)`. Its homology is the identification `E²_{n,0} ≅ Hₙ(C, D; H₀(F))` of the row `q = 0` of the
-second page (`TauCeti.TopCat.serreSpectralSequenceSecondPageXIsoTwistedHomology`).
+second page (`TauCeti.TopCat.serreSpectralSequenceSecondPageXRowZeroIsoTwistedHomology`).
 
 ## Main results
 

@@ -8,6 +8,9 @@ module
 public import Mathlib.Topology.Algebra.Support
 public import TauCeti.Analysis.Complex.ThricePuncturedSphere.End.Coordinate
 public import TauCeti.Analysis.Complex.RealChart
+public import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
+import Mathlib.MeasureTheory.Measure.WithDensity
+import TauCeti.Topology.Separation.Basic
 
 /-!
 # The truncation of a sphere with moving input ends
@@ -51,8 +54,11 @@ In the namespace `TauCeti.ThricePuncturedSphere`:
   angular coordinate.
 * `add_mul_cylindricalEndLift_mem_puncturedSphereTruncation` and
   `cylindricalEndLift_inf_mem_puncturedSphereTruncation`: the end pieces lie in `Σ_R`.
+* `nonempty_interior_puncturedSphereTruncation`: for finitely many pairwise disjoint input discs
+  with nonzero scales inside the disc `‖w‖ ≤ 2 exp (2π)`, `Σ_R` has nonempty interior for `R ≥ 1`.
 * `exists_add_mul_cylindricalEndLift_eq`: the converse for the input ends; for the output end it
   is `Puncture.exists_cylindricalEndLift_inf_eq`.
+* `injective_of_pairwise_add_le_norm_sub`: the centers of pairwise disjoint discs are distinct.
 * `add_mul_cylindricalEndLift_ne`: a point with `s > 0` on an input end is no center, and
   `equivRealProdCLM_symm_realChart_add_mul_cylindricalEndLift_ne`: the same in real coordinates.
 * `realChart_add_mul_cylindricalEndLift_endCoord`: in real coordinates, every point away from the
@@ -61,8 +67,13 @@ In the namespace `TauCeti.ThricePuncturedSphere`:
   distance to the center along an input end.
 * `exists_forall_comp_realChart_add_mul_cylindricalEndLift_eventuallyEq_zero` gives a height beyond
   which a field supported away from the input center vanishes locally in its chart.
+* `closedBall_sdiff_iUnion_ball_eq_puncturedSphereTruncation`: `Σ_R` is a closed disc with open
+  discs around the centers removed.
 * `isCompact_preimage_puncturedSphereTruncation`, `preimage_puncturedSphereTruncation_subset`: in
   real coordinates `Σ_R` is compact and avoids the centers.
+* `iUnion_preimage_puncturedSphereTruncation`: in real coordinates the `Σ_R` exhaust the sphere
+  minus its punctures, and `tendsto_setLIntegral_puncturedSphereTruncation`: so the lower
+  Lebesgue integrals over them converge to the integral over the sphere minus its punctures.
 -/
 
 public section
@@ -98,6 +109,15 @@ theorem mem_puncturedSphereTruncation {w : ℂ} :
     w ∈ puncturedSphereTruncation c a R ↔
       (∀ i, ‖a i‖ * Real.exp (-(2 * π * R)) / 2 ≤ ‖w - c i‖) ∧ ‖w‖ ≤ 2 * Real.exp (2 * π * R) :=
   Iff.rfl
+
+/-- The truncation `Σ_R` of a sphere with moving input ends is the disc `‖w‖ ≤ 2 exp (2πR)` with
+the holes `‖w - c i‖ < ‖a i‖ exp (-2πR) / 2` removed. -/
+theorem closedBall_sdiff_iUnion_ball_eq_puncturedSphereTruncation (R : ℝ) :
+    Metric.closedBall (0 : ℂ) (2 * Real.exp (2 * π * R)) \
+        ⋃ i, Metric.ball (c i) (‖a i‖ * Real.exp (-(2 * π * R)) / 2) =
+      puncturedSphereTruncation c a R := by
+  ext w
+  simp [mem_puncturedSphereTruncation, dist_eq_norm, and_comm]
 
 /-- The truncation of a sphere with moving input ends is compact. -/
 theorem isCompact_puncturedSphereTruncation (c a : ι → ℂ) (R : ℝ) :
@@ -231,6 +251,56 @@ theorem cylindricalEndLift_inf_mem_puncturedSphereTruncation
     gcongr
     nlinarith
 
+/-- If the discs `‖w - c i‖ < ‖a i‖ / 2` of finitely many input ends with nonzero scales are
+pairwise disjoint and lie in the disc `‖w‖ ≤ 2 exp (2π)`, then for `R ≥ 1` the truncation `Σ_R` has
+nonempty interior. -/
+theorem nonempty_interior_puncturedSphereTruncation [Finite ι] (ha : ∀ i, a i ≠ 0)
+    (hsep : Pairwise fun i j => ‖a i‖ / 2 + ‖a j‖ / 2 ≤ ‖c i - c j‖)
+    (hout : ∀ i, ‖c i‖ + ‖a i‖ / 2 ≤ 2 * Real.exp (2 * π)) (hR : 1 ≤ R) :
+    (interior (puncturedSphereTruncation c a R)).Nonempty := by
+  -- The points at distance more than `‖a i‖ exp (-2πR) / 2` from every center and of modulus less
+  -- than `2 exp (2πR)` form an open subset of `Σ_R`.
+  set e := Real.exp (-(2 * π * R))
+  set W : Set ℂ := {w | (∀ i, ‖a i‖ * e / 2 < ‖w - c i‖) ∧ ‖w‖ < 2 * Real.exp (2 * π * R)}
+  have hW : IsOpen W := by
+    simp only [W, ofPred_and, ofPred_forall]
+    exact (isOpen_iInter_of_finite fun i ↦ isOpen_lt continuous_const (by fun_prop)).inter
+      (isOpen_lt (by fun_prop) continuous_const)
+  have hWR : W ⊆ puncturedSphereTruncation c a R := fun w hw ↦
+    mem_puncturedSphereTruncation.2 ⟨fun i ↦ (hw.1 i).le, hw.2.le⟩
+  refine (Nonempty.mono (interior_maximal hWR hW)) ?_
+  rcases isEmpty_or_nonempty ι with hι | ⟨⟨i₀⟩⟩
+  · -- Without input ends, `0` lies in `W`.
+    exact ⟨0, fun i ↦ hι.elim i, by rw [norm_zero]; positivity⟩
+  -- Otherwise `W` contains `c i₀ + r a i₀`, for `r = (exp (-2πR) + 1) / 4`, so that
+  -- `exp (-2πR) / 2 < r < 1 / 2`.
+  have he : e < 1 := Real.exp_lt_one_iff.2 (by nlinarith [Real.pi_pos])
+  set r : ℝ := (e + 1) / 4
+  have hr₀ : 0 ≤ r := by positivity
+  have hr₁ : e / 2 < r := by simp only [r]; linarith
+  have hr₂ : r < 1 / 2 := by simp only [r]; linarith
+  have hai₀ := norm_pos_iff.2 (ha i₀)
+  have hnorm : ‖a i₀ * r‖ = ‖a i₀‖ * r := by
+    rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg hr₀]
+  refine ⟨c i₀ + a i₀ * r, fun j ↦ ?_, ?_⟩
+  · rcases eq_or_ne j i₀ with rfl | hj
+    · rw [add_sub_cancel_left, hnorm, mul_div_assoc]
+      exact mul_lt_mul_of_pos_left hr₁ hai₀
+    · have h := hsep hj.symm
+      have htri : ‖c i₀ - c j‖ ≤ ‖c i₀ + a i₀ * r - c j‖ + ‖a i₀ * r‖ := by
+        have := norm_sub_le (c i₀ + a i₀ * r - c j) (a i₀ * r)
+        rwa [sub_right_comm, add_sub_cancel_right] at this
+      have : ‖a j‖ * e ≤ ‖a j‖ := mul_le_of_le_one_right (norm_nonneg _) he.le
+      have hpos := mul_pos hai₀ (sub_pos.2 hr₂)
+      rw [hnorm] at htri
+      nlinarith
+  · have htri : ‖c i₀ + a i₀ * r‖ ≤ ‖c i₀‖ + ‖a i₀ * r‖ := norm_add_le _ _
+    have h2π : Real.exp (2 * π) ≤ Real.exp (2 * π * R) :=
+      Real.exp_le_exp.2 (by nlinarith [Real.pi_pos])
+    have hlt := mul_lt_mul_of_pos_left hr₂ hai₀
+    rw [hnorm] at htri
+    linarith [hout i₀]
+
 /-- For a nonzero scale `a`, a point at distance between `‖a‖ exp (-2πR) / 2` and
 `‖a‖ exp (-2πr) / 2` from `c` is the image of a point with `r ≤ s ≤ R` and `t ∈ [-1/2, 1/2)` on the
 input end with center `c` and scale `a`. -/
@@ -256,6 +326,14 @@ theorem exists_add_mul_cylindricalEndLift_eq {r : ℝ} {c a w : ℂ} (ha : a ≠
     rw [endCenter_zero, sub_zero, hζn, le_div_iff₀ hapos]
     linarith
   · rw [cylindricalEndLift_endCoord zero hζ, mul_div_cancel₀ _ ha, add_sub_cancel]
+
+/-- If the discs `‖w - c i‖ < ‖a i‖ / 2` of the input ends, with nonzero scales, are pairwise
+disjoint, the centers are pairwise distinct. -/
+theorem injective_of_pairwise_add_le_norm_sub (ha : ∀ i, a i ≠ 0)
+    (hsep : Pairwise fun i j => ‖a i‖ / 2 + ‖a j‖ / 2 ≤ ‖c i - c j‖) : Function.Injective c :=
+  Function.injective_iff_pairwise_ne.2 <| hsep.mono fun i j h hc ↦ by
+    rw [hc, sub_self, norm_zero] at h
+    linarith [half_pos (norm_pos_iff.2 (ha i)), half_pos (norm_pos_iff.2 (ha j))]
 
 /-- If the discs `‖w - c i‖ < ‖a i‖ / 2` are pairwise disjoint, then a point with `s > 0` on an
 input end with nonzero scale is not the center of any input end. -/
@@ -361,6 +439,31 @@ theorem preimage_puncturedSphereTruncation_subset (ha : ∀ i, a i ≠ 0) (R : �
     Complex.equivRealProdCLM.symm ⁻¹' puncturedSphereTruncation c a R ⊆
       {z | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i} :=
   fun _ hz i ↦ ne_of_mem_puncturedSphereTruncation (ha i) hz
+
+/-- For finitely many input ends with nonzero scales, the truncations `Σ_R` read in real
+coordinates exhaust the sphere minus its punctures: the points of the plane other than the centers
+of the input ends. -/
+theorem iUnion_preimage_puncturedSphereTruncation [Finite ι] (ha : ∀ i, a i ≠ 0) :
+    ⋃ R : ℝ, Complex.equivRealProdCLM.symm ⁻¹' puncturedSphereTruncation c a R =
+      {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i} := by
+  rw [← preimage_iUnion, iUnion_puncturedSphereTruncation ha, preimage_ofPred_eq]
+
+/-- **Integrals over the truncations of a sphere with moving input ends.** In the real coordinates,
+for finitely many input ends with nonzero scales and any measure `μ`, the lower Lebesgue integrals
+of a function `f : ℝ × ℝ → ℝ≥0∞` over the truncations `Σ_R` tend to its integral over the sphere
+minus its punctures, the points of the plane other than the centers, as `R → ∞`. -/
+theorem tendsto_setLIntegral_puncturedSphereTruncation [Finite ι] (ha : ∀ i, a i ≠ 0)
+    (μ : MeasureTheory.Measure (ℝ × ℝ)) (f : ℝ × ℝ → ENNReal) :
+    Tendsto
+      (fun R ↦ ∫⁻ z in Complex.equivRealProdCLM.symm ⁻¹' puncturedSphereTruncation c a R, f z ∂μ)
+      atTop (𝓝 (∫⁻ z in {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i}, f z ∂μ)) := by
+  have h := MeasureTheory.tendsto_measure_iUnion_atTop (μ := μ.withDensity f)
+    (s := fun R ↦ Complex.equivRealProdCLM.symm ⁻¹' puncturedSphereTruncation c a R)
+    fun _ _ hR ↦ preimage_mono (puncturedSphereTruncation_mono hR)
+  rw [iUnion_preimage_puncturedSphereTruncation ha, MeasureTheory.withDensity_apply f
+    (isOpen_forall_ne Complex.equivRealProdCLM.symm.continuous).measurableSet] at h
+  exact h.congr fun R ↦ MeasureTheory.withDensity_apply f
+    (isCompact_preimage_puncturedSphereTruncation c a R).isClosed.measurableSet
 
 /-- If the discs `‖w - c i‖ < ‖a i‖ / 2` are pairwise disjoint, then a point with `s > 0` of the
 chart `ψ_i = realChart (z ↦ c i + a i φ₀(z))` of an input end with nonzero scale is not the

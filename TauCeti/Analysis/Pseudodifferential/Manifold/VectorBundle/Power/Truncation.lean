@@ -185,19 +185,13 @@ theorem exists_mem_sectionSmoothingPseudodifferentialOperators_toLp_eq_comp_proj
   obtain ⟨S, hS, hsum⟩ := exists_finset_projection_setOf_le_apply_eq_sum h hpos hB hP Λ
   choose! w hw using hT
   -- The finite-rank operator `s ↦ ∑_{k ∈ S} ⟪uₖ, s⟫_{L²} wₖ` on smooth sections.
-  let Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ :=
-    ∑ k ∈ S, ((innerₛₗ ℂ (ContMDiffSection.toLp 2 μ (u k))).comp
-      (ContMDiffSection.toLp 2 μ)).smulRight (w k)
-  have hQ (s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) :
-      Q s = ∑ k ∈ S, (∫ y, ⟪u k y, s y⟫_ℂ ∂μ) • w k := by
-    simp [Q, ContMDiffSection.inner_toLp]
-  refine ⟨Q, mem_sectionSmoothingPseudodifferentialOperators_of_forall_apply_eq_sum_integral_smul
-    (fun e he ↦ (hasSmoothPositiveDensity_iff.1 hμ e he).imp fun _ hρ ↦ ⟨hρ.1, hρ.2.2⟩) hE
-    (fun k _ ↦ (u k).isClosed_tsupport.isCompact) (fun k _ ↦ (w k).isClosed_tsupport.isCompact) hQ,
-    fun s ↦ ?_⟩
-  rw [hsum, map_sum, hQ, map_sum]
+  obtain ⟨Q, hQ, hQs⟩ :=
+    exists_mem_sectionSmoothingPseudodifferentialOperators_toLp_eq_sum_inner_smul S u w
+      (fun _ he ↦ hμ.exists_contDiffOn_integral_eq he) hE
+  refine ⟨Q, hQ, fun s ↦ ?_⟩
+  rw [hsum, map_sum, hQs]
   refine Finset.sum_congr rfl fun k hk ↦ ?_
-  rw [map_smul, map_smul, hw k ((hS k).1 hk), ContMDiffSection.inner_toLp]
+  rw [map_smul, hw k ((hS k).1 hk)]
 
 include h hpos hB in
 /-- **The spectral truncation has a smooth kernel.** On a compact manifold, let `P : Γ(E) → Γ(E)`

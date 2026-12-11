@@ -214,81 +214,56 @@ section InducedQuotient
 
 variable (k : Type u) [CommRing k] {G : Type v} [Group G] {C D : Subgroup G} (h : D ≤ C)
 
-/-- The `C`-representation on `k[G] ⊗[k] k[C ⧸ (D ⊓ C)]` whose coinvariants define the induced
-representation. -/
-private noncomputable abbrev indQuotientSource :
-    Representation k C (k[G] ⊗[k] k[C ⧸ D.subgroupOf C]) :=
-  Representation.tprod ((Representation.leftRegular k G).comp C.subtype)
-    (Representation.ofMulAction k C (C ⧸ D.subgroupOf C))
+private noncomputable def quotientIndTrivialEquiv :
+    (Representation.ofMulAction k C (C ⧸ D.subgroupOf C)).Equiv
+      ((Representation.trivial k (D.subgroupOf C) (ULift.{v} k)).ind
+        (D.subgroupOf C).subtype) :=
+  (indTrivialEquiv k (D.subgroupOf C)).symm.trans
+    ((Representation.Equiv.trivialCongr (D.subgroupOf C)
+      (ULift.moduleEquiv : ULift.{v} k ≃ₗ[k] k).symm).ind
+        (D.subgroupOf C).subtype)
 
-/-- The linear map `k[G] ⊗[k] k[C ⧸ (D ⊓ C)] →ₗ[k] k[G ⧸ D]` sending
-`single x r ⊗ₜ single ⟦c⟧ s` to `single ⟦x⁻¹ * c⟧ (r * s)`. -/
-private noncomputable def indQuotientLift :
-    (k[G] ⊗[k] k[C ⧸ D.subgroupOf C]) →ₗ[k] k[G ⧸ D] :=
-  TensorProduct.lift <|
-    Finsupp.linearCombination k (fun x : G ↦
-        MonoidAlgebra.mapDomainLinearMap k k <|
-          Quotient.map' (fun c : C ↦ x⁻¹ * c) fun a b hab ↦ by
-            simpa [QuotientGroup.leftRel_apply, mul_assoc, Subgroup.mem_subgroupOf] using hab) ∘ₗ
-      (MonoidAlgebra.coeffLinearEquiv k).toLinearMap
+private theorem quotientIndTrivialEquiv_apply_single (c : C) (s : k) :
+    quotientIndTrivialEquiv k (C := C) (D := D)
+        (MonoidAlgebra.single (QuotientGroup.mk c) s) =
+      s • IndV.mk (D.subgroupOf C).subtype
+        (Representation.trivial k (D.subgroupOf C) (ULift.{v} k)) c⁻¹ (ULift.up 1) := by
+  rw [quotientIndTrivialEquiv, Representation.Equiv.trans_apply,
+    indTrivialEquiv_symm_apply_single, map_smul, Representation.Equiv.ind_mk]
+  simp
 
-private theorem indQuotientLift_tmul (x : G) (r : k) (c : C) (s : k) :
-    indQuotientLift k (MonoidAlgebra.single x r ⊗ₜ
-        MonoidAlgebra.single (QuotientGroup.mk c : C ⧸ D.subgroupOf C) s) =
-      MonoidAlgebra.single (QuotientGroup.mk (x⁻¹ * c) : G ⧸ D) (r * s) := by
-  simp [indQuotientLift]
+-- This identity coefficient map gives the restricted trivial representation an explicit target.
+private noncomputable def subgroupResTrivialEquiv :
+    (Rep.res (Subgroup.subgroupOfEquivOfLe h).symm.toMonoidHom
+      (Rep.trivial k (D.subgroupOf C) (ULift.{v} k))).ρ.Equiv
+      (Representation.trivial k D (ULift.{v} k)) :=
+  Representation.Equiv.refl _
 
-private theorem indQuotientLift_comp (c : C) :
-    indQuotientLift k ∘ₗ indQuotientSource k c = indQuotientLift k (D := D) := by
-  refine TensorProduct.ext <| MonoidAlgebra.lhom_ext' fun x ↦ LinearMap.ext_ring <|
-    MonoidAlgebra.lhom_ext' fun q ↦ LinearMap.ext_ring ?_
-  induction q using QuotientGroup.induction_on with
-  | H y => simp [indQuotientLift_tmul, Representation.ofMulAction_single, mul_assoc]
-
-/-- The forward map of `TauCeti.indOfMulActionQuotientEquiv`, from `Ind_C^G k[C ⧸ (D ⊓ C)]` to
-`k[G ⧸ D]`. -/
-private noncomputable def indQuotientToQuotient :
-    IndV C.subtype (Representation.ofMulAction k C (C ⧸ D.subgroupOf C)) →ₗ[k] k[G ⧸ D] :=
-  Coinvariants.lift _ (indQuotientLift k) (indQuotientLift_comp k)
-
-include h in
-/-- The image of a coset `⟦x⟧` in `Ind_C^G k[C ⧸ (D ⊓ C)]`, namely `⟦single x⁻¹ 1 ⊗ₜ single ⟦1⟧ 1⟧`.
-It is well defined because `D ≤ C` fixes the coset `⟦1⟧`. -/
-private noncomputable def indQuotientMk (q : G ⧸ D) :
-    IndV C.subtype (Representation.ofMulAction k C (C ⧸ D.subgroupOf C)) :=
-  Quotient.liftOn' q
-    (fun x : G ↦ IndV.mk C.subtype (Representation.ofMulAction k C (C ⧸ D.subgroupOf C)) x⁻¹
-      (MonoidAlgebra.single (QuotientGroup.mk 1) 1))
-    fun a b hab ↦ by
-      have hd : a⁻¹ * b ∈ D := QuotientGroup.leftRel_apply.1 hab
-      let d : C := ⟨a⁻¹ * b, h hd⟩
-      have hfix : Representation.ofMulAction k C (C ⧸ D.subgroupOf C) d⁻¹
-          (MonoidAlgebra.single (QuotientGroup.mk 1) 1) =
-            MonoidAlgebra.single (QuotientGroup.mk 1) 1 := by
-        rw [Representation.ofMulAction_single, MulAction.Quotient.smul_mk, smul_eq_mul, mul_one]
-        congr 1
-        rw [QuotientGroup.eq]
-        simpa [d] using Subgroup.mem_subgroupOf.2 hd
-      have ha : a⁻¹ = C.subtype d * b⁻¹ := by simp [d]
-      rw [ha, ← indV_mk_apply_inv, hfix]
-
-private theorem indQuotientMk_mk (x : G) :
-    indQuotientMk k h (QuotientGroup.mk x) =
-      IndV.mk C.subtype (Representation.ofMulAction k C (C ⧸ D.subgroupOf C)) x⁻¹
-        (MonoidAlgebra.single (QuotientGroup.mk 1) 1) :=
+private lemma subgroupResTrivialEquiv_apply (a : ULift.{v} k) :
+    subgroupResTrivialEquiv k h a = a := by
   rfl
 
-include h in
-/-- The inverse map of `TauCeti.indOfMulActionQuotientEquiv`, from `k[G ⧸ D]` to
-`Ind_C^G k[C ⧸ (D ⊓ C)]`. -/
-private noncomputable def quotientToIndQuotient :
-    k[G ⧸ D] →ₗ[k] IndV C.subtype (Representation.ofMulAction k C (C ⧸ D.subgroupOf C)) :=
-  Finsupp.linearCombination k (indQuotientMk k h) ∘ₗ
-    (MonoidAlgebra.coeffLinearEquiv k).toLinearMap
-
-private theorem quotientToIndQuotient_single (q : G ⧸ D) (r : k) :
-    quotientToIndQuotient k h (MonoidAlgebra.single q r) = r • indQuotientMk k h q := by
-  simp [quotientToIndQuotient]
+-- Read the categorical generator rule through the native `equivOfIso` API once.
+-- `ConcreteCategory.hom` and `Rep.Hom.hom` are the two projections of that same morphism.
+@[simp↓]
+private lemma subgroupStageEquiv_apply_mk_mk (c : C) (g : G) (a : ULift.{v} k) :
+    Representation.equivOfIso
+        ((Rep.indFunctorSubgroupOfIso.{u, v, 0} h).app
+          (Rep.trivial k (D.subgroupOf C) (ULift.{v} k)))
+        (IndV.mk C.subtype
+          (Rep.ind (D.subgroupOf C).subtype
+            (Rep.trivial k (D.subgroupOf C) (ULift.{v} k))).ρ g
+          (IndV.mk (D.subgroupOf C).subtype
+            (Rep.trivial k (D.subgroupOf C) (ULift.{v} k)).ρ c a)) =
+      IndV.mk D.subtype
+        (Rep.res (Subgroup.subgroupOfEquivOfLe h).symm.toMonoidHom
+          (Rep.trivial k (D.subgroupOf C) (ULift.{v} k))).ρ ((c : G) * g) a := by
+  rw [Representation.equivOfIso_toFun, Iso.app_hom]
+  dsimp only [ConcreteCategory.hom]
+  have hstage := Rep.indFunctorSubgroupOfIso_hom_app_hom_apply_mk_mk.{u, v, 0} h
+    (Rep.trivial k (D.subgroupOf C) (ULift.{v} k)) c g a
+  dsimp only [Rep.Hom.hom, ConcreteCategory.hom] at hstage
+  exact hstage
 
 include h in
 /-- **Induction of a coset permutation representation.** For subgroups `D ≤ C ≤ G`, inducing the
@@ -298,27 +273,14 @@ the identification of `k[C ⧸ ⊤]` with the trivial representation. -/
 noncomputable def indOfMulActionQuotientEquiv :
     ((Representation.ofMulAction k C (C ⧸ D.subgroupOf C)).ind C.subtype).Equiv
       (Representation.ofMulAction k G (G ⧸ D)) := by
-  refine Representation.Equiv.mk
-    (LinearEquiv.ofLinearMap (indQuotientToQuotient k) (quotientToIndQuotient k h) ?_ ?_) ?_
-  · refine MonoidAlgebra.lhom_ext' fun q ↦ LinearMap.ext_ring ?_
-    induction q using QuotientGroup.induction_on with
-    | H x =>
-      simp [quotientToIndQuotient_single, indQuotientMk_mk, indQuotientToQuotient,
-        indQuotientLift_tmul]
-  · refine IndV.hom_ext _ _ fun x ↦ MonoidAlgebra.lhom_ext' fun q ↦ LinearMap.ext_ring ?_
-    induction q using QuotientGroup.induction_on with
-    | H c =>
-      -- `⟦single x 1 ⊗ₜ single ⟦c⟧ 1⟧ = ⟦single (c⁻¹ * x) 1 ⊗ₜ single ⟦1⟧ 1⟧` in the coinvariants.
-      simpa [quotientToIndQuotient_single, indQuotientMk_mk, indQuotientToQuotient,
-        indQuotientLift_tmul, Representation.ofMulAction_single] using
-        (indV_mk_apply_inv C.subtype (Representation.ofMulAction k C (C ⧸ D.subgroupOf C)) c⁻¹ x
-          (MonoidAlgebra.single (QuotientGroup.mk 1) 1)).symm
-  · intro g
-    refine IndV.hom_ext _ _ fun x ↦ MonoidAlgebra.lhom_ext' fun q ↦ LinearMap.ext_ring ?_
-    induction q using QuotientGroup.induction_on with
-    | H c =>
-      simp [indQuotientToQuotient, indQuotientLift_tmul, Representation.ofMulAction_single,
-        mul_assoc]
+  exact ((quotientIndTrivialEquiv k (C := C) (D := D)).ind C.subtype).trans
+    ((Representation.equivOfIso
+      ((Rep.indFunctorSubgroupOfIso.{u, v, 0} h).app
+        (Rep.trivial k (D.subgroupOf C) (ULift.{v} k)))).trans
+        (((subgroupResTrivialEquiv k h).ind D.subtype).trans
+          (((Representation.Equiv.trivialCongr D
+            (ULift.moduleEquiv : ULift.{v} k ≃ₗ[k] k).symm).symm.ind D.subtype).trans
+              (indTrivialEquiv k D))))
 
 -- Pre-order simplification evaluates the map before `simp` unfolds `Representation.IndV.mk`.
 /-- The generator computation rule for `TauCeti.indOfMulActionQuotientEquiv`: it sends
@@ -329,15 +291,25 @@ theorem indOfMulActionQuotientEquiv_apply_mk (x : G) (c : C) (s : k) :
         (IndV.mk C.subtype (Representation.ofMulAction k C (C ⧸ D.subgroupOf C)) x
           (MonoidAlgebra.single (QuotientGroup.mk c) s)) =
       MonoidAlgebra.single (QuotientGroup.mk (x⁻¹ * c) : G ⧸ D) s := by
-  simp [indOfMulActionQuotientEquiv, indQuotientToQuotient, indQuotientLift_tmul]
+  unfold indOfMulActionQuotientEquiv
+  simp only [Functor.comp_obj, Rep.indFunctor_obj]
+  simp only [Representation.Equiv.trans_apply, Representation.Equiv.ind_mk,
+    quotientIndTrivialEquiv_apply_single, map_smul, subgroupStageEquiv_apply_mk_mk k h,
+    indTrivialEquiv_apply_mk]
+  rw [subgroupResTrivialEquiv_apply]
+  simp [mul_inv_rev]
 
 /-- The generator computation rule for the inverse of `TauCeti.indOfMulActionQuotientEquiv`. -/
 @[simp]
 theorem indOfMulActionQuotientEquiv_symm_apply_single (x : G) (r : k) :
     (indOfMulActionQuotientEquiv k h).symm (MonoidAlgebra.single (QuotientGroup.mk x : G ⧸ D) r) =
       r • IndV.mk C.subtype (Representation.ofMulAction k C (C ⧸ D.subgroupOf C)) x⁻¹
-        (MonoidAlgebra.single (QuotientGroup.mk 1) 1) :=
-  quotientToIndQuotient_single k h _ r
+        (MonoidAlgebra.single (QuotientGroup.mk 1) 1) := by
+  apply (indOfMulActionQuotientEquiv k h).toLinearEquiv.symm_apply_eq.mpr
+  rw [Representation.Equiv.toLinearEquiv_apply, Representation.Equiv.coe_toIntertwiningMap,
+    map_smul,
+    indOfMulActionQuotientEquiv_apply_mk]
+  simp
 
 end InducedQuotient
 

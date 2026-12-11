@@ -280,6 +280,13 @@ theorem topSimplex_obj_topOrdinal_obj (p : minus ⟶ plus) :
     topSimplex.obj (topOrdinal.obj p) = p :=
   Functor.congr_obj topOrdinal_comp_topSimplex p
 
+/-- Path length is determined by the size of its top ordinal interpretation. -/
+theorem length_eq_topOrdinal_obj (p : minus ⟶ plus) :
+    p.length = 2 * (topOrdinal.obj p).obj.len + 1 := by
+  have h := congrArg Quiver.Path.length (topSimplex_obj_topOrdinal_obj p)
+  rw [length_topSimplex_obj] at h
+  exact h.symm
+
 /-- Concrete top-preserving ordinal interpretation is an isomorphism of
 categories, so it is full and faithful as well as bijective on mixed paths. -/
 instance : topOrdinal.IsIso := by

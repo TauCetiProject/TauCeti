@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Riemannian.Prod.Eigenbasis
 public import TauCeti.Geometry.Manifold.Riemannian.Prod.L2
 public import TauCeti.Geometry.Manifold.Riemannian.Sobolev.Truncation
+import TauCeti.Geometry.Manifold.ContMDiffMap.Basic
 
 /-!
 # Spectral truncation of the Laplacian of a closed product
@@ -50,17 +51,29 @@ unitary `L²(M) ⊗̂ L²(N) ≃ L²(M × N)`, the truncation `(S ⊗ 1) ∘ Π_
 operators `f ↦ ⟪uᵢ ⊠ vⱼ, f⟫ (S uᵢ) ⊠ vⱼ` over the pairs kept by `Π_R`
 (`TauCeti.Manifold.prodL2Equiv_rTensorCompletion_symm_projection_coe_finset`), and likewise for
 `1 ⊗ S'` (`TauCeti.Manifold.prodL2Equiv_lTensorCompletion_symm_projection_coe_finset`).
-Informally, when every `S uᵢ` is smooth, as for a smoothing operator `S`, such a finite sum is the
-integral operator with the smooth kernel `∑ (S uᵢ)(x) vⱼ(y) uᵢ(x') vⱼ(y')`; that integral
-representation is not formalized here.
+When every `S bᵢ` is the class of a smooth function `wᵢ`, as for a smoothing operator `S`, this
+finite sum is the integral operator of the smooth kernel
+
+`K((x, y), (x', y')) = ∑ wᵢ(x) vⱼ(y) uᵢ(x') vⱼ(y')`
+
+on `(M × N) × (M × N)`, for any finite set of pairs in place of those kept by `Π_R`
+(`TauCeti.Manifold.SobolevH1.exists_rTensorCompletion_comp_projection_eq_integralOperatorL2`), and
+likewise for `1 ⊗ S'`
+(`TauCeti.Manifold.SobolevH1.exists_lTensorCompletion_comp_projection_eq_integralOperatorL2`).
+This is the case `M × N` of the single-manifold statement
+`TauCeti.Manifold.SobolevH1.exists_comp_projection_eq_integralOperatorL2`.
 
 Together these approximate the bounded amplified terms `S ⊗ 1` and `1 ⊗ S'` of an operator on
-`M × N`, in the norm of `H¹(M × N) → L²(M × N)`, by finite-rank operators built from finitely many
-products of eigenfunctions. The error is at most `‖S‖ / R` (respectively `‖S'‖ / R`): apply
-`TauCeti.Manifold.SobolevH1.norm_comp_toLp_sub_comp_projection_prod_comp_toLp_le` to the
-amplification read on `L²(M × N)`, whose norm is at most `‖S‖` by
+`M × N`, in the norm of `H¹(M × N) → L²(M × N)`, by integral operators with smooth kernels, with
+error at most `‖S‖ / R` (respectively `‖S'‖ / R`); the statements record only that such kernels
+exist, while the proofs use the kernels of the truncations above. To prove them, apply the
+truncation estimate to the amplification read on `L²(M × N)`, whose norm is at most `‖S‖` by
 `ContinuousLinearMap.norm_rTensorCompletion_le` (or `ContinuousLinearMap.norm_lTensorCompletion_le`)
-and the unitarity of `prodL2Equiv`. That operator-norm corollary is not stated here.
+and the unitarity of `prodL2Equiv`. These are
+`exists_norm_rTensorCompletion_comp_toLp_sub_integralOperatorL2_comp_toLp_le` and
+`exists_norm_lTensorCompletion_comp_toLp_sub_integralOperatorL2_comp_toLp_le` in the namespace
+`TauCeti.Manifold.SobolevH1`. Such amplified terms arise as the smoothing remainders of the factors
+of an external product of two elliptic operators.
 
 ## References
 
@@ -150,5 +163,190 @@ theorem norm_comp_toLp_sub_comp_projection_prod_comp_toLp_le
     (toLp_ofSmooth_prod_mul_eq_mapₗᵢ_tensorProduct hu hv)
     (fun p ↦ ofSmooth_mem_weakEigenspace_of_smoothLaplaceBeltrami_eq
       (Manifold.smoothLaplaceBeltrami_prod_mul_of_eq_neg_smul (hμ p.1) (hν p.2))) T hR :)
+
+/-! ### Smooth kernels of the truncated amplifications -/
+
+omit [I.Boundaryless] [J.Boundaryless] [T2Space M] [T2Space N] in
+/-- The amplification `S ⊗ 1`, read on `L²(M × N)`, sends the product basis vector `B (i, j)`, the
+class of `uᵢ ⊠ vⱼ`, to the class of `f ⊠ vⱼ` when `S bᵢ` is the class of the smooth function `f`. -/
+private theorem rTensorCompletion_mapₗᵢ_tensorProduct (hv : ∀ j, toLp (ofSmooth (v j)) = b' j)
+    (S : Lp ℝ 2 (riemannianVolume I M) →L[ℝ] Lp ℝ 2 (riemannianVolume I M)) {p : ι × κ}
+    {f : C^∞⟮I, M; ℝ⟯} (hf : S (b p.1) = toLp (ofSmooth f)) :
+    (((prodL2Equiv I M J N).toContinuousLinearEquiv : _ →L[ℝ] _) ∘L
+        S.rTensorCompletion (Lp ℝ 2 (riemannianVolume J N)) ∘L
+        ((prodL2Equiv I M J N).symm.toContinuousLinearEquiv : _ →L[ℝ] _))
+        ((b.tensorProduct b').mapₗᵢ (prodL2Equiv I M J N) p) =
+      toLp (ofSmooth (f.comp ContMDiffMap.fst * (v p.2).comp ContMDiffMap.snd)) := by
+  simp only [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
+    LinearIsometryEquiv.coe_toContinuousLinearEquiv, HilbertBasis.mapₗᵢ_apply,
+    HilbertBasis.tensorProduct_apply', LinearIsometryEquiv.symm_apply_apply]
+  rw [ContinuousLinearMap.rTensorCompletion_tmul, prodL2Equiv_coe_tmul, hf, ← hv,
+    toLp_ofSmooth_prod_mul]
+
+omit [I.Boundaryless] [J.Boundaryless] [T2Space M] [T2Space N] in
+/-- The amplification `1 ⊗ S'`, read on `L²(M × N)`, sends the product basis vector `B (i, j)`, the
+class of `uᵢ ⊠ vⱼ`, to the class of `uᵢ ⊠ g` when `S' b'ⱼ` is the class of the smooth function
+`g`. -/
+private theorem lTensorCompletion_mapₗᵢ_tensorProduct (hu : ∀ i, toLp (ofSmooth (u i)) = b i)
+    (S' : Lp ℝ 2 (riemannianVolume J N) →L[ℝ] Lp ℝ 2 (riemannianVolume J N)) {p : ι × κ}
+    {g : C^∞⟮J, N; ℝ⟯} (hg : S' (b' p.2) = toLp (ofSmooth g)) :
+    (((prodL2Equiv I M J N).toContinuousLinearEquiv : _ →L[ℝ] _) ∘L
+        S'.lTensorCompletion (Lp ℝ 2 (riemannianVolume I M)) ∘L
+        ((prodL2Equiv I M J N).symm.toContinuousLinearEquiv : _ →L[ℝ] _))
+        ((b.tensorProduct b').mapₗᵢ (prodL2Equiv I M J N) p) =
+      toLp (ofSmooth ((u p.1).comp ContMDiffMap.fst * g.comp ContMDiffMap.snd)) := by
+  simp only [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
+    LinearIsometryEquiv.coe_toContinuousLinearEquiv, HilbertBasis.mapₗᵢ_apply,
+    HilbertBasis.tensorProduct_apply', LinearIsometryEquiv.symm_apply_apply]
+  rw [ContinuousLinearMap.lTensorCompletion_tmul, prodL2Equiv_coe_tmul, hg, ← hu,
+    toLp_ofSmooth_prod_mul]
+
+omit [I.Boundaryless] [J.Boundaryless] in
+/-- **The truncated amplification `(S ⊗ 1) ∘ Π` has a smooth kernel.** Let the classes of smooth
+functions `uᵢ` and `vⱼ` form Hilbert bases `b` of `L²(M)` and `b'` of `L²(N)`, let `B` be the
+product basis of `L²(M × N)` and `s` a finite set of pairs. For a bounded operator `S` on `L²(M)`
+sending each `bᵢ`, `(i, j) ∈ s`, to the class of a smooth function `wᵢ`, as a smoothing operator
+does, the amplification `S ⊗ 1`, read on `L²(M × N)` and composed with the projection onto the
+`B (i, j)`, `(i, j) ∈ s`, is the integral operator of the smooth kernel
+
+`K((x, y), (x', y')) = ∑_{(i, j) ∈ s} wᵢ(x) vⱼ(y) uᵢ(x') vⱼ(y')`
+
+on `(M × N) × (M × N)`. -/
+theorem exists_rTensorCompletion_comp_projection_eq_integralOperatorL2
+    (hu : ∀ i, toLp (ofSmooth (u i)) = b i) (hv : ∀ j, toLp (ofSmooth (v j)) = b' j)
+    (S : Lp ℝ 2 (riemannianVolume I M) →L[ℝ] Lp ℝ 2 (riemannianVolume I M))
+    (s : Finset (ι × κ)) {w : ι → C^∞⟮I, M; ℝ⟯}
+    (hw : ∀ p ∈ s, S (b p.1) = toLp (ofSmooth (w p.1))) :
+    ∃ K : C^∞⟮(I.prod J).prod (I.prod J), (M × N) × (M × N); ℝ⟯,
+      (∀ z z', K (z, z') = ∑ p ∈ s, w p.1 z.1 * v p.2 z.2 * (u p.1 z'.1 * v p.2 z'.2)) ∧
+      ((prodL2Equiv I M J N).toContinuousLinearEquiv : _ →L[ℝ] _) ∘L
+          S.rTensorCompletion (Lp ℝ 2 (riemannianVolume J N)) ∘L
+          ((prodL2Equiv I M J N).symm.toContinuousLinearEquiv : _ →L[ℝ] _) ∘L
+          ((b.tensorProduct b').mapₗᵢ (prodL2Equiv I M J N)).projection s =
+        integralOperatorL2 (riemannianVolume (I.prod J) (M × N))
+          (riemannianVolume (I.prod J) (M × N))
+          (ContinuousMap.toLp 2 ((riemannianVolume (I.prod J) (M × N)).prod
+            (riemannianVolume (I.prod J) (M × N))) ℝ (ContinuousMap.ofClass K)) := by
+  obtain ⟨K, hK, hT⟩ := exists_comp_projection_eq_integralOperatorL2
+    (toLp_ofSmooth_prod_mul_eq_mapₗᵢ_tensorProduct hu hv) _ s
+    fun p hp ↦ rTensorCompletion_mapₗᵢ_tensorProduct hv S (hw p hp)
+  exact ⟨K, fun z z' ↦ by simp [hK, ContMDiffMap.fst_apply, ContMDiffMap.snd_apply],
+    by simpa only [ContinuousLinearMap.comp_assoc] using hT⟩
+
+omit [I.Boundaryless] [J.Boundaryless] in
+/-- **The truncated amplification `(1 ⊗ S') ∘ Π` has a smooth kernel.** Let the classes of smooth
+functions `uᵢ` and `vⱼ` form Hilbert bases `b` of `L²(M)` and `b'` of `L²(N)`, let `B` be the
+product basis of `L²(M × N)` and `s` a finite set of pairs. For a bounded operator `S'` on `L²(N)`
+sending each `b'ⱼ`, `(i, j) ∈ s`, to the class of a smooth function `w'ⱼ`, the amplification
+`1 ⊗ S'`, read on `L²(M × N)` and composed with the projection onto the `B (i, j)`, `(i, j) ∈ s`,
+is the integral operator of the smooth kernel
+
+`K((x, y), (x', y')) = ∑_{(i, j) ∈ s} uᵢ(x) w'ⱼ(y) uᵢ(x') vⱼ(y')`
+
+on `(M × N) × (M × N)`. -/
+theorem exists_lTensorCompletion_comp_projection_eq_integralOperatorL2
+    (hu : ∀ i, toLp (ofSmooth (u i)) = b i) (hv : ∀ j, toLp (ofSmooth (v j)) = b' j)
+    (S' : Lp ℝ 2 (riemannianVolume J N) →L[ℝ] Lp ℝ 2 (riemannianVolume J N))
+    (s : Finset (ι × κ)) {w' : κ → C^∞⟮J, N; ℝ⟯}
+    (hw' : ∀ p ∈ s, S' (b' p.2) = toLp (ofSmooth (w' p.2))) :
+    ∃ K : C^∞⟮(I.prod J).prod (I.prod J), (M × N) × (M × N); ℝ⟯,
+      (∀ z z', K (z, z') = ∑ p ∈ s, u p.1 z.1 * w' p.2 z.2 * (u p.1 z'.1 * v p.2 z'.2)) ∧
+      ((prodL2Equiv I M J N).toContinuousLinearEquiv : _ →L[ℝ] _) ∘L
+          S'.lTensorCompletion (Lp ℝ 2 (riemannianVolume I M)) ∘L
+          ((prodL2Equiv I M J N).symm.toContinuousLinearEquiv : _ →L[ℝ] _) ∘L
+          ((b.tensorProduct b').mapₗᵢ (prodL2Equiv I M J N)).projection s =
+        integralOperatorL2 (riemannianVolume (I.prod J) (M × N))
+          (riemannianVolume (I.prod J) (M × N))
+          (ContinuousMap.toLp 2 ((riemannianVolume (I.prod J) (M × N)).prod
+            (riemannianVolume (I.prod J) (M × N))) ℝ (ContinuousMap.ofClass K)) := by
+  obtain ⟨K, hK, hT⟩ := exists_comp_projection_eq_integralOperatorL2
+    (toLp_ofSmooth_prod_mul_eq_mapₗᵢ_tensorProduct hu hv) _ s
+    fun p hp ↦ lTensorCompletion_mapₗᵢ_tensorProduct hu S' (hw' p hp)
+  exact ⟨K, fun z z' ↦ by simp [hK, ContMDiffMap.fst_apply, ContMDiffMap.snd_apply],
+    by simpa only [ContinuousLinearMap.comp_assoc] using hT⟩
+
+/-- **Approximation of `S ⊗ 1` by operators with smooth kernels in `H¹(M × N)`.** Let `uᵢ` and `vⱼ`
+be smooth eigenfunctions, `Δ uᵢ = -μᵢ uᵢ` and `Δ vⱼ = -νⱼ vⱼ`, whose classes form Hilbert bases `b`
+of `L²(M)` and `b'` of `L²(N)`, and let `S` be a bounded operator on `L²(M)` sending each `bᵢ`
+with `μᵢ + 1 ≤ R²` to the class of a smooth function, as a smoothing operator does. For `R > 0`
+there is an integral operator `T_K` with a smooth kernel `K` on `(M × N) × (M × N)` approximating
+the amplification `S ⊗ 1`, read on `L²(M × N)`, in the operator norm from `H¹(M × N)`:
+
+`‖(S ⊗ 1) ∘ J - T_K ∘ J‖ ≤ ‖S‖ / R`,
+
+where `J : H¹(M × N) → L²(M × N)` is the value map. The statement records only that such a `K`
+exists. For the explicit smooth kernel of `S ⊗ 1` composed with the projection onto finitely
+many vectors of the product basis, see
+`TauCeti.Manifold.SobolevH1.exists_rTensorCompletion_comp_projection_eq_integralOperatorL2`. -/
+theorem exists_norm_rTensorCompletion_comp_toLp_sub_integralOperatorL2_comp_toLp_le
+    (hu : ∀ i, toLp (ofSmooth (u i)) = b i) (hμ : ∀ i, smoothLaplaceBeltrami I M (u i) = -μ i • u i)
+    (hv : ∀ j, toLp (ofSmooth (v j)) = b' j)
+    (hν : ∀ j, smoothLaplaceBeltrami J N (v j) = -ν j • v j)
+    (S : Lp ℝ 2 (riemannianVolume I M) →L[ℝ] Lp ℝ 2 (riemannianVolume I M)) {R : ℝ} (hR : 0 < R)
+    {w : ι → C^∞⟮I, M; ℝ⟯} (hw : ∀ i, μ i + 1 ≤ R ^ 2 → S (b i) = toLp (ofSmooth (w i))) :
+    ∃ K : C^∞⟮(I.prod J).prod (I.prod J), (M × N) × (M × N); ℝ⟯,
+      ‖(((prodL2Equiv I M J N).toContinuousLinearEquiv : _ →L[ℝ] _) ∘L
+            S.rTensorCompletion (Lp ℝ 2 (riemannianVolume J N)) ∘L
+            ((prodL2Equiv I M J N).symm.toContinuousLinearEquiv : _ →L[ℝ] _)) ∘L toLp -
+          integralOperatorL2 (riemannianVolume (I.prod J) (M × N))
+            (riemannianVolume (I.prod J) (M × N))
+            (ContinuousMap.toLp 2 ((riemannianVolume (I.prod J) (M × N)).prod
+              (riemannianVolume (I.prod J) (M × N))) ℝ (ContinuousMap.ofClass K)) ∘L
+            (toLp : SobolevH1 (I.prod J) (M × N) →L[ℝ] _)‖ ≤ ‖S‖ / R := by
+  have hν₀ (j : κ) : 0 ≤ ν j :=
+    nonneg_of_mem_weakEigenspace_of_toLp_ne_zero
+      (ofSmooth_mem_weakEigenspace_of_smoothLaplaceBeltrami_eq (hν j))
+      (by rw [hv]; exact b'.orthonormal.ne_zero j)
+  obtain ⟨K, hK⟩ := exists_norm_comp_toLp_sub_integralOperatorL2_comp_toLp_le
+    (toLp_ofSmooth_prod_mul_eq_mapₗᵢ_tensorProduct hu hv)
+    (fun p ↦ ofSmooth_mem_weakEigenspace_of_smoothLaplaceBeltrami_eq
+      (Manifold.smoothLaplaceBeltrami_prod_mul_of_eq_neg_smul (hμ p.1) (hν p.2))) _ hR
+    fun p hp ↦ rTensorCompletion_mapₗᵢ_tensorProduct hv S (hw p.1 (by linarith [hν₀ p.2]))
+  exact ⟨K, hK.trans (div_le_div_of_nonneg_right (by
+    simpa only [ContinuousLinearMap.opNorm_linearIsometryEquiv_comp,
+      ContinuousLinearMap.opNorm_comp_linearIsometryEquiv] using
+      ContinuousLinearMap.norm_rTensorCompletion_le S) hR.le)⟩
+
+/-- **Approximation of `1 ⊗ S'` by operators with smooth kernels in `H¹(M × N)`.** Let `uᵢ` and
+`vⱼ` be smooth eigenfunctions, `Δ uᵢ = -μᵢ uᵢ` and `Δ vⱼ = -νⱼ vⱼ`, whose classes form Hilbert bases
+`b` of `L²(M)` and `b'` of `L²(N)`, and let `S'` be a bounded operator on `L²(N)` sending each
+`b'ⱼ` with `νⱼ + 1 ≤ R²` to the class of a smooth function. For `R > 0` there is an integral
+operator `T_K` with a smooth kernel `K` on `(M × N) × (M × N)` approximating the amplification
+`1 ⊗ S'`, read on `L²(M × N)`, in the operator norm from `H¹(M × N)`:
+
+`‖(1 ⊗ S') ∘ J - T_K ∘ J‖ ≤ ‖S'‖ / R`,
+
+where `J : H¹(M × N) → L²(M × N)` is the value map. The statement records only that such a `K`
+exists. For the explicit smooth kernel of `1 ⊗ S'` composed with the projection onto finitely
+many vectors of the product basis, see
+`TauCeti.Manifold.SobolevH1.exists_lTensorCompletion_comp_projection_eq_integralOperatorL2`. -/
+theorem exists_norm_lTensorCompletion_comp_toLp_sub_integralOperatorL2_comp_toLp_le
+    (hu : ∀ i, toLp (ofSmooth (u i)) = b i) (hμ : ∀ i, smoothLaplaceBeltrami I M (u i) = -μ i • u i)
+    (hv : ∀ j, toLp (ofSmooth (v j)) = b' j)
+    (hν : ∀ j, smoothLaplaceBeltrami J N (v j) = -ν j • v j)
+    (S' : Lp ℝ 2 (riemannianVolume J N) →L[ℝ] Lp ℝ 2 (riemannianVolume J N)) {R : ℝ} (hR : 0 < R)
+    {w' : κ → C^∞⟮J, N; ℝ⟯} (hw' : ∀ j, ν j + 1 ≤ R ^ 2 → S' (b' j) = toLp (ofSmooth (w' j))) :
+    ∃ K : C^∞⟮(I.prod J).prod (I.prod J), (M × N) × (M × N); ℝ⟯,
+      ‖(((prodL2Equiv I M J N).toContinuousLinearEquiv : _ →L[ℝ] _) ∘L
+            S'.lTensorCompletion (Lp ℝ 2 (riemannianVolume I M)) ∘L
+            ((prodL2Equiv I M J N).symm.toContinuousLinearEquiv : _ →L[ℝ] _)) ∘L toLp -
+          integralOperatorL2 (riemannianVolume (I.prod J) (M × N))
+            (riemannianVolume (I.prod J) (M × N))
+            (ContinuousMap.toLp 2 ((riemannianVolume (I.prod J) (M × N)).prod
+              (riemannianVolume (I.prod J) (M × N))) ℝ (ContinuousMap.ofClass K)) ∘L
+            (toLp : SobolevH1 (I.prod J) (M × N) →L[ℝ] _)‖ ≤ ‖S'‖ / R := by
+  have hμ₀ (i : ι) : 0 ≤ μ i :=
+    nonneg_of_mem_weakEigenspace_of_toLp_ne_zero
+      (ofSmooth_mem_weakEigenspace_of_smoothLaplaceBeltrami_eq (hμ i))
+      (by rw [hu]; exact b.orthonormal.ne_zero i)
+  obtain ⟨K, hK⟩ := exists_norm_comp_toLp_sub_integralOperatorL2_comp_toLp_le
+    (toLp_ofSmooth_prod_mul_eq_mapₗᵢ_tensorProduct hu hv)
+    (fun p ↦ ofSmooth_mem_weakEigenspace_of_smoothLaplaceBeltrami_eq
+      (Manifold.smoothLaplaceBeltrami_prod_mul_of_eq_neg_smul (hμ p.1) (hν p.2))) _ hR
+    fun p hp ↦ lTensorCompletion_mapₗᵢ_tensorProduct hu S' (hw' p.2 (by linarith [hμ₀ p.1]))
+  exact ⟨K, hK.trans (div_le_div_of_nonneg_right (by
+    simpa only [ContinuousLinearMap.opNorm_linearIsometryEquiv_comp,
+      ContinuousLinearMap.opNorm_comp_linearIsometryEquiv] using
+      ContinuousLinearMap.norm_lTensorCompletion_le S') hR.le)⟩
 
 end TauCeti.Manifold.SobolevH1

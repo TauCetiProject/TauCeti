@@ -9,6 +9,7 @@ public import Mathlib.Analysis.InnerProductSpace.Defs
 public import Mathlib.Geometry.Manifold.LocalDiffeomorph
 public import TauCeti.Geometry.Manifold.Orientation.Euclidean
 public import TauCeti.Geometry.Manifold.Orientation.Pullback
+public import TauCeti.Geometry.Manifold.SmoothEmbedding.LocalDiffeomorph
 
 import Mathlib.Geometry.Manifold.Diffeomorph
 import TauCeti.Analysis.InnerProductSpace.Reflection
@@ -31,6 +32,10 @@ Composing with a linear equivalence `ℝⁿ ≃ E` gives the same balls parametr
 (`exists_isOpenEmbedding_contMDiff_isOrientationPreservingAt_euclideanSpace`), the form of local
 parametrization in which planar computations, such as winding numbers about a point of a surface,
 are transported to `M`.
+
+A smooth embedding `E → M` precomposed with a suitable linear isometry of `E` preserves the
+given orientations at the origin
+(`SmoothEmbedding.exists_linearIsometryEquiv_isOrientationPreservingAt_zero`).
 -/
 
 public section
@@ -94,3 +99,27 @@ theorem exists_isOpenEmbedding_contMDiff_isOrientationPreservingAt_euclideanSpac
     de.contMDiff.comp L.contDiff.contMDiff, fun v ↦ (hpres (L v)).comp (hL v)⟩
 
 end TauCeti.Manifold.Orientation
+
+namespace TauCeti.SmoothEmbedding
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+  [FiniteDimensional ℝ E] [Nontrivial E]
+  {M : Type*} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) 1 M]
+  {ι : Type*} [Fintype ι] {n : ℕ∞ω}
+
+/-- Precomposing a smooth embedding with an orthogonal frame makes it preserve the chosen
+orientations at the origin. -/
+theorem exists_linearIsometryEquiv_isOrientationPreservingAt_zero
+    (f : TauCeti.SmoothEmbedding 𝓘(ℝ, E) 𝓘(ℝ, E) n E M) (hn : 1 ≤ n)
+    (oE : TauCeti.Manifold.Orientation 𝓘(ℝ, E) E ι)
+    (oM : TauCeti.Manifold.Orientation 𝓘(ℝ, E) M ι) :
+    ∃ R : E ≃ₗᵢ[ℝ] E, oE.IsOrientationPreservingAt oM (f ∘ R) 0 := by
+  have hd := (f.isImmersion.of_le hn).isLocalDiffeomorph rfl le_rfl 0
+  rcases hd.isOrientationPreservingAt_or_isOrientationReversingAt (by simp) oE oM with h | h
+  · exact ⟨LinearIsometryEquiv.refl ℝ E, by simpa using h⟩
+  · obtain ⟨R, hR⟩ := TauCeti.exists_det_neg (F := E)
+    refine ⟨R, ?_⟩
+    exact TauCeti.Manifold.Orientation.isOrientationPreservingAt_comp_of_det_neg
+      (by simpa using h) hR
+
+end TauCeti.SmoothEmbedding

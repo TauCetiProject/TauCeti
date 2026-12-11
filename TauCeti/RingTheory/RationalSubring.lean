@@ -1,0 +1,287 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Algebra.GroupWithZero.NonZeroDivisors
+public import Mathlib.Algebra.Ring.Subring.Basic
+public import Mathlib.Data.Rat.Lemmas
+public import Mathlib.Tactic.LinearCombination
+public import TauCeti.Data.Nat.Cast.Prime
+
+/-!
+# Rational elements of a commutative ring
+
+Let `R` be a commutative ring and `S` the set of primes invertible in `R`. The subring
+`ℤ[S⁻¹]` of `ℚ` consists of the rationals whose denominator is a product of primes in `S`, that
+is, whose denominator is invertible in `R` (`TauCeti.unitDenSubring R`). It admits exactly one ring
+homomorphism to `R` (`TauCeti.unitDenSubringHom R`), sending `q` to `q.num / q.den`, and an
+element of `R` is *rational* when it lies in its image (`TauCeti.rationalSubring R`). Concretely,
+`x` is rational when `n * x = m` for some integer `m` and some natural number `n` invertible in `R`.
+
+Rational elements form a subring which is closed under taking inverses and preserved by ring
+homomorphisms. In an additively torsion-free ring a nonzero rational element is a nonzerodivisor,
+and if the ring has characteristic zero then `ℤ[S⁻¹]` embeds into it.
+
+In the theory of higher semiadditive categories, the cardinality of a `π`-finite space is an
+element of the endomorphism ring `R` of the unit; the bootstrap criterion for higher
+semiadditivity asks that certain such cardinalities become nonzero rational elements of the
+torsion-free quotient `R ⧸ TauCeti.scalarTorsionIdeal ℤ R` (Carmeli, Schlank and Yanovski,
+*Ambidexterity in chromatic homotopy theory*, Definitions 4.1.8 and 4.1.14 and Theorem 4.3.10).
+
+## Main declarations
+
+* `TauCeti.unitDenSubring R`: the subring `ℤ[S⁻¹]` of `ℚ`, with
+  `TauCeti.mem_unitDenSubring_iff_forall_prime` describing it through the primes invertible in `R`.
+* `TauCeti.unitDenSubringHom R`: the ring homomorphism `ℤ[S⁻¹] →+* R`, unique since there is at
+  most one ring homomorphism from `ℤ[S⁻¹]` to any ring.
+* `TauCeti.rationalSubring R`: the rational elements of `R`, characterized by
+  `TauCeti.mem_rationalSubring_iff`.
+* `TauCeti.ringInverse_mem_rationalSubring`: the inverse of a rational unit is rational.
+* `TauCeti.map_rationalSubring_le`: ring homomorphisms preserve rational elements.
+* `TauCeti.mem_nonZeroDivisors_of_mem_rationalSubring`: nonzero rational elements of a
+  torsion-free ring are nonzerodivisors.
+* `TauCeti.unitDenSubringHom_injective`: in characteristic zero, `ℤ[S⁻¹]` embeds into `R`.
+* `TauCeti.rationalSubring_eq_range_ratCastHom`: in a field of characteristic zero, the rational
+  elements are the image of `ℚ`.
+-/
+
+public section
+
+namespace TauCeti
+
+section Semiring
+
+variable (R : Type*) [Semiring R]
+
+/-- The subring `ℤ[S⁻¹]` of `ℚ`, where `S` is the set of primes invertible in `R`: the rationals
+whose denominator is invertible in `R` (see `TauCeti.mem_unitDenSubring_iff_forall_prime`). -/
+def unitDenSubring : Subring ℚ where
+  carrier := {q | IsUnit (q.den : R)}
+  zero_mem' := by simp
+  one_mem' := by simp
+  add_mem' {q r} hq hr :=
+    IsUnit.natCast_of_dvd (by rw [Nat.cast_mul]; exact hq.mul hr) (Rat.add_den_dvd q r)
+  mul_mem' {q r} hq hr :=
+    IsUnit.natCast_of_dvd (by rw [Nat.cast_mul]; exact hq.mul hr) (Rat.mul_den_dvd q r)
+  neg_mem' {q} hq := by simpa using hq
+
+variable {R}
+
+@[simp]
+theorem mem_unitDenSubring_iff {q : ℚ} : q ∈ unitDenSubring R ↔ IsUnit (q.den : R) :=
+  Iff.rfl
+
+/-- A rational number lies in `ℤ[S⁻¹]` exactly when every prime dividing its denominator is
+invertible in `R`. -/
+theorem mem_unitDenSubring_iff_forall_prime {q : ℚ} :
+    q ∈ unitDenSubring R ↔ ∀ p : ℕ, p.Prime → p ∣ q.den → IsUnit (p : R) :=
+  isUnit_natCast_iff_forall_prime_dvd q.den_ne_zero
+
+/-- A quotient of an integer by a natural number invertible in `R` lies in `ℤ[S⁻¹]`. -/
+theorem intCast_div_natCast_mem_unitDenSubring {n : ℕ} (hn : IsUnit (n : R)) (m : ℤ) :
+    (m / n : ℚ) ∈ unitDenSubring R := by
+  refine hn.natCast_of_dvd (Int.natCast_dvd_natCast.mp ?_)
+  simpa [Rat.divInt_eq_div] using Rat.den_dvd m n
+
+/-- A ring homomorphism `R →+* A` can only enlarge the set of invertible primes, so
+`ℤ[S⁻¹]` grows along it. -/
+theorem unitDenSubring_le_of_ringHom {A : Type*} [Semiring A] (f : R →+* A) :
+    unitDenSubring R ≤ unitDenSubring A := fun _ hq ↦ by
+  simpa using (mem_unitDenSubring_iff.mp hq).map f
+
+/-- The denominator of `q ∈ ℤ[S⁻¹]` is a unit of `ℤ[S⁻¹]`, with inverse `1 / q.den`. -/
+private theorem isUnit_den_unitDenSubring (q : unitDenSubring R) :
+    IsUnit ((q : ℚ).den : unitDenSubring R) := by
+  have hinv : ((q : ℚ).den : ℚ)⁻¹ ∈ unitDenSubring R :=
+    mem_unitDenSubring_iff.mpr
+      (by simpa [Rat.inv_natCast_den] using mem_unitDenSubring_iff.mp q.property)
+  exact IsUnit.of_mul_eq_one ⟨_, hinv⟩ (Subtype.ext (by simp))
+
+/-- There is at most one ring homomorphism from `ℤ[S⁻¹]` to any ring: every denominator is
+invertible in `ℤ[S⁻¹]`. In particular `TauCeti.unitDenSubringHom R` is the only ring homomorphism
+`ℤ[S⁻¹] →+* R`. -/
+instance {A : Type*} [Ring A] : Subsingleton (unitDenSubring R →+* A) where
+  allEq f g := by
+    ext q
+    -- `f` and `g` agree on `q.den * q = q.num`, and `q.den` is a unit, so they agree on `q`.
+    have hnum : ((q : ℚ).den : unitDenSubring R) * q = (q : ℚ).num :=
+      Subtype.ext (by simp [mul_comm, Rat.mul_den_eq_num])
+    have hfg : f ((q : ℚ).den * q) = g ((q : ℚ).den * q) := by rw [hnum]; simp
+    refine ((isUnit_den_unitDenSubring q).map f).mul_left_cancel ?_
+    simpa using hfg
+
+end Semiring
+
+variable {R : Type*} [CommRing R]
+
+/-- The underlying function of `TauCeti.unitDenSubringHom`: `q ↦ q.num / q.den`. -/
+private noncomputable def unitDenSubringHomAux (q : unitDenSubring R) : R :=
+  ↑(mem_unitDenSubring_iff.mp q.property).unit⁻¹ * (q : ℚ).num
+
+private theorem den_mul_unitDenSubringHomAux (q : unitDenSubring R) :
+    ((q : ℚ).den : R) * unitDenSubringHomAux q = (q : ℚ).num := by
+  rw [unitDenSubringHomAux, ← mul_assoc, IsUnit.mul_val_inv, one_mul]
+
+/-- If `q * n = m` with `n` invertible in `R`, then the image of `q` is the unique `x` with
+`n * x = m`. -/
+private theorem unitDenSubringHomAux_eq {q : unitDenSubring R} {n : ℕ} (hn : IsUnit (n : R))
+    {m : ℤ} (h : (q : ℚ) * n = m) {x : R} (hx : (n : R) * x = m) :
+    unitDenSubringHomAux q = x := by
+  -- Clearing denominators in `q * n = m` gives `q.num * n = m * q.den`.
+  have hnum : ((q : ℚ).num : R) * n = m * (q : ℚ).den := by
+    have := congrArg (· * ((q : ℚ).den : ℚ)) h
+    simp only [mul_right_comm _ (n : ℚ), Rat.mul_den_eq_num] at this
+    have hZ : (q : ℚ).num * n = m * (q : ℚ).den := by exact_mod_cast this
+    exact_mod_cast congrArg (Int.cast : ℤ → R) hZ
+  refine ((mem_unitDenSubring_iff.mp q.property).mul hn).mul_left_cancel ?_
+  linear_combination (n : R) * den_mul_unitDenSubringHomAux q - ((q : ℚ).den : R) * hx + hnum
+
+private theorem isUnit_natCast_den_mul_den (q r : unitDenSubring R) :
+    IsUnit ((((q : ℚ).den * (r : ℚ).den : ℕ)) : R) := by
+  rw [Nat.cast_mul]
+  exact (mem_unitDenSubring_iff.mp q.property).mul (mem_unitDenSubring_iff.mp r.property)
+
+variable (R) in
+/-- The ring homomorphism `ℤ[S⁻¹] →+* R`, sending `q` to `q.num / q.den`. It is the only ring
+homomorphism `ℤ[S⁻¹] →+* R`, as `Subsingleton (unitDenSubring R →+* R)`. -/
+noncomputable def unitDenSubringHom : unitDenSubring R →+* R where
+  toFun := unitDenSubringHomAux
+  map_one' := unitDenSubringHomAux_eq (n := 1) (m := 1) (by simp) (by simp) (by simp)
+  map_mul' q r := by
+    have hq := Rat.mul_den_eq_num (q : ℚ)
+    have hr := Rat.mul_den_eq_num (r : ℚ)
+    refine unitDenSubringHomAux_eq (n := (q : ℚ).den * (r : ℚ).den)
+      (m := (q : ℚ).num * (r : ℚ).num) (isUnit_natCast_den_mul_den q r)
+      (by push_cast; linear_combination ((r : ℚ) * (r : ℚ).den) * hq + (q : ℚ).num * hr) ?_
+    push_cast
+    linear_combination
+      (((r : ℚ).den : R) * unitDenSubringHomAux r) * den_mul_unitDenSubringHomAux q
+        + ((q : ℚ).num : R) * den_mul_unitDenSubringHomAux r
+  map_zero' := unitDenSubringHomAux_eq (n := 1) (m := 0) (by simp) (by simp) (by simp)
+  map_add' q r := by
+    have hq := Rat.mul_den_eq_num (q : ℚ)
+    have hr := Rat.mul_den_eq_num (r : ℚ)
+    refine unitDenSubringHomAux_eq (n := (q : ℚ).den * (r : ℚ).den)
+      (m := (q : ℚ).num * (r : ℚ).den + (r : ℚ).num * (q : ℚ).den)
+      (isUnit_natCast_den_mul_den q r)
+      (by push_cast; linear_combination ((r : ℚ).den : ℚ) * hq + ((q : ℚ).den : ℚ) * hr) ?_
+    push_cast
+    linear_combination ((r : ℚ).den : R) * den_mul_unitDenSubringHomAux q
+      + ((q : ℚ).den : R) * den_mul_unitDenSubringHomAux r
+
+/-- The image `x` of `q ∈ ℤ[S⁻¹]` in `R` satisfies `q.den * x = q.num`; it is the only such
+element, by `TauCeti.unitDenSubringHom_eq`. -/
+theorem den_mul_unitDenSubringHom (q : unitDenSubring R) :
+    ((q : ℚ).den : R) * unitDenSubringHom R q = (q : ℚ).num :=
+  den_mul_unitDenSubringHomAux q
+
+/-- If `q * n = m` in `ℚ` with `n` invertible in `R`, then the image of `q ∈ ℤ[S⁻¹]` in `R` is
+the unique `x` with `n * x = m`. -/
+theorem unitDenSubringHom_eq {q : unitDenSubring R} {n : ℕ} (hn : IsUnit (n : R)) {m : ℤ}
+    (h : (q : ℚ) * n = m) {x : R} (hx : (n : R) * x = m) : unitDenSubringHom R q = x :=
+  unitDenSubringHomAux_eq hn h hx
+
+/-- The homomorphisms `ℤ[S⁻¹] →+* R` commute with ring homomorphisms `R →+* A`. -/
+theorem comp_unitDenSubringHom {A : Type*} [CommRing A] (f : R →+* A) :
+    f.comp (unitDenSubringHom R) =
+      (unitDenSubringHom A).comp (Subring.inclusion (unitDenSubring_le_of_ringHom f)) :=
+  Subsingleton.elim _ _
+
+variable (R) in
+/-- The *rational elements* of a commutative ring `R`: the image of the subring `ℤ[S⁻¹]` of `ℚ`,
+where `S` is the set of primes invertible in `R`. Concretely, `x` is rational when `n * x = m` for
+some integer `m` and some natural number `n` invertible in `R` (`TauCeti.mem_rationalSubring_iff`).
+-/
+noncomputable def rationalSubring : Subring R :=
+  (unitDenSubringHom R).range
+
+theorem mem_rationalSubring_iff_exists_unitDenSubringHom {x : R} :
+    x ∈ rationalSubring R ↔ ∃ q : unitDenSubring R, unitDenSubringHom R q = x :=
+  RingHom.mem_range
+
+/-- An element `x` of `R` is rational exactly when `n * x = m` for some integer `m` and some natural
+number `n` invertible in `R`. -/
+theorem mem_rationalSubring_iff {x : R} :
+    x ∈ rationalSubring R ↔ ∃ n : ℕ, IsUnit (n : R) ∧ ∃ m : ℤ, (n : R) * x = m := by
+  rw [mem_rationalSubring_iff_exists_unitDenSubringHom]
+  constructor
+  · rintro ⟨q, rfl⟩
+    exact ⟨(q : ℚ).den, q.property, (q : ℚ).num, den_mul_unitDenSubringHom q⟩
+  · rintro ⟨n, hn, m, hx⟩
+    nontriviality R
+    have hn0 : (n : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (hn.neZero_natCast).out
+    exact ⟨⟨m / n, intCast_div_natCast_mem_unitDenSubring hn m⟩,
+      unitDenSubringHom_eq hn (by simp [div_mul_cancel₀ _ hn0]) hx⟩
+
+/-- An element `x` of `R` is rational exactly when `n * x = m` for integers `n` and `m` with `n`
+invertible in `R`. -/
+theorem mem_rationalSubring_iff_exists_intCast {x : R} :
+    x ∈ rationalSubring R ↔ ∃ n : ℤ, IsUnit (n : R) ∧ ∃ m : ℤ, (n : R) * x = m := by
+  rw [mem_rationalSubring_iff]
+  refine ⟨fun ⟨n, hn, m, hx⟩ ↦ ⟨n, by exact_mod_cast hn, m, by exact_mod_cast hx⟩, ?_⟩
+  rintro ⟨n, hn, m, hx⟩
+  -- Replace `n` by its absolute value, changing the sign of `m` if `n` is negative.
+  obtain ⟨k, rfl | rfl⟩ := n.eq_nat_or_neg
+  · exact ⟨k, by simpa using hn, m, by simpa using hx⟩
+  · refine ⟨k, by simpa using hn, -m, ?_⟩
+    push_cast at hx ⊢
+    linear_combination -hx
+
+/-- The inverse of a rational unit is rational. Since `Ring.inverse x = 0` when `x` is not a unit,
+`Ring.inverse` preserves rational elements. -/
+theorem ringInverse_mem_rationalSubring {x : R} (hx : x ∈ rationalSubring R) :
+    Ring.inverse x ∈ rationalSubring R := by
+  by_cases hu : IsUnit x
+  · obtain ⟨n, hn, m, hnx⟩ := mem_rationalSubring_iff_exists_intCast.mp hx
+    -- From `n * x = m` with `n` and `x` units, `m` is a unit and `m * x⁻¹ = n`.
+    have hm : IsUnit (m : R) := hnx ▸ hn.mul hu
+    refine mem_rationalSubring_iff_exists_intCast.mpr ⟨m, hm, n, ?_⟩
+    rw [← hnx, mul_assoc, Ring.mul_inverse_cancel x hu, mul_one]
+  · simp [Ring.inverse_non_unit x hu]
+
+/-- Ring homomorphisms carry rational elements to rational elements. -/
+theorem map_rationalSubring_le {A : Type*} [CommRing A] (f : R →+* A) :
+    (rationalSubring R).map f ≤ rationalSubring A := by
+  rintro _ ⟨x, ⟨q, rfl⟩, rfl⟩
+  exact ⟨Subring.inclusion (unitDenSubring_le_of_ringHom f) q,
+    (RingHom.congr_fun (comp_unitDenSubringHom f) q).symm⟩
+
+/-- In an additively torsion-free ring, a nonzero rational element is a nonzerodivisor. -/
+theorem mem_nonZeroDivisors_of_mem_rationalSubring [IsAddTorsionFree R] {x : R}
+    (hx : x ∈ rationalSubring R) (hx0 : x ≠ 0) : x ∈ nonZeroDivisors R := by
+  obtain ⟨n, hn, m, hnx⟩ := mem_rationalSubring_iff.mp hx
+  have hm : m ≠ 0 := by
+    rintro rfl
+    exact hx0 (hn.mul_right_eq_zero.mp (by simpa using hnx))
+  refine mem_nonZeroDivisors_iff_left.mpr fun y hy ↦ ?_
+  -- `m * y = n * x * y = 0`, and `m ≠ 0` is not a zero divisor on a torsion-free ring.
+  have hmy : m • y = 0 := by
+    rw [zsmul_eq_mul, ← hnx, mul_assoc, hy, mul_zero]
+  exact (IsAddTorsionFree.zsmul_eq_zero_iff_right hm).mp hmy
+
+/-- In a ring of characteristic zero the homomorphism `ℤ[S⁻¹] →+* R` is injective, so the rational
+elements form a copy of `ℤ[S⁻¹]`. -/
+theorem unitDenSubringHom_injective [CharZero R] :
+    Function.Injective (unitDenSubringHom R) := by
+  refine (injective_iff_map_eq_zero _).mpr fun q hq ↦ ?_
+  have hnum : ((q : ℚ).num : R) = 0 := by rw [← den_mul_unitDenSubringHom, hq, mul_zero]
+  ext
+  simpa using hnum
+
+/-- In a field of characteristic zero every natural number is invertible, and the rational elements
+are the image of `ℚ`. -/
+theorem rationalSubring_eq_range_ratCastHom (K : Type*) [Field K] [CharZero K] :
+    rationalSubring K = (Rat.castHom K).range := by
+  ext x
+  rw [mem_rationalSubring_iff, RingHom.mem_range]
+  constructor
+  · rintro ⟨n, hn, m, hx⟩
+    exact ⟨m / n, by simp [← hx, hn.ne_zero]⟩
+  · rintro ⟨q, rfl⟩
+    have hd : (q.den : K) ≠ 0 := Nat.cast_ne_zero.mpr q.den_ne_zero
+    exact ⟨q.den, hd.isUnit, q.num, by simp [Rat.cast_def, mul_div_cancel₀ _ hd]⟩
+
+end TauCeti

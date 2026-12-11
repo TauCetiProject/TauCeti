@@ -7,6 +7,9 @@ module
 
 public import Mathlib.Algebra.GroupWithZero.Regular
 public import Mathlib.Algebra.Ring.NonZeroDivisors
+import Mathlib.Algebra.Group.Equiv.Opposite
+import Mathlib.Algebra.Regular.Opposite
+import TauCeti.Algebra.Regular.SMul
 
 /-!
 # The submonoid of regular elements
@@ -51,5 +54,19 @@ elements are exactly the nonzero ones. -/
 theorem mem_regulars_iff_ne_zero {M : Type*} [MonoidWithZero M] [IsCancelMulZero M] [Nontrivial M]
     {a : M} : a ∈ regulars M ↔ a ≠ 0 :=
   isRegular_iff_ne_zero
+
+/-- A multiplicative equivalence maps the regular submonoid onto the regular submonoid. -/
+theorem map_regulars {M N F : Type*} [Monoid M] [Monoid N]
+    [EquivLike F M N] [MulEquivClass F M N] (e : F) :
+    (regulars M).map (e : M →* N) = regulars N := by
+  let e' : M ≃* N := e
+  rw [Submonoid.map_coe_toMonoidHom e, ← Submonoid.map_coe_toMulEquiv e]
+  ext b
+  simp only [Submonoid.map_equiv_eq_comap_symm, Submonoid.mem_comap, mem_regulars, isRegular_iff]
+  refine and_congr ?_ ?_
+  · simpa only [isLeftRegular_iff] using isSMulRegular_map_iff e'.symm b
+  · rw [← isLeftRegular_op, ← isLeftRegular_op, isLeftRegular_iff, isLeftRegular_iff]
+    simpa only [MulEquiv.op_apply_apply, Function.comp_apply, MulOpposite.unop_op] using
+      isSMulRegular_map_iff (MulEquiv.op e'.symm) (MulOpposite.op b)
 
 end TauCeti

@@ -8,12 +8,15 @@ module
 public import Mathlib.NumberTheory.Padics.PadicNumbers
 
 /-!
-# The multiplicative `p`-adic valuation on `ℚ` and `padicValRat`
+# Multiplicative `p`-adic valuations on `ℚ` and `ℚ_[p]`; `p`-adic norms
 
 Mathlib's multiplicative valuation `Rat.padicValuation p : Valuation ℚ ℤᵐ⁰` sends a nonzero
 rational number `x` to `WithZero.exp (-padicValRat p x)`. This file records that formula and the
 resulting comparison of the two valuations: on nonzero rational numbers, `Rat.padicValuation p`
-reverses the order of `padicValRat p`.
+reverses the order of `padicValRat p`. On `ℚ_[p]`, Mathlib's multiplicative valuation
+`Padic.mulValuation` induces the same non-strict order as the norm, complementing Mathlib's
+comparisons of strict inequalities. It also records, for `x ∈ ℚ_p`, when `p^N x` lies in `ℤ_p`
+in terms of the norm of `x`.
 
 ## Main results
 
@@ -22,6 +25,11 @@ reverses the order of `padicValRat p`.
 * `Rat.padicValuation_le_padicValuation_iff`, `Rat.padicValuation_lt_padicValuation_iff`: for
   nonzero `x` and `y`, `Rat.padicValuation p x ≤ Rat.padicValuation p y` exactly when
   `padicValRat p y ≤ padicValRat p x`, and likewise for the strict order.
+* `Padic.norm_le_zpow_iff_mulValuation_le_exp`: `‖x‖ ≤ p ^ m` exactly when
+  `Padic.mulValuation x ≤ exp m`, with the bound-one case `Padic.mulValuation_le_one_iff`.
+* `Padic.norm_le_norm_iff_mulValuation_le`: `‖x‖ ≤ ‖y‖` exactly when
+  `Padic.mulValuation x ≤ Padic.mulValuation y`.
+* `Padic.norm_p_zpow_mul_le_one_iff`: `p^N x ∈ ℤ_p` exactly when `‖x‖ ≤ p^N`.
 -/
 
 public section
@@ -51,3 +59,37 @@ theorem padicValuation_lt_padicValuation_iff (hx : x ≠ 0) (hy : y ≠ 0) :
     neg_lt_neg_iff]
 
 end Rat
+
+namespace Padic
+
+open WithZero
+
+variable {p : ℕ} [hp : Fact p.Prime] {x y : ℚ_[p]}
+
+/-- A `p`-adic number has norm at most `p ^ m` exactly when its multiplicative valuation is at
+most `exp m`; the non-strict companion of `Padic.norm_lt_zpow_iff_mulValuation_lt_exp`. -/
+theorem norm_le_zpow_iff_mulValuation_le_exp {m : ℤ} :
+    ‖x‖ ≤ (p : ℝ) ^ m ↔ mulValuation x ≤ exp m := by
+  have h1p : (1 : ℝ) < p := mod_cast hp.out.one_lt
+  by_cases hx : x = 0
+  · simpa [hx] using (zpow_pos (by positivity : (0 : ℝ) < p) m).le
+  · rw [norm_eq_zpow_neg_valuation hx, zpow_le_zpow_iff_right₀ h1p, mulValuation_toFun,
+      ite_eq_right hx, exp_le_exp]
+
+/-- A `p`-adic number has multiplicative valuation at most one exactly when its norm is at most
+one. -/
+theorem mulValuation_le_one_iff : mulValuation x ≤ 1 ↔ ‖x‖ ≤ 1 := by
+  simpa only [zpow_zero, exp_zero] using (norm_le_zpow_iff_mulValuation_le_exp (m := 0)).symm
+
+/-- The norm and the multiplicative `p`-adic valuation induce the same non-strict order on
+`ℚ_[p]`; the non-strict companion of `Padic.norm_lt_norm_iff_mulValuation_lt`. -/
+theorem norm_le_norm_iff_mulValuation_le : ‖x‖ ≤ ‖y‖ ↔ mulValuation x ≤ mulValuation y :=
+  le_iff_le_iff_lt_iff_lt.2 norm_lt_norm_iff_mulValuation_lt
+
+/-- `p^N x` lies in `ℤ_p` exactly when `‖x‖ ≤ p^N`. -/
+theorem norm_p_zpow_mul_le_one_iff {N : ℤ} :
+    ‖(p : ℚ_[p]) ^ N * x‖ ≤ 1 ↔ ‖x‖ ≤ (p : ℝ) ^ N := by
+  rw [norm_mul, norm_p_zpow, zpow_neg,
+    inv_mul_le_iff₀ (zpow_pos (Nat.cast_pos.2 hp.out.pos) N), mul_one]
+
+end Padic

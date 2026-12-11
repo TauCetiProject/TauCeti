@@ -293,11 +293,11 @@ theorem condExp_gaussianLaw_restrict (μ : ι → ℝ) (A : Finset ι) (a : A) :
       x a).symm
   have hRint : Integrable R P :=
     (hasLaw_precisionResidual_gaussianLaw μ hQ A).integrable_comp
-      ((EuclideanSpace.proj (𝕜 := ℝ) a).integrable_comp IsGaussian.integrable_id)
+      (IsGaussian.integrable_id.eval_piLp (f := id) a)
   have hGint : Integrable G P := by
     refine (((hasLaw_toLp_gaussianLaw μ Q⁻¹).integrable_comp
-      ((EuclideanSpace.proj (𝕜 := ℝ) (a : ι)).integrable_comp
-        IsGaussian.integrable_id)).sub hRint).congr (.of_forall fun x ↦ ?_)
+      (IsGaussian.integrable_id.eval_piLp (f := id) (a : ι))).sub hRint).congr
+      (.of_forall fun x ↦ ?_)
     simp [show x a = R x + G x from congrFun hsplit x]
   have hGmeas : StronglyMeasurable[MeasurableSpace.comap
       ((univ \ A).restrict (π := fun _ ↦ ℝ)) inferInstance] G := by

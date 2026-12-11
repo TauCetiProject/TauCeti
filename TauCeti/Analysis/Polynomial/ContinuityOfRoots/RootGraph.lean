@@ -44,6 +44,15 @@ curve. Given such a support estimate, these statements give the convergence of t
 sets to the root multigraph of the limiting coefficients, with every marked zero retained in the
 limit.
 
+The limit also keeps the extent of such sets in the fibre coordinate. If sets `Z i` converge to
+the root graph of `q` and eventually every point of `Z i` has second coordinate of norm at most
+`a`, so does every point of the root graph
+(`Polynomial.norm_snd_le_of_mem_rootGraph_of_tendsto_hausdorffEDist`). If eventually some point of
+`Z i` has second coordinate of norm exactly `a`, so does some point of the root graph
+(`Polynomial.exists_mem_rootGraph_norm_snd_eq_of_tendsto_hausdorffEDist`). For `a ≠ 0` that point
+is a nonzero root of some `q x`, so the root graph is not the zero section: some `q x ≠ Xⁿ`
+(`Polynomial.exists_ne_X_pow_of_tendsto_hausdorffEDist`).
+
 ## Main results
 
 * `Polynomial.eventually_forall_rel_roots_norm_sub_lt`: uniform continuity of roots, with
@@ -55,6 +64,11 @@ limit.
 * `Polynomial.tendsto_hausdorffEDist_rootGraph_of_tendsto`, `Polynomial.mem_rootGraph_of_tendsto`:
   sets approaching the root graphs of `p i` converge to the root graph of `q` and retain their
   limit points.
+* `Polynomial.norm_snd_le_of_mem_rootGraph_of_tendsto_hausdorffEDist`,
+  `Polynomial.exists_mem_rootGraph_norm_snd_eq_of_tendsto_hausdorffEDist`,
+  `Polynomial.exists_ne_X_pow_of_tendsto_hausdorffEDist`: the Hausdorff limit of sets keeps an
+  eventual bound on, and an eventually attained value of, their norm in the fibre coordinate; for
+  a nonzero attained value it is not the zero section.
 
 ## References
 
@@ -281,5 +295,58 @@ theorem mem_rootGraph_of_tendsto [PseudoEMetricSpace X] [l.NeBot] (hs : IsCompac
   mem_of_tendsto_hausdorffEDist (isClosed_rootGraph (n := n) hs' (fun x hx ↦ (hq x hx).2.le)
     fun _ ↦ continuousOn_coeff_of_monic (fun x hx ↦ (hq x hx).1) (fun x hx ↦ (hq x hx).2) hqc)
     (tendsto_hausdorffEDist_rootGraph_of_tendsto hs hq hp hqc hpq hA) hy hy₀
+
+omit [IsAlgClosed K] [ProperSpace K] in
+/-- **The limit root graph stays within the fibre radius of the sets.** If sets `Z i` converge to
+the root graph of `q` over `s` in the Hausdorff extended distance and eventually every point of
+`Z i` has second coordinate of norm at most `a`, then so does every point of the root graph. -/
+theorem norm_snd_le_of_mem_rootGraph_of_tendsto_hausdorffEDist [PseudoEMetricSpace X] [l.NeBot]
+    {Z : ι → Set (X × K)} (hZq : Tendsto (fun i ↦ hausdorffEDist (Z i) (rootGraph q s)) l (𝓝 0))
+    {a : ℝ} (ha : ∀ᶠ i in l, ∀ z ∈ Z i, ‖z.2‖ ≤ a) {y : X × K} (hy : y ∈ rootGraph q s) :
+    ‖y.2‖ ≤ a :=
+  subset_of_tendsto_hausdorffEDist (F := {y : X × K | ‖y.2‖ ≤ a})
+    (isClosed_le (continuous_norm.comp continuous_snd) continuous_const) hZq ha hy
+
+omit [IsAlgClosed K] in
+/-- **Retention of a point of given fibre norm.** If sets `Z i` converge to the root graph of `q`
+over a compact set `s` in the Hausdorff extended distance and eventually some point of `Z i` has
+second coordinate of norm `a`, then some point of the root graph has second coordinate of norm
+`a`. For the zero sets of fields near a curve, with the normal coordinate dilated so that the
+zeros of largest normal modulus have modulus `a = 1`, this says that a maximal zero keeps normal
+modulus one in the limit; with `Polynomial.norm_snd_le_of_mem_rootGraph_of_tendsto_hausdorffEDist`,
+it is a point of largest normal modulus of the limiting multigraph. -/
+theorem exists_mem_rootGraph_norm_snd_eq_of_tendsto_hausdorffEDist [PseudoEMetricSpace X]
+    [T2Space X] [l.NeBot] {Z : ι → Set (X × K)} (hs : IsCompact s)
+    (hq : ∀ x ∈ s, (q x).Monic ∧ (q x).natDegree = n)
+    (hqc : ∀ k < n, ContinuousOn (fun x ↦ (q x).coeff k) s)
+    (hZq : Tendsto (fun i ↦ hausdorffEDist (Z i) (rootGraph q s)) l (𝓝 0))
+    {a : ℝ} (ha : ∀ᶠ i in l, ∃ z ∈ Z i, ‖z.2‖ = a) :
+    ∃ y ∈ rootGraph q s, ‖y.2‖ = a := by
+  -- Pick points `z i ∈ Z i` of fibre norm `a`; they cluster at a point of the compact root
+  -- graph, which has fibre norm `a`.
+  obtain ⟨z, hzZ⟩ := ha.choice
+  obtain ⟨y, hy, hyz⟩ := exists_mem_mapClusterPt_of_tendsto_hausdorffEDist
+    (isCompact_rootGraph hs hq hqc) hZq (hzZ.mono fun _ hi ↦ hi.1)
+  exact ⟨y, hy, (isClosed_eq (continuous_norm.comp continuous_snd) continuous_const)
+    |>.mem_of_mapClusterPt hyz (hzZ.mono fun _ hi ↦ hi.2)⟩
+
+omit [IsAlgClosed K] in
+/-- **The limit root graph is not the zero section.** If sets `Z i` converge to the root graph of
+`q` over a compact set `s` in the Hausdorff extended distance and eventually some point of `Z i`
+has second coordinate of a fixed nonzero norm, then over some parameter `x ∈ s` the polynomial
+`q x` is not `Xⁿ`. -/
+theorem exists_ne_X_pow_of_tendsto_hausdorffEDist [PseudoEMetricSpace X] [T2Space X] [l.NeBot]
+    {Z : ι → Set (X × K)} (hs : IsCompact s) (hq : ∀ x ∈ s, (q x).Monic ∧ (q x).natDegree = n)
+    (hqc : ∀ k < n, ContinuousOn (fun x ↦ (q x).coeff k) s)
+    (hZq : Tendsto (fun i ↦ hausdorffEDist (Z i) (rootGraph q s)) l (𝓝 0))
+    {a : ℝ} (ha₀ : a ≠ 0) (ha : ∀ᶠ i in l, ∃ z ∈ Z i, ‖z.2‖ = a) :
+    ∃ x ∈ s, q x ≠ Polynomial.X ^ n := by
+  obtain ⟨⟨x, z⟩, hxz, hza⟩ :=
+    exists_mem_rootGraph_norm_snd_eq_of_tendsto_hausdorffEDist hs hq hqc hZq ha
+  obtain ⟨hx, hz⟩ := mem_rootGraph.1 hxz
+  refine ⟨x, hx, fun hqx ↦ ha₀ ?_⟩
+  -- The only root of `Xⁿ` is `0`, whose norm is `0`.
+  rw [hqx, IsRoot, eval_pow, eval_X] at hz
+  rw [← hza, eq_zero_of_pow_eq_zero hz, norm_zero]
 
 end Polynomial

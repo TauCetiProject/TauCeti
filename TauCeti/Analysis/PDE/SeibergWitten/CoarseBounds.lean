@@ -63,7 +63,9 @@ satisfies `r ∫_S w₊ ≤ 2 L + 2 (C / r) μ(S)`
 (`TauCeti.SeibergWitten.mul_setIntegral_abs_one_sub_le`,
 `TauCeti.SeibergWitten.abs_one_sub_le_two_mul_abs_sub_add`), so `∫_S |1 - |α|²| = O(h²)`.
 Once `r ≥ 1`, the pointwise `β` bound alone gives `|β|² ≤ 2 C / r`
-(`TauCeti.SeibergWitten.sq_le_two_mul_div`).
+(`TauCeti.SeibergWitten.sq_le_two_mul_div`), and together with `|α|² ≤ 1 + C / r` it gives
+`|α|² + |β|² ≤ 1 + 3 C' / r` for every `C' ≥ max C 0`
+(`TauCeti.SeibergWitten.add_le_one_add_three_mul_div`).
 
 The fields are functions on an arbitrary measure space with values in arbitrary normed groups,
 and the hypotheses are the displayed estimates, so the results apply in a coordinate chart and
@@ -130,6 +132,26 @@ theorem sq_le_two_mul_div {b w : ℝ} (hr : 1 ≤ r) (hC : 0 ≤ C) (hw1 : w ≤
       _ = C / r := mul_one _
   have h2 : C / r ^ 2 ≤ C / r := div_le_div_of_nonneg_left hC hr0 (by nlinarith)
   linarith [show C / r + C / r = 2 * C / r by ring]
+
+/-- **The pointwise bound on `|ψ|²` at large parameter.** The coarse bounds `a ≤ 1 + C / r` and
+`d ≤ (C / r) max (1 - a) 0 + C / r²`, for `a = |α|² ≥ 0` and `d = |β|²`, give
+`a + d ≤ 1 + 3 C' / r` for `1 ≤ r` and every `C' ≥ max C 0`. -/
+theorem add_le_one_add_three_mul_div {a d C' : ℝ} (ha : 0 ≤ a) (hr : 1 ≤ r) (hCC : C ≤ C')
+    (hC' : 0 ≤ C') (haC : a ≤ 1 + C / r) (hdC : d ≤ C / r * max (1 - a) 0 + C / r ^ 2) :
+    a + d ≤ 1 + 3 * C' / r := by
+  have hm1 : max (1 - a) 0 ≤ 1 := max_le (by linarith) zero_le_one
+  have h1 : C / r ≤ C' / r := by gcongr
+  have h2 : C / r * max (1 - a) 0 ≤ C' / r := by
+    calc C / r * max (1 - a) 0 ≤ C' / r * max (1 - a) 0 := by gcongr
+      _ ≤ C' / r * 1 := by gcongr
+      _ = C' / r := mul_one _
+  have h3 : C / r ^ 2 ≤ C' / r := by
+    calc C / r ^ 2 ≤ C' / r ^ 2 := by gcongr
+      _ ≤ C' / r := by
+        gcongr
+        nlinarith
+  have h4 : 3 * C' / r = C' / r + C' / r + C' / r := by ring
+  linarith
 
 /-- **The integrated coarse bound.** Let `(α, β)` satisfy the `L¹` defect bound
 `r ∫ |1 - |α|² - |β|²| ≤ C` and, almost everywhere, `|β|² ≤ (C / r) w₊ + C / r²` with

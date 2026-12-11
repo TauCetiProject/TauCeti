@@ -201,15 +201,16 @@ private theorem map₂_evalComp_hom_cons_middle (F : StrictPseudofunctor B C) {a
         F.map₂ (Path.evalComp p q).hom ▷ F.map f ≫
         eqToHom (F.map_comp (p.eval ≫ q.eval) f).symm)
       ((Path.evalComp (F.toPrefunctor.mapPath p) (F.toPrefunctor.mapPath q)).hom ▷ F.map f) :=
-    ((conj_eqToHom_iff_heq' _ _ ..).mp rfl).trans (whiskerRight_heq
-      (F.map_pathEval_comp p q) (F.map_comp_pathEval p q) ih rfl)
+    ((conj_eqToHom_iff_heq' _ _ ..).mp rfl).trans (whiskerRight_heq rfl rfl rfl
+      (heq_of_eq (F.map_pathEval_comp p q)) (heq_of_eq (F.map_comp_pathEval p q)) HEq.rfl ih)
   have he3 : HEq (F.map₂ (α_ p.eval q.eval f).hom)
       (α_ (F.toPrefunctor.mapPath p).eval (F.toPrefunctor.mapPath q).eval (F.map f)).hom := by
     have ha := F.map₂_associator p.eval q.eval f
     simp only [F.mapComp_eq_eqToIso, eqToIso.hom, eqToIso.inv, eqToHom_whiskerRight,
       whiskerLeft_eqToHom, eqToHom_trans_assoc, eqToHom_trans] at ha
     exact ((conj_eqToHom_iff_heq' ..).mp ha).trans
-      (associator_hom_heq (F.map_pathEval p) (F.map_pathEval q) rfl)
+      (associator_hom_heq rfl rfl rfl rfl
+        (heq_of_eq (F.map_pathEval p)) (heq_of_eq (F.map_pathEval q)) HEq.rfl)
   have hinv : HEq (F.map₂ (Path.evalCons q f).inv)
       (Path.evalCons (F.toPrefunctor.mapPath q) (F.map f)).inv :=
     (conj_eqToHom_iff_heq' ..).mp (F.map₂_evalCons_inv q f)
@@ -218,9 +219,11 @@ private theorem map₂_evalComp_hom_cons_middle (F : StrictPseudofunctor B C) {a
         eqToHom (F.map_comp p.eval (q.cons f).eval).symm)
       ((F.toPrefunctor.mapPath p).eval ◁
         (Path.evalCons (F.toPrefunctor.mapPath q) (F.map f)).inv) :=
-    ((conj_eqToHom_iff_heq' _ _ ..).mp rfl).trans (whiskerLeft_heq (F.map_pathEval p)
-      ((F.map_comp q.eval f).trans (congrArg (· ≫ F.map f) (F.map_pathEval q)))
-      (F.map_pathEval (q.cons f)) hinv)
+    ((conj_eqToHom_iff_heq' _ _ ..).mp rfl).trans
+      (whiskerLeft_heq rfl rfl rfl (heq_of_eq (F.map_pathEval p))
+      (heq_of_eq ((F.map_comp q.eval f).trans
+        (congrArg (· ≫ F.map f) (F.map_pathEval q))))
+      (heq_of_eq (F.map_pathEval (q.cons f))) hinv)
   have h0 := (F.map_pathEval ((p.comp q).cons f)).trans
     (congrArg (fun r ↦ (r.cons (F.map f)).eval) (F.toPrefunctor.mapPath_comp p q))
   have h1 := (F.map_comp (p.comp q).eval f).trans
@@ -308,7 +311,8 @@ theorem map₂_whiskerLeftEval (F : StrictPseudofunctor B C) {a b c : B}
         eqToHom (F.map_comp p.eval q'.eval).symm)
       ((F.toPrefunctor.mapPath p).eval ◁ φ) :=
     ((conj_eqToHom_iff_heq' _ _ ..).mp rfl).trans
-      (whiskerLeft_heq (F.map_pathEval p) (F.map_pathEval q) (F.map_pathEval q')
+      (whiskerLeft_heq rfl rfl rfl (heq_of_eq (F.map_pathEval p))
+        (heq_of_eq (F.map_pathEval q)) (heq_of_eq (F.map_pathEval q'))
         ((conj_eqToHom_iff_heq' _ (F.map₂ θ) ..).mp rfl).symm)
   have he3 : HEq (F.map₂ (Path.evalComp p q').inv)
       (Path.evalComp (F.toPrefunctor.mapPath p) (F.toPrefunctor.mapPath q')).inv :=
@@ -348,8 +352,9 @@ theorem map₂_whiskerRightEval (F : StrictPseudofunctor B C) {a b c : B}
         eqToHom (F.map_comp p'.eval q.eval).symm)
       (φ ▷ (F.toPrefunctor.mapPath q).eval) :=
     ((conj_eqToHom_iff_heq' _ _ ..).mp rfl).trans
-      (whiskerRight_heq (F.map_pathEval p) (F.map_pathEval p')
-        ((conj_eqToHom_iff_heq' _ (F.map₂ θ) ..).mp rfl).symm (F.map_pathEval q))
+      (whiskerRight_heq rfl rfl rfl (heq_of_eq (F.map_pathEval p))
+        (heq_of_eq (F.map_pathEval p')) (heq_of_eq (F.map_pathEval q))
+        ((conj_eqToHom_iff_heq' _ (F.map₂ θ) ..).mp rfl).symm)
   have he3 : HEq (F.map₂ (Path.evalComp p' q).inv)
       (Path.evalComp (F.toPrefunctor.mapPath p') (F.toPrefunctor.mapPath q)).inv :=
     (conj_eqToHom_iff_heq' ..).mp (F.map₂_evalComp_inv p' q)

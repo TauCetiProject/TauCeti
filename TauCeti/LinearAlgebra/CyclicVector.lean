@@ -7,6 +7,8 @@ module
 
 public import Mathlib.LinearAlgebra.Determinant
 
+import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
+
 /-!
 # Cyclic vectors for additive endomorphisms
 
@@ -38,6 +40,13 @@ theorem isCyclicVector_iff : IsCyclicVector R D n v ↔
       Submodule.span R (Set.range fun i : Fin n ↦ (D ^ (i : ℕ)) v) = ⊤ :=
   Iff.rfl
 
+/-- `IsCyclicVector` in terms of the function iterates `(⇑D)^[i]` rather than the powers `D ^ i` in
+`AddMonoid.End M`. -/
+theorem isCyclicVector_iff_iterate : IsCyclicVector R D n v ↔
+    LinearIndependent R (fun i : Fin n ↦ (⇑D)^[i] v) ∧
+      Submodule.span R (Set.range fun i : Fin n ↦ (⇑D)^[i] v) = ⊤ := by
+  simp only [isCyclicVector_iff, AddMonoid.End.coe_pow]
+
 /-- A vector whose first `n` iterates form a basis is cyclic of rank `n`. -/
 theorem IsCyclicVector.of_basis (b : Basis (Fin n) R M) (hb : ∀ i, b i = (D ^ (i : ℕ)) v) :
     IsCyclicVector R D n v := by
@@ -68,5 +77,23 @@ theorem IsCyclicVector.basis_apply (h : IsCyclicVector R D n v) (i : Fin n) :
 theorem IsCyclicVector.sum_repr_iterate (h : IsCyclicVector R D n v) (x : M) :
     ∑ i : Fin n, h.basis.repr x i • (D^[i.val]) v = x := by
   simpa only [h.basis_apply] using h.basis.sum_repr x
+
+/-- The basis given by a cyclic vector consists of the function iterates `(⇑D)^[i] v`. -/
+theorem IsCyclicVector.coe_basis_eq_iterate (h : IsCyclicVector R D n v) :
+    ⇑h.basis = fun i : Fin n ↦ (⇑D)^[i] v := by
+  simp only [h.coe_basis, AddMonoid.End.coe_pow]
+
+section Field
+
+variable {K : Type*} [Field K] [Module K M] [FiniteDimensional K M]
+
+/-- In a finite-dimensional vector space, a vector whose first `finrank K M` iterates are linearly
+independent is cyclic of rank `finrank K M`. -/
+theorem IsCyclicVector.of_linearIndependent_iterate
+    (h : LinearIndependent K fun i : Fin (finrank K M) ↦ (⇑D)^[i] v) :
+    IsCyclicVector K D (finrank K M) v :=
+  isCyclicVector_iff_iterate.mpr ⟨h, h.span_eq_top_of_card_eq_finrank' (Fintype.card_fin _)⟩
+
+end Field
 
 end TauCeti

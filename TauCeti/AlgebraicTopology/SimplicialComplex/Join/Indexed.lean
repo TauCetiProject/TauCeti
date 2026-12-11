@@ -160,6 +160,19 @@ theorem realization_apply_eq_zero_of_fst_eq {x : (indexedJoin A).Realization}
     exact hne (realization_support_injOn_fst x
       (Finsupp.mem_support_iff.mpr hv) (Finsupp.mem_support_iff.mpr hw) hvw)
 
+/-- Over an index with a vertex, a point in the realization of an indexed join has nonzero
+barycentric coordinate at most at one vertex: there is a vertex away from which its coordinates
+over that index vanish. -/
+theorem realization_exists_forall_ne_apply_eq_zero (x : (indexedJoin A).Realization) (i : ι)
+    [Nonempty (A i)] : ∃ a₀ : A i, ∀ a, a ≠ a₀ → x.val ⟨i, a⟩ = 0 := by
+  by_cases h : ∃ a₀, x.val ⟨i, a₀⟩ ≠ 0
+  · obtain ⟨a₀, h₀⟩ := h
+    refine ⟨a₀, fun a ha => ?_⟩
+    exact (realization_apply_eq_zero_of_fst_eq (x := x) (v := ⟨i, a⟩) (w := ⟨i, a₀⟩) rfl
+      (by simpa using ha)).resolve_right h₀
+  · simp only [ne_eq, not_exists, not_not] at h
+    exact ⟨Classical.arbitrary _, fun a _ => h a⟩
+
 /-- The subjoin of a family supported on a finite set of indices. -/
 abbrev finiteSubjoin (A : ι → Type v) (s : Finset ι) :
     AbstractSimplicialComplex (Σ i : s, A i.val) :=

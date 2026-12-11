@@ -14,7 +14,9 @@ import TauCeti.Analysis.Real.Sqrt
 
 `IsCoercive.apply_self_pos` extracts the strict diagonal positivity argument shared by
 `TauCeti.coerciveRiemannianMetric` and `IsCoercive.pos_of_forall_apply_eq_smul_inner`.
-It requires neither symmetry nor finite dimension.
+It requires neither symmetry nor finite dimension. In particular a coercive form has trivial
+adjoint kernel (`IsCoercive.ker_flip_eq_bot`), so the compatibility condition of the Fredholm
+alternative for a coercive form is vacuous.
 Operator-norm convergence to a coercive form also gives eventual uniform multiplicative
 comparison of square roots of diagonal values along any filter. The varying forms need
 not be symmetric or coercive.
@@ -46,6 +48,14 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 theorem apply_self_pos (hB : IsCoercive B) {v : E} (hv : v ≠ 0) : 0 < B v v := by
   obtain ⟨c, hc, h⟩ := hB
   exact (mul_pos (mul_pos hc (norm_pos_iff.mpr hv)) (norm_pos_iff.mpr hv)).trans_le (h v)
+
+/-- **A coercive form has trivial adjoint kernel**: the only `w` with `B(v, w) = 0` for every `v`
+is `w = 0`. Coercivity constrains only the diagonal values `B(w, w)`, which `B` shares with its
+transpose `B.flip`. -/
+theorem ker_flip_eq_bot (hB : IsCoercive B) : B.flip.ker = ⊥ :=
+  (Submodule.eq_bot_iff _).2 fun w hw => by_contra fun h => (hB.apply_self_pos h).ne' <| by
+    rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe] at hw
+    simpa using DFunLike.congr_fun hw w
 
 end IsCoercive
 

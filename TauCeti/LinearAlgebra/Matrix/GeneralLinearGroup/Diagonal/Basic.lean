@@ -62,10 +62,13 @@ element (`TauCeti.diagGL_const`).
 
 ## Main statements
 
+* `TauCeti.diagGL_coe_fin_two`: the matrix underlying `diagGL ![a, b]` is `diagonal ![a, b]`.
 * `TauCeti.map_diagonal_eq_diagGL`, `TauCeti.map_diagonal_mulSingle`: a diagonal matrix whose
   entries map to units maps to the corresponding element `diagGL t`.
 * `TauCeti.diagGL_mul_mul_inv_apply`: conjugation by `diagGL t` acts on the `(i, j)` entry by
-  `x ↦ tᵢ x tⱼ⁻¹`, and `TauCeti.diagGL_inv_mul_mul_apply` conjugation by its inverse.
+  `x ↦ tᵢ x tⱼ⁻¹`, and `TauCeti.diagGL_inv_mul_mul_apply` conjugation by its inverse;
+  `TauCeti.coe_diagGL_mul_mul_inv_apply` and `TauCeti.coe_diagGL_inv_mul_mul_apply` are the same
+  formulas for an arbitrary square matrix.
 * `TauCeti.isUnit_apply_of_isDiag`: the diagonal entries of an invertible diagonal matrix are
   units.
 * `TauCeti.coe_inv_of_coe_eq_diagonal`: over a division ring, the inverse of an invertible
@@ -125,29 +128,47 @@ theorem diagGL_coe (t : ι → kˣ) :
     (diagGL t : Matrix ι ι k) = Matrix.diagonal fun i => (t i : k) := by
   rfl
 
+/-- The matrix underlying `diagGL ![a, b]` is the diagonal matrix with entries `a` and `b`. -/
+theorem diagGL_coe_fin_two (a b : kˣ) :
+    (diagGL ![a, b] : Matrix (Fin 2) (Fin 2) k) = Matrix.diagonal ![(a : k), b] := by
+  rw [diagGL_coe]
+  congr 1
+  ext i
+  fin_cases i <;> simp
+
 /-- The entries of `diagGL t` vanish off the diagonal and equal `t i` on it. -/
 @[simp]
 theorem diagGL_apply (t : ι → kˣ) (i j : ι) :
     diagGL t i j = if i = j then (t i : k) else 0 := by
   rw [diagGL_coe, Matrix.diagonal_apply]
 
+/-- Conjugating an arbitrary square matrix by a diagonal matrix `t` acts on its `(i, j)` entry
+by `x ↦ tᵢ x tⱼ⁻¹`. -/
+theorem coe_diagGL_mul_mul_inv_apply (t : ι → kˣ) (x : Matrix ι ι k) (i j : ι) :
+    ((diagGL t : Matrix ι ι k) * x * (((diagGL t)⁻¹ : GL ι k) : Matrix ι ι k)) i j =
+      ((t i : kˣ) : k) * x i j * (((t j)⁻¹ : kˣ) : k) := by
+  rw [← map_inv, diagGL_coe, diagGL_coe, Matrix.mul_diagonal, Matrix.diagonal_mul, Pi.inv_apply]
+
 /-- Conjugation by a diagonal matrix `t` acts on the `(i, j)` entry of a matrix by
 `x ↦ tᵢ x tⱼ⁻¹`. -/
 theorem diagGL_mul_mul_inv_apply (t : ι → kˣ) (g : GL ι k) (i j : ι) :
     ((diagGL t * g * (diagGL t)⁻¹ : GL ι k) : Matrix ι ι k) i j =
       ((t i : kˣ) : k) * ((g : GL ι k) : Matrix ι ι k) i j * (((t j)⁻¹ : kˣ) : k) := by
-  have hval : (((diagGL t)⁻¹ : GL ι k) : Matrix ι ι k) =
-      Matrix.diagonal fun a => (((t a)⁻¹ : kˣ) : k) := by
-    rw [← map_inv diagGL t, diagGL_coe]
-    simp
-  simp only [Units.val_mul, diagGL_coe, hval, Matrix.diagonal_mul, Matrix.mul_diagonal]
+  rw [Units.val_mul, Units.val_mul, coe_diagGL_mul_mul_inv_apply]
+
+/-- Conjugating an arbitrary square matrix by the inverse of a diagonal matrix `t` acts on its
+`(i, j)` entry by `x ↦ tᵢ⁻¹ x tⱼ`. -/
+theorem coe_diagGL_inv_mul_mul_apply (t : ι → kˣ) (x : Matrix ι ι k) (i j : ι) :
+    ((((diagGL t)⁻¹ : GL ι k) : Matrix ι ι k) * x * diagGL t) i j =
+      (((t i)⁻¹ : kˣ) : k) * x i j * ((t j : kˣ) : k) := by
+  rw [← map_inv, diagGL_coe, diagGL_coe, Matrix.mul_diagonal, Matrix.diagonal_mul, Pi.inv_apply]
 
 /-- Conjugation by the inverse of a diagonal matrix `t` acts on the `(i, j)` entry of a matrix by
 `x ↦ tᵢ⁻¹ x tⱼ`. -/
 theorem diagGL_inv_mul_mul_apply (t : ι → kˣ) (g : GL ι k) (i j : ι) :
     (((diagGL t)⁻¹ * g * diagGL t : GL ι k) : Matrix ι ι k) i j =
       (((t i)⁻¹ : kˣ) : k) * ((g : GL ι k) : Matrix ι ι k) i j * ((t j : kˣ) : k) := by
-  simpa [map_inv] using diagGL_mul_mul_inv_apply t⁻¹ g i j
+  rw [Units.val_mul, Units.val_mul, coe_diagGL_inv_mul_mul_apply]
 
 /-- The trace of a diagonal element of the general linear group is the sum of its diagonal
 entries. -/

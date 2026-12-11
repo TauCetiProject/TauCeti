@@ -78,11 +78,13 @@ variable {k : Type u} {G : Type v} [Field k] [Group G]
 private noncomputable def inertiaLift : inertia A → A ≃ₗ[k] A :=
   Classical.choose (exists_isProjectiveRep_inertia_restrict_eq A hScalar)
 
+omit [Nontrivial A] in
 private theorem exists_isProjectiveRep_inertiaLift :
     ∃ α : inertia A → inertia A → kˣ, IsProjectiveRep (inertiaLift A hScalar) α :=
   ⟨_, (Classical.choose_spec (Classical.choose_spec
     (exists_isProjectiveRep_inertia_restrict_eq A hScalar))).1⟩
 
+omit [Nontrivial A] in
 private theorem inertiaLift_apply_apply (g : inertia A) (n : N) (x : A) :
     inertiaLift A hScalar g (A.ρ n x) =
       A.ρ (MulAut.conjNormal (g : G) n) (inertiaLift A hScalar g x) :=

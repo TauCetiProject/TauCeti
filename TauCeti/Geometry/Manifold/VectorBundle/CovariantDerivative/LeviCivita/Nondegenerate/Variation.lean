@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: The Tau Ceti contributors, Axel Delaval, Zhiyuan Zhang, Leheng Chen
 -/
 module
 
@@ -23,7 +23,7 @@ import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Musical
 
 Let `g_s` be a one-parameter family of smooth nondegenerate metrics on `M`, of any signature,
 jointly `C²` in `(s, x)` as a map into the bundle of bilinear forms on `TM`, and let `∇ˢ` be a
-Levi-Civita connection of `g_s` for each `s`. Write `h = ∂ₛ g_s` for the parameter derivative at
+Levi-Civita connection of `g_s` for `s` near `t`. Write `h = ∂ₛ g_s` for the parameter derivative at
 `s = t`, a symmetric field of bilinear forms. This file proves that for a vector field `Y` which is
 differentiable at `x`, the curve `s ↦ ∇ˢ_v Y` in `T_x M` is differentiable at `t`, and that its
 derivative `(∂ₜ∇)_v Y` satisfies the **first variation formula**
@@ -36,9 +36,9 @@ Christoffel symbols.
 
 For a smooth family `g` of nondegenerate metrics over a parameter manifold `P`, as bundled by
 `TauCeti.Manifold.ContMDiffNondegenerateMetricFamily`, the formula holds along every parameter
-curve `c` which is `C²` at `t`, with `h` the first variation `δ_{c'(t)} g` of the family in the
-direction of the velocity of `c`. Consequently the derivative at `t` of `s ↦ ∇^{c s}_v Y` depends
-only on `c t` and `c'(t)`.
+curve `c` differentiable at `t`, provided the connections are Levi-Civita near `t`. Here `h` is
+the first variation `δ_{c'(t)} g` of the family in the direction of the velocity of `c`.
+Consequently the derivative at `t` of `s ↦ ∇^{c s}_v Y` depends only on `c t` and `c'(t)`.
 
 The proof differentiates the Koszul formula `2 g_s(∇ˢ_X Y, Z) = K_{g_s}(X, Y, Z)` in `s`. The
 parameter derivative of the Koszul expression is the Koszul expression of `h`
@@ -67,8 +67,7 @@ parameter manifold along a parameter curve:
   with `h` the first variation of the family in the direction of the velocity of the curve.
 * `deriv_covariantDerivative_apply_eq_of_mfderiv_eq`: the variation of the connection depends only
   on the position and velocity of the curve.
-* `differentiableAt_difference_of_isLeviCivitaConnection`,
-  `hasDerivAt_difference_of_isLeviCivitaConnection` and
+* `hasDerivAt_difference_of_isLeviCivitaConnection` and
   `two_mul_apply_deriv_difference_eq_derivBilinearTensor`: the same results for the difference
   tensors `∇ˢ - ∇ᵗ` (Mathlib's `CovariantDerivative.difference`), whose derivative `Γ'` at `t` is
   the tensor of the first variation formula.
@@ -84,6 +83,9 @@ parameter manifold along a parameter curve:
 * B. Chow and D. Knopf, *The Ricci Flow: An Introduction*, AMS (2004), Chapter 3, Lemma 3.2.
 * B. O'Neill, *Semi-Riemannian Geometry with Applications to Relativity*, Academic Press, 1983,
   Ch. 3, Thm. 11: the Koszul formula for nondegenerate metrics.
+* J. Morgan and G. Tian, *Ricci Flow and the Poincaré Conjecture*, §19.2.
+* https://github.com/frenzymath/lean-eval-submissions
+* https://github.com/frenzymath/PoincareConjecture
 -/
 
 public section
@@ -112,16 +114,30 @@ variable {g : ℝ → ContMDiffNondegenerateMetric (I := I) (M := M)}
   {cov : ℝ → CovariantDerivative I E (fun x : M ↦ TangentSpace I x)}
   {Y : Π x : M, TangentSpace I x}
 
-/-- In a family of Levi-Civita connections of a family of nondegenerate metrics, the pairing
-`2 g_s(∇ˢ_v Y, w)` is the Koszul expression of `g_s` on extensions of `v` and `w`. -/
+/-- The metric pairing of the covariant derivative is half the Koszul expression on
+extensions of the direction and test vectors. -/
 private theorem two_mul_apply_eq_koszulBilinear_extend
-    (hcov : ∀ s, (g s).IsLeviCivitaConnection (cov s)) (hY : MDiffAt (T% Y) x)
-    (s : ℝ) (v w : TangentSpace I x) :
-    2 * g s x (cov s Y x v) w = koszulBilinear I (g s) (extend E v) Y (extend E w) x := by
-  have h := (hcov s).two_apply_eq_koszul (mdifferentiableAt_extend I E v) hY
+    {g₀ : ContMDiffNondegenerateMetric (I := I) (M := M)}
+    {cov₀ : CovariantDerivative I E (fun x : M ↦ TangentSpace I x)}
+    (hcov : g₀.IsLeviCivitaConnection cov₀) (hY : MDiffAt (T% Y) x)
+    (v w : TangentSpace I x) :
+    2 * g₀ x (cov₀ Y x v) w = koszulBilinear I g₀ (extend E v) Y (extend E w) x := by
+  have h := hcov.two_apply_eq_koszul (mdifferentiableAt_extend I E v) hY
     (mdifferentiableAt_extend I E w)
   rw [ContMDiffNondegenerateMetric.koszul_apply, ← koszulBilinear_apply] at h
   simpa using h
+
+omit [FiniteDimensional ℝ E] in
+private theorem two_mul_apply_deriv_eq_of_koszul_derivative
+    {G : ℝ → E →L[ℝ] E →L[ℝ] ℝ} {U : ℝ → E} {G' : E →L[ℝ] E →L[ℝ] ℝ}
+    {K : ℝ → ℝ} {K' : ℝ} {w : E}
+    (hG : HasDerivAt G G' t) (hU : HasDerivAt U (deriv U t) t)
+    (hK : HasDerivAt K K' t) (heq : (fun s ↦ 2 * G s (U s) w) =ᶠ[𝓝 t] K) :
+    2 * G t (deriv U t) w = K' - 2 * G' (U t) w := by
+  have hprod := ((hG.clm_apply hU).clm_apply (hasDerivAt_const t w)).const_mul 2
+  simp only [map_zero, add_zero, add_apply] at hprod
+  have h := hprod.unique (hK.congr_of_eventuallyEq heq)
+  linarith
 
 /-- The curve `s ↦ ∇ˢ_v Y` differs by a constant from the curve `s ↦ ∇ˢ_v Y₀` for the extension
 `Y₀` of `Y x`: the difference `∇ˢ - ∇ᵗ` is tensorial, so `∇ˢ_v Y - ∇ᵗ_v Y` depends on `Y` only
@@ -138,9 +154,29 @@ private theorem apply_eq_apply_extend_add (hY : MDiffAt (T% Y) x) (s : ℝ) (v :
   rw [← sub_add_cancel (cov s Y x v) (cov t Y x v), h']
   abel
 
+private theorem differentiableAt_covariantDerivative_apply_of_koszul
+    (hcov : ∀ᶠ s in 𝓝 t, (g s).IsLeviCivitaConnection (cov s))
+    (hG : DifferentiableAt ℝ (fun s ↦ (g s x : E →L[ℝ] E →L[ℝ] ℝ)) t)
+    (hY : MDiffAt (T% Y) x) (v : TangentSpace I x)
+    (hK : ∀ w : TangentSpace I x,
+      DifferentiableAt ℝ (fun s ↦ koszulBilinear I (g s) (extend E v) Y (extend E w) x) t) :
+    DifferentiableAt ℝ (fun s ↦ cov s Y x v) t := by
+  let G : ℝ → E →L[ℝ] E →L[ℝ] ℝ := fun s ↦ g s x
+  let U : ℝ → E := fun s ↦ tangentSpaceCastModel I x (cov s Y x v)
+  have hφ : DifferentiableAt ℝ (fun s ↦ G s (U s)) t := by
+    refine (differentiableAt_clm_apply (F := E) (G := ℝ)).mpr fun w ↦ ?_
+    refine ((hK w).const_mul (2⁻¹ : ℝ)).congr_of_eventuallyEq (hcov.mono fun s hs ↦ ?_)
+    dsimp only
+    rw [← two_mul_apply_eq_koszulBilinear_extend hs hY v w, inv_mul_cancel_left₀ two_ne_zero]
+    -- Both sides pair the same tangent vectors, read in the model for the normed-space derivative.
+    rfl
+  -- At `t`, `G` unfolds to the metric at `x` with its tangent fibre read as `E`.
+  exact hG.of_clm_apply_of_isInvertible (A := G) (u := U) hφ
+    (show (G t).IsInvertible from (g t).isStrong.isInvertible x)
+
 /-- Levi-Civita connections vary differentiably with the metric, for vector fields `C²` at `x`. -/
 private theorem differentiableAt_covariantDerivative_apply_of_contMDiffAt
-    (hcov : ∀ s, (g s).IsLeviCivitaConnection (cov s))
+    (hcov : ∀ᶠ s in 𝓝 t, (g s).IsLeviCivitaConnection (cov s))
     (hg : ContMDiffAt (𝓘(ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E →L[ℝ] ℝ)) 2
       (fun q : ℝ × M ↦ TotalSpace.mk' (E →L[ℝ] E →L[ℝ] ℝ)
         (E := fun y : M ↦ TangentSpace I y →L[ℝ] TangentSpace I y →L[ℝ] ℝ) q.2 (g q.1 q.2))
@@ -151,25 +187,14 @@ private theorem differentiableAt_covariantDerivative_apply_of_contMDiffAt
   set G : ℝ → E →L[ℝ] E →L[ℝ] ℝ := fun s ↦ g s x
   have hG : DifferentiableAt ℝ G t := differentiableAt_clm_apply₂.mpr
     (differentiableAt_apply_apply_of_contMDiffAt (b := fun s ↦ g s) (by norm_num) hg)
-  -- The covectors `g_s(∇ˢ_v Y, ·)`, which are half the Koszul expressions.
-  have hφ : DifferentiableAt ℝ (fun s ↦ G s (cov s Y x v)) t := by
-    refine differentiableAt_clm_apply.mpr fun c ↦ ?_
-    have hK := (differentiableAt_koszulBilinear (b := fun s ↦ g s) hg (contMDiffAt_extend I E v) hY
-      (contMDiffAt_extend I E c)).const_mul (1 / 2 : ℝ)
-    refine hK.congr_of_eventuallyEq (Eventually.of_forall fun s ↦ ?_)
-    have := two_mul_apply_eq_koszulBilinear_extend hcov (hY.mdifferentiableAt two_ne_zero) s v c
-    dsimp only
-    rw [← this, one_div, inv_mul_cancel_left₀ two_ne_zero]
-    -- `G s` is `g s x` with the tangent space at `x` read as the model space.
-    rfl
-  have hinv := (DifferentiableAt.clm_inverse_of_completeSpace hG
-    ((g t).isStrong.isInvertible x)).clm_apply hφ
-  refine hinv.congr_of_eventuallyEq (Eventually.of_forall fun s ↦ ?_)
-  exact (((g s).isStrong.isInvertible x).inverse_apply_self _).symm
+  exact differentiableAt_covariantDerivative_apply_of_koszul hcov hG
+    (hY.mdifferentiableAt two_ne_zero) v fun w ↦
+      differentiableAt_koszulBilinear (b := fun s ↦ g s) hg (contMDiffAt_extend I E v) hY
+        (contMDiffAt_extend I E w)
 
 /-- The first variation of the Levi-Civita connection, for vector fields `C²` at `x`. -/
 private theorem two_mul_apply_deriv_eq_of_contMDiffAt
-    (hcov : ∀ s, (g s).IsLeviCivitaConnection (cov s))
+    (hcov : ∀ᶠ s in 𝓝 t, (g s).IsLeviCivitaConnection (cov s))
     (hg : ContMDiffAt (𝓘(ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E →L[ℝ] ℝ)) 2
       (fun q : ℝ × M ↦ TotalSpace.mk' (E →L[ℝ] E →L[ℝ] ℝ)
         (E := fun y : M ↦ TangentSpace I y →L[ℝ] TangentSpace I y →L[ℝ] ℝ) q.2 (g q.1 q.2))
@@ -186,40 +211,29 @@ private theorem two_mul_apply_deriv_eq_of_contMDiffAt
   have hu : HasDerivAt u (deriv u t) t := hu'.hasDerivAt
   set G : ℝ → E →L[ℝ] E →L[ℝ] ℝ := fun s ↦ g s x
   have hG : HasDerivAt G (h x) t := hasDerivAt_clm_apply₂.mpr (hh x)
-  -- Differentiate `2 g_s(∇ˢ_v Y, w)` directly ...
-  have hleft : HasDerivAt (fun s ↦ 2 * g s x (cov s Y x v) w)
-      (2 * (h x (cov t Y x v) w + g t x (deriv u t) w)) t := by
-    have := ((hG.clm_apply hu).clm_apply
-      (hasDerivAt_const (x := t) (c := tangentSpaceCastModel I x w))).const_mul 2
-    simp only [map_zero, add_zero, add_apply] at this
-    -- `G s`, `u s` and `tangentSpaceCastModel I x w` are `g s x`, `∇ˢ_v Y` and `w`.
-    exact this
-  -- ... and as the Koszul expression of `g_s`, whose derivative is that of `h`.
   have hright := hasDerivAt_koszulBilinear (b := fun s ↦ g s) hg (Eventually.of_forall hh)
     (contMDiffAt_extend I E v) hY (contMDiffAt_extend I E w)
-  have hK := hleft.unique (hright.congr_of_eventuallyEq (Eventually.of_forall fun s ↦
-    two_mul_apply_eq_koszulBilinear_extend hcov (hY.mdifferentiableAt two_ne_zero) s v w))
+  have hK := two_mul_apply_deriv_eq_of_koszul_derivative (w := tangentSpaceCastModel I x w)
+    hG hu hright (hcov.mono fun _ hs ↦
+      two_mul_apply_eq_koszulBilinear_extend hs (hY.mdifferentiableAt two_ne_zero) v w)
   -- Rewrite the Koszul expression of the symmetric field `h` along the torsion-free `∇ᵗ`.
   have hsymm (y : M) (a c : TangentSpace I y) : h y a c = h y c a :=
     (hh y a c).unique ((hh y c a).congr_of_eventuallyEq
       (Eventually.of_forall fun s ↦ (g s).apply_comm y a c))
-  have hid := koszulBilinear_sub_two_mul_apply_eq_derivBilinearTensor (hcov t).torsion hsymm
+  have hid := koszulBilinear_sub_two_mul_apply_eq_derivBilinearTensor
+    hcov.self_of_nhds.torsion hsymm
     (fun _ _ ↦ mdifferentiableAt_apply_apply_of_hasDerivAt_family (b := fun s ↦ g s) hg
       (Eventually.of_forall hh))
     (mdifferentiableAt_extend I E v) (hY.mdifferentiableAt two_ne_zero)
     (mdifferentiableAt_extend I E w)
   simp only [extend_apply_self] at hid
-  have key : 2 * g t x (deriv u t) w =
-      (cov t).derivBilinearTensor h x (Y x) w v + (cov t).derivBilinearTensor h x v w (Y x) -
-        (cov t).derivBilinearTensor h x v (Y x) w := by
-    linarith
-  -- The derivative of `u` is that of `s ↦ ∇ˢ_v Y`, with the tangent space read as `E`.
-  exact key
+  -- Unfold `G` and `u` and read the pairing with `w` in the model space of the tangent fibre.
+  exact hK.trans hid
 
 /-- For a vector field `Y` differentiable at `x`, the curve `s ↦ ∇ˢ_v Y` has the same derivative at
 `t` as the curve `s ↦ ∇ˢ_v Y₀` for the extension `Y₀` of `Y x`. -/
 private theorem hasDerivAt_apply_of_extend
-    (hcov : ∀ s, (g s).IsLeviCivitaConnection (cov s))
+    (hcov : ∀ᶠ s in 𝓝 t, (g s).IsLeviCivitaConnection (cov s))
     (hg : ContMDiffAt (𝓘(ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E →L[ℝ] ℝ)) 2
       (fun q : ℝ × M ↦ TotalSpace.mk' (E →L[ℝ] E →L[ℝ] ℝ)
         (E := fun y : M ↦ TangentSpace I y →L[ℝ] TangentSpace I y →L[ℝ] ℝ) q.2 (g q.1 q.2))
@@ -238,10 +252,10 @@ private theorem hasDerivAt_apply_of_extend
 
 /-- **Levi-Civita connections vary differentiably with the metric.** Let `g_s` be a family of
 smooth nondegenerate metrics, jointly `C²` in `(s, y)` at `(t, x)`, and let `∇ˢ` be a Levi-Civita
-connection of `g_s` for every `s`. Then for every vector field `Y` which is differentiable at `x`
+connection of `g_s` for `s` near `t`. Then for every vector field `Y` which is differentiable at `x`
 and every `v ∈ T_x M`, the curve `s ↦ ∇ˢ_v Y` in `T_x M` is differentiable at `t`. -/
 theorem differentiableAt_covariantDerivative_apply_of_isLeviCivitaConnection
-    (hcov : ∀ s, (g s).IsLeviCivitaConnection (cov s))
+    (hcov : ∀ᶠ s in 𝓝 t, (g s).IsLeviCivitaConnection (cov s))
     (hg : ContMDiffAt (𝓘(ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E →L[ℝ] ℝ)) 2
       (fun q : ℝ × M ↦ TotalSpace.mk' (E →L[ℝ] E →L[ℝ] ℝ)
         (E := fun y : M ↦ TangentSpace I y →L[ℝ] TangentSpace I y →L[ℝ] ℝ) q.2 (g q.1 q.2))
@@ -253,15 +267,15 @@ theorem differentiableAt_covariantDerivative_apply_of_isLeviCivitaConnection
 
 /-- **The first variation of the Levi-Civita connection.** Let `g_s` be a family of smooth
 nondegenerate metrics, jointly `C²` in `(s, y)` at `(t, x)`, with parameter derivative
-`h = ∂ₛ g_s` at `s = t`, and let `∇ˢ` be a Levi-Civita connection of `g_s` for every `s`. Then for
-every vector field `Y` which is differentiable at `x` and all `v, w ∈ T_x M`,
+`h = ∂ₛ g_s` at `s = t`, and let `∇ˢ` be a Levi-Civita connection of `g_s` for `s` near `t`.
+Then for every vector field `Y` differentiable at `x` and all `v, w ∈ T_x M`,
 
 `2 g_t((∂ₜ∇)_v Y, w) = (∇ᵗ_v h)(Y, w) + (∇ᵗ_Y h)(v, w) - (∇ᵗ_w h)(v, Y)`,
 
 where `(∂ₜ∇)_v Y` is the derivative at `t` of `s ↦ ∇ˢ_v Y` and `∇ᵗh` is the covariant derivative
 `CovariantDerivative.derivBilinearTensor` of `h` along `∇ᵗ`. -/
 theorem two_mul_apply_deriv_eq_derivBilinearTensor_of_isLeviCivitaConnection
-    (hcov : ∀ s, (g s).IsLeviCivitaConnection (cov s))
+    (hcov : ∀ᶠ s in 𝓝 t, (g s).IsLeviCivitaConnection (cov s))
     (hg : ContMDiffAt (𝓘(ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E →L[ℝ] ℝ)) 2
       (fun q : ℝ × M ↦ TotalSpace.mk' (E →L[ℝ] E →L[ℝ] ℝ)
         (E := fun y : M ↦ TangentSpace I y →L[ℝ] TangentSpace I y →L[ℝ] ℝ) q.2 (g q.1 q.2))
@@ -289,34 +303,126 @@ variable {EP : Type*} [NormedAddCommGroup EP] [NormedSpace ℝ EP]
   (g : ContMDiffNondegenerateMetricFamily I M IP P) {c : ℝ → P}
   {Y : Π x : M, TangentSpace I x}
 
-/-- Along a parameter curve which is `C²` at `t`, the metrics of a smooth family form a
-one-parameter family which is jointly `C²` at `(t, x)`. -/
-private theorem contMDiffAt_metric_comp (hc : ContMDiffAt 𝓘(ℝ) IP 2 c t) :
-    ContMDiffAt (𝓘(ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E →L[ℝ] ℝ)) 2
-      (fun q : ℝ × M ↦ TotalSpace.mk' (E →L[ℝ] E →L[ℝ] ℝ)
-        (E := fun y : M ↦ TangentSpace I y →L[ℝ] TangentSpace I y →L[ℝ] ℝ) q.2
-          (g.metric (c q.1) q.2))
-      (t, x) := by
-  simpa only [metric_apply] using g.contMDiffAt_comp (by norm_num) hc x
-
 variable [FiniteDimensional ℝ E] {cov : ℝ → CovariantDerivative I E (fun x : M ↦ TangentSpace I x)}
 
+omit [FiniteDimensional ℝ E] in
+private theorem hasDerivAt_koszulBilinear_comp
+    (hc : MDifferentiableAt 𝓘(ℝ) IP c t)
+    {X Y Z : Π x : M, TangentSpace I x} (hX : CMDiffAt 2 (T% X) x)
+    (hY : CMDiffAt 2 (T% Y) x) (hZ : CMDiffAt 2 (T% Z) x) :
+    HasDerivAt (fun s ↦ koszulBilinear I (g.metric (c s)) X Y Z x)
+      (koszulBilinear I (g.variation (c t) (mfderiv 𝓘(ℝ) IP c t 1)) X Y Z x) t := by
+  exact hasDerivAt_koszulBilinear_of_hasDerivAt_mvfderiv
+    (g.hasDerivAt_mvfderiv_metric_apply_apply_comp hc hY hZ (X x))
+    (g.hasDerivAt_mvfderiv_metric_apply_apply_comp hc hZ hX (Y x))
+    (g.hasDerivAt_mvfderiv_metric_apply_apply_comp hc hX hY (Z x))
+    (fun u w ↦ by simpa only [metric_apply] using g.hasDerivAt_apply_apply_comp hc x u w)
+
+section FirstOrderPath
+
+variable (hc : MDifferentiableAt 𝓘(ℝ) IP c t)
+  (hcov : ∀ᶠ s in 𝓝 t, (g.metric (c s)).IsLeviCivitaConnection (cov s))
+
+include hc hcov
+
+private theorem differentiableAt_apply_extend
+    (u v : TangentSpace I x) :
+    DifferentiableAt ℝ (F := E) (fun s ↦ cov s (extend E u) x v) t := by
+  let G : ℝ → E →L[ℝ] E →L[ℝ] ℝ := fun s ↦ g.metric (c s) x
+  have hG : DifferentiableAt ℝ G t :=
+    (differentiableAt_clm_apply₂ (F := E) (F' := E) (G := ℝ)).mpr fun a w ↦ by
+      simp only [G, metric_apply]
+      exact (g.hasDerivAt_apply_apply_comp hc x a w).differentiableAt
+  exact differentiableAt_covariantDerivative_apply_of_koszul hcov hG
+    (mdifferentiableAt_extend I E u) v fun w ↦
+      (g.hasDerivAt_koszulBilinear_comp hc (contMDiffAt_extend I E v)
+        (contMDiffAt_extend I E u) (contMDiffAt_extend I E w)).differentiableAt
+
+/-- The connection difference at a fixed point is differentiable along a differentiable path
+of a smooth metric family, provided the connections are Levi-Civita near the evaluation time. -/
+theorem hasDerivAt_difference_of_isLeviCivitaConnection (y : M) :
+    HasDerivAt (F := E →L[ℝ] E →L[ℝ] E) (fun s ↦ (cov s).difference (cov t) y)
+      (deriv (fun s ↦ (cov s).difference (cov t) y) t) t := by
+  -- The tangent fibre at `y` is definitionally `E` and is read in its model-space instances.
+  let G : ℝ → E →L[ℝ] E →L[ℝ] E := fun s ↦ (cov s).difference (cov t) y
+  have hG : DifferentiableAt ℝ G t := by
+    refine (differentiableAt_clm_apply₂ (F := E) (F' := E) (G := E)).mpr
+      fun (u v : TangentSpace I y) ↦ ?_
+    have h := (g.differentiableAt_apply_extend hc hcov u v).sub_const (cov t (extend E u) y v)
+    exact h.congr_of_eventuallyEq (Eventually.of_forall fun s ↦
+      congrArg (fun A ↦ A v) ((cov s).difference_apply_eq_extend (cov t) y u))
+  exact DifferentiableAt.hasDerivAt (𝕜 := ℝ) (F := E →L[ℝ] E →L[ℝ] E) hG
+
+private theorem hasDerivAt_apply_of_difference
+    (hY : MDiffAt (T% Y) x) (v : TangentSpace I x) :
+    HasDerivAt (F := E) (fun s ↦ cov s Y x v)
+      (deriv (fun s ↦ (cov s).difference (cov t) x) t (Y x) v) t := by
+  have h := (hasDerivAt_clm_apply₂ (F := E) (F' := E) (G := E)).mp
+    (g.hasDerivAt_difference_of_isLeviCivitaConnection hc hcov x) (Y x) v
+  refine (HasDerivAt.add_const (F := E) (cov t Y x v) h).congr_of_eventuallyEq
+    (Eventually.of_forall fun s ↦ ?_)
+  have heq := congrArg (fun A ↦ A v) ((cov s).difference_apply (cov t) hY)
+  rw [sub_apply] at heq
+  exact sub_eq_iff_eq_add.mp heq.symm
+
+/-- Along a parameter path `c` differentiable at `t`, suppose the connections are Levi-Civita
+near `t`. Write `h = δ_{c'(t)} g` and let `Γ'` be the derivative of the connection difference.
+Then
+
+`2 g(Γ'(u, v), w) = (∇ᵗ_v h)(u, w) + (∇ᵗ_u h)(v, w) - (∇ᵗ_w h)(v, u)`. -/
+theorem two_mul_apply_deriv_difference_eq_derivBilinearTensor
+    (y : M) (u v w : TangentSpace I y) :
+    2 * g (c t, y) (deriv (fun s ↦ (cov s).difference (cov t) y) t u v) w =
+      (cov t).derivBilinearTensor (g.variation (c t) (mfderiv 𝓘(ℝ) IP c t 1)) y u w v +
+        (cov t).derivBilinearTensor (g.variation (c t) (mfderiv 𝓘(ℝ) IP c t 1)) y v w u -
+        (cov t).derivBilinearTensor (g.variation (c t) (mfderiv 𝓘(ℝ) IP c t 1)) y v u w := by
+  let h := g.variation (c t) (mfderiv 𝓘(ℝ) IP c t 1)
+  let U : ℝ → E := fun s ↦ cov s (extend E u) y v
+  let G : ℝ → E →L[ℝ] E →L[ℝ] ℝ := fun s ↦ g (c s, y)
+  have hU := g.hasDerivAt_apply_of_difference hc hcov (mdifferentiableAt_extend I E u) v
+  have hG : HasDerivAt G (h y) t := hasDerivAt_clm_apply₂.mpr (g.hasDerivAt_apply_apply_comp hc y)
+  let w' : E := tangentSpaceCastModel I y w
+  have hright := g.hasDerivAt_koszulBilinear_comp hc (contMDiffAt_extend I E v)
+    (contMDiffAt_extend I E u) (contMDiffAt_extend I E w)
+  have heq : (fun s ↦ 2 * G s (U s) w') =ᶠ[𝓝 t]
+      fun s ↦ koszulBilinear I (g.metric (c s)) (extend E v) (extend E u) (extend E w) y := by
+    filter_upwards [hcov] with s hs
+    have hPair := two_mul_apply_eq_koszulBilinear_extend hs (mdifferentiableAt_extend I E u) v w
+    rw [metric_apply] at hPair
+    -- Unfold `G`, `U` and `w'` to read the metric pairing in the tangent fibre as `E`.
+    exact hPair
+  have hK := two_mul_apply_deriv_eq_of_koszul_derivative hG
+    hU.differentiableAt.hasDerivAt hright heq
+  have hderiv := hU.deriv
+  rw [extend_apply_self] at hderiv
+  have hh := g.mdifferentiable_variation (c t) (mfderiv 𝓘(ℝ) IP c t 1) y
+  have hid := koszulBilinear_sub_two_mul_apply_eq_derivBilinearTensor hcov.self_of_nhds.torsion
+    (g.variation_apply_comm _ _) (fun _ _ hV hW ↦ by
+      simpa [mdifferentiableAt_section] using hh.clm_bundle_apply₂ hV hW)
+    (mdifferentiableAt_extend I E v) (mdifferentiableAt_extend I E u)
+    (mdifferentiableAt_extend I E w)
+  simp only [extend_apply_self] at hid
+  -- The same identifications read the derivative of `U` and the pairing with `w'` in `E`.
+  dsimp only
+  exact (congrArg (fun v' : E ↦ 2 * G t v' w') hderiv.symm).trans (hK.trans hid)
+
+end FirstOrderPath
+
 /-- **Levi-Civita connections vary differentiably along a parameter curve.** Let `g` be a smooth
-family of nondegenerate metrics parametrized by `P`, let `c` be a parameter curve which is `C²`
-at `t`, and let `∇ˢ` be a Levi-Civita connection of `g_{c s}` for every `s`. Then for every vector
+family of nondegenerate metrics parametrized by `P`, let `c` be differentiable at `t`, and let
+`∇ˢ` be a Levi-Civita connection of `g_{c s}` near `t`. Then for every vector
 field `Y` which is differentiable at `x` and every `v ∈ T_x M`, the curve `s ↦ ∇ˢ_v Y` in `T_x M`
 is differentiable at `t`. -/
 theorem differentiableAt_covariantDerivative_apply_of_isLeviCivitaConnection
-    (hc : ContMDiffAt 𝓘(ℝ) IP 2 c t)
-    (hcov : ∀ s, (g.metric (c s)).IsLeviCivitaConnection (cov s))
+    (hc : MDifferentiableAt 𝓘(ℝ) IP c t)
+    (hcov : ∀ᶠ s in 𝓝 t, (g.metric (c s)).IsLeviCivitaConnection (cov s))
     (hY : MDiffAt (T% Y) x) (v : TangentSpace I x) :
     DifferentiableAt ℝ (fun s ↦ cov s Y x v) t :=
-  TauCeti.Manifold.differentiableAt_covariantDerivative_apply_of_isLeviCivitaConnection hcov
-    (g.contMDiffAt_metric_comp hc) hY v
+  (g.hasDerivAt_apply_of_difference hc hcov hY v).differentiableAt
 
 /-- **The first variation of the Levi-Civita connection along a parameter curve.** Let `g` be a
-smooth family of nondegenerate metrics parametrized by `P`, let `c` be a parameter curve which is
-`C²` at `t`, and let `∇ˢ` be a Levi-Civita connection of `g_{c s}` for every `s`. Write
+smooth family of nondegenerate metrics parametrized by `P`, let `c` be differentiable at `t`,
+and let `∇ˢ` be a Levi-Civita connection of `g_{c s}` near `t`. Write
 `h = δ_{c'(t)} g` for the first variation of `g` at `c t` in the direction of the velocity of `c`,
 which is the parameter derivative `∂ₜ g_{c t}`. Then for every vector field `Y` which is
 differentiable at `x` and all `v, w ∈ T_x M`,
@@ -326,92 +432,26 @@ differentiable at `x` and all `v, w ∈ T_x M`,
 where `(∂ₜ∇)_v Y` is the derivative at `t` of `s ↦ ∇ˢ_v Y` and `∇ᵗh` is the covariant derivative
 `CovariantDerivative.derivBilinearTensor` of `h` along `∇ᵗ`. -/
 theorem two_mul_apply_deriv_eq_derivBilinearTensor_of_isLeviCivitaConnection
-    (hc : ContMDiffAt 𝓘(ℝ) IP 2 c t)
-    (hcov : ∀ s, (g.metric (c s)).IsLeviCivitaConnection (cov s))
+    (hc : MDifferentiableAt 𝓘(ℝ) IP c t)
+    (hcov : ∀ᶠ s in 𝓝 t, (g.metric (c s)).IsLeviCivitaConnection (cov s))
     (hY : MDiffAt (T% Y) x) (v w : TangentSpace I x) :
     2 * g (c t, x) (deriv (fun s ↦ cov s Y x v) t) w =
       (cov t).derivBilinearTensor (g.variation (c t) (mfderiv 𝓘(ℝ) IP c t 1)) x (Y x) w v +
         (cov t).derivBilinearTensor (g.variation (c t) (mfderiv 𝓘(ℝ) IP c t 1)) x v w (Y x) -
         (cov t).derivBilinearTensor (g.variation (c t) (mfderiv 𝓘(ℝ) IP c t 1)) x v (Y x) w := by
-  have hd : MDifferentiableAt 𝓘(ℝ) IP c t := hc.mdifferentiableAt (by norm_num)
-  have h := TauCeti.Manifold.two_mul_apply_deriv_eq_derivBilinearTensor_of_isLeviCivitaConnection
-    hcov (g.contMDiffAt_metric_comp hc)
-    (fun y v w ↦ by simpa only [metric_apply] using g.hasDerivAt_apply_apply_comp hd y v w) hY v w
-  simpa only [metric_apply] using h
-
-/-- **The difference tensors of a family of Levi-Civita connections vary differentiably.** Let
-`g` be a smooth family of nondegenerate metrics parametrized by `P`, let `c` be a parameter curve
-which is `C²` at `t`, and let `∇ˢ` be a Levi-Civita connection of `g_{c s}` for every `s`. Then for
-every `y ∈ M` the curve `s ↦ (∇ˢ - ∇ᵗ)_y` of tensors at `y` is differentiable at `t`. -/
-theorem differentiableAt_difference_of_isLeviCivitaConnection
-    (hc : ContMDiffAt 𝓘(ℝ) IP 2 c t)
-    (hcov : ∀ s, (g.metric (c s)).IsLeviCivitaConnection (cov s)) (y : M) :
-    DifferentiableAt ℝ (F := E →L[ℝ] E →L[ℝ] E)
-      (fun s ↦ (cov s).difference (cov t) y) t := by
-  refine (TauCeti.differentiableAt_clm_apply₂ (F := E) (F' := E) (G := E)).mpr
-    fun (u v : TangentSpace I y) ↦ ?_
-  have h := DifferentiableAt.sub_const (F := E)
-    (g.differentiableAt_covariantDerivative_apply_of_isLeviCivitaConnection hc hcov
-      (mdifferentiableAt_extend I E u) v) (cov t (extend E u) y v)
-  exact h.congr_of_eventuallyEq (Eventually.of_forall fun s ↦
-    congrArg (fun A ↦ A v) ((cov s).difference_apply_eq_extend (cov t) y u))
-
-/-- **The derivative of the difference tensors of a family of Levi-Civita connections.** In the
-setting of `differentiableAt_difference_of_isLeviCivitaConnection`, the curve `s ↦ (∇ˢ - ∇ᵗ)_y`
-has derivative `Γ'_y = ∂ₛ (∇ˢ - ∇ᵗ)_y` at `t`, as a curve in the normed space `E →L E →L E`. -/
-theorem hasDerivAt_difference_of_isLeviCivitaConnection
-    (hc : ContMDiffAt 𝓘(ℝ) IP 2 c t)
-    (hcov : ∀ s, (g.metric (c s)).IsLeviCivitaConnection (cov s)) (y : M) :
-    HasDerivAt (F := E →L[ℝ] E →L[ℝ] E) (fun s ↦ (cov s).difference (cov t) y)
-      (deriv (fun s ↦ (cov s).difference (cov t) y) t) t :=
-  -- The fibres `T_y M` are read as the model space `E`, whose normed structure the parameter
-  -- derivative of the difference tensors uses.
-  DifferentiableAt.hasDerivAt (𝕜 := ℝ) (F := E →L[ℝ] E →L[ℝ] E)
-    (g.differentiableAt_difference_of_isLeviCivitaConnection hc hcov y)
-
-/-- **The variation of the Levi-Civita connection as a tensor.** Let `g` be a smooth family of
-nondegenerate metrics parametrized by `P`, let `c` be a parameter curve which is `C²` at `t`, and
-let `∇ˢ` be a Levi-Civita connection of `g_{c s}` for every `s`. Write `h = δ_{c'(t)} g` for the
-first variation of `g` in the direction of the velocity of `c`, and `Γ'` for the derivative at `t`
-of the difference tensors `∇ˢ - ∇ᵗ` at `y`. Then for all `u, v, w ∈ T_y M`,
-
-`2 g_{c t}(Γ'(u, v), w) = (∇ᵗ_v h)(u, w) + (∇ᵗ_u h)(v, w) - (∇ᵗ_w h)(v, u)`,
-
-where `∇ᵗh` is the covariant derivative `CovariantDerivative.derivBilinearTensor` of `h` along
-`∇ᵗ`. -/
-theorem two_mul_apply_deriv_difference_eq_derivBilinearTensor
-    (hc : ContMDiffAt 𝓘(ℝ) IP 2 c t)
-    (hcov : ∀ s, (g.metric (c s)).IsLeviCivitaConnection (cov s)) (y : M)
-    (u v w : TangentSpace I y) :
-    2 * g (c t, y) (deriv (fun s ↦ (cov s).difference (cov t) y) t u v) w =
-      (cov t).derivBilinearTensor (g.variation (c t) (mfderiv 𝓘(ℝ) IP c t 1)) y u w v +
-        (cov t).derivBilinearTensor (g.variation (c t) (mfderiv 𝓘(ℝ) IP c t 1)) y v w u -
-        (cov t).derivBilinearTensor (g.variation (c t) (mfderiv 𝓘(ℝ) IP c t 1)) y v u w := by
-  have hdu := (TauCeti.hasDerivAt_clm_apply₂ (F := E) (F' := E) (G := E)).mp
-    (g.hasDerivAt_difference_of_isLeviCivitaConnection hc hcov y) u v
-  -- The curve `s ↦ Γ'` evaluated on `(u, v)` is `s ↦ ∇ˢ_v U` shifted by a constant.
-  have hext := HasDerivAt.sub_const (F := E) (cov t (extend E u) y v)
-    (DifferentiableAt.hasDerivAt (F := E)
-      (g.differentiableAt_covariantDerivative_apply_of_isLeviCivitaConnection hc hcov
-        (mdifferentiableAt_extend I E u) v))
-  have heq : deriv (fun s ↦ (cov s).difference (cov t) y) t u v =
-      deriv (fun s ↦ cov s (extend E u) y v) t :=
-    hdu.unique (hext.congr_of_eventuallyEq (Eventually.of_forall fun s ↦
-      congrArg (fun A ↦ A v) ((cov s).difference_apply_eq_extend (cov t) y u)))
-  rw [heq]
-  simpa only [extend_apply_self] using
-    g.two_mul_apply_deriv_eq_derivBilinearTensor_of_isLeviCivitaConnection hc hcov
-      (mdifferentiableAt_extend I E u) v w
+  have hd := HasDerivAt.deriv (F := E) (g.hasDerivAt_apply_of_difference hc hcov hY v)
+  exact (congrArg (fun z : E ↦ 2 * g (c t, x) z w) hd).trans
+    (g.two_mul_apply_deriv_difference_eq_derivBilinearTensor hc hcov x (Y x) v w)
 
 /-- **The variation of the Levi-Civita connection vanishes where the metric variation is
-parallel.** Let `g` be a smooth family of nondegenerate metrics parametrized by `P`, let `c` be a
-parameter curve which is `C²` at `t`, and let `∇ˢ` be a Levi-Civita connection of `g_{c s}` for
-every `s`. If the first variation `h = δ_{c'(t)} g` is parallel at `y` for `∇ᵗ`, as for the
+parallel.** Let `g` be a smooth family of nondegenerate metrics parametrized by `P`, let `c` be
+differentiable at `t`, and let `∇ˢ` be a Levi-Civita connection of `g_{c s}` near `t`.
+If the first variation `h = δ_{c'(t)} g` is parallel at `y` for `∇ᵗ`, as for the
 conformal variation `h = λ g_{c t}` by a constant `λ`, then the derivative `Γ'` at `t` of the
 difference tensors `∇ˢ - ∇ᵗ` vanishes at `y`. -/
 theorem deriv_difference_eq_zero_of_derivBilinearTensor_eq_zero
-    (hc : ContMDiffAt 𝓘(ℝ) IP 2 c t)
-    (hcov : ∀ s, (g.metric (c s)).IsLeviCivitaConnection (cov s)) {y : M}
+    (hc : MDifferentiableAt 𝓘(ℝ) IP c t)
+    (hcov : ∀ᶠ s in 𝓝 t, (g.metric (c s)).IsLeviCivitaConnection (cov s)) {y : M}
     (hh : (cov t).derivBilinearTensor (g.variation (c t) (mfderiv 𝓘(ℝ) IP c t 1)) y = 0) :
     deriv (fun s ↦ (cov s).difference (cov t) y) t = 0 := by
   ext u v : 2
@@ -424,8 +464,9 @@ theorem deriv_difference_eq_zero_of_derivBilinearTensor_eq_zero
 smooth vector fields is smooth on an open set: by the first variation formula and the Koszul
 expression of `h = δ_{c'(t)} g`, it is `K_h(Y, X, Z) / 2 - h(∇ᵗ_Y X, Z)`. -/
 private theorem contMDiffOn_apply_deriv_difference [IsManifold IP 1 P]
-    (hc : ContMDiffAt 𝓘(ℝ) IP 2 c t)
-    (hcov : ∀ s, (g.metric (c s)).IsLeviCivitaConnection (cov s)) {s : Set M} (hs : IsOpen s)
+    (hc : MDifferentiableAt 𝓘(ℝ) IP c t)
+    (hcov : ∀ᶠ s in 𝓝 t, (g.metric (c s)).IsLeviCivitaConnection (cov s))
+    {s : Set M} (hs : IsOpen s)
     {X Y Z : Π y : M, TangentSpace I y}
     (hX : ContMDiffOn I (I.prod 𝓘(ℝ, E)) ∞ (fun y ↦ TotalSpace.mk' E y (X y)) s)
     (hY : ContMDiffOn I (I.prod 𝓘(ℝ, E)) ∞ (fun y ↦ TotalSpace.mk' E y (Y y)) s)
@@ -435,7 +476,7 @@ private theorem contMDiffOn_apply_deriv_difference [IsManifold IP 1 P]
       s := by
   set h := g.variation (c t) (mfderiv 𝓘(ℝ) IP c t 1)
   have hh := g.contMDiff_variation (c t) (mfderiv 𝓘(ℝ) IP c t 1)
-  have hcovX := ((hcov t).contMDiffOn le_rfl hs (by simpa using hX)).clm_bundle_apply hY
+  have hcovX := (hcov.self_of_nhds.contMDiffOn le_rfl hs (by simpa using hX)).clm_bundle_apply hY
   have hK := (contMDiffOn_const (c := (2 : ℝ)⁻¹)).mul
     (contMDiffOn_koszulBilinear (n := ∞) (m := ∞) (b := h) hs (by simp)
       (by simpa using hh.contMDiffOn) (by simpa using hY) (by simpa using hX)
@@ -445,7 +486,7 @@ private theorem contMDiffOn_apply_deriv_difference [IsManifold IP 1 P]
       (hU : ContMDiffOn I (I.prod 𝓘(ℝ, E)) ∞ (fun y ↦ TotalSpace.mk' E y (U y)) s) :
       MDiffAt (T% U) y :=
     (hU.mdifferentiableOn (by simp)).mdifferentiableAt (hs.mem_nhds hy)
-  have hid := koszulBilinear_sub_two_mul_apply_eq_derivBilinearTensor (hcov t).torsion
+  have hid := koszulBilinear_sub_two_mul_apply_eq_derivBilinearTensor hcov.self_of_nhds.torsion
     (g.variation_apply_comm _ _)
     (fun _ _ hV hW ↦ by
       simpa [mdifferentiableAt_section] using
@@ -456,13 +497,13 @@ private theorem contMDiffOn_apply_deriv_difference [IsManifold IP 1 P]
   linarith
 
 /-- **The variation of a family of Levi-Civita connections is a smooth tensor field.** Let `g` be
-a smooth family of nondegenerate metrics parametrized by `P`, let `c` be a parameter curve which is
-`C²` at `t`, and let `∇ˢ` be a Levi-Civita connection of `g_{c s}` for every `s`. Then the
+a smooth family of nondegenerate metrics parametrized by `P`, let `c` be differentiable at `t`,
+and let `∇ˢ` be a Levi-Civita connection of `g_{c s}` near `t`. Then the
 derivative `Γ'` at `t` of the difference tensors `∇ˢ - ∇ᵗ` is a smooth section of
 `Hom(TM, Hom(TM, TM))`. -/
 theorem contMDiff_deriv_difference_of_isLeviCivitaConnection [IsManifold IP 1 P]
-    (hc : ContMDiffAt 𝓘(ℝ) IP 2 c t)
-    (hcov : ∀ s, (g.metric (c s)).IsLeviCivitaConnection (cov s)) :
+    (hc : MDifferentiableAt 𝓘(ℝ) IP c t)
+    (hcov : ∀ᶠ s in 𝓝 t, (g.metric (c s)).IsLeviCivitaConnection (cov s)) :
     ContMDiff I (I.prod 𝓘(ℝ, E →L[ℝ] E →L[ℝ] E)) ∞
       (fun y ↦ TotalSpace.mk' (E →L[ℝ] E →L[ℝ] E)
         (E := fun y : M ↦ TangentSpace I y →L[ℝ] TangentSpace I y →L[ℝ] TangentSpace I y) y
@@ -509,20 +550,21 @@ theorem contMDiff_deriv_difference_of_isLeviCivitaConnection [IsManifold IP 1 P]
 
 /-- **The variation of the Levi-Civita connection depends only on the position and velocity of
 the parameter curve.** Let `g` be a smooth family of nondegenerate metrics parametrized by `P`,
-and let `∇ᵖ` be a
-Levi-Civita connection of `g_p` for every `p`. If two parameter curves `c₁` and `c₂`, both `C²`
-at `t`, have the same position and velocity at `t`, then for every vector field `Y`
+and let `∇ᵖ` be a Levi-Civita connection of `g_p` near the common parameter position.
+If two parameter curves `c₁` and `c₂` are differentiable at `t` and have the same position
+and velocity there, then for every vector field `Y`
 differentiable at `x` the curves `s ↦ ∇^{c₁ s}_v Y` and `s ↦ ∇^{c₂ s}_v Y` have the same
 derivative at `t`. -/
 theorem deriv_covariantDerivative_apply_eq_of_mfderiv_eq
-    {cov : P → CovariantDerivative I E (fun x : M ↦ TangentSpace I x)}
-    (hcov : ∀ p, (g.metric p).IsLeviCivitaConnection (cov p)) {c₁ c₂ : ℝ → P}
-    (hc₁ : ContMDiffAt 𝓘(ℝ) IP 2 c₁ t) (hc₂ : ContMDiffAt 𝓘(ℝ) IP 2 c₂ t) (h₀ : c₁ t = c₂ t)
+    {cov : P → CovariantDerivative I E (fun x : M ↦ TangentSpace I x)} {c₁ c₂ : ℝ → P}
+    (hcov : ∀ᶠ p in 𝓝 (c₁ t), (g.metric p).IsLeviCivitaConnection (cov p))
+    (hc₁ : MDifferentiableAt 𝓘(ℝ) IP c₁ t) (hc₂ : MDifferentiableAt 𝓘(ℝ) IP c₂ t) (h₀ : c₁ t = c₂ t)
     (h₁ : mfderiv 𝓘(ℝ) IP c₁ t 1 = mfderiv 𝓘(ℝ) IP c₂ t 1) (hY : MDiffAt (T% Y) x)
     (v : TangentSpace I x) :
     deriv (fun s ↦ cov (c₁ s) Y x v) t = deriv (fun s ↦ cov (c₂ s) Y x v) t := by
   -- Along each curve, the first variation formula only involves its position and velocity.
-  have key (c : ℝ → P) (hc : ContMDiffAt 𝓘(ℝ) IP 2 c t) (p : P) (u : TangentSpace IP p)
+  have key (c : ℝ → P) (hc : MDifferentiableAt 𝓘(ℝ) IP c t) (p : P) (u : TangentSpace IP p)
+      (hcov : ∀ᶠ p' in 𝓝 p, (g.metric p').IsLeviCivitaConnection (cov p'))
       (hp : c t = p) (hu : mfderiv 𝓘(ℝ) IP c t 1 = u) (w : TangentSpace I x) :
       2 * g (p, x) (deriv (fun s ↦ cov (c s) Y x v) t) w =
         (cov p).derivBilinearTensor (g.variation p u) x (Y x) w v +
@@ -530,11 +572,11 @@ theorem deriv_covariantDerivative_apply_eq_of_mfderiv_eq
           (cov p).derivBilinearTensor (g.variation p u) x v (Y x) w := by
     subst hp hu
     exact g.two_mul_apply_deriv_eq_derivBilinearTensor_of_isLeviCivitaConnection hc
-      (fun s ↦ hcov (c s)) hY v w
+      (hc.continuousAt.eventually hcov) hY v w
   rw [← sub_eq_zero]
   refine ((g.metric (c₁ t)).nondegenerate x).1 _ fun w ↦ ?_
-  have e₁ := key c₁ hc₁ (c₁ t) _ rfl rfl w
-  have e₂ := key c₂ hc₂ (c₁ t) _ h₀.symm h₁.symm w
+  have e₁ := key c₁ hc₁ (c₁ t) _ hcov rfl rfl w
+  have e₂ := key c₂ hc₂ (c₁ t) _ hcov h₀.symm h₁.symm w
   simp only [metric_apply, map_sub, LinearMap.sub_apply, ContinuousLinearMap.toBilinForm_apply]
   linarith
 

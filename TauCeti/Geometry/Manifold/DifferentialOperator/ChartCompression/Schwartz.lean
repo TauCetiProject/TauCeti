@@ -101,6 +101,20 @@ theorem cutoffPushforwardSchwartz_apply (ψ : 𝓓(⟨e.target, e.open_target⟩
     cutoffPushforwardSchwartz he ψ u y = ψ y • u (e.symm y) :=
   e.complexCutoffPushforward_apply he ψ u y
 
+omit [T2Space M] in
+/-- **Changing the chart of a reading.** If two charts have the same inverse on the support of the
+cutoff `ψ`, read as a test function on both chart targets, then reading a function through either
+chart gives the same Schwartz function. -/
+theorem cutoffPushforwardSchwartz_congr {e' : OpenPartialHomeomorph M (CoordinateSpace n)}
+    (he' : e' ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+    {ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ)} {ψ' : 𝓓(⟨e'.target, e'.open_target⟩, ℝ)}
+    (hψ : (ψ : CoordinateSpace n → ℝ) = ψ') (h : EqOn e.symm e'.symm (tsupport ψ)) :
+    e.cutoffPushforwardSchwartz he ψ = e'.cutoffPushforwardSchwartz he' ψ' := by
+  ext u y
+  rw [cutoffPushforwardSchwartz_apply, cutoffPushforwardSchwartz_apply,
+    ← complexCutoffPushforward_apply he, ← complexCutoffPushforward_apply he',
+    complexCutoffPushforward_congr he he' hψ h]
+
 /-- On the chart source, the reading `ψ · (u ∘ e⁻¹)` composed with the chart is `(ψ ∘ e) u`. -/
 theorem cutoffPushforwardSchwartz_apply_eq_of_mem (ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ))
     (u : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) {x : M} (hx : x ∈ e.source) :

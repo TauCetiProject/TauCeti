@@ -35,6 +35,8 @@ unitary group, Mathlib's `Matrix.blockDiagonal` reindexed from `ι × T` to `T �
 
 * `TauCeti.Fock.coordSum`, `TauCeti.Fock.boxProd`: the splitting of the coordinates as an orthogonal
   sum, and the external product along it.
+* `TauCeti.Fock.blockSplitEquiv`: the splitting `S × ι₁ ⊔ S × ι₂ ≃ S × ι` of the block
+  coordinates induced by a splitting of the coordinates.
 * `TauCeti.Fock.piTensor`: the external product `⊗_τ v_τ` of a finite family.
 * `TauCeti.Fock.blockDiagonalHom`: the block diagonal embedding `U(ε)^T → U(ε ∘ pr₂)`.
 
@@ -94,6 +96,17 @@ private theorem sum_coordSumEquiv (e : ι₁ ⊕ ι₂ ≃ ι) (f : ι → ℂ) 
     ∑ i, f i = ∑ j, f (e (Sum.inl j)) + ∑ j, f (e (Sum.inr j)) := by
   rw [← e.sum_comp, Fintype.sum_sum_type]
 
+omit [DecidableEq ι] [DecidableEq ι₁] [DecidableEq ι₂] in
+/-- The Gaussian splits along a splitting of the coordinates: the Gaussian of
+`coordSumEquiv e x` is the product of the Gaussians of the two parts of `x`. -/
+theorem gaussian_coordSumEquiv (e : ι₁ ⊕ ι₂ ≃ ι) (x : (ι₁ → ℂ) × (ι₂ → ℂ)) :
+    gaussian ι (coordSumEquiv ι₁ ι₂ e x) = gaussian ι₁ x.1 * gaussian ι₂ x.2 := by
+  simp only [gaussian_apply, ← Complex.exp_add]
+  congr 1
+  rw [sum_coordSumEquiv e]
+  simp only [coordSumEquiv_apply, Sum.elim_inl, Sum.elim_inr]
+  ring
+
 variable {e : ι₁ ⊕ ι₂ ≃ ι}
 
 omit [Fintype ι] [DecidableEq ι] [Fintype ι₁] [DecidableEq ι₁] [Fintype ι₂] [DecidableEq ι₂] in
@@ -126,12 +139,7 @@ def coordSum (he : ε ∘ e = Sum.elim ε₁ ε₂) :
     rw [sum_coordSumEquiv e, sum_coordSumEquiv e]
     simp only [coordSumEquiv_apply, Sum.elim_inl, Sum.elim_inr, h₁, h₂]
     ring
-  vacuum_equiv x := by
-    simp only [gaussian_apply, ← Complex.exp_add]
-    congr 1
-    rw [sum_coordSumEquiv e]
-    simp only [coordSumEquiv_apply, Sum.elim_inl, Sum.elim_inr]
-    ring
+  vacuum_equiv := gaussian_coordSumEquiv e
 
 variable (he : ε ∘ e = Sum.elim ε₁ ε₂)
 
@@ -170,6 +178,36 @@ section Product
 
 /-- The signs `(τ, i) ↦ ε i` on `T × ι`. -/
 abbrev blockSign (S : Type*) (ε : ι → ℤˣ) : S × ι → ℤˣ := fun p ↦ ε p.2
+
+section BlockSplit
+
+variable (S : Type*) {ι₁ ι₂ : Type*} (e : ι₁ ⊕ ι₂ ≃ ι)
+
+/-- The splitting `S × ι₁ ⊔ S × ι₂ ≃ S × ι` of the block coordinates induced by a splitting
+`e : ι₁ ⊕ ι₂ ≃ ι` of the coordinates. -/
+def blockSplitEquiv : (S × ι₁) ⊕ (S × ι₂) ≃ S × ι :=
+  (Equiv.prodSumDistrib S ι₁ ι₂).symm.trans ((Equiv.refl S).prodCongr e)
+
+omit [Fintype ι] [DecidableEq ι] in
+@[simp]
+theorem blockSplitEquiv_inl (p : S × ι₁) : blockSplitEquiv S e (.inl p) = (p.1, e (.inl p.2)) :=
+  (rfl)
+
+omit [Fintype ι] [DecidableEq ι] in
+@[simp]
+theorem blockSplitEquiv_inr (p : S × ι₂) : blockSplitEquiv S e (.inr p) = (p.1, e (.inr p.2)) :=
+  (rfl)
+
+omit [Fintype ι] [DecidableEq ι] in
+variable {e} in
+/-- The induced splitting of the block coordinates carries the signs `(τ, i) ↦ ε i` to those of
+`ε₁` followed by those of `ε₂`. -/
+theorem blockSign_comp_blockSplitEquiv {ε₁ : ι₁ → ℤˣ} {ε₂ : ι₂ → ℤˣ}
+    (he : ε ∘ e = Sum.elim ε₁ ε₂) :
+    blockSign S ε ∘ blockSplitEquiv S e = Sum.elim (blockSign S ε₁) (blockSign S ε₂) :=
+  funext fun p ↦ by rcases p with p | p <;> exact congrFun he _
+
+end BlockSplit
 
 variable {T : Type*} [Fintype T] [DecidableEq T]
 

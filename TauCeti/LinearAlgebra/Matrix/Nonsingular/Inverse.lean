@@ -44,6 +44,11 @@ When `det A` is a unit, multiplying a vector by `A` and by `A⁻¹`, in either o
 `S' * S = 1`, and `P * M * S' = M` for both `M = G` and `M = A`, then `G⁻¹ * A` commutes with `S`
 (`Matrix.commute_inv_mul_of_mul_mul_eq`).
 
+For a splitting `A = M - N` with `M` invertible, `M⁻¹ * A = 1 - M⁻¹ * N`
+(`Matrix.inv_mul_eq_one_sub_inv_mul`). If `Q = P + d • N` with `P` and `Q` invertible and
+`(P⁻¹ * N) *ᵥ v = c • v`, then `(1 + d * c) • ((Q⁻¹ * N) *ᵥ v) = c • v`
+(`Matrix.smul_inv_mul_mulVec_eq_smul_of_inv_mul_mulVec_eq_smul`).
+
 `LinearMap.toMatrix_ringInverse` identifies the matrix of an endomorphism's ring inverse.
 
 By the cofactor formula, the last diagonal entry of the inverse of a matrix of size `k + 1` is
@@ -203,6 +208,26 @@ theorem mulVec_nonsing_inv_mulVec {A : Matrix n n R} (h : IsUnit A.det) (v : n �
 theorem nonsing_inv_mulVec_mulVec {A : Matrix n n R} (h : IsUnit A.det) (v : n → R) :
     A⁻¹ *ᵥ (A *ᵥ v) = v := by
   rw [mulVec_mulVec, nonsing_inv_mul A h, one_mulVec]
+
+/-- For a splitting `A = M - N` with `M` invertible, `M⁻¹ * A = 1 - M⁻¹ * N`. -/
+theorem inv_mul_eq_one_sub_inv_mul {A M N : Matrix n n R} (hAMN : A = M - N) (hM : IsUnit M) :
+    M⁻¹ * A = 1 - M⁻¹ * N := by
+  rw [hAMN, Matrix.mul_sub, nonsing_inv_mul _ ((isUnit_iff_isUnit_det M).1 hM)]
+
+/-- Let `Q = P + d • N` with `P` and `Q` invertible. If `v` is an eigenvector of `P⁻¹ * N` for
+`c`, then `(1 + d * c) • ((Q⁻¹ * N) *ᵥ v) = c • v`. When `1 + d * c` is a unit `u`, `v` is
+therefore an eigenvector of `Q⁻¹ * N` for `u⁻¹ * c`. -/
+theorem smul_inv_mul_mulVec_eq_smul_of_inv_mul_mulVec_eq_smul {P Q N : Matrix n n R} {d c : R}
+    {v : n → R} (hP : IsUnit P) (hQ : IsUnit Q) (hQP : Q = P + d • N)
+    (hv : (P⁻¹ * N) *ᵥ v = c • v) :
+    (1 + d * c) • ((Q⁻¹ * N) *ᵥ v) = c • v := by
+  have hNv : N *ᵥ v = c • (P *ᵥ v) := by
+    rw [← mulVec_smul, ← hv, ← mulVec_mulVec,
+      mulVec_nonsing_inv_mulVec ((isUnit_iff_isUnit_det P).1 hP)]
+  have hQv : Q *ᵥ v = (1 + d * c) • (P *ᵥ v) := by
+    rw [hQP, add_mulVec, smul_mulVec, hNv, smul_smul, add_smul, one_smul]
+  rw [← mulVec_mulVec, hNv, mulVec_smul, smul_comm, ← mulVec_smul, ← hQv,
+    nonsing_inv_mulVec_mulVec ((isUnit_iff_isUnit_det Q).1 hQ)]
 
 end Matrix
 

@@ -85,6 +85,13 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   {S : Type*} [TopologicalSpace S] [ChartedSpace K S]
   {σ : S → M} {s₀ : S}
 
+/-- A slice `σ` is `C^n` when its slice map `(g, s) ↦ g • σ s` is, being its restriction to
+`{1} × S`. -/
+theorem contMDiff_of_contMDiff_smul_slice {n : ℕ∞ω}
+    (hΦ : ContMDiff (I.prod J) I' n fun p : G × S ↦ p.1 • σ p.2) : ContMDiff J I' n σ := by
+  simpa only [Function.comp_def, id, one_smul] using
+    hΦ.comp ((contMDiff_const (c := (1 : G))).prodMk contMDiff_id)
+
 /-- **Slice maps are differentiable.** If `σ` is differentiable at `s₀`, then the slice map
 `(h, s) ↦ h • σ s` is differentiable at `(g, s₀)` for every `g`. -/
 theorem mdifferentiableAt_smul_slice [ContMDiffSMul I I' 1 G M]

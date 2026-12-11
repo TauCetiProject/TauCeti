@@ -9,7 +9,6 @@ public import Mathlib.Analysis.Calculus.LogDeriv
 public import Mathlib.Topology.Algebra.InfiniteSum.UniformOn
 public import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Basic
 import Mathlib.Analysis.Normed.Group.FunctionSeries
-import Mathlib.Analysis.Normed.Module.MultipliableUniformlyOn
 import Mathlib.Analysis.SpecialFunctions.Log.Summable
 import TauCeti.Analysis.Calculus.LogDerivUniformlyOn
 import TauCeti.Analysis.Complex.Periodic
@@ -49,10 +48,6 @@ both series converge absolutely and locally uniformly.
 
 ## Main results
 
-* `TauCeti.jacobiThetaOne_eq_mul_sin_mul_tprod_cos`,
-  `TauCeti.jacobiThetaTwo_eq_mul_cos_mul_tprod_cos`,
-  `TauCeti.jacobiThetaThree_eq_mul_tprod_cos`, `TauCeti.jacobiThetaFour_eq_mul_tprod_cos`: the
-  cosine products of `θ₁, …, θ₄` (DLMF 20.5.1–20.5.4).
 * `TauCeti.hasSum_logDeriv_jacobiThetaOne_sub_cot`,
   `TauCeti.hasSum_logDeriv_jacobiThetaTwo_add_tan`,
   `TauCeti.hasSum_logDeriv_jacobiThetaThree`, `TauCeti.hasSum_logDeriv_jacobiThetaFour`: the
@@ -75,6 +70,8 @@ both series converge absolutely and locally uniformly.
   same statements for the logarithmic derivative of the cosine product
   `∏_{k ≥ 0} (1 - 2 b Qᵏ cos 2z + b² Q²ᵏ)`, for `‖Q‖ < 1`; the Fourier series in the strip
   `‖b‖ e^{2|Im z|} < 1`.
+* `TauCeti.differentiable_tprod_cos`, `TauCeti.tprod_cos_ne_zero`: for `‖Q‖ < 1` the cosine
+  product is entire, and it does not vanish where none of its factors does.
 
 ## References
 
@@ -104,54 +101,16 @@ section CosProduct
 
 variable {b Q : ℂ}
 
-/-- The factors of the cosine product minus one are bounded by a geometric sequence. -/
-private theorem norm_sq_sub_two_mul_cos_le (hQ : ‖Q‖ ≤ 1) (w : ℂ) (k : ℕ) :
-    ‖(b * Q ^ k) ^ 2 - 2 * (b * Q ^ k) * cos (2 * w)‖ ≤
-      (‖b‖ ^ 2 + 2 * ‖b‖ * ‖cos (2 * w)‖) * ‖Q‖ ^ k := by
-  have hk : ‖Q‖ ^ k ≤ 1 := pow_le_one₀ (norm_nonneg _) hQ
-  have hk2 : (‖Q‖ ^ k) ^ 2 ≤ ‖Q‖ ^ k := by
-    rw [sq]
-    exact mul_le_of_le_one_left (by positivity) hk
-  calc ‖(b * Q ^ k) ^ 2 - 2 * (b * Q ^ k) * cos (2 * w)‖
-      ≤ ‖(b * Q ^ k) ^ 2‖ + ‖2 * (b * Q ^ k) * cos (2 * w)‖ := norm_sub_le _ _
-    _ = ‖b‖ ^ 2 * (‖Q‖ ^ k) ^ 2 + 2 * ‖b‖ * ‖cos (2 * w)‖ * ‖Q‖ ^ k := by
-      simp only [norm_mul, norm_pow, Complex.norm_ofNat]
-      ring
-    _ ≤ ‖b‖ ^ 2 * ‖Q‖ ^ k + 2 * ‖b‖ * ‖cos (2 * w)‖ * ‖Q‖ ^ k := by gcongr
-    _ = (‖b‖ ^ 2 + 2 * ‖b‖ * ‖cos (2 * w)‖) * ‖Q‖ ^ k := by ring
-
 /-- For `‖Q‖ ≤ 1`, `‖b Qᵏ‖ ≤ ‖b‖`. -/
 private theorem norm_mul_pow_le_norm (hQ : ‖Q‖ ≤ 1) (k : ℕ) : ‖b * Q ^ k‖ ≤ ‖b‖ := by
   rw [norm_mul, norm_pow]
   exact mul_le_of_le_one_right (norm_nonneg _) (pow_le_one₀ (norm_nonneg _) hQ)
 
-private theorem one_sub_two_mul_cos_add_sq_eq (b Q w : ℂ) (k : ℕ) :
-    1 - 2 * (b * Q ^ k) * cos (2 * w) + (b * Q ^ k) ^ 2 =
-      1 + ((b * Q ^ k) ^ 2 - 2 * (b * Q ^ k) * cos (2 * w)) := by
-  ring
-
-/-- For `‖Q‖ < 1` the cosine product `∏_{k ≥ 0} (1 - 2 b Qᵏ cos 2w + b² Q²ᵏ)` converges locally
-uniformly on `ℂ`. -/
-private theorem hasProdLocallyUniformlyOn_cos (hQ : ‖Q‖ < 1) :
-    HasProdLocallyUniformlyOn
-      (fun (k : ℕ) (w : ℂ) ↦ 1 - 2 * (b * Q ^ k) * cos (2 * w) + (b * Q ^ k) ^ 2)
-      (fun w ↦ ∏' k : ℕ, (1 - 2 * (b * Q ^ k) * cos (2 * w) + (b * Q ^ k) ^ 2)) univ := by
-  simp_rw [one_sub_two_mul_cos_add_sq_eq b Q]
-  refine hasProdLocallyUniformlyOn_of_forall_compact isOpen_univ fun K _ hK ↦ ?_
-  obtain ⟨M, hM⟩ := hK.exists_bound_of_continuousOn (f := fun w : ℂ ↦ cos (2 * w))
-    (by fun_prop)
-  refine ((summable_geometric_of_lt_one (norm_nonneg _) hQ).mul_left
-    (‖b‖ ^ 2 + 2 * ‖b‖ * M)).hasProdUniformlyOn_nat_one_add hK
-      (.of_forall fun k w hw ↦ (norm_sq_sub_two_mul_cos_le hQ.le w k).trans ?_) fun k ↦ by
-      fun_prop
-  gcongr
-  exact hM w hw
-
 /-- The cosine product does not vanish where none of its factors does. -/
-private theorem tprod_cos_ne_zero (hQ : ‖Q‖ < 1) {z : ℂ}
+theorem tprod_cos_ne_zero (hQ : ‖Q‖ < 1) {z : ℂ}
     (hz : ∀ k : ℕ, 1 - 2 * (b * Q ^ k) * cos (2 * z) + (b * Q ^ k) ^ 2 ≠ 0) :
     ∏' k : ℕ, (1 - 2 * (b * Q ^ k) * cos (2 * z) + (b * Q ^ k) ^ 2) ≠ 0 := by
-  simp_rw [one_sub_two_mul_cos_add_sq_eq b Q] at hz ⊢
+  simp_rw [sub_add_eq_add_sub, add_sub_assoc] at hz ⊢
   exact tprod_one_add_ne_zero_of_summable hz <|
     ((summable_geometric_of_lt_one (norm_nonneg _) hQ).mul_left _).of_nonneg_of_le
       (fun _ ↦ norm_nonneg _) (norm_sq_sub_two_mul_cos_le hQ.le z)
@@ -325,7 +284,7 @@ theorem summable_norm_four_mul_div_mul_sin (hQ : ‖Q‖ < 1) {z : ℂ}
       (fun _ ↦ norm_nonneg _) fun m ↦ (norm_four_mul_div_mul_sin_le hQ z m).trans_eq (by ring)
 
 /-- For `‖Q‖ < 1` the cosine product is an entire function. -/
-private theorem differentiable_tprod_cos (hQ : ‖Q‖ < 1) :
+theorem differentiable_tprod_cos (hQ : ‖Q‖ < 1) :
     Differentiable ℂ fun w ↦ ∏' k : ℕ, (1 - 2 * (b * Q ^ k) * cos (2 * w) + (b * Q ^ k) ^ 2) :=
   differentiableOn_univ.1 <| (hasProdLocallyUniformlyOn_cos hQ).differentiableOn
     (.of_forall fun _ ↦ DifferentiableOn.fun_finsetProd fun _ _ ↦ by fun_prop) isOpen_univ
@@ -380,46 +339,7 @@ private theorem tprod_one_sub_exp_pi_mul_I_mul_pow_ne_zero {τ : ℂ} (hτ : 0 <
   (tprod_congr fun n ↦ by ring).trans_ne
     (tprod_one_sub_pow_ne_zero (Periodic.norm_exp_pi_mul_I_mul_sq_lt_one hτ))
 
-/-- For `0 < τ.im`, with `q = e^{iπτ}`, the product
-`∏_{n ≥ 0} (1 - q^{2n+2}) (1 - b q^{2n} e^{2iw}) (1 - b q^{2n} e^{-2iw})` is
-`∏_{n ≥ 1} (1 - q^{2n})` times the cosine product with `Q = q²`. -/
-private theorem hasProd_mul_tprod_cos {τ : ℂ} (hτ : 0 < τ.im) (b w : ℂ) :
-    HasProd (fun n : ℕ ↦ (1 - cexp (π * I * τ) ^ (2 * n + 2)) *
-      ((1 - b * (cexp (π * I * τ) ^ 2) ^ n * cexp (2 * I * w)) *
-        (1 - b * (cexp (π * I * τ) ^ 2) ^ n * cexp (-(2 * I * w)))))
-      ((∏' n : ℕ, (1 - cexp (π * I * τ) ^ (2 * n + 2))) *
-        ∏' k : ℕ, (1 - 2 * (b * (cexp (π * I * τ) ^ 2) ^ k) * cos (2 * w) +
-          (b * (cexp (π * I * τ) ^ 2) ^ k) ^ 2)) := by
-  have hq2 := Periodic.norm_exp_pi_mul_I_mul_sq_lt_one hτ
-  have hE : Multipliable fun n : ℕ ↦ 1 - cexp (π * I * τ) ^ (2 * n + 2) :=
-    (multipliable_one_sub_pow_mul hq2 1).congr fun n ↦ by ring
-  exact hE.hasProd.mul (((hasProdLocallyUniformlyOn_cos hq2).hasProd (mem_univ w)).congr_fun
-    fun k ↦ one_sub_mul_exp_mul_one_sub_mul_exp_neg _ _)
-
 /-! #### `θ₁` -/
-
-/-- **The cosine product of `θ₁`** (DLMF 20.5.1): for `0 < τ.im`, with `q = e^{iπτ}`,
-`θ₁(w|τ) = 2 q^{1/4} ∏_{n ≥ 1} (1 - q^{2n}) sin w ∏_{n ≥ 1} (1 - 2 q^{2n} cos 2w + q^{4n})`. -/
-theorem jacobiThetaOne_eq_mul_sin_mul_tprod_cos {τ : ℂ} (hτ : 0 < τ.im) (w : ℂ) :
-    jacobiThetaOne w τ = 2 * cexp (π * I * τ / 4) *
-      (∏' n : ℕ, (1 - (cexp (π * I * τ) ^ 2) ^ (n + 1))) * (sin w * ∏' k : ℕ,
-        (1 - 2 * (cexp (π * I * τ) ^ 2 * (cexp (π * I * τ) ^ 2) ^ k) * cos (2 * w) +
-          (cexp (π * I * τ) ^ 2 * (cexp (π * I * τ) ^ 2) ^ k) ^ 2)) := by
-  have hT : ∏' n : ℕ, (1 - (cexp (π * I * τ) ^ 2) ^ (n + 1) * cexp (2 * I * w)) *
-      (1 - (cexp (π * I * τ) ^ 2) ^ (n + 1) * (cexp (2 * I * w))⁻¹) = ∏' k : ℕ,
-        (1 - 2 * (cexp (π * I * τ) ^ 2 * (cexp (π * I * τ) ^ 2) ^ k) * cos (2 * w) +
-          (cexp (π * I * τ) ^ 2 * (cexp (π * I * τ) ^ 2) ^ k) ^ 2) :=
-    tprod_congr fun k ↦ by rw [← exp_neg, pow_succ', one_sub_mul_exp_mul_one_sub_mul_exp_neg]
-  have h : cexp (π * I * τ / 4 - I * w) * cexp (I * w) = cexp (π * I * τ / 4) := by
-    rw [← exp_add, sub_add_cancel]
-  rw [jacobiThetaOne_eq_qTheta_mul_tprod w hτ, qTheta_def,
-    exp_two_pi_mul_I_mul_eq_exp_pi_mul_I_mul_sq,
-    hT, one_sub_exp_two_mul_I_mul]
-  generalize ∏' k : ℕ, (1 - 2 * (cexp (π * I * τ) ^ 2 * (cexp (π * I * τ) ^ 2) ^ k) * cos (2 * w) +
-    (cexp (π * I * τ) ^ 2 * (cexp (π * I * τ) ^ 2) ^ k) ^ 2) = T
-  generalize ∏' n : ℕ, (1 - (cexp (π * I * τ) ^ 2) ^ (n + 1)) = E
-  linear_combination (-2 * cexp (π * I * τ / 4 - I * w) * cexp (I * w) * sin w * T * E) * I_sq +
-    (2 * sin w * T * E) * h
 
 /-- `θ₁′(z|τ)/θ₁(z|τ) - cot z` is the logarithmic derivative of the cosine product of `θ₁`
 wherever none of its factors vanishes. -/
@@ -549,30 +469,6 @@ theorem summable_norm_logDeriv_jacobiThetaOne_series {z τ : ℂ} (hz : |z.im| <
   exact ⟨summable_norm_four_mul_mul_sin_div hq2 z, summable_norm_four_mul_div_mul_sin hq2 hz'⟩
 
 /-! #### `θ₂` -/
-
-/-- **The cosine product of `θ₂`** (DLMF 20.5.2): for `0 < τ.im`, with `q = e^{iπτ}`,
-`θ₂(w|τ) = 2 q^{1/4} ∏_{n ≥ 1} (1 - q^{2n}) cos w ∏_{n ≥ 1} (1 + 2 q^{2n} cos 2w + q^{4n})`. -/
-theorem jacobiThetaTwo_eq_mul_cos_mul_tprod_cos {τ : ℂ} (hτ : 0 < τ.im) (w : ℂ) :
-    jacobiThetaTwo w τ = 2 * cexp (π * I * τ / 4) *
-      (∏' n : ℕ, (1 - (cexp (π * I * τ) ^ 2) ^ (n + 1))) * (cos w * ∏' k : ℕ,
-        (1 - 2 * (-cexp (π * I * τ) ^ 2 * (cexp (π * I * τ) ^ 2) ^ k) * cos (2 * w) +
-          (-cexp (π * I * τ) ^ 2 * (cexp (π * I * τ) ^ 2) ^ k) ^ 2)) := by
-  have hT : ∏' n : ℕ, (1 - (cexp (π * I * τ) ^ 2) ^ (n + 1) * -cexp (2 * I * w)) *
-      (1 - (cexp (π * I * τ) ^ 2) ^ (n + 1) * (-cexp (2 * I * w))⁻¹) = ∏' k : ℕ,
-        (1 - 2 * (-cexp (π * I * τ) ^ 2 * (cexp (π * I * τ) ^ 2) ^ k) * cos (2 * w) +
-          (-cexp (π * I * τ) ^ 2 * (cexp (π * I * τ) ^ 2) ^ k) ^ 2) :=
-    tprod_congr fun k ↦ by
-      rw [inv_neg, ← exp_neg, pow_succ', ← one_sub_mul_exp_mul_one_sub_mul_exp_neg]
-      ring
-  have h : cexp (π * I * τ / 4 - I * w) * cexp (I * w) = cexp (π * I * τ / 4) := by
-    rw [← exp_add, sub_add_cancel]
-  rw [jacobiThetaTwo_eq_qTheta_mul_tprod w hτ, qTheta_def,
-    exp_two_pi_mul_I_mul_eq_exp_pi_mul_I_mul_sq,
-    hT, sub_neg_eq_add, one_add_exp_two_mul_I_mul]
-  generalize ∏' k : ℕ, (1 - 2 * (-cexp (π * I * τ) ^ 2 * (cexp (π * I * τ) ^ 2) ^ k) * cos (2 * w) +
-    (-cexp (π * I * τ) ^ 2 * (cexp (π * I * τ) ^ 2) ^ k) ^ 2) = T
-  generalize ∏' n : ℕ, (1 - (cexp (π * I * τ) ^ 2) ^ (n + 1)) = E
-  linear_combination (2 * cos w * T * E) * h
 
 /-- `θ₂′(z|τ)/θ₂(z|τ) + tan z` is the logarithmic derivative of the cosine product of `θ₂`
 wherever none of its factors vanishes. -/
@@ -710,15 +606,6 @@ theorem summable_norm_logDeriv_jacobiThetaTwo_series {z τ : ℂ} (hz : |z.im| <
 
 /-! #### `θ₃` -/
 
-/-- **The cosine product of `θ₃`** (DLMF 20.5.3): for `0 < τ.im`, with `q = e^{iπτ}`,
-`θ₃(w|τ) = ∏_{n ≥ 1} (1 - q^{2n}) ∏_{n ≥ 1} (1 + 2 q^{2n-1} cos 2w + q^{4n-2})`. -/
-theorem jacobiThetaThree_eq_mul_tprod_cos {τ : ℂ} (hτ : 0 < τ.im) (w : ℂ) :
-    jacobiThetaThree w τ = (∏' n : ℕ, (1 - cexp (π * I * τ) ^ (2 * n + 2))) *
-      ∏' k : ℕ, (1 - 2 * (-cexp (π * I * τ) * (cexp (π * I * τ) ^ 2) ^ k) * cos (2 * w) +
-        (-cexp (π * I * τ) * (cexp (π * I * τ) ^ 2) ^ k) ^ 2) :=
-  (hasProd_jacobiThetaThree w hτ).unique
-    ((hasProd_mul_tprod_cos hτ (-cexp (π * I * τ)) w).congr_fun fun n ↦ by ring)
-
 /-- `θ₃′/θ₃` is the logarithmic derivative of the cosine product of `θ₃`. -/
 private theorem logDeriv_jacobiThetaThree_eq {τ : ℂ} (hτ : 0 < τ.im) :
     logDeriv (jacobiThetaThree · τ) = logDeriv fun w ↦ ∏' k : ℕ,
@@ -829,15 +716,6 @@ theorem summable_norm_logDeriv_jacobiThetaThree_series {z τ : ℂ} (hz : |z.im|
 
 /-! #### `θ₄` -/
 
-/-- **The cosine product of `θ₄`** (DLMF 20.5.4): for `0 < τ.im`, with `q = e^{iπτ}`,
-`θ₄(w|τ) = ∏_{n ≥ 1} (1 - q^{2n}) ∏_{n ≥ 1} (1 - 2 q^{2n-1} cos 2w + q^{4n-2})`. -/
-theorem jacobiThetaFour_eq_mul_tprod_cos {τ : ℂ} (hτ : 0 < τ.im) (w : ℂ) :
-    jacobiThetaFour w τ = (∏' n : ℕ, (1 - cexp (π * I * τ) ^ (2 * n + 2))) *
-      ∏' k : ℕ, (1 - 2 * (cexp (π * I * τ) * (cexp (π * I * τ) ^ 2) ^ k) * cos (2 * w) +
-        (cexp (π * I * τ) * (cexp (π * I * τ) ^ 2) ^ k) ^ 2) :=
-  (hasProd_jacobiThetaFour w hτ).unique
-    ((hasProd_mul_tprod_cos hτ (cexp (π * I * τ)) w).congr_fun fun n ↦ by ring)
-
 /-- `θ₄′/θ₄` is the logarithmic derivative of the cosine product of `θ₄`. -/
 private theorem logDeriv_jacobiThetaFour_eq {τ : ℂ} (hτ : 0 < τ.im) :
     logDeriv (jacobiThetaFour · τ) = logDeriv fun w ↦ ∏' k : ℕ,
@@ -873,7 +751,7 @@ theorem hasSum_logDeriv_jacobiThetaFour {z τ : ℂ} (hz : jacobiThetaFour z τ 
     HasSum (fun n : ℕ ↦ 4 * sin (2 * z) * (cexp (π * I * τ) ^ (2 * n + 1) /
         (1 - 2 * cexp (π * I * τ) ^ (2 * n + 1) * cos (2 * z) + cexp (π * I * τ) ^ (4 * n + 2))))
       (logDeriv (jacobiThetaFour · τ) z) := by
-  have hτ : 0 < τ.im := lt_of_not_ge fun h ↦ hz (jacobiThetaFour_undef z h)
+  have hτ := im_pos_of_jacobiThetaFour_ne_zero hz
   have hq2 := Periodic.norm_exp_pi_mul_I_mul_sq_lt_one hτ
   rw [logDeriv_jacobiThetaFour_eq hτ]
   refine (hasSum_logDeriv_tprod_cos hq2 fun k hk ↦ hz ?_).congr_fun (jacobiThetaFour_term_eq τ z)

@@ -7,7 +7,7 @@ module
 
 public import Mathlib.AlgebraicTopology.SimplicialSet.CompStruct
 public import TauCeti.AlgebraicTopology.Quasicategory.InnerFibration
-public import TauCeti.AlgebraicTopology.SimplicialSet.Slice
+public import TauCeti.AlgebraicTopology.SimplicialSet.Slice.Basic
 
 /-!
 # Cartesian edges and Cartesian fibrations

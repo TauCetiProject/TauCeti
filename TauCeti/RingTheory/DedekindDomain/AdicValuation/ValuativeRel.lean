@@ -375,6 +375,23 @@ theorem units_adicCompletionIntegers_eq_unitFiltration_zero
   rw [mem_unitFiltration_zero_adicCompletion_iff]
   exact adicCompletionIntegers.mem_units_iff_valued_eq_one
 
+/-- Regard a unit in any step of the local unit filtration as a unit of the completed
+valuation subring. -/
+def unitGroupOfMemUnitFiltration [IsNonarchimedeanLocalField (v.adicCompletion K)]
+    {n : ℕ} {u : (v.adicCompletion K)ˣ} (hu : u ∈ TauCeti.unitFiltration (v.adicCompletion K) n) :
+    (v.adicCompletionIntegers K).unitGroup :=
+  ⟨u, (Valuation.mem_unitGroup_iff _ Valued.v _).mpr
+    (v.mem_unitFiltration_zero_adicCompletion_iff.mp
+      (TauCeti.unitFiltration_antitone (Nat.zero_le n) hu))⟩
+
+/-- Passing from the local unit filtration to the completed valuation subring preserves the
+underlying unit. -/
+@[simp]
+theorem coe_unitGroupOfMemUnitFiltration [IsNonarchimedeanLocalField (v.adicCompletion K)]
+    {n : ℕ} {u : (v.adicCompletion K)ˣ} (hu : u ∈ TauCeti.unitFiltration (v.adicCompletion K) n) :
+    (v.unitGroupOfMemUnitFiltration hu).val = u := by
+  rfl
+
 /-- **Units of `K` of valuation one in the completion.** The image in `K_v` of a unit `a` of `K`
 lies in the depth-zero step `U(K_v, 0)` of the unit filtration exactly when `a` has `v`-adic
 valuation one. -/

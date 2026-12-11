@@ -12,6 +12,7 @@ import TauCeti.Analysis.Complex.Liouville
 import TauCeti.Analysis.Complex.Wirtinger.Holomorphic
 import TauCeti.Analysis.InnerProductSpace.Calculus
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition.Integral
+import TauCeti.Geometry.Symplectic.Floer.Linearization.Quadratic
 
 /-!
 # The linearized operator of the quadratic model plane is onto
@@ -105,16 +106,9 @@ theorem floerLinearizationCoeff_positive_div_two_mul_norm_sq (c : ℝ) (z : ℝ 
           (equivRealProdCLM.symm z) x I) (fun _ ↦ 0) z v =
       -(((c * smoothTransition ((positive.endCoord (equivRealProdCLM.symm z)).re - 1) : ℝ) : ℂ) *
         (starRingEnd ℂ) ((((2 * π : ℝ) : ℂ) * equivRealProdCLM.symm z)⁻¹)) • v := by
-  set w := equivRealProdCLM.symm z
-  rw [floerLinearizationCoeff_apply, perturbation_div_two_mul_norm_sq c w 1,
-    perturbation_div_two_mul_norm_sq c w I,
-    hamiltonianVectorField_imInnerSymplecticForm_mul_norm_sq,
-    hamiltonianVectorField_imInnerSymplecticForm_mul_norm_sq]
-  simp only [fderiv_fun_const, Pi.zero_apply, zero_apply, zero_sub,
-    fderiv_fun_const_smul differentiableAt_fun_id, fderiv_fun_id, smul_apply,
-    ContinuousLinearMap.id_apply,
-    LinearMap.coe_toContinuousLinearMap',
-    AlmostComplexStructure.ofComplexModule_apply, smul_smul, ← sub_smul, ← neg_smul]
+  refine (floerLinearizationCoeff_mul_norm_sq (perturbation_div_two_mul_norm_sq c _ 1)
+    (perturbation_div_two_mul_norm_sq c _ I) v).trans ?_
+  rw [← Complex.coe_smul, ← Complex.coe_smul, smul_smul, ← sub_smul, ← neg_smul]
   congr 1
   simp only [endAngularForm_apply, endSign_positive, mul_one, mul_inv_rev, Complex.ext_iff]
   constructor <;> simp <;> ring

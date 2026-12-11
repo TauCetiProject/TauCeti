@@ -50,7 +50,13 @@ of the PSS planes and the end charts of the pair of pants are conformal band cha
   This coefficient is `β(φ)` times the one for the cutoff `1`, plus a term that only reads the
   value of a jet and involves the derivative of `β`
   (`TauCeti.ConformalBandChart.transferCoeff_apply_eq_smul_add`), so where `β` is `1` to first
-  order it is the one for the cutoff `1` (`TauCeti.ConformalBandChart.transferCoeff_eq_of_eq_one`).
+  order it is the one for the cutoff `1` (`TauCeti.ConformalBandChart.transferCoeff_eq_of_eq_one`),
+  and where `β` vanishes to first order it vanishes
+  (`TauCeti.ConformalBandChart.transferCoeff_eq_zero_of_eq_zero`).
+  The weight enters it only through the factor `r √ρ` in front of the value of a jet, and the
+  coefficient field of a first-order operator on the conformal jets of `ρ` only through the factor
+  `ρ^(-1/2)` in front of its zeroth-order part, so their composite does not depend on the weight
+  (`TauCeti.ConformalBandChart.firstOrderJetCoeff_smul_comp_transferCoeff_of_mul_sqrt_eq`).
   Its norm is at most `r √ρ |β| + r ‖dβ‖ + 2 |β|`
   (`TauCeti.ConformalBandChart.norm_transferCoeff_le`), and where `r √ρ ≥ 1` the coefficient for
   the cutoff `1` loses at most a factor `2`
@@ -166,6 +172,124 @@ theorem abs_fst_fderiv_chart_le (ζ : ℝ × ℝ) : |(fderiv ℝ Φ.chart ζ (1,
 theorem abs_snd_fderiv_chart_le (ζ : ℝ × ℝ) : |(fderiv ℝ Φ.chart ζ (1, 0)).2| ≤ Φ.scale ζ :=
   abs_le_of_sq_le_sq ((le_add_of_nonneg_left (sq_nonneg _)).trans_eq (Φ.sq_scale ζ).symm)
     (Φ.scale_pos ζ).le
+
+/-- The derivative of the chart sends `(1, 0)` to a vector of norm at most the conformal scale. -/
+theorem norm_fderiv_chart_apply_one_zero_le (ζ : ℝ × ℝ) :
+    ‖fderiv ℝ Φ.chart ζ (1, 0)‖ ≤ Φ.scale ζ := by
+  rw [Prod.norm_def, Real.norm_eq_abs, Real.norm_eq_abs]
+  exact max_le (Φ.abs_fst_fderiv_chart_le ζ) (Φ.abs_snd_fderiv_chart_le ζ)
+
+/-- The derivative of the chart sends `(0, 1)` to a vector of norm at most the conformal scale. -/
+theorem norm_fderiv_chart_apply_zero_one_le (ζ : ℝ × ℝ) :
+    ‖fderiv ℝ Φ.chart ζ (0, 1)‖ ≤ Φ.scale ζ := by
+  rw [Φ.fderiv_chart_zero_one, Prod.norm_def, Real.norm_eq_abs, Real.norm_eq_abs, abs_neg]
+  exact max_le (Φ.abs_snd_fderiv_chart_le ζ) (Φ.abs_fst_fderiv_chart_le ζ)
+
+/-- **The derivative of the chart has norm at most twice its conformal scale.** -/
+theorem norm_fderiv_chart_le (ζ : ℝ × ℝ) : ‖fderiv ℝ Φ.chart ζ‖ ≤ 2 * Φ.scale ζ := by
+  have hr := (Φ.scale_pos ζ).le
+  refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun y ↦ ?_
+  have hy : fderiv ℝ Φ.chart ζ y =
+      y.1 • fderiv ℝ Φ.chart ζ (1, 0) + y.2 • fderiv ℝ Φ.chart ζ (0, 1) := by
+    rw [← map_smul, ← map_smul, ← map_add]
+    congr 1
+    ext <;> simp
+  have h10 := Φ.norm_fderiv_chart_apply_one_zero_le ζ
+  have h01 := Φ.norm_fderiv_chart_apply_zero_one_le ζ
+  have hy1 : ‖y.1‖ ≤ ‖y‖ := norm_fst_le y
+  have hy2 : ‖y.2‖ ≤ ‖y‖ := norm_snd_le y
+  rw [hy]
+  calc ‖y.1 • fderiv ℝ Φ.chart ζ (1, 0) + y.2 • fderiv ℝ Φ.chart ζ (0, 1)‖ ≤
+        ‖y.1‖ * Φ.scale ζ + ‖y.2‖ * Φ.scale ζ := by
+        refine (norm_add_le _ _).trans (add_le_add ?_ ?_) <;> rw [norm_smul] <;> gcongr
+    _ ≤ 2 * Φ.scale ζ * ‖y‖ := by nlinarith
+
+/-- **The derivative of the chart is onto, with a bounded inverse along `(0, 1)`.** It is
+multiplication by `a + i b`, of modulus the conformal scale `r`: it sends the vector
+`(b, a) / r²`, of norm at most `1 / r`, to `(0, 1)`. -/
+theorem exists_fderiv_chart_eq_zero_one (ζ : ℝ × ℝ) :
+    ∃ y : ℝ × ℝ, fderiv ℝ Φ.chart ζ y = (0, 1) ∧ ‖y‖ ≤ (Φ.scale ζ)⁻¹ := by
+  set a := (fderiv ℝ Φ.chart ζ (1, 0)).1
+  set b := (fderiv ℝ Φ.chart ζ (1, 0)).2
+  set r := Φ.scale ζ
+  have hr : 0 < r := Φ.scale_pos ζ
+  have hab : a ^ 2 + b ^ 2 = r ^ 2 := (Φ.sq_scale ζ).symm
+  refine ⟨(r ^ 2)⁻¹ • (b, a), ?_, ?_⟩
+  · have hsplit : ((r ^ 2)⁻¹ • (b, a) : ℝ × ℝ) =
+        ((r ^ 2)⁻¹ * b) • ((1 : ℝ), (0 : ℝ)) + ((r ^ 2)⁻¹ * a) • ((0 : ℝ), (1 : ℝ)) := by
+      ext <;> simp
+    rw [hsplit, map_add, map_smul, map_smul, Φ.fderiv_chart_zero_one]
+    ext
+    · simp only [Prod.fst_add, Prod.smul_fst, smul_eq_mul]
+      ring
+    · simp only [Prod.snd_add, Prod.smul_snd, smul_eq_mul]
+      field_simp
+      linarith
+  · -- `(b, a)` has the norm of the image `(-b, a)` of `(0, 1)`.
+    have hmax : ‖((b, a) : ℝ × ℝ)‖ ≤ r := by
+      have h := Φ.norm_fderiv_chart_apply_zero_one_le ζ
+      rw [Φ.fderiv_chart_zero_one, Prod.norm_def, norm_neg] at h
+      rw [Prod.norm_def]
+      exact h
+    rw [norm_smul, Real.norm_of_nonneg (by positivity)]
+    calc (r ^ 2)⁻¹ * ‖((b, a) : ℝ × ℝ)‖ ≤ (r ^ 2)⁻¹ * r := by gcongr
+      _ = r⁻¹ := by field_simp
+
+/-- **An upper bound on the weighted conformal scale.** If the area factor `ρ r(ζ)²` of a metric
+`ρ (ds² + dt²)` read in the chart is at most `c²`, with `c ≥ 0`, then its weighted conformal scale
+`r(ζ) √ρ` is at most `c`. -/
+theorem scale_mul_sqrt_le_of_mul_sq_le {ζ : ℝ × ℝ} {ρ c : ℝ} (hc : 0 ≤ c)
+    (h : ρ * Φ.scale ζ ^ 2 ≤ c ^ 2) : Φ.scale ζ * √ρ ≤ c :=
+  calc Φ.scale ζ * √ρ = √(ρ * Φ.scale ζ ^ 2) := by
+        rw [Real.sqrt_mul' _ (sq_nonneg _), Real.sqrt_sq (Φ.scale_pos ζ).le, mul_comm]
+    _ ≤ √(c ^ 2) := Real.sqrt_le_sqrt h
+    _ = c := Real.sqrt_sq hc
+
+section Weighted
+
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+
+/-- **The weighted `t`-derivative is bounded by the derivative in the chart.** For `a ≥ 0`, the
+derivative of any map `w` at `φ(ζ)` in the direction `(0, 1)`, divided by `a`, is at most the
+derivative of `w ∘ φ` at `ζ` divided by `r(ζ) a`. For a weight `ρ` on the domain and
+`a = √ρ(φ(ζ))`, the left side is the derivative along `(0, 1)` in the metric `ρ (ds² + dt²)`. -/
+theorem norm_inv_smul_fderiv_apply_le_norm_fderiv_comp_chart_div (w : ℝ × ℝ → V) (ζ : ℝ × ℝ)
+    {a : ℝ} (ha : 0 ≤ a) :
+    ‖a⁻¹ • fderiv ℝ w (Φ.chart ζ) (0, 1)‖ ≤
+      ‖fderiv ℝ (w ∘ Φ.chart) ζ‖ / (Φ.scale ζ * a) := by
+  by_cases hw : DifferentiableAt ℝ w (Φ.chart ζ)
+  swap
+  · rw [fderiv_zero_of_not_differentiableAt hw, zero_apply, smul_zero, norm_zero]
+    have := Φ.scale_pos ζ
+    positivity
+  obtain ⟨y, hy, hyr⟩ := Φ.exists_fderiv_chart_eq_zero_one ζ
+  have heq : fderiv ℝ w (Φ.chart ζ) (0, 1) = fderiv ℝ (w ∘ Φ.chart) ζ y := by
+    rw [fderiv_comp ζ hw (Φ.differentiable_chart ζ), ContinuousLinearMap.comp_apply, hy]
+  rw [heq, norm_smul, Real.norm_of_nonneg (inv_nonneg.2 ha), div_eq_mul_inv, mul_inv]
+  calc a⁻¹ * ‖fderiv ℝ (w ∘ Φ.chart) ζ y‖ ≤
+      a⁻¹ * (‖fderiv ℝ (w ∘ Φ.chart) ζ‖ * (Φ.scale ζ)⁻¹) := by
+        gcongr
+        exact (ContinuousLinearMap.le_opNorm _ _).trans (by gcongr)
+    _ = ‖fderiv ℝ (w ∘ Φ.chart) ζ‖ * ((Φ.scale ζ)⁻¹ * a⁻¹) := by ring
+
+/-- **The derivative in the chart is bounded by the weighted derivative.** For `a > 0`, if the
+derivative of `w` at `φ(ζ)` divided by `a` is at most `B`, then the derivative of `w ∘ φ` at `ζ` is
+at most `2 B r(ζ) a`. For a weight `ρ` on the domain and `a = √ρ(φ(ζ))`, the hypothesis bounds the
+derivative of `w` in the metric `ρ (ds² + dt²)`. -/
+theorem norm_fderiv_comp_chart_le {w : ℝ × ℝ → V} {ζ : ℝ × ℝ}
+    (hw : DifferentiableAt ℝ w (Φ.chart ζ)) {a B : ℝ} (ha : 0 < a)
+    (hB : ‖a⁻¹ • fderiv ℝ w (Φ.chart ζ)‖ ≤ B) :
+    ‖fderiv ℝ (w ∘ Φ.chart) ζ‖ ≤ 2 * B * (Φ.scale ζ * a) := by
+  rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.2 ha.le), inv_mul_le_iff₀ ha] at hB
+  rw [fderiv_comp ζ hw (Φ.differentiable_chart ζ)]
+  calc ‖(fderiv ℝ w (Φ.chart ζ)).comp (fderiv ℝ Φ.chart ζ)‖ ≤
+        ‖fderiv ℝ w (Φ.chart ζ)‖ * ‖fderiv ℝ Φ.chart ζ‖ :=
+        ContinuousLinearMap.opNorm_comp_le _ _
+    _ ≤ (a * B) * (2 * Φ.scale ζ) :=
+        mul_le_mul hB (Φ.norm_fderiv_chart_le ζ) (norm_nonneg _) ((norm_nonneg _).trans hB)
+    _ = 2 * B * (Φ.scale ζ * a) := by ring
+
+end Weighted
 
 /-- A map of period one in the angular coordinate, read in the band coordinates and then in the
 chart, is the map itself. -/
@@ -642,6 +766,33 @@ theorem transferCoeff_eq_of_eq_one {ρ β : ℝ × ℝ → ℝ} {ζ : ℝ × ℝ
   refine ContinuousLinearMap.ext fun v ↦ ?_
   rw [transferCoeff_apply_eq_smul_add, h1, h0]
   simp
+
+/-- Where a cutoff `β` vanishes to first order, at `φ(ζ)`, the jet coefficient of the transfer with
+`β` at `ζ` vanishes. -/
+theorem transferCoeff_eq_zero_of_eq_zero {ρ β : ℝ × ℝ → ℝ} {ζ : ℝ × ℝ} (h0 : β (Φ.chart ζ) = 0)
+    (h0' : fderiv ℝ β (Φ.chart ζ) = 0) :
+    Φ.transferCoeff (V := V) ρ β ζ = 0 := by
+  refine ContinuousLinearMap.ext fun v ↦ ?_
+  rw [transferCoeff_apply_eq_smul_add, h0, h0']
+  simp
+
+/-- **Changing the weight does not change an operator read along the chart.** Let `w = φ(ζ)`. The
+coefficient field `∂s + A ∂t + k L` of a first-order operator on conformal jets, composed with the
+jet coefficient of the transfer for the weight `ρ`, only sees the weight through the product
+`k √ρ(w)`: for two weights `ρ₁`, `ρ₂` and scalars with `k₁ √ρ₁(w) = k₂ √ρ₂(w)` the composites
+agree. With `kᵢ = ρᵢ(w)^(-1/2)`, as for the coefficient fields on the conformal jets of `ρᵢ`, this
+is the statement that the operator read in the cylindrical coordinates of the chart does not depend
+on the weight. -/
+theorem firstOrderJetCoeff_smul_comp_transferCoeff_of_mul_sqrt_eq (A L : V →L[ℝ] V)
+    {ρ₁ ρ₂ β : ℝ × ℝ → ℝ} {k₁ k₂ : ℝ} {ζ : ℝ × ℝ}
+    (hk : k₁ * √(ρ₁ (Φ.chart ζ)) = k₂ * √(ρ₂ (Φ.chart ζ))) :
+    (firstOrderJetCoeff A (k₁ • L)).comp (Φ.transferCoeff ρ₁ β ζ) =
+      (firstOrderJetCoeff A (k₂ • L)).comp (Φ.transferCoeff ρ₂ β ζ) := by
+  refine ContinuousLinearMap.ext fun x ↦ ?_
+  simp only [ContinuousLinearMap.comp_apply, firstOrderJetCoeff_apply, transferCoeff_apply,
+    smul_apply, map_smul, smul_smul]
+  congr 2
+  linear_combination (Φ.scale ζ * β (Φ.chart ζ)) * hk
 
 /-- **Derivatives along a conformal band chart.** Let `ξ` be a section of the cylinder of period
 one in the angular coordinate, differentiable at `ζ`, whose reading `ξ ∘ ψ` in the band

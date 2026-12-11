@@ -29,10 +29,11 @@ algebra homomorphism `ρ` it is an algebra homomorphism. No finiteness of the ke
 injectivity of the period maps is needed.
 
 The pushforward moves the period neighbourhood `U_C` into `U'_(c * C)`, so it is continuous for the
-period topologies. Since `c > 0`, it preserves nonnegative and strictly positive supports, and it
-restricts to a ring homomorphism of the nonnegative subrings which maps the positive ideal into the
-positive ideal. Likewise, when `φ` has finite kernel, the restriction along `φ` moves `U'_(c * C)`
-into `U_C` and is continuous.
+period topologies; along injective coefficient and exponent maps a series lies in `U_C` exactly
+when its pushforward lies in `U'_(c * C)`. Since `c > 0`, it preserves nonnegative and strictly
+positive supports, and it restricts to a ring homomorphism of the nonnegative subrings which maps
+the positive ideal into the positive ideal. Likewise, when `φ` has finite kernel, the restriction
+along `φ` moves `U'_(c * C)` into `U_C` and is continuous.
 
 For a subgroup `K ≤ H`, with the restricted period map `N.comp K.subtype`, the pushforward along
 the inclusion makes `Nov(R, H, N)` an algebra over `Nov(R, K, N|K)`; its algebra map keeps every
@@ -70,6 +71,8 @@ the group ring `R[T]`.
 * `TauCeti.NovikovSeries.mapRingHom_id` and `TauCeti.NovikovSeries.mapRingHom_comp`: the
   identity and composition laws.
 * `TauCeti.NovikovSeries.map_mem_periodFiltration`: the pushforward sends `U_C` into `U'_(c * C)`.
+* `TauCeti.NovikovSeries.map_mem_periodFiltration_iff`: along injective coefficient and exponent
+  maps, the pushforward lies in `U'_(c * C)` exactly when the series lies in `U_C`.
 * `TauCeti.NovikovSeries.continuous_map` and `TauCeti.NovikovSeries.continuous_mapRingHom`: the
   pushforward is continuous for the period topologies.
 * `TauCeti.NovikovSeries.continuous_mapNonnegSubring` and
@@ -306,6 +309,16 @@ theorem map_mem_periodFiltration {c C : ℝ} (hc : 0 ≤ c) (hcφ : ∀ h, N' (�
     map ρ φ hφ a ∈ periodFiltration S N' (c * C) :=
   mem_periodFiltration.2 fun _ hh' =>
     coeff_map_eq_zero_of_lt ρ φ hφ hc hcφ (mem_periodFiltration.1 ha) hh'
+
+/-- If `φ` rescales periods by `c > 0` and the coefficient and exponent maps are injective, a
+series lies in the period neighbourhood `U_C` exactly when its pushforward lies in `U'_(c * C)`. -/
+theorem map_mem_periodFiltration_iff {c C : ℝ} (hc : 0 < c) (hcφ : ∀ h, N' (φ h) = c * N h)
+    (hρ : Function.Injective ρ) (hinj : Function.Injective φ) {a : NovikovSeries R H N} :
+    map ρ φ hφ a ∈ periodFiltration S N' (c * C) ↔ a ∈ periodFiltration R N C := by
+  refine ⟨fun ha ↦ mem_periodFiltration.2 fun h hh ↦ hρ ?_,
+    map_mem_periodFiltration ρ φ hφ hc.le hcφ⟩
+  rw [map_zero, ← coeff_map_of_injective ρ φ hφ hinj]
+  exact mem_periodFiltration.1 ha _ (by rw [hcφ]; exact mul_lt_mul_of_pos_left hh hc)
 
 end Filtration
 

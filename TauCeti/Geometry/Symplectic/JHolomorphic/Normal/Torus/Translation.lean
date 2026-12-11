@@ -22,7 +22,11 @@ when its coefficients are invariant.
 **Sections.** On the Sobolev sections `W^{k,p}(C, ℂ)` of the trivial line, `τ_a` acts by
 pulling back, `σ ↦ σ ∘ τ_a` (`TauCeti.SobolevSection.compDiffeomorphL`), complex linearly
 (`TauCeti.SobolevSection.compDiffeomorphL_almostComplexStructure`). When `a + a = 0` this is an
-involution (`TauCeti.SobolevSection.compDiffeomorphL_constVAdd_involutive`).
+involution (`TauCeti.SobolevSection.compDiffeomorphL_constVAdd_involutive`). Translations of
+sections compose (`TauCeti.SobolevSection.compDiffeomorphL_constVAdd_add`), so translation by
+`n • a` is the `n`-th power of translation by `a`
+(`TauCeti.SobolevSection.compDiffeomorphL_constVAdd_nsmul`); on a cyclic cover this makes the deck
+transformation an endomorphism of finite order.
 
 **One-forms.** The tangent bundle of `C` is canonically trivial and the derivative of `τ_a` is the
 identity in this trivialization, so a one-form `θ` pulls back to `x ↦ θ (a + x)`. On the Sobolev
@@ -36,7 +40,9 @@ translation restricts to the Sobolev `(0,1)`-forms `W^{k,p}(C, Λ^{0,1} ⊗ F)`
 (`TauCeti.torusZeroOneTranslateL`, an instance of `TauCeti.torusZeroOneCompL`), where it is
 complex linear (`TauCeti.torusZeroOneTranslateL_almostComplexStructure`). Translations compose
 (`TauCeti.torusOneFormTranslateL_add`, `TauCeti.torusZeroOneTranslateL_add`), so translation by
-an element with `a + a = 0` is an involution (`TauCeti.torusZeroOneTranslateL_involutive`).
+an element with `a + a = 0` is an involution (`TauCeti.torusZeroOneTranslateL_involutive`), and
+translation by `n • a` is the `n`-th power of translation by `a`
+(`TauCeti.torusZeroOneTranslateL_nsmul`).
 
 **The operator.** If the coefficients `ν` and `μ` of `D = ∂bar + ν + μ conj` are invariant under
 `τ_a`, then `D (σ ∘ τ_a) = (D σ) ∘ τ_a` (`TauCeti.torusCauchyRiemannOperator_comp_add_left`; for
@@ -67,6 +73,8 @@ of the `±1`-eigenspaces with the realizations twisted by sign characters is not
 * `TauCeti.torusZeroOneTranslateL_involutive`: translation by an element of order two is an
   involution of the `(0,1)`-forms.
 * `TauCeti.SobolevSection.compDiffeomorphL_constVAdd_involutive`: the same on sections.
+* `TauCeti.SobolevSection.compDiffeomorphL_constVAdd_nsmul`, `TauCeti.torusZeroOneTranslateL_nsmul`:
+  translation by `n • a` is the `n`-th power of translation by `a`.
 * `TauCeti.torusZeroOneTranslateL_almostComplexStructure`: translations of `(0,1)`-forms are
   complex linear.
 * `TauCeti.SmoothAlmostComplexStructure.dbarFunction_ofComplexManifold_comp_add_left`: `∂bar`
@@ -113,6 +121,34 @@ theorem SobolevSection.compDiffeomorphL_constVAdd_involutive {F : Type*}
   rw [← ContinuousLinearMap.comp_apply,
     compDiffeomorphL_comp_self fun x ↦ by simp [← add_assoc, ha],
     ContinuousLinearMap.id_apply]
+
+/-- **Translations of sections compose**: pulling Sobolev sections back along the translation by
+`a + b` is pulling back along the translation by `b`, then along the translation by `a`. -/
+theorem SobolevSection.compDiffeomorphL_constVAdd_add {F : Type*}
+    [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+    (A : FiniteBundleAtlas ℂ (ℂ ⧸ Λ) F (Trivial (ℂ ⧸ Λ) F)) (μ : Measure ℂ) [μ.IsAddHaarMeasure]
+    (p : ℝ≥0∞) [Fact (1 ≤ p)] (k : ℕ) (a b : ℂ ⧸ Λ) :
+    compDiffeomorphL A A (Diffeomorph.constVAdd 𝓘(ℝ, ℂ) ∞ (a + b)) μ p k =
+      (compDiffeomorphL A A (Diffeomorph.constVAdd 𝓘(ℝ, ℂ) ∞ a) μ p k).comp
+        (compDiffeomorphL A A (Diffeomorph.constVAdd 𝓘(ℝ, ℂ) ∞ b) μ p k) := by
+  rw [add_comm, Diffeomorph.constVAdd_add, compDiffeomorphL_trans]
+
+/-- **Iterated translations of sections**: pulling Sobolev sections back along the translation by
+`n • a` is the `n`-th power of pulling back along the translation by `a`. On a cyclic cover of a
+torus, with `a` the class of a generator of the deck group, this makes the deck transformation an
+endomorphism of finite order. -/
+theorem SobolevSection.compDiffeomorphL_constVAdd_nsmul {F : Type*}
+    [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+    (A : FiniteBundleAtlas ℂ (ℂ ⧸ Λ) F (Trivial (ℂ ⧸ Λ) F)) (μ : Measure ℂ) [μ.IsAddHaarMeasure]
+    (p : ℝ≥0∞) [Fact (1 ≤ p)] (k n : ℕ) (a : ℂ ⧸ Λ) :
+    compDiffeomorphL A A (Diffeomorph.constVAdd 𝓘(ℝ, ℂ) ∞ (n • a)) μ p k =
+      compDiffeomorphL A A (Diffeomorph.constVAdd 𝓘(ℝ, ℂ) ∞ a) μ p k ^ n := by
+  induction n with
+  | zero =>
+    rw [zero_nsmul, Diffeomorph.constVAdd_zero, compDiffeomorphL_refl, pow_zero,
+      ContinuousLinearMap.one_def]
+  | succ n ih =>
+    rw [succ_nsmul, compDiffeomorphL_constVAdd_add, ih, pow_succ, ContinuousLinearMap.mul_def]
 
 /-! ### The operator commutes with translations -/
 
@@ -205,26 +241,16 @@ variable (A p k) in
 /-- Translation by `0` is the identity. -/
 @[simp]
 theorem torusOneFormTranslateL_zero :
-    torusOneFormTranslateL A p k (0 : ℂ ⧸ Λ) = ContinuousLinearMap.id ℝ _ := by
-  ext1 w
-  obtain ⟨θ, hθ⟩ : ∃ θ : ℂ ⧸ Λ → ℂ →L[ℝ] F, w.Represents θ :=
-    SobolevSection.exists_ae_eq_coord w
-  exact SobolevSection.eq_of_ae_eq_coord (SobolevSection.Represents.torusOneFormTranslateL 0 hθ)
-    (by simpa only [ContinuousLinearMap.id_apply, zero_add] using hθ)
+    torusOneFormTranslateL A p k (0 : ℂ ⧸ Λ) = ContinuousLinearMap.id ℝ _ :=
+  torusOneFormCompL_eq_id _ _ fun x ↦ by simp only [Diffeomorph.constVAdd_apply, zero_vadd]
 
 variable (A p k) in
 /-- **Translations compose**: translating by `a + b` is translating by `b`, then by `a`. -/
 theorem torusOneFormTranslateL_add (a b : ℂ ⧸ Λ) :
     torusOneFormTranslateL A p k (a + b) =
-      (torusOneFormTranslateL A p k a).comp (torusOneFormTranslateL A p k b) := by
-  ext1 w
-  obtain ⟨θ, hθ⟩ : ∃ θ : ℂ ⧸ Λ → ℂ →L[ℝ] F, w.Represents θ :=
-    SobolevSection.exists_ae_eq_coord w
-  have h := SobolevSection.Represents.torusOneFormTranslateL a
-    (SobolevSection.Represents.torusOneFormTranslateL b hθ)
-  simp only [← add_assoc, add_comm b a] at h
-  exact SobolevSection.eq_of_ae_eq_coord
-    (SobolevSection.Represents.torusOneFormTranslateL (a + b) hθ) h
+      (torusOneFormTranslateL A p k a).comp (torusOneFormTranslateL A p k b) :=
+  (torusOneFormCompL_comp_torusOneFormCompL _ _ _ _ fun x ↦ by
+    simp only [Diffeomorph.constVAdd_apply, vadd_vadd, add_comm b a]).symm
 
 /-! ### Translations of `(0,1)`-forms -/
 
@@ -274,6 +300,17 @@ theorem torusZeroOneTranslateL_involutive {a : ℂ ⧸ Λ} (ha : a + a = 0) :
     Function.Involutive (torusZeroOneTranslateL A p k a) := fun w ↦ by
   rw [← ContinuousLinearMap.comp_apply, ← torusZeroOneTranslateL_add, ha,
     torusZeroOneTranslateL_zero, ContinuousLinearMap.id_apply]
+
+variable (A p k) in
+/-- **Iterated translations of `(0,1)`-forms**: translating by `n • a` is the `n`-th power of
+translating by `a`. -/
+theorem torusZeroOneTranslateL_nsmul (n : ℕ) (a : ℂ ⧸ Λ) :
+    torusZeroOneTranslateL A p k (n • a) = torusZeroOneTranslateL A p k a ^ n := by
+  induction n with
+  | zero => rw [zero_nsmul, torusZeroOneTranslateL_zero, pow_zero, ContinuousLinearMap.one_def]
+  | succ n ih =>
+    rw [succ_nsmul, add_comm, torusZeroOneTranslateL_add, ih, pow_succ',
+      ContinuousLinearMap.mul_def]
 
 /-- **Translations of `(0,1)`-forms are complex linear**: they commute with multiplication by `i`
 (`TauCeti.zeroOneSobolevSections.almostComplexStructure`). -/

@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.JHolomorphic.CanonicalCycle
-public import TauCeti.Geometry.Symplectic.JHolomorphic.ConfigurationCount
+public import TauCeti.Geometry.Symplectic.JHolomorphic.PointConfigurationCount
 
 /-!
-# Positive cycles of simple curves in the canonical class
+# Positive cycles of simple curves in the canonical class and in good classes
 
 Let `X` be a closed symplectic four-manifold with canonical class `κ`, intersection form `B` and
 a compatible almost complex structure `J` that is regular for its simple curves. Taubes proves
@@ -46,9 +46,31 @@ every curve of `s` satisfies adjunction and the index bound of a regular `J`
   admits no such pair of cycles; this is the numerical input to the vanishing of the
   Seiberg–Witten point invariant of `e`.
 
+The same analysis applies to a positive cycle `l` in a good class `e` through generic points:
+Taubes's good-curve structure theorem. Let `P` be a finite set of points with
+`d(e) = e · e - κ · e = 2 |P|`, let `pts c` be the points on the curve `c`, and suppose that the
+points on each curve of `s` cut the index `2 g c - 2 - 2 κ · c` of its moduli space down to a
+nonnegative dimension, that `e · c ≥ -1` for every curve `c` of `s` of negative square, and that
+every point lies on a curve of `l`. Then:
+
+* `l` is a good cycle (`TauCeti.isGoodCycle_of_linearCombination_eq`), so by the structure theorem
+  for good cycles (`TauCeti.IsGoodCycle`) its curves are embedded
+  (`TauCeti.singularity_eq_zero_of_linearCombination_eq_of_apply_self_sub_apply_canonical_eq`)
+  and pairwise homologically disjoint, each curve carries exactly half its virtual dimension of
+  the points and each point lies on exactly one curve, exceptional spheres occur once, and
+  repeated curves are square-zero tori orthogonal to `κ` through none of the points
+  (`TauCeti.genus_eq_one_of_one_lt_of_linearCombination_eq_of_apply_self_sub_apply_canonical_eq`);
+* every subcycle `a ≤ l` has virtual dimension twice the number of points on it
+  (`TauCeti.apply_self_sub_apply_canonical_eq_of_le_of_linearCombination_eq`);
+* `l` is a point configuration of embedded curves of `s` in class `e`, whose curves are pairwise
+  compatible as soon as homologically disjoint curves are
+  (`TauCeti.mem_pointConfigurations_of_linearCombination_eq`): it is one of the configurations
+  counted by `TauCeti.pointConfigurationCount`.
+
 The candidate curves, their classes, genera and singularity numbers, positivity of intersections,
-adjunction and the regularity of `J` are inputs here; the geometric theorems supplying them, and
-the construction of the cycles from Seiberg–Witten solutions, are separate.
+adjunction, the regularity of `J` and the incidences of the generic points are inputs here; the
+geometric theorems supplying them, and the construction of the cycles from Seiberg–Witten
+solutions, are separate.
 
 ## References
 
@@ -66,6 +88,8 @@ namespace TauCeti
 
 variable {ι H : Type*} [AddCommGroup H] {B : BilinForm ℤ H} {κ : H} {cls : ι → H} {s : Set ι}
   {g δ : ι → ℕ} {l a : ι →₀ ℕ}
+
+section CanonicalClass
 
 variable (hpos : ∀ c ∈ s, ∀ d ∈ s, c ≠ d → 0 ≤ B (cls c) (cls d))
   (hreg : ∀ c ∈ s, IsRegularSimpleCurve B κ (cls c) (g c) (δ c))
@@ -157,5 +181,83 @@ theorem neg_one_le_apply_of_linearCombination_add_eq {b : ι →₀ ℕ} (ha : �
   refine neg_one_le_apply_of_le_of_linearCombination_eq (l := a + b) hpos hreg ?_
     (by rw [map_add, hab]) hB le_self_add hS hSS
   exact (Finset.coe_subset.2 Finsupp.support_add).trans (by simpa using ⟨ha, hb⟩)
+
+end CanonicalClass
+
+/-! ### Positive cycles in a good class through generic points -/
+
+section GoodClass
+
+variable {P : Type*} [Fintype P] {pts : ι → Finset P} {e : H}
+
+variable (hpos : ∀ c ∈ s, ∀ d ∈ s, c ≠ d → 0 ≤ B (cls c) (cls d))
+  (hreg : ∀ c ∈ s, IsRegularSimpleCurve B κ (cls c) (g c) (δ c))
+  (hind : ∀ c ∈ s, 2 * ((pts c).card : ℤ) ≤ 2 * g c - 2 - 2 * B κ (cls c))
+  (hgood : ∀ c ∈ s, B (cls c) (cls c) < 0 → -1 ≤ B e (cls c))
+  (hs : ↑l.support ⊆ s) (hl : Finsupp.linearCombination ℕ cls l = e)
+  (hcov : ∀ p, ∃ c ∈ l.support, p ∈ pts c) (hdim : B e e - B κ e = 2 * Fintype.card P)
+include hpos hreg hind hgood hs hl hcov hdim
+
+/-- **The good-curve structure theorem.** Suppose distinct curves of `s` meet nonnegatively,
+every curve of `s` is a regular simple curve, the points on each curve of `s` cut the index
+`2 g c - 2 - 2 κ · c` of its moduli space down to a nonnegative dimension, and `e` is at least
+`-1` on every curve of `s` of negative square, which is an exceptional sphere. Then a positive
+cycle `l` supported in `s`, representing `e` and passing through all of `d(e) / 2` points
+satisfies `TauCeti.IsGoodCycle`, indexed by its support. -/
+theorem isGoodCycle_of_linearCombination_eq :
+    IsGoodCycle B κ e (fun c : l.support ↦ cls c) (fun c ↦ l c) (fun c ↦ δ c) (fun c ↦ pts c) :=
+  isGoodCycle_of_isRegularSimpleCurve (ι := l.support) (g := fun c ↦ g c)
+    (fun c ↦ Nat.pos_of_ne_zero (Finsupp.mem_support_iff.1 c.property))
+    (fun {c d} hcd ↦ hpos c (hs c.property) d (hs d.property) (Subtype.coe_ne_coe.2 hcd))
+    (fun c ↦ hreg c (hs c.property)) (fun c ↦ hind c (hs c.property))
+    (fun c ↦ hgood c (hs c.property))
+    (by rw [← Finsupp.linearCombination_eq_sum_coe_of_support_subset subset_rfl, hl])
+    (fun p ↦ (hcov p).elim fun c hc ↦ ⟨⟨c, hc.1⟩, hc.2⟩) hdim
+
+/-- The curves of a positive cycle in a good class through `d(e) / 2` generic points are
+embedded. -/
+theorem singularity_eq_zero_of_linearCombination_eq_of_apply_self_sub_apply_canonical_eq {c : ι}
+    (hc : c ∈ l.support) : δ c = 0 :=
+  (isGoodCycle_of_linearCombination_eq hpos hreg hind hgood hs hl hcov hdim).singularity_eq_zero
+    ⟨c, hc⟩
+
+/-- Every subcycle `a ≤ l` of a positive cycle in a good class through `d(e) / 2` generic points
+has virtual dimension twice the number of points on its curves, counted with the
+multiplicities `a c`. -/
+theorem apply_self_sub_apply_canonical_eq_of_le_of_linearCombination_eq (hB : B.IsSymm)
+    (ha : a ≤ l) :
+    B (Finsupp.linearCombination ℕ cls a) (Finsupp.linearCombination ℕ cls a) -
+        B κ (Finsupp.linearCombination ℕ cls a) =
+      2 * ∑ c ∈ a.support, (a c : ℤ) * (pts c).card := by
+  have hgc := isGoodCycle_of_linearCombination_eq hpos hreg hind hgood hs hl hcov hdim
+  rw [Finsupp.linearCombination_eq_sum_coe_of_support_subset (Finsupp.support_mono ha),
+    hgc.apply_sum_self_sub_apply_canonical_sum_eq hB (a := fun c : l.support ↦ a c) fun c ↦ ha c,
+    Finset.sum_coe_sort l.support fun c ↦ (a c : ℤ) * (pts c).card,
+    Finset.sum_subset (Finsupp.support_mono ha) fun c _ hc ↦ by
+      simp [Finsupp.notMem_support_iff.1 hc]]
+
+/-- A curve occurring with multiplicity at least two in a positive cycle in a good class through
+`d(e) / 2` generic points is a torus. -/
+theorem genus_eq_one_of_one_lt_of_linearCombination_eq_of_apply_self_sub_apply_canonical_eq
+    (hB : B.IsSymm) {c : ι} (hc : 1 < l c) : g c = 1 := by
+  have hc' : c ∈ l.support := Finsupp.mem_support_iff.2 (by omega)
+  have hgc := isGoodCycle_of_linearCombination_eq hpos hreg hind hgood hs hl hcov hdim
+  exact hgc.genus_eq_one_of_one_lt_mult hB (i := ⟨c, hc'⟩) (hreg c (hs hc')) hc
+
+/-- **A positive cycle in a good class through generic points is a point configuration.** Under
+the hypotheses of `TauCeti.isGoodCycle_of_linearCombination_eq`, the cycle `l` is a point
+configuration (`TauCeti.pointConfigurations`) of embedded curves of `s` in class `e`, for every
+compatibility relation `r` that holds between homologically disjoint curves, such as
+disjointness of the images under positivity of intersections. -/
+theorem mem_pointConfigurations_of_linearCombination_eq (hB : B.IsSymm) {r : ι → ι → Prop}
+    (hr : ∀ c ∈ s, ∀ d ∈ s, c ≠ d → B (cls c) (cls d) = 0 → r c d) :
+    l ∈ pointConfigurations r cls pts {c ∈ s | δ c = 0} e := by
+  have hgc := isGoodCycle_of_linearCombination_eq hpos hreg hind hgood hs hl hcov hdim
+  rw [mem_pointConfigurations, mem_compatibleConfigurations]
+  refine ⟨⟨fun c hc ↦ ⟨hs hc, hgc.singularity_eq_zero ⟨c, hc⟩⟩, fun c hc d hd hcd ↦
+    hr c (hs hc) d (hs hd) hcd ?_, hl⟩, hcov⟩
+  exact hgc.apply_eq_zero hB (i := ⟨c, hc⟩) (j := ⟨d, hd⟩) (Subtype.coe_ne_coe.1 hcd)
+
+end GoodClass
 
 end TauCeti

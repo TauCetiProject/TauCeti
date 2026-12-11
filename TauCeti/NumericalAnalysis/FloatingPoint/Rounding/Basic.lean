@@ -44,6 +44,8 @@ onto a nearest point of the finite set `F.numbers`, with an arbitrary tie rule; 
 * `IsRounding.exists_down_eq_coe`, `IsRounding.exists_up_eq_coe`: within `[-Ω, Ω]` the directed
   roundings take values in the numbers of the format.
 * `IsRounding.down_eq_up_iff`: `RD x = RU x` exactly when `x` is a number of the format.
+* `IsRounding.exists_adjacent`: the two neighbours of a real that is not a number, with the
+  rounded value among them.
 
 ## References
 
@@ -208,6 +210,31 @@ theorem unitRoundoff_of_ne_nearest {mode : RoundingMode} (h : mode ≠ .nearest)
 @[simp] theorem unitRoundoff_towardZero :
     F.unitRoundoff .towardZero = (F.radix : ℝ) ^ (1 - (F.precision : ℤ)) :=
   F.unitRoundoff_of_ne_nearest (by decide)
+
+/-- The unit roundoff is positive. -/
+theorem unitRoundoff_pos (mode : RoundingMode) : 0 < F.unitRoundoff mode := by
+  rw [unitRoundoff_def]
+  exact div_pos (zpow_pos F.radix_pos _) (by split_ifs <;> norm_num)
+
+/-- The least normal number times the nearest unit roundoff is half the subnormal spacing. -/
+theorem minNormal_mul_unitRoundoff_nearest :
+    F.minNormal * F.unitRoundoff .nearest = F.spacing / 2 := by
+  rw [unitRoundoff_nearest, ← mul_div_assoc, F.minNormal_mul_radix_zpow]
+
+/-- The least normal number times a directed unit roundoff is the subnormal spacing. -/
+theorem minNormal_mul_unitRoundoff_of_ne_nearest {mode : RoundingMode} (h : mode ≠ .nearest) :
+    F.minNormal * F.unitRoundoff mode = F.spacing := by
+  rw [F.unitRoundoff_of_ne_nearest h, F.minNormal_mul_radix_zpow]
+
+/-- The unit roundoff of binary64 for rounding to nearest is `2 ^ (-53)`. -/
+theorem binary64_unitRoundoff : binary64.unitRoundoff .nearest = 2 ^ (-53 : ℤ) := by
+  rw [unitRoundoff_nearest]
+  norm_num [zpow_sub₀]
+
+/-- The unit roundoff of binary32 for rounding to nearest is `2 ^ (-24)`. -/
+theorem binary32_unitRoundoff : binary32.unitRoundoff .nearest = 2 ^ (-24 : ℤ) := by
+  rw [unitRoundoff_nearest]
+  norm_num [zpow_sub₀]
 
 /-- A real-valued round-to-nearest function is a rounding function for `.nearest`. -/
 theorem isRounding_nearest_coe {r : ℝ → ℝ} (h : F.IsRoundToNearest r) :
@@ -509,6 +536,40 @@ theorem exists_isRounding_of_mode (mode : RoundingMode) : ∃ rnd, F.IsRounding 
         · simpa only [hx.not_ge, ite_false] using hu x
         · simp only [le_refl, ite_true, (isGreatest_iff_eq_of_mem F.zero_mem_numbers).1 (hd 0)]
           exact (isLeast_iff_eq_of_mem F.zero_mem_numbers).2 rfl
+
+/-- **The neighbours of a real that is not a number.** If `|x| ≤ Ω` and `x` is not a number of
+the format, there are adjacent numbers `l < x < r` such that the rounded value of `x` is the
+real `l` or `r`; for rounding to nearest its distance to `x` is at most `x - l` and `r - x`. -/
+theorem IsRounding.exists_adjacent {F : FloatingPointFormat} {mode : RoundingMode}
+    {rnd : ℝ → EReal} {x : ℝ} (h : F.IsRounding mode rnd) (hx : |x| ≤ F.maxFinite)
+    (hxn : x ∉ F.numbers) :
+    ∃ l ∈ F.numbers, ∃ r ∈ F.numbers, ∃ y : ℝ, l < x ∧ x < r ∧
+      (∀ z ∈ F.numbers, ¬ (l < z ∧ z < r)) ∧ rnd x = y ∧ (y = l ∨ y = r) ∧
+      (mode = .nearest → |y - x| ≤ x - l ∧ |y - x| ≤ r - x) := by
+  obtain ⟨rd, hd⟩ := F.exists_isRounding_of_mode .down
+  obtain ⟨ru, hu⟩ := F.exists_isRounding_of_mode .up
+  obtain ⟨l, hl, hld⟩ := hd.exists_down_eq_coe (abs_le.1 hx).1
+  obtain ⟨r, hr, hru⟩ := hu.exists_up_eq_coe (abs_le.1 hx).2
+  have hlx : l < x :=
+    lt_of_le_of_ne (EReal.coe_le_coe_iff.1 (hld.trans_le (hd.down_le x))) fun e => hxn (e ▸ hl)
+  have hxr : x < r :=
+    lt_of_le_of_ne (EReal.coe_le_coe_iff.1 ((hu.le_up x).trans_eq hru.symm)) fun e => hxn (e ▸ hr)
+  obtain ⟨y, hy, hylr⟩ : ∃ y : ℝ, rnd x = y ∧ (y = l ∨ y = r) := by
+    rcases (h.faithful hd hu x).2.2 with h' | h'
+    · exact ⟨l, h'.trans hld.symm, Or.inl rfl⟩
+    · exact ⟨r, h'.trans hru.symm, Or.inr rfl⟩
+  refine ⟨l, hl, r, hr, y, hlx, hxr, fun z hz hzb => ?_, hy, hylr, ?_⟩
+  · rcases le_total z x with hzx | hzx
+    · exact hzb.1.not_ge (EReal.coe_le_coe_iff.1 ((hd.le_down_of_mem hz hzx).trans_eq hld.symm))
+    · exact hzb.2.not_ge (EReal.coe_le_coe_iff.1 (hru.trans_le (hu.up_le_of_mem hz hzx)))
+  · rintro rfl
+    obtain ⟨f, hf, hfr⟩ := F.isRounding_nearest_iff.1 h
+    obtain rfl : y = f x := EReal.coe_eq_coe_iff.1 (hy.symm.trans (hfr x))
+    have h1 := hf.abs_sub_le x hl
+    have h2 := hf.abs_sub_le x hr
+    rw [abs_of_neg (sub_neg.2 hlx)] at h1
+    rw [abs_of_pos (sub_pos.2 hxr)] at h2
+    exact ⟨by linarith, h2⟩
 
 /-- **Existence and uniqueness.** Every mode has a rounding function, and the directed ones are
 unique. -/

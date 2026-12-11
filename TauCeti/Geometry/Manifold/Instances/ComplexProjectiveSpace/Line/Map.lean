@@ -34,6 +34,11 @@ results can be applied to every injective `A`, and records that it is holomorphi
   the line of `A` is the map `Projectivization.map A`.
 * `TauCeti.ComplexProjectiveSpace.mdifferentiable_line`: the line is holomorphic.
 * `TauCeti.ComplexProjectiveSpace.line_injective`: the line is injective.
+* `TauCeti.ComplexProjectiveSpace.mem_range_line_iff`: the points of the line of `A` are the lines
+  of `ℂⁿ⁺²` in the plane `range A`; so two lines have the same points exactly when their planes
+  agree (`TauCeti.ComplexProjectiveSpace.range_line_eq_range_line_iff`).
+* `TauCeti.ComplexProjectiveSpace.line_apply_smul`: reparametrizing the line of `A` by a Möbius
+  transformation `g` gives the line of `A ∘ g`.
 
 ## References
 
@@ -44,7 +49,7 @@ results can be applied to every injective `A`, and records that it is holomorphi
 
 public section
 
-open Function
+open Function Set
 open scoped Manifold ContDiff LinearAlgebra.Projectivization
 
 namespace TauCeti.ComplexProjectiveSpace
@@ -94,5 +99,42 @@ theorem mdifferentiable_line (hA : Injective A) :
 theorem line_injective (hA : Injective A) : Injective (line A hA) :=
   (homeomorphProjectivization (n + 1)).symm.injective.comp
     ((Projectivization.map_injective A hA).comp (OnePoint.equivProjectivization ℂ).injective)
+
+/-- **The points of a line.** A point `p` of `CPⁿ⁺¹` lies on the line of `A` exactly when it is a
+line of the plane `range A` of `ℂⁿ⁺²`. -/
+theorem mem_range_line_iff (hA : Injective A) (p : ComplexProjectiveSpace (n + 1)) :
+    p ∈ range (line A hA) ↔
+      (homeomorphProjectivization (n + 1) p).submodule ≤ LinearMap.range A := by
+  rw [← Projectivization.mem_range_map_iff hA]
+  refine ⟨?_, fun ⟨q, hq⟩ ↦ ?_⟩
+  · rintro ⟨x, rfl⟩
+    exact ⟨_, (homeomorphProjectivization_line hA x).symm⟩
+  refine ⟨(OnePoint.equivProjectivization ℂ).symm q,
+    (homeomorphProjectivization (n + 1)).injective ?_⟩
+  rw [homeomorphProjectivization_line, Equiv.apply_symm_apply, hq]
+
+/-- **Reparametrizing a line by a Möbius transformation gives a line.** Precomposing the line of
+`A` with `g ∈ GL(2, ℂ)` acting on the Riemann sphere gives the line of `A ∘ g`. -/
+theorem line_apply_smul (hA : Injective A) (g : GL (Fin 2) ℂ) (x : OnePoint ℂ) :
+    line A hA (g • x) = line (A ∘ₗ Matrix.mulVecLin (g : Matrix (Fin 2) (Fin 2) ℂ))
+      (hA.comp (Matrix.mulVec_injective_of_isUnit (Units.isUnit g))) x := by
+  apply (homeomorphProjectivization (n + 1)).injective
+  rw [homeomorphProjectivization_line, homeomorphProjectivization_line,
+    OnePoint.equivProjectivization_smul]
+  generalize OnePoint.equivProjectivization ℂ x = q
+  induction q using Projectivization.ind with | h v hv => ?_
+  simp [Projectivization.map_mk]
+
+/-- **Two lines have the same points exactly when their planes agree.** -/
+theorem range_line_eq_range_line_iff {B : (Fin 2 → ℂ) →ₗ[ℂ] Fin (n + 2) → ℂ} (hA : Injective A)
+    (hB : Injective B) :
+    range (line A hA) = range (line B hB) ↔ LinearMap.range A = LinearMap.range B := by
+  -- The image of a line is the preimage of the image of the induced map of projective spaces.
+  have key (C : (Fin 2 → ℂ) →ₗ[ℂ] Fin (n + 2) → ℂ) (hC : Injective C) :
+      range (line C hC) =
+        homeomorphProjectivization (n + 1) ⁻¹' range (Projectivization.map C hC) :=
+    Set.ext fun p ↦ (mem_range_line_iff hC p).trans (Projectivization.mem_range_map_iff hC _).symm
+  rw [key, key, preimage_eq_preimage (homeomorphProjectivization (n + 1)).surjective,
+    Projectivization.range_map_eq_range_map_iff]
 
 end TauCeti.ComplexProjectiveSpace

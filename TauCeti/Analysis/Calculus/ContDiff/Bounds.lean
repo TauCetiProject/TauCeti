@@ -102,7 +102,9 @@ how symbol estimates are proved near the zero frequency, where no decay is neede
 * `ContinuousLinearMap.norm_iteratedFDeriv_le_two_pow_mul_of_bilinear`: the Leibniz bound at a
   point for `x ↦ B (f x) (g x)` from bounds on the derivatives of `f` and `g` at that point;
   `TauCeti.norm_iteratedFDeriv_mul_le_of_tsupport_subset` is the version for a product `f g`
-  where `f` is only controlled near the support of `g`.
+  where `f` is only controlled near the support of `g`, and
+  `TauCeti.norm_iteratedFDeriv_mul_le_of_tsupport_inter_subset` the version at the points of a
+  set `T` where `f` is only controlled near `tsupport g ∩ T`.
 * `ContDiff.norm_iteratedFDeriv_mul_le_two_pow`: the same for a product `f * g` in a normed
   algebra, with one bound for all orders at most `N`.
 * `ContDiff.norm_iteratedFDeriv_pow_le_two_pow`: the resulting bound for a power `f ^ j`.
@@ -911,19 +913,21 @@ theorem exists_forall_norm_iteratedFDeriv_le_of_isCompact {ι : Type*} (s : Fins
   exact ⟨∑ i ∈ s, C i, Finset.sum_nonneg fun i _ ↦ hC0 i, fun i hi j hj y hy ↦
     (hC i hi j hj y hy).trans (Finset.single_le_sum (fun i _ ↦ hC0 i) hi)⟩
 
-/-- **Leibniz bound with uniform constants on a support.** Let `g` be `C^N` with topological
-support in `K`, and let `f` be `C^N` on an open set `W ⊇ K`. If the derivatives of order at most
-`n ≤ N` of `f` are bounded by `C ≥ 0` on `K` and those of `g` by `D` everywhere, then those of
-`f g` are bounded by `2 ^ n * C * D` everywhere; the values of `f` outside `W` do not matter. -/
-theorem norm_iteratedFDeriv_mul_le_of_tsupport_subset {A : Type*} [NormedRing A]
-    [NormedAlgebra 𝕜 A] {f g : E → A} {K W : Set E} (hW : IsOpen W) (hKW : K ⊆ W) {N : WithTop ℕ∞}
-    (hf : ContDiffOn 𝕜 N f W) (hg : ContDiff 𝕜 N g) (hgK : tsupport g ⊆ K) {n : ℕ}
-    (hn : n ≤ N) {C D : ℝ} (hC0 : 0 ≤ C)
+/-- **Leibniz bound with uniform constants on a support, relative to a set.** Let `g` be `C^N`,
+let `f` be `C^N` on an open set `W ⊇ K`, and let `tsupport g ∩ T ⊆ K`. If the derivatives of order
+at most `n ≤ N` of `f` are bounded by `C ≥ 0` on `K` and those of `g` by `D` everywhere, then those
+of `f g` are bounded by `2 ^ n * C * D` at every point of `T`; the values of `f` outside `W` do not
+matter. -/
+theorem norm_iteratedFDeriv_mul_le_of_tsupport_inter_subset {A : Type*} [NormedRing A]
+    [NormedAlgebra 𝕜 A] {f g : E → A} {K W T : Set E} (hW : IsOpen W) (hKW : K ⊆ W)
+    {N : WithTop ℕ∞} (hf : ContDiffOn 𝕜 N f W) (hg : ContDiff 𝕜 N g) (hgK : tsupport g ∩ T ⊆ K)
+    {n : ℕ} (hn : n ≤ N) {C D : ℝ} (hC0 : 0 ≤ C)
     (hfC : ∀ i ≤ n, ∀ y ∈ K, ‖iteratedFDeriv 𝕜 i f y‖ ≤ C)
-    (hgD : ∀ i ≤ n, ∀ y, ‖iteratedFDeriv 𝕜 i g y‖ ≤ D) (y : E) :
+    (hgD : ∀ i ≤ n, ∀ y, ‖iteratedFDeriv 𝕜 i g y‖ ≤ D) {y : E} (hyT : y ∈ T) :
     ‖iteratedFDeriv 𝕜 n (fun z ↦ f z * g z) y‖ ≤ 2 ^ n * C * D := by
   by_cases hy : y ∈ tsupport g
-  · have hyW := hKW (hgK hy)
+  · have hyK := hgK ⟨hy, hyT⟩
+    have hyW := hKW hyK
     have h := norm_iteratedFDerivWithin_mul_le hf hg.contDiffOn hW.uniqueDiffOn hyW hn
     simp_rw [iteratedFDerivWithin_of_isOpen _ hW hyW] at h
     refine h.trans ?_
@@ -931,7 +935,7 @@ theorem norm_iteratedFDeriv_mul_le_of_tsupport_subset {A : Type*} [NormedRing A]
           ‖iteratedFDeriv 𝕜 (n - i) g y‖
         ≤ ∑ i ∈ Finset.range (n + 1), (n.choose i : ℝ) * C * D := by
           gcongr with i hi
-          · exact hfC i (Nat.lt_succ_iff.1 (Finset.mem_range.1 hi)) y (hgK hy)
+          · exact hfC i (Nat.lt_succ_iff.1 (Finset.mem_range.1 hi)) y hyK
           · exact hgD _ (Nat.sub_le n i) y
       _ = 2 ^ n * C * D := by
           rw [← Finset.sum_mul, ← Finset.sum_mul]
@@ -944,6 +948,20 @@ theorem norm_iteratedFDeriv_mul_le_of_tsupport_subset {A : Type*} [NormedRing A]
       norm_zero]
     have hD0 : 0 ≤ D := (norm_nonneg _).trans (hgD 0 (Nat.zero_le _) y)
     positivity
+
+/-- **Leibniz bound with uniform constants on a support.** Let `g` be `C^N` with topological
+support in `K`, and let `f` be `C^N` on an open set `W ⊇ K`. If the derivatives of order at most
+`n ≤ N` of `f` are bounded by `C ≥ 0` on `K` and those of `g` by `D` everywhere, then those of
+`f g` are bounded by `2 ^ n * C * D` everywhere; the values of `f` outside `W` do not matter. -/
+theorem norm_iteratedFDeriv_mul_le_of_tsupport_subset {A : Type*} [NormedRing A]
+    [NormedAlgebra 𝕜 A] {f g : E → A} {K W : Set E} (hW : IsOpen W) (hKW : K ⊆ W) {N : WithTop ℕ∞}
+    (hf : ContDiffOn 𝕜 N f W) (hg : ContDiff 𝕜 N g) (hgK : tsupport g ⊆ K) {n : ℕ}
+    (hn : n ≤ N) {C D : ℝ} (hC0 : 0 ≤ C)
+    (hfC : ∀ i ≤ n, ∀ y ∈ K, ‖iteratedFDeriv 𝕜 i f y‖ ≤ C)
+    (hgD : ∀ i ≤ n, ∀ y, ‖iteratedFDeriv 𝕜 i g y‖ ≤ D) (y : E) :
+    ‖iteratedFDeriv 𝕜 n (fun z ↦ f z * g z) y‖ ≤ 2 ^ n * C * D :=
+  norm_iteratedFDeriv_mul_le_of_tsupport_inter_subset hW hKW hf hg
+    (inter_subset_left.trans hgK) hn hC0 hfC hgD (mem_univ y)
 
 /-- The Leibniz bound `norm_iteratedFDeriv_smul_le` at a point of an open set on which both
 factors are smooth. -/

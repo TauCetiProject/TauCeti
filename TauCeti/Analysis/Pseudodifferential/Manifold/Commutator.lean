@@ -601,6 +601,20 @@ theorem smulCommutator_mem_classicalPseudodifferentialOperators
   rw [smulCommutator_eq_neg_lie_mulLeft]
   exact neg_mem (lie_mulLeft_mem_classicalPseudodifferentialOperators hP g)
 
+/-- **Sums of double commutators with multiplication operators lose two orders.** If `P` is a
+classical pseudodifferential operator of order `m` and the `gᵢ` are complex-valued smooth functions
+on `M`, then `∑ᵢ [[P, gᵢ], gᵢ]` (`TauCeti.smulCommutator`) is a classical pseudodifferential
+operator of order `m - 2`. -/
+theorem sum_smulCommutator_smulCommutator_mem_classicalPseudodifferentialOperators
+    (hP : P ∈ classicalPseudodifferentialOperators m)
+    (g : ι → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) :
+    ∑ i ∈ s, smulCommutator ℂ (g i) (smulCommutator ℂ (g i) P) ∈
+      classicalPseudodifferentialOperators (m - 2) :=
+  Submodule.sum_mem _ fun i _ ↦ by
+    simpa [sub_sub, one_add_one_eq_two] using
+      smulCommutator_mem_classicalPseudodifferentialOperators
+        (smulCommutator_mem_classicalPseudodifferentialOperators hP (g i)) (g i)
+
 /-- **Square partitions reproduce an operator modulo order `m - 2`.** If `P` is a classical
 pseudodifferential operator of order `m` and the smooth functions `gᵢ` satisfy `∑ᵢ gᵢ² = 1`, then
 `∑ᵢ gᵢ P gᵢ - P` has order `m - 2`, not only `m - 1`: it is `-½ ∑ᵢ ⁅gᵢ, ⁅gᵢ, P⁆⁆`, and each
@@ -610,19 +624,14 @@ theorem sum_mulLeft_comp_comp_mulLeft_sub_mem_classicalPseudodifferentialOperato
     {g : ι → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯} (hg : ∑ i ∈ s, g i ^ 2 = 1) :
     ∑ i ∈ s, LinearMap.mulLeft ℂ (g i) ∘ₗ P ∘ₗ LinearMap.mulLeft ℂ (g i) - P ∈
       classicalPseudodifferentialOperators (m - 2) := by
-  have hmem : ∑ i ∈ s, smulCommutator ℂ (g i) (smulCommutator ℂ (g i) P) ∈
-      classicalPseudodifferentialOperators (m - 2) :=
-    Submodule.sum_mem _ fun i _ ↦ by
-      simpa [sub_sub, one_add_one_eq_two] using
-        smulCommutator_mem_classicalPseudodifferentialOperators
-          (smulCommutator_mem_classicalPseudodifferentialOperators hP (g i)) (g i)
   -- `gᵢ P gᵢ` is `gᵢ • P ∘ₗ Algebra.lsmul ℂ ℂ _ gᵢ`.
   have hcomp : ∑ i ∈ s, LinearMap.mulLeft ℂ (g i) ∘ₗ P ∘ₗ LinearMap.mulLeft ℂ (g i) =
       ∑ i ∈ s, g i • P ∘ₗ Algebra.lsmul ℂ ℂ _ (g i) := by
     simp only [← Algebra.lsmul_eq_mulLeft, Algebra.lsmul_eq_smul_one, LinearMap.smul_comp,
       Module.End.one_eq_id, LinearMap.id_comp]
   rw [hcomp, ← neg_mem_iff, neg_sub, sub_sum_smul_comp_lsmul_eq hg]
-  exact Submodule.smul_mem _ _ hmem
+  exact Submodule.smul_mem _ _
+    (sum_smulCommutator_smulCommutator_mem_classicalPseudodifferentialOperators hP g)
 
 variable {e : ι → OpenPartialHomeomorph M (CoordinateSpace n)}
   {he : ∀ i, e i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M}

@@ -125,6 +125,15 @@ namespace AlgebraicGeometry.Scheme
 
 open TopologicalSpace
 
+/-- Over an affine open `U`, the nilradical of `X` is the nilradical of `Γ(X, U)`. -/
+@[simp]
+theorem nilradical_ideal {X : Scheme} (U : X.affineOpens) :
+    X.nilradical.ideal U = _root_.nilradical Γ(X, U) := by
+  ext a
+  rw [← IdealSheafData.radical_bot, IdealSheafData.radical_ideal, IdealSheafData.ideal_bot,
+    Pi.bot_apply, Ideal.mem_radical_iff, mem_nilradical]
+  simp only [Ideal.mem_bot, IsNilpotent]
+
 variable {X : Scheme} [IsNoetherian X]
 
 /-- **The nilradical of a Noetherian scheme is nilpotent.** -/
@@ -139,8 +148,7 @@ theorem isNilpotent_nilradical : IsNilpotent X.nilradical := by
   have hnil (U : s) : ∃ n : ℕ, (X.nilradical.ideal U.val) ^ n = ⊥ := by
     have := IsLocallyNoetherian.component_noetherian (X := X) U.val
     obtain ⟨n, hn⟩ := IsNoetherianRing.isNilpotent_nilradical Γ(X, U.val)
-    -- The ideal of the nilradical over `U` is the radical of the zero ideal of `Γ(X, U)`.
-    exact ⟨n, (congrArg (· ^ n) (IdealSheafData.radical_ideal ⊥ U.val)).trans hn⟩
+    exact ⟨n, (congrArg (· ^ n) (nilradical_ideal U.val)).trans hn⟩
   choose n hn using hnil
   refine ⟨Finset.univ.sup n,
     IdealSheafData.ext_of_iSup_eq_top (fun U : s ↦ U.val) (top_unique hs) fun U ↦ ?_⟩

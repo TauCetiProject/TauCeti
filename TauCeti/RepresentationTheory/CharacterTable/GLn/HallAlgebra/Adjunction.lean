@@ -17,6 +17,7 @@ import TauCeti.LinearAlgebra.Dimension.Submodule
 import TauCeti.LinearAlgebra.GeneralLinearGroup.SubmoduleOrbit
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Basis
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Card
+import TauCeti.LinearAlgebra.Submodule.Basic
 
 /-!
 # The adjoint of the induction product, and cuspidal elements
@@ -144,13 +145,6 @@ omit [Fintype k] [DecidableEq k] in
 private local instance finite_units_end [Finite k] {V : Type*} [AddCommGroup V] [Module k V]
     [Module.Finite k V] : Finite (Module.End k V)ˣ :=
   have : Finite (Module.End k V) := Module.finite_of_finite k
-  inferInstance
-
-omit [Fintype k] [DecidableEq k] in
-/-- A finite-dimensional space over a finite field has finitely many subspaces. -/
-private local instance finite_submodule [Finite k] {V : Type*} [AddCommGroup V] [Module k V]
-    [Module.Finite k V] : Finite (Submodule k V) :=
-  have : Finite V := Module.finite_of_finite k
   inferInstance
 
 /-! ### Inner products as means over automorphisms -/

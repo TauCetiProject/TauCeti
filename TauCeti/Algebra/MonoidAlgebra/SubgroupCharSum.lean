@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Group.Subgroup.Finite
 public import Mathlib.Algebra.MonoidAlgebra.Basic
+public import Mathlib.GroupTheory.OrderOfElement
 public import Mathlib.RingTheory.Ideal.Span
 import Mathlib.GroupTheory.Coset.Basic
 
@@ -51,7 +52,10 @@ for the `(Nat.card H : k)⁻¹` specialization).
 * `TauCeti.subgroupCharSum_eq_one` and `TauCeti.subgroupCharSum_eq_sum_of_eq_top`: its values on
   the two extreme subgroups, `⊥` and `⊤`;
 * `TauCeti.exists_mul_subgroupCharSum_one_eq_iff` and `TauCeti.mem_span_subgroupCharSum_one_iff`:
-  multiples of the norm element `∑_{h ∈ H} h` are the elements fixed by `H`.
+  multiples of the norm element `∑_{h ∈ H} h` are the elements fixed by `H`;
+* `TauCeti.mul_single_eq_self_of_mem_zpowers`: for `H = ⟨a⟩` it suffices that `a` fixes `x`;
+* `TauCeti.subgroupCharSum_one_zpowers`: the norm element of a finite `⟨a⟩` is
+  `∑_{i < ord a} aⁱ`.
 -/
 
 public section
@@ -162,6 +166,33 @@ theorem mem_span_subgroupCharSum_one_iff (x : MonoidAlgebra k G) :
     x ∈ Ideal.span {subgroupCharSum (1 : G →* k) H} ↔
       ∀ h : H, x * MonoidAlgebra.single (h : G) 1 = x :=
   (Ideal.mem_span_singleton').trans (exists_mul_subgroupCharSum_one_eq_iff H x)
+
+/-- An element of `k[G]` fixed by right multiplication by `a` is fixed by every element of
+`⟨a⟩`. -/
+theorem mul_single_eq_self_of_mem_zpowers {a : G} {x : MonoidAlgebra k G}
+    (hx : x * MonoidAlgebra.single a 1 = x) {g : G} (hg : g ∈ Subgroup.zpowers a) :
+    x * MonoidAlgebra.single g 1 = x := by
+  have hinv : x * MonoidAlgebra.single a⁻¹ 1 = x := by
+    conv_lhs => rw [← hx, mul_assoc, MonoidAlgebra.single_mul_single, mul_inv_cancel, mul_one,
+      ← MonoidAlgebra.one_def, mul_one]
+  obtain ⟨n, rfl⟩ := Subgroup.mem_zpowers_iff.1 hg
+  clear hg
+  induction n using Int.induction_on with
+  | zero => simp [← MonoidAlgebra.one_def]
+  | succ n ih =>
+    rw [zpow_add_one, ← mul_one 1, ← MonoidAlgebra.single_mul_single, ← mul_assoc, ih, hx]
+  | pred n ih =>
+    rw [zpow_sub_one, ← mul_one 1, ← MonoidAlgebra.single_mul_single, ← mul_assoc, ih, hinv]
+
+/-- The norm element `∑_{h ∈ ⟨a⟩} h` of a finite cyclic subgroup is `∑_{i < ord a} aⁱ`. -/
+theorem subgroupCharSum_one_zpowers (a : G) [Fintype (Subgroup.zpowers a)] :
+    subgroupCharSum (1 : G →* k) (Subgroup.zpowers a) =
+      ∑ i ∈ Finset.range (orderOf a), MonoidAlgebra.single (a ^ i) 1 := by
+  have ha : IsOfFinOrder a := (Subgroup.zpowers a).subtype.isOfFinOrder
+    (isOfFinOrder_of_finite (⟨a, Subgroup.mem_zpowers a⟩ : Subgroup.zpowers a))
+  rw [subgroupCharSum_def, ← Fin.sum_univ_eq_sum_range (fun i ↦ MonoidAlgebra.single (a ^ i) 1)]
+  exact (Fintype.sum_equiv (finEquivZPowers ha) _ _ fun _ ↦ by
+    simp [finEquivZPowers_apply, MonoidAlgebra.of_apply]).symm
 
 end Semiring
 

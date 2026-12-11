@@ -39,6 +39,8 @@ characteristic two the idempotent criterion identifies the zeros of the Artin–
   of the other weights is not.
 * `TauCeti.IsLocalRing.sq_add_self_eq_zero_iff`: in characteristic two, `t² + t = 0` exactly
   when `t = 0` or `t = 1`.
+* `TauCeti.IsLocalRing.mul_self_eq_one_iff`: when `2` is a unit, `z * z = 1` exactly when
+  `z = 1` or `z = -1`.
 * `Nat.Coprime.isUnit_natCast`: if a natural number is not a unit, every coprime natural
   number is a unit.
 * `Nat.Prime.exists_natCast_mul_eq_prime_pow`: a nonzero natural number divides a power of a
@@ -181,6 +183,21 @@ theorem IsLocalRing.sq_add_self_eq_zero_iff {R : Type*} [Ring R] [IsLocalRing R]
   constructor
   · exact IsIdempotentElem.eq_zero_or_eq_one_of_isLocalRing
   · rintro (rfl | rfl) <;> simp
+
+/-- Over a local ring in which `2` is a unit, the square roots of `1` are `1` and `-1`. -/
+theorem IsLocalRing.mul_self_eq_one_iff {R : Type*} [Ring R] [IsLocalRing R]
+    (h2 : IsUnit (2 : R)) {z : R} : z * z = 1 ↔ z = 1 ∨ z = -1 := by
+  refine ⟨fun hz ↦ ?_, by rintro (rfl | rfl) <;> simp⟩
+  have hprod : (z + 1) * (z - 1) = 0 := by
+    simp only [add_mul, mul_sub, hz, mul_one, one_mul]
+    abel
+  -- `(z + 1) + -(z - 1) = 2` is a unit, so one of the two factors is a unit.
+  have hsum : IsUnit ((z + 1) + -(z - 1)) := by
+    rwa [show (z + 1) + -(z - 1) = 1 + 1 by abel, one_add_one_eq_two]
+  rcases _root_.IsLocalRing.isUnit_or_isUnit_of_isUnit_add hsum with hu | hu
+  · exact Or.inl (sub_eq_zero.1 (hu.mul_right_eq_zero.1 hprod))
+  · exact Or.inr (eq_neg_of_add_eq_zero_left
+      (((IsUnit.neg_iff _).1 hu).mul_left_eq_zero.1 hprod))
 
 end TauCeti
 

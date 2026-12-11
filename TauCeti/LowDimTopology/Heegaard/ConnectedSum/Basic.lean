@@ -426,6 +426,43 @@ theorem maslovIndex_sumCircleTimesSphere (χ : Region → ℤ) (x y : H.Generato
 
 end MaslovIndex
 
+section Nice
+
+variable [Fintype Point] [DecidableEq Region] (r₀ : Region)
+
+/-- An old region other than `r₀` keeps its corners in the connected sum with `S¹ × S²` in
+`r₀`. -/
+theorem cornerCount_sumCircleTimesSphere_inl_of_ne {r : Region} (hr : r ≠ r₀) :
+    (H.sumCircleTimesSphere r₀).cornerCount (Sum.inl r) = H.cornerCount r := by
+  simp only [cornerCount_eq_card, Finset.card_filter, Fintype.sum_prod_type,
+    Fintype.sum_sum_type, Fin.sum_univ_two, Fin.sum_univ_four]
+  simp [cornerRegion_eq, hr.symm]
+
+/-- The two bigons of the connected sum with `S¹ × S²` have two corners each, at the two new
+points. -/
+@[simp]
+theorem cornerCount_sumCircleTimesSphere_inr (k : Fin 2) :
+    (H.sumCircleTimesSphere r₀).cornerCount (Sum.inr k) = 2 := by
+  simp only [cornerCount_eq_card, Finset.card_filter, Fintype.sum_prod_type,
+    Fintype.sum_sum_type, Fin.sum_univ_two, Fin.sum_univ_four]
+  fin_cases k <;> simp [cornerRegion_eq]
+
+/-- **Nice connected sums with `S¹ × S²`.** When `r₀` contains a basepoint, the connected sum with
+`S¹ × S²` in `r₀` is nice exactly when the original diagram is: the two new regions are bigons,
+`r₀` keeps its basepoint, and the other regions keep their Euler characteristics and corners. -/
+theorem isNice_sumCircleTimesSphere_iff {χ : Region → ℤ} (hr₀ : r₀ ∈ Set.range H.basepoint) :
+    (H.sumCircleTimesSphere r₀).IsNice (sumCircleTimesSphereEuler χ r₀) ↔ H.IsNice χ := by
+  obtain ⟨z₀, rfl⟩ := hr₀
+  simp only [isNice_iff, Sum.forall, implies_true, sumCircleTimesSphereEuler_inr,
+    cornerCount_sumCircleTimesSphere_inr, true_or, and_self, and_true]
+  refine forall_congr' fun r => ?_
+  simp only [Function.comp_apply, ne_eq, Sum.inl.injEq]
+  refine imp_congr_right fun hr => ?_
+  have hne : r ≠ H.basepoint z₀ := fun h => hr z₀ h.symm
+  simp [cornerCount_sumCircleTimesSphere_inl_of_ne _ _ hne, hne]
+
+end Nice
+
 section Hat
 
 variable [Fintype Point] [DecidableEq Region] [Fintype Region] (r₀ : Region) {χ : Region → ℤ}

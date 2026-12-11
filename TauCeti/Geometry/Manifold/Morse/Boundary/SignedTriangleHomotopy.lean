@@ -215,10 +215,7 @@ variable {hX₀ : IsAdaptedPseudoGradient f₀ X₀} {hX₁ : IsAdaptedPseudoGra
   {𝔬₀ : MorseOrientation f₀ X₀} {𝔬₁ : MorseOrientation f₁ X₁} {𝔬₂ : MorseOrientation f₂ X₂}
   {Φ Ψ Θ : M ≃ₘ^∞⟮𝓘(ℝ, E), 𝓘(ℝ, E)⟯ M}
   {hf₀ : IsMorse 𝓘(ℝ, E) f₀} {hf₁ : IsMorse 𝓘(ℝ, E) f₁} {hf₂ : IsMorse 𝓘(ℝ, E) f₂}
-  {R : Type*} [Ring R]
-  (hsq₀ : hX₀.signedMorseBoundary 𝔬₀ hf₀ R ∘ₗ hX₀.signedMorseBoundary 𝔬₀ hf₀ R = 0)
-  (hsq₁ : hX₁.signedMorseBoundary 𝔬₁ hf₁ R ∘ₗ hX₁.signedMorseBoundary 𝔬₁ hf₁ R = 0)
-  (hsq₂ : hX₂.signedMorseBoundary 𝔬₂ hf₂ R ∘ₗ hX₂.signedMorseBoundary 𝔬₂ hf₂ R = 0)
+  {R : Type*} [Ring R] (h₀ : hX₀.IsMorseSmale) (h₁ : hX₁.IsMorseSmale) (h₂ : hX₂.IsMorseSmale)
   {α : Type*} {S : M → M → Set α}
   {σ : criticalPoints 𝓘(ℝ, E) f₀ → criticalPoints 𝓘(ℝ, E) f₂ → α → ℤ}
 
@@ -239,9 +236,11 @@ noncomputable def signedTriangleHomotopy
       hX₁.signedContinuationMap hX₂ 𝔬₁ 𝔬₂ Ψ hf₂ R ∘ₗ
           hX₀.signedContinuationMap hX₁ 𝔬₀ 𝔬₁ Φ hf₁ R -
         hX₀.signedContinuationMap hX₂ 𝔬₀ 𝔬₂ Θ hf₂ R) :
-    Homotopy (signedContinuationHom hsq₀ hsq₁ hcommΦ ≫ signedContinuationHom hsq₁ hsq₂ hcommΨ)
-      (signedContinuationHom hsq₀ hsq₂
-        (LinearMap.comp_eq_comp_of_comp_add_comp_eq_sub hsq₀ hsq₂
+    Homotopy (signedContinuationHom h₀ h₁ hcommΦ ≫ signedContinuationHom h₁ h₂ hcommΨ)
+      (signedContinuationHom h₀ h₂
+        (LinearMap.comp_eq_comp_of_comp_add_comp_eq_sub
+          (h₀.signedMorseBoundary_comp_signedMorseBoundary hf₀ 𝔬₀)
+          (h₂.signedMorseBoundary_comp_signedMorseBoundary hf₂ 𝔬₂)
           (LinearMap.comp_comp_eq_comp_comp_of_comp_eq hcommΨ.symm hcommΦ) hH)) :=
   signedDegreeOneHomotopy _ _
     (φAt := fun n ↦ hX₁.signedContinuationMapAt hX₂ 𝔬₁ 𝔬₂ Ψ hf₂ R n ∘ₗ
@@ -249,7 +248,7 @@ noncomputable def signedTriangleHomotopy
     (fun n ↦ by
       rw [HomologicalComplex.comp_f, signedContinuationHom_f, signedContinuationHom_f]
       exact (ModuleCat.ofHom_comp _ _).symm)
-    (signedContinuationHom_f hsq₀ hsq₂ _)
+    (signedContinuationHom_f h₀ h₂ _)
     (fun _ _ ↦ by
       rw [LinearMap.comp_apply, mapDomain_signedContinuationMapAt,
         mapDomain_signedContinuationMapAt, LinearMap.comp_apply])
@@ -267,7 +266,7 @@ theorem signedTriangleHomotopy_hom
       hX₁.signedContinuationMap hX₂ 𝔬₁ 𝔬₂ Ψ hf₂ R ∘ₗ
           hX₀.signedContinuationMap hX₁ 𝔬₀ 𝔬₁ Φ hf₁ R -
         hX₀.signedContinuationMap hX₂ 𝔬₀ 𝔬₂ Θ hf₂ R) (i j : ℕ) :
-    (signedTriangleHomotopy hsq₀ hsq₁ hsq₂ hcommΦ hcommΨ hH).hom i j =
+    (signedTriangleHomotopy h₀ h₁ h₂ hcommΦ hcommΨ hH).hom i j =
       ModuleCat.ofHom (signedDegreeOneMapAt S σ hf₂ R i j) :=
   signedDegreeOneHomotopy_hom _ _ _ _ _ _ hH i j
 
@@ -288,11 +287,11 @@ theorem homologyMap_signedContinuationHom_eq_comp
       hX₁.signedContinuationMap hX₂ 𝔬₁ 𝔬₂ Ψ hf₂ R ∘ₗ
           hX₀.signedContinuationMap hX₁ 𝔬₀ 𝔬₁ Φ hf₁ R -
         hX₀.signedContinuationMap hX₂ 𝔬₀ 𝔬₂ Θ hf₂ R) (n : ℕ) :
-    HomologicalComplex.homologyMap (signedContinuationHom hsq₀ hsq₂ hcommΘ) n =
-      HomologicalComplex.homologyMap (signedContinuationHom hsq₀ hsq₁ hcommΦ) n ≫
-        HomologicalComplex.homologyMap (signedContinuationHom hsq₁ hsq₂ hcommΨ) n := by
+    HomologicalComplex.homologyMap (signedContinuationHom h₀ h₂ hcommΘ) n =
+      HomologicalComplex.homologyMap (signedContinuationHom h₀ h₁ hcommΦ) n ≫
+        HomologicalComplex.homologyMap (signedContinuationHom h₁ h₂ hcommΨ) n := by
   rw [← HomologicalComplex.homologyMap_comp,
-    (signedTriangleHomotopy hsq₀ hsq₁ hsq₂ hcommΦ hcommΨ hH).homologyMap_eq n]
+    (signedTriangleHomotopy h₀ h₁ h₂ hcommΦ hcommΨ hH).homologyMap_eq n]
 
 end Homotopy
 

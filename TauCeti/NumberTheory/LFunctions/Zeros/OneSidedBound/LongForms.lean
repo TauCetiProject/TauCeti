@@ -114,17 +114,6 @@ theorem AdmissibleData.finrank_mul_sub_le_covolume_add_two_mul_index
       (finrank ℂ V * (D.b + E - H)) →
     finrank ℂ V * (H - 3 * E) ≤ c + 2 * δ := by
   intro E hvolume
-  have h := hc.add_two_mul_index_nonneg_of_span_union_eq_top hindex hy hA t ht γ href hinj
-    hint hshort hdenom hvolume
-  have hmiss : (finrank ℂ V : ℝ) - Fintype.card n ≤ 4 / (D.b : ℝ) ^ 2 * finrank ℂ V := by
-    linarith only [hrank]
-  have hcomp : ((finrank ℂ V : ℝ) - Fintype.card n) *
-      (2 * (D.x₁ : ℝ) ^ 2 * (D.b : ℝ) ^ 2 + D.b) ≤ finrank ℂ V * D.b := calc
-    _ ≤ (4 / (D.b : ℝ) ^ 2 * finrank ℂ V) * (2 * (D.x₁ : ℝ) ^ 2 * (D.b : ℝ) ^ 2 + D.b) :=
-      mul_le_mul_of_nonneg_right hmiss (by positivity)
-    _ = finrank ℂ V * (4 / (D.b : ℝ) ^ 2 * (2 * (D.x₁ : ℝ) ^ 2 * (D.b : ℝ) ^ 2 + D.b)) := by
-      ring
-    _ ≤ _ := mul_le_mul_of_nonneg_left (auxiliaryCompletionCost_le D) (by positivity)
   have hlog : (1 : ℝ) ≤ log (D.b : ℝ) := by linarith [D.sixty_four_le_log_b]
   have hx : (1 : ℝ) ≤ x := Nat.one_le_cast.mpr D.x_pos
   have hf : (1 : ℝ) ≤ Fintype.card (ZMod (P.q₁ (22 * D.e)))ˣ :=
@@ -134,6 +123,8 @@ theorem AdmissibleData.finrank_mul_sub_le_covolume_add_two_mul_index
       _ = 1 * (1 * (D.b : ℝ)) * 1 := by ring
       _ ≤ E := by exact mul_le_mul (mul_le_mul hf (mul_le_mul_of_nonneg_right hx (by positivity))
         (by positivity) (by positivity)) (one_le_pow₀ hlog) (by positivity) (by positivity)
-  nlinarith only [h, hcomp, mul_le_mul_of_nonneg_left hbE (Nat.cast_nonneg (finrank ℂ V))]
+  have h := hc.add_two_mul_index_ge_of_near_spanning hindex hy hA t ht γ href hinj
+    hint hshort hdenom hvolume hrank (by positivity) (auxiliaryCompletionCost_le D)
+  linarith only [h, mul_le_mul_of_nonneg_left hbE (Nat.cast_nonneg (finrank ℂ V))]
 
 end TauCeti.OneSidedBound

@@ -36,23 +36,26 @@ The transfer has two steps.
   homology of `p` (`TauCeti.TopCat.pullbackFstTwistedHomologyIso`).
 
 For the CW approximation, the identifications of the row `q = 0`
-(`TauCeti.TopCat.serreSpectralSequenceSecondPageXIsoTwistedHomology`) and of the column `0`
+(`TauCeti.TopCat.serreSpectralSequenceSecondPageXRowZeroIsoTwistedHomology`) and of the column `0`
 (`TauCeti.TopCat.serreSpectralSequenceSecondPageXZeroIsoTwistedHomology`) over a CW base, which hold
 for every Serre fibration, then give
 
 * `E²_{n,0} ≅ H_n(B; H_0(F))`
-  (`TauCeti.TopCat.arbitraryBaseSerreSpectralSequenceSecondPageXIsoTwistedHomology`);
+  (`TauCeti.TopCat.arbitraryBaseSerreSpectralSequenceSecondPageXRowZeroIsoTwistedHomology`);
 * `E²_{0,q} ≅ H_0(B; H_q(F))`
   (`TauCeti.TopCat.arbitraryBaseSerreSpectralSequenceSecondPageXZeroIsoTwistedHomology`).
 
-For a Hurewicz fibration, the columns `n ≥ 2` are in
-`TauCeti.AlgebraicTopology.DGLocalSystem.Path.BrownModel.SpectralSequence.ArbitraryBase`.
+These two hold in every universe and need no connectedness of `B`. Every column and every row,
+for a Serre fibration over a path-connected base in the lowest universe, is
+`TauCeti.TopCat.arbitraryBaseSerreSpectralSequenceSecondPageXIsoTwistedHomology` in
+`TauCeti.AlgebraicTopology.DGLocalSystem.Path.BrownModel.SpectralSequence.ArbitraryBase`, which
+goes through Brown's model.
 
 ## Main definitions
 
 * `TauCeti.TopCat.pullbackFstTwistedHomologyIso`: `H_n(B'; H_q(F')) ≅ H_n(B; H_q(F))` for the base
   change of `p` along a weak homotopy equivalence `g : B' ⟶ B` from a CW complex.
-* `TauCeti.TopCat.arbitraryBaseSerreSpectralSequenceSecondPageXIsoTwistedHomology`:
+* `TauCeti.TopCat.arbitraryBaseSerreSpectralSequenceSecondPageXRowZeroIsoTwistedHomology`:
   `E²_{n,0} ≅ H_n(B; H_0(F))` over an arbitrary base.
 * `TauCeti.TopCat.arbitraryBaseSerreSpectralSequenceSecondPageXZeroIsoTwistedHomology`:
   `E²_{0,q} ≅ H_0(B; H_q(F))` over an arbitrary base.
@@ -147,21 +150,21 @@ For a Serre fibration `p : E ⟶ B` over any space `B`, the object `E²_{n,0}` o
 (numbered `3`) of the Serre spectral sequence over the CW approximation of `B`, at `pq = (a, b)`
 with `b = n - 1` and `a + b = -n`, is the homology `H_n(B; H_0(F))` of `B` with coefficients in the
 local system `H_0(F) : b ↦ H_0(p⁻¹(b); R)` of the path components of the fibres of `p`. -/
-def arbitraryBaseSerreSpectralSequenceSecondPageXIsoTwistedHomology (n : ℕ) (pq : ℤ × ℤ)
-    (hb : pq.2 = n - 1) (ha : pq.1 + pq.2 = -n) :
+def arbitraryBaseSerreSpectralSequenceSecondPageXRowZeroIsoTwistedHomology (n : ℕ)
+    (pq : ℤ × ℤ) (hb : pq.2 = n - 1) (ha : pq.1 + pq.2 = -n) :
     ((p.arbitraryBaseSerreSpectralSequence R).page 3).X pq ≅
       (serreFiberLocalSystem hp (ModuleCat.of R R) 0).twistedHomology n :=
-  serreSpectralSequenceSecondPageXIsoTwistedHomology univ
+  serreSpectralSequenceSecondPageXRowZeroIsoTwistedHomology univ
       (mem_serreFibrations_pullbackFst hp (sigmaCWApproximationMap B)) R n pq hb ha ≪≫
     pullbackFstTwistedHomologyIso hp R (isWeakHomotopyEquivalence_sigmaCWApproximationMap B) 0 n
 
-/-- `TauCeti.TopCat.arbitraryBaseSerreSpectralSequenceSecondPageXIsoTwistedHomology` is the
-identification of the row `q = 0` over the CW approximation, followed by the transfer
+/-- `TauCeti.TopCat.arbitraryBaseSerreSpectralSequenceSecondPageXRowZeroIsoTwistedHomology` is
+the identification of the row `q = 0` over the CW approximation, followed by the transfer
 `TauCeti.TopCat.pullbackFstTwistedHomologyIso` to `B`. -/
-theorem arbitraryBaseSerreSpectralSequenceSecondPageXIsoTwistedHomology_eq (n : ℕ) (pq : ℤ × ℤ)
-    (hb : pq.2 = n - 1) (ha : pq.1 + pq.2 = -n) :
-    arbitraryBaseSerreSpectralSequenceSecondPageXIsoTwistedHomology hp R n pq hb ha =
-      serreSpectralSequenceSecondPageXIsoTwistedHomology univ
+theorem arbitraryBaseSerreSpectralSequenceSecondPageXRowZeroIsoTwistedHomology_eq (n : ℕ)
+    (pq : ℤ × ℤ) (hb : pq.2 = n - 1) (ha : pq.1 + pq.2 = -n) :
+    arbitraryBaseSerreSpectralSequenceSecondPageXRowZeroIsoTwistedHomology hp R n pq hb ha =
+      serreSpectralSequenceSecondPageXRowZeroIsoTwistedHomology univ
           (mem_serreFibrations_pullbackFst hp (sigmaCWApproximationMap B)) R n pq hb ha ≪≫
         pullbackFstTwistedHomologyIso hp R (isWeakHomotopyEquivalence_sigmaCWApproximationMap B)
           0 n :=

@@ -61,12 +61,6 @@ theorem exp_neg_div_sqrt_add_le {c ℓ v : ℝ} (hc : 0 < c) (hℓ : 0 ≤ ℓ) 
       ring
     exact (exp_le_exp.mpr he).trans (le_add_of_nonneg_left (exp_nonneg _))
 
-/-- The square-root exponential `exp (-r √v)` is integrable on the positive ray. -/
-theorem integrableOn_Ioi_exp_neg_mul_sqrt {r : ℝ} (hr : 0 < r) :
-    IntegrableOn (fun v : ℝ ↦ exp (-r * √v)) (Ioi 0) := by
-  simpa [sqrt_eq_rpow] using integrableOn_rpow_mul_exp_neg_mul_rpow (s := 0) (p := 1 / 2)
-    (by norm_num) (by norm_num) hr
-
 /-- The mixed exponential majorant is integrable on the positive ray. -/
 theorem integrableOn_exp_neg_div_sqrt_add {c ℓ : ℝ} (hc : 0 < c) (hℓ : 0 ≤ ℓ) :
     IntegrableOn (fun v : ℝ ↦ exp (-(c * (v / (√v + ℓ))))) (Ioi 0) := by
