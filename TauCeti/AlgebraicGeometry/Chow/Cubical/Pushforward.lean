@@ -17,8 +17,9 @@ is the image of the corresponding face, and specializing maps do not increase po
 Universal closedness suffices for this argument and for the native height-weighted pushforward.
 
 The resulting homomorphism preserves the dimension grading in each cube degree. For
-equidimensional schemes this shifts codimension by the dimension of the target minus the
-dimension of the source. Its multiplicities are those of Mathlib's `AlgebraicCycle.map`.
+equidimensional schemes `X` and `Y` of finite type over a field, pushforward along `X ⟶ Y`
+sends codimension `p` to `p + dim Y − dim X`. Its multiplicities are those of Mathlib's
+`AlgebraicCycle.map`.
 See Burgos Gil and Feliu, [*Higher arithmetic Chow groups*](https://arxiv.org/abs/0907.5169),
 §2.2.
 -/
