@@ -10,6 +10,7 @@ public import Mathlib.Probability.Martingale.Basic
 public import Mathlib.Probability.UniformOn
 import TauCeti.MeasureTheory.Function.ConditionalExpectation
 import TauCeti.Probability.Martingale.Basic
+import TauCeti.Probability.Independence.CondExp
 
 /-!
 # Paley–Walsh martingales
@@ -184,6 +185,48 @@ theorem condExp_comap_bitPrefix_ae_eq [CompleteSpace E] (hr : ∀ i, Measurable 
   simp only [Function.comp_apply]
   rw [setIntegral_bitPrefix_preimage_singleton_comp hr hind hfair n φ e, smul_smul, ← mul_pow,
     inv_mul_cancel₀ two_ne_zero, one_pow, one_smul]
+
+/-- The observed prefix is independent of the next bit in a finite independent family. -/
+theorem indepFun_bitPrefix {N : ℕ} (hr : ∀ i : Fin N, Measurable (r i))
+    (hind : iIndepFun (fun i : Fin N ↦ r i) μ) (n : Fin N) :
+    IndepFun (bitPrefix r n) (r n) μ := by
+  let S := Finset.univ.filter (fun i : Fin N ↦ i < n)
+  have hdis : Disjoint S {n} := by simp [S]
+  have h := hind.indepFun_finset S {n} hdis hr
+  exact h.comp
+    (Measurable.of_eval fun i : Fin n ↦ measurable_pi_apply
+      ⟨⟨i, lt_trans i.isLt n.isLt⟩, by
+        simpa only [S, Finset.mem_filter, Finset.mem_univ, true_and, Fin.lt_def] using i.isLt⟩)
+    (measurable_pi_apply ⟨n, by simp⟩)
+
+/-- Conditioning a function of one more bit on the preceding prefix averages its two
+children, provided that the new bit is fair and independent of the measurable history.
+The history need not be uniform. This factors the calculation formerly used in
+`setIntegral_paleyWalshIncrement_eq_zero` in `TauCeti.Probability.Martingale.PaleyWalsh`. -/
+theorem condExp_comap_bitPrefix_succ_ae_eq [CompleteSpace E] [IsProbabilityMeasure μ]
+    (n : ℕ) (hr : Measurable (bitPrefix r n)) (hn : Measurable (r n))
+    (hind : IndepFun (bitPrefix r n) (r n) μ)
+    (hfair : ∀ b, μ (r n ⁻¹' {b}) = 2⁻¹) (φ : (Fin (n + 1) → Bool) → E) :
+    μ[φ ∘ bitPrefix r (n + 1) | MeasurableSpace.comap (bitPrefix r n) inferInstance] =ᵐ[μ]
+      fun ω ↦ (2⁻¹ : ℝ) • (φ (Fin.snoc (bitPrefix r n ω) true) +
+        φ (Fin.snoc (bitPrefix r n ω) false)) := by
+  have hnext : Measurable (bitPrefix r (n + 1)) := by
+    have heq : bitPrefix r (n + 1) = fun ω ↦ Fin.snoc (bitPrefix r n ω) (r n ω) :=
+      funext (bitPrefix_succ r n)
+    rw [heq]
+    exact (Measurable.of_discrete (f :=
+      fun p : (Fin n → Bool) × Bool ↦ (Fin.snoc p.1 p.2 : Fin (n + 1) → Bool))).comp (hr.prodMk hn)
+  have h := Probability.condExp_comp_prodMk_ae_eq_integral_of_indep hr.comap_le
+    (comap_measurable (bitPrefix r n)) hn hind.symm
+    (f := fun p : (Fin n → Bool) × Bool ↦ φ (Fin.snoc p.1 p.2))
+    StronglyMeasurable.of_discrete
+    (by simpa only [Function.comp_def, bitPrefix_succ] using
+      (Integrable.comp_measurable (μ := μ) (g := φ) Integrable.of_finite hnext))
+  simp only [← bitPrefix_succ] at h
+  refine h.trans (Filter.Eventually.of_forall fun ω ↦ ?_)
+  dsimp only
+  rw [integral_fintype .of_finite]
+  simp [Measure.map_apply hn, hfair, measureReal_def, smul_add, add_comm]
 
 end FairBits
 
@@ -408,20 +451,35 @@ theorem stronglyAdapted_paleyWalshProcess (hr : ∀ i, Measurable (r i)) (x : E)
   rw [binaryFiltration_apply]
   exact stronglyMeasurable_paleyWalshProcess r x v j
 
+/-- For an a.e. measurable observed prefix, a Paley–Walsh process belongs to every
+`Lᵖ`, including `L∞`, under a finite measure. -/
+theorem memLp_paleyWalshProcess [IsFiniteMeasure μ] (x : E)
+    (v : (n : ℕ) → (Fin n → Bool) → E) (j : ℤ) (p : ENNReal)
+    (hr : AEMeasurable (bitPrefix r j.toNat) μ) :
+    MemLp (paleyWalshProcess r x v j) p μ := by
+  rw [paleyWalshProcess_eq_comp_bitPrefix]
+  exact MemLp.comp_of_map .of_discrete hr
+
+/-- Any function of two Paley–Walsh processes at a finite time is integrable under a
+finite measure when the observed prefix is a.e. measurable. No regularity of the function is
+needed. -/
+theorem integrable_comp_paleyWalshProcess {F : Type*} [NormedAddCommGroup F]
+    [IsFiniteMeasure μ] (φ : E → E → F) (x y : E)
+    (v w : (n : ℕ) → (Fin n → Bool) → E) (j : ℤ)
+    (hr : AEMeasurable (bitPrefix r j.toNat) μ) :
+    Integrable (fun ω ↦ φ (paleyWalshProcess r x v j ω) (paleyWalshProcess r y w j ω)) μ := by
+  obtain ⟨X, hX⟩ : ∃ X, paleyWalshProcess r x v j = X ∘ bitPrefix r j.toNat :=
+    ⟨_, paleyWalshProcess_eq_comp_bitPrefix r x v j⟩
+  obtain ⟨Y, hY⟩ : ∃ Y, paleyWalshProcess r y w j = Y ∘ bitPrefix r j.toNat :=
+    ⟨_, paleyWalshProcess_eq_comp_bitPrefix r y w j⟩
+  simp only [hX, hY, Function.comp_apply]
+  exact Integrable.comp_aemeasurable (g := fun e ↦ φ (X e) (Y e)) Integrable.of_finite hr
+
 /-- For measurable bits, the Paley–Walsh process is integrable at each time under a finite
 measure. -/
 theorem integrable_paleyWalshProcess [IsFiniteMeasure μ] (hr : ∀ i, Measurable (r i)) (x : E)
-    (v : (n : ℕ) → (Fin n → Bool) → E) (j : ℤ) : Integrable (paleyWalshProcess r x v j) μ := by
-  rw [paleyWalshProcess_eq_comp_bitPrefix]
-  exact Integrable.comp_measurable Integrable.of_finite (measurable_bitPrefix hr _)
-
-/-- At each finite time a Paley–Walsh process belongs to every `Lᵖ`, including `L∞`,
-under a finite measure. -/
-theorem memLp_paleyWalshProcess [IsFiniteMeasure μ] (hr : ∀ i, Measurable (r i)) (x : E)
-    (v : (n : ℕ) → (Fin n → Bool) → E) (j : ℤ) (p : ENNReal) :
-    MemLp (paleyWalshProcess r x v j) p μ := by
-  rw [paleyWalshProcess_eq_comp_bitPrefix]
-  exact MemLp.comp_of_map .of_discrete (measurable_bitPrefix hr _).aemeasurable
+    (v : (n : ℕ) → (Fin n → Bool) → E) (j : ℤ) : Integrable (paleyWalshProcess r x v j) μ :=
+  (memLp_paleyWalshProcess x v j 1 (measurable_bitPrefix hr _).aemeasurable).integrable le_rfl
 
 end Algebra
 
@@ -441,12 +499,11 @@ private theorem setIntegral_paleyWalshIncrement_eq_zero [CompleteSpace E]
   -- children carry opposite values with equal mass.
   have hcond : μ[ψ ∘ bitPrefix r (k + 1) | MeasurableSpace.comap (bitPrefix r k) inferInstance]
       =ᵐ[μ] 0 := by
-    filter_upwards [condExp_comap_bitPrefix_ae_eq hr hind hfair k hint] with ω hω
-    rw [hω, setIntegral_bitPrefix_preimage_singleton_eq_add hr k _ hint]
-    simp only [Function.comp_apply]
-    rw [setIntegral_bitPrefix_preimage_singleton_comp hr hind hfair,
-      setIntegral_bitPrefix_preimage_singleton_comp hr hind hfair]
-    simp [ψ]
+    have h := condExp_comap_bitPrefix_succ_ae_eq k (measurable_bitPrefix hr k) (hr k)
+      (indepFun_bitPrefix (fun i : Fin (k + 1) ↦ hr i)
+        (hind.precomp Fin.val_injective) (Fin.last k)) (hfair k) ψ
+    filter_upwards [h] with ω hω
+    simpa [ψ] using hω
   rw [← setIntegral_condExp (measurable_bitPrefix hr k).comap_le hint hA,
     setIntegral_congr_ae ((measurable_bitPrefix hr k).comap_le A hA) (hcond.mono fun _ h _ ↦ h)]
   simp
