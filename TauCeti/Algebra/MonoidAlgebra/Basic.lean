@@ -356,8 +356,8 @@ section Semilinear
 open _root_.MonoidAlgebra
 
 variable {R S : Type*} [CommSemiring R] [CommSemiring S] {G : Type*} [Monoid G]
-  {X : Type*} [AddCommGroup X] [Module R X] [Module R[G] X] [IsScalarTower R R[G] X]
-  {Y : Type*} [AddCommGroup Y] [Module S Y] [Module S[G] Y] [IsScalarTower S S[G] Y]
+  {X : Type*} [AddCommMonoid X] [Module R X] [Module R[G] X] [IsScalarTower R R[G] X]
+  {Y : Type*} [AddCommMonoid Y] [Module S Y] [Module S[G] Y] [IsScalarTower S S[G] Y]
   (φ : R →+* S) (f : X →ₛₗ[MonoidAlgebra.mapRingHom G φ] Y)
 
 /-- A map between modules over monoid algebras that is semilinear along the coefficientwise

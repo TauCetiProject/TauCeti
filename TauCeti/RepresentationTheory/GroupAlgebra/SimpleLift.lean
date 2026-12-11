@@ -60,9 +60,9 @@ universe u
 
 section Reduction
 
-variable {O : Type u} [CommRing O] [IsLocalRing O] {H : Type u} [Monoid H]
-  {X : Type u} [AddCommGroup X] [Module O X] [Module O[H] X] [IsScalarTower O O[H] X]
-  {T : Type u} [AddCommGroup T] [Module (IsLocalRing.ResidueField O) T]
+variable {O : Type*} [CommRing O] [IsLocalRing O] {H : Type*} [Monoid H]
+  {X : Type*} [AddCommGroup X] [Module O X] [Module O[H] X] [IsScalarTower O O[H] X]
+  {T : Type*} [AddCommGroup T] [Module (IsLocalRing.ResidueField O) T]
   [Module (IsLocalRing.ResidueField O)[H] T]
   [IsScalarTower (IsLocalRing.ResidueField O) (IsLocalRing.ResidueField O)[H] T]
   (f : X →ₛₗ[MonoidAlgebra.mapRingHom H (IsLocalRing.residue O)] T)

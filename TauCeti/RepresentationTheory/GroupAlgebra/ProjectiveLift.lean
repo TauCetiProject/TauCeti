@@ -11,7 +11,6 @@ public import Mathlib.Algebra.MonoidAlgebra.MapDomain
 public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 public import Mathlib.RingTheory.LocalRing.ResidueField.Defs
 public import Mathlib.RingTheory.AdicCompletion.Basic
-public import Mathlib.RepresentationTheory.Irreducible
 public import Mathlib.RingTheory.Jacobson.Radical
 public import TauCeti.RepresentationTheory.BaseChange
 public import TauCeti.RingTheory.KrullSchmidt.Indecomposable
@@ -144,15 +143,13 @@ theorem exists_projective_reduction_residue_of_projective
 
 end GroupAlgebra
 
-universe u
-
 section Reduction
 
 open scoped _root_.MonoidAlgebra
 
-variable {O : Type u} [CommRing O] [IsLocalRing O] {H : Type u} [Monoid H]
-  {X : Type u} [AddCommGroup X] [Module O X] [Module O[H] X] [IsScalarTower O O[H] X]
-  {T : Type u} [AddCommGroup T] [Module (IsLocalRing.ResidueField O) T]
+variable {O : Type*} [CommRing O] [IsLocalRing O] {H : Type*} [Monoid H]
+  {X : Type*} [AddCommGroup X] [Module O X] [Module O[H] X] [IsScalarTower O O[H] X]
+  {T : Type*} [AddCommGroup T] [Module (IsLocalRing.ResidueField O) T]
   [Module (IsLocalRing.ResidueField O)[H] T]
   [IsScalarTower (IsLocalRing.ResidueField O) (IsLocalRing.ResidueField O)[H] T]
   (f : X →ₛₗ[MonoidAlgebra.mapRingHom H (IsLocalRing.residue O)] T)
@@ -200,6 +197,7 @@ noncomputable def baseChangeEquivOfReduction (hϖ : ϖ ∈ IsLocalRing.maximalId
 
 /-- The reduction equivalence `TauCeti.baseChangeEquivOfReduction` sends a pure tensor
 `a ⊗ x` to `a • f x`. -/
+@[simp]
 theorem baseChangeEquivOfReduction_tmul (hϖ : ϖ ∈ IsLocalRing.maximalIdeal O)
     (a : IsLocalRing.ResidueField O) (x : X) :
     baseChangeEquivOfReduction hf hfker hϖ (a ⊗ₜ[O] x) = a • f x := by
