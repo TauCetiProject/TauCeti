@@ -294,8 +294,7 @@ the opposite weight: its cusp germs are the inverses of the meromorphic cusp ger
 theorem inv [Γ.FiniteIndex] (hf : IsWeakForm Γ k f) (hf₀ : ∀ τ, f τ ≠ 0) :
     IsWeakForm Γ (-k) f⁻¹ := by
   have hslash (g : SL(2, ℤ)) : f⁻¹ ∣[-k] g = (f ∣[k] g)⁻¹ := by
-    ext τ
-    simp [SL_slash_apply, zpow_neg, mul_comm]
+    simpa only [neg_neg] using ModularForm.inv_slash_SL2 (-k) g f
   refine isWeakForm_iff_meromorphicAt_cuspFunction.mpr ⟨hf.mdifferentiable.inv hf₀,
     fun γ hγ ↦ by rw [hslash, hf.slash_eq γ hγ], fun g ↦
       ⟨Γ.strictLevel, Γ.strictLevel_pos, ?_, ?_⟩⟩

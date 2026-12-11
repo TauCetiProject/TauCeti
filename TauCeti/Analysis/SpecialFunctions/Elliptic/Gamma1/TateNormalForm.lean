@@ -52,8 +52,6 @@ complex points of the scheme `Y₁(N)` is in
 
 ## Main results
 
-* `PeriodPair.eval_Ψ₃_weierstrassCurve`: the `3`-division polynomial of the curve of a lattice is
-  `3 X⁴ - (3 / 2) g₂ X² - 3 g₃ X - g₂² / 16`.
 * `PeriodPair.tateNormalFormCoeffs_mk_weierstrassPoint`: the Tate normal form coefficients of the
   curve of a lattice with the point of `w`, in terms of `℘(w)`, `℘'(w)`, `g₂` and `Ψ₃(℘(w))`.
 * `UpperHalfPlane.tateNormalFormCoeffs_pointedWeierstrassCurve`: the same formula for
@@ -83,14 +81,6 @@ open Complex UpperHalfPlane CongruenceSubgroup TauCeti ModularForm PeriodPair
 open scoped MatrixGroups Manifold
 
 namespace PeriodPair
-
-/-- The `3`-division polynomial of the curve `Y² = X³ - (g₂ / 4) X - g₃ / 4` of a lattice is
-`3 X⁴ - (3 / 2) g₂ X² - 3 g₃ X - g₂² / 16`. -/
-theorem eval_Ψ₃_weierstrassCurve (L : PeriodPair) (x : ℂ) :
-    L.weierstrassCurve.Ψ₃.eval x =
-      3 * x ^ 4 - 3 / 2 * L.g₂ * x ^ 2 - 3 * L.g₃ * x - L.g₂ ^ 2 / 16 := by
-  simp [WeierstrassCurve.eval_Ψ₃]
-  ring
 
 /-- **The Tate normal form coefficients of a uniformized pointed curve.** For a lattice `Λ` and
 `w ∈ ℂ`, with `x = ℘(w)`, `y = ℘'(w)` and `Q = Ψ₃(x)` the value of the `3`-division polynomial of

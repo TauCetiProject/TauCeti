@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.FunctionFiel
 import TauCeti.Analysis.Complex.Fuchsian.Arithmetic.Basic
 import TauCeti.Analysis.Complex.Fuchsian.Compactification.Descend
 import TauCeti.Analysis.Complex.Fuchsian.Compactification.Extension
+import TauCeti.Analysis.Complex.UpperHalfPlane.Growth
 
 /-!
 # Modular functions from invariant functions on the upper half-plane
@@ -38,7 +39,7 @@ under `H` and its growth at `i∞`. For the principal congruence subgroup `Γ(N)
 
 public noncomputable section
 
-open Asymptotics CongruenceSubgroup Filter UpperHalfPlane
+open CongruenceSubgroup Filter UpperHalfPlane
 open Subgroup.CompactifiedQuotient TauCeti.RiemannSurface
 open scoped Manifold MatrixGroups
 
@@ -52,21 +53,6 @@ private theorem apply_smul_of_mem_map {H : Subgroup SL(2, ℤ)}
     (hg : g ∈ H.map sl2zToPSL2R) (τ : ℍ) : f (g • τ) = f τ := by
   obtain ⟨γ, hγ, rfl⟩ := hg
   rw [UpperHalfPlane.sl2zToPSL2R_smul, hinv γ hγ]
-
-/-- A bound `O(exp (c Im τ))` is a bound `O(exp (2π k Im τ / w))` for an integer `k`, for every
-`w > 0`. -/
-private theorem exists_isBigO_exp_div {c w : ℝ} (hw : 0 < w) {g : ℍ → ℂ}
-    (hg : g =O[atImInfty] fun τ ↦ Real.exp (c * τ.im)) :
-    ∃ k : ℤ, g =O[atImInfty] fun τ ↦ Real.exp (2 * Real.pi * k * τ.im / w) := by
-  refine ⟨⌈c * w / (2 * Real.pi)⌉, hg.trans (isBigO_of_le _ fun τ ↦ ?_)⟩
-  rw [Real.norm_of_nonneg (Real.exp_pos _).le, Real.norm_of_nonneg (Real.exp_pos _).le,
-    Real.exp_le_exp]
-  have hc : c ≤ 2 * Real.pi * ⌈c * w / (2 * Real.pi)⌉ / w := by
-    rw [le_div_iff₀ hw, ← div_le_iff₀' (by positivity)]
-    exact Int.le_ceil _
-  calc c * τ.im ≤ 2 * Real.pi * ⌈c * w / (2 * Real.pi)⌉ / w * τ.im :=
-        mul_le_mul_of_nonneg_right hc τ.im_pos.le
-    _ = _ := by ring
 
 variable (H : Subgroup SL(2, ℤ)) [H.FiniteIndex]
 
@@ -85,7 +71,7 @@ private theorem meromorphicAt_descend (hf : MDiff f)
   obtain ⟨D, hD, hσ⟩ := (H.isCuspPoint_map_sl2zToPSL2R_smul_infty γ).exists_cuspDatum
     (σ := (sl2zToPSL2R γ)⁻¹) (inv_smul_smul _ _)
   obtain ⟨c, hc⟩ := hgrowth γ
-  obtain ⟨k, hk⟩ := exists_isBigO_exp_div D.width_pos hc
+  obtain ⟨k, hk⟩ := UpperHalfPlane.exists_isBigO_exp_div D.width_pos hc
   refine ⟨D, k, Subtype.ext ?_, .of_forall fun τ ↦ hf _, ?_⟩
   · rw [Subgroup.CuspDatum.cuspOrbit_val, Subgroup.cuspOrbitOfSL2Z_val, hD]
   · simpa only [hσ, inv_inv, UpperHalfPlane.sl2zToPSL2R_smul] using hk

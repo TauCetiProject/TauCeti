@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.AlgebraicGeometry.EllipticCurve.DivisionPolynomial.Basic
 public import Mathlib.AlgebraicGeometry.EllipticCurve.Projective.Point
 public import TauCeti.Analysis.Complex.ModularForms.LevelOne.JInputs
 public import TauCeti.Analysis.Complex.UpperHalfPlane.PeriodPair
@@ -15,6 +16,7 @@ import Mathlib.Analysis.Complex.Liouville
 import Mathlib.NumberTheory.LSeries.HurwitzZetaValues
 import Mathlib.NumberTheory.ModularForms.LevelOne.GradedRing
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Basic
+import TauCeti.AlgebraicGeometry.EllipticCurve.DivisionPolynomial.Basic
 import TauCeti.AlgebraicGeometry.EllipticCurve.Weierstrass
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.Order
 
@@ -88,6 +90,8 @@ while it vanishes on `Λ` and nowhere else. A point `(x, y)` of the curve with `
   `g₂³ - 27 g₃²`, and it is nonzero.
 * `PeriodPair.weierstrassCurve_c₄`, `PeriodPair.weierstrassCurve_c₆`: the invariants
   `c₄ = 12 g₂` and `c₆ = 216 g₃`.
+* `PeriodPair.eval_Ψ₃_weierstrassCurve`: the `3`-division polynomial of the curve is
+  `3 X⁴ - (3 / 2) g₂ X² - 3 g₃ X - g₂² / 16`.
 * `PeriodPair.weierstrassCurve_j`, `UpperHalfPlane.weierstrassCurve_j_periodPair`: the
   `j`-invariant, and its identification with the modular invariant `TauCeti.ModularForm.j`.
 * `PeriodPair.weierstrassCurve_j_eq_1728_iff`, `PeriodPair.weierstrassCurve_j_eq_zero_iff`: the
@@ -231,6 +235,14 @@ lemma weierstrassCurve_c₄ : L.weierstrassCurve.c₄ = 12 * L.g₂ := by
 /-- The invariant `c₆` of the Weierstrass curve of a lattice is `216 g₃`. -/
 lemma weierstrassCurve_c₆ : L.weierstrassCurve.c₆ = 216 * L.g₃ := by
   rw [c₆_of_isShortNF, weierstrassCurve_a₆]
+  ring
+
+/-- The `3`-division polynomial of the Weierstrass curve `Y² = X³ - (g₂ / 4) X - g₃ / 4` of a
+lattice is `3 X⁴ - (3 / 2) g₂ X² - 3 g₃ X - g₂² / 16`. -/
+lemma eval_Ψ₃_weierstrassCurve (x : ℂ) :
+    L.weierstrassCurve.Ψ₃.eval x =
+      3 * x ^ 4 - 3 / 2 * L.g₂ * x ^ 2 - 3 * L.g₃ * x - L.g₂ ^ 2 / 16 := by
+  simp [WeierstrassCurve.eval_Ψ₃]
   ring
 
 /-- Rescaling the lattice by `c` changes its Weierstrass curve by the variable change
