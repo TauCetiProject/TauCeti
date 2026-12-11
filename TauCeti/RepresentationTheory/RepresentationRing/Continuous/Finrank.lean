@@ -30,6 +30,8 @@ facts about it that concern the trivial group.
 
 * `TauCeti.contRepRingFinrankEquiv`: for a subsingleton monoid, the ring isomorphism
   `R(G) ≃+* ℤ` given by the virtual dimension.
+* `TauCeti.ContFDRep.ofLinearCharacter`: the line of a continuous linear character, as a continuous
+  representation.
 
 ## Main statements
 
@@ -87,6 +89,33 @@ theorem contRepRingFinrankEquiv_contRepRingRes [Subsingleton H] (φ : H →ₜ* 
       repRingFinrank k G (contRepRingToRepRing k G x) := by
   simp [contRepRingToRepRing_contRepRingRes]
 
+omit [ContinuousAdd k] in
+/-- The one-dimensional representation `FDRep.ofLinearCharacter χ` of a continuous linear character
+`χ`, as a continuous representation: its only matrix coefficients are multiples of `g ↦ χ g`. -/
+noncomputable def ContFDRep.ofLinearCharacter (χ : G →* kˣ) (hχc : Continuous fun g => (χ g : k)) :
+    ContFDRep k G :=
+  ⟨FDRep.ofLinearCharacter χ, by
+    rw [FDRep.ofLinearCharacter_def]
+    refine FDRep.isContinuous_iff.mpr fun f v => ?_
+    simp only [FDRep.of_ρ', Representation.ofLinearCharacter_apply, ← smul_eq_mul, map_smul]
+    exact hχc.smul continuous_const⟩
+
+omit [ContinuousAdd k] in
+/-- The underlying representation of `TauCeti.ContFDRep.ofLinearCharacter χ hχc` is
+`FDRep.ofLinearCharacter χ`. -/
+@[simp]
+theorem ContFDRep.ofLinearCharacter_obj (χ : G →* kˣ) (hχc : Continuous fun g => (χ g : k)) :
+    (ContFDRep.ofLinearCharacter χ hχc).obj = FDRep.ofLinearCharacter χ :=
+  (rfl)
+
+/-- Forgetting continuity sends the class of the continuous linear character `χ` to the class of
+`FDRep.ofLinearCharacter χ`. -/
+theorem contRepRingToRepRing_of_ofLinearCharacter (χ : G →* kˣ)
+    (hχc : Continuous fun g => (χ g : k)) :
+    contRepRingToRepRing k G (SplitK0.of (ContFDRep.ofLinearCharacter χ hχc)) =
+      SplitK0.of (FDRep.ofLinearCharacter χ) := by
+  rw [contRepRingToRepRing_of, ContFDRep.ofLinearCharacter_obj]
+
 /-- **Restriction to the trivial group is not injective** in the presence of a nontrivial
 continuous linear character `χ` of `G`: the virtual representation `[χ] - 1` has virtual dimension
 zero, so it restricts to zero, but it is not zero. -/
@@ -94,13 +123,8 @@ theorem not_injective_contRepRingRes [Subsingleton H] (φ : H →ₜ* G) {χ : G
     (hχc : Continuous fun g => (χ g : k)) (hχ : χ ≠ 1) :
     ¬ Function.Injective (contRepRingRes k φ) := by
   intro h
-  let V : ContFDRep k G := ⟨FDRep.of (Representation.ofLinearCharacter χ),
-    FDRep.isContinuous_iff.mpr fun f v => by
-      simp only [FDRep.of_ρ', Representation.ofLinearCharacter_apply, ← smul_eq_mul, map_smul]
-      exact hχc.smul continuous_const⟩
-  have hV : contRepRingToRepRing k G (SplitK0.of V) = SplitK0.of (FDRep.ofLinearCharacter χ) := by
-    rw [contRepRingToRepRing_of, FDRep.ofLinearCharacter_def]
-  have h1 : (SplitK0.of V : contRepRing k G) = 1 :=
+  have hV := contRepRingToRepRing_of_ofLinearCharacter χ hχc
+  have h1 : (SplitK0.of (ContFDRep.ofLinearCharacter χ hχc) : contRepRing k G) = 1 :=
     h <| (contRepRingFinrankEquiv k H).injective <| by
       rw [contRepRingFinrankEquiv_contRepRingRes, contRepRingFinrankEquiv_contRepRingRes, hV]
       simp [FDRep.finrank_ofLinearCharacter]
