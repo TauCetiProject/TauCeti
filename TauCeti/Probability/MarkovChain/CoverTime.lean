@@ -7,7 +7,6 @@ module
 
 public import TauCeti.MeasureTheory.Order.Lattice
 public import TauCeti.Probability.MarkovChain.MeanHittingTime.Basic
-import TauCeti.Probability.Process.PathLaw.EntranceShift
 import TauCeti.Probability.Process.Stopping
 
 /-!
@@ -122,8 +121,12 @@ theorem toENNReal_coverTime_le_add_indicator [DecidableEq S] (B : Finset S) (y :
     have hθ : stoppedValue (fun n => (shift S)^[n]) (coverTime (B.erase y)) ω =
         (shift S)^[n] ω := by
       simp only [stoppedValue, ← hn, WithTop.untopA, WithTop.untopD_coe]
+    have hshift := hittingAfter_coord_add {y} 0 n ω
+    rw [zero_add] at hshift
+    have h := (hittingAfter_mono _ _ (Nat.zero_le n) ω).trans_eq hshift
+    rw [add_comm] at h
     rw [hθ, ← hn]
-    exact hittingAfter_le_add_hittingAfter_shift_iterate _ n ω
+    exact_mod_cast h
   · rw [Set.indicator_of_notMem hlt, add_zero]
     exact ENat.toENNReal_mono (hB.trans_eq (max_eq_right (not_lt.mp hlt)))
 
@@ -135,9 +138,7 @@ theorem pairwiseDisjoint_setOf_coverTime_erase_lt [DecidableEq S] (B : Finset S)
       {ω | coverTime (B.erase y) ω < hittingAfter (fun n (w : ℕ → S) => w n) {y} 0 ω} := by
   intro y hy z hz hyz
   refine Set.disjoint_left.mpr fun ω h1 h2 => ?_
-  -- Membership in each event is the strict inequality that defines it.
-  have h1 : coverTime (B.erase y) ω < hittingAfter (fun n (w : ℕ → S) => w n) {y} 0 ω := h1
-  have h2 : coverTime (B.erase z) ω < hittingAfter (fun n (w : ℕ → S) => w n) {z} 0 ω := h2
+  rw [Set.mem_ofPred_eq] at h1 h2
   have hzy := hittingAfter_le_coverTime (mem_erase.mpr ⟨Ne.symm hyz, hz⟩) ω
   have hyz' := hittingAfter_le_coverTime (mem_erase.mpr ⟨hyz, hy⟩) ω
   exact lt_irrefl _ (((hzy.trans_lt h1).trans_le hyz').trans h2)
@@ -157,13 +158,7 @@ theorem measurableSet_coverTime_lt_hittingAfter [MeasurableSpace S] {A : Finset 
     (hA : ∀ z ∈ A, MeasurableSet ({z} : Set S)) {y : S} (hy : MeasurableSet ({y} : Set S)) :
     MeasurableSet[(isStoppingTime_coverTime A hA).measurableSpace]
       {ω | coverTime A ω < hittingAfter (fun n (w : ℕ → S) => w n) {y} 0 ω} := by
-  have hEq : {ω | coverTime A ω < hittingAfter (fun n (w : ℕ → S) => w n) {y} 0 ω} =
-      {ω | hittingAfter (fun n (w : ℕ → S) => w n) {y} 0 ω ≤ coverTime A ω}ᶜ := by
-    ext ω
-    -- Membership in each set is the inequality that defines it.
-    exact (not_le (α := WithTop ℕ)).symm
-  rw [hEq]
-  exact (IsStoppingTime.measurableSet_stopping_time_le
+  simpa only [Set.compl_ofPred, not_le] using (IsStoppingTime.measurableSet_stopping_time_le
     (Filtration.adapted_piLE.isStoppingTime_hittingAfter hy) (isStoppingTime_coverTime A hA)).compl
 
 end Finset

@@ -13,10 +13,11 @@ import TauCeti.Probability.MarkovChain.StrongMarkov.Lintegral
 /-!
 # Matthews' upper bound on the mean cover time
 
-For a Markov chain on a finite state space with `n` states, write
-`t_hit = max_{a, b} E_a τ_b` for the largest mean hitting time. Matthews' bound says that from
-every starting state `x`, the mean cover time satisfies `E_x τ_cov ≤ t_hit * H_(n - 1)`, where
-`H_k = 1 + 1/2 + ... + 1/k`.
+For a Markov chain, write `t_hit = ⨆ a, ⨆ b, E_a τ_b` for the largest mean hitting time and
+`H_k = 1 + 1/2 + ... + 1/k`. The main statement is Matthews' bound for a finite set: for every
+initial probability law and every finite set `B` of states, the mean cover time of `B` satisfies
+`E τ_cov^B ≤ t_hit * H_#B`. On a finite state space with `n` states, from every starting state
+`x`, the state `x` is visited at time `0`, and this gives `E_x τ_cov ≤ t_hit * H_(n - 1)`.
 
 The proof here uses no random ordering of the states. For a finite set `B` of states and `y ∈ B`,
 let `T = τ_cov^(B \ {y})`. Along each path, `τ_cov^B ≤ T + 1{T < τ_y} * τ_y ∘ θ_T`, and the
@@ -25,21 +26,19 @@ events `{τ_cov^(B \ {y}) < τ_y}`, `y ∈ B`, are pairwise disjoint: on each pa
 second term by `t_hit * ℙ(T < τ_y)`. A sum over `y ∈ B` gives
 `#B * E τ_cov^B ≤ ∑ y ∈ B, E τ_cov^(B \ {y}) + t_hit`, and an induction on `#B`
 (`TauCeti.le_mul_harmonic_card_of_card_mul_le_sum_erase`) gives `E τ_cov^B ≤ t_hit * H_#B`.
-From a fixed state `x`, the state `x` is visited at time `0`, so the cover time of all states is
-the cover time of the `n - 1` other states.
 
 No irreducibility is needed: if some state does not reach some other state, then
 `t_hit = ⊤`, and the bound is trivial for `n ≥ 2`.
 
 ## Main statements
 
-* `ProbabilityTheory.Kernel.meanCoverTime_le_meanCoverTime_erase_add`: the step at one state.
+* `ProbabilityTheory.Kernel.meanCoverTime_le_mul_harmonic`: for every initial probability law
+  and every finite set `B`, `E τ_cov^B ≤ t_hit * H_#B`.
+* `ProbabilityTheory.Kernel.meanCoverTime_dirac_univ_le_mul_harmonic`: its corollary
+  `E_x τ_cov ≤ t_hit * H_(n - 1)` from a fixed state `x` on `n` states.
 * `ProbabilityTheory.Kernel.card_mul_meanCoverTime_le`: the recursion
   `#B * E τ_cov^B ≤ ∑ y ∈ B, E τ_cov^(B \ {y}) + t_hit`.
-* `ProbabilityTheory.Kernel.meanCoverTime_le_mul_harmonic`: for every initial probability law,
-  `E τ_cov^B ≤ t_hit * H_#B`.
-* `ProbabilityTheory.Kernel.meanCoverTime_dirac_univ_le_mul_harmonic`: Matthews' bound
-  `E_x τ_cov ≤ t_hit * H_(n - 1)`.
+* `ProbabilityTheory.Kernel.meanCoverTime_le_meanCoverTime_erase_add`: the step at one state.
 
 ## References
 
@@ -73,9 +72,8 @@ theorem meanCoverTime_le_meanCoverTime_erase_add [DecidableEq S] (B : Finset S) 
   have hEF : MeasurableSet[hT.measurableSpace] E := measurableSet_coverTime_lt_hittingAfter
     (fun z _ => measurableSet_singleton z) (measurableSet_singleton y)
   have hE : MeasurableSet E := hT.measurableSpace_le _ hEF
-  -- On `E` the time `T` is finite; membership in `E` is the inequality `T ω < τ_y ω`.
   have hEsub : E ∩ {ω | T ω ≠ ⊤} = E :=
-    Set.inter_eq_left.mpr fun ω hω => (show T ω < _ from hω).ne_top
+    Set.inter_eq_left.mpr fun _ hω => hω.out.ne_top
   have hg : Measurable fun w : ℕ → S =>
       ENat.toENNReal (hittingAfter (fun n (w : ℕ → S) => w n) {y} 0 w) :=
     (measurable_of_countable fun t : WithTop ℕ => ENat.toENNReal t).comp
