@@ -24,11 +24,11 @@ and the Fourier series converges to `u` at every point.
 
 The proof bounds the error by the tail `∑_{|k| > N} |û_k|`, applies the Cauchy–Schwarz inequality
 with the weights `|k| ^ (2 m)`, and bounds `∑_{|k| > N} |k| ^ (-2 m)` by
-`2 N ^ (1 - 2 m) / (2 m - 1)` (`TauCeti.tsum_abs_int_rpow_neg_le`). The last sum counts both signs
-of `k`, which gives the constant `2 / (2 m - 1)`; the cited source prints `1 / (2 m - 1)`, which
-is the bound for the sum over one sign only.
+`2 N ^ (1 - 2 m) / (2 m - 1)` (`TauCeti.tsum_compl_Icc_abs_int_rpow_neg_le`). The last sum
+counts both signs of `k`, which gives the constant `2 / (2 m - 1)`; the cited source prints
+`1 / (2 m - 1)`, which is the bound for the sum over one sign only.
 
-The first step is `ContinuousMap.enorm_sub_sum_fourierCoeff_le_tsum`, from
+The first step is `ContinuousMap.eNorm_sub_sum_fourierCoeff_smul_fourier_le_tsum_compl`, from
 `TauCeti.Analysis.Fourier.AddCircle`; the last two are `TauCeti.sq_tsum_compl_Icc_le`, from
 `TauCeti.Analysis.Normed.Lp.WeightedSum`.
 
@@ -60,7 +60,21 @@ theorem norm_sub_truncation_sq_le (u : C(AddCircle T, ℂ)) {m : ℝ} (hm : 1 / 
         AddCircle.fourierCoeff u k • AddCircle.fourier k x‖ₑ ^ 2 ≤
       ENNReal.ofReal (2 / (2 * m - 1) * (N : ℝ) ^ (1 - 2 * m)) *
         ∑' k : ℤ, ENNReal.ofReal (|(k : ℝ)| ^ (2 * m)) * ‖AddCircle.fourierCoeff u k‖ₑ ^ 2 :=
-  (pow_le_pow_left₀ zero_le (enorm_sub_sum_fourierCoeff_le_tsum u _ x) 2).trans
-    (TauCeti.sq_tsum_compl_Icc_le (fun k ↦ ‖AddCircle.fourierCoeff u k‖ₑ) hm hN)
+  calc
+    _ ≤ ‖u - ∑ k ∈ Finset.Icc (-(N : ℤ)) N,
+        AddCircle.fourierCoeff u k • AddCircle.fourier k‖ₑ ^ 2 := by
+      gcongr
+      rw [ContinuousMap.eNorm_eq_iSup_eNorm]
+      refine le_iSup_of_le x ?_
+      simp only [ContinuousMap.sub_apply, ContinuousMap.sum_apply, ContinuousMap.smul_apply]
+      exact le_rfl
+    _ ≤ _ := by
+      refine ((pow_le_pow_left₀ zero_le
+        (eNorm_sub_sum_fourierCoeff_smul_fourier_le_tsum_compl u _) 2).trans
+          (TauCeti.sq_tsum_compl_Icc_le (fun k ↦ ‖AddCircle.fourierCoeff u k‖ₑ) hm hN)).trans ?_
+      gcongr
+      exact tsum_comp_le_tsum_of_injective Subtype.val_injective
+        (fun k : ℤ ↦ ENNReal.ofReal (|(k : ℝ)| ^ (2 * m)) *
+          ‖AddCircle.fourierCoeff u k‖ₑ ^ 2)
 
 end ContinuousMap

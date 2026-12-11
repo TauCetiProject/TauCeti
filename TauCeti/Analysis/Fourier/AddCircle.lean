@@ -84,8 +84,8 @@ becomes that the continuous representations of the circle on `ℂ` are exactly t
   `circleMap 0 1 θ` for the period `2π`.
 * `TauCeti.mem_span_fourier_iff_exists_polynomial`: the trigonometric polynomials on
   `AddCircle T` are exactly the functions `x ↦ fourier (-N) x * P.eval (fourier 1 x)`.
-* `ContinuousMap.enorm_sub_sum_fourierCoeff_le_tsum`: the pointwise error of a finite Fourier
-  sum is bounded by the sum of the extended norms of the omitted coefficients.
+* `ContinuousMap.eNorm_sub_sum_fourierCoeff_smul_fourier_le_tsum_compl`: the uniform error
+  of a finite Fourier sum is bounded by the sum of the extended norms of the omitted coefficients.
 * `ContinuousMap.eq_zero_iff_forall_fourierCoeff_eq_zero`: a continuous function on the circle is
   the zero function exactly when all of its Fourier coefficients vanish.
 * `AddChar.exists_fourierAddChar_eq`: **every continuous additive character of the circle is a
@@ -406,17 +406,19 @@ theorem eq_zero_iff_forall_fourierCoeff_eq_zero (F : C(AddCircle T, ℂ)) :
 
 /-- **A partial sum of a Fourier series misses at most the remaining coefficients.** For a
 continuous function `u` on the circle and a finite set `s` of frequencies,
-`|u x - ∑_{k ∈ s} û_k e_k x| ≤ ∑_{k ∉ s} |û_k|` at every point `x`. No summability is assumed:
+`‖u - ∑_{k ∈ s} û_k e_k‖ ≤ ∑_{k ∉ s} |û_k|` in the continuous-map norm. No summability is assumed:
 the right side may be infinite. -/
-theorem enorm_sub_sum_fourierCoeff_le_tsum (u : C(AddCircle T, ℂ)) (s : Finset ℤ)
-    (x : AddCircle T) :
-    ‖u x - ∑ k ∈ s, AddCircle.fourierCoeff u k • AddCircle.fourier k x‖ₑ ≤
+theorem eNorm_sub_sum_fourierCoeff_smul_fourier_le_tsum_compl (u : C(AddCircle T, ℂ))
+    (s : Finset ℤ) :
+    ‖u - ∑ k ∈ s, AddCircle.fourierCoeff u k • AddCircle.fourier k‖ₑ ≤
       ∑' k : {k : ℤ // k ∉ s}, ‖AddCircle.fourierCoeff u k‖ₑ := by
   by_cases htop : ∑' k : {k : ℤ // k ∉ s}, ‖AddCircle.fourierCoeff u k‖ₑ = ∞
   · rw [htop]
     exact le_top
-  have hs : Summable fun k : {k : ℤ // k ∉ s} ↦ ‖AddCircle.fourierCoeff u k‖ := by
-    simpa only [toReal_eNorm] using ENNReal.summable_toReal htop
+  have hs := tsum_eNorm_ne_top_iff_summable_norm.mp htop
+  rw [ContinuousMap.eNorm_eq_iSup_eNorm]
+  refine iSup_le fun x ↦ ?_
+  simp only [ContinuousMap.sub_apply, ContinuousMap.sum_apply, ContinuousMap.smul_apply]
   have hsum : HasSum (fun k : ℤ ↦ AddCircle.fourierCoeff u k • AddCircle.fourier k x) (u x) :=
     AddCircle.hasSum_fourier_series_apply_of_summable
       (((Finset.summable_compl_iff (f := fun k : ℤ ↦ ‖AddCircle.fourierCoeff u k‖) s).1
@@ -428,7 +430,7 @@ theorem enorm_sub_sum_fourierCoeff_le_tsum (u : C(AddCircle T, ℂ)) (s : Finset
       AddCircle.fourier k x) s).2 (by rwa [sub_add_cancel])
   have hnorm (k : ℤ) :
       ‖AddCircle.fourierCoeff u k • AddCircle.fourier k x‖ = ‖AddCircle.fourierCoeff u k‖ := by
-    rw [norm_smul, AddCircle.fourier_apply, Circle.norm_coe, mul_one]
+    simp only [norm_smul, TauCeti.norm_fourier_apply, mul_one]
   rw [← htail.tsum_eq]
   simpa only [← ofReal_norm, hnorm] using
     (eNorm_tsum_le_tsum_eNorm (f := fun k : {k : ℤ // k ∉ s} ↦
