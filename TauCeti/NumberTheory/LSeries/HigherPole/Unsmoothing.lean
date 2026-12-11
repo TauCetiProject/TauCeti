@@ -67,7 +67,7 @@ private theorem integral_squaredSinc_sub_tail (ell c h : ℝ) :
   rw [← integral_indicator (measurableSet_le measurable_const (by fun_prop)),
     ← integral_indicator (measurableSet_le measurable_const continuous_abs.measurable),
     ← integral_sub_right_eq_self ({v : ℝ | h ≤ |v|}.indicator (squaredSinc ell)) c]
-  rfl
+  simp only [indicator_apply, mem_ofPred_eq]
 
 variable {ell c h B M : ℝ} {f : ℝ → ℝ}
 
@@ -79,7 +79,7 @@ private theorem mul_le_integral_mul_squaredSinc_sub (hell : 0 < ell) (hh : 0 < h
     (hf : IntegrableOn (fun t ↦ f t * squaredSinc ell (t - c)) (Ioi 0)) (hB : 0 ≤ B)
     (hBf : ∀ t ∈ Ioc (c - h) (c + h), B ≤ f t) :
     B * (1 - 2 / (π * ell * h)) ≤ ∫ t in Ioi 0, f t * squaredSinc ell (t - c) := by
-  have hW : Ioc (c - h) (c + h) ⊆ Ioi 0 := fun t ht ↦ show (0 : ℝ) < t by linarith [ht.1]
+  have hW : Ioc (c - h) (c + h) ⊆ Ioi 0 := fun t ht ↦ mem_Ioi.2 (by linarith [ht.1])
   have hK : Integrable fun t ↦ squaredSinc ell (t - c) :=
     (integrable_squaredSinc ell).comp_sub_right c
   calc B * (1 - 2 / (π * ell * h))
@@ -102,11 +102,11 @@ private theorem integral_mul_squaredSinc_sub_le (hell : 0 < ell) (hh : 0 < h) (h
     (hf : IntegrableOn (fun t ↦ f t * squaredSinc ell (t - c)) (Ioi 0)) (hB : 0 ≤ B)
     (hfB : ∀ t ∈ Ioc (c - h) (c + h), f t ≤ B) :
     ∫ t in Ioi 0, f t * squaredSinc ell (t - c) ≤ B + M * (2 / (π * ell * h)) := by
-  have hW : Ioc (c - h) (c + h) ⊆ Ioi 0 := fun t ht ↦ show (0 : ℝ) < t by linarith [ht.1]
+  have hW : Ioc (c - h) (c + h) ⊆ Ioi 0 := fun t ht ↦ mem_Ioi.2 (by linarith [ht.1])
   have hK : Integrable fun t ↦ squaredSinc ell (t - c) :=
     (integrable_squaredSinc ell).comp_sub_right c
   have hKnn : ∀ t, 0 ≤ squaredSinc ell (t - c) := fun t ↦ squaredSinc_nonneg hell.le _
-  have hc : c ∈ Ioi (0 : ℝ) := show (0 : ℝ) < c by linarith
+  have hc : c ∈ Ioi (0 : ℝ) := mem_Ioi.2 (by linarith)
   have hM : 0 ≤ M := (hf0 c hc).trans (hfM c hc)
   -- Outside the window, `|t - c| ≥ h`.
   have hout : Ioi 0 \ Ioc (c - h) (c + h) ⊆ {t | h ≤ |t - c|} := by
@@ -162,7 +162,7 @@ private theorem eventually_delangeWeight_add_mem (k : ℕ) (hh : 0 < h) :
   refine ⟨hT0, fun s hs ↦ ?_⟩
   have hw := delangeWeight_pos (k := k) hT0
   have hd := hT s hs
-  rw [Real.dist_eq, abs_lt, lt_sub_iff_add_lt, sub_lt_comm] at hd
+  rw [Real.dist_eq, abs_lt] at hd
   constructor
   · rw [← le_div_iff₀ hw]
     linarith
@@ -189,15 +189,15 @@ private theorem eventually_mul_le_integral (hα : MonotoneOn α (Ioi 0))
       ∫ t in Ioi 0, delangeWeight k t * Real.exp (-a * t) * α t *
         squaredSinc ell (t - (T + h)) := by
   filter_upwards [eventually_delangeWeight_add_mem k hh] with T ⟨hT, hw⟩
-  have hT' : T ∈ Ioi (0 : ℝ) := hT
+  have hT' : T ∈ Ioi (0 : ℝ) := mem_Ioi.2 hT
   refine mul_le_integral_mul_squaredSinc_sub hell hh (by linarith)
-    (fun t ht ↦ mul_nonneg (mul_nonneg (delangeWeight_nonneg (le_of_lt ht)) (Real.exp_pos _).le)
+    (fun t ht ↦ mul_nonneg (mul_nonneg (delangeWeight_nonneg (mem_Ioi.1 ht).le) (Real.exp_pos _).le)
       (hα0 t ht)) (hint _) (by have := delangeWeight_pos (k := k) hT; have := hα0 T hT'; positivity)
     fun t ht ↦ ?_
   have ht₁ : T < t := by linarith [ht.1]
   have ht₂ : t ≤ T + 2 * h := by linarith [ht.2]
   have htT : |t - T| ≤ 2 * h := by rw [abs_le]; constructor <;> linarith
-  have ht0 : t ∈ Ioi (0 : ℝ) := show (0 : ℝ) < t by linarith
+  have ht0 : t ∈ Ioi (0 : ℝ) := mem_Ioi.2 (by linarith)
   have hwt := (hw (t - T) ⟨by linarith, by linarith⟩).1
   rw [add_sub_cancel] at hwt
   have hexp : Real.exp (-(2 * |a| * h)) * Real.exp (-a * T) ≤ Real.exp (-a * t) := by
@@ -205,7 +205,7 @@ private theorem eventually_mul_le_integral (hα : MonotoneOn α (Ioi 0))
       (show |T - t| ≤ 2 * h by rwa [abs_sub_comm])
     rw [Real.exp_neg, inv_mul_le_iff₀ (Real.exp_pos _)]
     exact this
-  have hwt0 := delangeWeight_nonneg (k := k) ht0.out.le
+  have hwt0 := delangeWeight_nonneg (k := k) (mem_Ioi.1 ht0).le
   calc Real.exp (-h) * Real.exp (-(2 * |a| * h)) *
         (delangeWeight k T * Real.exp (-a * T) * α T)
       = (Real.exp (-h) * delangeWeight k T) *
@@ -228,15 +228,15 @@ private theorem eventually_integral_le (hα : MonotoneOn α (Ioi 0))
         M * (2 / (π * ell * h)) := by
   filter_upwards [eventually_delangeWeight_add_mem k hh, eventually_ge_atTop (2 * h)]
     with T ⟨hT, hw⟩ hT2
-  have hT' : T ∈ Ioi (0 : ℝ) := hT
+  have hT' : T ∈ Ioi (0 : ℝ) := mem_Ioi.2 hT
   refine integral_mul_squaredSinc_sub_le hell hh (by linarith)
-    (fun t ht ↦ mul_nonneg (mul_nonneg (delangeWeight_nonneg (le_of_lt ht)) (Real.exp_pos _).le)
+    (fun t ht ↦ mul_nonneg (mul_nonneg (delangeWeight_nonneg (mem_Ioi.1 ht).le) (Real.exp_pos _).le)
       (hα0 t ht)) hJM (hint _)
     (by have := delangeWeight_pos (k := k) hT; have := hα0 T hT'; positivity) fun t ht ↦ ?_
   have ht₁ : T - 2 * h < t := by linarith [ht.1]
   have ht₂ : t ≤ T := by linarith [ht.2]
   have htT : |t - T| ≤ 2 * h := by rw [abs_le]; constructor <;> linarith
-  have ht0 : t ∈ Ioi (0 : ℝ) := show (0 : ℝ) < t by linarith
+  have ht0 : t ∈ Ioi (0 : ℝ) := mem_Ioi.2 (by linarith)
   have hwt := (hw (t - T) ⟨by linarith, by linarith⟩).2
   rw [add_sub_cancel] at hwt
   have hwT0 : 0 ≤ Real.exp h * delangeWeight k T :=
@@ -281,8 +281,8 @@ private theorem exists_delangeWeight_mul_exp_mul_le (hα : MonotoneOn α (Ioi 0)
     obtain ⟨h₁, h₂⟩ := hT₁ t htT
     linarith
   · refine le_max_of_le_right ?_
-    have hT₁0 : T₁ ∈ Ioi (0 : ℝ) := (show (0 : ℝ) < T₁ from ht.out.trans htT)
-    have hBt := hB t ⟨ht.out.le, htT.le⟩
+    have hT₁0 : T₁ ∈ Ioi (0 : ℝ) := mem_Ioi.2 ((mem_Ioi.1 ht).trans htT)
+    have hBt := hB t ⟨(mem_Ioi.1 ht).le, htT.le⟩
     rw [Real.norm_eq_abs] at hBt
     exact mul_le_mul ((le_abs_self _).trans hBt) (hα ht hT₁0 htT.le) (hα0 t ht)
       ((abs_nonneg _).trans hBt)
@@ -301,23 +301,27 @@ private theorem tendsto_delangeWeight_mul_exp_mul (hα : MonotoneOn α (Ioi 0))
   -- With bandwidth `λ = h⁻²` the kernel error `2 / (π λ h)` is `2h / π`.
   have herr : ∀ h : ℝ, 0 < h → 2 / (π * (h ^ 2)⁻¹ * h) = 2 * h / π := fun h hh ↦ by
     field_simp
+  -- Moving the centre of the kernel to infinity preserves the smoothed limit.
+  have hshift : ∀ ell : ℝ, 0 < ell → ∀ f : ℝ → ℝ, Tendsto f atTop atTop →
+      Tendsto (fun T : ℝ ↦ ∫ t in Ioi 0, delangeWeight k t * Real.exp (-a * t) * α t *
+        squaredSinc ell (t - f T)) atTop (𝓝 C) :=
+    fun ell hell _ hf ↦ (hsmooth ell hell).2.comp hf
   rw [tendsto_order]
   refine ⟨fun u hu ↦ ?_, fun u hu ↦ ?_⟩
   · -- Lower bound: compare with the smoothing centred at `T - h`.
     set c := (u + C) / 2
     have hcont : Continuous fun h : ℝ ↦
         c - M * (2 * h / π) - u * (Real.exp h * Real.exp (2 * |a| * h)) := by fun_prop
-    have hev := (hcont.tendsto 0).eventually (lt_mem_nhds (show 0 < c - M * (2 * 0 / π) -
-      u * (Real.exp 0 * Real.exp (2 * |a| * 0)) by simp only [c]; norm_num; linarith))
-    obtain ⟨h, hh, hpos⟩ := ((hev.filter_mono nhdsWithin_le_nhds).and
-      (self_mem_nhdsWithin (s := Ioi (0 : ℝ)) (a := 0))).exists
-    have hpos : (0 : ℝ) < h := hpos
+    obtain ⟨h, hpos, hh⟩ := ((hcont.tendsto 0).eventually (lt_mem_nhds (show 0 < c -
+      M * (2 * 0 / π) - u * (Real.exp 0 * Real.exp (2 * |a| * 0)) by
+        simp only [c, mul_zero, zero_div, sub_zero, Real.exp_zero, mul_one]
+        linarith))).exists_gt
     have hell : 0 < (h ^ 2)⁻¹ := by positivity
-    have hshift : Tendsto (fun T : ℝ ↦ ∫ t in Ioi 0, delangeWeight k t * Real.exp (-a * t) *
-        α t * squaredSinc (h ^ 2)⁻¹ (t - (T - h))) atTop (𝓝 C) :=
-      (hsmooth _ hell).2.comp (tendsto_atTop_add_const_right _ (-h) tendsto_id)
+    have hsub : Tendsto (fun T : ℝ ↦ T - h) atTop atTop :=
+      (tendsto_atTop_add_const_right _ (-h) tendsto_id).congr fun T ↦ (sub_eq_add_neg T h).symm
     filter_upwards [eventually_integral_le hα hα0 hM (hsmooth _ hell).1 hell hpos,
-      hshift.eventually (lt_mem_nhds (show c < C by simp only [c]; linarith))] with T h₁ h₂
+      (hshift _ hell _ hsub).eventually (lt_mem_nhds (show c < C by simp only [c]; linarith))]
+      with T h₁ h₂
     rw [herr h hpos] at h₁
     have hQ : 0 < Real.exp h * Real.exp (2 * |a| * h) := by positivity
     exact lt_of_mul_lt_mul_left (by nlinarith) hQ.le
@@ -326,18 +330,16 @@ private theorem tendsto_delangeWeight_mul_exp_mul (hα : MonotoneOn α (Ioi 0))
     have hcont : Continuous fun h : ℝ ↦
         Real.exp (-h) * Real.exp (-(2 * |a| * h)) * (1 - 2 * h / π) := by fun_prop
     have hq1 : Real.exp (-0) * Real.exp (-(2 * |a| * 0)) * (1 - 2 * 0 / π) = 1 := by simp
-    have hev := ((hcont.tendsto 0).eventually (lt_mem_nhds (show (0 : ℝ) < _ by
+    obtain ⟨h, hpos, hq, hcq⟩ := ((hcont.tendsto 0).eventually (lt_mem_nhds (show (0 : ℝ) < _ by
       rw [hq1]; exact one_pos))).and (((hcont.tendsto 0).const_mul u).eventually
       (lt_mem_nhds (show c < u * _ by rw [hq1, mul_one]; simp only [c]; linarith)))
-    obtain ⟨h, ⟨hq, hcq⟩, hpos⟩ := ((hev.filter_mono nhdsWithin_le_nhds).and
-      (self_mem_nhdsWithin (s := Ioi (0 : ℝ)) (a := 0))).exists
-    have hpos : (0 : ℝ) < h := hpos
+      |>.exists_gt
     have hell : 0 < (h ^ 2)⁻¹ := by positivity
-    have hshift : Tendsto (fun T : ℝ ↦ ∫ t in Ioi 0, delangeWeight k t * Real.exp (-a * t) *
-        α t * squaredSinc (h ^ 2)⁻¹ (t - (T + h))) atTop (𝓝 C) :=
-      (hsmooth _ hell).2.comp (tendsto_atTop_add_const_right _ h tendsto_id)
+    have hadd : Tendsto (fun T : ℝ ↦ T + h) atTop atTop :=
+      tendsto_atTop_add_const_right _ h tendsto_id
     filter_upwards [eventually_mul_le_integral hα hα0 (hsmooth _ hell).1 hell hpos,
-      hshift.eventually (gt_mem_nhds (show C < c by simp only [c]; linarith))] with T h₁ h₂
+      (hshift _ hell _ hadd).eventually
+        (gt_mem_nhds (show C < c by simp only [c]; linarith))] with T h₁ h₂
     rw [herr h hpos] at h₁
     exact lt_of_mul_lt_mul_right (by nlinarith) hq.le
 
