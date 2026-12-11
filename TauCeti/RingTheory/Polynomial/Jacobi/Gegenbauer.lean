@@ -8,11 +8,16 @@ module
 public import Mathlib.Algebra.Algebra.Rat
 public import Mathlib.Algebra.Polynomial.BigOperators
 public import Mathlib.Algebra.Polynomial.Degree.Lemmas
+public import Mathlib.Algebra.Polynomial.Derivative
 public import Mathlib.Algebra.Polynomial.Smeval
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.RingTheory.Polynomial.Pochhammer
 import Mathlib.Algebra.Module.Torsion.Field
-import Mathlib.Tactic.Positivity
+import Mathlib.Algebra.Polynomial.Taylor
+import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.Polynomial.Derivative
+import TauCeti.RingTheory.Polynomial.Pochhammer
 
 /-!
 # Gegenbauer polynomials
@@ -28,13 +33,25 @@ We prove the coefficient and degree formulas, including the exact degree through
 orthogonality range `-1/2 < λ`, `λ ≠ 0`, and the vanishing at `λ = 0` in positive degree.
 These degree formulas allow the family to be used in polynomial completeness arguments.
 
-Reference: NIST Digital Library of Mathematical Functions, equation 18.5.10 (the sum) and
-Table 18.3.1 (the leading coefficient), <https://dlmf.nist.gov/18>.
+We also prove the derivative formula `d/dX C_{n+1}^{(λ)} = 2λ C_n^{(λ+1)}`
+(`Polynomial.derivative_gegenbauer`) and its iterates, the value `C_n^{(λ)}(1) = (2λ)_n / n!`
+(`Polynomial.eval_one_gegenbauer`), from the identity `X C_{n+1}' = (n + 1) C_{n+1} + C_n'`, and
+the expansion about `1`,
+`C_n^{(λ)}(1 + u) = ∑_{k ≤ n} 2^k (λ)_k (2λ + 2k)_{n-k} uᵏ / (k! (n - k)!)`
+(`Polynomial.eval_one_add_gegenbauer`), the Taylor expansion of `C_n^{(λ)}` at `1`, which is the
+hypergeometric form `C_n^{(λ)}(x) = (2λ)_n / n! ₂F₁(-n, n + 2λ; λ + 1/2; (1 - x)/2)` with the
+Pochhammer symbols multiplied out.
+
+Reference: NIST Digital Library of Mathematical Functions, equation 18.5.10 (the sum),
+Table 18.3.1 (the leading coefficient), Table 18.6.1 (the value at `1`), 18.9.19 (the derivative)
+and 18.5.9 (the hypergeometric form), <https://dlmf.nist.gov/18>.
 -/
 
 public section
 
 open Finset
+open scoped Nat
+open TauCeti (ascPochhammer_succ_eval_left)
 
 namespace Polynomial
 
@@ -185,5 +202,147 @@ theorem gegenbauer_zero_left {n : ℕ} (hn : n ≠ 0) : gegenbauer (0 : R) n = 0
     have := mem_range.mp hk
     omega
   simp [← eval_eq_smeval, hnk]
+
+/-- `coeff_gegenbauer` indexed by the coefficient `j` and the step `k` down from the top. -/
+private theorem coeff_gegenbauer_add_two_mul (lam : R) (j k : ℕ) :
+    (gegenbauer lam (j + 2 * k)).coeff j =
+      (-1 : R) ^ k * (((2 : ℚ) ^ j / (k ! * j !)) • (ascPochhammer R (j + k)).eval lam) := by
+  have h := coeff_gegenbauer lam (n := j + 2 * k) (k := k) (by omega)
+  rwa [show j + 2 * k - 2 * k = j by omega, show j + 2 * k - k = j + k by omega,
+    ← eval_eq_smeval] at h
+
+/-- The coefficient of `Xᵐ` in `Cₙ^{(λ)}` vanishes unless `n = m + 2k` for some `k`. -/
+private theorem coeff_gegenbauer_eq_zero_of_forall (lam : R) {n m : ℕ}
+    (h : ∀ k, n ≠ m + 2 * k) : (gegenbauer lam n).coeff m = 0 := by
+  rcases lt_or_ge n m with hnm | hmn
+  · exact coeff_gegenbauer_of_lt lam hnm
+  · exact coeff_gegenbauer_eq_zero_of_mod_two_ne lam fun hp ↦ h ((n - m) / 2) (by omega)
+
+/-- **Derivative** of a Gegenbauer polynomial: `d/dX C_{n+1}^{(λ)} = 2λ C_n^{(λ+1)}`
+(DLMF 18.9.19). -/
+theorem derivative_gegenbauer (lam : R) (n : ℕ) :
+    derivative (gegenbauer lam (n + 1)) = C (2 * lam) * gegenbauer (lam + 1) n := by
+  ext m
+  rw [coeff_derivative, coeff_C_mul]
+  by_cases h : ∃ k, n = m + 2 * k
+  · obtain ⟨k, rfl⟩ := h
+    rw [show m + 2 * k + 1 = m + 1 + 2 * k by omega, coeff_gegenbauer_add_two_mul,
+      coeff_gegenbauer_add_two_mul, show m + 1 + k = m + k + 1 by omega,
+      ascPochhammer_succ_eval_left]
+    simp only [Algebra.smul_def]
+    have hq : algebraMap ℚ R ((2 : ℚ) ^ (m + 1) / (k ! * (m + 1)!)) * ((m : R) + 1) =
+        2 * algebraMap ℚ R ((2 : ℚ) ^ m / (k ! * m !)) := by
+      rw [← map_natCast (algebraMap ℚ R) m, ← map_one (algebraMap ℚ R), ← map_add,
+        ← map_ofNat (algebraMap ℚ R) 2, ← map_mul, ← map_mul]
+      congr 1
+      rw [Nat.factorial_succ]
+      push_cast
+      field_simp
+      ring
+    linear_combination ((-1 : R) ^ k * (lam * (ascPochhammer R (m + k)).eval (lam + 1))) * hq
+  · push Not at h
+    rw [coeff_gegenbauer_eq_zero_of_forall lam (fun k hk ↦ h k (by omega)),
+      coeff_gegenbauer_eq_zero_of_forall (lam + 1) h, zero_mul, mul_zero]
+
+/-- The Euler-type identity `X C_{n+1}' = (n + 1) C_{n+1} + C_n'`. -/
+private theorem X_mul_derivative_gegenbauer (lam : R) (n : ℕ) :
+    X * derivative (gegenbauer lam (n + 1)) =
+      C ((n : R) + 1) * gegenbauer lam (n + 1) + derivative (gegenbauer lam n) := by
+  ext m
+  rw [coeff_add, coeff_C_mul, coeff_derivative, coeff_X_mul_derivative]
+  by_cases h : ∃ k, n + 1 = m + 2 * k
+  · obtain ⟨k, hk⟩ := h
+    rcases k with _ | k
+    · obtain rfl : m = n + 1 := by omega
+      rw [coeff_gegenbauer_of_lt lam (by omega : n < n + 1 + 1), zero_mul, add_zero]
+      push_cast
+      ring
+    · obtain rfl : n = m + 1 + 2 * k := by omega
+      rw [show m + 1 + 2 * k + 1 = m + 2 * (k + 1) by omega, coeff_gegenbauer_add_two_mul,
+        coeff_gegenbauer_add_two_mul, show m + 1 + k = m + (k + 1) by omega]
+      simp only [Algebra.smul_def]
+      have hq : (2 * (k : R) + 2) * algebraMap ℚ R ((2 : ℚ) ^ m / ((k + 1)! * m !)) =
+          ((m : R) + 1) * algebraMap ℚ R ((2 : ℚ) ^ (m + 1) / (k ! * (m + 1)!)) := by
+        rw [← map_natCast (algebraMap ℚ R) m, ← map_natCast (algebraMap ℚ R) k,
+          ← map_one (algebraMap ℚ R), ← map_ofNat (algebraMap ℚ R) 2, ← map_mul, ← map_add,
+          ← map_add, ← map_mul, ← map_mul]
+        congr 1
+        rw [Nat.factorial_succ, Nat.factorial_succ]
+        push_cast
+        field_simp
+        ring
+      push_cast
+      linear_combination (-1 : R) ^ k * (ascPochhammer R (m + (k + 1))).eval lam * hq
+  · push Not at h
+    rw [coeff_gegenbauer_eq_zero_of_forall lam h,
+      coeff_gegenbauer_eq_zero_of_forall lam (fun k hk ↦ h (k + 1) (by omega))]
+    ring
+
+/-- **Value at one**: `C_n^{(λ)}(1) = (2λ)_n / n!` (DLMF Table 18.6.1). -/
+@[simp]
+theorem eval_one_gegenbauer (lam : R) (n : ℕ) :
+    (gegenbauer lam n).eval 1 = ((1 : ℚ) / n !) • (ascPochhammer R n).smeval (2 * lam) := by
+  induction n using Nat.strong_induction_on generalizing lam with
+  | _ n ih =>
+  rcases n with _ | _ | n
+  · simp
+  · simp
+  -- `1 / (m + 1)! = (1 / m!) (1 / (m + 1))` and `(1 / (m + 1)) (m + 1) = 1` in `R`
+  have hfac (m : ℕ) : algebraMap ℚ R (1 / (m + 1)!) =
+      algebraMap ℚ R (1 / m !) * algebraMap ℚ R (1 / (m + 1)) := by
+    rw [← map_mul, Nat.factorial_succ]
+    congr 1
+    push_cast
+    field_simp
+  have hinv (m : ℕ) : algebraMap ℚ R (1 / (m + 1)) * ((m : R) + 1) = 1 := by
+    rw [← map_natCast (algebraMap ℚ R) m, ← map_one (algebraMap ℚ R), ← map_add, ← map_mul,
+      div_mul_cancel₀ _ (by positivity), map_one]
+  -- `(n + 2) C_{n+2}(1) = C_{n+2}'(1) - C_{n+1}'(1) = 2λ (C_{n+1}^{(λ+1)}(1) - C_n^{(λ+1)}(1))`
+  have hE := congrArg (eval 1) (X_mul_derivative_gegenbauer lam (n + 1))
+  simp only [eval_mul, eval_X, one_mul, eval_add, eval_C, derivative_gegenbauer] at hE
+  rw [ih (n + 1) (by omega), ih n (by omega)] at hE
+  simp only [← eval_eq_smeval, Algebra.smul_def] at hE ⊢
+  rw [ascPochhammer_succ_eval, show 2 * (lam + 1) = 2 * lam + 1 + 1 by ring] at hE
+  rw [hfac n] at hE
+  rw [ascPochhammer_succ_eval_left, ascPochhammer_succ_eval_left,
+    hfac (n + 1), hfac n]
+  have h1 := hinv n
+  have h2 := hinv (n + 1)
+  push_cast at hE h2 ⊢
+  set A := (ascPochhammer R n).eval (2 * lam + 1 + 1)
+  linear_combination (-(gegenbauer lam (n + 2)).eval 1) * h2 -
+    algebraMap ℚ R (1 / ((n : ℚ) + 1 + 1)) * hE + algebraMap ℚ R (1 / ((n : ℚ) + 1 + 1)) *
+      (2 * lam) * algebraMap ℚ R (1 / (n ! : ℚ)) * A * h1
+
+/-- **Iterated derivative**: `(d/dX)^k C_{j+k}^{(λ)} = 2^k (λ)_k C_j^{(λ+k)}`. -/
+theorem iterate_derivative_gegenbauer (lam : R) (k j : ℕ) :
+    derivative^[k] (gegenbauer lam (j + k)) =
+      C (2 ^ k * (ascPochhammer R k).smeval lam) * gegenbauer (lam + k) j := by
+  induction k generalizing lam with
+  | zero => simp
+  | succ k ih =>
+    rw [Function.iterate_succ_apply, ← add_assoc, derivative_gegenbauer, iterate_derivative_C_mul,
+      ih, ← mul_assoc, ← C_mul, ← eval_eq_smeval, ← eval_eq_smeval, ascPochhammer_succ_eval_left]
+    push_cast
+    ring_nf
+
+/-- **Expansion about one**: `C_n^{(λ)}(1 + u) = ∑_{k ≤ n} 2^k (λ)_k (2λ + 2k)_{n-k} uᵏ /
+(k! (n - k)!)`, the Taylor expansion at `1` (DLMF 18.5.9 in the variable `u = x - 1`). -/
+theorem eval_one_add_gegenbauer (lam u : R) (n : ℕ) :
+    (gegenbauer lam n).eval (1 + u) = ∑ k ∈ range (n + 1),
+      ((1 : ℚ) / (k ! * (n - k)!)) • (2 ^ k * (ascPochhammer R k).smeval lam *
+        (ascPochhammer R (n - k)).smeval (2 * lam + 2 * k)) * u ^ k := by
+  rw [add_comm, ← taylor_eval, eval_eq_sum_range' (n := n + 1)
+    (by rw [natDegree_taylor]; exact Nat.lt_succ_of_le (natDegree_gegenbauer_le lam n))]
+  refine sum_congr rfl fun k hk ↦ ?_
+  have hkn : k ≤ n := Nat.lt_succ_iff.1 (mem_range.1 hk)
+  have hh : hasseDeriv k (gegenbauer lam n) =
+      ((1 : ℚ) / k !) • derivative^[k] (gegenbauer lam n) := by
+    rw [← factorial_smul_hasseDeriv, LinearMap.smul_apply, ← Nat.cast_smul_eq_nsmul ℚ, smul_smul,
+      one_div_mul_cancel (by positivity), one_smul]
+  rw [taylor_coeff, hh, ← Nat.sub_add_cancel hkn, iterate_derivative_gegenbauer,
+    Nat.sub_add_cancel hkn, eval_smul, eval_mul, eval_C, eval_one_gegenbauer]
+  simp only [Algebra.smul_def, map_mul, one_div, mul_inv, mul_add]
+  ring
 
 end Polynomial
