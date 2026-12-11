@@ -16,6 +16,7 @@ import TauCeti.Algebra.DualNumber.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.RelativeDimension
 import TauCeti.AlgebraicGeometry.RationalPoint.ClosedPoint
 import TauCeti.AlgebraicGeometry.Scheme.DiscreteValuationStalk
+import TauCeti.Topology.Algebra.PointTopology.Scheme.AnalyticFamily.Chart
 import TauCeti.Topology.Algebra.PointTopology.Scheme.AnalyticFamily.Jet
 
 /-!
@@ -43,8 +44,13 @@ So the order of vanishing at `x` of a regular function, its valuation in the loc
 `X` is integral, `AlgebraicGeometry.Scheme.ord`, is the analytic order at `e x` of its values in
 the coordinate `t`, and the order of a rational function `a / b` is the meromorphic order of the
 quotient of the values of `a` and `b`. In particular a rational function is regular at `x` exactly
-when its values have no pole at `e x`. Over `ℂ`, algebraic and analytic orders of rational
-functions thus agree at the complex points of a smooth curve.
+when its values have no pole at `e x`.
+
+Over a complete field, such as `ℂ`, every `K`-point of a scheme smooth of relative dimension one
+over `Spec K` has such a chart: smoothness gives a regular function with nonzero differential
+(`TauCeti.SchemePointTopology.exists_sectionValue_snd_ne_zero`), whose values form a chart with
+analytic inverse (`TauCeti.SchemePointTopology.exists_openPartialHomeomorph_sectionValue`). So
+algebraic and analytic orders agree at every complex point of a smooth curve.
 
 ## Main results
 
@@ -64,6 +70,9 @@ functions thus agree at the complex points of a smooth curve.
 * `TauCeti.SchemePointTopology.germ_dvd_germ_iff_meromorphicOrderAt_nonneg` and
   `TauCeti.SchemePointTopology.exists_algebraMap_eq_div_iff_meromorphicOrderAt_nonneg`: a rational
   function is regular at `x` exactly when its values have no pole at `e x`.
+* `TauCeti.SchemePointTopology.exists_openPartialHomeomorph_analyticOrderAt_eq_addVal`: over a
+  complete field, every `K`-point of a smooth curve has a chart in which the algebraic and analytic
+  orders of regular functions agree.
 -/
 
 public section
@@ -427,5 +436,36 @@ theorem meromorphicOrderAt_sectionValue_div_eq_ord
   norm_cast
 
 end Analytic
+
+section Smooth
+
+variable {K : Type u} [NontriviallyNormedField K] [CompleteSpace K] {X : Scheme.{u}}
+  {f : X ⟶ Spec (.of K)} [SmoothOfRelativeDimension 1 f]
+
+/-- **Algebraic and analytic orders agree at every rational point of a smooth curve.** Over a
+complete field, every `K`-point `x` of a scheme smooth of relative dimension one over `Spec K` has
+a regular function `t` on an open neighbourhood `U` whose values form a chart `e` at `x` with
+analytic inverse (`exists_openPartialHomeomorph_sectionValue`). In this chart every regular
+function near `x` vanishes at `e x` to the order of its germ in the local ring at `x`, a discrete
+valuation ring, so the other results of this file apply to `e`. -/
+theorem exists_openPartialHomeomorph_analyticOrderAt_eq_addVal (x : Points (R := K) f) :
+    haveI := SmoothOfRelativeDimension.smooth 1 f
+    haveI := TauCeti.AlgebraicGeometry.isRegularLocalRing_stalk_of_smooth f (x.val (closedPoint K))
+    haveI := isDiscreteValuationRing_stalk_apply_closedPoint x
+    ∃ (U : X.Opens) (t : Γ(X, U)) (e : OpenPartialHomeomorph (Points (R := K) f) K),
+      x.val (closedPoint K) ∈ U ∧ x ∈ e.source ∧ (∀ z ∈ e.source, e z = z.val.sectionValue t) ∧
+        (∀ w ∈ e.target, IsAnalyticFamilyAt e.symm w) ∧
+          ∀ (V : X.Opens) (hV : x.val (closedPoint K) ∈ V) (a : Γ(X, V)),
+            analyticOrderAt (fun w ↦ (e.symm w).val.sectionValue a) (e x) =
+              IsDiscreteValuationRing.addVal _ (X.presheaf.germ V _ hV a) := by
+  have := SmoothOfRelativeDimension.smooth 1 f
+  have := TauCeti.AlgebraicGeometry.isRegularLocalRing_stalk_of_smooth f (x.val (closedPoint K))
+  have := isDiscreteValuationRing_stalk_apply_closedPoint x
+  obtain ⟨U, t, y, hU, hy, hyt⟩ := exists_sectionValue_snd_ne_zero one_ne_zero x
+  obtain ⟨e, hx, he, han⟩ := exists_openPartialHomeomorph_sectionValue ⟨y, hy, hyt⟩
+  exact ⟨U, t, e, hU, hx, he, han, fun V hV a ↦
+    analyticOrderAt_sectionValue_eq_addVal hx hU he (han _ (e.map_source hx)) hV a⟩
+
+end Smooth
 
 end TauCeti.SchemePointTopology
