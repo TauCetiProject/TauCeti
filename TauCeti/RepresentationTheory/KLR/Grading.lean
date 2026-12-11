@@ -199,18 +199,26 @@ theorem psi_prod_mul_e_mem_gradedPiece (ω : List (Fin (n - 1))) (i : Fin n → 
     rw [List.map_cons, List.prod_cons, mul_assoc, he, ← mul_assoc, A.wordDegree_cons]
     exact SetLike.mul_mem_graded hψ ih
 
-/-- A dot monomial `y^a` followed by `e(i)` has degree `∑ᵣ 2 aᵣ d_(iᵣ)`. -/
-theorem orderedProdEval_monomial_mul_e_mem_gradedPiece (a : Fin n →₀ ℕ) (i : Fin n → I) :
-    orderedProdEval y (monomial a (1 : k)) * e (P := P) i ∈
-      gradedPiece P n (Finsupp.weight (fun r => 2 * A.symmetrizer (i r)) a) := by
+/-- A weighted homogeneous dot polynomial followed by `e(i)` has its weighted degree. -/
+theorem orderedProdEval_mul_e_mem_gradedPiece_of_isWeightedHomogeneous
+    (i : Fin n → I) {p : MvPolynomial (Fin n) k} {D : ℤ}
+    (hp : p.IsWeightedHomogeneous (fun r => 2 * (A.symmetrizer (i r) : ℤ)) D) :
+    orderedProdEval y p * e (P := P) i ∈ gradedPiece P n D := by
   rw [orderedProdEval_mul_eq_of_mul_eq (x' := fun r => y r * e (P := P) i)
     (fun r => by rw [mul_assoc, (isIdempotentElem_e P n i).eq])
     (fun r => (commute_y_e r i).mul_left (Commute.refl _))]
   have hy := orderedProdEval_mem_of_isWeightedHomogeneous (𝒜 := gradedPiece P n)
-    (Nat.castAddMonoidHom ℤ) (x := fun r => y r * e (P := P) i)
-    (fun r => by simpa using y_mul_e_mem_gradedPiece P r i)
-    (isWeightedHomogeneous_monomial (fun r => 2 * A.symmetrizer (i r)) a (1 : k) rfl)
+    (AddMonoidHom.id ℤ) (x := fun r => y r * e (P := P) i)
+    (fun r => by simpa using y_mul_e_mem_gradedPiece P r i) hp
   simpa using SetLike.mul_mem_graded hy (e_mem_gradedPiece P i)
+
+/-- A dot monomial `y^a` followed by `e(i)` has degree `∑ᵣ 2 aᵣ d_(iᵣ)`. -/
+theorem orderedProdEval_monomial_mul_e_mem_gradedPiece (a : Fin n →₀ ℕ) (i : Fin n → I) :
+    orderedProdEval y (monomial a (1 : k)) * e (P := P) i ∈
+      gradedPiece P n (Finsupp.weight (fun r => 2 * A.symmetrizer (i r)) a) := by
+  simpa [Finsupp.weight_apply] using
+    orderedProdEval_mul_e_mem_gradedPiece_of_isWeightedHomogeneous P i
+      (isWeightedHomogeneous_monomial (fun r => 2 * (A.symmetrizer (i r) : ℤ)) a (1 : k) rfl)
 
 /-- The straightening element `ψ_ω y^a e(i)` is homogeneous of the crossing degree of `ω` on `i`
 plus the degree of the dot monomial. -/
