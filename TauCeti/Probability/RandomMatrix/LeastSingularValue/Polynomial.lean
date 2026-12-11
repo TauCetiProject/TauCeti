@@ -10,6 +10,8 @@ public import TauCeti.Probability.LittlewoodOfford.Inverse
 public import TauCeti.Probability.RandomMatrix.LeastSingularValue.IIDRows
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.Analysis.Matrix.EntrywiseOpNorm
+import TauCeti.MeasureTheory.Constructions.Pi
+import TauCeti.Probability.HasLaw
 
 /-!
 # A polynomial lower bound for the least singular value of `M + X`
@@ -210,6 +212,26 @@ private theorem mul_add_mul_mul_le {x q a y ρ J : ℝ} (hx : 2 ≤ x) (hJ : 0 �
     _ ≤ a / 2 + a / 2 * (1 / 2) := by gcongr
     _ ≤ a := by linarith
 
+/-- The ratio of consecutive radii, `R = 1 + (N ^ C₁ + N N ^ C₂) √N + N ^ C₂ N`, is at most
+`4 N ^ D` for `D = max (C₁ + 1 / 2) (C₂ + 3 / 2) ⊔ 0` once `N ≥ 1`. -/
+private theorem one_add_mul_sqrt_add_le {x : ℝ} (hx1 : 1 ≤ x) (C₁ C₂ : ℝ) :
+    1 + (x ^ C₁ + x * x ^ C₂) * √x + x ^ C₂ * x ≤
+      4 * x ^ max (max (C₁ + 1 / 2) (C₂ + 3 / 2)) 0 := by
+  have hx0 : 0 < x := by linarith
+  rw [show 1 + (x ^ C₁ + x * x ^ C₂) * √x + x ^ C₂ * x =
+      1 + x ^ (C₁ + 1 / 2) + x ^ (C₂ + 1 + 1 / 2) + x ^ (C₂ + 1) by
+    rw [sqrt_eq_rpow, rpow_add hx0, rpow_add hx0, rpow_add_one hx0.ne']
+    ring]
+  -- Each of the four terms is at most `N ^ D`.
+  set D := max (max (C₁ + 1 / 2) (C₂ + 3 / 2)) 0
+  have hD1 : C₁ + 1 / 2 ≤ D := (le_max_left _ _).trans (le_max_left _ _)
+  have hD2 : C₂ + 3 / 2 ≤ D := (le_max_right _ _).trans (le_max_left _ _)
+  have := one_le_rpow hx1 (le_max_right _ _ : (0 : ℝ) ≤ D)
+  have := rpow_le_rpow_of_exponent_le hx1 hD1
+  have := rpow_le_rpow_of_exponent_le hx1 (show C₂ + 1 + 1 / 2 ≤ D by linarith)
+  have := rpow_le_rpow_of_exponent_le hx1 (show C₂ + 1 ≤ D by linarith)
+  linarith
+
 /-- **A polynomial lower bound for the least singular value** (Tao–Vu, Theorem 2.1, for entries
 of polynomially bounded size). For all `κ`, `A`, `C₁` and `C₂` there is `B` such that for all
 large `N` the following holds. Let `X` be a random `N × N` matrix with independent rows, each
@@ -248,16 +270,12 @@ theorem exists_forall_measure_minimalStretch_toEuclideanLin_add_lt_le (κ A C₁
   have hx1 : 1 ≤ x := by linarith
   have : Nonempty n := Fintype.card_pos_iff.1 (Nat.cast_pos.1 hx0)
   -- The rows have the probability law `ν ^ n` under the probability measure `P`.
-  have : IsProbabilityMeasure ν := by
-    have := hκ.isFiniteMeasure
-    have h := ((hX (Classical.arbitrary n)).isProbabilityMeasure_iff.1
-      hind.isProbabilityMeasure).measure_univ
-    rw [Measure.pi_univ, Finset.prod_const, Finset.card_univ] at h
-    exact ⟨by rw [← ENNReal.pow_rpow_inv_natCast (Fintype.card_ne_zero (α := n)) (ν univ),
-      h, ENNReal.one_rpow]⟩
+  have := hκ.isFiniteMeasure
+  have := hind.isProbabilityMeasure
+  have : IsProbabilityMeasure ν := (hX (Classical.arbitrary n)).isProbabilityMeasure_of_pi
   -- The parameters of the conditional bound.
-  set T : ℝ := x ^ C₂ with hT_def
-  set L : ℝ := x ^ C₁ + x * T with hL_def
+  set T : ℝ := x ^ C₂
+  set L : ℝ := x ^ C₁ + x * T
   set R : ℝ := 1 + L * √x + T * x with hR_def
   set t : ℝ := x ^ (-(D * J + 3 / 2)) with ht_def
   set q : ℝ := x ^ (-(A' + 2)) with hq_def
@@ -283,7 +301,8 @@ theorem exists_forall_measure_minimalStretch_toEuclideanLin_add_lt_le (κ A C₁
     have h2x : 1 ≤ 2 * √x := by nlinarith [one_le_sqrt.2 hx1]
     calc t = 1 * t * 1 := by ring
       _ ≤ 2 * √x * t * R ^ j := by gcongr; exact one_le_pow₀ hR1
-  set c : ℝ≥0 := ⟨x ^ (1 / 8 : ℝ), rpow_nonneg hx0.le _⟩
+  set c : ℝ≥0 := (x ^ (1 / 8 : ℝ)).toNNReal
+  have hc : (c : ℝ) = x ^ (1 / 8 : ℝ) := Real.coe_toNNReal _ (rpow_nonneg hx0.le _)
   set p : ℕ → ℝ≥0∞ := fun k ↦ ENNReal.ofReal (max ((1 / 2 : ℝ) ^ k) (q / 2)) with hp_def
   set d : ℝ≥0∞ := ENNReal.ofReal (1 - η)
   -- Every level is at least `N ^ (-(A' + 3))`, as the inverse theorem needs.
@@ -317,22 +336,7 @@ theorem exists_forall_measure_minimalStretch_toEuclideanLin_add_lt_le (κ A C₁
     refine hκ.smallBallProb_le_ofReal_one_sub hv0 ?_
     rw [← EuclideanSpace.norm_eq, hv]
     -- `r J = 2 √N t R ^ J ≤ 2 · 4 ^ J / N`, because `R ≤ 4 N ^ D`.
-    have hRle : R ≤ 4 * x ^ D := by
-      have eR : R = 1 + x ^ (C₁ + 1 / 2) + x ^ (C₂ + 1 + 1 / 2) + x ^ (C₂ + 1) := by
-        rw [hR_def, hL_def, hT_def, sqrt_eq_rpow, rpow_add hx0, rpow_add hx0,
-          rpow_add_one hx0.ne']
-        ring
-      have hD0 : 0 ≤ D := le_max_right _ _
-      have hD1 : C₁ + 1 / 2 ≤ D := (le_max_left _ _).trans (le_max_left _ _)
-      have hD2 : C₂ + 1 + 1 / 2 ≤ D := by
-        have := (le_max_right (C₁ + 1 / 2) (C₂ + 3 / 2)).trans (le_max_left _ (0 : ℝ))
-        linarith
-      rw [eR]
-      have := one_le_rpow hx1 hD0
-      have := rpow_le_rpow_of_exponent_le hx1 hD1
-      have := rpow_le_rpow_of_exponent_le hx1 hD2
-      have := rpow_le_rpow_of_exponent_le hx1 (show C₂ + 1 ≤ D by linarith)
-      linarith
+    have hRle : R ≤ 4 * x ^ D := one_add_mul_sqrt_add_le hx1 C₁ C₂
     calc ((r J : ℝ)) = 2 * √x * t * R ^ J := hr_coe J
       _ ≤ 2 * √x * t * (4 * x ^ D) ^ J := by gcongr
       _ = 2 * 4 ^ J * (x ^ (1 / 2 : ℝ) * x ^ (-(D * J + 3 / 2)) * x ^ (D * J)) := by
@@ -345,14 +349,8 @@ theorem exists_forall_measure_minimalStretch_toEuclideanLin_add_lt_le (κ A C₁
       _ ≤ 1 / (8 * κ ^ 2) := hinvN
   -- The entries are bounded by `T`, so `‖M + X‖ ≤ L` almost surely.
   have hnorm : P {ω | L < ‖M + X ω‖} = 0 := by
-    have hbdd : ∀ᵐ ω ∂P, ∀ i j, ‖X ω i j‖ ≤ T := by
-      rw [ae_all_iff]
-      intro i
-      have hrow : ∀ᵐ z ∂(Measure.pi fun _ : n ↦ ν), ∀ j, ‖z j‖ ≤ T := by
-        rw [ae_all_iff]
-        exact fun j ↦ (Measure.tendsto_eval_ae_ae (μ := fun _ : n ↦ ν) (i := j)).eventually
-          (p := fun z ↦ ‖z‖ ≤ T) hν
-      exact ae_of_ae_map (hX i).aemeasurable (by rwa [(hX i).map_eq])
+    have hbdd : ∀ᵐ ω ∂P, ∀ i j, ‖X ω i j‖ ≤ T :=
+      ae_all_iff.2 fun i ↦ (hX i).ae (Measure.ae_pi_of_ae (p := fun _ z ↦ ‖z‖ ≤ T) fun _ ↦ hν)
     refine measure_mono_null (fun ω hω ↦ ?_) (ae_iff.1 hbdd)
     intro hb
     refine (not_le.2 hω) ((norm_add_le _ _).trans (add_le_add hM ?_))
@@ -373,8 +371,8 @@ theorem exists_forall_measure_minimalStretch_toEuclideanLin_add_lt_le (κ A C₁
     (q₀ := ENNReal.ofReal q)
     (by
       rw [← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_pow (NNReal.coe_nonneg _),
-        ← ENNReal.ofReal_mul (by positivity), ENNReal.one_le_ofReal,
-        show (c : ℝ) = x ^ (1 / 8 : ℝ) from rfl, ← rpow_mul_natCast hx0.le, hq_def, ← rpow_add hx0]
+        ← ENNReal.ofReal_mul (by positivity), ENNReal.one_le_ofReal, hc,
+        ← rpow_mul_natCast hx0.le, hq_def, ← rpow_add hx0]
       refine one_le_rpow hx1 ?_
       have := Nat.le_ceil (8 * (A' + 2))
       rw [← hJ_def] at this
@@ -400,8 +398,7 @@ theorem exists_forall_measure_minimalStretch_toEuclideanLin_add_lt_le (κ A C₁
           min (c * p k) d ^ (Fintype.card n - 0)) ≤ ENNReal.ofReal ρ := by
     intro j _ k _
     rw [hnorm, zero_add, Nat.sub_zero, Nat.choose_self, Nat.cast_one, one_mul,
-      ← ENNReal.ofReal_natCast, ← ENNReal.ofReal_coe_nnreal,
-      show (c : ℝ) = x ^ (1 / 8 : ℝ) from rfl]
+      ← ENNReal.ofReal_natCast, ← ENNReal.ofReal_coe_nnreal, hc]
     exact card_mul_min_pow_le hx0 hη1 (by positivity) (by positivity)
       (max_half_pow_le_two_mul q hq.le k) hquart (hVcard j k)
   calc (Fintype.card n : ℝ≥0∞) * ENNReal.ofReal q + ∑ j ∈ Finset.range J,
