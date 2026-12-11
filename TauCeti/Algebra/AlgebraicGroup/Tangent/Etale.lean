@@ -24,8 +24,8 @@ identity is zero. No smoothness, reducedness, or connectedness assumption is nee
 This criterion detects infinitesimal structure in finite group schemes, and applies to the
 scheme-theoretic kernel of a homomorphism via the kernel of its differential.
 
-Over an algebraically closed field, a zero Lie algebra forces the identity component to be
-trivial. The component-group classification then identifies the group with a finite constant
+A zero Lie algebra forces the identity component to be trivial. Over an algebraically closed
+field, the component-group classification then identifies the group with a finite constant
 group. The general criterion descends from the algebraic closure: vanishing of the augmentation
 cotangent space is idempotence of the augmentation ideal, which is preserved by base change.
 
@@ -45,7 +45,7 @@ open scoped TensorProduct
 
 namespace FiniteTypeCommHopfAlgCat
 
-variable {k : Type u} [Field k] [IsAlgClosed k]
+variable {k : Type u} [Field k]
 
 /-- A finite-type affine group with zero Lie algebra has trivial identity component. -/
 theorem identityComponentHopfIdeal_eq_augmentation_of_finrank_lie_eq_zero

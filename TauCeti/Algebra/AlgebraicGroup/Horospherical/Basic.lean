@@ -185,7 +185,7 @@ theorem isHorospherical_iff_of_isBorelOverAlgClosed {B B' : HopfIdeal k G}
 
 /-- **The identity component of a standard horospherical subgroup is standard horospherical.**
 Since `R_u(B)` is connected, `R_u(B) ⊆ H` forces `R_u(B) ⊆ H°`. -/
-theorem IsStandardHorospherical.identityComponent [IsAlgClosed k] {B H : HopfIdeal k G}
+theorem IsStandardHorospherical.identityComponent {B H : HopfIdeal k G}
     (hH : IsStandardHorospherical G B H) :
     IsStandardHorospherical G B H.identityComponent :=
   identityComponent_le_of_le hH (geometricallyConnected_unipotentRadical B)

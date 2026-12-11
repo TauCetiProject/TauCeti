@@ -26,8 +26,8 @@ The identity component has the same tangent Lie algebra as `N`, and hence the sa
 when `N` is smooth. Conjugating `N` by a rational point `g` conjugates `N°`:
 `(gNg⁻¹)° = gN°g⁻¹`, an equality of closed subgroup schemes. When `G` and `N` are reduced,
 normality of `N` implies normality of `N°` in `G`: the identity component is characteristic
-in `N`, and normality can be tested on rational points. All statements are over an
-algebraically closed field; no connectedness of the ambient group is required.
+in `N`, and normality can be tested on rational points. Only this normality statement needs
+the base field to be algebraically closed; no connectedness of the ambient group is required.
 
 ## References
 
@@ -49,7 +49,7 @@ universe u
 
 noncomputable section
 
-variable {k : Type u} [Field k] [IsAlgClosed k]
+variable {k : Type u} [Field k]
 variable {H : FiniteTypeCommHopfAlgCat.{u, u} k}
 
 /-- The defining Hopf ideal of the identity component of a closed subgroup, viewed as a
@@ -132,8 +132,8 @@ theorem smooth_identityComponent (I : HopfIdeal k H)
         (FiniteTypeCommHopfAlgCat.smooth_identityComponent _))
 
 /-- The identity component of a reduced normal closed subgroup is normal in a reduced
-ambient affine group. -/
-theorem IsNormal.identityComponent {I : HopfIdeal k H} (hI : I.IsNormal)
+ambient affine group over an algebraically closed field. -/
+theorem IsNormal.identityComponent [IsAlgClosed k] {I : HopfIdeal k H} (hI : I.IsNormal)
     [IsReduced H] [IsReduced (FiniteTypeCommHopfAlgCat.quotient H I)] :
     I.identityComponent.IsNormal := by
   let _ : Algebra.Smooth k (FiniteTypeCommHopfAlgCat.quotient H I) :=

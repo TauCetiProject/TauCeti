@@ -14,7 +14,8 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.IdentityComponent
 Over an algebraically closed field, an affine group of finite type and its identity
 component have the same Borel subgroups. More generally, a Borel subgroup contained in a
 closed subgroup is Borel in that subgroup's identity component. These comparisons allow
-conjugacy arguments to pass to connected ambient groups.
+conjugacy arguments to pass to connected ambient groups. The statements are about the predicate
+`IsBorelOverAlgClosed`, and their proofs do not use that the base field is algebraically closed.
 
 Containment in the identity component follows from
 `CommHopfAlgCat.identityComponentHopfIdeal_toIdeal_le_ker_of_connected` and
@@ -33,7 +34,7 @@ namespace TauCeti.HopfIdeal
 
 universe u
 
-variable {k : Type u} [Field k] [IsAlgClosed k]
+variable {k : Type u} [Field k]
 variable {H : FiniteTypeCommHopfAlgCat.{u, u} k}
 
 /-- A closed subgroup of the identity component is Borel there exactly when it is Borel
