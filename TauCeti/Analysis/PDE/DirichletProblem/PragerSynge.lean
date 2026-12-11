@@ -75,7 +75,7 @@ theorem norm_sub_sq_add_norm_add_sq_eq_of_equilibrated {f : Lp ℝ 2 (mu.restric
         rw [norm_sub_rev, add_comm]
     _ = ‖(gu + σ) + (guh - gu)‖ ^ 2 := by
         simpa only [pow_two] using (norm_add_sq_eq_norm_sq_add_norm_sq_real horth).symm
-    _ = ‖guh + σ‖ ^ 2 := by rw [show gu + σ + (guh - gu) = guh + σ by abel]
+    _ = ‖guh + σ‖ ^ 2 := by congr 2; abel
 
 /-- **Guaranteed upper bound.** For the weak solution `u` of `-Δu = f`, every equilibrated flux
 `σ` and every `u_h ∈ H¹₀(Ω)`, the energy error is at most `‖∇u_h + σ‖`. -/
