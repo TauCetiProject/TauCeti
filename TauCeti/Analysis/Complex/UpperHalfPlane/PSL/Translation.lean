@@ -11,6 +11,8 @@ public import TauCeti.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup.FinTwo
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Extended
 public import Mathlib.Algebra.Group.Action.Sum
 public import TauCeti.Topology.Compactification.OnePoint.ProjectiveLine
+public import Mathlib.NumberTheory.ModularForms.Cusps
+import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ConjAct
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Transvection.FinTwo
 
 /-!
@@ -32,6 +34,11 @@ parabolic stabilizers with the translations used in cusp coordinates.
 * `TauCeti.UpperHalfPlane.entries_of_coe_eq_upperRightHom`,
   `TauCeti.UpperHalfPlane.denom_of_coe_eq_upperRightHom`: a lift to `SL(2, ℝ)` of a translation
   is `±` the transvection, so its automorphy factor is its lower-right entry `±1`.
+* `TauCeti.UpperHalfPlane.coe_eq_upperRightHom_iff`: a matrix of `SL(2, ℝ)` lifts the translation
+  by `x` exactly when its image in `GL(2, ℝ)` is `±[1, x; 0, 1]`.
+* `TauCeti.UpperHalfPlane.mem_periods_conj_map_mapGL_iff`: the periods, in the sense of Mathlib's
+  `Subgroup.periods`, of the conjugate by `s` of the image of `Γ' ≤ SL(2, ℝ)` in `GL(2, ℝ)` are
+  the `x` for which the translation by `x` lifts to some `s t s⁻¹` with `t ∈ Γ'`.
 * `TauCeti.UpperHalfPlane.toComplex_upperRightHom_smul`: on `ℍ ∪ ∂ℍ` away from `∞`, a
   translation adds its parameter to the complex coordinate.
 -/
@@ -96,6 +103,37 @@ theorem denom_of_coe_eq_upperRightHom {M : SL(2, ℝ)} {w : ℝ}
     denom (Matrix.SpecialLinearGroup.mapGL ℝ M) z = (M 1 1 : ℝ) := by
   simp [denom, Matrix.SpecialLinearGroup.mapGL_coe_matrix,
     (entries_of_coe_eq_upperRightHom hM).1]
+
+/-- The image in `GL(2, ℝ)` of the transvection `[1, x; 0, 1]` is Mathlib's translation matrix
+`Matrix.GeneralLinearGroup.upperRightHom x`. -/
+theorem mapGL_transvection_eq_upperRightHom (x : ℝ) :
+    Matrix.SpecialLinearGroup.mapGL ℝ
+        (Matrix.SpecialLinearGroup.transvection (zero_ne_one' (Fin 2)) x) =
+      Matrix.GeneralLinearGroup.upperRightHom x :=
+  Matrix.SpecialLinearGroup.mapGL_transvection_zero_one x
+
+/-- A matrix of `SL(2, ℝ)` lifts the translation by `x` exactly when its image in `GL(2, ℝ)` is
+`±[1, x; 0, 1]`. -/
+theorem coe_eq_upperRightHom_iff {M : SL(2, ℝ)} {x : ℝ} :
+    (M : PSL(2, ℝ)) = upperRightHom x ↔
+      Matrix.SpecialLinearGroup.mapGL ℝ M = Matrix.GeneralLinearGroup.upperRightHom x ∨
+        Matrix.SpecialLinearGroup.mapGL ℝ M = -Matrix.GeneralLinearGroup.upperRightHom x := by
+  rw [upperRightHom_apply, mk_eq_mk_iff, ← mapGL_transvection_eq_upperRightHom,
+    ← Matrix.SpecialLinearGroup.mapGL_neg, Matrix.SpecialLinearGroup.mapGL_inj,
+    Matrix.SpecialLinearGroup.mapGL_inj]
+  exact or_congr eq_comm ⟨fun h ↦ by rw [h, neg_neg], fun h ↦ by rw [h, neg_neg]⟩
+
+open scoped Pointwise in
+/-- The periods of the conjugate by `s` of the image of `Γ' ≤ SL(2, ℝ)` in `GL(2, ℝ)` are the `x`
+for which the translation by `x` lifts to some `s t s⁻¹` with `t ∈ Γ'`. -/
+theorem mem_periods_conj_map_mapGL_iff {Γ' : Subgroup SL(2, ℝ)} {s : SL(2, ℝ)} {x : ℝ} :
+    x ∈ (ConjAct.toConjAct (Matrix.SpecialLinearGroup.mapGL ℝ s) •
+        Γ'.map (Matrix.SpecialLinearGroup.mapGL ℝ)).periods ↔
+      ∃ t ∈ Γ', ((s * t * s⁻¹ : SL(2, ℝ)) : PSL(2, ℝ)) = upperRightHom x := by
+  rw [_root_.Subgroup.periods, _root_.Subgroup.mem_strictPeriods_iff,
+    _root_.Subgroup.mem_adjoinNegOne_iff, Matrix.SpecialLinearGroup.mem_conj_map_mapGL_iff,
+    Matrix.SpecialLinearGroup.mem_conj_map_mapGL_iff]
+  simp only [coe_eq_upperRightHom_iff, and_or_left, exists_or]
 
 /-- A translation moves every point of `ℍ ∪ ∂ℍ` other than `∞` by its parameter. -/
 @[simp]

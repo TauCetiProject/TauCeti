@@ -201,52 +201,6 @@ theorem isRegular_of_neg_one_mem
 
 /-! ### Regularity at `∞` in Mathlib's sense -/
 
-private theorem upperRightHom_eq_mapGL_transvection (x : ℝ) :
-    GeneralLinearGroup.upperRightHom x = Matrix.SpecialLinearGroup.mapGL ℝ
-      (Matrix.SpecialLinearGroup.transvection (zero_ne_one' (Fin 2)) x) :=
-  (Matrix.SpecialLinearGroup.mapGL_transvection_zero_one x).symm
-
-/-- A matrix of `SL(2, ℝ)` lifts the translation by `x` exactly when it is `±[1, x; 0, 1]` in
-`GL(2, ℝ)`. -/
-private theorem coe_eq_upperRightHom_iff {M : SL(2, ℝ)} {x : ℝ} :
-    (M : PSL(2, ℝ)) = ProjectiveSpecialLinearGroup.upperRightHom x ↔
-      Matrix.SpecialLinearGroup.mapGL ℝ M = GeneralLinearGroup.upperRightHom x ∨
-        Matrix.SpecialLinearGroup.mapGL ℝ M = -GeneralLinearGroup.upperRightHom x := by
-  rw [ProjectiveSpecialLinearGroup.upperRightHom_apply, ProjectiveSpecialLinearGroup.mk_eq_mk_iff,
-    upperRightHom_eq_mapGL_transvection, ← Matrix.SpecialLinearGroup.mapGL_neg,
-    Matrix.SpecialLinearGroup.mapGL_inj, Matrix.SpecialLinearGroup.mapGL_inj]
-  exact or_congr eq_comm ⟨fun h ↦ by rw [h, neg_neg], fun h ↦ by rw [h, neg_neg]⟩
-
-open scoped Pointwise in
-/-- The conjugate of `Γ'` by `s`, as a subgroup of `GL(2, ℝ)`, consists of the `s t s⁻¹` for
-`t ∈ Γ'`. -/
-private theorem mem_conj_map_mapGL_iff {A : GL (Fin 2) ℝ} :
-    A ∈ ConjAct.toConjAct (Matrix.SpecialLinearGroup.mapGL ℝ s) •
-        Γ'.map (Matrix.SpecialLinearGroup.mapGL ℝ) ↔
-      ∃ t ∈ Γ', Matrix.SpecialLinearGroup.mapGL ℝ (s * t * s⁻¹) = A := by
-  rw [mem_pointwise_smul_iff_inv_smul_mem, ← ConjAct.toConjAct_inv, ConjAct.toConjAct_smul,
-    inv_inv, _root_.Subgroup.mem_map]
-  refine exists_congr fun t ↦ and_congr_right fun _ ↦ ?_
-  rw [map_mul, map_mul, map_inv]
-  constructor
-  · intro h
-    rw [h]
-    group
-  · intro h
-    rw [← h]
-    group
-
-open scoped Pointwise in
-/-- The periods of the conjugate of `Γ'` by `s` are the `x` for which the translation by `x` lifts
-to some `s t s⁻¹` with `t ∈ Γ'`. -/
-private theorem mem_periods_conj_map_mapGL_iff {x : ℝ} :
-    x ∈ (ConjAct.toConjAct (Matrix.SpecialLinearGroup.mapGL ℝ s) •
-        Γ'.map (Matrix.SpecialLinearGroup.mapGL ℝ)).periods ↔ ∃ t ∈ Γ',
-      ((s * t * s⁻¹ : SL(2, ℝ)) : PSL(2, ℝ)) = ProjectiveSpecialLinearGroup.upperRightHom x := by
-  rw [_root_.Subgroup.periods, mem_strictPeriods_iff, mem_adjoinNegOne_iff,
-    mem_conj_map_mapGL_iff, mem_conj_map_mapGL_iff]
-  simp only [coe_eq_upperRightHom_iff, and_or_left, exists_or]
-
 /-- If `t ∈ Γ'` is conjugated by a lift `s` of the scaling of `D` to a lift of the translation by
 `x`, then `x` is a multiple of the width: `t` lifts an element of the stabilizer of the cusp. -/
 private theorem exists_eq_mul_width_of_coe_conj_eq_upperRightHom
@@ -287,9 +241,10 @@ theorem isRegular_iff_isRegularAtInfty
     -- `s g s⁻¹ = [1, w; 0, 1]`, as its lower-right entry is `1`
     have hsg : Matrix.SpecialLinearGroup.mapGL ℝ (s * g * s⁻¹) =
         GeneralLinearGroup.upperRightHom D.width := by
-      refine (coe_eq_upperRightHom_iff.mp
+      refine (TauCeti.UpperHalfPlane.coe_eq_upperRightHom_iff.mp
         (TauCeti.Subgroup.CuspDatum.coe_conj_eq_upperRightHom hs hg)).resolve_right fun h ↦ ?_
-      rw [upperRightHom_eq_mapGL_transvection, ← Matrix.SpecialLinearGroup.mapGL_neg,
+      rw [← TauCeti.UpperHalfPlane.mapGL_transvection_eq_upperRightHom,
+        ← Matrix.SpecialLinearGroup.mapGL_neg,
         Matrix.SpecialLinearGroup.mapGL_inj] at h
       have h11 : (s * g * s⁻¹) 1 1 =
           (-Matrix.SpecialLinearGroup.transvection (zero_ne_one' (Fin 2)) D.width) 1 1 := by
@@ -298,25 +253,26 @@ theorem isRegular_iff_isRegularAtInfty
       norm_num at h11
     -- every period is a multiple `n w` of the width, and `s g ^ n s⁻¹ = [1, n w; 0, 1]`
     refine le_antisymm (strictPeriods_le_periods _) fun x hx ↦ ?_
-    obtain ⟨t, htΓ, ht⟩ := mem_periods_conj_map_mapGL_iff.mp hx
+    obtain ⟨t, htΓ, ht⟩ := TauCeti.UpperHalfPlane.mem_periods_conj_map_mapGL_iff.mp hx
     obtain ⟨n, rfl⟩ := exists_eq_mul_width_of_coe_conj_eq_upperRightHom hΓ hs htΓ ht
-    rw [mem_strictPeriods_iff, mem_conj_map_mapGL_iff]
+    rw [mem_strictPeriods_iff, Matrix.SpecialLinearGroup.mem_conj_map_mapGL_iff]
     refine ⟨g ^ n, zpow_mem hgΓ n, ?_⟩
     rw [← conj_zpow, map_zpow, hsg, ← AddChar.map_zsmul_eq_zpow, zsmul_eq_mul]
   · intro h𝒢
     obtain ⟨g, hgΓ, hg⟩ := D.exists_mem_coe_eq_generator hΓ
     -- the width is a period, hence a strict period: `s t s⁻¹ = [1, w; 0, 1]` for some `t ∈ Γ'`
-    have hw := (mem_periods_conj_map_mapGL_iff (Γ' := Γ')).mpr
+    have hw := (TauCeti.UpperHalfPlane.mem_periods_conj_map_mapGL_iff (Γ' := Γ')).mpr
       ⟨g, hgΓ, TauCeti.Subgroup.CuspDatum.coe_conj_eq_upperRightHom hs hg⟩
-    rw [← h𝒢.eq, mem_strictPeriods_iff, mem_conj_map_mapGL_iff] at hw
+    rw [← h𝒢.eq, mem_strictPeriods_iff, Matrix.SpecialLinearGroup.mem_conj_map_mapGL_iff] at hw
     obtain ⟨t, htΓ, ht⟩ := hw
     have hgen : (t : PSL(2, ℝ)) = D.generator := by
-      have hconj := coe_eq_upperRightHom_iff.mpr (.inl ht)
+      have hconj := TauCeti.UpperHalfPlane.coe_eq_upperRightHom_iff.mpr (.inl ht)
       rw [← TauCeti.Subgroup.CuspDatum.coe_conj_eq_upperRightHom hs hg, QuotientGroup.mk_mul,
         QuotientGroup.mk_mul, QuotientGroup.mk_mul, QuotientGroup.mk_mul, mul_right_cancel_iff,
         mul_left_cancel_iff] at hconj
       exact hconj.trans hg
-    rw [upperRightHom_eq_mapGL_transvection, Matrix.SpecialLinearGroup.mapGL_inj] at ht
+    rw [← TauCeti.UpperHalfPlane.mapGL_transvection_eq_upperRightHom,
+      Matrix.SpecialLinearGroup.mapGL_inj] at ht
     refine (isRegular_iff_of_cuspOrbit_eq hΓ hD).mpr ⟨t, htΓ, hgen, ?_⟩
     rw [CuspDatum.trace_eq_two_mul_conj hs hgen, ht]
     simp
