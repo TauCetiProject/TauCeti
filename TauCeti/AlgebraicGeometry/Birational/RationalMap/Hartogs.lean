@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Birational.RationalMap.ValuationRing
 public import TauCeti.AlgebraicGeometry.Scheme.Regular
+import TauCeti.Algebra.Ring.Hom
 import TauCeti.RingTheory.Spectrum.Prime.Topology
 
 /-!
@@ -64,7 +65,7 @@ applies it to the rational difference map `(x, y) ↦ f(x) f(y)⁻¹` near the i
 
 public section
 
-open CategoryTheory TopologicalSpace
+open CategoryTheory
 open TauCeti.AlgebraicGeometry (CodimensionOnePoint IsNormalScheme)
 open TauCeti.AlgebraicGeometry.Scheme (exists_algebraMap_stalk_eq_of_forall_codimensionOnePoint)
 
@@ -84,34 +85,31 @@ theorem RationalMap.exists_algebraMap_stalk_eq_of_mem_domain (f : X ⤏ Y) {y : 
   obtain ⟨g, hgy, rfl⟩ := RationalMap.mem_domain.mp hy
   refine ⟨((g.fromSpecStalkOfMem hgy).appTop ≫ (ΓSpecIso _).hom) b, ?_⟩
   rw [fromFunctionField_toRationalMap, ← g.SpecMap_stalkSpecializes_fromSpecStalkOfMem hgy,
-    Hom.comp_appTop, Category.assoc, ΓSpecIso_naturality, ← Category.assoc]
-  rfl
+    Hom.comp_appTop, Category.assoc, ΓSpecIso_naturality, ← Category.assoc,
+    RingHom.algebraMap_toAlgebra]
+  simp only [CommRingCat.comp_apply]
 
 variable [IsAffine Y]
 
-/-- A ring homomorphism `φ : A ⟶ K` whose values lie in the range of an injective ring
-homomorphism `ι : R ⟶ K` factors through `ι`. -/
-private theorem exists_comp_eq_of_injective {A R K : CommRingCat.{u}} (ι : R ⟶ K)
-    (hι : Function.Injective ι.hom) (φ : A ⟶ K) (h : ∀ a, φ.hom a ∈ ι.hom.range) :
-    ∃ ψ : A ⟶ R, ψ ≫ ι = φ := by
-  let e := RingEquiv.ofBijective ι.hom.rangeRestrict
-    ⟨fun _ _ hab ↦ hι (congrArg Subtype.val hab), ι.hom.rangeRestrict_surjective⟩
-  refine ⟨CommRingCat.ofHom <| e.symm.toRingHom.comp <| φ.hom.codRestrict ι.hom.range h, ?_⟩
-  ext a
-  exact congrArg Subtype.val (e.apply_symm_apply _)
-
-/-- The morphism `Spec R ⟶ Y` into an affine scheme given by a lift `ψ : Γ(Y, ⊤) ⟶ R` of the ring
-homomorphism `Γ(Y, ⊤) → K(X)` of a rational map along a ring homomorphism `ι : R ⟶ K(X)`,
-precomposed with `Spec ι`, is the morphism of the rational map at the generic point. -/
-private theorem SpecMap_comp_eq (f : X ⤏ Y) {R : CommRingCat.{u}} (ι : R ⟶ X.functionField)
-    (ψ : Γ(Y, ⊤) ⟶ R)
-    (hψ : ψ ≫ ι = f.fromFunctionField.appTop ≫ (ΓSpecIso X.functionField).hom) :
-    Spec.map ι ≫ Spec.map ψ ≫ Y.isoSpec.inv = f.fromFunctionField := by
+/-- If the ring homomorphism `Γ(Y, ⊤) → K(X)` of a rational map into an affine scheme takes values
+in the range of an injective ring homomorphism `ι : R ⟶ K(X)`, it lifts to `ψ : Γ(Y, ⊤) ⟶ R`, and
+the morphism `Spec R ⟶ Y` of `ψ`, precomposed with `Spec ι`, is the morphism of the rational map
+at the generic point. -/
+private theorem exists_SpecMap_comp_eq (f : X ⤏ Y) {R : CommRingCat.{u}}
+    (ι : R ⟶ X.functionField) (hι : Function.Injective ι)
+    (h : ∀ b : Γ(Y, ⊤), ∃ c : R, ι c = (f.fromFunctionField.appTop ≫ (ΓSpecIso _).hom) b) :
+    ∃ ψ : Γ(Y, ⊤) ⟶ R, Spec.map ι ≫ Spec.map ψ ≫ Y.isoSpec.inv = f.fromFunctionField := by
+  -- Lift the homomorphism `Γ(Y, ⊤) → K(X)` along the injective map `ι`.
+  let ψ := CommRingCat.ofHom (RingHom.codRestrictOfInjective _ ι.hom hι h)
+  have hψ : ψ ≫ ι = f.fromFunctionField.appTop ≫ (ΓSpecIso X.functionField).hom := by
+    ext b
+    exact RingHom.codRestrictOfInjective_comp_apply _ ι.hom hι h b
   -- A morphism `Spec K(X) ⟶ Y` into an affine scheme is `Spec` of its map on global sections.
   have key : Spec.map (ΓSpecIso X.functionField).hom ≫ Spec.map f.fromFunctionField.appTop ≫
       Y.isoSpec.inv = f.fromFunctionField := by
     rw [isoSpec_inv_naturality, isoSpec_Spec_inv, ← Category.assoc, ← Spec.map_comp,
       Iso.inv_hom_id, Spec.map_id, Category.id_comp]
+  refine ⟨ψ, ?_⟩
   conv_rhs => rw [← key]
   rw [← Spec.map_comp_assoc, ← Spec.map_comp_assoc, hψ]
 
@@ -123,14 +121,14 @@ theorem RationalMap.le_domain_of_forall_exists_germToFunctionField_eq (f : X ⤏
     [Nonempty U] (h : ∀ b : Γ(Y, ⊤), ∃ a : Γ(X, U),
       X.germToFunctionField U a = (f.fromFunctionField.appTop ≫ (ΓSpecIso X.functionField).hom) b) :
     U ≤ f.domain := by
-  obtain ⟨ψ, hψ⟩ := exists_comp_eq_of_injective _ (X.germToFunctionField_injective U) _ h
+  obtain ⟨ψ, hψ⟩ := exists_SpecMap_comp_eq f _ (X.germToFunctionField_injective U) h
   -- The morphism `U ⟶ Spec Γ(X, U) ⟶ Y` of `ψ` is a partial map which represents `f`.
   let g : X.PartialMap Y :=
     ⟨U, U.isOpen.dense (Set.nonempty_coe_sort.mp ‹_›), U.toSpecΓ ≫ Spec.map ψ ≫ Y.isoSpec.inv⟩
   refine fun x hx ↦
     RationalMap.mem_domain.mpr ⟨g, hx, RationalMap.eq_of_fromFunctionField_eq _ _ ?_⟩
   rw [fromFunctionField_toRationalMap]
-  exact (Opens.fromSpecStalkOfMem_toSpecΓ_assoc _ _ _ _).trans (SpecMap_comp_eq f _ ψ hψ)
+  exact (Opens.fromSpecStalkOfMem_toSpecΓ_assoc _ _ _ _).trans hψ
 
 section Relative
 
@@ -146,12 +144,14 @@ theorem RationalMap.mem_domain_iff_of_isAffine (f : X ⤏ Y) [f.IsOver sX sY] {x
       algebraMap (X.presheaf.stalk x) X.functionField c =
         (f.fromFunctionField.appTop ≫ (ΓSpecIso X.functionField).hom) b := by
   refine ⟨fun hx ↦ f.exists_algebraMap_stalk_eq_of_mem_domain hx, fun h ↦ ?_⟩
+  -- The map `𝒪_{X,x} → K(X)` is `algebraMap`, the injective localization map.
   let ι := X.presheaf.stalkSpecializes (genericPoint_specializes x)
-  have hι : Function.Injective ι.hom := IsFractionRing.injective (X.presheaf.stalk x) _
-  -- Lift the homomorphism `Γ(Y, ⊤) → K(X)` to `𝒪_{X,x}` along the injective map `ι`.
-  obtain ⟨ψ, hψ⟩ := exists_comp_eq_of_injective ι hι _ h
-  have hgen : Spec.map ι ≫ Spec.map ψ ≫ Y.isoSpec.inv = f.fromFunctionField :=
-    SpecMap_comp_eq f ι ψ hψ
+  have hιalg : algebraMap (X.presheaf.stalk x) X.functionField = ι.hom :=
+    RingHom.algebraMap_toAlgebra _
+  have hι : Function.Injective ι.hom :=
+    hιalg ▸ IsFractionRing.injective (X.presheaf.stalk x) X.functionField
+  -- Lift the homomorphism `Γ(Y, ⊤) → K(X)` to `𝒪_{X,x}` along `ι`.
+  obtain ⟨ψ, hgen⟩ := exists_SpecMap_comp_eq f ι hι (by simpa only [hιalg] using h)
   -- The morphism `Spec 𝒪_{X,x} ⟶ Y` of `ψ` is over `S`, as it is so at the generic point.
   have hover : (Spec.map ψ ≫ Y.isoSpec.inv) ≫ sY = X.fromSpecStalk x ≫ sX := by
     have : IsDominant (Spec.map ι) := ⟨RingHom.denseRange_comap_of_injective _ hι⟩
@@ -172,36 +172,6 @@ end Relative
 
 variable [IsLocallyNoetherian X]
 
-omit [IsAffine Y] in
-/-- Every point `x` of a locally Noetherian integral scheme has an open neighbourhood whose
-codimension-one points outside a nonempty open `U` are all generizations of `x`: an affine
-neighbourhood of `x` contains only finitely many codimension-one points outside `U`, and the
-closures of those not specializing to `x` can be removed. -/
-private theorem exists_mem_forall_codimensionOnePoint_notMem_specializes (U : X.Opens)
-    [Nonempty U] (x : X) : ∃ W : X.Opens, x ∈ W ∧
-      ∀ y : CodimensionOnePoint X, (y : X) ∈ W → (y : X) ∉ U → (y : X) ⤳ x := by
-  obtain ⟨_, ⟨V : X.Opens, hV, rfl⟩, hxV, -⟩ :=
-    X.isBasis_affineOpens.exists_subset_of_mem_open (Set.mem_univ x) isOpen_univ
-  have : IsNoetherianRing Γ(X, V) := IsLocallyNoetherian.component_noetherian ⟨V, hV⟩
-  have : NoetherianSpace V.toScheme := noetherianSpace_of_isAffineOpen V hV
-  have : Nonempty V := ⟨⟨x, hxV⟩⟩
-  have : Nonempty (V.ι ⁻¹ᵁ U) := by
-    obtain ⟨y, hyU, hyV⟩ := nonempty_preirreducible_inter U.isOpen V.isOpen
-      (Set.nonempty_coe_sort.mp ‹_›) ⟨x, hxV⟩
-    exact ⟨⟨⟨y, hyV⟩, hyU⟩⟩
-  -- The finitely many codimension-one points of `V` outside `U` not specializing to `x`.
-  let T : Set X := (fun y : CodimensionOnePoint V ↦ V.ι y.val) ''
-    {y : CodimensionOnePoint V | (y : V.toScheme) ∉ V.ι ⁻¹ᵁ U} ∩ {y | ¬ y ⤳ x}
-  have hT : T.Finite := ((CodimensionOnePoint.finite_setOfPred_notMem _).image _).inter_of_left _
-  refine ⟨⟨V ∩ (⋃ y ∈ T, closure {y})ᶜ,
-    V.isOpen.inter (hT.isClosed_biUnion fun _ _ ↦ isClosed_closure).isOpen_compl⟩,
-    ⟨hxV, ?_⟩, fun y ⟨hyV, hy⟩ hyU ↦ ?_⟩
-  · simp only [Set.mem_compl_iff, Set.mem_iUnion, not_exists]
-    exact fun y hy hxy ↦ hy.2 (specializes_iff_mem_closure.mpr hxy)
-  · by_contra hyx
-    refine hy (Set.mem_iUnion₂.mpr ⟨y, ⟨⟨⟨⟨y, hyV⟩, ?_⟩, hyU, rfl⟩, hyx⟩, subset_closure rfl⟩)
-    exact (coheight_eq_of_isOpenImmersion V.ι).symm.trans y.property
-
 /-- **Hartogs' principle for rational maps into affine schemes.** Let `X` be a locally Noetherian
 integral scheme and `Y` an affine scheme. At a point `x` with an open neighbourhood `U` at whose
 points the local rings are integrally closed, for instance any point of a normal scheme, a
@@ -212,7 +182,7 @@ theorem RationalMap.mem_domain_of_forall_codimensionOnePoint (f : X ⤏ Y) {U : 
     (hf : ∀ y : CodimensionOnePoint X, (y : X) ⤳ x → (y : X) ∈ f.domain) : x ∈ f.domain := by
   have : Nonempty f.domain := ⟨⟨_, f.dense_domain.nonempty.choose_spec⟩⟩
   -- On a neighbourhood `W` of `x`, `f` is defined at every codimension-one point.
-  obtain ⟨W, hxW, hW⟩ := exists_mem_forall_codimensionOnePoint_notMem_specializes f.domain x
+  obtain ⟨W, hxW, hW⟩ := CodimensionOnePoint.exists_mem_forall_notMem_specializes f.domain x
   have hWf (y : CodimensionOnePoint X) (hy : (y : X) ∈ W) : (y : X) ∈ f.domain := by
     by_contra h
     exact h (hf y (hW y hy h))
