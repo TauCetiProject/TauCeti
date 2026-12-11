@@ -106,16 +106,9 @@ theorem steinSolution_eq_integral_gaussianReal (h : ℝ → ℝ) (w : ℝ) :
     steinSolution h w =
       (∫ t in Iic w, h t - ∫ x, h x ∂gaussianReal 0 1 ∂gaussianReal 0 1) /
         gaussianPDFReal 0 1 w := by
-  have hI (g : ℝ → ℝ) :
-      (∫ t in Iic w, g t ∂gaussianReal 0 1) =
-        ∫ t in Iic w, gaussianPDFReal 0 1 t * g t := by
-    rw [gaussianReal_of_var_ne_zero 0 one_ne_zero,
-      setIntegral_withDensity_eq_setIntegral_toReal_smul
-        (measurable_gaussianPDF 0 1) (ae_of_all _ fun _ => gaussianPDF_lt_top)
-        g measurableSet_Iic]
-    simp only [toReal_gaussianPDF, smul_eq_mul]
-  rw [hI, steinSolution_def]
-  simp_rw [exp_neg_sq_div_two_eq_mul_gaussianPDFReal, mul_left_comm _ (√(2 * π))]
+  rw [setIntegral_gaussianReal_eq_setIntegral_smul one_ne_zero measurableSet_Iic,
+    steinSolution_def]
+  simp_rw [smul_eq_mul, exp_neg_sq_div_two_eq_mul_gaussianPDFReal, mul_left_comm _ (√(2 * π))]
   rw [integral_const_mul]
   rw [div_eq_mul_inv (∫ t in Iic w, _),
     ← exp_sq_div_two_mul_sqrt_eq_inv_gaussianPDFReal]

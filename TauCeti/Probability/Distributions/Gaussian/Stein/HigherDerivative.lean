@@ -10,6 +10,7 @@ public import TauCeti.Probability.Distributions.Gaussian.Stein.Solution
 import TauCeti.Analysis.Calculus.Taylor.Lagrange
 import TauCeti.Probability.Cdf
 import TauCeti.Probability.Distributions.Gaussian.Basic
+import TauCeti.Probability.Distributions.Gaussian.Integrable
 import TauCeti.Probability.Distributions.Gaussian.PolynomialMemLp
 
 /-!
@@ -44,8 +45,8 @@ enter through the Taylor remainders.
 
 ## Main results
 
-* `TauCeti.Probability.hasDerivAt_iteratedDeriv_succ_steinSolution`: if `h, …, h^(n)` are
-  differentiable, then `f_h^(n+1)` has derivative
+* `TauCeti.Probability.hasDerivAt_iteratedDeriv_succ_steinSolution`: if `h` is integrable against
+  `γ` and `h, …, h^(n)` are differentiable, then `f_h^(n+1)` has derivative
   `w f_h^(n+1)(w) + (n + 1) f_h^(n)(w) + h^(n+1)(w)`.
 * `TauCeti.Probability.iteratedDeriv_steinSolution_mem_Icc`: if moreover `h^(k+1)` takes values in
   `[a, b]`, then `h^(k+1)(w) - b ≤ f_h^(k+2)(w) ≤ h^(k+1)(w) - a`.
@@ -90,27 +91,21 @@ private theorem integrable_sub_pow_mul_pow' (x : ℝ) (n m : ℕ) :
   simp_rw [eval_mul, eval_pow, eval_sub, eval_X, eval_C] at h
   exact h
 
-/-- A polynomial times the standard Gaussian density is Lebesgue integrable. -/
-private theorem integrable_gaussianPDFReal_mul {g : ℝ → ℝ} (hg : Integrable g (gaussianReal 0 1)) :
-    Integrable fun t => gaussianPDFReal 0 1 t * g t := by
-  simpa [smul_eq_mul] using
-    (integrable_gaussianReal_iff_integrable_gaussianPDFReal_smul one_ne_zero).1 hg
+private theorem integrable_const_mul_sub_pow_div (c x : ℝ) (n : ℕ) :
+    Integrable (fun t : ℝ => c * (t - x) ^ n / n !) (gaussianReal 0 1) := by
+  simpa using ((integrable_sub_pow_mul_pow x n 0).const_mul c).div_const (n ! : ℝ)
 
-/-- A set integral against `γ` as a set integral against the density. -/
-private theorem setIntegral_gaussianReal_eq {s : Set ℝ} (hs : MeasurableSet s) (g : ℝ → ℝ) :
-    ∫ t in s, g t ∂gaussianReal 0 1 = ∫ t in s, gaussianPDFReal 0 1 t * g t := by
-  rw [gaussianReal_of_var_ne_zero 0 one_ne_zero,
-    setIntegral_withDensity_eq_setIntegral_toReal_smul
-      (measurable_gaussianPDF 0 1) (ae_of_all _ fun _ => gaussianPDF_lt_top) g hs]
-  simp only [toReal_gaussianPDF, smul_eq_mul]
+private theorem integrable_const_mul_sub_pow_div' (c x : ℝ) (n : ℕ) :
+    Integrable (fun t : ℝ => c * (x - t) ^ n / n !) (gaussianReal 0 1) := by
+  simpa using ((integrable_sub_pow_mul_pow' x n 0).const_mul c).div_const (n ! : ℝ)
 
 /-- Gaussian integration by parts on `(x, ∞)`:
 `∫_{t > x} (t - x)ⁿ t dγ = n ∫_{t > x} (t - x)ⁿ⁻¹ dγ + 0ⁿ φ(x)`. -/
 private theorem setIntegral_Ioi_sub_pow_mul_id (x : ℝ) (n : ℕ) :
     ∫ t in Ioi x, (t - x) ^ n * t ∂gaussianReal 0 1 =
       n * upperMoment (n - 1) x + 0 ^ n * gaussianPDFReal 0 1 x := by
-  have hA := integrable_gaussianPDFReal_mul (integrable_sub_pow_mul_pow x n 1)
-  have hB := integrable_gaussianPDFReal_mul (integrable_sub_pow_mul_pow x (n - 1) 0)
+  have hA := integrable_gaussianPDFReal_mul one_ne_zero (integrable_sub_pow_mul_pow x n 1)
+  have hB := integrable_gaussianPDFReal_mul one_ne_zero (integrable_sub_pow_mul_pow x (n - 1) 0)
   -- `t ↦ -(t - x)ⁿ φ(t)` is an antiderivative of `(t - x)ⁿ t φ(t) - n (t - x)ⁿ⁻¹ φ(t)`.
   have hderiv (t : ℝ) : HasDerivAt (fun t => -((t - x) ^ n * gaussianPDFReal 0 1 t))
       (gaussianPDFReal 0 1 t * ((t - x) ^ n * t ^ 1) -
@@ -121,7 +116,7 @@ private theorem setIntegral_Ioi_sub_pow_mul_id (x : ℝ) (n : ℕ) :
     simp only [NNReal.coe_one, div_one, sub_zero, pow_one, pow_zero, mul_one]
     ring
   have hFint : Integrable fun t => -((t - x) ^ n * gaussianPDFReal 0 1 t) := by
-    refine (integrable_gaussianPDFReal_mul (integrable_sub_pow_mul_pow x n 0)).neg.congr
+    refine (integrable_gaussianPDFReal_mul one_ne_zero (integrable_sub_pow_mul_pow x n 0)).neg.congr
       (ae_of_all _ fun t => ?_)
     simp only [Pi.neg_apply, pow_zero, mul_one]
     ring
@@ -131,8 +126,9 @@ private theorem setIntegral_Ioi_sub_pow_mul_id (x : ℝ) (n : ℕ) :
       (hA.sub (hB.const_mul _)).integrableOn hFint.integrableOn)
   rw [integral_sub hA.integrableOn (hB.const_mul _).integrableOn, integral_const_mul] at hI
   simp only [sub_self, pow_one, pow_zero, mul_one, zero_sub, neg_neg] at hI
-  rw [upperMoment, setIntegral_gaussianReal_eq measurableSet_Ioi,
-    setIntegral_gaussianReal_eq measurableSet_Ioi]
+  rw [upperMoment, setIntegral_gaussianReal_eq_setIntegral_smul one_ne_zero measurableSet_Ioi,
+    setIntegral_gaussianReal_eq_setIntegral_smul one_ne_zero measurableSet_Ioi]
+  simp only [smul_eq_mul]
   linarith
 
 /-- Gaussian integration by parts on `(-∞, x]`:
@@ -140,8 +136,8 @@ private theorem setIntegral_Ioi_sub_pow_mul_id (x : ℝ) (n : ℕ) :
 private theorem setIntegral_Iic_sub_pow_mul_id (x : ℝ) (n : ℕ) :
     ∫ t in Iic x, (x - t) ^ n * t ∂gaussianReal 0 1 =
       -(n * lowerMoment (n - 1) x + 0 ^ n * gaussianPDFReal 0 1 x) := by
-  have hA := integrable_gaussianPDFReal_mul (integrable_sub_pow_mul_pow' x n 1)
-  have hB := integrable_gaussianPDFReal_mul (integrable_sub_pow_mul_pow' x (n - 1) 0)
+  have hA := integrable_gaussianPDFReal_mul one_ne_zero (integrable_sub_pow_mul_pow' x n 1)
+  have hB := integrable_gaussianPDFReal_mul one_ne_zero (integrable_sub_pow_mul_pow' x (n - 1) 0)
   -- `t ↦ (x - t)ⁿ φ(t)` is an antiderivative of `-(x - t)ⁿ t φ(t) - n (x - t)ⁿ⁻¹ φ(t)`.
   have hderiv (t : ℝ) : HasDerivAt (fun t => (x - t) ^ n * gaussianPDFReal 0 1 t)
       (-(gaussianPDFReal 0 1 t * ((x - t) ^ n * t ^ 1)) -
@@ -152,7 +148,7 @@ private theorem setIntegral_Iic_sub_pow_mul_id (x : ℝ) (n : ℕ) :
     simp only [NNReal.coe_one, div_one, sub_zero, pow_one, pow_zero, mul_one]
     ring
   have hGint : Integrable fun t => (x - t) ^ n * gaussianPDFReal 0 1 t := by
-    refine (integrable_gaussianPDFReal_mul (integrable_sub_pow_mul_pow' x n 0)).congr
+    refine (integrable_gaussianPDFReal_mul one_ne_zero (integrable_sub_pow_mul_pow' x n 0)).congr
       (ae_of_all _ fun t => ?_)
     simp only [pow_zero, mul_one]
     ring
@@ -164,8 +160,9 @@ private theorem setIntegral_Iic_sub_pow_mul_id (x : ℝ) (n : ℕ) :
   rw [integral_sub hA'.integrableOn (hB.const_mul _).integrableOn, integral_neg,
     integral_const_mul] at hI
   simp only [sub_self, pow_one, pow_zero, mul_one, sub_zero] at hI
-  rw [lowerMoment, setIntegral_gaussianReal_eq measurableSet_Iic,
-    setIntegral_gaussianReal_eq measurableSet_Iic]
+  rw [lowerMoment, setIntegral_gaussianReal_eq_setIntegral_smul one_ne_zero measurableSet_Iic,
+    setIntegral_gaussianReal_eq_setIntegral_smul one_ne_zero measurableSet_Iic]
+  simp only [smul_eq_mul]
   linarith
 
 private theorem upperMoment_zero (x : ℝ) : upperMoment 0 x = 1 - cdf (gaussianReal 0 1) x := by
@@ -305,27 +302,6 @@ private theorem exists_taylorRemainder_eq {h : ℝ → ℝ} {k : ℕ} {a b : ℝ
   · obtain ⟨x', -, hx'⟩ := TauCeti.exists_sub_taylorWithinEval_univ_eq_iteratedDeriv_mul hd hne
     exact ⟨_, hab x', hx'⟩
 
-/-- A test function whose `(k + 1)`-st derivative is bounded has polynomial growth, so it is
-integrable against the standard normal law. -/
-private theorem integrable_of_iteratedDeriv_mem_Icc {h : ℝ → ℝ} {k : ℕ} {a b : ℝ}
-    (hd : ∀ j ≤ k, Differentiable ℝ (iteratedDeriv j h))
-    (hab : ∀ x, iteratedDeriv (k + 1) h x ∈ Icc a b) : Integrable h (gaussianReal 0 1) := by
-  have hc : Continuous h := by simpa using (hd 0 (Nat.zero_le k)).continuous
-  have hR : Integrable (taylorRemainder h k 0) (gaussianReal 0 1) := by
-    refine (((integrable_sub_pow_mul_pow 0 (k + 1) 0).norm.const_mul (|a| + |b|)).div_const
-      ((k + 1)! : ℝ)).mono' (hc.aestronglyMeasurable.sub
-      (integrable_taylorWithinEval h k 0).aestronglyMeasurable)
-      (ae_of_all _ fun t => ?_)
-    obtain ⟨c, hcab, hct⟩ := exists_taylorRemainder_eq hd hab 0 t
-    have hca : |c| ≤ |a| + |b| := abs_le.2
-      ⟨by linarith [neg_abs_le a, abs_nonneg b, hcab.1], by linarith [le_abs_self b, abs_nonneg a,
-        hcab.2]⟩
-    rw [Real.norm_eq_abs, hct, abs_div, abs_mul, Nat.abs_cast]
-    simp only [pow_zero, mul_one, Real.norm_eq_abs]
-    gcongr
-  exact (hR.add (integrable_taylorWithinEval h k 0)).congr
-    (ae_of_all _ fun t => by simp [taylorRemainder])
-
 /-! ### The recursion for the iterated derivatives of the Stein solution -/
 
 private theorem hasDerivAt_iteratedDeriv_succ_steinSolution_aux {h : ℝ → ℝ}
@@ -401,10 +377,7 @@ private theorem setIntegral_Ioi_taylorRemainder_succ {h : ℝ → ℝ}
     ∫ t in Ioi x, taylorRemainder h (m + 1) x t ∂gaussianReal 0 1 =
       (∫ t in Ioi x, taylorRemainder h m x t ∂gaussianReal 0 1) -
         iteratedDeriv (m + 1) h x * upperMoment (m + 1) x / (m + 1)! := by
-  have hi : Integrable (fun t => iteratedDeriv (m + 1) h x * (t - x) ^ (m + 1) / (m + 1)!)
-      (gaussianReal 0 1) := by
-    simpa using ((integrable_sub_pow_mul_pow x (m + 1) 0).const_mul
-      (iteratedDeriv (m + 1) h x)).div_const ((m + 1)! : ℝ)
+  have hi := integrable_const_mul_sub_pow_div (iteratedDeriv (m + 1) h x) x (m + 1)
   simp_rw [taylorRemainder_succ]
   rw [integral_sub (integrable_taylorRemainder hh m x).integrableOn hi.integrableOn,
     integral_div, integral_const_mul, upperMoment]
@@ -414,13 +387,27 @@ private theorem setIntegral_Iic_taylorRemainder_succ {h : ℝ → ℝ}
     ∫ t in Iic x, taylorRemainder h (m + 1) x t ∂gaussianReal 0 1 =
       (∫ t in Iic x, taylorRemainder h m x t ∂gaussianReal 0 1) -
         iteratedDeriv (m + 1) h x * ((-1) ^ (m + 1) * lowerMoment (m + 1) x) / (m + 1)! := by
-  have hi : Integrable (fun t => iteratedDeriv (m + 1) h x * (t - x) ^ (m + 1) / (m + 1)!)
-      (gaussianReal 0 1) := by
-    simpa using ((integrable_sub_pow_mul_pow x (m + 1) 0).const_mul
-      (iteratedDeriv (m + 1) h x)).div_const ((m + 1)! : ℝ)
+  have hi := integrable_const_mul_sub_pow_div (iteratedDeriv (m + 1) h x) x (m + 1)
   simp_rw [taylorRemainder_succ]
   rw [integral_sub (integrable_taylorRemainder hh m x).integrableOn hi.integrableOn,
     integral_div, integral_const_mul, setIntegral_Iic_sub_pow]
+
+/-- **The key identity of Daly's argument.** If `φ(x) f_h^(m)(x) = -R q_m + (-1)ᵐ L p_m` and the
+same holds with `m + 1` in place of the derivative and moment index, then the differentiated Stein
+equation and the recursions for `q` and `p` give
+`φ(x) (f_h^(m+2)(x) - h^(m+1)(x)) = -(R q_{m+2} + (-1)^(m+1) L p_{m+2})`. -/
+private theorem sub_mul_gaussianPDFReal_eq_of_iteratedDeriv_steinSolution {h : ℝ → ℝ} {m : ℕ}
+    (hh : Integrable h (gaussianReal 0 1)) (hd : ∀ j ≤ m, Differentiable ℝ (iteratedDeriv j h))
+    {x R L : ℝ}
+    (E1 : iteratedDeriv m (steinSolution h) x * gaussianPDFReal 0 1 x =
+      -R * lowerMoment m x + (-1) ^ m * L * upperMoment m x)
+    (E2 : iteratedDeriv (m + 1) (steinSolution h) x * gaussianPDFReal 0 1 x =
+      -R * lowerMoment (m + 1) x + (-1) ^ (m + 1) * L * upperMoment (m + 1) x) :
+    (iteratedDeriv (m + 2) (steinSolution h) x - iteratedDeriv (m + 1) h x) *
+        gaussianPDFReal 0 1 x =
+      -(R * lowerMoment (m + 2) x + (-1) ^ (m + 1) * L * upperMoment (m + 2) x) := by
+  linear_combination gaussianPDFReal 0 1 x * iteratedDeriv_add_two_steinSolution hh hd x +
+    x * E2 + (m + 1) * E1 + R * lowerMoment_add_two m x - (-1) ^ m * L * upperMoment_add_two m x
 
 /-- With `R_m` and `L_m` the integrals of the Taylor remainder of order `m` over `t > x` and
 `t ≤ x`, `φ(x) f_h^(m)(x) = -R_m q_m + (-1)ᵐ L_m p_m`, and the same with `m + 1` in place of the
@@ -457,10 +444,8 @@ private theorem iteratedDeriv_steinSolution_mul_gaussianPDFReal {h : ℝ → ℝ
     constructor <;> field_simp <;> ring
   | succ m ih =>
     obtain ⟨E1, E2⟩ := ih (Nat.le_of_succ_le hm)
-    have E3 := iteratedDeriv_add_two_steinSolution hh (n := m)
-      (fun j hj => hd j (hj.trans (Nat.le_of_succ_le hm))) x
-    have hQ := lowerMoment_add_two m x
-    have hP := upperMoment_add_two m x
+    have E := sub_mul_gaussianPDFReal_eq_of_iteratedDeriv_steinSolution hh
+      (fun j hj => hd j (hj.trans (Nat.le_of_succ_le hm))) E1 E2
     have hM : ((m + 1)! : ℝ) ≠ 0 := by positivity
     have hC : (lowerMoment (m + 1) x * upperMoment (m + 2) x +
         lowerMoment (m + 2) x * upperMoment (m + 1) x) / (m + 1)! = gaussianPDFReal 0 1 x := by
@@ -474,8 +459,7 @@ private theorem iteratedDeriv_steinSolution_mul_gaussianPDFReal {h : ℝ → ℝ
     constructor
     · linear_combination E2 + s * lowerMoment (m + 1) x * upperMoment (m + 1) x / (m + 1)! * hε
     · rw [show m + 1 + 1 = m + 2 by ring]
-      linear_combination gaussianPDFReal 0 1 x * E3 + x * E2 + (m + 1) * E1 + R * hQ -
-        (-1) ^ m * L * hP - s * lowerMoment (m + 1) x * upperMoment (m + 2) x / (m + 1)! * hε -
+      linear_combination E - s * lowerMoment (m + 1) x * upperMoment (m + 2) x / (m + 1)! * hε -
         s * hC
 
 /-- On `t > x` the Taylor remainder of order `k` lies between `a` and `b` times
@@ -488,10 +472,7 @@ private theorem setIntegral_Ioi_taylorRemainder_mem_Icc {h : ℝ → ℝ} {k : �
   have hp (c : ℝ) : c * upperMoment (k + 1) x / (k + 1)! =
       ∫ t in Ioi x, c * (t - x) ^ (k + 1) / (k + 1)! ∂gaussianReal 0 1 := by
     rw [integral_div, integral_const_mul, upperMoment]
-  have hi (c : ℝ) : IntegrableOn (fun t => c * (t - x) ^ (k + 1) / (k + 1)!) (Ioi x)
-      (gaussianReal 0 1) := by
-    simpa using (((integrable_sub_pow_mul_pow x (k + 1) 0).const_mul c).div_const
-      ((k + 1)! : ℝ)).integrableOn
+  have hi (c : ℝ) := (integrable_const_mul_sub_pow_div c x (k + 1)).integrableOn (s := Ioi x)
   rw [hp, hp]
   constructor
   · refine setIntegral_mono_on (hi a) (integrable_taylorRemainder hh k x).integrableOn
@@ -521,10 +502,7 @@ private theorem neg_one_pow_mul_setIntegral_Iic_taylorRemainder_mem_Icc {h : ℝ
   have hq (c : ℝ) : c * lowerMoment (k + 1) x / (k + 1)! =
       ∫ t in Iic x, c * (x - t) ^ (k + 1) / (k + 1)! ∂gaussianReal 0 1 := by
     rw [integral_div, integral_const_mul, lowerMoment]
-  have hi (c : ℝ) : IntegrableOn (fun t => c * (x - t) ^ (k + 1) / (k + 1)!) (Iic x)
-      (gaussianReal 0 1) := by
-    simpa using (((integrable_sub_pow_mul_pow' x (k + 1) 0).const_mul c).div_const
-      ((k + 1)! : ℝ)).integrableOn
+  have hi (c : ℝ) := (integrable_const_mul_sub_pow_div' c x (k + 1)).integrableOn (s := Iic x)
   have hr : IntegrableOn (fun t => (-1) ^ (k + 1) * taylorRemainder h k x t) (Iic x)
       (gaussianReal 0 1) := ((integrable_taylorRemainder hh k x).const_mul _).integrableOn
   -- Since `(t - x)^(k+1) = (-1)^(k+1) (x - t)^(k+1)`, the sign `(-1)^(k+1)` makes the remainder
@@ -563,25 +541,20 @@ theorem iteratedDeriv_steinSolution_mem_Icc {h : ℝ → ℝ} {k : ℕ} {a b : �
     (hab : ∀ x, iteratedDeriv (k + 1) h x ∈ Icc a b) (w : ℝ) :
     iteratedDeriv (k + 2) (steinSolution h) w ∈
       Icc (iteratedDeriv (k + 1) h w - b) (iteratedDeriv (k + 1) h w - a) := by
-  have hh := integrable_of_iteratedDeriv_mem_Icc hd hab
+  have hh : Integrable h (gaussianReal 0 1) :=
+    IsGaussian.integrable_of_iteratedDeriv_mem_Icc hd hab
   have hφ := gaussianPDFReal_pos 0 1 w one_ne_zero
   obtain ⟨E1, E2⟩ := iteratedDeriv_steinSolution_mul_gaussianPDFReal hh hd w le_rfl
-  have E3 := iteratedDeriv_add_two_steinSolution hh hd w
   have hR := setIntegral_Ioi_taylorRemainder_mem_Icc hh hd hab w
   have hL := neg_one_pow_mul_setIntegral_Iic_taylorRemainder_mem_Icc hh hd hab w
   have hC := lowerMoment_mul_upperMoment_add (k + 1) w
-  have hQ := lowerMoment_add_two k w
-  have hP := upperMoment_add_two k w
   have hq := lowerMoment_nonneg (k + 2) w
   have hp := upperMoment_nonneg (k + 2) w
+  -- `φ(w) (f_h^(k+2)(w) - h^(k+1)(w)) = -(R_k q_{k+2} + (-1)^(k+1) L_k p_{k+2})`.
+  have hmain := sub_mul_gaussianPDFReal_eq_of_iteratedDeriv_steinSolution hh hd E1 E2
   set R := ∫ t in Ioi w, taylorRemainder h k w t ∂gaussianReal 0 1
   set L := ∫ t in Iic w, taylorRemainder h k w t ∂gaussianReal 0 1
   set s := iteratedDeriv (k + 1) h w
-  -- `φ(w) (f_h^(k+2)(w) - h^(k+1)(w)) = -(R_k q_{k+2} + (-1)^(k+1) L_k p_{k+2})`.
-  have hmain : (iteratedDeriv (k + 2) (steinSolution h) w - s) * gaussianPDFReal 0 1 w =
-      -(R * lowerMoment (k + 2) w + (-1) ^ (k + 1) * L * upperMoment (k + 2) w) := by
-    linear_combination gaussianPDFReal 0 1 w * E3 + w * E2 + (k + 1) * E1 + R * hQ -
-      (-1) ^ k * L * hP
   -- The two weights `p_{k+1} q_{k+2} / (k+1)!` and `q_{k+1} p_{k+2} / (k+1)!` sum to `φ(w)`.
   have hsum (c : ℝ) : c * upperMoment (k + 1) w / (k + 1)! * lowerMoment (k + 2) w +
       c * lowerMoment (k + 1) w / (k + 1)! * upperMoment (k + 2) w = c * gaussianPDFReal 0 1 w := by

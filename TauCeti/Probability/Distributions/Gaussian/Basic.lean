@@ -60,7 +60,9 @@ needs nothing beyond the definition of `gaussianReal`.
   its real argument is `-(x - μ) / v` times the density, for every variance.
 * `TauCeti.Probability.integrable_gaussianReal_iff_integrable_gaussianPDFReal_smul` — at positive
   variance, integrability against `gaussianReal μ v` is equivalent to Lebesgue integrability of
-  the function weighted by the density.
+  the function weighted by the density; `TauCeti.Probability.integrable_gaussianPDFReal_mul` is
+  its real-valued form, and `TauCeti.Probability.setIntegral_gaussianReal_eq_setIntegral_smul`
+  writes a set integral against `gaussianReal μ v` as a set integral against the density.
 * `TauCeti.Probability.integral_exp_mul_gaussianReal` — the exponential moment
   `∫ exp (t x) ∂N(μ, v) = exp (μ t + v t² / 2)`, and
   `TauCeti.Probability.integral_exp_mul_sub_gaussianReal`, its normalized form.
@@ -242,6 +244,27 @@ theorem integrable_gaussianReal_iff_integrable_gaussianPDFReal_smul {E : Type*}
   rw [gaussianReal_of_var_ne_zero μ hv,
     MeasureTheory.integrable_withDensity_iff_integrable_smul' (measurable_gaussianPDF μ v)
       (MeasureTheory.ae_of_all _ fun _ => gaussianPDF_lt_top)]
+  simp only [toReal_gaussianPDF]
+
+/-- At positive variance, the product of the Gaussian density with a function integrable against
+`gaussianReal μ v` is Lebesgue integrable: the real-valued, multiplicative form of
+`integrable_gaussianReal_iff_integrable_gaussianPDFReal_smul`. -/
+theorem integrable_gaussianPDFReal_mul {μ : ℝ} {v : ℝ≥0} (hv : v ≠ 0) {g : ℝ → ℝ}
+    (hg : MeasureTheory.Integrable g (gaussianReal μ v)) :
+    MeasureTheory.Integrable fun x => gaussianPDFReal μ v x * g x := by
+  simpa only [smul_eq_mul] using
+    (integrable_gaussianReal_iff_integrable_gaussianPDFReal_smul hv).1 hg
+
+/-- At positive variance, a set integral against `gaussianReal μ v` is the Lebesgue set integral
+of the function weighted by the Gaussian density: the set-integral form of Mathlib's
+`ProbabilityTheory.integral_gaussianReal_eq_integral_smul`. -/
+theorem setIntegral_gaussianReal_eq_setIntegral_smul {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {μ : ℝ} {v : ℝ≥0} (hv : v ≠ 0) {s : Set ℝ} (hs : MeasurableSet s)
+    (g : ℝ → E) :
+    ∫ x in s, g x ∂gaussianReal μ v = ∫ x in s, gaussianPDFReal μ v x • g x := by
+  rw [gaussianReal_of_var_ne_zero μ hv,
+    setIntegral_withDensity_eq_setIntegral_toReal_smul (measurable_gaussianPDF μ v)
+      (MeasureTheory.ae_of_all _ fun _ => gaussianPDF_lt_top) g hs]
   simp only [toReal_gaussianPDF]
 
 /-! ### Exponential moments -/
