@@ -69,8 +69,8 @@ theorem restrictScalars_prod (ρ : Representation k G V) (σ : Representation k 
 
 section IntertwiningRestrictScalars
 
-variable {S : Type*} [CommSemiring S] [Algebra S k] {V₁ V₂ : Type*} [AddCommGroup V₁]
-  [Module k V₁] [Module S V₁] [IsScalarTower S k V₁] [AddCommGroup V₂] [Module k V₂]
+variable {S : Type*} [CommSemiring S] [Algebra S k] {V₁ V₂ : Type*} [AddCommMonoid V₁]
+  [Module k V₁] [Module S V₁] [IsScalarTower S k V₁] [AddCommMonoid V₂] [Module k V₂]
   [Module S V₂] [IsScalarTower S k V₂]
   {ρ₁ : Representation k G V₁} {ρ₂ : Representation k G V₂}
 
