@@ -85,6 +85,8 @@ with no continuity assumed) and computes their principal symbols:
   every point of the compact set, with supports in prescribed neighbourhoods.
 * `TauCeti.compactSpace_of_forall_sum_cutoffPullback_eq_one`: conversely, a manifold with finitely
   many chart cutoffs whose pullbacks sum to `1` everywhere is compact.
+* `TauCeti.exists_mem_tsupport_of_sum_cutoffPullback_eq_one`: a point at which finitely many chart
+  cutoff pullbacks sum to `1` lies over the support of one of the cutoffs.
 * `TauCeti.exists_locallyFinite_finsum_sq_cutoffPullback_eq_one`: a Hausdorff σ-compact manifold
   has a locally finite family of cutoffs in preferred charts whose pullbacks have squares summing
   to `1` everywhere, through which operators on a noncompact manifold are assembled symmetrically.
@@ -998,6 +1000,22 @@ theorem compactSpace_of_forall_sum_cutoffPullback_eq_one {ι : Type*} [Fintype �
     (f := fun i ↦ (e i).cutoffPullback (he i) (ψ i) 1 x) (by rw [hψ x]; exact one_ne_zero)
   exact mem_iUnion.2 ⟨i, OpenPartialHomeomorph.tsupport_cutoffPullback_subset (he i) (ψ i) 1
     (subset_tsupport _ hi)⟩
+
+omit [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] in
+/-- **A point lies over the support of a chart cutoff.** If finitely many cutoffs `ψᵢ` in charts
+`eᵢ`, read on `M` as `ψᵢ ∘ eᵢ` extended by `0`, add up to `1` at a point `x`, then `x` lies in the
+source of some `eᵢ` and `eᵢ x` lies in the support of `ψᵢ`. -/
+theorem exists_mem_tsupport_of_sum_cutoffPullback_eq_one {ι : Type*} [Fintype ι]
+    {e : ι → OpenPartialHomeomorph M E} (he : ∀ i, e i ∈ IsManifold.maximalAtlas 𝓘(ℝ, E) ∞ M)
+    {ψ : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ)} {x : M}
+    (hψ : ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1) :
+    ∃ i, x ∈ (e i).source ∧ e i x ∈ tsupport (ψ i) := by
+  obtain ⟨i, -, hi⟩ := Finset.exists_ne_zero_of_sum_ne_zero (by rw [hψ]; exact one_ne_zero)
+  have hx : x ∈ (e i).source := by
+    by_contra hx
+    exact hi ((e i).cutoffPullback_apply_of_notMem (he i) _ _ hx)
+  rw [(e i).cutoffPullback_one_apply_of_mem (he i) _ hx] at hi
+  exact ⟨i, hx, subset_tsupport _ hi⟩
 
 omit [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] in
 /-- Complex pullbacks of chart cutoffs add up to the sum of the real pullbacks, read as a complex
