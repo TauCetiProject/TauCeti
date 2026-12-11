@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Category.FiniteHopfModuleCat.Monoidal
 public import TauCeti.Algebra.HopfAlgebra.Module.Dual
-public import TauCeti.CategoryTheory.Monoidal.Rigid.DualFunctor
+import TauCeti.CategoryTheory.Monoidal.Rigid.DualFunctor
 
 /-!
 # Right duals of finite-dimensional Hopf algebra modules
@@ -198,13 +198,8 @@ theorem dualEquiv_rightDualTensorIso_inv_tmul (X Y : FiniteHopfModuleCat k H)
     dualEquiv k H ↑(X ⊗ Y)
         ((rightDualTensorIso X Y).inv.hom.hom (tmul k H β α)) (tmul k H x y) =
       dualEquiv k H X α x * dualEquiv k H Y β y := by
-  have h : (ε_ (X ⊗ Y) (X ⊗ Y)ᘁ).hom.hom
-      (tmul k H ((rightDualTensorIso X Y).inv.hom.hom (tmul k H β α))
-        (tmul k H x y : ↑(X ⊗ Y))) =
-      (ε_ (X ⊗ Y) (Yᘁ ⊗ Xᘁ)).hom.hom
-        (tmul k H (tmul k H β α : ↑(Yᘁ ⊗ Xᘁ)) (tmul k H x y : ↑(X ⊗ Y))) := by
-    rw [← rightDualTensorIso_inv_whiskerRight_evaluation, hom_hom_comp,
-      LinearMap.comp_apply, whiskerRight_tmul]
+  have h := whiskerRight_comp_tmul (rightDualTensorIso_inv_whiskerRight_evaluation X Y)
+    (tmul k H β α) (tmul k H x y)
   rw [evaluation_tmul, tensor_evaluation_tmul] at h
   exact (trivialEquiv k H).symm.injective h
 
