@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Connected.Basic
-public import Mathlib.Topology.Connected.Clopen
 public import Mathlib.Topology.Separation.Hausdorff
 
+import Mathlib.Topology.Connected.Clopen
 import Mathlib.Topology.LocalAtTarget
 
 /-!
@@ -80,8 +80,7 @@ open sets `{x}ᶜ` and a neighbourhood of `x` meeting `s` only at `x`, whose int
 A closed subset can be deleted from a preconnected set when it has an open neighborhood
 inside the set with preconnected remainder (`IsPreconnected.sdiff_of_isPreconnected_sdiff`).
 The finite-family form permits overlapping neighborhoods provided each avoids the other deleted
-sets (`IsPreconnected.sdiff_biUnion_of_isPreconnected_sdiff`). In real dimension greater than
-one, collared closed discs have connected annular surrounding regions.
+sets (`IsPreconnected.sdiff_biUnion_of_isPreconnected_sdiff`).
 
 ## Attribution
 

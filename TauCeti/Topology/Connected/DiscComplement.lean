@@ -33,13 +33,20 @@ open Set Metric Topology
 variable {E X ι : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [FiniteDimensional ℝ E] [TopologicalSpace X] [T2Space X] [Finite ι]
 
+/-- A finite union of continuous images of closed balls in a finite-dimensional real normed
+space is closed in a Hausdorff space. -/
+theorem TauCeti.isClosed_iUnion_image_closedBall
+    {f : ι → E → X} (hf : ∀ i, Continuous (f i)) (c : ι → E) (r : ι → ℝ) :
+    IsClosed (⋃ i, f i '' closedBall (c i) (r i)) :=
+  isClosed_iUnion_of_finite fun i ↦
+    ((isCompact_closedBall (c i) (r i)).image (hf i)).isClosed
+
 /-- Removing finitely many continuous images of closed balls from an open set leaves an
 open set. No disjointness of the images is required. -/
 theorem IsOpen.sdiff_iUnion_image_closedBall {U : Set X} (hU : IsOpen U)
     {f : ι → E → X} (hf : ∀ i, Continuous (f i)) (c : ι → E) (r : ι → ℝ) :
     IsOpen (U \ ⋃ i, f i '' closedBall (c i) (r i)) :=
-  hU.sdiff (isClosed_iUnion_of_finite fun i ↦
-    ((isCompact_closedBall (c i) (r i)).image (hf i)).isClosed)
+  hU.sdiff (TauCeti.isClosed_iUnion_image_closedBall hf c r)
 
 namespace TauCeti
 
@@ -53,9 +60,10 @@ private theorem exists_disc_neighborhood {U : Set X} (hdim : 1 < Module.rank ℝ
       (∀ j, i ≠ j → Disjoint V (f j '' closedBall (c j) (r j))) ∧
       IsConnected (V \ f i '' closedBall (c i) (r i)) := by
   let O := interior U \ ⋃ j ≠ i, f j '' closedBall (c j) (r j)
-  have hO : IsOpen O := isOpen_interior.sdiff (isClosed_iUnion_of_finite fun j ↦
-    isClosed_iUnion_of_finite fun _ ↦
-      ((isCompact_closedBall (c j) (r j)).image (hf j).continuous).isClosed)
+  have hO : IsOpen O := by
+    simpa only [iUnion_subtype] using isOpen_interior.sdiff
+      (isClosed_iUnion_image_closedBall (fun j : {j // j ≠ i} ↦ (hf j).continuous)
+        (fun j ↦ c j) (fun j ↦ r j))
   have hDO : f i '' closedBall (c i) (r i) ⊆ O := subset_sdiff.mpr ⟨hfU i,
     disjoint_iUnion₂_right.mpr fun j hji ↦ hdis hji.symm⟩
   obtain ⟨R, hR, hRO⟩ := (hO.preimage (hf i).continuous).exists_gt_closedBall_subset
@@ -85,8 +93,10 @@ theorem IsPreconnected.sdiff_iUnion_image_closedBall {U : Set X} (hU : IsPreconn
   classical
   let : Fintype ι := Fintype.ofFinite ι
   let D (i : ι) := f i '' closedBall (c i) (r i)
-  have hD (i : ι) : IsClosed (D i) :=
-    ((isCompact_closedBall (c i) (r i)).image (hf i).continuous).isClosed
+  have hD (i : ι) : IsClosed (D i) := by
+    simpa only [iUnion_const] using
+      TauCeti.isClosed_iUnion_image_closedBall (ι := Unit)
+        (fun _ ↦ (hf i).continuous) (fun _ ↦ c i) (fun _ ↦ r i)
   have hV (i : ι) : ∃ V : Set X, IsOpen V ∧ D i ⊆ V ∧ V ⊆ U ∧
       (∀ j, i ≠ j → Disjoint V (D j)) ∧ IsPreconnected (V \ D i) := by
     by_cases hr : 0 ≤ r i
@@ -101,6 +111,21 @@ theorem IsPreconnected.sdiff_iUnion_image_closedBall {U : Set X} (hU : IsPreconn
     hU.sdiff_biUnion_of_isPreconnected_sdiff Finset.univ (fun i _ ↦ hD i)
       (fun i _ ↦ hVo i) (fun i _ ↦ hDV i) (fun i _ ↦ hVU i)
       (fun i _ j _ hij ↦ hVdis i j hij) (fun i _ ↦ hVc i)
+
+/-- The complement of pairwise disjoint embedded closed discs in an open preconnected region
+is open and preconnected in real dimension greater than one. Only the discs themselves need
+lie in the region. -/
+theorem TauCeti.isOpen_isPreconnected_sdiff_iUnion_image_closedBall
+    (hdim : 1 < Module.rank ℝ E) {U : Set X} (hU : IsOpen U) (hUc : IsPreconnected U)
+    {e : ι → E → X} (he : ∀ j, IsOpenEmbedding (e j)) (c : ι → E) (r : ι → ℝ)
+    (hed : Pairwise fun i j ↦ Disjoint (e i '' closedBall (c i) (r i))
+      (e j '' closedBall (c j) (r j)))
+    (heU : ∀ j, e j '' closedBall (c j) (r j) ⊆ U) :
+    IsOpen (U \ ⋃ j, e j '' closedBall (c j) (r j)) ∧
+      IsPreconnected (U \ ⋃ j, e j '' closedBall (c j) (r j)) :=
+  ⟨hU.sdiff_iUnion_image_closedBall (fun j ↦ (he j).continuous) c r,
+    hUc.sdiff_iUnion_image_closedBall hdim he c r hed
+      (fun j ↦ by simpa only [hU.interior_eq] using heU j)⟩
 
 /-- In real dimension greater than one, deleting finitely many pairwise disjoint closed
 discs contained in the interior of a connected set leaves a connected, nonempty set. -/
