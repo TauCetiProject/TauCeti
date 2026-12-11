@@ -167,6 +167,50 @@ theorem homAddEquivRestrictScalarsHom_homFrobeniusSubOne
   rw [M.skewLaurentObjAddEquiv_symm_shiftUnit_smul, AddEquiv.symm_apply_apply,
     N.skewLaurentObjAddEquiv_symm_shiftUnit_inv_smul, AddEquiv.symm_apply_apply]
 
+/-- `homAddEquivRestrictScalarsHom` sends the identity linear map to the identity morphism. -/
+@[simp]
+theorem homAddEquivRestrictScalarsHom_id (N : FrobeniusModuleCat (σ : R →+* R)) :
+    homAddEquivRestrictScalarsHom N N LinearMap.id = 𝟙 _ := by
+  ext x
+  rw [homAddEquivRestrictScalarsHom_apply, LinearMap.id_apply, ModuleCat.id_apply]
+  exact N.skewLaurentObjAddEquiv.apply_symm_apply x
+
+/-- `homAddEquivRestrictScalarsHom` is natural in the target: postcomposing with the image of a
+morphism `g : M ⟶ M'` composes the `R`-linear map with `g`. -/
+theorem homAddEquivRestrictScalarsHom_comp_map {N M M' : FrobeniusModuleCat (σ : R →+* R)}
+    (f : N.carrier →ₗ[R] M.carrier) (g : M ⟶ M') :
+    homAddEquivRestrictScalarsHom N M f ≫
+        (ModuleCat.restrictScalars
+          (singleOneRingHom : R →+* SkewMonoidAlgebra R (Multiplicative ℤ))).map
+          ((skewLaurentEquivalence R).functor.map g) =
+      homAddEquivRestrictScalarsHom N M' (g.hom.f.hom ∘ₗ f) := by
+  ext x
+  rw [ModuleCat.hom_comp, LinearMap.comp_apply, homAddEquivRestrictScalarsHom_apply,
+    homAddEquivRestrictScalarsHom_apply]
+  -- Restriction of scalars keeps the forward image of `g` on elements.
+  change ((skewLaurentEquivalence R).functor.map g) (M.skewLaurentObjAddEquiv _) = _
+  rw [M.skewLaurentObjAddEquiv_map g _, LinearMap.comp_apply]
+
+/-- `homAddEquivRestrictScalarsHom` is natural in the source: precomposing with the image of a
+morphism `h : N' ⟶ N` precomposes the `R`-linear map with `h`. -/
+theorem map_comp_homAddEquivRestrictScalarsHom {N' N M : FrobeniusModuleCat (σ : R →+* R)}
+    (h : N' ⟶ N) (f : N.carrier →ₗ[R] M.carrier) :
+    (ModuleCat.restrictScalars
+          (singleOneRingHom : R →+* SkewMonoidAlgebra R (Multiplicative ℤ))).map
+          ((skewLaurentEquivalence R).functor.map h) ≫
+        homAddEquivRestrictScalarsHom N M f =
+      homAddEquivRestrictScalarsHom N' M (f ∘ₗ h.hom.f.hom) := by
+  ext x
+  rw [ModuleCat.hom_comp, LinearMap.comp_apply, homAddEquivRestrictScalarsHom_apply,
+    homAddEquivRestrictScalarsHom_apply]
+  -- Restriction of scalars keeps the forward image of `h` on elements; `x` is an element of the
+  -- forward image of `N'`.
+  change M.skewLaurentObjAddEquiv (f (N.skewLaurentObjAddEquiv.symm
+      (((skewLaurentEquivalence R).functor.map h) x))) =
+    M.skewLaurentObjAddEquiv (f (h.hom.f (N'.skewLaurentObjAddEquiv.symm x)))
+  erw [← N'.skewLaurentObjAddEquiv.apply_symm_apply x, N'.skewLaurentObjAddEquiv_map h,
+    AddEquiv.symm_apply_apply, AddEquiv.apply_symm_apply]
+
 end HomDiff
 
 section Ext
@@ -319,14 +363,8 @@ theorem extOneAddEquivCokerHom_symm_mk_comp_mk₀
   rw [extOneAddEquivCokerHom_symm_mk_eq, extOneAddEquivCokerHom_symm_mk_eq,
     AddEquiv.apply_symm_apply, Equivalence.extAddEquiv_apply, Ext.mapExactFunctor_comp,
     Ext.mapExactFunctor_mk₀, ← Equivalence.extAddEquiv_apply, AddEquiv.apply_symm_apply,
-    ModuleCat.skewLaurentExtOneAddEquiv_symm_mk_comp_mk₀.{u, u, u}]
-  congr 2
-  ext x
-  rw [ModuleCat.hom_comp, LinearMap.comp_apply, homAddEquivRestrictScalarsHom_apply,
-    homAddEquivRestrictScalarsHom_apply]
-  -- Restriction of scalars keeps the forward image of `g` on elements.
-  change ((skewLaurentEquivalence R).functor.map g) (M.skewLaurentObjAddEquiv _) = _
-  rw [M.skewLaurentObjAddEquiv_map g _, LinearMap.comp_apply]
+    ModuleCat.skewLaurentExtOneAddEquiv_symm_mk_comp_mk₀.{u, u, u},
+    homAddEquivRestrictScalarsHom_comp_map]
 
 /-- Contravariant naturality of `extOneAddEquivCokerHom` in the first argument. -/
 @[simp]
@@ -341,18 +379,8 @@ theorem mk₀_comp_extOneAddEquivCokerHom_symm_mk
   rw [extOneAddEquivCokerHom_symm_mk_eq, extOneAddEquivCokerHom_symm_mk_eq,
     AddEquiv.apply_symm_apply, Equivalence.extAddEquiv_apply, Ext.mapExactFunctor_comp,
     Ext.mapExactFunctor_mk₀, ← Equivalence.extAddEquiv_apply, AddEquiv.apply_symm_apply,
-    ModuleCat.mk₀_comp_skewLaurentExtOneAddEquiv_symm_mk.{u, u, u}]
-  congr 2
-  ext x
-  rw [ModuleCat.hom_comp, LinearMap.comp_apply, homAddEquivRestrictScalarsHom_apply,
-    homAddEquivRestrictScalarsHom_apply]
-  -- Restriction of scalars keeps the forward image of `h` on elements; `x` is an element of the
-  -- forward image of `N'`.
-  change M.skewLaurentObjAddEquiv (f (N.skewLaurentObjAddEquiv.symm
-      (((skewLaurentEquivalence R).functor.map h) x))) =
-    M.skewLaurentObjAddEquiv (f (h.hom.f (N'.skewLaurentObjAddEquiv.symm x)))
-  erw [← N'.skewLaurentObjAddEquiv.apply_symm_apply x, N'.skewLaurentObjAddEquiv_map h,
-    AddEquiv.symm_apply_apply, AddEquiv.apply_symm_apply]
+    ModuleCat.mk₀_comp_skewLaurentExtOneAddEquiv_symm_mk.{u, u, u},
+    map_comp_homAddEquivRestrictScalarsHom]
 
 /-- Higher `Ext` groups out of a difference module that is projective over `R` vanish in degrees
 at least `2`. -/

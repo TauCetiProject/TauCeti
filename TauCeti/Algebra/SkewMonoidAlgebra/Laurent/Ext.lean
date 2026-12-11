@@ -9,7 +9,6 @@ public import Mathlib.Algebra.Category.ModuleCat.Ext.HasExt
 public import TauCeti.Algebra.Homology.Ext.Presentation
 public import TauCeti.Algebra.SkewMonoidAlgebra.Laurent.Resolution
 import Mathlib.CategoryTheory.Adjunction.Additive
-import Mathlib.LinearAlgebra.Isomorphisms
 
 /-!
 # `Ext` groups for skew Laurent modules
