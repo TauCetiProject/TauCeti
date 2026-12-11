@@ -33,14 +33,14 @@ vertices one at a time and assigns the weights in the reverse order.
 ## Main results
 
 * `SimpleGraph.isThreshold_iff`: on a finite vertex type, a graph is threshold exactly when
-  every nonempty finite set of vertices contains a vertex isolated or dominating in it.
+  every nonempty finite set of vertices contains a vertex isolated or universal in it.
 * `SimpleGraph.isThreshold_induce_iff`, `SimpleGraph.IsThreshold.induce`,
   `SimpleGraph.IsThreshold.comap`, `SimpleGraph.Iso.isThreshold_iff`,
   `SimpleGraph.isThreshold_compl_iff`: threshold graphs are closed under induced subgraphs,
   isomorphism and, on a finite vertex type, complement.
 * `SimpleGraph.IsThreshold.exists_abs_lt_one`: a threshold graph has a description with
   threshold `0` and weights in `(-1, 1)`.
-* `SimpleGraph.IsThreshold.of_induce_compl_singleton`: adding an isolated or a dominating vertex
+* `SimpleGraph.IsThreshold.of_induce_compl_singleton`: adding an isolated or a universal vertex
   to a threshold graph gives a threshold graph.
 
 ## References
@@ -121,10 +121,10 @@ theorem isThreshold_induce_iff {s : Set V} :
 
 /-- If weights and a threshold describe the adjacency of distinct vertices of a nonempty finite
 set `S`, then `S` contains a vertex adjacent to no other vertex of `S`, or to all of them. -/
-private theorem exists_isolated_or_dominating_of_weights {w : V → ℝ} {t : ℝ} {S : Finset V}
+private theorem exists_isolated_or_universal_of_weights {w : V → ℝ} {t : ℝ} {S : Finset V}
     (hS : S.Nonempty) (hw : ∀ x ∈ S, ∀ y ∈ S, x ≠ y → (G.Adj x y ↔ t < w x + w y)) :
     ∃ x ∈ S, (∀ y ∈ S, y ≠ x → ¬ G.Adj x y) ∨ (∀ y ∈ S, y ≠ x → G.Adj x y) := by
-  -- A vertex `a` of largest weight is dominating, or a vertex `b` of smallest weight is isolated.
+  -- A vertex `a` of largest weight is universal, or a vertex `b` of smallest weight is isolated.
   obtain ⟨a, haS, ha⟩ := S.exists_max_image w hS
   obtain ⟨b, hbS, hb⟩ := S.exists_min_image w hS
   rcases lt_or_ge t (w a + w b) with h | h
@@ -132,6 +132,24 @@ private theorem exists_isolated_or_dominating_of_weights {w : V → ℝ} {t : �
     linarith [hb y hy]
   · refine ⟨b, hbS, .inl fun y hy hyb ↦ fun hadj ↦ ?_⟩
     linarith [(hw b hbS y hy hyb.symm).1 hadj, ha y hy]
+
+/-- Updating one vertex's weight preserves the weight description away from that vertex and
+extends it to the whole set when the new weight describes the pairs containing that vertex. -/
+private theorem adj_iff_lt_update_add [DecidableEq V] {w : V → ℝ} {t c : ℝ}
+    {s : Set V} {x : V}
+    (hw : ∀ a ∈ s \ {x}, ∀ b ∈ s \ {x}, a ≠ b → (G.Adj a b ↔ t < w a + w b))
+    (hc : ∀ y ∈ s, y ≠ x → (G.Adj x y ↔ t < c + w y)) :
+    ∀ a ∈ s, ∀ b ∈ s, a ≠ b →
+      (G.Adj a b ↔ t < Function.update w x c a + Function.update w x c b) := by
+  intro a ha b hb hab
+  rcases eq_or_ne a x with rfl | hax
+  · rw [Function.update_self, Function.update_of_ne hab.symm]
+    exact hc b hb hab.symm
+  rcases eq_or_ne b x with rfl | hbx
+  · rw [Function.update_self, Function.update_of_ne hab, adj_comm, add_comm]
+    exact hc a ha hab
+  · rw [Function.update_of_ne hax, Function.update_of_ne hbx]
+    exact hw a ⟨ha, hax⟩ b ⟨hb, hbx⟩ hab
 
 /-- If weights and a threshold describe the adjacency of distinct vertices of `S \ {x}`, and `x`
 is adjacent to no other vertex of the finite set `S` or to all of them, then the weight of `x`
@@ -143,29 +161,21 @@ private theorem exists_weights_of_erase [DecidableEq V] {w : V → ℝ} {t : ℝ
   -- A bound for the weights on `S`, and the new weight `c` of `x`.
   have hM (y : V) (hy : y ∈ S) : |w y| ≤ ∑ z ∈ S, |w z| :=
     single_le_sum (f := fun z ↦ |w z|) (fun _ _ ↦ abs_nonneg _) hy
-  -- The pairs containing `x`.
-  have key (c : ℝ) (hc : ∀ y ∈ S, y ≠ x → (G.Adj x y ↔ t < c + w y)) :
-      ∀ a ∈ S, ∀ b ∈ S, a ≠ b →
-        (G.Adj a b ↔ t < Function.update w x c a + Function.update w x c b) := by
-    intro a ha b hb hab
-    rcases eq_or_ne a x with rfl | hax
-    · rw [Function.update_self, Function.update_of_ne hab.symm]
-      exact hc b hb hab.symm
-    rcases eq_or_ne b x with rfl | hbx
-    · rw [Function.update_self, Function.update_of_ne hab, adj_comm, add_comm]
-      exact hc a ha hab
-    · rw [Function.update_of_ne hax, Function.update_of_ne hbx]
-      exact hw a (mem_erase.2 ⟨hax, ha⟩) b (mem_erase.2 ⟨hbx, hb⟩) hab
+  have hw' : ∀ a ∈ (S : Set V) \ {x}, ∀ b ∈ (S : Set V) \ {x},
+      a ≠ b → (G.Adj a b ↔ t < w a + w b) := by
+    simpa only [mem_erase, Set.mem_sdiff, Set.mem_singleton_iff, mem_coe, and_comm] using hw
   rcases hx with hx | hx
-  · refine ⟨_, key (t - ∑ z ∈ S, |w z|) fun y hy hyx ↦ iff_of_false (hx y hy hyx) ?_⟩
-    linarith [hM y hy, le_abs_self (w y)]
-  · refine ⟨_, key (t + ∑ z ∈ S, |w z| + 1) fun y hy hyx ↦ iff_of_true (hx y hy hyx) ?_⟩
-    linarith [hM y hy, neg_abs_le (w y)]
+  · refine ⟨_, adj_iff_lt_update_add (c := t - ∑ z ∈ S, |w z|) hw' ?_⟩
+    intro y hy hyx
+    exact iff_of_false (hx y hy hyx) (by linarith [hM y hy, le_abs_self (w y)])
+  · refine ⟨_, adj_iff_lt_update_add (c := t + ∑ z ∈ S, |w z| + 1) hw' ?_⟩
+    intro y hy hyx
+    exact iff_of_true (hx y hy hyx) (by linarith [hM y hy, neg_abs_le (w y)])
 
 /-- If every nonempty finite set of vertices contains a vertex adjacent to no other vertex of
 the set or to all of them, then the adjacency of distinct vertices of every finite set is
 described by weights and a threshold. -/
-private theorem exists_weights_of_forall_exists_isolated_or_dominating
+private theorem exists_weights_of_forall_exists_isolated_or_universal
     (h : ∀ S : Finset V, S.Nonempty → ∃ x ∈ S,
       (∀ y ∈ S, y ≠ x → ¬ G.Adj x y) ∨ (∀ y ∈ S, y ≠ x → G.Adj x y)) (S : Finset V) :
     ∃ w : V → ℝ, ∀ a ∈ S, ∀ b ∈ S, a ≠ b → (G.Adj a b ↔ 0 < w a + w b) := by
@@ -180,11 +190,11 @@ private theorem exists_weights_of_forall_exists_isolated_or_dominating
 
 /-- A threshold graph has, in every nonempty finite set of vertices, a vertex adjacent to no
 other vertex of the set or to all of them. -/
-theorem IsThreshold.exists_isolated_or_dominating (h : G.IsThreshold) {S : Finset V}
+theorem IsThreshold.exists_isolated_or_universal (h : G.IsThreshold) {S : Finset V}
     (hS : S.Nonempty) :
     ∃ x ∈ S, (∀ y ∈ S, y ≠ x → ¬ G.Adj x y) ∨ (∀ y ∈ S, y ≠ x → G.Adj x y) := by
   obtain ⟨w, t, hw⟩ := h
-  exact exists_isolated_or_dominating_of_weights hS fun x _ y _ hxy ↦ hw x y hxy
+  exact exists_isolated_or_universal_of_weights hS fun x _ y _ hxy ↦ hw x y hxy
 
 /-- **Threshold graphs, recursively** (Chvátal–Hammer): a graph on a finite vertex type is a
 threshold graph exactly when every nonempty set of vertices contains a vertex that is adjacent
@@ -192,15 +202,15 @@ to no other vertex of the set, or to all of them. -/
 theorem isThreshold_iff [Finite V] :
     G.IsThreshold ↔ ∀ S : Finset V, S.Nonempty → ∃ x ∈ S,
       (∀ y ∈ S, y ≠ x → ¬ G.Adj x y) ∨ (∀ y ∈ S, y ≠ x → G.Adj x y) := by
-  refine ⟨fun h S hS ↦ h.exists_isolated_or_dominating hS, fun h ↦ ?_⟩
+  refine ⟨fun h S hS ↦ h.exists_isolated_or_universal hS, fun h ↦ ?_⟩
   have := Fintype.ofFinite V
-  obtain ⟨w, hw⟩ := exists_weights_of_forall_exists_isolated_or_dominating h univ
+  obtain ⟨w, hw⟩ := exists_weights_of_forall_exists_isolated_or_universal h univ
   exact ⟨w, 0, fun x y hxy ↦ hw x (mem_univ x) y (mem_univ y) hxy⟩
 
 /-- On a finite vertex type, the complement of a threshold graph is a threshold graph. -/
 theorem IsThreshold.compl [Finite V] (h : G.IsThreshold) : Gᶜ.IsThreshold := by
   refine isThreshold_iff.2 fun S hS ↦ ?_
-  obtain ⟨x, hxS, hx⟩ := h.exists_isolated_or_dominating hS
+  obtain ⟨x, hxS, hx⟩ := h.exists_isolated_or_universal hS
   refine ⟨x, hxS, hx.symm.imp (fun hx y hy hyx ↦ ?_) fun hx y hy hyx ↦ ?_⟩
   · exact fun hadj ↦ ((compl_adj _ _ _).1 hadj).2 (hx y hy hyx)
   · exact (compl_adj _ _ _).2 ⟨hyx.symm, hx y hy hyx⟩
@@ -234,26 +244,33 @@ theorem IsThreshold.exists_abs_lt_one (h : G.IsThreshold) :
   · rw [hw x y hxy, he]
     constructor <;> intro h <;> linarith
 
-/-- **Adding an isolated or a dominating vertex**: if the graph induced on the complement of a
+/-- **Adding an isolated or a universal vertex**: if the graph induced on the complement of a
 vertex `x` is a threshold graph and `x` is adjacent to no other vertex or to all of them, then
 the graph is a threshold graph. -/
 theorem IsThreshold.of_induce_compl_singleton {x : V} (h : (G.induce {x}ᶜ).IsThreshold)
     (hx : (∀ y, y ≠ x → ¬ G.Adj x y) ∨ (∀ y, y ≠ x → G.Adj x y)) : G.IsThreshold := by
   classical
   obtain ⟨w, hw₁, hw⟩ := h.exists_abs_lt_one
-  -- The vertex `x` gets the weight `-1` if it is isolated and `1` if it is dominating.
-  have key (c : ℝ) (hc : ∀ y (hy : y ≠ x), G.Adj x y ↔ 0 < c + w ⟨y, hy⟩) : G.IsThreshold := by
-    refine ⟨fun y ↦ if hy : y = x then c else w ⟨y, hy⟩, 0, fun a b hab ↦ ?_⟩
-    by_cases ha : a = x
-    · subst ha
-      simpa only [↓reduceDIte, hab.symm] using hc b hab.symm
-    by_cases hb : b = x
-    · subst hb
-      simpa only [↓reduceDIte, ha, adj_comm, add_comm] using hc a ha
-    · simpa only [ha, hb, ↓reduceDIte, comap_adj, Function.Embedding.subtype_apply] using
-        hw ⟨a, ha⟩ ⟨b, hb⟩ (fun h ↦ hab (congrArg Subtype.val h))
+  -- Extend the bounded weights without losing their bounds or the zero threshold.
+  let w' : V → ℝ := Function.extend Subtype.val w (fun _ ↦ 0)
+  have he (y : V) (hy : y ≠ x) : w' y = w ⟨y, hy⟩ :=
+    Subtype.val_injective.extend_apply w _ ⟨y, hy⟩
+  have hw' : ∀ a ∈ (Set.univ : Set V) \ {x}, ∀ b ∈ (Set.univ : Set V) \ {x},
+      a ≠ b → (G.Adj a b ↔ 0 < w' a + w' b) := by
+    intro a ha b hb hab
+    rw [he a ha.2, he b hb.2]
+    simpa only [comap_adj, Function.Embedding.subtype_apply] using
+      hw ⟨a, ha.2⟩ ⟨b, hb.2⟩ (fun h ↦ hab (congrArg Subtype.val h))
+  -- The vertex `x` gets the weight `-1` if it is isolated and `1` if it is universal.
+  have key (c : ℝ) (hc : ∀ y, y ≠ x → (G.Adj x y ↔ 0 < c + w' y)) : G.IsThreshold :=
+    ⟨Function.update w' x c, 0, fun a b hab ↦
+      adj_iff_lt_update_add hw' (fun y _ ↦ hc y) a (Set.mem_univ a) b (Set.mem_univ b) hab⟩
   rcases hx with hx | hx
-  · exact key (-1) fun y hy ↦ iff_of_false (hx y hy) (by linarith [(abs_lt.1 (hw₁ ⟨y, hy⟩)).2])
-  · exact key 1 fun y hy ↦ iff_of_true (hx y hy) (by linarith [(abs_lt.1 (hw₁ ⟨y, hy⟩)).1])
+  · refine key (-1) fun y hy ↦ ?_
+    rw [he y hy]
+    exact iff_of_false (hx y hy) (by linarith [(abs_lt.1 (hw₁ ⟨y, hy⟩)).2])
+  · refine key 1 fun y hy ↦ ?_
+    rw [he y hy]
+    exact iff_of_true (hx y hy) (by linarith [(abs_lt.1 (hw₁ ⟨y, hy⟩)).1])
 
 end SimpleGraph
