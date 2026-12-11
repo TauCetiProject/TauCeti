@@ -193,6 +193,19 @@ theorem unconditional_of_dense_of_bound (hd : Dense D.finiteSumsOfRanges) {C : �
   simpa only [HasSum, SummationFilter.unconditional_filter, partialSum_apply,
     ContinuousLinearMap.id_apply] using h
 
+/-- Density of finite component sums and two-sided bounds through a common real-valued
+quantity imply unconditionality. Completeness is not needed. -/
+theorem unconditional_of_dense_of_two_sided_bound
+    (hd : Dense D.finiteSumsOfRanges) {m : Finset ι → E → ℝ} {A B : ℝ≥0}
+    (hA : ∀ s x, m s x ≤ A * ‖x‖)
+    (hB : ∀ s x, ‖D.partialSum s x‖ ≤ B * m s x) : D.Unconditional := by
+  apply D.unconditional_of_dense_of_bound hd (C := B * A)
+  intro s
+  apply (D.partialSum s).opNorm_le_bound (by positivity)
+  intro x
+  exact (hB s x).trans
+    ((mul_le_mul_of_nonneg_left (hA s x) B.coe_nonneg).trans_eq (by ring))
+
 /-- If finite sums of components are dense, a finite coefficient bound controls the norms of
 the finite projections. -/
 theorem norm_partialSum_le_of_coefficient_bound (hd : Dense D.finiteSumsOfRanges) {C : ℝ≥0}

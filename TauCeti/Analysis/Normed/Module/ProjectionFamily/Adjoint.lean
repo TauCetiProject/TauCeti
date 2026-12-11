@@ -66,18 +66,6 @@ theorem norm_partialSum_le_of_adjoint_sign_bound (s : Finset ι) {B : ℝ≥0}
   rw [← D.apply_partialSum_eq_sum] at h
   exact h.trans_eq (by ring)
 
-omit [DecidableEq ι] in
-private theorem unconditional_of_dense_of_two_sided_bound
-    (hd : Dense D.finiteSumsOfRanges) {m : Finset ι → E → ℝ} {A B : ℝ≥0}
-    (hA : ∀ s x, m s x ≤ A * ‖x‖)
-    (hB : ∀ s x, ‖D.partialSum s x‖ ≤ B * m s x) : D.Unconditional := by
-  apply D.unconditional_of_dense_of_bound hd (C := B * A)
-  intro s
-  apply (D.partialSum s).opNorm_le_bound (by positivity)
-  intro x
-  exact (hB s x).trans
-    ((mul_le_mul_of_nonneg_left (hA s x) B.coe_nonneg).trans_eq (by ring))
-
 /-- Primal and adjoint upper moment bounds imply unconditionality when finite component sums
 are dense. Completeness is not needed. -/
 theorem unconditional_of_dense_of_adjoint_rademacher_bounds {p q : ℝ}
