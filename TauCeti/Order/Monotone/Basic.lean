@@ -38,9 +38,6 @@ A decreasing surjection of a closed interval `[a, b]` onto itself exchanges its 
 A strictly increasing family indexed by an order without a maximum lies strictly below exactly
 its upper bounds (`StrictMono.forall_lt_iff_mem_upperBounds_range`).
 
-The inverse of a strictly antitone bijection out of a linear order is strictly antitone
-(`Equiv.strictAnti_symm`).
-
 A monotone map applied coordinatewise is monotone on functions (`Monotone.comp_left`), so
 Mathlib's `Monotone.mapsTo_Icc`, `Monotone.map_isLeast` and `Monotone.map_isGreatest` apply to it:
 it maps the box `Set.Icc l u` into `Set.Icc (f ∘ l) (f ∘ u)`, attaining both bounds when `l ≤ u`.
@@ -72,7 +69,6 @@ A function on a linearly ordered domain that takes one value on `(-∞, a]` and 
   antitone surjection of `[a, b]` onto itself sends `b` to `a` and `a` to `b`.
 * `StrictMono.forall_lt_iff_mem_upperBounds_range`: for `f` strictly monotone on an index order
   without a maximum, `f i < a` for all `i` exactly when `a` is an upper bound of `range f`.
-* `Equiv.strictAnti_symm`: the inverse of a strictly antitone bijection is strictly antitone.
 * `IsCofinal.forall_of_antitone`: an antitone predicate true on a cofinal set is true everywhere.
 * `Monotone.comp_left`: a monotone map applied coordinatewise, `g ↦ f ∘ g`, is monotone.
 * `Monotone.inf_ne_bot_of_exists_le_le`: a monotone map into nonzero elements sends two points
@@ -182,11 +178,6 @@ theorem StrictMono.forall_lt_iff_mem_upperBounds_range {α ι : Type*} [Preorder
     (∀ i, f i < a) ↔ a ∈ upperBounds (Set.range f) := by
   rw [mem_upperBounds, Set.forall_mem_range]
   exact ⟨fun h i => (h i).le, fun h i => let ⟨j, hj⟩ := exists_gt i; (hf hj).trans_le (h j)⟩
-
-/-- The inverse of a strictly antitone bijection out of a linear order is strictly antitone. -/
-theorem Equiv.strictAnti_symm {α β : Type*} [LinearOrder α] [Preorder β] {e : α ≃ β}
-    (he : StrictAnti e) : StrictAnti e.symm := fun a b h =>
-  he.lt_iff_gt.mp (by rwa [Equiv.apply_symm_apply, Equiv.apply_symm_apply])
 
 /-- A monotone map applied coordinatewise is monotone: `g ↦ f ∘ g` is monotone for the pointwise
 order on functions. -/

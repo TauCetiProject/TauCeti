@@ -9,7 +9,6 @@ public import Mathlib.Combinatorics.Enumerative.Composition
 public import TauCeti.Combinatorics.Enumerative.Composition
 public import TauCeti.RingTheory.MvPolynomial.Quasisymmetric.Basic
 import TauCeti.Data.Finsupp.Single
-import TauCeti.Order.Monotone.Basic
 import TauCeti.Order.Sum.Fin
 
 /-!
@@ -252,7 +251,7 @@ theorem rename_monomialQuasisymmetric_of_strictAnti {τ : Type*} [Fintype τ] [L
     rename f (monomialQuasisymmetric σ R α) = monomialQuasisymmetric τ R α.reverse := by
   obtain ⟨e, rfl⟩ : ∃ e : σ ≃ τ, ⇑e = f :=
     ⟨.ofBijective f ⟨hf.injective, hf'⟩, Equiv.coe_ofBijective _ _⟩
-  have he := Equiv.strictAnti_symm hf
+  have he := Function.strictAnti_of_rightInverse hf e.rightInverse_symm
   -- The strictly increasing maps `φ` into `σ` correspond to those into `τ` by `φ ↦ e ∘ φ ∘ r`,
   -- where `r` reads the parts of `αʳ` backwards as parts of `α`.
   let r : Fin α.reverse.length ≃ Fin α.length := (finCongr α.length_reverse).trans Fin.revPerm
@@ -265,7 +264,8 @@ theorem rename_monomialQuasisymmetric_of_strictAnti {τ : Type*} [Fintype τ] [L
   · rw [Finset.mem_filter] at hφ ⊢
     exact ⟨Finset.mem_univ _, (hf.comp_strictMono hφ.2).comp hr⟩
   · rw [Finset.mem_filter] at hψ ⊢
-    exact ⟨Finset.mem_univ _, (he.comp_strictMono hψ.2).comp (Equiv.strictAnti_symm hr)⟩
+    exact ⟨Finset.mem_univ _, (he.comp_strictMono hψ.2).comp
+      (Function.strictAnti_of_rightInverse hr r.rightInverse_symm)⟩
   · funext i
     simp only [Function.comp_apply, Equiv.apply_symm_apply, Equiv.symm_apply_apply]
   · funext j

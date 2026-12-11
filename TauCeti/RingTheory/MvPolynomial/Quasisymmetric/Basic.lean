@@ -9,7 +9,6 @@ public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 public import Mathlib.RingTheory.MvPolynomial.Symmetric.Defs
 public import TauCeti.Algebra.MvPolynomial.Rename
 import TauCeti.Data.Finsupp.Single
-import TauCeti.Order.Monotone.Basic
 import Mathlib.SetTheory.Cardinal.Arithmetic
 
 /-!
@@ -205,7 +204,7 @@ theorem rename_of_strictAnti [LinearOrder τ] (hp : p.IsQuasisymmetric) {f : σ 
     (hf : StrictAnti f) (hf' : Function.Surjective f) : (rename f p).IsQuasisymmetric := by
   obtain ⟨e, rfl⟩ : ∃ e : σ ≃ τ, ⇑e = f :=
     ⟨.ofBijective f ⟨hf.injective, hf'⟩, Equiv.coe_ofBijective _ _⟩
-  have he := Equiv.strictAnti_symm hf
+  have he := Function.strictAnti_of_rightInverse hf e.rightInverse_symm
   refine isQuasisymmetric_iff_coeff_mapDomain.mpr fun k φ ψ s => ?_
   -- The monomial `s.mapDomain χ` is the image under `e` of the monomial with the exponents of `s`
   -- reversed, placed along the order embedding `e.symm ∘ χ ∘ Fin.rev`.
