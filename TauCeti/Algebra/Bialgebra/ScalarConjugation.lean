@@ -62,27 +62,18 @@ theorem scalarConj_one_tmul (σ : K ≃ₐ[k] K) (f : K ⊗[k] A →ₐc[K] K �
 /-- The identity scalar automorphism fixes each morphism. -/
 @[simp]
 theorem scalarConj_one (f : K ⊗[k] A →ₐc[K] K ⊗[k] B) : f.scalarConj 1 = f := by
-  apply BialgHom.ext
-  intro a
-  rw [scalarConj_apply, inv_one]
-  exact (one_smul (K ≃ₐ[k] K) _).trans (congrArg f (one_smul (K ≃ₐ[k] K) a))
+  exact BialgHom.coe_toAlgHom_injective (AlgHom.scalarConj_one f.toAlgHom)
 
 /-- The product of scalar automorphisms acts by successive scalar conjugation. -/
 theorem scalarConj_mul (σ τ : K ≃ₐ[k] K) (f : K ⊗[k] A →ₐc[K] K ⊗[k] B) :
     f.scalarConj (σ * τ) = (f.scalarConj τ).scalarConj σ := by
-  apply BialgHom.ext
-  intro a
-  simp only [scalarConj_apply, mul_inv_rev]
-  exact (mul_smul σ τ _).trans (congrArg (fun x ↦ σ • τ • f x) (mul_smul τ⁻¹ σ⁻¹ a))
+  exact BialgHom.coe_toAlgHom_injective (AlgHom.scalarConj_mul f.toAlgHom σ τ)
 
 /-- Scalar conjugation commutes with composition of morphisms. -/
 theorem scalarConj_comp (σ : K ≃ₐ[k] K) (g : K ⊗[k] B →ₐc[K] K ⊗[k] C)
     (f : K ⊗[k] A →ₐc[K] K ⊗[k] B) :
     (g.comp f).scalarConj σ = (g.scalarConj σ).comp (f.scalarConj σ) := by
-  apply BialgHom.ext
-  intro a
-  simp only [scalarConj_apply, BialgHom.comp_apply]
-  exact congrArg (fun x ↦ σ • g x) (inv_smul_smul σ (f (σ⁻¹ • a))).symm
+  exact BialgHom.coe_toAlgHom_injective (AlgHom.scalarConj_comp g.toAlgHom f.toAlgHom σ)
 
 /-- Scalar conjugation fixes morphisms extended from the base ring. -/
 @[simp]

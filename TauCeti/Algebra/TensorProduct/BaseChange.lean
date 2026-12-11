@@ -604,6 +604,31 @@ theorem scalarConj_apply (f : K ⊗[k] A →ₐ[K] K ⊗[k] B) (σ : K ≃ₐ[k]
   | add x y hx hy =>
     simp only [map_add, smul_add_tensor, hx, hy]
 
+/-- The identity scalar automorphism fixes each morphism. -/
+@[simp]
+theorem scalarConj_one (f : K ⊗[k] A →ₐ[K] K ⊗[k] B) : f.scalarConj 1 = f := by
+  apply AlgHom.ext
+  intro x
+  rw [scalarConj_apply, inv_one]
+  exact (one_smul (K ≃ₐ[k] K) _).trans (congrArg f (one_smul (K ≃ₐ[k] K) x))
+
+/-- The product of scalar automorphisms acts by successive scalar conjugation. -/
+theorem scalarConj_mul (f : K ⊗[k] A →ₐ[K] K ⊗[k] B) (σ τ : K ≃ₐ[k] K) :
+    f.scalarConj (σ * τ) = (f.scalarConj τ).scalarConj σ := by
+  apply AlgHom.ext
+  intro x
+  simp only [scalarConj_apply, mul_inv_rev]
+  exact (mul_smul σ τ _).trans (congrArg (fun y ↦ σ • τ • f y) (mul_smul τ⁻¹ σ⁻¹ x))
+
+/-- Scalar conjugation commutes with composition of morphisms. -/
+theorem scalarConj_comp {C : Type*} [Semiring C] [Algebra k C]
+    (g : K ⊗[k] B →ₐ[K] K ⊗[k] C) (f : K ⊗[k] A →ₐ[K] K ⊗[k] B) (σ : K ≃ₐ[k] K) :
+    (g.comp f).scalarConj σ = (g.scalarConj σ).comp (f.scalarConj σ) := by
+  apply AlgHom.ext
+  intro x
+  simp only [scalarConj_apply, comp_apply]
+  exact congrArg (fun y ↦ σ • g y) (inv_smul_smul σ (f (σ⁻¹ • x))).symm
+
 end AlgHom
 
 /-! The right-factor action lives in Mathlib's root `Algebra.TensorProduct` namespace, since its

@@ -11,7 +11,6 @@ public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CocharacterClass.Bas
 public import TauCeti.Algebra.Bialgebra.MonoidAlgebra.BaseChange
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.AlgEquiv
 public import TauCeti.FieldTheory.Galois.FixedField
-import Mathlib.Algebra.MonoidAlgebra.MapDomain
 import TauCeti.Algebra.TensorProduct.Galois
 import Mathlib.Topology.Algebra.OpenSubgroup
 
@@ -54,26 +53,14 @@ noncomputable def scalarConjCocharacter (σ : K ≃ₐ[k] K) (μ : baseChange (K
   CommHopfAlgCat.ofHom ((laurentBaseChange).toBialgHom.comp
     (((laurentBaseChange).symm.toBialgHom.comp μ.hom).scalarConj σ))
 
-private theorem laurentBaseChange_smul (σ : K ≃ₐ[k] K) (x : LaurentPolynomial K) :
-    laurentBaseChange (σ • (laurentBaseChange).symm x) =
-      AddMonoidAlgebra.mapRingEquiv ℤ σ.toRingEquiv x := by
-  induction x using AddMonoidAlgebra.induction_linear with
-  | zero => simp only [map_zero, TensorProduct.smul_zero]
-  | add x y hx hy => simp only [map_add, ScalarAut.smul_add_tensor, hx, hy]
-  | single n c =>
-    rw [AddMonoidAlgebra.scalarTensorBialgEquiv_symm_single, ScalarAut.smul_tmul,
-      AddMonoidAlgebra.mapRingEquiv_single]
-    simp only [AddMonoidAlgebra.scalarTensorBialgEquiv_tmul,
-      AddMonoidAlgebra.mapAlgHom_single, map_one, AddMonoidAlgebra.smul_single, smul_eq_mul,
-      mul_one, AlgEquiv.coe_toRingEquiv]
-
 /-- On the original coordinate algebra, transport acts on the Laurent-polynomial coefficients. -/
 @[simp]
 theorem scalarConjCocharacter_hom_one_tmul (σ : K ≃ₐ[k] K)
     (μ : baseChange (K := K) H ⟶ L) (h : H) :
     (scalarConjCocharacter σ μ).hom (1 ⊗ₜ h) =
       AddMonoidAlgebra.mapRingEquiv ℤ σ.toRingEquiv (μ.hom (1 ⊗ₜ h)) := by
-  simpa [scalarConjCocharacter] using laurentBaseChange_smul σ (μ.hom (1 ⊗ₜ h))
+  simpa [scalarConjCocharacter] using
+    AddMonoidAlgebra.scalarTensorBialgEquiv_smul_symm σ (μ.hom (1 ⊗ₜ h))
 
 /-- The identity automorphism fixes a cocharacter. -/
 @[simp]
@@ -193,7 +180,7 @@ theorem isOpen_stabilizer [Algebra.IsIntegral k K] [Algebra.FiniteType k H]
   apply AlgHom.ext_of_adjoin_eq_top hs
   intro h hh
   simp only [AlgHom.liftEquiv_symm_apply, BialgHom.coe_toAlgHom]
-  rw [scalarConjCocharacter_hom_one_tmul σ μ h, ← laurentBaseChange_smul]
+  rw [scalarConjCocharacter_hom_one_tmul σ μ h, ← AddMonoidAlgebra.scalarTensorBialgEquiv_smul_symm]
   have hfix : σ • e.symm (μ.hom (1 ⊗ₜ h)) = e.symm (μ.hom (1 ⊗ₜ h)) :=
     MulAction.mem_stabilizer_iff.mp (Subgroup.mem_iInf.mp hσ ⟨h, hh⟩)
   rw [hfix, BialgEquiv.apply_symm_apply]
