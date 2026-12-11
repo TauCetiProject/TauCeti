@@ -95,9 +95,6 @@ Huber namespace, alongside `TauCeti/RingTheory/Localization/DenIdeal.lean`.
   (`IsLocalization.IsInteger B`) after multiplying by sufficiently large integer powers `τ ^ j`.
 * `RingHom.surjective_of_surjective_of_isLocalizationAway`: if `θA` is surjective, `h p` is a unit,
   and `θB ∘ h = algebraMap ∘ θA`, then `θB` maps onto the localization away from `θA p`.
-* `IsLocalization.Away.lift_injective_of_mul_eq_zero`: if every element of the kernel of
-  `ψ : A →+* B` annihilates `γ` and `ψ` sends `γ * c` to a unit, its away-localization lift
-  `S →+* B` (for any `[IsLocalization.Away (γ * c) S]`) is injective.
 
 ## Provenance
 
@@ -167,9 +164,6 @@ recovers the unit the inverse is taken at. The proof is written here directly fr
 * [grh-lean](https://github.com/lsernau/grh-lean), commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
   Apache 2.0, Copyright 2026 Anthropic, PBC, `src/Lib/PadicHodge/PeriodRings/CrystallineRings.lean`
   (`New.Period.thetaBPlus_surjective`)
-* `IsLocalization.Away.lift_injective_of_mul_eq_zero` is adapted and generalized from `grh-lean`
-  (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC), file
-  `src/Lib/Cohomology/PointClass/LinearIndependence.lean` (`exists_generic_chart`).
 -/
 
 public section
@@ -809,17 +803,3 @@ theorem surjective_of_surjective_of_isLocalizationAway {A B R₀ R : Type*} [Com
   simp [mul_assoc, ← mul_pow, hp.val_inv_mul]
 
 end RingHom
-
-/-- If every element in the kernel of `ψ : A →+* B` annihilates `γ` and `ψ (γ * c)` is a unit,
-then `IsLocalization.Away.lift (γ * c) hunit : S →+* B` is injective for any away localization
-`[IsLocalization.Away (γ * c) S]`. -/
-theorem IsLocalization.Away.lift_injective_of_mul_eq_zero {A B S : Type*} [CommRing A]
-    [CommRing B] [CommRing S] [Algebra A S] {γ c : A} [IsLocalization.Away (γ * c) S]
-    (ψ : A →+* B) (hψ : ∀ x : A, ψ x = 0 → x * γ = 0) (hunit : IsUnit (ψ (γ * c))) :
-    Function.Injective (IsLocalization.Away.lift (S := S) (γ * c) hunit) := by
-  have hγc : IsUnit (algebraMap A S (γ * c)) :=
-    IsLocalization.Away.algebraMap_isUnit (S := S) (γ * c)
-  have hγ_unit : IsUnit (algebraMap A S γ) := isUnit_of_mul_isUnit_left (by rwa [← map_mul])
-  refine IsLocalization.injective_of_map_algebraMap_zero (M := Submonoid.powers (γ * c)) S _
-    fun r hr ↦ hγ_unit.mul_right_cancel ?_
-  rw [← map_mul, hψ r (by simpa [IsLocalization.Away.lift_eq] using hr), map_zero, zero_mul]
