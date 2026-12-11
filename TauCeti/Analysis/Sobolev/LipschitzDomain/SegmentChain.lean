@@ -31,13 +31,6 @@ bounds for lower derivatives of `C^{k,α}` functions on a bounded Lipschitz doma
 (`TauCeti.CkHolderSpaceOn.exists_holderOnWith_iteratedFDeriv_of_isLipschitzDomain`).
 Some geometric condition is needed: on a slit disc the two sides of the slit are close in the
 plane but far apart within the domain.
-
-If `Ω` is also preconnected, chaining finitely many such steps between the points of a finite
-`δ`-net of `Ω` bounds the inner diameter of `Ω`: there is a constant `D`, depending only on `Ω`,
-such that every map that is `L`-Lipschitz along the segments contained in `Ω` varies by at most
-`D L` on `Ω` (`Set.IsLipschitzDomain.exists_dist_le_of_dist_le_on_segment`). Applied to the
-precise representative of a `W^{1,∞}` function, this is the Poincaré–Wirtinger inequality at
-`p = ∞` (`TauCeti.W1p.exists_dist_preciseRepresentative_le_of_isLipschitzDomain`).
 -/
 
 public section
@@ -260,81 +253,6 @@ theorem exists_dist_le_of_norm_fderiv_le [ProperSpace F] {Ω : Set F}
   rw [dist_comm, dist_eq_norm, mul_comm (C : ℝ), mul_assoc]
   exact (TauCeti.norm_image_sub_le_of_norm_fderiv_le_of_segment_subset hdiff hder h1 h2
     h3).trans (mul_le_mul_of_nonneg_left hlen ((norm_nonneg _).trans (hder x hx)))
-
-/-- In a preconnected set `Ω`, any two points `x, y ∈ Ω` are joined by finitely many steps of
-length less than `δ` in `Ω`: there is `n` such that every real function varying by at most `c`
-between points of `Ω` at distance less than `δ` varies by at most `n c` between `x` and `y`. -/
-private theorem exists_abs_sub_le_mul_of_isPreconnected {X : Type*} [PseudoMetricSpace X]
-    {Ω : Set X} (hc : IsPreconnected Ω) {δ : ℝ} (hδ : 0 < δ) {x y : X} (hx : x ∈ Ω)
-    (hy : y ∈ Ω) :
-    ∃ n : ℕ, ∀ (g : X → ℝ) (c : ℝ),
-      (∀ a ∈ Ω, ∀ b ∈ Ω, dist a b < δ → |g a - g b| ≤ c) → |g x - g y| ≤ n * c := by
-  refine hc.induction₂ (fun x y ↦ ∃ n : ℕ, ∀ (g : X → ℝ) (c : ℝ),
-      (∀ a ∈ Ω, ∀ b ∈ Ω, dist a b < δ → |g a - g b| ≤ c) → |g x - g y| ≤ n * c) (fun x hx ↦ ?_)
-    (fun x y z _ _ _ ⟨n, hn⟩ ⟨m, hm⟩ ↦ ⟨n + m, fun g c hg ↦ ?_⟩)
-    (fun x y _ _ ⟨n, hn⟩ ↦ ⟨n, fun g c hg ↦ abs_sub_comm (g y) (g x) ▸ hn g c hg⟩) hx hy
-  · filter_upwards [self_mem_nhdsWithin, mem_nhdsWithin_of_mem_nhds (ball_mem_nhds x hδ)]
-      with y hy hyx
-    exact ⟨1, fun g c hg ↦ by simpa using hg x hx y hy (by rwa [mem_ball, dist_comm] at hyx)⟩
-  · calc |g x - g z| ≤ |g x - g y| + |g y - g z| := abs_sub_le _ _ _
-      _ ≤ n * c + m * c := add_le_add (hn g c hg) (hm g c hg)
-      _ = (n + m : ℕ) * c := by push_cast; ring
-
-/-- **The chart-chain bound on a connected bounded Lipschitz domain.** There is a constant `D`,
-depending only on `Ω`, such that every map `f` that is `L`-Lipschitz along each segment contained
-in `Ω` satisfies `dist (f x) (f y) ≤ D L` for all `x, y ∈ Ω`. In other words, the inner diameter
-of `Ω`, measured along polygonal paths in `Ω`, is finite.
-
-Let `C` and `δ` be the constants of `Set.IsLipschitzDomain.exists_segment_chain`, so that `f`
-varies by at most `C δ L` between points of `Ω` at distance less than `δ`. Since `Ω` is
-preconnected, any two of its points are joined by a finite chain of such steps. Since `Ω` is
-bounded, it is covered by finitely many balls of radius `δ` centred at points of a finite set
-`T ⊆ Ω`, and if `N` bounds the number of steps needed between points of `T`, one may take
-`D = (N + 2) C δ`. -/
-theorem exists_dist_le_of_dist_le_on_segment [ProperSpace F] {Ω : Set F}
-    (hΩ : Ω.IsLipschitzDomain E) (hb : Bornology.IsBounded Ω) (hc : IsPreconnected Ω) :
-    ∃ D : ℝ≥0, ∀ {α : Type*} [PseudoMetricSpace α] {f : F → α} {L : ℝ≥0},
-      (∀ a b, segment ℝ a b ⊆ Ω → dist (f a) (f b) ≤ L * dist a b) →
-        ∀ x ∈ Ω, ∀ y ∈ Ω, dist (f x) (f y) ≤ D * L := by
-  obtain ⟨C, δ, hδ, hchain⟩ := hΩ.exists_segment_chain hb
-  -- A uniform number of steps between the points of a finite `δ`-net of `Ω`.
-  obtain ⟨T, hTΩ, hT, hΩT⟩ := finite_approx_of_totallyBounded
-    (hb.isCompact_closure.totallyBounded.subset subset_closure) δ hδ
-  choose! n hn using fun z : F × F ↦ fun hz : z ∈ T ×ˢ T ↦
-    exists_abs_sub_le_mul_of_isPreconnected hc (NNReal.coe_pos.2 hδ) (hTΩ hz.1) (hTΩ hz.2)
-  obtain ⟨N, hN⟩ := ((hT.prod hT).image n).bddAbove
-  refine ⟨(N + 2) * C * δ, fun {α} _ {f L} hf x hx y hy ↦ ?_⟩
-  -- One step of length less than `δ` changes `f` by at most `C δ L`.
-  have hstep : ∀ a ∈ Ω, ∀ b ∈ Ω, dist a b < δ → dist (f a) (f b) ≤ C * δ * L := by
-    intro a ha b hb' hab
-    obtain ⟨p, q, h1, h2, h3, hlen⟩ := hchain a ha b hb' hab
-    calc dist (f a) (f b) ≤ dist (f a) (f p) + dist (f p) (f q) + dist (f q) (f b) :=
-          dist_triangle4 _ _ _ _
-      _ ≤ L * dist a p + L * dist p q + L * dist q b := by
-          gcongr <;> exact hf _ _ ‹_›
-      _ = L * (dist a p + dist p q + dist q b) := by ring
-      _ ≤ L * (C * dist a b) := by gcongr
-      _ ≤ L * (C * δ) := by gcongr
-      _ = C * δ * L := by ring
-  -- Compare `f` with its value at `x` along the steps `x → a → b → y`, with `a, b ∈ T`.
-  set g : F → ℝ := fun z ↦ dist (f z) (f x)
-  have hg : ∀ a ∈ Ω, ∀ b ∈ Ω, dist a b < δ → |g a - g b| ≤ C * δ * L := fun a ha b hb' hab ↦
-    (abs_dist_sub_le _ _ _).trans (hstep a ha b hb' hab)
-  have hc0 : (0 : ℝ) ≤ C * δ * L := by positivity
-  obtain ⟨a, haT, hxa⟩ := mem_iUnion₂.1 (hΩT hx)
-  obtain ⟨b, hbT, hyb⟩ := mem_iUnion₂.1 (hΩT hy)
-  have hab : |g a - g b| ≤ N * (C * δ * L) :=
-    (hn (a, b) ⟨haT, hbT⟩ g _ hg).trans <| mul_le_mul_of_nonneg_right
-      (by exact_mod_cast hN (mem_image_of_mem n (mk_mem_prod haT hbT))) hc0
-  have hxa' := hg x hx a (hTΩ haT) (by rwa [mem_ball] at hxa)
-  have hby := hg b (hTΩ hbT) y hy (by rwa [mem_ball, dist_comm] at hyb)
-  have hgx : g x = 0 := dist_self _
-  calc dist (f x) (f y) = |g x - g y| := by
-        rw [hgx, zero_sub, abs_neg, abs_of_nonneg dist_nonneg, dist_comm]
-    _ ≤ |g x - g b| + |g b - g y| := abs_sub_le _ _ _
-    _ ≤ |g x - g a| + |g a - g b| + |g b - g y| := by gcongr; exact abs_sub_le _ _ _
-    _ ≤ C * δ * L + N * (C * δ * L) + C * δ * L := by gcongr
-    _ = ((N + 2) * C * δ * L : ℝ≥0) := by push_cast; ring
 
 end IsLipschitzDomain
 

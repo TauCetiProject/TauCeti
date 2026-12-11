@@ -38,6 +38,15 @@ only through the chain data `C`, `δ` and the number `N` of balls. Bounded Lipsc
 such chain data (`Set.IsLipschitzDomain.exists_segment_chain`); the resulting oscillation bound on
 them is in `TauCeti.Analysis.Sobolev.LipschitzDomain.Oscillation`.
 
+Both inequalities pass from a pointwise oscillation bound to the `L^∞` deviation from a mean by
+the same averaging step: if `ū` varies by at most `K` on `Ω`, then the mean over `S` lies within
+`K` of every value of `ū` on `Ω`
+(`TauCeti.W1p.eLpNorm_value_sub_setAverage_le_of_dist_preciseRepresentative_le`). On a bounded
+convex domain `ū` is `‖∇u‖_∞`-Lipschitz, so the same step gives the constant `diam Ω`
+(`TauCeti.W1p.eLpNorm_top_value_sub_setAverage_le_of_convex`), which cannot be improved: for
+`u(x) = x` on `(0, 1)` and `S` a short interval at `0`, the deviation from the mean over `S`
+tends to `diam Ω ‖∇u‖_∞ = 1`.
+
 ## References
 
 * L. C. Evans, *Partial Differential Equations*, 2nd ed., §5.8.1 and §5.8.2.
@@ -55,6 +64,37 @@ namespace TauCeti
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure] {Ω : Opens E}
   {p : ℝ≥0∞} [Fact (1 ≤ p)]
+
+/-- **From oscillation to the `L^∞` deviation from a mean.** If the precise representative of
+`u ∈ W^{1,p}(Ω)` varies by at most `K` on `Ω`, then `u` deviates from its mean over any set
+`S ⊆ Ω` of positive finite measure by at most `K`, almost everywhere on `Ω`. -/
+theorem W1p.eLpNorm_value_sub_setAverage_le_of_dist_preciseRepresentative_le (u : W1p μ Ω p)
+    {K : ℝ} (hK : ∀ x ∈ Ω, ∀ y ∈ Ω,
+      dist (preciseRepresentative μ (W1p.value u) x) (preciseRepresentative μ (W1p.value u) y) ≤ K)
+    {S : Set E} (hS : S ⊆ Ω) (hS0 : μ S ≠ 0) (hSfin : μ S ≠ ∞) :
+    eLpNorm (fun x ↦ W1p.value u x - ⨍ y in S, W1p.value u y ∂μ) ∞ (μ.restrict Ω) ≤
+      ENNReal.ofReal K := by
+  set ū := preciseRepresentative μ (W1p.value u)
+  have hae : W1p.value u =ᵐ[μ.restrict S] ū :=
+    ae_restrict_of_ae_restrict_of_subset hS (W1p.ae_eq_preciseRepresentative u)
+  -- The mean over `S` is the mean of `ū`, which lies within `K` of each value of `ū` on `Ω`.
+  have hint : IntegrableOn ū S μ := by
+    have : IsFiniteMeasure (μ.restrict S) := isFiniteMeasure_restrict.2 hSfin
+    exact (((Lp.memLp (W1p.value u)).mono_measure (Measure.restrict_mono hS le_rfl)).integrable
+      Fact.out).congr hae
+  have havg : ⨍ y in S, W1p.value u y ∂μ = ⨍ y in S, ū y ∂μ := by
+    rw [setAverage_eq, setAverage_eq, integral_congr_ae hae]
+  have hbound : ∀ᵐ x ∂μ.restrict Ω, ‖W1p.value u x - ⨍ y in S, W1p.value u y ∂μ‖ ≤ K := by
+    filter_upwards [W1p.ae_eq_preciseRepresentative u, ae_restrict_mem Ω.isOpen.measurableSet]
+      with x hx hxΩ
+    rw [hx, havg, ← dist_eq_norm, dist_comm, ← mem_closedBall]
+    exact (convex_closedBall _ _).set_average_mem isClosed_closedBall hS0 hSfin
+      ((ae_restrict_of_ae_restrict_of_subset hS (ae_restrict_mem Ω.isOpen.measurableSet)).mono
+        fun y hy ↦ hK y hy x hxΩ) hint
+  have hm : AEStronglyMeasurable (fun x ↦ W1p.value u x - ⨍ y in S, W1p.value u y ∂μ)
+      (μ.restrict Ω) := (Lp.aestronglyMeasurable _).sub aestronglyMeasurable_const
+  rw [eLpNorm_exponent_top hm]
+  exact eLpNormEssSup_le_of_ae_bound hbound
 
 /-- **Oscillation along chart chains.** Suppose that any two points of the preconnected open set
 `Ω` at distance less than `δ` are joined in `Ω` by three segments of total length at most `C` times
@@ -93,31 +133,28 @@ theorem W1p.eLpNorm_value_sub_setAverage_le_of_segment_chain (u : W1p μ Ω ∞)
   have hSfin : μ S ≠ ∞ :=
     (((Bornology.isBounded_biUnion_finset t).2 fun _ _ ↦ isBounded_ball).subset
       (hS.trans ht)).measure_lt_top.ne
-  set ū := preciseRepresentative μ (W1p.value u)
-  set K : ℝ := #t * C * δ * ‖W1p.gradient u‖₊
-  have hosc {x y : E} (hx : x ∈ Ω) (hy : y ∈ Ω) : dist (ū x) (ū y) ≤ K :=
-    W1p.dist_preciseRepresentative_le_of_segment_chain u (Lp.ae_norm_le_norm_top _) hΩ hchain
-      ht hx hy
-  have hae : W1p.value u =ᵐ[μ.restrict S] ū :=
-    ae_restrict_of_ae_restrict_of_subset hS (W1p.ae_eq_preciseRepresentative u)
-  -- The mean over `S` is the mean of `ū`, which lies within `K` of each value of `ū` on `Ω`.
-  have hint : IntegrableOn ū S μ := by
-    have : IsFiniteMeasure (μ.restrict S) := isFiniteMeasure_restrict.2 hSfin
-    exact (((Lp.memLp (W1p.value u)).mono_measure (Measure.restrict_mono hS le_rfl)).integrable
-      le_top).congr hae
-  have havg : ⨍ y in S, W1p.value u y ∂μ = ⨍ y in S, ū y ∂μ := by
-    rw [setAverage_eq, setAverage_eq, integral_congr_ae hae]
-  have hbound : ∀ᵐ x ∂μ.restrict Ω, ‖W1p.value u x - ⨍ y in S, W1p.value u y ∂μ‖ ≤ K := by
-    filter_upwards [W1p.ae_eq_preciseRepresentative u, ae_restrict_mem Ω.isOpen.measurableSet]
-      with x hx hxΩ
-    rw [hx, havg, ← dist_eq_norm, dist_comm, ← mem_closedBall]
-    exact (convex_closedBall _ _).set_average_mem isClosed_closedBall hS0 hSfin
-      ((ae_restrict_of_ae_restrict_of_subset hS (ae_restrict_mem Ω.isOpen.measurableSet)).mono
-        fun y hy ↦ hosc hy hxΩ) hint
-  have hm : AEStronglyMeasurable (fun x ↦ W1p.value u x - ⨍ y in S, W1p.value u y ∂μ)
-      (μ.restrict Ω) := (Lp.aestronglyMeasurable _).sub aestronglyMeasurable_const
-  rw [eLpNorm_exponent_top hm]
-  refine (eLpNormEssSup_le_of_ae_bound hbound).trans_eq ?_
+  refine (W1p.eLpNorm_value_sub_setAverage_le_of_dist_preciseRepresentative_le u
+    (K := #t * C * δ * ‖W1p.gradient u‖₊)
+    (fun x hx y hy ↦ W1p.dist_preciseRepresentative_le_of_segment_chain u
+      (Lp.ae_norm_le_norm_top _) hΩ hchain ht hx hy) hS hS0 hSfin).trans_eq ?_
   rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_coe_nnreal, eNorm_eq_nnNorm]
+
+/-- **The Poincaré–Wirtinger inequality at `p = ∞` on a bounded convex domain.** Every
+`u ∈ W^{1,∞}(Ω)` deviates from its mean over a set `S ⊆ Ω` of positive measure by at most
+`diam Ω` times the `L^∞` norm of its weak gradient, almost everywhere on `Ω`. -/
+theorem W1p.eLpNorm_top_value_sub_setAverage_le_of_convex (u : W1p μ Ω ∞)
+    (hconv : Convex ℝ (Ω : Set E)) (hb : Bornology.IsBounded (Ω : Set E)) {S : Set E}
+    (hS : S ⊆ Ω) (hS0 : μ S ≠ 0) :
+    eLpNorm (fun x ↦ W1p.value u x - ⨍ y in S, W1p.value u y ∂μ) ∞ (μ.restrict Ω) ≤
+      ENNReal.ofReal (diam (Ω : Set E)) * ‖W1p.gradient u‖ₑ := by
+  refine (W1p.eLpNorm_value_sub_setAverage_le_of_dist_preciseRepresentative_le u
+    (K := diam (Ω : Set E) * ‖W1p.gradient u‖₊) (fun x hx y hy ↦ ?_) hS hS0
+    (hb.subset hS).measure_lt_top.ne).trans_eq ?_
+  · calc _ ≤ ‖W1p.gradient u‖₊ * dist x y :=
+          (W1p.lipschitzOnWith_preciseRepresentative_of_convex u hconv le_rfl).dist_le_mul
+            x hx y hy
+      _ ≤ ‖W1p.gradient u‖₊ * diam (Ω : Set E) := by gcongr; exact dist_le_diam_of_mem hb hx hy
+      _ = _ := mul_comm _ _
+  · rw [ENNReal.ofReal_mul diam_nonneg, ENNReal.ofReal_coe_nnreal, eNorm_eq_nnNorm]
 
 end TauCeti
