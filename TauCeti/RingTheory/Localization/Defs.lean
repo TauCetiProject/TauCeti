@@ -40,6 +40,13 @@ Finally, if a localization `Rₘ` of `C` acts by monoid actions on `S` and on `E
 and `C` acts on `S` and `E` so that `C, Rₘ, S`, `C, Rₘ, E` and `C, S, E` are scalar towers, then
 `IsScalarTower Rₘ S E` (`IsLocalization.isScalarTower_of_isScalarTower`, the case of
 `Submonoid.LocalizationMap.isScalarTower` for localizations of commutative semirings).
+
+## References
+
+* `IsLocalization.lift_injective_of_mul_eq_zero` is adapted and generalized from `grh-lean`
+  (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC), file
+  `src/Lib/Cohomology/PointClass/LinearIndependence.lean` (`New.Variety.exists_generic_chart`),
+  through the closed TauCetiProject/TauCeti#52226 by weiwensangsang.
 -/
 
 public section

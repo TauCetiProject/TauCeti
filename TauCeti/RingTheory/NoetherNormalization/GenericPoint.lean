@@ -8,7 +8,7 @@ module
 public import Mathlib.RingTheory.Ideal.MinimalPrime.Basic
 public import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
 public import Mathlib.RingTheory.Localization.Away.Basic
-public import TauCeti.RingTheory.NoetherNormalization.Cone
+public import TauCeti.RingTheory.NoetherNormalization.Cone.Basic
 import TauCeti.RingTheory.Ideal.MinimalPrime.Finite
 import TauCeti.RingTheory.Localization.Defs
 
@@ -33,7 +33,8 @@ chart is injective because `γ * c` annihilates the kernel of the residue map
 
 * [ShortProof]: `grh-lean`, https://github.com/lsernau/grh-lean (Apache 2.0, Copyright 2026
   Anthropic, PBC), file `src/Lib/Cohomology/PointClass/LinearIndependence.lean`
-  (`New.Variety.exists_generic_chart`).
+  (`New.Variety.exists_generic_chart`), through the closed TauCetiProject/TauCeti#52226 by
+  weiwensangsang.
 -/
 
 public section
