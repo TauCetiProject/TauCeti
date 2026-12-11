@@ -52,6 +52,8 @@ These are the facts shared by the indefinite unitary groups `U(p, q)`
 * `Matrix.mul_val_apply_eq_apply_of_mem_unitaryGroupOf`: if `g` fixes the basis vector `x`, the
   row `x` of `A * g` is that of `A`.
 * `Matrix.unitaryGroupOf_one`: `unitaryGroupOf 1` is the unitary subgroup of `GL n R`.
+* `Matrix.mem_unitary_iff_commute_of_mem_unitaryGroupOf`: for invertible `A`, an element of
+  `unitaryGroupOf A` is unitary exactly when it commutes with `A`.
 * `Matrix.inv_mul_mul_mem_unitaryGroupOf`: conjugation by an invertible `x` pulling the form `A`
   back to `B` (`star x * A * x = B`) maps `unitaryGroupOf A` into `unitaryGroupOf B`, and
   `Matrix.star_mul_mul_mul_eq_of_mem_unitaryGroupOf`: such an `x` still pulls `A` back to `B` after
@@ -159,6 +161,19 @@ theorem unitaryGroupOf_one : unitaryGroupOf (1 : Matrix n n R) = unitarySubgroup
   rw [mem_unitaryGroupOf_iff, Matrix.mul_one, mem_unitarySubgroup_iff, Unitary.mem_iff,
     and_iff_left_of_imp fun h ↦ mul_eq_one_iff_inv_eq.2 (mul_eq_one_iff_eq_inv.1 h).symm,
     Units.ext_iff, Units.val_mul, Units.coe_star, Units.val_one]
+
+/-- **Unitarity from commuting with the form.** For an invertible Gram matrix `A`, an element of
+`unitaryGroupOf A` is unitary for the ordinary metric exactly when it commutes with `A`. -/
+theorem mem_unitary_iff_commute_of_mem_unitaryGroupOf {g : GL n R} (hA : IsUnit A)
+    (hg : g ∈ unitaryGroupOf A) :
+    (g : Matrix n n R) ∈ unitary (Matrix n n R) ↔ Commute (g : Matrix n n R) A := by
+  have hgA := mem_unitaryGroupOf_iff.mp hg
+  refine ⟨fun hu ↦ (commute_unitary_iff_star_left_conjugate hu).2 hgA, fun h ↦ ?_⟩
+  · have h₁ : star (g : Matrix n n R) * g = 1 := hA.mul_right_cancel (by
+      rw [Matrix.one_mul, Matrix.mul_assoc, h.eq, ← Matrix.mul_assoc]
+      exact hgA)
+    -- a left inverse of the invertible `g` is its inverse
+    exact Unitary.mem_iff.mpr ⟨h₁, by rw [Units.eq_inv_of_mul_eq_one_right h₁, Units.mul_inv]⟩
 
 /-- **Conjugation by an invertible matrix pulling back the form.** If `x` pulls the form of Gram
 matrix `A` back to the form of Gram matrix `B`, that is `star x * A * x = B`, then
