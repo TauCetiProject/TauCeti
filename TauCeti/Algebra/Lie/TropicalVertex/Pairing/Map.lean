@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.TropicalVertex.Pairing.Basic
+public import TauCeti.Algebra.Lie.TropicalVertex.Restriction
 public import TauCeti.Algebra.Lie.Graded.PositiveDegreeHom
 
 /-!
@@ -63,29 +64,11 @@ theorem coe_mapCharacter (n : Γ) (m : restrictedCharacters d ρ U n) :
     (P.mapCharacter n m).val =
       P.characterMap ⟨m.val.val, (mem_restrictedCharacters d ρ U).mp m.property⟩ := (rfl)
 
-private def characterComponent (n : Γ) :
-    characterSubalgebra d ρ U →ₗ[R] restrictedCharacters d ρ U n :=
-  let K := characterSubalgebra d ρ U
-  ((DirectSum.component R Γ _ n).comp
-    ((directSumEquiv d ρ).symm.toLinearMap.comp K.incl.toLinearMap)).codRestrict
-      (restrictedCharacters d ρ U n)
-      (fun x ↦ (mem_restrictedCharacters d ρ U).mpr
-        ((mem_characterSubalgebra_iff d ρ U x.val).mp x.property n))
-
-private theorem characterComponent_restrictedSingle (n : Γ)
-    (m : restrictedCharacters d ρ U n) :
-    characterComponent (d := d) (ρ := ρ) (U := U) n (restrictedSingle d ρ U n m) = m := by
-  classical
-  apply Subtype.ext
-  simp only [characterComponent, LinearMap.codRestrict_apply, LinearMap.comp_apply,
-    LinearEquiv.coe_toLinearMap, LieHom.coe_toLinearMap, LieSubalgebra.coe_incl,
-    coe_restrictedSingle, directSumEquiv_symm_single, ← DirectSum.lof_eq_of R,
-    DirectSum.component.lof_self]
-
 private def mapLinear [DecidableEq Γ] :
     characterSubalgebra d ρ U →ₗ[R] tropicalVertexLieAlgebra R e ρ' :=
   let f (n : Γ) := (single e ρ' (P.degreeMap n)).comp
-      ((P.mapCharacter n).comp ((characterComponent n).comp (restrictedGrading d ρ U n).subtype))
+      ((P.mapCharacter n).comp
+        ((characterComponent d ρ U n).comp (restrictedGrading d ρ U n).subtype))
   (DirectSum.toModule R Γ _ f).comp
     (DirectSum.decomposeLinearEquiv (restrictedGrading d ρ U)).toLinearMap
 

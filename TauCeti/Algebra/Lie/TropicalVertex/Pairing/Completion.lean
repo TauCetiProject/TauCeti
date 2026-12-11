@@ -44,8 +44,12 @@ def completedMap :
       e.completedBCHGroup (grading (R := R) e ρ') :=
   P.gradedLieHom.completedMap
 
+/-- The pairing's completed map is the BCH completion of its graded Lie homomorphism. -/
+theorem completedMap_def : P.completedMap = P.gradedLieHom.completedMap := (rfl)
+
 /-- At each target order, the map is computed by the finite BCH map from the source order
 given by the cutoff modulus. -/
+@[simp]
 theorem projection_completedMap (k : ℕ) (g : d.completedBCHGroup (restrictedGrading d ρ U)) :
     CompletedGroup.projection k (P.completedMap g) =
       BCHGroup.map ((P.gradedLieHom.truncatedMap k le_rfl).restrictScalars ℚ)

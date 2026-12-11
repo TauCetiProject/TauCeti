@@ -44,6 +44,13 @@ def mapMonoidAlgebra : R[Q] →ₐ[R] R[Q'] :=
   mapDomainAlgHom R R ((P.degreeMap.toAddMonoidHom.comp Q.subtype).codRestrict Q'
     fun q ↦ (AddSubmonoid.map_le_iff_le_comap.mp hT) q.property)
 
+/-- The coefficient map is the monoid-algebra map of the degree map restricted to the
+coefficient monoids. -/
+theorem mapMonoidAlgebra_def :
+    P.mapMonoidAlgebra hT =
+      mapDomainAlgHom R R ((P.degreeMap.toAddMonoidHom.comp Q.subtype).codRestrict Q'
+        fun q ↦ (AddSubmonoid.map_le_iff_le_comap.mp hT) q.property) := (rfl)
+
 /-- The coefficient algebra map sends a monomial to the image exponent with the same scalar. -/
 @[simp]
 theorem mapMonoidAlgebra_single (q : Q) (r : R) :
