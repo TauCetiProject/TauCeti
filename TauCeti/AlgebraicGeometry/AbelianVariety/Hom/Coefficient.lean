@@ -85,6 +85,11 @@ def id (R : Type v) [CommRing R] (A : AbelianVariety K) : CoefficientHom R A A :
 @[simp] lemma ofHom_zpow (f : A ⟶ B) (n : ℤ) : ofHom R (f ^ n) = n • ofHom R f := by
   rw [ofHom_def, ofHom_def, ofMul_zpow, tmul_smul]
 
+/-- Finite pointwise products of native homomorphisms become sums. -/
+@[simp] lemma ofHom_finset_prod {ι : Type*} (s : Finset ι) (f : ι → (A ⟶ B)) :
+    ofHom R (∏ i ∈ s, f i) = ∑ i ∈ s, ofHom R (f i) := by
+  simp only [ofHom_def, ofMul_prod, tmul_sum]
+
 /-- The multiplication-by-integer map corresponds to that integer times the coefficient
 identity. -/
 @[simp] lemma ofHom_mulBy (A : AbelianVariety K) (n : ℤ) :
@@ -478,6 +483,16 @@ as a coefficient homomorphism. -/
 @[simp] lemma endAlgEquiv_apply (A : WithCoefficients R K) (f : CategoryTheory.End A) :
     endAlgEquiv A f = CoefficientHom.endEquiv R A.toAbelianVariety
       (homLinearEquiv A A f.asHom) := (rfl)
+
+/-- The inverse endomorphism algebra comparison sends a pure tensor `r ⊗ α` to the coefficient
+endomorphism `r ⊗ α`. -/
+@[simp] lemma endAlgEquiv_symm_tmul_asHom (A : AbelianVariety K) (r : R) (α : End A) :
+    ((endAlgEquiv (⟨A⟩ : WithCoefficients R K)).symm (r ⊗ₜ α)).asHom =
+      (homLinearEquiv _ _).symm (r ⊗ₜ Additive.ofMul α.toHom) := by
+  rw [LinearEquiv.eq_symm_apply]
+  apply (CoefficientHom.endEquiv R A).injective
+  rw [← endAlgEquiv_apply, AlgEquiv.apply_symm_apply, CoefficientHom.endEquiv_tmul,
+    End.ofHom_toHom]
 
 /-- A ring homomorphism extends coefficients functorially. -/
 def extendFunctor {S : Type*} [CommRing S] (φ : R →+* S) :
