@@ -99,12 +99,12 @@ theorem exists_isShatteredTree_range_thresholds [LinearOrder α] {d : ℕ} (e : 
       obtain ⟨t, ht⟩ := ih (OrderEmbedding.ofStrictMono (fun i ↦ e ⟨i, by omega⟩)
         fun i j hij ↦ e.strictMono (Fin.lt_def.2 (Fin.lt_def.1 hij)))
       refine ⟨t, ht.mono (range_subset_iff.2 fun i ↦ mem_sep (mem_range_self _) ?_)⟩
-      exact decide_eq_false (not_lt.2 (e.le_iff_le.2 (Fin.le_def.2 (by simp; omega))))
+      exact decide_eq_false (not_lt.2 (e.le_iff_le.2 (Fin.mk_le_mk.2 (by omega))))
     | true =>
       obtain ⟨t, ht⟩ := ih (OrderEmbedding.ofStrictMono (fun i ↦ e ⟨2 ^ d + i, by omega⟩)
-        fun i j hij ↦ e.strictMono (Fin.lt_def.2 (by simp [Fin.lt_def.1 hij])))
+        fun i j hij ↦ e.strictMono (Fin.mk_lt_mk.2 (Nat.add_lt_add_left hij _)))
       refine ⟨t, ht.mono (range_subset_iff.2 fun i ↦ mem_sep (mem_range_self _) ?_)⟩
-      exact decide_eq_true (e.lt_iff_lt.2 (Fin.lt_def.2 (by simp; omega)))
+      exact decide_eq_true (e.lt_iff_lt.2 (Fin.mk_lt_mk.2 (by omega)))
 
 /-- The thresholds at the points of a finite set `s` with `2 ^ d ≤ s.card` shatter a tree of
 depth `d`. -/

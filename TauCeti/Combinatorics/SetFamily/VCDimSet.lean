@@ -161,6 +161,7 @@ that some member of `C` contains exactly the points of `u` among those of `s`. -
 noncomputable def traceFinset (C : Set (Set X)) (s : Finset X) : Finset (Finset X) := by
   classical exact s.powerset.filter fun u ↦ ∃ A ∈ C, ∀ x ∈ s, x ∈ A ↔ x ∈ u
 
+/-- The traces of `C` on `s` are the subsets of `s` cut out by the members of `C`. -/
 theorem mem_traceFinset {u : Finset X} :
     u ∈ C.traceFinset s ↔ u ⊆ s ∧ ∃ A ∈ C, ∀ x ∈ s, x ∈ A ↔ x ∈ u := by
   simp only [traceFinset, Finset.mem_filter, Finset.mem_powerset]
