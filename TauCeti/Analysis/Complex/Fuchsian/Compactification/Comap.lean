@@ -9,7 +9,9 @@ public import TauCeti.Analysis.Complex.Fuchsian.Compactification.Conj
 public import TauCeti.Analysis.Complex.Fuchsian.Compactification.Holomorphic
 public import TauCeti.Analysis.Complex.RiemannSurface.FunctionField.Comap
 public import TauCeti.Analysis.Complex.RiemannSurface.FunctionField.Holomorphic
+import TauCeti.Analysis.Complex.Fuchsian.Compactification.Meromorphic
 import TauCeti.Analysis.Complex.Fuchsian.Covolume
+import TauCeti.Analysis.Complex.RiemannSurface.LocalNormalForm
 
 /-!
 # Pulling meromorphic functions back along maps of compactified quotients
@@ -21,6 +23,9 @@ and points in different orbits have different images. Pulling back along it ther
 field of meromorphic functions on the compactified quotient of `Γ` into that of `Δ`. For
 congruence subgroups these are the level maps between fields of modular functions, for example
 the inclusion of the field of the level-one curve `X(1)` into that of `X(N)`.
+
+For a discrete subgroup `Γ`, pulling back along the orbit projection restricts each meromorphic
+function on its compactified quotient to a meromorphic function on the upper half-plane.
 
 If `Γ' = g Γ g⁻¹`, translation by `g` induces a biholomorphism of compactified quotients
 (`Subgroup.CompactifiedQuotient.conjBiholomorph`), and pulling back along it is an isomorphism of
@@ -36,6 +41,13 @@ field of `X(N)` by fractional linear maps, which fixes the functions pulled back
   compactified quotient are determined by their values on the coarse quotient.
 * `Subgroup.exists_compactifiedQuotientMap_ne`: the map of compactified quotients is not
   constant.
+* `Subgroup.tendsto_ofQuotient_mk_nhdsNE`: the orbit projection `ℍ → X(Γ)` sends punctured
+  neighbourhoods of `τ` to punctured neighbourhoods of the orbit of `τ`.
+* `Subgroup.compactifiedQuotientUpperHalfPlaneComap` restricts a meromorphic function to the
+  upper half-plane. `Subgroup.compactifiedQuotientUpperHalfPlaneComap_apply` gives its value at
+  a point by evaluation at the corresponding orbit, and
+  `Subgroup.order_compactifiedQuotientUpperHalfPlaneComap` its order at `τ`: the order at the orbit
+  times the order of the stabilizer of `τ`.
 * `Subgroup.compactifiedQuotientComap`: the pullback of meromorphic functions, as a homomorphism of
   `ℂ`-algebras.
 * `Subgroup.compactifiedQuotientComap_injective`: the pullback is a field embedding.
@@ -77,21 +89,70 @@ uncountable upper half-plane, and the orbits of these two points have different 
 theorem exists_compactifiedQuotientMap_ne [DiscreteTopology Γ] (h : Δ ≤ Γ) :
     ∃ x₁ x₂ : Δ.CompactifiedQuotient,
       compactifiedQuotientMap h x₁ ≠ compactifiedQuotientMap h x₂ := by
-  obtain ⟨z, hz⟩ : ∃ z : ℍ, z ∉ orbit Γ UpperHalfPlane.I := by
-    by_contra! hall
-    have hcount : (Set.univ : Set ℍ).Countable :=
-      (Set.countable_range fun g : Γ ↦ g • UpperHalfPlane.I).mono fun z _ ↦ hall z
-    -- the horizontal line `t ↦ t + I` embeds the uncountable `ℝ` into the upper half-plane
-    have hinj : Function.Injective fun t : ℝ ↦ (⟨t + Complex.I, by simp⟩ : ℍ) := fun s t hst ↦ by
-      simpa using congrArg (fun z : ℍ ↦ (z : ℂ).re) hst
-    have : Countable ℍ := Set.countable_univ_iff.mp hcount
-    exact not_countable (α := ℝ) hinj.countable
+  obtain ⟨z, hz⟩ := exists_upperHalfPlane_notMem_orbit Γ UpperHalfPlane.I
   refine ⟨.ofQuotient (Quotient.mk _ UpperHalfPlane.I), .ofQuotient (Quotient.mk _ z),
     fun he ↦ hz ?_⟩
   rw [compactifiedQuotientMap_ofQuotient, compactifiedQuotientMap_ofQuotient] at he
   have he' := CompactifiedQuotient.ofQuotient_injective he
   rw [TauCeti.Setoid.map_of_le_mk, TauCeti.Setoid.map_of_le_mk] at he'
   exact orbitRel_apply.mp (Quotient.exact he'.symm)
+
+open CompactifiedQuotient in
+/-- The orbit projection from the upper half-plane to the compactified quotient is nonconstant. -/
+theorem exists_ofQuotient_mk_ne (Γ : Subgroup PSL(2, ℝ)) [Countable Γ] :
+    ∃ x y : ℍ, ofQuotient (Γ := Γ) (Quotient.mk _ x) ≠ ofQuotient (Quotient.mk _ y) := by
+  obtain ⟨z, hz⟩ := exists_upperHalfPlane_notMem_orbit Γ UpperHalfPlane.I
+  exact ⟨z, UpperHalfPlane.I, fun h ↦ hz <|
+    orbitRel_apply.mp (Quotient.exact (ofQuotient_injective h))⟩
+
+open CompactifiedQuotient Filter Topology in
+/-- The orbit projection `π : ℍ → X(Γ)` sends punctured neighbourhoods of `τ` to punctured
+neighbourhoods of `π τ`: it is holomorphic and not constant, so its fibres are discrete. -/
+theorem tendsto_ofQuotient_mk_nhdsNE (Γ : Subgroup PSL(2, ℝ)) [DiscreteTopology Γ] (τ : ℍ) :
+    Tendsto (fun σ : ℍ ↦ (ofQuotient (Quotient.mk (orbitRel Γ ℍ) σ) : Γ.CompactifiedQuotient))
+      (𝓝[≠] τ) (𝓝[≠] (ofQuotient (Quotient.mk _ τ))) := by
+  have hπ := (mdifferentiable_ofQuotient (Γ := Γ)).comp (mdifferentiable_quotientMk Γ)
+  obtain ⟨σ₁, σ₂, hσ⟩ := exists_ofQuotient_mk_ne Γ
+  refine tendsto_nhdsWithin_iff.2
+    ⟨hπ.continuous.continuousAt.tendsto.mono_left nhdsWithin_le_nhds, ?_⟩
+  exact eventually_apply_ne_of_ne_const hπ (y₀ := ofQuotient (Quotient.mk _ τ))
+    (fun h ↦ hσ ((congrFun h σ₁).trans (congrFun h σ₂).symm)) τ
+
+open CompactifiedQuotient in
+/-- Pullback of meromorphic functions along the orbit projection from the upper half-plane
+to its compactified quotient. -/
+def compactifiedQuotientUpperHalfPlaneComap (Γ : Subgroup PSL(2, ℝ)) [DiscreteTopology Γ] :
+    MeromorphicFunction Γ.CompactifiedQuotient →ₐ[ℂ] MeromorphicFunction ℍ :=
+  MeromorphicFunction.comap (ofQuotient ∘ Quotient.mk _)
+    (mdifferentiable_ofQuotient.comp (mdifferentiable_quotientMk Γ))
+    (exists_ofQuotient_mk_ne Γ)
+
+open CompactifiedQuotient in
+/-- The pullback evaluates at the compactified image of the upper-half-plane point. -/
+@[simp]
+theorem compactifiedQuotientUpperHalfPlaneComap_apply (Γ : Subgroup PSL(2, ℝ)) [DiscreteTopology Γ]
+    (F : MeromorphicFunction Γ.CompactifiedQuotient) (τ : ℍ) :
+    compactifiedQuotientUpperHalfPlaneComap Γ F τ = F (ofQuotient (Quotient.mk _ τ)) :=
+  MeromorphicFunction.comap_apply ..
+
+open CompactifiedQuotient in
+/-- The finite part of the pullback is the finite part of `F` at the compactified image. -/
+@[simp]
+theorem finitePart_compactifiedQuotientUpperHalfPlaneComap (Γ : Subgroup PSL(2, ℝ))
+    [DiscreteTopology Γ] (F : MeromorphicFunction Γ.CompactifiedQuotient) :
+    (compactifiedQuotientUpperHalfPlaneComap Γ F).finitePart =
+      F.finitePart ∘ ofQuotient ∘ Quotient.mk (orbitRel Γ ℍ) := by
+  rw [compactifiedQuotientUpperHalfPlaneComap, MeromorphicFunction.finitePart_comap]
+
+open CompactifiedQuotient in
+/-- **The order of the pullback.** At `τ`, the order of the pullback of `F` is the order of `F` at
+the orbit of `τ` times the order of the stabilizer of `τ`. -/
+theorem order_compactifiedQuotientUpperHalfPlaneComap (Γ : Subgroup PSL(2, ℝ))
+    [DiscreteTopology Γ] (F : MeromorphicFunction Γ.CompactifiedQuotient) (τ : ℍ) :
+    MeromorphicFunction.order τ (compactifiedQuotientUpperHalfPlaneComap Γ F) =
+      Nat.card (stabilizer Γ τ) * MeromorphicFunction.order (ofQuotient (Quotient.mk _ τ)) F := by
+  rw [MeromorphicFunction.order_apply, MeromorphicFunction.order_apply,
+    finitePart_compactifiedQuotientUpperHalfPlaneComap, meromorphicOrderAt_comp_ofQuotient_mk]
 
 /-- **Meromorphic functions are determined on the coarse quotient.** Two meromorphic functions on
 the compactified quotient that agree at the orbit of every point of the upper half-plane are equal,
@@ -112,7 +173,7 @@ an inclusion `Δ ≤ Γ` of discrete subgroups of `PSL(2, ℝ)`, as a homomorphi
 `F ↦ F ∘ compactifiedQuotientMap h`. -/
 def compactifiedQuotientComap [DiscreteTopology Δ] [DiscreteTopology Γ] (h : Δ ≤ Γ) :
     MeromorphicFunction Γ.CompactifiedQuotient →ₐ[ℂ] MeromorphicFunction Δ.CompactifiedQuotient :=
-  MeromorphicFunction.comapₐ (compactifiedQuotientMap h)
+  MeromorphicFunction.comap (compactifiedQuotientMap h)
     (CompactifiedQuotient.mdifferentiable_compactifiedQuotientMap h)
     (exists_compactifiedQuotientMap_ne h)
 
@@ -123,19 +184,17 @@ variable [DiscreteTopology Δ] [DiscreteTopology Γ] (h : Δ ≤ Γ)
 theorem compactifiedQuotientComap_apply (F : MeromorphicFunction Γ.CompactifiedQuotient)
     (x : Δ.CompactifiedQuotient) :
     compactifiedQuotientComap h F x = F (compactifiedQuotientMap h x) := by
-  rw [compactifiedQuotientComap, MeromorphicFunction.comapₐ_apply,
-    MeromorphicFunction.comap_apply]
+  rw [compactifiedQuotientComap, MeromorphicFunction.comap_apply]
 
 /-- The finite part of the pullback of `F` is the finite part of `F` at the image point. -/
 @[simp]
 theorem finitePart_compactifiedQuotientComap (F : MeromorphicFunction Γ.CompactifiedQuotient) :
     (compactifiedQuotientComap h F).finitePart = F.finitePart ∘ compactifiedQuotientMap h := by
-  rw [compactifiedQuotientComap, MeromorphicFunction.comapₐ_apply,
-    MeromorphicFunction.finitePart_comap]
+  rw [compactifiedQuotientComap, MeromorphicFunction.finitePart_comap]
 
 /-- **The pullback is a field embedding.** -/
 theorem compactifiedQuotientComap_injective : Function.Injective (compactifiedQuotientComap h) :=
-  MeromorphicFunction.comapₐ_injective _ _ _
+  MeromorphicFunction.comap_injective _ _ _
 
 /-- Pulling back along the identity inclusion does nothing. -/
 @[simp]

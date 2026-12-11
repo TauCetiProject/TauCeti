@@ -29,7 +29,8 @@ pointwise multiplication, with the estimate
 
 for a constant `C` depending only on `E`, `k` and `p` (`TauCeti.Wkp.exists_norm_mul_le`).
 Multiplication is then a bounded bilinear map `W^{k,p}(E) × W^{k,p}(E) → W^{k,p}(E)`
-(`TauCeti.Wkp.mulOfFinrankLtL`). For
+(`TauCeti.Wkp.mulOfFinrankLtL`), and finite nonempty products of its elements again lie in
+`W^{k,p}(E)` (`TauCeti.Wkp.exists_value_ae_eq_prod_of_finrank_lt_mul`). For
 `p > n` this holds at every order `k ≥ 1` (`TauCeti.Wkp.mulL`), since then every factor of positive
 order is bounded, and the two multiplications agree where both are defined
 (`TauCeti.Wkp.mulOfFinrankLtL_eq_mulL`). The content here is the range `1 ≤ p ≤ n` with
@@ -134,19 +135,6 @@ private theorem exists_toLpTop (hp' : p ≠ ∞) (hk : (finrank ℝ E : ℝ) < k
   simp only [ContinuousLinearMap.comp_apply, CkHolderSpace.toBoundedContinuousFunctionCLM_apply]
   rw [hx, hu, CkHolderSpace.coe_toBoundedContinuousFunction]
 
-/-- The `Lᵖ` norm of each derivative through order `k` of a `Cᵏ` representative of
-`z ∈ W^{k,p}(E)` is at most `‖z‖`. -/
-private theorem eLpNorm_iteratedFDeriv_le_enorm (z : Wkp (volume : Measure E) ⊤ p k)
-    {h : E → ℝ} (hh : ContDiff ℝ k h) (hz : (value k z : E → ℝ) =ᵐ[volume] h) {i : ℕ}
-    (hi : i ≤ k) : eLpNorm (iteratedFDeriv ℝ i h) p volume ≤ ‖z‖ₑ := by
-  have hres : (volume : Measure E).restrict ((⊤ : Opens E) : Set E) = volume :=
-    Measure.restrict_coe_opens_top volume
-  have hmem := memLp_iteratedFDeriv_of_contDiffOn k z hh.contDiffOn (ae_restrict_of_ae hz) i hi
-  have hle := lpNorm_iteratedFDeriv_le_of_contDiffOn k z hh.contDiffOn (ae_restrict_of_ae hz) i hi
-  rw [hres] at hmem hle
-  rw [← ofReal_norm]
-  exact (ENNReal.le_ofReal_iff_toReal_le hmem.eLpNorm_ne_top (norm_nonneg z)).2 hle
-
 omit [Fact (1 ≤ p)] in
 /-- The product estimate for real functions: for `1 ≤ p < ∞`, `k p > dim E` and `i ≤ k`,
 `‖Dⁱ (f g)‖_p ≤ c (‖f‖_∞ + ∑_{l ≤ k} ‖Dˡ f‖_p) (‖g‖_∞ + ∑_{l ≤ k} ‖Dˡ g‖_p)` for compactly
@@ -199,7 +187,9 @@ private theorem eLpNorm_top_add_sum_le {J : Wkp (volume : Measure E) ⊤ p k →
   calc eLpNorm h ∞ volume + ∑ l ∈ Finset.range (k + 1), eLpNorm (iteratedFDeriv ℝ l h) p volume
       ≤ ‖J‖ₑ * ‖z‖ₑ + ∑ _l ∈ Finset.range (k + 1), ‖z‖ₑ := by
         gcongr with l hl
-        exact eLpNorm_iteratedFDeriv_le_enorm z hh hz (Nat.lt_succ_iff.1 (Finset.mem_range.1 hl))
+        simpa only [Measure.restrict_coe_opens_top] using
+          eLpNorm_iteratedFDeriv_le_of_contDiffOn k z hh.contDiffOn (ae_restrict_of_ae hz) l
+            (Nat.lt_succ_iff.1 (Finset.mem_range.1 hl))
     _ = (‖J‖ₑ + (k + 1)) * ‖z‖ₑ := by simp [add_mul]
 
 /-- **The algebra estimate for compactly supported representatives.** If the values of
@@ -424,6 +414,23 @@ theorem mulOfFinrankLtL_eq_mulL {q : ℝ≥0} [Fact (1 ≤ (q : ℝ≥0∞))]
     mulOfFinrankLtL hk = mulL (mu := (volume : Measure E)) hq j := by
   ext u v
   exact (eq_mulL_iff hq).2 (value_mulOfFinrankLtL_ae hk u v)
+
+/-- **Finite products in `W^{k,p}(E)` for `k p > dim E`.** For a nonempty finite set `s` of
+indices and `u l ∈ W^{k,p}(E)`, the pointwise product of the values of the `u l`, `l ∈ s`, is the
+value of an element of `W^{k,p}(E)`. The empty product, the constant `1`, is excluded: it does not
+lie in `Lᵖ(E)` for `p < ∞` unless `E = 0`. -/
+theorem exists_value_ae_eq_prod_of_finrank_lt_mul (hk : (finrank ℝ E : ℝ) < k * p.toReal)
+    {ι : Type*} {s : Finset ι} (hs : s.Nonempty) (u : ι → Wkp (volume : Measure E) ⊤ p k) :
+    ∃ w : Wkp (volume : Measure E) ⊤ p k,
+      (value k w : E → ℝ) =ᵐ[volume] fun x ↦ ∏ l ∈ s, value k (u l) x := by
+  classical
+  induction hs using Finset.Nonempty.cons_induction with
+  | singleton a => exact ⟨u a, .of_forall fun x ↦ by simp⟩
+  | cons a t hat _ ih =>
+    obtain ⟨v, hv⟩ := ih
+    refine ⟨mulOfFinrankLtL hk (u a) v, ?_⟩
+    filter_upwards [value_mulOfFinrankLtL_ae hk (u a) v, hv] with x h₁ h₂
+    rw [h₁, h₂, Finset.prod_cons]
 
 end Wkp
 

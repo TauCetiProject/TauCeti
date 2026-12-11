@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.KnotTheory.Grid.Commutation.Annulus.Empty
+import TauCeti.KnotTheory.Grid.CyclicInterval.Rotate
 
 /-!
 # X-markings in horizontal commutation annuli

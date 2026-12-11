@@ -6,11 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Flow.RestPoint
+public import TauCeti.Geometry.Manifold.Morse.CriticalPoints.Count
 public import TauCeti.Geometry.Manifold.Morse.Hessian
 public import TauCeti.Geometry.Symplectic.Hamiltonian.PeriodicOrbit
 import TauCeti.Geometry.Manifold.DifferentialForm.VectorField
-import TauCeti.Geometry.Manifold.Flow.Complete
-import TauCeti.Geometry.Manifold.Morse.CriticalPoints
+import TauCeti.Geometry.Manifold.Flow.TimeDependent.Complete
 import TauCeti.Geometry.Manifold.VectorField.Regularity
 
 /-!
@@ -171,7 +171,7 @@ theorem eventually_isNondegenerateFixedPt_flowOf_hamiltonianVectorField (h : σ.
   have hF2 : ContMDiff I 𝓘(ℝ) 2 F := hF.of_le (by norm_num)
   have hcrit := (isManifoldNondegenerateCriticalPoint_iff_criticalHessian.1 hp).2.1
   exact eventually_isNondegenerateFixedPt_flowOf
-    (h.contMDiff_hamiltonianVectorField (n := 2) (by simp) hF)
+    (h.contMDiff_hamiltonianVectorField (n := 1) (by simp) (hF.of_le (by norm_num)))
     (h.hamiltonianVectorField_eq_zero_iff.2 hcrit)
     ((injective_fderiv_mpullbackWithin_hamiltonianVectorField_iff h hF2 hcrit).2 hp)
 

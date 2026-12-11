@@ -225,6 +225,11 @@ theorem toDual_apply (μ : regularSubmodule X 𝕜) (f : C(X, 𝕜)) :
     toDual X 𝕜 μ f = ∫ᵛ x, f x ∂[mul ℝ 𝕜; (μ : VectorMeasure X 𝕜)] :=
   (rfl)
 
+/-- The functional of a scalar measure of regular variation is its integration functional. -/
+theorem toDual_eq_integralContinuousMap (μ : regularSubmodule X 𝕜) :
+    toDual X 𝕜 μ = (μ : VectorMeasure X 𝕜).integralContinuousMap :=
+  (rfl)
+
 /-- The functional of a scalar measure of regular variation has norm at most its total
 variation. -/
 theorem norm_toDual_le (μ : regularSubmodule X 𝕜) : ‖toDual X 𝕜 μ‖ ≤ ‖μ‖ :=

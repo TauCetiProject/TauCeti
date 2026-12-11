@@ -21,7 +21,7 @@ an open cell onto itself only when `g = 1`. Then `B` is a CW complex
 
 * the translation of open cells is an action of `G` on the `n`-cells of `E`
   (`TauCeti.cellMulAction`, characterised by `TauCeti.smul_openCell`), free by hypothesis
-  (`TauCeti.isCancelSMul_cell`), and the `n`-cells of `B` are its orbits
+  (`TauCeti.isCancelSMul_cell_iff`), and the `n`-cells of `B` are its orbits
   (`IsQuotientCoveringMap.cellQuotientEquiv`);
 * the characteristic map of an orbit is `p ∘ φ` for the characteristic map `φ` of its chosen
   representative (`IsQuotientCoveringMap.map_cellQuotientEquiv_symm`);
@@ -90,13 +90,13 @@ private theorem eq_one_of_smul_mem_openCell {n : ℕ} {i : cell (univ : Set E) n
     (hy : y ∈ openCell n i)
     (hgy : g • y ∉ (skeletonLT (univ : Set E) (n : ℕ∞) : Set E) ∪
       ⋃ j ∈ ({i}ᶜ : Set (cell (univ : Set E) n)), closedCell n j) : g = 1 := by
-  let := cellMulAction hcell n
-  have hmem : g • y ∈ openCell n (g • i) := smul_mem_openCell_smul hcell g hy
+  let := cellMulAction (hcell · n)
+  have hmem : g • y ∈ openCell n (g • i) := smul_mem_openCell_smul (hcell · n) g hy
   have hgi : g • i = i := by
     by_contra hne
     exact hgy (subset_union_right (mem_biUnion (mem_compl_singleton_iff.2 hne)
       (openCell_subset_closedCell n _ hmem)))
-  exact hfree g n i (by rw [smul_openCell hcell, hgi])
+  exact hfree g n i (by rw [smul_openCell (hcell · n), hgi])
 
 omit [T2Space E] in
 include hp hcell hfree in
@@ -105,7 +105,7 @@ theorem _root_.IsQuotientCoveringMap.injOn_openCell {n : ℕ} (i : cell (univ : 
     InjOn p (openCell n i) := by
   intro x hx y hy hxy
   obtain ⟨g, rfl⟩ := MulAction.mem_orbit_iff.1 (hp.apply_eq_iff_mem_orbit.1 hxy)
-  rw [eq_one_of_mem_openCell_of_smul_mem hcell hfree hy hx, one_smul]
+  rw [hfree g n i (smul_openCell_eq_of_mem ⟨n, hcell g n i⟩ hy hx), one_smul]
 
 include hp hcell hfree in
 /-- The inverse of the restriction of the covering map to an open cell is continuous on the
@@ -147,7 +147,7 @@ theorem _root_.IsQuotientCoveringMap.continuousOn_invFunOn_openCell [Nonempty E]
 /-- The characteristic map of an orbit of `n`-cells: the characteristic map of its chosen
 representative, followed by the covering map, which is injective on the open cell. -/
 private def quotientCellMap (n : ℕ)
-    (o : letI := cellMulAction hcell n; MulAction.orbitRel.Quotient G (cell (univ : Set E) n)) :
+    (o : letI := cellMulAction (hcell · n); MulAction.orbitRel.Quotient G (cell (univ : Set E) n)) :
     PartialEquiv (Fin n → ℝ) B :=
   haveI : Nonempty E := ⟨map n o.out 0⟩
   (map n o.out).trans <|
@@ -155,49 +155,49 @@ private def quotientCellMap (n : ℕ)
 
 omit [T2Space E] in
 private theorem image_quotientCellMap {n : ℕ}
-    (o : letI := cellMulAction hcell n; MulAction.orbitRel.Quotient G (cell (univ : Set E) n))
+    (o : letI := cellMulAction (hcell · n); MulAction.orbitRel.Quotient G (cell (univ : Set E) n))
     (S : Set (Fin n → ℝ)) : quotientCellMap hp hcell hfree n o '' S = p '' (map n o.out '' S) :=
   image_comp p (map n o.out) S
 
 omit [T2Space E] in
 /-- The chosen representative of the orbit of a cell is a translate of it. -/
 private theorem exists_smul_eq_out {n : ℕ} (i : cell (univ : Set E) n) :
-    letI := cellMulAction hcell n
+    letI := cellMulAction (hcell · n)
     ∃ g : G, g • i = (Quotient.mk'' i : MulAction.orbitRel.Quotient G _).out :=
-  letI := cellMulAction hcell n
+  letI := cellMulAction (hcell · n)
   MulAction.mem_orbit_iff.1 (Quotient.exact' (Quotient.out_eq' (Quotient.mk'' i :
     MulAction.orbitRel.Quotient G (cell (univ : Set E) n))))
 
 omit [T2Space E] in
 include hp in
 private theorem image_openCell_out {n : ℕ} (i : cell (univ : Set E) n) :
-    letI := cellMulAction hcell n
+    letI := cellMulAction (hcell · n)
     p '' openCell n (Quotient.mk'' i : MulAction.orbitRel.Quotient G _).out =
       p '' openCell n i := by
-  let := cellMulAction hcell n
+  let := cellMulAction (hcell · n)
   obtain ⟨g, hg⟩ := exists_smul_eq_out hcell i
   rw [← hg, ← smul_openCell, hp.image_smul_set]
 
 include hp in
 private theorem image_closedCell_out {n : ℕ} (i : cell (univ : Set E) n) :
-    letI := cellMulAction hcell n
+    letI := cellMulAction (hcell · n)
     p '' closedCell n (Quotient.mk'' i : MulAction.orbitRel.Quotient G _).out =
       p '' closedCell n i := by
-  let := cellMulAction hcell n
+  let := cellMulAction (hcell · n)
   have := hp.toContinuousConstSMul
   obtain ⟨g, hg⟩ := exists_smul_eq_out hcell i
   rw [← hg, ← smul_closedCell, hp.image_smul_set]
 
 omit [T2Space E] in
 private theorem source_quotientCellMap {n : ℕ}
-    (o : letI := cellMulAction hcell n; MulAction.orbitRel.Quotient G (cell (univ : Set E) n)) :
+    (o : letI := cellMulAction (hcell · n); MulAction.orbitRel.Quotient G (cell (univ : Set E) n)) :
     (quotientCellMap hp hcell hfree n o).source = ball 0 1 := by
   have : Nonempty E := ⟨map n o.out 0⟩
   rw [quotientCellMap, PartialEquiv.trans_source, source_eq, inter_eq_left]
   exact fun x hx ↦ mem_image_of_mem _ hx
 
 private theorem continuousOn_symm_quotientCellMap {n : ℕ}
-    (o : letI := cellMulAction hcell n; MulAction.orbitRel.Quotient G (cell (univ : Set E) n)) :
+    (o : letI := cellMulAction (hcell · n); MulAction.orbitRel.Quotient G (cell (univ : Set E) n)) :
     ContinuousOn (quotientCellMap hp hcell hfree n o).symm
       (quotientCellMap hp hcell hfree n o).target := by
   have : Nonempty E := ⟨map n o.out 0⟩
@@ -211,16 +211,16 @@ private theorem continuousOn_symm_quotientCellMap {n : ℕ}
 
 omit [T2Space E] in
 private theorem pairwiseDisjoint_quotientCellMap :
-    (univ : Set (Σ n, letI := cellMulAction hcell n;
+    (univ : Set (Σ n, letI := cellMulAction (hcell · n);
       MulAction.orbitRel.Quotient G (cell (univ : Set E) n))).PairwiseDisjoint
       (fun ni ↦ quotientCellMap hp hcell hfree ni.1 ni.2 '' ball 0 1) := by
   rintro ⟨n, o⟩ - ⟨m, o'⟩ - hne
   simp only [onFun, image_quotientCellMap]
   rw [Set.disjoint_left]
   rintro _ ⟨x, hx, rfl⟩ ⟨y, hy, hxy⟩
-  let := cellMulAction hcell m
+  let := cellMulAction (hcell · m)
   obtain ⟨g, rfl⟩ := MulAction.mem_orbit_iff.1 (hp.apply_eq_iff_mem_orbit.1 hxy.symm)
-  have hgy : g • y ∈ openCell m (g • o'.out) := smul_mem_openCell_smul hcell g hy
+  have hgy : g • y ∈ openCell m (g • o'.out) := smul_mem_openCell_smul (hcell · m) g hy
   obtain ⟨rfl, h⟩ := Sigma.mk.inj_iff.1 <| eq_of_not_disjoint_openCell <|
     not_disjoint_iff.2 ⟨g • y, hx, hgy⟩
   refine hne (Sigma.ext rfl (heq_of_eq ?_))
@@ -229,7 +229,7 @@ private theorem pairwiseDisjoint_quotientCellMap :
 
 include hp in
 private theorem image_quotientCellMap_mk_closedBall {n : ℕ} (i : cell (univ : Set E) n) :
-    letI := cellMulAction hcell n
+    letI := cellMulAction (hcell · n)
     quotientCellMap hp hcell hfree n (Quotient.mk'' i) '' closedBall 0 1 = p '' closedCell n i := by
   rw [image_quotientCellMap]
   exact image_closedCell_out hp hcell i
@@ -237,20 +237,20 @@ private theorem image_quotientCellMap_mk_closedBall {n : ℕ} (i : cell (univ : 
 omit [T2Space E] in
 include hp in
 private theorem image_quotientCellMap_mk_ball {n : ℕ} (i : cell (univ : Set E) n) :
-    letI := cellMulAction hcell n
+    letI := cellMulAction (hcell · n)
     quotientCellMap hp hcell hfree n (Quotient.mk'' i) '' ball 0 1 = p '' openCell n i := by
   rw [image_quotientCellMap]
   exact image_openCell_out hp hcell i
 
 private theorem mapsTo_quotientCellMap (n : ℕ)
-    (o : letI := cellMulAction hcell n; MulAction.orbitRel.Quotient G (cell (univ : Set E) n)) :
-    ∃ I : Π m, Finset (letI := cellMulAction hcell m;
+    (o : letI := cellMulAction (hcell · n); MulAction.orbitRel.Quotient G (cell (univ : Set E) n)) :
+    ∃ I : Π m, Finset (letI := cellMulAction (hcell · m);
       MulAction.orbitRel.Quotient G (cell (univ : Set E) m)),
       MapsTo (quotientCellMap hp hcell hfree n o) (sphere 0 1)
         (⋃ (m < n) (j ∈ I m), quotientCellMap hp hcell hfree m j '' closedBall 0 1) := by
   classical
   obtain ⟨I, hI⟩ := CWComplex.mapsTo n o.out
-  refine ⟨fun m ↦ letI := cellMulAction hcell m; (I m).image Quotient.mk'', fun x hx ↦ ?_⟩
+  refine ⟨fun m ↦ letI := cellMulAction (hcell · m); (I m).image Quotient.mk'', fun x hx ↦ ?_⟩
   obtain ⟨m, hm, j, hj, hxj⟩ := by simpa only [mem_iUnion, exists_prop] using hI hx
   simp only [mem_iUnion, exists_prop]
   refine ⟨m, hm, _, Finset.mem_image_of_mem _ hj, ?_⟩
@@ -258,7 +258,7 @@ private theorem mapsTo_quotientCellMap (n : ℕ)
   exact ⟨_, hxj, rfl⟩
 
 private theorem isClosed_of_isClosed_inter_quotientCellMap (A : Set B)
-    (hA : ∀ n (o : letI := cellMulAction hcell n;
+    (hA : ∀ n (o : letI := cellMulAction (hcell · n);
       MulAction.orbitRel.Quotient G (cell (univ : Set E) n)),
       IsClosed (A ∩ quotientCellMap hp hcell hfree n o '' closedBall 0 1)) : IsClosed A := by
   refine hp.toIsQuotientMap.isClosed_preimage.1 <|
@@ -273,7 +273,7 @@ private theorem isClosed_of_isClosed_inter_quotientCellMap (A : Set B)
   exact isClosed_closedCell.inter ((hA n _).preimage hp.continuous)
 
 private theorem iUnion_quotientCellMap :
-    ⋃ (n : ℕ) (o : letI := cellMulAction hcell n;
+    ⋃ (n : ℕ) (o : letI := cellMulAction (hcell · n);
       MulAction.orbitRel.Quotient G (cell (univ : Set E) n)),
       quotientCellMap hp hcell hfree n o '' closedBall 0 1 = univ := by
   refine eq_univ_of_forall fun b ↦ ?_
@@ -292,7 +292,7 @@ whose `n`-cells are the `G`-orbits of `n`-cells of `E`
 (`IsQuotientCoveringMap.map_cellQuotientEquiv_symm`). -/
 @[instance_reducible]
 def _root_.IsQuotientCoveringMap.cwComplexQuotient : CWComplex (univ : Set B) where
-  cell n := letI := cellMulAction hcell n; MulAction.orbitRel.Quotient G (cell (univ : Set E) n)
+  cell n := letI := cellMulAction (hcell · n); MulAction.orbitRel.Quotient G (cell (univ : Set E) n)
   map := quotientCellMap hp hcell hfree
   source_eq _ := source_quotientCellMap hp hcell hfree
   continuousOn n o := hp.continuous.comp_continuousOn (continuousOn n o.out)
@@ -305,14 +305,14 @@ def _root_.IsQuotientCoveringMap.cwComplexQuotient : CWComplex (univ : Set B) wh
 /-- The `n`-cells of the orbit space are the `G`-orbits of `n`-cells of `E`. -/
 def _root_.IsQuotientCoveringMap.cellQuotientEquiv (n : ℕ) :
     letI := hp.cwComplexQuotient hcell hfree
-    letI := cellMulAction hcell n
+    letI := cellMulAction (hcell · n)
     cell (univ : Set B) n ≃ MulAction.orbitRel.Quotient G (cell (univ : Set E) n) :=
   Equiv.refl _
 
 /-- The characteristic map of an orbit of cells is the covering map composed with the
 characteristic map of the chosen representative. -/
 theorem _root_.IsQuotientCoveringMap.map_cellQuotientEquiv_symm {n : ℕ}
-    (o : letI := cellMulAction hcell n; MulAction.orbitRel.Quotient G (cell (univ : Set E) n))
+    (o : letI := cellMulAction (hcell · n); MulAction.orbitRel.Quotient G (cell (univ : Set E) n))
     (x : Fin n → ℝ) :
     letI := hp.cwComplexQuotient hcell hfree
     map n ((hp.cellQuotientEquiv hcell hfree n).symm o) x = p (map n o.out x) :=
@@ -321,14 +321,14 @@ theorem _root_.IsQuotientCoveringMap.map_cellQuotientEquiv_symm {n : ℕ}
 /-- The covering map carries an open cell onto the open cell of its orbit. -/
 theorem _root_.IsQuotientCoveringMap.image_openCell {n : ℕ} (i : cell (univ : Set E) n) :
     letI := hp.cwComplexQuotient hcell hfree
-    letI := cellMulAction hcell n
+    letI := cellMulAction (hcell · n)
     p '' openCell n i = openCell n ((hp.cellQuotientEquiv hcell hfree n).symm (Quotient.mk'' i)) :=
   (image_quotientCellMap_mk_ball hp hcell hfree i).symm
 
 /-- The covering map carries a closed cell onto the closed cell of its orbit. -/
 theorem _root_.IsQuotientCoveringMap.image_closedCell {n : ℕ} (i : cell (univ : Set E) n) :
     letI := hp.cwComplexQuotient hcell hfree
-    letI := cellMulAction hcell n
+    letI := cellMulAction (hcell · n)
     p '' closedCell n i =
       closedCell n ((hp.cellQuotientEquiv hcell hfree n).symm (Quotient.mk'' i)) :=
   (image_quotientCellMap_mk_closedBall hp hcell hfree i).symm
@@ -339,12 +339,12 @@ theorem _root_.IsQuotientCoveringMap.quotient_mk_eq_cellQuotientEquiv_iff {n : �
     {i : cell (univ : Set E) n}
     {b : letI := hp.cwComplexQuotient hcell hfree; cell (univ : Set B) n} :
     letI := hp.cwComplexQuotient hcell hfree
-    letI := cellMulAction hcell n
+    letI := cellMulAction (hcell · n)
     (Quotient.mk'' i : MulAction.orbitRel.Quotient G (cell (univ : Set E) n)) =
         hp.cellQuotientEquiv hcell hfree n b ↔
       p '' openCell n i = openCell n b := by
   let := hp.cwComplexQuotient hcell hfree
-  let := cellMulAction hcell n
+  let := cellMulAction (hcell · n)
   rw [hp.image_openCell hcell hfree i, ← Equiv.symm_apply_eq]
   exact ⟨fun h ↦ h ▸ rfl, openCell_congr n⟩
 
@@ -355,7 +355,7 @@ theorem _root_.IsQuotientCoveringMap.exists_image_openCell_eq {n : ℕ}
     letI := hp.cwComplexQuotient hcell hfree
     ∃ i : cell (univ : Set E) n, p '' openCell n i = openCell n b := by
   let := hp.cwComplexQuotient hcell hfree
-  let := cellMulAction hcell n
+  let := cellMulAction (hcell · n)
   exact ⟨(hp.cellQuotientEquiv hcell hfree n b).out,
     (hp.quotient_mk_eq_cellQuotientEquiv_iff hcell hfree).1 (Quotient.out_eq' _)⟩
 

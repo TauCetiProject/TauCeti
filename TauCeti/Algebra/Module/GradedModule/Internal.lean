@@ -68,6 +68,8 @@ Koszul twist and its tuple operation work over any ring: their integer signs are
   on the regular grading of an `A`-algebra `B` when `A → B` preserves degrees.
 * `TauCeti.InternalGrading.linearMap_ext`: linear maps agree when they agree on homogeneous
   elements.
+* `TauCeti.InternalGrading.induction_on_nonneg`: when negative pieces vanish, an additive
+  predicate follows from its values on homogeneous elements of natural-number degree.
 * `TauCeti.InternalGrading.decompose_mem_of_mem_span_sigma`: the components of an element in the
   span of homogeneous families `s p ⊆ C p` lie in the matching `C p`.
 * `TauCeti.InternalGrading.finite_piece_ne_bot`: a finitely generated internally graded module has
@@ -102,13 +104,17 @@ Koszul twist and its tuple operation work over any ring: their integer signs are
   map are homogeneous submodules.
 * `LinearMap.IsHomogeneous.map_piece_eq_inf_range`: a homogeneous map of degree `r` carries the
   degree-`p` piece onto the degree-`(p + r)` part of its image.
+* `LinearMap.IsHomogeneous.exists_mem_range_eq_of_comp_eq`: a homogeneous element of the image of
+  a homogeneous map, fixed by a projection compatible with the map, lifts to a homogeneous element
+  of the image of the matching projection.
 * `TauCeti.exists_relative_boundary_of_comp`: relative cycles of a map factoring through a relative
   quasi-isomorphism, along a map inducing an isomorphism on homology, are relative boundaries.
 * `TauCeti.exists_relative_boundary_of_forall_homogeneous`: for maps of graded modules with
   homogeneous differentials, relative cycles modulo homogeneous submodules are relative boundaries
   once the homogeneous ones are.
 * `TauCeti.exists_differential_eq_and_add_eq_of_forall_homogeneous`: its absolute case, without
-  submodules.
+  submodules, and conversely `TauCeti.exists_mem_relative_boundary_of_forall_exists` takes
+  homogeneous components of a relative boundary.
 * `LinearMap.IsHomogeneous.koszulTwist_apply` and
   `LinearMap.IsHomogeneous.koszulTwist_comp`: pointwise and operator forms of commuting a
   homogeneous linear map with Koszul twists up to the sign determined by its degree.
@@ -227,6 +233,27 @@ theorem gradedSMul_ofDecomposition_of_algebraMap_mem {A B : Type*} [CommSemiring
     rw [ofDecomposition_piece] at hb ⊢
     rw [Algebra.smul_def]
     exact SetLike.GradedMul.mul_mem (hf ha) hb
+
+/-- When the negative pieces vanish, a predicate closed under addition holds everywhere if it
+holds on homogeneous elements of natural-number degree. The degree-zero case already supplies
+the predicate at zero, so no separate zero hypothesis is needed. -/
+@[elab_as_elim]
+theorem induction_on_nonneg (G : InternalGrading R M ℤ) (hneg : ∀ p < 0, G.piece p = ⊥)
+    {P : M → Prop}
+    (homogeneous : ∀ (n : ℕ) (a : G.piece (n : ℤ)), P a.val)
+    (add : ∀ a b, P a → P b → P (a + b)) (a : M) : P a := by
+  have hzero : P 0 := by
+    simpa only [Submodule.coe_zero] using homogeneous 0 0
+  induction a using DirectSum.Decomposition.inductionOn G.piece with
+  | zero => exact hzero
+  | add x y hx hy => exact add x y hx hy
+  | @homogeneous p a =>
+    cases p with
+    | ofNat n => exact homogeneous n a
+    | negSucc n =>
+      have ha : a.val = 0 :=
+        (Submodule.eq_bot_iff _).1 (hneg _ (Int.negSucc_lt_zero _)) _ a.prop
+      simpa only [ha] using hzero
 
 /-- Two linear maps over any scalar semiring on an internally graded module agree if they agree
 on homogeneous elements. No compatibility between the scalar action and the grading is needed. -/
@@ -585,6 +612,24 @@ theorem _root_.LinearMap.IsHomogeneous.map_piece_eq_inf_range {g : M →ₗ[R] N
   exact ⟨DirectSum.decompose ℳ x p, SetLike.coe_mem _, by
     rw [hg.map_decompose, DirectSum.decompose_of_mem_same 𝓝 hy]⟩
 
+/-- **Homogeneous lifts through a map compatible with projections.** Let `f` be homogeneous of
+degree `r`, and let `P` and `Q` be degree-zero homogeneous endomorphisms with
+`f ∘ P = Q ∘ f`, such as projections onto matching summands. An element `y` of the image of `f`
+of degree `p + r` fixed by `Q` is the image of an element of degree `p` in the image of `P`: the
+image under `P` of the degree-`p` component of any preimage of `y`. -/
+theorem _root_.LinearMap.IsHomogeneous.exists_mem_range_eq_of_comp_eq
+    {ℳ : ι → Submodule R M} [DirectSum.Decomposition ℳ]
+    {𝓝 : ι → Submodule R N} [DirectSum.Decomposition 𝓝] (hf : LinearMap.IsHomogeneous f ℳ 𝓝 r)
+    {P : M →ₗ[S] M} {Q : N →ₗ[S] N} (hP : LinearMap.IsHomogeneous P ℳ ℳ 0)
+    (hPQ : f ∘ₗ P = Q ∘ₗ f) {p : ι} {y : N} (hy : y ∈ 𝓝 (p + r))
+    (hyf : y ∈ _root_.LinearMap.range f) (hQy : Q y = y) :
+    ∃ x ∈ ℳ p, x ∈ _root_.LinearMap.range P ∧ f x = y := by
+  obtain ⟨w, rfl⟩ := hyf
+  refine ⟨P (DirectSum.decompose ℳ w p), by simpa using hP.map_mem (SetLike.coe_mem _),
+    _root_.LinearMap.mem_range_self _ _, ?_⟩
+  rw [← _root_.LinearMap.comp_apply, hPQ, _root_.LinearMap.comp_apply, hf.map_decompose,
+    DirectSum.decompose_of_mem_same 𝓝 hy, hQy]
+
 variable {G : InternalGrading R M ι} {H : InternalGrading R N ι}
 
 /-- The kernel of a homogeneous linear map is a homogeneous submodule. -/
@@ -707,6 +752,25 @@ theorem exists_differential_eq_and_add_eq_of_forall_homogeneous {dM : M →ₗ[R
     (x := x) (y := y) (by simp [hx]) Submodule.mem_top (by simp [hxy])
   exact ⟨u, v, sub_eq_zero.1 ((Submodule.mem_bot R).1 hu),
     sub_eq_zero.1 ((Submodule.mem_bot R).1 huv)⟩
+
+/-- **Homogeneous relative boundaries.** For a map `Φ : M → N` of graded modules of degree `0` and
+differentials `dM`, `dN` of degree `1`: if every relative cycle `(x, y)`, with `dM x = 0` and
+`Φ x = dN y`, is a relative boundary `(dM u, Φ u + dN v)`, then a homogeneous relative cycle, with
+`x` of degree `n + 1` and `y` of degree `n`, is the relative boundary of homogeneous elements of
+degrees `n` and `n - 1`: take homogeneous components. -/
+theorem exists_mem_relative_boundary_of_forall_exists {dM : M →ₗ[R] M} {dN : N →ₗ[R] N}
+    {Φ : M →ₗ[R] N} (hdM : LinearMap.IsHomogeneous dM 𝒢 𝒢 1)
+    (hdN : LinearMap.IsHomogeneous dN 𝒩 𝒩 1) (hΦ : LinearMap.IsHomogeneous Φ 𝒢 𝒩 0)
+    (H : ∀ x y, dM x = 0 → Φ x = dN y → ∃ u v, dM u = x ∧ Φ u + dN v = y)
+    {n : ℤ} {x : M} {y : N} (hx : x ∈ 𝒢 (n + 1)) (hy : y ∈ 𝒩 n) (hdx : dM x = 0)
+    (hxy : Φ x = dN y) :
+    ∃ u ∈ 𝒢 n, ∃ v ∈ 𝒩 (n - 1), dM u = x ∧ Φ u + dN v = y := by
+  obtain ⟨u, v, hu, huv⟩ := H x y hdx hxy
+  refine ⟨_, SetLike.coe_mem (decompose 𝒢 u n), _, SetLike.coe_mem (decompose 𝒩 v (n - 1)), ?_,
+    ?_⟩
+  · rw [hdM.map_decompose, hu, decompose_of_mem_same _ hx]
+  · rw [hΦ.map_decompose, hdN.map_decompose, add_zero, sub_add_cancel, ← Submodule.coe_add,
+      ← DirectSum.add_apply, ← decompose_add, huv, decompose_of_mem_same _ hy]
 
 /-- **Relative cycles of a map factoring through a relative quasi-isomorphism are relative
 boundaries.** Let `Φ = π ∘ Ψ` for maps `Ψ : M → P` and `π : P → N` of graded modules of degree `0`,

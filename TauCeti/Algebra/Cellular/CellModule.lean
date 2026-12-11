@@ -17,13 +17,18 @@ A cellular basis gives a left module for each cell, with its canonical symmetric
 form. Cellular basis vectors from cells distinct from and not strictly above a cell (and more
 generally the inclusive cell ideal `leSpan ν` whenever `¬ μ ≤ ν`) act by zero on `CellModule μ`,
 and any vector annihilated by lower cells in a left `A`-module `S` induces an `A`-linear
-evaluation map `cellModuleHom` out of the cell module. Whenever a cell has nonzero form over a
-ring without zero divisors, any nonzero `A`-linear map `CellModule ν →ₗ[A] CellModule μ` forces
-`μ = ν ∨ μ < ν`; when an entry of the Gram matrix is a unit (in particular, whenever the form is
-nonzero over a field), the cell module is cyclically generated over `leSpan ν` by a single
-standard basis vector. Transporting a cellular basis along an `R`-algebra equivalence
-(`CellularBasis.map`) induces an `R`-linear equivalence `mapCellModuleEquiv` of cell modules
-intertwining the algebra actions, cell forms, and cell radicals.
+evaluation map `cellModuleHom` out of the cell module. Conversely, reading off the coordinates of
+an element on a fixed column `t₀` of a cell gives the column projection `toCellModule` from the
+algebra onto the cell module. It is `A`-linear on the left ideal spanned by the `C μ u t₀` and
+the lower cells, and its kernel there is the span of the lower cells. Whenever a cell has nonzero
+form over a ring without zero divisors, any nonzero `A`-linear map
+`CellModule ν →ₗ[A] CellModule μ` forces `μ = ν ∨ μ < ν`; when an entry of the Gram matrix is a
+unit (in particular, whenever the form is nonzero over a field), the cell module is cyclically
+generated over `leSpan ν` by a single standard basis vector. Transporting a cellular basis along
+an `R`-algebra equivalence (`CellularBasis.map`) induces an `R`-linear equivalence
+`mapCellModuleEquiv` of cell modules intertwining the algebra actions, cell forms, and cell
+radicals, and equal cellular bases have cell modules identified by the coordinate-preserving
+`A`-linear equivalence `cellModuleEquivOfEq`.
 
 The radical of the form is an algebra submodule; because the form is symmetric, its
 nondegeneracy is equivalent to triviality of the cell radical, which holds whenever the Gram
@@ -294,6 +299,110 @@ theorem cellModuleHom_cellBasis {S : Type*} [AddCommGroup S] [Module A S] {μ : 
     c.cellModuleHom t₀ x₀ hlow (c.cellBasis μ s) = c.basis ⟨μ, s, t₀⟩ • x₀ := by
   simp [cellModuleHom, Pi.single_apply]
 
+/-! ### The column projection onto a cell module -/
+
+section ColumnProjection
+
+omit [∀ μ, DecidableEq (M μ)]
+
+/-- The `R`-linear map `A → W(μ)` reading off the coordinates of an element on the column `t₀` of
+the cell `μ`: the coordinate of `c.toCellModule μ t₀ x` at `u` is the coefficient of `C μ u t₀`
+in `x`. It sends `C μ s t₀` to the standard basis vector at `s`
+(`TauCeti.CellularBasis.toCellModule_basis`) and kills `A(<μ)`. On the left ideal spanned by the
+`C μ u t₀` and `A(<μ)` it is `A`-linear (`TauCeti.CellularBasis.toCellModule_mul`), with kernel
+`A(<μ)` (`TauCeti.CellularBasis.toCellModule_eq_zero_iff`). -/
+noncomputable def toCellModule (μ : Λ) (t₀ : M μ) : A →ₗ[R] c.CellModule μ :=
+  (c.cellModuleEquiv μ).symm.toLinearMap ∘ₗ LinearMap.pi fun u ↦ c.basis.coord ⟨μ, u, t₀⟩
+
+/-- The coordinates of `c.toCellModule μ t₀ x` are the coordinates of `x` on the column `t₀` of
+the cell `μ`. -/
+@[simp]
+theorem cellModuleEquiv_toCellModule (μ : Λ) (t₀ : M μ) (x : A) (u : M μ) :
+    c.cellModuleEquiv μ (c.toCellModule μ t₀ x) u = c.basis.repr x ⟨μ, u, t₀⟩ := by
+  simp [toCellModule]
+
+/-- The column projection sends `C μ s t₀` to the standard basis vector at `s`. -/
+@[simp]
+theorem toCellModule_basis (μ : Λ) (s t₀ : M μ) :
+    c.toCellModule μ t₀ (c.basis ⟨μ, s, t₀⟩) = c.cellBasis μ s := by
+  classical
+  apply (c.cellModuleEquiv μ).injective
+  ext u
+  simp [Pi.single_apply, Finsupp.single_apply, eq_comm]
+
+/-- The column projection kills `A(<μ)`. -/
+theorem toCellModule_eq_zero_of_mem_lowerSpan {μ : Λ} (t₀ : M μ) {x : A}
+    (hx : x ∈ c.lowerSpan μ) : c.toCellModule μ t₀ x = 0 := by
+  apply (c.cellModuleEquiv μ).injective
+  ext u
+  simpa using c.mem_lowerSpan_iff.1 hx ⟨μ, u, t₀⟩ (lt_irrefl μ)
+
+/-- Left multiplication keeps the column `t₀` of the cell `μ` modulo `A(<μ)`: `a * C μ s t₀` lies
+in the span of the `C μ u t₀` plus `A(<μ)`. -/
+theorem mul_basis_mem_span_sup_lowerSpan (a : A) (μ : Λ) (s t₀ : M μ) :
+    a * c.basis ⟨μ, s, t₀⟩ ∈
+      Submodule.span R (Set.range fun u ↦ c.basis ⟨μ, u, t₀⟩) ⊔ c.lowerSpan μ := by
+  have : ∀ μ, DecidableEq (M μ) := fun _ ↦ Classical.decEq _
+  rw [← sub_add_cancel (a * c.basis ⟨μ, s, t₀⟩) (∑ u, c.cellRep μ a u s • c.basis ⟨μ, u, t₀⟩),
+    add_comm]
+  exact Submodule.add_mem_sup
+    (Submodule.sum_mem _ fun u _ ↦ Submodule.smul_mem _ _ (Submodule.subset_span ⟨u, rfl⟩))
+    (c.mul_basis_sub_sum_mem a μ s t₀)
+
+/-- An element of the span of the `C μ u t₀` plus `A(<μ)` is, modulo `A(<μ)`, the combination of
+the `C μ u t₀` with its coordinates on the column `t₀`. -/
+private theorem exists_eq_sum_add_of_mem_span_sup_lowerSpan {μ : Λ} {t₀ : M μ} {x : A}
+    (hx : x ∈ Submodule.span R (Set.range fun u ↦ c.basis ⟨μ, u, t₀⟩) ⊔ c.lowerSpan μ) :
+    ∃ l ∈ c.lowerSpan μ,
+      x = ∑ u, c.basis.repr x ⟨μ, u, t₀⟩ • c.basis ⟨μ, u, t₀⟩ + l := by
+  obtain ⟨y, hy, l, hl, rfl⟩ := Submodule.mem_sup.1 hx
+  obtain ⟨r, rfl⟩ := Submodule.mem_span_range_iff_exists_fun R |>.1 hy
+  refine ⟨l, hl, ?_⟩
+  congr 1
+  refine Finset.sum_congr rfl fun u _ ↦ ?_
+  have hlu := c.mem_lowerSpan_iff.1 hl ⟨μ, u, t₀⟩ (lt_irrefl μ)
+  classical
+  simp [hlu, Finsupp.single_apply]
+
+/-- On the span of the `C μ u t₀` plus `A(<μ)`, the kernel of the column projection is
+`A(<μ)`. -/
+theorem toCellModule_eq_zero_iff {μ : Λ} {t₀ : M μ} {x : A}
+    (hx : x ∈ Submodule.span R (Set.range fun u ↦ c.basis ⟨μ, u, t₀⟩) ⊔ c.lowerSpan μ) :
+    c.toCellModule μ t₀ x = 0 ↔ x ∈ c.lowerSpan μ := by
+  refine ⟨fun h ↦ ?_, c.toCellModule_eq_zero_of_mem_lowerSpan t₀⟩
+  obtain ⟨l, hl, hxl⟩ := c.exists_eq_sum_add_of_mem_span_sup_lowerSpan hx
+  have hcoord (u : M μ) : c.basis.repr x ⟨μ, u, t₀⟩ = 0 := by
+    simpa using congrFun (congrArg (c.cellModuleEquiv μ) h) u
+  have hxl' : x = l := hxl.trans (by simp [hcoord])
+  rwa [hxl']
+
+end ColumnProjection
+
+/-- The column projection sends `a * C μ s t₀` to `a` acting on the standard basis vector at `s`:
+it is the column-projection form of the action of `A` on the cell module through `cellRep`. -/
+@[simp]
+theorem toCellModule_mul_basis (a : A) (μ : Λ) (s t₀ : M μ) :
+    c.toCellModule μ t₀ (a * c.basis ⟨μ, s, t₀⟩) = a • c.cellBasis μ s := by
+  have h := c.toCellModule_eq_zero_of_mem_lowerSpan t₀ (c.mul_basis_sub_sum_mem a μ s t₀)
+  rw [map_sub, sub_eq_zero] at h
+  rw [h]
+  apply (c.cellModuleEquiv μ).injective
+  ext v
+  simp [Matrix.mulVec, dotProduct, Pi.single_apply, eq_comm]
+
+/-- On the span of the `C μ u t₀` and `A(<μ)`, a left ideal by
+`TauCeti.CellularBasis.mul_basis_mem_span_sup_lowerSpan`, the column projection is `A`-linear. -/
+theorem toCellModule_mul {μ : Λ} {t₀ : M μ} (a : A) {x : A}
+    (hx : x ∈ Submodule.span R (Set.range fun u ↦ c.basis ⟨μ, u, t₀⟩) ⊔ c.lowerSpan μ) :
+    c.toCellModule μ t₀ (a * x) = a • c.toCellModule μ t₀ x := by
+  obtain ⟨l, hl, hxl⟩ := c.exists_eq_sum_add_of_mem_span_sup_lowerSpan hx
+  rw [hxl, mul_add, Finset.mul_sum, map_add, map_add,
+    c.toCellModule_eq_zero_of_mem_lowerSpan t₀ (c.mul_mem_lowerSpan a hl),
+    c.toCellModule_eq_zero_of_mem_lowerSpan t₀ hl, add_zero, add_zero, map_sum, map_sum,
+    Finset.smul_sum]
+  refine Finset.sum_congr rfl fun u _ ↦ ?_
+  rw [mul_smul_comm, map_smul, toCellModule_mul_basis, map_smul, toCellModule_basis, smul_comm]
+
 /-- The radical of the cell form, as an algebra submodule rather than just a scalar subspace. -/
 noncomputable def cellRadical (μ : Λ) : Submodule A (c.CellModule μ) where
   carrier := {x | ∀ y, c.cellForm μ x y = 0}
@@ -348,6 +457,70 @@ theorem nondegenerate_gramMatrix_iff_cellRadical_eq_bot (μ : Λ) :
 theorem cellRadical_eq_bot_of_det_gramMatrix_mem_nonZeroDivisors {μ : Λ}
     (h : (c.gramMatrix μ).det ∈ nonZeroDivisors R) : c.cellRadical μ = ⊥ :=
   (c.nondegenerate_gramMatrix_iff_cellRadical_eq_bot μ).mp (.of_det_mem_nonZeroDivisors h)
+
+/-- An `R`-linear equivalence between cell modules that preserves the cell forms identifies the
+cell radicals. -/
+theorem apply_mem_cellRadical_iff {B Λ' : Type*} [Ring B] [Algebra R B] [Preorder Λ']
+    {M' : Λ' → Type*} [∀ ν, Fintype (M' ν)] [∀ ν, DecidableEq (M' ν)]
+    {c' : CellularBasis R B M'} {μ : Λ} {ν : Λ'} (e : c.CellModule μ ≃ₗ[R] c'.CellModule ν)
+    (he : ∀ x y, c'.cellForm ν (e x) (e y) = c.cellForm μ x y) (x : c.CellModule μ) :
+    e x ∈ c'.cellRadical ν ↔ x ∈ c.cellRadical μ := by
+  simp only [mem_cellRadical]
+  refine ⟨fun hx y ↦ ?_, fun hx y ↦ ?_⟩
+  · simpa [he] using hx (e y)
+  · obtain ⟨y, rfl⟩ := e.surjective y
+    simpa [he] using hx y
+
+section OfEq
+
+variable {c} {c' : CellularBasis R A M}
+
+/-- The `A`-linear equivalence between the cell modules of two equal cellular bases, preserving
+coordinates in the standard cell basis. It identifies the cell modules of cellular bases that are
+equal but not definitionally so, for instance a transported basis `c.map e` with a rescaled basis
+`c'.rescale w`. -/
+noncomputable def cellModuleEquivOfEq (h : c = c') (μ : Λ) :
+    c.CellModule μ ≃ₗ[A] c'.CellModule μ where
+  __ := (c.cellModuleEquiv μ).trans (c'.cellModuleEquiv μ).symm
+  map_smul' a x := by
+    subst h
+    simp
+
+/-- `cellModuleEquivOfEq` preserves standard coordinates. -/
+@[simp]
+theorem cellModuleEquiv_cellModuleEquivOfEq (h : c = c') (μ : Λ) (x : c.CellModule μ) :
+    c'.cellModuleEquiv μ (cellModuleEquivOfEq h μ x) = c.cellModuleEquiv μ x :=
+  LinearEquiv.apply_symm_apply _ _
+
+/-- The inverse of `cellModuleEquivOfEq` preserves standard coordinates. -/
+@[simp]
+theorem cellModuleEquiv_cellModuleEquivOfEq_symm (h : c = c') (μ : Λ) (x : c'.CellModule μ) :
+    c.cellModuleEquiv μ ((cellModuleEquivOfEq h μ).symm x) = c'.cellModuleEquiv μ x :=
+  LinearEquiv.apply_symm_apply _ _
+
+/-- `cellModuleEquivOfEq` carries each standard cell basis vector to the corresponding one. -/
+@[simp]
+theorem cellModuleEquivOfEq_cellBasis (h : c = c') (μ : Λ) (s : M μ) :
+    cellModuleEquivOfEq h μ (c.cellBasis μ s) = c'.cellBasis μ s := by
+  subst h
+  apply (c.cellModuleEquiv μ).injective
+  simp
+
+/-- The inverse of `cellModuleEquivOfEq` carries each standard cell basis vector back to the
+corresponding one. -/
+@[simp]
+theorem cellModuleEquivOfEq_symm_cellBasis (h : c = c') (μ : Λ) (s : M μ) :
+    (cellModuleEquivOfEq h μ).symm (c'.cellBasis μ s) = c.cellBasis μ s :=
+  (cellModuleEquivOfEq h μ).symm_apply_eq.mpr (cellModuleEquivOfEq_cellBasis h μ s).symm
+
+/-- `cellModuleEquivOfEq` is an isometry for the cell bilinear forms. -/
+@[simp]
+theorem cellForm_cellModuleEquivOfEq (h : c = c') (μ : Λ) (x y : c.CellModule μ) :
+    c'.cellForm μ (cellModuleEquivOfEq h μ x) (cellModuleEquivOfEq h μ y) = c.cellForm μ x y := by
+  subst h
+  simp [cellForm_apply]
+
+end OfEq
 
 section Map
 
@@ -424,12 +597,8 @@ theorem cellForm_mapCellModuleEquiv_symm (e : A ≃ₐ[R] B) (μ : Λ)
 
 /-- `mapCellModuleEquiv` identifies the cell radicals of `c` and `c.map e`. -/
 theorem mapCellModuleEquiv_mem_cellRadical_map_iff (e : A ≃ₐ[R] B) (μ : Λ) (x : c.CellModule μ) :
-    c.mapCellModuleEquiv e μ x ∈ (c.map e).cellRadical μ ↔ x ∈ c.cellRadical μ := by
-  simp only [mem_cellRadical]
-  refine ⟨fun hx y ↦ ?_, fun hx y ↦ ?_⟩
-  · simpa using hx (c.mapCellModuleEquiv e μ y)
-  · obtain ⟨y, rfl⟩ := (c.mapCellModuleEquiv e μ).surjective y
-    simpa using hx y
+    c.mapCellModuleEquiv e μ x ∈ (c.map e).cellRadical μ ↔ x ∈ c.cellRadical μ :=
+  c.apply_mem_cellRadical_iff _ (c.cellForm_mapCellModuleEquiv e μ) x
 
 /-- The inverse of `mapCellModuleEquiv` identifies the cell radicals of `c.map e` and `c`. -/
 theorem mapCellModuleEquiv_symm_mem_cellRadical_iff (e : A ≃ₐ[R] B) (μ : Λ)

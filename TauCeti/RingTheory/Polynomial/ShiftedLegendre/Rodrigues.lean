@@ -25,6 +25,7 @@ and records the values `P*ₙ(0) = 1` and `P*ₙ(1) = (-1)ⁿ`, that is `Pₙ(1)
 
 ## Main results
 
+* `Polynomial.shiftedLegendre_zero`, `Polynomial.shiftedLegendre_one`: the base polynomials.
 * `Polynomial.eval_zero_shiftedLegendre`, `Polynomial.eval_one_shiftedLegendre`: the values at
   `0` and `1`.
 * `Polynomial.iterate_derivative_X_sq_sub_one_pow`: Rodrigues' formula in the variable `x`.
@@ -40,6 +41,16 @@ public section
 open Nat
 
 namespace Polynomial
+
+/-- The shifted Legendre polynomial of degree zero is `1`. -/
+@[simp]
+theorem shiftedLegendre_zero : shiftedLegendre 0 = 1 := by
+  simp [shiftedLegendre]
+
+/-- The shifted Legendre polynomial of degree one is `1 - 2X`. -/
+@[simp]
+theorem shiftedLegendre_one : shiftedLegendre 1 = 1 - 2 * X := by
+  norm_num [shiftedLegendre, Finset.sum_range_succ, sub_eq_add_neg]
 
 /-- The shifted Legendre polynomial takes the value `1` at `0`, that is `Pₙ(1) = 1`. -/
 @[simp]

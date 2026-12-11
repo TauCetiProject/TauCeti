@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Lie.SkewAdjoint.Star
 public import TauCeti.Geometry.Lie.Subgroup.Unitary.Basic
 public import TauCeti.Geometry.Manifold.Instances.Unitary
 public import TauCeti.Geometry.Lie.Tangent.Commutator
+import TauCeti.Algebra.Star.Basic
 
 /-!
 # The Lie algebra of the unitary group of a star algebra
@@ -43,6 +44,9 @@ unitary group `U(n) = Matrix.unitaryGroup ι ℂ` the identification with `𝔲(
 
 * `Unitary.lieAlgebraEquiv R`: the Lie algebra of `unitary R` is isomorphic to the skew-adjoint
   elements of `R`, by the differential of the inclusion at the identity.
+* `Unitary.skewAdjointPartLieAlgebra R`: the projection of `R` onto the Lie algebra of
+  `unitary R` by the skew-adjoint part, a left inverse of `Unitary.lieAlgebraEquiv R` on the
+  skew-adjoint elements.
 
 ## References
 
@@ -140,5 +144,33 @@ theorem coe_lieAlgebraEquiv_apply (ξ : GroupLieAlgebra (model R) (unitary R)) :
     (lieAlgebraEquiv R ξ : R) =
       tangentSpaceCastModel 𝓘(ℝ, R) (1 : R) (mfderiv (model R) 𝓘(ℝ, R) Subtype.val 1 ξ) := by
   simp [lieAlgebraEquiv, ← LieEquiv.coe_toLinearEquiv, coe_lieAlgebraMap_apply]
+
+variable (R) in
+/-- The projection of `R` onto the Lie algebra of `unitary R`: the element of the Lie algebra that
+`Unitary.lieAlgebraEquiv` carries to the skew-adjoint part `(A - star A) / 2` of `A`. -/
+def skewAdjointPartLieAlgebra : R →L[ℝ] GroupLieAlgebra (model R) (unitary R) :=
+  LinearMap.toContinuousLinearMap
+    ((lieAlgebraEquiv R).symm.toLinearEquiv.toLinearMap ∘ₗ
+      LinearMap.codRestrict (TauCeti.skewAdjoint.lieSubalgebra ℝ R).toSubmodule
+        ((skewAdjoint.submodule ℝ R).subtype ∘ₗ skewAdjointPart ℝ)
+        fun A ↦ (LieSubalgebra.mem_toSubmodule _).2 <|
+          TauCeti.skewAdjoint.mem_lieSubalgebra.2 (skewAdjointPart ℝ A).property)
+
+/-- `Unitary.skewAdjointPartLieAlgebra` corresponds to the skew-adjoint part under
+`Unitary.lieAlgebraEquiv`. -/
+theorem coe_lieAlgebraEquiv_skewAdjointPartLieAlgebra (A : R) :
+    (lieAlgebraEquiv R (skewAdjointPartLieAlgebra R A) : R) = skewAdjointPart ℝ A := by
+  -- By definition `skewAdjointPartLieAlgebra R A` is the preimage under `lieAlgebraEquiv R` of
+  -- the skew-adjoint part of `A`; the application lemmas of the composite do not fire through
+  -- `LinearMap.toContinuousLinearMap` and the Lie subalgebra coercions, so state it directly.
+  change (lieAlgebraEquiv R ((lieAlgebraEquiv R).symm ⟨(skewAdjointPart ℝ A : R),
+    TauCeti.skewAdjoint.mem_lieSubalgebra.2 (skewAdjointPart ℝ A).property⟩) : R) = _
+  rw [LieEquiv.apply_symm_apply]
+
+/-- On a skew-adjoint element, `Unitary.skewAdjointPartLieAlgebra` is the inverse of
+`Unitary.lieAlgebraEquiv`. -/
+theorem coe_lieAlgebraEquiv_skewAdjointPartLieAlgebra_of_mem {A : R} (hA : A ∈ skewAdjoint R) :
+    (lieAlgebraEquiv R (skewAdjointPartLieAlgebra R A) : R) = A := by
+  rw [coe_lieAlgebraEquiv_skewAdjointPartLieAlgebra, skewAdjoint.coe_skewAdjointPart_apply ℝ hA]
 
 end Unitary

@@ -37,6 +37,8 @@ atom while vanishing on every singleton.
 * `MeasureTheory.AEStronglyMeasurable.exists_ae_eq_const_restrict_of_atom` — an a.e. strongly
   measurable map into a metrizable space is a.e. constant on every positive finite-mass measurable
   atom;
+* `MeasureTheory.AEStronglyMeasurable.exists_ae_eq_const_of_forall_ae_mem_or_ae_notMem` — the
+  same for any measure, of any mass, that splits no measurable set;
 * `MeasureTheory.Measure.IsAtom.ae_mem_or_ae_notMem_restrict` — almost every point of a
   finite-mass atom lies in a given null-measurable set, or almost every point lies outside it;
 * `AEMeasurable.exists_map_restrict_eq_smul_dirac_of_atom` — an a.e.-measurable map from a
@@ -45,9 +47,6 @@ atom while vanishing on every singleton.
 * `MeasureTheory.Measure.exists_eq_smul_dirac_of_forall_restrict_eq_smul` — a finite measure on a
   standard Borel space that is proportional to each of its restrictions is a multiple of a point
   mass;
-* `MeasureTheory.Measure.nullSingletonClass_map_of_injective` — an injective measurable map
-  into a space whose singletons are measurable preserves the property that singletons have
-  measure zero;
 * `MeasureTheory.Measure.noAtoms_map_of_comap_eq` — a map along which the σ-algebra of the
   target pulls back to the whole σ-algebra of the source sends a measure without atoms to a
   measure without atoms;
@@ -154,28 +153,6 @@ theorem _root_.MeasureTheory.Measure.exists_eq_smul_dirac_of_forall_restrict_eq_
   obtain ⟨z, hz⟩ := aemeasurable_id.exists_map_restrict_eq_smul_dirac_of_atom
     (measure_ne_top ν Set.univ) hatom
   exact ⟨z, by simpa using hz⟩
-
-/-- An injective measurable map into a space whose singletons are measurable sends a measure
-with null singletons to a measure with null singletons: each singleton has an at-most-singleton
-preimage, which is null.
-
-Adapted from Cameron Freer's private `noAtoms_map_of_injective` in `Graphon/MeasureIso.lean` at
-commit `9f7be59fa754d260a544b4cfd83d6a5b94f7552e`:
-<https://github.com/cameronfreer/graphon/commit/9f7be59fa754d260a544b4cfd83d6a5b94f7552e>; the
-original work is copyright Cameron Freer and licensed under Apache 2.0, and it assumes `f` to be
-a measurable embedding, where the measurability and injectivity of `f` are separated here. -/
-theorem _root_.MeasureTheory.Measure.nullSingletonClass_map_of_injective
-    {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
-    {μ : Measure α} [NullSingletonClass μ] {f : α → β}
-    [MeasurableSingletonClass β] (hf : Measurable f) (hInj : Function.Injective f) :
-    NullSingletonClass (Measure.map f μ) := by
-  refine ⟨fun y => ?_⟩
-  rw [Measure.map_apply hf (measurableSet_singleton y)]
-  have hsub : (f ⁻¹' {y}).Subsingleton := by
-    intro a ha b hb
-    simp only [mem_preimage, mem_singleton_iff] at ha hb
-    exact hInj (ha.trans hb.symm)
-  exact hsub.measure_zero μ
 
 /-- A map `f` along which the σ-algebra of the target pulls back to the whole σ-algebra of the
 source sends a measure without atoms to a measure without atoms. An atom `s` of the image would
@@ -333,20 +310,40 @@ open Filter Measure TopologicalSpace
 
 variable {X : Type*} [MeasurableSpace X] {μ : Measure X}
 
-/-- **An a.e. strongly measurable map is a.e. constant on a finite-mass atom.** A map into a
-metrizable space that is a.e. strongly measurable on a measurable atom `A` of finite mass agrees
-almost everywhere on `A` with a constant. Unlike `AEMeasurable.exists_ae_eq_const_restrict_of_atom`,
-the target need not be a standard Borel space: the map takes its values almost everywhere in a
-separable subset. The proof follows Mathlib's `QuasiErgodic.ae_eq_const_of_ae_eq_comp_ae`, with the
-atom dichotomy `IsAtom.ae_mem_or_ae_notMem_restrict` in place of quasi-ergodicity. -/
-theorem AEStronglyMeasurable.exists_ae_eq_const_restrict_of_atom {Y : Type*} [TopologicalSpace Y]
-    [MetrizableSpace Y] {f : X → Y} {A : Set X} (hf : AEStronglyMeasurable f (μ.restrict A))
-    (hAfin : μ A ≠ ∞) (hAatom : μ.IsAtom A) : ∃ y : Y, f =ᵐ[μ.restrict A] fun _ ↦ y := by
-  have : Nonempty Y := ⟨f hAatom.nonempty.some⟩
+/-- **An a.e. strongly measurable map is a.e. constant when the measure splits no set.** If almost
+every point lies in a given measurable set, or almost every point lies outside it, for every
+measurable set, then a map into a nonempty metrizable space that is a.e. strongly measurable agrees
+almost everywhere with a constant. The measure may be infinite: the hypothesis holds for the
+restriction of `μ` to any set all of whose measurable subsets are null or co-null in it, even when
+those subsets have infinite measure. The proof follows Mathlib's
+`QuasiErgodic.ae_eq_const_of_ae_eq_comp_ae`, with the hypothesis in place of quasi-ergodicity. -/
+theorem AEStronglyMeasurable.exists_ae_eq_const_of_forall_ae_mem_or_ae_notMem {Y : Type*}
+    [TopologicalSpace Y] [MetrizableSpace Y] [Nonempty Y] {f : X → Y}
+    (hf : AEStronglyMeasurable f μ)
+    (h : ∀ U, MeasurableSet U → (∀ᵐ x ∂μ, x ∈ U) ∨ ∀ᵐ x ∂μ, x ∉ U) :
+    ∃ y : Y, f =ᵐ[μ] fun _ ↦ y := by
   borelize Y
   obtain ⟨t, ht, hft⟩ := hf.isSeparable_ae_range
   have := ht.secondCountableTopology
-  exact exists_eventuallyEq_const_of_eventually_mem_of_forall_separating MeasurableSet hft
-    fun U hU ↦ hAatom.ae_mem_or_ae_notMem_restrict hAfin (hf.aemeasurable.nullMeasurable hU)
+  refine exists_eventuallyEq_const_of_eventually_mem_of_forall_separating MeasurableSet hft
+    fun U hU ↦ ?_
+  -- Replace the null-measurable preimage by a measurable set equal to it almost everywhere.
+  have hae := (hf.aemeasurable.nullMeasurable hU).toMeasurable_ae_eq
+  refine (h _ (measurableSet_toMeasurable μ (f ⁻¹' U))).imp (fun h' ↦ ?_) fun h' ↦ ?_
+  · filter_upwards [h', hae] with x hx hx' using hx'.1 hx
+  · filter_upwards [h', hae] with x hx hx' using mt hx'.2 hx
+
+/-- **An a.e. strongly measurable map is a.e. constant on a finite-mass atom.** A map into a
+metrizable space that is a.e. strongly measurable on a measurable atom `A` of finite mass agrees
+almost everywhere on `A` with a constant. Unlike `AEMeasurable.exists_ae_eq_const_restrict_of_atom`,
+the target need not be a standard Borel space. This is the case of
+`MeasureTheory.AEStronglyMeasurable.exists_ae_eq_const_of_forall_ae_mem_or_ae_notMem` given by the
+atom dichotomy `IsAtom.ae_mem_or_ae_notMem_restrict`. -/
+theorem AEStronglyMeasurable.exists_ae_eq_const_restrict_of_atom {Y : Type*} [TopologicalSpace Y]
+    [MetrizableSpace Y] {f : X → Y} {A : Set X} (hf : AEStronglyMeasurable f (μ.restrict A))
+    (hAfin : μ A ≠ ∞) (hAatom : μ.IsAtom A) : ∃ y : Y, f =ᵐ[μ.restrict A] fun _ ↦ y :=
+  have : Nonempty Y := ⟨f hAatom.nonempty.some⟩
+  hf.exists_ae_eq_const_of_forall_ae_mem_or_ae_notMem fun _ hU ↦
+    hAatom.ae_mem_or_ae_notMem_restrict hAfin hU.nullMeasurableSet
 
 end MeasureTheory

@@ -7,15 +7,20 @@ module
 
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.ChangeOfVariables
 public import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frobenius.Basic
+public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.Analysis.InnerProductSpace.Gram.Pair
-import TauCeti.Analysis.InnerProductSpace.NormDet
+import TauCeti.Analysis.InnerProductSpace.NormDet.Basic
 
 /-!
 # Parametric area and Dirichlet energy
 
 The parametric area of a map from a finite-dimensional Euclidean domain is the integral
 of the Riemannian Jacobian. Its Dirichlet energy density is half the squared Frobenius
-norm of its manifold derivative. In dimension two area is at most energy.
+norm of its manifold derivative. In dimension two area is at most energy. Area only depends on
+the germs of the map at almost every point of the carrier, vanishes for constant maps, and is
+invariant under linear changes of parameters.
+The estimate `parametricAreaOn_le_mul_volume_of_directional_bound` bounds area in domain
+dimension `n + 1` by a directional bound times a uniform bound to the power `n` times volume.
 
 ## References
 
@@ -29,7 +34,7 @@ public section
 noncomputable section
 
 open Bundle MeasureTheory Set
-open scoped Bundle ENNReal InnerProductSpace Manifold
+open scoped Bundle ENNReal InnerProductSpace Manifold NNReal
 
 namespace TauCeti
 
@@ -150,6 +155,95 @@ theorem parametricAreaOn_union (f : F → M) {s t : Set F} (ht : MeasurableSet t
     parametricAreaOn I f (s ∪ t) = parametricAreaOn I f s + parametricAreaOn I f t :=
   lintegral_union ht hst
 
+/-- Parametric area is subadditive over carrier sets. -/
+theorem parametricAreaOn_union_le (f : F → M) (s t : Set F) :
+    parametricAreaOn I f (s ∪ t) ≤ parametricAreaOn I f s + parametricAreaOn I f t :=
+  lintegral_union_le _ _ _
+
+/-- Parametric area only depends on the germs of the map at almost every point of the carrier. -/
+theorem parametricAreaOn_congr_ae {f g : F → M} {s : Set F}
+    (h : ∀ᵐ x ∂volume.restrict s, f =ᶠ[nhds x] g) :
+    parametricAreaOn I f s = parametricAreaOn I g s :=
+  lintegral_congr_ae (h.mono fun _ hx ↦ congrArg ENNReal.ofReal (hx.riemannianJacobian_eq _))
+
+/-- A constant map has zero parametric area, on a source of positive dimension. -/
+@[simp] theorem parametricAreaOn_const [Nontrivial F] (p : M) (s : Set F) :
+    parametricAreaOn I (fun _ : F ↦ p) s = 0 := by
+  have : Nonempty (Fin (Module.finrank ℝ F)) := ⟨⟨0, Module.finrank_pos⟩⟩
+  have hJ (x : F) :
+      riemannianJacobian (I := I) (stdOrthonormalBasis ℝ F).toBasis (fun _ : F ↦ p) x = 0 :=
+    riemannianJacobian_eq_zero_of_mfderiv_eq_zero _ mfderiv_const
+  simp [parametricAreaOn, hJ]
+
+/-- Parametric area is invariant under linear changes of parameters: precomposing with a
+continuous linear automorphism `A` of the source and pulling the carrier back along `A` gives the
+same area. -/
+theorem parametricAreaOn_comp_continuousLinearEquiv (A : F ≃L[ℝ] F) (f : F → M) (s : Set F) :
+    parametricAreaOn I (f ∘ A) (A ⁻¹' s) = parametricAreaOn I f s := by
+  let b := (stdOrthonormalBasis ℝ F).toBasis
+  let c := b.map A.symm.toLinearEquiv
+  have hcb : c.map A.toLinearEquiv = b := by
+    ext i
+    simp [c, Module.Basis.map_apply]
+  have hJ (x : F) :
+      riemannianJacobian (I := I) c (f ∘ A) x = riemannianJacobian (I := I) b f (A x) := by
+    by_cases hf : MDifferentiableAt 𝓘(ℝ, F) I f (A x)
+    · rw [riemannianJacobian_comp_continuousLinearEquiv A c hf, hcb]
+    · -- Both differentials vanish, since `f = (f ∘ A) ∘ A.symm` is not differentiable at `A x`.
+      have hfA : ¬MDifferentiableAt 𝓘(ℝ, F) I (f ∘ A) x := fun h ↦ hf <| by
+        have h' : MDifferentiableAt 𝓘(ℝ, F) I (f ∘ A) (A.symm (A x)) := by
+          rwa [A.symm_apply_apply]
+        simpa [Function.comp_def] using h'.comp (A x) A.symm.differentiableAt.mdifferentiableAt
+      rcases isEmpty_or_nonempty (Fin (Module.finrank ℝ F)) with hF | hF
+      · simp [riemannianJacobian_eq_sqrt_det_gram]
+      · rw [riemannianJacobian_eq_zero_of_not_mdifferentiableAt c hfA,
+          riemannianJacobian_eq_zero_of_not_mdifferentiableAt b hf]
+  have hpres : MeasurePreserving A c.addHaar b.addHaar :=
+    ⟨A.continuous.measurable, by rw [Module.Basis.map_addHaar, hcb]⟩
+  have hvol : (volume : Measure F) = b.addHaar := (stdOrthonormalBasis ℝ F).addHaar_eq_volume.symm
+  calc parametricAreaOn I (f ∘ A) (A ⁻¹' s)
+      = ∫⁻ x in A ⁻¹' s, ENNReal.ofReal (riemannianJacobian (I := I) b (f ∘ A) x) * 1
+          ∂b.addHaar := by
+        simp only [parametricAreaOn, mul_one, ← hvol, b]
+    _ = ∫⁻ x in A ⁻¹' s, ENNReal.ofReal (riemannianJacobian (I := I) c (f ∘ A) x) * 1
+          ∂c.addHaar :=
+        setLIntegral_riemannianJacobian_changeBasis b c _ _ _
+    _ = ∫⁻ y in s, ENNReal.ofReal (riemannianJacobian (I := I) b f y) ∂b.addHaar := by
+        simp only [mul_one, hJ]
+        exact hpres.setLIntegral_comp_preimage_emb A.toHomeomorph.measurableEmbedding
+          (fun y ↦ ENNReal.ofReal (riemannianJacobian (I := I) b f y)) s
+    _ = parametricAreaOn I f s := by
+        simp only [parametricAreaOn, ← hvol, b]
+
+/-- Parametric area is invariant under dilation of the parameters: precomposing with `x ↦ c • x`
+for `c ≠ 0` and pulling the carrier back along it gives the same area. -/
+theorem parametricAreaOn_comp_smul {c : ℝ} (hc : c ≠ 0) (f : F → M) (s : Set F) :
+    parametricAreaOn I (fun x ↦ f (c • x)) ((c • ·) ⁻¹' s) = parametricAreaOn I f s :=
+  parametricAreaOn_comp_continuousLinearEquiv (ContinuousLinearEquiv.smulLeft (Units.mk0 c hc)) f s
+
+/-- Pointwise bounds for a unit-direction derivative and the full derivative bound the
+area by the directional bound times the full bound to the power of the remaining
+dimension, multiplied by the volume of the parameter set. -/
+theorem parametricAreaOn_le_mul_volume_of_directional_bound
+    {n : ℕ} (hdim : Module.finrank ℝ F = n + 1) (f : F → M) {s : Set F}
+    {A B : ℝ≥0} (hf : ∀ x ∈ s, ∃ v : F, ‖v‖ = 1 ∧
+      ‖mfderiv 𝓘(ℝ, F) I f x v‖ ≤ (A : ℝ) ∧
+      ∀ w : F, ‖w‖ = 1 → ‖mfderiv 𝓘(ℝ, F) I f x w‖ ≤ (B : ℝ)) :
+    parametricAreaOn I f s ≤ (A : ℝ≥0∞) * (B : ℝ≥0∞) ^ n * volume s := by
+  let b := (stdOrthonormalBasis ℝ F).reindex (finCongr hdim)
+  simp only [parametricAreaOn_eq_lintegral b, riemannianJacobian_eq_normDet]
+  calc
+    _ ≤ ∫⁻ _ in s, (A : ℝ≥0∞) * (B : ℝ≥0∞) ^ n := by
+      refine setLIntegral_mono measurable_const fun x hx ↦ ?_
+      obtain ⟨v, hv, hA, hB⟩ := hf x hx
+      let D : F →ₗ[ℝ] TangentSpace I (f x) := (mfderiv 𝓘(ℝ, F) I f x).toLinearMap
+      have hD : D.normDet ≤ (A : ℝ) * (B : ℝ) ^ n :=
+        (D.normDet_le_norm_apply_mul_of_norm_eq_one hdim hv hB).trans
+          (mul_le_mul_of_nonneg_right hA (pow_nonneg B.coe_nonneg _))
+      simpa [ENNReal.ofReal_mul A.coe_nonneg, ENNReal.ofReal_pow B.coe_nonneg] using
+        ENNReal.ofReal_le_ofReal hD
+    _ = _ := by simp
+
 variable (I) in
 /-- The Dirichlet energy of a manifold-valued map over its parameter set. -/
 def mapDirichletEnergyOn (f : F → M) (s : Set F) : ℝ≥0∞ :=
@@ -159,6 +253,15 @@ def mapDirichletEnergyOn (f : F → M) (s : Set F) : ℝ≥0∞ :=
 theorem mapDirichletEnergyOn_eq_lintegral (f : F → M) (s : Set F) :
     mapDirichletEnergyOn I f s = ∫⁻ x in s, ENNReal.ofReal (mapDirichletEnergyDensity I f x) :=
   (rfl)
+
+/-- The real Dirichlet energy is the integral of the density where it is integrable. -/
+theorem mapDirichletEnergyOn_toReal_eq_integral {f : F → M} {s : Set F}
+    (h : IntegrableOn (mapDirichletEnergyDensity I f) s) :
+    (mapDirichletEnergyOn I f s).toReal = ∫ x in s, mapDirichletEnergyDensity I f x := by
+  have hnonneg := mapDirichletEnergyDensity_nonneg (I := I) f
+  rw [mapDirichletEnergyOn_eq_lintegral,
+    ← ofReal_integral_eq_lintegral_ofReal h (Filter.Eventually.of_forall hnonneg),
+    ENNReal.toReal_ofReal (integral_nonneg hnonneg)]
 
 /-- Dirichlet energy is monotone under inclusion of its carrier sets. -/
 theorem mapDirichletEnergyOn_mono (f : F → M) {s t : Set F} (hst : s ⊆ t) :

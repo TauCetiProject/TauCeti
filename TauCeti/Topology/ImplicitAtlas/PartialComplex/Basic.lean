@@ -89,7 +89,8 @@ The complexes are built from the core of an atlas (`TauCeti.ImplicitAtlas.Core`)
 dimension `d` as a parameter. For an implicit atlas without boundary the relative and absolute
 partial complexes of Pardon coincide. For an atlas with boundary
 (`TauCeti.ImplicitAtlasWithBoundary`) these are the relative partial complexes; the absolute
-ones, cones over the physical boundary pieces of the deformation spaces, are not treated here.
+ones, cones over the physical boundary pieces of the deformation spaces, are in
+`TauCeti.Topology.ImplicitAtlas.PartialComplex.Absolute`.
 
 ## References
 
@@ -117,6 +118,42 @@ variable {A : Type u} [DecidableEq A] {Γ : A → Type u} [∀ α, Group (Γ α)
   {act : ∀ I : Finset A, ((α : I) → Γ α) →* (T I ≃ₜ T I)}
   {X : Type u} [TopologicalSpace X]
 
+/-! ### The pairs along an equivariant family of supports -/
+
+section SupportPairs
+
+variable {B : Finset A} (Y : Type u) [TopologicalSpace Y] [MulAction ((α : B) → Γ α) Y]
+  [ContinuousConstSMul ((α : B) → Γ α) Y] (Z : Compacts (TopCat.of X) →o Set Y)
+  (hZ : ∀ (g : (α : B) → Γ α) (K : Compacts (TopCat.of X)), Set.MapsTo (g • ·) (Z K)ᶜ (Z K)ᶜ)
+
+/-- **The pairs along an equivariant family of supports.** For a space `Y` with a continuous action
+of `Γ_B` and a monotone family `K ↦ Z_K` of subsets of `Y`, indexed by the compact subsets of `X`,
+whose complements are invariant, the pairs `(Y, Y ∖ Z_K)` with the action of `Γ_B`, as a
+contravariant functor of `K`, whose restrictions are induced by the identity of `Y`. The
+deformation pairs of an implicit atlas are of this form
+(`TauCeti.ImplicitAtlas.Core.deformationPairPresheaf`). -/
+-- The body is exposed so that the values are definitionally the pairs `(Y, Y ∖ Z_K)`: maps of
+-- pairs out of and into them typecheck only then.
+@[expose, simps]
+def supportPairPresheaf :
+    (Compacts (TopCat.of X))ᵒᵖ ⥤ (SingleObj ((α : B) → Γ α) ⥤ TopPair.{u}) where
+  obj K := TopPair.ofSubsetActionFunctor (TopCat.of Y) _ (Z K.unop)ᶜ fun g ↦ hZ g K.unop
+  map h :=
+    { app _ := TopPair.ofSubsetMap (𝟙 _)
+        (Set.compl_subset_compl.2 (Z.monotone (leOfHom h.unop)))
+      naturality x y g := by
+        obtain rfl : x = SingleObj.star _ := rfl
+        obtain rfl : y = SingleObj.star _ := rfl
+        rw [TopPair.ofSubsetActionFunctor_map, TopPair.ofSubsetActionFunctor_map]
+        -- Both composites have ambient map `g • ·`, as the restriction is the identity.
+        exact TopPair.ofSubsetMap_comp_ofSubsetMap_eq
+          (h := ConcreteCategory.hom_ext _ _ fun _ ↦ rfl) .. }
+  map_id _ := NatTrans.ext (funext fun _ ↦ TopPair.ofSubsetMap_id _)
+  map_comp _ _ := NatTrans.ext (funext fun _ ↦
+    (TopPair.ofSubsetMap_comp_ofSubsetMap_of_comp_eq _ _ _ (Category.comp_id _)).symm)
+
+end SupportPairs
+
 namespace Core
 
 variable (𝒜 : ImplicitAtlas.Core Γ E ρ T act X)
@@ -134,6 +171,15 @@ def deformationPairFunctor (I : Finset A) {J B : Finset A} (hJB : J ⊆ B) (K : 
   TopPair.ofSubsetActionFunctor (TopCat.of (𝒜.deformationSpace I hJB)) _
     (𝒜.deformationSupport I hJB K)ᶜ fun g p hp ↦
       (deformationAction_mem_deformationSupport_iff g p).not.2 hp
+
+/-- The deformation pair functor is the action `TopPair.ofSubsetActionFunctor` of `Γ_B` on the pair
+`(D_(I,J,B), D_(I,J,B) ∖ Z_K)`. -/
+theorem deformationPairFunctor_def (I : Finset A) {J B : Finset A} (hJB : J ⊆ B) (K : Set X) :
+    𝒜.deformationPairFunctor I hJB K =
+      TopPair.ofSubsetActionFunctor (TopCat.of (𝒜.deformationSpace I hJB)) _
+        (𝒜.deformationSupport I hJB K)ᶜ fun g p hp ↦
+          (deformationAction_mem_deformationSupport_iff g p).not.2 hp :=
+  (rfl)
 
 /-- The deformation pair of `K` is the pair `(D_(I,J,B), D_(I,J,B) ∖ Z_K)`. -/
 @[simp]
@@ -214,6 +260,18 @@ def deformationPairArrow {I I' J J' B : Finset A} (hII' : I ⊆ I') (hI'J' : I' 
     simp only [Pi.zero_apply, map_zero] at h
     exact h
 
+/-- The component of the comparison of deformation pairs is the map of pairs induced by the
+comparison map of deformation spaces. -/
+theorem deformationPairArrow_app {I I' J J' B : Finset A} (hII' : I ⊆ I') (hI'J' : I' ⊆ J')
+    (hJ'J : J' ⊆ J) (hJB : J ⊆ B) (K : Set X) (Y : SingleObj ((α : B) → Γ α)) :
+    (𝒜.deformationPairArrow hII' hI'J' hJ'J hJB K).app Y =
+      TopPair.ofSubsetMap (B := (𝒜.deformationSupport I hJB K)ᶜ)
+        (B' := (𝒜.deformationSupport I' (hJ'J.trans hJB) K)ᶜ)
+        (TopCat.ofHom ⟨fun p ↦ 𝒜.deformationMap hII' (hII'.trans hI'J') hJ'J hJB subset_rfl p 0,
+          continuous_deformationMap.comp (continuous_id.prodMk continuous_const)⟩)
+        fun p hp h ↦ hp ((deformationMap_mem_deformationSupport_iff p 0).1 h).1 :=
+  (rfl)
+
 /-- The comparison of deformation pairs is the comparison map of deformation spaces. -/
 @[simp]
 theorem deformationPairArrow_app_fst_apply {I I' J J' B : Finset A} (hII' : I ⊆ I')
@@ -279,18 +337,58 @@ theorem deformationPairArrow_comp_deformationPairArrow (hII' : I ⊆ I') (hI'J' 
 
 end PairLaws
 
+/-! ### The deformation pairs as a K-presheaf -/
+
+/-- The support `Z_K ⊆ D_(I,J,B)` as a monotone function of the compact set `K ⊆ X`. -/
+-- The body is exposed so that its values are definitionally the supports `Z_K`: the values of
+-- `deformationPairPresheaf`, built from it, are the deformation pairs `deformationPairFunctor`
+-- only then, and the partial virtual complexes typecheck against those pairs.
+@[expose]
+def deformationSupportHom (I : Finset A) {J B : Finset A} (hJB : J ⊆ B) :
+    Compacts (TopCat.of X) →o Set (𝒜.deformationSpace I hJB) :=
+  ⟨fun K ↦ 𝒜.deformationSupport I hJB K, fun _ _ h ↦ deformationSupport_mono h⟩
+
+@[simp]
+theorem deformationSupportHom_apply (I : Finset A) {J B : Finset A} (hJB : J ⊆ B)
+    (K : Compacts (TopCat.of X)) :
+    𝒜.deformationSupportHom I hJB K = 𝒜.deformationSupport I hJB K :=
+  (rfl)
+
+/-- The supports `Z_K` have complements invariant under `Γ_B`
+(`deformationAction_mem_deformationSupport_iff`). -/
+theorem mapsTo_smul_compl_deformationSupportHom (I : Finset A) {J B : Finset A} (hJB : J ⊆ B)
+    (g : (α : B) → Γ α) (K : Compacts (TopCat.of X)) :
+    Set.MapsTo (g • ·) (𝒜.deformationSupportHom I hJB K)ᶜ (𝒜.deformationSupportHom I hJB K)ᶜ :=
+  fun p hp ↦ (deformationAction_mem_deformationSupport_iff g p).not.2 hp
+
 /-- **The deformation pairs as a K-presheaf**: the deformation pairs `(D_(I,J,B), D_(I,J,B) ∖ Z_K)`
 with their actions of `Γ_B`, as a contravariant functor of the compact set `K ⊆ X`, with the
-restrictions `deformationPairRestriction`. -/
+restrictions `deformationPairRestriction`: the pairs along the invariant family of supports
+`K ↦ Z_K` (`TauCeti.ImplicitAtlas.supportPairPresheaf`). -/
 -- The body is exposed so that the values are definitionally the deformation pairs: the partial
 -- virtual complex is defined through it, and its values typecheck against the pairs only then.
-@[expose, simps]
+@[expose]
 def deformationPairPresheaf (I : Finset A) {J B : Finset A} (hJB : J ⊆ B) :
-    (Compacts (TopCat.of X))ᵒᵖ ⥤ (SingleObj ((α : B) → Γ α) ⥤ TopPair.{u}) where
-  obj K := 𝒜.deformationPairFunctor I hJB K.unop
-  map h := 𝒜.deformationPairRestriction I hJB (SetLike.coe_subset_coe.2 (leOfHom h.unop))
-  map_id _ := deformationPairRestriction_refl _ _
-  map_comp _ _ := (deformationPairRestriction_comp_deformationPairRestriction _ _ _).symm
+    (Compacts (TopCat.of X))ᵒᵖ ⥤ (SingleObj ((α : B) → Γ α) ⥤ TopPair.{u}) :=
+  supportPairPresheaf (𝒜.deformationSpace I hJB) (𝒜.deformationSupportHom I hJB)
+    (𝒜.mapsTo_smul_compl_deformationSupportHom I hJB)
+
+/-- The value of the K-presheaf of deformation pairs on a compact set `K` is the deformation pair
+of `K`. -/
+@[simp]
+theorem deformationPairPresheaf_obj (I : Finset A) {J B : Finset A} (hJB : J ⊆ B)
+    (K : (Compacts (TopCat.of X))ᵒᵖ) :
+    (𝒜.deformationPairPresheaf I hJB).obj K = 𝒜.deformationPairFunctor I hJB K.unop :=
+  (rfl)
+
+/-- The restrictions of the K-presheaf of deformation pairs are the restrictions of the deformation
+pairs. -/
+@[simp]
+theorem deformationPairPresheaf_map (I : Finset A) {J B : Finset A} (hJB : J ⊆ B)
+    {K L : (Compacts (TopCat.of X))ᵒᵖ} (h : K ⟶ L) :
+    (𝒜.deformationPairPresheaf I hJB).map h =
+      𝒜.deformationPairRestriction I hJB (SetLike.coe_subset_coe.2 (leOfHom h.unop)) :=
+  (rfl)
 
 end Core
 
@@ -349,6 +447,23 @@ instance isStrictlySupported_invariantChainsFunctor_obj (B : Finset A) (n : ℤ)
       (ComplexShape.embeddingUpIntLE n) := by
   rw [invariantChainsFunctor_obj]
   infer_instance
+
+variable (ρ) in
+omit [DecidableEq A] [∀ α, Finite (Γ α)] in
+/-- **The invariant chains of a pair whose subspace is everything vanish.** If the inclusion of the
+subspace of a pair `P` with an action of `Γ_B` is onto, as for the pair `(Y, Y)` or a pair of empty
+spaces, the relative chains of `P` vanish, and so do its invariant chains. -/
+theorem isZero_invariantChainsFunctor_obj_of_surjective (B : Finset A) (n : ℤ)
+    {P : SingleObj ((α : B) → Γ α) ⥤ TopPair.{u}}
+    (hP : Function.Surjective (P.obj (SingleObj.star _)).map) :
+    IsZero ((invariantChainsFunctor ρ k B n).obj P) := by
+  have hlim : IsZero (limit (TopPair.diagonalChainAction (partialVirtualCoefficients ρ k B) P)) :=
+    (IsZero.iff_id_eq_zero _).2 <| limit.hom_ext fun j ↦ IsZero.eq_of_tgt (by
+      obtain rfl : j = SingleObj.star _ := rfl
+      rw [TopPair.diagonalChainAction_obj, TopPair.singularChainComplexFunctor_obj_obj]
+      exact TopPair.isZero_singularChainComplex_of_surjective_map _ _ hP) _ _
+  rw [invariantChainsFunctor_obj]
+  exact (ComplexShape.embeddingUpIntLE n).extendFunctor _ |>.map_isZero hlim
 
 /-! ### Reindexing the invariant chains -/
 
@@ -535,15 +650,7 @@ theorem isZero_partialVirtualComplex_obj_of_coe_eq_empty (hJB : J ⊆ B)
       (X := TopCat.of (𝒜.deformationSpace I hJB)) (𝒜.deformationSupport I hJB K.unop)ᶜ).map := by
     rw [← Set.range_eq_univ, TopPair.range_ofSubset_map, hZ]
     exact Set.compl_empty
-  have hlim : IsZero (limit (TopPair.diagonalChainAction
-      ((Representation.externalPi fun α : B ↦ ρ α).dualOrientationLine k)
-      (𝒜.deformationPairFunctor I hJB K.unop))) :=
-    (IsZero.iff_id_eq_zero _).2 <| limit.hom_ext fun _ ↦ IsZero.eq_of_tgt (by
-      rw [TopPair.diagonalChainAction_obj, deformationPairFunctor_obj,
-        TopPair.singularChainComplexFunctor_obj_obj]
-      exact TopPair.isZero_singularChainComplex_of_surjective_map _ _ hP) _ _
-  rw [partialVirtualComplex_obj]
-  exact (ComplexShape.embeddingUpIntLE _).extendFunctor _ |>.map_isZero hlim
+  exact isZero_invariantChainsFunctor_obj_of_surjective ρ k B _ hP
 
 end Complexes
 

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.LineBundle.Basic
+public import TauCeti.AlgebraicGeometry.Modules.BaseStalk
 public import TauCeti.AlgebraicGeometry.Modules.Stalk
 import TauCeti.Algebra.Module.Equiv.SpanSingleton
 
@@ -29,6 +30,8 @@ bundle, for instance of the sheaf of differentials of a smooth curve.
   of the stalk of an invertible sheaf is a basis of it, and
   `AlgebraicGeometry.Scheme.Modules.span_smul_eq_top_iff`: a multiple `a • g` generates the stalk
   exactly when `a` is a unit and `g` generates.
+* `AlgebraicGeometry.Scheme.Modules.flat_base_stalk_of_isInvertible_of_flat`: over a base ring,
+  flatness of the stalk of one invertible sheaf passes to every other invertible sheaf.
 -/
 
 public section
@@ -126,5 +129,15 @@ theorem span_smul_eq_top_iff {a : X.presheaf.stalk x} {g : M.presheaf.stalk x} :
   obtain ⟨b, hb⟩ := (Submodule.span_singleton_eq_top_iff _ _).mp h g
   have hba : b * a = 1 := (bijective_toSpanSingleton_of_span_eq_top M x hg).1 (by simpa [mul_smul])
   exact ⟨.of_mul_eq_one_right _ hba, hg⟩
+
+/-- The stalks of two invertible sheaves at a point are isomorphic modules over the local ring,
+so one of them is flat over the base ring exactly when the other is. -/
+theorem flat_base_stalk_of_isInvertible_of_flat {R : Type u} [CommRing R]
+    [X.Over (Spec (.of R))] (N : X.Modules)
+    [TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible X N]
+    [Module.Flat R (M.presheaf.stalk x)] : Module.Flat R (N.presheaf.stalk x) := by
+  obtain ⟨e⟩ := nonempty_linearEquiv_stalk_of_isInvertible M x
+  obtain ⟨e'⟩ := nonempty_linearEquiv_stalk_of_isInvertible N x
+  exact Module.Flat.of_linearEquiv ((e.symm.trans e').restrictScalars R).symm
 
 end AlgebraicGeometry.Scheme.Modules

@@ -34,6 +34,7 @@ This file records elementary consequences of the quadratic-map axioms.
   its polar form.
 * `QuadraticMap.isSymm_polarBilin`: the polar bilinear form of a scalar-valued quadratic map is
   symmetric.
+* `QuadraticMap.polarBilin_smul`: the polar bilinear map commutes with scaling.
 * `QuadraticMap.polar_eq_two_nsmul_associated`: when `2` is invertible, the polar form is twice
   the associated bilinear map.
 * `QuadraticMap.ext_of_span_range_eq_top`: agreement on a spanning linear image determines a
@@ -165,6 +166,20 @@ theorem map_add_of_mem_ker_polarBilin {R M P : Type*} [CommRing R] [AddCommGroup
 theorem isSymm_polarBilin {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
     (Q : QuadraticForm R M) : LinearMap.BilinForm.IsSymm Q.polarBilin :=
   ⟨fun x y ↦ polar_comm Q x y⟩
+
+/-- Flipping the arguments of a quadratic map's polar bilinear map preserves it. -/
+@[simp]
+theorem flip_polarBilin {R M P : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+    [AddCommGroup P] [Module R P] (Q : QuadraticMap R M P) : Q.polarBilin.flip = Q.polarBilin :=
+  LinearMap.ext₂ fun x y ↦ polar_comm Q y x
+
+/-- The polar bilinear map of a scaled quadratic map is the scaled polar bilinear map. -/
+@[simp]
+theorem polarBilin_smul {S R M P : Type*} [Monoid S] [CommRing R] [AddCommGroup M] [Module R M]
+    [AddCommGroup P] [Module R P] [DistribMulAction S P] [SMulCommClass S R P]
+    [SMulCommClass R S P] (s : S) (Q : QuadraticMap R M P) :
+    (s • Q).polarBilin = s • Q.polarBilin :=
+  LinearMap.ext₂ fun x y ↦ polar_smul (⇑Q) s x y
 
 /-- When `2` is invertible, the polar form of a quadratic map is twice its associated bilinear
 map. -/

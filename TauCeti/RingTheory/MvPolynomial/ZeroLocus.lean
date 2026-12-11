@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Nullstellensatz
+public import TauCeti.RingTheory.MvPolynomial.LinearSubst
 
 /-!
 # Zero loci of families of polynomials as level sets
@@ -16,12 +17,15 @@ implicit-function charts are built.
 
 Let `k` be a field and `K` a field that is a `k`-algebra. The level-set zero locus in `K^σ` of a
 family of polynomials over `k` is Mathlib's `MvPolynomial.zeroLocus` of the ideal the family
-generates, so the two presentations of an affine algebraic set agree.
+generates, so the two presentations of an affine algebraic set agree. The points of an ideal `I`
+of `MvPolynomial σ k` over `K` are the `k`-algebra maps from the quotient by `I` to `K`.
 
 ## Main definitions
 
 * `TauCeti.affineZeroLocus`: the common zero set of a family of polynomials, as the fibre over
   `0` of its evaluation map.
+* `Ideal.zeroLocusEquivAlgHom`: the points of an ideal `I` over `K` are the `k`-algebra
+  maps `MvPolynomial σ k ⧸ I →ₐ[k] K`.
 
 ## Main results
 
@@ -29,6 +33,10 @@ generates, so the two presentations of an affine algebraic set agree.
   descriptions of the level-set zero locus.
 * `TauCeti.affineZeroLocus_map_eq_zeroLocus`: the level-set zero locus in `K^σ` of a family of
   polynomials over `k` is the zero locus of the ideal it generates.
+* `Ideal.finite_zeroLocus`: an ideal with finite-dimensional quotient has finitely many points.
+* `Ideal.zeroLocus_comap_linearSubst`, `Ideal.card_zeroLocus_comap_linearSubst`: after an
+  invertible linear change of variables `M`, the points of the pulled-back ideal are the images
+  under `M` of the points of the original ideal, and there are as many of them.
 -/
 
 public section
@@ -73,3 +81,83 @@ theorem affineZeroLocus_map_eq_zeroLocus {k K σ ι : Type*} [Field k] [Field K]
   simp [aeval_def, eval_map]
 
 end TauCeti
+
+namespace Ideal
+
+variable {σ k K : Type*} [Field k] [Field K] [Algebra k K]
+
+/-- The points of an ideal `I` of `MvPolynomial σ k` over a field `K` are the `k`-algebra maps
+from the quotient by `I` to `K`: a point `a` corresponds to evaluation at `a`, and a map `φ` to
+the point whose coordinates are the images `φ xᵢ` of the classes of the variables. -/
+noncomputable def zeroLocusEquivAlgHom (I : Ideal (MvPolynomial σ k)) :
+    zeroLocus K I ≃ (MvPolynomial σ k ⧸ I →ₐ[k] K) where
+  toFun a := Ideal.Quotient.liftₐ I (aeval a.val) a.property
+  invFun φ := ⟨fun i ↦ φ (Ideal.Quotient.mk I (X i)), fun p hp ↦ by
+    have : aeval (fun i ↦ φ (Ideal.Quotient.mk I (X i))) = φ.comp (Ideal.Quotient.mkₐ k I) := by
+      ext; simp
+    rw [this, AlgHom.comp_apply, Ideal.Quotient.mkₐ_eq_mk, Ideal.Quotient.eq_zero_iff_mem.mpr hp,
+      map_zero]⟩
+  left_inv a := by
+    ext i
+    exact congr($(Ideal.Quotient.liftₐ_comp I (aeval a.val) a.property) (X i)).trans (aeval_X _ _)
+  right_inv φ := by
+    refine Ideal.Quotient.algHom_ext k (MvPolynomial.algHom_ext fun i ↦ ?_)
+    exact congr($(Ideal.Quotient.liftₐ_comp I _ _) (X i)).trans (by simp)
+
+/-- The algebra map of a point `a` sends the class of `p` to the value of `p` at `a`. -/
+@[simp]
+theorem zeroLocusEquivAlgHom_apply_mk (I : Ideal (MvPolynomial σ k)) (a : zeroLocus K I)
+    (p : MvPolynomial σ k) : zeroLocusEquivAlgHom I a (Ideal.Quotient.mk I p) = aeval a.val p :=
+  congr($(Ideal.Quotient.liftₐ_comp I (aeval a.val) a.property) p)
+
+/-- The coordinates of the point of an algebra map `φ` are the images under `φ` of the classes of
+the variables. -/
+@[simp]
+theorem coe_zeroLocusEquivAlgHom_symm_apply (I : Ideal (MvPolynomial σ k))
+    (φ : MvPolynomial σ k ⧸ I →ₐ[k] K) (i : σ) :
+    ((zeroLocusEquivAlgHom I).symm φ : σ → K) i = φ (Ideal.Quotient.mk I (X i)) :=
+  (rfl)
+
+variable (K) in
+/-- An ideal of `MvPolynomial σ k` with finite-dimensional quotient has finitely many points over
+`K`, since its points are the `k`-algebra maps from the quotient to `K`, of which there are
+finitely many (`Finite.algHom`). -/
+theorem finite_zeroLocus (I : Ideal (MvPolynomial σ k))
+    [Module.Finite k (MvPolynomial σ k ⧸ I)] : (zeroLocus K I).Finite :=
+  Set.finite_coe_iff.mp (Finite.of_equiv _ (zeroLocusEquivAlgHom I).symm)
+
+section LinearSubst
+
+variable [Fintype σ] [DecidableEq σ]
+
+open Matrix
+
+/-- The points over `K` of the pullback of an ideal `I` along the linear change of variables by
+an invertible matrix `M` are the images under `M` of the points of `I`. -/
+theorem zeroLocus_comap_linearSubst (I : Ideal (MvPolynomial σ k)) (M : GL σ k) :
+    zeroLocus K (I.comap (linearSubst M.val)) =
+      (M.val.map (algebraMap k K)).mulVec '' zeroLocus K I := by
+  have hinv : M.val.map (algebraMap k K) * M⁻¹.val.map (algebraMap k K) = 1 := by
+    rw [← Matrix.map_mul, Units.mul_inv, Matrix.map_one _ (map_zero _) (map_one _)]
+  ext y
+  constructor
+  · intro hy
+    refine ⟨M⁻¹.val.map (algebraMap k K) *ᵥ y, mem_zeroLocus_iff.mpr fun p hp ↦ ?_, ?_⟩
+    · obtain ⟨q, rfl⟩ := linearSubst_surjective M p
+      rw [aeval_linearSubst, mulVec_mulVec, hinv, one_mulVec]
+      exact mem_zeroLocus_iff.mp hy q (Ideal.mem_comap.mpr hp)
+    · rw [mulVec_mulVec, hinv, one_mulVec]
+  · rintro ⟨z, hz, rfl⟩
+    exact mem_zeroLocus_iff.mpr fun p hp ↦
+      (aeval_linearSubst M.val z p).symm.trans (mem_zeroLocus_iff.mp hz _ (Ideal.mem_comap.mp hp))
+
+/-- An invertible linear change of variables preserves the number of points of an ideal. -/
+theorem card_zeroLocus_comap_linearSubst (I : Ideal (MvPolynomial σ k)) (M : GL σ k) :
+    Nat.card (zeroLocus K (I.comap (linearSubst M.val))) = Nat.card (zeroLocus K I) := by
+  rw [zeroLocus_comap_linearSubst]
+  exact Nat.card_image_of_injective
+    (mulVec_injective_iff_isUnit.mpr (M.isUnit.map (RingHom.mapMatrix (algebraMap k K)))) _
+
+end LinearSubst
+
+end Ideal

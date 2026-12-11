@@ -16,8 +16,12 @@ masses agree exactly when `s` vanishes on the whole space. For a difference `μ 
 finite measures these are the largest excess `μ A - ν A` and the largest excess `ν A - μ A` over
 measurable events `A`, and they agree exactly when `μ` and `ν` have the same total mass.
 
-These masses compute Mathlib's total variation distance `etvDist μ ν` through measurable events;
-see `TauCeti.MeasureTheory.Measure.TotalVariation.Basic`.
+The total variation `(μ.toSignedMeasure - ν.toSignedMeasure).totalVariation univ`, the
+signed-measure norm of `μ - ν`, is the sum of the two masses. For measures of equal total mass it
+is therefore twice the largest excess `μ A - ν A`, so it is at most `2 * c` exactly when
+`μ A ≤ ν A + c` on every measurable event. This is how eventwise bounds between two probability
+laws become bounds on the norm of their difference. The same quantity is Mathlib's total
+variation distance `etvDist μ ν`; see `TauCeti.MeasureTheory.Measure.TotalVariation.Basic`.
 
 ## Main declarations
 
@@ -31,7 +35,13 @@ see `TauCeti.MeasureTheory.Measure.TotalVariation.Basic`.
   same masses for `μ - ν`, as largest excesses over measurable events;
 * `MeasureTheory.Measure.toJordanDecomposition_toSignedMeasure_sub_posPart_univ_eq_negPart_univ_iff`
   states that, for finite measures, the two parts of `μ - ν` have equal mass if and only if
-  `μ univ = ν univ`.
+  `μ univ = ν univ`;
+* `MeasureTheory.Measure.totalVariation_toSignedMeasure_sub_univ_eq_iSup_add_iSup`: the norm of
+  `μ - ν` is the largest excess of `μ` over `ν` plus the largest excess of `ν` over `μ`;
+* `MeasureTheory.Measure.totalVariation_toSignedMeasure_sub_univ_eq_two_mul_iSup` and
+  `MeasureTheory.Measure.totalVariation_toSignedMeasure_sub_univ_le_two_mul_iff`: for finite
+  measures of equal total mass, the norm of `μ - ν` is twice the largest excess `μ A - ν A`, and
+  it is at most `2 * c` if and only if every measurable event has `μ A ≤ ν A + c`.
 -/
 public section
 
@@ -114,6 +124,37 @@ theorem toJordanDecomposition_toSignedMeasure_sub_posPart_univ_eq_negPart_univ_i
       μ univ = ν univ := by
   rw [SignedMeasure.toJordanDecomposition_posPart_univ_eq_negPart_univ_iff,
     toSignedMeasure_sub_apply .univ, sub_eq_zero, measureReal_eq_measureReal_iff]
+
+/-- The total variation of `μ - ν` on the whole space, the signed-measure norm of the difference
+of two finite measures, is the largest excess `μ A - ν A` over measurable events plus the largest
+excess `ν A - μ A`. -/
+theorem totalVariation_toSignedMeasure_sub_univ_eq_iSup_add_iSup :
+    (μ.toSignedMeasure - ν.toSignedMeasure).totalVariation univ =
+      (⨆ (A : Set α) (_ : MeasurableSet A), μ A - ν A) +
+        ⨆ (A : Set α) (_ : MeasurableSet A), ν A - μ A := by
+  rw [SignedMeasure.totalVariation, add_apply,
+    toJordanDecomposition_toSignedMeasure_sub_posPart_univ_eq_iSup,
+    toJordanDecomposition_toSignedMeasure_sub_negPart_univ_eq_iSup]
+
+/-- For finite measures of equal total mass (e.g. two probability measures), the total variation
+of `μ - ν` on the whole space is twice the largest excess `μ A - ν A` over measurable events. -/
+theorem totalVariation_toSignedMeasure_sub_univ_eq_two_mul_iSup (h : μ univ = ν univ) :
+    (μ.toSignedMeasure - ν.toSignedMeasure).totalVariation univ =
+      2 * ⨆ (A : Set α) (_ : MeasurableSet A), μ A - ν A := by
+  rw [SignedMeasure.totalVariation, add_apply,
+    ← (toJordanDecomposition_toSignedMeasure_sub_posPart_univ_eq_negPart_univ_iff).2 h, ← two_mul,
+    toJordanDecomposition_toSignedMeasure_sub_posPart_univ_eq_iSup]
+
+/-- For finite measures of equal total mass (e.g. two probability measures), the total variation
+of `μ - ν` on the whole space is at most `2 * c` if and only if every measurable event has
+`μ`-mass at most its `ν`-mass plus `c`. -/
+theorem totalVariation_toSignedMeasure_sub_univ_le_two_mul_iff (h : μ univ = ν univ)
+    {c : ℝ≥0∞} :
+    (μ.toSignedMeasure - ν.toSignedMeasure).totalVariation univ ≤ 2 * c ↔
+      ∀ A, MeasurableSet A → μ A ≤ ν A + c := by
+  rw [totalVariation_toSignedMeasure_sub_univ_eq_two_mul_iSup h,
+    ENNReal.mul_le_mul_iff_right two_ne_zero ENNReal.ofNat_ne_top]
+  simp only [iSup_le_iff, tsub_le_iff_left]
 
 end Measure
 

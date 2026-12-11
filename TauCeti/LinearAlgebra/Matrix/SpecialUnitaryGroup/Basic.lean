@@ -33,6 +33,10 @@ closure-lifting lemma (`Submodule.forall_mem_closure_toLin'_mem`,
   `Submodule.forall_mem_closure_toLin'_mem`
 * `Matrix.specialUnitaryCentralizer`, `Matrix.mem_specialUnitaryCentralizer_iff`, and
   `Matrix.forall_mem_closure_commute`
+* `Matrix.specialUnitaryGroup.coe_commutatorElement`: the commutator `⁅A, B⁆` in `SU(n, α)` is the
+  matrix `A B Aᴴ Bᴴ`.
+* `Matrix.specialUnitaryGroup.star_mul_self` and `Matrix.specialUnitaryGroup.mul_star_self`:
+  elements of `SU(n, α)` are unitary, `Aᴴ A = 1` and `A Aᴴ = 1`.
 * `Matrix.specialUnitaryGroup.instSubsingleton`: `SU(n, α)` is a subsingleton whenever `n` is a
   subsingleton.
 * `Matrix.specialUnitaryGroup.coe_inv_of_coe_eq_smul_one`: over a field, the inverse of a special
@@ -40,6 +44,8 @@ closure-lifting lemma (`Submodule.forall_mem_closure_toLin'_mem`,
 -/
 
 public section
+
+open scoped commutatorElement
 
 variable {n : Type*} [Fintype n] [DecidableEq n] {α : Type*} [CommRing α] [StarRing α]
 
@@ -122,6 +128,24 @@ theorem forall_mem_closure_commute (M : Matrix n n α) (S : Set (specialUnitaryG
   (Subgroup.closure_le (K := M.specialUnitaryCentralizer)).mpr hS
 
 namespace specialUnitaryGroup
+
+/-- A commutator in `SU(n, α)`, read as a matrix: `⁅A, B⁆ = A B Aᴴ Bᴴ`. -/
+@[simp]
+theorem coe_commutatorElement (A B : specialUnitaryGroup n α) :
+    ((⁅A, B⁆ : specialUnitaryGroup n α) : Matrix n n α) =
+      A * B * star (A : Matrix n n α) * star (B : Matrix n n α) := by
+  rw [commutatorElement_def, ← star_eq_inv, ← star_eq_inv]
+  simp only [Submonoid.coe_mul, specialUnitaryGroup.coe_star]
+
+/-- An element `A` of `SU(n, α)` satisfies `Aᴴ A = 1`. -/
+theorem star_mul_self (A : specialUnitaryGroup n α) :
+    star (A : Matrix n n α) * (A : Matrix n n α) = 1 :=
+  Unitary.star_mul_self_of_mem (specialUnitaryGroup_le_unitaryGroup A.property)
+
+/-- An element `A` of `SU(n, α)` satisfies `A Aᴴ = 1`. -/
+theorem mul_star_self (A : specialUnitaryGroup n α) :
+    (A : Matrix n n α) * star (A : Matrix n n α) = 1 :=
+  Unitary.mul_star_self_of_mem (specialUnitaryGroup_le_unitaryGroup A.property)
 
 /-- When the index type `n` is a subsingleton, `SU(n, α)` is a subsingleton (empty `n` gives a
 single `0 × 0` matrix, and a unique index forces the single entry to equal `det = 1`). -/

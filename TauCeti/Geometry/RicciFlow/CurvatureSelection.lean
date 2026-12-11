@@ -6,7 +6,7 @@ Authors: Axel Delaval, Zhiyuan Zhang, Leheng Chen
 module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Curvature.Bounds
-public import TauCeti.Geometry.RicciFlow.Noncollapsing
+public import TauCeti.Geometry.RicciFlow.Noncollapsing.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Curvature.PointPicking
 
 /-!
@@ -47,9 +47,8 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 variable {g : ℝ → ContMDiffRiemannianMetric I ∞ E (TangentSpace I : M → Type _)}
 
 /-- Scalar normalization at a center picked on the terminal slice. On the ball of rescaled
-radius `L`, scalar curvature is at most four throughout the past and the full curvature norm
-is at most `2 * n²`, where `n` is the model dimension. The hypotheses are only needed on the
-original search ball. -/
+radius `L`, both scalar curvature and the full curvature norm are at most four throughout
+the past. The hypotheses are needed on the original search ball. -/
 theorem exists_parabolicRescale_scalarCurvature_eq_one_le
     [PreconnectedSpace M] (b : ℝ) (x : M) {r : ℝ} (hr : 0 < r)
     (hx : 0 < (g b).scalarCurvature x)
@@ -70,7 +69,7 @@ theorem exists_parabolicRescale_scalarCurvature_eq_one_le
       ∀ s ≤ 0, ∀ y : M,
         riemannianEDist I (toWithMetric (G 0) y) (toWithMetric (G 0) q) < ENNReal.ofReal L →
         (G s).scalarCurvature y ≤ 4 ∧
-        (G s).riemannCurvatureNorm y ≤ 2 * (Module.finrank ℝ E : ℝ) ^ 2 := by
+        (G s).riemannCurvatureNorm y ≤ 4 := by
   obtain ⟨q, ρ, hq, hqx, _, hL, hcontrol⟩ :=
     (g b).exists_scalarCurvature_pointPicking x hr hx hcompact
   let Q := (g b).scalarCurvature q
@@ -91,19 +90,18 @@ theorem exists_parabolicRescale_scalarCurvature_eq_one_le
   have htime : b + s / Q ≤ b :=
     add_le_of_nonpos_right (div_nonpos_of_nonpos_of_nonneg hs hQ.le)
   have hscal := (hmono _ htime y hyx).trans hyq
-  have hnorm := (g (b + s / Q)).riemannCurvatureNorm_le_finrank_sq_mul_div_two_of_scalarCurvature_le
-    y (hpos _ htime y hyx) hscal
+  have hnorm :=
+    ((g (b + s / Q)).riemannCurvatureNorm_le_scalarCurvature y (hpos _ htime y hyx)).trans hscal
   constructor
   · rw [scalarCurvature_parabolicRescale, ← div_eq_inv_mul, div_le_iff₀ hQ]
     exact hscal
   · rw [parabolicRescale_def, ContMDiffRiemannianMetric.riemannCurvatureNorm_rescale_const _ hQ,
       ← div_eq_inv_mul, div_le_iff₀ hQ]
-    convert hnorm using 1
-    ring
+    exact hnorm
 
 /-- Scalar normalization at a selected center preserves all-scale noncollapse and bounds the
-volume from below on the terminal ball at every radius within the controlled region whose
-inverse square bounds the full curvature norm there. -/
+volume from below on the terminal ball at every positive radius in the controlled region
+whose inverse square is at least four. -/
 theorem IsKappaNoncollapsedOn.exists_parabolicRescale_scalarCurvature_eq_one_le_riemannianVolume
     [PreconnectedSpace M] [LindelofSpace M] {κ : ℝ≥0∞} {b : ℝ}
     (hg : IsKappaNoncollapsedOn g (Iic b) κ ∞) (x : M) {r : ℝ} (hr : 0 < r)
@@ -125,9 +123,9 @@ theorem IsKappaNoncollapsedOn.exists_parabolicRescale_scalarCurvature_eq_one_le_
       (∀ s ≤ 0, ∀ y : M,
         riemannianEDist I (toWithMetric (G 0) y) (toWithMetric (G 0) q) < ENNReal.ofReal L →
         (G s).scalarCurvature y ≤ 4 ∧
-        (G s).riemannCurvatureNorm y ≤ 2 * (Module.finrank ℝ E : ℝ) ^ 2) ∧
+        (G s).riemannCurvatureNorm y ≤ 4) ∧
       IsKappaNoncollapsedOn G (Iic 0) κ ∞ ∧
-      ∀ a : ℝ, 0 < a → a ≤ L → 2 * (Module.finrank ℝ E : ℝ) ^ 2 ≤ a⁻¹ ^ 2 →
+      ∀ a : ℝ, 0 < a → a ≤ L → 4 ≤ a⁻¹ ^ 2 →
         letI : EMetricSpace (WithMetric (G 0)) := .ofRiemannianMetric I _
         κ * ENNReal.ofReal a ^ Module.finrank ℝ E ≤
           riemannianVolume I _ (Metric.eball (toWithMetric (G 0) q) (ENNReal.ofReal a)) := by

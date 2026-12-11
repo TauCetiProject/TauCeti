@@ -15,7 +15,8 @@ import TauCeti.RingTheory.RootsOfUnity.Orthogonality
 
 Identities for the local parameter `𝕢 h z = exp (2 π I z / h)` at a cusp: translating
 the argument multiplies by an exponential, so that `𝕢 h` has period `h`, for positive width
-`‖𝕢 h z‖ ≤ e^{-2π A / h}` exactly when `A ≤ Im z`, the `m`-th power of the local parameter at
+`‖𝕢 h z‖ ≤ e^{-2π A / h}` exactly when `A ≤ Im z` (at width one, `‖exp (2 π I τ)‖ < 1` exactly
+on the upper half-plane), the `m`-th power of the local parameter at
 period `m * h` is the local parameter at period `h`, the values at the integer offsets `b < p`
 satisfy the roots-of-unity orthogonality relation for every integer frequency, the parameter
 differentiates to itself times `2πi/h`, and the logarithmic derivative of any periodic
@@ -35,6 +36,13 @@ function of nonzero width `h` factors through its cusp function along the parame
 * `TauCeti.Periodic.qParam_nat_mul_pow`: `𝕢 (m * h) z ^ m = 𝕢 h z` for `m ≠ 0`.
 * `TauCeti.Periodic.exp_pi_mul_I_mul_eq_qParam_zpow`: `exp (π I t z) = 𝕢 h z ^ m` when
   `h t = 2 m` with `m ∈ ℤ` and `h ≠ 0`.
+* `TauCeti.Periodic.norm_exp_two_pi_mul_I_mul_le_iff`,
+  `TauCeti.Periodic.norm_exp_two_pi_mul_I_mul_lt_one_iff`,
+  `TauCeti.Periodic.norm_exp_pi_mul_I_mul_lt_one_iff`: the width-one and width-two cases of the
+  norm criteria, `‖exp (2 π I τ)‖ ≤ e^{-2π t}` iff `t ≤ Im τ`, and `‖exp (2 π I τ)‖ < 1`, or
+  `‖exp (π I τ)‖ < 1`, iff `0 < Im τ`.
+* `TauCeti.Periodic.norm_exp_pi_mul_I_mul`, `TauCeti.Periodic.norm_exp_pi_mul_I_mul_sq_lt_one`:
+  `‖exp (π I τ)‖ = e^{-π Im τ}`, and `‖exp (π I τ) ^ 2‖ < 1` for `0 < Im τ`.
 * `TauCeti.Periodic.sum_qParam_natCast_zpow`: the roots-of-unity orthogonality relation
   `∑_{b < p} 𝕢 p b ^ m = if p ∣ m then p else 0` for `m ∈ ℤ`.
 * `TauCeti.Periodic.hasDerivAt_qParam` (with `deriv_qParam`): the `q`-parameter
@@ -128,6 +136,37 @@ theorem exp_pi_mul_I_mul_eq_qParam_zpow (hh : h ≠ 0) {t : ℝ} {m : ℤ} (ht :
 theorem exp_pi_mul_I_mul_eq_qParam_two (z : ℂ) : exp (π * I * z) = 𝕢 2 z := by
   simpa using exp_pi_mul_I_mul_eq_qParam_zpow
     (h := 2) (t := 1) (m := 1) (by norm_num) (by norm_num) z
+
+/-- `‖exp (2 π I τ)‖ ≤ e^{-2π t}` exactly when `t ≤ Im τ`: the width-one case of
+`TauCeti.Periodic.norm_qParam_le_iff`. -/
+@[simp]
+theorem norm_exp_two_pi_mul_I_mul_le_iff {t : ℝ} {τ : ℂ} :
+    ‖exp (2 * π * I * τ)‖ ≤ Real.exp (-(2 * π * t)) ↔ t ≤ τ.im := by
+  simpa [qParam] using norm_qParam_le_iff one_pos t τ
+
+/-- The nome `exp (2 π I τ)` has norm less than `1` exactly on the upper half-plane: the
+width-one case of `Function.Periodic.norm_qParam_lt_iff`. -/
+@[simp]
+theorem norm_exp_two_pi_mul_I_mul_lt_one_iff {τ : ℂ} :
+    ‖exp (2 * π * I * τ)‖ < 1 ↔ 0 < τ.im := by
+  simpa [qParam] using norm_qParam_lt_iff one_pos 0 τ
+
+/-- The square root `exp (π I τ)` of the nome has norm less than `1` exactly on the upper
+half-plane: the width-two case of `Function.Periodic.norm_qParam_lt_iff`. -/
+@[simp]
+theorem norm_exp_pi_mul_I_mul_lt_one_iff {τ : ℂ} : ‖exp (π * I * τ)‖ < 1 ↔ 0 < τ.im := by
+  simpa [exp_pi_mul_I_mul_eq_qParam_two] using norm_qParam_lt_iff two_pos 0 τ
+
+/-- The square root `exp (π I τ)` of the nome has norm `e^{-π Im τ}`. -/
+theorem norm_exp_pi_mul_I_mul (τ : ℂ) : ‖exp (π * I * τ)‖ = Real.exp (-(π * τ.im)) := by
+  rw [norm_exp]
+  simp
+
+/-- On the upper half-plane the nome `exp (π I τ) ^ 2 = exp (2 π I τ)`, in its squared spelling,
+has norm less than `1`. -/
+theorem norm_exp_pi_mul_I_mul_sq_lt_one {τ : ℂ} (hτ : 0 < τ.im) : ‖exp (π * I * τ) ^ 2‖ < 1 := by
+  rw [norm_pow]
+  exact pow_lt_one₀ (norm_nonneg _) (norm_exp_pi_mul_I_mul_lt_one_iff.2 hτ) two_ne_zero
 
 /-- **Orthogonality of the `p`-th roots of unity**, in the local-parameter spelling: the
 values `𝕢 p b = exp (2 π I b / p)` at the integer offsets `b < p` are the `p`-th roots of

@@ -221,9 +221,9 @@ theorem mem_interior_picCone {r : algebraicCurvatureSubmodule V} :
       exact (continuous_pic2Expression.comp ((Continuous.prodMk_right q.val).comp
         (Continuous.prodMk_left ((1 : ℝ), (1 : ℝ))))).continuousOn)
     fun f hf h ↦ by
-      have := congr($h ⟨constantCurvature V,
-        mem_algebraicCurvatureSubmodule.mpr isAlgebraicCurvature_constantCurvature⟩)
-      simp only [pic2ExpressionL_apply, pic2Expression_constantCurvature hf, zero_apply] at this
+      have := congr($h (roundTensor V))
+      simp only [pic2ExpressionL_apply, coe_roundTensor, pic2Expression_constantCurvature hf,
+        zero_apply] at this
       norm_num at this]
   simp [pic2ExpressionL_apply, isotropicExpression_def]
 
@@ -238,29 +238,27 @@ theorem mem_interior_pic2Cone {r : algebraicCurvatureSubmodule V} :
 
 /-- Every positive multiple of the constant-curvature tensor of the unit sphere lies in the
 interior of the PIC2 cone. -/
-theorem smul_constantCurvature_mem_interior_pic2Cone {κ : ℝ} (hκ : 0 < κ) :
-    (⟨κ • constantCurvature V, Submodule.smul_mem _ κ (mem_algebraicCurvatureSubmodule.mpr
-      isAlgebraicCurvature_constantCurvature)⟩ : algebraicCurvatureSubmodule V) ∈
+theorem smul_roundTensor_mem_interior_pic2Cone {κ : ℝ} (hκ : 0 < κ) :
+    κ • roundTensor V ∈
       interior (pic2Cone V : Set (algebraicCurvatureSubmodule V)) :=
-  coe_pic2Cone (V := V) ▸ smul_constantCurvature_mem_interior_isPIC2FourFrame hκ
+  coe_pic2Cone (V := V) ▸ smul_roundTensor_mem_interior_isPIC2FourFrame hκ
 
 /-- Every positive multiple of the constant-curvature tensor of the unit sphere lies in the
 interior of the cone of nonnegative isotropic curvature. -/
-theorem smul_constantCurvature_mem_interior_picCone {κ : ℝ} (hκ : 0 < κ) :
-    (⟨κ • constantCurvature V, Submodule.smul_mem _ κ (mem_algebraicCurvatureSubmodule.mpr
-      isAlgebraicCurvature_constantCurvature)⟩ : algebraicCurvatureSubmodule V) ∈
+theorem smul_roundTensor_mem_interior_picCone {κ : ℝ} (hκ : 0 < κ) :
+    κ • roundTensor V ∈
       interior (picCone V : Set (algebraicCurvatureSubmodule V)) :=
-  interior_mono pic2Cone_le_picCone (smul_constantCurvature_mem_interior_pic2Cone hκ)
+  interior_mono pic2Cone_le_picCone (smul_roundTensor_mem_interior_pic2Cone hκ)
 
 /-- The PIC2 cone has nonempty interior. -/
 theorem nonempty_interior_pic2Cone :
     (interior (pic2Cone V : Set (algebraicCurvatureSubmodule V))).Nonempty :=
-  ⟨_, smul_constantCurvature_mem_interior_pic2Cone one_pos⟩
+  ⟨_, smul_roundTensor_mem_interior_pic2Cone one_pos⟩
 
 /-- The cone of nonnegative isotropic curvature has nonempty interior. -/
 theorem nonempty_interior_picCone :
     (interior (picCone V : Set (algebraicCurvatureSubmodule V))).Nonempty :=
-  ⟨_, smul_constantCurvature_mem_interior_picCone one_pos⟩
+  ⟨_, smul_roundTensor_mem_interior_picCone one_pos⟩
 
 /-! ### Ricci-type tensors and the failure of salience in dimension four -/
 
@@ -277,16 +275,23 @@ theorem isotropicExpression_kulkarniNomizu_innerₗ_of_finrank_eq_four
     LinearMap.BilinMap.metricTrace_eq_sum h (OrthonormalBasis.mk hf hspan)]
   simp
 
-/-- In dimension four, the Ricci-type tensor `h ⊙ g` of a traceless symmetric bilinear form `h`
-has nonnegative isotropic curvature; indeed its isotropic expression vanishes on every orthonormal
-four-frame. -/
-theorem kulkarniNomizu_innerₗ_mem_picCone_of_metricTrace_eq_zero (hV : Module.finrank ℝ V = 4)
-    {h : BilinForm ℝ V} (hh : h.IsSymm) (htr : LinearMap.BilinMap.metricTrace h = 0) :
+/-- In dimension four, the Ricci-type tensor `h ⊙ g` of a symmetric bilinear form `h` has
+nonnegative isotropic curvature exactly when `h` has nonnegative trace: its isotropic expression
+is `2 tr h` on every orthonormal four-frame. In particular `h ⊙ g` and `-(h ⊙ g)` both have
+nonnegative isotropic curvature when `h` is traceless. -/
+theorem kulkarniNomizu_innerₗ_mem_picCone_iff (hV : Module.finrank ℝ V = 4)
+    {h : BilinForm ℝ V} (hh : h.IsSymm) :
     (⟨kulkarniNomizu h (innerₗ V), mem_algebraicCurvatureSubmodule.mpr
       (isAlgebraicCurvature_kulkarniNomizu hh isSymm_innerₗ)⟩ : algebraicCurvatureSubmodule V) ∈
-      picCone V :=
-  mem_picCone.mpr <| (isPICFourFrame_def _).2 fun f hf ↦ by
-    rw [isotropicExpression_kulkarniNomizu_innerₗ_of_finrank_eq_four hV h hf, htr, mul_zero]
+      picCone V ↔ 0 ≤ LinearMap.BilinMap.metricTrace h := by
+  rw [mem_picCone, isPICFourFrame_def]
+  refine ⟨fun H ↦ ?_, fun htr f hf ↦ ?_⟩
+  · have := H _ ((stdOrthonormalBasis ℝ V).reindex (finCongr hV)).orthonormal
+    rw [isotropicExpression_kulkarniNomizu_innerₗ_of_finrank_eq_four hV h
+      ((stdOrthonormalBasis ℝ V).reindex (finCongr hV)).orthonormal] at this
+    linarith
+  · rw [isotropicExpression_kulkarniNomizu_innerₗ_of_finrank_eq_four hV h hf]
+    linarith
 
 end FiniteDimensional
 
@@ -311,7 +316,7 @@ theorem not_salient_picCone (hV : Module.finrank ℝ V = 4) :
     rw [LinearMap.BilinMap.metricTrace_eq_sum h b]
     simp [happly, b.inner_eq_ite]
   intro hsal
-  refine hsal _ (kulkarniNomizu_innerₗ_mem_picCone_of_metricTrace_eq_zero hV hh htr) ?_ ?_
+  refine hsal _ ((kulkarniNomizu_innerₗ_mem_picCone_iff hV hh).mpr htr.ge) ?_ ?_
   · intro h0
     have := congr(($h0).val ![b 0, b 2, b 0, b 2])
     simp [happly, b.inner_eq_ite] at this

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Stack.ActionQuotient
-public import TauCeti.CategoryTheory.Sites.Descent.Action.Quotient.Torsor
+public import TauCeti.CategoryTheory.Sites.Descent.Action.Quotient.Lift.Basic
 
 /-!
 # The action on lifts along the projection to an fppf quotient stack
@@ -16,7 +16,7 @@ object `a` of `[X/G]` over an `S`-scheme `T`, the `S`-morphisms `T ⟶ G` act si
 on the lifts of `a` along `X → [X/G]` (`TauCeti.ActionQuotientTorsorExample.bijective_smul_prod`),
 compatibly with restriction (`pullback_smul`), and lifts exist fppf locally on `T`
 (`exists_covering_nonempty_lift`). These are the fppf instances of the site-level torsor
-properties in `TauCeti.CategoryTheory.Sites.Descent.Action.Quotient.Torsor`.
+properties in `TauCeti.CategoryTheory.Sites.Descent.Action.Quotient.Lift.Basic`.
 -/
 
 public noncomputable section

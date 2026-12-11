@@ -41,6 +41,10 @@ respectively continuous, when the metrics of both factors are. Products such as 
   have that factor's inner product.
 * `TauCeti.Manifold.tangentSpaceProdLinearIsometryEquiv`: in the product metric, the tangent space
   of `M × N` is isometric to the `L²` product of the tangent spaces of the factors.
+* `TauCeti.Manifold.tangentSpaceProdInl`, `TauCeti.Manifold.tangentSpaceProdInr`: the factor
+  inclusions `v ↦ (v, 0)` and `w ↦ (0, w)` are linear isometries with orthogonal ranges
+  (`TauCeti.Manifold.inner_tangentSpaceProdInl_tangentSpaceProdInr`); they are continuous on total
+  spaces by `TauCeti.Geometry.Manifold.VectorBundle.Tangent.Prod.Inclusion`.
 
 ## References
 
@@ -65,52 +69,14 @@ variable
   {G : Type*} [TopologicalSpace G] {J : ModelWithCorners ℝ F G}
   {N : Type*} [TopologicalSpace N] [ChartedSpace G N]
 
-/-- The orthogonal sum of the inner products `g₁` on `T_{p.1} M` and `g₂` on `T_{p.2} N`, read on
-the tangent space of `M × N` at `p`. -/
-private def prodTangentInner (g₁ : RiemannianMetric (fun x : M ↦ TangentSpace I x))
-    (g₂ : RiemannianMetric (fun y : N ↦ TangentSpace J y)) (p : M × N) :
-    TangentSpace (I.prod J) p →L[ℝ] TangentSpace (I.prod J) p →L[ℝ] ℝ :=
-  let e := TauCeti.Manifold.tangentSpaceProdEquiv (I := I) (J := J) p
-  e.symm.arrowCongr (e.symm.arrowCongr (ContinuousLinearEquiv.refl ℝ ℝ))
-    ((ContinuousLinearMap.coprodEquivL (S := ℝ)).toContinuousLinearMap.comp
-      ((g₁.inner p.1).prodMap (g₂.inner p.2)))
-
-private theorem prodTangentInner_apply (g₁ : RiemannianMetric (fun x : M ↦ TangentSpace I x))
-    (g₂ : RiemannianMetric (fun y : N ↦ TangentSpace J y)) (p : M × N)
-    (v w : TangentSpace (I.prod J) p) :
-    prodTangentInner g₁ g₂ p v w =
-      g₁.inner p.1 (TauCeti.Manifold.tangentSpaceProdEquiv p v).1
-          (TauCeti.Manifold.tangentSpaceProdEquiv p w).1 +
-        g₂.inner p.2 (TauCeti.Manifold.tangentSpaceProdEquiv p v).2
-          (TauCeti.Manifold.tangentSpaceProdEquiv p w).2 :=
-  (rfl)
-
-/-- The warped product with warping function `1` has the inner product of the product metric. -/
-private theorem warpedProdTangentSpace_one_inner
-    (g₁ : RiemannianMetric (fun x : M ↦ TangentSpace I x))
-    (g₂ : RiemannianMetric (fun y : N ↦ TangentSpace J y)) :
-    (g₁.warpedProdTangentSpace (fun _ ↦ 1) (fun _ ↦ one_ne_zero) g₂).inner =
-      prodTangentInner g₁ g₂ := by
-  ext p v w
-  rw [warpedProdTangentSpace_inner, prodTangentInner_apply, one_pow, one_mul]
-
 /-- The product of Riemannian metrics `g₁` on `M` and `g₂` on `N`: the Riemannian metric on
 `M × N` whose inner product of tangent vectors `(v₁, v₂)` and `(w₁, w₂)` at `(x, y)` is
 `g₁ x v₁ w₁ + g₂ y v₂ w₂`. This is the warped product `warpedProdTangentSpace` with warping
-function `1`, whose properties it inherits; its inner product drops the factor `1 ^ 2`, so that it
-pairs the factors definitionally. -/
+function `1`. -/
 def prodTangentSpace (g₁ : RiemannianMetric (fun x : M ↦ TangentSpace I x))
     (g₂ : RiemannianMetric (fun y : N ↦ TangentSpace J y)) :
-    RiemannianMetric (fun p : M × N ↦ TangentSpace (I.prod J) p) where
-  inner := prodTangentInner g₁ g₂
-  symm := warpedProdTangentSpace_one_inner g₁ g₂ ▸
-    (g₁.warpedProdTangentSpace (fun _ ↦ 1) (fun _ ↦ one_ne_zero) g₂).symm
-  pos := warpedProdTangentSpace_one_inner g₁ g₂ ▸
-    (g₁.warpedProdTangentSpace (fun _ ↦ 1) (fun _ ↦ one_ne_zero) g₂).pos
-  continuousAt := warpedProdTangentSpace_one_inner g₁ g₂ ▸
-    (g₁.warpedProdTangentSpace (fun _ ↦ 1) (fun _ ↦ one_ne_zero) g₂).continuousAt
-  isVonNBounded := warpedProdTangentSpace_one_inner g₁ g₂ ▸
-    (g₁.warpedProdTangentSpace (fun _ ↦ 1) (fun _ ↦ one_ne_zero) g₂).isVonNBounded
+    RiemannianMetric (fun p : M × N ↦ TangentSpace (I.prod J) p) :=
+  g₁.warpedProdTangentSpace (fun _ ↦ 1) (fun _ ↦ one_ne_zero) g₂
 
 /-- The product metric pairs tangent vectors factor by factor. -/
 @[simp]
@@ -121,8 +87,8 @@ theorem prodTangentSpace_inner (g₁ : RiemannianMetric (fun x : M ↦ TangentSp
       g₁.inner p.1 (TauCeti.Manifold.tangentSpaceProdEquiv p v).1
           (TauCeti.Manifold.tangentSpaceProdEquiv p w).1 +
         g₂.inner p.2 (TauCeti.Manifold.tangentSpaceProdEquiv p v).2
-          (TauCeti.Manifold.tangentSpaceProdEquiv p w).2 :=
-  (rfl)
+          (TauCeti.Manifold.tangentSpaceProdEquiv p w).2 := by
+  rw [prodTangentSpace, warpedProdTangentSpace_inner, one_pow, one_mul]
 
 end Bundle.RiemannianMetric
 
@@ -141,19 +107,7 @@ variable
 def prodTangentSpace (g₁ : ContMDiffRiemannianMetric I n E (fun x : M ↦ TangentSpace I x))
     (g₂ : ContMDiffRiemannianMetric J n F (fun y : N ↦ TangentSpace J y)) :
     ContMDiffRiemannianMetric (I.prod J) n (E × F) (fun p : M × N ↦ TangentSpace (I.prod J) p) :=
-  { g₁.toRiemannianMetric.prodTangentSpace g₂.toRiemannianMetric with
-  contMDiff := by
-    have h := (g₁.warpedProdTangentSpace (fun _ ↦ 1) contMDiff_const (fun _ ↦ one_ne_zero)
-      g₂).contMDiff
-    have e : (g₁.warpedProdTangentSpace (fun _ ↦ 1) contMDiff_const (fun _ ↦ one_ne_zero)
-        g₂).inner = (g₁.toRiemannianMetric.prodTangentSpace g₂.toRiemannianMetric).inner := by
-      ext p v w
-      rw [warpedProdTangentSpace_inner, RiemannianMetric.prodTangentSpace_inner, one_pow, one_mul]
-      -- The two sides now differ only by `gᵢ.toRiemannianMetric.inner = gᵢ.inner`, which holds
-      -- by definition of `ContMDiffRiemannianMetric.toRiemannianMetric`.
-      rfl
-    rwa [e] at h
-  }
+  g₁.warpedProdTangentSpace (fun _ ↦ 1) contMDiff_const (fun _ ↦ one_ne_zero) g₂
 
 /-- The product of `C^n` Riemannian metrics pairs tangent vectors factor by factor. -/
 @[simp]
@@ -165,8 +119,8 @@ theorem prodTangentSpace_inner
       g₁.inner p.1 (TauCeti.Manifold.tangentSpaceProdEquiv p v).1
           (TauCeti.Manifold.tangentSpaceProdEquiv p w).1 +
         g₂.inner p.2 (TauCeti.Manifold.tangentSpaceProdEquiv p v).2
-          (TauCeti.Manifold.tangentSpaceProdEquiv p w).2 :=
-  (rfl)
+          (TauCeti.Manifold.tangentSpaceProdEquiv p w).2 := by
+  rw [ContMDiffRiemannianMetric.prodTangentSpace, warpedProdTangentSpace_inner, one_pow, one_mul]
 
 /-- Forgetting smoothness after taking the product of two `C^n` Riemannian metrics gives the
 product of the underlying Riemannian metrics. -/
@@ -175,8 +129,9 @@ theorem prodTangentSpace_toRiemannianMetric
     (g₁ : ContMDiffRiemannianMetric I n E (fun x : M ↦ TangentSpace I x))
     (g₂ : ContMDiffRiemannianMetric J n F (fun y : N ↦ TangentSpace J y)) :
     (g₁.prodTangentSpace g₂).toRiemannianMetric =
-      g₁.toRiemannianMetric.prodTangentSpace g₂.toRiemannianMetric :=
-  (rfl)
+      g₁.toRiemannianMetric.prodTangentSpace g₂.toRiemannianMetric := by
+  rw [ContMDiffRiemannianMetric.prodTangentSpace, RiemannianMetric.prodTangentSpace,
+    warpedProdTangentSpace_toRiemannianMetric]
 
 end Bundle.ContMDiffRiemannianMetric
 
@@ -215,7 +170,7 @@ theorem inner_tangentSpace_prod (p : M × N) (v w : TangentSpace (I.prod J) p) :
     inner ℝ v w =
       inner ℝ (tangentSpaceProdEquiv p v).1 (tangentSpaceProdEquiv p w).1 +
         inner ℝ (tangentSpaceProdEquiv p v).2 (tangentSpaceProdEquiv p w).2 :=
-  (rfl)
+  RiemannianMetric.prodTangentSpace_inner _ _ p v w
 
 /-- The product metric is the warped product with the constant warping function `1`. -/
 theorem isWarpedProduct_one : IsWarpedProduct I J N (fun _ : M ↦ (1 : ℝ)) :=
@@ -290,5 +245,65 @@ theorem tangentSpaceProdLinearIsometryEquiv_symm_apply (p : M × N)
     (v : WithLp 2 (TangentSpace I p.1 × TangentSpace J p.2)) :
     (tangentSpaceProdLinearIsometryEquiv p).symm v = (tangentSpaceProdEquiv p).symm v.ofLp :=
   (rfl)
+
+/-- The first component of a product tangent vector has norm at most its product norm. -/
+theorem norm_tangentSpaceProdEquiv_fst_le (p : M × N) (v : TangentSpace (I.prod J) p) :
+    ‖(tangentSpaceProdEquiv p v).1‖ ≤ ‖v‖ := by
+  have h := WithLp.norm_fst_le _ (tangentSpaceProdLinearIsometryEquiv p v)
+  rw [LinearIsometryEquiv.norm_map] at h
+  simpa only [tangentSpaceProdLinearIsometryEquiv_apply, WithLp.toLp_fst] using h
+
+/-- The second component of a product tangent vector has norm at most its product norm. -/
+theorem norm_tangentSpaceProdEquiv_snd_le (p : M × N) (v : TangentSpace (I.prod J) p) :
+    ‖(tangentSpaceProdEquiv p v).2‖ ≤ ‖v‖ := by
+  have h := WithLp.norm_snd_le _ (tangentSpaceProdLinearIsometryEquiv p v)
+  rw [LinearIsometryEquiv.norm_map] at h
+  simpa only [tangentSpaceProdLinearIsometryEquiv_apply, WithLp.toLp_snd] using h
+
+/-- Inserting a vector into the first factor preserves its norm. -/
+@[simp↓]
+theorem norm_tangentSpaceProdEquiv_symm_mk_zero (p : M × N) (v : TangentSpace I p.1) :
+    ‖(tangentSpaceProdEquiv (I := I) (J := J) p).symm (v, 0)‖ = ‖v‖ := by
+  simpa only [tangentSpaceProdLinearIsometryEquiv_symm_apply, WithLp.ofLp_toLp,
+    WithLp.norm_toLp_fst] using
+    (tangentSpaceProdLinearIsometryEquiv (I := I) (J := J) p).symm.norm_map
+      (WithLp.toLp 2 (v, 0))
+
+/-- Inserting a vector into the second factor preserves its norm. -/
+@[simp↓]
+theorem norm_tangentSpaceProdEquiv_symm_zero_mk (p : M × N) (v : TangentSpace J p.2) :
+    ‖(tangentSpaceProdEquiv (I := I) (J := J) p).symm (0, v)‖ = ‖v‖ := by
+  simpa only [tangentSpaceProdLinearIsometryEquiv_symm_apply, WithLp.ofLp_toLp,
+    WithLp.norm_toLp_snd] using
+    (tangentSpaceProdLinearIsometryEquiv (I := I) (J := J) p).symm.norm_map
+      (WithLp.toLp 2 (0, v))
+
+/-- The inclusion `v ↦ (v, 0)` of the tangent space of the first factor into the tangent space of
+the product, a linear isometry for the product metric. -/
+def tangentSpaceProdInl (p : M × N) : TangentSpace I p.1 →ₗᵢ[ℝ] TangentSpace (I.prod J) p where
+  toLinearMap := (tangentSpaceProdEquiv p).symm.toLinearMap ∘ₗ LinearMap.inl ℝ _ _
+  norm_map' := norm_tangentSpaceProdEquiv_symm_mk_zero p
+
+/-- The inclusion `w ↦ (0, w)` of the tangent space of the second factor into the tangent space of
+the product, a linear isometry for the product metric. -/
+def tangentSpaceProdInr (p : M × N) : TangentSpace J p.2 →ₗᵢ[ℝ] TangentSpace (I.prod J) p where
+  toLinearMap := (tangentSpaceProdEquiv p).symm.toLinearMap ∘ₗ LinearMap.inr ℝ _ _
+  norm_map' := norm_tangentSpaceProdEquiv_symm_zero_mk p
+
+@[simp]
+theorem tangentSpaceProdInl_apply (p : M × N) (v : TangentSpace I p.1) :
+    tangentSpaceProdInl (J := J) p v = (tangentSpaceProdEquiv p).symm (v, 0) :=
+  (rfl)
+
+@[simp]
+theorem tangentSpaceProdInr_apply (p : M × N) (w : TangentSpace J p.2) :
+    tangentSpaceProdInr (I := I) p w = (tangentSpaceProdEquiv p).symm (0, w) :=
+  (rfl)
+
+/-- The two factors are orthogonal in the product metric. -/
+theorem inner_tangentSpaceProdInl_tangentSpaceProdInr (p : M × N) (v : TangentSpace I p.1)
+    (w : TangentSpace J p.2) :
+    inner ℝ (tangentSpaceProdInl p v) (tangentSpaceProdInr p w) = 0 := by
+  simp [inner_tangentSpace_prod, -tangentSpaceProdEquiv_symm_apply]
 
 end TauCeti.Manifold

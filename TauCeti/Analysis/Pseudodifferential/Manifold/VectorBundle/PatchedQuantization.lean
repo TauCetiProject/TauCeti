@@ -250,7 +250,7 @@ theorem sectionPatchedQuantization_apply
 
 /-- The `i`-th chart quantization of a patched quantization is supported in
 `eᵢ⁻¹(supp φᵢ ∪ supp ψᵢ)`. -/
-private theorem tsupport_sectionChartQuantization_subset_union {m' : ℝ}
+theorem tsupport_sectionChartQuantization_subset_union {m' : ℝ}
     (b : ι → ClassicalSymbol n V W m') (i : ι) (s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) :
     ((e i).sectionChartQuantization (he i) (t i) (t' i) (φ i) (ψ i)
         (((e i).symm_image_tsupport_subset_source (φ i)).trans (hF i))
@@ -260,7 +260,7 @@ private theorem tsupport_sectionChartQuantization_subset_union {m' : ℝ}
     (image_mono subset_union_left)
 
 /-- At each point only finitely many chart quantizations of a patched quantization are nonzero. -/
-private theorem finite_support_sectionChartQuantization_apply {m' : ℝ}
+theorem finite_support_sectionChartQuantization_apply {m' : ℝ}
     (b : ι → ClassicalSymbol n V W m')
     (hS : LocallyFinite fun i ↦ (e i).symm '' (tsupport (φ i) ∪ tsupport (ψ i)))
     (s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) (x : M) :
@@ -333,6 +333,21 @@ theorem sectionPatchedQuantization_eq_add {m₁ m₂ : ℝ} {b : ι → Classica
       (finite_support_sectionChartQuantization_apply he t t' hE hF φ ψ c hS s x)]
   simp only [(e _).sectionChartQuantization_eq_add (he _) _ _ _ _ _ _ _ (h _), LinearMap.add_apply,
     ContMDiffSection.coe_add, Pi.add_apply]
+
+/-- The patched quantization is homogeneous in the full symbols, also for classical symbols of
+different orders: if the full symbols of `aᵢ` are `c` times those of `bᵢ`, then
+`∑ᵢ Op_{eᵢ}(aᵢ) = c • ∑ᵢ Op_{eᵢ}(bᵢ)`. -/
+theorem sectionPatchedQuantization_eq_smul {m₁ : ℝ} {b : ι → ClassicalSymbol n V W m₁} (c : ℂ)
+    (hS : LocallyFinite fun i ↦ (e i).symm '' (tsupport (φ i) ∪ tsupport (ψ i)))
+    (h : ∀ i, (a i).toSymbol.coefficient = c • (b i).toSymbol.coefficient) :
+    sectionPatchedQuantization he t t' hE hF φ ψ a hS =
+      c • sectionPatchedQuantization he t t' hE hF φ ψ b hS := by
+  ext s x
+  rw [LinearMap.smul_apply, ContMDiffSection.coe_smul_of_normedAlgebra, Pi.smul_apply,
+    sectionPatchedQuantization_apply, sectionPatchedQuantization_apply,
+    smul_finsum' _ (finite_support_sectionChartQuantization_apply he t t' hE hF φ ψ b hS s x)]
+  simp only [(e _).sectionChartQuantization_eq_smul (he _) _ _ _ _ _ _ _ c (h _),
+    LinearMap.smul_apply, ContMDiffSection.coe_smul_of_normedAlgebra, Pi.smul_apply]
 
 variable {ρ χ : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ)}
 

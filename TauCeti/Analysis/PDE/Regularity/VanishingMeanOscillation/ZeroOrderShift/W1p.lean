@@ -506,7 +506,8 @@ private theorem forall_integral_eq_sub (ha : AEStronglyMeasurable a volume)
     have h2 := W1p.gradient_sub_ae v₁ v₂
     simp only [Opens.coe_top, Measure.restrict_univ] at h1 h2
     filter_upwards [h1, h2] with x hx1 hx2
-    simp only [hx1, hx2, Pi.sub_apply, map_sub]
+    rw [hx1, hx2]
+    simp only [Pi.sub_apply, map_sub]
     ring
   rw [eL, integral_sub (hA₁.fun_add hB₁) (hA₂.fun_add hB₂), h₁, h₂]
   simp only [Pi.sub_apply, sub_mul, inner_sub_left]
@@ -790,9 +791,9 @@ private theorem integral_add_integral_eq_of_isWeakSolution {q : ℝ≥0∞} [Fac
         ∫ x, κ * W1p.value u x * W1p.value w x ∂volume := by
     refine ((hell.transpose.continuous_energyFormIntegral_jetField_left (Omega := ⊤) (p := q)
       (q := p) ((continuous_id.matrix_transpose).comp_aestronglyMeasurable ha.restrict) u).add
-      ((hκu.innerLpCLM ℝ (q' := q)).comp W1p.valueL).continuous).congr fun w => ?_
+      ((hκu.innerLpCLM ℝ (q' := q)).comp W1p.value).continuous).congr fun w => ?_
     rw [Pi.add_apply, energyFormIntegral_zero_zero_eq_integral, ContinuousLinearMap.comp_apply,
-      MemLp.innerLpCLM_apply, W1p.valueL_apply]
+      MemLp.innerLpCLM_apply]
     simp only [hμ, Opens.coe_top, Measure.restrict_univ, jetField_apply]
     congr 1
     · exact integral_congr_ae (ae_of_all _ fun x => matrixBilinearForm_transpose_apply _ _ _)
@@ -800,13 +801,12 @@ private theorem integral_add_integral_eq_of_isWeakSolution {q : ℝ≥0∞} [Fac
         simp only [RCLike.inner_apply, conj_trivial]
         ring)
   let Ψ : W1p volume (⊤ : Opens E) q →L[ℝ] ℝ :=
-    ((hf.restrict _).innerLpCLM ℝ (q' := q)).comp W1p.valueL +
-      ((hG.restrict _).innerLpCLM ℝ (q' := q)).comp W1p.gradientL
+    ((hf.restrict _).innerLpCLM ℝ (q' := q)).comp W1p.value +
+      ((hG.restrict _).innerLpCLM ℝ (q' := q)).comp W1p.gradient
   have hΨ (w : W1p volume (⊤ : Opens E) q) : Ψ w =
       ∫ x, f x * W1p.value w x ∂volume + ∫ x, ⟪G x, W1p.gradient w x⟫_ℝ ∂volume := by
     simp only [Ψ, add_apply, ContinuousLinearMap.comp_apply, MemLp.innerLpCLM_apply,
       Opens.coe_top, Measure.restrict_univ]
-    rw [W1p.gradientL_apply, W1p.valueL_apply]
     congr 1
     exact integral_congr_ae (ae_of_all _ fun x => by
       simp only [RCLike.inner_apply, conj_trivial]
@@ -916,7 +916,7 @@ theorem exists_eLpNorm_gradient_add_sqrt_mul_eLpNorm_value_le_of_setAverage_le_o
   have hum := W1p.memLp_value u
   have hgm := W1p.memLp_gradient u
   -- The error term of the cutoff estimates, independent of the cutoff.
-  set K := C * (ENNReal.ofReal Lam * eLpNorm (W1p.value u : E → ℝ) p volume +
+  let K := C * (ENNReal.ofReal Lam * eLpNorm (W1p.value u : E → ℝ) p volume +
       ENNReal.ofReal (√κ)⁻¹ * (eLpNorm G p volume +
         ENNReal.ofReal Lam * eLpNorm (W1p.gradient u : E → E) p volume)) +
       eLpNorm (W1p.value u : E → ℝ) p volume

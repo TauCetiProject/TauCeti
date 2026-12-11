@@ -168,6 +168,13 @@ def IsNondegenerate.volumeOrientation [FiniteDimensional ℝ E] (h : σ.IsNondeg
   Manifold.Orientation.ofTopForm hn (σ.volumeForm n).val
     ((σ.volumeForm n).isSmoothForm.of_le bot_le) (h.volumeForm_apply_ne_zero hn)
 
+/-- The symplectic orientation is the orientation determined by the symplectic volume form. -/
+theorem IsNondegenerate.volumeOrientation_eq_ofTopForm [FiniteDimensional ℝ E]
+    (h : σ.IsNondegenerate) (hn : finrank ℝ E = 2 * n) :
+    h.volumeOrientation hn = Manifold.Orientation.ofTopForm hn (σ.volumeForm n).val
+      ((σ.volumeForm n).isSmoothForm.of_le bot_le) (h.volumeForm_apply_ne_zero hn) :=
+  (rfl)
+
 /-- A tangent basis is positive for the symplectic orientation exactly when the symplectic volume
 form is positive on it. -/
 theorem IsNondegenerate.orientation_eq_orientationAt_volumeOrientation_iff [FiniteDimensional ℝ E]

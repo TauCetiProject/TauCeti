@@ -12,8 +12,10 @@ public import TauCeti.AlgebraicTopology.SimplicialComplex.Simplex.Realization
 
 import Mathlib.Geometry.Convex.ConvexSpace.CompactSpaceStdSimplex
 import Mathlib.Topology.UniformSpace.HeineCantor
+import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Finite
 import TauCeti.AlgebraicTopology.SimplicialComplex.Subdivision.Edgewise.Fatness
 import TauCeti.Analysis.Convex.Interpolation
+import TauCeti.Topology.MetricSpace.Lebesgue
 
 /-!
 # Uniform approximation in values on edgewise subdivisions
@@ -30,7 +32,20 @@ images. This is the zeroth-order part of secant approximation in smooth triangul
 In the same way, a continuous map varies arbitrarily little on every face of a sufficiently fine
 edgewise subdivision of a simplex. For a complex with finitely many faces, the bounds on the
 individual faces combine: a continuous map of its realization varies by less than any `ε` on the
-image of every closed simplex of all sufficiently fine edgewise subdivisions.
+image of every closed simplex of all sufficiently fine edgewise subdivisions. Likewise, every open
+cover of the compact realization has a Lebesgue number in its finite vertex coordinate space, so
+the closed simplices of all sufficiently fine edgewise subdivisions lie in members of the cover.
+
+## Main results
+
+* `Continuous.eventually_norm_sum_smul_sub_lt_edgewiseSubdivision`: the secant maps of a continuous
+  map on a closed simplex approximate it uniformly on fine edgewise subdivisions.
+* `Continuous.eventually_norm_sub_lt_edgewiseSubdivision`: a continuous map of the realization of
+  a finite complex varies arbitrarily little on every closed simplex of all fine edgewise
+  subdivisions.
+* `AbstractSimplicialComplex.eventually_forall_exists_range_subset_edgewiseSubdivision`: the closed
+  simplices of all fine edgewise subdivisions of a finite complex refine any open cover of its
+  realization.
 
 ## References
 
@@ -162,3 +177,38 @@ theorem Continuous.eventually_norm_sub_lt_edgewiseSubdivision
   exact hk σ ρ.val ρ.property (edgewiseVertexPoint hρσ) (coe_edgewiseVertexPoint hρσ) x y _ _
     (fun i => edgewiseSubdivisionFaceMap_apply_eq_sum_edgewiseVertexPoint hρσ x i)
     (fun i => edgewiseSubdivisionFaceMap_apply_eq_sum_edgewiseVertexPoint hρσ y i)
+
+open TauCeti.SetLike in
+/-- **Fine edgewise subdivisions refine open covers.** Let `K` be a complex with finitely many
+faces and `U` an open cover of its realization. For all sufficiently large `k`, the image in `|K|`
+of every closed simplex of the `k`-th edgewise subdivision of `K` lies in a member of the cover.
+This is the Lebesgue number lemma for edgewise subdivisions. -/
+theorem AbstractSimplicialComplex.eventually_forall_exists_range_subset_edgewiseSubdivision
+    {ι : Type*} [LinearOrder ι] {K : AbstractSimplicialComplex ι} (hK : K.faces.Finite)
+    {α : Sort*} {U : α → Set (Realization K)} (hU : ∀ i, IsOpen (U i))
+    (hcov : ⋃ i, U i = Set.univ) :
+    ∀ᶠ k in atTop, ∀ ρ : Face (K.edgewiseSubdivision k), ∃ i,
+      Set.range (edgewiseSubdivisionRealizationMap K k ∘ faceInclusion _ ρ) ⊆ U i := by
+  -- Use coordinates on the finite set of vertices to take one global Lebesgue number.
+  let V := PreAbstractSimplicialComplex.faceUnion hK
+  have hV (x : Realization K) : x.val.support ⊆ V :=
+    PreAbstractSimplicialComplex.subset_faceUnion hK (support_mem K x)
+  let g : Realization K → (V → ℝ) := fun x v => x.val v
+  have : CompactSpace (Realization K) := K.compactSpace_realization_of_finite_faces hK
+  have hgc : Continuous g :=
+    continuous_pi fun v => (continuous_apply v.val).comp (continuous_realization_coe K)
+  have hginj : Function.Injective g := by
+    intro x y hxy
+    apply Subtype.ext
+    rw [← Finsupp.extendDomain_subtypeDomain x.val (fun a ha => hV x ha),
+      ← Finsupp.extendDomain_subtypeDomain y.val (fun a ha => hV y ha)]
+    exact congrArg Finsupp.extendDomain (Finsupp.ext (congrFun hxy))
+  obtain ⟨m, hm, hball⟩ :=
+    TauCeti.exists_pos_forall_exists_forall_dist_lt_mem hgc hginj hU hcov.ge
+  filter_upwards [hgc.eventually_norm_sub_lt_edgewiseSubdivision hK hm] with k hk ρ
+  -- Center the Lebesgue ball at the image of the barycenter of `ρ`.
+  let y₀ : StandardSimplex ρ.val := ⟨faceBarycenter _ ρ, faceBarycenter_mem _ ρ⟩
+  obtain ⟨i, hi⟩ := hball (edgewiseSubdivisionRealizationMap K k (faceInclusion _ ρ y₀))
+  refine ⟨i, ?_⟩
+  rintro _ ⟨y, rfl⟩
+  exact hi _ (by simpa only [Function.comp_apply, dist_eq_norm] using hk ρ y y₀)

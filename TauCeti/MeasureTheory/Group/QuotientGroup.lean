@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Function.StronglyMeasurable.Basic
 public import Mathlib.MeasureTheory.Group.Measure
 public import TauCeti.GroupTheory.QuotientGroup.LiftPeriodic
+import TauCeti.MeasureTheory.Function.StronglyMeasurable.Quotient
 import TauCeti.MeasureTheory.Group.Measure
 
 /-!
@@ -83,12 +84,8 @@ is strongly measurable. -/]
 theorem stronglyMeasurable_liftPeriodic {F : Type*} [TopologicalSpace F]
     [TopologicalSpace.PseudoMetrizableSpace F]
     (s : Subgroup G) {g : G → F} (hg : ∀ a, ∀ v ∈ s, g (a * v) = g a)
-    (hm : StronglyMeasurable g) : StronglyMeasurable (liftPeriodic s g hg) := by
-  borelize F
-  refine stronglyMeasurable_iff_measurable_separable.2
-    ⟨measurable_liftPeriodic s hg hm.measurable, ?_⟩
-  rw [← mk_surjective.range_comp, liftPeriodic_comp_mk]
-  exact hm.isSeparable_range
+    (hm : StronglyMeasurable g) : StronglyMeasurable (liftPeriodic s g hg) :=
+  stronglyMeasurable_from_quotient.2 <| by rwa [liftPeriodic_comp_mk]
 
 variable (N : Subgroup G) [N.Normal] (μ : Measure G)
 

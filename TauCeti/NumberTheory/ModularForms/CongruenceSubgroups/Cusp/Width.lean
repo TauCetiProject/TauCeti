@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Basic
 public import TauCeti.NumberTheory.ModularForms.Norm.Cusps
 public import TauCeti.NumberTheory.Modular.ConjugateTranslation
 import Mathlib.Algebra.GCDMonoid.Nat
+import TauCeti.Data.Nat.GCD
 
 /-!
 # Cusp widths of `Γ₀(N)`
@@ -32,8 +33,12 @@ generator modulo `N` depend only on the `Γ₀(N)`-orbit of the cusp (see also
 ## Main declarations
 
 * `TauCeti.cuspWidthGamma0`: the width `N / gcd(N,c²)` of the cusp `γ ∞`.
+* `TauCeti.cuspWidthGamma0_eq_div_mul_gcd`: the width is `N / (g · gcd(g, N/g))` for
+  `g = gcd(c, N)`, the divisor in the label of the cusp.
 * `TauCeti.conj_T_zpow_mem_Gamma0_iff_cuspWidthGamma0_dvd`: the translations in `Γ₀(N)` fixing
   `γ ∞` are the powers of `T` with exponent divisible by the width.
+* `TauCeti.conj_T_zpow_mem_Gamma1_iff`: the translations in `Γ₁(N)` fixing `γ ∞`; at `γ = S`
+  the cusp `0` of `Γ₁(N)` has width `N`.
 * `TauCeti.cuspGeneratorGamma0`: the element `γ T^w γ⁻¹` of `Γ₀(N)`.
 * `TauCeti.cuspWidthGamma0_mul_mul` and `TauCeti.Gamma0Map_cuspGeneratorGamma0_mul_mul`: the
   width and the lower-right entry of the generator modulo `N` are unchanged when `γ` is multiplied
@@ -59,6 +64,17 @@ theorem conj_T_zpow_mem_Gamma0_iff (N : ℕ) (γ : SL(2, ℤ)) (j : ℤ) :
   rw [γ.coe_conj_T_zpow j]
   simp [neg_mul]
 
+/-- A translation fixing `γ ∞` lies in `Γ₁(N)` exactly when the level divides its exponent times
+`a c` and times `c²`, for `γ = [a,b;c,d]`. At `γ = S`, where `a = 0` and `c = 1`, this says that
+the cusp `S ∞ = 0` of `Γ₁(N)` has width `N`. -/
+theorem conj_T_zpow_mem_Gamma1_iff (N : ℕ) (γ : SL(2, ℤ)) (j : ℤ) :
+    γ * ModularGroup.T ^ j * γ⁻¹ ∈ Gamma1 N ↔
+      (N : ℤ) ∣ j * γ 0 0 * γ 1 0 ∧ (N : ℤ) ∣ j * γ 1 0 ^ 2 := by
+  rw [Gamma1_mem, γ.coe_conj_T_zpow j]
+  simp only [of_apply, cons_val', cons_val_zero, cons_val_one, empty_val', cons_val_fin_one,
+    Int.cast_sub, Int.cast_add, Int.cast_one, sub_eq_self, add_eq_left, neg_mul, Int.cast_neg,
+    neg_eq_zero, ZMod.intCast_zmod_eq_zero_iff_dvd _ N, and_self_left]
+
 /-- **The width of the cusp `γ ∞` of `Γ₀(N)`**: `N / gcd(N,c²)` for `c = γ₁₀` the lower-left
 entry of `γ`, so that `γ ∞ = a / c`. At positive level, the translations in `Γ₀(N)` fixing
 `γ ∞` are the conjugates `γ Tʲ γ⁻¹` with `j` a multiple of the width
@@ -69,6 +85,14 @@ def cuspWidthGamma0 (N : ℕ) (γ : SL(2, ℤ)) : ℕ :=
 
 theorem cuspWidthGamma0_def (N : ℕ) (γ : SL(2, ℤ)) :
     cuspWidthGamma0 N γ = N / Nat.gcd N ((γ 1 0).natAbs ^ 2) := (rfl)
+
+/-- The width of the cusp `γ ∞ = a / c` of `Γ₀(N)` is `N / (g · gcd(g, N/g))` for `g = gcd(c, N)`,
+since `gcd(N, c²) = g · gcd(g, N/g)`. It depends on the cusp only through `g`. -/
+theorem cuspWidthGamma0_eq_div_mul_gcd (N : ℕ) (γ : SL(2, ℤ)) :
+    cuspWidthGamma0 N γ =
+      N / (Int.gcd (γ 1 0) N * Nat.gcd (Int.gcd (γ 1 0) N) (N / Int.gcd (γ 1 0) N)) := by
+  rw [cuspWidthGamma0_def, Nat.gcd_sq_eq_gcd_mul_gcd_div, Int.gcd_eq_natAbs_gcd_natAbs,
+    Int.natAbs_natCast]
 
 /-- The width of a cusp divides the level. -/
 theorem cuspWidthGamma0_dvd (N : ℕ) (γ : SL(2, ℤ)) : cuspWidthGamma0 N γ ∣ N :=

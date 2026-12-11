@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Distribution.Distribution
+import Mathlib.Analysis.LocallyConvex.Barrelled
 import TauCeti.Analysis.Distribution.TestFunction.Basic
+import TauCeti.Analysis.Distribution.TestFunction.Frechet
 
 /-!
 # Local finite order of distributions
@@ -15,8 +17,16 @@ A distribution has finite order on each compact set: for a compact `K ⊆ Ω` it
 function supported in `K` is bounded by a constant times a bound on the derivatives of the test
 function up to some fixed order `N`, which is at most the order of the distribution.
 
+The order and the constant can be chosen uniformly for a set of distributions which is bounded at
+every test function: the space `𝓓^{n}_{K}(E, ℝ)` of `C^n` functions supported in `K` is a Fréchet
+space, hence barrelled (`ContDiffMapSupportedIn.instBaireSpace`), so by the Banach–Steinhaus
+theorem such a set is equicontinuous on it.
+
 ## Main declarations
 
+* `Distribution.exists_forall_norm_apply_le_of_bddAbove`: a set of distributions of order at most
+  `n` which is bounded at every test function has a uniform finite order `N ≤ n` on each compact
+  set.
 * `Distribution.exists_norm_apply_le`: a distribution of order at most `n` has finite order
   `N ≤ n` on each compact set.
 * `Distribution.isLittleO_apply_of_norm_iteratedFDeriv_le`: a map with such a finite-order bound
@@ -25,7 +35,10 @@ function up to some fixed order `N`, which is at most the order of the distribut
 
 ## References
 
-* [L. Hörmander, *The Analysis of Linear Partial Differential Operators I*][hormander2003], §2.1.
+* [L. Hörmander, *The Analysis of Linear Partial Differential Operators I*][hormander2003], §2.1
+  and Theorem 2.1.8.
+* F. Trèves, *Topological Vector Spaces, Distributions and Kernels*, Academic Press, 1967,
+  Chapter 33 (the Banach–Steinhaus theorem in barrelled spaces).
 -/
 
 public section
@@ -38,36 +51,61 @@ namespace Distribution
 variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [SeminormedAddCommGroup F] [NormedSpace ℝ F] {Ω : Opens E} {n : ℕ∞}
 
-/-- **A distribution has finite order on each compact set.** For a distribution `T` of order at
-most `n` and a compact `K ⊆ Ω`, there are an order `N ≤ n` and a constant `C` such that
-`‖T φ‖ ≤ C * M` for every test function `φ` supported in `K` whose derivatives of order at most
-`N` are all bounded by `M`. -/
-theorem exists_norm_apply_le (T : 𝓓'^{n}(Ω, F)) {K : Compacts E} (hK : (K : Set E) ⊆ Ω) :
-    ∃ (N : ℕ) (C : ℝ), (N : ℕ∞) ≤ n ∧ 0 ≤ C ∧ ∀ φ : 𝓓^{n}(Ω, ℝ), tsupport φ ⊆ K → ∀ M, 0 ≤ M →
-      (∀ i ≤ N, ∀ x, ‖iteratedFDeriv ℝ i φ x‖ ≤ M) → ‖T φ‖ ≤ C * M := by
-  let T' : 𝓓^{n}_{K}(E, ℝ) →L[ℝ] F := (T : 𝓓^{n}(Ω, ℝ) →L[ℝ] F).comp (ofSupportedInCLM ℝ hK)
-  obtain ⟨s, C, -, hC⟩ := Seminorm.bound_of_continuous
-    (ContDiffMapSupportedIn.withSeminorms ℝ E ℝ n K) ((normSeminorm ℝ F).comp T'.toLinearMap)
-    (continuous_norm.comp T'.continuous)
+/-- **Uniform finite order of a pointwise bounded set of distributions** (Banach–Steinhaus). Let
+`B` be a set of distributions of order at most `n` whose values at every test function are
+bounded. For a compact `K ⊆ Ω` there are an order `N ≤ n` and a constant `C` such that
+`‖T φ‖ ≤ C * M` for every `T ∈ B` and every test function `φ` supported in `K` whose derivatives
+of order at most `N` are all bounded by `M`. -/
+theorem exists_forall_norm_apply_le_of_bddAbove {B : Set 𝓓'^{n}(Ω, F)}
+    (hB : ∀ φ : 𝓓^{n}(Ω, ℝ), BddAbove ((fun T : 𝓓'^{n}(Ω, F) ↦ ‖T φ‖) '' B))
+    {K : Compacts E} (hK : (K : Set E) ⊆ Ω) :
+    ∃ (N : ℕ) (C : ℝ), (N : ℕ∞) ≤ n ∧ 0 ≤ C ∧ ∀ T ∈ B, ∀ φ : 𝓓^{n}(Ω, ℝ), tsupport φ ⊆ K →
+      ∀ M, 0 ≤ M → (∀ i ≤ N, ∀ x, ‖iteratedFDeriv ℝ i φ x‖ ≤ M) → ‖T φ‖ ≤ C * M := by
+  let T' (T : B) : 𝓓^{n}_{K}(E, ℝ) →L[ℝ] F :=
+    ((T : 𝓓'^{n}(Ω, F)) : 𝓓^{n}(Ω, ℝ) →L[ℝ] F).comp (ofSupportedInCLM ℝ hK)
+  -- Banach–Steinhaus: the distributions in `B` are equicontinuous on `𝓓^{n}_{K}(E, ℝ)`.
+  have hT : UniformEquicontinuous ((↑) ∘ T') :=
+    (norm_withSeminorms ℝ F).banach_steinhaus fun _ φ ↦ by
+      obtain ⟨R, hR⟩ := hB (ofSupportedIn hK φ)
+      exact ⟨R, by rintro _ ⟨T, rfl⟩; exact hR ⟨T, T.property, rfl⟩⟩
+  obtain ⟨q, hq, hTq⟩ :=
+    ((norm_withSeminorms ℝ F).uniformEquicontinuous_iff_exists_continuous_seminorm
+      fun T ↦ (T' T).toLinearMap).1 hT 0
+  obtain ⟨s, C, -, hC⟩ :=
+    Seminorm.bound_of_continuous (ContDiffMapSupportedIn.withSeminorms ℝ E ℝ n K) q hq
   -- Only the seminorms of order at most `n` are nonzero, so the orders above `n` can be dropped.
   let s' := s.filter fun i : ℕ ↦ (i : ℕ∞) ≤ n
-  refine ⟨s'.sup id, C, ?_, C.property, fun φ hφ M hM hφM => ?_⟩
+  refine ⟨s'.sup id, C, ?_, C.property, fun T hT φ hφ M hM hφM ↦ ?_⟩
   · exact Finset.sup_induction (p := fun k : ℕ ↦ (k : ℕ∞) ≤ n) (by simp)
       (fun a ha b hb ↦ by rw [Nat.mono_cast.map_max]; exact max_le ha hb)
       fun i hi ↦ (Finset.mem_filter.1 hi).2
   let ψ : 𝓓^{n}_{K}(E, ℝ) := .of_support_subset φ.contDiff ((subset_tsupport _).trans hφ)
   have hψ : ofSupportedInCLM ℝ hK ψ = φ :=
     ofSupportedInCLM_of_support_subset ℝ hK φ _
-  calc ‖T φ‖ = ‖T (ofSupportedInCLM ℝ hK ψ)‖ := by rw [hψ]
-    -- `T'` is by definition `T` precomposed with the inclusion `ofSupportedInCLM ℝ hK`.
-    _ = (normSeminorm ℝ F).comp T'.toLinearMap ψ := rfl
+  -- `T' T ψ` is `T (ofSupportedInCLM ℝ hK ψ)` by the definitions of `T'` and of composition; the
+  -- distribution `T` is used as a continuous linear map through the type synonym `→L_c[ℝ]`, so
+  -- `ContinuousLinearMap.comp_apply` does not fire syntactically and the step is closed by `rfl`.
+  calc ‖T φ‖ = ‖T' ⟨T, hT⟩ ψ‖ := by rw [← hψ]; rfl
+    _ ≤ q ψ := by simpa using hTq ⟨T, hT⟩ ψ
     _ ≤ (C • s.sup (ContDiffMapSupportedIn.seminorm ℝ E ℝ n K)) ψ := hC ψ
     _ ≤ C * M := by
       rw [smul_apply, NNReal.smul_def, smul_eq_mul]
       gcongr
-      refine Seminorm.finset_sup_apply_le hM fun i hi => ?_
+      refine Seminorm.finset_sup_apply_le hM fun i hi ↦ ?_
       rw [ContDiffMapSupportedIn.seminorm_le_iff ℝ hM]
-      exact fun hin x _ => hφM i (Finset.le_sup (f := id) (Finset.mem_filter.2 ⟨hi, hin⟩)) x
+      exact fun hin x _ ↦ hφM i (Finset.le_sup (f := id) (Finset.mem_filter.2 ⟨hi, hin⟩)) x
+
+/-- **A distribution has finite order on each compact set.** For a distribution `T` of order at
+most `n` and a compact `K ⊆ Ω`, there are an order `N ≤ n` and a constant `C` such that
+`‖T φ‖ ≤ C * M` for every test function `φ` supported in `K` whose derivatives of order at most
+`N` are all bounded by `M`. This is the case `B = {T}` of
+`Distribution.exists_forall_norm_apply_le_of_bddAbove`. -/
+theorem exists_norm_apply_le (T : 𝓓'^{n}(Ω, F)) {K : Compacts E} (hK : (K : Set E) ⊆ Ω) :
+    ∃ (N : ℕ) (C : ℝ), (N : ℕ∞) ≤ n ∧ 0 ≤ C ∧ ∀ φ : 𝓓^{n}(Ω, ℝ), tsupport φ ⊆ K → ∀ M, 0 ≤ M →
+      (∀ i ≤ N, ∀ x, ‖iteratedFDeriv ℝ i φ x‖ ≤ M) → ‖T φ‖ ≤ C * M := by
+  obtain ⟨N, C, hN, hC, h⟩ :=
+    exists_forall_norm_apply_le_of_bddAbove (B := {T}) (fun φ ↦ by simp) hK
+  exact ⟨N, C, hN, hC, h T rfl⟩
 
 /-- **Finite order turns `o(‖g‖)` derivative bounds into `o(‖g‖)` values.** Let `P` satisfy a
 finite-order bound of order `N` on `K`, as in `Distribution.exists_norm_apply_le`. If along a

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Ricci
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Riemann
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Scalar.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Prod
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Regularity
@@ -46,6 +47,8 @@ whose Lie brackets are computed factor by factor
   of the product metric on smooth product fields.
 * `TauCeti.Manifold.tangentSpaceProdEquiv_curvatureTensor_leviCivitaConnection_prod`: the curvature
   tensor of the product metric is the product of the curvature tensors.
+* `TauCeti.Manifold.riemannCurvatureTensor_leviCivitaConnection_prod`: the metric-lowered
+  curvature tensor is the sum of the factor tensors on their components.
 * `TauCeti.Manifold.ricciTensor_leviCivitaConnection_prod`: the Ricci tensor of the product metric
   is the sum of the Ricci tensors.
 * `TauCeti.Manifold.scalarCurvature_leviCivitaConnection_prod`: the scalar curvature of the product
@@ -151,6 +154,20 @@ theorem tangentSpaceProdEquiv_curvatureTensor_leviCivitaConnection_prod (p : M �
     curvatureOperator_leviCivitaConnection_prodVectorField hX₁ hY₁ hZ₁ hX₂ hY₂ hZ₂]
   simp only [e, tangentSpaceProdEquiv_prodVectorField, curvatureTensor_apply _ _ hX₁ hY₁ hZ₁,
     curvatureTensor_apply _ _ hX₂ hY₂ hZ₂]
+
+/-- The metric-lowered curvature tensor of a product is the sum of the tensors applied
+componentwise. -/
+theorem riemannCurvatureTensor_leviCivitaConnection_prod (p : M × N)
+    (u v w z : TangentSpace (I.prod J) p) :
+    (leviCivitaConnection (I.prod J) (M × N)).riemannCurvatureTensor p u v w z =
+      (leviCivitaConnection I M).riemannCurvatureTensor p.1 (tangentSpaceProdEquiv p u).1
+        (tangentSpaceProdEquiv p v).1 (tangentSpaceProdEquiv p w).1
+        (tangentSpaceProdEquiv p z).1 +
+      (leviCivitaConnection J N).riemannCurvatureTensor p.2 (tangentSpaceProdEquiv p u).2
+        (tangentSpaceProdEquiv p v).2 (tangentSpaceProdEquiv p w).2
+        (tangentSpaceProdEquiv p z).2 := by
+  simp only [riemannCurvatureTensor_apply]
+  rw [inner_tangentSpace_prod, tangentSpaceProdEquiv_curvatureTensor_leviCivitaConnection_prod]
 
 /-- **The Ricci tensor of a product metric** is the sum of the Ricci tensors of the factors:
 `Ric((u₁, u₂), (v₁, v₂)) = Ric(u₁, v₁) + Ric(u₂, v₂)`. -/

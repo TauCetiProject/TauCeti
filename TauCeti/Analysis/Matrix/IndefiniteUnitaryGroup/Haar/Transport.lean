@@ -116,9 +116,8 @@ theorem map_transport_cayleyMeasure (hA : A.IsHermitian) (hA' : IsUnit A) (ht : 
     fun S ↦ cayleyDensity A' S * F (c * cayleyChartUnitary A' S)
   rw [hG] at hL
   rw [lintegral_map hF hmeas, lintegral_smul_measure,
-    lintegral_cayleyMeasure μ hA (F := fun g ↦ F (transport ht hb hab g)) (hF.comp hmeas),
-    ← lintegral_mul_left_eq_self F c,
-    lintegral_cayleyMeasure μ hA'' (F := fun g ↦ F (c * g)) (hF.comp (measurable_const_mul c))]
+    lintegral_cayleyMeasure μ hA fun g ↦ F (transport ht hb hab g),
+    ← lintegral_mul_left_eq_self F c, lintegral_cayleyMeasure μ hA'' fun g ↦ F (c * g)]
   rw [hL, smul_eq_mul, abs_inv, abs_det_congrSkew hA' hb, ← inv_pow, inv_div]
 
 /-- **The transport of the Cayley measure is measure preserving** when `|det A| = |det A'|`. -/

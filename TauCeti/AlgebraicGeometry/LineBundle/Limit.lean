@@ -6,14 +6,20 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.AffineTransitionLimit
+public import TauCeti.AlgebraicGeometry.Limits.Affine.OpensDiagram
+public import TauCeti.AlgebraicGeometry.LineBundle.Ample
+public import TauCeti.AlgebraicGeometry.LineBundle.Cocycle
 public import TauCeti.AlgebraicGeometry.LineBundle.Endomorphisms
 public import TauCeti.AlgebraicGeometry.LineBundle.Functoriality
 public import TauCeti.AlgebraicGeometry.LineBundle.Pullback
 public import TauCeti.AlgebraicGeometry.Modules.Restriction.Basic
 public import TauCeti.AlgebraicGeometry.VectorBundle.Limit
 
+import TauCeti.AlgebraicGeometry.Limits.Affine.Localization
+import TauCeti.AlgebraicGeometry.Limits.BaseChange
+
 /-!
-# Equalities of line-bundle morphisms over a limit of schemes
+# Line bundles over a limit of schemes
 
 Let `F : I ⥤ Scheme` be a cofiltered diagram with affine transition morphisms and limit cone `c`,
 and let `i` be a stage with `F i` quasi-compact. Two morphisms `a b : M ⟶ N` of line bundles on
@@ -31,12 +37,59 @@ of a cofiltered limit of quasi-compact quasi-separated schemes with affine trans
 to a refinement; this is the existence half (Stacks, Lemma 32.10.2, 01ZR, part (2)), and it
 applies to arbitrary module maps, not only isomorphisms.
 
-The proof reduces to functions. Each point of `F i` has an affine open neighbourhood `U` on which
-both `M` and `N` are trivial, and the trivializations identify `a` and `b` over `U` with
-multiplication by functions on `U`; pulling back along any morphism pulls back these functions.
-Mathlib's `AlgebraicGeometry.exists_app_map_eq_map_of_isLimit` makes functions on the
-quasi-compact `U` that agree on the limit agree at some stage, and finitely many such `U` cover
+When all members are quasi-compact and quasi-separated, every line bundle on the limit is
+isomorphic to the pullback of a line bundle on some member (Stacks, Lemma 32.10.2, 01ZR,
+part (1)). So line bundles, their morphisms and finitely many equalities between them can all be
+read at a finite stage. For instance, a line bundle on `X ×_A B` for an `A`-algebra
+`B = colim Bᵢ` of finite type `A`-algebras `Bᵢ` and a qcqs `A`-scheme `X` is the pullback of a line
+bundle on some `X ×_A Bᵢ`, whose base is noetherian when `A` is.
+
+The proof of the equality statements reduces to functions. Each point of `F i` has an affine open
+neighbourhood `U` on which both `M` and `N` are trivial, and the trivializations identify `a` and
+`b` over `U` with multiplication by functions on `U`; pulling back along any morphism pulls back
+these functions. Mathlib's `AlgebraicGeometry.exists_app_map_eq_map_of_isLimit` makes functions on
+the quasi-compact `U` that agree on the limit agree at some stage, and finitely many such `U` cover
 `F i`.
+
+The existence of a line bundle at a finite stage also reduces to functions. A line bundle `L` on
+the limit is trivial on the preimages of the members of a finite affine open cover `V` of some
+stage (`CategoryTheory.Limits.IsLimit.exists_isOpenCover_trivialization_of_invertibleSheaf`),
+because the preimages of affine opens of the stages form a basis of the limit. The transition
+functions of `L` on the preimages of the intersections `V a ⊓ V b` form a unit cocycle
+(`TauCeti.AlgebraicGeometry.UnitCocycle.ofIso`). They come from functions on a later stage, and
+at a further stage they still satisfy the cocycle identities, so they glue to a line bundle there
+(`TauCeti.AlgebraicGeometry.UnitCocycle.exists_isInvertible_iso_twist`). Its pullback to the limit
+and `L` have the same transition functions, so they are isomorphic by descent of morphisms of
+quasi-coherent modules along the open cover.
+
+Ampleness also descends to a finite stage when all members are quasi-compact and
+quasi-separated (Stacks, Lemma 32.4.15, 09MT). If the pullback of a class `a` on `F i` to the limit
+is ample, the limit is covered by finitely many affine nonvanishing loci of sections of line
+bundles of classes `(a|_lim)ⁿ`. Each such line bundle is the pullback of a representative of `aⁿ`
+on `F i`, and each section comes from a section at some stage (Stacks, Lemma 32.4.7, 01Z0),
+by descent of the morphism `𝒪 ⟶ L` it defines
+(`CategoryTheory.Limits.IsLimit.exists_pullback_map_eq_of_invertibleSheaf`).
+Its nonvanishing locus at that stage is quasi-compact and has affine preimage in the limit, so it
+is affine at a later stage (Mathlib's `AlgebraicGeometry.Scheme.exists_isAffine_of_isLimit`), and
+the finitely many loci cover a still later stage (`AlgebraicGeometry.exists_map_eq_top`).
+
+Triviality, and hence equality, of line-bundle classes descends in the same way: a nowhere
+vanishing section of the pullback to the limit comes from a section at some stage, whose
+nonvanishing locus contains the image of the limit and so, by `AlgebraicGeometry.exists_map_eq_top`,
+the image of a later stage.
+
+Presenting the local scheme `Spec 𝒪_{S,s}` as the limit of the principal open neighbourhoods of
+`s` in an affine open (`AlgebraicGeometry.IsAffineOpen.specStalkConeIsLimit`, also used for the
+spreading out of properness in
+`AlgebraicGeometry.Scheme.Hom.exists_isAffineOpen_isProper_morphismRestrict`) shows that for a
+quasi-compact quasi-separated `f : X ⟶ S`, two line-bundle classes on `X` which agree on
+`X ×_S Spec 𝒪_{S,s}` agree on `f⁻¹ U` for an affine open neighbourhood `U` of `s` (Stacks,
+Lemma 32.10.2, 01ZR, and Lemma 32.20.3, 0BQ5, for the limit presentation). So the points at which
+two classes agree over the local scheme form an open subset of `S`. In the proof of the theorem of
+the cube (Stacks, 0BF4), this is the final step in showing that the locus where a line bundle on a
+family is trivial on the fibres is open. It applies only once a separate argument has shown that
+the line bundle is trivial over the local scheme `Spec 𝒪_{S,s}` itself: triviality over the
+Artinian quotients of `𝒪_{S,s}` or over its completion does not by itself give this.
 
 ## Main results
 
@@ -46,10 +99,30 @@ quasi-compact `U` that agree on the limit agree at some stage, and finitely many
   for a finite family of pairs of morphisms, at one common stage.
 * `CategoryTheory.Limits.IsLimit.exists_pullback_map_eq_of_invertibleSheaf`: every morphism
   between pullbacks to the limit of line bundles on a stage comes from some later stage.
+* `CategoryTheory.Limits.IsLimit.exists_isOpenCover_trivialization_of_invertibleSheaf`: a line
+  bundle on the limit is trivial on the preimages of a finite affine open cover of some stage.
+* `CategoryTheory.Limits.IsLimit.exists_pullback_obj_iso_of_invertibleSheaf`: every line bundle on
+  the limit is the pullback of a line bundle on some stage.
+* `CategoryTheory.Limits.IsLimit.exists_pullbackSections_eq_of_invertibleSheaf`: every global
+  section of the pullback to the limit of a line bundle on a stage comes from some later stage.
+* `CategoryTheory.Limits.IsLimit.exists_isAmple_pullback`: a line-bundle class on a stage whose
+  pullback to the limit is ample is ample at some later stage.
+* `CategoryTheory.Limits.IsLimit.exists_lineBundleClass_pullback_eq_one` and
+  `CategoryTheory.Limits.IsLimit.exists_lineBundleClass_pullback_eq_pullback`: a line-bundle
+  class on a stage that is trivial on the limit is trivial at some later stage, and two classes
+  that agree on the limit agree at some later stage.
+* `AlgebraicGeometry.Scheme.Hom.exists_isAffineOpen_lineBundleClass_pullback_ι_eq`: classes on
+  `X` that agree over `Spec 𝒪_{S,s}` agree over an affine open neighbourhood of `s`.
+* `AlgebraicGeometry.Scheme.Hom.isOpen_setOf_lineBundleClass_pullback_fromSpecStalk_eq`: the
+  points of `S` over whose local scheme two classes on `X` agree form an open set.
 
 ## References
 
+* The Stacks Project, Lemma 32.4.7 (01Z0).
 * The Stacks Project, Lemma 32.10.2 (01ZR).
+* The Stacks Project, Lemma 32.4.15 (09MT).
+* The Stacks Project, Lemma 32.20.3 (0BQ5).
+* The Stacks Project, Tag 0BF4 (theorem of the cube), for the application to fibrewise triviality.
 * A. Grothendieck, *EGA IV₃*, §8.5.
 -/
 
@@ -157,3 +230,514 @@ theorem exists_pullback_map_eq_of_invertibleSheaf {I : Type u} [Category.{u} I] 
   exact ⟨j, f, ObjectProperty.homMk b, hb⟩
 
 end CategoryTheory.Limits.IsLimit
+
+/-! ### Line bundles on the limit come from a finite stage -/
+
+namespace TauCeti.AlgebraicGeometry
+
+open Descent Scheme.Modules Limits TopologicalSpace MonoidalCategory
+
+noncomputable section
+
+variable {I : Type u} [Category.{u} I] {F : I ⥤ Scheme.{u}} {c : Cone F} {i₀ : I}
+
+/-- If functions `g a b` at a stage `K` over `i₀` satisfy the cocycle identities and restrict on
+the limit to the transition functions of a unit cocycle `cY`, then `cY` is the pullback of the
+unit cocycle they define. -/
+private lemma pull_ofOpens_eq {s : Type*} {V : s → (F.obj i₀).Opens}
+    (cY : UnitCocycle fun a ↦ (c.π.app i₀ ⁻¹ᵁ V a).ι) (K : Over i₀)
+    (g : ∀ a b, Γ((F.map K.hom ⁻¹ᵁ V a ⊓ F.map K.hom ⁻¹ᵁ V b : (F.obj K.left).Opens), ⊤))
+    (hg_self) (hg_mul) (hg : ∀ a b, (opensConeResLE K (V a ⊓ V b)).appTop (g a b) = cY.valInf a b) :
+    (UnitCocycle.ofOpens g hg_self hg_mul).pull (f' := fun a ↦ (c.π.app i₀ ⁻¹ᵁ V a).ι)
+      (p := c.π.app K.left) (α := id) (p' := fun a ↦ opensConeResLE K (V a))
+      (fun a ↦ Scheme.Hom.resLE_comp_ι _ _) = cY := by
+  ext Y a b f₁ f₂ h
+  rw [UnitCocycle.pull_val, UnitCocycle.ofOpens_val, cY.val_eq_appTop_valInf]
+  dsimp only [_root_.id]
+  -- The map to `U a ⊓ U b` at the stage is the map to the preimage in the limit followed by the
+  -- restricted projection. The composite typechecks only up to unfolding the preimage of
+  -- `V a ⊓ V b`, so it is handled by `calc` steps rather than by rewriting inside it.
+  have hι : ((isPullback_opens_inf _ _).lift f₁ f₂ h ≫ opensConeResLE K (V a ⊓ V b)) ≫
+      (F.map K.hom ⁻¹ᵁ V a ⊓ F.map K.hom ⁻¹ᵁ V b).ι =
+        f₁ ≫ (c.π.app i₀ ⁻¹ᵁ V a).ι ≫ c.π.app K.left :=
+    calc _ = (isPullback_opens_inf _ _).lift f₁ f₂ h ≫
+          (c.π.app i₀ ⁻¹ᵁ V a ⊓ c.π.app i₀ ⁻¹ᵁ V b).ι ≫ c.π.app K.left :=
+          (Category.assoc _ _ _).trans (congrArg (_ ≫ ·) (Scheme.Hom.resLE_comp_ι _ _))
+      _ = _ := by rw [← Scheme.homOfLE_ι _ inf_le_left, Category.assoc, IsPullback.lift_fst_assoc]
+  have e : (isPullback_opens_inf _ _).lift (f₁ ≫ opensConeResLE K (V a))
+      (f₂ ≫ opensConeResLE K (V b)) (by simp [reassoc_of% h]) =
+        (isPullback_opens_inf _ _).lift f₁ f₂ h ≫ opensConeResLE K (V a ⊓ V b) := by
+    refine (cancel_mono (F.map K.hom ⁻¹ᵁ V a ⊓ F.map K.hom ⁻¹ᵁ V b).ι).mp (Eq.trans ?_ hι.symm)
+    rw [← Scheme.homOfLE_ι _ inf_le_left, IsPullback.lift_fst_assoc, Category.assoc,
+      Scheme.Hom.resLE_comp_ι]
+  exact (congrArg (fun φ ↦ φ.appTop (g a b)) e).trans
+    (congrArg (fun x ↦ ((isPullback_opens_inf _ _).lift f₁ f₂ h).appTop x) (hg a b))
+
+variable [IsCofiltered I] [∀ {i j} (f : i ⟶ j), IsAffineHom (F.map f)]
+  [∀ i, QuasiSeparatedSpace (F.obj i)]
+
+/-- Functions at a stage on the pairwise intersections `V a ⊓ V b` of finitely many affine opens,
+whose restrictions to the limit satisfy the cocycle identity on triple intersections, satisfy it
+at a later stage. -/
+private lemma exists_opensDiagramResLE_cocycle (hc : IsLimit c) {s : Type*} [Finite s]
+    {V : s → (F.obj i₀).Opens} (hV : ∀ a, IsAffineOpen (V a)) {j : Over i₀}
+    (h : ∀ a b, Γ((F.map j.hom ⁻¹ᵁ (V a ⊓ V b) : Scheme), ⊤))
+    (hh : ∀ a b d,
+      (c.pt.homOfLE (Scheme.Hom.preimage_mono _ (inf_le_left : V a ⊓ V b ⊓ V d ≤ _))).appTop
+          ((opensConeResLE j (V a ⊓ V b)).appTop (h a b)) *
+        (c.pt.homOfLE (Scheme.Hom.preimage_mono _
+          (inf_le_inf_right _ inf_le_right : V a ⊓ V b ⊓ V d ≤ _))).appTop
+          ((opensConeResLE j (V b ⊓ V d)).appTop (h b d)) =
+      (c.pt.homOfLE (Scheme.Hom.preimage_mono _
+        (inf_le_inf_right _ inf_le_left : V a ⊓ V b ⊓ V d ≤ _))).appTop
+          ((opensConeResLE j (V a ⊓ V d)).appTop (h a d))) :
+    ∃ (K : Over i₀) (g : K ⟶ j), ∀ a b d,
+      ((F.obj K.left).homOfLE (Scheme.Hom.preimage_mono _
+          (inf_le_left : V a ⊓ V b ⊓ V d ≤ _))).appTop
+          ((opensDiagramResLE g (V a ⊓ V b)).appTop (h a b)) *
+        ((F.obj K.left).homOfLE (Scheme.Hom.preimage_mono _
+          (inf_le_inf_right _ inf_le_right : V a ⊓ V b ⊓ V d ≤ _))).appTop
+          ((opensDiagramResLE g (V b ⊓ V d)).appTop (h b d)) =
+      ((F.obj K.left).homOfLE (Scheme.Hom.preimage_mono _
+        (inf_le_inf_right _ inf_le_left : V a ⊓ V b ⊓ V d ≤ _))).appTop
+        ((opensDiagramResLE g (V a ⊓ V d)).appTop (h a d)) := by
+  have le₁ (a b d : s) : V a ⊓ V b ⊓ V d ≤ V a ⊓ V b := inf_le_left
+  have le₂ (a b d : s) : V a ⊓ V b ⊓ V d ≤ V b ⊓ V d := inf_le_inf_right _ inf_le_right
+  have le₃ (a b d : s) : V a ⊓ V b ⊓ V d ≤ V a ⊓ V d := inf_le_inf_right _ inf_le_left
+  -- The defects of the cocycle identity vanish on the limit, hence at a later stage.
+  obtain ⟨K, g, hg⟩ := hc.exists_forall_appTop_map_resLE_eq_zero
+    (A := fun x : s × s × s ↦ V x.1 ⊓ V x.2.1 ⊓ V x.2.2)
+    (fun x ↦ ((hV _).isCompact.inter_of_isOpen (hV _).isCompact (V _).isOpen
+      (V _).isOpen).inter_of_isOpen (hV _).isCompact (V _ ⊓ V _).isOpen (V _).isOpen)
+    (fun x ↦ ((F.obj j.left).homOfLE (Scheme.Hom.preimage_mono _ inf_le_left)).appTop
+          (h x.1 x.2.1) *
+        ((F.obj j.left).homOfLE (Scheme.Hom.preimage_mono _
+          (inf_le_inf_right _ inf_le_right))).appTop (h x.2.1 x.2.2) -
+        ((F.obj j.left).homOfLE (Scheme.Hom.preimage_mono _
+          (inf_le_inf_right _ inf_le_left))).appTop (h x.1 x.2.2))
+    fun ⟨a, b, d⟩ ↦ by
+      rw [map_sub, map_mul, appTop_opensConeResLE_appTop_homOfLE (le₁ a b d),
+        appTop_opensConeResLE_appTop_homOfLE (le₂ a b d),
+        appTop_opensConeResLE_appTop_homOfLE (le₃ a b d), hh, sub_self]
+  refine ⟨K, g, fun a b d ↦ ?_⟩
+  have h := hg (a, b, d)
+  dsimp only at h
+  rw [map_sub, map_mul, sub_eq_zero, ← appTop_homOfLE_appTop_opensDiagramResLE (le₁ a b d),
+    ← appTop_homOfLE_appTop_opensDiagramResLE (le₂ a b d),
+    ← appTop_homOfLE_appTop_opensDiagramResLE (le₃ a b d)] at h
+  exact h
+
+/-- **Unit cocycles on the limit come from a finite stage.** A unit cocycle on the preimages in
+the limit of a finite family of affine opens of a stage `i₀` is the pullback of a unit cocycle on
+their preimages in some later stage. -/
+private lemma exists_unitCocycle_pull_eq (hc : IsLimit c) {s : Type*} [Finite s]
+    (V : s → (F.obj i₀).Opens) (hV : ∀ a, IsAffineOpen (V a))
+    (cY : UnitCocycle fun a ↦ (c.π.app i₀ ⁻¹ᵁ V a).ι) :
+    ∃ (K : Over i₀) (d : UnitCocycle fun a ↦ (F.map K.hom ⁻¹ᵁ V a).ι),
+      d.pull (f' := fun a ↦ (c.π.app i₀ ⁻¹ᵁ V a).ι) (p := c.π.app K.left) (α := id)
+        (p' := fun a ↦ opensConeResLE K (V a)) (fun a ↦ Scheme.Hom.resLE_comp_ι _ _) = cY := by
+  have hc2 (a b : s) : IsCompact ((V a ⊓ V b : (F.obj i₀).Opens) : Set (F.obj i₀)) :=
+    (hV a).isCompact.inter_of_isOpen (hV b).isCompact (V a).isOpen (V b).isOpen
+  -- The transition functions of `cY`, as functions on the preimages of `V a ⊓ V b`.
+  let v (a b : s) : Γ((c.π.app i₀ ⁻¹ᵁ (V a ⊓ V b) : Scheme), ⊤) := cY.valInf a b
+  -- They come from a stage `j₁`.
+  obtain ⟨j₁, y, hy⟩ := hc.exists_forall_appTop_resLE_eq
+    (A := fun p : s × s ↦ V p.1 ⊓ V p.2) (fun p ↦ hc2 p.1 p.2) fun p ↦ v p.1 p.2
+  let h₁ (a b : s) : Γ((F.map j₁.hom ⁻¹ᵁ (V a ⊓ V b) : Scheme), ⊤) := y (a, b)
+  have hh₁ (a b : s) : (opensConeResLE j₁ (V a ⊓ V b)).appTop (h₁ a b) = v a b := hy (a, b)
+  clear_value h₁
+  -- At a later stage `K₁`, they are `1` on the diagonal; at a later stage `K`, they also
+  -- satisfy the cocycle identity on triple intersections.
+  obtain ⟨K₁, g₁, hs⟩ := hc.exists_forall_appTop_map_resLE_eq_one (A := fun a ↦ V a ⊓ V a)
+    (fun a ↦ hc2 a a) (fun a ↦ h₁ a a)
+    fun a ↦ (hh₁ a a).trans (cY.valInf_self a)
+  let h₂ (a b : s) := (opensDiagramResLE g₁ (V a ⊓ V b)).appTop (h₁ a b)
+  obtain ⟨K, g₂, hm⟩ := exists_opensDiagramResLE_cocycle hc hV h₂ fun a b d ↦ by
+    simp only [h₂, appTop_opensConeResLE_appTop_opensDiagramResLE, hh₁, v]
+    exact cY.valInf_mul a b d
+  refine ⟨K, UnitCocycle.ofOpens (fun a b ↦ (opensDiagramResLE g₂ (V a ⊓ V b)).appTop (h₂ a b))
+    (fun a ↦ ?_) hm, pull_ofOpens_eq cY K _ _ _ fun a b ↦ ?_⟩
+  · exact (congrArg (opensDiagramResLE g₂ (V a ⊓ V a)).appTop (hs a)).trans (map_one _)
+  · exact (appTop_opensConeResLE_appTop_opensDiagramResLE _ _ _).trans
+      ((appTop_opensConeResLE_appTop_opensDiagramResLE _ _ _).trans (hh₁ a b))
+
+end
+
+end TauCeti.AlgebraicGeometry
+
+namespace CategoryTheory.Limits.IsLimit
+
+open AlgebraicGeometry TauCeti.AlgebraicGeometry TauCeti.AlgebraicGeometry.Descent Scheme.Modules
+  MonoidalCategory Pseudofunctor
+
+variable {I : Type u} [Category.{u} I] [IsCofiltered I] {F : I ⥤ Scheme.{u}}
+  [∀ {i j} (f : i ⟶ j), IsAffineHom (F.map f)] [∀ i, CompactSpace (F.obj i)]
+  [∀ i, QuasiSeparatedSpace (F.obj i)] {c : Cone F}
+
+/-- A line bundle on a cofiltered limit of quasi-compact quasi-separated schemes with affine
+transitions is trivial on the preimages of the members of a finite affine open cover of some
+stage. -/
+theorem exists_isOpenCover_trivialization_of_invertibleSheaf (hc : IsLimit c)
+    (L : InvertibleSheaf c.pt) :
+    ∃ (i : I) (s : Type u) (_ : Finite s) (V : s → (F.obj i).Opens), IsOpenCover V ∧
+      (∀ a, IsAffineOpen (V a)) ∧ ∀ a, Nonempty (SheafOfModules.unit
+        (c.π.app i ⁻¹ᵁ V a).toScheme.ringCatSheaf ≅ L.obj.restrict (c.π.app i ⁻¹ᵁ V a).ι) := by
+  let J := {U : c.pt.Opens // IsAffineOpen U ∧
+    Nonempty (SheafOfModules.unit U.toScheme.ringCatSheaf ≅ L.obj.restrict U.ι)}
+  have hJ : IsOpenCover fun j : J ↦ j.val := by
+    refine IsOpenCover.mk (top_unique fun x _ ↦ ?_)
+    obtain ⟨U, hU, hxU, -, e⟩ := exists_isAffineOpen_mem_trivialization_le L.obj (Opens.mem_top x)
+    exact Opens.mem_iSup.mpr ⟨⟨U, hU, e⟩, hxU⟩
+  obtain ⟨i, s, V, hV, hVU⟩ :=
+    Scheme.exists_isOpenCover_and_isAffine F c hc (fun j : J ↦ j.val) hJ fun j ↦ j.property.1
+  exact ⟨i, s, inferInstance, V, hV, fun a ↦ (hVU a).1, fun a ↦ (hVU a).2 ▸ a.val.property.2⟩
+
+/-- **Line bundles on a limit come from a finite stage.** Every invertible sheaf on the limit of a
+cofiltered diagram of quasi-compact quasi-separated schemes with affine transition morphisms is
+isomorphic to the pullback of an invertible sheaf on some member of the diagram. -/
+@[stacks 01ZR "(1), for invertible modules"]
+theorem exists_pullback_obj_iso_of_invertibleSheaf (hc : IsLimit c) (L : InvertibleSheaf c.pt) :
+    ∃ (i : I) (M : InvertibleSheaf (F.obj i)),
+      Nonempty ((InvertibleSheaf.pullback (c.π.app i)).obj M ≅ L) := by
+  obtain ⟨i₀, s, _, V, hV, hVaff, htriv⟩ :=
+    hc.exists_isOpenCover_trivialization_of_invertibleSheaf L
+  -- The preimages of the cover `V` under any morphism form an fpqc covering family.
+  have hcov {Y : Scheme.{u}} (g : Y ⟶ F.obj i₀) :
+      Sieve.ofArrows _ (fun a ↦ (g ⁻¹ᵁ V a).ι) ∈ Scheme.fpqcTopology Y :=
+    Scheme.zariskiTopology_le_fpqcTopology _
+      (Scheme.openCoverOfIsOpenCover _ _ (hV.comap g.base.hom)).mem_grothendieckTopology
+  -- Compare the descent data of `L` and of `𝒪` on the preimages `W a` of the cover `V`.
+  let W : s → c.pt.Opens := fun a ↦ c.π.app i₀ ⁻¹ᵁ V a
+  let fY : ∀ a, (W a : Scheme) ⟶ c.pt := fun a ↦ (W a).ι
+  let E := (qcohPseudofunctor.toDescentData fY).obj (⟨L.obj, inferInstance⟩ : QuasicoherentSheaf _)
+  let E' := (qcohPseudofunctor.toDescentData fY).obj (𝟙_ (QuasicoherentSheaf c.pt))
+  let τ (a : s) : E.obj a ≅ E'.obj a := CategoryTheory.ObjectProperty.isoMk _
+    (((restrictFunctorIsoPullback (W a).ι).app L.obj).symm ≪≫ (htriv a).some.symm ≪≫
+      (pullbackObjUnitIso (W a).ι).symm)
+  let cL := UnitCocycle.ofIso E E' τ fun a ↦ @SheafOfModules.isInvertible_pullback _ _ (W a).ι
+    (𝟙_ c.pt.Modules) (SheafOfModules.isInvertible_tensorUnit c.pt)
+  -- The unit cocycle by which they differ comes from a stage `K`, where it glues to `M`.
+  obtain ⟨K, d, hd⟩ := exists_unitCocycle_pull_eq hc V hVaff cL
+  let fK : ∀ a, (F.map K.hom ⁻¹ᵁ V a : Scheme) ⟶ F.obj K.left := fun a ↦ (F.map K.hom ⁻¹ᵁ V a).ι
+  obtain ⟨M, hM, ⟨eM⟩⟩ := d.exists_isInvertible_iso_twist (f := fK) (hcov (F.map K.hom))
+  -- The descent data of the pullback of `M` and of `L` are both the twist of that of `𝒪` by `cL`.
+  let p' : ∀ a, (W a : Scheme) ⟶ (F.map K.hom ⁻¹ᵁ V a : Scheme) := fun a ↦ opensConeResLE K (V a)
+  have w (a : s) : p' a ≫ fK (id a) = fY a ≫ c.π.app K.left := Scheme.Hom.resLE_comp_ι _ _
+  let unitIso : (qcohPseudofunctor.map (c.π.app K.left).op.toLoc).toFunctor.obj
+      (𝟙_ (QuasicoherentSheaf (F.obj K.left))) ≅ 𝟙_ (QuasicoherentSheaf c.pt) :=
+    CategoryTheory.ObjectProperty.isoMk _ (pullbackObjUnitIso (c.π.app K.left))
+  let e : (qcohPseudofunctor.toDescentData fY).obj
+      ((qcohPseudofunctor.map (c.π.app K.left).op.toLoc).toFunctor.obj M) ≅ E :=
+    ((DescentData.toDescentDataCompPullFunctorIso qcohPseudofunctor (f := fK) (f' := fY)
+        (α := id) (p' := p') w).app M).symm ≪≫
+      (DescentData.pullFunctor qcohPseudofunctor (f := fK) (f' := fY) (α := id) (p' := p')
+        w).mapIso eM ≪≫
+      UnitCocycle.pullFunctorObjTwistIso (f := fK) (f' := fY) (α := id) (p' := p') w d _ ≪≫
+      (d.pull (f := fK) (f' := fY) (α := id) (p' := p') w).twistIso
+        ((DescentData.toDescentDataCompPullFunctorIso qcohPseudofunctor (f := fK) (f' := fY)
+          (α := id) (p' := p') w).app _ ≪≫ (qcohPseudofunctor.toDescentData fY).mapIso unitIso) ≪≫
+      eqToIso (congrArg (fun d' ↦ d'.twist E') hd) ≪≫
+      (UnitCocycle.isoTwistOfIso E E' τ _).symm
+  let eY := (qcohPseudofunctor.fullyFaithfulToDescentData fY (hcov (c.π.app i₀))).preimageIso e
+  exact ⟨K.left, ⟨M.obj, hM⟩, ⟨CategoryTheory.ObjectProperty.isoMk _
+    ((CategoryTheory.ObjectProperty.ι _).mapIso eY)⟩⟩
+
+end CategoryTheory.Limits.IsLimit
+
+namespace CategoryTheory.Limits.IsLimit
+
+open AlgebraicGeometry TauCeti.AlgebraicGeometry Scheme.Modules MonoidalCategory
+
+local notation "PB" => InvertibleSheaf.pullback
+
+variable {I : Type u} [Category.{u} I] [IsCofiltered I] {F : I ⥤ Scheme.{u}}
+  [∀ {i j} (f : i ⟶ j), IsAffineHom (F.map f)] {c : Cone F}
+
+/-- **Global sections of line bundles on a limit come from a finite stage.** For a cofiltered
+diagram `F` of quasi-compact quasi-separated schemes with affine transition morphisms and a limit
+cone `c`, every global section `s` of the pullback to the limit of a line bundle `K` on a stage
+`F i` is the pullback of a global section `t` of the pullback of `K` to some stage `F j`, along
+`F.map f` for some `f : j ⟶ i`. The equality at the limit uses the canonical comparison of the
+two pullbacks of `K`. -/
+@[stacks 01Z0 "surjectivity, for invertible modules"]
+theorem exists_pullbackSections_eq_of_invertibleSheaf (hc : IsLimit c)
+    [∀ i, CompactSpace (F.obj i)] [∀ i, QuasiSeparatedSpace (F.obj i)] {i : I}
+    (K : InvertibleSheaf (F.obj i)) (s : Γ(((PB (c.π.app i)).obj K).obj, ⊤)) :
+    ∃ (j : I) (f : j ⟶ i) (t : Γ(((PB (F.map f)).obj K).obj, ⊤)),
+      let e := Scheme.Modules.pullbackComp (c.π.app j) (F.map f) ≪≫
+        Scheme.Modules.pullbackCongr (c.w f)
+      (e.hom.app K.obj).app ⊤ ((c.π.app j).pullbackSections _ ⊤ t) = s := by
+  -- Descend the morphism `𝒪 ⟶ L` of the section, with `𝒪` the unit of the stage `i`.
+  let O : InvertibleSheaf (F.obj i) := ⟨𝟙_ (F.obj i).Modules, inferInstance⟩
+  obtain ⟨j, f, b, hb⟩ := hc.exists_pullback_map_eq_of_invertibleSheaf (L := O) (M := K)
+    (ObjectProperty.homMk ((pullbackObjUnitIso (c.π.app i)).hom ≫
+      ((PB (c.π.app i)).obj K).obj.unitHomEquivTop.symm s))
+  let e := pullbackComp (c.π.app j) (F.map f) ≪≫ pullbackCongr (c.w f)
+  let M : (F.obj j).Modules := ((PB (F.map f)).obj K).obj
+  let N : c.pt.Modules := ((PB (c.π.app i)).obj K).obj
+  let eK : (Scheme.Modules.pullback (c.π.app j)).obj M ≅ N := e.app K.obj
+  let bh : (Scheme.Modules.pullback (F.map f)).obj (𝟙_ (F.obj i).Modules) ⟶ M := b.hom
+  -- `hb`, with the underlying sheaves of the pulled-back line bundles written as pullbacks of
+  -- sheaves of modules, which they are by definition (`InvertibleSheaf.pullback_obj_obj`).
+  have hb' : e.inv.app (𝟙_ (F.obj i).Modules) ≫ (Scheme.Modules.pullback (c.π.app j)).map bh ≫
+      eK.hom = (pullbackObjUnitIso (c.π.app i)).hom ≫ N.unitHomEquivTop.symm s := hb
+  -- The identifications of the pulled-back structure sheaves are compatible with `e`.
+  have hu : (pullbackObjUnitIso (c.π.app j)).inv ≫
+      (Scheme.Modules.pullback (c.π.app j)).map (pullbackObjUnitIso (F.map f)).inv ≫
+        e.hom.app (𝟙_ (F.obj i).Modules) = (pullbackObjUnitIso (c.π.app i)).inv :=
+    pullbackObjUnitIso_inv_comp_congr _ _ (c.w f)
+  let t := M.unitHomEquivTop ((pullbackObjUnitIso (F.map f)).inv ≫ bh)
+  have h2 : (pullbackObjUnitIso (c.π.app j)).inv ≫
+      (Scheme.Modules.pullback (c.π.app j)).map (M.unitHomEquivTop.symm t) ≫ eK.hom =
+        N.unitHomEquivTop.symm s := by
+    rw [(Iso.eq_inv_comp _).mpr hb'.symm, ← hu, show M.unitHomEquivTop.symm t =
+      (pullbackObjUnitIso (F.map f)).inv ≫ bh from Equiv.symm_apply_apply _ _, Functor.map_comp]
+    simp only [Category.assoc, Iso.hom_inv_id_app_assoc]
+  refine ⟨j, f, t, ?_⟩
+  -- Write the comparison through `eK`, whose source and target unfold the
+  -- invertible-sheaf wrappers as in `hb'` above.
+  change eK.hom.app ⊤ ((c.π.app j).pullbackSections M ⊤ t) = s
+  calc
+    _ = N.unitHomEquivTop
+        (((Scheme.Modules.pullback (c.π.app j)).obj M).unitHomEquivTop.symm
+          ((c.π.app j).pullbackSections M ⊤ t) ≫ eK.hom) := by
+      rw [unitHomEquivTop_comp]
+      simp only [Scheme.Hom.preimage_top, Equiv.apply_symm_apply]
+    _ = N.unitHomEquivTop (N.unitHomEquivTop.symm s) := by
+      rw [unitHomEquivTop_symm_pullbackSections]
+      exact congrArg N.unitHomEquivTop ((Category.assoc _ _ _).trans h2)
+    _ = s := Equiv.apply_symm_apply _ _
+
+/-- A global section `s` of the pullback to the limit of a line bundle `K` on a stage comes from a
+section `t` at some later stage, and the nonvanishing locus of `s` is the preimage of that of `t`.
+-/
+private theorem exists_preimage_nonvanishingLocus_eq_of_invertibleSheaf (hc : IsLimit c)
+    [∀ i, CompactSpace (F.obj i)] [∀ i, QuasiSeparatedSpace (F.obj i)] {i : I}
+    (K : InvertibleSheaf (F.obj i)) (s : Γ(((PB (c.π.app i)).obj K).obj, ⊤)) :
+    ∃ (j : I) (f : j ⟶ i) (t : Γ(((PB (F.map f)).obj K).obj, ⊤)),
+      c.π.app j ⁻¹ᵁ ((PB (F.map f)).obj K).obj.nonvanishingLocus t =
+        ((PB (c.π.app i)).obj K).obj.nonvanishingLocus s := by
+  obtain ⟨j, f, t, ht⟩ := hc.exists_pullbackSections_eq_of_invertibleSheaf K s
+  let e : ((PB (c.π.app j)).obj ((PB (F.map f)).obj K)).obj ≅ ((PB (c.π.app i)).obj K).obj :=
+    (Scheme.Modules.pullbackComp (c.π.app j) (F.map f) ≪≫
+      Scheme.Modules.pullbackCongr (c.w f)).app K.obj
+  refine ⟨j, f, t, ?_⟩
+  rw [← Scheme.Hom.nonvanishingLocus_pullbackSections]
+  exact (nonvanishingLocus_hom_app e _).symm.trans (congrArg _ ht)
+
+/-- Every point of the limit has, at some stage, an affine nonvanishing locus of a global section
+of a line bundle in a positive power of the class, whose preimage in the limit contains the
+point, provided the pullback of the class to the limit is ample. -/
+private theorem exists_isAffineOpen_nonvanishingLocus_of_isAmple (hc : IsLimit c)
+    [∀ i, CompactSpace (F.obj i)] [∀ i, QuasiSeparatedSpace (F.obj i)] {i : I}
+    {a : LineBundleClass (F.obj i)} (ha : (LineBundleClass.pullback (c.π.app i) a).IsAmple)
+    (x : c.pt) :
+    ∃ (k : I) (h : k ⟶ i) (n : ℕ) (_ : 0 < n) (L : InvertibleSheaf (F.obj k))
+      (_ : LineBundleClass.mk L = LineBundleClass.pullback (F.map h) a ^ n) (t : Γ(L.obj, ⊤)),
+      IsAffineOpen (L.obj.nonvanishingLocus t) ∧ x ∈ c.π.app k ⁻¹ᵁ L.obj.nonvanishingLocus t := by
+  obtain ⟨n, hn, L, hL, s, hx, hs⟩ := ha.exists_isAffineOpen_nonvanishingLocus x
+  -- Represent `aⁿ` at the stage `i`; its pullback to the limit is isomorphic to `L`.
+  obtain ⟨K, hK⟩ := LineBundleClass.mk_surjective (a ^ n)
+  obtain ⟨φ⟩ : Nonempty (L.obj ≅ ((PB (c.π.app i)).obj K).obj) := by
+    rw [← LineBundleClass.mk_eq_mk_iff, ← LineBundleClass.pullback_mk, hK,
+      LineBundleClass.pullback_pow, hL]
+  -- Descend the section `s`, transported to the pullback of `K`, to a stage `j`.
+  obtain ⟨j, f, t, ht⟩ :=
+    hc.exists_preimage_nonvanishingLocus_eq_of_invertibleSheaf K (φ.hom.app ⊤ s)
+  replace ht := ht.trans (nonvanishingLocus_hom_app φ s)
+  obtain ⟨k, g, hk⟩ := hc.exists_isAffineOpen_map_preimage
+    (AlgebraicGeometry.Scheme.Modules.isCompact_nonvanishingLocus (by simpa using isCompact_univ) t)
+    (ht ▸ hs)
+  -- Use module sections directly: `InvertibleSheaf.pullback_obj_obj` identifies the
+  -- underlying sheaves definitionally, and `Scheme.Hom.preimage_top` identifies the opens.
+  let t' : Γ(((PB (F.map g)).obj ((PB (F.map f)).obj K)).obj, ⊤) :=
+    (F.map g).pullbackSections _ ⊤ t
+  have ht' : ((PB (F.map g)).obj ((PB (F.map f)).obj K)).obj.nonvanishingLocus t' =
+      F.map g ⁻¹ᵁ ((PB (F.map f)).obj K).obj.nonvanishingLocus t :=
+    (F.map g).nonvanishingLocus_pullbackSections t
+  refine ⟨k, g ≫ f, n, hn, (PB (F.map g)).obj ((PB (F.map f)).obj K), ?_, t', ?_, ?_⟩
+  · rw [← LineBundleClass.pullback_mk, ← LineBundleClass.pullback_mk, hK]
+    simp
+  · exact ht' ▸ hk
+  · rw [ht', ← Scheme.Hom.comp_preimage, c.w g, ht]
+    exact hx
+
+/-- **Ampleness descends to a finite stage of a limit.** Let `F` be a cofiltered diagram of
+quasi-compact quasi-separated schemes with affine transition morphisms and limit cone `c`, and let
+`a` be a line-bundle class on a stage `F i`. If the pullback of `a` to the limit is ample, then its
+pullback to `F j` along `F.map f` is ample for some `f : j ⟶ i`. -/
+@[stacks 09MT]
+theorem exists_isAmple_pullback (hc : IsLimit c) [∀ i, CompactSpace (F.obj i)]
+    [∀ i, QuasiSeparatedSpace (F.obj i)] {i : I} {a : LineBundleClass (F.obj i)}
+    (ha : (LineBundleClass.pullback (c.π.app i) a).IsAmple) :
+    ∃ (j : I) (f : j ⟶ i), (LineBundleClass.pullback (F.map f) a).IsAmple := by
+  choose k h n hn L hL t ht hx using exists_isAffineOpen_nonvanishingLocus_of_isAmple hc ha
+  have : CompactSpace c.pt := ha.compactSpace
+  -- Finitely many of these loci cover the limit; pass to a common stage `l` over all of them.
+  let U (x : c.pt) : c.pt.Opens := c.π.app (k x) ⁻¹ᵁ (L x).obj.nonvanishingLocus (t x)
+  obtain ⟨σ, hσ⟩ := CompactSpace.elim_nhds_subcover (fun x ↦ (U x : Set c.pt))
+    fun x ↦ (U x).isOpen.mem_nhds (hx x)
+  obtain ⟨l, fl, g, hg⟩ := IsCofiltered.wideCospan fun y : σ ↦ h y.val
+  let W (y : σ) : (F.obj l).Opens := F.map (g y) ⁻¹ᵁ (L y.val).obj.nonvanishingLocus (t y.val)
+  -- The preimages of these loci cover some later stage `m`.
+  obtain ⟨m, fm, hm⟩ := exists_map_eq_top F c hc (⨆ y, W y) <| top_unique fun x _ ↦ by
+    obtain ⟨y, hy, hxy⟩ := Set.mem_iUnion₂.mp (hσ.ge (Set.mem_univ x))
+    refine TopologicalSpace.Opens.mem_iSup.mpr ⟨⟨y, hy⟩, ?_⟩
+    simp only [W, U] at hxy ⊢
+    rwa [Scheme.Hom.mem_preimage, ← Scheme.Hom.comp_apply, c.w]
+  refine ⟨m, fm ≫ fl, ⟨inferInstance, fun z ↦ ?_⟩⟩
+  have hz : z ∈ F.map fm ⁻¹ᵁ ⨆ y, W y := hm ▸ trivial
+  rw [Scheme.Hom.mem_preimage, TopologicalSpace.Opens.mem_iSup] at hz
+  obtain ⟨y, hz⟩ := hz
+  let e := F.map (fm ≫ g y)
+  -- As above, the module pullback is the underlying bundled pullback by
+  -- `InvertibleSheaf.pullback_obj_obj`, with global domain given by `Scheme.Hom.preimage_top`.
+  let t' : Γ(((PB e).obj (L y.val)).obj, ⊤) := e.pullbackSections (L y.val).obj ⊤ (t y.val)
+  have ht' : ((PB e).obj (L y.val)).obj.nonvanishingLocus t' =
+      e ⁻¹ᵁ (L y.val).obj.nonvanishingLocus (t y.val) :=
+    e.nonvanishingLocus_pullbackSections (t y.val)
+  refine ⟨n y.val, hn y.val, (PB e).obj (L y.val), ?_, t', ?_, ?_⟩
+  · rw [← LineBundleClass.pullback_mk, hL, LineBundleClass.pullback_pow,
+      LineBundleClass.pullback_comp, ← Functor.map_comp, Category.assoc, hg]
+  · rw [ht',
+      show e = F.map fm ≫ F.map (g y) from F.map_comp _ _, Scheme.Hom.comp_preimage]
+    exact hz
+  · exact ht' ▸ (ht y.val).preimage e
+
+/-- **Triviality of a line bundle descends to a finite stage of a limit.** Let `F` be a cofiltered
+diagram of schemes with affine transition morphisms and limit cone `c`, and let `a` be a
+line-bundle class on a quasi-compact quasi-separated stage `F i`. If the pullback of `a` to the
+limit is trivial, then its pullback to `F j` along `F.map f` is trivial for some `f : j ⟶ i`. -/
+@[stacks 01ZR "for the triviality of invertible modules"]
+theorem exists_lineBundleClass_pullback_eq_one (hc : IsLimit c) {i : I}
+    [CompactSpace (F.obj i)] [QuasiSeparatedSpace (F.obj i)] {a : LineBundleClass (F.obj i)}
+    (ha : LineBundleClass.pullback (c.π.app i) a = 1) :
+    ∃ (j : I) (f : j ⟶ i), LineBundleClass.pullback (F.map f) a = 1 := by
+  -- Restrict to the stages over `i`, which are quasi-compact and quasi-separated as `F i` is.
+  have {j k : Over i} (f : j ⟶ k) : IsAffineHom ((Over.forget i ⋙ F).map f) :=
+    inferInstanceAs (IsAffineHom (F.map f.left))
+  have (j : Over i) : CompactSpace ((Over.forget i ⋙ F).obj j) :=
+    QuasiCompact.compactSpace_of_compactSpace (F.map j.hom)
+  have (j : Over i) : QuasiSeparatedSpace ((Over.forget i ⋙ F).obj j) :=
+    quasiSeparatedSpace_of_quasiSeparated (F.map j.hom)
+  have hc' : IsLimit (c.whisker (Over.forget i)) :=
+    (Functor.Initial.isLimitWhiskerEquiv (Over.forget i) c).symm hc
+  obtain ⟨K, rfl⟩ := LineBundleClass.mk_surjective a
+  rw [LineBundleClass.pullback_mk, InvertibleSheaf.mk_eq_one_iff_exists_nonvanishingLocus_eq_top]
+    at ha
+  obtain ⟨s, hs⟩ := ha
+  -- Descend a nowhere vanishing section `s` on the limit to a section `t` at a stage `j`.
+  obtain ⟨j, f, t, ht⟩ :=
+    hc'.exists_preimage_nonvanishingLocus_eq_of_invertibleSheaf (i := Over.mk (𝟙 i)) K s
+  -- The nonvanishing locus of `t` contains the image of the limit, hence of a later stage `k`.
+  obtain ⟨k, g, hk⟩ := exists_map_eq_top _ _ hc' _ (ht.trans hs)
+  refine ⟨k.left, g.left ≫ f.left, ?_⟩
+  rw [F.map_comp, ← LineBundleClass.pullback_comp, LineBundleClass.pullback_mk,
+    LineBundleClass.pullback_mk, InvertibleSheaf.mk_eq_one_iff_exists_nonvanishingLocus_eq_top]
+  exact ⟨(F.map g.left).pullbackSections _ ⊤ t,
+    ((F.map g.left).nonvanishingLocus_pullbackSections t).trans hk⟩
+
+/-- **Equality of line-bundle classes descends to a finite stage of a limit.** Let `F` be a
+cofiltered diagram of schemes with affine transition morphisms and limit cone `c`. Two line-bundle
+classes on a quasi-compact quasi-separated stage `F i` whose pullbacks to the limit agree already
+have equal pullbacks to `F j` along `F.map f` for some `f : j ⟶ i`. -/
+@[stacks 01ZR "for isomorphisms of invertible modules"]
+theorem exists_lineBundleClass_pullback_eq_pullback (hc : IsLimit c) {i : I}
+    [CompactSpace (F.obj i)] [QuasiSeparatedSpace (F.obj i)] {a b : LineBundleClass (F.obj i)}
+    (hab : LineBundleClass.pullback (c.π.app i) a = LineBundleClass.pullback (c.π.app i) b) :
+    ∃ (j : I) (f : j ⟶ i), LineBundleClass.pullback (F.map f) a =
+      LineBundleClass.pullback (F.map f) b := by
+  obtain ⟨j, f, hf⟩ := hc.exists_lineBundleClass_pullback_eq_one (a := a / b) <| by
+    rw [LineBundleClass.pullback_div, hab, div_self']
+  exact ⟨j, f, div_eq_one.mp ((LineBundleClass.pullback_div _ _ _).symm.trans hf)⟩
+
+end CategoryTheory.Limits.IsLimit
+
+namespace AlgebraicGeometry.Scheme.Hom
+
+open TauCeti.AlgebraicGeometry
+
+/-- Equality of line-bundle classes over `X ×_S Spec 𝒪_{S,s}` spreads out to `X ×_S V` for an
+affine open neighbourhood `V ⟶ S` of `s`, by presenting `Spec 𝒪_{S,s}` as the limit of the
+principal open neighbourhoods of `s` in an affine open. -/
+private theorem exists_isOpenImmersion_lineBundleClass_pullback_fst_eq {X S : Scheme.{u}}
+    (f : X ⟶ S) [QuasiCompact f] [QuasiSeparated f] (s : S) {a b : LineBundleClass X}
+    (hab : LineBundleClass.pullback (pullback.fst f (S.fromSpecStalk s)) a =
+      LineBundleClass.pullback (pullback.fst f (S.fromSpecStalk s)) b) :
+    ∃ (V : Scheme.{u}) (g : V ⟶ S), IsOpenImmersion g ∧ IsAffine V ∧ s ∈ Set.range g ∧
+      LineBundleClass.pullback (pullback.fst f g) a =
+        LineBundleClass.pullback (pullback.fst f g) b := by
+  obtain ⟨A, hA, hsA, -⟩ := TopologicalSpace.Opens.isBasis_iff_nbhd.mp S.isBasis_affineOpens
+    (TopologicalSpace.Opens.mem_top s)
+  have hA : IsAffineOpen A := hA
+  let D := hA.specStalkDiagram hsA
+  let c := hA.specStalkCone hsA
+  have hc : IsLimit c := hA.specStalkConeIsLimit hsA
+  let g := hA.specStalkDiagramι hsA
+  -- Base change the presentation along `X ×_S A ⟶ A`; the limit maps to `X ×_S Spec 𝒪_{S,s}`.
+  let t₀ : (Finset (hA.primeIdealOf ⟨s, hsA⟩).asIdeal.primeCompl)ᵒᵖ := Opposite.op ∅
+  let r := pullback.snd f (g t₀)
+  let φ : (c.pullbackOver r).pt ⟶ pullback f (S.fromSpecStalk s) :=
+    (pullbackSymmetry _ _).hom ≫ (pullbackLeftPullbackSndIso f (g t₀) (c.π.app t₀)).hom ≫
+      (pullback.congrHom rfl (hA.specStalkCone_π_app_specStalkDiagramι hsA t₀)).hom
+  have hφ : (c.pullbackOver r).π.app (Over.mk (𝟙 t₀)) ≫ pullback.snd _ _ ≫
+      pullback.fst f (g t₀) = φ ≫ pullback.fst f (S.fromSpecStalk s) := by
+    rw [Cone.pullbackOver_π_app_snd_assoc]
+    simp only [φ, r, g, c, Category.assoc, pullback.congrHom_hom, pullback.lift_fst,
+      Category.comp_id, pullbackLeftPullbackSndIso_hom_fst, pullbackSymmetry_hom_comp_fst_assoc]
+  obtain ⟨j, e, he⟩ := (hc.pullbackOver r).exists_lineBundleClass_pullback_eq_pullback
+    (i := Over.mk (𝟙 t₀))
+    (a := LineBundleClass.pullback (pullback.snd _ _ ≫ pullback.fst f (g t₀)) a)
+    (b := LineBundleClass.pullback (pullback.snd _ _ ≫ pullback.fst f (g t₀)) b) (by
+      simpa only [LineBundleClass.pullback_comp, hφ] using
+        congrArg (LineBundleClass.pullback φ) hab)
+  simp only [LineBundleClass.pullback_comp, Functor.pullbackOver_map_snd_assoc] at he
+  -- The stage `j`, base changed to `X`, maps to the stage `j` of the base-changed diagram.
+  let ψ : pullback f (g j.left) ⟶ pullback (D.map j.hom) r :=
+    (pullback.congrHom rfl (hA.specStalkDiagram_map_specStalkDiagramι hsA j.hom).symm).hom ≫
+      (pullbackLeftPullbackSndIso f (g t₀) (D.map j.hom)).inv ≫ (pullbackSymmetry _ _).hom
+  have hψ : ψ ≫ pullback.snd _ _ ≫ pullback.fst f (g t₀) = pullback.fst f (g j.left) := by
+    simp only [ψ, r, g, D, Category.assoc, pullbackSymmetry_hom_comp_snd_assoc,
+      pullbackLeftPullbackSndIso_inv_fst, pullback.congrHom_hom, pullback.lift_fst,
+      Category.comp_id]
+  refine ⟨D.obj j.left, g j.left, inferInstance, inferInstance,
+    Scheme.Hom.mem_opensRange.mp (hA.mem_opensRange_specStalkDiagramι hsA j.left), ?_⟩
+  rw [← hψ, ← LineBundleClass.pullback_comp ψ _ a, ← LineBundleClass.pullback_comp ψ _ b, he]
+
+/-- **Spreading out equality of line-bundle classes from a local scheme.** Let `f : X ⟶ S` be
+quasi-compact and quasi-separated, and let `s` be a point of `S`. If two line-bundle classes on
+`X` have equal pullbacks to `X ×_S Spec 𝒪_{S,s}`, then they have equal restrictions to `f⁻¹ U` for
+some affine open neighbourhood `U` of `s`. -/
+theorem exists_isAffineOpen_lineBundleClass_pullback_ι_eq {X S : Scheme.{u}} (f : X ⟶ S)
+    [QuasiCompact f] [QuasiSeparated f] (s : S) {a b : LineBundleClass X}
+    (hab : LineBundleClass.pullback (pullback.fst f (S.fromSpecStalk s)) a =
+      LineBundleClass.pullback (pullback.fst f (S.fromSpecStalk s)) b) :
+    ∃ U : S.Opens, IsAffineOpen U ∧ s ∈ U ∧
+      LineBundleClass.pullback (f ⁻¹ᵁ U).ι a = LineBundleClass.pullback (f ⁻¹ᵁ U).ι b := by
+  obtain ⟨V, g, _, _, hs, hg⟩ := exists_isOpenImmersion_lineBundleClass_pullback_fst_eq f s hab
+  -- `f⁻¹ U` is the image of the open immersion `X ×_S V ⟶ X`, for the image `U` of `V` in `S`.
+  have hrange : Set.range (f ⁻¹ᵁ g.opensRange).ι ⊆ Set.range (pullback.fst f g) := by
+    rw [Scheme.Opens.range_ι, Scheme.Pullback.range_fst, Scheme.Hom.coe_preimage,
+      Scheme.Hom.coe_opensRange]
+  refine ⟨g.opensRange, isAffineOpen_opensRange g, hs, ?_⟩
+  rw [← IsOpenImmersion.lift_fac (pullback.fst f g) _ hrange, ← LineBundleClass.pullback_comp,
+    ← LineBundleClass.pullback_comp, hg]
+
+/-- **The locus of equality over local schemes is open.** For a quasi-compact quasi-separated
+`f : X ⟶ S` and two line-bundle classes on `X`, the set of points `s` of `S` at which the classes
+have equal pullbacks to `X ×_S Spec 𝒪_{S,s}` is open. -/
+theorem isOpen_setOf_lineBundleClass_pullback_fromSpecStalk_eq {X S : Scheme.{u}} (f : X ⟶ S)
+    [QuasiCompact f] [QuasiSeparated f] (a b : LineBundleClass X) :
+    IsOpen {s : S | LineBundleClass.pullback (pullback.fst f (S.fromSpecStalk s)) a =
+      LineBundleClass.pullback (pullback.fst f (S.fromSpecStalk s)) b} := by
+  refine isOpen_iff_forall_mem_open.mpr fun s hs ↦ ?_
+  obtain ⟨U, -, hsU, hU⟩ := f.exists_isAffineOpen_lineBundleClass_pullback_ι_eq s hs
+  refine ⟨U, fun s' hs' ↦ ?_, U.isOpen, hsU⟩
+  -- `X ×_S Spec 𝒪_{S,s'}` lies over the generizations of `s'`, which lie in `U`.
+  have hrange : Set.range (pullback.fst f (S.fromSpecStalk s')) ⊆ Set.range (f ⁻¹ᵁ U).ι := by
+    rw [Scheme.Pullback.range_fst, Scheme.range_fromSpecStalk, Scheme.Opens.range_ι]
+    exact fun x hy ↦ Specializes.mem_open (x := f x) hy U.isOpen hs'
+  rw [Set.mem_ofPred_eq, ← IsOpenImmersion.lift_fac (f ⁻¹ᵁ U).ι _ hrange,
+    ← LineBundleClass.pullback_comp, ← LineBundleClass.pullback_comp, hU]
+
+end AlgebraicGeometry.Scheme.Hom

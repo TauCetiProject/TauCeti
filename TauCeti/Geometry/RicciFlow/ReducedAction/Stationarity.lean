@@ -353,6 +353,7 @@ private theorem eulerPairing_eq_zero_of_smooth_minimizing
   have hγ := (hF.contMDiffAt_apply_zero (uIoo_subset_uIcc_self hs₀)).continuousAt
   obtain ⟨δ, hδ, hsub⟩ :=
     exists_closedBall_subset_uIoo_inter_preimage_extChartAt_source (I := I) hs₀ hγ
+      (mem_extChartAt_source _)
   refine TauCeti.eq_zero_of_intervalIntegral_contDiffBump_mul_eq_zero
     (nonempty_uIoo.mp ⟨s₀, hs₀⟩) (uIoo_subset_uIcc_self hs₀)
     hδ (fun φ _ ↦ φ.continuous.continuousOn.mul hc)

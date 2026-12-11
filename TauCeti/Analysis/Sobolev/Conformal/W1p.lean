@@ -7,11 +7,15 @@ module
 
 public import Mathlib.Analysis.Normed.Operator.Extend
 public import TauCeti.Analysis.Sobolev.Conformal
+public import TauCeti.MeasureTheory.Function.MemLpLoc
 import Mathlib.Topology.ContinuousMap.CompactlySupported
+import TauCeti.Analysis.Calculus.FDeriv.Measurable
 import TauCeti.Analysis.Normed.Operator.Prod
 import TauCeti.Analysis.Sobolev.Morrey.Basic
 import TauCeti.MeasureTheory.Function.Lp.ContinuousRepresentative
-import TauCeti.MeasureTheory.Measure.Haar.Prod
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
+import TauCeti.MeasureTheory.Measure.Haar.Prod.Basic
+import TauCeti.MeasureTheory.Measure.WithDensity
 
 /-!
 # The Sobolev spaces `W^{1,p}` of a conformal metric and their Sobolev embedding for `p > 2`
@@ -31,6 +35,17 @@ the quasilinear section `TauCeti.quasilinearSection` of the nonlinear Floer oper
   `Lᵖ(U, ρ ds dt; V × V × V)` of the orthonormal jets of the test sections
   `TauCeti.ConformalSobolev.testSection`, a complete space. The jets of test sections
   (`TauCeti.ConformalSobolev.toW1p`) are dense in it (`TauCeti.ConformalSobolev.denseRange_toW1p`).
+* **The area measure and Lebesgue measure.** On a compact subset of `U` the weight is bounded
+  above and below by positive constants, so every function in `Lᵖ(U, ρ ds dt)` is locally `Lᵖ` on
+  `U` for Lebesgue measure (`TauCeti.ConformalSobolev.memLpLoc_of_memLp_areaMeasure`), Lebesgue
+  measure on `U` is absolutely continuous with respect to the area measure
+  (`TauCeti.ConformalSobolev.IsWeight.volume_restrict_absolutelyContinuous`), and the Lebesgue
+  integral of a function vanishing off `U` is the area integral of its product with `ρ⁻¹`
+  (`TauCeti.ConformalSobolev.integral_inv_smul_areaMeasure`, with the scalar forms
+  `TauCeti.ConformalSobolev.integral_inv_mul_smul_areaMeasure` and
+  `TauCeti.ConformalSobolev.integral_inv_sqrt_mul_smul_areaMeasure`). A function continuous on
+  `U` with compact support in `U` lies in every `Lᵖ` of the area measure
+  (`TauCeti.ConformalSobolev.memLp_areaMeasure_of_continuousOn`).
 * **Bounded geometry.** The weight has bounded geometry
   (`TauCeti.ConformalSobolev.HasBoundedGeometry`) when for some `c > 0` and `C` the ball of radius
   `c / √(ρ z)` about every point `z` of `U` lies in `U` and `ρ` stays within the factor `C` of `ρ z`
@@ -89,6 +104,29 @@ theorem areaMeasure_def :
     areaMeasure U ρ = (volume.restrict U).withDensity fun z ↦ ENNReal.ofReal (ρ z) :=
   (rfl)
 
+/-- The area measure of a conformal metric on a measurable set `U` is carried by `U`. -/
+theorem ae_areaMeasure_mem (hU : MeasurableSet U) : ∀ᵐ z ∂areaMeasure U ρ, z ∈ U :=
+  (withDensity_absolutelyContinuous _ _).ae_le (ae_restrict_mem hU)
+
+/-- The area measure of a conformal metric on `U` is absolutely continuous with respect to
+Lebesgue measure on `U`. -/
+theorem areaMeasure_absolutelyContinuous : areaMeasure U ρ ≪ volume.restrict U :=
+  withDensity_absolutelyContinuous _ _
+
+/-- A conformal weight is almost everywhere measurable for its area measure. -/
+theorem IsWeight.aemeasurable (hρ : IsWeight U ρ) : AEMeasurable ρ (areaMeasure U ρ) :=
+  (hρ.continuousOn.aemeasurable hρ.isOpen.measurableSet).mono_ac
+    (withDensity_absolutelyContinuous _ _)
+
+/-- The derivative `ρ^(-1/2) dξ(v)` of a map `ξ` in a direction `v`, rescaled by an almost
+everywhere measurable weight as in the orthonormal frame of the metric `ρ (ds² + dt²)`, is almost
+everywhere strongly measurable. No differentiability is assumed. -/
+theorem aestronglyMeasurable_inv_sqrt_smul_fderiv [CompleteSpace V] [SecondCountableTopology V]
+    {μ : Measure (ℝ × ℝ)} (hρ : AEMeasurable ρ μ) (ξ : ℝ × ℝ → V) (v : ℝ × ℝ) :
+    AEStronglyMeasurable (fun z ↦ (√(ρ z))⁻¹ • fderiv ℝ ξ z v) μ :=
+  (Real.continuous_sqrt.measurable.comp_aemeasurable hρ).inv.aestronglyMeasurable.smul
+    (aestronglyMeasurable_fderiv_apply_const ℝ ξ v)
+
 /-- The **orthonormal jet** `(ξ, ρ^(-1/2) ∂s ξ, ρ^(-1/2) ∂t ξ)` of a map `ξ : ℝ × ℝ → V`: its value
 and the components of its differential in the orthonormal frame `ρ^(-1/2) ∂s, ρ^(-1/2) ∂t` of the
 metric `ρ (ds² + dt²)`. -/
@@ -100,6 +138,13 @@ theorem orthonormalJet_apply (ρ : ℝ × ℝ → ℝ) (ξ : ℝ × ℝ → V) (
     orthonormalJet ρ ξ z =
       (ξ z, (√(ρ z))⁻¹ • fderiv ℝ ξ z (1, 0), (√(ρ z))⁻¹ • fderiv ℝ ξ z (0, 1)) :=
   (rfl)
+
+/-- Where the weight is positive, the orthonormal jet is the conformal jet
+`(√ρ ξ, ∂s ξ, ∂t ξ)` (`TauCeti.ConformalSobolev.jet`) divided by `√ρ`. -/
+theorem orthonormalJet_eq_inv_sqrt_smul_jet {z : ℝ × ℝ} (hz : 0 < ρ z) (ξ : ℝ × ℝ → V) :
+    orthonormalJet ρ ξ z = (√(ρ z))⁻¹ • jet ρ ξ z := by
+  rw [orthonormalJet_apply, jet_apply, Prod.smul_mk, Prod.smul_mk,
+    inv_smul_smul₀ (Real.sqrt_pos.2 hz).ne']
 
 variable {ξ η : ℝ × ℝ → V}
 
@@ -168,15 +213,25 @@ theorem continuous_orthonormalJet (hρ : IsWeight U ρ) (hξ : ξ ∈ testSectio
     |>.continuous_of_tsupport_subset hρ.isOpen
       ((closure_minimal (support_orthonormalJet_subset ρ ξ) (isClosed_tsupport ξ)).trans hξU)
 
+/-- On a compact subset of `U` the weight lies between two constants, the lower one positive. -/
+theorem IsWeight.exists_pos_forall_le_and_le (hρ : IsWeight U ρ) {L : Set (ℝ × ℝ)}
+    (hL : IsCompact L) (hLU : L ⊆ U) : ∃ a b : ℝ, 0 < a ∧ ∀ y ∈ L, a ≤ ρ y ∧ ρ y ≤ b := by
+  rcases L.eq_empty_or_nonempty with rfl | hne
+  · exact ⟨1, 0, one_pos, by simp⟩
+  obtain ⟨y₀, hy₀, hmin⟩ := hL.exists_isMinOn hne (hρ.continuousOn.mono hLU)
+  obtain ⟨B, hB⟩ := hL.exists_bound_of_continuousOn (hρ.continuousOn.mono hLU)
+  refine ⟨ρ y₀, B, hρ.pos y₀ (hLU hy₀), fun y hy ↦ ⟨isMinOn_iff.1 hmin y hy, ?_⟩⟩
+  have h := hB y hy
+  rw [Real.norm_eq_abs] at h
+  exact (le_abs_self _).trans h
+
 /-- A compact subset of `U` has finite area. -/
 theorem IsWeight.areaMeasure_lt_top (hρ : IsWeight U ρ) {K : Set (ℝ × ℝ)} (hK : IsCompact K)
     (hKU : K ⊆ U) : areaMeasure U ρ K < ∞ := by
-  obtain ⟨M, hM⟩ := hK.exists_bound_of_continuousOn (hρ.continuousOn.mono hKU)
+  obtain ⟨_, M, -, hM⟩ := hρ.exists_pos_forall_le_and_le hK hKU
   rw [areaMeasure_def, withDensity_apply' _ K, Measure.restrict_restrict' hρ.isOpen.measurableSet]
-  refine setLIntegral_lt_top_of_le_nnreal ((measure_mono inter_subset_left).trans_lt
-    hK.measure_lt_top).ne ⟨M.toNNReal, fun z hz ↦ ?_⟩
-  exact ENNReal.ofReal_le_ofReal ((le_abs_self _).trans ((hM z hz.1).trans_eq'
-    (Real.norm_eq_abs _).symm))
+  exact setLIntegral_lt_top_of_le_nnreal ((measure_mono inter_subset_left).trans_lt
+    hK.measure_lt_top).ne ⟨M.toNNReal, fun z hz ↦ ENNReal.ofReal_le_ofReal (hM z hz.1).2⟩
 
 /-- The orthonormal jet of a test section lies in `Lᵖ` of the area measure. -/
 theorem memLp_orthonormalJet (hρ : IsWeight U ρ) (hξ : ξ ∈ testSection V U) (p : ℝ≥0∞) :
@@ -192,6 +247,75 @@ theorem memLp_orthonormalJet (hρ : IsWeight U ρ) (hξ : ξ ∈ testSection V U
     (support_orthonormalJet_subset ρ ξ)]
   exact MemLp.of_bound hc.aestronglyMeasurable M (Eventually.of_forall hM)
 
+/-! ### The area measure and Lebesgue measure -/
+
+/-- **`Lᵖ` of the area measure is locally `Lᵖ` for Lebesgue measure.** A function in
+`Lᵖ(U, ρ ds dt)` lies in `Lᵖ` of Lebesgue measure on every compact subset of `U`, on which the
+weight is bounded above and below by positive constants. -/
+theorem memLpLoc_of_memLp_areaMeasure (hρ : IsWeight U ρ) {E : Type*} [NormedAddCommGroup E]
+    {p : ℝ≥0∞} {f : ℝ × ℝ → E} (hf : MemLp f p (areaMeasure U ρ)) : MemLpLoc p U f := by
+  have h := (hf.restrict U).memLpLoc
+  rwa [areaMeasure_def, memLpLoc_withDensity_iff hρ.continuousOn hρ.pos,
+    memLpLoc_restrict_iff] at h
+
+/-- Lebesgue measure on `U` is absolutely continuous with respect to the area measure, whose
+density is positive on `U`. -/
+theorem IsWeight.volume_restrict_absolutelyContinuous (hρ : IsWeight U ρ) :
+    volume.restrict U ≪ areaMeasure U ρ := by
+  rw [areaMeasure_def]
+  exact absolutelyContinuous_withDensity_ofReal
+    (hρ.continuousOn.aemeasurable hρ.isOpen.measurableSet)
+    ((ae_restrict_iff' hρ.isOpen.measurableSet).2 (Eventually.of_forall hρ.pos))
+
+/-- **Lebesgue integrals against the area measure.** For `h` vanishing outside `U`, the integral
+of `ρ⁻¹ h` against the area measure `ρ ds dt` is the Lebesgue integral of `h`. -/
+theorem integral_inv_smul_areaMeasure (hρ : IsWeight U ρ) {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {h : ℝ × ℝ → E} (hh : ∀ z ∉ U, h z = 0) :
+    ∫ z, (ρ z)⁻¹ • h z ∂areaMeasure U ρ = ∫ z, h z := by
+  have hU := hρ.isOpen.measurableSet
+  rw [areaMeasure_def, TauCeti.MeasureTheory.integral_withDensity_ofReal
+    (hρ.continuousOn.aemeasurable hU)
+    ((ae_restrict_iff' hU).2 (Eventually.of_forall fun z hz ↦ (hρ.pos z hz).le)),
+    ← setIntegral_eq_integral_of_forall_compl_eq_zero hh]
+  refine setIntegral_congr_fun hU fun z hz ↦ ?_
+  rw [smul_smul, mul_inv_cancel₀ (hρ.pos z hz).ne', one_smul]
+
+/-- For a scalar function `φ` vanishing outside `U`, the integral of `(ρ⁻¹ φ) v` against the area
+measure `ρ ds dt` is the Lebesgue integral of `φ v`. -/
+theorem integral_inv_mul_smul_areaMeasure (hρ : IsWeight U ρ) {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {φ : ℝ × ℝ → ℝ} (hφ : ∀ z ∉ U, φ z = 0) (v : ℝ × ℝ → E) :
+    ∫ z, ((ρ z)⁻¹ * φ z) • v z ∂areaMeasure U ρ = ∫ z, φ z • v z := by
+  simp_rw [mul_smul]
+  exact integral_inv_smul_areaMeasure hρ fun z hz ↦ by rw [hφ z hz, zero_smul]
+
+/-- For a scalar function `φ` vanishing outside `U`, the integral of `(ρ^(-1/2) φ) v` against the
+area measure `ρ ds dt` is the Lebesgue integral of `φ (√ρ v)`. -/
+theorem integral_inv_sqrt_mul_smul_areaMeasure (hρ : IsWeight U ρ) {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] {φ : ℝ × ℝ → ℝ} (hφ : ∀ z ∉ U, φ z = 0)
+    (v : ℝ × ℝ → E) :
+    ∫ z, ((√(ρ z))⁻¹ * φ z) • v z ∂areaMeasure U ρ = ∫ z, φ z • (√(ρ z) • v z) := by
+  rw [← integral_inv_mul_smul_areaMeasure hρ hφ]
+  refine integral_congr_ae ((ae_areaMeasure_mem hρ.isOpen.measurableSet).mono fun z hz ↦ ?_)
+  have hρz := hρ.pos z hz
+  have hs : (ρ z)⁻¹ = (√(ρ z))⁻¹ * (√(ρ z))⁻¹ := by
+    rw [← mul_inv, Real.mul_self_sqrt hρz.le]
+  dsimp only
+  rw [smul_smul, hs]
+  congr 1
+  field_simp [(Real.sqrt_pos.2 hρz).ne']
+
+/-- A function continuous on `U` and vanishing outside a compact subset of `U` lies in every `Lᵖ`
+of the area measure. -/
+theorem memLp_areaMeasure_of_continuousOn (hρ : IsWeight U ρ) {E : Type*}
+    [NormedAddCommGroup E] {g : ℝ × ℝ → E} (hg : ContinuousOn g U) {K : Set (ℝ × ℝ)}
+    (hK : IsCompact K) (hKU : K ⊆ U) (hgK : ∀ z ∉ K, g z = 0) (q : ℝ≥0∞) :
+    MemLp g q (areaMeasure U ρ) := by
+  obtain ⟨M, hM⟩ := hK.exists_bound_of_continuousOn (hg.mono hKU)
+  have hsupp : Function.support g ⊆ K := fun z hz ↦ by_contra fun h ↦ hz (hgK z h)
+  rw [← Set.indicator_eq_self.2 hsupp]
+  exact memLp_indicator_of_continuousOn_of_norm_le hK.measurableSet
+    (hρ.areaMeasure_lt_top hK hKU).ne (hg.mono hKU) hM
+
 /-! ### Weights of bounded geometry and Morrey's estimate -/
 
 /-- A conformal weight `ρ` on `U` has **bounded geometry** when there are constants `c > 0` and `C`
@@ -206,6 +330,20 @@ structure HasBoundedGeometry (U : Set (ℝ × ℝ)) (ρ : ℝ × ℝ → ℝ) : 
   /-- The balls of radius `c / √(ρ z)` lie in `U`, and on them `ρ` is comparable to `ρ z`. -/
   exists_ball : ∃ c > 0, ∃ C : ℝ, ∀ z ∈ U, ∀ y ∈ ball z (c / √(ρ z)),
     y ∈ U ∧ ρ y ≤ C * ρ z ∧ ρ z ≤ C * ρ y
+
+/-- On a measurable set `K` on which `ρ ≤ b`, the area measure is at most `b` times Lebesgue
+measure. -/
+theorem restrict_areaMeasure_le_smul_volume {K : Set (ℝ × ℝ)} (hK : MeasurableSet K) {b : ℝ}
+    (hb : ∀ y ∈ K, ρ y ≤ b) :
+    (areaMeasure U ρ).restrict K ≤ ENNReal.ofReal b • (volume : Measure (ℝ × ℝ)) := by
+  rw [areaMeasure_def, restrict_withDensity hK]
+  calc ((volume.restrict U).restrict K).withDensity (fun z ↦ ENNReal.ofReal (ρ z))
+      ≤ ((volume.restrict U).restrict K).withDensity (fun _ ↦ ENNReal.ofReal b) :=
+        withDensity_mono ((ae_restrict_iff' hK).2
+          (Eventually.of_forall fun y hy ↦ ENNReal.ofReal_le_ofReal (hb y hy)))
+    _ = ENNReal.ofReal b • (volume.restrict U).restrict K := withDensity_const _
+    _ ≤ ENNReal.ofReal b • (volume : Measure (ℝ × ℝ)) :=
+        by gcongr; exact Measure.restrict_le_self.trans Measure.restrict_le_self
 
 /-- On a measurable subset `B` of `U` on which `ρ ≥ a > 0`, the `Lᵖ` norm for Lebesgue measure is
 at most `a ^ (-1 / p)` times the `Lᵖ` norm for the area measure, `p < ∞`. -/

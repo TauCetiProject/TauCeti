@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.PowerSeries.Basic
+public import Mathlib.RingTheory.PowerSeries.Substitution
 public import Mathlib.Analysis.Normed.Group.Defs
 import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.RingTheory.PowerSeries.Order
@@ -41,10 +41,13 @@ A series `q` with constant term `1` that satisfies the functional equation `q(ω
 * `PowerSeries.constantCoeff_evalNegHom`: negating the variable keeps the constant coefficient.
 * `PowerSeries.rescale_smul`, `PowerSeries.evalNegHom_smul`: rescaling and negating the variable
   commute with scalar multiplication.
+* `PowerSeries.rescale_subst_eq_subst_rescale`: if `T(a X) = c • V`, then `F(T(a X)) = F(c X)(V)`.
 * `PowerSeries.exists_rescale_eq_C_mul`: `f(c X) = a c · g(X)` with `g(X) = X + ⋯` when `f` has no
   constant term and its linear coefficient `a` divides `c`.
 * `PowerSeries.coeff_multiset_prod_rescale_C_mul_rescale`: replacing `Q(t)` by `a Q(b t)`
   multiplies the coefficient of `tᵏ` in `∏_{x ∈ s} Q(x t)` by `a ^ |s| bᵏ`.
+* `PowerSeries.map_coeff_multiset_prod_rescale`: the coefficients of `∏_{x ∈ s} G(x t)` commute
+  with ring homomorphisms.
 * `PowerSeries.norm_coeff_rescale_mul_pow`: rescaling by an element `u` scaling all norms by
   `‖u‖`, with `‖u‖ s = r`, identifies `‖coeff n (rescale u f)‖ sⁿ` with `‖coeff n f‖ rⁿ`.
 * `PowerSeries.eq_one_of_rescale_eq_pow`: over a commutative semiring in which nonzero elements
@@ -115,6 +118,22 @@ theorem evalNegHom_smul {R S : Type*} [Semiring R] [CommRing S] [Module R S]
     evalNegHom (r • f) = r • evalNegHom f :=
   rescale_smul (-1) r f
 
+/-- If `T(a X) = c • V` for a substitutable series `V`, then rescaling the composite `F(T)`
+by `a` gives the composite of `F(c X)` with `V`. The coefficients of `F` may lie in a base ring. -/
+theorem rescale_subst_eq_subst_rescale {R S : Type*} [CommRing R] [CommRing S] [Algebra R S]
+    (F : R⟦X⟧) {T V : S⟦X⟧} {a : S} {c : R} (hV : HasSubst V) (h : rescale a T = c • V) :
+    rescale a (F.subst T) = (rescale c F).subst V := by
+  have hT : HasSubst T := by
+    have hs : HasSubst (c • V) := hV.smul' c
+    simpa only [← h, HasSubst, ← constantCoeff_eq, constantCoeff_rescale] using hs
+  calc
+    rescale a (F.subst T) = F.subst (rescale a T) := by
+      simp only [rescale_eq_subst, subst_comp_subst_apply hT (HasSubst.smul_X' a)]
+    _ = F.subst (c • V) := congrArg (subst · F) h
+    _ = (rescale c F).subst V := by
+      simp only [rescale_eq_subst, subst_comp_subst_apply (HasSubst.smul_X' c) hV,
+        subst_smul hV, subst_X hV]
+
 /-- A series without constant term, rescaled by a multiple `c` of its linear coefficient `a`, is
 `a c` times a series of the form `X + ⋯`: `f(c X) = a c · g(X)`. -/
 theorem exists_rescale_eq_C_mul {R : Type*} [CommSemiring R] {f : R⟦X⟧}
@@ -142,6 +161,14 @@ theorem coeff_multiset_prod_rescale_C_mul_rescale {R : Type*} [CommSemiring R] (
       C (a ^ s.card) * rescale b (s.map fun x => rescale x Q).prod := by
     simp [Multiset.prod_map_mul, map_multiset_prod, Multiset.map_map, rescale_rescale, mul_comm]
   rw [h, coeff_C_mul, coeff_rescale, mul_assoc]
+
+/-- The coefficients of `∏_{x ∈ s} G(x t)` commute with ring homomorphisms. -/
+theorem map_coeff_multiset_prod_rescale {R S F : Type*} [CommSemiring R] [CommSemiring S]
+    [FunLike F R S] [RingHomClass F R S] (f : F) (G : R⟦X⟧) (s : Multiset R) (k : ℕ) :
+    f (coeff k (s.map fun x => rescale x G).prod) =
+      coeff k ((s.map f).map fun x => rescale x (G.map (f : R →+* S))).prod := by
+  rw [← RingHom.coe_coe f, ← coeff_map, map_multiset_prod, Multiset.map_map, Multiset.map_map]
+  simp only [Function.comp_def, ← rescale_map, RingHom.coe_coe]
 
 /-- Rescaling by an element `u` by which left multiplication scales every norm by `‖u‖` (for
 instance a multiplicative unit, `TauCeti.IsNormMulUnit`) preserves weighted coefficient norms

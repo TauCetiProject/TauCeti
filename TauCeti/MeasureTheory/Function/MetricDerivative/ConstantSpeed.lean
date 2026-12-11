@@ -127,6 +127,28 @@ theorem BoundedVariationOn.absolutelyContinuousOnInterval_naturalParameterizatio
   exact HasConstantSpeedOnWith.lipschitzOnWith
     (has_unit_speed_naturalParameterization γ hγ.locallyBoundedVariationOn (left_mem_Icc.2 hab))
 
+/-- **The arclength factorization of an absolutely continuous curve.** For `γ` absolutely
+continuous on `[a, b]`, `a ≤ b`, the cumulative variation `θ = variationOnFromTo γ (Icc a b) a`
+runs from `θ a = 0` to the length `θ b` of `γ`, is absolutely continuous and monotone on `[a, b]`,
+and on `[a, b]` the curve is its natural parameterization composed with `θ`. The natural
+parameterization is itself absolutely continuous on the length interval
+(`BoundedVariationOn.absolutelyContinuousOnInterval_naturalParameterization`). -/
+theorem AbsolutelyContinuousOnInterval.arclength_factorization {X : Type*} [MetricSpace X]
+    {γ : ℝ → X} (hγ : AbsolutelyContinuousOnInterval γ a b) (hab : a ≤ b) :
+    variationOnFromTo γ (Icc a b) a a = 0 ∧
+      variationOnFromTo γ (Icc a b) a b = (eVariationOn γ (Icc a b)).toReal ∧
+      AbsolutelyContinuousOnInterval (variationOnFromTo γ (Icc a b) a) a b ∧
+      MonotoneOn (variationOnFromTo γ (Icc a b) a) (uIcc a b) ∧
+      EqOn γ (naturalParameterization γ (Icc a b) a ∘ variationOnFromTo γ (Icc a b) a)
+        (uIcc a b) := by
+  have hBV : BoundedVariationOn γ (Icc a b) := uIcc_of_le hab ▸ hγ.boundedVariationOn'
+  have ha : a ∈ Icc a b := left_mem_Icc.2 hab
+  rw [uIcc_of_le hab]
+  exact ⟨variationOnFromTo.self _ _ _, variationOnFromTo.eq_toReal_eVariationOn_Icc _ _ _,
+    hγ.absolutelyContinuousOnInterval_variationOnFromTo_Icc,
+    variationOnFromTo.monotoneOn hBV.locallyBoundedVariationOn ha,
+    fun t ht ↦ (hBV.locallyBoundedVariationOn.naturalParameterization_variationOnFromTo ha ht).symm⟩
+
 /-- Along a curve of constant variation speed, the metric difference quotients converge to
 the specified speed at almost every interior time. In particular, unit variation speed gives
 a genuine metric-derivative limit of one. -/

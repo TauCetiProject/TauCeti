@@ -67,7 +67,8 @@ In the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`:
   `#Z * δ ≤ E + B₀ + B₁ + B_∞ + c`.
 * `exists_forall_norm_mvfderiv_hamiltonianVectorField_pairOfPantsPerturbation_add_le`: the bounds
   on the pushforwards of the Hamiltonian vector fields that the first theorem takes hold for every
-  `C¹` map `e`, `C¹` Hamiltonians `H_q` and `C¹` family `δ`.
+  `C¹` map `e`, `C¹` Hamiltonians `H_q` and `C¹` family `δ`, over any compact set of pairs `(p, z)`
+  with `z ∈ S`, not only over products of windows.
 * `exists_pos_forall_tendstoLocallyUniformlyOn_off_finset_pairOfPantsPerturbation_add_global`:
   the same on the whole pair of pants, when the structures are cylindrical on the ends,
   `J_p = J_q(t)` beyond some height for every `p ∈ A`: a subsequence converges on all of `S` off a
@@ -80,8 +81,10 @@ In the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`:
   applied to the perturbed data written as the one-form `K + δ_{s,p} ds + δ_{t,p} dt` on `ℂ`.
 
 For smooth solutions the limit is a `C¹` solution for the limit parameter, in
-`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.CompactCore.Regularity`. The bubbles at
-the points of `Z` and breaking along the three ends are not treated here.
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.CompactCore.Regularity`, and the
+bubbles at the points of `Z` are in
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.CompactCore.Bubble`. Breaking along the
+three ends is not treated here.
 
 ## References
 
@@ -107,27 +110,27 @@ variable {E G M F P : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteD
   [NormedAddCommGroup P] [NormedSpace ℝ P] {ω : SmoothTwoForm I M} {H : Puncture → ℝ → M → ℝ}
   {e : M → F}
 
-/-- **The Hamiltonian vector fields of the core-perturbed datum are bounded on compact windows.**
+/-- **The Hamiltonian vector fields of the core-perturbed datum are bounded on compact sets.**
 Let `M` be compact, let `H_q` be period-one `C¹` Hamiltonians, and let `δ_p(z, x)` be `C¹` jointly
-in the parameter `p`, the real coordinates `z` of `S = ℂ ∖ {0, 1}` and the target point `x`. On a
-compact window `A` of parameters and a compact part `D'` of `S`, the pushforwards through a `C¹` map
-`e : M → F` of the Hamiltonian vector fields of a component `K(z)(w) + δ_p(z)` of the pair-of-pants
-perturbation plus `δ_p` are bounded, uniformly in the target point. These are the bounds that
+in the parameter `p`, the real coordinates `z` of `S = ℂ ∖ {0, 1}` and the target point `x`. Over a
+compact set `D` of pairs `(p, z)` with `z ∈ S`, which need not be a product of a parameter window
+and a part of `S`, the pushforwards through a `C¹` map `e : M → F` of the Hamiltonian vector fields
+of a component `K(z)(w) + δ_p(z)` of the pair-of-pants perturbation plus `δ_p` are bounded,
+uniformly in the target point. Over products `A ×ˢ D'` of windows these are the bounds that
 `exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_pairOfPantsPerturbation_add`
-takes on its windows. -/
+takes, and over the compact subsets of an open set of data those that the bubble theorems take. -/
 theorem exists_forall_norm_mvfderiv_hamiltonianVectorField_pairOfPantsPerturbation_add_le
     (hω : ω.IsNondegenerate) (hH : ∀ q, Periodic (H q) 1)
     (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H q)))
     {δ : P → ℝ × ℝ → M → ℝ} (hδ : ContMDiff ((𝓘(ℝ, P).prod 𝓘(ℝ, ℝ × ℝ)).prod I) 𝓘(ℝ) 1
       (fun q : (P × (ℝ × ℝ)) × M ↦ δ q.1.1 q.1.2 q.2))
-    (he : ContMDiff I 𝓘(ℝ, F) 1 e) {A : Set P} {D' : Set (ℝ × ℝ)} (hA : IsCompact A)
-    (hD' : IsCompact D') (hD'S : D' ⊆ thricePuncturedSphereReal) (w : ℂ) :
-    ∃ L, ∀ p ∈ A, ∀ z ∈ D', ∀ x, ‖mvfderiv I e x (ω.hamiltonianVectorField
-      (fun y ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) y w + δ p z y) x)‖ ≤ L := by
-  obtain ⟨L, hL⟩ := hω.exists_forall_norm_mvfderiv_hamiltonianVectorField_le_of_isCompact
-    (hA.prod hD') he fun r hr x ↦ contMDiffAt_uncurry_pairOfPantsPerturbation_add hH hHs hδ
-      (hD'S hr.2) x w
-  exact ⟨L, fun p hp z hz ↦ hL (p, z) ⟨hp, hz⟩⟩
+    (he : ContMDiff I 𝓘(ℝ, F) 1 e) {D : Set (P × (ℝ × ℝ))} (hD : IsCompact D)
+    (hDS : ∀ q ∈ D, q.2 ∈ thricePuncturedSphereReal) (w : ℂ) :
+    ∃ L, ∀ q ∈ D, ∀ x, ‖mvfderiv I e x (ω.hamiltonianVectorField
+      (fun y ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm q.2) y w + δ q.1 q.2 y) x)‖ ≤ L :=
+  hω.exists_forall_norm_mvfderiv_hamiltonianVectorField_le_of_isCompact hD he
+    (f := fun q y ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm q.2) y w + δ q.1 q.2 y)
+    fun q hq x ↦ contMDiffAt_uncurry_pairOfPantsPerturbation_add hH hHs hδ (hDS q hq) x w
 
 omit [CompactSpace M] in
 /-- Each component `K(z)(w) + δ_p(z)` of the core-perturbed datum is `C³` jointly in the parameter,
@@ -274,34 +277,6 @@ private theorem coreOneForm_apply_I {δs δt : ℝ × ℝ → M → ℝ} (z : �
       pairOfPantsPerturbation H (equivRealProdCLM.symm z) y Complex.I + δt z y := by
   simp
 
-omit [I.Boundaryless] [FiniteDimensional ℝ P] in
-/-- On a compact window `A` of parameters and a compact part `D'` of `S`, one constant bounds the
-pushforwards through `e` of the Hamiltonian vector fields of both components of `K + δ_p`. -/
-private theorem exists_forall_norm_mvfderiv_hamiltonianVectorField_coreOneForm_le
-    (hω : ω.IsNondegenerate) (hH : ∀ q, Periodic (H q) 1)
-    (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H q)))
-    {δs δt : P → ℝ × ℝ → M → ℝ}
-    (hδs : ContMDiff ((𝓘(ℝ, P).prod 𝓘(ℝ, ℝ × ℝ)).prod I) 𝓘(ℝ) 1
-      (fun q : (P × (ℝ × ℝ)) × M ↦ δs q.1.1 q.1.2 q.2))
-    (hδt : ContMDiff ((𝓘(ℝ, P).prod 𝓘(ℝ, ℝ × ℝ)).prod I) 𝓘(ℝ) 1
-      (fun q : (P × (ℝ × ℝ)) × M ↦ δt q.1.1 q.1.2 q.2))
-    (he : ContMDiff I 𝓘(ℝ, F) 1 e) {A : Set P} {D' : Set (ℝ × ℝ)} (hA : IsCompact A)
-    (hD' : IsCompact D') (hD'S : D' ⊆ thricePuncturedSphereReal) :
-    ∃ L, ∀ p ∈ A, ∀ z ∈ D', ∀ x,
-      ‖mvfderiv I e x (ω.hamiltonianVectorField
-        (fun y ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) y 1 + δs p z y) x)‖ ≤ L ∧
-      ‖mvfderiv I e x (ω.hamiltonianVectorField
-        (fun y ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) y Complex.I + δt p z y) x)‖ ≤
-        L := by
-  obtain ⟨Ls, hLs⟩ :=
-    exists_forall_norm_mvfderiv_hamiltonianVectorField_pairOfPantsPerturbation_add_le hω hH hHs hδs
-      he hA hD' hD'S 1
-  obtain ⟨Lt, hLt⟩ :=
-    exists_forall_norm_mvfderiv_hamiltonianVectorField_pairOfPantsPerturbation_add_le hω hH hHs hδt
-      he hA hD' hD'S Complex.I
-  exact ⟨max Ls Lt, fun p hp z hz x ↦ ⟨(hLs p hp z hz x).trans (le_max_left _ _),
-    (hLt p hp z hz x).trans (le_max_right _ _)⟩⟩
-
 /-- **Floer pairs of pants with core perturbations in a closed manifold converge off finitely many
 bubbling points on the whole domain.** Let `ω` be a nondegenerate two-form on a closed manifold
 `M`, let `K` be the pair-of-pants perturbation of period-one `C³` Hamiltonians `H_q` with
@@ -405,10 +380,15 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_off_finset_pairOfPantsPertur
         exact hω.contDiffOn_hamiltonianVectorFieldInChartAt_pairOfPantsPerturbation_add hH hHs hδt W
           Complex.I α) hJt hJc
       (fun D' hD' hD'S ↦ by
-        simpa only [coreOneForm_apply_one, coreOneForm_apply_I] using
-          exists_forall_norm_mvfderiv_hamiltonianVectorField_coreOneForm_le hω hH
-            (fun q ↦ (hHs q).of_le (by norm_num)) (hδs.of_le (by norm_num))
-            (hδt.of_le (by norm_num)) he hA hD' hD'S)
+        have hL (δ' : P → ℝ × ℝ → M → ℝ) hδ' (w : ℂ) :=
+          exists_forall_norm_mvfderiv_hamiltonianVectorField_pairOfPantsPerturbation_add_le hω hH
+            (fun q ↦ (hHs q).of_le (by norm_num)) (δ := δ') hδ' he (hA.prod hD')
+            (fun _ hq ↦ hD'S hq.2) w
+        obtain ⟨Ls, hLs⟩ := hL δs (hδs.of_le (by norm_num)) 1
+        obtain ⟨Lt, hLt⟩ := hL δt (hδt.of_le (by norm_num)) Complex.I
+        simp only [coreOneForm_apply_one, coreOneForm_apply_I]
+        exact ⟨max Ls Lt, fun p hp z hz x ↦ ⟨le_max_of_le_left (hLs (p, z) ⟨hp, hz⟩ x),
+          le_max_of_le_right (hLt (p, z) ⟨hp, hz⟩ x)⟩⟩)
       (T₀ := max T₀ 2)
       (fun p hp q w x hw ↦ pairOfPantsPerturbation_add_eq_smul_endAngularForm
         (fun z hz ↦ hcore z (hDU hz) q) (hs p hp) (ht p hp) ((le_max_right _ _).trans hw) x) hH hHs

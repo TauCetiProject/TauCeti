@@ -24,6 +24,10 @@ never has to unfold `hermiteHilbertBasis` to expand a function in Hermite functi
   `∑' n, ‖⟪ψₙ, f⟫‖² = ‖f‖²`.
 * `TauCeti.hermiteHilbertBasis_repr_self` — the coordinates of a basis vector are a single `1`.
 * `TauCeti.hasSum_hermiteFunctionLp_expansion` — the Hermite expansion `∑' n, ⟪ψₙ, f⟫ • ψₙ = f`.
+* `TauCeti.inner_hermiteFunctionLp_toLp` — the coordinate of the class of a function `g` is
+  `∫ ψₙ g`.
+* `TauCeti.hasSum_integral_hermiteFunction_smul_mul_integral` — Parseval in bilinear form for
+  functions, `∑ₙ (∫ ψₙ f) (∫ ψₙ g) = ∫ f g`.
 
 Every statement holds for an arbitrary `RCLike` scalar field, so `𝕜 = ℝ` and `𝕜 = ℂ` are the same
 theorem. The statements about the coordinates and norm of `ψ₀` follow by instantiating
@@ -75,5 +79,34 @@ theorem hermiteHilbertBasis_repr_self (n : ℕ) :
     (hermiteHilbertBasis 𝕜).repr (hermiteFunctionLp 𝕜 n) = lp.single 2 n (1 : 𝕜) := by
   classical
   simpa using (hermiteHilbertBasis 𝕜).repr_self n
+
+/-- The Hermite coordinate of the class of a function `g ∈ L²(ℝ; 𝕜)` is the integral `∫ ψₖ g`. -/
+theorem inner_hermiteFunctionLp_toLp {g : ℝ → 𝕜} (hg : MemLp g 2 volume) (k : ℕ) :
+    inner 𝕜 (hermiteFunctionLp 𝕜 k) (hg.toLp g) = ∫ u, hermiteFunction k u • g u := by
+  rw [L2.inner_def]
+  refine integral_congr_ae ?_
+  filter_upwards [hg.coeFn_toLp, coeFn_hermiteFunctionLp (𝕜 := 𝕜) k] with u hu hk
+  rw [hu, hk, RCLike.inner_apply, Algebra.smul_def, RCLike.algebraMap_eq_ofReal,
+    RCLike.conj_ofReal, mul_comm]
+
+/-- **Parseval's identity for the Hermite basis** (bilinear form, for functions): for `f` and `g`
+in `L²(ℝ; 𝕜)`, the Hermite coefficients `∫ ψₖ f` and `∫ ψₖ g` satisfy
+`∑ₖ (∫ ψₖ f) (∫ ψₖ g) = ∫ f g`, without complex conjugation. -/
+theorem hasSum_integral_hermiteFunction_smul_mul_integral {f g : ℝ → 𝕜}
+    (hf : MemLp f 2 volume) (hg : MemLp g 2 volume) :
+    HasSum (fun k : ℕ => (∫ u, hermiteFunction k u • f u) * ∫ u, hermiteFunction k u • g u)
+      (∫ u, f u * g u) := by
+  have h := (hermiteHilbertBasis 𝕜).hasSum_inner_mul_inner (hf.star.toLp _) (hg.toLp _)
+  -- The coordinates of the class of `star f` are the conjugates of `∫ ψₖ (star f)`.
+  have hcoef (k : ℕ) :
+      inner 𝕜 (hf.star.toLp _) (hermiteFunctionLp 𝕜 k) = ∫ u, hermiteFunction k u • f u := by
+    rw [← inner_conj_symm, inner_hermiteFunctionLp_toLp, ← integral_conj]
+    simp only [Pi.star_apply, starRingEnd_apply, star_smul, star_star, star_trivial]
+  have hinner : inner 𝕜 (hf.star.toLp _) (hg.toLp _) = ∫ u, f u * g u := by
+    rw [L2.inner_def]
+    refine integral_congr_ae ?_
+    filter_upwards [hf.star.coeFn_toLp, hg.coeFn_toLp] with u hu hv
+    rw [hu, hv, RCLike.inner_apply, Pi.star_apply, starRingEnd_apply, star_star, mul_comm]
+  simpa only [coe_hermiteHilbertBasis, hcoef, inner_hermiteFunctionLp_toLp, hinner] using h
 
 end TauCeti

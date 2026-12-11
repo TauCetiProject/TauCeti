@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.BigOperators.Expect
 public import TauCeti.LinearAlgebra.End.Invariant
-public import TauCeti.LinearAlgebra.Prod
 public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Basic
 import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Algebra.Module.Projective
@@ -246,6 +245,14 @@ theorem IsCuspidal.rankPart {F : HallAlgebra k} (hF : F.IsCuspidal) (n : ℕ) :
   rw [isCuspidal_iff]
   intro a b ha hb
   rw [blockAverage_rankPart, hF.blockAverage_eq_zero ha hb, ite_self]
+
+/-- Every Hall algebra function supported in rank `1` is cuspidal, since `a.dim + b.dim = 1`
+cannot hold with both `a.dim ≠ 0` and `b.dim ≠ 0`. -/
+theorem isCuspidal_rankPart_one (F : HallAlgebra k) : (rankPart 1 F).IsCuspidal := by
+  refine isCuspidal_iff.mpr fun a b ha hb ↦ ?_
+  rw [blockAverage_rankPart]
+  have hne : a.dim + b.dim ≠ 1 := by omega
+  simp [hne]
 
 /-! ### Mackey's formula -/
 

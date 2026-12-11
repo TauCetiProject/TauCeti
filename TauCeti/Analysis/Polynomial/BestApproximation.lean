@@ -8,12 +8,15 @@ module
 public import Mathlib.RingTheory.Polynomial.Basic
 public import Mathlib.Topology.ContinuousMap.Compact
 public import Mathlib.Topology.ContinuousMap.Polynomial
+public import TauCeti.Analysis.Approximation.HaarSpace.Basic
 public import TauCeti.Analysis.Normed.Module.FiniteDimension.InfDist
+import Mathlib.Algebra.Polynomial.Roots
+import Mathlib.Order.Interval.Set.Infinite
 import Mathlib.RingTheory.Polynomial.DegreeLT
-import TauCeti.FieldTheory.RealClosure.IVT
+import TauCeti.Analysis.Approximation.HaarSpace.Alternation
 
 /-!
-# The error of best uniform approximation by polynomials
+# Best uniform approximation by polynomials
 
 For real numbers `a`, `b` and a natural number `n`, `TauCeti.polyDegLE a b n` is the subspace of
 `C(Set.Icc a b, ℝ)` formed by the real polynomials of degree at most `n`, restricted to `[a, b]`,
@@ -23,12 +26,17 @@ polynomials of degree at most `n`. The degree bound is on `natDegree`, so the ze
 counts, `E₀(f)` is the distance to the constants, and `0 ≤ Eₙ(f) ≤ ‖f‖`. The subspace is
 finite-dimensional, so the distance is attained by some polynomial of degree at most `n`.
 
-The main result is de la Vallée-Poussin's lower bound `TauCeti.inf'_abs_le_bestApproxError`: if
-`p` has degree at most `n` and `f - p` alternates strictly in sign at `n + 2` increasing points of
-`[a, b]`, then the least of the values `|f(xᵢ) - p(xᵢ)|` is at most `Eₙ(f)`. Otherwise some `q` of
-degree at most `n` would be closer to `f`, and `q - p` would have the sign of `f - p` at each of
-the points, so `n + 1` zeros. The sufficiency half of Chebyshev's alternation theorem follows
-from this bound.
+de la Vallée-Poussin's lower bound (`TauCeti.inf'_abs_le_bestApproxError`) bounds `Eₙ(f)` from
+below whenever `f - p` alternates strictly in sign at `n + 2` increasing points of `[a, b]`.
+Chebyshev's alternation theorem (`TauCeti.norm_sub_eq_bestApproxError_iff`) characterizes the
+polynomials `p` of degree at most `n` attaining `‖f - p‖ = Eₙ(f)` on a nondegenerate interval
+`[a, b]` (`a < b`) as those for which `f - p` attains its norm with alternating signs at `n + 2`
+increasing points. Uniqueness of the best uniform approximation (`TauCeti.existsUnique_bestApprox`)
+also holds. All three are the special case of the corresponding results for a Haar space
+(`TauCeti.inf'_abs_le_infDist_of_isHaarSpace`, `TauCeti.norm_sub_eq_infDist_iff_equioscillates`,
+`TauCeti.existsUnique_norm_sub_eq_infDist_of_isHaarSpace`): `TauCeti.polyDegLE a b n` is the Haar
+space `TauCeti.polyRestrict (Set.Icc a b) (n + 1)` of dimension `n + 1`
+(`TauCeti.polyDegLE_eq_polyRestrict`, `TauCeti.isHaarSpace_polyDegLE`).
 
 ## Main declarations
 
@@ -37,13 +45,18 @@ from this bound.
 * `TauCeti.le_bestApproxError_iff`, `TauCeti.bestApproxError_lt_iff`: `Eₙ(f)` as an infimum of
   the errors `‖f - p‖` over the polynomials `p` of degree at most `n`.
 * `TauCeti.exists_norm_sub_eq_bestApproxError`: a polynomial of best approximation exists.
+* `TauCeti.isHaarSpace_polyDegLE`: the polynomials of degree at most `n` form a Haar space of
+  dimension `n + 1`.
 * `TauCeti.inf'_abs_le_bestApproxError`: de la Vallée-Poussin's lower bound.
+* `TauCeti.norm_sub_eq_bestApproxError_iff`: Chebyshev's alternation theorem.
+* `TauCeti.existsUnique_bestApprox`: existence and uniqueness of best uniform approximation.
 
 ## References
 
-* Qiyu Sun, *Elementary Approximation Theory*, lecture notes (2011): the proof of sufficiency in
-  Theorem 3.5.1 (Section 3.5) is the argument of `TauCeti.inf'_abs_le_bestApproxError`, and
-  Theorem 5.2.3 is the existence of a best approximation from a finite-dimensional subspace.
+* Qiyu Sun, *Elementary Approximation Theory*, lecture notes (2011): Theorem 3.5.1 (Section 3.5)
+  for de la Vallée-Poussin's bound and Chebyshev's alternation theorem, Theorem 3.5.4 for
+  uniqueness, and Theorem 5.2.3 for existence from a finite-dimensional subspace.
+* E. W. Cheney, *Introduction to Approximation Theory*, McGraw–Hill, 1966, Chapter 3, §4.
 -/
 
 public section
@@ -138,15 +151,15 @@ theorem exists_norm_sub_eq_bestApproxError (f : C(Icc a b, ℝ)) :
   obtain ⟨p, hp, rfl⟩ := mem_polyDegLE.mp hg
   exact ⟨p, hp, by rw [bestApproxError_def, hfg, dist_eq_norm]⟩
 
-/-- If `‖f - q‖ < |f(x) - p(x)|`, then `q - p` has at `x` the sign of `f - p`. -/
-private theorem mul_eval_sub_pos {f : C(Icc a b, ℝ)} {p q : ℝ[X]} {x : Icc a b}
-    (h : ‖f - q.toContinuousMapOn (Icc a b)‖ < |f x - p.eval (x : ℝ)|) :
-    0 < (q - p).eval (x : ℝ) * (f x - p.eval (x : ℝ)) := by
-  have hx : |f x - p.eval (x : ℝ) - (q - p).eval (x : ℝ)| < |f x - p.eval (x : ℝ)| := by
-    refine lt_of_le_of_lt ?_ h
-    simpa [Real.norm_eq_abs, sub_sub_sub_cancel_right] using
-      (f - q.toContinuousMapOn (Icc a b)).norm_coe_le_norm x
-  nlinarith [sq_lt_sq.mpr hx, sq_nonneg ((q - p).eval (x : ℝ))]
+/-- The polynomials of degree at most `n` on `[a, b]` are the polynomials of degree less than
+`n + 1` restricted to `[a, b]`. -/
+theorem polyDegLE_eq_polyRestrict : polyDegLE a b n = polyRestrict (Icc a b) (n + 1) := by
+  rw [polyDegLE, polyRestrict_def, ← degreeLT_succ_eq_degreeLE]
+
+/-- The polynomials of degree at most `n` on `[a, b]` form a Haar space of dimension `n + 1`. -/
+theorem isHaarSpace_polyDegLE : IsHaarSpace (polyDegLE a b n) (n + 1) := by
+  rw [polyDegLE_eq_polyRestrict]
+  exact isHaarSpace_polyRestrict_self _ _
 
 /-- **de la Vallée-Poussin's lower bound.** Let `p` have degree at most `n`, and let
 `x₀ < x₁ < ⋯ < x_{n+1}` be points of `[a, b]` at which the values `f(xᵢ) - p(xᵢ)` alternate
@@ -157,18 +170,37 @@ theorem inf'_abs_le_bestApproxError (f : C(Icc a b, ℝ)) {p : ℝ[X]}
       (f (x i.castSucc) - p.eval (x i.castSucc : ℝ)) * (f (x i.succ) - p.eval (x i.succ : ℝ)) < 0) :
     Finset.univ.inf' Finset.univ_nonempty (fun i ↦ |f (x i) - p.eval (x i : ℝ)|) ≤
       bestApproxError a b n f := by
-  refine le_bestApproxError_iff.mpr fun q hq ↦ le_of_not_gt fun hlt ↦ ?_
-  -- If `‖f - q‖` is below every `|f(xᵢ) - p(xᵢ)|`, then `q - p` has the sign of `f - p` at
-  -- each `xᵢ`, so it alternates in sign at the `n + 2` points and has degree at least `n + 1`.
-  have hpos : ∀ i, 0 < (q - p).eval (x i : ℝ) * (f (x i) - p.eval (x i : ℝ)) := fun i ↦
-    mul_eval_sub_pos (hlt.trans_le (Finset.inf'_le _ (Finset.mem_univ i)))
-  have halt : ∀ i : Fin (n + 1),
-      (q - p).eval (x i.castSucc : ℝ) * (q - p).eval (x i.succ : ℝ) < 0 := fun i ↦ by
-    have := mul_pos (hpos i.castSucc) (hpos i.succ)
-    nlinarith [hsign i]
-  have hdeg := (q - p).le_natDegree_of_eval_mul_eval_neg
-    (Subtype.strictMono_coe _ |>.comp hx) halt
-  have := natDegree_sub_le q p
-  omega
+  rw [bestApproxError_def]
+  simpa using inf'_abs_le_infDist_of_isHaarSpace _ isHaarSpace_polyDegLE f
+    (toContinuousMapOn_mem_polyDegLE hp) x hx (by simpa using hsign)
+
+/-- **Chebyshev's alternation theorem.** For `a < b`, a polynomial `p` of degree at most `n` is
+a best uniform approximation of `f` on `[a, b]` if and only if there exist `n + 2` strictly
+increasing points `x₀ < ⋯ < x_{n+1}` of `[a, b]` and a sign `σ ∈ {1, -1}` such that
+`f(xᵢ) - p(xᵢ) = σ (-1)^i ‖f - p‖` for every `i`. -/
+theorem norm_sub_eq_bestApproxError_iff (hab : a < b) (f : C(Icc a b, ℝ))
+    {p : ℝ[X]} (hp : p.natDegree ≤ n) :
+    ‖f - p.toContinuousMapOn (Icc a b)‖ = bestApproxError a b n f ↔
+      ∃ x : Fin (n + 2) → Icc a b, StrictMono x ∧ ∃ σ : ℝ, (σ = 1 ∨ σ = -1) ∧
+        ∀ i, f (x i) - p.eval (x i : ℝ) =
+          σ * (-1) ^ (i : ℕ) * ‖f - p.toContinuousMapOn (Icc a b)‖ := by
+  rw [bestApproxError_def, norm_sub_eq_infDist_iff_equioscillates hab _ isHaarSpace_polyDegLE f
+    (toContinuousMapOn_mem_polyDegLE hp), equioscillates_iff]
+  simp
+
+/-- **Existence and uniqueness of best uniform approximation.** For `a < b`, every natural
+number `n`, and every `f ∈ C(Set.Icc a b, ℝ)`, there is a unique real polynomial `p` of degree
+at most `n` such that `‖f - p‖ = Eₙ(f)`. -/
+theorem existsUnique_bestApprox (hab : a < b) (n : ℕ) (f : C(Icc a b, ℝ)) :
+    ∃! p : ℝ[X], p.natDegree ≤ n ∧
+      ‖f - p.toContinuousMapOn (Icc a b)‖ = bestApproxError a b n f := by
+  obtain ⟨p, hp, hpE⟩ := exists_norm_sub_eq_bestApproxError (n := n) f
+  refine ⟨p, ⟨hp, hpE⟩, fun q ⟨hq, hqE⟩ ↦ ?_⟩
+  -- The restrictions of `p` and `q` to `[a, b]` coincide, and `[a, b]` is infinite.
+  have hpq := (existsUnique_norm_sub_eq_infDist_of_isHaarSpace hab _ isHaarSpace_polyDegLE f).unique
+    (y₁ := ⟨_, toContinuousMapOn_mem_polyDegLE hq⟩) (y₂ := ⟨_, toContinuousMapOn_mem_polyDegLE hp⟩)
+    hqE hpE
+  refine eq_of_infinite_eval_eq q p ((Icc_infinite hab).mono fun t ht ↦ ?_)
+  simpa using congrArg (fun g : polyDegLE a b n ↦ (g : C(Icc a b, ℝ)) ⟨t, ht⟩) hpq
 
 end TauCeti

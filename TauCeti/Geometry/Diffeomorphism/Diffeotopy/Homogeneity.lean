@@ -87,7 +87,8 @@ theorem eventually_exists_diffeotopy_final_apply_eq (hm : 1 ≤ m)
     (le_self_add.trans hmn))
   set e := extChartAt I x with he
   -- A bump function `ρ` around `e x`, supported in the chart target and in the image of `U`.
-  obtain ⟨ρ, hρt, hρU⟩ := exists_contDiffBump_extChartAt_subset (I := I) hU hx
+  obtain ⟨ρ, hρt, hρU⟩ := exists_contDiffBump_extChartAt_subset (I := I)
+    BoundarylessManifold.isInteriorPoint (hU.mem_nhds hx)
   filter_upwards [extChartAt_source_mem_nhds (I := I) x,
     (continuousAt_extChartAt x).preimage_mem_nhds (ball_mem_nhds (e x) (half_pos ρ.rIn_pos))]
     with y hys hyr
@@ -156,8 +157,7 @@ theorem eventually_exists_flowOf_one_eq {V : Set M} {x : M} (hV : V ∈ 𝓝 x) 
   let : CompleteSpace E := FiniteDimensional.completeSpace ℝ E
   let e := extChartAt I x
   obtain ⟨ρ, hρ, hKV⟩ :=
-    exists_contDiffBump_extChartAt_subset (I := I) isOpen_interior
-      (mem_interior_iff_mem_nhds.2 hV)
+    exists_contDiffBump_extChartAt_subset (I := I) BoundarylessManifold.isInteriorPoint hV
   filter_upwards [extChartAt_source_mem_nhds (I := I) x,
     (continuousAt_extChartAt x).preimage_mem_nhds (ball_mem_nhds (e x) ρ.rIn_pos)]
     with y hys hyr
@@ -171,7 +171,7 @@ theorem eventually_exists_flowOf_one_eq {V : Set M} {x : M} (hV : V ∈ 𝓝 x) 
     simpa only [sub_self, norm_zero, abs_one, one_mul, zero_add] using (mem_ball_iff_norm.1 hyr)
   have hflow := maximalIntegralCurve_bumpChartField_extChartAt_symm d
     (m := ⊤) (n := ∞) (by simp) (by simp) hρ hd
-  refine ⟨v, hv, ⟨_, hKV.trans interior_subset, hK, fun _ hp ↦ bumpChartField_eq_zero d hp⟩, ?_⟩
+  refine ⟨v, hv, ⟨_, hKV, hK, fun _ hp ↦ bumpChartField_eq_zero d hp⟩, ?_⟩
   rw [e.left_inv (mem_extChartAt_source x), one_smul, add_sub_cancel, e.left_inv hys] at hflow
   simpa only [flowOf_apply, v] using hflow
 

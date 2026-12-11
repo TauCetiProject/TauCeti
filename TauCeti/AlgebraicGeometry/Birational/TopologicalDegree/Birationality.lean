@@ -58,8 +58,9 @@ the inverse of the pullback
   when `f^*` is an isomorphism of fields.
 * `AlgebraicGeometry.Scheme.RationalMap.topologicalDegree_eq_one_of_comp_eq_id`: if `g ∘ f = id`
   for dominant `f` and `g`, then `e(f) = e(g) = 1`.
-* `TauCeti.AlgebraicGeometry.IsModification.topologicalDegree_toRationalMap`: a modification of
-  integral schemes has topological degree `1`.
+* `TauCeti.AlgebraicGeometry.IsModification.topologicalDegree_toRationalMap` and
+  `AlgebraicGeometry.IsOpenImmersion.topologicalDegree_toRationalMap`: a modification, and an open
+  immersion, of integral schemes have topological degree `1`.
 * `AlgebraicGeometry.Scheme.PartialIso.topologicalDegree_toRationalMap`: the rational map of a
   partial isomorphism has topological degree `1`.
 * `AlgebraicGeometry.Scheme.RationalMap.topologicalDegree_eq_one_iff_exists_comp_eq_id`: a
@@ -114,6 +115,14 @@ induces an isomorphism of function fields. -/
 theorem _root_.TauCeti.AlgebraicGeometry.IsModification.topologicalDegree_toRationalMap
     (f : X ⟶ Y) [TauCeti.AlgebraicGeometry.IsModification f] :
     f.toRationalMap.topologicalDegree = 1 := by
+  rw [RationalMap.topologicalDegree_eq_one_iff_isIso, Hom.functionFieldMap_toRationalMap]
+  infer_instance
+
+/-- **An open immersion has topological degree one**: an open immersion `f : X ⟶ Y` of integral
+schemes, such as the inclusion of a nonempty open subscheme, induces an isomorphism of function
+fields. -/
+theorem _root_.AlgebraicGeometry.IsOpenImmersion.topologicalDegree_toRationalMap (f : X ⟶ Y)
+    [IsOpenImmersion f] : f.toRationalMap.topologicalDegree = 1 := by
   rw [RationalMap.topologicalDegree_eq_one_iff_isIso, Hom.functionFieldMap_toRationalMap]
   infer_instance
 

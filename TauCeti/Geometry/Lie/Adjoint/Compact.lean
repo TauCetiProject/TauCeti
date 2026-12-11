@@ -28,7 +28,8 @@ the derived algebra. Connectedness is not required.
 * `TauCeti.Lie.exists_posDef_orthogonal_derivedSeries_one_eq_center_of_compactSpace`:
   a symmetric positive invariant form exhibits the centre as the orthogonal complement of the
   derived ideal.
-* `TauCeti.Lie.isCompl_center_derivedSeries_one_of_compactSpace`: the centre and derived ideal
+* `TauCeti.Lie.isCompl_center_derivedSeries_one_of_compactSpace`,
+  `TauCeti.Lie.isCompl_center_derivedSeries_one_groupLieAlgebra`: the centre and derived ideal
   complement one another.
 * `TauCeti.Lie.derivedSeries_one_eq_top_iff_center_eq_bot`: the Lie algebra is perfect exactly
   when its centre is trivial.
@@ -99,6 +100,15 @@ theorem isCompl_center_derivedSeries_one_of_compactSpace :
   obtain ⟨B, hinv, hsymm, hpos, _⟩ :=
     exists_posDef_orthogonal_derivedSeries_one_eq_center_of_compactSpace (I := I) (G := G)
   exact B.isCompl_center_derivedSeries_one_of_anisotropic hsymm.isRefl hpos.anisotropic hinv
+
+variable (I G) in
+/-- The centre and derived ideal of the Lie algebra of a compact finite-dimensional real smooth
+Lie group complement one another, read on the tangent space at the identity. -/
+theorem isCompl_center_derivedSeries_one_groupLieAlgebra :
+    IsCompl (center ℝ (GroupLieAlgebra I G)) (derivedSeries ℝ (GroupLieAlgebra I G) 1) :=
+  (LieEquiv.isCompl_center_derivedSeries_iff
+    (leftInvariantDerivationLieEquivGroupLieAlgebra BoundarylessManifold.isInteriorPoint)).mp
+    isCompl_center_derivedSeries_one_of_compactSpace
 
 /-- The Lie algebra of a compact finite-dimensional real smooth Lie group is perfect exactly when
 its centre is trivial. -/
@@ -210,9 +220,7 @@ theorem isCompl_comap_center_comap_derivedSeries_of_compactSpace
       ((derivedSeries ℝ (GroupLieAlgebra I G) 1).toSubmodule.comap t.subtype) :=
   Submodule.isCompl_comap_subtype_of_isCompl_of_le
     (LieSubmodule.isCompl_toSubmodule.mpr
-      ((LieEquiv.isCompl_center_derivedSeries_iff
-        (leftInvariantDerivationLieEquivGroupLieAlgebra BoundarylessManifold.isInteriorPoint)).mp
-        Lie.isCompl_center_derivedSeries_one_of_compactSpace))
+      (Lie.isCompl_center_derivedSeries_one_groupLieAlgebra I G))
     (hD.center_le hα)
 
 end TauCeti.IsRootPlaneDecomposition

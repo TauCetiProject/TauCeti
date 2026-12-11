@@ -46,7 +46,7 @@ are integrable and the coefficients are linear on them. An integrable `f` is the
 simple functions `gₙ` with `‖gₙ‖_p → ‖f‖_p`; the `L¹` convergence makes `ĝₙ → f̂` at every
 frequency, by the `ℓ^∞` bound, and Fatou's lemma for the `ℓ^{p'}` norms passes the inequality to
 the limit
-(`MeasureTheory.Integrable.eLpNorm_le_of_forall_simpleFunc`). This is the argument for the
+(`MeasureTheory.MemLp.eLpNorm_le_of_forall_simpleFunc`). This is the argument for the
 Fourier integral on a Euclidean space (`MeasureTheory.Integrable.eLpNorm_fourier_le`), with the
 counting measure on the frequency side.
 
@@ -131,13 +131,14 @@ theorem eLpNorm_fourierCoeff_le (f : AddCircle T → ℂ) {p : ℝ≥0∞} (hp�
     exact bot_le
   -- Approximate `f` by simple functions; the `L¹` convergence makes the Fourier coefficients
   -- converge at every frequency, by the `ℓ^∞` bound.
-  simpa using hf.eLpNorm_le_of_forall_simpleFunc (C := 1)
+  simpa using (memLp_one_iff_integrable.2 hf).eLpNorm_le_of_forall_simpleFunc
+    ENNReal.one_ne_top (C := 1)
     (fun g _ ↦ by simpa using eLpNorm_fourierCoeff_simpleFunc_le g hp₁ hp₂)
     fun g hg hg₁ ↦ ae_of_all _ fun k ↦ by
       rw [tendsto_iff_edist_tendsto_0]
       refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hg₁ (fun _ ↦ bot_le)
         fun n ↦ ?_
-      rw [eDist_eq_eNorm_sub, ← fourierCoeff_sub (hg n) hf]
+      rw [eDist_eq_eNorm_sub, ← fourierCoeff_sub (memLp_one_iff_integrable.1 (hg n)) hf]
       exact eNorm_fourierCoeff_le_eLpNorm_one _ k
 
 end TauCeti

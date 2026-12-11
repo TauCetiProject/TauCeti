@@ -29,6 +29,8 @@ read in the rotated coordinate `w = conj ζ * z`.
 * `Complex.I_mul_I_mul` -- `i (i z) = -z`.
 * `Complex.real_inner_I_mul_left` -- multiplication by `i` is skew-adjoint:
   `⟪i x, y⟫_ℝ = -⟪x, i y⟫_ℝ`.
+* `Complex.real_inner_mul_self_left`, `Complex.real_inner_mul_self_right` --
+  `⟪z u, u⟫_ℝ = ⟪u, z u⟫_ℝ = Re z ‖u‖²`.
 * `Real.inner_ofReal_I_mul_ofReal` -- `⟪x, i y⟫_ℝ = 0` for real `x`, `y`: the real line is
   orthogonal to its rotation by `i`.
 -/
@@ -83,6 +85,15 @@ theorem norm_sq_eq_real_inner_sq_add_real_inner_mul_I_sq (v w : ℂ) (hw : ‖w�
     rw [← Complex.normSq_apply, ← Complex.sq_norm, hw, one_pow]
   simp [Complex.sq_norm, Complex.normSq_apply, Complex.inner, Complex.mul_re]
   linear_combination -(v.re ^ 2 + v.im ^ 2) * h
+
+/-- The real inner product of `z * u` with `u` is `Re z * ‖u‖ ^ 2`. -/
+theorem real_inner_mul_self_left (z u : ℂ) : inner ℝ (z * u) u = z.re * ‖u‖ ^ 2 := by
+  simp [Complex.inner, Complex.sq_norm, Complex.normSq_apply]
+  ring
+
+/-- The real inner product of `u` with `z * u` is `Re z * ‖u‖ ^ 2`. -/
+theorem real_inner_mul_self_right (z u : ℂ) : inner ℝ u (z * u) = z.re * ‖u‖ ^ 2 := by
+  rw [real_inner_comm, real_inner_mul_self_left]
 
 end Complex
 

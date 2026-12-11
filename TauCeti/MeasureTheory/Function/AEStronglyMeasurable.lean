@@ -10,8 +10,11 @@ public import Mathlib.MeasureTheory.Group.Defs
 public import Mathlib.MeasureTheory.Measure.Prod
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
 import Mathlib.MeasureTheory.Group.Measure
+import Mathlib.Order.Filter.IndicatorFunction
+import Mathlib.Topology.Algebra.Module.Basic
 import Mathlib.Topology.Metrizable.Urysohn
 import TauCeti.MeasureTheory.Group.Arithmetic
+import TauCeti.Topology.MetricSpace.MetricSeparated
 
 /-!
 # Almost everywhere strong measurability
@@ -36,6 +39,11 @@ of translations, and star-scalar-product lemmas show that replacing a scalar mul
 - `MeasureTheory.AEStronglyMeasurable.congr_inseparable`: a function almost everywhere pointwise
   inseparable from an `AEStronglyMeasurable[m]` function is `AEStronglyMeasurable[m]`, the
   `Inseparable` analogue of `AEStronglyMeasurable.congr` for codomains that are not T₀.
+- `MeasureTheory.AEStronglyMeasurable.indicator'`: extending an `AEStronglyMeasurable[m]`
+  function by zero outside an `m`-measurable set, for an arbitrary measurable space `m`.
+- `MeasureTheory.aestronglyMeasurable_of_forall_restrict`: on a σ-finite measure space, a function
+  that is a.e. strongly measurable on every measurable set of finite measure is a.e. strongly
+  measurable.
 - `MeasureTheory.AEStronglyMeasurable.comp_aemeasurable_of_map_absolutelyContinuous`: if
   `μ.map f ≪ ν`, precomposition with an a.e.-measurable `f` preserves almost-everywhere strong
   measurability.
@@ -50,6 +58,8 @@ of translations, and star-scalar-product lemmas show that replacing a scalar mul
 - `MeasureTheory.AEStronglyMeasurable.exists_stronglyMeasurable_ae_eq_norm_le`: an a.e. strongly
   measurable function with `‖f‖ ≤ C` almost everywhere agrees almost everywhere with a strongly
   measurable function bounded everywhere by `max C 0`.
+- `MeasureTheory.AEStronglyMeasurable.comap_self`: an a.e. strongly measurable function is a.e.
+  strongly measurable for the σ-algebra it generates.
 - `MeasureTheory.AEStronglyMeasurable.of_smul_restrict_norm_ne_zero`: over a seminormed ring `𝕜`
   acting on a seminormed module `E` with `‖c • x‖ = ‖c‖ * ‖x‖`, if `t ↦ f t • u t` and `u` are
   a.e. strongly measurable, then `f` is a.e. strongly measurable on `{t | ‖u t‖ ≠ 0}`, with no
@@ -60,6 +70,10 @@ of translations, and star-scalar-product lemmas show that replacing a scalar mul
   instance a normed space over a normed field, or a quaternionic module), for an a.e. strongly
   measurable `u : α → E`, `t ↦ star (f t) • u t` is a.e. strongly measurable if and only if
   `t ↦ f t • u t` is, with no measurability hypothesis on `f`.
+- `MeasureTheory.AEStronglyMeasurable.of_id_mul`: a real function `f` is a.e. strongly
+  measurable whenever `x ↦ x * f x` is, including for measures with an atom at zero.
+- `MeasureTheory.AEStronglyMeasurable.exists_isSeparable_submodule_ae_mem`: two a.e. strongly
+  measurable functions take values almost everywhere in a common closed separable submodule.
 - `TauCeti.not_aestronglyMeasurable_restrict_of_pairwise_le_dist`: under a null-singleton measure, a
   map sending a set of nonzero measure to pairwise `ε`-separated points (`ε > 0`) is not a.e.
   strongly measurable on that set.
@@ -226,6 +240,28 @@ theorem AEStronglyMeasurable.congr_inseparable {α γ : Type*} {m m₀ : Measura
   · filter_upwards [hg.ae_eq_mk, hgh] with t ht hi
     simp [← ht, hi]
 
+/-- Extending an `AEStronglyMeasurable[m]` function by zero outside an `m`-measurable set gives
+an `AEStronglyMeasurable[m]` function, for an arbitrary measurable space `m` on `α`, unrelated to
+the measure's ambient σ-algebra `m₀`. Mathlib's `AEStronglyMeasurable.indicator` covers only the
+`m = m₀` case. -/
+@[fun_prop]
+theorem AEStronglyMeasurable.indicator' {α γ : Type*} {m m₀ : MeasurableSpace α}
+    {μ : Measure[m₀] α} [TopologicalSpace γ] [Zero γ] {f : α → γ}
+    (hf : AEStronglyMeasurable[m] f μ) {s : Set α} (hs : MeasurableSet[m] s) :
+    AEStronglyMeasurable[m] (s.indicator f) μ :=
+  ⟨s.indicator (hf.mk f), hf.stronglyMeasurable_mk.indicator hs,
+    hf.ae_eq_mk.indicator⟩
+
+open scoped ENNReal in
+/-- On a σ-finite measure space, a function that is a.e. strongly measurable on every measurable
+set of finite measure is a.e. strongly measurable: glue it over the spanning sets of `μ`. -/
+theorem aestronglyMeasurable_of_forall_restrict {α γ : Type*} [MeasurableSpace α]
+    {μ : Measure α} [SigmaFinite μ] [TopologicalSpace γ] [TopologicalSpace.PseudoMetrizableSpace γ]
+    {f : α → γ} (h : ∀ s, MeasurableSet s → μ s < ∞ → AEStronglyMeasurable f (μ.restrict s)) :
+    AEStronglyMeasurable f μ := by
+  rw [← Measure.restrict_univ (μ := μ), ← iUnion_spanningSets μ, aestronglyMeasurable_iUnion_iff]
+  exact fun n ↦ h _ (measurableSet_spanningSets μ n) (measure_spanningSets_lt_top μ n)
+
 variable {α β F : Type*} [MeasurableSpace α] [MeasurableSpace β] [TopologicalSpace F]
   {μ : Measure α} {ν : Measure β} {f : α → β} {g : β → F}
 
@@ -319,9 +355,61 @@ theorem AEStronglyMeasurable.exists_stronglyMeasurable_ae_eq_norm_le {E : Type*}
     · rw [Set.indicator_of_notMem hx g, norm_zero]
       exact le_max_right _ _
 
+/-- An almost everywhere strongly measurable function is almost everywhere strongly measurable for
+the σ-algebra it generates. -/
+theorem AEStronglyMeasurable.comap_self {E : Type*} [TopologicalSpace E]
+    [TopologicalSpace.PseudoMetrizableSpace E] [Zero E] [mE : MeasurableSpace E] [BorelSpace E]
+    {f : α → E} (hf : AEStronglyMeasurable f μ) :
+    AEStronglyMeasurable[mE.comap f] f μ := by
+  -- Almost all values of `f` lie in the closure of a separable set `t`, and `f` is a.e. equal to
+  -- its restriction to the preimage of that closure.
+  obtain ⟨-, t, ht, hft⟩ := aestronglyMeasurable_iff_aemeasurable_separable.1 hf
+  have hc : MeasurableSet[mE.comap f] (f ⁻¹' closure t) :=
+    ⟨_, isClosed_closure.measurableSet, rfl⟩
+  refine ⟨(f ⁻¹' closure t).indicator f, ?_, ?_⟩
+  · -- The restriction takes values in the separable set `closure t ∪ {0}`.
+    refine stronglyMeasurable_iff_measurable_separable.2
+      ⟨(comap_measurable f).indicator hc,
+        (ht.closure.union (Set.finite_singleton 0).isSeparable).mono
+          (Set.range_subset_iff.2 fun x ↦ ?_)⟩
+    by_cases hx : x ∈ f ⁻¹' closure t
+    · exact Or.inl (by rwa [Set.indicator_of_mem hx])
+    · exact Or.inr (by rw [Set.indicator_of_notMem hx, Set.mem_singleton_iff])
+  · filter_upwards [hft] with x hx
+    exact (Set.indicator_of_mem (show x ∈ f ⁻¹' closure t from subset_closure hx) f).symm
+
 end MeasureTheory
 
 namespace MeasureTheory
+
+/-- A real function is a.e. strongly measurable whenever its product with the identity is.
+The value at zero is recovered separately, so the measure may have an atom there. -/
+theorem AEStronglyMeasurable.of_id_mul {μ : Measure ℝ} {f : ℝ → ℝ}
+    (h : AEStronglyMeasurable (fun x ↦ x * f x) μ) : AEStronglyMeasurable f μ := by
+  refine ((aestronglyMeasurable_const (b := f 0)).piecewise
+    (measurableSet_singleton (0 : ℝ)).nullMeasurableSet
+    (measurable_inv.aestronglyMeasurable.mul h).restrict).congr
+    (ae_of_all _ fun x ↦ ?_)
+  by_cases hx : x = 0 <;> simp [Set.piecewise, hx]
+
+/-- Two almost everywhere strongly measurable functions take values almost everywhere in a common
+closed separable submodule, over a separable ring of scalars: the closure of the span of separable
+sets carrying their values. -/
+theorem AEStronglyMeasurable.exists_isSeparable_submodule_ae_mem {α R E : Type*}
+    {m : MeasurableSpace α} {μ : Measure α} [Semiring R] [TopologicalSpace R]
+    [TopologicalSpace.SeparableSpace R] [AddCommMonoid E] [Module R E] [TopologicalSpace E]
+    [ContinuousAdd E] [ContinuousSMul R E] {f g : α → E} (hf : AEStronglyMeasurable f μ)
+    (hg : AEStronglyMeasurable g μ) :
+    ∃ E₀ : Submodule R E, IsClosed (E₀ : Set E) ∧ TopologicalSpace.IsSeparable (E₀ : Set E) ∧
+      (∀ᵐ x ∂μ, f x ∈ E₀) ∧ ∀ᵐ x ∂μ, g x ∈ E₀ := by
+  obtain ⟨t₁, ht₁, hft₁⟩ := hf.isSeparable_ae_range
+  obtain ⟨t₂, ht₂, hgt₂⟩ := hg.isSeparable_ae_range
+  refine ⟨(Submodule.span R (t₁ ∪ t₂)).topologicalClosure,
+    Submodule.isClosed_topologicalClosure _, ?_,
+    hft₁.mono fun x hx ↦ Submodule.le_topologicalClosure _ (Submodule.subset_span (Or.inl hx)),
+    hgt₂.mono fun x hx ↦ Submodule.le_topologicalClosure _ (Submodule.subset_span (Or.inr hx))⟩
+  rw [Submodule.topologicalClosure_coe]
+  exact (ht₁.union ht₂).span.closure
 
 section StarSMul
 
@@ -453,21 +541,24 @@ theorem not_aestronglyMeasurable_restrict_of_pairwise_le_dist {α β : Type*} [M
     ¬ AEStronglyMeasurable u (μ.restrict s) := by
   intro hmeas
   obtain ⟨t, ht_sep, ht_ae⟩ := hmeas.isSeparable_ae_range
-  -- Open `(ε / 2)`-balls in the separable subspace `t` around `u x` (`x ∈ s ∩ u ⁻¹' t`) are
-  -- pairwise disjoint, so `s ∩ u ⁻¹' t` is countable and therefore `μ`-null.
-  have hpair : Set.PairwiseDisjoint (s ∩ u ⁻¹' t)
-      fun x : α => ((↑) : t → β) ⁻¹' Metric.ball (u x) (ε / 2) := by
-    rintro x ⟨hxs, _⟩ y ⟨hys, _⟩ hxy
-    refine Set.disjoint_left.2 fun z hzx hzy => ?_
-    have htri : dist (u x) (u y) ≤ dist (u x) (z : β) + dist (z : β) (u y) :=
-      dist_triangle _ _ _
-    have hdx : dist (u x) (z : β) < ε / 2 := by simpa [dist_comm] using Metric.mem_ball.1 hzx
-    have hdy : dist (z : β) (u y) < ε / 2 := Metric.mem_ball.1 hzy
-    linarith [hsep hxs hys hxy]
-  have hcnt : (s ∩ u ⁻¹' t).Countable := by
-    have : TopologicalSpace.SeparableSpace t := ht_sep.separableSpace
-    exact hpair.countable_of_isOpen (fun _ _ => Metric.isOpen_ball.preimage continuous_subtypeVal)
-      fun x hx => ⟨⟨u x, hx.2⟩, Set.mem_preimage.2 (Metric.mem_ball_self (half_pos hε))⟩
+  -- The points `u x` (`x ∈ s`) are pairwise more than `ε / 2` apart, so the separable set `t`
+  -- contains countably many of them. As `u` is injective on `s`, `s ∩ u ⁻¹' t` is countable and
+  -- therefore `μ`-null.
+  have hinj : Set.InjOn u s := fun x hx y hy hxy => by
+    by_contra hne
+    have := hsep hx hy hne
+    simp only [hxy, dist_self] at this
+    linarith
+  have hsep' : Metric.IsSeparated (ENNReal.ofReal (ε / 2)) (u '' s) := by
+    rintro _ ⟨x, hx, rfl⟩ _ ⟨y, hy, rfl⟩ hne
+    have hxy := hsep hx hy fun h => hne (h ▸ rfl)
+    rw [edist_dist, ENNReal.ofReal_lt_ofReal_iff (hε.trans_le hxy)]
+    linarith
+  have hcnt : (s ∩ u ⁻¹' t).Countable :=
+    Set.MapsTo.countable_of_injOn (t := u '' s ∩ t)
+      (fun x hx => ⟨Set.mem_image_of_mem u hx.1, hx.2⟩) (hinj.mono Set.inter_subset_left)
+      ((hsep'.subset Set.inter_subset_left).countable_of_isSeparable
+        (ENNReal.ofReal_pos.2 (half_pos hε)).ne' (ht_sep.mono Set.inter_subset_right))
   have hnull : μ s = 0 := by
     refine measure_mono_null (fun x hx => ?_)
       (measure_union_null (hcnt.measure_zero μ)

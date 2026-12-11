@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Compactness.Closed
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.AlmostComplex.Manifold.Exchange
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Exchange
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Exchange.Limit
 
 /-!
 # Compactness of the input-exchange family in a closed manifold
@@ -36,7 +37,11 @@ applies once its hypotheses are checked for the family.
 * **The energy bound.** Uniformly in `c ∈ [0, 1]`, the Floer energy over `S` exceeds the
   topological energy `∫_S u^*ω + ∑ q, ±∫₀¹ H_q(t, x_q(t)) dt` by at most `B₀ + B₁ + B_∞`
   (`IsNondegenerate.abs_integral_floerEnergyDensity_exchangePerturbation_sub_le` in the namespace
-  `TauCeti.SmoothTwoForm`).
+  `TauCeti.SmoothTwoForm`). The solutions are not assumed to have finite energy: for a solution
+  with integrable symplectic area density whose end loops converge pointwise, the energy density
+  is integrable over `S`
+  (`IsNondegenerate.integrableOn_floerEnergyDensity_exchangePerturbation_of_tendsto_endLoop` in
+  the namespace `TauCeti.SmoothTwoForm`).
 * **The almost complex structures of the family.** For the structures
   `TauCeti.SmoothTwoForm.Compatible.exchangeAlmostComplex` of the family, built from a compatible
   base structure and period-one `C²` end structures, the structures read in the charts are `C²` in
@@ -124,13 +129,15 @@ vector fields of the two components of `K_c` at most `L` there. There is a thres
 the following property. Let `uₖ` be `C³` maps from `S` to `M` solving the Floer equation
 `(du - X_{K_{cₖ}})^{0,1} = 0` for the structures `J_{cₖ}(z, u)`, with `cₖ ∈ C`, whose input loops
 `uₖ(φ_q(R + i t))` and recentred output loops `uₖ(cₖ + φ_∞(-R + i t))` converge pointwise to loops
-`xₖ q` as `R → ∞`, whose Floer energy and symplectic area densities are integrable over `S`, and
-whose topological energy `∫_S uₖ^*ω + ∑ q, ±∫₀¹ H_q(t, xₖ q t) dt` is at most `A`, and let
-`Ω ⊆ D` be open. Then there are a subsequence `φ`, a limit `c₀ ∈ C` of the parameters `c_{φ n}`
-and a finite set `Z ⊆ Ω` with `#Z * δ ≤ A + B₀ + B₁ + B_∞` such that, along `φ`, every disc about
-a point of `Z` eventually carries energy at least `δ`, the energy densities are uniformly bounded
-on every compact subset of `Ω \ Z`, and the solutions converge on `Ω \ Z` to a continuous map `v`,
-locally uniformly after applying `e` and pointwise in `M`. -/
+`xₖ q` as `R → ∞`, whose symplectic area densities are integrable over `S`, and whose topological
+energy `∫_S uₖ^*ω + ∑ q, ±∫₀¹ H_q(t, xₖ q t) dt` is at most `A`, and let `Ω ⊆ D` be open. Their
+Floer energy densities are then integrable over `S`
+(`IsNondegenerate.integrableOn_floerEnergyDensity_exchangePerturbation_of_tendsto_endLoop`), so
+no finite-energy hypothesis is needed. Then there are a subsequence `φ`, a limit `c₀ ∈ C` of the
+parameters `c_{φ n}` and a finite set `Z ⊆ Ω` with `#Z * δ ≤ A + B₀ + B₁ + B_∞` such that, along
+`φ`, every disc about a point of `Z` eventually carries energy at least `δ`, the energy densities
+are uniformly bounded on every compact subset of `Ω \ Z`, and the solutions converge on `Ω \ Z` to
+a continuous map `v`, locally uniformly after applying `e` and pointwise in `M`. -/
 theorem exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_comp_subseq_off_finset_exchange
     (hω : ω.IsNondegenerate) (hH : ∀ q, Periodic (H q) 1)
     (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry (H q)))
@@ -164,10 +171,6 @@ theorem exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_comp_subseq_off_fins
       (∀ k, ∀ t : ℝ, Tendsto (fun R : ℝ ↦ u k (equivRealProdCLM
         (↑(c k) + Puncture.inf.cylindricalEndLift (↑(-R) + ↑t * Complex.I)))) atTop
           (𝓝 (x k Puncture.inf t))) →
-      (∀ k, IntegrableOn (ω.floerEnergyDensity
-        (fun z x ↦ exchangePerturbation H (c k) (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ exchangePerturbation H (c k) (equivRealProdCLM.symm z) x Complex.I) (u k))
-        thricePuncturedSphereReal) →
       (∀ k, IntegrableOn (fun z ↦ (SmoothBundleForm.eval₂ ω (u k z)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) thricePuncturedSphereReal) →
@@ -203,8 +206,14 @@ theorem exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_comp_subseq_off_fins
       (fun α ↦ (hω.contDiffOn_hamiltonianVectorFieldInChartAt_exchangePerturbation hH hHs
         Complex.I α).mono (prod_mono inter_subset_right subset_rfl))
       (fun c hc z hz ↦ hJt c hc z (hDS hz)) hκ hJc hLs hLt
-  refine ⟨δ, hδ, fun Ω c u x A hΩ hΩD hcC hu hfl hx hxinf hint harea htop ↦ ?_⟩
+  refine ⟨δ, hδ, fun Ω c u x A hΩ hΩD hcC hu hfl hx hxinf harea htop ↦ ?_⟩
   have hΩS : Ω ⊆ S := hΩD.trans hDS
+  -- The energy densities are integrable over `S`, since the end loops converge.
+  have hint (k : ℕ) :=
+    hω.integrableOn_floerEnergyDensity_exchangePerturbation_of_tendsto_endLoop hH
+      (fun q ↦ (hHs q).of_le (by norm_num)) hB (hC₀₁ (hcC k)).1 (hC₀₁ (hcC k)).2
+      ((hu k).of_le (by norm_num)) (hx k) (hxinf k) (harea k)
+      (fun z hz ↦ hJt _ (hcC k) z hz _) (hfl k)
   -- The Floer energy over `Ω` is at most the energy over `S`, which exceeds the topological energy
   -- by at most `B₀ + B₁ + B_∞`.
   exact hconv hΩ hΩD hcC (fun k ↦ (hu k).mono hΩS) (fun k z hz ↦ hfl k z (hΩS hz))
@@ -269,10 +278,6 @@ theorem
       (∀ k, ∀ t : ℝ, Tendsto (fun R : ℝ ↦ u k (equivRealProdCLM
         (↑(c k) + Puncture.inf.cylindricalEndLift (↑(-R) + ↑t * Complex.I)))) atTop
           (𝓝 (x k Puncture.inf t))) →
-      (∀ k, IntegrableOn (σ.floerEnergyDensity
-        (fun z x ↦ exchangePerturbation H (c k) (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ exchangePerturbation H (c k) (equivRealProdCLM.symm z) x Complex.I) (u k))
-        thricePuncturedSphereReal) →
       (∀ k, IntegrableOn (fun z ↦ (SmoothBundleForm.eval₂ σ (u k z)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) thricePuncturedSphereReal) →

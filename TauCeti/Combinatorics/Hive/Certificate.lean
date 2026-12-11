@@ -8,7 +8,7 @@ module
 public import TauCeti.Combinatorics.Hive.Fibre
 public import TauCeti.Geometry.Convex.Cone.Farkas
 import Mathlib.LinearAlgebra.Matrix.Dual
-import Mathlib.LinearAlgebra.Matrix.Integer
+import TauCeti.LinearAlgebra.Matrix.Integer
 
 /-!
 # Farkas certificates for hives with prescribed boundary
@@ -213,9 +213,7 @@ multiple that is an integer hive. -/
 theorem exists_ofInt_eq_nsmul (h : Hive n ℚ) : ∃ N : ℕ, 0 < N ∧ ∃ g : IntegerHive n,
     ofInt ℚ g = N • h := by
   let a : Matrix Unit (Vertex n) ℚ := fun _ p => h p
-  have hnum (p : Vertex n) : (a.num () p : ℚ) = a.den * h p := by
-    have := (div_eq_iff (Nat.cast_ne_zero.mpr a.den_ne_zero)).mp (a.num_div_den () p)
-    rw [this, mul_comm]
+  have hnum (p : Vertex n) : (a.num () p : ℚ) = a.den * h p := a.num_apply_eq_den_mul () p
   have hden : (0 : ℚ) < a.den := Nat.cast_pos.mpr (Nat.pos_of_ne_zero a.den_ne_zero)
   refine ⟨a.den, Nat.pos_of_ne_zero a.den_ne_zero, ⟨a.num (), ?_, fun {w x y z} hr => ?_⟩, ?_⟩
   · have := hnum (Vertex.cornerA n)

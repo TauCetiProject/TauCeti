@@ -42,7 +42,10 @@ More generally, for a profile `g : ℝ × ℝ → ℝ` of class `C²` at the ori
 `a` and `b` there, the function `(u, v) ↦ g (‖u‖ ^ 2, ‖v‖ ^ 2)` on `E × F` is critical at the
 origin with Hessian `(u, v) ↦ 2 a ‖u‖ ^ 2 + 2 b ‖v‖ ^ 2`, since the squared norms vanish to second
 order. Its Morse index there counts `dim E` when `a < 0` and `dim F` when `b < 0`, and the origin is
-nondegenerate when `a` and `b` are nonzero. The one-norm case is `u ↦ a * ‖u‖ ^ 2`.
+nondegenerate when `a` and `b` are nonzero. The one-norm case is `u ↦ a * ‖u‖ ^ 2`. Away from the
+origin, the derivative of `(u, v) ↦ g (‖u‖ ^ 2, ‖v‖ ^ 2)` is `(u', v') ↦ 2 a ⟪u, u'⟫ + 2 b ⟪v, v'⟫`
+for the partial derivatives `a` and `b` of `g` at `(‖u‖ ^ 2, ‖v‖ ^ 2)`, so `(u, v)` is critical
+exactly when `a = 0` or `u = 0`, and `b = 0` or `v = 0`.
 
 ## Main results
 
@@ -69,6 +72,11 @@ nondegenerate when `a` and `b` are nonzero. The one-norm case is `u ↦ a * ‖u
 * `TauCeti.hessianQuadraticForm_comp_norm_sq_prod_zero`, `TauCeti.morseIndex_comp_norm_sq_prod_zero`
   and `TauCeti.isNondegenerateCriticalPoint_comp_norm_sq_prod_zero`: its Hessian, Morse index and
   nondegeneracy at the origin, in terms of the partial derivatives of `g`.
+* `TauCeti.fderiv_comp_norm_sq_prod_apply` and `TauCeti.fderiv_comp_norm_sq_prod_eq_zero_iff`: its
+  derivative and its critical points at an arbitrary point.
+* `TauCeti.fderiv_comp_norm_sq_prod_eq_zero_iff_eq_zero`: a point `(u, v)` is critical only when
+  it is the origin, provided the partial derivatives `a` and `b` of `g` at `(‖u‖ ^ 2, ‖v‖ ^ 2)` do
+  not both vanish, `a ≠ 0` when `v = 0`, and `b ≠ 0` when `u = 0`.
 -/
 
 public section
@@ -333,6 +341,66 @@ theorem fderiv_comp_norm_sq_prod_zero (hg : DifferentiableAt ℝ g 0) :
     exact hg.hasFDerivAt
   exact (hg'.comp (0 : E × F) hasFDerivAt_norm_sq_prod_zero).fderiv.trans
     (ContinuousLinearMap.comp_zero _)
+
+/-- **The derivative of a function of two squared norms.** Let `g` be differentiable at
+`(‖u‖ ^ 2, ‖v‖ ^ 2)`, with partial derivatives `a` and `b` there. The derivative of
+`(u, v) ↦ g (‖u‖ ^ 2, ‖v‖ ^ 2)` at `(u, v)` is `(u', v') ↦ 2 a ⟪u, u'⟫ + 2 b ⟪v, v'⟫`. -/
+theorem fderiv_comp_norm_sq_prod_apply {p : E × F}
+    (hg : DifferentiableAt ℝ g (‖p.1‖ ^ 2, ‖p.2‖ ^ 2))
+    (ha : HasDerivAt (fun x ↦ g (x, ‖p.2‖ ^ 2)) a (‖p.1‖ ^ 2))
+    (hb : HasDerivAt (fun y ↦ g (‖p.1‖ ^ 2, y)) b (‖p.2‖ ^ 2)) (v : E × F) :
+    fderiv ℝ (fun p : E × F ↦ g (‖p.1‖ ^ 2, ‖p.2‖ ^ 2)) p v =
+      2 * a * ⟪p.1, v.1⟫ + 2 * b * ⟪p.2, v.2⟫ := by
+  obtain rfl := hg.fderiv_apply_eq_of_hasDerivAt_add_smul (v := (1, 0)) ha (by simp)
+  obtain rfl := hg.fderiv_apply_eq_of_hasDerivAt_add_smul (v := (0, 1)) hb (by simp)
+  have hN := (hasFDerivAt_fst (𝕜 := ℝ) (p := p)).norm_sq.prodMk
+    (hasFDerivAt_snd (𝕜 := ℝ) (p := p)).norm_sq
+  have hD : HasFDerivAt (fun p : E × F ↦ g (‖p.1‖ ^ 2, ‖p.2‖ ^ 2)) _ p := hg.hasFDerivAt.comp p hN
+  -- the derivative of `g` is determined by its values on the unit vectors of `ℝ × ℝ`
+  have hw (w : ℝ × ℝ) : fderiv ℝ g (‖p.1‖ ^ 2, ‖p.2‖ ^ 2) w =
+      w.1 * fderiv ℝ g (‖p.1‖ ^ 2, ‖p.2‖ ^ 2) (1, 0) +
+        w.2 * fderiv ℝ g (‖p.1‖ ^ 2, ‖p.2‖ ^ 2) (0, 1) := by
+    conv_lhs => rw [show w = w.1 • ((1, 0) : ℝ × ℝ) + w.2 • ((0, 1) : ℝ × ℝ) by ext <;> simp]
+    simp only [map_add, map_smul, smul_eq_mul]
+  rw [hD.fderiv, ContinuousLinearMap.comp_apply, hw]
+  simp
+  ring
+
+/-- **The critical points of a function of two squared norms.** Let `g` be differentiable at
+`(‖u‖ ^ 2, ‖v‖ ^ 2)`, with partial derivatives `a` and `b` there. Then `(u, v)` is a critical point
+of `(u, v) ↦ g (‖u‖ ^ 2, ‖v‖ ^ 2)` exactly when `a = 0` or `u = 0`, and `b = 0` or `v = 0`. -/
+theorem fderiv_comp_norm_sq_prod_eq_zero_iff {p : E × F}
+    (hg : DifferentiableAt ℝ g (‖p.1‖ ^ 2, ‖p.2‖ ^ 2))
+    (ha : HasDerivAt (fun x ↦ g (x, ‖p.2‖ ^ 2)) a (‖p.1‖ ^ 2))
+    (hb : HasDerivAt (fun y ↦ g (‖p.1‖ ^ 2, y)) b (‖p.2‖ ^ 2)) :
+    fderiv ℝ (fun p : E × F ↦ g (‖p.1‖ ^ 2, ‖p.2‖ ^ 2)) p = 0 ↔
+      (a = 0 ∨ p.1 = 0) ∧ (b = 0 ∨ p.2 = 0) := by
+  refine ⟨fun h ↦ ⟨?_, ?_⟩, fun h ↦ ContinuousLinearMap.ext fun v ↦ ?_⟩
+  · have h₁ := fderiv_comp_norm_sq_prod_apply hg ha hb (p.1, 0)
+    rw [h, zero_apply, real_inner_self_eq_norm_sq, inner_zero_right] at h₁
+    simpa using h₁.symm
+  · have h₂ := fderiv_comp_norm_sq_prod_apply hg ha hb (0, p.2)
+    rw [h, zero_apply, real_inner_self_eq_norm_sq, inner_zero_right] at h₂
+    simpa using h₂.symm
+  · rw [fderiv_comp_norm_sq_prod_apply hg ha hb, zero_apply]
+    obtain ⟨h₁ | h₁, h₂ | h₂⟩ := h <;> simp [h₁, h₂]
+
+/-- **A function of two squared norms is critical only at the origin** when its partial
+derivatives `a` and `b` at `(‖u‖ ^ 2, ‖v‖ ^ 2)` do not both vanish, `a` does not vanish once
+`v = 0`, and `b` does not vanish once `u = 0`. -/
+theorem fderiv_comp_norm_sq_prod_eq_zero_iff_eq_zero {p : E × F}
+    (hg : DifferentiableAt ℝ g (‖p.1‖ ^ 2, ‖p.2‖ ^ 2))
+    (ha : HasDerivAt (fun x ↦ g (x, ‖p.2‖ ^ 2)) a (‖p.1‖ ^ 2))
+    (hb : HasDerivAt (fun y ↦ g (‖p.1‖ ^ 2, y)) b (‖p.2‖ ^ 2)) (hab : a ≠ 0 ∨ b ≠ 0)
+    (ha₀ : p.2 = 0 → a ≠ 0) (hb₀ : p.1 = 0 → b ≠ 0) :
+    fderiv ℝ (fun p : E × F ↦ g (‖p.1‖ ^ 2, ‖p.2‖ ^ 2)) p = 0 ↔ p = 0 := by
+  rw [fderiv_comp_norm_sq_prod_eq_zero_iff hg ha hb]
+  refine ⟨fun ⟨h₁, h₂⟩ ↦ ?_, fun h ↦ by simp [h]⟩
+  obtain ha' | hb' := hab
+  · have h₁ := h₁.resolve_left ha'
+    exact Prod.ext h₁ (h₂.resolve_left (hb₀ h₁))
+  · have h₂ := h₂.resolve_left hb'
+    exact Prod.ext (h₁.resolve_left (ha₀ h₂)) h₂
 
 /-- **The Hessian of a function of two squared norms at the origin.** Let `g` be of class `C²` at
 the origin of `ℝ × ℝ`, with partial derivatives `a` and `b` there. The Hessian quadratic form of

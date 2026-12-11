@@ -293,7 +293,8 @@ theorem IsTotallyRealEmbedding.exists_adaptedChart [IsManifold I' k N]
       (h.isMaximalTotallyRealMap.isMaximalTotallyReal_range_fderiv_writtenInExtChartAt hιd)
   -- The parameters whose zero-section point lies in the source of `e` are cut out by an open `O`.
   obtain ⟨O, hO, hx₀O, hOe⟩ :=
-    h.isSmoothEmbedding.isEmbedding.isInducing.exists_isOpen_extChartAt_zero_mem e.open_source he₀
+    h.isSmoothEmbedding.isEmbedding.isInducing.exists_isOpen_extChartAt_prodMk_mem
+      (e.open_source.mem_nhds he₀)
   obtain ⟨ψ, -, hψsymm, hψsrc, hψtgt, hx₀ψ, -, hψ⟩ :=
     exists_isAdaptedChart_of_coe_eq_adaptedNormalExtension h.isSmoothEmbedding.contMDiff hℓ hk he
       hesc heU hO hx₀O hOe

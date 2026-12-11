@@ -14,10 +14,9 @@ import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Locus.StalkDifferentials
 import TauCeti.AlgebraicGeometry.Noetherian
 import TauCeti.AlgebraicGeometry.Scheme.PureDimensional
 import TauCeti.AlgebraicGeometry.Scheme.Regular.Locus
-import TauCeti.AlgebraicGeometry.Scheme.StalkSpecializes
+import TauCeti.AlgebraicGeometry.Scheme.Stalk.Specializes
 import TauCeti.RingTheory.Kaehler.DifferentialCriterion
 import TauCeti.RingTheory.Support.Basic
-import TauCeti.Topology.Sober
 
 /-!
 # The differential smoothness criterion in characteristic zero
@@ -58,8 +57,6 @@ free quotient of rank one of its differentials but is not smooth.
 * `TauCeti.AlgebraicGeometry.notMem_support_ker_of_mem_minimalPrimes_stalk`: on a scheme pure of
   dimension `d` over a field with dense smooth locus, a surjection `Ω[𝒪_{X,x}⁄k] → 𝒪_{X,x}ᵈ` has
   kernel vanishing at every minimal prime of `𝒪_{X,x}`.
-* `TauCeti.AlgebraicGeometry.hasLocallyFreeQuotientOfDifferentials_of_smooth`: a smooth scheme
-  pure of dimension `d` over a field has a locally free quotient of rank `d` of its differentials.
 * `TauCeti.AlgebraicGeometry.HasLocallyFreeQuotientOfDifferentials.smooth_of_charZero`: in
   characteristic zero, a reduced scheme pure of dimension `d` whose differentials have a locally
   free quotient of rank `d` is smooth.
@@ -94,17 +91,8 @@ theorem notMem_support_ker_of_mem_minimalPrimes_stalk (h : IsPureDimensional d X
     (hp : p.asIdeal ∈ minimalPrimes (X.presheaf.stalk x)) :
     p ∉ Module.support (X.presheaf.stalk x) (LinearMap.ker q) := by
   obtain ⟨P, hP⟩ := p
-  -- The prime `P` is the prime of a generization `η` of `x` without proper generization.
-  obtain ⟨η, hcoh, hηx, rfl⟩ :=
-    Scheme.exists_specializes_and_comap_stalkSpecializes_maximalIdeal_eq P
-  have hmax : IsMax η := Order.coheight_eq_zero.mp (hcoh.trans (Ideal.height_eq_zero_iff.mpr hp))
-  have hη : η ∈ genericPoints X :=
-    TauCeti.mem_genericPoints_iff.mpr fun y (hy : y ⤳ η) ↦ (hy.antisymm (hmax hy)).eq
-  -- The generic point `η` is a smooth point, where the differentials are free of rank `d`.
-  have hηsm : η ∈ smoothLocusOfDim k X d := by
-    have := LocallyOfFiniteType.isLocallyNoetherian (X ↘ Spec (.of k))
-    rw [smoothLocusOfDim_eq_smoothLocus h]
-    exact _root_.AlgebraicGeometry.Scheme.Opens.genericPoints_subset_of_dense _ hsm hη
+  obtain ⟨η, -, hηsm, hηx, rfl⟩ :=
+    exists_genericPoint_specializes_of_mem_minimalPrimes_stalk h hsm P hp
   obtain ⟨e⟩ := nonempty_linearEquiv_kaehlerDifferential_stalk_of_mem_smoothLocusOfDim k hηsm
   -- The stalk at `η` is the localization of the stalk at `x` at the prime `P`.
   let := (X.presheaf.stalkSpecializes hηx).hom.toAlgebra
@@ -114,15 +102,6 @@ theorem notMem_support_ker_of_mem_minimalPrimes_stalk (h : IsPureDimensional d X
   exact Module.notMem_support_ker_of_isLocalizedModule (X.presheaf.stalk η)
     (KaehlerDifferential.map k k (X.presheaf.stalk x) (X.presheaf.stalk η))
     (.pi fun i ↦ Algebra.linearMap (X.presheaf.stalk x) (X.presheaf.stalk η) ∘ₗ .proj i) hq e
-
-variable (k X d) in
-/-- **A smooth scheme has a locally free quotient of its differentials.** If `X` is smooth over a
-field `k` and pure of dimension `d`, then `Ω_{X/k}` admits a locally free quotient of rank `d`. -/
-theorem hasLocallyFreeQuotientOfDifferentials_of_smooth [Smooth (X ↘ Spec (.of k))]
-    (h : IsPureDimensional d X) : HasLocallyFreeQuotientOfDifferentials k X d := by
-  have : SmoothOfRelativeDimension d (X ↘ Spec (.of k)) := smoothLocusOfDim_eq_top_iff.mp <| by
-    rw [smoothLocusOfDim_eq_smoothLocus h, Scheme.Hom.smoothLocus_eq_top]
-  exact hasLocallyFreeQuotientOfDifferentials_of_smoothOfRelativeDimension k X d
 
 /-- **A free quotient of the differentials forces smoothness** in characteristic zero. Let `X` be
 a reduced scheme, locally of finite type and pure of dimension `d` over a field `k` of

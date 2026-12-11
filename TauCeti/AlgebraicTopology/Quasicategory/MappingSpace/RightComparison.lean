@@ -75,25 +75,25 @@ open prodStdSimplex in
 traced by the contraction, projected to `X`. -/
 lemma toMappingSpace_comp_ι :
     toMappingSpace x y ≫ (X.mappingSpace x y).ι = curry ((β_ Δ[1] _).hom ≫
-      toConeSpace x y ▷ Δ[1] ≫ coneContraction y ≫ coneπ X y) := by
+      toSliceModel x y ▷ Δ[1] ≫ sliceModelContraction y ≫ sliceModelπ X y) := by
   ext ⟨⟨n⟩⟩ s
   -- State the goal on simplices, where `ihomObjEquiv` applies.
   change ((toMappingSpace x y).app _ s).val = (curry ((β_ Δ[1] _).hom ≫
-      toConeSpace x y ▷ Δ[1] ≫ coneContraction y ≫ coneπ X y)).app _ s
+      toSliceModel x y ▷ Δ[1] ≫ sliceModelContraction y ≫ sliceModelπ X y)).app _ s
   apply (ihomObjEquiv _ X).injective
   refine (ihomObjEquiv_toMappingSpace_app_coe s).trans ?_
   rw [ihomObjEquiv_apply, ← yonedaEquiv_symm_comp, ← curry_natural_left, uncurry_curry]
   ext ⟨⟨m⟩⟩ ⟨e, f⟩
   -- Expose only the product/composition wrappers; keep both cone maps behind their API.
-  change _ = (coneπ X y).app _ ((coneContraction y).app _
-    ((toConeSpace x y).app _ ((yonedaEquiv.symm s).app _ f), e))
-  rw [coneπ_app]
+  change _ = (sliceModelπ X y).app _ ((sliceModelContraction y).app _
+    ((toSliceModel x y).app _ ((yonedaEquiv.symm s).app _ f), e))
+  rw [sliceModelπ_app]
   refine Eq.trans ?_ (congrArg (fun σ ↦ X.map (joinVertexInl ⦋m⦌).op σ)
-    (coneContraction_app_val y (n := m)
-      ((toConeSpace x y).app _ ((yonedaEquiv.symm s).app _ f), e))).symm
-  have hr : ((toConeSpace x y).app _ ((yonedaEquiv.symm s).app _ f)).val =
+    (sliceModelContraction_app_val y (n := m)
+      ((toSliceModel x y).app _ ((yonedaEquiv.symm s).app _ f), e))).symm
+  have hr : ((toSliceModel x y).app _ ((yonedaEquiv.symm s).app _ f)).val =
       X.map (joinVertex.map (stdSimplex.objEquiv f)).op s.val :=
-    (toConeSpace_app_val _).trans (congrArg Subtype.val (yonedaEquiv_symm_app s f))
+    (toSliceModel_app_val _).trans (congrArg Subtype.val (yonedaEquiv_symm_app s f))
   refine (yonedaEquiv_symm_app (S := X) (n := ⦋n + 1⦌) s.val
     ((toJoinVertex n).app (op ⦋m⦌) (e, f))).trans ?_
   refine Eq.trans ?_ (congrArg (fun σ ↦ X.map (joinVertexInl ⦋m⦌).op
@@ -127,57 +127,58 @@ variable [X.Quasicategory]
 /-- The covering homotopy extension property supplies a lift of the path family, extending
 its constant endpoint and the restricted cone contraction. -/
 private lemma exists_pathLift :
-    ∃ L : (X.mappingSpace x y : SSet.{u}) ⊗ Δ[1] ⟶ (coneSpace X y : SSet.{u}),
-      ι₁ ≫ L = SSet.const (coneVertex y) ∧
-      toMappingSpace x y ▷ Δ[1] ≫ L = toConeSpace x y ▷ Δ[1] ≫ coneContraction y ∧
-      L ≫ coneπ X y = (β_ _ Δ[1]).hom ≫ uncurry (X.mappingSpace x y).ι := by
+    ∃ L : (X.mappingSpace x y : SSet.{u}) ⊗ Δ[1] ⟶ (sliceModel X y : SSet.{u}),
+      ι₁ ≫ L = SSet.const (sliceModelVertex y) ∧
+      toMappingSpace x y ▷ Δ[1] ≫ L = toSliceModel x y ▷ Δ[1] ≫ sliceModelContraction y ∧
+      L ≫ sliceModelπ X y = (β_ _ Δ[1]).hom ≫ uncurry (X.mappingSpace x y).ι := by
   apply exists_lift_cylinder_ι₁_of_mono
-  · rw [const_coneVertex_coneπ, mappingSpace.ι₁_braiding_uncurry_ι]
+  · rw [const_sliceModelVertex_sliceModelπ, mappingSpace.ι₁_braiding_uncurry_ι]
   · rw [BraidedCategory.braiding_naturality_left_assoc, ← uncurry_natural_left,
       toMappingSpace_comp_ι, uncurry_curry, SymmetricCategory.symmetry_assoc, Category.assoc]
-  · rw [ι₁_comp_assoc, ι₁_coneContraction, comp_const, comp_const]
+  · rw [ι₁_comp_assoc, ι₁_sliceModelContraction, comp_const, comp_const]
 
 /-- A lift of the path family along the cone projection, extending the contraction. -/
 private noncomputable def pathLift :
-    (X.mappingSpace x y : SSet.{u}) ⊗ Δ[1] ⟶ (coneSpace X y : SSet.{u}) :=
+    (X.mappingSpace x y : SSet.{u}) ⊗ Δ[1] ⟶ (sliceModel X y : SSet.{u}) :=
   (exists_pathLift x y).choose
 
 @[reassoc]
-private lemma pathLift_coneπ :
-    pathLift x y ≫ coneπ X y = (β_ _ Δ[1]).hom ≫ uncurry (X.mappingSpace x y).ι :=
+private lemma pathLift_sliceModelπ :
+    pathLift x y ≫ sliceModelπ X y = (β_ _ Δ[1]).hom ≫ uncurry (X.mappingSpace x y).ι :=
   (exists_pathLift x y).choose_spec.2.2
 
 @[reassoc]
-private lemma ι₁_pathLift : ι₁ ≫ pathLift x y = SSet.const (coneVertex y) :=
+private lemma ι₁_pathLift : ι₁ ≫ pathLift x y = SSet.const (sliceModelVertex y) :=
   (exists_pathLift x y).choose_spec.1
 
 @[reassoc]
 private lemma whiskerRight_pathLift :
-    toMappingSpace x y ▷ Δ[1] ≫ pathLift x y = toConeSpace x y ▷ Δ[1] ≫ coneContraction y :=
+    toMappingSpace x y ▷ Δ[1] ≫ pathLift x y = toSliceModel x y ▷ Δ[1] ≫ sliceModelContraction y :=
   (exists_pathLift x y).choose_spec.2.1
 
 /-- The homotopy inverse `Hom_X(x, y) ⟶ Hom^R_X(x, y)` of the comparison map: the start of the
 lifted path. -/
 private noncomputable def inverse :
     (X.mappingSpace x y : SSet.{u}) ⟶ (X.rightMappingSpace x y : SSet.{u}) :=
-  fiber.lift (ι₀ ≫ pathLift x y) (coneπ X y) x
-    (by rw [Category.assoc, pathLift_coneπ, mappingSpace.ι₀_braiding_uncurry_ι]) ≫
-      (coneFiberIso x y).hom
+  fiber.lift (ι₀ ≫ pathLift x y) (sliceModelπ X y) x
+    (by rw [Category.assoc, pathLift_sliceModelπ, mappingSpace.ι₀_braiding_uncurry_ι]) ≫
+      (sliceModelFiberIso x y).hom
 
 @[reassoc]
-private lemma inverse_toConeSpace : inverse x y ≫ toConeSpace x y = ι₀ ≫ pathLift x y := by
-  rw [inverse, Category.assoc, coneFiberIso_hom_toConeSpace, fiber.lift_ι]
+private lemma inverse_toSliceModel : inverse x y ≫ toSliceModel x y = ι₀ ≫ pathLift x y := by
+  rw [inverse, Category.assoc, sliceModelFiberIso_hom_toSliceModel, fiber.lift_ι]
 
 private lemma toMappingSpace_inverse : toMappingSpace x y ≫ inverse x y = 𝟙 _ := by
-  rw [← cancel_mono (toConeSpace x y), Category.assoc, inverse_toConeSpace, ← ι₀_comp_assoc,
-    whiskerRight_pathLift, ι₀_comp_assoc, ι₀_coneContraction, Category.comp_id, Category.id_comp]
+  rw [← cancel_mono (toSliceModel x y), Category.assoc, inverse_toSliceModel, ← ι₀_comp_assoc,
+    whiskerRight_pathLift, ι₀_comp_assoc, ι₀_sliceModelContraction, Category.comp_id,
+    Category.id_comp]
 
 /-- The uncurried homotopy from the identity of `Hom_X(x, y)` to `inverse ≫ toMappingSpace`:
 `(σ, γ, τ)` goes to the contraction at time `min σ τ` of the lifted path at time `σ`. -/
 private noncomputable def homotopyAux : Δ[1] ⊗ ((X.mappingSpace x y : SSet.{u}) ⊗ Δ[1]) ⟶ X :=
   lift (cylinderPathCoordinate Δ[1] _ ≫ pathLift x y)
     (cylinderTimeCoordinates _ ≫ (stdSimplex.contraction 1).h) ≫
-      coneContraction y ≫ coneπ X y
+      sliceModelContraction y ≫ sliceModelπ X y
 
 private lemma range_curry_homotopyAux_le :
     Subcomplex.range (curry (homotopyAux x y)) ≤ X.mappingSpace x y := by
@@ -194,17 +195,17 @@ private lemma range_curry_homotopyAux_le :
       · simp only [lift_snd,
           whiskerRight_δ_one_cylinderTimeCoordinates_assoc,
           stdSimplex.lift_const_zero_contraction_h]
-    rw [homotopyAux, reassoc_of% e, ι₀_coneContraction_assoc]
-    simp only [pathLift_coneπ, mappingSpace.ι₀_braiding_uncurry_ι, comp_const]
+    rw [homotopyAux, reassoc_of% e, ι₀_sliceModelContraction_assoc]
+    simp only [pathLift_sliceModelπ, mappingSpace.ι₀_braiding_uncurry_ι, comp_const]
   · -- At `σ = 1`, the lifted path is at the identity of `y`, which the contraction fixes.
     have e : stdSimplex.δ 0 ▷ _ ≫ lift (cylinderPathCoordinate Δ[1] _ ≫ pathLift x y)
         (cylinderTimeCoordinates _ ≫ (stdSimplex.contraction 1).h) =
-        lift (SSet.const (coneVertex y)) (stdSimplex.δ 0 ▷ _ ≫
+        lift (SSet.const (sliceModelVertex y)) (stdSimplex.δ 0 ▷ _ ≫
           cylinderTimeCoordinates _ ≫ (stdSimplex.contraction 1).h) := by
       simp only [comp_lift, whiskerRight_δ_zero_cylinderPathCoordinate_assoc,
         ι₁_pathLift, comp_const]
-    rw [homotopyAux, reassoc_of% e, lift_const_coneVertex_coneContraction_assoc,
-      const_coneVertex_coneπ]
+    rw [homotopyAux, reassoc_of% e, lift_const_sliceModelVertex_sliceModelContraction_assoc,
+      const_sliceModelVertex_sliceModelπ]
 
 /-- **The homotopy from the identity of `Hom_X(x, y)` to `inverse ≫ toMappingSpace`.** -/
 private noncomputable def homotopy :
@@ -222,7 +223,7 @@ private noncomputable def homotopy :
           exact whiskerLeft_comp_cylinderPathCoordinate_assoc _ (ι₀_fst _) _
         · simp only [lift_snd,
             whiskerLeft_ι₀_cylinderTimeCoordinates_assoc, (stdSimplex.contraction 1).h₀, comp_const]
-      rw [homotopyAux, reassoc_of% e, ι₀_coneContraction_assoc, pathLift_coneπ,
+      rw [homotopyAux, reassoc_of% e, ι₀_sliceModelContraction_assoc, pathLift_sliceModelπ,
         SymmetricCategory.symmetry_assoc])
     (by
       rw [← cancel_mono (X.mappingSpace x y).ι, Category.assoc, Subcomplex.lift_ι,
@@ -239,10 +240,10 @@ private noncomputable def homotopy :
             whiskerLeft_ι₁_cylinderTimeCoordinates_assoc, (stdSimplex.contraction 1).h₁,
             Category.comp_id, braiding_hom_snd]
       have e' : lift (fst _ _ ≫ ι₀ ≫ pathLift x y) (snd _ _) =
-          inverse x y ▷ Δ[1] ≫ toConeSpace x y ▷ Δ[1] := by
-        rw [← comp_whiskerRight, inverse_toConeSpace]
+          inverse x y ▷ Δ[1] ≫ toSliceModel x y ▷ Δ[1] := by
+        rw [← comp_whiskerRight, inverse_toSliceModel]
         exact CartesianMonoidalCategory.hom_ext _ _ (by simp) (by simp)
-      rw [homotopyAux, reassoc_of% e, lift_snd_coneContraction_assoc, e',
+      rw [homotopyAux, reassoc_of% e, lift_snd_sliceModelContraction_assoc, e',
         BraidedCategory.braiding_naturality_right_assoc]
       simp only [Category.assoc])
 

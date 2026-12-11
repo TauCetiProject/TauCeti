@@ -5,30 +5,21 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.Process.BlockAverage.Basic
+public import Mathlib.Order.Fin.Basic
+public import Mathlib.Order.Filter.AtTopBot.Basic
 import Mathlib.Tactic.Ring
 
 /-!
-# Expanding a product of averages over disjoint windows
+# Disjoint-window selections
 
-Writing `window N i j = (i + 1) * N + j` for the `i`-th block of `N` consecutive indices, a product
-of block averages over these windows expands as an average of products over tuples:
-
-```text
-∏ i, blockAverage (Y i) (window N i) = 𝔼 js, ∏ i, Y i (window N i (js i))
-```
-
-Two facts make this the right shape for the block factorization.
-
-*The expansion is exact.* It is `Fintype.prod_sum` together with the normalisation
-`(N ^ m)⁻¹ = ∏ i, (N : ℝ)⁻¹`, so no error term appears.
-
-*Every tuple is an injective selection.* The windows are pairwise disjoint —
-`window N i j < window N i' j'` whenever `i < i'` **and** `j < N` — so distinct coordinates of a
-tuple, whose entries are indices in `Fin N`, always carry distinct indices
-(`window_selection_injective`). This is what removes the diagonal terms that an expansion
-over a *single* window would produce, and it is why the factorization can apply a
-contractability argument to every term of the average without exception.
+Writing `window N i j = (i + 1) * N + j` for the `i`-th block of `N` consecutive indices, the
+windows are pairwise disjoint and sit above the initial block `{0, …, N - 1}`:
+`window N i j < window N i' j'` whenever `i < i'` **and** `j < N`. Consequently, reading factor
+`i` at position `js i` of its own window yields a strictly monotone — hence injective — selection
+(`window_selection_strictMono`, `window_selection_injective`). This removes the diagonal terms
+when expanding a product of block averages (via `prod_blockAverage_eq_smul_sum` in
+`Process/BlockAverage/Basic.lean`), allowing contractability arguments to apply to every term of
+the average without exception.
 
 ## The moving selection
 
@@ -44,22 +35,17 @@ grows. The generic fixed-start selection is `fixedStart` in `Process/BlockAverag
 
 ## Scope
 
-Nothing here involves a measure or the `L²` theory: the module is index arithmetic plus
-block-average algebra, which is why it sits with the process API rather than under
-`Exchangeability/L2/`.
+Nothing here involves a measure, real numbers, or block-average algebra: the module is pure index
+arithmetic, which is why it sits with the process API rather than under `Exchangeability/L2/`.
 -/
 
 public section
 
-open Filter Finset
-
-open scoped BigOperators
+open Filter
 
 namespace TauCeti
 
 namespace Probability
-
-variable {Ω : Type*}
 
 /-- The `i`-th window of `N` consecutive indices, starting after the first `(i + 1) * N` of them.
 Shifting past `(i + 1) * N` rather than `i * N` keeps the windows disjoint from each other *and*
@@ -99,14 +85,6 @@ theorem window_selection_injective {m N : ℕ} (js : Fin m → Fin N) :
     Function.Injective fun i : Fin m => window N (i : ℕ) (js i : ℕ) :=
   (window_selection_strictMono js).injective
 
-/-- **The disjoint-window instance.** This specialises `prod_blockAverage_eq_expect`, imported from
-`Process/BlockAverage/Basic.lean`, to the windows `window N i`, where every tuple is an injective
-selection by `window_selection_injective`. -/
-theorem prod_blockAverage_window_eq_expect {m N : ℕ} (Y : Fin m → ℕ → Ω → ℝ) (ω : Ω) :
-    (∏ i : Fin m, blockAverage (Y i) (fun j : Fin N => window N (i : ℕ) (j : ℕ)) ω)
-      = 𝔼 js : Fin m → Fin N, ∏ i : Fin m, Y i (window N (i : ℕ) (js i : ℕ)) ω :=
-  prod_blockAverage_eq_expect Y (fun i j => window N (i : ℕ) (j : ℕ)) ω
-
 /-! ### The disjoint-window selection
 
 The moving selection a block factorization needs: at each length, distinct factors read disjoint
@@ -121,17 +99,6 @@ def disjointWindow (c : ℕ) : ∀ n : ℕ, Fin (n + 1) → ℕ :=
 @[simp]
 theorem disjointWindow_apply (c n : ℕ) (j : Fin (n + 1)) :
     disjointWindow c n j = window (n + 1) c (j : ℕ) := (rfl)
-
-/-- The product of block averages over the disjoint windows is a plain average over tuples. -/
-theorem prod_blockAverage_disjointWindow_eq_smul_sum {r : ℕ} (Y : Fin r → ℕ → Ω → ℝ)
-    (n : ℕ) :
-    (fun ω => ∏ i : Fin r, blockAverage (Y i) (disjointWindow (i : ℕ) n) ω) =
-      ((Fintype.card (Fin r → Fin (n + 1)) : ℝ))⁻¹ •
-        ∑ js : Fin r → Fin (n + 1), fun ω => ∏ i, Y i (window (n + 1) (i : ℕ) (js i : ℕ)) ω := by
-  funext ω
-  have hexp := prod_blockAverage_window_eq_expect (N := n + 1) Y ω
-  rw [Fintype.expect_eq_sum_div_card, div_eq_inv_mul] at hexp
-  simpa using hexp
 
 /-- Each disjoint window is an injective selection at each length. -/
 theorem disjointWindow_injective (c n : ℕ) : Function.Injective (disjointWindow c n) := by

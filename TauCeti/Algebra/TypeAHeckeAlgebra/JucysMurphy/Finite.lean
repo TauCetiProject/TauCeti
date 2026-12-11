@@ -5,8 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Group.Units.Basic
 public import TauCeti.Algebra.TypeAHeckeAlgebra.JucysMurphy.Basic
 public import TauCeti.Algebra.TypeAHeckeAlgebra.Embedding
+public import Mathlib.LinearAlgebra.SesquilinearForm.Basic
+public import TauCeti.Algebra.TypeAHeckeAlgebra.BaseChange
 
 /-!
 # Jucys–Murphy elements in the finite Hecke tower
@@ -21,7 +24,9 @@ With `Q = q²`, the additive elements satisfy `J_i = 1 + (Q - 1) L_i`. They are 
 at `Q = 1`, without dividing by `Q - 1`. The last element centralizes the preceding stage;
 these are the commuting elements used to distinguish successive branches of finite Hecke
 modules. Self-adjointness for the real-parameter involution is proved in
-`TauCeti.Algebra.TypeAHeckeAlgebra.JucysMurphy.Star`.
+`TauCeti.Algebra.TypeAHeckeAlgebra.JucysMurphy.Star`; for any representation and any bilinear
+form for which the generators act self-adjointly, so do the additive elements
+(`TauCeti.TypeAHeckeAlgebra.isSelfAdjoint_additiveJucysMurphy_of_forall_isSelfAdjoint_T`).
 
 ## References
 
@@ -93,6 +98,19 @@ theorem jucysMurphy_succ (k : ℕ) (hk : k + 1 < n) :
   simp only [map_mul, toInfinite_jucysMurphy, toInfinite_T,
     InfiniteTypeAHeckeAlgebra.jucysMurphy_succ]
 
+/-- Coefficient change preserves the normalized Jucys–Murphy elements, including at
+singular parameters. -/
+@[simp]
+theorem map_jucysMurphy {S : Type*} [CommRing S] [Algebra R S] {q' : Sˣ}
+    (h : algebraMap R S q = q') (i : Fin n) :
+    map n h (jucysMurphy q i) = jucysMurphy q' i := by
+  obtain ⟨i, hi⟩ := i
+  induction i with
+  | zero =>
+    let : NeZero n := ⟨by omega⟩
+    simp
+  | succ i ih => simp only [jucysMurphy_succ i hi, map_mul, map_T, ih]
+
 /-- Every finite normalized Jucys–Murphy element is a unit. -/
 theorem isUnit_jucysMurphy (i : Fin n) : IsUnit (jucysMurphy q i) := by
   have hunit : ∀ k (hk : k < n), IsUnit (jucysMurphy q ⟨k, hk⟩) := by
@@ -116,6 +134,22 @@ theorem additiveJucysMurphy_succ (k : ℕ) (hk : k + 1 < n) :
   apply toInfinite_injective R q n
   simp only [map_add, map_mul, map_smul, toInfinite_additiveJucysMurphy, toInfinite_T,
     InfiniteTypeAHeckeAlgebra.additiveJucysMurphy_succ]
+
+/-- Coefficient change preserves the additive Jucys–Murphy elements, including at `q² = 1`. -/
+@[simp]
+theorem map_additiveJucysMurphy {S : Type*} [CommRing S] [Algebra R S] {q' : Sˣ}
+    (h : algebraMap R S q = q') (i : Fin n) :
+    map n h (additiveJucysMurphy q i) = additiveJucysMurphy q' i := by
+  have hinv : algebraMap R S ↑q⁻¹ = ↑q'⁻¹ := by
+    rw [← Units.map_eq_of_val_eq h, Units.coe_map_inv, MonoidHom.coe_ofClass]
+  obtain ⟨i, hi⟩ := i
+  induction i with
+  | zero =>
+    let : NeZero n := ⟨by omega⟩
+    simp
+  | succ i ih =>
+    simp only [additiveJucysMurphy_succ i hi, map_add, map_mul, map_smul, map_T, ih]
+    rw [← algebraMap_smul S, hinv]
 
 /-- The finite additive recursion in the normalization `g_k = q • T k`, `Q = q²`. -/
 theorem additiveJucysMurphy_succ_eq_smul (k : ℕ) (hk : k + 1 < n) :
@@ -207,5 +241,72 @@ theorem commute_T_additiveJucysMurphy_add (i : Fin n) :
   simpa only [map_mul, map_add, toInfinite_T, toInfinite_additiveJucysMurphy,
     Fin.val_castSucc, Fin.val_succ] using
     (InfiniteTypeAHeckeAlgebra.commute_T_additiveJucysMurphy_add (q := q) i).eq
+
+private theorem commute_T_sum_additiveJucysMurphy (i : Fin n) :
+    Commute (T (n := n + 1) q i) (∑ k : Fin (n + 1), additiveJucysMurphy q k) := by
+  classical
+  let s := (Finset.univ.erase i.castSucc).erase i.succ
+  have hne : i.castSucc ≠ i.succ := by
+    intro h
+    have := congrArg Fin.val h
+    simp only [Fin.val_castSucc, Fin.val_succ] at this
+    omega
+  have hsum : (∑ k ∈ s, additiveJucysMurphy q k) +
+      (additiveJucysMurphy q i.castSucc + additiveJucysMurphy q i.succ) =
+        ∑ k : Fin (n + 1), additiveJucysMurphy q k := by
+    have h₁ := Finset.sum_erase_add Finset.univ (additiveJucysMurphy (R := R) q)
+      (Finset.mem_univ i.castSucc)
+    have h₂ := Finset.sum_erase_add (Finset.univ.erase i.castSucc)
+      (additiveJucysMurphy (R := R) q) (by simp [hne.symm] :
+        i.succ ∈ Finset.univ.erase i.castSucc)
+    dsimp [s]
+    rw [← h₁, ← h₂]
+    abel
+  rw [← hsum]
+  refine (Commute.sum_right s _ _ fun k hk => ?_).add_right
+    (commute_T_additiveJucysMurphy_add i)
+  have hk := Finset.mem_erase.mp hk
+  have hk' := Finset.mem_erase.mp hk.2
+  exact commute_T_additiveJucysMurphy (by
+    have hka : (k : ℕ) ≠ i := fun h => hk'.1 (Fin.ext h)
+    have hkb : (k : ℕ) ≠ (i : ℕ) + 1 := fun h => hk.1 (Fin.ext h)
+    omega)
+
+/-- The sum of the additive Jucys–Murphy elements is central over every commutative
+coefficient ring, including singular parameters. -/
+theorem commute_sum_additiveJucysMurphy (x : TypeAHeckeAlgebra R q n) :
+    Commute (∑ k : Fin n, additiveJucysMurphy q k) x := by
+  apply Algebra.commute_of_mem_adjoin_of_forall_mem_commute
+    (s := Set.range (T (n := n) q)) (by rw [adjoin_range_T]; trivial)
+  rintro _ ⟨i, rfl⟩
+  cases n with
+  | zero => exact Fin.elim0 i
+  | succ n => exact (commute_T_sum_additiveJucysMurphy i).symm
+
+section Representation
+
+variable {M : Type*} [AddCommGroup M] [Module R M]
+  {ρ : TypeAHeckeAlgebra R q n →ₐ[R] Module.End R M} {B : LinearMap.BilinForm R M}
+
+/-- If the generators of `H_n(q)` act self-adjointly for a bilinear form, so do the additive
+Jucys–Murphy elements. -/
+theorem isSelfAdjoint_additiveJucysMurphy_of_forall_isSelfAdjoint_T
+    (hB : ∀ i, B.IsSelfAdjoint (ρ (T q i))) (i : Fin n) :
+    B.IsSelfAdjoint (ρ (additiveJucysMurphy q i)) := by
+  obtain ⟨k, hk⟩ := i
+  induction k with
+  | zero =>
+    have : NeZero n := ⟨by omega⟩
+    rw [show (⟨0, hk⟩ : Fin n) = 0 from Fin.ext (Fin.val_zero n).symm, additiveJucysMurphy_zero,
+      map_zero]
+    exact LinearMap.isAdjointPair_zero
+  | succ k ih =>
+    have hT := hB ⟨k, by omega⟩
+    have h := ((hT.mul (ih (by omega))).mul hT).add (hT.smul (↑q⁻¹ : R))
+    rw [← mul_assoc] at h
+    rw [additiveJucysMurphy_succ, map_add, map_mul, map_mul, map_smul]
+    exact h
+
+end Representation
 
 end TauCeti.TypeAHeckeAlgebra

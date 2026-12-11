@@ -25,6 +25,8 @@ Bargmann reproducing kernel; no space of holomorphic functions is constructed he
 
 * `TauCeti.integral_cexp_neg_mul_norm_sq_add`: the scalar affine integral for `Re a > 0`.
 * `TauCeti.integral_cexp_neg_sum_mul_norm_sq_add`: its finite-dimensional diagonal version.
+* `TauCeti.integrable_exp_neg_mul_sum_norm_sq`: the real Gaussian `exp (-c |z|²)`, `c > 0`, is
+  integrable on `ι → ℂ`.
 * `TauCeti.integral_cexp_coordinate_conj` and `TauCeti.integrable_cexp_coordinate_conj`:
   integration and integrability after conjugating selected coordinates.
 * `TauCeti.integral_cexp_reproducing`: exponential reproduction at any positive Gaussian scale.
@@ -128,6 +130,15 @@ theorem integrable_cexp_neg_sum_mul_norm_sq_add {a : ι → ℂ}
   exact Integrable.fintype_prod (f := fun i (z : ℂ) ↦
     exp (-a i * (‖z‖ : ℂ) ^ 2 + b i * z + c i * conj z))
     (fun i ↦ integrable_cexp_neg_mul_norm_sq_add (ha i) (b i) (c i))
+
+/-- The real Gaussian `exp (-c |z|²)`, where `|z|² = ∑ i, ‖z i‖²`, is integrable on `ι → ℂ` for
+`c > 0`. -/
+theorem integrable_exp_neg_mul_sum_norm_sq {c : ℝ} (hc : 0 < c) :
+    Integrable fun z : ι → ℂ ↦ Real.exp (-(c * ∑ i, ‖z i‖ ^ 2)) := by
+  have h := (integrable_cexp_neg_sum_mul_norm_sq_add (ι := ι) (a := fun _ ↦ (c : ℂ))
+    (fun _ ↦ by simpa using hc) 0 0).norm
+  refine h.congr (.of_forall fun z ↦ ?_)
+  simp [Complex.norm_exp, ← Complex.ofReal_pow, Finset.mul_sum]
 
 /-- The exponential Gaussian integral is unchanged by conjugating any chosen coordinates.
 The Boolean function `e` marks the coordinates to conjugate. -/

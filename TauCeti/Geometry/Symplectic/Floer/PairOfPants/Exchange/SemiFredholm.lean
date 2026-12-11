@@ -177,7 +177,7 @@ private theorem lintegral_le_mul_setLIntegral_image_positiveEndChart_inf_add (hc
   -- Translating by `a` costs a factor `8` in the weight, and nothing in the derivatives.
   have htr (v : ℝ × ℝ) : W ξ (v + a) ≤ 8 * W (fun z ↦ ξ (z + a)) v := by
     by_cases hv : v ∈ tsupport fun z ↦ ξ (z + a)
-    · have hρ := cylindricalWeight_add_le hc₀ hc₁ (hR v hv)
+    · have hρ := cylindricalWeight_add_le hc₀ hc₁ (by linarith [hR v hv])
       simp only [W, fderiv_comp_add_right]
       rw [← ENNReal.ofReal_ofNat 8, ← ENNReal.ofReal_mul (by norm_num)]
       refine ENNReal.ofReal_le_ofReal ?_
@@ -250,7 +250,7 @@ theorem setIntegral_sobolevDensity_comp_positiveEndChart_inf_le (hc₀ : 0 ≤ c
 
 /-- The chart `ζ ↦ φ'_∞(ζ + 1) + c` of the output end, recentred at `c` and shifted by one unit
 along the end, sends `ζ` to a point at distance `2 exp (2π (ζ.1 + 1))` from `c`. -/
-private theorem norm_sub_positiveEndChart_inf_add_add (c : ℝ) (ζ : ℝ × ℝ) :
+theorem norm_sub_positiveEndChart_inf_add_add (c : ℝ) (ζ : ℝ × ℝ) :
     ‖Complex.equivRealProdCLM.symm (positiveEndChart inf (ζ + (1, 0)) + (c, 0)) - c‖ =
       2 * exp (2 * π * (ζ.1 + 1)) := by
   rw [TauCeti.Complex.equivRealProdCLM_symm_add_prodMk_zero, add_sub_cancel_right,
@@ -269,7 +269,7 @@ private theorem abs_norm_positiveEndChart_inf_add_add_sub_le (hc₀ : 0 ≤ c) (
   exact hc₁
 
 /-- Beyond `ζ.1 = 0`, the shifted recentred chart of the output end lands in `S`. -/
-private theorem positiveEndChart_inf_add_add_mem_thricePuncturedSphereReal (hc₀ : 0 ≤ c)
+theorem positiveEndChart_inf_add_add_mem_thricePuncturedSphereReal (hc₀ : 0 ≤ c)
     (hc₁ : c ≤ 1) {ζ : ℝ × ℝ} (hζ : 0 ≤ ζ.1) :
     positiveEndChart inf (ζ + (1, 0)) + (c, 0) ∈ thricePuncturedSphereReal := by
   refine mem_thricePuncturedSphereReal_of_two_le_norm ?_
@@ -280,7 +280,7 @@ private theorem positiveEndChart_inf_add_add_mem_thricePuncturedSphereReal (hc�
 
 /-- The shifted recentred chart of the output end reaches at least as far out on the end as the
 positive end chart `φ'_∞`. -/
-private theorem le_fst_positiveEndCoord_positiveEndChart_inf_add_add (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1)
+theorem le_fst_positiveEndCoord_positiveEndChart_inf_add_add (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1)
     {ζ : ℝ × ℝ} (hζ : 0 < ζ.1) :
     ζ.1 ≤ (positiveEndCoord inf (positiveEndChart inf (ζ + (1, 0)) + (c, 0))).1 := by
   have h := abs_le.1 (abs_norm_positiveEndChart_inf_add_add_sub_le hc₀ hc₁ ζ)
@@ -306,9 +306,27 @@ private theorem fst_positiveEndCoord_positiveEndChart_inf_add_add_le (hc₀ : 0 
   linarith
 
 /-- The shifted recentred chart of the output end is smooth. -/
-private theorem contDiff_positiveEndChart_inf_add_add (c : ℝ) {n : WithTop ℕ∞} :
+theorem contDiff_positiveEndChart_inf_add_add (c : ℝ) {n : WithTop ℕ∞} :
     ContDiff ℝ n fun ζ ↦ positiveEndChart inf (ζ + (1, 0)) + (c, 0) :=
   ((contDiff_positiveEndChart inf n).comp (contDiff_id.add contDiff_const)).add contDiff_const
+
+/-- The end charts in which the energy along the input-exchange family is measured: the positive
+end charts `φ'_p` on the input ends, and the shifted recentred chart `ψ(ζ) = φ'_∞(ζ + 1) + (c, 0)`
+on the output end, for `0 ≤ c ≤ 1`. Each is `C²` and reaches at least as far out on its end as the
+positive end chart. -/
+theorem contDiff_and_le_fst_positiveEndCoord_update (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1)
+    (q : Puncture) :
+    ContDiff ℝ 2
+        ((update positiveEndChart inf fun ζ ↦ positiveEndChart inf (ζ + (1, 0)) + (c, 0)) q) ∧
+      ∀ ζ : ℝ × ℝ, 0 < ζ.1 → ζ.1 ≤ (positiveEndCoord q
+        ((update positiveEndChart inf fun ζ ↦ positiveEndChart inf (ζ + (1, 0)) + (c, 0)) q
+          ζ)).1 := by
+  rcases eq_or_ne q inf with rfl | hq
+  · simp only [update_self]
+    exact ⟨contDiff_positiveEndChart_inf_add_add c,
+      fun ζ hζ ↦ le_fst_positiveEndCoord_positiveEndChart_inf_add_add hc₀ hc₁ hζ⟩
+  · simp only [update_of_ne hq]
+    exact ⟨contDiff_positiveEndChart q 2, fun ζ _ ↦ (fst_positiveEndCoord_positiveEndChart q ζ).ge⟩
 
 /-- The derivative of the shifted recentred chart of the output end at `ζ` is that of `φ'_∞` at
 `ζ + 1`. -/
@@ -318,7 +336,7 @@ private theorem fderiv_positiveEndChart_inf_add_add (c : ℝ) (ζ : ℝ × ℝ) 
   ((hasFDerivAt_positiveEndChart_add inf (1, 0) ζ).add_const (c, 0)).fderiv
 
 /-- The shifted recentred chart of the output end is holomorphic, with nonzero derivative. -/
-private theorem isComplexLinearMap_fderiv_positiveEndChart_inf_add_add_and_ne_zero (c : ℝ)
+theorem isComplexLinearMap_fderiv_positiveEndChart_inf_add_add_and_ne_zero (c : ℝ)
     (ζ : ℝ × ℝ) :
     IsComplexLinearMap (AlmostComplexStructure.product ℝ) (AlmostComplexStructure.product ℝ)
       (fderiv ℝ (fun ζ ↦ positiveEndChart inf (ζ + (1, 0)) + (c, 0)) ζ : ℝ × ℝ →ₗ[ℝ] ℝ × ℝ) ∧
@@ -328,19 +346,20 @@ private theorem isComplexLinearMap_fderiv_positiveEndChart_inf_add_add_and_ne_ze
 
 /-- The Jacobian of the shifted recentred chart of the output end at `ζ` is `4π² |z - c|²` at its
 image `z`. -/
-private theorem det_fderiv_positiveEndChart_inf_add_add (c : ℝ) (ζ : ℝ × ℝ) :
+theorem det_fderiv_positiveEndChart_inf_add_add (c : ℝ) (ζ : ℝ × ℝ) :
     (fderiv ℝ (fun ζ ↦ positiveEndChart inf (ζ + (1, 0)) + (c, 0)) ζ).det =
       4 * π ^ 2 *
         ‖Complex.equivRealProdCLM.symm (positiveEndChart inf (ζ + (1, 0)) + (c, 0)) - c‖ ^ 2 := by
   rw [fderiv_positiveEndChart_inf_add_add, det_fderiv_positiveEndChart, endCenter_inf, sub_zero,
     TauCeti.Complex.equivRealProdCLM_symm_add_prodMk_zero, add_sub_cancel_right]
 
-/-- The shifted recentred chart of the output end is injective on every band `(R, ∞) × (0, 1)`. -/
-private theorem injOn_positiveEndChart_inf_add_add (c R : ℝ) :
-    InjOn (fun ζ ↦ positiveEndChart inf (ζ + (1, 0)) + (c, 0)) (Ioi R ×ˢ Ioo 0 1) := by
+/-- The shifted recentred chart of the output end is injective on the band `ℝ × [0, 1)`. -/
+theorem injOn_positiveEndChart_inf_add_add (c : ℝ) :
+    InjOn (fun ζ ↦ positiveEndChart inf (ζ + (1, 0)) + (c, 0)) (univ ×ˢ Ico 0 1) := by
   intro a ha b hb hab
-  have hmem {ζ : ℝ × ℝ} (hζ : ζ ∈ Ioi R ×ˢ Ioo (0 : ℝ) 1) : ζ + (1, 0) ∈ univ ×ˢ Ico 0 (0 + 1) :=
-    ⟨mem_univ _, by simpa using Ioo_subset_Ico_self hζ.2⟩
+  have hmem {ζ : ℝ × ℝ} (hζ : ζ ∈ (univ : Set ℝ) ×ˢ Ico (0 : ℝ) 1) :
+      ζ + (1, 0) ∈ univ ×ˢ Ico 0 (0 + 1) :=
+    ⟨mem_univ _, by simpa using hζ.2⟩
   exact add_right_cancel ((injOn_positiveEndChart inf 0) (hmem ha) (hmem hb) (add_right_cancel hab))
 
 /-- Read in the shifted recentred chart of the output end, a map has the slice defect of the map
@@ -379,8 +398,9 @@ private theorem exists_forall_notMem_Ioo_positiveEndChart_inf_add_add_eq_zero {F
 
 /-- On the part `-s > 0` of the output end, `|z - c|² ≤ 20 ρ⁻¹` for `c ∈ [0, 1]` and the cylindrical
 weight `ρ`: there `|z| > 2`, so `|z - c| ≤ 2 |z|`, and `|z|² ρ ≤ 5`. -/
-private theorem norm_sub_sq_le_mul_inv_cylindricalWeight (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1)
-    {z : ℝ × ℝ} (hzS : z ∈ thricePuncturedSphereReal) (hz0 : 0 < (positiveEndCoord inf z).1) :
+theorem norm_sub_ofReal_sq_le_mul_inv_cylindricalWeight_of_fst_positiveEndCoord_inf_pos
+    (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1) {z : ℝ × ℝ} (hzS : z ∈ thricePuncturedSphereReal)
+    (hz0 : 0 < (positiveEndCoord inf z).1) :
     ‖Complex.equivRealProdCLM.symm z - c‖ ^ 2 ≤ 20 * (cylindricalWeight z)⁻¹ := by
   have h5 := norm_sub_endCenter_sq_le_mul_inv_cylindricalWeight inf hzS hz0.le
   rw [endCenter_inf, sub_zero] at h5
@@ -488,8 +508,8 @@ private theorem exists_forall_setIntegral_comp_positiveEndChart_le_comp_exchange
           (u ∘ exchangeMap c) ξ z‖ ^ 2 := by
   have hΦS {z : ℝ × ℝ} (hz : z ∈ thricePuncturedSphereReal) :
       exchangeMap c z ∈ thricePuncturedSphereReal :=
-    (exchangeMap_mem_thricePuncturedSphereReal_iff hc₀ hc₁ z).2 hz
-  have hΦc : ContDiff ℝ 1 (exchangeMap c) := (contDiff_exchangeMap c).of_le one_le_two
+    (exchangeMap_mem_thricePuncturedSphereReal_iff (abs_le.2 ⟨by linarith, hc₁⟩) z).2 hz
+  have hΦc : ContDiff ℝ 1 (exchangeMap c) := contDiff_exchangeMap c
   -- Beyond `R₂` on the output end, `Φ_c` is the translation by `c` and the hypotheses apply.
   set R₂ := max R₁ 2
   have hR₂ {z : ℝ × ℝ} (hz : R₂ ≤ (positiveEndCoord inf z).1) :
@@ -936,7 +956,9 @@ theorem
       (fun ζ _ ↦ (isComplexLinearMap_fderiv_positiveEndChart_inf_add_add_and_ne_zero c ζ).1)
       (fun ζ _ ↦ (isComplexLinearMap_fderiv_positiveEndChart_inf_add_add_and_ne_zero c ζ).2)
       (fun s t ↦ by simp only [Prod.mk_add_mk, add_zero, positiveEndChart_add_one])
-      (injOn_positiveEndChart_inf_add_add c R₂) (fun ζ hζ ↦ (hJeq _ (hR₂ hζ).1).trans (by simp))
+      ((injOn_positiveEndChart_inf_add_add c).mono
+        (prod_mono (subset_univ _) Ioo_subset_Ico_self))
+      (fun ζ hζ ↦ (hJeq _ (hR₂ hζ).1).trans (by simp))
       (fun ζ hζ ↦ (perturbationPullback_positiveEndChart_inf_add_add_eq hH hK hζ).1)
       (fun ζ hζ ↦ (perturbationPullback_positiveEndChart_inf_add_add_eq hH hK hζ).2)
       (fun ζ hζ ↦ hJ _ (hS hζ)) (fun ζ hζ ↦ hu₂ _ (hR₂ hζ).1) (fun ζ hζ ↦ hc _ (hS hζ))
@@ -1067,7 +1089,8 @@ theorem exists_forall_le_mul_integral_floerLinearizationAdjoint_add_of_recentere
       simp only [φ, update_self]
       exact ω.exists_forall_le_mul_integral_inv_cylindricalWeight_of_le hJ hKs hKt hu
         (fun z ↦ sq_nonneg _)
-        (fun z hzS hz ↦ norm_sub_sq_le_mul_inv_cylindricalWeight hc₀ hc₁ hzS hz) hinf
+        (fun _ ↦ norm_sub_ofReal_sq_le_mul_inv_cylindricalWeight_of_fst_positiveEndCoord_inf_pos
+          hc₀ hc₁) hinf
     · simp only [φ, update_of_ne hq]
       exact ω.exists_forall_le_mul_integral_inv_cylindricalWeight_of_le hJ hKs hKt hu
         (fun z ↦ sq_nonneg _)
@@ -1081,15 +1104,8 @@ theorem exists_forall_le_mul_integral_floerLinearizationAdjoint_add_of_recentere
     ω hJ hKs hKt hu hc (fun z ↦ inv_nonneg.2 (cylindricalWeight_nonneg z))
     continuousOn_inv_cylindricalWeight (fun z hz ↦ inv_pos.2 (isWeight_cylindricalWeight.pos z hz))
     (fun q ↦ ?_) (fun q ζ hζ ↦ ?_) hend
-  · by_cases hq : q = inf
-    · subst hq
-      simpa only [φ, update_self] using contDiff_positiveEndChart_inf_add_add c
-    · simpa only [φ, update_of_ne hq] using contDiff_positiveEndChart q 2
-  · by_cases hq : q = inf
-    · subst hq
-      simpa only [φ, update_self] using
-        le_fst_positiveEndCoord_positiveEndChart_inf_add_add hc₀ hc₁ hζ
-    · simpa only [φ, update_of_ne hq] using (fst_positiveEndCoord_positiveEndChart q ζ).ge
+  · exact (contDiff_and_le_fst_positiveEndCoord_update hc₀ hc₁ q).1
+  · exact (contDiff_and_le_fst_positiveEndCoord_update hc₀ hc₁ q).2 ζ hζ
 
 /-- **The semi-Fredholm estimate of the formal adjoint along the input-exchange family.** Let `H_q`
 be jointly `C²` period-one Hamiltonians on the three ends of `S = ℂ ∖ {0, 1}`, whose positive end

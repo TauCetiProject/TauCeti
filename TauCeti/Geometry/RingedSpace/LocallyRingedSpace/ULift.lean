@@ -68,6 +68,14 @@ theorem mem_uliftOpensEquiv_functor_obj {U : Opens (TopCat.uliftFunctor.{v}.obj 
     {x : X.carrier} : x ∈ (uliftOpensEquiv.{v} X).functor.obj U ↔ ULift.up x ∈ U :=
   Iff.rfl
 
+/-- A point `ULift.up x` lies in the open set of `ULift X` corresponding to an open set `V` of `X`
+exactly when `x` lies in `V`. -/
+@[simp]
+theorem up_mem_uliftOpensEquiv_inverse_obj {V : Opens X.carrier} {x : X.carrier} :
+    (ULift.up x : TopCat.uliftFunctor.{v}.obj X.carrier) ∈ (uliftOpensEquiv.{v} X).inverse.obj V ↔
+      x ∈ V :=
+  Iff.rfl
+
 /-- The whole space of `ULift X` corresponds to the whole space of `X`. -/
 @[simp]
 theorem uliftOpensEquiv_functor_obj_top :
@@ -325,6 +333,14 @@ theorem uliftMap_stalkMap_comp_uliftStalkIso_hom (x : X.carrier) :
       (uliftStalkIso.{v} Y (f.base x)).hom ≫
         CommRingCat.uliftFunctor.{v}.map (f.stalkMap x) :=
   stalkMap_mk_comp_uliftStalkIso_hom f _ (fun _ ↦ rfl) x
+
+/-- The stalk-ring equivalences intertwine a lifted stalk map with the original stalk map. -/
+theorem uliftStalkRingEquiv_stalkMap (x : X.carrier)
+    (s : (ulift.{v} Y).presheaf.stalk (ULift.up (f.base x))) :
+    uliftStalkRingEquiv.{v} X x (((uliftMap.{v} f).stalkMap (ULift.up x)).hom s) =
+      (f.stalkMap x).hom (uliftStalkRingEquiv.{v} Y (f.base x) s) := by
+  -- The ring equivalence applies the hom of `uliftStalkIso` and then takes `ULift.down`.
+  exact congrArg (fun m ↦ (m.hom s).down) (uliftMap_stalkMap_comp_uliftStalkIso_hom.{v} f x)
 
 /-- The universe lift of an open immersion is an open immersion. -/
 instance [H : IsOpenImmersion f] : IsOpenImmersion (uliftMap.{v} f) := by

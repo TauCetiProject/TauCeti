@@ -39,6 +39,8 @@ measure, these functions are integrable. In particular, for a Haar measure on
 `unitaryGroupOf J` itself, such as `U(p, q)` with
 `J = diag(1, …, 1, -1, …, -1)`, every inverse power `‖g‖ ^ (-A)` with `A > 2 d` of the operator
 norm is integrable. The threshold `2 d` comes from the crude covering argument and is not sharp.
+Writing `(2 / ‖j s‖) ^ c = 2 ^ c ‖j s‖ ^ (-c)` turns the right-invariant bounds with `y = 1`
+into a bound on the Bochner integral of `(2 / ‖j s‖) ^ c` for integers `c > 2 d`.
 
 ## Main results
 
@@ -51,9 +53,20 @@ norm is integrable. The threshold `2 d` comes from the crude covering argument a
 * `Matrix.unitaryGroupOf.measure_setOf_norm_mul_le_le_of_isMulRightInvariant` and
   `Matrix.unitaryGroupOf.lintegral_norm_mul_rpow_neg_le_of_isMulRightInvariant`: the
   corresponding right-invariant bounds for `j s * y`.
+* `Matrix.unitaryGroupOf.integrable_and_integral_norm_mul_rpow_neg_le`: if the translated norm is
+  a.e. measurable and `B` has finite measure, the inverse power is integrable and the same bound
+  holds for its real integral.
+* `Matrix.unitaryGroupOf.integrable_and_integral_rpow_mul_norm_le_of_decay`: a kernel with
+  a.e. measurable norm, bounded a.e. by `C ‖y j s‖ ^ (-a)`, has an integrable `‖y j s‖ ^ k`-weighted
+  absolute moment, with the same kind of bound, when `a - k > 2 d`.
 * `Matrix.unitaryGroupOf.integrable_norm_mul_rpow_neg` and
   `Matrix.unitaryGroupOf.integrable_norm_mul_rpow_neg_of_isMulRightInvariant`: integrability of
   inverse norm powers for continuous `j` when the ball `{s | ‖j s - 1‖ ≤ 1}` has finite measure.
+* `Matrix.unitaryGroupOf.integral_div_norm_pow_le_of_isMulRightInvariant` and
+  `Matrix.unitaryGroupOf.integrable_div_norm_pow_of_isMulRightInvariant`: the Bochner-integral
+  form for a right-invariant measure: for an integer `c > 2 d`,
+  `∫ (2 / ‖j s‖) ^ c ∂ν ≤ 2 ^ c 3 ^ d c / (c - 2 d) * ν {s | ‖j s - 1‖ ≤ 1}`, and
+  `s ↦ (2 / ‖j s‖) ^ c` is integrable for continuous `j` when that ball has finite measure.
 * `Matrix.unitaryGroupOf.integrable_norm_rpow_neg`: for a left-invariant measure on
   `unitaryGroupOf J` that is finite on compact sets, `g ↦ ‖g‖ ^ (-A)` is integrable for `A > 2 d`.
 
@@ -74,6 +87,14 @@ may be any unitary matrix. The covering bound is stated for units of any finite-
 normed algebra. The net comes from the volumetric covering bound
 `TauCeti.exists_finset_isCover_of_subset_closedBall`, and the exponent is any real `A > 2 d`
 (`A > 4 n²` over `ℂ`).
+
+In `Matrix.unitaryGroupOf.integrable_and_integral_rpow_mul_norm_le_of_decay`, the weight
+absorption follows the step `integrand_le` in the proof of
+`New.Exchange.norm_le_half_of_le_firstMinimum`, and the one-place mass bound follows the factor
+bound in `New.Exchange.integral_typeKernelMajorant_le`, both in
+`grh/src/New/Determinant/AuxiliaryForms/DeepLevelVanishing.lean` of grh-lean at commit
+`72fead102f663d5c7a407964a13dc0cf9d977207`. It ports the approach of @sqrt-of-2,
+[Tau Ceti PR #50924](https://github.com/TauCetiProject/TauCeti/pull/50924).
 
 ## References
 
@@ -189,6 +210,129 @@ theorem lintegral_norm_mul_rpow_neg_le (ν : Measure S) [ν.IsMulLeftInvariant]
   exact lintegral_norm_rpow_neg_le_of_cover ν hJ (fun s ↦ y * j s)
     (fun _ _ ↦ measure_setOf_norm_mul_le_le ν hJ j y one_pos) hA
 
+/-- For `A > 2 * finrank ℝ (Matrix n n 𝕜)`, the inverse power of the translated matrix operator
+norm is integrable if that norm is a.e. measurable and the left-invariant measure `ν` has finite
+mass on the pulled-back radius-one ball about the identity. Its integral is bounded by the mass
+of that ball times the covering constant, uniformly in the translate. -/
+theorem integrable_and_integral_norm_mul_rpow_neg_le (ν : Measure S) [ν.IsMulLeftInvariant]
+    (hJ : J ∈ unitary (Matrix n n 𝕜)) (j : S →* unitaryGroupOf J) (g : unitaryGroupOf J)
+    (hj : AEMeasurable (fun r ↦ ‖((g * j r : unitaryGroupOf J) : GL n 𝕜).val‖) ν)
+    (hν : ν {r | ‖((j r : GL n 𝕜) : Matrix n n 𝕜) - 1‖ ≤ 1} ≠ ⊤)
+    {A : ℝ} (hA : 2 * finrank ℝ (Matrix n n 𝕜) < A) :
+    Integrable (fun r ↦ ‖((g * j r : unitaryGroupOf J) : GL n 𝕜).val‖ ^ (-A)) ν ∧
+      ∫ r, ‖((g * j r : unitaryGroupOf J) : GL n 𝕜).val‖ ^ (-A) ∂ν ≤
+        (3 ^ finrank ℝ (Matrix n n 𝕜) * A / (A - 2 * finrank ℝ (Matrix n n 𝕜))) *
+          ν.real {r | ‖((j r : GL n 𝕜) : Matrix n n 𝕜) - 1‖ ≤ 1} := by
+  have hnonneg : 0 ≤ᵐ[ν] fun r ↦ ‖((g * j r : unitaryGroupOf J) : GL n 𝕜).val‖ ^ (-A) :=
+    .of_forall fun _ ↦ Real.rpow_nonneg (norm_nonneg _) _
+  have hle := lintegral_norm_mul_rpow_neg_le ν hJ j g hA
+  have hm := (hj.pow_const (-A)).aestronglyMeasurable
+  have hlt := hle.trans_lt (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hν.lt_top)
+  refine ⟨⟨hm, (hasFiniteIntegral_iff_ofReal hnonneg).2 hlt⟩, ?_⟩
+  rw [integral_eq_lintegral_of_nonneg_ae hnonneg hm]
+  have hA₀ : 0 < A := lt_of_le_of_lt (by positivity) hA
+  have hC : 0 ≤ (3 : ℝ) ^ finrank ℝ (Matrix n n 𝕜) * A / (A - 2 * finrank ℝ (Matrix n n 𝕜)) :=
+    div_nonneg (by positivity) (sub_pos.mpr hA).le
+  simpa only [measureReal_def, ENNReal.toReal_mul, ENNReal.toReal_ofReal hC] using
+    ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.ofReal_ne_top hν) hle
+
+/-- A kernel whose norm is a.e. measurable and bounded almost everywhere by
+`C * ‖y * j s‖ ^ (-a)` has an integrable absolute moment with weight `‖y * j s‖ ^ k` provided
+`a - k` exceeds twice the real dimension of the matrices. The moment bound is uniform in the
+translating matrix `y`. Instead of continuity of `j`, only a.e. measurability of the translated
+norm is required, together with finite mass of the unit ball about `1`. -/
+theorem integrable_and_integral_rpow_mul_norm_le_of_decay {E : Type*} [SeminormedAddCommGroup E]
+    (μ : Measure S) [μ.IsMulLeftInvariant]
+    (hJ : J ∈ unitary (Matrix n n 𝕜)) (j : S →* unitaryGroupOf J) (y : unitaryGroupOf J)
+    (hj : AEMeasurable (fun s ↦ ‖((y * j s : unitaryGroupOf J) : GL n 𝕜).val‖) μ)
+    (hμ : μ {s | ‖(((j s : unitaryGroupOf J) : GL n 𝕜) : Matrix n n 𝕜) - 1‖ ≤ 1} ≠ ⊤)
+    {f : S → E} (hf : AEMeasurable (fun s ↦ ‖f s‖) μ) (C : NNReal) {a k : ℝ}
+    (hak : 2 * finrank ℝ (Matrix n n 𝕜) < a - k)
+    (hdecay : ∀ᵐ s ∂μ, ‖f s‖ ≤ (C : ℝ) *
+      ‖(((y * j s : unitaryGroupOf J) : GL n 𝕜) : Matrix n n 𝕜)‖ ^ (-a)) :
+    Integrable (fun s ↦
+        ‖(((y * j s : unitaryGroupOf J) : GL n 𝕜) : Matrix n n 𝕜)‖ ^ k * ‖f s‖) μ ∧
+      ∫ s, ‖(((y * j s : unitaryGroupOf J) : GL n 𝕜) : Matrix n n 𝕜)‖ ^ k * ‖f s‖ ∂μ ≤
+        (C : ℝ) * (3 ^ finrank ℝ (Matrix n n 𝕜) * (a - k) /
+          (a - k - 2 * finrank ℝ (Matrix n n 𝕜))) *
+          μ.real {s | ‖(((j s : unitaryGroupOf J) : GL n 𝕜) : Matrix n n 𝕜) - 1‖ ≤ 1} := by
+  let r (s : S) := ‖(((y * j s : unitaryGroupOf J) : GL n 𝕜) : Matrix n n 𝕜)‖
+  have hbound : (fun s ↦ r s ^ k * ‖f s‖) ≤ᵐ[μ] fun s ↦ (C : ℝ) * r s ^ (-(a - k)) := by
+    filter_upwards [hdecay] with s hs
+    calc
+      _ ≤ r s ^ k * ((C : ℝ) * r s ^ (-a)) :=
+        mul_le_mul_of_nonneg_left hs (Real.rpow_nonneg (norm_nonneg _) _)
+      _ = _ := by
+        rw [mul_left_comm, ← Real.rpow_add' (norm_nonneg _) (by linarith : k + -a ≠ 0)]
+        congr 2
+        ring
+  obtain ⟨hint₀, hle⟩ := integrable_and_integral_norm_mul_rpow_neg_le μ hJ j y hj hμ hak
+  have hmajor := hint₀.const_mul (C : ℝ)
+  have hint : Integrable (fun s ↦ r s ^ k * ‖f s‖) μ := by
+    refine hmajor.mono' ((hj.pow_const k).aestronglyMeasurable.mul hf.aestronglyMeasurable) ?_
+    filter_upwards [hbound] with s hs
+    rwa [Real.norm_of_nonneg (by positivity)]
+  refine ⟨hint, (integral_mono_ae hint hmajor hbound).trans ?_⟩
+  rw [integral_const_mul, mul_assoc]
+  exact mul_le_mul_of_nonneg_left hle C.coe_nonneg
+
+omit [MeasurableSpace S] [MeasurableMul S] in
+/-- `(2 / ‖j s‖) ^ c = 2 ^ c ‖j s * 1‖ ^ (-c)`, the form of the right-invariant bounds with
+`y = 1`. -/
+private theorem div_norm_pow_eq_mul_rpow_neg (j : S →* unitaryGroupOf J) (c : ℕ) (s : S) :
+    (2 / ‖(((j s : unitaryGroupOf J) : GL n 𝕜) : Matrix n n 𝕜)‖) ^ c =
+      2 ^ c * ‖(((j s * 1 : unitaryGroupOf J) : GL n 𝕜) : Matrix n n 𝕜)‖ ^ (-(c : ℝ)) := by
+  rw [mul_one, div_pow, Real.rpow_neg (norm_nonneg _), Real.rpow_natCast, div_eq_mul_inv]
+
+/-- Let `J` be a unitary matrix, `ν` a right-invariant measure on a group `S` and
+`j : S →* unitaryGroupOf J` a homomorphism. For every integer `c > 2 d`, where `d` is the real
+dimension of the matrices,
+
+`∫ (2 / ‖j s‖) ^ c ∂ν ≤ 2 ^ c 3 ^ d c / (c - 2 d) ν {s | ‖j s - 1‖ ≤ 1}`
+
+in the operator norm. No finiteness assumption is needed: if the integrand is not integrable,
+its integral is `0`. -/
+theorem integral_div_norm_pow_le_of_isMulRightInvariant (ν : Measure S) [ν.IsMulRightInvariant]
+    (hJ : J ∈ unitary (Matrix n n 𝕜)) (j : S →* unitaryGroupOf J) {c : ℕ}
+    (hc : 2 * finrank ℝ (Matrix n n 𝕜) < c) :
+    ∫ s, (2 / ‖(((j s : unitaryGroupOf J) : GL n 𝕜) : Matrix n n 𝕜)‖) ^ c ∂ν ≤
+      2 ^ c * (3 ^ finrank ℝ (Matrix n n 𝕜) * c / (c - 2 * finrank ℝ (Matrix n n 𝕜))) *
+        ν.real {s | ‖(((j s : unitaryGroupOf J) : GL n 𝕜) : Matrix n n 𝕜) - 1‖ ≤ 1} := by
+  set d := finrank ℝ (Matrix n n 𝕜)
+  have hc' : 2 * (d : ℝ) < c := by exact_mod_cast hc
+  have hK : 0 ≤ 3 ^ d * (c : ℝ) / (c - 2 * d) := div_nonneg (by positivity) (by linarith)
+  -- Without integrability both sides are trivial; with it, the ball where the integrand is at
+  -- least `1` has finite measure, and it contains the ball `{s | ‖j s - 1‖ ≤ 1}`.
+  by_cases h_int :
+    Integrable (fun s ↦ (2 / ‖(((j s : unitaryGroupOf J) : GL n 𝕜) : Matrix n n 𝕜)‖) ^ c) ν
+  swap
+  · rw [integral_undef h_int]
+    positivity
+  rcases isEmpty_or_nonempty n with hn | hn
+  · -- For `n` empty the integrand vanishes.
+    simp only [Subsingleton.elim (_ : Matrix n n 𝕜) 0, norm_zero, div_zero,
+      zero_pow (by omega : c ≠ 0), integral_zero]
+    positivity
+  have hν : ν {s | ‖(((j s : unitaryGroupOf J) : GL n 𝕜) : Matrix n n 𝕜) - 1‖ ≤ 1} ≠ ⊤ := by
+    refine ne_top_of_le_ne_top (h_int.measure_norm_ge_lt_top one_pos).ne (measure_mono ?_)
+    intro s (hs : _ ≤ _)
+    have h1 := one_le_norm_val_of_mem_unitaryGroupOf hJ (j s).property
+    have h2 : ‖(((j s : unitaryGroupOf J) : GL n 𝕜) : Matrix n n 𝕜)‖ ≤ 1 + 1 := by
+      simpa only [norm_one] using norm_le_of_mem_closedBall (mem_closedBall_iff_norm.2 hs)
+    rw [Set.mem_ofPred_eq, norm_pow, Real.norm_of_nonneg (div_nonneg zero_le_two (norm_nonneg _))]
+    exact one_le_pow₀ ((one_le_div (by linarith)).2 (by linarith))
+  -- The integral of the inverse power is bounded by
+  -- `lintegral_norm_mul_rpow_neg_le_of_isMulRightInvariant`.
+  simp only [div_norm_pow_eq_mul_rpow_neg j c] at h_int ⊢
+  rw [integral_const_mul, mul_assoc]
+  gcongr
+  rw [integral_eq_lintegral_of_nonneg_ae (.of_forall fun s ↦ by positivity)
+    ((integrable_const_mul_iff (isUnit_iff_ne_zero.2 (by positivity)) _).1
+      h_int).aestronglyMeasurable, measureReal_def, ← ENNReal.toReal_ofReal hK,
+    ← ENNReal.toReal_mul]
+  exact ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.ofReal_ne_top hν)
+    (lintegral_norm_mul_rpow_neg_le_of_isMulRightInvariant ν hJ j 1 (by exact_mod_cast hc))
+
 variable [TopologicalSpace S]
 
 omit [MeasurableSpace S] [MeasurableMul S] in
@@ -217,9 +361,8 @@ theorem integrable_norm_mul_rpow_neg (ν : Measure S) [ν.IsMulLeftInvariant]
     (hν : ν {s | ‖(((j s : unitaryGroupOf J) : GL n 𝕜) : Matrix n n 𝕜) - 1‖ ≤ 1} ≠ ⊤)
     (y : unitaryGroupOf J) {A : ℝ} (hA : 2 * finrank ℝ (Matrix n n 𝕜) < A) :
     Integrable (fun s ↦ ‖(((y * j s : unitaryGroupOf J) : GL n 𝕜) : Matrix n n 𝕜)‖ ^ (-A)) ν := by
-  refine ⟨((continuous_norm_val_mul hj y).aemeasurable.pow_const _).aestronglyMeasurable, ?_⟩
-  rw [hasFiniteIntegral_iff_ofReal (.of_forall fun s ↦ Real.rpow_nonneg (norm_nonneg _) _)]
-  exact (lintegral_norm_mul_rpow_neg_le ν hJ j y hA).trans_lt (by finiteness)
+  exact (integrable_and_integral_norm_mul_rpow_neg_le ν hJ j y
+    (continuous_norm_val_mul hj y).aemeasurable hν hA).1
 
 /-- **Integrability of inverse norm powers under a right-invariant measure.** Let `S` be a group
 with a topology whose open sets are measurable, `ν` a right-invariant measure on `S`, and
@@ -237,6 +380,19 @@ theorem integrable_norm_mul_rpow_neg_of_isMulRightInvariant
   exact (lintegral_norm_mul_rpow_neg_le_of_isMulRightInvariant ν hJ j y hA).trans_lt
     (by finiteness)
 
+/-- Let `J` be a unitary matrix, `ν` a right-invariant measure on a group `S` and
+`j : S →* unitaryGroupOf J` continuous, such that the ball `{s | ‖j s - 1‖ ≤ 1}` has finite
+measure. For every integer `c > 2 d`, where `d` is the real dimension of the matrices,
+`s ↦ (2 / ‖j s‖) ^ c` is integrable, in the operator norm. -/
+theorem integrable_div_norm_pow_of_isMulRightInvariant (ν : Measure S) [ν.IsMulRightInvariant]
+    (hJ : J ∈ unitary (Matrix n n 𝕜)) {j : S →* unitaryGroupOf J} (hj : Continuous j)
+    (hν : ν {s | ‖(((j s : unitaryGroupOf J) : GL n 𝕜) : Matrix n n 𝕜) - 1‖ ≤ 1} ≠ ⊤) {c : ℕ}
+    (hc : 2 * finrank ℝ (Matrix n n 𝕜) < c) :
+    Integrable (fun s ↦ (2 / ‖(((j s : unitaryGroupOf J) : GL n 𝕜) : Matrix n n 𝕜)‖) ^ c) ν := by
+  simp only [div_norm_pow_eq_mul_rpow_neg j c]
+  exact (integrable_norm_mul_rpow_neg_of_isMulRightInvariant ν hJ hj hν 1
+    (A := c) (by exact_mod_cast hc)).const_mul (2 ^ c)
+
 end Covering
 
 variable [MeasurableSpace (unitaryGroupOf J)] [BorelSpace (unitaryGroupOf J)]
@@ -249,17 +405,7 @@ theorem integrable_norm_rpow_neg (μ : Measure (unitaryGroupOf J)) [μ.IsMulLeft
     [IsFiniteMeasureOnCompacts μ] (hJ : J ∈ unitary (Matrix n n 𝕜)) {A : ℝ}
     (hA : 2 * finrank ℝ (Matrix n n 𝕜) < A) :
     Integrable (fun g : unitaryGroupOf J ↦ ‖((g : GL n 𝕜) : Matrix n n 𝕜)‖ ^ (-A)) μ := by
-  have : ProperSpace (Matrix n n 𝕜) := FiniteDimensional.proper_rclike 𝕜 _
-  -- The unit ball around `1` is compact, as `unitaryGroupOf J` is closed in the matrices.
-  have hcpt : IsCompact {g : unitaryGroupOf J | ‖((g : GL n 𝕜) : Matrix n n 𝕜) - 1‖ ≤ 1} := by
-    have hset : {g : unitaryGroupOf J | ‖((g : GL n 𝕜) : Matrix n n 𝕜) - 1‖ ≤ 1} =
-        (fun g : unitaryGroupOf J ↦ ((g : GL n 𝕜) : Matrix n n 𝕜)) ⁻¹'
-          Metric.closedBall 1 1 := by
-      ext g
-      exact mem_closedBall_iff_norm.symm
-    rw [hset]
-    exact (isClosedEmbedding_val (Unitary.isUnit_coe (U := ⟨J, hJ⟩))).isCompact_preimage
-      (isCompact_closedBall (1 : Matrix n n 𝕜) 1)
+  have hcpt := isCompact_setOf_norm_sub_le (Unitary.isUnit_coe (U := ⟨J, hJ⟩)) 1 1
   simpa using integrable_norm_mul_rpow_neg μ hJ (j := .id _) continuous_id
     hcpt.measure_ne_top 1 hA
 

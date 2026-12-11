@@ -21,6 +21,8 @@ import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.Probability.Independence.Integration
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
+import TauCeti.MeasureTheory.Integral.Lebesgue.Countable
+import TauCeti.MeasureTheory.Measure.Dirac
 import TauCeti.MeasureTheory.Measure.Typeclasses.Probability
 
 /-!
@@ -39,6 +41,8 @@ consequently a law on `ℕ` is determined by its generating function near `0`.
 * `TauCeti.Probability.pgf` — the probability-generating function.
 * `TauCeti.Probability.pgf_dirac` — the probability-generating function of a natural-number-valued
   statistic under a Dirac measure.
+* `TauCeti.Probability.pgf_apply_eq_self_of_measure_singleton_eq_one` — for the point mass at `1`,
+  the probability-generating function is the identity.
 * `TauCeti.Probability.pgf_exp` — evaluation at `exp t` is a moment-generating function, and
   `TauCeti.Probability.mgf_id_map_natCast` restates this for the real cast of a law on `ℕ`.
 * `TauCeti.Probability.integrable_pow_of_abs_le_one` — on `[-1, 1]` the integrand is
@@ -83,9 +87,10 @@ consequently a law on `ℕ` is determined by its generating function near `0`.
   termwise derivative of the power series; it is nondecreasing on `[0, 1)` and increases to the
   mean `∫⁻ k, k`, taken in `[0, ∞]`, as the argument increases to `1`, also when the mean is
   infinite; `TauCeti.Probability.ofReal_deriv_pgf_le` bounds it by the mean on `[0, 1)`.
-* `TauCeti.Probability.monotone_iterate_pgf_zero` and `TauCeti.Probability.iterate_pgf_zero_le` —
-  for a probability measure on `ℕ`, the iterates `f^[n] 0` of its generating function `f` increase
-  and lie below every nonnegative fixed point of `f`.
+* `TauCeti.Probability.iterate_pgf_zero_mem_Icc`, `TauCeti.Probability.monotone_iterate_pgf_zero`
+  and `TauCeti.Probability.iterate_pgf_zero_le` — for a probability measure on `ℕ`, the iterates
+  `f^[n] 0` of its generating function `f` lie in `[0, 1]`, increase and lie below every
+  nonnegative fixed point of `f`.
 * `TauCeti.Probability.isLeast_of_tendsto_iterate_pgf_zero` and
   `TauCeti.Probability.isLeast_iSup_iterate_pgf_zero` — the limit of these iterates is the least
   fixed point of `f` in `[0, 1]`.
@@ -158,6 +163,12 @@ measure is a monomial. -/
 theorem pgf_dirac [MeasurableSingletonClass Ω] (X : Ω → ℕ) (ω : Ω) (z : ℝ) :
     pgf X (Measure.dirac ω) z = z ^ X ω := by
   simp [pgf_def]
+
+/-- The generating function of the point mass at `1` is the identity. -/
+theorem pgf_apply_eq_self_of_measure_singleton_eq_one {ν : Measure ℕ}
+    [IsProbabilityMeasure ν] (h1 : ν {1} = 1) (t : ℝ) : pgf id ν t = t := by
+  rw [Measure.eq_dirac_of_measure_singleton_eq_one h1]
+  simp
 
 /-- The probability-generating function can be computed on the law of the random variable. -/
 theorem pgf_map {X : Ω → ℕ} (hX : AEMeasurable X μ) (t : ℝ) :
@@ -753,45 +764,32 @@ to `∞` when the mean is infinite. -/
 theorem tendsto_ofReal_deriv_pgf_nhdsLT_one (ν : Measure ℕ) [IsFiniteMeasure ν] :
     Tendsto (fun t => ENNReal.ofReal (deriv (pgf id ν) t)) (𝓝[<] 1)
       (𝓝 (∫⁻ k, (k : ℝ≥0∞) ∂ν)) := by
-  -- the mean is the sum of the masses `c n = (n + 1) ν {n + 1}`, and the derivative at `t` is
-  -- the sum of `c n * t ^ n`; the finite partial sums converge, and every term increases to `c n`
-  let c : ℕ → ℝ≥0∞ := fun n => ((n : ℝ≥0∞) + 1) * ν {n + 1}
-  have hmean : ∫⁻ k, (k : ℝ≥0∞) ∂ν = ∑' n, c n := by
-    rw [lintegral_countable', tsum_eq_zero_add' CompleteLattice.summable]
-    simp only [Nat.cast_zero, zero_mul, zero_add, Nat.cast_add, Nat.cast_one, c]
-  have hderiv {t : ℝ} (ht : t ∈ Set.Ico (0 : ℝ) 1) :
-      ENNReal.ofReal (deriv (pgf id ν) t) = ∑' n, c n * ENNReal.ofReal (t ^ n) := by
-    have hsum := hasSum_deriv_pgf ν (abs_lt_one_of_mem_Ico ht)
-    rw [← hsum.tsum_eq, ENNReal.ofReal_tsum_of_nonneg (fun n => by
-      have := ht.1; positivity) hsum.summable]
-    refine tsum_congr fun n => ?_
-    rw [ENNReal.ofReal_mul (by have := ht.1; positivity), ENNReal.ofReal_mul (by positivity),
-      ofReal_measureReal (measure_ne_top ν _), ENNReal.ofReal_add (by positivity) zero_le_one,
-      ENNReal.ofReal_natCast, ENNReal.ofReal_one]
   have hev : ∀ᶠ t in 𝓝[<] (1 : ℝ), t ∈ Set.Ico (0 : ℝ) 1 :=
-    Ico_mem_nhdsLT (by norm_num : (0 : ℝ) < 1)
-  rw [hmean]
-  refine tendsto_order.2 ⟨fun a ha => ?_, fun b hb => ?_⟩
-  · rw [tsum_eq_iSup_sum, lt_iSup_iff] at ha
-    obtain ⟨s, hs⟩ := ha
-    have hlim : Tendsto (fun t : ℝ => ∑ n ∈ s, c n * ENNReal.ofReal (t ^ n)) (𝓝[<] 1)
-        (𝓝 (∑ n ∈ s, c n)) := by
-      refine tendsto_finsetSum s fun n _ => ?_
-      have h1 : Tendsto (fun t : ℝ => ENNReal.ofReal (t ^ n)) (𝓝[<] 1) (𝓝 1) := by
-        have : Tendsto (fun t : ℝ => t ^ n) (𝓝[<] 1) (𝓝 1) := by
-          simpa using ((continuous_pow n).tendsto (1 : ℝ)).mono_left nhdsWithin_le_nhds
-        simpa using ENNReal.tendsto_ofReal this
-      simpa using ENNReal.Tendsto.const_mul h1 (Or.inl one_ne_zero)
-    filter_upwards [hlim.eventually (lt_mem_nhds hs), hev] with t ht ht'
-    rw [hderiv ht']
-    exact ht.trans_le (sum_le_tsum s)
-  · filter_upwards [hev] with t ht
-    rw [hderiv ht]
-    refine lt_of_le_of_lt (tsum_le_tsum fun n => ?_) hb
-    calc c n * ENNReal.ofReal (t ^ n) ≤ c n * 1 := by
+    Ico_mem_nhdsLT zero_lt_one
+  have hlim : Tendsto (fun t : ℝ ↦ ∫⁻ k, (k : ℝ≥0∞) * ENNReal.ofReal (t ^ (k - 1)) ∂ν)
+      (𝓝[<] 1) (𝓝 (∫⁻ k, (k : ℝ≥0∞) ∂ν)) := by
+    refine tendsto_lintegral_countable_of_eventually_le ?_ fun k ↦ ?_
+    · filter_upwards [hev] with t ht k
+      calc
+        _ ≤ (k : ℝ≥0∞) * 1 := by
           gcongr
           exact ENNReal.ofReal_le_one.mpr (pow_le_one₀ ht.1 ht.2.le)
-      _ = c n := mul_one _
+        _ = _ := mul_one _
+    · have hp : Tendsto (fun t : ℝ ↦ ENNReal.ofReal (t ^ (k - 1))) (𝓝[<] 1) (𝓝 1) := by
+        simpa using ENNReal.tendsto_ofReal
+          (((continuous_pow (k - 1)).tendsto (1 : ℝ)).mono_left nhdsWithin_le_nhds)
+      simpa only [mul_one] using ENNReal.Tendsto.const_mul hp (a := (k : ℝ≥0∞))
+        (Or.inl one_ne_zero)
+  refine hlim.congr' ?_
+  filter_upwards [hev] with t ht
+  have hsum := hasSum_deriv_pgf ν (abs_lt_one_of_mem_Ico ht)
+  rw [lintegral_countable', tsum_eq_zero_add' CompleteLattice.summable, ← hsum.tsum_eq,
+    ENNReal.ofReal_tsum_of_nonneg (fun n => by have := ht.1; positivity) hsum.summable]
+  simp only [Nat.cast_zero, zero_mul, zero_add]
+  refine tsum_congr fun n ↦ ?_
+  simp (disch := positivity) only [Nat.add_sub_cancel, ← Nat.cast_add_one, ENNReal.ofReal_mul,
+    ENNReal.ofReal_natCast, ofReal_measureReal (measure_ne_top ν {n + 1})]
+  ac_rfl
 
 /-- On `[0, 1)` the derivative of the probability-generating function of a finite measure on `ℕ`
 is at most the mean `∫⁻ k, k ∂ν`, taken in `[0, ∞]`. -/
@@ -814,7 +812,7 @@ variable (ν : Measure ℕ) [IsProbabilityMeasure ν]
 
 /-- The iterates `f^[n] 0` of the generating function of a probability measure on `ℕ` lie in
 `[0, 1]`. -/
-private theorem iterate_pgf_zero_mem_Icc (n : ℕ) : (pgf id ν)^[n] 0 ∈ Icc (0 : ℝ) 1 :=
+theorem iterate_pgf_zero_mem_Icc (n : ℕ) : (pgf id ν)^[n] 0 ∈ Icc (0 : ℝ) 1 :=
   (mapsTo_pgf_Icc ν).iterate n ⟨le_rfl, zero_le_one⟩
 
 /-- The iterates `f^[n] 0` of the generating function `f` of a probability measure on `ℕ` form a

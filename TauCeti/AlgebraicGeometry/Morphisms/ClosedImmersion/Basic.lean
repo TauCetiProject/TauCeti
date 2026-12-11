@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.ClosedImmersion
+public import Mathlib.AlgebraicGeometry.Morphisms.FinitePresentation
 import TauCeti.Topology.KrullDimension.Basic
 import TauCeti.Topology.Sets.Opens
 
@@ -30,6 +31,14 @@ pairwise-disjoint open cover has a closed-immersion inclusion.
 These inclusions support clopen decompositions.
 An immersion which is both open and closed has a bundled clopen range
 (`AlgebraicGeometry.Scheme.Hom.clopensRange`).
+
+## Provenance
+
+`AlgebraicGeometry.Scheme.Hom.exists_ideal_le_ker_iff_factors` is adapted from `grh-lean`
+(https://github.com/lsernau/grh-lean at commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
+Apache 2.0, Copyright 2026 Anthropic, PBC), file
+`src/Lib/General/Geometry/PointsOfProperSchemes.lean`
+(`New.Variety.exists_ideal_le_ker_iff_factors`).
 -/
 
 public section
@@ -113,6 +122,70 @@ dimension of the closure of a point, since its underlying map is a closed embedd
 theorem height_apply_eq_height {X Y : Scheme} (f : X ⟶ Y) [IsClosedImmersion f] (x : X) :
     Order.height (f x) = Order.height x :=
   f.isClosedEmbedding.height_apply_eq_height x
+
+variable {X Z : Scheme.{u}}
+
+/-- A nonempty open in a closed subscheme strictly enlarges a disjoint open of the
+ambient scheme, with inverse image contained in the chosen open of the subscheme. -/
+theorem exists_lt_and_preimage_le (i : Z ⟶ X) [IsClosedImmersion i] (U : X.Opens)
+    (hU : Disjoint (U : Set X) (Set.range i)) (W : Z.Opens) (hW : (W : Set Z).Nonempty) :
+    ∃ V : X.Opens, U < V ∧ i ⁻¹ᵁ V ≤ W := by
+  let P : X.Opens := ⟨(i.base '' (W : Set Z)ᶜ)ᶜ,
+    (i.isClosedEmbedding.isClosedMap _ W.isOpen.isClosed_compl).isOpen_compl⟩
+  have outside (z : Z) : i z ∉ U := fun hz ↦
+    (Set.disjoint_left.mp hU) hz ⟨z, rfl⟩
+  refine ⟨U ⊔ P, ?_, ?_⟩
+  · obtain ⟨z, hz⟩ := hW
+    refine lt_of_le_of_ne le_sup_left fun he ↦ outside z ?_
+    rw [he, TopologicalSpace.Opens.mem_sup]
+    refine Or.inr fun ⟨w, hw, heq⟩ ↦ hw ?_
+    rwa [i.isClosedEmbedding.injective heq]
+  · intro z hz
+    rw [Scheme.Hom.mem_preimage, TopologicalSpace.Opens.mem_sup] at hz
+    obtain hz | hz := hz
+    · exact (outside z hz).elim
+    · by_contra h
+      exact hz ⟨z, h, rfl⟩
+
+/-- For a closed immersion `i : Z ⟶ X` and `a : Spec S ⟶ X`, there is an ideal `I` of `S`
+(finitely generated if `i` is locally of finite presentation) such that `Spec γ ≫ a` factors
+through `i` iff `I ≤ RingHom.ker γ`. -/
+theorem exists_ideal_le_ker_iff_factors {S : Type*} [CommRing S] {X Z : Scheme} (i : Z ⟶ X)
+    [IsClosedImmersion i] (a : Spec (CommRingCat.of S) ⟶ X) :
+    ∃ I : Ideal S,
+      (LocallyOfFinitePresentation i → I.FG) ∧
+      ∀ ⦃B : Type _⦄ [CommRing B] (γ : S →+* B),
+        I ≤ RingHom.ker γ ↔
+          ∃ l : Spec (CommRingCat.of B) ⟶ Z, l ≫ i = Spec.map (CommRingCat.ofHom γ) ≫ a := by
+  obtain ⟨I, e, he⟩ :
+      ∃ (I : Ideal S) (e : Limits.pullback i a ≅ Spec (CommRingCat.of (S ⧸ I))),
+        Limits.pullback.snd i a = e.hom ≫ Spec.map (CommRingCat.ofHom (Ideal.Quotient.mk I)) :=
+    (IsClosedImmersion.Spec_iff (f := Limits.pullback.snd i a)).mp inferInstance
+  refine ⟨I, fun _ ↦ ?_, fun B _ γ ↦ ⟨fun hI ↦ ?_, fun ⟨l, hl⟩ x hx ↦ ?_⟩⟩
+  · have h_scheme :
+        LocallyOfFinitePresentation (Spec.map (CommRingCat.ofHom (Ideal.Quotient.mk I))) := by
+      rw [← e.inv_comp_eq.mpr he]
+      infer_instance
+    have : Algebra.FinitePresentation S (S ⧸ I) := HasRingHomProperty.Spec_iff.mp h_scheme
+    simpa using Algebra.FinitePresentation.ker_fG_of_surjective
+      (Ideal.Quotient.mkₐ S I) Ideal.Quotient.mk_surjective
+  · refine ⟨Spec.map (CommRingCat.ofHom (Ideal.Quotient.lift I γ fun _ h ↦
+      RingHom.mem_ker.mp (hI h))) ≫ e.inv ≫ Limits.pullback.fst i a, ?_⟩
+    have hcomp : CommRingCat.ofHom (Ideal.Quotient.mk I) ≫
+        CommRingCat.ofHom (Ideal.Quotient.lift I γ fun _ h ↦ RingHom.mem_ker.mp (hI h)) =
+        CommRingCat.ofHom γ := by
+      rw [← CommRingCat.ofHom_comp, Ideal.Quotient.lift_comp_mk]
+    simp only [Category.assoc, Limits.pullback.condition, he, Iso.inv_hom_id_assoc,
+      ← Spec.map_comp_assoc, hcomp]
+  · let u : Spec (CommRingCat.of B) ⟶ Spec (CommRingCat.of (S ⧸ I)) :=
+      Limits.pullback.lift l (Spec.map (CommRingCat.ofHom γ)) hl ≫ e.hom
+    have hu : u ≫ Spec.map (CommRingCat.ofHom (Ideal.Quotient.mk I)) =
+        Spec.map (CommRingCat.ofHom γ) := by
+      rw [Category.assoc, ← he, Limits.pullback.lift_snd]
+    have h_factor : CommRingCat.ofHom (Ideal.Quotient.mk I) ≫ Spec.preimage u =
+        CommRingCat.ofHom γ := Spec.map_inj.mp (by simpa using hu)
+    simpa [Ideal.Quotient.eq_zero_iff_mem.mpr hx] using
+      (ConcreteCategory.congr_hom h_factor x).symm
 
 end AlgebraicGeometry.Scheme.Hom
 

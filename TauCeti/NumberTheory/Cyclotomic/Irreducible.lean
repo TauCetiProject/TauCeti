@@ -26,6 +26,8 @@ irreducible over `K`. That converse and Mathlib's forward direction give the equ
 
 * `IsPrimitiveRoot.finrank_eq_natDegree_minpoly`: `[L : K]` is the degree of the minimal
   polynomial of any primitive `n`-th root of unity of `L`.
+* `IsPrimitiveRoot.adjoinRootCyclotomicEquiv`: if `Φ_n` is irreducible over `K`, then
+  `K[X] ⧸ (Φ_n)` is isomorphic to `L`, the adjoined root going to a chosen primitive root.
 * `IsCyclotomicExtension.finrank_le_totient`: `[L : K] ≤ φ n`.
 * `IsCyclotomicExtension.irreducible_cyclotomic_of_totient_le_finrank`: if `φ n ≤ [L : K]` then
   `Φ_n` is irreducible over `K`.
@@ -60,6 +62,39 @@ theorem IsPrimitiveRoot.finrank_eq_natDegree_minpoly {n : ℕ} [NeZero n] {K L :
     [CommRing L] [IsDomain L] [Algebra K L] [IsCyclotomicExtension {n} K L] {ζ : L}
     (hζ : IsPrimitiveRoot ζ n) : Module.finrank K L = (minpoly K ζ).natDegree := by
   rw [(hζ.powerBasis K).finrank, IsPrimitiveRoot.powerBasis_dim]
+
+/-- **`K[X] ⧸ (Φ_n)` is the `n`-th cyclotomic extension when `Φ_n` is irreducible.** For an
+`n`-th cyclotomic extension `L / K` with `Φ_n` irreducible over `K` and a primitive `n`-th root of
+unity `ζ ∈ L`, the `K`-algebra map `K[X] ⧸ (Φ_n) → L` sending the adjoined root to `ζ` is an
+isomorphism: `Φ_n` is the minimal polynomial of the generator `ζ` of `L`. -/
+noncomputable def IsPrimitiveRoot.adjoinRootCyclotomicEquiv {n : ℕ} [NeZero n] {K L : Type*}
+    [Field K] [CommRing L] [IsDomain L] [Algebra K L] [IsCyclotomicExtension {n} K L] {ζ : L}
+    (hζ : IsPrimitiveRoot ζ n) (hirr : Irreducible (cyclotomic n K)) :
+    AdjoinRoot (cyclotomic n K) ≃ₐ[K] L :=
+  have := IsCyclotomicExtension.neZero' n K L
+  AdjoinRoot.equiv' _ (hζ.powerBasis K)
+    (by
+      rw [IsPrimitiveRoot.powerBasis_gen, ← hζ.minpoly_eq_cyclotomic_of_irreducible hirr,
+        AdjoinRoot.aeval_eq, AdjoinRoot.mk_self])
+    (by
+      rw [IsPrimitiveRoot.powerBasis_gen, aeval_def, eval₂_eq_eval_map, map_cyclotomic]
+      exact hζ.isRoot_cyclotomic (NeZero.pos n))
+
+/-- The isomorphism `K[X] ⧸ (Φ_n) ≃ₐ[K] L` sends the adjoined root to `ζ`. -/
+@[simp]
+theorem IsPrimitiveRoot.adjoinRootCyclotomicEquiv_root {n : ℕ} [NeZero n] {K L : Type*}
+    [Field K] [CommRing L] [IsDomain L] [Algebra K L] [IsCyclotomicExtension {n} K L] {ζ : L}
+    (hζ : IsPrimitiveRoot ζ n) (hirr : Irreducible (cyclotomic n K)) :
+    hζ.adjoinRootCyclotomicEquiv hirr (AdjoinRoot.root (cyclotomic n K)) = ζ := by
+  simp [adjoinRootCyclotomicEquiv, AdjoinRoot.equiv'_apply]
+
+/-- The inverse isomorphism `L ≃ₐ[K] K[X] ⧸ (Φ_n)` sends `ζ` to the adjoined root. -/
+@[simp]
+theorem IsPrimitiveRoot.adjoinRootCyclotomicEquiv_symm_self {n : ℕ} [NeZero n] {K L : Type*}
+    [Field K] [CommRing L] [IsDomain L] [Algebra K L] [IsCyclotomicExtension {n} K L] {ζ : L}
+    (hζ : IsPrimitiveRoot ζ n) (hirr : Irreducible (cyclotomic n K)) :
+    (hζ.adjoinRootCyclotomicEquiv hirr).symm ζ = AdjoinRoot.root (cyclotomic n K) := by
+  rw [AlgEquiv.symm_apply_eq, adjoinRootCyclotomicEquiv_root]
 
 namespace IsCyclotomicExtension
 

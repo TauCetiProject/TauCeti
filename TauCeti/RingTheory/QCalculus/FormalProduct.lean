@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.Enumerative.Pentagonal.PowerSeries
+public import TauCeti.RingTheory.PowerSeries.Jet
 public import TauCeti.RingTheory.QCalculus.Series
 import TauCeti.RingTheory.PowerSeries.CoeffProd
 import TauCeti.RingTheory.PowerSeries.Order
@@ -46,6 +47,9 @@ The positive tail is also the specialization `Q ↦ X`, `T ↦ a X` of the integ
   coefficient of `X ^ d` is that of every finite prefix containing the factors with `j ≤ d`.
 * `TauCeti.hasProd_formalQPochhammerTail`, `TauCeti.hasProd_formalQPochhammer`: the infinite
   products in the coefficientwise topology.
+* `TauCeti.hasProd_ite_lt_one_sub_C_mul_X_pow`: the finite product `(a X; X)_o` as an infinite
+  product with factors `1` from index `o` on.
+* `TauCeti.qPochhammer_X_X_mul_invOfUnit`: `(X; X)_n` times its formal inverse is `1`.
 * `TauCeti.isUnit_formalQPochhammerTail`: the positive tail is a unit, with constant coefficient
   `1`.
 * `TauCeti.formalQPochhammer_eq_one_sub_C_mul_formalQPochhammerTail`:
@@ -76,6 +80,23 @@ variable {R S : Type*} [CommRing R] [CommRing S]
 private theorem qPochhammer_C_mul_X_X (a : R) (N : ℕ) :
     qPochhammer (C a * X) X N = ∏ j ∈ range N, (1 - C a * X ^ (j + 1)) := by
   simp [qPochhammer_def, pow_succ', mul_assoc]
+
+/-! ### Finite products -/
+
+/-- The finite product `(X; X)_n` times its formal inverse `PowerSeries.invOfUnit` is `1`. -/
+theorem qPochhammer_X_X_mul_invOfUnit (n : ℕ) :
+    qPochhammer (X : R⟦X⟧) X n * (qPochhammer X X n).invOfUnit 1 = 1 :=
+  mul_invOfUnit _ _ (by simp)
+
+/-- The finite product `(a X; X)_o` as a product over `ℕ` with factors `1` from index `o` on, in
+the coefficientwise topology, for every topology on `R`. -/
+theorem hasProd_ite_lt_one_sub_C_mul_X_pow [TopologicalSpace R] (a : R) (o : ℕ) :
+    HasProd (fun i ↦ if i < o then 1 - C a * X ^ (i + 1) else 1) (qPochhammer (C a * X) X o) := by
+  convert hasProd_prod_of_ne_finset_one (L := .unconditional ℕ) (s := range o)
+    (f := fun i ↦ if i < o then 1 - C a * X ^ (i + 1) else 1)
+    fun i hi ↦ ite_eq_right (show ¬i < o by simpa using hi) using 1
+  rw [qPochhammer_C_mul_X_X]
+  exact prod_congr rfl fun i hi ↦ (ite_eq_left (by simpa using hi)).symm
 
 /-! ### The positive tail -/
 
@@ -148,6 +169,15 @@ theorem formalQPochhammerTail_one : formalQPochhammerTail (1 : R) = pentagonalSe
     (coeff_prod_one_sub_X_pow_eventually_eq R d)).exists
   rw [← hs, ← hs']
   simp
+
+/-- The `D`-jet of Euler's pentagonal series agrees with the jet of the length-`D` self
+q-Pochhammer product at `X`. -/
+theorem jet_pentagonalSeries_eq_jet_qPochhammer_self (D : ℕ) :
+    jet R D (pentagonalSeries R) = jet R D (qPochhammer X X D) := by
+  apply jet_eq_jet_iff.mpr
+  intro d hd
+  rw [← formalQPochhammerTail_one]
+  simpa only [map_one, one_mul] using coeff_formalQPochhammerTail_of_le (1 : R) hd.le
 
 /-- The positive tail commutes with coefficientwise ring homomorphisms. -/
 @[simp]

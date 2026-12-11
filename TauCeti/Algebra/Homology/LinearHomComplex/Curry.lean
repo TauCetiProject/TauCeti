@@ -46,8 +46,7 @@ a map from an acyclic complex `A` to `Hom(L, I)` uncurries to a map from the acy
 
 ## Main definitions
 
-* `CochainComplex.HomComplex.Cochain.curry` and `CochainComplex.HomComplex.Cochain.uncurry`, with
-  the `R`-linear equivalence `CochainComplex.HomComplex.Cochain.curryLinearEquiv`.
+* `CochainComplex.HomComplex.Cochain.curry`: currying, as an `R`-linear equivalence of cochains.
 * `TauCeti.linearHomComplexCurryIso`: the isomorphism `Hom(K ⊗ L, M) ≅ Hom(K, Hom(L, M))` of
   complexes of `R`-modules.
 * `TauCeti.linearHomComplexCurryRightIso`: the isomorphism `Hom(K ⊗ L, M) ≅ Hom(L, Hom(K, M))`
@@ -104,16 +103,14 @@ private def curryAux (w : Cochain (K ⊗ L) M n) (p q : ℤ) (hpq : p + n = q) :
       ModuleCat.hom_smul, smul_v, RingHom.id_apply]
     rw [← map_smul, TensorProduct.mk_apply, TensorProduct.mk_apply, TensorProduct.smul_tmul']
 
-/-- The curried form `x ↦ (y ↦ w (x ⊗ y))` of a cochain `w` from `K ⊗ L` to `M`, a cochain of the
-same degree from `K` to the `R`-linear Hom complex of `L` and `M`. -/
-def curry (w : Cochain (K ⊗ L) M n) : Cochain K (linearHomComplex R L M) n :=
+/-- The curried form `x ↦ (y ↦ w (x ⊗ y))` of a cochain `w`, the forward map of `curry`. -/
+private def curryFun (w : Cochain (K ⊗ L) M n) : Cochain K (linearHomComplex R L M) n :=
   Cochain.mk fun p q hpq => ModuleCat.ofHom (curryAux w p q hpq)
 
-/-- The curried cochain evaluated on `x` and then on `y` is the original cochain evaluated on the
-pure tensor `x ⊗ y`. -/
-lemma curry_v_hom_apply_v_hom_apply (w : Cochain (K ⊗ L) M n) {p q : ℤ} (hpq : p + n = q)
-    (x : K.X p) {a b : ℤ} (hab : a + q = b) (y : L.X a) {i : ℤ} (hi : p + a = i) :
-    (((w.curry.v p q hpq).hom x : Cochain L M q).v a b hab).hom y =
+private lemma curryFun_v_hom_apply_v_hom_apply (w : Cochain (K ⊗ L) M n) {p q : ℤ}
+    (hpq : p + n = q) (x : K.X p) {a b : ℤ} (hab : a + q = b) (y : L.X a) {i : ℤ}
+    (hi : p + a = i) :
+    (((curryFun w |>.v p q hpq).hom x : Cochain L M q).v a b hab).hom y =
       (w.v i b (by omega)).hom ((ιTensorObj K L p a i hi).hom (x ⊗ₜ y)) := by
   subst hi
   rfl
@@ -125,117 +122,64 @@ private def uncurryAux (z : Cochain K (linearHomComplex R L M) n) (p a j : ℤ)
     (fun x y => (((z.v p (p + n) rfl).hom x : Cochain L M (p + n)).v a j (by omega)).hom y)
     (fun _ _ _ => by simp) (fun _ _ _ => by simp) (fun _ _ _ => by simp) (fun _ _ _ => by simp)
 
-/-- The uncurried form `x ⊗ y ↦ z(x)(y)` of a cochain `z` from `K` to the `R`-linear Hom complex
-of `L` and `M`, a cochain of the same degree from `K ⊗ L` to `M`. -/
-def uncurry (z : Cochain K (linearHomComplex R L M) n) : Cochain (K ⊗ L) M n :=
+/-- The uncurried form `x ⊗ y ↦ z(x)(y)` of a cochain `z`, the inverse map of `curry`. -/
+private def uncurryFun (z : Cochain K (linearHomComplex R L M) n) : Cochain (K ⊗ L) M n :=
   Cochain.mk fun i j hij =>
     mapBifunctorDesc fun p a (h : p + a = i) => uncurryAux z p a j (by omega)
 
-/-- The uncurried cochain evaluated on a pure tensor `x ⊗ y` is the original cochain evaluated on
-`x` and then on `y`. -/
-lemma uncurry_v_hom_ιTensorObj_apply (z : Cochain K (linearHomComplex R L M) n) {i j : ℤ}
-    (hij : i + n = j) {p a : ℤ} (h : p + a = i) (x : K.X p) (y : L.X a) {q : ℤ}
+private lemma uncurryFun_v_hom_ιTensorObj_apply (z : Cochain K (linearHomComplex R L M) n)
+    {i j : ℤ} (hij : i + n = j) {p a : ℤ} (h : p + a = i) (x : K.X p) (y : L.X a) {q : ℤ}
     (hpq : p + n = q) :
-    (z.uncurry.v i j hij).hom ((ιTensorObj K L p a i h).hom (x ⊗ₜ y)) =
+    ((uncurryFun z).v i j hij).hom ((ιTensorObj K L p a i h).hom (x ⊗ₜ y)) =
       (((z.v p q hpq).hom x : Cochain L M q).v a j (by omega)).hom y := by
   subst hpq
-  rw [← LinearMap.comp_apply (ModuleCat.Hom.hom (z.uncurry.v i j hij)), ← ModuleCat.hom_comp,
-    uncurry, mk_v, ι_mapBifunctorDesc, uncurryAux, ModuleCat.MonoidalCategory.tensorLift_tmul]
+  rw [← LinearMap.comp_apply (ModuleCat.Hom.hom ((uncurryFun z).v i j hij)), ← ModuleCat.hom_comp,
+    uncurryFun, mk_v, ι_mapBifunctorDesc, uncurryAux, ModuleCat.MonoidalCategory.tensorLift_tmul]
 
-@[simp]
-lemma curry_uncurry (z : Cochain K (linearHomComplex R L M) n) : z.uncurry.curry = z :=
-  ext_linearHomComplex fun p q hpq x a b hab y => by
-    rw [curry_v_hom_apply_v_hom_apply _ hpq x hab y rfl,
-      uncurry_v_hom_ιTensorObj_apply _ _ _ x y hpq]
-
-@[simp]
-lemma uncurry_curry (w : Cochain (K ⊗ L) M n) : w.curry.uncurry = w := by
-  ext i j hij : 1
-  refine mapBifunctor.hom_ext fun p a h => ModuleCat.MonoidalCategory.tensor_ext fun x y => ?_
-  have h' : p + a = i := h
-  simp only [ModuleCat.hom_comp, LinearMap.comp_apply]
-  rw [uncurry_v_hom_ιTensorObj_apply _ _ h' x y rfl,
-    curry_v_hom_apply_v_hom_apply _ rfl x _ y h']
-
-variable (R K L M n) in
-/-- Currying, as an `R`-linear equivalence between the cochains of degree `n` from `K ⊗ L` to `M`
-and those from `K` to the `R`-linear Hom complex of `L` and `M`. -/
-def curryLinearEquiv : Cochain (K ⊗ L) M n ≃ₗ[R] Cochain K (linearHomComplex R L M) n where
-  toFun := curry
-  invFun := uncurry
-  left_inv := uncurry_curry
-  right_inv := curry_uncurry
+/-- **Currying**, as an `R`-linear equivalence between the cochains of degree `n` from `K ⊗ L` to
+`M` and those from `K` to the `R`-linear Hom complex of `L` and `M`. It sends `w` to
+`x ↦ (y ↦ w (x ⊗ y))`, and its inverse sends `z` to `x ⊗ y ↦ z(x)(y)`. -/
+def curry : Cochain (K ⊗ L) M n ≃ₗ[R] Cochain K (linearHomComplex R L M) n where
+  toFun := curryFun
+  invFun := uncurryFun
+  left_inv w := by
+    ext i j hij : 1
+    refine mapBifunctor.hom_ext fun p a h => ModuleCat.MonoidalCategory.tensor_ext fun x y => ?_
+    have h' : p + a = i := h
+    simp only [ModuleCat.hom_comp, LinearMap.comp_apply]
+    rw [uncurryFun_v_hom_ιTensorObj_apply _ _ h' x y rfl,
+      curryFun_v_hom_apply_v_hom_apply _ rfl x _ y h']
+  right_inv z := ext_linearHomComplex fun p q hpq x a b hab y => by
+    rw [curryFun_v_hom_apply_v_hom_apply _ hpq x hab y rfl,
+      uncurryFun_v_hom_ιTensorObj_apply _ _ _ x y hpq]
   map_add' w w' := ext_linearHomComplex fun p q hpq x a b hab y => by
-    simp [curry_v_hom_apply_v_hom_apply _ hpq x hab y rfl]
+    simp [curryFun_v_hom_apply_v_hom_apply _ hpq x hab y rfl]
   map_smul' r w := ext_linearHomComplex fun p q hpq x a b hab y => by
     simp only [RingHom.id_apply, smul_linearHomComplex_v, ModuleCat.hom_smul, LinearMap.smul_apply,
-      curry_v_hom_apply_v_hom_apply _ hpq x hab y rfl, Cochain.smul_v]
+      curryFun_v_hom_apply_v_hom_apply _ hpq x hab y rfl, Cochain.smul_v]
 
-@[simp]
-lemma curryLinearEquiv_apply (w : Cochain (K ⊗ L) M n) :
-    curryLinearEquiv R K L M n w = w.curry := (rfl)
+/-- The curried cochain evaluated on `x` and then on `y` is the original cochain evaluated on the
+pure tensor `x ⊗ y`. -/
+lemma curry_v_hom_apply_v_hom_apply (w : Cochain (K ⊗ L) M n) {p q : ℤ} (hpq : p + n = q)
+    (x : K.X p) {a b : ℤ} (hab : a + q = b) (y : L.X a) {i : ℤ} (hi : p + a = i) :
+    (((curry w |>.v p q hpq).hom x : Cochain L M q).v a b hab).hom y =
+      (w.v i b (by omega)).hom ((ιTensorObj K L p a i hi).hom (x ⊗ₜ y)) :=
+  curryFun_v_hom_apply_v_hom_apply w hpq x hab y hi
 
-@[simp]
-lemma curryLinearEquiv_symm_apply (z : Cochain K (linearHomComplex R L M) n) :
-    (curryLinearEquiv R K L M n).symm z = z.uncurry := (rfl)
-
-@[simp]
-lemma curry_zero : (0 : Cochain (K ⊗ L) M n).curry = 0 :=
-  (curryLinearEquiv R K L M n).map_zero
-
-@[simp]
-lemma uncurry_zero : (0 : Cochain K (linearHomComplex R L M) n).uncurry = 0 :=
-  (curryLinearEquiv R K L M n).symm.map_zero
-
-@[simp]
-lemma curry_add (w w' : Cochain (K ⊗ L) M n) : (w + w').curry = w.curry + w'.curry :=
-  (curryLinearEquiv R K L M n).map_add w w'
-
-@[simp]
-lemma uncurry_add (z z' : Cochain K (linearHomComplex R L M) n) :
-    (z + z').uncurry = z.uncurry + z'.uncurry :=
-  (curryLinearEquiv R K L M n).symm.map_add z z'
-
-@[simp]
-lemma curry_neg (w : Cochain (K ⊗ L) M n) : (-w).curry = -w.curry :=
-  (curryLinearEquiv R K L M n).map_neg w
-
-@[simp]
-lemma uncurry_neg (z : Cochain K (linearHomComplex R L M) n) : (-z).uncurry = -z.uncurry :=
-  (curryLinearEquiv R K L M n).symm.map_neg z
-
-@[simp]
-lemma curry_sub (w w' : Cochain (K ⊗ L) M n) : (w - w').curry = w.curry - w'.curry :=
-  (curryLinearEquiv R K L M n).map_sub w w'
-
-@[simp]
-lemma uncurry_sub (z z' : Cochain K (linearHomComplex R L M) n) :
-    (z - z').uncurry = z.uncurry - z'.uncurry :=
-  (curryLinearEquiv R K L M n).symm.map_sub z z'
-
-@[simp]
-lemma curry_smul (r : R) (w : Cochain (K ⊗ L) M n) : (r • w).curry = r • w.curry :=
-  (curryLinearEquiv R K L M n).map_smul r w
-
-@[simp]
-lemma uncurry_smul (r : R) (z : Cochain K (linearHomComplex R L M) n) :
-    (r • z).uncurry = r • z.uncurry :=
-  (curryLinearEquiv R K L M n).symm.map_smul r z
-
-@[simp]
-lemma curry_zsmul (k : ℤ) (w : Cochain (K ⊗ L) M n) : (k • w).curry = k • w.curry :=
-  map_zsmul (curryLinearEquiv R K L M n) k w
-
-@[simp]
-lemma uncurry_zsmul (k : ℤ) (z : Cochain K (linearHomComplex R L M) n) :
-    (k • z).uncurry = k • z.uncurry :=
-  map_zsmul (curryLinearEquiv R K L M n).symm k z
+/-- The uncurried cochain evaluated on a pure tensor `x ⊗ y` is the original cochain evaluated on
+`x` and then on `y`. -/
+lemma curry_symm_v_hom_ιTensorObj_apply (z : Cochain K (linearHomComplex R L M) n) {i j : ℤ}
+    (hij : i + n = j) {p a : ℤ} (h : p + a = i) (x : K.X p) (y : L.X a) {q : ℤ}
+    (hpq : p + n = q) :
+    ((curry.symm z).v i j hij).hom ((ιTensorObj K L p a i h).hom (x ⊗ₜ y)) =
+      (((z.v p q hpq).hom x : Cochain L M q).v a j (by omega)).hom y :=
+  uncurryFun_v_hom_ιTensorObj_apply z hij h x y hpq
 
 /-- Currying commutes with the differentials of the Hom complexes. -/
-lemma δ_curry (w : Cochain (K ⊗ L) M n) (m : ℤ) : δ n m w.curry = (δ n m w).curry := by
+lemma δ_curry (w : Cochain (K ⊗ L) M n) (m : ℤ) : δ n m (curry w) = curry (δ n m w) := by
   by_cases hnm : n + 1 = m
   swap
-  · rw [δ_shape _ _ hnm, δ_shape _ _ hnm, curry_zero]
+  · rw [δ_shape _ _ hnm, δ_shape _ _ hnm, map_zero]
   -- Evaluate both sides on `x ∈ K^p` and `y ∈ L^a`.  The right side is
   -- `d_M (w (x ⊗ y)) + (-1)^m w (d (x ⊗ y))`; the left side is `d_M (w (x ⊗ y))`
   -- `+ (-1)^q w (x ⊗ d y) + (-1)^m w (d x ⊗ y)`, and `(-1)^q = (-1)^m (-1)^p` matches the
@@ -243,7 +187,7 @@ lemma δ_curry (w : Cochain (K ⊗ L) M n) (m : ℤ) : δ n m w.curry = (δ n m 
   refine ext_linearHomComplex fun p q hpq x a b hab y => ?_
   rw [curry_v_hom_apply_v_hom_apply _ hpq x hab y rfl,
     δ_v n m hnm w (p + a) b (by omega) (b - 1) (p + a + 1) rfl rfl,
-    δ_v n m hnm w.curry p q hpq (p + n) (p + 1) (by omega) rfl]
+    δ_v n m hnm (curry w) p q hpq (p + n) (p + 1) (by omega) rfl]
   simp only [ModuleCat.hom_add, ModuleCat.hom_comp, LinearMap.add_apply, LinearMap.comp_apply,
     Units.smul_def, ModuleCat.hom_zsmul, LinearMap.smul_apply]
   rw [linearHomComplex_d_hom_apply]
@@ -263,10 +207,9 @@ lemma δ_curry (w : Cochain (K ⊗ L) M n) (m : ℤ) : δ n m w.curry = (δ n m 
   abel
 
 /-- Uncurrying commutes with the differentials of the Hom complexes. -/
-lemma δ_uncurry (z : Cochain K (linearHomComplex R L M) n) (m : ℤ) :
-    δ n m z.uncurry = (δ n m z).uncurry := by
-  refine (curryLinearEquiv R K L M m).injective ?_
-  simp only [curryLinearEquiv_apply, ← δ_curry, curry_uncurry]
+lemma δ_curry_symm (z : Cochain K (linearHomComplex R L M) n) (m : ℤ) :
+    δ n m (curry.symm z) = curry.symm (δ n m z) := by
+  rw [LinearEquiv.eq_symm_apply, ← δ_curry, LinearEquiv.apply_symm_apply]
 
 section Naturality
 
@@ -274,8 +217,8 @@ variable {K' L' M' : CochainComplex (ModuleCat.{v} R) ℤ}
 
 /-- Currying is natural in the first tensor factor. -/
 lemma curry_ofHom_whiskerRight_comp (f : K' ⟶ K) (w : Cochain (K ⊗ L) M n) :
-    ((Cochain.ofHom (f ▷ L)).comp w (zero_add n)).curry =
-      (Cochain.ofHom f).comp w.curry (zero_add n) :=
+    curry ((Cochain.ofHom (f ▷ L)).comp w (zero_add n)) =
+      (Cochain.ofHom f).comp (curry w) (zero_add n) :=
   ext_linearHomComplex fun p q hpq x a b hab y => by
     simp only [curry_v_hom_apply_v_hom_apply _ _ _ _ _ rfl, zero_cochain_comp_v, ofHom_v,
       ModuleCat.hom_comp, LinearMap.comp_apply]
@@ -284,8 +227,8 @@ lemma curry_ofHom_whiskerRight_comp (f : K' ⟶ K) (w : Cochain (K ⊗ L) M n) :
 /-- Currying is natural in the second tensor factor, which becomes the source of the inner Hom
 complex. -/
 lemma curry_ofHom_whiskerLeft_comp (g : L' ⟶ L) (w : Cochain (K ⊗ L) M n) :
-    ((Cochain.ofHom (K ◁ g)).comp w (zero_add n)).curry =
-      w.curry.comp (Cochain.ofHom (TauCeti.linearHomComplexPrecomp R g M)) (add_zero n) :=
+    curry ((Cochain.ofHom (K ◁ g)).comp w (zero_add n)) =
+      (curry w).comp (Cochain.ofHom (TauCeti.linearHomComplexPrecomp R g M)) (add_zero n) :=
   ext_linearHomComplex fun p q hpq x a b hab y => by
     simp only [curry_v_hom_apply_v_hom_apply _ _ _ _ _ rfl, zero_cochain_comp_v,
       comp_zero_cochain_v, ofHom_v, ModuleCat.hom_comp, LinearMap.comp_apply]
@@ -296,8 +239,8 @@ lemma curry_ofHom_whiskerLeft_comp (g : L' ⟶ L) (w : Cochain (K ⊗ L) M n) :
 
 /-- Currying is natural in the target, which becomes the target of the inner Hom complex. -/
 lemma curry_comp_ofHom (w : Cochain (K ⊗ L) M n) (h : M ⟶ M') :
-    (w.comp (Cochain.ofHom h) (add_zero n)).curry =
-      w.curry.comp (Cochain.ofHom (TauCeti.linearHomComplexPostcomp R L h)) (add_zero n) :=
+    curry (w.comp (Cochain.ofHom h) (add_zero n)) =
+      (curry w).comp (Cochain.ofHom (TauCeti.linearHomComplexPostcomp R L h)) (add_zero n) :=
   ext_linearHomComplex fun p q hpq x a b hab y => by
     simp only [curry_v_hom_apply_v_hom_apply _ _ _ _ _ rfl, comp_zero_cochain_v, ofHom_v,
       ModuleCat.hom_comp, LinearMap.comp_apply]
@@ -320,13 +263,12 @@ from `K ⊗ L` to `M` with the Hom complex from `K` to the `R`-linear Hom comple
 def linearHomComplexCurryIso :
     linearHomComplex R (K ⊗ L) M ≅ linearHomComplex R K (linearHomComplex R L M) :=
   HomologicalComplex.Hom.isoOfComponents
-    (fun n => (Cochain.curryLinearEquiv R K L M n).toModuleIso)
+    (fun n => (Cochain.curry : Cochain (K ⊗ L) M n ≃ₗ[R] _).toModuleIso)
     (fun n m _ => by
       ext (w : ModuleCat.of R (Cochain (K ⊗ L) M n))
       simp only [ModuleCat.hom_comp, LinearMap.comp_apply, LinearEquiv.toModuleIso_hom,
         ModuleCat.hom_ofHom, LinearEquiv.coe_toLinearMap]
-      rw [linearHomComplex_d_hom_apply, linearHomComplex_d_hom_apply,
-        Cochain.curryLinearEquiv_apply, Cochain.curryLinearEquiv_apply]
+      rw [linearHomComplex_d_hom_apply, linearHomComplex_d_hom_apply]
       exact Cochain.δ_curry w m)
 
 @[simp]
@@ -334,7 +276,7 @@ lemma linearHomComplexCurryIso_hom_f_apply (n : ℤ)
     (w : ModuleCat.of R (Cochain (K ⊗ L) M n)) :
     (dsimp% only [linearHomComplex_X]
       ModuleCat.Hom.hom ((linearHomComplexCurryIso K L M).hom.f n) w) =
-      (w.curry : ModuleCat.of R (Cochain K (linearHomComplex R L M) n)) :=
+      (Cochain.curry w : ModuleCat.of R (Cochain K (linearHomComplex R L M) n)) :=
   (rfl)
 
 @[simp]
@@ -342,7 +284,7 @@ lemma linearHomComplexCurryIso_inv_f_apply (n : ℤ)
     (z : ModuleCat.of R (Cochain K (linearHomComplex R L M) n)) :
     (dsimp% only [linearHomComplex_X]
       ModuleCat.Hom.hom ((linearHomComplexCurryIso K L M).inv.f n) z) =
-      (z.uncurry : ModuleCat.of R (Cochain (K ⊗ L) M n)) :=
+      (Cochain.curry.symm z : ModuleCat.of R (Cochain (K ⊗ L) M n)) :=
   (rfl)
 
 variable {K L M}
@@ -465,10 +407,10 @@ variable (K L M)
 correspond to morphisms `K ⟶ Hom(L, M)` into the `R`-linear Hom complex, by currying the
 associated degree-zero cocycles. -/
 def linearHomComplexHomEquiv : (K ⊗ L ⟶ M) ≃ (K ⟶ linearHomComplex R L M) where
-  toFun f := Cocycle.homOf (Cocycle.mk (Cochain.ofHom f).curry 1 (zero_add 1)
-    (by rw [Cochain.δ_curry, δ_ofHom, Cochain.curry_zero]))
-  invFun g := Cocycle.homOf (Cocycle.mk (Cochain.ofHom g).uncurry 1 (zero_add 1)
-    (by rw [Cochain.δ_uncurry, δ_ofHom, Cochain.uncurry_zero]))
+  toFun f := Cocycle.homOf (Cocycle.mk (Cochain.curry (Cochain.ofHom f)) 1 (zero_add 1)
+    (by rw [Cochain.δ_curry, δ_ofHom, map_zero]))
+  invFun g := Cocycle.homOf (Cocycle.mk (Cochain.curry.symm (Cochain.ofHom g)) 1 (zero_add 1)
+    (by rw [Cochain.δ_curry_symm, δ_ofHom, map_zero]))
   left_inv f := Cochain.ofHom_injective (by simp)
   right_inv g := Cochain.ofHom_injective (by simp)
 
@@ -477,13 +419,14 @@ variable {K L M}
 /-- The cocycle of `linearHomComplexHomEquiv f` is the curried cocycle of `f`. -/
 @[simp]
 lemma ofHom_linearHomComplexHomEquiv (f : K ⊗ L ⟶ M) :
-    Cochain.ofHom (linearHomComplexHomEquiv K L M f) = (Cochain.ofHom f).curry := by
+    Cochain.ofHom (linearHomComplexHomEquiv K L M f) = Cochain.curry (Cochain.ofHom f) := by
   simp [linearHomComplexHomEquiv]
 
 /-- The cocycle of `(linearHomComplexHomEquiv K L M).symm g` is the uncurried cocycle of `g`. -/
 @[simp]
 lemma ofHom_linearHomComplexHomEquiv_symm (g : K ⟶ linearHomComplex R L M) :
-    Cochain.ofHom ((linearHomComplexHomEquiv K L M).symm g) = (Cochain.ofHom g).uncurry := by
+    Cochain.ofHom ((linearHomComplexHomEquiv K L M).symm g) =
+      Cochain.curry.symm (Cochain.ofHom g) := by
   simp [linearHomComplexHomEquiv]
 
 /-- The curried morphism sends `x` of degree `p` to the cochain `y ↦ f (x ⊗ y)`. -/
@@ -505,7 +448,7 @@ lemma linearHomComplexHomEquiv_symm_f_hom_ιTensorObj_apply (g : K ⟶ linearHom
       (((g.f p).hom x : Cochain L M p).v a i (by omega)).hom y := by
   have h' := Cochain.congr_v (ofHom_linearHomComplexHomEquiv_symm g) i i (add_zero i)
   rw [Cochain.ofHom_v] at h'
-  rw [h', Cochain.uncurry_v_hom_ιTensorObj_apply _ _ h x y (add_zero p), Cochain.ofHom_v]
+  rw [h', Cochain.curry_symm_v_hom_ιTensorObj_apply _ _ h x y (add_zero p), Cochain.ofHom_v]
 
 @[simp]
 lemma linearHomComplexHomEquiv_zero : linearHomComplexHomEquiv K L M 0 = 0 :=
@@ -517,12 +460,9 @@ def linearHomComplexHomEquivHomotopy (f g : K ⊗ L ⟶ M) :
     Homotopy f g ≃
       Homotopy (linearHomComplexHomEquiv K L M f) (linearHomComplexHomEquiv K L M g) :=
   (Cochain.equivHomotopy f g).trans <|
-    (Equiv.subtypeEquiv (Cochain.curryLinearEquiv R K L M (-1)).toEquiv fun z => by
-      simp only [LinearEquiv.coe_toEquiv, ofHom_linearHomComplexHomEquiv,
-        Cochain.curryLinearEquiv_apply]
-      rw [Cochain.δ_curry, ← Cochain.curryLinearEquiv_apply, ← Cochain.curryLinearEquiv_apply,
-        ← Cochain.curryLinearEquiv_apply, ← map_add,
-        (Cochain.curryLinearEquiv R K L M 0).injective.eq_iff]).trans
+    (Equiv.subtypeEquiv (Cochain.curry : Cochain (K ⊗ L) M (-1) ≃ₗ[R] _).toEquiv fun z => by
+      simp only [LinearEquiv.coe_toEquiv, ofHom_linearHomComplexHomEquiv]
+      rw [Cochain.δ_curry, ← map_add, Cochain.curry.injective.eq_iff]).trans
       (Cochain.equivHomotopy _ _).symm
 
 /-- `linearHomComplexHomEquiv` is natural in the first tensor factor. -/

@@ -28,6 +28,8 @@ These are used to count the principal minors of an adjacency matrix.
 
 ## Main results
 
+* `SimpleGraph.isIndepSet_fromRel_iff`: independence in `SimpleGraph.fromRel r` is pairwise
+  avoidance of `r`.
 * `SimpleGraph.isClique_range_iff_pairwise`: the range of an injective family is a clique exactly
   when its members are pairwise adjacent.
 * `SimpleGraph.sum_powersetCard_ite_isClique`: summing a constant over the `k`-sets of vertices
@@ -37,14 +39,29 @@ These are used to count the principal minors of an adjacency matrix.
   two adjacent neighbours.
 * `SimpleGraph.cliqueFree_three_iff`: a graph has no triangle exactly when no two neighbours of a
   vertex are adjacent.
+* `SimpleGraph.IsIndepSet.sum_degree_le_card_edgeFinset`: the degrees of the vertices of an
+  independent set sum to at most the number of edges.
 * `SimpleGraph.IsNClique.map_copy`: a copy of a graph, for instance a graph isomorphism, maps
   `n`-cliques to `n`-cliques.
 * `SimpleGraph.Hom.isIndepSet_preimage`: a graph homomorphism pulls cocliques (independent sets)
   back to cocliques.
+* `SimpleGraph.isClique_fromRel_iff`: the cliques of the graph `SimpleGraph.fromRel r` of a
+  relation are the chains of `r`.
 * `SimpleGraph.Iso.exists_isNClique_mem_iff`: a graph isomorphism maps the vertices lying in an
   `n`-clique to the vertices lying in an `n`-clique.
 * `SimpleGraph.cliqueNum_congr`, `SimpleGraph.indepNum_congr`: isomorphic graphs have the same
   clique number and the same independence number.
+* `SimpleGraph.indepNum_pos`: a nonempty finite graph has positive independence number.
+* `SimpleGraph.Copy.cliqueNum_le`: a copy of a graph in a finite graph does not lower the clique
+  number.
+* `SimpleGraph.IsIndepSet.encard_le_indepNum`: on a finite vertex type, the extended cardinality
+  of an independent set is at most the independence number.
+* `SimpleGraph.IsIndepSet.card_add_one_le_indepNum`: an independent finset of vertices, together
+  with a vertex outside it and adjacent to none of its vertices, bounds the independence number.
+* `SimpleGraph.isIndepSet_iff_disjoint_edgeFinset_sym2`: a finset of vertices is independent
+  exactly when no edge has both ends in it.
+* `SimpleGraph.exists_adj_of_not_isIndepSet`: a set of vertices that is not independent contains
+  two adjacent vertices.
 * `SimpleGraph.CliqueFree.cliqueNum_lt`: a graph without `n`-cliques has clique number less than
   `n`.
 -/
@@ -55,7 +72,18 @@ namespace SimpleGraph
 
 open scoped Finset
 
-variable {V W : Type*} {G : SimpleGraph V} {G' : SimpleGraph W}
+variable {V W : Type*} {G : SimpleGraph V} {G' : SimpleGraph W} {r : V → V → Prop} {s : Set V}
+
+/-- A set is independent in `SimpleGraph.fromRel r` exactly when no distinct
+ordered pair of its vertices satisfies `r`. -/
+theorem isIndepSet_fromRel_iff (r : V → V → Prop) (S : Set V) :
+    (fromRel r).IsIndepSet S ↔ S.Pairwise (fun x y ↦ ¬ r x y) := by
+  simp only [isIndepSet_iff, fromRel_adj]
+  constructor
+  · intro h x hx y hy hne hxy
+    exact h hx hy hne ⟨hne, Or.inl hxy⟩
+  · intro h x hx y hy hne hadj
+    exact hadj.2.elim (h hx hy hne) (h hy hx hne.symm)
 
 /-- A vertex lies in a triangle exactly when it has two adjacent neighbours. -/
 theorem exists_isNClique_three_mem_iff {v : V} :
@@ -94,6 +122,13 @@ theorem Hom.isIndepSet_preimage (f : G →g G') {s : Set W} (hs : G'.IsIndepSet 
     G.IsIndepSet (f ⁻¹' s) :=
   fun _ hx _ hy _ hadj ↦ hs hx hy (f.map_adj hadj).ne (f.map_adj hadj)
 
+/-- A set of vertices is a clique in the graph of a relation exactly when it is a chain of the
+relation. -/
+theorem isClique_fromRel_iff : (fromRel r).IsClique s ↔ IsChain r s := by
+  rw [isClique_iff]
+  exact ⟨fun h _ ha _ hb hab ↦ ((fromRel_adj ..).1 (h ha hb hab)).2,
+    fun h _ ha _ hb hab ↦ (fromRel_adj ..).2 ⟨hab, h ha hb hab⟩⟩
+
 /-- A graph isomorphism maps the vertices lying in an `n`-clique to the vertices lying in an
 `n`-clique. -/
 theorem Iso.exists_isNClique_mem_iff (ψ : G ≃g G') {n : ℕ} {v : V} :
@@ -109,10 +144,74 @@ theorem cliqueNum_congr (ψ : G ≃g G') : G.cliqueNum = G'.cliqueNum := by
   ext n
   exact ⟨fun ⟨_, hs⟩ ↦ ⟨_, hs.map_copy ψ.toCopy⟩, fun ⟨_, hs⟩ ↦ ⟨_, hs.map_copy ψ.symm.toCopy⟩⟩
 
+/-- A copy of `G` in a finite graph `G'` does not lower the clique number: it maps a maximum
+clique of `G` to a clique of `G'` of the same size. -/
+theorem Copy.cliqueNum_le [Finite W] (f : Copy G G') : G.cliqueNum ≤ G'.cliqueNum := by
+  obtain ⟨s, hs⟩ := G.exists_isNClique_cliqueNum
+  have hs' := hs.map_copy f
+  exact hs'.card_eq ▸ hs'.isClique.card_le_cliqueNum
+
 /-- Isomorphic graphs have the same independence number: an isomorphism of graphs is also one of
 their complements, whose clique numbers are the independence numbers. -/
 theorem indepNum_congr (ψ : G ≃g G') : G.indepNum = G'.indepNum := by
   rw [← cliqueNum_compl, ← cliqueNum_compl, cliqueNum_congr ψ.compl]
+
+/-- A nonempty finite graph has positive independence number. -/
+theorem indepNum_pos [Finite V] [Nonempty V] (G : SimpleGraph V) : 0 < G.indepNum := by
+  rw [← cliqueNum_compl]
+  exact Nat.pos_of_ne_zero Gᶜ.cliqueNum_ne_zero_of_finite
+
+/-- The extended cardinality of an independent set on a finite vertex type is at most
+`G.indepNum`. -/
+theorem IsIndepSet.encard_le_indepNum [Finite V] {s : Set V} (hs : G.IsIndepSet s) :
+    s.encard ≤ (G.indepNum : ℕ∞) := by
+  have hfin : s.Finite := Set.toFinite _
+  have hi : G.IsIndepSet (hfin.toFinset : Set V) := by
+    simpa only [hfin.coe_toFinset] using hs
+  rw [hfin.encard_eq_coe_toFinset_card, ENat.natCast_le_natCast]
+  exact hi.card_le_indepNum
+
+/-- If a vertex `v` outside an independent finset `t` is adjacent to none of its vertices, then
+`#t + 1 ≤ G.indepNum`. -/
+theorem IsIndepSet.card_add_one_le_indepNum [Finite V] {t : Finset V} {v : V} (ht : G.IsIndepSet t)
+    (hv : v ∉ t) (hvt : ∀ w ∈ t, ¬G.Adj v w) : #t + 1 ≤ G.indepNum := by
+  classical
+  have hind : G.IsIndepSet (insert v t : Finset V) := by
+    rw [Finset.coe_insert, isIndepSet_iff, Set.pairwise_insert]
+    exact ⟨ht, fun w hw _ ↦ ⟨hvt w hw, fun h ↦ hvt w hw h.symm⟩⟩
+  rw [← Finset.card_insert_of_notMem hv]
+  exact hind.card_le_indepNum
+
+/-- A set of vertices that is not independent contains two adjacent vertices. -/
+theorem exists_adj_of_not_isIndepSet {s : Set V} (h : ¬G.IsIndepSet s) :
+    ∃ v ∈ s, ∃ w ∈ s, G.Adj v w := by
+  simp only [isIndepSet_iff, Set.Pairwise, not_forall, not_not] at h
+  obtain ⟨v, hv, w, hw, -, hvw⟩ := h
+  exact ⟨v, hv, w, hw, hvw⟩
+
+/-- A finset of vertices is independent exactly when no edge of `G` has both ends in it. -/
+theorem isIndepSet_iff_disjoint_edgeFinset_sym2 [Fintype G.edgeSet] {s : Finset V} :
+    G.IsIndepSet (s : Set V) ↔ Disjoint G.edgeFinset s.sym2 := by
+  rw [Finset.disjoint_left]
+  refine ⟨fun h e he hes ↦ ?_, fun h a ha b hb _ hadj ↦
+    h (mem_edgeFinset.2 hadj) (Finset.mk_mem_sym2_iff.2 ⟨ha, hb⟩)⟩
+  induction e using Sym2.ind with | _ a b =>
+  have hadj : G.Adj a b := mem_edgeFinset.1 he
+  rw [Finset.mk_mem_sym2_iff] at hes
+  exact h hes.1 hes.2 hadj.ne hadj
+
+/-- The degrees of the vertices of an independent set sum to at most the number of edges: no
+edge meets two vertices of an independent set. -/
+theorem IsIndepSet.sum_degree_le_card_edgeFinset [G.LocallyFinite] [Fintype G.edgeSet]
+    {s : Finset V} (hs : G.IsIndepSet (s : Set V)) : ∑ u ∈ s, G.degree u ≤ #G.edgeFinset := by
+  classical
+  simp_rw [← card_incidenceFinset_eq_degree]
+  rw [← Finset.card_biUnion]
+  · exact Finset.card_le_card (Finset.biUnion_subset.2 fun u _ ↦ G.incidenceFinset_subset u)
+  · intro a ha b hb hab
+    simpa only [Function.onFun, ← Finset.disjoint_coe, coe_incidenceFinset,
+      Set.disjoint_iff_inter_eq_empty] using
+      G.incidenceSet_inter_incidenceSet_of_not_adj (hs ha hb hab) hab
 
 /-- A graph without `n`-cliques has clique number less than `n`. -/
 theorem CliqueFree.cliqueNum_lt {n : ℕ} (h : G.CliqueFree n) : G.cliqueNum < n := by

@@ -62,6 +62,9 @@ Both comparisons pair the coefficients with the chains `g(x)` along a balanced m
   differentials.
 * `TauCeti.BrownModel.cubicalChainModuleLinearMap_proj_fibrationComparison_mapRange`: followed by
   the projection to `E`, it is natural in maps over `B`.
+* `TauCeti.cubicalChainModuleLinearMap_proj_coefficientPairing_appendFromMap_mapRange`: the same
+  naturality for pairing along appending paths with any family of chains on the based path
+  space.
 * `TauCeti.BrownModel.exists_coefficientDifferential_eq_and_fibrationComparison_subtypeVal_add_eq`:
   for the inclusion of a point joined to `b` by a path, it is a quasi-isomorphism.
 
@@ -78,12 +81,38 @@ noncomputable section
 
 namespace TauCeti
 
-namespace BrownModel
-
 universe u
 
 variable {E E'' B : Type u} [TopologicalSpace E] [TopologicalSpace E''] [TopologicalSpace B]
   {b : B} {H : Type*} {R : Type*} [CommRing R] {P : Type*} {ind : P → ℤ}
+
+/-- **Pairing along appending paths is natural in maps over `B`.** Let `c` be a family of chains
+on the Moore paths from `b` and `h : E → E''` a map over `B`, from `p` to `p''`. Followed by the
+projections of the total spaces of the Moore-path replacements to `E''` and to `E`, pairing with
+`c` along appending paths the coefficients pushed forward along the induced map of fibres is the
+push-forward along `h` of pairing the coefficients themselves. -/
+theorem cubicalChainModuleLinearMap_proj_coefficientPairing_appendFromMap_mapRange
+    (c : P → cubicalChainModule (MoorePathFrom B b) H R) {p : C(E, B)} {p'' : C(E'', B)}
+    (h : C(E, E'')) (hh : p''.comp h = p)
+    (f : P →₀ cubicalChainModule (MooreReplacement.Fiber p b) (MooreLoopSpace B b) R) :
+    cubicalChainModuleLinearMap (G' := H) R (MooreReplacement.proj p'')
+        (coefficientPairing (G := MooreLoopSpace B b) c (MooreReplacement.Fiber.appendFromMap p'' b)
+          (Finsupp.mapRange.linearMap
+            (cubicalChainModuleLinearMap R (MooreReplacement.Fiber.map h hh)) f)) =
+      cubicalChainModuleLinearMap R h
+        (cubicalChainModuleLinearMap (G' := H) R (MooreReplacement.proj p)
+          (coefficientPairing (G := MooreLoopSpace B b) c
+            (MooreReplacement.Fiber.appendFromMap p b) f)) := by
+  -- Both sides pair the coefficients with `c` along the map `((e, γ), δ) ↦ h e`.
+  have hmap : (MooreReplacement.proj p'').comp ((MooreReplacement.Fiber.appendFromMap p'' b).comp
+      ((MooreReplacement.Fiber.map h hh).prodMap (ContinuousMap.id (MoorePathFrom B b)))) =
+        h.comp ((MooreReplacement.proj p).comp (MooreReplacement.Fiber.appendFromMap p b)) :=
+    ContinuousMap.ext fun q ↦ by simp
+  rw [coefficientPairing_mapRange_cubicalChainModuleLinearMap,
+    cubicalChainModuleLinearMap_coefficientPairing, cubicalChainModuleLinearMap_coefficientPairing,
+    cubicalChainModuleLinearMap_coefficientPairing, hmap]
+
+namespace BrownModel
 
 /-- The **fibration comparison** of a Brown model `M` at `b`, for a map `p : E → B`: the map
 `C_*(F'_b) ⊗_{C_*(Ω_b B)} K_m → C_*(E')` from the twisted complex of the cocycle of `M` with
@@ -126,6 +155,22 @@ theorem fibrationComparison_coefficientDifferential (M : BrownModel B b H R P in
   coefficientPairing_coefficientDifferential M.cocycle M.linearCombination_comparison_m
     MooreReplacement.Fiber.appendFromMap_op_smul f
 
+/-- Followed by the projection `E' → E` of the Moore-path replacement, the fibration comparison
+still commutes with the differentials: it sends the twisted differential to the boundary of chains
+on `E`. -/
+theorem proj_comp_fibrationComparison_coefficientDifferential (M : BrownModel B b H R P ind)
+    (p : C(E, B))
+    (f : P →₀ cubicalChainModule (MooreReplacement.Fiber p b) (MooreLoopSpace B b) R) :
+    (cubicalChainModuleLinearMap (G' := H) R (MooreReplacement.proj p) ∘ₗ M.fibrationComparison p)
+        (M.cocycle.coefficientDifferential
+          (cubicalChainModule_isDGRightModule (MooreReplacement.Fiber p b) (MooreLoopSpace B b) R)
+            f) =
+      cubicalChainModuleDifferential E H R
+        ((cubicalChainModuleLinearMap (G' := H) R (MooreReplacement.proj p) ∘ₗ
+          M.fibrationComparison p) f) := by
+  rw [LinearMap.comp_apply, fibrationComparison_coefficientDifferential,
+    ← cubicalChainModuleDifferential_linearMap, LinearMap.comp_apply]
+
 /-- **Naturality of the fibration comparison in maps over `B`.** Let `h : E → E''` be a map over
 `B`, from `p` to `p''`. Followed by the projections of the total spaces of the replacements to
 `E''` and to `E`, the comparison of `p''` on the coefficients pushed forward along the induced map
@@ -141,16 +186,9 @@ theorem cubicalChainModuleLinearMap_proj_fibrationComparison_mapRange
       cubicalChainModuleLinearMap R h
         (cubicalChainModuleLinearMap (G' := H) R (MooreReplacement.proj p)
           (M.fibrationComparison p f)) := by
-  -- Both sides pair the coefficients with the images of the generators along the map
-  -- `((e, γ), δ) ↦ h e`.
-  have hmap : (MooreReplacement.proj p'').comp ((MooreReplacement.Fiber.appendFromMap p'' b).comp
-      ((MooreReplacement.Fiber.map h hh).prodMap (ContinuousMap.id (MoorePathFrom B b)))) =
-        h.comp ((MooreReplacement.proj p).comp (MooreReplacement.Fiber.appendFromMap p b)) :=
-    ContinuousMap.ext fun q ↦ by simp
-  rw [fibrationComparison, fibrationComparison,
-    coefficientPairing_mapRange_cubicalChainModuleLinearMap,
-    cubicalChainModuleLinearMap_coefficientPairing, cubicalChainModuleLinearMap_coefficientPairing,
-    cubicalChainModuleLinearMap_coefficientPairing, hmap]
+  rw [fibrationComparison_def, fibrationComparison_def]
+  exact cubicalChainModuleLinearMap_proj_coefficientPairing_appendFromMap_mapRange
+    M.comparison h hh f
 
 /-! ### The inclusion of a point -/
 

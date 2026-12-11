@@ -30,6 +30,10 @@ overlap, and are glued along the exhaustion
 
 * `TauCeti.exists_subseq_tendsto_eLpNorm_sub_of_isCompact_closure`: a sequence relatively compact
   in `Lᵖ(K)` for every compact `K ⊆ Ω` has a subsequence converging in `Lᵖ_loc(Ω)`.
+* `TauCeti.exists_subseq_ae_tendsto_of_tendsto_setLIntegral_enorm_sub`: in a σ-compact space, a
+  sequence converging in `L¹_loc` has an almost everywhere convergent subsequence.
+* `TauCeti.ae_norm_le_of_tendsto_setLIntegral_enorm_sub`: an almost everywhere bound on the norms
+  passes to a limit in `L¹_loc`.
 -/
 
 public section
@@ -95,5 +99,56 @@ theorem exists_subseq_tendsto_eLpNorm_sub_of_isCompact_closure (hΩ : IsOpen Ω)
           eLpNorm_mono_measure _ (Measure.restrict_mono hKm le_rfl)
       _ = eLpNorm (u (φ j) - ⇑(a m)) p (μ.restrict (L m)) :=
           eLpNorm_congr_ae (EventuallyEq.rfl.sub (hva m))
+
+omit [T2Space X] [LocallyCompactSpace X] [SecondCountableTopology X] [OpensMeasurableSpace X] in
+/-- **Convergence in `L¹_loc` gives an almost everywhere convergent subsequence.** In a σ-compact
+space, if `∫_K ‖u n - v‖ → 0` for every compact `K`, then a subsequence of `u n` converges to `v`
+almost everywhere. -/
+theorem exists_subseq_ae_tendsto_of_tendsto_setLIntegral_enorm_sub [SigmaCompactSpace X]
+    {v : X → F} (hu : ∀ n, AEStronglyMeasurable (u n) μ) (hv : AEStronglyMeasurable v μ)
+    (hlim : ∀ K, IsCompact K → Tendsto (fun n => ∫⁻ x in K, ‖u n x - v x‖ₑ ∂μ) atTop (𝓝 0)) :
+    ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∀ᵐ x ∂μ, Tendsto (fun j => u (φ j) x) atTop (𝓝 (v x)) := by
+  -- Along the subsequence, the error on the `m`-th set of the compact exhaustion is below `2⁻ᵐ`.
+  obtain ⟨φ, hφ, hφL⟩ := extraction_forall_of_eventually fun m =>
+    (hlim _ (isCompact_compactCovering X m)).eventually_lt_const
+      (ENNReal.pow_pos (ENNReal.inv_pos.2 ENNReal.ofNat_ne_top) m : (0 : ℝ≥0∞) < 2⁻¹ ^ m)
+  refine ⟨φ, hφ, ?_⟩
+  have hL (m : ℕ) : ∀ᵐ x ∂μ.restrict (compactCovering X m),
+      Tendsto (fun j => u (φ j) x) atTop (𝓝 (v x)) := by
+    -- On the `m`-th set the errors from the `m`-th on have summable integrals, so they are
+    -- summable, hence tend to zero, almost everywhere.
+    have hmeas (j : ℕ) : AEMeasurable (fun x => ‖u (φ (j + m)) x - v x‖ₑ)
+        (μ.restrict (compactCovering X m)) :=
+      ((hu _).sub hv).eNorm.restrict
+    have hsum : ∫⁻ x in compactCovering X m, ∑' j, ‖u (φ (j + m)) x - v x‖ₑ ∂μ ≠ ∞ := by
+      rw [lintegral_tsum hmeas]
+      refine ne_top_of_le_ne_top (b := ∑' j : ℕ, (2⁻¹ : ℝ≥0∞) ^ j) ?_ (tsum_le_tsum fun j => ?_)
+      · rw [ENNReal.tsum_geometric, ENNReal.one_sub_inv_two, inv_inv]
+        exact ENNReal.ofNat_ne_top
+      · calc ∫⁻ x in compactCovering X m, ‖u (φ (j + m)) x - v x‖ₑ ∂μ
+            ≤ ∫⁻ x in compactCovering X (j + m), ‖u (φ (j + m)) x - v x‖ₑ ∂μ :=
+              lintegral_mono_set (compactCovering_subset X (Nat.le_add_left m j))
+          _ ≤ 2⁻¹ ^ (j + m) := (hφL (j + m)).le
+          _ ≤ 2⁻¹ ^ j := pow_le_pow_right_of_le_one' (ENNReal.inv_le_one.2 one_le_two)
+              (Nat.le_add_right j m)
+    filter_upwards [ae_lt_top' (AEMeasurable.tsum hmeas) hsum] with x hx
+    rw [← tendsto_add_atTop_iff_nat m, tendsto_iff_edist_tendsto_0]
+    simpa only [eDist_eq_eNorm_sub] using ENNReal.tendsto_atTop_zero_of_tsum_ne_top hx.ne
+  have h := (ae_restrict_iUnion_iff (compactCovering X)
+    fun x => Tendsto (fun j => u (φ j) x) atTop (𝓝 (v x))).2 hL
+  rwa [iUnion_compactCovering, Measure.restrict_univ] at h
+
+omit [T2Space X] [LocallyCompactSpace X] [SecondCountableTopology X] [OpensMeasurableSpace X] in
+/-- **An almost everywhere bound passes to limits in `L¹_loc`.** In a σ-compact space, if
+`‖u n x‖ ≤ Λ` almost everywhere for every `n` and `∫_K ‖u n - v‖ → 0` for every compact `K`, then
+`‖v x‖ ≤ Λ` almost everywhere. -/
+theorem ae_norm_le_of_tendsto_setLIntegral_enorm_sub [SigmaCompactSpace X] {v : X → F}
+    (hu : ∀ n, AEStronglyMeasurable (u n) μ) (hv : AEStronglyMeasurable v μ) {Λ : ℝ}
+    (hΛ : ∀ n, ∀ᵐ x ∂μ, ‖u n x‖ ≤ Λ)
+    (hlim : ∀ K, IsCompact K → Tendsto (fun n => ∫⁻ x in K, ‖u n x - v x‖ₑ ∂μ) atTop (𝓝 0)) :
+    ∀ᵐ x ∂μ, ‖v x‖ ≤ Λ := by
+  obtain ⟨φ, -, hφ⟩ := exists_subseq_ae_tendsto_of_tendsto_setLIntegral_enorm_sub hu hv hlim
+  filter_upwards [hφ, ae_all_iff.2 fun j => hΛ (φ j)] with x hx hxΛ
+  exact le_of_tendsto' hx.norm hxΛ
 
 end TauCeti

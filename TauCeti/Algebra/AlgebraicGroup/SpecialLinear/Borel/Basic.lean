@@ -36,6 +36,8 @@ the upper-triangular subgroup is a Borel subgroup is proved in every rank in
   the lower-left-coordinate ideal.
 * `TauCeti.SpecialLinear.Borel.mem_definingPointsSubgroup_iff`: its algebra-valued points are
   precisely the matrices in `SL2Borel`.
+* `TauCeti.SpecialLinear.Borel.definingHopfIdeal_ne_bot`: over a nontrivial ring, the
+  upper-triangular subgroup is a proper closed subgroup of `SL₂`.
 * `TauCeti.SpecialLinear.Borel.pointsMulEquiv`: the resulting equivalence from quotient Hopf
   points to `SL2Borel`.
 * `TauCeti.SpecialLinear.Borel.definingHopfIdeal_le_of_le_of_isReduced_of_geometricallySolvable`:
@@ -129,6 +131,20 @@ theorem mem_definingPointsSubgroup_iff
       (SpecialLinear.pointsMulEquiv (R := R) (A := A) 2) g ∈ SL2Borel A := by
   rw [SpecialLinear.UpperTriangular.mem_definingPointsSubgroup_iff, SL2Borel_def,
     Subgroup.mem_comap]
+
+variable [Nontrivial R] in
+/-- **The standard Borel subgroup of `SL₂` is proper.** The Weyl element
+`!![0, -1; 1, 0]` is a rational point of `SL₂` outside the upper-triangular subgroup. -/
+theorem definingHopfIdeal_ne_bot : definingHopfIdeal R ≠ ⊥ := by
+  intro h
+  let e := SpecialLinear.pointsMulEquiv (R := R) (A := R) 2
+  have hS : e.symm ((ModularGroup.S : SL(2, ℤ)) : SL(2, R)) ∈
+      CommHopfAlgCat.quotientPointsSubgroup (SpecialLinear.coordinateHopfAlgebra R 2)
+        (definingHopfIdeal R) (CommAlgCat.of R R) := by
+    rw [h, CommHopfAlgCat.quotientPointsSubgroup_bot]
+    exact Subgroup.mem_top _
+  rw [mem_definingPointsSubgroup_iff, MulEquiv.apply_symm_apply, SL2Borel.mem_iff] at hS
+  simp [ModularGroup.coe_S] at hS
 
 /-- The group of algebra-valued points of the upper-triangular special-linear coordinate Hopf
 algebra is the standard Borel subgroup `SL2Borel`. -/

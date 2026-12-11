@@ -10,17 +10,23 @@ public import Mathlib.CategoryTheory.Limits.Shapes.FiniteProducts
 import TauCeti.Data.Finset.Image
 
 /-!
-# Finite products of reindexed families in a lattice
+# Finite products in a lattice
 
 In a `SemilatticeInf` with `OrderTop`, Mathlib identifies the finite product of a family with the
-infimum of its members (`CategoryTheory.Limits.CompleteLattice.finite_product_eq_finset_inf`). This
-file records the reindexed form used for Čech complexes: the product of the members `f (a j)` of a
-family `f`, for `a : J → ι` with `J` finite, is the infimum of `f` over the image of `a`. Hence a
-property of the nonempty finite infima of `f` holds for the products `f (a 0) × ⋯ × f (a n)`.
-In `(Finset ι)ᵒᵈ` (ordered by reverse inclusion), this identifies the finite product of singletons
-`toDual {a j}` with `Finset.univ.image a` (`ofDual_finite_product_toDual_singleton`), which equals
-`Finset.univ` if and only if `a` is surjective
-(`ofDual_finite_product_toDual_singleton_eq_univ_iff`).
+infimum of its members (`CategoryTheory.Limits.CompleteLattice.finite_product_eq_finset_inf`),
+provided the index type lies in the same universe as the lattice. This file gives the
+universe-polymorphic form `finite_product_eq_finset_univ_inf`, where the finite index type `J` may
+live in any universe (as for products indexed by `Fin (n + 1)` in Čech complexes).
+
+As consequences:
+* `finite_product_of_forall_finset_inf`: a property of the nonempty finite infima of a family `f`
+  holds for the nonempty finite products of its members `f (a j)`.
+* `ofDual_finite_product`: in `αᵒᵈ` for a `SemilatticeSup` with `OrderBot`, a finite product
+  corresponds to `Finset.univ.sup`.
+* `ofDual_finite_product_toDual_singleton` and `ofDual_finite_product_toDual_singleton_eq_univ_iff`:
+  in `(Finset ι)ᵒᵈ` (ordered by reverse inclusion), the finite product of singletons
+  `OrderDual.toDual {a j}` corresponds to `Finset.univ.image a`, which equals `Finset.univ` if and
+  only if `a` is surjective.
 -/
 
 public section
@@ -29,19 +35,18 @@ universe u v w
 
 namespace CategoryTheory.Limits.CompleteLattice
 
+section SemilatticeInf
+
 variable {α : Type u} [SemilatticeInf α] [OrderTop α]
 
-/-- The finite product of the members `f (a j)` of a family `f` is the infimum of `f` over the
-image of `a`. Unlike `finite_product_eq_finset_inf`, the index type `J` may live in any universe,
+/-- The finite product of a family `f : J → α` in a `SemilatticeInf` with `OrderTop` is the infimum
+of its values. Unlike `finite_product_eq_finset_inf`, the index type `J` may live in any universe,
 as for the products `U (a 0) × ⋯ × U (a n)` indexed by `Fin (n + 1)` in Čech complexes. -/
-theorem finite_product_eq_finset_image_inf {ι : Type v} [DecidableEq ι] {J : Type w}
-    [Fintype J] (f : ι → α) (a : J → ι) :
-    (∏ᶜ fun j ↦ f (a j)) = (Finset.univ.image a).inf f := by
-  rw [Finset.inf_image]
-  refine (finite_limit_eq_finset_univ_inf _).trans ?_
-  -- reindex the infimum over `Discrete J` along `discreteEquiv`
-  rw [← Finset.univ_map_equiv_to_embedding (discreteEquiv (α := J)).symm, Finset.inf_map]
-  rfl
+theorem finite_product_eq_finset_univ_inf {J : Type v} [Fintype J] (f : J → α) :
+    ∏ᶜ f = Finset.univ.inf f :=
+  le_antisymm
+    (Finset.le_inf fun j _ ↦ leOfHom (Pi.π f j))
+    (leOfHom (Pi.lift fun j ↦ homOfLE (Finset.inf_le (Finset.mem_univ j))))
 
 /-- A property of the nonempty finite infima of a family `f` holds for the nonempty finite products
 of its members `f (a j)`, such as the products `f (a 0) × ⋯ × f (a n)` in the terms of Čech
@@ -51,26 +56,38 @@ theorem finite_product_of_forall_finset_inf {ι : Type v} {p : α → Prop} (f :
     (a : J → ι) : p (∏ᶜ fun j ↦ f (a j)) := by
   classical
   have := Fintype.ofFinite J
-  exact finite_product_eq_finset_image_inf f a ▸ h _ (Finset.univ_nonempty.image a)
+  rw [finite_product_eq_finset_univ_inf]
+  exact Finset.inf_image Finset.univ a f ▸ h _ (Finset.univ_nonempty.image a)
+
+end SemilatticeInf
+
+section OrderDual
+
+/-- In `αᵒᵈ` for a `SemilatticeSup` with `OrderBot`, the finite product of a family `f : J → αᵒᵈ`
+corresponds to the supremum of `OrderDual.ofDual (f j)`. -/
+theorem ofDual_finite_product {α : Type u} [SemilatticeSup α] [OrderBot α] {J : Type v}
+    [Fintype J] (f : J → αᵒᵈ) :
+    OrderDual.ofDual (∏ᶜ f) = Finset.univ.sup fun j ↦ OrderDual.ofDual (f j) := by
+  rw [finite_product_eq_finset_univ_inf, Finset.ofDual_inf, Function.comp_def]
 
 /-- In `(Finset ι)ᵒᵈ` (ordered by reverse inclusion), the finite product of the singletons
-`toDual {a j}` is the image of `a`. -/
+`OrderDual.toDual {a j}` is the image of `a`. -/
 theorem ofDual_finite_product_toDual_singleton {ι : Type u} [DecidableEq ι] {J : Type v}
     [Fintype J] (a : J → ι) :
     OrderDual.ofDual (∏ᶜ fun j ↦ (OrderDual.toDual ({a j} : Finset ι))) =
       Finset.univ.image a := by
-  rw [finite_product_eq_finset_image_inf (fun i : ι ↦ (OrderDual.toDual ({i} : Finset ι))) a,
-    Finset.ofDual_inf]
-  exact Finset.sup_singleton_eq_self _
+  simp [ofDual_finite_product]
 
 open scoped Classical in
 /-- In `(Finset ι)ᵒᵈ` (ordered by reverse inclusion), the finite product of the singletons
-`toDual {a j}` equals `Finset.univ` if and only if `a` is surjective. -/
+`OrderDual.toDual {a j}` equals `Finset.univ` if and only if `a` is surjective. -/
 theorem ofDual_finite_product_toDual_singleton_eq_univ_iff {ι : Type u} [Fintype ι] {J : Type v}
     [Finite J] (a : J → ι) :
     OrderDual.ofDual (∏ᶜ fun j ↦ (OrderDual.toDual ({a j} : Finset ι))) = Finset.univ ↔
       Function.Surjective a := by
   have := Fintype.ofFinite J
   rw [ofDual_finite_product_toDual_singleton, Finset.image_univ_eq_univ_iff]
+
+end OrderDual
 
 end CategoryTheory.Limits.CompleteLattice

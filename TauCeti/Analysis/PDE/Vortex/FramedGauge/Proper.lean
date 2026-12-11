@@ -10,6 +10,7 @@ public import TauCeti.Analysis.PDE.Vortex.FramedGauge.Chart
 public import TauCeti.Analysis.PDE.Vortex.FramedGauge.FieldTopology
 public import TauCeti.Analysis.PDE.Vortex.FramedGauge.Quotient
 import TauCeti.Analysis.Complex.Circle.Basic
+import TauCeti.Analysis.PDE.Vortex.FramedGauge.Phase
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 import TauCeti.Analysis.Sobolev.BesselPotential.Operator
 import TauCeti.MeasureTheory.Function.LpSeminorm.Tendsto
@@ -127,20 +128,12 @@ private theorem arg_spec (hk : 1 < k) {u : ℂ → Circle} (huG : u ∈ sobolevG
         have h := hbound z
         rw [norm_real] at h
         rwa [norm_mul, norm_norm, Real.norm_of_nonneg (by positivity : (0 : ℝ) ≤ π / 2)])
-  -- Its derivatives are the coefficients of the logarithmic derivative, which lie in `H^k`.
-  have hd (v : ℂ) : (fun z ↦ fderiv ℝ φ z v) ∈ realSobolevFunctions ℂ k 2 := by
-    simp_rw [hdφ]
-    exact gaugeForm_apply_mem_realSobolevFunctions (s := k) (by exact_mod_cast (by omega : 1 < k))
-      huG v
-  have hmem (j : ℕ) (hj : j ≤ k + 1) : φ ∈ realSobolevFunctions ℂ j 2 := by
-    induction j with
-    | zero => simpa using mem_realSobolevFunctions_zero_iff.2 hL2
-    | succ j ih =>
-      push_cast
-      exact mem_realSobolevFunctions_add_one_of_fderiv_apply (by norm_num) (by norm_num) hφ
-        (ih (by omega)) fun v ↦ realSobolevFunctions_mono (by norm_num) (by norm_num)
-          (by exact_mod_cast (by omega : j ≤ k)) (hd v)
-  exact ⟨hφ, hdφ, hbound, by simpa using hmem (k + 1) le_rfl⟩
+  -- It lies in `H^(k+1)`, as a square integrable continuous phase of `u`.
+  have h2 : 2 < (k : ℝ) + 1 := by
+    have : (1 : ℝ) < k := by exact_mod_cast hk
+    linarith
+  exact ⟨hφ, hdφ, hbound, mem_realSobolevFunctions_of_exp_eq h2 huG hφ.continuous
+    (fun z ↦ Circle.exp_arg (u z)) hL2⟩
 
 /-- **Sobolev gauges uniformly close to one are exponentials of their argument.** Let `k ≥ 2` and
 let `w ∈ G_(k+1)` satisfy `|w - 1| < 1` everywhere. Then `w = exp (i F)` for a real phase
@@ -156,18 +149,10 @@ theorem exists_expGauge_eq_of_forall_norm_sub_one_lt (hk : 1 < k)
           (lineDerivCLM (by norm_num) (by norm_num) v (F : H^{(k : ℝ) + 1}(ℂ))) =ᵐ[volume]
         fun z ↦ (gaugeForm (toSubgroup hs w) z v : ℂ) := by
   set u : ℂ → Circle := ↑(toSubgroup hs w)
-  have h0 : (0 : ℝ) ≤ (k : ℝ) + 1 := zero_le_one.trans hs.le
   obtain ⟨hφ, hdφ, hbound, hφk⟩ := arg_spec hk (toSubgroup hs w).property hw
-  set φ : ℂ → ℝ := fun z ↦ arg (u z : ℂ)
-  have hexp : (fun z ↦ Circle.exp (φ z)) = u := funext fun z ↦ Circle.exp_arg (u z)
-  obtain ⟨U, hU⟩ := (mem_realSobolevFunctions_iff_exists_inclusionLp_ae_eq h0).1 hφk
-  have hUreal : U ∈ realSubmodule ℂ h0 := (mem_realSubmodule_iff h0).2 <| by
-    filter_upwards [hU] with z hz
-    rw [hz, ofReal_im]
-  refine ⟨⟨U, hUreal⟩, ?_, ?_, fun v ↦ ?_⟩
-  · rw [expGauge_eq_iff]
-    rw [continuousRep_eq_of_ae_eq (finrank_real_complex_lt_two_mul hs) hφ.continuous hU]
-    exact hexp
+  obtain ⟨F, hF, hU⟩ := exists_expGauge_eq_and_ae_eq_of_exp_eq hφ.continuous hφk
+    fun z ↦ Circle.exp_arg (u z)
+  refine ⟨F, hF, ?_, fun v ↦ ?_⟩
   · filter_upwards [hU] with z hz
     rw [hz]
     exact hbound z

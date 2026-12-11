@@ -7,13 +7,15 @@ module
 
 public import TauCeti.AlgebraicGeometry.ResidueDegree
 public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.Basic
+public import TauCeti.AlgebraicGeometry.WeilDivisor.FiniteSum
 
 /-!
 # Relative degrees of scheme-theoretic Weil divisors
 
 This file specializes `WeilDivisor.weightedDegree` to the residue-degree weights associated to a
 scheme morphism. For a curve over a field, applied to its structure morphism, this is the divisor
-degree `Σ_x [κ(x) : k] · ord_x`.
+degree `Σ_x [κ(x) : k] · ord_x`. The lemma `degree_toAlgebraicCycle` compares it with the degree
+of the associated cycle.
 
 The composition formula records how these weights change through successive scheme morphisms. This
 supplies the residue-field-weighted divisor degree.
@@ -43,6 +45,62 @@ def relativeDegree (f : X ⟶ Y) : SchemeWeilDivisor X →+ ℤ :=
 lemma relativeDegree_apply (f : X ⟶ Y) (D : SchemeWeilDivisor X) :
     relativeDegree f D = D.sum fun x n ↦ n * (f.residueDegree x : ℤ) := by
   rw [relativeDegree, WeilDivisor.weightedDegree_apply]
+
+/-- The relative degree of an effective divisor is the residue-weighted multiplicity sum. -/
+lemma relativeDegree_ofFinsupp (f : X ⟶ Y) (m : CodimensionOnePoint X →₀ ℕ) :
+    relativeDegree f (WeilDivisor.ofFinsupp m) =
+      ((m.sum (fun x n ↦ f.residueDegree x * n) : ℕ) : ℤ) := by
+  rw [relativeDegree, WeilDivisor.weightedDegree_ofFinsupp, Finsupp.sum]
+  simp only [Nat.cast_sum, Nat.cast_mul]
+  exact Finset.sum_congr rfl fun _ _ ↦ mul_comm _ _
+
+/-- Effective Weil divisors of prescribed residue-weighted degree along a morphism. -/
+abbrev EffectiveDivisorOfRelativeDegree (f : X ⟶ Y) (d : ℕ) : Type _ :=
+  {D : SchemeWeilDivisor X // 0 ≤ D ∧ relativeDegree f D = d}
+
+/-- An effective divisor of relative degree `d` is a finitely supported multiplicity
+function whose residue-degree-weighted sum is `d`. -/
+def EffectiveDivisorOfRelativeDegree.equivFinsupp (f : X ⟶ Y) (d : ℕ) :
+    EffectiveDivisorOfRelativeDegree f d ≃
+      {m : CodimensionOnePoint X →₀ ℕ // m.sum (fun x n ↦ f.residueDegree x * n) = d} :=
+  (Equiv.subtypeSubtypeEquivSubtypeInter _ _).symm.trans
+    ((WeilDivisor.nonnegEquivFinsupp.symm.subtypeEquiv fun m ↦ by
+      rw [WeilDivisor.nonnegEquivFinsupp_symm_apply, relativeDegree_ofFinsupp, Nat.cast_inj]).symm)
+
+/-- The multiplicity at a point is the natural number given by its divisor coefficient. -/
+@[simp]
+theorem EffectiveDivisorOfRelativeDegree.equivFinsupp_apply {f : X ⟶ Y} {d : ℕ}
+    (D : EffectiveDivisorOfRelativeDegree f d) (x : CodimensionOnePoint X) :
+    (equivFinsupp f d D).val x = (WeilDivisor.coeff D.val x).toNat := by
+  simp only [equivFinsupp, Equiv.trans_apply, Equiv.subtypeEquiv_symm, Equiv.symm_symm,
+    Equiv.subtypeEquiv_apply]
+  exact WeilDivisor.nonnegEquivFinsupp_apply ⟨D.val, D.property.1⟩ x
+
+/-- The inverse weighted-degree equivalence builds the divisor with the given multiplicities. -/
+@[simp]
+theorem EffectiveDivisorOfRelativeDegree.equivFinsupp_symm_apply_coe {f : X ⟶ Y} {d : ℕ}
+    (m : {m : CodimensionOnePoint X →₀ ℕ // m.sum (fun x n ↦ f.residueDegree x * n) = d}) :
+    ((equivFinsupp f d).symm m).val = WeilDivisor.ofFinsupp m.val := by
+  simp only [equivFinsupp, Equiv.symm_trans_apply, Equiv.symm_symm, Equiv.subtypeEquiv_apply,
+    Equiv.subtypeSubtypeEquivSubtypeInter_apply_coe, WeilDivisor.nonnegEquivFinsupp_symm_apply]
+
+open _root_.AlgebraicGeometry.AlgebraicCycle in
+/-- The residue-weighted degree of a Weil divisor agrees with the degree of its associated cycle. -/
+@[simp]
+lemma degree_toAlgebraicCycle [CompactSpace X]
+    (D : SchemeWeilDivisor X) (f : X ⟶ Y) :
+    degree f D.toAlgebraicCycle = relativeDegree f D := by
+  classical
+  rw [degree_apply, relativeDegree_apply, Finsupp.sum]
+  rw [finsum_eq_sum_of_support_subset _ (s := D.support.image Subtype.val)]
+  · rw [Finset.sum_image Subtype.val_injective.injOn]
+    exact Finset.sum_congr rfl fun x _ ↦ by
+      rw [toAlgebraicCycle_apply D x, nsmul_eq_mul, mul_comm]
+  · intro x hx
+    have hD : x ∈ D.toAlgebraicCycle.support := fun h ↦ hx (by
+      simp only [h, smul_zero])
+    rw [support_toAlgebraicCycle] at hD
+    exact Finset.mem_image.mpr hD
 
 /-- A prime divisor has relative degree equal to the residue degree of its generic point. -/
 @[simp]

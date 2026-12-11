@@ -36,6 +36,12 @@ Every polynomial `g` has a normalized factorial expansion `g = ∑_{n < N} a_n P
 digits `a_n` with `n < N` are unique and depend only on the class of `g` modulo `P_N`; this is what
 lets them pass to the completion `lim R[q] / (P_N)`.
 
+Digits are multiplied by multiplication followed by finite normalization: if `a` and `b` are the
+digits of `g` and `h`, the `n`th digit of `g h` is the `n`th digit of the product of the
+truncations `∑_{m ≤ n} a_m P_m` and `∑_{m ≤ n} b_m P_m`. Normalizing a multiple of `P_{n + 1}`
+produces digits only from position `n + 1` on, so carries move only to higher positions and the
+deeper digits of the factors do not enter.
+
 ## Main definitions
 
 * `TauCeti.factorialPoly R N`: the factorial polynomial `P_N = ∏_{i = 1}^{N} (1 - X ^ i)` in
@@ -44,12 +50,16 @@ lets them pass to the completion `lim R[q] / (P_N)`.
   cyclotomic completion.
 * `Polynomial.factorialDigit g n`, `Polynomial.factorialResidual g n`: the normalized factorial
   digits and residuals of a polynomial.
+* `TauCeti.factorialDigitMul a b`: the normalized digit product of two digit sequences.
 
 ## Main results
 
 * `TauCeti.factorialPoly_succ`: `P_{N + 1} = P_N (1 - X ^ (N + 1))`.
+* `TauCeti.X_mul_sum_X_pow_mul_factorialPoly`: the telescoping identity
+  `X ∑_{n < N} X ^ n P_n = 1 - P_N`.
 * `TauCeti.map_factorialPoly`: coefficient change.
-* `TauCeti.factorialPoly_dvd_factorialPoly`: `P_M ∣ P_N` for `M ≤ N`.
+* `TauCeti.factorialPoly_dvd_factorialPoly`: `P_M ∣ P_N` for `M ≤ N`, and
+  `TauCeti.factorialPoly_dvd_sum_Ico_mul_factorialPoly`: `P_M` divides `∑_{M ≤ n < N} c_n P_n`.
 * `TauCeti.neg_one_pow_mul_factorialPoly_eq_prod_cyclotomic`: the signed cyclotomic factorization
   `(-1) ^ N P_N = ∏_{d = 1}^{N} Φ_d ^ (N / d)`.
 * `TauCeti.monic_neg_one_pow_mul_factorialPoly`, `TauCeti.leadingCoeff_factorialPoly`,
@@ -71,8 +81,11 @@ lets them pass to the completion `lim R[q] / (P_N)`.
   over a ring of characteristic zero, `Φ_d ^ k ∣ P_N ↔ d k ≤ N` and `Φ_d ∣ P_N ↔ d ≤ N`.
 * `TauCeti.eventually_dvd_factorialIndex`: every index of the full completion divides
   `(-1) ^ N P_N` for all large `N`.
+* `TauCeti.dvd_factorialIndex_iff`: a polynomial divides `(-1) ^ N P_N` exactly when it divides
+  `P_N`.
 * `Polynomial.sum_factorialDigit_mul_add_mul_factorialResidual`: the finite factorial expansion
   `g = ∑_{n < N} a_n P_n + P_N r_N`, with `Polynomial.degree_factorialDigit_le`: `deg a_n ≤ n`.
+  Hence `Polynomial.factorialPoly_dvd_sub_sum_factorialDigit`: `P_N ∣ g - ∑_{n < N} a_n P_n`.
 * `Polynomial.factorialDigit_eq_of_sum_add_eq`, `Polynomial.factorialResidual_eq_of_sum_add_eq`:
   uniqueness of bounded-degree factorial expansions.
 * `Polynomial.factorialDigit_eq_of_dvd_sub`: the first `N` digits depend only on the class modulo
@@ -81,6 +94,19 @@ lets them pass to the completion `lim R[q] / (P_N)`.
 * `Polynomial.factorialDigit_add`, `Polynomial.factorialDigit_smul`,
   `Polynomial.factorialDigit_neg`, `Polynomial.factorialDigit_sub`,
   `Polynomial.factorialDigit_map`: digits are `R`-linear and commute with coefficient change.
+* `Polynomial.factorialDigit_mul`: the digits of a product of polynomials are the digit product of
+  their digits.
+* `TauCeti.factorialDigitMul_eq_of_lt`: carries move up, so the digit product may be computed
+  from the truncations at any higher precision.
+* `TauCeti.factorialDigitMul_congr`: the `n`th digit of a digit product depends only on the digits
+  up to `n`.
+* `TauCeti.factorialDigitMul_comm`, `TauCeti.factorialDigitMul_add_left`,
+  `TauCeti.factorialDigitMul_add_right`, `TauCeti.factorialDigitMul_smul_left`,
+  `TauCeti.factorialDigitMul_smul_right`, `TauCeti.factorialDigitMul_neg_left`,
+  `TauCeti.factorialDigitMul_neg_right`, `TauCeti.factorialDigitMul_sub_left`,
+  `TauCeti.factorialDigitMul_sub_right`, `TauCeti.factorialDigitMul_zero_left`,
+  `TauCeti.factorialDigitMul_zero_right`, `TauCeti.factorialDigitMul_map`: the digit product is
+  commutative and `R`-bilinear and commutes with coefficient change.
 
 ## References
 
@@ -130,6 +156,13 @@ theorem factorialPoly_succ (N : ℕ) :
     factorialPoly R (N + 1) = factorialPoly R N * (1 - X ^ (N + 1)) := by
   simp [factorialPoly_def, prod_range_succ]
 
+/-- The telescoping identity `X ∑_{n < N} X ^ n P_n = 1 - P_N`. In a ring where `P_N` becomes
+negligible it exhibits `∑_{n ≥ 0} X ^ n P_n` as an inverse of `X`. -/
+theorem X_mul_sum_X_pow_mul_factorialPoly (N : ℕ) :
+    X * ∑ n ∈ range N, X ^ n * factorialPoly R n = 1 - factorialPoly R N := by
+  simpa only [mul_sum, mul_assoc, factorialPoly_eq_qPochhammer] using
+    sum_range_mul_pow_mul_qPochhammer (X : R[X]) X N
+
 variable {R}
 
 /-- The factorial polynomial commutes with coefficient change. -/
@@ -158,6 +191,11 @@ theorem factorialPoly_dvd_factorialPoly {M N : ℕ} (h : M ≤ N) :
     factorialPoly R M ∣ factorialPoly R N := by
   rw [factorialPoly_def, factorialPoly_def]
   exact prod_dvd_prod_of_subset _ _ _ (range_subset_range.mpr h)
+
+/-- The terms `c_n P_n` with `M ≤ n` of a factorial sum add up to a multiple of `P_M`. -/
+theorem factorialPoly_dvd_sum_Ico_mul_factorialPoly (c : ℕ → R[X]) (M N : ℕ) :
+    factorialPoly R M ∣ ∑ n ∈ Ico M N, c n * factorialPoly R n :=
+  dvd_sum fun _ hn ↦ (factorialPoly_dvd_factorialPoly (mem_Ico.mp hn).1).mul_left _
 
 /-- The sign-corrected factorial polynomial is the product of the monic factors `X ^ i - 1`:
 `(-1) ^ N P_N = ∏_{i < N} (X ^ (i + 1) - 1)`. -/
@@ -268,15 +306,26 @@ theorem coe_factorialIndex (N : ℕ) :
     (factorialIndex R N : R[X]) = (-1) ^ N * factorialPoly R N :=
   (rfl)
 
+/-- The index `(-1) ^ N P_N` is associated to `P_N`. -/
+theorem associated_factorialIndex (N : ℕ) :
+    Associated (factorialIndex R N : R[X]) (factorialPoly R N) := by
+  rw [coe_factorialIndex]
+  exact associated_unit_mul_left _ _ ((isUnit_neg_one (α := R[X])).pow N)
+
 /-- Divisibility by the index `(-1) ^ N P_N` is divisibility by `P_N`. -/
 theorem factorialIndex_dvd_iff {N : ℕ} {p : R[X]} :
-    (factorialIndex R N : R[X]) ∣ p ↔ factorialPoly R N ∣ p := by
-  rw [coe_factorialIndex, ((isUnit_neg_one (α := R[X])).pow N).mul_left_dvd]
+    (factorialIndex R N : R[X]) ∣ p ↔ factorialPoly R N ∣ p :=
+  (associated_factorialIndex N).dvd_iff_dvd_left
 
 /-- `(-1) ^ M P_M ∣ (-1) ^ N P_N` for `M ≤ N`. -/
 theorem factorialIndex_dvd_factorialIndex {M N : ℕ} (h : M ≤ N) :
     (factorialIndex R M : R[X]) ∣ factorialIndex R N :=
   factorialIndex_dvd_iff.mpr ((factorialPoly_dvd_factorialPoly h).trans (dvd_mul_left _ _))
+
+/-- A polynomial divides the index `(-1) ^ N P_N` exactly when it divides `P_N`. -/
+theorem dvd_factorialIndex_iff {N : ℕ} {p : R[X]} :
+    p ∣ (factorialIndex R N : R[X]) ↔ p ∣ factorialPoly R N := by
+  rw [coe_factorialIndex, ((isUnit_neg_one (α := R[X])).pow N).dvd_mul_left]
 
 /-- Factorial cofinality for the full completion: every index divides `(-1) ^ N P_N` for all
 large `N`. -/
@@ -306,9 +355,8 @@ theorem coeff_taylor_sum_mul_factorialPoly_of_le {ζ : R} {d k N M : ℕ} (hd : 
     (hζ : ζ ^ d = 1) (hN : d * (k + 1) ≤ N) (hNM : N ≤ M) (b : ℕ → R[X]) :
     (taylor ζ (∑ n ∈ Finset.range M, b n * factorialPoly R n)).coeff k =
       (taylor ζ (∑ n ∈ Finset.range N, b n * factorialPoly R n)).coeff k := by
-  obtain ⟨c, hc⟩ : (X - C ζ) ^ (k + 1) ∣ ∑ n ∈ Finset.Ico N M, b n * factorialPoly R n :=
-    Finset.dvd_sum fun n hn ↦ dvd_mul_of_dvd_right
-      (X_sub_C_pow_dvd_factorialPoly hd hζ (hN.trans (Finset.mem_Ico.mp hn).1)) _
+  obtain ⟨c, hc⟩ := (X_sub_C_pow_dvd_factorialPoly hd hζ hN).trans
+    (factorialPoly_dvd_sum_Ico_mul_factorialPoly b N M)
   rw [← Finset.sum_range_add_sum_Ico _ hNM, map_add, coeff_add, hc]
   simp [taylor_mul, coeff_X_pow_mul']
 
@@ -443,6 +491,12 @@ theorem sum_factorialDigit_mul_add_mul_factorialResidual (g : R[X]) (N : ℕ) :
     conv_rhs => rw [← ih, ← factorialDigit_add_mul_factorialResidual_succ g N]
     ring
 
+/-- A polynomial agrees with its factorial truncation `∑_{n < N} a_n P_n` modulo `P_N`. -/
+theorem factorialPoly_dvd_sub_sum_factorialDigit (g : R[X]) (N : ℕ) :
+    factorialPoly R N ∣ g - ∑ n ∈ range N, g.factorialDigit n * factorialPoly R n :=
+  ⟨g.factorialResidual N,
+    sub_eq_iff_eq_add'.mpr (g.sum_factorialDigit_mul_add_mul_factorialResidual N).symm⟩
+
 /-- Splitting off the zeroth term of a shifted factorial expansion: with the shifted products
 `(X ^ (k + 1); X)_n = (1 - X ^ (k + 1)) ⋯ (1 - X ^ (k + n))`, the terms after the zeroth are
 `1 - X ^ (k + 1)` times an expansion shifted by one more. -/
@@ -566,6 +620,18 @@ theorem factorialDigit_sum_mul_factorialPoly {a : ℕ → R[X]} {N : ℕ}
   · exact factorialDigit_eq_zero_of_factorialResidual_eq_zero
       (factorialResidual_eq_of_sum_add_eq ha h) (not_lt.mp hn)
 
+/-- The factorial digits of `P_N` are `1` at `N` and `0` elsewhere. -/
+@[simp]
+theorem factorialDigit_factorialPoly (N n : ℕ) :
+    (factorialPoly R N).factorialDigit n = if n = N then 1 else 0 := by
+  have h := factorialDigit_sum_mul_factorialPoly (R := R) (a := fun i ↦ if i = N then 1 else 0)
+    (N := N + 1) (fun i _ ↦ by
+      split_ifs
+      exacts [degree_one_le.trans (WithBot.coe_le_coe.2 (Nat.zero_le i)), by simp]) n
+  simp only [ite_mul, one_mul, zero_mul, sum_ite_eq', mem_range, Nat.lt_add_one, ite_true] at h
+  rw [h]
+  by_cases hn : n = N <;> simp [hn]
+
 /-- The zeroth factorial digit is the value at `q = 1`. -/
 theorem factorialDigit_zero_eq_C_eval_one (g : R[X]) : g.factorialDigit 0 = C (g.eval 1) := by
   rw [factorialDigit_def, factorialResidual_zero, zero_add, pow_one, ← C_1,
@@ -631,6 +697,125 @@ theorem factorialDigit_map (φ : R →+* R') (g : R[X]) (n : ℕ) :
 end Polynomial
 
 namespace TauCeti
+
+variable {R : Type*} [CommRing R] {R' : Type*} [CommRing R']
+
+/-! ### Normalized digit multiplication -/
+
+/-- **Normalized factorial digit multiplication.** The `n`th digit of the product of the digit
+sequences `a` and `b`: the `n`th normalized factorial digit of the product of the truncations
+`∑_{m ≤ n} a_m P_m` and `∑_{m ≤ n} b_m P_m`. These are the digits of products of polynomials
+(`Polynomial.factorialDigit_mul`) and of factorial series. -/
+noncomputable def factorialDigitMul (a b : ℕ → R[X]) (n : ℕ) : R[X] :=
+  ((∑ m ∈ range (n + 1), a m * factorialPoly R m) *
+    ∑ m ∈ range (n + 1), b m * factorialPoly R m).factorialDigit n
+
+/-- **Carries move up.** The `n`th digit of a digit product may be read off the truncations at any
+precision `N > n`: the terms `a_m P_m` and `b_m P_m` with `n < m` change the product by a multiple
+of `P_{n + 1}`, which changes no digit below `n + 1`. -/
+theorem factorialDigitMul_eq_of_lt (a b : ℕ → R[X]) {n N : ℕ} (hn : n < N) :
+    factorialDigitMul a b n = ((∑ m ∈ range N, a m * factorialPoly R m) *
+      ∑ m ∈ range N, b m * factorialPoly R m).factorialDigit n := by
+  have h (c : ℕ → R[X]) : factorialPoly R (n + 1) ∣
+      ∑ m ∈ range (n + 1), c m * factorialPoly R m - ∑ m ∈ range N, c m * factorialPoly R m := by
+    rw [← sum_range_add_sum_Ico _ hn, sub_add_cancel_left, dvd_neg]
+    exact factorialPoly_dvd_sum_Ico_mul_factorialPoly c (n + 1) N
+  rw [factorialDigitMul]
+  exact factorialDigit_eq_of_dvd_sub (dvd_mul_sub_mul (h a) (h b)) n.lt_add_one
+
+/-- The `n`th digit of a digit product depends only on the digits up to `n` of the two
+sequences. -/
+theorem factorialDigitMul_congr {a a' b b' : ℕ → R[X]} {n : ℕ} (ha : ∀ m ≤ n, a m = a' m)
+    (hb : ∀ m ≤ n, b m = b' m) : factorialDigitMul a b n = factorialDigitMul a' b' n := by
+  have hsum (c c' : ℕ → R[X]) (h : ∀ m ≤ n, c m = c' m) :
+      ∑ m ∈ range (n + 1), c m * factorialPoly R m =
+        ∑ m ∈ range (n + 1), c' m * factorialPoly R m :=
+    sum_congr rfl fun m hm ↦ by rw [h m (Nat.lt_succ_iff.1 (mem_range.1 hm))]
+  rw [factorialDigitMul, factorialDigitMul, hsum a a' ha, hsum b b' hb]
+
+/-- **Digit multiplication of polynomials.** The factorial digits of a product of polynomials are
+the digit product of the digits of the factors. -/
+theorem _root_.Polynomial.factorialDigit_mul (g h : R[X]) (n : ℕ) :
+    (g * h).factorialDigit n = factorialDigitMul g.factorialDigit h.factorialDigit n := by
+  rw [factorialDigitMul]
+  exact factorialDigit_eq_of_dvd_sub (dvd_mul_sub_mul
+    (g.factorialPoly_dvd_sub_sum_factorialDigit _) (h.factorialPoly_dvd_sub_sum_factorialDigit _))
+    n.lt_add_one
+
+/-- Digit multiplication is commutative. -/
+theorem factorialDigitMul_comm (a b : ℕ → R[X]) :
+    factorialDigitMul a b = factorialDigitMul b a := by
+  funext n
+  rw [factorialDigitMul, factorialDigitMul,
+    mul_comm (∑ m ∈ range (n + 1), a m * factorialPoly R m)]
+
+/-- Digit multiplication is additive in the first factor. -/
+@[simp]
+theorem factorialDigitMul_add_left (a a' b : ℕ → R[X]) (n : ℕ) :
+    factorialDigitMul (a + a') b n = factorialDigitMul a b n + factorialDigitMul a' b n := by
+  simp only [factorialDigitMul, Pi.add_apply, add_mul, sum_add_distrib, factorialDigit_add]
+
+/-- Digit multiplication is additive in the second factor. -/
+@[simp]
+theorem factorialDigitMul_add_right (a b b' : ℕ → R[X]) (n : ℕ) :
+    factorialDigitMul a (b + b') n = factorialDigitMul a b n + factorialDigitMul a b' n := by
+  simp only [factorialDigitMul, Pi.add_apply, add_mul, mul_add, sum_add_distrib,
+    factorialDigit_add]
+
+/-- Digit multiplication commutes with scalar multiplication of the first factor. -/
+@[simp]
+theorem factorialDigitMul_smul_left (r : R) (a b : ℕ → R[X]) (n : ℕ) :
+    factorialDigitMul (r • a) b n = r • factorialDigitMul a b n := by
+  simp only [factorialDigitMul, Pi.smul_apply, smul_mul_assoc, ← smul_sum, factorialDigit_smul]
+
+/-- Digit multiplication commutes with scalar multiplication of the second factor. -/
+@[simp]
+theorem factorialDigitMul_smul_right (r : R) (a b : ℕ → R[X]) (n : ℕ) :
+    factorialDigitMul a (r • b) n = r • factorialDigitMul a b n := by
+  simp only [factorialDigitMul, Pi.smul_apply, smul_mul_assoc, mul_smul_comm, ← smul_sum,
+    factorialDigit_smul]
+
+/-- Digit multiplication commutes with negation of the first factor. -/
+@[simp]
+theorem factorialDigitMul_neg_left (a b : ℕ → R[X]) (n : ℕ) :
+    factorialDigitMul (-a) b n = -factorialDigitMul a b n := by
+  simpa using factorialDigitMul_smul_left (-1 : R) a b n
+
+/-- Digit multiplication commutes with negation of the second factor. -/
+@[simp]
+theorem factorialDigitMul_neg_right (a b : ℕ → R[X]) (n : ℕ) :
+    factorialDigitMul a (-b) n = -factorialDigitMul a b n := by
+  simpa using factorialDigitMul_smul_right (-1 : R) a b n
+
+/-- Digit multiplication is additive in the first factor, for differences. -/
+@[simp]
+theorem factorialDigitMul_sub_left (a a' b : ℕ → R[X]) (n : ℕ) :
+    factorialDigitMul (a - a') b n = factorialDigitMul a b n - factorialDigitMul a' b n := by
+  simp [sub_eq_add_neg]
+
+/-- Digit multiplication is additive in the second factor, for differences. -/
+@[simp]
+theorem factorialDigitMul_sub_right (a b b' : ℕ → R[X]) (n : ℕ) :
+    factorialDigitMul a (b - b') n = factorialDigitMul a b n - factorialDigitMul a b' n := by
+  simp [sub_eq_add_neg]
+
+/-- Digit multiplication by the zero sequence gives zero. -/
+@[simp]
+theorem factorialDigitMul_zero_left (b : ℕ → R[X]) (n : ℕ) : factorialDigitMul 0 b n = 0 := by
+  simp [factorialDigitMul]
+
+/-- Digit multiplication by the zero sequence gives zero. -/
+@[simp]
+theorem factorialDigitMul_zero_right (a : ℕ → R[X]) (n : ℕ) : factorialDigitMul a 0 n = 0 := by
+  simp [factorialDigitMul]
+
+/-- Digit multiplication commutes with coefficient change. -/
+@[simp]
+theorem factorialDigitMul_map (φ : R →+* R') (a b : ℕ → R[X]) (n : ℕ) :
+    factorialDigitMul (fun m ↦ (a m).map φ) (fun m ↦ (b m).map φ) n =
+      (factorialDigitMul a b n).map φ := by
+  simp only [factorialDigitMul, ← factorialDigit_map, Polynomial.map_mul, Polynomial.map_sum,
+    map_factorialPoly]
 
 /-! ### Reference values -/
 

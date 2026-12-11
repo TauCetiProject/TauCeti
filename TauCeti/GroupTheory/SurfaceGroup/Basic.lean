@@ -6,10 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Group.List.Basic
+public import Mathlib.Algebra.Module.Equiv.Defs
+public import Mathlib.Algebra.Module.Pi
+public import Mathlib.Algebra.Module.Prod
 public import Mathlib.Data.Fintype.Sum
 public import Mathlib.GroupTheory.Commutator.Basic
 public import Mathlib.GroupTheory.PresentedGroup
 public import Mathlib.Tactic.DeriveFintype
+public import TauCeti.GroupTheory.GroupAction.ConjAct
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.GroupTheory.SpecificGroups.Dihedral
 import Mathlib.Tactic.Group
@@ -60,7 +64,9 @@ surface glued from two pieces along a boundary curve.
   surface group and the tuples satisfying its relation.
 * `TauCeti.SurfaceGroup.OrientableGenerator.equivSum` and
   `TauCeti.SurfaceGroup.NonorientableGenerator.equivSum`: the generators of the presentations as
-  sums of finite types.
+  sums of finite types, and `TauCeti.SurfaceGroup.OrientableGenerator.piLinearEquiv`, a family of
+  module elements indexed by the generators of `S⁺(g, m)` as its pairs of values at `aᵢ`, `bᵢ`
+  and its values at the peripheral generators.
 
 ## Main results
 
@@ -68,6 +74,8 @@ surface glued from two pieces along a boundary curve.
   generators.
 * `TauCeti.SurfaceGroup.orientableRelator_mem_commutator`: the relator `[a₁, b₁] ⋯ [a_g, b_g]` of
   the closed orientable surface group `S⁺(g, 0)` lies in the commutator subgroup of the free group.
+* `TauCeti.SurfaceGroup.Orientable.homEquiv_conjAct_smul`: evaluation at the generators of
+  `S⁺(g, m)` is equivariant for conjugation in the target.
 * `TauCeti.SurfaceGroup.Nonorientable.commute_c_iff`: two generators `cᵢ` and `cⱼ` of `S⁻(g, m)`
   commute only when they are equal.
 * `TauCeti.SurfaceGroup.Orientable.not_isMulCommutative_of_eulerChar_neg` and
@@ -286,6 +294,47 @@ theorem equivSum_symm_inl_inr (i : Fin g) : (equivSum g m).symm (.inl (.inr i)) 
 @[simp]
 theorem equivSum_symm_inr (j : Fin m) : (equivSum g m).symm (.inr j) = .peripheral j := (rfl)
 
+variable (R M : Type*) [Semiring R] [AddCommMonoid M] [Module R M]
+
+/-- A family of elements of a module indexed by the generators of `S⁺(g, m)` is the tuple of its
+pairs of values at `aᵢ` and `bᵢ`, together with its values at the peripheral generators. -/
+def piLinearEquiv (g m : ℕ) :
+    (OrientableGenerator g m → M) ≃ₗ[R] (Fin g → M × M) × (Fin m → M) where
+  toFun v := (fun i ↦ (v (.a i), v (.b i)), fun j ↦ v (.peripheral j))
+  invFun w
+    | .a i => (w.1 i).1
+    | .b i => (w.1 i).2
+    | .peripheral j => w.2 j
+  map_add' _ _ := rfl
+  map_smul' _ _ := rfl
+  left_inv _ := funext fun
+    | .a _ => rfl
+    | .b _ => rfl
+    | .peripheral _ => rfl
+  right_inv _ := rfl
+
+variable {R M}
+
+@[simp]
+theorem piLinearEquiv_apply (v : OrientableGenerator g m → M) :
+    piLinearEquiv R M g m v = (fun i ↦ (v (.a i), v (.b i)), fun j ↦ v (.peripheral j)) :=
+  (rfl)
+
+@[simp]
+theorem piLinearEquiv_symm_apply_a (w : (Fin g → M × M) × (Fin m → M)) (i : Fin g) :
+    (piLinearEquiv R M g m).symm w (.a i) = (w.1 i).1 :=
+  (rfl)
+
+@[simp]
+theorem piLinearEquiv_symm_apply_b (w : (Fin g → M × M) × (Fin m → M)) (i : Fin g) :
+    (piLinearEquiv R M g m).symm w (.b i) = (w.1 i).2 :=
+  (rfl)
+
+@[simp]
+theorem piLinearEquiv_symm_apply_peripheral (w : (Fin g → M × M) × (Fin m → M)) (j : Fin m) :
+    (piLinearEquiv R M g m).symm w (.peripheral j) = w.2 j :=
+  (rfl)
+
 end OrientableGenerator
 
 /-- The presentation of `S⁺(g, m)` has `2g + m` generators. -/
@@ -321,15 +370,48 @@ theorem orientableRelator_def (g m : ℕ) :
     orientableRelator g m =
       orientableWord (fun i ↦ of (.a i)) (fun i ↦ of (.b i)) fun j ↦ of (.peripheral j) := (rfl)
 
+/-- The `i`-th handle commutator `aᵢ⁻¹ bᵢ⁻¹ aᵢ bᵢ` of the relator of `S⁺(g, m)`, in the free group
+on its generators. -/
+def orientableHandle (g m : ℕ) (i : Fin g) : FreeGroup (OrientableGenerator g m) :=
+  (of (.a i))⁻¹ * (of (.b i))⁻¹ * of (.a i) * of (.b i)
+
+theorem orientableHandle_def (g m : ℕ) (i : Fin g) :
+    orientableHandle g m i =
+      (of (.a i))⁻¹ * (of (.b i))⁻¹ * of (.a i) * of (.b i) := (rfl)
+
+/-- The image of the `i`-th handle commutator under a homomorphism out of the free group. -/
+theorem map_orientableHandle {g m : ℕ} (φ : FreeGroup (OrientableGenerator g m) →* G) (i : Fin g) :
+    φ (orientableHandle g m i) =
+      (φ (of (.a i)))⁻¹ * (φ (of (.b i)))⁻¹ * φ (of (.a i)) * φ (of (.b i)) := by
+  simp [orientableHandle_def]
+
+/-- The image of the `i`-th handle commutator under `FreeGroup.lift`. -/
+@[simp]
+theorem lift_orientableHandle {g m : ℕ} (f : OrientableGenerator g m → G) (i : Fin g) :
+    FreeGroup.lift f (orientableHandle g m i) =
+      (f (.a i))⁻¹ * (f (.b i))⁻¹ * f (.a i) * f (.b i) := by
+  simp [map_orientableHandle]
+
+/-- The relator of `S⁺(g, m)` is the product of its handle commutators, followed by the
+peripheral generators. -/
+theorem orientableRelator_eq_prod_mul_prod (g m : ℕ) :
+    orientableRelator g m =
+      (List.ofFn (orientableHandle g m)).prod * (List.ofFn fun j ↦ of (.peripheral j)).prod :=
+  (rfl)
+
+/-- The relator of the closed surface group `S⁺(g, 0)` is the product of its handle commutators. -/
+theorem orientableRelator_zero_eq_prod (g : ℕ) :
+    orientableRelator g 0 = (List.ofFn (orientableHandle g 0)).prod := by
+  rw [orientableRelator_eq_prod_mul_prod, List.ofFn_zero, List.prod_nil, mul_one]
+
 /-- The relator `[a₁, b₁] ⋯ [a_g, b_g]` of the closed orientable surface group `S⁺(g, 0)` is a
 product of commutators. -/
 theorem orientableRelator_mem_commutator (g : ℕ) :
     orientableRelator g 0 ∈ commutator (FreeGroup (OrientableGenerator g 0)) := by
-  rw [orientableRelator_def, orientableWord_def, List.ofFn_zero, List.prod_nil, mul_one,
-    commutator_def]
+  rw [orientableRelator_zero_eq_prod, commutator_def]
   refine Subgroup.list_prod_mem _ fun x hx ↦ ?_
   obtain ⟨i, rfl⟩ := List.mem_ofFn.1 hx
-  simpa [commutatorElement_def] using Subgroup.commutator_mem_commutator
+  simpa [orientableHandle_def, commutatorElement_def] using Subgroup.commutator_mem_commutator
     (Subgroup.mem_top (of (OrientableGenerator.a i : OrientableGenerator g 0))⁻¹)
     (Subgroup.mem_top (of (OrientableGenerator.b i : OrientableGenerator g 0))⁻¹)
 
@@ -376,6 +458,12 @@ theorem a_def (i : Fin g) : a g m i = PresentedGroup.of (.a i) := (rfl)
 theorem b_def (i : Fin g) : b g m i = PresentedGroup.of (.b i) := (rfl)
 
 theorem peripheral_def (j : Fin m) : peripheral g m j = PresentedGroup.of (.peripheral j) := (rfl)
+
+/-- The image in `S⁺(g, m)` of the `i`-th handle commutator is `aᵢ⁻¹ bᵢ⁻¹ aᵢ bᵢ`. -/
+@[simp]
+theorem mk_orientableHandle (i : Fin g) :
+    PresentedGroup.mk _ (orientableHandle g m i) = (a g m i)⁻¹ * (b g m i)⁻¹ * a g m i * b g m i :=
+  map_orientableHandle _ i
 
 /-- The defining relation `[a₁, b₁] ⋯ [a_g, b_g] p₁ ⋯ p_m = 1` of `S⁺(g, m)`. -/
 @[simp]
@@ -459,6 +547,12 @@ theorem homEquiv_apply (f : Orientable g m →* G) :
 theorem homEquiv_symm_apply
     (t : {t : (Fin g → G) × (Fin g → G) × (Fin m → G) // orientableWord t.1 t.2.1 t.2.2 = 1}) :
     homEquiv.symm t = lift t.val.1 t.val.2.1 t.val.2.2 t.property := (rfl)
+
+/-- Evaluation at the generators of `S⁺(g, m)` is equivariant for conjugation in `G`. -/
+theorem homEquiv_conjAct_smul (k : ConjAct G) (f : Orientable g m →* G) :
+    (homEquiv (k • f) : (Fin g → G) × (Fin g → G) × (Fin m → G)) =
+      k • (homEquiv f : (Fin g → G) × (Fin g → G) × (Fin m → G)) := by
+  ext <;> simp [MonoidHom.conjAct_smul_def, ConjAct.smul_def]
 
 open Equiv in
 /-- The orientable surface group of a surface of negative Euler characteristic is not

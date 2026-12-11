@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.Block
+import TauCeti.LinearAlgebra.Matrix.Triangular
 
 /-!
 # Ordered products of upper-triangular matrices
@@ -19,6 +20,10 @@ For upper-triangular matrices `M₀, …, M_{n-1}` with diagonal entries `d_t = 
 `N_t = M_t - d_t • 1` shows that `(M₀ - d₀) ⋯ (M_{n-1} - d_{n-1}) = 0`: these are the
 ordered-product equations of a simultaneously triangularized representation.
 
+The same holds for commuting matrices that are lower triangular for a partial order on the indices
+(`X s r = 0` unless `r ≤ s`): the product of such matrices over a finite upper set `S`, whose factor
+attached to `u` vanishes at the `u`-th diagonal entry, kills every vector supported on `S`.
+
 ## Main results
 
 * `Matrix.list_prod_ofFn_apply_eq_zero_of_isUpperTriangular`: the rows of index at least `s` of the
@@ -26,6 +31,10 @@ ordered-product equations of a simultaneously triangularized representation.
   factors reach the last index.
 * `Matrix.list_prod_ofFn_eq_zero_of_isUpperTriangular`: the ordered product `N₀ * ⋯ * N_{n-1}`
   vanishes when `N_t` vanishes at the `t`-th diagonal entry.
+* `Matrix.noncommProd_mulVec_eq_zero_of_isUpperSet`: the partial-order form, for a commuting
+  product over an upper set.
+* `Matrix.noncommProd_triangular`: a commuting product of matrices lower triangular for a partial
+  order is lower triangular, with diagonal entry `1` wherever every factor has one.
 -/
 
 public section
@@ -65,5 +74,58 @@ theorem list_prod_ofFn_eq_zero_of_isUpperTriangular {N : Fin n → Matrix (Fin n
     (fun t i hi ↦ by rw [show i = t from Fin.ext (by omega)]; exact hdiag t) (by omega) i j
     (Nat.zero_le _)
 
-end Matrix
+section PartialOrder
 
+open Finset
+
+variable {T R : Type*} [Fintype T] [PartialOrder T]
+
+variable [Semiring R] [DecidableEq T]
+
+/-- **Products over an upper set kill it**: let `F u` be pairwise commuting matrices, lower
+triangular for the partial order, and let `S` be a finite upper set such that `F u u u = 0` for
+every `u ∈ S`. Then the product of the `F u` over `S` kills every vector supported on `S`. This is
+the partial-order form of the fact that `(N - d₀) ⋯ (N - dₙ₋₁)` vanishes for a triangular `N` with
+diagonal entries `dₖ`. -/
+theorem noncommProd_mulVec_eq_zero_of_isUpperSet {F : T → Matrix T T R}
+    (hF : ∀ u s r, ¬ r ≤ s → F u s r = 0) (S : Finset T)
+    (comm : (S : Set T).Pairwise (Function.onFun Commute F)) (hS : IsUpperSet (S : Set T))
+    (hdiag : ∀ u ∈ S, F u u u = 0) {v : T → R} (hv : ∀ s, s ∉ S → v s = 0) :
+    S.noncommProd F comm *ᵥ v = 0 := by
+  induction S using Finset.strongInduction generalizing v with
+  | H S ih =>
+    rcases S.eq_empty_or_nonempty with rfl | hne
+    · simp only [noncommProd_empty, one_mulVec]
+      exact funext fun s ↦ hv s (notMem_empty s)
+    -- Peel off the factor of a minimal element `m`: it kills the coordinate at `m`.
+    obtain ⟨m, hm⟩ := S.exists_minimal hne
+    have hmin : ∀ r ∈ (S : Set T), r ≤ m → r = m := fun r hr hrm ↦ le_antisymm hrm (hm.2 hr hrm)
+    rw [← noncommProd_erase_mul S hm.1 F comm, ← mulVec_mulVec]
+    refine ih _ (erase_ssubset hm.1) _ (fun a b hab ha ↦ ?_)
+      (fun u hu ↦ hdiag u (mem_of_mem_erase hu)) fun s hs ↦ ?_
+    · have ha' := mem_of_mem_erase ha
+      refine mem_erase.2 ⟨fun hbm ↦ ?_, hS hab ha'⟩
+      subst hbm
+      exact ne_of_mem_erase ha (hmin a ha' hab)
+    · by_cases hsm : s = m
+      · subst hsm
+        rw [mulVec_apply_of_minimal (hF s) (U := S) hv hmin, hdiag s hm.1, zero_mul]
+      · exact mulVec_apply_eq_zero_of_isUpperSet (hF m) hS hv
+          fun hsS ↦ hs (mem_erase.2 ⟨hsm, hsS⟩)
+
+/-- A product of commuting matrices, lower triangular for a partial order on the indices, whose
+diagonal entries at `t` are `1` is lower triangular with diagonal entry `1` at `t`. -/
+theorem noncommProd_triangular {F : T → Matrix T T R} (hF : ∀ u s r, ¬ r ≤ s → F u s r = 0)
+    (S : Finset T) (comm : (S : Set T).Pairwise (Function.onFun Commute F)) {t : T}
+    (hdiag : ∀ u ∈ S, F u t t = 1) :
+    (∀ s r, ¬ r ≤ s → S.noncommProd F comm s r = 0) ∧ S.noncommProd F comm t t = 1 := by
+  refine noncommProd_induction S F comm
+    (fun Y ↦ (∀ s r, ¬ r ≤ s → Y s r = 0) ∧ Y t t = 1) (fun Y Z hY hZ ↦ ?_) ?_
+    fun u hu ↦ ⟨hF u, hdiag u hu⟩
+  · exact ⟨fun s r hrs ↦ mul_apply_eq_zero_of_not_le hY.1 hZ.1 hrs,
+      by rw [mul_apply_self_of_triangular hY.1 hZ.1, hY.2, hZ.2, one_mul]⟩
+  · exact ⟨fun s r hrs ↦ one_apply_ne fun h ↦ hrs h.ge, one_apply_eq t⟩
+
+end PartialOrder
+
+end Matrix

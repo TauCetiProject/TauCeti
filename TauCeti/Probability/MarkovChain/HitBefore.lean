@@ -37,6 +37,9 @@ enters `s` after time `m` exactly when it does so after time `m + 1`
 
 * `TauCeti.Probability.markovChainLaw_dirac_hittingAfter_lt_of_notMem`: first-step analysis,
   `ℙ_x(τ_A < τ_B) = ∫ ℙ_y(τ_A < τ_B) dκ x` for `x ∉ A ∪ B`.
+* `TauCeti.Probability.markovChainLaw_dirac_hittingAfter_lt_hittingAfter_one`: the same
+  first-step analysis when `B` is only visited after time zero, `ℙ_x(τ_A < τ_B⁺) =
+  ∫ ℙ_y(τ_A < τ_B) dκ x` for `x ∉ A`; for `B = {x}` this is the escape probability from `x`.
 * `TauCeti.Probability.markovChainLaw_dirac_hittingAfter_lt_eq_one_of_mem_of_notMem` and
   `TauCeti.Probability.markovChainLaw_dirac_hittingAfter_lt_eq_zero_of_mem`: the boundary values.
 
@@ -78,7 +81,22 @@ theorem markovChainLaw_dirac_hittingAfter_one_lt (hA : MeasurableSet A) (hB : Me
   simp only [Set.mem_ofPred_eq, Set.mem_preimage, hittingAfter_coord_succ _ 0,
     WithTop.add_lt_add_iff_right WithTop.one_ne_top]
 
-variable [MeasurableSingletonClass α] {x : α}
+variable {x : α}
+
+/-- **First-step analysis of escape probabilities.** For a state `x` outside `A`, the probability
+that the chain started at `x` enters `A` strictly before it visits `B` after time zero is the
+probability of entering `A` strictly before `B`, averaged over the first step. For `B = {x}` this
+is the probability of reaching `A` before returning to `x`. -/
+theorem markovChainLaw_dirac_hittingAfter_lt_hittingAfter_one (hA : MeasurableSet A)
+    (hB : MeasurableSet B) (hxA : x ∉ A) :
+    markovChainLaw (Measure.dirac x) κ
+        {ω | hittingAfter (fun n ω => ω n) A 0 ω < hittingAfter (fun n ω => ω n) B 1 ω} =
+      ∫⁻ y, markovChainLaw (Measure.dirac y) κ
+        {ω | hittingAfter (fun n ω => ω n) A 0 ω < hittingAfter (fun n ω => ω n) B 0 ω} ∂κ x := by
+  rw [← markovChainLaw_dirac_hittingAfter_one_lt hA hB x]
+  refine measure_congr (Filter.Eventually.set_eq ?_)
+  filter_upwards [markovChainLaw_dirac_ae_apply_zero_mem_iff κ hA x] with ω hω
+  rw [hittingAfter_succ_of_notMem (s := A) ((not_congr hω).2 hxA)]
 
 /-- **First-step analysis of hitting probabilities.** For a state `x` outside `A` and `B`, the
 probability that the chain started at `x` enters `A` strictly before `B` is the average of the
@@ -90,11 +108,12 @@ theorem markovChainLaw_dirac_hittingAfter_lt_of_notMem (hA : MeasurableSet A)
         {ω | hittingAfter (fun n ω => ω n) A 0 ω < hittingAfter (fun n ω => ω n) B 0 ω} =
       ∫⁻ y, markovChainLaw (Measure.dirac y) κ
         {ω | hittingAfter (fun n ω => ω n) A 0 ω < hittingAfter (fun n ω => ω n) B 0 ω} ∂κ x := by
-  rw [← markovChainLaw_dirac_hittingAfter_one_lt hA hB x]
+  rw [← markovChainLaw_dirac_hittingAfter_lt_hittingAfter_one hA hB hxA]
   refine measure_congr (Filter.Eventually.set_eq ?_)
-  filter_upwards [markovChainLaw_dirac_ae_apply_zero κ x] with ω hω
-  rw [hittingAfter_succ_of_notMem (by rwa [hω]),
-    hittingAfter_succ_of_notMem (by rwa [hω])]
+  filter_upwards [markovChainLaw_dirac_ae_apply_zero_mem_iff κ hB x] with ω hω
+  rw [hittingAfter_succ_of_notMem (s := B) ((not_congr hω).2 hxB)]
+
+variable [MeasurableSingletonClass α]
 
 /-- Started in `A` outside `B`, the chain enters `A` strictly before `B` with probability one: it
 enters `A` at time zero and `B` only later, if at all. -/

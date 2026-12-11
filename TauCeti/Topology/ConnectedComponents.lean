@@ -48,7 +48,9 @@ space by them.
 * `ConnectedComponents.clopensEquiv`: the clopen subsets of the space of connected components
   correspond to the clopen subsets of the space, by taking preimages.
 * `ConnectedComponents.opens`: in a locally connected space, the connected component indexed by a
-  point of the quotient, as an open set; these open sets partition the space.
+  point of the quotient, as an open set; these open sets are connected and partition the space.
+* `IsPreconnected.eq_connectedComponent_of_isClopen`: a preconnected clopen set is the connected
+  component of each of its points.
 * `Homeomorph.image_connectedComponent`: a homeomorphism maps a connected component onto
   the connected component of the image point.
 * `TauCeti.frontier_connectedComponentIn_subset_compl_interior` and
@@ -383,6 +385,14 @@ theorem coe_opens_mk (x : X) :
 theorem isClopen_opens (C : ConnectedComponents X) : IsClopen (C.opens : Set X) :=
   (isClopen_discrete {C}).preimage continuous_coe
 
+/-- A connected component of a locally connected space, as an open subspace, is connected. -/
+instance connectedSpace_opens (C : ConnectedComponents X) : ConnectedSpace C.opens := by
+  obtain ⟨x, rfl⟩ := ConnectedComponents.surjective_coe C
+  have h : IsConnected ((mk x : ConnectedComponents X).opens : Set X) := by
+    rw [coe_opens_mk]
+    exact isConnected_connectedComponent
+  exact isConnected_iff_connectedSpace.1 h
+
 /-- Distinct connected components are disjoint. -/
 theorem pairwise_disjoint_opens :
     Pairwise (Disjoint on (opens : ConnectedComponents X → Opens X)) :=
@@ -412,6 +422,11 @@ theorem IsPreconnected.subset_carrierIn {s A : Set X} (hA : IsPreconnected A)
   obtain ⟨hzs, rfl⟩ := ConnectedComponents.mem_carrierIn_iff.mp hzc
   rw [ConnectedComponents.carrierIn_mk]
   exact hA.subset_connectedComponentIn hz hAs
+
+/-- A preconnected clopen set is the connected component of each of its points. -/
+theorem IsPreconnected.eq_connectedComponent_of_isClopen {s : Set X} (hs : IsPreconnected s)
+    (hsc : IsClopen s) {x : X} (hx : x ∈ s) : s = connectedComponent x :=
+  (hs.subset_connectedComponent hx).antisymm (hsc.connectedComponent_subset hx)
 
 namespace Homeomorph
 
@@ -479,6 +494,33 @@ theorem frontier_connectedComponentIn_subset_compl_interior [LocallyConnectedSpa
 theorem frontier_connectedComponentIn_subset_compl [LocallyConnectedSpace X] {F : Set X}
     (hF : IsOpen F) (x : X) : frontier (connectedComponentIn F x) ⊆ Fᶜ := by
   simpa only [hF.interior_eq] using frontier_connectedComponentIn_subset_compl_interior (F := F) x
+
+/-- In a locally connected space, the frontier of a component in the complement of a set lies
+in that set's frontier. -/
+theorem frontier_connectedComponentIn_compl_subset_frontier [LocallyConnectedSpace X] {A : Set X}
+    (x : X) : frontier (connectedComponentIn Aᶜ x) ⊆ frontier A := by
+  intro y hy
+  refine ⟨?_, ?_⟩
+  · simpa only [interior_compl, compl_compl] using
+      frontier_connectedComponentIn_subset_compl_interior (F := Aᶜ) x hy
+  · simpa only [closure_compl, mem_compl_iff] using
+      closure_mono (connectedComponentIn_subset Aᶜ x) (frontier_subset_closure hy)
+
+/-- A complementary component of a nonempty set in a preconnected space has nonempty frontier. -/
+theorem nonempty_frontier_connectedComponentIn_compl [PreconnectedSpace X] {A : Set X}
+    (hA : A.Nonempty) {x : X} (hx : x ∈ Aᶜ) : (frontier (connectedComponentIn Aᶜ x)).Nonempty := by
+  refine nonempty_frontier_iff.mpr ⟨⟨x, mem_connectedComponentIn hx⟩, ?_⟩
+  intro heq
+  obtain ⟨a, ha⟩ := hA
+  exact connectedComponentIn_subset Aᶜ x (heq.symm ▸ mem_univ a) ha
+
+/-- A component of a larger set contained in a smaller set is a component of the smaller set. -/
+theorem connectedComponentIn_eq_of_mem_of_subset {S T : Set X} {x y : X}
+    (hST : S ⊆ T) (hx : x ∈ connectedComponentIn T y) (hC : connectedComponentIn T y ⊆ S) :
+    connectedComponentIn S x = connectedComponentIn T y := by
+  refine Subset.antisymm ?_ (isPreconnected_connectedComponentIn.subset_connectedComponentIn hx hC)
+  rw [connectedComponentIn_eq hx]
+  exact connectedComponentIn_mono x hST
 
 /-- In a locally connected space, the frontier of a connected component of `Ω \ K` lies in
 `(interior Ω)ᶜ ∪ closure K`. -/

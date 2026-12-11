@@ -7,9 +7,11 @@ module
 
 public import Mathlib.GroupTheory.Coset.Basic
 public import Mathlib.RepresentationTheory.Basic
+public import TauCeti.RepresentationTheory.HeckeOperator
 import Mathlib.Algebra.BigOperators.Finprod
 import Mathlib.Algebra.FiniteSupport.Basic
 import Mathlib.Tactic.Group
+import TauCeti.Algebra.Group.Subgroup.Map
 import TauCeti.GroupTheory.Coset.Basic
 
 /-!
@@ -19,7 +21,9 @@ Let `G` be a group, `K : Subgroup G`, `A` a commutative semiring, and `π : Repr
 a representation of `G` on an `A`-module `W`. A function `f : G → A` is a **Hecke function**
 (`Subgroup.IsHeckeFunction K f`) if it is left and right `K`-invariant and supported on finitely
 many left cosets `g K`. On `K`-fixed vectors `v` (`∀ k ∈ K, π k v = v`), `f` acts by the finite
-sum `Representation.heckeOp π K f v = ∑ᶠ q : G ⧸ K, f q.out • π q.out v`.
+sum `Representation.heckeOp π K f v = ∑ᶠ q : G ⧸ K, f q.out • π q.out v`. For `f` supported on
+finitely many left cosets this is the bundled Hecke operator `Representation.heckeOperator π K f`
+applied to `v` (`Representation.heckeOperator_apply_eq_heckeOp`).
 
 The convolution of two Hecke functions `f'` and `f` is defined by
 `Subgroup.heckeConv K f' f x = ∑ᶠ q : G ⧸ K, f' q.out * f (q.out⁻¹ * x)`, is again a Hecke
@@ -28,7 +32,7 @@ on `K`-fixed vectors (`Subgroup.IsHeckeFunction.heckeOp_comp`).
 
 If `τ : G ≃* G` is a group automorphism such that `τ g⁻¹ ∈ K * g * K` (that is,
 `∃ a ∈ K, ∃ b ∈ K, τ g⁻¹ = a * g * b`) for every `g : G`, then `τ` automatically preserves `K`
-(`Subgroup.map_mem_iff_of_inv_mem_doubleCoset`) and:
+(`Subgroup.map_mem_iff_of_inv_mem_doubleCoset`, `Subgroup.map_eq_self_of_inv_mem_doubleCoset`) and:
 1. For any ring endomorphism `σ : A →+* A`, the dual function `f^∨(g) = σ (f g⁻¹)` is again a
    Hecke function (`Subgroup.IsHeckeFunction.dual`), and for any `G`-invariant pairing
    `B : W →ₛₗ[σ] W' →ₗ[A] Z`, `B (π.heckeOp K f v) v' = B v (π'.heckeOp K f^∨ v')`
@@ -83,6 +87,20 @@ theorem Subgroup.IsHeckeFunction.mul_left {K : Subgroup G} {f : G → A}
 theorem Subgroup.IsHeckeFunction.mul_right {K : Subgroup G} {f : G → A}
     (hf : K.IsHeckeFunction f) (g : G) {k : G} (hk : k ∈ K) : f (g * k) = f g :=
   (hf.2 g k hk).2
+
+/-- The value of a Hecke function at `x * (y K).out` does not depend on the chosen representative
+of `y K`. -/
+theorem Subgroup.IsHeckeFunction.apply_mul_out {K : Subgroup G} {f : G → A}
+    (hf : K.IsHeckeFunction f) (x y : G) : f (x * (y : G ⧸ K).out) = f (x * y) :=
+  QuotientGroup.apply_out_mk (f := fun y ↦ f (x * y))
+    (fun g _ hk ↦ by simp only [← mul_assoc, hf.mul_right _ hk]) y
+
+/-- The value of a Hecke function at `(x K).out⁻¹ * y` does not depend on the chosen
+representative of `x K`. -/
+theorem Subgroup.IsHeckeFunction.apply_out_inv_mul {K : Subgroup G} {f : G → A}
+    (hf : K.IsHeckeFunction f) (x y : G) : f ((x : G ⧸ K).out⁻¹ * y) = f (x⁻¹ * y) := by
+  obtain ⟨⟨k, hk⟩, hout⟩ := QuotientGroup.mk_out_eq_mul K x
+  rw [hout, mul_inv_rev, mul_assoc, hf.mul_left _ (K.inv_mem hk)]
 
 /-- The zero function is a Hecke function. -/
 theorem Subgroup.isHeckeFunction_zero (K : Subgroup G) : K.IsHeckeFunction (0 : G → A) :=
@@ -144,6 +162,14 @@ theorem Representation.heckeOp_eq_finsum_of_mk {K : Subgroup G} (π : Representa
   obtain ⟨⟨k, hk⟩, hsq⟩ := QuotientGroup.mk_out_eq_mul K (s q)
   rw [hs q] at hsq
   rw [hsq, hf _ _ hk, map_mul, mul_apply_eq_comp, hv k hk]
+
+/-- For `f` supported on finitely many left cosets of `K`, the bundled Hecke operator
+`Representation.heckeOperator π K f` applied to `v` is `Representation.heckeOp π K f v`. -/
+theorem Representation.heckeOperator_apply_eq_heckeOp {K : Subgroup G} (π : Representation A G W)
+    {f : G → A} (hf : {q : G ⧸ K | f q.out ≠ 0}.Finite) (v : W) :
+    π.heckeOperator K f v = π.heckeOp K f v := by
+  rw [heckeOperator_def, heckeOp_def]
+  exact map_finsum (LinearMap.applyₗ v) (Function.HasFiniteSupport.smul_left hf _)
 
 @[simp] theorem Representation.heckeOp_zero_right (π : Representation A G W) (K : Subgroup G)
     (f : G → A) : π.heckeOp K f 0 = 0 := by
@@ -219,17 +245,21 @@ endomorphism `σ : A →+* A`, the dual function `g ↦ σ (f g⁻¹)` is again 
 theorem Subgroup.IsHeckeFunction.dual {K : Subgroup G} {f : G → A} (hf : K.IsHeckeFunction f)
     (σ : A →+* A) (τ : G ≃* G) (hτg : ∀ g : G, ∃ a ∈ K, ∃ b ∈ K, τ g⁻¹ = a * g * b) :
     K.IsHeckeFunction (fun g ↦ σ (f g⁻¹)) := by
-  let e := K.quotientEquivOfInvMemDoubleCoset τ hτg
+  have hmap := K.map_eq_self_of_inv_mem_doubleCoset τ τ.surjective hτg
+  let e := TauCeti.QuotientGroup.congrOfMapEq τ hmap
+  have hinv : ∀ g : G, ∀ k ∈ K, f (g * k)⁻¹ = f g⁻¹ := fun g k hk ↦ by
+    rw [mul_inv_rev, hf.mul_left _ (K.inv_mem hk)]
   refine ⟨(hf.finite_support.image e).subset fun q hq ↦ ⟨e.symm q, ?_, e.apply_symm_apply q⟩,
-    fun g k hk ↦ ⟨?_, ?_⟩⟩
-  · obtain ⟨k, hk, heq⟩ := K.out_quotientEquivOfInvMemDoubleCoset_eq_mul τ hτg (e.symm q)
-    rw [e.apply_symm_apply] at heq
-    have h1 : f q.out⁻¹ = f (e.symm q).out := by
-      rw [heq, mul_inv_rev, hf.mul_left _ (K.inv_mem hk), ← map_inv,
-        apply_map_inv_of_doubleCoset hf τ hτg]
-    exact fun h0 ↦ hq (by dsimp only; rw [h1, h0, map_zero])
-  · dsimp only; rw [mul_inv_rev, hf.mul_right _ (K.inv_mem hk)]
-  · dsimp only; rw [mul_inv_rev, hf.mul_left _ (K.inv_mem hk)]
+    fun g k hk ↦ ⟨by dsimp only; rw [mul_inv_rev, hf.mul_right _ (K.inv_mem hk)],
+      by dsimp only; rw [hinv g k hk]⟩⟩
+  have h1 : f (e (e.symm q)).out⁻¹ = f (e.symm q).out := by
+    have heq : e (e.symm q) = ((τ (e.symm q).out : G) : G ⧸ K) := by
+      simpa only [QuotientGroup.out_eq'] using
+        TauCeti.QuotientGroup.congrOfMapEq_mk τ hmap (e.symm q).out
+    rw [heq, QuotientGroup.apply_out_mk (f := fun g ↦ f g⁻¹) hinv, ← map_inv,
+      apply_map_inv_of_doubleCoset hf τ hτg]
+  rw [e.apply_symm_apply] at h1
+  exact fun h0 ↦ hq (by dsimp only; rw [h1, h0, map_zero])
 
 /-- **Gelfand's trick (adjointness).** If `τ : G ≃* G` sends every `g⁻¹` into `K * g * K`, then
 for any Hecke function `f`, ring endomorphism `σ`, and `G`-invariant `σ`-sesquilinear pairing `B`,
@@ -242,23 +272,26 @@ theorem Subgroup.IsHeckeFunction.heckeOp_adjoint {K : Subgroup G} {f : G → A}
     (hv : ∀ k ∈ K, π k v = v) (hv' : ∀ k ∈ K, π' k v' = v')
     (hB : ∀ (g : G) (x : W) (y : W'), B (π g x) (π' g y) = B x y) :
     B (π.heckeOp K f v) v' = B v (π'.heckeOp K (fun g ↦ σ (f g⁻¹)) v') := by
-  let e := K.quotientEquivOfInvMemDoubleCoset τ hτg
+  have hmap := K.map_eq_self_of_inv_mem_doubleCoset τ τ.surjective hτg
+  let e := TauCeti.QuotientGroup.congrOfMapEq τ hmap
   have hmove (x : G) (w : W) (w' : W') : B w (π' x w') = B (π x⁻¹ w) w' := by
     rw [← hB x⁻¹ w (π' x w'), ← mul_apply_eq_comp, ← map_mul, inv_mul_cancel, map_one,
       one_apply_eq_self]
   have hq_term (q : G ⧸ K) :
       f (e q).out⁻¹ = f q.out ∧ B v (π' (e q).out v') = B (π q.out v) v' := by
-    obtain ⟨k, hk, heq⟩ := K.out_quotientEquivOfInvMemDoubleCoset_eq_mul τ hτg q
+    have heq : e q = ((τ q.out : G) : G ⧸ K) := by
+      simpa only [QuotientGroup.out_eq'] using
+        TauCeti.QuotientGroup.congrOfMapEq_mk τ hmap q.out
     obtain ⟨a, ha, b, hb, hg⟩ := hτg q.out⁻¹
     rw [inv_inv] at hg
-    have heq' : (e q).out = a * q.out⁻¹ * (b * k) := by
-      simpa [e, hg, mul_assoc] using heq
     refine ⟨?_, ?_⟩
-    · rw [heq, mul_inv_rev, hf.mul_left _ (K.inv_mem hk), ← map_inv,
-        apply_map_inv_of_doubleCoset hf τ hτg]
-    · have hbk : π' (a * q.out⁻¹ * (b * k)) v' = π' a (π' q.out⁻¹ v') := by
-        simp [map_mul, hv' _ hk, hv' _ hb]
-      rw [heq', hbk, hmove a, hv _ (K.inv_mem ha), hmove q.out⁻¹, inv_inv]
+    · rw [heq, QuotientGroup.apply_out_mk (f := fun g ↦ f g⁻¹)
+        (fun g k hk ↦ by rw [mul_inv_rev, hf.mul_left _ (K.inv_mem hk)]),
+        ← map_inv, apply_map_inv_of_doubleCoset hf τ hτg]
+    · rw [heq, QuotientGroup.apply_out_mk (f := fun g ↦ B v (π' g v'))
+        (fun g k hk ↦ by rw [map_mul, mul_apply_eq_comp, hv' _ hk]),
+        hg, map_mul, map_mul, mul_apply_eq_comp, mul_apply_eq_comp, hv' _ hb,
+        hmove a, hv _ (K.inv_mem ha), hmove q.out⁻¹, inv_inv]
   have hfin : (Function.support fun q : G ⧸ K ↦ f q.out • π q.out v).Finite :=
     Function.HasFiniteSupport.smul_left hf.finite_support _
   have hfin' : (Function.support fun q : G ⧸ K ↦ σ (f q.out⁻¹) • π' q.out v').Finite :=
@@ -462,24 +495,29 @@ theorem Subgroup.IsHeckeFunction.heckeConv_comm {K : Subgroup G} {f f' : G → A
   funext x
   simp only [Subgroup.heckeConv_def]
   obtain ⟨a, ha, b, hb, hb_eq⟩ := hτg x
-  have hshift := (QuotientGroup.finsum_mulLeft_eq (x * b) (fun g ↦ f' g * f (g⁻¹ * x))
+  have hF : ∀ g : G, ∀ k ∈ K, f' (g * k) * f ((g * k)⁻¹ * x) = f' g * f (g⁻¹ * x) :=
     fun g k hk ↦ by
-      rw [hf'.mul_right _ hk, mul_inv_rev, mul_assoc, hf.mul_left _ (K.inv_mem hk)]).symm
-  rw [hshift]
-  refine (finsum_congr fun q ↦ ?_).trans
-    (finsum_comp_equiv (K.quotientEquivOfInvMemDoubleCoset τ hτg))
-  obtain ⟨k, hk, heq⟩ := K.out_quotientEquivOfInvMemDoubleCoset_eq_mul τ hτg q
-  have hf'_eq : f' (x * b * (τ q.out * k)) = f' (q.out⁻¹ * x) := by
-    rw [← apply_map_inv_of_doubleCoset hf' τ hτg (q.out⁻¹ * x), ← mul_assoc, hf'.mul_right _ hk]
+      rw [hf'.mul_right _ hk, mul_inv_rev, mul_assoc, hf.mul_left _ (K.inv_mem hk)]
+  rw [(QuotientGroup.finsum_mulLeft_eq (x * b) (fun g ↦ f' g * f (g⁻¹ * x)) hF).symm]
+  have hmap := K.map_eq_self_of_inv_mem_doubleCoset τ τ.surjective hτg
+  let e := TauCeti.QuotientGroup.congrOfMapEq τ hmap
+  refine (finsum_congr fun q ↦ ?_).trans (finsum_comp_equiv e)
+  have heq : e q = ((τ q.out : G) : G ⧸ K) := by
+    simpa only [QuotientGroup.out_eq'] using
+      TauCeti.QuotientGroup.congrOfMapEq_mk τ hmap q.out
+  rw [heq, QuotientGroup.apply_out_mk (f := fun g ↦ f' (x * b * g) * f ((x * b * g)⁻¹ * x))
+    fun g k hk ↦ by rw [← mul_assoc]; exact hF (x * b * g) k hk]
+  have hf'_eq : f' (x * b * τ q.out) = f' (q.out⁻¹ * x) := by
+    rw [← apply_map_inv_of_doubleCoset hf' τ hτg (q.out⁻¹ * x)]
     have hmul : τ (q.out⁻¹ * x)⁻¹ = a * (x * b * τ q.out) := by
       rw [mul_inv_rev, inv_inv, map_mul, hb_eq]; group
     rw [hmul, hf'.mul_left _ ha]
-  have hf_eq : f ((x * b * (τ q.out * k))⁻¹ * x) = f q.out := by
+  have hf_eq : f ((x * b * τ q.out)⁻¹ * x) = f q.out := by
     rw [← apply_map_inv_of_doubleCoset hf τ hτg q.out]
-    have hmul : (x * b * (τ q.out * k))⁻¹ * x = k⁻¹ * (τ q.out⁻¹ * b⁻¹) := by
+    have hmul : (x * b * τ q.out)⁻¹ * x = τ q.out⁻¹ * b⁻¹ := by
       rw [map_inv]; group
-    rw [hmul, hf.mul_left _ (K.inv_mem hk), hf.mul_right _ (K.inv_mem hb)]
-  rw [heq, hf'_eq, hf_eq, mul_comm]
+    rw [hmul, hf.mul_right _ (K.inv_mem hb)]
+  rw [hf'_eq, hf_eq, mul_comm]
 
 /-- **Gelfand's trick (commutativity of operators).** If `τ : G ≃* G` sends every `g⁻¹` into
 `K * g * K`, then any two Hecke operators commute on `K`-fixed vectors. -/

@@ -9,6 +9,7 @@ public import TauCeti.Analysis.InnerProductSpace.L2.TensorProduct.VectorValued
 public import TauCeti.Analysis.Normed.Operator.Completion
 public import TauCeti.Geometry.Manifold.VectorBundle.ExternalTensor.Hermitian
 public import TauCeti.MeasureTheory.Function.LpSection.Basic
+import TauCeti.Analysis.InnerProductSpace.Orthonormal.Coordinates
 
 /-!
 # `L²` sections of an external tensor product
@@ -265,9 +266,7 @@ theorem IsMeasurableIsometricFrame.externalTensor [SFinite μ] [SFinite ν]
   · -- The coordinates of `σ` are its inner products with the frame vectors.
     refine (Finset.univ.aestronglyMeasurable_fun_sum fun k _ ↦
       ((hu k).aestronglyMeasurable_inner hσ).smul_const (b k)).congr (.of_forall fun p ↦ ?_)
-    dsimp only
-    conv_rhs => rw [← b.sum_repr' ((ExternalTensor.tensorFrame Φ Ψ p).symm (σ p))]
-    simp only [LinearIsometryEquiv.inner_map_eq_flip]
+    exact ((ExternalTensor.tensorFrame Φ Ψ p).symm_apply_eq_sum_inner b (σ p)).symm
   · -- Conversely, `σ` is the combination of the frame vectors with its coordinates.
     refine (AEStronglyMeasurableSection.sum Finset.univ fun k _ ↦
       AEStronglyMeasurableSection.smul

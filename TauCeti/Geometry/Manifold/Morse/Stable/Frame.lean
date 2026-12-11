@@ -237,6 +237,13 @@ theorem mem_linearBackwardTimes_flow {y : M} {t T : ℝ} :
     T ∈ hX.linearBackwardTimes φ (hX.flow t y) ↔ T - t ∈ hX.linearBackwardTimes φ y := by
   simp only [mem_linearBackwardTimes, ← Flow.map_add, show -(T - t) = -T + t by ring]
 
+/-- At a time of linear forward flow of `y`, the orbits of the points near `y` lie in the chart
+`φ`. -/
+theorem eventually_flow_mem_source_of_mem_linearForwardTimes {y : M} {T : ℝ}
+    (hT : T ∈ hX.linearForwardTimes φ y) : ∀ᶠ y' in 𝓝 y, hX.flow T y' ∈ φ.toChart.source :=
+  (hX.flow.continuous continuous_const continuous_id).continuousAt.preimage_mem_nhds
+    (φ.toChart.open_source.mem_nhds ((hX.mem_linearForwardTimes φ).1 hT).1)
+
 /-- At its critical point, the centre of the Morse chart has linear forward flow at every
 time. -/
 theorem mem_linearForwardTimes_self (hx : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f x = 0) (T : ℝ) :
@@ -485,6 +492,21 @@ theorem contMDiffAt_toChart_comp_flow {y : M} {T : ℝ} (hy : hX.flow T y ∈ φ
     ContMDiffAt 𝓘(ℝ, E) 𝓘(ℝ, E) ∞ (φ.toChart ∘ hX.flow T) y :=
   (contMDiffAt_of_mem_maximalAtlas φ.mem_maximalAtlas hy).comp _
     (hX.contMDiff_flow_apply T).contMDiffAt
+
+omit hφ in
+/-- If the orbit of `y` lies in the Morse chart `φ` at time `T`, the function `φ ∘ Φ_T` is `C¹` at
+`y`, as the chain rule needs it. -/
+theorem contMDiffAt_one_toChart_comp_flow {y : M} {T : ℝ} (hy : hX.flow T y ∈ φ.toChart.source) :
+    ContMDiffAt 𝓘(ℝ, E) 𝓘(ℝ, E) 1 (φ.toChart ∘ hX.flow T) y :=
+  (hX.contMDiffAt_toChart_comp_flow hy).of_le (by norm_cast)
+
+omit hφ in
+/-- At a time `T` of linear forward flow of `y` in the Morse chart `φ`, the function `φ ∘ Φ_T` is
+`C¹` at `y`. -/
+theorem contMDiffAt_one_toChart_comp_flow_of_mem_linearForwardTimes {y : M} {T : ℝ}
+    (hT : T ∈ hX.linearForwardTimes φ y) :
+    ContMDiffAt 𝓘(ℝ, E) 𝓘(ℝ, E) 1 (φ.toChart ∘ hX.flow T) y :=
+  hX.contMDiffAt_one_toChart_comp_flow ((hX.mem_linearForwardTimes φ).1 hT).1
 
 /-- At a time `T` of linear forward flow, the normal coordinates of the stable manifold are
 `e^{-T}` times the coordinates of negative weight of the derivative of `φ ∘ Φ_T`, as a map of the
@@ -1234,8 +1256,8 @@ theorem continuousWithinAt_stableNormal_comp_unstableFrame
       (hX.flow.unstableSet x ∩ hX₁.flow.stableSet r) y₀ :=
     continuousWithinAt_const.clm_comp
       ((hX.continuousWithinAt_mvfderiv_comp_unstableFrame hφ hf
-        ((hX₁.contMDiffAt_toChart_comp_flow ((hX₁.mem_linearForwardTimes φr).1 hT₀).1).of_le
-          (by norm_cast)) hy₀.1).mono
+        (hX₁.contMDiffAt_one_toChart_comp_flow_of_mem_linearForwardTimes hT₀)
+          hy₀.1).mono
         (inter_subset_left (t := hX₁.flow.stableSet r)))
   refine hCh.congr_of_eventuallyEq_of_mem ?_ hy₀
   filter_upwards [nhdsWithin_le_nhds hT, self_mem_nhdsWithin] with y hyT hy

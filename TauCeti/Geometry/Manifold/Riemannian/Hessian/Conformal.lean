@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Laplacian
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Conformal
-import TauCeti.Analysis.InnerProductSpace.Orthonormal.Sum
 import TauCeti.Geometry.Manifold.IsManifold.Basic
 
 /-!
@@ -184,7 +183,7 @@ theorem laplaceBeltrami_rescale
     rw [← b.sum_inner_mul_inner]
     simp only [inner_mgradient, inner_mgradient_right]
   have hdim : ∑ i, ⟪b i, b i⟫_ℝ = Module.finrank ℝ E := by
-    rw [b.sum_inner_self, Fintype.card_fin, TauCeti.finrank_tangentSpace]
+    simp [TauCeti.finrank_tangentSpace]
   set s := (Real.sqrt (f x))⁻¹
   have hss : s * s = (f x)⁻¹ := by rw [← mul_inv, Real.mul_self_sqrt (hf_pos x).le]
   have key (a c : ℝ) : s * a * (s * c) = (f x)⁻¹ * (a * c) := by rw [← hss]; ring

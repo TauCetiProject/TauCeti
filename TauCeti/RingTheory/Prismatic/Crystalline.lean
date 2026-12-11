@@ -9,8 +9,8 @@ public import Mathlib.RingTheory.WittVector.Complete
 public import TauCeti.RingTheory.DeltaRing.PadicInt
 public import TauCeti.RingTheory.DeltaRing.WittVector
 public import TauCeti.RingTheory.Prismatic.Prism
+import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Endomorphism
 import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Quotient
-import TauCeti.LinearAlgebra.Span.Basic
 import TauCeti.RingTheory.Prismatic.Orientation
 
 /-!
@@ -67,25 +67,25 @@ namespace Prism
 variable {B : Type*} [CommRing B] [DeltaRing p B]
 
 /-- The **crystalline prism** `(B, (p))` of a `δ`-ring `B` in which `p` is a nonzerodivisor and
-which is derived `p`-complete (Bhatt and Scholze, Example 3.3). -/
+which is derived `p`-complete (Bhatt and Scholze, Example 3.3): the prism of the distinguished
+element `p`. -/
 def crystalline (hB : IsRegular (p : B)) (hc : IsDerivedComplete (Ideal.span {(p : B)}) B) :
-    Prism p B where
-  ideal := Ideal.span {(p : B)}
-  invertible := Module.Invertible.congr (LinearEquiv.toSpanSingletonOfInjective (p : B) hB.right)
-  isDerivedComplete := by rwa [sup_idem]
-  natCast_mem_sup := Ideal.mem_sup_left (Ideal.mem_span_singleton_self _)
+    Prism p B :=
+  ofIsDistinguished hB
+    (isDistinguished_natCast_self (hc.le_jacobson (Ideal.mem_span_singleton_self _)))
+    (by rwa [sup_idem])
 
 /-- The ideal of the crystalline prism is `(p)`. -/
 @[simp]
 theorem crystalline_ideal (hB : IsRegular (p : B))
     (hc : IsDerivedComplete (Ideal.span {(p : B)}) B) :
     (crystalline hB hc).ideal = Ideal.span {(p : B)} :=
-  (rfl)
+  ofIsDistinguished_ideal _ _ _
 
 /-- The crystalline prism is bounded. -/
 theorem isBounded_crystalline (hB : IsRegular (p : B))
     (hc : IsDerivedComplete (Ideal.span {(p : B)}) B) : (crystalline hB hc).IsBounded :=
-  isBounded_of_natCast_mem _ (Ideal.mem_span_singleton_self _)
+  isBounded_of_natCast_mem _ (crystalline_ideal hB hc ▸ Ideal.mem_span_singleton_self _)
 
 /-- The crystalline prism is crystalline. -/
 theorem isCrystalline_crystalline (hB : IsRegular (p : B))
@@ -138,7 +138,7 @@ def Prism.padicInt : Prism p ℤ_[p] :=
 /-- The ideal of the prism `(ℤ_[p], (p))` is `(p)`. -/
 @[simp]
 theorem Prism.padicInt_ideal : (Prism.padicInt (p := p)).ideal = Ideal.span {(p : ℤ_[p])} :=
-  (rfl)
+  Prism.crystalline_ideal _ _
 
 /-- The prism `(ℤ_[p], (p))` is bounded. -/
 theorem Prism.isBounded_padicInt : (Prism.padicInt (p := p)).IsBounded :=
@@ -163,7 +163,7 @@ def Prism.wittVector : Prism p (WittVector p k) :=
 @[simp]
 theorem Prism.wittVector_ideal :
     (Prism.wittVector (p := p) (k := k)).ideal = Ideal.span {(p : WittVector p k)} :=
-  (rfl)
+  Prism.crystalline_ideal _ _
 
 /-- The prism `(W(k), (p))` is bounded. -/
 theorem Prism.isBounded_wittVector : (Prism.wittVector (p := p) (k := k)).IsBounded :=

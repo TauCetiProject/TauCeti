@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.Module.Equiv.Basic
-public import TauCeti.LinearAlgebra.Prod
+public import TauCeti.LinearAlgebra.Prod.Shear
+public import Mathlib.LinearAlgebra.Determinant
+import TauCeti.LinearAlgebra.Determinant.Prod
 
 /-!
 # Shears of a product of topological modules
@@ -24,7 +26,8 @@ along `0` is the identity, shears compose by adding the maps and the inverse of 
 shear along `-f` (`ContinuousLinearMap.shearEquiv_zero`,
 `ContinuousLinearMap.shearEquiv_trans_shearEquiv`, `ContinuousLinearMap.shearEquiv_symm`).
 Composing `D₁.coprod D₂` with the shear along `f` gives `D₁.coprod (D₂ + D₁ ∘ f)`
-(`ContinuousLinearMap.coprod_comp_shearEquiv`).
+(`ContinuousLinearMap.coprod_comp_shearEquiv`). Over a commutative ring the shear has
+determinant one (`ContinuousLinearMap.det_shearEquiv`).
 -/
 
 public section
@@ -91,5 +94,19 @@ theorem coprod_comp_shearEquiv {M : Type*} [TopologicalSpace M] [AddCommMonoid M
     [ContinuousAdd M] (D₁ : M₁ →L[R] M) (D₂ : M₂ →L[R] M) :
     (D₁.coprod D₂).comp (f.shearEquiv : M₁ × M₂ →L[R] M₁ × M₂) = D₁.coprod (D₂ + D₁.comp f) :=
   ext fun x ↦ by simp [add_assoc, add_comm]
+
+end ContinuousLinearMap
+
+namespace ContinuousLinearMap
+
+variable {R : Type*} [CommRing R]
+  {M₁ : Type*} [TopologicalSpace M₁] [AddCommGroup M₁] [Module R M₁] [IsTopologicalAddGroup M₁]
+  {M₂ : Type*} [TopologicalSpace M₂] [AddCommGroup M₂] [Module R M₂]
+
+/-- The shear along `f` has determinant one, including when `M₁ × M₂` has no finite basis. -/
+theorem det_shearEquiv (f : M₂ →L[R] M₁) :
+    LinearMap.det (f.shearEquiv : (M₁ × M₂) →ₗ[R] M₁ × M₂) = 1 := by
+  -- The coercion to a linear map goes through `toLinearEquiv`, which is `LinearMap.shear` of `f`.
+  rw [shearEquiv_toLinearEquiv, LinearMap.det_coe_shear]
 
 end ContinuousLinearMap

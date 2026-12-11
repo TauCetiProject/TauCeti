@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Derivative
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.LocalIndex
 public import TauCeti.Topology.VectorBundle.Orientation.SectionIndex
+public import TauCeti.Topology.VectorBundle.Orientation.IntersectionNumber
 
 /-!
 # The local index of a section in local coordinates
@@ -41,12 +41,12 @@ set of `e` on which `e` reads the orientation as `ω`, the Thom class restricts 
 along `E|_U ≅ U × F → F`, of the generator of `Hⁿ⁺¹(F, F ∖ {0}; ℤ)` selected by `ω`
 (`TauCeti.VectorBundleOrientation.singularCohomologyMap_thomPairOver_thomClass`). The local index
 is then the pairing of that generator with the image of `oM z` under the fibre coordinate. The
-second statement composes the first with the action of a map on local homology at a point where it
-has invertible derivative
-(`TauCeti.localHomologyMap_domRestrict_eq_sign_det_smul_of_hasFDerivAt`).
+second statement is the case of a section of the computation of the local intersection number of
+any map into the total space with the zero section at a transverse point
+(`TauCeti.VectorBundleOrientation.singularKronecker_thomPairMapOfNeZero_thomClass_eq_sign_det`).
 
 The fibre coordinate (`TauCeti.fiberCoord`) and the section as a map of pairs into the Thom pair
-over `U` (`TauCeti.sectionThomPairOverMap`) are defined in
+over `U` (`TauCeti.thomPairOverMapOfNeZero`) are defined in
 `TauCeti.Topology.VectorBundle.Thom.Class`.
 
 ## Main results
@@ -108,14 +108,10 @@ private theorem sectionIndex_eq_singularKronecker {z : M} {U : Set M} (hU : IsOp
           (fiberCoord_preimage_subset hs e hz hUz hUe) (n + 1)
           ((hU.isOpenEmbedding_subtypeVal.localOrientationEquiv ⟨z, hz⟩ (n + 1)).symm
             (oM z)).val)).down := by
-  have hUz' : ∀ x ∉ ({⟨z, hz⟩} : Set U), s x.val ≠ 0 := fun x hx h0 ↦
-    hx (Subtype.ext (hUz x.val x.property h0))
-  -- The mathematical input: the pull-back of the Thom class along `s` is the pull-back of the
-  -- generator selected by `ω` along the fibre coordinate.
-  rw [sectionIndex_eq o hF oM hs hU hz hUz,
-    o.singularCohomologyMap_thomPairMapOfNeZero_thomClass hF hs e hUe ho hUz',
-    TopPair.singularKronecker_naturality, ModuleCat.hom_comp, LinearMap.comp_apply,
-    IsOpenEmbedding.coe_localOrientationEquiv_symm, localHomologyMap_def]
+  rw [sectionIndex_eq o hF oM hs hU hz hUz, IsOpenEmbedding.coe_localOrientationEquiv_symm]
+  exact congrArg ULift.down (o.singularKronecker_thomPairMapOfNeZero_thomClass_eq_localHomologyMap
+    hF e hU hz _ _ (fun x ↦ hUe x.property) (fun x ↦ ho x.val x.property) _
+    (fiberCoord_apply hs e hUe) _ (oM z).val)
 
 /-- **The local index in a local trivialization.** Let `e` be a linear trivialization of `E` and
 `U` an open neighbourhood of `z` inside its base set, containing no zero of `s` other than `z`, on
@@ -206,10 +202,7 @@ theorem sectionIndex_eq_sign_det_of_hasFDerivAt (φ : OpenPartialHomeomorph M F)
     (ho : ∀ x (hx : x ∈ U), e.mapOrientation (Fin (n + 1)) (hUe hx) (o x) = ω)
     (hφ : localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ))
         (⟨fun x : φ.source ↦ φ x - φ z, φ.continuousOn.domRestrict.sub continuous_const⟩ :
-          C(φ.source, F)) (S := {⟨z, hUφ hz⟩}) (T := {0})
-        (by
-          rintro x hx
-          exact Subtype.ext (φ.injOn x.property (hUφ hz) (sub_eq_zero.1 hx))) (n + 1)
+          C(φ.source, F)) (φ.preimage_sub_zero_subset (hUφ hz)) (n + 1)
         ((φ.open_source.isOpenEmbedding_subtypeVal.localOrientationEquiv ⟨z, hUφ hz⟩
           (n + 1)).symm (oM z)).val =
       (ω.localOrientation hF).val)
@@ -217,91 +210,10 @@ theorem sectionIndex_eq_sign_det_of_hasFDerivAt (φ : OpenPartialHomeomorph M F)
     (hA : HasFDerivAt (fun y ↦ (e (TotalSpace.mk' F (φ.symm y) (s (φ.symm y)))).2) A (φ z))
     (hdet : A.det ≠ 0) :
     o.sectionIndex hF oM hs z = SignType.sign A.det := by
-  have := FiniteDimensional.of_finrank_eq_succ hF
-  set f : F → F := fun y ↦ (e (TotalSpace.mk' F (φ.symm y) (s (φ.symm y)))).2 with hf
-  have hleft : ∀ x ∈ U, φ.symm (φ x) = x := fun x hx ↦ φ.left_inv (hUφ hx)
-  have hfφ : ∀ x ∈ U, f (φ x) = (e (TotalSpace.mk' F x (s x))).2 := fun x hx ↦ by
-    simp only [hf]
-    rw [hleft x hx]
-  -- The image `V = φ U` of the neighbourhood, on which the section reads as `f`.
-  set V := φ '' U
-  have hVo : IsOpen V := φ.isOpen_image_of_subset_source hU hUφ
-  have hzV : φ z ∈ V := mem_image_of_mem φ hz
-  have hVU : ∀ y ∈ V, φ.symm y ∈ U := by
-    rintro _ ⟨x, hx, rfl⟩
-    rw [hleft x hx]
-    exact hx
-  have hVt : V ⊆ φ.target := by
-    rintro _ ⟨x, hx, rfl⟩
-    exact φ.map_source (hUφ hx)
-  have hfV : ContinuousOn f V :=
-    continuous_snd.comp_continuousOn (e.continuousOn.comp
-      (hs.comp_continuousOn (φ.continuousOn_symm.mono hVt))
-      fun y hy ↦ e.mem_source.2 (hUe (hVU y hy)))
-  have hf0 : f (φ z) = 0 := (hfφ z hz).trans <| (fiberCoord_apply hs e hUe ⟨z, hz⟩).symm.trans
-    ((fiberCoord_eq_zero_iff hs e hUe ⟨z, hz⟩).2 hsz)
-  have hfx : ∀ y ∈ V, f y = 0 → y = φ z := by
-    rintro _ ⟨x, hx, rfl⟩ h0
-    rw [hfφ x hx] at h0
-    rw [hUz x hx ((fiberCoord_eq_zero_iff hs e hUe ⟨x, hx⟩).1
-      ((fiberCoord_apply hs e hUe ⟨x, hx⟩).trans h0))]
-  let g : C(V, F) := ⟨V.domRestrict f, hfV.domRestrict⟩
-  let φU : C(U, V) := ⟨fun x ↦ ⟨φ x, mem_image_of_mem φ x.property⟩,
-    ((φ.continuousOn.mono hUφ).domRestrict).subtype_mk _⟩
-  have hφU : φU ⁻¹' {⟨φ z, hzV⟩} ⊆ {⟨z, hz⟩} := fun x hx ↦
-    Subtype.ext (φ.injOn (hUφ x.property) (hUφ hz) (congrArg Subtype.val hx :))
-  have hg : g ⁻¹' {0} ⊆ {⟨φ z, hzV⟩} := fun y hy ↦ Subtype.ext (hfx y y.property hy)
-  -- The action of `f` on local homology at `φ z`, with target the value `c = f (φ z)`. That value
-  -- enters the morphism types and the proofs of the preimage conditions, so neither `rw` nor
-  -- `simp` can replace it by `0` after the fact; it is generalized and substituted instead.
-  have key : ∀ {c : F} (hc : f (φ z) = c),
-      localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) g (S := {⟨φ z, hzV⟩}) (T := {c})
-          (fun y hy ↦ Subtype.ext (hfx y y.property ((hy : f y = c).trans (hc.symm.trans hf0))))
-          (n + 1) =
-        (SignType.sign A.det : ℤ) • localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ))
-          (⟨fun y : V ↦ c + (y - φ z), by fun_prop⟩ : C(V, F)) (S := {⟨φ z, hzV⟩}) (T := {c})
-          (by
-            rintro y hy
-            exact Subtype.ext (sub_eq_zero.1 (add_eq_left.1 hy))) (n + 1) := by
-    rintro _ rfl
-    exact localHomologyMap_domRestrict_eq_sign_det_smul_of_hasFDerivAt _ (hVo.mem_nhds hzV) hfV hA
-      hdet (fun y hy h ↦ hfx y hy (h.trans hf0)) (n + 1)
-  -- The translated chart `τ y = φ y - φ z` on the source of `φ`, which reads `oM z` as the local
-  -- orientation selected by `ω` by `hφ`.
-  let τ : C(φ.source, F) := ⟨fun x ↦ φ x - φ z, φ.continuousOn.domRestrict.sub continuous_const⟩
-  have hτz : τ ⁻¹' {0} ⊆ {⟨z, hUφ hz⟩} := by
-    rintro x hx
-    exact Subtype.ext (φ.injOn x.property (hUφ hz) (sub_eq_zero.1 hx))
-  have hUz' : ContinuousMap.inclusion hUφ ⁻¹' {⟨z, hUφ hz⟩} ⊆ {⟨z, hz⟩} := by
-    rintro x (hx : _ = _)
-    exact Subtype.ext (congrArg Subtype.val hx :)
-  -- On local homology, `g ∘ φU` acts as `sign (det A)` times the restriction of `τ` to `U`: this is
-  -- `key` composed with `φU`, since `φU` followed by the translation by `-φ z` is `τ` on `U`.
-  have hmor : localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) (g.comp φU) (S := {⟨z, hz⟩})
-      (T := {0}) ((preimage_mono hg).trans hφU) (n + 1) =
-      (SignType.sign A.det : ℤ) • localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ))
-        (τ.comp (ContinuousMap.inclusion hUφ)) ((preimage_mono hτz).trans hUz') (n + 1) := by
-    have hτ : (⟨fun y : V ↦ (0 : F) + (y - φ z), by fun_prop⟩ : C(V, F)).comp φU =
-        τ.comp (ContinuousMap.inclusion hUφ) :=
-      ContinuousMap.ext fun _ ↦ zero_add _
-    rw [← localHomologyMap_comp _ φU g hφU hg, key hf0, Preadditive.comp_zsmul]
-    -- The composite produced by `key` does not match `localHomologyMap_comp` syntactically.
-    erw [localHomologyMap_comp]
-    -- `hτ` also rewrites the map inside the dependent preimage condition, which `rw` cannot.
-    simp only [hτ]
-  -- Integer multiples of morphisms of `ℤ`-modules act on elements by the multiple.
-  have hsmul : ∀ (c : ℤ) {X Y : ModuleCat.{0} ℤ} (u : X ⟶ Y) (v : X), (c • u) v = c • u v :=
-    fun _ _ _ _ _ ↦ rfl
-  have hb := o.localHomologyMap_eq_sectionIndex_smul hF oM hs e hU hz
-    hUz hUe ho (g.comp φU) (fun x ↦ hfφ x.val x.property) ((preimage_mono hg).trans hφU)
-  -- The inclusion of `U` into the source of `φ` carries the local orientation of `U` at `z` to
-  -- that of the source, which `τ` carries to the local orientation selected by `ω`.
-  rw [hmor, hsmul, ← localHomologyMap_comp _ _ τ hUz' hτz, ConcreteCategory.comp_apply,
-    φ.open_source.localHomologyMap_inclusion_localOrientationEquiv_symm hU hUφ hz (oM z) hUz',
-    hφ] at hb
-  rw [← ω.kronecker_localCohomologyClass_zsmul hF (o.sectionIndex hF oM hs z), ← hb,
-    ω.kronecker_localCohomologyClass_zsmul hF]
-
+  rw [o.sectionIndex_eq hF oM hs hU hz hUz]
+  exact o.singularKronecker_thomPairMapOfNeZero_thomClass_eq_sign_det hF e φ hU hz hUφ _ _ hsz
+    (fun x ↦ hUe x.property) (fun x ↦ ho x.val x.property) (oM z) hφ
+    (fun x ↦ by rw [φ.left_inv (hUφ x.property)]; rfl) hA hdet
 
 end VectorBundleOrientation
 
