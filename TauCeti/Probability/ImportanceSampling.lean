@@ -15,7 +15,8 @@ public import Mathlib.MeasureTheory.Measure.Decomposition.IntegralRNDeriv
 
 A ratio of weighted sums estimates the mean under an unnormalized finite target. Scaling all
 target weights by a positive finite constant preserves the ratio at all sample sizes almost surely.
-The numerator and denominator sample averages obey the strong law under absolute continuity.
+The ratio converges to the normalized mean of the absolutely continuous part of the target.
+Under absolute continuity this is the normalized target mean.
 
 ## References
 
@@ -125,5 +126,56 @@ theorem ae_tendsto_snisEstimator [IsFiniteMeasure p] [IsProbabilityMeasure q] (h
   apply (hn.div hd hmass).congr'
   filter_upwards [eventually_gt_atTop 0] with n hn
   simp [snisEstimator_def, div_div_div_cancel_right₀, Nat.cast_ne_zero.mpr hn.ne']
+
+/-- A proposal cannot distinguish the target from its absolutely continuous part. One
+almost-sure event gives equality of the estimates at all sample sizes. -/
+theorem ae_snisEstimator_withDensity_rnDeriv [SigmaFinite q]
+    (hX : ∀ i, HasLaw (X i) q P) (f : α → ℝ) :
+    ∀ᵐ ω ∂P, ∀ n, snisEstimator (q.withDensity (p.rnDeriv q)) q f X n ω =
+      snisEstimator p q f X n ω := by
+  have hw (i : ℕ) : ∀ᵐ ω ∂P,
+      (q.withDensity (p.rnDeriv q)).rnDeriv q (X i ω) = p.rnDeriv q (X i ω) :=
+    (hX i).ae (p := fun x ↦ (q.withDensity (p.rnDeriv q)).rnDeriv q x = p.rnDeriv q x)
+      (rnDeriv_withDensity q (measurable_rnDeriv p q))
+  filter_upwards [ae_all_iff.2 hw] with ω hω n
+  simp only [snisEstimator_def, hω]
+
+/-- With a finite target and a probability proposal, the ratio converges to the normalized
+mean of the absolutely continuous part of the target. For a completely singular target it
+converges to zero, with the same division-by-zero convention as the estimator. -/
+theorem ae_tendsto_snisEstimator_withDensity_rnDeriv [IsFiniteMeasure p] [IsProbabilityMeasure q]
+    {f : α → ℝ} (hf : Integrable f (q.withDensity (p.rnDeriv q)))
+    (hX : ∀ i, HasLaw (X i) q P) (hind : Pairwise ((· ⟂ᵢ[P] ·) on X)) :
+    ∀ᵐ ω ∂P, Tendsto (fun n ↦ snisEstimator p q f X n ω) atTop
+      (𝓝 ((∫ x, f x ∂q.withDensity (p.rnDeriv q)) /
+        (q.withDensity (p.rnDeriv q)).real Set.univ)) := by
+  let r := q.withDensity (p.rnDeriv q)
+  have : IsFiniteMeasure r := isFiniteMeasure_of_le p (withDensity_rnDeriv_le p q)
+  have hlim := ae_tendsto_snisEstimator (p := r) (withDensity_absolutelyContinuous _ _) hf hX hind
+  filter_upwards [hlim, ae_snisEstimator_withDensity_rnDeriv (p := p) hX f] with ω hω heq
+  exact hω.congr (heq ·)
+
+/-- For a probability target with positive accessible mass, the limiting ratio equals the
+target mean exactly when the centered observable integrates to zero on the singular part. -/
+theorem integral_div_withDensity_rnDeriv_eq_iff [IsProbabilityMeasure p] [IsProbabilityMeasure q]
+    {f : α → ℝ} (hf : Integrable f p) (hm : (q.withDensity (p.rnDeriv q)).real Set.univ ≠ 0) :
+    (∫ x, f x ∂q.withDensity (p.rnDeriv q)) / (q.withDensity (p.rnDeriv q)).real Set.univ =
+        (∫ x, f x ∂p) ↔
+      (∫ x, f x - (∫ y, f y ∂p) ∂p.singularPart q) = 0 := by
+  let r := q.withDensity (p.rnDeriv q)
+  let s := p.singularPart q
+  have hr : r ≤ p := withDensity_rnDeriv_le p q
+  have hs : s ≤ p := singularPart_le p q
+  have : IsFiniteMeasure r := isFiniteMeasure_of_le p hr
+  have : IsFiniteMeasure s := isFiniteMeasure_of_le p hs
+  have he : r + s = p := rnDeriv_add_singularPart p q
+  have hi : (∫ x, f x ∂r) + (∫ x, f x ∂s) = ∫ x, f x ∂p := by
+    rw [← integral_add_measure (hf.mono_measure hr) (hf.mono_measure hs), he]
+  have hmass : r.real Set.univ + s.real Set.univ = 1 := by
+    rw [← measureReal_add_apply, he, measureReal_def, measure_univ, ENNReal.toReal_one]
+  change (∫ x, f x ∂r) / r.real Set.univ = _ ↔ (∫ x, _ ∂s) = 0
+  rw [div_eq_iff hm, integral_sub (hf.mono_measure hs) (integrable_const _),
+    integral_const, smul_eq_mul]
+  constructor <;> intro h <;> nlinarith only [h, hi, congrArg (fun x ↦ (∫ y, f y ∂p) * x) hmass]
 
 end ProbabilityTheory
