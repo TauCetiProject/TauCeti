@@ -529,7 +529,7 @@ theorem norm_sq_le_of_integral_eq_one {q K : ℝ} (hn : 2 < finrank ℝ E) (hq :
 
 /-- On a nonempty closed manifold, for `2 ≤ q ≤ pₙ` there is a minimizing sequence of `Q^q_g` with
 unit `q`-th moments. -/
-private theorem exists_seq_integral_eq_one_tendsto_sInf [Nonempty M] {q : ℝ} (hq : 2 ≤ q)
+theorem exists_seq_integral_eq_one_tendsto_sInf [Nonempty M] {q : ℝ} (hq : 2 ≤ q)
     (hqp : q ≤ criticalExponent (finrank ℝ E)) :
     ∃ w : ℕ → SobolevH1 I M,
       (∀ k, ∫ x, |SobolevH1.toLp (w k) x| ^ q ∂riemannianVolume I M = 1) ∧
@@ -553,7 +553,7 @@ private theorem exists_seq_integral_eq_one_tendsto_sInf [Nonempty M] {q : ℝ} (
 omit [I.Boundaryless] in
 /-- In dimension `n > 2`, for `2 ≤ q`, a sequence in `H¹(M)` with unit `q`-th moments and
 convergent energies is bounded. -/
-private theorem isBounded_range_of_integral_eq_one {q c : ℝ} (hn : 2 < finrank ℝ E) (hq : 2 ≤ q)
+theorem isBounded_range_of_integral_eq_one {q c : ℝ} (hn : 2 < finrank ℝ E) (hq : 2 ≤ q)
     {w : ℕ → SobolevH1 I M}
     (hw : ∀ k, ∫ x, |SobolevH1.toLp (w k) x| ^ q ∂riemannianVolume I M = 1)
     (hc : Tendsto (fun k ↦ energyForm I (w k) (w k)) atTop (𝓝 c)) :

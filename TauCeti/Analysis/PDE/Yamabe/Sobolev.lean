@@ -58,6 +58,7 @@ finite, norm-continuous, and positive away from `0`. We establish:
   quotient, so the infimum over nonzero `H¹` elements is an infimum over nonnegative ones;
 * **Lower bounds, equality of weak and smooth infima, and Aubin's bound**
   (`neg_integral_scalarCurvature_negPart_rpow_le_weakYamabeQuotient`,
+  `sInf_weakYamabeQuotient_mul_le_energyForm`,
   `isLeast_image_weakYamabeQuotient_of_scalarCurvature_eq`,
   `sInf_weakYamabeQuotient_eq_sInf_yamabeQuotient`,
   `sInf_weakYamabeQuotient_eq_sInf_yamabeQuotient_pos`, `exists_yamabeQuotient_lt`,
@@ -1021,6 +1022,25 @@ are bounded below. -/
 theorem bddBelow_image_weakYamabeQuotient (hn : 2 < finrank ℝ E) :
     BddBelow (weakYamabeQuotient I '' {w : SobolevH1 I M | w ≠ 0}) :=
   ⟨_, fun _ ⟨w, _, h⟩ ↦ h ▸ neg_integral_scalarCurvature_negPart_rpow_le_weakYamabeQuotient hn w⟩
+
+/-- **The Yamabe invariant bounds the energy.** In dimension `n > 2`, every `w ∈ H¹(M)` satisfies
+`Y (∫ |w| ^ pₙ dV) ^ (2 / pₙ) ≤ E_g(w, w)`, where `Y` is the infimum of the weak Yamabe quotient
+over the nonzero elements of `H¹(M)`. -/
+theorem sInf_weakYamabeQuotient_mul_le_energyForm (hn : 2 < finrank ℝ E) (w : SobolevH1 I M) :
+    sInf (weakYamabeQuotient I '' {w : SobolevH1 I M | w ≠ 0}) *
+        (∫ x, |SobolevH1.toLp w x| ^ criticalExponent (finrank ℝ E) ∂riemannianVolume I M) ^
+          (2 / criticalExponent (finrank ℝ E)) ≤ energyForm I w w := by
+  have hpos := SobolevH1.integral_abs_toLp_rpow_pos_iff (I := I) (M := M) hn
+    (criticalExponent_pos hn) (criticalExponent_def _).le (w := w)
+  rcases eq_or_ne w 0 with rfl | hw
+  · have hN : ∫ x, |SobolevH1.toLp (0 : SobolevH1 I M) x| ^ criticalExponent (finrank ℝ E)
+        ∂riemannianVolume I M = 0 :=
+      le_antisymm (not_lt.1 fun h ↦ hpos.1 h rfl)
+        (integral_nonneg fun _ ↦ Real.rpow_nonneg (abs_nonneg _) _)
+    rw [hN, Real.zero_rpow (div_pos two_pos (criticalExponent_pos hn)).ne', mul_zero]
+    simp
+  have hQ := csInf_le (bddBelow_image_weakYamabeQuotient hn) (mem_image_of_mem _ hw)
+  rwa [weakYamabeQuotient_def, le_div_iff₀ (Real.rpow_pos_of_pos (hpos.2 hw) _)] at hQ
 
 /-- **Positive scalar curvature bounds the weak Yamabe quotient away from zero.** On a closed
 manifold of dimension `n > 2` with `Scal_g > 0`, there is a constant `C > 0` such that
