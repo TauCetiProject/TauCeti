@@ -543,9 +543,11 @@ private theorem length_stk_haltList_le (tm : FinTM2) [Finite (tm.Γ tm.k₁)]
     (y : List (tm.Γ tm.k₁)) (pref bound time : ℕ) (k : tm.K) :
     ((haltList tm y).stk k).length ≤ heightBound tm pref bound time y.length := by
   obtain rfl | hk := eq_or_ne k tm.k₁
-  · simp [haltList, heightBound, blankCount]
-    omega
-  · simp [haltList, hk]
+  · rw [haltList_stk, update_self]
+    calc
+      y.length ≤ blankCount tm time y.length := Nat.le_add_left _ _
+      _ ≤ heightBound tm pref bound time y.length := Nat.le_add_left _ _
+  · simp [haltList_stk, hk]
 
 private theorem models_clauses_iff {tm : FinTM2} [Finite (tm.Γ tm.k₁)] [DecidableEq (Atom tm)]
     {τ : Atom tm → Bool} (x : List (tm.Γ tm.k₀)) (bound time : ℕ) (y : List (tm.Γ tm.k₁)) :

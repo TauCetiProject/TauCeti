@@ -54,14 +54,6 @@ def Stmt.readDepth : Stmt Γ Λ σ → ℕ
 
 @[simp] theorem Stmt.readDepth_halt : (.halt : Stmt Γ Λ σ).readDepth = 0 := (rfl)
 
-private theorem head?_append_eq (pre suf : List α) (h : suf ≠ [] → 0 < pre.length) :
-    (pre ++ suf).head? = pre.head? := by
-  cases pre <;> simp_all
-
-private theorem tail_append_eq (pre suf : List α) (h : suf ≠ [] → 0 < pre.length) :
-    (pre ++ suf).tail = pre.tail ++ suf := by
-  cases pre <;> simp_all
-
 variable [DecidableEq K]
 
 /-- If each nonempty suffix starts beyond the read depth, the statement leaves those suffixes
@@ -71,6 +63,12 @@ theorem stepAux_append_stacks (q : Stmt Γ Λ σ) (v : σ)
     stepAux q v (fun k => pre k ++ suf k) =
       let c := stepAux q v pre
       { c with stk := fun k => c.stk k ++ suf k } := by
+  have read_top {k : K} {xs : List (Γ k)} {d : ℕ} (depth : suf k ≠ [] → d + 1 ≤ xs.length) :
+      (xs ++ suf k).head? = xs.head? ∧ (xs ++ suf k).tail = xs.tail ++ suf k := by
+    obtain hs | hs := eq_or_ne (suf k) []
+    · simp only [hs, List.append_nil, and_self]
+    · have hx := List.length_pos_iff.mp ((Nat.succ_pos d).trans_le (depth hs))
+      exact ⟨List.head?_append_of_ne_nil xs hx, List.tail_append_of_ne_nil hx⟩
   induction q generalizing v pre with
   | push k f q ih =>
     simp only [stepAux, ← List.cons_append]
@@ -86,14 +84,11 @@ theorem stepAux_append_stacks (q : Stmt Γ Λ σ) (v : σ)
       exact hk.trans (Nat.le_succ _)
     · simpa only [update_of_ne hjk, Stmt.readDepth] using h j hj
   | peek k f q ih =>
-    have hk : suf k ≠ [] → 0 < (pre k).length := fun hn =>
-      (Nat.succ_pos _).trans_le (h k hn)
-    simp only [stepAux, head?_append_eq _ _ hk]
+    simp only [stepAux, (read_top (h k)).1]
     exact ih _ _ (fun j hj => (Nat.le_succ _).trans (h j hj))
   | pop k f q ih =>
-    have hk : suf k ≠ [] → 0 < (pre k).length := fun hn =>
-      (Nat.succ_pos _).trans_le (h k hn)
-    simp only [stepAux, head?_append_eq _ _ hk, tail_append_eq _ _ hk]
+    obtain ⟨hhead, htail⟩ := read_top (h k)
+    simp only [stepAux, hhead, htail]
     have hu : update (fun i => pre i ++ suf i) k ((pre k).tail ++ suf k) =
         fun i => update pre k (pre k).tail i ++ suf i :=
       (Pi.map_update (f := fun i xs => xs ++ suf i) pre k (pre k).tail).symm

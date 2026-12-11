@@ -567,7 +567,8 @@ theorem ruleClause_def {V : Type*} (r : List V × V) :
 theorem exists_mem_ruleClause_iff {V : Type*} (τ : V → Bool) (r : List V × V) :
     (∃ l ∈ ruleClause r, τ l.1 = l.2) ↔
       (∀ v ∈ r.1, τ v = true) → τ r.2 = true := by
-  simp [ruleClause_def]
+  simp only [ruleClause_def, List.mem_append, List.mem_map, List.mem_cons, List.not_mem_nil,
+    or_false, exists_or_eq_imp, ↓existsAndEq, and_true]
   grind
 
 end TauCeti.Propositional
