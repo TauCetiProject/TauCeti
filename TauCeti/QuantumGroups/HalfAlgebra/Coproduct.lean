@@ -81,7 +81,7 @@ theorem freeBraidedComul_contract_left (i : I) (x : A) :
         tmul_mul_tmul_of_mem_left 𝒯 𝒯 χ _ (hι j)]
       simp only [one_mul, map_add, hp,
         ← GradedAlgHom.coe_toAlgHom, rescale_toAlgHom_eq_diagScale 𝒯 hι,
-        freePairing_ι_right_mul, freePairing_ι_diagScale, e, augmentLeft_tmul,
+        freePairing_ι_ι_mul, freePairing_ι_diagScale, e, augmentLeft_tmul,
         mul_smul, mul_smul_comm]
     | add a b ha hb =>
       simp only [mul_add, map_add, smul_add, ha, hb]
@@ -116,7 +116,7 @@ theorem freeBraidedComul_contract_right (i : I) (x : A) :
         tmul_mul_one_tmul]
       simp only [mul_one, map_add, hp, ← GradedAlgHom.coe_toAlgHom,
         rescale_toAlgHom_eq_diagScale 𝒯 hι, freePairing_ι_diagScale,
-        freePairing_ι_right_mul_ι, rightRescaleChar_apply, e, augmentRight_tmul,
+        freePairing_ι_mul_ι, rightRescaleChar_apply, e, augmentRight_tmul,
         mul_smul, smul_mul_assoc, add_comm]
     | add a b ha hb =>
       simp only [add_mul, map_add, smul_add, ha, hb]
@@ -150,7 +150,7 @@ theorem freeBraidedComul_freeRemove (i : I) (x : A) :
       freeBraidedComul_contract_left 𝒯 hι χ i z
   have h : δ ∘ₗ (contract ∘ₗ δ) = (contract ∘ₗ δ).rTensor A ∘ₗ δ := by
     simpa only [contract, LinearMap.comp_assoc] using
-      LinearMap.comp_lid_rTensor_of_coassoc δ (freeBraidedComul_coassoc_toTensorProduct 𝒯 hι χ) f
+      LinearMap.comp_lid_rTensor_of_coassoc δ (freeBraidedComulLinear_coassoc 𝒯 hι χ) f
   rw [hc] at h
   exact DFunLike.congr_fun h x
 
@@ -168,7 +168,7 @@ theorem freeBraidedComul_freeRemoveRight (i : I) (x : A) :
       freeBraidedComul_contract_right 𝒯 hι χ i z
   have h : δ ∘ₗ (contract ∘ₗ δ) = (contract ∘ₗ δ).lTensor A ∘ₗ δ := by
     simpa only [contract, LinearMap.comp_assoc] using
-      LinearMap.comp_rid_lTensor_of_coassoc δ (freeBraidedComul_coassoc_toTensorProduct 𝒯 hι χ) f
+      LinearMap.comp_rid_lTensor_of_coassoc δ (freeBraidedComulLinear_coassoc 𝒯 hι χ) f
   rw [hc] at h
   exact DFunLike.congr_fun h x
 

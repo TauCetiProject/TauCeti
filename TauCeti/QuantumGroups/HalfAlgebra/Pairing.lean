@@ -157,7 +157,7 @@ theorem freePairing_ι_ι (i j : I) :
 /-- Pairing a generator with a product headed by a generator gives their Kronecker delta
 times the constant term of the remaining factor. -/
 @[simp high]
-theorem freePairing_ι_right_mul (i j : I) (a : FreeAlgebra R I) :
+theorem freePairing_ι_ι_mul (i j : I) (a : FreeAlgebra R I) :
     freePairing χ (ι R i) (ι R j * a) = (if i = j then 1 else 0 : R) * algebraMapInv a := by
   rw [freePairing_ι_left, freeRemove_ι_mul]
   by_cases hij : i = j <;> simp [hij]
@@ -165,7 +165,7 @@ theorem freePairing_ι_right_mul (i j : I) (a : FreeAlgebra R I) :
 /-- Pairing a generator with a product ending in a generator gives their Kronecker delta
 times the constant term of the preceding factor. -/
 @[simp high]
-theorem freePairing_ι_right_mul_ι (i j : I) (a : FreeAlgebra R I) :
+theorem freePairing_ι_mul_ι (i j : I) (a : FreeAlgebra R I) :
     freePairing χ (ι R i) (a * ι R j) = (if i = j then 1 else 0 : R) * algebraMapInv a := by
   rw [freePairing_ι_left, ← algebraMapInv_freeRemoveRight, freeRemoveRight_mul_ι]
   by_cases hij : i = j <;> simp [hij]

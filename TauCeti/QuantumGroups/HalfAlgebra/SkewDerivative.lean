@@ -27,7 +27,8 @@ linear maps `Lᵢ`, `Rᵢ` of `T` with `Lᵢ θⱼ = Rᵢ θⱼ = δᵢⱼ` and,
 `Lᵢ (x y) = Lᵢ x · y + χ(αᵢ, |x|) x · Lᵢ y`,
 `Rᵢ (x y) = χ(αᵢ, |y|) Rᵢ x · y + x · Rᵢ y`.
 
-The factor `χ(αᵢ, |x|)` is the action on `x` of the diagonal scaling `θⱼ ↦ χ i j θⱼ`, so `Lᵢ` is a
+The factor `χ(αᵢ, |x|)` is the action on `x` of the diagonal scaling `θⱼ ↦ χ i j θⱼ`
+(`FreeAlgebra.diagScale`, from `TauCeti.Algebra.FreeAlgebra.Rescale`), so `Lᵢ` is a
 skew derivation of `T` twisted by an algebra endomorphism, and `Rᵢ` is its mirror image under word
 reversal. They are the components of the braided coproduct `r(x)` along `θᵢ ⊗ T` and `T ⊗ θᵢ`,
 and they compute the bilinear form whose radical defines the positive part `f` of the quantum
@@ -35,8 +36,6 @@ group.
 
 ## Main definitions
 
-* `FreeAlgebra.diagScale c`: the diagonal scaling `θⱼ ↦ cⱼ θⱼ` of the free algebra, through which
-  the torus acts.
 * `TauCeti.freeRemove χ i`: the left skew derivative `Lᵢ`, a `TauCeti.SigmaDerivation` for the
   scaling `diagScale (χ i)`.
 * `TauCeti.freeRemoveRight χ i`: the right skew derivative `Rᵢ`, the conjugate of `Lᵢ` by word

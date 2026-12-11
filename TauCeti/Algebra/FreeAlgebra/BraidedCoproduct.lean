@@ -102,7 +102,7 @@ theorem freeBraidedComulLinear_ι_mul (i : I) (x : A) :
     abel
 
 /-- Coassociativity of the free braided coproduct on the underlying tensor products. -/
-theorem freeBraidedComul_coassoc_toTensorProduct (x : A) :
+theorem freeBraidedComulLinear_coassoc (x : A) :
     TensorProduct.assoc R A A A ((δ).rTensor A (δ x)) =
       (δ).lTensor A (δ x) := by
   simp only [freeBraidedComulLinear_apply]
