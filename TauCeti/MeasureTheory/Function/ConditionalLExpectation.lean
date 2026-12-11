@@ -40,10 +40,7 @@ The construction uses Mathlib's `condLExp`, `ae_eq_condLExp` and `Measure.withDe
 For the classical measure-change formula, see Karatzas and Shreve,
 *Brownian Motion and Stochastic Calculus*, second edition, §3.5.
 
-Bounds on set integrals over conditioning sets become pointwise conditional bounds. An
-`m`-measurable `X` whose set integrals over the conditioning sets are at most those of `Z`
-satisfies `X ≤ E[Z | m]` almost everywhere
-(`TauCeti.MeasureTheory.ae_le_condLExp_of_forall_setLIntegral_le`). If
+Bounds on set integrals over conditioning sets become pointwise conditional bounds. If
 `∫_A X ≤ C (∫_A Z) ^ r P(A) ^ (1 - r)` for every conditioning set `A` of finite measure, with
 `0 ≤ r`, then `E[X | m] ≤ C E[Z | m] ^ r` almost everywhere
 (`TauCeti.MeasureTheory.condLExp_le_mul_condLExp_rpow_of_setLIntegral_le`); the proof compares
@@ -276,18 +273,6 @@ theorem setLIntegral_tsub_le_of_forall_setLIntegral_le (hm : m ≤ m₀) [SigmaF
         rw [h₃] at h₂
         exact tsub_le_iff_right.2 (h₁.trans h₂)
     _ = ∫⁻ ω in s, (Y ω - c) ∂P := setLIntegral_condLExp hm P _ hs
-
-/-- **Domination by a conditional expectation.** A function measurable for the conditioning
-sigma-algebra whose set integrals over the conditioning sets are at most those of `Z` is almost
-everywhere at most `E[Z | m]`. This applies to the values of a nonnegative submartingale before a
-fixed time. -/
-theorem ae_le_condLExp_of_forall_setLIntegral_le (hm : m ≤ m₀) [SigmaFinite (P.trim hm)]
-    (hX : Measurable[m] X)
-    (h : ∀ s, MeasurableSet[m] s → ∫⁻ ω in s, X ω ∂P ≤ ∫⁻ ω in s, Z ω ∂P) :
-    X ≤ᵐ[P] P⁻[Z | m] := by
-  refine ae_le_of_ae_le_trim (ae_le_of_forall_setLIntegral_le_of_sigmaFinite hX fun s hs _ ↦ ?_)
-  rw [setLIntegral_trim hm hX hs, setLIntegral_condLExp_trim hm P Z hs]
-  exact h s hs
 
 /-- **A localized conditional bound from set integrals.** On a conditioning set `S`, a bound
 `∫_A X ≤ b P(A)` on the sets `A ⊆ S` of the conditioning sigma-algebra of finite measure bounds

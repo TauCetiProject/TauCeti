@@ -778,8 +778,8 @@ theorem eLpNorm_tsum_biSup_rpow_rpow_inv_le_of_le_exponent [Countable ι] [Count
   have hle : ∀ᵐ ω ∂μ, ∀ i, ∀ j, j ≤ n → u i j ω ≤ μ⁻[u i n | ℱ j] ω := by
     refine ae_all_iff.2 fun i ↦ ae_all_iff.2 fun j ↦ ?_
     by_cases hj : j ≤ n
-    · filter_upwards [MeasureTheory.ae_le_condLExp_of_forall_setLIntegral_le (ℱ.le j)
-        (hu i j hj) (hsub i j hj)] with ω hω using fun _ ↦ hω
+    · filter_upwards [(MeasureTheory.ae_le_condLExp_iff_forall_setLIntegral_le (ℱ.le j)
+        (hu i j hj)).2 (hsub i j hj)] with ω hω using fun _ ↦ hω
     · exact ae_of_all _ fun ω h ↦ absurd h hj
   refine (eLpNorm_mono_eNorm_ae ((Measurable.tsum fun i ↦ (Measurable.biSup (Iic n)
     (to_countable _) fun j hj ↦ (hu i j hj).mono (ℱ.le j) le_rfl).pow_const q).pow_const
