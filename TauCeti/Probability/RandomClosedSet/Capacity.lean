@@ -13,21 +13,21 @@ import Mathlib.MeasureTheory.Measure.Real
 # Capacity functionals of random closed sets
 
 The **capacity functional** of a random closed set `Z : Ω → Closeds E` under `P` is
-`T(C) = P(Z ∩ C ≠ ∅)` (`TauCeti.capacity`), and its **successive differences** are
-`S_0(C_0) = 1 − T(C_0)` and
+`T(C) = P(Z ∩ C ≠ ∅)` (`TauCeti.RandomClosedSet.capacity`), and its **successive differences**
+are `S_0(C_0) = 1 − T(C_0)` and
 `S_k(C_0; C_1, …, C_k) = S_{k−1}(C_0; C_1, …, C_{k−1}) − S_{k−1}(C_0 ∪ C_k; C_1, …, C_{k−1})`
-(`TauCeti.succDiff`). Random closed sets are measurable for the Fell σ-algebra
+(`TauCeti.RandomClosedSet.succDiff`). Random closed sets are measurable for the Fell σ-algebra
 `TauCeti.fellMeasurableSpace`, used here as a local instance.
 
 ## Main results
 
-* `TauCeti.succDiff_eq`: for a probability measure and compact `C_0, …, C_k`,
+* `TauCeti.RandomClosedSet.succDiff_eq`: for a probability measure and compact `C_0, …, C_k`,
   `S_k(C_0; C_1, …, C_k) = P(Z ∩ C_0 = ∅, Z ∩ C_i ≠ ∅ for i = 1, …, k)`, in any topological space.
-* `TauCeti.capacity_properties`: in a Hausdorff space, `0 ≤ T ≤ 1`, `T(∅) = 0`, `T` is upper
-  semicontinuous along decreasing sequences of compact sets, and `T` is completely alternating:
-  `S_k ≥ 0` on compact sets.
-* `TauCeti.map_eq_of_capacity_eq`: two random closed sets whose capacity functionals agree on
-  compact sets have the same law.
+* `TauCeti.RandomClosedSet.capacity_properties`: in a Hausdorff space, `0 ≤ T ≤ 1`, `T(∅) = 0`,
+  `T` is upper semicontinuous along decreasing sequences of compact sets, and `T` is completely
+  alternating: `S_k ≥ 0` on compact sets.
+* `TauCeti.RandomClosedSet.map_eq_of_capacity_eq`: two random closed sets whose capacity
+  functionals agree on compact sets have the same law.
 
 ## References
 
@@ -48,7 +48,7 @@ open scoped ENNReal Topology
 
 attribute [local instance] TauCeti.fellMeasurableSpace
 
-namespace TauCeti
+namespace TauCeti.RandomClosedSet
 
 variable {E : Type*} [TopologicalSpace E] {Ω : Type*} [MeasurableSpace Ω]
 
@@ -209,4 +209,4 @@ theorem map_eq_of_capacity_eq {Ω' : Type*} [MeasurableSpace Ω'] {P : Measure �
     measureReal_setOf_inter_eq_empty_eq_one_sub_capacity hZ hC,
     measureReal_setOf_inter_eq_empty_eq_one_sub_capacity hZ' hC, h C hC]
 
-end TauCeti
+end TauCeti.RandomClosedSet
