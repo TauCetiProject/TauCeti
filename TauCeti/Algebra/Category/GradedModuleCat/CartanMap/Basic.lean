@@ -34,6 +34,9 @@ the textbook `G₀^gr(mod A)` when `A` is moreover noetherian.
 
 Both subcategories are extension closed for any grading data: finite generation passes to
 extensions, and a short exact sequence with projective quotient splits on underlying modules.
+Finite graded modules with projective underlying module are also extension closed inside finite
+graded modules and closed under kernels of epimorphisms onto modules with projective underlying
+module, without a decomposition hypothesis.
 When `𝒜` is a decomposition of `A`, the exact structure on the graded projectives is moreover
 split: a conflation with projective quotient splits in the graded module category. The inclusion
 into the finite graded modules is compatible with the grading shift, so its map on Grothendieck
@@ -63,6 +66,10 @@ Grothendieck groups live in the same universe as the coefficient data.
 * `TauCeti.isExtensionClosed_gradedFiniteModules` and
   `TauCeti.isExtensionClosed_gradedFiniteProjectiveModules`: both properties are extension closed
   in the abelian category of graded modules.
+* `TauCeti.isExtensionClosed_gradedFiniteProjectiveModules_in_finiteModules`: extension closure
+  inside the exact category of finite graded modules.
+* `TauCeti.gradedFiniteProjectiveModules_prop_X₁`: kernel closure when the middle term has finite
+  projective underlying module and the quotient has projective underlying module.
 * `TauCeti.gradedFiniteModules_shift` and `TauCeti.gradedFiniteProjectiveModules_shift`: both
   properties are stable under the grading shift.
 * `TauCeti.gradedFiniteModulesExactStructure_conflation_iff` and
@@ -336,8 +343,8 @@ theorem isExtensionClosed_gradedFiniteProjectiveModules :
 /-- In a short exact sequence of graded modules whose middle term has a finitely generated
 projective underlying `A`-module and whose quotient has a projective underlying `A`-module,
 the kernel has a finitely generated projective underlying `A`-module. No decomposition of `𝒜`
-is needed. As in `TauCeti.isExtensionClosed_gradedFiniteProjectiveModules`, the argument splits
-only the underlying module sequence. -/
+is needed. See also `TauCeti.isExtensionClosed_gradedFiniteProjectiveModules` for extension
+closure. -/
 theorem gradedFiniteProjectiveModules_prop_X₁ {S : ShortComplex (GradedModuleCat.{uA} 𝒜)}
     (hS : S.ShortExact) (h₂ : gradedFiniteProjectiveModules 𝒜 S.X₂)
     (h₃ : Module.Projective A S.X₃) : gradedFiniteProjectiveModules 𝒜 S.X₁ := by
@@ -345,23 +352,15 @@ theorem gradedFiniteProjectiveModules_prop_X₁ {S : ShortComplex (GradedModuleC
   let : Module.Finite A S.X₂ := h₂fin
   let : Module.Projective A S.X₂ := h₂proj
   let : Module.Projective A S.X₃ := h₃
-  -- The forgetful functor preserves the underlying module structures.
-  let T := S.map GradedModuleCat.toModuleCat
-  have : Projective T.X₃ := by
-    simpa [T, ShortComplex.map, GradedModuleCat.toModuleCat] using
-      (inferInstance : Projective (ModuleCat.of A S.X₃))
-  have : Module.Finite A T.X₂ := by
-    dsimp [T, ShortComplex.map, GradedModuleCat.toModuleCat]
-    exact h₂fin
-  have : Module.Projective A T.X₂ := by
-    dsimp [T, ShortComplex.map, GradedModuleCat.toModuleCat]
-    exact h₂proj
+  -- Identify the forgotten quotient with its underlying bundled module for instance search.
+  have : Projective (S.map GradedModuleCat.toModuleCat).X₃ :=
+    inferInstanceAs (Projective (ModuleCat.of A S.X₃))
   let s := (hS.map_of_exact GradedModuleCat.toModuleCat).splittingOfProjective
-  let r : Retract T.X₁ T.X₂ := ⟨T.f, s.r, s.f_r⟩
-  apply gradedFiniteProjectiveModules_iff.2
-  have hr := And.intro r.moduleFinite r.moduleProjective
-  dsimp [T, ShortComplex.map, GradedModuleCat.toModuleCat] at hr
-  exact hr
+  -- The forgetful functor sends each term to its underlying bundled module, so the
+  -- splitting gives a retract directly between these underlying modules.
+  let r : Retract (ModuleCat.of A S.X₁) (ModuleCat.of A S.X₂) :=
+    ⟨(S.map GradedModuleCat.toModuleCat).f, s.r, s.f_r⟩
+  exact gradedFiniteProjectiveModules_iff.2 ⟨r.moduleFinite, r.moduleProjective⟩
 
 instance : (gradedFiniteModules 𝒜).IsClosedUnderBinaryProducts :=
   (isExtensionClosed_gradedFiniteModules (𝒜 := 𝒜)).isClosedUnderBinaryProducts

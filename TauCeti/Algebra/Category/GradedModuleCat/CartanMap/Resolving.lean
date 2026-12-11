@@ -13,17 +13,15 @@ public import TauCeti.CategoryTheory.Exact.Resolving
 /-!
 # Resolving graded modules with projective underlying module
 
-Let `A` be a `k`-algebra and let `𝒜 : ℤ → Submodule k A` be grading data. Among finitely
-generated graded modules, those whose underlying modules are projective are closed under
-extensions and kernels of epimorphisms between them. The latter assertion uses a splitting on
-underlying modules only; no homogeneous splitting, or decomposition of the algebra grading, is
-required.
+Let `A` be a `k`-algebra and let `𝒜 : ℤ → Submodule k A` be grading data. A graded
+module admitting a finite resolution by modules with finite projective underlying module is
+itself finite. Such resolutions can be computed either in all graded modules or in the exact
+category of finitely generated graded modules.
 
-Finite resolutions by these objects can be computed either in all graded modules or in the
-exact category of finitely generated graded modules. Consequently, if every finite graded
-module has such a resolution, these objects form a resolving subcategory. This supplies the
-resolving hypotheses for the resolution theorem even when projectivity of the underlying
-module has not been identified with categorical projectivity in the graded category.
+Consequently, if every finite graded module has such a resolution, these objects form a
+resolving subcategory, using the extension and kernel closure results from
+`TauCeti.Algebra.Category.GradedModuleCat.CartanMap.Basic`. This supplies the resolving
+hypotheses for the resolution theorem without a decomposition hypothesis on the algebra grading.
 
 ## References
 
@@ -42,8 +40,7 @@ universe uk uA
 variable {k : Type uk} [CommRing k] {A : Type uA} [Ring A] [Algebra k A]
   (𝒜 : ℤ → Submodule k A)
 
-/-- A graded module admitting a finite resolution by finite graded projectives is itself finite.
-Each resolution step presents its target as a quotient of a finite graded module. -/
+/-- A graded module admitting a finite resolution by finite graded projectives is itself finite. -/
 theorem gradedAdmitsFiniteProjectiveResolution_le_finiteModules :
     (gradedModuleCanonicalExactStructure 𝒜).admitsFiniteResolution
         (gradedFiniteProjectiveModules 𝒜) ≤ gradedFiniteModules 𝒜 := by
@@ -59,8 +56,7 @@ theorem gradedAdmitsFiniteProjectiveResolution_le_finiteModules :
     ((GradedModuleCat.epi_iff_surjective p).1 hconf.epi_g)
 
 /-- Restricting to finite graded modules does not change whether a finite graded module has a
-finite resolution by modules with finite projective underlying module. All the syzygies of
-such a resolution are finite, since they themselves admit finite resolutions. -/
+finite resolution by modules with finite projective underlying module. -/
 theorem admitsFiniteResolution_gradedFiniteProjectiveModules_in_finiteModules_iff
     (M : (gradedFiniteModules 𝒜).FullSubcategory) :
     (gradedFiniteModulesExactStructure 𝒜).toExactStructure.admitsFiniteResolution
@@ -82,8 +78,6 @@ theorem isResolving_gradedFiniteProjectiveModules_in_finiteModules
         (gradedFiniteProjectiveModules 𝒜)) :
     (gradedFiniteModulesExactStructure 𝒜).toExactStructure.IsResolving
       ((gradedFiniteProjectiveModules 𝒜).inverseImage (gradedFiniteModules 𝒜).ι) := by
-  let P := (gradedFiniteProjectiveModules 𝒜).inverseImage (gradedFiniteModules 𝒜).ι
-  let : P.IsClosedUnderBinaryProducts := inferInstance
   exact
     { isExtensionClosed := isExtensionClosed_gradedFiniteProjectiveModules_in_finiteModules (𝒜 := 𝒜)
       prop_X₁ := fun {S} hS h₂ h₃ =>

@@ -33,7 +33,7 @@ variable {C : Type u} [Category.{v} C] [Preadditive C] [HasZeroObject C]
 namespace FiniteResolution
 
 /-- Restrict a finite resolution to an induced full subcategory containing every object of finite
-`P`-dimension. Each syzygy belongs to the subcategory because the remaining tail resolves it. -/
+`P`-dimension. -/
 def restrict : ∀ {X : C} (_r : E.FiniteResolution P X) (hX : Q X),
     (E.fullSubcategory Q hQ).FiniteResolution (P.inverseImage Q.ι) ⟨X, hX⟩
   | X, .base hP, hX => .base ((P.prop_inverseImage_iff Q.ι ⟨X, hX⟩).2 hP)
@@ -43,10 +43,37 @@ def restrict : ∀ {X : C} (_r : E.FiniteResolution P X) (hX : Q X),
       let i' : (⟨K, hK⟩ : Q.FullSubcategory) ⟶ ⟨Y, hY'⟩ := ObjectProperty.homMk i
       let p' : (⟨Y, hY'⟩ : Q.FullSubcategory) ⟶ ⟨_, hX⟩ := ObjectProperty.homMk p
       have w' : i' ≫ p' = 0 := ObjectProperty.hom_ext _ w
+      -- The inclusion sends homMk maps to the original maps definitionally.
       have hmap : (ShortComplex.mk i' p' w').map Q.ι = ShortComplex.mk i p w := by
         rfl
       exact .step ((P.prop_inverseImage_iff Q.ι ⟨Y, hY'⟩).2 hY) i' p' w'
         ((E.fullSubcategory_conflation_iff hQ _).2 (hmap ▸ hc)) (restrict r hK)
+
+@[simp]
+theorem restrict_base {X : C} (hP : P X) (hX : Q X) :
+    (base (E := E) hP).restrict hQ hPQ hX =
+      .base ((P.prop_inverseImage_iff Q.ι ⟨X, hX⟩).2 hP) := (rfl)
+
+@[simp]
+theorem restrict_step {K Y X : C} (hY : P Y) (i : K ⟶ Y) (p : Y ⟶ X)
+    (w : i ≫ p = 0) (hc : E.Conflation (ShortComplex.mk i p w))
+    (r : E.FiniteResolution P K) (hX : Q X) :
+    (step hY i p w hc r).restrict hQ hPQ hX =
+      let hK := hPQ K ((E.admitsFiniteResolution_iff P).2 ⟨r⟩)
+      let hY' := hPQ Y (E.le_admitsFiniteResolution P Y hY)
+      let i' : (⟨K, hK⟩ : Q.FullSubcategory) ⟶ ⟨Y, hY'⟩ := ObjectProperty.homMk i
+      let p' : (⟨Y, hY'⟩ : Q.FullSubcategory) ⟶ ⟨X, hX⟩ := ObjectProperty.homMk p
+      let w' : i' ≫ p' = 0 := ObjectProperty.hom_ext _ w
+      .step ((P.prop_inverseImage_iff Q.ι ⟨Y, hY'⟩).2 hY) i' p' w'
+        ((E.fullSubcategory_conflation_iff hQ _).2 hc) (r.restrict hQ hPQ hK) := (rfl)
+
+/-- Restriction preserves the length of a finite resolution. -/
+@[simp]
+theorem length_restrict {X : C} (r : E.FiniteResolution P X) (hX : Q X) :
+    (r.restrict hQ hPQ hX).length = r.length := by
+  induction r with
+  | base hP => simp only [restrict_base, length_base]
+  | step hY i p w hc r ih => simp only [restrict_step, length_step, ih]
 
 /-- Restriction preserves the alternating fold when restricted terms are evaluated on their
 underlying objects. -/
