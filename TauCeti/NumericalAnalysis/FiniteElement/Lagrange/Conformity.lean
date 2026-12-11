@@ -8,6 +8,7 @@ module
 public import TauCeti.NumericalAnalysis.FiniteElement.BoundaryFacet
 public import TauCeti.NumericalAnalysis.FiniteElement.Conformity
 public import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.Space
+public import TauCeti.Analysis.Sobolev.W1p.Restriction
 import TauCeti.Analysis.Sobolev.LipschitzDomain.Trace.Simplex
 import TauCeti.Analysis.Convex.Combination
 import TauCeti.Analysis.Convex.Measure
@@ -248,6 +249,19 @@ theorem coe_lagrangeEquivW1p_eq_iff (v : M.lagrangeSpace k) (u : W1p volume M.do
   refine ⟨fun h => h ▸ M.value_lagrangeEquivW1p_ae v, fun h => ?_⟩
   exact W1p.ext_value_ae ((M.value_lagrangeEquivW1p_ae v).trans h.symm)
 
+/-- Restricting a Sobolev function represented by a Lagrange function to an open cell gives
+the cell polynomial almost everywhere. -/
+theorem value_restrictL_ae_cellPolynomial (v : M.lagrangeSpace k)
+    {u : W1p volume M.domainOpens p} (hu : W1p.value u =ᵐ[volume.restrict M.domainOpens] v)
+    (i : Fin M.numCells) :
+    W1p.value (W1p.restrictL (M.cellOpen_le_domainOpens i) u) =ᵐ[
+      volume.restrict ((M.cell i).cellOpen : Set _)] M.cellPolynomial k i v := by
+  refine (W1p.value_restrictL_ae (M.cellOpen_le_domainOpens i) u).trans
+    (Filter.EventuallyEq.trans (ae_restrict_of_ae_restrict_of_subset
+      (SetLike.coe_subset_coe.mpr (M.cellOpen_le_domainOpens i)) hu) ?_)
+  exact ((M.eqOn_cellPolynomial k v i).mono (M.cell i).cellOpen_subset_closedInterior).aeEq_restrict
+    ((M.cell i).cellOpen).isOpen.measurableSet
+
 /-- On each closed cell of a mesh, the value and weak gradient of a Sobolev Lagrange function
 on the open mesh domain agree almost everywhere with a polynomial of degree at most `k` and its
 classical gradient, respectively, for `1 ≤ p ≤ ∞`. -/
@@ -306,7 +320,7 @@ theorem eqOn_zero_frontier_of_mem_w1p0Submodule (hp : p ≠ ∞) (hf : f ∈ M.l
   have hK := M.cellOpen_le_domainOpens i
   have hface : ((M.cell i).faceOpposite j).closedInterior ⊆
       frontier (M.domainOpens : Set (EuclideanSpace ℝ (Fin (n + 1)))) := by
-    rw [M.frontier_domainOpens]
+    rw [M.coe_domainOpens, M.frontier_interior_domain]
     exact hb.closedInterior_subset_frontier
   have hqc : Continuous q := (contDiff_of_mem_polynomialsDegLE (n := 0) hq).continuous
   have hs : ((M.cell i).cellOpen : Set (EuclideanSpace ℝ (Fin (n + 1)))) ⊆ M.domainOpens :=

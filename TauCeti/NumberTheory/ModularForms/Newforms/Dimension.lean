@@ -40,6 +40,8 @@ dim S_k(N, 1)ⁿᵉʷ  = ∑_{M ∣ N} (μ * μ)(N / M) · dim S_k(Γ₀(M)).
 
 ## Main results
 
+* `TauCeti.finrank_cuspFormCharSpace_eq_add`: the dimension of `S_k(N, χ)` is the sum of those of
+  its old and new parts.
 * `TauCeti.finrank_cuspForm_Gamma1_eq_sum_card_divisors_mul`,
   `TauCeti.finrank_cuspFormCharSpace_eq_sum_dite_card_divisors_mul`,
   `TauCeti.finrank_cuspForm_Gamma0_eq_sum_card_divisors_mul`: the divisor-count dimension
@@ -71,6 +73,21 @@ open scoped MatrixGroups Moebius
 namespace TauCeti
 
 open _root_.CuspForm
+
+/-! ### The old and new parts of `S_k(N, χ)` -/
+
+/-- **The dimension of `S_k(N, χ)` is the sum of those of its old and new parts**:
+`dim S_k(N, χ) = dim S_k(N, χ)ᵒˡᵈ + dim S_k(N, χ)ⁿᵉʷ`, by the old/new decomposition of `S_k(N, χ)`
+(`TauCeti.sup_cuspFormsOld_cuspFormsNew_inf_cuspFormCharSpace`). -/
+theorem finrank_cuspFormCharSpace_eq_add {N : ℕ} [NeZero N] (k : ℤ) (χ : (ZMod N)ˣ →* ℂˣ) :
+    Module.finrank ℂ (cuspFormCharSpace k χ) =
+      Module.finrank ℂ ↥(cuspFormsOld N k ⊓ cuspFormCharSpace k χ) +
+        Module.finrank ℂ ↥(cuspFormsNew N k ⊓ cuspFormCharSpace k χ) := by
+  have h := Submodule.finrank_sup_add_finrank_inf_eq
+    (cuspFormsOld N k ⊓ cuspFormCharSpace k χ) (cuspFormsNew N k ⊓ cuspFormCharSpace k χ)
+  rwa [sup_cuspFormsOld_cuspFormsNew_inf_cuspFormCharSpace,
+    (disjoint_cuspFormsOld_cuspFormsNew_inf_cuspFormCharSpace N k χ).eq_bot, finrank_bot,
+    add_zero] at h
 
 /-! ### Forward divisor-count dimension convolutions -/
 

@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.CharP.Two
 public import Mathlib.LinearAlgebra.Matrix.BilinearForm
 public import Mathlib.LinearAlgebra.SymplecticGroup
-public import TauCeti.LinearAlgebra.QuadraticForm.Binary
+public import TauCeti.LinearAlgebra.QuadraticForm.Binary.Basic
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.LinearCombination
@@ -37,8 +37,8 @@ The characteristic-free polar-kernel descent, product, totally isotropic dimensi
 quadratic form `[a, b]` APIs live in `TauCeti.LinearAlgebra.QuadraticForm.Radical`,
 `TauCeti.LinearAlgebra.QuadraticForm.Prod`, `TauCeti.LinearAlgebra.QuadraticForm.Isometry`,
 `TauCeti.LinearAlgebra.QuadraticForm.TotallyIsotropic`, and
-`TauCeti.LinearAlgebra.QuadraticForm.Binary`. This file builds the characteristic-two structure
-that underpins the Arf invariant:
+`TauCeti.LinearAlgebra.QuadraticForm.Binary.Basic`. This file builds the characteristic-two
+structure that underpins the Arf invariant:
 
 1. **Characteristic-two diagonals and binary forms `[a, b]`.** In characteristic two, the diagonal
    submodule of `M × M` is `(Q.prod Q)`-totally-isotropic and equals its own polar orthogonal
@@ -61,7 +61,7 @@ that underpins the Arf invariant:
    nondegenerate alternating form on a complement of the polar kernel forces that kernel to have
    even dimension. The characteristic-free normal form `[a, b]` of a nonsingular plane representing
    `a ≠ 0` is `QuadraticMap.exists_equivalent_binaryQuadraticForm_of_represents` in
-   `TauCeti.LinearAlgebra.QuadraticForm.Binary`.
+   `TauCeti.LinearAlgebra.QuadraticForm.Binary.Basic`.
 
 ## Main definitions
 

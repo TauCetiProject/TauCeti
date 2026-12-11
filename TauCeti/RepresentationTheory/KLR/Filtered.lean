@@ -68,6 +68,13 @@ theorem isFiltered_map_iff (f : k →+* k') (hf : Function.Injective f) :
   refine ⟨fun hP i j h p q hpq ↦ hf ?_, fun hP ↦ hP.map f⟩
   simpa using hP i j h p q hpq
 
+/-- Homogeneous parameters are filtered: their lower coefficients of weight above the leading
+weight vanish, since every coefficient of the wrong weight does. -/
+theorem IsHomogeneous.isFiltered {P : Parameters A k} (hP : P.IsHomogeneous) : P.IsFiltered :=
+  fun i j h p q hw => hP.s_eq_zero i j h p q (by
+    rw [mul_comm (p : ℕ), mul_comm (q : ℕ)]
+    exact hw.ne')
+
 /-- Parameters with no lower terms are filtered. -/
 @[simp]
 theorem isFiltered_ofUnits (t : ∀ i j : I, i ≠ j → kˣ) (ht) :

@@ -235,8 +235,8 @@ lemma higherDirectImagePresheafBaseChangeToPresheaf_app_map {M N : X.Modules} (�
   rw [higherDirectImagePresheafBaseChangeToPresheaf_app_apply,
     higherDirectImagePresheafBaseChangeToPresheaf_app_apply,
     higherDirectImagePresheafMapBaseChange_app_map]
-  exact ConcreteCategory.congr_hom (congrArg (fun ψ ↦ ψ.app (op (g ⁻¹ᵁ V)))
-    ((f'.higherDirectImagePresheafToSheaf q).naturality ((Scheme.Modules.pullback g').map φ))) _
+  exact (f'.higherDirectImage_map_app_presheafToSheaf
+    ((Scheme.Modules.pullback g').map φ) q (g ⁻¹ᵁ V) _).symm
 
 /-- The base change map from the presheaf of modules `V ↦ H^q(f⁻¹ V, M)` to
 `g_* R^q f'_* g'^* M`, as a morphism of presheaves of modules. -/
@@ -330,7 +330,8 @@ lemma higherDirectImageBaseChange_app (M : X.Modules) :
 
 /-- The base change map is adjoint to `higherDirectImageBaseChangeTranspose`. -/
 lemma homEquiv_higherDirectImageBaseChange_app (M : X.Modules) :
-    (Scheme.Modules.pullbackPushforwardAdjunction g).homEquiv _ _
+    (Scheme.Modules.pullbackPushforwardAdjunction g).homEquiv ((f.higherDirectImage q).obj M)
+        ((f'.higherDirectImage q).obj ((Scheme.Modules.pullback g').obj M))
         ((higherDirectImageBaseChange h q).app M) =
       (higherDirectImageBaseChangeTranspose h q).app M := by
   rw [higherDirectImageBaseChange_app]
