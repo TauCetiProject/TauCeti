@@ -19,11 +19,11 @@ are written. Let `Φ : W → V` be an injective linear map, such as the inclusio
 differential of the inclusion of a Lie subgroup.
 
 * A covector `ν` with `K ν` in the image of `Φ` is determined by its restriction `ν ∘ Φ`
-  (`TauCeti.injOn_comp_setOf_apply_mem_range`): for two such covectors, `d = ν - ν'` has
+  (`LinearMap.injOn_comp_setOf_apply_mem_range`): for two such covectors, `d = ν - ν'` has
   `K d = Φ w`, so `d (K d) = (d ∘ Φ) w`, which vanishes when the restrictions agree.
 * Restricting the symmetric positive definite form `⟨K⁻¹ ·, ·⟩` of `V` to `W` along `Φ` and
   inverting gives a symmetric positive definite `L : W* → W` with `L (ν ∘ Φ) = w` whenever
-  `K ν = Φ w` (`TauCeti.exists_symm_posDef_apply_comp_eq`). So the norm square defined by `L`
+  `K ν = Φ w` (`LinearMap.exists_symm_posDef_apply_comp_eq`). So the norm square defined by `L`
   on `W*` agrees with that of `K` on the covectors `ν` with `K ν ∈ Φ(W)`:
   `(ν ∘ Φ) (L (ν ∘ Φ)) = ν (K ν)`.
 
@@ -35,12 +35,12 @@ public section
 
 open Module
 
-namespace TauCeti
+namespace LinearMap
 
 section CommRing
 
 variable {𝕜 V W : Type*} [CommRing 𝕜] [PartialOrder 𝕜] [AddCommGroup V] [Module 𝕜 V]
-  [AddCommGroup W] [Module 𝕜 W] {K : Dual 𝕜 V →ₗ[𝕜] V} {Φ : W →ₗ[𝕜] V}
+  [AddCommGroup W] [Module 𝕜 W] (K : Dual 𝕜 V →ₗ[𝕜] V) {Φ : W →ₗ[𝕜] V}
 
 /-- **A covector is determined by its restriction.** Let `K : V* → V` be positive definite and
 `Φ : W → V` linear. A covector `ν` with `K ν` in the image of `Φ` is determined by its restriction
@@ -59,7 +59,7 @@ end CommRing
 section Field
 
 variable {𝕜 V W : Type*} [Field 𝕜] [PartialOrder 𝕜] [AddCommGroup V] [Module 𝕜 V]
-  [AddCommGroup W] [Module 𝕜 W] {K : Dual 𝕜 V →ₗ[𝕜] V} {Φ : W →ₗ[𝕜] V}
+  [AddCommGroup W] [Module 𝕜 W] (K : Dual 𝕜 V →ₗ[𝕜] V) {Φ : W →ₗ[𝕜] V}
 
 /-- **Restricting a positive definite map `V* → V` along an injective map.** Let `K : V* → V` be
 symmetric and positive definite and `Φ : W → V` injective, in finite dimension. Then some
@@ -76,10 +76,10 @@ theorem exists_symm_posDef_apply_comp_eq [FiniteDimensional 𝕜 V] [FiniteDimen
     by_contra hne
     simpa [hν] using hKpos ν hne
   let eK := K.linearEquivOfInjective hKinj Subspace.dual_finrank_eq
-  have heK (ν : Dual 𝕜 V) : eK ν = K ν := rfl
+  have heK (ν : Dual 𝕜 V) : eK ν = K ν := K.linearEquivOfInjective_apply hKinj _ ν
   -- `P w = (K⁻¹ (Φ w)) ∘ Φ` is the restriction to `W` of the inner product `⟨K⁻¹ ·, ·⟩`.
   let P : W →ₗ[𝕜] Dual 𝕜 W := Φ.dualMap ∘ₗ eK.symm.toLinearMap ∘ₗ Φ
-  have hP (w u : W) : P w u = eK.symm (Φ w) (Φ u) := rfl
+  have hP (w u : W) : P w u = eK.symm (Φ w) (Φ u) := by simp [P, LinearMap.dualMap_apply]
   have hKΦ (w : W) : K (eK.symm (Φ w)) = Φ w := by rw [← heK, eK.apply_symm_apply]
   have hsymm (w u : W) : eK.symm (Φ w) (Φ u) = eK.symm (Φ u) (Φ w) := by
     simpa only [hKΦ] using hK (eK.symm (Φ w)) (eK.symm (Φ u))
@@ -107,9 +107,11 @@ theorem exists_symm_posDef_apply_comp_eq [FiniteDimensional 𝕜 V] [FiniteDimen
     simpa only [heP l, hKΦ] using hKpos _ hne
   · -- `ν = K⁻¹ (Φ w)`, so `ν ∘ Φ = P w`.
     have hν' : ν = eK.symm (Φ w) := by rw [← hν, ← heK, eK.symm_apply_apply]
-    rw [LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_eq, hν']
-    rfl
+    rw [LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_eq, hν',
+      P.linearEquivOfInjective_apply hPinj]
+    ext u
+    exact (hP w u).symm
 
 end Field
 
-end TauCeti
+end LinearMap

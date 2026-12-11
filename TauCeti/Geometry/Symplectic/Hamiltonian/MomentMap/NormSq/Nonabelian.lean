@@ -6,20 +6,21 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Kirwan.Basic
-public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.NormSq.Critical
+public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.NormSq.Basic
 
 import TauCeti.Geometry.Lie.Adjoint.Derivation
 import TauCeti.Geometry.Lie.Subgroup.Differential
 import TauCeti.Geometry.Lie.Subgroup.Torus.Conjugacy
 import TauCeti.Geometry.Manifold.Morse.CriticalPoints.Invariant
 import TauCeti.Geometry.Symplectic.Hamiltonian.EquivariantMomentMap.Restrict
+import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.NormSq.CriticalValue
 import TauCeti.LinearAlgebra.Dual.PosDef
 
 /-!
 # The critical values of the norm square of a nonabelian moment map
 
 Let a compact Lie group `G`, not necessarily commutative or connected, act smoothly on a compact
-finite-dimensional symplectic manifold `(M, σ)` without boundary, preserving `σ`, with a
+finite-dimensional manifold `M` without boundary, preserving a nondegenerate two-form `σ`, with a
 coadjoint-equivariant moment map `μ : M → 𝔤*`
 (`TauCeti.SmoothTwoForm.IsEquivariantMomentMap`). Let `K : 𝔤* → 𝔤` be symmetric, positive
 definite and `Ad`-equivariant, `K (Ad*_g ν) = Ad_g (K ν)`, such as the inverse of an
@@ -38,7 +39,8 @@ strata of the norm-square stratification.
 
 ## The reduction to a maximal torus
 
-The critical set of `f` is `G`-invariant, since `f` is (`TauCeti.momentNormSq_smul`,
+The critical set of `f` is `G`-invariant, since `f` is
+(`TauCeti.SmoothTwoForm.IsEquivariantMomentMap.momentNormSq_smul`,
 `TauCeti.smul_mem_criticalPoints_iff`). Fix a
 maximal torus `T` of `G` (`TauCeti.Lie.exists_isMaximalTorus`), with its closed-subgroup Lie
 group structure, and write `ι : T → G` for the inclusion and `𝔱` for the Lie algebra of `T`, on
@@ -48,7 +50,7 @@ the moment map `μ_T = dι^* ∘ μ` of the action of `T`
 
 * **The norm on `𝔱*`.** Restricting the form `⟨K⁻¹ ·, ·⟩` of `𝔤` to `𝔱` and inverting gives a
   symmetric positive definite `L : 𝔱* → 𝔱` with `L (dι^* ν) = η` whenever `K ν = dι η`
-  (`TauCeti.exists_symm_posDef_apply_comp_eq`).
+  (`LinearMap.exists_symm_posDef_apply_comp_eq`).
 * **Conjugation into `𝔱`.** Let `x` be critical for `f`. Every adjoint orbit meets the Lie algebra
   of `T` (`TauCeti.Lie.IsMaximalTorus.exists_Ad_mem_lieSubalgebraOfSubgroup`), so for some `g`
   the element `K (μ (g • x)) = Ad_g (K (μ x))` is `dι η` for some `η ∈ 𝔱`, and `y = g • x` is
@@ -59,9 +61,10 @@ the moment map `μ_T = dι^* ∘ μ` of the action of `T`
   `G` (`MonoidHom.fundamentalVectorField_groupLieAlgebraMap`), and `L (μ_T y) = η`. So `y` is
   critical for the norm square `‖μ_T‖² = ⟨μ_T, L μ_T⟩` of the torus moment map.
 * **Finiteness.** By Kirwan's theorem for the torus
-  (`TauCeti.SmoothTwoForm.IsMomentMap.finite_image_criticalPoints_momentNormSq`), `μ_T y` lies in
-  a finite set. A covector `ν` with `K ν ∈ dι 𝔱` is determined by its restriction `dι^* ν`
-  (`TauCeti.injOn_comp_setOf_apply_mem_range`). So `μ y` lies in a finite set, and `μ x` in one
+  (`finite_image_criticalPoints_momentNormSq_of_isNondegenerate`, in the namespace
+  `TauCeti.SmoothTwoForm.IsMomentMap`), `μ_T y` lies in a finite set. A covector `ν` with
+  `K ν ∈ dι 𝔱` is determined by its restriction `dι^* ν`
+  (`LinearMap.injOn_comp_setOf_apply_mem_range`). So `μ y` lies in a finite set, and `μ x` in one
   of finitely many coadjoint orbits.
 
 ## Main results
@@ -112,7 +115,7 @@ attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 inclusion `ι` is differentiable at `1`, and let `L : 𝔱* → 𝔱` be symmetric. If `y` is a critical
 point of `‖μ‖² = ⟨μ, K μ⟩` with `K (μ y) = dι η` and `L (μ y ∘ dι) = η`, then `y` is a critical
 point of the norm square `⟨μ_T, L μ_T⟩` of the restricted moment map `μ_T = μ ∘ dι`. -/
-private theorem mem_criticalPoints_momentNormSq_comp_subtype
+theorem mem_criticalPoints_momentNormSq_comp_subtype
     (h : σ.IsEquivariantMomentMap μ) (hσ : σ.IsNondegenerate)
     (hK : ∀ ν ν' : Dual ℝ (GroupLieAlgebra I G), ν (K ν') = ν' (K ν))
     {F HF : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
@@ -133,6 +136,17 @@ private theorem mem_criticalPoints_momentNormSq_comp_subtype
   exact (h.toIsMomentMap.mem_criticalPoints_momentNormSq_iff hK
     (hσ.nondegenerate_bilinFormAt _)).1 hy
 
+/-- **The norm square of an equivariant moment map is invariant.** If `μ` is
+coadjoint-equivariant and `K : 𝔤* → 𝔤` is `Ad`-equivariant, then `‖μ‖² = ⟨μ, K μ⟩` is invariant
+under `G`. -/
+theorem momentNormSq_smul (h : σ.IsEquivariantMomentMap μ)
+    (hKG : ∀ (g : G) (ν : Dual ℝ (GroupLieAlgebra I G)),
+      K (coadjointRepresentation ℝ I G g ν) = adjointRepresentation ℝ I G g (K ν))
+    (g : G) (x : M) : momentNormSq μ K (g • x) = momentNormSq μ K x :=
+  TauCeti.momentNormSq_smul (ρ := adjointRepresentation ℝ I G)
+    (by simpa only [coadjointRepresentation_def] using h.apply_smul)
+    (by simpa only [coadjointRepresentation_def] using hKG) g x
+
 variable [I'.Boundaryless] [I.Boundaryless] [CompactSpace G] [T2Space G] [T2Space M]
   [CompactSpace M]
 
@@ -141,7 +155,7 @@ variable [I'.Boundaryless] [I.Boundaryless] [CompactSpace G] [T2Space G] [T2Spac
 some finite set of covectors meets the coadjoint orbit of `μ x` for every critical point `x` of
 `‖μ‖²`. -/
 private theorem exists_finite_forall_exists_apply_smul_mem (h : σ.IsEquivariantMomentMap μ)
-    (hσ : σ.IsSymplectic)
+    (hσ : σ.IsNondegenerate)
     (hG : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
       (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ)
     (hK : ∀ ν ν' : Dual ℝ (GroupLieAlgebra I G), ν (K ν') = ν' (K ν))
@@ -156,7 +170,7 @@ private theorem exists_finite_forall_exists_apply_smul_mem (h : σ.IsEquivariant
   refine hT.isTorus.elim (I := I) fun d ↦ ?_
   intro _ _ _ _ _ _ _
   let Φ := T.subtype.groupLieAlgebraMap 𝓘(ℝ, (lieSubalgebraOfSubgroup (I := I) T).toSubmodule) I
-  obtain ⟨L, hLs, hLpos, hL⟩ := exists_symm_posDef_apply_comp_eq hK hKpos (Φ := Φ.toLinearMap)
+  obtain ⟨L, hLs, hLpos, hL⟩ := K.exists_symm_posDef_apply_comp_eq hK hKpos (Φ := Φ.toLinearMap)
     d.injective_groupLieAlgebraMap_subtype
   -- `T` acts on `M` through its inclusion, with moment map `μ_T = μ ∘ dι`.
   let _ : ContMDiffSMul 𝓘(ℝ, (lieSubalgebraOfSubgroup (I := I) T).toSubmodule) I' ∞ T M :=
@@ -169,14 +183,14 @@ private theorem exists_finite_forall_exists_apply_smul_mem (h : σ.IsEquivariant
       (ContMDiffSMul.contMDiff_const_smul
         (I := 𝓘(ℝ, (lieSubalgebraOfSubgroup (I := I) T).toSubmodule)) g) σ = σ :=
     fun g ↦ hG g
-  have hfin := IsMomentMap.finite_image_criticalPoints_momentNormSq (G := T)
+  have hfin := IsMomentMap.finite_image_criticalPoints_momentNormSq_of_isNondegenerate (G := T)
     (h.comp_subtype hι).toIsMomentMap hσ hGT hLs hLpos
   refine ⟨{ν | K ν ∈ LinearMap.range Φ.toLinearMap} ∩ (· ∘ₗ Φ.toLinearMap) ⁻¹'
       ((fun y ↦ (μ y) ∘ₗ Φ.toLinearMap) '' criticalPoints I'
         (momentNormSq (fun y ↦ (μ y) ∘ₗ Φ.toLinearMap) L)),
     Set.Finite.of_finite_image ((hfin.subset (image_preimage_subset _ _)).subset
       (image_mono inter_subset_right))
-      ((injOn_comp_setOf_apply_mem_range hKpos).mono inter_subset_left),
+      ((K.injOn_comp_setOf_apply_mem_range hKpos).mono inter_subset_left),
     fun x hx ↦ ?_⟩
   -- Conjugate `K (μ x)` into the Lie algebra of `T`.
   let e := leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
@@ -193,20 +207,17 @@ private theorem exists_finite_forall_exists_apply_smul_mem (h : σ.IsEquivariant
     exact ⟨_, hg, rfl⟩
   -- `g • x` is again critical, as `‖μ‖²` is invariant.
   have hy : g • x ∈ criticalPoints I' (momentNormSq μ K) :=
-    (smul_mem_criticalPoints_iff (J := I) (n := ∞) (by simp) fun y ↦ momentNormSq_smul
-      (ρ := adjointRepresentation ℝ I G)
-      (by simpa only [coadjointRepresentation_def] using h.apply_smul)
-      (by simpa only [coadjointRepresentation_def] using hKG) g y).2 hx
-  exact ⟨g, ⟨⟨η, hη⟩, g • x, mem_criticalPoints_momentNormSq_comp_subtype h hσ.isNondegenerate hK
+    (smul_mem_criticalPoints_iff (J := I) (n := ∞) (by simp) (h.momentNormSq_smul hKG g)).2 hx
+  exact ⟨g, ⟨⟨η, hη⟩, g • x, h.mem_criticalPoints_momentNormSq_comp_subtype hσ hK
     hι hLs hy hη (hL _ η hη.symm), rfl⟩⟩
 
 /-- **Kirwan's finiteness theorem for a nonabelian moment map.** Let a compact Lie group `G` act
-smoothly on a compact finite-dimensional symplectic manifold `(M, σ)` without boundary, preserving
-`σ`, with coadjoint-equivariant moment map `μ`, and let `K : 𝔤* → 𝔤` be symmetric, positive
+smoothly on a compact finite-dimensional manifold `M` without boundary, preserving a nondegenerate
+two-form `σ`, with coadjoint-equivariant moment map `μ`, and let `K : 𝔤* → 𝔤` be symmetric, positive
 definite and `Ad`-equivariant, such as the inverse of an `Ad`-invariant inner product. Then on the
 critical set of `‖μ‖² = ⟨μ, K μ⟩` the moment map meets only finitely many coadjoint orbits. -/
 theorem finite_image_mk_orbitRel_criticalPoints_momentNormSq (h : σ.IsEquivariantMomentMap μ)
-    (hσ : σ.IsSymplectic)
+    (hσ : σ.IsNondegenerate)
     (hG : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
       (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ)
     (hK : ∀ ν ν' : Dual ℝ (GroupLieAlgebra I G), ν (K ν') = ν' (K ν))
@@ -227,7 +238,7 @@ hypotheses of
 `TauCeti.SmoothTwoForm.IsEquivariantMomentMap.finite_image_mk_orbitRel_criticalPoints_momentNormSq`,
 the function `‖μ‖² = ⟨μ, K μ⟩` takes only finitely many values on its critical set. -/
 theorem finite_image_momentNormSq_criticalPoints (h : σ.IsEquivariantMomentMap μ)
-    (hσ : σ.IsSymplectic)
+    (hσ : σ.IsNondegenerate)
     (hG : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
       (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ)
     (hK : ∀ ν ν' : Dual ℝ (GroupLieAlgebra I G), ν (K ν') = ν' (K ν))
@@ -241,9 +252,7 @@ theorem finite_image_momentNormSq_criticalPoints (h : σ.IsEquivariantMomentMap 
   obtain ⟨g, hg⟩ := hxS x hx
   refine ⟨μ (g • x), hg, ?_⟩
   dsimp only
-  rw [← momentNormSq_apply, momentNormSq_smul (ρ := adjointRepresentation ℝ I G)
-    (by simpa only [coadjointRepresentation_def] using h.apply_smul)
-    (by simpa only [coadjointRepresentation_def] using hKG)]
+  rw [← momentNormSq_apply, h.momentNormSq_smul hKG]
 
 end SmoothTwoForm.IsEquivariantMomentMap
 
@@ -270,8 +279,8 @@ variable {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimens
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 
 /-- **Kirwan's index set is finite.** Let a compact connected Lie group `G` act smoothly on a
-compact finite-dimensional symplectic manifold without boundary, preserving the symplectic form,
-with coadjoint-equivariant moment map `μ`, and let `K : 𝔤* → 𝔤` be symmetric, positive definite
+compact finite-dimensional manifold without boundary, preserving a nondegenerate two-form, with
+coadjoint-equivariant moment map `μ`, and let `K : 𝔤* → 𝔤` be symmetric, positive definite
 and `Ad`-equivariant. Then the chamber map `μ₊ : M → t*₊` takes only finitely many values on the
 critical set of `‖μ‖² = ⟨μ, K μ⟩`. -/
 theorem finite_image_chamberMap_criticalPoints_momentNormSq
@@ -281,7 +290,7 @@ theorem finite_image_chamberMap_criticalPoints_momentNormSq
     (ht : t = (lieSubalgebraOfSubgroup (I := I) T).toSubmodule.map
       (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
         BoundarylessManifold.isInteriorPoint).toLinearEquiv.toLinearMap)
-    {X : t} (hX : ∀ i, α i X ≠ 0) (h : σ.IsEquivariantMomentMap μ) (hσ : σ.IsSymplectic)
+    {X : t} (hX : ∀ i, α i X ≠ 0) (h : σ.IsEquivariantMomentMap μ) (hσ : σ.IsNondegenerate)
     (hG : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
       (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ)
     (hK : ∀ ν ν' : Dual ℝ (GroupLieAlgebra I G), ν (K ν') = ν' (K ν))
