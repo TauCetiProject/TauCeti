@@ -17,7 +17,7 @@ For a Hermitian `J` and frames `X`, `Y = X M` with the same invertible Gram matr
 to `Y` (`Matrix.frameTransport_mul`) and is an isometry of `J`
 (`Matrix.conjTranspose_frameTransport_mul_mul`). Unlike Witt's theorem
 (`Matrix.unitaryGroupOf.exists_mem_mul_eq_of_conjTranspose_mul_mul_eq`), this is a formula in
-`X` and `Y`, so it depends continuously on the frames.
+`X` and `Y`, so it depends continuously on the frames where `Xᴴ J X` is invertible.
 -/
 
 public section
@@ -27,14 +27,13 @@ namespace Matrix
 variable {n m R : Type*} [Fintype n] [DecidableEq n] [Fintype m] [DecidableEq m] [CommRing R]
   [StarRing R] {J : Matrix n n R} {X Y : Matrix n m R}
 
-/-- The matrix `1 + (Y - X) (Xᴴ J X)⁻¹ Xᴴ J`, an isometry of `J` carrying the frame `X` to the
-frame `Y` when they have the same invertible Gram matrix and `Y` lies in the span of `X`. -/
+/-- The matrix `1 + (Y - X) (Xᴴ J X)⁻¹ Xᴴ J`, an isometry of the Hermitian form `J` carrying the
+frame `X` to `Y` when they have the same invertible Gram matrix and `Y` lies in the span of `X`. -/
 noncomputable def frameTransport (J : Matrix n n R) (X Y : Matrix n m R) : Matrix n n R :=
   1 + (Y - X) * (Xᴴ * J * X)⁻¹ * Xᴴ * J
 
 theorem frameTransport_def (J : Matrix n n R) (X Y : Matrix n m R) :
-    frameTransport J X Y = 1 + (Y - X) * (Xᴴ * J * X)⁻¹ * Xᴴ * J :=
-  (rfl)
+    frameTransport J X Y = 1 + (Y - X) * (Xᴴ * J * X)⁻¹ * Xᴴ * J := (rfl)
 
 /-- If the Gram matrix `Xᴴ J X` is invertible, `Matrix.frameTransport J X Y` carries `X` to `Y`. -/
 theorem frameTransport_mul (hG : IsUnit (Xᴴ * J * X).det) : frameTransport J X Y * X = Y := by
@@ -49,8 +48,7 @@ theorem conjTranspose_frameTransport_mul_mul (hJ : J.IsHermitian) {M : Matrix m 
     (frameTransport J X Y)ᴴ * J * frameTransport J X Y = J := by
   subst hY
   rw [frameTransport_def]
-  by_cases hG : IsUnit (Xᴴ * J * X).det
-  swap
+  rcases em' (IsUnit (Xᴴ * J * X).det) with hG | hG
   · simp [nonsing_inv_apply_not_isUnit _ hG]
   set G := Xᴴ * J * X
   set P := G⁻¹ * Xᴴ * J
