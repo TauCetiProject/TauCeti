@@ -7,8 +7,10 @@ module
 
 public import Mathlib.Algebra.BigOperators.Ring.Finset
 public import Mathlib.Algebra.Module.Defs
+public import Mathlib.Algebra.Order.Ring.Defs
 import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
 import Mathlib.Algebra.Module.BigOperators
+import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Tactic.Abel
 import Mathlib.Tactic.Ring
 
@@ -22,7 +24,9 @@ the weighted mean square deviation from `m`:
 `∑ i, w i * (a - b i) ^ 2 = (a - m) ^ 2 + ∑ i, w i * (m - b i) ^ 2`.
 
 With nonnegative real weights, the first term is the only one that depends on `a`, so the weighted
-mean is the unique minimizer of `a ↦ ∑ i, w i * (a - b i) ^ 2`. Applied pointwise to quantile
+mean is the unique minimizer of `a ↦ ∑ i, w i * (a - b i) ^ 2`; over a strictly ordered ring,
+with distinct points `b i`, the weighted variance vanishes exactly when the weights are carried by
+a single point. Applied pointwise to quantile
 functions, the identity describes quadratic Wasserstein barycenters on the real line.
 
 The same weights also express the defect of a quadratic form from the weighted average of its
@@ -38,6 +42,8 @@ weighted variance `∑ i, w i * b i ^ 2 - m ^ 2`.
 ## Main results
 
 * `Finset.sum_mul_sub_sq_eq`: the weighted variance decomposition.
+* `Finset.sum_mul_sub_sq_eq_zero_iff`: with nonnegative weights and distinct points, the weighted
+  variance vanishes exactly when the weights are carried by a single point.
 * `Finset.sum_sum_mul_smul_sub_sub_add_eq`: the second-difference form of the defect of a
   quadratic form from the average of its diagonal.
 -/
@@ -61,6 +67,37 @@ theorem sum_mul_sub_sq_eq {ι R : Type*} [CommRing R] (s : Finset ι) {w : ι �
     exact sum_congr rfl fun i _ ↦ by ring
   rw [hexpand, hexpand, hw]
   ring
+
+/-- **Zero weighted variance.** For nonnegative weights `w i` summing to `1` over `s` in a
+strictly ordered ring and points `b i` that are distinct on `s`, the weighted variance
+`∑ i ∈ s, w i * (m - b i) ^ 2` about the weighted mean `m = ∑ i ∈ s, w i * b i` vanishes exactly
+when the weights are carried by a single point of `s`. -/
+theorem sum_mul_sub_sq_eq_zero_iff {ι R : Type*} [CommRing R] [LinearOrder R]
+    [IsStrictOrderedRing R] {s : Finset ι} {w b : ι → R} (hw0 : ∀ i ∈ s, 0 ≤ w i)
+    (hw : ∑ i ∈ s, w i = 1) (hb : Set.InjOn b s) :
+    ∑ i ∈ s, w i * (∑ j ∈ s, w j * b j - b i) ^ 2 = 0 ↔
+      ∃ i ∈ s, ∀ j ∈ s, j ≠ i → w j = 0 := by
+  rw [sum_eq_zero_iff_of_nonneg fun i hi ↦ mul_nonneg (hw0 i hi) (sq_nonneg _)]
+  constructor
+  · intro h
+    -- A point carrying positive weight sits at the mean.
+    have hmean (i : ι) (hi : i ∈ s) (hwi : w i ≠ 0) : b i = ∑ j ∈ s, w j * b j :=
+      (sub_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1
+        ((mul_eq_zero.1 (h i hi)).resolve_left hwi))).symm
+    obtain ⟨i, hi, hwi⟩ := exists_ne_zero_of_sum_ne_zero (hw.symm ▸ one_ne_zero)
+    exact ⟨i, hi, fun j hj hji ↦ by_contra fun hwj ↦
+      hji (hb hj hi ((hmean j hj hwj).trans (hmean i hi hwi).symm))⟩
+  · rintro ⟨i, hi, hother⟩ j hj
+    -- With a single point carrying weight, that weight is `1` and the mean is that point.
+    have hsum (c : ι → R) : ∑ k ∈ s, w k * c k = w i * c i :=
+      sum_eq_single_of_mem i hi fun k hk hki ↦ by rw [hother k hk hki, zero_mul]
+    have hwi : w i = 1 := by
+      have h1 := hsum fun _ ↦ 1
+      simp only [mul_one] at h1
+      rw [← h1, hw]
+    rcases eq_or_ne j i with rfl | hji
+    · rw [hsum b, hwi, one_mul, one_mul, sub_self, zero_pow two_ne_zero]
+    · rw [hother j hj hji, zero_mul]
 
 /-- **Second differences of a weighted quadratic form.** If the weights `w i` sum to `1` over `s`,
 then for every family `B i j` in an `R`-module the weighted sum of the second differences

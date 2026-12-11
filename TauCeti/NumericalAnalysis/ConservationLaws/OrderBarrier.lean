@@ -11,6 +11,7 @@ import Mathlib.Analysis.Calculus.Darboux
 import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.Calculus.MeanValue
+import TauCeti.Algebra.BigOperators.Finset.WeightedVariance
 import TauCeti.Analysis.Calculus.FDeriv.Monotone
 
 /-!
@@ -25,8 +26,8 @@ flux consistent with `f`, `∑ (i - p - 1) hᵢ = -μ f'(u)`. The coefficient
 defect is therefore the variance of the offsets `i - p - 1` under the weights `hᵢ`. If the scheme
 is monotone near `u`, the weights are nonnegative, so `β(u) ≥ 0`, with equality exactly when a
 single weight is nonzero. If `β` vanishes on an interval, then `μ f'` is integer-valued there and
-`f` is affine with slope `k / μ` for an integer `k`: a monotone scheme of second order is an exact
-translation.
+`f` is affine with slope `k / μ` for an integer `k`; at each constant state of the interval, the
+linearization of the scheme is then a translation by an integer number of cells.
 
 **Godunov's barrier.** A semi-discretization `w_j' = (a / h) ∑ₖ γₖ w_{j+k}` of advection with
 `a γₖ ≥ 0` for `k ≠ 0` and `∑ₖ k γₖ = -1` has `|∑ₖ k² γₖ| ≥ 1`, so it is at most first-order
@@ -90,13 +91,15 @@ theorem schemeMap_def (p q : ℕ) (F : (Fin (p + q + 1) → ℝ) → ℝ) (μ : 
 theorem schemeMap_eq_conservativeUpdate (p q : ℕ) (F : (Fin (p + q + 1) → ℝ) → ℝ) (μ : ℝ)
     (v : ℤ → ℝ) (j : ℤ) :
     schemeMap p q F μ (fun i ↦ v (j - (p + 1) + i)) = conservativeUpdate p q F μ v j := by
+  -- the three index identities relating stencil slots to grid points
+  have e₀ : j - (p + 1) + (p + 1) = j := by ring
+  have e₁ (i : ℤ) : j - (p + 1) + (i + 1) = j - p + i := by ring
+  have e₂ (i : ℤ) : j - (p + 1) + i = j - 1 - p + i := by ring
   simp only [schemeMap_def, conservativeUpdate_def, numericalFlux_def, Fin.val_succ,
-    Fin.val_castSucc]
-  congr 1
-  · congr 1
-    push_cast
-    ring
-  · congr 2 <;> congr 1 <;> funext i <;> congr 1 <;> push_cast <;> ring
+    Fin.val_castSucc, Nat.cast_add, Nat.cast_one]
+  rw [e₀]
+  simp only [e₁]
+  simp only [e₂]
 
 /-- A constant state is a fixed point of the scheme map. -/
 @[simp]
@@ -184,7 +187,13 @@ theorem sum_offset_mul_fderiv_schemeMap_const (hcons : IsConsistentFlux F f) {u 
     fderiv_schemeMap_const_apply hF, (hcons.hasDerivAt hF).deriv]
   simp only [Fin.val_succ, Fin.val_castSucc]
   push_cast
-  ring_nf
+  -- the offsets of the two flux arguments differ by `1` in every slot
+  have hone : (fun i : Fin (p + q + 1) ↦ ((i : ℕ) : ℝ) + 1 - (p + 1) - (((i : ℕ) : ℝ) - (p + 1))) =
+      fun _ ↦ 1 := by
+    funext i
+    ring
+  rw [hone]
+  ring
 
 /-- **Harten–Hyman–Lax, the coefficient.** Let `F` be a numerical flux consistent with `f`,
 differentiable at the constant state `(u, …, u)`, whose scheme map is monotone on `I ^ (p + q + 2)`,
@@ -198,8 +207,7 @@ theorem hhlBeta_nonneg (hcons : IsConsistentFlux F f) {I : Set ℝ}
         fderiv ℝ (schemeMap p q F μ) (fun _ ↦ u) (Pi.single i' 1) = 0) ∧
           μ * deriv f u = (p + 1 : ℝ) - i) := by
   set h : Fin (p + q + 2) → ℝ := fun i ↦ fderiv ℝ (schemeMap p q F μ) (fun _ ↦ u) (Pi.single i 1)
-  set w : Fin (p + q + 2) → ℝ := fun i ↦ (i : ℝ) - (p + 1)
-  set m := ∑ i, w i * h i with hmdef
+  set w : Fin (p + q + 2) → ℝ := fun i ↦ (i : ℝ) - (p + 1) with hwdef
   -- Monotonicity near `(u, …, u)` makes the weights `hᵢ` nonnegative.
   have h0 : ∀ i, 0 ≤ h i := fun i ↦
     (monotone_iff_map_nonneg _).1 ((hasFDerivAt_schemeMap (μ := μ) (α := fun _ ↦ u)
@@ -207,52 +215,50 @@ theorem hhlBeta_nonneg (hcons : IsConsistentFlux F f) {I : Set ℝ}
         (set_pi_mem_nhds finite_univ fun _ _ ↦ mem_interior_iff_mem_nhds.1 hu)) _
       (Pi.single_nonneg.2 zero_le_one)
   have h1 : ∑ i, h i = 1 := sum_fderiv_schemeMap_const hF
-  have hm : μ * deriv f u = -m := by
-    have h' : m = -(μ * deriv f u) := sum_offset_mul_fderiv_schemeMap_const hcons hF
-    rw [h', neg_neg]
-  -- `β` is the variance `∑ hᵢ (wᵢ - m)²` of the offsets `wᵢ` under the weights `hᵢ`.
-  have hvar : hhlBeta p q F μ f u = ∑ i, h i * (w i - m) ^ 2 := by
-    have : ∀ i, h i * (w i - m) ^ 2 = w i ^ 2 * h i - 2 * m * (w i * h i) + m ^ 2 * h i :=
-      fun i ↦ by ring
-    have e : hhlBeta p q F μ f u = ∑ i, w i ^ 2 * h i - (μ * deriv f u) ^ 2 := by
-      rw [hhlBeta_def, mul_pow]
-    rw [e, hm, Finset.sum_congr rfl fun i _ ↦ this i, Finset.sum_add_distrib,
-      Finset.sum_sub_distrib, ← Finset.mul_sum, ← Finset.mul_sum, h1, ← hmdef]
+  have hm : ∑ i, h i * w i = -(μ * deriv f u) := by
+    rw [← sum_offset_mul_fderiv_schemeMap_const hcons hF]
+    exact Finset.sum_congr rfl fun i _ ↦ mul_comm _ _
+  -- `β` is the variance `∑ hᵢ (m - wᵢ)²` of the offsets `wᵢ` about their mean `m = ∑ hᵢ wᵢ`.
+  have hvar : hhlBeta p q F μ f u = ∑ i, h i * (∑ j, h j * w j - w i) ^ 2 := by
+    have e := Finset.sum_mul_sub_sq_eq Finset.univ h1 0 w
+    simp only [zero_sub, neg_sq] at e
+    have e' : hhlBeta p q F μ f u = ∑ i, h i * w i ^ 2 - (∑ i, h i * w i) ^ 2 := by
+      rw [hhlBeta_def, hm, neg_sq, mul_pow]
+      exact congrArg (· - _) (Finset.sum_congr rfl fun i _ ↦ mul_comm _ _)
+    rw [e', e]
     ring
-  have hterm : ∀ i, 0 ≤ h i * (w i - m) ^ 2 := fun i ↦ mul_nonneg (h0 i) (sq_nonneg _)
-  refine ⟨hvar ▸ Finset.sum_nonneg fun i _ ↦ hterm i, ?_⟩
-  rw [hvar, Finset.sum_eq_zero_iff_of_nonneg fun i _ ↦ hterm i]
+  refine ⟨hvar ▸ Finset.sum_nonneg fun i _ ↦ mul_nonneg (h0 i) (sq_nonneg _), ?_⟩
+  -- With a single nonzero weight, that weight is `1` and the mean is its offset.
+  have hmean (i : Fin (p + q + 2)) (hi : ∀ j, j ≠ i → h j = 0) :
+      μ * deriv f u = (p + 1 : ℝ) - i := by
+    have hsum (c : Fin (p + q + 2) → ℝ) : ∑ j, h j * c j = h i * c i :=
+      Finset.sum_eq_single i (fun j _ hj ↦ by rw [hi j hj, zero_mul]) (by simp)
+    have hhi : h i = 1 := by
+      have h1' := hsum fun _ ↦ 1
+      simp only [mul_one] at h1'
+      rw [← h1', h1]
+    rw [← neg_neg (μ * deriv f u), ← hm, hsum w, hhi, one_mul, hwdef]
+    ring
   have hw : Function.Injective w := fun i j hij ↦ Fin.ext (by exact_mod_cast sub_left_injective hij)
+  rw [hvar, Finset.sum_mul_sub_sq_eq_zero_iff (fun i _ ↦ h0 i) h1 hw.injOn]
   constructor
-  · intro hzero
-    -- A weight that is nonzero sits at an offset equal to the mean.
-    have hmean : ∀ i, h i ≠ 0 → w i = m := fun i hi ↦
-      sub_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1
-        ((mul_eq_zero.1 (hzero i (Finset.mem_univ i))).resolve_left hi))
-    obtain ⟨i, -, hi⟩ := Finset.exists_ne_zero_of_sum_ne_zero (h1.symm ▸ one_ne_zero)
-    refine ⟨i, fun i' hi' ↦ by_contra fun h' ↦ hi' (hw ((hmean i' h').trans (hmean i hi).symm)),
-      ?_⟩
-    rw [hm, ← hmean i hi]
-    ring
-  · rintro ⟨i, hi, -⟩ j -
-    have hi' : ∀ i', i' ≠ i → h i' = 0 := hi
-    -- With a single nonzero weight, that weight is `1` and the mean is its offset.
-    have hsum : ∀ c : Fin (p + q + 2) → ℝ, ∑ k, c k * h k = c i * h i := fun c ↦
-      Finset.sum_eq_single i (fun k _ hk ↦ by rw [hi' k hk, mul_zero]) (by simp)
-    have hhi : h i = 1 := by simpa using (hsum fun _ ↦ 1).symm.trans (by simpa using h1)
-    have hmi : m = w i := by rw [hmdef, hsum w, hhi, mul_one]
-    by_cases hj : j = i
-    · rw [hj, hmi, sub_self]
-      ring
-    · rw [hi' j hj, zero_mul]
+  · rintro ⟨i, -, hi⟩
+    exact ⟨i, fun j hj ↦ hi j (Finset.mem_univ j) hj,
+      hmean i fun j hj ↦ hi j (Finset.mem_univ j) hj⟩
+  · rintro ⟨i, hi, -⟩
+    exact ⟨i, Finset.mem_univ i, fun j _ hj ↦ hi j hj⟩
 
 /-- Under the hypotheses of the translation case, `μ f'` takes one integer value `k` on the interior
 of the interval `J`: there it takes integer values, and it has the intermediate value property. -/
 private theorem integer_mul_deriv_const_of_hhlBeta_eq_zero (hcons : IsConsistentFlux F f)
     {I J : Set ℝ} (hmono : MonotoneOn (schemeMap p q F μ) (Set.pi univ fun _ ↦ I))
     (hJ : Convex ℝ J) (hJI : J ⊆ I) (hF : ∀ u ∈ interior J, DifferentiableAt ℝ F fun _ ↦ u)
-    (hβ : ∀ u ∈ interior J, hhlBeta p q F μ f u = 0) {u₁ : ℝ} (hu₁ : u₁ ∈ interior J) :
+    (hβ : ∀ u ∈ interior J, hhlBeta p q F μ f u = 0) :
     ∃ k : ℤ, ∀ u ∈ interior J, μ * deriv f u = k := by
+  rcases (interior J).eq_empty_or_nonempty with hK | ⟨u₁, hu₁⟩
+  · refine ⟨0, fun u hu ↦ ?_⟩
+    rw [hK] at hu
+    exact hu.elim
   have hint : ∀ u ∈ interior J, ∃ k : ℤ, μ * deriv f u = k := fun u hu ↦ by
     obtain ⟨i, -, hi⟩ := ((hhlBeta_nonneg hcons hmono (interior_mono hJI hu) (hF u hu)).2).1
       (hβ u hu)
@@ -309,9 +315,9 @@ theorem affine_of_hhlBeta_eq_zero (hcons : IsConsistentFlux F f) {I J : Set ℝ}
     · exact ⟨0, 0, fun u hu ↦ hu.elim⟩
     · exact ⟨0, f u₀, fun u hu ↦ by simp [hsub hu hu₀]⟩
   obtain ⟨k, hk⟩ := integer_mul_deriv_const_of_hhlBeta_eq_zero hcons hmono hJ hJI
-    (fun u hu ↦ hF u (interior_subset hu)) (fun u hu ↦ hβ u (interior_subset hu)) hu₁
+    (fun u hu ↦ hF u (interior_subset hu)) (fun u hu ↦ hβ u (interior_subset hu))
   -- `f - (k / μ) id` has derivative zero on the interior of `J`, hence is constant there.
-  set g : ℝ → ℝ := fun u ↦ f u - k / μ * u
+  set g : ℝ → ℝ := fun u ↦ f u - k / μ * u with hg
   have hdg : ∀ u ∈ J, HasDerivAt g (deriv f u - k / μ) u := fun u hu ↦ by
     have h := (hdf u hu).sub ((hasDerivAt_id u).const_mul ((k : ℝ) / μ))
     rw [mul_one] at h
@@ -332,8 +338,8 @@ theorem affine_of_hhlBeta_eq_zero (hcons : IsConsistentFlux F f) {I J : Set ℝ}
     rintro _ ⟨v, hv, rfl⟩
     exact hb v hv
   have := closure_mono himg hgu
-  rw [closure_singleton, mem_singleton_iff] at this
-  linarith [show g u = f u - k / μ * u from rfl]
+  rw [closure_singleton, mem_singleton_iff, hg] at this
+  linarith
 
 end SchemeMap
 
@@ -381,22 +387,26 @@ theorem exists_int_eq_of_positive_stencil_secondMoment (s : Finset ℤ) (c : ℤ
     (hc : ∀ k ∈ s, 0 ≤ c k) (h0 : ∑ k ∈ s, c k = 1) (h1 : ∑ k ∈ s, (k : R) * c k = ν)
     (h2 : ∑ k ∈ s, (k : R) ^ 2 * c k = ν ^ 2) :
     ∃ k ∈ s, (k : R) = ν ∧ c k = 1 ∧ ∀ k' ∈ s, k' ≠ k → c k' = 0 := by
-  -- The variance `∑ₖ cₖ (k - ν)²` vanishes.
-  have hvar : ∑ k ∈ s, c k * ((k : R) - ν) ^ 2 = 0 := by
-    have hexp (k : ℤ) : c k * ((k : R) - ν) ^ 2 =
-        (k : R) ^ 2 * c k - 2 * ν * ((k : R) * c k) + ν ^ 2 * c k := by ring
-    simp only [hexp, Finset.sum_add_distrib, Finset.sum_sub_distrib, ← Finset.mul_sum, h2, h1, h0]
-    ring
-  have hzero := (Finset.sum_eq_zero_iff_of_nonneg
-    fun k hk ↦ mul_nonneg (hc k hk) (sq_nonneg ((k : R) - ν))).mp hvar
-  have hsupp (k : ℤ) (hk : k ∈ s) (hck : c k ≠ 0) : (k : R) = ν :=
-    sub_eq_zero.mp (pow_eq_zero_iff two_ne_zero |>.mp
-      ((mul_eq_zero.mp (hzero k hk)).resolve_left hck))
-  obtain ⟨k, hk, hck⟩ := Finset.exists_ne_zero_of_sum_ne_zero (h0.symm ▸ one_ne_zero)
-  have hother (k' : ℤ) (hk' : k' ∈ s) (hne : k' ≠ k) : c k' = 0 :=
-    by_contra fun h ↦ hne (Int.cast_injective ((hsupp k' hk' h).trans (hsupp k hk hck).symm))
-  refine ⟨k, hk, hsupp k hk hck, ?_, hother⟩
-  rwa [Finset.sum_eq_single k (fun k' hk' hne ↦ hother k' hk' hne) (absurd hk)] at h0
+  have h1' : ∑ k ∈ s, c k * (k : R) = ν := by
+    rw [← h1]
+    exact Finset.sum_congr rfl fun _ _ ↦ mul_comm _ _
+  -- The variance `∑ₖ cₖ (ν - k)²` is `∑ₖ k² cₖ - ν² = 0`, so a single `k` carries the stencil.
+  have e := Finset.sum_mul_sub_sq_eq s h0 0 fun k : ℤ ↦ (k : R)
+  simp only [zero_sub, neg_sq, h1'] at e
+  have h2' : ∑ k ∈ s, c k * (k : R) ^ 2 = ν ^ 2 := by
+    rw [← h2]
+    exact Finset.sum_congr rfl fun _ _ ↦ mul_comm _ _
+  obtain ⟨k, hk, hother⟩ := (Finset.sum_mul_sub_sq_eq_zero_iff hc h0
+    Int.cast_injective.injOn).1 (by rw [h1']; linarith)
+  have hsum (g : ℤ → R) : ∑ j ∈ s, c j * g j = c k * g k :=
+    Finset.sum_eq_single_of_mem k hk fun j hj hjk ↦ by rw [hother j hj hjk, zero_mul]
+  have hck : c k = 1 := by
+    have h0' := hsum fun _ ↦ 1
+    simp only [mul_one] at h0'
+    rw [← h0', h0]
+  have hk' : c k * (k : R) = ν := (hsum fun j ↦ (j : R)).symm.trans h1'
+  rw [hck, one_mul] at hk'
+  exact ⟨k, hk, hk', hck, hother⟩
 
 end Godunov
 
