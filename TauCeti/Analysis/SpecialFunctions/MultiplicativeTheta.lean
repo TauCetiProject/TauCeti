@@ -24,8 +24,8 @@ bilateral Laurent series
 The series converges absolutely and locally uniformly on `𝕜ˣ` and is holomorphic on `ℂˣ`.
 For `z ≠ 0`, Jacobi's triple product gives `Θ_q(z) = qTheta q (-z) ∏_{n ≥ 1} (1 - qⁿ)`,
 and the inversion law is `Θ_q(z⁻¹) = z⁻¹ Θ_q(z)`. If also `q ≠ 0`, the identification
-`Θ_q(z) = tateTheta q (-z)` gives the shift `Θ_q(q z) = z⁻¹ Θ_q(z)`. For `q ≠ 0`,
-the zeros on `ℂˣ` are precisely the simple zeros `-q^ℤ`.
+`Θ_q(z) = tateTheta q (-z)` gives the shift `Θ_q(q z) = z⁻¹ Θ_q(z)`. The zeros on `ℂˣ` are
+precisely the simple zeros `-q^ℤ`; at `q = 0` that is the zero `-1` of `Θ_0(z) = 1 + z`.
 
 From `Θ_q` one forms, for `c ∈ 𝕜ˣ`, the **q-character**
 `e_c(z) = Θ_q(z) / Θ_q(c z)` (`qChar`)
@@ -92,6 +92,12 @@ theorem multTheta_zero_left (z : 𝕜) : multTheta (0 : 𝕜) z = 1 + z := by
   · simp [add_comm]
   · simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hm
     simp [zero_zpow _ (Int.mul_sub_one_ediv_two_ne_zero hm.1 hm.2)]
+
+/-- At `z = 0` only the `m = 0` term of the series survives, so `Θ_q(0) = 1` for every `q`. -/
+@[simp]
+theorem multTheta_zero_right (q : 𝕜) : multTheta q 0 = 1 := by
+  rw [multTheta_def, tsum_eq_single 0 fun m hm ↦ by simp [zero_zpow _ hm]]
+  simp
 
 /-- For `1 ≤ ‖q‖` the series of `Θ_q(z)` diverges at every `z ≠ 0`, as infinitely many of its
 terms have norm at least `1`, so `Θ_q(z) = 0`. -/
@@ -320,15 +326,28 @@ theorem meromorphicOrderAt_multTheta_of_eq_zero {q z : ℂ} (hq : ‖q‖ < 1) (
   simp
 
 open Classical in
-/-- On `ℂˣ`, the meromorphic order of `Θ_q` at `z` is `1` when `z ∈ -q^ℤ` and `0` otherwise. -/
-theorem meromorphicOrderAt_multTheta {q z : ℂ} (hq : ‖q‖ < 1) (hq₀ : q ≠ 0) (hz : z ≠ 0) :
+/-- On `ℂˣ`, the meromorphic order of `Θ_q` at `z` is `1` when `z ∈ -q^ℤ` and `0` otherwise. At
+`q = 0` this is the simple zero `-1 = -(0 ^ 0)` of `Θ_0(z) = 1 + z`. -/
+theorem meromorphicOrderAt_multTheta {q z : ℂ} (hq : ‖q‖ < 1) (hz : z ≠ 0) :
     meromorphicOrderAt (multTheta q) z = if ∃ k : ℤ, z = -(q ^ k) then (1 : ℤ) else 0 := by
+  have ha : AnalyticAt ℂ (multTheta q) z := analyticOnNhd_multTheta hq z hz
+  have hzero : multTheta q z = 0 ↔ ∃ k : ℤ, z = -(q ^ k) := by
+    rcases ne_or_eq q 0 with hq₀ | rfl
+    · exact multTheta_eq_zero_iff hq hq₀ hz
+    rw [multTheta_zero_left]
+    refine ⟨fun h ↦ ⟨0, by rw [zpow_zero]; linear_combination h⟩, fun ⟨k, hk⟩ ↦ ?_⟩
+    rcases eq_or_ne k 0 with rfl | hk₀
+    · simp [hk]
+    · simp [hk, zero_zpow _ hk₀] at hz
+  have hderiv (h : multTheta q z = 0) : deriv (multTheta q) z ≠ 0 := by
+    rcases ne_or_eq q 0 with hq₀ | rfl
+    · exact deriv_multTheta_ne_zero_of_eq_zero hq hq₀ hz h
+    simp [show multTheta (0 : ℂ) = fun w ↦ 1 + w from funext multTheta_zero_left]
+  rw [ha.meromorphicOrderAt_eq]
   split_ifs with h
-  · exact meromorphicOrderAt_multTheta_of_eq_zero hq hq₀ hz
-      ((multTheta_eq_zero_iff hq hq₀ hz).mpr h)
-  · have ha : AnalyticAt ℂ (multTheta q) z := analyticOnNhd_multTheta hq z hz
-    rw [ha.meromorphicOrderAt_eq, ha.analyticOrderAt_eq_zero.mpr (multTheta_ne_zero hq hq₀ hz
-      (not_exists.mp h))]
+  · rw [ha.analyticOrderAt_eq_one_of_zero_deriv_ne_zero (hzero.mpr h) (hderiv (hzero.mpr h))]
+    simp
+  · rw [ha.analyticOrderAt_eq_zero.mpr (mt hzero.mp h)]
     simp
 
 end ComplexTheta
@@ -435,24 +454,56 @@ theorem analyticAt_qChar {q c z : ℂ} (hq : ‖q‖ < 1) (hc : c ≠ 0) (hz : z
   (analyticOnNhd_multTheta hq z hz).div (analyticAt_multTheta_const_mul hq hc hz) hcz
 
 open Classical in
-/-- On `ℂˣ`, the meromorphic order of `e_c` at `z` is `1_{z ∈ -q^ℤ} - 1_{c z ∈ -q^ℤ}`. -/
-theorem meromorphicOrderAt_qChar {q c z : ℂ} (hq : ‖q‖ < 1) (hq₀ : q ≠ 0) (hc : c ≠ 0)
-    (hz : z ≠ 0) :
+/-- The meromorphic order of `e_c` at `z` is `1_{z ∈ -q^ℤ} - 1_{c z ∈ -q^ℤ}`. At `z = 0` the two
+indicators agree and the order is `0`: for `q = 0`, `e_c(w) = (1 + w) / (1 + c w)` is `1` there,
+and otherwise `e_c` is not meromorphic at `0`, as it vanishes at the points `-q^n → 0` but, by
+`e_c(q^n w) = c^n e_c(w)`, does not vanish on a punctured neighbourhood of `0`. -/
+theorem meromorphicOrderAt_qChar {q c z : ℂ} (hq : ‖q‖ < 1) (hc : c ≠ 0) :
     meromorphicOrderAt (qChar q c) z =
       (((if ∃ k : ℤ, z = -(q ^ k) then (1 : ℤ) else 0) -
         (if ∃ k : ℤ, c * z = -(q ^ k) then (1 : ℤ) else 0) : ℤ) : WithTop ℤ) := by
-  have h1 : MeromorphicAt (multTheta q) z := (analyticOnNhd_multTheta hq z hz).meromorphicAt
-  have h2 : MeromorphicAt (fun w : ℂ ↦ multTheta q (c * w)) z :=
-    (analyticAt_multTheta_const_mul hq hc hz).meromorphicAt
-  have hord2 : meromorphicOrderAt (fun w : ℂ ↦ multTheta q (c * w)) z =
-      meromorphicOrderAt (multTheta q) (c * z) :=
-    meromorphicOrderAt_comp_of_deriv_ne_zero (f := multTheta q) (g := (c * ·))
-      (by fun_prop) (by simpa [deriv_comp_mul_left] using hc)
   have hdef : qChar q c = multTheta q / fun w : ℂ ↦ multTheta q (c * w) :=
     funext fun w ↦ by rw [qChar_def, Pi.div_apply]
-  rw [hdef, meromorphicOrderAt_div h1 h2, hord2, meromorphicOrderAt_multTheta hq hq₀ hz,
-    meromorphicOrderAt_multTheta hq hq₀ (mul_ne_zero hc hz)]
-  split_ifs <;> simp
+  -- On `ℂˣ`, the order is that of `Θ_q` at `z` minus that of `Θ_q` at `c z`.
+  have hne {z : ℂ} (hz : z ≠ 0) : meromorphicOrderAt (qChar q c) z =
+      (((if ∃ k : ℤ, z = -(q ^ k) then (1 : ℤ) else 0) -
+        (if ∃ k : ℤ, c * z = -(q ^ k) then (1 : ℤ) else 0) : ℤ) : WithTop ℤ) := by
+    have hord2 : meromorphicOrderAt (fun w : ℂ ↦ multTheta q (c * w)) z =
+        meromorphicOrderAt (multTheta q) (c * z) :=
+      meromorphicOrderAt_comp_of_deriv_ne_zero (f := multTheta q) (g := (c * ·))
+        (by fun_prop) (by simpa [deriv_comp_mul_left] using hc)
+    rw [hdef, meromorphicOrderAt_div (analyticOnNhd_multTheta hq z hz).meromorphicAt
+        (analyticAt_multTheta_const_mul hq hc hz).meromorphicAt, hord2,
+      meromorphicOrderAt_multTheta hq hz, meromorphicOrderAt_multTheta hq (mul_ne_zero hc hz)]
+    split_ifs <;> simp
+  rcases ne_or_eq z 0 with hz | rfl
+  · exact hne hz
+  rw [mul_zero, sub_self, WithTop.coe_zero]
+  rcases ne_or_eq q 0 with hq₀ | rfl
+  · refine meromorphicOrderAt_of_not_meromorphicAt fun hf ↦ ?_
+    have hlim (w : ℂ) (hw : w ≠ 0) : Tendsto (fun n : ℕ ↦ q ^ n * w) atTop (𝓝[≠] 0) :=
+      tendsto_nhdsWithin_iff.mpr ⟨by simpa using
+        (tendsto_pow_atTop_nhds_zero_of_norm_lt_one hq).mul_const w,
+        .of_forall fun n ↦ mul_ne_zero (pow_ne_zero n hq₀) hw⟩
+    rcases hf.eventually_eq_zero_or_eventually_ne_zero with h | h
+    · -- `e_c` would vanish on `ℂˣ`, while its order at `1` is finite
+      refine WithTop.coe_ne_top ((hne one_ne_zero).symm.trans
+        (meromorphicOrderAt_eq_top_iff.mpr ?_))
+      filter_upwards [nhdsWithin_le_nhds
+        (isOpen_compl_singleton.mem_nhds (by norm_num : (1 : ℂ) ≠ 0))] with w (hw : w ≠ 0)
+      obtain ⟨n, hn⟩ := ((hlim w hw).eventually h).exists
+      rw [← zpow_natCast, qChar_zpow_mul hq₀ hc hw] at hn
+      exact (mul_eq_zero.mp hn).resolve_left (zpow_ne_zero _ hc)
+    · obtain ⟨n, hn⟩ := ((hlim (-1) (by norm_num)).eventually h).exists
+      refine hn ?_
+      rw [qChar_def, (multTheta_eq_zero_iff (z := q ^ n * -1) hq hq₀
+        (mul_ne_zero (pow_ne_zero n hq₀) (by norm_num))).mpr ⟨n, by simp⟩, zero_div]
+  have ha : AnalyticAt ℂ (qChar 0 c) 0 := by
+    rw [show qChar (0 : ℂ) c = fun w ↦ (1 + w) / (1 + c * w) from
+      funext fun w ↦ by simp [qChar_def]]
+    fun_prop (disch := simp)
+  rw [ha.meromorphicOrderAt_eq, ha.analyticOrderAt_eq_zero.mpr (by simp [qChar_def])]
+  simp
 
 /-- For `‖q‖ < 1` and nonzero `c, d`, the elliptic factor `e_c e_d / e_{c d}` is meromorphic on
 `ℂˣ`. -/

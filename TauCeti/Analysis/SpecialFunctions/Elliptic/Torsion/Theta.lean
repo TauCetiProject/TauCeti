@@ -119,7 +119,7 @@ theorem thetaQuotient_mul_left {q a b t : 𝕜} {N : ℕ} {m n : ℤ} (hq : q �
     thetaQuotient q N m a (b * t) = a ^ n * b ^ (-m) * thetaQuotient q N m a t := by
   rw [thetaQuotient_eq_zpow_mul_inv_qChar, thetaQuotient_eq_zpow_mul_inv_qChar, mul_pow, hb,
     ← mul_neg, qChar_zpow_mul hq (inv_ne_zero ha) (neg_ne_zero.mpr (pow_ne_zero N ht))]
-  simp [mul_zpow]
+  simp only [zpow_neg, mul_zpow, mul_inv_rev, inv_zpow', inv_inv]
   ring
 
 end NormedField
@@ -152,41 +152,14 @@ theorem meromorphicOn_thetaQuotient (q : ℂ) (N : ℕ) (m : ℤ) (a : ℂ) :
       (by simpa using (analyticAt_multTheta_mul_neg_pow q ht 1 N).meromorphicAt))
 
 open Classical in
-/-- `TauCeti.meromorphicOrderAt_multTheta` at `q = 0`: `Θ_0(w) = 1 + w` vanishes only at `w = -1`,
-to order `1`. -/
-private theorem meromorphicOrderAt_multTheta_zero_left {w : ℂ} (hw : w ≠ 0) :
-    meromorphicOrderAt (multTheta (0 : ℂ)) w =
-      if ∃ k : ℤ, w = -(0 : ℂ) ^ k then (1 : ℤ) else 0 := by
-  have h₀ : multTheta (0 : ℂ) = fun w ↦ 1 + w := funext multTheta_zero_left
-  have han : AnalyticAt ℂ (multTheta (0 : ℂ)) w := by
-    rw [h₀]
-    fun_prop
-  have hk : (∃ k : ℤ, w = -(0 : ℂ) ^ k) ↔ w = -1 :=
-    ⟨fun ⟨k, hk⟩ ↦ by rcases eq_or_ne k 0 with rfl | hk0 <;> simp_all [zero_zpow],
-      fun h ↦ ⟨0, by simp [h]⟩⟩
-  simp only [hk]
-  rw [han.meromorphicOrderAt_eq]
-  split_ifs with h
-  · subst h
-    rw [han.analyticOrderAt_eq_one_of_zero_deriv_ne_zero (multTheta_neg_one 0) (by simp [h₀])]
-    simp
-  · rw [han.analyticOrderAt_eq_zero.mpr fun h' ↦
-      h (by linear_combination h' - multTheta_zero_left w)]
-    simp
-
-open Classical in
 /-- For `‖q‖ < 1`, `N ≠ 0` and `t ≠ 0`, the order of `w ↦ Θ_q(a⁻¹ (-w^N))` at `t` is `1` if
-`t^N ∈ a q^ℤ` and `0` otherwise. At `a = 0` the function is the constant `Θ_q(0) = 1`, and at
-`q = 0` it is `1 - w^N / a`. -/
+`t^N ∈ a q^ℤ` and `0` otherwise. At `a = 0` the function is the constant `Θ_q(0) = 1`. -/
 private theorem meromorphicOrderAt_multTheta_inv_mul_neg_pow {q a t : ℂ} (hq : ‖q‖ < 1)
     (ht : t ≠ 0) {N : ℕ} (hN : N ≠ 0) :
     meromorphicOrderAt (fun w : ℂ ↦ multTheta q (a⁻¹ * -w ^ N)) t =
       if ∃ k : ℤ, t ^ N = a * q ^ k then (1 : ℤ) else 0 := by
   rcases eq_or_ne a 0 with rfl | ha
-  · have h0 : multTheta q 0 = 1 := by
-      rw [multTheta_def, tsum_eq_single 0 fun k hk ↦ by simp [zero_zpow _ hk]]
-      simp
-    simp [h0, ht, meromorphicOrderAt_const]
+  · simp [ht, meromorphicOrderAt_const]
   have hw : a⁻¹ * -t ^ N ≠ 0 := mul_ne_zero (inv_ne_zero ha) (neg_ne_zero.mpr (pow_ne_zero N ht))
   have hd : HasDerivAt (fun w : ℂ ↦ a⁻¹ * -w ^ N) (a⁻¹ * -(N * t ^ (N - 1))) t :=
     (hasDerivAt_pow N t).neg.const_mul _
@@ -199,12 +172,8 @@ private theorem meromorphicOrderAt_multTheta_inv_mul_neg_pow {q a t : ℂ} (hq :
         rw [hd.deriv]
         exact mul_ne_zero (inv_ne_zero ha)
           (neg_ne_zero.mpr (mul_ne_zero (by exact_mod_cast hN) (pow_ne_zero _ ht))))
-  rw [hord]
+  rw [hord, meromorphicOrderAt_multTheta hq hw]
   simp only [hk]
-  generalize a⁻¹ * -t ^ N = w at hw ⊢
-  rcases ne_or_eq q 0 with hq₀ | rfl
-  · exact meromorphicOrderAt_multTheta hq hq₀ hw
-  · exact meromorphicOrderAt_multTheta_zero_left hw
 
 open Classical in
 /-- **The divisor of the theta quotient**: for `‖q‖ < 1` and `N ≠ 0`, the order of `g` at `t ≠ 0`
