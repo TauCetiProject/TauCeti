@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Convex.Cone.InnerDual
 import Mathlib.Analysis.InnerProductSpace.Projection.Minimal
+import TauCeti.Analysis.InnerProductSpace.Projection.Minimal
 
 /-!
 # Moreau's decomposition for closed convex cones
@@ -56,12 +57,6 @@ theorem exists_unique_moreau_decomposition (K : ProperCone ℝ H) (x : H) :
       IsMinOn (fun c => ‖x - c‖) {c | -c ∈ ProperCone.innerDual (K : Set H)} b ∧
       ∀ a' b' : H, a' ∈ K → -b' ∈ ProperCone.innerDual (K : Set H) → a' + b' = x →
         ⟪a', b'⟫ = 0 → a' = a ∧ b' = b := by
-  -- A point satisfying the variational inequality of a convex set is a nearest point.
-  have hnear {S : Set H} (hS : Convex ℝ S) {v : H} (hv : v ∈ S)
-      (h : ∀ w ∈ S, ⟪x - v, w - v⟫ ≤ 0) : IsMinOn (fun c => ‖x - c‖) S v := by
-    have heq := (norm_eq_iInf_iff_real_inner_le_zero hS hv).2 h
-    exact isMinOn_iff.2 fun w hw ↦ heq ▸
-      ciInf_le ⟨0, Set.forall_mem_range.2 fun _ ↦ norm_nonneg _⟩ (⟨w, hw⟩ : S)
   -- The nearest point `a` of `K` to `x` and its variational inequality.
   obtain ⟨a, ha, hmin⟩ :=
     exists_norm_eq_iInf_of_complete_convex ⟨0, K.zero_mem⟩ K.isClosed.isComplete K.convex x
@@ -81,8 +76,10 @@ theorem exists_unique_moreau_decomposition (K : ProperCone ℝ H) (x : H) :
     rw [add_sub_cancel_left, real_inner_comm] at h
     rw [inner_neg_right]
     linarith
-  refine ⟨a, x - a, ha, hpolar, add_sub_cancel a x, horth, hnear K.convex ha hvar,
-    hnear (ProperCone.innerDual (K : Set H)).convex.neg hpolar fun c hc ↦ ?_,
+  refine ⟨a, x - a, ha, hpolar, add_sub_cancel a x, horth,
+    (K.convex.isMinOn_norm_sub_iff_real_inner_le_zero ha).2 hvar,
+    ((ProperCone.innerDual (K : Set H)).convex.neg.isMinOn_norm_sub_iff_real_inner_le_zero
+      hpolar).2 fun c hc ↦ ?_,
     fun a' b' ha' hb' hab' horth' ↦ ?_⟩
   · -- `⟪x - (x - a), c - (x - a)⟫ = ⟪a, c⟫ - ⟪a, x - a⟫ = ⟪a, c⟫ ≤ 0` for `c` in the polar cone.
     have h := ProperCone.mem_innerDual.1 hc ha
