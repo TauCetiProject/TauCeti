@@ -8,7 +8,6 @@ module
 public import Mathlib.Combinatorics.SimpleGraph.Subgraph
 
 import TauCeti.Combinatorics.SimpleGraph.Basic
-import TauCeti.Combinatorics.SimpleGraph.Maps
 import TauCeti.Data.Sym.Sym2
 
 /-!
@@ -24,12 +23,11 @@ This file collects general lemmas for `SimpleGraph.Subgraph` extending Mathlib's
   injective on its support preserves its edge-set extended cardinality `Set.encard` in `ℕ∞`, and
   `SimpleGraph.Subgraph.ncard_edgeSet_map`: it also preserves its `Set.ncard`.
 * `SimpleGraph.subgraphInduceEquiv`: subgraphs of the induced graph `G.induce s` are the subgraphs
-  of `G` whose vertices lie in `s`. It maps along the induced embedding, preserving edge counts.
+  of `G` whose vertices lie in `s`, and `SimpleGraph.ncard_edgeSet_subgraphInduceEquiv`: this
+  preserves their numbers of edges.
 * `SimpleGraph.Subgraph.map_comap_eq_inf`: the image of a subgraph's preimage along a graph
   homomorphism is its intersection with the image of the whole graph. For embeddings this is
   restriction to the range (`SimpleGraph.Subgraph.map_comap_eq_induce`).
-* `SimpleGraph.Subgraph.comap_map_eq`: pulling back the image of a subgraph along an injective
-  graph homomorphism recovers the original subgraph.
 * `SimpleGraph.subgraphEquivOfLE`: for `G₁ ≤ G₂`, subgraphs of `G₁` are the subgraphs of `G₂` all
   of whose edges are edges of `G₁`.
 * `SimpleGraph.Subgraph.symmDiffEdges M N`: the *edge symmetric difference* of two subgraphs,
@@ -96,19 +94,6 @@ theorem map_comap_eq_induce {G : SimpleGraph V} {H : SimpleGraph W}
       exact ⟨⟨hxy.fst_mem, ⟨x, rfl⟩⟩, ⟨hxy.snd_mem, ⟨y, rfl⟩⟩, hxy⟩
     · rintro ⟨⟨-, x, rfl⟩, ⟨-, y, rfl⟩, hxy⟩
       exact ⟨hxy, x, y, f.map_adj_iff.mp hxy.adj_sub, rfl, rfl⟩
-
-/-- Pulling back a subgraph mapped along an injective homomorphism recovers the subgraph. -/
-@[simp]
-theorem comap_map_eq {G : SimpleGraph V} {H : SimpleGraph W} (M : G.Subgraph)
-    (f : G →g H) (hf : Function.Injective f) : (M.map f).comap f = M := by
-  ext u v
-  · rw [comap_verts, map_verts, hf.preimage_image]
-  · simp only [comap_adj, map_adj, Relation.Map, hf.eq_iff]
-    constructor
-    · rintro ⟨-, x, y, hxy, rfl, rfl⟩
-      exact hxy
-    · intro huv
-      exact ⟨huv.adj_sub, u, v, huv, rfl, rfl⟩
 
 /-! ### The edge symmetric difference -/
 
@@ -191,21 +176,25 @@ def subgraphInduceEquiv (G : SimpleGraph V) (s : Set V) :
     (G.induce s).Subgraph ≃ {M : G.Subgraph // M.verts ⊆ s} where
   toFun M := ⟨M.map (Embedding.induce s).toHom, by rintro _ ⟨v, -, rfl⟩; exact v.property⟩
   invFun M := M.val.comap (Embedding.induce s).toHom
-  left_inv M := M.comap_map_eq _ (Embedding.induce (G := G) s).injective
+  left_inv M := by
+    ext v
+    · simp
+    · simpa [Relation.Map] using fun h ↦ M.adj_sub h
   right_inv M := by
-    apply Subtype.ext
-    -- The forward value is a map and the inverse is a comap along the induced embedding.
-    change (M.val.comap (Embedding.induce s).toHom).map (Embedding.induce s).toHom = M.val
-    rw [M.val.map_comap_eq_induce, Embedding.range_induce, Set.inter_eq_left.mpr M.property,
-      Subgraph.induce_self_verts]
+    ext v w
+    · simpa using fun h ↦ M.property h
+    · simp only [Subgraph.map_adj, Subgraph.comap_adj, Relation.Map]
+      refine ⟨?_, fun h ↦ ⟨⟨v, M.property (M.val.edge_vert h)⟩,
+        ⟨w, M.property (M.val.edge_vert h.symm)⟩, ⟨M.val.adj_sub h, h⟩, rfl, rfl⟩⟩
+      rintro ⟨_, _, ⟨-, h⟩, rfl, rfl⟩
+      exact h
 
 /-- The subgraph of `G` corresponding to a subgraph `M` of `G.induce s` has as many edges as `M`. -/
-@[simp↓]
-theorem Subgraph.ncard_edgeSet_subgraphInduceEquiv {G : SimpleGraph V} {s : Set V}
+theorem ncard_edgeSet_subgraphInduceEquiv {G : SimpleGraph V} {s : Set V}
     (M : (G.induce s).Subgraph) :
     (G.subgraphInduceEquiv s M).val.edgeSet.ncard = M.edgeSet.ncard := by
   rw [subgraphInduceEquiv_apply_coe]
-  exact M.ncard_edgeSet_map _ (Embedding.induce (G := G) s).injective.injOn
+  exact Subgraph.ncard_edgeSet_map _ M (Embedding.induce (G := G) s).injective.injOn
 
 /-- Subgraphs of a graph `G₁ ≤ G₂` correspond to the subgraphs of `G₂` all of whose edges are edges
 of `G₁`, by mapping along the identity homomorphism `G₁ →g G₂`. -/
@@ -214,15 +203,13 @@ def subgraphEquivOfLE {G₁ G₂ : SimpleGraph V} (h : G₁ ≤ G₂) :
     G₁.Subgraph ≃ {M : G₂.Subgraph // M.edgeSet ⊆ G₁.edgeSet} where
   toFun M := ⟨M.map (Hom.ofLE h), by simpa using M.edgeSet_subset⟩
   invFun M := M.val.comap (Hom.ofLE h)
-  left_inv M := M.comap_map_eq _ Function.injective_id
-  right_inv M := by
-    apply Subtype.ext
-    -- The forward value is a map and the inverse is a comap along the spanning inclusion.
-    change (M.val.comap (Hom.ofLE h)).map (Hom.ofLE h) = M.val
-    rw [M.val.map_comap_eq_inf, inf_eq_left]
-    constructor
+  left_inv M := by
+    ext v w
     · simp
-    · intro u v huv
-      exact ⟨u, v, Subgraph.top_adj.mpr (M.property (Subgraph.mem_edgeSet.mpr huv)), rfl, rfl⟩
+    · simpa [Relation.Map] using fun h ↦ M.adj_sub h
+  right_inv M := by
+    ext v w
+    · simp
+    · simpa [Relation.Map] using fun hvw ↦ M.property (Subgraph.mem_edgeSet.2 hvw)
 
 end SimpleGraph

@@ -386,7 +386,7 @@ theorem matchingPolynomial_induce [Finite V] (G : SimpleGraph V) (s : Set V) :
   rw [← finsum_subtype_eq_finsum_cond, ← finsum_comp_equiv (G.matchingInduceEquiv s),
     matchingPolynomial_eq_finsum, Nat.card_coe_set_eq]
   exact finsum_congr fun M ↦ by
-    rw [matchingInduceEquiv_apply_coe_coe, Subgraph.ncard_edgeSet_subgraphInduceEquiv]
+    rw [matchingInduceEquiv_apply_coe_coe, ncard_edgeSet_subgraphInduceEquiv]
 
 /-- The derivative of the matching polynomial is the sum of the matching polynomials of the graphs
 `G - v` obtained by deleting one vertex: `μ(G)' = Σ_v μ(G - v)`. -/
