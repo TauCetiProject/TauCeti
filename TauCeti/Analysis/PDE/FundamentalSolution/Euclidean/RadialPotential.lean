@@ -133,7 +133,7 @@ theorem integrable_newtonianKernel_sub_mul_radial (hn : 3 ≤ n) {g : ℝ → �
     simp only [Pi.mul_apply, Function.comp_apply]
     rw [mul_assoc, inv_mul_cancel_left₀ (hw _)]
   · simp_rw [norm_smul_of_mem_sphere r.property.le]
-    exact (integrable_toSphere_newtonianKernel_sub_smul (by omega) x r.property.le).mul_const _
+    exact (integrable_toSphere_newtonianKernel_sub_smul x r.property.le).mul_const _
   · simp only [norm_mul, Real.norm_eq_abs, abs_of_nonneg (newtonianKernel_nonneg n hn _),
       abs_of_nonneg hc.le, abs_of_nonneg (Real.rpow_nonneg (le_max_of_le_left (norm_nonneg x)) _)]
     exact (integral_toSphere_newtonianKernel_sub_smul_mul (by omega) x (fun t ↦ |g t|)

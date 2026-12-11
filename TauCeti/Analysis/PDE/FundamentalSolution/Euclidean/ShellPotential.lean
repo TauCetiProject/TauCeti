@@ -22,7 +22,8 @@ gives the potential of the uniform measure on the sphere of radius `R ≥ 0`. Fo
 `∫_S Gₙ(x - R θ) dσ(θ) = max(‖x‖, R)^(2 - n) / (n - 2)`.
 
 Outside the shell the potential is that of the total mass `σ(S)` at the centre, and inside the
-shell it is constant, equal to its value at the centre.
+shell it is constant, equal to its value at the centre. For `n = 2` the kernel is `0`, and the
+right side is `1 / 0 = 0` in Lean; for `n = 1` the formula is `-max(|x|, R)`.
 
 ## The argument
 
@@ -144,6 +145,12 @@ theorem integral_toSphere_newtonianKernel_sub_smul_of_norm_lt {x : EuclideanSpac
       rw [zero_sub, norm_neg, norm_smul, norm_smul, hη, norm_eq_of_mem_sphere θ]
   simp_rw [hswap, hconst, hu.integral_toSphere_eq (μ := μ) (norm_nonneg x), integral_const]
 
+/-- For `‖x‖ = s > 0` and `t > 1` the point `t x` lies outside the sphere of radius `s`. -/
+private theorem lt_norm_smul_of_norm_eq {x : EuclideanSpace ℝ (Fin n)} {s t : ℝ} (hs : 0 < s)
+    (hxs : ‖x‖ = s) (ht : 1 < t) : s < ‖t • x‖ := by
+  rw [norm_smul_of_nonneg (zero_le_one.trans ht.le), hxs]
+  exact lt_mul_left hs ht
+
 /-- For `‖x‖ = s > 0` and `s < ‖t • x‖`, the point `t x` lies outside the shell of radius `s`, and
 the potential of the shell there is `t^(2 - n) σ(S) Gₙ(x)`. -/
 private theorem integral_toSphere_newtonianKernel_smul_sub_smul {x : EuclideanSpace ℝ (Fin n)}
@@ -181,9 +188,7 @@ private theorem integral_toSphere_newtonianKernel_sub_smul_of_norm_eq_of_three_l
   have hθ : ∀ θ : sphere (0 : EuclideanSpace ℝ (Fin n)) 1,
       ‖s • (θ : EuclideanSpace ℝ (Fin n))‖ = s := norm_smul_of_mem_sphere hs.le
   have ht0 : ∀ k, 0 ≤ t k := fun k ↦ zero_le_one.trans (ht k).le
-  have htx : ∀ k, s < ‖t k • x‖ := fun k ↦ by
-    rw [norm_smul_of_nonneg (ht0 k), hxs]
-    exact lt_mul_left hs (ht k)
+  have htx : ∀ k, s < ‖t k • x‖ := fun k ↦ lt_norm_smul_of_norm_eq hs hxs (ht k)
   have hne : ∀ k (θ : sphere (0 : EuclideanSpace ℝ (Fin n)) 1),
       t k • x - s • (θ : EuclideanSpace ℝ (Fin n)) ≠ 0 := fun k θ ↦
     sub_ne_zero.2 <| ne_of_apply_ne norm <| by rw [hθ θ]; exact (htx k).ne'
@@ -240,10 +245,8 @@ private theorem integral_toSphere_newtonianKernel_sub_smul_of_norm_eq_of_le_two 
       =ᶠ[𝓝[>] 1] fun t ↦ ∫ θ : sphere (0 : EuclideanSpace ℝ (Fin n)) 1,
         newtonianKernel n (t • x - s • (θ : EuclideanSpace ℝ (Fin n))) ∂μ.toSphere := by
     filter_upwards [self_mem_nhdsWithin] with t (ht : 1 < t)
-    have ht0 : 0 ≤ t := zero_le_one.trans ht.le
-    refine (integral_toSphere_newtonianKernel_smul_sub_smul hs.le ht0 ?_).symm
-    rw [norm_smul_of_nonneg ht0, hxs]
-    exact lt_mul_left hs ht
+    exact (integral_toSphere_newtonianKernel_smul_sub_smul hs.le (zero_le_one.trans ht.le)
+      (lt_norm_smul_of_norm_eq hs hxs ht)).symm
   have hlim : Tendsto (fun t : ℝ ↦ t ^ (2 - (n : ℝ)) * (μ.toSphere.real univ * newtonianKernel n x))
       (𝓝[>] 1) (𝓝 (μ.toSphere.real univ * newtonianKernel n x)) := by
     simpa using (((continuous_id.rpow_const fun _ ↦ Or.inr hexp).tendsto 1).mono_left
@@ -326,9 +329,9 @@ theorem integral_newtonianKernel_sub_smul_sphere (hn : 0 < n) (x : EuclideanSpac
   simp_rw [hconst, integral_const, smul_eq_mul]
   rw [toSphere_real_univ_mul_newtonianKernel, he, max_eq_right hxR.le]
 
-/-- For `n > 0` and `R ≥ 0` the kernel `θ ↦ Gₙ(x - R θ)` of the shell of radius `R` is
-integrable on the unit sphere with its surface measure. -/
-theorem integrable_toSphere_newtonianKernel_sub_smul (hn : 0 < n) (x : EuclideanSpace ℝ (Fin n))
+/-- For `R ≥ 0` the kernel `θ ↦ Gₙ(x - R θ)` of the shell of radius `R` is integrable on the
+unit sphere with its surface measure. -/
+theorem integrable_toSphere_newtonianKernel_sub_smul (x : EuclideanSpace ℝ (Fin n))
     {R : ℝ} (hR : 0 ≤ R) :
     Integrable (fun θ : sphere (0 : EuclideanSpace ℝ (Fin n)) 1 ↦
       newtonianKernel n (x - R • (θ : EuclideanSpace ℝ (Fin n)))) volume.toSphere := by
@@ -340,7 +343,7 @@ theorem integrable_toSphere_newtonianKernel_sub_smul (hn : 0 < n) (x : Euclidean
     simp [norm_le_zero_iff.1 hx, le_antisymm hR0 hR]
   have hn3' : (3 : ℝ) ≤ n := by exact_mod_cast hn3
   refine Integrable.of_integral_ne_zero ?_
-  rw [integral_newtonianKernel_sub_smul_sphere hn x hR]
+  rw [integral_newtonianKernel_sub_smul_sphere (by omega) x hR]
   exact (div_pos (Real.rpow_pos_of_pos h _) (by linarith)).ne'
 
 end TauCeti
