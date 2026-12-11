@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Probability.Martingale.OptionalStopping
 public import TauCeti.Probability.Martingale.Basic
+public import TauCeti.Probability.Process.HittingTime.Basic
 public import Mathlib.Analysis.SpecificLimits.Basic
 public import TauCeti.Topology.Algebra.InfiniteSum.ENNReal
 public import TauCeti.MeasureTheory.Constructions.BorelSpace.RightContinuous
@@ -67,13 +68,11 @@ this is how the running maximum of an exponential martingale is shown to be inte
   `E[sup_{t ≤ T} √f_t]`, for nonnegative and general real submartingales.
 * `MeasureTheory.Martingale.submartingale_norm`: the norm of a Banach-valued martingale is a
   submartingale, using Mathlib's conditional Jensen inequality `norm_condExp_le`.
-* `MeasureTheory.firstCrossingSet`: the event that an ordered-valued process indexed by `ℕ` first
-  reaches a height at a given time, with its measurability, disjointness and covering lemma
-  `MeasureTheory.biUnion_firstCrossingSet`.
 * `MeasureTheory.Submartingale.sum_setIntegral_le_integral`,
   `MeasureTheory.Submartingale.mul_measure_exists_le_le_le`: the submartingale inequality summed
   over disjoint adapted events and the weak maximal inequality for a nonnegative submartingale
-  indexed by `ℕ` on a filtration with σ-finite levels.
+  indexed by `ℕ` on a filtration with σ-finite levels, split along the first-crossing events
+  `MeasureTheory.firstCrossingSet`.
 * `MeasureTheory.Martingale.sum_setIntegral_firstCrossingSet_norm_le`: Jensen's inequality on the
   first-crossing events of the norm of a martingale indexed by `ℕ`.
 * `MeasureTheory.Martingale.mul_measure_exists_le_norm_le_le`: the weak maximal inequality for
@@ -452,49 +451,6 @@ namespace MeasureTheory
 section FirstCrossing
 
 variable {Ω β : Type*} {mΩ : MeasurableSpace Ω}
-
-/-- The event that the process `X` reaches the height `ε` for the first time at time `j`. -/
-def firstCrossingSet [Preorder β] (X : ℕ → Ω → β) (ε : β) (j : ℕ) : Set Ω :=
-  {ω | ε ≤ X j ω ∧ ∀ i < j, X i ω < ε}
-
-@[simp]
-theorem mem_firstCrossingSet [Preorder β] {X : ℕ → Ω → β} {ε : β} {j : ℕ} {ω : Ω} :
-    ω ∈ firstCrossingSet X ε j ↔ ε ≤ X j ω ∧ ∀ i < j, X i ω < ε :=
-  Iff.rfl
-
-/-- The first-crossing events at different times are disjoint. -/
-theorem pairwise_disjoint_firstCrossingSet [Preorder β] (X : ℕ → Ω → β) (ε : β) :
-    Pairwise (Function.onFun Disjoint (firstCrossingSet X ε)) := by
-  intro i j hij
-  refine Set.disjoint_left.2 fun ω hi hj ↦ ?_
-  rcases hij.lt_or_gt with h | h
-  · exact (hj.2 i h).not_ge hi.1
-  · exact (hi.2 j h).not_ge hj.1
-
-/-- The first-crossing events up to time `n` cover the event that the process reaches `ε` at
-some time `j ≤ n`. -/
-theorem biUnion_firstCrossingSet [LinearOrder β] (X : ℕ → Ω → β) (ε : β) (n : ℕ) :
-    ⋃ j ∈ Finset.range (n + 1), firstCrossingSet X ε j = {ω | ∃ j ≤ n, ε ≤ X j ω} := by
-  classical
-  ext ω
-  simp only [mem_iUnion, Finset.mem_range, mem_firstCrossingSet, mem_ofPred_eq, exists_prop]
-  constructor
-  · rintro ⟨j, hj, h, -⟩
-    exact ⟨j, Nat.lt_succ_iff.1 hj, h⟩
-  · rintro ⟨i, hi, h⟩
-    have hex : ∃ j, ε ≤ X j ω := ⟨i, h⟩
-    exact ⟨Nat.find hex, Nat.lt_succ_of_le ((Nat.find_min' hex h).trans hi), Nat.find_spec hex,
-      fun i' hi' ↦ not_le.1 (Nat.find_min hex hi')⟩
-
-/-- For an adapted process, the event that it first reaches `ε` at time `j` is
-`ℱ j`-measurable. -/
-theorem Adapted.measurableSet_firstCrossingSet [LinearOrder β] [TopologicalSpace β]
-    [OrderClosedTopology β] [MeasurableSpace β] [OpensMeasurableSpace β]
-    {ℱ : Filtration ℕ mΩ} {X : ℕ → Ω → β} (hX : Adapted ℱ X) (ε : β) (j : ℕ) :
-    MeasurableSet[ℱ j] (firstCrossingSet X ε j) := by
-  simp only [firstCrossingSet, ofPred_and, ofPred_forall]
-  exact (hX j measurableSet_Ici).inter <| MeasurableSet.iInter fun i ↦
-    MeasurableSet.iInter fun hi ↦ (hX i).mono (ℱ.mono hi.le) le_rfl measurableSet_Iio
 
 /-- **Submartingale inequality on disjoint adapted events** for a submartingale indexed by `ℕ`: if
 `C_j` is `ℱ j`-measurable for each `j`, the `C_j` are pairwise disjoint and `f_n ≥ 0` almost

@@ -10,6 +10,7 @@ public import Mathlib.Probability.Martingale.Convergence
 import TauCeti.MeasureTheory.Function.ConditionalExpectation
 import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.Probability.Martingale.Basic
+import TauCeti.Probability.Process.Adapted
 
 /-!
 # Series of square-integrable martingale differences
