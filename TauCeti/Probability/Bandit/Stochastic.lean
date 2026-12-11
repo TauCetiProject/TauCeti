@@ -9,6 +9,7 @@ public import TauCeti.Probability.Bandit.HalvingSchedule
 public import TauCeti.Probability.Bandit.Policy
 public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
 import TauCeti.MeasureTheory.Measure.Real
+import TauCeti.Probability.Concentration.SubsetSelection
 
 /-!
 # Stochastic bandits, their statistics and the regret decomposition
@@ -197,6 +198,11 @@ theorem empMean_eq (a : ι) (t : ℕ) :
     empMean a t = fun ω ↦ phaseSum a 0 t ω / pullCount a t ω :=
   (rfl)
 
+/-- The empirical mean before round `0` is `0`. -/
+@[simp]
+theorem empMean_zero : empMean a 0 ω = 0 := by
+  simp only [empMean_eq, pullCount_zero, Nat.cast_zero, div_zero]
+
 /-- The empirical mean times the pull count is the sum of the rewards of the arm, also when the
 arm is not played. -/
 theorem empMean_mul_pullCount : empMean a t ω * pullCount a t ω = phaseSum a 0 t ω := by
@@ -225,18 +231,22 @@ theorem dependsOn_empMean (a : ι) (t : ℕ) : DependsOn (empMean a t) (Set.Iio 
 theorem integral_pullCount [MeasurableSpace ι] [MeasurableSingletonClass ι]
     (μ : Measure (ℕ → ι × ℝ)) [IsFiniteMeasure μ] (a : ι) (n : ℕ) :
     ∫ ω, (pullCount a n ω : ℝ) ∂μ = ∑ t ∈ range n, μ.real ((fun ω ↦ (ω t).1) ⁻¹' {a}) := by
-  have hs (t : ℕ) : MeasurableSet ((fun ω : ℕ → ι × ℝ ↦ (ω t).1) ⁻¹' {a}) :=
-    measurableSet_singleton a |>.preimage (by fun_prop)
-  have h (ω : ℕ → ι × ℝ) : (pullCount a n ω : ℝ) =
-      ∑ t ∈ range n, ((fun ω ↦ (ω t).1) ⁻¹' {a}).indicator (1 : (ℕ → ι × ℝ) → ℝ) ω := by
-    rw [pullCount_eq_sum, Nat.cast_sum]
-    refine sum_congr rfl fun t _ ↦ ?_
-    by_cases hω : (ω t).1 = a <;> simp [hω]
-  simp_rw [h]
-  rw [integral_finsetSum _ fun t _ ↦ ?_]
-  · exact sum_congr rfl fun t _ ↦ integral_indicator_one (hs t)
-  -- `(1 : _ → ℝ)` is the constant function `fun _ ↦ 1` of `integrable_const`.
-  exact (integrable_const 1).indicator (hs t)
+  have hS (t : ℕ) (ht : t ∈ Ico 0 n) :
+      {ω : ℕ → ι × ℝ | t ∈ {s ∈ Ico 0 n | (ω s).1 = a}} = (fun ω ↦ (ω t).1) ⁻¹' {a} := by
+    ext ω
+    simp only [Set.mem_ofPred_eq, mem_filter, ht, true_and, Set.mem_preimage,
+      Set.mem_singleton_iff]
+  calc ∫ ω, (pullCount a n ω : ℝ) ∂μ
+      = ∫ ω, (#{t ∈ Ico 0 n | t ∈ {s ∈ Ico 0 n | (ω s).1 = a}} : ℝ) ∂μ := by
+        simp only [filter_mem_eq_inter, inter_eq_right.2 (filter_subset _ _),
+          pullCount_eq_phaseCount, phaseCount_def]
+    _ = ∑ t ∈ Ico 0 n, μ.real {ω | t ∈ {s ∈ Ico 0 n | (ω s).1 = a}} :=
+        integral_card_filter_mem _ _ fun t ht ↦ by
+          rw [hS t ht]
+          exact (measurableSet_singleton a).preimage (by fun_prop)
+    _ = ∑ t ∈ range n, μ.real ((fun ω ↦ (ω t).1) ⁻¹' {a}) := by
+        rw [range_eq_Ico]
+        exact sum_congr rfl fun t ht ↦ by rw [hS t ht]
 
 end Count
 
@@ -257,6 +267,11 @@ def regret (n : ℕ) : ℝ :=
 theorem regret_def (n : ℕ) : regret ν π n =
     n * univ.sup' univ_nonempty (mean ν) - ∫ ω, ∑ t ∈ range n, (ω t).2 ∂banditLaw ν π :=
   (rfl)
+
+/-- The regret after `0` rounds is `0`. -/
+@[simp]
+theorem regret_zero : regret ν π 0 = 0 := by
+  simp only [regret_def, Nat.cast_zero, zero_mul, sum_range_zero, integral_zero, sub_zero]
 
 /-- The expected gap of the arm of round `t` is the sum of the gaps weighted by the probabilities
 of the arms. -/
