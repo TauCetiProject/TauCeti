@@ -375,8 +375,9 @@ theorem lowerIncompleteGamma_le_Gamma (hs : 0 < s) (x : ℝ) :
     lowerIncompleteGamma s x ≤ Real.Gamma s :=
   (lowerIncompleteGamma_monotone s).ge_of_tendsto (tendsto_lowerIncompleteGamma_atTop hs) x
 
-/-- `P(s, x)` tends to `1` as `x → ∞`: it is the cumulative distribution function of a
-probability law, increasing in `x` by `TauCeti.regularizedGamma_monotone`. -/
+/-- For `0 < s`, `P(s, x)` tends to `1` as `x → ∞`. Together with the monotonicity of
+`TauCeti.regularizedGamma_monotone`, this is what makes `P(s, ·)` a cumulative distribution
+function. -/
 theorem tendsto_regularizedGamma_atTop (hs : 0 < s) :
     Tendsto (regularizedGamma s) atTop (𝓝 1) := by
   rw [funext fun x => regularizedGamma_eq_div s x]
