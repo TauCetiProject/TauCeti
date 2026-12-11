@@ -11,6 +11,7 @@ public import TauCeti.LinearAlgebra.AffineSpace.Simplex.Conormal
 import TauCeti.LinearAlgebra.AffineSpace.Triangle.Basic
 import TauCeti.Analysis.Convex.OpenSimplex
 import TauCeti.Data.Fin.Tuple.Basic
+import TauCeti.Data.Fin.VecNotation
 
 /-!
 # Small meridians of polyhedral complexes
@@ -120,9 +121,7 @@ theorem IsJointMeridian.conormal_apply_ne_zero {J : C.joints} {a b c : V}
     (ho : o.IsConormal (affineSpan ℝ (J : Set V)).direction) :
     o.someVector ![b - a, c - a] ≠ 0 := by
   let s : Affine.Triangle ℝ V := ⟨![a, b, c], hs.affineIndependent⟩
-  have hspan : range s.points = {a, b, c} := by
-    simpa only [s, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
-      Matrix.head_cons, Matrix.tail_cons] using Fin.range_fin_three s.points
+  have hspan : range s.points = {a, b, c} := Matrix.range_cons_cons_cons_empty a b c ![]
   have hT : IsCompl (affineSpan ℝ (J : Set V)).direction (vectorSpan ℝ (range s.points)) := by
     rw [hspan]
     exact hs.transverse

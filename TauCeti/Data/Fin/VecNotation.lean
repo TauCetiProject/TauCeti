@@ -12,12 +12,14 @@ import Mathlib.Data.Fin.Tuple.Reflection
 import Mathlib.Tactic.FinCases
 
 /-!
-# Operations on vector pairs and four-tuples
+# Operations on vector pairs, triples and four-tuples
 
 Postcomposing the pair `![a₀, a₁]` with a function `f` applies `f` to both entries
 (`Matrix.comp_vec2`), in the style of `Matrix.smul_vec2` and `Matrix.vec2_add`. This is the form in
 which a pair of vectors meets a pullback, for instance `Prod.fst ∘ ![u, u'] = ![u.1, u'.1]` when
-a form on a factor is pulled back to a product.
+a form on a factor is pulled back to a product. The range of a triple `![x, y, z]` is the set
+`{x, y, z}` (`Matrix.range_cons_cons_cons_empty`), the triple analogue of
+`Matrix.range_cons_cons_empty`.
 
 Replacing the entry in slot `i` of a four-tuple `![a₀, a₁, a₂, a₃]` by `p` gives the four-tuple
 with `p` in slot `i` (`Matrix.update_vec4_zero` to `Matrix.update_vec4_three`). This is the form
@@ -38,6 +40,7 @@ bound variable, is evaluated.
 ## Main results
 
 * `Matrix.comp_vec2`: `f ∘ ![a₀, a₁] = ![f a₀, f a₁]`.
+* `Matrix.range_cons_cons_cons_empty`: the range of a triple `![x, y, z]` is `{x, y, z}`.
 * `TauCeti.eq_of_smul_vecCons_one_eq`: rows of the form `![x, 1]` have unique first coordinates
   up to scalar rescaling.
 * `TauCeti.update_const_finCongr_symm_one`: a family on `Fin n`, `n = 2`, constant except at
@@ -58,6 +61,12 @@ namespace Matrix
 /-- Postcomposing a pair with a function applies the function to both entries. -/
 theorem comp_vec2 {α β : Type*} (f : α → β) (a₀ a₁ : α) : f ∘ ![a₀, a₁] = ![f a₀, f a₁] :=
   (FinVec.map_eq f ![a₀, a₁]).symm
+
+/-- The range of a triple `![x, y, z]` is `{x, y, z}`, extending Mathlib's
+`Matrix.range_cons_cons_empty` from pairs to triples. -/
+theorem range_cons_cons_cons_empty {α : Type*} (x y z : α) (u : Fin 0 → α) :
+    Set.range (vecCons x <| vecCons y <| vecCons z u) = {x, y, z} := by
+  rw [range_cons, range_cons_cons_empty, Set.singleton_union]
 
 section Update
 

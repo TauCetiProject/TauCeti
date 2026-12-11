@@ -12,6 +12,7 @@ import Mathlib.Analysis.Convex.Between
 public import Mathlib.LinearAlgebra.AffineSpace.FiniteDimensional
 import TauCeti.Analysis.Convex.OpenSimplex
 import TauCeti.Data.Fin.Tuple.Basic
+import TauCeti.Data.Fin.VecNotation
 import TauCeti.LinearAlgebra.AffineSpace.Simplex.Basic
 import TauCeti.LinearAlgebra.Dimension.Submodule
 
@@ -121,9 +122,7 @@ theorem TauCeti.mem_intrinsicInterior_convexHull_triple_of_notMem_edges
     affineIndependent_iff_not_collinear_set.mpr fun hcol =>
       hedges (hcol.convexHull_triple_eq_union_segments ▸ hp)
   let s : Affine.Triangle ℝ V := ⟨![a, b, c], hind⟩
-  have hrange : range s.points = {a, b, c} := by
-    simpa only [s, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
-      Matrix.head_cons, Matrix.tail_cons] using Fin.range_fin_three s.points
+  have hrange : range s.points = {a, b, c} := Matrix.range_cons_cons_cons_empty a b c ![]
   rw [← hrange, s.convexHull_eq_closedInterior, s.closedInterior_eq_interior_union] at hp
   rw [← hrange, s.independent.mem_intrinsicInterior_convexHull_iff]
   rcases hp with ⟨w, hw, hwi, hwp⟩ | hp
@@ -132,7 +131,18 @@ theorem TauCeti.mem_intrinsicInterior_convexHull_triple_of_notMem_edges
   rw [← s.convexHull_range_comp_succAbove j, Fin.range_fin_two, convexHull_pair] at hj
   apply (hedges ?_).elim
   -- The face opposite each vertex is the segment between the other two vertices.
-  fin_cases j <;> norm_num [s, Fin.succAbove, Fin.lt_def, Matrix.cons_val_two] at hj
-  · exact Or.inl (Or.inr hj)
-  · exact Or.inr ((segment_symm ℝ a c) ▸ hj)
-  · exact Or.inl (Or.inl hj)
+  fin_cases j
+  · have hbc : p ∈ segment ℝ b c := by
+      simpa only [Function.comp_apply, Fin.zero_eta, Fin.succAbove_zero, Fin.succ_zero_eq_one,
+        Fin.succ_one_eq_two, s, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+        Matrix.head_cons, Matrix.tail_cons] using hj
+    exact Or.inl (Or.inr hbc)
+  · have hac : p ∈ segment ℝ a c := by
+      simpa only [Function.comp_apply, Fin.mk_one, Fin.one_succAbove_zero, Fin.one_succAbove_one,
+        s, Matrix.cons_val_zero, Matrix.cons_val_two, Matrix.tail_cons, Matrix.head_cons] using hj
+    exact Or.inr (segment_symm ℝ a c ▸ hac)
+  · have hab : p ∈ segment ℝ a b := by
+      have h2 : (2 : Fin 3) = Fin.last 2 := by decide
+      simpa only [Function.comp_apply, Fin.reduceFinMk, h2, Fin.succAbove_last,
+        Fin.castSucc_zero, Fin.castSucc_one, s, Matrix.cons_val_zero, Matrix.cons_val_one] using hj
+    exact Or.inl (Or.inl hab)

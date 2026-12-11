@@ -237,8 +237,7 @@ theorem exists_positive_isolating_joint_loop {J : Set V}
       γ.vertices.map WallComplement.val = [s.points 0, s.points 1, s.points 2, s.points 0] := by
     simp [γ, Quiver.Path.vertices_cons, Quiver.Path.vertices_toPath, hx, hy, hz]
   have hpoints : range s.points = {x.val, y.val, z.val} := by
-    rw [hx, hy, hz, Fin.range_fin_succ, Fin.range_fin_two]
-    rfl
+    rw [Fin.range_fin_three, hx, hy, hz]
   have hfront := hpoints.symm ▸ hmer.disjoint_intrinsicFrontier
   have hcells := hpoints.symm ▸ hmer.incident
   refine ⟨s, x, γ, hpos, hcenter, hplane, hball, hskeleton, hfront, ?_, ?_, hvert⟩

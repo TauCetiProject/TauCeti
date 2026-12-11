@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.AffineSpace.Simplex.Centroid
 public import TauCeti.Geometry.Convex.PolyhedralComplex.Basic
 import Mathlib.LinearAlgebra.AffineSpace.FiniteDimensional
 import TauCeti.Analysis.Convex.OpenSimplex
+import TauCeti.Data.Fin.VecNotation
 import TauCeti.Analysis.Normed.Affine.Triangle
 
 import TauCeti.Analysis.Convex.Polyhedron.Facet
@@ -259,7 +260,7 @@ theorem affineIndependent_of_joint_transverse {J : C.joints} {a b c : V}
   have hdim := (mem_cellsOfCodimension.mp J.property).2
   have hrank := Submodule.finrank_add_eq_of_isCompl hplane
   have hpoints : range (![a, b, c] : Fin 3 → V) = {a, b, c} := by
-    rw [Matrix.range_cons, Matrix.range_cons_cons_empty, singleton_union]
+    rw [Matrix.range_cons_cons_cons_empty]
   refine (affineIndependent_iff_finrank_vectorSpan_eq ℝ _ (Fintype.card_fin 3)).mpr ?_
   rw [hpoints]
   omega

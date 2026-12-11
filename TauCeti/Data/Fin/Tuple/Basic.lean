@@ -968,7 +968,7 @@ theorem range_fin_two {α : Type*} (u : Fin 2 → α) : Set.range u = {u 0, u 1}
 
 /-- The range of a triple consists of its three entries. -/
 theorem range_fin_three {α : Type*} (u : Fin 3 → α) : Set.range u = {u 0, u 1, u 2} := by
-  rw [range_fin_succ, range_fin_two]
-  rfl
+  ext x
+  simp [Fin.exists_fin_succ, eq_comm]
 
 end Fin
