@@ -92,17 +92,13 @@ namespace IsEllipticFunction
 
 variable {L} {f : ℂ → ℂ}
 
-/-- An elliptic function for `L` is invariant under translation by the vectors of `L.lattice`. -/
-theorem map_vadd (hf : L.IsEllipticFunction f) (l : L.lattice) (z : ℂ) : f (l +ᵥ z) = f z := by
-  rw [Submodule.vadd_def, vadd_eq_add, add_comm]
-  exact hf.periodic l l.property z
-
 /-- **An elliptic function descends to a meromorphic function on the torus** `ℂ / L`. -/
 theorem meromorphicAt_orbitRelQuotientLift (hf : L.IsEllipticFunction f)
     (x : AddAction.orbitRel.Quotient L.lattice ℂ) :
-    MeromorphicAt (TauCeti.AddAction.orbitRelQuotientLift f hf.map_vadd) x := by
+    MeromorphicAt
+      (TauCeti.AddAction.orbitRelQuotientLift f (map_vadd_of_periodic hf.periodic)) x := by
   have h := TauCeti.comp_chartAt_addQuotient_symm_eventuallyEq
-    (TauCeti.AddAction.orbitRelQuotientLift f hf.map_vadd) x
+    (TauCeti.AddAction.orbitRelQuotientLift f (map_vadd_of_periodic hf.periodic)) x
   rw [TauCeti.AddAction.orbitRelQuotientLift_comp_mk] at h
   rw [meromorphicAt_def]
   exact (hf.meromorphic _).congr (h.symm.filter_mono nhdsWithin_le_nhds)
@@ -113,8 +109,9 @@ end IsEllipticFunction
 
 /-- **The Weierstrass function on the torus** `ℂ / L`: the descent of the elliptic function
 `℘[L]`. Its value at the class of `0` is the junk value `℘[L] 0 = 0`. -/
-@[expose] def torusWeierstrassP : AddAction.orbitRel.Quotient L.lattice ℂ → ℂ :=
-  TauCeti.AddAction.orbitRelQuotientLift ℘[L] L.isEllipticFunction_weierstrassP.map_vadd
+def torusWeierstrassP : AddAction.orbitRel.Quotient L.lattice ℂ → ℂ :=
+  TauCeti.AddAction.orbitRelQuotientLift ℘[L]
+    (map_vadd_of_periodic L.isEllipticFunction_weierstrassP.periodic)
 
 @[simp]
 theorem torusWeierstrassP_mk (z : ℂ) : L.torusWeierstrassP (mk z) = ℘[L] z :=
