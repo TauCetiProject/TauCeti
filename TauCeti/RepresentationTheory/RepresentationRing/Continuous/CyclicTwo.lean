@@ -11,8 +11,8 @@ public import TauCeti.Algebra.MonoidAlgebra.CyclicTwo
 public import TauCeti.RepresentationTheory.RepresentationRing.Continuous.External
 public import TauCeti.RepresentationTheory.RepresentationRing.LinearCharacter
 import Mathlib.Analysis.Complex.Polynomial.Basic
-import Mathlib.GroupTheory.FiniteAbelian.Duality
-import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
+import TauCeti.Algebra.AlgebraicGroup.RootsOfUnity.AdjoinRoot
+import TauCeti.GroupTheory.FiniteAbelian.Duality
 
 /-!
 # The representation ring of the cyclic group of order two
@@ -21,10 +21,10 @@ Let `C₂ = Multiplicative (ZMod 2)`, a finite discrete group, and let `σ` be t
 representation ring `R(C₂) = TauCeti.contRepRing ℂ C₂` of the sign line, on which the generator
 acts by `-1` (`TauCeti.cyclicTwoSign`). This file computes
 `R(C₂) ≃+* ℤ[X] ⧸ (X ^ 2 - 1)`, with `σ` corresponding to the root `X`
-(`TauCeti.contRepRingCyclicTwoEquiv`): `σ ^ 2 = 1` because the sign character squares to the
-trivial one, and `1, σ` is a `ℤ`-basis of `R(C₂)` because the trivial and the sign characters are
-the two linear characters of `C₂`, whose classes form a basis
-(`TauCeti.repRingLinearCharacterBasis`). In particular `R(C₂)` has rank `2`
+(`TauCeti.contRepRingCyclicTwoEquiv`). The representation ring is the integral group ring of the
+character group of `C₂` (`TauCeti.repRingLinearCharacterEquiv`), the character group is
+isomorphic to `C₂` itself with the sign character as generator, and `ℤ[C₂] ≅ ℤ[X] ⧸ (X ^ 2 - 1)`
+(`TauCeti.RootsOfUnityGroup.adjoinRootEquiv`). In particular `R(C₂)` has rank `2`
 (`TauCeti.finrank_contRepRing_cyclicTwo`).
 
 Its external product with itself lands in `R(C₂ × C₂)`, of rank `4`
@@ -38,7 +38,9 @@ Its external product with itself lands in `R(C₂ × C₂)`, of rank `4`
 
 ## Main statements
 
-* `TauCeti.contRepRingCyclicTwoEquiv_symm_root`: the root `X` corresponds to the sign line.
+* `TauCeti.contRepRingCyclicTwoEquiv_of_ofLinearCharacter_cyclicTwoSign` and
+  `TauCeti.contRepRingCyclicTwoEquiv_symm_root`: the class of the sign line corresponds to the
+  root `X`.
 * `TauCeti.finrank_contRepRing_cyclicTwo` and `TauCeti.finrank_contRepRing_cyclicTwo_prod`: the
   ranks `2` and `4`.
 
@@ -59,82 +61,67 @@ namespace TauCeti
 private noncomputable abbrev sign : Multiplicative (ZMod 2) →* ℂˣ :=
   cyclicTwoSign ℂˣ
 
-private theorem sign_ne_one : sign ≠ 1 := by
-  intro h
-  have h' := congrArg (fun χ : Multiplicative (ZMod 2) →* ℂˣ => (χ (Multiplicative.ofAdd 1) : ℂ)) h
-  norm_num [sign] at h'
+/-- The homomorphism from `C₂` to its character group sending the generator to the sign
+character. -/
+private noncomputable def signPowHom :
+    Multiplicative (ZMod 2) →* (Multiplicative (ZMod 2) →* ℂˣ) where
+  toFun g := sign ^ g.toAdd.val
+  map_one' := by
+    rw [toAdd_one, ZMod.val_zero]
+    exact pow_zero (M := Multiplicative (ZMod 2) →* ℂˣ) _
+  map_mul' x y := by
+    rw [toAdd_mul, ZMod.val_add, ← pow_eq_pow_mod _ (cyclicTwoSign_sq ℂˣ), pow_add]
 
-private theorem sign_sq : sign ^ 2 = 1 := by
-  ext g
-  simp [sign, cyclicTwoSign_apply, ← pow_mul, pow_mul']
-
-private theorem sign_pow_injective : Function.Injective fun i : Fin 2 => sign ^ (i : ℕ) := by
-  intro i j h
-  fin_cases i <;> fin_cases j
+private theorem signPowHom_injective : Function.Injective signPowHom := by
+  refine (injective_iff_map_eq_one _).2 fun g hg => ?_
+  rcases g.eq_one_or_eq_ofAdd_one with rfl | rfl
   · rfl
-  · exact absurd ((pow_zero sign).symm.trans (h.trans (pow_one sign))).symm sign_ne_one
-  · exact absurd ((pow_one sign).symm.trans (h.trans (pow_zero sign))) sign_ne_one
-  · rfl
+  · refine absurd ?_ (cyclicTwoSign_ne_one (R := ℂˣ) (by norm_num [Units.ext_iff]))
+    have h : sign ^ (Multiplicative.toAdd (Multiplicative.ofAdd (1 : ZMod 2))).val = 1 := hg
+    rwa [toAdd_ofAdd, ZMod.val_one, pow_one (M := Multiplicative (ZMod 2) →* ℂˣ)] at h
 
-/-- The class of the sign line in the representation ring of all finite-dimensional
-representations. -/
-private noncomputable abbrev signClass : repRing ℂ (Multiplicative (ZMod 2)) :=
-  SplitK0.of (FDRep.ofLinearCharacter sign)
+/-- `C₂` is isomorphic to its character group, the generator corresponding to the sign
+character. -/
+private noncomputable def dualEquiv :
+    Multiplicative (ZMod 2) ≃* (Multiplicative (ZMod 2) →* ℂˣ) :=
+  have : Finite (Multiplicative (ZMod 2) →* ℂˣ) := Nat.finite_of_card_ne_zero (by
+    rw [CommGroup.card_monoidHom_of_isAlgClosed]; exact Nat.card_pos.ne')
+  MulEquiv.ofBijective signPowHom <| signPowHom_injective.bijective_of_nat_card_le
+    (CommGroup.card_monoidHom_of_isAlgClosed _ ℂ).le
 
-private theorem signClass_sq : signClass ^ 2 = 1 := by
-  rw [← of_ofLinearCharacter_pow, sign_sq, FDRep.ofLinearCharacter_one, SplitK0.one_def]
-
-private theorem monic_X_sq_sub_one : (X ^ 2 - 1 : ℤ[X]).Monic := by
-  simpa using monic_X_pow_sub_C (1 : ℤ) two_ne_zero
-
-/-- The ring homomorphism `ℤ[X] ⧸ (X ^ 2 - 1) → R(C₂)` sending `X` to the sign class. -/
-private noncomputable def adjoinRootToRepRing :
-    AdjoinRoot (X ^ 2 - 1 : ℤ[X]) →+* repRing ℂ (Multiplicative (ZMod 2)) :=
-  AdjoinRoot.lift (Int.castRingHom _) signClass (by simp [signClass_sq])
-
-private theorem card_monoidHom : Nat.card (Multiplicative (ZMod 2) →* ℂˣ) = 2 := by
-  have : NeZero (Monoid.exponent (Multiplicative (ZMod 2))) :=
-    ⟨Monoid.exponent_ne_zero_of_finite⟩
-  rw [CommGroup.card_monoidHom_of_hasEnoughRootsOfUnity, Nat.card_eq_fintype_card,
-    Fintype.card_multiplicative, ZMod.card]
+private theorem dualEquiv_apply (g : Multiplicative (ZMod 2)) :
+    dualEquiv g = sign ^ g.toAdd.val :=
+  (rfl)
 
 /-- The two linear characters of `C₂` are `sign ^ 0 = 1` and `sign ^ 1 = sign`. -/
 private noncomputable def finTwoEquiv : Fin 2 ≃ (Multiplicative (ZMod 2) →* ℂˣ) :=
-  have : Finite (Multiplicative (ZMod 2) →* ℂˣ) := Nat.finite_of_card_ne_zero (by
-    rw [card_monoidHom]; exact two_ne_zero)
-  Equiv.ofBijective (fun i => sign ^ (i : ℕ)) <| Function.Injective.bijective_of_nat_card_le
-    sign_pow_injective
-    (by rw [card_monoidHom, Nat.card_eq_fintype_card, Fintype.card_fin])
+  (Multiplicative.ofAdd : Fin 2 ≃ Multiplicative (ZMod 2)).trans dualEquiv.toEquiv
 
 private theorem finTwoEquiv_apply (i : Fin 2) : finTwoEquiv i = sign ^ (i : ℕ) :=
   (rfl)
 
-private theorem adjoinRootToRepRing_bijective : Function.Bijective adjoinRootToRepRing := by
-  let pb := AdjoinRoot.powerBasis' monic_X_sq_sub_one
-  have hdim : pb.dim = 2 := by
-    simp only [pb, AdjoinRoot.powerBasis'_dim]
-    simpa using natDegree_X_pow_sub_C (n := 2) (1 : ℤ)
-  let b := repRingLinearCharacterBasis ℂ (Multiplicative (ZMod 2))
-  let e := pb.basis.equiv b ((finCongr hdim).trans finTwoEquiv)
-  -- `adjoinRootToRepRing` sends the power basis `X ^ i` to the basis of linear characters.
-  have h : adjoinRootToRepRing.toAddMonoidHom.toIntLinearMap = e.toLinearMap :=
-    pb.basis.ext fun i => by
-      rw [LinearEquiv.coe_toLinearMap, Module.Basis.equiv_apply, Equiv.trans_apply,
-        finTwoEquiv_apply, repRingLinearCharacterBasis_apply, of_ofLinearCharacter_pow,
-        PowerBasis.coe_basis]
-      simp [adjoinRootToRepRing, pb]
-  have h' : ⇑adjoinRootToRepRing = ⇑e := congrArg DFunLike.coe h
-  rw [h']
-  exact e.bijective
-
 /-- **The representation ring of the cyclic group of order two is `ℤ[σ] ⧸ (σ ^ 2 - 1)`.** The
 representation ring `R(C₂)` of continuous finite-dimensional complex representations of the
-discrete group `Multiplicative (ZMod 2)` is isomorphic to `ℤ[X] ⧸ (X ^ 2 - 1)`, the root `X`
-corresponding to the class of the sign line (`TauCeti.contRepRingCyclicTwoEquiv_symm_root`). -/
+discrete group `Multiplicative (ZMod 2)` is isomorphic to `ℤ[X] ⧸ (X ^ 2 - 1)`, the class of the
+sign line corresponding to the root `X`
+(`TauCeti.contRepRingCyclicTwoEquiv_of_ofLinearCharacter_cyclicTwoSign`). -/
 noncomputable def contRepRingCyclicTwoEquiv :
     contRepRing ℂ (Multiplicative (ZMod 2)) ≃+* AdjoinRoot (X ^ 2 - 1 : ℤ[X]) :=
-  (contRepRingEquivRepRing ℂ _).trans
-    (RingEquiv.ofBijective adjoinRootToRepRing adjoinRootToRepRing_bijective).symm
+  ((contRepRingEquivRepRing ℂ _).trans (repRingLinearCharacterEquiv ℂ _).symm).trans
+    ((MonoidAlgebra.mapDomainRingEquiv (M := Multiplicative (ZMod 2) →* ℂˣ) ℤ dualEquiv.symm).trans
+      (RootsOfUnityGroup.adjoinRootEquiv 2).symm.toRingEquiv)
+
+/-- `TauCeti.contRepRingCyclicTwoEquiv` sends the class of the sign line
+`FDRep.ofLinearCharacter (cyclicTwoSign ℂˣ)` to the root `X`. -/
+@[simp]
+theorem contRepRingCyclicTwoEquiv_of_ofLinearCharacter_cyclicTwoSign :
+    contRepRingCyclicTwoEquiv (SplitK0.of (⟨FDRep.ofLinearCharacter (cyclicTwoSign ℂˣ),
+        FDRep.isContinuous_of_discreteTopology _⟩ : ContFDRep ℂ (Multiplicative (ZMod 2)))) =
+      AdjoinRoot.root _ := by
+  have h : dualEquiv.symm sign = RootsOfUnityGroup.generator 2 := by
+    rw [MulEquiv.symm_apply_eq, dualEquiv_apply, toAdd_ofAdd, ZMod.val_one,
+      pow_one (M := Multiplicative (ZMod 2) →* ℂˣ)]
+  simp [contRepRingCyclicTwoEquiv, h]
 
 /-- The inverse of `TauCeti.contRepRingCyclicTwoEquiv` sends the root `X` to the class of the sign
 line `FDRep.ofLinearCharacter (cyclicTwoSign ℂˣ)`. -/
@@ -143,28 +130,21 @@ theorem contRepRingCyclicTwoEquiv_symm_root :
     contRepRingCyclicTwoEquiv.symm (AdjoinRoot.root _) =
       SplitK0.of (⟨FDRep.ofLinearCharacter (cyclicTwoSign ℂˣ),
         FDRep.isContinuous_of_discreteTopology _⟩ : ContFDRep ℂ (Multiplicative (ZMod 2))) := by
-  rw [contRepRingCyclicTwoEquiv, RingEquiv.symm_trans_apply, RingEquiv.symm_symm,
-    RingEquiv.ofBijective_apply, ← contRepRingEquivRepRing_symm_of]
-  simp [adjoinRootToRepRing]
+  rw [RingEquiv.symm_apply_eq, contRepRingCyclicTwoEquiv_of_ofLinearCharacter_cyclicTwoSign]
 
 /-- **`R(C₂)` has rank `2`.** -/
 theorem finrank_contRepRing_cyclicTwo :
     Module.finrank ℤ (contRepRing ℂ (Multiplicative (ZMod 2))) = 2 := by
-  rw [(contRepRingEquivRepRing ℂ _).toAddEquiv.toIntLinearEquiv.finrank_eq,
-    finrank_repRing_eq_natCard,
-    Nat.card_eq_fintype_card, Fintype.card_multiplicative, ZMod.card]
+  simp [finrank_contRepRing_eq_natCard]
 
 /-- **`R(C₂ × C₂)` has rank `4`.** -/
 theorem finrank_contRepRing_cyclicTwo_prod :
     Module.finrank ℤ
       (contRepRing ℂ (Multiplicative (ZMod 2) × Multiplicative (ZMod 2))) = 4 := by
-  rw [(contRepRingEquivRepRing ℂ _).toAddEquiv.toIntLinearEquiv.finrank_eq,
-    finrank_repRing_eq_natCard,
-    Nat.card_eq_fintype_card, Fintype.card_prod, Fintype.card_multiplicative, ZMod.card]
+  simp [finrank_contRepRing_eq_natCard]
 
-/-- **The external square of `R(C₂)` is a basis of `R(C₂ × C₂)`**: the four external products
-`σ ^ i ⊠ σ ^ j`, `i j < 2`, of the powers of the sign class form a `ℤ`-basis
-(`TauCeti.contRepRingCyclicTwoProdBasis_apply`). -/
+/-- **The external products `σ ^ i ⊠ σ ^ j` form a `ℤ`-basis of `R(C₂ × C₂)`**, where `σ` is the
+class of the sign line and `i j < 2` (`TauCeti.contRepRingCyclicTwoProdBasis_apply`). -/
 noncomputable def contRepRingCyclicTwoProdBasis :
     Module.Basis (Fin 2 × Fin 2) ℤ
       (contRepRing ℂ (Multiplicative (ZMod 2) × Multiplicative (ZMod 2))) :=
@@ -179,13 +159,9 @@ theorem contRepRingCyclicTwoProdBasis_apply (i j : Fin 2) :
         (contRepRingCyclicTwoEquiv.symm (AdjoinRoot.root _) ^ (i : ℕ))
         (contRepRingCyclicTwoEquiv.symm (AdjoinRoot.root _) ^ (j : ℕ)) := by
   rw [contRepRingCyclicTwoProdBasis, Module.Basis.map_apply, Module.Basis.reindex_apply,
-    Equiv.symm_symm, AddEquiv.coe_toIntLinearEquiv, RingEquiv.toAddEquiv_eq_coe,
-    RingEquiv.coe_toAddEquiv, RingEquiv.symm_apply_eq, contRepRingEquivRepRing_apply,
-    contRepRingToRepRing_contRepRingExternalTensor, map_pow (contRepRingToRepRing ℂ _),
-    map_pow (contRepRingToRepRing ℂ _),
-    contRepRingCyclicTwoEquiv_symm_root, contRepRingToRepRing_of,
-    repRingLinearCharacterProdBasis_apply, Equiv.prodCongr_apply, Prod.map_apply,
-    finTwoEquiv_apply, finTwoEquiv_apply, of_ofLinearCharacter_pow,
-    of_ofLinearCharacter_pow]
+    AddEquiv.coe_toIntLinearEquiv, RingEquiv.toAddEquiv_eq_coe, RingEquiv.coe_toAddEquiv,
+    RingEquiv.symm_apply_eq, contRepRingEquivRepRing_apply,
+    contRepRingToRepRing_contRepRingExternalTensor, contRepRingCyclicTwoEquiv_symm_root]
+  simp [finTwoEquiv_apply, of_ofLinearCharacter_pow]
 
 end TauCeti

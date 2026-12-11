@@ -32,7 +32,8 @@ homomorphism `R[C₂] → R × R`, `a + bσ ↦ (a + b, a - b)`.
 
 ## Main declarations
 
-* `TauCeti.cyclicTwoSign`: the sign character `Multiplicative (ZMod 2) →* R`.
+* `TauCeti.cyclicTwoSign`: the sign character `Multiplicative (ZMod 2) →* R`, nontrivial when
+  `-1 ≠ 1` (`TauCeti.cyclicTwoSign_ne_one`) and of square one (`TauCeti.cyclicTwoSign_sq`).
 * `MonoidAlgebra.cyclicTwoToProd`: the algebra homomorphism `R[C₂] →ₐ[R] R × R`.
 * `MonoidAlgebra.cyclicTwoEquivProd`: the isomorphism `R[C₂] ≃ₐ[R] R × R` when `2` is
   invertible in `R`.
@@ -74,7 +75,18 @@ theorem cyclicTwoSign_apply (g : Multiplicative (ZMod 2)) :
 theorem cyclicTwoSign_ofAdd_one : cyclicTwoSign R (Multiplicative.ofAdd 1) = -1 := by
   rw [cyclicTwoSign_apply, toAdd_ofAdd, ZMod.val_one, pow_one]
 
+variable {R} in
+/-- The sign character is nontrivial as soon as `-1 ≠ 1`. -/
+theorem cyclicTwoSign_ne_one (h : (-1 : R) ≠ 1) : cyclicTwoSign R ≠ 1 := fun he =>
+  h (by simpa using DFunLike.congr_fun he (Multiplicative.ofAdd 1))
+
 end Sign
+
+/-- The sign character squares to the trivial character. -/
+theorem cyclicTwoSign_sq (R : Type*) [CommMonoid R] [HasDistribNeg R] :
+    cyclicTwoSign R ^ 2 = 1 := by
+  ext g
+  simp [cyclicTwoSign_apply, ← pow_mul, pow_mul']
 
 end TauCeti
 

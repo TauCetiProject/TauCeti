@@ -7,6 +7,7 @@ module
 
 public import Mathlib.GroupTheory.Abelianization.Finite
 public import Mathlib.GroupTheory.FiniteAbelian.Duality
+public import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 import TauCeti.GroupTheory.Coset.Fiber
 
 /-!
@@ -38,6 +39,8 @@ complete list of linear characters.
 
 * `TauCeti.card_monoidHom_eq_card_abelianization`: **the linear characters of a finite group are
   counted by its abelianization.**
+* `CommGroup.card_monoidHom_of_isAlgClosed`: over an algebraically closed field of characteristic
+  zero, a finite commutative group has as many linear characters as elements.
 * `CommGroup.card_monoidHom_le_ker`, `CommGroup.card_monoidHom_not_le_ker`: for a finite
   commutative group `G` and a subgroup `H`, the characters of `G` that are trivial on `H` are
   `#(G ⧸ H)` in number, since they are the characters of `G ⧸ H` (Mathlib's
@@ -74,6 +77,14 @@ theorem card_monoidHom_eq_card_abelianization (G M : Type*) [Group G] [Finite G]
 end TauCeti
 
 namespace CommGroup
+
+/-- **A finite commutative group has as many linear characters as elements** over an
+algebraically closed field of characteristic zero, which has enough roots of unity of every
+order: this is Mathlib's `CommGroup.card_monoidHom_of_hasEnoughRootsOfUnity`. -/
+theorem card_monoidHom_of_isAlgClosed (G k : Type*) [CommGroup G] [Finite G] [Field k]
+    [CharZero k] [IsAlgClosed k] : Nat.card (G →* kˣ) = Nat.card G :=
+  have : NeZero (Monoid.exponent G) := ⟨Monoid.exponent_ne_zero_of_finite⟩
+  card_monoidHom_of_hasEnoughRootsOfUnity G k
 
 variable {G : Type*} (M : Type*) [CommGroup G] [Finite G] [CommMonoid M]
   [HasEnoughRootsOfUnity M (Monoid.exponent G)]
