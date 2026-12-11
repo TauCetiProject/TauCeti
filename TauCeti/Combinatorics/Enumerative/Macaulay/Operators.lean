@@ -117,11 +117,10 @@ theorem macaulayUpper_choose_add {d m a : ℕ} (ha : a < m.choose d) :
   rcases lt_or_ge d m with hm | hm
   swap
   · -- here `m = d` and `a = 0`, and both sides vanish
-    obtain rfl : m = d := by
-      refine le_antisymm hm (le_of_not_gt fun h => ?_)
-      rw [Nat.choose_eq_zero_of_lt h] at ha
-      omega
-    obtain rfl : a = 0 := by simpa using ha
+    obtain ⟨rfl, rfl⟩ : m = d ∧ a = 0 := by
+      rcases hm.lt_or_eq with h | rfl
+      · simp [Nat.choose_eq_zero_of_lt h] at ha
+      · simpa using ha
     simp
   rw [(isMacaulayExpansion_choose_add hm ha).macaulayUpper_eq,
     (isMacaulayExpansion_macaulayCoeffs_of_lt ha).macaulayUpper_eq]
@@ -134,11 +133,10 @@ theorem macaulayLower_choose_add {d m a : ℕ} (ha : a < m.choose d) :
   rcases lt_or_ge d m with hm | hm
   swap
   · -- here `m = d` and `a = 0`, and both sides vanish
-    obtain rfl : m = d := by
-      refine le_antisymm hm (le_of_not_gt fun h => ?_)
-      rw [Nat.choose_eq_zero_of_lt h] at ha
-      omega
-    obtain rfl : a = 0 := by simpa using ha
+    obtain ⟨rfl, rfl⟩ : m = d ∧ a = 0 := by
+      rcases hm.lt_or_eq with h | rfl
+      · simp [Nat.choose_eq_zero_of_lt h] at ha
+      · simpa using ha
     simp [Nat.choose_eq_zero_of_lt (show m - 1 < m + 1 by omega)]
   rw [(isMacaulayExpansion_choose_add hm ha).macaulayLower_eq,
     (isMacaulayExpansion_macaulayCoeffs_of_lt ha).macaulayLower_eq]
@@ -207,18 +205,17 @@ theorem IsMacaulayExpansion.lt_iff_rightpad_lt {d a b : ℕ} {s t : List ℕ}
     a < b ↔ s.rightpad d 0 < t.rightpad d 0 := by
   have hnil : ∀ e : ℕ, ([] : List ℕ).rightpad (e + 1) 0 = 0 :: [].rightpad e 0 := fun e => by
     simp [List.rightpad, List.replicate_succ]
+  have hcons : ∀ (e x : ℕ) (l : List ℕ), (x :: l).rightpad (e + 1) 0 = x :: l.rightpad e 0 :=
+    fun e x l => by simp [List.rightpad]
   induction ha generalizing b t with
   | nil d =>
     cases hb with
     | nil => exact iff_of_false (lt_irrefl 0) (List.lt_irrefl _)
     | @cons d b l t hl ht hlt =>
-      have hcons : (l :: t).rightpad (d + 1) 0 = l :: t.rightpad d 0 := by simp [List.rightpad]
       rw [hnil, hcons]
       exact iff_of_true (IsMacaulayExpansion.cons hl ht hlt).pos
         (List.cons_lt_cons_iff.mpr (Or.inl (by omega)))
   | @cons d a m s hm hs hlt ih =>
-    have hcons : ∀ (x : ℕ) (l : List ℕ), (x :: l).rightpad (d + 1) 0 = x :: l.rightpad d 0 :=
-      fun x l => by simp [List.rightpad]
     cases hb with
     | nil =>
       rw [hcons, hnil, List.cons_lt_cons_iff]
