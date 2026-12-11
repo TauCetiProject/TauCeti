@@ -10,7 +10,6 @@ public import TauCeti.NumberTheory.NumberField.CMField.FinitePlace
 import Mathlib.LinearAlgebra.FreeModule.IdealQuotient
 import TauCeti.Data.ZMod.DyadicOrder
 import TauCeti.FieldTheory.Finite.Frobenius
-import TauCeti.NumberTheory.NumberField.CMField.Basic
 import TauCeti.NumberTheory.NumberField.IntegralSqrt
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Separable
 
@@ -24,7 +23,7 @@ unity of order `q₁ = q₁(s)`, and let `w` be a finite place of `E` above the 
 
 The first statement holds because `w` would contain both `β_K` and `β̄_K = 1 − β_K`. For the last,
 conjugation fixes `w`, so it acts on the finite residue field `𝓞 E ⧸ w` as a power `x ↦ x ^ p ^ n`
-of the Frobenius (`TauCeti.FiniteField.exists_eq_iterateFrobenius`); on `ζ` this gives
+of the Frobenius (`RingHom.exists_eq_iterateFrobenius`); on `ζ` this gives
 `ζ ^ (p ^ n + 1) ≡ 1 (mod w)`, hence `q₁ ∣ p ^ n + 1` because `p ∤ q₁`. As `4 ∣ q₁`, the exponent
 `n` is positive, and modulo `2 ^ (s + 1)` the only root of `−1` of positive degree is `−1`
 (`ZMod.eq_neg_one_of_pow_eq_neg_one`). This argument needs no case distinction between ramified,
@@ -129,7 +128,7 @@ theorem natCast_eq_neg_one_of_conjPlace_eq {p : ℕ} [hp : Fact p.Prime]
     ((Ideal.Quotient.mk w.asIdeal).comp (ringOfIntegersComplexConj E : 𝓞 E →+* 𝓞 E))
     fun x hx ↦ Ideal.Quotient.eq_zero_iff_mem.2
       ((w.ringOfIntegersComplexConj_mem_iff_of_conjPlace_eq hw x).2 hx)
-  obtain ⟨n, hn⟩ := TauCeti.FiniteField.exists_eq_iterateFrobenius (p := p) f
+  obtain ⟨n, hn⟩ := f.exists_eq_iterateFrobenius (p := p)
   let ζ : 𝓞 E := ⟨_, (P.isPrimitiveRoot_hostRoot s).isIntegral (P.q₁_pos s)⟩
   have hζ : IsPrimitiveRoot ζ (P.q₁ s) := (P.isPrimitiveRoot_hostRoot s).of_map_of_injective
     (f := algebraMap (𝓞 E) E) RingOfIntegers.coe_injective

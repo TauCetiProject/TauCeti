@@ -71,7 +71,7 @@ nonzero element `a` with `a ^ 2 ≠ σ a`.
 * `TauCeti.FiniteField.exists_iterateFrobenius_ne_of_card_eq_sq`: on a field of exponential
   characteristic `p` with `Nat.card K = (p ^ n) ^ 2`, the iterated Frobenius `x ↦ x ^ p ^ n` is not
   the identity.
-* `TauCeti.FiniteField.exists_eq_iterateFrobenius`: every ring endomorphism of a finite field of
+* `RingHom.exists_eq_iterateFrobenius`: every ring endomorphism of a finite field of
   exponential characteristic `p` is an iterated Frobenius `x ↦ x ^ p ^ n`.
 
 Except for the last, none of these assumes `[Finite K]`: the `Nat.card` equation implies it, by
@@ -244,13 +244,20 @@ theorem exists_iterateFrobenius_ne_of_card_eq_sq {n : ℕ}
   rw [← Nat.cast_card, hK]
   exact_mod_cast lt_self_pow₀ hq one_lt_two
 
+end TauCeti.FiniteField
+
+section
+
+variable {K : Type*} [Field K] {p : ℕ} [ExpChar K p]
+
 /-- **Every ring endomorphism of a finite field is an iterated Frobenius**: on a finite field of
 exponential characteristic `p` it is `x ↦ x ^ p ^ n` for some `n`. Such an endomorphism is linear
 over the prime field `ZMod p`, and the Frobenius generates these. -/
-theorem exists_eq_iterateFrobenius [Finite K] (f : K →+* K) :
+theorem RingHom.exists_eq_iterateFrobenius [_root_.Finite K] (f : K →+* K) :
     ∃ n : ℕ, f = iterateFrobenius K p n := by
   obtain _ | ⟨hp⟩ := ‹ExpChar K p›
-  · exact absurd ‹Finite K› (not_finite_iff_infinite.2 (.of_injective _ Nat.cast_injective))
+  · exact absurd ‹_root_.Finite K›
+      (not_finite_iff_infinite.2 (.of_injective _ Nat.cast_injective))
   have := Fact.mk hp
   let _ : Fintype K := Fintype.ofFinite K
   let _ : Algebra (ZMod p) K := ZMod.algebra K p
@@ -264,6 +271,6 @@ theorem exists_eq_iterateFrobenius [Finite K] (f : K →+* K) :
   rw [iterateFrobenius_def]
   exact hx.symm
 
-end TauCeti.FiniteField
+end
 
 end
