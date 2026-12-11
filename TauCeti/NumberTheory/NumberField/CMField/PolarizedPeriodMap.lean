@@ -445,7 +445,6 @@ variable (x) in
 theorem mem_latticeOver_ker_nsmulAddMonoidHom_iff {m : ℕ} (hm : m ≠ 0) {u : V} :
     u ∈ x.latticeOver (nsmulAddMonoidHom (α := n → AdeleQuotient (𝓞 E) E) m).ker ↔
       m • u ∈ x.periodLattice := by
-  -- if `m u = Q y` with `[y]_g = 0`, then `u = Q (m⁻¹ y)`
   have key (y : n → E) : m • x.periodPoint y ∈ x.periodLattice ↔ m • g.torsionClass y = 0 := by
     rw [← map_nsmul, periodPoint_mem_latticeOver, map_nsmul, AddSubgroup.mem_bot]
   refine ⟨fun hu ↦ ?_, fun hu ↦ ?_⟩

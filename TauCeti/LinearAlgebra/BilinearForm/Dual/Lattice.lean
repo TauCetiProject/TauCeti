@@ -81,8 +81,7 @@ theorem dualSubmodule_le_of_nsmul_mem (B : LinearMap.BilinForm K V) {n : ℕ} (h
   have h := hu _ (hL₀ _ (hl'.symm ▸ hl))
   rwa [LinearMap.smul_apply, LinearMap.smul_apply, ← map_nsmul, hl'] at h
 
-/-- If `(n : K) ≠ 0` and `L₀` is the set of `u` with `n • u ∈ L`, then the dual of `L₀` for
-`n • B` is the dual of `L` for `B`. -/
+/-- If `(n : K) ≠ 0` and `L₀ = {u | n • u ∈ L}`, the dual of `L₀` for `n • B` is that of `L`. -/
 theorem dualSubmodule_nsmul_eq (B : LinearMap.BilinForm K V) {n : ℕ} (hn : (n : K) ≠ 0)
     {L L₀ : Submodule R V} (hL₀ : ∀ u : V, u ∈ L₀ ↔ n • u ∈ L) :
     (n • B).dualSubmodule L₀ = B.dualSubmodule L := by
