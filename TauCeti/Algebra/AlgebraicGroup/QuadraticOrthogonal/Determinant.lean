@@ -14,6 +14,7 @@ public import TauCeti.Algebra.Group.Prod
 public import TauCeti.LinearAlgebra.QuadraticForm.DiscrNondegenerate
 import TauCeti.Algebra.Group.Pow
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Scalar
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unique
 
 /-!
 # The determinant on an orthogonal group scheme, and `O(q) = μ₂ × SO(q)` in odd rank
@@ -280,13 +281,7 @@ theorem mem_pointsSubgroup_fin_one_iff {q : QuadraticForm R (Fin 1 → R)}
     g ∈ pointsSubgroup R 1 q A ↔ Matrix.GeneralLinearGroup.det g ^ 2 = 1 := by
   refine ⟨fun hg ↦ (mem_rootsOfUnity 2 _).mp (det_mem_rootsOfUnity_of_mem_pointsSubgroup hq hg),
     fun hg ↦ ?_⟩
-  have h : g = Matrix.GeneralLinearGroup.scalar (Fin 1) (Matrix.GeneralLinearGroup.det g) := by
-    apply Units.ext
-    ext i j
-    rw [Matrix.GeneralLinearGroup.coe_scalar, Matrix.GeneralLinearGroup.val_det_apply,
-      Matrix.det_fin_one, Subsingleton.elim i 0, Subsingleton.elim j 0, Matrix.scalar_apply,
-      Matrix.diagonal_apply_eq]
-  rw [h]
+  rw [Matrix.GeneralLinearGroup.eq_scalar_det g]
   exact scalar_mem_pointsSubgroup hg
 
 end MatrixPoints
@@ -392,15 +387,13 @@ private noncomputable def scalarMulPointsMap :
   app A := GrpCat.ofHom (scalarMulPointsHom R n q A)
   naturality {A B} f := by
     ext p
-    have hmap {H : _root_.CommHopfAlgCat.{u} R} (x : HopfAlgebra.points (R := R) (H := H) A) :
-        (HopfAlgebra.pointsFunctor.map f) x = AlgHom.mapValue f.hom x :=
-      (HopfAlgebra.mapPoints_apply f x).trans (AlgHom.mapValue_apply f.hom x).symm
     -- Evaluate categorical composition before rewriting the functor's action on points.
     change scalarMulPointsHom R n q B ((HopfAlgebra.pointsFunctor.map f) p) =
       (HopfAlgebra.pointsFunctor.map f) (scalarMulPointsHom R n q A p)
-    exact (congrArg (scalarMulPointsHom R n q B) (hmap p)).trans
+    exact (congrArg (scalarMulPointsHom R n q B)
+        (HopfAlgebra.pointsFunctor_map_eq_mapValue f p)).trans
       ((mapValue_scalarMulPointsHom R n q f.hom p).symm.trans
-        (hmap (scalarMulPointsHom R n q A p)).symm)
+        (HopfAlgebra.pointsFunctor_map_eq_mapValue f (scalarMulPointsHom R n q A p)).symm)
 
 /-- **Multiplication by signs, in coordinates.** The morphism of coordinate Hopf algebras
 `O(O(q)) ⟶ O(μ₂ × ker(det))` of the homomorphism `μ₂ × ker(det) → O(q)`, `(ζ, g) ↦ ζ • g`, from

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.QuadraticOrthogonal.Basic
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Basic
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unique
 
 /-!
 # The determinant-one subgroup scheme of an orthogonal group scheme
@@ -122,12 +123,8 @@ theorem detKernelPointsSubgroup_fin_one_eq_bot (q : QuadraticForm R (Fin 1 → R
     detKernelPointsSubgroup R 1 q A = ⊥ := by
   rw [eq_bot_iff]
   intro g hg
-  have hdet := ((mem_detKernelPointsSubgroup_iff g).mp hg).2
-  rw [Matrix.det_fin_one] at hdet
-  rw [Subgroup.mem_bot]
-  apply Units.ext
-  ext i j
-  rw [Subsingleton.elim i 0, Subsingleton.elim j 0, hdet, Units.val_one, Matrix.one_apply_eq]
+  rw [Subgroup.mem_bot, Matrix.GeneralLinearGroup.eq_scalar_det g,
+    ((mem_detKernelPointsSubgroup_iff_det_eq_one g).mp hg).2, map_one]
 
 /-- **The ambient membership criterion**: the subgroup of `GLₙ(A)` cut out by the Hopf ideal of
 `ker(det) ⊆ O(q)` is `detKernelPointsSubgroup R n q A`. -/
