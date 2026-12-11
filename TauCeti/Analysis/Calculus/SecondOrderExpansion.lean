@@ -74,7 +74,7 @@ variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 /-- For a symmetric bilinear `S`, the second-order Taylor remainder
 `x' ↦ f x' - f x - f' x (x' - x) - ½ S (x' - x) (x' - x)` has derivative
 `f' y - f' x - S (y - x)` at every point `y` where `f` has derivative `f' y`. -/
-private theorem hasFDerivAt_sub_taylor_two {f : E → F} {f' : E → E →L[ℝ] F}
+theorem hasFDerivAt_sub_taylor_two {f : E → F} {f' : E → E →L[ℝ] F}
     {S : E →L[ℝ] E →L[ℝ] F} {x y : E} (hS : ∀ v w, S v w = S w v)
     (hy : HasFDerivAt f (f' y) y) :
     HasFDerivAt (fun x' ↦ f x' - f x - f' x (x' - x) - (2⁻¹ : ℝ) • S (x' - x) (x' - x))

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.BrownianMotion.Integral.Ito.Local
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.RiemannSums
 import TauCeti.Probability.BrownianMotion.Integral.Ito.RiemannSum
 import TauCeti.Probability.BrownianMotion.Taylor.Basic
 import TauCeti.Probability.BrownianMotion.WeightedQuadraticVariation.Limit
@@ -68,21 +69,7 @@ private theorem ito_formula_ae_eq (hW : IsFilteredPreBrownianReal ℱ W P)
   have hf'' : Continuous (iteratedDeriv 2 f) := hf.continuous_iteratedDeriv 2 le_rfl
   have h2 : iteratedDeriv 2 f = deriv (deriv f) := by rw [iteratedDeriv_succ, iteratedDeriv_one]
   -- The uniform grids of `[0, t]` with `k + 1` steps.
-  let grid (k j : ℕ) : ℝ≥0 := j / (k + 1) * t
-  have hgrid (k : ℕ) : MonotoneOn (grid k) (Iic (k + 1)) := fun i _ j _ hij ↦ by
-    dsimp only [grid]
-    gcongr
-  have hzero (k : ℕ) : grid k 0 = 0 := by simp [grid]
-  have hlast (k : ℕ) : grid k (k + 1) = t := by
-    simp only [grid, Nat.cast_add, Nat.cast_one]
-    rw [div_self (by positivity), one_mul]
-  let δ (k : ℕ) : ℝ := t * (1 / ((k : ℝ) + 1))
-  have hmesh (k j : ℕ) (_ : j < k + 1) : (grid k (j + 1) : ℝ) - grid k j ≤ δ k := by
-    simp only [grid, δ, NNReal.coe_mul, NNReal.coe_div, NNReal.coe_natCast, NNReal.coe_add,
-      NNReal.coe_one, Nat.cast_add, Nat.cast_one]
-    exact le_of_eq (by field_simp; ring)
-  have hδ : Tendsto δ atTop (𝓝 0) := by
-    simpa [δ] using (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)).const_mul (t : ℝ)
+  obtain ⟨grid, δ, hgrid, hzero, hlast, hmesh, hδ⟩ := TauCeti.exists_uniform_grids t
   -- Second-order Taylor expansion along the grids.
   have hT := IsBrownianReal.tendstoInMeasure_sub_sum_taylor_two ⟨hW.toIsPreBrownianReal, hcont⟩ hf
     (l := atTop) (N := fun k ↦ k + 1) (grid := grid) (a := 0) (b := t)
