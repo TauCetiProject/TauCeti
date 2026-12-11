@@ -96,7 +96,7 @@ variable {ι R M : Type*} [Fintype ι] [AddCommGroup M]
 
 /-- Weights summing to one centre points at their weighted mean:
 `∑ j, p_j • (x_j - ∑ l, p_l • x_l) = 0`. -/
-theorem sum_smul_sub_sum_smul [Ring R] [Module R M] {p : ι → R} (hp : ∑ j, p j = 1)
+theorem sum_smul_sub_sum_smul [Semiring R] [Module R M] {p : ι → R} (hp : ∑ j, p j = 1)
     (x : ι → M) :
     ∑ j, p j • (x j - ∑ l, p l • x l) = 0 := by
   simp only [smul_sub, Finset.sum_sub_distrib, ← Finset.sum_smul, hp, one_smul, sub_self]
@@ -104,7 +104,7 @@ theorem sum_smul_sub_sum_smul [Ring R] [Module R M] {p : ι → R} (hp : ∑ j, 
 /-- For weights summing to one and a linear form `f`, the centre `c` in
 `∑ j, (p_j f(x_j - c)) • (x_j - μ)` can be replaced by the weighted mean
 `μ = ∑ l, p_l • x_l`: the difference `f(μ - c) • ∑ j, p_j • (x_j - μ)` vanishes. -/
-theorem sum_mul_map_sub_smul_sub_sum_smul [CommRing R] [Module R M] {p : ι → R}
+theorem sum_mul_map_sub_smul_sub_sum_smul [CommSemiring R] [Module R M] {p : ι → R}
     (hp : ∑ j, p j = 1) (x : ι → M) (f : M →ₗ[R] R) (c : M) :
     ∑ j, (p j * f (x j - c)) • (x j - ∑ l, p l • x l) =
       ∑ j, (p j * f (x j - ∑ l, p l • x l)) • (x j - ∑ l, p l • x l) := by
