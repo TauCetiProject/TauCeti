@@ -33,6 +33,8 @@ points and the two Poisson sums no longer match term by term.
 
 * `TauCeti.poissonConfigLaw_withDensity_eq`: the Poisson law with intensity `ρ · μ` is
   `poissonConfigDensity μ W ρ · poissonConfigLaw μ W`.
+* `TauCeti.lintegral_poissonConfigDensity`: for `∫_W ρ dμ < ∞` the density has integral one
+  against `poissonConfigLaw μ W`.
 
 ## References
 
@@ -143,5 +145,28 @@ theorem poissonConfigLaw_withDensity_eq [MeasurableEq S] (μ : Measure S) {W : S
   rw [← one_mul ((ENNReal.expNeg (∫⁻ u in W, ρ u ∂μ) : ℝ≥0∞) / n.factorial * I), ← hexp]
   simp only [div_eq_mul_inv]
   ring
+
+/-- **Normalisation of Poisson densities.** For a reference measure `μ` without atoms in the
+window `W`, `μ(W) < ∞`, and a measurable intensity function `ρ` with `∫_W ρ dμ < ∞`, the density
+`poissonConfigDensity μ W ρ` has integral one against `poissonConfigLaw μ W`. -/
+theorem lintegral_poissonConfigDensity [MeasurableEq S] (μ : Measure S) {W : Set S}
+    [NullSingletonClass (μ.restrict W)] (hW : μ W ≠ ∞) {ρ : S → ℝ≥0} (hρ : Measurable ρ)
+    (hρW : ∫⁻ u in W, ρ u ∂μ ≠ ∞) :
+    ∫⁻ x, poissonConfigDensity μ W ρ x ∂poissonConfigLaw μ W = 1 := by
+  -- Replace the window by a measurable hull, which changes neither the law nor the density.
+  set T := toMeasurable μ W
+  have hr : μ.restrict T = μ.restrict W := Measure.restrict_toMeasurable hW
+  have hTW : μ T = μ W := measure_toMeasurable W
+  have : NullSingletonClass (μ.restrict T) := by rwa [hr]
+  have hd : poissonConfigDensity μ T ρ = poissonConfigDensity μ W ρ := by
+    ext x
+    rw [poissonConfigDensity_def, poissonConfigDensity_def, hTW, hr]
+  have hν : (μ.withDensity fun u ↦ (ρ u : ℝ≥0∞)) T ≠ ∞ := by
+    rwa [withDensity_apply _ (measurableSet_toMeasurable μ W), hr]
+  have h := (isProbabilityMeasure_poissonConfigLaw _ hν).measure_univ
+  rw [poissonConfigLaw_withDensity_eq μ (measurableSet_toMeasurable μ W) (hTW ▸ hW) hρ,
+    poissonConfigLaw_toMeasurable, hd, withDensity_apply _ MeasurableSet.univ,
+    Measure.restrict_univ] at h
+  exact h
 
 end TauCeti
