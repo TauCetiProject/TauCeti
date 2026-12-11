@@ -19,9 +19,9 @@ public section
 
 namespace TauCeti
 
-/-- For a function of class `C^m`, scaling its argument by `k` and translating by `a`
-gives the squared norm integral of its `m`th derivative on the transformed interval,
-multiplied by `k^(2m)` after accounting for the oriented change of measure. -/
+/-- For `u` of class `C^m`, `k` times the oriented integral over `[b, c]` of the squared
+norm of the `m`th derivative of `s ↦ u (a + k * s)` equals `k^(2m)` times the oriented
+integral over `[a + k * b, a + k * c]` of the squared norm of the `m`th derivative of `u`. -/
 theorem mul_integral_norm_iteratedDeriv_comp_add_mul_sq
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] (m : ℕ) {u : ℝ → E}
     (hu : ContDiff ℝ m u) (a k b c : ℝ) :

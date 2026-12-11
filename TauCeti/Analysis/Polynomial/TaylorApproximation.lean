@@ -22,9 +22,9 @@ open Set MeasureTheory Polynomial
 
 namespace TauCeti
 
-/-- For a real function of class `C^(m+1)`, its Taylor polynomial at the left endpoint
-of `[a,b]` is a polynomial of degree at most `m` with the indicated uniform error
-bound in terms of the integral of the absolute value of its top derivative. -/
+/-- A real function of class `C^(m+1)` admits a polynomial approximation of degree at most
+`m` on `[a, b]`. The uniform error is bounded by `(b - a)^m / m!` times the integral of
+the absolute value of its `(m + 1)`st derivative. -/
 theorem exists_polynomial_norm_sub_eval_le_integral_iteratedDeriv {m : ℕ} {u : ℝ → ℝ}
     (hu : ContDiff ℝ (m + 1 : ℕ) u) {a b : ℝ} (hab : a ≤ b) :
     ∃ p : degreeLT ℝ (m + 1), ∀ x ∈ Icc a b,

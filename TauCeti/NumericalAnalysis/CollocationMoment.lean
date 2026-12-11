@@ -8,7 +8,6 @@ module
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import Mathlib.Algebra.Polynomial.Eval.Defs
 import TauCeti.Analysis.Polynomial.Integral
-import Mathlib.RingTheory.Polynomial.DegreeLT
 
 /-!
 # Orthogonality integrals of collocation parameters

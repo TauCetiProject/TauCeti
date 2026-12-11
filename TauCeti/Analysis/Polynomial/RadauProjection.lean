@@ -80,11 +80,7 @@ theorem norm_rightRadauMoments_le (m : ℕ) {u : ℝ → ℝ} {B : ℝ}
       exact (mul_le_of_le_one_right (norm_nonneg _) (pow_le_one₀ ht'.1 ht'.2)).trans (h t ht')
     _ = B := by simp
 
-end TauCeti
-
-namespace Polynomial
-
-open TauCeti
+open Polynomial
 
 /-- Linear endpoint and moment data on degree-bounded polynomials. -/
 private def rightRadauMomentMap (m : ℕ) : degreeLT ℝ (m + 1) →ₗ[ℝ] (Fin (m + 1) → ℝ) :=
@@ -133,7 +129,7 @@ private theorem rightRadauMomentMap_injective (m : ℕ) :
       -(∫ t in (0 : ℝ)..1, (p : ℝ[X]).eval t * r.eval t) := by
     rw [← intervalIntegral.integral_neg]
     refine intervalIntegral.integral_congr fun t _ ↦ ?_
-    simp [hr]
+    simp only [hr, eval_mul, eval_sub, eval_C, eval_X, eval_pow]
     ring
   linarith
 
@@ -153,15 +149,9 @@ theorem rightRadauMomentEquiv_apply (m : ℕ) (p : degreeLT ℝ (m + 1)) :
 
 /-- The polynomial formed from prescribed moment data has exactly those data. -/
 @[simp]
-theorem rightRadauMoments_eval_symm (m : ℕ) (v : Fin (m + 1) → ℝ) :
+theorem rightRadauMoments_eval_rightRadauMomentEquiv_symm (m : ℕ) (v : Fin (m + 1) → ℝ) :
     rightRadauMoments m ((rightRadauMomentEquiv m).symm v : ℝ[X]).eval = v := by
   rw [← rightRadauMomentEquiv_apply, LinearEquiv.apply_symm_apply]
-
-end Polynomial
-
-namespace TauCeti
-
-open Polynomial
 
 /-- The polynomial of degree at most `m` matching the right endpoint and the first
 `m` moments of a function on the unit interval. -/
@@ -170,7 +160,7 @@ def rightRadauProjection (m : ℕ) (u : ℝ → ℝ) : degreeLT ℝ (m + 1) :=
 
 /-- The right Radau projection preserves endpoint and moment data. -/
 @[simp]
-theorem rightRadauMoments_eval_projection (m : ℕ) (u : ℝ → ℝ) :
+theorem rightRadauMoments_eval_rightRadauProjection (m : ℕ) (u : ℝ → ℝ) :
     rightRadauMoments m (rightRadauProjection m u : ℝ[X]).eval = rightRadauMoments m u := by
   simp [rightRadauProjection]
 
@@ -190,11 +180,11 @@ theorem rightRadauProjection_eq_iff (m : ℕ) (u : ℝ → ℝ) (p : degreeLT �
 @[simp]
 theorem eval_one_rightRadauProjection (m : ℕ) (u : ℝ → ℝ) :
     (rightRadauProjection m u : ℝ[X]).eval 1 = u 1 := by
-  simpa using congrFun (rightRadauMoments_eval_projection m u) 0
+  simpa using congrFun (rightRadauMoments_eval_rightRadauProjection m u) 0
 
 /-- The defect of the right Radau projection is orthogonal to every polynomial of
 degree less than `m`, for interval-integrable input. -/
-theorem integral_sub_rightRadauProjection_mul_eval (m : ℕ) {u : ℝ → ℝ}
+theorem integral_sub_rightRadauProjection_mul_eval_eq_zero (m : ℕ) {u : ℝ → ℝ}
     (hu : IntervalIntegrable u volume 0 1)
     {p : ℝ[X]} (hp : p ∈ degreeLT ℝ m) :
     ∫ t in (0 : ℝ)..1, (u t - (rightRadauProjection m u : ℝ[X]).eval t) * p.eval t = 0 := by
@@ -203,8 +193,8 @@ theorem integral_sub_rightRadauProjection_mul_eval (m : ℕ) {u : ℝ → ℝ}
   intro i hi
   have h := congrFun (rightRadauMoments_sub m hu
     ((rightRadauProjection m u : ℝ[X]).continuous.intervalIntegrable 0 1)) (Fin.succ ⟨i, hi⟩)
-  simpa only [rightRadauMoments_eval_projection, sub_self, rightRadauMoments_apply_succ, Fin.val_mk,
-    Pi.zero_apply, Pi.sub_apply] using h
+  simpa only [rightRadauMoments_eval_rightRadauProjection, sub_self, rightRadauMoments_apply_succ,
+    Fin.val_mk, Pi.zero_apply, Pi.sub_apply] using h
 
 /-- The uniform norm of the right Radau projection is bounded by a constant depending only on
 `m` times any nonnegative uniform bound for its input on the unit interval. -/
@@ -239,7 +229,7 @@ theorem rightRadauProjection_sub_eval (m : ℕ) {u : ℝ → ℝ}
   rw [rightRadauProjection_eq_iff,
     rightRadauMoments_sub m hu ((p : ℝ[X]).continuous.intervalIntegrable 0 1),
     ← rightRadauMomentEquiv_apply m (rightRadauProjection m u - p), map_sub]
-  simp only [rightRadauMomentEquiv_apply, rightRadauMoments_eval_projection]
+  simp only [rightRadauMomentEquiv_apply, rightRadauMoments_eval_rightRadauProjection]
 
 /-- The uniform error of the right Radau projection of an interval-integrable function is bounded
 by a constant depending only on `m` times the error of any degree-at-most-`m` polynomial
@@ -264,13 +254,13 @@ theorem exists_norm_sub_eval_rightRadauProjection_le (m : ℕ) :
 
 /-- The defect of the right Radau projection of a continuously differentiable function
 has zero upwind derivative pairing against every polynomial of degree at most `m`. -/
-theorem integral_deriv_sub_rightRadauProjection_mul_eval_add (m : ℕ) {u : ℝ → ℝ}
+theorem integral_deriv_sub_rightRadauProjection_mul_eval_add_eq_zero (m : ℕ) {u : ℝ → ℝ}
     (hu : ContDiff ℝ 1 u) {p : ℝ[X]} (hp : p ∈ degreeLT ℝ (m + 1)) :
     (∫ t in (0 : ℝ)..1, (deriv u t - (rightRadauProjection m u : ℝ[X]).derivative.eval t) *
       p.eval t) + (u 0 - (rightRadauProjection m u : ℝ[X]).eval 0) * p.eval 0 = 0 := by
   let P : ℝ[X] := rightRadauProjection m u
   have hD : Continuous (deriv u) := hu.continuous_deriv (by simp)
-  have horth := integral_sub_rightRadauProjection_mul_eval m
+  have horth := integral_sub_rightRadauProjection_mul_eval_eq_zero m
     (hu.continuous.intervalIntegrable 0 1) (derivative_mem_degreeLT hp)
   have hprod := intervalIntegral.integral_deriv_mul_eq_sub_of_hasDerivAt
     (a := (0 : ℝ)) (b := 1) (u := fun t ↦ u t - P.eval t) (v := p.eval)

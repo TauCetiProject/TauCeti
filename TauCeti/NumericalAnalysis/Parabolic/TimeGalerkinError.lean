@@ -20,9 +20,9 @@ import TauCeti.Analysis.InnerProductSpace.CourantFischer.Basic
 The right Radau projection preserves the exact solution at the right endpoint of each
 step. Its defect is orthogonal to the derivative part of the DG form, including the
 upwind jump. The energy estimate for the remaining error in each eigenmode then
-accumulates the squared projection defects, giving a bound independent of the
-dimension of the trial space and of the eigenvalues of a symmetric positive
-semidefinite operator.
+accumulates the squared projection defects. The constant in the resulting bound
+depends only on the temporal degree bound and is independent of the spatial
+dimension, the operator, and its eigenvalues.
 
 ## References
 
@@ -39,41 +39,6 @@ open scoped InnerProductSpace
 
 namespace TauCeti
 
-section Step
-
-variable {S : Type*} [NormedAddCommGroup S] [InnerProductSpace ℝ S]
-  {A : S →L[ℝ] S} {k : ℝ} {g : ℝ → S} {x : S} {q : ℕ} {c : Fin q → S}
-
-/-- A DG equation tested in a left eigenmode of the spatial operator gives the scalar
-upwind form, with arbitrary scalar polynomial tests of degree less than `q`. -/
-theorem IsDGStep.dgHeatForm_inner (hc : IsDGStep A k g x c) {ψ : S} {lam : ℝ}
-    (hmode : ∀ y, ⟪ψ, A y⟫_ℝ = lam * ⟪ψ, y⟫_ℝ)
-    {p : ℝ[X]} (hp : p ∈ degreeLT ℝ q) :
-    dgHeatForm (k * lam) ((degreeLTEquiv ℝ q).symm (fun i ↦ ⟪ψ, c i⟫_ℝ) : ℝ[X]) p =
-      k * (∫ t in (0 : ℝ)..1, ⟪ψ, g t⟫_ℝ * p.eval t) + ⟪ψ, x⟫_ℝ * p.eval 0 := by
-  obtain ⟨hq, hg, heq⟩ := isDGStep_iff.1 hc
-  have hload : IntervalIntegrable (fun t ↦ ⟪ψ, g t⟫_ℝ) volume 0 1 := by
-    simpa only [Fin.val_mk, pow_zero, mul_one, real_inner_comm ψ] using hg ⟨0, hq⟩ ψ
-  let P : degreeLT ℝ q := (degreeLTEquiv ℝ q).symm (fun i ↦ ⟪ψ, c i⟫_ℝ)
-  let B : ℝ[X] →ₗ[ℝ] ℝ := dgHeatForm (k * lam) P -
-    k • intervalIntegralMulEval hload - ⟪ψ, x⟫_ℝ • leval 0
-  have hB := (LinearMap.forall_mem_degreeLT_map_eq_zero_iff B).2
-    (fun i hi ↦ by
-      have h := heq ⟨i, hi⟩ ψ
-      simp only [real_inner_comm ψ, inner_sub_right, hmode, ← mul_assoc] at h
-      simp only [B, P, LinearMap.sub_apply, LinearMap.smul_apply, smul_eq_mul,
-        dgHeatForm_apply, coe_degreeLTEquiv_symm_apply, derivative_sum, derivative_monomial,
-        eval_finsetSum, eval_monomial, eval_pow, eval_X, intervalIntegralMulEval_apply,
-        leval_apply]
-      simp only [dgPoly_apply, dgPolyDeriv_apply, inner_sum, real_inner_smul_right] at h
-      by_cases h0 : i = 0 <;> simp [h0, mul_comm, mul_assoc] at h ⊢ <;> linarith)
-  have h := hB p hp
-  simp only [B, P, LinearMap.sub_apply, LinearMap.smul_apply, smul_eq_mul,
-    intervalIntegralMulEval_apply, leval_apply] at h
-  linarith
-
-end Step
-
 /-- For a continuously differentiable scalar profile, the upwind derivative part of its
 right Radau projection agrees with that of the profile against tests of degree at most `m`,
 leaving only the reaction defect. -/
@@ -83,7 +48,7 @@ theorem dgHeatForm_rightRadauProjection {m : ℕ} (z : ℝ) {u : ℝ → ℝ} (h
       (∫ t in (0 : ℝ)..1, (deriv u t + z * u t) * p.eval t) + u 0 * p.eval 0 -
         z * ∫ t in (0 : ℝ)..1, (u t - (rightRadauProjection m u : ℝ[X]).eval t) * p.eval t := by
   let R : ℝ[X] := rightRadauProjection m u
-  have horth := integral_deriv_sub_rightRadauProjection_mul_eval_add m hu hp
+  have horth := integral_deriv_sub_rightRadauProjection_mul_eval_add_eq_zero m hu hp
   have hsplit :
       (∫ t in (0 : ℝ)..1, (deriv u t + z * u t) * p.eval t) -
         (∫ t in (0 : ℝ)..1, (R.derivative.eval t + z * R.eval t) * p.eval t) =

@@ -8,6 +8,7 @@ module
 public import TauCeti.NumericalAnalysis.Parabolic.DiscontinuousTimeStep
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.MeasureTheory.Function.L2Space
+import TauCeti.RingTheory.Polynomial.DegreeLT
 
 /-!
 # Operator-valued discontinuous Galerkin time steps
@@ -330,6 +331,46 @@ theorem isDGStep_of_isDGHeatStep (A : S →L[ℝ] S) {lam : ℝ} {x : S}
     linear_combination ⟪x, ψ⟫_ℝ * h
   · simp only [hl0, ite_false, zero_pow hl0, mul_zero, add_zero] at h ⊢
     rw [h, zero_mul]
+
+/-- A DG equation tested in a left eigenmode of the spatial operator gives the scalar
+upwind form, with arbitrary scalar polynomial tests of degree less than `q`. -/
+theorem IsDGStep.dgHeatForm_inner (hc : IsDGStep A k g U₀ c) {ψ : S} {lam : ℝ}
+    (hmode : ∀ y, ⟪ψ, A y⟫_ℝ = lam * ⟪ψ, y⟫_ℝ)
+    {p : ℝ[X]} (hp : p ∈ degreeLT ℝ q) :
+    dgHeatForm (k * lam) ((degreeLTEquiv ℝ q).symm (fun i ↦ ⟪ψ, c i⟫_ℝ) : ℝ[X]) p =
+      k * (∫ t in (0 : ℝ)..1, ⟪ψ, g t⟫_ℝ * p.eval t) + ⟪ψ, U₀⟫_ℝ * p.eval 0 := by
+  obtain ⟨hq, hg, heq⟩ := isDGStep_iff.1 hc
+  have hload : IntervalIntegrable (fun t ↦ ⟪ψ, g t⟫_ℝ) volume 0 1 := by
+    simpa only [Fin.val_mk, pow_zero, mul_one, real_inner_comm ψ] using hg ⟨0, hq⟩ ψ
+  let P : degreeLT ℝ q := (degreeLTEquiv ℝ q).symm (fun i ↦ ⟪ψ, c i⟫_ℝ)
+  have hEval (t : ℝ) : (P : ℝ[X]).eval t = ⟪ψ, dgPoly c t⟫_ℝ := by
+    simp only [P, coe_degreeLTEquiv_symm_apply, eval_finsetSum, eval_monomial,
+      dgPoly_apply, inner_sum, real_inner_smul_right]
+    exact Finset.sum_congr rfl fun _ _ ↦ mul_comm _ _
+  have hDeriv (t : ℝ) : (P : ℝ[X]).derivative.eval t = ⟪ψ, dgPolyDeriv c t⟫_ℝ := by
+    simp only [P, coe_degreeLTEquiv_symm_apply, derivative_sum, derivative_monomial,
+      eval_finsetSum, eval_monomial, dgPolyDeriv_apply, inner_sum, real_inner_smul_right]
+    exact Finset.sum_congr rfl fun _ _ ↦ by ring
+  let B : ℝ[X] →ₗ[ℝ] ℝ := dgHeatForm (k * lam) P -
+    k • intervalIntegralMulEval hload - ⟪ψ, U₀⟫_ℝ • leval 0
+  have hB := (LinearMap.forall_mem_degreeLT_map_eq_zero_iff B).2 (fun i hi ↦ by
+    have h :
+        (∫ t in (0 : ℝ)..1, ((P : ℝ[X]).derivative.eval t + (k * lam) * (P : ℝ[X]).eval t) *
+          t ^ i) + (if i = 0 then (P : ℝ[X]).eval 0 - ⟪ψ, U₀⟫_ℝ else 0) =
+        k * ∫ t in (0 : ℝ)..1, ⟪ψ, g t⟫_ℝ * t ^ i := by
+      simpa only [hEval, hDeriv, Fin.val_mk, real_inner_comm ψ, inner_sub_right, hmode, ← mul_assoc]
+        using heq ⟨i, hi⟩ ψ
+    simp only [B, LinearMap.sub_apply, LinearMap.smul_apply, smul_eq_mul, dgHeatForm_apply,
+      eval_pow, eval_X, intervalIntegralMulEval_apply, leval_apply]
+    by_cases h0 : i = 0
+    · simp only [h0, pow_zero, mul_one, ite_true] at h ⊢
+      linear_combination h
+    · simp only [h0, ite_false, zero_pow h0, mul_zero, add_zero, sub_zero] at h ⊢
+      linear_combination h)
+  have h := hB p hp
+  simp only [B, LinearMap.sub_apply, LinearMap.smul_apply, smul_eq_mul,
+    intervalIntegralMulEval_apply, leval_apply] at h
+  linear_combination h
 
 /-- With one coefficient, the DG step is the backward Euler equation with the averaged load. -/
 theorem isDGStep_one_iff [CompleteSpace S] {c : Fin 1 → S}
