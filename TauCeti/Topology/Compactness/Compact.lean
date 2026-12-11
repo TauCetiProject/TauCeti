@@ -39,7 +39,9 @@ within the compact set (`IsCompact.eventually_forall_mem_of_tendsto_prod_nhdsWit
 same holds for a family jointly continuous within `P × s` along `{p₀} × K` with `K ⊆ s`
 (`IsCompact.eventually_forall_mem_of_continuousWithinAt`). A property that eventually holds
 along a filter on a neighbourhood of each point of a compact set eventually holds on one open set
-containing it (`IsCompact.exists_isOpen_eventually_forall`). If `F (x, p) → x` along `𝓝 x ×ˢ l`
+containing it (`IsCompact.exists_isOpen_eventually_forall`), and a neighbourhood within a subset `S`
+of a compact product `K₁ ×ˢ K₂` contains `(U ×ˢ H) ∩ S` for open sets `U ⊇ K₁` and `H ⊇ K₂`
+(`IsCompact.exists_isOpen_prod_subset_of_mem_nhdsWithin`). If `F (x, p) → x` along `𝓝 x ×ˢ l`
 for each point `x` of a compact set `K`, a single set `V ∈ l` moves every point of `K` within a
 member of a given cover by neighbourhoods (`IsCompact.lebesgue_number_lemma_of_tendsto`).
 The fibres over `w` of a closed set `C ⊆ P × X` that near `w₀` all lie in a fixed compact set are
@@ -641,6 +643,19 @@ theorem _root_.IsCompact.exists_isOpen_eventually_forall {ι : Type*} {l : Filte
   obtain ⟨t, ht, V, hV, htV⟩ := mem_prod_iff.1 hs
   obtain ⟨U, hUo, hKU, hUV⟩ := mem_nhdsSet_iff_exists.1 hV
   exact ⟨U, hUo, hKU, mem_of_superset ht fun i hi x hx ↦ @htV (i, x) ⟨hi, hUV hx⟩⟩
+
+/-- **Tube lemma within a subset.** If `K₁` and `K₂` are compact sets and `P` is a neighbourhood
+within `S` of every point of `K₁ ×ˢ K₂`, then there exist open sets `U ⊇ K₁` and `H ⊇ K₂` such
+that `(U ×ˢ H) ∩ S ⊆ P`. -/
+theorem _root_.IsCompact.exists_isOpen_prod_subset_of_mem_nhdsWithin {Y : Type*}
+    [TopologicalSpace Y] {K₁ : Set X} {K₂ : Set Y} {S P : Set (X × Y)}
+    (hK₁ : IsCompact K₁) (hK₂ : IsCompact K₂) (hP : ∀ p ∈ K₁ ×ˢ K₂, P ∈ 𝓝[S] p) :
+    ∃ U H, IsOpen U ∧ IsOpen H ∧ K₁ ⊆ U ∧ K₂ ⊆ H ∧ (U ×ˢ H) ∩ S ⊆ P := by
+  obtain ⟨W, hWopen, hsub, hWP⟩ :=
+    mem_nhdsSetWithin.1 (mem_nhdsSetWithin_iff_forall.2 hP)
+  obtain ⟨U, H, hUopen, hHopen, hK₁U, hK₂H, hUH⟩ :=
+    generalized_tube_lemma hK₁ hK₂ hWopen hsub
+  exact ⟨U, H, hUopen, hHopen, hK₁U, hK₂H, (inter_subset_inter_left S hUH).trans hWP⟩
 
 /-- **The Lebesgue number lemma along a parameter filter.** Let `F : X × P → X` satisfy
 `F (x, p) → x` along `𝓝 x ×ˢ l` for every point `x` of a compact set `K`. If every `x ∈ K`
