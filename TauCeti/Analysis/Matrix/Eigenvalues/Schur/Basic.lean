@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Matrix.UnitaryGroup.Torus
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.LinearAlgebra.Eigenspace.Charpoly
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Extension
+import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 import TauCeti.LinearAlgebra.Matrix.Triangular.Intertwining
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic
 import TauCeti.RingTheory.Polynomial.RootEnumeration
@@ -131,18 +132,14 @@ private theorem exists_unitary_initial_schur_block {n : ℕ}
   let A' : Matrix (Fin (1 + n)) (Fin (1 + n)) 𝕜 := A.submatrix c c
   have hA'char : A'.charpoly = A.charpoly := by
     simpa [A', reindex_apply] using charpoly_reindex c.symm A
-  let T : Module.End 𝕜 (EuclideanSpace 𝕜 (Fin (1 + n))) := A'.toEuclideanLin
-  have heig : T.HasEigenvalue (d 0) := by
-    rw [hasEigenvalue_iff_isRoot_charpoly]
-    dsimp only [T]
-    rw [toEuclideanLin_eq_toLin_orthonormal, charpoly_toLin]
+  have heig : HasEigenvalue A'.toEuclideanLin (d 0) := by
+    rw [hasEigenvalue_iff_isRoot_charpoly, toEuclideanLin_eq_toLin_orthonormal, charpoly_toLin]
     simp [Polynomial.IsRoot, hA'char, hd, Fin.prod_univ_succ]
   obtain ⟨v, hv⟩ := heig.exists_hasEigenvector
   let W : Submodule 𝕜 (EuclideanSpace 𝕜 (Fin (1 + n))) := 𝕜 ∙ v
   have hW : ∀ x ∈ W, A'.toEuclideanLin x ∈ W := by
     intro x hx
     obtain ⟨t, rfl⟩ := Submodule.mem_span_singleton.mp hx
-    change T (t • v) ∈ W
     rw [map_smul, hv.apply_eq_smul]
     exact W.smul_mem _ (W.smul_mem _ (Submodule.subset_span rfl))
   obtain ⟨U', C, F, D, hB', hCchar, hA'prod⟩ :=
@@ -153,7 +150,7 @@ private theorem exists_unitary_initial_schur_block {n : ℕ}
   have hCpoly : C.charpoly = X - Polynomial.C (C 0 0) := by
     rw [hCdiag, charpoly_diagonal, Fin.prod_univ_one, diagonal_apply_eq]
   have hC0 : C 0 0 = d 0 := by
-    have heigW : HasEigenvalue (T.restrict hW) (d 0) :=
+    have heigW : HasEigenvalue (A'.toEuclideanLin.restrict hW) (d 0) :=
       hasEigenvalue_of_hasEigenvector (x := (⟨v, Submodule.subset_span rfl⟩ : W))
         ⟨Module.End.mem_eigenspace_iff.mpr (Subtype.ext hv.apply_eq_smul),
           by simpa [Subtype.ext_iff] using hv.2⟩
@@ -165,10 +162,7 @@ private theorem exists_unitary_initial_schur_block {n : ℕ}
     ⟨U'.val.submatrix c.symm c.symm, submatrix_equiv_mem_unitary.mpr U'.property⟩
   refine ⟨U, F, D, ?_, ?_⟩
   · have hconj : star U.val * A * U.val = (star U'.val * A' * U'.val).submatrix c.symm c.symm := by
-      simp only [U, star_eq_conjTranspose, conjTranspose_submatrix]
-      rw [← submatrix_mul_equiv _ _ _ c.symm _, ← submatrix_mul_equiv _ _ _ c.symm _,
-        submatrix_submatrix]
-      rfl
+      simpa [U, A'] using star_submatrix_mul_mul_submatrix U'.val A c.symm
     have hsub : c.symm ∘ (finSumFinEquiv.trans c) = finSumFinEquiv :=
       funext fun x ↦ c.symm_apply_apply _
     rw [hconj, submatrix_submatrix, hsub, hB', hCdiag, hC0]

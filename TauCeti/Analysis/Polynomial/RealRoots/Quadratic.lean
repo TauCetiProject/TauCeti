@@ -23,6 +23,8 @@ for some `u` and some `v ≠ 0` (`Polynomial.exists_sq_add_C_sq_dvd_of_forall_no
 ## Main results
 
 * `Polynomial.aroots_quadratic_eq_conj_pair`: the complex roots of this quadratic.
+* `Polynomial.eval_quadratic_pos_of_im_ne_zero`: for nonreal `z`, this quadratic is strictly
+  positive at every real number.
 * `Polynomial.exists_sq_add_C_sq_dvd_of_forall_not_isRoot`: a positive definite quadratic factor of
   a real polynomial without real roots.
 -/
@@ -48,6 +50,18 @@ lemma aroots_quadratic_eq_conj_pair (z : ℂ) :
     ring
   · simp only [Complex.coe_algebraMap, map_one, one_mul, Complex.ofReal_pow]
     rw [mul_comm, ← Complex.mul_conj']
+
+/-- For a nonreal complex number `z`, the real quadratic `X² - 2 Re z · X + ‖z‖²` is strictly
+positive at every real number, and in particular has no real root. -/
+theorem eval_quadratic_pos_of_im_ne_zero {z : ℂ} (him : z.im ≠ 0) (x : ℝ) :
+    0 < (X ^ 2 - C (2 * z.re) * X + C (‖z‖ ^ 2) : ℝ[X]).eval x := by
+  have heq : (X ^ 2 - C (2 * z.re) * X + C (‖z‖ ^ 2) : ℝ[X]).eval x =
+      (x - z.re) ^ 2 + z.im ^ 2 := by
+    simp only [eval_add, eval_sub, eval_pow, eval_mul, eval_X, eval_C, Complex.sq_norm,
+      Complex.normSq_apply]
+    ring
+  rw [heq]
+  exact add_pos_of_nonneg_of_pos (sq_nonneg _) (sq_pos_of_ne_zero him)
 
 /-- A real polynomial of positive degree without real roots is divisible by a quadratic
 `(X - C u) ^ 2 + C v ^ 2` with `v ≠ 0`. -/

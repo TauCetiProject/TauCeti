@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.Charpoly.Basic
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 import Mathlib.Tactic.ComputeDegree
+import TauCeti.Analysis.Polynomial.RealRoots.Quadratic
 import TauCeti.LinearAlgebra.Charpoly.CoprimeFactor
 import TauCeti.LinearAlgebra.Eigenspace.Minpoly
 
@@ -63,13 +64,12 @@ theorem exists_invariant_finrank_two_charpoly_restrict
     rw [← sub_eq_zero, ← hqv]
     module
   have hli : LinearIndependent ℝ ![v, f v] := (LinearIndependent.pair_iff' hv).2 fun c hc ↦ by
-    have hquad : (c ^ 2 - 2 * z.re * c + ‖z‖ ^ 2) • v = 0 := by
+    have hquad : q.eval c • v = 0 := by
+      simp only [q, eval_add, eval_sub, eval_pow, eval_mul, eval_X, eval_C]
       calc _ = c ^ 2 • v - (2 * z.re * c) • v + ‖z‖ ^ 2 • v := by module
         _ = 0 := by
           rw [sq, ← smul_smul, hc, ← map_smul, hc, hffv, ← hc, smul_smul]; module
-    have h0 := (smul_eq_zero_iff_left hv).mp hquad
-    rw [Complex.sq_norm, Complex.normSq_apply] at h0
-    exact him (by nlinarith [sq_nonneg (c - z.re), sq_nonneg z.im])
+    exact (eval_quadratic_pos_of_im_ne_zero him c).ne' ((smul_eq_zero_iff_left hv).mp hquad)
   let W := Submodule.span ℝ (Set.range ![v, f v])
   have hW : ∀ x ∈ W, f x ∈ W := fun x hx ↦ (Submodule.span_le (p := W.comap f)).2 (by
     rintro _ ⟨i, rfl⟩; fin_cases i

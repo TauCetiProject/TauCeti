@@ -19,6 +19,8 @@ import TauCeti.LinearAlgebra.Eigenspace.RealPlane
 import TauCeti.LinearAlgebra.Eigenspace.Triangularization
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Block
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Discriminant
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Roots
+import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Block
 
@@ -90,17 +92,6 @@ namespace Matrix
 private theorem charpoly_toEuclideanLin {𝕜 ι : Type*} [RCLike 𝕜] [Fintype ι] [DecidableEq ι]
     (A : Matrix ι ι 𝕜) : A.toEuclideanLin.charpoly = A.charpoly := by
   rw [toEuclideanLin_eq_toLin_orthonormal, charpoly_toLin]
-
-private theorem roots_charpoly_map_of_eq_X_sub_C {n : Type*} [Fintype n] [DecidableEq n]
-    {M : Matrix n n ℝ} {r : ℝ} (hM : M.charpoly = X - C r) :
-    (M.map (algebraMap ℝ ℂ)).charpoly.roots = {(r : ℂ)} := by
-  rw [charpoly_map, ← aroots_def, hM, aroots_X_sub_C, Complex.coe_algebraMap]
-
-private theorem roots_charpoly_map_congr {m n : Type*} [Fintype m] [DecidableEq m]
-    [Fintype n] [DecidableEq n] {M : Matrix m m ℝ} {N : Matrix n n ℝ}
-    (h : M.charpoly = N.charpoly) :
-    (M.map (algebraMap ℝ ℂ)).charpoly.roots = (N.map (algebraMap ℝ ℂ)).charpoly.roots := by
-  rw [charpoly_map, h, ← charpoly_map]
 
 /-- **Real triangularization.** A real matrix `A` is orthogonally similar to an upper triangular
 matrix with diagonal `d` exactly when `d` enumerates the eigenvalues of `A` in `ℂ` with their
@@ -201,35 +192,33 @@ theorem roots_toSquareBlock (hT : IsRealSchurForm T b) (a : α) :
       ext i j; simp [r, Fin.eq_zero i, Fin.eq_zero j]
     have hchar : M.charpoly = X - C r := by
       rw [← charpoly_reindex e M, reindex_apply, hdiag, charpoly_diagonal, Fin.prod_univ_one]
-    exact roots_charpoly_map_of_eq_X_sub_C hchar
+    rw [roots_charpoly_map_eq_aroots, hchar, aroots_X_sub_C, Complex.coe_algebraMap]
   · refine .inr ?_
-    let p := (M.map (algebraMap ℝ ℂ)).charpoly
-    have hcard : p.roots.card = 2 := by
-      rw [IsAlgClosed.card_roots_eq_natDegree, charpoly_natDegree_eq_dim, h2]
-    obtain ⟨z, hz⟩ := Multiset.card_pos_iff_exists_mem.mp (by omega : 0 < p.roots.card)
-    have haeval : aeval z M.charpoly = 0 := by
-      have hr := isRoot_of_mem_roots hz
-      dsimp only [p] at hr
-      rw [charpoly_map, Polynomial.IsRoot, eval_map, ← aeval_def] at hr
-      exact hr
+    have hcard : (M.charpoly.aroots ℂ).card = 2 := by
+      rw [IsAlgClosed.card_aroots_eq_natDegree, charpoly_natDegree_eq_dim, h2]
+    obtain ⟨z, hz⟩ :=
+      Multiset.card_pos_iff_exists_mem.mp (by omega : 0 < (M.charpoly.aroots ℂ).card)
+    have haeval : aeval z M.charpoly = 0 := (mem_aroots.mp hz).2
     have him : z.im ≠ 0 := by
       intro him0
       have hzr : z = algebraMap ℝ ℂ z.re := Complex.ext rfl (by simp [him0])
       exact hno z.re (isRoot_of_aeval_algebraMap_eq_zero (hzr ▸ haeval))
-    have hstar_mem : star z ∈ p.roots := by
-      rw [mem_roots (charpoly_monic _).ne_zero, IsRoot, charpoly_map, eval_map_algebraMap]
-      simpa [Complex.star_def, aeval_conj] using congrArg star haeval
+    have hstar_mem : star z ∈ M.charpoly.aroots ℂ := by
+      rw [Complex.star_def, ← map_conj_aroots M.charpoly]
+      exact Multiset.mem_map_of_mem (starRingEnd ℂ) hz
     have hne : star z ≠ z := fun h ↦ him (by
-      have := congrArg Complex.im h
-      simp only [Complex.star_def, Complex.conj_im] at this
-      linarith)
-    have hmem_erase : star z ∈ p.roots.erase z := (Multiset.mem_erase_of_ne hne).mpr hstar_mem
-    have hcard_erase : (p.roots.erase z).card = 1 := by
-      rw [Multiset.card_erase_of_mem hz, hcard]; rfl
-    have hnil : (p.roots.erase z).erase (star z) = 0 :=
-      Multiset.card_eq_zero.mp (by rw [Multiset.card_erase_of_mem hmem_erase, hcard_erase]; rfl)
+      rw [Complex.star_def] at h
+      exact Complex.conj_eq_iff_im.mp h)
+    have hmem_erase : star z ∈ (M.charpoly.aroots ℂ).erase z :=
+      (Multiset.mem_erase_of_ne hne).mpr hstar_mem
+    have hcard_erase : ((M.charpoly.aroots ℂ).erase z).card = 1 := by
+      rw [Multiset.card_erase_of_mem hz, hcard]
+      simp
+    have hnil : ((M.charpoly.aroots ℂ).erase z).erase (star z) = 0 :=
+      Multiset.card_eq_zero.mp (by rw [Multiset.card_erase_of_mem hmem_erase, hcard_erase]; simp)
     refine ⟨z, him, ?_⟩
-    rw [← Multiset.cons_erase hz, ← Multiset.cons_erase hmem_erase, hnil]
+    rw [roots_charpoly_map_eq_aroots, ← Multiset.cons_erase hz, ← Multiset.cons_erase hmem_erase,
+      hnil]
     simp [Multiset.insert_eq_cons]
 
 /-- The complex characteristic roots of a real Schur form are the sum, with multiplicity, of
@@ -240,9 +229,10 @@ theorem sum_roots_toSquareBlock [Fintype α] (hT : IsRealSchurForm T b) :
   have hprod : ∏ a : α, (T.toSquareBlock b a).charpoly.map (algebraMap ℝ ℂ) ≠ 0 :=
     (monic_prod_of_monic Finset.univ _ fun a _ ↦
       (T.toSquareBlock b a).charpoly_monic.map (algebraMap ℝ ℂ)).ne_zero
-  rw [charpoly_map, hT.charpoly_eq_prod, Polynomial.map_prod, roots_prod _ Finset.univ hprod,
+  simp_rw [roots_charpoly_map_eq_aroots]
+  rw [hT.charpoly_eq_prod, aroots_def, Polynomial.map_prod, roots_prod _ Finset.univ hprod,
     Finset.sum_eq_multiset_sum]
-  simp only [charpoly_map, Multiset.bind, Multiset.join]
+  simp only [aroots_def, Multiset.bind, Multiset.join]
 
 /-- Reindexing a real Schur form and its block map along order isomorphisms yields a real Schur
 form. -/
@@ -364,9 +354,8 @@ private theorem exists_orthogonal_isRealSchurForm_step {r m k : ℕ}
   have hDsum : ∑ j : Fin k, s j.succ = (D.map (algebraMap ℝ ℂ)).charpoly.roots := by
     have hprod : (A.map (algebraMap ℝ ℂ)).charpoly.roots =
         (C.map (algebraMap ℝ ℂ)).charpoly.roots + (D.map (algebraMap ℝ ℂ)).charpoly.roots := by
-      rw [charpoly_map, hAprod, Polynomial.map_mul, roots_mul, charpoly_map, charpoly_map]
-      exact mul_ne_zero (charpoly_map C (algebraMap ℝ ℂ) ▸ (charpoly_monic _).ne_zero)
-        (charpoly_map D (algebraMap ℝ ℂ) ▸ (charpoly_monic _).ne_zero)
+      rw [roots_charpoly_map_eq_aroots, roots_charpoly_map_eq_aroots, roots_charpoly_map_eq_aroots,
+        hAprod, aroots_mul (mul_ne_zero (charpoly_monic C).ne_zero (charpoly_monic D).ne_zero)]
     rw [Fin.sum_univ_succ, hprod, hCs] at hsum
     exact add_left_cancel hsum
   obtain ⟨V, hV, b', hD, hDs⟩ := ih hDsum
@@ -387,8 +376,9 @@ private theorem exists_orthogonal_isRealSchurForm_step {r m k : ℕ}
     exact ((reindex finSumFinEquiv finSumFinEquiv).symm_apply_eq).mp hsub
   obtain ⟨hschur, hchar0, hchars⟩ := isRealSchurForm_reindex_fromBlocks hD (F := F * V) hC
   refine ⟨U * W.val, mul_mem hU W.property, _, hconj ▸ hschur, Fin.cases ?_ fun j ↦ ?_⟩
-  · rw [hconj]; exact (roots_charpoly_map_congr hchar0).trans hCs
-  · rw [hconj]; exact (roots_charpoly_map_congr (hchars j)).trans (hDs j)
+  · rw [hconj, roots_charpoly_map_eq_aroots, hchar0, ← roots_charpoly_map_eq_aroots, hCs]
+  · rw [hconj, roots_charpoly_map_eq_aroots, hchars j, ← roots_charpoly_map_eq_aroots]
+    exact hDs j
 
 private theorem exists_orthogonal_real_block {m k : ℕ} (A : Matrix (Fin (1 + m)) (Fin (1 + m)) ℝ)
     {s : Fin (k + 1) → Multiset ℂ} {x : ℝ} (hx : s 0 = {(x : ℂ)})
@@ -398,11 +388,11 @@ private theorem exists_orthogonal_real_block {m k : ℕ} (A : Matrix (Fin (1 + m
         HasOrthogonalRealSchurSpectra D (s ∘ Fin.succ)) :
     HasOrthogonalRealSchurSpectra A s := by
   have hx_mem : x ∈ A.toEuclideanLin.charpoly.roots := by
-    have hroot : (A.charpoly.map (algebraMap ℝ ℂ)).IsRoot (algebraMap ℝ ℂ x) := by
-      rw [← charpoly_map]
-      exact isRoot_of_mem_roots (by rw [← hsum, Fin.sum_univ_succ, hx]; simp)
+    have hmem : algebraMap ℝ ℂ x ∈ A.charpoly.aroots ℂ := by
+      rw [← roots_charpoly_map_eq_aroots, ← hsum, Fin.sum_univ_succ, hx]
+      simp
     rw [charpoly_toEuclideanLin, mem_roots (charpoly_monic _).ne_zero]
-    exact (isRoot_map_iff (algebraMap ℝ ℂ).injective).mp hroot
+    exact isRoot_of_aeval_algebraMap_eq_zero (mem_aroots.mp hmem).2
   obtain ⟨W, hW, hdim, hWroots⟩ :=
     A.toEuclideanLin.exists_invariant_finrank_eq_roots_charpoly_restrict
       (Multiset.singleton_le.mpr hx_mem)
@@ -415,8 +405,8 @@ private theorem exists_orthogonal_real_block {m k : ℕ} (A : Matrix (Fin (1 + m
     simpa [hWroots] using (prod_multiset_X_sub_C_of_monic_of_roots_card_eq
       (A.toEuclideanLin.restrict hW).charpoly_monic
       (by rw [hWroots, Multiset.card_singleton, LinearMap.charpoly_natDegree, hdim1])).symm
-  have hCs : (C.map (algebraMap ℝ ℂ)).charpoly.roots = s 0 :=
-    (roots_charpoly_map_of_eq_X_sub_C hCpoly).trans hx.symm
+  have hCs : (C.map (algebraMap ℝ ℂ)).charpoly.roots = s 0 := by
+    rw [roots_charpoly_map_eq_aroots, hCpoly, aroots_X_sub_C, Complex.coe_algebraMap, hx]
   exact exists_orthogonal_isRealSchurForm_step A U.property hB hAprod (.inl rfl) hsum hCs (ih D)
 
 private theorem exists_orthogonal_nonreal_block {m k : ℕ} (A : Matrix (Fin (2 + m)) (Fin (2 + m)) ℝ)
@@ -427,20 +417,21 @@ private theorem exists_orthogonal_nonreal_block {m k : ℕ} (A : Matrix (Fin (2 
         HasOrthogonalRealSchurSpectra D (s ∘ Fin.succ)) :
     HasOrthogonalRealSchurSpectra A s := by
   have hzaeval : aeval z A.toEuclideanLin.charpoly = 0 := by
-    rw [charpoly_toEuclideanLin, aeval_def, ← eval_map, ← charpoly_map]
-    exact isRoot_of_mem_roots (by rw [← hsum, Fin.sum_univ_succ, hz]; simp)
+    rw [charpoly_toEuclideanLin]
+    have hz_mem : z ∈ A.charpoly.aroots ℂ := by
+      rw [← roots_charpoly_map_eq_aroots, ← hsum, Fin.sum_univ_succ, hz]
+      simp
+    exact (mem_aroots.mp hz_mem).2
   obtain ⟨W, hW, hdim, hWchar⟩ :=
     A.toEuclideanLin.exists_invariant_finrank_two_charpoly_restrict hzaeval him
   obtain ⟨U, C, F, D, hB, hCchar, hAprod⟩ :=
     exists_unitary_submatrix_fromBlocks_of_le_comap A hW hdim
   rw [star_eq_conjTranspose, conjTranspose_eq_transpose_of_trivial] at hB
-  have hCno : ∀ x : ℝ, C.charpoly.eval x ≠ 0 := fun x hxr ↦ him <| by
-    rw [hCchar, hWchar] at hxr
-    simp only [eval_add, eval_sub, eval_pow, eval_mul, eval_X, eval_C, Complex.sq_norm,
-      Complex.normSq_apply] at hxr
-    nlinarith [sq_nonneg (x - z.re), sq_nonneg z.im]
+  have hCno : ∀ x : ℝ, C.charpoly.eval x ≠ 0 := fun x ↦ by
+    rw [hCchar, hWchar]
+    exact (eval_quadratic_pos_of_im_ne_zero him x).ne'
   have hCs : (C.map (algebraMap ℝ ℂ)).charpoly.roots = s 0 := by
-    rw [hz, charpoly_map, ← aroots_def, hCchar, hWchar, aroots_quadratic_eq_conj_pair,
+    rw [hz, roots_charpoly_map_eq_aroots, hCchar, hWchar, aroots_quadratic_eq_conj_pair,
       Multiset.pair_comm, Complex.star_def]
   exact exists_orthogonal_isRealSchurForm_step A U.property hB hAprod (.inr ⟨rfl, hCno⟩) hsum hCs
     (ih D)
@@ -495,32 +486,32 @@ theorem exists_orthogonal_isRealSchurForm_iff {ι α : Type*} [Fintype ι] [Line
         simpa [star_eq_conjTranspose, conjTranspose_eq_transpose_of_trivial] using
           charpoly_unitary_conj A ⟨Q, hQ⟩
       simp_rw [← hs]
-      rw [hT.sum_roots_toSquareBlock]
-      exact roots_charpoly_map_congr hconj
+      rw [hT.sum_roots_toSquareBlock, roots_charpoly_map_eq_aroots, hconj,
+        ← roots_charpoly_map_eq_aroots]
   · rintro ⟨hs, hsum⟩
     let eι := Fintype.orderIsoFinOfCardEq ι rfl
     let eα := Fintype.orderIsoFinOfCardEq α rfl
+    have hAchar : (A.submatrix eι eι).charpoly = A.charpoly := by
+      simpa [Matrix.reindex_apply] using charpoly_reindex eι.symm.toEquiv A
     have hAmap : ((A.submatrix eι eι).map (algebraMap ℝ ℂ)).charpoly.roots =
-        (A.map (algebraMap ℝ ℂ)).charpoly.roots :=
-      roots_charpoly_map_congr
-        (by simpa [Matrix.reindex_apply] using charpoly_reindex eι.symm.toEquiv A)
+        (A.map (algebraMap ℝ ℂ)).charpoly.roots := by
+      rw [roots_charpoly_map_eq_aroots, roots_charpoly_map_eq_aroots, hAchar]
     obtain ⟨Q, hQ, b, hschur, hroots⟩ := exists_orthogonal_isRealSchurForm_fin (A.submatrix eι eι)
       (s ∘ eα) (fun j ↦ hs (eα j))
       (by rw [hAmap, ← hsum]; exact Fintype.sum_equiv eα.toEquiv _ _ (fun _ ↦ rfl))
     let Q' : Matrix ι ι ℝ := Q.submatrix eι.symm eι.symm
     have hQ' : Q' ∈ orthogonalGroup ι ℝ := submatrix_equiv_mem_unitary.mpr hQ
     have hconj : Q'ᵀ * A * Q' = (Qᵀ * A.submatrix eι eι * Q).submatrix eι.symm eι.symm := by
-      simp only [Q', transpose_submatrix]
-      rw [← submatrix_mul_equiv _ _ _ eι.symm.toEquiv _,
-        ← submatrix_mul_equiv _ _ _ eι.symm.toEquiv _, submatrix_submatrix]
-      congr 2; ext i j; simp
+      simpa [Q', star_eq_conjTranspose] using
+        star_submatrix_mul_mul_submatrix Q A eι.symm.toEquiv
     refine ⟨Q', hQ', eα ∘ b ∘ eι.symm, hconj ▸ hschur.submatrix_orderIso eι.symm eα, fun a ↦ ?_⟩
     have hchar : (((Qᵀ * A.submatrix eι eι * Q).submatrix eι.symm eι.symm).toSquareBlock
         (eα ∘ b ∘ eι.symm) a).charpoly =
         ((Qᵀ * A.submatrix eι eι * Q).toSquareBlock b (eα.symm a)).charpoly :=
       charpoly_toSquareBlock_submatrix _ b eι.symm.toEquiv eα.toEquiv a
-    rw [hconj]
-    simpa using (roots_charpoly_map_congr hchar).trans (hroots (eα.symm a))
+    rw [hconj, roots_charpoly_map_eq_aroots, hchar, ← roots_charpoly_map_eq_aroots,
+      hroots (eα.symm a)]
+    simp
 
 /-- **Real Schur form.** Every real square matrix is orthogonally similar to a real Schur form. -/
 theorem exists_orthogonal_isRealSchurForm {ι : Type*} [Fintype ι] [LinearOrder ι]
