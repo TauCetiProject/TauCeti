@@ -102,8 +102,7 @@ theorem Nondegenerate.tmul [Module.Projective R N]
     (B.tmul C).Nondegenerate := by
   have hflip : (B.tmul C).flip = B.flip.tmul C.flip := by
     refine TensorProduct.ext' fun m n => TensorProduct.ext' fun m' n' => ?_
-    rw [LinearMap.flip_apply, tmul_apply_tmul, tmul_apply_tmul]
-    rfl
+    simp only [LinearMap.flip_apply, LinearMap.BilinForm.flip_apply, tmul_apply_tmul]
   refine ⟨?_, hB.2.tmul hC.2⟩
   have h : (B.flip.tmul C.flip).SeparatingRight := hB.flip.2.tmul hC.flip.2
   rw [← hflip] at h
