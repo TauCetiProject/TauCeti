@@ -92,6 +92,7 @@ noncomputable instance instDistribMulActionFinite :
 theorem smul_infinite_def (g : adelicUnitaryGroup E s) (x : ι → InfiniteAdeleRing E) :
     g • x = infinitePart E s g • x := by
   rw [Subgroup.smul_def, coe_infinitePart]
+  -- `instDistribMulActionInfinite` acts through the first projection.
   rfl
 
 /-- `g ∈ G(s)` acts on `𝔸_f^ι` through its finite component `g_f ∈ G_f`. -/
@@ -99,13 +100,13 @@ theorem smul_infinite_def (g : adelicUnitaryGroup E s) (x : ι → InfiniteAdele
 theorem smul_finite_def (g : adelicUnitaryGroup E s) (x : ι → 𝔸ᶠ[E]) :
     g • x = finitePart E s g • x := by
   rw [Subgroup.smul_def, coe_finitePart]
+  -- `instDistribMulActionFinite` acts through the second projection.
   rfl
 
 /-- `g ∈ G(s)` acts on `𝔸^ι = E_∞^ι × 𝔸_f^ι` by `(g_∞ x_∞, g_f x_f)`. -/
 theorem smul_def (g : adelicUnitaryGroup E s) (x : (ι → InfiniteAdeleRing E) × (ι → 𝔸ᶠ[E])) :
-    g • x = (infinitePart E s g • x.1, finitePart E s g • x.2) := by
-  rw [← smul_infinite_def, ← smul_finite_def]
-  rfl
+    g • x = (infinitePart E s g • x.1, finitePart E s g • x.2) :=
+  Prod.ext (smul_infinite_def g x.1) (smul_finite_def g x.2)
 
 /-- The action of `G(s)` on `E_∞^ι` is jointly continuous. -/
 instance instContinuousSMulInfinite :
