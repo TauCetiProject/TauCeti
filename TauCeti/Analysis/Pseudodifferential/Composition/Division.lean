@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Pseudodifferential.Composition.Classical
+public import TauCeti.Analysis.Pseudodifferential.Composition.Differential
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.SmulLeft
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Parametrix
 
@@ -46,6 +47,11 @@ in `TauCeti.Analysis.Pseudodifferential.Symbol.Parametrix`, specializes to the f
   (`TauCeti.ClassicalSymbol.exists_isSmoothing_sharp_sub`). The cutoff `χ` makes `b` a legitimate
   right factor of a composition: the formal quotient itself vanishes outside `K`, but its Borel
   sums need not.
+* **Division by a differential operator.** When `a` is the symbol `p` of an elliptic differential
+  operator, the smoothing error `p # b - c` also vanishes outside the support of `χ`, since `p`
+  does not enlarge position supports. So for every order `ν` it is a symbol of order `ν` with
+  compact spatial support, which can itself be quantized in a chart
+  (`TauCeti.ClassicalSymbol.exists_coefficient_ofDifferentialSymbol_sharp_eq_add`).
 
 ## References
 
@@ -115,6 +121,60 @@ theorem exists_isSmoothing_sharp_sub (a : ClassicalSymbol n V W m)
     · simpa using this
     rw [term_sharp, hbterm, sharpTerms_rightDivisionTerms]
     exact HomogeneousSymbol.ext (funext fun z ↦ by simp)
+
+/-! ### Division by an elliptic differential operator -/
+
+/-- **Division by an elliptic differential operator.** Let `p = ofDifferentialSymbol m s v b` be
+the classical symbol of a differential operator of order at most `m` on `ℝⁿ` with coefficients `b`,
+whose principal symbol is invertible at every nonzero frequency, `c` a classical symbol of order
+`μ` vanishing at the positions outside a closed set `K`, and `ψ` a compactly supported smooth
+function with `ψ = 1` on `K`. Then there is a classical symbol `b'` of order `μ' = μ - m`,
+vanishing at the positions outside the support of `ψ`, with principal symbol `p_m⁻¹ ∘ c_μ`, such
+that for every order `ν` the composition `p # b'` is `c` plus a symbol of order `ν` with compact
+spatial support. -/
+theorem exists_coefficient_ofDifferentialSymbol_sharp_eq_add {κ : Type*} {m : ℕ} {k : κ → ℕ}
+    {s : Finset κ} {v : ∀ α, Fin (k α) → CoordinateSpace n}
+    {b : κ → CoordinateSpace n → V →L[ℂ] W} (hb : ∀ α ∈ s, ContDiff ℝ ∞ (b α))
+    (hk : ∀ α ∈ s, k α ≤ m) (hell : (ofDifferentialSymbol m s v b hb hk).principal.IsElliptic)
+    {K : Set (CoordinateSpace n)} (hK : IsClosed K) {ψ : CoordinateSpace n → ℝ}
+    (hψ : ContDiff ℝ ∞ ψ) (hψc : HasCompactSupport ψ) (hKψ : ∀ x ∈ K, ψ x = 1)
+    (c : ClassicalSymbol n U W μ) (hcK : ∀ x ∉ K, ∀ ξ, c.toSymbol.coefficient (x, ξ) = 0)
+    {μ' : ℝ} (hμ' : μ' = μ - m) :
+    ∃ (b' : ClassicalSymbol n U V μ') (hb' : b'.toSymbol.HasCompactSpatialSupport),
+      (∀ x ∉ tsupport ψ, ∀ ξ, b'.toSymbol.coefficient (x, ξ) = 0) ∧
+      (∀ x ξ, b'.principal.coefficient (x, ξ) =
+        ((ofDifferentialSymbol m s v b hb hk).principal.coefficient (x, ξ)).inverse ∘L
+          c.principal.coefficient (x, ξ)) ∧
+      ∀ ν : ℝ, ∃ (d : Symbol n U W ν) (_ : d.HasCompactSpatialSupport), ∀ p,
+        ((ofDifferentialSymbol m s v b hb hk).toSymbol.sharp b'.toSymbol hb').coefficient p =
+          c.toSymbol.coefficient p + d.coefficient p := by
+  subst hμ'
+  have htsupp : tsupport (Complex.ofRealCLM ∘ ψ) = tsupport ψ := by
+    simp only [tsupport]
+    congr 1
+    ext x
+    simp [Function.mem_support]
+  obtain ⟨b', hb', hb'ψ, hprin, hsm⟩ :=
+    (ofDifferentialSymbol m s v b hb hk).exists_isSmoothing_sharp_sub hell c hK hcK
+      (Complex.ofRealCLM.contDiff.comp hψ) (hψc.comp_left Complex.ofReal_zero)
+      fun x hx ↦ by simp [hKψ x hx]
+  rw [htsupp] at hb'ψ
+  refine ⟨b', hb', hb'ψ, hprin, fun ν ↦ ?_⟩
+  -- The smoothing symbol `p # b' - c`, as a symbol of order `ν`, vanishes outside `tsupport ψ`.
+  obtain ⟨d, hd⟩ := Symbol.isSmoothing_iff.1 hsm ν
+  have hdψ : ∀ x ∉ tsupport ψ, ∀ ξ, d.coefficient (x, ξ) = 0 := fun x hx ξ ↦ by
+    have hxK : x ∉ K := fun hxK ↦ hx (subset_tsupport _ (by simp [hKψ x hxK]))
+    rw [hd]
+    simp only [Symbol.coefficient_sub, toSymbol_sharp, Pi.sub_apply,
+      Symbol.coefficient_inclusion, hcK x hxK ξ, sub_zero]
+    exact coefficient_ofDifferentialSymbol_sharp_eq_zero_of_notMem hb hk hb'
+      (isClosed_tsupport _) hb'ψ hx ξ
+  refine ⟨d, Symbol.hasCompactSpatialSupport_iff.2 ⟨_, hψc.isCompact, hdψ⟩, fun ⟨x, ξ⟩ ↦ ?_⟩
+  have hbd := congrFun hd (x, ξ)
+  simp only [Symbol.coefficient_sub, toSymbol_sharp, Pi.sub_apply,
+    Symbol.coefficient_inclusion] at hbd
+  rw [hbd]
+  exact (add_sub_cancel _ _).symm
 
 end ClassicalSymbol
 

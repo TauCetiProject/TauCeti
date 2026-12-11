@@ -957,6 +957,21 @@ theorem sectionValue_gaugeVelocityCorrection (w z : ℂ) :
     Vortex.sectionValue (fun z' ↦ gaugeVelocityCorrection hm σ (w, z')) z = 0 := by
   simp [Vortex.sectionValue_apply]
 
+/-- **The gauge-velocity correction of a dilated divisor.** The correction of the divisor
+`w ↦ σ (h w)` over `w` is `h` times that of `σ` over `h w`, since the gauge velocity is linear in
+the velocity of the divisor. -/
+theorem gaugeVelocityCorrection_comp_smul (h : ℝ) (w z : ℂ) :
+    gaugeVelocityCorrection hm (fun w' ↦ σ (h • w')) (w, z) =
+      h • gaugeVelocityCorrection hm σ (h • w, z) := by
+  have hd (v : ℂ) : fderiv ℝ (fun w' ↦ σ (h • w')) w v = h • fderiv ℝ σ (h • w) v := by
+    rw [fderiv_comp_smul, smul_apply]
+  ext i
+  fin_cases i <;>
+    simp only [Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, gaugeVelocityCorrection_apply_zero,
+      gaugeVelocityCorrection_apply_one, gaugeVelocityCorrection_apply_two,
+      gaugeVelocityCorrection_apply_three, PiLp.smul_apply, hd, map_smul, Pi.smul_apply,
+      smul_eq_mul, mul_neg, mul_zero]
+
 /-- **`L_x*` of the gauge-velocity correction.** For every plane field `x`, `L_x*` applied to the
 slice over `w` of the gauge-velocity correction is minus `d₀ u(∂_s σ) + J d₀ u(∂_t σ)`, the
 infinitesimal gauge transformations at `x` of the gauge velocities `u = u_{σ w}` of `∂_s σ` and

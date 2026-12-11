@@ -7,7 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Idempotent
 public import TauCeti.LinearAlgebra.Matrix.Idempotent.Basic
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitPlace
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitPlace.Basic
 public import TauCeti.RepresentationTheory.Smooth.CompactSupport.ConvIndicator
 public import Mathlib.Topology.Algebra.Group.Units
 

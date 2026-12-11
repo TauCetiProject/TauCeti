@@ -69,9 +69,8 @@ private theorem setLAverage_enorm_sub_setAverage_rpow_le_of_pos {f : (ι → ℝ
   have hK : 0 < K := by positivity
   -- Closed and open balls agree up to a null set, so the BMO bound applies to closed balls.
   have hMc : ∀ y ρ, closedBall y ρ ⊆ closedBall c r →
-      ⨍⁻ x in closedBall y ρ, ‖f x - ⨍ z in closedBall y ρ, f z ∂μ‖ₑ ∂μ ≤ M := fun y ρ _ => by
-    rw [μ.restrict_closedBall_eq_restrict_ball y ρ]
-    exact (setLAverage_enorm_sub_setAverage_le_bmoSeminorm f μ y ρ).trans hM
+      ⨍⁻ x in closedBall y ρ, ‖f x - ⨍ z in closedBall y ρ, f z ∂μ‖ₑ ∂μ ≤ M := fun y ρ _ =>
+    (setLAverage_enorm_sub_setAverage_closedBall_le_bmoSeminorm f μ y ρ).trans hM
   -- John–Nirenberg at the rate `σ` with `exp (2ⁿ⁺¹ σ M) = 3 / 2`.
   set σ : ℝ := Real.log (3 / 2) / (2 ^ (n + 1) * M)
   have hσ : 0 < σ := by positivity

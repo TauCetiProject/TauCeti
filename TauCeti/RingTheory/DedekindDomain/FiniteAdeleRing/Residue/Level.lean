@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CompletedIdeal
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Residue
-import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
+public import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Divisibility
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.FiniteIndexIdeal
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
@@ -24,9 +24,31 @@ place exactly when its component there has valuation at most `exp (-1)`.
 On everywhere-integral finite ideles, reduction at `v` is `1` exactly on the components congruent
 to `1` modulo the maximal ideal, so its kernel is open and every character of the residue units,
 read through it, is continuous.
+
+For a place `v` dividing a nonzero ideal `𝔪`, reducing the class of `x ∈ Ô` in `R ⧸ 𝔪 ≃ Ô ⧸ 𝔪Ô`
+at `v` gives the residue of the component `x_v`. Both facts use that the component at `v` of the
+diagonal image of `r ∈ R` is the image of `r` in `𝒪_v`
+(`IsDedekindDomain.FiniteAdeleRing.integralProj_algebraMap`).
 -/
 
 public section
+
+namespace IsDedekindDomain.FiniteAdeleRing
+
+variable {R K : Type*} [CommRing R] [IsDedekindDomain R] [Field K]
+  [Algebra R K] [IsFractionRing R K]
+
+/-- The component at `v` of the diagonal image of `r ∈ R` in `Ô` is the image of `r` in `𝒪_v`. -/
+@[simp]
+theorem integralProj_algebraMap (v : HeightOneSpectrum R) (r : R) :
+    integralProj K v (algebraMap R (integralAdeles R K) r) =
+      algebraMap R (v.adicCompletionIntegers K) r := by
+  apply Subtype.ext
+  rw [coe_integralProj_apply, Subalgebra.coe_algebraMap, IsScalarTower.algebraMap_apply R K,
+    FiniteAdeleRing.algebraMap_apply (R := R) (K := K),
+    v.algebraMap_adicCompletionIntegers_apply (K := K)]
+
+end IsDedekindDomain.FiniteAdeleRing
 
 namespace IsDedekindDomain.HeightOneSpectrum
 
@@ -46,14 +68,8 @@ theorem residue_integralProj_eq_zero_iff (v : HeightOneSpectrum R) (x : integral
   refine ⟨fun hx ↦ ?_, hzero x⟩
   -- Replace the adele modulo the completed ideal by a diagonal integer, whose residue is known.
   obtain ⟨r, hr⟩ := exists_sub_mem_completedIdeal v.ne_bot x
-  have hdiag : integralProj K v (algebraMap R (integralAdeles R K) r) =
-      algebraMap R (v.adicCompletionIntegers K) r := by
-    apply Subtype.ext
-    rw [coe_integralProj_apply, Subalgebra.coe_algebraMap, IsScalarTower.algebraMap_apply R K,
-      FiniteAdeleRing.algebraMap_apply (R := R) (K := K),
-      v.algebraMap_adicCompletionIntegers_apply (K := K)]
   have he := hzero _ hr
-  rw [map_sub, map_sub, hx, zero_sub, neg_eq_zero, hdiag] at he
+  rw [map_sub, map_sub, hx, zero_sub, neg_eq_zero, integralProj_algebraMap] at he
   have hr' : r ∈ v.asIdeal := by
     simpa only [map_zero, sub_zero] using
       (v.residue_algebraMap_adicCompletionIntegers_eq_iff (K := K) (x := r) (y := 0)).mp
@@ -107,6 +123,25 @@ theorem continuous_comp_integralUnitsReduction {M : Type*} [MulOneClass M] [Topo
   (φ.comp v.integralUnitsReduction).continuous_of_isOpen_ker <|
     Subgroup.isOpen_mono (fun _ hx ↦ by simp [MonoidHom.mem_ker.mp hx])
       (isOpen_ker_integralUnitsReduction v)
+
+/-- For a place `v` dividing a nonzero ideal `𝔪`, the residue at `v` of the class in `R ⧸ 𝔪` of
+`x ∈ Ô`, read through `R ⧸ 𝔪 ≃ Ô ⧸ 𝔪Ô`, is the residue of the component `x_v`. -/
+@[simp]
+theorem quotientResidue_quotientEquivQuotientCompletedIdeal_symm_mk (v : HeightOneSpectrum R)
+    {𝔪 : Ideal R} (h𝔪 : 𝔪 ≠ ⊥) (h : 𝔪 ≤ v.asIdeal) (x : integralAdeles R K) :
+    v.quotientResidue K h ((quotientEquivQuotientCompletedIdeal K h𝔪).symm
+        (Ideal.Quotient.mk _ x)) =
+      IsLocalRing.residue _ (integralProj K v x) := by
+  obtain ⟨r, hr⟩ := exists_sub_mem_completedIdeal h𝔪 x
+  have hx : Ideal.Quotient.mk _ x =
+      quotientEquivQuotientCompletedIdeal K h𝔪 (Ideal.Quotient.mk 𝔪 r) := by
+    rw [quotientEquivQuotientCompletedIdeal_mk]
+    exact Ideal.Quotient.eq.2 hr
+  rw [hx, RingEquiv.symm_apply_apply, v.quotientResidue_mk]
+  -- `x` and the diagonal image of `r` are congruent modulo `𝔪Ô ⊆ 𝔭_v Ô`.
+  have hv := completedIdeal_mono K h hr
+  rw [← v.residue_integralProj_eq_zero_iff, map_sub, map_sub, sub_eq_zero] at hv
+  rw [hv, integralProj_algebraMap]
 
 end IsDedekindDomain.HeightOneSpectrum
 

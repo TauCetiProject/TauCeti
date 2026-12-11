@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Group.Hom.Defs
 public import Mathlib.Algebra.Group.Nat.Defs
 public import Mathlib.Algebra.Group.TypeTags.Basic
+public import Mathlib.Combinatorics.Quiver.Path.Vertices
 public import Mathlib.Combinatorics.Quiver.Path.Weight
 
 /-!
@@ -60,15 +61,30 @@ theorem weight_const (c : M) {a b : V} (p : Quiver.Path a b) :
   | nil => simp
   | cons p e ih => simp [ih, pow_succ]
 
+/-- Path weights agree if the arrow weights agree whenever both endpoints are vertices
+of the path. -/
+@[to_additive addWeight_congr_of_mem_vertices
+/-- Additive path weights agree if the arrow weights agree whenever both endpoints
+are vertices of the path. -/]
+theorem weight_congr_of_mem_vertices {w₁ w₂ : ∀ {a b : V}, (a ⟶ b) → M}
+    {a b : V} (p : Quiver.Path a b)
+    (h : ∀ {u v : V} (e : u ⟶ v), u ∈ p.vertices → v ∈ p.vertices → w₁ e = w₂ e) :
+    p.weight w₁ = p.weight w₂ := by
+  induction p with
+  | nil => simp
+  | cons p e ih =>
+    have hprefix {z : V} (hz : z ∈ p.vertices) :=
+      (p.mem_vertices_cons e).2 (.inl hz)
+    rw [weight_cons, weight_cons, ih (fun f hu hv => h f (hprefix hu) (hprefix hv)),
+      h e (hprefix p.end_mem_vertices) (p.cons e).end_mem_vertices]
+
 /-- Pointwise equal arrow weights give equal path weights. -/
 @[to_additive addWeight_congr
 /-- Pointwise equal arrow weights give equal additive path weights. -/]
 theorem weight_congr {w₁ w₂ : ∀ {a b : V}, (a ⟶ b) → M}
     (h : ∀ {a b : V} (e : a ⟶ b), w₁ e = w₂ e) {a b : V} (p : Quiver.Path a b) :
-    p.weight w₁ = p.weight w₂ := by
-  induction p with
-  | nil => simp
-  | cons p e ih => simp [ih, h e]
+    p.weight w₁ = p.weight w₂ :=
+  p.weight_congr_of_mem_vertices fun e _ _ => h e
 
 end Monoid
 

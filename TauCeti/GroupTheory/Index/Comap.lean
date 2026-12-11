@@ -16,7 +16,10 @@ of `H` in the range of `f` (Mathlib's `Subgroup.index_comap`). So it never excee
 `f` lies in a proper subgroup containing `H`, being then at most the relative index of `H` in that
 subgroup (`Subgroup.index_comap_lt_of_range_le`). Read through Mathlib's `Subgroup.relIndex_comap`,
 the same relative index counts how much the image of a subgroup `L ≤ G'` enlarges a normal
-subgroup `H` (`Subgroup.natCard_sup_map`).
+subgroup `H` (`Subgroup.natCard_sup_map`). The preimage of `H` has `#ker f · #(range f ⊓ H)`
+elements (`Subgroup.natCard_comap`): `f` maps it onto `range f ⊓ H` with fibres the cosets of the
+kernel. In particular it has `#ker f · #H` elements when `H` lies in the range of `f`
+(`Subgroup.natCard_comap_of_le_range`).
 
 ## Main results
 
@@ -24,6 +27,8 @@ subgroup `H` (`Subgroup.natCard_sup_map`).
 * `Subgroup.index_comap_lt_of_range_le`: if the range lies in a proper subgroup containing `H`,
   the preimage of `H` has smaller index.
 * `Subgroup.natCard_sup_map`: for `H` normal, `#(H ⊔ f(L)) = [L : f⁻¹(H) ⊓ L] · #H`.
+* `Subgroup.natCard_comap`: `#f⁻¹(H) = #ker f · #(f.range ⊓ H)`.
+* `Subgroup.natCard_comap_of_le_range`: for `H ≤ f.range`, `#f⁻¹(H) = #ker f · #H`.
 -/
 
 public section
@@ -59,5 +64,23 @@ theorem natCard_sup_map [H.Normal] (L : Subgroup G') :
     Nat.card (H ⊔ L.map f :) = (H.comap f).relIndex L * Nat.card H := by
   -- `#(H ⊔ f(L)) = [H ⊔ f(L) : H] · #H`, and `[H ⊔ f(L) : H] = [f(L) : H ⊓ f(L)]` as `H` is normal.
   rw [← relIndex_mul_card, inf_sup_self, relIndex_sup_left, relIndex_comap]
+
+/-- The preimage of a subgroup `H` under a homomorphism `f` has `#ker f · #(range f ⊓ H)`
+elements. -/
+@[to_additive /-- The preimage of a subgroup `H` under a homomorphism `f` has
+`#ker f · #(range f ⊓ H)` elements. -/]
+theorem natCard_comap : Nat.card (H.comap f) = Nat.card f.ker * Nat.card (f.range ⊓ H :) := by
+  -- `f` maps `f⁻¹(H)` onto `f.range ⊓ H`, with kernel the kernel of `f`.
+  rw [← card_ker_mul_card_range (f.domRestrict (H.comap f)), MonoidHom.ker_domRestrict,
+    MonoidHom.domRestrict_range, map_comap_eq,
+    Nat.card_congr (subgroupOfEquivOfLe (MonoidHom.ker_le_comap f H)).toEquiv]
+
+/-- For a subgroup `H` of the range of a homomorphism `f`, the preimage of `H` has
+`#ker f · #H` elements. -/
+@[to_additive /-- For a subgroup `H` of the range of a homomorphism `f`, the preimage of `H` has
+`#ker f · #H` elements. -/]
+theorem natCard_comap_of_le_range (hH : H ≤ f.range) :
+    Nat.card (H.comap f) = Nat.card f.ker * Nat.card H := by
+  rw [natCard_comap, inf_eq_right.2 hH]
 
 end Subgroup

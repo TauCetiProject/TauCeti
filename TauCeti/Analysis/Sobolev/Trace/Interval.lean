@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Calculus.Deriv.Basic
+public import Mathlib.Analysis.Calculus.ContDiff.Defs
+public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.Deriv.Comp
@@ -15,6 +16,7 @@ import Mathlib.Analysis.Normed.Module.HahnBanach
 import Mathlib.MeasureTheory.Function.Jacobian
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Analysis.Calculus.Deriv.ContinuousLinearMap
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.DerivIntegrable
 
 /-!
 # Pointwise `L²` Sobolev inequalities on closed intervals
@@ -37,6 +39,9 @@ Hahn–Banach theorem (`exists_dual_vector`) extends this to any real seminormed
 * `TauCeti.eNorm_sq_le_setLIntegral_Icc_norm_sq_add_mul_sq`: one-dimensional scale-invariant
   pointwise `L²` bound at any point `t ∈ [a, b]` (`a < b`) for functions into any real seminormed
   space `E`.
+* `TauCeti.ofReal_mul_eNorm_sq_le_lintegral_eNorm_sq_add_lintegral_eNorm_deriv_sq` and
+  `TauCeti.mul_norm_sq_le_integral_norm_sq_add_integral_norm_deriv_sq`: length-scaled bounds
+  for `C¹` curves in terms of their value and derivative energies, in extended and real form.
 
 ## Provenance
 
@@ -183,5 +188,65 @@ theorem eNorm_sq_le_setLIntegral_Icc_norm_sq_add_mul_sq {E : Type*} [SeminormedA
           ENNReal.ofReal (2 / (b - a) * (‖g s‖ ^ 2 + (b - a) ^ 2 * b_deriv s ^ 2)) := by
         refine setLIntegral_mono' measurableSet_Icc fun s _ ↦ ofReal_mono ?_
         rw [← sq_abs (φ (g s))]; gcongr; simpa [hφ_norm] using φ.le_opNorm (g s)
+
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+
+/-- On a closed interval `[a, b]`, the squared norm of a continuously differentiable path at any
+time is controlled by its value and speed energies:
+`(b - a) ‖v t‖² ≤ 2 ∫ ‖v‖² + 2 (b - a)² ∫ ‖v'‖²`. No boundary condition is needed. -/
+theorem ofReal_mul_eNorm_sq_le_lintegral_eNorm_sq_add_lintegral_eNorm_deriv_sq {v : ℝ → V}
+    {a b t : ℝ} (hv : ContDiffOn ℝ 1 v (Icc a b)) (ht : t ∈ Icc a b) :
+    ENNReal.ofReal (b - a) * ‖v t‖ₑ ^ 2 ≤ 2 * (∫⁻ u in Icc a b, ‖v u‖ₑ ^ 2) +
+      2 * ENNReal.ofReal (b - a) ^ 2 * ∫⁻ u in Icc a b, ‖deriv v u‖ₑ ^ 2 := by
+  rcases eq_or_lt_of_le (ht.1.trans ht.2) with rfl | hab
+  · simp
+  have hba : 0 < b - a := sub_pos.mpr hab
+  have hderiv : ∀ s ∈ Ioo a b, ∃ c : V, HasDerivAt v c s ∧ ‖c‖ ≤ ‖deriv v s‖ := fun s hs ↦
+    ⟨deriv v s, ((hv.differentiableOn one_ne_zero s (Ioo_subset_Icc_self hs)).differentiableAt
+      (Icc_mem_nhds hs.1 hs.2)).hasDerivAt, le_rfl⟩
+  have htrace := eNorm_sq_le_setLIntegral_Icc_norm_sq_add_mul_sq hab hv.continuousOn hderiv ht
+  have hpt (u : ℝ) : ENNReal.ofReal (b - a) *
+      ENNReal.ofReal (2 / (b - a) * (‖v u‖ ^ 2 + (b - a) ^ 2 * ‖deriv v u‖ ^ 2)) =
+      2 * ‖v u‖ₑ ^ 2 + 2 * ENNReal.ofReal (b - a) ^ 2 * ‖deriv v u‖ₑ ^ 2 := by
+    have hreal : (b - a) * (2 / (b - a) * (‖v u‖ ^ 2 + (b - a) ^ 2 * ‖deriv v u‖ ^ 2)) =
+        2 * (‖v u‖ ^ 2 + (b - a) ^ 2 * ‖deriv v u‖ ^ 2) := by field_simp [hba.ne']
+    rw [← ENNReal.ofReal_mul hba.le, hreal]
+    simp only [ENNReal.ofReal_mul, ENNReal.ofReal_add, ENNReal.ofReal_pow, ofReal_norm,
+      hba.le, sq_nonneg, mul_nonneg, norm_nonneg, zero_le_two, ENNReal.ofReal_ofNat]
+    ring
+  have hv_meas : AEMeasurable (fun u ↦ 2 * ‖v u‖ₑ ^ 2) (volume.restrict (Icc a b)) :=
+    (((continuous_eNorm.comp_continuousOn hv.continuousOn).aemeasurable
+      measurableSet_Icc).pow_const 2).const_mul 2
+  calc ENNReal.ofReal (b - a) * ‖v t‖ₑ ^ 2
+      ≤ ∫⁻ u in Icc a b, ENNReal.ofReal (b - a) *
+          ENNReal.ofReal (2 / (b - a) * (‖v u‖ ^ 2 + (b - a) ^ 2 * ‖deriv v u‖ ^ 2)) := by
+        rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+        exact mul_le_mul_right htrace _
+    _ = ∫⁻ u in Icc a b, (2 * ‖v u‖ₑ ^ 2 + 2 * ENNReal.ofReal (b - a) ^ 2 * ‖deriv v u‖ₑ ^ 2) :=
+        setLIntegral_congr_fun measurableSet_Icc fun u _ ↦ hpt u
+    _ = _ := by
+        rw [lintegral_add_left' hv_meas, lintegral_const_mul' _ _ (by simp),
+          lintegral_const_mul' _ _ (by finiteness)]
+
+/-- On `[a, b]`, the squared norm of a `C¹` curve at any time, multiplied by the interval
+length, is bounded by twice its value energy plus `2 * (b - a) ^ 2` times its speed energy. -/
+theorem mul_norm_sq_le_integral_norm_sq_add_integral_norm_deriv_sq {v : ℝ → V}
+    {a b t : ℝ} (hv : ContDiffOn ℝ 1 v (Icc a b)) (ht : t ∈ Icc a b) :
+    (b - a) * ‖v t‖ ^ 2 ≤ 2 * (∫ u in Icc a b, ‖v u‖ ^ 2) +
+      2 * (b - a) ^ 2 * (∫ u in Icc a b, ‖deriv v u‖ ^ 2) := by
+  have hlen : 0 ≤ b - a := sub_nonneg.mpr (ht.1.trans ht.2)
+  have hv₀ := (hv.continuousOn.norm.pow 2).integrableOn_Icc (μ := volume)
+  have hv₁ := hv.integrableOn_Icc_comp_deriv le_rfl (continuous_norm.pow 2)
+  have hconv {w : ℝ → V} (hw : IntegrableOn (fun u ↦ ‖w u‖ ^ 2) (Icc a b)) :
+      (∫⁻ u in Icc a b, ‖w u‖ₑ ^ 2) = ENNReal.ofReal (∫ u in Icc a b, ‖w u‖ ^ 2) := by
+    simpa only [ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm] using
+      (ofReal_integral_eq_lintegral_ofReal hw (.of_forall fun _ ↦ sq_nonneg _)).symm
+  have h := ofReal_mul_eNorm_sq_le_lintegral_eNorm_sq_add_lintegral_eNorm_deriv_sq hv ht
+  rw [hconv hv₀, hconv hv₁] at h
+  have hreal := ENNReal.toReal_mono (by finiteness) h
+  rw [ENNReal.toReal_add (by finiteness) (by finiteness)] at hreal
+  simpa only [ENNReal.toReal_mul, ENNReal.toReal_pow, ENNReal.toReal_ofNat,
+    ENNReal.toReal_ofReal hlen, toReal_eNorm,
+    ENNReal.toReal_ofReal (integral_nonneg fun _ ↦ sq_nonneg _)] using hreal
 
 end TauCeti

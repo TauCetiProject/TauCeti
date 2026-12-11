@@ -10,7 +10,7 @@ import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 import TauCeti.Probability.BrownianMotion.Integral.ByParts
 import TauCeti.Probability.BrownianMotion.Version
 import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
-import TauCeti.Probability.Moments.Covariance
+import TauCeti.Probability.Moments.Covariance.Basic
 
 /-!
 # Wiener integrals along a deterministic time change

@@ -13,6 +13,7 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.ConleyZehnder
 import TauCeti.Geometry.Symplectic.AlmostComplex.Topology
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Translation
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Identity
+import TauCeti.Geometry.Symplectic.Floer.Translation.Basic
 import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold.Naturality
 
 /-!
@@ -35,7 +36,9 @@ preserve the Floer equation and the energy, `u ∘ φ'_q` solves the Floer equat
 for `H'_q` beyond `T₀`, and conversely
 (`TauCeti.SymplecticForm.isComplexLinearMap_perturbedFDeriv_comp_positiveEndChart_iff`; for a
 structure `J_q(t)` there, its Floer operator vanishes:
-`TauCeti.SymplecticForm.floerOperator_comp_positiveEndChart_eq_zero`), and its
+`TauCeti.SymplecticForm.floerOperator_comp_positiveEndChart_eq_zero`; when `u ∘ φ'_q` is an orbit
+of `H'_q` beyond a height, `u` solves the Floer equation of the pair-of-pants perturbation there:
+`TauCeti.SymplecticForm.isComplexLinearMap_perturbedFDeriv_of_comp_positiveEndChart_eq`), and its
 energy over a half-cylinder `(a, ∞) × [0, 1]` with `a ≥ max T₀ 0` is at most the energy of `u`
 over `S` (`TauCeti.SymplecticForm.setLIntegral_floerEnergyDensity_comp_positiveEndChart_le`).
 Its energy over any measurable part `s` of a band `(max T₀ 0, ∞) × (t₀, t₀ + 1)` of angular width
@@ -242,6 +245,50 @@ theorem isComplexLinearMap_perturbedFDeriv_comp_positiveEndChart
       (ω.perturbedFDeriv (fun _ _ ↦ 0) (fun w ↦ positiveEndHamiltonian H q w.2)
         (u ∘ positiveEndChart q) ζ : ℝ × ℝ →ₗ[ℝ] V) :=
   (isComplexLinearMap_perturbedFDeriv_comp_positiveEndChart_iff hKH hH hHd hζ hu).2 hfloer
+
+/-- **A pair of pants whose end is an orbit solves the Floer equation there.** Let `(J, K_s, K_t)`
+be Floer data on `S = ℂ ∖ {0, 1}` which beyond the height `T ≥ 2` of the end `q` are the structures
+`J_q(t)`, read in the positive end chart `φ'_q`, and the pair-of-pants perturbation of period-one
+Hamiltonians `H`. If `u ∘ φ'_q` is a one-periodic orbit `x` of the end Hamiltonian `H'_q` beyond
+the height `T`, then `u` solves the Floer equation at every point of `S` beyond that height where it
+is differentiable. -/
+theorem isComplexLinearMap_perturbedFDeriv_of_comp_positiveEndChart_eq
+    (hH : ∀ q, Periodic (H q) 1) (hHd : ∀ q t, Differentiable ℝ (H q t)) {q : Puncture}
+    {J : ℝ × ℝ → V → AlmostComplexStructure V} {Je : ℝ → V → AlmostComplexStructure V} {T : ℝ}
+    (hT : 2 ≤ T) (hJeq : ∀ ζ : ℝ × ℝ, T ≤ ζ.1 → J (positiveEndChart q ζ) = Je ζ.2)
+    {Ks Kt : ℝ × ℝ → V → ℝ}
+    (hK : ∀ z ∈ thricePuncturedSphereReal, T ≤ (positiveEndCoord q z).1 →
+      Ks z = (fun x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x 1) ∧
+        Kt z = fun x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x Complex.I)
+    {x : ℝ → V}
+    (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (positiveEndHamiltonian H q t) (x t)) t)
+    {u : ℝ × ℝ → V} (hux : ∀ ζ : ℝ × ℝ, T ≤ ζ.1 → u (positiveEndChart q ζ) = x ζ.2)
+    {z : ℝ × ℝ} (hz : z ∈ thricePuncturedSphereReal) (hzT : T < (positiveEndCoord q z).1)
+    (hu : DifferentiableAt ℝ u z) :
+    IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (u z))
+      (ω.perturbedFDeriv Ks Kt u z : ℝ × ℝ →ₗ[ℝ] V) := by
+  set ζ := positiveEndCoord q z
+  have hz' : positiveEndChart q ζ = z :=
+    positiveEndChart_positiveEndCoord_of_pos_fst_positiveEndCoord (by linarith)
+  -- Near `ζ`, the end of `u` read in the end chart is the stationary cylinder over `x`.
+  have heq : u ∘ positiveEndChart q =ᶠ[𝓝 ζ] fun y ↦ (fun w : ℝ × ℝ ↦ x w.2) (y - (0, 0)) := by
+    filter_upwards [(isOpen_lt continuous_const continuous_fst).mem_nhds hzT] with y hy
+    simp [hux y hy.le]
+  have hcyl := ω.isComplexLinearMap_perturbedFDeriv_of_eventuallyEq_comp_sub Je
+    (positiveEndHamiltonian H q)
+    ((ω.floerOperator_eq_zero_iff (fun p y ↦ Je p.2 y) _ _ _ _).2
+      ((ω.isComplexLinearMap_perturbedFDeriv_comp_snd_iff (hx _).differentiableAt).2 (hx _).deriv))
+    heq
+  -- The half-cylinder equation of the end is the Floer equation of the pair of pants.
+  have hpants := (isComplexLinearMap_perturbedFDeriv_comp_positiveEndChart_iff (ω := ω)
+    (K := pairOfPantsPerturbation H) (T₀ := 2)
+    (fun _ _ y hw ↦ pairOfPantsPerturbation_eq_smul_endAngularForm hw y) hH hHd
+    (by linarith) (by rwa [hz'])).1 hcyl
+  obtain ⟨hKs, hKt⟩ := hK z hz hzT.le
+  rw [comp_apply, hz', ← hJeq ζ hzT.le, hz'] at hpants
+  rwa [ω.perturbedFDeriv_congr (Ks' := fun z x ↦
+    pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x 1) (Kt' := fun z x ↦
+    pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) _ hKs hKt]
 
 /-- **The end of a Floer pair of pants in the positive end chart.** Let `K` be equal to `H_q(t) dt`
 beyond `T₀` on each end `q`, and let `u` solve the Floer equation `(du - X_K)^{0,1} = 0` at the

@@ -125,12 +125,14 @@ variable [NeZero n]
 local notation "hQ" => QuadraticMap.Nondegenerate.ne_zero (nondegenerate_realCliffordForm n 0)
 
 /-- **Equivariance of the frame map of a `Spinᶜ` structure**: the frame of `p • g` is the frame of
-`p` acted on by the rotation part of `g`, included in `O(n)`. -/
+`p` acted on by the rotation part of `g`, included in `O(n)`. The rotation part
+`Spinᶜ(n) → SO(n) ⊆ O(n)` is written as a monoid homomorphism, the form in which equivariance along
+a homomorphism is stated for maps of principal bundles. -/
 theorem frameFiber_op_smul (s : SpinCStructure F E n) (b : B) (p : s.P b)
     (g : spinCGroup (realCliffordForm n 0) hQ) :
     s.frameFiber b (op g • p) =
-      op (realCliffordSpecialOrthogonalToOrthogonal n (realToSpecialOrthogonalRange n hQ g)) •
-        s.frameFiber b p :=
+      op (((realCliffordSpecialOrthogonalToOrthogonal n).comp
+        (realToSpecialOrthogonalRange n hQ)).toMonoidHom g) • s.frameFiber b p :=
   OrthonormalFrameLift.frameFiber_op_smul s
     (fun g _ ↦ coe_realCliffordSpecialOrthogonalToOrthogonal_realToSpecialOrthogonalRange_apply
       n hQ g _) b p g

@@ -7,6 +7,8 @@ module
 
 public import TauCeti.NumberTheory.ArithmeticDirichletSeries.Convolution.Multiplicative
 public import TauCeti.NumberTheory.ArithmeticDirichletSeries.EulerProduct.Data
+import Mathlib.RingTheory.Ideal.Quotient.HasFiniteQuotients.Norm
+import TauCeti.NumberTheory.ArithmeticFunction.LFunction
 
 /-!
 # Convolution of ideal Euler-product data
@@ -91,6 +93,29 @@ theorem localArithmeticFactor_convolution (f g : IdealArithmeticFunction K)
       f.localArithmeticFactor P * g.localArithmeticFactor P := by
   simp only [localArithmeticFactor_def, localPowerSeries_convolution]
   exact (ArithmeticFunction.ofPowerSeries _).map_mul _ _
+
+open ArithmeticFunction in
+/-- The real factors `(1 - N(P)⁻ˢ)⁻²` of the squared Dedekind zeta function have Euler
+product with coefficients `∑_{N(I) = n} d_K(I)`, the norm coefficients of the ideal convolution
+`convolution 1 1`. The factors are written directly as power series for use in coefficient
+bounds. -/
+theorem ofReal_eulerProduct_ofPowerSeries_eq_normCoeff_convolution (n : ℕ) :
+    ((eulerProduct fun P : HeightOneSpectrum (𝓞 K) ↦
+      ofPowerSeries (Ideal.absNorm P.asIdeal) (PowerSeries.mk fun m ↦ (m + 1 : ℝ))) n : ℂ) =
+        normCoeff K (convolution 1 1) n := by
+  rw [normCoeff_eq_eulerProduct (isMultiplicative_one.convolution isMultiplicative_one)]
+  refine Complex.ofRealHom.map_arithmeticFunction_eulerProduct_apply (fun P m ↦ ?_)
+    (tendsTo_eulerProduct_ofPowerSeries
+      (fun P : HeightOneSpectrum (𝓞 K) ↦ Ideal.absNorm P.asIdeal) _ fun _ ↦ by simp) n
+  have hq := NumberField.HeightOneSpectrum.one_lt_absNorm P
+  by_cases hm : ∃ k, Ideal.absNorm P.asIdeal ^ k = m
+  · obtain ⟨k, rfl⟩ := hm
+    rw [ofPowerSeries_apply_pow hq, PowerSeries.coeff_mk, localArithmeticFactor_convolution,
+      localArithmeticFactor_one_mul_apply_pow rfl rfl]
+    simp
+  · rw [ofPowerSeries_apply_eq_zero_of_not_exists_pow_eq hq _ hm,
+      localArithmeticFactor_apply_eq_zero_of_not_exists_pow_eq _ P hm]
+    simp
 
 end IdealArithmeticFunction
 

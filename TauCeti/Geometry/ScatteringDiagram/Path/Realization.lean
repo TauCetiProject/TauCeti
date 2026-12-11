@@ -52,6 +52,23 @@ theorem toContinuousPath_cons_apply_of_ge (p : AdmissiblePLPath x y) (e : y ⟶ 
     Path.extend_apply _ (unitInterval.two_mul_sub_one_mem_iff.mpr ⟨hs, s.property.2⟩),
     Path.segment_apply]
 
+/-
+Adapted from `Mei/Geometry/Convex/PolyhedralComplex/Sampling.lean` in
+[yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei),
+commit `b8e87a259d4a511370e5f8365cc9bc604614d979` (Apache 2.0).
+Original copyright (c) 2026 Mei contributors. Original authors: Codex and Claude.
+-/
+
+/-- The continuous realization of a single-edge path waits for the first half
+of the parameter interval and then runs along the edge at double speed. -/
+theorem _root_.Quiver.Hom.toContinuousPath_toPath_apply (e : x ⟶ y) (s : I) :
+    e.toPath.toContinuousPath s = AffineMap.lineMap x.val y.val (max 0 (2 * (s : ℝ) - 1)) := by
+  rcases le_total (s : ℝ) (1 / 2) with hs | hs
+  · rw [Quiver.Hom.toPath, Quiver.Path.toContinuousPath_cons_apply_of_le _ _ hs]
+    simp [max_eq_left (by linarith : 2 * (s : ℝ) - 1 ≤ 0)]
+  · rw [Quiver.Hom.toPath, Quiver.Path.toContinuousPath_cons_apply_of_ge _ _ hs,
+      max_eq_right (by linarith : 0 ≤ 2 * (s : ℝ) - 1)]
+
 /-- At every dyadic time `1/2^(k+1)` the realization of an admissible chain is at an allowed
 point: a vertex of the chain, or its initial point on the constant initial piece. -/
 theorem toContinuousPath_notMem_of_eq_half_pow (p : AdmissiblePLPath x y) (k : ℕ) {s : I}

@@ -9,8 +9,10 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Normalize
 public import TauCeti.NumberTheory.HeckeRing.AntiInvolution
 public import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.Minuscule
 public import TauCeti.NumberTheory.HeckeRing.Normalizer
+public import TauCeti.RepresentationTheory.HeckeOperator
 
 import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Basic
+import TauCeti.GroupTheory.DoubleCoset.Basic
 
 /-!
 # The central coset and the inversion formula in the local Hecke ring of `GL_n`
@@ -50,6 +52,9 @@ In the Hecke ring `H = 𝕋 ⊤ GL_n(R) S` of `(GL_n(K), GL_n(R))`, over any coe
 * `HeckeRing.GLn.heckeLinearEquiv_inv_single_minusculeCoset`:
   `ι(T^{(j)}) = (T^{(n)})⁻¹ T^{(n - j)}`, and
   `HeckeRing.GLn.heckeLinearEquiv_inv_val_scalarCosetUnit`: `ι(T^{(n)}) = (T^{(n)})⁻¹`.
+* `Representation.doubleCosetOperator_inv_minusculeDiag_apply`: on `GL_n(R)`-fixed vectors of any
+  representation `ρ` of `GL_n(K)` over a commutative semiring, `[K η_j⁻¹ K]` acts as
+  `ρ(η_n⁻¹) ∘ [K η_{n - j} K]`.
 
 ## References
 
@@ -203,3 +208,45 @@ theorem heckeLinearEquiv_inv_val_scalarCosetUnit [Semiring S] (π : Kˣ) :
 end Involution
 
 end HeckeRing.GLn
+
+namespace Representation
+
+open HeckeRing.GLn
+
+variable {R K A W : Type*} [CommRing R] [Field K] [Algebra R K]
+  [CommSemiring A] [AddCommMonoid W] [Module A W] {n : ℕ}
+
+/-- **Inversion duality for minuscule double coset operators on representations.** For any
+commutative ring `R` with `Algebra R K`, any commutative semiring `A`, and any representation `ρ`
+of `GL_n(K)` on an `A`-module `W`, on any `GL_n(R)`-fixed vector `v`, the inverse minuscule double
+coset operator `[K₀ η_j⁻¹ K₀]` equals `ρ(η_n⁻¹)` applied to `[K₀ η_{n - j} K₀]`. -/
+theorem doubleCosetOperator_inv_minusculeDiag_apply
+    (ρ : Representation A (GL (Fin n) K) W) (π : Kˣ) (j : ℕ) {v : W}
+    (hv : v ∈ Representation.weightSpace (ρ.comp (integralGL R K (Fin n)).subtype) 1) :
+    ρ.doubleCosetOperator (integralGL R K (Fin n)) (minusculeDiag π n j)⁻¹ v =
+      ρ (minusculeDiag π n n)⁻¹
+        (ρ.doubleCosetOperator (integralGL R K (Fin n)) (minusculeDiag π n (n - j)) v) := by
+  classical
+  set K₀ := integralGL R K (Fin n)
+  have hsub : n - min j n = n - j := by omega
+  have hset :
+      doubleCoset (minusculeDiag π n j)⁻¹ (K₀ : Set _) K₀ =
+        ((minusculeDiag π n n)⁻¹⁻¹ * ·) ⁻¹'
+          doubleCoset (minusculeDiag π n (n - j)) (K₀ : Set _) K₀ := by
+    ext g
+    simp only [Set.mem_preimage, inv_inv]
+    rw [← minusculeDiag_min π n j, ← hsub, ← DoubleCoset.doubleCoset_eq_of_mem
+        (minusculeDiag_self_mul_inv_mem_doubleCoset (R := R) π (min_le_right j n)),
+      DoubleCoset.mul_mem_doubleCoset_mul_iff_of_mem_center (minusculeDiag_self_mem_center π n)]
+  have hfun :
+      (doubleCoset (minusculeDiag π n j)⁻¹ (K₀ : Set _) K₀).indicator (1 : GL (Fin n) K → A) =
+        fun g ↦ (doubleCoset (minusculeDiag π n (n - j)) (K₀ : Set _) K₀).indicator 1
+          ((minusculeDiag π n n)⁻¹⁻¹ * g) := by
+    funext g
+    rw [hset, ← Pi.one_comp ((minusculeDiag π n n)⁻¹⁻¹ * ·)]
+    exact Set.indicator_comp_right ((minusculeDiag π n n)⁻¹⁻¹ * ·)
+  rw [Representation.doubleCosetOperator_def, hfun, Representation.heckeOperator_apply_comp_inv_mul
+    (fun g k hk ↦ DoubleCoset.indicator_doubleCoset_mul_right _ g hk) hv,
+    Representation.doubleCosetOperator_def]
+
+end Representation

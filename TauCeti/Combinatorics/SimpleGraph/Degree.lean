@@ -9,13 +9,15 @@ public import Mathlib.Algebra.Group.Action.Pretransitive
 public import Mathlib.Combinatorics.SimpleGraph.Finite
 import Mathlib.Combinatorics.SimpleGraph.DegreeSum
 
+public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
+
 /-!
 # Vertex degrees and graph actions
 
-A vertex of degree greater than `k` keeps `k` distinct neighbours after any single vertex is set
-aside. For `k = 2` this is the step that grows a branch vertex into a star: the vertex set aside is
-the neighbour already used, for instance the next vertex along a path, and the two remaining
-neighbours are new leaves.
+A vertex of degree at least `k` has `k` distinct neighbours, and a vertex of degree greater than
+`k` keeps `k` distinct neighbours after any single vertex is set aside. For `k = 2` this is the
+step that grows a branch vertex into a star: the vertex set aside is the neighbour already used,
+for instance the next vertex along a path, and the two remaining neighbours are new leaves.
 
 A group action preserving adjacency preserves the degree of every vertex with a finite neighbour
 set, without requiring a finite vertex set; a pretransitive one makes all such degrees equal.
@@ -32,6 +34,8 @@ A vertex outside a finite set `s` has, among the vertices of `s`, as many neighb
   injective `Fin k`-indexed family of neighbours, all different from any given vertex.
 * `SimpleGraph.exists_adj_adj_ne_of_three_le_degree`: the case `k = 2`, as two distinct
   neighbours.
+* `SimpleGraph.exists_injective_adj_of_le_degree`: a vertex of degree at least `k` has an
+  injective `Fin k`-indexed family of neighbours.
 * `SimpleGraph.card_filter_adj_add_card_filter_compl_adj`: the neighbours in `s` of a vertex
   outside `s`, in `G` and in `Gᶜ`, number `#s` together.
 * `SimpleGraph.IsRegularOfDegree.two_mul_card_edgeFinset`: a `d`-regular graph on `n` vertices has
@@ -49,6 +53,20 @@ public section
 
 namespace SimpleGraph
 
+/-- The degree of a vertex in the subgraph induced on its connected component is its degree in the
+graph. -/
+theorem ConnectedComponent.degree_induce_supp {V : Type*} {G : SimpleGraph V}
+    (c : G.ConnectedComponent)
+    (v : c.supp) [Fintype (G.neighborSet v)] [Fintype ((G.induce c.supp).neighborSet v)] :
+    (G.induce c.supp).degree v = G.degree v := by
+  let : Fintype (G.neighborSet (Embedding.induce (G := G) c.supp v)) :=
+    inferInstanceAs (Fintype (G.neighborSet v))
+  symm
+  refine Embedding.degree_eq_of_neighborSet_subset_range
+    (f := Embedding.induce (G := G) c.supp) (v := v) ?_
+  intro w hw
+  exact ⟨⟨w, (c.mem_supp_congr_adj hw).mp v.property⟩, rfl⟩
+
 /-- **`k` distinct neighbours of `v` other than a given vertex `x`, indexed by `Fin k`, from a
 degree greater than `k`.** -/
 theorem exists_injective_adj_ne_of_lt_degree {V : Type*} {G : SimpleGraph V} {v : V}
@@ -64,6 +82,16 @@ theorem exists_injective_adj_ne_of_lt_degree {V : Type*} {G : SimpleGraph V} {v 
   refine ⟨fun i ↦ f i, Subtype.val_injective.comp f.injective, fun i ↦ ?_, fun i ↦ ?_⟩
   · exact (mem_neighborFinset ..).1 (Finset.mem_of_mem_erase (f i).property)
   · exact Finset.ne_of_mem_erase (f i).property
+
+/-- **`k` distinct neighbours of `v`, indexed by `Fin k`, from a degree of at least `k`.** -/
+theorem exists_injective_adj_of_le_degree {V : Type*} {G : SimpleGraph V} {v : V}
+    [Fintype (G.neighborSet v)] {k : ℕ} (hv : k ≤ G.degree v) :
+    ∃ c : Fin k → V, Function.Injective c ∧ ∀ i, G.Adj v (c i) := by
+  classical
+  obtain ⟨f⟩ := Function.Embedding.nonempty_of_card_le (α := Fin k)
+    (β := G.neighborFinset v) (by simpa [card_neighborFinset_eq_degree] using hv)
+  exact ⟨fun i ↦ f i, Subtype.val_injective.comp f.injective, fun i ↦
+    (mem_neighborFinset ..).1 (f i).property⟩
 
 /-- **Two distinct neighbours of `v` other than a given vertex `x`, from a degree of at least
 three.** -/

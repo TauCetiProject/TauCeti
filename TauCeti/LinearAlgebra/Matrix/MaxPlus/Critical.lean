@@ -35,6 +35,8 @@ critical arcs with the same ends have the same weight.
 
 * `Matrix.isCriticalNode_iff_exists_isCriticalArc`: a node is critical if and only if it is the
   head of a critical arc.
+* `Matrix.reflTransGen_isCriticalArc_comm`: two nodes are joined by a walk of critical arcs in one
+  direction exactly when they are joined in the other.
 * `Matrix.kleenePlus_apply_self_eq_zero_iff`: if the maximum cycle mean is `0`, then
   `kleenePlus A i i = 0` if and only if `i` is a critical node.
 * `Matrix.isCriticalCycle_of_isCriticalArc`: a closed walk of critical arcs is critical.
@@ -123,6 +125,32 @@ theorem isCriticalNode_iff_exists_isCriticalArc {j : n} :
     exact ⟨c (t - 1), k, c, hc, t - 1, rfl, by rw [sub_add_cancel]⟩
   · rintro ⟨-, k, c, hc, t, -, rfl⟩
     exact ⟨c (t + 1 + 1), k, c, hc, t + 1, rfl, rfl⟩
+
+/-- The critical arcs are traversed in both directions by walks of critical arcs: the rest of a
+critical closed walk through `i → j` leads back from `j` to `i`. -/
+theorem IsCriticalArc.reflTransGen_rev {i j : n} (h : A.IsCriticalArc i j) :
+    Relation.ReflTransGen A.IsCriticalArc j i := by
+  obtain ⟨k, c, hc, t, rfl, rfl⟩ := isCriticalArc_iff.mp h
+  -- The walk `c (t + 1) → c (t + 2) → ⋯ → c (t + 1 + k) = c t` follows `c`.
+  have hwalk (s : Fin (k + 1)) :
+      Relation.ReflTransGen A.IsCriticalArc (c (t + 1)) (c (t + 1 + s)) := by
+    induction s using Fin.induction with
+    | zero => simpa using Relation.ReflTransGen.refl
+    | succ s ih =>
+      exact ih.tail (isCriticalArc_iff.mpr
+        ⟨k, c, hc, t + 1 + s.castSucc, rfl, by rw [add_assoc, Fin.coeSucc_eq_succ]⟩)
+  simpa [add_assoc, add_comm (1 : Fin (k + 1)), Fin.last_add_one] using hwalk (Fin.last k)
+
+/-- Two nodes are joined by a walk of critical arcs in one direction exactly when they are joined
+in the other direction. -/
+theorem reflTransGen_isCriticalArc_comm {i j : n} :
+    Relation.ReflTransGen A.IsCriticalArc i j ↔ Relation.ReflTransGen A.IsCriticalArc j i := by
+  suffices h : ∀ {i j : n}, Relation.ReflTransGen A.IsCriticalArc i j →
+      Relation.ReflTransGen A.IsCriticalArc j i from ⟨h, h⟩
+  intro i j hij
+  induction hij with
+  | refl => exact .refl
+  | tail _ hmj ih => exact hmj.reflTransGen_rev.trans ih
 
 end Defs
 

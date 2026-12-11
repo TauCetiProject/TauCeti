@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.AdjoinRoot
+public import TauCeti.RingTheory.AdjoinRoot.ChineseRemainder
 public import Mathlib.RingTheory.Norm.Defs
 public import TauCeti.GroupTheory.QuotientGroup.PowMonoidHom
 public import TauCeti.RingTheory.Polynomial.Factors
@@ -14,7 +14,6 @@ import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
 import Mathlib.FieldTheory.Minpoly.Field
 import Mathlib.FieldTheory.SeparableDegree
 import Mathlib.GroupTheory.QuotientGroup.UnitsModPow
-import Mathlib.RingTheory.Ideal.Quotient.Operations
 import TauCeti.RingTheory.NormTrace.Pi
 
 /-!
@@ -48,12 +47,6 @@ transport of that quotient along an equivalence is in
   the norms of the field factors.
 * `AdjoinRoot.modPow_mk_eq_one_iff_forall_factors`: a class of units is trivial exactly when all
   its components at the field factors are.
-
-## Implementation notes
-
-`equivPiFactors_mk` and `projFactor_mk` hold by `rfl`, written `(rfl)`: the parenthesised form is
-elaborated in this module, where the definitions it unfolds are visible, whereas a bare `rfl`
-proof of an exported statement would ask for those definitions to be exposed downstream.
 
 ## Motivation
 
@@ -109,16 +102,15 @@ lemma isSeparable_of_separable (hf : f.Separable) (p : f.Factors) :
 of `f`. -/
 noncomputable def equivPiFactors (hf : f ≠ 0) (hsq : Squarefree f) :
     AdjoinRoot f ≃ₐ[K] ((p : f.Factors) → AdjoinRoot (p : K[X])) :=
-  have : Finite f.Factors := Factors.finite hf
-  AlgEquiv.ofCommutes (e :=
-    (Ideal.quotEquivOfEq (Factors.span_eq_iInf_span hsq)).trans <|
-      Ideal.quotientInfRingEquivPiQuotient _ fun _ _ hpq ↦ Factors.isCoprime_span hpq)
-    fun _ ↦ rfl
+  letI : Fintype f.Factors := @Fintype.ofFinite _ (Factors.finite hf)
+  equivPiOfPairwiseCoprime (fun _ _ h ↦ Factors.isCoprime h) (Factors.associated_prod hsq).symm
 
 @[simp]
 lemma equivPiFactors_mk (hf : f ≠ 0) (hsq : Squarefree f) (q : K[X]) (p : f.Factors) :
-    equivPiFactors hf hsq (mk f q) p = mk (p : K[X]) q :=
-  (rfl)
+    equivPiFactors hf hsq (mk f q) p = mk (p : K[X]) q := by
+  let : Fintype f.Factors := @Fintype.ofFinite _ (Factors.finite hf)
+  exact equivPiOfPairwiseCoprime_mk (fun _ _ h ↦ Factors.isCoprime h)
+    (Factors.associated_prod hsq).symm q p
 
 /-- The projection of `K[X] ⧸ (f)` onto the field factor `K[X] ⧸ (p)`, as a `K`-algebra map. -/
 noncomputable def projFactor (hf : f ≠ 0) (hsq : Squarefree f) (p : f.Factors) :
@@ -128,7 +120,7 @@ noncomputable def projFactor (hf : f ≠ 0) (hsq : Squarefree f) (p : f.Factors)
 @[simp]
 lemma projFactor_mk (hf : f ≠ 0) (hsq : Squarefree f) (q : K[X]) (p : f.Factors) :
     projFactor hf hsq p (mk f q) = mk (p : K[X]) q :=
-  (rfl)
+  equivPiFactors_mk hf hsq q p
 
 /-- The norm of an element of `K[X] ⧸ (f)` is the product of the norms of its components in the
 field factors. -/
