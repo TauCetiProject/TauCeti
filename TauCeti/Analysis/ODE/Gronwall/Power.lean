@@ -322,12 +322,19 @@ theorem mul_sub_lt_of_sq_le_mul_hasDerivAt {φ φ' : ℝ → ℝ} {a b ν : ℝ}
       simpa only [Function.comp_def, mul_neg_one] using ((hderiv _ (hrev' s hs)).comp s
         ((hasDerivAt_id s).const_sub (a + b))).hasDerivWithinAt)
     (fun s hs ↦ by
-      rw [Real.rpow_two]
-      field_simp
-      nlinarith [h _ (hrev' s hs)])
-  norm_num [Real.rpow_neg_one] at hle
-  have hb := hpos b (right_mem_Icc.2 hab)
-  field_simp at hle
-  nlinarith [mul_pos hν ha]
+      -- The bound `-φ' ≤ -ν⁻¹ * φ ^ 2` is `h` rearranged.
+      rw [Real.rpow_two, neg_mul, neg_le_neg_iff, inv_mul_le_iff₀ hν]
+      exact h _ (hrev' s hs))
+  -- With `p = 2` the primitive `y ^ (1 - p) / (1 - p)` is `-y⁻¹`.
+  have hexp : (1 : ℝ) - 2 = -1 := by norm_num
+  simp only [add_sub_cancel_right, add_sub_cancel_left, hexp, Real.rpow_neg_one, div_neg,
+    div_one] at hle
+  have key : (b - a) / ν + (φ b)⁻¹ ≤ (φ a)⁻¹ := by
+    rw [div_eq_inv_mul]
+    linarith
+  have hb := inv_pos.2 (hpos b (right_mem_Icc.2 hab))
+  have hlt : (b - a) / ν < (φ a)⁻¹ := by linarith
+  rw [div_lt_iff₀ hν, inv_mul_eq_div, lt_div_iff₀ ha] at hlt
+  rwa [mul_comm]
 
 end TauCeti
