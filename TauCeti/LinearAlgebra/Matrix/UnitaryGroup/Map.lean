@@ -22,6 +22,8 @@ hom from the unitary group of `Matrix n n R` to that of `Matrix n n S`.
   `unitary (Matrix n n R) →* unitary (Matrix n n S)`.
 * `Matrix.coe_unitaryMap`: the matrix of `unitaryMap σ hσ g` is `g` with `σ` applied to its
   entries.
+* `Matrix.map_mem_unitary_iff`: an injective ring hom commuting with `star`, applied entrywise,
+  also reflects unitarity, over any semirings.
 
 ## Provenance
 
@@ -34,6 +36,17 @@ Apache 2.0, descended from <https://github.com/lsernau/grh-lean>). Here it is `U
 public section
 
 namespace Matrix
+
+/-- An injective ring hom `σ : R →+* S` commuting with `star`, applied to the entries of a square
+matrix, preserves and reflects unitarity: `M.map σ` is unitary exactly when `M` is. -/
+theorem map_mem_unitary_iff {R S n : Type*} [Semiring R] [StarRing R] [Semiring S] [StarRing S]
+    [Fintype n] [DecidableEq n] {σ : R →+* S} (hσi : Function.Injective σ)
+    (hσ : ∀ x, σ (star x) = star (σ x)) {M : Matrix n n R} :
+    M.map σ ∈ unitary (Matrix n n S) ↔ M ∈ unitary (Matrix n n R) := by
+  have h1 : (1 : Matrix n n S) = (1 : Matrix n n R).map σ :=
+    (Matrix.map_one _ σ.map_zero σ.map_one).symm
+  simp only [Unitary.mem_iff, star_eq_conjTranspose, ← conjTranspose_map σ hσ, ← Matrix.map_mul,
+    h1, (map_injective hσi).eq_iff]
 
 variable {R S n : Type*} [CommRing R] [StarRing R] [CommRing S] [StarRing S] [Fintype n]
   [DecidableEq n]
