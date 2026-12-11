@@ -74,7 +74,8 @@ can be negative while its old coefficients are not.
 These are the moves whose iteration winds an `α`-curve along a dual curve; the transport of
 periodic domains is the input that `TauCeti.LowDimTopology.Bordered.Winding` takes as a
 hypothesis. Only fingers of `α`-segments across `β`-arcs having the finger's region to their right
-are constructed here.
+are constructed here; the move across a `β`-arc having it on its left is in
+`TauCeti.LowDimTopology.Bordered.FingerMove.Left`.
 
 ## Main definitions
 
