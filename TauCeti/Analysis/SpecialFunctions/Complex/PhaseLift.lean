@@ -7,12 +7,12 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Complex.Arg
 public import Mathlib.Dynamics.Circle.RotationNumber.TranslationNumber
-public import Mathlib.LinearAlgebra.Determinant
+public import TauCeti.Analysis.Complex.Wirtinger.Basic
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
-import Mathlib.LinearAlgebra.Complex.FiniteDimensional
+import Mathlib.RingTheory.Complex
+import TauCeti.Analysis.Complex.Wirtinger.LinearDistortion
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
-import TauCeti.LinearAlgebra.Complex.Determinant
 
 /-!
 # Phase lifts of real-linear maps of the plane
@@ -32,8 +32,8 @@ integers. Multiplication by `exp (-iπλ)` has the phase lift `φ ↦ φ - Re λ
 ## Main definitions
 
 * `TauCeti.IsPhaseLift L f`: `f` is a phase lift of `L`.
-* `TauCeti.beltramiMap μ`: the real-linear map `z ↦ z + μ conj z`.
-* `TauCeti.beltramiLift μ`: its phase lift, for `‖μ‖ < 1`.
+* `TauCeti.beltramiLift μ`: the phase lift of `z ↦ z + μ conj z` (`wirtingerPartsCLM 1 μ`), for
+  `‖μ‖ < 1`.
 * `TauCeti.complexCoeff L`, `TauCeti.beltramiCoeff L hL`: the coefficients `a` and `b / a` of
   `L z = a z + b conj z`.
 
@@ -274,35 +274,19 @@ private theorem strictMono_add_arg_div_pi {c : ℂ} (hc : ‖c‖ < 1) :
   rw [key]
   exact div_pos (by linarith) hD
 
-/-- The real-linear map `z ↦ z + μ conj z` of the plane. For `‖μ‖ < 1` its determinant
-`1 - |μ|²` is positive (`TauCeti.det_beltramiMap`). -/
-def beltramiMap (μ : ℂ) : ℂ →ₗ[ℝ] ℂ :=
-  1 + Algebra.lmul ℝ ℂ μ * conjAe.toLinearMap
-
-theorem beltramiMap_def (μ : ℂ) : beltramiMap μ = 1 + Algebra.lmul ℝ ℂ μ * conjAe.toLinearMap :=
-  (rfl)
-
-@[simp]
-theorem beltramiMap_apply (μ z : ℂ) : beltramiMap μ z = z + μ * conj z := by
-  simp [beltramiMap_def]
-
-theorem det_beltramiMap (μ : ℂ) : (beltramiMap μ).det = 1 - normSq μ := by
-  rw [LinearMap.det_complex]
-  simp [normSq_apply]
-  ring
-
-theorem det_beltramiMap_pos (μ : Metric.ball (0 : ℂ) 1) : 0 < (beltramiMap μ).det := by
-  rw [det_beltramiMap, sub_pos, normSq_eq_norm_sq]
+/-- `z ↦ z + μ conj z` has positive determinant `1 - |μ|²` for `‖μ‖ < 1`. -/
+theorem det_wirtingerPartsCLM_one_pos (μ : Metric.ball (0 : ℂ) 1) :
+    0 < (wirtingerPartsCLM 1 (μ : ℂ) : ℂ →ₗ[ℝ] ℂ).det := by
+  rw [det_wirtingerPartsCLM, norm_one, one_pow, sub_pos]
   exact pow_lt_one₀ (norm_nonneg _) (mem_ball_zero_iff.1 μ.property) two_ne_zero
 
-/-- `z ↦ a (z + μ conj z)` has positive determinant `|a|² (1 - |μ|²)` for `a ≠ 0` and
-`‖μ‖ < 1`. -/
-theorem det_lmul_mul_beltramiMap_pos {a : ℂ} (ha : a ≠ 0) (μ : Metric.ball (0 : ℂ) 1) :
-    0 < (Algebra.lmul ℝ ℂ a * beltramiMap μ).det := by
+/-- `z ↦ a (z + μ conj z)` has positive determinant for `a ≠ 0` and `‖μ‖ < 1`. -/
+theorem det_lmul_mul_wirtingerPartsCLM_one_pos {a : ℂ} (ha : a ≠ 0) (μ : Metric.ball (0 : ℂ) 1) :
+    0 < (Algebra.lmul ℝ ℂ a * wirtingerPartsCLM 1 (μ : ℂ)).det := by
   rw [map_mul, ← Algebra.norm_apply, Algebra.norm_complex_apply]
-  exact mul_pos (normSq_pos.2 ha) (det_beltramiMap_pos μ)
+  exact mul_pos (normSq_pos.2 ha) (det_wirtingerPartsCLM_one_pos μ)
 
-/-- The phase lift `φ ↦ φ + arg (1 + μ exp (-2πiφ)) / π` of `beltramiMap μ`, for `‖μ‖ < 1`. -/
+/-- The phase lift `φ ↦ φ + arg (1 + μ exp (-2πiφ)) / π` of `z ↦ z + μ conj z`, for `‖μ‖ < 1`. -/
 def beltramiLift (μ : Metric.ball (0 : ℂ) 1) : CircleDeg1Lift where
   toFun φ := φ + arg (1 + μ * exp (↑(-(2 * π * φ)) * I)) / π
   monotone' := (strictMono_add_arg_div_pi (mem_ball_zero_iff.1 μ.property)).monotone
@@ -327,16 +311,16 @@ theorem continuous_beltramiLift_apply :
     (continuousAt_arg (one_add_mul_exp_mem_slitPlane (mem_ball_zero_iff.1 q.1.property) _))
     (by fun_prop : Continuous _).continuousAt
 
-/-- `beltramiLift μ` is a phase lift of `beltramiMap μ`. -/
+/-- `beltramiLift μ` is a phase lift of `z ↦ z + μ conj z`. -/
 theorem isPhaseLift_beltramiLift (μ : Metric.ball (0 : ℂ) 1) :
-    IsPhaseLift (beltramiMap μ) (beltramiLift μ) where
+    IsPhaseLift (wirtingerPartsCLM 1 (μ : ℂ)) (beltramiLift μ) where
   strictMono := strictMono_add_arg_div_pi (mem_ball_zero_iff.1 μ.property)
   exists_pos_mul_exp φ := by
     set w := 1 + (μ : ℂ) * exp (↑(-(2 * π * φ)) * I) with hw
     have hw0 : w ≠ 0 :=
       slitPlane_ne_zero (one_add_mul_exp_mem_slitPlane (mem_ball_zero_iff.1 μ.property) _)
     refine ⟨‖w‖, norm_pos_iff.2 hw0, ?_⟩
-    -- `beltramiMap μ (exp (iπφ)) = w exp (iπφ)`, and `w` is `‖w‖ exp (i arg w)`.
+    -- The map sends `exp (iπφ)` to `w exp (iπφ)`, and `w` is `‖w‖ exp (i arg w)`.
     have hconj : conj (exp (↑(π * φ) * I)) =
         exp (↑(π * φ) * I) * exp (↑(-(2 * π * φ)) * I) := by
       rw [← exp_conj, ← Complex.exp_add, map_mul, conj_ofReal, conj_I]
@@ -347,7 +331,8 @@ theorem isPhaseLift_beltramiLift (μ : Metric.ball (0 : ℂ) 1) :
       rw [beltramiLift_def, ← hw]
       push_cast
       field_simp
-    rw [beltramiMap_apply, hphase, Complex.exp_add, hconj]
+    rw [ContinuousLinearMap.coe_coe, wirtingerPartsCLM_apply, hphase, Complex.exp_add, hconj,
+      smul_eq_mul, smul_eq_mul, mul_one, mul_comm _ (μ : ℂ)]
     calc exp (↑(π * φ) * I) + μ * (exp (↑(π * φ) * I) * exp (↑(-(2 * π * φ)) * I))
         = (‖w‖ * exp (arg w * I)) * exp (↑(π * φ) * I) := by
           rw [norm_mul_exp_arg_mul_I, hw]
@@ -361,12 +346,25 @@ def complexCoeff (L : ℂ →ₗ[ℝ] ℂ) : ℂ :=
 theorem complexCoeff_def (L : ℂ →ₗ[ℝ] ℂ) : complexCoeff L = (L 1 - I * L I) / 2 :=
   (rfl)
 
+/-- Every real-linear map of the plane is `z ↦ a z + b conj z`, with `a = complexCoeff L` and
+`b = (L 1 + I L I) / 2`. -/
+theorem eq_wirtingerPartsCLM (L : ℂ →ₗ[ℝ] ℂ) :
+    L = wirtingerPartsCLM (complexCoeff L) ((L 1 + I * L I) / 2) := by
+  obtain ⟨a, b, h⟩ := exists_eq_wirtingerPartsCLM (LinearMap.toContinuousLinearMap L)
+  rw [← LinearMap.coe_toContinuousLinearMap L, h, complexCoeff_def]
+  congr 2
+  · simp
+    linear_combination ((a - b) / 2) * I_sq
+  · simp
+    linear_combination (-(a - b) / 2) * I_sq
+
 /-- If `L z = a z + b conj z` has positive determinant, then `|b| < |a|`: the determinant is
 `|a|² - |b|²`. -/
 theorem normSq_lt_normSq_complexCoeff {L : ℂ →ₗ[ℝ] ℂ} (hL : 0 < L.det) :
     normSq ((L 1 + I * L I) / 2) < normSq (complexCoeff L) := by
-  rw [complexCoeff_def]
-  linarith [L.det_complex_eq_normSq_sub_normSq, hL]
+  rw [eq_wirtingerPartsCLM L, det_wirtingerPartsCLM] at hL
+  rw [normSq_eq_norm_sq, normSq_eq_norm_sq]
+  linarith
 
 theorem complexCoeff_ne_zero {L : ℂ →ₗ[ℝ] ℂ} (hL : 0 < L.det) : complexCoeff L ≠ 0 := by
   intro h
@@ -386,23 +384,26 @@ theorem beltramiCoeff_def (L : ℂ →ₗ[ℝ] ℂ) (hL : 0 < L.det) :
     (beltramiCoeff L hL : ℂ) = (L 1 + I * L I) / 2 / complexCoeff L :=
   (rfl)
 
-/-- A map of positive determinant is `beltramiMap` of its Beltrami coefficient followed by
-multiplication by its complex coefficient. -/
-theorem eq_lmul_mul_beltramiMap {L : ℂ →ₗ[ℝ] ℂ} (hL : 0 < L.det) :
-    L = Algebra.lmul ℝ ℂ (complexCoeff L) * beltramiMap (beltramiCoeff L hL) := by
+/-- A map of positive determinant is `z ↦ z + μ conj z`, for its Beltrami coefficient `μ`,
+followed by multiplication by its complex coefficient. -/
+theorem lmul_complexCoeff_mul_wirtingerPartsCLM_beltramiCoeff {L : ℂ →ₗ[ℝ] ℂ} (hL : 0 < L.det) :
+    Algebra.lmul ℝ ℂ (complexCoeff L) * wirtingerPartsCLM 1 (beltramiCoeff L hL : ℂ) = L := by
   refine LinearMap.ext fun z ↦ ?_
-  have ha : L 1 - I * L I ≠ 0 := fun h ↦ complexCoeff_ne_zero hL (by rw [complexCoeff_def, h,
-    zero_div])
-  rw [mul_apply_eq_comp, beltramiMap_apply, Algebra.coe_lmul_eq_mul, LinearMap.mul_apply',
-    beltramiCoeff_def, complexCoeff_def, L.apply_eq_mul_add_mul_conj z]
+  conv_rhs => rw [eq_wirtingerPartsCLM L]
+  have ha := complexCoeff_ne_zero hL
+  simp only [mul_apply_eq_comp, ContinuousLinearMap.coe_coe, wirtingerPartsCLM_apply,
+    Algebra.coe_lmul_eq_mul, LinearMap.mul_apply', beltramiCoeff_def, smul_eq_mul]
   field_simp
 
 /-- If `L` is `z ↦ a (z + μ conj z)`, then `a` and `μ` are its coefficients. -/
 theorem complexCoeff_eq_and_beltramiCoeff_eq {L : ℂ →ₗ[ℝ] ℂ} (hL : 0 < L.det) {a μ : ℂ}
-    (h : L = Algebra.lmul ℝ ℂ a * beltramiMap μ) :
+    (h : L = Algebra.lmul ℝ ℂ a * wirtingerPartsCLM 1 μ) :
     complexCoeff L = a ∧ (beltramiCoeff L hL : ℂ) = μ := by
   have h1 : L 1 = a * (1 + μ) := by simp [h]
-  have hI : L I = a * (I - μ * I) := by simp [h, sub_eq_add_neg]
+  have hI : L I = a * (I - μ * I) := by
+    rw [h, mul_apply_eq_comp, ContinuousLinearMap.coe_coe, wirtingerPartsCLM_apply, conj_I,
+      Algebra.coe_lmul_eq_mul, LinearMap.mul_apply', smul_eq_mul, smul_eq_mul]
+    ring
   have ha : complexCoeff L = a := by
     rw [complexCoeff_def, h1, hI]
     linear_combination (-(a * (1 - μ)) / 2) * I_sq
@@ -428,7 +429,7 @@ theorem exists_isPhaseLift {L : ℂ →ₗ[ℝ] ℂ} (hL : 0 < L.det) :
     ∃ f : CircleDeg1Lift, IsPhaseLift L f := by
   obtain ⟨l, hl⟩ := exists_exp_neg_pi_mul_mul_I_eq (complexCoeff_ne_zero hL)
   have h := (isPhaseLift_lmul_exp l).mul (isPhaseLift_beltramiLift (beltramiCoeff L hL))
-  rw [hl, ← eq_lmul_mul_beltramiMap hL] at h
+  rw [hl, lmul_complexCoeff_mul_wirtingerPartsCLM_beltramiCoeff hL] at h
   exact ⟨_, h⟩
 
 end TauCeti

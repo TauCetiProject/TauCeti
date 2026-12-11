@@ -233,6 +233,17 @@ theorem phaseMapHom_def (g : GL2PlusCover) : phaseMapHom g = g.isPhaseLift.isUni
 theorem coe_phaseMapHom (g : GL2PlusCover) : (phaseMapHom g : CircleDeg1Lift) = g.phaseMap := by
   rw [phaseMapHom_def, IsUnit.unit_spec]
 
+@[simp]
+theorem phaseMap_inv_apply_phaseMap (g : GL2PlusCover) (φ : ℝ) :
+    g⁻¹.phaseMap (g.phaseMap φ) = φ := by
+  simpa only [phaseMap_mul, phaseMap_one, CircleDeg1Lift.mul_apply, CircleDeg1Lift.coe_one,
+    id_eq] using DFunLike.congr_fun (congrArg phaseMap (inv_mul_cancel g)) φ
+
+@[simp]
+theorem phaseMap_apply_phaseMap_inv (g : GL2PlusCover) (ψ : ℝ) :
+    g.phaseMap (g⁻¹.phaseMap ψ) = ψ := by
+  simpa using phaseMap_inv_apply_phaseMap g⁻¹ ψ
+
 /-- The pair `(1, φ ↦ φ + 2)`, which generates the kernel of the projection. -/
 @[expose, simps]
 def translateTwo : GL2PlusCover where
@@ -329,7 +340,7 @@ theorem ofComplexHom_injective : Function.Injective ofComplexHom := by
 /-- The element `(z ↦ z + μ conj z, beltramiLift μ)` of the cover, for `‖μ‖ < 1`. -/
 @[expose, simps]
 def beltrami (μ : Metric.ball (0 : ℂ) 1) : GL2PlusCover where
-  proj := Matrix.GLPos.ofComplexEnd (beltramiMap μ) (det_beltramiMap_pos μ)
+  proj := Matrix.GLPos.ofComplexEnd (wirtingerPartsCLM 1 (μ : ℂ)) (det_wirtingerPartsCLM_one_pos μ)
   phaseMap := beltramiLift μ
   isPhaseLift := by
     rw [Matrix.GLPos.toComplexEnd_ofComplexEnd]
@@ -338,7 +349,7 @@ def beltrami (μ : Metric.ball (0 : ℂ) 1) : GL2PlusCover where
 /-- `ofComplex λ * beltrami μ` acts on `ℂ` by `z ↦ exp (-iπλ) (z + μ conj z)`. -/
 theorem toComplexEnd_proj_ofComplex_mul_beltrami (l : ℂ) (μ : Metric.ball (0 : ℂ) 1) :
     Matrix.GLPos.toComplexEnd (ofComplex l * beltrami μ).proj =
-      Algebra.lmul ℝ ℂ (exp (-(π : ℂ) * l * I)) * beltramiMap μ := by
+      Algebra.lmul ℝ ℂ (exp (-(π : ℂ) * l * I)) * wirtingerPartsCLM 1 (μ : ℂ) := by
   simp
 
 /-- `(1, φ ↦ φ + 2) ^ n` is the image `ofComplex (-2n)` of `-2n`. -/
@@ -360,7 +371,7 @@ theorem complexCoeff_eq_and_beltramiCoeff_eq_of_ofComplex_mul_beltrami (l : ℂ)
     (Matrix.GLPos.det_toComplexEnd_pos _) (toComplexEnd_proj_ofComplex_mul_beltrami l μ)
   exact ⟨ha, Subtype.ext hμ⟩
 
-/-- **Bridgeland's coordinates.** Every element of the cover is `ofComplex λ * beltrami μ` for a
+/-- **Coordinates on the cover.** Every element of the cover is `ofComplex λ * beltrami μ` for a
 unique `λ ∈ ℂ` and a unique `μ` with `‖μ‖ < 1`. -/
 theorem bijective_ofComplex_mul_beltrami :
     Function.Bijective fun p : ℂ × Metric.ball (0 : ℂ) 1 ↦ ofComplex p.1 * beltrami p.2 := by
@@ -384,7 +395,7 @@ theorem bijective_ofComplex_mul_beltrami :
     have hproj : h.proj = g.proj := by
       refine Matrix.GLPos.toComplexEnd_injective ?_
       rw [toComplexEnd_proj_ofComplex_mul_beltrami, hl]
-      exact (eq_lmul_mul_beltramiMap hL).symm
+      exact lmul_complexCoeff_mul_wirtingerPartsCLM_beltramiCoeff hL
     obtain ⟨n, hn⟩ : g * h⁻¹ ∈ Subgroup.zpowers translateTwo := by
       rw [← ker_projHom, MonoidHom.mem_ker, map_mul, map_inv, projHom_apply, projHom_apply, hproj,
         mul_inv_cancel]
