@@ -394,8 +394,8 @@ theorem IsStandardSmoothOfRelativeDimension.exists_openPartialHomeomorph_apply
     (Filter.Eventually.of_forall fun w ↦ ?_)
   simp only [OpenPartialHomeomorph.coe_trans_symm, Function.comp_apply,
     Homeomorph.toOpenPartialHomeomorph_symm_apply]
-  rw [hval _ a, Homeomorph.apply_symm_apply, MvPolynomial.aeval_eq_eval]
-  rfl
+  rw [hval _ a, Homeomorph.apply_symm_apply, MvPolynomial.aeval_eq_eval,
+    ContinuousLinearEquiv.coe_symm_toHomeomorph]
 
 end Uniformizer
 
