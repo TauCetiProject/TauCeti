@@ -410,8 +410,8 @@ theorem complexTateVariableChange_smul_pointedWeierstrassCurve (N : ℕ) (z : �
 /-- **The point `z / N` of `E_z` is the Tate point `q^{1/N}`.** The change of variables
 `TauCeti.complexTateVariableChange` carries `E_z` with the point of `z / N` to the complex Tate
 curve at `q = e^(2π i z)` with the class of `q^{1/N} = e^(2π i z / N)`. For `N ≠ 0` this is an
-`N`-th root of `q` (`TauCeti.Periodic.qParam_natCast_pow`). At `N = 0` both points are the
-identity, as `z / 0 = 0` and `e^0 = 1`. -/
+`N`-th root of `q` (`TauCeti.Periodic.qParam_nat_mul_pow` with `h = 1`). At `N = 0` both points
+are the identity, as `z / 0 = 0` and `e^0 = 1`. -/
 theorem complexTateVariableChange_smul_mk_weierstrassPoint_div (N : ℕ) (z : ℍ) {q : ℂˣ}
     (hq : (q : ℂ) = cexp (2 * π * Complex.I * z)) :
     complexTateVariableChange •

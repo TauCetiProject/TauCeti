@@ -33,8 +33,7 @@ function of nonzero width `h` factors through its cusp function along the parame
 * `TauCeti.Periodic.norm_qParam_le_iff`: for positive width `h`,
   `‖𝕢 h z‖ ≤ e^{-2π A / h}` iff `A ≤ Im z`, the non-strict companion of Mathlib's
   `Function.Periodic.norm_qParam_lt_iff`.
-* `TauCeti.Periodic.qParam_nat_mul_pow`: `𝕢 (m * h) z ^ m = 𝕢 h z` for `m ≠ 0`; at `h = 1`,
-  `𝕢 N z ^ N = 𝕢 1 z` (`TauCeti.Periodic.qParam_natCast_pow`).
+* `TauCeti.Periodic.qParam_nat_mul_pow`: `𝕢 (m * h) z ^ m = 𝕢 h z` for `m ≠ 0`.
 * `TauCeti.Periodic.exp_pi_mul_I_mul_eq_qParam_zpow`: `exp (π I t z) = 𝕢 h z ^ m` when
   `h t = 2 m` with `m ∈ ℤ` and `h ≠ 0`.
 * `TauCeti.Periodic.norm_exp_two_pi_mul_I_mul_le_iff`,
@@ -120,11 +119,6 @@ period `h`. -/
 theorem qParam_nat_mul_pow {m : ℕ} (hm : m ≠ 0) (z : ℂ) : 𝕢 (m * h) z ^ m = 𝕢 h z := by
   simp only [qParam, ← Complex.exp_natCast_mul, ofReal_mul, ofReal_natCast]
   rw [mul_div_assoc', mul_div_mul_left _ _ (Nat.cast_ne_zero.mpr hm)]
-
-/-- The `N`-th power of the local parameter at period `N` is the local parameter at period `1`:
-`𝕢 N z = exp (2 π I z / N)` is an `N`-th root of `𝕢 1 z = exp (2 π I z)`. -/
-theorem qParam_natCast_pow {N : ℕ} (hN : N ≠ 0) (z : ℂ) : 𝕢 N z ^ N = 𝕢 1 z := by
-  simpa using qParam_nat_mul_pow (h := 1) hN z
 
 /-- If `h t = 2 m` with `m ∈ ℤ` and `h ≠ 0`, then `exp (π I t z)` is the `m`-th power of the
 local parameter `𝕢 h z = exp (2 π I z / h)`. This is how a term `exp (π I t z)` whose exponent

@@ -25,15 +25,16 @@ constant or convention would show. The theta function of the Tate curve is check
 calibration of the Weil pairing at `N = 3` in
 `TauCeti/Examples/AlgebraicGeometry/EllipticCurve/TateCurve/Theta.lean`.
 
-The checks that hold at every `z` belong to the library. The model of `E_z` adapted to `du` has
-`c₄ = 16 π⁴ E₄(z)`, and the model adapted to `2 π i du` has `c₄ = E₄(z)` and discriminant `Δ(z)`,
-with no powers of `π` (`UpperHalfPlane.weierstrassCurve_c₄_periodPair`,
+Except for the values of `G₄` and `G₆` below, which restate the constants of
+`UpperHalfPlane.g₂_periodPair` and `UpperHalfPlane.g₃_periodPair`, the checks that hold at every `z`
+belong to the library. The model of `E_z` adapted to `du` has `c₄ = 16 π⁴ E₄(z)`, and the model
+adapted to `2 π i du` has `c₄ = E₄(z)` and discriminant `Δ(z)`, with no powers of `π`
+(`UpperHalfPlane.weierstrassCurve_c₄_periodPair`,
 `UpperHalfPlane.weierstrassCurve_c₄_two_pi_I_smul_periodPair`,
 `UpperHalfPlane.weierstrassCurve_Δ_two_pi_I_smul_periodPair`). The constants
-`2 ζ(4) = π⁴ / 45` and `2 ζ(6) = 2 π⁶ / 945` (`UpperHalfPlane.G_four_periodPair`,
-`UpperHalfPlane.G_six_periodPair`) give
+`2 ζ(4) = π⁴ / 45` and `2 ζ(6) = 2 π⁶ / 945` (`G_four_periodPair`, `G_six_periodPair`) give
 `1728 g₂³ / (g₂³ - 27 g₃²) = 1728 · 64 / (27 · 4096) · E₄³ / Δ`
-(`UpperHalfPlane.lattice_j_eq_mul`), which is `E₄³ / Δ = j`
+(`UpperHalfPlane.mul_g₂_pow_three_div_periodPair_eq`), which is `E₄³ / Δ = j`
 (`UpperHalfPlane.weierstrassCurve_j_periodPair`). The automorphism `-1` of `E_z` fixes `1 / N`
 exactly for `N ≤ 2` (`UpperHalfPlane.neg_weierstrassPoint_inv_natCast_eq_iff`). For `N ≥ 1` this
 matches `-I ∈ Γ₁(N)`, which holds exactly when `N ∣ 2`
@@ -54,8 +55,12 @@ matches `-I ∈ Γ₁(N)`, which holds exactly when `N ∣ 2`
   `3 z₀ - 2 = ρ`. So the change of variables `u = ρ⁻¹`, of order `3`, is an automorphism of
   `(E_{z₀}, 1 / 3)`, and the threshold `N ≥ 4` for pairs `(E, P)` with `P` of exact order `N` to
   have no automorphism besides the identity is sharp.
+* **The constants `2 ζ(4)` and `2 ζ(6)`** (`G_four_periodPair`, `G_six_periodPair`):
+  `G₄(ℤ z + ℤ) = (π⁴ / 45) E₄(z)` and `G₆(ℤ z + ℤ) = (2 π⁶ / 945) E₆(z)`, so that `g₂ = 60 G₄` and
+  `g₃ = 140 G₆` are `(4 π⁴ / 3) E₄` and `(8 π⁶ / 27) E₆`.
 * **The constants of `j` cancel** (`j_constant`): `1728 · 64 = 27 · 4096 = 110592`, so the
-  constant `1728 · 64 / (27 · 4096)` of `UpperHalfPlane.lattice_j_eq_mul` is `1`.
+  constant `1728 · 64 / (27 · 4096)` of `UpperHalfPlane.mul_g₂_pow_three_div_periodPair_eq` is
+  `1`.
 * **The Fricke involution at `N = 5` and `z = i`** (`coe_frickeGL_smul_I`,
   `quotientPointedWeierstrassCurve_I`, `smul_quotientPointedWeierstrassCurve_I`). The quotient of
   `(E_i, 1 / 5)` by its marked point is marked by `-i / 5`, and `u ↦ i u` carries it to
@@ -168,10 +173,24 @@ theorem orderOf_variableChange_inv_ρ :
     orderOf_inv, ← orderOf_units, Units.val_mk0]
   exact orderOf_eq_prime hρ3 hρ1
 
-/-! ### The constants of `j` -/
+/-! ### The constants `2 ζ(4)`, `2 ζ(6)` and those of `j` -/
+
+/-- **`2 ζ(4) = π⁴ / 45`**: `G₄(ℤ z + ℤ) = 2 ζ(4) E₄(z) = (π⁴ / 45) E₄(z)`
+(`UpperHalfPlane.G_periodPair`, `riemannZeta_four`), so that `g₂ = 60 G₄ = (4 π⁴ / 3) E₄`, as in
+`UpperHalfPlane.g₂_periodPair`. -/
+theorem G_four_periodPair (z : ℍ) : z.periodPair.G 4 = π ^ 4 / 45 * E₄ z := by
+  rw [G_periodPair z (by norm_num), Nat.cast_ofNat, riemannZeta_four]
+  ring
+
+/-- **`2 ζ(6) = 2 π⁶ / 945`**: `G₆(ℤ z + ℤ) = (2 π⁶ / 945) E₆(z)`, since `g₃ = 140 G₆` is
+`(8 π⁶ / 27) E₆` (`UpperHalfPlane.g₃_periodPair`). -/
+theorem G_six_periodPair (z : ℍ) : z.periodPair.G 6 = 2 * π ^ 6 / 945 * E₆ z := by
+  have h := g₃_periodPair z
+  rw [PeriodPair.g₃] at h
+  linear_combination h / 140
 
 /-- **`1728 · 64 = 27 · 4096 = 110592`**: the constant `1728 · 64 / (27 · 4096)` of
-`UpperHalfPlane.lattice_j_eq_mul` is `1`, which gives
+`UpperHalfPlane.mul_g₂_pow_three_div_periodPair_eq` is `1`, which gives
 `UpperHalfPlane.weierstrassCurve_j_periodPair`. -/
 theorem j_constant : (1728 * 64 : ℕ) = 110592 ∧ (27 * 4096 : ℕ) = 110592 := by
   norm_num
