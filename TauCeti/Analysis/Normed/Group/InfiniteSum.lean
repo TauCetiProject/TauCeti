@@ -77,6 +77,14 @@ theorem norm_tsum_comp_le_tsum_norm_add {E : Type*} [SeminormedAddCommGroup E] {
     (fun _ _ ↦ norm_nonneg _) (fun l ↦ by rw [Nat.sub_add_cancel (hN l)]) ?_)
   exact (summable_nat_add_iff (f := fun k ↦ ‖r k‖) N).2 hr
 
+private theorem exists_le_norm_sum_of_not_cauchySeq {ι E : Type*}
+    [SeminormedAddCommGroup E] {x : ι → E}
+    (hx : ¬CauchySeq fun s : Finset ι ↦ ∑ i ∈ s, x i) :
+    ∃ ε > 0, ∀ s : Finset ι, ∃ t : Finset ι, Disjoint t s ∧ ε ≤ ‖∑ i ∈ t, x i‖ := by
+  rw [cauchySeq_finset_iff_vanishing_norm] at hx
+  push Not at hx
+  exact hx
+
 open Function in
 /-- A family whose finite partial sums are not Cauchy has pairwise disjoint finite blocks whose
 sums all have norm at least some fixed `ε > 0`. -/
@@ -84,9 +92,7 @@ theorem exists_pairwise_disjoint_le_norm_sum_of_not_cauchySeq {ι E : Type*}
     [SeminormedAddCommGroup E] {x : ι → E} (hx : ¬CauchySeq fun s : Finset ι ↦ ∑ i ∈ s, x i) :
     ∃ ε > 0, ∃ t : ℕ → Finset ι, Pairwise (Disjoint on t) ∧ ∀ k, ε ≤ ‖∑ i ∈ t k, x i‖ := by
   classical
-  rw [cauchySeq_finset_iff_vanishing_norm] at hx
-  push Not at hx
-  obtain ⟨ε, hε, hT⟩ := hx
+  obtain ⟨ε, hε, hT⟩ := exists_le_norm_sum_of_not_cauchySeq hx
   -- Each new block avoids the union of the finitely many blocks chosen before it.
   obtain ⟨t, htε, ht⟩ := exists_seq_of_forall_finset_exists'
     (fun t : Finset ι ↦ ε ≤ ‖∑ i ∈ t, x i‖) Disjoint fun s _ ↦ by
@@ -103,9 +109,7 @@ theorem exists_strictMono_blocks_of_not_cauchySeq {E : Type*} [SeminormedAddComm
     ∃ ε > 0, ∃ n : ℕ → ℕ, StrictMono n ∧ ∃ t : ℕ → Finset ℕ,
       (∀ k, t k ⊆ Ico (n k) (n (k + 1))) ∧ ∀ k, ε ≤ ‖∑ i ∈ t k, x i‖ := by
   classical
-  rw [cauchySeq_finset_iff_vanishing_norm] at hx
-  push Not at hx
-  obtain ⟨ε, hε, ht⟩ := hx
+  obtain ⟨ε, hε, ht⟩ := exists_le_norm_sum_of_not_cauchySeq hx
   have hb (N : ℕ) : ∃ t : Finset ℕ, (∀ i ∈ t, N ≤ i) ∧ ε ≤ ‖∑ i ∈ t, x i‖ := by
     obtain ⟨t, hdisj, hnorm⟩ := ht (range N)
     exact ⟨t, fun i hi ↦ Nat.le_of_not_lt fun h ↦
