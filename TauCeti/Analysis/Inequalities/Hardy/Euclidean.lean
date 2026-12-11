@@ -7,7 +7,8 @@ module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.MeasureTheory.Constructions.HaarToSphere
-import TauCeti.Analysis.Calculus.SegmentIncrement
+import Mathlib.Analysis.Calculus.TaylorIntegral
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.ContDiff
 import TauCeti.MeasureTheory.Constructions.HaarToSphere
 import TauCeti.MeasureTheory.Integral.Hardy
 
@@ -63,7 +64,8 @@ private theorem enorm_sub_le_lintegral_fderiv_smul (hu : ContDiff ℝ 1 u) (hω 
     {a b : ℝ} (hab : a ≤ b) :
     ‖u (b • ω) - u (a • ω)‖ₑ ≤ ∫⁻ t in Ioc a b, ‖fderiv ℝ u (t • ω)‖ₑ := by
   have hγ : ContDiff ℝ 1 fun t : ℝ ↦ u (t • ω) := hu.comp (contDiff_id.smul contDiff_const)
-  refine (enorm_sub_le_setLIntegral_Ioc_enorm_deriv hγ hab).trans (lintegral_mono fun t ↦ ?_)
+  refine ((eNorm_sub_le_lintegral_deriv_of_contDiffOn_Icc hγ.contDiffOn hab).trans_eq
+    (by rw [restrict_Ioc_eq_restrict_Icc])).trans (lintegral_mono fun t ↦ ?_)
   have hd : deriv (fun t : ℝ ↦ u (t • ω)) t = fderiv ℝ u (t • ω) ω := by
     simpa only [zero_add] using (hu.differentiable one_ne_zero (0 + t • ω)).deriv_comp_add_smul
   simpa only [hd, ← ofReal_norm, hω, ENNReal.ofReal_one, mul_one] using

@@ -29,8 +29,6 @@ zero-length segment these hypotheses hold trivially.
 * `TauCeti.enorm_sub_le_lintegral_enorm_fderiv_apply`: the segment increment estimate.
 * `TauCeti.norm_sub_le_integral_norm_fderiv_along_segment`: the corresponding normalized
   real-integral estimate.
-* `TauCeti.enorm_sub_le_setLIntegral_Ioc_enorm_deriv`: the increment of a `C¹` curve is at most
-  the integral of the norm of its derivative.
 
 ## References
 
@@ -134,21 +132,5 @@ theorem norm_sub_le_integral_norm_fderiv_along_segment (x y : E)
     (fun t ht => ((hd t ht).comp t (by fun_prop)).differentiableWithinAt) hfB hBi
   rw [norm_sub_rev]
   simpa [hω_def, smul_smul, hL.ne'] using hkey
-
-/-- The increment of a `C¹` curve over `[a, b]` is at most the integral of the norm of its
-derivative over `(a, b]`, as an extended integral. The codomain need not be complete. -/
-theorem enorm_sub_le_setLIntegral_Ioc_enorm_deriv {γ : ℝ → F} (hγ : ContDiff ℝ 1 γ) {a b : ℝ}
-    (hab : a ≤ b) : ‖γ b - γ a‖ₑ ≤ ∫⁻ t in Ioc a b, ‖deriv γ t‖ₑ := by
-  have hB : Continuous fun t ↦ ‖deriv γ t‖ := (hγ.continuous_deriv le_rfl).norm
-  have h := norm_sub_le_integral_of_norm_deriv_le_of_le hab hγ.continuous.continuousOn
-    (hγ.differentiable one_ne_zero).differentiableOn (.of_forall fun _ _ ↦ le_rfl)
-    (hB.intervalIntegrable a b)
-  rw [intervalIntegral.integral_of_le hab] at h
-  calc ‖γ b - γ a‖ₑ = ENNReal.ofReal ‖γ b - γ a‖ := (ofReal_norm _).symm
-    _ ≤ ENNReal.ofReal (∫ t in Ioc a b, ‖deriv γ t‖) := ENNReal.ofReal_le_ofReal h
-    _ = ∫⁻ t in Ioc a b, ‖deriv γ t‖ₑ := by
-        rw [ofReal_integral_eq_lintegral_ofReal (hB.integrableOn_Icc.mono_set Ioc_subset_Icc_self)
-          (.of_forall fun _ ↦ norm_nonneg _)]
-        simp only [ofReal_norm]
 
 end TauCeti
