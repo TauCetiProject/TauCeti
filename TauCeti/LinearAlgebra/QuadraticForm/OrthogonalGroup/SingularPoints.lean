@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Basic
 public import TauCeti.LinearAlgebra.QuadraticForm.TotallyIsotropic
 import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
 import TauCeti.LinearAlgebra.Dimension.Submodule
+import TauCeti.LinearAlgebra.Projectivization.Basic
 
 /-!
 # Singular points of a quadratic map
@@ -46,6 +47,8 @@ difference of two vectors that are not.
 * `QuadraticMap.singularPoints Q`: the set of singular points of `Q` in `ℙ K V`.
 * `QuadraticMap.singularPointsSubMulAction`: the singular points as an invariant subset for a
   subgroup of the orthogonal group of `Q`.
+* `QuadraticMap.singularPointsSubMulAction.mk`: the singular point `[v]` of a nonzero singular
+  vector `v`, as an element of the invariant subset.
 
 ## Main results
 
@@ -137,6 +140,25 @@ variable {hH} in
 /-- The chosen representative of a singular point is a singular vector. -/
 theorem map_rep_eq_zero (p : singularPointsSubMulAction hH) : Q (p : ℙ K V).rep = 0 :=
   mem_singularPoints_iff.mp p.property
+
+variable {hH} in
+/-- The chosen representative of a singular point does not lie on the line spanned by the chosen
+representative of a different singular point. -/
+theorem rep_notMem_span_rep_of_ne {p q : singularPointsSubMulAction hH} (h : p ≠ q) :
+    (p : ℙ K V).rep ∉ K ∙ (q : ℙ K V).rep :=
+  fun hmem => h (Subtype.ext (Projectivization.rep_mem_span_rep_iff.mp hmem))
+
+/-- **The singular point of a singular vector**: the point `[v]` of a nonzero vector `v` with
+`Q v = 0`, as an element of the invariant subset of singular points. -/
+def singularPointsSubMulAction.mk {v : V} (hv : v ≠ 0) (hQv : Q v = 0) :
+    singularPointsSubMulAction hH :=
+  ⟨Projectivization.mk K v hv, (mk_mem_singularPoints_iff hv).mpr hQv⟩
+
+/-- The singular point of a nonzero singular vector `v` is the point `[v]` of projective space. -/
+@[simp]
+theorem singularPointsSubMulAction.coe_mk {v : V} (hv : v ≠ 0) (hQv : Q v = 0) :
+    (singularPointsSubMulAction.mk hH hv hQv : ℙ K V) = Projectivization.mk K v hv :=
+  (rfl)
 
 end SubMulAction
 
