@@ -37,17 +37,17 @@ Up to natural isomorphism, these Q-functors respect identities
 that commute up to a natural isomorphism (`TauCeti.ExactEquiv.qMapSquareIso`).
 
 For two exact equivalences `e : E ≃ E₁` and `e' : E ≃ E₁'` out of the same exact structure, the
-Q-functors of the identity in both directions form an equivalence `Q(E₁) ≌ Q(E₁')`
-(`TauCeti.ExactEquiv.qCompare`). The comparisons satisfy the identity law
-(`TauCeti.ExactEquiv.qMapIdIso`) and the cocycle law for three exact equivalences
-(`TauCeti.ExactEquiv.qMapTransIso`), and they identify the Q-functors of a conflation-exact
-functor transported along different exact equivalences (`TauCeti.ExactEquiv.qCompareQMapIso`).
-For two small exact models in the same universe, the classifying spaces of their Q-constructions
-are therefore homotopy equivalent.
+exact equivalence `e.symm.trans e'` compares their targets, and its Q-equivalence
+`Q(E₁) ≌ Q(E₁')` has, up to unfolding, the Q-functor `e.qMap e' IsConflationExact.id` of the
+identity transported from `e` to `e'` as its functor. These transported identities satisfy the
+identity law (`TauCeti.ExactEquiv.qMapIdIso`) and, through `TauCeti.ExactEquiv.qMapCompIso` for
+identity functors, the cocycle law for three exact equivalences, and they identify the
+Q-functors of a conflation-exact functor transported along different exact equivalences
+(`TauCeti.ExactEquiv.qCompareQMapIso`). For two small exact models in the same universe, the
+classifying spaces of their Q-constructions are therefore homotopy equivalent.
 
-Each of these natural isomorphisms, and the counits of `TauCeti.ExactEquiv.qEquivalence` and
-`TauCeti.ExactEquiv.qCompare`, has `simp` lemmas computing its components at objects `mk X` as
-Q-morphisms of inflations.
+Each of these natural isomorphisms, and the counit of `TauCeti.ExactEquiv.qEquivalence`, has
+`simp` lemmas computing its components at objects `mk X` as Q-morphisms of inflations.
 
 ## Main definitions
 
@@ -58,8 +58,6 @@ Q-morphisms of inflations.
   equivalence.
 * `TauCeti.ExactEquiv.qMap`: the Q-functor of a conflation-exact functor transported along exact
   equivalences.
-* `TauCeti.ExactEquiv.qCompare`: the equivalence between the Q-constructions of the targets of two
-  exact equivalences out of the same exact structure.
 
 ## References
 
@@ -245,6 +243,26 @@ theorem qMap_obj_mk (e : ExactEquiv E E₁) (f : ExactEquiv E' E₁')
       QConstruction.mk E₁' (f.equiv.functor.obj (F.obj (e.equiv.inverse.obj X))) := by
   simp [qMap]
 
+/-- The transported Q-functor `e.qMap f hF` sends the Q-morphism of an inflation `i` to the
+Q-morphism of the image of `i` under the transported functor. -/
+@[simp]
+theorem qMap_map_ofInflation (e : ExactEquiv E E₁) (f : ExactEquiv E' E₁')
+    (hF : E.IsConflationExact E' F) {X Y : C₁} (i : X ⟶ Y) (hi : E₁.IsInflation i) :
+    (e.qMap f hF).map (QConstruction.ofInflation i hi) =
+      QConstruction.ofInflation (f.equiv.functor.map (F.map (e.equiv.inverse.map i)))
+        ((e.isConflationExact_conj f hF).map_isInflation hi) :=
+  QConstruction.map_map_ofInflation _ i hi
+
+/-- The transported Q-functor `e.qMap f hF` sends the reversed Q-morphism of a deflation `p` to
+that of the image of `p` under the transported functor. -/
+@[simp]
+theorem qMap_map_ofDeflation (e : ExactEquiv E E₁) (f : ExactEquiv E' E₁')
+    (hF : E.IsConflationExact E' F) {X Y : C₁} (p : X ⟶ Y) (hp : E₁.IsDeflation p) :
+    (e.qMap f hF).map (QConstruction.ofDeflation p hp) =
+      QConstruction.ofDeflation (f.equiv.functor.map (F.map (e.equiv.inverse.map p)))
+        ((e.isConflationExact_conj f hF).map_isDeflation hp) :=
+  QConstruction.map_map_ofDeflation _ p hp
+
 /-- **The identity law.** The Q-functor of the identity transported along an exact equivalence
 `e` and itself is isomorphic to the identity functor, through the counit of `e`. -/
 noncomputable def qMapIdIso (e : ExactEquiv E E₁) :
@@ -393,76 +411,6 @@ theorem qMapSquareIso_inv_app_mk (e : ExactEquiv E E₁) (f : ExactEquiv E' E₁
 
 end Square
 
-/-- **The cocycle law.** For three exact equivalences out of `E`, the Q-functors of the identity
-transported from the target of the first to that of the second and from the second to the third
-compose, up to the natural isomorphism given by the unit of the second, to the Q-functor of the
-identity transported from the first to the third. -/
-noncomputable def qMapTransIso (e : ExactEquiv E E₁) (e' : ExactEquiv E E₁')
-    (e'' : ExactEquiv E E₁'') :
-    e.qMap e' (IsConflationExact.id (E := E)) ⋙ e'.qMap e'' (IsConflationExact.id (E := E)) ≅
-      e.qMap e'' (IsConflationExact.id (E := E)) :=
-  QConstruction.mapCompIso (e.isConflationExact_conj e' IsConflationExact.id)
-    (e'.isConflationExact_conj e'' IsConflationExact.id)
-    (e.isConflationExact_conj e'' IsConflationExact.id)
-    (Functor.isoWhiskerLeft e.equiv.inverse
-      (Functor.isoWhiskerRight e'.equiv.unitIso.symm e''.equiv.functor))
-
-/-- The component of `qMapTransIso e e' e''` at `mk X` is the Q-morphism of the image under `e''`
-of the inverse of the unit of `e'`. -/
-@[simp]
-theorem qMapTransIso_hom_app_mk (e : ExactEquiv E E₁) (e' : ExactEquiv E E₁')
-    (e'' : ExactEquiv E E₁'') (X : C₁) :
-    (qMapTransIso e e' e'').hom.app (QConstruction.mk E₁ X) =
-      QConstruction.ofInflation
-        (e''.equiv.functor.map (e'.equiv.unitInv.app (e.equiv.inverse.obj X)))
-        (E₁''.inflations.of_isIso _) :=
-  QConstruction.mapCompIso_hom_app_mk _ _ _ _ X
-
-/-- The inverse component of `qMapTransIso e e' e''` at `mk X` is the Q-morphism of the image
-under `e''` of the unit of `e'`. -/
-@[simp]
-theorem qMapTransIso_inv_app_mk (e : ExactEquiv E E₁) (e' : ExactEquiv E E₁')
-    (e'' : ExactEquiv E E₁'') (X : C₁) :
-    (qMapTransIso e e' e'').inv.app (QConstruction.mk E₁ X) =
-      QConstruction.ofInflation
-        (e''.equiv.functor.map (e'.equiv.unit.app (e.equiv.inverse.obj X)))
-        (E₁''.inflations.of_isIso _) :=
-  QConstruction.mapCompIso_inv_app_mk _ _ _ _ X
-
-/-- **The comparison of two exact equivalences out of the same exact structure.** For exact
-equivalences `e : E ≃ E₁` and `e' : E ≃ E₁'`, the Q-functors of the identity transported in both
-directions form an equivalence `Q(E₁) ≌ Q(E₁')`, with unit and counit from the identity and
-cocycle laws (the components of the counit are `TauCeti.ExactEquiv.qCompare_counit_app_mk`). The
-Q-equivalence of the exact equivalence `e.symm.trans e'` has the same functor only up to
-unfolding, so the identity and cocycle laws do not apply to it by rewriting. -/
-@[expose, simps! functor inverse]
-noncomputable def qCompare (e : ExactEquiv E E₁) (e' : ExactEquiv E E₁') :
-    E₁.QConstruction ≌ E₁'.QConstruction :=
-  .mk (e.qMap e' IsConflationExact.id) (e'.qMap e IsConflationExact.id)
-    (e.qMapIdIso.symm ≪≫ (qMapTransIso e e' e).symm) (qMapTransIso e' e e' ≪≫ e'.qMapIdIso)
-
-/-- The component of the counit of `qCompare e e'` at `mk X` is the composite of the Q-morphisms
-of the image under `e'` of the inverse of the unit of `e` and of the counit of `e'`. -/
-@[simp]
-theorem qCompare_counit_app_mk (e : ExactEquiv E E₁) (e' : ExactEquiv E E₁') (X : D₁) :
-    (qCompare e e').counit.app (QConstruction.mk E₁' X) =
-      QConstruction.ofInflation
-          (e'.equiv.functor.map (e.equiv.unitInv.app (e'.equiv.inverse.obj X)))
-          (E₁'.inflations.of_isIso _) ≫
-        QConstruction.ofInflation (e'.equiv.counit.app X) (E₁'.inflations.of_isIso _) :=
-  congrArg₂ (· ≫ ·) (qMapTransIso_hom_app_mk e' e e' X) (qMapIdIso_hom_app_mk e' X)
-
-/-- The component of the inverse of the counit of `qCompare e e'` at `mk X` is the composite of the
-Q-morphisms of the inverse of the counit of `e'` and of the image under `e'` of the unit of `e`. -/
-@[simp]
-theorem qCompare_counitInv_app_mk (e : ExactEquiv E E₁) (e' : ExactEquiv E E₁') (X : D₁) :
-    (qCompare e e').counitInv.app (QConstruction.mk E₁' X) =
-      QConstruction.ofInflation (e'.equiv.counitInv.app X) (E₁'.inflations.of_isIso _) ≫
-        QConstruction.ofInflation
-          (e'.equiv.functor.map (e.equiv.unit.app (e'.equiv.inverse.obj X)))
-          (E₁'.inflations.of_isIso _) :=
-  congrArg₂ (· ≫ ·) (qMapIdIso_inv_app_mk e' X) (qMapTransIso_inv_app_mk e' e e' X)
-
 section Compare
 
 variable {C₂ : Type*} {D₂ : Type*} [Category C₂] [Preadditive C₂] [HasZeroObject C₂]
@@ -471,8 +419,9 @@ variable {C₂ : Type*} {D₂ : Type*} [Category C₂] [Preadditive C₂] [HasZe
 
 /-- **The comparisons identify the transported Q-functors.** Changing the exact equivalences
 `e` out of `E` and `f` out of `E'` to `e'` and `f'` conjugates the transported Q-functor
-`e.qMap f hF` into `e'.qMap f' hF` by the comparison functors (`qCompare_functor`), up to natural
-isomorphism. Both composites are compared with `e.qMap f' hF` by `qMapCompIso`. -/
+`e.qMap f hF` into `e'.qMap f' hF` by the transported identities `e.qMap e' IsConflationExact.id`
+and `f.qMap f' IsConflationExact.id`, up to natural isomorphism. Both composites are compared with
+`e.qMap f' hF` by `qMapCompIso`. -/
 noncomputable def qCompareQMapIso (e : ExactEquiv E E₁) (e' : ExactEquiv E E₂)
     (f : ExactEquiv E' E₁') (f' : ExactEquiv E' E₂') (hF : E.IsConflationExact E' F) :
     e.qMap e' IsConflationExact.id ⋙ e'.qMap f' hF ≅
