@@ -59,33 +59,9 @@ private theorem repPseudofunctor_naturality_map {a b : D₁.HorizontalBicategory
     HEq ((R₁.repPseudofunctor.comp hF.generatorPseudofunctor.toPseudofunctor).toPrelaxFunctor.map p)
       ((F.toStrictDoubleFunctor.mapHorizontalBicategory.toPseudofunctor.comp
         R₂.repPseudofunctor).toPrelaxFunctor.map p) := by
-  refine (congr_arg_heq
-    (fun K : PrelaxFunctor D₁.HorizontalBicategory R₂.GeneratorBicategory ↦ K.map p)
-    (Pseudofunctor.comp_toPrelaxFunctor R₁.repPseudofunctor
-      hF.generatorPseudofunctor.toPseudofunctor)).trans ?_
-  refine HEq.trans ?_ (congr_arg_heq
-    (fun K : PrelaxFunctor D₁.HorizontalBicategory R₂.GeneratorBicategory ↦ K.map p)
-    (Pseudofunctor.comp_toPrelaxFunctor
-      F.toStrictDoubleFunctor.mapHorizontalBicategory.toPseudofunctor
-      R₂.repPseudofunctor)).symm
-  refine (congr_arg_heq
-    (fun K : PrelaxFunctorStruct D₁.HorizontalBicategory R₂.GeneratorBicategory ↦ K.map p)
-    (PrelaxFunctor.comp_toPrelaxFunctorStruct _ _)).trans ?_
-  refine HEq.trans ?_ (congr_arg_heq
-    (fun K : PrelaxFunctorStruct D₁.HorizontalBicategory R₂.GeneratorBicategory ↦ K.map p)
-    (PrelaxFunctor.comp_toPrelaxFunctorStruct _ _)).symm
-  refine (congr_arg_heq
-    (fun K : Prefunctor D₁.HorizontalBicategory R₂.GeneratorBicategory ↦ K.map p)
-    (PrelaxFunctorStruct.comp_toPrefunctor _ _)).trans ?_
-  refine HEq.trans ?_ (congr_arg_heq
-    (fun K : Prefunctor D₁.HorizontalBicategory R₂.GeneratorBicategory ↦ K.map p)
-    (PrelaxFunctorStruct.comp_toPrefunctor _ _)).symm
-  rw [Prefunctor.comp_map, Prefunctor.comp_map]
-  have hp : F.toStrictDoubleFunctor.mapHorizontalBicategory.map p = ⟨F.hMap p.edge⟩ :=
-    HorizontalGlobular.ext (F.toStrictDoubleFunctor.mapHorizontalBicategory_map_edge p)
-  rw [← R₁.repPseudofunctor.mapFunctor_obj, R₁.repPseudofunctor_mapFunctor,
-    ← hF.generatorPseudofunctor.mapFunctor_obj, hF.generatorPseudofunctor_mapFunctor,
-    hp, ← R₂.repPseudofunctor.mapFunctor_obj, R₂.repPseudofunctor_mapFunctor]
+  dsimp only [Pseudofunctor.comp_obj, Pseudofunctor.comp_map]
+  rw [hF.generatorPseudofunctor_map, R₁.repPseudofunctor_map, R₂.repPseudofunctor_map,
+    F.toStrictDoubleFunctor.mapHorizontalBicategory_map_edge]
   exact heq_of_eq (hF.map_rep p.edge)
 
 include hF in
@@ -95,22 +71,7 @@ private theorem repPseudofunctor_naturality_map₂ {a b : D₁.HorizontalBicateg
         α)
       ((F.toStrictDoubleFunctor.mapHorizontalBicategory.toPseudofunctor.comp
         R₂.repPseudofunctor).toPrelaxFunctor.map₂ α) := by
-  refine (congr_arg_heq
-    (fun K : PrelaxFunctor D₁.HorizontalBicategory R₂.GeneratorBicategory ↦ K.map₂ α)
-    (Pseudofunctor.comp_toPrelaxFunctor R₁.repPseudofunctor
-      hF.generatorPseudofunctor.toPseudofunctor)).trans ?_
-  refine HEq.trans ?_ (congr_arg_heq
-    (fun K : PrelaxFunctor D₁.HorizontalBicategory R₂.GeneratorBicategory ↦ K.map₂ α)
-    (Pseudofunctor.comp_toPrelaxFunctor
-      F.toStrictDoubleFunctor.mapHorizontalBicategory.toPseudofunctor
-      R₂.repPseudofunctor)).symm
-  refine (congr_arg_heq
-    (fun K : PrelaxFunctorStruct D₁.HorizontalBicategory R₂.GeneratorBicategory ↦ K.map₂ α)
-    (PrelaxFunctor.comp_toPrelaxFunctorStruct _ _)).trans ?_
-  refine HEq.trans ?_ (congr_arg_heq
-    (fun K : PrelaxFunctorStruct D₁.HorizontalBicategory R₂.GeneratorBicategory ↦ K.map₂ α)
-    (PrelaxFunctor.comp_toPrelaxFunctorStruct _ _)).symm
-  rw [PrelaxFunctorStruct.comp_map₂, PrelaxFunctorStruct.comp_map₂]
+  dsimp only [Pseudofunctor.comp_obj, Pseudofunctor.comp_map, Pseudofunctor.comp_map₂]
   have hL₁ : R₁.repPseudofunctor.map₂ α = (R₁.repFunctor a.obj b.obj).map α :=
     InducedCategory.hom_ext
       ((R₁.repPseudofunctor_map₂_hom α).trans
@@ -150,16 +111,8 @@ private theorem repPseudofunctor_naturality_mapId_inv (a : D₁.HorizontalBicate
     HEq ((R₁.repPseudofunctor.comp hF.generatorPseudofunctor.toPseudofunctor).toLax.mapId a)
       ((F.toStrictDoubleFunctor.mapHorizontalBicategory.toPseudofunctor.comp
         R₂.repPseudofunctor).toLax.mapId a) := by
-  refine (congr_arg_heq (fun K : D₁.HorizontalBicategory ⥤ᴸ R₂.GeneratorBicategory ↦ K.mapId a)
-    (Pseudofunctor.comp_toLax R₁.repPseudofunctor
-      hF.generatorPseudofunctor.toPseudofunctor)).trans ?_
-  refine HEq.trans ?_
-    (congr_arg_heq (fun K : D₁.HorizontalBicategory ⥤ᴸ R₂.GeneratorBicategory ↦ K.mapId a)
-      (Pseudofunctor.comp_toLax F.toStrictDoubleFunctor.mapHorizontalBicategory.toPseudofunctor
-        R₂.repPseudofunctor)).symm
-  rw [LaxFunctor.comp_mapId, LaxFunctor.comp_mapId]
-  simp only [Pseudofunctor.toLax_mapId, Pseudofunctor.toLax_toPrelaxFunctor,
-    StrictlyUnitaryPseudofunctor.mapId_eq_eqToIso, eqToIso.inv,
+  dsimp only [Pseudofunctor.toLax_mapId, Pseudofunctor.comp_mapId_inv]
+  simp only [StrictlyUnitaryPseudofunctor.mapId_eq_eqToIso, eqToIso.inv,
     R₁.repPseudofunctor_mapId, R₂.repPseudofunctor_mapId, Iso.refl_inv,
     PrelaxFunctor.map₂_eqToHom]
   refine (eqToHom_comp_heq _ _).trans (HEq.trans ?_ (comp_eqToHom_heq _ _).symm)
@@ -181,36 +134,21 @@ private theorem repPseudofunctor_naturality_mapComp_inv {a b c : D₁.Horizontal
     HEq ((R₁.repPseudofunctor.comp hF.generatorPseudofunctor.toPseudofunctor).toLax.mapComp p q)
       ((F.toStrictDoubleFunctor.mapHorizontalBicategory.toPseudofunctor.comp
         R₂.repPseudofunctor).toLax.mapComp p q) := by
-  refine (congr_arg_heq
-    (fun K : D₁.HorizontalBicategory ⥤ᴸ R₂.GeneratorBicategory ↦ K.mapComp p q)
-    (Pseudofunctor.comp_toLax R₁.repPseudofunctor
-      hF.generatorPseudofunctor.toPseudofunctor)).trans ?_
-  refine HEq.trans ?_
-    (congr_arg_heq (fun K : D₁.HorizontalBicategory ⥤ᴸ R₂.GeneratorBicategory ↦ K.mapComp p q)
-      (Pseudofunctor.comp_toLax F.toStrictDoubleFunctor.mapHorizontalBicategory.toPseudofunctor
-        R₂.repPseudofunctor)).symm
-  rw [LaxFunctor.comp_mapComp, LaxFunctor.comp_mapComp]
-  simp only [Pseudofunctor.toLax_mapComp, Pseudofunctor.toLax_toPrelaxFunctor,
-    StrictPseudofunctor.mapComp_eq_eqToIso, eqToIso.inv, PrelaxFunctor.map₂_eqToHom]
+  dsimp only [Pseudofunctor.toLax_mapComp, Pseudofunctor.comp_mapComp_inv]
+  simp only [StrictPseudofunctor.mapComp_eq_eqToIso, eqToIso.inv, PrelaxFunctor.map₂_eqToHom]
   refine (eqToHom_comp_heq _ _).trans (HEq.trans ?_ (comp_eqToHom_heq _ _).symm)
   have hp : F.toStrictDoubleFunctor.mapHorizontalBicategory.map p = ⟨F.hMap p.edge⟩ :=
     HorizontalGlobular.ext (F.toStrictDoubleFunctor.mapHorizontalBicategory_map_edge p)
   have hq : F.toStrictDoubleFunctor.mapHorizontalBicategory.map q = ⟨F.hMap q.edge⟩ :=
     HorizontalGlobular.ext (F.toStrictDoubleFunctor.mapHorizontalBicategory_map_edge q)
-  have heq :
-      HEq (hF.generatorPseudofunctor.map₂ (R₁.repPseudofunctor.mapComp p q).inv)
-        (R₂.repPseudofunctor.mapComp
-          (F.toStrictDoubleFunctor.mapHorizontalBicategory.map p)
-          (F.toStrictDoubleFunctor.mapHorizontalBicategory.map q)).inv := by
-    rw [R₁.repPseudofunctor_mapComp, R₂.repPseudofunctor_mapComp, hp, hq]
-    apply horizontalGenerator_hom_heq_of_cell_heq
-      (a := ⟨F.obj a.obj⟩) (b := ⟨F.obj c.obj⟩)
-      ((hF.map_mul (R₁.rep p.edge) (R₁.rep q.edge)).trans
-        (congrArg₂ R₂.mul (hF.map_rep p.edge) (hF.map_rep q.edge)))
-      ((hF.map_rep (p ≫ q).edge).trans (congrArg R₂.rep (F.hMap_comp p.edge q.edge)))
-    refine (heq_of_eq (hF.generatorPseudofunctor_map₂_cell _)).trans ?_
-    exact (Cell.cast_heq ..).trans (hF.map_repCompIso_inv_heq p.edge q.edge)
-  exact heq
+  rw [R₁.repPseudofunctor_mapComp, R₂.repPseudofunctor_mapComp, hp, hq]
+  apply horizontalGenerator_hom_heq_of_cell_heq
+    (a := ⟨F.obj a.obj⟩) (b := ⟨F.obj c.obj⟩)
+    ((hF.map_mul (R₁.rep p.edge) (R₁.rep q.edge)).trans
+      (congrArg₂ R₂.mul (hF.map_rep p.edge) (hF.map_rep q.edge)))
+    ((hF.map_rep (p ≫ q).edge).trans (congrArg R₂.rep (F.hMap_comp p.edge q.edge)))
+  refine (heq_of_eq (hF.generatorPseudofunctor_map₂_cell _)).trans ?_
+  exact (Cell.cast_heq ..).trans (hF.map_repCompIso_inv_heq p.edge q.edge)
 
 include hF in
 /-- Recursive path reduction commutes with a representation-preserving implicit double functor
