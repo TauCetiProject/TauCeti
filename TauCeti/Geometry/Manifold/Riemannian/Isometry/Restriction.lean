@@ -132,39 +132,25 @@ theorem RiemannianIsometry.inner_mfderiv_liftOpens
     inner ℝ (mfderiv I J (Ψ.toDiffeomorph.toPartialDiffeomorph.liftOpens hU) y u)
       (mfderiv I J (Ψ.toDiffeomorph.toPartialDiffeomorph.liftOpens hU) y v) =
         inner ℝ u v := by
-  let e := Ψ.toDiffeomorph.toPartialDiffeomorph.liftOpens hU
-  let yU : U := ⟨y, hy⟩
-  have hιU := IsLocalRiemannianIsometry.subtype_val (I := I) U
-  have hιV := IsLocalRiemannianIsometry.subtype_val (I := J) V
-  have he_apply (x : U) : e x = (Ψ x : N) := by
-    simp [e, Diffeomorph.toPartialDiffeomorph_toPartialEquiv]
-  have hy_src : y ∈ e.source := by
-    rw [PartialDiffeomorph.liftOpens_source]
-    exact ⟨yU, by simp [Diffeomorph.toPartialDiffeomorph_toPartialEquiv], rfl⟩
-  have he_diff : MDifferentiableAt I J e y :=
-    (e.contMDiffOn.contMDiffAt (e.open_source.mem_nhds hy_src)).mdifferentiableAt (by simp)
-  have he_comp : (e : M → N) ∘ (Subtype.val : U → M) = (Subtype.val : V → N) ∘ Ψ :=
-    funext he_apply
-  have he_val : e y = (Ψ yU : N) := he_apply yU
-  have hmf (w : TangentSpace I yU) :
-      ((mfderiv I J e y (mfderiv I I (Subtype.val : U → M) yU w) : TangentSpace J (e y)) : F) =
-        ((mfderiv J J (Subtype.val : V → N) (Ψ yU) (mfderiv I J Ψ yU w) :
-          TangentSpace J (Ψ yU : N)) : F) := by
-    have h₁ := mfderiv_comp_apply yU he_diff (hιU.mdifferentiableAt yU) w
-    have h₂ := mfderiv_comp_apply yU (hιV.mdifferentiableAt (Ψ yU)) (Ψ.mdifferentiableAt yU) w
-    have h₃ := DFunLike.congr_fun (mfderiv_congr (I := I) (I' := J) (x := yU) he_comp) w
-    exact h₁.symm.trans (h₃.trans h₂)
-  let u' : TangentSpace I yU := (Manifold.tangentSpaceOpenEquiv (I := I) yU).symm u
-  let v' : TangentSpace I yU := (Manifold.tangentSpaceOpenEquiv (I := I) yU).symm v
-  have hu : mfderiv I I (Subtype.val : U → M) yU u' = u := by
-    rw [Manifold.mfderiv_subtype_val, ContinuousLinearEquiv.coe_coe,
-      ContinuousLinearEquiv.apply_symm_apply]
-  have hv : mfderiv I I (Subtype.val : U → M) yU v' = v := by
-    rw [Manifold.mfderiv_subtype_val, ContinuousLinearEquiv.coe_coe,
-      ContinuousLinearEquiv.apply_symm_apply]
-  rw [← hu, ← hv,
-    inner_tangentSpace_congr (I := J) he_val (hmf u') (hmf v'),
-    hιV.inner_mfderiv (Ψ yU), Ψ.inner_mfderiv yU, ← hιU.inner_mfderiv yU]
+  let x : U := ⟨y, hy⟩
+  let Φ := Ψ.toDiffeomorph.toPartialDiffeomorph
+  have hΦ : ⇑Φ = ⇑Ψ := Diffeomorph.coe_toPartialDiffeomorph _
+  have he : Φ.liftOpens hU y = (Ψ x : N) :=
+    (Φ.liftOpens_apply_coe hU x).trans (congrArg Subtype.val (congrFun hΦ x))
+  have hd (w : TangentSpace I x) :
+      mfderiv I J (Φ.liftOpens hU) y w =
+        mfderiv J J (Subtype.val : V → N) (Ψ x) (mfderiv I J Ψ x w) := by
+    rw [Manifold.mfderiv_subtype_val_apply]
+    have h := Φ.mfderiv_liftOpens_apply_coe hU x w
+    rw [hΦ] at h
+    exact h
+  rw [inner_tangentSpace_congr (I := J) he (hd u) (hd v),
+    (IsLocalRiemannianIsometry.subtype_val (I := J) V).inner_mfderiv]
+  refine (Ψ.inner_mfderiv x u v).trans ?_
+  have h := (IsLocalRiemannianIsometry.subtype_val (I := I) U).inner_mfderiv x u v
+  rw [Manifold.mfderiv_subtype_val_apply (I := I) x u,
+    Manifold.mfderiv_subtype_val_apply (I := I) x v] at h
+  exact h.symm
 
 /-- If a smooth map `Φ : M → F` sends an interior point `x₀` to `0`, has differential `L` at `x₀`
 for a linear isometric equivalence `L : TangentSpace I x₀ ≃ₗᵢ[ℝ] F`, and preserves inner products on
