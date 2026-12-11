@@ -285,6 +285,19 @@ theorem jointDensity_snoc_clamp (y : ℕ → Y) (t : ℕ) (x : Fin (t + 1) → S
     Fin.clamp_eq_last _ _ le_rfl, Fin.clamp_eq_last _ _ le_rfl]
   simp
 
+/-- Clamping a path to its terminal state preserves its joint density through that time. -/
+theorem jointDensity_eq_snoc_clamp (y : ℕ → Y) {x : ℕ → S} {n : ℕ} {s : S} (hx : x n = s) :
+    M.jointDensity x y n =
+      M.jointDensity (fun i ↦ (Fin.snoc (fun j : Fin n ↦ x j) s : Fin (n + 1) → S)
+        (Fin.clamp i n)) y n := by
+  apply M.jointDensity_congr _ fun _ _ ↦ rfl
+  intro i hi
+  rcases hi.eq_or_lt with rfl | hi'
+  · simpa [Fin.clamp_eq_last] using hx
+  · have hclamp : Fin.clamp i n = (⟨i, hi'⟩ : Fin n).castSucc :=
+      Fin.ext (by simp [Nat.min_eq_left hi'.le])
+    rw [hclamp, Fin.snoc_castSucc]
+
 end HMM
 
 end TauCeti

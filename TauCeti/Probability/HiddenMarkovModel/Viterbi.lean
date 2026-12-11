@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.HiddenMarkovModel.Forward
 public import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLogExp
+import TauCeti.Topology.Algebra.InfiniteSum.ENNReal
 
 /-!
 # Max-product decoding for hidden Markov models
@@ -115,6 +116,7 @@ theorem viterbi_eq_forward_of_subsingleton (n : ℕ) (s : S)
   apply le_antisymm (M.viterbi_le_forward y n s)
   rw [M.forward_eq_tsum]
   let path (x : Fin n → S) (i : ℕ) := (Fin.snoc x s : Fin (n + 1) → S) (Fin.clamp i n)
+  -- Fold the clamped paths in the forward sum before testing which terms vanish.
   change ∑' x, M.jointDensity (path x) y n ≤ _
   by_cases hz : ∀ x, M.jointDensity (path x) y n = 0
   · simp [hz]
@@ -124,7 +126,7 @@ theorem viterbi_eq_forward_of_subsingleton (n : ℕ) (s : S)
     exact hj (h hn hx))]
   simpa [path, Fin.clamp_eq_last] using M.jointDensity_le_viterbi y (path x) n
 
-/-- The terminal scoresagree precisely when the Viterbi score is infinite or at most one
+/-- The terminal scores agree precisely when the Viterbi score is infinite or at most one
 finite history ending at the prescribed state has nonzero weight. -/
 theorem viterbi_eq_forward_iff (n : ℕ) (s : S) :
     M.viterbi y n s = M.forward y n s ↔ M.viterbi y n s = ∞ ∨
@@ -136,11 +138,11 @@ theorem viterbi_eq_forward_iff (n : ℕ) (s : S) :
     by_cases htop : M.viterbi y n s = ∞
     · exact Or.inl htop
     right
-    let weight (x : Fin n → S) :=
+    set weight : (Fin n → S) → ℝ≥0∞ := fun x ↦
       M.jointDensity (fun i ↦ (Fin.snoc x s : Fin (n + 1) → S) (Fin.clamp i n)) y n
     intro x hx z hz
-    change weight x ≠ 0 at hx
-    change weight z ≠ 0 at hz
+    have hx : weight x ≠ 0 := hx
+    have hz : weight z ≠ 0 := hz
     by_contra hne
     -- Two positive histories give a uniform positive gap below the total for every path.
     let gap := min (weight x) (weight z)
@@ -159,14 +161,8 @@ theorem viterbi_eq_forward_iff (n : ℕ) (s : S) :
       rw [M.viterbi_eq_iSup_jointDensity, ENNReal.iSup_add]
       refine iSup_le fun u ↦ ?_
       let a (i : Fin n) := u.val i
-      have hw : M.jointDensity u.val y n = weight a := by
-        apply M.jointDensity_congr _ fun _ _ ↦ rfl
-        intro i hi
-        rcases hi.eq_or_lt with rfl | hi'
-        · simpa [Fin.clamp_eq_last] using u.property
-        · have hclamp : Fin.clamp i n = (⟨i, hi'⟩ : Fin n).castSucc :=
-            Fin.ext (by simp [Nat.min_eq_left hi'.le])
-          rw [hclamp, Fin.snoc_castSucc]
+      have hw : M.jointDensity u.val y n = weight a :=
+        M.jointDensity_eq_snoc_clamp y u.property
       rw [hw]
       exact hbound a
     exact (not_lt_of_ge (hsup.trans_eq heq.symm)) (ENNReal.lt_add_right htop hgap)
@@ -187,25 +183,6 @@ private theorem exists_jointDensity_of_predecessor (n : ℕ) (s : S)
     exact ⟨Function.update x (n + 1) s, Function.update_self .., by
       rw [jointDensity_update_succ, hx, hscore, viterbi_succ, hr]⟩
 
-/-- On a finite state space a path attains each terminal score. -/
-theorem exists_jointDensity_eq_viterbi [Finite S] (n : ℕ) (s : S) :
-    ∃ x : ℕ → S, x n = s ∧ M.jointDensity x y n = M.viterbi y n s := by
-  have : Nonempty S := ⟨s⟩
-  exact M.exists_jointDensity_of_predecessor y n s fun _ _ _ ↦ exists_eq_ciSup_of_finite
-
-private theorem exists_eq_iSup_of_tsum_ne_top {ι : Type*} [Nonempty ι] {f : ι → ℝ≥0∞}
-    (hf : ∑' i, f i ≠ ∞) : ∃ i, f i = ⨆ j, f j := by
-  classical
-  by_cases hz : ∀ i, f i = 0
-  · exact ⟨Classical.arbitrary ι, by simp [hz]⟩
-  obtain ⟨i, hi⟩ := not_forall.mp hz
-  have hfin := ENNReal.finite_const_le_of_tsum_ne_top hf hi
-  obtain ⟨j, hj, hmax⟩ := Set.exists_max_image _ f hfin ⟨i, show f i ≤ f i from le_rfl⟩
-  refine ⟨j, le_antisymm (le_iSup f j) (iSup_le fun k ↦ ?_)⟩
-  by_cases hk : f i ≤ f k
-  · exact hmax k hk
-  · exact (le_of_not_ge hk).trans hj
-
 /-- Bounded emission densities before the terminal time ensure attainment even on infinite state
 spaces. Only finitely many predecessor weights exceed any positive threshold. -/
 theorem exists_jointDensity_eq_viterbi_of_bddAbove {n : ℕ} (s : S)
@@ -214,7 +191,7 @@ theorem exists_jointDensity_eq_viterbi_of_bddAbove {n : ℕ} (s : S)
   have : Nonempty S := ⟨s⟩
   apply M.exists_jointDensity_of_predecessor
   intro t ht b
-  apply exists_eq_iSup_of_tsum_ne_top
+  apply ENNReal.exists_eq_iSup_of_tsum_ne_top
   refine ne_top_of_le_ne_top (M.likelihood_ne_top_of_bddAbove
     (n := t) (fun u hu ↦ h u (hu.trans_lt ht))) ?_
   rw [likelihood_def]
@@ -228,11 +205,15 @@ theorem viterbi_ne_top_of_bddAbove {n : ℕ} (s : S)
   obtain ⟨x, _, hx⟩ := M.exists_jointDensity_eq_viterbi_of_bddAbove y s h
   exact hx ▸ M.jointDensity_ne_top x y n
 
+/-- On a finite state space a path attains each terminal score. -/
+theorem exists_jointDensity_eq_viterbi [Finite S] (n : ℕ) (s : S) :
+    ∃ x : ℕ → S, x n = s ∧ M.jointDensity x y n = M.viterbi y n s :=
+  M.exists_jointDensity_eq_viterbi_of_bddAbove y s fun _ _ ↦ (Set.finite_range _).bddAbove
+
 /-- On finite state spaces a Viterbi score is finite, including for unbounded emission densities. -/
 @[simp, aesop (rule_sets := [finiteness]) safe apply]
-theorem viterbi_ne_top [Finite S] (n : ℕ) (s : S) : M.viterbi y n s ≠ ∞ := by
-  obtain ⟨x, _, hx⟩ := M.exists_jointDensity_eq_viterbi y n s
-  exact hx ▸ M.jointDensity_ne_top x y n
+theorem viterbi_ne_top [Finite S] (n : ℕ) (s : S) : M.viterbi y n s ≠ ∞ :=
+  M.viterbi_ne_top_of_bddAbove y s fun _ _ ↦ (Set.finite_range _).bddAbove
 
 /-- A finite-state Viterbi score is strictly below infinity. -/
 theorem viterbi_lt_top [Finite S] (n : ℕ) (s : S) : M.viterbi y n s < ∞ :=

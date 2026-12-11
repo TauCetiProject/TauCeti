@@ -96,6 +96,20 @@ public section
 open Filter
 open scoped ENNReal NNReal
 
+/-- A nonempty family of extended nonnegative reals with finite sum attains its supremum. -/
+theorem ENNReal.exists_eq_iSup_of_tsum_ne_top {ι : Type*} [Nonempty ι] {f : ι → ℝ≥0∞}
+    (hf : ∑' i, f i ≠ ∞) : ∃ i, f i = ⨆ j, f j := by
+  classical
+  by_cases hz : ∀ i, f i = 0
+  · exact ⟨Classical.arbitrary ι, by simp [hz]⟩
+  obtain ⟨i, hi⟩ := not_forall.mp hz
+  have hfin := ENNReal.finite_const_le_of_tsum_ne_top hf hi
+  obtain ⟨j, hj, hmax⟩ := Set.exists_max_image _ f hfin ⟨i, show f i ≤ f i from le_rfl⟩
+  refine ⟨j, le_antisymm (le_iSup f j) (iSup_le fun k ↦ ?_)⟩
+  by_cases hk : f i ≤ f k
+  · exact hmax k hk
+  · exact (le_of_not_ge hk).trans hj
+
 /-- Applying `ENNReal.toReal` termwise preserves a series with finite sum. -/
 theorem HasSum.toReal {ι : Type*} {f : ι → ℝ≥0∞} {s : ℝ≥0∞}
     (h : HasSum f s) (hs : s ≠ ∞) : HasSum (fun i ↦ (f i).toReal) s.toReal := by
