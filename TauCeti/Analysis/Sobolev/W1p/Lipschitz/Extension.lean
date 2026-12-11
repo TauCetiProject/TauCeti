@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.W1p.Basic
-import TauCeti.Analysis.Sobolev.W1p.Lipschitz
+import TauCeti.Analysis.Sobolev.W1p.Lipschitz.Basic
 
 /-!
 # Lipschitz boundary values of `W^{1,∞}` functions
@@ -15,8 +15,8 @@ On a bounded open set `Ω` in a finite-dimensional real inner product space, eve
 that is `K`-Lipschitz on the frontier of `Ω` is the boundary value of a `W^{1,∞}(Ω)` function:
 McShane's extension `f(x) = inf_{y ∈ ∂Ω} (g(y) + K ‖x - y‖)` (`LipschitzOnWith.extend_real`) is
 `K`-Lipschitz on the whole space and agrees with `g` on `∂Ω`, so its restriction to `Ω` lies in
-`W^{1,∞}(Ω)` with weak gradient bounded by `K`. If `|g| ≤ M` on `∂Ω`, then `|f| ≤ M + K diam Ω`
-on `Ω`, and `‖f‖_{W^{1,∞}(Ω)} ≤ M + K diam Ω + K`.
+`W^{1,∞}(Ω)` with weak gradient bounded by `K`. If `M ≥ 0` and `|g| ≤ M` on `∂Ω`, then
+`|f| ≤ M + K diam Ω` on `Ω`, and `‖f‖_{W^{1,∞}(Ω)} ≤ M + K diam Ω + K`.
 
 Together with the trace at the infinite exponent of a bounded Lipschitz domain
 (`TauCeti.W1p.exists_lipschitzWith_ae_eq_frontierTraceTop`), whose values are restrictions of
@@ -46,7 +46,7 @@ variable {E : Type*} [MeasurableSpace E] [NormedAddCommGroup E] [InnerProductSpa
 /-- **Lipschitz boundary values are attained in `W^{1,∞}`** (McShane): on a bounded open set `Ω`,
 every function `g` that is `K`-Lipschitz on `∂Ω` agrees on `∂Ω` with a `K`-Lipschitz function `f`
 on the whole space whose restriction to `Ω` is an element `u` of `W^{1,∞}(Ω)`, with
-`‖u‖ ≤ M + K diam Ω + K` whenever `|g| ≤ M` on `∂Ω`. -/
+`‖u‖ ≤ M + K diam Ω + K` whenever `M ≥ 0` and `|g| ≤ M` on `∂Ω`. -/
 theorem exists_w1pTop_eqOn_frontier_of_lipschitzOnWith {Ω : Opens E}
     (hb : Bornology.IsBounded (Ω : Set E)) {K : ℝ≥0} {g : E → ℝ}
     (hg : LipschitzOnWith K g (frontier (Ω : Set E))) :
