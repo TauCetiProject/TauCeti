@@ -31,10 +31,14 @@ integrals.
 * `TauCeti.hellingerIntegral_pi`: the Hellinger integral of finite products, for dependent
   products.
 
+The same identities for the Hellinger affinity are in `TauCeti.InformationTheory.Hellinger.Pi`.
+
 ## References
 
-* T. van Erven and P. Harremoës, *Rényi divergence and Kullback–Leibler divergence*,
-  IEEE Trans. Inform. Theory 60 (2014), arXiv:1206.2459: Theorem 28, p. 15.
+* Tim van Erven and Peter Harremoës, *Rényi divergence and Kullback-Leibler divergence*,
+  arXiv:1206.2459, version 2 (2014), published in IEEE Transactions on Information Theory 60
+  (2014): Theorem 28, (42), p. 15, for the additivity of the Rényi divergence that follows from
+  these identities.
 -/
 
 public section

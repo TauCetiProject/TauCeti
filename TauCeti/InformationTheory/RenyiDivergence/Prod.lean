@@ -34,8 +34,9 @@ it `∞`, and the divergence of the product is `∞` together with one of the su
 
 ## References
 
-* T. van Erven and P. Harremoës, *Rényi divergence and Kullback–Leibler divergence*,
-  IEEE Trans. Inform. Theory 60 (2014), arXiv:1206.2459: Theorem 28, (42), p. 15.
+* Tim van Erven and Peter Harremoës, *Rényi divergence and Kullback-Leibler divergence*,
+  arXiv:1206.2459, version 2 (2014), published in IEEE Transactions on Information Theory 60
+  (2014): Theorem 28, (42), p. 15.
 -/
 
 public section
@@ -48,18 +49,6 @@ namespace TauCeti
 universe u v
 
 variable {X Y Z : Type*} [MeasurableSpace X] [MeasurableSpace Y] [MeasurableSpace Z]
-
-/-- If the Hellinger integral of order `α` of one pair of probability measures is infinite, then
-the Hellinger integral of order `α` of every pair of probability measures is at least `1`. -/
-private lemma one_le_hellingerIntegral_of_eq_top {P Q : Measure X} {P' Q' : Measure Y}
-    [IsProbabilityMeasure P] [IsProbabilityMeasure Q] [IsProbabilityMeasure P']
-    [IsProbabilityMeasure Q'] {α : ℝ} (h : hellingerIntegral α P Q = ∞) :
-    1 ≤ hellingerIntegral α P' Q' := by
-  rcases le_or_gt α 0 with hα | hα
-  · exact one_le_hellingerIntegral_of_nonpos hα
-  rcases le_or_gt α 1 with hα1 | hα1
-  · exact absurd h (hellingerIntegral_lt_top hα.le hα1).ne
-  · exact one_le_hellingerIntegral hα1.le
 
 /-- If the Hellinger integral of order `α` of a pair `P`, `Q` is the product of the Hellinger
 integrals of two pairs of probability measures, and the Rényi divergence of the first pair is
@@ -74,8 +63,14 @@ private lemma renyiDiv_eq_top_of_hellingerIntegral_eq_mul {P Q : Measure X} {P�
   rw [renyiDiv_eq_top_iff, h]
   rcases renyiDiv_eq_top_iff.mp h₁ with ha | ha
   · exact .inl (by rw [ha, zero_mul])
-  · exact .inr (by
-      rw [ha, ENNReal.top_mul (zero_lt_one.trans_le (one_le_hellingerIntegral_of_eq_top ha)).ne'])
+  · -- An infinite Hellinger integral of probability measures forces `α < 0` or `α > 1`.
+    have h1 : 1 ≤ hellingerIntegral α P₂ Q₂ := by
+      rcases le_or_gt α 0 with hα | hα
+      · exact one_le_hellingerIntegral_of_nonpos hα
+      rcases le_or_gt α 1 with hα1 | hα1
+      · exact absurd ha (hellingerIntegral_lt_top hα.le hα1).ne
+      · exact one_le_hellingerIntegral hα1.le
+    exact .inr (by rw [ha, ENNReal.top_mul (zero_lt_one.trans_le h1).ne'])
 
 /-- If the Hellinger integral of order `α` of a pair `P`, `Q` is the product of the Hellinger
 integrals of two pairs of probability measures, then the Rényi divergence of `P` from `Q` is the
