@@ -33,9 +33,9 @@ Let the labels and the base predictions of the rounds `t < T` take values `±1`,
 
 * `TauCeti.adaBoost_margin_le`: for every real `ρ`, the fraction of sample points with
   `yᵢ F_T(i) ≤ ρ ∑_{t<T} α_t` is at most `2^T ∏_{t<T} √(ε_t^(1-ρ) (1 - ε_t)^(1+ρ))`.
-* `TauCeti.adaBoost_trainingError_le`: the fraction of sample points with `yᵢ F_T(i) ≤ 0`, the
-  training error of the sign of `F T` whatever the sign of `0`, is at most
-  `∏_{t<T} 2 √(ε_t (1 - ε_t))`.
+* `TauCeti.adaBoost_trainingError_le`: the fraction of sample points with `yᵢ F_T(i) ≤ 0` is at
+  most `∏_{t<T} 2 √(ε_t (1 - ε_t))`; this fraction bounds the training error of the sign of
+  `F T` for any choice of the sign at `0`.
 * `TauCeti.adaAlpha_isMinOn`: `α_t` minimizes the exponential loss
   `a ↦ ∑ᵢ exp (-yᵢ (F_t(i) + a H_t(i)))` along `H t`.
 * `TauCeti.adaBoost_bounds`: the four statements together, with
@@ -143,15 +143,6 @@ private theorem adaError_mul_sum (y : Fin m → ℝ) (H : ℕ → Fin m → ℝ)
   simp only [adaError_def, adaDist_def, div_mul_eq_mul_div, ← Finset.sum_div]
   exact mul_div_cancel_right₀ _ hS
 
-/-- For labels and predictions `±1`, `exp (-y (f + a h))` is `exp (-y f)` times `e^{-a}` when
-`h = y` and times `e^a` otherwise. -/
-private theorem exp_neg_mul_add_mul {y h : ℝ} (hy : y = 1 ∨ y = -1) (hh : h = 1 ∨ h = -1)
-    (f a : ℝ) :
-    exp (-(y * (f + a * h))) =
-      exp (-(y * f)) * (exp (-a) - (exp (-a) - exp a) * (if h = y then 0 else 1)) := by
-  rcases hy with rfl | rfl <;> rcases hh with rfl | rfl <;> norm_num <;> rw [← exp_add] <;>
-    ring_nf
-
 /-- The exponential loss along the base predictions of round `t`:
 `∑ᵢ exp (-yᵢ (F_t(i) + a H_t(i))) = (e^{-a} (1 - ε_t) + e^a ε_t) ∑ᵢ exp (-yᵢ F_t(i))`. -/
 private theorem sum_exp_neg_mul_adaScore_add {y : Fin m → ℝ} {H : ℕ → Fin m → ℝ} {t : ℕ}
@@ -164,34 +155,6 @@ private theorem sum_exp_neg_mul_adaScore_add {y : Fin m → ℝ} {H : ℕ → Fi
     ← Finset.mul_sum, mul_left_comm _ (exp (-a) - exp a), ← h]
   rw [← Finset.sum_mul]
   ring
-
-/-- For `0 < ε < 1` and `α = (1/2) log ((1 - ε) / ε)`, and every real `ρ`,
-`e^{ρ α} (e^{-α} (1 - ε) + e^α ε) = 2 √(ε^(1-ρ) (1 - ε)^(1+ρ))`. -/
-private theorem exp_mul_mul_exp_neg_mul_add {ε : ℝ} (h0 : 0 < ε) (h1 : ε < 1) (ρ : ℝ) :
-    exp (ρ * ((1 / 2) * log ((1 - ε) / ε))) *
-        (exp (-((1 / 2) * log ((1 - ε) / ε))) * (1 - ε) +
-          exp ((1 / 2) * log ((1 - ε) / ε)) * ε) =
-      2 * √(ε ^ (1 - ρ) * (1 - ε) ^ (1 + ρ)) := by
-  obtain ⟨a, rfl⟩ : ∃ a, exp a = ε := ⟨log ε, exp_log h0⟩
-  obtain ⟨b, hb⟩ : ∃ b, exp b = 1 - exp a := ⟨log (1 - exp a), exp_log (by linarith)⟩
-  rw [← hb, ← exp_sub, log_exp, ← exp_mul, ← exp_mul, ← exp_add (a * (1 - ρ)), ← exp_half,
-    ← exp_add (-(1 / 2 * (b - a))), ← exp_add (1 / 2 * (b - a)) a, mul_add, ← exp_add,
-    ← exp_add]
-  rw [show ρ * (1 / 2 * (b - a)) + (-(1 / 2 * (b - a)) + b) = (a * (1 - ρ) + b * (1 + ρ)) / 2 by
-      ring,
-    show ρ * (1 / 2 * (b - a)) + (1 / 2 * (b - a) + a) = (a * (1 - ρ) + b * (1 + ρ)) / 2 by ring]
-  ring
-
-/-- AM–GM for the exponential loss of one round: for `0 ≤ ε ≤ 1` and every `a`,
-`2 √(ε (1 - ε)) ≤ e^{-a} (1 - ε) + e^a ε`. -/
-private theorem two_mul_sqrt_le_exp_neg_mul_add {ε : ℝ} (h0 : 0 ≤ ε) (h1 : ε ≤ 1) (a : ℝ) :
-    2 * √(ε * (1 - ε)) ≤ exp (-a) * (1 - ε) + exp a * ε := by
-  have hu : 0 ≤ exp (-a) * (1 - ε) := mul_nonneg (exp_pos _).le (by linarith)
-  have hv : 0 ≤ exp a * ε := mul_nonneg (exp_pos _).le h0
-  have h : ε * (1 - ε) = exp (-a) * (1 - ε) * (exp a * ε) := by
-    rw [mul_mul_mul_comm, ← exp_add, neg_add_cancel, exp_zero, one_mul, mul_comm]
-  rw [h, sqrt_mul hu]
-  nlinarith [sq_sqrt hu, sq_sqrt hv, sq_nonneg (√(exp (-a) * (1 - ε)) - √(exp a * ε))]
 
 /-- The total weight `∑ᵢ exp (-yᵢ F_T(i))` after `T` rounds is `m` times the product of the
 normalizers `e^{-α_t} (1 - ε_t) + e^{α_t} ε_t` of the rounds `t < T`. -/
