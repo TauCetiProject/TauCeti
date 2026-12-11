@@ -163,8 +163,7 @@ def mapLowerSet (f : α →*o β) : LowerSet α →* LowerSet β where
     rw [LowerSet.coe_mul, Set.image_mul, lowerClosure_mul_distrib]
 
 /-- The extension of a lower set `s` along `f` is the lower closure of `f '' s`. -/
-@[to_additive (attr := simp) /-- The extension of a lower set `s` along `f` is the lower closure
-of `f '' s`. -/]
+@[to_additive /-- The extension of a lower set `s` along `f` is the lower closure of `f '' s`. -/]
 theorem mapLowerSet_apply (f : α →*o β) (s : LowerSet α) :
     f.mapLowerSet s = lowerClosure (f '' s) :=
   (rfl)
