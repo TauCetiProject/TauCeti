@@ -57,11 +57,12 @@ The following results need only a preordered time index. Sampling along a monoto
 preserves martingales, supermartingales, and submartingales with respect to the sampled
 filtration (`MeasureTheory.Martingale.comp`, `MeasureTheory.Supermartingale.comp`, and
 `MeasureTheory.Submartingale.comp`). The norm of a Banach-valued
-martingale is a submartingale (`MeasureTheory.Martingale.norm`), and raising an almost everywhere
-nonnegative real submartingale — in particular the norm of a Banach-valued martingale — to an
-integrable power `p ≥ 1` gives a submartingale (`MeasureTheory.Submartingale.rpow` and
-`MeasureTheory.Martingale.norm_rpow`). A square-integrable real
-martingale has conditional square equal to its current square plus the conditional square
+martingale is a submartingale (`MeasureTheory.Martingale.norm`), a continuous linear map between
+Banach spaces sends martingales to martingales (`ContinuousLinearMap.martingale_comp`), and raising
+an almost everywhere nonnegative real submartingale — in particular the norm of a Banach-valued
+martingale — to an integrable power `p ≥ 1` gives a submartingale
+(`MeasureTheory.Submartingale.rpow` and `MeasureTheory.Martingale.norm_rpow`). A square-integrable
+real martingale has conditional square equal to its current square plus the conditional square
 of its future increment (`MeasureTheory.Martingale.condExp_sq`), and the integral of its squared
 increment on an earlier event equals the integral of the difference of its squares
 (`MeasureTheory.Martingale.setIntegral_sub_sq`). For a real submartingale,
@@ -80,7 +81,9 @@ Shorter increments with the same starting date inherit deterministic norm bounds
 inherit Lᵖ integrability for `p ≥ 1` from the containing increment
 (`MeasureTheory.Martingale.memLp_sub_of_le`).
 Nonnegative submartingale values inherit Lᵖ
-integrability from later values for `p ≥ 1` (`MeasureTheory.Submartingale.memLp_of_le`).
+integrability from later values for `p ≥ 1` (`MeasureTheory.Submartingale.memLp_of_le`), and
+their norms have nondecreasing set integrals over earlier events
+(`MeasureTheory.Submartingale.setLIntegral_eNorm_le`).
 
 If `V / N` is a martingale under `Q` for a real process `N`, then `V` is recovered from its value
 at a later date `j` as `V i = N i * Q[V j / N j | ℱ i]` wherever `N i` does not vanish
@@ -388,6 +391,14 @@ theorem Martingale.norm (hX : Martingale X ℱ μ) :
   filter_upwards [hX.condExp_ae_eq hst, norm_condExp_le (m := ℱ s) (X t)] with ω he hle
   simpa only [he] using hle
 
+/-- A continuous linear map between Banach spaces sends martingales to martingales. -/
+theorem _root_.ContinuousLinearMap.martingale_comp {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] [CompleteSpace F] (T : E →L[ℝ] F) (hX : Martingale X ℱ μ) :
+    Martingale (fun t ω ↦ T (X t ω)) ℱ μ :=
+  ⟨fun t ↦ T.continuous.comp_stronglyMeasurable (hX.stronglyAdapted t), fun s t hst ↦
+    (T.comp_condExp_comm (hX.integrable t)).symm.trans
+      ((hX.condExp_ae_eq hst).mono fun ω hω ↦ by simp only [Function.comp_apply, hω])⟩
+
 /-- A martingale value inherits Lᵖ integrability from a later value for `p ≥ 1`. -/
 theorem Martingale.memLp_of_le (hX : Martingale X ℱ μ) {i j : ι} (hij : i ≤ j)
     {p : ℝ≥0∞} (hp : 1 ≤ p) (hj : MemLp (X j) p μ) : MemLp (X i) p μ :=
@@ -536,6 +547,19 @@ theorem Submartingale.setLIntegral_ofReal_le [SigmaFiniteFiltration μ ℱ]
     exact lintegral_congr fun ω ↦ by simp [posPart_def]
   rw [h, h]
   exact ENNReal.ofReal_le_ofReal (hpos.setIntegral_le hij hs)
+
+/-- **Norms of a nonnegative submartingale in set integrals.** On a σ-finite filtration, if a real
+submartingale is almost everywhere nonnegative at time `i`, then the nonnegative integral of its
+norm over a set measurable at time `i` does not decrease from time `i` to a later time `j`. -/
+theorem Submartingale.setLIntegral_eNorm_le [SigmaFiniteFiltration μ ℱ]
+    (hY : Submartingale Y ℱ μ) {i j : ι} (hij : i ≤ j) (hnn : 0 ≤ᵐ[μ] Y i) {s : Set Ω}
+    (hs : MeasurableSet[ℱ i] s) :
+    ∫⁻ ω in s, ‖Y i ω‖ₑ ∂μ ≤ ∫⁻ ω in s, ‖Y j ω‖ₑ ∂μ := by
+  calc
+    _ = ∫⁻ ω in s, ENNReal.ofReal (Y i ω) ∂μ :=
+      lintegral_congr_ae <| ae_restrict_of_ae <| hnn.mono fun ω h ↦ Real.eNorm_of_nonneg h
+    _ ≤ ∫⁻ ω in s, ENNReal.ofReal (Y j ω) ∂μ := hY.setLIntegral_ofReal_le hij hs
+    _ ≤ _ := lintegral_mono fun ω ↦ Real.ofReal_le_eNorm _
 
 omit [CompleteSpace E] in
 /-- The integral of a predictable height times a later martingale increment is zero.

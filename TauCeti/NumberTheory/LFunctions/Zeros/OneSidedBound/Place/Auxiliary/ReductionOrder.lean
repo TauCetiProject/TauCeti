@@ -54,7 +54,7 @@ theorem natCast_mem_of_mem_auxiliaryPrimePlaces {w : HeightOneSpectrum (𝓞 E)}
   exact w.asIdeal.mul_mem_right _ (D.mem_auxiliaryPrimePlaces_iff.mp hw)
 
 /-- The complex conjugate of the auxiliary factor is the stored norm witness `π_M`. -/
-theorem ringOfIntegersComplexConj_auxiliaryLevelFactor :
+@[simp] theorem ringOfIntegersComplexConj_auxiliaryLevelFactor :
     ringOfIntegersComplexConj E D.auxiliaryLevelFactor =
       algebraMap (𝓞 P.baseField) (𝓞 E) D.πM := by
   apply RingOfIntegers.ext

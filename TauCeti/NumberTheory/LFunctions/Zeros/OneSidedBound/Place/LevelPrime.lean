@@ -10,7 +10,7 @@ public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.AdmissibleData
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.SplitPrimes
 import TauCeti.NumberTheory.NumberField.PrimeIdeal
 import TauCeti.NumberTheory.NumberField.SplitsCompletely.Basic
-import TauCeti.RingTheory.RamificationInertia.ConjugateFactors
+import TauCeti.NumberTheory.NumberField.CMField.ConjugateFactor
 
 /-!
 # Places of the level factor in a cyclotomic host
@@ -94,37 +94,13 @@ cardinality. In particular the number of scalar ramification tests is the number
 infinite places, not the absolute degree of the host. -/
 theorem card_levelPrimePlaces : D.levelPrimePlaces.card = Fintype.card (InfinitePlace E) := by
   classical
-  let : Fact D.N.Prime := ⟨D.prime_N⟩
-  let p : Ideal ℤ := span {(D.N : ℤ)}
-  have : Finite (p.primesOver (𝓞 E)) := (Algebra.QuasiFinite.finite_primesOver p).to_subtype
-  have he (w : p.primesOver (𝓞 E)) : w.val.ramificationIdx ℤ = 1 :=
-    w.val.ramificationIdx_eq_one_of_ncard_primesOver_int_eq_finrank p
-      D.ncard_primesOver_levelPrime
-  let e : D.levelPrimePlaces ≃ {w : p.primesOver (𝓞 E) // D.πN ∈ w.val} :=
-    { toFun := fun w ↦
-        ⟨⟨w.val.asIdeal, w.val.isPrime, D.liesOver_of_mem_levelPrimePlaces w.property⟩,
-          D.mem_levelPrimePlaces_iff.mp w.property⟩
-      invFun := fun w ↦ ⟨heightOneSpectrumOfLiesOver D.N w.val.val,
-        D.mem_levelPrimePlaces_iff.mpr (by simpa using w.property)⟩
-      left_inv := fun w ↦ Subtype.ext (HeightOneSpectrum.ext (by simp))
-      right_inv := fun w ↦ Subtype.ext (Subtype.ext (by simp)) }
   let : IsCMField E := IsCMField.of_isAbelianGalois E
-  have h := Ideal.card_primesOver_eq_two_mul_of_mul_eq_algebraMap
-    ((ringOfIntegersComplexConj E).restrictScalars ℤ) (r := (D.N : ℤ)) (c := 1)
-    (by simpa using (Nat.cast_ne_zero.mpr D.prime_N.ne_zero : (D.N : 𝓞 E) ≠ 0))
-    (fun h ↦ D.prime_N.not_dvd_one (Int.natCast_dvd_natCast.mp (Ideal.mem_span_singleton.mp h))) he
+  apply card_conjugateFactor_places D.ncard_primesOver_levelPrime (c := 1) (a := D.πN)
+    (fun h ↦ D.prime_N.not_dvd_one (Int.natCast_dvd_natCast.mp (Ideal.mem_span_singleton.mp h)))
     (by simpa using D.πN_mul_conj)
-  rw [← ENat.card_congr e] at h
-  simp only [ENat.card_eq_coe_natCard] at h
-  have hcard : Nat.card (p.primesOver (𝓞 E)) = 2 * Nat.card D.levelPrimePlaces := by
-    exact_mod_cast h
-  have h' : (p.primesOver (𝓞 E)).ncard = 2 * D.levelPrimePlaces.card := by
-    simpa only [Nat.card_coe_set_eq, Nat.card_eq_fintype_card (α := D.levelPrimePlaces),
-      Fintype.card_coe] using hcard
-  rw [D.ncard_primesOver_levelPrime, IsTotallyComplex.finrank] at h'
-  rw [InfinitePlace.card_eq_nrRealPlaces_add_nrComplexPlaces, IsTotallyComplex.nrRealPlaces_eq_zero,
-    zero_add]
-  omega
+  intro w
+  exact ⟨fun h ↦ ⟨D.liesOver_of_mem_levelPrimePlaces h, D.mem_levelPrimePlaces_iff.mp h⟩,
+    fun h ↦ D.mem_levelPrimePlaces_iff.mpr h.2⟩
 
 /-- The number of places of the level factor is at most the twelfth power of the short cutoff. -/
 theorem card_levelPrimePlaces_le : D.levelPrimePlaces.card ≤ x ^ 12 := by

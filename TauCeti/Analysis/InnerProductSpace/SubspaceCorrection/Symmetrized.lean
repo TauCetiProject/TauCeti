@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
+public import Mathlib.Analysis.InnerProductSpace.Spectrum
 import TauCeti.Analysis.Normed.Operator.FiniteDimensional
 
 /-!
@@ -91,6 +92,11 @@ theorem inner_symmetrized_apply (T : V →L[𝕜] V) (x : V) :
       simp only [sub_apply, inner_sub_left, mul_def, comp_apply, adjoint_inner_left,
         one_def, id_apply, inner_self_eq_norm_sq_to_K]
 
+/-- The real quadratic form of the symmetrized smoother is the decrease in squared error norm. -/
+theorem re_inner_symmetrized_apply (T : V →L[𝕜] V) (x : V) :
+    RCLike.re ⟪T.symmetrized x, x⟫_𝕜 = ‖x‖ ^ 2 - ‖(1 - T) x‖ ^ 2 := by
+  simp only [T.inner_symmetrized_apply, map_sub, ← RCLike.ofReal_pow, RCLike.ofReal_re]
+
 omit [CompleteSpace V] in
 /-- In a finite-dimensional real or complex inner product space, the forward error operator
 of a smoother has norm strictly less than one if and only if the symmetrized smoother has
@@ -104,5 +110,21 @@ theorem norm_one_sub_lt_one_iff [FiniteDimensional 𝕜 V] (T : V →L[𝕜] V) 
   refine forall_congr' fun v ↦ imp_congr_right fun _ ↦ ?_
   simp only [one_mul, reApplyInnerSelf_apply, inner_symmetrized_apply, map_sub,
     RCLike.re_ofReal_pow, sub_pos, sq_lt_sq₀ (norm_nonneg _) (norm_nonneg _)]
+
+open Module (finrank)
+
+variable [FiniteDimensional 𝕜 V] {n : ℕ}
+
+/-- Every eigenvalue of the symmetrized smoother is at most one, whether or not
+the forward error operator is a contraction. -/
+theorem eigenvalues_symmetrized_le_one (T : V →L[𝕜] V)
+    (hn : finrank 𝕜 V = n) (k : Fin n) :
+    T.isSelfAdjoint_symmetrized.isSymmetric.eigenvalues hn k ≤ 1 := by
+  let hS := T.isSelfAdjoint_symmetrized.isSymmetric
+  have h := T.re_inner_symmetrized_apply (hS.eigenvectorBasis hn k)
+  rw [← coe_coe, hS.apply_eigenvectorBasis] at h
+  simp only [inner_smul_left, RCLike.conj_ofReal, inner_self_eq_norm_sq_to_K,
+    OrthonormalBasis.norm_eq_one, RCLike.ofReal_one, one_pow, mul_one, RCLike.ofReal_re] at h
+  linarith [sq_nonneg ‖(1 - T) (hS.eigenvectorBasis hn k)‖]
 
 end ContinuousLinearMap
