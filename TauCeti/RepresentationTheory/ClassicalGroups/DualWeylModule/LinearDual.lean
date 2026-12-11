@@ -195,13 +195,9 @@ variable (R : Type*) [CommRing R] (N : ℕ) {n : ℕ} (d : Fin n → ℕ)
 /-- The **Weyl module of weight `(d, e)`**: the restriction of the action on the Weyl module
 `Module.Dual R ∇` to `GL_N(R)`, twisted by the `e`-th power of the determinant. -/
 noncomputable def polynomialWeylRepGL (e : ℤ) :
-    Representation R (GL (Fin N) R) (Module.Dual R (dualWeylModule R N d)) where
-  toFun g := ((GeneralLinearGroup.det g ^ e : Rˣ) : R) •
-    polynomialWeylRep R N d (g : Matrix (Fin N) (Fin N) R)
-  map_one' := by
-    rw [map_one, _root_.one_zpow, Units.val_one, one_smul, Units.val_one, map_one]
-  map_mul' g h := by
-    rw [map_mul, mul_zpow, Units.val_mul, Units.val_mul, map_mul, smul_mul_smul_comm]
+    Representation R (GL (Fin N) R) (Module.Dual R (dualWeylModule R N d)) :=
+  Representation.charTwist ((GeneralLinearGroup.det : GL (Fin N) R →* Rˣ) ^ e)
+    ((polynomialWeylRep R N d).comp (Units.coeHom _))
 
 variable {R N d}
 
@@ -209,8 +205,8 @@ variable {R N d}
 theorem polynomialWeylRepGL_apply (e : ℤ) (g : GL (Fin N) R) :
     polynomialWeylRepGL R N d e g =
       ((GeneralLinearGroup.det g ^ e : Rˣ) : R) •
-        (mulLeftMap (g : Matrix (Fin N) (Fin N) R)).dualMap :=
-  (rfl)
+        (mulLeftMap (g : Matrix (Fin N) (Fin N) R)).dualMap := by
+  simp [polynomialWeylRepGL]
 
 end GeneralLinear
 
@@ -262,6 +258,13 @@ theorem dualCoordEquiv_apply (φ : Module.Dual R (dualWeylModule R N fun s : Fin
     dualCoordEquiv hμ φ T = φ (standardBasis R N hμ T) :=
   (rfl)
 
+/-- The form with coordinates `c` takes the value `c T` on the standard bideterminant at `T`. -/
+@[simp]
+theorem dualCoordEquiv_symm_apply_standardBasis (c : BoundedSSYT N μ → R)
+    (T : BoundedSSYT N μ) :
+    (dualCoordEquiv hμ).symm c (standardBasis R N hμ T) = c T := by
+  exact Module.Basis.constr_basis (standardBasis R N hμ) R c T
+
 /-- The substitution `f ↦ f(z x)` sends the standard bideterminant `b_T` in `N'` rows to the
 combination of the standard bideterminants in `N` rows with the row `T` of the Schur matrix of `z`
 as coefficients. -/
@@ -283,6 +286,7 @@ theorem toMatrix_mulLeftMap [DecidableEq (BoundedSSYT N' μ)] (z : Matrix (Fin N
 /-- **The Schur matrix is the matrix of the action on the Weyl module.** In the coordinates dual
 to the standard bideterminants, the transpose `φ ↦ φ(· (z x))` of the substitution by an
 `N' × N` matrix `z` acts by the Schur matrix of `z`. -/
+@[simp]
 theorem dualCoordEquiv_dualMap_mulLeftMap (z : Matrix (Fin N') (Fin N) R)
     (φ : Module.Dual R (dualWeylModule R N fun s : Fin n => μ.rowLen s)) :
     dualCoordEquiv hμ ((mulLeftMap z).dualMap φ) = schurMatrix μ z *ᵥ dualCoordEquiv hμ φ := by
