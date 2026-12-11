@@ -113,8 +113,11 @@ theorem qExpansion_etaQuotient_prime (hp : p.Prime) (ha : r 1 = a) (hb : r p = b
   rw [UpperHalfPlane.qExpansion_eq_taylorSeries
       (analyticAt_cuspFunction_etaQuotient_prime hp ha hb hm),
     taylorSeries_congr (cuspFunction_etaQuotient_prime_eventuallyEq hp ha hb hm)]
-  change taylorSeries ((fun q : ℂ ↦ q) ^ m * ((eulerFunction : ℂ → ℂ) ^ a *
-    (fun q : ℂ ↦ eulerFunction (q ^ p)) ^ b)) 0 = _
+  -- the pointwise product in the `Pi.mul`/`Pi.pow` form of `taylorSeries_mul`/`taylorSeries_pow`
+  rw [show (fun q : ℂ ↦ q ^ m * (eulerFunction q ^ a * eulerFunction (q ^ p) ^ b)) =
+      (fun q : ℂ ↦ q) ^ m * ((eulerFunction : ℂ → ℂ) ^ a *
+        (fun q : ℂ ↦ eulerFunction (q ^ p)) ^ b) from
+    funext fun q ↦ by simp only [Pi.mul_apply, Pi.pow_apply]]
   rw [taylorSeries_mul (hX.pow m) (hEa.mul (hE.pow b)), taylorSeries_mul hEa (hE.pow b),
     taylorSeries_pow hX, taylorSeries_pow hE₀, taylorSeries_pow hE,
     taylorSeries_id, taylorSeries_eulerFunction, taylorSeries_eulerFunction_comp_pow p hp.ne_zero]

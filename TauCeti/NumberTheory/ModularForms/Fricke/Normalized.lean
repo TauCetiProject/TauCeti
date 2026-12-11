@@ -64,8 +64,8 @@ whole arithmetic content of the file; everything else is bookkeeping around it.
   counterpart: `𝒲_N (𝒲_N f) = (-1) ^ k • f`.
 * `TauCeti.normalizedFrickeOperator_involutive`,
   `TauCeti.normalizedFrickeOperatorCusp_involutive`: **in even weight `𝒲_N` is an involution**.
-* `TauCeti.normalizedFrickeOperatorCusp_level_one`: at level one `𝒲₁` is the identity on cusp
-  forms, as the Fricke matrix is then `S` (`TauCeti.frickeGL_one`).
+* `TauCeti.normalizedFrickeOperator_level_one`, `TauCeti.normalizedFrickeOperatorCusp_level_one`:
+  at level one `𝒲₁` is the identity, as the Fricke matrix is then `S` (`TauCeti.frickeGL_one`).
 * `TauCeti.isCompl_eigenspace_normalizedFrickeOperator`,
   `TauCeti.isCompl_eigenspace_normalizedFrickeOperatorCusp`: in even weight the `+1` and `-1`
   eigenspaces of `𝒲_N` are complementary — the splitting the sign of the functional equation is
@@ -221,7 +221,20 @@ public theorem frickeGL_one : frickeGL ℝ 1 = mapGL ℝ ModularGroup.S := by
   ext i j
   fin_cases i <;> fin_cases j <;> simp [ModularGroup.S]
 
-/-- **At level one `𝒲₁` is the identity** on cusp forms. -/
+/-- **At level one `𝒲₁` is the identity** on modular forms: the Fricke matrix is `S`, which lies in
+`Γ₁(1)`, and the scalar is `1`. -/
+@[simp]
+public theorem normalizedFrickeOperator_level_one {k : ℤ}
+    (f : ModularForm ((Gamma1 1).map (mapGL ℝ)) k) :
+    normalizedFrickeOperator (N := 1) k f = f := by
+  apply DFunLike.coe_injective
+  rw [coe_normalizedFrickeOperator, atkinLehnerNormalizer_one, one_smul, frickeGL_one,
+    SlashInvariantFormClass.slash_action_eq _ _ (Subgroup.mem_map_of_mem _ ((Gamma1_mem 1 _).mpr
+      ⟨Subsingleton.elim _ _, Subsingleton.elim _ _, Subsingleton.elim _ _⟩))]
+
+/-- **At level one `𝒲₁` is the identity** on cusp forms, as on modular forms
+(`normalizedFrickeOperator_level_one`). -/
+@[simp]
 public theorem normalizedFrickeOperatorCusp_level_one {k : ℤ}
     (f : CuspForm ((Gamma1 1).map (mapGL ℝ)) k) :
     normalizedFrickeOperatorCusp (N := 1) k f = f := by
