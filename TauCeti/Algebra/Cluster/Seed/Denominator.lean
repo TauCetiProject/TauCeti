@@ -87,6 +87,25 @@ theorem denominatorVector_map (s : Seed c row 1 B) (f : B →ₐ[R] C)
       s.denominatorVector x := by
   rw [denominatorVector, denominatorVector, laurentChartExpansion_map]
 
+@[simp]
+theorem reducedNumerator_zero (s : Seed c row 1 B) :
+    s.reducedNumerator 0 = 0 := by
+  rw [reducedNumerator, map_zero, LaurentRing.reducedNumerator_zero]
+
+@[simp]
+theorem reducedNumerator_coordinate [Nontrivial R] (s : Seed c row 1 B) (i : I) :
+    s.reducedNumerator
+        ⟨s.chart.monomial (Finsupp.single i 1), s.coordinate_mem_chartAlgebra Set.univ i⟩ = 1 := by
+  rw [reducedNumerator, laurentChartExpansion_coordinate, LaurentRing.reducedNumerator_X]
+
+/-- Transporting a seed along an injective ambient algebra map preserves reduced numerators. -/
+@[simp]
+theorem reducedNumerator_map (s : Seed c row 1 B) (f : B →ₐ[R] C)
+    (hf : Function.Injective f) (x : s.chartAlgebra Set.univ) :
+    (s.map f hf).reducedNumerator ⟨f x, s.map_mem_chartAlgebra f hf x.property⟩ =
+      s.reducedNumerator x := by
+  rw [reducedNumerator, reducedNumerator, laurentChartExpansion_map]
+
 /-- Clearing the denominator of a chart element: multiplying `x` by the seed monomial at its
 denominator vector gives the chart evaluation of its reduced numerator. -/
 theorem laurentChart_toLaurent_reducedNumerator (s : Seed c row 1 B)
