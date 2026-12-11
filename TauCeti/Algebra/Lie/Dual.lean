@@ -299,3 +299,21 @@ theorem iSup_eigenspace_toEnd_dual_eq_top {x : L}
 end Eigenspace
 
 end TauCeti.LieModule
+
+namespace Module.Dual
+
+variable {K L M : Type*} [CommRing K] [IsDomain K] [LieRing L] [LieAlgebra K L]
+  [AddCommGroup M] [Module K M] [LieRingModule L M] [LieModule K L M]
+
+/-- Eigenvectors in a module and its contragredient dual pair to zero unless their weights
+sum to zero. No finite-dimensionality or semisimplicity is required. -/
+theorem apply_eq_zero_of_mem_eigenspace (φ : Dual K M) {x : L} {μ ν : K} {m : M}
+    (hφ : φ ∈ (LieModule.toEnd K L (Dual K M) x).eigenspace μ)
+    (hm : m ∈ (LieModule.toEnd K L M x).eigenspace ν) (hμν : μ + ν ≠ 0) : φ m = 0 := by
+  have H := LinearMap.congr_fun (Module.End.mem_eigenspace_iff.mp hφ) m
+  have hm' : ⁅x, m⁆ = ν • m := Module.End.mem_eigenspace_iff.mp hm
+  rw [LieModule.toEnd_apply_apply, lie_apply, hm', map_smul,
+    LinearMap.smul_apply, smul_eq_mul, smul_eq_mul] at H
+  exact (mul_eq_zero.mp (show (μ + ν) * φ m = 0 by linear_combination -H)).resolve_left hμν
+
+end Module.Dual
