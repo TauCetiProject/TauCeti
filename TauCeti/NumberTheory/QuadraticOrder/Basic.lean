@@ -7,6 +7,7 @@ module
 public import Mathlib.RingTheory.QuadraticAlgebra
 public import Mathlib.RingTheory.IntegralClosure.IsIntegral.Basic
 public import Mathlib.Algebra.QuadraticAlgebra.Int
+import Mathlib.RingTheory.Localization.Module
 import TauCeti.Data.Int.DivMod
 
 /-!
@@ -107,8 +108,10 @@ private theorem lift_eq_equiv_algebraMap (z : QuadraticAlgebra ℤ ((D - D ^ 2) 
 
 /-- The integral-model generator maps to the half-integral generator. -/
 @[simp] theorem lift_omega : lift D hD ω = generator D := by
-  rw [lift_eq_equiv_algebraMap]
-  ext <;> simp [integralModelToSquareRootModelAlgEquiv, generator]
+  rw [lift_eq_equiv_algebraMap, QuadraticAlgebra.Int.algebraMap_omega]
+  rw [integralModelToSquareRootModelAlgEquiv, changeGeneratorEquiv_apply, changeGenerator_omega]
+  simpa only [Algebra.algebraMap_eq_smul_one, Units.val_mk0, generator_re, generator_im,
+    add_comm] using re_smul_add_im_smul (generator D)
 
 /-- Evaluation of the integral-model embedding in its two coefficients. -/
 theorem lift_apply (z : QuadraticAlgebra ℤ ((D - D ^ 2) / 4) D) :
@@ -134,8 +137,8 @@ theorem generator_mul_generator :
 /-- The integral-model embedding `lift D hD` is injective. -/
 theorem lift_injective : Function.Injective (lift D hD) := by
   intro z w h
-  rw [lift_eq_equiv_algebraMap, lift_eq_equiv_algebraMap] at h
-  exact FaithfulSMul.algebraMap_injective _ _
+  simp only [lift, AlgHom.comp_apply, AlgEquiv.toAlgHom_apply, AlgEquiv.restrictScalars_apply] at h
+  exact QuadraticAlgebra.baseChange_injective ℚ _ _
     ((integralModelToSquareRootModelAlgEquiv D hD).injective h)
 
 /-- The actual integral order as a subalgebra of the quadratic algebra. -/
@@ -203,16 +206,21 @@ theorem discr_basis : Algebra.discr ℤ (basis D hD) = D := by
           (QuadraticAlgebra.basis ((D - D ^ 2) / 4) D) (equivToSubalgebra D hD)).symm
     _ = D := by rw [Algebra.discr_quadraticAlgebra, parameter_discr D hD]
 
+open scoped nonZeroDivisors in
 /-- The embedded order spans the rational quadratic algebra. -/
 theorem span_toSubalgebra_eq_top :
     Submodule.span ℚ (toSubalgebra D hD : Set (QuadraticAlgebra ℚ (D : ℚ) 0)) = ⊤ := by
-  refine top_unique fun z _ ↦ ?_
-  have hz : z = (z.re - D * z.im) • (1 : QuadraticAlgebra ℚ (D : ℚ) 0) +
-      (2 * z.im) • generator D := by
-    ext <;> simp <;> ring
-  rw [hz]
-  exact add_mem (Submodule.smul_mem _ _ (Submodule.subset_span (one_mem _)))
-    (Submodule.smul_mem _ _ (Submodule.subset_span (generator_mem_toSubalgebra D hD)))
+  let A := QuadraticAlgebra ℤ ((D - D ^ 2) / 4) D
+  have hspan := span_eq_top_localization_localization ℚ ℤ⁰
+    (QuadraticAlgebra ℚ (((D - D ^ 2) / 4 : ℤ) : ℚ) (D : ℚ))
+    (Submodule.span_univ (M := A))
+  rw [Set.image_univ] at hspan
+  let e := integralModelToSquareRootModelAlgEquiv D hD
+  have hlift : ⇑(lift D hD) = e.toLinearMap ∘ algebraMap A _ :=
+    funext (lift_eq_equiv_algebraMap D hD)
+  rw [toSubalgebra, AlgHom.coe_range, hlift, Set.range_comp, ← Submodule.map_span,
+    hspan, Submodule.map_top, LinearMap.range_eq_top]
+  exact e.surjective
 
 /-- **The order `ℤ[(D + √D)/2]` is the integral closure of `ℤ` exactly when `D` is fundamental.**
 For every `D ≡ 0, 1 mod 4`, square or not, the subalgebra
