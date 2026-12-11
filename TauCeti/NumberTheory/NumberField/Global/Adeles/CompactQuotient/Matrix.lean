@@ -30,6 +30,7 @@ noncomputable def principalMatrixSubgroup (m n : Type*) : AddSubgroup (Matrix m 
   ((algebraMap K 𝔸[K]).toAddMonoidHom.mapMatrix).range
 
 /-- The principal matrix subgroup consists of the entrywise images of rational matrices. -/
+@[simp]
 theorem mem_principalMatrixSubgroup {m n : Type*} {M : Matrix m n 𝔸[K]} :
     M ∈ principalMatrixSubgroup K m n ↔ ∃ T : Matrix m n K, T.map (algebraMap K 𝔸[K]) = M :=
   (Iff.rfl)
