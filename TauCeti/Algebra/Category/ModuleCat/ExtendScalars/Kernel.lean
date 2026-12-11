@@ -105,10 +105,8 @@ lemma kernelComparisonExtendScalarsArrowIso_inv_right_comp_ι (d : M ⟶ N) :
         kernel.ι ((extendScalars (algebraMap R S)).map d) =
       ofHom (LinearMap.ker (AlgebraTensorModule.lTensor S S d.hom)).subtype ≫
         (extendScalarsAlgebraMapIso M).inv := by
-  rw [← cancel_epi (kernelComparisonExtendScalarsArrowIso (S := S) d).hom.right,
-    ← Arrow.comp_right_assoc, Iso.hom_inv_id, Arrow.id_right, Category.id_comp,
-    kernelComparisonExtendScalarsArrowIso_hom_right_comp_subtype_assoc, Iso.hom_inv_id,
-    Category.comp_id]
+  rw [← cancel_epi (kernelComparisonExtendScalarsArrowIso (S := S) d).hom.right]
+  simp [← Arrow.comp_right_assoc]
 
 /-- Extension of scalars along `R → S` preserves the kernel of `d` up to an epimorphism exactly
 when the base change map on kernels `S ⊗[R] ker d → ker (S ⊗ d)` is surjective. -/

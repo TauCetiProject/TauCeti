@@ -106,7 +106,8 @@ of its differential `K.d n (n + 1)`, as no differential enters degree `n`. -/
 noncomputable def homologyIsoKernel : K.homology n ≅ kernel (K.d n (n + 1)) :=
   (K.isoHomologyπ (n - 1) n (by simp)
       ((K.isZero_of_isStrictlyGE n (n - 1) (by omega)).eq_of_src _ _)).symm ≪≫
-    (K.cyclesIsKernel n (n + 1) (by simp)).conePointUniqueUpToIso (limit.isLimit _)
+    (K.cyclesIsKernel n (n + 1) (by simp)).conePointUniqueUpToIso
+      (t := KernelFork.ofι _ (kernel.condition _)) (kernelIsKernel _)
 
 /-- Under `CochainComplex.homologyIsoKernel`, the projection of the cycles onto the cohomology in
 degree `n` is the identification of the cycles with the kernel of `K.d n (n + 1)`. -/
@@ -116,10 +117,10 @@ lemma homologyπ_comp_homologyIsoKernel_hom :
       kernel.lift (K.d n (n + 1)) (K.iCycles n) (by simp) := by
   refine (cancel_mono (kernel.ι (K.d n (n + 1)))).1 ?_
   simp only [homologyIsoKernel, Iso.trans_hom, Iso.symm_hom, Category.assoc, kernel.lift_ι]
-  -- `kernel.ι` is, by definition, the projection of the limit of the kernel diagram at `zero`.
-  change _ ≫ _ ≫ _ ≫ limit.π (parallelPair (K.d n (n + 1)) 0) WalkingParallelPair.zero = _
-  rw [limit.conePointUniqueUpToIso_hom_comp]
-  simp
+  have h := IsLimit.conePointUniqueUpToIso_hom_comp (K.cyclesIsKernel n (n + 1) (by simp))
+    (kernelIsKernel (K.d n (n + 1))) WalkingParallelPair.zero
+  simp only [Fork.ofι_π_app] at h
+  simp [h]
 
 end HomologyIsoKernel
 
