@@ -11,6 +11,7 @@ public import Mathlib.Algebra.Order.Ring.Defs
 import Mathlib.Algebra.Order.BigOperators.Group.Multiset
 import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Multiset
 public import TauCeti.RingTheory.PowerSeries.Rescale
+import TauCeti.Algebra.MvPolynomial.Degrees
 
 /-!
 # Elementary symmetric polynomials
@@ -33,13 +34,16 @@ product in elementary symmetric polynomials.
   `Multiset.esymm_cons_zero_eq_snoc` lists `e₁, …, e_{n+1}` of `0 ::ₘ s` for `card s ≤ n`.
 * `Multiset.esymm_replicate_zero`: the positive-degree elementary symmetric functions of a
   multiset of zeros vanish, and `Multiset.esymm_replicate_one`: those of `n` ones are the
-  binomial coefficients `(n choose j)`.
+  binomial coefficients `(n choose j)`. More generally, `Multiset.esymm_eq_choose_count_one`:
+  those of a multiset of zeros and ones are `(c choose j)`, with `c` the number of ones.
 * `Multiset.esymm_one`: `e₁(s)` is the sum of `s`, and `Multiset.esymm_one_map_mul_product`:
   `e₁(s t) = e₁(s) e₁(t)` for the product alphabet `s t`.
 * `MvPolynomial.esymm_card`: `e_n(X₁, …, X_n)` is the product of the variables, and
   `MvPolynomial.esymm_eq_zero_of_card_lt`: `e_k(X₁, …, X_n)` vanishes for `k > n`.
 * `MvPolynomial.constantCoeff_esymm`: `e_k(X₁, …, X_n)` has constant coefficient zero for
   `k > 0`.
+* `MvPolynomial.totalDegree_esymm_map_X_le`: `e_n` of the variables of a finite set has total
+  degree at most `n`.
 * `MvPolynomial.map_rename_univ_val_map_X`, `MvPolynomial.map_aeval_snoc_zero_univ_val_map_X`:
   permuting the variables fixes the multiset of all variables, and setting the last of `d + 1`
   variables to zero turns it into that of the first `d` variables and a zero.
@@ -135,6 +139,27 @@ theorem Multiset.esymm_replicate_one {R : Type*} [CommSemiring R] (n j : ℕ) :
     | zero => simp
     | succ j => rw [Multiset.replicate_succ, Multiset.esymm_cons, ih, ih, one_mul,
         Nat.choose_succ_succ', Nat.cast_add, add_comm]
+
+/-- The elementary symmetric functions of a multiset of zeros and ones are binomial
+coefficients: `eₙ(m) = (c choose n)`, where `c` is the number of ones in `m`. -/
+theorem Multiset.esymm_eq_choose_count_one {R : Type*} [CommSemiring R] [DecidableEq R]
+    {m : Multiset R} (h : ∀ a ∈ m, a = 0 ∨ a = 1) (n : ℕ) :
+    m.esymm n = ((m.count 1).choose n : R) := by
+  nontriviality R
+  induction m using Multiset.induction_on generalizing n with
+  | empty =>
+    cases n with
+    | zero => simp
+    | succ n => rw [Multiset.esymm_of_card_lt (by simp)]; simp
+  | cons a m ih =>
+    have ih' := ih fun b hb => h b (Multiset.mem_cons_of_mem hb)
+    cases n with
+    | zero => simp
+    | succ n =>
+      rcases h a (Multiset.mem_cons_self a m) with rfl | rfl
+      · rw [Multiset.esymm_cons_zero, ih', Multiset.count_cons_of_ne one_ne_zero]
+      · rw [Multiset.esymm_cons, ih', ih', one_mul, Multiset.count_cons_self,
+          Nat.choose_succ_succ', Nat.cast_add, add_comm]
 
 /-- Adjoining a zero to a multiset `s` of at most `n` elements appends `0` to its elementary
 symmetric values: `e_{j+1}(0, s)` for `j < n + 1` is `e₁(s), …, eₙ(s), 0`. -/
@@ -328,6 +353,16 @@ theorem MvPolynomial.constantCoeff_esymm {σ : Type*} [Fintype σ] {R : Type*} [
   simp only [MvPolynomial.esymm, map_sum, map_prod, MvPolynomial.constantCoeff_X]
   refine Finset.sum_eq_zero fun t ht ↦ ?_
   rw [Finset.prod_const, (Finset.mem_powersetCard.1 ht).2, zero_pow hn]
+
+/-- The elementary symmetric function of degree `n` in the variables `Xᵢ`, `i ∈ s`, has total
+degree at most `n`. -/
+theorem MvPolynomial.totalDegree_esymm_map_X_le {σ R : Type*} [CommSemiring R] (s : Finset σ)
+    (n : ℕ) : ((s.val.map (MvPolynomial.X : σ → MvPolynomial σ R)).esymm n).totalDegree ≤ n := by
+  rw [Finset.esymm_map_val]
+  refine (MvPolynomial.totalDegree_finsetSum _ _).trans (Finset.sup_le fun t ht => ?_)
+  refine (MvPolynomial.totalDegree_finsetProd _ _).trans ?_
+  rw [← (Finset.mem_powersetCard.mp ht).2, Finset.card_eq_sum_ones]
+  exact Finset.sum_le_sum fun i _ => TauCeti.totalDegree_X_le i
 
 /-- Renaming the variables by a permutation fixes the multiset of all variables. -/
 theorem MvPolynomial.map_rename_univ_val_map_X {σ : Type*} [Fintype σ] {R : Type*}

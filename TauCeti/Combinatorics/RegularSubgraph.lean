@@ -13,7 +13,9 @@ public import Mathlib.RingTheory.MvPolynomial.Symmetric.Defs
 import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.Combinatorics.Nullstellensatz
 import Mathlib.FieldTheory.Finite.Basic
+import TauCeti.Algebra.MvPolynomial.Degrees
 import TauCeti.Data.Nat.Choose.Lucas
+import TauCeti.Data.Nat.Pow
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Elementary
 
 /-!
@@ -40,10 +42,6 @@ Nullstellensatz gives a nonzero such point where every one of these polynomials 
 * `TauCeti.exists_nonempty_forall_pow_dvd_subDegree`: for a prime `p`, a multigraph with more
   than `(p ^ k - 1) |V|` edges has a nonempty set of edges in which `p ^ k` divides every degree.
 * `TauCeti.exists_regular_subgraph`: the theorem of Alon, Friedland and Kalai.
-* `Multiset.esymm_eq_choose_count_one`: the elementary symmetric functions of a multiset of zeros
-  and ones are binomial coefficients.
-* `MvPolynomial.coeff_sum_single_prod_X_sub_C`: the coefficient of `∏ i ∈ s, xᵢ` in
-  `∏ i ∈ s, (xᵢ - aᵢ)` is `1`.
 
 ## References
 
@@ -54,90 +52,6 @@ Nullstellensatz gives a nonzero such point where every one of these polynomials 
 public section
 
 open Finset MvPolynomial
-
-/-- The elementary symmetric functions of a multiset of zeros and ones are binomial
-coefficients: `e_n(m) = (c choose n)`, where `c` is the number of ones in `m`. -/
-theorem Multiset.esymm_eq_choose_count_one {R : Type*} [CommSemiring R] [DecidableEq R]
-    {m : Multiset R} (h : ∀ a ∈ m, a = 0 ∨ a = 1) (n : ℕ) :
-    m.esymm n = ((m.count 1).choose n : R) := by
-  nontriviality R
-  induction m using Multiset.induction_on generalizing n with
-  | empty =>
-    cases n with
-    | zero => simp
-    | succ n => rw [Multiset.esymm_of_card_lt (by simp)]; simp
-  | cons a m ih =>
-    have ih' := ih fun b hb => h b (Multiset.mem_cons_of_mem hb)
-    cases n with
-    | zero => simp
-    | succ n =>
-      rcases h a (Multiset.mem_cons_self a m) with rfl | rfl
-      · rw [Multiset.esymm_cons_zero, ih', Multiset.count_cons_of_ne one_ne_zero]
-      · rw [Multiset.esymm_cons, ih', ih', one_mul, Multiset.count_cons_self,
-          Nat.choose_succ_succ', Nat.cast_add, add_comm]
-
-/-- If `p` divides `n / p ^ j` for every `j < k`, then `p ^ k` divides `n`. -/
-theorem Nat.pow_dvd_of_forall_dvd_div_pow {p n k : ℕ} (h : ∀ j < k, p ∣ n / p ^ j) :
-    p ^ k ∣ n := by
-  induction k with
-  | zero => exact one_dvd n
-  | succ k ih =>
-    rcases eq_or_ne p 0 with rfl | hp
-    · have h0 := h 0 k.succ_pos
-      rw [pow_zero, Nat.div_one, zero_dvd_iff] at h0
-      rw [h0]
-      exact dvd_zero _
-    obtain ⟨m, rfl⟩ := ih fun j hj => h j (Nat.lt_succ_of_lt hj)
-    have hk := h k k.lt_succ_self
-    rw [Nat.mul_div_cancel_left _ (Nat.pos_of_ne_zero (pow_ne_zero k hp))] at hk
-    rw [pow_succ]
-    exact Nat.mul_dvd_mul_left _ hk
-
-namespace MvPolynomial
-
-variable {σ R : Type*}
-
-/-- A variable has total degree at most `1` (equal to `1` over a nontrivial ring). -/
-theorem totalDegree_X_le [CommSemiring R] (i : σ) : (X i : MvPolynomial σ R).totalDegree ≤ 1 := by
-  rcases subsingleton_or_nontrivial R with hR | hR
-  · simp [Subsingleton.elim (X i : MvPolynomial σ R) 0]
-  · exact (totalDegree_X i).le
-
-/-- The elementary symmetric function of degree `n` in the variables of a finite set has total
-degree at most `n`. -/
-theorem totalDegree_esymm_map_X_le [CommSemiring R] (s : Finset σ) (n : ℕ) :
-    ((s.val.map (X : σ → MvPolynomial σ R)).esymm n).totalDegree ≤ n := by
-  rw [Finset.esymm_map_val]
-  refine (totalDegree_finsetSum _ _).trans (Finset.sup_le fun t ht => ?_)
-  refine (totalDegree_finsetProd _ _).trans ?_
-  rw [← (Finset.mem_powersetCard.mp ht).2, Finset.card_eq_sum_ones]
-  exact Finset.sum_le_sum fun i _ => totalDegree_X_le i
-
-variable [CommRing R]
-
-/-- A product of `#s` polynomials `xᵢ - aᵢ` has total degree at most `#s`. -/
-theorem totalDegree_prod_X_sub_C_le (s : Finset σ) (a : σ → R) :
-    (∏ i ∈ s, (X i - C (a i))).totalDegree ≤ #s := by
-  refine (totalDegree_finsetProd _ _).trans ?_
-  rw [Finset.card_eq_sum_ones]
-  exact Finset.sum_le_sum fun i _ => (totalDegree_sub_C_le _ _).trans (totalDegree_X_le i)
-
-/-- The coefficient of the monomial `∏ i ∈ s, xᵢ` in `∏ i ∈ s, (xᵢ - aᵢ)` is `1`. -/
-theorem coeff_sum_single_prod_X_sub_C (s : Finset σ) (a : σ → R) :
-    (∏ i ∈ s, (X i - C (a i))).coeff (∑ i ∈ s, Finsupp.single i 1) = 1 := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert j s hj ih =>
-    have hdeg : (∏ i ∈ s, (X i - C (a i))).totalDegree <
-        (Finsupp.single j 1 + ∑ i ∈ s, Finsupp.single i 1).degree := by
-      simpa [map_sum, Finsupp.degree_single] using
-        Nat.lt_one_add_iff.mpr (totalDegree_prod_X_sub_C_le s a)
-    have h0 : (∏ i ∈ s, (X i - C (a i))).coeff (Finsupp.single j 1 + ∑ i ∈ s, Finsupp.single i 1)
-        = 0 := coeff_eq_zero_of_totalDegree_lt (by rwa [Finsupp.degree_apply] at hdeg)
-    simp [Finset.prod_insert hj, Finset.sum_insert hj, sub_mul, ih, h0]
-
-end MvPolynomial
 
 namespace TauCeti
 
@@ -266,7 +180,7 @@ theorem exists_nonempty_forall_pow_dvd_subDegree {p k : ℕ} (hp : p.Prime)
   rw [hD, map_prod] at hDx
   have hv := (prod_ne_zero_iff.mp hDx) v (mem_univ v)
   rw [eval_vertexPoly ends k hx] at hv
-  refine Nat.pow_dvd_of_forall_dvd_div_pow fun j hj => ?_
+  refine Nat.pow_dvd_iff_forall_dvd_div_pow.mpr fun j hj => ?_
   rw [← ZMod.natCast_eq_zero_iff]
   exact eq_zero_of_one_sub_pow_ne_zero ((prod_ne_zero_iff.mp hv) j (mem_range.mpr hj))
 
