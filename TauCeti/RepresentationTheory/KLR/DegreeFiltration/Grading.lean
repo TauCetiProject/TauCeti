@@ -108,7 +108,7 @@ variable [DirectSum.Decomposition (gradedPiece P n)]
 
 /-- When the word spans form a decomposition, the degree filtration cuts off precisely the
 components above its bound. -/
-theorem mem_degreeFiltration_iff {d : ℤ} {z : QuiverHeckeAlgebra P n} :
+theorem mem_degreeFiltration_iff_decompose {d : ℤ} {z : QuiverHeckeAlgebra P n} :
     z ∈ degreeFiltration P n d ↔
       ∀ c, d < c → (DirectSum.decompose (gradedPiece P n) z c : QuiverHeckeAlgebra P n) = 0 := by
   rw [degreeFiltration_eq_iSup_gradedPiece,
