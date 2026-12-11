@@ -12,6 +12,8 @@ public import TauCeti.Algebra.Group.UniqueProds.TorsionFree
 public import TauCeti.Algebra.MonoidAlgebra.TorusMutation
 public import TauCeti.Geometry.ScatteringDiagram.SkewLattice.Basic
 
+import TauCeti.RingTheory.Spectrum.Prime.Topology
+
 /-!
 # Mutation overlaps of cluster tori
 
@@ -28,7 +30,6 @@ The character formulas follow Gross, Hacking and Keel,
 
 public section
 
-open AddMonoidAlgebra (single)
 open AlgebraicGeometry CategoryTheory
 open scoped AddMonoidAlgebra
 
@@ -92,18 +93,11 @@ dense in both tori. The partial isomorphism represents the rational mutation map
 noncomputable def torusMutationPartialIso [IsDomain R[L]] (v : L) (w : L →+ ℤ) (hv : w v = 0)
     (hfactor : torusExchangeFactor R v ≠ 0) : (Spec (.of R[L])).PartialIso (Spec (.of R[L])) where
   source := PrimeSpectrum.basicOpen (torusExchangeFactor R v)
-  dense_source := by
-    refine (PrimeSpectrum.basicOpen (torusExchangeFactor R v)).isOpen.dense ⟨⊥, ?_⟩
-    simpa [PrimeSpectrum.mem_basicOpen, PrimeSpectrum.asIdeal_bot] using hfactor
+  dense_source := PrimeSpectrum.dense_basicOpen_of_mem_nonZeroDivisors
+    (mem_nonZeroDivisors_of_ne_zero hfactor)
   target := PrimeSpectrum.basicOpen (torusExchangeFactor R (-v))
-  dense_target := by
-    have hunit : (single (-v) 1 : R[L]) ≠ 0 := by
-      simpa only [val_groupAlgebraUnit] using (groupAlgebraUnit R (-v)).ne_zero
-    have hneg : torusExchangeFactor R (-v) ≠ 0 := by
-      rw [torusExchangeFactor_neg]
-      exact mul_ne_zero hfactor hunit
-    refine (PrimeSpectrum.basicOpen (torusExchangeFactor R (-v))).isOpen.dense ⟨⊥, ?_⟩
-    simpa [PrimeSpectrum.mem_basicOpen, PrimeSpectrum.asIdeal_bot] using hneg
+  dense_target := PrimeSpectrum.dense_basicOpen_of_mem_nonZeroDivisors
+    (mem_nonZeroDivisors_of_ne_zero (torusExchangeFactor_neg_ne_zero R hfactor))
   iso := torusMutationOpenIso R v w hv
 
 variable [IsDomain R[L]] in

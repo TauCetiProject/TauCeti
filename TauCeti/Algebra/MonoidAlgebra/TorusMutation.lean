@@ -58,6 +58,13 @@ theorem torusExchangeFactor_ne_zero [Nontrivial R] {v : L} (hv : v ≠ 0) :
   rw [map_add, map_one, toMultiplicativeAlgEquiv_single, map_zero] at he
   exact one_add_single_ne_zero (R := R) (M := Multiplicative L) hv 1 he
 
+/-- Reversing the exchange exponent preserves nonvanishing of the exchange binomial. -/
+theorem torusExchangeFactor_neg_ne_zero {v : L} (hfactor : torusExchangeFactor R v ≠ 0) :
+    torusExchangeFactor R (-v) ≠ 0 := by
+  rw [torusExchangeFactor_neg, ← val_groupAlgebraUnit]
+  simpa only [zero_mul] using
+    (groupAlgebraUnit R (-v)).isUnit.mul_left_injective.ne hfactor
+
 /-- The zero exponent gives the constant exchange binomial `2`. -/
 @[simp]
 theorem torusExchangeFactor_zero : torusExchangeFactor R (0 : L) = 2 := by
@@ -146,29 +153,30 @@ private theorem torusMutationHom_exchangeUnit_zpow (w : L →+ ℤ) (hv : w v = 
     (congrArg (fun u : Tˣ ↦ u ^ n) (torusMutationHom_unit w hv))
   exact congrArg Units.val h
 
+private theorem torusMutationAlgHom_ext {B : Type*} [Semiring B] [Algebra R B]
+    (v : L) [IsLocalization.Away (torusExchangeFactor R v) S]
+    {f g : S →ₐ[R] B}
+    (h : ∀ a : L, f (algebraMap R[L] S (single a 1)) = g (algebraMap R[L] S (single a 1))) :
+    f = g :=
+  IsLocalization.algHom_ext (Submonoid.powers (torusExchangeFactor R v))
+    (AddMonoidAlgebra.algHom_ext h (Subsingleton.elim _ _))
+
 private theorem torusMutationHom_comp (w w' : L →+ ℤ) (hv : w v = 0) (hv' : w' v = 0) :
     (torusMutationHom (R := R) (S := T) (T := U) w' hv').comp
         (torusMutationHom (R := R) (S := S) w hv) =
       torusMutationHom (R := R) (v := v) (w' + w) (by simp [hv, hv']) := by
-  apply IsLocalization.algHom_ext (Submonoid.powers (torusExchangeFactor R v))
-  apply (lift R _ L).symm.injective
-  apply MonoidHom.ext
+  apply torusMutationAlgHom_ext v
   intro a
-  simp only [lift_symm_apply]
-  -- Restrict the localized maps to the starting group algebra and evaluate its monomial.
-  simp only [AlgHom.comp_apply, Algebra.algHom, IsScalarTower.toAlgHom_apply,
-    torusMutationHom_single, map_mul, AddMonoidHom.add_apply, zpow_add, Units.val_mul]
+  simp only [AlgHom.comp_apply, torusMutationHom_single, map_mul, AddMonoidHom.add_apply,
+    zpow_add, Units.val_mul]
   rw [torusMutationHom_exchangeUnit_zpow, mul_assoc]
 
 private theorem torusMutationHom_eq_id {w : L →+ ℤ} (hv : w v = 0) (hw : w = 0) :
     torusMutationHom (R := R) (S := S) (T := S) w hv = AlgHom.id R S := by
   subst w
-  apply IsLocalization.algHom_ext (Submonoid.powers (torusExchangeFactor R v))
-  apply (lift R _ L).symm.injective
-  apply MonoidHom.ext
+  apply torusMutationAlgHom_ext v
   intro a
-  simp only [lift_symm_apply]
-  simp [Algebra.algHom, torusMutationHom_single]
+  simp [torusMutationHom_single]
 
 /-- For two realizations of localization at the exchange binomial, the weight gives the
 algebra isomorphism taking each monomial `z^a` to `z^a (1 + z^v)^(w a)`. -/
@@ -201,7 +209,7 @@ theorem torusMutationEquiv_trans (w w' : L →+ ℤ) (hv : w v = 0) (hv' : w' v 
 
 variable (R) in
 /-- The negative-exponent localization also inverts the positive-exponent exchange binomial. -/
-theorem isLocalizationAway_torusExchangeFactor_neg (v : L) :
+theorem isLocalizationAway_torusExchangeFactor_localizationAway_neg (v : L) :
     IsLocalization.Away (torusExchangeFactor R v)
       (Localization.Away (torusExchangeFactor R (-v))) := by
   apply IsLocalization.Away.of_associated (r := torusExchangeFactor R (-v))
@@ -214,7 +222,7 @@ variable (R) in
 noncomputable def torusMutationPullback (v : L) (w : L →+ ℤ) (hv : w v = 0) :
     Localization.Away (torusExchangeFactor R (-v)) ≃ₐ[R]
       Localization.Away (torusExchangeFactor R v) :=
-  letI := isLocalizationAway_torusExchangeFactor_neg R v
+  letI := isLocalizationAway_torusExchangeFactor_localizationAway_neg R v
   torusMutationEquiv (R := R) (v := v) w hv
 
 /-- Pulling back a monomial multiplies it by the exchange factor raised to its weight. -/
@@ -224,18 +232,18 @@ theorem torusMutationPullback_single (v : L) (w : L →+ ℤ) (hv : w v = 0) (a 
       algebraMap R[L] _ (single a 1) *
         (↑(torusExchangeUnit (R := R) (S := Localization.Away (torusExchangeFactor R v)) v ^ w a) :
           Localization.Away (torusExchangeFactor R v)) := by
-  let := isLocalizationAway_torusExchangeFactor_neg R v
+  let := isLocalizationAway_torusExchangeFactor_localizationAway_neg R v
   exact torusMutationEquiv_single (v := v) w hv a
 
 /-- The inverse pullback multiplies a monomial by the original exchange unit to the
 negative of its weight, viewed in the negative-exponent localization. -/
 theorem torusMutationPullback_symm_single (v : L) (w : L →+ ℤ) (hv : w v = 0) (a : L) :
-    letI := isLocalizationAway_torusExchangeFactor_neg R v
+    letI := isLocalizationAway_torusExchangeFactor_localizationAway_neg R v
     (torusMutationPullback R v w hv).symm (algebraMap R[L] _ (single a 1)) =
       algebraMap R[L] _ (single a 1) *
         (↑(torusExchangeUnit (R := R) (S := Localization.Away (torusExchangeFactor R (-v))) v ^
           (-w a)) : Localization.Away (torusExchangeFactor R (-v))) := by
-  let := isLocalizationAway_torusExchangeFactor_neg R v
+  let := isLocalizationAway_torusExchangeFactor_localizationAway_neg R v
   unfold torusMutationPullback
   rw [torusMutationEquiv_symm, torusMutationEquiv_single, AddMonoidHom.neg_apply]
 
