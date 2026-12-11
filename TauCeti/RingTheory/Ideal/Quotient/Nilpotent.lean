@@ -18,7 +18,7 @@ its operators.
 The ring need not be commutative.
 
 For commutative rings, the quotient by the nilradical is reduced, and the image of an ideal `I`
-in `R ⧸ I ^ n` has vanishing `n`-th power, so it consists of nilpotent elements.
+in `R ⧸ I ^ n` consists of nilpotent elements.
 -/
 
 public section
@@ -72,17 +72,11 @@ section CommRing
 
 variable {R : Type*} [CommRing R]
 
-/-- The image of an ideal `I` in `R ⧸ I ^ n` has vanishing `n`-th power. -/
-theorem _root_.Ideal.map_mk_pow_pow_eq_bot (I : Ideal R) (n : ℕ) :
-    I.map (Ideal.Quotient.mk (I ^ n)) ^ n = ⊥ := by
-  rw [← Ideal.map_pow, Ideal.map_quotient_self]
-
 /-- The image of an ideal `I` in `R ⧸ I ^ n` consists of nilpotent elements. -/
 theorem _root_.Ideal.map_mk_pow_le_nilradical (I : Ideal R) (n : ℕ) :
-    I.map (Ideal.Quotient.mk (I ^ n)) ≤ nilradical (R ⧸ I ^ n) := fun r hr ↦ by
-  have h := Ideal.pow_mem_pow hr n
-  rw [Ideal.map_mk_pow_pow_eq_bot, Ideal.mem_bot] at h
-  exact ⟨n, h⟩
+    I.map (Ideal.Quotient.mk (I ^ n)) ≤ nilradical (R ⧸ I ^ n) :=
+  Ideal.map_le_iff_le_comap.2 fun _ ha ↦
+    mem_nilradical.2 (Ideal.Quotient.isNilpotent_mk_pow_of_mem ha n)
 
 end CommRing
 

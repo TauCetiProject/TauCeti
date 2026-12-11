@@ -37,8 +37,9 @@ all of `X` (`TauCeti.AlgebraicGeometry.eq_top_of_forall_pullback_fst_mem`).
 
 In the namespace `TauCeti.AlgebraicGeometry.InvertibleSheaf`:
 
-* `exists_forall_infinitesimalNeighborhood_trivial_imp_mk_eq_one`: there is `c` such that a line
-  bundle trivial on `X ×_R (R ⧸ I ^ n)` for some `n > c` is trivial;
+* `exists_forall_infinitesimalNeighborhood_trivial_imp_mk_eq_one`: for a line bundle `L` on `X`
+  flat over `R`, there is `c`, depending on `L`, such that if `L` is trivial on
+  `X ×_R (R ⧸ I ^ n)` for some `n > c`, then `L` is trivial;
 * `mk_eq_one_of_forall_infinitesimalNeighborhood_trivial`: a line bundle trivial on every
   `X ×_R (R ⧸ I ^ n)` is trivial.
 

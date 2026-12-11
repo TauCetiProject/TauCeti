@@ -573,11 +573,9 @@ theorem nonvanishingLocus_eq_bot_of_mem_smul_top {S : Type u} [CommRing S]
     (p := fun t : ((sectionsBasePresheafFunctor S).obj M).obj (op W) ↦ M.nonvanishingLocus t = ⊥)
     ht (fun r hr t _ ↦ ?_) fun t t' h h' ↦ ?_
   · let φ := (X.baseRingToStructurePresheaf S).app (op W)
-    -- `S` acts on sections over `W` through `Scheme.baseRingToStructurePresheaf`.
-    have hsmul : r • t = HSMul.hSMul (β := Γ(M, W)) (φ r) t := rfl
     have hb : X.basicOpen (φ r) = ⊥ :=
       X.basicOpen_eq_bot_of_isNilpotent W _ ((mem_nilradical.1 (hJ hr)).map φ.hom)
-    rw [hsmul]
+    rw [sectionsBasePresheafFunctor_obj_obj_smul]
     exact (nonvanishingLocus_smul (φ r) t).trans (by rw [hb, bot_inf_eq])
   · -- A point where `t + t'` vanishes nowhere, but `t'` vanishes, is one where `t` vanishes
     -- nowhere.

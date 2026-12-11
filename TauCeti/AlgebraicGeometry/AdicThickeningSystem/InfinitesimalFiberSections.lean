@@ -11,8 +11,8 @@ public import Mathlib.AlgebraicGeometry.Morphisms.UniversallyClosed
 public import TauCeti.AlgebraicGeometry.AdicThickeningSystem.GlobalSections
 import Mathlib.AlgebraicGeometry.Morphisms.Flat
 import Mathlib.RingTheory.AdicCompletion.AsTensorProduct
-import TauCeti.AlgebraicGeometry.Scheme.JacobsonRadical
 import TauCeti.RingTheory.AdicCompletion.Noetherian
+import TauCeti.RingTheory.Spectrum.Prime.Topology
 
 /-!
 # Completed base rings and functions on infinitesimal fibers

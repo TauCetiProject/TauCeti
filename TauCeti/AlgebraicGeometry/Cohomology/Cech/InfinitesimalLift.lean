@@ -20,7 +20,7 @@ intersections. There is `c` such that for every `n > c`:
 
 * every degree-zero cocycle of the Čech complex `R ⧸ I ^ n ⊗_R Č(U, M)` agrees, modulo the image
   of `I`, with the reduction of a degree-zero cocycle of `Č(U, M)`
-  (`TauCeti.AlgebraicGeometry.exists_forall_cechCocycle_lift_mod_ideal`);
+  (`TauCeti.AlgebraicGeometry.exists_forall_exists_d_eq_zero_and_sub_oneTmul_mem`);
 * consequently, every global section `t` of the pullback of `M` to the base change
   `Y = X ×_R (R ⧸ I ^ n)` agrees, modulo the image of `I`, with the pullback of a global section
   of `M` on each member `g⁻¹ U i` of the pulled-back cover
@@ -56,7 +56,7 @@ stalks and finitely generated cohomology on a scheme `X` over a Noetherian ring 
 finite cover of `X` with affine finite intersections. There is `c` such that for every `n > c`,
 every degree-zero cocycle of `R ⧸ I ^ n ⊗_R Č(U, M)` agrees modulo `I` with the reduction of a
 degree-zero cocycle of `Č(U, M)`. -/
-theorem exists_forall_cechCocycle_lift_mod_ideal [IsNoetherianRing R] (M : X.Modules)
+theorem exists_forall_exists_d_eq_zero_and_sub_oneTmul_mem [IsNoetherianRing R] (M : X.Modules)
     [M.IsQuasicoherent] (hM : ∀ x : X, Module.Flat R (M.presheaf.stalk x))
     (hfin : ∀ n, Module.Finite R (Cohomology M n)) {ι : Type u} [Finite ι] [LinearOrder ι]
     (U : ι → X.Opens) (hU : ∀ s : Finset ι, s.Nonempty → IsAffineOpen (s.inf U))
@@ -108,8 +108,7 @@ theorem exists_forall_cechCocycle_lift_mod_ideal [IsNoetherianRing R] (M : X.Mod
   obtain ⟨p, hp, b, hb⟩ := ((HomologicalComplex.moduleCat_quasiIsoAt_iff (Fₗ.map φ) (n := 0)
     (p := -1) (m := 1) (by simp) (by simp)).1 inferInstance).1 _ hz'
   have h0 : (Fₗ.obj C').d (-1) 0 b = 0 := by
-    rw [hd]
-    rfl
+    simp only [hd, ModuleCat.hom_zero, LinearMap.zero_apply]
   have hpz : F.map (φ.f 0) p = F.map e₀.inv z := (sub_eq_zero.1 (hb.symm.trans h0)).symm
   refine ⟨p, hp, ?_⟩
   rw [F.map_comp, ConcreteCategory.comp_apply, hpz, ← ConcreteCategory.comp_apply, ← F.map_comp,
@@ -135,7 +134,7 @@ theorem exists_forall_sub_pullbackSectionsLE_mem [IsNoetherianRing R] (M : X.Mod
           (I.map (algebraMap R (R ⧸ I ^ n)) • ⊤ : Submodule (R ⧸ I ^ n)
             (((sectionsBasePresheafFunctor (R ⧸ I ^ n)).obj
               ((Scheme.Modules.pullback g).obj M)).obj (op (g ⁻¹ᵁ U i)))) := by
-  obtain ⟨c, hc⟩ := exists_forall_cechCocycle_lift_mod_ideal M hM hfin U hU hcover I
+  obtain ⟨c, hc⟩ := exists_forall_exists_d_eq_zero_and_sub_oneTmul_mem M hM hfin U hU hcover I
   refine ⟨c, fun n hn Y _ g H t ↦ ?_⟩
   let F := ModuleCat.extendScalars.{u, u, u} (algebraMap R (R ⧸ I ^ n))
   let P := (sectionsBasePresheafFunctor R).obj M

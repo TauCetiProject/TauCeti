@@ -7,16 +7,15 @@ module
 
 public import Mathlib.AlgebraicGeometry.PullbackCarrier
 public import Mathlib.RingTheory.Jacobson.Radical
-public import Mathlib.RingTheory.Spectrum.Prime.Topology
 import Mathlib.RingTheory.Spectrum.Prime.RingHom
+import TauCeti.RingTheory.Spectrum.Prime.Topology
 
 /-!
 # Points over the Jacobson radical of an affine base
 
-Let `f : X → Spec R` be a closed map and `J` an ideal of `R` contained in its Jacobson radical.
-Every point `x` of `X` specializes to a point whose image lies in `V(J)`
-(`IsClosedMap.exists_specializes_le_asIdeal`): `f x` specializes to a closed point of `Spec R`,
-a maximal ideal containing `J`, and a closed map lifts specializations.
+Let `J` be an ideal of `R` contained in its Jacobson radical. For a closed map
+`f : X → Spec R`, every point `x` of `X` specializes to a point whose image lies in `V(J)`
+(`IsClosedMap.exists_specializes_le_asIdeal`, in `TauCeti.RingTheory.Spectrum.Prime.Topology`).
 
 Consequently, for a morphism of schemes `f : X ⟶ Spec R` that is a closed map, for instance a
 universally closed one, an open subset of `X` containing the inverse image of `V(J)`, the image
@@ -32,19 +31,6 @@ open CategoryTheory Limits AlgebraicGeometry
 universe u
 
 namespace TauCeti.AlgebraicGeometry
-
-/-- **Specialization into the locus over the Jacobson radical.** Let `f : X → Spec R` be a closed
-map and `J` an ideal of `R` contained in the Jacobson radical. Every point of `X` specializes to a
-point whose image lies in `V(J)`. -/
-theorem _root_.IsClosedMap.exists_specializes_le_asIdeal {R : Type*} [CommRing R] {X : Type*}
-    [TopologicalSpace X] {f : X → PrimeSpectrum R} (hf : IsClosedMap f) {J : Ideal R}
-    (hJ : J ≤ Ring.jacobson R) (x : X) : ∃ y, x ⤳ y ∧ J ≤ (f y).asIdeal := by
-  obtain ⟨m, hm, hxm⟩ := (f x).asIdeal.exists_le_maximal (f x).isPrime.ne_top
-  obtain ⟨y, hxy, hy⟩ := hf.specializingMap
-    ((PrimeSpectrum.le_iff_specializes _ (⟨m, hm.isPrime⟩ : PrimeSpectrum R)).mp hxm)
-  refine ⟨y, hxy, ?_⟩
-  rw [hy]
-  exact hJ.trans (Ring.jacobson_le_of_isMaximal m)
 
 /-- **An open set containing the inverse image of `V(J)` is everything.** Let `f : X ⟶ Spec R` be
 a closed map, for instance a universally closed morphism, and `J` an ideal of `R` contained in the
