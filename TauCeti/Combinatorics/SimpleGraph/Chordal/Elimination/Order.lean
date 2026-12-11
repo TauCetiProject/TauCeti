@@ -40,7 +40,10 @@ number: colouring from the last vertex to the first, the neighbours of a vertex 
 are its later neighbours, which together with the vertex form a clique
 (`SimpleGraph.IsPerfectEliminationOrder.isClique_insert`). So a graph with a perfect elimination
 ordering can be coloured with as many colours as its clique number
-(`SimpleGraph.IsPerfectEliminationOrder.colorable_cliqueNum`).
+(`SimpleGraph.IsPerfectEliminationOrder.colorable_cliqueNum`). This colouring argument follows
+Vandenberghe and Andersen, Section 5.2, pp. 297-298. The formal colouring step is
+`SimpleGraph.colorable_succ_of_forall_exists_card_le`: in each nonempty finite set of vertices,
+the vertex that comes first in `σ` has fewer neighbours in the set than the clique number.
 
 ## Main definitions
 
@@ -65,7 +68,8 @@ ordering can be coloured with as many colours as its clique number
 * D. R. Fulkerson and O. A. Gross, *Incidence matrices and interval graphs*, Pacific J. Math. 15
   (1965).
 * L. Vandenberghe and M. S. Andersen, *Chordal Graphs and Semidefinite Optimization*, Foundations
-  and Trends in Optimization 1 (4), 2014, Sections 4.1–4.2, Theorem 4.1.
+  and Trends in Optimization 1 (4), 2014, Sections 4.1–4.2, Theorem 4.1, and Section 5.2,
+  pp. 297-298.
 -/
 
 public section
