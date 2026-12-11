@@ -14,7 +14,7 @@ Fix a prime `p` and a `p`-adic embedding `ι` of `ℂ`, so that every cyclotomic
 prime `w_σ` of the host above `p` (`TauCeti.OneSidedBound.Parameters.hostPadicPrime`). For a
 finite set `Λ` of primes of the host, `Φ(Λ)` is the set of labels `σ` with `w_σ ∈ Λ`. The scaling
 exponent of a prime `𝔩` is `A_𝔩 = a · #{τ ∈ Φ_a | w_τ = 𝔩}`, with `a = x · b`; summed over `Λ`
-it counts the a-places in `Φ(Λ)`.
+it is `a` times the number of a-places in `Φ(Λ)`.
 
 ## Main definitions
 
@@ -80,14 +80,12 @@ theorem heckeScalingExponent_def (p : ℕ) [Fact p.Prime] [NormedAlgebra ℚ_[p]
       x * D.b * #{τ ∈ D.aPlaces | P.hostPadicPrime (22 * D.e) p ι τ = l} :=
   (rfl)
 
+open Classical in
 /-- The exponents `A_𝔩` over `𝔩 ∈ Λ` add up to `a` times the number of a-places in `Φ(Λ)`. -/
 theorem sum_heckeScalingExponent (p : ℕ) [Fact p.Prime] [NormedAlgebra ℚ_[p] F]
     (ι : ℂ →+* F) (Λ : Finset (HeightOneSpectrum (𝓞 E))) :
     ∑ l ∈ Λ, D.heckeScalingExponent p ι l = x * D.b * #(D.aPlaces ∩ D.placesInducing p ι Λ) := by
-  classical
   simp only [heckeScalingExponent_def, ← mul_sum, placesInducing_def, inter_filter, inter_univ]
-  congr 1
-  -- The two sides differ only in their decidability instances.
-  convert sum_card_fiberwise_eq_card_filter D.aPlaces Λ (P.hostPadicPrime (22 * D.e) p ι)
+  exact congrArg _ (sum_card_fiberwise_eq_card_filter D.aPlaces Λ (P.hostPadicPrime (22 * D.e) p ι))
 
 end TauCeti.OneSidedBound.AdmissibleData
