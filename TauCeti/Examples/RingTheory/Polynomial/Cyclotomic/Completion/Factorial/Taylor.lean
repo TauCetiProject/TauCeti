@@ -74,9 +74,8 @@ example {B : Type*} [Ring B] (ζ : B) (hζ : aeval ζ (cyclotomic 3 ℤ) = 0) :
 /-- In characteristic two the cutoff `n ≤ N` is not needed: `Φ_2 = q + 1` divides `P_1 = 1 - q`
 over `𝔽_2`, so the value of a factorial series at a root of `Φ_2` is its first term. -/
 example : cyclotomic 2 (ZMod 2) ∣ factorialPoly (ZMod 2) 1 := by
-  refine ⟨-1, ?_⟩
-  rw [cyclotomic_two, factorialPoly_succ, factorialPoly_zero, one_mul, pow_one, mul_neg_one,
-    neg_add, CharTwo.neg_eq, CharTwo.neg_eq, sub_eq_add_neg, CharTwo.neg_eq, add_comm]
+  simpa only [cyclotomic_two, factorialPoly_one, CharTwo.sub_eq_add, add_comm] using
+    (dvd_rfl : (X + 1 : (ZMod 2)[X]) ∣ X + 1)
 
 /-- The Taylor expansion of `F` at `1` begins `1 - X`. -/
 example :

@@ -101,7 +101,7 @@ theorem evalRoot_one_kontsevich [Semiring B] [Algebra R B] :
 theorem evalRoot_neg_one_kontsevich [Ring B] [Algebra R B] :
     evalRoot (S := {m | 0 < m}) (n := 2) (by simp) (-1 : B) (by simp) (kontsevich R) = 3 := by
   rw [kontsevich_def, evalRoot_factorialSeries]
-  norm_num [sum_range_succ, factorialPoly_succ]
+  norm_num [sum_range_succ]
 
 section Taylor
 
