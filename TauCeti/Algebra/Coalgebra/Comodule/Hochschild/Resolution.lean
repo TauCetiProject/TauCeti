@@ -99,9 +99,7 @@ theorem hochschildDifferential_apply_eq_cobarDifferential_add (n : ℕ)
         hochschildCochains R H M (n + 1)) := by
   rw [hochschildDifferential_eq_cobarDifferential_add, LinearMap.add_apply,
     LinearMap.smul_apply, hochschildCoface_last_apply, ← Int.cast_smul_eq_zsmul R]
-  push_cast
-  -- The successor cochain module carries the tensor product scalar action.
-  rfl
+  simp only [Int.cast_pow, Int.cast_neg, Int.cast_one]
 
 /-- The cobar differential in degree `n + 1` on `x ⊗ h` is the cobar differential of `x`
 tensored with `h`, plus `(-1)ⁿ⁺¹` times the comultiplication of `h`. -/
@@ -112,20 +110,20 @@ theorem cobarDifferential_succ_tmul (n : ℕ) (x : hochschildCochains R H M n) (
           (x ⊗ₜ[R] Coalgebra.comul h) : hochschildCochains R H M (n + 2)) := by
   rw [cobarDifferential_def, Fin.sum_univ_castSucc, cobarDifferential_def, LinearMap.add_apply,
     LinearMap.sum_apply, LinearMap.sum_apply, TensorProduct.sum_tmul]
-  -- The cofaces before the last two are those of degree `n` tensored with `H`, and the second
-  -- to last coface is the cofree coaction. The sums are formed in the cochain modules, so the
-  -- scalar actions are matched up to unfolding `hochschildCochains`.
-  congr 1
-  · refine Finset.sum_congr rfl fun i _ ↦ ?_
-    erw [LinearMap.smul_apply, LinearMap.smul_apply, hochschildCoface_succ_castSucc_castSucc,
-      LinearMap.rTensor_tmul, TensorProduct.smul_tmul']
-    -- Unfolding successor cochains identifies the tensor product scalar action.
-    rfl
-  · erw [LinearMap.smul_apply, Fin.val_last, hochschildCoface_succ_castSucc_last_tmul,
-      ← Int.cast_smul_eq_zsmul R]
-    push_cast
-    -- The successor cochain module carries the tensor product scalar action.
-    rfl
+  simp only [LinearMap.smul_apply, ← Int.cast_smul_eq_zsmul R, Int.cast_pow,
+    Int.cast_neg, Int.cast_one, hochschildCoface_succ_castSucc_castSucc,
+    LinearMap.rTensor_tmul, Fin.val_castSucc, Fin.val_last,
+    TensorProduct.smul_tmul']
+  rw [hochschildCoface_succ_castSucc_last_tmul]
+
+/-- The cobar differential of `x ⊗ 1` is `d' x ⊗ 1 + (-1)ⁿ⁺¹ (x ⊗ 1 ⊗ 1)`. -/
+theorem cobarDifferential_succ_tmul_one (n : ℕ) (x : hochschildCochains R H M n) :
+    cobarDifferential R H M (n + 1) (x ⊗ₜ[R] (1 : H)) =
+      (cobarDifferential R H M n x ⊗ₜ[R] (1 : H) : hochschildCochains R H M (n + 2)) +
+        (-1 : R) ^ (n + 1) • ((x ⊗ₜ[R] (1 : H)) ⊗ₜ[R] (1 : H) :
+          hochschildCochains R H M (n + 2)) := by
+  rw [cobarDifferential_succ_tmul, Bialgebra.comul_one, Algebra.TensorProduct.one_def,
+    TensorProduct.assoc_symm_tmul]
 
 /-- The cobar differential in degree `n + 1` is the cobar differential in degree `n` tensored
 with `H`, plus `(-1)ⁿ⁺¹` times the cofree coaction. -/
@@ -226,13 +224,15 @@ theorem cobarHom_apply (n : ℕ) (x : hochschildCochains R H M (n + 1)) :
 theorem cobarHom_comp_cobarHom (n : ℕ) :
     ComoduleCat.ofHom (R := R) (C := H) (cobarHom R H M n) ≫
       ComoduleCat.ofHom (R := R) (C := H) (cobarHom R H M (n + 1)) = 0 :=
-  ComoduleCat.hom_ext R H fun x ↦ cobarDifferential_cobarDifferential R H M (n + 1) x
+  ComoduleCat.hom_ext R H fun x ↦ by
+    rw [ComoduleCat.comp_apply, ComoduleCat.zero_apply, ComoduleCat.ofHom_apply,
+      ComoduleCat.ofHom_apply, cobarHom_apply, cobarHom_apply]
+    exact cobarDifferential_cobarDifferential R H M (n + 1) x
 
 /-- The cobar resolution of a comodule `M`: the complex of cofree comodules
 `M ⊗ H → M ⊗ H ⊗ H → ⋯` with the comodule structure on the last factor and the cobar
 differential. Its term of degree `n` is the cofree comodule on the Hochschild `n`-cochains. -/
--- Exposed so that its terms and differentials unfold to cofree comodules on cochains and to
--- the cobar differential in the statements below.
+-- Exposed so that its terms unfold to cofree comodules on cochains in element-level statements.
 @[expose] noncomputable def cobarResolution : CochainComplex (ComoduleCat.{u, v, max v w} R H) ℕ :=
   CochainComplex.of (fun n ↦ ComoduleCat.cofree R H (hochschildCochains R H M n))
     (fun n ↦ ComoduleCat.ofHom (R := R) (C := H) (cobarHom R H M n))
@@ -253,6 +253,14 @@ theorem cobarResolution_d (n : ℕ) :
   CochainComplex.of_d (fun n ↦ ComoduleCat.cofree R H (hochschildCochains.{u, v, w} R H M n))
     (fun n ↦ ComoduleCat.ofHom (R := R) (C := H) (cobarHom R H M n)) n
 
+/-- The differential of the cobar resolution acts on cochains as the cobar differential. -/
+theorem cobarResolution_d_apply (n : ℕ) (x : hochschildCochains R H M (n + 1)) :
+    (cobarResolution R H M).d n (n + 1) x = cobarDifferential R H M (n + 1) x := by
+  rw [cobarResolution_d]
+  -- Identify the complex objects with the cofree comodules before rewriting applications.
+  change ComoduleCat.ofHom (R := R) (C := H) (cobarHom R H M n) x = _
+  rw [ComoduleCat.ofHom_apply, cobarHom_apply]
+
 /-- The coaction `M[0] ⟶ cobarResolution M`, the augmentation of the cobar resolution. -/
 noncomputable def toCobarResolution :
     (CochainComplex.single₀ _).obj (ComoduleCat.of R H M) ⟶ cobarResolution R H M :=
@@ -262,9 +270,13 @@ noncomputable def toCobarResolution :
       refine ComoduleCat.hom_ext R H fun m ↦ ?_
       have h := cobarDifferential_cobarDifferential R H M 0 m
       rw [cobarDifferential_zero] at h
+      -- Identify the complex objects and bundled composition with their comodule maps.
+      change cobarHom R H M 0 (Hom.cofreeUnit (R := R) (C := H) M m) = 0
+      rw [cobarHom_apply, Hom.cofreeUnit_apply]
       exact h⟩
 
 /-- In degree zero, the augmentation of the cobar resolution is the coaction. -/
+@[simp]
 theorem toCobarResolution_f_zero :
     (toCobarResolution R H M).f 0 =
       ComoduleCat.ofHom (R := R) (C := H) (Hom.cofreeUnit (R := R) (C := H) M) :=
@@ -282,19 +294,24 @@ instance quasiIso_toCobarResolution : QuasiIso (toCobarResolution R H M) := by
     · intro z
       have h := cobarDifferential_exact R H M 0 z
       rw [cobarDifferential_zero] at h
-      simp only [toCobarResolution_f_zero, cobarResolution_d]
-      -- The bundled morphisms act as the coaction and the cobar differential by definition.
+      -- Identify the single-complex source and the cofree target before rewriting applications.
+      change (cobarHom R H M 0).toLinearMap z = 0 ↔
+        z ∈ Set.range (Hom.cofreeUnit (R := R) (C := H) M).toLinearMap
+      rw [cobarHom_toLinearMap, Hom.cofreeUnit_toLinearMap]
       exact h
     · rw [toCobarResolution_f_zero]
       exact (forget₂ _ (ModuleCat.{max v w} R)).mono_of_mono_map
         ((ModuleCat.mono_iff_injective _).2 (coact_injective (R := R) (C := H) (M := M)))
   · rw [quasiIsoAt_iff_exactAt _ _ (CochainComplex.exactAt_succ_single_obj _ _),
       HomologicalComplex.exactAt_iff' _ n (n + 1) (n + 2) (by simp)
-        (by simp only [CochainComplex.next]; rfl)]
+        (by simp)]
     refine ComoduleCat.shortComplex_exact _ fun z ↦ ?_
     simp only [HomologicalComplex.shortComplexFunctor'_obj_f,
       HomologicalComplex.shortComplexFunctor'_obj_g, cobarResolution_d]
-    -- The bundled cobar morphisms act as the cobar differentials by definition.
+    -- Identify the short-complex terms and bundled maps with their cofree comodule maps.
+    change (cobarHom R H M (n + 1)).toLinearMap z = 0 ↔
+      z ∈ Set.range (cobarHom R H M n).toLinearMap
+    rw [cobarHom_toLinearMap, cobarHom_toLinearMap]
     exact cobarDifferential_exact R H M (n + 1) z
 
 end TauCeti.Comodule

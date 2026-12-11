@@ -123,16 +123,12 @@ noncomputable def hochschildComplexIsoFixedCobarResolution :
       refine (ComoduleCat.coe_fixedFunctor_map_hom_apply R H _ _).trans ?_
       refine (congrArg _ (ComoduleCat.coe_fixedFunctorObjCofreeIso_hom_apply R H _ x)).trans
         (Eq.trans ?_ (ComoduleCat.coe_fixedFunctorObjCofreeIso_hom_apply R H _ _).symm)
-      rw [cobarResolution_d, hochschildComplex_d]
-      -- Rewriting the differentials leaves applications typed over the complex objects.
-      -- Identify those objects with the cochain modules before using the application lemmas.
-      change ComoduleCat.ofHom (R := R) (C := H) (cobarHom R H M n)
-          (x ⊗ₜ[R] (1 : H)) =
+      rw [cobarResolution_d_apply, hochschildComplex_d]
+      -- Identify the Hochschild complex objects with their cochain modules.
+      change cobarDifferential R H M (n + 1) (x ⊗ₜ[R] (1 : H)) =
         (hochschildDifferential R H M n x ⊗ₜ[R] (1 : H) :
           hochschildCochains R H M (n + 2))
-      rw [ComoduleCat.ofHom_apply, cobarHom_apply]
-      rw [cobarDifferential_succ_tmul, hochschildDifferential_apply_eq_cobarDifferential_add,
-        Bialgebra.comul_one, Algebra.TensorProduct.one_def, TensorProduct.assoc_symm_tmul,
+      rw [cobarDifferential_succ_tmul_one, hochschildDifferential_apply_eq_cobarDifferential_add,
         TensorProduct.add_tmul, TensorProduct.smul_tmul'])
 
 /-- The comparison in degree `n` is the cofree-invariants identification. -/
@@ -140,6 +136,13 @@ noncomputable def hochschildComplexIsoFixedCobarResolution :
 theorem hochschildComplexIsoFixedCobarResolution_hom_f (n : ℕ) :
     (hochschildComplexIsoFixedCobarResolution R H M).hom.f n =
       (ComoduleCat.fixedFunctorObjCofreeIso R H (hochschildCochains R H M n)).hom :=
+  (rfl)
+
+/-- The inverse comparison in degree `n` is the inverse cofree-invariants identification. -/
+@[simp]
+theorem hochschildComplexIsoFixedCobarResolution_inv_f (n : ℕ) :
+    (hochschildComplexIsoFixedCobarResolution R H M).inv.f n =
+      (ComoduleCat.fixedFunctorObjCofreeIso R H (hochschildCochains R H M n)).inv :=
   (rfl)
 
 end CobarResolution
