@@ -7,7 +7,9 @@ module
 
 public import TauCeti.RingTheory.BlochGroup.InversionSymbol
 public import Mathlib.Algebra.Field.ZMod
-import Mathlib.GroupTheory.SpecificGroups.Cyclic
+import TauCeti.Algebra.Group.ZMultiples
+import TauCeti.Algebra.Ring.Card
+import TauCeti.Algebra.Ring.GeomSum
 import TauCeti.FieldTheory.Finite.Four
 import TauCeti.GroupTheory.OrderOfElement.ZMod
 
@@ -21,13 +23,14 @@ cases for them.
 
 * `𝔽₂` has no exceptional unit, so `P(𝔽₂) = B(𝔽₂) = 0`.
 * Over `𝔽₃` there is no admissible pair, so `P(𝔽₃)` is infinite cyclic on `[-1]`. Its boundary is
-  the nonzero diagonal class `(-1) ∧ (-1)`, which is killed by two, so `B(𝔽₃) = 2 P(𝔽₃)` is
-  infinite cyclic on `c = 2 • [-1] = ⟨-1⟩`. Here `3 • c ≠ ⟨-1⟩`, so the hypothesis
-  `4 ≤ ENat.card F` of `TauCeti.three_nsmul_blochC` cannot be dropped.
+  the diagonal class `(-1) ∧ (-1)`, which generates `antisymSquare ℤ (Additive 𝔽₃ˣ) ≅ ℤ/2`, so
+  `B(𝔽₃) = 2 P(𝔽₃)` is infinite cyclic on `c = 2 • [-1] = ⟨-1⟩`. Here `2 • ⟨-1⟩ ≠ 0` and
+  `3 • c ≠ ⟨-1⟩`, so the hypothesis `4 ≤ ENat.card F` of `TauCeti.two_nsmul_preBlochInvSymbol` and
+  of `TauCeti.three_nsmul_blochC` cannot be dropped.
 * For a field `F` with four elements and either `ω ∉ {0, 1}`, `P(F)` is cyclic of order five on
   `[ω]`, with `[ω²] = -[ω]`, and `B(F) = P(F)`.
 * `P(𝔽₅)` is cyclic of order six on `[3]`, with `[2] = 2 • [3]` and `[4] = [-1] = 0`, and `B(𝔽₅)`
-  is cyclic of order three on `c = [2]`.
+  is cyclic of order three on `c = [2]`. In particular `[3] ∉ B(𝔽₅)`.
 * `P(𝔽₇)` is cyclic of order eight on `[3]`, with `[-1] = 2 • [3]`, and `B(𝔽₇)` is cyclic of order
   four on `[-1]`, with `c = 2 • [-1] = 2 • [4]`.
 
@@ -40,14 +43,28 @@ inverses in the relation can be computed as `(p - 2)`-th powers, so this is agai
 (`TauCeti.preBloch.exists_addMonoidHom_apply_preBlochSymbol_eq`). Over a field with four elements
 the only pairs to check are `(ω, ω²)` and `(ω², ω)`. The Bloch group is the kernel of the
 boundary (`TauCeti.blochGroup_eq_zmultiples_nsmul`). Over `𝔽₃`, `𝔽₅` and `𝔽₇` the boundary of
-the generator is a diagonal class `u ∧ u` with `u` not a square, which is nonzero and killed by
-two. Over a field with four elements it is killed by both three and five, so it is zero.
+the generator is a diagonal class `u ∧ u` with `u` not a square, which is killed by two and is
+nonzero by `TauCeti.antisymSquare.diag_eq_zero_iff`. Over a field with four elements it is killed
+by both three and five, so it is zero.
 
-With `zmodAddEquivOfGenerator`, the generation and cardinality statements give isomorphisms
-`ℤ/5 ≃+ P(F)` for `F` with four elements, sending `1` to `[ω]`, and `ℤ/6 ≃+ P(𝔽₅)` and
-`ℤ/8 ≃+ P(𝔽₇)`, sending `1` to `[3]`. That `P(𝔽₃)` is infinite cyclic is also an example at the
-end of `TauCeti.RingTheory.BlochGroup.PreBloch`, read off from its presentation as a free abelian
-group.
+The generation and order statements give isomorphisms from `ℤ` or `ℤ/n` sending `1` to the
+generator, through Mathlib's `zmodAddEquivOfGenerator` and through `TauCeti.intEquivZMultiples` and
+`TauCeti.zmodEquivZMultiples` for the Bloch subgroups. That `P(𝔽₃)` is infinite cyclic is also an
+example at the end of `TauCeti.RingTheory.BlochGroup.PreBloch`, read off from its presentation as a
+free abelian group.
+
+## Main definitions
+
+* `TauCeti.preBlochZModThreeEquiv`, `TauCeti.blochGroupZModThreeEquiv`: `ℤ ≃+ P(𝔽₃)` on `[-1]` and
+  `ℤ ≃+ B(𝔽₃)` on `c`.
+* `TauCeti.antisymSquareZModThreeEquiv`: `ℤ/2 ≃+ antisymSquare ℤ (Additive 𝔽₃ˣ)`, sending `1` to
+  the boundary of `[-1]`.
+* `TauCeti.preBlochEquivOfCardEqFour`, `TauCeti.blochGroupEquivOfCardEqFour`: `ℤ/5 ≃+ P(F)` and
+  `ℤ/5 ≃+ B(F)` on `[ω]`, for a field `F` with four elements.
+* `TauCeti.preBlochZModFiveEquiv`, `TauCeti.blochGroupZModFiveEquiv`: `ℤ/6 ≃+ P(𝔽₅)` on `[3]` and
+  `ℤ/3 ≃+ B(𝔽₅)` on `c`.
+* `TauCeti.preBlochZModSevenEquiv`, `TauCeti.blochGroupZModSevenEquiv`: `ℤ/8 ≃+ P(𝔽₇)` on `[3]`
+  and `ℤ/4 ≃+ B(𝔽₇)` on `[-1]`.
 
 ## Main results
 
@@ -55,7 +72,9 @@ group.
   `P(𝔽₂) = B(𝔽₂) = 0`.
 * `TauCeti.blochGroup_zmod_three`, `TauCeti.addOrderOf_blochC_zmod_three`: `B(𝔽₃)` is infinite
   cyclic on `c`.
-* `TauCeti.three_nsmul_blochC_ne_preBlochInvSymbol_zmod_three`: `3 • c ≠ ⟨-1⟩` in `P(𝔽₃)`.
+* `TauCeti.two_nsmul_preBlochInvSymbol_neg_one_zmod_three_ne_zero`,
+  `TauCeti.three_nsmul_blochC_ne_preBlochInvSymbol_zmod_three`: `2 • ⟨-1⟩ ≠ 0` and `3 • c ≠ ⟨-1⟩`
+  in `P(𝔽₃)`.
 * `TauCeti.zmultiples_preBlochSymbol_of_card_eq_four`,
   `TauCeti.addOrderOf_preBlochSymbol_of_card_eq_four`, `TauCeti.card_preBloch_of_card_eq_four`:
   over a field with four elements, `P(F)` is cyclic of order five on `[ω]` for `ω ∉ {0, 1}`.
@@ -64,10 +83,13 @@ group.
   `TauCeti.addOrderOf_preBlochSymbol_three_zmod_five`: `P(𝔽₅)` is cyclic of order six on `[3]`.
 * `TauCeti.blochGroup_zmod_five`, `TauCeti.addOrderOf_blochC_zmod_five`: `B(𝔽₅)` is cyclic of
   order three on `c = [2]`.
+* `TauCeti.preBlochSymbol_three_notMem_blochGroup_zmod_five`: `[3] ∉ B(𝔽₅)`.
 * `TauCeti.zmultiples_preBlochSymbol_three_zmod_seven`,
   `TauCeti.addOrderOf_preBlochSymbol_three_zmod_seven`: `P(𝔽₇)` is cyclic of order eight on `[3]`.
 * `TauCeti.blochGroup_zmod_seven`, `TauCeti.addOrderOf_preBlochSymbol_neg_one_zmod_seven`: `B(𝔽₇)`
   is cyclic of order four on `[-1]`.
+* `TauCeti.blochC_zmod_seven`, `TauCeti.blochC_zmod_seven_eq_two_nsmul_preBlochSymbol_four`:
+  `c = 2 • [-1] = 2 • [4]` in `P(𝔽₇)`.
 
 ## References
 
@@ -82,16 +104,6 @@ open scoped Ring
 
 namespace TauCeti
 
-/-! ### Nonzero diagonal classes -/
-
-/-- The diagonal class `u ∧ u` of a unit that is not a square is nonzero. -/
-private theorem mk_self_ne_zero {A : Type*} [CommRing A] {u : Aˣ} (hu : ∀ a : A, a ^ 2 ≠ u) :
-    antisymSquare.mk ℤ (Additive Aˣ) (ofMul u) (ofMul u) ≠ 0 := by
-  rw [← antisymSquare.diag_apply, ne_eq, antisymSquare.diag_eq_zero_iff]
-  rintro ⟨c, hc⟩
-  refine hu c.toMul ?_
-  rw [← Units.val_pow_eq_pow_val, ← toMul_nsmul, ← hc, toMul_ofMul]
-
 /-! ### The field with two elements -/
 
 /-- `P(𝔽₂) = 0`: the only unit of `𝔽₂` is `1`, which is not exceptional. -/
@@ -101,6 +113,7 @@ instance : Subsingleton (preBloch (ZMod 2)) := by
   simpa only [mem_exceptionalUnits_iff_ne] using this x
 
 /-- `B(𝔽₂) = 0`, since `P(𝔽₂) = 0`. -/
+@[simp]
 theorem blochGroup_zmod_two : blochGroup (ZMod 2) = ⊥ :=
   AddSubgroup.eq_bot_of_subsingleton _
 
@@ -118,6 +131,7 @@ theorem zmultiples_preBlochSymbol_neg_one_zmod_three :
 
 /-- `[-1]` has infinite order in `P(𝔽₃)`: there is no admissible pair, so `[-1] ↦ 1` defines a
 homomorphism `P(𝔽₃) →+ ℤ`. -/
+@[simp]
 theorem addOrderOf_preBlochSymbol_neg_one_zmod_three :
     addOrderOf (preBlochSymbol (-1 : ZMod 3)) = 0 := by
   obtain ⟨φ, hφ⟩ := preBloch.exists_addMonoidHom_apply_preBlochSymbol_eq
@@ -128,6 +142,70 @@ theorem addOrderOf_preBlochSymbol_neg_one_zmod_three :
   rw [h1, addOrderOf_eq_zero_iff'.2 fun n hn ↦ by simpa using hn.ne'] at h
   exact Nat.eq_zero_of_zero_dvd h
 
+/-- `ℤ ≃+ P(𝔽₃)`, sending `1` to `[-1]`. -/
+noncomputable def preBlochZModThreeEquiv : ℤ ≃+ preBloch (ZMod 3) :=
+  (intEquivZMultiples (addOrderOf_eq_zero_iff.1 addOrderOf_preBlochSymbol_neg_one_zmod_three)).trans
+    ((AddEquiv.addSubgroupCongr zmultiples_preBlochSymbol_neg_one_zmod_three).trans
+      AddSubgroup.topEquiv)
+
+@[simp]
+theorem preBlochZModThreeEquiv_apply_one :
+    preBlochZModThreeEquiv 1 = preBlochSymbol (-1 : ZMod 3) := by
+  simp [preBlochZModThreeEquiv]
+
+/-- The boundary of `[-1]` in `P(𝔽₃)` is the diagonal class `(-1) ∧ (-1)`, since `1 - (-1) = -1`. -/
+private theorem boundary_preBlochSymbol_neg_one_zmod_three :
+    preBloch.boundary (ZMod 3) (preBlochSymbol (-1)) =
+      antisymSquare.mk ℤ (Additive (ZMod 3)ˣ) (ofMul (-1)) (ofMul (-1)) := by
+  have h := preBloch.boundary_preBlochSymbol_coe (u := (-1 : (ZMod 3)ˣ)) (v := -1) (by decide)
+  rwa [Units.val_neg, Units.val_one] at h
+
+/-- The boundary `(-1) ∧ (-1)` of `[-1]` has order two: it is killed by two, and it is nonzero
+because `-1` is not a square in `𝔽₃`. -/
+private theorem addOrderOf_boundary_preBlochSymbol_neg_one_zmod_three :
+    addOrderOf (preBloch.boundary (ZMod 3) (preBlochSymbol (-1))) = 2 := by
+  rw [boundary_preBlochSymbol_neg_one_zmod_three]
+  refine addOrderOf_eq_prime (antisymSquare.two_nsmul_mk_self _) ?_
+  rw [← antisymSquare.diag_apply, ne_eq, antisymSquare.diag_eq_zero_iff,
+    ← even_iff_exists_two_nsmul, even_ofMul_iff, ← Units.isSquare_coe_iff, Units.val_neg,
+    Units.val_one]
+  decide
+
+/-- The boundary `(-1) ∧ (-1)` of `[-1]` generates `antisymSquare ℤ (Additive 𝔽₃ˣ)`, because `-1`
+generates `𝔽₃ˣ`. -/
+private theorem mem_zmultiples_boundary_preBlochSymbol_neg_one_zmod_three
+    (x : antisymSquare ℤ (Additive (ZMod 3)ˣ)) :
+    x ∈ zmultiples (preBloch.boundary (ZMod 3) (preBlochSymbol (-1))) := by
+  have hg : Submodule.span ℤ {ofMul (-1 : (ZMod 3)ˣ)} = ⊤ := by
+    refine eq_top_iff.2 fun a _ ↦ ?_
+    obtain ⟨v, rfl⟩ : ∃ v, ofMul v = a := ⟨a.toMul, ofMul_toMul a⟩
+    obtain rfl | rfl := (by decide : ∀ v : (ZMod 3)ˣ, v = 1 ∨ v = -1) v
+    · rw [ofMul_one]
+      exact zero_mem _
+    · exact Submodule.mem_span_singleton_self _
+  have hx : x ∈ Submodule.span ℤ
+      {antisymSquare.mk ℤ (Additive (ZMod 3)ˣ) (ofMul (-1)) (ofMul (-1))} := by
+    rw [antisymSquare.span_singleton_mk_self_eq_top hg]
+    exact Submodule.mem_top
+  obtain ⟨k, hk⟩ := Submodule.mem_span_singleton.1 hx
+  rw [boundary_preBlochSymbol_neg_one_zmod_three]
+  exact mem_zmultiples_iff.2 ⟨k, hk⟩
+
+/-- `ℤ/2 ≃+ antisymSquare ℤ (Additive 𝔽₃ˣ)`, sending `1` to the boundary `(-1) ∧ (-1)` of `[-1]`.
+Since `-1` generates `𝔽₃ˣ`, the diagonal class `(-1) ∧ (-1)` generates the antisymmetric square
+(`TauCeti.antisymSquare.span_singleton_mk_self_eq_top`), and it has order two. -/
+noncomputable def antisymSquareZModThreeEquiv :
+    ZMod 2 ≃+ antisymSquare ℤ (Additive (ZMod 3)ˣ) :=
+  zmodAddEquivOfGenerator mem_zmultiples_boundary_preBlochSymbol_neg_one_zmod_three <| by
+    rw [← addOrderOf_eq_card_of_forall_mem_zmultiples
+      mem_zmultiples_boundary_preBlochSymbol_neg_one_zmod_three,
+      addOrderOf_boundary_preBlochSymbol_neg_one_zmod_three]
+
+@[simp]
+theorem antisymSquareZModThreeEquiv_apply_one :
+    antisymSquareZModThreeEquiv 1 = preBloch.boundary (ZMod 3) (preBlochSymbol (-1)) := by
+  rw [antisymSquareZModThreeEquiv, zmodAddEquivOfGenerator_apply_one]
+
 /-- `c = 2 • [-1]` in `P(𝔽₃)`: `c = [-1] + [1 - (-1)]` and `1 - (-1) = -1`. -/
 theorem blochC_zmod_three : blochC (ZMod 3) = 2 • preBlochSymbol (-1 : ZMod 3) := by
   rw [blochC_eq (x := -1) (by decide) (by decide), (by decide : (1 - -1 : ZMod 3) = -1),
@@ -137,19 +215,35 @@ theorem blochC_zmod_three : blochC (ZMod 3) = 2 • preBlochSymbol (-1 : ZMod 3)
 `(-1) ∧ (-1)`, since `1 - (-1) = -1`. It is nonzero because `-1` is not a square in `𝔽₃`, and it
 is killed by two. -/
 theorem blochGroup_zmod_three : blochGroup (ZMod 3) = zmultiples (blochC (ZMod 3)) := by
-  obtain ⟨u, hu⟩ : ∃ u : (ZMod 3)ˣ, (u : ZMod 3) = -1 := ⟨⟨-1, -1, by decide, by decide⟩, rfl⟩
-  have hbd := preBloch.boundary_preBlochSymbol_coe (u := u) (v := u) (by rw [hu]; decide)
-  rw [hu] at hbd
   rw [blochC_zmod_three]
-  refine blochGroup_eq_zmultiples_nsmul zmultiples_preBlochSymbol_neg_one_zmod_three
-    (addOrderOf_eq_prime ?_ ?_) <;> rw [hbd]
-  · exact antisymSquare.two_nsmul_mk_self _
-  · exact mk_self_ne_zero (by rw [hu]; decide)
+  exact blochGroup_eq_zmultiples_nsmul zmultiples_preBlochSymbol_neg_one_zmod_three
+    addOrderOf_boundary_preBlochSymbol_neg_one_zmod_three
 
 /-- `c` has infinite order in `P(𝔽₃)`, so `B(𝔽₃)` is infinite cyclic. -/
+@[simp]
 theorem addOrderOf_blochC_zmod_three : addOrderOf (blochC (ZMod 3)) = 0 := by
   rw [blochC_zmod_three, addOrderOf_nsmul' _ two_ne_zero,
     addOrderOf_preBlochSymbol_neg_one_zmod_three, Nat.zero_div]
+
+/-- `ℤ ≃+ B(𝔽₃)`, sending `1` to `c`. -/
+noncomputable def blochGroupZModThreeEquiv : ℤ ≃+ blochGroup (ZMod 3) :=
+  (intEquivZMultiples (addOrderOf_eq_zero_iff.1 addOrderOf_blochC_zmod_three)).trans
+    (AddEquiv.addSubgroupCongr blochGroup_zmod_three.symm)
+
+@[simp]
+theorem coe_blochGroupZModThreeEquiv_apply_one :
+    (blochGroupZModThreeEquiv 1 : preBloch (ZMod 3)) = blochC (ZMod 3) := by
+  simp [blochGroupZModThreeEquiv]
+
+/-- The hypothesis `4 ≤ ENat.card F` of `TauCeti.two_nsmul_preBlochInvSymbol` cannot be dropped: in
+`P(𝔽₃)`, `2 • ⟨-1⟩ = 4 • [-1]`, and `[-1]` has infinite order. -/
+theorem two_nsmul_preBlochInvSymbol_neg_one_zmod_three_ne_zero :
+    2 • preBlochInvSymbol (-1 : ZMod 3) ≠ 0 := by
+  rw [preBlochInvSymbol_neg_one, smul_smul]
+  intro h
+  have := addOrderOf_dvd_of_nsmul_eq_zero h
+  rw [addOrderOf_preBlochSymbol_neg_one_zmod_three, zero_dvd_iff] at this
+  exact absurd this (by decide)
 
 /-- The hypothesis `4 ≤ ENat.card F` of `TauCeti.three_nsmul_blochC` cannot be dropped: in
 `P(𝔽₃)`, `3 • c = 6 • [-1]` and `⟨-1⟩ = 2 • [-1]`, and `[-1]` has infinite order. -/
@@ -216,7 +310,7 @@ private theorem exists_hom_of_card_eq_four (hF : Nat.card F = 4) (h0 : ω ≠ 0)
     fiveTerm_hyps_of_card_eq_four hF h0 h1
   -- The elements other than `0` and `1` are the roots `ω` and `ω²` of `X² + X + 1`.
   have hroot {x : F} (hx0 : x ≠ 0) (hx1 : x ≠ 1) : x = ω ∨ x = ω ^ 2 :=
-    (sq_add_self_add_one_eq_zero_iff_eq_or_eq_sq
+    (sq_add_add_one_eq_zero_iff_eq_or_eq_sq
       ((sq_add_self_add_one_eq_zero_iff_of_natCard_eq_four hF).2 ⟨h0, h1⟩)).1
       ((sq_add_self_add_one_eq_zero_iff_of_natCard_eq_four hF).2 ⟨hx0, hx1⟩)
   let f : F → ZMod 5 := fun x ↦ if x = ω then 1 else if x = ω ^ 2 then -1 else 0
@@ -247,7 +341,7 @@ private theorem preBlochSymbol_mem_zmultiples_of_card_eq_four (hF : Nat.card F =
   · simp
   rcases eq_or_ne x 1 with rfl | hx1
   · simp
-  rcases (sq_add_self_add_one_eq_zero_iff_eq_or_eq_sq
+  rcases (sq_add_add_one_eq_zero_iff_eq_or_eq_sq
       ((sq_add_self_add_one_eq_zero_iff_of_natCard_eq_four hF).2 ⟨h0, h1⟩)).1
       ((sq_add_self_add_one_eq_zero_iff_of_natCard_eq_four hF).2 ⟨hx0, hx1⟩) with rfl | rfl
   · exact mem_zmultiples _
@@ -273,6 +367,7 @@ theorem addOrderOf_preBlochSymbol_of_card_eq_four (hF : Nat.card F = 4) (h0 : ω
   exact addOrderOf_eq_of_map_eq_one (preBlochSymbol_relations_of_card_eq_four hF).2 φ hφ
 
 /-- The pre-Bloch group of a field with four elements has five elements. -/
+@[simp]
 theorem card_preBloch_of_card_eq_four (hF : Nat.card F = 4) : Nat.card (preBloch F) = 5 := by
   obtain ⟨ω, hω⟩ := exists_sq_add_self_add_one_eq_zero_of_natCard_eq_four hF
   obtain ⟨h0, h1⟩ := (sq_add_self_add_one_eq_zero_iff_of_natCard_eq_four hF).1 hω
@@ -319,10 +414,28 @@ theorem blochGroup_eq_top_of_card_eq_four {A : Type*} [CommRing A] (hA : Nat.car
 
 /-- `ℤ/5 ≃+ P(F)` for a field `F` with four elements, sending `1` to `[ω]` for any
 `ω ∉ {0, 1}`. -/
-example (hF : Nat.card F = 4) (h0 : ω ≠ 0) (h1 : ω ≠ 1) :
-    ∃ e : ZMod 5 ≃+ preBloch F, e 1 = preBlochSymbol ω :=
-  ⟨zmodAddEquivOfGenerator ((eq_top_iff' _).1 (zmultiples_preBlochSymbol_of_card_eq_four hF h0 h1))
-    (card_preBloch_of_card_eq_four hF), zmodAddEquivOfGenerator_apply_one _ _⟩
+noncomputable def preBlochEquivOfCardEqFour (hF : Nat.card F = 4) (h0 : ω ≠ 0) (h1 : ω ≠ 1) :
+    ZMod 5 ≃+ preBloch F :=
+  zmodAddEquivOfGenerator ((eq_top_iff' _).1 (zmultiples_preBlochSymbol_of_card_eq_four hF h0 h1))
+    (card_preBloch_of_card_eq_four hF)
+
+@[simp]
+theorem preBlochEquivOfCardEqFour_apply_one (hF : Nat.card F = 4) (h0 : ω ≠ 0) (h1 : ω ≠ 1) :
+    preBlochEquivOfCardEqFour hF h0 h1 1 = preBlochSymbol ω := by
+  rw [preBlochEquivOfCardEqFour, zmodAddEquivOfGenerator_apply_one]
+
+/-- `ℤ/5 ≃+ B(F)` for a field `F` with four elements, sending `1` to `[ω]` for any `ω ∉ {0, 1}`:
+the Bloch group is all of `P(F)`. -/
+noncomputable def blochGroupEquivOfCardEqFour (hF : Nat.card F = 4) (h0 : ω ≠ 0) (h1 : ω ≠ 1) :
+    ZMod 5 ≃+ blochGroup F :=
+  (preBlochEquivOfCardEqFour hF h0 h1).trans
+    ((AddEquiv.addSubgroupCongr (blochGroup_eq_top_of_card_eq_four hF)).trans
+      AddSubgroup.topEquiv).symm
+
+@[simp]
+theorem coe_blochGroupEquivOfCardEqFour_apply_one (hF : Nat.card F = 4) (h0 : ω ≠ 0)
+    (h1 : ω ≠ 1) : (blochGroupEquivOfCardEqFour hF h0 h1 1 : preBloch F) = preBlochSymbol ω := by
+  simp [blochGroupEquivOfCardEqFour]
 
 end CardFour
 
@@ -333,6 +446,7 @@ section ZModFive
 local instance : Fact (Nat.Prime 5) := ⟨Nat.prime_five⟩
 
 /-- `[-1] = 0` in `P(𝔽₅)`: the five-term relation at `(2, 3)` reads `[4] = 0`. -/
+@[simp]
 theorem preBlochSymbol_neg_one_zmod_five : preBlochSymbol (-1 : ZMod 5) = 0 := by
   rw [(by decide : (-1 : ZMod 5) = 4)]
   linear_combination (norm := module)
@@ -367,6 +481,7 @@ theorem zmultiples_preBlochSymbol_three_zmod_five :
 
 /-- `[3]` has order six in `P(𝔽₅)`. For the lower bound, the table `[2] ↦ 2`, `[3] ↦ 1`,
 `[4] ↦ 0` satisfies every five-term relation, so it defines a homomorphism `P(𝔽₅) →+ ℤ/6`. -/
+@[simp]
 theorem addOrderOf_preBlochSymbol_three_zmod_five :
     addOrderOf (preBlochSymbol (3 : ZMod 5)) = 6 := by
   obtain ⟨φ, hφ⟩ := preBloch.exists_addMonoidHom_apply_preBlochSymbol_eq
@@ -375,6 +490,7 @@ theorem addOrderOf_preBlochSymbol_three_zmod_five :
   exact addOrderOf_eq_of_map_eq_one six_nsmul_preBlochSymbol_three_zmod_five φ (hφ 3)
 
 /-- `P(𝔽₅)` has six elements. -/
+@[simp]
 theorem card_preBloch_zmod_five : Nat.card (preBloch (ZMod 5)) = 6 := by
   rw [← addOrderOf_eq_card_of_forall_mem_zmultiples
     ((eq_top_iff' _).1 zmultiples_preBlochSymbol_three_zmod_five),
@@ -385,29 +501,61 @@ theorem blochC_zmod_five : blochC (ZMod 5) = preBlochSymbol 2 := by
   rw [blochC_eq (x := 2) (by decide) (by decide), (by decide : (1 - 2 : ZMod 5) = -1),
     preBlochSymbol_neg_one_zmod_five, add_zero]
 
+/-- The boundary of `[3]` in `P(𝔽₅)` is the diagonal class `3 ∧ 3`, since `1 - 3 = 3`. It has order
+two: it is killed by two, and it is nonzero because `3` is not a square in `𝔽₅`. -/
+private theorem addOrderOf_boundary_preBlochSymbol_three_zmod_five :
+    addOrderOf (preBloch.boundary (ZMod 5) (preBlochSymbol 3)) = 2 := by
+  obtain ⟨u, hu⟩ : ∃ u : (ZMod 5)ˣ, (u : ZMod 5) = 3 := ⟨⟨3, 2, by decide, by decide⟩, rfl⟩
+  have hbd := preBloch.boundary_preBlochSymbol_coe (u := u) (v := u) (by rw [hu]; decide)
+  rw [hu] at hbd
+  rw [hbd]
+  refine addOrderOf_eq_prime (antisymSquare.two_nsmul_mk_self _) ?_
+  rw [← antisymSquare.diag_apply, ne_eq, antisymSquare.diag_eq_zero_iff,
+    ← even_iff_exists_two_nsmul, even_ofMul_iff, ← Units.isSquare_coe_iff, hu]
+  decide
+
+/-- `[3] ∉ B(𝔽₅)`: its boundary `3 ∧ 3` is nonzero. The boundary into the exterior square, which
+kills `3 ∧ 3`, would not detect this. -/
+theorem preBlochSymbol_three_notMem_blochGroup_zmod_five :
+    preBlochSymbol (3 : ZMod 5) ∉ blochGroup (ZMod 5) := fun h ↦ by
+  have := addOrderOf_boundary_preBlochSymbol_three_zmod_five
+  rw [mem_blochGroup.1 h, addOrderOf_zero] at this
+  exact absurd this (by decide)
+
 /-- `B(𝔽₅)` is generated by `c = [2] = 2 • [3]`: the boundary of `[3]` is the diagonal class
 `3 ∧ 3`, since `1 - 3 = 3`. It is nonzero because `3` is not a square in `𝔽₅`, and it is killed
 by two. -/
 theorem blochGroup_zmod_five : blochGroup (ZMod 5) = zmultiples (blochC (ZMod 5)) := by
-  obtain ⟨u, hu⟩ : ∃ u : (ZMod 5)ˣ, (u : ZMod 5) = 3 := ⟨⟨3, 2, by decide, by decide⟩, rfl⟩
-  have hbd := preBloch.boundary_preBlochSymbol_coe (u := u) (v := u) (by rw [hu]; decide)
-  rw [hu] at hbd
   rw [blochC_zmod_five, preBlochSymbol_two_zmod_five]
-  refine blochGroup_eq_zmultiples_nsmul zmultiples_preBlochSymbol_three_zmod_five
-    (addOrderOf_eq_prime ?_ ?_) <;> rw [hbd]
-  · exact antisymSquare.two_nsmul_mk_self _
-  · exact mk_self_ne_zero (by rw [hu]; decide)
+  exact blochGroup_eq_zmultiples_nsmul zmultiples_preBlochSymbol_three_zmod_five
+    addOrderOf_boundary_preBlochSymbol_three_zmod_five
 
 /-- `c` has order three in `P(𝔽₅)`, so `B(𝔽₅)` is cyclic of order three. -/
+@[simp]
 theorem addOrderOf_blochC_zmod_five : addOrderOf (blochC (ZMod 5)) = 3 := by
   have h := addOrderOf_preBlochSymbol_three_zmod_five
   rw [blochC_zmod_five, preBlochSymbol_two_zmod_five, addOrderOf_nsmul_of_dvd two_ne_zero ⟨3, h⟩,
     h]
 
 /-- `ℤ/6 ≃+ P(𝔽₅)`, sending `1` to `[3]`. -/
-example : ∃ e : ZMod 6 ≃+ preBloch (ZMod 5), e 1 = preBlochSymbol 3 :=
-  ⟨zmodAddEquivOfGenerator ((eq_top_iff' _).1 zmultiples_preBlochSymbol_three_zmod_five)
-    card_preBloch_zmod_five, zmodAddEquivOfGenerator_apply_one _ _⟩
+noncomputable def preBlochZModFiveEquiv : ZMod 6 ≃+ preBloch (ZMod 5) :=
+  zmodAddEquivOfGenerator ((eq_top_iff' _).1 zmultiples_preBlochSymbol_three_zmod_five)
+    card_preBloch_zmod_five
+
+@[simp]
+theorem preBlochZModFiveEquiv_apply_one :
+    preBlochZModFiveEquiv 1 = preBlochSymbol (3 : ZMod 5) := by
+  rw [preBlochZModFiveEquiv, zmodAddEquivOfGenerator_apply_one]
+
+/-- `ℤ/3 ≃+ B(𝔽₅)`, sending `1` to `c`. -/
+noncomputable def blochGroupZModFiveEquiv : ZMod 3 ≃+ blochGroup (ZMod 5) :=
+  (zmodEquivZMultiples addOrderOf_blochC_zmod_five).trans
+    (AddEquiv.addSubgroupCongr blochGroup_zmod_five.symm)
+
+@[simp]
+theorem coe_blochGroupZModFiveEquiv_apply_one :
+    (blochGroupZModFiveEquiv 1 : preBloch (ZMod 5)) = blochC (ZMod 5) := by
+  simp [blochGroupZModFiveEquiv]
 
 end ZModFive
 
@@ -460,6 +608,7 @@ theorem zmultiples_preBlochSymbol_three_zmod_seven :
 /-- `[3]` has order eight in `P(𝔽₇)`. For the lower bound, the table `[2] ↦ 2`, `[3] ↦ 1`,
 `[4] ↦ 6`, `[5] ↦ 3`, `[6] ↦ 2` satisfies every five-term relation, so it defines a homomorphism
 `P(𝔽₇) →+ ℤ/8`. -/
+@[simp]
 theorem addOrderOf_preBlochSymbol_three_zmod_seven :
     addOrderOf (preBlochSymbol (3 : ZMod 7)) = 8 := by
   obtain ⟨φ, hφ⟩ := preBloch.exists_addMonoidHom_apply_preBlochSymbol_eq
@@ -468,6 +617,7 @@ theorem addOrderOf_preBlochSymbol_three_zmod_seven :
   exact addOrderOf_eq_of_map_eq_one preBlochSymbol_relations_zmod_seven.2.2.2.2 φ (hφ 3)
 
 /-- `P(𝔽₇)` has eight elements. -/
+@[simp]
 theorem card_preBloch_zmod_seven : Nat.card (preBloch (ZMod 7)) = 8 := by
   rw [← addOrderOf_eq_card_of_forall_mem_zmultiples
     ((eq_top_iff' _).1 zmultiples_preBlochSymbol_three_zmod_seven),
@@ -490,22 +640,41 @@ theorem blochGroup_zmod_seven :
   refine blochGroup_eq_zmultiples_nsmul zmultiples_preBlochSymbol_three_zmod_seven
     (addOrderOf_eq_prime ?_ ?_) <;> rw [hbd]
   · rw [smul_neg, antisymSquare.two_nsmul_mk_self, neg_zero]
-  · exact neg_ne_zero.2 (mk_self_ne_zero (by rw [hu]; decide))
+  · rw [neg_ne_zero, ← antisymSquare.diag_apply, ne_eq, antisymSquare.diag_eq_zero_iff,
+      ← even_iff_exists_two_nsmul, even_ofMul_iff, ← Units.isSquare_coe_iff, hu]
+    decide
 
 /-- `[-1]` has order four in `P(𝔽₇)`, so `B(𝔽₇)` is cyclic of order four. -/
+@[simp]
 theorem addOrderOf_preBlochSymbol_neg_one_zmod_seven :
     addOrderOf (preBlochSymbol (-1 : ZMod 7)) = 4 := by
   have h := addOrderOf_preBlochSymbol_three_zmod_seven
   rw [preBlochSymbol_neg_one_zmod_seven, addOrderOf_nsmul_of_dvd two_ne_zero ⟨4, h⟩, h]
 
 /-- `c = 2 • [4]` in `P(𝔽₇)`: `c = [4] + [1 - 4]`, and `1 - 4 = 4`. -/
-example : blochC (ZMod 7) = 2 • preBlochSymbol (4 : ZMod 7) := by
+theorem blochC_zmod_seven_eq_two_nsmul_preBlochSymbol_four :
+    blochC (ZMod 7) = 2 • preBlochSymbol (4 : ZMod 7) := by
   rw [blochC_eq (x := 4) (by decide) (by decide), (by decide : (1 - 4 : ZMod 7) = 4), two_nsmul]
 
 /-- `ℤ/8 ≃+ P(𝔽₇)`, sending `1` to `[3]`. -/
-example : ∃ e : ZMod 8 ≃+ preBloch (ZMod 7), e 1 = preBlochSymbol 3 :=
-  ⟨zmodAddEquivOfGenerator ((eq_top_iff' _).1 zmultiples_preBlochSymbol_three_zmod_seven)
-    card_preBloch_zmod_seven, zmodAddEquivOfGenerator_apply_one _ _⟩
+noncomputable def preBlochZModSevenEquiv : ZMod 8 ≃+ preBloch (ZMod 7) :=
+  zmodAddEquivOfGenerator ((eq_top_iff' _).1 zmultiples_preBlochSymbol_three_zmod_seven)
+    card_preBloch_zmod_seven
+
+@[simp]
+theorem preBlochZModSevenEquiv_apply_one :
+    preBlochZModSevenEquiv 1 = preBlochSymbol (3 : ZMod 7) := by
+  rw [preBlochZModSevenEquiv, zmodAddEquivOfGenerator_apply_one]
+
+/-- `ℤ/4 ≃+ B(𝔽₇)`, sending `1` to `[-1]`. -/
+noncomputable def blochGroupZModSevenEquiv : ZMod 4 ≃+ blochGroup (ZMod 7) :=
+  (zmodEquivZMultiples addOrderOf_preBlochSymbol_neg_one_zmod_seven).trans
+    (AddEquiv.addSubgroupCongr blochGroup_zmod_seven.symm)
+
+@[simp]
+theorem coe_blochGroupZModSevenEquiv_apply_one :
+    (blochGroupZModSevenEquiv 1 : preBloch (ZMod 7)) = preBlochSymbol (-1 : ZMod 7) := by
+  simp [blochGroupZModSevenEquiv]
 
 end ZModSeven
 

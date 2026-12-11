@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.ZMod.Basic
+import Mathlib.Data.ZMod.QuotientGroup
+import Mathlib.GroupTheory.SpecificGroups.Cyclic
 
 /-!
-# Orders detected by homomorphisms to `ZMod n`
+# Elements of finite order and `ZMod n`
 
 An element `g` of an additive monoid with `n • g = 0` has order dividing `n`. Its order is
 exactly `n` as soon as some homomorphism to `ZMod n` sends `g` to `1`, because the order of the
@@ -16,10 +18,16 @@ image of `g` divides the order of `g`. For a group given by a presentation, such
 is a table of values in `ZMod n` that satisfies the relations, so this gives lower bounds for the
 orders of its elements.
 
+An element `p` of order `n` generates a copy of `ZMod n`: `k ↦ k • p` identifies `ZMod n` with the
+subgroup `zmultiples p`. For elements of infinite order the counterpart is
+`TauCeti.intEquivZMultiples`.
+
 ## Main results
 
 * `TauCeti.addOrderOf_eq_of_map_eq_one`: an element killed by `n` that some homomorphism sends to
   `1 : ZMod n` has order `n`.
+* `TauCeti.zmodEquivZMultiples`: `ZMod n ≃+ zmultiples p` for an element `p` of order `n`, sending
+  `1` to `p`.
 -/
 
 public section
@@ -32,5 +40,20 @@ theorem addOrderOf_eq_of_map_eq_one {G : Type*} [AddMonoid G] {g : G} {n : ℕ} 
     (φ : G →+ ZMod n) (hφ : φ g = 1) : addOrderOf g = n :=
   Nat.dvd_antisymm (addOrderOf_dvd_of_nsmul_eq_zero hn)
     (ZMod.addOrderOf_one n ▸ hφ ▸ addOrderOf_map_dvd φ g)
+
+/-- An element `p` of order `n` generates a copy of `ZMod n`: `k ↦ k • p` identifies `ZMod n` with
+`zmultiples p`. -/
+noncomputable def zmodEquivZMultiples {G : Type*} [AddGroup G] {p : G} {n : ℕ}
+    (hp : addOrderOf p = n) : ZMod n ≃+ AddSubgroup.zmultiples p :=
+  zmodAddEquivOfGenerator (g := ⟨p, AddSubgroup.mem_zmultiples p⟩)
+    (fun z ↦ by
+      obtain ⟨k, hk⟩ := AddSubgroup.mem_zmultiples_iff.1 z.property
+      exact AddSubgroup.mem_zmultiples_iff.2 ⟨k, Subtype.ext (by simpa using hk)⟩)
+    (by rw [Nat.card_zmultiples, hp])
+
+@[simp]
+theorem coe_zmodEquivZMultiples_apply_one {G : Type*} [AddGroup G] {p : G} {n : ℕ}
+    (hp : addOrderOf p = n) : (zmodEquivZMultiples hp 1 : G) = p := by
+  rw [zmodEquivZMultiples, zmodAddEquivOfGenerator_apply_one]
 
 end TauCeti

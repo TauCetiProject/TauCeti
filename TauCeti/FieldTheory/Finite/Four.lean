@@ -20,15 +20,11 @@ A root `ω` of `X² + X + 1` labels the four elements as `0, 1, ω, ω²`.
 The explicit enumeration supports finite calculations over this alphabet without choosing
 another model of the field. In a field of order four the roots are exactly the elements other
 than `0` and `1`. Such a root is a cube root of unity, a field of order four has characteristic
-two, and squaring exchanges the two roots. In any commutative ring without zero divisors, `ω` and
-`ω²` are the only roots (`sq_add_self_add_one_eq_zero_iff_eq_or_eq_sq`).
+two, and squaring exchanges the two roots.
 
 Additively, a field of four elements is the Klein four-group: `zmodTwoProdAddEquiv` sends
 `(a, b) : ZMod 2 × ZMod 2` to `a + bω`, so that the three nonzero elements `1, ω, ω²` correspond
 to `(1, 0)`, `(0, 1)` and `(1, 1)`. The absolute trace to the prime field is `z ↦ z + z²`.
-
-A ring with four elements is a field as soon as it has an element `x` such that `x` and `1 - x`
-are units (`isField_of_natCard_eq_four`).
 -/
 
 public section
@@ -77,13 +73,6 @@ theorem sq_sq_add_sq_add_one_eq_zero {R : Type*} [CommSemiring R]
 theorem pow_three_eq_one_of_sq_add_self_add_one_eq_zero {R : Type*} [CommRing R] {ω : R}
     (hω : ω ^ 2 + ω + 1 = 0) : ω ^ 3 = 1 := by
   linear_combination (ω - 1) * hω
-
-/-- In a commutative ring without zero divisors, the roots of `X² + X + 1` are a root `ω` and its
-square, since `X² + X + 1 = (X - ω)(X - ω²)`. -/
-theorem sq_add_self_add_one_eq_zero_iff_eq_or_eq_sq {R : Type*} [CommRing R] [NoZeroDivisors R]
-    {ω : R} (hω : ω ^ 2 + ω + 1 = 0) {x : R} : x ^ 2 + x + 1 = 0 ↔ x = ω ∨ x = ω ^ 2 := by
-  have h : x ^ 2 + x + 1 = (x - ω) * (x - ω ^ 2) := by linear_combination (x + 1 - ω) * hω
-  rw [h, mul_eq_zero, sub_eq_zero, sub_eq_zero]
 
 omit [Finite F] in
 /-- Every field of order four contains a root of `X² + X + 1`. -/
@@ -229,43 +218,5 @@ theorem algebraMap_trace_eq_add_sq_of_natCard_eq_four [Algebra (ZMod 2) F] (hF :
     exact Nat.pow_right_injective le_rfl (hcard.symm.trans (by norm_num))
   rw [FiniteField.algebraMap_trace_eq_sum_pow, hfinrank, Nat.card_zmod]
   simp [Finset.sum_range_succ]
-
-/-! ### Rings with four elements -/
-
-/-- A ring with four elements is a field if it has an element `x` such that `x` and `1 - x` are
-units: its elements are then `0`, `1`, `x` and `1 - x`. -/
-theorem isField_of_natCard_eq_four {A : Type*} [Ring A] (hA : Nat.card A = 4) {x : A}
-    (hx : IsUnit x) (hx1 : IsUnit (1 - x)) : IsField A := by
-  classical
-  have : Finite A := Nat.finite_of_card_ne_zero (by rw [hA]; norm_num)
-  have := Fintype.ofFinite A
-  have : Nontrivial A := Finite.one_lt_card_iff_nontrivial.1 (by rw [hA]; norm_num)
-  have hA' : Fintype.card A = 4 := by rw [← Nat.card_eq_fintype_card, hA]
-  have hx0 : x ≠ 0 := hx.ne_zero
-  have hxne : x ≠ 1 := fun h ↦ hx1.ne_zero (by rw [h, sub_self])
-  have hv0 : 1 - x ≠ 0 := hx1.ne_zero
-  have hv1 : 1 - x ≠ 1 := fun h ↦ hx0 (by rwa [sub_eq_self] at h)
-  -- If `x = 1 - x`, then `2` is a unit with inverse `x`, while `2 * 2 = 4 = 0`.
-  have hne : x ≠ 1 - x := fun h ↦ by
-    have h4 := Nat.cast_card_eq_zero A
-    rw [hA', Nat.cast_ofNat] at h4
-    have h2 : IsUnit (2 : A) :=
-      ⟨⟨2, x, by rw [two_mul]; nth_rw 2 [h]; abel, by rw [mul_two]; nth_rw 2 [h]; abel⟩, rfl⟩
-    have h22 : IsUnit ((2 : A) * 2) := h2.mul h2
-    rw [(by norm_num : (2 : A) * 2 = 4), h4] at h22
-    exact not_isUnit_zero h22
-  have hS : ({0, 1, x, 1 - x} : Finset A) = Finset.univ := by
-    refine Finset.eq_univ_of_card _ ?_
-    rw [Finset.card_insert_of_notMem (by simp [hx0.symm, hv0.symm]),
-      Finset.card_insert_of_notMem (by simp [hxne.symm, hv1.symm]), Finset.card_pair hne, hA']
-  have hmem (y : A) : y = 0 ∨ y = 1 ∨ y = x ∨ y = 1 - x := by
-    have hy : y ∈ ({0, 1, x, 1 - x} : Finset A) := hS ▸ Finset.mem_univ y
-    simpa only [Finset.mem_insert, Finset.mem_singleton] using hy
-  refine ⟨⟨0, 1, zero_ne_one⟩, fun a b ↦ ?_, fun {y} hy ↦ ?_⟩
-  · -- The four elements are polynomials in `x`, so they commute.
-    rcases hmem a with rfl | rfl | rfl | rfl <;> rcases hmem b with rfl | rfl | rfl | rfl <;>
-      simp [mul_sub, sub_mul]
-  · rcases hmem y with rfl | rfl | rfl | rfl
-    exacts [absurd rfl hy, ⟨1, mul_one 1⟩, hx.exists_right_inv, hx1.exists_right_inv]
 
 end TauCeti
