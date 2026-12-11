@@ -55,6 +55,8 @@ central subalgebra provides. Transport of the center along an algebra equivalenc
   over that subalgebra when the ambient algebra is Noetherian as a module; together with
   `Subalgebra.isNoetherianRing_center_of_finite`, this supplies a Noetherian center for
   applications of the generalized Krull intersection theorem.
+* `Subalgebra.instFieldCenter` makes the center of a division algebra a field, transferring
+  Mathlib's field structure on `Subring.center`.
 -/
 
 public section
@@ -149,6 +151,13 @@ theorem isNoetherianRing_center_of_finite {R A : Type*} [CommRing R] [Ring A] [A
     IsNoetherianRing (center R A) :=
   have := finite_center_of_isNoetherian S
   IsNoetherianRing.of_finite S (center R A)
+
+/-- The center of a division algebra is a field. Mathlib states this only for `Subring.center`
+(`Subring.instField`); the two centers have the same underlying ring, so the field structure
+transfers unchanged. -/
+instance instFieldCenter {R D : Type*} [CommSemiring R] [DivisionRing D] [Algebra R D] :
+    Field (center R D) :=
+  inferInstanceAs (Field (Subring.center D))
 
 end Subalgebra
 
