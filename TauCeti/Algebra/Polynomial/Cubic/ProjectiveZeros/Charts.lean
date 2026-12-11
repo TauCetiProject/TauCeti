@@ -61,7 +61,9 @@ theorem preimage_projectiveZeros (hP : P ≠ 0) :
         if P.a = 0 then {∞} else ∅ := by
   ext x
   induction x using OnePoint.rec with
-  | infty => simp [homogenize_toPoly]
+  | infty =>
+    rw [Set.mem_preimage, infinity_mem_projectiveZeros_iff]
+    split_ifs <;> simp_all
   | coe t =>
     have hp : P.toPoly ≠ 0 := mt P.toPoly_eq_zero_iff.mp hP
     rw [Set.mem_preimage, coe_mem_projectiveZeros_iff]
@@ -78,34 +80,31 @@ theorem finite_projectiveZeros (hP : P ≠ 0) : P.projectiveZeros.Finite := by
     split_ifs <;> simp
   exact h.of_preimage (OnePoint.equivProjectivization K).surjective
 
-open Classical in
 /-- Count the distinct rational projective zeros, retaining the point at infinity when the
 affine polynomial has degree less than three. -/
-theorem card_projectiveZeros (hP : P ≠ 0) :
-    Nat.card P.projectiveZeros = (P.toPoly.rootSet K).ncard + if P.a = 0 then 1 else 0 := by
+theorem ncard_projectiveZeros [Decidable (P.a = 0)] (hP : P ≠ 0) :
+    P.projectiveZeros.ncard = (P.toPoly.rootSet K).ncard + if P.a = 0 then 1 else 0 := by
   classical
-  rw [Nat.card_coe_set_eq, ← Set.ncard_preimage_of_injective_subset_range
+  rw [← Set.ncard_preimage_of_injective_subset_range
     (OnePoint.equivProjectivization K).injective (by simp),
     preimage_projectiveZeros P hP]
   have hf := (P.toPoly.rootSet_finite K).image ((↑) : K → OnePoint K)
-  by_cases ha : P.a = 0
-  · rw [ite_eq_left ha, ite_eq_left ha, Set.union_singleton,
+  by_cases ha : P.a = 0 <;>
+    simp [ha, Set.union_singleton,
       Set.ncard_insert_of_notMem OnePoint.infty_notMem_image_coe hf,
-      Set.ncard_image_of_injective _ OnePoint.coe_injective]
-  · rw [ite_eq_right ha, ite_eq_right ha, Set.union_empty, add_zero,
       Set.ncard_image_of_injective _ OnePoint.coe_injective]
 
 /-- A nonzero binary cubic has at most three distinct rational projective zeros, even when
 the leading coefficient vanishes. -/
-theorem card_projectiveZeros_le_three (hP : P ≠ 0) : Nat.card P.projectiveZeros ≤ 3 := by
+theorem ncard_projectiveZeros_le_three (hP : P ≠ 0) : P.projectiveZeros.ncard ≤ 3 := by
   classical
-  rw [card_projectiveZeros P hP]
+  rw [ncard_projectiveZeros P hP]
   have hroots := P.toPoly.ncard_rootSet_le K
   by_cases ha : P.a = 0
-  · rw [ite_eq_left ha]
+  · simp only [ha, ↓reduceIte]
     have hdeg := P.natDegree_of_a_eq_zero ha
     omega
-  · rw [ite_eq_right ha, add_zero]
+  · simp only [ha, ↓reduceIte, add_zero]
     exact hroots.trans (P.natDegree_of_a_ne_zero ha).le
 
 end Cubic
