@@ -224,9 +224,12 @@ theorem norm_leafDistribution (b n j : ℕ) (x : Fin (b ^ n)) :
   norm_blockAverage (pow_sub_dvd b n j) x.isLt
 
 /-- Every jump of the leaf distribution before the depth `n` has norm `2 - 2 / b`. -/
-theorem norm_leafDistribution_succ_sub {b n j : ℕ} (hb : 0 < b) (hj : j < n)
-    (x : Fin (b ^ n)) :
+theorem norm_leafDistribution_succ_sub {b n j : ℕ} (hj : j < n) (x : Fin (b ^ n)) :
     ‖leafDistribution b n (j + 1) x - leafDistribution b n j x‖ = 2 - 2 / b := by
+  -- A leaf exists at positive depth, so the tree branches.
+  have hb : 0 < b := Nat.pos_of_ne_zero fun h => by
+    subst h
+    exact absurd x.isLt (by simp [zero_pow (by omega : n ≠ 0)])
   have hpow : b ^ (n - j) = b ^ (n - (j + 1)) * b := by
     rw [← pow_succ]
     congr 1

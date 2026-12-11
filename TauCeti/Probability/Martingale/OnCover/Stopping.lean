@@ -225,7 +225,6 @@ theorem exists_stop_start_counterexample {c : ℝ≥0∞} (hc : c < 2) :
     simpa using (ENNReal.toReal_lt_toReal hc.ne_top ENNReal.ofNat_ne_top).2 hc
   obtain ⟨n, hn⟩ := exists_nat_one_div_lt (half_pos (sub_pos.2 hc'))
   set b := n + 1
-  have hbpos : 0 < b := n.succ_pos
   have hjump : c.toReal < 2 - 2 / b := by
     rw [Nat.cast_succ, show (2 : ℝ) / (n + 1) = 2 * (1 / (n + 1)) by ring]
     linarith
@@ -259,8 +258,8 @@ theorem exists_stop_start_counterexample {c : ℝ≥0∞} (hc : c < 2) :
     simpa using hL fun x => norm_leafDistribution b 1 k.toNat x
   have hlt : c * eLpNorm (f 1) p (uniformOn Set.univ) <
       eLpNorm (f 1 - f 0) p (uniformOn Set.univ) := by
-    rw [hnorm, mul_one, hL (g := f 1 - f 0) fun x => norm_leafDistribution_succ_sub hbpos
-      zero_lt_one x, ENNReal.lt_ofReal_iff_toReal_lt hc.ne_top]
+    rw [hnorm, mul_one, hL (g := f 1 - f 0) fun x => norm_leafDistribution_succ_sub zero_lt_one x,
+      ENNReal.lt_ofReal_iff_toReal_lt hc.ne_top]
     exact hjump
   exact ⟨hnorm 1, hσ ▸ hnorm 0, hσ ▸ hlt, hτ ▸ hτσ ▸ hlt⟩
 

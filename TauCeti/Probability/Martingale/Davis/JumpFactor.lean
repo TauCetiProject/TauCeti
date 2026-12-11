@@ -94,7 +94,7 @@ theorem davis_jump_factor_sharp (c A : ℝ≥0) (hc : c < 2) :
       simp only [Pi.add_apply]
       abel
     have htri := norm_add_le (g (j + 1) ω - g j ω) (h (j + 1) ω - h j ω)
-    rw [← hsplit, norm_leafDistribution_succ_sub hbpos hj'] at htri
+    rw [← hsplit, norm_leafDistribution_succ_sub hj'] at htri
     linarith
   calc (A : ℝ≥0∞) < ENNReal.ofReal (n * δ) := by
         have hnA : (A : ℝ) < n * δ := (div_lt_iff₀ hδpos).1 hn
