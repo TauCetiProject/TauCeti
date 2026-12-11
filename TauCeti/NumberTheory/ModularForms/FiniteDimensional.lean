@@ -12,14 +12,15 @@ import TauCeti.NumberTheory.ModularForms.QExpansion.Basic
 /-!
 # Modular forms of non-positive weight
 
-The two base cases of the dimension formulas. For an arithmetic group `𝒢`, Mathlib's norm map
-gives that a modular form of negative weight vanishes
-(`ModularForm.isZero_of_neg_weight`) and that one of weight `0` is constant
+For an arithmetic group `𝒢`, Mathlib's norm map gives that a modular form of negative weight
+vanishes (`ModularForm.isZero_of_neg_weight`) and that one of weight `0` is constant
 (`ModularForm.eq_const_of_weight_zero`). This file draws the linear-algebra consequences:
 `M_k(𝒢)` is the zero space for `k < 0`, and evaluation at any point identifies `M_0(𝒢)` with
 `ℂ`, so it is one-dimensional.
 
-These are the cases the weight induction in the dimension formulas bottoms out at.
+These are the weights `k ≤ 0`, which the even-weight dimension formulas
+(`Subgroup.finrank_modularForm_map_mapGL` for `k ≥ 2`, `Subgroup.finrank_cuspForm_map_mapGL` for
+`k ≥ 4`) do not cover.
 
 ## Main results
 

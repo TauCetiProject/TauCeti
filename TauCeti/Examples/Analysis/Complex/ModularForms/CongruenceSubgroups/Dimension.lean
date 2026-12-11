@@ -118,6 +118,21 @@ theorem finrank_cuspForm_Gamma1_thirteen_two : Module.finrank ℂ (CuspForm (Gam
 
 /-! ### Weight `12` at level one -/
 
+/-- `𝒮ℒ` is the image in `GL(2, ℝ)` of `⊤ ≤ SL(2, ℤ)`, so its spaces of modular forms and of cusp
+forms have the dimensions of those of that image. -/
+private theorem finrank_levelOne_eq_map_top (k : ℤ) :
+    Module.finrank ℂ (ModularForm 𝒮ℒ k) =
+        Module.finrank ℂ (ModularForm (⊤ : Subgroup SL(2, ℤ)) k) ∧
+      Module.finrank ℂ (CuspForm 𝒮ℒ k) = Module.finrank ℂ (CuspForm (⊤ : Subgroup SL(2, ℤ)) k) := by
+  have key : ∀ (𝒢 : Subgroup (GL (Fin 2) ℝ)) [𝒢.HasDetOne], 𝒢 = (⊤ : Subgroup SL(2, ℤ)) →
+      Module.finrank ℂ (ModularForm 𝒢 k) =
+          Module.finrank ℂ (ModularForm (⊤ : Subgroup SL(2, ℤ)) k) ∧
+        Module.finrank ℂ (CuspForm 𝒢 k) =
+          Module.finrank ℂ (CuspForm (⊤ : Subgroup SL(2, ℤ)) k) := by
+    rintro 𝒢 _ rfl
+    exact ⟨rfl, rfl⟩
+  exact key _ (MonoidHom.range_eq_map _)
+
 /-- **`dim M₁₂(SL(2, ℤ)) = 2`**: `-11 + 3 + 4 + 6`, for `X(1)` of genus `0` with one elliptic
 point of each order and one cusp. -/
 theorem finrank_modularForm_levelOne_twelve : Module.finrank ℂ (ModularForm 𝒮ℒ 12) = 2 := by
@@ -127,12 +142,8 @@ theorem finrank_modularForm_levelOne_twelve : Module.finrank ℂ (ModularForm �
     AutomorphyDivisor.card_cardStabilizerOnOrbit_eq_two,
     AutomorphyDivisor.card_cardStabilizerOnOrbit_eq_three, AutomorphyDivisor.card_cuspOrbit] at h
   norm_num at h
-  -- `𝒮ℒ` is the image of `⊤`
-  have key : ∀ (𝒢 : Subgroup (GL (Fin 2) ℝ)) [𝒢.HasDetOne],
-      𝒢 = (⊤ : Subgroup SL(2, ℤ)) → Module.finrank ℂ (ModularForm 𝒢 12) = 2 := by
-    rintro 𝒢 _ rfl
-    exact_mod_cast h
-  exact key _ (MonoidHom.range_eq_map _)
+  rw [(finrank_levelOne_eq_map_top 12).1]
+  exact_mod_cast h
 
 /-- **`dim S₁₂(SL(2, ℤ)) = 1`**: `-11 + 3 + 4 + 5`. -/
 theorem finrank_cuspForm_levelOne_twelve : Module.finrank ℂ (CuspForm 𝒮ℒ 12) = 1 := by
@@ -142,11 +153,7 @@ theorem finrank_cuspForm_levelOne_twelve : Module.finrank ℂ (CuspForm 𝒮ℒ 
     AutomorphyDivisor.card_cardStabilizerOnOrbit_eq_two,
     AutomorphyDivisor.card_cardStabilizerOnOrbit_eq_three, AutomorphyDivisor.card_cuspOrbit] at h
   norm_num at h
-  -- `𝒮ℒ` is the image of `⊤`
-  have key : ∀ (𝒢 : Subgroup (GL (Fin 2) ℝ)) [𝒢.HasDetOne],
-      𝒢 = (⊤ : Subgroup SL(2, ℤ)) → Module.finrank ℂ (CuspForm 𝒢 12) = 1 := by
-    rintro 𝒢 _ rfl
-    exact_mod_cast h
-  exact key _ (MonoidHom.range_eq_map _)
+  rw [(finrank_levelOne_eq_map_top 12).2]
+  exact_mod_cast h
 
 end TauCeti.Examples.Dimension

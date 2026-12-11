@@ -13,7 +13,6 @@ import TauCeti.Analysis.Complex.Fuchsian.Cusp.Basic
 import TauCeti.Analysis.Complex.RiemannSurface.Differential.Canonical.Existence
 import TauCeti.Analysis.Complex.RiemannSurface.Differential.Residue.Duality
 import TauCeti.Analysis.Complex.UpperHalfPlane.MoebiusAction
-import TauCeti.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup.FinTwo
 import TauCeti.NumberTheory.ModularForms.Basic
 import TauCeti.Topology.Compactification.OnePoint.ProjectiveLine
 
@@ -57,35 +56,7 @@ namespace Subgroup
 
 variable (H : Subgroup SL(2, ℤ))
 
-/-- **The cusps of `H` in the sense of Mathlib are the cusp points of `X(H)`.** The cusps of the
-image of `H` in `GL(2, ℝ)` are the cusp points of its image in `PSL(2, ℝ)`: both are the fixed
-points of the parabolic elements of `H`. -/
-theorem isCusp_map_mapGL_iff {c : OnePoint ℝ} :
-    IsCusp c H ↔ (H.map sl2zToPSL2R).IsCuspPoint c := by
-  have hpar (a : SL(2, ℤ)) :
-      Matrix.ProjectiveSpecialLinearGroup.IsParabolic (sl2zToPSL2R a) ↔
-        (Matrix.SpecialLinearGroup.mapGL ℝ a).IsParabolic := by
-    rw [sl2zToPSL2R_apply, Matrix.ProjectiveSpecialLinearGroup.isParabolic_mk_iff]
-    -- both sides are the matrix of `a`, read in `GL(2, ℝ)`
-    rfl
-  rw [isCuspPoint_iff_exists_mem_stabilizer_isParabolic]
-  constructor
-  · rintro ⟨_, ⟨a, ha, rfl⟩, hp, hc⟩
-    refine ⟨⟨sl2zToPSL2R a, mem_map_of_mem _ ha⟩, mem_stabilizer_iff.mpr ?_, (hpar a).mpr hp⟩
-    simpa only [MulAction.subgroup_smul_def, sl2zToPSL2R_smul_eq_mapGL_smul] using hc
-  · rintro ⟨⟨_, a, ha, rfl⟩, hc, hp⟩
-    refine ⟨_, mem_map_of_mem _ ha, (hpar a).mp hp, ?_⟩
-    simpa only [MulAction.subgroup_smul_def, sl2zToPSL2R_smul_eq_mapGL_smul] using
-      mem_stabilizer_iff.mp hc
-
 /-! ### Modular forms as automorphy sections -/
-
-/-- The lift of `γ ∈ SL(2, ℤ)` to `SL(2, ℝ)` has the image of `γ` in `GL(2, ℝ)`. -/
-private theorem mapGL_map_intCastRingHom (γ : SL(2, ℤ)) :
-    Matrix.SpecialLinearGroup.mapGL ℝ (Matrix.SpecialLinearGroup.map (Int.castRingHom ℝ) γ) =
-      Matrix.SpecialLinearGroup.mapGL ℝ γ := by
-  ext i j
-  simp
 
 variable {H} in
 /-- **A modular form is a global automorphy section**: a modular form of weight `k` on `H` is a
@@ -98,7 +69,8 @@ theorem isAutomorphySection_modularForm {k : ℤ}
   refine isAutomorphySection_univ_iff.mpr ⟨?_, f.holo', fun D ↦
     f.bdd_at_cusps' ((isCusp_map_mapGL_iff H).mpr D.isCuspPoint)⟩
   rintro _ ⟨γ, hγ, rfl⟩ τ
-  rw [Matrix.SpecialLinearGroup.map_intCastRingHom_smul, mapGL_map_intCastRingHom]
+  rw [Matrix.SpecialLinearGroup.map_intCastRingHom_smul,
+    Matrix.SpecialLinearGroup.mapGL_map_intCastRingHom]
   exact SlashInvariantForm.slash_action_eqn'' f (mem_map_of_mem _ hγ) τ
 
 /-- **Modular forms are the global automorphy sections.** The modular forms of weight `k` on `H`
@@ -116,7 +88,8 @@ def modularFormEquivAutomorphySections (k : ℤ) :
     { toFun := F
       slash_action_eq' := by
         rintro _ ⟨γ, hγ, rfl⟩
-        rw [← mapGL_map_intCastRingHom, Matrix.SpecialLinearGroup.slash_mapGL_eq_self_iff]
+        rw [← Matrix.SpecialLinearGroup.mapGL_map_intCastRingHom,
+          Matrix.SpecialLinearGroup.slash_mapGL_eq_self_iff]
         exact (isAutomorphySection_coe F).apply_smul _ (mem_map_of_mem _ hγ)
       holo' := fun τ ↦ (isAutomorphySection_coe F).mdifferentiableAt τ trivial
       bdd_at_cusps' := fun hc ↦ by
@@ -153,6 +126,13 @@ private def cuspFormToMeromorphic :
   automorphySectionsToMeromorphic ω H.map_mk'_map_specialLinearGroupMap hω hω₀ ∘ₗ
     (modularFormEquivAutomorphySections H _).toLinearMap ∘ₗ CuspForm.toModularFormₗ
 
+@[simp]
+private theorem cuspFormToMeromorphic_apply (f : CuspForm H (2 * n)) :
+    cuspFormToMeromorphic hω hω₀ n f =
+      automorphySectionsToMeromorphic ω H.map_mk'_map_specialLinearGroupMap hω hω₀
+        (modularFormEquivAutomorphySections H _ (f : ModularForm H (2 * n))) :=
+  rfl
+
 private theorem cuspFormToMeromorphic_injective :
     Function.Injective (cuspFormToMeromorphic hω hω₀ n) := by
   rw [cuspFormToMeromorphic, LinearMap.coe_comp, LinearMap.coe_comp]
@@ -169,6 +149,7 @@ private theorem range_cuspFormToMeromorphic :
   ext φ
   constructor
   · rintro ⟨f, rfl⟩
+    rw [cuspFormToMeromorphic_apply]
     refine (forall_isZeroAt_iff ω hΓ hω hω₀ _).mp fun D ↦ ?_
     exact f.zero_at_cusps' ((isCusp_map_mapGL_iff H).mpr D.isCuspPoint)
   · intro hφ
@@ -178,10 +159,15 @@ private theorem range_cuspFormToMeromorphic :
       rw [range_automorphySectionsToMeromorphic]
       exact divisorSections.range_toMeromorphic_mono hle hφ
     have hF := (forall_isZeroAt_iff ω hΓ hω hω₀ F).mpr hφ
-    refine ⟨⟨((modularFormEquivAutomorphySections H _).symm F).toSlashInvariantForm,
-      ((modularFormEquivAutomorphySections H _).symm F).holo', fun hc ↦ ?_⟩, rfl⟩
-    obtain ⟨D, rfl⟩ := ((isCusp_map_mapGL_iff H).mp hc).exists_cuspDatum_cusp_eq
-    exact hF D
+    -- the modular form attached to `F` vanishes at every cusp, so it comes from a cusp form
+    obtain ⟨f, hf⟩ := (ModularForm.isCuspForm_iff
+      ((modularFormEquivAutomorphySections H _).symm F)).mpr fun hc ↦ by
+        obtain ⟨D, rfl⟩ := ((isCusp_map_mapGL_iff H).mp hc).exists_cuspDatum_cusp_eq
+        rw [coe_modularFormEquivAutomorphySections_symm]
+        exact hF D
+    refine ⟨f, ?_⟩
+    rw [cuspFormToMeromorphic_apply, ← CuspForm.toModularFormₗ_eq_coe, hf,
+      LinearEquiv.apply_symm_apply]
 
 /-- **Cusp forms are the global sections of `𝒪(D_k - C)`.** For a `1`-form `ω` on `X(H)`,
 meromorphic and of finite order everywhere, with `π^* ω = f(τ) dτ`, dividing by `f ^ n`
@@ -202,8 +188,8 @@ theorem toMeromorphic_cuspFormEquivDivisorSections (f : CuspForm H (2 * n)) :
       automorphySectionsToMeromorphic ω H.map_mk'_map_specialLinearGroupMap hω hω₀
         (modularFormEquivAutomorphySections H _ (f : ModularForm H (2 * n))) := by
   simp only [cuspFormEquivDivisorSections, LinearEquiv.trans_apply,
-    LinearEquiv.ofInjective_symm_apply, LinearEquiv.coe_ofEq_apply, LinearEquiv.ofInjective_apply]
-  rfl
+    LinearEquiv.ofInjective_symm_apply, LinearEquiv.coe_ofEq_apply, LinearEquiv.ofInjective_apply,
+    cuspFormToMeromorphic_apply]
 
 end CuspForm
 

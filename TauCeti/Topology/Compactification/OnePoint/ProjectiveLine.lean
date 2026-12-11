@@ -631,6 +631,16 @@ theorem isParabolic_iff_exists_conj_upperRightHom [NeZero (2 : K)] {g : PSL(2, K
 
 end Matrix.ProjectiveSpecialLinearGroup
 
+namespace Matrix.SpecialLinearGroup
+
+/-- The lift of `γ ∈ SL(2, ℤ)` to `SL(2, ℝ)` has the image of `γ` in `GL(2, ℝ)`. -/
+theorem mapGL_map_intCastRingHom (γ : SL(2, ℤ)) :
+    mapGL ℝ (map (Int.castRingHom ℝ) γ) = mapGL ℝ γ := by
+  ext i j
+  simp [mapGL_coe_matrix]
+
+end Matrix.SpecialLinearGroup
+
 namespace TauCeti
 
 open Matrix.ProjectiveSpecialLinearGroup OnePoint
@@ -639,12 +649,7 @@ open Matrix.ProjectiveSpecialLinearGroup OnePoint
 through `Matrix.SpecialLinearGroup.mapGL`. -/
 theorem sl2zToPSL2R_smul_eq_mapGL_smul (g : SL(2, ℤ)) (c : OnePoint ℝ) :
     sl2zToPSL2R g • c = Matrix.SpecialLinearGroup.mapGL ℝ g • c := by
-  have h : Matrix.SpecialLinearGroup.mapGL ℝ
-      (Matrix.SpecialLinearGroup.map (Int.castRingHom ℝ) g) =
-        Matrix.SpecialLinearGroup.mapGL ℝ g := by
-    ext i j
-    simp [Matrix.SpecialLinearGroup.mapGL_coe_matrix]
-  rw [sl2zToPSL2R_apply, ← mapGL_smul, h]
+  rw [sl2zToPSL2R_apply, ← mapGL_smul, Matrix.SpecialLinearGroup.mapGL_map_intCastRingHom]
 
 /-- The class in `PSL(2, ℤ)` of an element of `SL(2, ℤ)` acts on `OnePoint ℝ`, through
 `psl2zToPSL2R`, as the matrix does through `Matrix.SpecialLinearGroup.mapGL`. -/

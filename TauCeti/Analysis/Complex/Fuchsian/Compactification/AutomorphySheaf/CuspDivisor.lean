@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicGeometry.WeilDivisor.FiniteSum
 public import TauCeti.Analysis.Complex.Fuchsian.Compactification.AutomorphySheaf.Divisor
 public import TauCeti.Analysis.Complex.Fuchsian.Compactification.Compactness
-import TauCeti.Analysis.Complex.Fuchsian.Compactification.AutomorphySheaf.Invertible
 import TauCeti.Analysis.Complex.Fuchsian.Cusp.Automorphy.Section
 
 /-!
@@ -27,7 +26,8 @@ is that of a cusp datum `D` and `s` lifts `D.scaling`, then `F ∣[2 * n] s⁻¹
 
 So `F` vanishes at every cusp exactly when `F / f ^ n` is a global section of `𝒪(D_{2 n} - C)`,
 for the cusp divisor `C = Σ_c [c]` (`Subgroup.CompactifiedQuotient.forall_isZeroAt_iff`), which
-only needs finitely many cusps. In weight `2` the divisor `D_2 - C` is `div ω`
+only needs finitely many cusps. In weight `2` the floor corrections `⌊δ(x)⌋` in `D_2` are `1` at
+the cusps and `0` elsewhere, so the divisor `D_2 - C` is `div ω`
 (`Subgroup.CompactifiedQuotient.automorphyDivisor_one_sub_cuspDivisor`), a canonical divisor:
 the sections of weight `2` vanishing at the cusps are the holomorphic `1`-forms on `X(Γ)`.
 
@@ -98,8 +98,7 @@ attribute [local instance] finite_cuspOrbit
 
 variable (ω : OneForm Γ.CompactifiedQuotient)
 
-/-- **In weight `2` the cusp forms are the holomorphic differentials**: `D_2 - C = div ω`, since
-the floor corrections `⌊δ(x)⌋` are `1` at the cusps and `0` elsewhere. -/
+/-- **The weight-`2` divisor minus the cusps is canonical**: `D_2 - C = div ω`. -/
 theorem automorphyDivisor_one_sub_cuspDivisor :
     automorphyDivisor ω 1 - cuspDivisor Γ = ω.divisor := by
   refine Finsupp.ext fun x ↦ ?_
@@ -122,8 +121,7 @@ variable {Γ' : _root_.Subgroup SL(2, ℝ)}
 
 /-- **Vanishing at a cusp, in terms of the order.** A global section `F` of weight `2 n` vanishes
 at the cusp of `D` exactly when `F / f ^ n` has order at least `1 - D_{2 n}(c)` at its cusp
-orbit `c`. Both say that the coefficient `G` of `F` in the automorphy frame vanishes at `q = 0`:
-if `s` lifts `D.scaling`, then `F ∣[2 * n] s⁻¹` tends to `G 0` at `i∞`. -/
+orbit `c`. -/
 theorem isZeroAt_iff_le_order_ofCusp
     (F : automorphySections Γ' (2 * n) (univ : Set Γ.CompactifiedQuotient)) (D : Γ.CuspDatum) :
     OnePoint.IsZeroAt D.cusp F (2 * n) ↔
@@ -131,10 +129,10 @@ theorem isZeroAt_iff_le_order_ofCusp
         MeromorphicFunction.order (ofCusp D.cuspOrbit)
           (automorphySectionsToMeromorphic ω hΓ hω hω₀ F) := by
   obtain ⟨s, hs⟩ := QuotientGroup.mk_surjective D.scaling
+  have hG := analyticAt_automorphyDescent_zero_of_automorphySections hΓ F D hs
   obtain ⟨g, hgΓ', hg⟩ := exists_mem_coe_eq_generator hΓ D
   have hF := isAutomorphySection_coe F
   have hk := TauCeti.Subgroup.CuspDatum.zpow_two_mul_conj hs hg n
-  have hG := analyticAt_automorphyDescent_zero (V := ⊤) hs hg hk two_pos hgΓ' trivial hF
   set G := TauCeti.Subgroup.CuspDatum.automorphyDescent D s (2 * n) 0 F
   -- `F` is the local section with coefficient `G` on all of `ℍ`
   have hFG : (F : ℍ → ℂ) = TauCeti.Subgroup.CuspDatum.automorphySection D s (2 * n) 0 G :=

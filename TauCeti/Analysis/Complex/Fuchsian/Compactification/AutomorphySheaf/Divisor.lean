@@ -232,6 +232,18 @@ theorem exists_mem_coe_eq_generator (D : Γ.CuspDatum) :
   exact ⟨g, hg, hgD⟩
 
 include hΓ in
+/-- The coefficient of a global section of weight `2 n` in the automorphy frame at the cusp of a
+cusp datum `D` is analytic at `q = 0`, for every lift `s` of the scaling of `D`. -/
+theorem analyticAt_automorphyDescent_zero_of_automorphySections
+    (F : automorphySections Γ' (2 * n) (univ : Set Γ.CompactifiedQuotient)) (D : Γ.CuspDatum)
+    {s : SL(2, ℝ)} (hs : (s : PSL(2, ℝ)) = D.scaling) :
+    AnalyticAt ℂ (TauCeti.Subgroup.CuspDatum.automorphyDescent D s (2 * n) 0 F) 0 := by
+  obtain ⟨g, hgΓ', hg⟩ := exists_mem_coe_eq_generator hΓ D
+  exact analyticAt_automorphyDescent_zero (V := ⊤) hs hg
+    (TauCeti.Subgroup.CuspDatum.zpow_two_mul_conj hs hg n) two_pos hgΓ' trivial
+    (isAutomorphySection_coe F)
+
+include hΓ in
 /-- **The quotient in the chart at a cusp.** In the cusp coordinate `q`, the descent of
 `F / f ^ n` is the coefficient of `F` in the automorphy frame divided by `(c(q) (2πi/w) q) ^ n`,
 where `c` is the coefficient of `ω` in the cusp chart. -/
@@ -450,10 +462,8 @@ theorem order_ofCusp_automorphySectionsToMeromorphic
         (automorphySectionsToMeromorphic ω hΓ hω hω₀ F) =
       _root_.meromorphicOrderAt (TauCeti.Subgroup.CuspDatum.automorphyDescent D s (2 * n) 0 F) 0 +
         ((-automorphyDivisor ω n (ofCusp D.cuspOrbit) : ℤ) : WithTop ℤ) := by
-  obtain ⟨g, hgΓ', hg⟩ := exists_mem_coe_eq_generator hΓ D
   have hF := isAutomorphySection_coe F
-  have hG := analyticAt_automorphyDescent_zero (V := ⊤) hs hg
-    (TauCeti.Subgroup.CuspDatum.zpow_two_mul_conj hs hg n) two_pos hgΓ' trivial hF
+  have hG := analyticAt_automorphyDescent_zero_of_automorphySections hΓ F D hs
   have hden := meromorphicAt_coeff_cuspChart_pow_mul ω D (hω _) n
   rw [automorphySectionsToMeromorphic_apply, MeromorphicFunction.order_apply,
     TauCeti.RiemannSurface.meromorphicOrderAt_congr
@@ -474,11 +484,9 @@ theorem neg_automorphyDivisor_le_order_ofCusp
       MeromorphicFunction.order (ofCusp C) (automorphySectionsToMeromorphic ω hΓ hω hω₀ F) := by
   obtain ⟨D, rfl⟩ : ∃ D : Γ.CuspDatum, D.cuspOrbit = C := ⟨C.cuspDatum, C.cuspOrbit_cuspDatum⟩
   obtain ⟨s, hs⟩ := QuotientGroup.mk_surjective D.scaling
-  obtain ⟨g, hgΓ', hg⟩ := exists_mem_coe_eq_generator hΓ D
   rw [order_ofCusp_automorphySectionsToMeromorphic ω hΓ hω hω₀ F D hs]
-  exact le_add_of_nonneg_left (analyticAt_automorphyDescent_zero (V := ⊤) hs hg
-    (TauCeti.Subgroup.CuspDatum.zpow_two_mul_conj hs hg n) two_pos hgΓ' trivial
-    (isAutomorphySection_coe F)).meromorphicOrderAt_nonneg
+  exact le_add_of_nonneg_left
+    (analyticAt_automorphyDescent_zero_of_automorphySections hΓ F D hs).meromorphicOrderAt_nonneg
 
 section Lift
 
