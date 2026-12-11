@@ -8,8 +8,6 @@ module
 public import TauCeti.Algebra.Cluster.Laurent.FrozenOrder
 public import TauCeti.Algebra.Cluster.Laurent.Specialization
 public import TauCeti.Algebra.Cluster.Seed.ClusterLaurentExpansion
-public import TauCeti.Algebra.Cluster.Seed.CommonLaurent
-public import TauCeti.Algebra.Cluster.Seed.Regular
 public import TauCeti.Algebra.Cluster.YSeed.Principal.Point
 public import TauCeti.Algebra.MvPolynomial.Laurent.Sum
 

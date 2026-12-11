@@ -277,8 +277,7 @@ variable {𝕂 R I K B : Type*} [CommMonoidWithZero 𝕂] [CommRing R] [IsDomain
 
 /-- **Laurent containment for generating seeds**: for a generating classical seed over a domain,
 with arbitrary frozen rows, every cluster algebra `A_S` lies in the initial chart algebra with all
-frozen coordinates inverted. The seed is transported to the fraction field of its Laurent ring,
-where the common Laurent theorem applies. -/
+frozen coordinates inverted. -/
 theorem IsGenerating.clusterAlgebra_le_chartAlgebra_univ {s : Seed c row 1 B}
     (hs : s.IsGenerating) (S : Set {i : I // i ∉ Set.range row}) :
     s.clusterAlgebra S ≤ s.chartAlgebra Set.univ := by

@@ -128,9 +128,8 @@ private theorem normalizedLaurent_append_singleton_mul_of_isGenerating
   exact hex
 
 /-- In `LaurentRing (MonoidAlgebra ℤ P) K`, the formal Laurent representatives obey the
-normalized binomial exchange relation at every step of every mutation word. The relation is
-checked in the generating seed on the fraction field of the Laurent ring, whose chart is
-injective. -/
+normalized binomial exchange relation at every step of every mutation word, with the
+coefficient and exchange matrix reached along the word. -/
 theorem normalizedLaurent_append_singleton_mul
     (B : ExchangeMatrix (Function.Embedding.refl K)) (y : K → P) (w : List K) (k : K) :
     B.normalizedLaurent y (w ++ [k]) k * B.normalizedLaurent y w k =
