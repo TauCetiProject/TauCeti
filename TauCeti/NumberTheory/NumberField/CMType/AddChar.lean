@@ -12,11 +12,11 @@ public import TauCeti.NumberTheory.NumberField.Global.Adeles.AddChar
 # The standard additive character in CM-type coordinates
 
 For `z` in a number field `E` and a CM type `Φ` of `E`, the product over `φ ∈ Φ` of the phases
-`exp(w - w̄)` with `w = 2πi φ(z)` is the standard finite adelic character `ψ_f` at the diagonal
+`exp(w - conj w)` with `w = 2πi φ(z)` is the standard finite adelic character `ψ_f` at the diagonal
 image of `z` (`TauCeti.CMType.prod_exp_sub_conj_eq_finiteAdeleAddChar`). The phases of `Φ` and
 their conjugates together run over all complex embeddings, so the exponent is `2πi Tr_{E/ℚ}(z)`.
 This lets archimedean characters be evaluated on rational points in finite adelic coordinates.
-The phase `exp(w - w̄)` is `TauCeti.besselAddChar w`; it is kept inline here because that is the
+The phase `exp(w - conj w)` is `TauCeti.besselAddChar w`; it is kept inline here because that is the
 simp-normal form of `TauCeti.besselAddChar`, and to avoid importing the Bessel function files.
 
 ## References
@@ -36,7 +36,7 @@ open scoped ComplexConjugate
 
 namespace TauCeti.CMType
 
-/-- At a diagonal point `z`, the product over a CM type `Φ` of the phases `exp(w - w̄)` with
+/-- At a diagonal point `z`, the product over a CM type `Φ` of the phases `exp(w - conj w)` with
 `w = 2πi φ(z)` is the standard finite adelic character of `z`. -/
 theorem prod_exp_sub_conj_eq_finiteAdeleAddChar {E : Type*} [Field E] [NumberField E]
     (Φ : CMType E) (z : E) :
