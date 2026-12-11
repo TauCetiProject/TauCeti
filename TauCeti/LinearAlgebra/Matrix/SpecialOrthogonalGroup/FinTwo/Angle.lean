@@ -59,6 +59,36 @@ theorem planeRotation_toReal_rotAngle (k : specialOrthogonalGroup (Fin 2) ℝ) :
 theorem planeRotation_surjective : Function.Surjective planeRotation :=
   fun k ↦ ⟨(rotAngle k).toReal, planeRotation_toReal_rotAngle k⟩
 
+/-- The angle modulo `2π` determines a plane rotation uniquely. -/
+theorem rotAngle_injective : Function.Injective rotAngle :=
+  Function.LeftInverse.injective (g := fun θ : Real.Angle ↦ planeRotation θ.toReal)
+    planeRotation_toReal_rotAngle
+
+/-- Two plane rotations have the same angle exactly when they are equal. -/
+@[simp]
+theorem rotAngle_inj {k l : specialOrthogonalGroup (Fin 2) ℝ} :
+    rotAngle k = rotAngle l ↔ k = l :=
+  rotAngle_injective.eq_iff
+
+/-- Two real parameters give the same rotation exactly when they agree modulo `2π`. -/
+theorem planeRotation_eq_planeRotation_iff {θ φ : ℝ} :
+    planeRotation θ = planeRotation φ ↔ (θ : Real.Angle) = φ := by
+  rw [← rotAngle_inj, rotAngle_planeRotation, rotAngle_planeRotation]
+
+/-- The cosine of the rotation angle is the top entry of the first column. -/
+@[simp]
+theorem cos_rotAngle (k : specialOrthogonalGroup (Fin 2) ℝ) :
+    (rotAngle k).cos = k.val 0 0 := by
+  obtain ⟨θ, rfl⟩ := planeRotation_surjective k
+  simp
+
+/-- The sine of the rotation angle is the bottom entry of the first column. -/
+@[simp]
+theorem sin_rotAngle (k : specialOrthogonalGroup (Fin 2) ℝ) :
+    (rotAngle k).sin = k.val 1 0 := by
+  obtain ⟨θ, rfl⟩ := planeRotation_surjective k
+  simp
+
 /-- The angle of a product is the sum of the angles modulo `2π`. -/
 @[simp]
 theorem rotAngle_mul (k l : specialOrthogonalGroup (Fin 2) ℝ) :
