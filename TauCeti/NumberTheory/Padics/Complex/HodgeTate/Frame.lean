@@ -29,7 +29,8 @@ twisted-duality law for Hodge–Tate jumps under a perfect pairing:
 * `PadicComplex.hasHodgeTateJumps_of_rows`: when `Set.range j ∈ 𝓝 1` and every scalar `γ r` is
   eventually fixed near `1`, such a row frame in a finite `R`-basis `e` computes the Hodge–Tate
   jump multiset as `Finset.univ.val.map k`.
-* `PadicComplex.IsHodgeTateFrame`, `PadicComplex.toMatrix_eq_of_isHodgeTateFrame`,
+* `PadicComplex.IsHodgeTateFrame`, `PadicComplex.isHodgeTateFrame_of_comp_surjective`,
+  `PadicComplex.toMatrix_eq_of_isHodgeTateFrame`,
   `PadicComplex.exists_basis_hodgeTateMaps_of_cols`, and
   `PadicComplex.hasHodgeTateJumps_of_cols`: an invertible column Hodge–Tate frame `P` of weights
   `k` in a finite `R`-basis `e` of `T` (satisfying
@@ -127,6 +128,22 @@ theorem isHodgeTateFrame_iff (e : Basis ι R T) (P : Matrix ι ι ℂ_[p]) (k : 
         ((ρ g).toMatrix e e).map γ *ᵥ (j g • P.col i) =
           twist (-k i) (j g).toRingEquiv • P.col i :=
   (Iff.rfl)
+
+/-- If `j₁ : Γ →* G` is surjective and `ρ'.comp j₁` admits a column Hodge–Tate frame along
+`j₂.comp j₁`, then `ρ'` admits the same column Hodge–Tate frame along `j₂`. -/
+theorem isHodgeTateFrame_of_comp_surjective {G : Type*} [Monoid G] {j₁ : Γ →* G}
+    (hj₁ : Function.Surjective j₁) {j₂ : G →* (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)}
+    {ρ' : Representation R G T} {e : Basis ι R T} {P : Matrix ι ι ℂ_[p]} {k : ι → ℤ}
+    (hP : IsHodgeTateFrame (j₂.comp j₁) (ρ'.comp j₁) γ e P k) :
+    IsHodgeTateFrame j₂ ρ' γ e P k := by
+  obtain ⟨hP_unit, h_cols⟩ := (isHodgeTateFrame_iff e P k).mp hP
+  refine (isHodgeTateFrame_iff e P k).mpr ⟨hP_unit, ?_⟩
+  have hcomp : comap (j₂.comp j₁) (𝓝 1) = comap j₁ (comap j₂ (𝓝 1)) := by
+    rw [MonoidHom.coe_comp, ← Filter.comap_comap]
+  rw [hcomp, Filter.eventually_comap] at h_cols
+  filter_upwards [h_cols] with y hy
+  obtain ⟨g, rfl⟩ := hj₁ y
+  exact hy g rfl
 
 /-- A column Hodge–Tate frame `P` of weights `k` for `ρ` in a finite basis `e` expresses
 `((ρ g).toMatrix e e).map γ` near `1` as `P * diagonal (χ(j g) ^ (-k l)) * j g • P⁻¹`. -/
