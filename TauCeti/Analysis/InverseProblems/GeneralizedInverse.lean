@@ -14,9 +14,10 @@ public import TauCeti.Analysis.InnerProductSpace.LeastSquares.Basic
 For a bounded operator `K : X →L[𝕜] Y` between inner product spaces whose range need not be
 closed, the generalized inverse `K†` is the linear partial map `Y →ₗ.[𝕜] X` whose graph consists
 of the pairs `(K x + z, x)` with `x ∈ (ker K)ᗮ` and `z ∈ (range K)ᗮ`. Equivalently, `(y, x)` is
-in the graph when `x ∈ (ker K)ᗮ` and the residual `y - K x` is orthogonal to the range. On the
-range, `K†` inverts the restriction of `K` to the orthogonal complement of its kernel, and it
-vanishes on `(range K)ᗮ`.
+in the graph when `x ∈ (ker K)ᗮ` and the residual `y - K x` is orthogonal to the range. The
+values `K x` with `x ∈ (ker K)ᗮ` lie in the domain of `K†`, which inverts the restriction of `K`
+to the orthogonal complement of its kernel, and `K†` vanishes on `(range K)ᗮ`. When `ker K` has
+an orthogonal projection (for instance, `X` complete), the whole range lies in the domain.
 
 Least-squares solutions are Tau Ceti's `LinearMap.IsLeastSquares` for the underlying linear map
 of `K`: `x` minimizes the residual `‖y - K x‖`.
@@ -36,7 +37,10 @@ of `K`: `x` minimizes the residual `‖y - K x‖`.
   `range K + (range K)ᗮ`; and when `Y` is complete this domain is dense.
 * `TauCeti.exists_isLeastSquares_iff_mem_generalizedInverseDomain`: a least-squares solution
   exists exactly for `y ∈ range K + (range K)ᗮ`.
-* `TauCeti.isLeastSquares_generalizedInverse_iff`: for `y` in the domain of `K†`, the
+* `TauCeti.generalizedInverse_apply_of_mem_orthogonal_ker`,
+  `TauCeti.generalizedInverse_apply_of_mem_orthogonal_range`: `K† (K x) = x` for `x ∈ (ker K)ᗮ`,
+  and `K† z = 0` for `z ∈ (range K)ᗮ`.
+* `TauCeti.isLeastSquares_iff_sub_generalizedInverse_mem_ker`: for `y` in the domain of `K†`, the
   least-squares solutions are the coset `K† y + ker K`.
 * `TauCeti.isLeastSquaresSolution_iff`: for complete `X` and `Y`, the existence criterion, the
   normal equation `K* K x = K* y` (`ContinuousLinearMap.isLeastSquares_iff_adjoint_apply`), and
@@ -126,6 +130,7 @@ theorem mem_generalizedInverseDomain_iff :
 
 /-- `(y, x)` lies in the graph of the generalized inverse if and only if `x` is orthogonal to the
 kernel of `K` and the residual `y - K x` is orthogonal to its range. -/
+@[simp]
 theorem mem_generalizedInverseGraph_iff {p : Y × X} :
     p ∈ generalizedInverseGraph K ↔
       p.2 ∈ (LinearMap.ker (K : X →ₗ[𝕜] Y))ᗮ ∧
@@ -142,11 +147,9 @@ theorem mem_generalizedInverseGraph_iff {p : Y × X} :
 theorem generalizedInverseGraph_snd_eq_zero (p : Y × X) (hp : p ∈ generalizedInverseGraph K)
     (h0 : p.1 = 0) : p.2 = 0 := by
   obtain ⟨h₁, h₂⟩ := mem_generalizedInverseGraph_iff.mp hp
-  rw [h0, zero_sub, Submodule.neg_mem_iff] at h₂
-  have hK : K p.2 = 0 := by
-    simpa using disjoint_def.mp (LinearMap.range (K : X →ₗ[𝕜] Y)).orthogonal_disjoint _
-      (LinearMap.mem_range_self (K : X →ₗ[𝕜] Y) p.2) h₂
-  exact LinearMap.eq_of_mem_orthogonal_ker h₁ (zero_mem _) (by simpa using hK)
+  rw [h0, zero_sub, Submodule.neg_mem_iff, ← ContinuousLinearMap.coe_coe] at h₂
+  exact LinearMap.eq_of_mem_orthogonal_ker h₁ (zero_mem _)
+    (by rw [map_zero, LinearMap.apply_eq_zero_of_apply_mem_orthogonal_range h₂])
 
 /-- The graph of `K†` is `generalizedInverseGraph K`. -/
 @[simp]
@@ -178,6 +181,30 @@ theorem generalizedInverse_apply_eq_iff (y : (generalizedInverse K).domain) :
   rw [graph_generalizedInverse_eq] at hsub
   exact sub_eq_zero.mp (generalizedInverseGraph_snd_eq_zero _ hsub (by simp))
 
+/-- For `x ∈ (ker K)ᗮ`, the value `K x` lies in the domain of `K†`. -/
+theorem apply_mem_domain_generalizedInverse (hx : x ∈ (LinearMap.ker (K : X →ₗ[𝕜] Y))ᗮ) :
+    K x ∈ (generalizedInverse K).domain := by
+  rw [generalizedInverse_def, toLinearPMap_domain]
+  exact ⟨(K x, x), mem_generalizedInverseGraph_iff.mpr ⟨hx, by simp⟩, rfl⟩
+
+/-- Every vector orthogonal to the range of `K` lies in the domain of `K†`. -/
+theorem mem_domain_generalizedInverse_of_mem_orthogonal {z : Y}
+    (hz : z ∈ (LinearMap.range (K : X →ₗ[𝕜] Y))ᗮ) : z ∈ (generalizedInverse K).domain := by
+  rw [generalizedInverse_def, toLinearPMap_domain]
+  exact ⟨(z, 0), mem_generalizedInverseGraph_iff.mpr ⟨zero_mem _, by simpa using hz⟩, rfl⟩
+
+/-- `K†` inverts `K` on `(ker K)ᗮ`: `K† (K x) = x`. -/
+theorem generalizedInverse_apply_of_mem_orthogonal_ker
+    (hx : x ∈ (LinearMap.ker (K : X →ₗ[𝕜] Y))ᗮ) :
+    generalizedInverse K ⟨K x, apply_mem_domain_generalizedInverse hx⟩ = x :=
+  (generalizedInverse_apply_eq_iff _).mpr ⟨hx, by simp⟩
+
+/-- `K†` vanishes on `(range K)ᗮ`. -/
+theorem generalizedInverse_apply_of_mem_orthogonal_range {z : Y}
+    (hz : z ∈ (LinearMap.range (K : X →ₗ[𝕜] Y))ᗮ) :
+    generalizedInverse K ⟨z, mem_domain_generalizedInverse_of_mem_orthogonal hz⟩ = 0 :=
+  (generalizedInverse_apply_eq_iff _).mpr ⟨zero_mem _, by simpa using hz⟩
+
 /-- When `ker K` has an orthogonal projection, for instance when `X` is complete, the domain of
 `K†` is `range K + (range K)ᗮ`. -/
 theorem domain_generalizedInverse [(LinearMap.ker (K : X →ₗ[𝕜] Y)).HasOrthogonalProjection] :
@@ -191,8 +218,8 @@ theorem domain_generalizedInverse [(LinearMap.ker (K : X →ₗ[𝕜] Y)).HasOrt
   · rintro ⟨x, hx⟩
     obtain ⟨u, hu, hKu⟩ := LinearMap.exists_mem_orthogonal_ker_apply_eq (K : X →ₗ[𝕜] Y) x
     refine ⟨(y, u), mem_generalizedInverseGraph_iff.mpr ⟨hu, ?_⟩, rfl⟩
-    have hKu' : K u = K x := hKu
-    simpa [hKu'] using hx
+    simp only [ContinuousLinearMap.coe_coe] at hKu
+    simpa [hKu] using hx
 
 /-- For complete `Y`, the subspace `range K + (range K)ᗮ` is dense. -/
 theorem dense_generalizedInverseDomain [CompleteSpace Y] :
@@ -226,7 +253,7 @@ theorem isLeastSquares_generalizedInverse (y : (generalizedInverse K).domain) :
   LinearMap.isLeastSquares_iff_sub_mem_orthogonal_range.mpr (generalizedInverse_apply_mem y).2
 
 /-- For `y` in the domain of `K†`, the least-squares solutions are the coset `K† y + ker K`. -/
-theorem isLeastSquares_generalizedInverse_iff (y : (generalizedInverse K).domain) :
+theorem isLeastSquares_iff_sub_generalizedInverse_mem_ker (y : (generalizedInverse K).domain) :
     (K : X →ₗ[𝕜] Y).IsLeastSquares y x ↔
       x - generalizedInverse K y ∈ LinearMap.ker (K : X →ₗ[𝕜] Y) :=
   (isLeastSquares_generalizedInverse y).isLeastSquares_iff_sub_mem_ker
@@ -243,7 +270,7 @@ theorem isLeastSquaresSolution_iff [CompleteSpace X] [CompleteSpace Y] (y : Y) :
         x - generalizedInverse K ⟨y, hy⟩ ∈ LinearMap.ker (K : X →ₗ[𝕜] Y)) :=
   ⟨exists_isLeastSquares_iff_mem_generalizedInverseDomain, fun hy _ =>
     ⟨ContinuousLinearMap.isLeastSquares_iff_adjoint_apply,
-      isLeastSquares_generalizedInverse_iff ⟨y, hy⟩⟩⟩
+      isLeastSquares_iff_sub_generalizedInverse_mem_ker ⟨y, hy⟩⟩⟩
 
 /-- **`K† y` is the minimal-norm least-squares solution.** It is orthogonal to the kernel, it is
 a least-squares solution, and every least-squares solution has at least its norm, with equality
@@ -280,15 +307,16 @@ theorem generalizedInverse_apply_apply
   obtain ⟨hu, hres⟩ := generalizedInverse_apply_mem (K := K) ⟨K x, hx⟩
   -- `K (x - K† K x)` lies in the range and is orthogonal to it, so it vanishes.
   have hker : x - generalizedInverse K ⟨K x, hx⟩ ∈ LinearMap.ker (K : X →ₗ[𝕜] Y) := by
-    rw [LinearMap.mem_ker, map_sub]
-    exact disjoint_def.mp (LinearMap.range (K : X →ₗ[𝕜] Y)).orthogonal_disjoint _
-      (sub_mem (LinearMap.mem_range_self _ x) (LinearMap.mem_range_self _ _)) hres
+    rw [LinearMap.mem_ker]
+    refine LinearMap.apply_eq_zero_of_apply_mem_orthogonal_range ?_
+    rwa [map_sub, ContinuousLinearMap.coe_coe]
   exact (eq_starProjection_of_mem_orthogonal hu (le_orthogonal_orthogonal _ hker)).symm
 
 variable (K) in
 /-- **The Moore–Penrose equations.** `K K† = Q` on the domain of `K†`, with `Q` the orthogonal
-projection onto the closure of the range, and `K† K = I - P`, with `P` the orthogonal projection
-onto the kernel. -/
+projection onto the closure of the range, and `K† K x` is the orthogonal projection of `x` onto
+`(ker K)ᗮ` whenever `K x` is in the domain of `K†`. For complete `X` this is `K† K = I - P`, with
+`P` the orthogonal projection onto the kernel. -/
 theorem generalizedInverse_moorePenrose
     [(LinearMap.range (K : X →ₗ[𝕜] Y)).topologicalClosure.HasOrthogonalProjection]
     [(LinearMap.ker (K : X →ₗ[𝕜] Y))ᗮ.HasOrthogonalProjection] :

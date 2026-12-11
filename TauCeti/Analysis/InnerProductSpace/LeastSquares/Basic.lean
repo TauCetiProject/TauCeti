@@ -35,6 +35,8 @@ projections exist.
 
 * `LinearMap.isLeastSquares_iff_sub_mem_orthogonal_range`: `b` is a least-squares solution if
   and only if the residual `y - X b` is orthogonal to the range of `X`.
+* `LinearMap.apply_eq_zero_of_apply_mem_orthogonal_range`: a value of `X` orthogonal to the range
+  of `X` is zero.
 * `LinearMap.IsLeastSquares.apply_eq`: all least-squares solutions have the same fitted value.
 * `LinearMap.isLeastSquares_iff_apply_eq_starProjection`: when `range X` has an orthogonal
   projection, `b` is a least-squares solution if and only if `X b` is the orthogonal projection
@@ -116,6 +118,10 @@ theorem isLeastSquares_iff_sub_mem_orthogonal_range :
   rw [mem_orthogonal', ← (range X).norm_eq_iInf_iff_inner_eq_zero (mem_range_self X b),
     le_antisymm_iff, and_iff_left (ciInf_le hb ⟨X b, b, rfl⟩), le_ciInf_iff hb]
   simp [isLeastSquares_def]
+
+/-- A value of `X` that is orthogonal to the range of `X` is zero. -/
+theorem apply_eq_zero_of_apply_mem_orthogonal_range (h : X b ∈ (range X)ᗮ) : X b = 0 :=
+  disjoint_def.mp (range X).orthogonal_disjoint _ (mem_range_self X b) h
 
 /-- All least-squares solutions have the same fitted value. -/
 theorem IsLeastSquares.apply_eq (hb : X.IsLeastSquares y b) (hb' : X.IsLeastSquares y b') :
