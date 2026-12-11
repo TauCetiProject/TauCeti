@@ -233,7 +233,8 @@ theorem hasTransverseEdges_of_span_mtangentConeAt_sup_eq_top
   rintro a b ⟨l, y⟩ ⟨-, hya, hyb⟩ (he : l = 0 ∨ l = 1)
   have hd : MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ, E') (Φ l) y :=
     (hΦ (z := (l, y)) he).comp y (mdifferentiableAt_const.prodMk mdifferentiableAt_id)
-  -- The tangent spaces are the model space `E`, so the derivatives are linear maps of `E`.
+  -- The tangent spaces are the model spaces `E` and `E'`, so the derivatives are linear maps
+  -- into `E'`.
   let D : E →ₗ[ℝ] E' := (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E') (Φ l) y).toLinearMap
   let F : ℝ × E →ₗ[ℝ] E' := (mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E') (uncurry Φ) (l, y)).toLinearMap
   -- On vertical vectors `(0, v)` the derivative of the family is that of `Φ l`.
@@ -335,7 +336,7 @@ theorem finrank_prod_span_mtangentConeAt_unstableSet (hX₀ : IsAdaptedPseudoGra
   rw [(Submodule.prodEquiv _ _).finrank_eq, Module.finrank_prod, finrank_top,
     Module.finrank_self, hX₀.finrank_span_mtangentConeAt_unstableSet hf₀ hy]
 
-/-- The quotient of `E` by `T_y W^s(b)` has dimension `ind b`. -/
+/-- The quotient of `E'` by `T_y W^s(b)` has dimension `ind b`. -/
 theorem finrank_quotient_span_mtangentConeAt_stableSet (hX₁ : IsAdaptedPseudoGradient f₁ X₁)
     {y : M'} (hy : y ∈ hX₁.flow.stableSet b) :
     Module.finrank ℝ (E' ⧸ Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E') (hX₁.flow.stableSet b) y)) =
@@ -431,7 +432,7 @@ intersection from `a` to `b` is nonempty, then the index of `b` for `f₁` is at
 theorem manifoldMorseIndex_le_add_one (h : IsParametrizedMorseSmalePair hX₀ hX₁ Φ)
     (hf₀ : IsMorse 𝓘(ℝ, E) f₀) (hz : z ∈ hX₀.parametrizedPairSlice hX₁ Φ a b) :
     manifoldMorseIndex 𝓘(ℝ, E') f₁ b ≤ manifoldMorseIndex 𝓘(ℝ, E) f₀ a + 1 := by
-  -- The quotient of `E` by `T W^s(b)`, of dimension `ind b`, is the image of `ℝ × T W^u(a)`, of
+  -- The quotient of `E'` by `T W^s(b)`, of dimension `ind b`, is the image of `ℝ × T W^u(a)`, of
   -- dimension `1 + ind a`.
   have hle := LinearMap.finrank_le_finrank_of_surjective
     (surjective_mkQ_comp_mfderiv_comp_subtype h hz)

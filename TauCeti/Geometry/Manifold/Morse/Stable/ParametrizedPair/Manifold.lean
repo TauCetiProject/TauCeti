@@ -165,7 +165,7 @@ theorem finrank_parametrizedPairTangent_add_manifoldMorseIndex
     (Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₀.flow.unstableSet a) z.2))
   set S := Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E') (hX₁.flow.stableSet b) (Φ z.1 z.2))
   set d : ℝ × E →ₗ[ℝ] E' := (mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E') (uncurry Φ) z).toLinearMap
-  -- The tangent space is the kernel of the onto map `W → E ⧸ S` induced by the derivative.
+  -- The tangent space is the kernel of the onto map `W → E' ⧸ S` induced by the derivative.
   have h := Submodule.finrank_inf_comap_add_finrank_quotient_of_map_sup_eq_top (W := W) (S := S)
     (d := d) htr
   rw [hX₁.finrank_quotient_span_mtangentConeAt_stableSet hzs,
