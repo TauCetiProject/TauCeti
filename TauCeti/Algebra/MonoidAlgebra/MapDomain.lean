@@ -37,7 +37,7 @@ and the algebra map `lift F` out of `k[N]` induced by a monoid homomorphism `F` 
   additive form `AddMonoidAlgebra.mapDomain_surjective`; likewise for the bundled algebra map,
   `MonoidAlgebra.mapDomainAlgHom_surjective` and `AddMonoidAlgebra.mapDomainAlgHom_surjective`.
 * `MonoidAlgebra.mapDomainAlgHom_of`: the bundled algebra map sends `of m` to `of (f m)`.
-* `MonoidAlgebra.mapDomainSubmonoidAlgHom`: the algebra map `k[S] → k[S']` of submonoid algebras
+* `MonoidAlgebra.mapDomainSubmonoidAlgHom`: the algebra map `R[S] → R[S']` of submonoid algebras
   induced by a monoid homomorphism carrying `S` into `S'`, with additive form
   `AddMonoidAlgebra.mapDomainAddSubmonoidAlgHom`.
 * `MonoidAlgebra.mem_range_mapDomain_iff`: the image of the map induced by any map consists of
@@ -119,33 +119,33 @@ theorem mapDomainAlgHom_of {k : Type*} [CommSemiring k] [Algebra k R] [Monoid M]
 
 section Submonoid
 
-variable (k : Type*) [CommSemiring k] [Monoid M] [Monoid N] (f : M →* N) {S : Submonoid M}
-  {S' : Submonoid N} (hf : S.map f ≤ S')
+variable (k : Type*) [CommSemiring k] [Algebra k R] [Monoid M] [Monoid N] (f : M →* N)
+  {S : Submonoid M} {S' : Submonoid N} (hf : S.map f ≤ S')
 
-/-- The algebra map `k[S] → k[S']` of submonoid algebras induced by a monoid homomorphism `f`
+/-- The `k`-algebra map `R[S] → R[S']` of submonoid algebras induced by a monoid homomorphism `f`
 carrying `S` into `S'`. -/
-@[to_additive (dont_translate := k)
-/-- The algebra map `k[S] → k[S']` of additive submonoid algebras induced by an additive monoid
-homomorphism `f` carrying `S` into `S'`. -/]
-noncomputable def mapDomainSubmonoidAlgHom : MonoidAlgebra k S →ₐ[k] MonoidAlgebra k S' :=
-  mapDomainAlgHom k k ((f.comp S.subtype).codRestrict S'
+@[to_additive (dont_translate := k R)
+/-- The `k`-algebra map `R[S] → R[S']` of additive submonoid algebras induced by an additive
+monoid homomorphism `f` carrying `S` into `S'`. -/]
+noncomputable def mapDomainSubmonoidAlgHom : MonoidAlgebra R S →ₐ[k] MonoidAlgebra R S' :=
+  mapDomainAlgHom k R ((f.comp S.subtype).codRestrict S'
     fun s ↦ (Submonoid.map_le_iff_le_comap.mp hf) s.property)
 
 /-- `mapDomainSubmonoidAlgHom` is the algebra map induced by `f` restricted to the submonoids. -/
-@[to_additive (dont_translate := k)
+@[to_additive (dont_translate := k R)
 /-- `mapDomainAddSubmonoidAlgHom` is the algebra map induced by `f` restricted to the additive
 submonoids. -/]
 theorem mapDomainSubmonoidAlgHom_def :
     mapDomainSubmonoidAlgHom k f hf =
-      mapDomainAlgHom k k ((f.comp S.subtype).codRestrict S'
+      mapDomainAlgHom k R ((f.comp S.subtype).codRestrict S'
         fun s ↦ (Submonoid.map_le_iff_le_comap.mp hf) s.property) := (rfl)
 
 /-- `mapDomainSubmonoidAlgHom` sends a monomial to the monomial at the image index with the same
 coefficient. -/
-@[to_additive (dont_translate := k) (attr := simp)
+@[to_additive (dont_translate := k R) (attr := simp)
 /-- `mapDomainAddSubmonoidAlgHom` sends a monomial to the monomial at the image index with the
 same coefficient. -/]
-theorem mapDomainSubmonoidAlgHom_single (s : S) (r : k) :
+theorem mapDomainSubmonoidAlgHom_single (s : S) (r : R) :
     mapDomainSubmonoidAlgHom k f hf (single s r) =
       single (⟨f s, (Submonoid.map_le_iff_le_comap.mp hf) s.property⟩ : S') r := by
   simp only [mapDomainSubmonoidAlgHom, mapDomainAlgHom_apply, mapDomain_single]
