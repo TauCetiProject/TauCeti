@@ -40,10 +40,11 @@ theorem bell_eq_sum_stirlingSecond (n : ℕ) :
       rw [sum_comm]
       refine sum_congr rfl fun i hi ↦ ?_
       have hin : i ≤ n := Nat.le_of_lt_succ (mem_range.mp hi)
-      rw [Nat.add_sub_cancel, choose_symm hin, Nat.sub_sub_self hin, ih i (mem_range.mp hi),
-        ← mul_sum]
-      congr 1
-      exact sum_subset (range_mono (Nat.succ_le_succ hin)) fun k _ hk ↦
-        stirlingSecond_eq_zero_of_lt (by simpa using hk)
+      have hrow : ∑ k ∈ range (n + 1), stirlingSecond i k = i.bell := by
+        rw [ih i (mem_range.mp hi)]
+        symm
+        exact sum_subset (range_mono (Nat.succ_le_succ hin)) fun k _ hk ↦
+          stirlingSecond_eq_zero_of_lt (by simpa using hk)
+      simp only [Nat.add_sub_cancel, choose_symm hin, Nat.sub_sub_self hin, ← mul_sum, hrow]
 
 end Nat
