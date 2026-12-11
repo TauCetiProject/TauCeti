@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Matrix.Order
 public import Mathlib.Order.Filter.Extr
+import TauCeti.Analysis.Matrix.EqualityConstrained
 import TauCeti.Analysis.Matrix.PosSemidef.EqualityConstrained
 
 /-!
@@ -74,6 +75,12 @@ private theorem isFeasible_iff_mulVec {μ : ι → ℝ} {r : ℝ} {w : ι → �
   rw [transpose_transpose, cons_mulVec, cons_mulVec, empty_mulVec, one_dotProduct]
   simp [IsFeasible, funext_iff, Fin.forall_fin_two]
 
+/-- The directions along the set of portfolios of a fixed mean. -/
+private theorem mulVec_eq_zero_iff {μ : ι → ℝ} {d : ι → ℝ} :
+    (of ![(1 : ι → ℝ), μ])ᵀᵀ *ᵥ d = 0 ↔ ∑ i, d i = 0 ∧ μ ⬝ᵥ d = 0 := by
+  rw [transpose_transpose, cons_mulVec, cons_mulVec, empty_mulVec, one_dotProduct]
+  simp [funext_iff, Fin.forall_fin_two]
+
 omit [Fintype ι] in
 /-- The multiplier term of the constraint matrix. -/
 private theorem transpose_mulVec_eq {μ : ι → ℝ} (m : Fin 2 → ℝ) :
@@ -119,5 +126,35 @@ theorem exists_isFrontier {S : Matrix ι ι ℝ} (hS : S.PosSemidef) {μ : ι �
   have hwf := isFeasible_iff_mulVec.2 hw
   exact ⟨w, (isFrontier_iff_isMinOn_sub hwf).2
     ((hS.isMinOn_dotProduct_mulVec_sub_iff _ _ hw).2 ⟨m, hm⟩)⟩
+
+/-- **Frontier portfolios for an arbitrary matrix.** A portfolio `w` of mean `r` is a frontier
+portfolio if and only if, for each direction `d` with `∑ i, d i = 0` and `μ ⬝ᵥ d = 0`,
+`d ⬝ᵥ (S + Sᵀ) *ᵥ w = 0` and `0 ≤ d ⬝ᵥ S *ᵥ d`. -/
+theorem isFrontier_iff_forall {S : Matrix ι ι ℝ} {μ : ι → ℝ} {r : ℝ} {w : ι → ℝ} :
+    IsFrontier S μ r w ↔ IsFeasible μ r w ∧ ∀ d, ∑ i, d i = 0 → μ ⬝ᵥ d = 0 →
+      d ⬝ᵥ (S + Sᵀ) *ᵥ w = 0 ∧ 0 ≤ d ⬝ᵥ S *ᵥ d := by
+  rw [isFrontier_iff_isMinOn]
+  refine and_congr_right fun hw ↦ ?_
+  have hset : {v | IsFeasible μ r v} = {v | (of ![(1 : ι → ℝ), μ])ᵀᵀ *ᵥ v = ![1, r]} :=
+    Set.ext fun _ ↦ isFeasible_iff_mulVec
+  rw [hset, isMinOn_dotProduct_mulVec_iff _ _ (isFeasible_iff_mulVec.1 hw)]
+  simp only [mulVec_eq_zero_iff, and_imp]
+
+/-- **The two-fund theorem.** Each affine combination of two frontier portfolios is a frontier
+portfolio for the corresponding affine combination of their means. No hypothesis on `S` is
+needed. -/
+theorem isFrontier_affineCombination {S : Matrix ι ι ℝ} {μ : ι → ℝ} {r₁ r₂ : ℝ}
+    {w₁ w₂ : ι → ℝ} (h₁ : IsFrontier S μ r₁ w₁) (h₂ : IsFrontier S μ r₂ w₂) (α : ℝ) :
+    IsFrontier S μ (α * r₁ + (1 - α) * r₂) (α • w₁ + (1 - α) • w₂) := by
+  rw [isFrontier_iff_forall] at h₁ h₂ ⊢
+  obtain ⟨⟨hs₁, hm₁⟩, hd₁⟩ := h₁
+  obtain ⟨⟨hs₂, hm₂⟩, hd₂⟩ := h₂
+  refine ⟨⟨?_, ?_⟩, fun d hs hm ↦ ⟨?_, (hd₁ d hs hm).2⟩⟩
+  · simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, Finset.sum_add_distrib,
+      ← Finset.mul_sum, hs₁, hs₂]
+    ring
+  · rw [dotProduct_add, dotProduct_smul, dotProduct_smul, hm₁, hm₂, smul_eq_mul, smul_eq_mul]
+  · rw [mulVec_add, mulVec_smul, mulVec_smul, dotProduct_add, dotProduct_smul, dotProduct_smul,
+      (hd₁ d hs hm).1, (hd₂ d hs hm).1, smul_zero, smul_zero, add_zero]
 
 end TauCeti.Finance
