@@ -151,8 +151,7 @@ theorem toGroupAlgebraCornerAlgEquiv_coeff_eq_inv_card_mul_toNormalizedFunction
     (hG : (Fintype.card G : A) ≠ 0)
     (f : K.HeckeFunctionAlgebra A) (x : G) :
     (toGroupAlgebraCornerAlgEquiv
-        (K.natCast_card_ne_zero_of_natCast_card_ne_zero
-          (by simpa only [Nat.card_eq_fintype_card] using hG)) f).val.coeff x =
+        (K.natCast_card_ne_zero_of_natCast_fintypeCard_group_ne_zero hG) f).val.coeff x =
       (Fintype.card G : A)⁻¹ * f.toNormalizedFunction x := by
   simp only [toGroupAlgebraCornerAlgEquiv_coeff, toNormalizedFunction_apply, div_eq_mul_inv,
     mul_assoc, inv_mul_cancel_left₀ hG]
@@ -166,8 +165,8 @@ theorem coeff_endSpanSingletonRingEquiv_symm_eq_probabilityConvolution
     (v : (Ideal.span {groupAlgebraSubgroupAverage A K} : Ideal A[G])) (x : G) :
     (((isIdempotentElem_groupAlgebraSubgroupAverage A K).endSpanSingletonRingEquiv.symm
         (toGroupAlgebraCornerAlgEquiv
-        (K.natCast_card_ne_zero_of_natCast_card_ne_zero
-          (by simpa only [Nat.card_eq_fintype_card] using hG)) f)).unop v : A[G]).coeff x =
+          (K.natCast_card_ne_zero_of_natCast_fintypeCard_group_ne_zero hG) f)).unop v :
+          A[G]).coeff x =
       probabilityConvolution (v : A[G]).coeff f.toNormalizedFunction x := by
   rw [IsIdempotentElem.coe_unop_endSpanSingletonRingEquiv_symm_apply,
     MonoidAlgebra.coeff_mul_eq_countingConvolution,

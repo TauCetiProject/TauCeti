@@ -126,8 +126,7 @@ theorem range_toNormalizedFunction (hG : (Fintype.card G : A) ≠ 0) :
   · intro hf
     let c : A := (Fintype.card G : A) / (Nat.card K : A)
     refine ⟨⟨c⁻¹ • f, hf.smul c⁻¹⟩, ?_⟩
-    have hK := K.natCast_card_ne_zero_of_natCast_card_ne_zero
-      (by simpa only [Nat.card_eq_fintype_card] using hG)
+    have hK := K.natCast_card_ne_zero_of_natCast_fintypeCard_group_ne_zero hG
     funext x
     rw [toNormalizedFunction_apply, coe_mk, Pi.smul_apply, smul_eq_mul,
       mul_inv_cancel_left₀ (div_ne_zero hG hK)]
@@ -138,8 +137,7 @@ theorem toNormalizedFunction_injective (hG : (Fintype.card G : A) ≠ 0) :
     Function.Injective (toNormalizedFunction : K.HeckeFunctionAlgebra A → G → A) := by
   intro f g h
   ext x
-  have hK := K.natCast_card_ne_zero_of_natCast_card_ne_zero
-    (by simpa only [Nat.card_eq_fintype_card] using hG)
+  have hK := K.natCast_card_ne_zero_of_natCast_fintypeCard_group_ne_zero hG
   exact mul_left_cancel₀ (div_ne_zero hG hK) <| by
     simpa only [toNormalizedFunction_apply] using congrFun h x
 
@@ -159,8 +157,7 @@ theorem toNormalizedFunction_mul (f g : K.HeckeFunctionAlgebra A) :
     dsimp [c]
     by_cases hG : (Fintype.card G : A) = 0
     · simp [hG]
-    have hK := K.natCast_card_ne_zero_of_natCast_card_ne_zero
-      (by simpa only [Nat.card_eq_fintype_card] using hG)
+    have hK := K.natCast_card_ne_zero_of_natCast_fintypeCard_group_ne_zero hG
     field_simp
   simp only [toNormalizedFunction_eq_card_div_smul,
     probabilityConvolution_eq_inv_card_smul_countingConvolution, countingConvolution_smul_left,

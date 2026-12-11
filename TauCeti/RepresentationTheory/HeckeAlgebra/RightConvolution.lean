@@ -28,6 +28,15 @@ namespace Subgroup.HeckeFunctionAlgebra
 
 variable {G : Type*} [Group G] {K : Subgroup G}
 
+private theorem heckeConv_cosetCoeff_eq_inv_card_mul_countingConvolution {k : Type*} [Field k]
+    [Fintype G] (hK : (Nat.card K : k) ≠ 0) (f : K.HeckeFunctionAlgebra k)
+    (v : k[G ⧸ K]) (x : G) :
+    K.heckeConv (fun y : G ↦ v.coeff (y : G ⧸ K)) f x =
+      (Nat.card K : k)⁻¹ * countingConvolution (fun y : G ↦ v.coeff (y : G ⧸ K)) f x := by
+  rw [K.countingConvolution_apply_eq_natCast_mul_heckeConv
+    (fun y _ hg ↦ congrArg v.coeff (QuotientGroup.mk_mul_of_mem y hg))
+    (fun _ _ h ↦ f.isHeckeFunction.mul_left _ h), inv_mul_cancel_left₀ hK]
+
 /-- When the group order is nonzero in `k`, the operator `toRightConvolutionAlgEquiv f`
 acts by probability convolution of the coset-constant lift of the input with
 `f.toNormalizedFunction`. -/
@@ -35,19 +44,11 @@ theorem toRightConvolutionAlgEquiv_apply_eq_probabilityConvolution {k : Type*} [
     (hG : (Fintype.card G : k) ≠ 0) (f : K.HeckeFunctionAlgebra k) (v : k[G ⧸ K]) (x : G) :
     ((toRightConvolutionAlgEquiv f).unop v).coeff (x : G ⧸ K) =
       probabilityConvolution (fun y : G ↦ v.coeff (y : G ⧸ K)) f.toNormalizedFunction x := by
-  have hf := f.isHeckeFunction_toNormalizedFunction
-  have hK := K.natCast_card_ne_zero_of_natCast_card_ne_zero
-    (by simpa only [Nat.card_eq_fintype_card] using hG)
-  rw [toRightConvolutionAlgEquiv_apply, probabilityConvolution_apply,
-    K.countingConvolution_apply_eq_natCast_mul_heckeConv
-      (fun y _ hg ↦ congrArg v.coeff (QuotientGroup.mk_mul_of_mem y hg))
-      (fun _ _ h ↦ hf.mul_left _ h),
-    toNormalizedFunction_eq_card_div_smul, Subgroup.heckeConv_smul_right K (Set.toFinite _)]
-  simp only [Pi.smul_apply, smul_eq_mul, ← mul_assoc]
-  have hscale : (Fintype.card G : k)⁻¹ * Nat.card K *
-      ((Fintype.card G : k) / Nat.card K) = 1 := by
-    field_simp
-  rw [hscale, one_mul]
+  have hK := K.natCast_card_ne_zero_of_natCast_fintypeCard_group_ne_zero hG
+  rw [toRightConvolutionAlgEquiv_apply, heckeConv_cosetCoeff_eq_inv_card_mul_countingConvolution hK,
+    probabilityConvolution_apply, toNormalizedFunction_eq_card_div_smul,
+    countingConvolution_smul_right, Pi.smul_apply, smul_eq_mul, ← mul_assoc,
+    div_eq_mul_inv, inv_mul_cancel_left₀ hG]
 
 /-- When the subgroup order is nonzero in the coefficient field, the coset-constant
 coefficient lift intertwines right convolution with right multiplication by the corner
@@ -64,17 +65,11 @@ theorem cosetToGroupAlgebraIdealEquiv_toRightConvolutionAlgEquiv_apply {k : Type
   rw [K.cosetToGroupAlgebraIdealEquiv_coeff, toRightConvolutionAlgEquiv_apply,
     IsIdempotentElem.coe_unop_endSpanSingletonRingEquiv_symm_apply,
     MonoidAlgebra.coeff_mul_eq_countingConvolution]
-  calc
-    K.heckeConv φ f x = (Nat.card K : k)⁻¹ * countingConvolution φ f x := by
-      rw [K.countingConvolution_apply_eq_natCast_mul_heckeConv
-        (fun y _ hg ↦ congrArg v.coeff (QuotientGroup.mk_mul_of_mem y hg))
-        (fun _ _ h ↦ f.isHeckeFunction.mul_left _ h)]
-      exact (inv_mul_cancel_left₀ hK _).symm
-    _ = _ := by
-      have hv : (K.cosetToGroupAlgebraIdealEquiv hK v : k[G]).coeff = φ :=
-        funext (K.cosetToGroupAlgebraIdealEquiv_coeff hK v)
-      have hf : (toGroupAlgebraCornerAlgEquiv hK f).val.coeff = (Nat.card K : k)⁻¹ • ⇑f :=
-        funext (toGroupAlgebraCornerAlgEquiv_coeff hK f)
-      rw [hv, hf, countingConvolution_smul_right, Pi.smul_apply, smul_eq_mul]
+  have hv : (K.cosetToGroupAlgebraIdealEquiv hK v : k[G]).coeff = φ :=
+    funext (K.cosetToGroupAlgebraIdealEquiv_coeff hK v)
+  have hf : (toGroupAlgebraCornerAlgEquiv hK f).val.coeff = (Nat.card K : k)⁻¹ • ⇑f :=
+    funext (toGroupAlgebraCornerAlgEquiv_coeff hK f)
+  rw [heckeConv_cosetCoeff_eq_inv_card_mul_countingConvolution hK, hv, hf,
+    countingConvolution_smul_right, Pi.smul_apply, smul_eq_mul]
 
 end Subgroup.HeckeFunctionAlgebra

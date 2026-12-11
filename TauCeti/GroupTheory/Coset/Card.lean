@@ -43,9 +43,16 @@ namespace Subgroup
 variable {G : Type*} [Group G] {W : Subgroup G} {K : Set G}
 
 /-- If the group order is nonzero in a semiring, so is the order of every subgroup. -/
-theorem natCast_card_ne_zero_of_natCast_card_ne_zero {A : Type*} [Semiring A]
+theorem natCast_card_ne_zero_of_natCast_card_group_ne_zero {A : Type*} [Semiring A]
     (H : Subgroup G) (hG : (Nat.card G : A) ≠ 0) : (Nat.card H : A) ≠ 0 :=
   ne_zero_of_dvd_ne_zero hG (Nat.cast_dvd_cast H.card_subgroup_dvd_card)
+
+/-- If the `Fintype.card` of the group is nonzero in a semiring, so is the order of every
+subgroup. -/
+theorem natCast_card_ne_zero_of_natCast_fintypeCard_group_ne_zero {A : Type*} [Semiring A]
+    [Fintype G] (H : Subgroup G) (hG : (Fintype.card G : A) ≠ 0) : (Nat.card H : A) ≠ 0 :=
+  H.natCast_card_ne_zero_of_natCast_card_group_ne_zero
+    (by simpa only [Nat.card_eq_fintype_card] using hG)
 
 /-- For a union `K` of left cosets of `W`, the coset of `g` meets `K` only when `g ∈ K`. -/
 @[to_additive /-- For a union `K` of cosets of `W`, the coset of `g` meets `K` only when

@@ -40,7 +40,7 @@ private noncomputable def cosetCoeffLift (hK : (Nat.card K : A) ≠ 0) :
   have hmem (a : A[G]) :
       a ∈ I ↔ ∀ x y, QuotientGroup.leftRel K x y →
         MonoidAlgebra.coeffEquiv a x = MonoidAlgebra.coeffEquiv a y := by
-    change a ∈ I ↔ ∀ x y, QuotientGroup.leftRel K x y → a.coeff x = a.coeff y
+    simp only [MonoidAlgebra.coeffEquiv_apply]
     rw [mem_span_groupAlgebraSubgroupAverage_iff hK]
     constructor
     · intro h x y hxy
@@ -57,10 +57,9 @@ private theorem cosetCoeffLift_coeff (hK : (Nat.card K : A) ≠ 0) (v : A[G ⧸ 
   unfold cosetCoeffLift
   rw [Equiv.trans_apply, Equiv.trans_apply, Equiv.subtypeEquiv_symm,
     Equiv.coe_subtypeEquiv_eq_map]
-  simp only [Subtype.map, MonoidAlgebra.coeffEquiv, Equiv.coe_fn_mk, Equiv.symm_mk,
+  simp only [Subtype.map, MonoidAlgebra.coeffEquiv_apply, MonoidAlgebra.coeffEquiv_symm_apply,
     MonoidAlgebra.coeff_ofCoeff]
-  -- The quotient lift evaluates its input at the class of `x`.
-  rfl
+  exact Setoid.liftFinsuppEquiv_symm_apply _ v.coeff x
 
 variable (K) in
 /-- When the subgroup order is nonzero in the coefficient field, the coset permutation
