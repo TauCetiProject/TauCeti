@@ -15,51 +15,47 @@ import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
 /-!
 # Non-uniqueness of representations and conjugacy classes from annihilating polynomials
 
-While the B-linear extensions β_{s,m} over all Weil pairs uniquely determine a Weil-group
-representation 
- on D_B(V) (TauCeti.RepresentationTheory.PeriodRing.LinearExtension.WeilPair),
-recording only which polynomials P ∈ E[X] annihilate each operator β_w (equivalently, 
- w by
-Representation.eval₂_periodLinearExt_eq_zero_iff) determines neither the conjugacy class of
+While the `B`-linear extensions `β_{s,m}` over all Weil pairs uniquely determine a Weil-group
+representation `r` on `D_B(V)` (`TauCeti.RepresentationTheory.PeriodRing.LinearExtension.WeilPair`),
+recording only which polynomials `P ∈ E[X]` annihilate each operator `β_w` (equivalently, `r w` by
+`Representation.eval₂_periodLinearExt_eq_zero_iff`) determines neither the conjugacy class of
+`r s` nor the isomorphism class of `r`.
 
- s nor the isomorphism class of 
-.
+For any family of multiplicative characters `χ : ι → W →* E` of a monoid `W`, the diagonal
+representation `Representation.diagonalCharRep χ` on `ι → E` has
+`Polynomial.aeval (diagonalCharRep χ w) P = 0 ↔ ∀ i, P.eval (χ i w) = 0`
+(`Representation.aeval_diagonalCharRep_eq_zero_iff`), which depends only on the set of values
+`{χ i w | i}` and not on their multiplicities. Over a field `E`, however, the eigenspace dimension
+`Module.finrank E (LinearMap.ker (f - a • 1))` is a conjugacy invariant
+(`Representation.finrank_ker_sub_smul_eq_of_isConj`) that equals the multiplicity
+`#{i | χ i w = a}` (`Representation.finrank_ker_diagonalCharRep_sub_smul`).
 
-For any family of multiplicative characters χ : ι → W →* E of a monoid W, the diagonal
-representation Representation.diagonalCharRep χ on ι → E has
-Polynomial.aeval (diagonalCharRep χ w) P = 0 ↔ ∀ i, P.eval (χ i w) = 0
-(Representation.aeval_diagonalCharRep_eq_zero_iff), which depends only on the set of values
-{χ i w | i} and not on their multiplicities. Over a field E, however, the eigenspace dimension
-Module.finrank E (LinearMap.ker (f - a • 1)) is a conjugacy invariant
-(Representation.finrank_ker_sub_smul_eq_of_isConj) that equals the multiplicity
-#{i | χ i w = a} (Representation.finrank_ker_diagonalCharRep_sub_smul).
-
-Hence, given any two characters χ₁ χ₂ : W →* E with χ₁ s ≠ χ₂ s, the three-dimensional
-representations χ₁ ⊕ χ₁ ⊕ χ₂ and χ₁ ⊕ χ₂ ⊕ χ₂ share the exact same annihilating polynomials
-at every w : W, yet fail to be conjugate at s and fail to be isomorphic
-(Representation.exists_nonIsomorphic_same_annihilator). The same holds for their B-linear
-extensions via Representation.periodLinearExt
-(Representation.exists_periodLinearExt_same_annihilator_not_isConj).
+Hence, given any two characters `χ₁ χ₂ : W →* E` with `χ₁ s ≠ χ₂ s`, the three-dimensional
+representations `χ₁ ⊕ χ₁ ⊕ χ₂` and `χ₁ ⊕ χ₂ ⊕ χ₂` share the exact same annihilating polynomials
+at every `w : W`, yet fail to be conjugate at `s` and fail to be isomorphic
+(`Representation.exists_nonIsomorphic_same_annihilator`). The same holds for their `B`-linear
+extensions via `Representation.periodLinearExt`
+(`Representation.exists_periodLinearExt_same_annihilator_not_isConj`).
 
 ## Main definitions
 
-* Representation.diagonalCharRep: the diagonal representation of W on ι → R attached to a
-  family of characters χ : ι → W →* R.
+* `Representation.diagonalCharRep`: the diagonal representation of `W` on `ι → R` attached to a
+  family of characters `χ : ι → W →* R`.
 
 ## Main results
 
-* Representation.aeval_diagonalCharRep_apply, Representation.aeval_diagonalCharRep_eq_zero_iff:
+* `Representation.aeval_diagonalCharRep_apply`, `Representation.aeval_diagonalCharRep_eq_zero_iff`:
   polynomial evaluation and annihilation on a diagonal character representation.
-* Representation.finrank_ker_diagonalCharRep_sub_smul: eigenspace dimension equals multiplicity.
-* Representation.finrank_ker_sub_smul_eq_of_isConj: conjugacy invariance of eigenspace dimension.
-* Representation.exists_nonIsomorphic_same_annihilator: χ₁ ⊕ χ₁ ⊕ χ₂ and χ₁ ⊕ χ₂ ⊕ χ₂
-  share all annihilating polynomials at every w : W without being conjugate at s or isomorphic.
-* Representation.exists_periodLinearExt_same_annihilator_not_isConj: the corresponding
-  non-uniqueness statement for Representation.periodLinearExt.
+* `Representation.finrank_ker_diagonalCharRep_sub_smul`: eigenspace dimension equals multiplicity.
+* `Representation.finrank_ker_sub_smul_eq_of_isConj`: conjugacy invariance of eigenspace dimension.
+* `Representation.exists_nonIsomorphic_same_annihilator`: `χ₁ ⊕ χ₁ ⊕ χ₂` and `χ₁ ⊕ χ₂ ⊕ χ₂`
+  share all annihilating polynomials at every `w : W` without being conjugate at `s` or isomorphic.
+* `Representation.exists_periodLinearExt_same_annihilator_not_isConj`: the corresponding
+  non-uniqueness statement for `Representation.periodLinearExt`.
 
 ## Provenance
 
-Original formalization written directly in Tau Ceti's Representation.periodLinearExt framework.
+Original formalization written directly in Tau Ceti's `Representation.periodLinearExt` framework.
 
 ## References
 
@@ -78,21 +74,21 @@ section Diagonal
 
 variable {R W ι : Type*} [CommRing R] [Monoid W]
 
-/-- The diagonal representation of a monoid W on ι → R attached to a family of multiplicative
-characters χ : ι → W →* R. -/
+/-- The diagonal representation of a monoid `W` on `ι → R` attached to a family of multiplicative
+characters `χ : ι → W →* R`. -/
 def diagonalCharRep (χ : ι → W →* R) : Representation R W (ι → R) where
   toFun w := LinearMap.pi fun i ↦ χ i w • LinearMap.proj i
   map_one' := by ext x i; simp
   map_mul' w₁ w₂ := by ext x i; simp [mul_assoc]
 
-/-- Coordinatewise action of diagonalCharRep. -/
+/-- Coordinatewise action of `diagonalCharRep`. -/
 @[simp]
 theorem diagonalCharRep_apply (χ : ι → W →* R) (w : W) (x : ι → R) (i : ι) :
     diagonalCharRep χ w x i = χ i w * x i := by
   simp [diagonalCharRep]
 
-/-- Evaluating a polynomial P ∈ R[X] at diagonalCharRep χ w acts coordinatewise by
-P.eval (χ i w). -/
+/-- Evaluating a polynomial `P ∈ R[X]` at `diagonalCharRep χ w` acts coordinatewise by
+`P.eval (χ i w)`. -/
 theorem aeval_diagonalCharRep_apply (χ : ι → W →* R) (w : W) (P : Polynomial R) (x : ι → R)
     (i : ι) : Polynomial.aeval (diagonalCharRep χ w) P x i = P.eval (χ i w) * x i := by
   induction P using Polynomial.induction_on' with
@@ -106,8 +102,8 @@ theorem aeval_diagonalCharRep_apply (χ : ι → W →* R) (w : W) (P : Polynomi
         rw [pow_succ', mul_apply_eq_comp, diagonalCharRep_apply, hk, pow_succ', mul_assoc]
     simp [Polynomial.aeval_monomial, Polynomial.eval_monomial, hpow, mul_assoc]
 
-/-- A polynomial P ∈ R[X] annihilates diagonalCharRep χ w if and only if P vanishes at
-χ i w for every i : ι. -/
+/-- A polynomial `P ∈ R[X]` annihilates `diagonalCharRep χ w` if and only if `P` vanishes at
+`χ i w` for every `i : ι`. -/
 theorem aeval_diagonalCharRep_eq_zero_iff (χ : ι → W →* R) (w : W) (P : Polynomial R) :
     Polynomial.aeval (diagonalCharRep χ w) P = 0 ↔ ∀ i : ι, P.eval (χ i w) = 0 := by
   refine ⟨fun h i ↦ ?_, fun h ↦ LinearMap.ext fun x ↦ funext fun i ↦ ?_⟩
@@ -121,7 +117,7 @@ section Eigenspace
 
 variable {E V : Type*} [Field E] [AddCommGroup V] [Module E V]
 
-/-- Conjugate endomorphisms of an E-vector space have the same eigenspace dimensions. -/
+/-- Conjugate endomorphisms of an `E`-vector space have the same eigenspace dimensions. -/
 theorem finrank_ker_sub_smul_eq_of_isConj {f g : Module.End E V} (h : IsConj f g) (a : E) :
     Module.finrank E (LinearMap.ker (f - a • 1)) =
       Module.finrank E (LinearMap.ker (g - a • 1)) := by
@@ -148,8 +144,8 @@ theorem finrank_ker_sub_smul_eq_of_isConj {f g : Module.End E V} (h : IsConj f g
       simp [LinearMap.mem_ker, h0, LinearMap.mem_ker.mp hw]
   rw [hker, LinearEquiv.finrank_map_eq]
 
-/-- Over a field E, the -eigenspace of diagonalCharRep χ w on ι → E has dimension equal
-to the multiplicity of  among χ i w. -/
+/-- Over a field `E`, the `a`-eigenspace of `diagonalCharRep χ w` on `ι → E` has dimension equal
+to the multiplicity of `a` among `χ i w`. -/
 theorem finrank_ker_diagonalCharRep_sub_smul {W ι : Type*} [Monoid W] [Fintype ι]
     [DecidableEq E] (χ : ι → W →* E) (w : W) (a : E) :
     Module.finrank E (LinearMap.ker (diagonalCharRep χ w - a • 1)) =
@@ -178,9 +174,9 @@ theorem finrank_ker_diagonalCharRep_sub_smul {W ι : Type*} [Monoid W] [Fintype 
   rw [e.finrank_eq, Module.finrank_pi, Fintype.card_subtype]
 
 /-- **Annihilating polynomials do not determine conjugacy or isomorphism classes.** Given two
-characters χ₁ χ₂ : W →* E of a monoid W into a field E with χ₁ s ≠ χ₂ s, the diagonal
-representations χ₁ ⊕ χ₁ ⊕ χ₂ and χ₁ ⊕ χ₂ ⊕ χ₂ on Fin 3 → E have the exact same annihilating
-polynomials at every w : W, yet fail to be conjugate at s and fail to be isomorphic. -/
+characters `χ₁ χ₂ : W →* E` of a monoid `W` into a field `E` with `χ₁ s ≠ χ₂ s`, the diagonal
+representations `χ₁ ⊕ χ₁ ⊕ χ₂` and `χ₁ ⊕ χ₂ ⊕ χ₂` on `Fin 3 → E` have the exact same annihilating
+polynomials at every `w : W`, yet fail to be conjugate at `s` and fail to be isomorphic. -/
 theorem exists_nonIsomorphic_same_annihilator {W : Type*} [Monoid W]
     (χ₁ χ₂ : W →* E) {s : W} (hs : χ₁ s ≠ χ₂ s) :
     ∃ r₁ r₂ : Representation E W (Fin 3 → E),
@@ -218,16 +214,11 @@ variable {F G B E V W : Type*} [Field F] [CommRing B] [Algebra F B]
   [AddCommGroup V] [Module F V] [Monoid G] [MulSemiringAction G B] [SMulCommClass G F B]
   [Field E] [Algebra E B] [SMulCommClass F E B] [SMulCommClass G E B] [Monoid W]
 
-/-- For an admissible representation ρ whose period invariants D_B(ρ) have dimension 3 over
-E, any two characters χ₁ χ₂ : W →* E with χ₁ s ≠ χ₂ s yield representations 
-₁, r₂ of W
-on D_B(ρ) whose B-linear extensions ρ.periodLinearExt B E hbij (rᵢ w) have the exact same
-annihilating polynomials over E at every w : W, while 
-₁ s and 
-₂ s are not conjugate and
-
-₁, 
-₂ are not isomorphic. -/
+/-- For an admissible representation `ρ` whose period invariants `D_B(ρ)` have dimension `3` over
+`E`, any two characters `χ₁ χ₂ : W →* E` with `χ₁ s ≠ χ₂ s` yield representations `r₁, r₂` of `W`
+on `D_B(ρ)` whose `B`-linear extensions `ρ.periodLinearExt B E hbij (rᵢ w)` have the exact same
+annihilating polynomials over `E` at every `w : W`, while `r₁ s` and `r₂ s` are not conjugate and
+`r₁`, `r₂` are not isomorphic. -/
 theorem exists_periodLinearExt_same_annihilator_not_isConj (ρ : Representation F G V)
     (hbij : Function.Bijective (ρ.periodComparison B E))
     (e : (Fin 3 → E) ≃ₗ[E] ρ.periodInvariants B E)
