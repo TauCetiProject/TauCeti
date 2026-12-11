@@ -43,6 +43,7 @@ example : letI : StarRing (ZMod 3) := starRingOfComm
     hermitianEmbeddingCount (1 : Matrix (Fin 1) (Fin 1) (ZMod 3))
     (1 : Matrix (Fin 1) (Fin 1) (ZMod 3)) = 2 := by
   let : StarRing (ZMod 3) := starRingOfComm
-  rw [hermitianEmbeddingCount_eq_representationCount _ _ (by simpa using Function.injective_id),
+  rw [hermitianEmbeddingCount_eq_hermitianRepresentationCount _ _
+      (by simpa using Function.injective_id),
     hermitianRepresentationCount_def, Nat.card_eq_fintype_card]
   decide

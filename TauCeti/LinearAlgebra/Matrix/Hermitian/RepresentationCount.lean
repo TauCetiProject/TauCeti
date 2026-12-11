@@ -79,7 +79,7 @@ theorem hermitianEmbeddingCount_pos_iff [Finite R] (G : Matrix m m R) (B : Matri
   rw [hermitianEmbeddingCount_def, Finite.card_pos_iff, nonempty_subtype]
 
 /-- Every embedding is a representation, but the converse can fail for a degenerate source. -/
-theorem hermitianEmbeddingCount_le_representationCount [Finite R]
+theorem hermitianEmbeddingCount_le_hermitianRepresentationCount [Finite R]
     (G : Matrix m m R) (B : Matrix n n R) :
     hermitianEmbeddingCount G B ≤ hermitianRepresentationCount G B :=
   Nat.card_le_card_of_injective _
@@ -111,7 +111,7 @@ theorem mulVecLin_injective_of_conjTranspose_mul_mul_eq (X : Matrix m n R)
 
 /-- The embedding and representation counts agree if `B.mulVecLin` is injective.
 Over a ring this is equivalent to trivial kernel. -/
-theorem hermitianEmbeddingCount_eq_representationCount
+theorem hermitianEmbeddingCount_eq_hermitianRepresentationCount
     (G : Matrix m m R) (B : Matrix n n R) (hB : Function.Injective B.mulVecLin) :
     hermitianEmbeddingCount G B = hermitianRepresentationCount G B := by
   apply Nat.card_congr
