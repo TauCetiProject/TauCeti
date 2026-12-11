@@ -250,7 +250,7 @@ variable {R : Type*} [Semiring R]
 /-- If no nonzero entry of a square matrix `M` leads from an index satisfying `p` to an index not
 satisfying `p`, then the diagonal block on `p` of `M ^ k` is the `k`-th power of the diagonal block
 of `M` on `p`. -/
-theorem submatrix_val_pow_of_forall {p : n → Prop} [DecidablePred p] {M : Matrix n n R}
+theorem submatrix_val_pow_of_forall {p : n → Prop} [Fintype {i // p i}] {M : Matrix n n R}
     (hM : ∀ i j, p i → ¬p j → M i j = 0) (k : ℕ) :
     (M ^ k).submatrix (Subtype.val : {i // p i} → n) (Subtype.val : {i // p i} → n) =
       M.submatrix (Subtype.val : {i // p i} → n) (Subtype.val : {i // p i} → n) ^ k := by
