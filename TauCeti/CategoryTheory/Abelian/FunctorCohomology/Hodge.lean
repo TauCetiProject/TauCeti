@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Abelian.FunctorCategory
-public import TauCeti.Algebra.Category.CommAlgCat.HodgePair
+public import TauCeti.Algebra.Category.CommAlgCat.HodgePair.Basic
 public import TauCeti.Algebra.Homology.DerivedCategory.Ext.WithAction
 
 /-!

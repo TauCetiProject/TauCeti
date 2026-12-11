@@ -6,8 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.RealPeriod.Basic
+public import Mathlib.Algebra.Module.Torsion.Basic
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Basic
 -- Proof-only: where `Ψ₂Sq` is positive with one real root, the one-or-three-real-roots
--- dichotomy, and the discriminant with three roots.
+-- dichotomy, the discriminant with three roots, and the points of order two.
+import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.TwoTorsion
 import TauCeti.AlgebraicGeometry.EllipticCurve.RealPeriod.OneRealRoot
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Real
 import TauCeti.AlgebraicGeometry.EllipticCurve.DivisionPolynomial.Discriminant
@@ -30,6 +33,10 @@ case the only component lies over `[e, ∞)`. So in both cases the real period i
 half the least positive real period of the period lattice, which is how the real period becomes
 `realComponentCount W` times the least positive real period.
 
+The same dichotomy counts the real points of order dividing two: they are `O` and the points over
+the real roots of `Ψ₂Sq`, so there are `2 · realComponentCount W` of them
+(`WeierstrassCurve.natCard_torsionBy_two_eq_two_mul_realComponentCount`).
+
 ## Main definitions
 
 * `WeierstrassCurve.realComponentCount`: `2` if `0 < Δ`, and `1` otherwise.
@@ -42,8 +49,12 @@ half the least positive real period of the period lattice, which is how the real
 * `WeierstrassCurve.realComponentCount_pos`: the count is positive.
 * `WeierstrassCurve.realComponentCount_variableChange`: the count is invariant under a change of
   variables.
+* `WeierstrassCurve.Δ_pos_of_three_real_roots`: if `Ψ₂Sq` has three distinct real roots, then
+  `0 < Δ`.
 * `WeierstrassCurve.realPeriodLIntegral_eq_realComponentCount_mul`: with `e` the largest real root
   of `Ψ₂Sq`, the real period integral is `realComponentCount W` times the integral over `(e, ∞)`.
+* `WeierstrassCurve.natCard_torsionBy_two_eq_two_mul_realComponentCount`: an elliptic curve over
+  `ℝ` has `#E(ℝ)[2] = 2 · realComponentCount W`.
 
 ## References
 
@@ -107,6 +118,15 @@ theorem realComponentCount_variableChange (C : VariableChange ℝ) :
   have hu : (0 : ℝ) < (C.u⁻¹ : ℝˣ) ^ 12 := Even.pow_pos (by decide) (Units.ne_zero _)
   simp only [realComponentCount, variableChange_Δ, mul_pos_iff_of_pos_left hu]
 
+/-- A real Weierstrass curve whose two-division cubic `Ψ₂Sq` has three distinct real roots has
+positive discriminant: `Δ = 16 ((e₁ - e₂)(e₁ - e₃)(e₂ - e₃))²` with nonzero factors. -/
+theorem Δ_pos_of_three_real_roots {e₁ e₂ e₃ : ℝ} (h₁₂ : e₁ < e₂) (h₂₃ : e₂ < e₃)
+    (h : W.Ψ₂Sq = C 4 * (X - C e₁) * (X - C e₂) * (X - C e₃)) : 0 < W.Δ := by
+  have : (e₁ - e₂) * (e₁ - e₃) * (e₂ - e₃) ≠ 0 :=
+    mul_ne_zero (mul_ne_zero (by linarith) (by linarith)) (by linarith)
+  rw [W.Δ_eq_of_eq_prod_three_roots h]
+  positivity
+
 /-- **The real period integral counts the real components**: on an elliptic curve over `ℝ`, if `e`
 is a root of `Ψ₂Sq` beyond which it is positive (its largest real root), then
 `∫_{Ψ₂Sq(x) > 0} dx / √Ψ₂Sq(x)` is `W.realComponentCount` times `∫_e^∞ dx / √Ψ₂Sq(x)`. -/
@@ -122,12 +142,43 @@ theorem realPeriodLIntegral_eq_realComponentCount_mul [W.IsElliptic] {e : ℝ}
     rw [realComponentCount_of_nonpos (W.Δ_neg_of_one_real_root hb hW).le, Nat.cast_one, one_mul,
       realPeriodLIntegral_def, hset]
   · -- Three real roots: `Δ > 0`, and the two components carry equal integrals.
-    have hΔ : 0 < W.Δ := by
-      have : (e₁ - e₂) * (e₁ - e) * (e₂ - e) ≠ 0 :=
-        mul_ne_zero (mul_ne_zero (by linarith) (by linarith)) (by linarith)
-      rw [W.Δ_eq_of_eq_prod_three_roots h]
-      positivity
-    rw [realComponentCount_of_pos hΔ, W.realPeriodLIntegral_eq_two_mul_setLIntegral_Ioi h₁₂ h₂₃ h,
-      Nat.cast_ofNat]
+    rw [realComponentCount_of_pos (W.Δ_pos_of_three_real_roots h₁₂ h₂₃ h),
+      W.realPeriodLIntegral_eq_two_mul_setLIntegral_Ioi h₁₂ h₂₃ h, Nat.cast_ofNat]
+
+/-- **The real points of order dividing two**: an elliptic curve over `ℝ` has
+`#E(ℝ)[2] = 2 · W.realComponentCount`, that is, four points of order dividing two when `Δ > 0` and
+two when `Δ < 0`. The nonzero ones lie over the real roots of the two-division cubic `Ψ₂Sq`, which
+has three real roots when `Δ > 0` and one when `Δ < 0`. -/
+theorem natCard_torsionBy_two_eq_two_mul_realComponentCount [W.IsElliptic] :
+    Nat.card (Submodule.torsionBy ℤ W.toAffine.Point 2) = 2 * W.realComponentCount := by
+  classical
+  obtain ⟨e, he, hpos⟩ := Affine.exists_isRoot_Ψ₂Sq_and_forall_lt_pos_eval W.toAffine
+  have hroots (x : ℝ) : x ∈ W.twoTorsionPolynomial.roots.toFinset ↔ W.Ψ₂Sq.eval x = 0 := by
+    have hne : W.Ψ₂Sq ≠ 0 := fun h ↦ (hpos (lt_add_one e)).ne' (by rw [h, eval_zero])
+    rw [Multiset.mem_toFinset, Cubic.roots, ← Ψ₂Sq_eq, mem_roots hne, IsRoot.def]
+  -- Mathlib defines `AddSubgroup.torsionBy A 2` as `(Submodule.torsionBy ℤ A 2).toAddSubgroup`,
+  -- so the two subtypes have the same carrier.
+  rw [show Nat.card (Submodule.torsionBy ℤ W.toAffine.Point 2) =
+      Nat.card (AddSubgroup.torsionBy W.toAffine.Point 2) from rfl, W.natCard_torsionBy_two]
+  rcases Affine.one_real_root_or_three_real_roots (W := W.toAffine) he hpos with
+    ⟨a, b, hb, hW⟩ | ⟨e₁, e₂, h₁₂, h₂₃, h⟩
+  · -- One real root: `e` is the only root and `Δ < 0`.
+    have hroot : W.twoTorsionPolynomial.roots.toFinset = {e} := by
+      ext x
+      have hq : 0 < (x - a) ^ 2 + b ^ 2 := by positivity
+      rw [hroots, hW, Finset.mem_singleton]
+      constructor
+      · intro hx
+        simpa [sub_eq_zero, hq.ne'] using hx
+      · rintro rfl
+        ring
+    rw [hroot, Finset.card_singleton,
+      realComponentCount_of_nonpos (W.Δ_neg_of_one_real_root hb hW).le]
+  · -- Three real roots `e₁ < e₂ < e`, and `Δ > 0`.
+    have hroot : W.twoTorsionPolynomial.roots.toFinset = {e₁, e₂, e} := by
+      ext x
+      simp [hroots, h, sub_eq_zero, or_assoc]
+    rw [hroot, Finset.card_eq_three.mpr ⟨e₁, e₂, e, h₁₂.ne, (h₁₂.trans h₂₃).ne, h₂₃.ne, rfl⟩,
+      realComponentCount_of_pos (W.Δ_pos_of_three_real_roots h₁₂ h₂₃ h)]
 
 end WeierstrassCurve

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.MetricSpace.Contracting
+public import Mathlib.Topology.MetricSpace.Thickening
 
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Analysis.SpecificLimits.Basic
@@ -34,7 +35,9 @@ has diameter at most `F.wordRatio w` times the diameter of the set
 (`TauCeti.IFS.ediam_wordMap_image_le`, `TauCeti.IFS.diam_wordMap_image_le`). A fixed point of
 one of the maps lies in every attractor (`TauCeti.IFS.IsAttractor.mem_of_isFixedPt`), and for
 finitely many maps the images of a point of an attractor under all words are dense in it
-(`TauCeti.IFS.IsAttractor.closure_range_wordMap`).
+(`TauCeti.IFS.IsAttractor.closure_range_wordMap`). If the `δ`-thickenings of the images of an
+attractor are pairwise disjoint, then a set of extended diameter less than `δ` meets the attractor
+inside one image (`TauCeti.IFS.IsAttractor.exists_inter_subset_image`).
 An empty index type has no attractor (`TauCeti.IFS.not_isAttractor_of_isEmpty`), and a singleton
 is an attractor exactly when its point is fixed by every map
 (`TauCeti.IFS.isAttractor_singleton_iff`).
@@ -301,6 +304,25 @@ theorem image_subset (hK : F.IsAttractor K) (i : ι) : F i '' K ⊆ K := by
 
 theorem mapsTo (hK : F.IsAttractor K) (i : ι) : MapsTo (F i) K K :=
   mapsTo_iff_image_subset.2 (hK.image_subset i)
+
+/-- If the `δ`-thickenings of the images `F i '' K` of an attractor `K` are pairwise disjoint,
+then every set of extended diameter less than `δ` meets `K` inside one image `F i '' K`. -/
+theorem exists_inter_subset_image (hK : F.IsAttractor K) {δ : ℝ}
+    (hδ : Pairwise fun i j ↦ Disjoint (thickening δ (F i '' K)) (thickening δ (F j '' K)))
+    {t : Set X} (ht : ediam t < ENNReal.ofReal δ) : ∃ i, t ∩ K ⊆ F i '' K := by
+  have hδ₀ : 0 < δ := ENNReal.ofReal_pos.1 (pos_of_gt ht)
+  have hmem (y : X) (hy : y ∈ K) : ∃ i, y ∈ F i '' K := mem_iUnion.1 (hK.iUnion_image_eq.ge hy)
+  rcases (t ∩ K).eq_empty_or_nonempty with h | ⟨x, hxt, hxK⟩
+  · obtain ⟨i⟩ := hK.nonempty_index
+    exact ⟨i, by simp [h]⟩
+  obtain ⟨i, hxi⟩ := hmem x hxK
+  refine ⟨i, fun y ⟨hyt, hyK⟩ ↦ ?_⟩
+  obtain ⟨j, hyj⟩ := hmem y hyK
+  obtain rfl | hji := eq_or_ne j i
+  · exact hyj
+  exact (disjoint_left.1 (hδ hji) (self_subset_thickening hδ₀ _ hyj)
+    ((mem_thickening_iff_exists_edist_lt _ y).2
+      ⟨x, hxi, (edist_le_ediam_of_mem hyt hxt).trans_lt ht⟩)).elim
 
 theorem wordMap_image_subset (hK : F.IsAttractor K) (w : List ι) : F.wordMap w '' K ⊆ K := by
   induction w with

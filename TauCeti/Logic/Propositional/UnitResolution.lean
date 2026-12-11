@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Logic.Propositional.Resolution
+public import TauCeti.Logic.Propositional.Resolution.Basic
 
 /-!
 # Unit resolution

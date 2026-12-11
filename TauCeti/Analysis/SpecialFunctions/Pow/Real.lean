@@ -140,6 +140,9 @@ with the corresponding integral of `q`-th powers.
 
 * `Real.sum_mul_rpow_nonneg` and `Real.sum_mul_rpow_pos`: nonnegativity and positivity of
   finite weighted real-power sums on positive-weight support.
+* `Real.prod_rpow_le_rpow_sum`: for `0 ≤ p` and exponents of either sign,
+  `∏ j ∈ s, p ^ r j ≤ p ^ ∑ j ∈ s, r j`, the finite form of `Real.le_rpow_add`; for `0 < p` it is
+  the equality `Real.rpow_sum_of_pos`. Adapted from Tau Ceti PR #49183 by sqrt-of-2.
 
 * `Real.inv_sqrt_eq_rpow`: `(√x)⁻¹ = x ^ (-1 / 2)` for every real `x`.
 * `Real.inv_sqrt_pow_eq_rpow`: `(√t)⁻¹ ^ n = t ^ (-n/2)` for `0 ≤ t`.
@@ -284,6 +287,17 @@ theorem sum_mul_rpow_pos {ι : Type*} (s : Finset ι) {w x : ι → ℝ}
   · simp [hwj]
   · exact mul_nonneg (hw j hj)
       (rpow_pos_of_pos (hx j hj (lt_of_le_of_ne (hw j hj) (Ne.symm hwj))) r).le
+
+/-- For `0 ≤ p`, a finite product of real powers of `p` is at most the power of the sum of the
+exponents. The exponents may have either sign; equality can fail only when `p = 0`. -/
+theorem prod_rpow_le_rpow_sum {ι : Type*} {p : ℝ} (hp : 0 ≤ p) (r : ι → ℝ) (s : Finset ι) :
+    ∏ j ∈ s, p ^ r j ≤ p ^ ∑ j ∈ s, r j := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp only [Finset.prod_empty, Finset.sum_empty, rpow_zero, le_refl]
+  | insert j s hj ih =>
+    rw [Finset.prod_insert hj, Finset.sum_insert hj]
+    exact (mul_le_mul_of_nonneg_left ih (rpow_nonneg hp _)).trans (le_rpow_add hp _ _)
 
 
 /-- The inverse square root is the real power with exponent `-1 / 2`: `(√x)⁻¹ = x ^ (-1 / 2)`,

@@ -34,6 +34,11 @@ probability measures that are trivial on the tail.
 * `TauCeti.Specification.mem_extremePoints_gibbsMeasures_iff_measure_eq_zero_or_one`: a Gibbs
   probability measure is an extreme point of `𝒢(γ)` if and only if every tail event has measure
   `0` or `1`.
+* `TauCeti.Specification.mem_extremePoints_gibbsMeasures_iff_exists_ae_eq_const`: a Gibbs
+  probability measure is an extreme point of `𝒢(γ)` if and only if every tail-measurable real
+  function is almost surely constant. The forward direction,
+  `TauCeti.Specification.exists_ae_eq_const_of_mem_extremePoints`, holds for functions into any
+  countably separated measurable space.
 * `TauCeti.Specification.mem_extremePoints_gibbsMeasures_iff_abs_measureReal_inter_sub_mul_le`: a
   Gibbs probability measure is an extreme point of `𝒢(γ)` if and only if it has short-range
   correlations: every event is asymptotically independent of the events outside large finite
@@ -194,6 +199,50 @@ theorem mem_extremePoints_gibbsMeasures_iff_measure_eq_zero_or_one [Countable I]
     obtain ⟨_, hν₂⟩ := mem_gibbsMeasures_iff.1 hν₂
     exact ⟨key hν₁ ((Measure.absolutelyContinuous_smul ha.ne').add_right _),
       key hν₂ ((Measure.absolutelyContinuous_smul hb.ne').add_right' _)⟩
+
+/-- **Tail-measurable functions are constant under an extreme Gibbs measure.** If `μ` is an
+extreme point of the Gibbs probability measures `𝒢(γ)`, then every function into a nonempty
+countably separated measurable space that is measurable for the exterior σ-algebra of every
+finite set agrees `μ`-almost everywhere with a constant. -/
+theorem exists_ae_eq_const_of_mem_extremePoints [Countable I] {Y : Type*} [Nonempty Y]
+    [MeasurableSpace Y] [MeasurableSpace.CountablySeparated Y]
+    (hμ : μ ∈ extremePoints ℝ≥0∞ γ.gibbsMeasures) {f : X → Y}
+    (hf : ∀ Λ : Finset I, Measurable[X.exterior Λ] f) :
+    ∃ c : Y, f =ᵐ[μ] Function.const X c := by
+  obtain ⟨_, -⟩ := mem_gibbsMeasures_iff.1 hμ.1
+  have htriv := (mem_extremePoints_gibbsMeasures_iff_measure_eq_zero_or_one hμ.1).1 hμ
+  refine Filter.exists_eventuallyEq_const_of_forall_separating MeasurableSet fun U hU => ?_
+  -- The preimage of a measurable set is a tail event, so it is null or conull.
+  have hA : ∀ Λ : Finset I, MeasurableSet[X.exterior Λ] (f ⁻¹' U) := fun Λ => hf Λ hU
+  have hAm := Subshift.measurableSet_of_forall_measurableSet_exterior hA
+  rcases htriv _ hA with h | h
+  · exact .inr (measure_eq_zero_iff_ae_notMem.1 h)
+  · exact .inl (ae_iff.2 ((prob_compl_eq_zero_iff hAm).2 h))
+
+/-- **Extreme Gibbs measures are the ones under which tail-measurable functions are constant.** A
+Gibbs probability measure `μ` is an extreme point of the Gibbs probability measures `𝒢(γ)` if and
+only if every real function measurable for the exterior σ-algebra of every finite set agrees
+`μ`-almost everywhere with a constant. -/
+theorem mem_extremePoints_gibbsMeasures_iff_exists_ae_eq_const [Countable I]
+    (hμ : μ ∈ γ.gibbsMeasures) :
+    μ ∈ extremePoints ℝ≥0∞ γ.gibbsMeasures ↔
+      ∀ f : X → ℝ, (∀ Λ : Finset I, Measurable[X.exterior Λ] f) →
+        ∃ c : ℝ, f =ᵐ[μ] Function.const X c := by
+  obtain ⟨_, -⟩ := mem_gibbsMeasures_iff.1 hμ
+  refine ⟨fun hext f hf => exists_ae_eq_const_of_mem_extremePoints hext hf, fun hconst => ?_⟩
+  rw [mem_extremePoints_gibbsMeasures_iff_measure_eq_zero_or_one hμ]
+  -- The indicator of a tail event is constant almost everywhere, so the event is null or conull.
+  intro A hA
+  have hAm := Subshift.measurableSet_of_forall_measurableSet_exterior hA
+  obtain ⟨c, hc⟩ := hconst (A.indicator 1) fun Λ =>
+    Measurable.indicator (m := X.exterior Λ) measurable_const (hA Λ)
+  by_cases h1 : c = 1
+  · refine .inr ((prob_compl_eq_zero_iff hAm).1 (measure_eq_zero_iff_ae_notMem.2 ?_))
+    filter_upwards [hc] with x hx hxA
+    simp [Set.indicator_of_notMem hxA, h1] at hx
+  · refine .inl (measure_eq_zero_iff_ae_notMem.2 ?_)
+    filter_upwards [hc] with x hx hxA
+    exact h1 (by simpa [Set.indicator_of_mem hxA] using hx.symm)
 
 /-- **Distinct extreme Gibbs measures are singular.** Two distinct extreme points of the Gibbs
 probability measures `𝒢(γ)` are carried by disjoint tail events: some event measurable for the
