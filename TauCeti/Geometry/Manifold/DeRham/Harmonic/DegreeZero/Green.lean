@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.DeRham.Harmonic.DegreeZero
 public import TauCeti.Geometry.Manifold.DeRham.Harmonic.TopDegree
+public import TauCeti.Geometry.Manifold.Riemannian.CoulombGauge.Disconnected
 
 /-!
 # The harmonic projection and Green operator of functions
@@ -29,10 +30,9 @@ so `H` is the orthogonal projection onto the harmonic functions for the pairing 
 (`TauCeti.integralTopForm_inner_sub_harmonicProjectionZero_eq_zero`).
 
 **The Poisson equation.** A coexact function `d*γ` is `Δβ = d*dβ` for a smooth function `β`
-(`TauCeti.range_hodgeLaplacian_eq_ker_harmonicProjectionZero`). Indeed, by the Hodge
-decomposition in degree one (`TauCeti.harmonicForms_sup_exactForms_sup_coexactForms_eq_top`, or
-`TauCeti.sub_harmonicProjectionTop_mem_exactForms` when `m = 1`), the one-form `γ` is a coclosed
-form plus an exact form `dβ`, so `d*γ = d*dβ`.
+(`TauCeti.range_hodgeLaplacian_eq_ker_harmonicProjectionZero`). Indeed, by the Coulomb gauge
+(`TauCeti.SmoothForm.exists_codifferential_sub_mextDerivₗ_eq_zero_of_compactSpace`), the one-form
+`γ` is a coclosed form plus an exact form `dβ`, so `d*γ = d*dβ`.
 
 **The Green operator.** Hence `Δ` restricts to a linear automorphism of the coexact functions, and
 the **Green operator** `G` (`TauCeti.greenOperatorZero`) is its inverse applied to `f - H f`:
@@ -210,30 +210,6 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
 
 /-! ### The Poisson equation -/
 
-/-- A one-form is a coclosed form plus an exact form `dβ`, by the Hodge decomposition in degree
-one, or in the top degree when `m = 1`. -/
-private theorem exists_codifferential_sub_mextDerivₗ_eq_zero (hl' : 0 + 1 + l = m)
-    (γ : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ (0 + 1)) :
-    ∃ β : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ 0,
-      SmoothForm.codifferential o hl' (γ - mextDerivₗ 𝓘(ℝ, CoordinateSpace n) 0 β) = 0 := by
-  rcases l with _ | l
-  · -- In dimension one, `γ = H γ + dβ` with `H γ` a harmonic, hence coclosed, top form.
-    obtain ⟨β, hβ⟩ := (exactForms_succ _ 0).le (sub_harmonicProjectionTop_mem_exactForms o hl' γ)
-    refine ⟨β, ?_⟩
-    rw [hβ, sub_sub_cancel]
-    exact codifferential_eq_zero_of_mem_harmonicForms o hl' (Submodule.coe_mem _)
-  · -- Otherwise `γ = h + dβ + d*ε` by the Hodge decomposition in the intermediate degree one.
-    have hl₁ : 0 + 1 + (l + 1) = m := by omega
-    obtain ⟨hd, hhd, c, hc, rfl⟩ := Submodule.mem_sup.1
-      ((harmonicForms_sup_exactForms_sup_coexactForms_eq_top o hl₁).ge
-        (Submodule.mem_top (x := γ)))
-    obtain ⟨h, hh, d, hd', rfl⟩ := Submodule.mem_sup.1 hhd
-    obtain ⟨β, rfl⟩ := (exactForms_succ _ 0).le hd'
-    refine ⟨β, ?_⟩
-    rw [add_right_comm, add_sub_cancel_right, map_add,
-      codifferential_eq_zero_of_mem_harmonicForms o hl' hh,
-      codifferential_eq_zero_of_mem_coexactForms o hl' hc, add_zero]
-
 /-- **Solvability of the Poisson equation for functions.** On a compact oriented Riemannian
 manifold of positive dimension without boundary, a smooth function is the Hodge Laplacian
 `Δβ = d*dβ` of a smooth function exactly when its harmonic projection vanishes, that is when it is
@@ -248,7 +224,8 @@ theorem range_hodgeLaplacian_eq_ker_harmonicProjectionZero :
   · -- `f = d*γ` and `γ - dβ` is coclosed, so `f = d*dβ = Δβ`.
     rw [ker_harmonicProjectionZero, mem_coexactForms_add_one o hl] at hf
     obtain ⟨γ, rfl⟩ := hf
-    obtain ⟨β, hβ⟩ := exists_codifferential_sub_mextDerivₗ_eq_zero o hl' γ
+    obtain ⟨β, hβ⟩ :=
+      SmoothForm.exists_codifferential_sub_mextDerivₗ_eq_zero_of_compactSpace o hl' γ
     rw [map_sub, sub_eq_zero] at hβ
     exact ⟨β, by rw [SmoothForm.hodgeLaplacian_zero_add_one o hl hl', ← hβ]⟩
 
