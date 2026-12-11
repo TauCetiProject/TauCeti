@@ -16,7 +16,8 @@ import TauCeti.LinearAlgebra.SesquilinearForm.Orthogonal
 Write `Xᗮ` for the orthogonal of a submodule `X` under the polar form of `Q`. When
 `Q` vanishes on `X`, it induces a quadratic form on `Xᗮ / X` with the same values on
 representatives, including in characteristic two. A submodule `W` reduces to the image
-of `W ∩ Xᗮ` under the quotient projection.
+of `W ∩ Xᗮ` under the quotient projection. Reduction preserves total isotropy, and so does
+pulling a submodule of `Xᗮ / X` back to the original space.
 
 For any `X`, the quotient carrier is `LinearMap.SymplecticNormal Q.polarBilin X`, namely
 `Xᗮ / (X ∩ Xᗮ)`. When `X ≤ Xᗮ`, this is `Xᗮ / X`, and the restriction of `Q` descends
@@ -148,6 +149,18 @@ theorem IsTotallyIsotropic.symplecticNormalSubmodule {Q : QuadraticForm R V}
   rw [LinearMap.symplecticNormalSubmodule_eq_map, ← isTotallyIsotropic_comp_iff,
     orthogonalQuotientForm_comp_mkQ]
   exact hW.restrict _
+
+/-- A totally isotropic submodule of the orthogonal quotient pulls back to a totally isotropic
+submodule of the original space. -/
+theorem isTotallyIsotropic_map_comap_orthogonalQuotient {Q : QuadraticForm R V}
+    {X : Submodule R V} {hX : Q.IsTotallyIsotropic X}
+    {U : Submodule R (Q.polarBilin.SymplecticNormal X)}
+    (hU : (Q.orthogonalQuotientForm X hX).IsTotallyIsotropic U) :
+    Q.IsTotallyIsotropic ((U.comap (X.comap (X.orthogonalBilin Q.polarBilin).subtype).mkQ).map
+      (X.orthogonalBilin Q.polarBilin).subtype) := by
+  apply isTotallyIsotropic_restrict_iff.mp
+  rw [← Q.orthogonalQuotientForm_comp_mkQ X hX]
+  exact hU.comap _
 
 /-- A representative is orthogonal to a quotient submodule precisely when its ambient
 vector is orthogonal to the pullback of that submodule. -/
