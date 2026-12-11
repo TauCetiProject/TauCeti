@@ -133,6 +133,19 @@ theorem indicatorOne_mul_indicatorOne (S T : Set (HeightOneSpectrum R)) :
   simpa [indicatorOne_apply, Set.indicator_apply] using
     (congrFun (Set.inter_indicator_one (M₀ := v.adicCompletion K) (s := S) (t := T)) v).symm
 
+/-- The indicators of disjoint sets of places are orthogonal: `e_S e_T = 0`. -/
+theorem indicatorOne_mul_indicatorOne_of_disjoint {S T : Set (HeightOneSpectrum R)}
+    (h : Disjoint S T) : indicatorOne (K := K) S * indicatorOne T = 0 := by
+  rw [indicatorOne_mul_indicatorOne, h.inter_eq, indicatorOne_empty]
+
+/-- The indicator of the union of disjoint sets of places is the sum of their indicators. -/
+theorem indicatorOne_union_of_disjoint {S T : Set (HeightOneSpectrum R)} (h : Disjoint S T) :
+    indicatorOne (K := K) (S ∪ T) = indicatorOne S + indicatorOne T := by
+  refine ext K fun v ↦ ?_
+  by_cases hv : v ∈ S
+  · simp [hv, Set.disjoint_left.1 h hv]
+  · by_cases hv' : v ∈ T <;> simp [hv, hv']
+
 /-- The indicator of a set of places is idempotent. -/
 @[simp]
 theorem isIdempotentElem_indicatorOne (S : Set (HeightOneSpectrum R)) :

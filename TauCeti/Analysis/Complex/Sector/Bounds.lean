@@ -60,6 +60,8 @@ wider sector at infinity. In particular, such translations eventually lie in the
 (`Complex.eventually_add_mem_slitPlane_cobounded_sector`). The sector is empty exactly when
 `π < δ` (`Complex.setOf_abs_arg_le_pi_sub_eq_empty_iff`), and its filter at infinity is
 nontrivial exactly when `δ ≤ π` (`Complex.cobounded_inf_principal_abs_arg_le_pi_sub_neBot_iff`).
+The positive real ray tends to infinity in every such nonempty sector
+(`Complex.tendsto_ofReal_atTop_cobounded_sector`).
 -/
 
 public section
@@ -476,6 +478,18 @@ namespace Complex
 
 open Filter Bornology Topology
 
+/-- The positive real ray tends to infinity in every closed sector `|arg z| ≤ π - δ`
+with `δ ≤ π`, including the boundary case `δ = π`. -/
+theorem tendsto_ofReal_atTop_cobounded_sector {δ : ℝ} (hδ : δ ≤ π) :
+    Tendsto (fun x : ℝ => (x : ℂ)) atTop
+      (cobounded ℂ ⊓ 𝓟 {z : ℂ | |arg z| ≤ π - δ}) := by
+  refine tendsto_inf.2 ⟨?_, tendsto_principal.2 ?_⟩
+  · rw [← tendsto_norm_atTop_iff_cobounded]
+    simpa only [norm_real] using tendsto_norm_atTop_atTop
+  · filter_upwards [eventually_ge_atTop (0 : ℝ)] with x hx
+    simp only [arg_ofReal_of_nonneg hx, abs_zero]
+    linarith
+
 /-- The filter at infinity in the closed sector `|arg z| ≤ π - δ` is nontrivial exactly
 when `δ ≤ π`, including the positive real ray at `δ = π`. -/
 @[simp]
@@ -486,15 +500,7 @@ theorem cobounded_inf_principal_abs_arg_le_pi_sub_neBot_iff {δ : ℝ} :
     by_contra! hδ
     exact h.ne (by simp [(setOf_abs_arg_le_pi_sub_eq_empty_iff).2 hδ])
   · intro hδ
-    have h : Tendsto (fun x : ℝ => (x : ℂ)) atTop
-        (cobounded ℂ ⊓ 𝓟 {z : ℂ | |arg z| ≤ π - δ}) := by
-      refine tendsto_inf.2 ⟨?_, tendsto_principal.2 ?_⟩
-      · rw [← tendsto_norm_atTop_iff_cobounded]
-        simpa only [norm_real] using tendsto_norm_atTop_atTop
-      · filter_upwards [eventually_ge_atTop (0 : ℝ)] with x hx
-        simp only [arg_ofReal_of_nonneg hx, abs_zero]
-        linarith
-    exact h.neBot
+    exact (tendsto_ofReal_atTop_cobounded_sector hδ).neBot
 
 /-- Translation by a fixed complex number sends infinity in a closed sector into infinity
 in every strictly wider closed sector. -/

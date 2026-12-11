@@ -8,6 +8,7 @@ module
 public import Mathlib.Probability.Martingale.Basic
 public import TauCeti.MeasureTheory.Function.ConditionalExpectation.Collapse
 public import TauCeti.MeasureTheory.Function.Lorentz
+public import TauCeti.Probability.Process.Filtration.HalfLineAtom
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 
 /-!
@@ -18,7 +19,8 @@ Doob's maximal inequality bounds the weak `Lᵖ` norm of the running maximum of 
 shows that the constant `p'` cannot be improved, by comparing martingales with Hardy averages on
 the half-line.
 
-For a step `δ > 0`, level `-k ≤ 0` of `TauCeti.halfLineAtomFiltration δ` treats the interval
+For a step `δ > 0`, level `-k ≤ 0` of `TauCeti.halfLineAtomFiltration δ` (from
+`TauCeti.Probability.Process.Filtration.HalfLineAtom`) treats the interval
 `(0, k δ]` as a single atom and keeps all Borel sets of its complement, and the levels `n ≥ 0`
 are Borel. Conditioning a nonnegative `h` at level `-⌈t / δ⌉` averages it over an interval
 `(0, a]` with `t ≤ a < t + δ`, which dominates the Hardy average `(t + δ)⁻¹ ∫₀ᵗ h`. For
@@ -28,8 +30,6 @@ is `p' h(t)`, so the running maximum of the generated martingale has weak norm a
 
 ## Main declarations
 
-* `TauCeti.halfLineAtomFiltration`: the filtration of the real line collapsing `(0, -n δ]` at
-  level `n`.
 * `TauCeti.inv_mul_setIntegral_le_condExp_halfLineAtomFiltration`: for `t > 0`, the conditional
   expectation at level `-⌈t / δ⌉` dominates the averaged integral `(t + δ)⁻¹ ∫₀ᵗ h`.
 * `TauCeti.exists_weak_doob_counterexample`: for every `C < p'` there is a martingale on the
@@ -48,34 +48,6 @@ open MeasureTheory Set Filter
 open scoped ENNReal NNReal
 
 namespace TauCeti
-
-/-- The filtration of the real line, indexed by `ℤ`, whose level `n` collapses the interval
-`(0, -n δ]` to an atom and keeps every Borel set of its complement. Levels `n ≥ 0` are the Borel
-σ-algebra. For `δ > 0`, as `n → -∞` the atom grows to the whole half-line; for `δ = 0` every
-atom is empty and every level is the Borel σ-algebra. -/
-noncomputable def halfLineAtomFiltration (δ : ℝ≥0) :
-    Filtration ℤ (inferInstance : MeasurableSpace ℝ) where
-  seq n := MeasurableSpace.collapse (inferInstance : MeasurableSpace ℝ) (Ioc (0 : ℝ) (-n * δ))
-  mono' _ _ hnm := MeasurableSpace.collapse_anti _ <| Ioc_subset_Ioc_right <| by gcongr
-  le' _ := MeasurableSpace.collapse_le _ _
-
-/-- Level `n` of the half-line atom filtration collapses `(0, -n δ]`. -/
-theorem halfLineAtomFiltration_apply (δ : ℝ≥0) (n : ℤ) :
-    halfLineAtomFiltration δ n =
-      MeasurableSpace.collapse (inferInstance : MeasurableSpace ℝ) (Ioc (0 : ℝ) (-n * δ)) :=
-  (rfl)
-
-/-- Levels `n ≥ 0` of the half-line atom filtration are the Borel σ-algebra. -/
-@[simp]
-theorem halfLineAtomFiltration_of_nonneg (δ : ℝ≥0) {n : ℤ} (hn : 0 ≤ n) :
-    halfLineAtomFiltration δ n = (inferInstance : MeasurableSpace ℝ) := by
-  rw [halfLineAtomFiltration_apply, Ioc_eq_empty (not_lt.2 (mul_nonpos_of_nonpos_of_nonneg
-    (neg_nonpos.2 (by exact_mod_cast hn)) δ.coe_nonneg)), MeasurableSpace.collapse_empty]
-
-/-- The half-line atom filtration is σ-finite for every measure that is finite on compact sets. -/
-instance (δ : ℝ≥0) (μ : Measure ℝ) [IsFiniteMeasureOnCompacts μ] :
-    SigmaFiniteFiltration μ (halfLineAtomFiltration δ) :=
-  ⟨fun _ => sigmaFinite_trim_collapse measure_Ioc_lt_top.ne⟩
 
 /-- **Martingale averages dominate Hardy averages.** For a nonnegative integrable `h` on the
 half-line and `t > 0`, the conditional expectation of `h` at level `-⌈t / δ⌉` of the half-line

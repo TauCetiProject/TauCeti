@@ -23,7 +23,10 @@ frame lattice into the frame lattice
 (`TauCeti.FramedHermitianSpace.smul_mem_lattice_of_mem_traceForm_dualSubmodule`). Hence, for an
 integer `N` in the different, nonzero vectors of the Euclidean dual of the frame lattice in trace
 coordinates have length at least `√2 λ(V) / N`, where `λ(V)` is the first minimum
-(`TauCeti.FramedHermitianSpace.le_norm_of_mem_dual_map_traceCoords_lattice`).
+(`TauCeti.FramedHermitianSpace.le_norm_of_mem_dual_map_traceCoords_lattice`). For a nonzero
+`d` in the different, nonzero vectors of the Euclidean dual of `d⁻¹ Λ_V` in trace coordinates
+have length at least `√2 λ(V)`
+(`TauCeti.FramedHermitianSpace.le_norm_of_mem_dual_map_traceCoords_inv_smul_lattice`).
 
 For a definite frame, nonzero vectors of the Euclidean dual of a lattice in trace coordinates
 are bounded below in two ways.
@@ -43,7 +46,7 @@ The Hermitian dual of `L` lies in its trace dual
 index `[L∨ : L ∩ L∨]` is finite (`TauCeti.FramedHermitianSpace.relIndex_gramDual_ne_zero`), even
 when `L` is not integral.
 
-The two results for frames of any signs follow `New.Space.smul_mem_baseLattice_of_trace_int` and
+The three results for frames of any signs follow `New.Space.smul_mem_baseLattice_of_trace_int` and
 `New.Space.firstMinimum_le_norm_of_inner_int` in
 `src/Lib/Adelic/Reduction/FirstMinimumShortBases.lean` of
 [leanprover-community/riemann-hypothesis](https://github.com/leanprover-community/riemann-hypothesis/blob/bc0e48a9c6/src/Lib/Adelic/Reduction/FirstMinimumShortBases.lean)
@@ -61,20 +64,20 @@ of that code.
 public section
 
 open IsDedekindDomain Matrix NumberField NumberField.IsCMField
-open scoped ComplexOrder NumberField.AdeleRing nonZeroDivisors RealInnerProductSpace
+open scoped ComplexOrder NumberField.AdeleRing nonZeroDivisors Pointwise RealInnerProductSpace
 
 namespace TauCeti.FramedHermitianSpace
 
 variable {E ι : Type*} [Field E] [NumberField E] [IsCMField E] [Fintype ι] [DecidableEq ι]
 
 /-- For a frame of any signs, an element `d` of the different carries the trace dual of `Λ_V`
-into `Λ_V`: it carries the trace dual into the Hermitian dual, which lies in `Λ_V`. -/
+into `Λ_V`: it carries the trace dual into the Hermitian dual, which equals `Λ_V`. -/
 theorem smul_mem_lattice_of_mem_traceForm_dualSubmodule {s : ι → ℤˣ}
     (V : FramedHermitianSpace E s) {d : E}
     (hd : d ∈ (differentIdeal ℤ (𝓞 E) : FractionalIdeal (𝓞 E)⁰ E)) {x : ι → E}
     (hx : x ∈ V.traceForm.dualSubmodule (V.lattice.restrictScalars ℤ)) :
-    d • x ∈ V.lattice := V.gramDual_lattice_le <| by
-  rw [V.gramDual_def]
+    d • x ∈ V.lattice := by
+  rw [← V.gramDual_lattice, V.gramDual_def]
   refine V.gramForm.smul_mem_dualSubmodule_of_forall_trace_mem (fun z hz ↦ ?_) ?_
   · rw [LinearMap.BilinForm.mem_dualSubmodule] at hx
     obtain ⟨k, hk⟩ := Submodule.mem_one.mp (hx z hz)
@@ -106,6 +109,40 @@ theorem le_norm_of_mem_dual_map_traceCoords_lattice {s : ι → ℤˣ}
     mul_assoc]
   gcongr
   linarith
+
+/-- For a frame of any signs and a unit `d` of `E` in the different, every nonzero vector of the
+Euclidean dual of the trace-coordinate image of `d⁻¹ Λ_V` has length at least `√2 λ(V)`. -/
+theorem le_norm_of_mem_dual_map_traceCoords_inv_smul_lattice {s : ι → ℤˣ}
+    (V : FramedHermitianSpace E s) {d : Eˣ}
+    (hd : (d : E) ∈ (differentIdeal ℤ (𝓞 E) : FractionalIdeal (𝓞 E)⁰ E))
+    {u : EuclideanSpace ℂ (ι × InfinitePlace E)}
+    (hu : u ∈ ZLattice.dual ((d⁻¹ • V.lattice.restrictScalars ℤ).map
+      (V.traceCoords.restrictScalars ℤ)))
+    (hu₀ : u ≠ 0) :
+    √2 * V.firstMinimum ≤ ‖u‖ := by
+  have : (d⁻¹ • V.lattice.restrictScalars ℤ).IsFullLattice ℚ :=
+    Submodule.IsFullLattice.pointwise_smul _ _
+  rw [V.dual_map_traceCoords _
+    (Submodule.IsFullLattice.span_eq_top (M := d⁻¹ • V.lattice.restrictScalars ℤ))] at hu
+  obtain ⟨x, hx, rfl⟩ := Submodule.mem_map.mp hu
+  have hx₀ : x ≠ 0 := by
+    rintro rfl
+    exact hu₀ (map_zero _)
+  -- `x` pairs integrally with `d⁻¹ Λ_V`, so `(conj d)⁻¹ x` pairs integrally with `Λ_V`.
+  have hdual : (complexConj E d)⁻¹ • x ∈
+      V.traceForm.dualSubmodule (V.lattice.restrictScalars ℤ) := by
+    rw [LinearMap.BilinForm.mem_dualSubmodule] at hx ⊢
+    intro y hy
+    convert hx (d⁻¹ • y) (Submodule.smul_mem_pointwise_smul _ _ _ hy) using 1
+    simp [traceForm_apply, Units.smul_def, mulVec_smul, dotProduct_smul, smul_eq_mul]
+  -- The element `conj d` of the different carries it back to `x`, which lies in `Λ_V`.
+  have hmem := V.smul_mem_lattice_of_mem_traceForm_dualSubmodule
+    (((complexConj E).restrictScalars ℚ).apply_mem_coeIdeal_differentIdeal_iff.mpr hd) hdual
+  rw [AlgEquiv.restrictScalars_apply,
+    smul_inv_smul₀ ((map_ne_zero (complexConj E)).2 d.ne_zero)] at hmem
+  rw [LinearMap.restrictScalars_apply, norm_signedTraceCoords]
+  gcongr
+  exact V.firstMinimum_le_vectorLength hmem hx₀
 
 /-- For a definite frame, if a positive integer `N` lies in the different, every nonzero vector
 whose trace coordinates lie in the dual of the trace-coordinate lattice has squared
