@@ -208,6 +208,15 @@ normal form and the `simpNF` linter rejects the attribute. -/
 theorem star_gramForm (x y : ι → E) : star (V.gramForm x y) = V.gramForm y x := by
   simpa only [gramForm_apply] using V.isHermitian_gram.star_dotProduct_mulVec_comm x y
 
+/-- The rational Gram pairing is nondegenerate. -/
+theorem nondegenerate_gramForm : V.gramForm.Nondegenerate := by
+  have hd : V.gram.Nondegenerate :=
+    .of_det_ne_zero ((Matrix.isUnit_iff_isUnit_det _).mp V.isUnit_gram).ne_zero
+  refine ⟨fun x hx ↦ ?_, fun y hy ↦ hd.eq_zero_of_ortho' fun z ↦ ?_⟩
+  · have h : star x = 0 := hd.eq_zero_of_ortho fun z ↦ by simpa only [gramForm_apply] using hx z
+    simpa using h
+  · simpa only [gramForm_apply, star_star] using hy (star z)
+
 /-- In the infinite adeles, the rational Gram pairing is the signed diagonal pairing in
 inverse-frame coordinates. -/
 theorem algebraMap_star_dotProduct_gram_mulVec (x y : ι → E) :
@@ -238,6 +247,18 @@ theorem gramDual_def (L : Submodule (𝓞 E) (ι → E)) :
   simp only [RingHom.mem_range, ← Submodule.mem_one]
   exact LinearMap.mem_dualSubmodule
 
+/-- Read in `ℂ` at an infinite place `w`, the archimedean frame equation is
+`x_w* J_w x_w = diag(s)`, for the image `J_w` of `J` under the embedding of `w`. -/
+theorem map_star_mul_gram_mul_fst (w : InfinitePlace E) :
+    star ((V.frame.1 : Matrix ι ι (InfiniteAdeleRing E)).map (infiniteAdeleToComplex E w)) *
+        V.gram.map w.embedding *
+        (V.frame.1 : Matrix ι ι (InfiniteAdeleRing E)).map (infiniteAdeleToComplex E w) =
+      diagonal fun i ↦ ((s i : ℤ) : ℂ) := by
+  have h := congrArg (Matrix.map · (infiniteAdeleToComplex E w)) V.star_mul_gram_mul_fst
+  simpa only [Matrix.map_mul, Matrix.map_map, ← RingHom.coe_comp,
+    infiniteAdeleToComplex_comp_algebraMap, Matrix.map_star_infiniteAdeleToComplex,
+    diagonal_map (map_zero _), map_intCast] using h
+
 /-- **The Gram matrix of a definite frame is positive definite at every complex embedding**: at
 the infinite place `w` of `φ`, the frame conjugates the image of `J` to `1_n`, and the conjugate
 embedding of `w` transposes the Hermitian matrix. -/
@@ -245,14 +266,10 @@ theorem posDef_map_gram (V : FramedHermitianSpace E (1 : ι → ℤˣ)) (φ : E 
     (V.gram.map φ).PosDef := by
   let w := InfinitePlace.mk φ
   let A := (V.frame.1 : Matrix ι ι (InfiniteAdeleRing E))
-  have hA : star A * V.gram.map (algebraMap E (InfiniteAdeleRing E)) * A = 1 := by
-    simpa [A] using V.star_mul_gram_mul_fst
   have heq : star (A.map (infiniteAdeleToComplex E w)) * V.gram.map w.embedding *
       A.map (infiniteAdeleToComplex E w) = 1 := by
-    have h := congrArg (Matrix.map · (infiniteAdeleToComplex E w)) hA
-    simpa only [Matrix.map_mul, Matrix.map_map, ← RingHom.coe_comp,
-      infiniteAdeleToComplex_comp_algebraMap, Matrix.map_one _ (map_zero _) (map_one _),
-      star_eq_conjTranspose, Matrix.conjTranspose_map _ (infiniteAdeleToComplex_star w)] using h
+    simpa only [Pi.one_apply, Units.val_one, Int.cast_one, diagonal_one] using
+      V.map_star_mul_gram_mul_fst w
   have hpos : (V.gram.map w.embedding).PosDef := by
     apply (V.frame.1.isUnit.map
       (infiniteAdeleToComplex E w).mapMatrix).posDef_star_left_conjugate_iff.mp

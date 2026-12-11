@@ -14,6 +14,7 @@ import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Cardinality
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.RamificationBudget
 import TauCeti.NumberTheory.ModularForms.ThetaLift.ChosenGroupOrder
 import TauCeti.NumberTheory.NumberField.Ideal.LogNorm
+import TauCeti.NumberTheory.NumberField.RingOfIntegers.IntCast
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Basic
 
 /-!
@@ -53,16 +54,55 @@ theorem natCast_mem_of_mem_auxiliaryPrimePlaces {w : HeightOneSpectrum (𝓞 E)}
   rw [Nat.cast_mul, ← D.auxiliaryLevelFactor_mul]
   exact w.asIdeal.mul_mem_right _ (D.mem_auxiliaryPrimePlaces_iff.mp hw)
 
+/-- The complex conjugate of the auxiliary factor is the stored norm witness `π_M`. -/
+theorem ringOfIntegersComplexConj_auxiliaryLevelFactor :
+    ringOfIntegersComplexConj E D.auxiliaryLevelFactor =
+      algebraMap (𝓞 P.baseField) (𝓞 E) D.πM := by
+  apply RingOfIntegers.ext
+  rw [coe_ringOfIntegersComplexConj]
+  simp [auxiliaryLevelFactor_def, RingOfIntegers.coe_eq_algebraMap,
+    ← IsScalarTower.algebraMap_apply (𝓞 P.baseField) (𝓞 E) E,
+    IsScalarTower.algebraMap_apply (𝓞 P.baseField) P.baseField E]
+
+/-- The auxiliary level factor has at least one prime divisor in the host. -/
+theorem auxiliaryPrimePlaces_nonempty : D.auxiliaryPrimePlaces.Nonempty := by
+  have hne : (span {D.auxiliaryLevelFactor} : Ideal (𝓞 E)) ≠ ⊤ := by
+    intro htop
+    have hu := span_singleton_eq_top.mp htop
+    have : Algebra.IsIntegral ℚ E := Algebra.IsIntegral.of_finite ℚ E
+    have hcu : IsUnit (ringOfIntegersComplexConj E D.auxiliaryLevelFactor) :=
+      hu.map (ringOfIntegersComplexConj E).toRingHom
+    have hprod := hu.mul hcu
+    rw [D.ringOfIntegersComplexConj_auxiliaryLevelFactor, D.auxiliaryLevelFactor_mul] at hprod
+    exact D.prime_p₀.ne_one (Nat.isUnit_iff.mp
+      (RingOfIntegers.isUnit_natCast.mp (isUnit_of_mul_isUnit_left hprod)))
+  obtain ⟨M, hM, hle⟩ := Ideal.exists_le_maximal _ hne
+  have hM₀ : M ≠ ⊥ := by
+    intro h
+    exact D.auxiliaryLevelFactor_ne_zero (span_singleton_eq_bot.mp (le_bot_iff.mp (h ▸ hle)))
+  exact ⟨⟨M, hM.isPrime, hM₀⟩, D.mem_auxiliaryPrimePlaces_iff.mpr (hle (mem_span_singleton_self _))⟩
+
+/-- No chosen auxiliary place is the conjugate of a chosen auxiliary place: a prime containing
+the auxiliary factor and its conjugate `π_M` would contain `p₀ p₁` in its square. -/
+theorem conjPlace_notMem_auxiliaryPrimePlaces {w : HeightOneSpectrum (𝓞 E)}
+    (hw : w ∈ D.auxiliaryPrimePlaces) : w.conjPlace ∉ D.auxiliaryPrimePlaces := by
+  intro hc
+  rw [D.mem_auxiliaryPrimePlaces_iff, w.mem_asIdeal_conjPlace_iff,
+    D.ringOfIntegersComplexConj_auxiliaryLevelFactor] at hc
+  rw [D.mem_auxiliaryPrimePlaces_iff] at hw
+  exact D.natCast_mul_notMem_sq_of_auxiliaryLevelFactor_mem hw
+    (D.auxiliaryLevelFactor_mul ▸ pow_two w.asIdeal ▸ Ideal.mul_mem_mul hw hc)
+
 /-- The primes of the rational auxiliary modulus are exactly the chosen auxiliary primes
 and their conjugates. This identifies the places needed to localize at the auxiliary level. -/
 theorem mem_conjClosure_auxiliaryPrimePlaces_iff {w : HeightOneSpectrum (𝓞 E)} :
     w ∈ conjClosure D.auxiliaryPrimePlaces ↔ ((D.p₀ * D.p₁ : ℕ) : 𝓞 E) ∈ w.asIdeal := by
+  have hconj := D.ringOfIntegersComplexConj_auxiliaryLevelFactor
   rw [Nat.cast_mul, ← D.auxiliaryLevelFactor_mul,
     Ideal.IsPrime.mul_mem_iff_mem_or_mem w.isPrime]
   simp only [conjClosure, Set.mem_union, Set.mem_preimage, Finset.mem_coe,
     D.mem_auxiliaryPrimePlaces_iff]
-  exact or_congr_right ((w.mem_asIdeal_conjPlace_iff D.auxiliaryLevelFactor).trans
-    (by rw [D.ringOfIntegersComplexConj_auxiliaryLevelFactor]))
+  exact or_congr_right ((w.mem_asIdeal_conjPlace_iff _).trans (by rw [hconj]))
 
 /-- The diagonal reciprocal of the auxiliary level is integral outside `S` precisely when
 `S` contains the chosen places and their conjugates. In particular one can work with just

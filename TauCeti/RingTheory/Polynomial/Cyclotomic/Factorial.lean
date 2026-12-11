@@ -304,10 +304,16 @@ theorem coe_factorialIndex (N : ℕ) :
     (factorialIndex R N : R[X]) = (-1) ^ N * factorialPoly R N :=
   (rfl)
 
+/-- The index `(-1) ^ N P_N` is associated to `P_N`. -/
+theorem associated_factorialIndex (N : ℕ) :
+    Associated (factorialIndex R N : R[X]) (factorialPoly R N) := by
+  rw [coe_factorialIndex]
+  exact associated_unit_mul_left _ _ ((isUnit_neg_one (α := R[X])).pow N)
+
 /-- Divisibility by the index `(-1) ^ N P_N` is divisibility by `P_N`. -/
 theorem factorialIndex_dvd_iff {N : ℕ} {p : R[X]} :
-    (factorialIndex R N : R[X]) ∣ p ↔ factorialPoly R N ∣ p := by
-  rw [coe_factorialIndex, ((isUnit_neg_one (α := R[X])).pow N).mul_left_dvd]
+    (factorialIndex R N : R[X]) ∣ p ↔ factorialPoly R N ∣ p :=
+  (associated_factorialIndex N).dvd_iff_dvd_left
 
 /-- `(-1) ^ M P_M ∣ (-1) ^ N P_N` for `M ≤ N`. -/
 theorem factorialIndex_dvd_factorialIndex {M N : ℕ} (h : M ≤ N) :
@@ -606,6 +612,18 @@ theorem factorialDigit_sum_mul_factorialPoly {a : ℕ → R[X]} {N : ℕ}
   · exact factorialDigit_eq_of_sum_add_eq ha h hn
   · exact factorialDigit_eq_zero_of_factorialResidual_eq_zero
       (factorialResidual_eq_of_sum_add_eq ha h) (not_lt.mp hn)
+
+/-- The factorial digits of `P_N` are `1` at `N` and `0` elsewhere. -/
+@[simp]
+theorem factorialDigit_factorialPoly (N n : ℕ) :
+    (factorialPoly R N).factorialDigit n = if n = N then 1 else 0 := by
+  have h := factorialDigit_sum_mul_factorialPoly (R := R) (a := fun i ↦ if i = N then 1 else 0)
+    (N := N + 1) (fun i _ ↦ by
+      split_ifs
+      exacts [degree_one_le.trans (WithBot.coe_le_coe.2 (Nat.zero_le i)), by simp]) n
+  simp only [ite_mul, one_mul, zero_mul, sum_ite_eq', mem_range, Nat.lt_add_one, ite_true] at h
+  rw [h]
+  by_cases hn : n = N <;> simp [hn]
 
 /-- The zeroth factorial digit is the value at `q = 1`. -/
 theorem factorialDigit_zero_eq_C_eval_one (g : R[X]) : g.factorialDigit 0 = C (g.eval 1) := by

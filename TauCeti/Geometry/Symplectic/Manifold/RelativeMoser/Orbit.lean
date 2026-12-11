@@ -363,10 +363,11 @@ variable {K : Subgroup G} [IsClosed (K : Set G)]
   [DistribMulAction K EZ] [ContMDiffSMul 𝓘(ℝ, F) 𝓘(ℝ, EZ) ∞ K EZ]
 
 omit [IsClosed (K : Set G)] in
+include F in
 /-- **Orbits with the same linear symplectic data have equivariantly symplectomorphic
 neighbourhoods.** Let a compact Lie group `G` act smoothly on boundaryless Hausdorff manifolds
 `M₁` and `M₂`, preserving closed two-forms `σ₁` and `σ₂`. Let `x₁ ∈ M₁` and `x₂ ∈ M₂` have the same
-stabilizer `K`, with a Lie group structure of dimension `dim 𝔤_{x₁}`, let `σ₁` be nondegenerate
+stabilizer `K`, with a Lie group structure, let `σ₁` be nondegenerate
 at `x₁`, and let
 `L : Z → T_{x₁} M₁` be a linear slice at `x₁`: an injective linear map from a smooth
 representation `Z` of `K`, intertwining the action of `K` on `Z` with its tangent representation,
@@ -384,7 +385,6 @@ theorem exists_equivariant_partialDiffeomorph_mfderiv_eq {σ₁ : SmoothTwoForm 
       (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ₂ = σ₂)
     {x₁ : M₁} {x₂ : M₂} (hnd : (σ₁.bilinFormAt x₁).Nondegenerate)
     (hK₁ : (K : Set G) = stabilizer G x₁) (hK₂ : (K : Set G) = stabilizer G x₂)
-    (hF : finrank ℝ F = finrank ℝ ((InfinitesimalAction.fundamental I G I₁ M₁).isotropy x₁))
     (L : EZ →L[ℝ] TangentSpace I₁ x₁) (hLinj : Injective L)
     (hLc : IsCompl ((InfinitesimalAction.fundamental I G I₁ M₁).orbitTangent x₁)
       (LinearMap.range L.toLinearMap))
@@ -410,12 +410,11 @@ theorem exists_equivariant_partialDiffeomorph_mfderiv_eq {σ₁ : SmoothTwoForm 
   have : IsClosed (K : Set G) := hK₁ ▸ isClosed_stabilizer (continuous_id.smul continuous_const)
   -- Tubes `G ×_K V ≅ G • ι(V)` around both orbits, with the linear slices `L` and `A ∘ L`.
   obtain ⟨ι₁, V₁, Φ₁, hι₁, hι₁0, -, -, h0V₁, -, hΦ₁, hs₁, -, -, hd₁⟩ :=
-    BalancedProduct.exists_partialDiffeomorph_liftRightTranslation_mfderiv_eq hK₁ hF L hLinj hLc
-      hL
+    BalancedProduct.exists_partialDiffeomorph_liftRightTranslation_mfderiv_eq (F := F) hK₁ L hLinj
+      hLc hL
   obtain ⟨ι₂, V₂, Φ₂, -, hι₂0, -, -, h0V₂, -, hΦ₂, hs₂, -, -, hd₂⟩ :=
-    BalancedProduct.exists_partialDiffeomorph_liftRightTranslation_mfderiv_eq hK₂
-      (isotropy_fundamental_eq_of_apply_fundamental_eq (A := A.toContinuousLinearMap) A.injective
-        hAG ▸ hF) _ (A.injective.comp hLinj)
+    BalancedProduct.exists_partialDiffeomorph_liftRightTranslation_mfderiv_eq (F := F) hK₂ _
+      (A.injective.comp hLinj)
       (isCompl_orbitTangent_range_comp hLc hAG)
       (comp_smul_eq_mfderiv_smul_comp (A := A.toContinuousLinearMap) hL hAK)
   -- Compare them on the balanced product `Y = G ×_K EZ`, along the orbit of `y₀ = [1, 0]`.
