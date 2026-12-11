@@ -11,6 +11,7 @@ import Mathlib.Analysis.MeanInequalitiesPow
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.CondJensen
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.LebesgueBochner
 import TauCeti.Analysis.SpecialFunctions.Pow.Integral
+import TauCeti.MeasureTheory.MeasurableSpace.Maximizer
 
 /-!
 # Nonnegative conditional expectations and changes of measure
@@ -34,7 +35,10 @@ The density-restriction identity identifies the conditional density on a sub-sig
 It allows weighted integral identities to be used before any integrability or cancellation
 argument, as needed for changes of probability measure.
 Testing against conditional expectations is symmetric: `∫ E[Y | m] Z = ∫ Y E[Z | m]`
-(`TauCeti.MeasureTheory.lintegral_condLExp_mul`).
+(`TauCeti.MeasureTheory.lintegral_condLExp_mul`). Splitting a function `φ` along the first
+maximizers of `E[h | ℱ i]`, `i ∈ s`, turns `∫ φ ⨆ i ∈ s, E[h | ℱ i]` into such a pairing
+(`TauCeti.MeasureTheory.exists_sum_eq_lintegral_sum_condLExp_mul_eq`), as in duality arguments for
+maximal inequalities.
 
 The construction uses Mathlib's `condLExp`, `ae_eq_condLExp` and `Measure.withDensity`.
 For the classical measure-change formula, see Karatzas and Shreve,
@@ -119,6 +123,37 @@ theorem lintegral_condLExp_mul (hm : m ≤ m₀) [SigmaFinite (P.trim hm)] {Y : 
   rw [← lintegral_mul_condLExp hm hZ (measurable_condLExp m P Y)]
   simp_rw [mul_comm (P⁻[Y | m] _), mul_comm (Y _)]
   exact lintegral_mul_condLExp hm hY (measurable_condLExp m P Z)
+
+/-- **Linearizing a maximum of conditional expectations.** For finitely many sub-σ-algebras
+`ℱ i`, `i ∈ s`, on which the measure is σ-finite, and `φ ≥ 0`, let `gᵢ` be `φ` on the set where `i`
+is the first index of `s` at which `E[h | ℱ i]` attains `M = ⨆ i ∈ s, E[h | ℱ i]`, and `0`
+elsewhere (`TauCeti.firstMaxSet`). Then `∑ᵢ gᵢ = φ` and `∫ (∑ᵢ E[gᵢ | ℱ i]) h = ∫ φ M`. The
+`ℱ i` need not be nested. -/
+theorem exists_sum_eq_lintegral_sum_condLExp_mul_eq {ι : Type*} {ℱ : ι → MeasurableSpace Ω}
+    {s : Finset ι} (hℱ : ∀ i ∈ s, ℱ i ≤ m₀) (hσ : ∀ i (hi : i ∈ s), SigmaFinite (P.trim (hℱ i hi)))
+    (hs : s.Nonempty) {h : Ω → ℝ≥0∞} (hh : AEMeasurable[m₀] h P) {φ : Ω → ℝ≥0∞}
+    (hφ : Measurable[m₀] φ) :
+    ∃ g : ι → Ω → ℝ≥0∞, (∀ i, Measurable[m₀] (g i)) ∧ (fun ω ↦ ∑ i ∈ s, g i ω) = φ ∧
+      ∫⁻ ω, (∑ i ∈ s, P⁻[g i | ℱ i] ω) * h ω ∂P =
+        ∫⁻ ω, φ ω * ⨆ i ∈ s, P⁻[h | ℱ i] ω ∂P := by
+  obtain ⟨r, hr⟩ := Set.countable_iff_exists_injOn.1 s.countable_toSet
+  set F : ι → Ω → ℝ≥0∞ := fun i ↦ P⁻[h | ℱ i]
+  have hF (i : ι) : Measurable[m₀] (F i) := measurable_condLExp' (ℱ i) P h
+  have hg (i : ι) : Measurable[m₀] ((firstMaxSet s r F i).indicator φ) :=
+    hφ.indicator (measurableSet_firstMaxSet s r hF i)
+  refine ⟨fun i ↦ (firstMaxSet s r F i).indicator φ, hg,
+    funext fun ω ↦ sum_indicator_firstMaxSet hs hr F φ ω, ?_⟩
+  calc ∫⁻ ω, (∑ i ∈ s, P⁻[(firstMaxSet s r F i).indicator φ | ℱ i] ω) * h ω ∂P
+      = ∑ i ∈ s, ∫⁻ ω, (firstMaxSet s r F i).indicator φ ω * F i ω ∂P := by
+        simp_rw [Finset.sum_mul]
+        rw [lintegral_finsetSum' _ fun i _ ↦
+          (measurable_condLExp' (ℱ i) P _).aemeasurable.fun_mul hh]
+        exact Finset.sum_congr rfl fun i hi ↦
+          haveI := hσ i hi
+          lintegral_condLExp_mul (hℱ i hi) (hg i).aemeasurable hh
+    _ = ∫⁻ ω, φ ω * ⨆ i ∈ s, F i ω ∂P := by
+        rw [← lintegral_finsetSum _ fun i _ ↦ (hg i).fun_mul (hF i)]
+        exact lintegral_congr fun ω ↦ sum_indicator_firstMaxSet_mul hs hr F φ ω
 
 /-- The weighted integral identity also holds on every set in the conditioning
 sigma-algebra. -/

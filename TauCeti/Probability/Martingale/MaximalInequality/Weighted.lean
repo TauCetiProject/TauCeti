@@ -11,9 +11,11 @@ public import TauCeti.MeasureTheory.Function.ConditionalExpectation.Relative
 public import TauCeti.MeasureTheory.Function.Lorentz
 public import TauCeti.Probability.Martingale.OnCover
 import TauCeti.MeasureTheory.Function.ConditionalLExpectation
+import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 import TauCeti.MeasureTheory.Integral.Lebesgue.ShiftedSuperlevel
 import TauCeti.MeasureTheory.Measure.WithDensity.Trim
 import TauCeti.Probability.Process.Adapted
+import TauCeti.Probability.Process.Filtration.Comp
 
 /-!
 # Weighted level-set and norm inequalities for Doob's maximal function
@@ -64,6 +66,11 @@ infinite measure space with an unbounded past.
   supremum over all times of the conditional expectations of a nonnegative function.
 * `TauCeti.eLpNorm_biSup_condLExp_le`: the unweighted Doob inequality for the conditional
   expectations `μ⁻[w | ℱ j]` of an a.e. measurable function `w` with values in `[0, ∞]`.
+* `TauCeti.eLpNorm_iSup_mem_condLExp_le`: the same over a finite set of times, for any linearly
+  ordered time set, through the filtration sampled at those times.
+* `TauCeti.lintegral_biSup_condLExp_rpow_le`, `TauCeti.lintegral_iSup_mem_condLExp_rpow_le`:
+  Doob's inequality at the exponent `r / (r - 1)` conjugate to `r > 1`, for the conditional
+  expectations of `g ^ (r - 1)`, as used in duality arguments.
 * `TauCeti.MartingaleOnCover.eLpNorm_biSup_eNorm_withDensity_le` and its weak-type, weak-to-weak
   and `L∞` companions: the same for Banach-valued martingales on a cover, with the weight lifted to
   its conditional expectations.
@@ -410,6 +417,69 @@ theorem eLpNorm_biSup_condLExp_le [Countable ι] [SigmaFiniteFiltration μ ℱ]
   simp only [biSup_condLExp_one, ← Pi.one_def, withDensity_one] at h
   exact h.trans (mul_le_mul_right (MeasureTheory.eLpNorm_condLExp_le (ℱ.le n) hw
     (ENNReal.one_le_ofReal.2 hp.le)) _)
+
+/-- The supremum over a finite set `s`, indexed through the filtration sampled at the times of
+`s` up to the last one, is the supremum over `s`. -/
+private theorem iSup_le_max'_eq {α : Type*} [CompleteLattice α] (s : Finset ι) (hs : s.Nonempty)
+    (f : ι → α) : ⨆ (j : s) (_ : j ≤ ⟨s.max' hs, s.max'_mem hs⟩), f j = ⨆ i ∈ s, f i :=
+  (iSup_congr fun j ↦ iSup_pos (s.le_max' _ j.property)).trans
+    (iSup_subtype' (p := (· ∈ s)) (f := fun i _ ↦ f i)).symm
+
+/-- **Doob's inequality over a finite set of times.** For `1 < p < ∞` and an a.e. measurable
+function `w` with values in `[0, ∞]`, the maximum over a finite set `s` of times of the conditional
+expectations `μ⁻[w | ℱ i]` has `Lᵖ` seminorm at most `p / (p - 1)` times that of `w`, on a
+σ-finite filtration. The time set need not be countable: Doob's inequality is applied to the
+filtration sampled at the times of `s`. -/
+theorem eLpNorm_iSup_mem_condLExp_le [SigmaFiniteFiltration μ ℱ] (s : Finset ι)
+    (hw : AEMeasurable w μ) {p : ℝ} (hp : 1 < p) :
+    eLpNorm (fun ω ↦ ⨆ i ∈ s, μ⁻[w | ℱ i] ω) (ENNReal.ofReal p) μ ≤
+      ENNReal.ofReal (p / (p - 1)) * eLpNorm w (ENNReal.ofReal p) μ := by
+  rcases s.eq_empty_or_nonempty with rfl | hs
+  · simp
+  refine le_of_eq_of_le (congrArg (eLpNorm · (ENNReal.ofReal p) μ) (funext fun ω ↦ ?_))
+    (eLpNorm_biSup_condLExp_le (μ := μ) (ℱ := ℱ.comp (Subtype.mono_coe (· ∈ s)))
+      (n := ⟨s.max' hs, s.max'_mem hs⟩) hw hp)
+  simp only [Filtration.comp_apply]
+  exact (iSup_le_max'_eq s hs fun i ↦ μ⁻[w | ℱ i] ω).symm
+
+/-- **Doob's inequality at the conjugate exponent.** For `1 < r` and an a.e. measurable `g`, the
+running supremum up to `n` of the conditional expectations of `g ^ (r - 1)` satisfies
+`‖⨆ j ≤ n, E[g ^ (r - 1) | ℱ j]‖_{r / (r - 1)} ≤ r ‖g‖ᵣ ^ (r - 1)`, written with integrals. The
+constant `r` is Doob's constant at the exponent `r / (r - 1)`. -/
+theorem lintegral_biSup_condLExp_rpow_le [Countable ι] [SigmaFiniteFiltration μ ℱ]
+    {r : ℝ} (hr : 1 < r) {g : Ω → ℝ≥0∞} (hg : AEMeasurable g μ) :
+    (∫⁻ ω, (⨆ j ≤ n, μ⁻[fun ω ↦ g ω ^ (r - 1) | ℱ j] ω) ^ (r / (r - 1)) ∂μ) ^
+        ((r - 1) / r) ≤ ENNReal.ofReal r * (∫⁻ ω, g ω ^ r ∂μ) ^ ((r - 1) / r) := by
+  have hrr : r.HolderConjugate (r / (r - 1)) := (Real.holderConjugate_iff_eq_conjExponent hr).2 rfl
+  have hp0 : ENNReal.ofReal (r / (r - 1)) ≠ 0 := (ENNReal.ofReal_pos.2 hrr.symm.pos).ne'
+  have hW : AEMeasurable (fun ω ↦ g ω ^ (r - 1)) μ := hg.pow_const _
+  have hM : Measurable fun ω ↦ ⨆ j ≤ n, μ⁻[fun ω ↦ g ω ^ (r - 1) | ℱ j] ω :=
+    (measurable_biSup_le fun _ _ ↦ measurable_condLExp _ _ _).mono (ℱ.le n) le_rfl
+  -- The conjugate power of `g ^ (r - 1)` is `g ^ r`.
+  have hpow : ∫⁻ ω, (g ω ^ (r - 1)) ^ (r / (r - 1)) ∂μ = ∫⁻ ω, g ω ^ r ∂μ :=
+    lintegral_congr fun ω ↦ by rw [← ENNReal.rpow_mul, hrr.sub_one_mul_conj]
+  have h := eLpNorm_biSup_condLExp_le (μ := μ) (ℱ := ℱ) (n := n) hW hrr.symm.lt
+  rwa [← hrr.symm.conjugate_eq, eLpNorm_eq_lintegral_rpow hp0 ENNReal.ofReal_ne_top
+    hM.aemeasurable, eLpNorm_eq_lintegral_rpow hp0 ENNReal.ofReal_ne_top hW,
+    ENNReal.toReal_ofReal hrr.symm.nonneg, hpow, one_div_div] at h
+
+/-- **Doob's inequality at the conjugate exponent over a finite set of times.** For `1 < r` and an
+a.e. measurable `g`, the maximum over a finite set `s` of times of the conditional expectations of
+`g ^ (r - 1)` satisfies `‖⨆ i ∈ s, E[g ^ (r - 1) | ℱ i]‖_{r / (r - 1)} ≤ r ‖g‖ᵣ ^ (r - 1)`,
+written with integrals. The time set need not be countable. -/
+theorem lintegral_iSup_mem_condLExp_rpow_le [SigmaFiniteFiltration μ ℱ] (s : Finset ι)
+    {r : ℝ} (hr : 1 < r) {g : Ω → ℝ≥0∞} (hg : AEMeasurable g μ) :
+    (∫⁻ ω, (⨆ i ∈ s, μ⁻[fun ω ↦ g ω ^ (r - 1) | ℱ i] ω) ^ (r / (r - 1)) ∂μ) ^
+        ((r - 1) / r) ≤ ENNReal.ofReal r * (∫⁻ ω, g ω ^ r ∂μ) ^ ((r - 1) / r) := by
+  have hrr : r.HolderConjugate (r / (r - 1)) := (Real.holderConjugate_iff_eq_conjExponent hr).2 rfl
+  rcases s.eq_empty_or_nonempty with rfl | hs
+  · simp [ENNReal.zero_rpow_of_pos hrr.symm.pos,
+      ENNReal.zero_rpow_of_pos (div_pos hrr.sub_one_pos hrr.pos)]
+  refine le_of_eq_of_le (congrArg (· ^ ((r - 1) / r)) (lintegral_congr fun ω ↦
+    congrArg (· ^ (r / (r - 1))) ?_)) (lintegral_biSup_condLExp_rpow_le (μ := μ)
+      (ℱ := ℱ.comp (Subtype.mono_coe (· ∈ s))) (n := ⟨s.max' hs, s.max'_mem hs⟩) hr hg)
+  simp only [Filtration.comp_apply]
+  exact (iSup_le_max'_eq s hs fun i ↦ μ⁻[fun ω ↦ g ω ^ (r - 1) | ℱ i] ω).symm
 
 namespace MartingaleOnCover
 

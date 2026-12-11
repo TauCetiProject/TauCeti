@@ -36,13 +36,15 @@ At `p = q` the estimate is the sum over `i` of the scalar Doob inequalities. For
 `∫ ∑ᵢ (u i★) ^ q · w ≤ (q / (q - 1)) ^ q ∫ ∑ᵢ (u i n) ^ q · ⨆ j ≤ n, E[w | ℱ j]`.
 
 Hölder's inequality at the exponents `r, r'` and Doob's inequality in `L^{r'}`, with constant
-`r' / (r' - 1) = r`, for the conditional expectations of `w` then bound the right side by
+`r' / (r' - 1) = r`, for the conditional expectations of `w`
+(`TauCeti.lintegral_biSup_condLExp_rpow_le`) then bound the right side by
 `(q / (q - 1)) ^ q r ‖∑ᵢ (u i n) ^ q‖ᵣ ‖w‖_{r'}`. Testing with `w = g ^ (r - 1)` for functions
 `g ≤ ∑ᵢ (u i★) ^ q` of finite `Lʳ` seminorm and cancelling gives the bound in `Lʳ` for the sum of
 the `q`-th powers, which is the stated inequality.
 
-The complementary range `1 < p < q` of the same inequality needs a different argument and is not
-treated here.
+The complementary range `1 < p ≤ q` needs a different argument, by duality, and is proved in
+`TauCeti.Probability.Martingale.MaximalInequality.MixedNorm.BelowDiagonal`, which also combines
+the two ranges.
 
 ## Main results
 
@@ -152,32 +154,6 @@ private theorem lintegral_rpow_le_lintegral_tsum_mul_biSup_condLExp [Countable �
           (measurable_tsum_rpow hu q)]
         simp only [Pi.mul_apply, mul_comm]
 
-/-- Doob's inequality at the conjugate exponent `r / (r - 1)` for the conditional expectations of
-`g ^ (r - 1)`, where `1 < r`. -/
-private theorem lintegral_biSup_condLExp_rpow_le [Countable ι] [SigmaFiniteFiltration μ ℱ]
-    {r : ℝ} (hr : 1 < r) {g : Ω → ℝ≥0∞} (hg : Measurable g) :
-    (∫⁻ ω, (⨆ j ≤ n, μ⁻[fun ω ↦ g ω ^ (r - 1) | ℱ j] ω) ^ (r / (r - 1)) ∂μ) ^
-        ((r - 1) / r) ≤ ENNReal.ofReal r * (∫⁻ ω, g ω ^ r ∂μ) ^ ((r - 1) / r) := by
-  have hr1 : r - 1 ≠ 0 := by linarith
-  have hr' : 1 < r / (r - 1) := (Real.HolderConjugate.conjExponent hr).symm.lt
-  have hp0 : ENNReal.ofReal (r / (r - 1)) ≠ 0 := (ENNReal.ofReal_pos.2 (by linarith)).ne'
-  have hW : Measurable fun ω ↦ g ω ^ (r - 1) := hg.pow_const _
-  have hM := measurable_biSup_condLExp (μ := μ) (ℱ := ℱ) (n := n) fun ω ↦ g ω ^ (r - 1)
-  have hconst : r / (r - 1) / (r / (r - 1) - 1) = r := by
-    field_simp
-    ring
-  -- The conjugate power of `g ^ (r - 1)` is `g ^ r`.
-  have hpow : ∫⁻ ω, (g ω ^ (r - 1)) ^ (r / (r - 1)) ∂μ = ∫⁻ ω, g ω ^ r ∂μ :=
-    lintegral_congr fun ω ↦ by
-      rw [← ENNReal.rpow_mul]
-      congr 1
-      field_simp
-  have h := eLpNorm_biSup_condLExp_le (μ := μ) (ℱ := ℱ) (n := n) hW.aemeasurable hr'
-  rw [hconst, eLpNorm_eq_lintegral_rpow hp0 ENNReal.ofReal_ne_top hM.aemeasurable,
-    eLpNorm_eq_lintegral_rpow hp0 ENNReal.ofReal_ne_top hW.aemeasurable,
-    ENNReal.toReal_ofReal (by linarith), hpow, one_div_div] at h
-  exact h
-
 /-- The core estimate for `p > q`: a measurable function `g ≤ ∑ᵢ (u i★) ^ q` with finite `Lʳ`
 integral, `r > 1`, satisfies
 `∫ g ^ r ≤ ((q / (q - 1)) ^ q r) ^ r ∫ (∑ᵢ (u i n) ^ q) ^ r`. -/
@@ -210,7 +186,7 @@ private theorem lintegral_rpow_le_of_le_tsum_biSup_rpow [Countable ι] [Countabl
     _ ≤ c * ((∫⁻ ω, G ω ^ r ∂μ) ^ (1 / r) * (ENNReal.ofReal r * I ^ ((r - 1) / r))) := by
         rw [one_div_div]
         gcongr
-        exact lintegral_biSup_condLExp_rpow_le hr hg
+        exact lintegral_biSup_condLExp_rpow_le hr hg.aemeasurable
     _ = c * ENNReal.ofReal r * (∫⁻ ω, G ω ^ r ∂μ) ^ (1 / r) * I ^ ((r - 1) / r) := by ring
   -- Cancel the factor `I ^ ((r - 1) / r)`, which is finite.
   have hcancel := ENNReal.rpow_one_sub_le_of_le_mul_rpow

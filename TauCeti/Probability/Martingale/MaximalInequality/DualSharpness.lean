@@ -12,7 +12,6 @@ import Mathlib.MeasureTheory.Integral.MeanInequalities
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.MeasureTheory.Function.ConditionalLExpectation
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
-import TauCeti.MeasureTheory.MeasurableSpace.Maximizer
 import TauCeti.Probability.Martingale.MaximalInequality.BinarySharpness
 
 /-!
@@ -69,34 +68,6 @@ variable {Ω ι : Type*} {m₀ : MeasurableSpace Ω} {μ : Measure Ω}
 
 variable {ℱ : ι → MeasurableSpace Ω}
 
-/-- The test family of the duality argument. For `φ ≥ 0`, let `gᵢ` be `φ` on the set where `i`
-is the chosen index of `s` at which `E[h | ℱ i]` attains `M = ⨆ i ∈ s, E[h | ℱ i]`, and `0`
-elsewhere. Then `∑ᵢ gᵢ = φ` and `∫ (∑ᵢ E[gᵢ | ℱ i]) h = ∫ φ M`. -/
-private theorem exists_sum_eq_lintegral_sum_condLExp_mul_eq {s : Finset ι}
-    (hℱ : ∀ i ∈ s, ℱ i ≤ m₀) (hσ : ∀ i (hi : i ∈ s), SigmaFinite (μ.trim (hℱ i hi)))
-    (hs : s.Nonempty) {h : Ω → ℝ≥0∞} (hh : AEMeasurable h μ) {φ : Ω → ℝ≥0∞} (hφ : Measurable φ) :
-    ∃ g : ι → Ω → ℝ≥0∞, (∀ i, Measurable (g i)) ∧ (fun ω ↦ ∑ i ∈ s, g i ω) = φ ∧
-      ∫⁻ ω, (∑ i ∈ s, μ⁻[g i | ℱ i] ω) * h ω ∂μ =
-        ∫⁻ ω, φ ω * ⨆ i ∈ s, μ⁻[h | ℱ i] ω ∂μ := by
-  obtain ⟨r, hr⟩ := Set.countable_iff_exists_injOn.1 s.countable_toSet
-  set F : ι → Ω → ℝ≥0∞ := fun i ↦ μ⁻[h | ℱ i]
-  have hF (i : ι) : Measurable (F i) := measurable_condLExp' (ℱ i) μ h
-  have hg (i : ι) : Measurable ((firstMaxSet s r F i).indicator φ) :=
-    hφ.indicator (measurableSet_firstMaxSet s r hF i)
-  refine ⟨fun i ↦ (firstMaxSet s r F i).indicator φ, hg,
-    funext fun ω ↦ sum_indicator_firstMaxSet hs hr F φ ω, ?_⟩
-  calc ∫⁻ ω, (∑ i ∈ s, μ⁻[(firstMaxSet s r F i).indicator φ | ℱ i] ω) * h ω ∂μ
-      = ∑ i ∈ s, ∫⁻ ω, (firstMaxSet s r F i).indicator φ ω * F i ω ∂μ := by
-        simp_rw [Finset.sum_mul]
-        rw [lintegral_finsetSum' _ fun i _ ↦
-          (measurable_condLExp' (ℱ i) μ _).aemeasurable.fun_mul hh]
-        exact Finset.sum_congr rfl fun i hi ↦
-          haveI := hσ i hi
-          MeasureTheory.lintegral_condLExp_mul (hℱ i hi) (hg i).aemeasurable hh
-    _ = ∫⁻ ω, φ ω * ⨆ i ∈ s, F i ω ∂μ := by
-        rw [← lintegral_finsetSum _ fun i _ ↦ (hg i).fun_mul (hF i)]
-        exact lintegral_congr fun ω ↦ sum_indicator_firstMaxSet_mul hs hr F φ ω
-
 /-- **Doob counterexamples give dual Doob counterexamples.** Let `p` and `q` be conjugate
 exponents and `h ≥ 0`. If the maximal function `⨆ i ∈ s, E[h | ℱ i]` has `L^q` norm larger than
 `C ‖h‖_q`, then there are nonnegative measurable `gᵢ` with `‖∑ᵢ gᵢ‖ₚ` finite and
@@ -135,8 +106,9 @@ theorem exists_mul_eLpNorm_sum_lt_eLpNorm_sum_condLExp {s : Finset ι}
     rw [hA, ENNReal.zero_rpow_of_pos (one_div_pos.2 hq0)] at hTC
     simp at hTC
   -- The test functions split `T ^ (q - 1)`, which has `Lᵖ` norm `A ^ (1 / p)` as `(q - 1) p = q`.
-  obtain ⟨g, hg, hsum, hpair⟩ := exists_sum_eq_lintegral_sum_condLExp_mul_eq hℱ hσ
-    ⟨i₀, hi₀⟩ hh (hT.pow_const (q - 1))
+  obtain ⟨g, hg, hsum, hpair⟩ :=
+    MeasureTheory.exists_sum_eq_lintegral_sum_condLExp_mul_eq hℱ hσ ⟨i₀, hi₀⟩ hh
+      (hT.pow_const (q - 1))
   have hnorm : eLpNorm (fun ω ↦ ∑ i ∈ s, g i ω) (.ofReal p) μ = A ^ (1 / p) := by
     rw [hsum, eLpNorm_eq_lintegral_rpow (ENNReal.ofReal_ne_zero_iff.2 hp0) ENNReal.ofReal_ne_top
       (hT.pow_const _).aemeasurable, ENNReal.toReal_ofReal hp0.le]
