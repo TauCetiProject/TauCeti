@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.InformationTheory.Hellinger.Prod
+public import Mathlib.MeasureTheory.Constructions.Pi
 public import TauCeti.InformationTheory.RenyiDivergence.Basic
+import TauCeti.InformationTheory.Hellinger.Prod
 
 /-!
 # Additivity of the Rényi divergence over products
@@ -49,8 +50,7 @@ universe u v
 variable {X Y Z : Type*} [MeasurableSpace X] [MeasurableSpace Y] [MeasurableSpace Z]
 
 /-- If the Hellinger integral of order `α` of one pair of probability measures is infinite, then
-`α` lies outside `[0, 1]`, and the Hellinger integral of order `α` of every pair of probability
-measures is at least `1`. -/
+the Hellinger integral of order `α` of every pair of probability measures is at least `1`. -/
 private lemma one_le_hellingerIntegral_of_eq_top {P Q : Measure X} {P' Q' : Measure Y}
     [IsProbabilityMeasure P] [IsProbabilityMeasure Q] [IsProbabilityMeasure P']
     [IsProbabilityMeasure Q'] {α : ℝ} (h : hellingerIntegral α P Q = ∞) :
@@ -62,6 +62,22 @@ private lemma one_le_hellingerIntegral_of_eq_top {P Q : Measure X} {P' Q' : Meas
   · exact one_le_hellingerIntegral hα1.le
 
 /-- If the Hellinger integral of order `α` of a pair `P`, `Q` is the product of the Hellinger
+integrals of two pairs of probability measures, and the Rényi divergence of the first pair is
+infinite, then so is the Rényi divergence of `P` from `Q`. -/
+private lemma renyiDiv_eq_top_of_hellingerIntegral_eq_mul {P Q : Measure X} {P₁ Q₁ : Measure Y}
+    {P₂ Q₂ : Measure Z} [IsProbabilityMeasure P₁] [IsProbabilityMeasure Q₁]
+    [IsProbabilityMeasure P₂] [IsProbabilityMeasure Q₂] {α : ℝ}
+    (h : hellingerIntegral α P Q = hellingerIntegral α P₁ Q₁ * hellingerIntegral α P₂ Q₂)
+    (h₁ : renyiDiv α P₁ Q₁ = ∞) : renyiDiv α P Q = ∞ := by
+  -- The Hellinger integral of the first pair is `0`, and then so is the product, or `∞`, and then
+  -- the second factor is at least `1` and the product is `∞`.
+  rw [renyiDiv_eq_top_iff, h]
+  rcases renyiDiv_eq_top_iff.mp h₁ with ha | ha
+  · exact .inl (by rw [ha, zero_mul])
+  · exact .inr (by
+      rw [ha, ENNReal.top_mul (zero_lt_one.trans_le (one_le_hellingerIntegral_of_eq_top ha)).ne'])
+
+/-- If the Hellinger integral of order `α` of a pair `P`, `Q` is the product of the Hellinger
 integrals of two pairs of probability measures, then the Rényi divergence of `P` from `Q` is the
 sum of their Rényi divergences, for every real `α`. -/
 theorem renyiDiv_eq_add_of_hellingerIntegral_eq_mul {P Q : Measure X} {P₁ Q₁ : Measure Y}
@@ -69,20 +85,10 @@ theorem renyiDiv_eq_add_of_hellingerIntegral_eq_mul {P Q : Measure X} {P₁ Q₁
     [IsProbabilityMeasure P₂] [IsProbabilityMeasure Q₂] {α : ℝ}
     (h : hellingerIntegral α P Q = hellingerIntegral α P₁ Q₁ * hellingerIntegral α P₂ Q₂) :
     renyiDiv α P Q = renyiDiv α P₁ Q₁ + renyiDiv α P₂ Q₂ := by
-  -- An infinite summand: its Hellinger integral is `0`, and then so is the product, or `∞`, and
-  -- then the other factor is at least `1` and the product is `∞`.
   by_cases h₁ : renyiDiv α P₁ Q₁ = ∞
-  · rw [h₁, top_add, renyiDiv_eq_top_iff, h]
-    rcases renyiDiv_eq_top_iff.mp h₁ with ha | ha
-    · exact .inl (by rw [ha, zero_mul])
-    · exact .inr (by
-        rw [ha, ENNReal.top_mul (zero_lt_one.trans_le (one_le_hellingerIntegral_of_eq_top ha)).ne'])
+  · rw [h₁, top_add, renyiDiv_eq_top_of_hellingerIntegral_eq_mul h h₁]
   by_cases h₂ : renyiDiv α P₂ Q₂ = ∞
-  · rw [h₂, add_top, renyiDiv_eq_top_iff, h]
-    rcases renyiDiv_eq_top_iff.mp h₂ with hb | hb
-    · exact .inl (by rw [hb, mul_zero])
-    · exact .inr (by
-        rw [hb, ENNReal.mul_top (zero_lt_one.trans_le (one_le_hellingerIntegral_of_eq_top hb)).ne'])
+  · rw [h₂, add_top, renyiDiv_eq_top_of_hellingerIntegral_eq_mul (h.trans (mul_comm _ _)) h₂]
   -- Finite summands: the logarithm of the product is the sum of the logarithms.
   obtain ⟨ha0, hatop⟩ := renyiDiv_ne_top_iff.mp h₁
   obtain ⟨hb0, hbtop⟩ := renyiDiv_ne_top_iff.mp h₂
