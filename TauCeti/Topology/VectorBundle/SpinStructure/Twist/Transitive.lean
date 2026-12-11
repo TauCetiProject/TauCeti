@@ -198,9 +198,8 @@ theorem exists_twist_equiv_iff_fiberOrientation_eq (s t : SpinStructure F V n)
     (fun v ↦ (CliffordAlgebra.continuous_specialOrthogonalGroup_realCliffordForm_apply n v).comp
       (continuous_spinToSpecialOrthogonal_pi (realCliffordForm n 0)))
     (realCliffordSpinMulSign_comp_inl n)
-    (fun _ hg ↦ exists_realCliffordSpinMulSign_one_eq_of_spinToSpecialOrthogonal_eq_one n
-      (OneMemClass.coe_eq_one.1 hg))
-    (isEmbedding_realCliffordSpinMulSign_one n)
+    (fun _ hg ↦ (range_realCliffordSpinMulSign_comp_inr_eq_ker n).ge hg)
+    (isClosedEmbedding_realCliffordSpinMulSign_comp_inr n).isEmbedding
     (OrthonormalFrameLift.exists_continuousOn_toFrame_eq_of_fiberOrientation_eq
       det_spinToSpecialOrthogonal_pos (MonoidHom.id _) continuous_id t.toFrame_op_smul h)
 

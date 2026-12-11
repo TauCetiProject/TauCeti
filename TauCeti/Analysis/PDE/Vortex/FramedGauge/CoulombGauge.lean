@@ -725,14 +725,8 @@ private theorem coeFn_inclusionLp_fieldMul_zero (a : Fin 4) {v : H^{((j + 1 : �
     ⇑(inclusionLp (natCast_succ_add_one_nonneg j)
         (fieldMulOrderPreservingCLM f m (by omega : 1 ≤ j + 1) 0 a v))
       =ᵐ[volume] fun z ↦ ((referenceField f m z a * g z : ℝ) : ℂ) := by
-  have h0 : ∀ b, ⇑(inclusionLp (natCast_succ_add_one_nonneg j)
-      ((0 : Fin 4 → H^{((j + 1 : ℕ) : ℝ) + 1}(ℂ)) b)) =ᵐ[volume]
-        fun z ↦ (((0 : ℂ → EuclideanSpace ℝ (Fin 4)) z b : ℝ) : ℂ) := fun b ↦ by
-    rw [Pi.zero_apply, map_zero]
-    refine (Lp.coeFn_zero ℂ 2 (volume : Measure ℂ)).trans (Eventually.of_forall fun _ ↦ ?_)
-    simp
   simpa using coeFn_inclusionLp_fieldMulOrderPreservingCLM_ae_eq (f := f) (m := m)
-    (by omega : 1 ≤ j + 1) h0 a hv
+    (by omega : 1 ≤ j + 1) (coeFn_inclusionLp_zero_field_ae_eq _) a hv
 
 /-- The product `mulR` computes the pointwise product. -/
 private theorem coeFn_inclusionLp_mulR {a b : H^{((j + 1 : ℕ) : ℝ) + 1}(ℂ)} {g₁ g₂ : ℂ → ℝ}

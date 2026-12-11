@@ -6,10 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.PowerSeries.Basic
+public import TauCeti.Combinatorics.Young.HookLength.Basic
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Generators
 import Mathlib.Tactic.LinearCombination
 import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Elementary
+import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.HookContent
+import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Symmetric
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Omega
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Sum
 
@@ -33,7 +36,15 @@ Over a commutative ring, solving them gives the values
 
 * `ps_q(h_r) · ∏_(i=1)^r (1 - q^i) = 1`,
 * `ps_q(e_r) · ∏_(i=1)^r (1 - q^i) = q^(r(r-1)/2)`, where `r(r-1)/2` is written `r.choose 2`,
-* `ps_q(p_r) · (1 - q^r) = 1` for `r ≥ 1`.
+* `ps_q(p_r) · (1 - q^r) = 1` for `r ≥ 1`,
+* `ps_q(s_λ) · ∏_(u ∈ λ) (1 - q^(h(u))) = q^(n(λ))` for every Young diagram `λ`, where `h(u)` is
+  the hook length of the cell `u` and `n(λ) = ∑_((i, j) ∈ λ) i`.
+
+The last is the limit of the hook-content formula
+`TauCeti.aeval_pow_diagramSchurPoly_mul_prod_qInteger_hookLength` in `d` variables: once the
+`q`-integers are multiplied out, its right side differs from `q^(n(λ))` by factors
+`1 - q^(d + j - i)`, which change no coefficient of `q^k` with `k + ℓ(λ) ≤ d`, where `ℓ(λ)` is the
+number of rows of `λ`.
 
 The first of these characterizes `ps_q`: it is the only algebra homomorphism from the symmetric
 functions to `R⟦q⟧` with these values on the `h_r`, since the `h_r` generate.
@@ -55,6 +66,9 @@ functions to `R⟦q⟧` with these values on the `h_r`, since the `h_r` generate
   `TauCeti.SymmetricFunction.stablePrincipalSpecialization_of_stableEsymm_mul_prod`,
   `TauCeti.SymmetricFunction.stablePrincipalSpecialization_of_stablePsum_mul`: the values on
   `h_r`, `e_r` and `p_r`, over a commutative ring.
+* `TauCeti.SymmetricFunction.stablePrincipalSpecialization_of_stableSchur_mul_prod`: the value on
+  the Schur function `s_λ`, `ps_q(s_λ) · ∏_(u ∈ λ) (1 - q^(h(u))) = q^(n(λ))`, over a commutative
+  ring.
 * `TauCeti.SymmetricFunction.eq_stablePrincipalSpecialization_iff`: `ps_q` is the unique algebra
   homomorphism with `φ(h_r) · ∏_(i=1)^r (1 - q^i) = 1` for every `r`.
 
@@ -63,7 +77,7 @@ functions to `R⟦q⟧` with these values on the `h_r`, since the `h_r` generate
 * [I. G. Macdonald, *Symmetric Functions and Hall Polynomials*][macdonald1995], Chapter I,
   Sections 2 and 3, Examples: the specialization `x_i = q^(i-1)`.
 * R. P. Stanley, *Enumerative Combinatorics*, Volume 2, §7.8, Proposition 7.8.3: the principal
-  specializations of `e_r`, `h_r` and `p_r`.
+  specializations of `e_r`, `h_r` and `p_r`, and §7.21 for the value on `s_λ`.
 -/
 
 public section
@@ -332,6 +346,57 @@ theorem eq_stablePrincipalSpecialization_iff (φ : SymmetricFunction R →ₐ[R]
   refine algHom_ext_of_stableHsymm fun r => left_inv_eq_right_inv (h (r + 1)) ?_
   rw [mul_comm]
   exact stablePrincipalSpecialization_of_stableHsymm_mul_prod (r + 1)
+
+/-- **The stable principal specialization of `s_λ`**: for a Young diagram `λ`,
+`ps_q(s_λ) · ∏_(u ∈ λ) (1 - q^(h(u))) = q^(n(λ))`, where `h(u)` is the hook length of the cell `u`
+and `n(λ) = ∑_((i, j) ∈ λ) i`. -/
+theorem stablePrincipalSpecialization_of_stableSchur_mul_prod (μ : YoungDiagram) :
+    stablePrincipalSpecialization R (DirectSum.of _ μ.card (stableSchur R (shapePartition μ))) *
+        ∏ c ∈ μ.cells, (1 - PowerSeries.X ^ μ.hookLength c) =
+      PowerSeries.X ^ (∑ c ∈ μ.cells, c.1) := by
+  ext k
+  -- In `n = k + 1 + ℓ(λ)` variables every factor `1 - q^(n + j - i)` of the hook-content formula
+  -- is `1` below degree `k + 1`.
+  set n := k + 1 + μ.colLen 0
+  set P := aeval (fun i : Fin n => (Polynomial.X : Polynomial R) ^ (i : ℕ))
+    (diagramSchurPoly n R μ)
+  set Q := ∏ c ∈ μ.cells, (1 - (Polynomial.X : Polynomial R) ^ μ.hookLength c)
+  have hpoly : P * Q = Polynomial.X ^ (∑ c ∈ μ.cells, c.1) *
+      ∏ c ∈ μ.cells, (1 - Polynomial.X ^ (n + c.2 - c.1)) := by
+    have h := congrArg (· * ∏ _c ∈ μ.cells, (1 - (Polynomial.X : Polynomial R)))
+      (aeval_pow_diagramSchurPoly_mul_prod_qInteger_hookLength (R := R) n μ Polynomial.X)
+    simpa only [mul_assoc, ← Finset.prod_mul_distrib, QCrys.qInteger_eq_sum, geom_sum_mul_neg]
+      using h
+  -- modulo `X^(k+1)` every factor `1 - X^(n + j - i)` is `1`, since `i < ℓ(λ)`
+  obtain ⟨G, hG⟩ : (Polynomial.X : Polynomial R) ^ (k + 1) ∣
+      ∏ c ∈ μ.cells, (1 - Polynomial.X ^ (n + c.2 - c.1)) - 1 := by
+    rw [← Ideal.mem_span_singleton, ← Ideal.Quotient.eq, map_one, map_prod]
+    refine Finset.prod_eq_one fun c hc => ?_
+    have hc' : c.1 < μ.colLen c.2 := YoungDiagram.mem_iff_lt_colLen.mp hc
+    have := μ.colLen_anti 0 c.2 (Nat.zero_le _)
+    rw [map_sub, map_one, sub_eq_self, Ideal.Quotient.eq_zero_iff_mem, Ideal.mem_span_singleton]
+    exact pow_dvd_pow _ (by omega)
+  have hQ : (∏ c ∈ μ.cells, (1 - PowerSeries.X ^ μ.hookLength c) : PowerSeries R) = Q := by
+    rw [← Polynomial.coeToPowerSeries.ringHom_apply, map_prod]
+    simp [Polynomial.coeToPowerSeries.ringHom_apply]
+  rw [hQ, PowerSeries.coeff_mul, PowerSeries.coeff_X_pow]
+  have hcoeff : ∀ ab ∈ Finset.antidiagonal k,
+      PowerSeries.coeff ab.1 (stablePrincipalSpecialization R
+          (DirectSum.of _ μ.card (stableSchur R (shapePartition μ)))) *
+        PowerSeries.coeff ab.2 (Q : PowerSeries R) = P.coeff ab.1 * Q.coeff ab.2 := by
+    intro ab hab
+    have := Finset.mem_antidiagonal.mp hab
+    rw [coeff_stablePrincipalSpecialization _ (by omega : ab.1 < n), specialization_of,
+      coe_stableSymmetricProj_stableSchur, schurPoly_fin_shapePartition, Polynomial.coeff_coe]
+  have hsplit : Polynomial.X ^ (∑ c ∈ μ.cells, c.1) *
+      ∏ c ∈ μ.cells, (1 - (Polynomial.X : Polynomial R) ^ (n + c.2 - c.1)) =
+      Polynomial.X ^ (∑ c ∈ μ.cells, c.1) +
+        Polynomial.X ^ ((∑ c ∈ μ.cells, c.1) + (k + 1)) * G := by
+    rw [pow_add, mul_assoc, ← hG]
+    ring
+  have hk : ¬(∑ c ∈ μ.cells, c.1) + (k + 1) ≤ k := by omega
+  rw [Finset.sum_congr rfl hcoeff, ← Polynomial.coeff_mul, hpoly, hsplit]
+  simp [Polynomial.coeff_X_pow, Polynomial.coeff_X_pow_mul', hk]
 
 end CommRing
 

@@ -52,6 +52,9 @@ components.
 * `TauCeti.pow_succ_dvd_twistedGhost_sub_twistedGhost`: `x_i ≡ y_i` modulo `π` for `i ≤ n`
   implies `w_{n,Q}(x) ≡ w_{n,Q}(y)` modulo `π ^ (n + 1)`.
 * `TauCeti.twistedGhost_injective`: the twisted ghost map is injective when `π` is a nonzerodivisor.
+* `TauCeti.dvd_sub_of_forall_le_pow_succ_dvd_twistedGhost_sub`: conversely, if moreover `π` is a
+  nonzerodivisor, `w_{k,Q}(x) ≡ w_{k,Q}(y)` modulo `π ^ (k + 1)` for `k ≤ n` implies `x_k ≡ y_k`
+  modulo `π` for `k ≤ n`.
 * `TauCeti.exists_twistedGhost_eq_iff`: the twisted Dwork criterion for the twisted ghost image.
 
 ## References
@@ -177,6 +180,46 @@ theorem twistedGhost_injective (hπ : algebraMap O A π ∈ nonZeroDivisors A) :
     Function.Injective fun (x : ℕ → A) n ↦ twistedGhost π Q n x :=
   fun _ _ h ↦ funext fun n ↦
     eq_of_forall_le_twistedGhost_eq hπ (fun k _ ↦ congrFun h k) n le_rfl
+
+/-- Conversely to `pow_succ_dvd_twistedGhost_sub_twistedGhost`, if `π` is a nonzerodivisor of `A`
+and `w_{k,Q}(x) ≡ w_{k,Q}(y)` modulo `π ^ (k + 1)` for every `k ≤ n`, then `x_k ≡ y_k` modulo `π`
+for every `k ≤ n`. -/
+theorem dvd_sub_of_forall_le_pow_succ_dvd_twistedGhost_sub (hq : algebraMap O A π ∣ (q : A))
+    (hQ : Q.map (Ideal.Quotient.mk (Ideal.span {π})) = X ^ q)
+    (hπ : algebraMap O A π ∈ nonZeroDivisors A) {n : ℕ} {x y : ℕ → A}
+    (h : ∀ k ≤ n, algebraMap O A π ^ (k + 1) ∣ twistedGhost π Q k x - twistedGhost π Q k y) :
+    ∀ k ≤ n, algebraMap O A π ∣ x k - y k := by
+  induction n with
+  | zero => simpa using h 0 le_rfl
+  | succ m ih =>
+    have ih := ih fun k hk ↦ h k (hk.trans m.le_succ)
+    intro k hk
+    rcases hk.lt_or_eq with hk | rfl
+    · exact ih k (Nat.lt_succ_iff.1 hk)
+    -- The terms of `w_{m+1,Q}` before the last one agree modulo `π ^ (m + 2)`: they are those of
+    -- `w_{m+1,Q}` at the sequences with last coordinate replaced by `0`.
+    set π' := algebraMap O A π
+    have hlow : π' ^ (m + 2) ∣ twistedGhost π Q m (fun i ↦ aeval (x i) Q) -
+        twistedGhost π Q m (fun i ↦ aeval (y i) Q) := by
+      have key := pow_succ_dvd_twistedGhost_sub_twistedGhost (n := m + 1) hq hQ
+        (x := Function.update x (m + 1) 0) (y := Function.update y (m + 1) 0) fun i hi ↦ by
+          rcases hi.lt_or_eq with hi | rfl
+          · simpa [Function.update_of_ne hi.ne] using ih i (Nat.lt_succ_iff.1 hi)
+          · simp
+      have hcongr (z : ℕ → A) :
+          twistedGhost π Q m (fun i ↦ aeval (Function.update z (m + 1) 0 i) Q) =
+            twistedGhost π Q m (fun i ↦ aeval (z i) Q) :=
+        twistedGhost_congr fun i hi ↦ by rw [Function.update_of_ne (by omega)]
+      simpa [twistedGhost_succ, hcongr] using key
+    have hfull := h (m + 1) le_rfl
+    rw [twistedGhost_succ, twistedGhost_succ] at hfull
+    have hlast : π' ^ (m + 1) * π' ∣ π' ^ (m + 1) * (x (m + 1) - y (m + 1)) := by
+      rw [← pow_succ, mul_sub]
+      convert dvd_sub hfull hlow using 1
+      ring
+    obtain ⟨c, hc⟩ := hlast
+    exact ⟨c, (mul_cancel_left_mem_nonZeroDivisors (pow_mem hπ (m + 1))).1
+      (hc.trans (mul_assoc _ _ _))⟩
 
 end Congruence
 

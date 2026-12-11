@@ -12,6 +12,7 @@ public import Mathlib.RingTheory.MvPowerSeries.Substitution
 public import TauCeti.RingTheory.PowerSeries.Exp.Padic.Subst
 
 import Mathlib.Analysis.Normed.Algebra.Ultra
+import Mathlib.RingTheory.MvPowerSeries.Rename
 import TauCeti.Data.Nat.Pow
 import TauCeti.RingTheory.MvPowerSeries.NormCoeff
 import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.Subst
@@ -32,6 +33,13 @@ has **normal form** `HasNormalForm p S pr ϖ l F` if
 ## Main definitions and results
 
 * `MvPowerSeries.coupling`, `MvPowerSeries.couplingSum`, `MvPowerSeries.HasNormalForm`.
+* `MvPowerSeries.map_couplingSum`: coefficient maps act on the weights of the coupling sum.
+* `TauCeti.couplingExponent`: the coupling sum in one coordinate, a power series in `X`.
+  For `1 < p` it is the coefficientwise sum `∑_{e ∈ S} ∑_j l e j • X ^ ((p ^ e + 1) * p ^ j)`
+  (`TauCeti.hasSum_couplingExponent`); for `1 < p` over a Hausdorff coefficient ring its
+  coefficients
+  are finite sums of weights (`TauCeti.coeff_couplingExponent`). The one-variable API is
+  adapted from Tau Ceti PR #48930 by sqrt-of-2.
 * `MvPowerSeries.HasNormalForm.exists_subst_eq_mul_exp`, `MvPowerSeries.HasNormalForm.rescale`,
   `MvPowerSeries.HasNormalForm.exists_of_norm_eq`: substitution, rescaling, and dependence on `‖ϖ‖`.
 * `MvPowerSeries.HasNormalForm.norm_coeff_subst_le_one`: if `F` has normal form with integral `l`,
@@ -182,15 +190,17 @@ theorem hasSum_couplingSum [TopologicalSpace R] {p : ℕ} (hp : 1 < p) {S : Set 
 
 /-- `couplingSum p S pr l` has zero constant coefficient. -/
 @[simp]
-theorem constantCoeff_couplingSum [TopologicalSpace R] [T2Space R] {p : ℕ} (hp : 1 < p)
+theorem constantCoeff_couplingSum [TopologicalSpace R] [T2Space R] {p : ℕ} (hp : p ≠ 0)
     {S : Set ℕ} {pr : ℕ → Φ → Φ} {l : ℕ → ℕ → R} :
     constantCoeff (couplingSum p S pr l : MvPowerSeries (Φ × c) R) = 0 := by
-  have hp0 : p ≠ 0 := by omega
-  have h0 : HasSum (fun x : S × ℕ ↦
-      constantCoeff (l x.1 x.2 • (coupling p pr x.1 : MvPowerSeries (Φ × c) R) ^ p ^ x.2)) 0 := by
-    convert hasSum_zero with x; simp [constantCoeff_coupling, hp0]
-  exact (hasSum_iff_hasSum_coeff.1
-    (hasSum_couplingSum hp (S := S) (pr := pr) (l := l)) 0).unique h0
+  rw [couplingSum_def]
+  by_cases hs : Summable fun x : S × ℕ ↦
+      l x.1 x.2 • (coupling p pr x.1 : MvPowerSeries (Φ × c) R) ^ p ^ x.2
+  · have h0 : HasSum (fun x : S × ℕ ↦
+        constantCoeff (l x.1 x.2 • (coupling p pr x.1 : MvPowerSeries (Φ × c) R) ^ p ^ x.2)) 0 := by
+      convert hasSum_zero with x; simp [constantCoeff_coupling, hp]
+    exact (hasSum_iff_hasSum_coeff.1 hs.hasSum 0).unique h0
+  · rw [tsum_eq_zero_of_not_summable hs, map_zero]
 
 /-- The `d`-th coefficient of `couplingSum p S pr l` equals the finite sum of the `d`-th
 coefficients of the terms with `e, j ≤ d.degree`. -/
@@ -258,6 +268,20 @@ theorem rescale_couplingSum [TopologicalSpace R] [T2Space R] {p : ℕ} (hp : 1 <
       mul_comm (l _ _)]
   rw [rescale_eq_subst, coeff_subst_couplingSum_eq_sum hp (fun x ↦ by simp), coeff_couplingSum hp]
   simp only [Z, hterm]
+
+/-- Mapping the coefficients of the coupling sum by `f` maps each weight `l e j`. The map need
+not be continuous. -/
+@[simp]
+theorem map_couplingSum [TopologicalSpace R] [T2Space R] {A : Type*} [CommRing A]
+    [TopologicalSpace A] [T2Space A] (f : R →+* A) {p : ℕ} (hp : 1 < p) {S : Set ℕ}
+    {pr : ℕ → Φ → Φ} {l : ℕ → ℕ → R} :
+    map f (couplingSum p S pr l : MvPowerSeries (Φ × c) R) =
+      couplingSum p S pr fun e j ↦ f (l e j) := by
+  classical
+  ext d
+  rw [coeff_map, coeff_couplingSum hp, coeff_couplingSum hp, map_sum]
+  refine Finset.sum_congr rfl fun x _ ↦ ?_
+  rw [coeff_smul, coeff_smul, map_mul, ← coeff_map, map_pow, map_coupling]
 
 end Coupling
 
@@ -356,7 +380,7 @@ theorem HasNormalForm.exists_subst_eq_mul_exp [IsUltrametricDist K] (hp : 1 < p)
     have h0 : constantCoeff ((ϖ ^ (p + 1) / p) •
         (couplingSum p S pr l : MvPowerSeries (Φ × c) K)) = 0 := by
       rw [← coeff_zero_eq_constantCoeff, coeff_smul, coeff_zero_eq_constantCoeff,
-        constantCoeff_couplingSum hp, mul_zero]
+        constantCoeff_couplingSum (Nat.ne_zero_of_lt hp), mul_zero]
     have hcomp := subst_comp_subst_apply
       (PowerSeries.HasSubst.of_constantCoeff_zero h0).const hsub (PowerSeries.exp K)
     simpa only [PowerSeries.subst, Function.const_apply, subst_smul hsub] using hcomp
@@ -416,7 +440,7 @@ theorem HasNormalForm.norm_coeff_subst_le_one (hF : HasNormalForm p S pr ϖ l F)
   set Ξ : MvPowerSeries τ K := (couplingSum p S pr l).subst Z
   have hΞ0 : constantCoeff Ξ = 0 :=
     constantCoeff_subst_eq_zero (hasSubst_of_constantCoeff_zero hZ) hZ
-      (constantCoeff_couplingSum hp)
+      (constantCoeff_couplingSum (Nat.ne_zero_of_lt hp))
   obtain ⟨W, hW_int, hW⟩ := hF.exists_subst_eq_mul_exp hp hZ_int hZ
   rw [hW]
   have h1 := MvPowerSeries.norm_coeff_mul_mul_prod_le (c := fun _ : τ ↦ (1 : ℝ))
@@ -443,12 +467,12 @@ theorem HasNormalForm.of_norm_coeff_sub_le {r : ℝ}
   have : IsUltrametricDist K := .of_normedAlgebra ℚ_[p]
   have hp : 1 < p := (Fact.out : p.Prime).one_lt
   have hG : constantCoeff (Ξ' - couplingSum p S pr l : MvPowerSeries (Φ × c) K) = 0 := by
-    simp [hΞ', constantCoeff_couplingSum hp]
+    simp [hΞ', constantCoeff_couplingSum (Nat.ne_zero_of_lt hp)]
   have h_exp : (PowerSeries.exp K).subst ((ϖ ^ (p + 1) / p) • Ξ') =
       (PowerSeries.exp K).subst ((ϖ ^ (p + 1) / p) • (Ξ' - couplingSum p S pr l)) *
         (PowerSeries.exp K).subst ((ϖ ^ (p + 1) / p) • couplingSum p S pr l) := by
     rw [← PowerSeries.subst_exp_add (.of_constantCoeff_zero (by simp [hG]))
-      (.of_constantCoeff_zero (by simp [constantCoeff_couplingSum hp])),
+      (.of_constantCoeff_zero (by simp [constantCoeff_couplingSum (Nat.ne_zero_of_lt hp)])),
       ← smul_add, sub_add_cancel]
   refine ⟨_, fun d ↦ ?_, by rw [hF, h_exp, mul_assoc]⟩
   simpa using norm_coeff_mul_le_mul hW (fun t ↦ PowerSeries.norm_coeff_subst_exp_smul_le_one hr hG
@@ -518,3 +542,160 @@ theorem HasNormalForm.mul_prod_subst_pow_of_norm_coeff_sub_le {ι : Type*}
 end NormalForm
 
 end MvPowerSeries
+
+namespace TauCeti
+
+open scoped _root_.PowerSeries _root_.PowerSeries.WithPiTopology
+
+variable {R : Type*} [CommRing R]
+
+/-- In a single coordinate, the coupling `Γ_e` is the monomial `X ^ (p ^ e + 1)`. -/
+private theorem coupling_unit (p e : ℕ) :
+    (MvPowerSeries.coupling p (fun _ (_ : Unit) ↦ ()) e : MvPowerSeries (Unit × Unit) R) =
+      MvPowerSeries.X ((), ()) ^ (p ^ e + 1) := by
+  rw [MvPowerSeries.coupling_def,
+    Fintype.sum_eq_single ((), ()) fun x hx ↦ absurd (Prod.ext rfl rfl) hx, pow_succ]
+
+/-- The degree-`n` coefficient of a term of the coupling sum in a single coordinate. -/
+private theorem coeff_single_smul_coupling_unit_pow (p e j n : ℕ) (a : R) :
+    MvPowerSeries.coeff (Finsupp.single ((), ()) n)
+        (a • (MvPowerSeries.coupling p (fun _ (_ : Unit) ↦ ()) e :
+          MvPowerSeries (Unit × Unit) R) ^ p ^ j) =
+      if n = (p ^ e + 1) * p ^ j then a else 0 := by
+  classical
+  rw [coupling_unit, ← pow_mul, MvPowerSeries.coeff_smul, MvPowerSeries.coeff_X_pow]
+  simp [(Finsupp.single_injective _).eq_iff]
+
+/-- The one-variable monomials have the coefficients of the corresponding terms of the coupling
+sum in one coordinate. -/
+private theorem coeff_smul_X_pow (p e j n : ℕ) (a : R) :
+    PowerSeries.coeff n (a • (PowerSeries.X : R⟦X⟧) ^ ((p ^ e + 1) * p ^ j)) =
+      MvPowerSeries.coeff (Finsupp.single ((), ()) n)
+        (a • (MvPowerSeries.coupling p (fun _ (_ : Unit) ↦ ()) e :
+          MvPowerSeries (Unit × Unit) R) ^ p ^ j) := by
+  rw [coeff_single_smul_coupling_unit_pow, PowerSeries.coeff_smul, PowerSeries.coeff_X_pow]
+  simp
+
+variable [TopologicalSpace R]
+
+/-- The one-variable coupling exponent `∑_{e ∈ S} ∑_j l e j • X ^ ((p ^ e + 1) * p ^ j)`: the
+coupling sum in a single coordinate, with its variable identified with `X`. For `1 < p` the
+monomial sum converges coefficientwise (`TauCeti.hasSum_couplingExponent`). -/
+noncomputable def couplingExponent (p : ℕ) (S : Set ℕ) (l : ℕ → ℕ → R) : R⟦X⟧ :=
+  (MvPowerSeries.couplingSum p S (fun _ (_ : Unit) ↦ ()) l :
+    MvPowerSeries (Unit × Unit) R).subst fun _ ↦ PowerSeries.X
+
+/-- Definitional unfolding of `TauCeti.couplingExponent`. -/
+theorem couplingExponent_def (p : ℕ) (S : Set ℕ) (l : ℕ → ℕ → R) :
+    couplingExponent p S l = (MvPowerSeries.couplingSum p S (fun _ (_ : Unit) ↦ ()) l :
+      MvPowerSeries (Unit × Unit) R).subst fun _ ↦ PowerSeries.X := by rfl
+
+/-- The coefficient of the one-variable exponent in degree `n` is that of the coupling sum at
+the monomial of degree `n`. -/
+theorem coeff_couplingExponent_eq_coeff_couplingSum (p : ℕ) (S : Set ℕ)
+    (l : ℕ → ℕ → R) (n : ℕ) :
+    PowerSeries.coeff n (couplingExponent p S l) =
+      MvPowerSeries.coeff (Finsupp.single ((), ()) n)
+        (MvPowerSeries.couplingSum p S (fun _ (_ : Unit) ↦ ()) l) := by
+  let e : Unit × Unit ↪ Unit := (Equiv.prodPUnit Unit).toEmbedding
+  have hX : (fun _ : Unit × Unit ↦ (PowerSeries.X : R⟦X⟧)) = MvPowerSeries.X ∘ e := by
+    funext
+    simp [PowerSeries.X]
+  rw [couplingExponent, hX, ← MvPowerSeries.rename_eq_subst,
+    PowerSeries.coeff_def (s := Finsupp.embDomain e (Finsupp.single ((), ()) n)) (by simp),
+    MvPowerSeries.coeff_embDomain_rename]
+
+/-- After substitution of a series without constant coefficient, only terms indexed by
+`e, j ≤ d.degree` contribute to coefficient `d`. -/
+theorem coeff_subst_couplingExponent [T2Space R] {p : ℕ} (hp : 1 < p) {S : Set ℕ}
+    {l : ℕ → ℕ → R} {σ : Type*} {L : MvPowerSeries σ R}
+    (hL : MvPowerSeries.constantCoeff L = 0) (d : σ →₀ ℕ) :
+    letI := Classical.decPred (· ∈ S)
+    MvPowerSeries.coeff d ((couplingExponent p S l).subst L) =
+      ∑ x ∈ ((Finset.range (d.degree + 1)).subtype (· ∈ S)) ×ˢ Finset.range (d.degree + 1),
+        MvPowerSeries.coeff d (l x.1 x.2 • (L ^ p ^ (x.1 : ℕ) * L) ^ p ^ x.2) := by
+  classical
+  have hLs := PowerSeries.HasSubst.of_constantCoeff_zero hL
+  have hX : MvPowerSeries.HasSubst (fun _ : Unit × Unit ↦ (PowerSeries.X : R⟦X⟧)) :=
+    MvPowerSeries.hasSubst_of_constantCoeff_zero fun _ ↦ by
+      rw [← PowerSeries.constantCoeff_eq]
+      exact PowerSeries.constantCoeff_X
+  rw [PowerSeries.subst_def, couplingExponent, MvPowerSeries.subst_comp_subst_apply hX hLs.const]
+  simp only [← PowerSeries.subst_def, PowerSeries.subst_X hLs]
+  rw [MvPowerSeries.coeff_subst_couplingSum_eq_sum hp (fun _ ↦ hL)]
+  simp [MvPowerSeries.subst_coupling (MvPowerSeries.hasSubst_of_constantCoeff_zero fun _ ↦ hL)]
+
+/-- The coefficient of the one-variable exponent is the sum of the weights of all monomials
+of that degree; different pairs `(e, j)` may contribute to the same coefficient. -/
+theorem coeff_couplingExponent [T2Space R] {p : ℕ} (hp : 1 < p) (S : Set ℕ) (l : ℕ → ℕ → R)
+    (n : ℕ) :
+    letI := Classical.decPred (· ∈ S)
+    PowerSeries.coeff n (couplingExponent p S l) =
+      ∑ x ∈ ((Finset.range (n + 1)).subtype (· ∈ S)) ×ˢ Finset.range (n + 1),
+        if n = (p ^ (x.1 : ℕ) + 1) * p ^ x.2 then l x.1 x.2 else 0 := by
+  classical
+  rw [coeff_couplingExponent_eq_coeff_couplingSum, MvPowerSeries.coeff_couplingSum hp,
+    Finsupp.degree_single]
+  exact Finset.sum_congr rfl fun x _ ↦ coeff_single_smul_coupling_unit_pow ..
+
+/-- The one-variable coupling exponent has zero constant term. -/
+@[simp] theorem constantCoeff_couplingExponent [T2Space R] {p : ℕ} (hp : p ≠ 0) (S : Set ℕ)
+    (l : ℕ → ℕ → R) : PowerSeries.constantCoeff (couplingExponent p S l) = 0 := by
+  rw [← PowerSeries.coeff_zero_eq_constantCoeff_apply,
+    coeff_couplingExponent_eq_coeff_couplingSum, Finsupp.single_zero,
+    MvPowerSeries.coeff_zero_eq_constantCoeff_apply, MvPowerSeries.constantCoeff_couplingSum hp]
+
+/-- If the coupling sum in one coordinate is summable, the monomial expansion of the one-variable
+exponent converges to it. -/
+private theorem hasSum_couplingExponent_of_summable {p : ℕ} {S : Set ℕ} {l : ℕ → ℕ → R}
+    (hs : Summable fun x : S × ℕ ↦ l x.1 x.2 •
+      (MvPowerSeries.coupling p (fun _ (_ : Unit) ↦ ()) x.1 : MvPowerSeries (Unit × Unit) R) ^
+        p ^ x.2) :
+    HasSum (fun x : S × ℕ ↦ l x.1 x.2 • (PowerSeries.X : R⟦X⟧) ^ ((p ^ (x.1 : ℕ) + 1) * p ^ x.2))
+      (couplingExponent p S l) := by
+  rw [PowerSeries.WithPiTopology.hasSum_iff_hasSum_coeff]
+  intro n
+  rw [coeff_couplingExponent_eq_coeff_couplingSum, MvPowerSeries.couplingSum_def]
+  simpa only [coeff_smul_X_pow] using
+    MvPowerSeries.WithPiTopology.hasSum_iff_hasSum_coeff.1 hs.hasSum (Finsupp.single ((), ()) n)
+
+/-- The monomial expansion of the one-variable exponent converges coefficientwise. -/
+theorem hasSum_couplingExponent {p : ℕ} (hp : 1 < p) (S : Set ℕ) (l : ℕ → ℕ → R) :
+    HasSum (fun x : S × ℕ ↦ l x.1 x.2 • (PowerSeries.X : R⟦X⟧) ^ ((p ^ (x.1 : ℕ) + 1) * p ^ x.2))
+      (couplingExponent p S l) :=
+  hasSum_couplingExponent_of_summable
+    (MvPowerSeries.hasSum_couplingSum hp (S := S) (pr := fun _ (_ : Unit) ↦ ()) (l := l)).summable
+
+/-- The one-variable exponent as the sum of its monomials, for every `p`: if the monomials are
+not summable, both sides are zero. -/
+theorem couplingExponent_eq_tsum [T2Space R] (p : ℕ) (S : Set ℕ) (l : ℕ → ℕ → R) :
+    couplingExponent p S l =
+      ∑' x : S × ℕ, l x.1 x.2 • (PowerSeries.X : R⟦X⟧) ^ ((p ^ (x.1 : ℕ) + 1) * p ^ x.2) := by
+  by_cases hs : Summable fun x : S × ℕ ↦ l x.1 x.2 •
+      (MvPowerSeries.coupling p (fun _ (_ : Unit) ↦ ()) x.1 : MvPowerSeries (Unit × Unit) R) ^
+        p ^ x.2
+  · exact (hasSum_couplingExponent_of_summable hs).tsum_eq.symm
+  · rw [tsum_eq_zero_of_not_summable fun h ↦ hs ?_]
+    · ext n
+      rw [coeff_couplingExponent_eq_coeff_couplingSum, MvPowerSeries.couplingSum_def,
+        tsum_eq_zero_of_not_summable hs]
+      simp
+    · refine MvPowerSeries.WithPiTopology.summable_iff_summable_coeff.2 fun d ↦ ?_
+      have hd : d = Finsupp.single ((), ()) (d ((), ())) :=
+        Finsupp.ext fun x ↦ by obtain ⟨⟨⟩, ⟨⟩⟩ := x; simp
+      rw [hd]
+      simpa only [coeff_smul_X_pow] using
+        (PowerSeries.WithPiTopology.summable_iff_summable_coeff R).1 h (d ((), ()))
+
+/-- Coefficient maps preserve the one-variable exponent, without a continuity hypothesis on
+the coefficient map. In particular, reduction modulo an ideal maps the exponent to the exponent
+with reduced weights. -/
+@[simp] theorem map_couplingExponent [T2Space R] {A : Type*} [CommRing A] [TopologicalSpace A]
+    [T2Space A] (f : R →+* A) {p : ℕ} (hp : 1 < p) (S : Set ℕ) (l : ℕ → ℕ → R) :
+    (couplingExponent p S l).map f = couplingExponent p S (fun e j ↦ f (l e j)) := by
+  ext n
+  rw [PowerSeries.coeff_map, coeff_couplingExponent_eq_coeff_couplingSum,
+    coeff_couplingExponent_eq_coeff_couplingSum, ← MvPowerSeries.coeff_map,
+    MvPowerSeries.map_couplingSum f hp]
+
+end TauCeti

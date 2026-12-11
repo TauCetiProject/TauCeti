@@ -160,7 +160,6 @@ private theorem exists_partialDiffeomorph_eval₂_mfderiv_eq_of_properSMul
       (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ)
     (hnd : (σ.bilinFormAt p).Nondegenerate)
     (hK : (K : Set G) = stabilizer G p)
-    (hF : finrank ℝ F = finrank ℝ ((InfinitesimalAction.fundamental I G IM M).isotropy p))
     (hj : ∀ m, P (j m) = m) (hP𝔮 : ∀ q ∈ 𝔮, P q = 0)
     (hC : IsCompl (LinearMap.range (K.subtype.groupLieAlgebraMap 𝓘(ℝ, F) I).toLinearMap)
       (LinearMap.range (j.coprod 𝔮.subtype)))
@@ -209,7 +208,7 @@ private theorem exists_partialDiffeomorph_eval₂_mfderiv_eq_of_properSMul
   -- The tube `Ψ`, matching `Ω` with `σ` as full tensors along the zero orbit.
   obtain ⟨U, Ψ, -, h0U, -, hsource, -, hΨG, hΨp, hΨd, hΨσ⟩ :=
     exists_partialDiffeomorph_eval₂_mfderiv_eq_balancedProductInducedForm (hf := hf)
-      (hfK := hfK) (hσK := hσK) (hμ := hμ) hσ hK hF hj hP𝔮 hC hjν e he he𝔪 he𝔮 heK
+      (hfK := hfK) (hσK := hσK) (hμ := hμ) hσ hK hj hP𝔮 hC hjν e he he𝔪 he𝔮 heK
   have hsrc : y₀ ∈ Ψ.source := hsource ▸ ⟨1, 0, h0U, rfl⟩
   have hsrcG (g : G) : ∀ y ∈ Ψ.source, g • y ∈ Ψ.source := by
     rw [hsource]
@@ -247,10 +246,10 @@ private theorem exists_partialDiffeomorph_eval₂_mfderiv_eq_of_properSMul
 
 /-- **The symplectic local normal form of a proper action near an orbit** (Marle,
 Guillemin–Sternberg, Bates–Lerman). Let a Lie group `G` act smoothly and properly on `M`, preserving
-a closed two-form `σ` which is nondegenerate at `p`, let `K = G_p`, modelled on a space of the
-dimension of the isotropy algebra `𝔤_p`, and let `Y = G ×_K (𝔪* × V)` be the local model with its
-induced form `Ω`, for a covector `ν`, a section `j` of `P : 𝔤 → 𝔪` with `j(𝔪)` in the coadjoint
-stabilizer of `ν` and a subspace `𝔮 ⊆ ker P` such that `𝔤 = 𝔨 ⊕ j(𝔪) ⊕ 𝔮`. Let
+a closed two-form `σ` which is nondegenerate at `p`, let `K = G_p`, with a Lie group structure,
+and let `Y = G ×_K (𝔪* × V)` be the local model with its induced form `Ω`, for a covector `ν`, a
+section `j` of `P : 𝔤 → 𝔪` with `j(𝔪)` in the coadjoint stabilizer of `ν` and a subspace
+`𝔮 ⊆ ker P` such that `𝔤 = 𝔨 ⊕ j(𝔪) ⊕ 𝔮`. Let
 `e : (𝔪 × 𝔪*) × (𝔮 × V) ≃ T_p M` be a linear normal form of `σ` at `p`:
 
 * `σ_p(e x, e y) = b(m) - a(m') + ν ⁅q, q'⁆ + ω_V(u, w)` for `x = ((m, a), (q, u))` and
@@ -268,7 +267,6 @@ theorem exists_partialDiffeomorph_eval₂_balancedProductInducedForm_eq
       (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ)
     (hnd : (σ.bilinFormAt p).Nondegenerate)
     (hK : (K : Set G) = stabilizer G p)
-    (hF : finrank ℝ F = finrank ℝ ((InfinitesimalAction.fundamental I G IM M).isotropy p))
     (hj : ∀ m, P (j m) = m) (hP𝔮 : ∀ q ∈ 𝔮, P q = 0)
     (hC : IsCompl (LinearMap.range (K.subtype.groupLieAlgebraMap 𝓘(ℝ, F) I).toLinearMap)
       (LinearMap.range (j.coprod 𝔮.subtype)))
@@ -306,7 +304,7 @@ theorem exists_partialDiffeomorph_eval₂_balancedProductInducedForm_eq
   set y₀ := BalancedProduct.mk K (K.toRightTranslation (1 : G)) (0 : StrongDual ℝ 𝔪 × V)
   -- Moser's argument gives `Ψ : Y → M` pulling `σ` back to `Ω` near the zero orbit.
   obtain ⟨Ψ, hΨ0, hΨd, hΨG, hΨσ⟩ := exists_partialDiffeomorph_eval₂_mfderiv_eq_of_properSMul
-    (hf := hf) (hfK := hfK) (hσK := hσK) (hμ := hμ) hσc hσ hnd hK hF hj hP𝔮 hC hjν e he he𝔪 he𝔮
+    (hf := hf) (hfK := hfK) (hσK := hσK) (hμ := hμ) hσc hσ hnd hK hj hP𝔮 hC hjν e he he𝔪 he𝔮
     heK
   have hΨ0' : Ψ y₀ = p := by rw [(hΨ0 1).2, one_smul]
   -- Its inverse, read through the identity of `Y`, is the required `Φ : M → Y`.
@@ -332,7 +330,7 @@ theorem exists_partialDiffeomorph_eval₂_balancedProductInducedForm_eq
 /-- **The local normal form of a proper Hamiltonian action** (Marle, Guillemin–Sternberg,
 Bates–Lerman). Let a Lie group `G` act smoothly and properly on `M`, preserving a closed two-form
 `σ` with a coadjoint-equivariant moment map `μ`, let `σ` be nondegenerate at `p`, with stabilizer
-`K = G_p`, modelled on a space of the dimension of the isotropy algebra `𝔤_p`, and moment value
+`K = G_p`, with a Lie group structure, and moment value
 `μ(p) = ν`. Let `Y = G ×_K (𝔪* × V)` be the local model with its induced form `Ω` and moment map
 `μ_Y`, and let `e : (𝔪 × 𝔪*) × (𝔮 × V) ≃ T_p M` be a linear normal form of `σ` at `p`, as in
 `TauCeti.CotangentBundle.exists_partialDiffeomorph_eval₂_balancedProductInducedForm_eq`.
@@ -348,7 +346,6 @@ theorem exists_partialDiffeomorph_balancedProductInducedMomentMap_eq
     (hμM : σ.IsEquivariantMomentMap μ) (hnd : (σ.bilinFormAt p).Nondegenerate)
     (hνp : μ p = (ν : E →ₗ[ℝ] ℝ))
     (hK : (K : Set G) = stabilizer G p)
-    (hF : finrank ℝ F = finrank ℝ ((InfinitesimalAction.fundamental I G IM M).isotropy p))
     (hj : ∀ m, P (j m) = m) (hP𝔮 : ∀ q ∈ 𝔮, P q = 0)
     (hC : IsCompl (LinearMap.range (K.subtype.groupLieAlgebraMap 𝓘(ℝ, F) I).toLinearMap)
       (LinearMap.range (j.coprod 𝔮.subtype)))
@@ -385,7 +382,7 @@ theorem exists_partialDiffeomorph_balancedProductInducedMomentMap_eq
     (I := I) (IZ := 𝓘(ℝ, StrongDual ℝ 𝔪 × V)) (F := F)
   obtain ⟨Φ, hp, hΦp, hΦd, hΦG, hΦσ⟩ :=
     exists_partialDiffeomorph_eval₂_balancedProductInducedForm_eq (hf := hf) (hfK := hfK)
-      (hσK := hσK) (hμ := hμ) hσc hσ hnd hK hF hj hP𝔮 hC hjν e he he𝔪 he𝔮 heK
+      (hσK := hσK) (hμ := hμ) hσc hσ hnd hK hj hP𝔮 hC hjν e he he𝔪 he𝔮 heK
   -- `μ_Y ∘ Φ` and `μ` are moment maps of `σ` on the source of `Φ` which agree at `p`, so they
   -- agree on an invariant open neighbourhood `W` of `p`, to which `Φ` is restricted.
   obtain ⟨W, hW, hpW, hWG, hμW⟩ :=
@@ -427,7 +424,6 @@ theorem exists_partialDiffeomorph_apply_eq_balancedProductInducedMomentMap {σ :
     {μM : M → Dual ℝ (GroupLieAlgebra I G)} (hμM : σ.IsEquivariantMomentMap μM)
     (hμp : μM p = (ν : E →ₗ[ℝ] ℝ)) (hnd : (σ.bilinFormAt p).Nondegenerate)
     (hK : (K : Set G) = stabilizer G p)
-    (hF : finrank ℝ F = finrank ℝ ((InfinitesimalAction.fundamental I G IM M).isotropy p))
     (hj : ∀ m, P (j m) = m) (hP𝔮 : ∀ q ∈ 𝔮, P q = 0)
     (hC : IsCompl (LinearMap.range (K.subtype.groupLieAlgebraMap 𝓘(ℝ, F) I).toLinearMap)
       (LinearMap.range (j.coprod 𝔮.subtype)))
@@ -468,7 +464,7 @@ theorem exists_partialDiffeomorph_apply_eq_balancedProductInducedMomentMap {σ :
     (I := I) (IZ := 𝓘(ℝ, StrongDual ℝ 𝔪 × V)) (F := F)
   -- An equivariant partial diffeomorphism `Ψ` pulling `σ` back to `Ω`, by Moser's argument.
   obtain ⟨Ψ, hΨ0, hΨd, hΨG, hΨσ⟩ := exists_partialDiffeomorph_eval₂_mfderiv_eq_of_properSMul
-    (hf := hf) (hfK := hfK) (hσK := hσK) (hμ := hμ) hσc hσ hnd hK hF hj hP𝔮 hC hjν e he he𝔪 he𝔮
+    (hf := hf) (hfK := hfK) (hσK := hσK) (hμ := hμ) hσc hσ hnd hK hj hP𝔮 hC hjν e he he𝔪 he𝔮
     heK
   -- Restrict `Ψ` to where the moment maps agree, a neighbourhood of the zero orbit: they agree at
   -- `[1, 0, 0]`, where both are `ν`.

@@ -50,6 +50,8 @@ When a group `G` acts on `R` by ring automorphisms, `TauCeti.glMapMulAut` preser
   `TauCeti.BlockTriangularGroup.blockUnipotentGL`.
 * `TauCeti.sumIsRightLeviEquiv`: for the two blocks of `m ⊕ n` ranked by `Sum.isRight`, the Levi
   factor is `GL m R × GL n R`.
+* `TauCeti.BlockTriangularGroup.val_det_diagBlock_isLeft_true`: for the two blocks of `ι ⊕ κ`
+  ranked by `Sum.isLeft`, the diagonal block at `true` has the determinant of the upper-left block.
 * `TauCeti.blockUpperGL`: the invertible two-block upper-triangular matrix `fromBlocks a M 0 b` in
   `GL (m ⊕ n) S`.
 * `TauCeti.natCard_blockTriangularGroup`: the order of the group.
@@ -107,6 +109,14 @@ theorem coe_diagBlock (a : α) (g : blockTriangularGroup R b) :
     (diagBlock b a g : Matrix {i // b i = a} {i // b i = a} R) =
       ((g : GL m R) : Matrix m m R).toSquareBlock b a := by
   simp [diagBlock]
+
+/-- For the two blocks of `ι ⊕ κ` ranked by `Sum.isLeft`, the diagonal block at `true` has the
+determinant of the upper-left block. -/
+theorem val_det_diagBlock_isLeft_true {ι κ : Type*} [Fintype ι] [Fintype κ]
+    [DecidableEq ι] [DecidableEq κ] (g : blockTriangularGroup R (Sum.isLeft : ι ⊕ κ → Bool)) :
+    (GeneralLinearGroup.det (diagBlock Sum.isLeft true g) : R) =
+      ((g : GL (ι ⊕ κ) R) : Matrix (ι ⊕ κ) (ι ⊕ κ) R).toBlocks₁₁.det := by
+  rw [GeneralLinearGroup.val_det_apply, coe_diagBlock, det_toSquareBlock_isLeft_true]
 
 variable (R b) in
 /-- The diagonal blocks of an invertible block triangular matrix: the projection

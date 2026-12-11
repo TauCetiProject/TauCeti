@@ -180,6 +180,14 @@ theorem smul_mem_Icc (h : IsNormalDomain I M p U) (hv : v ∈ U) :
     ∀ t ∈ Icc (0 : ℝ) 1, t • v ∈ U :=
   fun _ ht ↦ h.smul_mem hv ht.1 ht.2
 
+/-- If `r • v` belongs to a normal domain and `r > 0`, then `t • v` belongs to it for every
+`t ∈ Icc 0 r`. -/
+theorem smul_mem_Icc_of_smul_mem (h : IsNormalDomain I M p U) (hr : 0 < r) (hv : r • v ∈ U) :
+    ∀ t ∈ Icc (0 : ℝ) r, t • v ∈ U := by
+  intro t ht
+  simpa only [smul_smul, div_mul_cancel₀ _ hr.ne'] using
+    h.smul_mem hv (div_nonneg ht.1 hr.le) ((div_le_one hr).2 ht.2)
+
 /-- **The radial geodesic of a normal domain is defined up to time one.**  The maximal geodesic
 from `p` with initial velocity a vector `v` of a normal domain exists on `[0, 1]`; by
 `riemannianExp_smul` its value at `t` is the exponential of `t • v`. -/

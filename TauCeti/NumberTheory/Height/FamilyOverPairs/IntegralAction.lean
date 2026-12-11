@@ -7,7 +7,6 @@ module
 
 public import TauCeti.NumberTheory.Height.FamilyOverPairs.Basic
 public import Mathlib.RepresentationTheory.Intertwining
-import TauCeti.Analysis.Normed.Ring.Ultra
 import TauCeti.RepresentationTheory.AsAlgebraHom
 
 /-!
@@ -44,9 +43,7 @@ theorem apply_smul_asAlgebraHom_mem_of_isIntegral_coeff {G V W : Type*} [Monoid 
   rw [← map_smul, ← map_smul]
   refine σ.asAlgebraHom_mem_of_coeff_mem (S := ι.integers.toSubsemiring) L ?_ ?_
   · intro g hg
-    exact PrimePadicIso.mem_integers.mpr <|
-      IsUltrametricDist.norm_le_one_of_isIntegral (fun _ _ _ ↦ norm_pow _ _)
-        ((ha g hg).map ι.iso.toRingHom.toIntAlgHom)
+    exact ι.mem_integers_of_isIntegral (ha g hg)
   · intro g _
     exact hL g (hL s hv)
 

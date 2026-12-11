@@ -9,6 +9,8 @@ public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.StandardSmooth
 public import TauCeti.AlgebraicGeometry.Scheme.FunctionField
 public import TauCeti.AlgebraicGeometry.Morphisms.RelativeDimension
 public import TauCeti.RingTheory.Smooth.KrullDimension
+import TauCeti.AlgebraicGeometry.Fibers.Composition
+import TauCeti.AlgebraicGeometry.Morphisms.Flat.Dimension
 import TauCeti.AlgebraicGeometry.Restrict
 
 /-!
@@ -48,7 +50,9 @@ subsets of a Jacobson scheme, so they contain closed points.
 * `TauCeti.AlgebraicGeometry.smoothOfRelativeDimension_one_of_isFunctionField`: a smooth curve is
   smooth of relative dimension one;
 * `TauCeti.AlgebraicGeometry.relativeDimensionLE_of_smoothOfRelativeDimension`: over any base,
-  a morphism smooth of relative dimension `n` has fibres of dimension at most `n`.
+  a morphism smooth of relative dimension `n` has fibres of dimension at most `n`;
+* `Scheme.Hom.relativeDimension_eq_of_comp_locallyQuasiFinite_flat_surjective`: comparison of
+  prescribed smooth relative dimensions along a flat surjective locally quasi-finite map.
 
 ## References
 
@@ -164,26 +168,39 @@ theorem smoothOfRelativeDimension_one_of_isFunctionField [X.Over (Spec (.of k))]
 
 end Field
 
-/-- A morphism smooth of relative dimension `n` has fibres of dimension at most `n`.
-Empty fibres are allowed. -/
-instance relativeDimensionLE_of_smoothOfRelativeDimension {X Y : Scheme.{u}}
-    (n : ℕ) (f : X ⟶ Y) [SmoothOfRelativeDimension n f] : RelativeDimensionLE n f where
-  topologicalKrullDim_fiber_le y := by
-    let F := pullback f (Y.fromSpecResidueField y)
-    let hSmooth : SmoothOfRelativeDimension n (pullback.snd f (Y.fromSpecResidueField y)) :=
-      inferInstance
-    rcases isEmpty_or_nonempty F with h | h
-    · let hEmpty := h
-      exact (topologicalKrullDim_zero_of_discreteTopology F).trans (by exact_mod_cast Nat.zero_le n)
-    · exact (@topologicalKrullDim_eq_of_smoothOfRelativeDimension
-        (Y.residueField y) inferInstance F (pullback.snd f (Y.fromSpecResidueField y))
-        h n hSmooth).le
-
 end TauCeti.AlgebraicGeometry
 
 namespace AlgebraicGeometry.Scheme.Hom
 
 open TauCeti.AlgebraicGeometry
+
+/-- A nonempty fibre of a morphism smooth of relative dimension `n` has dimension `n`. -/
+theorem topologicalKrullDim_fiber_eq_of_smoothOfRelativeDimension {X S : Scheme.{u}}
+    {n : ℕ} (f : X ⟶ S) (s : S) [SmoothOfRelativeDimension n f]
+    [Nonempty (f.fiber s)] : topologicalKrullDim (f.fiber s) = n := by
+  have : SmoothOfRelativeDimension n (f.fiberToSpecResidueField s) :=
+    MorphismProperty.of_isPullback
+      (IsPullback.of_hasPullback f (S.fromSpecResidueField s)) inferInstance
+  apply topologicalKrullDim_eq_of_smoothOfRelativeDimension (k := S.residueField s)
+    (f := f.fiberToSpecResidueField s)
+
+/-- If the target of a flat surjective locally quasi-finite cover has a point, the smooth
+composite and the original morphism have equal prescribed relative dimensions. -/
+theorem relativeDimension_eq_of_comp_locallyQuasiFinite_flat_surjective {m n : ℕ}
+    {Y X S : Scheme.{u}} (p : Y ⟶ X) (f : X ⟶ S)
+    [LocallyQuasiFinite p] [Flat p] [Surjective p] [SmoothOfRelativeDimension m (p ≫ f)]
+    [SmoothOfRelativeDimension n f] (x : X) : m = n := by
+  let q := p.fiberCompMap f (f x)
+  have hq := (p.isPullback_fiberCompMap f (f x)).flip
+  have : Flat q := MorphismProperty.of_isPullback hq inferInstance
+  have : LocallyQuasiFinite q := MorphismProperty.of_isPullback hq inferInstance
+  have : Surjective q := MorphismProperty.of_isPullback hq inferInstance
+  have : Nonempty (f.fiber (f x)) := ⟨f.asFiber x⟩
+  have : Nonempty ((p ≫ f).fiber (f x)) := q.surjective.nonempty
+  have hdim := q.topologicalKrullDim_eq_of_flat_of_surjective_of_locallyQuasiFinite
+  have hdimY := (p ≫ f).topologicalKrullDim_fiber_eq_of_smoothOfRelativeDimension (f x) (n := m)
+  have hdimX := f.topologicalKrullDim_fiber_eq_of_smoothOfRelativeDimension (f x) (n := n)
+  exact_mod_cast hdimY.symm.trans (hdim.trans hdimX)
 
 /-- **The relative dimension of a smooth map between irreducible varieties.** The relative
 dimension is the difference of the absolute dimensions. The source and target need not be
@@ -214,3 +231,19 @@ theorem smoothOfRelativeDimension_of_smooth_comp_toField {k : Type u} [Field k]
   exact ⟨V, hy, hV⟩
 
 end AlgebraicGeometry.Scheme.Hom
+
+namespace TauCeti.AlgebraicGeometry
+
+/-- A morphism smooth of relative dimension `n` has fibres of dimension at most `n`.
+Empty fibres are allowed. -/
+instance relativeDimensionLE_of_smoothOfRelativeDimension {X Y : Scheme.{u}}
+    (n : ℕ) (f : X ⟶ Y) [SmoothOfRelativeDimension n f] : RelativeDimensionLE n f where
+  topologicalKrullDim_fiber_le y := by
+    rcases isEmpty_or_nonempty (f.fiber y) with hEmpty | hNonempty
+    · let := hEmpty
+      exact (topologicalKrullDim_zero_of_discreteTopology (f.fiber y)).trans
+        (by exact_mod_cast Nat.zero_le n)
+    · let := hNonempty
+      exact (f.topologicalKrullDim_fiber_eq_of_smoothOfRelativeDimension y (n := n)).le
+
+end TauCeti.AlgebraicGeometry

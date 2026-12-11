@@ -35,6 +35,9 @@ conormal pairings `y ↦ matrixBilinearForm (a y) η (∇ ψ y)`.
   bilinear forms, and `C¹` entries give bilinear forms that are Hölder on compact sets.
 * `TauCeti.PDE.holderOnWith_apply_apply_of_matrixBilinearForm`: conversely, the entries of a
   coefficient field with Hölder bilinear forms are Hölder with the same constant.
+* `TauCeti.PDE.lipschitzOnWith_matrixBilinearForm_of_norm_fderiv_le`: entries with derivatives
+  bounded by `B` on a convex set give a bilinear form that is Lipschitz there, with constant
+  `∑ᵢⱼ B`.
 * `TauCeti.PDE.lipschitzWith_matrixBilinearForm_of_forall`,
   `TauCeti.PDE.locallyLipschitzOn_matrixBilinearForm_of_forall`, and
   `TauCeti.PDE.locallyLipschitzOn_matrixBilinearForm_of_contDiffOn`: Lipschitz and `C¹` entries
@@ -134,6 +137,20 @@ theorem lipschitzWith_matrixBilinearForm_of_forall {X : Type*} [PseudoMetricSpac
     LipschitzWith (∑ i, ∑ j, L i j) fun x => matrixBilinearForm (a x) :=
   holderWith_one.1 <| holderOnWith_univ.1 <| holderOnWith_matrixBilinearForm_of_forall fun i j =>
     holderOnWith_univ.2 ((ha i j).holderWith)
+
+/-- **Bounded first derivatives on a convex set give a Lipschitz bilinear form.** If every entry
+of a coefficient field `a` is differentiable on the convex set `s` with derivative of norm at most
+`B` there, then `x ↦ (η, ξ ↦ ηᵀ a(x) ξ)` is Lipschitz on `s` in the operator norm, with constant
+`∑ᵢⱼ B`. -/
+theorem lipschitzOnWith_matrixBilinearForm_of_norm_fderiv_le {X : Type*}
+    [NormedAddCommGroup X] [NormedSpace ℝ X] {s : Set X} (hs : Convex ℝ s)
+    {a : X → Matrix n n ℝ} {B : ℝ} (hd : ∀ i j, ∀ x ∈ s, DifferentiableAt ℝ (fun y => a y i j) x)
+    (hB : ∀ i j, ∀ x ∈ s, ‖fderiv ℝ (fun y => a y i j) x‖ ≤ B) :
+    LipschitzOnWith (∑ _i : n, ∑ _j : n, B.toNNReal) (fun x => matrixBilinearForm (a x)) s :=
+  holderOnWith_one.1 (holderOnWith_matrixBilinearForm_of_forall fun i j =>
+    holderOnWith_one.2 (Convex.lipschitzOnWith_of_nnNorm_fderiv_le (hd i j) (fun x hx => by
+      rw [← NNReal.coe_le_coe, coe_nnNorm]
+      exact (hB i j x hx).trans (Real.le_coe_toNNReal _)) hs))
 
 /-- **Locally Lipschitz entries give a locally Lipschitz bilinear form.** If every entry of a
 coefficient field `a` is locally Lipschitz on a set `s`, then `x ↦ (η, ξ ↦ ηᵀ a(x) ξ)` is locally

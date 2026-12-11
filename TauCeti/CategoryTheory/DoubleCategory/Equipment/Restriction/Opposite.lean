@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.DoubleCategory.Equipment.Restriction.Basic
-public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.Opposite
+public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.Opposite.Basic
 
 /-!
 # Restrictions, extensions, and cartesian cells under tight and loose opposites

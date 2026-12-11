@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.FixedPointIndex.Basic
 public import TauCeti.Topology.Algebra.Module.Determinant
 
+import TauCeti.Analysis.Calculus.FDeriv.Comp
 import TauCeti.Logic.Function.Iterate
 import TauCeti.Topology.Algebra.Module.Determinant.LinearMap
 
@@ -45,6 +46,20 @@ sign here is `±1`, the two identities force
   point traversed twice had before the bifurcation
   (`ContinuousMap.Homotopy.IsPeriodDoubling.sign_det_one_sub_comp_eq`).
 
+The second iterates do not see the sign of `det (1 + B A)`. The fourth iterates do, when the
+points `(τ, z)` of `[0, 1] × U` with `φ_τ⁴ z = z` form a compact set and, at `τ = 0` and `τ = 1`,
+every point of `U` fixed by `φ_τ⁴` is fixed by `φ_τ²`. These conditions hold, for instance, when
+no point of `U` has least period four along the homotopy, but they only constrain the endpoints
+and compactness. At a nondegenerate fixed point `x` of `φ²` with derivative `X`, the fourth iterate
+has `det (1 - X²) = det (1 - X) det (1 + X)`, and `det (1 + X) ≥ 0` when `X = Y²`
+(`ContinuousLinearMap.det_one_add_comp_self_nonneg`). So the index
+identity of the fourth iterates
+(`ContinuousMap.Homotopy.IsPeriodDoubling.sign_det_one_sub_comp_self_comp_comp_self_eq_add_two_mul`)
+is that of the second iterates with `sign det (1 - B A)` replaced by
+`sign det (1 - B A) sign det (1 + B A)`. Comparing the two gives
+
+* `det (1 + B A) > 0` (`ContinuousMap.Homotopy.IsPeriodDoubling.det_one_add_comp_pos`).
+
 For a periodic orbit of an area-preserving surface map these are the changes of the four-twist
 labels of its orbit torus in a period doubling, which
 `TauCeti.Geometry.Symplectic.JHolomorphic.OrbitTorus.PeriodDoubling` reads off.
@@ -67,6 +82,12 @@ labels of its orbit torus in a period doubling, which
   `det (1 + P)`.
 * `ContinuousMap.Homotopy.IsPeriodDoubling.sign_det_one_sub_comp_eq`: the sign of the new orbit
   of period two.
+* `ContinuousMap.Homotopy.IsPeriodDoubling.`
+  `sign_det_one_sub_comp_self_comp_comp_self_eq_add_two_mul`: the index identity for the fourth
+  iterates, when their fixed points form a compact set and, at the endpoints, are fixed by the
+  second iterates.
+* `ContinuousMap.Homotopy.IsPeriodDoubling.det_one_add_comp_pos`: the new orbit of period two has
+  `det (1 + B A) > 0`.
 
 ## References
 
@@ -233,11 +254,14 @@ private theorem sign_det_aux (hH : H.IsPeriodDoubling U p₀ p₁ q) {P₀ P₁ 
       SignType.sign (1 - B ∘L A).det =
         SignType.sign (1 - P₀).det * SignType.sign (1 + P₀).det := by
   have h := hH.sign_det_one_sub_comp_self_eq_add_two_mul hP₀ hP₁ hA hB hP₀' hP₁' hBA
-  rw [ContinuousLinearMap.det_one_sub_comp_self] at hP₀' hP₁'
-  have ha := hH.sign_det_one_sub_eq hP₀ hP₁ (left_ne_zero_of_mul hP₀') (left_ne_zero_of_mul hP₁')
+  have ha := hH.sign_det_one_sub_eq hP₀ hP₁
+    (ContinuousLinearMap.det_one_sub_ne_zero_of_comp_self hP₀')
+    (ContinuousLinearMap.det_one_sub_ne_zero_of_comp_self hP₁')
   simp only [ContinuousLinearMap.det_one_sub_comp_self, sign_mul, ha] at h
-  exact signType_aux _ _ _ _ (sign_ne_zero.2 (left_ne_zero_of_mul hP₀'))
-    (sign_ne_zero.2 (right_ne_zero_of_mul hP₀')) (sign_ne_zero.2 (right_ne_zero_of_mul hP₁'))
+  exact signType_aux _ _ _ _
+    (sign_ne_zero.2 (ContinuousLinearMap.det_one_sub_ne_zero_of_comp_self hP₀'))
+    (sign_ne_zero.2 (ContinuousLinearMap.det_one_add_ne_zero_of_comp_self hP₀'))
+    (sign_ne_zero.2 (ContinuousLinearMap.det_one_add_ne_zero_of_comp_self hP₁'))
     (sign_ne_zero.2 hBA) h
 
 /-- **The fixed point passes through an eigenvalue `-1`** at a period doubling: with the
@@ -261,6 +285,138 @@ theorem sign_det_one_sub_comp_eq (hH : H.IsPeriodDoubling U p₀ p₁ q) {P₀ P
     SignType.sign (1 - B ∘L A).det = SignType.sign (1 - P₀ ∘L P₀).det := by
   rw [ContinuousLinearMap.det_one_sub_comp_self, sign_mul]
   exact (hH.sign_det_aux hP₀ hP₁ hA hB hP₀' hP₁' hBA).2
+
+/-- At `τ = 0`, the fourth iterate of a period doubling, when no point of `U` has least period
+four for `φ₀`, has the index `sign det (1 - P₀⁴)` on `U`. -/
+private theorem fixedPointIndex_left_comp_comp (hH : H.IsPeriodDoubling U p₀ p₁ q)
+    (h₀ : ∀ z ∈ U, φ₀ (φ₀ (φ₀ (φ₀ z))) = z → φ₀ (φ₀ z) = z) {P₀ : E →L[ℝ] E}
+    (hP₀ : HasFDerivAt φ₀ P₀ p₀) (hP₀' : (1 - (P₀ ∘L P₀) ∘L (P₀ ∘L P₀)).det ≠ 0) :
+    (((φ₀.comp φ₀).comp (φ₀.comp φ₀)).comp U.subtypeVal).fixedPointIndex =
+      SignType.sign (1 - (P₀ ∘L P₀) ∘L (P₀ ∘L P₀)).det := by
+  -- The only point of `U` fixed by `φ₀⁴` is `p₀`, where `φ₀²` has derivative `P₀²`.
+  have s₀ : {z | z ∈ U ∧ φ₀ (φ₀ (φ₀ (φ₀ z))) = z} = {p₀} := by
+    rw [← hH.setOf_left]
+    ext z
+    exact and_congr_right fun hz ↦ ⟨h₀ z hz, fun h ↦ by rw [h, h]⟩
+  have hf₀ : {z | ((φ₀.comp φ₀).comp (φ₀.comp φ₀)).comp U.subtypeVal z = z} =
+      {⟨p₀, hH.mem_left⟩} := by
+    ext z
+    simpa [Subtype.ext_iff] using Set.ext_iff.1 s₀ z
+  have hP₀₂ : HasFDerivAt (φ₀.comp φ₀) (P₀ ∘L P₀) p₀ :=
+    hP₀.comp_self_of_apply_eq hH.apply_left
+  have hp₀ : (φ₀.comp φ₀) p₀ = p₀ := by simp [hH.apply_left]
+  rw [ContinuousMap.fixedPointIndex_eq_localFixedPointIndex _ hf₀,
+    localFixedPointIndex_comp_self_eq_sign_det (x := ⟨p₀, _⟩) hp₀ hp₀ hP₀₂ hP₀₂ hP₀']
+
+/-- At `τ = 1`, the fourth iterate of a period doubling, when no point of `U` has least period
+four for `φ₁`, has the index `sign det (1 - P₁⁴) + 2 sign det (1 - (B A)²)` on `U`. -/
+private theorem fixedPointIndex_right_comp_comp (hH : H.IsPeriodDoubling U p₀ p₁ q)
+    (h₁ : ∀ z ∈ U, φ₁ (φ₁ (φ₁ (φ₁ z))) = z → φ₁ (φ₁ z) = z) {P₁ A B : E →L[ℝ] E}
+    (hP₁ : HasFDerivAt φ₁ P₁ p₁) (hA : HasFDerivAt φ₁ A q) (hB : HasFDerivAt φ₁ B (φ₁ q))
+    (hP₁' : (1 - (P₁ ∘L P₁) ∘L (P₁ ∘L P₁)).det ≠ 0)
+    (hBA : (1 - (B ∘L A) ∘L (B ∘L A)).det ≠ 0) :
+    (((φ₁.comp φ₁).comp (φ₁.comp φ₁)).comp U.subtypeVal).fixedPointIndex =
+      SignType.sign (1 - (P₁ ∘L P₁) ∘L (P₁ ∘L P₁)).det +
+        2 * SignType.sign (1 - (B ∘L A) ∘L (B ∘L A)).det := by
+  classical
+  obtain ⟨hqU, hφqU⟩ := hH.mem_orbit
+  obtain ⟨hp₁q, hp₁φq⟩ := hH.ne_and_ne
+  -- The points of `U` fixed by `φ₁⁴` are `p₁`, `q` and `φ₁ q`, all fixed by `φ₁²`.
+  have s₁ : {z | z ∈ U ∧ φ₁ (φ₁ (φ₁ (φ₁ z))) = z} = {p₁, q, φ₁ q} := by
+    rw [← hH.setOf_right]
+    ext z
+    exact and_congr_right fun hz ↦ ⟨h₁ z hz, fun h ↦ by rw [h, h]⟩
+  have hf₁ : {z | ((φ₁.comp φ₁).comp (φ₁.comp φ₁)).comp U.subtypeVal z = z} =
+      ↑({⟨p₁, hH.mem_right⟩, ⟨q, hqU⟩, ⟨φ₁ q, hφqU⟩} : Finset U) := by
+    ext z
+    simpa [Subtype.ext_iff] using Set.ext_iff.1 s₁ z
+  rw [ContinuousMap.fixedPointIndex_eq_sum_localFixedPointIndex _ (hf₁ ▸ Finset.finite_toSet _)]
+  simp only [hf₁, Finset.finite_toSet_toFinset]
+  rw [Finset.sum_insert (by simp [Subtype.ext_iff, hp₁q, hp₁φq]),
+    Finset.sum_pair (by simpa [Subtype.ext_iff] using hH.apply_ne.symm)]
+  -- `φ₁²` has the derivatives `P₁²` at `p₁`, `B A` at `q` and `A B` at `φ₁ q`, and
+  -- `det (1 - (A B)²) = det (1 - (B A)²)`.
+  have hP₁₂ : HasFDerivAt (φ₁.comp φ₁) (P₁ ∘L P₁) p₁ :=
+    hP₁.comp_self_of_apply_eq hH.apply_right
+  have hAB₂ : HasFDerivAt (φ₁.comp φ₁) (A ∘L B) (φ₁ q) :=
+    (hH.apply_apply.symm ▸ hA).comp (φ₁ q) hB
+  have hcomm : (1 - (A ∘L B) ∘L (A ∘L B)).det = (1 - (B ∘L A) ∘L (B ∘L A)).det := by
+    simpa only [ContinuousLinearMap.comp_assoc] using
+      ContinuousLinearMap.det_one_sub_comp_comm A (B ∘L A ∘L B)
+  have hp₁ : (φ₁.comp φ₁) p₁ = p₁ := by simp [hH.apply_right]
+  have hq : (φ₁.comp φ₁) q = q := hH.apply_apply
+  have hφq : (φ₁.comp φ₁) (φ₁ q) = φ₁ q := by simp [hH.apply_apply]
+  rw [localFixedPointIndex_comp_self_eq_sign_det (x := ⟨p₁, _⟩) hp₁ hp₁ hP₁₂ hP₁₂ hP₁',
+    localFixedPointIndex_comp_self_eq_sign_det (x := ⟨q, _⟩) hq hq (hB.comp q hA) (hB.comp q hA)
+      hBA,
+    localFixedPointIndex_comp_self_eq_sign_det (x := ⟨φ₁ q, _⟩) hφq hφq hAB₂ hAB₂ (hcomm ▸ hBA),
+    hcomm]
+  ring
+
+/-- **The index identity at a period doubling, for the fourth iterates.** Suppose moreover that
+the points `(τ, z)` of `[0, 1] × U` with `φ_τ⁴ z = z` form a compact set, every point of `U` fixed
+by `φ₀⁴` is fixed by `φ₀²`, and every point of `U` fixed by `φ₁⁴` is fixed by `φ₁²`; this holds,
+for instance, when no point of `U` has least period four along the homotopy. Then, with the
+derivatives of `ContinuousMap.Homotopy.IsPeriodDoubling.sign_det_one_sub_comp_self_eq_add_two_mul`,
+nondegenerate as fixed points of the fourth iterates,
+`sign det (1 - P₀⁴) = sign det (1 - P₁⁴) + 2 sign det (1 - (B A)²)`. -/
+theorem sign_det_one_sub_comp_self_comp_comp_self_eq_add_two_mul
+    (hH : H.IsPeriodDoubling U p₀ p₁ q)
+    (hK : IsCompact {x : unitInterval × U |
+      H (x.1, H (x.1, H (x.1, H (x.1, (x.2 : E))))) = x.2})
+    (h₀ : ∀ z ∈ U, φ₀ (φ₀ (φ₀ (φ₀ z))) = z → φ₀ (φ₀ z) = z)
+    (h₁ : ∀ z ∈ U, φ₁ (φ₁ (φ₁ (φ₁ z))) = z → φ₁ (φ₁ z) = z)
+    {P₀ P₁ A B : E →L[ℝ] E} (hP₀ : HasFDerivAt φ₀ P₀ p₀) (hP₁ : HasFDerivAt φ₁ P₁ p₁)
+    (hA : HasFDerivAt φ₁ A q) (hB : HasFDerivAt φ₁ B (φ₁ q))
+    (hP₀' : (1 - (P₀ ∘L P₀) ∘L (P₀ ∘L P₀)).det ≠ 0)
+    (hP₁' : (1 - (P₁ ∘L P₁) ∘L (P₁ ∘L P₁)).det ≠ 0)
+    (hBA : (1 - (B ∘L A) ∘L (B ∘L A)).det ≠ 0) :
+    (SignType.sign (1 - (P₀ ∘L P₀) ∘L (P₀ ∘L P₀)).det : ℤ) =
+      SignType.sign (1 - (P₁ ∘L P₁) ∘L (P₁ ∘L P₁)).det +
+        2 * SignType.sign (1 - (B ∘L A) ∘L (B ∘L A)).det := by
+  -- The index of the fourth iterates `φ_τ⁴` on `U` does not depend on `τ`.
+  have hG := ContinuousMap.fixedPointIndex_eq_of_homotopy
+    (((H.comp H).comp (H.comp H)).compContinuousMap U.subtypeVal) hK
+  rwa [hH.fixedPointIndex_left_comp_comp h₀ hP₀ hP₀',
+    hH.fixedPointIndex_right_comp_comp h₁ hP₁ hA hB hP₁' hBA] at hG
+
+/-- **The orbit of period two born at a period doubling has `det (1 + B A) > 0`**, under the
+hypotheses of
+`ContinuousMap.Homotopy.IsPeriodDoubling.sign_det_one_sub_comp_self_comp_comp_self_eq_add_two_mul`:
+the fixed points of `φ_τ⁴` form a compact set and, at `τ = 0` and `τ = 1`, are fixed by `φ_τ²`
+(as when no point of `U` has least period four along the homotopy).
+The fourth iterates have `sign det (1 - X⁴) = sign det (1 - X²)` at each fixed point, since
+`det (1 + Y²) ≥ 0` (`ContinuousLinearMap.det_one_add_comp_self_nonneg`); so their index identity
+is that of the second iterates with `sign det (1 - B A)` multiplied by `sign det (1 + B A)`, which
+is therefore `1`. -/
+theorem det_one_add_comp_pos (hH : H.IsPeriodDoubling U p₀ p₁ q)
+    (hK : IsCompact {x : unitInterval × U |
+      H (x.1, H (x.1, H (x.1, H (x.1, (x.2 : E))))) = x.2})
+    (h₀ : ∀ z ∈ U, φ₀ (φ₀ (φ₀ (φ₀ z))) = z → φ₀ (φ₀ z) = z)
+    (h₁ : ∀ z ∈ U, φ₁ (φ₁ (φ₁ (φ₁ z))) = z → φ₁ (φ₁ z) = z)
+    {P₀ P₁ A B : E →L[ℝ] E} (hP₀ : HasFDerivAt φ₀ P₀ p₀) (hP₁ : HasFDerivAt φ₁ P₁ p₁)
+    (hA : HasFDerivAt φ₁ A q) (hB : HasFDerivAt φ₁ B (φ₁ q))
+    (hP₀' : (1 - (P₀ ∘L P₀) ∘L (P₀ ∘L P₀)).det ≠ 0)
+    (hP₁' : (1 - (P₁ ∘L P₁) ∘L (P₁ ∘L P₁)).det ≠ 0)
+    (hBA : (1 - (B ∘L A) ∘L (B ∘L A)).det ≠ 0) :
+    0 < (1 + B ∘L A).det := by
+  have h₄ := hH.sign_det_one_sub_comp_self_comp_comp_self_eq_add_two_mul hK h₀ h₁ hP₀ hP₁ hA hB
+    hP₀' hP₁' hBA
+  have hBA₂ := ContinuousLinearMap.det_one_sub_ne_zero_of_comp_self hBA
+  have h₂ := hH.sign_det_one_sub_comp_self_eq_add_two_mul hP₀ hP₁ hA hB
+    (ContinuousLinearMap.det_one_sub_ne_zero_of_comp_self hP₀')
+    (ContinuousLinearMap.det_one_sub_ne_zero_of_comp_self hP₁') hBA₂
+  -- The factors `det (1 + P₀²)` and `det (1 + P₁²)` are positive.
+  have hpos : ∀ X : E →L[ℝ] E, (1 - (X ∘L X) ∘L (X ∘L X)).det ≠ 0 →
+      SignType.sign (1 + X ∘L X).det = 1 :=
+    fun X hX ↦ sign_pos ((ContinuousLinearMap.det_one_add_comp_self_nonneg X).lt_of_ne'
+      (ContinuousLinearMap.det_one_add_ne_zero_of_comp_self hX))
+  simp only [ContinuousLinearMap.det_one_sub_comp_self (_ ∘L _), sign_mul, hpos _ hP₀',
+    hpos _ hP₁', mul_one] at h₄
+  -- With `a = sign det (1 - B A) ≠ 0`, the two identities give `a b = a`, so `b = 1`.
+  refine sign_eq_one_iff.1 ((by decide : ∀ a b c d : SignType, a ≠ 0 →
+    (c : ℤ) = d + 2 * ((a * b : SignType) : ℤ) → (c : ℤ) = d + 2 * a → b = 1) _ _ _ _
+    (sign_ne_zero.2 hBA₂) h₄ h₂)
 
 end IsPeriodDoubling
 

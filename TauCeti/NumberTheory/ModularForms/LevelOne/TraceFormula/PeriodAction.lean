@@ -257,24 +257,6 @@ theorem ExchangeRelations.coe_periodActionRestrict_apply (hw : Even w)
 
 /-! ### Action of the period relation on the Eisenstein period polynomial -/
 
-/-- `T = (1 1; 0 1)` fixes the monomial `Y^w`. -/
-private theorem binaryFormRep_T_X_one_pow :
-    binaryFormRep R w (op (T : Matrix (Fin 2) (Fin 2) ℤ)) ⟨X 1 ^ w, isHomogeneous_X_pow 1 w⟩ =
-      ⟨X 1 ^ w, isHomogeneous_X_pow 1 w⟩ := by
-  simpa [coe_T] using binaryFormRep_upperTriangular_X_one_pow (R := R) (w := w)
-    (M := (T : Matrix (Fin 2) (Fin 2) ℤ)) (by simp [coe_T])
-
-/-- `Y^w - Y^w ∣ S = Y^w - X^w = -eisensteinPeriodPolynomial R w`. -/
-private theorem sub_binaryFormRep_S_X_one_pow :
-    (⟨X 1 ^ w, isHomogeneous_X_pow 1 w⟩ : homogeneousSubmodule (Fin 2) R w) -
-      binaryFormRep R w (op (S : Matrix (Fin 2) (Fin 2) ℤ))
-        ⟨X 1 ^ w, isHomogeneous_X_pow 1 w⟩ =
-      -eisensteinPeriodPolynomial R w := by
-  apply Subtype.ext
-  rw [Submodule.coe_sub, Submodule.coe_neg, coe_binaryFormRep_apply,
-    coe_eisensteinPeriodPolynomial]
-  simp [Fin.sum_univ_two, coe_S]
-
 /-- The upper-triangular sum `Tₙ^∞` (`n ≥ 1`) scales `Y^w` by `σ_{w+1}(n)`: for each positive
 divisor `d ∣ n` there are `d` upper-triangular representatives `(n/d, b; 0, d)` with `0 ≤ b < d`,
 each scaling `Y^w` by `d^w`. -/

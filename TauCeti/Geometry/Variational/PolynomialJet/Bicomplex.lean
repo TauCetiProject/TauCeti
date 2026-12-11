@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.Kaehler.DeRham.LieDerivative
 import TauCeti.Algebra.BigOperators.Finset.OffDiagonal
 import TauCeti.Algebra.MvPolynomial.PDeriv
 import TauCeti.LinearAlgebra.ExteriorAlgebra.Contraction
+import TauCeti.LinearAlgebra.ExteriorAlgebra.IotaMulti
 
 /-!
 # The variational bicomplex of polynomial jets
@@ -51,6 +52,7 @@ to be closed under `d_H`.
 * `TauCeti.PolynomialJet.horizontalForm`, `TauCeti.PolynomialJet.contactForm`: the horizontal
   coframe `dxⁱ` and the contact forms `θᵃ_I`.
 * `TauCeti.PolynomialJet.totalLieDeriv`: the total derivative acting on forms.
+* `TauCeti.PolynomialJet.horizontalVolume`: the horizontal volume form `dx⁰ ∧ ⋯ ∧ dxⁿ⁻¹`.
 * `TauCeti.PolynomialJet.horizontalDiff`, `TauCeti.PolynomialJet.verticalDiff`: the horizontal and
   vertical differentials.
 
@@ -186,6 +188,49 @@ theorem totalLieDeriv_horizontalForm (i j : ι) :
   classical
   rw [horizontalForm, totalLieDeriv_ι_D, totalDeriv_X_base]
   split <;> simp
+
+/-! ### Horizontal volume forms -/
+
+/-- The total derivative annihilates every wedge product `dx^(v 0) ∧ ⋯ ∧ dx^(v (m-1))` of
+horizontal coframe forms. -/
+@[simp]
+theorem totalLieDeriv_ιMulti_D_X_base (i : ι) {m : ℕ} (v : Fin m → ι) :
+    totalLieDeriv i (ExteriorAlgebra.ιMulti (PolynomialJet R ι α) m
+      fun k ↦ KaehlerDifferential.D R _ (X (Sum.inl (v k)))) = 0 := by
+  induction m with
+  | zero => simp [totalLieDeriv]
+  | succ m ih =>
+    rw [ExteriorAlgebra.ιMulti_succ_apply, totalLieDeriv_mul, ι_D_X_base,
+      totalLieDeriv_horizontalForm, zero_mul, zero_add]
+    exact mul_eq_zero_of_right _ (ih (v ∘ Fin.succ))
+
+variable (R α) in
+/-- The horizontal volume form `dx⁰ ∧ ⋯ ∧ dxⁿ⁻¹` on the base coordinates indexed by `Fin n`. -/
+def horizontalVolume (n : ℕ) : Forms R (Fin n) α :=
+  ExteriorAlgebra.ιMulti _ n fun k ↦ KaehlerDifferential.D R _ (X (Sum.inl k))
+
+theorem horizontalVolume_def (n : ℕ) :
+    horizontalVolume R α n =
+      ExteriorAlgebra.ιMulti _ n fun k ↦ KaehlerDifferential.D R _ (X (Sum.inl k)) :=
+  (rfl)
+
+/-- Wedging `dxⁱ` with `dx⁰ ∧ ⋯ ∧ dx^μ-hat ∧ ⋯ ∧ dxⁿ` (the factor `dx^μ` omitted) gives
+`(-1)^μ dx⁰ ∧ ⋯ ∧ dxⁿ` when `i = μ`, and `0` otherwise. -/
+theorem horizontalForm_mul_ιMulti_succAbove {n : ℕ} (i μ : Fin (n + 1)) :
+    horizontalForm R α i * ExteriorAlgebra.ιMulti _ n
+        (fun k ↦ KaehlerDifferential.D R _ (X (Sum.inl (μ.succAbove k)))) =
+      if i = μ then (-1 : R) ^ (μ : ℕ) • horizontalVolume R α (n + 1) else 0 := by
+  let v (k : Fin (n + 1)) : Ω[PolynomialJet R (Fin (n + 1)) α⁄R] :=
+    KaehlerDifferential.D R _ (X (Sum.inl k))
+  have hsucc := ExteriorAlgebra.ι_mul_ιMulti_comp_succAbove (R := PolynomialJet R (Fin (n + 1)) α)
+    v μ
+  have hne := fun h : i ≠ μ ↦ ExteriorAlgebra.ι_mul_ιMulti_comp_succAbove_of_ne
+    (R := PolynomialJet R (Fin (n + 1)) α) v h
+  simp only [v, Function.comp_def] at hsucc hne
+  rw [horizontalForm_def, horizontalVolume_def]
+  split_ifs with h
+  · rw [h, ← algebraMap_smul (PolynomialJet R (Fin (n + 1)) α), map_pow, map_neg, map_one, hsucc]
+  · exact hne h
 
 /-! ### Contact forms -/
 
