@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.AddChar
+public import TauCeti.NumberTheory.NumberField.Global.Adeles.GeneralizedIndex
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Splitting.Basic
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.PiIntegralAdeles
 import TauCeti.LinearAlgebra.Matrix.DotProduct
+import TauCeti.NumberTheory.NumberField.CMField.AdelicLattice
 import TauCeti.RingTheory.DedekindDomain.Different.Basic
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Place
 
@@ -85,6 +87,12 @@ of every global unit multiply to one, which fails for `i ∈ ℚ(i)`.
 * `TauCeti.WeilData.semichar_sq_of_forall_mem`, `TauCeti.WeilData.semichar_add_of_forall_mem`: on
   `Ôⁿ` the semicharacter takes the values `±1` and satisfies
   `semi(a + b) = semi(a) semi(b) ψ₀(½ b* a)`.
+* `TauCeti.WeilData.finitePart_adelicChar_apply`: `χ_𝔸(x) = υ(x) [x]^{1/2}` at the idele with
+  finite part `x` and infinite part `1`, where `[x] = |x|⁻¹` is the generalised index; with
+  `TauCeti.WeilData.integralUnits_le_ker_finitePart_adelicChar`,
+  `TauCeti.WeilData.norm_finitePart_adelicChar_sq` and
+  `TauCeti.WeilData.finitePart_adelicChar_star`: `χ_𝔸` is trivial on `Ô^×`, `|χ_𝔸(x)|² = [x]`
+  and `χ_𝔸(conj x) = conj χ_𝔸(x)` on finite ideles.
 * `TauCeti.WeilData.vacuum_zero`, `TauCeti.WeilData.norm_vacuum_of_forall_mem`,
   `TauCeti.WeilData.vacuum_of_not_forall_mem`, `TauCeti.WeilData.continuous_vacuum`: the vacuum
   is `1` at `0`, a Gaussian in absolute value on `𝔸_∞^n × α Ô^n`, zero off it, and continuous.
@@ -101,7 +109,11 @@ The data and the scalars built from them follow `New.WeilData`, `New.WeilData.tr
 `New.vacuumFn` and `New.stdLattice.semichar` in `src/Lib/Weil/Construction/WeilData.lean` and
 `src/Lib/Weil/Construction/FiniteMultiplier.lean` of grh-lean
 (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC).
-The relative trace pairing follows `New.Parameters.sum_mul_conj_mem_quadInt` in
+The conjugation law `TauCeti.WeilData.finitePart_adelicChar_star` follows `New.chiFin_star` in
+`src/Lib/Weil/Construction/FiniteMultiplier.lean` of the community Riemann Hypothesis
+repository (https://github.com/leanprover-community/riemann-hypothesis, commit `bc0e48a9c6`,
+Apache 2.0; it descends from grh-lean). The relative trace pairing follows
+`New.Parameters.sum_mul_conj_mem_quadInt` in
 `grh/src/New/Derivatives/Vacuum/TightFrames.lean` of grh-lean (commit `72fead1`).
 -/
 
@@ -402,6 +414,55 @@ theorem norm_adelicChar_apply (c : IdeleClassGroup (𝓞 E) E) :
   rw [adelicChar, ContinuousMonoidHom.mul_apply, Units.val_mul, norm_mul,
     W.isSplitting.norm_apply, one_mul, HeckeCharacter.norm_normPow_apply]
   simp
+
+/-! ### The character `χ_𝔸` on finite ideles -/
+
+open NumberField.FiniteAdeleRing
+
+omit [IsCMField E] in
+/-- The norm of the idele with finite part `x` and infinite part `1` is `[x]⁻¹`, where
+`[x] = |x|⁻¹` is the generalised index of `x`. -/
+private theorem coe_ideleClassNorm_ofFiniteIdele (x : 𝔸ᶠ[E]ˣ) :
+    (((ideleClassNorm (IdeleGroup.ofFiniteIdele (𝓞 E) E x : IdeleClassGroup (𝓞 E) E) : NNReal) :
+      ℝ)) = (genIndex E (x : 𝔸ᶠ[E]) : ℝ)⁻¹ := by
+  rw [ideleClassNorm_mk, coe_ideleNorm_ofFiniteIdele, genIndex_units_eq_inv_norm, inv_inv]
+
+/-- **`χ_𝔸` on finite ideles.** At the idele with finite part `x` and infinite part `1`,
+`χ_𝔸(x) = υ(x) [x]^{1/2}`, where `[x] = |x|⁻¹` is the generalised index of `x`. -/
+theorem finitePart_adelicChar_apply (x : 𝔸ᶠ[E]ˣ) :
+    (W.adelicChar.finitePart x : ℂ) =
+      W.υ.finitePart x * ((genIndex E (x : 𝔸ᶠ[E]) : ℝ) ^ (2⁻¹ : ℝ) : ℝ) := by
+  have h_nonneg : (0 : ℝ) ≤ genIndex E (x : 𝔸ᶠ[E]) := by exact_mod_cast genIndex_nonneg _
+  have h_exp : (-(2⁻¹ : ℂ)) = ((-(2⁻¹ : ℝ) : ℝ) : ℂ) := by push_cast; rfl
+  -- `([x]⁻¹)^{−1/2} = [x]^{1/2}` in `ℝ`
+  have h_pow : ((genIndex E (x : 𝔸ᶠ[E]) : ℝ)⁻¹) ^ (-(2⁻¹ : ℝ)) =
+      (genIndex E (x : 𝔸ᶠ[E]) : ℝ) ^ (2⁻¹ : ℝ) := by
+    rw [Real.inv_rpow h_nonneg, Real.rpow_neg h_nonneg, inv_inv]
+  simp only [HeckeCharacter.finitePart_apply]
+  rw [adelicChar_apply, coe_ideleClassNorm_ofFiniteIdele, h_exp,
+    ← Complex.ofReal_cpow (inv_nonneg.2 h_nonneg), h_pow]
+
+/-- `χ_𝔸` is trivial at the ideles with finite part a unit of `Ô` and infinite part `1`. -/
+theorem integralUnits_le_ker_finitePart_adelicChar :
+    integralUnits (𝓞 E) E ≤ W.adelicChar.finitePart.toMonoidHom.ker := fun u hu ↦ by
+  rw [MonoidHom.mem_ker]
+  ext
+  simp [HeckeCharacter.finitePart_apply, adelicChar_apply, W.isSplitting.apply_ofFiniteIdele hu,
+    ideleClassNorm_mk, ideleNorm_ofFiniteIdele_eq_one_of_mem_integralUnits hu]
+
+/-- `|χ_𝔸(x)|² = [x]` on finite ideles. -/
+theorem norm_finitePart_adelicChar_sq (x : 𝔸ᶠ[E]ˣ) :
+    ‖(W.adelicChar.finitePart x : ℂ)‖ ^ 2 = genIndex E (x : 𝔸ᶠ[E]) := by
+  have h_nonneg : (0 : ℝ) ≤ genIndex E (x : 𝔸ᶠ[E]) := by exact_mod_cast genIndex_nonneg _
+  rw [HeckeCharacter.finitePart_apply, norm_adelicChar_apply, coe_ideleClassNorm_ofFiniteIdele,
+    Real.inv_rpow h_nonneg, Real.rpow_neg h_nonneg, inv_inv, ← one_div, ← Real.sqrt_eq_rpow,
+    Real.sq_sqrt h_nonneg]
+
+/-- `χ_𝔸(conj x) = conj χ_𝔸(x)` on finite ideles. -/
+theorem finitePart_adelicChar_star (x : 𝔸ᶠ[E]ˣ) :
+    (W.adelicChar.finitePart (star x) : ℂ) = conj (W.adelicChar.finitePart x : ℂ) := by
+  rw [finitePart_adelicChar_apply, finitePart_adelicChar_apply, Units.coe_star,
+    IsCMField.genIndex_star, W.isSplitting.finitePart_star, map_mul, Complex.conj_ofReal]
 
 /-! ### The adelic vacuum and the semicharacter -/
 

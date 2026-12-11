@@ -58,7 +58,7 @@ The multiplier satisfies the following laws, which pass to every `Δ_χ`:
   `𝔸_f^× / Ô^×`, with `Matrix.GeneralLinearGroup.IsSaturating.glMultiplier_eq` (independence of
   `u`), `Matrix.GeneralLinearGroup.IsSaturating.lift_glMultiplier` (`Δ_χ(g) = χ(det u)`),
   `glMultiplier_map_mul_mul_map`, `glMultiplier_eq_one_of_mem`,
-  `glMultiplier_map_mul_diagGL_mul_map`, `glMultiplier_inv`, `glMultiplier_eq_of_transpose`,
+  `glMultiplier_map_mul_diagGL_mul_map`, `glMultiplier_inv`, `glMultiplier_transpose`,
   `glMultiplier_fromBlocksGL` and `glMultiplier_cutGL_mul_cutGL_one_sub`.
 
 ## References
@@ -192,12 +192,12 @@ theorem glMultiplier_inv (g : GL n 𝔸ᶠ[E]) :
   rw [hu.inv.glMultiplier_eq, hu.glMultiplier_eq, map_mul, QuotientGroup.mk_mul]
 
 /-- **The multiplier of the transpose.** `Δ(gᵀ) = Δ(g)`. -/
-theorem glMultiplier_eq_of_transpose {g g' : GL n 𝔸ᶠ[E]}
-    (hg : (g' : Matrix n n 𝔸ᶠ[E]) = (g : Matrix n n 𝔸ᶠ[E])ᵀ) :
-    glMultiplier g' = glMultiplier g := by
+@[simp]
+theorem glMultiplier_transpose (g : GL n 𝔸ᶠ[E]) :
+    glMultiplier (transposeMulEquiv n g).unop = glMultiplier g := by
   obtain ⟨u, hu⟩ := exists_isSaturating g
-  obtain ⟨u', hu'⟩ := exists_isSaturating g'
-  obtain ⟨t, ht⟩ := hu.exists_det_eq_mul_of_transpose hg hu'
+  obtain ⟨u', hu'⟩ := exists_isSaturating (transposeMulEquiv n g).unop
+  obtain ⟨t, ht⟩ := hu.exists_det_eq_mul_of_transpose hu'
   rw [hu'.glMultiplier_eq, hu.glMultiplier_eq, ht, QuotientGroup.mk_mul_of_mem]
   rw [← range_units_map_val_eq_integralUnits]
   exact ⟨t, rfl⟩

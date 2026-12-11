@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Complex.Circle
+public import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Basic
 public import TauCeti.NumberTheory.NumberField.CMType.InfinitePlace
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.FiniteComponent
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.InfinityType
+public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Restriction
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.GaloisAction
 
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
@@ -61,6 +63,8 @@ phase on the ideles whose finite part is a unit of `Ô`, and `IsSplitting` state
 * `TauCeti.GlobalNumberFields.HeckeCharacter.IsSplitting.apply_mul_conj`: `υ(x conj x) = 1`.
 * `TauCeti.GlobalNumberFields.HeckeCharacter.IsSplitting.apply_ofFiniteIdele`: `υ` is trivial on
   the finite ideles in `Ô^×`.
+* `TauCeti.GlobalNumberFields.HeckeCharacter.IsSplitting.finitePart_star`: on finite ideles,
+  `υ(conj x) = conj υ(x)`.
 * `TauCeti.GlobalNumberFields.HeckeCharacter.IsSplitting.finiteComponent_apply_eq_one`: `υ` is
   unramified, its component at a finite place `v` being trivial on `𝓞_v^×`.
 * `TauCeti.GlobalNumberFields.HeckeCharacter.IsSplitting.infiniteComponent_apply`: the component
@@ -204,6 +208,18 @@ theorem apply_ofFiniteIdele (hυ : υ.IsSplitting Φ) {u : (FiniteAdeleRing (�
   refine Units.ext ?_
   rw [hυ.apply_of_mem_integralUnits _ (by rwa [IdeleGroup.toFiniteIdele_ofFiniteIdele])]
   simp
+
+open scoped ComplexConjugate in
+/-- **A splitting character on conjugate finite ideles.** At the idele with finite part `conj x`
+and infinite part `1`, `υ(conj x) = conj υ(x)`, as `υ` is unitary and inverted by conjugation. -/
+theorem finitePart_star (hυ : υ.IsSplitting Φ) (x : (FiniteAdeleRing (𝓞 E) E)ˣ) :
+    (υ.finitePart (star x) : ℂ) = conj (υ.finitePart x : ℂ) := by
+  have h_conj : IdeleGroup.ofFiniteIdele (𝓞 E) E (star x) =
+      complexConj E • IdeleGroup.ofFiniteIdele (𝓞 E) E x := by
+    rw [← units_map_finiteAdeleGaloisAction_complexConj, ofFiniteIdele_map_finiteAdeleGaloisAction]
+  simp only [finitePart_apply]
+  rw [h_conj, ← ideleClass_smul_mk, hυ.apply_conj, Units.val_inv_eq_inv_val,
+    Complex.inv_eq_conj (hυ.norm_apply _)]
 
 /-- **A splitting character is unramified**: its component at a finite place `v` is trivial on
 the units of `𝓞_v`, the `u ∈ E_v^×` with `|u|_v = 1`. -/

@@ -119,6 +119,11 @@ theorem signMatrix_eq_diagonal : signMatrix ε = diagonal fun i ↦ ((ε i : ℤ
 /-- The unitary group `U(ε)` of the hermitian form `star x ⬝ᵥ diag(ε) *ᵥ y` on `ι → ℂ`. -/
 abbrev unitaryGroup : Subgroup (GL ι ℂ) := Matrix.unitaryGroupOf (signMatrix ε)
 
+/-- `U(ε)` is the unitary group `U(diag ε)` of the diagonal matrix of the signs. -/
+theorem unitaryGroup_eq_unitaryGroupOf_diagonal :
+    unitaryGroup ε = Matrix.unitaryGroupOf (diagonal fun i ↦ ((ε i : ℤ) : ℂ)) :=
+  (rfl)
+
 variable {ε}
 
 omit [Fintype ι] [DecidableEq ι] in

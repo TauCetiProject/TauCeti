@@ -16,6 +16,7 @@ public import Mathlib.RingTheory.Finiteness.Basic
 import Mathlib.LinearAlgebra.Dimension.Constructions
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.LinearAlgebra.Matrix.Dual
+import Mathlib.LinearAlgebra.Matrix.SchurComplement
 import TauCeti.Algebra.Algebra.Subalgebra.Matrix
 import TauCeti.Data.Matrix.Mul
 
@@ -115,6 +116,11 @@ vanishing on the range is a dot product with such a `z`.
   `Aᵀ`) consists of the vectors orthogonal to the kernel of `A` for the dot product.
 * `Matrix.forall_mulVec_mem_span_singleton_iff`: the column range of `A` lies in the line spanned
   by `y` if and only if `A` is an outer product `vecMulVec y ξ`.
+* `TauCeti.mem_span_col_fromBlocks_zero_iff`, `TauCeti.mem_span_col_fromBlocks_neg_iff`: the
+  `S`-spans of the columns of the block matrices `[M, 0; 0, N]` and `[X, -c; Y, c]`, the latter
+  `L₁ × L₂` when `c` spans `L₁ ∩ L₂` and `X + Y` spans `L₁ + L₂`.
+* `TauCeti.exists_det_mul_det_eq_of_span_col_eq_inf_of_span_col_eq_sup`: if `c Sⁿ = w₁ Sⁿ ∩ w₂ Sⁿ`
+  and `d Sⁿ = w₁ Sⁿ + w₂ Sⁿ`, then `det c · det d = det w₁ · det w₂` up to a unit of `S`.
 -/
 
 public section
@@ -848,3 +854,128 @@ theorem coe_rangeMulVecBilinOfUniqueEquivSpan_symm_apply (R : Type*) [Semiring R
   (rfl)
 
 end Matrix
+
+/-! ### Sums and intersections of column spans -/
+
+namespace TauCeti
+
+open Matrix
+
+section SpanColSupInf
+
+variable {T A : Type*} [CommRing T] [CommRing A] [Algebra T A] {S : Subalgebra T A}
+
+/-- The `S`-span of the columns of the block-diagonal matrix of `M` and `N` is the product of the
+spans of the columns of `M` and of `N`. -/
+theorem mem_span_col_fromBlocks_zero_iff {m m' o o' : Type*} [Finite o] [Finite o']
+    {M : Matrix m o A} {N : Matrix m' o' A} {v : m ⊕ m' → A} :
+    v ∈ Submodule.span S (Set.range (fromBlocks M 0 0 N).col) ↔
+      v ∘ Sum.inl ∈ Submodule.span S (Set.range M.col) ∧
+        v ∘ Sum.inr ∈ Submodule.span S (Set.range N.col) := by
+  have := Fintype.ofFinite o
+  have := Fintype.ofFinite o'
+  simp only [mem_span_col_iff]
+  constructor
+  · rintro ⟨y, hy, rfl⟩
+    exact ⟨⟨y ∘ Sum.inl, fun j ↦ hy _, by simp [fromBlocks_mulVec]⟩,
+      ⟨y ∘ Sum.inr, fun j ↦ hy _, by simp [fromBlocks_mulVec]⟩⟩
+  · rintro ⟨⟨y₁, hy₁, h₁⟩, ⟨y₂, hy₂, h₂⟩⟩
+    refine ⟨Sum.elim y₁ y₂, fun i ↦ i.rec hy₁ hy₂, funext fun i ↦ ?_⟩
+    cases i with
+    | inl i => simpa [fromBlocks_mulVec] using congrFun h₁ i
+    | inr i => simpa [fromBlocks_mulVec] using congrFun h₂ i
+
+/-- **The block matrix `[X, -c; Y, c]` spans `L₁ × L₂`.** Let `L₁`, `L₂` be `S`-submodules of
+`Aⁿ`, let the columns of `c` span `L₁ ∩ L₂`, and let `X` and `Y` have columns in `L₁` and in `L₂`
+such that the columns of `X + Y` span `L₁ + L₂`. Then the columns of `[X, -c; Y, c]` span
+`L₁ × L₂`. -/
+theorem mem_span_col_fromBlocks_neg_iff {n : Type*} [Finite n] {L₁ L₂ : Submodule S (n → A)}
+    {X Y c : Matrix n n A}
+    (hX : ∀ j, X.col j ∈ L₁) (hY : ∀ j, Y.col j ∈ L₂)
+    (hc : Submodule.span S (Set.range c.col) = L₁ ⊓ L₂)
+    (hd : Submodule.span S (Set.range (X + Y).col) = L₁ ⊔ L₂) {v : n ⊕ n → A} :
+    v ∈ Submodule.span S (Set.range (fromBlocks X (-c) Y c).col) ↔
+      v ∘ Sum.inl ∈ L₁ ∧ v ∘ Sum.inr ∈ L₂ := by
+  have := Fintype.ofFinite n
+  have hX' {t : n → A} (ht : ∀ j, t j ∈ S) : X *ᵥ t ∈ L₁ :=
+    Submodule.span_le.2 (by rintro _ ⟨j, rfl⟩; exact hX j) (mem_span_col_iff.2 ⟨t, ht, rfl⟩)
+  have hY' {t : n → A} (ht : ∀ j, t j ∈ S) : Y *ᵥ t ∈ L₂ :=
+    Submodule.span_le.2 (by rintro _ ⟨j, rfl⟩; exact hY j) (mem_span_col_iff.2 ⟨t, ht, rfl⟩)
+  rw [mem_span_col_iff]
+  constructor
+  · rintro ⟨s, hs, rfl⟩
+    have hc' := hc.le (mem_span_col_iff.2 ⟨_, fun i ↦ hs (Sum.inr i), rfl⟩)
+    simp only [fromBlocks_mulVec, Sum.elim_comp_inl, Sum.elim_comp_inr, neg_mulVec]
+    exact ⟨L₁.add_mem (hX' fun i ↦ hs _) (L₁.neg_mem hc'.1), L₂.add_mem (hY' fun i ↦ hs _) hc'.2⟩
+  · -- `v = p + q` with `p ∈ L₁`, `q ∈ L₂`: write `p + q = (X + Y) t`, then the residual vector
+    -- `q - Y t` lies in `L₁ ∩ L₂`, so it is `c t'`.
+    rintro ⟨hp, hq⟩
+    obtain ⟨t, ht, hdt⟩ := mem_span_col_iff.1 (hd.ge (Submodule.add_mem_sup hp hq))
+    rw [add_mulVec] at hdt
+    have hr : v ∘ Sum.inr - Y *ᵥ t ∈ L₁ ⊓ L₂ := by
+      refine ⟨?_, L₂.sub_mem hq (hY' ht)⟩
+      rw [show v ∘ Sum.inr - Y *ᵥ t = -(v ∘ Sum.inl - X *ᵥ t) by
+        rw [neg_sub, sub_eq_sub_iff_add_eq_add, hdt, add_comm]]
+      exact L₁.neg_mem (L₁.sub_mem hp (hX' ht))
+    obtain ⟨t', ht', hct⟩ := mem_span_col_iff.1 (hc.ge hr)
+    have h₁ : X *ᵥ t - c *ᵥ t' = v ∘ Sum.inl := by
+      rw [hct, sub_sub_eq_add_sub, hdt, add_sub_cancel_right]
+    have h₂ : Y *ᵥ t + c *ᵥ t' = v ∘ Sum.inr := by rw [hct]; abel
+    refine ⟨Sum.elim t t', fun i ↦ i.rec ht ht', funext fun i ↦ ?_⟩
+    cases i with
+    | inl i => simpa [fromBlocks_mulVec, sub_eq_add_neg, neg_mulVec] using congrFun h₁ i
+    | inr i => simpa [fromBlocks_mulVec] using congrFun h₂ i
+
+variable {n : Type*} [Fintype n] [DecidableEq n]
+
+open GeneralLinearGroup in
+/-- **The determinants of the sum and the intersection of two lattices.** Let the columns of
+`w₁`, `w₂ ∈ GL_n(A)` span the `S`-modules `L₁ = w₁ Sⁿ` and `L₂ = w₂ Sⁿ`, and let the columns of
+`c`, `d ∈ GL_n(A)` span `L₁ ∩ L₂` and `L₁ + L₂`. Then `det c · det d = det w₁ · det w₂ · t` for a
+unit `t` of `S`. -/
+theorem exists_det_mul_det_eq_of_span_col_eq_inf_of_span_col_eq_sup {w₁ w₂ c d : GL n A}
+    (hc : Submodule.span S (Set.range (c : Matrix n n A).col) =
+      Submodule.span S (Set.range (w₁ : Matrix n n A).col) ⊓
+        Submodule.span S (Set.range (w₂ : Matrix n n A).col))
+    (hd : Submodule.span S (Set.range (d : Matrix n n A).col) =
+      Submodule.span S (Set.range (w₁ : Matrix n n A).col) ⊔
+        Submodule.span S (Set.range (w₂ : Matrix n n A).col)) :
+    ∃ t : Sˣ, det c * det d = det w₁ * det w₂ * Units.map (S.val : S →* A) t := by
+  -- Write each column of `d` as `x j + y j` with `x j ∈ L₁` and `y j ∈ L₂`.
+  have hcol (j : n) : ∃ x ∈ Submodule.span S (Set.range (w₁ : Matrix n n A).col),
+      ∃ y ∈ Submodule.span S (Set.range (w₂ : Matrix n n A).col),
+        x + y = (d : Matrix n n A).col j :=
+    Submodule.mem_sup.1 (hd ▸ Submodule.subset_span ⟨j, rfl⟩)
+  choose x hx y hy hxy using hcol
+  set X : Matrix n n A := Matrix.of fun i j ↦ x j i
+  set Y : Matrix n n A := Matrix.of fun i j ↦ y j i
+  have hXY : X + Y = d := by
+    ext i j
+    simpa [X, Y] using congrFun (hxy j) i
+  -- `det [X, -c; Y, c] = det c · det (X + Y)`, by the Schur complement of `c`.
+  set M : Matrix (n ⊕ n) (n ⊕ n) A := fromBlocks X (-(c : Matrix n n A)) Y c
+  have hdetM : M.det = (c : Matrix n n A).det * (d : Matrix n n A).det := by
+    let := Units.invertible c
+    rw [det_fromBlocks₂₂, neg_mul, mul_invOf_self, neg_mul, Matrix.one_mul, sub_neg_eq_add, hXY]
+  -- The columns of `M` and of the block-diagonal matrix of `w₁` and `w₂` both span `L₁ × L₂`.
+  have hspan : Submodule.span S (Set.range
+      (fromBlocks (w₁ : Matrix n n A) 0 0 (w₂ : Matrix n n A)).col) =
+        Submodule.span S (Set.range M.col) := by
+    ext v
+    rw [mem_span_col_fromBlocks_zero_iff,
+      mem_span_col_fromBlocks_neg_iff (X := X) (Y := Y) hx hy hc (hXY ▸ hd)]
+  obtain ⟨k, hk⟩ := Matrix.exists_eq_mul_map_of_span_col_eq
+    ⟨fromBlocks ((w₁⁻¹ : GL n A) : Matrix n n A) 0 0 ((w₂⁻¹ : GL n A) : Matrix n n A),
+      by simp [fromBlocks_multiply]⟩ hspan
+  refine ⟨det k, Units.ext ?_⟩
+  have hk' : ((map S.val.toRingHom k : GL (n ⊕ n) A) : Matrix (n ⊕ n) (n ⊕ n) A).det =
+      ((det k : S) : A) := by
+    rw [← val_det_apply, GeneralLinearGroup.map_det]
+    rfl
+  have h := congrArg Matrix.det hk
+  rw [hdetM, det_mul, det_fromBlocks_zero₂₁, hk'] at h
+  simp [val_det_apply, h]
+
+end SpanColSupInf
+
+end TauCeti

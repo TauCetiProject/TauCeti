@@ -41,6 +41,9 @@ hence σ-compact, and `G(s)` is second countable with measurable multiplication,
 * `TauCeti.infiniteAdelicUnitaryGroup.proj s w`: the component `G_∞(s) → U(diag s)(ℂ)` at `w`, and
   `TauCeti.infiniteAdelicUnitaryGroup.ofPlaces s`: the element with prescribed components.
 * `TauCeti.infiniteAdelicUnitaryGroup.placeEquiv E s`: `G_∞(s) ≃ ∏_w U(diag s)(ℂ)`.
+* `TauCeti.CMType.unitaryAt Φ w s`: the component `G_∞(s) → U(diag s)(ℂ)` at `w` read through the
+  embedding `Φ_w` of a CM type `Φ` above `w` (`TauCeti.CMType.infiniteAdeleToComplex`), which is
+  continuous (`TauCeti.CMType.continuous_unitaryAt`).
 * `TauCeti.adelicUnitaryGroup.prodEquiv E s`: `G(s) ≃ G_∞(s) × G_f`.
 * `TauCeti.infiniteAdelicUnitaryGroup.size`: the size `∏_w ‖x_w‖` of `x ∈ G_∞(s)`, the product
   over the infinite places of the operator norms of the components.
@@ -187,6 +190,39 @@ theorem placeEquiv_symm_apply
   (rfl)
 
 end infiniteAdelicUnitaryGroup
+
+/-! ### The components of `G_∞(s)` read through a CM type -/
+
+namespace CMType
+
+variable {E : Type*} [Field E] [CharZero E] [Algebra.IsIntegral ℚ E] [IsCMField E] {ι : Type*}
+  [Fintype ι] [DecidableEq ι] (Φ : CMType E)
+
+/-- The component `G_∞(s) → U(diag s)(ℂ)` at an infinite place `w`, read in `ℂ` through the
+embedding `Φ_w` of the CM type `Φ` above `w`: the base change `unitaryGroupOf.map` along
+`Φ.infiniteAdeleToComplex w`. It differs from `TauCeti.infiniteAdelicUnitaryGroup.proj s w`, which
+reads the component through the embedding attached to `w`, by complex conjugation of the entries
+when that embedding is not in `Φ`. -/
+def unitaryAt (w : InfinitePlace E) (s : ι → ℤˣ) :
+    infiniteAdelicUnitaryGroup E s →* unitaryGroupOf (diagonal fun i ↦ ((s i : ℤ) : ℂ)) :=
+  (MulEquiv.subgroupCongr (by simp only [diagonal_map (map_zero _), map_intCast])).toMonoidHom.comp
+    (unitaryGroupOf.map (Φ.infiniteAdeleToComplex_star w))
+
+/-- The matrix of `Φ.unitaryAt w s g` is that of `g` with the entries read through `Φ_w`. -/
+@[simp]
+theorem coe_unitaryAt (w : InfinitePlace E) (s : ι → ℤˣ) (g : infiniteAdelicUnitaryGroup E s) :
+    ((Φ.unitaryAt w s g : GL ι ℂ) : Matrix ι ι ℂ) =
+      ((g : GL ι (InfiniteAdeleRing E)) : Matrix ι ι _).map (Φ.infiniteAdeleToComplex w) := by
+  simp [unitaryAt]
+
+/-- The component `G_∞(s) → U(diag s)(ℂ)` at `w` read through `Φ_w` is continuous. -/
+theorem continuous_unitaryAt (w : InfinitePlace E) (s : ι → ℤˣ) :
+    Continuous (Φ.unitaryAt w s) :=
+  (unitaryGroupOf.isClosedEmbedding_val (isUnit_diagonal_intCast_units s)).continuous_iff.2 <| by
+    simpa only [Function.comp_def, coe_unitaryAt] using
+      unitaryGroupOf.continuous_val.matrix_map (Φ.continuous_infiniteAdeleToComplex w)
+
+end CMType
 
 /-! ### The size of an element of `G_∞(s)` -/
 
