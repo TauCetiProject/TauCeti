@@ -9,7 +9,7 @@ public import Mathlib.Analysis.Normed.Lp.lpSpace
 public import Mathlib.MeasureTheory.Function.LpSpace.Basic
 public import Mathlib.Probability.Process.Filtration
 public import TauCeti.MeasureTheory.Function.ConditionalExpectation.Relative
-import TauCeti.Analysis.Normed.Lp.ENorm
+import TauCeti.MeasureTheory.Function.LpSeminorm.Count
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.SequenceValued
 import TauCeti.Probability.Martingale.Difference.Projection
@@ -149,7 +149,8 @@ private theorem eLpNorm_condDiff_le {u : Ω → lp (fun _ : ℕ ↦ E) s} (hu : 
     rw [← eLpNorm_eNorm u hu.aestronglyMeasurable]
     congr 1
     ext ω
-    exact lp.eNorm_eq_tsum_rpow hs (u ω)
+    exact (lp.eLpNorm_count (u ω)).symm.trans
+      (eLpNorm_count_eq_tsum (zero_lt_one.trans_le Fact.out).ne' hs _)
 
 omit [NormedSpace ℝ E] [CompleteSpace E] [Fact (1 ≤ r)] in
 private theorem mul_eLpNorm_lt_top {u : Ω → lp (fun _ : ℕ ↦ E) s} (hu : MemLp u r μ)
@@ -164,12 +165,12 @@ private theorem ae_memℓp_condDiff {u : Ω → lp (fun _ : ℕ ↦ E) s} (hu : 
     (hr : r ≠ ∞) (hsr : s ≤ r) :
     ∀ᵐ ω ∂μ, Memℓp (fun j ↦ condDiff ℱ μ u j ω) s := by
   have hs := ne_top_of_le_ne_top hr hsr
-  have hs0 : 0 < s.toReal := ENNReal.toReal_pos (zero_lt_one.trans_le Fact.out).ne' hs
+  have hs0 : s ≠ 0 := (zero_lt_one.trans_le Fact.out).ne'
   set G : Ω → ℝ≥0∞ := fun ω ↦ (∑' j, ‖condDiff ℱ μ u j ω‖ₑ ^ s.toReal) ^ (1 / s.toReal)
   have hG : MemLp G r μ := (eLpNorm_condDiff_le hu hs hsr).trans_lt (mul_eLpNorm_lt_top hu hr)
   filter_upwards [hG.ae_enorm_lt_top (zero_lt_one.trans_le Fact.out).ne'] with ω hω
-  rw [eNorm_eq_self, ENNReal.rpow_lt_top_iff_of_pos (by positivity)] at hω
-  exact (memℓp_iff_tsum_eNorm_rpow_ne_top hs0).2 hω.ne
+  rw [eNorm_eq_self] at hω
+  exact (memℓp_iff_eLpNorm_count_lt_top hs0).2 (by rwa [eLpNorm_count_eq_tsum hs0 hs])
 
 variable (ℱ μ) in
 /-- The conditional difference sequence of `u` as an element of `ℓˢ(E)`, where it lies in
@@ -200,7 +201,8 @@ private theorem eLpNorm_condDiffLp_le {u : Ω → lp (fun _ : ℕ ↦ E) s} (hu 
       (aestronglyMeasurable_condDiff (ℱ := ℱ) u j).eNorm.pow_const _).pow_const
         _).aestronglyMeasurable ?_) (eLpNorm_condDiff_le hu hs hsr)
   filter_upwards [ae_condDiffLp_apply (ℱ := ℱ) hu hr hsr] with ω hω
-  rw [eNorm_eq_self, lp.eNorm_eq_tsum_rpow hs]
+  rw [eNorm_eq_self, ← lp.eLpNorm_count,
+    eLpNorm_count_eq_tsum (zero_lt_one.trans_le Fact.out).ne' hs]
   simp only [hω]
 
 private theorem memLp_condDiffLp {u : Ω → lp (fun _ : ℕ ↦ E) s} (hu : MemLp u r μ)
