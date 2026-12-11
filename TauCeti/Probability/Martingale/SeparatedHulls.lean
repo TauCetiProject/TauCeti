@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Probability.Martingale.PaleyWalsh
 public import TauCeti.Probability.Process.BlockAverage.Dyadic
-import Mathlib.Analysis.Normed.Affine.AddTorsor
 
 /-!
 # Binary martingales from separated convex hulls
@@ -40,9 +39,11 @@ open MeasureTheory ProbabilityTheory Set
 
 namespace TauCeti
 
+open Probability
+
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
-private local instance blockMeanNNRatModule : Module ℚ≥0 E :=
+private local instance blockAverageNNRatModule : Module ℚ≥0 E :=
   Module.compHom E (algebraMap ℚ≥0 ℝ)
 
 private def blockAddress {n : ℕ} (e : Fin n → Bool) : ℕ :=
@@ -53,39 +54,57 @@ private theorem blockAddress_snoc {n : ℕ} (e : Fin n → Bool) (b : Bool) :
   have h : (List.ofFn (Fin.snoc e b)).reverse = b :: (List.ofFn e).reverse := by
     rw [List.ofFn_succ']
     simp only [Fin.snoc_castSucc, Fin.snoc_last, List.concat_eq_append, List.reverse_concat]
-  -- Rewrite the list before decoding: the intermediate bit vector has a dependent width.
+  have hbits : BitVec.ofBoolListLE (b :: (List.ofFn e).reverse) =
+      (BitVec.ofBoolListLE (List.ofFn e).reverse).concat b := by
+    apply BitVec.eq_of_getLsbD_eq
+    intro i _
+    cases i <;> simp only [BitVec.getLsbD_ofBoolListLE, BitVec.getLsbD_concat_zero,
+      BitVec.getLsbD_concat_succ, List.getD_cons_zero, List.getD_cons_succ]
+  -- Decode only after rewriting the list, whose length determines the bit-vector width.
   exact (congrArg (fun l : List Bool => (BitVec.ofBoolListLE l).toNat) h).trans
-    (by simpa only [blockAddress, BitVec.ofBoolListLE, BitVec.toNat_concat] using
+    (by simpa only [hbits, BitVec.toNat_concat, blockAddress] using
       congrArg (fun j => j + b.toNat) (Nat.mul_comm (blockAddress e) 2))
 
 private theorem blockAddress_lt {n : ℕ} (e : Fin n → Bool) : blockAddress e < 2 ^ n := by
   simpa [blockAddress] using (BitVec.ofBoolListLE (List.ofFn e).reverse).isLt
 
+private theorem blockAddress_zero (e : Fin 0 → Bool) : blockAddress e = 0 := by
+  have := blockAddress_lt e
+  omega
+
 private def blockAmplitude (x : ℕ → E) (N n : ℕ) (e : Fin n → Bool) : E :=
   if n < N then (2 : ℝ)⁻¹ •
-    (dyadicBlockMean x (N - (n + 1)) (2 * blockAddress e + 1) -
-      dyadicBlockMean x (N - (n + 1)) (2 * blockAddress e)) else 0
+    (dyadicBlockAverage x (N - (n + 1)) (2 * blockAddress e + 1) -
+      dyadicBlockAverage x (N - (n + 1)) (2 * blockAddress e)) else 0
 
 private theorem blockProcess_eq {Ω : Type*} (r : ℕ → Ω → Bool) (x : ℕ → E)
     (N n : ℕ) (hn : n ≤ N) (ω : Ω) :
-    paleyWalshProcess r (dyadicBlockMean x N 0) (blockAmplitude x N) n ω =
-      dyadicBlockMean x (N - n) (blockAddress (bitPrefix r n ω)) := by
+    paleyWalshProcess r (dyadicBlockAverage x N 0) (blockAmplitude x N) n ω =
+      dyadicBlockAverage x (N - n) (blockAddress (bitPrefix r n ω)) := by
   induction n with
   | zero =>
-    have h : blockAddress (bitPrefix r 0 ω) = 0 :=
-      congrArg (fun l : List Bool => (BitVec.ofBoolListLE l.reverse).toNat) List.ofFn_zero
-    simpa using congrArg (dyadicBlockMean x N) h.symm
+    simp [blockAddress_zero]
   | succ n ih =>
     have hn' : n < N := by omega
     have hN : N - n = N - (n + 1) + 1 := by omega
     rw [Nat.cast_succ,
-      paleyWalshProcess_natCast_add_one, ih (by omega), hN, dyadicBlockMean_succ ℝ,
+      paleyWalshProcess_natCast_add_one, ih (by omega), hN, dyadicBlockAverage_succ ℝ,
       bitPrefix_succ, blockAddress_snoc]
     simp only [blockAmplitude, hn', ↓reduceIte]
     cases r n ω <;> simp only [Bool.false_eq_true, ↓reduceIte,
       Bool.toNat_false, Bool.toNat_true, add_zero]
     · rw [← smul_neg, neg_sub, ← invOf_eq_inv, ← left_sub_midpoint (R := ℝ), add_sub_cancel]
     · rw [← invOf_eq_inv, ← right_sub_midpoint (R := ℝ), add_sub_cancel]
+
+private theorem norm_blockProcess_sub {Ω : Type*} (r : ℕ → Ω → Bool) (x : ℕ → E)
+    (N n : ℕ) (hn : n < N) (ω : Ω) :
+    ‖paleyWalshProcess r (dyadicBlockAverage x N 0) (blockAmplitude x N) (n + 1) ω -
+      paleyWalshProcess r (dyadicBlockAverage x N 0) (blockAmplitude x N) n ω‖ =
+        ‖dyadicBlockAverage x (N - (n + 1)) (2 * blockAddress (bitPrefix r n ω)) -
+          dyadicBlockAverage x (N - (n + 1)) (2 * blockAddress (bitPrefix r n ω) + 1)‖ / 2 := by
+  rw [paleyWalshProcess_natCast_add_one, add_sub_cancel_left]
+  cases r n ω <;>
+    simp [blockAmplitude, hn, norm_smul, norm_sub_rev, div_eq_inv_mul]
 
 private theorem blockEnd_le (N n k : ℕ) (hn : n ≤ N) (hk : k < 2 ^ n) :
     (k + 1) * 2 ^ (N - n) ≤ 2 ^ N := by
@@ -109,13 +128,13 @@ theorem exists_paleyWalshProcess_norm_le_and_le_norm_sub_of_separated_hulls
         (∀ n ≤ N, ∀ ω, ‖paleyWalshProcess r a v n ω‖ ≤ C) ∧
         (∀ n < N, ∀ ω, δ / 2 ≤
           ‖paleyWalshProcess r a v (n + 1) ω - paleyWalshProcess r a v n ω‖) := by
-  refine ⟨dyadicBlockMean x N 0, blockAmplitude x N, ?_, fun r => ⟨?_, ?_⟩⟩
+  refine ⟨dyadicBlockAverage x N 0, blockAmplitude x N, ?_, fun r => ⟨?_, ?_⟩⟩
   · intro n hn
     funext e
     simp [blockAmplitude, not_lt.mpr hn]
   · intro n hn ω
     rw [blockProcess_eq r x N n hn ω]
-    exact norm_dyadicBlockMean_le _ _ fun i hi =>
+    exact norm_dyadicBlockAverage_le _ _ fun i hi =>
       hx i (hi.2.trans_le (blockEnd_le N n _ hn (blockAddress_lt _)))
   · intro n hn ω
     let k := blockAddress (bitPrefix r n ω)
@@ -126,27 +145,15 @@ theorem exists_paleyWalshProcess_norm_le_and_le_norm_sub_of_separated_hulls
       dsimp [k]
       rw [pow_succ]
       omega
-    have h := le_norm_dyadicBlockMean_sub (x := x) (δ := δ) m k (fun u hu v hv => by
+    have h := le_norm_dyadicBlockAverage_sub (x := x) (δ := δ) m k (fun u hu v hv => by
       apply hsep ((2 * k + 1) * 2 ^ m - 1) ?_ u hu v
         (convexHull_mono (image_mono (Ioo_subset_Ioo_right hend)) hv)
       have : 0 < 2 ^ m := by positivity
       have hsplit : (2 * k + 2) * 2 ^ m = (2 * k + 1) * 2 ^ m + 2 ^ m := by ring
       have hc : 0 < (2 * k + 1) * 2 ^ m := by positivity
       omega)
-    have hN : N - n = m + 1 := by dsimp [m]; omega
-    rw [← Nat.cast_succ, blockProcess_eq r x N (n + 1) (by omega) ω,
-      blockProcess_eq r x N n (by omega) ω, hN, dyadicBlockMean_succ ℝ,
-      bitPrefix_succ, blockAddress_snoc, ← dist_eq_norm]
-    -- Align the locally abbreviated depths in the two means so the midpoint lemmas match.
-    change δ / 2 ≤ dist (dyadicBlockMean x m (2 * k + (r n ω).toNat))
-      (midpoint ℝ (dyadicBlockMean x m (2 * k)) (dyadicBlockMean x m (2 * k + 1)))
-    cases r n ω
-    · simp only [Bool.toNat_false, add_zero]
-      rw [dist_left_midpoint, Real.norm_ofNat, dist_eq_norm]
-      linarith
-    · simp only [Bool.toNat_true]
-      rw [dist_right_midpoint, Real.norm_ofNat, dist_eq_norm]
-      linarith
+    rw [norm_blockProcess_sub r x N n hn ω]
+    exact div_le_div_of_nonneg_right h (by norm_num)
 
 /-- A sequence bounded by `C` on its first `2 ^ N` vectors with separated initial and
 remaining finite hulls gives a binary martingale. Its norm is at most `C` at times `0`
