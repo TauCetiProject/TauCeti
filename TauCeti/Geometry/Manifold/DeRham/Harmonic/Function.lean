@@ -144,6 +144,13 @@ theorem ker_harmonicProjectionZero :
 theorem harmonicProjectionZero_surjective : Function.Surjective (harmonicProjectionZero o hl) :=
   Submodule.projectionOnto_surjective _
 
+/-- The remainder `f - H f` has zero harmonic projection. -/
+@[simp]
+theorem harmonicProjectionZero_sub_harmonicProjectionZero
+    (f : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ 0) :
+    harmonicProjectionZero o hl (f - harmonicProjectionZero o hl f) = 0 := by
+  rw [LinearMap.map_sub, harmonicProjectionZero_coe, sub_self]
+
 /-- **Harmonic projections are harmonic**: `Δ (H f) = 0`. -/
 @[simp]
 theorem hodgeLaplacian_harmonicProjectionZero (f : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ 0) :
@@ -241,6 +248,12 @@ theorem greenOperatorZero_eq_zero_iff {f : SmoothForm 𝓘(ℝ, CoordinateSpace 
 theorem ker_greenOperatorZero : LinearMap.ker (greenOperatorZero o hl) = harmonicForms o hl :=
   LinearMap.ker_greenOperator _ _ _ _ _
 
+/-- The Green operator kills harmonic functions. -/
+@[simp]
+theorem greenOperatorZero_coe (α : harmonicForms o hl) :
+    greenOperatorZero o hl (α : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ 0) = 0 :=
+  (greenOperatorZero_eq_zero_iff o hl).2 α.property
+
 /-- The range of the Green operator is the kernel of the harmonic projection, the coexact
 functions. -/
 theorem range_greenOperatorZero :
@@ -332,7 +345,7 @@ theorem toL2Form_greenOperatorZero_mem_graph_adjointComp_weakExtDeriv
         (f - harmonicProjectionZero o hl f) :=
     Subtype.ext (by simp)
   rw [← compactlySupportedForms.toL2Form_ofCompactSpace_sub, ← hΔ]
-  exact L2Form.toL2Form_mem_graph_adjointComp_weakExtDeriv o hl' hl _
+  exact L2Form.toL2Form_mem_graph_adjointComp_weakExtDeriv_zero o hl' hl _
 
 end L2
 

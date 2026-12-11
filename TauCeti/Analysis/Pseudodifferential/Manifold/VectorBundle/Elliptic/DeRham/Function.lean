@@ -57,7 +57,8 @@ constant functions along the coexact ones, and the Green operator `G`
 * `G_A (1 ⊗ φ) = 1 ⊗ G φ` for every smooth function `φ`
   (`TauCeti.L2Form.greenOperator_complexifiedRealization_oneTmulLp_toL2Form_zero`);
 * `1 ⊗ φ` lies in `ker A` exactly when the smooth function `φ` is harmonic, that is locally
-  constant (`TauCeti.L2Form.oneTmulLp_toL2Form_mem_ker_complexifiedRealization_iff_zero`).
+  constant
+  (`TauCeti.L2Form.oneTmulLp_toL2Form_mem_ker_complexifiedRealization_iff_mem_harmonicForms`).
 
 So the elliptic theory of `Δ_ℂ` on functions and the Hodge theory of real functions have the same
 harmonic functions, harmonic projection and Green operator.
@@ -148,7 +149,7 @@ theorem toLp_mem_graph_adjointComp_weakExtDeriv
       WithFiberMetric.toLp (riemannianVolume I₀ M) 2 (formMetric I₀ M 0)
         (hodgeLaplacianSection o hl' s)) ∈
       (weakExtDeriv o hl).adjointComp.graph := by
-  have h := toL2Form_mem_graph_adjointComp_weakExtDeriv o hl hl'
+  have h := toL2Form_mem_graph_adjointComp_weakExtDeriv_zero o hl hl'
     (compactlySupportedForms.ofCompactSpace I₀ M 0 (SmoothBundleForm.ofContMDiffSection s))
   have hΔ : compactlySupportedForms.hodgeLaplacian o hl'
       (compactlySupportedForms.ofCompactSpace I₀ M 0 (SmoothBundleForm.ofContMDiffSection s)) =
@@ -241,7 +242,7 @@ theorem oneTmulLp_mem_ker_complexifiedRealization_iff_mem_ker_weakExtDeriv
 Riemannian manifold of dimension `m = k + 1`, the complex function `1 ⊗ φ`, for a smooth real
 function `φ`, lies in the kernel of the realization of the complexified Hodge Laplacian on
 `L²(ℂ ⊗ Λ⁰ T*M)` exactly when `φ` is harmonic, that is locally constant. -/
-theorem oneTmulLp_toL2Form_mem_ker_complexifiedRealization_iff_zero
+theorem oneTmulLp_toL2Form_mem_ker_complexifiedRealization_iff_mem_harmonicForms
     (φ : SmoothForm I₀ M ℝ 0) :
     oneTmul(0, compactlySupportedForms.toL2Form I₀ M 0
         (compactlySupportedForms.ofCompactSpace I₀ M 0 φ)) ∈
