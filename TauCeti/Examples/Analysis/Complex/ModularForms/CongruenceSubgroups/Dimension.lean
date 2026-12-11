@@ -144,10 +144,8 @@ theorem finrank_cuspForm_Gamma1_thirteen_two : Module.finrank ℂ (CuspForm (Gam
 elliptic points, so `g = 1 + 5 - 5`. -/
 theorem genus_compactifiedQuotient_Gamma1_eleven :
     genus ((Gamma1 11).map sl2zToPSL2R).CompactifiedQuotient = 1 := by
-  have : Fact (Nat.Prime 11) := ⟨by decide⟩
-  have h := twenty_four_mul_genus_compactifiedQuotient_Gamma1_add 11 (by norm_num)
-  rw [card_cuspOrbit_Gamma1_of_prime (by norm_num), Gamma1_index, Nat.card_eq_fintype_card,
-    ZMod.card_units, Gamma0_prime_index 11 Fact.out] at h
+  have h := twenty_four_mul_genus_compactifiedQuotient_Gamma1_add_of_prime 11 (by decide)
+    (by norm_num)
   omega
 
 /-- **`dim S₂(Γ₁(11)) = 1`**, the genus of `X₁(11)`, the same as `dim S₂(Γ₀(11))`. -/

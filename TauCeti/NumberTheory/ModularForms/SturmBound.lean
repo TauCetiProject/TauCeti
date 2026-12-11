@@ -35,6 +35,9 @@ vanishing of `f` at `∞` to the norm.
   bound are equal, with no discreteness assumption on the strict periods;
   `CuspForm.eq_of_sturm_bound_SL2Z` is the classical form for finite-index subgroups of
   `SL(2, ℤ)`.
+* `CuspForm.eq_zero_of_mul_index_lt_twelve`, `CuspForm.finrank_eq_zero_of_mul_index_lt_twelve`:
+  if `k · [SL(2, ℤ) : Γ] < 12`, the cusp forms of weight `k` for `Γ` vanish, so
+  `dim S_k(Γ) = 0`.
 * `ModularForm.sturmLength`, `ModularForm.sturmCoeffsₗ`: the number of coefficients at `∞` up
   to the bound, and the `ℂ`-linear map recording them, which is injective
   (`ModularForm.sturmCoeffsₗ_injective`).
@@ -204,6 +207,17 @@ theorem eq_zero_of_mul_index_lt_twelve {Γ : Subgroup SL(2, ℤ)} [Γ.FiniteInde
     (h : k * Γ.index < 12) (f : CuspForm (Γ.map (Matrix.SpecialLinearGroup.mapGL ℝ)) k) :
     f = 0 :=
   eq_of_sturm_bound_SL2Z fun _ hi hiB ↦ absurd hiB (by omega)
+
+/-- **`dim S_k(Γ) = 0` for small weight times index**, for a finite-index subgroup `Γ` of
+`SL(2, ℤ)`: if `k · [SL(2, ℤ) : Γ] < 12`, every cusp form of weight `k` for `Γ` is zero
+(`CuspForm.eq_zero_of_mul_index_lt_twelve`). -/
+theorem finrank_eq_zero_of_mul_index_lt_twelve {Γ : Subgroup SL(2, ℤ)} [Γ.FiniteIndex] {k : ℤ}
+    (h : k * Γ.index < 12) :
+    Module.finrank ℂ (CuspForm (Γ.map (Matrix.SpecialLinearGroup.mapGL ℝ)) k) = 0 :=
+  have : Subsingleton (CuspForm (Γ.map (Matrix.SpecialLinearGroup.mapGL ℝ)) k) :=
+    ⟨fun f g ↦ (eq_zero_of_mul_index_lt_twelve h f).trans
+      (eq_zero_of_mul_index_lt_twelve h g).symm⟩
+  Module.finrank_zero_of_subsingleton
 
 end CuspForm
 

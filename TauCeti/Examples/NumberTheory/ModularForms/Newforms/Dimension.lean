@@ -45,7 +45,8 @@ The formula for `Γ₁` needs the dimensions for `Γ₁`, which can be larger:
   dimensions for `Γ₀` would give the new dimension `0` of trivial nebentypus instead.
 
 Here `S₂(Γ₁(1)) = S₂(Γ₁(2)) = S₂(Γ₀(1)) = 0` by the Sturm bound
-(`CuspForm.eq_zero_of_mul_index_lt_twelve`), since these groups have index `1`, `3` and `1`.
+(`CuspForm.finrank_eq_zero_of_mul_index_lt_twelve`), since these groups have index `1`, `3` and
+`1`.
 
 ## References
 
@@ -91,15 +92,6 @@ theorem natCast_newDimension_twentyTwo_eq_finrank_sub_sub_add :
   norm_num [hβ₂₂, hβ₁₁, hβ₂, hβ.map_one]
   ring
 
-/-- Weight-two cusp forms for a subgroup of `SL(2, ℤ)` of index below `6` vanish, by the Sturm
-bound. -/
-private theorem finrank_cuspForm_two_eq_zero {Γ : Subgroup SL(2, ℤ)} [Γ.FiniteIndex]
-    (h : Γ.index < 6) : finrank ℂ (CuspForm (Γ.map (mapGL ℝ)) 2) = 0 :=
-  have : Subsingleton (CuspForm (Γ.map (mapGL ℝ)) 2) := ⟨fun f g ↦
-    (CuspForm.eq_zero_of_mul_index_lt_twelve (by omega) f).trans
-      (CuspForm.eq_zero_of_mul_index_lt_twelve (by omega) g).symm⟩
-  finrank_zero_of_subsingleton
-
 /-- **At `Γ₁(13)` the new dimension is `2`**: `β(1) = 1` and `β(13) = -2` give
 `dim S₂(Γ₁(13))ⁿᵉʷ = dim S₂(Γ₁(13)) - 2 dim S₂(Γ₁(1)) = 2 - 2 · 0`. -/
 theorem finrank_cuspFormsNew_thirteen_two : finrank ℂ (cuspFormsNew 13 2) = 2 := by
@@ -107,7 +99,7 @@ theorem finrank_cuspFormsNew_thirteen_two : finrank ℂ (cuspFormsNew 13 2) = 2 
   have hβ := isMultiplicative_moebius.mul isMultiplicative_moebius
   have h := natCast_finrank_cuspFormsNew_eq_sum_divisors (N := 13) 2
   rw [h13.divisors, Finset.sum_pair (by norm_num), Dimension.finrank_cuspForm_Gamma1_thirteen_two,
-    finrank_cuspForm_two_eq_zero (Γ := Gamma1 1) (by simp [Gamma1_index])] at h
+    CuspForm.finrank_eq_zero_of_mul_index_lt_twelve (Γ := Gamma1 1) (by simp [Gamma1_index])] at h
   norm_num [moebius_mul_moebius_apply_prime h13, hβ.map_one] at h
   exact_mod_cast h
 
@@ -119,7 +111,8 @@ theorem newDimension_thirteen : newDimension 13 = 0 := by
   have h := natCast_finrank_cuspFormsNew_inf_cuspFormCharSpace_one_eq_sum_divisors (N := 13) 2
   rw [← newDimension_def, h13.divisors, Finset.sum_pair (by norm_num),
     Dimension.finrank_cuspForm_Gamma0_thirteen_two,
-    finrank_cuspForm_two_eq_zero (Γ := Gamma0 1) (by simp [Gamma0_one_top])] at h
+    CuspForm.finrank_eq_zero_of_mul_index_lt_twelve (Γ := Gamma0 1) (by simp [Gamma0_one_top])]
+    at h
   norm_num [moebius_mul_moebius_apply_prime h13, hβ.map_one] at h
   exact_mod_cast h
 
@@ -133,8 +126,8 @@ theorem finrank_cuspFormsNew_twentyTwo_two : finrank ℂ (cuspFormsNew 22 2) = 4
   have h := natCast_finrank_cuspFormsNew_eq_sum_divisors (N := 22) 2
   rw [hdiv, Finset.sum_insert (by simp), Finset.sum_insert (by simp), Finset.sum_pair (by simp),
     Dimension.finrank_cuspForm_Gamma1_twentyTwo_two, Dimension.finrank_cuspForm_Gamma1_eleven_two,
-    finrank_cuspForm_two_eq_zero (Γ := Gamma1 1) (by simp [Gamma1_index]),
-    finrank_cuspForm_two_eq_zero (Γ := Gamma1 2)
+    CuspForm.finrank_eq_zero_of_mul_index_lt_twelve (Γ := Gamma1 1) (by simp [Gamma1_index]),
+    CuspForm.finrank_eq_zero_of_mul_index_lt_twelve (Γ := Gamma1 2)
       (by simp [Gamma1_index, Gamma0_prime_index 2 Nat.prime_two])] at h
   norm_num [moebius_mul_moebius_apply_mul_of_prime Nat.prime_two h11 (by decide),
     moebius_mul_moebius_apply_prime h11, moebius_mul_moebius_apply_prime Nat.prime_two,
