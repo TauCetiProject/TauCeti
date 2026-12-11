@@ -60,9 +60,9 @@ developed in `TauCeti/Topology/Algebra/GroupAction/FixedPoints.lean`.
   `G ⧸ H`-action on `M ^ H` (`TauCeti.quotient_smul_fixedPoints_addSubgroup_eq_of_smul_eq`).
 * `TauCeti.mulDistribMulActionFixedPointsSubgroup`: the ambient action by automorphisms on
   the fixed subgroup of a normal subgroup, with `TauCeti.coe_smul_fixedPoints_subgroup`.
-* `TauCeti.coe_quotient_smul_fixedPoints_subgroup`: the multiplicative counterpart of the last
-  coercion lemma, for the `G ⧸ H`-action on the fixed-point subgroup of a distributive action on
-  a group.
+* `TauCeti.coe_quotient_smul_fixedPoints_subgroup`: the multiplicative counterpart of
+  `TauCeti.coe_quotient_smul_fixedPoints_addSubgroup`, for the `G ⧸ H`-action on the fixed-point
+  subgroup of a distributive action on a group.
 * `FixedPoints.subgroup_range_toMulAut`: the fixed-point subgroup of a distributive action on a
   group only depends on the image of the acting group in `MulAut α`.
 * `FixedPoints.mem_subgroup_zpowers_iff`: membership in the fixed-point subgroup of the subgroup
@@ -312,6 +312,13 @@ so does not fire on `FixedPoints.subgroup`. -/
 theorem coe_quotient_smul_fixedPoints_subgroup (g : G) (a : FixedPoints.subgroup H α) :
     (((g : G ⧸ H) • a : FixedPoints.subgroup H α) : α) = g • (a : α) :=
   rfl
+
+/-- The quotient action on the fixed subgroup agrees with the ambient action on representatives. -/
+@[simp]
+theorem quotient_smul_fixedPoints_subgroup (g : G) (a : FixedPoints.subgroup H α) :
+    ((g : G ⧸ H) • a : FixedPoints.subgroup H α) = g • a := by
+  apply Subtype.ext
+  simp
 
 /-- A point of the normal subgroup's fixed subgroup is fixed by the quotient action exactly when
 it is fixed by the original group. It has high priority so that `simp` uses it before unfolding

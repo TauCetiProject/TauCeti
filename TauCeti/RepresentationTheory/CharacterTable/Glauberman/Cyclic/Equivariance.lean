@@ -56,12 +56,13 @@ theorem cyclicCorrespondent_comp_inv_smul (hcop : (Nat.card Γ).Coprime (Nat.car
   let δ := MulDistribMulAction.toMulAut B (FixedPoints.subgroup A Γ) b
   obtain ⟨ψ, hψ, -⟩ := existsUnique_canonicalExtension
     (φ := MulDistribMulAction.toMulAut A Γ) hcop hχirr hχinv
-  have hψ' := hψ.comp_mulEquiv_symm α β (fun g => by ext <;> simp [α, SemidirectProduct.congr])
-    (fun a => ⟨γ.symm a, by ext <;> simp [α, SemidirectProduct.congr]⟩)
   have hαl (g : Γ) : α.symm (inl g) = inl (β.symm g) := by
-    ext <;> simp [α, SemidirectProduct.congr]
+    ext <;> simp [α]
   have hαr (a : A) : α.symm (inr a) = inr (γ.symm a) := by
-    ext <;> simp [α, SemidirectProduct.congr]
+    ext <;> simp [α]
+  have hψ' := hψ.comp_mulEquiv_symm α β
+    (fun g => by rw [← MulEquiv.eq_symm_apply, hαl, MulEquiv.symm_apply_apply])
+    (fun a => ⟨γ.symm a, by rw [← MulEquiv.eq_symm_apply, hαr]⟩)
   have hirr := β.symm.comp_mem_irreducibleCharacters_iff.2 hχirr
   obtain ⟨a, ha⟩ := IsCyclic.exists_generator (α := A)
   have ha' : zpowers a = ⊤ := eq_top_iff.2 fun x _ => ha x
@@ -98,10 +99,7 @@ theorem cyclicCorrespondent_mem_invariantIrreducibleCharacters_quotient
     have hfun : (fun g => χ (b • g)) = χ := by
       funext g
       exact hχinv b g
-    have hqt : (b : B ⧸ A) • t = b • t := by
-      apply Subtype.ext
-      simp
-    rw [hqt]
+    rw [quotient_smul_fixedPoints_subgroup]
     rw [hfun] at h
     exact h.symm
 
