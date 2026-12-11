@@ -811,10 +811,14 @@ theorem exists_norm_iteratedFDeriv_gaugeTransform_sub_mulField_smul_le_mul_exp (
         ∀ δ, δ₀ ≤ δ → (∀ a ∈ D₁, ∀ a' ∈ D₂, δ ≤ ‖a - a'‖) → ∀ z,
           ‖iteratedFDeriv ℝ n (gaugeTransform u x - mulField (g₁ • y₁) (g₂ • y₂)) z‖ ≤
             K * Real.exp (-(c * δ)) := by
-  obtain ⟨K₁, -, hK₁⟩ := exists_norm_iteratedFDeriv_sectionValue_framedGaugeGroup_smul_le m₁ n
-  obtain ⟨K₂, -, hK₂⟩ := exists_norm_iteratedFDeriv_sectionValue_framedGaugeGroup_smul_le m₂ n
+  obtain ⟨K₁, hK₁₀, hK₁⟩ := exists_norm_iteratedFDeriv_sectionValue_framedGaugeGroup_smul_le m₁
+  obtain ⟨K₂, -, hK₂⟩ := exists_norm_iteratedFDeriv_sectionValue_framedGaugeGroup_smul_le m₂
+  set B := ∑ j ∈ Finset.range (n + 1), max (K₁ j) (K₂ j)
+  have hB (j : ℕ) (hj : j ≤ n) : max (K₁ j) (K₂ j) ≤ B :=
+    Finset.single_le_sum (f := fun j ↦ max (K₁ j) (K₂ j))
+      (fun j _ ↦ (hK₁₀ j).trans (le_max_left _ _)) (Finset.mem_range.2 (Nat.lt_succ_of_le hj))
   obtain ⟨K, δ₀, hK⟩ := exists_norm_iteratedFDeriv_gaugeTransform_sub_mulField_le_mul_exp m₁ m₂ n
-    (max K₁ K₂) hc₀ hc
+    B hc₀ hc
   refine ⟨K, δ₀, fun y₁ y₂ D₁ D₂ hy₁ hy₂ hy₁sol hy₂sol hframe₁ hframe₂ hD₁ hD₂ ↦ ?_⟩
   obtain ⟨g₁, hg₁⟩ := hK₁ y₁ hy₁ hy₁sol hframe₁
   obtain ⟨g₂, hg₂⟩ := hK₂ y₂ hy₂ hy₂sol hframe₂
@@ -830,7 +834,7 @@ theorem exists_norm_iteratedFDeriv_gaugeTransform_sub_mulField_smul_le_mul_exp (
       (tendsto_sectionValue_gaugeTransform ((mem_framedGaugeGroup _).1 g₂.property).2 hframe₂)
       (isZeroMultiplicity_sectionValue_framedGaugeGroup_smul hD₁ g₁)
       (isZeroMultiplicity_sectionValue_framedGaugeGroup_smul hD₂ g₂)
-      (fun j _ hj w ↦ (hg₁ j hj w).trans (le_max_left _ _))
-      (fun j _ hj w ↦ (hg₂ j hj w).trans (le_max_right _ _)) hh hh₀ hα hu δ hδ hD z⟩
+      (fun j _ hj w ↦ ((hg₁ j w).trans (le_max_left _ _)).trans (hB j hj))
+      (fun j _ hj w ↦ ((hg₂ j w).trans (le_max_right _ _)).trans (hB j hj)) hh hh₀ hα hu δ hδ hD z⟩
 
 end TauCeti.Vortex
