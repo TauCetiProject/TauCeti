@@ -9,31 +9,15 @@ public import Mathlib.Data.Int.ModEq
 public import Mathlib.Data.Set.Card
 
 /-!
-# Unions of residue classes
+# Restricting unions of integer residue classes
 
 Restricting a union of integer residue classes to the natural numbers requires at most as many
-classes. If the resulting union is finite, every class in it is a singleton, so the same bound
-counts its elements. In both statements a class of modulus zero is a singleton.
+classes. A class of modulus zero is a singleton.
 -/
 
 public section
 
 namespace Set
-
-/-- If a union of natural-number residue classes is a finite set, it has at most as many elements
-as representative-modulus pairs indexing it. -/
-theorem Finite.encard_biUnion_natModEq_le {s : Set (ℕ × ℕ)}
-    (hfin : (⋃ p ∈ s, {n : ℕ | n ≡ p.1 [MOD p.2]}).Finite) :
-    (⋃ p ∈ s, {n : ℕ | n ≡ p.1 [MOD p.2]}).encard ≤ s.encard := by
-  have hzero (p : ℕ × ℕ) (hp : p ∈ s) : p.2 = 0 := by
-    by_contra hmod
-    have hinj : Function.Injective (fun n : ℕ ↦ p.1 + n * p.2) :=
-      (add_right_injective p.1).comp (mul_left_injective₀ hmod)
-    refine (infinite_of_injective_forall_mem hinj fun n ↦ ?_) hfin
-    exact mem_biUnion hp (Nat.modEq_add_mul_modulus_iff.mp Nat.ModEq.rfl)
-  have hsub : (⋃ p ∈ s, {n : ℕ | n ≡ p.1 [MOD p.2]}) ⊆ Prod.fst '' s :=
-    iUnion₂_subset fun p hp n hn ↦ ⟨p, hp, (Nat.modEq_zero_iff.mp ((hzero p hp) ▸ hn)).symm⟩
-  exact (encard_le_encard hsub).trans (encard_image_le _ _)
 
 /-- Restricting a union of integer residue classes to the natural numbers gives a union of at
 most as many natural-number residue classes. A class of modulus zero represents a singleton. -/
