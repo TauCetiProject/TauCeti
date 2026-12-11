@@ -28,7 +28,10 @@ satisfies the predicate (`Quiver.Path.exists_eq_comp_and_forall_not_of_mem_verti
 Finally, two paths whose vertex lists have equal images under maps to a common type have endpoints
 with equal images (`Quiver.Path.map_end_eq_of_map_vertices_eq`), and such an equality for paths
 ending in arrows splits into one for the prefixes and one for the final vertices
-(`Quiver.Path.map_vertices_cons_eq_iff`).
+(`Quiver.Path.map_vertices_cons_eq_iff`). These two lemmas support the mapped-vertex weight
+argument of `Mei/Combinatorics/Quiver/Path.lean` in
+[yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei),
+commit `b8e87a259d4a511370e5f8365cc9bc604614d979` (Apache 2.0).
 -/
 
 public section

@@ -27,6 +27,14 @@ This is the cancellation step of the order-by-order completion argument of T. Ma
 [arXiv:1503.06183v5](https://arxiv.org/abs/1503.06183v5), Theorem 2.6, and of
 Gross–Hacking–Keel–Kontsevich, *Canonical bases for cluster algebras*,
 [arXiv:1411.1394v2](https://arxiv.org/abs/1411.1394v2), Appendix C.1.
+
+The corrected loop pairing follows
+`Mei/Geometry/ScatteringDiagram/DirectedDiagram/Correction/Pairing.lean`, and the exactness of
+the corrected cochain follows
+`Mei/Geometry/ScatteringDiagram/DirectedDiagram/Correction/Potential.lean`, in
+[yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei),
+commit `b8e87a259d4a511370e5f8365cc9bc604614d979` (Apache 2.0).
+Original copyright (c) 2026 Mei contributors.
 -/
 
 public section
@@ -64,40 +72,13 @@ variable {C : FinitePolyhedralComplex h} {A : D.IsAdapted (k + 1) C}
   {σ : C.joints → OrientedCell h 2}
   (E : D.JointSweepCorrection (fun j => A.pathPrefunctor.mapPath (p j)) σ)
 
-/-- An oriented-wall presentation representing the swept-wall cochain `E.cochain`. -/
-def presentation :
-    OrientedCell h 1 →₀ d.truncatedLie ℒℚ (k + 1) :=
-  let := Fintype.ofFinite (D.JointCorrectionIndex fun j => A.pathPrefunctor.mapPath (p j))
-  ∑ a : D.JointCorrectionIndex (fun j => A.pathPrefunctor.mapPath (p j)),
-    Finsupp.single (M := d.truncatedLie ℒℚ (k + 1))
-      ((σ ↑a.snd).sweep (ρ ↑a.fst) (E.transverse a))
-      (BCHGroup.log (CompletedGroup.projection (k + 1) (E.diagram.wall a).label))
-
-/-- Definition of `presentation` as a finite sum over swept correction indices. -/
-theorem presentation_def :
-    let := Fintype.ofFinite (D.JointCorrectionIndex fun j => A.pathPrefunctor.mapPath (p j))
-    E.presentation =
-      ∑ a : D.JointCorrectionIndex (fun j => A.pathPrefunctor.mapPath (p j)),
-        Finsupp.single (M := d.truncatedLie ℒℚ (k + 1))
-          ((σ ↑a.snd).sweep (ρ ↑a.fst) (E.transverse a))
-          (BCHGroup.log (CompletedGroup.projection (k + 1) (E.diagram.wall a).label)) :=
-  (rfl)
-
-/-- Pushing `E.presentation` down to polyhedral cochains recovers `E.cochain`. -/
-@[simp]
-theorem ofFinsupp_presentation :
-    PolyhedralCochain.ofFinsupp (R := ℚ) E.presentation = E.cochain := by
-  let := Fintype.ofFinite (D.JointCorrectionIndex fun j => A.pathPrefunctor.mapPath (p j))
-  rw [E.presentation_def, map_sum, E.cochain_def]
-  refine Finset.sum_congr (by ext a; simp) fun a _ => ?_
-  rw [PolyhedralCochain.ofFinsupp_single]
-
 /-- Below order `k + 1`, every active wall of `D.sum E.diagram` comes from `D`. -/
 theorem active_sum_subset_range_inl {l : ℕ} (hl : l ≤ k) :
     (D.sum E.diagram).active l ⊆ Set.range Sum.inl := by
   rintro (i | a) ha
   · exact ⟨i, rfl⟩
-  · rw [inr_mem_active_sum, E.mem_active] at ha
+  · rw [E.diagram.mem_active_iff_of_projection_eq (D.sum E.diagram) l (e := Sum.inr)
+      (by rw [sum_wall_inr]), E.mem_active] at ha
     omega
 
 /-- Adding the order-`(k + 1)` swept correction walls preserves consistency up to order `k`. -/
@@ -110,33 +91,15 @@ theorem isLevelConsistent_sum (hk : D.IsLevelConsistent k) :
 /-- A swept correction index, as an active index of `D.sum E.diagram` at order `k + 1`. -/
 private def activeInr (a : D.JointCorrectionIndex (fun j => A.pathPrefunctor.mapPath (p j))) :
     ↑((D.sum E.diagram).active (k + 1)) :=
-  ⟨Sum.inr a, (D.inr_mem_active_sum E.diagram (k + 1) a).mpr
-    ((E.mem_active a (k + 1)).mpr le_rfl)⟩
+  E.diagram.activeEmbedding (D.sum E.diagram) (k + 1) Function.Embedding.inr
+    (fun _ => by rw [Function.Embedding.inr_apply, sum_wall_inr])
+    ⟨a, (E.mem_active a (k + 1)).mpr le_rfl⟩
 
 private theorem coe_activeInr
     (a : D.JointCorrectionIndex (fun j => A.pathPrefunctor.mapPath (p j))) :
     (E.activeInr a : ι ⊕ D.JointCorrectionIndex (fun j => A.pathPrefunctor.mapPath (p j))) =
       Sum.inr a :=
-  rfl
-
-private theorem sum_active_sum_eq_sum_jointCorrectionIndex
-    {M : Type*} [AddCommMonoid M]
-    [Fintype ↑((D.sum E.diagram).active (k + 1))]
-    [Fintype (D.JointCorrectionIndex fun j => A.pathPrefunctor.mapPath (p j))]
-    (f : ↑((D.sum E.diagram).active (k + 1)) → M)
-    (hf : ∀ i (hj : Sum.inl i ∈ (D.sum E.diagram).active (k + 1)), f ⟨Sum.inl i, hj⟩ = 0) :
-    ∑ j, f j = ∑ a, f (E.activeInr a) := by
-  classical
-  have hginj : Function.Injective E.activeInr := fun a b hab =>
-    Sum.inr_injective (by simpa only [coe_activeInr] using congrArg Subtype.val hab)
-  symm
-  rw [← Finset.sum_image (g := E.activeInr) (fun _ _ _ _ hab => hginj hab)]
-  refine Finset.sum_subset (Finset.subset_univ _) fun j _ hj => ?_
-  rcases j with ⟨jval, hjact⟩
-  rcases jval with i | a
-  · exact hf i hjact
-  · exfalso
-    exact hj (Finset.mem_image.mpr ⟨a, Finset.mem_univ a, Subtype.ext (E.coe_activeInr a)⟩)
+  activeEmbedding_apply_val ..
 
 open Classical in
 private theorem coe_correctionCrossingSum_summand
@@ -183,21 +146,25 @@ private theorem coe_correctionCrossingSum_toPath_eq_neg_intersectionPairing
       -OrientedCell.intersectionPairing (R := ℚ) ![y₀.val, y₁.val] E.presentation := by
   classical
   let := Fintype.ofFinite ((D.sum E.diagram).active (k + 1))
-  let := Fintype.ofFinite (D.JointCorrectionIndex fun j => A.pathPrefunctor.mapPath (p j))
   rw [coe_correctionCrossingSum, Quiver.Hom.wallCrossingSum_toPath]
-  rw [E.sum_active_sum_eq_sum_jointCorrectionIndex _ fun i hj => by
-    have hnot : (⟨Sum.inl i, hj⟩ : ↑((D.sum E.diagram).active (k + 1))) ∉
-        (Subtype.val ⁻¹' Set.range Sum.inl)ᶜ := by simp
-    simp [hnot]]
   rw [E.presentation_def, map_sum, ← Finset.sum_neg_distrib]
-  refine Finset.sum_congr rfl fun a _ => ?_
+  symm
+  refine Fintype.sum_of_injective (M := d.truncatedLie ℒℚ (k + 1)) E.activeInr
+    (fun a b hab => Sum.inr_injective <| by
+      simpa only [coe_activeInr] using congrArg Subtype.val hab)
+    _ _ (fun ⟨j, hj⟩ hjr => ?_) fun a => ?_
+  · rcases j with i | a
+    · have hnot : (⟨Sum.inl i, hj⟩ : ↑((D.sum E.diagram).active (k + 1))) ∉
+          (Subtype.val ⁻¹' Set.range Sum.inl)ᶜ := by simp
+      simp [hnot]
+    · exact (hjr ⟨a, Subtype.ext (E.coe_activeInr a)⟩).elim
   have hnotmem : E.activeInr a ∈ (Subtype.val ⁻¹' Set.range Sum.inl)ᶜ := by
     simp [coe_activeInr]
   rw [Set.indicator_of_mem hnotmem]
   dsimp only [Function.comp]
   simp only [coe_activeInr, sum_wall_inr, OrientedCell.intersectionPairing_single,
     OrientedCell.intersectionIndex_pair, E.coe_correctionCrossingSum_summand e a]
-  exact neg_smul _ _
+  exact (neg_smul _ _).symm
 
 /-- Along any admissible path for `D.sum E.diagram`, the correction crossing sum is the
 negative intersection pairing with `E.presentation`. -/
@@ -218,19 +185,6 @@ theorem coe_correctionCrossingSum_eq_neg_addWeightOfEPs_intersectionPairing
     simp only [Quiver.Hom.toPath, Quiver.Path.addWeightOfEPs_cons,
       Quiver.Path.addWeightOfEPs_nil, zero_add]
     abel
-
-/-- Pushing `E.presentation - mapRange subtype (T.defectPresentation ...)` down to polyhedral
-cochains gives `E.cochain - map subtype T.defectCochain`. -/
-theorem ofFinsupp_presentation_sub_defectPresentation
-    (T : ChamberTrivialization A)
-    (σ_wall : C.walls → OrientedCell h 1) (hσ_wall : ∀ Q, (σ_wall Q).carrier = (Q : Set V)) :
-    PolyhedralCochain.ofFinsupp (R := ℚ)
-        (E.presentation -
-          Finsupp.mapRange.linearMap (K).toSubmodule.subtype
-            (T.defectPresentation σ_wall hσ_wall)) =
-      E.cochain - PolyhedralCochain.map (K).toSubmodule.subtype T.defectCochain := by
-  rw [map_sub, E.ofFinsupp_presentation, ← PolyhedralCochain.map_ofFinsupp,
-    T.defectCochain_eq_ofFinsupp σ_wall hσ_wall]
 
 private theorem restrict_sum_inl_levelPathProduct_eq
     {y : WallComplement ((D.sum E.diagram).levelSupport (k + 1))} (q : AdmissiblePLPath y y)
@@ -315,29 +269,6 @@ theorem coe_loopObstruction_sum_eq_neg_addWeightOfEPs_sub
   simp only [map_sub]
   rw [← sub_eq_neg_add, ← neg_sub, Quiver.Path.addWeightOfEPs_sub]
 
-/-- When the joint loop cochain matches `d(T.defectCochain)`, `E.cochain - A_k` is closed. -/
-theorem coboundary_sub_defectCochain_eq_zero (T : ChamberTrivialization A)
-    (hzeta : D.jointLoopCochain (fun j => A.pathPrefunctor.mapPath (p j)) σ =
-      PolyhedralCochain.coboundary
-        (PolyhedralCochain.map (K).toSubmodule.subtype T.defectCochain)) :
-    PolyhedralCochain.coboundary
-      (E.cochain - PolyhedralCochain.map (K).toSubmodule.subtype T.defectCochain) = 0 := by
-  have hd : PolyhedralCochain.coboundary
-      (D.jointLoopCochain (fun j => A.pathPrefunctor.mapPath (p j)) σ) = 0 := by
-    rw [hzeta, PolyhedralCochain.coboundary_coboundary]
-  rw [map_sub, E.coboundary_cochain hd, hzeta, sub_self]
-
-/-- When `E.cochain - A_k` is closed, it is the coboundary of a `0`-cochain. -/
-theorem exists_coboundary_eq_sub_defectCochain (T : ChamberTrivialization A)
-    (hzeta : D.jointLoopCochain (fun j => A.pathPrefunctor.mapPath (p j)) σ =
-      PolyhedralCochain.coboundary
-        (PolyhedralCochain.map (K).toSubmodule.subtype T.defectCochain)) :
-    ∃ c₀ : PolyhedralCochain ℚ h (d.truncatedLie ℒℚ (k + 1)) 0,
-      PolyhedralCochain.coboundary c₀ =
-        E.cochain - PolyhedralCochain.map (K).toSubmodule.subtype T.defectCochain :=
-  (PolyhedralCochain.coboundary_eq_zero_iff_exists_coboundary _).mp
-    (E.coboundary_sub_defectCochain_eq_zero T hzeta)
-
 end
 
 end JointSweepCorrection
@@ -392,10 +323,13 @@ theorem exists_jointSweepCorrection_coboundary_eq [Module.Free ℤ Γ]
       IsCompl (affineSpan ℝ (j : Set V)).direction (vectorSpan ℝ (range (s j).points)) :=
     fun j => (hspan j).symm ▸ hU j
   obtain ⟨-, hzeta, hd⟩ := hsmall s x p hpos hint hcomp hball hvert
+  have hE := E.coboundary_cochain hd
+  have hclosed : PolyhedralCochain.coboundary
+      (E.cochain - PolyhedralCochain.map (K).toSubmodule.subtype T.defectCochain) = 0 := by
+    rw [map_sub, hE, hzeta, sub_self]
   exact ⟨s, x, p, E, fun j =>
     ⟨hpos j, hcentroid j, hspan j, hcodim j, hfrontier j, hvert j⟩,
-    E.coboundary_cochain hd, hzeta, E.coboundary_sub_defectCochain_eq_zero T hzeta,
-    E.exists_coboundary_eq_sub_defectCochain T hzeta⟩
+    hE, hzeta, hclosed, (PolyhedralCochain.coboundary_eq_zero_iff_exists_coboundary _).mp hclosed⟩
 
 end ChamberTrivialization
 

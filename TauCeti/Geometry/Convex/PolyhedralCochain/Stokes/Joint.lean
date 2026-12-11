@@ -211,30 +211,15 @@ theorem coboundary_ofFinsupp_eq_sum_joints (C : FinitePolyhedralComplex h)
       (∑ τ ∈ σ_wall.boundaryFacets, PolyhedralCochain.mk (R := R) τ (f σ_wall)) =
         ∑ j : C.joints, ∑ τ ∈ σ_wall.boundaryFacets with τ.carrier = (j : Set V),
           PolyhedralCochain.mk (R := R) τ (f σ_wall) := by
-    have hsum (j : C.joints) :
-        (∑ τ ∈ σ_wall.boundaryFacets with τ.carrier = (j : Set V),
-            PolyhedralCochain.mk (R := R) τ (f σ_wall)) =
-          ∑ τ ∈ σ_wall.boundaryFacets.attach,
-            if τ.val.carrier = (j : Set V) then PolyhedralCochain.mk (R := R) τ.val (f σ_wall)
-            else 0 := by
-      rw [Finset.sum_filter, ← Finset.sum_attach σ_wall.boundaryFacets
-        (f := fun τ => if τ.carrier = (j : Set V) then
-          PolyhedralCochain.mk (R := R) τ (f σ_wall) else 0)]
-    simp_rw [hsum]
-    rw [Finset.sum_comm, ← Finset.sum_attach σ_wall.boundaryFacets
-      (f := fun τ => PolyhedralCochain.mk (R := R) τ (f σ_wall))]
-    refine Finset.sum_congr rfl fun τ _ => ?_
-    let j₀ : C.joints :=
+    let g (τ : σ_wall.boundaryFacets) : C.joints :=
       ⟨τ.val.carrier, σ_wall.mem_cellsOfCodimension_of_mem_boundaryFacets C
         (FinitePolyhedralComplex.mem_cellsOfCodimension.mp (hf σ_wall hσw)).1 τ.property⟩
-    have hite : (∑ j : C.joints, if τ.val.carrier = (j : Set V) then
-          PolyhedralCochain.mk (R := R) τ.val (f σ_wall) else 0) =
-        ∑ j : C.joints, if j₀ = j then
-          PolyhedralCochain.mk (R := R) τ.val (f σ_wall) else 0 := by
-      refine Finset.sum_congr rfl fun j _ => ?_
-      simp [j₀, Subtype.ext_iff]
-    rw [hite, Finset.sum_ite_eq Finset.univ j₀]
-    simp
+    rw [← Finset.sum_attach σ_wall.boundaryFacets, ← Finset.sum_fiberwise _ g]
+    refine Finset.sum_congr rfl fun j _ => ?_
+    rw [Finset.sum_filter, Finset.sum_filter, ← Finset.sum_attach σ_wall.boundaryFacets
+      (f := fun τ => if τ.carrier = (j : Set V) then
+        PolyhedralCochain.mk (R := R) τ (f σ_wall) else 0)]
+    simp only [g, Subtype.ext_iff]
   calc
     coboundary (ofFinsupp (R := R) f)
       = ∑ σ_wall ∈ f.support, ∑ τ ∈ σ_wall.boundaryFacets,

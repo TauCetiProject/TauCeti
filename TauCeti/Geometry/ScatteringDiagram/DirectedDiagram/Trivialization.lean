@@ -300,17 +300,8 @@ theorem logPathDefect_toPath_eq_zero_of_crossings_eq_empty
       (convex_segment x.val y.val).isPreconnected hmiss
       ⟨x.val, left_mem_segment ℝ x.val y.val, A.mem_interior_chamber x⟩)
       (right_mem_segment ℝ x.val y.val)
-  have hcross : crossings (A.pathPrefunctor.obj x) (A.pathPrefunctor.obj y) = ∅ := by
-    apply Set.eq_empty_iff_forall_notMem.mpr
-    rintro ⟨j, t⟩ hj
-    obtain ⟨a, ha, -⟩ := (mem_crossings_wallCoverPrefunctor
-      (fun j : D.active (k + 1) => (D.wall j).isConvexPolyhedron.isClosed)
-      A.wallCover x y j t).mp hj
-    simp [he] at ha
-  have hprod : A.pathProduct e.toPath = 1 := by
-    rw [A.pathProduct_def, Prefunctor.mapPath_toPath, D.levelPathProduct_def,
-      Quiver.Path.wallPathProduct_toPath]
-    exact segmentPathProduct_eq_one_of_crossings_eq_empty _ _ _ _ hcross
+  obtain ⟨e', hprod⟩ := A.exists_segment_pathProduct_eq_one_of_chamber_eq hchamber.symm
+  rw [Subsingleton.elim e e']
   apply Subtype.ext
   simp only [coe_logPathDefect, hchamber, hprod, mul_one, inv_mul_cancel, BCHGroup.log_one,
     LieSubmodule.coe_zero]

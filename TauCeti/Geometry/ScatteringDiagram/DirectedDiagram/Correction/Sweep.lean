@@ -20,6 +20,9 @@ When the linear terms in that degree come from full hyperplanes, each such compo
 is transverse to its joint and gives a pure birth wall on the cooriented sweep.
 The family keeps one index for each joint and actual degree, including when several
 sweeps have the same support.
+The swept walls with their logarithms form a finite oriented-wall presentation
+(`DirectedDiagram.JointSweepCorrection.presentation`), whose polyhedral cochain is the
+correction cochain (`DirectedDiagram.JointSweepCorrection.cochain`).
 If the joint cochain is closed, the coboundary of the swept wall logarithms is
 the original joint cochain. Positive crossings use inverse labels, so this is
 the signed cochain identity needed for cancellation. To apply it to corrected
@@ -198,12 +201,30 @@ namespace JointSweepCorrection
 variable {D p σ} (E : D.JointSweepCorrection p σ)
 
 open Classical in
+/-- The oriented-wall presentation of the correction walls: each swept wall carries its
+logarithm at the correction order. -/
+def presentation : OrientedCell h 1 →₀ d.truncatedLie ℒℚ (k + 1) :=
+  ∑ a : D.JointCorrectionIndex p,
+    Finsupp.single ((σ a.2.val).sweep (ρ a.1.val) (E.transverse a))
+      (BCHGroup.log (L := d.truncatedLie ℒℚ (k + 1)) (projection (k + 1) (E.diagram.wall a).label))
+
+open Classical in
+/-- The presentation is the sum of the single swept wall logarithms. -/
+theorem presentation_def :
+    E.presentation = ∑ a : D.JointCorrectionIndex p,
+      Finsupp.single ((σ a.2.val).sweep (ρ a.1.val) (E.transverse a))
+        (BCHGroup.log (L := d.truncatedLie ℒℚ (k + 1))
+          (projection (k + 1) (E.diagram.wall a).label)) := (rfl)
+
 /-- The codimension-one cochain represented by the correction walls with
 their swept orientations and their logarithms at the correction order. -/
 def cochain : PolyhedralCochain ℚ h (d.truncatedLie ℒℚ (k + 1)) 1 :=
-  ∑ a : D.JointCorrectionIndex p,
-    PolyhedralCochain.mk ((σ a.2.val).sweep (ρ a.1.val) (E.transverse a))
-      (BCHGroup.log (L := d.truncatedLie ℒℚ (k + 1)) (projection (k + 1) (E.diagram.wall a).label))
+  PolyhedralCochain.ofFinsupp E.presentation
+
+/-- The correction cochain is represented by the swept-wall presentation. -/
+@[simp]
+theorem ofFinsupp_presentation : PolyhedralCochain.ofFinsupp (R := ℚ) E.presentation = E.cochain :=
+  (rfl)
 
 open Classical in
 /-- The correction cochain is the sum of the oriented swept wall logarithms. -/
@@ -211,7 +232,9 @@ theorem cochain_def :
     E.cochain = ∑ a : D.JointCorrectionIndex p,
       PolyhedralCochain.mk ((σ a.2.val).sweep (ρ a.1.val) (E.transverse a))
         (BCHGroup.log (L := d.truncatedLie ℒℚ (k + 1))
-          (projection (k + 1) (E.diagram.wall a).label)) := (rfl)
+          (projection (k + 1) (E.diagram.wall a).label)) := by
+  simp only [← ofFinsupp_presentation, presentation_def, map_sum,
+    PolyhedralCochain.ofFinsupp_single]
 
 open Classical in
 private theorem coboundary_sum_sweep_degree (n : d.cutoff (k + 1))

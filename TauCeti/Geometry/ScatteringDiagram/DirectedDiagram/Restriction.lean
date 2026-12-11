@@ -23,7 +23,9 @@ with no active walls at order `k` preserves consistency at order `k`
 
 Adapted from `Mei/Geometry/ScatteringDiagram/DirectedDiagram/Restriction.lean` in
 [yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei),
-commit `b8e87a259d4a511370e5f8365cc9bc604614d979` (Apache 2.0).
+commit `b8e87a259d4a511370e5f8365cc9bc604614d979` (Apache 2.0). The consistency of a disjoint
+union with inactive added walls (`DirectedDiagram.IsLevelConsistent.sum`) follows the cutoff
+comparison in `Mei/Geometry/ScatteringDiagram/DirectedDiagram/Append.lean` at the same commit.
 -/
 
 public section
@@ -216,7 +218,8 @@ theorem IsLevelConsistent.sum {D : DirectedDiagram (d := d) h H ι}
     (hD : D.IsLevelConsistent k) (hE : E.active k = ∅) : (D.sum E).IsLevelConsistent k :=
   hD.of_embedding Function.Embedding.inl (D.sum_wall_inl E) fun
     | Sum.inl i, _ => ⟨i, rfl⟩
-    | Sum.inr a, ha => absurd ((inr_mem_active_sum D E k a).mp ha) (hE ▸ Set.notMem_empty a)
+    | Sum.inr a, ha => absurd ((E.mem_active_iff_of_projection_eq (D.sum E) k (e := Sum.inr)
+        (by rw [sum_wall_inr])).mp ha) (hE ▸ Set.notMem_empty a)
 
 end Embedding
 

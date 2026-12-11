@@ -22,7 +22,9 @@ Adapted from `Mei/Geometry/ScatteringDiagram/DirectedDiagram/Basic.lean` in
 [yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei),
 commit `b8e87a259d4a511370e5f8365cc9bc604614d979` (Apache 2.0).
 The label mask comes from `Mei/Geometry/ScatteringDiagram/DirectedDiagram/Uniqueness.lean`
-at the same commit (original copyright 2026 Mei contributors).
+at the same commit (original copyright 2026 Mei contributors). The disjoint union
+`DirectedDiagram.sum` follows the append construction of
+`Mei/Geometry/ScatteringDiagram/DirectedDiagram/Append.lean` at the same commit.
 -/
 
 public section
@@ -143,18 +145,6 @@ def active (k : ℕ) : Set ι :=
 theorem mem_active (k : ℕ) (j : ι) :
     j ∈ D.active k ↔ projection k (D.wall j).label ≠ 1 :=
   Iff.rfl
-
-/-- A left index is active in the disjoint union exactly when it is active in the first
-diagram. -/
-theorem inl_mem_active_sum {κ : Type*} (D : DirectedDiagram (d := d) h H ι)
-    (E : DirectedDiagram (d := d) h H κ) (k : ℕ) (j : ι) :
-    Sum.inl j ∈ (D.sum E).active k ↔ j ∈ D.active k := (Iff.rfl)
-
-/-- A right index is active in the disjoint union exactly when it is active in the second
-diagram. -/
-theorem inr_mem_active_sum {κ : Type*} (D : DirectedDiagram (d := d) h H ι)
-    (E : DirectedDiagram (d := d) h H κ) (k : ℕ) (j : κ) :
-    Sum.inr j ∈ (D.sum E).active k ↔ j ∈ E.active k := (Iff.rfl)
 
 /-- An embedding that preserves projected labels preserves and reflects activity. -/
 theorem mem_active_iff_of_projection_eq {κ : Type*}

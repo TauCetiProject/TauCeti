@@ -39,6 +39,12 @@ Supplementary lemmas for Mathlib's multiplicative (`Quiver.Path.weight`) and add
   (`Quiver.Path.exists_eq_comp_of_le_addWeight`), and
 * pulling back arrow weights along a prefunctor (`Prefunctor.weight_mapPath`,
   `Prefunctor.addWeight_mapPath`).
+
+The endpoint-weight results read off from vertex images and the additive endpoint difference
+`Quiver.Path.addWeightOfEPs_sub` follow `Mei/Combinatorics/Quiver/Path.lean` in
+[yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei),
+commit `b8e87a259d4a511370e5f8365cc9bc604614d979` (Apache 2.0).
+Original copyright (c) 2026 Mei contributors.
 -/
 
 public section

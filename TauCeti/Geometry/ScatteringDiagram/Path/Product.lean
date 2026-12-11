@@ -12,7 +12,7 @@ public import TauCeti.Data.Finset.NoncommProd
 public import Mathlib.Combinatorics.Quiver.Path.Weight
 import Mathlib.Analysis.Normed.Module.Convex
 import TauCeti.Analysis.Convex.Topology
-import TauCeti.Combinatorics.Quiver.Vertices
+import TauCeti.Combinatorics.Network.Walk
 import TauCeti.Data.Finset.Sort
 
 /-!
@@ -49,6 +49,11 @@ The identity-transport lemmas support the wall-escape argument from
 `Mei/Geometry/Convex/Polyhedron/Path/Escape.lean` in the same repository at
 `b8e87a259d4a511370e5f8365cc9bc604614d979` (Apache-2.0).
 Original copyright (c) 2026 Mei contributors.
+
+The subdivision results (`WallComplement.segmentPathProduct_subdivide` and
+`Quiver.Path.IsSubdivision.wallPathProduct_eq`), including the ordered-crossing-time argument,
+follow `Mei/Geometry/Convex/Polyhedron/Path/Subdivision.lean` in the same repository at
+`b8e87a259d4a511370e5f8365cc9bc604614d979` (Apache-2.0).
 -/
 
 public section
@@ -613,9 +618,7 @@ theorem segmentPathProduct_subdivide (e : x ⟶ y) (e₁ : x ⟶ z) (e₂ : z �
       constructor <;> nlinarith [hsI.1, hsI.2, ht0, ht1]
     have hp : AffineMap.lineMap x.val y.val (1 - (1 - s) * (1 - t)) =
         AffineMap.lineMap z.val y.val s := by
-      rw [hz, AffineMap.lineMap_apply_module', AffineMap.lineMap_apply_module',
-        AffineMap.lineMap_apply_module']
-      module
+      rw [hz, AffineMap.lineMap_lineMap_left]
     have hdir : y.val - z.val = (1 - t) • (y.val - x.val) := by
       rw [hz]
       simpa only [vsub_eq_sub] using AffineMap.right_vsub_lineMap x.val y.val t
@@ -817,20 +820,15 @@ theorem wallPathProduct_eq_of_map_vertices_eq {x₁ y₁ x₂ y₂ : WallComplem
     (p : AdmissiblePLPath x₁ y₁) (q : AdmissiblePLPath x₂ y₂)
     (hpq : p.vertices.map WallComplement.val = q.vertices.map WallComplement.val) :
     p.wallPathProduct ν label hcomm = q.wallPathProduct ν label hcomm := by
-  induction p generalizing x₂ y₂ with
-  | nil =>
-    cases q with
-    | nil => simp only [wallPathProduct_nil]
-    | cons q e => simpa using congrArg List.length hpq
-  | cons p e₁ ih =>
-    cases q with
-    | nil => simpa using congrArg List.length hpq
-    | cons q e₂ =>
-      obtain ⟨hpq', hw⟩ := (map_vertices_cons_eq_iff _ _ p e₁ q e₂).mp hpq
-      obtain rfl := WallComplement.ext (map_end_eq_of_map_vertices_eq hpq')
-      obtain rfl := WallComplement.ext hw
-      obtain rfl : e₁ = e₂ := Subsingleton.elim _ _
-      rw [wallPathProduct_cons, wallPathProduct_cons, ih q hpq']
+  have hv : p.vertices = q.vertices :=
+    (List.map_injective_iff.mpr fun _ _ => WallComplement.ext) hpq
+  obtain rfl : x₁ = x₂ := Option.some_injective _ <| by
+    rw [← p.vertices_head?, ← q.vertices_head?, hv]
+  obtain rfl : y₁ = y₂ := Option.some_injective _ <| by
+    rw [← ArrowWalk.vertices_getLast? (Q := fun a b : WallComplement W => a ⟶ b) p,
+      ← ArrowWalk.vertices_getLast? (Q := fun a b : WallComplement W => a ⟶ b) q]
+    exact congrArg List.getLast? hv
+  rw [ArrowWalk.vertices_injective (Q := fun a b : WallComplement W => a ⟶ b) hv]
 
 /-- Along an equality of wall families, an admissible polygonal path transports to one with the
 same endpoints and vertices in the ambient space and the same wall path product. -/

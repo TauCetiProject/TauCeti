@@ -29,6 +29,14 @@ See T. Mandel, *Scattering diagrams, theta functions, and refined tropical curve
 [arXiv:1503.06183v5](https://arxiv.org/abs/1503.06183v5), Theorem 2.6, and
 Gross–Hacking–Keel–Kontsevich, *Canonical bases for cluster algebras*,
 [arXiv:1411.1394v2](https://arxiv.org/abs/1411.1394v2), Appendix C.1.
+
+The segment and path pairing formulas follow
+`Mei/Geometry/ScatteringDiagram/DirectedDiagram/DefectCochain/Path.lean` and
+`Mei/Geometry/Convex/PolyhedralCochain/Crossing.lean`, and the coboundary assembly follows
+`Mei/Geometry/ScatteringDiagram/DirectedDiagram/Obstruction/Coboundary.lean`, in
+[yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei),
+commit `b8e87a259d4a511370e5f8365cc9bc604614d979` (Apache 2.0).
+Original copyright (c) 2026 Mei contributors.
 -/
 
 public section
