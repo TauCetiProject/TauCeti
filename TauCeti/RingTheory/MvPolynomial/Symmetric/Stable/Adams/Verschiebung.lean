@@ -10,7 +10,6 @@ public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.HallInner
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Omega
 import TauCeti.Algebra.BigOperators.NatAntidiagonal
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.MultiplicativeBasis
-import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.PowerSum
 
 /-!
 # The Verschiebung operators on the symmetric functions

@@ -50,7 +50,8 @@ substituted into a series over the `R`-algebra `Λ_R`.
   the relations `∑_{i + j = m} hᵢ (-1)ʲ eⱼ = δ_{m0}` and `∑_{i + j = m} eᵢ (-1)ʲ hⱼ = δ_{m0}`.
 * `TauCeti.SymmetricFunction.hsymmSeries_mul_rescale_esymmSeries`: `H(t) E(-t) = 1`, and
   `TauCeti.SymmetricFunction.rescale_hsymmSeries_mul_esymmSeries`: `H(-t) E(t) = 1`.
-* `TauCeti.SymmetricFunction.derivative_hsymmSeries`: `H'(t) = P(t) H(t)`.
+* `TauCeti.SymmetricFunction.derivative_hsymmSeries`: `H'(t) = P(t) H(t)`, and its coefficients
+  `TauCeti.SymmetricFunction.mul_of_stableHsymm_eq_sum`, **Newton's identities** for the `hₙ`.
 * `TauCeti.SymmetricFunction.derivative_esymmSeries`: `E'(t) = P(-t) E(t)`.
 * `TauCeti.SymmetricFunction.hsymmSeries_eq_subst_exp`,
   `TauCeti.SymmetricFunction.esymmSeries_eq_subst_exp`: over a `ℚ`-algebra,
@@ -145,6 +146,20 @@ theorem derivative_hsymmSeries : d⁄dX (hsymmSeries R) = psumSeries R * hsymmSe
   rw [mul_left_comm (hsymmSeries R) X, mul_comm (hsymmSeries R)] at h
   exact X_mul_cancel h
 
+variable (R) in
+/-- **Newton's identities for the complete homogeneous symmetric functions**:
+`(n + 1) h_(n + 1) = ∑_{i + j = n} hᵢ p_(j + 1)`, the coefficient of `tⁿ` in
+`TauCeti.SymmetricFunction.derivative_hsymmSeries`. -/
+theorem mul_of_stableHsymm_eq_sum (n : ℕ) :
+    (n + 1 : SymmetricFunction R) * of _ (n + 1) (stableHsymm R (n + 1)) =
+      ∑ x ∈ antidiagonal n, of _ x.1 (stableHsymm R x.1) *
+        of _ (x.2 + 1) (stablePsum R x.2.succ_ne_zero) := by
+  have h := congrArg (coeff n) (derivative_hsymmSeries (R := R))
+  rw [coeff_derivative, coeff_mul, coeff_hsymmSeries] at h
+  rw [mul_comm, h, ← Nat.sum_antidiagonal_swap]
+  refine sum_congr rfl fun x _ => ?_
+  rw [Prod.fst_swap, Prod.snd_swap, coeff_psumSeries, coeff_hsymmSeries, mul_comm]
+
 end CommSemiring
 
 section CommRing
@@ -216,30 +231,28 @@ variable {R : Type*} [CommRing R] [Algebra ℚ R]
 
 /-- **`H(t) = exp (∑_{k ≥ 1} pₖ tᵏ / k)`** over a `ℚ`-algebra. -/
 theorem hsymmSeries_eq_subst_exp :
-    hsymmSeries R = (exp R).subst (PowerSeries.mk fun k => if hk : k = 0 then 0 else
-      algebraMap ℚ R (k : ℚ)⁻¹ • of _ k (stablePsum R hk) : (SymmetricFunction R)⟦X⟧) := by
-  have hL := derivative_mk_inv_smul (A := R) (S := SymmetricFunction R) fun k =>
-    if hk : k = 0 then 0 else of _ k (stablePsum R hk)
-  simp only [smul_dite, smul_zero, Nat.succ_ne_zero, ↓reduceDIte] at hL
+    hsymmSeries R = (exp R).subst (PowerSeries.mk fun k =>
+      algebraMap ℚ R (k : ℚ)⁻¹ • psumOrZero R k : (SymmetricFunction R)⟦X⟧) := by
+  have hL := derivative_mk_inv_smul (A := R) (S := SymmetricFunction R) (psumOrZero R)
+  simp only [ne_eq, Nat.add_one_ne_zero, not_false_eq_true, psumOrZero_of_ne_zero] at hL
   refine eq_subst_exp_of_derivative_eq_mul (by simp [← coeff_zero_eq_constantCoeff_apply])
     constantCoeff_hsymmSeries ?_
   rw [derivative_hsymmSeries, hL, psumSeries]
 
 /-- **`E(t) = exp (∑_{k ≥ 1} (-1)^(k - 1) pₖ tᵏ / k)`** over a `ℚ`-algebra. -/
 theorem esymmSeries_eq_subst_exp :
-    esymmSeries R = (exp R).subst (PowerSeries.mk fun k => if hk : k = 0 then 0 else
-      algebraMap ℚ R ((-1) ^ (k + 1) / k) • of _ k (stablePsum R hk) :
-        (SymmetricFunction R)⟦X⟧) := by
+    esymmSeries R = (exp R).subst (PowerSeries.mk fun k =>
+      algebraMap ℚ R ((-1) ^ (k + 1) / k) • psumOrZero R k : (SymmetricFunction R)⟦X⟧) := by
   have hL := derivative_mk_inv_smul (A := R) (S := SymmetricFunction R) fun k =>
-    if hk : k = 0 then 0 else algebraMap ℚ R ((-1) ^ (k + 1)) • of _ k (stablePsum R hk)
-  simp only [smul_dite, smul_zero, smul_smul, ← map_mul, ← div_eq_inv_mul, Nat.succ_ne_zero,
-    ↓reduceDIte] at hL
+    algebraMap ℚ R ((-1) ^ (k + 1)) • psumOrZero R k
+  simp only [smul_smul, ← map_mul, ← div_eq_inv_mul] at hL
   refine eq_subst_exp_of_derivative_eq_mul (by simp [← coeff_zero_eq_constantCoeff_apply])
     constantCoeff_esymmSeries ?_
   rw [derivative_esymmSeries, hL]
   congr 1
   refine PowerSeries.ext fun n => ?_
-  rw [coeff_rescale, coeff_psumSeries, coeff_mk, Algebra.smul_def]
+  rw [coeff_rescale, coeff_psumSeries, coeff_mk, psumOrZero_of_ne_zero R n.succ_ne_zero,
+    Algebra.smul_def]
   simp only [map_pow, map_neg, map_one]
   ring
 

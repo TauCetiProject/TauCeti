@@ -9,7 +9,6 @@ public import TauCeti.RingTheory.MvPolynomial.Symmetric.PowerSum.Elementary
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Generators
 import TauCeti.Algebra.DirectSum.Internal
 import TauCeti.RingTheory.GradedAlgebra.DirectSum
-import TauCeti.RingTheory.MvPolynomial.Symmetric.Complete.PowerSum
 import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous
 
 /-!
@@ -36,9 +35,7 @@ finite alphabet to Newton's expression of `e_n` through the power sums.
 
 ## Main results
 
-* `TauCeti.SymmetricFunction.mul_of_stableEsymm_eq_sum`,
-  `TauCeti.SymmetricFunction.mul_of_stableHsymm_eq_sum`: **Newton's identities** for the `e_n` and
-  for the `h_n` in `Λ_R`.
+* `TauCeti.SymmetricFunction.mul_of_stableEsymm_eq_sum`: **Newton's identities** in `Λ_R`.
 * `TauCeti.SymmetricFunction.psumAlgHom_esymmPsumPoly`: `E_n` evaluated at the power sums is `e_n`.
 * `TauCeti.SymmetricFunction.psumAlgHom_injective`,
   `TauCeti.SymmetricFunction.psumAlgHom_surjective`: over a `ℚ`-algebra, the power sums are
@@ -107,19 +104,6 @@ theorem psumAlgHom_weightedHomogeneousComponent (n : ℕ) (p : MvPolynomial ℕ 
       weightedHomogeneousComponent (· + 1) n p :=
     weightedDecomposition.decompose'_apply R _ p n
   rwa [hc, DirectSum.coe_decompose_summand] at h
-
-/-- **Newton's identities for the complete homogeneous symmetric functions**:
-`(n + 1) h_(n + 1) = ∑_{i + j = n} hᵢ p_(j + 1)`. -/
-theorem mul_of_stableHsymm_eq_sum (n : ℕ) :
-    (n + 1 : SymmetricFunction R) * DirectSum.of _ (n + 1) (stableHsymm R (n + 1)) =
-      ∑ x ∈ antidiagonal n, DirectSum.of _ x.1 (stableHsymm R x.1) *
-        DirectSum.of _ (x.2 + 1) (stablePsum R x.2.succ_ne_zero) := by
-  refine ext_specialization fun d => ?_
-  simp only [map_mul, map_add, map_natCast, map_one, specialization_of,
-    coe_stableSymmetricProj_stableHsymm, map_sum, coe_stableSymmetricProj_stablePsum]
-  rw [← Nat.cast_add_one, mul_hsymm_eq_sum, sum_filter, Nat.sum_antidiagonal_succ',
-    ite_eq_right (lt_irrefl _), zero_add]
-  exact sum_congr rfl fun x hx => ite_eq_left (Nat.antidiagonal.fst_lt hx)
 
 end CommSemiring
 
