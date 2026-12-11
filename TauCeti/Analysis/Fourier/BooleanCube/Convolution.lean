@@ -30,15 +30,6 @@ open scoped BigOperators
 
 namespace TauCeti
 
--- Multiplying both factors by a character multiplies the result by that character.
-private theorem addRingConvolution_mul_addChar {G : Type*} [AddMonoid G]
-    (χ : AddChar G ℝ) (f g : G → ℝ) (x : G) :
-    addRingConvolution (fun y ↦ f y * χ y) (fun y ↦ g y * χ y) x =
-      addRingConvolution f g x * χ x := by
-  simp only [addRingConvolution_apply, ← tsum_mul_right]
-  exact tsum_congr fun p ↦ by
-    rw [mul_mul_mul_comm, ← χ.map_add_eq_mul, mem_addFiber.mp p.property]
-
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 /-- Discrete additive convolution of two functions on the Boolean cube, normalized by the
@@ -105,13 +96,19 @@ theorem cubeConvolution_assoc (f g h : (ι → ZMod 2) → ℝ) :
   ext x
   simp [cubeConvolution_apply]
 
+/-- Convolution with the constant function `1` in the first argument returns the constant mean. -/
+@[simp] theorem one_cubeConvolution (f : (ι → ZMod 2) → ℝ) :
+    cubeConvolution 1 f = fun _ ↦ 𝔼 y, f y :=
+  (cubeConvolution_comm _ _).trans (cubeConvolution_one f)
+
 /-- The Walsh coefficients of a convolution are the products of the corresponding coefficients. -/
 @[simp↓] theorem walshCoeff_convolution (f g : (ι → ZMod 2) → ℝ) (S : Finset ι) :
     walshCoeff (cubeConvolution f g) S = walshCoeff f S * walshCoeff g S := by
   have hsum := (hasSum_addRingConvolution
     (f := fun y ↦ f y * walshAddChar S y) (g := fun y ↦ g y * walshAddChar S y)
     Summable.of_finite Summable.of_finite).tsum_eq
-  simp only [tsum_fintype, addRingConvolution_mul_addChar] at hsum
+  simp only [tsum_fintype,
+    addRingConvolution_mul_of_map_add (walshAddChar S).map_add_eq_mul] at hsum
   simp only [coe_walshAddChar] at hsum
   let n : ℝ := Fintype.card (ι → ZMod 2)
   calc
@@ -130,6 +127,12 @@ theorem cubeConvolution_assoc (f g h : (ι → ZMod 2) → ℝ) :
   have h := eq_walshCoeff_smul_walsh (f := cubeConvolution f (walsh S)) (T := S)
     (fun T hT ↦ by simp [hT])
   simpa using h
+
+/-- A Walsh character in the first argument selects the corresponding term of the Walsh
+expansion of the second argument. -/
+@[simp] theorem walsh_cubeConvolution (f : (ι → ZMod 2) → ℝ) (S : Finset ι) :
+    cubeConvolution (walsh S) f = walshCoeff f S • walsh S :=
+  (cubeConvolution_comm _ _).trans (cubeConvolution_walsh f S)
 
 /-- A Walsh character convolved with itself is unchanged. The convolution of two distinct
 Walsh characters is zero. -/
