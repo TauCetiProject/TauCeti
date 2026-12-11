@@ -42,8 +42,7 @@ the sparse random projections of Achlioptas: it is symmetric, its mean is `0`, i
 
 ## References
 
-* D. Achlioptas, *Database-friendly random projections*, Proceedings of the twentieth ACM
-  SIGMOD-SIGACT-SIGART symposium on Principles of database systems (PODS 2001), 274–281.
+* Dimitris Achlioptas, *Database-friendly random projections* (2001).
 -/
 
 public section

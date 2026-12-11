@@ -14,7 +14,7 @@ import TauCeti.Data.Nat.Factorial.DoubleFactorial
 import TauCeti.Probability.Distributions.Gaussian.Moments
 
 /-!
-# Entry laws of Johnson–Lindenstrauss matrices
+# Entry laws of Johnson-Lindenstrauss matrices
 
 A random projection matrix has independent entries with a common law. This file names the three
 standard entry laws: the standard Gaussian law, the Rademacher law and the sparse sign law.
@@ -36,8 +36,7 @@ standard entry laws: the standard Gaussian law, the Rademacher law and the spars
 
 ## References
 
-* D. Achlioptas, *Database-friendly random projections*, Proceedings of the twentieth ACM
-  SIGMOD-SIGACT-SIGART symposium on Principles of database systems (PODS 2001), 274–281.
+* Dimitris Achlioptas, *Database-friendly random projections* (2001).
 -/
 
 public section
@@ -47,29 +46,29 @@ open scoped Nat
 
 namespace TauCeti.Probability
 
-/-- The three entry laws of Johnson–Lindenstrauss matrices: the standard Gaussian law, the
+/-- The three entry laws of Johnson-Lindenstrauss matrices: the standard Gaussian law, the
 Rademacher law and the sparse sign law. -/
 def IsJLEntryLaw (ν : Measure ℝ) : Prop :=
   ν = gaussianReal 0 1 ∨ ν = rademacherMeasure ∨ ν = sparseSignMeasure
 
-/-- The defining property of a Johnson–Lindenstrauss entry law. -/
+/-- The defining property of a Johnson-Lindenstrauss entry law. -/
 theorem isJLEntryLaw_iff {ν : Measure ℝ} :
     IsJLEntryLaw ν ↔ ν = gaussianReal 0 1 ∨ ν = rademacherMeasure ∨ ν = sparseSignMeasure :=
   Iff.rfl
 
-/-- The standard Gaussian law is a Johnson–Lindenstrauss entry law. -/
+/-- The standard Gaussian law is a Johnson-Lindenstrauss entry law. -/
 theorem isJLEntryLaw_gaussianReal : IsJLEntryLaw (gaussianReal 0 1) :=
   Or.inl rfl
 
-/-- The Rademacher law is a Johnson–Lindenstrauss entry law. -/
+/-- The Rademacher law is a Johnson-Lindenstrauss entry law. -/
 theorem isJLEntryLaw_rademacherMeasure : IsJLEntryLaw rademacherMeasure :=
   Or.inr (Or.inl rfl)
 
-/-- The sparse sign law is a Johnson–Lindenstrauss entry law. -/
+/-- The sparse sign law is a Johnson-Lindenstrauss entry law. -/
 theorem isJLEntryLaw_sparseSignMeasure : IsJLEntryLaw sparseSignMeasure :=
   Or.inr (Or.inr rfl)
 
-/-- The even moments of a Johnson–Lindenstrauss entry law are at most `(2m - 1)‼`, the even
+/-- The even moments of a Johnson-Lindenstrauss entry law are at most `(2m - 1)‼`, the even
 moments of the standard Gaussian law. -/
 theorem IsJLEntryLaw.integral_pow_two_mul_le {ν : Measure ℝ} (hν : IsJLEntryLaw ν) (m : ℕ) :
     ∫ x, x ^ (2 * m) ∂ν ≤ (2 * m - 1)‼ := by
@@ -81,20 +80,20 @@ theorem IsJLEntryLaw.integral_pow_two_mul_le {ν : Measure ℝ} (hν : IsJLEntry
     rw [integral_pow_two_mul_sparseSignMeasure hm]
     exact_mod_cast Nat.three_pow_sub_one_le_doubleFactorial_two_mul_sub_one m
 
-/-- A Johnson–Lindenstrauss entry law has second moment `1`. -/
+/-- A Johnson-Lindenstrauss entry law has second moment `1`. -/
 theorem IsJLEntryLaw.integral_sq {ν : Measure ℝ} (hν : IsJLEntryLaw ν) : ∫ x, x ^ 2 ∂ν = 1 := by
   rcases hν with rfl | rfl | rfl
   · simp [integral_sq_gaussianReal]
   · simp
   · simp
 
-/-- A Johnson–Lindenstrauss entry law has fourth moment at most `3`, the fourth moment of the
+/-- A Johnson-Lindenstrauss entry law has fourth moment at most `3`, the fourth moment of the
 standard Gaussian law. -/
 theorem IsJLEntryLaw.integral_pow_four_le {ν : Measure ℝ} (hν : IsJLEntryLaw ν) :
     ∫ x, x ^ 4 ∂ν ≤ 3 := by
   simpa [Nat.doubleFactorial] using hν.integral_pow_two_mul_le 2
 
-/-- A Johnson–Lindenstrauss entry law is sub-Gaussian with variance proxy `1`. -/
+/-- A Johnson-Lindenstrauss entry law is sub-Gaussian with variance proxy `1`. -/
 theorem IsJLEntryLaw.hasSubgaussianMGF_id {ν : Measure ℝ} (hν : IsJLEntryLaw ν) :
     HasSubgaussianMGF id 1 ν := by
   rcases hν with rfl | rfl | rfl

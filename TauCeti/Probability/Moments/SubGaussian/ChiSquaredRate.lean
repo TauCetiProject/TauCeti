@@ -25,7 +25,7 @@ The lower tail does not follow from an upper bound on the moment generating func
 `E X i ^ 2 = 1` and `E X i ^ 4 ≤ 3`, the second and fourth moments of a standard Gaussian
 variable, then `e^(-u) ≤ 1 - u + u ^ 2 / 2` for `u ≥ 0` gives
 `E exp (-h X i ^ 2) ≤ 1 - h + 3 h ^ 2 / 2`, and the choice `h = ε / 2` gives the lower tail with
-the Johnson–Lindenstrauss exponent `g(ε) = ε ^ 2 / 2 - ε ^ 3 / 3`.
+the Johnson-Lindenstrauss exponent `g(ε) = ε ^ 2 / 2 - ε ^ 3 / 3`.
 
 ## Main statements
 
@@ -35,11 +35,12 @@ the Johnson–Lindenstrauss exponent `g(ε) = ε ^ 2 / 2 - ε ^ 3 / 3`.
   `P(S ≥ (1 + ε) k) ≤ exp (-k g(ε) / 2)`.
 * `ProbabilityTheory.iIndepFun.measureReal_sum_sq_lt_one_sub_mul_card_le`: for `ε ≥ 0`,
   `P(S < (1 - ε) k) ≤ exp (-k g(ε) / 2)`.
+* `ProbabilityTheory.iIndepFun.measureReal_lt_abs_inv_card_mul_sum_sq_sub_one_le`: the two tails
+  together, `P(|S / k - 1| > ε) ≤ 2 exp (-k g(ε) / 2)`.
 
 ## References
 
-* D. Achlioptas, *Database-friendly random projections*, Proceedings of the twentieth ACM
-  SIGMOD-SIGACT-SIGART symposium on Principles of database systems (PODS 2001), 274–281.
+* Dimitris Achlioptas, *Database-friendly random projections* (2001).
 -/
 
 public section
@@ -106,7 +107,7 @@ theorem measureReal_mul_card_le_sum_sq_le (hindep : iIndepFun X P)
   field_simp
   ring
 
-/-- **Upper tail with the Johnson–Lindenstrauss exponent.** If the `X i` are independent and
+/-- **Upper tail with the Johnson-Lindenstrauss exponent.** If the `X i` are independent and
 `1`-sub-Gaussian, then for `ε ≥ 0`, `P(∑ i, X i ^ 2 ≥ (1 + ε) k) ≤ exp (-k (ε² / 2 - ε³ / 3) / 2)`,
 where `k` is the number of variables. -/
 theorem measureReal_one_add_mul_card_le_sum_sq_le (hindep : iIndepFun X P)
@@ -152,7 +153,7 @@ private theorem mgf_sq_neg_le {Y : Ω → ℝ} [IsProbabilityMeasure P] (hY : Me
         rw [h2]
         nlinarith [mul_le_mul_of_nonneg_left h4 (by positivity : 0 ≤ h ^ 2 / 2)]
 
-/-- **Lower tail with the Johnson–Lindenstrauss exponent.** If the `X i` are independent, lie in
+/-- **Lower tail with the Johnson-Lindenstrauss exponent.** If the `X i` are independent, lie in
 `L⁴`, and satisfy `E X i ^ 2 = 1` and `E X i ^ 4 ≤ 3`, then for `ε ≥ 0`,
 `P(∑ i, X i ^ 2 < (1 - ε) k) ≤ exp (-k (ε² / 2 - ε³ / 3) / 2)`, where `k` is the number of
 variables. For `ε ≥ 1` the event is empty. -/
@@ -197,5 +198,37 @@ theorem measureReal_sum_sq_lt_one_sub_mul_card_le (hindep : iIndepFun X P)
     show 1 - h + 3 * h ^ 2 / 2 = 1 - ε / 2 + 3 * ε ^ 2 / 8 by ring]
   have := mul_le_mul_of_nonneg_left (lower_tail_exponent_le hε hε1.le) hk
   linear_combination this
+
+/-- **Two-sided chi-squared tail for sums of squares of sub-Gaussian variables.** If the `X i`
+are independent and `1`-sub-Gaussian with `E X i ^ 2 = 1` and `E X i ^ 4 ≤ 3`, then for `ε ≥ 0`,
+`P(|k⁻¹ ∑ i, X i ^ 2 - 1| > ε) ≤ 2 exp (-k (ε ^ 2 / 2 - ε ^ 3 / 3) / 2)`, where `k` is the number
+of variables. -/
+theorem measureReal_lt_abs_inv_card_mul_sum_sq_sub_one_le (hindep : iIndepFun X P)
+    (hX : ∀ i, HasSubgaussianMGF (X i) 1 P) (h2 : ∀ i, ∫ ω, X i ω ^ 2 ∂P = 1)
+    (h4 : ∀ i, ∫ ω, X i ω ^ 4 ∂P ≤ 3) {ε : ℝ} (hε : 0 ≤ ε) :
+    P.real {ω | ε < |(Fintype.card ι : ℝ)⁻¹ * ∑ i, X i ω ^ 2 - 1|} ≤
+      2 * exp (-Fintype.card ι * (ε ^ 2 / 2 - ε ^ 3 / 3) / 2) := by
+  have : IsProbabilityMeasure P := hindep.isProbabilityMeasure
+  rcases Nat.eq_zero_or_pos (Fintype.card ι) with hk | hk
+  · -- For `k = 0` the bound is `2`.
+    rw [hk, Nat.cast_zero, neg_zero, zero_mul, zero_div, exp_zero, mul_one]
+    exact measureReal_le_one.trans one_le_two
+  have hk0 : (0 : ℝ) < Fintype.card ι := Nat.cast_pos.2 hk
+  -- The event lies in the union of the upper and the lower tail.
+  have hsub : {ω | ε < |(Fintype.card ι : ℝ)⁻¹ * ∑ i, X i ω ^ 2 - 1|} ⊆
+      {ω | (1 + ε) * Fintype.card ι ≤ ∑ i, X i ω ^ 2} ∪
+        {ω | ∑ i, X i ω ^ 2 < (1 - ε) * Fintype.card ι} := by
+    intro ω hω
+    have hkT : (Fintype.card ι : ℝ) * ((Fintype.card ι : ℝ)⁻¹ * ∑ i, X i ω ^ 2) =
+        ∑ i, X i ω ^ 2 := by field_simp
+    simp only [Set.mem_union, Set.mem_ofPred_eq] at hω ⊢
+    rcases lt_abs.1 hω with h | h
+    · exact Or.inl (by nlinarith [mul_lt_mul_of_pos_left h hk0])
+    · exact Or.inr (by nlinarith [mul_lt_mul_of_pos_left h hk0])
+  calc _ ≤ _ := measureReal_mono hsub
+    _ ≤ _ := measureReal_union_le _ _
+    _ ≤ _ := add_le_add (hindep.measureReal_one_add_mul_card_le_sum_sq_le hX hε)
+        (hindep.measureReal_sum_sq_lt_one_sub_mul_card_le (fun i ↦ (hX i).memLp 4) h2 h4 hε)
+    _ = _ := (two_mul _).symm
 
 end ProbabilityTheory.iIndepFun
