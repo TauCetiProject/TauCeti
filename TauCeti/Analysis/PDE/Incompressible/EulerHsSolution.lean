@@ -197,7 +197,8 @@ private theorem memLp_two_fderiv (hs : (finrank ℝ E : ℝ) / 2 + 1 < s)
     filter_upwards [coeFn_inclusionLp_ae_eq_complexificationOfReal hs₀ hw, hUℓ,
       ContinuousLinearMap.coeFn_compLp (complexificationOfRealₗᵢ E).toContinuousLinearMap Uℓ]
       with x hx hx' hx''
-    simp [hx, hx'', hx']
+    rw [hx, hx'', hx']
+    simp
   obtain ⟨C, -, hC⟩ := exists_lpNorm_weakFDeriv_top_le_mul_posLog hs
   exact (hC hdistr (hsol.congr_ae (ae_restrict_of_ae hUℓ.symm))
     (hD.congr_ae (ae_restrict_of_ae hUℓ.symm))).1
