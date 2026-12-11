@@ -24,8 +24,8 @@ arrow and respect the obligations imposed by boxed formulas in `Φ`.
 
 ## References
 
-* Richard Zach, *Boxes and Diamonds*, Fall 2025, Definitions 5.1, 5.2 and 5.4,
-  Theorem 5.5 and Proposition 5.12, pp. 78–85. There is no separate diamond
+* Richard Zach, *Boxes and Diamonds*, Fall 2025, Definitions 5.2 and 5.4,
+  Theorem 5.5 and Proposition 5.12, pp. 79–85. There is no separate diamond
   clause here since possibility abbreviates a formula in necessity and negation.
 -/
 
@@ -36,19 +36,6 @@ namespace TauCeti.Modal
 open Formula
 
 variable {α W : Type*}
-
-/-- A set of formulas closed under taking immediate subformulas. -/
-structure IsSubformulaClosed (Φ : Set (Formula α)) : Prop where
-  /-- Both arguments of an implication belong to the set. -/
-  of_imp_mem : ∀ {φ ψ}, imp φ ψ ∈ Φ → φ ∈ Φ ∧ ψ ∈ Φ
-  /-- The argument of a necessity belongs to the set. -/
-  of_box_mem : ∀ {φ}, box φ ∈ Φ → φ ∈ Φ
-
-/-- The subformulas of a single formula form a subformula-closed set. -/
-theorem Formula.isSubformulaClosed_subformulas [DecidableEq α] (φ : Formula α) :
-    IsSubformulaClosed (φ.subformulas : Set (Formula α)) where
-  of_imp_mem h := ⟨mem_subformulas_of_imp_mem_left h, mem_subformulas_of_imp_mem_right h⟩
-  of_box_mem h := mem_subformulas_of_box_mem h
 
 variable (R : W → W → Prop) (V : α → Set W) (Φ : Set (Formula α))
 
@@ -80,12 +67,17 @@ theorem card_quotient_agreeSetoid_le {Φ : Set (Formula α)} (hΦ : Φ.Finite) :
 
 variable {R V Φ}
 
+/-- The agreement relation is pointwise equivalence of satisfaction on the chosen formulas. -/
+theorem agreeSetoid_iff {x y : W} :
+    agreeSetoid R V Φ x y ↔ ∀ φ ∈ Φ, (Sat R V x φ ↔ Sat R V y φ) := by
+  rw [agreeSetoid, Setoid.ker_def]
+  simp only [Set.ext_iff, Set.mem_ofPred_eq, Subtype.forall]
+
 /-- Two quotient classes coincide exactly when the representatives agree on `Φ`. -/
 theorem agreeSetoid_mk_eq_iff {x y : W} :
     Quotient.mk (agreeSetoid R V Φ) x = Quotient.mk _ y ↔
-      ∀ φ ∈ Φ, (Sat R V x φ ↔ Sat R V y φ) := by
-  simp only [Quotient.eq, agreeSetoid, Setoid.ker_def, Set.ext_iff, Set.mem_ofPred_eq,
-    Subtype.forall]
+      ∀ φ ∈ Φ, (Sat R V x φ ↔ Sat R V y φ) :=
+  Quotient.eq.trans agreeSetoid_iff
 
 /-- Membership in the filtered valuation is witnessed by a representative, whether
 or not `var p` belongs to `Φ`. -/
