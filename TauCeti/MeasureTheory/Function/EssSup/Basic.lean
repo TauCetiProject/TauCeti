@@ -40,7 +40,8 @@ make the essential oscillation on a ball the smallest length of an interval cont
 function there, monotone in the radius, which is how oscillation decay estimates are iterated.
 Finally, a function with values in a densely ordered conditionally complete linear order is almost
 everywhere at most the supremum of the levels that it exceeds on a set of positive measure, when
-these levels are bounded above (`TauCeti.ae_le_csSup_of_bddAbove`).
+these levels are bounded above (`TauCeti.ae_le_csSup_of_bddAbove`). In particular, it is almost
+everywhere at most every bound on these levels (`TauCeti.ae_le_of_forall_measure_setOf_lt_ne_zero`).
 -/
 
 public section
@@ -154,6 +155,18 @@ theorem ae_le_csSup_of_bddAbove {β : Type*} [ConditionallyCompleteLinearOrder �
       exact (le_csSup hbdd ⟨(le_csSup hbdd hkL).trans hMc.le, hc⟩).not_gt hMc
     exact hc.mono fun x hx ↦ hx.trans_lt hcb
   exact ⟨hle, lt_of_not_ge fun hMk ↦ hk (hle.mono fun x hx ↦ hx.trans hMk)⟩
+
+/-- Let `f` be a function with values in a densely ordered linear order with a first-countable
+order topology, such as `ℝ≥0∞`. If every level `c` that `f` exceeds on a set of positive measure is
+at most `k`, then `f ≤ k` almost everywhere. -/
+theorem ae_le_of_forall_measure_setOf_lt_ne_zero {β : Type*} [LinearOrder β] [DenselyOrdered β]
+    [TopologicalSpace β] [OrderTopology β] [FirstCountableTopology β] {f : α → β} {k : β}
+    (h : ∀ c, ν {x | c < f x} ≠ 0 → c ≤ k) : ∀ᵐ x ∂ν, f x ≤ k := by
+  refine eventually_le_const_iff_forall_gt_eventually_lt_const.2 fun b hb ↦ ?_
+  obtain ⟨c, hkc, hcb⟩ := exists_between hb
+  have hc : ν {x | c < f x} = 0 := by_contra fun hc ↦ (h c hc).not_gt hkc
+  filter_upwards [measure_eq_zero_iff_ae_notMem.1 hc] with x hx
+  exact (not_lt.1 hx).trans_lt hcb
 
 /-- The essential oscillation `φ ρ` of a function `v` on a ball `B(x₀, ρ)` for an open-positive
 measure is nonnegative and monotone in `ρ ∈ (0, R₁]`, and at most `2 M` at `R₁`, if `|v| ≤ M`

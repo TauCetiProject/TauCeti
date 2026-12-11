@@ -25,7 +25,8 @@ martingale limits vanish:
 
 * `TauCeti.MartingaleOnCover.ae_restrict_tendsto_atBot_zero`: if one level of a martingale on a
   cover lies in `Lᵖ`, `1 ≤ p < ∞`, then the martingale tends to `0` almost everywhere on `S` as
-  time tends to `-∞`.
+  time tends to `-∞`. In particular a level up to which the martingale is constant vanishes almost
+  everywhere on `S` (`TauCeti.MartingaleOnCover.ae_eq_restrict_zero_of_forall_le_ae_eq`).
 * `TauCeti.MartingaleOnCover.tendsto_eLpNorm_restrict_atBot_zero`: if moreover `1 < p`, it tends to
   `0` in `Lᵖ(S)`.
 * `TauCeti.MartingaleOnCover.not_tendsto_eLpNorm_sub_atBot_of_integral_ne_zero`: if the whole
@@ -175,6 +176,27 @@ theorem ae_restrict_tendsto_atBot_zero [SigmaFiniteFiltration μ ℱ]
   have h := ((ENNReal.continuous_rpow_const (y := p.toReal⁻¹)).tendsto 0).comp hω
   simpa [ENNReal.rpow_rpow_inv hp0.ne', ENNReal.zero_rpow_of_pos (inv_pos.2 hp0),
     Function.comp_def] using h
+
+/-- **Initial values vanish on the purely infinite part of the tail.** Let the measure be σ-finite
+on every level of `ℱ`, and let `S` be purely infinite for the tail of `ℱ`: every tail event has
+`μ.restrict S`-measure `0` or `∞`. If one level of a martingale on a cover lies in `Lᵖ`,
+`1 ≤ p < ∞`, and the martingale is almost everywhere constant up to time `a`, then `f a = 0`
+almost everywhere on `S`. -/
+theorem ae_eq_restrict_zero_of_forall_le_ae_eq [SigmaFiniteFiltration μ ℱ]
+    (hf : MartingaleOnCover f ℱ μ)
+    (hS : ∀ A, MeasurableSet[⨅ j, ℱ j] A → μ.restrict S A = 0 ∨ μ.restrict S A = ∞)
+    {p : ℝ≥0∞} (hp : 1 ≤ p) (hp_top : p ≠ ∞) {n : ι} (hn : MemLp (f n) p μ) {a : ι}
+    (ha : ∀ j ≤ a, f j =ᵐ[μ] f a) : f a =ᵐ[μ.restrict S] 0 := by
+  have hconst : ∀ᵐ ω ∂μ, ∀ j ≤ a, f j ω = f a ω :=
+    ae_all_iff.2 fun j ↦ by
+      by_cases hj : j ≤ a
+      · filter_upwards [ha j hj] with ω hω using fun _ ↦ hω
+      · exact Eventually.of_forall fun _ h ↦ absurd h hj
+  filter_upwards [hf.ae_restrict_tendsto_atBot_zero hS hp hp_top hn, ae_restrict_of_ae hconst]
+    with ω hω hωc
+  have : Nonempty ι := ⟨a⟩
+  exact tendsto_nhds_unique
+    (tendsto_const_nhds.congr' ((eventually_le_atBot a).mono fun j hj ↦ (hωc j hj).symm)) hω
 
 end MartingaleOnCover
 
