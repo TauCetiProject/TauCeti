@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.CrossProduct
 public import Mathlib.LinearAlgebra.Dimension.Constructions
 public import Mathlib.LinearAlgebra.QuadraticForm.Basic
 public import Mathlib.RingTheory.Finiteness.Prod
+public import TauCeti.Algebra.Ring.Alternative
 import Mathlib.Tactic.LinearCombination
 
 /-!
@@ -78,8 +79,9 @@ nothing more.
   `TauCeti.Octonion.polar_normQuadraticForm_conj_left` and
   `TauCeti.Octonion.polar_normQuadraticForm_conj_right`; when `2` is invertible the
   associated form is half of it, `TauCeti.Octonion.associated_normQuadraticForm_apply`.
-* `TauCeti.Octonion.left_alternative`, `TauCeti.Octonion.right_alternative` and
-  `TauCeti.Octonion.flexible`: `𝕆` is **alternative** and **flexible**.
+* `TauCeti.Octonion.left_alternative`, `TauCeti.Octonion.right_alternative`,
+  `TauCeti.Octonion.alternativeLaws` and `TauCeti.Octonion.flexible`: `𝕆` is **alternative** and
+  **flexible**.
 * `TauCeti.Octonion.conj_mul_mul` and `TauCeti.Octonion.mul_mul_conj`: multiplication by
   an octonion and its conjugate cancels to its norm, on either side, and so does multiplication
   by the conjugate of a product with it (`TauCeti.Octonion.mul_conj_mul_self` and
@@ -855,19 +857,22 @@ the generic vector entries of a product fires `Matrix.sub_cons`, `Matrix.head_ad
 those two definitions turns the towers back into the coordinates `u 0`, `u 1`, `u 2`, so that `ring`
 sees one atom per coordinate. -/
 
-section Coordinates
-
-attribute [local simp] vec3_dotProduct cross_apply Matrix.vecHead Matrix.vecTail
+/-- `Octonion R` satisfies the left and right alternative laws. -/
+theorem alternativeLaws : AlternativeLaws (Octonion R) :=
+  alternativeLaws_iff.2 fun x y => ⟨left_alternative x y, right_alternative y x⟩
 
 /-- **The left Moufang identity**: `(z * x * z) * y = z * (x * (z * y))`. -/
-theorem moufang_left (x y z : Octonion R) : z * x * z * y = z * (x * (z * y)) := by
-  refine ext_coords ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ <;> simp <;> ring
+theorem moufang_left (x y z : Octonion R) : z * x * z * y = z * (x * (z * y)) :=
+  alternativeLaws.moufang_left z x y
 
 /-- **The flexible law**: `x * y * x = x * (y * x)`, so the two bracketings of `x * y * x` agree. -/
 @[grind =]
-theorem flexible (x y : Octonion R) : x * y * x = x * (y * x) := by
-  -- The left Moufang identity at `y = 1`.
-  simpa only [mul_one] using moufang_left y 1 x
+theorem flexible (x y : Octonion R) : x * y * x = x * (y * x) :=
+  sub_eq_zero.1 (alternativeLaws.associator_self_outer x y)
+
+section Coordinates
+
+attribute [local simp] vec3_dotProduct cross_apply Matrix.vecHead Matrix.vecTail
 
 /-- **The right Moufang identity**: `x * (z * y * z) = ((x * z) * y) * z`. -/
 theorem moufang_right (x y z : Octonion R) : x * (z * y * z) = x * z * y * z := by

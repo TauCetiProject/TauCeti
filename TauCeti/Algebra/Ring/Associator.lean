@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Ring.Associator
 public import Mathlib.LinearAlgebra.Span.Defs
+import Mathlib.GroupTheory.GroupAction.Ring
 
 /-!
 # Linearity of the associator
@@ -76,16 +77,19 @@ theorem associator_zero_right : associator a b 0 = 0 := by
   simp [associator_apply]
 
 /-- The associator negates in its first argument. -/
+@[simp]
 theorem associator_neg_left : associator (-a) b c = -associator a b c := by
   simp only [associator_apply, neg_mul, sub_eq_add_neg]
   abel
 
 /-- The associator negates in its second argument. -/
+@[simp]
 theorem associator_neg_middle : associator a (-b) c = -associator a b c := by
   simp only [associator_apply, neg_mul, mul_neg, sub_eq_add_neg]
   abel
 
 /-- The associator negates in its third argument. -/
+@[simp]
 theorem associator_neg_right : associator a b (-c) = -associator a b c := by
   simp only [associator_apply, mul_neg, sub_eq_add_neg]
   abel
@@ -165,16 +169,6 @@ theorem associator_eq_zero_of_mem_addClosure {A : Type*} [NonUnitalNonAssocRing 
     (h : ∀ a ∈ s, ∀ b ∈ s, ∀ c ∈ s, associator a b c = 0)
     {a b c : A} (ha : a ∈ AddSubgroup.closure s) (hb : b ∈ AddSubgroup.closure s)
     (hc : c ∈ AddSubgroup.closure s) : associator a b c = 0 := by
-  let : IsScalarTower ℤ A A :=
-    ⟨fun n x y =>
-      ({ toFun := (· * y)
-         map_zero' := zero_mul y
-         map_add' := fun u v => add_mul u v y } : A →+ A).map_zsmul n x⟩
-  let : SMulCommClass ℤ A A :=
-    ⟨fun n x y =>
-      (({ toFun := (x * ·)
-          map_zero' := mul_zero x
-          map_add' := fun u v => mul_add x u v } : A →+ A).map_zsmul n y).symm⟩
   rw [← Submodule.span_int_eq_addSubgroupClosure] at ha hb hc
   exact associator_eq_zero_of_mem_span (R := ℤ) h ha hb hc
 

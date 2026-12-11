@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Algebra.NonUnitalSubalgebra
 public import Mathlib.Algebra.Ring.Associator
 public import TauCeti.Algebra.CayleyDickson.Quaternion
-public import TauCeti.RingTheory.Alternative.Artin
+public import TauCeti.Algebra.Ring.Alternative
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Module
 import TauCeti.Algebra.Ring.Associator
@@ -139,7 +139,7 @@ variable (x y z : CayleyDickson ℍ[R])
 
 /-- **The left Moufang identity**: `(z * x * z) * y = z * (x * (z * y))`. -/
 theorem moufang_left : z * x * z * y = z * (x * (z * y)) :=
-  (alternativeLaws.moufang_left z x y).symm
+  alternativeLaws.moufang_left z x y
 
 /-- **The right Moufang identity**: `x * (z * y * z) = ((x * z) * y) * z`. -/
 theorem moufang_right : x * (z * y * z) = x * z * y * z := by
