@@ -9,8 +9,9 @@ public import Mathlib.FieldTheory.IsSepClosed
 public import Mathlib.FieldTheory.Perfect
 public import Mathlib.RingTheory.Nullstellensatz
 import Mathlib.FieldTheory.KummerPolynomial
-import TauCeti.Algebra.MvPolynomial.Equiv
+import TauCeti.RingTheory.MvPolynomial.Quotient.OneVariable
 import TauCeti.RingTheory.MvPolynomial.ZeroDimensional.PointCount
+import TauCeti.RingTheory.MvPolynomial.ZeroLocus
 
 /-!
 # Counting points of zero-dimensional ideals over an imperfect field
@@ -77,17 +78,17 @@ theorem isMaximal_span_X_pow_sub_C_iff {p : ℕ} (hp : p.Prime) {t : k} :
 finite-dimensional. -/
 theorem moduleFinite_quotient_span_X_pow_sub_C {p : ℕ} (hp : p ≠ 0) (t : k) :
     Module.Finite k (MvPolynomial Unit k ⧸ Ideal.span {(X () ^ p - C t : MvPolynomial Unit k)}) :=
-  have := (Polynomial.monic_X_pow_sub_C t hp).finite_adjoinRoot
-  .equiv ((quotientSpanAlgEquivAdjoinRoot _).trans
-    (AdjoinRoot.algEquivOfEq k _ _ (uniqueAlgEquiv_X_pow_sub_C p t))).symm.toLinearEquiv
+  (moduleFinite_quotient_span_singleton_iff _).mpr <|
+    (map_ne_zero_iff _ (uniqueAlgEquiv k Unit).injective).mp <|
+      (uniqueAlgEquiv_X_pow_sub_C p t).symm ▸ (Polynomial.monic_X_pow_sub_C t hp).ne_zero
 
 /-- The quotient of the one-variable polynomial ring by `(x ^ p - t)`, `p ≠ 0`, has dimension `p`
 over `k`. -/
 theorem finrank_quotient_span_X_pow_sub_C {p : ℕ} (hp : p ≠ 0) (t : k) :
     finrank k (MvPolynomial Unit k ⧸ Ideal.span {(X () ^ p - C t : MvPolynomial Unit k)}) = p := by
-  rw [(quotientSpanAlgEquivAdjoinRoot _).toLinearEquiv.finrank_eq, uniqueAlgEquiv_X_pow_sub_C,
-    (AdjoinRoot.powerBasis' (Polynomial.monic_X_pow_sub_C t hp)).finrank,
-    AdjoinRoot.powerBasis'_dim, Polynomial.natDegree_X_pow_sub_C]
+  have hm := (uniqueAlgEquiv_X_pow_sub_C p t).symm ▸ Polynomial.monic_X_pow_sub_C t hp
+  rw [finrank_quotient_span_singleton_of_monic _ hm, uniqueAlgEquiv_X_pow_sub_C,
+    Polynomial.natDegree_X_pow_sub_C]
 
 /-- The points of `(x ^ p - t)` with coordinates in an extension `K` of `k` are the `p`-th roots
 of `t` in `K`. -/
@@ -95,8 +96,9 @@ of `t` in `K`. -/
 theorem zeroLocus_span_X_pow_sub_C (K : Type*) [Field K] [Algebra k K] (p : ℕ) (t : k) :
     zeroLocus K (Ideal.span {(X () ^ p - C t : MvPolynomial Unit k)}) =
       {a | a () ^ p = algebraMap k K t} := by
+  rw [zeroLocus_span_singleton _ K, uniqueAlgEquiv_X_pow_sub_C]
   ext a
-  simp [zeroLocus_span, sub_eq_zero]
+  simp [sub_eq_zero]
 
 /-- When `p` is the exponential characteristic of `k`, the ideal `(x ^ p - t)` has at most one
 point in any extension `K` of `k`: the Frobenius map of `K` is injective. -/

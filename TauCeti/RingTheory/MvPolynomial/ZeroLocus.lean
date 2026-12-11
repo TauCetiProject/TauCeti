@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.MvPolynomial.Equiv
 public import Mathlib.RingTheory.Nullstellensatz
 public import TauCeti.RingTheory.MvPolynomial.LinearSubst
 
@@ -42,6 +43,36 @@ of `MvPolynomial σ k` over `K` are the `k`-algebra maps from the quotient by `I
 public section
 
 open MvPolynomial Set
+
+namespace MvPolynomial
+
+variable {σ K L : Type*} [Unique σ] [Field K] [Field L] [Algebra K L]
+
+/-- Evaluation at a point kills the whole principal ideal exactly when its coordinate is a root
+of the corresponding univariate polynomial. This is the simp form of the root criterion after
+`mem_zeroLocus_iff`. -/
+@[simp]
+theorem forall_mem_span_singleton_aeval_eq_zero (f : MvPolynomial σ K) (a : σ → L) :
+    (∀ p ∈ Ideal.span {f}, aeval a p = 0) ↔
+      Polynomial.aeval (a default) (uniqueAlgEquiv K σ f) = 0 := by
+  rw [← mem_zeroLocus_iff, zeroLocus_span, Polynomial.aeval_def, eval₂_uniqueAlgEquiv]
+  simp [aeval_def]
+
+/-- In one variable, a point belongs to the zero locus of `(f)` exactly when its coordinate
+is a root of the corresponding univariate polynomial. -/
+theorem mem_zeroLocus_span_singleton (f : MvPolynomial σ K) (a : σ → L) :
+    a ∈ zeroLocus L (Ideal.span {f}) ↔
+      Polynomial.aeval (a default) (uniqueAlgEquiv K σ f) = 0 :=
+  mem_zeroLocus_iff.trans (forall_mem_span_singleton_aeval_eq_zero f a)
+
+/-- In one variable, the points of `(f)` over an extension `L` are the roots of the
+corresponding univariate polynomial. -/
+theorem zeroLocus_span_singleton (f : MvPolynomial σ K) (L : Type*) [Field L] [Algebra K L] :
+    zeroLocus L (Ideal.span {f}) =
+      {a | Polynomial.aeval (a default) (uniqueAlgEquiv K σ f) = 0} :=
+  Set.ext (mem_zeroLocus_span_singleton f)
+
+end MvPolynomial
 
 namespace TauCeti
 
