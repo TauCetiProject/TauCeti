@@ -19,8 +19,6 @@ This file records general-purpose facts about open subsets of schemes.
 
 ## Main declarations
 
-* `TauCeti.AlgebraicGeometry.Scheme.instNonemptyTop` states that the whole space is a nonempty open
-  subset of any nonempty scheme.
 * `AlgebraicGeometry.Scheme.Opens.preirreducibleSpace` and
   `AlgebraicGeometry.Scheme.Opens.irreducibleSpace`: an open subscheme of a preirreducible scheme
   is preirreducible, and a nonempty open subscheme of an irreducible scheme is irreducible.
@@ -104,6 +102,11 @@ This file records general-purpose facts about open subsets of schemes.
   `AlgebraicGeometry.Scheme.Hom.basicOpen_appLE_eq_bot`: if a morphism `f` maps every point to `x`,
   every open neighbourhood of `x` pulls back to the whole source, and a section whose basic open
   misses `x` pulls back to a global section with empty basic open.
+* `AlgebraicGeometry.Scheme.Hom.exists_comp_ι_eq_of_preimage_eq_top`,
+  `AlgebraicGeometry.Scheme.Hom.preimage_eq_top_of_comp_of_surjective` and
+  `AlgebraicGeometry.Scheme.Hom.exists_comp_ι_eq_of_comp_eq_comp_ι`: a morphism whose preimage
+  of an open `U` is everything factors through the open subscheme `U`, and this can be tested
+  after composition with a surjective morphism.
 * `AlgebraicGeometry.Scheme.notMem_closure_basicOpen_of_isNilpotent_germ`: a section with
   nilpotent germ at `y` has basic open whose closure misses `y`.
 -/
@@ -164,11 +167,9 @@ which are their intersections. -/
 lemma _root_.AlgebraicGeometry.Scheme.Hom.preimage_finite_product {Y : Scheme.{u}} (f : X ⟶ Y)
     {J : Type*} [Finite J] (U : J → Y.Opens) :
     f ⁻¹ᵁ ∏ᶜ U = ∏ᶜ fun j ↦ f ⁻¹ᵁ U j := by
-  classical
   have := Fintype.ofFinite J
-  exact (congrArg (f ⁻¹ᵁ ·) (CompleteLattice.finite_product_eq_finset_image_inf U id)).trans <|
-    (f.preimage_finset_inf _ U).trans
-      (CompleteLattice.finite_product_eq_finset_image_inf (fun j ↦ f ⁻¹ᵁ U j) id).symm
+  rw [CompleteLattice.finite_product_eq_finset_univ_inf, f.preimage_finset_inf,
+    CompleteLattice.finite_product_eq_finset_univ_inf]
 
 /-- Along an affine morphism, the inverse images of a family of opens whose nonempty finite
 intersections are affine again have affine nonempty finite intersections. -/
@@ -575,6 +576,33 @@ theorem _root_.AlgebraicGeometry.Scheme.Hom.top_le_preimage {Y : Scheme.{u}} (f 
     (hf : ∀ y, f y = x) (hxU : x ∈ U) : ⊤ ≤ f ⁻¹ᵁ U :=
   fun y _ ↦ f.mem_preimage.mpr (hf y ▸ hxU)
 
+/-- A morphism whose preimage of an open `U` is everything factors through the open subscheme
+`U`. -/
+theorem _root_.AlgebraicGeometry.Scheme.Hom.exists_comp_ι_eq_of_preimage_eq_top {Y : Scheme.{u}}
+    (f : Y ⟶ X) (h : f ⁻¹ᵁ U = ⊤) : ∃ g : Y ⟶ U.toScheme, g ≫ U.ι = f :=
+  ⟨IsOpenImmersion.lift U.ι f (by
+    rintro _ ⟨y, rfl⟩
+    rw [U.range_ι]
+    exact h.ge (Opens.mem_top y)), IsOpenImmersion.lift_fac _ _ _⟩
+
+/-- If `i` is surjective and the preimage of an open `U` under `i ≫ f` is everything, then so is
+the preimage of `U` under `f`. -/
+theorem _root_.AlgebraicGeometry.Scheme.Hom.preimage_eq_top_of_comp_of_surjective
+    {Y Z : Scheme.{u}} (i : Z ⟶ Y) [Surjective i] (f : Y ⟶ X) (h : (i ≫ f) ⁻¹ᵁ U = ⊤) :
+    f ⁻¹ᵁ U = ⊤ := by
+  refine top_le_iff.mp fun y _ ↦ ?_
+  obtain ⟨z, rfl⟩ := i.surjective y
+  exact h.ge (Opens.mem_top z)
+
+/-- If `i` is surjective and `i ≫ f` factors through the open subscheme `U` as `g ≫ U.ι`, then `f`
+factors through `U` as `w ≫ U.ι` with `i ≫ w = g`. -/
+theorem _root_.AlgebraicGeometry.Scheme.Hom.exists_comp_ι_eq_of_comp_eq_comp_ι
+    {Y Z : Scheme.{u}} (i : Z ⟶ Y) [Surjective i] (f : Y ⟶ X) (g : Z ⟶ U.toScheme)
+    (h : i ≫ f = g ≫ U.ι) : ∃ w : Y ⟶ U.toScheme, w ≫ U.ι = f ∧ i ≫ w = g := by
+  obtain ⟨w, rfl⟩ := f.exists_comp_ι_eq_of_preimage_eq_top (U := U)
+    (i.preimage_eq_top_of_comp_of_surjective f (by rw [h]; simp))
+  exact ⟨w, rfl, (cancel_mono U.ι).1 (by rw [Category.assoc, h])⟩
+
 /-- If `f` maps every point to `x` and the basic open of `s` misses `x`, the pullback of `s` to
 the global sections of `Y` has empty basic open. -/
 theorem _root_.AlgebraicGeometry.Scheme.Hom.basicOpen_appLE_eq_bot {Y : Scheme.{u}} (f : Y ⟶ X)
@@ -609,12 +637,6 @@ end
 end
 
 namespace Scheme
-
-/-- The whole space is a nonempty open subset of a nonempty scheme. -/
-public instance instNonemptyTop {X : Scheme.{u}} [Nonempty X] :
-    Nonempty ((⊤ : X.Opens) : Type u) :=
-  let ⟨x⟩ := ‹Nonempty X›
-  ⟨⟨x, trivial⟩⟩
 
 /-- Let `𝒰` be an open cover of `X`. A subset `U` of `X` is dense if its preimage in every chart
 of `𝒰` contains a dense subset. -/

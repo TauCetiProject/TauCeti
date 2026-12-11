@@ -71,7 +71,6 @@ theorem norm_iteratedDeriv_stirlingSeriesRemainder_le_abs_iteratedDeriv_real_div
       |iteratedDeriv k (realStirlingSeriesRemainder n) ‖z‖| /
         Real.cos (z.arg / 2) ^ (2 * n + k) := by
   have hz_pos : 0 < ‖z‖ := norm_pos_iff.mpr (slitPlane_ne_zero hz)
-  have hcos_pos : 0 < Real.cos (z.arg / 2) := Complex.cos_half_arg_pos hz
   have hpos : 0 < (-1 : ℝ) ^ k * (-1 : ℝ) ^ (n + 1) *
       iteratedDeriv k (realStirlingSeriesRemainder n) ‖z‖ := by
     simpa only [iteratedDeriv_const_mul_field, mul_assoc] using
@@ -88,32 +87,8 @@ theorem norm_iteratedDeriv_stirlingSeriesRemainder_le_abs_iteratedDeriv_real_div
     Complex.norm_natCast]
   rw [mul_div_assoc]
   refine mul_le_mul_of_nonneg_left ?_ (by positivity)
-  rw [div_eq_mul_inv, mul_comm _ (Real.cos (z.arg / 2) ^ (2 * n + k))⁻¹, ← integral_const_mul]
-  refine (norm_integral_le_integral_norm _).trans (setIntegral_mono_on
-    (integrableOn_bernoulli_sub_bernoulliFun_div_pow_Ioi n (by omega : 2 ≤ 2 * n + k) hz).norm
-    ((integrableOn_neg_one_pow_succ_mul_bernoulli_sub_bernoulliFun_div_pow_Ioi n
-      (by omega : 2 ≤ 2 * n + k) hz_pos).const_mul _)
-    measurableSet_Ioi fun u hu ↦ ?_)
-  have hu0 : 0 ≤ u := (mem_Ioi.mp hu).le
-  have hnn := neg_one_pow_mul_bernoulli_sub_bernoulliFun_fract_nonneg n u
-  have habs : |(bernoulli (2 * n) : ℝ) - bernoulliFun (2 * n) (Int.fract u)| =
-      (-1 : ℝ) ^ (n + 1) * ((bernoulli (2 * n) : ℝ) - bernoulliFun (2 * n) (Int.fract u)) := by
-    simpa [abs_mul] using abs_of_nonneg hnn
-  have hsec : Real.cos (z.arg / 2) * (u + ‖z‖) ≤ ‖(u : ℂ) + z‖ := by
-    simpa [add_comm] using Complex.cos_half_arg_mul_norm_add_le_norm_add_ofReal z u
-  have hpow : Real.cos (z.arg / 2) ^ (2 * n + k) * (u + ‖z‖) ^ (2 * n + k) ≤
-      ‖(u : ℂ) + z‖ ^ (2 * n + k) := by
-    rw [← mul_pow]; exact pow_le_pow_left₀ (by positivity) hsec (2 * n + k)
-  rw [norm_div, Complex.norm_real, Real.norm_eq_abs, norm_pow, habs]
-  calc (-1 : ℝ) ^ (n + 1) * ((bernoulli (2 * n) : ℝ) - bernoulliFun (2 * n) (Int.fract u)) /
-        ‖(u : ℂ) + z‖ ^ (2 * n + k)
-      ≤ (-1 : ℝ) ^ (n + 1) * ((bernoulli (2 * n) : ℝ) - bernoulliFun (2 * n) (Int.fract u)) /
-          (Real.cos (z.arg / 2) ^ (2 * n + k) * (u + ‖z‖) ^ (2 * n + k)) :=
-        div_le_div_of_nonneg_left hnn (by positivity) hpow
-    _ = (Real.cos (z.arg / 2) ^ (2 * n + k))⁻¹ *
-          ((-1 : ℝ) ^ (n + 1) * ((bernoulli (2 * n) : ℝ) - bernoulliFun (2 * n) (Int.fract u)) /
-            (u + ‖z‖) ^ (2 * n + k)) := by
-        simp only [div_eq_mul_inv, mul_inv]; ring
+  rw [div_eq_mul_inv, mul_comm _ (Real.cos (z.arg / 2) ^ (2 * n + k))⁻¹]
+  exact norm_integral_bernoulli_sub_bernoulliFun_div_pow_le n (by omega) hz
 
 /-- **Stieltjes' sharp sector bound** for all derivatives on the slit plane: for every `n ≥ 1`,
 `k : ℕ`, and `z ∈ slitPlane`,

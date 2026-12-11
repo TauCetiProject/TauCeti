@@ -28,8 +28,7 @@ bimultiplicativity of the local Hilbert symbol, and it takes the value `-1` off 
 which is the group-theoretic step in the nondegeneracy of that symbol.
 
 The diagonal entry of the symbol, `TauCeti.hilbertSymbol_self`, needs no arithmetic input at
-all: the norm subgroup for the radicand `a` contains the norm `-a` of the square-root generator,
-so it contains `a` exactly when it contains `-1`.
+all: it is the case `b = 1` of `TauCeti.hilbertSymbol_self_mul`.
 
 The subgroup contains every square and, when `a` is a unit, `-a`, the norm of the square-root
 generator; when `2` is invertible and `a` is a square unit, it is the whole unit group
@@ -232,32 +231,7 @@ every `a`, with no hypothesis beyond `K` being a field, so the diagonal entry is
 choice of normalization. -/
 @[simp]
 theorem hilbertSymbol_self (a : Kˣ) : hilbertSymbol a a = hilbertSymbol a (-1) := by
-  -- The norm subgroup for the radicand `a` contains the norm `-a` of the square-root generator,
-  -- hence contains `a` exactly when it contains `-1`.
-  have hmem : a ∈ quadraticNormSubgroup (a : K) ↔ -1 ∈ quadraticNormSubgroup (a : K) := by
-    constructor
-    · intro ha
-      have hmem' : a⁻¹ * -a ∈ quadraticNormSubgroup (a : K) :=
-        Subgroup.mul_mem _ (Subgroup.inv_mem _ ha) (neg_radicand_mem_quadraticNormSubgroup a)
-      -- `a⁻¹ * -a` is the unit `-1`, the identity being checked on the values in `K`
-      have hunit : a⁻¹ * -a = -1 := Units.ext (by simp)
-      rw [hunit] at hmem'
-      exact hmem'
-    · intro h
-      have hmem' : -1 * -a ∈ quadraticNormSubgroup (a : K) :=
-        Subgroup.mul_mem _ h (neg_radicand_mem_quadraticNormSubgroup a)
-      -- likewise `-1 * -a` is the unit `a`
-      have hunit : -1 * -a = a := Units.ext (by simp)
-      rw [hunit] at hmem'
-      exact hmem'
-  by_cases ha_mem : a ∈ quadraticNormSubgroup (a : K)
-  · rw [(hilbertSymbol_eq_one_iff_mem_quadraticNormSubgroup a a).mpr ha_mem,
-      (hilbertSymbol_eq_one_iff_mem_quadraticNormSubgroup a (-1)).mpr (hmem.mp ha_mem)]
-  · have hself : hilbertSymbol a a ≠ 1 :=
-      fun h ↦ ha_mem ((hilbertSymbol_eq_one_iff_mem_quadraticNormSubgroup a a).mp h)
-    have hneg : hilbertSymbol a (-1) ≠ 1 :=
-      fun h ↦ ha_mem (hmem.mpr ((hilbertSymbol_eq_one_iff_mem_quadraticNormSubgroup a (-1)).mp h))
-    rw [Int.units_ne_iff_eq_neg.mp hself, Int.units_ne_iff_eq_neg.mp hneg]
+  simpa only [mul_one] using hilbertSymbol_self_mul a 1
 
 /-- The Hilbert symbol is the sign indicator of the quadratic norm subgroup. -/
 theorem hilbertSymbol_eq_signIndicator (a b : Kˣ) :

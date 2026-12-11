@@ -13,6 +13,7 @@ import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import Mathlib.RingTheory.Finiteness.Prod
 import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 import Mathlib.Tactic.Module
+import TauCeti.LinearAlgebra.Basis.Semilinear
 import TauCeti.LinearAlgebra.Complex.Module
 import TauCeti.RingTheory.TensorProduct.Maps
 
@@ -232,6 +233,25 @@ end
 end Complexification
 
 end TauCeti
+
+namespace Module.Basis
+
+open TauCeti
+open scoped ComplexConjugate
+
+variable {F : Type*} [AddCommGroup F] [Module ℝ F] {κ : Type*}
+  {b : Module.Basis κ ℂ (Complexification F)}
+
+/-- **A real basis reads conjugation as conjugation of coordinates.** If every vector of a basis
+of the complexification is real, `conj (b_k) = b_k`, then the coordinates of `conj z` are the
+conjugates of those of `z`: the conjugation is then the conjugation of the coordinates
+`Module.Basis.coordConj`. -/
+@[simp]
+theorem repr_conj_apply (hb : ∀ k, Complexification.conj F (b k) = b k) (z : Complexification F)
+    (k : κ) : b.repr (Complexification.conj F z) k = conj (b.repr z k) :=
+  b.repr_map_of_forall_map_eq (Complexification.conj F) hb z k
+
+end Module.Basis
 
 namespace TauCeti
 

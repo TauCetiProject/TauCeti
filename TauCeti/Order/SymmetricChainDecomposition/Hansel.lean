@@ -6,9 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Order.SymmetricChainDecomposition.Boolean
+public import Mathlib.SetTheory.Cardinal.Finite
+
+import Mathlib.Order.Preorder.Finite
+import TauCeti.Order.Chain
 
 /-!
-# Hansel's complement property
+# Hansel's complement property and counting argument
 
 For three consecutive subsets `A ⊂ B ⊂ C` in a part of the fixed Boolean symmetric chain
 decomposition, the alternate middle subset `A ∪ (C \ B)` belongs to a part with two fewer
@@ -17,6 +21,20 @@ elements. This permits counting monotone Boolean functions by processing shorter
 The proof follows the recursive hook construction. A triple entirely on one horizontal arm
 inherits the property from the previous dimension. The triple turning the corner of a hook
 has its alternate middle subset on the shorter hook over the same original part.
+
+Hansel's counting argument is stated for an arbitrary partition of a finite partial order into
+chains with the abstract form of this property: between any three consecutive elements `a < b < d`
+of a part lies an element of a strictly smaller part. Such a partition has at most
+`3 ^ #P.parts` monotone Boolean functions
+(`Finpartition.natCard_monotone_bool_le_three_pow_card_parts`). For the Boolean decomposition this
+gives the upper bound in Hansel's inequality for Dedekind numbers.
+
+## Main results
+
+* `Finpartition.natCard_monotone_bool_le_three_pow_card_parts`: a chain partition with the
+  abstract complement property has at most `3 ^ #P.parts` monotone Boolean functions.
+* `CovBy.card_part_booleanDecomposition_union_sdiff`: Hansel's complement property for the
+  Boolean decomposition.
 
 ## References
 
@@ -27,6 +45,102 @@ has its alternate middle subset on the shorter hook over the same original part.
 public section
 
 open Finset
+
+namespace Finpartition
+
+variable {α : Type*} [PartialOrder α] [Fintype α] [DecidableEq α]
+
+/-- Let `c` be a part of a chain partition with the abstract complement property, and let `f`
+and `g` be monotone Boolean functions agreeing on every strictly smaller part. Then `g` is false
+at no more than two more elements of `c` than `f`. -/
+private theorem card_filter_eq_false_le_add_two {P : Finpartition (univ : Finset α)}
+    (hH : ∀ c ∈ P.parts, ∀ a ∈ c, ∀ b ∈ c, ∀ d ∈ c, a < b → b < d →
+      (∀ z ∈ c, a < z → ¬z < b) → (∀ z ∈ c, b < z → ¬z < d) →
+      ∃ x, a ≤ x ∧ x ≤ d ∧ #(P.part x) < #c)
+    {f g : α → Bool} (hf : Monotone f) (hg : Monotone g) {c : Finset α} (hc : c ∈ P.parts)
+    (hchain : IsChain (· ≤ ·) (c : Set α)) (hfg : ∀ x, #(P.part x) < #c → f x = g x) :
+    #{x ∈ c | g x = false} ≤ #{x ∈ c | f x = false} + 2 := by
+  by_contra! h
+  -- The elements of `c` where `f` is true and `g` is false; there are at least three.
+  set D := {x ∈ c | f x = true ∧ g x = false} with hD
+  have hmem {x : α} : x ∈ D ↔ x ∈ c ∧ f x = true ∧ g x = false := by simp [hD]
+  have hD3 : 3 ≤ #D := by
+    have h₁ := le_card_sdiff {x ∈ c | f x = false} {x ∈ c | g x = false}
+    have h₂ : {x ∈ c | g x = false} \ {x ∈ c | f x = false} ⊆ D := fun x hx ↦ by
+      simp only [mem_sdiff, mem_filter, not_and, Bool.not_eq_false] at hx
+      exact hmem.2 ⟨hx.1.1, hx.2 hx.1.1, hx.1.2⟩
+    have := card_le_card h₂
+    omega
+  have htrue {x y : α} (hxy : x ≤ y) (hx : f x = true) : f y = true := Bool.le_iff_imp.1 (hf hxy) hx
+  have hfalse {x y : α} (hxy : x ≤ y) (hy : g y = false) : g x = false := by
+    simpa [hy] using Bool.le_iff_imp.1 (hg hxy)
+  have hlt {x y : α} (hx : x ∈ c) (hy : y ∈ c) (hne : x ≠ y) (hyx : ¬y < x) : x < y :=
+    lt_of_le_of_ne ((hchain.total hx hy).resolve_right fun h ↦ hyx (lt_of_le_of_ne h hne.symm)) hne
+  -- The three least elements `A < B < C` of `D` are consecutive in `c`.
+  obtain ⟨A, hA⟩ := Finset.exists_minimal (card_pos.1 (by omega : 0 < #D))
+  have hA' := hmem.1 hA.prop
+  obtain ⟨B, hB⟩ := Finset.exists_minimal (card_pos.1 (by rw [card_erase_of_mem hA.prop]; omega :
+    0 < #(D.erase A)))
+  obtain ⟨hBA, hBD⟩ := mem_erase.1 hB.prop
+  have hB' := hmem.1 hBD
+  obtain ⟨C, hC⟩ := Finset.exists_minimal (card_pos.1 (by
+    rw [card_erase_of_mem hB.prop, card_erase_of_mem hA.prop]; omega : 0 < #((D.erase A).erase B)))
+  obtain ⟨hCB, hCA, hCD⟩ := by simpa only [mem_erase] using hC.prop
+  have hC' := hmem.1 hCD
+  have hAB : A < B := hlt hA'.1 hB'.1 (Ne.symm hBA) fun h ↦ hA.not_lt hBD h
+  have hBC : B < C := hlt hB'.1 hC'.1 (Ne.symm hCB) fun h ↦ hB.not_lt (mem_erase.2 ⟨hCA, hCD⟩) h
+  obtain ⟨x, hAx, hxC, hx⟩ := hH c hc A hA'.1 B hB'.1 C hC'.1 hAB hBC
+    (fun z hz hAz hzB ↦ hB.not_lt (mem_erase.2 ⟨hAz.ne', hmem.2
+      ⟨hz, htrue hAz.le hA'.2.1, hfalse hzB.le hB'.2.2⟩⟩) hzB)
+    (fun z hz hBz hzC ↦ hC.not_lt (mem_erase.2 ⟨hBz.ne', mem_erase.2 ⟨(hAB.trans hBz).ne',
+      hmem.2 ⟨hz, htrue hBz.le hB'.2.1, hfalse hzC.le hC'.2.2⟩⟩⟩) hzC)
+  have hgx : g x = true := hfg x hx ▸ htrue hAx hA'.2.1
+  simp [hfalse hxC hC'.2.2] at hgx
+
+/-- **Hansel's counting argument.** Let `P` be a partition of a finite partial order into chains
+such that between any three consecutive elements `a < b < d` of a part `c` lies an element of a
+part with fewer elements than `c`. Then there are at most `3 ^ #P.parts` monotone Boolean
+functions. -/
+theorem natCard_monotone_bool_le_three_pow_card_parts (P : Finpartition (univ : Finset α))
+    (hchain : ∀ c ∈ P.parts, IsChain (· ≤ ·) (c : Set α))
+    (hH : ∀ c ∈ P.parts, ∀ a ∈ c, ∀ b ∈ c, ∀ d ∈ c, a < b → b < d →
+      (∀ z ∈ c, a < z → ¬z < b) → (∀ z ∈ c, b < z → ¬z < d) →
+      ∃ x, a ≤ x ∧ x ≤ d ∧ #(P.part x) < #c) :
+    Nat.card {f : α → Bool // Monotone f} ≤ 3 ^ #P.parts := by
+  -- On each part, record the number of elements where `f` is false, modulo `3`.
+  let Ψ : {f : α → Bool // Monotone f} → P.parts → Fin 3 := fun f c ↦
+    ⟨#{x ∈ c.val | f.val x = false} % 3, Nat.mod_lt _ three_pos⟩
+  have hΨ : Function.Injective Ψ := by
+    intro f g hfg
+    -- Show `f = g` on each part, by strong induction on the size of the part. Once `f = g` on
+    -- the smaller parts, the false counts on the part differ by at most two and agree modulo
+    -- three, so they are equal, and a monotone function on a chain is determined by its count.
+    suffices ∀ k x, #(P.part x) = k → f.val x = g.val x from
+      Subtype.ext (funext fun x ↦ this _ x rfl)
+    intro k
+    induction k using Nat.strong_induction_on with
+    | _ k ih =>
+      rintro x rfl
+      have hc := P.part_mem.2 (mem_univ x)
+      have hagree (y : α) (hy : #(P.part y) < #(P.part x)) : f.val y = g.val y := ih _ hy y rfl
+      have h₁ := card_filter_eq_false_le_add_two hH f.property g.property hc (hchain _ hc) hagree
+      have h₂ := card_filter_eq_false_le_add_two hH g.property f.property hc (hchain _ hc)
+        fun y hy ↦ (hagree y hy).symm
+      have h₃ := congrArg Fin.val (congrFun hfg ⟨_, hc⟩)
+      simp only [Ψ] at h₃
+      have hx := P.mem_part_self.2 (mem_univ x)
+      cases hfx : f.val x <;> cases hgx : g.val x
+      · rfl
+      · have := (hchain _ hc).card_filter_eq_false_lt f.property g.property hx hfx hgx
+        omega
+      · have := (hchain _ hc).card_filter_eq_false_lt g.property f.property hx hgx hfx
+        omega
+      · rfl
+  calc Nat.card {f : α → Bool // Monotone f} ≤ Nat.card (P.parts → Fin 3) :=
+        Nat.card_le_card_of_injective Ψ hΨ
+    _ = 3 ^ #P.parts := by simp [Nat.card_eq_fintype_card]
+
+end Finpartition
 
 namespace TauCeti
 

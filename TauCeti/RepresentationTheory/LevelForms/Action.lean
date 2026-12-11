@@ -81,6 +81,14 @@ theorem levelFormsAction_apply_inclusion (hn : J ≤ Subgroup.normalizer (J' : S
   rw [coe_levelFormsAction_apply, levelAction_apply_eq_self_iff]
   exact levelForms_apply_mul_right f u
 
+/-- A power of a translation acts trivially if that power lies in the smaller level. -/
+theorem levelFormsAction_pow_eq_one_of_pow_mem (hn : J ≤ Subgroup.normalizer (J' : Set G))
+    (z : J) {n : ℕ} (hz : (z : G) ^ n ∈ J') :
+    (levelFormsAction ρ Γ h hn z) ^ n = 1 := by
+  have hz' : (↑(z ^ n) : G) ∈ J' := by simpa only [Subgroup.coe_pow] using hz
+  rw [← map_pow, ← SubgroupClass.inclusion_right h (z ^ n) hz']
+  exact LinearMap.ext (ρ.levelFormsAction_apply_inclusion Γ h hn _)
+
 /-- When `z` and `J'` generate `J`, a form at level `J'` is fixed by `z` exactly when it is the
 restriction of a form at level `J`. -/
 theorem fixedSubmodule_levelFormsAction_eq_range (hn : J ≤ Subgroup.normalizer (J' : Set G))

@@ -38,6 +38,8 @@ ideles of a finite Galois subextension are recovered as the fixed points of its 
   `L ⊗[K] 𝔸_K ≃ 𝔸_L` and `σ ⊗ id`.
 * `TauCeti.GlobalNumberFields.adeleExtension_injective`: the extension map of adeles is
   injective.
+* `TauCeti.GlobalNumberFields.finiteAdeleExtension_injective`: the extension map of finite adeles
+  is injective.
 * `TauCeti.GlobalNumberFields.mem_range_adeleExtension_iff`: for `L/K` Galois, an adele of `L`
   is extended from `K` exactly when it is fixed by `Gal(L/K)`.
 
@@ -69,6 +71,13 @@ theorem adeleExtension_injective : Function.Injective (adeleExtension (𝓞 K) K
   refine Algebra.TensorProduct.includeLeft_injective (S := K) (algebraMap K L).injective
     (adeleBaseChangeHom_injective K L ?_)
   simp only [Algebra.TensorProduct.includeLeft_apply, adeleBaseChangeHom_tmul, h]
+
+/-- **The extension map of finite adeles is injective**: it is the finite part of the extension
+map of adeles. -/
+theorem finiteAdeleExtension_injective :
+    Function.Injective (IsDedekindDomain.finiteAdeleExtension (𝓞 K) K (𝓞 L) L) := fun f g h ↦
+  congrArg Prod.snd (adeleExtension_injective K L (Prod.ext (by simp) (by simpa) :
+    adeleExtension (𝓞 K) K (𝓞 L) L (0, f) = adeleExtension (𝓞 K) K (𝓞 L) L (0, g)))
 
 /-- The extension map of adeles as a `K`-linear map. -/
 private def adeleExtensionLinearMap : AdeleRing (𝓞 K) K →ₗ[K] AdeleRing (𝓞 L) L where

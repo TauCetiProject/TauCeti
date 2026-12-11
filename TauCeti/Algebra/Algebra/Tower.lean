@@ -41,6 +41,10 @@ operators over an `RCLike` field, with the structure an instance provides in a c
   stated as a compatibility of the underlying ring isomorphism along `RingEquiv.refl R`.
 * `AlgHom.isScalarTower_compHom`: restricting a module action along an `R`-algebra homomorphism
   preserves the scalar tower with `R`.
+* `AlgHom.lsmul_compHom`: for the module structure defined by a representation
+  `φ : A →ₐ[R] Module.End R M`, the action `Algebra.lsmul R R M` is `φ`.
+* `AlgHom.exists_linearEquiv_iff_nonempty_linearEquiv`: a linear equivalence intertwining two
+  representations exists if and only if the modules they define are isomorphic.
 * `IsScalarTower.linearMap_eq_restrictScalars_comp`: in a tower `R → S → A`, the structure map
   `R → A` is the composite of `R → S` and `S → A` as `R`-linear maps.
 * `Submodule.annihilator_restrictScalars_span`: extending an `A`-submodule `N` by an `A`-algebra
@@ -49,6 +53,9 @@ operators over an `RCLike` field, with the structure an instance provides in a c
   `N`.
 * `SMulCommClass.of_isScalarTower_of_isScalarTower`: consecutive scalar towers `R → S → N` and
   `S → K → N` with `K` a commutative monoid induce `SMulCommClass R K N`.
+* `IsScalarTower.pow_smul_eq_algebraMap_add_of_le`: scaling an equation
+  `r ^ j • z = algebraMap A B a + r ^ (j + m) • w` in a scalar tower `S → A → B` up to any
+  exponent `k ≥ j`.
 -/
 
 public section
@@ -104,6 +111,37 @@ theorem AlgHom.isScalarTower_compHom {R A B M : Type*} [CommSemiring R] [Semirin
   exact IsScalarTower.of_algebraMap_smul fun r m ↦ by
     simp [MulAction.compHom_smul_def, algebraMap_smul]
 
+/-- Making `M` an `A`-module through a representation `φ : A →ₐ[R] Module.End R M`, the action
+`Algebra.lsmul R R M` of `A` on `M` is `φ` itself. -/
+theorem AlgHom.lsmul_compHom {R A M : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
+    [AddCommMonoid M] [Module R M] (φ : A →ₐ[R] Module.End R M) :
+    letI : Module A M := Module.compHom M φ.toRingHom
+    haveI := φ.isScalarTower_compHom (M := M)
+    Algebra.lsmul R R M = φ := by
+  let : Module A M := Module.compHom M φ.toRingHom
+  have := φ.isScalarTower_compHom (M := M)
+  ext a x
+  rw [Algebra.lsmul_coe]
+  exact MulAction.compHom_smul_def _ _ _
+
+/-- An `R`-linear equivalence intertwining two representations `φ` and `ψ` of `A` exists if and
+only if the `A`-modules they define through `Module.compHom` are isomorphic. -/
+theorem AlgHom.exists_linearEquiv_iff_nonempty_linearEquiv {R A M N : Type*} [CommSemiring R]
+    [Semiring A] [Algebra R A] [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N]
+    (φ : A →ₐ[R] Module.End R M) (ψ : A →ₐ[R] Module.End R N) :
+    letI : Module A M := Module.compHom M φ.toRingHom
+    letI : Module A N := Module.compHom N ψ.toRingHom
+    (∃ f : M ≃ₗ[R] N, ∀ a x, f (φ a x) = ψ a (f x)) ↔ Nonempty (M ≃ₗ[A] N) := by
+  let : Module A M := Module.compHom M φ.toRingHom
+  let : Module A N := Module.compHom N ψ.toRingHom
+  have := φ.isScalarTower_compHom (M := M)
+  have := ψ.isScalarTower_compHom (M := N)
+  refine ⟨fun ⟨f, hf⟩ ↦ ⟨{ f with map_smul' := fun a x ↦ ?_ }⟩,
+    fun ⟨e⟩ ↦ ⟨e.restrictScalars R, fun a x ↦ ?_⟩⟩
+  · simpa [MulAction.compHom_smul_def] using hf a x
+  · rw [LinearEquiv.restrictScalars_apply, LinearEquiv.restrictScalars_apply]
+    simpa [MulAction.compHom_smul_def] using e.map_smul a x
+
 variable (R S A) in
 /-- In a tower `R → S → A`, the structure map `R → A` is the composite of `R → S` and `S → A`, as
 `R`-linear maps. -/
@@ -156,3 +194,16 @@ theorem SMulCommClass.of_isScalarTower_of_isScalarTower {R : Type*} (S : Type*) 
   smul_comm r k n := by
     rw [← one_smul S (k • n), ← smul_assoc, ← one_smul K (k • n), ← smul_assoc, smul_comm,
       smul_assoc, one_smul, smul_assoc, one_smul]
+
+/-- Scaling an equation `r ^ j • z = algebraMap A B a + r ^ (j + m) • w` in a scalar tower
+`S → A → B` up to any exponent `k ≥ j`. -/
+theorem IsScalarTower.pow_smul_eq_algebraMap_add_of_le {S A B : Type*} [CommSemiring S]
+    [CommSemiring A] [Semiring B] [Algebra S A] [Algebra S B] [Algebra A B] [IsScalarTower S A B]
+    {r : S} {z w : B} {a : A} {j k m : ℕ} (hj : j ≤ k)
+    (hz : r ^ j • z = algebraMap A B a + r ^ (j + m) • w) :
+    r ^ k • z = algebraMap A B (r ^ (k - j) • a) + r ^ (k + m) • w := by
+  obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le hj
+  have hmap : algebraMap A B (r ^ d • a) = r ^ d • algebraMap A B a :=
+    map_smul (IsScalarTower.toAlgHom S A B) (r ^ d) a
+  simp only [add_tsub_cancel_left, hmap, pow_add, mul_comm (r ^ j), mul_smul, hz, smul_add,
+    add_assoc]

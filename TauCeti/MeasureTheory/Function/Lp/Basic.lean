@@ -77,8 +77,14 @@ operators `MeasureTheory.Lp.reCLM` and `MeasureTheory.Lp.imCLM` between `Lp ℝ 
   the composites of the underlying maps do.
 * `ContinuousLinearMap.id_compLp`, `ContinuousLinearMap.id_compLpL`: identity laws for `compLp` and
   `compLpL`.
+* `TauCeti.coeFn_sum_compLp`: a finite sum `∑ᵢ Mᵢ ∘ W` of postcompositions with continuous
+  semilinear maps is represented by the pointwise sum `x ↦ ∑ᵢ Mᵢ (W x)`.
+* `TauCeti.enorm_compLp_apply_le`: the column `x ↦ D x e` of an `Lᵖ` field `D` of continuous
+  linear maps, along a vector `e` of norm at most one, has `Lᵖ` norm at most that of `D`.
 * `LinearIsometry.toContinuousLinearMap_compLpₗᵢ`: postcomposition of `Lp` classes by a
   semilinear isometry (`LinearIsometry.compLpₗᵢ`) underlies `ContinuousLinearMap.compLpL`.
+* `LinearIsometry.toContinuousLinearMap_compLp`: postcomposition with a semilinear isometry `L`,
+  regarded as a continuous semilinear map, is `L.compLpₗᵢ p μ`.
 * `MeasureTheory.Lp.instUniqueZero`: `Unique (Lp E p (0 : Measure α))`.
 * `TauCeti.subsingleton_Lp_restrict_of_measure_eq_zero`: `Lᵖ` on a null set, such as `∅`, is the
   zero space.
@@ -229,11 +235,25 @@ theorem compLp_add (L : E →SL[σ] F) (f g : Lp E p μ) :
     L.compLp (f + g) = L.compLp f + L.compLp g :=
   map_add (L.compLpₗ p μ) f g
 
+/-- Composition with a continuous semilinear map commutes with subtraction of `Lp` classes. -/
+@[simp]
+theorem compLp_sub (L : E →SL[σ] F) (f g : Lp E p μ) :
+    L.compLp (f - g) = L.compLp f - L.compLp g :=
+  map_sub (L.compLpₗ p μ) f g
+
 /-- Composition with a `σ`-semilinear map sends `c • f` to `σ c • L.compLp f`. -/
 @[simp]
 theorem compLp_smul (L : E →SL[σ] F) (c : 𝕜) (f : Lp E p μ) :
     L.compLp (c • f) = σ c • L.compLp f :=
   map_smulₛₗ (L.compLpₗ p μ) c f
+
+/-- Composition with an injective continuous semilinear map is injective on `Lp` classes. -/
+theorem compLp_injective (L : E →SL[σ] F) (hL : Function.Injective L) :
+    Function.Injective (L.compLp : Lp E p μ → Lp F p μ) := fun f g h => by
+  have hfg : ⇑(L.compLp f) =ᵐ[μ] ⇑(L.compLp g) := by rw [h]
+  refine Lp.ext ?_
+  filter_upwards [L.coeFn_compLp f, L.coeFn_compLp g, hfg] with a hf hg ha
+  exact hL (hf.symm.trans (ha.trans hg))
 
 end Apply
 
@@ -302,6 +322,37 @@ theorem id_compLpL [Fact (1 ≤ p)] :
 end Id
 
 end ContinuousLinearMap
+
+namespace TauCeti
+
+open MeasureTheory ContinuousLinearMap
+
+variable {α : Type*} [MeasurableSpace α] {μ : Measure α} {p : ℝ≥0∞}
+
+/-- A finite sum of postcompositions is the pointwise sum. -/
+theorem coeFn_sum_compLp {ι 𝕜 𝕜' G H : Type*} [Fintype ι] [NontriviallyNormedField 𝕜]
+    [NontriviallyNormedField 𝕜'] {σ : 𝕜 →+* 𝕜'} [RingHomIsometric σ] [NormedAddCommGroup G]
+    [NormedSpace 𝕜 G] [NormedAddCommGroup H] [NormedSpace 𝕜' H] (M : ι → G →SL[σ] H)
+    (W : Lp G p μ) :
+    ⇑(∑ i, (M i).compLp W : Lp H p μ) =ᵐ[μ] fun x ↦ ∑ i, M i (W x) := by
+  filter_upwards [Lp.coeFn_finsetSum Finset.univ fun i ↦ (M i).compLp W,
+    ae_all_iff.2 fun i ↦ (M i).coeFn_compLp W] with x h₁ h₂
+  rw [h₁, Finset.sum_apply]
+  exact Finset.sum_congr rfl fun i _ ↦ h₂ i
+
+/-- The column `x ↦ D x e` of an `Lᵖ` field of continuous linear maps along a vector of norm at
+most one has at most the norm of the field. -/
+theorem enorm_compLp_apply_le {𝕜 V W : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup V] [NormedSpace 𝕜 V] [NormedAddCommGroup W] [NormedSpace 𝕜 W]
+    [Fact (1 ≤ p)] {e : V} (he : ‖e‖ ≤ 1) (D : Lp (V →L[𝕜] W) p μ) :
+    ‖(apply 𝕜 W e).compLp D‖ₑ ≤ ‖D‖ₑ := by
+  rw [← ofReal_norm, ← ofReal_norm]
+  refine ENNReal.ofReal_le_ofReal ((norm_compLp_le _ D).trans
+    (mul_le_of_le_one_left (norm_nonneg _) (opNorm_le_bound _ zero_le_one fun T ↦ ?_)))
+  rw [apply_apply, one_mul]
+  exact (T.le_opNorm e).trans (mul_le_of_le_one_right (norm_nonneg _) he)
+
+end TauCeti
 
 namespace ContinuousLinearMap
 
@@ -399,6 +450,15 @@ theorem toContinuousLinearMap_compLpₗᵢ (p : ℝ≥0∞) [Fact (1 ≤ p)] (μ
   filter_upwards [L.coeFn_compLpₗᵢ (p := p) (μ := μ) f,
     L.toContinuousLinearMap.coeFn_compLpL (p := p) (μ := μ) f] with x h₁ h₂
   rw [coe_toContinuousLinearMap, h₁, h₂, coe_toContinuousLinearMap]
+
+/-- Postcomposition with a linear isometry `L`, regarded as a continuous linear map, is the
+isometry `L.compLpₗᵢ p μ`. -/
+@[simp]
+theorem toContinuousLinearMap_compLp {p : ℝ≥0∞} [Fact (1 ≤ p)] {μ : MeasureTheory.Measure α}
+    (L : E →ₛₗᵢ[σ] F) (f : MeasureTheory.Lp E p μ) :
+    L.toContinuousLinearMap.compLp f = L.compLpₗᵢ p μ f :=
+  MeasureTheory.Lp.ext (Filter.EventuallyEq.trans (L.toContinuousLinearMap.coeFn_compLp f)
+    (L.coeFn_compLpₗᵢ f).symm)
 
 end LinearIsometry
 

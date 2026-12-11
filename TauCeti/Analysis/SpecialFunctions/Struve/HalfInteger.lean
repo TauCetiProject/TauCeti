@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.SpecialFunctions.Bessel.ComplexI
 public import TauCeti.Analysis.SpecialFunctions.Struve.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Series
+import TauCeti.Algebra.CharZero.IntCast
 import TauCeti.Analysis.SpecialFunctions.Bessel.J
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 
@@ -63,12 +64,6 @@ namespace Complex
 
 /-! ### Auxiliary facts about the coefficients -/
 
-/-- `n + ½ ≠ 0` for every integer `n`. -/
-private theorem intCast_add_one_half_ne_zero (n : ℤ) : (n : ℂ) + 1 / 2 ≠ 0 := by
-  intro h
-  have h' : 2 * n + 1 = 0 := by exact_mod_cast (by linear_combination 2 * h : 2 * (n : ℂ) + 1 = 0)
-  omega
-
 /-- At the order `-n - ½`, the factor `Γ(k + ν + 3/2) = Γ(k - n + 1)` of the `k`-th Struve
 coefficient is `0` for `k < n`. -/
 private theorem Gamma_add_neg_natCast_sub_one_half_add_three_halves {k n : ℕ} (hk : k < n) :
@@ -82,7 +77,7 @@ private theorem cpow_div_Gamma_mul_Gamma_eq (z : ℂ) (N : ℕ) {e a b : ℂ}
     (he : e = N - 1 / 2) (ha : 2 * a = N + 1) (hb : b = a + 1 / 2) :
     (z / 2) ^ e / (Gamma a * Gamma b) = z ^ N / (N ! * (√π * (z / 2) ^ (1 / 2 : ℂ))) := by
   rcases eq_or_ne z 0 with rfl | hz
-  · have he₀ : e ≠ 0 := fun h => intCast_add_one_half_ne_zero (-N)
+  · have he₀ : e ≠ 0 := fun h => TauCeti.intCast_add_one_half_ne_intCast (-N) 0
       (by push_cast; linear_combination he - h)
     simp [zero_cpow he₀]
   have hπ : (√π : ℂ) ≠ 0 := ofReal_ne_zero.2 (Real.sqrt_pos.2 Real.pi_pos).ne'
@@ -98,8 +93,9 @@ private theorem cpow_div_Gamma_mul_Gamma_eq (z : ℂ) (N : ℕ) {e a b : ℂ}
 theorem struveH_neg_natCast_sub_one_half (n : ℕ) (z : ℂ) :
     struveH (-n - 1 / 2) z = (-1) ^ n * besselJ (n + 1 / 2) z := by
   rcases eq_or_ne z 0 with rfl | hz
-  · have h₁ : (n : ℂ) + 1 / 2 ≠ 0 := fun h => intCast_add_one_half_ne_zero n (by push_cast; exact h)
-    rw [struveH_zero_right fun h => intCast_add_one_half_ne_zero (-n)
+  · have h₁ : (n : ℂ) + 1 / 2 ≠ 0 := fun h =>
+      TauCeti.intCast_add_one_half_ne_intCast n 0 (by push_cast; exact h)
+    rw [struveH_zero_right fun h => TauCeti.intCast_add_one_half_ne_intCast (-n) 0
         (by push_cast; linear_combination h), besselJ_zero]
     simp only [h₁, ↓reduceIte, mul_zero]
   have h := (hasSum_nat_add_iff' n).2 (hasSum_struveH (-n - 1 / 2) hz)
@@ -117,8 +113,9 @@ theorem struveH_neg_natCast_sub_one_half (n : ℕ) (z : ℂ) :
 theorem struveL_neg_natCast_sub_one_half (n : ℕ) (z : ℂ) :
     struveL (-n - 1 / 2) z = besselI (n + 1 / 2) z := by
   rcases eq_or_ne z 0 with rfl | hz
-  · have h₁ : (n : ℂ) + 1 / 2 ≠ 0 := fun h => intCast_add_one_half_ne_zero n (by push_cast; exact h)
-    rw [struveL_zero_right fun h => intCast_add_one_half_ne_zero (-n)
+  · have h₁ : (n : ℂ) + 1 / 2 ≠ 0 := fun h =>
+      TauCeti.intCast_add_one_half_ne_intCast n 0 (by push_cast; exact h)
+    rw [struveL_zero_right fun h => TauCeti.intCast_add_one_half_ne_intCast (-n) 0
         (by push_cast; linear_combination h), besselI_zero]
     simp only [h₁, ↓reduceIte]
   have h := (hasSum_nat_add_iff' n).2 (hasSum_struveL (-n - 1 / 2) hz)

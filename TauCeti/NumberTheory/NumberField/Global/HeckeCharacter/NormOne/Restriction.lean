@@ -93,7 +93,8 @@ theorem normOneRestriction_apply_of_mem_integralUnits (hυ : υ.IsSplitting Φ)
     (hx : IdeleGroup.toFiniteIdele (𝓞 E) E x.val ∈ FiniteAdeleRing.integralUnits (𝓞 E) E) :
     (υ.normOneRestriction x : ℂ) =
       ∏ w : InfinitePlace E, Φ.completionEmbedding w (w.ideleInfiniteCoord x.val) := by
-  rw [coe_normOneRestriction_apply, hυ.apply_of_mem_integralUnits _ hx]
+  rw [coe_normOneRestriction_apply, hυ.apply_of_mem_integralUnits _ hx,
+    CMType.coe_idelePhase_apply]
   refine Finset.prod_congr rfl fun w _ ↦ ?_
   have hnorm := norm_extensionEmbedding_ideleInfiniteCoord w
     ⟨x.val, mem_normOneIdeles_iff.mp x.property⟩

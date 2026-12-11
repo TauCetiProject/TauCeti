@@ -70,6 +70,12 @@ basic example on which the dyadic decomposition can be computed exactly.
   of dyadic frequency `2^j φ.rOut ≤ ‖ξ‖ ≤ 2^{j+1} φ.rIn` is its own block `Δ_{j+1}`.
 * `TemperedDistribution.homogeneousLittlewoodPaleyBlock_toTemperedDistribution_volume`: the
   homogeneous blocks of the constant `1` vanish.
+* `TemperedDistribution.isVanishingOn_fourier_fourierInv_delta`: the spectrum of `𝓕⁻ δ_ξ` is
+  contained in `{ξ}`.
+* `TemperedDistribution.homogeneousLittlewoodPaleyBlock_fourierInv_delta`: the homogeneous blocks
+  `Pⱼ e_ξ = ψⱼ(ξ) e_ξ`, `j ∈ ℤ`, and
+  `TemperedDistribution.homogeneousLittlewoodPaleyBlock_fourierInv_delta_of_le_norm_of_norm_le`: a
+  plane wave with `2^{j-1} φ.rOut ≤ ‖ξ‖ ≤ 2^j φ.rIn` is its own homogeneous block `Pⱼ`.
 * `TemperedDistribution.lineDerivOp_fourierInv_delta`,
   `TemperedDistribution.iteratedLineDerivOp_fourierInv_delta`: the derivatives of a plane wave.
 * `TemperedDistribution.smulLeftCLM_fourierChar_inner_fourierInv_delta`: modulation by `e_ξ` maps
@@ -134,6 +140,32 @@ theorem homogeneousLittlewoodPaleyBlock_toTemperedDistribution_volume (j : ℤ) 
   -- `𝓕 1 ψ = ∫ 𝓕 ψ = ψ 0`, and `ψ 0 = 0` since `ψ` vanishes near the origin.
   have h0 : ψ 0 = 0 := image_eq_zero_of_notMem_tsupport fun h ↦ hψ h rfl
   simpa [SchwartzMap.integral_fourier_eq] using h0
+
+/-- **The spectrum of a plane wave lies at its frequency.** The Fourier transform of the plane wave
+`𝓕⁻ δ_ξ` vanishes on every set that does not contain `ξ`. -/
+theorem isVanishingOn_fourier_fourierInv_delta {ξ : E} {s : Set E} (hξ : ξ ∉ s) :
+    Distribution.IsVanishingOn (𝓕 (𝓕⁻ (delta ξ)) : 𝓢'(E, ℂ)) s := by
+  rw [FourierTransform.fourier_fourierInv_eq]
+  exact (isVanishingOn_delta ξ).mono (Set.subset_compl_singleton_iff.2 hξ)
+
+/-- **The homogeneous blocks of a plane wave.** The homogeneous block `Pⱼ`, `j ∈ ℤ`, multiplies the
+plane wave `𝓕⁻ δ_ξ` by the value `ψⱼ(ξ)` of the `j`-th dyadic cutoff. -/
+@[simp]
+theorem homogeneousLittlewoodPaleyBlock_fourierInv_delta (j : ℤ) (ξ : E) :
+    homogeneousLittlewoodPaleyBlock ℂ φ j (𝓕⁻ (delta ξ)) =
+      (φ.littlewoodPaley j ξ : ℂ) • 𝓕⁻ (delta ξ) := by
+  rw [homogeneousLittlewoodPaleyBlock_apply,
+    fourierMultiplierCLM_fourierInv_delta (φ.hasTemperateGrowth_ofReal_littlewoodPaley j)]
+
+/-- **A plane wave of dyadic frequency is a single homogeneous block.** If
+`2^{j-1} φ.rOut ≤ ‖ξ‖ ≤ 2^j φ.rIn` for some `j ∈ ℤ`, then the plane wave `𝓕⁻ δ_ξ` is its own
+homogeneous block `Pⱼ`, and all its other homogeneous blocks vanish. Unlike the inhomogeneous
+blocks, this holds at every dyadic frequency, also at the low frequencies `j ≤ 0`. -/
+theorem homogeneousLittlewoodPaleyBlock_fourierInv_delta_of_le_norm_of_norm_le {j : ℤ} {ξ : E}
+    (h₁ : 2 ^ (j - 1) * φ.rOut ≤ ‖ξ‖) (h₂ : ‖ξ‖ ≤ 2 ^ j * φ.rIn) (k : ℤ) :
+    homogeneousLittlewoodPaleyBlock ℂ φ k (𝓕⁻ (delta ξ)) = if k = j then 𝓕⁻ (delta ξ) else 0 :=
+  homogeneousLittlewoodPaleyBlock_eq_ite_of_isVanishingOn φ
+    (isVanishingOn_fourier_fourierInv_delta fun h ↦ h.elim h₁.not_gt h₂.not_gt) k
 
 /-- **The derivatives of a plane wave.** Differentiating the plane wave `𝓕⁻ δ_ξ` in the direction
 `m` multiplies it by `2πi ⟪ξ, m⟫`. -/

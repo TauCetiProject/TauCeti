@@ -42,6 +42,15 @@ reduction work, for every coadjoint-equivariant map, with no smooth or symplecti
   (`exists_mem_openChamber_apply_smul_eq_iff`). So two points `g • y` and `h • y'` with
   `y, y' ∈ Y` agree only when `h⁻¹ g ∈ T` (`inv_mul_mem_torus_of_smul_eq_smul`): the map
   `G ×_T Y → M`, `[g, y] ↦ g • y`, is injective.
+* **The comparison at a wall point.** For `p ∈ t` on a wall of the chamber, the same argument
+  compares with the coadjoint stabilizer `G_p` of `B p`: if `μ y = B q` for `q ∈ C` in the open star
+  of `p`, every root not vanishing at `p` not vanishing at `q`, and `μ (g • y) ∈ B(C)`, then
+  `g ∈ G_p` (`mem_stabilizer_of_apply_smul_eq_of_forall_apply_ne_zero`), since `G_q ≤ G_p`
+  (`TauCeti.IsRootPlaneDecomposition.stabilizer_coadjointRepresentation_apply_le_iff`). So two
+  points `g • y` and `h • y'` agree only when `h⁻¹ g ∈ G_p`
+  (`inv_mul_mem_stabilizer_of_smul_eq_smul`). This is the group-level comparison for the
+  symplectic cross-section at `p` of
+  `TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.CrossSection.Wall`.
 * **The larger cross-section `{x | μ x ∈ 𝔪°}`.** Write `𝔪 = ⨆ i, F_i` for the sum of the root
   planes. If `μ x = B p` with `p ∈ t` regular, then the stabilizer of `x` in `G` lies in `T`
   (`stabilizer_le_of_apply_eq`). Whenever the chamber map sends `x` into the open chamber and
@@ -70,6 +79,8 @@ The remaining results are in the namespace `TauCeti.IsRootPlaneDecomposition`.
 * `mem_torus_of_mem_openChamber_of_apply_smul_eq`, `exists_mem_openChamber_apply_smul_eq_iff`:
   the stabilizer comparison for the principal cross-section.
 * `inv_mul_mem_torus_of_smul_eq_smul`: injectivity of `G ×_T Y → M`.
+* `mem_stabilizer_of_apply_smul_eq_of_forall_apply_ne_zero`,
+  `inv_mul_mem_stabilizer_of_smul_eq_smul`: the stabilizer comparison at a point of a wall.
 * `stabilizer_le_of_apply_eq`, `exists_eq_and_forall_apply_ne_zero_of_chamberMap`: the stabilizer
   comparison on `{x | μ x ∈ 𝔪°}`.
 * `chamberMap_eq_of_apply_eq`, `chamberMap_mem_openChamber_of_apply_eq`,
@@ -222,6 +233,35 @@ theorem inv_mul_mem_torus_of_smul_eq_smul {g h : G} {y y' : M} {p p' : t}
     (hgh : g • y = h • y') : h⁻¹ * g ∈ T := by
   refine hD.mem_torus_of_mem_openChamber_of_apply_smul_eq hT hB hsep hF ht hX hμ hp
     (openChamber_subset_closedChamber hp') hy ?_
+  rw [mul_smul, hgh, inv_smul_smul, hy']
+
+include hD hT hB hsep hF ht hX hμ in
+/-- **The stabilizer comparison at a wall point.** Let `p ∈ t`, possibly on a wall of the Weyl
+chamber of `X`. If `μ y = B q` for a point `q` of the closed chamber in the open star of `p`, that
+is with `α_i(q) ≠ 0` whenever `α_i(p) ≠ 0`, and `μ (g • y) = B q'` for a point `q'` of the closed
+chamber, then `g` fixes `B p` under the coadjoint action: `g` fixes `B q`, and the stabilizer of
+`B q` lies in that of `B p`
+(`TauCeti.IsRootPlaneDecomposition.stabilizer_coadjointRepresentation_apply_le_iff`). -/
+theorem mem_stabilizer_of_apply_smul_eq_of_forall_apply_ne_zero {g : G} {y : M} {p q q' : t}
+    (hpq : ∀ i, α i p ≠ 0 → α i q ≠ 0) (hq : q ∈ closedChamber α X)
+    (hq' : q' ∈ closedChamber α X) (hy : μ y = B q) (hgy : μ (g • y) = B q') :
+    g ∈ (coadjointRepresentation ℝ I G).stabilizer (B p) := by
+  have hV (i : ι) : F i ≠ ⊥ := Submodule.one_le_finrank_iff.mp (one_le_two.trans (hF i).ge)
+  exact (hD.stabilizer_coadjointRepresentation_apply_le_iff hB hsep hV q p).2
+    (fun i hi ↦ by_contra fun h ↦ hpq i h hi)
+    (hD.mem_stabilizer_of_apply_smul_eq_of_mem_closedChamber hT hB hsep hF ht hX hμ hq hq' hy hgy)
+
+include hD hT hB hsep hF ht hX hμ in
+/-- **Injectivity of `G ×_{G_p} Y → M` at a wall point.** Let `p ∈ t`. If `g • y = h • y'`, where
+`μ y = B q` for a point `q` of the closed Weyl chamber of `X` in the open star of `p` and
+`μ y' = B q'` for a point `q'` of the closed chamber, then `h⁻¹ g` fixes `B p` under the coadjoint
+action. -/
+theorem inv_mul_mem_stabilizer_of_smul_eq_smul {g h : G} {y y' : M} {p q q' : t}
+    (hpq : ∀ i, α i p ≠ 0 → α i q ≠ 0) (hq : q ∈ closedChamber α X)
+    (hq' : q' ∈ closedChamber α X) (hy : μ y = B q) (hy' : μ y' = B q') (hgh : g • y = h • y') :
+    h⁻¹ * g ∈ (coadjointRepresentation ℝ I G).stabilizer (B p) := by
+  refine hD.mem_stabilizer_of_apply_smul_eq_of_forall_apply_ne_zero hT hB hsep hF ht hX hμ hpq hq
+    hq' hy ?_
   rw [mul_smul, hgh, inv_smul_smul, hy']
 
 end Action

@@ -58,8 +58,8 @@ private def ginibreResolvent {n : ℕ} (D : Matrix (Fin n) (Fin n) ℂ) (a : ℝ
 
 private theorem isHermitian_ginibreDilation {n : ℕ} (D : Matrix (Fin n) (Fin n) ℂ)
     (a : ℝ) (G : Matrix (Fin n) (Fin n) ℂ) :
-    (fromBlocks 0 (D + a • G)ᴴ (D + a • G) 0).IsHermitian := by
-  simpa only [hermitianDilationCLM_apply] using isHermitian_hermitianDilationCLM (D + a • G)
+    (fromBlocks 0 (D + a • G)ᴴ (D + a • G) 0).IsHermitian :=
+  isHermitian_fromBlocks_zero_conjTranspose (D + a • G)
 
 private theorem continuous_ginibreDilation {n : ℕ} (D : Matrix (Fin n) (Fin n) ℂ) (a : ℝ) :
     Continuous (fun G ↦ fromBlocks 0 (D + a • G)ᴴ (D + a • G) 0) := by fun_prop

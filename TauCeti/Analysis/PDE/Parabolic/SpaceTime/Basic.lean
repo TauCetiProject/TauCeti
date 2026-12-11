@@ -50,6 +50,9 @@ distances. The topology is the ordinary product topology on `E × ℝ`.
   of space, as an isometric equivalence of slabs.
 * `TauCeti.ParabolicSpaceTime.lipschitzWith_slabSpace`: the spatial position of a point of a slab
   is `1`-Lipschitz for the parabolic distance.
+* `TauCeti.ParabolicSpaceTime.slabProjIcc`: clamping the time coordinate,
+  `(x, t) ↦ (x, projIcc a' b' t)`, from a slab to `E × [a', b']`, `1`-Lipschitz for the parabolic
+  distance and fixing the points of `E × [a', b']`.
 
 ## References
 
@@ -189,6 +192,39 @@ theorem slabSpaceMap_slabSpaceMap {E' E'' : Type*} {a b : ℝ} (f : E' → E'') 
     (p : slab (E := E) a b) : slabSpaceMap f (slabSpaceMap g p) = slabSpaceMap (f ∘ g) p :=
   (rfl)
 
+/-- Clamping the time coordinate into `[a', b']` maps the slab `E × [a, b]` to `E × [a', b']`, by
+`(x, t) ↦ (x, projIcc a' b' t)`. -/
+def slabProjIcc {a b a' b' : ℝ} (h : a' ≤ b') (p : slab (E := E) a b) : slab (E := E) a' b' :=
+  slabMk (p : ParabolicSpaceTime E).space (projIcc a' b' h (p : ParabolicSpaceTime E).time)
+
+@[simp]
+theorem slabProjIcc_slabMk {a b a' b' : ℝ} (h : a' ≤ b') (x : E) (t : Icc a b) :
+    slabProjIcc h (slabMk x t) = slabMk x (projIcc a' b' h t) :=
+  (rfl)
+
+@[simp]
+theorem slabTime_slabProjIcc {a b a' b' : ℝ} (h : a' ≤ b') (p : slab (E := E) a b) :
+    slabTime (slabProjIcc h p) = projIcc a' b' h (p : ParabolicSpaceTime E).time :=
+  (rfl)
+
+@[simp]
+theorem space_slabProjIcc {a b a' b' : ℝ} (h : a' ≤ b') (p : slab (E := E) a b) :
+    (slabProjIcc h p : ParabolicSpaceTime E).space = (p : ParabolicSpaceTime E).space :=
+  (rfl)
+
+@[simp]
+theorem time_slabProjIcc {a b a' b' : ℝ} (h : a' ≤ b') (p : slab (E := E) a b) :
+    (slabProjIcc h p : ParabolicSpaceTime E).time =
+      projIcc a' b' h (p : ParabolicSpaceTime E).time :=
+  (rfl)
+
+/-- Clamping time into `[a', b']` fixes the points of the slab `E × [a', b']`. -/
+@[simp]
+theorem slabProjIcc_inclusion {a b a' b' : ℝ} (h : a' ≤ b') (hs : slab (E := E) a' b' ⊆ slab a b)
+    (p : slab (E := E) a' b') : slabProjIcc h (inclusion hs p) = p := by
+  rw [← slabMk_space_slabTime p, inclusion_slabMk, slabProjIcc_slabMk]
+  exact congrArg (slabMk _) (projIcc_val h (slabTime p))
+
 section PseudoEMetricSpace
 
 variable [PseudoEMetricSpace E]
@@ -243,6 +279,16 @@ theorem lipschitzWith_slabSpaceMap {E' : Type*} [PseudoEMetricSpace E'] {a b : �
   gcongr
   · exact (hf _ _).trans (mul_le_mul_left (by exact_mod_cast le_max_left K 1) _)
   · exact le_mul_of_one_le_left (by positivity) (by exact_mod_cast le_max_right K 1)
+
+/-- Clamping the time coordinate is `1`-Lipschitz for the parabolic distance. -/
+theorem lipschitzWith_slabProjIcc {a b a' b' : ℝ} (h : a' ≤ b') :
+    LipschitzWith 1 (slabProjIcc (E := E) (a := a) (b := b) h) := by
+  refine LipschitzWith.of_edist_le fun p q ↦ ?_
+  rw [← slabMk_space_slabTime p, ← slabMk_space_slabTime q, slabProjIcc_slabMk,
+    slabProjIcc_slabMk, edist_slabMk, edist_slabMk]
+  gcongr
+  simpa [Subtype.edist_eq] using
+    (LipschitzWith.projIcc h).edist_le_mul (slabTime p : ℝ) (slabTime q)
 
 /-- An isometric equivalence `e` of space acts on the slab `E × [a, b]` by `(x, t) ↦ (e x, t)`, an
 isometric equivalence for the parabolic distance. -/

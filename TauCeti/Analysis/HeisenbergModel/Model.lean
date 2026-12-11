@@ -51,6 +51,8 @@ sesquilinear form invariant under every `ϱ y` is a multiple of `⟨·, ·⟩`.
 
 * `TauCeti.ReproducingModel.norm_apply_le`, `TauCeti.ReproducingModel.continuous`: elements of
   the model are continuous and bounded by their norm.
+* `TauCeti.ReproducingModel.eq_zero_of_innerSL_self`, `TauCeti.ReproducingModel.innerSL_self_pos`:
+  the form `⟨·, ·⟩` is positive definite.
 * The `ContinuousEval` instance: `v x` is jointly continuous in `v` and `x`.
 * `TauCeti.ReproducingModel.innerSL_heisenbergRep_vacuum`,
   `TauCeti.ReproducingModel.innerSL_heisenbergRep_vacuum_right`: `⟨ϱ x e, v⟩ = v x` and
@@ -456,6 +458,21 @@ theorem eq_zero_of_innerSL_self {v : ReproducingModel β μ e} (h : innerSL v v 
   rw [← v.integral_mul_kernel, zero_apply]
   exact (integral_congr_ae (h_ae.mono fun y hy ↦ by simp [hy])).trans (integral_zero W ℂ)
 
+/-- Two vectors of the model with `⟨u, u⟩ = ⟨v, v⟩ = ⟨u, v⟩ = 1` are equal. -/
+theorem eq_of_innerSL_eq_one {u v : ReproducingModel β μ e} (hu : innerSL u u = 1)
+    (hv : innerSL v v = 1) (huv : innerSL u v = 1) : u = v := by
+  -- `⟨u - v, u - v⟩ = ⟨u, u⟩ - ⟨u, v⟩ - ⟨v, u⟩ + ⟨v, v⟩ = 0`.
+  have hvu : innerSL v u = 1 := by rw [← conj_innerSL, huv, map_one]
+  refine sub_eq_zero.1 (eq_zero_of_innerSL_self ?_)
+  simp only [map_sub, _root_.sub_apply, hu, hv, huv, hvu, sub_self]
+
+open scoped ComplexOrder in
+/-- The form `⟨·, ·⟩` is positive definite: `⟨v, v⟩` is a positive real number for `v ≠ 0`. -/
+theorem innerSL_self_pos {v : ReproducingModel β μ e} (hv : v ≠ 0) : 0 < innerSL v v := by
+  rw [innerSL_self]
+  refine Complex.zero_lt_real.2 ((integral_nonneg fun _ ↦ by positivity).lt_of_ne fun h ↦ hv ?_)
+  exact eq_zero_of_innerSL_self (by rw [innerSL_self, ← h, Complex.ofReal_zero])
+
 section Inner
 
 variable [μ.IsAddLeftInvariant]
@@ -464,8 +481,8 @@ variable [μ.IsAddLeftInvariant]
 theorem innerSL_heisenbergRep :
     innerSL (heisenbergRep x v) (heisenbergRep x w) = innerSL v w := by
   have h_point (y : W) : conj (β x y * v (y - x)) * (β x y * w (y - x)) =
-      conj (v (y - x)) * w (y - x) := by
-    rw [map_mul, β.conj_apply, mul_mul_mul_comm, β.apply_mul_apply_swap, one_mul]
+      conj (v (y - x)) * w (y - x) :=
+    β.conj_mul_mul_mul x y _ _
   simp only [innerSL_apply, heisenbergRep_apply, h_point]
   exact integral_sub_right_eq_self (fun y ↦ conj (v y) * w y) x
 

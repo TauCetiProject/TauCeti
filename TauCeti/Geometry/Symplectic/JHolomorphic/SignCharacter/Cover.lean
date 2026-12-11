@@ -40,8 +40,14 @@ which is `+` when `φ` is not a restriction
 nonzero `ι` and a restriction `φ = χ|ker ι`, the oriented determinant sign of the twisted normal
 operator of `C'` is this product `s χ * s (χ + ι)`
 (`TauCeti.detLineSign_torusCanonicalDetLineOrientation_of_eq_map_ker_of_domRestrict`, matching
-`TauCeti.coverTwistSign_ker_domRestrict`); for the characters that are not restrictions, and for
-covers of higher degree, the identification is not proved here. At the level of kernels, the
+`TauCeti.coverTwistSign_ker_domRestrict`). For the characters of a double cover that are not
+restrictions it is not `-1`, so it is the prescribed `+` at nondegenerate data
+(`TauCeti.detLineSign_torusCanonicalDetLineOrientation_ne_neg_one_of_eq_map_ker`). For covers
+whose degree is a power of two, every nondegenerate twisted determinant sign is the prescribed one
+(`TauCeti.torusTwistSign_eq_coverTwistSign_of_relIndex_eq_two_pow`, read through
+`TauCeti.coverTwistSign_addSubgroupOf` for a cover given by a sublattice), and with the covers of
+odd degree this gives every finite cover (`TauCeti.torusTwistSign_eq_coverTwistSign`). At the
+level of kernels, the
 splitting is proved for double covers in
 `TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.DoubleCover`
 (`TauCeti.finrank_ker_torusCauchyRiemannSobolevL_of_eq_map_ker_of_domRestrict`), and for covers of
@@ -102,11 +108,12 @@ label of this double cover. That it does carry it needs the cover signs to be th
 signs of the twisted normal operators of the new torus, which is not proved here. For the model
 operator on the double cover with coefficients pulled back from `C`, the signs of the restricted
 characters are the cover signs
-(`TauCeti.detLineSign_torusCanonicalDetLineOrientation_of_eq_map_ker_of_domRestrict`); identifying
-the new torus's operators with that model operator, and the sign `+` of the other characters,
-remain open. Since changing `s ι` reverses the untwisted
-sign of the double cover (`TauCeti.coverTwistSign_ker_update`), the signs `s'` are those of the
-double cover of `C` after the flip with the untwisted sign reversed.
+(`TauCeti.detLineSign_torusCanonicalDetLineOrientation_of_eq_map_ker_of_domRestrict`), and the
+signs of the other characters are not `-1`, so they are the sign `+` at nondegenerate data
+(`TauCeti.detLineSign_torusCanonicalDetLineOrientation_ne_neg_one_of_eq_map_ker`); identifying
+the new torus's operators with that model operator remains open. Since changing `s ι` reverses the
+untwisted sign of the double cover (`TauCeti.coverTwistSign_ker_update`), the signs `s'` are those
+of the double cover of `C` after the flip with the untwisted sign reversed.
 The resulting invariance of the weighted count is
 `TauCeti.Geometry.Symplectic.JHolomorphic.Bifurcation.TwistSign`.
 
@@ -159,6 +166,21 @@ noncomputable def coverTwistSign (H : AddSubgroup Λ) (s : (Λ →+ ZMod 2) → 
 theorem coverTwistSign_def (H : AddSubgroup Λ) (s : (Λ →+ ZMod 2) → SignType)
     (φ : H →+ ZMod 2) :
     coverTwistSign H s φ = ∏ᶠ χ ∈ {χ : Λ →+ ZMod 2 | χ.domRestrict H = φ}, s χ := (rfl)
+
+/-- **Covers given by nested subgroups.** When `H ≤ K` are subgroups of an ambient group, such as
+the lattices of a torus `ℂ ⧸ K` and of its cover `ℂ ⧸ H`, the sign that `K` prescribes to a sign
+character `φ` of `H`, read on `H.addSubgroupOf K`, is the product of the signs of the sign
+characters of `K` whose composite with the inclusion `H → K` is `φ`. -/
+theorem coverTwistSign_addSubgroupOf {H K : AddSubgroup Λ} (h : H ≤ K)
+    (s : (K →+ ZMod 2) → SignType) (φ : H →+ ZMod 2) :
+    coverTwistSign (H.addSubgroupOf K) s
+        (φ.comp (AddSubgroup.addSubgroupOfEquivOfLe h).toAddMonoidHom) =
+      ∏ᶠ χ ∈ {χ : K →+ ZMod 2 | χ.comp (AddSubgroup.inclusion h) = φ}, s χ := by
+  rw [coverTwistSign_def]
+  congr! 3 with χ
+  rw [Set.mem_ofPred_eq, Set.mem_ofPred_eq, AddMonoidHom.ext_iff, AddMonoidHom.ext_iff,
+    (AddSubgroup.addSubgroupOfEquivOfLe h).surjective.forall]
+  exact forall_congr' fun x ↦ by simp [AddSubgroup.inclusion]
 
 /-- A sign character of the cover that is not the restriction of a sign character of `C` has sign
 `+`. -/

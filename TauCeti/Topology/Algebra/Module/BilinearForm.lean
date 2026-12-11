@@ -103,6 +103,10 @@ use.
   below on the diagonal by one positive multiple of the squared norm.
 * `IsCompact.eventually_forall_mul_norm_sq_le`: coercivity of such a family at a point persists,
   with any smaller constant, on a neighbourhood of the point, uniformly over a compact family.
+* `IsCompact.exists_pos_cthickening_subset_forall_mul_norm_sq_le`: over a proper metric space, a
+  family continuous on an open set and positive on nonzero diagonal vectors at the points of a
+  compact subset is bounded below by one positive multiple of the squared norm on a closed
+  thickening of that subset.
 * `TauCeti.exists_eventually_forall_pos_and_le_mul`: the same persistence for two families of
   functions on `ι → ℝ` that are homogeneous of degree two and jointly continuous in the parameter:
   if the first is positive away from `0` at `x₀`, then near `x₀` it stays positive and bounds the
@@ -142,6 +146,15 @@ theorem _root_.LinearMap.BilinForm.toBilinForm_toContinuousBilinearMap
     [ContinuousSMul 𝕜 V] [FiniteDimensional 𝕜 V] [T2Space V]
     (B : LinearMap.BilinForm 𝕜 V) : B.toContinuousBilinearMap.toBilinForm = B :=
   rfl
+
+/-- Forgetting continuity from the continuous bilinear map recovers the original form. -/
+@[simp]
+theorem _root_.LinearMap.BilinForm.toLinearMap₁₂_toContinuousBilinearMap
+    {𝕜 V : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
+    [AddCommGroup V] [Module 𝕜 V] [TopologicalSpace V] [IsTopologicalAddGroup V]
+    [ContinuousSMul 𝕜 V] [FiniteDimensional 𝕜 V] [T2Space V]
+    (B : LinearMap.BilinForm 𝕜 V) : B.toContinuousBilinearMap.toLinearMap₁₂ = B :=
+  (rfl)
 
 section
 
@@ -494,6 +507,26 @@ theorem _root_.IsCompact.exists_pos_forall_mul_norm_sq_le
   obtain ⟨c, hc, hle⟩ := (hK.prod (isCompact_sphere 0 1)).exists_forall_le' hcont
     fun p hp ↦ hpos p.1 hp.1 p.2 (ne_zero_of_mem_sphere one_ne_zero ⟨p.2, hp.2⟩)
   exact ⟨c, hc, fun x hx ↦ mul_norm_sq_le_of_forall_mem_sphere fun u hu ↦ hle (x, u) ⟨hx, hu⟩⟩
+
+/-- **Uniform coercivity on a thickening of a compact set.** On a finite-dimensional real normed
+space, let `b x` be a family of continuous bilinear forms, continuous on an open subset `U` of a
+proper metric space, such that `b x v v` is positive for every nonzero `v` at every point `x` of a
+compact set `K ⊆ U`. Then some closed thickening of `K` lies in `U`, and on it one positive constant
+`c` gives `c ‖v‖² ≤ b x v v`. -/
+theorem _root_.IsCompact.exists_pos_cthickening_subset_forall_mul_norm_sq_le
+    {X E : Type*} [PseudoMetricSpace X] [ProperSpace X] [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [FiniteDimensional ℝ E] {K U : Set X} (hK : IsCompact K) (hU : IsOpen U) (hKU : K ⊆ U)
+    {b : X → E →L[ℝ] E →L[ℝ] ℝ} (hb : ContinuousOn b U)
+    (hpos : ∀ x ∈ K, ∀ v, v ≠ 0 → 0 < b x v v) :
+    ∃ δ > 0, Metric.cthickening δ K ⊆ U ∧
+      ∃ c > 0, ∀ x ∈ Metric.cthickening δ K, ∀ v, c * ‖v‖ ^ 2 ≤ b x v v := by
+  -- Positivity holds on an open neighbourhood of `K`, which contains a closed thickening of `K`.
+  obtain ⟨δ, hδ, hsub⟩ := hK.exists_cthickening_subset_open
+    (hb.isOpen_inter_preimage hU isOpen_setOf_forall_bilinear_apply_self_pos)
+    fun x hx ↦ ⟨hKU hx, hpos x hx⟩
+  obtain ⟨c, hc, hle⟩ := (hK.cthickening (r := δ)).exists_pos_forall_mul_norm_sq_le
+    (hb.mono fun x hx ↦ (hsub hx).1) fun x hx ↦ (hsub hx).2
+  exact ⟨δ, hδ, fun x hx ↦ (hsub hx).1, c, hc, hle⟩
 
 /-- **Coercivity persists near a point, uniformly over a compact family.** On a finite-dimensional
 real normed space, let `b (x, y)` be continuous bilinear forms, continuous on `D × L` for a compact

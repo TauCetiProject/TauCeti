@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RepresentationTheory.Basic
+public import Mathlib.RepresentationTheory.Intertwining
 public import Mathlib.RepresentationTheory.Subrepresentation
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.LinearAlgebra.Matrix.Trace
@@ -22,10 +23,18 @@ linear representation `Representation.ofGL ρ` of `Γ` on `n → A`, in which `g
 
 * `Representation.ofGL ρ`: the linear representation on `n → A` of a homomorphism
   `ρ : Γ →* GL_n(A)`.
+* `Representation.ofGL_toHomUnits`: for a group, the representation of a homomorphism into
+  matrices, made invertible by `MonoidHom.toHomUnits`, is the homomorphism read through
+  `Matrix.toLinAlgEquiv'`.
 * `Representation.ofGL_mapEquiv_toMatrix_asGroupHom`: converting an action on `n → A` to
   invertible matrices and back recovers the action.
 * `Representation.coeHom_comp_toLin_eq_ofGL`: viewing `r : Γ →* GL_n(R)` as a representation via
   `Matrix.GeneralLinearGroup.toLin` agrees with `Representation.ofGL r`.
+* `Representation.isIntertwiningMap_ofGL_comp_mulVecLin_iff`: a matrix `T` induces an
+  intertwining map between `(ofGL ρ).comp f` and `(ofGL σ).comp k` if and only if
+  `T * ρ (f g) = σ (k g) * T` for every `g`.
+* `TauCeti.leftMulRepresentation u`: the representation on `∏_x M_n(A)` by left multiplication by
+  `(u_x(g))_x`, for a family of homomorphisms `u_x : Γ →* GL_n(A)`.
 * `TauCeti.adRepresentation ρ`: the adjoint representation `g ↦ (X ↦ ρ(g) X ρ(g)⁻¹)` of a
   homomorphism `ρ : Γ →* GL_n(A)` on `n × n` matrices, which preserves traces
   (`TauCeti.trace_adRepresentation`).
@@ -53,6 +62,12 @@ def ofGL (ρ : Γ →* GL n A) : Representation A Γ (n → A) :=
 theorem ofGL_apply (ρ : Γ →* GL n A) (g : Γ) : ofGL ρ g = Matrix.toLin' (ρ g : Matrix n n A) :=
   (rfl)
 
+/-- For a group `G`, the representation of a homomorphism `f : G →* Matrix n n A`, whose values
+are invertible, is `f` read through `Matrix.toLinAlgEquiv'`. -/
+theorem ofGL_toHomUnits {G : Type*} [Group G] (f : G →* Matrix n n A) :
+    ofGL f.toHomUnits = Matrix.toLinAlgEquiv'.toMonoidHom.comp f :=
+  MonoidHom.ext fun _ ↦ (rfl)
+
 /-- Passing a representation on a finite function space to invertible matrices and back recovers
 its original action. The inverse of the matrix-to-linear units equivalence is written in simp
 normal form. -/
@@ -75,9 +90,57 @@ theorem coeHom_comp_toLin_eq_ofGL {R : Type*} [CommRing R] (r : Γ →* GL n R) 
   ext g v i
   simp [Matrix.toLin'_apply']
 
+/-- A matrix `T` defines an intertwining map between `(ofGL ρ).comp f` and `(ofGL σ).comp k` if
+and only if `T * ρ (f g) = σ (k g) * T` for every `g`. -/
+theorem isIntertwiningMap_ofGL_comp_mulVecLin_iff {G H K m : Type*} [Monoid G] [Monoid H]
+    [Monoid K] [Fintype m] [DecidableEq m]
+    (ρ : H →* GL n A) (σ : K →* GL m A) (f : G →* H) (k : G →* K) (T : Matrix m n A) :
+    IsIntertwiningMap ((ofGL ρ).comp f) ((ofGL σ).comp k) T.mulVecLin ↔
+      ∀ g : G, T * (ρ (f g) : Matrix n n A) = (σ (k g) : Matrix m m A) * T := by
+  constructor
+  · intro h g
+    apply Matrix.mulVecLin_injective
+    refine LinearMap.ext fun v ↦ ?_
+    simpa [ofGL_apply, Matrix.mulVecLin_apply, Matrix.mulVec_mulVec] using h.isIntertwining g v
+  · intro h
+    refine ⟨fun g v ↦ ?_⟩
+    simpa [ofGL_apply, Matrix.mulVecLin_apply, Matrix.mulVec_mulVec] using congrArg (· *ᵥ v) (h g)
+
 end Representation
 
 namespace TauCeti
+
+section LeftMulRepresentation
+
+variable {G X A n : Type*} [Monoid G] [CommSemiring A] [Fintype n] [DecidableEq n]
+
+/-- The representation of `G` on `∏_x M_n(A)` by left multiplication by `(u_x(g))_x`, for a
+family of homomorphisms `u_x : G →* GL_n(A)`. -/
+def leftMulRepresentation (u : X → G →* GL n A) : Representation A G (X → Matrix n n A) :=
+  (Algebra.lmul A (X → Matrix n n A)).toMonoidHom.comp
+    (MonoidHom.pi fun x ↦ (Units.coeHom (Matrix n n A)).comp (u x))
+
+/-- `g` acts on `∏_x M_n(A)` by `v ↦ (u_x(g) v_x)_x`. -/
+@[simp]
+theorem leftMulRepresentation_apply (u : X → G →* GL n A) (g : G) (v : X → Matrix n n A)
+    (x : X) : leftMulRepresentation u g v x = (u x g : Matrix n n A) * v x :=
+  (rfl)
+
+end LeftMulRepresentation
+
+section LeftMulRepresentationRing
+
+variable {G X A n : Type*} [Monoid G] [CommRing A] [Fintype n] [DecidableEq n]
+
+/-- The family `g ↦ (u_x(g) - 1)_x` is a cocycle for left multiplication by `(u_x(g))_x`. -/
+theorem sub_one_mul_eq_add_leftMulRepresentation (u : X → G →* GL n A) (g h : G) :
+    (fun x ↦ (u x (g * h) : Matrix n n A) - 1) =
+      (fun x ↦ (u x g : Matrix n n A) - 1) +
+        leftMulRepresentation u g (fun x ↦ (u x h : Matrix n n A) - 1) := by
+  funext x
+  simp [mul_sub]
+
+end LeftMulRepresentationRing
 
 section adRepresentation
 

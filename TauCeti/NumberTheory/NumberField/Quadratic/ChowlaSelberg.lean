@@ -8,18 +8,22 @@ module
 public import Mathlib.NumberTheory.NumberField.ClassNumber
 public import Mathlib.NumberTheory.NumberField.DedekindZeta
 public import Mathlib.NumberTheory.LSeries.DirichletContinuation
+public import TauCeti.Analysis.SpecialFunctions.Elliptic.EpsteinZeta.Basic
+public import TauCeti.Analysis.SpecialFunctions.Elliptic.Uniformization
 public import TauCeti.NumberTheory.ModularForms.DedekindEta.LimitFormula
 public import TauCeti.NumberTheory.Multiquadratic.FundamentalDiscriminant.Character
 public import TauCeti.NumberTheory.Multiquadratic.Quadratic.Discriminant
 public import TauCeti.NumberTheory.NumberField.Discriminant.Basic
 import Mathlib.NumberTheory.NumberField.Discriminant.Defs
-import TauCeti.Analysis.Complex.UpperHalfPlane.PeriodPair
+import TauCeti.Analysis.SpecialFunctions.Elliptic.EpsteinZeta.LimitFormula
 import TauCeti.NumberTheory.DirichletCharacter.LFunction.Basic
 import TauCeti.NumberTheory.LFunctions.DedekindZeta.UnitQuotient
+import TauCeti.NumberTheory.ModularForms.DedekindEta.LogPeriod.Lattice
 import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.FundamentalCone
 import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.IdealLattice
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Basic
 import TauCeti.NumberTheory.NumberField.Quadratic.DedekindZeta
+import TauCeti.NumberTheory.NumberField.Quadratic.IdealLattice.PeriodBasis
 import TauCeti.NumberTheory.NumberField.Quadratic.InfinitePlace
 import TauCeti.NumberTheory.NumberField.Units.Dirichlet
 import TauCeti.RingTheory.FractionalIdeal.Norm
@@ -49,16 +53,22 @@ function of an ideal class as a sum over the points of an ideal lattice in the f
 (`TauCeti.LFunctions.hasSum_norm_cpow_idealLattice_fundamentalCone`); in an imaginary quadratic
 field the unit rank is `0` and the cone is the set of points of nonzero norm. The normalisation
 `2 / √D` is the covolume identity `N(𝔞) √D = 2 |c|² Im τ` for `σ(𝔞) = c (ℤ + ℤ τ)`
-(`TauCeti.NumberField.absNorm_mul_sqrt_abs_discr_of_image_eq`), proved by computing the
-discriminant of a `ℤ`-basis of `𝔞` through the trace form, which is `Tr x = 2 Re (σ x)`
-(`TauCeti.NumberField.trace_eq_two_mul_re_of_finrank_eq_two`).
+(`TauCeti.NumberField.absNorm_mul_sqrt_abs_discr_of_image_eq`), which compares the area from the
+period basis with the area from `NumberField.mixedEmbedding.covolume_smul_map_fractionalIdeal`.
 
 ## Main results
 
-* `TauCeti.NumberField.absNorm_mul_sqrt_abs_discr_of_image_eq`: the covolume of an ideal lattice.
 * `TauCeti.NumberField.chowlaSelberg_classMean`: the Chowla–Selberg formula in class-mean form.
 * `TauCeti.NumberField.chowlaSelberg_classMean_fundamentalDiscriminantChar`: the same formula for
   the quadratic character of the discriminant of `K`, with no hypothesis on `ζ_K`.
+* `TauCeti.NumberField.sum_rpow_mul_epsteinZeta_eq_mul_LFunction`: for lattices `Λ_C` homothetic
+  to ideals of the classes `C` and `s > 1`, `∑_C (2 / √D)ˢ E(Λ_C, s) = w ζ(s) L(s, χ)`.
+* `TauCeti.NumberField.chowlaSelberg_classMean_covolume`: the Chowla–Selberg class-mean formula
+  (`chowlaSelberg_classMean`) for lattices `Λ_C` homothetic to ideals of the classes `C`, with the
+  logarithmic period written as `log (A_C / π) + log |Δ(Λ_C)| / 6` through the area `A_C` and the
+  discriminant `Δ(Λ_C) = g₂³ - 27 g₃²`;
+  `chowlaSelberg_classMean_covolume_fundamentalDiscriminantChar` is its case for the character of
+  the field.
 
 ## References
 
@@ -77,7 +87,7 @@ public section
 noncomputable section
 
 open Complex Filter Module NumberField NumberField.InfinitePlace Set Topology UpperHalfPlane
-open scoped Matrix nonZeroDivisors Real
+open scoped nonZeroDivisors Pointwise Real
 
 namespace TauCeti.NumberField
 
@@ -88,126 +98,6 @@ variable {K : Type*} [Field K] [NumberField K]
 section Lattice
 
 variable (σ : K →+* ℂ) {I : FractionalIdeal (𝓞 K)⁰ K} {c : ℂ} {τ : ℍ}
-
-/-- The `ℤ`-linear map `y ↦ σ y / c` on a fractional ideal. -/
-private def divEmbedding (I : FractionalIdeal (𝓞 K)⁰ K) (c : ℂ) :
-    (I : Submodule (𝓞 K) K) →ₗ[ℤ] ℂ :=
-  LinearMap.mulLeft ℤ c⁻¹ ∘ₗ σ.toAddMonoidHom.toIntLinearMap ∘ₗ
-    (I : Submodule (𝓞 K) K).subtype.restrictScalars ℤ
-
-omit [NumberField K] in
-private theorem divEmbedding_apply (y : (I : Submodule (𝓞 K) K)) :
-    divEmbedding σ I c y = c⁻¹ * σ y := (rfl)
-
-omit [NumberField K] in
-private theorem divEmbedding_injective (hc : c ≠ 0) : Function.Injective (divEmbedding σ I c) :=
-  fun _ _ h ↦ Subtype.ext <| σ.injective <| mul_left_cancel₀ (inv_ne_zero hc) h
-
-omit [NumberField K] in
-private theorem range_divEmbedding (hc : c ≠ 0)
-    (hI : σ '' (I : Set K) = (c * ·) '' (Submodule.span ℤ {(1 : ℂ), (τ : ℂ)} : Set ℂ)) :
-    LinearMap.range (divEmbedding σ I c) = τ.periodPair.lattice := by
-  ext z
-  rw [LinearMap.mem_range, PeriodPair.lattice, periodPair_ω₁, periodPair_ω₂, Set.pair_comm]
-  constructor
-  · rintro ⟨y, rfl⟩
-    obtain ⟨l, hl, hly⟩ : σ y ∈ (c * ·) '' (Submodule.span ℤ {(1 : ℂ), (τ : ℂ)} : Set ℂ) :=
-      hI ▸ Set.mem_image_of_mem σ y.property
-    rwa [divEmbedding_apply, ← hly, inv_mul_cancel_left₀ hc]
-  · intro hz
-    obtain ⟨y, hy, hyz⟩ : c * z ∈ σ '' (I : Set K) := hI ▸ Set.mem_image_of_mem _ hz
-    exact ⟨⟨y, hy⟩, by rw [divEmbedding_apply, hyz, inv_mul_cancel_left₀ hc]⟩
-
-/-- If `σ(I) = c (ℤ + ℤ τ)`, the map `y ↦ σ y / c` identifies `I` with the lattice `ℤ τ + ℤ`. -/
-private def idealEquivLattice (hc : c ≠ 0)
-    (hI : σ '' (I : Set K) = (c * ·) '' (Submodule.span ℤ {(1 : ℂ), (τ : ℂ)} : Set ℂ)) :
-    (I : Submodule (𝓞 K) K) ≃ₗ[ℤ] τ.periodPair.lattice :=
-  (LinearEquiv.ofInjective (divEmbedding σ I c) (divEmbedding_injective σ hc)).trans
-    (LinearEquiv.ofEq _ _ (range_divEmbedding σ hc hI))
-
-omit [NumberField K] in
-private theorem apply_idealEquivLattice_symm (hc : c ≠ 0)
-    (hI : σ '' (I : Set K) = (c * ·) '' (Submodule.span ℤ {(1 : ℂ), (τ : ℂ)} : Set ℂ))
-    (l : τ.periodPair.lattice) :
-    σ ((idealEquivLattice σ hc hI).symm l) = c * l := by
-  set y := (idealEquivLattice σ hc hI).symm l
-  have h : (idealEquivLattice σ hc hI y : ℂ) = c⁻¹ * σ y := by
-    simp only [idealEquivLattice, LinearEquiv.trans_apply, LinearEquiv.coe_ofEq_apply,
-      LinearEquiv.ofInjective_apply, divEmbedding_apply]
-  rw [LinearEquiv.apply_symm_apply] at h
-  rw [h, mul_inv_cancel_left₀ hc]
-
-/-- A quadratic field with a fractional ideal whose image under `σ` is homothetic to `ℤ + ℤ τ` is
-imaginary: `σ` is not real, since `τ` is not. -/
-private theorem isTotallyComplex_of_image_eq (hK : finrank ℚ K = 2) (hc : c ≠ 0)
-    (hI : σ '' (I : Set K) = (c * ·) '' (Submodule.span ℤ {(1 : ℂ), (τ : ℂ)} : Set ℂ)) :
-    IsTotallyComplex K := by
-  classical
-  obtain ⟨y₀, -, hy₀⟩ : c * τ ∈ σ '' (I : Set K) :=
-    hI ▸ ⟨τ, Submodule.subset_span (by simp), rfl⟩
-  obtain ⟨y₁, -, hy₁⟩ : c * 1 ∈ σ '' (I : Set K) :=
-    hI ▸ ⟨1, Submodule.subset_span (by simp), rfl⟩
-  have hσ : ¬ ComplexEmbedding.IsReal σ := fun h ↦ by
-    have h' := congr($(ComplexEmbedding.isReal_iff.mp h) (y₀ / y₁))
-    rw [ComplexEmbedding.conjugate_coe_eq, map_div₀, hy₀, hy₁, mul_one,
-      mul_div_cancel_left₀ _ hc, conj_eq_iff_im] at h'
-    exact τ.im_pos.ne' h'
-  have h1 : 0 < nrComplexPlaces K :=
-    Fintype.card_pos_iff.mpr ⟨⟨mk σ, isComplex_mk_iff.mpr hσ⟩⟩
-  exact .of_finrank_le_two_mul_nrComplexPlaces (by omega)
-
-/-- **The covolume of an ideal lattice of an imaginary quadratic field.** If the image of a
-fractional ideal `I` under a complex embedding `σ` is `c (ℤ + ℤ τ)`, then
-`N(I) √|d_K| = 2 |c|² Im τ`: both sides are twice the area of `ℂ / σ(I)`. -/
-theorem absNorm_mul_sqrt_abs_discr_of_image_eq (hK : finrank ℚ K = 2) (hc : c ≠ 0)
-    (hI : σ '' (I : Set K) = (c * ·) '' (Submodule.span ℤ {(1 : ℂ), (τ : ℂ)} : Set ℂ)) :
-    (FractionalIdeal.absNorm I : ℝ) * √|(discr K : ℝ)| = 2 * ‖c‖ ^ 2 * τ.im := by
-  classical
-  have := isTotallyComplex_of_image_eq σ hK hc hI
-  -- A `ℤ`-basis `v` of `I` with `σ v₀ = c τ`, `σ v₁ = c`, and a `ℚ`-basis `B` of `K` coming from a
-  -- `ℤ`-basis of `𝓞 K`.
-  let bI : Basis (Fin 2) ℤ (I : Submodule (𝓞 K) K) :=
-    τ.periodPair.latticeBasis.map (idealEquivLattice σ hc hI).symm
-  let v : Fin 2 → K := (↑) ∘ bI
-  have hv (i : Fin 2) : σ (v i) = c * τ.periodPair.latticeBasis i :=
-    apply_idealEquivLattice_symm σ hc hI _
-  have h2 : Fintype.card (Free.ChooseBasisIndex ℤ (𝓞 K)) = 2 := by
-    rw [← finrank_eq_card_chooseBasisIndex, RingOfIntegers.rank, hK]
-  let b := (RingOfIntegers.basis K).reindex (Fintype.equivFinOfCardEq h2)
-  let B : Basis (Fin 2) ℚ K := b.localizationLocalization ℚ ℤ⁰ K
-  have hN : |B.det v| = FractionalIdeal.absNorm I := FractionalIdeal.abs_det_basis_change b I bI
-  -- `disc(v) = det_B(v)² disc(B) = N(I)² d_K`.
-  have hvB : v = B ᵥ* (B.toMatrix v).map (algebraMap ℚ K) := by
-    funext j
-    simp only [Matrix.vecMul, dotProduct, Matrix.map_apply, Basis.toMatrix_apply, mul_comm (B _),
-      ← Algebra.smul_def, B.sum_repr]
-  have hdisc : Algebra.discr ℚ v = B.det v ^ 2 * discr K := by
-    rw [hvB, Algebra.discr_of_matrix_vecMul, ← Basis.det_apply, ← hvB,
-      Algebra.discr_localizationLocalization, ← NumberField.discr_eq_discr K b, eq_intCast]
-  -- `disc(v) = det (Tr(vᵢ vⱼ)) = -4 |c|⁴ (Im τ)²`, from `Tr x = 2 Re (σ x)`.
-  have htr (i j : Fin 2) : (Algebra.trace ℚ K (v i * v j) : ℝ) =
-      2 * (c ^ 2 * τ.periodPair.latticeBasis i * τ.periodPair.latticeBasis j).re := by
-    rw [trace_eq_two_mul_re_of_finrank_eq_two hK σ, map_mul, hv, hv]
-    ring_nf
-  have hcomp : (Algebra.discr ℚ v : ℝ) = -(4 * ‖c‖ ^ 4 * τ.im ^ 2) := by
-    rw [Algebra.discr_def, Matrix.det_fin_two, show ‖c‖ ^ 4 = (‖c‖ ^ 2) ^ 2 by ring,
-      Complex.sq_norm, normSq_apply]
-    simp only [Algebra.traceMatrix_apply, Algebra.traceForm_apply, Rat.cast_sub, Rat.cast_mul, htr,
-      PeriodPair.latticeBasis_zero, PeriodPair.latticeBasis_one, periodPair_ω₁, periodPair_ω₂,
-      mul_one, sq, mul_re, mul_im, coe_re, coe_im]
-    ring
-  -- Hence `N(I)² |d_K| = 4 |c|⁴ (Im τ)²`, and both sides of the claim are nonnegative.
-  have hsq : ((FractionalIdeal.absNorm I : ℝ) * √|(discr K : ℝ)|) ^ 2 =
-      (2 * ‖c‖ ^ 2 * τ.im) ^ 2 := by
-    have h := congrArg (fun q : ℚ ↦ |(q : ℝ)|) hdisc
-    simp only [hcomp, abs_neg, Rat.cast_mul, Rat.cast_pow, Rat.cast_intCast, abs_mul, abs_pow,
-      ← Rat.cast_abs, hN] at h
-    rw [abs_norm, abs_of_pos τ.im_pos] at h
-    rw [mul_pow, Real.sq_sqrt (abs_nonneg _)]
-    linear_combination -h
-  have := τ.im_pos
-  exact (sq_eq_sq₀ (mul_nonneg (by exact_mod_cast FractionalIdeal.absNorm_nonneg _)
-    (Real.sqrt_nonneg _)) (by positivity)).mp hsq
 
 /-- If `σ(I) = c (ℤ + ℤ τ)`, the identification of `ℤ²` with the lattice of `I` in the mixed space
 sending `(m, n)` to the image of the point `y ∈ I` with `σ y = c (m τ + n)`. -/
@@ -250,7 +140,7 @@ private theorem hasSum_mul_im_div_norm_sq_rpow [IsTotallyComplex K] (hK : finran
           (Ideal.absNorm (𝔟 : Ideal (𝓞 K)) : ℂ) ^ (-(s : ℂ))) := by
   set N : ℝ := (FractionalIdeal.absNorm (I : FractionalIdeal (𝓞 K)⁰ K) : ℝ)
   have hN : 0 < N := Rat.cast_pos.mpr (FractionalIdeal.absNorm_pos I.ne_zero)
-  have hcov := absNorm_mul_sqrt_abs_discr_of_image_eq σ hK hc hI
+  have hcov := absNorm_mul_sqrt_abs_discr_of_image_eq σ hI
   have hd := sqrt_abs_cast_discr_pos K
   -- Transport Tau Ceti's sum over the points of the lattice of `I` in the fundamental cone to
   -- `ℤ² ∖ {0}`.
@@ -510,9 +400,98 @@ theorem chowlaSelberg_classMean_fundamentalDiscriminantChar (hK : finrank ℚ K 
         DirichletCharacter.LFunction ((Multiquadratic.fundamentalDiscriminantChar (discr K)
           (Multiquadratic.isFundamentalDiscr_discr hK)).ringHomComp (Int.castRingHom ℂ)) 1 := by
   obtain ⟨I, -, c, hc, hI⟩ := hτ 1
-  have := isTotallyComplex_of_image_eq σ hK hc hI
+  have := (finrank_eq_two_and_isTotallyComplex_of_image_eq σ hc hI).2
   have hdK := IsTotallyComplex.discr_lt_zero hK
   exact chowlaSelberg_classMean hK σ (discr K).natAbs (by omega) _
     (fun _ hs ↦ dedekindZeta_eq_riemannZeta_mul_LFunction hK hs) τ hτ
+
+/-! ### Lattices homothetic to ideals of the classes -/
+
+/-- If each `Λ_C` is homothetic to the image under `σ` of a fractional ideal of the class `C`, then
+`Λ_C = c_C (ℤ τ_C + ℤ)`, and the image of that ideal is homothetic to `ℤ + ℤ τ_C`. -/
+private theorem exists_lattice_eq_smul_periodPair_and_image_eq (σ : K →+* ℂ)
+    {Λ : ClassGroup (𝓞 K) → PeriodPair}
+    (hΛ : ∀ C, ∃ I : (FractionalIdeal (𝓞 K)⁰ K)ˣ, ClassGroup.mk K I = C ∧
+      ∃ u : ℂ, u ≠ 0 ∧ σ '' ((I : FractionalIdeal (𝓞 K)⁰ K) : Set K) =
+        (u * ·) '' ((Λ C).lattice : Set ℂ)) :
+    ∃ (c : ClassGroup (𝓞 K) → ℂˣ) (τ : ClassGroup (𝓞 K) → ℍ),
+      (∀ C, (Λ C).lattice = (c C • (τ C).periodPair).lattice) ∧
+      ∀ C, ∃ I : (FractionalIdeal (𝓞 K)⁰ K)ˣ, ClassGroup.mk K I = C ∧
+        ∃ u : ℂ, u ≠ 0 ∧ σ '' ((I : FractionalIdeal (𝓞 K)⁰ K) : Set K) =
+          (u * ·) '' (Submodule.span ℤ {(1 : ℂ), (τ C : ℂ)} : Set ℂ) := by
+  choose c τ hcτ using fun C ↦ (Λ C).exists_lattice_eq_smul_periodPair
+  refine ⟨c, τ, hcτ, fun C ↦ ?_⟩
+  obtain ⟨I, hIC, u, hu, hI⟩ := hΛ C
+  refine ⟨I, hIC, u * c C, mul_ne_zero hu (c C).ne_zero, ?_⟩
+  have hτ : (τ C).periodPair.lattice = Submodule.span ℤ {(1 : ℂ), (τ C : ℂ)} := by
+    rw [PeriodPair.lattice, UpperHalfPlane.periodPair_ω₁, UpperHalfPlane.periodPair_ω₂,
+      Set.pair_comm]
+  rw [hI, hcτ C, PeriodPair.lattice_smul, hτ, Submodule.map_coe, Set.image_image]
+  simp only [LinearMap.mulLeft_apply, mul_assoc]
+
+/-- **The class sum of lattice Epstein zeta functions.** Let `K`, `σ`, `D` and `χ` be as in
+`chowlaSelberg_classMean`, and for each ideal class `C` let `Λ_C` be a period pair whose lattice is
+homothetic to the image under `σ` of a fractional ideal of the class `C`, with area `A_C`. For
+real `s > 1`, `∑_C ∑_{0 ≠ l ∈ Λ_C} (|l|² √D / (2 A_C)) ^ (-s) = w ζ(s) L(s, χ)`, `w` the number of
+roots of unity of `K`; here the inner sum is `(2 / √D) ^ s E(Λ_C, s)`. -/
+theorem sum_rpow_mul_epsteinZeta_eq_mul_LFunction (σ : K →+* ℂ) (D : ℕ) [NeZero D]
+    (hD : discr K = -(D : ℤ)) (χ : DirichletCharacter ℂ D)
+    (hχ : ∀ s : ℂ, 1 < s.re → dedekindZeta K s = riemannZeta s * χ.LFunction s)
+    (Λ : ClassGroup (𝓞 K) → PeriodPair)
+    (hΛ : ∀ C, ∃ I : (FractionalIdeal (𝓞 K)⁰ K)ˣ, ClassGroup.mk K I = C ∧
+      ∃ u : ℂ, u ≠ 0 ∧ σ '' ((I : FractionalIdeal (𝓞 K)⁰ K) : Set K) =
+        (u * ·) '' ((Λ C).lattice : Set ℂ)) {s : ℝ} (hs : 1 < s) :
+    ((∑ C, (2 / √D) ^ s * (Λ C).epsteinZeta s : ℝ) : ℂ) =
+      Units.torsionOrder K * (riemannZeta s * χ.LFunction s) := by
+  obtain ⟨c, τ, hcτ, hτ⟩ := exists_lattice_eq_smul_periodPair_and_image_eq σ hΛ
+  choose I hIC u hu hI using hτ
+  obtain ⟨hK, _⟩ := finrank_eq_two_and_isTotallyComplex_of_image_eq σ (hu 1) (hI 1)
+  have hD' : √|(discr K : ℝ)| = √D := by
+    rw [hD, Int.cast_neg, abs_neg, Int.cast_natCast, Nat.abs_cast]
+  simp only [PeriodPair.epsteinZeta_eq_of_lattice_eq (hcτ _), PeriodPair.epsteinZeta_smul,
+    UpperHalfPlane.epsteinZeta_periodPair, ← hD']
+  rw [sum_rpow_mul_epsteinZeta_eq hK σ hIC hu hI hs, hχ s (by simpa using hs)]
+
+/-- **The Chowla–Selberg formula in class-mean form, through areas and discriminants.** Let `K`,
+`σ`, `D` and `χ` be as in `chowlaSelberg_classMean`, and for each ideal class `C` let `Λ_C` be a
+period pair whose lattice is homothetic to the image under `σ` of a fractional ideal of the class
+`C`. With `A_C` the area of `Λ_C` and `Δ(Λ_C) = g₂³ - 27 g₃²` its discriminant,
+`(1 / h_K) ∑_C (log (A_C / π) + log |Δ(Λ_C)| / 6) = γ + log (2π / √D) - L'(1, χ) / L(1, χ)`. -/
+theorem chowlaSelberg_classMean_covolume (σ : K →+* ℂ) (D : ℕ) [NeZero D]
+    (hD : discr K = -(D : ℤ)) (χ : DirichletCharacter ℂ D)
+    (hχ : ∀ s : ℂ, 1 < s.re → dedekindZeta K s = riemannZeta s * χ.LFunction s)
+    (Λ : ClassGroup (𝓞 K) → PeriodPair)
+    (hΛ : ∀ C, ∃ I : (FractionalIdeal (𝓞 K)⁰ K)ˣ, ClassGroup.mk K I = C ∧
+      ∃ u : ℂ, u ≠ 0 ∧ σ '' ((I : FractionalIdeal (𝓞 K)⁰ K) : Set K) =
+        (u * ·) '' ((Λ C).lattice : Set ℂ)) :
+    (((∑ C, (Real.log (ZLattice.covolume (Λ C).lattice / π) +
+        Real.log ‖(Λ C).weierstrassCurve.Δ‖ / 6)) / classNumber K : ℝ) : ℂ) =
+      ((Real.eulerMascheroniConstant + Real.log (2 * π / √D) : ℝ) : ℂ) -
+        deriv χ.LFunction 1 / χ.LFunction 1 := by
+  obtain ⟨c, τ, hcτ, hτ⟩ := exists_lattice_eq_smul_periodPair_and_image_eq σ hΛ
+  obtain ⟨I, -, u, hu, hI⟩ := hτ 1
+  simp only [← UpperHalfPlane.logPeriod_eq_of_lattice_eq (hcτ _)]
+  exact chowlaSelberg_classMean (finrank_eq_two_and_isTotallyComplex_of_image_eq σ hu hI).1 σ D
+    hD χ hχ τ hτ
+
+/-- **The Chowla–Selberg formula through areas and discriminants, for the character of the
+field.** This is `chowlaSelberg_classMean_covolume` for the quadratic character `χ_K` of the
+discriminant `d_K` of `K`, at level `|d_K|`, with no hypothesis on `ζ_K`. -/
+theorem chowlaSelberg_classMean_covolume_fundamentalDiscriminantChar (hK : finrank ℚ K = 2)
+    (σ : K →+* ℂ) (Λ : ClassGroup (𝓞 K) → PeriodPair)
+    (hΛ : ∀ C, ∃ I : (FractionalIdeal (𝓞 K)⁰ K)ˣ, ClassGroup.mk K I = C ∧
+      ∃ u : ℂ, u ≠ 0 ∧ σ '' ((I : FractionalIdeal (𝓞 K)⁰ K) : Set K) =
+        (u * ·) '' ((Λ C).lattice : Set ℂ)) :
+    (((∑ C, (Real.log (ZLattice.covolume (Λ C).lattice / π) +
+        Real.log ‖(Λ C).weierstrassCurve.Δ‖ / 6)) / classNumber K : ℝ) : ℂ) =
+      ((Real.eulerMascheroniConstant + Real.log (2 * π / √(discr K).natAbs) : ℝ) : ℂ) -
+        deriv (DirichletCharacter.LFunction ((Multiquadratic.fundamentalDiscriminantChar
+          (discr K) (Multiquadratic.isFundamentalDiscr_discr hK)).ringHomComp
+            (Int.castRingHom ℂ))) 1 /
+        DirichletCharacter.LFunction ((Multiquadratic.fundamentalDiscriminantChar (discr K)
+          (Multiquadratic.isFundamentalDiscr_discr hK)).ringHomComp (Int.castRingHom ℂ)) 1 := by
+  obtain ⟨c, τ, hcτ, hτ⟩ := exists_lattice_eq_smul_periodPair_and_image_eq σ hΛ
+  simp only [← UpperHalfPlane.logPeriod_eq_of_lattice_eq (hcτ _)]
+  exact chowlaSelberg_classMean_fundamentalDiscriminantChar hK σ τ hτ
 
 end TauCeti.NumberField

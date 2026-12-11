@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicTopology.SimplexCategory.Basic
+public import Mathlib.AlgebraicTopology.SimplexCategory.Rev
 public import Mathlib.CategoryTheory.Widesubcategory
 
 /-!
@@ -21,6 +22,12 @@ identify the greatest vertex of `⦋n⦌` with the least vertex of `⦋m⦌` ins
 Their restrictions determine every map from the glued ordinal (`SimplexCategory.gluing_hom_ext`).
 These give the underlying ordinal construction for horizontal composition in the
 finite-ordinal models of the walking adjunction.
+
+The retractions `SimplexCategory.minRetraction j : i ↦ min i j` and
+`SimplexCategory.maxRetraction j : i ↦ max i j` of a finite ordinal onto its initial segment
+through `j` and its final segment from `j` are exchanged by the reversal `SimplexCategory.rev`,
+which sends a constant map to the constant map at the reversed vertex
+(`SimplexCategory.rev_map_const`).
 
 ## References
 
@@ -116,6 +123,39 @@ lemma eqToHom_toOrderHom_val {x y : SimplexCategory} (h : x = y) (i : Fin (x.len
     ((eqToHom h).toOrderHom i).val = i.val := by
   subst h
   rfl
+
+/-- Reversal takes a constant ordinal map to the constant map at the reversed vertex. -/
+@[simp]
+lemma rev_map_const (m n : SimplexCategory) (i : Fin (n.len + 1)) :
+    rev.map (const m n i) = const m n i.rev := by
+  -- Both sides evaluate to the same constant vertex function.
+  ext j : 3
+  rfl
+
+/-- The retraction `i ↦ min i j` of a finite ordinal onto its initial segment through `j`. -/
+def minRetraction {m : SimplexCategory} (j : Fin (m.len + 1)) : m ⟶ m :=
+  Hom.mk ⟨fun i ↦ min i j, fun _ _ h ↦ min_le_min_right j h⟩
+
+/-- The vertex map of the initial-segment retraction is minimum with its endpoint. -/
+@[simp]
+lemma minRetraction_apply {m : SimplexCategory} (j i : Fin (m.len + 1)) :
+    (minRetraction j).toOrderHom i = min i j :=
+  (rfl)
+
+/-- The retraction `i ↦ max i j` of a finite ordinal onto its final segment starting at `j`. -/
+def maxRetraction {m : SimplexCategory} (j : Fin (m.len + 1)) : m ⟶ m :=
+  rev.map (minRetraction j.rev)
+
+/-- The final-segment retraction is obtained by reversing the initial-segment retraction. -/
+lemma maxRetraction_def {m : SimplexCategory} (j : Fin (m.len + 1)) :
+    maxRetraction j = rev.map (minRetraction j.rev) :=
+  (rfl)
+
+/-- The vertex map of the final-segment retraction is maximum with its endpoint. -/
+@[simp]
+lemma maxRetraction_apply {m : SimplexCategory} (j i : Fin (m.len + 1)) :
+    (maxRetraction j).toOrderHom i = max i j := by
+  simp only [maxRetraction, rev_map_apply, minRetraction_apply, Fin.rev_anti.map_min, Fin.rev_rev]
 
 end SimplexCategory
 

@@ -95,23 +95,22 @@ theorem ncard_setOf_isPos_and (b : (hD.rootPairing hBs hBp hB hE hα).Base)
     {γ | b.IsPos γ ∧ p γ}.ncard = {i | p (α i)}.ncard := by
   classical
   let := (hD.rootPairing hBs hBp hB hE hα).indexNeg
-  have hmem (i : ι) : α i ∈ range α ∪ -range α := Or.inl (mem_range_self i)
   have hmem' (i : ι) : -α i ∈ range α ∪ -range α := Or.inr (by simp)
   -- The positive one of the two real roots `±α_i`.
   let pos (i : ι) : ↥(range α ∪ -range α) :=
-    if b.IsPos ⟨α i, hmem i⟩ then ⟨α i, hmem i⟩ else ⟨-α i, hmem' i⟩
-  have hneg (i : ι) : (-⟨α i, hmem i⟩ : ↥(range α ∪ -range α)) = ⟨-α i, hmem' i⟩ :=
+    if b.IsPos (rootIndex i) then rootIndex i else ⟨-α i, hmem' i⟩
+  have hneg (i : ι) : (-rootIndex i : ↥(range α ∪ -range α)) = ⟨-α i, hmem' i⟩ :=
     Subtype.ext (by
-      simpa only [rootPairing_root] using
-        (hD.rootPairing hBs hBp hB hE hα).root_neg_index ⟨α i, hmem i⟩)
+      simpa only [rootPairing_root, coe_rootIndex] using
+        (hD.rootPairing hBs hBp hB hE hα).root_neg_index (rootIndex i))
   have hpos (i : ι) : b.IsPos (pos i) := by
-    by_cases h : b.IsPos ⟨α i, hmem i⟩
+    by_cases h : b.IsPos (rootIndex i)
     · simp [pos, h]
     · have h' := (RootPairing.Base.IsPos.or_neg b _).resolve_left h
       rw [hneg] at h'
       simpa [pos, h] using h'
   have hcoe (i : ι) : (pos i : Dual ℝ t) = α i ∨ (pos i : Dual ℝ t) = -α i := by
-    by_cases h : b.IsPos ⟨α i, hmem i⟩ <;> simp [pos, h]
+    by_cases h : b.IsPos (rootIndex i) <;> simp [pos, h]
   symm
   refine ncard_congr (fun i _ ↦ pos i) (fun i hi ↦ ⟨hpos i, ?_⟩) (fun i j _ _ hij ↦ ?_) ?_
   · rcases hcoe i with h | h <;> simpa [h, hp] using hi
@@ -122,14 +121,13 @@ theorem ncard_setOf_isPos_and (b : (hD.rootPairing hBs hBp hB hE hα).Base)
     · exact Or.inr (by rw [← neg_neg (α i), ← hi, congrArg Subtype.val hij, hj])
     · exact Or.inl (neg_injective (hi.symm.trans (congrArg Subtype.val hij ▸ hj)))
   · rintro γ ⟨hγpos, hγp⟩
-    rcases γ.property with ⟨i, hi⟩ | ⟨i, hi⟩
+    obtain ⟨i, hi | hi⟩ := exists_coe_eq_or_eq_neg γ
     · refine ⟨i, by simpa [hi] using hγp, ?_⟩
-      have hγ : (⟨α i, hmem i⟩ : ↥(range α ∪ -range α)) = γ := Subtype.ext hi
+      have hγ : rootIndex i = γ := Subtype.ext ((coe_rootIndex i).trans hi.symm)
       simp [pos, hγ, hγpos]
-    · have hi' : -α i = γ := by simpa using congrArg Neg.neg hi
-      refine ⟨i, by simpa [← hi', hp] using hγp, ?_⟩
-      have hγ : (⟨-α i, hmem' i⟩ : ↥(range α ∪ -range α)) = γ := Subtype.ext hi'
-      have hnpos : ¬ b.IsPos ⟨α i, hmem i⟩ := by
+    · refine ⟨i, by simpa [hi, hp] using hγp, ?_⟩
+      have hγ : (⟨-α i, hmem' i⟩ : ↥(range α ∪ -range α)) = γ := Subtype.ext hi.symm
+      have hnpos : ¬ b.IsPos (rootIndex i) := by
         rw [← RootPairing.Base.IsPos.neg_iff_not, hneg, hγ]
         exact hγpos
       simp [pos, hnpos, hγ]

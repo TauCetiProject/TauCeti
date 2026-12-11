@@ -97,8 +97,9 @@ in a simply connected space.
 * `Path.conjLoop_continuous_family`, `Path.conjLoopContraction_continuous_family`,
   `Path.map_conjLoop_continuous_family`,
   `ContinuousMap.HomotopyWith.basepointPath_continuous_family`,
-  `ContinuousMap.HomotopyWith.conjLoopPath_continuous_family`: the conjugation constructions are
-  continuous along continuous families of paths and of free homotopies of loops.
+  `ContinuousMap.HomotopyWith.conjLoopPath_continuous_family`,
+  `ContinuousMap.HomotopyWith.conjLoopPath_apply_continuous_family`: the conjugation constructions
+  are continuous along continuous families of paths and of free homotopies of loops.
 * `Path.mk_conjLoopReflPath_comp_map`: the reparametrization by the constant path is natural.
 * `Path.mk_conjLoopTransPath_comp_map`: the reparametrization `Path.conjLoopTransPath` is natural.
 * `Path.mk_conjLoopTransPath_comp_map_conjLoopContraction`: at the constant loop, it compares the
@@ -495,16 +496,26 @@ theorem basepointPath_continuous_family {a b : ι → X} {γ₀ : ∀ i, Ω X (a
     Continuous ↿fun i => (F i).basepointPath :=
   hF.comp (continuous_fst.prodMk (continuous_snd.prodMk continuous_const))
 
+/-- **The conjugated paths of loops of a continuous family of free homotopies of loops** form a
+continuous family, read as loops in `X`: the loop of `(F i).conjLoopPath` at time `s` depends
+continuously on the member, the time and the point of the loop. The end loops `γ₁ i` may move. -/
+theorem conjLoopPath_apply_continuous_family {a b : ι → X} {γ₀ : ∀ i, Ω X (a i)}
+    {γ₁ : ∀ i, Ω X (b i)}
+    (F : ∀ i, HomotopyWith (γ₀ i).toContinuousMap (γ₁ i).toContinuousMap fun g => g 0 = g 1)
+    (hF : Continuous fun w : ι × I × I => F w.1 w.2) :
+    Continuous ↿fun v : ι × I => (F v.1).conjLoopPath v.2 :=
+  Path.conjLoop_continuous_family _
+    (Path.tail_continuous_family _ (basepointPath_continuous_family F hF))
+    (fun v : ι × I => (F v.1).loopAt v.2)
+    (hF.comp (continuous_fst.fst.prodMk (continuous_fst.snd.prodMk continuous_snd)))
+
 /-- **The conjugated paths of loops of a continuous family of free homotopies of loops**, ending
 at one loop `γ₁`, form a continuous family of paths in the loop space of the end. -/
 theorem conjLoopPath_continuous_family {a : ι → X} {γ₀ : ∀ i, Ω X (a i)}
     (F : ∀ i, HomotopyWith (γ₀ i).toContinuousMap γ₁.toContinuousMap fun g => g 0 = g 1)
     (hF : Continuous fun w : ι × I × I => F w.1 w.2) :
     Continuous ↿fun i => (F i).conjLoopPath :=
-  Path.continuous_uncurry_iff.1 (Path.conjLoop_continuous_family _
-    (Path.tail_continuous_family _ (basepointPath_continuous_family F hF))
-    (fun v : ι × I => (F v.1).loopAt v.2)
-    (hF.comp (continuous_fst.fst.prodMk (continuous_fst.snd.prodMk continuous_snd))))
+  Path.continuous_uncurry_iff.1 (conjLoopPath_apply_continuous_family F hF)
 
 end Family
 
@@ -1257,13 +1268,6 @@ theorem conjLoopHom_trans :
             (⟨G.basepointPath.conjLoop (F.basepointPath.conjLoop γ₀)⟩ :
               FundamentalGroupoid (Ω X z)) ⟶ ⟨G.basepointPath.conjLoop γ₁⟩) ≫
             G.conjLoopHom := by
-  have hinv : ∀ {a b : Ω X y} (P : Path a b), inv (FundamentalGroupoid.fromPath
-      (Path.Homotopic.Quotient.mk P)) = FundamentalGroupoid.fromPath
-        (Path.Homotopic.Quotient.mk P.symm) := fun P => by
-    rw [← Groupoid.inv_eq_inv]
-    -- the groupoid inverse in the fundamental groupoid is defined on representatives as
-    -- `Path.symm`, so on the class of `P` it is the class of `P.symm` by definition
-    rfl
   have hF : (FundamentalGroupoid.map G.basepointPath.conjLoop).map
       (FundamentalGroupoid.fromPath (Path.Homotopic.Quotient.mk F.conjLoopPath)) =
         FundamentalGroupoid.fromPath (Path.Homotopic.Quotient.mk
@@ -1273,7 +1277,7 @@ theorem conjLoopHom_trans :
       (inv (FundamentalGroupoid.fromPath (Path.Homotopic.Quotient.mk (Path.conjLoopReflPath γ₁)))) =
         FundamentalGroupoid.fromPath (Path.Homotopic.Quotient.mk
           ((Path.conjLoopReflPath γ₁).map G.basepointPath.conjLoop.continuous).symm) := by
-    rw [hinv, Path.map_symm]
+    rw [FundamentalGroupoid.inv_fromPath_mk, Path.map_symm]
     exact (Path.Homotopic.Quotient.mk_map _ _).symm
   have key := eq_of_heq ((fromPath_conjLoopPath_trans_heq F G).trans (eqToHom_comp_heq _
     (congrArg (fun r : Path x z => (⟨r.conjLoop γ₀⟩ : FundamentalGroupoid (Ω X z)))

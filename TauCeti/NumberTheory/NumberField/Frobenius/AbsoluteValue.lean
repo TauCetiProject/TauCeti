@@ -74,13 +74,13 @@ variable {S : Type*} [Semifield S] [LinearOrder S] [IsStrictOrderedRing S] {w : 
 `𝓞 K`. -/
 theorem apply_algebraMap_ringOfIntegers_le_one (hw : IsNonarchimedean w) (r : 𝓞 K) :
     w (algebraMap (𝓞 K) L r) ≤ 1 :=
-  hw.apply_le_one_of_isIntegral_int (RingOfIntegers.isIntegral r).algebraMap
+  w.apply_le_one_of_isIntegral_int hw (RingOfIntegers.isIntegral r).algebraMap
 
 /-- A nonarchimedean absolute value on an extension `L` of a number field `K` is at most `1` on
 the integral closure of `𝓞 K` in `L`. -/
 theorem apply_algebraMap_integralClosure_le_one (hw : IsNonarchimedean w)
     (b : integralClosure (𝓞 K) L) : w (algebraMap (integralClosure (𝓞 K) L) L b) ≤ 1 :=
-  hw.apply_le_one_of_isIntegral_int (isIntegral_trans (R := ℤ) (A := 𝓞 K) _ b.property)
+  w.apply_le_one_of_isIntegral_int hw (isIntegral_trans (R := ℤ) (A := 𝓞 K) _ b.property)
 
 variable (K w) in
 /-- The centre `{b | w b < 1}` of a nonarchimedean absolute value `w` on the integral closure of

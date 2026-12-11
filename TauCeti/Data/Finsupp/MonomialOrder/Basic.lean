@@ -21,6 +21,9 @@ public import Mathlib.Algebra.BigOperators.Finsupp.Basic
 
 The last two statements are the exchange argument computing the leading exponents of elementary
 symmetric polynomials and of polynomials invariant under transpositions of variables.
+
+Finally, `MonomialOrder.single_lex_lt_single_of_lt` says that for the lexicographic order every
+power of a variable `Xⱼ` lies below every power `Xᵢ ^ d`, `d ≠ 0`, of a larger variable (`i < j`).
 -/
 
 public section
@@ -113,5 +116,14 @@ theorem toSyn_sum_single_lt_of_card_eq (m : MonomialOrder σ) {s t u : Finset σ
   · rw [Finset.card_insert_of_notMem hiu', Finset.card_erase_of_mem hju, ← hcard]
     have := Finset.card_pos.2 ⟨j, hju⟩
     omega
+
+/-- For the lexicographic order, every power of a variable `Xⱼ` lies below every power `Xᵢ ^ d`,
+`d ≠ 0`, of a larger variable `Xᵢ`, that is, one with `i < j`. -/
+theorem single_lex_lt_single_of_lt [LinearOrder σ] [WellFoundedGT σ] {i j : σ} (hij : i < j)
+    (e : ℕ) {d : ℕ} (hd : d ≠ 0) : single j e ≺[lex] single i d := by
+  rw [lex_lt_iff, Finsupp.Lex.lt_iff]
+  refine ⟨i, fun l hl ↦ ?_, ?_⟩
+  · simp [hl.ne', (hl.trans hij).ne']
+  · simpa [hij.ne'] using Nat.pos_of_ne_zero hd
 
 end MonomialOrder

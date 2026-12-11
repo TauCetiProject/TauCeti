@@ -39,7 +39,11 @@ facts about these coproducts which are used to compare homology of tensor produc
   `CategoryTheory.GradedObject.Monoidal.isIso_ιTensorObj_of_isZero_left`), and the tensor
   product vanishes in a degree when one factor vanishes in every degree contributing to it
   (`CategoryTheory.GradedObject.Monoidal.isZero_tensorObj_of_isZero_right`,
-  `CategoryTheory.GradedObject.Monoidal.isZero_tensorObj_of_isZero_left`).
+  `CategoryTheory.GradedObject.Monoidal.isZero_tensorObj_of_isZero_left`). For any bifunctor
+  `F`, `CategoryTheory.GradedObject.mapBifunctorMapObj` vanishes in a degree all of whose summands
+  vanish (`CategoryTheory.GradedObject.isZero_mapBifunctorMapObj`), and the inclusion of a summand
+  is an isomorphism when the other summands of its degree vanish
+  (`CategoryTheory.GradedObject.isIso_ιMapBifunctorMapObj_of_isZero`).
 * If `Y` vanishes in the degrees which are not of the form `q + 1`, for instance in degree `0` for
   graded objects indexed by `ℕ`, then the summands of `X ⊗ Y` in degree `m + 1` are those of `X`
   tensored with `Y` shifted down by one, in degree `m`
@@ -148,6 +152,36 @@ lemma shortExact_mapMap [Abelian C] (S : ShortComplex (GradedObject I C)) (p : I
     mono_f := mono_mapMap S.f p j
     epi_g := epi_mapMap S.g p j }
 
+section Single
+
+variable {I J K : Type*} {C₁ C₂ C₃ : Type*} [Category* C₁] [Category* C₂] [Category* C₃]
+  [HasZeroMorphisms C₃] (F : C₁ ⥤ C₂ ⥤ C₃) (r : I × J → K) (X : GradedObject I C₁)
+  (Y : GradedObject J C₂) [HasMap (((mapBifunctor F I J).obj X).obj Y) r]
+
+/-- `mapBifunctorMapObj F r X Y k` vanishes when each of its summands `(F.obj (X i)).obj (Y j)`
+with `r (i, j) = k` vanishes. -/
+lemma isZero_mapBifunctorMapObj {k : K}
+    (h : ∀ i j, r ⟨i, j⟩ = k → IsZero ((F.obj (X i)).obj (Y j))) :
+    IsZero (mapBifunctorMapObj F r X Y k) :=
+  (IsZero.iff_id_eq_zero _).2 <| mapBifunctorMapObj_ext F r fun i j hij ↦
+    (h i j hij).eq_of_src _ _
+
+/-- The inclusion of the summand `(F.obj (X i)).obj (Y j)` into `mapBifunctorMapObj F r X Y k` is
+an isomorphism when every other summand vanishes. -/
+lemma isIso_ιMapBifunctorMapObj_of_isZero {i : I} {j : J} {k : K} (hij : r ⟨i, j⟩ = k)
+    (h : ∀ i' j', r ⟨i', j'⟩ = k → (i', j') ≠ (i, j) → IsZero ((F.obj (X i')).obj (Y j'))) :
+    IsIso (ιMapBifunctorMapObj F r X Y i j k hij) := by
+  classical
+  refine ⟨mapBifunctorMapObjDesc fun i' j' _ ↦ if hh : (i', j') = (i, j) then
+      eqToHom (by obtain ⟨rfl, rfl⟩ := Prod.ext_iff.1 hh; rfl) else 0,
+    by simp, mapBifunctorMapObj_ext F r fun i' j' h' ↦ ?_⟩
+  by_cases hh : (i', j') = (i, j)
+  · obtain ⟨rfl, rfl⟩ := Prod.ext_iff.1 hh
+    simp
+  · exact (h i' j' h' hh).eq_of_src _ _
+
+end Single
+
 namespace Monoidal
 
 /-- In a degree `n`, the tensor product of two morphisms of graded objects is a monomorphism as soon
@@ -199,48 +233,36 @@ graded objects in degree `i + j`. -/
 lemma isIso_ιTensorObj_of_isZero_right [AddMonoid I] [IsRightCancelAdd I] [MonoidalCategory C]
     [HasZeroMorphisms C] (X Y : GradedObject I C) [HasTensor X Y]
     [∀ i, (tensorLeft (X i)).PreservesZeroMorphisms] {j : I} (hY : ∀ j' ≠ j, IsZero (Y j'))
-    (i n : I) (h : i + j = n) : IsIso (ιTensorObj X Y i j n h) := by
-  classical
-  refine ⟨tensorObjDesc fun i' j' h' ↦ if hj : j' = j then
-      eqToHom (by subst hj; rw [add_right_cancel (h'.trans h.symm)]) else 0,
-    by simp, tensorObj_ext _ _ fun i' j' h' ↦ ?_⟩
-  by_cases hj : j' = j
-  · subst hj
-    obtain rfl : i' = i := add_right_cancel (h'.trans h.symm)
-    simp
-  · exact ((tensorLeft _).map_isZero (hY j' hj)).eq_of_src _ _
+    (i n : I) (h : i + j = n) : IsIso (ιTensorObj X Y i j n h) :=
+  isIso_ιMapBifunctorMapObj_of_isZero _ _ _ _ h fun i' j' h' hne ↦ (tensorLeft _).map_isZero <|
+    hY j' fun hj ↦ hne <| by
+      subst hj
+      exact Prod.ext (add_right_cancel (h'.trans h.symm)) rfl
 
 /-- If `X` vanishes outside degree `i`, the summand `X i ⊗ Y j` is all of the tensor product of
 graded objects in degree `i + j`. -/
 lemma isIso_ιTensorObj_of_isZero_left [AddMonoid I] [IsLeftCancelAdd I] [MonoidalCategory C]
     [HasZeroMorphisms C] (X Y : GradedObject I C) [HasTensor X Y]
     [∀ j, (tensorRight (Y j)).PreservesZeroMorphisms] {i : I} (hX : ∀ i' ≠ i, IsZero (X i'))
-    (j n : I) (h : i + j = n) : IsIso (ιTensorObj X Y i j n h) := by
-  classical
-  refine ⟨tensorObjDesc fun i' j' h' ↦ if hi : i' = i then
-      eqToHom (by subst hi; rw [add_left_cancel (h'.trans h.symm)]) else 0,
-    by simp, tensorObj_ext _ _ fun i' j' h' ↦ ?_⟩
-  by_cases hi : i' = i
-  · subst hi
-    obtain rfl : j' = j := add_left_cancel (h'.trans h.symm)
-    simp
-  · exact ((tensorRight _).map_isZero (hX i' hi)).eq_of_src _ _
+    (j n : I) (h : i + j = n) : IsIso (ιTensorObj X Y i j n h) :=
+  isIso_ιMapBifunctorMapObj_of_isZero _ _ _ _ h fun i' j' h' hne ↦ (tensorRight _).map_isZero <|
+    hX i' fun hi ↦ hne <| by
+      subst hi
+      exact Prod.ext rfl (add_left_cancel (h'.trans h.symm))
 
 /-- If `Y` vanishes in every degree `j` with `i + j = n` for some `i`, the tensor product of graded
 objects vanishes in degree `n`. -/
 lemma isZero_tensorObj_of_isZero_right [AddMonoid I] [MonoidalCategory C] [HasZeroMorphisms C]
     (X Y : GradedObject I C) [HasTensor X Y] [∀ i, (tensorLeft (X i)).PreservesZeroMorphisms]
     {n : I} (hY : ∀ i j, i + j = n → IsZero (Y j)) : IsZero (tensorObj X Y n) :=
-  (IsZero.iff_id_eq_zero _).2 <| tensorObj_ext _ _ fun i j h ↦
-    ((tensorLeft (X i)).map_isZero (hY i j h)).eq_of_src _ _
+  isZero_mapBifunctorMapObj _ _ _ _ fun i j h ↦ (tensorLeft (X i)).map_isZero (hY i j h)
 
 /-- If `X` vanishes in every degree `i` with `i + j = n` for some `j`, the tensor product of graded
 objects vanishes in degree `n`. -/
 lemma isZero_tensorObj_of_isZero_left [AddMonoid I] [MonoidalCategory C] [HasZeroMorphisms C]
     (X Y : GradedObject I C) [HasTensor X Y] [∀ j, (tensorRight (Y j)).PreservesZeroMorphisms]
     {n : I} (hX : ∀ i j, i + j = n → IsZero (X i)) : IsZero (tensorObj X Y n) :=
-  (IsZero.iff_id_eq_zero _).2 <| tensorObj_ext _ _ fun i j h ↦
-    ((tensorRight (Y j)).map_isZero (hX i j h)).eq_of_src _ _
+  isZero_mapBifunctorMapObj _ _ _ _ fun i j h ↦ (tensorRight (Y j)).map_isZero (hX i j h)
 
 section SuccRight
 

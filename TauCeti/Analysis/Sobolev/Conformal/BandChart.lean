@@ -34,7 +34,12 @@ of the PSS planes and the end charts of the pair of pants are conformal band cha
   `D = ∂s + J ∂t + C` is conformally invariant, this is the change of variables for the values of
   first-order operators. It carries the part of the strip beyond a height `a` to the part of `U`
   whose first band coordinate is at least `a`
-  (`TauCeti.ConformalBandChart.lpEquiv_indicatorMultiplication`).
+  (`TauCeti.ConformalBandChart.lpEquiv_indicatorMultiplication`). More generally, for a measure
+  `μ` on `U` that pulls back along the chart to the density `|a|ᵖ` on the strip, an **`Lᵖ` scale**
+  `a` (`TauCeti.ConformalBandChart.IsLpScale`), `h ↦ (h / a) ∘ ψ` is a linear isometric
+  equivalence `TauCeti.ConformalBandChart.IsLpScale.lpEquiv` from `Lᵖ` of the strip onto
+  `Lᵖ(U, μ)`; the `L²` isometry is the one of the conformal scale
+  (`TauCeti.ConformalBandChart.isLpScale_scale`).
 * **Transfer of sections.** For a cutoff `β` on the plane, a test section `ξ` of the cylinder
   becomes the section `β · (ξ ∘ ψ)` of `U`, set to `0` at the center
   (`TauCeti.ConformalBandChart.transferSection`). By the chain rule its conformal jet
@@ -45,7 +50,13 @@ of the PSS planes and the end charts of the pair of pants are conformal band cha
   This coefficient is `β(φ)` times the one for the cutoff `1`, plus a term that only reads the
   value of a jet and involves the derivative of `β`
   (`TauCeti.ConformalBandChart.transferCoeff_apply_eq_smul_add`), so where `β` is `1` to first
-  order it is the one for the cutoff `1` (`TauCeti.ConformalBandChart.transferCoeff_eq_of_eq_one`).
+  order it is the one for the cutoff `1` (`TauCeti.ConformalBandChart.transferCoeff_eq_of_eq_one`),
+  and where `β` vanishes to first order it vanishes
+  (`TauCeti.ConformalBandChart.transferCoeff_eq_zero_of_eq_zero`).
+  The weight enters it only through the factor `r √ρ` in front of the value of a jet, and the
+  coefficient field of a first-order operator on the conformal jets of `ρ` only through the factor
+  `ρ^(-1/2)` in front of its zeroth-order part, so their composite does not depend on the weight
+  (`TauCeti.ConformalBandChart.firstOrderJetCoeff_smul_comp_transferCoeff_of_mul_sqrt_eq`).
   Its norm is at most `r √ρ |β| + r ‖dβ‖ + 2 |β|`
   (`TauCeti.ConformalBandChart.norm_transferCoeff_le`), and where `r √ρ ≥ 1` the coefficient for
   the cutoff `1` loses at most a factor `2`
@@ -66,11 +77,17 @@ of the PSS planes and the end charts of the pair of pants are conformal band cha
   `ζ ↦ M(φ(ζ)) ∘ transferCoeff ρ β ζ` (`TauCeti.ConformalBandChart.jetOperator_transfer`).
   Conversely, the operator on `U` applied to an `L²` jet and read back along the chart by the
   inverse isometry is the operator of `M ∘ φ` on the read jet
-  (`TauCeti.ConformalBandChart.lpEquiv_symm_jetOperator`).
+  (`TauCeti.ConformalBandChart.lpEquiv_symm_jetOperator`). Both hold for the `Lᵖ` isometry of
+  any `Lᵖ` scale (`TauCeti.ConformalBandChart.IsLpScale.jetOperator_lpEquiv_jetOperator`,
+  `TauCeti.ConformalBandChart.IsLpScale.lpEquiv_symm_jetOperator`).
 
 ## Main definitions
 
 * `TauCeti.ConformalBandChart`: a conformal band chart of a domain of the plane.
+* `TauCeti.ConformalBandChart.IsLpScale`: a scale for `Lᵖ` of a measure on the domain along the
+  chart.
+* `TauCeti.ConformalBandChart.IsLpScale.lpEquiv`: the `Lᵖ` isometry of an `Lᵖ` scale between the
+  strip and the domain.
 * `TauCeti.ConformalBandChart.lpEquiv`: the `L²` isometry between the strip and the domain.
 * `TauCeti.ConformalBandChart.transferCoeff`: the jet coefficient of the transfer.
 * `TauCeti.ConformalBandChart.transfer`: the transfer of `L²` jets along the chart.
@@ -155,6 +172,124 @@ theorem abs_fst_fderiv_chart_le (ζ : ℝ × ℝ) : |(fderiv ℝ Φ.chart ζ (1,
 theorem abs_snd_fderiv_chart_le (ζ : ℝ × ℝ) : |(fderiv ℝ Φ.chart ζ (1, 0)).2| ≤ Φ.scale ζ :=
   abs_le_of_sq_le_sq ((le_add_of_nonneg_left (sq_nonneg _)).trans_eq (Φ.sq_scale ζ).symm)
     (Φ.scale_pos ζ).le
+
+/-- The derivative of the chart sends `(1, 0)` to a vector of norm at most the conformal scale. -/
+theorem norm_fderiv_chart_apply_one_zero_le (ζ : ℝ × ℝ) :
+    ‖fderiv ℝ Φ.chart ζ (1, 0)‖ ≤ Φ.scale ζ := by
+  rw [Prod.norm_def, Real.norm_eq_abs, Real.norm_eq_abs]
+  exact max_le (Φ.abs_fst_fderiv_chart_le ζ) (Φ.abs_snd_fderiv_chart_le ζ)
+
+/-- The derivative of the chart sends `(0, 1)` to a vector of norm at most the conformal scale. -/
+theorem norm_fderiv_chart_apply_zero_one_le (ζ : ℝ × ℝ) :
+    ‖fderiv ℝ Φ.chart ζ (0, 1)‖ ≤ Φ.scale ζ := by
+  rw [Φ.fderiv_chart_zero_one, Prod.norm_def, Real.norm_eq_abs, Real.norm_eq_abs, abs_neg]
+  exact max_le (Φ.abs_snd_fderiv_chart_le ζ) (Φ.abs_fst_fderiv_chart_le ζ)
+
+/-- **The derivative of the chart has norm at most twice its conformal scale.** -/
+theorem norm_fderiv_chart_le (ζ : ℝ × ℝ) : ‖fderiv ℝ Φ.chart ζ‖ ≤ 2 * Φ.scale ζ := by
+  have hr := (Φ.scale_pos ζ).le
+  refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun y ↦ ?_
+  have hy : fderiv ℝ Φ.chart ζ y =
+      y.1 • fderiv ℝ Φ.chart ζ (1, 0) + y.2 • fderiv ℝ Φ.chart ζ (0, 1) := by
+    rw [← map_smul, ← map_smul, ← map_add]
+    congr 1
+    ext <;> simp
+  have h10 := Φ.norm_fderiv_chart_apply_one_zero_le ζ
+  have h01 := Φ.norm_fderiv_chart_apply_zero_one_le ζ
+  have hy1 : ‖y.1‖ ≤ ‖y‖ := norm_fst_le y
+  have hy2 : ‖y.2‖ ≤ ‖y‖ := norm_snd_le y
+  rw [hy]
+  calc ‖y.1 • fderiv ℝ Φ.chart ζ (1, 0) + y.2 • fderiv ℝ Φ.chart ζ (0, 1)‖ ≤
+        ‖y.1‖ * Φ.scale ζ + ‖y.2‖ * Φ.scale ζ := by
+        refine (norm_add_le _ _).trans (add_le_add ?_ ?_) <;> rw [norm_smul] <;> gcongr
+    _ ≤ 2 * Φ.scale ζ * ‖y‖ := by nlinarith
+
+/-- **The derivative of the chart is onto, with a bounded inverse along `(0, 1)`.** It is
+multiplication by `a + i b`, of modulus the conformal scale `r`: it sends the vector
+`(b, a) / r²`, of norm at most `1 / r`, to `(0, 1)`. -/
+theorem exists_fderiv_chart_eq_zero_one (ζ : ℝ × ℝ) :
+    ∃ y : ℝ × ℝ, fderiv ℝ Φ.chart ζ y = (0, 1) ∧ ‖y‖ ≤ (Φ.scale ζ)⁻¹ := by
+  set a := (fderiv ℝ Φ.chart ζ (1, 0)).1
+  set b := (fderiv ℝ Φ.chart ζ (1, 0)).2
+  set r := Φ.scale ζ
+  have hr : 0 < r := Φ.scale_pos ζ
+  have hab : a ^ 2 + b ^ 2 = r ^ 2 := (Φ.sq_scale ζ).symm
+  refine ⟨(r ^ 2)⁻¹ • (b, a), ?_, ?_⟩
+  · have hsplit : ((r ^ 2)⁻¹ • (b, a) : ℝ × ℝ) =
+        ((r ^ 2)⁻¹ * b) • ((1 : ℝ), (0 : ℝ)) + ((r ^ 2)⁻¹ * a) • ((0 : ℝ), (1 : ℝ)) := by
+      ext <;> simp
+    rw [hsplit, map_add, map_smul, map_smul, Φ.fderiv_chart_zero_one]
+    ext
+    · simp only [Prod.fst_add, Prod.smul_fst, smul_eq_mul]
+      ring
+    · simp only [Prod.snd_add, Prod.smul_snd, smul_eq_mul]
+      field_simp
+      linarith
+  · -- `(b, a)` has the norm of the image `(-b, a)` of `(0, 1)`.
+    have hmax : ‖((b, a) : ℝ × ℝ)‖ ≤ r := by
+      have h := Φ.norm_fderiv_chart_apply_zero_one_le ζ
+      rw [Φ.fderiv_chart_zero_one, Prod.norm_def, norm_neg] at h
+      rw [Prod.norm_def]
+      exact h
+    rw [norm_smul, Real.norm_of_nonneg (by positivity)]
+    calc (r ^ 2)⁻¹ * ‖((b, a) : ℝ × ℝ)‖ ≤ (r ^ 2)⁻¹ * r := by gcongr
+      _ = r⁻¹ := by field_simp
+
+/-- **An upper bound on the weighted conformal scale.** If the area factor `ρ r(ζ)²` of a metric
+`ρ (ds² + dt²)` read in the chart is at most `c²`, with `c ≥ 0`, then its weighted conformal scale
+`r(ζ) √ρ` is at most `c`. -/
+theorem scale_mul_sqrt_le_of_mul_sq_le {ζ : ℝ × ℝ} {ρ c : ℝ} (hc : 0 ≤ c)
+    (h : ρ * Φ.scale ζ ^ 2 ≤ c ^ 2) : Φ.scale ζ * √ρ ≤ c :=
+  calc Φ.scale ζ * √ρ = √(ρ * Φ.scale ζ ^ 2) := by
+        rw [Real.sqrt_mul' _ (sq_nonneg _), Real.sqrt_sq (Φ.scale_pos ζ).le, mul_comm]
+    _ ≤ √(c ^ 2) := Real.sqrt_le_sqrt h
+    _ = c := Real.sqrt_sq hc
+
+section Weighted
+
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+
+/-- **The weighted `t`-derivative is bounded by the derivative in the chart.** For `a ≥ 0`, the
+derivative of any map `w` at `φ(ζ)` in the direction `(0, 1)`, divided by `a`, is at most the
+derivative of `w ∘ φ` at `ζ` divided by `r(ζ) a`. For a weight `ρ` on the domain and
+`a = √ρ(φ(ζ))`, the left side is the derivative along `(0, 1)` in the metric `ρ (ds² + dt²)`. -/
+theorem norm_inv_smul_fderiv_apply_le_norm_fderiv_comp_chart_div (w : ℝ × ℝ → V) (ζ : ℝ × ℝ)
+    {a : ℝ} (ha : 0 ≤ a) :
+    ‖a⁻¹ • fderiv ℝ w (Φ.chart ζ) (0, 1)‖ ≤
+      ‖fderiv ℝ (w ∘ Φ.chart) ζ‖ / (Φ.scale ζ * a) := by
+  by_cases hw : DifferentiableAt ℝ w (Φ.chart ζ)
+  swap
+  · rw [fderiv_zero_of_not_differentiableAt hw, zero_apply, smul_zero, norm_zero]
+    have := Φ.scale_pos ζ
+    positivity
+  obtain ⟨y, hy, hyr⟩ := Φ.exists_fderiv_chart_eq_zero_one ζ
+  have heq : fderiv ℝ w (Φ.chart ζ) (0, 1) = fderiv ℝ (w ∘ Φ.chart) ζ y := by
+    rw [fderiv_comp ζ hw (Φ.differentiable_chart ζ), ContinuousLinearMap.comp_apply, hy]
+  rw [heq, norm_smul, Real.norm_of_nonneg (inv_nonneg.2 ha), div_eq_mul_inv, mul_inv]
+  calc a⁻¹ * ‖fderiv ℝ (w ∘ Φ.chart) ζ y‖ ≤
+      a⁻¹ * (‖fderiv ℝ (w ∘ Φ.chart) ζ‖ * (Φ.scale ζ)⁻¹) := by
+        gcongr
+        exact (ContinuousLinearMap.le_opNorm _ _).trans (by gcongr)
+    _ = ‖fderiv ℝ (w ∘ Φ.chart) ζ‖ * ((Φ.scale ζ)⁻¹ * a⁻¹) := by ring
+
+/-- **The derivative in the chart is bounded by the weighted derivative.** For `a > 0`, if the
+derivative of `w` at `φ(ζ)` divided by `a` is at most `B`, then the derivative of `w ∘ φ` at `ζ` is
+at most `2 B r(ζ) a`. For a weight `ρ` on the domain and `a = √ρ(φ(ζ))`, the hypothesis bounds the
+derivative of `w` in the metric `ρ (ds² + dt²)`. -/
+theorem norm_fderiv_comp_chart_le {w : ℝ × ℝ → V} {ζ : ℝ × ℝ}
+    (hw : DifferentiableAt ℝ w (Φ.chart ζ)) {a B : ℝ} (ha : 0 < a)
+    (hB : ‖a⁻¹ • fderiv ℝ w (Φ.chart ζ)‖ ≤ B) :
+    ‖fderiv ℝ (w ∘ Φ.chart) ζ‖ ≤ 2 * B * (Φ.scale ζ * a) := by
+  rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.2 ha.le), inv_mul_le_iff₀ ha] at hB
+  rw [fderiv_comp ζ hw (Φ.differentiable_chart ζ)]
+  calc ‖(fderiv ℝ w (Φ.chart ζ)).comp (fderiv ℝ Φ.chart ζ)‖ ≤
+        ‖fderiv ℝ w (Φ.chart ζ)‖ * ‖fderiv ℝ Φ.chart ζ‖ :=
+        ContinuousLinearMap.opNorm_comp_le _ _
+    _ ≤ (a * B) * (2 * Φ.scale ζ) :=
+        mul_le_mul hB (Φ.norm_fderiv_chart_le ζ) (norm_nonneg _) ((norm_nonneg _).trans hB)
+    _ = 2 * B * (Φ.scale ζ * a) := by ring
+
+end Weighted
 
 /-- A map of period one in the angular coordinate, read in the band coordinates and then in the
 chart, is the map itself. -/
@@ -257,124 +392,274 @@ theorem quasiMeasurePreserving_bandCoord :
   · exact Or.inr hzc
   · exact Or.inl ⟨Φ.bandCoord z, ⟨hz, Φ.bandCoord_mem z⟩, Φ.chart_bandCoord hzc⟩
 
-/-! ### The `L²` isometry between the strip and the domain -/
+/-! ### `Lᵖ` isometries between the strip and the domain -/
 
 section Lp
 
 variable {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W]
 
+/-- A **scale for `Lᵖ` along a conformal band chart**, for a measure `μ` on `U` and an exponent
+`0 < p < ∞`: an almost everywhere measurable and nonzero function `a` on the strip such that the
+integral for `μ` is the integral on the strip, with the density `|a|ᵖ`, of the integrand read in
+the chart. The measure `μ` is absolutely continuous for Lebesgue measure on `U`, and the chart is
+quasi-measure-preserving from the strip to `μ`. Then `h ↦ (h / a) ∘ ψ` is a linear isometric
+equivalence from `Lᵖ` of the strip onto `Lᵖ(U, μ)` (`ConformalBandChart.IsLpScale.lpEquiv`). The
+conformal scale is a scale for `L²` and Lebesgue measure on `U`
+(`ConformalBandChart.isLpScale_scale`). -/
+structure IsLpScale (μ : Measure (ℝ × ℝ)) (p : ℝ≥0∞) (a : ℝ × ℝ → ℝ) : Prop where
+  ne_zero : p ≠ 0
+  ne_top : p ≠ ∞
+  absolutelyContinuous : μ ≪ volume.restrict U
+  quasiMeasurePreserving_chart : QuasiMeasurePreserving Φ.chart StripSobolev.stripMeasure μ
+  aemeasurable : AEMeasurable a StripSobolev.stripMeasure
+  ae_ne_zero : ∀ᵐ ζ ∂StripSobolev.stripMeasure, a ζ ≠ 0
+  lintegral_eq (G : ℝ × ℝ → ℝ≥0∞) :
+    ∫⁻ z, G z ∂μ = ∫⁻ ζ, ‖a ζ‖ₑ ^ p.toReal * G (Φ.chart ζ) ∂StripSobolev.stripMeasure
+
+namespace IsLpScale
+
+variable {Φ} {μ : Measure (ℝ × ℝ)} {p : ℝ≥0∞} {a : ℝ × ℝ → ℝ} (ha : Φ.IsLpScale μ p a)
+include ha
+
+/-- The band coordinates are quasi-measure-preserving from `U`, with the measure of an `Lᵖ` scale,
+to the strip. -/
+theorem quasiMeasurePreserving_bandCoord :
+    QuasiMeasurePreserving Φ.bandCoord μ StripSobolev.stripMeasure :=
+  Φ.quasiMeasurePreserving_bandCoord.mono_left ha.absolutelyContinuous
+
+/-- Almost every point of `U` is not the center, for the measure of an `Lᵖ` scale. -/
+theorem ae_ne_center : ∀ᵐ z ∂μ, z ≠ Φ.center :=
+  ha.absolutelyContinuous.ae_le Φ.ae_ne_center
+
+/-- Reading a function on `U` in the chart and multiplying by an `Lᵖ` scale carries its `Lᵖ(μ)`
+norm to its `Lᵖ` norm on the strip. -/
+theorem eLpNorm_smul_comp_chart {g : ℝ × ℝ → W} (hg : AEStronglyMeasurable g μ) :
+    eLpNorm (fun ζ ↦ a ζ • g (Φ.chart ζ)) p StripSobolev.stripMeasure = eLpNorm g p μ := by
+  have hm : AEStronglyMeasurable (fun ζ ↦ a ζ • g (Φ.chart ζ)) StripSobolev.stripMeasure :=
+    ha.aemeasurable.aestronglyMeasurable.smul
+      (hg.comp_quasiMeasurePreserving ha.quasiMeasurePreserving_chart)
+  rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal ha.ne_zero ha.ne_top hm,
+    eLpNorm_eq_lintegral_rpow_eNorm_toReal ha.ne_zero ha.ne_top hg, ha.lintegral_eq]
+  congr 1
+  refine lintegral_congr fun ζ ↦ ?_
+  rw [eNorm_smul, ENNReal.mul_rpow_of_nonneg _ _ ENNReal.toReal_nonneg]
+
+/-- Reading a function on the strip in the band coordinates and dividing by an `Lᵖ` scale carries
+its `Lᵖ` norm on the strip to its `Lᵖ(μ)` norm. -/
+theorem eLpNorm_inv_smul_comp_bandCoord {h : ℝ × ℝ → W}
+    (hh : AEStronglyMeasurable h StripSobolev.stripMeasure) :
+    eLpNorm (fun z ↦ (a (Φ.bandCoord z))⁻¹ • h (Φ.bandCoord z)) p μ =
+      eLpNorm h p StripSobolev.stripMeasure := by
+  have hm : AEStronglyMeasurable (fun z ↦ (a (Φ.bandCoord z))⁻¹ • h (Φ.bandCoord z)) μ :=
+    (ha.aemeasurable.comp_quasiMeasurePreserving
+      ha.quasiMeasurePreserving_bandCoord).inv.aestronglyMeasurable.smul
+      (hh.comp_quasiMeasurePreserving ha.quasiMeasurePreserving_bandCoord)
+  rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal ha.ne_zero ha.ne_top hm,
+    eLpNorm_eq_lintegral_rpow_eNorm_toReal ha.ne_zero ha.ne_top hh, ha.lintegral_eq]
+  congr 1
+  refine lintegral_congr_ae ?_
+  filter_upwards [ha.ae_ne_zero, StripSobolev.ae_mem_openStrip] with ζ hζ hζI
+  rw [Φ.bandCoord_chart (Ioo_subset_Ico_self hζI.2),
+    ← ENNReal.mul_rpow_of_nonneg _ _ ENNReal.toReal_nonneg, ← eNorm_smul, smul_inv_smul₀ hζ]
+
+/-- Reading an `Lᵖ(μ)` function on `U` in the chart and multiplying by an `Lᵖ` scale gives an
+`Lᵖ` function on the strip. -/
+theorem memLp_smul_comp_chart {g : ℝ × ℝ → W} (hg : MemLp g p μ) :
+    MemLp (fun ζ ↦ a ζ • g (Φ.chart ζ)) p StripSobolev.stripMeasure := by
+  rw [memLp_iff, ha.eLpNorm_smul_comp_chart hg.aestronglyMeasurable]
+  exact hg
+
+/-- Reading an `Lᵖ` function on the strip in the band coordinates and dividing by an `Lᵖ` scale
+gives an `Lᵖ(μ)` function on `U`. -/
+theorem memLp_inv_smul_comp_bandCoord {h : ℝ × ℝ → W} (hh : MemLp h p StripSobolev.stripMeasure) :
+    MemLp (fun z ↦ (a (Φ.bandCoord z))⁻¹ • h (Φ.bandCoord z)) p μ := by
+  rw [memLp_iff, ha.eLpNorm_inv_smul_comp_bandCoord hh.aestronglyMeasurable]
+  exact hh
+
+variable [Fact (1 ≤ p)]
+
+/-- Reading an `Lᵖ(μ)` function on `U` in the chart, multiplied by an `Lᵖ` scale, as a linear
+isometry into `Lᵖ` of the strip. Its inverse is `ConformalBandChart.IsLpScale.lpEquiv`. -/
+private def pullLp : Lp W p μ →ₗᵢ[ℝ] Lp W p StripSobolev.stripMeasure where
+  toFun g := (ha.memLp_smul_comp_chart (Lp.memLp g)).toLp _
+  map_add' g h := by
+    refine Lp.ext ?_
+    filter_upwards [MemLp.coeFn_toLp (ha.memLp_smul_comp_chart (Lp.memLp (g + h))),
+      Lp.coeFn_add ((ha.memLp_smul_comp_chart (Lp.memLp g)).toLp _)
+        ((ha.memLp_smul_comp_chart (Lp.memLp h)).toLp _),
+      MemLp.coeFn_toLp (ha.memLp_smul_comp_chart (Lp.memLp g)),
+      MemLp.coeFn_toLp (ha.memLp_smul_comp_chart (Lp.memLp h)),
+      ha.quasiMeasurePreserving_chart.ae (Lp.coeFn_add g h)] with ζ h₁ h₂ h₃ h₄ h₅
+    rw [h₁, h₂, Pi.add_apply, h₃, h₄, h₅, Pi.add_apply, smul_add]
+  map_smul' c g := by
+    refine Lp.ext ?_
+    filter_upwards [MemLp.coeFn_toLp (ha.memLp_smul_comp_chart (Lp.memLp (c • g))),
+      Lp.coeFn_smul c ((ha.memLp_smul_comp_chart (Lp.memLp g)).toLp _),
+      MemLp.coeFn_toLp (ha.memLp_smul_comp_chart (Lp.memLp g)),
+      ha.quasiMeasurePreserving_chart.ae (Lp.coeFn_smul c g)] with ζ h₁ h₂ h₃ h₄
+    rw [RingHom.id_apply, h₂, h₁, Pi.smul_apply, h₃, h₄, Pi.smul_apply, smul_comm]
+  norm_map' g := by
+    rw [LinearMap.coe_mk, AddHom.coe_mk, Lp.norm_toLp,
+      ha.eLpNorm_smul_comp_chart (Lp.aestronglyMeasurable g), Lp.norm_def]
+
+private theorem coeFn_pullLp (g : Lp W p μ) :
+    ha.pullLp g =ᵐ[StripSobolev.stripMeasure] fun ζ ↦ a ζ • g (Φ.chart ζ) :=
+  MemLp.coeFn_toLp (ha.memLp_smul_comp_chart (Lp.memLp g))
+
+private theorem pullLp_toLp (h : Lp W p StripSobolev.stripMeasure) :
+    ha.pullLp ((ha.memLp_inv_smul_comp_bandCoord (Lp.memLp h)).toLp _) = h := by
+  refine Lp.ext ?_
+  filter_upwards [ha.coeFn_pullLp ((ha.memLp_inv_smul_comp_bandCoord (Lp.memLp h)).toLp _),
+    ha.quasiMeasurePreserving_chart.ae
+      (MemLp.coeFn_toLp (ha.memLp_inv_smul_comp_bandCoord (Lp.memLp h))),
+    ha.ae_ne_zero, StripSobolev.ae_mem_openStrip] with ζ h₁ h₂ hζ hζI
+  rw [h₁, h₂, Φ.bandCoord_chart (Ioo_subset_Ico_self hζI.2), smul_inv_smul₀ hζ]
+
+/-- **The `Lᵖ` isometry of an `Lᵖ` scale along a conformal band chart.** For `1 ≤ p < ∞` and an
+`Lᵖ` scale `a` for the measure `μ` on `U`, the chart `φ` identifies `Lᵖ` of the strip `ℝ × [0, 1]`
+isometrically with `Lᵖ(U, μ)`: a function `h` on the strip goes to `z ↦ h(ζ) / a(ζ)` for the band
+coordinates `ζ` of `z` (`ConformalBandChart.IsLpScale.coeFn_lpEquiv`), and the inverse multiplies
+a function on `U` read in the chart by `a` (`ConformalBandChart.IsLpScale.coeFn_lpEquiv_symm`). -/
+def lpEquiv : Lp W p StripSobolev.stripMeasure ≃ₗᵢ[ℝ] Lp W p μ :=
+  (LinearIsometryEquiv.ofSurjective ha.pullLp fun h ↦ ⟨_, ha.pullLp_toLp h⟩).symm
+
+/-- The inverse of the `Lᵖ` isometry of an `Lᵖ` scale reads a function on `U` in the chart and
+multiplies it by the scale. -/
+theorem coeFn_lpEquiv_symm (g : Lp W p μ) :
+    ha.lpEquiv.symm g =ᵐ[StripSobolev.stripMeasure] fun ζ ↦ a ζ • g (Φ.chart ζ) := by
+  rw [lpEquiv, LinearIsometryEquiv.symm_symm]
+  exact ha.coeFn_pullLp g
+
+/-- The `Lᵖ` isometry of an `Lᵖ` scale reads a function on the strip in the band coordinates and
+divides it by the scale. -/
+theorem coeFn_lpEquiv (h : Lp W p StripSobolev.stripMeasure) :
+    ha.lpEquiv h =ᵐ[μ] fun z ↦ (a (Φ.bandCoord z))⁻¹ • h (Φ.bandCoord z) := by
+  have heq : ha.lpEquiv h = (ha.memLp_inv_smul_comp_bandCoord (Lp.memLp h)).toLp _ := by
+    refine ha.lpEquiv.symm.injective ?_
+    rw [LinearIsometryEquiv.symm_apply_apply, lpEquiv, LinearIsometryEquiv.symm_symm]
+    exact (ha.pullLp_toLp h).symm
+  rw [heq]
+  exact MemLp.coeFn_toLp _
+
+section JetOperator
+
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+
+/-- A first-order operator on the strip with an essentially bounded coefficient field `N`, followed
+by the `Lᵖ` isometry of an `Lᵖ` scale, reads its argument in the band coordinates. -/
+theorem coeFn_lpEquiv_jetOperator {N : ℝ × ℝ → V × V × V →L[ℝ] W}
+    (hN : MemLp N ∞ StripSobolev.stripMeasure) (f : Lp (V × V × V) p StripSobolev.stripMeasure) :
+    ha.lpEquiv (jetOperator p StripSobolev.stripMeasure N f) =ᵐ[μ]
+      fun z ↦ (a (Φ.bandCoord z))⁻¹ • N (Φ.bandCoord z) (f (Φ.bandCoord z)) := by
+  filter_upwards [ha.coeFn_lpEquiv (jetOperator p StripSobolev.stripMeasure N f),
+    ha.quasiMeasurePreserving_bandCoord.ae (coeFn_jetOperator hN f)] with z h₁ h₂
+  rw [h₁, h₂]
+
+/-- **First-order operators read along the `Lᵖ` isometry of an `Lᵖ` scale.** A first-order
+operator on `U` with a coefficient field `M` essentially bounded for `μ`, applied after the `Lᵖ`
+isometry to the value of a first-order operator on the strip with an essentially bounded
+coefficient field `N`, is the `Lᵖ` isometry applied to the first-order operator on the strip whose
+coefficient field at `ζ` is `M(φ(ζ))` composed with `N(ζ)`. -/
+theorem jetOperator_lpEquiv_jetOperator {N : ℝ × ℝ → V × V × V →L[ℝ] V × V × V}
+    (hN : MemLp N ∞ StripSobolev.stripMeasure) {M : ℝ × ℝ → V × V × V →L[ℝ] W}
+    (hM : MemLp M ∞ μ) (f : Lp (V × V × V) p StripSobolev.stripMeasure) :
+    jetOperator p μ M (ha.lpEquiv (jetOperator p StripSobolev.stripMeasure N f)) =
+      ha.lpEquiv (jetOperator p StripSobolev.stripMeasure
+        (fun ζ ↦ (M (Φ.chart ζ)).comp (N ζ)) f) := by
+  have hMφ : MemLp (fun ζ ↦ (M (Φ.chart ζ)).comp (N ζ)) ∞ StripSobolev.stripMeasure :=
+    (hM.comp_quasiMeasurePreserving_top ha.quasiMeasurePreserving_chart).clm_comp ∞ hN
+  refine Lp.ext ?_
+  filter_upwards [coeFn_jetOperator hM (ha.lpEquiv (jetOperator p StripSobolev.stripMeasure N f)),
+    ha.coeFn_lpEquiv_jetOperator hN f, ha.coeFn_lpEquiv_jetOperator hMφ f, ha.ae_ne_center]
+    with z h₁ h₂ h₃ hz
+  rw [h₁, h₂, h₃, map_smul, ContinuousLinearMap.comp_apply, Φ.chart_bandCoord hz]
+
+/-- **First-order operators read back along the `Lᵖ` isometry of an `Lᵖ` scale.** The value of a
+first-order operator on `U` with a coefficient field `M` essentially bounded for `μ`, read back
+along the chart by the inverse `Lᵖ` isometry, is the first-order operator on the strip with the
+coefficient field `M ∘ φ` applied to the jet read back along the chart. -/
+theorem lpEquiv_symm_jetOperator {M : ℝ × ℝ → V × V × V →L[ℝ] W} (hM : MemLp M ∞ μ)
+    (f : Lp (V × V × V) p μ) :
+    ha.lpEquiv.symm (jetOperator p μ M f) =
+      jetOperator p StripSobolev.stripMeasure (fun ζ ↦ M (Φ.chart ζ)) (ha.lpEquiv.symm f) := by
+  have hMφ : MemLp (fun ζ ↦ M (Φ.chart ζ)) ∞ StripSobolev.stripMeasure :=
+    hM.comp_quasiMeasurePreserving_top ha.quasiMeasurePreserving_chart
+  refine Lp.ext ?_
+  filter_upwards [ha.coeFn_lpEquiv_symm (jetOperator p μ M f),
+    coeFn_jetOperator hMφ (ha.lpEquiv.symm f), ha.coeFn_lpEquiv_symm f,
+    ha.quasiMeasurePreserving_chart.ae (coeFn_jetOperator hM f)] with ζ h₁ h₂ h₃ h₄
+  rw [h₁, h₂, h₃, h₄, map_smul]
+
+end JetOperator
+
+end IsLpScale
+
+/-- The conformal scale is a scale for `L²` and Lebesgue measure on `U`: by the change of variables
+formula, the integral over `U` is the integral over the strip, with the Jacobian `r²` of the chart,
+of the integrand read in the chart. -/
+theorem isLpScale_scale : Φ.IsLpScale (volume.restrict U) 2 Φ.scale where
+  ne_zero := two_ne_zero
+  ne_top := ENNReal.ofNat_ne_top
+  absolutelyContinuous := Measure.AbsolutelyContinuous.rfl
+  quasiMeasurePreserving_chart := Φ.quasiMeasurePreserving_chart
+  aemeasurable := Φ.continuous_scale.measurable.aemeasurable
+  ae_ne_zero := ae_of_all _ fun ζ ↦ (Φ.scale_pos ζ).ne'
+  lintegral_eq G := by
+    rw [Φ.lintegral_eq]
+    refine lintegral_congr fun ζ ↦ ?_
+    simp [Real.eNorm_eq_ofReal (Φ.scale_pos ζ).le, ENNReal.ofReal_pow (Φ.scale_pos ζ).le]
+
 /-- Reading a function on `U` in the chart and multiplying by the conformal scale preserves its
 `L²` norm. -/
 theorem eLpNorm_smul_comp_chart {g : ℝ × ℝ → W} (hg : AEStronglyMeasurable g (volume.restrict U)) :
     eLpNorm (fun ζ ↦ Φ.scale ζ • g (Φ.chart ζ)) 2 StripSobolev.stripMeasure =
-      eLpNorm g 2 (volume.restrict U) := by
-  have hm : AEStronglyMeasurable (fun ζ ↦ Φ.scale ζ • g (Φ.chart ζ)) StripSobolev.stripMeasure :=
-    Φ.continuous_scale.aestronglyMeasurable.smul
-      (hg.comp_quasiMeasurePreserving Φ.quasiMeasurePreserving_chart)
-  rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal two_ne_zero ENNReal.ofNat_ne_top hm,
-    eLpNorm_eq_lintegral_rpow_eNorm_toReal two_ne_zero ENNReal.ofNat_ne_top hg, Φ.lintegral_eq]
-  congr 1
-  refine lintegral_congr fun ζ ↦ ?_
-  simp [eNorm_smul, mul_pow, Real.eNorm_eq_ofReal (Φ.scale_pos ζ).le,
-    ENNReal.ofReal_pow (Φ.scale_pos ζ).le]
+      eLpNorm g 2 (volume.restrict U) :=
+  Φ.isLpScale_scale.eLpNorm_smul_comp_chart hg
 
 /-- Reading a function on the strip in the band coordinates and dividing by the conformal scale
 preserves its `L²` norm. -/
 theorem eLpNorm_inv_smul_comp_bandCoord {h : ℝ × ℝ → W}
     (hh : AEStronglyMeasurable h StripSobolev.stripMeasure) :
     eLpNorm (fun z ↦ (Φ.scale (Φ.bandCoord z))⁻¹ • h (Φ.bandCoord z)) 2 (volume.restrict U) =
-      eLpNorm h 2 StripSobolev.stripMeasure := by
-  have hm : AEStronglyMeasurable (fun z ↦ (Φ.scale (Φ.bandCoord z))⁻¹ • h (Φ.bandCoord z))
-      (volume.restrict U) :=
-    (Φ.continuous_scale.measurable.comp Φ.measurable_bandCoord).inv.aestronglyMeasurable.smul
-      (hh.comp_quasiMeasurePreserving Φ.quasiMeasurePreserving_bandCoord)
-  rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal two_ne_zero ENNReal.ofNat_ne_top hm,
-    eLpNorm_eq_lintegral_rpow_eNorm_toReal two_ne_zero ENNReal.ofNat_ne_top hh, Φ.lintegral_eq]
-  congr 1
-  rw [StripSobolev.stripMeasure_eq_restrict_univ_prod_Ico]
-  refine setLIntegral_congr_fun (MeasurableSet.univ.prod measurableSet_Ico) fun ζ hζ ↦ ?_
-  have hpos := Φ.scale_pos ζ
-  simp [Φ.bandCoord_chart hζ.2, eNorm_smul, mul_pow, ← mul_assoc,
-    Real.eNorm_eq_ofReal (inv_pos.2 hpos).le, ← ENNReal.ofReal_pow, ← ENNReal.ofReal_mul,
-    hpos.le, hpos.ne']
+      eLpNorm h 2 StripSobolev.stripMeasure :=
+  Φ.isLpScale_scale.eLpNorm_inv_smul_comp_bandCoord hh
 
 /-- Reading an `L²` function on `U` in the chart and multiplying by the conformal scale gives an
 `L²` function on the strip. -/
 theorem memLp_smul_comp_chart {g : ℝ × ℝ → W} (hg : MemLp g 2 (volume.restrict U)) :
-    MemLp (fun ζ ↦ Φ.scale ζ • g (Φ.chart ζ)) 2 StripSobolev.stripMeasure := by
-  rw [memLp_iff, Φ.eLpNorm_smul_comp_chart hg.aestronglyMeasurable]
-  exact hg
+    MemLp (fun ζ ↦ Φ.scale ζ • g (Φ.chart ζ)) 2 StripSobolev.stripMeasure :=
+  Φ.isLpScale_scale.memLp_smul_comp_chart hg
 
 /-- Reading an `L²` function on the strip in the band coordinates and dividing by the conformal
 scale gives an `L²` function on `U`. -/
 theorem memLp_inv_smul_comp_bandCoord {h : ℝ × ℝ → W} (hh : MemLp h 2 StripSobolev.stripMeasure) :
-    MemLp (fun z ↦ (Φ.scale (Φ.bandCoord z))⁻¹ • h (Φ.bandCoord z)) 2 (volume.restrict U) := by
-  rw [memLp_iff, Φ.eLpNorm_inv_smul_comp_bandCoord hh.aestronglyMeasurable]
-  exact hh
-
-/-- Reading an `L²` function on `U` in the chart, multiplied by the conformal scale, as a linear
-isometry into `L²` of the strip. Its inverse is `ConformalBandChart.lpEquiv`. -/
-private def pullLp : Lp W 2 (volume.restrict U) →ₗᵢ[ℝ] Lp W 2 StripSobolev.stripMeasure where
-  toFun g := (Φ.memLp_smul_comp_chart (Lp.memLp g)).toLp _
-  map_add' g h := by
-    refine Lp.ext ?_
-    filter_upwards [MemLp.coeFn_toLp (Φ.memLp_smul_comp_chart (Lp.memLp (g + h))),
-      Lp.coeFn_add ((Φ.memLp_smul_comp_chart (Lp.memLp g)).toLp _)
-        ((Φ.memLp_smul_comp_chart (Lp.memLp h)).toLp _),
-      MemLp.coeFn_toLp (Φ.memLp_smul_comp_chart (Lp.memLp g)),
-      MemLp.coeFn_toLp (Φ.memLp_smul_comp_chart (Lp.memLp h)),
-      Φ.quasiMeasurePreserving_chart.ae (Lp.coeFn_add g h)] with ζ h₁ h₂ h₃ h₄ h₅
-    rw [h₁, h₂, Pi.add_apply, h₃, h₄, h₅, Pi.add_apply, smul_add]
-  map_smul' c g := by
-    refine Lp.ext ?_
-    filter_upwards [MemLp.coeFn_toLp (Φ.memLp_smul_comp_chart (Lp.memLp (c • g))),
-      Lp.coeFn_smul c ((Φ.memLp_smul_comp_chart (Lp.memLp g)).toLp _),
-      MemLp.coeFn_toLp (Φ.memLp_smul_comp_chart (Lp.memLp g)),
-      Φ.quasiMeasurePreserving_chart.ae (Lp.coeFn_smul c g)] with ζ h₁ h₂ h₃ h₄
-    rw [RingHom.id_apply, h₂, h₁, Pi.smul_apply, h₃, h₄, Pi.smul_apply, smul_comm]
-  norm_map' g := by
-    rw [LinearMap.coe_mk, AddHom.coe_mk, Lp.norm_toLp,
-      Φ.eLpNorm_smul_comp_chart (Lp.aestronglyMeasurable g), Lp.norm_def]
-
-private theorem coeFn_pullLp (g : Lp W 2 (volume.restrict U)) :
-    Φ.pullLp g =ᵐ[StripSobolev.stripMeasure] fun ζ ↦ Φ.scale ζ • g (Φ.chart ζ) :=
-  MemLp.coeFn_toLp (Φ.memLp_smul_comp_chart (Lp.memLp g))
-
-private theorem pullLp_toLp (h : Lp W 2 StripSobolev.stripMeasure) :
-    Φ.pullLp ((Φ.memLp_inv_smul_comp_bandCoord (Lp.memLp h)).toLp _) = h := by
-  refine Lp.ext ?_
-  filter_upwards [Φ.coeFn_pullLp ((Φ.memLp_inv_smul_comp_bandCoord (Lp.memLp h)).toLp _),
-    Φ.quasiMeasurePreserving_chart.ae
-      (MemLp.coeFn_toLp (Φ.memLp_inv_smul_comp_bandCoord (Lp.memLp h))),
-    StripSobolev.stripMeasure_eq_restrict_univ_prod_Ico ▸
-      ae_restrict_mem (MeasurableSet.univ.prod measurableSet_Ico)] with ζ h₁ h₂ hζ
-  rw [h₁, h₂, Φ.bandCoord_chart hζ.2, smul_inv_smul₀ (Φ.scale_pos ζ).ne']
+    MemLp (fun z ↦ (Φ.scale (Φ.bandCoord z))⁻¹ • h (Φ.bandCoord z)) 2 (volume.restrict U) :=
+  Φ.isLpScale_scale.memLp_inv_smul_comp_bandCoord hh
 
 /-- **The `L²` isometry along a conformal band chart.** The chart `φ` identifies `L²` of the strip
 `ℝ × [0, 1]` isometrically with `L²(U)`: a function `h` on the strip goes to `z ↦ h(ζ) / r(ζ)`
 for the band coordinates `ζ` of `z` (`coeFn_lpEquiv`), and the inverse multiplies a function on `U`
 read in the chart by the conformal scale `r` (`coeFn_lpEquiv_symm`). This is the change of variables
-for the values of first-order operators, whose `L²` norm is conformally invariant. -/
+for the values of first-order operators, whose `L²` norm is conformally invariant. It is the `Lᵖ`
+isometry of the conformal scale (`ConformalBandChart.isLpScale_scale`). -/
 def lpEquiv : Lp W 2 StripSobolev.stripMeasure ≃ₗᵢ[ℝ] Lp W 2 (volume.restrict U) :=
-  (LinearIsometryEquiv.ofSurjective Φ.pullLp fun h ↦ ⟨_, Φ.pullLp_toLp h⟩).symm
+  Φ.isLpScale_scale.lpEquiv
+
+/-- The `L²` isometry along the chart is the `Lᵖ` isometry of the conformal scale. -/
+theorem lpEquiv_def : Φ.lpEquiv (W := W) = Φ.isLpScale_scale.lpEquiv :=
+  (rfl)
 
 /-- The inverse of the `L²` isometry along the chart reads a function on `U` in the chart and
 multiplies it by the conformal scale. -/
 theorem coeFn_lpEquiv_symm (g : Lp W 2 (volume.restrict U)) :
-    Φ.lpEquiv.symm g =ᵐ[StripSobolev.stripMeasure] fun ζ ↦ Φ.scale ζ • g (Φ.chart ζ) := by
-  rw [lpEquiv, LinearIsometryEquiv.symm_symm]
-  exact Φ.coeFn_pullLp g
+    Φ.lpEquiv.symm g =ᵐ[StripSobolev.stripMeasure] fun ζ ↦ Φ.scale ζ • g (Φ.chart ζ) :=
+  Φ.isLpScale_scale.coeFn_lpEquiv_symm g
 
 /-- The `L²` isometry along the chart reads a function on the strip in the band coordinates and
 divides it by the conformal scale. -/
 theorem coeFn_lpEquiv (h : Lp W 2 StripSobolev.stripMeasure) :
-    Φ.lpEquiv h =ᵐ[volume.restrict U] fun z ↦ (Φ.scale (Φ.bandCoord z))⁻¹ • h (Φ.bandCoord z) := by
-  have heq : Φ.lpEquiv h = (Φ.memLp_inv_smul_comp_bandCoord (Lp.memLp h)).toLp _ := by
-    refine Φ.lpEquiv.symm.injective ?_
-    rw [LinearIsometryEquiv.symm_apply_apply, lpEquiv, LinearIsometryEquiv.symm_symm]
-    exact (Φ.pullLp_toLp h).symm
-  rw [heq]
-  exact MemLp.coeFn_toLp _
+    Φ.lpEquiv h =ᵐ[volume.restrict U] fun z ↦ (Φ.scale (Φ.bandCoord z))⁻¹ • h (Φ.bandCoord z) :=
+  Φ.isLpScale_scale.coeFn_lpEquiv h
 
 /-- Multiplication by a function `β` on `U` is, through the `L²` isometry along the chart,
 multiplication by `β` read in the chart. -/
@@ -481,6 +766,33 @@ theorem transferCoeff_eq_of_eq_one {ρ β : ℝ × ℝ → ℝ} {ζ : ℝ × ℝ
   refine ContinuousLinearMap.ext fun v ↦ ?_
   rw [transferCoeff_apply_eq_smul_add, h1, h0]
   simp
+
+/-- Where a cutoff `β` vanishes to first order, at `φ(ζ)`, the jet coefficient of the transfer with
+`β` at `ζ` vanishes. -/
+theorem transferCoeff_eq_zero_of_eq_zero {ρ β : ℝ × ℝ → ℝ} {ζ : ℝ × ℝ} (h0 : β (Φ.chart ζ) = 0)
+    (h0' : fderiv ℝ β (Φ.chart ζ) = 0) :
+    Φ.transferCoeff (V := V) ρ β ζ = 0 := by
+  refine ContinuousLinearMap.ext fun v ↦ ?_
+  rw [transferCoeff_apply_eq_smul_add, h0, h0']
+  simp
+
+/-- **Changing the weight does not change an operator read along the chart.** Let `w = φ(ζ)`. The
+coefficient field `∂s + A ∂t + k L` of a first-order operator on conformal jets, composed with the
+jet coefficient of the transfer for the weight `ρ`, only sees the weight through the product
+`k √ρ(w)`: for two weights `ρ₁`, `ρ₂` and scalars with `k₁ √ρ₁(w) = k₂ √ρ₂(w)` the composites
+agree. With `kᵢ = ρᵢ(w)^(-1/2)`, as for the coefficient fields on the conformal jets of `ρᵢ`, this
+is the statement that the operator read in the cylindrical coordinates of the chart does not depend
+on the weight. -/
+theorem firstOrderJetCoeff_smul_comp_transferCoeff_of_mul_sqrt_eq (A L : V →L[ℝ] V)
+    {ρ₁ ρ₂ β : ℝ × ℝ → ℝ} {k₁ k₂ : ℝ} {ζ : ℝ × ℝ}
+    (hk : k₁ * √(ρ₁ (Φ.chart ζ)) = k₂ * √(ρ₂ (Φ.chart ζ))) :
+    (firstOrderJetCoeff A (k₁ • L)).comp (Φ.transferCoeff ρ₁ β ζ) =
+      (firstOrderJetCoeff A (k₂ • L)).comp (Φ.transferCoeff ρ₂ β ζ) := by
+  refine ContinuousLinearMap.ext fun x ↦ ?_
+  simp only [ContinuousLinearMap.comp_apply, firstOrderJetCoeff_apply, transferCoeff_apply,
+    smul_apply, map_smul, smul_smul]
+  congr 2
+  linear_combination (Φ.scale ζ * β (Φ.chart ζ)) * hk
 
 /-- **Derivatives along a conformal band chart.** Let `ξ` be a section of the cylinder of period
 one in the angular coordinate, differentiable at `ζ`, whose reading `ξ ∘ ψ` in the band
@@ -754,10 +1066,8 @@ theorem coeFn_transfer {ρ β : ℝ × ℝ → ℝ}
     (hN : MemLp (Φ.transferCoeff (V := V) ρ β) ∞ StripSobolev.stripMeasure)
     (f : Lp (V × V × V) 2 StripSobolev.stripMeasure) :
     Φ.transfer ρ β f =ᵐ[volume.restrict U] fun z ↦ (Φ.scale (Φ.bandCoord z))⁻¹ •
-      Φ.transferCoeff ρ β (Φ.bandCoord z) (f (Φ.bandCoord z)) := by
-  filter_upwards [Φ.coeFn_lpEquiv (jetOperator 2 StripSobolev.stripMeasure (Φ.transferCoeff ρ β) f),
-    Φ.quasiMeasurePreserving_bandCoord.ae (coeFn_jetOperator hN f)] with z h₁ h₂
-  rw [transfer_apply, h₁, h₂]
+      Φ.transferCoeff ρ β (Φ.bandCoord z) (f (Φ.bandCoord z)) :=
+  Φ.isLpScale_scale.coeFn_lpEquiv_jetOperator hN f
 
 /-- The transfer along the chart is bounded by any bound of its jet coefficient. -/
 theorem norm_transfer_apply_le {ρ β : ℝ × ℝ → ℝ}
@@ -850,17 +1160,8 @@ theorem jetOperator_transfer {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ
     (f : Lp (V × V × V) 2 StripSobolev.stripMeasure) :
     jetOperator 2 (volume.restrict U) M (Φ.transfer ρ β f) =
       Φ.lpEquiv (jetOperator 2 StripSobolev.stripMeasure
-        (fun ζ ↦ (M (Φ.chart ζ)).comp (Φ.transferCoeff ρ β ζ)) f) := by
-  have hMφ : MemLp (fun ζ ↦ (M (Φ.chart ζ)).comp (Φ.transferCoeff ρ β ζ)) ∞
-      StripSobolev.stripMeasure :=
-    (hM.comp_quasiMeasurePreserving_top Φ.quasiMeasurePreserving_chart).clm_comp ∞ hN
-  refine Lp.ext ?_
-  filter_upwards [coeFn_jetOperator hM (Φ.transfer ρ β f), Φ.coeFn_transfer hN f,
-    Φ.coeFn_lpEquiv (jetOperator 2 StripSobolev.stripMeasure
-      (fun ζ ↦ (M (Φ.chart ζ)).comp (Φ.transferCoeff ρ β ζ)) f),
-    Φ.quasiMeasurePreserving_bandCoord.ae (coeFn_jetOperator hMφ f), Φ.ae_ne_center]
-    with z h₁ h₂ h₃ h₄ hz
-  rw [h₁, h₂, h₃, h₄, map_smul, ContinuousLinearMap.comp_apply, Φ.chart_bandCoord hz]
+        (fun ζ ↦ (M (Φ.chart ζ)).comp (Φ.transferCoeff ρ β ζ)) f) :=
+  Φ.isLpScale_scale.jetOperator_lpEquiv_jetOperator hN hM f
 
 /-- **First-order operators read back along a conformal band chart.** The value of a first-order
 operator on `U` with an essentially bounded coefficient field `M` on conformal jets, read back along
@@ -870,14 +1171,8 @@ theorem lpEquiv_symm_jetOperator {W : Type*} [NormedAddCommGroup W] [NormedSpace
     {M : ℝ × ℝ → V × V × V →L[ℝ] W} (hM : MemLp M ∞ (volume.restrict U))
     (f : Lp (V × V × V) 2 (volume.restrict U)) :
     Φ.lpEquiv.symm (jetOperator 2 (volume.restrict U) M f) =
-      jetOperator 2 StripSobolev.stripMeasure (fun ζ ↦ M (Φ.chart ζ)) (Φ.lpEquiv.symm f) := by
-  have hMφ : MemLp (fun ζ ↦ M (Φ.chart ζ)) ∞ StripSobolev.stripMeasure :=
-    hM.comp_quasiMeasurePreserving_top Φ.quasiMeasurePreserving_chart
-  refine Lp.ext ?_
-  filter_upwards [Φ.coeFn_lpEquiv_symm (jetOperator 2 (volume.restrict U) M f),
-    coeFn_jetOperator hMφ (Φ.lpEquiv.symm f), Φ.coeFn_lpEquiv_symm f,
-    Φ.quasiMeasurePreserving_chart.ae (coeFn_jetOperator hM f)] with ζ h₁ h₂ h₃ h₄
-  rw [h₁, h₂, h₃, h₄, map_smul]
+      jetOperator 2 StripSobolev.stripMeasure (fun ζ ↦ M (Φ.chart ζ)) (Φ.lpEquiv.symm f) :=
+  Φ.isLpScale_scale.lpEquiv_symm_jetOperator hM f
 
 end Transfer
 

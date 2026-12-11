@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Tangent
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.BaseChange
+import TauCeti.LinearAlgebra.TensorProduct.Submodule
 
 /-!
 # The Lie algebra of a base-changed closed subgroup
@@ -24,15 +25,25 @@ comparison the scalar extension of a tangent vector of the subgroup is a tangent
 base-changed subgroup, and along an injective map `k → K` a tangent vector of `Spec H` belongs to
 the subgroup exactly when its extension `1 ⊗ x` belongs to the base-changed subgroup.
 
+Without any base change of the ideal, the `K`-valued tangent vectors of the subgroup cut out by
+`J` are spanned over `K` by the coefficient extensions of its tangent vectors, as soon as the
+cotangent space of the subgroup is finite projective.
+
 ## Main results
 
 * `TauCeti.CommHopfAlgCat.mem_lieSubalgebra_baseChangeHopfIdeal_iff`: the Lie algebra of `J_K`
   consists of the tangent vectors vanishing on `1 ⊗ J`.
+* `TauCeti.CommHopfAlgCat.tangentBaseChangeLieEquiv_mem_lieSubalgebra_baseChangeHopfIdeal_iff`:
+  the Lie algebra of `J_K` corresponds to the `K`-valued tangent vectors of `Spec H` vanishing on
+  `J`.
 * `TauCeti.CommHopfAlgCat.cotangentDualBaseChangeEquiv_tmul_mem_lieSubalgebra_baseChangeHopfIdeal`
   : scalar extension carries the Lie algebra of `J` into that of `J_K`.
 * `CommHopfAlgCat.cotangentDualBaseChangeEquiv_one_tmul_mem_lieSubalgebra_baseChangeHopfIdeal_iff`:
   along an injective map `k → K`, the extension `1 ⊗ x` lies in the Lie algebra of `J_K` exactly
   when `x` lies in the Lie algebra of `J`.
+* `TauCeti.HopfIdeal.toSubmodule_lieSubalgebra_eq_span_mapValue`: the coefficient-valued tangent
+  vectors of a closed subgroup with finite projective cotangent space are spanned by the
+  coefficient extensions of its tangent vectors.
 
 ## References
 
@@ -59,6 +70,19 @@ theorem mem_lieSubalgebra_baseChangeHopfIdeal_iff (J : HopfIdeal k H) {B : Type 
   rw [HopfIdeal.mem_lieSubalgebra_iff_of_toIdeal_eq_span _
     ((baseChangeHopfIdeal_toIdeal J).trans (Ideal.map.eq_1 _ _)), Set.forall_mem_image]
   simp only [Algebra.TensorProduct.includeRight_apply, SetLike.mem_coe, HopfIdeal.mem_toIdeal]
+
+/-- **The Lie algebra of a base-changed closed subgroup consists of the coefficient-valued tangent
+vectors of the subgroup.** Under `TauCeti.tangentBaseChangeLieEquiv`, which extends a `K`-valued
+tangent vector of `Spec H` to a tangent vector of `Spec (K ⊗[k] H)`, the Lie algebra of the base
+change of the subgroup cut out by `J` corresponds to the `K`-valued tangent vectors vanishing on
+`J`. No flatness or finiteness assumption is needed. -/
+theorem tangentBaseChangeLieEquiv_mem_lieSubalgebra_baseChangeHopfIdeal_iff (J : HopfIdeal k H)
+    (d : Derivation k H (Bialgebra.CounitAlgebra k H K)) :
+    tangentBaseChangeLieEquiv d ∈ (baseChangeHopfIdeal (K := K) J).lieSubalgebra (B := K) ↔
+      d ∈ J.lieSubalgebra (B := K) := by
+  rw [mem_lieSubalgebra_baseChangeHopfIdeal_iff, HopfIdeal.mem_lieSubalgebra_iff]
+  simp only [tangentBaseChangeLieEquiv_tmul, one_mul, EmbeddingLike.map_eq_zero_iff,
+    HopfIdeal.mem_toIdeal]
 
 variable [Module.Finite k (Bialgebra.CotangentSpace k H)]
   [Module.Projective k (Bialgebra.CotangentSpace k H)]
@@ -102,3 +126,49 @@ theorem cotangentDualBaseChangeEquiv_one_tmul_mem_lieSubalgebra_baseChangeHopfId
   rw [Derivation.algEquivSelf_cotangentLinearEquiv_apply, hyh, map_zero]
 
 end TauCeti.CommHopfAlgCat
+
+namespace TauCeti.HopfIdeal
+
+variable {R : Type*} {H : Type*} {B : Type*} [CommRing R] [CommRing H] [HopfAlgebra R H]
+  [CommRing B] [Algebra R B]
+
+/-- **Coefficient-valued tangent vectors of a closed subgroup are scalar extensions.** Let `J` be
+a Hopf ideal of `H` whose quotient has a finite projective cotangent space, for instance any Hopf
+ideal of a Hopf algebra of finite type over a field. Then the `B`-valued tangent vectors of the
+subgroup cut out by `J` are spanned over `B` by the coefficient extensions of its tangent
+vectors. -/
+theorem toSubmodule_lieSubalgebra_eq_span_mapValue (J : HopfIdeal R H)
+    [Module.Finite R (Bialgebra.CotangentSpace R (H ⧸ J.toIdeal))]
+    [Module.Projective R (Bialgebra.CotangentSpace R (H ⧸ J.toIdeal))] :
+    (J.lieSubalgebra (B := B)).toSubmodule =
+      Submodule.span B (Derivation.mapValue (Algebra.ofId R B) ''
+        (J.lieSubalgebra (B := R) : Set (Derivation R H (Bialgebra.CounitAlgebra R H R)))) := by
+  refine le_antisymm (fun d hd ↦ ?_) (Submodule.span_le.mpr ?_)
+  · -- Scalar extension of tangent vectors of the quotient, restricted to `H`.
+    let L : B ⊗[R] Module.Dual R (Bialgebra.CotangentSpace R (H ⧸ J.toIdeal)) →ₗ[B]
+        Derivation R H (Bialgebra.CounitAlgebra R H B) :=
+      (quotientLieHom (B := B) J).toLinearMap ∘ₗ
+        Derivation.tangentScalarExtensionEquiv.toLinearMap
+    -- The tensors `1 ⊗ f` span the scalar extension, and `L` sends each of them into the span.
+    have key : ⊤ ≤ (Submodule.span B (Derivation.mapValue (Algebra.ofId R B) ''
+        (J.lieSubalgebra (B := R) :
+          Set (Derivation R H (Bialgebra.CounitAlgebra R H R))))).comap L := by
+      rw [← span_one_tmul_eq_top (A := B) (X := id) (by rw [Set.range_id, Submodule.span_univ]),
+        Submodule.span_le]
+      rintro _ ⟨f, rfl⟩
+      simp only [id_eq, SetLike.mem_coe, Submodule.mem_comap, L, LinearMap.comp_apply,
+        LinearEquiv.coe_toLinearMap, LieHom.coe_toLinearMap]
+      rw [Derivation.tangentScalarExtensionEquiv_tmul, one_smul, quotientLieHom_mapValue]
+      refine Submodule.subset_span (Set.mem_image_of_mem _ ?_)
+      rw [SetLike.mem_coe, ← quotientLieEquiv_apply_coe]
+      exact Subtype.property _
+    -- A tangent vector of the subgroup comes from the quotient, where it is such a tensor.
+    have hd' := key (Submodule.mem_top (x := Derivation.tangentScalarExtensionEquiv.symm
+      ((quotientLieEquiv J).symm ⟨d, hd⟩)))
+    rwa [Submodule.mem_comap, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+      LieHom.coe_toLinearMap, LinearEquiv.apply_symm_apply, ← quotientLieEquiv_apply_coe,
+      LieEquiv.apply_symm_apply] at hd'
+  · rintro _ ⟨d, hd, rfl⟩
+    exact J.mapValue_mem_lieSubalgebra _ hd
+
+end TauCeti.HopfIdeal

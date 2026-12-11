@@ -90,7 +90,10 @@ the two bases have the same class, whether or not some of their components vanis
 (`TauCeti.TorsionClass.mk_componentwiseParityTorsion_eq_of_mk_det_eq_one`,
 `TauCeti.TorsionClass.mk_componentwiseReidemeisterTorsion_eq_of_mk_det_eq_one`). This is the case
 when the new basis vectors are signed deck monomials times a permutation of the old ones
-(`TauCeti.TorsionClass.mk_det_eq_one_of_eq_smul`). The componentwise torsion of a two-periodic
+(`TauCeti.TorsionClass.mk_det_eq_one_of_eq_smul`), and the images of these determinants under a
+ring homomorphism have trivial classes when the basis is rescaled by units whose images have
+trivial classes (`TauCeti.TorsionClass.mk_map_det_unitsSMul_self_eq_one`,
+`TauCeti.TorsionClass.mk_map_det_unitsSMul_eq_one`). The componentwise torsion of a two-periodic
 complex is invariant under isomorphisms of based complexes
 (`HomologicalComplex.componentwiseParityTorsion_map`), so two isomorphic complexes whose bases
 correspond in this way, possibly indexed by different finite sets, have the same torsion class
@@ -148,6 +151,10 @@ transporting classes along ring homomorphisms (`TauCeti.TorsionClass.map_compone
   have the same torsion class.
 * `TauCeti.TorsionClass.mk_componentwiseParityTorsion_reindex`: reordering the bases of a based
   two-periodic complex does not change the class of its componentwise torsion.
+* `TauCeti.TorsionClass.mk_map_det_unitsSMul_self_eq_one`,
+  `TauCeti.TorsionClass.mk_map_det_unitsSMul_eq_one`:
+  rescaling a basis by units whose images have trivial classes changes it by determinants whose
+  images have trivial classes.
 
 ## References
 
@@ -588,6 +595,32 @@ theorem mk_det_eq_one_of_eq_smul {ι M : Type*} [Fintype ι] [DecidableEq ι] [A
   · simp only [h, Units.val_one, Units.val_neg, Int.cast_one, Int.cast_neg, one_mul, neg_one_mul,
       mk_neg, ← Units.coe_prod]
     exact (mk_coe_eq_one_iff m _).2 (prod_mem fun j _ ↦ hu _)
+
+omit [IsArtinianRing Q] [IsReduced Q] in
+/-- **Rescaled bases.** If the images under `f` of the units `w r` have trivial classes modulo
+signed deck monomials, then so does the image of the determinant of a basis `b` rescaled by `w`
+with respect to `b`. -/
+theorem mk_map_det_unitsSMul_self_eq_one {ι M : Type*} [Fintype ι] [DecidableEq ι]
+    [AddCommGroup M] [Module A M] (b : Basis ι A M) {w : ι → Aˣ}
+    (hw : ∀ r, mk m' (f (w r)) = 1) :
+    mk m' (f (b.det (b.unitsSMul w))) = 1 := by
+  rw [Basis.det_unitsSMul_self, map_prod, map_prod]
+  exact Finset.prod_eq_one fun r _ ↦ hw r
+
+omit [IsArtinianRing Q] [IsReduced Q] in
+/-- **Rescaled bases.** If the images under `f` of the units `w r` have trivial classes modulo
+signed deck monomials, then so does the image of the determinant of a basis `b` with respect to
+`b` rescaled by `w`. -/
+theorem mk_map_det_unitsSMul_eq_one {ι M : Type*} [Fintype ι] [DecidableEq ι] [AddCommGroup M]
+    [Module A M] (b : Basis ι A M) {w : ι → Aˣ} (hw : ∀ r, mk m' (f (w r)) = 1) :
+    mk m' (f ((b.unitsSMul w).det b)) = 1 := by
+  -- The determinant is the inverse of the unit `∏ r, w r`, whose image has trivial class.
+  have h : (b.unitsSMul w).det b = ↑(∏ r, w r)⁻¹ := by
+    rw [Basis.det_unitsSMul, smul_apply, Basis.det_self, smul_eq_mul, mul_one]
+  have h' := (mk_inv_eq_one_iff m' (Units.map (f : A →* Q) (∏ r, w r))).2 <| by
+    rw [Units.coe_map, MonoidHom.coe_ofClass, Units.coe_prod, ← Basis.det_unitsSMul_self b]
+    exact mk_map_det_unitsSMul_self_eq_one b hw
+  rwa [Units.coe_map_inv, MonoidHom.coe_ofClass, ← h] at h'
 
 /-- **Torsion classes of isomorphic based complexes.** Let `e : C ≅ D` be an isomorphism of
 two-periodic complexes with bases `c` and `c'`, which sends each basis vector `c i j` to a signed

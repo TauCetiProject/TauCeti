@@ -40,10 +40,11 @@ When `x` is the only generator of top index, a class vanishes on the top column 
 exactly when its component at `x` vanishes in `H(ℳ)`
 (`RowFiniteTwistingCocycle.indexToTopColumnEInfty_eq_zero_iff_topComponentCohomology_eq_zero`).
 
-For Brown's model of a CW complex with a single top cell this is the top-column form of the
-characterization by Barraud, Damian, Humilière and Oancea of the classes living over the
-fundamental class of the base (their Proposition 2.6); see
-`TauCeti.livesOverFundamentalClass_iff_indexToTopColumnEInfty_ne_zero_of_brownModel`.
+For a Brown model with a single generator of top index, such as Brown's model of a CW complex with
+a single top cell, this is the top-column form of the characterization by Barraud, Damian,
+Humilière and Oancea of the classes living over the fundamental class of the base (their
+Proposition 2.6); see
+`TauCeti.BrownModel.livesOverFundamentalClass_iff_indexToTopColumnEInfty_ne_zero`.
 
 ## Main definitions
 

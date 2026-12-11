@@ -32,6 +32,14 @@ noncomputable def mathieuTaylorCoeff (a q z₀ w₀ w₁ : ℂ) : ℕ → ℂ :=
     (fun k ↦ coeff k (C a - C (2 * q) * taylorSeries (fun z : ℂ ↦ Complex.cos (2 * z)) z₀))
     w₀ w₁
 
+/-- Unfolding `mathieuTaylorCoeff`: the solution of the recurrence `ordinaryPointCoeff` for the
+equation `w'' + g w = 0` whose coefficient `g` has the Taylor series `a - 2q cos 2z` at `z₀`. -/
+theorem mathieuTaylorCoeff_def (a q z₀ w₀ w₁ : ℂ) :
+    mathieuTaylorCoeff a q z₀ w₀ w₁ = ordinaryPointCoeff 0
+      (fun k ↦ coeff k (C a - C (2 * q) * taylorSeries (fun z : ℂ ↦ Complex.cos (2 * z)) z₀))
+      w₀ w₁ :=
+  (rfl)
+
 /-- The constant Mathieu coefficient is the prescribed value. -/
 @[simp]
 theorem mathieuTaylorCoeff_zero (a q z₀ w₀ w₁ : ℂ) : mathieuTaylorCoeff a q z₀ w₀ w₁ 0 = w₀ :=

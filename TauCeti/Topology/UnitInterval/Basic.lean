@@ -19,7 +19,7 @@ the unit intervals `Set.Icc (0 : R) 1`, `Set.Ioc (0 : R) 1` and `Set.Ioo (0 : R)
 ring `R`, whose algebraic structure Mathlib provides in
 `Mathlib.Algebra.Order.Interval.Set.Instances`:
 
-* The tent map `TauCeti.tent : Icc 0 1 → Icc 0 1`, `t ↦ min (2 t) (2 - 2 t)`, which is `2 t`
+* The tent map `TauCeti.iccTent : Icc 0 1 → Icc 0 1`, `t ↦ min (2 t) (2 - 2 t)`, which is `2 t`
   where `2 t ≤ 1` and `2 - 2 t` where `1 ≤ 2 t`, together with its value formula, continuity, and
   vanishing at both endpoints. For `R = ℝ` it rises linearly from `0` to `1` on `[0, 1 / 2]` and
   falls back to `0` on `[1 / 2, 1]`; for `R = ℤ`, where `Icc 0 1 = {0, 1}`, it is constantly `0`.
@@ -35,9 +35,10 @@ ring `R`, whose algebraic structure Mathlib provides in
 * `Set.Icc.convexComb_injective`: convex interpolation between distinct points of a real
   closed interval is injective in its unit-interval parameter.
 
-* `TauCeti.tent`: the tent map `t ↦ min (2 t) (2 - 2 t)` on `Set.Icc (0 : R) 1`.
-* `TauCeti.coe_tent`, `TauCeti.continuous_tent`, `TauCeti.tent_zero`, `TauCeti.tent_one`: the
-  coercion formula, continuity, and vanishing at `0` and `1` of `TauCeti.tent`.
+* `TauCeti.iccTent`: the tent map `t ↦ min (2 t) (2 - 2 t)` on `Set.Icc (0 : R) 1`.
+* `TauCeti.coe_iccTent`, `TauCeti.continuous_iccTent`, `TauCeti.iccTent_zero`,
+  `TauCeti.iccTent_one`: the coercion formula, continuity, and vanishing at `0` and `1` of
+  `TauCeti.iccTent`.
 * `TauCeti.inclusion_Ioc_Icc_one`: the endpoint `1` of `(0, 1]` maps to `1 : Set.Icc (0 : R) 1`.
 * `TauCeti.isOpenEmbedding_inclusion_Ioc_Icc_unitInterval`,
   `TauCeti.notMem_range_inclusion_Ioc_Icc_unitInterval_iff`: the open embedding `(0, 1] → [0, 1]`
@@ -80,39 +81,39 @@ variable {R : Type*} [Ring R] [LinearOrder R] [IsOrderedRing R]
 /-- The tent map `t ↦ min (2 t) (2 - 2 t)` on the unit interval `Set.Icc (0 : R) 1`: it is `2 t`
 where `2 t ≤ 1` and `2 - 2 t` where `1 ≤ 2 t`. For `R = ℝ` it rises linearly from `0` to `1` on
 `[0, 1 / 2]` and falls back to `0` on `[1 / 2, 1]`. -/
-def tent (t : Icc (0 : R) 1) : Icc (0 : R) 1 :=
+def iccTent (t : Icc (0 : R) 1) : Icc (0 : R) 1 :=
   ⟨min (2 * t) (2 - 2 * t),
     le_min (mul_nonneg zero_le_two t.property.1)
       (sub_nonneg.2 (mul_le_of_le_one_right zero_le_two t.property.2)),
     min_le_iff.2 <| (le_total (2 * t : R) 1).imp id fun h ↦
       sub_le_iff_le_add'.2 <| one_add_one_eq_two.symm.trans_le <| add_le_add_left h 1⟩
 
-/-- The value of `TauCeti.tent t` is `min (2 t) (2 - 2 t)`. -/
+/-- The value of `TauCeti.iccTent t` is `min (2 t) (2 - 2 t)`. -/
 @[simp]
-theorem coe_tent (t : Icc (0 : R) 1) : (tent t : R) = min (2 * (t : R)) (2 - 2 * t) := (rfl)
+theorem coe_iccTent (t : Icc (0 : R) 1) : (iccTent t : R) = min (2 * (t : R)) (2 - 2 * t) := (rfl)
 
 /-- The tent map on the unit interval is continuous when subtraction and `min` are continuous
 on `R`. -/
 @[fun_prop]
-theorem continuous_tent [TopologicalSpace R] [ContinuousSub R] [ContinuousInf R] :
-    Continuous (tent (R := R)) := by
+theorem continuous_iccTent [TopologicalSpace R] [ContinuousSub R] [ContinuousInf R] :
+    Continuous (iccTent (R := R)) := by
   -- `2 * x = x - (0 - x)`, so doubling is continuous without assuming `ContinuousMul R`.
   have h2 : Continuous fun x : R ↦ 2 * x :=
     (continuous_id.sub (continuous_const (y := (0 : R)) |>.sub continuous_id)).congr fun x ↦ by
       simp [two_mul]
   have hv : Continuous fun t : Icc (0 : R) 1 ↦ 2 * (t : R) := h2.comp continuous_subtypeVal
-  unfold tent
+  unfold iccTent
   exact (hv.inf (continuous_const.sub hv)).subtype_mk _
 
 /-- The tent map vanishes at `0`. -/
 @[simp]
-theorem tent_zero : tent (0 : Icc (0 : R) 1) = 0 := by
+theorem iccTent_zero : iccTent (0 : Icc (0 : R) 1) = 0 := by
   ext
   simp
 
 /-- The tent map vanishes at `1`. -/
 @[simp]
-theorem tent_one : tent (1 : Icc (0 : R) 1) = 0 := by
+theorem iccTent_one : iccTent (1 : Icc (0 : R) 1) = 0 := by
   ext
   norm_num
 

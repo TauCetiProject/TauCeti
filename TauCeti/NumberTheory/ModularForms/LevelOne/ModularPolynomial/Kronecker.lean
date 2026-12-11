@@ -20,7 +20,9 @@ import TauCeti.RingTheory.HahnSeries.Map
 The cyclic isogeny between the lattices of `τ` and `pτ` gives integral Laurent identities in
 both orders. In characteristic `p`, replacement of `q` by `q^p` is Frobenius. The resulting
 two polynomial graphs, together with monicity and the bound `p + 1` on the degree, determine
-the reduction of the modular polynomial.
+the reduction of the modular polynomial. A diagonal root detected in an extension ring therefore
+reduces to a Frobenius-fixed element in every reduced ring of characteristic `p`. Conversely, a
+root whose first coordinate is fixed by Frobenius lies on the diagonal.
 
 ## Provenance
 
@@ -29,8 +31,11 @@ Xiangmiao Yin formalized the congruence by cyclotomic descent in
 [Cox.theorem_11_18_v](https://github.com/SmwYin/XYin/blob/4a4dad60387ca9cda6ce6cf258a42a3438fc7d6e/XYin/PhD/Cox/KroneckerFrobenius.lean#L82-L100)
 and deduced the diagonal-root implication over domains in
 [Cox.pow_eq_of_modularPolynomial_diagonal_root](https://github.com/SmwYin/XYin/blob/4a4dad60387ca9cda6ce6cf258a42a3438fc7d6e/XYin/PhD/Cox/Theorem11_1/Reduction.lean#L23-L41).
-Here the two Laurent identities give a proof on the Frobenius graphs, and the diagonal
-criterion holds in every reduced ring of characteristic `p`.
+The converse over domains is his
+[Cox.eq_of_modularPolynomial_root_of_pow_eq](https://github.com/SmwYin/XYin/blob/4a4dad60387ca9cda6ce6cf258a42a3438fc7d6e/XYin/PhD/Cox/Theorem11_1/Reduction.lean#L42-L53),
+the deduction from Cox's (11.32) and (11.33) on p. 239.
+Here the two Laurent identities give a proof on the Frobenius graphs, and both criteria hold in
+every reduced ring of characteristic `p`.
 -/
 
 public noncomputable section
@@ -98,7 +103,7 @@ private theorem polynomial_graph_eq_zero {p : ℕ} [hp : Fact p.Prime] (P : ℤ[
       simp [r, HahnSeries.coeff_mapRingHom, hcoeff]))
       (WithTop.coe_lt_coe.mpr (by decide : (-1 : ℤ) < 0))
   apply (transcendental_iff.mp (LaurentSeries.transcendental_of_orderTop_lt_zero horder))
-  rw [Polynomial.map_aevalAeval, aeval_X, map_pow, aeval_X,
+  rw [← Polynomial.aevalAeval_algHom_apply, aeval_X, map_pow, aeval_X,
     Polynomial.aevalAeval_map_of_comp_eq (Subsingleton.elim _ _)]
   have hn : (n : ℕ) = Fintype.card (ZMod p) := by simp [n]
   simpa only [hr, map_zero, FiniteField.LaurentSeries.expand_card n hn, ZMod.card] using
@@ -133,5 +138,43 @@ theorem aevalAeval_self_modularPolynomial_eq_zero_iff (p : ℕ) [Fact p.Prime]
   simp only [map_mul, map_sub, map_pow, aevalAeval_X, aevalAeval_Y]
   have hdiag : (z ^ p - z) * (z - z ^ p) = -((z ^ p - z) ^ 2) := by ring
   rw [hdiag, neg_eq_zero, sq_eq_zero_iff, sub_eq_zero]
+
+/-- Suppose `z` becomes a diagonal root of the level-`p` modular polynomial under an
+injective map. Its image in any reduced ring of characteristic `p` is fixed by Frobenius. -/
+theorem map_pow_eq_of_aevalAeval_self_modularPolynomial_eq_zero (p : ℕ) [Fact p.Prime]
+    {A B C : Type*} [CommRing A] [CommRing B] [CommRing C] [IsReduced C] [CharP C p]
+    (e : A →ₐ[ℤ] B) (he : Function.Injective e) (f : A →ₐ[ℤ] C) (z : A)
+    (hz : aevalAeval (e z) (e z) (modularPolynomial p) = 0) : f z ^ p = f z := by
+  have h : aevalAeval z z (modularPolynomial p) = 0 :=
+    he (by rwa [← Polynomial.aevalAeval_algHom_apply, map_zero])
+  apply (aevalAeval_self_modularPolynomial_eq_zero_iff p _).mp
+  simpa only [← Polynomial.aevalAeval_algHom_apply, map_zero] using congrArg f h
+
+/-- In any reduced ring of characteristic `p`, a root of the prime-level modular polynomial
+whose first coordinate is fixed by Frobenius lies on the diagonal. -/
+theorem eq_of_aevalAeval_modularPolynomial_eq_zero (p : ℕ) [Fact p.Prime]
+    {R : Type*} [CommRing R] [IsReduced R] [CharP R p] {x y : R} (hx : x ^ p = x)
+    (h : aevalAeval x y (modularPolynomial p) = 0) : y = x := by
+  let : Algebra (ZMod p) R := ZMod.algebra _ _
+  rw [← Polynomial.aevalAeval_map_of_comp_eq (φ := Int.castRingHom (ZMod p))
+    (Subsingleton.elim _ _), modularPolynomial_map_zmod] at h
+  simp only [map_mul, map_sub, map_pow, aevalAeval_X, aevalAeval_Y, hx] at h
+  -- As `x` is fixed by Frobenius, the first factor is `(y - x) ^ p`, so `y - x` is nilpotent.
+  have hfrob : y ^ p - x = (y - x) ^ p := by rw [sub_pow_char, hx]
+  rw [hfrob, ← pow_succ] at h
+  exact sub_eq_zero.mp (IsNilpotent.eq_zero ⟨_, h⟩)
+
+/-- Suppose `(a, b)` becomes a root of the level-`p` modular polynomial under an injective map.
+In any reduced ring of characteristic `p` in which the image of `a` is fixed by Frobenius,
+`a` and `b` have the same image. -/
+theorem map_eq_of_aevalAeval_modularPolynomial_eq_zero (p : ℕ) [Fact p.Prime]
+    {A B C : Type*} [CommRing A] [CommRing B] [CommRing C] [IsReduced C] [CharP C p]
+    (e : A →ₐ[ℤ] B) (he : Function.Injective e) (f : A →ₐ[ℤ] C) {a b : A}
+    (hab : aevalAeval (e a) (e b) (modularPolynomial p) = 0) (ha : f a ^ p = f a) :
+    f b = f a := by
+  have h : aevalAeval a b (modularPolynomial p) = 0 :=
+    he (by rwa [← Polynomial.aevalAeval_algHom_apply, map_zero])
+  apply eq_of_aevalAeval_modularPolynomial_eq_zero p ha
+  simpa only [← Polynomial.aevalAeval_algHom_apply, map_zero] using congrArg f h
 
 end TauCeti.ModularForm

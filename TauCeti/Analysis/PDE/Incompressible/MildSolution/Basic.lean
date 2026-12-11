@@ -33,7 +33,9 @@ solutions with values in `Lʳ`.
 
 * `TauCeti.oseenDuhamel`: the bilinear Duhamel term
   `∫₀ᵗ e^{ν(t-s)Δ} ℙ div (u(s) ⊗ v(s)) ds` as a Bochner integral in `L^q`.
-* `TauCeti.oseenDuhamel_ae_eq`: the Duhamel terms computed in two exponents agree.
+* `TauCeti.oseenDuhamel_ae_eq`: the Duhamel terms computed in two exponents agree; more generally
+  `TauCeti.integral_oseenConvolutionL_ae_eq` compares Duhamel integrals of almost everywhere equal
+  forces in different spaces.
 * `TauCeti.IsNavierStokesMildSolution`: mild solutions on `[0, T]` with values in `Lʳ`.
 * `TauCeti.isNavierStokesMildSolution_iff_eq_sub_oseenDuhamel`: if `ν > 0` and the exponent of the
   datum is at most `r`, the integral equation is an equation in `Lʳ`.
@@ -88,6 +90,27 @@ theorem oseenDuhamel_zero (hpq : p ≤ q) (ν : ℝ) (u v : ℝ → Lp E r (volu
     oseenDuhamel hpq ν u v 0 = 0 :=
   intervalIntegral.integral_same
 
+/-- **Duhamel integrals of almost everywhere equal forces agree.** Let `p ≤ q` and `p' ≤ q'`, and
+let `F` and `G` be paths in `Lᵖ` and in `L^{p'}` with `F s = G s` almost everywhere in space for
+every `s`. If the integrals `∫₀ᵗ e^{ν(t-s)Δ} ℙ div F(s) ds` in `L^q` and
+`∫₀ᵗ e^{ν(t-s)Δ} ℙ div G(s) ds` in `L^{q'}` converge, then they agree almost everywhere. -/
+theorem integral_oseenConvolutionL_ae_eq {p' : ℝ≥0∞} [Fact (1 ≤ p')] (hpq : p ≤ q)
+    (hpq' : p' ≤ q') {ν t : ℝ} (ht : 0 ≤ t) {F : ℝ → Lp (E →L[ℝ] E) p (volume : Measure E)}
+    {G : ℝ → Lp (E →L[ℝ] E) p' (volume : Measure E)} (hFG : ∀ s, ⇑(F s) =ᵐ[volume] ⇑(G s))
+    (h : IntervalIntegrable (fun s ↦ oseenConvolutionL hpq (ν * (t - s)) (F s)) volume 0 t)
+    (h' : IntervalIntegrable (fun s ↦ oseenConvolutionL hpq' (ν * (t - s)) (G s)) volume 0 t) :
+    ⇑(∫ s in 0..t, oseenConvolutionL hpq (ν * (t - s)) (F s) : Lp E q (volume : Measure E))
+      =ᵐ[volume] ⇑(∫ s in 0..t, oseenConvolutionL hpq' (ν * (t - s)) (G s) :
+        Lp E q' (volume : Measure E)) := by
+  rw [intervalIntegral.integral_of_le ht, intervalIntegral.integral_of_le ht]
+  refine h.1.coeFn_integral_Lp_ae_eq h'.1 (.of_forall fun s ↦ ?_)
+  rcases lt_or_ge 0 (ν * (t - s)) with hs | hs
+  · refine (coeFn_oseenConvolutionL hpq hs _).trans
+      (EventuallyEq.trans (.of_eq ?_) (coeFn_oseenConvolutionL hpq' hs _).symm)
+    exact convolution_congr _ .rfl (hFG s)
+  · rw [oseenConvolutionL_of_nonpos hpq hs, oseenConvolutionL_of_nonpos hpq' hs]
+    exact (Lp.coeFn_zero E q volume).trans (Lp.coeFn_zero E q' volume).symm
+
 /-- **The Duhamel term does not depend on the exponent.** If the integral defining the Duhamel term
 converges in `L^q` and in `L^q'`, then the two integrals agree almost everywhere. -/
 theorem oseenDuhamel_ae_eq (hpq : p ≤ q) (hpq' : p ≤ q') {ν t : ℝ} (ht : 0 ≤ t)
@@ -96,14 +119,8 @@ theorem oseenDuhamel_ae_eq (hpq : p ≤ q) (hpq' : p ≤ q') {ν t : ℝ} (ht : 
       (tensorLpL p (u s) (v s))) volume 0 t)
     (h' : IntervalIntegrable (fun s ↦ oseenConvolutionL hpq' (ν * (t - s))
       (tensorLpL p (u s) (v s))) volume 0 t) :
-    oseenDuhamel hpq ν u v t =ᵐ[volume] oseenDuhamel hpq' ν u v t := by
-  rw [oseenDuhamel, oseenDuhamel, intervalIntegral.integral_of_le ht,
-    intervalIntegral.integral_of_le ht]
-  refine h.1.coeFn_integral_Lp_ae_eq h'.1 (.of_forall fun s ↦ ?_)
-  rcases lt_or_ge 0 (ν * (t - s)) with hs | hs
-  · exact (coeFn_oseenConvolutionL hpq hs _).trans (coeFn_oseenConvolutionL hpq' hs _).symm
-  · rw [oseenConvolutionL_of_nonpos hpq hs, oseenConvolutionL_of_nonpos hpq' hs]
-    exact (Lp.coeFn_zero E q volume).trans (Lp.coeFn_zero E q' volume).symm
+    oseenDuhamel hpq ν u v t =ᵐ[volume] oseenDuhamel hpq' ν u v t :=
+  integral_oseenConvolutionL_ae_eq hpq hpq' ht (fun _ ↦ .rfl) h h'
 
 variable {p₀ : ℝ≥0∞} [Fact (1 ≤ p₀)]
 

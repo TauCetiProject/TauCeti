@@ -47,6 +47,8 @@ For `a < b`, the half-strip `[b, ∞) × [c, d)` lies in the open half-band `(a,
 null set (`TauCeti.Ici_prod_Ico_ae_le_Ioi_prod_Ioo`).
 For `a ≤ b`, the open interval `(a, b)` and its translate `(a - t, b - t)` differ on a set of length
 `2 min |t| (b - a)`, and on a null set if `b ≤ a` (`TauCeti.volume_Ioo_sub_sub_symmDiff_Ioo`).
+Multiplication by `c > 0` sends Lebesgue measure on the ray `[a, ∞)` to `c⁻¹` times Lebesgue
+measure on the ray `[a c, ∞)` (`TauCeti.map_volume_restrict_Ici_mul_right`).
 
 A set in `atTop` contains a ray `[a, ∞)`, and a set in `atBot` a ray `(-∞, a]`, so both have
 infinite Lebesgue measure (`TauCeti.volume_eq_top_of_mem_atTop`,
@@ -241,6 +243,16 @@ theorem Ici_prod_Ico_ae_le_Ioi_prod_Ioo {a b : ℝ} (hab : a < b) (c d : ℝ) :
     Filter.Eventually.of_forall fun y (hy : y ∈ Ici b ×ˢ Ico c d) ↦
       ⟨hab.trans_le (mem_Ici.1 hy.1), hy.2⟩
   exact h.trans (Measure.set_prod_ae_eq .rfl Ioo_ae_eq_Ico.symm).subset
+
+/-- Multiplication by `c > 0` sends Lebesgue measure on the ray `[a, ∞)` to `c⁻¹` times Lebesgue
+measure on the ray `[a c, ∞)`. -/
+theorem map_volume_restrict_Ici_mul_right {c : ℝ} (hc : 0 < c) (a : ℝ) :
+    (volume.restrict (Ici a)).map (· * c) = ENNReal.ofReal c⁻¹ • volume.restrict (Ici (a * c)) := by
+  have hpre : (· * c) ⁻¹' Ici (a * c) = Ici a := by
+    ext x
+    simp [mul_le_mul_iff_left₀ hc]
+  rw [← hpre, ← (measurableEmbedding_mulRight₀ hc.ne').restrict_map,
+    Real.map_volume_mul_right hc.ne', abs_of_pos (inv_pos.2 hc), Measure.restrict_smul]
 
 open Filter in
 /-- A set in `atTop` contains a ray `[a, ∞)`, so it has infinite volume. -/

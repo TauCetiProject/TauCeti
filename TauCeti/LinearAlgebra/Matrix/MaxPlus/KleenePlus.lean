@@ -164,6 +164,15 @@ theorem mpMul_kleenePlus_self_le (A : Matrix n n (WithBot R))
   rw [← mpMul_apply, ← mpPow_add]
   exact A.mpPow_le_kleenePlus hA (by have := (mem_Icc.mp hk).1; omega) i j
 
+/-- If every closed walk has nonpositive weight, the Kleene plus satisfies the triangle
+inequality: a positive walk from `l` to `i` followed by one from `i` to `j` is a positive walk
+from `l` to `j`. -/
+theorem kleenePlus_add_kleenePlus_le (A : Matrix n n (WithBot R))
+    (hA : ∀ k i, mpPow A (k + 1) i i ≤ 0) (l i j : n) :
+    kleenePlus A l i + kleenePlus A i j ≤ kleenePlus A l j :=
+  (le_sup (f := fun m ↦ kleenePlus A l m + kleenePlus A m j) (mem_univ i)).trans
+    ((mpMul_apply _ _ l j).symm.trans_le (A.mpMul_kleenePlus_self_le hA l j))
+
 /-- When every closed walk has nonpositive weight, the Kleene plus satisfies the positive-walk
 recursion: a positive walk is either one arrow or an arrow followed by a positive walk. -/
 theorem mpMul_kleenePlus_sup_self (A : Matrix n n (WithBot R))
@@ -184,5 +193,14 @@ theorem mpMul_kleenePlus_sup_self (A : Matrix n n (WithBot R))
       rw [mpPow_succ']
       exact mpMul_mono (fun _ _ ↦ le_rfl)
         (fun i j ↦ A.mpPow_le_kleenePlus hA (Nat.succ_pos l) i j) i j
+
+/-- If every closed walk has nonpositive weight, an arc `u → v` followed by a positive walk from
+`v` to `r` weighs at most the Kleene-plus entry from `u` to `r`. -/
+theorem apply_add_kleenePlus_le (A : Matrix n n (WithBot R))
+    (hA : ∀ k i, mpPow A (k + 1) i i ≤ 0) (u v r : n) :
+    A u v + kleenePlus A v r ≤ kleenePlus A u r :=
+  (le_sup (f := fun m ↦ A u m + kleenePlus A m r) (mem_univ v)).trans
+    ((mpMul_apply _ _ u r).symm.trans_le
+      (le_sup_left.trans_eq (A.mpMul_kleenePlus_sup_self hA u r)))
 
 end Matrix

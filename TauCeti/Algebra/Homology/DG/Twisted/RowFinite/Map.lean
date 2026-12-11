@@ -20,8 +20,9 @@ holds for row-finite continuation cocycles and parametrized cocycles
 homologous row-finite cocycles have homologous images (`TauCeti.RowFiniteHomologous.map`). All
 of this rests on one identity: applying `f` coefficientwise intertwines the twisted differentials
 of the free left modules (`TauCeti.mapRange_rowFiniteTwistedDifferential`), and likewise the signed
-extensions (`TauCeti.mapRange_rowFiniteSignedMap`) and the row substitutions
-(`Finsupp.mapRange_linearCombination`).
+extensions (`TauCeti.mapRange_rowFiniteSignedMap`, a case of the compatibility of the signed
+extensions with semilinear maps, `TauCeti.map_rowFiniteSignedMap_of_map_smul`) and the row
+substitutions (`Finsupp.mapRange_linearCombination`).
 
 For a differential graded right `ℬ`-module `ℳ` and its restriction of scalars `f^* ℳ`, the
 row-finite twisted complex of `f^* ℳ` with the cocycle `m` is the row-finite twisted complex of
@@ -81,25 +82,35 @@ variable {R : Type uR} {A : Type uA} {B : Type uB}
 
 section Rows
 
+/-- **Semilinear maps intertwine the Koszul-signed extensions.** Let `f : A → B` be a graded ring
+homomorphism and `g : M → M'` an additive map with `g (a • m) = f a • g m`. Then `g` sends the
+signed extension of a family `h` of elements of `M` to the signed extension of `g ∘ h`, with the
+coefficients mapped by `f`. -/
+theorem map_rowFiniteSignedMap_of_map_smul {F : Type*} [FunLike F A B] [GradedFunLike F 𝒜 ℬ]
+    [RingHomClass F A B] {M M' : Type*} [AddCommGroup M] [Module R M] [Module A M]
+    [IsScalarTower R A M] [AddCommGroup M'] [Module R M'] [Module B M'] [IsScalarTower R B M']
+    (f : F) (g : M →+ M') (hg : ∀ (a : A) (m : M), g (a • m) = f a • g m) (h : P → M)
+    (u : P →₀ A) :
+    g (rowFiniteSignedMap (𝒜 := 𝒜) h u) =
+      rowFiniteSignedMap (𝒜 := ℬ) (g ∘ h) (Finsupp.mapRange f (map_zero f) u) := by
+  refine DFunLike.congr_fun (Finsupp.addHom_ext_of_decomposition 𝒜
+    (φ := g.comp (rowFiniteSignedMap (𝒜 := 𝒜) h).toAddMonoidHom)
+    (ψ := (rowFiniteSignedMap (𝒜 := ℬ) (g ∘ h)).toAddMonoidHom.comp
+      (Finsupp.mapRange.addMonoidHom (f : A →+ B))) fun x q c hc ↦ ?_) u
+  simp only [AddMonoidHom.coe_comp, Function.comp_apply, LinearMap.toAddMonoidHom_coe,
+    Finsupp.mapRange.addMonoidHom_apply, AddMonoidHom.coe_ofClass]
+  rw [rowFiniteSignedMap_single h x hc, Finsupp.mapRange_single,
+    rowFiniteSignedMap_single _ x (Graded.map_mem f hc), map_zsmul_unit, hg, Function.comp_apply]
+
 /-- Applying a graded ring homomorphism coefficientwise commutes with the Koszul-signed extension
 of the images of the generators. -/
 theorem mapRange_rowFiniteSignedMap {F : Type*} [FunLike F A B] [GradedFunLike F 𝒜 ℬ]
     [RingHomClass F A B] (f : F) (h : P → Q →₀ A) (g : P →₀ A) :
     Finsupp.mapRange f (map_zero f) (rowFiniteSignedMap (𝒜 := 𝒜) h g) =
       rowFiniteSignedMap (𝒜 := ℬ) (fun x ↦ Finsupp.mapRange f (map_zero f) (h x))
-        (Finsupp.mapRange f (map_zero f) g) := by
-  refine DFunLike.congr_fun (Finsupp.addHom_ext_of_decomposition 𝒜
-    (φ := (Finsupp.mapRange.addMonoidHom (f : A →+ B)).comp
-      (rowFiniteSignedMap (𝒜 := 𝒜) h).toAddMonoidHom)
-    (ψ := (rowFiniteSignedMap (𝒜 := ℬ) _).toAddMonoidHom.comp
-      (Finsupp.mapRange.addMonoidHom (f : A →+ B))) fun x q c hc ↦ ?_) g
-  classical
-  simp only [AddMonoidHom.coe_comp, Function.comp_apply, LinearMap.toAddMonoidHom_coe,
-    Finsupp.mapRange.addMonoidHom_apply, AddMonoidHom.coe_ofClass]
-  rw [rowFiniteSignedMap_single h x hc, Finsupp.mapRange_single,
-    rowFiniteSignedMap_single _ x (Graded.map_mem f hc)]
-  ext z
-  simp [Units.smul_def]
+        (Finsupp.mapRange f (map_zero f) g) :=
+  map_rowFiniteSignedMap_of_map_smul f (Finsupp.mapRange.addMonoidHom (f : A →+ B))
+    (fun a m ↦ by ext z; simp) h g
 
 variable (f : DGAlgHom hA hB)
 

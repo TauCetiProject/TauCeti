@@ -16,6 +16,8 @@ The Lagrange space on a conforming simplicial mesh consists of functions that va
 the mesh region and are polynomial of degree at most `k` on each closed cell. Continuity on
 the mesh region follows from continuity on the finitely many closed cells. Each cell polynomial
 is uniquely determined, even at degree zero, since the cells have nonempty topological interior.
+For the same reason a Lagrange function is determined by its values almost everywhere on the open
+mesh domain (`TauCeti.SimplicialMesh.eq_of_ae_eq_of_mem_lagrangeSpace`).
 
 For positive degree the global degrees of freedom are evaluations at the union of all local
 Lagrange nodes. The local interpolants of common nodal data agree on cell intersections by
@@ -151,6 +153,26 @@ instance finiteDimensional_lagrangeSpace : FiniteDimensional ℝ (M.lagrangeSpac
   FiniteDimensional.of_injective (LinearMap.pi (M.cellPolynomial k))
     (M.pi_cellPolynomial_injective k)
 
+variable {k} in
+/-- Two Lagrange functions that agree almost everywhere on the open mesh domain, for a measure
+that charges every nonempty open set, are equal. -/
+theorem eq_of_ae_eq_of_mem_lagrangeSpace {μ : MeasureTheory.Measure (EuclideanSpace ℝ (Fin d))}
+    [μ.IsOpenPosMeasure] {f g : EuclideanSpace ℝ (Fin d) → ℝ} (hf : f ∈ M.lagrangeSpace k)
+    (hg : g ∈ M.lagrangeSpace k) (hfg : f =ᵐ[μ.restrict M.domainOpens] g) : f = g := by
+  refine congrArg Subtype.val (M.pi_cellPolynomial_injective k (a₁ := ⟨f, hf⟩) (a₂ := ⟨g, hg⟩) <|
+    funext fun i ↦ ?_)
+  simp only [LinearMap.pi_apply]
+  -- The two cell polynomials agree almost everywhere on the nonempty open interior of the cell.
+  refine Subtype.ext (eq_of_mem_polynomialsDegLE_of_ae_eq_isOpen (mu := μ)
+    (M.cellPolynomial k i _).property (M.cellPolynomial k i _).property isOpen_interior
+    ((M.cell i).interior_closedInterior_nonempty finrank_euclideanSpace_fin) ?_)
+  filter_upwards [MeasureTheory.ae_restrict_of_ae_restrict_of_subset
+      (M.interior_closedInterior_subset_domainOpens i) hfg,
+    MeasureTheory.ae_restrict_mem measurableSet_interior] with y hy hyi
+  rw [← M.eqOn_cellPolynomial k _ i (interior_subset hyi),
+    ← M.eqOn_cellPolynomial k _ i (interior_subset hyi)]
+  exact hy
+
 /-- The global Lagrange nodes are the union of the individual cells' nodes. -/
 def globalNodes : Set (EuclideanSpace ℝ (Fin d)) :=
   ⋃ i, range ((M.cell i).node k)
@@ -202,6 +224,28 @@ theorem globalNodes_inter_closedInterior (hk : 0 < k) (i : Fin M.numCells) :
   · rintro ⟨α, rfl⟩
     exact ⟨M.range_node_subset_globalNodes k i (mem_range_self α),
       (M.cell i).node_mem_closedInterior hk α⟩
+
+variable {k} in
+/-- At positive degree, two Lagrange functions that agree at all global nodes on the
+convex hull of a subset of a cell's vertices agree on that hull. -/
+theorem eqOn_convexHull_of_eqOn_globalNodes (hk : 0 < k)
+    {v w : EuclideanSpace ℝ (Fin d) → ℝ} (hv : v ∈ M.lagrangeSpace k)
+    (hw : w ∈ M.lagrangeSpace k) (i : Fin M.numCells) {t : Set (EuclideanSpace ℝ (Fin d))}
+    (ht : t ⊆ range (M.cell i).points) (heq : EqOn v w (M.globalNodes k ∩ convexHull ℝ t)) :
+    EqOn v w (convexHull ℝ t) := by
+  have hs : convexHull ℝ t ⊆ (M.cell i).closedInterior := by
+    rw [← Affine.Simplex.convexHull_eq_closedInterior]
+    exact convexHull_mono ht
+  let q := M.cellPolynomial k i ⟨v, hv⟩
+  let r := M.cellPolynomial k i ⟨w, hw⟩
+  refine ((M.eqOn_cellPolynomial k ⟨v, hv⟩ i).mono hs).trans
+    (EqOn.trans ?_ ((M.eqOn_cellPolynomial k ⟨w, hw⟩ i).mono hs).symm)
+  apply (M.cell i).eqOn_convexHull_of_eqOn_nodes
+    ((M.cell i).affineSpan_eq_top finrank_euclideanSpace_fin) hk q.property r.property ht
+  intro x hx
+  rw [← M.eqOn_cellPolynomial k ⟨v, hv⟩ i (hs hx.2),
+    ← M.eqOn_cellPolynomial k ⟨w, hw⟩ i (hs hx.2)]
+  exact heq ⟨M.range_node_subset_globalNodes k i hx.1, hx.2⟩
 
 /-- Compatible cell polynomials glue to a Lagrange function. Compatibility is equality on every
 pairwise intersection of closed cells. -/
@@ -310,12 +354,39 @@ theorem lagrangeGlobalElement_evalDof_surjective (hk : 0 < k) :
   rw [hα] at hv hnode
   simp [hv, hnode, f]
 
+variable {k} in
+/-- At positive degree, arbitrary function data have a global Lagrange interpolant. -/
+theorem exists_mem_lagrangeSpace_eqOn_nodes (hk : 0 < k) (f : EuclideanSpace ℝ (Fin d) → ℝ) :
+    ∃ v ∈ M.lagrangeSpace k, EqOn v f (M.globalNodes k) := by
+  obtain ⟨v, hv⟩ := M.lagrangeGlobalElement_evalDof_surjective k hk (fun x => f x)
+  let w := Submodule.inclusion (M.lagrangeGlobalElement_P k).le v
+  refine ⟨w, w.property, fun x hx => ?_⟩
+  have h := congrFun hv ⟨x, hx⟩
+  simpa only [CiarletElement.evalDof_apply, M.lagrangeGlobalElement_dof_apply, w,
+    Submodule.coe_inclusion] using h
+
 /-- **Global unisolvence:** for positive degree, evaluation at the global nodes is bijective, so
 the global Lagrange element is unisolvent. -/
 theorem isUnisolvent_lagrangeGlobalElement (hk : 0 < k) :
     (M.lagrangeGlobalElement k).IsUnisolvent :=
   (CiarletElement.isUnisolvent_iff_bijective _).mpr ⟨M.lagrangeGlobalElement_evalDof_injective k hk,
     M.lagrangeGlobalElement_evalDof_surjective k hk⟩
+
+/-- At positive degree, evaluation of a Lagrange function at the global mesh nodes
+is a linear equivalence with the space of nodal data. -/
+def lagrangeNodesEquiv (hk : 0 < k) : M.lagrangeSpace k ≃ₗ[ℝ] (M.globalNodes k → ℝ) :=
+  (LinearEquiv.ofEq _ _ (M.lagrangeGlobalElement_P k).symm).trans
+    ((M.lagrangeGlobalElement k).dofEquiv (M.isUnisolvent_lagrangeGlobalElement k hk))
+
+@[simp]
+theorem lagrangeNodesEquiv_apply (hk : 0 < k) (v : M.lagrangeSpace k) (a : M.globalNodes k) :
+    M.lagrangeNodesEquiv k hk v a = v.val a := by
+  simp [lagrangeNodesEquiv]
+
+@[simp]
+theorem lagrangeNodesEquiv_symm_apply (hk : 0 < k) (c : M.globalNodes k → ℝ)
+    (a : M.globalNodes k) : ((M.lagrangeNodesEquiv k hk).symm c).val a = c a := by
+  rw [← M.lagrangeNodesEquiv_apply k hk, LinearEquiv.apply_symm_apply]
 
 /-- The cell polynomial of the global interpolant of a function, for positive degree,
 is its local Lagrange interpolant on that cell. -/

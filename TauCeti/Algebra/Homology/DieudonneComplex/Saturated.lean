@@ -38,6 +38,7 @@ de Rham–Witt complex.
 * `TauCeti.DieudonneComplex.IsSaturated.F_d_V_apply`: `F d V = d`.
 * `TauCeti.DieudonneComplex.IsSaturated.V_d_apply`: `V d = p d V`.
 * `TauCeti.DieudonneComplex.Hom.comm_V_apply`: morphisms commute with the Verschiebung.
+* `TauCeti.DieudonneComplex.IsSaturated.of_iso`: saturation is invariant under isomorphism.
 * `TauCeti.DieudonneComplex.IsSaturated.mem_range_F_iterate_iff`: `x` is in the image of `Fʳ`
   iff `d x` is divisible by `pʳ`.
 * `TauCeti.DieudonneComplex.IsSaturated.mem_range_F_of_d_V_iterate`: if `d (Vʳ x)` is divisible
@@ -141,6 +142,28 @@ lemma Hom.comm_V_apply {N : DieudonneComplex.{u} p} (hM : M.IsSaturated) (hN : N
     (f : M ⟶ N) {n : ℤ} (x : M.X n) :
     (f.hom.f n).hom ((hM.V n).hom x) = (hN.V n).hom ((f.hom.f n).hom x) :=
   ((hN.V_eq_iff).2 (by rw [← Hom.comm_F_apply, hM.F_V_apply, map_nsmul])).symm
+
+/-- Saturation is invariant under isomorphisms of Dieudonné complexes. -/
+lemma IsSaturated.of_iso {N : DieudonneComplex.{u} p} (hM : M.IsSaturated) (e : M ≅ N) :
+    N.IsSaturated := by
+  have hb := (isIso_iff_bijective e.hom).1 inferInstance
+  refine ⟨fun n x y hxy ↦ ?_, fun n x y hxy ↦ ?_, fun n x hx ↦ ?_⟩
+  · obtain ⟨a, rfl⟩ := (hb n).2 x
+    obtain ⟨b, rfl⟩ := (hb n).2 y
+    refine congrArg _ (hM.isSMulRegular n ((hb n).1 ?_))
+    simpa only [map_nsmul] using hxy
+  · obtain ⟨a, rfl⟩ := (hb n).2 x
+    obtain ⟨b, rfl⟩ := (hb n).2 y
+    rw [← Hom.comm_F_apply, ← Hom.comm_F_apply] at hxy
+    exact congrArg _ (hM.injective_F n ((hb n).1 hxy))
+  · obtain ⟨a, rfl⟩ := (hb n).2 x
+    obtain ⟨y, hy⟩ := (mem_decalageAddSubgroup_iff _ _).1 hx
+    obtain ⟨b, rfl⟩ := (hb (n + 1)).2 y
+    -- `e` commutes with `d`, so `d a = p • b` and `a` lies in the image of the Frobenius of `M`.
+    have hd := ConcreteCategory.congr_hom (e.hom.hom.comm n (n + 1)) a
+    simp only [ConcreteCategory.comp_apply] at hd
+    obtain ⟨c, rfl⟩ := hM.mem_range_F_iff.2 ⟨b, (hb (n + 1)).1 (by rw [map_nsmul, hy, hd])⟩
+    exact ⟨(e.hom.hom.f n).hom c, (Hom.comm_F_apply e.hom n c).symm⟩
 
 /-- A `p`-torsion-free Dieudonné complex is saturated iff `α_F : M ⟶ E_p(M)` is an
 isomorphism of cochain complexes. -/

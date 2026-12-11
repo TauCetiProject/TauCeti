@@ -52,9 +52,11 @@ determinant signs of the twisted normal operators of the new torus is an analyti
 proved here. For the model operator on the double cover `ℂ ⧸ ker κ`, with coefficients pulled back
 from `C`, the signs of the twists by the restrictions `χ|ker κ` of sign characters `χ` of `C` are
 the cover signs
-(`TauCeti.detLineSign_torusCanonicalDetLineOrientation_of_eq_map_ker_of_domRestrict`). Identifying
-that model operator with the twisted normal operators of the new torus, and the sign `+` of the
-characters of the double cover that are not restrictions, are not proved here.
+(`TauCeti.detLineSign_torusCanonicalDetLineOrientation_of_eq_map_ker_of_domRestrict`), and the
+signs of the twists by the characters of the double cover that are not restrictions are not `-1`,
+so they are the sign `+` at nondegenerate data
+(`TauCeti.detLineSign_torusCanonicalDetLineOrientation_ne_neg_one_of_eq_map_ker`). Identifying
+that model operator with the twisted normal operators of the new torus is not proved here.
 
 ## Main results
 

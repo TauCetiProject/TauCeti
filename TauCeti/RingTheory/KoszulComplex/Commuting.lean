@@ -142,6 +142,12 @@ theorem koszulCochainDifferential_add (D' : ι → Module.End R M) :
       koszulCochainDifferential D + koszulCochainDifferential D' :=
   LinearMap.ext fun ω ↦ funext fun J ↦ by simp [sum_add_distrib]
 
+/-- The Koszul differential is homogeneous in the family of endomorphisms. -/
+theorem koszulCochainDifferential_smul {S : Type*} [Monoid S] [DistribMulAction S M]
+    [SMulCommClass R S M] (r : S) :
+    koszulCochainDifferential (r • D) = r • koszulCochainDifferential D :=
+  LinearMap.ext fun ω ↦ funext fun J ↦ by simp [smul_sum, smul_comm r]
+
 /-- **The Koszul differential of a commuting family squares to zero.** Only distinct members of
 the family need to commute. -/
 theorem koszulCochainDifferential_koszulCochainDifferential
@@ -309,12 +315,18 @@ theorem koszulCochainDifferential_koszulCochainContraction_add (i : ι) (ω : Fi
     rw [add_left_comm, ← sum_add_distrib, sum_eq_zero fun j hj ↦ by
       simpa only [smul_smul] using hpair j hj, add_zero]
 
+/-- **Cartan's formula for a cocycle**: if `d ω = 0`, then `d (ι_i ω)` applies `D i` to every
+coefficient of `ω`. -/
+theorem koszulCochainDifferential_koszulCochainContraction_of_eq_zero (i : ι)
+    {ω : Finset ι → M} (hω : koszulCochainDifferential D ω = 0) :
+    koszulCochainDifferential D (koszulCochainContraction R i ω) = D i ∘ ω := by
+  simpa [hω] using koszulCochainDifferential_koszulCochainContraction_add D i ω
+
 /-- Applying `D i` to the coefficients of a cocycle gives a coboundary. When the `D j` commute
 pairwise, so that Koszul cohomology is defined, this says that `D i` annihilates it. -/
 theorem comp_mem_koszulCoboundaries_of_mem_koszulCocycles (i : ι) {q : ℕ} {ω : Finset ι → M}
     (hω : ω ∈ koszulCocycles D q) : D i ∘ ω ∈ koszulCoboundaries D q := by
-  have hd : koszulCochainDifferential D ω = 0 := hω.2
-  rw [← koszulCochainDifferential_koszulCochainContraction_add D i ω, hd, map_zero, add_zero]
+  rw [← koszulCochainDifferential_koszulCochainContraction_of_eq_zero D i hω.2]
   cases q with
   | zero =>
     rw [koszulCochainContraction_eq_zero_of_mem_koszulCochains_zero i hω.1, map_zero]

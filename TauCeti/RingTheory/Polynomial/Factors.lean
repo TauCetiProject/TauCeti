@@ -32,8 +32,8 @@ statements; the two are compared by Mathlib's `Polynomial.mem_normalizedFactors_
 conjunct order the predicate above follows.
 
 The factors are pairwise coprime, and when `f` is nonzero and squarefree their product is
-associated to `f`, so the ideal `(f)` is the intersection of the ideals `(p)`. That is the input
-for the Chinese Remainder decomposition of `K[X] ⧸ (f)` into the fields `K[X] ⧸ (p)`.
+associated to `f`. The Chinese Remainder Theorem then decomposes `K[X] ⧸ (f)` into the product
+of the fields `K[X] ⧸ (p)`.
 
 ## Main definitions
 
@@ -53,8 +53,8 @@ for the Chinese Remainder decomposition of `K[X] ⧸ (f)` into the fields `K[X] 
 * `Polynomial.Factors.subsingleton_iff_exists_associated_pow`: a polynomial has at most one factor
   exactly when it is a unit times a power of an irreducible polynomial.
 * `Polynomial.Factors.isCoprime`: distinct factors are coprime.
-* `Polynomial.Factors.span_eq_iInf_span`: for `f` nonzero and squarefree,
-  `(f) = ⨅ p, (p)`.
+* `Polynomial.Factors.associated_prod`: for `f` nonzero and squarefree, the product of its
+  distinct monic irreducible factors is associated to `f`.
 * `Polynomial.map_natDegree_normalizedFactors_eq_singleton_iff`: those degrees form a singleton
   exactly when the polynomial is irreducible.
 * `Polynomial.count_one_map_natDegree_normalizedFactors`: a nonzero squarefree polynomial has as
@@ -63,6 +63,8 @@ for the Chinese Remainder decomposition of `K[X] ⧸ (f)` into the fields `K[X] 
   factors of a squarefree polynomial add up to its degree.
 * `Polynomial.monic_squarefree_normalizedFactors_prod`: a product of distinct monic irreducible
   polynomials is monic and squarefree, and its normalized factors are those polynomials.
+* `Polynomial.aroots_le_of_mem_normalizedFactors`: the roots of a normalized factor of `g`, in any
+  domain over the base field, are roots of `g`.
 * `Polynomial.filter_aroots_eq_count_normalizedFactors_nsmul_aroots`: the roots of `g` in an
   extension field at which a monic irreducible `p` vanishes are the roots of `p`, repeated with the
   multiplicity of `p` in the normalized factorization of `g`.
@@ -237,11 +239,6 @@ lemma isCoprime {p q : f.Factors} (hne : p ≠ q) : IsCoprime (p : K[X]) (q : K[
   p.irreducible.coprime_iff_not_dvd.mpr fun h ↦ hne <| Subtype.ext <|
     eq_of_monic_of_associated p.monic q.monic (p.irreducible.associated_of_dvd q.irreducible h)
 
-/-- Distinct monic irreducible factors of `f` span coprime ideals. -/
-lemma isCoprime_span {p q : f.Factors} (hne : p ≠ q) :
-    IsCoprime (Ideal.span {(p : K[X])}) (Ideal.span {(q : K[X])}) :=
-  (Ideal.isCoprime_span_singleton_iff _ _).mpr (isCoprime hne)
-
 /-- A nonzero squarefree polynomial is associated to the product of its distinct monic
 irreducible factors. -/
 lemma associated_prod [Fintype f.Factors] (hsq : Squarefree f) :
@@ -258,16 +255,6 @@ lemma sum_natDegree_le [Fintype f.Factors] :
   exact natDegree_le_of_dvd
     (Fintype.prod_dvd_of_coprime (fun p q hpq ↦ isCoprime hpq) fun p ↦ p.dvd)
     (finite_iff.mp inferInstance)
-
-/-- For `f` nonzero and squarefree, the ideal `(f)` is the intersection of the ideals `(p)` over
-the monic irreducible factors `p` of `f`. This is the input for the Chinese Remainder
-decomposition of `K[X] ⧸ (f)`. -/
-lemma span_eq_iInf_span (hsq : Squarefree f) :
-    Ideal.span {f} = ⨅ p : f.Factors, Ideal.span {(p : K[X])} := by
-  have hf := hsq.ne_zero
-  have : Fintype f.Factors := @Fintype.ofFinite _ (finite hf)
-  rw [Ideal.iInf_span_singleton fun _ _ hpq ↦ isCoprime hpq]
-  exact (Ideal.span_singleton_eq_span_singleton.mpr (associated_prod hsq)).symm
 
 /-- A prime factor of the image of `f` under a ring homomorphism to a commutative semiring
 divides the image of one of the monic irreducible factors of `f`.
@@ -358,6 +345,13 @@ polynomial which splits over `L`.
 section Roots
 
 variable {L : Type*} [Field L] [Algebra K L] [DecidableEq L]
+
+/-- The roots of a normalized irreducible factor `p` of `g`, in any domain over `K`, are roots of
+`g`, with multiplicity. -/
+theorem aroots_le_of_mem_normalizedFactors {S : Type*} [CommRing S] [IsDomain S] [Algebra K S]
+    {g p : K[X]} (hp : p ∈ normalizedFactors g) : p.aroots S ≤ g.aroots S := by
+  have hg : g ≠ 0 := by rintro rfl; simp at hp
+  exact roots.le_of_dvd (map_ne_zero hg) (Polynomial.map_dvd _ (dvd_of_mem_normalizedFactors hp))
 
 /-- The roots in `L` of `g`, counted with multiplicity, at which a monic irreducible `p` vanishes
 are the roots of `p`, each repeated as often as `p` occurs in the normalized factorization of

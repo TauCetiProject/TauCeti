@@ -44,6 +44,9 @@ characters.
   multiplications.
 * `ZMod.natCard_ker_castHom`: for `k ≠ 0` the kernel of the reduction `ZMod n → ZMod k` has
   `Nat.card` equal to `m`; for `m ≠ 0` it has `m` elements.
+* `ZMod.natCard_ker_compLeft_castHom`: the kernel of the coordinatewise reduction
+  `(ZMod n)^σ → (ZMod k)^σ` has `Nat.card` equal to `m ^ |σ|`.
+* `ZMod.castHom_eq_zero_iff_natCast_dvd`: that kernel consists of the multiples of `k`.
 * `ZMod.natCast_mul_eq_zero_iff`: for `m ≠ 0` that kernel is the annihilator of `m`, so that
   multiplying by `m` and reducing modulo `k` detect the same classes.
 * `ZMod.ker_castHom_sq_eq_bot`: for `m ∣ k` that kernel is a square-zero ideal, so that
@@ -177,6 +180,32 @@ theorem natCard_ker_castHom (hk : k ≠ 0) :
     (Equiv.subtypeEquivRight fun y => ?_))).symm.trans (Nat.card_zmod m)
   rw [RingHom.mem_ker]
   exact ((exact_mulCastHom_castHom k h) y).symm
+
+/-- **The coordinatewise reduction `(ZMod n)^σ → (ZMod k)^σ` has `m ^ |σ|` elements in its
+kernel** for `n = m * k` and `k ≠ 0`: its kernel is the product of `|σ|` copies of the kernel of
+the reduction `ZMod n → ZMod k`. -/
+theorem natCard_ker_compLeft_castHom (σ : Type*) [Fintype σ] (hk : k ≠ 0) :
+    Nat.card ((castHom (Dvd.intro_left m h) (ZMod k)).toAddMonoidHom.compLeft σ).ker =
+      m ^ Fintype.card σ := by
+  have e : ((castHom (Dvd.intro_left m h) (ZMod k)).toAddMonoidHom.compLeft σ).ker ≃
+      (σ → RingHom.ker (castHom (Dvd.intro_left m h) (ZMod k))) :=
+    (Equiv.subtypeEquivRight fun v ↦ by
+      simp only [AddMonoidHom.mem_ker, funext_iff, AddMonoidHom.compLeft_apply,
+        Function.comp_apply, RingHom.toAddMonoidHom_eq_coe, AddMonoidHom.coe_ofClass, Pi.zero_apply,
+        RingHom.mem_ker]).trans Equiv.subtypePiEquivPi
+  rw [Nat.card_congr e, Nat.card_fun, Nat.card_eq_fintype_card (α := σ),
+    natCard_ker_castHom k h hk]
+
+/-- **The kernel of the reduction `ZMod n → ZMod k` consists of the multiples of `k`** for
+`n = m * k`: a class reduces to zero modulo `k` exactly when `k` divides it in `ZMod n`. -/
+theorem castHom_eq_zero_iff_natCast_dvd (z : ZMod n) :
+    castHom (Dvd.intro_left m h) (ZMod k) z = 0 ↔ (k : ZMod n) ∣ z := by
+  constructor
+  · intro hz
+    obtain ⟨a, rfl⟩ := ((exact_mulCastHom_castHom k h) z).mp hz
+    exact ⟨a.cast, by rw [mulCastHom_apply, mul_comm]⟩
+  · rintro ⟨c, rfl⟩
+    rw [map_mul, map_natCast, natCast_self, zero_mul]
 
 /-- **The kernel of the reduction `ZMod n → ZMod k` is the annihilator of `m`** for `n = m * k`
 and `m ≠ 0`: `m * z` vanishes modulo `m * k` exactly when `z` vanishes modulo `k`. -/

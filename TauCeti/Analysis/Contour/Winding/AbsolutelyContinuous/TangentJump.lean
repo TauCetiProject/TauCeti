@@ -24,11 +24,12 @@ then the difference of winding numbers across the normal line at `γ t₀`,
 tends to `1` as `h → 0⁺`. When `γ` is closed (`γ a = γ b`), integer-valuedness of the off-trace
 winding number upgrades this limit to exact equality `= + 1` for all sufficiently small `h > 0`.
 
-Unlike `TauCeti.Contour.exists_forall_windingNumber_eq_add_one_of_eqOn_segment`, the curve need not
-contain a straight segment: near `t₀` the Fréchet derivative confines both `γ` and a three-piece
-polygonal tangent replacement to the complement of each normal ray `γ t₀ ± (0, ∞) • (I * v)`, which
-is star-shaped about `γ t₀`. Star-convex homotopy invariance replaces the local arc of `γ` by that
-polygonal replacement, reducing the jump to `tendsto_windingNumber_segment_sub`.
+Unlike `AbsolutelyContinuousOnInterval.exists_forall_windingNumber_eq_add_one_of_eqOn_segment`,
+the curve need not contain a straight segment: near `t₀` the Fréchet derivative confines both `γ`
+and a three-piece polygonal tangent replacement to the complement of each normal ray
+`γ t₀ ± (0, ∞) • (I * v)`, which is star-shaped about `γ t₀`. Star-convex homotopy invariance
+replaces the local arc of `γ` by that polygonal replacement, reducing the jump to
+`tendsto_windingNumber_segment_sub`.
 
 ## Main results
 

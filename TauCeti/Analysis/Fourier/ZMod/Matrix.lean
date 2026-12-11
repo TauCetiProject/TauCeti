@@ -6,11 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Fourier.ZMod
+public import Mathlib.LinearAlgebra.Eigenspace.Basic
+public import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
 public import Mathlib.LinearAlgebra.Matrix.Circulant
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import Mathlib.LinearAlgebra.UnitaryGroup
 import Mathlib.LinearAlgebra.Matrix.ToLin
 public import TauCeti.Topology.Algebra.InfiniteSum.DiscreteConvolution
+import TauCeti.LinearAlgebra.Matrix.Circulant
+import TauCeti.Analysis.SpecialFunctions.Complex.CircleAddChar
+import TauCeti.RingTheory.RootsOfUnity.Chebotarev
 
 /-!
 # The discrete Fourier matrix and circulant matrices
@@ -38,21 +43,37 @@ These identities are what turn a factorization of `F` into a factorization of it
 * `TauCeti.dftMatrix_mul_circulant`: the Fourier matrix intertwines a circulant matrix with
   the diagonal matrix of the discrete Fourier transform of its first column.
 * `TauCeti.circulant_eq_inv_dftMatrix_mul_diagonal_mul`: the resulting similarity formula.
+* `TauCeti.charpoly_circulant`, `TauCeti.roots_charpoly_circulant`, `TauCeti.spectrum_circulant`:
+  the eigenvalues of a circulant matrix, with multiplicity, are the values of the discrete Fourier
+  transform of its first column.
+* `TauCeti.circulant_mulVec_stdAddChar_mul`, `TauCeti.hasEigenvector_circulant`: the character
+  `j ↦ ZMod.stdAddChar (j * k)`, the `k`-th column of `Fᴴ`, is an eigenvector of the circulant
+  with first column `a`, with eigenvalue `ZMod.dft a k`.
+* `TauCeti.det_circulant`, `TauCeti.isUnit_circulant_iff`: its determinant is the product of
+  those values, so it is invertible exactly when the transform of its first column has no zero.
 * `TauCeti.dftMatrix_mul_shift`: the Fourier matrix intertwines the cyclic shift by `s` with
   the diagonal matrix whose entry at frequency `k` is `ZMod.stdAddChar (-(s * k))`.
 * `TauCeti.dft_mul_eq_addRingConvolution`: `N • dft (a * b) = dft a ⋆ᵣ₊ dft b`.
+* `TauCeti.det_submatrix_dftMatrix_ne_zero`: for a prime `p`, every square submatrix
+  `(dftMatrix p).submatrix a b` with injective `a, b : ι → ZMod p` has nonzero determinant
+  (Chebotarëv's theorem).
 
 ## References
 
 * M. Vetterli, J. Kovačević and V. K. Goyal, *Foundations of Signal Processing*,
   §3.6.3, equations (3.181a) and (3.181b), p. 259 of version 1.1.
 * G. Plonka, D. Potts, G. Steidl and M. Tasche, *Numerical Fourier Analysis*, Birkhäuser, 2018,
-  §3.2, (3.28), pp. 119–120, and Theorem 3.16, p. 124.
+  §3.2, (3.28), pp. 119–120, and Theorem 3.16, p. 124; §3.3, Corollary 3.33, (3.48),
+  pp. 138–139.
+* N. G. Chebotarëv (1926), as presented in P. Stevenhagen and H. W. Lenstra, Jr., *Chebotarëv and
+  his density theorem*, Math. Intelligencer 18 (1996), no. 2, pp. 26–37.
+* T. Tao, *An uncertainty principle for cyclic groups of prime order*, Math. Res. Lett. 12 (2005),
+  121–127 (arXiv:math/0308286), Lemma 1.3.
 -/
 
 public section
 
-open Matrix
+open Matrix Polynomial
 open scoped DiscreteConvolution ZMod
 
 namespace TauCeti
@@ -133,6 +154,68 @@ theorem circulant_eq_inv_dftMatrix_mul_diagonal_mul (v : ZMod N → ℂ) :
   exact (Matrix.nonsing_inv_mul_cancel_left _ _
     ((Matrix.isUnit_iff_isUnit_det _).mp (isUnit_dftMatrix N))).symm
 
+/-- The characteristic polynomial of the circulant with first column `v` is the product of the
+linear factors `X - C (𝓕 v k)`: the Fourier matrix conjugates it to the diagonal matrix of
+`ZMod.dft v`. -/
+theorem charpoly_circulant (v : ZMod N → ℂ) :
+    (circulant v).charpoly = ∏ k, (X - C (ZMod.dft v k)) := by
+  rw [circulant_eq_inv_dftMatrix_mul_diagonal_mul, ← (isUnit_dftMatrix N).unit_spec,
+    charpoly_units_conj', charpoly_diagonal]
+
+/-- The eigenvalues of the circulant with first column `v`, counted with multiplicity as the
+roots of its characteristic polynomial, are the values of the discrete Fourier transform of `v`. -/
+theorem roots_charpoly_circulant (v : ZMod N → ℂ) :
+    (circulant v).charpoly.roots = Finset.univ.val.map (ZMod.dft v) := by
+  have h : Finset.univ.val.map (fun k ↦ X - C (ZMod.dft v k)) =
+      (Finset.univ.val.map (ZMod.dft v)).map fun a ↦ X - C a :=
+    (Multiset.map_map (fun a ↦ X - C a) (ZMod.dft v) _).symm
+  rw [charpoly_circulant, Finset.prod_eq_multiset_prod, h, roots_multiset_prod_X_sub_C]
+
+/-- The spectrum of the circulant with first column `v` is the set of values of the discrete
+Fourier transform of `v`. -/
+theorem spectrum_circulant (v : ZMod N → ℂ) :
+    spectrum ℂ (circulant v) = Set.range (ZMod.dft v) := by
+  ext r
+  rw [mem_spectrum_iff_isRoot_charpoly, charpoly_circulant, IsRoot.def, eval_prod,
+    Finset.prod_eq_zero_iff]
+  simp [sub_eq_zero, eq_comm (a := r)]
+
+/-- The circulant with first column `a` multiplies the character `j ↦ ZMod.stdAddChar (j * k)`,
+the `k`-th column of the conjugate transpose of the Fourier matrix, by `ZMod.dft a k`. -/
+theorem circulant_mulVec_stdAddChar_mul (a : ZMod N → ℂ) (k : ZMod N) :
+    circulant a *ᵥ (fun j ↦ (ZMod.stdAddChar (j * k) : ℂ)) =
+      ZMod.dft a k • fun j ↦ (ZMod.stdAddChar (j * k) : ℂ) := by
+  have hψ : ⇑((ZMod.stdAddChar (N := N)).mulShift k) = fun j ↦ ZMod.stdAddChar (j * k) := by
+    funext j
+    rw [AddChar.mulShift_apply, mul_comm]
+  have hdft : ∑ m, a m * (ZMod.stdAddChar (N := N)).mulShift k (-m) = ZMod.dft a k := by
+    rw [ZMod.dft_apply]
+    refine Fintype.sum_congr _ _ fun m ↦ ?_
+    rw [AddChar.mulShift_apply, smul_eq_mul, mul_comm, mul_neg, mul_comm k]
+  rw [← hψ, Matrix.circulant_mulVec_addChar, hdft]
+
+/-- **The characters are eigenvectors of every circulant matrix.** The character
+`j ↦ ZMod.stdAddChar (j * k)`, the `k`-th column of the conjugate transpose of the Fourier matrix,
+is an eigenvector of the circulant with first column `a`, with eigenvalue `ZMod.dft a k`. See
+Plonka, Potts, Steidl and Tasche, *Numerical Fourier Analysis*, Corollary 3.33, (3.48). -/
+theorem hasEigenvector_circulant (a : ZMod N → ℂ) (k : ZMod N) :
+    Module.End.HasEigenvector (circulant a).mulVecLin (ZMod.dft a k)
+      (fun j ↦ (ZMod.stdAddChar (j * k) : ℂ)) := by
+  refine ⟨Module.End.mem_eigenspace_iff.2 ?_, fun h ↦ ?_⟩
+  · rw [Matrix.mulVecLin_apply, circulant_mulVec_stdAddChar_mul]
+  · simpa using congrFun h 0
+
+/-- The determinant of the circulant with first column `v` is the product of the values of the
+discrete Fourier transform of `v`. -/
+theorem det_circulant (v : ZMod N → ℂ) : (circulant v).det = ∏ k, ZMod.dft v k := by
+  rw [circulant_eq_inv_dftMatrix_mul_diagonal_mul, det_conj' (isUnit_dftMatrix N), det_diagonal]
+
+/-- The circulant with first column `v` is invertible exactly when the discrete Fourier transform
+of `v` has no zero. -/
+theorem isUnit_circulant_iff (v : ZMod N → ℂ) :
+    IsUnit (circulant v) ↔ ∀ k, ZMod.dft v k ≠ 0 := by
+  simp [isUnit_iff_isUnit_det, det_circulant, Finset.prod_ne_zero_iff]
+
 /-- The Fourier matrix is symmetric. -/
 @[simp]
 theorem transpose_dftMatrix : (dftMatrix N)ᵀ = dftMatrix N := by
@@ -203,5 +286,33 @@ theorem dftMatrix_unitary :
       ((Real.sqrt N : ℂ)⁻¹ • dftMatrix N) ∈ Matrix.unitaryGroup (ZMod N) ℂ :=
   ⟨transpose_dftMatrix, conjTranspose_dftMatrix_mul_dftMatrix,
     dftMatrix_mul_conjTranspose_dftMatrix, inv_dftMatrix, inv_sqrt_smul_dftMatrix_mem_unitaryGroup⟩
+
+end TauCeti
+
+namespace TauCeti
+
+/-- **Chebotarëv's theorem for square minors of the prime-modulus discrete Fourier matrix**
+(Chebotarëv 1926; Stevenhagen–Lenstra 1996; Tao 2005, Lemma 1.3), specializing
+`Polynomial.IsRoot.det_pow_mul_ne_zero_of_cyclotomic`. For a prime `p`, a finite index type `ι`,
+and injective maps `a, b : ι → ZMod p`, the square submatrix `(dftMatrix p).submatrix a b` has
+nonzero determinant. -/
+theorem det_submatrix_dftMatrix_ne_zero {ι : Type*} [Fintype ι] [DecidableEq ι] {p : ℕ}
+    [Fact p.Prime] {a b : ι → ZMod p} (ha : Function.Injective a) (hb : Function.Injective b) :
+    ((dftMatrix p).submatrix a b).det ≠ 0 := by
+  have hp : p.Prime := Fact.out
+  have hζ : (Polynomial.cyclotomic (p ^ (0 + 1)) ℂ).IsRoot (ZMod.stdAddChar (1 : ZMod p)) := by
+    simpa only [zero_add, pow_one] using
+      (ZMod.isPrimitiveRoot_stdAddChar_one p).isRoot_cyclotomic hp.pos
+  have hmat : (dftMatrix p).submatrix a b =
+      Matrix.of fun i j ↦ (ZMod.stdAddChar (1 : ZMod p)) ^ ((-a i).val * (b j).val) := by
+    ext i j
+    simp only [Matrix.submatrix_apply, dftMatrix_apply, Matrix.of_apply,
+      ← AddChar.map_nsmul_eq_pow, nsmul_eq_mul, mul_one, Nat.cast_mul, ZMod.natCast_zmod_val,
+      neg_mul]
+    rw [mul_comm]
+  rw [hmat]
+  exact hζ.det_pow_mul_ne_zero_of_cyclotomic hp
+    (by simpa only [ZMod.natCast_zmod_val, Function.comp_def] using neg_injective.comp ha)
+    (by simpa only [ZMod.natCast_zmod_val] using hb)
 
 end TauCeti

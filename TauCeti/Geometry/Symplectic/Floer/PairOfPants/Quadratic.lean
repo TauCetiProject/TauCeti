@@ -8,8 +8,9 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Fredholm
 public import TauCeti.Geometry.Symplectic.Floer.Transversality.Conformal
 public import TauCeti.Geometry.Symplectic.Complex.ImInner.QuadraticHamiltonian
-import TauCeti.Analysis.Complex.HolomorphicFunctions.Lp.Removable
-import TauCeti.Analysis.Complex.Wirtinger.Holomorphic
+import TauCeti.Analysis.Complex.HolomorphicFunctions.Lp.Covector
+import TauCeti.Geometry.Symplectic.Floer.Linearization.Quadratic
+import TauCeti.Analysis.Complex.ThricePuncturedSphere.End.SmoothTransition
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition.Integral
 import TauCeti.MeasureTheory.Function.L2Space.InnerSL
 
@@ -41,6 +42,17 @@ operators at its ends.
   Fredholm (`isFredholm_floerConformalSobolevOperator_pairOfPants_div_two_mul_norm_sq`) and hence
   onto (`surjective_floerConformalSobolevOperator_pairOfPants_div_two_mul_norm_sq`), so its index
   is the dimension of its kernel.
+* **The end data.** In the positive end chart of the end `q` the end Hamiltonian is
+  `(±c_q / 2) ‖y‖²` (`TauCeti.SymplecticForm.positiveEndHamiltonian_div_two_mul_norm_sq`), with
+  the constant orbit `0`, nondegenerate for `c_q ∉ 2πℤ`
+  (`TauCeti.SymplecticForm.isNondegenerateFixedPt_zero_positiveEndHamiltonian_div_two_mul_norm_sq`),
+  of Conley–Zehnder index `-n (⌊±c_q / 2π⌋ + ⌈±c_q / 2π⌉)`
+  (`orbitConleyZehnderIndex_zero_positiveEndHamiltonian_div_two_mul_norm_sq` in the namespace
+  `TauCeti.SymplecticForm`), which is `±n` for `-2π < c_q < 0`; and a map vanishing near a point
+  solves there the Floer equation of the model
+  (`isComplexLinearMap_perturbedFDeriv_pairOfPants_div_two_mul_norm_sq_of_eventuallyEq_zero` in
+  the namespace `TauCeti.SymplecticForm`). These are the end hypotheses of the invariance of the
+  index under the data over the core, for data that agree with the model on the ends.
 
 **Proof of the vanishing.** An element of `L²` orthogonal to the range of `D` is a covector field
 `η` on `S`, of class `C²`, annihilated by the formal adjoint `D^*`
@@ -51,13 +63,11 @@ zeroth-order coefficient of `D` is `-(∂s g + ∂t g i)` for the exponent
 is the real part of that of the end coordinate
 (`TauCeti.ThricePuncturedSphere.Puncture.hasFDerivAt_re_endCoord`), whose imaginary
 part is the angular form `dt_q` carrying the perturbation. So the weighted field `θ = e^g η`
-satisfies the Cauchy–Riemann equation `∂s θ + (∂t θ) ∘ i = 0` on `S`, and for every vector `v` the
-function `θ(w) v - i θ(w) (i v)` is holomorphic on `ℂ ∖ {0, 1}`. On the input ends `g ≤ 0`, since
-`c_q ≤ 0`, and on the output end `g ≤ log (1 + |w|)`, since `c_q ≥ -2π`; so these functions are
-square integrable for the weight `(1 + |w|)⁻²`, and they vanish by Liouville's theorem in weighted
-`L²` off a finite set
-(`TauCeti.HolomorphicFunctions.eqOn_zero_of_integrableOn_sq_norm_div_one_add_norm_sq`). Hence
-`η = 0`.
+satisfies the Cauchy–Riemann equation `∂s θ + (∂t θ) ∘ i = 0` on `S`. On the input ends `g ≤ 0`,
+since `c_q ≤ 0`, and on the output end `g ≤ log (1 + |w|)`, since `c_q ≥ -2π`
+(`TauCeti.ThricePuncturedSphere.Puncture.neg_mul_smoothTransitionIntegral_endCoord_inf_le_log`);
+so `η = 0` by Liouville's theorem in weighted `L²` for such covector fields
+(`TauCeti.HolomorphicFunctions.eqOn_zero_preimage_of_integrableOn_sq_norm_of_le_log`).
 
 The kernel of `D`, which then determines its index, is not computed here.
 
@@ -75,7 +85,7 @@ public section
 noncomputable section
 
 open Complex Real Function Set Filter MeasureTheory
-open scoped Topology InnerProductSpace ENNReal
+open scoped Topology InnerProductSpace ENNReal Manifold
 
 namespace TauCeti.SymplecticForm
 
@@ -127,54 +137,18 @@ private theorem hasFDerivAt_modelWeight (c : Puncture → ℝ) {w : ℂ} (hw : w
       q.endSign_mul_self
   exact HasFDerivAt.fun_sum fun q _ ↦ hq q
 
-/-- The term of the output end in the exponent `g` is at most `log (1 + |w|)` when
-`c_∞ ≥ -2π`: there `±s_∞ = log |w / 2| / 2π`. -/
-private theorem endSign_mul_mul_smoothTransitionIntegral_inf_le {c : Puncture → ℝ}
-    (hc : -(2 * π) ≤ c inf) (w : ℂ) : inf.endSign * c inf *
-      smoothTransitionIntegral (inf.endSign * (inf.endCoord w).re - 1) ≤
-        Real.log (1 + ‖w‖) := by
-  rw [endSign_inf, neg_one_mul, neg_one_mul, re_endCoord, endCenter_inf, endScale_inf, sub_zero,
-    neg_div, neg_neg]
-  set x := Real.log ‖w / 2‖ / (2 * π) - 1
-  have hlog : 0 ≤ Real.log (1 + ‖w‖) := Real.log_nonneg (by linarith [norm_nonneg w])
-  rcases le_total 0 (-c inf) with - | hc'
-  · have hlw : Real.log ‖w / 2‖ ≤ Real.log (1 + ‖w‖) := by
-      rcases eq_or_ne w 0 with rfl | hw0
-      · simp
-      · refine Real.log_le_log (norm_pos_iff.2 (div_ne_zero hw0 two_ne_zero)) ?_
-        rw [norm_div, Complex.norm_two]
-        linarith [norm_nonneg w]
-    have hx : 2 * π * max x 0 ≤ Real.log (1 + ‖w‖) := by
-      rcases le_total x 0 with h | h
-      · simpa [max_eq_right h] using hlog
-      · rw [max_eq_left h]
-        have := Real.pi_pos
-        calc 2 * π * x = Real.log ‖w / 2‖ - 2 * π := by simp only [x]; field_simp
-          _ ≤ Real.log (1 + ‖w‖) := by linarith
-    calc -c inf * smoothTransitionIntegral x ≤ 2 * π * max x 0 :=
-          mul_le_mul (by linarith) (smoothTransitionIntegral_le_max x)
-            (smoothTransitionIntegral_nonneg x) (by positivity)
-      _ ≤ Real.log (1 + ‖w‖) := hx
-  · exact (mul_nonpos_of_nonpos_of_nonneg hc' (smoothTransitionIntegral_nonneg x)).trans hlog
-
 /-- **The weight on the input ends and at the output end.** If `c_q ≤ 0` on the input ends and
-`c_q ≥ -2π` on the output end, then `e^{2g} ≤ (1 + |w|)²`. -/
-private theorem exp_two_mul_modelWeight_le {c : Puncture → ℝ} (hc₀ : c zero ≤ 0)
+`c_q ≥ -2π` on the output end, then `g ≤ log (1 + |w|)`. -/
+private theorem modelWeight_le_log {c : Puncture → ℝ} (hc₀ : c zero ≤ 0)
     (hc₁ : c one ≤ 0) (hc : -(2 * π) ≤ c inf) (w : ℂ) :
-    Real.exp (2 * modelWeight c w) ≤ (1 + ‖w‖) ^ 2 := by
+    modelWeight c w ≤ Real.log (1 + ‖w‖) := by
   -- The output end contributes at most `log (1 + |w|)`, the input ends at most `0`.
-  have hle : modelWeight c w ≤ Real.log (1 + ‖w‖) := by
-    rw [modelWeight, ← Fintype.sum_ite_eq' inf fun _ ↦ Real.log (1 + ‖w‖)]
-    refine Finset.sum_le_sum fun q _ ↦ ?_
-    rcases q with _ | _ | _
-    · simpa using mul_nonpos_of_nonpos_of_nonneg hc₀ (smoothTransitionIntegral_nonneg _)
-    · simpa using mul_nonpos_of_nonpos_of_nonneg hc₁ (smoothTransitionIntegral_nonneg _)
-    · simpa using endSign_mul_mul_smoothTransitionIntegral_inf_le hc w
-  calc Real.exp (2 * modelWeight c w) ≤ Real.exp (2 * Real.log (1 + ‖w‖)) :=
-        Real.exp_le_exp.2 (by linarith)
-    _ = (1 + ‖w‖) ^ 2 := by
-        rw [mul_comm, Real.exp_mul, Real.exp_log (by positivity)]
-        norm_cast
+  rw [modelWeight, ← Fintype.sum_ite_eq' inf fun _ ↦ Real.log (1 + ‖w‖)]
+  refine Finset.sum_le_sum fun q _ ↦ ?_
+  rcases q with _ | _ | _
+  · simpa using mul_nonpos_of_nonpos_of_nonneg hc₀ (smoothTransitionIntegral_nonneg _)
+  · simpa using mul_nonpos_of_nonpos_of_nonneg hc₁ (smoothTransitionIntegral_nonneg _)
+  · simpa using neg_mul_smoothTransitionIntegral_endCoord_inf_le_log hc w
 
 attribute [local instance] InnerProductSpace.complexToReal
 
@@ -196,25 +170,15 @@ theorem floerLinearizationCoeff_pairOfPants_div_two_mul_norm_sq (c : Puncture �
       -((∑ q, ((c q * smoothTransition (q.endSign *
           (q.endCoord (equivRealProdCLM.symm z)).re - 1) : ℝ) : ℂ) *
         (starRingEnd ℂ) ((-(2 * π * (equivRealProdCLM.symm z - q.endCenter)))⁻¹)) • v) := by
-  set w := equivRealProdCLM.symm z
-  rw [floerLinearizationCoeff_apply, pairOfPantsPerturbation_div_two_mul_norm_sq c w 1,
-    pairOfPantsPerturbation_div_two_mul_norm_sq c w I,
-    hamiltonianVectorField_imInnerSymplecticForm_mul_norm_sq,
-    hamiltonianVectorField_imInnerSymplecticForm_mul_norm_sq]
-  simp only [fderiv_fun_const, Pi.zero_apply, zero_apply, zero_sub,
-    fderiv_fun_const_smul differentiableAt_fun_id, fderiv_fun_id,
-    smul_apply, ContinuousLinearMap.id_apply,
-    LinearMap.coe_toContinuousLinearMap', AlmostComplexStructure.ofComplexModule_apply, smul_smul,
-    ← sub_smul, ← neg_smul]
-  congr 1
-  have h (A B : ℂ) : -(-2 * A * I) - I * (-2 * B * I) = 2 * A * I - 2 * B := by
-    linear_combination (2 * B) * I_sq
+  refine (floerLinearizationCoeff_mul_norm_sq (pairOfPantsPerturbation_div_two_mul_norm_sq c _ 1)
+    (pairOfPantsPerturbation_div_two_mul_norm_sq c _ I) v).trans ?_
+  rw [← Complex.coe_smul, ← Complex.coe_smul, smul_smul, ← sub_smul]
+  congr 2
   push_cast
-  rw [h, Finset.mul_sum, Finset.mul_sum, Finset.sum_mul, ← Finset.sum_sub_distrib,
-    ← Finset.sum_neg_distrib]
+  rw [Finset.mul_sum, Finset.mul_sum, Finset.sum_mul, ← Finset.sum_sub_distrib]
   refine Finset.sum_congr rfl fun q _ ↦ ?_
   simp only [endAngularForm_apply]
-  generalize (-(2 * (π : ℂ) * (w - q.endCenter)))⁻¹ = κ
+  generalize (-(2 * (π : ℂ) * (equivRealProdCLM.symm z - q.endCenter)))⁻¹ = κ
   apply Complex.ext <;> simp <;> ring
 
 /-! ### The data of the model operator -/
@@ -256,110 +220,7 @@ private theorem floerLinearizationCoeff_eq_modelSlope (c : Puncture → ℝ) (z 
   generalize (-(2 * (π : ℂ) * (equivRealProdCLM.symm z - q.endCenter)))⁻¹ = κ
   apply Complex.ext <;> simp
 
-/-- **The conjugated cokernel equation.** If the formal adjoint of the model operator annihilates
-a covector field `η` at `z`, then `∂s η + (∂t η) ∘ i + (∂s g) η + (∂t g) η ∘ i = 0` at `z`: the
-weighted field `e^g η` satisfies the Cauchy–Riemann equation there. -/
-private theorem cauchyRiemann_of_floerLinearizationAdjoint_eq_zero (c : Puncture → ℝ)
-    {η : ℝ × ℝ → F →L[ℝ] ℝ} {z : ℝ × ℝ} (hη : DifferentiableAt ℝ η z)
-    (hD : (imInnerSymplecticForm F).floerLinearizationAdjoint modelComplexStructure
-        (modelPerturbation c 1) (modelPerturbation c I) (fun _ ↦ 0) η z = 0) (u : F) :
-    fderiv ℝ η z (1, 0) u + modelSlope c (equivRealProdCLM.symm z) 1 * η z u +
-      (fderiv ℝ η z (0, 1) (I • u) + modelSlope c (equivRealProdCLM.symm z) I * η z (I • u)) =
-        0 := by
-  rw [floerLinearizationAdjoint_eq_neg hη (differentiableAt_const _), fderiv_fun_const,
-    neg_eq_zero] at hD
-  have h := congrArg (fun T : F →L[ℝ] ℝ ↦ T u) hD
-  simp only [Pi.zero_apply, zero_apply, zero_sub,
-    add_apply, ContinuousLinearMap.coe_comp, Function.comp_apply,
-    neg_apply, floerLinearizationCoeff_eq_modelSlope, map_neg, neg_neg,
-    map_add, map_smul, LinearMap.coe_toContinuousLinearMap',
-    AlmostComplexStructure.ofComplexModule_apply, ContinuousLinearMap.comp_neg] at h
-  rw [stdComplexLineReal_eq, stdComplexLineImag_eq, smul_eq_mul, smul_eq_mul] at h
-  linear_combination h
-
 /-! ### The cokernel of the model operator -/
-
-/-- **The components of the weighted cokernel field are holomorphic.** If the formal adjoint of
-the model operator annihilates a differentiable covector field `η` at every point of `S`, then for
-every vector `v` the function `w ↦ θ(w) v - i θ(w) (i v)` of the weighted field `θ = e^g η` is
-holomorphic on `ℂ ∖ {0, 1}`. -/
-private theorem differentiableOn_exp_smul_apply_sub_I_mul (c : Puncture → ℝ)
-    {η : ℝ × ℝ → F →L[ℝ] ℝ} (hη : ∀ z ∈ thricePuncturedSphereReal, DifferentiableAt ℝ η z)
-    (hD : ∀ z ∈ thricePuncturedSphereReal,
-      (imInnerSymplecticForm F).floerLinearizationAdjoint modelComplexStructure
-        (modelPerturbation c 1) (modelPerturbation c I) (fun _ ↦ 0) η z = 0) (v : F) :
-    DifferentiableOn ℂ (fun w : ℂ ↦
-      ((Real.exp (modelWeight c w) * η (equivRealProdCLM w) v : ℝ) : ℂ) -
-        I * (Real.exp (modelWeight c w) * η (equivRealProdCLM w) (I • v) : ℝ))
-      ({0, 1} : Set ℂ)ᶜ := by
-  intro w hw
-  have hw' : w ≠ 0 ∧ w ≠ 1 := by simpa [not_or] using hw
-  have hz : equivRealProdCLM w ∈ thricePuncturedSphereReal := by
-    rw [thricePuncturedSphereReal_def, Set.mem_ofPred_eq, equivRealProdCLM.symm_apply_apply]
-    exact hw'
-  -- The real derivative of `w ↦ e^{g(w)} η(w) u`.
-  have hθ (u : F) : HasFDerivAt (fun w : ℂ ↦ Real.exp (modelWeight c w) * η (equivRealProdCLM w) u)
-      (Real.exp (modelWeight c w) • (ContinuousLinearMap.apply ℝ ℝ u ∘L
-          fderiv ℝ η (equivRealProdCLM w) ∘L (equivRealProdCLM : ℂ →L[ℝ] ℝ × ℝ)) +
-        (η (equivRealProdCLM w) u * Real.exp (modelWeight c w)) • modelSlope c w) w := by
-    have h1 := ((ContinuousLinearMap.apply ℝ ℝ u).hasFDerivAt.comp w
-      ((hη _ hz).hasFDerivAt.comp w equivRealProdCLM.hasFDerivAt))
-    exact ((hasFDerivAt_modelWeight c hw').exp.mul h1).congr_fderiv (by
-      ext h
-      simp only [equivRealProdCLM_apply, comp_apply, ContinuousLinearMap.apply_apply, add_apply,
-        smul_apply, ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe, smul_eq_mul,
-        add_right_inj]
-      ring)
-  have hcr := cauchyRiemann_of_floerLinearizationAdjoint_eq_zero c (hη _ hz) (hD _ hz)
-  have hφ := (Complex.ofRealCLM.hasFDerivAt.comp w (hθ v)).sub
-    ((Complex.ofRealCLM.hasFDerivAt.comp w (hθ (I • v))).const_mul I)
-  refine ((differentiableAt_iff_conjWirtingerDeriv_apply_one_eq_zero
-    hφ.differentiableAt).2 ?_).differentiableWithinAt
-  rw [conjWirtingerDeriv_apply, hφ.fderiv]
-  -- The real and imaginary parts are the conjugated cokernel equation at `v` and at `i v`.
-  have h₁ := hcr v
-  have h₂ := hcr (I • v)
-  simp only [smul_smul, I_mul_I, neg_one_smul, map_neg] at h₂
-  simp only [equivRealProdCLM.symm_apply_apply] at h₁ h₂
-  have he1 : (equivRealProdCLM : ℂ →L[ℝ] ℝ × ℝ) 1 = (1, 0) := by simp [equivRealProdCLM_apply]
-  have heI : (equivRealProdCLM : ℂ →L[ℝ] ℝ × ℝ) I = (0, 1) := by simp [equivRealProdCLM_apply]
-  simp only [sub_apply, ContinuousLinearMap.coe_comp, Function.comp_apply,
-    add_apply, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul,
-    ContinuousLinearMap.apply_apply, ofRealCLM_apply, he1, heI, mul_one]
-  refine mul_eq_zero_of_right _ ?_
-  set z := equivRealProdCLM w
-  set e := Real.exp (modelWeight c w)
-  apply Complex.ext
-  · simp
-    linear_combination e * h₁
-  · simp
-    linear_combination -e * h₂
-
-omit [FiniteDimensional ℂ F] in
-/-- **The pointwise weighted bound.** If `e^{2g(w)} ≤ (1 + |w|)²`, the component
-`e^{g(w)} (η(w) v - i η(w) (i v))` of the weighted field satisfies
-`‖·‖² / (1 + |w|)² ≤ 4 ‖v‖² ‖η(w)‖²`. -/
-private theorem norm_sq_div_le_of_exp_two_mul_modelWeight_le {c : Puncture → ℝ} {w : ℂ}
-    (hw : Real.exp (2 * modelWeight c w) ≤ (1 + ‖w‖) ^ 2) (η : F →L[ℝ] ℝ) (v : F) :
-    ‖((Real.exp (modelWeight c w) * η v : ℝ) : ℂ) -
-        I * (Real.exp (modelWeight c w) * η (I • v) : ℝ)‖ ^ 2 / (1 + ‖w‖) ^ 2 ≤
-      4 * ‖v‖ ^ 2 * ‖η‖ ^ 2 := by
-  set e := Real.exp (modelWeight c w)
-  have hnorm : ‖((e * η v : ℝ) : ℂ) - I * (e * η (I • v) : ℝ)‖ ≤ 2 * e * ‖η‖ * ‖v‖ := by
-    have h1 : |η v| ≤ ‖η‖ * ‖v‖ := η.le_opNorm v
-    have h2 : |η (I • v)| ≤ ‖η‖ * ‖v‖ := by simpa [norm_smul] using η.le_opNorm (I • v)
-    have he : 0 < e := Real.exp_pos _
-    calc ‖((e * η v : ℝ) : ℂ) - I * (e * η (I • v) : ℝ)‖ ≤ e * |η v| + e * |η (I • v)| := by
-          refine (norm_sub_le _ _).trans_eq ?_
-          simp [e]
-      _ ≤ 2 * e * ‖η‖ * ‖v‖ := by nlinarith
-  have hexp : e ^ 2 ≤ (1 + ‖w‖) ^ 2 := by
-    rw [← Real.exp_natCast_mul]
-    simpa using hw
-  rw [div_le_iff₀ (by positivity)]
-  calc _ ≤ (2 * e * ‖η‖ * ‖v‖) ^ 2 := pow_le_pow_left₀ (norm_nonneg _) hnorm 2
-    _ = 4 * ‖v‖ ^ 2 * ‖η‖ ^ 2 * e ^ 2 := by ring
-    _ ≤ 4 * ‖v‖ ^ 2 * ‖η‖ ^ 2 * (1 + ‖w‖) ^ 2 := by gcongr
 
 /-- **Square-integrable cokernel fields vanish.** A differentiable covector field on `S`,
 square integrable there and annihilated by the formal adjoint of the quadratic model operator with
@@ -372,40 +233,16 @@ private theorem eqOn_zero_of_floerLinearizationAdjoint_pairOfPants_div_two_mul_n
         (modelPerturbation c 1) (modelPerturbation c I) (fun _ ↦ 0) η z = 0)
     (hi : IntegrableOn (fun z ↦ ‖η z‖ ^ 2) thricePuncturedSphereReal) :
     EqOn η 0 thricePuncturedSphereReal := by
-  have hpre : equivRealProdCLM ⁻¹' thricePuncturedSphereReal = ({0, 1} : Set ℂ)ᶜ := by
-    ext w
-    rw [Set.mem_preimage, thricePuncturedSphereReal_def, Set.mem_ofPred_eq,
-      equivRealProdCLM.symm_apply_apply]
+  have hS : thricePuncturedSphereReal = equivRealProdCLM.symm ⁻¹' ({0, 1} : Set ℂ)ᶜ := by
+    ext z
+    rw [thricePuncturedSphereReal_def, Set.mem_ofPred_eq]
     simp [not_or]
-  have hiℂ : IntegrableOn (fun w : ℂ ↦ ‖η (equivRealProdCLM w)‖ ^ 2) ({0, 1} : Set ℂ)ᶜ := by
-    rw [← hpre]
-    exact (Complex.volume_preserving_equiv_real_prod.integrableOn_comp_preimage
-      equivRealProdCLM.toHomeomorph.measurableEmbedding).2 hi
-  have hm : MeasurableSet ({0, 1} : Set ℂ)ᶜ :=
-    ((Set.toFinite _).isClosed.isOpen_compl).measurableSet
-  intro z hz
-  refine ContinuousLinearMap.ext fun v ↦ ?_
-  set f := fun w : ℂ ↦ ((Real.exp (modelWeight c w) * η (equivRealProdCLM w) v : ℝ) : ℂ) -
-    I * (Real.exp (modelWeight c w) * η (equivRealProdCLM w) (I • v) : ℝ)
-  have hf := differentiableOn_exp_smul_apply_sub_I_mul c hη hD v
-  -- `f` is square integrable for the weight `(1 + |w|)⁻²`.
-  have hint : IntegrableOn (fun w ↦ ‖f w‖ ^ 2 / (1 + ‖w‖) ^ 2) ({0, 1} : Set ℂ)ᶜ := by
-    refine (hiℂ.const_mul (4 * ‖v‖ ^ 2)).mono'
-      (((hf.continuousOn.norm.pow 2).div
-        (by fun_prop : Continuous fun w : ℂ ↦ (1 + ‖w‖) ^ 2).continuousOn
-        fun w _ ↦ by positivity).aestronglyMeasurable hm) ?_
-    refine (ae_restrict_iff' hm).2 (Eventually.of_forall fun w _ ↦ ?_)
-    rw [Real.norm_of_nonneg (by positivity)]
-    exact norm_sq_div_le_of_exp_two_mul_modelWeight_le (exp_two_mul_modelWeight_le hc₀ hc₁ hc w)
-      (η (equivRealProdCLM w)) v
-  have h0 := HolomorphicFunctions.eqOn_zero_of_integrableOn_sq_norm_div_one_add_norm_sq
-    (Set.toFinite _) hf hint (x := equivRealProdCLM.symm z)
-    (by rw [← hpre]; simpa using hz)
-  have hre := congrArg Complex.re h0
-  simp only [equivRealProdCLM.apply_symm_apply, Complex.sub_re, Complex.ofReal_re,
-    Complex.mul_re, Complex.I_re, Complex.I_im, Complex.ofReal_im, zero_mul, sub_zero,
-    one_mul, Pi.zero_apply, Complex.zero_re] at hre
-  simpa [Real.exp_ne_zero] using hre
+  rw [hS] at hη hD hi ⊢
+  exact HolomorphicFunctions.eqOn_zero_preimage_of_integrableOn_sq_norm_of_le_log
+    (Set.toFinite _) (fun w hw ↦ hasFDerivAt_modelWeight c (by simpa [not_or] using hw)) hη
+    (fun z hz ↦ cauchyRiemann_of_floerLinearizationAdjoint_eq_zero _ (hη z hz)
+      (floerLinearizationCoeff_eq_modelSlope c z) (hD z hz))
+    (fun w _ ↦ modelWeight_le_log hc₀ hc₁ hc w) hi
 
 /-! ### The model operator -/
 
@@ -416,8 +253,9 @@ private theorem contDiff_div_two_mul_norm_sq (c : Puncture → ℝ) (q : Punctur
   contDiff_const.mul ((contDiff_norm_sq ℝ).comp contDiff_snd)
 
 omit [InnerProductSpace ℂ F] [FiniteDimensional ℂ F] in
-/-- In the positive end chart of the end `q`, the end Hamiltonian is `(±c_q / 2) ‖y‖²`. -/
-private theorem positiveEndHamiltonian_div_two_mul_norm_sq (c : Puncture → ℝ) (q : Puncture) :
+/-- In the positive end chart of the end `q`, the end Hamiltonian of the quadratic Hamiltonians
+`(c_q / 2) ‖y‖²` is `(±c_q / 2) ‖y‖²`, with the sign of the end. -/
+theorem positiveEndHamiltonian_div_two_mul_norm_sq (c : Puncture → ℝ) (q : Puncture) :
     positiveEndHamiltonian (fun q _ (y : F) ↦ c q / 2 * ‖y‖ ^ 2) q =
       fun _ y ↦ q.endSign * c q / 2 * ‖y‖ ^ 2 := by
   funext t y
@@ -425,11 +263,12 @@ private theorem positiveEndHamiltonian_div_two_mul_norm_sq (c : Puncture → ℝ
   ring
 
 omit [FiniteDimensional ℂ F] in
-/-- The perturbation data of the model operator are smooth on `S`, jointly in the point of `S`
-and the target point. -/
-private theorem contDiffAt_uncurry_modelPerturbation (c : Puncture → ℝ) (v : ℂ) {n : ℕ∞}
-    {z : ℝ × ℝ} (hz : z ∈ thricePuncturedSphereReal) (x : F) :
-    ContDiffAt ℝ n (uncurry (modelPerturbation c v)) (z, x) := by
+/-- The pair-of-pants perturbation of the quadratic Hamiltonians `(c_q / 2) ‖y‖²`, evaluated on a
+tangent vector `v` of `S`, is smooth on `S`, jointly in the point of `S` and the target point. -/
+theorem contDiffAt_uncurry_pairOfPantsPerturbation_div_two_mul_norm_sq (c : Puncture → ℝ) (v : ℂ)
+    {n : ℕ∞} {z : ℝ × ℝ} (hz : z ∈ thricePuncturedSphereReal) (x : F) :
+    ContDiffAt ℝ n (uncurry fun z x ↦ pairOfPantsPerturbation (fun q _ y ↦ c q / 2 * ‖y‖ ^ 2)
+      (equivRealProdCLM.symm z) x v) (z, x) := by
   have hP := contDiffAt_pairOfPantsPerturbation_prod (n := n)
     (H := fun q _ (y : F) ↦ c q / 2 * ‖y‖ ^ 2) (fun _ ↦ fun _ ↦ rfl)
     (fun q ↦ contDiff_div_two_mul_norm_sq c q) hz x
@@ -458,39 +297,139 @@ theorem perturbedFDeriv_pairOfPants_div_two_mul_norm_sq (c : Puncture → ℝ) (
   rw [perturbedFDeriv_fun_const, neg_eq_zero]
   ext <;> simp [hamiltonianOneForm_apply, h]
 
-/-- The constant map `0` is complex-linear for the model data, at every point. -/
-private theorem isComplexLinearMap_perturbedFDeriv_model (c : Puncture → ℝ) (z : ℝ × ℝ) :
+/-- A map that vanishes near a point solves there the Floer equation of the pair-of-pants
+perturbation of the Hamiltonians `(c_q / 2) ‖y‖²`, for the standard complex structure, as the
+constant map `0` does. -/
+theorem isComplexLinearMap_perturbedFDeriv_pairOfPants_div_two_mul_norm_sq_of_eventuallyEq_zero
+    (c : Puncture → ℝ) {u : ℝ × ℝ → F} {z : ℝ × ℝ} (h : u =ᶠ[𝓝 z] fun _ ↦ 0) :
     IsComplexLinearMap (AlmostComplexStructure.product ℝ)
       (AlmostComplexStructure.ofComplexModule F)
-      ((imInnerSymplecticForm F).perturbedFDeriv (modelPerturbation c 1) (modelPerturbation c I)
-        (fun _ ↦ 0) z : ℝ × ℝ →ₗ[ℝ] F) := by
-  rw [perturbedFDeriv_pairOfPants_div_two_mul_norm_sq, ContinuousLinearMap.toLinearMap_zero]
+      ((imInnerSymplecticForm F).perturbedFDeriv
+        (fun z x ↦ pairOfPantsPerturbation (fun q _ y ↦ c q / 2 * ‖y‖ ^ 2)
+          (equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ pairOfPantsPerturbation (fun q _ y ↦ c q / 2 * ‖y‖ ^ 2)
+          (equivRealProdCLM.symm z) x I)
+        u z : ℝ × ℝ →ₗ[ℝ] F) := by
+  rw [perturbedFDeriv_congr_of_eventuallyEq _ _ _ h,
+    perturbedFDeriv_pairOfPants_div_two_mul_norm_sq, ContinuousLinearMap.toLinearMap_zero]
   exact isComplexLinearMap_zero _ _
 
-/-- Along the constant orbit `0`, the slice defect of the end Hamiltonian vanishes. -/
-private theorem sliceDefect_model (c : Puncture → ℝ) (q : Puncture) (ζ : ℝ × ℝ) :
-    sliceDefect (fun t ↦ (imInnerSymplecticForm F).hamiltonianVectorField
-      (positiveEndHamiltonian (fun q _ y ↦ c q / 2 * ‖y‖ ^ 2) q t))
-      ((fun _ ↦ (0 : F)) ∘ positiveEndChart q) ζ = 0 := by
-  rw [sliceDefect_def, positiveEndHamiltonian_div_two_mul_norm_sq,
-    hamiltonianVectorField_imInnerSymplecticForm_mul_norm_sq]
-  simp [Function.comp_def]
+/-! ### The end data of the model -/
 
-/-- The coefficient field of the quadratic model operator on conformal jets is essentially
-bounded. -/
-private theorem memLp_floerConformalJetCoeff_model (c : Puncture → ℝ) :
+/-- The constant orbit `0` is a one-periodic orbit of the end Hamiltonian `(±c_q / 2) ‖y‖²` of
+the quadratic Hamiltonians at every end `q`. -/
+theorem hasDerivAt_zero_positiveEndHamiltonian_div_two_mul_norm_sq (c : Puncture → ℝ)
+    (q : Puncture) (t : ℝ) :
+    HasDerivAt (fun _ ↦ (0 : F)) ((imInnerSymplecticForm F).hamiltonianVectorField
+      (positiveEndHamiltonian (fun q _ (y : F) ↦ c q / 2 * ‖y‖ ^ 2) q t) 0) t := by
+  rw [positiveEndHamiltonian_div_two_mul_norm_sq,
+    hamiltonianVectorField_imInnerSymplecticForm_mul_norm_sq]
+  simpa using hasDerivAt_const t (0 : F)
+
+/-- The end Hamiltonians `(±c_q / 2) ‖y‖²` of the quadratic Hamiltonians have Lipschitz
+suspensions. -/
+theorem lipschitzWith_timeDependentHamiltonianSuspension_positiveEndHamiltonian_div_two_mul_norm_sq
+    (c : Puncture → ℝ) (q : Puncture) :
+    LipschitzWith (2 * ‖q.endSign * c q / 2‖₊)
+      ((imInnerSymplecticForm F).timeDependentHamiltonianSuspension
+        (positiveEndHamiltonian (fun q _ (y : F) ↦ c q / 2 * ‖y‖ ^ 2) q)) := by
+  rw [positiveEndHamiltonian_div_two_mul_norm_sq]
+  exact lipschitzWith_timeDependentHamiltonianSuspension_mul_norm_sq _
+
+/-- If `c_q ∉ 2πℤ`, the constant orbit `0` of the end Hamiltonian `(±c_q / 2) ‖y‖²` of the
+quadratic Hamiltonians at the end `q` is nondegenerate. -/
+theorem isNondegenerateFixedPt_zero_positiveEndHamiltonian_div_two_mul_norm_sq
+    {c : Puncture → ℝ} (hc' : ∀ q (k : ℤ), c q ≠ 2 * π * k) (q : Puncture) :
+    IsNondegenerateFixedPt 𝓘(ℝ, F)
+      ((imInnerSymplecticForm F).timeDependentHamiltonianFlow
+        (positiveEndHamiltonian (fun q _ (y : F) ↦ c q / 2 * ‖y‖ ^ 2) q)
+        (lipschitzWith_timeDependentHamiltonianSuspension_positiveEndHamiltonian_div_two_mul_norm_sq
+          c q) 0 1) 0 := by
+  have h := isNondegenerateFixedPt_timeDependentHamiltonianFlow_mul_norm_sq_zero (G := F)
+    (q.endSign * c q / 2) (lipschitzWith_timeDependentHamiltonianSuspension_mul_norm_sq _)
+    (s := 0) (t := 1) fun k hk ↦ by
+      rcases q.endSign_eq_one_or_eq_neg_one with hq | hq <;> rw [hq] at hk
+      · exact hc' q k (by linarith)
+      · exact hc' q (-k) (by push_cast; linarith)
+  convert h using 3
+  rw [positiveEndHamiltonian_div_two_mul_norm_sq]
+
+/-- **The Conley–Zehnder index of the model end orbits.** In the positive end chart of the end `q`,
+the constant orbit `0` of the end Hamiltonian `(±c_q / 2) ‖y‖²` of the quadratic Hamiltonians has
+Conley–Zehnder index `-n (⌊±c_q / 2π⌋ + ⌈±c_q / 2π⌉)`, where `n` is the complex dimension of `F`
+and `±` the sign of the end. -/
+theorem orbitConleyZehnderIndex_zero_positiveEndHamiltonian_div_two_mul_norm_sq
+    (c : Puncture → ℝ) (q : Puncture)
+    (hH : ContDiff ℝ 2 (uncurry (positiveEndHamiltonian (fun q _ (y : F) ↦ c q / 2 * ‖y‖ ^ 2) q))) :
+    (imInnerSymplecticForm F).orbitConleyZehnderIndex hH
+        (continuous_const : Continuous fun _ : ℝ ↦ (0 : F)) =
+      -(Module.finrank ℂ F : ℝ) *
+        (⌊q.endSign * c q / (2 * π)⌋ + ⌈q.endSign * c q / (2 * π)⌉ : ℤ) := by
+  rw [orbitConleyZehnderIndex_congr _ hH continuous_const
+    (contDiff_div_two_mul_norm_sq (fun q ↦ q.endSign * c q) q) continuous_const
+    (positiveEndHamiltonian_div_two_mul_norm_sq c q) rfl, orbitConleyZehnderIndex_mul_norm_sq,
+    div_div]
+
+/-- **The model end orbits in the bijective range.** For `-2π < c_q < 0`, the range in which the
+model operator is bijective, the constant orbit `0` of the end Hamiltonian `(±c_q / 2) ‖y‖²` in
+the positive end chart of the end `q` has Conley–Zehnder index `±n`: `n` on the input ends and
+`-n` on the output end. -/
+theorem orbitConleyZehnderIndex_zero_positiveEndHamiltonian_div_two_mul_norm_sq_of_mem_Ioo
+    {c : Puncture → ℝ} {q : Puncture} (hc : c q ∈ Set.Ioo (-(2 * π)) 0)
+    (hH : ContDiff ℝ 2 (uncurry (positiveEndHamiltonian (fun q _ (y : F) ↦ c q / 2 * ‖y‖ ^ 2) q))) :
+    (imInnerSymplecticForm F).orbitConleyZehnderIndex hH
+        (continuous_const : Continuous fun _ : ℝ ↦ (0 : F)) = q.endSign * Module.finrank ℂ F := by
+  rw [orbitConleyZehnderIndex_congr _ hH continuous_const
+    (contDiff_div_two_mul_norm_sq (fun q ↦ q.endSign * c q) q) continuous_const
+    (positiveEndHamiltonian_div_two_mul_norm_sq c q) rfl]
+  -- The model is `a ‖y‖²` with `a = ±c_q / 2`, in `(-π, 0)` on the input ends and in `(0, π)` on
+  -- the output end.
+  rcases q.endSign_eq_one_or_eq_neg_one with hq | hq
+  · rw [orbitConleyZehnderIndex_mul_norm_sq_of_mem_Ioo (k := -1) ?_, hq]
+    · push_cast
+      ring
+    · simp only [hq, Set.mem_Ioo]
+      constructor <;> push_cast <;> linarith [hc.1, hc.2]
+  · rw [orbitConleyZehnderIndex_mul_norm_sq_of_mem_Ioo (k := 0) ?_, hq]
+    · push_cast
+      ring
+    · simp only [hq, Set.mem_Ioo]
+      constructor <;> push_cast <;> linarith [hc.1, hc.2]
+
+/-- A map of the end cylinder that vanishes near a point has vanishing slice defect there for the
+end Hamiltonian `(±c_q / 2) ‖y‖²` of the quadratic Hamiltonians. -/
+theorem sliceDefect_positiveEndHamiltonian_div_two_mul_norm_sq_eq_zero_of_eventuallyEq_zero
+    (c : Puncture → ℝ) (q : Puncture) {v : ℝ × ℝ → F} {ζ : ℝ × ℝ} (h : v =ᶠ[𝓝 ζ] fun _ ↦ 0) :
+    sliceDefect (fun t ↦ (imInnerSymplecticForm F).hamiltonianVectorField
+      (positiveEndHamiltonian (fun q _ (y : F) ↦ c q / 2 * ‖y‖ ^ 2) q t)) v ζ = 0 :=
+  sliceDefect_eq_zero_of_eventuallyEq (x := fun _ ↦ 0)
+    (hasDerivAt_zero_positiveEndHamiltonian_div_two_mul_norm_sq c q ζ.2) h
+
+/-- The coefficient field on conformal jets of the linearized operator of the pair-of-pants
+perturbation of the quadratic Hamiltonians `(c_q / 2) ‖y‖²`, along the constant map `0`, is
+essentially bounded, so that `TauCeti.SymplecticForm.floerConformalSobolevOperator` realizes it. -/
+theorem memLp_floerConformalJetCoeff_pairOfPants_div_two_mul_norm_sq (c : Puncture → ℝ) :
     MemLp ((imInnerSymplecticForm F).floerConformalJetCoeff cylindricalWeight
-      modelComplexStructure (modelPerturbation c 1) (modelPerturbation c I) (fun _ ↦ 0)) ∞
-      (volume.restrict thricePuncturedSphereReal) :=
+      (fun _ _ ↦ (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap)
+      (fun z x ↦ pairOfPantsPerturbation (fun q _ y ↦ c q / 2 * ‖y‖ ^ 2)
+        (equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ pairOfPantsPerturbation (fun q _ y ↦ c q / 2 * ‖y‖ ^ 2)
+        (equivRealProdCLM.symm z) x I)
+      (fun _ ↦ 0)) ∞ (volume.restrict thricePuncturedSphereReal) :=
   memLp_floerConformalJetCoeff_pairOfPants (imInnerSymplecticForm F)
     (H := fun q _ y ↦ c q / 2 * ‖y‖ ^ 2) (fun _ _ ↦ rfl) (fun q ↦ contDiff_div_two_mul_norm_sq c q)
     (J := fun _ _ ↦ AlmostComplexStructure.ofComplexModule F) (fun _ _ ↦ contDiffAt_const)
-    (fun _ hz ↦ contDiffAt_uncurry_modelPerturbation c 1 hz 0)
-    (fun _ hz ↦ contDiffAt_uncurry_modelPerturbation c I hz 0) contDiffOn_const
+    (fun _ hz ↦ contDiffAt_uncurry_pairOfPantsPerturbation_div_two_mul_norm_sq c 1 hz 0)
+    (fun _ hz ↦ contDiffAt_uncurry_pairOfPantsPerturbation_div_two_mul_norm_sq c I hz 0)
+    contDiffOn_const
     (Jq := fun _ _ _ ↦ AlmostComplexStructure.ofComplexModule F) (fun _ ↦ contDiff_const) le_rfl
     (fun _ _ _ ↦ rfl) (fun _ _ _ ↦ ⟨rfl, rfl⟩)
-    (fun _ ζ _ ↦ isComplexLinearMap_perturbedFDeriv_model c _) (Cu := 0) (Cδ := 0)
-    (fun _ _ _ _ ↦ by simp) (fun q ζ _ _ ↦ by rw [sliceDefect_model, norm_zero])
+    (fun _ _ _ ↦
+      isComplexLinearMap_perturbedFDeriv_pairOfPants_div_two_mul_norm_sq_of_eventuallyEq_zero c
+        EventuallyEq.rfl) (Cu := 0) (Cδ := 0)
+    (fun _ _ _ _ ↦ by simp) (fun q ζ _ _ ↦ by
+      rw [sliceDefect_positiveEndHamiltonian_div_two_mul_norm_sq_eq_zero_of_eventuallyEq_zero c q
+        (v := (fun _ ↦ (0 : F)) ∘ positiveEndChart q) EventuallyEq.rfl, norm_zero])
 
 /-- **The cokernel of the quadratic model pair of pants vanishes.** Let `F` be a
 finite-dimensional complex inner product space with the symplectic form `Im ⟪·, ·⟫` and the complex
@@ -521,9 +460,10 @@ theorem denseRange_floerConformalSobolevOperator_pairOfPants_div_two_mul_norm_sq
     obtain ⟨η, hηc, hηae, hD⟩ := exists_contDiffOn_ae_eq_forall_floerLinearizationAdjoint_eq_zero
       isWeight_cylindricalWeight (fun _ _ ↦ contDiffAt_const)
       (fun _ _ ↦ by ext v; simp [AlmostComplexStructure.ofComplexModule_apply, smul_smul])
-      (fun _ hz ↦ contDiffAt_uncurry_modelPerturbation c 1 hz 0)
-      (fun _ hz ↦ contDiffAt_uncurry_modelPerturbation c I hz 0)
-      (fun _ _ ↦ contDiffAt_const) (memLp_floerConformalJetCoeff_model c) hh
+      (fun _ hz ↦ contDiffAt_uncurry_pairOfPantsPerturbation_div_two_mul_norm_sq c 1 hz 0)
+      (fun _ hz ↦ contDiffAt_uncurry_pairOfPantsPerturbation_div_two_mul_norm_sq c I hz 0)
+      (fun _ _ ↦ contDiffAt_const) (memLp_floerConformalJetCoeff_pairOfPants_div_two_mul_norm_sq c)
+      hh
     have hη (z : ℝ × ℝ) (hz : z ∈ thricePuncturedSphereReal) : DifferentiableAt ℝ η z :=
       ((hηc.contDiffAt (hU.mem_nhds hz)).differentiableAt two_ne_zero)
     obtain ⟨hnorm, hi⟩ := Lp.integral_norm_sq_eq_and_integrable_of_innerSL_ae_eq hηae
@@ -549,34 +489,29 @@ theorem isFredholm_floerConformalSobolevOperator_pairOfPants_div_two_mul_norm_sq
       (fun z x ↦ pairOfPantsPerturbation (fun q _ y ↦ c q / 2 * ‖y‖ ^ 2)
         (equivRealProdCLM.symm z) x I)
       (fun _ ↦ 0)).IsFredholm := by
-  have hX (q : Puncture) := lipschitzWith_timeDependentHamiltonianSuspension_mul_norm_sq (G := F)
-    (q.endSign * c q / 2)
   -- The constant map `0` is a pair of pants asymptotic to the nondegenerate origin at each end.
   refine isFredholm_floerConformalSobolevOperator_pairOfPants (imInnerSymplecticForm F)
     (fun _ _ ↦ imInnerSymplecticForm_apply _ _) (H := fun q _ y ↦ c q / 2 * ‖y‖ ^ 2) (fun _ _ ↦ rfl)
     (fun q ↦ contDiff_div_two_mul_norm_sq c q)
-    (fun q ↦ by rw [positiveEndHamiltonian_div_two_mul_norm_sq]; exact hX q)
-    (x := fun _ _ ↦ 0) (fun q t ↦ by
-      rw [positiveEndHamiltonian_div_two_mul_norm_sq,
-        hamiltonianVectorField_imInnerSymplecticForm_mul_norm_sq]
-      simpa using hasDerivAt_const t (0 : F)) (fun _ _ ↦ rfl) (fun q ↦ ?_)
+    (lipschitzWith_timeDependentHamiltonianSuspension_positiveEndHamiltonian_div_two_mul_norm_sq c)
+    (x := fun _ _ ↦ 0) (hasDerivAt_zero_positiveEndHamiltonian_div_two_mul_norm_sq c)
+    (fun _ _ ↦ rfl) (isNondegenerateFixedPt_zero_positiveEndHamiltonian_div_two_mul_norm_sq hc')
     (Je := fun _ _ _ ↦ AlmostComplexStructure.ofComplexModule F) (fun _ ↦ contDiff_const)
     (fun _ _ ↦ imInnerSymplecticForm_compatible) (fun _ ↦ contDiff_const) (R₁ := 2)
     (fun _ _ _ ↦ rfl) (fun _ _ _ _ ↦ ⟨rfl, rfl⟩) (fun _ _ ↦ contDiffAt_const)
-    (fun _ hz ↦ contDiffAt_uncurry_modelPerturbation c 1 hz 0)
-    (fun _ hz ↦ contDiffAt_uncurry_modelPerturbation c I hz 0) (fun _ _ ↦ contDiffAt_const)
+    (fun _ hz ↦ contDiffAt_uncurry_pairOfPantsPerturbation_div_two_mul_norm_sq c 1 hz 0)
+    (fun _ hz ↦ contDiffAt_uncurry_pairOfPantsPerturbation_div_two_mul_norm_sq c I hz 0)
+    (fun _ _ ↦ contDiffAt_const)
     (fun _ _ ↦ imInnerSymplecticForm_compatible)
-    (fun _ z _ _ ↦ isComplexLinearMap_perturbedFDeriv_model c z)
-    (fun _ ↦ tendsto_const_nhds.tendstoUniformlyOn_const _) (fun q ↦ ?_)
-  · have h := isNondegenerateFixedPt_timeDependentHamiltonianFlow_mul_norm_sq_zero
-      (G := F) (q.endSign * c q / 2) (hX q) (s := 0) (t := 1) fun k hk ↦ by
-        rcases q.endSign_eq_one_or_eq_neg_one with hq | hq <;> rw [hq] at hk
-        · exact hc' q k (by linarith)
-        · exact hc' q (-k) (by push_cast; linarith)
-    convert h using 3
-    rw [positiveEndHamiltonian_div_two_mul_norm_sq]
-  · simp only [sliceDefect_model]
-    exact tendsto_const_nhds.tendstoUniformlyOn_const _
+    (fun _ _ _ _ ↦
+      isComplexLinearMap_perturbedFDeriv_pairOfPants_div_two_mul_norm_sq_of_eventuallyEq_zero c
+        EventuallyEq.rfl)
+    (fun _ ↦ tendsto_const_nhds.tendstoUniformlyOn_const _) fun q ↦ ?_
+  have h (ζ : ℝ × ℝ) :=
+    sliceDefect_positiveEndHamiltonian_div_two_mul_norm_sq_eq_zero_of_eventuallyEq_zero c q
+      (v := (fun _ ↦ (0 : F)) ∘ positiveEndChart q) (ζ := ζ) EventuallyEq.rfl
+  simp only [h]
+  exact tendsto_const_nhds.tendstoUniformlyOn_const _
 
 /-- **The quadratic model pair of pants is onto.** If `c_q ≤ 0` on the input ends at `0` and `1`,
 `c_q ≥ -2π` on the output end at `∞`, and no `c_q` is a multiple of `2π`, the realization

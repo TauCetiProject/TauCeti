@@ -13,7 +13,7 @@ public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Projective
 public import TauCeti.NumberTheory.Modular.CosetTriple
 public import TauCeti.NumberTheory.Modular.Invariants
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Projective.Basic
-public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Wohlfahrt
+public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.GeometricLevel
 import TauCeti.GroupTheory.GroupAction.Orbit.CycleType
 import TauCeti.GroupTheory.Perm.Partition
 import TauCeti.NumberTheory.LcmUpto
@@ -269,24 +269,25 @@ section Comparison
 variable (Γ : Subgroup SL(2, ℤ))
   (e : PSL(2, ℤ) ⧸ Γ.map (QuotientGroup.mk' (Subgroup.center SL(2, ℤ))) ≃ Fin n)
 
-/-- The general level of the image of `Γ ≤ SL(2, ℤ)` in `PSL(2, ℤ)` is the strict level of
-`Γ·{±1}`. -/
-theorem generalLevel_map_eq_strictLevel_withCenter :
-    generalLevel _ e = Γ.withCenter.strictLevel := by
-  rw [generalLevel_eq_strictLevel_liftSL, Subgroup.liftSL_map]
+/-- The general level of the image of `Γ ≤ SL(2, ℤ)` in `PSL(2, ℤ)` is the geometric level of
+`Γ`, the strict level of `Γ·{±1}`. -/
+theorem generalLevel_map_eq_geometricLevel :
+    generalLevel _ e = Γ.geometricLevel := by
+  rw [generalLevel_eq_strictLevel_liftSL, Subgroup.liftSL_map,
+    Subgroup.geometricLevel_eq_strictLevel_withCenter]
 
 /-- The general level of the image of `Γ ≤ SL(2, ℤ)` in `PSL(2, ℤ)` divides the strict level of
 `Γ`. -/
 theorem generalLevel_map_dvd_strictLevel : generalLevel _ e ∣ Γ.strictLevel := by
-  rw [generalLevel_map_eq_strictLevel_withCenter]
-  exact Γ.strictLevel_withCenter_dvd
+  rw [generalLevel_map_eq_geometricLevel]
+  exact Γ.geometricLevel_dvd_strictLevel
 
 /-- **The strict level of `Γ ≤ SL(2, ℤ)` is the general level of its image in `PSL(2, ℤ)`, or
 twice it.** -/
 theorem strictLevel_eq_generalLevel_or_eq_two_mul :
     Γ.strictLevel = generalLevel _ e ∨ Γ.strictLevel = 2 * generalLevel _ e := by
-  rw [generalLevel_map_eq_strictLevel_withCenter]
-  exact Γ.strictLevel_eq_or_eq_two_mul_strictLevel_withCenter
+  rw [generalLevel_map_eq_geometricLevel]
+  exact Γ.strictLevel_eq_or_eq_two_mul_geometricLevel
 
 /-- For `Γ ≤ SL(2, ℤ)` containing `-1`, the strict level of `Γ` is the general level of its image
 in `PSL(2, ℤ)`. -/
@@ -317,11 +318,8 @@ the group `Γ(N)` does not contain `-1`, but neither `Tᵐ` nor `-Tᵐ` lies in 
 theorem generalLevel_GammaProjective (N : ℕ)
     (e : PSL(2, ℤ) ⧸ CongruenceSubgroup.GammaProjective N ≃ Fin n) :
     generalLevel _ e = N := by
-  rw [generalLevel_eq_strictLevel_liftSL, CongruenceSubgroup.liftSL_GammaProjective]
-  refine Nat.dvd_antisymm ?_ ?_
-  · simpa only [strictLevel_Gamma] using (Gamma N).strictLevel_withCenter_dvd
-  · simpa only [strictLevel_Gamma0] using
-      Subgroup.strictLevel_dvd_of_le (withCenter_le_Gamma0 (Gamma_le_Gamma0 N))
+  rw [generalLevel_eq_strictLevel_liftSL, CongruenceSubgroup.liftSL_GammaProjective,
+    ← Subgroup.geometricLevel_eq_strictLevel_withCenter, geometricLevel_Gamma]
 
 /-- **The cusp widths of `GammaProjective N`**: its `n` cosets fall into `n / N` cusps, each of
 width `N`. -/

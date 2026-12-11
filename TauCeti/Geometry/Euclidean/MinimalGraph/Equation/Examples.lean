@@ -125,9 +125,8 @@ private theorem gradient_saddleHeight_eq :
 /-- The saddle height `xy` is harmonic. -/
 @[simp]
 theorem laplacian_saddleHeight (x : Plane) : Δ saddleHeight x = 0 := by
-  rw [TauCeti.laplacian_eq_trace_iteratedGradientChain_one,
-    TauCeti.iteratedGradientChain_succ, TauCeti.iteratedGradientChain_zero,
-    gradient_saddleHeight_eq, ContinuousLinearMap.fderiv]
+  rw [TauCeti.laplacian_eq_trace_fderiv_gradient, gradient_saddleHeight_eq,
+    ContinuousLinearMap.fderiv]
   rw [LinearMap.trace_eq_sum_inner _ (EuclideanSpace.basisFun (Fin 2) ℝ)]
   simp [EuclideanSpace.inner_single_left]
 
@@ -135,8 +134,7 @@ theorem laplacian_saddleHeight (x : Plane) : Δ saddleHeight x = 0 := by
 theorem nondivergenceOperator_saddleHeight (x : Plane) :
     nondivergenceOperator saddleHeight x = -2 * x 0 * x 1 := by
   have htrace := laplacian_saddleHeight x
-  rw [TauCeti.laplacian_eq_trace_iteratedGradientChain_one,
-    TauCeti.iteratedGradientChain_succ, TauCeti.iteratedGradientChain_zero] at htrace
+  rw [TauCeti.laplacian_eq_trace_fderiv_gradient] at htrace
   rw [nondivergenceOperator_def, htrace, gradient_saddleHeight_eq,
     ContinuousLinearMap.fderiv]
   simp [EuclideanSpace.inner_eq_star_dotProduct, dotProduct, Fin.sum_univ_two,

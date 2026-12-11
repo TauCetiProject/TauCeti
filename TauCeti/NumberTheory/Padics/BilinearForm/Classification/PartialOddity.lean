@@ -138,18 +138,18 @@ theorem IsJordanSplitting.partialSignedOddity_eq_of_equivalent
   have := h.free; have := h.finite; have := h'.free; have := h'.finite
   apply injective_stdAddChar
   rw [h.stdAddChar_partialSignedOddity_eq hB (h.constituentForm)
-      (fun i _ ↦ h.two_pow_smul_constituentForm i)
+      (fun i _ ↦ h.pow_smul_constituentForm i)
       (fun i ↦ Module.finBasis ℤ_[2] (N i)) (h.constituentCharVec hB)
       (fun i _ ↦ h.isCharacteristic_constituentCharVec hB i),
     h'.stdAddChar_partialSignedOddity_eq hB' (h'.constituentForm)
-      (fun i _ ↦ h'.two_pow_smul_constituentForm i)
+      (fun i _ ↦ h'.pow_smul_constituentForm i)
       (fun i ↦ Module.finBasis ℤ_[2] (N' i)) (h'.constituentCharVec hB')
       (fun i _ ↦ h'.isCharacteristic_constituentCharVec hB' i)]
   exact h.prod_χ₈_pow_mul_stdAddChar_sum_eq_of_equivalent h' hB hBB' hnext
-    (h.constituentForm) (fun i _ ↦ h.two_pow_smul_constituentForm i)
+    (h.constituentForm) (fun i _ ↦ h.pow_smul_constituentForm i)
     (fun i ↦ Module.finBasis ℤ_[2] (N i)) (h.constituentCharVec hB)
     (fun i _ ↦ h.isCharacteristic_constituentCharVec hB i)
-    (h'.constituentForm) (fun i _ ↦ h'.two_pow_smul_constituentForm i)
+    (h'.constituentForm) (fun i _ ↦ h'.pow_smul_constituentForm i)
     (fun i ↦ Module.finBasis ℤ_[2] (N' i)) (h'.constituentCharVec hB')
     (fun i _ ↦ h'.isCharacteristic_constituentCharVec hB' i)
 

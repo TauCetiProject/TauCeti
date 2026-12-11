@@ -51,8 +51,12 @@ differentiable.
   `(0,1)`-form is a one-form whose reading is complex antilinear.
 * `TauCeti.SmoothAlmostComplexStructure.zeroOnePart_smulRight_eq_zero_iff`: for `w ≠ 0`, the
   `(0,1)`-part of `η ⊗ w` vanishes exactly when the complex valued one-form `η` is complex linear.
-* `TauCeti.SmoothAlmostComplexStructure.IsZeroOneForm.apply_mfderivWithin_extChartAt_symm`: on a
-  complex curve, a `(0,1)`-form read in a chart is `w ↦ conj w • η (∂/∂x)`.
+* `TauCeti.SmoothAlmostComplexStructure.IsZeroOneForm.apply_mul`: on a complex curve, a
+  `(0,1)`-form on a tangent plane `ℂ` is conjugate linear, so it is `w ↦ conj w • η 1`
+  (`TauCeti.SmoothAlmostComplexStructure.IsZeroOneForm.apply_eq_conj_smul`) and a nonzero one
+  vanishes only at `0` (`TauCeti.SmoothAlmostComplexStructure.IsZeroOneForm.apply_ne_zero`).
+  Read in a chart it is `w ↦ conj w • η (∂/∂x)`
+  (`TauCeti.SmoothAlmostComplexStructure.IsZeroOneForm.apply_mfderivWithin_extChartAt_symm`).
 * `TauCeti.IsRealCauchyRiemannOperator.apply_eq_of_eventuallyEq`: locality, a real Cauchy–Riemann
   operator at `x` only sees the germ at `x` of a section differentiable at `x`, and
   `TauCeti.IsRealCauchyRiemannOperator.apply_eq_zero_of_notMem_closure`: it vanishes off the
@@ -782,32 +786,6 @@ variable {M : Type*} [TopologicalSpace M] [ChartedSpace ℂ M] [IsManifold 𝓘(
   {V : M → Type*} [∀ x, TopologicalSpace (V x)] [∀ x, AddCommGroup (V x)] [∀ x, Module ℂ (V x)]
   [∀ x, Module ℝ (V x)] [∀ x, IsScalarTower ℝ ℂ (V x)]
 
-/-- On a complex curve, a `(0,1)`-form at the point `φ⁻¹ z` of the chart `φ` at `x₀` is determined
-by its value on the coordinate vector `∂/∂x = dφ⁻¹ 1`: on `dφ⁻¹ w` it is `conj w` times that
-value. -/
-theorem SmoothAlmostComplexStructure.IsZeroOneForm.apply_mfderivWithin_extChartAt_symm {x₀ : M}
-    {z : ℂ} (hz : z ∈ (extChartAt 𝓘(ℝ, ℂ) x₀).target)
-    {η : TangentSpace 𝓘(ℝ, ℂ) ((extChartAt 𝓘(ℝ, ℂ) x₀).symm z) →L[ℝ]
-      V ((extChartAt 𝓘(ℝ, ℂ) x₀).symm z)}
-    (hη : (ofComplexManifold ℂ M).IsZeroOneForm η) (w : ℂ) :
-    η (mfderivWithin 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) (extChartAt 𝓘(ℝ, ℂ) x₀).symm (range 𝓘(ℝ, ℂ)) z w) =
-      starRingEnd ℂ w • η (mfderivWithin 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) (extChartAt 𝓘(ℝ, ℂ) x₀).symm
-        (range 𝓘(ℝ, ℂ)) z (1 : ℂ)) := by
-  set L := mfderivWithin 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) (extChartAt 𝓘(ℝ, ℂ) x₀).symm (range 𝓘(ℝ, ℂ)) z
-  -- `dφ⁻¹` is complex linear, so `dφ⁻¹ i = j (dφ⁻¹ 1)`, on which `η` is `-i • η (dφ⁻¹ 1)`.
-  have hLI : L Complex.I = ofComplexManifold ℂ M _ (L (1 : ℂ)) := by
-    exact (ofComplexManifold_apply_mfderivWithin_extChartAt_symm_one hz).symm
-  have hηI : η (L Complex.I) = -(Complex.I • η (L (1 : ℂ))) := by
-    rw [hLI]
-    exact isZeroOneForm_iff.1 hη _
-  have h : η (L w) = w.re • η (L (1 : ℂ)) + w.im • η (L Complex.I) :=
-    LinearMap.apply_eq_re_smul_one_add_im_smul_I (η.comp L).toLinearMap w
-  rw [h, hηI]
-  conv_rhs => rw [← Complex.re_add_im w]
-  simp only [map_add, map_mul, Complex.conj_ofReal, Complex.conj_I,
-    RCLike.real_smul_eq_coe_smul (K := ℂ) (E := V _)]
-  module
-
 omit [∀ x, IsScalarTower ℝ ℂ (V x)] in
 /-- On a complex curve, the almost complex structure is multiplication by `i` on every tangent
 space `ℂ`, so a one-form is a `(0,1)`-form exactly when `η (i • v) = -(i • η v)` for all `v`. -/
@@ -862,6 +840,54 @@ theorem eq_zero_iff_apply_mfderivWithin_extChartAt_symm_one
     have hval : η (L w) = w.re • η (L (1 : ℂ)) + w.im • η (L Complex.I) := by
       exact LinearMap.apply_eq_re_smul_one_add_im_smul_I (η.comp L).toLinearMap w
     simpa only [h, hI, smul_zero, add_zero, zero_apply] using hval
+
+/-- On a complex curve, a `(0,1)`-form on a tangent plane `ℂ` is conjugate linear:
+`η (c * v) = conj c • η v`. -/
+theorem apply_mul {x : M} {η : TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] V x}
+    (hη : (ofComplexManifold ℂ M).IsZeroOneForm η) (c v : ℂ) :
+    η (c * v) = starRingEnd ℂ c • η v :=
+  -- Read `η` as a map out of `ℂ` with its own real structure.
+  (η.comp (ContinuousLinearMap.id ℝ ℂ)).toLinearMap.map_smul_eq_conj_smul_of_map_I_smul
+    (isZeroOneForm_ofComplexManifold_iff.1 hη) c v
+
+/-- On a complex curve, a `(0,1)`-form on a tangent plane `ℂ` is determined by its value at `1`:
+on `w` it is `conj w` times that value. -/
+theorem apply_eq_conj_smul {x : M} {η : TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] V x}
+    (hη : (ofComplexManifold ℂ M).IsZeroOneForm η) (w : ℂ) :
+    η w = starRingEnd ℂ w • η (1 : ℂ) := by
+  simpa only [mul_one] using hη.apply_mul w 1
+
+/-- On a complex curve, a `(0,1)`-form at the point `φ⁻¹ z` of the chart `φ` at `x₀` is determined
+by its value on the coordinate vector `∂/∂x = dφ⁻¹ 1`: on `dφ⁻¹ w` it is `conj w` times that
+value. -/
+theorem apply_mfderivWithin_extChartAt_symm {x₀ : M}
+    {z : ℂ} (hz : z ∈ (extChartAt 𝓘(ℝ, ℂ) x₀).target)
+    {η : TangentSpace 𝓘(ℝ, ℂ) ((extChartAt 𝓘(ℝ, ℂ) x₀).symm z) →L[ℝ]
+      V ((extChartAt 𝓘(ℝ, ℂ) x₀).symm z)}
+    (hη : (ofComplexManifold ℂ M).IsZeroOneForm η) (w : ℂ) :
+    η (mfderivWithin 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) (extChartAt 𝓘(ℝ, ℂ) x₀).symm (range 𝓘(ℝ, ℂ)) z w) =
+      starRingEnd ℂ w • η (mfderivWithin 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) (extChartAt 𝓘(ℝ, ℂ) x₀).symm
+        (range 𝓘(ℝ, ℂ)) z (1 : ℂ)) := by
+  -- `dφ⁻¹`, read as a map `ℂ → ℂ`, is complex linear, so `dφ⁻¹ w = w • dφ⁻¹ 1`, and `η` is
+  -- conjugate linear.
+  set L : ℂ →L[ℝ] ℂ := (ContinuousLinearMap.id ℝ ℂ).comp
+    (mfderivWithin 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) (extChartAt 𝓘(ℝ, ℂ) x₀).symm (range 𝓘(ℝ, ℂ)) z)
+  have hLI : L Complex.I = Complex.I • L 1 :=
+    (ofComplexManifold_apply_mfderivWithin_extChartAt_symm_one hz).symm.trans
+      (toEndomorphism_ofComplexManifold_apply _ _)
+  have hL : L w = w * L 1 := by
+    rw [show L w = w.re • L 1 + w.im • L Complex.I from
+      L.toLinearMap.apply_eq_re_smul_one_add_im_smul_I w, hLI, Complex.re_smul_add_im_smul,
+      smul_eq_mul]
+  exact (congrArg η hL).trans (hη.apply_mul w _)
+
+/-- On a complex curve, a nonzero `(0,1)`-form on a tangent plane `ℂ` vanishes only at `0`. -/
+theorem apply_ne_zero {x : M} {η : TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] V x}
+    (hη : (ofComplexManifold ℂ M).IsZeroOneForm η) (hη₀ : η ≠ 0) {w : ℂ} (hw : w ≠ 0) :
+    η w ≠ 0 := by
+  rw [hη.apply_eq_conj_smul]
+  refine smul_ne_zero (by simpa using hw) fun h₁ ↦ hη₀ (ContinuousLinearMap.ext fun v ↦ ?_)
+  rw [hη.apply_eq_conj_smul v, h₁, smul_zero, zero_apply]
 
 end SmoothAlmostComplexStructure.IsZeroOneForm
 

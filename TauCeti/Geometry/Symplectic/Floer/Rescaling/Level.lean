@@ -6,11 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.Rescaling.Soft
+public import TauCeti.Geometry.Symplectic.Floer.Rescaling.WholePlane
 import TauCeti.Analysis.Normed.Module.Ball.Rescale
 import TauCeti.Geometry.Symplectic.Floer.Compactness.RemovableSingularity.Discrete
 import TauCeti.MeasureTheory.Integral.Bochner.Affine
 import TauCeti.MeasureTheory.Integral.EnergyConcentration
 import TauCeti.MeasureTheory.Integral.SoftRescaling
+import TauCeti.Topology.Algebra.Module.AddSMul
+import TauCeti.Topology.Algebra.Order.Field
 
 /-!
 # The levels of the bubble tree at a bubbling point
@@ -70,10 +73,24 @@ the limit extends across its bubbling points by the removal of singularities
 Taking `a = m - δ / 2` when `δ < 2 m`, every bubbling point of a level carries at least `δ`
 and at most `m - δ / 2`, so its mass is at least `δ / 2` below `m`. The threshold `δ` depends on
 the data near `z₀` and on the window `B_R(0)`, not on the level, so along a chain of levels at the
-same point `z₀` with a fixed window the masses drop by at least `δ / 2` at each step. This file
-does not join the windows `B_R(0)` into the whole rescaled plane or extend the limit across
-infinity, prove the no-energy-loss estimate on the necks between levels, or assemble the levels
-into a tree.
+same point `z₀` with a fixed window the masses drop by at least `δ / 2` at each step.
+
+**The levels are spheres** (in the same namespace,
+`IsNondegenerate.exists_pos_forall_exists_tendsto_cocompact_rescale_add_smul_subseq`). There is a
+threshold `δ > 0` such that, when the part `a` of the mass `m` kept in the unit disc satisfies
+`m - a < δ`, the composed rescalings of a level converge on the whole rescaled plane off a finite
+set `Z` of the closed unit disc, and their limit is a finite-area `J₀`-holomorphic map which
+extends smoothly across infinity. The energy of `uₙ` on the annulus of radii `εₙ ε'ₙ` and
+`εₙ ε'ₙ R` about `sₙ + εₙ s'ₙ` is eventually at most the energy of a disc `B_{εₙ r}(sₙ + εₙ w₀)`,
+which tends to `m` plus the integral of `f` over `B_r(w₀) \ {w₀}`, minus the energy `a` of the
+composed unit disc; for small `r` this is less than `δ`. This is the hypothesis of the limit
+across infinity
+(`IsNondegenerate.exists_pos_forall_exists_tendsto_cocompact_rescale_subseq`), which only
+concerns annuli of radii comparable to the composed scales: the rest of the domain, which carries
+the energy of the earlier levels, does not enter.
+
+This file does not prove the no-energy-loss estimate on the necks between levels, or assemble the
+levels into a tree.
 
 ## References
 
@@ -256,6 +273,68 @@ private theorem le_of_tendsto_setIntegral_ball_add_smul_add_smul (hω : ω.IsNon
   rw [setIntegral_rescaledDensity_ball measurableSet_ball hn hsub hb]
   simp only [Function.comp_apply, smul_add, smul_smul, add_assoc, mul_assoc]
 
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] in
+/-- **The annuli about a softly rescaled bubbling point carry little energy.** Let the energies of
+`uₙ` over the discs `B_{εₙ r}(sₙ + εₙ w₀)` converge to `m + ∫_{B_r(w₀) \ {w₀}} f` for small
+`r > 0`, with eventually positive scales `εₙ → ε₀` and `sₙ + εₙ w₀ → z₀`. Let `ε'ₙ → 0⁺` and
+`s'ₙ → w₀` be scales and centres of the rescaled plane for which the disc `B_{εₙ ε'ₙ}(sₙ + εₙ s'ₙ)`
+eventually carries energy `a`. Then for every `δ > m - a` and every `R`, the energy of `uₙ` on the
+annulus of radii `εₙ ε'ₙ` and `εₙ ε'ₙ R` about `sₙ + εₙ s'ₙ` is eventually less than `δ`. -/
+private theorem eventually_setIntegral_ball_sdiff_ball_lt (hω : ω.IsNondegenerate) {z₀ : ℝ × ℝ}
+    {ρ : ℝ} (hρ : 0 < ρ)
+    (hJt : ∀ z ∈ closedBall z₀ ρ, ∀ x, (hω.symplecticFormAt x).Tames (J z x))
+    {u : ℕ → ℝ × ℝ → M}
+    (hfl : ∀ n, ∀ y ∈ ball z₀ ρ, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+      (J y (u n y)) (ω.perturbedMFDeriv Ks Kt (u n) y).toLinearMap)
+    (hint : ∀ n, IntegrableOn (ω.floerEnergyDensity Ks Kt (u n)) (ball z₀ ρ))
+    {s s' : ℕ → ℝ × ℝ} {ε ε' : ℕ → ℝ} {w₀ : ℝ × ℝ} {m a ε₀ ρ₁ δ : ℝ} {f : ℝ × ℝ → ℝ}
+    (hε : ∀ᶠ n in atTop, 0 < ε n) (hε₀ : Tendsto ε atTop (𝓝 ε₀))
+    (hsw : Tendsto (fun n ↦ s n + ε n • w₀) atTop (𝓝 z₀)) (hρ₁ : 0 < ρ₁)
+    (hf : IntegrableOn f (ball w₀ ρ₁ \ {w₀}))
+    (hm : ∀ᶠ r in 𝓝[>] 0, Tendsto (fun n ↦ ∫ y in ball (s n + ε n • w₀) (ε n * r),
+      ω.floerEnergyDensity Ks Kt (u n) y) atTop (𝓝 (m + ∫ y in ball w₀ r \ {w₀}, f y)))
+    (hε' : Tendsto ε' atTop (𝓝[>] 0)) (hs' : Tendsto s' atTop (𝓝 w₀))
+    (ha : ∀ᶠ n in atTop, ∫ y in ball (s n + ε n • s' n) (ε n * ε' n),
+      ω.floerEnergyDensity Ks Kt (u n) y = a)
+    (hδ : m - a < δ) (R : ℝ) :
+    ∀ᶠ n in atTop, ∫ y in ball (s n + ε n • s' n) (ε n * ε' n * R) \
+      ball (s n + ε n • s' n) (ε n * ε' n), ω.floerEnergyDensity Ks Kt (u n) y < δ := by
+  -- A radius `r` at which the discs about `sₙ + εₙ w₀` stay in `B_ρ(z₀)` and eventually carry
+  -- less than `a + δ`, `f` carrying less than `δ - (m - a)` on `B_r(w₀) \ {w₀}`.
+  obtain ⟨δ₁, hδ₁, hball⟩ := exists_mem_Ioc_eventually_ball_mul_subset_ball hε₀ hsw hρ hρ₁
+  have hpunct := tendsto_setIntegral_ball_sdiff_singleton_nhdsGT_zero (μ := volume) hδ₁.1
+    (hf.mono_set (sdiff_subset_sdiff_left (ball_subset_ball hδ₁.2)))
+  obtain ⟨r, ⟨hmr, hfr⟩, hr⟩ := ((hm.and (hpunct.eventually
+    (gt_mem_nhds (sub_pos.2 hδ)))).and (Ioc_mem_nhdsGT hδ₁.1)).exists
+  -- Eventually the disc `B_{εₙ ε'ₙ max R 1}(sₙ + εₙ s'ₙ)` lies in `B_{εₙ r}(sₙ + εₙ w₀)`.
+  have hsub' := eventually_ball_add_smul_subset_ball hr.1
+    (tendsto_nhds_of_tendsto_nhdsWithin hε') hs' 0 (max R 1)
+  filter_upwards [(tendsto_order.1 hmr).2 (a + δ) (by linarith), ha, hε, hball, hsub',
+    hε'.eventually self_mem_nhdsWithin] with n hn han hεn hbn hsn hε'n
+  simp only [smul_zero, add_zero] at hsn
+  have hE : 0 ≤ ε n * ε' n := mul_nonneg hεn.le (le_of_lt hε'n)
+  have hbig : ball (s n + ε n • s' n) (ε n * ε' n * max R 1) ⊆ ball (s n + ε n • w₀) (ε n * r) := by
+    rw [mul_assoc, ← image_add_smul_ball hεn, ← image_add_smul_ball hεn]
+    exact image_mono hsn
+  have hB : ball (s n + ε n • w₀) (ε n * r) ⊆ ball z₀ ρ :=
+    (ball_subset_ball (mul_le_mul_of_nonneg_left hr.2 hεn.le)).trans hbn
+  have hsmall : ball (s n + ε n • s' n) (ε n * ε' n) ⊆ ball (s n + ε n • w₀) (ε n * r) :=
+    (ball_subset_ball (le_mul_of_one_le_right hE (le_max_right R 1))).trans hbig
+  -- The annulus lies in `B_{εₙ r}(sₙ + εₙ w₀) \ B_{εₙ ε'ₙ}(sₙ + εₙ s'ₙ)`, whose energy is that of
+  -- the larger disc minus `a`.
+  have hint' := (hint n).mono_set hB
+  calc _ ≤ ∫ y in ball (s n + ε n • w₀) (ε n * r) \ ball (s n + ε n • s' n) (ε n * ε' n),
+        ω.floerEnergyDensity Ks Kt (u n) y :=
+        setIntegral_mono_set (hint'.mono_set sdiff_subset)
+          ((ae_restrict_iff' (measurableSet_ball.diff measurableSet_ball)).2 <| .of_forall
+            fun y hy ↦ floerEnergyDensity_nonneg hω (hJt y (ball_subset_closedBall (hB hy.1)) _)
+              (hfl n y (hB hy.1)))
+          (sdiff_subset_sdiff_left ((ball_subset_ball (mul_le_mul_of_nonneg_left
+            (le_max_left R 1) hE)).trans hbig)).eventuallySubset
+    _ = (∫ y in ball (s n + ε n • w₀) (ε n * r), ω.floerEnergyDensity Ks Kt (u n) y) - a := by
+        rw [setIntegral_sdiff measurableSet_ball hint' hsmall, han]
+    _ < δ := by linarith
+
 /-! ### The levels of the bubble tree -/
 
 /-- **A level of the bubble tree at a bubbling point of rescaled Floer solutions.** Let `ω` be a
@@ -349,16 +428,8 @@ theorem exists_pos_forall_exists_rescale_of_tendsto_setIntegral_ball_add_smul
   obtain ⟨δ', hδ', ε', s', hε', hs', hball', hle, hunit⟩ :=
     exists_rescale_setIntegral_floerEnergyDensity_ball_add_smul_eq hω hJt hfl hint hδ₁.1 hε hball
       (hf.mono_set (sdiff_subset_sdiff_left (ball_subset_ball hδ₁.2))) hm ha ham
-  -- The composed centres tend to `z₀` and the composed scales to `0⁺`.
-  have hS : Tendsto (fun n ↦ s n + ε n • s' n) atTop (𝓝 z₀) := by
-    have h := hsw.add (hε₀.smul (hs'.sub_const w₀))
-    rw [sub_self, smul_zero, add_zero] at h
-    exact h.congr fun n ↦ by rw [smul_sub, add_add_sub_cancel]
-  have hE : Tendsto (fun n ↦ ε n * ε' n) atTop (𝓝[>] 0) := by
-    refine tendsto_nhdsWithin_iff.2
-      ⟨by simpa using hε₀.mul (tendsto_nhds_of_tendsto_nhdsWithin hε'), ?_⟩
-    filter_upwards [hε, hε'.eventually self_mem_nhdsWithin] with n h₁ h₂
-    exact mul_pos h₁ h₂
+  have hS := tendsto_add_smul_of_tendsto_add_smul hε₀ hsw hs'
+  have hE := tendsto_mul_nhdsGT_zero hε hε₀ hε'
   -- The rescaled maps converge off finitely many points.
   obtain ⟨φ, Z, v, m', hφ, hZ, hδm, hvC1, hconv, -, hdconv, hveq, hintv, hmass, hsum⟩ :=
     hsoft hu hfl hint hA hE hS
@@ -463,6 +534,115 @@ theorem exists_pos_forall_exists_rescale_of_tendsto_setIntegral_ball
     (by simpa only [zero_add, one_smul, one_mul] using hm) ha ham
   simp only [zero_add, one_smul, one_mul] at h
   exact ⟨ε, s, φ, Z, v, m', h⟩
+
+/-- **The levels of the bubble tree are spheres.** Let `ω` be a nondegenerate two-form on a compact
+boundaryless manifold `M`, and let the Floer data `J`, `K_s`, `K_t` satisfy the hypotheses of
+`IsNondegenerate.exists_tendstoLocallyUniformlyOn_comp_rescale_subseq_off_discrete` near
+`closedBall z₀ ρ`, with the structure `J(z₀, ·)` frozen at `z₀` equal to a smooth almost complex
+structure `J₀`. There is a threshold `δ > 0` with the following property.
+
+Let `uₙ` be smooth Floer solutions on `B_ρ(z₀)` with integrable energy densities of integral at most
+`A`. Let `w ↦ uₙ(sₙ + εₙ w)` be rescalings of them, with eventually positive scales `εₙ → ε₀` and
+`sₙ + εₙ w₀ → z₀`, whose energy concentrates a mass `m` at the point `w₀` of the rescaled plane: for
+small `r > 0` the energies of `uₙ` over the discs `B_{εₙ r}(sₙ + εₙ w₀)` converge to
+`m + ∫_{B_r(w₀) \ {w₀}} f`, for a function `f` integrable on `B_{ρ₁}(w₀) \ {w₀}`, `ρ₁ > 0`. Let
+`0 < a < m` with `m - a < δ`. Then there are scales `ε'ₙ → 0⁺` and centres `s'ₙ → w₀` of the
+rescaled plane, a subsequence `φ`, a finite set `Z` of the closed unit disc, a map `v` and a point
+`q ∈ M` such that, for the composed rescalings
+`u'ₙ(w) = u_{φ n}(s_{φ n} + ε_{φ n} s'_{φ n} + ε_{φ n} ε'_{φ n} w)`,
+
+* eventually the disc `B_{εₙ ε'ₙ}(sₙ + εₙ s'ₙ)` carries energy `a`;
+* at every point `z ∈ Z` energy concentrates: for some `δ' > 0` and every `r > 0`, the energies of
+  `u_{φ n}` over the discs of radius `ε_{φ n} ε'_{φ n} r` about
+  `s_{φ n} + ε_{φ n} s'_{φ n} + ε_{φ n} ε'_{φ n} z` are eventually at least `δ'`;
+* off `Z` the maps `u'ₙ` converge to `v` in `C¹`: locally uniformly through `e`, pointwise in
+  `M`, and with their derivatives in every chart;
+* `v` is `C¹` and `J₀`-holomorphic off `Z`, and its area density is integrable there, with integral
+  at most `A`;
+* `v` has the limit `q` at infinity, and its expression `y ↦ v(y⁻¹)` in the chart at infinity, in
+  complex coordinates, filled with `q` at `0`, is smooth and `J₀`-holomorphic on the disc
+  `‖y‖ < 1 / 2`.
+
+With `sₙ = 0`, `εₙ = 1` and `w₀ = z₀` this is the first level of the tree, at a bubbling point of
+the solutions themselves. This theorem constructs its own soft rescaling at `w₀`, the same way
+`IsNondegenerate.exists_pos_forall_exists_rescale_of_tendsto_setIntegral_ball_add_smul` does. -/
+theorem exists_pos_forall_exists_tendsto_cocompact_rescale_add_smul_subseq
+    (hω : ω.IsNondegenerate) {e : M → F} (he : ∀ x, MDifferentiableAt I 𝓘(ℝ, F) e x)
+    (he_inj : Injective e) (hU : IsOpen U) {z₀ : ℝ × ℝ} {ρ : ℝ} (hρ : 0 < ρ)
+    (hρU : closedBall z₀ ρ ⊆ U)
+    (hJ : ∀ α, ContDiffOn ℝ 2 (Floer.almostComplexInChartAt I α J) (U ×ˢ (extChartAt I α).target))
+    (hXs : ∀ α, ContDiffOn ℝ 2 (ω.hamiltonianVectorFieldInChartAt α Ks)
+      (U ×ˢ (extChartAt I α).target))
+    (hXt : ∀ α, ContDiffOn ℝ 2 (ω.hamiltonianVectorFieldInChartAt α Kt)
+      (U ×ˢ (extChartAt I α).target))
+    (hJt : ∀ z ∈ closedBall z₀ ρ, ∀ x, (hω.symplecticFormAt x).Tames (J z x)) {c B : ℝ}
+    (hc : 0 < c)
+    (hJc : ∀ z ∈ closedBall z₀ ρ, ∀ x v, c * ‖mvfderiv I e x v‖ ^ 2 ≤
+      hω.symplecticFormAt x v (J z x v))
+    (hBs : ∀ z ∈ closedBall z₀ ρ, ∀ x, ‖mvfderiv I e x (ω.hamiltonianVectorField (Ks z) x)‖ ≤ B)
+    (hBt : ∀ z ∈ closedBall z₀ ρ, ∀ x, ‖mvfderiv I e x (ω.hamiltonianVectorField (Kt z) x)‖ ≤ B)
+    (J₀ : SmoothAlmostComplexStructure I M) (hJ₀ : ∀ x, J z₀ x = J₀.almostComplexStructureAt x) :
+    ∃ δ > 0, ∀ ⦃u : ℕ → ℝ × ℝ → M⦄ ⦃s : ℕ → ℝ × ℝ⦄ ⦃ε : ℕ → ℝ⦄ ⦃w₀ : ℝ × ℝ⦄
+      ⦃A m a ε₀ ρ₁ : ℝ⦄ ⦃f : ℝ × ℝ → ℝ⦄,
+      (∀ n, ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) (u n) (ball z₀ ρ)) →
+      (∀ n, ∀ y ∈ ball z₀ ρ, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J y (u n y))
+        (ω.perturbedMFDeriv Ks Kt (u n) y).toLinearMap) →
+      (∀ n, IntegrableOn (ω.floerEnergyDensity Ks Kt (u n)) (ball z₀ ρ)) →
+      (∀ n, ∫ y in ball z₀ ρ, ω.floerEnergyDensity Ks Kt (u n) y ≤ A) →
+      (∀ᶠ n in atTop, 0 < ε n) → Tendsto ε atTop (𝓝 ε₀) →
+      Tendsto (fun n ↦ s n + ε n • w₀) atTop (𝓝 z₀) →
+      0 < ρ₁ → IntegrableOn f (ball w₀ ρ₁ \ {w₀}) →
+      (∀ᶠ r in 𝓝[>] 0, Tendsto (fun n ↦ ∫ y in ball (s n + ε n • w₀) (ε n * r),
+        ω.floerEnergyDensity Ks Kt (u n) y) atTop (𝓝 (m + ∫ y in ball w₀ r \ {w₀}, f y))) →
+      0 < a → a < m → m - a < δ →
+      ∃ (ε' : ℕ → ℝ) (s' : ℕ → ℝ × ℝ) (φ : ℕ → ℕ) (Z : Finset (ℝ × ℝ)) (v : ℝ × ℝ → M) (q : M),
+        Tendsto ε' atTop (𝓝[>] 0) ∧ Tendsto s' atTop (𝓝 w₀) ∧
+        (∀ᶠ n in atTop, ∫ y in ball (s n + ε n • s' n) (ε n * ε' n),
+          ω.floerEnergyDensity Ks Kt (u n) y = a) ∧
+        StrictMono φ ∧ ↑Z ⊆ closedBall (0 : ℝ × ℝ) 1 ∧
+        (∀ z ∈ Z, ∃ δ' > 0, ∀ r > 0, ∀ᶠ n in atTop, δ' ≤
+          ∫ y in ball (s (φ n) + ε (φ n) • s' (φ n) + (ε (φ n) * ε' (φ n)) • z)
+            (ε (φ n) * ε' (φ n) * r), ω.floerEnergyDensity Ks Kt (u (φ n)) y) ∧
+        ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 v (↑Z)ᶜ ∧
+        TendstoLocallyUniformlyOn (fun n ↦ e ∘ fun w ↦
+            u (φ n) (s (φ n) + ε (φ n) • s' (φ n) + (ε (φ n) * ε' (φ n)) • w))
+          (e ∘ v) atTop (↑Z)ᶜ ∧
+        (∀ y ∈ (↑Z : Set (ℝ × ℝ))ᶜ, Tendsto (fun n ↦
+          u (φ n) (s (φ n) + ε (φ n) • s' (φ n) + (ε (φ n) * ε' (φ n)) • y)) atTop (𝓝 (v y))) ∧
+        (∀ α, TendstoLocallyUniformlyOn (fun n ↦ fderiv ℝ (extChartAt I α ∘ fun w ↦
+            u (φ n) (s (φ n) + ε (φ n) • s' (φ n) + (ε (φ n) * ε' (φ n)) • w)))
+          (fderiv ℝ (extChartAt I α ∘ v)) atTop ((↑Z)ᶜ ∩ v ⁻¹' (extChartAt I α).source)) ∧
+        (∀ y ∈ (↑Z : Set (ℝ × ℝ))ᶜ, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+          (J₀.almostComplexStructureAt (v y))
+          (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun _ _ ↦ 0) v y).toLinearMap) ∧
+        IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun _ _ ↦ 0) v) (↑Z)ᶜ ∧
+        ∫ y in (↑Z : Set (ℝ × ℝ))ᶜ, ω.floerEnergyDensity (fun _ _ ↦ 0) (fun _ _ ↦ 0) v y ≤ A ∧
+        Tendsto v (cocompact (ℝ × ℝ)) (𝓝 q) ∧
+        ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞)
+          (update (fun y ↦ v (Complex.realChart (fun ζ ↦ ζ⁻¹) y)) 0 q)
+          (Complex.equivRealProdCLM.symm ⁻¹' ball 0 2⁻¹) ∧
+        ∀ y ∈ Complex.equivRealProdCLM.symm ⁻¹' ball 0 2⁻¹, IsComplexLinearMap
+          (AlmostComplexStructure.product ℝ) (J₀.almostComplexStructureAt
+            (update (fun y ↦ v (Complex.realChart (fun ζ ↦ ζ⁻¹) y)) 0 q y))
+          (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun _ _ ↦ 0)
+            (update (fun y ↦ v (Complex.realChart (fun ζ ↦ ζ⁻¹) y)) 0 q) y).toLinearMap := by
+  obtain ⟨δ, hδ, hsphere⟩ :=
+    hω.exists_pos_forall_exists_tendsto_cocompact_rescale_subseq he he_inj hU hρ hρU hJ hXs hXt
+      hJt hc hJc hBs hBt J₀ hJ₀
+  refine ⟨δ, hδ, fun u s ε w₀ A m a ε₀ ρ₁ f hu hfl hint hA hε hε₀ hsw hρ₁ hf hm ha ham hmδ ↦ ?_⟩
+  -- The soft rescaling at `w₀`, in the discs of the rescaled plane that stay in the domain.
+  obtain ⟨δ₁, hδ₁, hball⟩ := exists_mem_Ioc_eventually_ball_mul_subset_ball hε₀ hsw hρ hρ₁
+  obtain ⟨-, -, ε', s', hε', hs', -, -, hunit⟩ :=
+    exists_rescale_setIntegral_floerEnergyDensity_ball_add_smul_eq hω hJt hfl hint hδ₁.1 hε hball
+      (hf.mono_set (sdiff_subset_sdiff_left (ball_subset_ball hδ₁.2))) hm ha ham
+  have hS := tendsto_add_smul_of_tendsto_add_smul hε₀ hsw hs'
+  have hE := tendsto_mul_nhdsGT_zero hε hε₀ hε'
+  -- The annuli about the composed centres carry less than `δ`, so the composed rescalings
+  -- converge to a sphere.
+  obtain ⟨φ, Z, v, q, h⟩ := hsphere hu hfl hint hA hE hS fun R ↦
+    eventually_setIntegral_ball_sdiff_ball_lt hω hρ hJt hfl hint hε hε₀ hsw hρ₁ hf hm hε' hs'
+      hunit hmδ R
+  exact ⟨ε', s', φ, Z, v, q, hε', hs', hunit, h⟩
 
 end IsNondegenerate
 

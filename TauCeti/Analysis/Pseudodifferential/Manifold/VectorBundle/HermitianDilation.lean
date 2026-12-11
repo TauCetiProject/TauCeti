@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.HermitianDilation
+public import TauCeti.Analysis.Normed.Operator.LinearPMap.GraphSpace
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.L2
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.Resolvent
 import TauCeti.Analysis.Normed.Operator.Compact.Pi
 import TauCeti.Analysis.Normed.Operator.LinearPMap.CommonDomain
+import TauCeti.Analysis.Normed.Operator.LinearPMap.CommonDomain.GraphSpace
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.EquivariantIndex
 import TauCeti.Topology.Algebra.Module.LinearPMap.CommonDomain
 
@@ -42,6 +44,11 @@ operator `[[0, Q], [P, 0]]` of the two elliptic operators, on the domain `H^m(M;
   is `(u, v) ↦ (Q v, P u)` (`hermitianDilation_sectionChartSobolevRealization_toLp`). The
   action only needs `Q` to be a formal adjoint, since the realization of `Q` lies in `T†` in any
   case.
+* **Graph space.** The graph space of `D_P` is isomorphic to the Hilbert sum
+  `H^m(M; E) ⊕ H^m(M; F)`, compatibly with the inclusions of both in `L²(E, μ) ⊕ L²(F, μ)`
+  (`exists_continuousLinearEquiv_graphSpace_hermitianDilation_sectionChartSobolevRealization`, in
+  the namespace `TauCeti.IsSectionClassicalElliptic`): the graph norm of `D_P` is equivalent to the
+  Sobolev norm.
 * **Smooth sections are a core.** `D_P` is the closure of its restriction to pairs of classes of
   smooth sections
   (`IsSectionClassicalElliptic.hasCore_hermitianDilation_sectionChartSobolevRealization`).
@@ -68,6 +75,9 @@ All declarations are in the namespace `TauCeti`.
   its domain is `H^m(M; E) × H^m(M; F)`.
 * `hermitianDilation_sectionChartSobolevRealization_apply`,
   `hermitianDilation_sectionChartSobolevRealization_toLp`: it acts by `(x, y) ↦ (Q y, P x)`.
+* `exists_continuousLinearEquiv_graphSpace_hermitianDilation_sectionChartSobolevRealization`, in
+  the namespace `TauCeti.IsSectionClassicalElliptic`: its graph space is `H^m(M; E) ⊕ H^m(M; F)`
+  up to isomorphism.
 * `IsSectionClassicalElliptic.hasCore_hermitianDilation_sectionChartSobolevRealization`:
   pairs of smooth sections are a core.
 * `IsSectionClassicalElliptic.mem_ker_hermitianDilation_sectionChartSobolevRealization_iff`:
@@ -284,9 +294,80 @@ theorem IsSectionClassicalElliptic.mem_ker_hermitianDilation_sectionChartSobolev
     hQe.adjoint_sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ hm
       hE hP hQ hPQ]
 
-/-! ### Compact resolvent -/
+/-! ### Graph space and compact resolvent -/
 
 namespace IsSectionClassicalElliptic
+
+/-- The Hermitian dilation of the realization of `P` is the operator `(x, y) ↦ (Q y, P x)` on
+`H^m(M; E) × H^m(M; F)`, read in `L²` through the product of the two Sobolev inclusions, when `Q` is
+an elliptic classical formal adjoint of `P`. -/
+private theorem exists_hermitianDilation_sectionChartSobolevRealization_eq_domainOperator
+    (hE : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
+      IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V E)
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (hQ : Q ∈ sectionClassicalPseudodifferentialOperators m) (hQe : IsSectionClassicalElliptic m Q)
+    (hPQ : ∀ u v, ∫ x, ⟪P u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, Q v x⟫_ℂ ∂μ) :
+    ∃ (A : sectionChartSobolevSpace he ψ t ρ hρ b m × sectionChartSobolevSpace he' φ t' χ hχ b' m
+        →L[ℂ] WithLp 2 (LpSection ℂ V E 2 μ × LpSection ℂ W F 2 μ))
+      (hι : Function.Injective ((WithLp.prodContinuousLinearEquiv 2 ℂ (LpSection ℂ V E 2 μ)
+        (LpSection ℂ W F 2 μ)).symm.toContinuousLinearMap ∘L
+          (sectionChartSobolevToLpSection μ he ψ t ρ hρ b hμ hψ hρψ hm).prodMap
+            (sectionChartSobolevToLpSection μ he' φ t' χ hχ b' hμ hφ hχφ hm))),
+      (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ P
+        hm).hermitianDilation =
+        LinearMap.domainOperator ((WithLp.prodContinuousLinearEquiv 2 ℂ (LpSection ℂ V E 2 μ)
+          (LpSection ℂ W F 2 μ)).symm.toContinuousLinearMap ∘L
+            (sectionChartSobolevToLpSection μ he ψ t ρ hρ b hμ hψ hρψ hm).prodMap
+              (sectionChartSobolevToLpSection μ he' φ t' χ hχ b' hμ hφ hχφ hm)).toLinearMap
+          A.toLinearMap hι :=
+  ⟨(WithLp.prodContinuousLinearEquiv 2 ℂ (LpSection ℂ V E 2 μ)
+      (LpSection ℂ W F 2 μ)).symm.toContinuousLinearMap ∘L
+      (((sectionChartSobolevSpaceZeroEquivLpSection μ he ψ t ρ hρ b hμ hψ
+          hρψ).toContinuousLinearMap ∘L
+        sectionChartSobolevExtension he' φ t' χ hχ b' he ψ t ρ hρ b Q m 0).comp
+          (ContinuousLinearMap.snd ℂ _ _)).prod
+      (((sectionChartSobolevSpaceZeroEquivLpSection μ he' φ t' χ hχ b' hμ hφ
+          hχφ).toContinuousLinearMap ∘L
+        sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' P m 0).comp
+          (ContinuousLinearMap.fst ℂ _ _)),
+    (WithLp.prodContinuousLinearEquiv 2 ℂ _ _).symm.injective.comp
+      ((sectionChartSobolevToLpSection_injective he ψ t ρ hρ b hμ hψ hρψ hm).prodMap
+        (sectionChartSobolevToLpSection_injective he' φ t' χ hχ b' hμ hφ hχφ hm)),
+    LinearPMap.hermitianDilation_eq_domainOperator (sectionChartSobolevRealization_def ..)
+      ((hQe.adjoint_sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ
+        hm hE hP hQ hPQ).trans (sectionChartSobolevRealization_def ..))⟩
+
+/-- **The graph space of `[[0, P*], [P, 0]]` is `H^m(M; E) × H^m(M; F)`.** Let `E` carry a smooth
+Hermitian metric, let `P : Γ(E) → Γ(F)` be an elliptic classical pseudodifferential operator of
+order `m ≥ 0`, and let `Q : Γ(F) → Γ(E)` be an elliptic classical formal adjoint of `P` of order
+`m`. There is an isomorphism from the Hilbert sum `H^m(M; E) ⊕ H^m(M; F)` onto the graph space of
+the Hermitian dilation `D_P` of the realization of `P`, whose composite with the inclusion of that
+graph space in `L²(E, μ) ⊕ L²(F, μ)` is the product of the two Sobolev inclusions. So the graph
+norm of `D_P` is equivalent to the norm of `H^m(M; E) ⊕ H^m(M; F)`. -/
+theorem exists_continuousLinearEquiv_graphSpace_hermitianDilation_sectionChartSobolevRealization
+    (hE : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
+      IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V E)
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (hPe : IsSectionClassicalElliptic m P)
+    (hQ : Q ∈ sectionClassicalPseudodifferentialOperators m) (hQe : IsSectionClassicalElliptic m Q)
+    (hPQ : ∀ u v, ∫ x, ⟪P u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, Q v x⟫_ℂ ∂μ) :
+    ∃ S : WithLp 2 (sectionChartSobolevSpace he ψ t ρ hρ b m ×
+        sectionChartSobolevSpace he' φ t' χ hχ b' m) ≃L[ℂ]
+        (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ P
+          hm).hermitianDilation.graphSpace,
+      (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ P
+          hm).hermitianDilation.graphFst ∘L (S : _ →L[ℂ] _) =
+        (sectionChartSobolevToLpSection μ he ψ t ρ hρ b hμ hψ hρψ hm).withLpProdMap 2
+          (sectionChartSobolevToLpSection μ he' φ t' χ hχ b' hμ hφ hχφ hm) := by
+  obtain ⟨A, hι, hD⟩ := exists_hermitianDilation_sectionChartSobolevRealization_eq_domainOperator
+    hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ hm hE hP hQ hQe hPQ
+  have hcl := (hPe.isSelfAdjoint_hermitianDilation_sectionChartSobolevRealization hμ he ψ t ρ hρ b
+    hψ hρψ he' φ t' χ hχ b' hφ hχφ hm hP).isClosed
+  rw [hD] at hcl ⊢
+  refine ⟨(WithLp.prodContinuousLinearEquiv 2 ℂ _ _).trans
+    (ContinuousLinearMap.domainOperatorGraphSpaceEquiv hcl), ?_⟩
+  rw [← ContinuousLinearEquiv.comp_coe, ← ContinuousLinearMap.comp_assoc,
+    ContinuousLinearMap.graphFst_comp_domainOperatorGraphSpaceEquiv,
+    ContinuousLinearMap.withLpProdMap_def, ContinuousLinearMap.comp_assoc]
 
 /-- **`[[0, P*], [P, 0]]` has compact resolvent.** Let `E` carry a smooth Hermitian metric, let
 `P : Γ(E) → Γ(F)` be an elliptic classical pseudodifferential operator of order `m > 0`, and let
@@ -301,32 +382,16 @@ theorem hasCompactResolvent_hermitianDilation_sectionChartSobolevRealization
     (hPQ : ∀ u v, ∫ x, ⟪P u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, Q v x⟫_ℂ ∂μ) (hm : 0 < m) :
     (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ P
       hm.le).hermitianDilation.HasCompactResolvent := by
-  set ιE := sectionChartSobolevToLpSection μ he ψ t ρ hρ b hμ hψ hρψ hm.le
-  set ιF := sectionChartSobolevToLpSection μ he' φ t' χ hχ b' hμ hφ hχφ hm.le
-  set JE := sectionChartSobolevSpaceZeroEquivLpSection μ he ψ t ρ hρ b hμ hψ hρψ
-  set JF := sectionChartSobolevSpaceZeroEquivLpSection μ he' φ t' χ hχ b' hμ hφ hχφ
-  set L := (WithLp.prodContinuousLinearEquiv 2 ℂ (LpSection ℂ V E 2 μ)
-    (LpSection ℂ W F 2 μ)).symm.toContinuousLinearMap
   -- The dilation is the operator `(x, y) ↦ (Q y, P x)` on `H^m(M; E) × H^m(M; F)`, read in `L²`
   -- through the product `ι` of the two inclusions.
-  set ι := L ∘L ιE.prodMap ιF
-  set A := L ∘L ((JE.toContinuousLinearMap ∘L
-      sectionChartSobolevExtension he' φ t' χ hχ b' he ψ t ρ hρ b Q m 0).comp
-        (ContinuousLinearMap.snd ℂ _ _)).prod
-      ((JF.toContinuousLinearMap ∘L
-        sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' P m 0).comp
-          (ContinuousLinearMap.fst ℂ _ _))
-  have hι : Function.Injective ι :=
-    (WithLp.prodContinuousLinearEquiv 2 ℂ _ _).symm.injective.comp
-      ((sectionChartSobolevToLpSection_injective he ψ t ρ hρ b hμ hψ hρψ hm.le).prodMap
-        (sectionChartSobolevToLpSection_injective he' φ t' χ hχ b' hμ hφ hχφ hm.le))
-  have hD : (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ P
-      hm.le).hermitianDilation = ι.toLinearMap.domainOperator A.toLinearMap hι :=
-    LinearPMap.hermitianDilation_eq_domainOperator (sectionChartSobolevRealization_def ..)
-      ((hQe.adjoint_sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ
-        hm.le hE hP hQ hPQ).trans (sectionChartSobolevRealization_def ..))
+  obtain ⟨A, hι, hD⟩ := exists_hermitianDilation_sectionChartSobolevRealization_eq_domainOperator
+    hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ hm.le hE hP hQ hQe hPQ
   -- The inclusion `ι` is compact by Rellich's theorem in each summand.
-  have hcι : IsCompactOperator ι :=
+  set L := (WithLp.prodContinuousLinearEquiv 2 ℂ (LpSection ℂ V E 2 μ)
+    (LpSection ℂ W F 2 μ)).symm.toContinuousLinearMap
+  have hcι : IsCompactOperator (L ∘L
+      (sectionChartSobolevToLpSection μ he ψ t ρ hρ b hμ hψ hρψ hm.le).prodMap
+        (sectionChartSobolevToLpSection μ he' φ t' χ hχ b' hμ hφ hχφ hm.le)) :=
     ((isCompactOperator_sectionChartSobolevToLpSection he ψ t ρ hρ b hμ hψ hρψ hm).prodMap
       (isCompactOperator_sectionChartSobolevToLpSection he' φ t' χ hχ b' hμ hφ hχφ hm)).clm_comp L
   have hI := (hPe.isSelfAdjoint_hermitianDilation_sectionChartSobolevRealization hμ he ψ t ρ hρ b
