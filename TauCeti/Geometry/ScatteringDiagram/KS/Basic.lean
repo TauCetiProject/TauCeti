@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Lie.Graded.CompletedBCHGroup.RestrictScalars
+public import TauCeti.Algebra.Lie.Graded.BCHGroup
 public import TauCeti.Algebra.Lie.Graded.Orthogonal
+public import TauCeti.Algebra.Lie.RestrictScalars
 public import TauCeti.Geometry.ScatteringDiagram.KS.Space
 public import TauCeti.Geometry.Convex.PolyhedralComplex.Basic
 
@@ -51,19 +52,17 @@ namespace KSSpace
 
 /-- Labels supported on `S` at order `k` are exponentials of elements of the truncated Lie
 algebra orthogonal to the characters in `S`. The BCH multiplication uses rational scalars, so
-the subgroup is transported from the rational scalar restriction of the grading. -/
+the orthogonal Lie subalgebra is viewed as a rational Lie subalgebra, the range of its inclusion
+with restricted scalars. -/
 def labelSubgroup (S : Set V) (k : ℕ) : Subgroup (BCHGroup (d.truncatedLie ℒ k)) :=
-  (orthogonalLieSubalgebra (d.truncatedGrading (fun n => (ℒ n).restrictScalars ℚ) k)
-    (s.evaluation '' S)).bchSubgroup.map (d.truncatedBCHRestrictScalarsEquiv ℒ k).toMonoidHom
+  ((orthogonalLieSubalgebra (d.truncatedGrading ℒ k) (s.evaluation '' S)).incl.restrictScalars
+    ℚ).range.bchSubgroup
 
 /-- A label on `S` is a group element whose logarithm is orthogonal to the characters in `S`. -/
 theorem mem_labelSubgroup_iff_log_mem {S : Set V} {k : ℕ} {a : BCHGroup (d.truncatedLie ℒ k)} :
     a ∈ s.labelSubgroup d ℒ S k ↔
       BCHGroup.log a ∈ orthogonalLieSubalgebra (d.truncatedGrading ℒ k) (s.evaluation '' S) := by
-  rw [labelSubgroup, orthogonalLieSubalgebra_def, orthogonalLieSubalgebra_def,
-    mem_supportedLieSubalgebra_iff]
-  exact d.mem_map_bchSubgroup_truncatedBCHRestrictScalarsEquiv_iff ℒ k fun _ =>
-    mem_supportedLieSubalgebra_iff _ _ _
+  simp [labelSubgroup]
 
 /-- The order-`k` logarithm of a label has zero component at every degree detected by
 an evaluation on its support. -/
@@ -96,15 +95,10 @@ theorem map_labelSubgroup (S : Set V) {k l : ℕ} (hkl : k ≤ l) :
     (s.labelSubgroup d ℒ S l).map (BCHGroup.truncationMap d ℒ hkl) =
       s.labelSubgroup d ℒ S k := by
   ext a
-  simp only [Subgroup.mem_map, mem_labelSubgroup_iff_log_mem]
-  rw [← d.map_truncationMap_orthogonalLieSubalgebra ℒ (s.evaluation '' S) hkl,
-    LieSubalgebra.mem_map]
-  constructor
-  · rintro ⟨b, hb, rfl⟩
-    exact ⟨BCHGroup.log b, hb, by simp⟩
-  · rintro ⟨x, hx, hxa⟩
-    exact ⟨BCHGroup.exp x, by simpa using hx, by
-      rw [BCHGroup.truncationMap_exp, hxa, BCHGroup.exp_log]⟩
+  rw [Subgroup.mem_map, mem_labelSubgroup_iff_log_mem,
+    ← d.map_truncationMap_orthogonalLieSubalgebra ℒ (s.evaluation '' S) hkl, LieSubalgebra.mem_map]
+  refine BCHGroup.log.exists_congr fun b => ?_
+  rw [mem_labelSubgroup_iff_log_mem, ← BCHGroup.log_truncationMap, BCHGroup.log.injective.eq_iff]
 
 end KSSpace
 

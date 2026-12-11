@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Lie.Graded.CompletedBCHGroup.RestrictScalars
+public import TauCeti.Algebra.Lie.Graded.BCHGroup
+public import TauCeti.Algebra.Lie.RestrictScalars
 public import TauCeti.Algebra.Lie.Graded.Sign
 import TauCeti.Data.SignType.Finite
 import TauCeti.GroupTheory.GroupExtension.Factorization
@@ -41,21 +42,18 @@ variable {N R L A : Type*} [AddCommMonoid N] [DecidableEq N] [CommRing R] [SMul 
   (d : PositiveDegrees N) (ℒ : N → Submodule R L) [GradedLieAlgebra ℒ] [IsPositiveGrading d ℒ]
   (θ : N →+ A)
 
-/-- The subgroup at order `k` whose logarithms are supported in degrees of sign `s`. It is
-transported from the rational scalar restriction of the grading, where the sign subalgebra is
-closed under the BCH multiplication. -/
+/-- The subgroup at order `k` whose logarithms are supported in degrees of sign `s`. The BCH
+multiplication uses rational scalars, so the sign subalgebra is viewed as a rational Lie
+subalgebra, the range of its inclusion with restricted scalars. -/
 noncomputable def truncatedSignSubgroup (k : ℕ) (s : SignType) :
     Subgroup (BCHGroup (d.truncatedLie ℒ k)) :=
-  (signSubalgebra (d.truncatedGrading (fun n => (ℒ n).restrictScalars ℚ) k) θ s).bchSubgroup.map
-    (d.truncatedBCHRestrictScalarsEquiv ℒ k).toMonoidHom
+  ((signSubalgebra (d.truncatedGrading ℒ k) θ s).incl.restrictScalars ℚ).range.bchSubgroup
 
 /-- Finite sign subgroup membership is determined by the sign support of the logarithm. -/
 @[simp]
 theorem mem_truncatedSignSubgroup {k : ℕ} {s : SignType} {a : BCHGroup (d.truncatedLie ℒ k)} :
     a ∈ d.truncatedSignSubgroup ℒ θ k s ↔ log a ∈ signSubalgebra (d.truncatedGrading ℒ k) θ s := by
-  rw [truncatedSignSubgroup, mem_signSubalgebra_iff]
-  exact d.mem_map_bchSubgroup_truncatedBCHRestrictScalarsEquiv_iff ℒ k fun _ =>
-    mem_signSubalgebra_iff _ _
+  simp [truncatedSignSubgroup]
 
 /-- Lowering the degree cutoff maps each sign subgroup onto the corresponding sign subgroup. -/
 @[simp]
@@ -63,16 +61,11 @@ theorem map_truncatedSignSubgroup {k l : ℕ} (h : k ≤ l) (s : SignType) :
     (d.truncatedSignSubgroup ℒ θ l s).map (BCHGroup.truncationMap d ℒ h) =
       d.truncatedSignSubgroup ℒ θ k s := by
   ext a
-  rw [Subgroup.mem_map, d.mem_truncatedSignSubgroup]
-  have hmap := map_signSubalgebra (d.truncatedGrading ℒ l) θ (d.truncatedGrading ℒ k)
-    (d.truncationMap ℒ h) (d.map_truncationMap_truncatedGrading ℒ h) s
-  rw [← hmap, LieSubalgebra.mem_map]
-  constructor
-  · rintro ⟨b, hb, rfl⟩
-    exact ⟨log b, (d.mem_truncatedSignSubgroup ℒ θ).mp hb, (log_truncationMap d ℒ h b).symm⟩
-  · rintro ⟨b, hb, he⟩
-    exact ⟨exp b, (d.mem_truncatedSignSubgroup ℒ θ).mpr (by simpa using hb),
-      by rw [truncationMap_exp, he, exp_log]⟩
+  rw [Subgroup.mem_map, d.mem_truncatedSignSubgroup, ← map_signSubalgebra (d.truncatedGrading ℒ l) θ
+    (d.truncatedGrading ℒ k) (d.truncationMap ℒ h) (d.map_truncationMap_truncatedGrading ℒ h) s,
+    LieSubalgebra.mem_map]
+  refine log.exists_congr fun b => ?_
+  rw [d.mem_truncatedSignSubgroup, ← log_truncationMap, log.injective.eq_iff]
 
 private theorem exp_signDecomposition_log_mem_truncationMap_ker_succ (k : ℕ)
     (a : (BCHGroup.truncationMap d ℒ (Nat.le_succ k)).ker) (s : SignType) :

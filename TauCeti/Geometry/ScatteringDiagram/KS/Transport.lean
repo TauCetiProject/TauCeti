@@ -58,10 +58,8 @@ theorem labelSubgroup_le_truncatedSignSubgroup {S : Set V} {x : V} (hx : x ∈ S
   by_cases hcut : n ∈ d.cutoff k \ {0}
   · exact (s.mem_labelSubgroup_iff d ℒ).mp ha x hx n (fun he => hn (hφ n hcut he))
   · have hb : d.truncatedGrading ℒ k n = ⊥ := by
-      by_cases hp : n ∈ d.monoid ∧ n ≠ 0
-      · exact d.truncatedGrading_eq_bot ℒ (lt_of_not_ge fun hkn =>
-          hcut ⟨d.mem_cutoff.mpr ⟨hp.1, hkn⟩, hp.2⟩)
-      · exact IsPositiveGrading.eq_bot (d := d) (ℒ := d.truncatedGrading ℒ k) n (by tauto)
+      by_contra hne
+      exact hcut (d.mem_cutoff_sdiff_zero_of_truncatedGrading_ne_bot ℒ hne)
     simpa only [hb, Submodule.mem_bot] using
       (DirectSum.decompose (d.truncatedGrading ℒ k) (BCHGroup.log a) n).property
 
