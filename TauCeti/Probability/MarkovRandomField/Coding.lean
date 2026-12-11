@@ -7,6 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Integral.Pi
 public import TauCeti.Probability.MarkovRandomField.Block
+import TauCeti.Analysis.SpecialFunctions.Pow.Integral
 import TauCeti.Data.Finset.Update
 
 /-!
@@ -27,8 +28,9 @@ The proof uses the Markov property one site at a time instead of a clique factor
 `i ∈ C`, changing the coordinates in `C ∖ {i}` does not change the full conditional at `i`, so
 `π(z on C, x off C) π(x)^{|C|} = π(x) ∏_{i ∈ C} π(x with x_i := z_i)`; the block normalizer then
 factors into site normalizers by Tonelli's theorem. The set of sites may be infinite, and the
-reference measures need not be assumed σ-finite: the site normalizers of a positive measurable
-density are finite, which makes them σ-finite.
+reference measures need not be assumed σ-finite: a finite site normalizer of a positive
+measurable density makes `ρ i` σ-finite
+(`TauCeti.sigmaFinite_restrict_pos_of_lintegral_rpow_ne_top`).
 
 ## Main definitions
 
@@ -135,9 +137,16 @@ theorem setConditional_eq_prod_of_isIndepSet (ρ : ∀ i, Measure (E i)) (G : Si
       ∀ x, pseudoLikelihood ρ π C x = setConditional ρ π C x x := by
   have hset (x z : ∀ i, E i) :
       setConditional ρ π C x z = ∏ i ∈ C, fullConditional ρ π i x (z i) := by
-    have : ∀ i, SigmaFinite (ρ i) := fun i ↦
-      sigmaFinite_of_siteNormalizer_ne_top (hπm.comp (measurable_update x))
-        (fun _ ↦ hπ _) (hZ i x).2
+    -- A positive density with a finite site normalizer makes `ρ i` σ-finite.
+    have : ∀ i, SigmaFinite (ρ i) := fun i ↦ by
+      have h := sigmaFinite_restrict_pos_of_lintegral_rpow_ne_top
+        (f := fun a : E i ↦ (π (Function.update x i a) : ℝ≥0∞))
+        (hπm.comp (measurable_update x)).coe_nnreal_ennreal.aemeasurable
+        (p := 1) zero_lt_one (by
+          simpa only [ENNReal.rpow_one, siteNormalizer_def] using (hZ i x).2)
+      have hs : {a : E i | 0 < (π (Function.update x i a) : ℝ≥0∞)} = Set.univ :=
+        Set.eq_univ_of_forall fun _ ↦ (ENNReal.coe_ne_zero.2 (hπ _)).bot_lt
+      rwa [hs, Measure.restrict_univ] at h
     have hp0 : (π x : ℝ≥0∞) ^ C.card ≠ 0 := pow_ne_zero _ (ENNReal.coe_ne_zero.2 (hπ x))
     have hptop : (π x : ℝ≥0∞) ^ C.card ≠ ∞ := ENNReal.pow_ne_top ENNReal.coe_ne_top
     have hprod (z : ∀ i, E i) := congrArg ((↑) : ℝ≥0 → ℝ≥0∞)

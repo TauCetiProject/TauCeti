@@ -89,21 +89,6 @@ theorem siteNormalizer_def (ρ : ∀ i, Measure (E i)) (π : (∀ i, E i) → �
     siteNormalizer ρ π i x = ∫⁻ z, (π (Function.update x i z) : ℝ≥0∞) ∂ρ i :=
   (rfl)
 
-/-- A reference measure `ρ i` is σ-finite as soon as some fibre of the density is measurable,
-everywhere positive, and has a finite site normalizer. -/
-theorem sigmaFinite_of_siteNormalizer_ne_top
-    (hπm : Measurable (fun a ↦ π (Function.update x i a)))
-    (hπ : ∀ a, π (Function.update x i a) ≠ 0) (htop : siteNormalizer ρ π i x ≠ ∞) :
-    SigmaFinite (ρ i) := by
-  set f : E i → ℝ≥0∞ := fun a ↦ π (Function.update x i a)
-  have hf : Measurable f := hπm.coe_nnreal_ennreal
-  have : IsFiniteMeasure ((ρ i).withDensity f) :=
-    isFiniteMeasure_withDensity (by rwa [siteNormalizer_def] at htop)
-  have : SigmaFinite (((ρ i).withDensity f).withDensity fun a ↦ (f a)⁻¹) :=
-    SigmaFinite.withDensity_of_ne_top' fun a ↦ ENNReal.inv_ne_top.2 (by simpa [f] using hπ a)
-  rwa [withDensity_inv_same hf (ae_of_all _ fun a ↦ by simpa [f] using hπ a)
-    (ae_of_all _ fun _ ↦ ENNReal.coe_ne_top)] at this
-
 theorem fullConditional_def (ρ : ∀ i, Measure (E i)) (π : (∀ i, E i) → ℝ≥0) (i : S)
     (x : ∀ i, E i) (y : E i) :
     fullConditional ρ π i x y = π (Function.update x i y) / siteNormalizer ρ π i x :=
