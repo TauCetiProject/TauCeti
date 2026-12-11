@@ -10,6 +10,7 @@ public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.GroupTheory.Coset.Basic
 public import TauCeti.Algebra.Group.Subgroup.Inflate
 import Mathlib.Algebra.BigOperators.Group.Finset.Piecewise
+import TauCeti.Analysis.Complex.Circle.Basic
 import TauCeti.GroupTheory.Coset.Basic
 
 /-!
@@ -139,8 +140,8 @@ private theorem besselCorrelation_term (χ : H →* Circle) (hNZ : N ⊓ H ≤ Z
     simp [hu, mul_assoc]
   have hbase : H.inflateSubgroup χ Circle.coeHom (y * (a : G)) = Circle.coeHom (χ u) := by
     rw [← hu, inflateSubgroup_of_mem u.property]
-  have hunit : Circle.coeHom (χ u) * conj (Circle.coeHom (χ u)) = 1 :=
-    (Complex.mul_conj (χ u : ℂ)).trans (by simp)
+  have hunit : Circle.coeHom (χ u) * conj (Circle.coeHom (χ u)) = 1 := by
+    rw [Circle.coeHom_apply (χ u), Circle.coe_mul_conj]
   rw [besselConjugacyTerm_mk, hz, Set.indicator_of_mem (Z.inv_mem a.property)]
   rw [hbase, he, H.inflateSubgroup_coe_mul Circle.coeHom]
   rw [mul_right_comm (Circle.coeHom (χ u))]
