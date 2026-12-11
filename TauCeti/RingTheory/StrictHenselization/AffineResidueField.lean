@@ -11,10 +11,11 @@ public import TauCeti.RingTheory.StrictHenselization.ResidueField
 # The strict henselization at a point of an affine scheme
 
 The colimit of the pointed affine étale neighbourhoods of a separable-closure point
-has that separable closure as its residue field. The residue field of the base
-prime maps into the residue field of the colimit. Coefficients of a minimal
-polynomial can then be represented on a common affine étale neighbourhood, so a
-simple root gives a section of a further neighbourhood.
+has that separable closure as its residue field. More generally, the pointing is surjective
+for any commutative target algebra separable over the residue field of the base prime.
+Elements outside the prime are units in the colimit, so the localization maps to the
+colimit and supplies lifts of the coefficients of a minimal polynomial. A simple root
+then lifts on a further pointed étale neighbourhood.
 
 See [Stacks Project, Lemma 10.155.11](https://stacks.math.columbia.edu/tag/04GW).
 -/
@@ -27,37 +28,29 @@ namespace TauCeti.StrictHenselization
 
 universe u
 
-variable (R Ω : Type u) [CommRing R] [Field Ω] [Algebra R Ω]
+section CommRing
+
+variable (R Ω : Type u) [CommRing R] [CommRing Ω] [Algebra R Ω]
 
 private theorem exists_toTarget_eq_algebraMap_residueField
     (p : Ideal R) [p.IsPrime] [Algebra p.ResidueField Ω] [IsScalarTower R p.ResidueField Ω]
     (k : p.ResidueField) : ∃ a : algebra R Ω, toTarget R Ω a = algebraMap p.ResidueField Ω k := by
-  let T := algebra R Ω
-  let t := (toTarget R Ω).toRingHom
-  let r := (residue T).comp (algebraMap R T)
-  have : IsLocalHom t := isLocalHom_toRingHom (f := toTarget R Ω)
-  let t' : ResidueField T →+* Ω := ResidueField.lift t
-  have ht (a : T) : t' (residue T a) = t a := ResidueField.lift_residue_apply t a
-  have hr (x : R) : t' (r x) = algebraMap R Ω x :=
-    (ht (algebraMap R T x)).trans ((toTarget R Ω).commutes x)
-  have hzero (x : R) : r x = 0 ↔ x ∈ p := by
-    rw [← map_eq_zero t', hr, IsScalarTower.algebraMap_apply R p.ResidueField Ω,
-      map_eq_zero, Ideal.algebraMap_residueField_eq_zero]
-  have hp₁ : p ≤ RingHom.ker r := fun x hx ↦ (hzero x).2 hx
-  have hp₂ : p.primeCompl ≤ (IsUnit.submonoid (ResidueField T)).comap r :=
-    fun x hx ↦ isUnit_iff_ne_zero.mpr fun h ↦ hx ((hzero x).1 h)
-  let h := Ideal.ResidueField.lift p r hp₁ hp₂
-  have hcomp : t'.comp h = algebraMap p.ResidueField Ω := by
-    apply Ideal.ResidueField.ringHom_ext
-    ext x
-    rw [RingHom.comp_apply, RingHom.comp_apply, Ideal.ResidueField.lift_algebraMap, hr,
+  have hu (s : p.primeCompl) : IsUnit (algebraMap R (algebra R Ω) s) := by
+    rw [isUnit_iff_isUnit_toTarget R Ω, AlgHom.commutes,
       IsScalarTower.algebraMap_apply R p.ResidueField Ω]
-    rfl
-  obtain ⟨a, ha⟩ := residue_surjective (h k)
-  exact ⟨a, (ht a).symm.trans ((congrArg t' ha).trans (DFunLike.congr_fun hcomp k))⟩
+    have hs : algebraMap R p.ResidueField s ≠ 0 :=
+      mt Ideal.algebraMap_residueField_eq_zero.mp s.property
+    exact (isUnit_iff_ne_zero.mpr hs).map (algebraMap p.ResidueField Ω)
+  let f : Localization.AtPrime p →ₐ[R] algebra R Ω :=
+    IsLocalization.liftAlgHom (f := Algebra.ofId R (algebra R Ω)) hu
+  have hcomp : (toTarget R Ω).comp f = (IsScalarTower.toAlgHom R p.ResidueField Ω).comp
+      (IsScalarTower.toAlgHom R (Localization.AtPrime p) p.ResidueField) :=
+    (IsLocalization.algHom_subsingleton p.primeCompl).elim _ _
+  obtain ⟨x, rfl⟩ := residue_surjective k
+  exact ⟨f x, DFunLike.congr_fun hcomp x⟩
 
-/-- At a point lying over `p` with separable algebraic values over `κ(p)`, every element
-of the target field comes from a pointed étale neighbourhood. -/
+/-- For a commutative target algebra separable over `κ(p)`, every element of the target
+comes from a pointed étale neighbourhood. -/
 theorem toTarget_surjective_of_residueField (p : Ideal R) [p.IsPrime]
     [Algebra p.ResidueField Ω] [IsScalarTower R p.ResidueField Ω]
     [Algebra.IsSeparable p.ResidueField Ω] :
@@ -78,11 +71,18 @@ theorem toTarget_surjective_of_residueField (p : Ideal R) [p.IsPrime]
   have hroot : g.eval₂ B.point.toRingHom a = 0 := by
     rw [← eval_map, hmap, eval_map]
     exact minpoly.aeval K a
-  have hderiv : g.derivative.eval₂ B.point.toRingHom a ≠ 0 := by
-    rw [← eval_map, ← derivative_map, hmap, derivative_map, eval_map]
-    exact (Algebra.IsSeparable.isSeparable K a).aeval_derivative_ne_zero (minpoly.aeval K a)
-  obtain ⟨C, _, y, _, hy⟩ := B.exists_refinement_isRoot g a hroot (isUnit_iff_ne_zero.mpr hderiv)
+  have hderiv : IsUnit (g.derivative.eval₂ B.point.toRingHom a) := by
+    -- Evaluating the Bézout identity at the root gives a unit in any target ring.
+    have hsep : IsCoprime f f.derivative := Algebra.IsSeparable.isSeparable K a
+    rw [← eval_map, ← derivative_map, hmap, derivative_map, eval_map, ← aeval_def,
+      ← isCoprime_zero_left, ← minpoly.aeval K a]
+    exact hsep.map (aeval a).toRingHom
+  obtain ⟨C, _, y, _, hy⟩ := B.exists_refinement_isRoot g a hroot hderiv
   exact ⟨stage R Ω C y, by rw [toTarget_stage_apply, hy]⟩
+
+end CommRing
+
+variable (R Ω : Type u) [CommRing R] [Field Ω] [Algebra R Ω]
 
 /-- For a separably closed target separable over the residue field of the base prime,
 the colimit of pointed étale neighbourhoods is strictly henselian. -/
