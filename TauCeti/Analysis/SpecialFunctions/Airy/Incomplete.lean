@@ -6,7 +6,7 @@ Authors: Bastiaan J Braams
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Airy.Basic
-import Mathlib.Analysis.Complex.HasPrimitives
+import TauCeti.Analysis.Complex.HasPrimitives.Basic
 import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.Analysis.SpecialFunctions.Airy.RayIntegral
 
@@ -88,42 +88,14 @@ theorem incompleteAiryAi_def (a z : ℂ) :
 
 /-! ### The segment integral as a primitive -/
 
-/-- The entire function `f_z(u) = exp(u³/3 − z u)` has a primitive on `ℂ`. -/
-private theorem exists_primitive_cexp (z : ℂ) :
-    ∃ g : ℂ → ℂ, ∀ u, HasDerivAt g (cexp (u ^ 3 / 3 - z * u)) u := by
-  obtain ⟨g, hg⟩ :=
-    (by fun_prop : Differentiable ℂ fun u : ℂ => cexp (u ^ 3 / 3 - z * u)).isExactOn_univ
-  exact ⟨g, fun u => hg u (mem_univ u)⟩
-
-/-- If `g` is a primitive of `f_z`, then `∫₀^T w f_z(s w) ds = g(T w) − g(0)`. -/
-private theorem intervalIntegral_mul_cexp_eq_sub {z : ℂ} {g : ℂ → ℂ}
-    (hg : ∀ u, HasDerivAt g (cexp (u ^ 3 / 3 - z * u)) u) (w : ℂ) (T : ℝ) :
-    ∫ s in (0 : ℝ)..T, w * cexp ((s * w) ^ 3 / 3 - z * (s * w)) = g (T * w) - g 0 := by
-  have hd (s : ℝ) : HasDerivAt (fun s : ℝ => g (s * w))
-      (w * cexp ((s * w) ^ 3 / 3 - z * (s * w))) s := by
-    have h1 : HasDerivAt (fun s : ℝ => (s : ℂ) * w) (1 * w) s :=
-      ((hasDerivAt_id (s : ℂ)).mul_const w).comp_ofReal
-    exact ((hg _).comp s h1).congr_deriv (by ring)
-  have hc : Continuous fun s : ℝ => w * cexp ((s * w) ^ 3 / 3 - z * (s * w)) := by fun_prop
-  rw [intervalIntegral.integral_eq_sub_of_hasDerivAt (fun s _ => hd s) (hc.intervalIntegrable _ _)]
-  simp
-
-/-- The segment integral `w ↦ ∫₀^1 w f_z(s w) ds` has derivative `f_z(w)`. -/
-private theorem hasDerivAt_intervalIntegral_mul_cexp (z w : ℂ) :
-    HasDerivAt (fun w => ∫ s in (0 : ℝ)..1, w * cexp ((s * w) ^ 3 / 3 - z * (s * w)))
-      (cexp (w ^ 3 / 3 - z * w)) w := by
-  obtain ⟨g, hg'⟩ := exists_primitive_cexp z
-  simp only [intervalIntegral_mul_cexp_eq_sub hg', ofReal_one, one_mul]
-  exact (hg' w).sub_const _
-
 /-- Along a ray `a = T c`, the segment integral is the truncated ray integral:
 `∫₀^1 T c f_z(s T c) ds = ∫₀^T c f_z(ρ c) dρ`. -/
 private theorem intervalIntegral_mul_cexp_ofReal_mul (z c : ℂ) (T : ℝ) :
     ∫ s in (0 : ℝ)..1, (T * c) * cexp ((s * (T * c)) ^ 3 / 3 - z * (s * (T * c))) =
       ∫ r in (0 : ℝ)..T, c * cexp ((r * c) ^ 3 / 3 - z * (r * c)) := by
-  obtain ⟨g, hg'⟩ := exists_primitive_cexp z
-  rw [intervalIntegral_mul_cexp_eq_sub hg', intervalIntegral_mul_cexp_eq_sub hg', ofReal_one,
-    one_mul]
+  simpa only [zero_mul, one_mul, ← intervalIntegral.integral_smul, real_smul, ofReal_mul,
+    mul_assoc] using intervalIntegral.smul_integral_comp_mul_right
+      (fun r : ℝ => c * cexp ((r * c) ^ 3 / 3 - z * (r * c))) (a := 0) (b := 1) T
 
 /-! ### The endpoint `a` -/
 
@@ -131,7 +103,9 @@ private theorem intervalIntegral_mul_cexp_ofReal_mul (z c : ℂ) (T : ℝ) :
 theorem hasDerivAt_incompleteAiryAi_endpoint (a z : ℂ) :
     HasDerivAt (fun b => incompleteAiryAi b z) ((2 * π * I)⁻¹ * cexp (a ^ 3 / 3 - z * a)) a := by
   simp only [incompleteAiryAi_def]
-  exact ((hasDerivAt_intervalIntegral_mul_cexp z a).const_add _).const_mul _
+  have h := (by fun_prop : Differentiable ℂ fun u : ℂ =>
+    cexp (u ^ 3 / 3 - z * u)).hasDerivAt_integral_mul_comp_mul a
+  exact (h.const_add _).const_mul _
 
 /-- The incomplete Airy function is entire in the endpoint `a`. -/
 theorem differentiable_incompleteAiryAi_endpoint (z : ℂ) :
