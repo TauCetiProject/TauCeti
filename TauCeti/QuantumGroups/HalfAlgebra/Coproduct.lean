@@ -80,8 +80,8 @@ theorem freeBraidedComul_contract_left (i : I) (x : A) :
       rw [freeBraidedComul_ι, add_mul, tmul_one_mul_tmul,
         tmul_mul_tmul_of_mem_left 𝒯 𝒯 χ _ (hι j)]
       simp only [one_mul, map_add, hp,
-        ← GradedAlgHom.coe_toAlgHom, rescale_toAlgHom_eq_freeHalfScale 𝒯 hι,
-        freePairing_ι_right_mul, freePairing_ι_freeHalfScale, e, augmentLeft_tmul,
+        ← GradedAlgHom.coe_toAlgHom, rescale_toAlgHom_eq_diagScale 𝒯 hι,
+        freePairing_ι_right_mul, freePairing_ι_diagScale, e, augmentLeft_tmul,
         mul_smul, mul_smul_comm]
     | add a b ha hb =>
       simp only [mul_add, map_add, smul_add, ha, hb]
@@ -115,7 +115,7 @@ theorem freeBraidedComul_contract_right (i : I) (x : A) :
       rw [freeBraidedComul_ι, mul_add, tmul_mul_tmul_of_mem_right 𝒯 𝒯 χ a b (hι j),
         tmul_mul_one_tmul]
       simp only [mul_one, map_add, hp, ← GradedAlgHom.coe_toAlgHom,
-        rescale_toAlgHom_eq_freeHalfScale 𝒯 hι, freePairing_ι_freeHalfScale,
+        rescale_toAlgHom_eq_diagScale 𝒯 hι, freePairing_ι_diagScale,
         freePairing_ι_right_mul_ι, rightRescaleChar_apply, e, augmentRight_tmul,
         mul_smul, smul_mul_assoc, add_comm]
     | add a b ha hb =>
@@ -180,17 +180,13 @@ theorem freePairing_mul_left_eq_tmul_freeBraidedComul
   simp only [← freeBraidedComulLinear_apply 𝒯 hι χ]
   induction x using FreeAlgebra.induction_ι_mul generalizing z with
   | one =>
-    let e := augmentLeft 𝒯 𝒯 χ ε (fun _ _ => algebraMapInv_eq_zero_of_mem 𝒯 hι)
-    have h : BB (1 ⊗ₜ[R] y) ∘ₗ (ofLinearEquiv 𝒯 𝒯 χ).symm.toLinearMap =
-        B y ∘ₗ e.toLinearMap := by
-      apply linearMap_ext
+    have h : BB (1 ⊗ₜ[R] y) = B y ∘ₗ (TensorProduct.lid R A).toLinearMap ∘ₗ
+        (ε).toLinearMap.rTensor A := by
+      apply TensorProduct.ext'
       intro a b
-      simp [e, smul_eq_mul, mul_comm]
-    rw [one_mul]
-    simpa only [LinearMap.comp_apply, AlgHom.toLinearMap_apply, GradedAlgHom.coe_toAlgHom,
-      LinearEquiv.coe_toLinearMap, ofLinearEquiv_symm_apply, freeBraidedComulLinear_apply,
-      e, augmentLeft_freeBraidedComul_apply] using
-      (DFunLike.congr_fun h (C z)).symm
+      simp [smul_eq_mul, mul_comm]
+    rw [one_mul, h, ← LinearMap.comp_apply, LinearMap.comp_assoc, LinearMap.comp_assoc,
+      lid_rTensor_algebraMapInv_comp_freeBraidedComulLinear, LinearMap.comp_id]
   | smul a x hx => simp only [smul_mul_assoc, map_smul, LinearMap.smul_apply,
       ← TensorProduct.smul_tmul', hx]
   | add x x' hx hx' => simp only [add_mul, map_add, LinearMap.add_apply, TensorProduct.add_tmul,

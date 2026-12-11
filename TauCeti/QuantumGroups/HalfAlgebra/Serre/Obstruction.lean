@@ -60,7 +60,7 @@ private theorem serreForm_rescale (φ : AddChar (I →₀ ℕ) K) (x y : H) :
   simp only [← GradedAlgHom.coe_toAlgHom, rescale_halfSerreGradedPiece, serreForm,
     LinearMap.BilinForm.comp_apply, AlgHom.toLinearMap_apply, halfSerreScale_halfSerreMk,
     halfSerreToHalf_halfSerreMk, halfPairing_halfMk]
-  exact freePairing_freeHalfScale_left _ _ _ _
+  exact freePairing_diagScale_left _ _ _ _
 
 private theorem serreForm_eq_zero_of_degree_ne (hq : IsGenericQuantumParameter q)
     {ν μ : I →₀ ℕ} (hne : ν ≠ μ) {x y : H} (hx : x ∈ G ν) (hy : y ∈ G μ) :

@@ -143,7 +143,7 @@ scalings and both skew derivatives. -/
 theorem isTorusSkewStable_halfSerreIdeal [DecidableEq ι]
     (hfac : ∀ i j, i ≠ j → quantumFactorial (q ^ D.symmetrizer i) (D.serreLength i j) ≠ 0) :
     WithoutSerre.IsTorusSkewStable (Y := Y) D q (halfSerreIdeal D q) where
-  freeHalfScale_mem _ _ hx := freeHalfScale_mem_halfSerreIdeal _ hx
+  diagScale_mem _ _ hx := diagScale_mem_halfSerreIdeal _ hx
   freeRemove_mem i _ hx := freeRemove_mem_halfSerreIdeal hfac i hx
   freeRemoveRight_mem i _ hx := freeRemoveRight_mem_halfSerreIdeal hfac i hx
 

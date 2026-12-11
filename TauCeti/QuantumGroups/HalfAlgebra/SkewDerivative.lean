@@ -35,10 +35,10 @@ group.
 
 ## Main definitions
 
-* `TauCeti.freeHalfScale c`: the diagonal scaling `θⱼ ↦ cⱼ θⱼ` of the free algebra, through which
+* `FreeAlgebra.diagScale c`: the diagonal scaling `θⱼ ↦ cⱼ θⱼ` of the free algebra, through which
   the torus acts.
 * `TauCeti.freeRemove χ i`: the left skew derivative `Lᵢ`, a `TauCeti.SigmaDerivation` for the
-  scaling `freeHalfScale (χ i)`.
+  scaling `diagScale (χ i)`.
 * `TauCeti.freeRemoveRight χ i`: the right skew derivative `Rᵢ`, the conjugate of `Lᵢ` by word
   reversal.
 
@@ -48,7 +48,7 @@ group.
 * `TauCeti.freeRemoveRight_mul`: the twisted Leibniz rule of `Rᵢ`.
 * `TauCeti.lift_mul_sub_mul_lift`: in an algebra where `eᵢ`, `f`, `κ`, `κ'` satisfy the torus and
   mixed relations, `[x(e), f] = c (Rₖ(x)(e) κ - κ' Lₖ(x)(e))` for every `x` in the free algebra.
-* `TauCeti.freeRemove_freeHalfScale`, `TauCeti.freeRemoveRight_freeHalfScale`: the skew
+* `TauCeti.freeRemove_diagScale`, `TauCeti.freeRemoveRight_diagScale`: the skew
   derivatives are homogeneous of degree `-αᵢ` for every diagonal scaling.
 * `TauCeti.algebraMapInv_freeRemoveRight`: `Lᵢ` and `Rᵢ` have the same constant term.
 * `TauCeti.freeRemove_freeRemoveRight`: `Lᵢ Rⱼ = Rⱼ Lᵢ` when `χ i j = χ j i`.
@@ -60,7 +60,7 @@ group.
 ## Implementation notes
 
 The left skew derivative is the upper-right entry of the algebra map
-`x ↦ !![freeHalfScale (χ i) x, Lᵢ x; 0, x]` into `2 × 2` matrices, produced by the universal
+`x ↦ !![diagScale (χ i) x, Lᵢ x; 0, x]` into `2 × 2` matrices, produced by the universal
 property of the free algebra (`TauCeti.SigmaDerivation.ofMatrix`), so its Leibniz rule holds by
 construction. The right skew derivative is defined as `x ↦ star (Lᵢ (star x))`, where `star` is
 Mathlib's word reversal on the free algebra.
@@ -87,14 +87,14 @@ variable {R I : Type*} [CommSemiring R]
 
 variable [DecidableEq I]
 
-/-- The algebra map `x ↦ !![freeHalfScale (χ i) x, Lᵢ x; 0, x]` whose upper-right entry is the left
+/-- The algebra map `x ↦ !![diagScale (χ i) x, Lᵢ x; 0, x]` whose upper-right entry is the left
 skew derivative `Lᵢ`. -/
 private def removeMatrix (χ : I → I → R) (i : I) :
     FreeAlgebra R I →ₐ[R] Matrix (Fin 2) (Fin 2) (FreeAlgebra R I) :=
   lift R fun j => !![χ i j • ι R j, if i = j then 1 else 0; 0, ι R j]
 
 private theorem removeMatrix_shape (χ : I → I → R) (i : I) (x : FreeAlgebra R I) :
-    removeMatrix χ i x 0 0 = freeHalfScale (χ i) x ∧ removeMatrix χ i x 1 0 = 0 ∧
+    removeMatrix χ i x 0 0 = diagScale (χ i) x ∧ removeMatrix χ i x 1 0 = 0 ∧
       removeMatrix χ i x 1 1 = x := by
   induction x using FreeAlgebra.induction with
   | grade0 r => simp [Matrix.algebraMap_matrix_apply]
@@ -106,7 +106,7 @@ private theorem removeMatrix_shape (χ : I → I → R) (i : I) (x : FreeAlgebra
 /-- The left skew derivative `Lᵢ` of the free algebra: the skew derivation for the scaling
 `θⱼ ↦ χ i j θⱼ` with `Lᵢ θⱼ = δᵢⱼ`. On homogeneous elements its Leibniz rule reads
 `Lᵢ (x y) = Lᵢ x · y + χ(αᵢ, |x|) x · Lᵢ y`. -/
-def freeRemove (χ : I → I → R) (i : I) : SigmaDerivation (freeHalfScale (χ i)) :=
+def freeRemove (χ : I → I → R) (i : I) : SigmaDerivation (diagScale (χ i)) :=
   SigmaDerivation.ofMatrix (removeMatrix χ i) (fun x => (removeMatrix_shape χ i x).1)
     (fun x => (removeMatrix_shape χ i x).2.2)
 
@@ -126,23 +126,23 @@ theorem freeRemove_algebraMap (i : I) (r : R) :
 theorem freeRemove_ι_mul (i j : I) (x : FreeAlgebra R I) :
     freeRemove χ i (ι R j * x) =
       (if i = j then x else 0) + χ i j • (ι R j * freeRemove χ i x) := by
-  rw [SigmaDerivation.leibniz, freeHalfScale_ι, freeRemove_ι, smul_mul_assoc, add_comm]
+  rw [SigmaDerivation.leibniz, diagScale_ι, freeRemove_ι, smul_mul_assoc, add_comm]
   split_ifs <;> simp
 
 /-- The left skew derivatives are homogeneous of degree `-αᵢ`: for every diagonal scaling,
 `Lᵢ (c · x) = cᵢ (c · Lᵢ x)`. -/
-theorem freeRemove_freeHalfScale (i : I) (c : I → R) (x : FreeAlgebra R I) :
-    freeRemove χ i (freeHalfScale c x) = c i • freeHalfScale c (freeRemove χ i x) := by
+theorem freeRemove_diagScale (i : I) (c : I → R) (x : FreeAlgebra R I) :
+    freeRemove χ i (diagScale c x) = c i • diagScale c (freeRemove χ i x) := by
   induction x using FreeAlgebra.induction with
   | grade0 r => simp
   | grade1 j =>
-    simp only [freeHalfScale_ι, map_smul, freeRemove_ι]
+    simp only [diagScale_ι, map_smul, freeRemove_ι]
     split_ifs with h
     · simp [h]
     · simp
   | mul x y hx hy =>
     simp only [map_mul, SigmaDerivation.leibniz, hx, hy, map_add, smul_add, mul_smul_comm,
-      smul_mul_assoc, freeHalfScale_comm c (χ i)]
+      smul_mul_assoc, diagScale_comm c (χ i)]
   | add x y hx hy => simp [hx, hy]
 
 /-- The left skew derivatives commute with relabelling the generators along an injective map
@@ -237,17 +237,17 @@ theorem freeRemoveRight_one (i : I) : freeRemoveRight χ i 1 = 0 := by
 `Rᵢ (x y) = x Rᵢ y + Rᵢ x · (χ i) · y`, where `(χ i) · y` is the scaling `θⱼ ↦ χ i j θⱼ`. -/
 theorem freeRemoveRight_mul (i : I) (x y : FreeAlgebra R I) :
     freeRemoveRight χ i (x * y) =
-      x * freeRemoveRight χ i y + freeRemoveRight χ i x * freeHalfScale (χ i) y := by
-  simp [freeRemoveRight_eq_star, SigmaDerivation.leibniz, star_freeHalfScale, add_comm]
+      x * freeRemoveRight χ i y + freeRemoveRight χ i x * diagScale (χ i) y := by
+  simp [freeRemoveRight_eq_star, SigmaDerivation.leibniz, star_diagScale, add_comm]
 
 /-! ### Commutators of words with skew-derivation targets -/
 
 omit [DecidableEq I] in
 /-- If `κ eᵢ = cᵢ eᵢ κ` for every `i`, then `κ x(e) = (c · x)(e) κ` for every `x` in the free
 algebra, where `c · x` is the diagonal scaling `θⱼ ↦ cⱼ θⱼ`. -/
-theorem mul_lift_eq_lift_freeHalfScale_mul {A : Type*} [Semiring A] [Algebra R A] {e : I → A}
+theorem mul_lift_eq_lift_diagScale_mul {A : Type*} [Semiring A] [Algebra R A] {e : I → A}
     {κ : A} (c : I → R) (hκ : ∀ i, κ * e i = c i • (e i * κ)) (x : FreeAlgebra R I) :
-    κ * lift R e x = lift R e (freeHalfScale c x) * κ := by
+    κ * lift R e x = lift R e (diagScale c x) * κ := by
   induction x using FreeAlgebra.induction with
   | grade0 r => simp [Algebra.commutes]
   | grade1 i => simp [hκ i]
@@ -257,9 +257,9 @@ theorem mul_lift_eq_lift_freeHalfScale_mul {A : Type*} [Semiring A] [Algebra R A
 omit [DecidableEq I] in
 /-- If `eᵢ κ' = cᵢ κ' eᵢ` for every `i`, then `x(e) κ' = κ' (c · x)(e)` for every `x` in the free
 algebra. -/
-theorem lift_mul_eq_mul_lift_freeHalfScale {A : Type*} [Semiring A] [Algebra R A] {e : I → A}
+theorem lift_mul_eq_mul_lift_diagScale {A : Type*} [Semiring A] [Algebra R A] {e : I → A}
     {κ' : A} (c : I → R) (hκ' : ∀ i, e i * κ' = c i • (κ' * e i)) (x : FreeAlgebra R I) :
-    lift R e x * κ' = κ' * lift R e (freeHalfScale c x) := by
+    lift R e x * κ' = κ' * lift R e (diagScale c x) := by
   induction x using FreeAlgebra.induction with
   | grade0 r => simp [Algebra.commutes]
   | grade1 i => simp [hκ' i]
@@ -288,8 +288,8 @@ theorem lift_mul_sub_mul_lift {A : Type*} [Ring A] [Algebra R A] {e : I → A} {
       simp only [map_mul, mul_sub, sub_mul, mul_assoc]; abel
     rw [hxy, hx, hy, freeRemoveRight_mul, SigmaDerivation.leibniz]
     simp only [map_add, map_mul, mul_smul_comm, smul_mul_assoc, ← smul_add, mul_sub, sub_mul,
-      mul_assoc, mul_lift_eq_lift_freeHalfScale_mul (χ k) hκ y, ← mul_assoc (lift R e x) κ',
-      lift_mul_eq_mul_lift_freeHalfScale (χ k) hκ', add_mul, mul_add]
+      mul_assoc, mul_lift_eq_lift_diagScale_mul (χ k) hκ y, ← mul_assoc (lift R e x) κ',
+      lift_mul_eq_mul_lift_diagScale (χ k) hκ', add_mul, mul_add]
     congr 1
     abel
   | add x y hx hy =>
@@ -305,15 +305,15 @@ theorem lift_mul_sub_mul_lift {A : Type*} [Ring A] [Algebra R A] {e : I → A} {
 theorem freeRemoveRight_mul_ι (i j : I) (x : FreeAlgebra R I) :
     freeRemoveRight χ i (x * ι R j) =
       (if i = j then x else 0) + χ i j • (freeRemoveRight χ i x * ι R j) := by
-  rw [freeRemoveRight_mul, freeRemoveRight_ι, freeHalfScale_ι, mul_smul_comm]
+  rw [freeRemoveRight_mul, freeRemoveRight_ι, diagScale_ι, mul_smul_comm]
   split_ifs <;> simp
 
 /-- The right skew derivatives are homogeneous of degree `-αᵢ`: for every diagonal scaling,
 `Rᵢ (c · x) = cᵢ (c · Rᵢ x)`. -/
-theorem freeRemoveRight_freeHalfScale (i : I) (c : I → R) (x : FreeAlgebra R I) :
-    freeRemoveRight χ i (freeHalfScale c x) = c i • freeHalfScale c (freeRemoveRight χ i x) := by
-  rw [freeRemoveRight_eq_star, freeRemoveRight_eq_star, star_freeHalfScale,
-    freeRemove_freeHalfScale, FreeAlgebra.star_smul, star_freeHalfScale]
+theorem freeRemoveRight_diagScale (i : I) (c : I → R) (x : FreeAlgebra R I) :
+    freeRemoveRight χ i (diagScale c x) = c i • diagScale c (freeRemoveRight χ i x) := by
+  rw [freeRemoveRight_eq_star, freeRemoveRight_eq_star, star_diagScale,
+    freeRemove_diagScale, FreeAlgebra.star_smul, star_diagScale]
 
 /-- The two skew derivatives have the same constant term: both read off the coefficient of `θᵢ`. -/
 theorem algebraMapInv_freeRemoveRight (i : I) (x : FreeAlgebra R I) :
@@ -338,8 +338,8 @@ theorem freeRemove_freeRemoveRight {i j : I} (h : χ i j = χ j i) (x : FreeAlge
     simp only [freeRemoveRight_ι, freeRemove_ι]
     split_ifs <;> simp
   | mul x y hx hy =>
-    simp only [freeRemoveRight_mul, SigmaDerivation.leibniz, map_add, freeRemove_freeHalfScale,
-      freeRemoveRight_freeHalfScale, hx, hy, h, mul_smul_comm, smul_mul_assoc]
+    simp only [freeRemoveRight_mul, SigmaDerivation.leibniz, map_add, freeRemove_diagScale,
+      freeRemoveRight_diagScale, hx, hy, h, mul_smul_comm, smul_mul_assoc]
     abel
   | add x y hx hy => simp [hx, hy]
 

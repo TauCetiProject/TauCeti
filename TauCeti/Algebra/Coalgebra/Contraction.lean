@@ -43,7 +43,7 @@ theorem comp_lid_rTensor_of_coassoc (Δ : M →ₗ[R] M ⊗[R] M)
     _ = g (TensorProduct.assoc R M M M (Δ.rTensor M (Δ x))) := by rw [hΔ]
     _ = _ := by
       rw [← LinearEquiv.coe_toLinearMap, ← comp_apply, reassoc, ← rTensor_comp_apply]
-      rfl
+      simp only [c, comp_assoc, comp_apply]
 
 /-- Contracting the second tensor factor commutes with a coassociative coproduct, acting on
 the second factor of the resulting tensor. -/

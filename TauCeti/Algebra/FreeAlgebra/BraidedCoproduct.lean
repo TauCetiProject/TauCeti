@@ -141,35 +141,19 @@ theorem augmentRight_freeBraidedComul_apply (x : A) :
 theorem lid_rTensor_algebraMapInv_comp_freeBraidedComulLinear :
     (TensorProduct.lid R A).toLinearMap ∘ₗ
       (algebraMapInv : A →ₐ[R] R).toLinearMap.rTensor A ∘ₗ δ = LinearMap.id := by
-  let e := augmentLeft 𝒯 𝒯 χ algebraMapInv (fun _ _ => algebraMapInv_eq_zero_of_mem 𝒯 hι)
-  have he : (TensorProduct.lid R A).toLinearMap ∘ₗ
-      (algebraMapInv : A →ₐ[R] R).toLinearMap.rTensor A ∘ₗ
-      (ofLinearEquiv 𝒯 𝒯 χ).symm.toLinearMap = e.toLinearMap := by
-    apply linearMap_ext
-    intro a b
-    simp [e]
-  apply LinearMap.ext
-  intro x
-  simpa only [e, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, ofLinearEquiv_symm_apply,
-    AlgHom.toLinearMap_apply, freeBraidedComulLinear_apply, augmentLeft_freeBraidedComul_apply,
-    LinearMap.id_apply] using DFunLike.congr_fun he (C x)
+  ext x
+  have h := DFunLike.congr_fun (augmentLeft_toLinearMap_eq 𝒯 𝒯 χ algebraMapInv
+    (fun _ _ => algebraMapInv_eq_zero_of_mem 𝒯 hι)) (C x)
+  simpa using h.symm
 
 /-- The constant term on the second factor is a counit for the linear coproduct. -/
 @[simp]
 theorem rid_lTensor_algebraMapInv_comp_freeBraidedComulLinear :
     (TensorProduct.rid R A).toLinearMap ∘ₗ
       (algebraMapInv : A →ₐ[R] R).toLinearMap.lTensor A ∘ₗ δ = LinearMap.id := by
-  let e := augmentRight 𝒯 𝒯 χ algebraMapInv (fun _ _ => algebraMapInv_eq_zero_of_mem 𝒯 hι)
-  have he : (TensorProduct.rid R A).toLinearMap ∘ₗ
-      (algebraMapInv : A →ₐ[R] R).toLinearMap.lTensor A ∘ₗ
-      (ofLinearEquiv 𝒯 𝒯 χ).symm.toLinearMap = e.toLinearMap := by
-    apply linearMap_ext
-    intro a b
-    simp [e]
-  apply LinearMap.ext
-  intro x
-  simpa only [e, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, ofLinearEquiv_symm_apply,
-    AlgHom.toLinearMap_apply, freeBraidedComulLinear_apply, augmentRight_freeBraidedComul_apply,
-    LinearMap.id_apply] using DFunLike.congr_fun he (C x)
+  ext x
+  have h := DFunLike.congr_fun (augmentRight_toLinearMap_eq 𝒯 𝒯 χ algebraMapInv
+    (fun _ _ => algebraMapInv_eq_zero_of_mem 𝒯 hι)) (C x)
+  simpa using h.symm
 
 end TauCeti

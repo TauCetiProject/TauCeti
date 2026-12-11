@@ -22,68 +22,66 @@ public section
 
 noncomputable section
 
-namespace TauCeti
-
-open FreeAlgebra
+namespace FreeAlgebra
 
 variable {R I : Type*} [CommSemiring R]
 
 /-- The free algebra endomorphism sending each generator to its scalar multiple. -/
-def freeHalfScale (c : I → R) : FreeAlgebra R I →ₐ[R] FreeAlgebra R I :=
+def diagScale (c : I → R) : FreeAlgebra R I →ₐ[R] FreeAlgebra R I :=
   lift R fun j => c j • ι R j
 
 @[simp]
-theorem freeHalfScale_ι (c : I → R) (j : I) : freeHalfScale c (ι R j) = c j • ι R j :=
+theorem diagScale_ι (c : I → R) (j : I) : diagScale c (ι R j) = c j • ι R j :=
   lift_ι_apply _ _
 
 /-- When the free generators are homogeneous, rescaling by a character of the degrees
 agrees with diagonal scaling by its values on the generator degrees. -/
-theorem rescale_toAlgHom_eq_freeHalfScale {G : Type*} [AddMonoid G] [DecidableEq G]
+theorem rescale_toAlgHom_eq_diagScale {G : Type*} [AddMonoid G] [DecidableEq G]
     (𝒯 : G → Submodule R (FreeAlgebra R I)) [GradedAlgebra 𝒯]
     {deg : I → G} (hι : ∀ i, ι R i ∈ 𝒯 (deg i)) (φ : AddChar G R) :
-    (GradedAlgebra.rescale 𝒯 φ).toAlgHom = freeHalfScale (fun j => φ (deg j)) := by
+    (TauCeti.GradedAlgebra.rescale 𝒯 φ).toAlgHom = diagScale (fun j => φ (deg j)) := by
   ext j
-  simp only [Function.comp_apply, freeHalfScale_ι, GradedAlgHom.coe_toAlgHom,
-    GradedAlgebra.rescale_of_mem _ _ (hι j)]
+  simp only [Function.comp_apply, diagScale_ι, GradedAlgHom.coe_toAlgHom,
+    TauCeti.GradedAlgebra.rescale_of_mem _ _ (hι j)]
 
 @[simp]
-theorem freeHalfScale_one : freeHalfScale (1 : I → R) = AlgHom.id R (FreeAlgebra R I) := by
+theorem diagScale_one : diagScale (1 : I → R) = AlgHom.id R (FreeAlgebra R I) := by
   ext; simp
 
-theorem freeHalfScale_comp_freeHalfScale (c d : I → R) :
-    (freeHalfScale c).comp (freeHalfScale d) = freeHalfScale (c * d) := by
+theorem diagScale_comp_diagScale (c d : I → R) :
+    (diagScale c).comp (diagScale d) = diagScale (c * d) := by
   ext; simp [smul_smul, mul_comm]
 
 @[simp]
-theorem freeHalfScale_freeHalfScale (c d : I → R) (x : FreeAlgebra R I) :
-    freeHalfScale c (freeHalfScale d x) = freeHalfScale (c * d) x :=
-  DFunLike.congr_fun (freeHalfScale_comp_freeHalfScale c d) x
+theorem diagScale_diagScale (c d : I → R) (x : FreeAlgebra R I) :
+    diagScale c (diagScale d x) = diagScale (c * d) x :=
+  DFunLike.congr_fun (diagScale_comp_diagScale c d) x
 
 /-- Two diagonal scalings commute. -/
-theorem freeHalfScale_comm (c d : I → R) (x : FreeAlgebra R I) :
-    freeHalfScale c (freeHalfScale d x) = freeHalfScale d (freeHalfScale c x) := by
-  rw [freeHalfScale_freeHalfScale, freeHalfScale_freeHalfScale, mul_comm]
+theorem diagScale_comm (c d : I → R) (x : FreeAlgebra R I) :
+    diagScale c (diagScale d x) = diagScale d (diagScale c x) := by
+  rw [diagScale_diagScale, diagScale_diagScale, mul_comm]
 
 /-- A diagonal scaling does not change the constant term. -/
 @[simp]
-theorem algebraMapInv_freeHalfScale (c : I → R) (x : FreeAlgebra R I) :
-    algebraMapInv (freeHalfScale c x) = algebraMapInv x :=
-  DFunLike.congr_fun (show algebraMapInv.comp (freeHalfScale c) = algebraMapInv by ext; simp) x
+theorem algebraMapInv_diagScale (c : I → R) (x : FreeAlgebra R I) :
+    algebraMapInv (diagScale c x) = algebraMapInv x :=
+  DFunLike.congr_fun (show algebraMapInv.comp (diagScale c) = algebraMapInv by ext; simp) x
 
 /-- A diagonal scaling multiplies a word by the product of the scalars of its letters. -/
-theorem freeHalfScale_list_prod (c : I → R) (u : List I) :
-    freeHalfScale c (u.map (ι R)).prod = (u.map c).prod • (u.map (ι R)).prod := by
+theorem diagScale_list_prod (c : I → R) (u : List I) :
+    diagScale c (u.map (ι R)).prod = (u.map c).prod • (u.map (ι R)).prod := by
   induction u with
   | nil => simp
   | cons j u ih => simp [ih, smul_smul, mul_comm]
 
 /-- Diagonal scalings commute with word reversal. -/
-theorem star_freeHalfScale (c : I → R) (x : FreeAlgebra R I) :
-    star (freeHalfScale c x) = freeHalfScale c (star x) := by
+theorem star_diagScale (c : I → R) (x : FreeAlgebra R I) :
+    star (diagScale c x) = diagScale c (star x) := by
   induction x using FreeAlgebra.induction with
   | grade0 r => simp
   | grade1 j => simp [Algebra.smul_def, Algebra.commutes]
   | mul x y hx hy => simp [hx, hy]
   | add x y hx hy => simp [hx, hy]
 
-end TauCeti
+end FreeAlgebra
