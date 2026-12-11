@@ -67,7 +67,9 @@ the homology of a space exhausted by subspaces whose successive relative homolog
 * `ModuleCat.telescopeDiff`: the map `⨁ₙ Fₙ → ⨁ₙ Fₙ`, `x ↦ x - φₙ(x)`, which is injective
   (`ModuleCat.telescopeDiff_injective`).
 * `ModuleCat.telescopeShortComplex`: the telescope sequence of a cocone over `F : ℕ ⥤ ModuleCat R`,
-  short exact when the cocone is a colimit (`ModuleCat.shortExact_telescopeShortComplex`).
+  short exact when the cocone is a colimit (`ModuleCat.shortExact_telescopeShortComplex`); its
+  exactness at the middle term, stated for the underlying linear maps, is
+  `ModuleCat.exact_telescopeDiff`.
 * `ModuleCat.injective_ι_app_of_isColimit`: the legs of a colimit of a sequence of injections are
   injective.
 * `ModuleCat.free_of_isColimit`: a colimit of a sequence of injections with free cokernels,
@@ -354,6 +356,14 @@ theorem shortExact_telescopeShortComplex {c : Cocone F} (hc : IsColimit c) :
   exact LinearMap.mem_range.1 <| (Submodule.Quotient.mk_eq_zero _).1 <|
     (key a).symm.trans ((congrArg _ ha).trans (map_zero _))
 
+/-- The telescope sequence of a colimit cocone over a sequence of modules is exact at its middle
+term: an element of `⨁ₙ Fₙ` maps to zero in the colimit if and only if it lies in the image of
+`telescopeDiff F`. -/
+theorem exact_telescopeDiff {c : Cocone F} (hc : IsColimit c) :
+    Function.Exact (telescopeDiff F) (toModule R ℕ c.pt fun n ↦ (c.ι.app n).hom) :=
+  (ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).1
+    (shortExact_telescopeShortComplex F hc).exact
+
 /-- **The legs of a sequential colimit of injections are injective.** If the transition maps
 `Fₙ → Fₙ₊₁` of a sequence of modules are injective, so are the legs `Fₙ → c.pt` of a colimit
 cocone. -/
@@ -364,12 +374,7 @@ theorem injective_ι_app_of_isColimit {c : Cocone F} (hc : IsColimit c)
   -- Placed in degree `n`, `x` lies in the kernel of the telescope sequence, hence in the image
   -- of the difference map: `x = a n - φ (a (n - 1))` and `a (m + 1) = φ (a m)` in other degrees.
   obtain ⟨a, ha'⟩ : ∃ a : ⨁ n, F.obj n, telescopeDiff F a = lof R ℕ (fun n ↦ F.obj n) n x :=
-    (ShortComplex.moduleCat_exact_iff _).1 (shortExact_telescopeShortComplex F hc).exact
-      (lof R ℕ (fun n ↦ F.obj n) n x) (by
-        -- The second map of the telescope sequence is by definition induced by the legs.
-        change toModule R ℕ c.pt (fun n ↦ (c.ι.app n).hom) (lof R ℕ (fun n ↦ F.obj n) n x) = 0
-        rw [toModule_lof]
-        exact hx)
+    (exact_telescopeDiff F hc _).1 (by rw [toModule_lof]; exact hx)
   have hlt (m : ℕ) (hm : m < n) : a m = 0 := by
     induction m with
     | zero => simpa [lof_eq_of, of_eq_of_ne _ _ _ hm.ne] using congr($ha' 0)

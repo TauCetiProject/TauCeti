@@ -159,6 +159,16 @@ theorem range_parametrization_coe_sphere :
     obtain ⟨r, hr, u, rfl⟩ := (eq_zero_or_exists_eq_smul_coe_sphere x).resolve_left hx
     exact ⟨(⟨r, mem_radiusDomain.mpr hr⟩, u), rfl⟩
 
+/-- A nonzero vector has polar coordinates on the unit sphere with radius its norm. -/
+theorem exists_parametrization_coe_sphere_eq {x : F} (hx : x ≠ 0) :
+    ∃ p : radiusDomain × sphere (0 : F) 1,
+      parametrization ((↑) : sphere (0 : F) 1 → F) p = x ∧ (p.1 : ℝ) = ‖x‖ := by
+  have hx' : x ∈ range (parametrization ((↑) : sphere (0 : F) 1 → F)) := by
+    rw [range_parametrization_coe_sphere]
+    exact mem_compl_singleton_iff.mpr hx
+  obtain ⟨p, rfl⟩ := hx'
+  exact ⟨p, rfl, (norm_parametrization_coe_sphere p).symm⟩
+
 end Sphere
 
 variable

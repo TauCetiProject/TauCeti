@@ -303,6 +303,41 @@ theorem composablePairsHomeomorph_symm_apply (p : X × X × X) :
     (composablePairsHomeomorph X).symm p =
       ⟨(⟨⟨p.2.2⟩, ⟨p.2.1⟩, default⟩, ⟨⟨p.2.1⟩, ⟨p.1⟩, default⟩), rfl⟩ := (rfl)
 
+/-- A source fibre of the pair groupoid is homeomorphic to the object space, by taking the
+target of an arrow. -/
+def sourceFiberHomeomorph (x : Codiscrete X) :
+    {a : Quiver.Total (Codiscrete X) // a.left = x} ≃ₜ X where
+  toFun a := a.val.right.as
+  invFun y := ⟨⟨x, ⟨y⟩, default⟩, rfl⟩
+  left_inv a := by
+    rcases a with ⟨⟨y, z, f⟩, h⟩
+    dsimp only at h
+    subst y
+    rfl
+  right_inv _ := rfl
+  continuous_toFun := by
+    simpa only [Function.comp_def, arrowHomeomorph_apply] using
+      continuous_fst.comp ((arrowHomeomorph X).continuous.comp continuous_subtypeVal)
+  continuous_invFun := by
+    rcases x with ⟨x⟩
+    have h : Continuous (fun y : X ↦
+        (⟨⟨x⟩, ⟨y⟩, default⟩ : Quiver.Total (Codiscrete X))) := by
+      simpa only [Function.comp_def, arrowHomeomorph_symm_apply, id_eq] using
+        (arrowHomeomorph X).symm.continuous.comp
+          (continuous_id.prodMk (continuous_const (y := x)))
+    exact h.subtype_mk _
+
+@[simp]
+theorem sourceFiberHomeomorph_apply (x : Codiscrete X)
+    (a : {a : Quiver.Total (Codiscrete X) // a.left = x}) :
+    sourceFiberHomeomorph X x a = a.val.right.as :=
+  (rfl)
+
+@[simp]
+theorem coe_sourceFiberHomeomorph_symm_apply (x : Codiscrete X) (y : X) :
+    ((sourceFiberHomeomorph X x).symm y).val = ⟨x, ⟨y⟩, default⟩ :=
+  (rfl)
+
 end PairGroupoid
 
 namespace OneObjectGroupoid

@@ -10,10 +10,12 @@ public import TauCeti.Combinatorics.Words.Lyndon.Factorization
 /-!
 # Extending Lyndon words by increasing a letter
 
-Take a proper prefix of a Lyndon word and append a letter strictly larger than the
-next letter of the word. The resulting word is Lyndon, even when preceded by any
-number of copies of the original word. This extension property is used to compare
-successive necklaces in concatenation constructions of de Bruijn sequences.
+Take a proper prefix of a Lyndon word and append a letter strictly larger than the next letter of
+the word. The resulting word is Lyndon, even when preceded by any number of copies of the original
+word. Appending any number of copies of a letter larger than the first letter of a Lyndon word also
+gives a Lyndon word (`List.IsLyndon.append_singleton_of_lt`,
+`List.IsLyndon.append_replicate_of_lt`). This extension property is used to compare successive
+necklaces in concatenation constructions of de Bruijn sequences.
 
 ## References
 
@@ -61,5 +63,22 @@ theorem IsLyndon.flatten_replicate_append_take_append_singleton (hw : w.IsLyndon
   | succ m ih =>
     simpa only [replicate_succ, flatten_cons, append_assoc] using
       And.intro (hw.append ih.1 ih.2) (lt_append_of_ne_nil w ih.1.ne_nil)
+
+/-- Appending a letter larger than the first letter of a Lyndon word gives a Lyndon word. -/
+theorem IsLyndon.append_singleton_of_lt (hw : w.IsLyndon)
+    (ha : w[0]'(length_pos_iff.mpr hw.ne_nil) < a) : (w ++ [a]).IsLyndon := by
+  simpa using hw.flatten_replicate_append_take_append_singleton 1
+    (length_pos_iff.mpr hw.ne_nil) ha
+
+/-- Appending any number of copies of a letter larger than the first letter of a Lyndon word
+gives a Lyndon word. -/
+theorem IsLyndon.append_replicate_of_lt (hw : w.IsLyndon)
+    (ha : w[0]'(length_pos_iff.mpr hw.ne_nil) < a) (j : ℕ) : (w ++ replicate j a).IsLyndon := by
+  induction j with
+  | zero => simpa using hw
+  | succ j ih =>
+    rw [replicate_succ', ← append_assoc]
+    exact ih.append_singleton_of_lt (by
+      simpa [getElem_append_left (length_pos_iff.mpr hw.ne_nil)] using ha)
 
 end List

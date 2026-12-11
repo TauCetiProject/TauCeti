@@ -71,6 +71,10 @@ natural numbers to real arguments. In particular `√2` has integer part `1` and
 
 ## Main results
 
+* `Real.image_sub_sq_Icc`, `Real.mapsTo_sub_sq_Icc`: for `0 ≤ b`, the map `s ↦ T - s²`
+  sends `[0, b]` onto `[T - b², T]`.
+* `Real.forall_Ioo_sub_sq_of_forall_Icc`: a predicate holding on `[T - τ, T]` holds at
+  `T - s²` for `s ∈ (0, √τ)`.
 * `Real.inv_sqrt_mul_sq`, `Real.div_sqrt_sq`: `((√a)⁻¹ * x) ^ 2 = x ^ 2 / a` and
   `(x / √a) ^ 2 = x ^ 2 / a` for `0 ≤ a`.
 * `Real.sqrt_sq_mul`, `Real.sqrt_mul_sq`: `√(x ^ 2 * y) = |x| * √y` and
@@ -179,6 +183,36 @@ adapted from the lean-DLMF project (<https://github.com/bjbraams/lean-DLMF>), fi
 public section
 
 namespace Real
+
+open Set in
+/-- The map `s ↦ T - s ^ 2` sends `[0, b]` onto `[T - b², T]` for nonnegative `b`. -/
+theorem image_sub_sq_Icc {T b : ℝ} (hb : 0 ≤ b) :
+    (fun s : ℝ ↦ T - s ^ 2) '' Icc 0 b = Icc (T - b ^ 2) T := by
+  apply Subset.antisymm
+  · rintro _ ⟨s, hs, rfl⟩
+    exact ⟨sub_le_sub_left (pow_le_pow_left₀ hs.1 hs.2 2) _, sub_le_self _ (sq_nonneg s)⟩
+  · intro t ht
+    have hle : T - t ≤ b ^ 2 := sub_le_comm.1 ht.1
+    refine ⟨√(T - t), ⟨sqrt_nonneg _, (sqrt_le_sqrt hle).trans_eq (sqrt_sq hb)⟩, ?_⟩
+    dsimp only
+    rw [sq_sqrt (sub_nonneg.mpr ht.2), sub_sub_cancel]
+
+open Set in
+/-- The map `s ↦ T - s ^ 2` takes values in `[T - b², T]` on `[0, b]`. -/
+theorem mapsTo_sub_sq_Icc {T b : ℝ} (hb : 0 ≤ b) :
+    MapsTo (fun s : ℝ ↦ T - s ^ 2) (Icc 0 b) (Icc (T - b ^ 2) T) := by
+  rw [mapsTo_iff_image_subset, image_sub_sq_Icc hb]
+
+open Set in
+/-- A predicate on the backward interval `[T - τ, T]` holds at each interior square time. -/
+theorem forall_Ioo_sub_sq_of_forall_Icc {T τ : ℝ} {P : ℝ → Prop}
+    (h : ∀ t ∈ Icc (T - τ) T, P t) : ∀ s ∈ Ioo 0 (√τ), P (T - s ^ 2) := by
+  intro s hs
+  by_cases hτ : 0 ≤ τ
+  · exact h _ (by simpa only [sq_sqrt hτ] using
+      mapsTo_sub_sq_Icc (T := T) (sqrt_nonneg τ) (Ioo_subset_Icc_self hs))
+  · rw [sqrt_eq_zero_of_nonpos (le_of_not_ge hτ)] at hs
+    exact (lt_asymm hs.1 hs.2).elim
 
 /-- For any nonzero integer `d`, `1 ≤ √d.natAbs`. -/
 theorem one_le_sqrt_natAbs {d : ℤ} (hd : d ≠ 0) : (1 : ℝ) ≤ √d.natAbs :=

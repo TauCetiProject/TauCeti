@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Group.Prod
+public import Mathlib.Algebra.Group.End
 public import Mathlib.Algebra.Group.Equiv.Basic
 public import TauCeti.Logic.Equiv.Pi
 
@@ -19,7 +20,8 @@ lets the Chinese remainder theorem reassemble the first and second cyclic factor
 `ZMod N`.
 
 Coordinate transport by `MulEquiv.arrowCongr` (`AddEquiv.arrowCongr`) inverts by reversing both
-the coordinate and alphabet equivalences.
+the coordinate and alphabet equivalences. Iterating the relabelling of the coordinates by a
+permutation `σ` relabels them by a power of `σ` (`MulEquiv.iterate_arrowCongr_refl`).
 
 Transporting a product `∀ i, M i` of monoids along an equivalence `e : ι' ≃ ι` of the index types,
 `MulEquiv.piCongrLeft M e : (∀ i', M (e i')) ≃* ∀ i, M i`, is `Equiv.piCongrLeft` as a
@@ -37,6 +39,8 @@ A product indexed by `Option α` splits off its factor at `none`:
   `TauCeti.AddEquiv.arrowProdEquivProdArrow`.
 * `MulEquiv.arrowCongr_symm`, `AddEquiv.arrowCongr_symm`: inversion reverses both equivalences
   in function transport.
+* `MulEquiv.iterate_arrowCongr_refl`, `AddEquiv.iterate_arrowCongr_refl`: the `n`-th iterate of
+  relabelling a family by a permutation `σ` is relabelling by `σ ^ n`.
 * `MulEquiv.piCongrLeft`, `AddEquiv.piCongrLeft`: transport of dependent functions along an
   equivalence of the index types.
 * `MulEquiv.piOptionEquivProd`, `AddEquiv.piOptionEquivProd`: splitting off the factor at `none`
@@ -51,6 +55,21 @@ the codomain. -/
 of both the domain and the codomain. -/]
 theorem MulEquiv.arrowCongr_symm {ι κ M N : Type*} [Mul M] [Mul N] (e : ι ≃ κ) (f : M ≃* N) :
     (MulEquiv.arrowCongr e f).symm = MulEquiv.arrowCongr e.symm f.symm := (rfl)
+
+/-- Iterating the relabelling of a family by a permutation relabels it by a power of the
+permutation. -/
+@[to_additive /-- Iterating the relabelling of a family by a permutation relabels it by a power of
+the permutation. -/]
+theorem MulEquiv.iterate_arrowCongr_refl {ι M : Type*} [Mul M] (σ : Equiv.Perm ι) (n : ℕ)
+    (s : ι → M) :
+    (⇑(MulEquiv.arrowCongr σ (MulEquiv.refl M)))^[n] s = fun j => s ((σ ^ n)⁻¹ j) := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [Function.iterate_succ_apply', ih]
+    funext j
+    rw [pow_succ', mul_inv_rev, Equiv.Perm.mul_apply, MulEquiv.arrowCongr_apply,
+      MulEquiv.refl_apply, Equiv.Perm.inv_def σ]
 
 namespace MulEquiv
 

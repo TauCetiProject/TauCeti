@@ -240,8 +240,8 @@ private lemma exists_mem_GLnZ_det_neg_one_mul_eq_mul [NeZero n] {g : GL (Fin n) 
   obtain ⟨c, -, hcg⟩ := exists_pos_natDiagGL_mul_mem_posDetInt n hg
   obtain ⟨a, -, -, hD⟩ :=
     exists_diagonal_representative (HeckeCoset.mk (SLnZ n) (SLnZ n) ⟨_, hcg⟩)
-  have hmem : natDiagGL n (fun _ ↦ c) * g ∈ doubleCoset (natDiagGL n a) (SLnZ n) (SLnZ n) := by
-    rw [← diagCoset_toSet, ← hD, HeckeCoset.toSet_mk]; exact mem_doubleCoset_self _ _ _
+  have hmem : natDiagGL n (fun _ ↦ c) * g ∈ doubleCoset (natDiagGL n a) (SLnZ n) (SLnZ n) :=
+    mem_doubleCoset_natDiagGL_of_mk_eq_diagCoset hD
   obtain ⟨γ₁, hγ₁, γ₂, hγ₂, hsnf⟩ := mem_doubleCoset.mp hmem
   have hγ₁' := SLnZ_le_GLnZ n hγ₁; have hγ₂' := SLnZ_le_GLnZ n hγ₂; have hs := signFlipGL_mem_GLnZ n
   refine ⟨γ₁ * signFlipGL n * γ₁⁻¹, (GLnZ n).mul_mem ((GLnZ n).mul_mem hγ₁' hs)
