@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Polynomial.Mirror
 public import Mathlib.Algebra.Polynomial.RuleOfSigns
+import TauCeti.Algebra.Polynomial.Coeff.List
 import TauCeti.Algebra.Polynomial.Reverse
 import TauCeti.Data.List.SignVariations
 
@@ -35,33 +36,13 @@ namespace Polynomial
 
 variable {R : Type*} [Semiring R]
 
-/-- Multiplying a nonzero polynomial by `X ^ k` appends `k` zeros to its list of coefficients,
-which runs from the leading coefficient down to the constant term. -/
-theorem coeffList_mul_X_pow {p : R[X]} (hp : p ≠ 0) (k : ℕ) :
-    (p * X ^ k).coeffList = p.coeffList ++ List.replicate k 0 := by
-  have : Nontrivial R := nontrivial_iff.mp (nontrivial_of_ne p 0 hp)
-  have hpk : p * X ^ k ≠ 0 := by
-    rw [Ne, ← leadingCoeff_eq_zero, leadingCoeff_mul_X_pow, leadingCoeff_eq_zero]
-    exact hp
-  rw [coeffList_of_ne_zero hpk, coeffList_of_ne_zero hp, natDegree_mul_X_pow k hp]
-  refine List.ext_getElem (by simp; omega) fun i h₁ h₂ ↦ ?_
-  simp only [List.getElem_map, List.getElem_reverse, List.getElem_range, List.length_range,
-    List.getElem_append, List.length_map, List.length_reverse, List.getElem_replicate,
-    coeff_mul_X_pow']
-  simp only [List.length_append, List.length_map, List.length_reverse, List.length_range,
-    List.length_replicate] at h₁ h₂
-  split_ifs with hk hi hi
-  · congr 1
-    omega
-  · omega
-  · omega
-  · rfl
-
-/-- Read from the constant term upwards, the coefficients of a nonzero polynomial `p` are
+/-- Read from the constant term upwards, the coefficients of a polynomial `p` are
 `natTrailingDegree p` zeros followed by the coefficients of `p.reverse` read from its leading
 term downwards. -/
-theorem reverse_coeffList {p : R[X]} (hp : p ≠ 0) :
+theorem reverse_coeffList (p : R[X]) :
     p.coeffList.reverse = List.replicate p.natTrailingDegree 0 ++ p.reverse.coeffList := by
+  rcases eq_or_ne p 0 with rfl | hp
+  · simp
   have hrev : p.reverse ≠ 0 := mt reverse_eq_zero.mp hp
   have ht : p.natTrailingDegree ≤ p.natDegree := natTrailingDegree_le_natDegree p
   rw [coeffList_of_ne_zero hp, coeffList_of_ne_zero hrev, reverse_natDegree]
@@ -98,13 +79,11 @@ theorem signVariations_X_pow_mul (p : R[X]) (k : ℕ) :
 /-- Reversing the coefficients does not change the number of sign variations. -/
 @[simp]
 theorem signVariations_reverse (p : R[X]) : p.reverse.signVariations = p.signVariations := by
-  rcases eq_or_ne p 0 with rfl | hp
-  · simp
   rw [signVariations, signVariations, ← List.signVariations_reverse p.coeffList,
-    reverse_coeffList hp, List.signVariations_append, List.signVariations_eq_zero_of_forall_eq_zero
-      fun _ hx ↦ List.eq_of_mem_replicate hx,
-    List.lastSign_eq_zero_iff.mpr fun _ hx ↦ List.eq_of_mem_replicate hx]
-  simp
+    reverse_coeffList]
+  simpa only [List.signVariations_zero_cons] using
+    (List.signVariations_cons_replicate_zero_append (0 : R) p.natTrailingDegree
+      p.reverse.coeffList).symm
 
 /-- The mirror of a polynomial has the same number of sign variations. -/
 @[simp]

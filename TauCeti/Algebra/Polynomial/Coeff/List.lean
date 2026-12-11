@@ -49,6 +49,34 @@ reduces them in the kernel.
 
 public section
 
+namespace Polynomial
+
+variable {R : Type*} [Semiring R]
+
+/-- Multiplying a nonzero polynomial by `X ^ k` appends `k` zeros to its list of coefficients,
+which runs from the leading coefficient down to the constant term. -/
+theorem coeffList_mul_X_pow {p : R[X]} (hp : p ≠ 0) (k : ℕ) :
+    (p * X ^ k).coeffList = p.coeffList ++ List.replicate k 0 := by
+  have : Nontrivial R := nontrivial_iff.mp (nontrivial_of_ne p 0 hp)
+  have hpk : p * X ^ k ≠ 0 := by
+    rw [Ne, ← leadingCoeff_eq_zero, leadingCoeff_mul_X_pow, leadingCoeff_eq_zero]
+    exact hp
+  rw [coeffList_of_ne_zero hpk, coeffList_of_ne_zero hp, natDegree_mul_X_pow k hp]
+  refine List.ext_getElem (by simp; omega) fun i h₁ h₂ ↦ ?_
+  simp only [List.getElem_map, List.getElem_reverse, List.getElem_range, List.length_range,
+    List.getElem_append, List.length_map, List.length_reverse, List.getElem_replicate,
+    coeff_mul_X_pow']
+  simp only [List.length_append, List.length_map, List.length_reverse, List.length_range,
+    List.length_replicate] at h₁ h₂
+  split_ifs with hk hi hi
+  · congr 1
+    omega
+  · omega
+  · omega
+  · rfl
+
+end Polynomial
+
 open Polynomial
 
 namespace TauCeti.Polynomial
