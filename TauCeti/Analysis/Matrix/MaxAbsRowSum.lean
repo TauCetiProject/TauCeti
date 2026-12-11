@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Matrix.Normed
 public import Mathlib.Analysis.SpecialFunctions.Sqrt
 public import TauCeti.Analysis.Matrix.PosSemidef.Basic
+import TauCeti.Data.Matrix.DotProduct
 
 /-!
 # The largest absolute row sum of a matrix
@@ -31,7 +32,7 @@ sup-norm Jacobian of L2 self-attention (Kim–Papamakarios–Mnih). The first co
 positive-semidefinite matrices, `‖A‖∞ ≤ √n tr A`
 (`Matrix.PosSemidef.maxAbsRowSum_le_sqrt_card_mul_re_trace`), and from the decomposition of a
 second moment about a point into the variance and the squared distance of the mean
-(`TauCeti.sum_mul_dotProduct_sub_eq`).
+(`TauCeti.sum_mul_dotProduct_sub_eq`, in `TauCeti.Data.Matrix.DotProduct`).
 
 ## Main declarations
 
@@ -44,9 +45,6 @@ second moment about a point into the variance and the squared distance of the me
   `‖u vᵀ‖∞ ≤ √k ‖u‖₂ ‖v‖₂` for real `v` of length `k` (`Matrix.maxAbsRowSum_vecMulVec_le`).
 * `Matrix.PosSemidef.maxAbsRowSum_le_sqrt_card_mul_re_trace`: `‖A‖∞ ≤ √n tr A` for a
   positive-semidefinite `A`.
-* `TauCeti.sum_mul_dotProduct_sub_eq`, `TauCeti.sum_mul_dotProduct_sub_sum_smul_le`: the second
-  moment about a point is the variance plus the squared distance of the mean, hence at least
-  the variance.
 * `TauCeti.maxAbsRowSum_sum_smul_vecMulVec_sub_sum_smul_le`: the covariance bound above.
 * `TauCeti.sum_mul_maxAbsRowSum_vecMulVec_sub_sum_smul_le`: the cross-term bound above.
 
@@ -181,23 +179,25 @@ theorem maxAbsRowSum_vecMulVec [NormMulClass α] (u : m → α) (v : n → α) :
   simp only [maxAbsRowSum_def, vecMulVec_apply, nnNorm_mul, ← mul_sum, Pi.nnNorm_def]
   exact (NNReal.finset_sup_mul _ _ _).symm
 
-end NonUnitalSeminormedRing
-
-section SeminormedCommRing
-
-variable [SeminormedCommRing α]
-
 /-- For the sup norm, `‖vᵀ A‖ ≤ ‖Aᵀ‖∞ ‖v‖`. -/
 theorem nnNorm_vecMul_le (v : m → α) (A : Matrix m n α) :
     ‖v ᵥ* A‖₊ ≤ maxAbsRowSum Aᵀ * ‖v‖₊ := by
-  simpa only [mulVec_transpose] using nnNorm_mulVec_le Aᵀ v
+  refine pi_nnNorm_le_iff.2 fun j ↦ ?_
+  calc ‖∑ i, v i * A i j‖₊ ≤ ∑ i, ‖v i‖₊ * ‖A i j‖₊ :=
+        (nnNorm_sum_le _ _).trans (sum_le_sum fun i _ ↦ nnNorm_mul_le _ _)
+    _ ≤ ∑ i, ‖v‖₊ * ‖A i j‖₊ := by gcongr with i; exact nnNorm_le_pi_nnNorm v i
+    _ ≤ ‖v‖₊ * maxAbsRowSum Aᵀ := by
+        rw [← mul_sum]
+        gcongr
+        exact sum_nnNorm_le_maxAbsRowSum Aᵀ j
+    _ = maxAbsRowSum Aᵀ * ‖v‖₊ := mul_comm _ _
 
 /-- For the sup norm, `‖vᵀ A‖ ≤ ‖Aᵀ‖∞ ‖v‖`. -/
 theorem norm_vecMul_le (v : m → α) (A : Matrix m n α) :
     ‖v ᵥ* A‖ ≤ maxAbsRowSum Aᵀ * ‖v‖ :=
   NNReal.coe_le_coe.2 (nnNorm_vecMul_le v A)
 
-end SeminormedCommRing
+end NonUnitalSeminormedRing
 
 /-! ### Positive-semidefinite matrices -/
 
@@ -262,43 +262,6 @@ end Matrix
 namespace TauCeti
 
 open Matrix
-
-section SecondMoment
-
-variable {ι k R : Type*} [Fintype ι] [Fintype k]
-
-/-- **Second moment about a point.** For weights `p` summing to `1` and the mean
-`μ = ∑_j p_j y_j`, the second moment `∑_j p_j ‖y_j - a‖²` about a point `a` is the second moment
-about the mean plus `‖μ - a‖²`, with squared lengths written as dot products. -/
-theorem sum_mul_dotProduct_sub_eq [CommRing R] (p : ι → R) (y : ι → k → R)
-    (hp : ∑ j, p j = 1) (a : k → R) :
-    ∑ j, p j * ((y j - a) ⬝ᵥ (y j - a)) =
-      ∑ j, p j * ((y j - ∑ l, p l • y l) ⬝ᵥ (y j - ∑ l, p l • y l)) +
-        (∑ l, p l • y l - a) ⬝ᵥ (∑ l, p l • y l - a) := by
-  set μ := ∑ l, p l • y l
-  have hcentre : ∑ j, p j • (y j - μ) = 0 := by
-    simp only [smul_sub, sum_sub_distrib, ← sum_smul, hp, one_smul, μ, sub_self]
-  have hcross : ∑ j, p j * ((y j - μ) ⬝ᵥ (μ - a)) = 0 := by
-    simp only [← smul_eq_mul, ← smul_dotProduct, ← sum_dotProduct, hcentre, zero_dotProduct]
-  have hsplit (j : ι) : (y j - a) ⬝ᵥ (y j - a) =
-      (y j - μ) ⬝ᵥ (y j - μ) + 2 * ((y j - μ) ⬝ᵥ (μ - a)) + (μ - a) ⬝ᵥ (μ - a) := by
-    rw [show y j - a = (y j - μ) + (μ - a) by abel]
-    simp only [add_dotProduct, dotProduct_add, dotProduct_comm (μ - a) (y j - μ)]
-    ring
-  simp only [hsplit, mul_add, sum_add_distrib, mul_left_comm (p _) 2, ← mul_sum, hcross,
-    ← sum_mul, hp]
-  ring
-
-/-- **The variance is the least second moment.** For weights `p` summing to `1`, the second moment
-about the mean `μ = ∑_j p_j y_j` is at most the second moment about any point `a`. -/
-theorem sum_mul_dotProduct_sub_sum_smul_le [CommRing R] [LinearOrder R] [IsStrictOrderedRing R]
-    (p : ι → R) (y : ι → k → R) (hp : ∑ j, p j = 1) (a : k → R) :
-    ∑ j, p j * ((y j - ∑ l, p l • y l) ⬝ᵥ (y j - ∑ l, p l • y l)) ≤
-      ∑ j, p j * ((y j - a) ⬝ᵥ (y j - a)) := by
-  rw [sum_mul_dotProduct_sub_eq p y hp a]
-  exact le_add_of_nonneg_right (Fintype.sum_nonneg fun i ↦ mul_self_nonneg _)
-
-end SecondMoment
 
 section Covariance
 
