@@ -35,7 +35,8 @@ substitution rescales the parameter, and multiplying the kernel by a complex pow
 
 * `HasMellin.finsetSum`: finite sums preserve absolute convergence and transform term by term.
 * `HasMellin.comp_rpow`, `HasMellin.cpow_smul`: power substitutions and power weights transport
-  both convergence and the value of the transform.
+  both convergence and the value of the transform; `HasMellin.comp_sq` is the substitution
+  `t ↦ t ^ 2`.
 * `TauCeti.hasMellin_congr_ae`, `TauCeti.hasMellin_congr`: functions agreeing almost everywhere
   or pointwise on `(0, ∞)` have the same Mellin transform and convergence.
 * `TauCeti.mellinConvergent_indicator_Ioi_iff`: convergence of the Mellin transform of an
@@ -130,6 +131,14 @@ theorem HasMellin.comp_rpow {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ 
     {f : ℝ → E} {s : ℂ} {a : ℝ} {m : E} (h : HasMellin f (s / a) m) (ha : a ≠ 0) :
     HasMellin (fun t ↦ f (t ^ a)) s (|a|⁻¹ • m) :=
   ⟨(MellinConvergent.comp_rpow ha).mpr h.1, (mellin_comp_rpow f s a).trans (congrArg _ h.2)⟩
+
+/-- Substituting `t ^ 2` for `t` transports an absolutely convergent Mellin transform at `s / 2`
+to one at `s`, with its value halved. -/
+theorem HasMellin.comp_sq {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+    {f : ℝ → E} {s : ℂ} {m : E} (h : HasMellin f (s / 2) m) :
+    HasMellin (fun t ↦ f (t ^ 2)) s ((2⁻¹ : ℝ) • m) := by
+  have h2 : HasMellin f (s / ((2 : ℝ) : ℂ)) m := by rwa [ofReal_ofNat]
+  simpa only [Real.rpow_two, abs_two] using h2.comp_rpow two_ne_zero
 
 /-- Weighting a kernel by `t ^ a` shifts its absolutely convergent Mellin transform from
 `s + a` to `s`, without changing its value. -/
