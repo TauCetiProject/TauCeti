@@ -76,6 +76,10 @@ theorem diagonalTorusWeight_apply (k : Fin (r + 1)) (i : ULift.{u} (Fin r)) :
     diagonalTorusWeight.{u} r k i = SlStd.weight r k i.down :=
   (rfl)
 
+/-- Distinct coordinate lines have distinct standard weights. -/
+theorem diagonalTorusWeight_injective : Function.Injective (diagonalTorusWeight.{u} r) :=
+  fun _ _ h ↦ SlStd.weight_injective r <| funext fun i ↦ congrFun h (ULift.up i)
+
 /-- The standard weights sum to zero. -/
 theorem sum_diagonalTorusWeight_eq_zero : ∑ k, diagonalTorusWeight.{u} r k = 0 := by
   funext i
@@ -134,6 +138,14 @@ theorem coordinateMap_comp_diagonalTorusCoordinateMap :
     coordinateMap R (r + 1) ≫ diagonalTorusCoordinateMap r R =
       GeneralLinear.weightTorusCoordinateMap (diagonalTorusWeight r) :=
   CommHopfAlgCat.mkQuotient_comp_liftQuotient _ _ _
+
+/-- As a bialgebra morphism, restricting from `GL_{r+1}` to `SL_{r+1}` and then to the diagonal
+torus is the diagonal representation with the standard weights. -/
+theorem hom_diagonalTorusCoordinateMap_comp_hom_coordinateMap :
+    (diagonalTorusCoordinateMap r R).hom.comp (coordinateMap R (r + 1)).hom =
+      GeneralLinear.weightTorusCoordinateBialgHom (S := R) (diagonalTorusWeight.{u} r) := by
+  rw [← CommHopfAlgCat.hom_comp, coordinateMap_comp_diagonalTorusCoordinateMap,
+    GeneralLinear.hom_weightTorusCoordinateMap]
 
 /-- The coordinate morphism of the diagonal torus of `SL_{r+1}` is surjective over every
 commutative base ring. -/
