@@ -134,7 +134,7 @@ theorem exists_actual_continuous_extension (G : Subgroup SL(2, ℤ)) [G.FiniteIn
             have hFz : F (ofQuotient (Quotient.mk _ z)) = f z := by
               simp only [F, equivSum_ofQuotient, Sum.elim_inl, fbar,
                 TauCeti.MulAction.orbitRelQuotientLift_mk]
-            show F (ofQuotient (Quotient.mk _ z)) ∈ s
+            change F (ofQuotient (Quotient.mk _ z)) ∈ s
             rw [hFz]
             exact hmem
         | ofCusp C' =>
@@ -142,7 +142,7 @@ theorem exists_actual_continuous_extension (G : Subgroup SL(2, ℤ)) [G.FiniteIn
             subst C'
             have hFC : F (ofCusp D.cuspOrbit) = cuspLimit D.cuspOrbit := by
               simp only [F, equivSum_ofCusp, Sum.elim_inr]
-            show F (ofCusp D.cuspOrbit) ∈ s
+            change F (ofCusp D.cuspOrbit) ∈ s
             rw [hFC]
             exact mem_of_mem_nhds hs'
   · intro z

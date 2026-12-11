@@ -8,6 +8,12 @@ module
 public import Mathlib.Analysis.InnerProductSpace.JointEigenspace
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 
+/-!
+# Unitary eigenbases
+
+This file constructs an orthonormal eigenbasis for a finite-dimensional complex linear isometry.
+-/
+
 namespace TauCetiRoadmap.VectorValuedModularFunctions
 
 open Complex
@@ -57,13 +63,13 @@ theorem exists_orthonormal_eigenbasis_of_linearIsometryEquiv
   let idx : Fin (Module.finrank ℂ V) → {i // J i ≠ ⊥} := fun i =>
     hInt'.subordinateOrthonormalBasisIndex rfl i hOrth'
   let μ : Fin (Module.finrank ℂ V) → ℂ := fun i =>
-    (idx i).1.2 + Complex.I * (idx i).1.1
+    (idx i).val.2 + Complex.I * (idx i).val.1
   have hmem (i) : b i ∈ J (idx i) := by
     exact hInt'.subordinateOrthonormalBasis_subordinate rfl i hOrth'
-  have hAeig (i) : A (b i) = (idx i).1.2 • b i := by
+  have hAeig (i) : A (b i) = (idx i).val.2 • b i := by
     apply Module.End.mem_eigenspace_iff.mp
     exact (hmem i).1
-  have hBeig (i) : B (b i) = (idx i).1.1 • b i := by
+  have hBeig (i) : B (b i) = (idx i).val.1 • b i := by
     apply Module.End.mem_eigenspace_iff.mp
     exact (hmem i).2
   have heig (i) : U (b i) = μ i • b i := by

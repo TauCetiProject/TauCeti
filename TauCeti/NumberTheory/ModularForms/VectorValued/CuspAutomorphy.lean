@@ -8,6 +8,12 @@ module
 public import TauCeti.Analysis.Complex.Fuchsian.Compactification.Actual
 public import Mathlib.NumberTheory.ModularForms.Cusps
 
+/-!
+# Cusp automorphy
+
+This file relates normalized cusp coordinates to integral lifts of effective modular actions.
+-/
+
 namespace TauCetiRoadmap.VectorValuedModularFunctions
 
 open UpperHalfPlane

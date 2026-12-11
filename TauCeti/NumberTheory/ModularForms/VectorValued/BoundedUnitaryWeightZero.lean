@@ -17,6 +17,11 @@ public import TauCeti.NumberTheory.ModularForms.VectorValued.UnitaryEigenbasis
 public import TauCeti.NumberTheory.ModularForms.VectorValued.CuspAutomorphy
 public import TauCeti.NumberTheory.ModularForms.VectorValued.CuspMonodromy
 
+/-!
+# Bounded unitary weight-zero forms
+
+This file proves constancy of bounded weight-zero vector-valued modular forms with unitary action.
+-/
 
 namespace TauCetiRoadmap.VectorValuedModularFunctions
 

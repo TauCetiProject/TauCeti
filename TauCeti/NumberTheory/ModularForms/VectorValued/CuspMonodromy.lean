@@ -12,6 +12,12 @@ public import Mathlib.Geometry.Manifold.Complex
 public import TauCeti.NumberTheory.ModularForms.QExpansion.ScalarCuspExtension
 public import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
 
+/-!
+# Cusp monodromy
+
+This file reduces vector-valued cusp behavior to scalar limits in a unitary eigenbasis.
+-/
+
 namespace TauCetiRoadmap.VectorValuedModularFunctions
 
 open UpperHalfPlane

@@ -11,6 +11,13 @@ public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.NumberTheory.ModularForms.QExpansion
 public import Mathlib.Analysis.SpecialFunctions.Complex.Arg
 
+/-!
+# Vector-valued cusp limits
+
+This file develops finite-basis convergence and scalar phase untwisting tools used to construct
+vector-valued limits at cusps.
+-/
+
 namespace TauCetiRoadmap.VectorValuedModularFunctions
 
 open Complex Filter Function UpperHalfPlane
@@ -22,12 +29,14 @@ public noncomputable section
 convergence of the vector.  This is the final topology step after scalar cusp
 limits have been obtained in a unitary eigenbasis. -/
 theorem tendsto_of_tendsto_basis_repr
-    {X V : Type*} {iota : Type*} [Fintype iota] [DecidableEq iota]
+    {X V : Type*} {iota : Type*} [Finite iota]
     [NormedAddCommGroup V] [NormedSpace Complex V]
     (b : Module.Basis iota Complex V) {l : Filter X} {F : X -> V} {v : V}
     (h : forall i, Tendsto (fun x => b.repr (F x) i) l
       (nhds (b.repr v i))) :
     Tendsto F l (nhds v) := by
+  classical
+  let _ : Fintype iota := Fintype.ofFinite iota
   have hs := tendsto_finsetSum Finset.univ fun i _ =>
     (h i).smul_const (b i)
   simpa only [b.sum_repr] using hs
