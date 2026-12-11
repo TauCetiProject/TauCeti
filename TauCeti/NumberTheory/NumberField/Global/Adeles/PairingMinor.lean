@@ -26,7 +26,7 @@ open IsDedekindDomain IsDedekindDomain.FiniteAdeleRing Matrix NumberField
   NumberField.FiniteAdeleRing
 open scoped NumberField.AdeleRing
 
-namespace TauCeti
+namespace Finset
 
 variable {E : Type*} [Field E] [NumberField E]
 
@@ -69,4 +69,4 @@ theorem prod_absNorm_le_genIndex_det_of_row_relations
   simpa only [I, map_prod, Nat.cast_prod] using
     absNorm_le_genIndex_of_mem_completedIdeal hunit hmem
 
-end TauCeti
+end Finset

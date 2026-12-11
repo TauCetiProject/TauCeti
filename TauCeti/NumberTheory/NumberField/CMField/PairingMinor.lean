@@ -28,7 +28,7 @@ open IsDedekindDomain IsDedekindDomain.FiniteAdeleRing Matrix NumberField
   NumberField.FiniteAdeleRing NumberField.IsCMField
 open scoped NumberField.AdeleRing
 
-namespace TauCeti
+namespace Finset
 
 variable {E : Type*} [Field E] [NumberField E]
 
@@ -63,10 +63,10 @@ theorem prod_absNorm_le_genIndex_det_conjTranspose_mul_of_column_relations [IsCM
   have hvanish v (hv : v ∈ S) i (hi : i ∉ Set.range e) k :
       (Fᵀ * B.map σ) i k ∈ completedIdeal E v.asIdeal := by
     simpa only [← hprod, Matrix.map_apply, σ, starRingEnd_apply] using hB v hv i hi k
-  have hbnd := prod_absNorm_le_genIndex_det_of_row_relations S Fᵀ (B.map σ) e hvanish hunit'
+  have hbnd := S.prod_absNorm_le_genIndex_det_of_row_relations Fᵀ (B.map σ) e hvanish hunit'
     (fun v hv ↦ by
       obtain ⟨x, hx, hxe⟩ := hrel v hv
       exact ⟨x, by rwa [transpose_map, vecMul_transpose], hxe⟩)
   simpa only [hdet, coe_star_integralAdeles, genIndex_star] using hbnd
 
-end TauCeti
+end Finset
