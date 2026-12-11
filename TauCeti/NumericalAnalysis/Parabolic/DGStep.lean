@@ -347,7 +347,7 @@ variable {S : Type*} [NormedAddCommGroup S] [NormedSpace ℝ S]
   {A : S →L[ℝ] S} {k : ℝ} {q : ℕ}
 
 /-- The polynomial residual of a DG step, weighted by the test monomial, is integrable. -/
-theorem intervalIntegrable_dgStepResidual (A : S →L[ℝ] S) (k : ℝ)
+theorem intervalIntegrable_pow_smul_dgPolyDeriv_add_smul_dgPoly (A : S →L[ℝ] S) (k : ℝ)
     (c : Fin q → S) (l : Fin q) :
     IntervalIntegrable (fun τ ↦ τ ^ (l : ℕ) • (dgPolyDeriv c τ + k • A (dgPoly c τ)))
       volume 0 1 :=
@@ -370,8 +370,9 @@ def dgStepMap (A : S →L[ℝ] S) (k : ℝ) (q : ℕ) :
         τ ^ (l : ℕ) • (dgPolyDeriv c τ + k • A (dgPoly c τ)) +
           τ ^ (l : ℕ) • (dgPolyDeriv d τ + k • A (dgPoly d τ)) := by module
     rw [intervalIntegral.integral_congr fun τ _ ↦ h τ,
-      intervalIntegral.integral_add (intervalIntegrable_dgStepResidual A k c l)
-        (intervalIntegrable_dgStepResidual A k d l)]
+      intervalIntegral.integral_add
+        (intervalIntegrable_pow_smul_dgPolyDeriv_add_smul_dgPoly A k c l)
+        (intervalIntegrable_pow_smul_dgPolyDeriv_add_smul_dgPoly A k d l)]
     split_ifs <;> abel
   map_smul' r c := by
     ext l
@@ -416,7 +417,7 @@ theorem isDGStep_iff_dgStepMap [CompleteSpace S] {g : ℝ → S}
           k * ∫ τ in (0 : ℝ)..1, ⟪g τ, ψ⟫_ℝ * τ ^ (l : ℕ) := by
     rw [dgStepMap_apply, inner_add_left, inner_add_left, real_inner_smul_left]
     have hres := (innerSL ℝ ψ).intervalIntegral_comp_comm
-      (intervalIntegrable_dgStepResidual A k c l)
+      (intervalIntegrable_pow_smul_dgPolyDeriv_add_smul_dgPoly A k c l)
     have hfor := (innerSL ℝ ψ).intervalIntegral_comp_comm (hload l)
     simp only [innerSL_apply_apply, real_inner_comm _ ψ, inner_add_left,
       real_inner_smul_left] at hres hfor
