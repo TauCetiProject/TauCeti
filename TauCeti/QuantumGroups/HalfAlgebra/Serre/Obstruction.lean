@@ -61,7 +61,7 @@ private theorem serreForm_rescale (φ : AddChar (I →₀ ℕ) K) (x y : H) :
   simp only [← GradedAlgHom.coe_toAlgHom, rescale_halfSerreGradedPiece, serreForm,
     LinearMap.BilinForm.comp_apply, AlgHom.toLinearMap_apply, halfSerreScale_halfSerreMk,
     halfSerreToHalf_halfSerreMk, halfPairing_halfMk]
-  exact freePairing_freeHalfScale_left _ _ _ _
+  exact freePairing_diagScale_left _ _ _ _
 
 private theorem serreForm_eq_zero_of_degree_ne (hq : IsGenericQuantumParameter q)
     {ν μ : I →₀ ℕ} (hne : ν ≠ μ) {x y : H} (hx : x ∈ G ν) (hy : y ∈ G μ) :
@@ -123,7 +123,7 @@ private theorem eq_zero_of_degree_lt_two {ν : I →₀ ℕ} {x : H}
   have hsingle : ν ∈ Set.range (fun j : I => single j (1 : ℕ)) := by
     rwa [Finsupp.range_single_one]
   obtain ⟨i, rfl⟩ := hsingle
-  rw [halfSerreGradedPiece, GradedAlgebra.wordSpan_single_one] at hx
+  rw [halfSerreGradedPiece, SerrePresentation.gradedPiece, GradedAlgebra.wordSpan_single_one] at hx
   obtain ⟨a, rfl⟩ := Submodule.mem_span_singleton.mp hx
   have ha := congrArg (fun y => halfPairing _ _ y (halfGenerator _ _ i)) hker
   have ha₀ : a = 0 := by simpa using ha

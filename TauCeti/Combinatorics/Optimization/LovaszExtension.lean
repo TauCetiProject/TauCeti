@@ -10,10 +10,11 @@ public import Mathlib.Algebra.Notation.Indicator
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Order.Interval.Finset.Fin
 import Mathlib.Algebra.BigOperators.Ring.Finset
-import Mathlib.Data.Fin.Tuple.Sort
 import Mathlib.Data.Fintype.BigOperators
 import Mathlib.Order.UpperLower.Basic
+import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Ring
+import TauCeti.Data.Fintype.Sort
 
 /-!
 # The Lovász extension of a set function
@@ -35,7 +36,7 @@ added to `f`, so statements about it need no normalization of `f ∅`. The exten
 submodular set functions to convex functions: by a theorem of Lovász it is convex exactly when `f`
 is submodular, and by a theorem of Edmonds, for submodular `f` with `f ∅ = 0`, it is the greatest
 value of a linear function on the base polytope of `f`. This file develops the extension itself;
-those theorems are not proved here.
+those theorems are in `TauCeti.Combinatorics.Optimization.BasePolytope`.
 
 ## Main declarations
 
@@ -43,6 +44,8 @@ those theorems are not proved here.
 * `TauCeti.lovaszExtension_eq_sum_of_antitone`: the formula along a listing of `α` by
   nonincreasing values of `w`.
 * `TauCeti.lovaszExtension_indicator`: the value at the indicator of a set.
+* `TauCeti.lovaszExtension_indicator_add_indicator`: the value at the sum of the indicators of two
+  sets.
 * `TauCeti.lovaszExtension_smul_right`, `TauCeti.lovaszExtension_add_const_right`: positive
   homogeneity and the effect of adding a constant to `w`.
 * `TauCeti.lovaszExtension_add_left`, `TauCeti.lovaszExtension_smul_left`,
@@ -152,6 +155,37 @@ theorem lovaszExtension_indicator (f : Finset α → ℝ) (S : Finset α) :
     obtain ⟨i, -, rfl⟩ := mem_image.1 ht
     by_cases hi : i ∈ S <;> simp [hi]
 
+/-- The Lovász extension at the sum of the indicators of `S` and `T` is
+`f (S ∪ T) + f (S ∩ T) - 2 * f ∅`. -/
+@[simp]
+theorem lovaszExtension_indicator_add_indicator [DecidableEq α] (f : Finset α → ℝ)
+    (S T : Finset α) :
+    lovaszExtension f ((S : Set α).indicator 1 + (T : Set α).indicator 1) =
+      f (S ∪ T) + f (S ∩ T) - 2 * f ∅ := by
+  set u : α → ℝ := (S : Set α).indicator 1 + (T : Set α).indicator 1 with hu
+  -- `u` takes the value `2` on `S ∩ T`, `1` on the rest of `S ∪ T` and `0` elsewhere
+  have key (i : α) : (1 ≤ u i ↔ i ∈ S ∪ T) ∧ (1 < u i ↔ i ∈ S ∩ T) ∧ (2 ≤ u i ↔ i ∈ S ∩ T) ∧
+      ¬2 < u i ∧ u i ∈ ({0, 1, 2} : Finset ℝ) := by
+    by_cases hS : i ∈ S <;> by_cases hT : i ∈ T <;> norm_num [hu, hS, hT]
+  have h₁ : ({i | (1 : ℝ) ≤ u i} : Finset α) = S ∪ T := by
+    ext i
+    simp [(key i).1]
+  have h₂ : ({i | (1 : ℝ) < u i} : Finset α) = S ∩ T := by
+    ext i
+    simp [(key i).2.1]
+  have h₃ : ({i | (2 : ℝ) ≤ u i} : Finset α) = S ∩ T := by
+    ext i
+    simp [(key i).2.2.1]
+  have h₄ : ({i | (2 : ℝ) < u i} : Finset α) = ∅ := by
+    ext i
+    simp [(key i).2.2.2.1]
+  rw [lovaszExtension_eq_sum_of_image_subset (T := {0, 1, 2}), sum_insert (by norm_num),
+    sum_pair (by norm_num), h₁, h₂, h₃, h₄]
+  · ring
+  · intro t ht
+    obtain ⟨i, -, rfl⟩ := mem_image.1 ht
+    exact (key i).2.2.2.2
+
 /-- The Lovász extension at the constant vector `1`, the indicator of `univ`, is
 `f univ - f ∅`. -/
 @[simp]
@@ -188,13 +222,12 @@ theorem lovaszExtension_zero_right (f : Finset α → ℝ) : lovaszExtension f 0
 theorem lovaszExtension_add_const_right (f : Finset α → ℝ) (w : α → ℝ) (c : ℝ) :
     lovaszExtension f (fun i ↦ w i + c) = lovaszExtension f w + c * (f univ - f ∅) := by
   -- a listing of `α` by nonincreasing values of `w`
-  set e₀ := (Fintype.equivFin α).symm
-  set e := (Tuple.sortDesc (w ∘ e₀)).trans e₀
-  have he : Antitone (w ∘ e) := Tuple.antitone_sortDesc (w ∘ e₀)
-  rw [lovaszExtension_eq_sum_of_antitone f (fun i ↦ w i + c) e fun j k hjk ↦ by simpa using he hjk,
-    lovaszExtension_eq_sum_of_antitone f w e he]
+  obtain ⟨σ, he⟩ := Fintype.exists_equiv_fin_antitone_comp_symm w
+  rw [lovaszExtension_eq_sum_of_antitone f (fun i ↦ w i + c) σ.symm
+      fun j k hjk ↦ by simpa using he hjk,
+    lovaszExtension_eq_sum_of_antitone f w σ.symm he]
   -- the steps along the listing add up to `f univ - f ∅`, the extension at the constant `1`
-  have hsum := lovaszExtension_eq_sum_of_antitone f 1 e antitone_const
+  have hsum := lovaszExtension_eq_sum_of_antitone f 1 σ.symm antitone_const
   rw [lovaszExtension_one_right] at hsum
   simp only [Pi.one_apply, one_mul] at hsum
   simp only [add_mul, sum_add_distrib, ← mul_sum, ← hsum]

@@ -178,7 +178,7 @@ instance : IsScalarTower k S V := ⟨fun c s x ↦ funext fun a ↦ mul_assoc c 
     coord k Q (s • x) a = s a.2.1 * coord k Q x a := (rfl)
 
 /-- The left vertex action uses the arrow's target. -/
-theorem smul_arrow (s : S) (a : J) : s • arrow k Q a = s a.2.1 • arrow k Q a := by
+@[simp] theorem smul_arrow (s : S) (a : J) : s • arrow k Q a = s a.2.1 • arrow k Q a := by
   refine ArrowBimodule.ext fun b ↦ ?_
   calc
     coord k Q (s • arrow k Q a) b = s b.2.1 * coord k Q (arrow k Q a) b := coord_smul k Q _ _ _
@@ -235,7 +235,7 @@ instance : SMulCommClass S Sᵐᵒᵖ V :=
     coord k Q (s • x) a = s.unop a.1 * coord k Q x a := (rfl)
 
 /-- The right vertex action uses the arrow's source. -/
-theorem op_smul_arrow (s : S) (a : J) : op s • arrow k Q a = s a.1 • arrow k Q a := by
+@[simp] theorem op_smul_arrow (s : S) (a : J) : op s • arrow k Q a = s a.1 • arrow k Q a := by
   refine ArrowBimodule.ext fun b ↦ ?_
   calc
     coord k Q (op s • arrow k Q a) b = s b.1 * coord k Q (arrow k Q a) b :=

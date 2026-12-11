@@ -176,9 +176,9 @@ private theorem trace_words (a b c d : J) :
     by_cases h' : a = d
     · subst d
       by_cases hh : a.2.1 = b.1 <;>
-        simp [smul_arrow, hh, Pi.single_apply, -dualArrow_apply, dualArrow_arrow]
-    · simp [h', dualArrow_apply, coord_smul, coord_arrow]
-  · simp [h, -dualArrow_apply]
+        simp [hh, Pi.single_apply]
+    · simp [h', dualArrow_apply, coord_arrow]
+  · simp [h]
 
 private def scalarPair : U →ₗ[k] Module.Dual k T where
   toFun z := (∑ i : Q, (LinearMap.proj i : S →ₗ[k] k)).comp

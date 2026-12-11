@@ -59,18 +59,18 @@ def dualArrow (a : J) : D where
     by_cases h : i = a.1 <;> simp [h, mul_comm]
 
 /-- A dual generator is supported at the source of the corresponding arrow. -/
-@[simp] theorem dualArrow_apply [d : DecidableEq Q] (a : J) (x : V) :
+theorem dualArrow_apply [d : DecidableEq Q] (a : J) (x : V) :
     dualArrow k Q a x = coord k Q x a • ε a.1 := by
   simp only [Pi.single_decidableEq]
   rfl
 
 /-- A dual generator is zero on the other arrows and a source idempotent on its own arrow. -/
-theorem dualArrow_arrow [DecidableEq Q] [DecidableEq (Σ a b : Q, a ⟶ b)] (a b : J) :
+@[simp] theorem dualArrow_arrow [DecidableEq Q] [DecidableEq (Σ a b : Q, a ⟶ b)] (a b : J) :
     dualArrow k Q a (vOf b) = if a = b then ε a.1 else 0 := by
-  by_cases h : a = b <;> simp [coord_arrow, h]
+  by_cases h : a = b <;> simp [dualArrow_apply, coord_arrow, h]
 
 /-- The left action on a dual arrow uses the source of the original arrow. -/
-theorem smul_dualArrow (s : S) (a : J) :
+@[simp] theorem smul_dualArrow (s : S) (a : J) :
     s • dualArrow k Q a = s a.1 • dualArrow k Q a := by
   apply LinearMap.ext
   intro x
@@ -79,7 +79,7 @@ theorem smul_dualArrow (s : S) (a : J) :
   by_cases h : i = a.1 <;> simp [h]
 
 /-- The right action on a dual arrow uses the target of the original arrow. -/
-theorem op_smul_dualArrow (s : S) (a : J) :
+@[simp] theorem op_smul_dualArrow (s : S) (a : J) :
     op s • dualArrow k Q a = s a.2.1 • dualArrow k Q a := by
   apply LinearMap.ext
   intro x
@@ -96,7 +96,7 @@ def dualCoord (f : D) (a : J) : k := f (vOf a) a.1
 /-- The value of any right form on an arrow is supported at the arrow's source. -/
 theorem apply_arrow [DecidableEq Q] (f : D) (a : J) :
     f (vOf a) = dualCoord k Q f a • ε a.1 := by
-  have h : op (ε a.1) • vOf a = vOf a := by simp [op_smul_arrow]
+  have h : op (ε a.1) • vOf a = vOf a := by simp
   have hf := f.map_smul (op (ε a.1)) (vOf a)
   rw [h] at hf
   ext i
@@ -164,7 +164,7 @@ def dualCoordEquiv : D ≃ₗ[k] V where
   apply ArrowBimodule.ext
   intro b
   rw [dualCoordEquiv_apply, dualCoord_apply]
-  by_cases h : a = b <;> simp [h, coord_arrow, Ne.symm]
+  by_cases h : a = b <;> simp [h, Ne.symm]
 
 /-- The inverse coordinate equivalence sends a unit vector to its reversed dual arrow. -/
 @[simp] theorem dualCoordEquiv_symm_arrow (a : J) :
@@ -172,7 +172,7 @@ def dualCoordEquiv : D ≃ₗ[k] V where
   (dualCoordEquiv k Q).symm_apply_eq.mpr (dualCoordEquiv_dualArrow k Q a).symm
 
 /-- Dual coordinates turn the left vertex action into the right action. -/
-theorem dualCoordEquiv_smul (s : S) (f : D) :
+@[simp] theorem dualCoordEquiv_smul (s : S) (f : D) :
     dualCoordEquiv k Q (s • f) = op s • dualCoordEquiv k Q f := by
   apply ArrowBimodule.ext
   intro a
@@ -180,7 +180,7 @@ theorem dualCoordEquiv_smul (s : S) (f : D) :
     smul_eq_mul, Pi.mul_apply]
 
 /-- Dual coordinates turn the right vertex action into the left action. -/
-theorem dualCoordEquiv_op_smul (s : S) (f : D) :
+@[simp] theorem dualCoordEquiv_op_smul (s : S) (f : D) :
     dualCoordEquiv k Q (op s • f) = s • dualCoordEquiv k Q f := by
   apply ArrowBimodule.ext
   intro a
@@ -189,13 +189,13 @@ theorem dualCoordEquiv_op_smul (s : S) (f : D) :
   exact congrFun (f.map_smul_of_tower (s a.2.1) (vOf a)) a.1
 
 /-- The inverse coordinate equivalence turns the arrow's left action into the dual right action. -/
-theorem dualCoordEquiv_symm_smul (s : S) (x : V) :
+@[simp] theorem dualCoordEquiv_symm_smul (s : S) (x : V) :
     (dualCoordEquiv k Q).symm (s • x) = op s • (dualCoordEquiv k Q).symm x :=
-  (dualCoordEquiv k Q).injective (by simp [dualCoordEquiv_op_smul])
+  (dualCoordEquiv k Q).injective (by simp)
 
 /-- The inverse coordinate equivalence turns the arrow's right action into the dual left action. -/
-theorem dualCoordEquiv_symm_op_smul (s : S) (x : V) :
+@[simp] theorem dualCoordEquiv_symm_op_smul (s : S) (x : V) :
     (dualCoordEquiv k Q).symm (op s • x) = s • (dualCoordEquiv k Q).symm x :=
-  (dualCoordEquiv k Q).injective (by simp [dualCoordEquiv_smul])
+  (dualCoordEquiv k Q).injective (by simp)
 
 end TauCeti.PathAlgebra.ArrowBimodule

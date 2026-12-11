@@ -94,11 +94,11 @@ theorem degreeTwoPath_tmul (a b : J) :
 
 omit [Finite Q] [Finite (Σ a b : Q, a ⟶ b)] in
 /-- Balancing annihilates every noncomposable pair of arrows. -/
-theorem tmul_arrow_eq_zero (a b : J) (h : b.2.1 ≠ a.1) : tm (vOf a) (vOf b) = 0 := by
+@[simp] theorem tmul_arrow_eq_zero (a b : J) (h : b.2.1 ≠ a.1) : tm (vOf a) (vOf b) = 0 := by
   classical
   let p : S := Pi.single a.1 1
-  have h₁ : op p • vOf a = vOf a := by simp [op_smul_arrow, p]
-  have h₂ : p • vOf b = 0 := by simp [smul_arrow, p, h]
+  have h₁ : op p • vOf a = vOf a := by simp [p]
+  have h₂ : p • vOf b = 0 := by simp [p, h]
   calc
     tm (vOf a) (vOf b) = tm (op p • vOf a) (vOf b) := by rw [h₁]
     _ = tm (vOf a) (p • vOf b) := BalancedTensorProduct.balance k S p _ _
