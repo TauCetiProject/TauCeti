@@ -7,23 +7,29 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
+public import Mathlib.NumberTheory.Harmonic.EulerMascheroni
 public import Mathlib.Order.Interval.Finset.Nat
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import TauCeti.Analysis.SpecialFunctions.Complex.Log.UnitCircle
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.AbsSinFourier
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cosecant
+import TauCeti.NumberTheory.Harmonic.Remainder
 
 /-!
 # Finite bounds for the logarithmic trigonometric series
 
 The series `∑ cos (j x) / j` and `∑ sin (j x) / j` are the real and imaginary parts of
-`-log (1 - exp (x i))`. This file proves two finite estimates on their truncations, due to
-Pomerance, which enter the Fourier-analytic proofs of explicit Pólya–Vinogradov inequalities.
+`-log (1 - exp (x i))`. This file proves finite estimates due to Pomerance for these series
+and for the harmonic sum of absolute sines. They enter Fourier-analytic proofs of explicit
+Pólya–Vinogradov inequalities.
 
 * `Real.neg_log_two_sub_two_div_lt_sum_Icc_cos_mul_div`: for every real `x` and `n`,
   `∑_{j=1}^n cos (j x) / j > -log 2 - 2 / n` (Pomerance's Lemma 2). The constant `-log 2`
   cannot be raised: it is the value of the series at `x = π`.
+* `Real.sum_Icc_abs_sin_mul_div_lt`: for every real `x` and `n`,
+  `∑_{j=1}^n |sin (j x)| / j < (2 / π) (log n + γ + log 2 + 3 / n)` (Pomerance's Lemma 3).
 * `Real.sum_abs_sub_sum_Icc_sin_mul_div_lt`: the tails
   `R_n(x) = (π - x) / 2 - ∑_{j=1}^n sin (j x) / j` of the sawtooth series at the points
   `x = 2π a / q`, `1 ≤ a < q`, have absolute values summing
@@ -42,8 +48,7 @@ truncation bound `Real.abs_sub_sum_Icc_sin_mul_div_le` against the cosecant-sum 
 
 ## References
 
-* C. Pomerance, *Remarks on the Pólya–Vinogradov inequality*, Integers 11 (2011), 531–542,
-  Lemmas 2 and 4.
+* C. Pomerance, *Remarks on the Pólya–Vinogradov inequality*, Integers 11A (2011), Lemmas 2–4.
 -/
 
 public section
@@ -149,6 +154,48 @@ theorem neg_log_two_sub_two_div_lt_sum_Icc_cos_mul_div (x : ℝ) (n : ℕ) :
       ⟨?_, abs_le.mpr ⟨hy.1, by linarith [hy.2]⟩⟩
     rw [div_le_iff₀ (by positivity)]
     linarith
+
+/-- **Pomerance's Lemma 3.** For every real angle `x` and every `n`, the harmonic sum of
+absolute sines up to `n` is strictly less than `(2 / π) (log n + γ + log 2 + 3 / n)`.
+For `n = 0`, the sum, `log n` and `3 / n` all vanish. -/
+theorem sum_Icc_abs_sin_mul_div_lt (x : ℝ) (n : ℕ) :
+    ∑ j ∈ Icc 1 n, |sin (j * x)| / j <
+      2 / π * (log n + eulerMascheroniConstant + log 2 + 3 / n) := by
+  have hmass : HasSum (fun m : ℕ ↦ 1 / (4 * (m + 1 : ℝ) ^ 2 - 1)) (1 / 2) := by
+    simpa using hasSum_cos_two_mul_div_four_mul_sq_sub_one (0 : ℝ)
+  -- Sum the cosine expansions at the angles `j * x` with weights `1 / j`.
+  have hseries :
+      HasSum (fun m : ℕ ↦
+        (∑ j ∈ Icc 1 n, cos (j * (2 * (m + 1 : ℝ) * x)) / j) / (4 * (m + 1 : ℝ) ^ 2 - 1))
+        (∑ j ∈ Icc 1 n, (1 / 2 - π / 4 * |sin (j * x)|) / j) := by
+    refine (hasSum_sum (s := Icc 1 n) fun j _ ↦
+      (hasSum_cos_two_mul_div_four_mul_sq_sub_one (j * x)).div_const (j : ℝ)).congr_fun ?_
+    intro m
+    rw [sum_div]
+    refine sum_congr rfl fun j _ ↦ ?_
+    rw [div_right_comm]
+    congr 3
+    ring
+  have hterm (m : ℕ) :
+      (-log 2 - 2 / n) * (1 / (4 * (m + 1 : ℝ) ^ 2 - 1)) <
+        (∑ j ∈ Icc 1 n, cos (j * (2 * (m + 1 : ℝ) * x)) / j) / (4 * (m + 1 : ℝ) ^ 2 - 1) := by
+    rw [mul_one_div]
+    exact div_lt_div_of_pos_right (neg_log_two_sub_two_div_lt_sum_Icc_cos_mul_div _ _)
+      (by nlinarith [sq_nonneg (m : ℝ), m.cast_nonneg (α := ℝ)])
+  have hlt := hasSum_lt (i := 0) (fun m ↦ (hterm m).le) (hterm 0) (hmass.mul_left _) hseries
+  simp_rw [div_eq_mul_inv, one_mul, sub_mul, mul_assoc, sum_sub_distrib, ← mul_sum] at hlt
+  have hharmonic := TauCeti.harmonic_sub_log_sub_eulerMascheroniConstant_le n
+  simp only [harmonic_eq_sum_Icc, Rat.cast_sum, Rat.cast_inv, Rat.cast_natCast] at hharmonic
+  have herror : 1 / (2 * (n : ℝ)) ≤ 1 / n := by
+    rw [← div_div]
+    exact div_le_div_of_nonneg_right (by norm_num) n.cast_nonneg
+  have hscale : π / 4 * (2 / π) = 1 / 2 := by
+    field_simp
+    norm_num
+  apply (mul_lt_mul_iff_right₀ (by positivity : 0 < π / 4)).mp
+  rw [← mul_assoc, hscale]
+  simp only [div_eq_mul_inv, one_mul]
+  linear_combination hlt + hharmonic / 2 + herror / 2
 
 /-- **Pomerance's Lemma 4.** For `q ≥ 1` and every `n`, the tails of the sawtooth series
 `(π - x) / 2 - ∑_{j=1}^n sin (j x) / j` at the points `x = 2π a / q`, `1 ≤ a < q`, have absolute
