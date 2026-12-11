@@ -15,7 +15,7 @@ the first nonzero sign of a second list decide whether concatenation creates one
 extra variation at the junction (`List.signVariations_append`). Consequences are
 invariance under reversal and splitting the count at any nonzero entry. Finally,
 scaling every entry by a nonzero element of an ordered ring, or a list of signs by a nonzero
-sign, preserves the count.
+sign, preserves the count, and a list of nonnegative entries has no variation.
 
 These are the append and scaling laws for variations of sign sequences used in
 the Sturm and Descartes counting arguments; see Basu–Pollack–Roy, *Algorithms
@@ -85,6 +85,32 @@ theorem firstSign_append (l₁ l₂ : List R) :
 theorem signVariations_eq_zero_of_forall_eq_zero {l : List R} (h : ∀ x ∈ l, x = 0) :
     signVariations l = 0 := by
   rw [← signVariations_filter_ne_zero, filter_eq_nil_iff.2 (by simpa), signVariations_nil]
+
+/-- A list whose entries are all nonnegative has no sign variations. -/
+theorem signVariations_eq_zero_of_forall_nonneg {l : List R} (h : ∀ x ∈ l, 0 ≤ x) :
+    signVariations l = 0 := by
+  induction l with
+  | nil => simp
+  | cons a l ih =>
+    have hl : ∀ x ∈ l, 0 ≤ x := fun x hx ↦ h x (mem_cons_of_mem a hx)
+    have hsign {x : R} (hx : 0 ≤ x) : SignType.sign x ≠ -1 := by
+      rw [ne_eq, sign_eq_neg_one_iff, not_lt]
+      exact hx
+    have hfirst : firstSign l ≠ -1 := by
+      clear ih h
+      induction l with
+      | nil => simp
+      | cons b l ihb =>
+        rcases eq_or_ne b 0 with rfl | hb
+        · simpa using ihb fun x hx ↦ hl x (mem_cons_of_mem 0 hx)
+        · rw [firstSign_cons_of_ne_zero l hb]
+          exact hsign (hl b mem_cons_self)
+    rw [signVariations_cons, ih hl, add_zero, ite_eq_right_iff]
+    intro hst
+    have ha := hsign (h a mem_cons_self)
+    generalize SignType.sign a = s at ha hst
+    generalize firstSign l = t at hfirst hst
+    cases s <;> cases t <;> simp_all
 
 /-- The sign of the last nonzero entry of a list, or `0` if every entry is zero. -/
 def lastSign (l : List R) : SignType :=
