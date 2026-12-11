@@ -148,8 +148,10 @@ theorem attentionScores_vecMul_sqrt_smul (A : Matrix d d ℝ) (Y : n → d → �
     attentionScores (fun i ↦ Y i ᵥ* (√(Fintype.card d : ℝ) • A)) Z i j = Y i ⬝ᵥ A *ᵥ Z j := by
   rcases isEmpty_or_nonempty d with hd | hd
   · simp [attentionScores_apply, dotProduct]
-  rw [attentionScores_apply, vecMul_smul, smul_dotProduct, smul_eq_mul, ← dotProduct_mulVec,
-    mul_div_cancel_left₀ _ (Real.sqrt_pos.2 (Nat.cast_pos.2 Fintype.card_pos)).ne']
+  have : √(Fintype.card d : ℝ) ≠ 0 := by positivity
+  simp only [attentionScores_apply, vecMul_smul, smul_dotProduct, smul_eq_mul,
+    ← dotProduct_mulVec]
+  field_simp
 
 omit [Fintype m] in
 /-- Scaled dot-product attention scores with queries `y_iᵀ W_Q` and keys `z_jᵀ W_K` are the scores
@@ -158,8 +160,9 @@ theorem attentionScores_vecMul {k : Type*} [Fintype k] (WQ WK : Matrix d k ℝ) 
     (Z : m → d → ℝ) (i : n) (j : m) :
     attentionScores (fun i ↦ Y i ᵥ* WQ) (fun j ↦ Z j ᵥ* WK) i j =
       Y i ⬝ᵥ ((√(Fintype.card k : ℝ))⁻¹ • (WQ * WKᵀ)) *ᵥ Z j := by
-  rw [attentionScores_apply, smul_mulVec, dotProduct_smul, ← mulVec_mulVec, mulVec_transpose,
-    dotProduct_mulVec, smul_eq_mul, div_eq_inv_mul]
+  simp only [attentionScores_apply, smul_mulVec, dotProduct_smul, ← mulVec_mulVec,
+    mulVec_transpose, dotProduct_mulVec, smul_eq_mul]
+  ring
 
 /-- The weights of row `i` are the softmax of the scores of query `i`. -/
 theorem attentionProbs_def : attentionProbs Q K i = softmax (attentionScores Q K i) := by

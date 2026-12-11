@@ -135,6 +135,11 @@ theorem sum_selfAttentionProbs : ∑ j, selfAttentionProbs A X i j = 1 := by
 theorem attentionMean_def : attentionMean A X i = ∑ j, selfAttentionProbs A X i j • X j := by
   rw [attentionMean.eq_def]
 
+/-- The entries of the weighted mean: `μ_ic = Σ_j P_ij x_jc`. -/
+theorem attentionMean_apply (c : d) :
+    attentionMean A X i c = ∑ j, selfAttentionProbs A X i j * X j c := by
+  simp [attentionMean_def, Finset.sum_apply]
+
 /-- Row `i` of self-attention is `μ_iᵀ B`. -/
 theorem selfAttention_def (B : Matrix d e ℝ) :
     selfAttention A B X i = attentionMean A X i ᵥ* B := by
@@ -171,11 +176,9 @@ theorem attentionCovariance_def :
 theorem attentionCovariance_apply (a b : d) :
     attentionCovariance A X i a b = ∑ j, selfAttentionProbs A X i j * X j a * X j b -
       attentionMean A X i a * attentionMean A X i b := by
-  have hμ (c : d) : attentionMean A X i c = ∑ j, selfAttentionProbs A X i j * X j c := by
-    simp [attentionMean_def, Finset.sum_apply]
   simp only [attentionCovariance_def, Matrix.sum_apply, Matrix.smul_apply, vecMulVec_apply,
     Pi.sub_apply, smul_eq_mul]
-  rw [hμ a, hμ b]
+  rw [attentionMean_apply A X i a, attentionMean_apply A X i b]
   set ma := ∑ j, selfAttentionProbs A X i j * X j a
   set mb := ∑ j, selfAttentionProbs A X i j * X j b
   -- Expand each centred product. Summed over `j`, the cross terms give `-mb ma` and `-ma mb`,

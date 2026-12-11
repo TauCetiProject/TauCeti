@@ -119,8 +119,9 @@ theorem softmax_add_const (z : ι → ℝ) (c : ℝ) : softmax (fun i ↦ z i + 
 @[simp]
 theorem softmax_const (c : ℝ) : softmax (fun _ : ι ↦ c) = fun _ ↦ (Fintype.card ι : ℝ)⁻¹ := by
   funext i
-  rw [softmax_apply, Finset.sum_const, Finset.card_univ, nsmul_eq_mul,
-    div_mul_cancel_right₀ (Real.exp_pos c).ne']
+  have := (Real.exp_pos c).ne'
+  simp only [softmax_apply, Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+  field_simp
 
 /-- The logarithm of a softmax coordinate: `log (softmax z i) = z i - log (∑ j, exp (z j))`. -/
 theorem log_softmax (z : ι → ℝ) (i : ι) :
