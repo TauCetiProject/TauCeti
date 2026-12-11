@@ -50,8 +50,8 @@ here.
   (`adjoin_separableClosure_eq_top_of_denseRange`, `adjoin_algebraicClosure_eq_top_of_denseRange`).
 * `IntermediateField.exists_isSeparable_eq_adjoin_simple_of_denseRange`: every finite
   separable extension of `L` inside `Ω` is `L⟮y⟯` with `y` separable over `K`.
-* `IntermediateField.countable_setOf_finiteDimensional_of_denseRange`: for `K` countable, the
-  finite separable extensions of `L` inside `Ω` are countably many.
+* `TauCeti.IntermediateField.countable_setOf_finiteDimensional_of_denseRange`: for `K`
+  countable, the finite separable extensions of `L` inside `Ω` are countably many.
 * `TauCeti.IntermediateField.separableClosure_le_adjoin_range_of_denseRange`: the separable
   closure of `L` in `Ω` lies in `L · ι(Kbar)`; when `Ω / L` is separable, `Ω = L · ι(Kbar)`
   (`adjoin_range_eq_top_of_denseRange`).
@@ -212,7 +212,7 @@ theorem _root_.IntermediateField.exists_isSeparable_eq_adjoin_simple_of_denseRan
 
 /-- For a countable dense subfield `K` of a complete nonarchimedean field `L`, the finite
 separable extensions of `L` inside a field `Ω` are countably many. -/
-theorem _root_.IntermediateField.countable_setOf_finiteDimensional_of_denseRange [Countable K]
+theorem countable_setOf_finiteDimensional_of_denseRange [Countable K]
     (hK : DenseRange (algebraMap K L)) :
     {E : IntermediateField L Ω | FiniteDimensional L E ∧ Algebra.IsSeparable L E}.Countable := by
   refine ((Algebraic.countable K Ω).image fun y ↦ L⟮y⟯).mono fun E ⟨_, _⟩ ↦ ?_
