@@ -16,10 +16,10 @@ sequence strengthens its condition, and conversely, so `ofList` embeds finite se
 reverse prefix into finite partial functions ordered by reverse extension.
 
 The image is dense: every condition `p` is strengthened by the condition of a sequence,
-obtained by filling the gaps of the domain of `p` below its largest coordinate with any value. It
-is not surjective: a condition whose domain has a gap is not the condition of a sequence. For Cohen
-forcing, `A := Bool`, this compares finite binary sequences with the finite conditions of
-`Fn(ℕ, 2)`.
+obtained by filling the gaps of the domain of `p` below its largest coordinate with any value. A
+condition whose domain has a gap is not the condition of a sequence, so for nonempty `A` the image
+is not all conditions. For Cohen forcing, `A := Bool`, this compares finite binary sequences with
+the finite conditions of `Fn(ℕ, 2)`.
 
 ## Main definitions
 
@@ -72,12 +72,8 @@ theorem ofList_append_singleton (l : List A) (a : A) :
   ext i
   rcases eq_or_ne i l.length with rfl | hi
   · simp
-  · rw [lookup_insert_of_ne hi, lookup_ofList, lookup_ofList, List.getElem?_append]
-    split_ifs with h
-    · rfl
-    · have hlt : l.length < i := lt_of_le_of_ne (not_lt.1 h) (Ne.symm hi)
-      rw [List.getElem?_eq_none (by simp only [List.length_singleton]; omega),
-        List.getElem?_eq_none hlt.le]
+  · simp only [lookup_insert_of_ne hi, lookup_ofList, List.getElem?_append]
+    split_ifs <;> grind
 
 /-- **Order embedding.** The condition of `l₂` strengthens that of `l₁` exactly when `l₁` is a
 prefix of `l₂`. -/
