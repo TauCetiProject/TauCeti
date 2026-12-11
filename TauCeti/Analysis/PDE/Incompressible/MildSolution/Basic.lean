@@ -147,6 +147,22 @@ theorem isNavierStokesMildSolution_iff (hp₀ : p₀ ≠ ∞) {ν T : ℝ}
         ⇑(oseenDuhamel (ENNReal.HolderTriple.le r r p) ν u u t) :=
   .rfl
 
+/-- The Duhamel equation in the solution space, given a representative of the free heat flow
+in that space. When the datum already belongs to the solution space, take the heat flow itself. -/
+theorem isNavierStokesMildSolution_iff_eq_add_integral (hp₀ : p₀ ≠ ∞) {ν T : ℝ}
+    {u₀ : Lp E p₀ (volume : Measure E)} {u U : ℝ → Lp E r (volume : Measure E)}
+    (hU : ∀ t ∈ Ioc 0 T, U t =ᵐ[volume] (heatSemigroup hp₀).realOperator (ν * t) u₀) :
+    IsNavierStokesMildSolution p hp₀ ν T u₀ u ↔ ∀ t ∈ Ioc 0 T,
+      u t = U t + ∫ s in 0..t, oseenConvolutionL (ENNReal.HolderTriple.le r r p) (ν * (t - s))
+        ((-tensorLpL p) (u s) (u s)) := by
+  rw [isNavierStokesMildSolution_iff]
+  refine forall₂_congr fun t ht ↦ ?_
+  simp only [neg_apply, map_neg, intervalIntegral.integral_neg, ← oseenDuhamel_def,
+    ← sub_eq_add_neg, Lp.ext_iff]
+  constructor <;> intro h
+  · exact h.trans (((hU t ht).symm.sub .rfl).trans (Lp.coeFn_sub _ _).symm)
+  · exact h.trans ((Lp.coeFn_sub _ _).trans ((hU t ht).sub .rfl))
+
 /-- For `ν, t > 0` and `p₀ ≤ r`, an element of `Lʳ` agrees almost everywhere with
 `e^{νtΔ} u₀ - D` if and only if it is equal to it in `Lʳ`. -/
 private theorem ae_eq_realOperator_sub_iff (hp₀ : p₀ ≠ ∞) (hp₀r : p₀ ≤ r) {τ : ℝ} (hτ : 0 < τ)

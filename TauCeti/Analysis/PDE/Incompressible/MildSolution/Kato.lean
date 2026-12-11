@@ -80,7 +80,7 @@ private theorem ne_top_of_finrank_eq (hd : (Module.finrank ℝ E : ℝ≥0∞) =
 
 omit [Fact (1 ≤ r)] [MeasurableSpace E] [BorelSpace E] [FiniteDimensional ℝ E] in
 /-- For `p = d` and `r = 2d` the exponent `(d/2)(1/p - 1/r)` is `1/4`. -/
-theorem finrank_div_two_mul_sub (hd : (Module.finrank ℝ E : ℝ≥0∞) = p) :
+private theorem finrank_div_two_mul_sub (hd : (Module.finrank ℝ E : ℝ≥0∞) = p) :
     (Module.finrank ℝ E : ℝ) / 2 * (1 / p.toReal - 1 / r.toReal) = 1 / 4 := by
   have hp : p.toReal = Module.finrank ℝ E := by rw [← hd, ENNReal.toReal_natCast]
   have hp₀ : p.toReal ≠ 0 :=
@@ -257,22 +257,16 @@ theorem continuousOn_rpow_smul_heatConvolutionL_mul_apply (hd : (Module.finrank 
 
 /-! ### The abstract integral equation -/
 
-/-- Hölder's inequality for `-(u ⊗ v)`, the form of the nonlinearity in the abstract equation. -/
-theorem norm_neg_tensorLpL_le (u v : Lp E r (volume : Measure E)) :
-    ‖(-tensorLpL p) u v‖ ≤ 1 * ‖u‖ * ‖v‖ := by
-  rw [neg_apply, neg_apply, norm_neg, one_mul]
-  exact norm_tensorLpL_le u v
-
 /-- `isNavierStokesMildSolution_iff_eq_sub_oseenDuhamel` for `p₀ = p`, in the form of the abstract
 quadratic Duhamel equation with the nonlinearity `-(u ⊗ u)`. -/
-private theorem isNavierStokesMildSolution_iff_eq_add_integral (hp : p ≠ ∞) (hν : 0 < ν)
+private theorem kato_duhamel_iff (hp : p ≠ ∞) (hν : 0 < ν)
     {u₀ : Lp E p (volume : Measure E)} {u : ℝ → Lp E r (volume : Measure E)} :
     IsNavierStokesMildSolution p hp ν T u₀ u ↔ ∀ t ∈ Ioc 0 T,
       u t = heatConvolutionL (ENNReal.HolderTriple.le r r p) (ν * t) u₀ +
         ∫ s in 0..t, oseenConvolutionL (ENNReal.HolderTriple.le r r p) (ν * (t - s))
-          ((-tensorLpL p) (u s) (u s)) := by
-  simp only [isNavierStokesMildSolution_iff_eq_sub_oseenDuhamel hp (ENNReal.HolderTriple.le r r p)
-    hν, neg_apply, map_neg, intervalIntegral.integral_neg, ← oseenDuhamel_def, ← sub_eq_add_neg]
+          ((-tensorLpL p) (u s) (u s)) :=
+  isNavierStokesMildSolution_iff_eq_add_integral hp fun _ ht ↦
+    heatConvolutionL_ae_eq_realOperator hp _ (mul_pos hν ht.1) u₀
 
 /-! ### Existence and uniqueness -/
 
@@ -289,8 +283,8 @@ theorem IsNavierStokesMildSolution.eqOn {hp : p ≠ ∞} {u₀ : Lp E p (volume 
   obtain ⟨C, -, hS⟩ := exists_oseenConvolutionL_mul_bounds E p r hd
   obtain ⟨⟨hSr, hSCr⟩, -⟩ := hS hν
   exact eqOn_of_eq_add_integral_clm_apply_bilin (by norm_num) (by norm_num) hSr hSCr hu' hv'
-    ((isNavierStokesMildSolution_iff_eq_add_integral hp hν).1 hu)
-    ((isNavierStokesMildSolution_iff_eq_add_integral hp hν).1 hv)
+    ((kato_duhamel_iff hp hν).1 hu)
+    ((kato_duhamel_iff hp hν).1 hv)
 
 variable (E p r) in
 /-- **Kato's theorem for small data.** Let `p = d`, the dimension of `E`, and `r = 2d`. There is a
@@ -329,7 +323,7 @@ theorem exists_isNavierStokesMildSolution_of_norm_le (hd : (Module.finrank ℝ E
     hSr hSCr zero_le_one norm_neg_tensorLpL_le
     ((continuousOn_rpow_smul_heatConvolutionL_mul_apply hd hν u₀).mono Icc_subset_Ici_self)
     (fun t ht ↦ norm_rpow_smul_heatConvolutionL_mul_apply_le hd hν u₀ ht.1) hsmall
-  exact ⟨u, (isNavierStokesMildSolution_iff_eq_add_integral hp hν).2 hu', hu, hub⟩
+  exact ⟨u, (kato_duhamel_iff hp hν).2 hu', hu, hub⟩
 
 /-- **Local existence in Kato's theorem.** Let `p = d`, the dimension of `E`, `r = 2d` and `ν > 0`.
 For every `u₀ ∈ L^d` there are `T > 0` and a mild solution `u` on `[0, T]` such that
@@ -344,7 +338,7 @@ theorem exists_isNavierStokesMildSolution (hd : (Module.finrank ℝ E : ℝ≥0�
   obtain ⟨T, hT, u, hu, hu'⟩ := exists_pos_eq_add_integral_clm_apply_bilin
     (by norm_num) (by norm_num) hSr hSCr zero_le_one norm_neg_tensorLpL_le one_pos
     ((continuousOn_rpow_smul_heatConvolutionL_mul_apply hd hν u₀).mono Icc_subset_Ici_self)
-  exact ⟨T, hT.1, u, (isNavierStokesMildSolution_iff_eq_add_integral hp hν).2 hu', hu⟩
+  exact ⟨T, hT.1, u, (kato_duhamel_iff hp hν).2 hu', hu⟩
 
 /-- **Kato solutions are continuous into `L^d`.** Let `p = d`, the dimension of `E`, `r = 2d` and
 `ν > 0`. Let `u` be a mild solution on `[0, T]` with initial datum `u₀ ∈ L^d` such that

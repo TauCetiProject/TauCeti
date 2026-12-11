@@ -38,18 +38,6 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 
 /-! ### A quantitative lifespan for subcritical initial data -/
 
-private theorem isNavierStokesMildSolution_iff_eq_heatSemigroup_add_integral (hr : r ≠ ∞)
-    {u₀ : Lp E r (volume : Measure E)} {u : ℝ → Lp E r (volume : Measure E)} :
-    IsNavierStokesMildSolution p hr ν T u₀ u ↔ ∀ t ∈ Ioc 0 T,
-      u t = (heatSemigroup hr).realOperator (ν * t) u₀ +
-        ∫ s in 0..t, oseenConvolutionL (ENNReal.HolderTriple.le r r p) (ν * (t - s))
-          ((-tensorLpL p) (u s) (u s)) := by
-  rw [isNavierStokesMildSolution_iff]
-  refine forall₂_congr fun t _ ↦ ?_
-  simp only [neg_apply, map_neg, intervalIntegral.integral_neg, ← oseenDuhamel_def,
-    ← sub_eq_add_neg, Lp.ext_iff]
-  exact ⟨fun h ↦ h.trans (Lp.coeFn_sub _ _).symm, fun h ↦ h.trans (Lp.coeFn_sub _ _)⟩
-
 private theorem subcritical_fixedPoint_smallness {C b ν a T M : ℝ} (hC : 0 ≤ C) (hb : 0 ≤ b)
     (hν : 0 < ν) (htime : T ^ (1 - a) * M ≤ (8 * (C * b + 1))⁻¹ * ν ^ a) :
     4 * (C * ν ^ (-a) * b * T ^ (1 - a) * 1) * M < 1 := by
@@ -109,7 +97,7 @@ theorem exists_isNavierStokesMildSolution_of_subcritical_time_norm_le
     (continuousOn_oseenConvolutionL_mul_apply _ hr hν) hSC zero_le_one norm_neg_tensorLpL_le
     hU.continuousOn (fun t _ ↦ hUM t) (subcritical_fixedPoint_smallness hC hb.le hν htime)
   refine ⟨u, ?_, hu, ?_, hbound⟩
-  · exact (isNavierStokesMildSolution_iff_eq_heatSemigroup_add_integral hr).2
+  · exact (isNavierStokesMildSolution_iff_eq_add_integral hr (fun _ _ ↦ .rfl)).2
       fun t ht ↦ heq t (Ioc_subset_Icc_self ht)
   · simpa [U] using heq 0 (left_mem_Icc.mpr hT)
 
@@ -126,11 +114,15 @@ theorem exists_isNavierStokesMildSolution_of_time_mul_norm_pow_le
           IsNavierStokesMildSolution p hr ν T u₀ u ∧ ContinuousOn u (Icc 0 T) ∧
           u 0 = u₀ ∧ ∀ t ∈ Icc 0 T, ‖u t‖ ≤ 2 * ‖u₀‖ := by
   have hr₀ := ENNReal.toReal_pos (zero_lt_one.trans_le (Fact.out : 1 ≤ r)).ne' hr
-  have he := finrank_div_two_mul_sub (r := r) hd
-  rw [ENNReal.HolderTriple.inv_toReal_sub_inv_toReal_self (r := r) (p := p)] at he
+  have hp : p.toReal = Module.finrank ℝ E := by rw [← hd, ENNReal.toReal_natCast]
+  have hp₀ : p.toReal ≠ 0 := (ENNReal.toReal_pos (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
+    (by rw [← hd]; finiteness)).ne'
+  have he := ENNReal.HolderTriple.inv_toReal_sub_inv_toReal_self (r := r) (p := p)
   have he' : (Module.finrank ℝ E : ℝ) / r.toReal = 1 / 2 := by
-    linarith [show (Module.finrank ℝ E : ℝ) / 2 * (1 / r.toReal) =
-      ((Module.finrank ℝ E : ℝ) / r.toReal) / 2 by ring]
+    rw [← hp, div_eq_mul_inv]
+    have hgap : r.toReal⁻¹ = p.toReal⁻¹ / 2 := by simp only [one_div] at he; linarith
+    rw [hgap]
+    field_simp
   have hd' : (Module.finrank ℝ E : ℝ) < r.toReal := (div_lt_one hr₀).1 (by rw [he']; norm_num)
   obtain ⟨c, hc, h⟩ := exists_isNavierStokesMildSolution_of_subcritical_time_norm_le E p r hd' hr
   simp only [he', show (1 + 1 / 2 : ℝ) / 2 = 3 / 4 by norm_num,
