@@ -57,6 +57,8 @@ transpose of a matrix `g` over `𝔸_f`. The units `Ô_ℚ^×` map to `𝔸_f^×
   the trace of `K(𝔑)` on `GU`.
 * `TauCeti.principalUnitaryLevel_eq_subgroupOf`: the unitary principal level is the trace of
   `K(𝔑)` on `U(1_n)(𝔸_f)`.
+* `TauCeti.mem_principalUnitaryLevel_of_inverseTranspose_mem`: if `(uᵀ)⁻¹ ∈ K(𝔑)`, then `u`
+  lies in the unitary principal level.
 * `TauCeti.IsFrameFor.exists_pos_isFrameFor_mul`: frames under `GU`.
 * `TauCeti.smul_star_mul_self_inv_eq`: if `c·g*g = ε·1`, then `c⁻¹·(g⁻¹)*g⁻¹ = ε⁻¹·1`.
 * `TauCeti.inv_mem_range_of_smul_star_mul_self_eq`: for nonempty `n`, if `G` is integral and
@@ -287,6 +289,17 @@ theorem principalUnitaryLevel_eq_subgroupOf (𝔑 : Ideal (𝓞 E)) :
   rw [principalUnitaryLevel_def, Subgroup.mem_subgroupOf, Subgroup.mem_subgroupOf,
     similitudePrincipalLevel, Subgroup.mem_inf, principalLevel_eq_map_ker,
     and_iff_right (finiteAdelicUnitaryGroup_le_unitarySimilitudes g.property)]
+
+/-- If the inverse transpose `(uᵀ)⁻¹` of `u ∈ G_f` lies in `similitudePrincipalLevel E n I`, then
+`u` lies in `principalUnitaryLevel E n I`. -/
+theorem mem_principalUnitaryLevel_of_inverseTranspose_mem {I : Ideal (𝓞 E)}
+    {u : finiteAdelicUnitaryGroup E n}
+    (hu : GeneralLinearGroup.inverseTranspose (u : GL n 𝔸ᶠ[E]) ∈ similitudePrincipalLevel E n I) :
+    u ∈ principalUnitaryLevel E n I := by
+  rw [principalUnitaryLevel_eq_subgroupOf, Subgroup.mem_subgroupOf,
+    mem_similitudePrincipalLevel_iff]
+  exact ⟨finiteAdelicUnitaryGroup_le_unitarySimilitudes u.property,
+    inverseTranspose_mem_principalLevel_iff.mp (mem_similitudePrincipalLevel_iff.mp hu).2⟩
 
 /-- For nonempty `n`, if `G` has integral entries and `c G* G = ε·1` with `c ∈ ℚ` and
 `ε ∈ Ô_ℚ^×`, then `c⁻¹` is an integer. -/

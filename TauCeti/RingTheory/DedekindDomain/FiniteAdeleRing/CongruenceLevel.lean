@@ -158,11 +158,13 @@ theorem mem_principalLevel_iff {N : Ideal R} {g : GL ι 𝔸ᶠ[R, K]} :
   simp only [Matrix.of_apply]
 
 /-- The principal level `K(N)` is stable under the inverse transpose `g ↦ (gᵀ)⁻¹`. -/
+@[simp]
 theorem inverseTranspose_mem_principalLevel_iff {N : Ideal R} {g : GL ι 𝔸ᶠ[R, K]} :
     Matrix.GeneralLinearGroup.inverseTranspose g ∈ principalLevel K ι N ↔
       g ∈ principalLevel K ι N := by
   have key {g : GL ι 𝔸ᶠ[R, K]} (hg : g ∈ principalLevel K ι N) :
       Matrix.GeneralLinearGroup.inverseTranspose g ∈ principalLevel K ι N := by
+    rw [principalLevel_eq_map_ker, Subgroup.mem_map] at hg ⊢
     obtain ⟨h, hker, rfl⟩ := hg
     refine ⟨Matrix.GeneralLinearGroup.inverseTranspose h, ?_, by
       rw [integralGL_def]; exact Matrix.GeneralLinearGroup.map_inverseTranspose _ h⟩
