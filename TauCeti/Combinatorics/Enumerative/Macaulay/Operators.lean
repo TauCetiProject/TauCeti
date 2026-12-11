@@ -13,7 +13,7 @@ import TauCeti.Data.Nat.Choose.Lex
 # Arithmetic of the Macaulay operators
 
 For a degree `d ≥ 1`, the Macaulay expansion of `a` is the list `macaulayCoeffs d a` of top
-entries `m_d > m_{d-1} > ⋯ > m_δ` with `a = ∑ C(m_j, j)`. This file compares expansions and
+entries `m_d > m_{d-1} > ... > m_δ` with `a = ∑ C(m_j, j)`. This file compares expansions and
 proves the order properties of the operators `a^⟨d⟩ = macaulayUpper d a` and
 `a_⟨d⟩ = macaulayLower d a`, and of a third operator `a^+ = macaulayRaise d a`, which raises
 every top entry by one and keeps every bottom entry.
@@ -40,8 +40,7 @@ every top entry by one and keeps every bottom entry.
 
 The comparison of expansions and the monotonicity of the operators are Lemma 2.1 of
 C. Blancafort, *Hilbert functions of graded algebras over Artinian rings*,
-arXiv:math/9504203v1 (1995). The operator `a^+` is the operator `(n_d)^+` of §2 there, where items
-of the same kind are used in the proof of Theorem 2.2.
+arXiv:math/9504203v1 (1995). The operator `a^+` is the operator `(n_d)^+` of §2 there.
 -/
 
 public section
@@ -67,7 +66,7 @@ theorem IsMacaulayExpansion.macaulayRaise_eq {d a : ℕ} {s : List ℕ}
   simp [macaulayRaise]
 
 /-- The raising operator on one binomial term raises its top entry by one. -/
-theorem macaulayRaise_choose {d m : ℕ} (hd : 0 < d) (hm : d ≤ m) :
+@[simp] theorem macaulayRaise_choose {d m : ℕ} (hd : 0 < d) (hm : d ≤ m) :
     macaulayRaise d (m.choose d) = (m + 1).choose d := by
   simp [macaulayRaise, macaulayCoeffs_choose hd hm]
 
@@ -164,17 +163,13 @@ theorem macaulayLower_le (d a : ℕ) : macaulayLower d a ≤ a := by
     have := Nat.choose_le_choose (d + 1) (Nat.sub_le m 1)
     omega
 
-/-- Pascal's rule `C(m, d + 1) = C(m - 1, d) + C(m - 1, d + 1)` for `0 < m`. -/
-private theorem choose_succ_eq_sub_one {m : ℕ} (hm : 0 < m) (d : ℕ) :
-    m.choose (d + 1) = (m - 1).choose d + (m - 1).choose (d + 1) := by
-  simpa using Nat.choose_eq_choose_pred_add hm (show 0 < d + 1 by omega)
-
 /-- The difference `a - a_⟨d+1⟩` on a number with leading term `m.choose (d + 1)`. -/
 theorem choose_add_sub_macaulayLower {d m a : ℕ} (hm : d + 1 ≤ m) (ha : a < m.choose d) :
     m.choose (d + 1) + a - macaulayLower (d + 1) (m.choose (d + 1) + a) =
       (m - 1).choose d + (a - macaulayLower d a) := by
   rw [macaulayLower_choose_add ha]
-  have := choose_succ_eq_sub_one (show 0 < m by omega) d
+  have hPascal := Nat.choose_succ_succ' (m - 1) d
+  rw [Nat.sub_add_cancel (show 1 ≤ m by omega)] at hPascal
   have := macaulayLower_le d a
   omega
 
@@ -269,7 +264,8 @@ theorem macaulayLower_lt_choose {d m a : ℕ} (hm : d < m) (ha : a < m.choose d)
     have hbm : b < m := (Nat.choose_mono (d + 1)).reflect_lt (by omega)
     rw [macaulayLower_choose_add ha']
     have := ih (by omega) ha'
-    have := choose_succ_eq_sub_one (show 0 < b by omega) d
+    have hPascal := Nat.choose_succ_succ' (b - 1) d
+    rw [Nat.sub_add_cancel (show 1 ≤ b by omega)] at hPascal
     have := Nat.choose_le_choose (d + 1) (show b ≤ m - 1 by omega)
     omega
 
@@ -287,7 +283,8 @@ theorem sub_macaulayLower_add_choose_le {d m a : ℕ} (ha : a < m.choose d) :
     have hbm : b < m := (Nat.choose_mono (d + 1)).reflect_lt (by omega)
     rw [choose_add_sub_macaulayLower hb ha']
     have := ih ha'
-    have := choose_succ_eq_sub_one (show 0 < m by omega) d
+    have hPascal := Nat.choose_succ_succ' (m - 1) d
+    rw [Nat.sub_add_cancel (show 1 ≤ m by omega)] at hPascal
     have := Nat.choose_le_choose d (show b ≤ m - 1 by omega)
     omega
 
@@ -303,7 +300,8 @@ theorem macaulayLower_monotone (d : ℕ) : Monotone (macaulayLower d) := by
       exists_choose_add_of_lt (d := d) hab ha0
     · rw [macaulayLower_choose_add ha', macaulayLower_choose_add hb']
       have := macaulayLower_lt_choose (show d < m by omega) ha'
-      have := choose_succ_eq_sub_one (show 0 < m by omega) d
+      have hPascal := Nat.choose_succ_succ' (m - 1) d
+      rw [Nat.sub_add_cancel (show 1 ≤ m by omega)] at hPascal
       have := Nat.choose_le_choose (d + 1) (show m ≤ l - 1 by omega)
       omega
     · rw [macaulayLower_choose_add ha', macaulayLower_choose_add hb']
@@ -364,13 +362,15 @@ theorem macaulayLower_choose_sub_one {d m : ℕ} (hm : d < m) :
     simp only [Nat.zero_add, Nat.choose_one_right, macaulayLower_one]
     omega
   | succ d ih =>
-    have hP := choose_succ_eq_sub_one (show 0 < m by omega) (d + 1)
+    have hP := Nat.choose_succ_succ' (m - 1) (d + 1)
+    rw [Nat.sub_add_cancel (show 1 ≤ m by omega)] at hP
     have hpos := Nat.choose_pos (show d + 1 ≤ m - 1 by omega)
     rw [show m.choose (d + 1 + 1) - 1 =
         (m - 1).choose (d + 1 + 1) + ((m - 1).choose (d + 1) - 1) by omega,
       macaulayLower_choose_add (by omega)]
     have := ih (m := m - 1) (by omega)
-    have := choose_succ_eq_sub_one (show 0 < m - 1 by omega) (d + 1)
+    have hPascal := Nat.choose_succ_succ' (m - 1 - 1) (d + 1)
+    rw [Nat.sub_add_cancel (show 1 ≤ m - 1 by omega)] at hPascal
     omega
 
 /-- If the last top entry of an expansion is larger than its bottom entry, then
@@ -411,7 +411,7 @@ theorem macaulayLower_sub_one {d a : ℕ} (hs : macaulayCoeffs d a ≠ [])
 /-! ### The raising operator -/
 
 /-- Lowering the raised expansion gives back the represented number. -/
-theorem IsMacaulayExpansion.macaulayLower_macaulayRaise {d a : ℕ} {s : List ℕ}
+private theorem IsMacaulayExpansion.macaulayLower_macaulayRaise {d a : ℕ} {s : List ℕ}
     (h : IsMacaulayExpansion d a s) : macaulayLower d (macaulayRaise d a) = a := by
   induction h with
   | nil => simp
@@ -426,7 +426,7 @@ theorem macaulayLower_macaulayRaise {d : ℕ} (hd : 0 < d) (a : ℕ) :
   (isMacaulayExpansion_macaulayCoeffs hd a).macaulayLower_macaulayRaise
 
 /-- Raising the lower operator does not exceed the represented number. -/
-theorem IsMacaulayExpansion.macaulayRaise_macaulayLower_le {d r : ℕ} {t : List ℕ}
+private theorem IsMacaulayExpansion.macaulayRaise_macaulayLower_le {d r : ℕ} {t : List ℕ}
     (h : IsMacaulayExpansion d r t) : macaulayRaise d (macaulayLower d r) ≤ r := by
   induction h with
   | nil => simp
@@ -484,7 +484,8 @@ theorem macaulayRaise_succ {d : ℕ} (hd : 0 < d) (a : ℕ) :
     obtain ⟨m, a', hm, ha', rfl⟩ := exists_eq_choose_add (d := d + 1) ha0
     rw [choose_add_sub_macaulayLower hm ha', macaulayRaise_choose_add hm ha']
     have hf := sub_macaulayLower_add_choose_le ha'
-    have hP := choose_succ_eq_sub_one (show 0 < m by omega) d
+    have hP := Nat.choose_succ_succ' (m - 1) d
+    rw [Nat.sub_add_cancel (show 1 ≤ m by omega)] at hP
     have hP2 := Nat.choose_succ_succ' m (d + 1)
     rcases Nat.eq_zero_or_pos d with rfl | hd'
     · -- degree two: the operators of degree one are explicit
