@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Matrix.Order
 public import Mathlib.Order.Filter.Extr
 import TauCeti.Analysis.Matrix.EqualityConstrained
 import TauCeti.Analysis.Matrix.PosSemidef.EqualityConstrained
+import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 import TauCeti.LinearAlgebra.Matrix.PosDef.CauchySchwarz
 
 /-!
@@ -32,11 +33,21 @@ mean `r`.
   portfolio if and only if `S *ᵥ w = a • 1 + c • μ` for some reals `a`, `c`.
 * `TauCeti.Finance.exists_isFrontier`: for positive semidefinite `S`, a frontier portfolio of
   mean `r` exists when some portfolio has mean `r`.
+* `TauCeti.Finance.isFrontier_iff_forall`: for any `S`, a feasible `w` is a frontier portfolio
+  if and only if `d ⬝ᵥ (S + Sᵀ) *ᵥ w = 0` and `0 ≤ d ⬝ᵥ S *ᵥ d` for each direction `d` with
+  `∑ i, d i = 0` and `μ ⬝ᵥ d = 0`.
+* `TauCeti.Finance.isFrontier_affineCombination`: the two-fund theorem. For any `S`, each affine
+  combination of two frontier portfolios is a frontier portfolio.
+* `TauCeti.Finance.IsFrontier.eq_of_posDef`: for positive definite `S`, the frontier portfolio of
+  a given mean is unique.
+* `TauCeti.Finance.isFrontier_iff_eq_of_posDef`: for positive definite `S` and linearly
+  independent `1` and `μ`, the frontier portfolio of mean `r` in closed form, and its variance
+  `(C r² - 2 B r + A) / D`.
 
 ## References
 
-* M. Haugh, *Mean-variance optimization and the CAPM*, IEOR E4706 lecture notes, Columbia
-  University, 2016, §1.1, problem (2).
+* Martin Haugh, *Mean-variance optimization and the CAPM*, lecture notes for IEOR E4706,
+  Columbia University (2016): §1.1, problem (2) and Exercise 2, p. 2.
 -/
 
 public section
@@ -57,15 +68,19 @@ most the variance of each portfolio of mean `r`. -/
 def IsFrontier (S : Matrix ι ι ℝ) (μ : ι → ℝ) (r : ℝ) (w : ι → ℝ) : Prop :=
   IsFeasible μ r w ∧ ∀ v, IsFeasible μ r v → w ⬝ᵥ S *ᵥ w ≤ v ⬝ᵥ S *ᵥ v
 
+/-- Unfolding lemma for `IsFeasible`. -/
 theorem isFeasible_iff {μ : ι → ℝ} {r : ℝ} {w : ι → ℝ} :
     IsFeasible μ r w ↔ ∑ i, w i = 1 ∧ μ ⬝ᵥ w = r :=
   Iff.rfl
 
+/-- A frontier portfolio is a feasible point at which the variance is least on the feasible
+set. -/
 theorem isFrontier_iff_isMinOn {S : Matrix ι ι ℝ} {μ : ι → ℝ} {r : ℝ} {w : ι → ℝ} :
     IsFrontier S μ r w ↔
       IsFeasible μ r w ∧ IsMinOn (fun v ↦ v ⬝ᵥ S *ᵥ v) {v | IsFeasible μ r v} w :=
   Iff.rfl
 
+/-- A frontier portfolio of mean `r` has mean `r`. -/
 theorem IsFrontier.isFeasible {S : Matrix ι ι ℝ} {μ : ι → ℝ} {r : ℝ} {w : ι → ℝ}
     (hw : IsFrontier S μ r w) : IsFeasible μ r w :=
   hw.1
@@ -183,7 +198,6 @@ private theorem isFrontier_inv_mulVec [DecidableEq ι] {S : Matrix ι ι ℝ} (h
     (h₁ : a * ((1 : ι → ℝ) ⬝ᵥ S⁻¹ *ᵥ 1) + c * ((1 : ι → ℝ) ⬝ᵥ S⁻¹ *ᵥ μ) = 1)
     (h₂ : a * ((1 : ι → ℝ) ⬝ᵥ S⁻¹ *ᵥ μ) + c * (μ ⬝ᵥ S⁻¹ *ᵥ μ) = r) :
     IsFrontier S μ r (S⁻¹ *ᵥ (a • 1 + c • μ)) := by
-  have hdet : IsUnit S.det := (isUnit_iff_isUnit_det S).mp hS.isUnit
   have hB : μ ⬝ᵥ S⁻¹ *ᵥ 1 = (1 : ι → ℝ) ⬝ᵥ S⁻¹ *ᵥ μ := by
     rw [← dotProduct_transpose_mulVec S⁻¹ μ 1, hS.inv.isHermitian.isSymm.eq]
   have hw : IsFeasible μ r (S⁻¹ *ᵥ (a • 1 + c • μ)) := by
@@ -192,8 +206,8 @@ private theorem isFrontier_inv_mulVec [DecidableEq ι] {S : Matrix ι ι ℝ} (h
         smul_eq_mul, hB]
     · linarith
     · linarith
-  refine (isFrontier_iff hS.posSemidef hw).2 ⟨a, c, ?_⟩
-  rw [mulVec_mulVec, mul_nonsing_inv S hdet, one_mulVec]
+  exact (isFrontier_iff hS.posSemidef hw).2
+    ⟨a, c, mulVec_nonsing_inv_mulVec hS.det_pos.ne'.isUnit _⟩
 
 /-- **The nondegenerate mean-variance frontier.** Let `S` be positive definite and let `1` and
 `μ` be linearly independent. With `A = μ ⬝ᵥ S⁻¹ *ᵥ μ`, `B = 1 ⬝ᵥ S⁻¹ *ᵥ μ`,
@@ -220,8 +234,7 @@ theorem isFrontier_iff_eq_of_posDef [DecidableEq ι] {S : Matrix ι ι ℝ} (hS 
       w ⬝ᵥ (S *ᵥ w) = (C * r ^ 2 - 2 * B * r + A) / D := by
     rintro rfl
     obtain ⟨⟨hs, hm⟩, -⟩ := hstar
-    have hdet : IsUnit S.det := (isUnit_iff_isUnit_det S).mp hS.isUnit
-    rw [mulVec_mulVec, mul_nonsing_inv S hdet, one_mulVec, dotProduct_add, dotProduct_smul,
+    rw [mulVec_nonsing_inv_mulVec hS.det_pos.ne'.isUnit, dotProduct_add, dotProduct_smul,
       dotProduct_smul, dotProduct_one, hs, dotProduct_comm, hm, smul_eq_mul, smul_eq_mul]
     field_simp
     ring
