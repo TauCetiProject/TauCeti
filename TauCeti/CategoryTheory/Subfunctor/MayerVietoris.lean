@@ -38,8 +38,7 @@ every finite family `U` of members.
 
 * `CategoryTheory.Subfunctor.isPushout_free`: the free abelian group functor sends the
   intersection-union square of `U, V : Subfunctor Y` to a pushout square.
-* `CategoryTheory.Subfunctor.isPushout_free_preimage`: `AddCommGrpCat.free` preserves the pushout
-  square `CategoryTheory.Subfunctor.isPushout_preimage`.
+* `CategoryTheory.Subfunctor.isPushout_free_preimage`: `AddCommGrpCat.free` of `isPushout_preimage`.
 * `CategoryTheory.Subfunctor.mayerVietorisShortComplex`: the Mayer–Vietoris short complex
   `ℤ[U ⊓ V] ⟶ ℤ[U] ⊞ ℤ[V] ⟶ ℤ[U ⊔ V]` with maps `x ↦ (x, -x)` and `(a, b) ↦ a + b`.
 * `CategoryTheory.Subfunctor.shortExact_mayerVietorisShortComplex`: the Mayer–Vietoris short
