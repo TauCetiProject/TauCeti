@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.RootSystem.FiniteType.Classical
 public import TauCeti.LinearAlgebra.RootSystem.FiniteType.Dynkin
 public import TauCeti.LinearAlgebra.RootSystem.LacingNumber
 
@@ -15,13 +14,9 @@ import TauCeti.LinearAlgebra.Matrix.Cartan.Classical
 /-!
 # Determinants and invariants of standard Dynkin types
 
-This file collects two shared properties of the standard Cartan matrices
-`TauCeti.DynkinType.cartanMatrix`:
-
-* every `TauCeti.DynkinType` has a finite-type Cartan matrix
-  (`TauCeti.DynkinType.isFiniteType_cartanMatrix`);
-* the determinant of `t.cartanMatrix` for each family (`A`, `B`, `C`, `D`, `E₆`, `E₇`, `E₈`,
-  `F₄`, `G₂`).
+This file computes the determinant of the standard Cartan matrix
+`TauCeti.DynkinType.cartanMatrix` for each family (`A`, `B`, `C`, `D`, `E₆`, `E₇`, `E₈`, `F₄`,
+`G₂`).
 
 Combining rank, lacing number, determinant, and the multiplicity of root length `2` yields
 `TauCeti.DynkinType.eq_of_valid_of_det_eq_of_rootLength_eq`: two valid Dynkin types with the same
@@ -30,8 +25,6 @@ rank, matching root-length profiles, and equal Cartan determinants must coincide
 
 ## Main results
 
-* `TauCeti.DynkinType.isFiniteType_cartanMatrix`: `t.cartanMatrix` is of finite type for every
-  `t : DynkinType`.
 * `TauCeti.DynkinType.det_cartanMatrix_A`, `…_B`, `…_C`, `…_D`, `…_E6`, `…_E7`, `…_E8`, `…_F4`,
   `…_G2`: determinants of standard Cartan matrices.
 * `TauCeti.DynkinType.eq_of_valid_of_det_eq_of_rootLength_eq`: rank, determinant, and root lengths
@@ -41,19 +34,6 @@ rank, matching root-length profiles, and equal Cartan determinants must coincide
 public section
 
 namespace TauCeti.DynkinType
-
-/-- Every `DynkinType` has a Cartan matrix of finite type. -/
-theorem isFiniteType_cartanMatrix (t : DynkinType) : IsFiniteType t.cartanMatrix := by
-  cases t with
-  | A n => rw [cartanMatrix_A]; exact isFiniteType_cartanMatrix_A n
-  | B n => rw [cartanMatrix_B]; exact isFiniteType_cartanMatrix_B n
-  | C n => rw [cartanMatrix_C]; exact isFiniteType_cartanMatrix_C n
-  | D n => rw [cartanMatrix_D]; exact isFiniteType_cartanMatrix_D n
-  | E6 => exact isFiniteType_cartanMatrix_E6
-  | E7 => exact isFiniteType_cartanMatrix_E7
-  | E8 => exact isFiniteType_cartanMatrix_E8
-  | F4 => exact isFiniteType_cartanMatrix_F4
-  | G2 => exact isFiniteType_cartanMatrix_G2
 
 /-- The Cartan matrix of type `Aₙ` has determinant `n + 1` for every rank `n`. -/
 theorem det_cartanMatrix_A (n : ℕ) : (A n).cartanMatrix.det = (n : ℤ) + 1 := by

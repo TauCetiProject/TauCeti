@@ -16,6 +16,7 @@ import TauCeti.Algebra.Cluster.ExchangeMatrix.Diagram.Orientation
 import TauCeti.Algebra.Cluster.ExchangeMatrix.Symmetrizer
 import TauCeti.Data.Fintype.Fiber
 import TauCeti.Data.Multiset.Fintype
+import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
 import TauCeti.LinearAlgebra.RootSystem.FiniteType.Classification
 import TauCeti.LinearAlgebra.RootSystem.FiniteType.Determinant
 import TauCeti.LinearAlgebra.RootSystem.FiniteType.Irreducible
@@ -95,14 +96,10 @@ private theorem isSkewSymmetrizer_comp_of_cartanCompanion_eq_transpose {K : Type
       rw [h1, h2] at hm
       linarith
     rcases lt_trichotomy (B i j) 0 with hneg | hzero | hpos
-    · have hji_pos : 0 < B j i := by
-        have hmul := h.mul_apply i j; have hsi := h.pos i; have hsj := h.pos j; nlinarith
-      rw [abs_of_neg hneg, abs_of_pos hji_pos] at habs
+    · rw [abs_of_neg hneg, abs_of_pos (h.apply_pos_iff.mpr hneg)] at habs
       linarith
     · simp [hzero, h.apply_eq_zero_iff.mp hzero]
-    · have hji_neg : B j i < 0 := by
-        have hmul := h.mul_apply i j; have hsi := h.pos i; have hsj := h.pos j; nlinarith
-      rw [abs_of_pos hpos, abs_of_neg hji_neg] at habs
+    · rw [abs_of_pos hpos, abs_of_neg (h.apply_pos_iff.mp hpos)] at habs
       linarith
 
 namespace DynkinType
@@ -520,11 +517,7 @@ theorem dynkinTypeMultiset_of_connected (h : B.IsSkewSymmetrizer s)
   rw [h.dynkinTypeMultiset_eq_map_univ hft, Finset.univ_unique, Finset.singleton_val,
     Multiset.map_singleton, Multiset.singleton_inj]
   let C₀ : (diagramGraph B.cartanCompanion).ConnectedComponent := default
-  let eC : C₀.supp ≃ K :=
-    { toFun := Subtype.val
-      invFun := fun i ↦ ⟨i, Subsingleton.elim _ _⟩
-      left_inv := fun _ ↦ rfl
-      right_inv := fun _ ↦ rfl }
+  let eC : C₀.supp ≃ K := Equiv.subtypeUnivEquiv fun _ ↦ Subsingleton.elim _ _
   have hftC : ∃ w : List C₀.supp, TauCeti.IsFiniteType
       (matrixMutationWord (Function.Embedding.refl C₀.supp) (B.submatrix eC eC)
         w).cartanCompanion :=
@@ -605,8 +598,7 @@ theorem dynkinTypeMultiset_matrixMutationWord (h : B.IsSkewSymmetrizer s)
         ((matrixMutationWord (Function.Embedding.refl K) B u).submatrix
           (fun x : (eC C).supp ↦ x.val) (fun x : (eC C).supp ↦ x.val)).submatrix eV eV := by
     rw [← submatrix_matrixMutationWord_component h C u]
-    ext i j
-    simp [eV]
+    exact Matrix.submatrix_val_eq_submatrix_equivOfEq _ hsupp hsupp
   have hft_u : ∃ w : List K, TauCeti.IsFiniteType
       (matrixMutationWord (Function.Embedding.refl K)
         (matrixMutationWord (Function.Embedding.refl K) B u) w).cartanCompanion :=
@@ -1063,6 +1055,7 @@ private theorem not_exists_equiv_matrixMutationWord_of_dynkinType_ne {t₁ t₂ 
     (ht₁ : t₁.Valid) (ht₂ : t₂.Valid) (hne : t₁ ≠ t₂) :
     ∃ (B₁ : ExchangeMatrix (Function.Embedding.refl (Fin t₁.rank)))
       (B₂ : ExchangeMatrix (Function.Embedding.refl (Fin t₂.rank))),
+      B₁.matrix.cartanCompanion = t₁.cartanMatrixᵀ ∧ B₂.matrix.cartanCompanion = t₂.cartanMatrixᵀ ∧
       TauCeti.IsFiniteType B₁.matrix.cartanCompanion ∧
       TauCeti.IsFiniteType B₂.matrix.cartanCompanion ∧
       ¬ ∃ (e : Fin t₁.rank ≃ Fin t₂.rank) (w : List (Fin t₂.rank)),
@@ -1072,7 +1065,7 @@ private theorem not_exists_equiv_matrixMutationWord_of_dynkinType_ne {t₁ t₂ 
     t₁ ht₁
   obtain ⟨B₂, hB₂, -, hft₂, hc₂⟩ := DynkinType.exists_exchangeMatrix_cartanCompanion_eq_transpose
     t₂ ht₂
-  refine ⟨B₁, B₂, hft₁, hft₂, fun hmut ↦ hne ?_⟩
+  refine ⟨B₁, B₂, hB₁, hB₂, hft₁, hft₂, fun hmut ↦ hne ?_⟩
   have ht₁' := B₁.isSkewSymmetrizer_matrix.dynkinTypeOfConnected_eq_of_valid hc₁
     ⟨[], by simpa using hft₁⟩ ht₁ [] (Equiv.refl _) fun i j ↦ by
       simpa using congrArg (fun M ↦ M i j) hB₁
@@ -1084,10 +1077,13 @@ private theorem not_exists_equiv_matrixMutationWord_of_dynkinType_ne {t₁ t₂ 
     B₁.isSkewSymmetrizer_matrix hc₁ ⟨[], by simpa using hft₁⟩
     B₂.isSkewSymmetrizer_matrix hc₂ ⟨[], by simpa using hft₂⟩).mp hmut
 
-/-- Realizations of the distinct valid Dynkin types `B₃` and `C₃` of the same rank have distinct
-mutation classes up to simultaneous relabelling. -/
+/-- Realizations of the distinct valid Dynkin types `B₃` and `C₃` of the same rank, that is,
+exchange matrices whose Cartan companions are the transposed Cartan matrices of `B₃` and `C₃`,
+have distinct mutation classes up to simultaneous relabelling. -/
 example :
     ∃ (B₁ B₂ : ExchangeMatrix (Function.Embedding.refl (Fin 3))),
+      B₁.matrix.cartanCompanion = (DynkinType.B 3).cartanMatrixᵀ ∧
+      B₂.matrix.cartanCompanion = (DynkinType.C 3).cartanMatrixᵀ ∧
       TauCeti.IsFiniteType B₁.matrix.cartanCompanion ∧
       TauCeti.IsFiniteType B₂.matrix.cartanCompanion ∧
       ¬ ∃ (e : Fin 3 ≃ Fin 3) (w : List (Fin 3)),
@@ -1096,10 +1092,13 @@ example :
   not_exists_equiv_matrixMutationWord_of_dynkinType_ne (t₁ := .B 3) (t₂ := .C 3)
     (by decide) (by decide) (fun h ↦ by cases h)
 
-/-- Realizations of the distinct valid Dynkin types `A₆` and `E₆` of the same rank have distinct
-mutation classes up to simultaneous relabelling. -/
+/-- Realizations of the distinct valid Dynkin types `A₆` and `E₆` of the same rank, that is,
+exchange matrices whose Cartan companions are the transposed Cartan matrices of `A₆` and `E₆`,
+have distinct mutation classes up to simultaneous relabelling. -/
 example :
     ∃ (B₁ B₂ : ExchangeMatrix (Function.Embedding.refl (Fin 6))),
+      B₁.matrix.cartanCompanion = (DynkinType.A 6).cartanMatrixᵀ ∧
+      B₂.matrix.cartanCompanion = DynkinType.E6.cartanMatrixᵀ ∧
       TauCeti.IsFiniteType B₁.matrix.cartanCompanion ∧
       TauCeti.IsFiniteType B₂.matrix.cartanCompanion ∧
       ¬ ∃ (e : Fin 6 ≃ Fin 6) (w : List (Fin 6)),

@@ -27,7 +27,8 @@ off the entries of a reindexed matrix: `A.reindex eₘ eₙ = A'` gives `A' (e�
 therefore has injective `mulVec` (`Matrix.mulVec_submatrix_one_injective`). A left
 inverse of a matrix restricts to a left inverse of any injectively indexed family of its columns
 (`Matrix.submatrix_mul_submatrix_eq_one`). Restricting to fixed rows and columns is linear
-(`Matrix.submatrixLinearMap`).
+(`Matrix.submatrixLinearMap`). Restricting to subsets is compatible with transport along an
+equality of those subsets (`Matrix.submatrix_val_eq_submatrix_equivOfEq`).
 
 For the Cartan matrix of a Dynkin diagram these permutations are the diagram symmetries.
 
@@ -132,6 +133,15 @@ theorem apply_apply_of_reindex_eq {l m n o α : Type*} {A : Matrix m n α} {A' :
     A' (eₘ a) (eₙ b) = A a b := by
   subst h
   simp
+
+/-- Restricting to the elements of sets `S` and `T` is restricting to equal sets `S'` and `T'` and
+then transporting the indices along `Set.equivOfEq`. -/
+theorem submatrix_val_eq_submatrix_equivOfEq {m n α : Type*} (M : Matrix m n α) {S S' : Set m}
+    {T T' : Set n} (hS : S = S') (hT : T = T') :
+    M.submatrix (fun x : S ↦ x.val) (fun x : T ↦ x.val) =
+      (M.submatrix (fun x : S' ↦ x.val) (fun x : T' ↦ x.val)).submatrix
+        (Set.equivOfEq hS) (Set.equivOfEq hT) :=
+  rfl
 
 section SelectRowsColumns
 
