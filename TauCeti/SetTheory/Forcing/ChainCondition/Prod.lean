@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Order.Pi
+public import TauCeti.Order.Prod
 public import TauCeti.SetTheory.Forcing.ChainCondition
 
 /-!
@@ -64,21 +66,6 @@ open Set
 universe u v
 
 variable {P : Type u} {Q : Type v}
-
-/-- Two conditions of a product of two preorders are compatible exactly when their components
-are. -/
-private theorem Prod.exists_le_le_iff [LE P] [LE Q] {x y : P × Q} :
-    (∃ r, r ≤ x ∧ r ≤ y) ↔ (∃ p, p ≤ x.1 ∧ p ≤ y.1) ∧ ∃ q, q ≤ x.2 ∧ q ≤ y.2 :=
-  ⟨fun ⟨r, hrx, hry⟩ ↦ ⟨⟨r.1, hrx.1, hry.1⟩, r.2, hrx.2, hry.2⟩,
-    fun ⟨⟨p, hpx, hpy⟩, q, hqx, hqy⟩ ↦ ⟨(p, q), ⟨hpx, hqx⟩, ⟨hpy, hqy⟩⟩⟩
-
-/-- Two conditions of a product of a family of preorders are compatible exactly when their values
-at each coordinate are. -/
-private theorem Pi.exists_le_le_iff {ι : Type*} {P : ι → Type*} [∀ i, LE (P i)]
-    {x y : ∀ i, P i} : (∃ r, r ≤ x ∧ r ≤ y) ↔ ∀ i, ∃ r, r ≤ x i ∧ r ≤ y i := by
-  refine ⟨fun ⟨r, hrx, hry⟩ i ↦ ⟨r i, hrx i, hry i⟩, fun h ↦ ?_⟩
-  choose r hrx hry using h
-  exact ⟨r, hrx, hry⟩
 
 namespace Set
 

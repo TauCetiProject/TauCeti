@@ -13,7 +13,9 @@ public import Mathlib.Order.Hom.Basic
 
 For the pointwise order on dependent functions, `IsMin.apply` projects a minimal
 element to a minimal element of a factor. The order isomorphism `OrderIso.piCongrLeft'`
-reindexes a dependent product along an equivalence of its index types.
+reindexes a dependent product along an equivalence of its index types, and
+`Pi.exists_le_le_iff` says that two dependent functions have a common lower bound exactly when
+their values at each coordinate do.
 -/
 
 public section
@@ -23,6 +25,14 @@ theorem IsMin.apply {ι : Type*} {α : ι → Type*} [∀ i, Preorder (α i)]
     {x : ∀ i, α i} (hx : IsMin x) (i : ι) : IsMin (x i) := by
   classical
   exact fun _ hb ↦ le_update_self_iff.mp (hx (update_le_self_iff.mpr hb))
+
+/-- Two dependent functions have a common lower bound exactly when their values at each
+coordinate do. -/
+theorem Pi.exists_le_le_iff {ι : Type*} {α : ι → Type*} [∀ i, LE (α i)] {x y : ∀ i, α i} :
+    (∃ r, r ≤ x ∧ r ≤ y) ↔ ∀ i, ∃ r, r ≤ x i ∧ r ≤ y i := by
+  refine ⟨fun ⟨r, hrx, hry⟩ i ↦ ⟨r i, hrx i, hry i⟩, fun h ↦ ?_⟩
+  choose r hrx hry using h
+  exact ⟨r, hrx, hry⟩
 
 namespace OrderIso
 
