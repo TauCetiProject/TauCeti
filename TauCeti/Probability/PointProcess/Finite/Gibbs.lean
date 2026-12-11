@@ -162,7 +162,7 @@ theorem gibbsWeight_eq_zero_iff {β : ℝ} {H : Finset S → WithTop ℝ} {x : F
 
 omit [MeasurableSpace S] in
 /-- For a hereditary energy, removing a point preserves nonzero Boltzmann weight. -/
-theorem IsHereditaryEnergy.gibbsWeight_ne_zero_erase [DecidableEq S]
+theorem IsHereditaryEnergy.gibbsWeight_erase_ne_zero [DecidableEq S]
     {H : Finset S → WithTop ℝ} (hH : IsHereditaryEnergy H) {β : ℝ} {x : Finset S}
     (hx : gibbsWeight β H x ≠ 0) (ξ : S) : gibbsWeight β H (x.erase ξ) ≠ 0 := by
   intro hzero
