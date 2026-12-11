@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.LogDeriv
 public import TauCeti.Analysis.Analytic.TaylorSeries
 public import TauCeti.RingTheory.PowerSeries.Log.Basic
-import Mathlib.Analysis.Calculus.FDeriv.Analytic
+import TauCeti.Analysis.Calculus.LogDeriv
 
 /-!
 # Taylor series of logarithmic derivatives

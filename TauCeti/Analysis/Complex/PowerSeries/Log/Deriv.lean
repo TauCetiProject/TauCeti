@@ -8,8 +8,6 @@ module
 public import TauCeti.Analysis.Analytic.OfScalars
 public import TauCeti.RingTheory.PowerSeries.Log.Basic
 public import Mathlib.Analysis.Complex.TaylorSeries
-import TauCeti.Analysis.Calculus.LogDeriv.TaylorSeries
-import TauCeti.Analysis.Calculus.LogDeriv
 
 /-!
 # Convergence of formal logarithmic derivatives
@@ -50,6 +48,61 @@ private theorem coeff_logDeriv_recurrence (f : ℂ⟦X⟧) (hf0 : constantCoeff 
     (fun i j ↦ coeff i (logDeriv f) * coeff j f)] at hformal
   simpa [mul_comm] using hformal
 
+private theorem iteratedDeriv_logDeriv_recurrence (f : ℂ⟦X⟧)
+    (hf0 : constantCoeff f = 1)
+    (hf : 0 < (FormalMultilinearSeries.ofScalars ℂ fun n ↦ coeff n f).radius) (m : ℕ) :
+    ∑ i ∈ Finset.range (m + 1),
+        (iteratedDeriv i
+          (_root_.logDeriv
+            (FormalMultilinearSeries.ofScalarsSum (E := ℂ) fun n ↦ coeff n f)) 0 /
+            i.factorial) * coeff (m - i) f =
+      (m + 1) * coeff (m + 1) f := by
+  let F := FormalMultilinearSeries.ofScalarsSum (E := ℂ) fun n ↦ coeff n f
+  let G := _root_.logDeriv F
+  have hFa : AnalyticAt ℂ F 0 :=
+    ((FormalMultilinearSeries.ofScalars ℂ fun n ↦ coeff n f).hasFPowerSeriesOnBall hf)
+      |>.analyticAt_of_mem (Metric.mem_eball_self hf)
+  have hFderiv (k : ℕ) : iteratedDeriv k F 0 = k.factorial * coeff k f := by
+    simpa [F] using FormalMultilinearSeries.iteratedDeriv_ofScalarsSum_zero
+      (fun n ↦ coeff n f) hf k
+  have hF0 : F 0 = 1 := by
+    calc
+      F 0 = coeff 0 f := by
+        dsimp [F]
+        simp [FormalMultilinearSeries.ofScalarsSum_zero]
+      _ = 1 := by simpa [constantCoeff] using hf0
+  have hGa : AnalyticAt ℂ G 0 := hFa.deriv.div hFa (by rw [hF0]; exact one_ne_zero)
+  have hmul : G * F =ᶠ[𝓝 (0 : ℂ)] deriv F := by
+    filter_upwards [hFa.continuousAt.eventually_ne (by rw [hF0]; exact one_ne_zero)] with z hz
+    simp [G, logDeriv_apply, hz]
+  have hderivEq : iteratedDeriv m (G * F) 0 = iteratedDeriv m (deriv F) 0 :=
+    hmul.iteratedDeriv_eq m
+  rw [iteratedDeriv_mul hGa.contDiffAt hFa.contDiffAt, ← iteratedDeriv_succ'] at hderivEq
+  simp_rw [hFderiv] at hderivEq
+  have hnfac : (m.factorial : ℂ) ≠ 0 := by exact_mod_cast Nat.factorial_ne_zero m
+  apply (mul_left_cancel₀ hnfac)
+  calc
+    (m.factorial : ℂ) *
+        ∑ i ∈ Finset.range (m + 1),
+          (iteratedDeriv i G 0 / i.factorial) * coeff (m - i) f =
+        ∑ i ∈ Finset.range (m + 1),
+          m.choose i * iteratedDeriv i G 0 * ((m - i).factorial * coeff (m - i) f) := by
+          rw [Finset.mul_sum]
+          apply Finset.sum_congr rfl
+          intro i hi
+          have hin : i ≤ m := Nat.le_of_lt_succ (Finset.mem_range.mp hi)
+          have hfac : m.choose i * i.factorial * (m - i).factorial = m.factorial :=
+            Nat.choose_mul_factorial_mul_factorial hin
+          have hfac' : (m.choose i : ℂ) * (i.factorial : ℂ) *
+              ((m - i).factorial : ℂ) = (m.factorial : ℂ) := by exact_mod_cast hfac
+          have hi0 : (i.factorial : ℂ) ≠ 0 := by exact_mod_cast Nat.factorial_ne_zero i
+          rw [← hfac']
+          field_simp [hi0]
+    _ = ((m + 1).factorial : ℂ) * coeff (m + 1) f := hderivEq
+    _ = (m.factorial : ℂ) * ((m + 1) * coeff (m + 1) f) := by
+      push_cast [Nat.factorial_succ]
+      ring
+
 /-- The coefficients of a formal logarithmic derivative are the normalized iterated derivatives
 at zero of the analytic logarithmic derivative. -/
 theorem coeff_logDeriv_eq_iteratedDeriv (f : ℂ⟦X⟧)
@@ -60,19 +113,26 @@ theorem coeff_logDeriv_eq_iteratedDeriv (f : ℂ⟦X⟧)
         (_root_.logDeriv
           (FormalMultilinearSeries.ofScalarsSum (E := ℂ) fun n ↦ coeff n f)) 0 /
           n.factorial := by
-  let F := FormalMultilinearSeries.ofScalarsSum (E := ℂ) fun n ↦ coeff n f
-  have hF : HasFPowerSeriesAt F (FormalMultilinearSeries.ofScalars ℂ fun n ↦ coeff n f) 0 :=
-    ((FormalMultilinearSeries.ofScalars ℂ fun n ↦ coeff n f).hasFPowerSeriesOnBall hf)
-      |>.hasFPowerSeriesAt
-  have hT : TauCeti.taylorSeries F 0 = f := by
-    ext k
-    rw [hF.coeff_taylorSeries, FormalMultilinearSeries.coeff_ofScalars]
-  have hF₀ : F 0 = 1 := by
-    rw [← TauCeti.constantCoeff_taylorSeries (f := F) (a := 0), hT, hf0]
-  have hlog := hF.analyticAt.logDeriv (hF₀ ▸ one_ne_zero)
-  have h := congrArg (coeff n) (hF.analyticAt.taylorSeries_logDeriv hF₀)
-  rw [hlog.coeff_taylorSeries_eq_iteratedDeriv_div, hT] at h
-  exact h.symm
+  induction n using Nat.strong_induction_on with
+  | ind n ih =>
+      have hr := coeff_logDeriv_recurrence f hf0 n
+      have ha := iteratedDeriv_logDeriv_recurrence f hf0 hf n
+      rw [Finset.sum_range_succ] at hr ha
+      have hlower :
+          ∑ i ∈ Finset.range n, coeff i (logDeriv f) * coeff (n - i) f =
+            ∑ i ∈ Finset.range n,
+              (iteratedDeriv i
+                (_root_.logDeriv
+                  (FormalMultilinearSeries.ofScalarsSum (E := ℂ) fun n ↦ coeff n f)) 0 /
+                  i.factorial) *
+                coeff (n - i) f := by
+        apply Finset.sum_congr rfl
+        intro i hi
+        rw [ih i (Finset.mem_range.mp hi)]
+      have hfcoeff : coeff 0 f = 1 := by simpa [constantCoeff] using hf0
+      rw [hlower, Nat.sub_self, hfcoeff, mul_one] at hr
+      rw [Nat.sub_self, hfcoeff, mul_one] at ha
+      exact add_left_cancel (hr.trans ha.symm)
 
 private theorem hasFPowerSeriesOnBall_logDeriv_of_zeroFree (f : ℂ⟦X⟧)
     (hf0 : constantCoeff f = 1) {r : ENNReal} {R : NNReal}
