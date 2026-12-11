@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Probability.Process.Adapted
 public import Mathlib.Probability.Process.Stopping
+import TauCeti.MeasureTheory.Measure.Smul
 
 /-!
 # Sampling a filtration
@@ -23,7 +24,8 @@ filtration (`MeasureTheory.IsStoppingTime.map`), and stopping the sampled proces
 original process stopped at the mapped time (`MeasureTheory.stoppedValue_comp_of_ne_top`).
 Sampling at later times preserves stopping times (`MeasureTheory.IsStoppingTime.comp_of_le`).
 When the trim is sigma-finite at one time, sampling at or after that time gives a sigma-finite
-filtration (`MeasureTheory.Filtration.sigmaFiniteFiltration_comp_of_le`).
+filtration (`MeasureTheory.Filtration.sigmaFiniteFiltration_comp_of_le`). Scaling the measure by a
+finite constant also preserves sigma-finiteness relative to a filtration.
 -/
 
 public section
@@ -49,6 +51,14 @@ instance {μ : Measure Ω} (ℱ : Filtration ι m) [SigmaFiniteFiltration μ ℱ
   SigmaFinite n := by
     -- The trim depends on the inclusion proof; unfold sampling here rather than rewriting it.
     change SigmaFinite (μ.trim (ℱ.le (τ n)))
+    infer_instance
+
+/-- Scaling the measure by a finite constant preserves sigma-finiteness relative to a
+filtration. -/
+instance {μ : Measure Ω} (ℱ : Filtration ι m) [SigmaFiniteFiltration μ ℱ] (c : NNReal) :
+    SigmaFiniteFiltration (c • μ) ℱ where
+  SigmaFinite i := by
+    rw [Measure.trim_smul]
     infer_instance
 
 /-- If the trim at time `n` is sigma-finite, sampling at times at least `n` gives a sigma-finite
