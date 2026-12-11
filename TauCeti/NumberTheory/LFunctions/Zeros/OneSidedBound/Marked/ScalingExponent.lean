@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Marked.Basic
+public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Cutoff
+public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.InducedPrime
 
 /-!
 # Places inducing a marked set, and the Hecke scaling exponents
