@@ -9,6 +9,7 @@ public import TauCeti.Probability.Distributions.Gaussian.Moments
 public import TauCeti.Probability.Distributions.Gaussian.Multivariate
 import Mathlib.Probability.Distributions.Gaussian.Fernique
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
+import TauCeti.Probability.Distributions.Gaussian.Integrable
 import TauCeti.Probability.Distributions.Gaussian.OrthogonalSplitting
 
 /-!
@@ -25,10 +26,19 @@ zero, `√(2 / π) ‖x‖` mean absolute value, `‖x‖²` second moment, `3 �
 finite `Lᵖ` membership). Finite products of affine linear observables are integrable. Polarizing
 the existing scalar fourth-moment formula avoids any invertibility requirement.
 
+For a centred real Gaussian pair `(X, Y)` the identity gives Isserlis' formula for squares,
+`cov(X², Y²) = 2 cov(X, Y)²` (`ProbabilityTheory.HasGaussianLaw.covariance_sq_sq`); the square
+of a real Gaussian random variable is square integrable
+(`ProbabilityTheory.HasGaussianLaw.memLp_two_sq`).
+
 ## References
 
 * L. Isserlis, *On a formula for the product-moment coefficient of any order of a normal
   frequency distribution in any number of variables*, Biometrika 12 (1918), 134–139.
+
+`ProbabilityTheory.HasGaussianLaw.covariance_sq_sq` is adapted from B. Braams, `lean-MSSS`
+(<https://github.com/bjbraams/lean-MSSS>), `MSSS/Geostatistics/Equivalence.lean`
+(`covariance_sq_sq_of_hasGaussianLaw`).
 -/
 
 public section
@@ -236,3 +246,58 @@ theorem integral_mul_mul_mul_sub_multivariateGaussian
     _ = _ := TauCeti.Probability.integral_mul_mul_mul_sub_multivariateGaussian m hS i j k l
 
 end ProbabilityTheory.HasLaw
+
+namespace ProbabilityTheory.HasGaussianLaw
+
+variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X Y : Ω → ℝ}
+
+/-- The square of a real Gaussian random variable is square integrable. -/
+theorem memLp_two_sq (hX : HasGaussianLaw X P) : MemLp (fun ω ↦ X ω ^ 2) 2 P :=
+  hX.memLp_comp_of_norm_le (g := fun x : ℝ ↦ x ^ 2)
+    ((continuous_pow 2).comp_aestronglyMeasurable hX.aemeasurable.aestronglyMeasurable)
+    (C := 1) (m := 2)
+    (fun x ↦ by
+      simp only [norm_pow, Real.norm_eq_abs, one_mul]
+      gcongr
+      linarith)
+    (by simp)
+
+/-- **Isserlis' theorem for squares.** If `(X, Y)` is jointly Gaussian and centered, then
+`cov(X², Y²) = 2 cov(X, Y)²`. -/
+theorem covariance_sq_sq (hXY : HasGaussianLaw (fun ω ↦ (X ω, Y ω)) P) (hX : P[X] = 0)
+    (hY : P[Y] = 0) :
+    cov[fun ω ↦ X ω ^ 2, fun ω ↦ Y ω ^ 2; P] = 2 * cov[X, Y; P] ^ 2 := by
+  have := hXY.isProbabilityMeasure
+  have := hXY.isGaussian_map
+  set μ := P.map fun ω ↦ (X ω, Y ω)
+  have hm := hXY.aemeasurable
+  let L₁ : StrongDual ℝ (ℝ × ℝ) := ContinuousLinearMap.fst ℝ ℝ ℝ
+  let L₂ : StrongDual ℝ (ℝ × ℝ) := ContinuousLinearMap.snd ℝ ℝ ℝ
+  have hmean (L : StrongDual ℝ (ℝ × ℝ)) (h : ∫ ω, L (X ω, Y ω) ∂P = 0) : L μ[id] = 0 := by
+    rw [← L.integral_comp_comm IsGaussian.integrable_id, ← h]
+    exact integral_map hm L.continuous.aestronglyMeasurable
+  have h₁ : L₁ μ[id] = 0 := hmean L₁ hX
+  have h₂ : L₂ μ[id] = 0 := hmean L₂ hY
+  have hcov (L L' : StrongDual ℝ (ℝ × ℝ)) : covarianceBilinDual μ L L' =
+      cov[fun ω ↦ L (X ω, Y ω), fun ω ↦ L' (X ω, Y ω); P] := by
+    rw [covarianceBilinDual_eq_covariance IsGaussian.memLp_two_id]
+    exact covariance_map_fun (by fun_prop) (by fun_prop) hm
+  have h4 := IsGaussian.integral_mul_mul_mul_sub_dual μ L₁ L₁ L₂ L₂
+  simp only [map_sub, h₁, h₂, sub_zero, hcov] at h4
+  rw [integral_map hm (by fun_prop)] at h4
+  have hXl := hXY.fst
+  have hYl := hXY.snd
+  rw [covariance_eq_sub hXl.memLp_two_sq hYl.memLp_two_sq]
+  have hsq {Z : Ω → ℝ} (hZ : HasGaussianLaw Z P) (h0 : P[Z] = 0) :
+      ∫ ω, Z ω ^ 2 ∂P = cov[Z, Z; P] := by
+    rw [covariance_eq_sub hZ.memLp_two hZ.memLp_two, h0, mul_zero, sub_zero]
+    simp only [Pi.mul_apply, sq]
+  simp only [Pi.mul_apply, hsq hXl hX, hsq hYl hY]
+  simp only [L₁, L₂, ContinuousLinearMap.coe_fst', ContinuousLinearMap.coe_snd'] at h4
+  have he : (fun ω ↦ X ω ^ 2 * Y ω ^ 2) = fun ω ↦ X ω * X ω * Y ω * Y ω := by
+    funext ω
+    ring
+  rw [he, h4]
+  ring
+
+end ProbabilityTheory.HasGaussianLaw

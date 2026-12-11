@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.Taylor
+import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import TauCeti.Analysis.Calculus.IteratedDeriv.Within
 
 /-!
@@ -30,6 +31,12 @@ derivative on `(x - h, x + h)`. The constant `1 / 12` is attained by `f x = x ^ 
   most `h² M / 12`.
 * `TauCeti.abs_secondDifference_sub_le`: the same on the interval `[x - h, x + h]` itself, for
   `0 ≤ h`.
+* `TauCeti.abs_derivWithin_sub_derivWithin_le`: a bounded second derivative makes the first
+  derivative Lipschitz.
+* `TauCeti.abs_secondDifference_le_of_abs_iteratedDeriv_le`: `|f (x + h) - 2 f x + f (x - h)|`
+  is at most `2 M h²` when `|f''| ≤ M` on `(x - h, x + h)`.
+* `TauCeti.abs_sub_sub_mul_le_of_abs_iteratedDeriv_le`: the first-order expansion at an end
+  point with a one-sided derivative, `|f x - f a - f' (x - a)| ≤ M (x - a)²`.
 
 ## References
 
@@ -39,7 +46,7 @@ derivative on `(x - h, x + h)`. The constant `1 / 12` is attained by `f x = x ^ 
 
 public section
 
-open Set
+open Filter Set Topology
 open scoped Nat
 
 namespace TauCeti
@@ -132,5 +139,110 @@ theorem abs_secondDifference_sub_le {f : ℝ → ℝ} {x h M : ℝ} (hh : 0 ≤ 
     simp [iteratedDerivWithin_succ, derivWithin_zero_of_not_accPt hx]
   · exact abs_secondDifference_sub_iteratedDerivWithin_le hh (convex_Icc _ _)
       (left_mem_Icc.2 (by linarith)) (right_mem_Icc.2 (by linarith)) hf hM
+
+/-! ### Bounded second derivative -/
+
+/-- **A bounded second derivative makes the first derivative Lipschitz.** If `f` is `C²` on a
+convex set `s` and `|f''| ≤ M` on `s`, the derivatives taken within `s`, then
+`|f' x - f' y| ≤ M |x - y|` for `x, y ∈ s`. -/
+theorem abs_derivWithin_sub_derivWithin_le {f : ℝ → ℝ} {s : Set ℝ} {x y M : ℝ}
+    (hs : Convex ℝ s) (hf : ContDiffOn ℝ 2 f s)
+    (hM : ∀ z ∈ s, |iteratedDerivWithin 2 f s z| ≤ M) (hx : x ∈ s) (hy : y ∈ s) :
+    |derivWithin f s x - derivWithin f s y| ≤ M * |x - y| := by
+  rcases eq_or_ne x y with rfl | hne
+  · simp
+  -- The open interval between `x` and `y` gives `s` an interior point.
+  have hsub : uIoo x y ⊆ s := uIoo_subset_uIcc_self.trans (hs.ordConnected.uIcc_subset hx hy)
+  obtain ⟨m, hm⟩ := nonempty_uIoo.2 hne
+  have hs' : UniqueDiffOn ℝ s := uniqueDiffOn_convex hs ⟨m, interior_maximal hsub isOpen_Ioo hm⟩
+  have h₁ := (contDiffOn_nat_succ_iff_contDiffOn_one_iteratedDerivWithin (n := 1) hs').1 hf
+  rw [iteratedDerivWithin_one] at h₁
+  have hb (z : ℝ) (hz : z ∈ s) : ‖derivWithin (derivWithin f s) s z‖ ≤ M := by
+    simpa only [iteratedDerivWithin_succ, iteratedDerivWithin_one, iteratedDerivWithin_zero,
+      Real.norm_eq_abs] using hM z hz
+  simpa only [Real.norm_eq_abs] using
+    Convex.norm_image_sub_le_of_norm_derivWithin_le (h₁.2.differentiableOn one_ne_zero) hb hs hy hx
+
+/-- **The second difference and a bounded second derivative.** If `0 ≤ h`, `f` is continuous on
+`[x - h, x + h]` and `C²` on `(x - h, x + h)` with `|f''| ≤ M` there, then
+`|f (x + h) - 2 f x + f (x - h)| ≤ 2 M h²`. -/
+theorem abs_secondDifference_le_of_abs_iteratedDeriv_le {f : ℝ → ℝ} {x h M : ℝ} (hh : 0 ≤ h)
+    (hc : ContinuousOn f (Icc (x - h) (x + h))) (hf : ContDiffOn ℝ 2 f (Ioo (x - h) (x + h)))
+    (hM : ∀ y ∈ Ioo (x - h) (x + h), |iteratedDeriv 2 f y| ≤ M) :
+    |f (x + h) - 2 * f x + f (x - h)| ≤ 2 * M * h ^ 2 := by
+  rcases hh.eq_or_lt with rfl | hh
+  · simp only [add_zero, sub_zero]
+    ring_nf
+    simp
+  set s := Ioo (x - h) (x + h)
+  have hM' (y : ℝ) (hy : y ∈ s) : |iteratedDerivWithin 2 f s y| ≤ M := by
+    rw [iteratedDerivWithin_of_isOpen isOpen_Ioo hy]
+    exact hM y hy
+  have hd (c : ℝ) (hc : c ∈ s) : HasDerivAt f (derivWithin f s c) c :=
+    ((hf.differentiableOn two_ne_zero c hc).hasDerivWithinAt).hasDerivAt (isOpen_Ioo.mem_nhds hc)
+  have hx : x ∈ s := ⟨by linarith, by linarith⟩
+  obtain ⟨c₁, hc₁, e₁⟩ := exists_hasDerivAt_eq_slope f (derivWithin f s) (by linarith : x < x + h)
+    (hc.mono (Icc_subset_Icc (by linarith) le_rfl)) fun c hc ↦ hd c ⟨by linarith [hc.1], hc.2⟩
+  obtain ⟨c₂, hc₂, e₂⟩ := exists_hasDerivAt_eq_slope f (derivWithin f s) (by linarith : x - h < x)
+    (hc.mono (Icc_subset_Icc le_rfl (by linarith))) fun c hc ↦ hd c ⟨hc.1, by linarith [hc.2]⟩
+  have hL := abs_derivWithin_sub_derivWithin_le (convex_Ioo _ _) hf hM'
+    (⟨by linarith [hc₁.1], hc₁.2⟩ : c₁ ∈ s) (⟨hc₂.1, by linarith [hc₂.2]⟩ : c₂ ∈ s)
+  have hM0 : 0 ≤ M := (abs_nonneg _).trans (hM x hx)
+  have he : f (x + h) - 2 * f x + f (x - h) =
+      h * (derivWithin f s c₁ - derivWithin f s c₂) := by
+    rw [e₁, e₂, add_sub_cancel_left, sub_sub_cancel, mul_sub, mul_div_cancel₀ _ hh.ne',
+      mul_div_cancel₀ _ hh.ne']
+    ring
+  have hcc : |c₁ - c₂| ≤ 2 * h := abs_le.2 ⟨by linarith [hc₁.1, hc₂.2], by linarith [hc₁.2, hc₂.1]⟩
+  rw [he, abs_mul, abs_of_pos hh]
+  calc h * |derivWithin f s c₁ - derivWithin f s c₂| ≤ h * (M * (2 * h)) := by gcongr; nlinarith
+    _ = 2 * M * h ^ 2 := by ring
+
+/-- **First-order expansion at an end point with a bounded second derivative.** If `a ≤ x`, `f`
+has right derivative `f'` at `a`, is continuous on `[a, x]`, and is `C²` on `(a, x)` with
+`|f''| ≤ M` there, then `|f x - f a - f' (x - a)| ≤ M (x - a)²`. -/
+theorem abs_sub_sub_mul_le_of_abs_iteratedDeriv_le {f : ℝ → ℝ} {a x f' M : ℝ}
+    (hax : a ≤ x) (hc : ContinuousOn f (Icc a x)) (hd : HasDerivWithinAt f f' (Ici a) a)
+    (hf : ContDiffOn ℝ 2 f (Ioo a x)) (hM : ∀ y ∈ Ioo a x, |iteratedDeriv 2 f y| ≤ M) :
+    |f x - f a - f' * (x - a)| ≤ M * (x - a) ^ 2 := by
+  rcases hax.eq_or_lt with rfl | hax
+  · simp
+  set s := Ioo a x
+  have hM' (y : ℝ) (hy : y ∈ s) : |iteratedDerivWithin 2 f s y| ≤ M := by
+    rw [iteratedDerivWithin_of_isOpen isOpen_Ioo hy]
+    exact hM y hy
+  obtain ⟨m, hm⟩ := nonempty_Ioo.2 hax
+  have hM0 : 0 ≤ M := (abs_nonneg _).trans (hM m hm)
+  have hslope (u : ℝ) (hu : u ∈ Ioc a x) :
+      ∃ c ∈ Ioo a u, derivWithin f s c = (f u - f a) / (u - a) :=
+    exists_hasDerivAt_eq_slope f (derivWithin f s) hu.1 (hc.mono (Icc_subset_Icc le_rfl hu.2))
+      fun c hc ↦ ((hf.differentiableOn two_ne_zero c ⟨hc.1, hc.2.trans_le hu.2⟩).hasDerivWithinAt
+        ).hasDerivAt (isOpen_Ioo.mem_nhds ⟨hc.1, hc.2.trans_le hu.2⟩)
+  obtain ⟨c, hc, e⟩ := hslope x ⟨hax, le_rfl⟩
+  -- The derivative at `c` is within `M (x - a)` of every slope near `a`, hence of `f'`.
+  have key : |derivWithin f s c - f'| ≤ M * (x - a) := by
+    have h₁ := (hasDerivWithinAt_iff_tendsto_slope' (lt_irrefl a)).1 hd.Ioi_of_Ici
+    have ht : Tendsto (fun u ↦ M * (x - a) + |slope f a u - f'|) (𝓝[>] a)
+        (𝓝 (M * (x - a))) := by
+      simpa using tendsto_const_nhds.add (h₁.sub_const f').abs
+    refine ge_of_tendsto ht ?_
+    filter_upwards [Ioo_mem_nhdsGT hax] with u hu
+    obtain ⟨c', hc', e'⟩ := hslope u ⟨hu.1, hu.2.le⟩
+    rw [slope_def_field, ← e']
+    have hL := abs_derivWithin_sub_derivWithin_le (convex_Ioo _ _) hf hM' hc
+      (⟨hc'.1, hc'.2.trans hu.2⟩ : c' ∈ s)
+    have hcc : |c - c'| ≤ x - a := abs_le.2 ⟨by linarith [hc.1, hc'.2, hu.2],
+      by linarith [hc.2, hc'.1]⟩
+    calc |derivWithin f s c - f'|
+        ≤ |derivWithin f s c - derivWithin f s c'| + |derivWithin f s c' - f'| :=
+          abs_sub_le _ _ _
+      _ ≤ M * (x - a) + |derivWithin f s c' - f'| := by gcongr; nlinarith
+  have he : f x - f a - f' * (x - a) = (x - a) * (derivWithin f s c - f') := by
+    rw [e]
+    field_simp
+  rw [he, abs_mul, abs_of_pos (sub_pos.2 hax)]
+  calc (x - a) * |derivWithin f s c - f'| ≤ (x - a) * (M * (x - a)) := by
+        gcongr
+    _ = M * (x - a) ^ 2 := by ring
 
 end TauCeti
