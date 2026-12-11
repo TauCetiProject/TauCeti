@@ -162,10 +162,12 @@ theorem hilbert_two_exponents {p q : ℝ} (hp : 1 < p) (hq : 1 < q) (hpq : 1 ≤
       ∑' n, (if n ≤ m then g n else 0) = ∑ n ∈ range (m + 1), g n := by
     rw [tsum_eq_sum (s := range (m + 1)) fun n hn ↦ by
       rw [mem_range] at hn
-      simp [show ¬n ≤ m by omega]]
+      have hnm : ¬n ≤ m := by omega
+      simp [hnm]]
     exact sum_congr rfl fun n hn ↦ by
       rw [mem_range] at hn
-      simp [show n ≤ m by omega]
+      have hnm : n ≤ m := by omega
+      simp [hnm]
   have hsplit (m n : ℕ) : f m n ≤ (if n ≤ m then f m n else 0) + (if m ≤ n then f m n else 0) := by
     split_ifs <;> first | omega | simp
   have h₁ := tsum_sum_range_div_rpow_le hp hq hpq a b
