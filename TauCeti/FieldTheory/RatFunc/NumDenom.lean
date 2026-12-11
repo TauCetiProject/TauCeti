@@ -10,7 +10,8 @@ public import Mathlib.FieldTheory.RatFunc.AsPolynomial
 /-!
 # Normalized fractions and change of coefficients
 
-A rational function has a unique relatively prime numerator and monic denominator. Consequently,
+A rational function has a unique relatively prime numerator and monic denominator, and every
+representation `p / q` of it is a common multiple `(c · num, c · denom)` of that one. Consequently,
 an embedding of coefficient fields carries its normalized numerator and denominator to those of
 the image. These compatibility results allow invariance of a rational function to be checked on
 its polynomial coefficients. Subtracting a constant `c` from `P / Q` gives `(P - c Q) / Q`, again in
@@ -159,6 +160,16 @@ theorem num_sub_C_mul_denom_ne_zero {z : RatFunc K} {c : K} (h : z ≠ RatFunc.C
     z.num - Polynomial.C c * z.denom ≠ 0 := by
   rw [← num_sub_C]
   exact num_ne_zero (sub_ne_zero.2 h)
+
+/-- Every representation `z = p / q` with `q ≠ 0` is a common multiple of the normalized one:
+`p = c · num z` and `q = c · denom z` for a polynomial `c`. -/
+theorem exists_eq_mul_num_and_eq_mul_denom {z : RatFunc K} {p q : K[X]} (hq : q ≠ 0)
+    (hz : z = algebraMap K[X] (RatFunc K) p / algebraMap K[X] (RatFunc K) q) :
+    ∃ c : K[X], p = c * z.num ∧ q = c * z.denom := by
+  obtain ⟨c, hc⟩ := (denom_dvd hq).2 ⟨p, hz⟩
+  have hcross := (num_mul_eq_mul_denom_iff hq).2 hz
+  rw [hc] at hcross
+  exact ⟨c, mul_right_cancel₀ (denom_ne_zero z) (by rw [← hcross]; ring), by rw [hc, mul_comm]⟩
 
 end TauCeti.RatFunc
 
