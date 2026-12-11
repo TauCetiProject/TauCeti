@@ -17,9 +17,9 @@ postcomposition. This gives a fully faithful functor `yonedaAddGrp` from abelian
 to presheaves of additive groups on `S`-schemes, so an abelian scheme is determined up to unique
 isomorphism by its presheaf of points.
 
-The presheaf `T ↦ A(T)ⁿ` of `n`-tuples of points is represented by the `n`-fold fibre power of
-`A`, built from `A` and the identity abelian scheme `S` by iterated products
-(`powPoints_mem_essImage`).
+The presheaf `T ↦ A(T)ⁿ` of `n`-tuples of points is represented by the `n`-fold fibre power `Aⁿ`
+of `A`, built from `A` and the identity abelian scheme `S` by iterated products: a point of `Aⁿ`
+goes to the tuple of its projections (`powPointsIso`).
 
 ## Main definitions
 
@@ -28,6 +28,8 @@ The presheaf `T ↦ A(T)ⁿ` of `n`-tuples of points is represented by the `n`-f
   faithfulness.
 * `TauCeti.AlgebraicGeometry.AbelianScheme.powPoints`: the presheaf `T ↦ A(T)ⁿ` of `n`-tuples of
   points.
+* `TauCeti.AlgebraicGeometry.AbelianScheme.powPointsIso`: the points of the fibre power `Aⁿ` are
+  the `n`-tuples of points of `A`.
 
 ## Main results
 
@@ -110,11 +112,6 @@ theorem powPoints_map_apply (A : AbelianScheme S) (n : ℕ) {T T' : (Over S)ᵒ�
     ((powPoints A n).map f).hom v i = ((yonedaAddGrp.obj A).map f).hom (v i) :=
   (rfl)
 
-/-- The group of points of the identity abelian scheme is trivial. -/
-private theorem subsingleton_yonedaAddGrp_identity (T : (Over S)ᵒᵖ) :
-    Subsingleton ((yonedaAddGrp.obj (identity S)).obj T) :=
-  ⟨fun _ _ ↦ Additive.toMul.injective (toUnit_unique (C := Over S) _ _)⟩
-
 /-- The points of `A ×_S B` are the `(n + 1)`-tuples of points of `A`, when those of `B` are the
 `n`-tuples: the first entry is the first projection, and the others come from the second. -/
 private noncomputable def powSuccAddEquiv (A B : AbelianScheme S) {n : ℕ}
@@ -159,24 +156,51 @@ private theorem powSuccAddEquiv_naturality (A B : AbelianScheme S) {n : ℕ}
       (Category.assoc f.unop (Additive.toMul x) (snd A.toOver B.toOver)))).trans <|
         congr_fun congr($(e.hom.naturality f) (.ofMul (Additive.toMul x ≫ snd A.toOver B.toOver))) j
 
+/-- **The `n`-tuples of points of `A` are the points of the fibre power `Aⁿ`**: a point of `Aⁿ`
+goes to the tuple of its projections (`toMul_powPointsIso_hom_app_apply`). -/
+noncomputable def powPointsIso (A : AbelianScheme S) :
+    (n : ℕ) → (yonedaAddGrp.obj (A.pow n) ≅ powPoints A n)
+  | 0 =>
+    -- Both presheaves have trivial values.
+    have (T : (Over S)ᵒᵖ) : Subsingleton ((yonedaAddGrp.obj (A.pow 0)).obj T) :=
+      inferInstanceAs (Subsingleton (Additive (T.unop ⟶ (identity S).toOver)))
+    have (T : (Over S)ᵒᵖ) : Subsingleton ((powPoints A 0).obj T) :=
+      inferInstanceAs (Subsingleton (Fin 0 → _))
+    NatIso.ofComponents
+      (fun _ ↦ AddEquiv.toAddGrpIso
+        { toFun := 0, invFun := 0, left_inv := fun _ ↦ Subsingleton.elim _ _,
+          right_inv := fun _ ↦ Subsingleton.elim _ _, map_add' := fun _ _ ↦ (add_zero 0).symm })
+      (fun _ ↦ AddGrpCat.ext fun _ ↦ Subsingleton.elim _ _)
+  | n + 1 =>
+    NatIso.ofComponents (fun T ↦ (powSuccAddEquiv A (A.pow n) (powPointsIso A n) T).toAddGrpIso)
+      fun f ↦ AddGrpCat.ext (powSuccAddEquiv_naturality A (A.pow n) (powPointsIso A n) f)
+
+/-- The `i`-th entry of the tuple attached to a point of `Aⁿ` is its `i`-th projection. -/
+@[simp]
+theorem toMul_powPointsIso_hom_app_apply (A : AbelianScheme S) {n : ℕ} (T : (Over S)ᵒᵖ)
+    (x : (yonedaAddGrp.obj (A.pow n)).obj T) (i : Fin n) :
+    Additive.toMul (((powPointsIso A n).hom.app T).hom x i) =
+      Additive.toMul x ≫ toOverHom (A.powProj i) := by
+  induction n with
+  | zero => exact i.elim0
+  | succ n ih =>
+    -- The entries of `powSuccAddEquiv` are terms of `Additive (T ⟶ A)` read in the carriers of
+    -- `yonedaAddGrp`, so the goals are not type-correct at reducible transparency and `rw` cannot
+    -- act on them; the entries are compared by terms.
+    refine Fin.cases ?_ (fun j ↦ ?_) i
+    · exact (congrArg Additive.toMul
+        (congr_fun (powSuccAddEquiv_apply A (A.pow n) (powPointsIso A n) T x) 0)).trans
+          (congrArg (Additive.toMul x ≫ ·) (toOverHom_powProj_zero A n).symm)
+    · exact (congrArg Additive.toMul
+        (congr_fun (powSuccAddEquiv_apply A (A.pow n) (powPointsIso A n) T x) j.succ)).trans
+          ((ih (.ofMul (Additive.toMul x ≫ snd A.toOver (A.pow n).toOver)) j).trans
+            ((Category.assoc _ _ _).trans
+              (congrArg (Additive.toMul x ≫ ·) (toOverHom_powProj_succ A j).symm)))
+
 /-- **The `n`-tuples of points of an abelian scheme are represented by an abelian scheme**, the
 `n`-fold fibre power. -/
 theorem powPoints_mem_essImage (A : AbelianScheme S) (n : ℕ) :
-    yonedaAddGrp.essImage (powPoints A n) := by
-  induction n with
-  | zero =>
-    -- Both presheaves have trivial values.
-    have := subsingleton_yonedaAddGrp_identity (S := S)
-    have (T : (Over S)ᵒᵖ) : Subsingleton ((powPoints A 0).obj T) :=
-      inferInstanceAs (Subsingleton (Fin 0 → _))
-    exact ⟨identity S, ⟨NatIso.ofComponents
-      (fun T ↦ AddEquiv.toAddGrpIso
-        { toFun := 0, invFun := 0, left_inv := fun _ ↦ Subsingleton.elim _ _,
-          right_inv := fun _ ↦ Subsingleton.elim _ _, map_add' := fun _ _ ↦ (add_zero 0).symm })
-      (fun _ ↦ AddGrpCat.ext fun _ ↦ Subsingleton.elim _ _)⟩⟩
-  | succ n ih =>
-    obtain ⟨B, ⟨e⟩⟩ := ih
-    exact ⟨A.prod B, ⟨NatIso.ofComponents (fun T ↦ (powSuccAddEquiv A B e T).toAddGrpIso)
-      fun f ↦ AddGrpCat.ext (powSuccAddEquiv_naturality A B e f)⟩⟩
+    yonedaAddGrp.essImage (powPoints A n) :=
+  ⟨A.pow n, ⟨powPointsIso A n⟩⟩
 
 end TauCeti.AlgebraicGeometry.AbelianScheme
