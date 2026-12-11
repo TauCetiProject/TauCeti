@@ -49,6 +49,25 @@ reduces them in the kernel.
 
 public section
 
+namespace Polynomial
+
+variable {R : Type*} [Semiring R]
+
+/-- Read from the constant term up, the coefficient list of a nonzero polynomial starts with
+`natTrailingDegree` zeros followed by `trailingCoeff`. This is the trailing counterpart of
+`Polynomial.coeffList_eq_cons_leadingCoeff`. -/
+theorem reverse_coeffList_eq_replicate_append {f : R[X]} (hf : f ≠ 0) :
+    ∃ l, f.coeffList.reverse = List.replicate f.natTrailingDegree 0 ++ f.trailingCoeff :: l := by
+  obtain ⟨k, hk⟩ : ∃ k, f.natDegree + 1 = f.natTrailingDegree + (k + 1) :=
+    ⟨f.natDegree - f.natTrailingDegree, by have := natTrailingDegree_le_natDegree f; omega⟩
+  rw [coeffList_of_ne_zero hf, hk]
+  simp only [List.map_reverse, List.reverse_reverse, List.range_add, List.range_succ_eq_map,
+    List.map_append, List.map_cons]
+  refine ⟨_, congrArg₂ (· ++ ·) (List.eq_replicate_iff.mpr ⟨by simp, ?_⟩) rfl⟩
+  simpa using fun i => coeff_eq_zero_of_lt_natTrailingDegree
+
+end Polynomial
+
 open Polynomial
 
 namespace TauCeti.Polynomial
