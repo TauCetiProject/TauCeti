@@ -65,8 +65,7 @@ theorem spectralRadius_map_lt_one_iff_isUnit_one_sub_and_inv_nonneg
 omit [DecidableEq n] in
 /-- If an entrywise nonnegative real square matrix `P` has spectral radius (of its
 complexification) less than `c`, then some vector `x` with positive entries satisfies
-`(P *ᵥ x) i < c * x i` for every `i`. One such vector is `x = (1 - c⁻¹ P)⁻¹ 𝟙`, which has
-`c x - P x = c 𝟙`. -/
+`(P *ᵥ x) i < c * x i` for every `i`. -/
 theorem exists_pos_mulVec_lt_of_spectralRadius_lt {P : Matrix n n ℝ} (hP : ∀ i j, 0 ≤ P i j)
     {c : ℝ} (hlt : spectralRadius ℂ (P.map ((↑) : ℝ → ℂ)) < ENNReal.ofReal c) :
     ∃ x : n → ℝ, (∀ i, 0 < x i) ∧ ∀ i, (P *ᵥ x) i < c * x i := by

@@ -16,8 +16,8 @@ import TauCeti.LinearAlgebra.Matrix.PerronFrobenius.NeumannSeries
 For a square matrix `A` indexed by a finite type `n` over a seminormed additive commutative group
 and a weight vector `x : n → ℝ` with positive entries, the weighted Geršgorin set of `A` is the
 union of the closed discs about `A i i` of radius `(∑ j ∈ univ.erase i, ‖A i j‖ * x j) / x i`.
-Over a normed field it is the Geršgorin set of the diagonal similarity transform `X⁻¹ A X` with
-`X = diag x`, so by Geršgorin's theorem it contains every eigenvalue of `A`. The *minimal
+When `K` is `ℝ` or `ℂ` it is the Geršgorin set of the diagonal similarity transform `X⁻¹ A X`
+with `X = diag x`, so by Geršgorin's theorem it contains every eigenvalue of `A`. The *minimal
 Geršgorin set* `A.minimalGersgorinSet` is the intersection of these sets over all positive weights
 `x`: the sharpest eigenvalue inclusion obtainable from Geršgorin's theorem by positive diagonal
 scaling.
@@ -46,6 +46,10 @@ of `A` is assumed.
 * `Matrix.mem_minimalGersgorinSet_of_norm_sub_diag_mul_le`: a nonzero nonnegative vector `v`
   with `‖z - A i i‖ * v i ≤ ∑ j ∈ univ.erase i, ‖A i j‖ * v j` for every `i` places `z` in the
   minimal Geršgorin set.
+* `Matrix.mem_minimalGersgorinSet_iff_exists_nonneg`: `z` lies in the minimal Geršgorin set iff
+  some such nonzero nonnegative vector `v` exists.
+* `Matrix.mulVec_of_norm_sub_diag_apply`: row `i` of `P *ᵥ v` for the matrix `P` of Varga's
+  criterion.
 * `Matrix.mem_minimalGersgorinSet_iff`: **Varga's criterion** — for nonempty `n` and
   `‖z - A i i‖ ≤ c` for every `i`, `z` lies in the minimal Geršgorin set iff `c` is at most the
   spectral radius of the matrix `P` above.
@@ -68,8 +72,8 @@ variable {n K : Type*} [Fintype n] [DecidableEq n] [SeminormedAddCommGroup K]
 
 /-- The minimal Geršgorin set of a square matrix `A`: the intersection, over all weights
 `x : n → ℝ` with positive entries, of the union of the closed discs about `A i i` of radius
-`(∑ j ∈ univ.erase i, ‖A i j‖ * x j) / x i`. Over a normed field, the union for the weight `x` is
-the Geršgorin set of `X⁻¹ A X` with `X = diag x`. -/
+`(∑ j ∈ univ.erase i, ‖A i j‖ * x j) / x i`. When `K` is `ℝ` or `ℂ`, the union for the weight
+`x` is the Geršgorin set of `X⁻¹ A X` with `X = diag x`. -/
 noncomputable def minimalGersgorinSet (A : Matrix n n K) : Set K :=
   ⋂ (x : n → ℝ) (_ : ∀ i, 0 < x i),
     ⋃ i, Metric.closedBall (A i i) ((∑ j ∈ univ.erase i, ‖A i j‖ * x j) / x i)
@@ -84,8 +88,7 @@ theorem mem_minimalGersgorinSet {A : Matrix n n K} {z : K} :
   refine forall₂_congr fun x hx ↦ exists_congr fun i ↦ ?_
   rw [le_div_iff₀ (hx i)]
 
-/-- Over an empty index type the minimal Geršgorin set is empty: the only weight gives an empty
-union of discs. -/
+/-- Over an empty index type the minimal Geršgorin set is empty. -/
 @[simp]
 theorem minimalGersgorinSet_eq_empty_of_isEmpty [IsEmpty n] (A : Matrix n n K) :
     A.minimalGersgorinSet = ∅ := by
@@ -116,8 +119,7 @@ theorem isClosed_minimalGersgorinSet (A : Matrix n n K) : IsClosed A.minimalGers
 
 /-- If a nonzero vector `v` with nonnegative entries satisfies
 `‖z - A i i‖ * v i ≤ ∑ j ∈ univ.erase i, ‖A i j‖ * v j` for every `i`, then `z` lies in the
-minimal Geršgorin set of `A`: for a positive weight `x`, a row `i` maximizing `v i / x i` has `z`
-in its weighted disc. -/
+minimal Geršgorin set of `A`. -/
 theorem mem_minimalGersgorinSet_of_norm_sub_diag_mul_le {A : Matrix n n K} {z : K} {v : n → ℝ}
     (hv : 0 ≤ v) (hv0 : v ≠ 0)
     (h : ∀ i, ‖z - A i i‖ * v i ≤ ∑ j ∈ univ.erase i, ‖A i j‖ * v j) :
@@ -139,14 +141,43 @@ theorem mem_minimalGersgorinSet_of_norm_sub_diag_mul_le {A : Matrix n n K} {z : 
         exact mul_le_mul_of_nonneg_left (hvt j) (norm_nonneg _)
     _ = (∑ j ∈ univ.erase i, ‖A i j‖ * x j) * t := (sum_mul _ _ _).symm
 
-/-- Row `i` of `P *ᵥ v`, for the comparison matrix `P` of Varga's criterion. -/
-private theorem varga_mulVec_apply (A : Matrix n n K) (z : K) (c : ℝ) (v : n → ℝ) (i : n) :
+/-- Row `i` of `P *ᵥ v`, where `P` is the real matrix of Varga's criterion
+`Matrix.mem_minimalGersgorinSet_iff`, with diagonal entries `c - ‖z - A i i‖` and off-diagonal
+entries `‖A i j‖`. -/
+theorem mulVec_of_norm_sub_diag_apply (A : Matrix n n K) (z : K) (c : ℝ) (v : n → ℝ) (i : n) :
     ((of fun i j ↦ if i = j then c - ‖z - A i i‖ else ‖A i j‖) *ᵥ v) i =
       (c - ‖z - A i i‖) * v i + ∑ j ∈ univ.erase i, ‖A i j‖ * v j := by
   rw [mulVec, dotProduct, ← add_sum_erase _ _ (mem_univ i)]
   congr 1
   · simp
   · exact sum_congr rfl fun j hj ↦ by simp [(ne_of_mem_erase hj).symm]
+
+omit [Fintype n] in
+/-- The matrix `P` of Varga's criterion is entrywise nonnegative when `‖z - A i i‖ ≤ c` for
+every `i`. -/
+private theorem of_norm_sub_diag_nonneg {A : Matrix n n K} {z : K} {c : ℝ}
+    (hc : ∀ i, ‖z - A i i‖ ≤ c) (i j : n) :
+    0 ≤ (of fun i j ↦ if i = j then c - ‖z - A i i‖ else ‖A i j‖ : Matrix n n ℝ) i j := by
+  rw [of_apply]
+  split_ifs
+  · exact sub_nonneg.2 (hc i)
+  · exact norm_nonneg _
+
+/-- If `n` is nonempty, `‖z - A i i‖ ≤ c` for every `i` and `c` is at most the spectral radius
+of the matrix `P` of Varga's criterion, then some nonzero nonnegative vector `v` satisfies
+`‖z - A i i‖ * v i ≤ ∑ j ∈ univ.erase i, ‖A i j‖ * v j` for every `i`. -/
+private theorem exists_nonneg_norm_sub_diag_mul_le_of_le_spectralRadius [Nonempty n]
+    {A : Matrix n n K} {z : K} {c : ℝ} (hc : ∀ i, ‖z - A i i‖ ≤ c)
+    (hle : ENNReal.ofReal c ≤ spectralRadius ℂ
+      ((of fun i j ↦ if i = j then c - ‖z - A i i‖ else ‖A i j‖).map ((↑) : ℝ → ℂ))) :
+    ∃ v : n → ℝ, 0 ≤ v ∧ v ≠ 0 ∧ ∀ i, ‖z - A i i‖ * v i ≤ ∑ j ∈ univ.erase i, ‖A i j‖ * v j := by
+  obtain ⟨r, hr, hρ, v, hv, hv0, hPv⟩ :=
+    exists_mulVec_eq_smul_of_nonneg (of_norm_sub_diag_nonneg hc)
+  rw [hρ, ENNReal.ofReal_le_ofReal_iff hr] at hle
+  refine ⟨v, hv, hv0, fun i ↦ ?_⟩
+  have h := congrFun hPv i
+  rw [mulVec_of_norm_sub_diag_apply, Pi.smul_apply, smul_eq_mul] at h
+  linarith [mul_le_mul_of_nonneg_right hle (hv i)]
 
 /-- **Varga's criterion for the minimal Geršgorin set.** Let `n` be nonempty and
 `‖z - A i i‖ ≤ c` for every `i`, and let `P` be the entrywise nonnegative real matrix with
@@ -157,32 +188,36 @@ theorem mem_minimalGersgorinSet_iff [Nonempty n] {A : Matrix n n K} {z : K} {c :
     (hc : ∀ i, ‖z - A i i‖ ≤ c) :
     z ∈ A.minimalGersgorinSet ↔ ENNReal.ofReal c ≤ spectralRadius ℂ
       ((of fun i j ↦ if i = j then c - ‖z - A i i‖ else ‖A i j‖).map ((↑) : ℝ → ℂ)) := by
-  set P : Matrix n n ℝ := of fun i j ↦ if i = j then c - ‖z - A i i‖ else ‖A i j‖ with hPdef
-  have hP (i j : n) : 0 ≤ P i j := by
-    rw [hPdef, of_apply]
-    split_ifs with h
-    · exact sub_nonneg.2 (hc i)
-    · exact norm_nonneg _
   constructor
   · -- If `ρ(P) < c`, a positive weight `x` with `P x < c x` has a weighted Geršgorin set
     -- missing `z`.
     contrapose!
     intro hlt
-    obtain ⟨x, hx, hPx⟩ := exists_pos_mulVec_lt_of_spectralRadius_lt hP hlt
+    obtain ⟨x, hx, hPx⟩ :=
+      exists_pos_mulVec_lt_of_spectralRadius_lt (of_norm_sub_diag_nonneg hc) hlt
     refine fun hz ↦ ?_
     obtain ⟨i, hi⟩ := mem_minimalGersgorinSet.1 hz x hx
     have h := hPx i
-    rw [varga_mulVec_apply] at h
+    rw [mulVec_of_norm_sub_diag_apply] at h
     linarith
-  · -- A nonnegative Perron eigenvector `v` of `P` satisfies the hypothesis of
-    -- `mem_minimalGersgorinSet_of_norm_sub_diag_mul_le`.
-    intro hle
-    obtain ⟨r, hr, hρ, v, hv, hv0, hPv⟩ := exists_mulVec_eq_smul_of_nonneg hP
-    rw [hρ, ENNReal.ofReal_le_ofReal_iff hr] at hle
-    refine mem_minimalGersgorinSet_of_norm_sub_diag_mul_le hv hv0 fun i ↦ ?_
-    have h := congrFun hPv i
-    rw [varga_mulVec_apply, Pi.smul_apply, smul_eq_mul] at h
-    linarith [mul_le_mul_of_nonneg_right hle (hv i)]
+  · intro hle
+    obtain ⟨v, hv, hv0, h⟩ := exists_nonneg_norm_sub_diag_mul_le_of_le_spectralRadius hc hle
+    exact mem_minimalGersgorinSet_of_norm_sub_diag_mul_le hv hv0 h
+
+/-- A scalar `z` lies in the minimal Geršgorin set of `A` iff some nonzero vector `v` with
+nonnegative entries satisfies `‖z - A i i‖ * v i ≤ ∑ j ∈ univ.erase i, ‖A i j‖ * v j` for
+every `i`. -/
+theorem mem_minimalGersgorinSet_iff_exists_nonneg {A : Matrix n n K} {z : K} :
+    z ∈ A.minimalGersgorinSet ↔ ∃ v : n → ℝ, 0 ≤ v ∧ v ≠ 0 ∧
+      ∀ i, ‖z - A i i‖ * v i ≤ ∑ j ∈ univ.erase i, ‖A i j‖ * v j := by
+  refine ⟨fun hz ↦ ?_, fun ⟨v, hv, hv0, h⟩ ↦
+    mem_minimalGersgorinSet_of_norm_sub_diag_mul_le hv hv0 h⟩
+  cases isEmpty_or_nonempty n
+  · simp at hz
+  have hc (i : n) : ‖z - A i i‖ ≤ ∑ k, ‖z - A k k‖ :=
+    single_le_sum (fun k _ ↦ norm_nonneg (z - A k k)) (mem_univ i)
+  exact exists_nonneg_norm_sub_diag_mul_le_of_le_spectralRadius hc
+    ((mem_minimalGersgorinSet_iff hc).1 hz)
 
 end SeminormedAddCommGroup
 
