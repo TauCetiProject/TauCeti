@@ -60,8 +60,9 @@ the reduced coordinates of weight less than `N`, and its kernel is exactly `P_{R
   `TauCeti.TaylorProduct.weightIdeal_zero`, `TauCeti.TaylorProduct.weightIdeal_one`,
   `TauCeti.TaylorProduct.iInf_weightIdeal`: the filtration is principal, decreasing, starts at the
   whole product and meets in zero.
-* `TauCeti.TaylorProduct.finite_jetIndex`, `TauCeti.TaylorProduct.ker_jet`: the jet coordinates
-  are finitely many and cut out exactly `P_{R,N}`.
+* `TauCeti.TaylorProduct.finite_jetIndex`, `TauCeti.TaylorProduct.instFiniteJetIndex`,
+  `TauCeti.TaylorProduct.ker_jet`: the jet coordinates are finitely many, also as a type, and cut
+  out exactly `P_{R,N}`.
 
 ## References
 
@@ -168,6 +169,7 @@ noncomputable def map (f : R →+* S) : TaylorProduct R →+* TaylorProduct S :=
     (AdjoinRoot.map f _ _ (Polynomial.map_cyclotomic (m : ℕ) f).symm.dvd)).comp
       (Pi.evalRingHom _ m)
 
+@[simp]
 theorem map_apply (f : R →+* S) (x : TaylorProduct R) (m : ℕ+) :
     map f x m = PowerSeries.map
       (AdjoinRoot.map f _ _ (Polynomial.map_cyclotomic (m : ℕ) f).symm.dvd) (x m) := by
@@ -268,6 +270,7 @@ def jetIndex (N : ℕ) : Set (ℕ+ × ℕ × ℕ) :=
 theorem le_weight (m : ℕ+) (k : ℕ) : (m : ℕ) ≤ m * (k + 1) ∧ k + 1 ≤ m * (k + 1) :=
   ⟨Nat.le_mul_of_pos_right _ k.succ_pos, Nat.le_mul_of_pos_left _ m.pos⟩
 
+@[simp]
 theorem mem_jetIndex {N : ℕ} {i : ℕ+ × ℕ × ℕ} :
     i ∈ jetIndex N ↔ (i.1 : ℕ) * (i.2.1 + 1) < N ∧ i.2.2 < φ i.1 := by
   rw [jetIndex, Set.mem_ofPred_eq]
@@ -282,11 +285,16 @@ theorem finite_jetIndex (N : ℕ) : (jetIndex N).Finite := by
   simp only [Set.mem_prod, Set.mem_preimage, Set.mem_Iio]
   omega
 
+/-- The jet coordinates at each precision form a finite type. -/
+instance instFiniteJetIndex (N : ℕ) : Finite (jetIndex N) :=
+  (finite_jetIndex N).to_subtype
+
 /-- The jet coordinate vector at precision `N`: the reduced coordinates `γ_{m,k+1,j}` of weight
 `m (k + 1) < N`. -/
 noncomputable def jet (N : ℕ) : TaylorProduct R →ₗ[R] jetIndex N → R :=
   LinearMap.pi fun i ↦ coord i.val.1 i.val.2.1 i.val.2.2
 
+@[simp]
 theorem jet_apply (N : ℕ) (x : TaylorProduct R) (i : jetIndex N) :
     jet N x i = coord i.val.1 i.val.2.1 i.val.2.2 x := by
   simp [jet]
