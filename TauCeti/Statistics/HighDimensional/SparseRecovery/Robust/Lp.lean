@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Statistics.HighDimensional.SparseRecovery.Robust.Basic
 public import TauCeti.Analysis.InnerProductSpace.Euclidean.LpSparsity
-import Mathlib.Analysis.MeanInequalities
 
 /-!
 # Error bounds in `ℓᵖ`, `1 ≤ p ≤ 2`, under the robust null space property
@@ -27,8 +26,6 @@ For a vector `v`, let `S` be a set of `s` largest coordinates of `|v|`. Stechkin
 
 ## Main statements
 
-* `EuclideanSpace.restrictedLpNorm_le_card_rpow_mul`: for `0 < p ≤ q`,
-  `‖x_S‖_p ≤ |S|^{1/p - 1/q} ‖x_S‖_q`.
 * `Matrix.HasRobustNullspace.lpNorm_le`: the `ℓᵖ` bound by the `ℓ¹` norm and the measurements.
 * `Matrix.lpNorm_sub_le_of_hasRobustNullspace`: the `ℓᵖ` comparison inequality.
 * `Matrix.lpNorm_sub_le_of_isMinOn`: robustness of quadratically constrained basis pursuit in
@@ -43,36 +40,6 @@ For a vector `v`, let `S` be a set of `s` largest coordinates of `|v|`. Stechkin
 public section
 
 open Finset
-
-namespace EuclideanSpace
-
-variable {ι : Type*}
-
-/-- **Comparison of restricted `ℓᵖ` norms** (power mean inequality). For `0 < p ≤ q` and a finite
-set `S` of coordinates, `‖x_S‖_p ≤ |S|^{1/p - 1/q} ‖x_S‖_q`. -/
-theorem restrictedLpNorm_le_card_rpow_mul (x : EuclideanSpace ℝ ι) {p q : ℝ} (hp : 0 < p)
-    (hpq : p ≤ q) (S : Finset ι) :
-    x.restrictedLpNorm p S ≤ (#S : ℝ) ^ (p⁻¹ - q⁻¹) * x.restrictedLpNorm q S := by
-  have hq : 0 < q := hp.trans_le hpq
-  have hsum : 0 ≤ ∑ j ∈ S, |x j| ^ p := sum_nonneg fun _ _ ↦ by positivity
-  -- With `r = q / p ≥ 1`: `(∑ |xⱼ|ᵖ)^r ≤ |S|^{r - 1} ∑ |xⱼ|^q`.
-  have h := Real.rpow_sum_le_const_mul_sum_rpow_of_nonneg (s := S) (f := fun j ↦ |x j| ^ p)
-    ((one_le_div hp).2 hpq) fun _ _ ↦ by positivity
-  simp_rw [← Real.rpow_mul (abs_nonneg _), mul_div_cancel₀ _ hp.ne'] at h
-  rw [restrictedLpNorm_def, restrictedLpNorm_def]
-  calc (∑ j ∈ S, |x j| ^ p) ^ p⁻¹ = ((∑ j ∈ S, |x j| ^ p) ^ (q / p)) ^ q⁻¹ := by
-        rw [← Real.rpow_mul hsum]
-        congr 1
-        field_simp
-    _ ≤ ((#S : ℝ) ^ (q / p - 1) * ∑ j ∈ S, |x j| ^ q) ^ q⁻¹ :=
-        Real.rpow_le_rpow (by positivity) h (by positivity)
-    _ = _ := by
-        rw [Real.mul_rpow (by positivity) (sum_nonneg fun _ _ ↦ by positivity),
-          ← Real.rpow_mul (Nat.cast_nonneg _)]
-        congr 2
-        field_simp
-
-end EuclideanSpace
 
 namespace Matrix
 
