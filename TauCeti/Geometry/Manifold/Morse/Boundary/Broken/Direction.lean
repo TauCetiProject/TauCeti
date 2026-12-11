@@ -234,13 +234,11 @@ theorem exists_pos_negativeCoord_and_ker_trajectoryComparison_le_ker (hf : IsMor
   have h := congrArg Prod.fst (trajectoryComparison_exp_smul_negativeCoord hφr hφq hf hz.1 hz.2 hb)
   rw [map_smul, Prod.smul_fst, smul_eq_mul] at h
   refine ⟨-(LinearMap.fst ℝ ℝ _ ∘ₗ (hX.trajectoryComparison φr φq z).toLinearMap), ?_, ?_⟩
-  · rw [LinearMap.neg_apply, LinearMap.comp_apply, ContinuousLinearMap.coe_coe, LinearMap.fst_apply,
-      neg_pos]
+  · simp only [LinearMap.neg_apply, LinearMap.comp_apply, ContinuousLinearMap.coe_coe,
+      LinearMap.fst_apply, neg_pos]
     exact neg_of_mul_neg_right (h ▸ hd) (Real.exp_pos b).le
-  · intro k hk
-    rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe] at hk
-    rw [LinearMap.mem_ker, LinearMap.neg_apply, LinearMap.comp_apply, ContinuousLinearMap.coe_coe,
-      hk, LinearMap.fst_apply, Prod.fst_zero, neg_zero]
+  · rw [LinearMap.ker_neg]
+    exact LinearMap.ker_le_ker_comp _ _
 
 /-- **The gluing direction points from the nearby trajectories towards the broken end.** Let `a` be
 a time of linear forward flow of `y₀` in the Morse chart `φr`, and let `z` lie in
