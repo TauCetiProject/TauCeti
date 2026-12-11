@@ -151,6 +151,15 @@ namespace IsBesselFunction
 variable {π : unitaryGroup κ ℂ →* (E ≃ₗᵢ[ℂ] E)}
   {W : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N)) → E}
 
+/-- The zero function is a Bessel function of every type. -/
+@[simp]
+theorem zero : IsBesselFunction ϱ N π (0 : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N)) → E)
+    where
+  stronglyMeasurable := stronglyMeasurable_zero
+  exists_norm_le := ⟨0, fun _ ↦ by simp⟩
+  apply_mul_of_mem_besselU _ _ _ := by simp
+  apply_splitInclusion_mul _ _ := by simp
+
 /-- A Bessel function transforms by the phase `TauCeti.besselPhase n` under left multiplication by
 an element `n` of the unipotent Bessel group. -/
 theorem apply_smul (hW : IsBesselFunction ϱ N π W) (n : besselU ϱ (middleGram (κ := κ) N))

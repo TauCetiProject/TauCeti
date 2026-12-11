@@ -99,10 +99,6 @@ the number of rows bounds every column length. -/
 private theorem colLen_le_of_colLen_zero_le (hr : μ.colLen 0 ≤ r) (c : ℕ) : μ.colLen c ≤ r :=
   (μ.colLen_anti 0 c (Nat.zero_le c)).trans hr
 
-/-- A row bound for the whole diagram bounds the index of any row that reaches column `c`. -/
-private theorem lt_of_lt_rowLen (hr : μ.colLen 0 ≤ r) (hc : c < μ.rowLen i) : i < r :=
-  (mem_iff_lt_colLen.mp (mem_iff_lt_rowLen.mpr hc)).trans_le (colLen_le_of_colLen_zero_le hr c)
-
 /-- **The complement of a hook length inside its beta-number.** For a cell `(i, c)` of `μ` whose
 column is no longer than `r`, the hook length of `(i, c)` and the quantity `c + r - μ.colLen c` add
 up to the beta-number of row `i`. The second summand depends only on the column `c`, which is what
