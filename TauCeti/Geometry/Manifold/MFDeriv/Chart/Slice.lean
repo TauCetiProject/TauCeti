@@ -93,7 +93,9 @@ theorem injOn_extChartAt_symm_add_add {x : M} {Q : E →L[𝕜] E} (hQ : IsIdemp
   have h := congrArg Q (add_left_cancel ((extChartAt I x).symm.injOn (hDt z hz) (hDt w hw) hzw))
   obtain ⟨z', rfl⟩ := hD hz
   obtain ⟨w', rfl⟩ := hD hw
-  have hQQ (z : E) : Q (Q z) = Q z := by rw [← mul_apply_eq_comp, hQ.eq]
+  have hQQ (z : E) : Q (Q z) = Q z :=
+    (LinearMap.IsIdempotentElem.mem_range_iff
+      (ContinuousLinearMap.IsIdempotentElem.toLinearMap hQ)).1 (LinearMap.mem_range_self _ z)
   simpa only [map_add, hQg, add_zero, hQQ] using h
 
 /-- Where the slice `z ↦ φ⁻¹(φ x + (z + g z))` through `x`, in the preferred extended chart `φ` at
@@ -104,9 +106,9 @@ theorem apply_extChartAt_extChartAt_symm_add_add_sub {x : M} {Q : E →L[𝕜] E
     (ht : extChartAt I x x + (z + g z) ∈ (extChartAt I x).target) :
     Q (extChartAt I x ((extChartAt I x).symm (extChartAt I x x + (z + g z))) -
       extChartAt I x x) = z := by
-  obtain ⟨w, rfl⟩ := hz
-  rw [(extChartAt I x).right_inv ht, add_sub_cancel_left, map_add, hQg, add_zero,
-    ← mul_apply_eq_comp, hQ.eq]
+  rw [(extChartAt I x).right_inv ht, add_sub_cancel_left, map_add, hQg, add_zero]
+  exact (LinearMap.IsIdempotentElem.mem_range_iff
+    (ContinuousLinearMap.IsIdempotentElem.toLinearMap hQ)).1 (LinearMap.mem_range.2 hz)
 
 /-- Without boundary, the slice `z ↦ φ⁻¹(φ x + (z + g z))` through `x`, in the preferred extended
 chart `φ` at `x`, along the graph of a map `g` valued in the kernel of a projection `Q`, read as a
@@ -131,9 +133,9 @@ theorem isDiffImmersionAt_extChartAt_symm_add_add [I.Boundaryless] [IsManifold I
   have hD : Function.Injective (Q.range.subtypeL + (fderiv 𝕜 g z).comp Q.range.subtypeL) := by
     rw [injective_iff_map_eq_zero]
     intro w hw
-    obtain ⟨v, hv⟩ := LinearMap.mem_range.1 w.property
-    have hQw : Q (w : E) = w := by
-      rw [← hv, ContinuousLinearMap.coe_coe, ← mul_apply_eq_comp, hQ.eq]
+    have hQw : Q (w : E) = w :=
+      (LinearMap.IsIdempotentElem.mem_range_iff
+        (ContinuousLinearMap.IsIdempotentElem.toLinearMap hQ)).1 w.property
     have hQdgw : Q (fderiv 𝕜 g z w) = 0 := DFunLike.congr_fun hQdg (w : E)
     have h0 := congrArg Q hw
     simp only [add_apply, ContinuousLinearMap.coe_comp, Function.comp_apply,

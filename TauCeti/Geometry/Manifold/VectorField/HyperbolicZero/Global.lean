@@ -10,7 +10,6 @@ public import TauCeti.Dynamics.Flow.Stable
 public import TauCeti.Geometry.Manifold.IntegralCurve.GlobalFlow
 public import TauCeti.Geometry.Manifold.VectorField.HyperbolicZero
 import TauCeti.Geometry.Manifold.ExtChartAt
-import TauCeti.Geometry.Manifold.IntegralCurve.Interval
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Slice
 
 /-!
@@ -115,8 +114,8 @@ private theorem image_ball_subset_of_setOf_eq_image {V : (x : M) → TangentSpac
   have h : (extChartAt I x).symm (extChartAt I x x + ((z : E) + g z)) ∈
       (fun z ↦ (extChartAt I x).symm (extChartAt I x x + (z + g z))) ''
         (range Q ∩ closedBall 0 ρ) :=
-    mem_image_of_mem _ ⟨LinearMap.mem_range.1 z.property,
-      mem_closedBall_zero_iff.2 (mem_ball_zero_iff.1 hz).le⟩
+    mem_image_of_mem _ ⟨LinearMap.mem_range.1 z.property, mem_closedBall_zero_iff.2 <| by
+      simpa only [Submodule.norm_coe] using (mem_ball_zero_iff.1 hz).le⟩
   rw [← hset] at h
   obtain ⟨⟨γ, hγ, hγ0, hγB⟩, -⟩ := h
   simpa only [hγ0] using hT γ hγ hγB
@@ -151,7 +150,8 @@ private theorem mem_image_ball_of_setOf_eq_image {V : (x : M) → TangentSpace I
   rw [hset] at h
   obtain ⟨z, hz, rfl⟩ := h
   rw [apply_extChartAt_extChartAt_symm_add_add_sub hQ hQg hz.1 (htgt z hz)] at hlt
-  exact ⟨⟨z, LinearMap.mem_range.2 hz.1⟩, mem_ball_zero_iff.2 hlt, rfl⟩
+  exact ⟨⟨z, LinearMap.mem_range.2 hz.1⟩,
+    mem_ball_zero_iff.2 (by rw [← Submodule.norm_coe]; exact hlt), rfl⟩
 
 end Chart
 
@@ -167,10 +167,7 @@ private theorem mem_stableSet_globalFlow_of_isMIntegralCurveOn
       Tendsto γ atTop (𝓝 x))
     {γ : ℝ → M} (hγ : IsMIntegralCurveOn γ V (Ici 0)) (hγB : MapsTo γ (Ici 0) B) :
     γ 0 ∈ Flow.stableSet (globalFlow V hv hc) x := by
-  have heq : EqOn γ (fun s ↦ globalFlow V hv hc s (γ 0)) (Ici 0) :=
-    hγ.eqOn_of_isPreconnected ((isMIntegralCurve_globalFlow hv hc (γ 0)).isMIntegralCurveOn _)
-      isPreconnected_Ici self_mem_Ici (fun t _ ↦ hv (γ t))
-      (Flow.map_zero_apply _ _).symm
+  have heq := eqOn_globalFlow_of_isMIntegralCurveOn hv hc hγ isPreconnected_Ici self_mem_Ici
   exact (Flow.tendsto_atTop_iff_mem_stableSet_of_eqOn (b := 0) fun s hs ↦ by
     simpa only [sub_zero] using heq hs).1 (htend γ hγ hγB)
 
@@ -181,10 +178,7 @@ private theorem mem_unstableSet_globalFlow_of_isMIntegralCurveOn
       Tendsto γ atBot (𝓝 x))
     {γ : ℝ → M} (hγ : IsMIntegralCurveOn γ V (Iic 0)) (hγB : MapsTo γ (Iic 0) B) :
     γ 0 ∈ Flow.unstableSet (globalFlow V hv hc) x := by
-  have heq : EqOn γ (fun s ↦ globalFlow V hv hc s (γ 0)) (Iic 0) :=
-    hγ.eqOn_of_isPreconnected ((isMIntegralCurve_globalFlow hv hc (γ 0)).isMIntegralCurveOn _)
-      isPreconnected_Iic self_mem_Iic (fun t _ ↦ hv (γ t))
-      (Flow.map_zero_apply _ _).symm
+  have heq := eqOn_globalFlow_of_isMIntegralCurveOn hv hc hγ isPreconnected_Iic self_mem_Iic
   exact (Flow.tendsto_atBot_iff_mem_unstableSet_of_eqOn (a := 0) fun s hs ↦ by
     simpa only [sub_zero] using heq hs).1 (htend γ hγ hγB)
 
@@ -223,7 +217,8 @@ private theorem graphPieces (hn : 1 ≤ n)
   have hn' : (1 : ℕ∞) ≤ n := by exact_mod_cast hn
   have hn0 : (n : WithTop ℕ∞) ≠ 0 := by exact_mod_cast Nat.one_le_iff_ne_zero.1 hn
   have hball {z : Q.range} (hz : z ∈ closedBall 0 ρ) : (z : E) ∈ range Q ∩ closedBall 0 ρ :=
-    ⟨LinearMap.mem_range.1 z.property, mem_closedBall_zero_iff.2 (mem_closedBall_zero_iff.1 hz)⟩
+    ⟨LinearMap.mem_range.1 z.property, mem_closedBall_zero_iff.2 <| by
+      simpa only [Submodule.norm_coe] using mem_closedBall_zero_iff.1 hz⟩
   -- The slice is a `C^n` immersion at every point of the closed ball.
   have hψ {z : Q.range} (hz : z ∈ closedBall 0 ρ) :
       ContMDiffAt 𝓘(ℝ, Q.range) I n
