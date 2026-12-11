@@ -38,6 +38,10 @@ of `z`.
 
 * `PeriodPair.map_pointEquivDegreeOnePlace_weierstrassPoint`: `PeriodPair.functionFieldEquiv`
   carries the place of `P(z)` to the place at the class of `z`.
+* `PeriodPair.valuation_pointEquivDegreeOnePlace_weierstrassPoint_le_one_iff`,
+  `PeriodPair.valuation_pointEquivDegreeOnePlace_weierstrassPoint_lt_one_iff`: a rational function
+  on `E_L` is regular, or vanishes, at `P(z)` exactly when the corresponding meromorphic function on
+  `ℂ / L` is finite, or vanishes, at the class of `z`.
 * `PeriodPair.ord_pointEquivDegreeOnePlace_weierstrassPoint`,
   `PeriodPair.coe_ord_pointEquivDegreeOnePlace_weierstrassPoint`: the order of a rational
   function on `E_L` at `P(z)` is the order at the class of `z` of the corresponding meromorphic
@@ -67,19 +71,18 @@ as `℘`, which has a pole there exactly when `z ∈ L`. -/
 private theorem valuation_map_place_X_le_one_iff (z : ℂ) :
     ((MeromorphicFunction.place (mk z)).map L.functionFieldEquiv.symm).valuation
         (algebraMap ℂ[X] L.weierstrassCurve.toAffine.FunctionField X) ≤ 1 ↔ z ∉ L.lattice := by
-  rw [Place.valuation_map, AlgEquiv.symm_symm, ← genericX_eq_algebraMap,
-    functionFieldEquiv_genericX, ← Place.mem_integers_iff,
-    MeromorphicFunction.mem_integers_place_iff, coe_weierstrassPMeromorphicFunction, Ne,
+  rw [← Place.mem_integers_iff, Place.mem_integers_map_iff, ← genericX_eq_algebraMap]
+  simp only [AlgEquiv.symm_symm, functionFieldEquiv_genericX]
+  rw [MeromorphicFunction.mem_integers_place_iff, coe_weierstrassPMeromorphicFunction, Ne,
     weierstrassSphereMap_eq_infty_iff, Submodule.orbitRelQuotient_mk_eq_zero_iff]
 
-/-- Read on the function field of `E_L`, the place at the class of `z` has a zero at `f` exactly
-when the corresponding meromorphic function vanishes at the class of `z`. -/
-private theorem valuation_map_place_lt_one_iff (z : ℂ)
-    (f : L.weierstrassCurve.toAffine.FunctionField) :
-    ((MeromorphicFunction.place (mk z)).map L.functionFieldEquiv.symm).valuation f < 1 ↔
-      L.functionFieldEquiv f (mk z) = ((0 : ℂ) : OnePoint ℂ) := by
-  rw [Place.valuation_map, AlgEquiv.symm_symm, MeromorphicFunction.valuation_place,
-    AddValuation.expNeg_lt_one_iff, MeromorphicFunction.order_pos_iff]
+/-- The place at the class of `z` has a zero at a meromorphic function on `ℂ / L` exactly when the
+function vanishes at the class of `z`. -/
+private theorem valuation_place_lt_one_iff (z : ℂ)
+    (F : MeromorphicFunction (AddAction.orbitRel.Quotient L.lattice ℂ)) :
+    (MeromorphicFunction.place (mk z)).valuation F < 1 ↔ F (mk z) = ((0 : ℂ) : OnePoint ℂ) := by
+  rw [MeromorphicFunction.valuation_place, AddValuation.expNeg_lt_one_iff,
+    MeromorphicFunction.order_pos_iff]
 
 /-- Off the lattice, `℘' / 2` on the torus takes the value `℘'(z) / 2`. -/
 private theorem derivWeierstrassPMeromorphicFunction_div_two_apply_mk {z : ℂ}
@@ -104,8 +107,8 @@ private theorem mem_asIdeal_of_functionFieldEquiv_apply_eq {z : ℂ}
     (ha : algebraMap _ L.weierstrassCurve.toAffine.FunctionField a = u - algebraMap ℂ _ c)
     (hu : L.functionFieldEquiv u (mk z) = (c : OnePoint ℂ)) : a ∈ 𝔭.asIdeal := by
   rw [← Place.valuation_ofPrime_algebraMap_lt_one_iff ℂ L.weierstrassCurve.toAffine.FunctionField,
-    h𝔭, ha, L.valuation_map_place_lt_one_iff, map_sub, AlgEquiv.commutes]
-  exact MeromorphicFunction.sub_algebraMap_apply_eq_zero hu
+    h𝔭, ha, Place.valuation_map, L.valuation_place_lt_one_iff]
+  simpa using MeromorphicFunction.sub_algebraMap_apply_eq_zero hu
 
 /-- **The isomorphism `ℂ(E_L) ≃ₐ[ℂ] M(ℂ / L)` matches points with places**: it carries the place
 of the point `P(z) = (℘(z), ℘'(z) / 2)` of `E_L` to the place at the class of `z` in `ℂ / L`. -/
@@ -151,6 +154,14 @@ theorem valuation_pointEquivDegreeOnePlace_weierstrassPoint_le_one_iff (z : ℂ)
       1 ↔ L.functionFieldEquiv f (mk z) ≠ ∞ := by
   rw [L.valuation_pointEquivDegreeOnePlace_weierstrassPoint, ← Place.mem_integers_iff,
     MeromorphicFunction.mem_integers_place_iff]
+
+/-- A rational function `f` on `E_L` vanishes at `P(z)` exactly when the corresponding meromorphic
+function on `ℂ / L` vanishes at the class of `z`; this includes `f = 0`. -/
+theorem valuation_pointEquivDegreeOnePlace_weierstrassPoint_lt_one_iff (z : ℂ)
+    (f : L.weierstrassCurve.toAffine.FunctionField) :
+    (L.weierstrassCurve.toAffine.pointEquivDegreeOnePlace (L.weierstrassPoint z)).val.valuation f <
+      1 ↔ L.functionFieldEquiv f (mk z) = ((0 : ℂ) : OnePoint ℂ) := by
+  rw [L.valuation_pointEquivDegreeOnePlace_weierstrassPoint, L.valuation_place_lt_one_iff]
 
 /-- **Analytic orders are the valuations of the function field**: the order of a rational function
 `f` on `E_L` at the point `P(z)` is the order at the class of `z` of the corresponding meromorphic
