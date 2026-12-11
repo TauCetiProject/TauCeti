@@ -67,7 +67,7 @@ theorem permanent_succ_column {R : Type*} [CommSemiring R] {n : ℕ}
 open Classical in
 /-- The product of the permanents on a predicate and its complement is the sum of the
 weights of permutations preserving the predicate. -/
-theorem permanent_submatrix_mul_compl {V R : Type*} [Fintype V] [DecidableEq V]
+theorem permanent_submatrix_mul_compl_eq_sum_perm {V R : Type*} [Fintype V] [DecidableEq V]
     [CommSemiring R] (A : Matrix V V R)
     (p : V → Prop) [DecidablePred p] [Fintype {x // p x}] [Fintype {x // ¬p x}] :
     (A.submatrix (Subtype.val : {x // p x} → V) (Subtype.val : {x // p x} → V)).permanent *

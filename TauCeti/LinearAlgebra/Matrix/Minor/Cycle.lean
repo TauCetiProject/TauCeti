@@ -45,10 +45,12 @@ theorem principalMinor_mul_compl_eq_sum_perm (A : Matrix V V R) (s : Finset V) :
       (Subtype.val : {x // ¬x ∈ s} → V)).permanent =
       (A.submatrix (Subtype.val : (sᶜ : Finset V) → V)
         (Subtype.val : (sᶜ : Finset V) → V)).permanent := by
+    -- Composing the subtype inclusions with `e` preserves their underlying vertices, so
+    -- reindexing the complement matrix along `e` gives the matrix on `¬x ∈ s` definitionally.
     exact permanent_submatrix_equiv
       (A.submatrix (Subtype.val : (sᶜ : Finset V) → V) Subtype.val) e e
   rw [← he]
-  exact permanent_submatrix_mul_compl A (· ∈ s)
+  exact permanent_submatrix_mul_compl_eq_sum_perm A (· ∈ s)
 
 open Classical in
 /-- **Complementary principal-minor cycle expansion.** In characteristic two, the sum
@@ -68,7 +70,9 @@ theorem sum_principalMinor_mul_compl_eq_sum_isCycleOn (A : Matrix V V R) (v : V)
   simp_rw [hswap]
   rw [sum_comm]
   refine sum_congr rfl fun σ _ => ?_
-  have h := σ.sum_filter_mem_invariant v (∏ x, A (σ x) x)
-  simpa only [sum_filter, ite_and] using h
+  simp_rw [← ite_and]
+  rw [← sum_filter, sum_const, nsmul_eq_mul,
+    σ.natCast_card_filter_invariant_eq_ite_isCycleOn (R := R) v]
+  split_ifs <;> simp
 
 end Matrix

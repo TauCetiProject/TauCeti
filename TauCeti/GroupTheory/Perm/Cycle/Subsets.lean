@@ -12,8 +12,8 @@ import Mathlib.Data.Finset.SymmDiff
 /-!
 # Cancellation over invariant subsets
 
-In characteristic two, the sum of a constant over the invariant subsets of a permutation
-containing a distinguished point is that constant if the permutation is transitive,
+In characteristic two, the number of invariant subsets of a permutation
+containing a distinguished point is one if the permutation is transitive,
 and zero otherwise. In the latter case, toggling an orbit disjoint from the distinguished
 point pairs the subsets. Fixed points of the permutation count as singleton orbits.
 
@@ -31,13 +31,14 @@ namespace Equiv.Perm
 variable {V R : Type*} [Fintype V] [DecidableEq V] [Semiring R] [CharP R 2]
 
 open Classical in
-/-- In characteristic two, invariant subsets containing a distinguished point contribute
-once for a transitive permutation and cancel in pairs for every other permutation.
+/-- In characteristic two, the number of invariant subsets containing a distinguished point
+is one for a transitive permutation and zero for every other permutation.
 The identity on a singleton is transitive in the sense of `IsCycleOn`. -/
-theorem sum_filter_mem_invariant (σ : Perm V) (v : V) (a : R) :
-    (∑ s : Finset V with v ∈ s ∧ ∀ x, σ x ∈ s ↔ x ∈ s, a) =
-      if σ.IsCycleOn _root_.Set.univ then a else 0 := by
+theorem natCast_card_filter_invariant_eq_ite_isCycleOn (σ : Perm V) (v : V) :
+    (#{s : Finset V | v ∈ s ∧ ∀ x, σ x ∈ s ↔ x ∈ s} : R) =
+      if σ.IsCycleOn _root_.Set.univ then 1 else 0 := by
   classical
+  rw [← nsmul_one, ← sum_const]
   by_cases hc : σ.IsCycleOn _root_.Set.univ
   · rw [ite_eq_left hc]
     have hs (s : Finset V) :
@@ -63,11 +64,7 @@ theorem sum_filter_mem_invariant (σ : Perm V) (v : V) (a : R) :
         (v ∈ s ∆ t ∧ ∀ x, σ x ∈ s ∆ t ↔ x ∈ s ∆ t) ↔
           (v ∈ s ∧ ∀ x, σ x ∈ s ↔ x ∈ s) := by
       simp only [mem_symmDiff, hvt, not_false_eq_true, and_true, false_and, or_false]
-      constructor
-      · rintro ⟨hv, h⟩
-        exact ⟨hv, fun x => by have := h x; have := ht x; tauto⟩
-      · rintro ⟨hv, h⟩
-        exact ⟨hv, fun x => by have := h x; have := ht x; tauto⟩
+      exact and_congr_right fun _ => forall_congr' fun x => by have := ht x; tauto
     apply sum_ninvolution (fun s => s ∆ t)
     · intro s
       simp only [hi]

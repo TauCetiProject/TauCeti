@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Matrix.Permanent
-public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
+public import TauCeti.LinearAlgebra.Matrix.LeibnizPart
 public import Mathlib.Algebra.CharP.Two
 
 /-!
@@ -24,9 +23,7 @@ variable {V R : Type*} [Fintype V] [DecidableEq V] [CommRing R] [CharP R 2]
 
 /-- The determinant equals the permanent in characteristic two. -/
 theorem det_eq_permanent_of_charTwo (A : Matrix V V R) : A.det = A.permanent := by
-  rw [det_apply, permanent]
-  refine Finset.sum_congr rfl fun σ _ => ?_
-  rcases Int.units_eq_one_or (Equiv.Perm.sign σ) with h | h <;>
-    simp [h, CharTwo.neg_eq]
+  rw [← leibnizPart_one_sub_leibnizPart_neg_one,
+    ← leibnizPart_one_add_leibnizPart_neg_one, CharTwo.sub_eq_add]
 
 end Matrix
