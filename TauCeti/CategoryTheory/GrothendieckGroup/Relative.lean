@@ -92,6 +92,7 @@ split, as all short exact sequences of finitely generated projective modules do.
 * `TauCeti.RelativeK0.toSplitK0_comp_map`: the difference maps are natural in commuting squares.
 * `TauCeti.RelativeK0.map_id` and `TauCeti.RelativeK0.map_comp`: the maps induced by commuting
   squares are functorial, for the identity square and for vertically pasted squares.
+* `TauCeti.RelativeK0.map_congr`: isomorphic squares induce the same map.
 
 ## References
 
@@ -838,6 +839,24 @@ theorem map_id : map (𝟭 C) (𝟭 D) (T.rightUnitor ≪≫ T.leftUnitor.symm) 
   hom_ext fun x ↦ by
     rw [map_of, AddMonoidHom.id_apply]
     exact of_congr (mkIso (Iso.refl _) (Iso.refl _) (by dsimp only [tripleMap]; simp))
+
+/-- **Isomorphic squares induce the same map.** If natural isomorphisms `φ : F ≅ F'` and
+`ψ : G ≅ G'` carry `e : T ⋙ G ≅ F ⋙ T'` to `e' : T ⋙ G' ≅ F' ⋙ T'`, that is,
+`T' φ ∘ e = e' ∘ ψ T` componentwise, then the squares induce the same map `K₀(T) → K₀(T')`. -/
+theorem map_congr {F' : C ⥤ C'} {G' : D ⥤ D'} (e' : T ⋙ G' ≅ F' ⋙ T')
+    [F'.PreservesZeroMorphisms] [PreservesBiproductsOfShape WalkingPair F'] (φ : F ≅ F')
+    (ψ : G ≅ G')
+    (h : ∀ X, e.hom.app X ≫ T'.map (φ.hom.app X) = ψ.hom.app (T.obj X) ≫ e'.hom.app X) :
+    map F G e = map F' G' e' :=
+  hom_ext fun ⟨P, Q, α⟩ ↦ by
+    rw [map_of_mk, map_of_mk]
+    -- The components of `φ` at the two ends form an isomorphism of the image triples.
+    refine of_congr (mkIso (φ.app P) (φ.app Q) ?_)
+    have hP : T'.map (φ.hom.app P) ≫ e'.inv.app P = e.inv.app P ≫ ψ.hom.app (T.obj P) := by
+      rw [← cancel_epi (e.hom.app P), reassoc_of% h P]
+      simp
+    simp only [Iso.trans_hom, Iso.symm_hom, Iso.app_hom, Iso.app_inv, Functor.mapIso_hom,
+      Category.assoc, reassoc_of% hP, h Q, ψ.hom.naturality_assoc]
 
 end RelativeK0
 

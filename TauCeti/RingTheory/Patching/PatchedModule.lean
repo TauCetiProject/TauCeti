@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.Finiteness.Projective
 public import Mathlib.RingTheory.LocalRing.Pullback
+public import TauCeti.Algebra.Ring.Opposite
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Extension
 
 /-!
@@ -526,7 +527,7 @@ fibre product are patched, as left modules over the opposite rings. -/
 theorem op_pullback_comm_sq (π₁ : A₁ →+* Q) (π₂ : A₂ →+* Q) :
     (RingHom.op π₁).comp (RingHom.op (π₁.pullbackFst π₂)) =
       (RingHom.op π₂).comp (RingHom.op (π₁.pullbackSnd π₂)) :=
-  RingHom.ext fun x ↦ congrArg MulOpposite.op (RingHom.congr_fun (π₁.pullback_comm_sq π₂) x.unop)
+  RingHom.op_comp_op_eq_op_comp_op (π₁.pullback_comm_sq π₂)
 
 /-- The square `RingHom.op_pullback_comm_sq` of opposite rings satisfies the fibre-product
 hypothesis of `TauCeti.bijective_toPatchedModule`: a pair `(a₁, a₂)` of elements of `A₁ᵐᵒᵖ` and

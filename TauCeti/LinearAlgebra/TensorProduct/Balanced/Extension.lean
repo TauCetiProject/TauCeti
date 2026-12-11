@@ -581,6 +581,16 @@ theorem cancelBaseChange_comp_map {P' : Type*} [AddCommGroup P'] [Module R P'] (
   | tmul s p => simp
   | add x y hx hy => rw [tmul_add, _root_.map_add, _root_.map_add, hx, hy]
 
+variable {f g} in
+/-- `T`-linear maps out of `T ⊗_S (S ⊗_R P)` agree once they agree on the tensors `1 ⊗ (1 ⊗ p)`. -/
+theorem hom_ext₂ {M : Type*} [AddCommGroup M] [Module T M]
+    {φ ψ : BalancedExtension g (BalancedExtension f P) →ₗ[T] M}
+    (h : ∀ p, φ (tmul g 1 (tmul f 1 p)) = ψ (tmul g 1 (tmul f 1 p))) : φ = ψ :=
+  hom_ext fun y ↦ by
+    induction y using induction_on with
+    | tmul s p => rw [tmul_eq_smul_one_tmul s p, one_tmul_smul, map_smul, map_smul, h]
+    | add x y hx hy => rw [tmul_add, _root_.map_add, _root_.map_add, hx, hy]
+
 end Composition
 
 section RightUnit

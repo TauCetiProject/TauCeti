@@ -53,7 +53,7 @@ example (v : (ZMod 5)ˣ) :
 determinant is `±1`, while `2 ≠ ±1` in `𝔽₅`. -/
 theorem boundaryUnit_two_ne_zero : boundaryUnit (ZMod.unitOfCoprime 2 (by norm_num)) ≠ 0 := by
   intro h
-  obtain ⟨x, hx⟩ := (KZero.Relative.exact_map_boundary _ ZMod.intCast_surjective _).1 h
+  obtain ⟨x, hx⟩ := (KZero.Relative.exact_algebraicK1Map_boundary _ ZMod.intCast_surjective _).1 h
   have hdet := congrArg (fun y ↦ (AlgebraicK1.det (ZMod 5) y.toMul : ZMod 5)) hx
   simp only [MonoidHom.toAdditive_apply_apply, toMul_ofMul, AlgebraicK1.det_map,
     AlgebraicK1.det_ofUnits, ZMod.coe_unitOfCoprime] at hdet
@@ -66,7 +66,8 @@ theorem boundaryUnit_two_ne_zero : boundaryUnit (ZMod.unitOfCoprime 2 (by norm_n
 theorem boundaryUnit_neg_one : boundaryUnit (-1) = 0 := by
   have h : (-1 : (ZMod 5)ˣ) = Units.map (Int.castRingHom (ZMod 5) : ℤ →* ZMod 5) (-1) :=
     Units.ext (by simp)
-  rw [boundaryUnit, h, ← AlgebraicK1.map_ofUnits, KZero.Relative.boundary_ofMul_map_eq_zero]
+  rw [boundaryUnit, h, ← AlgebraicK1.map_ofUnits,
+    KZero.Relative.boundary_ofMul_algebraicK1Map_eq_zero]
 
 /-- `δ(4) = 0`, since `4 = -1` in `𝔽₅`. -/
 example : boundaryUnit (ZMod.unitOfCoprime 4 (by norm_num)) = 0 := by
@@ -172,7 +173,7 @@ example {R : Type} [Ring R] (I : Ideal R) [I.IsTwoSided] :
         (RelativeK0.toSplitK0.{0}
           (RingHom.op (Ideal.Quotient.mk I)).finiteProjectiveModulesExtendScalars)
         (KZero.map (Ideal.Quotient.mk I)) :=
-  ⟨KZero.Relative.exact_map_boundary _ Ideal.Quotient.mk_surjective,
+  ⟨KZero.Relative.exact_algebraicK1Map_boundary _ Ideal.Quotient.mk_surjective,
     KZero.Relative.exact_boundary_toSplitK0 _, KZero.exact_toSplitK0_map _⟩
 
 /-- A morphism of ring/ideal pairs `g : (R, I) → (R', I')`, `g(I) ⊆ I'`, induces a map
@@ -219,6 +220,6 @@ example {R : Type} [Ring R] :
     hinj ((KZero.exact_toSplitK0_map f).apply_apply_eq_zero z |>.trans (map_zero _).symm)
   obtain ⟨y, rfl⟩ := (KZero.Relative.exact_boundary_toSplitK0 f z).1 hz
   rw [← ofMul_toMul y, ← AlgebraicK1.map_map_of_comp_eq_id hs' y.toMul,
-    KZero.Relative.boundary_ofMul_map_eq_zero]
+    KZero.Relative.boundary_ofMul_algebraicK1Map_eq_zero]
 
 end TauCeti.Examples.KZeroRelative

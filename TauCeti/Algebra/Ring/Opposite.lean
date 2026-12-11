@@ -14,6 +14,8 @@ public import Mathlib.Algebra.Ring.Opposite
 
 The canonical equivalence `RingEquiv.opOp A` identifies a semiring with its double opposite.
 The inverse-pair instances here allow semilinear maps along this equivalence to invert and compose.
+The lemma `RingHom.op_comp_op_eq_op_comp_op` carries a commuting square of ring homomorphisms to
+the square of their opposites.
 The lemma `RingHom.surjective_op_iff` transfers surjectivity between a ring homomorphism and its
 opposite. The lemma `TauCeti.op_mul_op_eq_add_neg_op` transports a commutator relation to the
 opposite ring.
@@ -46,6 +48,14 @@ theorem op_mul_op_eq_add_neg_op {R : Type*} [AddGroup R] [Mul R] {x y a : R}
 end TauCeti
 
 namespace RingHom
+
+/-- A commuting square `h ∘ f = f' ∘ g` of ring homomorphisms gives the commuting square of their
+opposites. -/
+theorem op_comp_op_eq_op_comp_op {R S R' S' : Type*} [NonAssocSemiring R] [NonAssocSemiring S]
+    [NonAssocSemiring R'] [NonAssocSemiring S'] {f : R →+* S} {g : R →+* R'} {h : S →+* S'}
+    {f' : R' →+* S'} (hsq : h.comp f = f'.comp g) :
+    (RingHom.op h).comp (RingHom.op f) = (RingHom.op f').comp (RingHom.op g) :=
+  RingHom.ext fun x ↦ congrArg MulOpposite.op (RingHom.congr_fun hsq x.unop)
 
 /-- A ring homomorphism is surjective on opposite rings exactly when it is surjective
 on the original rings. -/
