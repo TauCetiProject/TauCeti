@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import TauCeti.Combinatorics.Ramsey.Schur
 import TauCeti.Combinatorics.Ramsey.Uniformity.Two
 
 /-!
