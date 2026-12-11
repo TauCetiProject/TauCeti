@@ -170,31 +170,34 @@ theorem measurableSet_of_mem_inf {u : Set Ω} {P Q : Finpartition u}
 /-- Refining a measurable finite partition along two measurable sets produces a measurable
 common refinement of the partition and of both split partitions, with at most four times as many
 parts. -/
-theorem exists_measurable_le_splitPartition_card_le (P : Finpartition (Set.univ : Set Ω))
+theorem exists_measurable_le_splitPartition_card_le {u : Set Ω} (P : Finpartition u)
     (hP : ∀ p ∈ P.parts, MeasurableSet p) {S T : Set Ω} (hS : MeasurableSet S)
     (hT : MeasurableSet T) :
-    ∃ (Q : Finpartition (Set.univ : Set Ω)) (_ : ∀ q ∈ Q.parts, MeasurableSet q),
-      Q ≤ P ∧ Q ≤ splitPartition Set.univ S ∧ Q ≤ splitPartition Set.univ T ∧
+    ∃ (Q : Finpartition u) (_ : ∀ q ∈ Q.parts, MeasurableSet q),
+      Q ≤ P ∧ Q ≤ splitPartition u S ∧ Q ≤ splitPartition u T ∧
         Q.parts.card ≤ 4 * P.parts.card := by
-  have hPS : ∀ p ∈ (splitPartition Set.univ S).parts, MeasurableSet p := fun _ hp =>
-    measurableSet_of_mem_splitPartition MeasurableSet.univ hS hp
-  have hPT : ∀ p ∈ (splitPartition Set.univ T).parts, MeasurableSet p := fun _ hp =>
-    measurableSet_of_mem_splitPartition MeasurableSet.univ hT hp
-  have hPPS : ∀ q ∈ (P ⊓ splitPartition Set.univ S).parts, MeasurableSet q := fun _ hq =>
+  have hu : MeasurableSet u := by
+    rw [← P.sUnion_parts]
+    exact P.parts.finite_toSet.measurableSet_sUnion hP
+  have hPS : ∀ p ∈ (splitPartition u S).parts, MeasurableSet p := fun _ hp =>
+    measurableSet_of_mem_splitPartition hu hS hp
+  have hPT : ∀ p ∈ (splitPartition u T).parts, MeasurableSet p := fun _ hp =>
+    measurableSet_of_mem_splitPartition hu hT hp
+  have hPPS : ∀ q ∈ (P ⊓ splitPartition u S).parts, MeasurableSet q := fun _ hq =>
     measurableSet_of_mem_inf hP hPS hq
-  refine ⟨(P ⊓ splitPartition Set.univ S) ⊓ splitPartition Set.univ T,
+  refine ⟨(P ⊓ splitPartition u S) ⊓ splitPartition u T,
     fun _ hq => measurableSet_of_mem_inf hPPS hPT hq,
     le_trans inf_le_left inf_le_left, le_trans inf_le_left inf_le_right, inf_le_right, ?_⟩
   calc
-    ((P ⊓ splitPartition Set.univ S) ⊓ splitPartition Set.univ T).parts.card
-        ≤ (P ⊓ splitPartition Set.univ S).parts.card * (splitPartition Set.univ T).parts.card :=
+    ((P ⊓ splitPartition u S) ⊓ splitPartition u T).parts.card
+        ≤ (P ⊓ splitPartition u S).parts.card * (splitPartition u T).parts.card :=
       card_parts_inf_le_mul _ _
-    _ ≤ (P.parts.card * (splitPartition Set.univ S).parts.card) *
-        (splitPartition Set.univ T).parts.card :=
+    _ ≤ (P.parts.card * (splitPartition u S).parts.card) *
+        (splitPartition u T).parts.card :=
       Nat.mul_le_mul_right _ (card_parts_inf_le_mul P _)
     _ ≤ (P.parts.card * 2) * 2 := Nat.mul_le_mul
-      (Nat.mul_le_mul_left _ (card_parts_splitPartition_le Set.univ S))
-      (card_parts_splitPartition_le Set.univ T)
+      (Nat.mul_le_mul_left _ (card_parts_splitPartition_le u S))
+      (card_parts_splitPartition_le u T)
     _ = 4 * P.parts.card := by omega
 
 /-- A part of a finite partition is measurable when it is a union of parts of a measurable
@@ -202,25 +205,7 @@ refinement. -/
 theorem measurableSet_of_mem_of_le {u : Set Ω} {P Q : Finpartition u}
     (hQ : ∀ q ∈ Q.parts, MeasurableSet q) (href : Q ≤ P) {p : Set Ω} (hp : p ∈ P.parts) :
     MeasurableSet p := by
-  classical
-  let parts := Q.parts.filter fun q => q ⊆ p
-  have hp_eq : p = ⋃₀ (parts : Set (Set Ω)) := by
-    ext x
-    constructor
-    · intro hx
-      have hx_parts : x ∈ ⋃₀ (Q.parts : Set (Set Ω)) := by
-        rw [← Finset.sup_id_set_eq_sUnion, Q.sup_parts]
-        exact P.le hp hx
-      obtain ⟨q, hq, hxq⟩ := Set.mem_sUnion.1 hx_parts
-      obtain ⟨p', hp', hqp'⟩ := href hq
-      have hp'p : p' = p := P.disjoint.elim hp' hp <|
-        Set.not_disjoint_iff.2 ⟨x, hqp' hxq, hx⟩
-      exact Set.mem_sUnion.2 ⟨q, Finset.mem_filter.2 ⟨hq, hp'p ▸ hqp'⟩, hxq⟩
-    · intro hx
-      obtain ⟨q, hq, hxq⟩ := Set.mem_sUnion.1 hx
-      exact (Finset.mem_filter.1 hq).2 hxq
-  rw [hp_eq]
-  exact parts.finite_toSet.measurableSet_sUnion fun q hq =>
-    hQ q (Finset.mem_filter.1 hq).1
+  rw [eq_sUnion_of_le href hp]
+  exact (Q.parts.finite_toSet.sep _).measurableSet_sUnion fun q hq => hQ q hq.1
 
 end Finpartition

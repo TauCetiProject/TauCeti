@@ -159,20 +159,17 @@ private theorem mu_bot_splitPartition {T : Finset α} (hTs : T ⊆ s)
       mu 𝕜 (⊥ : NoncrossingPartition T) ⊤ * mu 𝕜 (⊥ : NoncrossingPartition (s \ T)) ⊤ := by
   have hμ₀ : mu 𝕜 (⊥ : NoncrossingPartition (∅ : Finset α)) ⊤ = 1 := by
     rw [Subsingleton.elim (⊤ : NoncrossingPartition (∅ : Finset α)) ⊥, mu_self]
-  rcases T.eq_empty_or_nonempty with rfl | hT
-  · rw [hμ₀, one_mul, sdiff_empty, mu_bot_eq_prod_mu, parts_splitPartition, inter_empty,
-      sdiff_empty]
-    rcases s.eq_empty_or_nonempty with rfl | hs
-    · simp [hμ₀]
-    · rw [Finset.bot_eq_empty, erase_insert (by simp [hs.ne_empty.symm]), prod_singleton]
-  rcases (s \ T).eq_empty_or_nonempty with hsT | hsT
-  · obtain rfl : T = s := hTs.antisymm (sdiff_eq_empty_iff_subset.1 hsT)
-    rw [hsT, hμ₀, mul_one, mu_bot_eq_prod_mu, parts_splitPartition, inter_self, sdiff_self,
-      pair_comm, Finset.bot_eq_empty, erase_insert (by simp [hT.ne_empty.symm]), prod_singleton]
-  rw [mu_bot_eq_prod_mu, parts_splitPartition_of_le hTs hT.ne_empty hsT.ne_empty,
-    prod_pair fun h : T = s \ T => ?_]
-  obtain ⟨t, ht⟩ := hT
-  exact (mem_sdiff.1 (h ▸ ht : t ∈ s \ T)).2 ht
+  -- The empty block contributes 1, so we can multiply over both candidate blocks.
+  rw [mu_bot_eq_prod_mu, parts_splitPartition, inf_eq_right.2 hTs, Finset.bot_eq_empty,
+    prod_erase _ (f := fun B => mu 𝕜 (⊥ : NoncrossingPartition B) ⊤) hμ₀]
+  by_cases h : T = s \ T
+  · -- Disjoint blocks coincide only when both are empty.
+    have hd : Disjoint T (s \ T) := disjoint_sdiff_self_right
+    rw [← h] at hd
+    have hT := (disjoint_self_iff_empty T).1 hd
+    rw [← h, hT]
+    simp [hμ₀]
+  · exact prod_pair h
 
 omit hm₁ hm₂ hx hne hmin₁ hmin₂ in
 /-- Let `m₁ < m₂` be the two first positions of `s`. Removing the partition into one part, the
