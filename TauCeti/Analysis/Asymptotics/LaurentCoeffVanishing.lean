@@ -11,7 +11,7 @@ public import TauCeti.Algebra.MonoidAlgebra.CharEval.TorusCharacter
 
 import Mathlib.Analysis.SpecificLimits.Normed
 import Mathlib.LinearAlgebra.LinearIndependent.Basic
-import TauCeti.Algebra.Group.ZPow
+import TauCeti.Algebra.Group.Pow
 
 /-!
 # Vanishing of Laurent coefficients of low level from decay along rays
