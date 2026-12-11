@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors, Axel Delaval, Jie Xu, Shitan Xu
 -/
 module
 
+public import Mathlib.AlgebraicGeometry.Morphisms.Flat
 public import Mathlib.RingTheory.Spectrum.Prime.FreeLocus
 public import TauCeti.Algebra.Category.ModuleCat.CartanMap.Basic
+public import TauCeti.AlgebraicGeometry.Modules.Sections
 public import TauCeti.AlgebraicGeometry.Modules.Tilde.Dual
 public import TauCeti.AlgebraicGeometry.VectorBundle.Dual.Basic
 public import TauCeti.AlgebraicGeometry.VectorBundle.Rank
@@ -168,6 +170,26 @@ theorem _root_.AlgebraicGeometry.Scheme.Modules.isFiniteLocallyFree_iff_forall_i
     (fun U ↦ U.property) (iSup_affineOpens_eq_top X) fun U ↦ h U.val U.property
 
 namespace FiniteLocallyFreeSheaf
+
+open _root_.AlgebraicGeometry.Scheme.Modules Opposite in
+/-- Sections of a finite locally free sheaf on an affine open of a scheme flat over
+`Spec R` form a flat `R`-module. -/
+theorem _root_.AlgebraicGeometry.Scheme.Modules.flat_sectionsBase_of_isAffineOpen
+    (R : Type u) [CommRing R] {X : Scheme.{u}} [X.Over (Spec (.of R))]
+    [Flat (X ↘ Spec (.of R))] (M : X.Modules) [M.IsQuasicoherent]
+    (hM : Scheme.Modules.isFiniteLocallyFree X M) {W : X.Opens} (hW : IsAffineOpen W) :
+    Module.Flat R (((sectionsBasePresheafFunctor R).obj M).obj (op W)) := by
+  let : Algebra R Γ(X, W) := ((X.baseRingToStructurePresheaf R).app (op W)).hom.toAlgebra
+  let : Module R Γ(M, W) := sectionsBaseModule R M W
+  have : IsScalarTower R Γ(X, W) Γ(M, W) := .of_compHom _ _ _
+  have := (M.isFiniteLocallyFree_iff_forall_isAffineOpen.mp hM W hW).2
+  have hFlat : (((X.baseRingToStructurePresheaf R).app (op W)).hom).Flat := by
+    rw [X.baseRingToStructurePresheaf_app_eq_appLE R, CommRingCat.hom_comp]
+    exact (RingHom.Flat.of_bijective
+      (ConcreteCategory.bijective_of_isIso (Scheme.ΓSpecIso (.of R)).inv)).comp
+      ((X ↘ Spec (.of R)).flat_appLE (isAffineOpen_top _) hW le_top)
+  have : Module.Flat R Γ(X, W) := hFlat
+  exact Module.Flat.trans R Γ(X, W) Γ(M, W)
 
 -- The body is exposed because the dependent unit and counit component equations below only
 -- typecheck when the corresponding functor projections reduce.
