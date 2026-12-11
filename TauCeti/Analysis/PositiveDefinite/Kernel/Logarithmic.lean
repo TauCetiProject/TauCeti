@@ -15,9 +15,9 @@ import TauCeti.Analysis.SpecialFunctions.Integrals.FrullaniExp
 import TauCeti.Analysis.SpecialFunctions.Log.PosLog
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 import TauCeti.MeasureTheory.Group.Convolution.LIntegral
+import TauCeti.MeasureTheory.Group.Convolution.NullSingletonClass
 import TauCeti.MeasureTheory.Integral.Prod.Swap
 import TauCeti.MeasureTheory.Measure.Prod.Diagonal
-import TauCeti.MeasureTheory.Measure.Typeclasses.NullSingletonClass
 
 /-!
 # The logarithmic kernel is conditionally strictly positive definite

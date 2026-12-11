@@ -146,8 +146,10 @@ private theorem exists_tendsto_logarithmicEnergy_of_ae_mem_Icc (hV : Continuous 
   have hε : Tendsto (fun n : ℕ ↦ ((n : ℝ) + 1)⁻¹) atTop (𝓝 0) :=
     tendsto_inv_atTop_zero.comp (tendsto_atTop_add_const_right _ 1 tendsto_natCast_atTop_atTop)
   -- The smoothings are carried by `[-M, M + 1]`, where `V` is bounded.
-  have hsupp (n : ℕ) := μ.ae_mem_Icc_uniformSmoothing hM (hεpos n).le
-    (inv_le_one_of_one_le₀ (by simp))
+  have hsupp (n : ℕ) : ∀ᵐ x ∂(μ.uniformSmoothing ((n : ℝ) + 1)⁻¹ : Measure ℝ),
+      x ∈ Icc (-M) (M + 1) :=
+    (μ.ae_mem_Icc_uniformSmoothing hM (hεpos n).le).mono fun _ hx ↦
+      Icc_subset_Icc_right (by gcongr; exact inv_le_one_of_one_le₀ (by simp)) hx
   obtain ⟨C, hC⟩ := isCompact_Icc.exists_bound_of_continuousOn (s := Icc (-M) (M + 1))
     hV.continuousOn
   have hνV (n : ℕ) : Integrable V (μ.uniformSmoothing ((n : ℝ) + 1)⁻¹ : Measure ℝ) :=

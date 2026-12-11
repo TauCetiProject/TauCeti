@@ -27,7 +27,7 @@ it moves mass by at most `|ε|`, and it converges weakly to `μ` as `ε` tends t
 * `MeasureTheory.ProbabilityMeasure.coe_uniformSmoothing_le`: at a scale `ε > 0` the smoothing
   has density at most `ε⁻¹`.
 * `MeasureTheory.ProbabilityMeasure.ae_mem_Icc_uniformSmoothing`: smoothing a measure carried by
-  `[-M, M]` at a scale `ε ∈ [0, 1]` gives a measure carried by `[-M, M + 1]`.
+  `[a, b]` at a scale `ε ≥ 0` gives a measure carried by `[a, b + ε]`.
 * `MeasureTheory.ProbabilityMeasure.tendsto_integral_uniformSmoothing`: integrals of a continuous
   function that stays bounded where the smoothings put mass converge as the scale tends to zero.
 * `MeasureTheory.ProbabilityMeasure.tendsto_uniformSmoothing`: weak convergence as the scale tends
@@ -92,18 +92,17 @@ theorem integral_uniformSmoothing (μ : ProbabilityMeasure ℝ) (ε : ℝ) {f : 
   rw [coe_uniformSmoothing_eq_map] at hf ⊢
   exact integral_map (by fun_prop) hf
 
-/-- The uniform smoothing at a scale `ε ∈ [0, 1]` of a measure carried by `[-M, M]` is carried
-by `[-M, M + 1]`. -/
-theorem ae_mem_Icc_uniformSmoothing {μ : ProbabilityMeasure ℝ} {M ε : ℝ}
-    (hM : ∀ᵐ x ∂(μ : Measure ℝ), x ∈ Icc (-M) M) (hε₀ : 0 ≤ ε) (hε₁ : ε ≤ 1) :
-    ∀ᵐ x ∂(μ.uniformSmoothing ε : Measure ℝ), x ∈ Icc (-M) (M + 1) := by
-  rw [coe_uniformSmoothing_eq_map, ae_map_iff (p := fun x ↦ x ∈ Icc (-M) (M + 1)) (by fun_prop)
+/-- The uniform smoothing at a scale `ε ≥ 0` of a measure carried by `[a, b]` is carried by
+`[a, b + ε]`. -/
+theorem ae_mem_Icc_uniformSmoothing {μ : ProbabilityMeasure ℝ} {a b ε : ℝ}
+    (h : ∀ᵐ x ∂(μ : Measure ℝ), x ∈ Icc a b) (hε : 0 ≤ ε) :
+    ∀ᵐ x ∂(μ.uniformSmoothing ε : Measure ℝ), x ∈ Icc a (b + ε) := by
+  rw [coe_uniformSmoothing_eq_map, ae_map_iff (p := fun x ↦ x ∈ Icc a (b + ε)) (by fun_prop)
     measurableSet_Icc]
-  filter_upwards [Measure.quasiMeasurePreserving_fst.ae hM,
+  filter_upwards [Measure.quasiMeasurePreserving_fst.ae h,
     Measure.quasiMeasurePreserving_snd.ae
       (ae_restrict_mem (μ := volume) (s := Icc (0 : ℝ) 1) measurableSet_Icc)] with p h₁ h₂
-  have : ε * p.2 ∈ Icc 0 1 :=
-    ⟨mul_nonneg hε₀ h₂.1, (mul_le_of_le_one_right hε₀ h₂.2).trans hε₁⟩
+  have : ε * p.2 ∈ Icc 0 ε := ⟨mul_nonneg hε h₂.1, mul_le_of_le_one_right hε h₂.2⟩
   exact ⟨by linarith [h₁.1, this.1], by linarith [h₁.2, this.2]⟩
 
 /-- Integrals of a continuous `g` against the uniform smoothings at scales `ε i → 0` converge to
