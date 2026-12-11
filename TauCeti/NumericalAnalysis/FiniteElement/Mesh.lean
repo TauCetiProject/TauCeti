@@ -176,6 +176,13 @@ theorem closure_domainOpens :
   rw [(M.cell i).isClosed_closedInterior.closure_eq] at he
   exact closure_mono (interior_mono (M.closedInterior_subset_domain i)) (he.symm ▸ hi)
 
+/-- The frontier of the open mesh domain is the frontier of the closed mesh region. -/
+@[simp]
+theorem frontier_interior_domain : frontier (interior M.domain) = frontier M.domain := by
+  have h := M.closure_domainOpens
+  rw [M.coe_domainOpens] at h
+  simp only [frontier, h, interior_interior, M.isClosed_domain.closure_eq]
+
 /-- Maximum of the diameters of the closed cells (zero for the empty mesh). -/
 noncomputable def meshSize : ℝ := ⨆ i, Metric.diam (M.cell i).closedInterior
 
