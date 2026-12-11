@@ -266,6 +266,23 @@ theorem bddBelow_range_logarithmicConfinement {V : ℝ → ℝ} (hV : LowerSemic
   · exact hx (mem_insert_of_mem 0 hy)
   · exact (hx (mem_insert 0 K)).trans (hle hy)
 
+/-- The quadratic potential `x ^ 2 / 2` of the Gaussian beta gas is lower semicontinuous. -/
+theorem lowerSemicontinuous_sq_div_two : LowerSemicontinuous fun x : ℝ ↦ x ^ 2 / 2 :=
+  ((continuous_pow 2).div_const 2).lowerSemicontinuous
+
+/-- The confinement term of the quadratic potential `x ^ 2 / 2` is bounded below. -/
+theorem exists_le_logarithmicConfinement_sq_div_two :
+    ∃ b : ℝ, ∀ x, b ≤ logarithmicConfinement (fun x : ℝ ↦ x ^ 2 / 2) x := by
+  obtain ⟨b, hb⟩ := bddBelow_range_logarithmicConfinement lowerSemicontinuous_sq_div_two
+    tendsto_logarithmicConfinement_sq_div_two
+  exact ⟨b, fun x ↦ hb (mem_range_self x)⟩
+
+/-- The energy kernel of the quadratic potential `x ^ 2 / 2` is bounded below. -/
+theorem exists_le_logarithmicEnergyKernel_sq_div_two :
+    ∃ a : ℝ, ∀ z, (a : EReal) ≤ logarithmicEnergyKernel (fun x : ℝ ↦ x ^ 2 / 2) z := by
+  obtain ⟨b, hb⟩ := exists_le_logarithmicConfinement_sq_div_two
+  exact ⟨_, coe_two_mul_le_logarithmicEnergyKernel hb⟩
+
 /-- Weighted logarithmic energy. For a kernel bounded below by a real constant, the energy
 is its extended integral against the square of `μ`. The kernel is shifted by its infimum
 before taking the nonnegative lower integral. When the kernel is not bounded below, the shift is

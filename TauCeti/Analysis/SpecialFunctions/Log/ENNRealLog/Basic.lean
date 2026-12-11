@@ -34,6 +34,8 @@ eventually positive; if moreover `ε i → 0`, it forces `u i → 0` at an expon
   bounds `exp (r i / ε i) ≤ u i` with `r i → t` give the lower rate at least `t`.
 * `TauCeti.ENNReal.eventually_pos_of_limsup_coe_mul_log_lt_zero`: a negative limsup of scaled
   logarithms forces eventually positive multipliers.
+* `TauCeti.ENNReal.eventually_le_ofReal_exp_div_of_limsup_lt`: a limsup of scaled logarithms
+  below `c` gives the eventual bounds `u i ≤ exp (c / ε i)`.
 * `TauCeti.ENNReal.tendsto_zero_of_limsup_coe_mul_log_lt_zero`: at multipliers tending to `0`, a
   negative limsup of scaled logarithms forces the sequence to tend to `0`.
 -/
@@ -115,6 +117,21 @@ theorem eventually_pos_of_limsup_coe_mul_log_lt_zero {u : ι → ℝ≥0∞}
   refine pos_iff_ne_zero.2 fun h0 => ?_
   simp [h0] at hi
 
+/-- If the scaled logarithms `ε i * log (u i)` have limsup below a real number `c` and the
+multipliers are eventually positive, then eventually `u i ≤ exp (c / ε i)`. -/
+theorem eventually_le_ofReal_exp_div_of_limsup_lt {u : ι → ℝ≥0∞} {c : ℝ}
+    (h : limsup (fun i => ((ε i : ℝ) : EReal) * ENNReal.log (u i)) l < c)
+    (hε : ∀ᶠ i in l, 0 < ε i) :
+    ∀ᶠ i in l, u i ≤ ENNReal.ofReal (Real.exp (c / ε i)) := by
+  filter_upwards [eventually_lt_of_limsup_lt h, hε] with i hi hεi
+  have hεi' : (0 : EReal) < ((ε i : ℝ) : EReal) := by exact_mod_cast hεi
+  -- Divide the exponent by the multiplier.
+  have hlog : ENNReal.log (u i) ≤ ENNReal.log (ENNReal.ofReal (Real.exp (c / ε i))) := by
+    rw [← EReal.exp_coe, EReal.log_exp, EReal.coe_div,
+      EReal.le_div_iff_mul_le hεi' (EReal.coe_ne_top _), mul_comm]
+    exact hi.le
+  exact ENNReal.log_le_log_iff.1 hlog
+
 /-- At multipliers `ε i` tending to `0`, a negative limsup of the scaled logarithms
 `ε i * log (u i)` forces `u i → 0`: below a negative rate `c`, eventually
 `u i ≤ exp (c / ε i)`, and these bounds tend to `0`. -/
@@ -132,15 +149,7 @@ theorem tendsto_zero_of_limsup_coe_mul_log_lt_zero (hε : Tendsto ε l (𝓝 0))
       simpa only [div_eq_mul_inv, Function.comp_def] using
         (tendsto_inv_nhdsGT_zero.comp hε').const_mul_atTop_of_neg (EReal.coe_neg'.1 hc0)
     simpa using ENNReal.tendsto_ofReal (Real.tendsto_exp_atBot.comp hdiv)
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hexp
-    (.of_forall fun _ => bot_le) ?_
-  filter_upwards [eventually_lt_of_limsup_lt hc, hpos] with i hi hεi
-  have hεi' : (0 : EReal) < ((ε i : ℝ) : EReal) := by exact_mod_cast hεi
-  -- Divide the exponent by the multiplier.
-  have hlog : ENNReal.log (u i) ≤ ENNReal.log (ENNReal.ofReal (Real.exp (c / ε i))) := by
-    rw [← EReal.exp_coe, EReal.log_exp, EReal.coe_div,
-      EReal.le_div_iff_mul_le hεi' (EReal.coe_ne_top _), mul_comm]
-    exact hi.le
-  exact ENNReal.log_le_log_iff.1 hlog
+  exact tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hexp
+    (.of_forall fun _ => bot_le) (eventually_le_ofReal_exp_div_of_limsup_lt hc hpos)
 
 end TauCeti.ENNReal

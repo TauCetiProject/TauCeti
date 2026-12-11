@@ -7,8 +7,6 @@ module
 
 public import Mathlib.Topology.MetricSpace.Thickening
 public import TauCeti.Probability.LargeDeviations.Basic
-import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLogExp
-import Mathlib.Data.EReal.Inv
 import TauCeti.Analysis.SpecialFunctions.Log.ENNRealLog.Basic
 import TauCeti.Data.EReal.Operations
 
@@ -157,19 +155,10 @@ function over a closed set `F`, the measure of `F` is eventually at most `exp (-
 threshold `c` may be negative. No goodness of the rate function is needed. -/
 theorem HasLDP.eventually_measure_le_of_lt_biInf (h : HasLDP l ε μ I) {F : Set X}
     (hF : IsClosed F) {c : ℝ} (hc : (c : EReal) < ((⨅ x ∈ F, I x : ℝ≥0∞) : EReal)) :
-    ∀ᶠ i in l, μ i F ≤ ENNReal.ofReal (Real.exp (-c / ε i)) := by
-  have hlt : limsup (fun i => ((ε i : ℝ) : EReal) * ENNReal.log (μ i F)) l <
-      ((-c : ℝ) : EReal) := by
-    refine (h.upper_bound _ hF).trans_lt ?_
-    rwa [EReal.coe_neg, EReal.neg_lt_neg_iff]
-  filter_upwards [eventually_lt_of_limsup_lt hlt, h.eventually_pos] with i hi hεi
-  have hεi' : (0 : EReal) < ((ε i : ℝ) : EReal) := by exact_mod_cast hεi
-  -- Divide the exponent by the inverse speed.
-  have hlog : ENNReal.log (μ i F) ≤ ENNReal.log (ENNReal.ofReal (Real.exp (-c / ε i))) := by
-    rw [← EReal.exp_coe, EReal.log_exp, EReal.coe_div,
-      EReal.le_div_iff_mul_le hεi' (EReal.coe_ne_top _), mul_comm]
-    exact hi.le
-  exact ENNReal.log_le_log_iff.1 hlog
+    ∀ᶠ i in l, μ i F ≤ ENNReal.ofReal (Real.exp (-c / ε i)) :=
+  ENNReal.eventually_le_ofReal_exp_div_of_limsup_lt
+    ((h.upper_bound _ hF).trans_lt (by rwa [EReal.coe_neg, EReal.neg_lt_neg_iff]))
+    h.eventually_pos
 
 /-- At an inverse speed tending to `0`, the measures of a closed set over which the rate function
 has a positive infimum tend to `0`. No goodness of the rate function is needed. -/
