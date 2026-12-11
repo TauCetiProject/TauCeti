@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Basic
+public import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Bounds
 import Mathlib.Analysis.Complex.LocallyUniformLimit
 import Mathlib.Analysis.Calculus.FDeriv.Pi
 import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
+import TauCeti.Analysis.Normed.Ring.InfiniteSum
 import TauCeti.LinearAlgebra.Matrix.PosDef.CoordinateBound
 
 /-!
@@ -101,6 +103,26 @@ theorem intVec_add (n m : ι → ℤ) : intVec (n + m) = intVec n + intVec m := 
   funext i
   simp
 
+omit [Fintype ι] in
+/-- `intVec` preserves negation. -/
+@[simp]
+theorem intVec_neg (n : ι → ℤ) : intVec (-n) = -intVec n := by
+  funext i
+  simp
+
+omit [Fintype ι] in
+/-- `intVec` preserves subtraction. -/
+@[simp]
+theorem intVec_sub (n m : ι → ℤ) : intVec (n - m) = intVec n - intVec m := by
+  funext i
+  simp
+
+/-- The dot product of integer vectors agrees with their integer dot product cast to `ℂ`. -/
+@[simp]
+theorem intVec_dotProduct_intVec (n m : ι → ℤ) :
+    intVec n ⬝ᵥ intVec m = ((n ⬝ᵥ m : ℤ) : ℂ) := by
+  simp [dotProduct]
+
 /-- The term `exp(πi (n + a)·Ω(n + a) + 2πi (n + a)·(z + b))` of the theta series with real
 characteristic `(a, b)`. -/
 noncomputable def riemannThetaCharTerm (a b : ι → ℝ) (z : ι → ℂ) (Ω : Matrix ι ι ℂ)
@@ -141,8 +163,7 @@ theorem norm_riemannThetaCharTerm (a b : ι → ℝ) (z : ι → ℂ) (Ω : Matr
           2 * π * ((fun i ↦ (n i : ℝ) + a i) ⬝ᵥ fun i ↦ (z i).im)) := by
   have hx : (fun i ↦ (n i : ℂ) + a i) = fun i ↦ (((n i : ℝ) + a i : ℝ) : ℂ) := by
     funext i
-    push_cast
-    rfl
+    simp only [Complex.ofReal_add, Complex.ofReal_intCast]
   have hq : ((fun i ↦ (((n i : ℝ) + a i : ℝ) : ℂ)) ⬝ᵥ
       (Ω *ᵥ fun i ↦ (((n i : ℝ) + a i : ℝ) : ℂ))).im =
         (fun i ↦ (n i : ℝ) + a i) ⬝ᵥ (Ω.map Complex.im *ᵥ fun i ↦ (n i : ℝ) + a i) := by
@@ -185,36 +206,11 @@ private theorem norm_riemannThetaCharTerm_le_majorant {a b : ι → ℝ} {z : ι
   nlinarith [mul_le_mul_of_nonneg_left h1 Real.pi_pos.le,
     mul_le_mul_of_nonneg_left h2 Real.pi_pos.le]
 
-/-- The shifted Gaussian `k ↦ exp(−π(c (k + a)² − 2S|k + a|))` is summable over `ℤ`. -/
-private theorem summable_exp_shift {c S : ℝ} (hc : 0 < c) (hS : 0 ≤ S) (a : ℝ) :
-    Summable fun k : ℤ ↦ Real.exp (-π * (c * ((k : ℝ) + a) ^ 2 - 2 * S * |(k : ℝ) + a|)) := by
-  have hsum := (summable_pow_mul_jacobiTheta₂_term_bound S (half_pos hc) 0).mul_left
-    (Real.exp (π * c * a ^ 2 + 2 * π * S * |a|))
-  refine Summable.of_nonneg_of_le (fun _ ↦ (Real.exp_pos _).le) (fun k ↦ ?_) hsum
-  simp only [pow_zero, one_mul, Int.cast_abs, ← Real.exp_add, Real.exp_le_exp]
-  have h1 : (k : ℝ) ^ 2 ≤ 2 * ((k : ℝ) + a) ^ 2 + 2 * a ^ 2 := by
-    nlinarith [sq_nonneg ((k : ℝ) + 2 * a)]
-  have h2 : |(k : ℝ) + a| ≤ |(k : ℝ)| + |a| := abs_add_le _ _
-  nlinarith [mul_le_mul_of_nonneg_left h1 (mul_pos Real.pi_pos hc).le,
-    mul_le_mul_of_nonneg_left h2 (mul_nonneg Real.pi_pos.le hS), abs_nonneg a]
-
 private theorem summable_majorant {c S : ℝ} (hc : 0 < c) (hS : 0 ≤ S) (a : ι → ℝ) :
-    Summable (majorant c S a) := by
-  classical
-  set f : ι → ℤ → ℝ := fun i k ↦
-    Real.exp (-π * (c * ((k : ℝ) + a i) ^ 2 - 2 * S * |(k : ℝ) + a i|))
-  have hf0 (i : ι) (k : ℤ) : 0 ≤ f i k := (Real.exp_pos _).le
-  refine summable_of_sum_le (c := ∏ i, ∑' k, f i k)
-    (fun n ↦ Finset.prod_nonneg fun i _ ↦ hf0 _ _) fun s ↦ ?_
-  calc ∑ n ∈ s, majorant c S a n
-      ≤ ∑ n ∈ Fintype.piFinset (fun i ↦ s.image (fun n : ι → ℤ ↦ n i)), ∏ i, f i (n i) :=
-        Finset.sum_le_sum_of_subset_of_nonneg
-          (fun n hn ↦ Fintype.mem_piFinset.2 fun i ↦ Finset.mem_image_of_mem _ hn)
-          (fun n _ _ ↦ Finset.prod_nonneg fun i _ ↦ hf0 _ _)
-    _ = ∏ i, ∑ k ∈ s.image (fun n : ι → ℤ ↦ n i), f i k := (Finset.prod_univ_sum _ _).symm
-    _ ≤ ∏ i, ∑' k, f i k :=
-        Finset.prod_le_prod₀ (fun i _ ↦ Finset.sum_nonneg fun k _ ↦ hf0 i k)
-          (fun i _ ↦ (summable_exp_shift hc hS (a i)).sum_le_tsum _ (fun k _ ↦ hf0 i k))
+    Summable (majorant c S a) :=
+  (summable_norm_prod_of_summable_norm (R := ℝ) (β := ℤ) (f := fun i k ↦
+    Real.exp (-π * (c * ((k : ℝ) + a i) ^ 2 - 2 * S * |(k : ℝ) + a i|)))
+    fun i ↦ (summable_exp_neg_mul_sq_sub_mul_abs hc hS (a i)).abs).of_norm
 
 /-- **Absolute convergence** of the theta series with characteristic for `Im Ω` positive
 definite, in particular on the Siegel upper half space (Mumford, Ch. II, Prop. 1.1). -/
@@ -292,10 +288,6 @@ theorem differentiable_riemannThetaChar (a b : ι → ℝ) {Ω : Matrix ι ι �
   exact hD.differentiableAt (hU.mem_nhds (hS i))
 
 /-! ### Quasi-periodicity -/
-
-private theorem intVec_dotProduct_intVec (n m : ι → ℤ) :
-    intVec n ⬝ᵥ intVec m = ((n ⬝ᵥ m : ℤ) : ℂ) := by
-  simp [dotProduct]
 
 /-- **Quasi-periodicity** of the theta function with characteristic: for symmetric `Ω` (for
 instance `Ω` in the Siegel upper half space) and `m, m′ ∈ ℤ^g`,
