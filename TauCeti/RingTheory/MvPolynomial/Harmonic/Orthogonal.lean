@@ -48,6 +48,10 @@ read through the trivial star structure `starRingOfComm`.
 * `MvPolynomial.linearSubst_mem_harmonicSubmodule`: if `M Mᵀ = 1`, the substitution along `M`
   maps `H_d` to itself.
 * `MvPolynomial.eval_harmonicRep_apply`: `(g • p)(x) = p (g⁻¹ x)`.
+* `MvPolynomial.linearSubst_linearSubst_of_mem_harmonicSubmodule_fin_two`: over a field of
+  characteristic zero with a square root `a` of `-1`, the substitution `T` along
+  `!![c, s; -s, c]` satisfies `T² q = ((c - a s)^l + (c + a s)^l) T q - (c² + s²)^l q` on the
+  harmonic homogeneous polynomials of degree `l` in two variables.
 
 ## References
 
@@ -149,5 +153,36 @@ theorem eval_harmonicRep_apply {d : ℕ} (g : Matrix.orthogonalGroup σ R)
   rfl
 
 end OrthogonalGroup
+
+section Field
+
+variable {K : Type*} [Field K] [CharZero K] {a : K}
+
+/-- Over a field of characteristic zero with a square root `a` of `-1`, the substitution `T`
+along `!![c, s; -s, c]` satisfies on the harmonic homogeneous polynomials of degree `l` in two
+variables the quadratic relation `T² q = ((c - a s)^l + (c + a s)^l) T q - (c² + s²)^l q`: it
+multiplies `(X₀ + a X₁)^l` by `(c - a s)^l` and `(X₀ - a X₁)^l` by `(c + a s)^l`. -/
+theorem linearSubst_linearSubst_of_mem_harmonicSubmodule_fin_two (ha : a ^ 2 = -1) (c s : K)
+    {l : ℕ} {q : MvPolynomial (Fin 2) K} (hq : q ∈ harmonicSubmodule (Fin 2) K l) :
+    linearSubst !![c, s; -s, c] (linearSubst !![c, s; -s, c] q) =
+      C ((c - a * s) ^ l + (c + a * s) ^ l) * linearSubst !![c, s; -s, c] q -
+        C ((c ^ 2 + s ^ 2) ^ l) * q := by
+  have hneg : (X 0 - C a * X 1 : MvPolynomial (Fin 2) K) = X 0 + C (-a) * X 1 := by
+    rw [map_neg, neg_mul, sub_eq_add_neg]
+  have hcs : c ^ 2 + s ^ 2 = (c - a * s) * (c + a * s) := by linear_combination s ^ 2 * ha
+  rw [harmonicSubmodule_fin_two_eq_span ha] at hq
+  obtain ⟨x, y, rfl⟩ := Submodule.mem_span_pair.1 hq
+  -- The two generators are eigenvectors of the substitution.
+  have hT (b : K) (hb : b ^ 2 = -1) (z : K) :
+      linearSubst !![c, s; -s, c] (z • (X 0 + C b * X 1 : MvPolynomial (Fin 2) K) ^ l) =
+        (c - b * s) ^ l • z • (X 0 + C b * X 1 : MvPolynomial (Fin 2) K) ^ l := by
+    rw [map_smul, map_pow, linearSubst_X_add_C_mul_X hb, mul_pow, ← map_pow, ← smul_eq_C_mul,
+      smul_comm]
+  rw [hneg, hcs, mul_pow, map_add, hT a ha, hT (-a) (by rw [neg_sq, ha]), map_add, map_smul,
+    hT a ha, map_smul, hT (-a) (by rw [neg_sq, ha])]
+  simp only [smul_eq_C_mul, map_add, map_mul, map_pow, map_sub, map_neg]
+  ring
+
+end Field
 
 end MvPolynomial
