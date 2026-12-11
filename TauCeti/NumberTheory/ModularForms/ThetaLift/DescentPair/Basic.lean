@@ -31,13 +31,15 @@ consists of
   part `(ψ_w)` at the level places.
 
 Attached to it are the level `K_O` (`TauCeti.ThetaLift.DescentPair.levelGroup`), the descent level
-of main for the image of `r` in the basis of `V`, with its character
+`TauCeti.ThetaLift.descentLevel` for the image of `r` in the basis of `V`, with its character
 `k ↦ ∏_{w ∈ Q} ψ_w⁻¹(det k_{w,00})` (`TauCeti.ThetaLift.DescentPair.levelChar`); the weight
 `(c_O, e_O)` with `c_O(τ, i) = k⁺(τ, i) + k⁻(τ, n - i)` and `e_O(τ) = -∑_{1 ≤ i < n} k⁻(τ, i)`;
-the forms on `V` of level `K_O` with this character (`TauCeti.ThetaLift.DescentPair.FormV`); the
+the forms on `V` of level `K_O` with this character (`TauCeti.ThetaLift.DescentPair.formsV`); the
 doubled parameter `l_O` of the weight (`TauCeti.ThetaLift.DescentPair.paramV`); the parameters on
 `W` that fit the pair (`TauCeti.ThetaLift.DescentPair.FitsParams`); the characters
-`ν_W = υ^{r₋}` and `ν_V = μ υ^{⌊n/2⌋}`; and the lift Hecke polynomials of forms on `V`
+`ν_W = υ^{r₋}` and `ν_V = μ υ^{⌊n/2⌋}` (`TauCeti.ThetaLift.DescentPair.charW`,
+`TauCeti.ThetaLift.DescentPair.charV`) with their values `χ(ϖ_w) q^{m/2}` at uniformisers
+(`TauCeti.ThetaLift.DescentPair.frobeniusValue`); and the lift Hecke polynomials of forms on `V`
 (`TauCeti.ThetaLift.DescentPair.HasLiftHeckePolynomial`).
 
 The forms are taken for any coefficient representation `ρ` of the archimedean group of `V`. The
@@ -53,12 +55,15 @@ The definitions follow `New.DescentPair`, `New.DescentPair.levelGroup`,
 lsernau/grh-lean at revision `72fead1` (Apache 2.0, Copyright 2026 Anthropic, PBC). Here the level
 places are finite sets of places rather than indexed families, the basis of `V` is `Fin n`, and the
 residue character is applied directly on the level, as in `TauCeti.ThetaLift.descentLevelChar`.
+The value `New.AutChar.frobValue` of `grh/src/Lib/Weil/Unramified/HeckeTransfer.lean` is
+`TauCeti.ThetaLift.DescentPair.frobeniusValue`, at a uniformiser given as an argument.
 -/
 
 public noncomputable section
 
 open IsDedekindDomain Matrix NumberField Representation TauCeti.GlobalNumberFields
 open TauCeti.DiscreteSeries
+open scoped WithZero
 
 namespace TauCeti.ThetaLift
 
@@ -70,13 +75,6 @@ local notation "U" => MonoidHom.ker
 
 /-- The units of the residue field of `E` at a finite place `w`. -/
 local notation "𝔽ˣ" w => (IsLocalRing.ResidueField (HeightOneSpectrum.adicCompletionIntegers E w))ˣ
-
-/-- The norm-one ideles, as the kernel of the norm to the maximal real subfield. -/
-def normOneIdelesToKer : normOneIdeles E⁺ E →ₜ* U where
-  toFun x := ⟨x.val, MonoidHom.mem_ker.mpr (mem_normOneIdeles_iff.mp x.prop)⟩
-  map_one' := rfl
-  map_mul' _ _ := rfl
-  continuous_toFun := continuous_induced_rng.2 continuous_subtypeVal
 
 /-- A descent pair: disjoint finite sets of chosen and twist places, none conjugate to itself or to
 another; a hermitian space `W` of rank `r` with signs, an embedding of the basis indices of `W` in
@@ -164,6 +162,7 @@ theorem levelChar_apply (k : O.levelGroup) :
       (BlockTriangularGroup.diagBlock (descentLabel (Set.range O.embedding)) true
         (columnFixingLevelResidue w k))) : ℂ) := by
   rw [levelChar, descentLevelChar_apply]
+  -- `Circle.coeHom` is the coercion `Circle → ℂ` by definition, and Mathlib has no `apply` lemma.
   rfl
 
 /-! ### The weight, the forms on `V` and the doubled parameter -/
@@ -176,8 +175,9 @@ on `V`. -/
 def detWeight (τ : InfinitePlace E) : ℤ := -∑ i ∈ Finset.Ico 1 n, (O.colsMinus τ i : ℤ)
 
 /-- The forms on `V = I_n` of coefficients `ρ` of level `K_O` with the character of the pair. For
-`ρ` the representation of weight `(c_O, e_O)` these are the forms of the pair. -/
-abbrev FormV {W : Type*} [AddCommMonoid W] [Module ℂ W]
+`ρ` the representation of weight `(c_O, e_O)` these are the forms of the pair; nothing here ties `ρ`
+to that weight. -/
+abbrev formsV {W : Type*} [AddCommMonoid W] [Module ℂ W]
     (ρ : Representation ℂ (infiniteAdelicUnitaryGroup E (1 : Fin n → ℤˣ)) W) :
     Submodule ℂ (coindV (FramedHermitianSpace.standard E (Fin n)).finiteRationalEmbedding
       ((FramedHermitianSpace.standard E (Fin n)).coefficientRep ρ)) :=
@@ -227,11 +227,12 @@ def charW (D : WeilData Φ) : normOneIdeles E⁺ E →ₜ* Circle :=
 
 /-- The character `ν_V = μ υ^{⌊n/2⌋}` of the norm-one ideles, the rank twist of `μ`. -/
 def charV (D : WeilData Φ) : normOneIdeles E⁺ E →ₜ* Circle :=
-  O.character.comp normOneIdelesToKer * HeckeCharacter.normOneRestriction D.υ ^ (n / 2)
+  O.character.comp (normOneIdelesToKer E⁺ E) * HeckeCharacter.normOneRestriction D.υ ^ (n / 2)
 
-/-- `χ(ϖ) q^{m/2}` for the character `χ(x) = ν(x / conj x) υ(x)^{-m}` of a space of rank `m` with
-character `ν`, at a local unit `ϖ` at `w`, with `q` the norm of `w`. -/
-def splitRoot (D : WeilData Φ) (ν : normOneIdeles E⁺ E →ₜ* Circle) (m : ℕ)
+/-- The Frobenius value `χ(ϖ) q^{m/2}` for the character `χ(x) = ν(x / conj x) υ(x)^{-m}` of a
+space of rank `m` with character `ν`, at a unit `ϖ` of the completion at `w` (a uniformiser in
+`HasLiftHeckePolynomial`), with `q` the norm of `w`. -/
+def frobeniusValue (D : WeilData Φ) (ν : normOneIdeles E⁺ E →ₜ* Circle) (m : ℕ)
     (w : HeightOneSpectrum (𝓞 E)) (ϖ : (w.adicCompletion E)ˣ) : ℂ :=
   (ν (ideleDivConj (IdeleGroup.ofAdicCompletion (𝓞 E) E w ϖ)) : ℂ) *
     ((D.υ.finiteComponent w ϖ : ℂˣ) : ℂ)⁻¹ ^ m * (Real.sqrt (Nat.card (𝓞 E ⧸ w.asIdeal))) ^ m
@@ -241,20 +242,21 @@ neither `w` nor its conjugate is a level place, `y` is spherical at `w`, and for
 the operator `∑_{0 ≤ i ≤ n} (-T)^i q^{i(i-1)/2} T_{w,i}` acts on `y` by
 `∏_{0 ≤ l < n - card r} (1 - q^l ν T) · H_{z(w)}(q^{n - card r} ν T / ν')`, where
 `H_{z(w)}(X) = ∑_{0 ≤ i ≤ card r} (-X)^i q^{i(i-1)/2} z_i(w)`, `q` is the norm of `w`, and
-`ν`, `ν'` are the values of `splitRoot` for `ν_W` in rank `card r` and `ν_V` in rank `n` at the
-uniformiser `ϖ_w`. -/
+`ν`, `ν'` are the Frobenius values (`frobeniusValue`) of `ν_W` in rank `card r` and `ν_V` in
+rank `n` at the given uniformiser `ϖ_w`. -/
 def HasLiftHeckePolynomial (D : WeilData Φ)
-    (ϖ : ∀ w : HeightOneSpectrum (𝓞 E), (w.adicCompletion E)ˣ)
+    (ϖ : ∀ w : HeightOneSpectrum (𝓞 E), {π : (w.adicCompletion E)ˣ //
+      (Valued.v : Valuation (w.adicCompletion E) ℤᵐ⁰).IsUniformizer (π : w.adicCompletion E)})
     {W : Type*} [AddCommGroup W] [Module ℂ W]
     {ρ : Representation ℂ (infiniteAdelicUnitaryGroup E (1 : Fin n → ℤˣ)) W}
-    (y : O.FormV ρ) (z : HeightOneSpectrum (𝓞 E) → ℕ → ℂ) : Prop :=
+    (y : O.formsV ρ) (z : HeightOneSpectrum (𝓞 E) → ℕ → ℂ) : Prop :=
   ∀ (w : HeightOneSpectrum (𝓞 E)) (hw : w.conjPlace ≠ w), w ∉ O.levelPlaces →
     w.conjPlace ∉ O.levelPlaces →
     let π := coind (FramedHermitianSpace.standard E (Fin n)).finiteRationalEmbedding
       ((FramedHermitianSpace.standard E (Fin n)).coefficientRep ρ)
     let q : ℂ := Nat.card (𝓞 E ⧸ w.asIdeal)
-    let ν := splitRoot D (O.charW D) (Fintype.card r) w (ϖ w)
-    let ν' := splitRoot D (O.charV D) n w (ϖ w)
+    let ν := frobeniusValue D (O.charW D) (Fintype.card r) w (ϖ w)
+    let ν' := frobeniusValue D (O.charV D) n w (ϖ w)
     y.val ∈ π.splitSphericalVectors w hw ∧ ∀ T : ℂ,
       glnHeckePolynomialOperator q (fun i : Fin (n + 1) ↦ π.splitHeckeOperator w hw i) T y.val =
         ((∏ l ∈ Finset.range (n - Fintype.card r), (1 - q ^ l * ν * T)) *
