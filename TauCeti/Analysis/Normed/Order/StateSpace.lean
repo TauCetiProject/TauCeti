@@ -199,6 +199,11 @@ theorem abs_apply_le_of_mem_stateSpace (h : IsOrderUnitNorm e)
     (hφ : φ ∈ OrderUnit.stateSpace e) (a : E) : |φ a| ≤ ‖a‖ := by
   simpa [hφ.2] using PositiveLinearMap.abs_apply_le_mul_norm φ hφ.1 h.le_norm_smul a
 
+/-- Evaluation by a state is bounded above by the order-unit norm. -/
+theorem apply_le_of_mem_stateSpace (h : IsOrderUnitNorm e)
+    {φ : WeakDual ℝ E} (hφ : φ ∈ OrderUnit.stateSpace e) (x : E) : φ x ≤ ‖x‖ :=
+  (le_abs_self _).trans (h.abs_apply_le_of_mem_stateSpace hφ x)
+
 /-- **Weak-* compactness of the state space**, by the Banach–Alaoglu theorem. -/
 theorem isCompact_stateSpace (h : IsOrderUnitNorm e) : IsCompact (OrderUnit.stateSpace e) :=
   (WeakDual.isCompact_closedBall 0 1).of_isClosed_subset OrderUnit.isClosed_stateSpace

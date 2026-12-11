@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Convex.Extreme
+import Mathlib.Analysis.Convex.Exposed
 import Mathlib.Analysis.Convex.KreinMilman
-import Mathlib.Topology.Algebra.Module.LocallyConvex
+import TauCeti.Analysis.LocallyConvex.WeakDual.Basic
 public import TauCeti.Analysis.Normed.Order.StateSpace
 import TauCeti.Analysis.Normed.Order.PositiveLinearMap
 import TauCeti.Topology.Algebra.Module.Spaces.WeakDual
@@ -63,6 +64,7 @@ theorem apply_eq_mul_of_mem_extremePoints_stateSpace (he : IsOrderUnitNorm e)
   have ht : t ∈ OrderUnit.stateSpace e := OrderUnit.toWeakDual_inv_smul_mem_stateSpace hk hk₀
   have hseg : φ ∈ openSegment ℝ s t := by
     refine ⟨g e, k e, hge, hk₀, by linarith, DFunLike.ext _ _ fun y ↦ ?_⟩
+    -- Evaluate the convex combination using the pointwise operations on the weak dual.
     change g e * ((g e)⁻¹ * g y) + k e * ((k e)⁻¹ * k y) = φ y
     rw [← mul_assoc, mul_inv_cancel₀ hge.ne', one_mul,
       ← mul_assoc, mul_inv_cancel₀ hk₀.ne', one_mul]
@@ -73,36 +75,33 @@ theorem apply_eq_mul_of_mem_extremePoints_stateSpace (he : IsOrderUnitNorm e)
   simpa only [← mul_assoc, mul_inv_cancel₀ hge.ne', one_mul] using
     congrArg (g e * ·) hx
 
+/-- Evaluation at any vector attains its maximum over the state space at an extreme state. -/
+theorem exists_mem_extremePoints_stateSpace_isMaxOn (he : IsOrderUnitNorm e) (x : E) :
+    ∃ φ ∈ extremePoints ℝ (OrderUnit.stateSpace e),
+      IsMaxOn (fun ψ : WeakDual ℝ E => ψ x) (OrderUnit.stateSpace e) φ := by
+  let L : WeakDual ℝ E →L[ℝ] ℝ :=
+    { toFun := fun ψ => ψ x
+      map_add' := fun _ _ => add_apply _ _ _
+      map_smul' := fun _ _ => smul_apply _ _ _
+      cont := WeakDual.continuous_eval continuous_id x }
+  let F := L.toExposed (OrderUnit.stateSpace e)
+  have hext : IsExposed ℝ (OrderUnit.stateSpace e) F :=
+    ContinuousLinearMap.toExposed.isExposed (l := L)
+  have hF : IsCompact F := hext.isCompact he.isCompact_stateSpace
+  obtain ⟨ψ, hψ, _, _, hmax, _⟩ := he.exists_isMaxOn_isMinOn_apply x
+  have hψF : ψ ∈ F := ⟨hψ, fun _ hy => hmax hy⟩
+  obtain ⟨φ, hφ⟩ := hF.extremePoints_nonempty ⟨ψ, hψF⟩
+  exact ⟨φ, hext.isExtreme.extremePoints_subset_extremePoints hφ, fun _ hy => hφ.1.2 _ hy⟩
+
 /-- The norm of a nonnegative vector is attained by an extreme state. -/
 theorem exists_mem_extremePoints_stateSpace_apply_eq_norm (he : IsOrderUnitNorm e)
     {x : E} (hx : 0 ≤ x) :
     ∃ φ ∈ extremePoints ℝ (OrderUnit.stateSpace e), φ x = ‖x‖ := by
-  obtain ⟨ψ, hψ, _, _, hmax, _⟩ := he.exists_isMaxOn_isMinOn_apply x
-  have hn : ψ x = ‖x‖ := by
-    refine le_antisymm ((le_abs_self _).trans (he.abs_apply_le_of_mem_stateSpace hψ x)) ?_
-    have hpos := OrderUnit.map_nonneg_of_mem_stateSpace hψ hx
-    refine (he.norm_le_iff_forall_mem_stateSpace hpos).2 fun φ hφ ↦ ?_
-    rw [abs_of_nonneg (OrderUnit.map_nonneg_of_mem_stateSpace hφ hx)]
-    exact hmax hφ
-  let F : Set (WeakDual ℝ E) := {φ ∈ OrderUnit.stateSpace e | φ x = ‖x‖}
-  have hF : IsCompact F := he.isCompact_stateSpace.inter_right
-    (isClosed_eq (WeakDual.continuous_eval continuous_id x) continuous_const)
-  let : LocallyConvexSpace ℝ (WeakDual ℝ E) :=
-    inferInstanceAs (LocallyConvexSpace ℝ (WeakBilin (topDualPairing ℝ E)))
-  have hext : IsExtreme ℝ (OrderUnit.stateSpace e) F := by
-    refine ⟨fun _ h ↦ h.1, ?_⟩
-    rintro a ha b hb c hc ⟨u, v, hu, hv, huv, hcomb⟩
-    have hc' : c x = ‖x‖ := hc.2
-    have hab₁ : a x ≤ ‖x‖ := (le_abs_self _).trans (he.abs_apply_le_of_mem_stateSpace ha x)
-    have hab₂ : b x ≤ ‖x‖ := (le_abs_self _).trans (he.abs_apply_le_of_mem_stateSpace hb x)
-    have hval : u * a x + v * b x = ‖x‖ := by
-      simpa only [add_apply, smul_apply, smul_eq_mul, hc'] using DFunLike.congr_fun hcomb x
-    refine ⟨ha, le_antisymm hab₁ (le_of_not_gt fun hlt ↦ ?_)⟩
-    have h := add_lt_add_of_lt_of_le (mul_lt_mul_of_pos_left hlt hu)
-      (mul_le_mul_of_nonneg_left hab₂ hv.le)
-    rw [hval, ← add_mul, huv, one_mul] at h
-    exact (lt_irrefl _) h
-  obtain ⟨φ, hφ⟩ := hF.extremePoints_nonempty ⟨ψ, hψ, hn⟩
-  exact ⟨φ, hext.extremePoints_subset_extremePoints hφ, hφ.1.2⟩
+  obtain ⟨φ, hφ, hmax⟩ := he.exists_mem_extremePoints_stateSpace_isMaxOn x
+  refine ⟨φ, hφ, le_antisymm (he.apply_le_of_mem_stateSpace hφ.1 x) ?_⟩
+  have hpos := OrderUnit.map_nonneg_of_mem_stateSpace hφ.1 hx
+  refine (he.norm_le_iff_forall_mem_stateSpace hpos).2 fun ψ hψ => ?_
+  rw [abs_of_nonneg (OrderUnit.map_nonneg_of_mem_stateSpace hψ hx)]
+  exact hmax hψ
 
 end TauCeti.IsOrderUnitNorm
