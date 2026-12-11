@@ -183,7 +183,7 @@ theorem oseenKernel_sq_mul_smul {r t : ℝ} (hr : 0 < r) (ht : 0 < t) (x : E) :
   rw [oseenKernel_eq_smul_oseenKernel_one (mul_pos (sq_pos_of_pos hr) ht),
     oseenKernel_eq_smul_oseenKernel_one ht, Real.sqrt_mul (sq_nonneg r), Real.sqrt_sq hr.le,
     mul_inv_rev, mul_pow, smul_smul]
-  rw [mul_assoc, inv_mul_cancel₀ hr.ne', mul_one, mul_comm, mul_smul]
+  simp [smul_smul, hr.ne', mul_comm]
 
 /-- **The Oseen kernel is smooth** in the space variable at every positive time. -/
 theorem contDiff_oseenKernel {t : ℝ} (ht : 0 < t) {n : ℕ∞} :

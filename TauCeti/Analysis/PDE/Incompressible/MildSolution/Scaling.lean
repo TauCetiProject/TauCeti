@@ -30,32 +30,20 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
   {l : ℝ}
 
 variable (E p) in
-/-- Spatial scaling of a velocity field, represented almost everywhere by `x ↦ l • f (l • x)`. -/
-def navierStokesVelocityDilation (hl : 0 < l) :
-    Lp E p (volume : Measure E) →L[ℝ] Lp E p (volume : Measure E) :=
-  l ^ (1 - (Module.finrank ℝ E : ℝ) / p.toReal) •
-    (volume.dilateLp (F := E) ℝ p l⁻¹ (inv_pos.mpr hl)).toLinearIsometry.toContinuousLinearMap
+/-- Parabolic dilation specialized to velocity fields. -/
+abbrev navierStokesVelocityDilation (hl : 0 < l) := parabolicDilation E p E hl
 
 /-- The velocity dilation is the normalized spatial isometry times its amplitude factor. -/
 theorem navierStokesVelocityDilation_apply (hl : 0 < l) (f : Lp E p (volume : Measure E)) :
     navierStokesVelocityDilation E p hl f = l ^ (1 - (Module.finrank ℝ E : ℝ) / p.toReal) •
-      volume.dilateLp ℝ p l⁻¹ (inv_pos.mpr hl) f := by
-  rw [navierStokesVelocityDilation, smul_apply]
-  rfl
+      volume.dilateLp ℝ p l⁻¹ (inv_pos.mpr hl) f :=
+  parabolicDilation_apply hl f
 
 /-- The spatial scaling formula also holds with any representative of the velocity. -/
 theorem coeFn_navierStokesVelocityDilation_of_ae_eq (hl : 0 < l)
     {f : Lp E p (volume : Measure E)} {g : E → E} (hf : f =ᵐ[volume] g) :
-    ⇑(navierStokesVelocityDilation E p hl f) =ᵐ[volume] fun x ↦ l • g (l • x) := by
-  let d := (Module.finrank ℝ E : ℝ) / p.toReal
-  have hfac : l ^ (1 - d) * (l⁻¹) ^ (-d) = l := by
-    rw [Real.inv_rpow hl.le, ← Real.rpow_neg hl.le, neg_neg, ← Real.rpow_add hl,
-      sub_add_cancel, Real.rpow_one]
-  have h := Measure.coeFn_dilateLp_of_ae_eq (𝕜 := ℝ) (inv_pos.mpr hl) hf
-  filter_upwards [Lp.coeFn_smul (l ^ (1 - d)) (volume.dilateLp ℝ p l⁻¹ (inv_pos.mpr hl) f),
-    h] with x hx hy
-  rw [navierStokesVelocityDilation_apply]
-  rw [hx, Pi.smul_apply, hy, smul_smul, inv_inv, hfac]
+    ⇑(navierStokesVelocityDilation E p hl f) =ᵐ[volume] fun x ↦ l • g (l • x) :=
+  coeFn_parabolicDilation_of_ae_eq hl hf
 
 /-- At the critical exponent, scaling preserves the norm of the initial datum. -/
 theorem norm_navierStokesVelocityDilation (hd : (Module.finrank ℝ E : ℝ≥0∞) = p)
@@ -67,7 +55,7 @@ theorem norm_navierStokesVelocityDilation (hd : (Module.finrank ℝ E : ℝ≥0�
     have h' : Module.finrank ℝ E = 0 := by exact_mod_cast h
     simp [← hd, h'] at hp
   have hreal : p.toReal = (Module.finrank ℝ E : ℝ) := by simp [← hd]
-  simp [navierStokesVelocityDilation, hreal, div_self hn]
+  simp [navierStokesVelocityDilation, norm_parabolicDilation, hreal, div_self hn]
 
 /-- The auxiliary path with time weight `(1 - d/r)/2` transforms by an isometry. -/
 theorem rpow_smul_navierStokesVelocityDilation (hl : 0 < l) {t : ℝ} (ht : 0 ≤ t)
@@ -101,7 +89,7 @@ theorem continuousOn_rpow_smul_navierStokesVelocityDilation (hl : 0 < l) {T : �
 
 /-- Velocity dilation commutes with the interval integral, including when the totalized
 integral is zero because the integrand is nonintegrable. -/
-private theorem intervalIntegral_navierStokesVelocityDilation (hl : 0 < l) (a b : ℝ)
+theorem intervalIntegral_navierStokesVelocityDilation (hl : 0 < l) (a b : ℝ)
     (f : ℝ → Lp E r (volume : Measure E)) :
     (∫ s in a..b, navierStokesVelocityDilation E r hl (f s)) =
       navierStokesVelocityDilation E r hl (∫ s in a..b, f s) := by
@@ -173,18 +161,8 @@ omit [ENNReal.HolderTriple r r p] in
 theorem heatSemigroup_realOperator_navierStokesVelocityDilation (hp : p ≠ ∞) (hl : 0 < l)
     (s : ℝ) (a : Lp E p (volume : Measure E)) :
     (heatSemigroup hp).realOperator s (navierStokesVelocityDilation E p hl a) =
-      navierStokesVelocityDilation E p hl ((heatSemigroup hp).realOperator (l ^ 2 * s) a) := by
-  by_cases hs : 0 < s
-  · apply Lp.ext
-    have h := coeFn_heatConvolutionL_of_ae_eq_comp_smul (t := s) (le_refl p) hl
-      (coeFn_navierStokesVelocityDilation_of_ae_eq hl (EventuallyEq.refl _ (a : E → E)))
-    have hscaled := heatConvolutionL_ae_eq_realOperator hp (le_refl p)
-      (mul_pos (sq_pos_of_pos hl) hs) a
-    exact (heatConvolutionL_ae_eq_realOperator hp (le_refl p) hs _).symm.trans <| h.trans
-      (coeFn_navierStokesVelocityDilation_of_ae_eq hl hscaled.symm).symm
-  · rw [(heatSemigroup hp).realOperator_of_nonpos_apply (le_of_not_gt hs),
-      (heatSemigroup hp).realOperator_of_nonpos_apply
-        (mul_nonpos_of_nonneg_of_nonpos (sq_nonneg l) (le_of_not_gt hs))]
+      navierStokesVelocityDilation E p hl ((heatSemigroup hp).realOperator (l ^ 2 * s) a) :=
+  heatSemigroup_realOperator_parabolicDilation hp hl s a
 
 /-- Parabolic dilation of a mild solution, with scaled initial velocity and final time. -/
 theorem IsNavierStokesMildSolution.velocityDilation {p₀ : ℝ≥0∞} [Fact (1 ≤ p₀)] {hp₀ : p₀ ≠ ∞}
