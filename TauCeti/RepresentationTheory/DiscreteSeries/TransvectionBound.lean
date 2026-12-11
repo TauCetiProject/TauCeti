@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.Matrix.UnitaryTransvection
 public import TauCeti.RepresentationTheory.DiscreteSeries.HolomorphicWeight
 
 import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
+import TauCeti.Algebra.Star.Pi
 import TauCeti.Analysis.Complex.UpperHalfPlane.Schwarz
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.TransvectionFactorization.UpperHalfPlane
 
@@ -211,9 +212,7 @@ private theorem periodic_and_mdifferentiable_transvection {ε : n → ℤˣ} {o 
       MDifferentiable (modelWithCornersSelf ℂ ℂ) (modelWithCornersSelf ℂ ℂ)
         (fun z : ℍ ↦ F' (transvectionPath ε y a z)) := by
   have hy_iso' (τ : Φ) : (starRingEnd ℂ ∘ y τ) ⬝ᵥ Fock.signMatrix ε *ᵥ y τ = 0 := by
-    have h_star : starRingEnd ℂ ∘ y τ = star (y τ) :=
-      funext fun i ↦ (congrFun Complex.star_def (y τ i)).symm
-    rw [h_star]
+    rw [TauCeti.starRingEnd_comp_eq_star]
     exact hy_iso τ
   have hx_add (ζ : ℂ) (τ : Φ) :
       ((t τ : GL n ℂ) : Matrix n n ℂ) * transvectionPath ε y a ζ τ =
