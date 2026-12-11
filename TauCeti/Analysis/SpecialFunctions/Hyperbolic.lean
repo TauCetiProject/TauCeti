@@ -32,6 +32,10 @@ in terms of the exponentials `exp (± r / 2)`, and the Gaussian bound
 `sinh x ≤ x * exp (x ^ 2 / 6)` for `0 ≤ x`, the odd companion of Mathlib's
 `Real.cosh_le_exp_half_sq`, with the bound it gives on `(1 - exp (-l)) / l`.
 
+The file also places `cosh⁻² s` in the complex unit disc for real `s ≠ 0` and gives derivatives
+of `cosh⁻² s`, `(2 cosh s)^σ`, and `(2 cosh s)^σ K w(cosh⁻² s)` for `w` analytic on that disc.
+These formulas support changes of variable in hypergeometric differential equations.
+
 ## Main declarations
 
 * `Real.tanh_add` — `tanh (a + b) = (tanh a + tanh b) / (1 + tanh a * tanh b)`: the hyperbolic
@@ -73,6 +77,12 @@ in terms of the exponentials `exp (± r / 2)`, and the Gaussian bound
   smooth version of `|x|`.
 * `Real.tendsto_cosh_sub_div_cosh_add_atTop` — `cosh (x - a) / cosh (x + a) → exp (-(2 * a))` as
   `x → ∞`.
+* `Complex.norm_inv_ofReal_cosh_sq_lt_one`, `Complex.hasDerivAt_inv_ofReal_cosh_sq`,
+  `Complex.hasDerivAt_two_mul_cosh_cpow`,
+  `Complex.hasDerivAt_cpow_mul_comp_inv_ofReal_cosh_sq` and
+  `Complex.deriv_deriv_cpow_mul_comp_inv_ofReal_cosh_sq` — `cosh⁻² s` lies in the unit disc
+  for real `s ≠ 0`; derivatives of `cosh⁻² s` and `(2 cosh s)^σ`; and first and second
+  derivatives of `(2 cosh s)^σ K w(cosh⁻² s)` for `w` analytic on the unit disc, at `s ≠ 0`.
 * `Complex.one_add_exp_two_mul`, `Complex.cosh_sub_div_eq_one_sub_tanh_mul_tanh_div_two`,
   `Complex.sinh_add_pi_mul_I_div_two`, `Complex.cosh_add_pi_mul_I_div_two`,
   `Complex.cosh_add_pi_mul_I_div_two_ne_zero`, `Complex.tanh_add_pi_mul_I_div_two`,
