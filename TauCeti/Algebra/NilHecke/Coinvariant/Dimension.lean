@@ -8,7 +8,8 @@ module
 public import TauCeti.Algebra.NilHecke.GradedSimple
 public import TauCeti.Algebra.Module.GradedModule.Basis
 public import TauCeti.Algebra.Category.GradedModuleCat.Idempotent.GradedDimension
-public import TauCeti.RingTheory.MvPolynomial.Symmetric.GradedRank
+public import TauCeti.RingTheory.MvPolynomial.Demazure.Staircase
+public import TauCeti.QuantumGroups.QuantumInteger.Factorial
 
 /-!
 # The normalized nilHecke coinvariant module
@@ -17,6 +18,7 @@ The nilHecke module `L(n)` is the polynomial coinvariant module shifted down by 
 With variables of degree two, its Artin basis vectors have degrees
 `2 * ∑ i, a i - n.choose 2`. Their degree generating function is the symmetric quantum
 factorial `[n]!`, which is the rank-one character used in restrictions of KLR modules.
+Before the shift, the coinvariant module has graded dimension `q^(n.choose 2) [n]!`.
 
 ## References
 
@@ -34,11 +36,49 @@ open MvPolynomial PolynomialCoinvariant LaurentPolynomial CategoryTheory
 
 open scoped Pointwise
 
+/-- The quantum factorial enumerates the normalized degrees of the Artin monomials, when the
+variables have degree two. -/
+theorem sum_T_artinExponent_degree (n : ℕ) :
+    (∑ a : ArtinExponent n, T (2 * (∑ i : Fin n, (a i : ℤ)) - n.choose 2)) =
+      laurentQuantumFactorial n := by
+  have hdegree (a : ArtinExponent n) :
+      2 * (∑ i : Fin n, (a i : ℤ)) - n.choose 2 =
+        ∑ i : Fin n, (2 * (a i : ℤ) + 1 - (n - i.val : ℕ)) := by
+    have hbound : ∑ i : Fin n, (n - i.val - 1) = n.choose 2 := by
+      simpa [Nat.sub_sub, Nat.choose_two_right, Finset.sum_range_id] using
+        (sum_staircase (n := n))
+    have h := congrArg (Nat.cast : ℕ → ℤ) hbound
+    push_cast at h
+    rw [← h, Finset.mul_sum, ← Finset.sum_sub_distrib]
+    apply Finset.sum_congr rfl
+    intro i _
+    have hi := i.isLt
+    rw [Nat.cast_sub (by omega : 1 ≤ n - i.val)]
+    ring
+  simp_rw [hdegree, T_sum]
+  rw [← Fintype.prod_sum (fun (i : Fin n) (j : Fin (n - i.val)) ↦
+    (T (2 * (j : ℤ) + 1 - (n - i.val : ℕ)) : ℤ[T;T⁻¹]))]
+  have hfactor (i : Fin n) :
+      (∑ j : Fin (n - i.val), (T (2 * (j : ℤ) + 1 - (n - i.val : ℕ)) : ℤ[T;T⁻¹])) =
+        laurentQuantumInteger (n - i.val : ℕ) := by
+    rw [laurentQuantumInteger_natCast_eq_sum, ← Fin.sum_univ_eq_sum_range]
+  simp_rw [hfactor]
+  calc
+    _ = ∏ i : Fin n, laurentQuantumInteger (i.val + 1) := by
+      rw [← Equiv.prod_comp (Fin.revPerm (n := n))]
+      apply Finset.prod_congr rfl
+      intro i _
+      congr 1
+      simp only [Fin.revPerm_apply, Fin.val_rev]
+      omega
+    _ = laurentQuantumFactorial n := by
+      rw [laurentQuantumFactorial_def, ← Fin.prod_univ_eq_prod_range]
+
 variable {R : Type*} [CommRing R] {n : ℕ}
 
 /-- The bounded Artin monomials in the coinvariant module are homogeneous of twice their total
 exponent. -/
-theorem basisOfSymmetric_artinMonomialBasis_mem_coinvariantGrading (a : ArtinExponent n) :
+theorem basisOfSymmetric_artinMonomialBasis_mem_coinvariantGrading_piece (a : ArtinExponent n) :
     basisOfSymmetric (artinMonomialBasis R n) a ∈
       (coinvariantGrading R n).piece (2 * ∑ i : Fin n, (a i : ℤ)) := by
   rw [basisOfSymmetric_apply, artinMonomialBasis_apply]
@@ -57,13 +97,14 @@ abbrev normalizedCoinvariantModule : GradedModuleCat (gradedPiece R n) :=
 
 /-- In the normalized coinvariant module the Artin vector of exponent `a` has degree
 `2 * ∑ i, a i - n.choose 2`. -/
-theorem basisOfSymmetric_artinMonomialBasis_mem_normalizedCoinvariantModule (a : ArtinExponent n) :
+theorem basisOfSymmetric_artinMonomialBasis_mem_normalizedCoinvariantModule_grading_piece
+    (a : ArtinExponent n) :
     basisOfSymmetric (artinMonomialBasis R n) a ∈
       (normalizedCoinvariantModule R n).grading.piece
         (2 * ∑ i : Fin n, (a i : ℤ) - n.choose 2) := by
   rw [GradedModuleCat.mem_shiftObj_piece_iff]
   simpa only [sub_neg_eq_add, sub_add_cancel] using
-    basisOfSymmetric_artinMonomialBasis_mem_coinvariantGrading (R := R) a
+    basisOfSymmetric_artinMonomialBasis_mem_coinvariantGrading_piece (R := R) a
 
 variable (K : Type*) [Field K] (n : ℕ)
 
@@ -71,23 +112,31 @@ variable (K : Type*) [Field K] (n : ℕ)
 theorem simple_normalizedCoinvariantModule : Simple (normalizedCoinvariantModule K n) :=
   GradedModuleCat.simple_of_isSimpleModule _
 
-/-- The normalized nilHecke coinvariant module has graded dimension the symmetric quantum
-factorial, including at zero strands. -/
--- The general shift rule already simplifies the left-hand side, so this is not a simp lemma.
-theorem smulGradedDimension_normalizedCoinvariantModule :
-    (normalizedCoinvariantModule K n).smulGradedDimension 1 = laurentQuantumFactorial n := by
-  let M := normalizedCoinvariantModule K n
+/-- The coinvariant module has graded dimension `q^(n.choose 2) [n]!`. -/
+@[simp]
+theorem smulGradedDimension_coinvariantModule :
+    (coinvariantModule K n).smulGradedDimension 1 =
+      T (n.choose 2 : ℤ) * laurentQuantumFactorial n := by
+  let M := coinvariantModule K n
   have h := M.grading.gradedDimension_eq_sum_basis
     (basisOfSymmetric (artinMonomialBasis K n))
-    (fun a ↦ 2 * ∑ i : Fin n, (a i : ℤ) - n.choose 2)
-    (fun a ↦ basisOfSymmetric_artinMonomialBasis_mem_normalizedCoinvariantModule a)
+    (fun a ↦ 2 * ∑ i : Fin n, (a i : ℤ))
+    (fun a ↦ basisOfSymmetric_artinMonomialBasis_mem_coinvariantGrading_piece a)
     (by
       refine ⟨fun p ↦ inferInstance, M.grading.finite_piece_ne_bot.subset ?_⟩
       intro p hp hbot
       exact hp (by simp [hbot]))
-  rw [sum_T_artinExponent_degree] at h
+  rw [← sum_T_artinExponent_degree, Finset.mul_sum]
+  simp_rw [← T_add, add_sub_cancel]
   ext p
   rw [GradedModuleCat.coeff_smulGradedDimension, one_smul]
   simpa only [coeff_gradedDimension] using congrArg (fun q : ℤ[T;T⁻¹] ↦ q.coeff p) h
+
+/-- The normalized nilHecke coinvariant module has graded dimension the symmetric quantum
+factorial, including at zero strands. -/
+theorem smulGradedDimension_normalizedCoinvariantModule :
+    (normalizedCoinvariantModule K n).smulGradedDimension 1 = laurentQuantumFactorial n := by
+  rw [GradedModuleCat.smulGradedDimension_shiftObj, smulGradedDimension_coinvariantModule,
+    ← mul_assoc, ← T_add, neg_add_cancel, T_zero, one_mul]
 
 end TauCeti.NilHeckeAlgebra

@@ -62,10 +62,9 @@ theorem coe_basisPiece_apply (p : ι) (a : {a // d a = p}) :
   simp [basisPiece]
 
 /-- The rank of a homogeneous piece counts the basis vectors of that degree. -/
-theorem finrank_piece_eq_card_basis [Fintype α] [StrongRankCondition R] (p : ι) :
-    Module.finrank R (G.piece p) = Fintype.card {a // d a = p} := by
-  classical
-  exact Module.finrank_eq_card_basis (G.basisPiece b d hb p)
+theorem finrank_piece_eq_card_basis [StrongRankCondition R] (p : ι) :
+    Module.finrank R (G.piece p) = Nat.card {a // d a = p} :=
+  Module.finrank_eq_nat_card_basis (G.basisPiece b d hb p)
 
 end TauCeti.InternalGrading
 
@@ -83,6 +82,6 @@ theorem gradedDimension_eq_sum_basis (h : HasFiniteLaurentSupport K fun p ↦ G.
   classical
   ext p
   rw [coeff_gradedDimension, G.finrank_piece_eq_card_basis b d hb]
-  simp [LaurentPolynomial.T_apply, Fintype.card_subtype]
+  simp [LaurentPolynomial.T_apply, Nat.card_eq_fintype_card, Fintype.card_subtype]
 
 end TauCeti.InternalGrading
