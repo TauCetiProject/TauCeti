@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Combinatorics.PlanarMatching.HalfDiagram
 public import TauCeti.Combinatorics.PlanarMatching.TLDiagram
+import TauCeti.Data.Fin.Basic
 
 /-!
 # Cutting diagrams into half-diagrams
@@ -14,6 +15,7 @@ public import TauCeti.Combinatorics.PlanarMatching.TLDiagram
 Cutting a Temperley–Lieb diagram horizontally leaves a half-diagram on each boundary.
 An arc within a boundary keeps its partner, while a through strand becomes a defect.
 The number of defects is the number of through strands, independent of the stored circles.
+It is invariant under both reflections of a diagram, left to right and upside down.
 These cuts provide the boundary data for the through-strand factorization and refined count.
 
 The top half is read left to right, so it is obtained by cutting the bottom of the vertically
@@ -174,6 +176,35 @@ theorem through_verticalReflect (D : TLDiagram n m) :
   have := (D.matching.val.val i).isLt
   omega
 
+/-- The relabelling of the cyclic boundary by horizontal reflection keeps each point on its own
+boundary row: `a ↦ n - 1 - a` modulo `n + m` maps the bottom labels `0, …, n - 1` to themselves. -/
+private theorem reflectLabel_lt_iff (a : Fin (n + m)) :
+    ((Fin.revPerm.trans (finRotate (n + m) ^ n) : Perm (Fin (n + m))) a : ℕ) < n ↔
+      (a : ℕ) < n := by
+  rw [Equiv.trans_apply, Fin.coe_finRotate_pow, Fin.revPerm_apply, Fin.val_rev]
+  have := a.isLt
+  by_cases ha : (a : ℕ) < n
+  · rw [Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega)]
+    omega
+  · rw [Nat.mod_eq_of_lt (by omega)]
+    omega
+
+/-- Mirroring a diagram left to right preserves its number of through strands. -/
+@[simp]
+theorem through_reflect (D : TLDiagram n m) : (reflect n m D).through = D.through := by
+  rw [through_eq_card_boundary, through_eq_card_boundary]
+  let σ : Perm (Fin (n + m)) := Fin.revPerm.trans (finRotate (n + m) ^ n)
+  -- The matching of the mirrored diagram is the original one transported along `σ`.
+  have hD (a : Fin (n + m)) :
+      (reflect n m D).matching.val.val (σ a) = σ (D.matching.val.val a) := by
+    simp only [matching_reflect, PlanarMatching.coe_rotate_pow_apply,
+      PlanarMatching.coe_reflect_apply, PerfectMatching.congr_trans]
+    exact PerfectMatching.congr_val_apply_apply _ _ _
+  symm
+  apply Finset.card_equiv σ
+  intro a
+  simp only [mem_filter, mem_univ, true_and, hD, σ, ← not_lt, reflectLabel_lt_iff]
+
 /-- The top half of a diagram, read left to right: cups are retained and through strands
 become defects. It has the same number of defects as the bottom half. -/
 def topHalf (D : TLDiagram n m) : HalfDiagram m D.through :=
@@ -312,6 +343,16 @@ example (x : PlanarMatching (n + m)) (c d : ℕ) :
       (TLDiagram.mk x c).topHalf.val = (TLDiagram.mk x d).topHalf.val :=
   ⟨through_eq_of_matching_eq rfl, bottomHalf_val_eq_of_matching_eq rfl,
     topHalf_val_eq_of_matching_eq rfl⟩
+
+/-- By parity, every diagram `3 → 1` has exactly one through strand, and mirroring it keeps it. -/
+example (D : TLDiagram 3 1) : D.through = 1 ∧ (reflect 3 1 D).through = 1 := by
+  have h : D.through = 1 := by
+    rcases Nat.le_one_iff_eq_zero_or_eq_one.mp D.through_le_top with h | h
+    · have h₂ := D.even_bottom_sub_through
+      rw [h] at h₂
+      exact absurd h₂ (by decide)
+    · exact h
+  exact ⟨h, by rw [through_reflect, h]⟩
 
 /-- The cup and cap have no through strands, even though each has a boundary arc. -/
 example : cup.through = 0 ∧ cap.through = 0 := by simp
