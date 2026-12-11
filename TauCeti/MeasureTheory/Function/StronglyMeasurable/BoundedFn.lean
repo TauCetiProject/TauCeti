@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Constructions.UnitInterval
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import TauCeti.Analysis.Normed.Lp.Infty
 import Mathlib.MeasureTheory.Function.Floor
+import TauCeti.Algebra.Order.Floor.Digits
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.Separated
 
 /-!
@@ -163,23 +164,13 @@ private theorem bddAbove_range_norm_dyadicSpike {κ : Type*} (e : κ → ℤ) (�
 generation. -/
 private theorem exists_le_floor_ne {ω ω' : unitInterval} (h : ω ≠ ω') (K : ℕ) :
     ∃ k, K ≤ k ∧ ⌊(2 : ℝ) ^ k * ω⌋₊ ≠ ⌊(2 : ℝ) ^ k * ω'⌋₊ := by
-  -- Reduce to `ω < ω'`, then take `k` with `2 ^ k * (ω' - ω) > 1`.
+  -- Reduce to `ω < ω'`, then use `TauCeti.exists_forall_floor_pow_mul_lt`.
   wlog hlt : (ω : ℝ) < ω' generalizing ω ω'
   · obtain ⟨k, hk, hne⟩ := this h.symm
       ((lt_or_gt_of_ne (Subtype.coe_injective.ne h)).resolve_left hlt)
     exact ⟨k, hk, hne.symm⟩
-  obtain ⟨k₀, hk₀⟩ := pow_unbounded_of_one_lt (1 / ((ω' : ℝ) - ω)) one_lt_two
-  refine ⟨max K k₀, le_max_left _ _, fun heq ↦ ?_⟩
-  have hpos : 0 < (ω' : ℝ) - ω := sub_pos.2 hlt
-  have hpow : (2 : ℝ) ^ k₀ ≤ 2 ^ max K k₀ := pow_le_pow_right₀ one_le_two (le_max_right _ _)
-  have hgap : 1 < (2 : ℝ) ^ max K k₀ * ω' - 2 ^ max K k₀ * ω := by
-    rw [← mul_sub]
-    rw [div_lt_iff₀ hpos] at hk₀
-    nlinarith
-  have h1 := Nat.floor_le (mul_nonneg (pow_nonneg zero_le_two (max K k₀)) ω.property.1)
-  have h2 := Nat.lt_floor_add_one ((2 : ℝ) ^ max K k₀ * ω')
-  rw [heq] at h1
-  linarith
+  obtain ⟨k₀, hk₀⟩ := exists_forall_floor_pow_mul_lt one_lt_two ω.property.1 hlt
+  exact ⟨max K k₀, le_max_left _ _, (hk₀ _ (le_max_right _ _)).ne⟩
 
 /-- The coordinatewise running maxima of the dyadic spikes at two distinct points are at distance
 at least `1`. -/
