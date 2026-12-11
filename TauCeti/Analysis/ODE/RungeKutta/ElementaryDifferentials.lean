@@ -155,8 +155,7 @@ theorem differential_mk_of_minSmoothness_le {n : ℕ∞ω} (τ : OrderedTree)
       rw [← hσ.order_eq]
       split_ifs with hc
       exacts [hσ.differential_eq hf hc, rfl]) τ
-  have ho : (mk τ).out.order = τ.order := apply_out_mk_of_swap _ (fun _ _ ↦ Swap.order_eq) τ
-  simp only [ho, hn, ↓reduceIte] at h
+  simp only [order_out, order_mk, hn, ↓reduceIte] at h
   rw [differential_def, h]
 
 /-- Over `ℝ` or `ℂ`, the elementary differential of the rooted tree of `τ` is that of `τ`, at a
@@ -176,12 +175,10 @@ theorem differential_node_ofFn (m : ℕ) (ts : Fin m → ButcherTree)
     (hf : ContDiffAt 𝕜 (minSmoothness 𝕜 (∑ i, ((ts i).order : ℕ∞ω))) f y) :
     (node (List.ofFn ts : Multiset ButcherTree)).differential 𝕜 f y =
       iteratedFDeriv 𝕜 m f y fun i ↦ (ts i).differential 𝕜 f y := by
-  have ho (i : Fin m) : (ts i).out.order = (ts i).order := by
-    rw [← order_mk, mk_out]
   have hf' : ContDiffAt 𝕜
       (minSmoothness 𝕜
         (((OrderedTree.node m fun i ↦ (ts i).out).order - 1 : ℕ) : ℕ∞ω)) f y := by
-    simpa only [OrderedTree.order_node, Nat.add_sub_cancel_left, Nat.cast_sum, ho] using hf
+    simpa only [OrderedTree.order_node, Nat.add_sub_cancel_left, Nat.cast_sum, order_out] using hf
   have h := differential_mk_of_minSmoothness_le
     (OrderedTree.node m fun i ↦ (ts i).out) hf' le_rfl
   simpa only [mk_node, mk_out, OrderedTree.differential_node, differential_def] using h
@@ -191,7 +188,7 @@ theorem differential_node_ofFn (m : ℕ) (ts : Fin m → ButcherTree)
 @[simp]
 theorem differential_node_zero : (node 0 : ButcherTree).differential 𝕜 f y = f y := by
   have ho : (node 0 : ButcherTree).out.order = 1 := by
-    rw [← order_mk, mk_out, order_node, Multiset.map_zero, Multiset.sum_zero, add_zero]
+    rw [order_out, order_node, Multiset.map_zero, Multiset.sum_zero, add_zero]
   rw [differential_def]
   generalize (node 0 : ButcherTree).out = τ at ho ⊢
   cases τ with

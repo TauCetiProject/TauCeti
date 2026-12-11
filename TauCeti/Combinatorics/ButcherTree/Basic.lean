@@ -266,6 +266,9 @@ theorem apply_out_mk_of_swap {β : Type*} (g : OrderedTree → β)
 /-- The order `|t|` of a rooted tree, its number of vertices. -/
 noncomputable def order (t : ButcherTree) : ℕ := t.out.order
 
+/-- The order of a representative is the order of its rooted tree. -/
+@[simp] theorem order_out (t : ButcherTree) : t.out.order = t.order := (rfl)
+
 /-- The density `γ(t)` of a rooted tree. -/
 noncomputable def density (t : ButcherTree) : ℕ := t.out.density
 
