@@ -79,15 +79,6 @@ open scoped ENNReal NNReal
 
 namespace Wkp
 
-/-- The image of the half-disc `{z | |z| < r, 0 < Im z}` under `Complex.equivRealProdL2Swap` is
-the model half-disc, a Lipschitz domain. -/
-private theorem exists_isLipschitzDomainWith_image_complexHalfDisc (r : ℝ) :
-    ∃ L : ℝ≥0, (Complex.equivRealProdL2Swap ''
-      (Complex.equivRealProdL2Swap ⁻¹' (halfDisc r : Set (WithLp 2 (ℝ × ℝ))))).IsLipschitzDomainWith
-        L := by
-  rw [image_preimage_eq _ Complex.equivRealProdL2Swap.surjective]
-  exact exists_isLipschitzDomainWith_halfDisc r
-
 /-- The half-disc `{z | |z| < r, 0 < Im z}` is bounded. -/
 private theorem isBounded_complexHalfDisc (r : ℝ) :
     IsBounded (Complex.equivRealProdL2Swap ⁻¹' (halfDisc r : Set (WithLp 2 (ℝ × ℝ)))) := by

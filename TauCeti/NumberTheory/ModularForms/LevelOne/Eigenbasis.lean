@@ -74,6 +74,9 @@ comparison we obtain:
   injectivity criterion on `CuspForm 𝒮ℒ k`.
 * `TauCeti.heckeTCuspLevelOne_one`, `TauCeti.heckeTCuspLevelOne_prime_pow_add_two`: `T₁ = 1` and
   the recurrence `T_{p^{r+2}} = Tₚ T_{p^{r+1}} - p^{k-1} T_{p^r}` on `CuspForm 𝒮ℒ k`.
+* `TauCeti.heckeTCuspLevelOne_twelve_eq_coeff_discriminant_smul_one`,
+  `TauCeti.trace_heckeTCuspLevelOne_twelve_eq_coeff_discriminant`: on `S₁₂(SL(2, ℤ)) = ℂ Δ`, `Tₙ` is
+  multiplication by `τ(n)`, which is therefore its trace.
 * `TauCeti.heckeTLevelOne_E`, `TauCeti.isCompl_cuspFormSubmodule_span_E`,
   `TauCeti.trace_heckeTLevelOne`: the Hecke action `Tₙ E_k = σ_{k-1}(n) • E_k` on the
   Eisenstein series (weight `k ≥ 3`; an eigenvalue equation for even `k`, trivial for odd `k`
@@ -313,6 +316,30 @@ coefficient is `1`. -/
 theorem heckeTCuspLevelOne_one (k : ℤ) : heckeTCuspLevelOne k 1 = 1 :=
   (levelOneNewformBasis k).ext fun f ↦ by
     simp [heckeTCuspLevelOne_levelOneNewformBasis, f.isNorm]
+
+/-- **On `S₁₂(SL(2, ℤ)) = ℂ Δ`, `Tₙ` is multiplication by `τ(n)`**, the `n`-th coefficient of the
+discriminant: `Tₙ Δ` is a multiple of `Δ`, and its first coefficient is `aₙ(Δ)`
+(`qExpansion_coeff_heckeTCuspLevelOne`). -/
+theorem heckeTCuspLevelOne_twelve_eq_coeff_discriminant_smul_one (n : ℕ) [NeZero n] :
+    heckeTCuspLevelOne 12 n = (qExpansion 1 ModularForm.discriminant).coeff n • 1 := by
+  obtain ⟨c, hc⟩ := CuspForm.exists_smul_discriminant_of_weight_eq_twelve
+    (heckeTCuspLevelOne 12 n CuspForm.discriminant)
+  have h1 : c = (qExpansion 1 ModularForm.discriminant).coeff n := by
+    have h := qExpansion_coeff_heckeTCuspLevelOne 12 n CuspForm.discriminant 1
+    rw [← hc, FunLike.coe_smul, ModularForm.qExpansion_smul one_pos one_mem_strictPeriods_SL] at h
+    simpa [CuspForm.coe_discriminant, ModularForm.discriminant_qExpansion_coeff_one] using h
+  refine LinearMap.ext fun f ↦ ?_
+  obtain ⟨b, rfl⟩ := CuspForm.exists_smul_discriminant_of_weight_eq_twelve f
+  rw [map_smul, ← hc, h1, LinearMap.smul_apply, one_apply_eq_self, smul_comm]
+
+/-- **The trace of `Tₙ` on `S₁₂(SL(2, ℤ))` is `τ(n)`**: the space is the line `ℂ Δ`, on which `Tₙ`
+is multiplication by `τ(n)`. -/
+theorem trace_heckeTCuspLevelOne_twelve_eq_coeff_discriminant (n : ℕ) [NeZero n] :
+    LinearMap.trace ℂ _ (heckeTCuspLevelOne 12 n) =
+      (qExpansion 1 ModularForm.discriminant).coeff n := by
+  rw [heckeTCuspLevelOne_twelve_eq_coeff_discriminant_smul_one, map_smul, LinearMap.trace_one,
+    Module.finrank_eq_of_rank_eq CuspForm.rank_eq_one_of_weight_eq_twelve, Nat.cast_one,
+    smul_eq_mul, mul_one]
 
 /-- **The prime-power recurrence of the level-one Hecke operators**:
 `T_{p^{r+2}} = Tₚ T_{p^{r+1}} - p^{k-1} T_{p^r}` on `S_k(SL(2, ℤ))` for a prime `p`

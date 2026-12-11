@@ -48,14 +48,7 @@ theorem rightRegularIntegral_rightRegularIntegral_rightRegularIntegral_eq_integr
     (he.integrable.mul_prod hk).mul_bdd
       ((F.continuous.measurable.comp (by fun_prop)).aestronglyMeasurable)
       (.of_forall fun z ↦ F.norm_coe_le_norm (x * z.1 * z.2))
-  have hsandwich (h : G) :
-      (∫ g, e g * F (x * g * h) ∂μ) = (conj (e h) / e 1) * F x := by
-    have htranslate := congrFun (congrArg DFunLike.coe
-      (he.rightRegularIntegral_compContinuous_mulRight_rightRegularIntegral F h)) x
-    rw [hF] at htranslate
-    simpa only [rightRegularIntegral_apply he.integrable,
-      BoundedContinuousFunction.compContinuous_apply, ContinuousMap.coe_mulRight,
-      smul_apply, smul_eq_mul, he.apply_inv] using htranslate
+  have hsandwich (h : G) := he.integral_mul_apply_mul_mul_eq hF x h
   -- Integrate the compression of each right translate against `k`.
   rw [rightRegularIntegral_apply he.integrable, smul_apply, smul_eq_mul]
   calc

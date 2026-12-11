@@ -53,23 +53,37 @@ theorem natCast_mem_of_mem_auxiliaryPrimePlaces {w : HeightOneSpectrum (𝓞 E)}
   rw [Nat.cast_mul, ← D.auxiliaryLevelFactor_mul]
   exact w.asIdeal.mul_mem_right _ (D.mem_auxiliaryPrimePlaces_iff.mp hw)
 
+/-- The complex conjugate of the auxiliary factor is the stored norm witness `π_M`. -/
+@[simp] theorem ringOfIntegersComplexConj_auxiliaryLevelFactor :
+    ringOfIntegersComplexConj E D.auxiliaryLevelFactor =
+      algebraMap (𝓞 P.baseField) (𝓞 E) D.πM := by
+  apply RingOfIntegers.ext
+  rw [coe_ringOfIntegersComplexConj]
+  simp [auxiliaryLevelFactor_def, RingOfIntegers.coe_eq_algebraMap,
+    ← IsScalarTower.algebraMap_apply (𝓞 P.baseField) (𝓞 E) E,
+    IsScalarTower.algebraMap_apply (𝓞 P.baseField) P.baseField E]
+
+/-- No chosen auxiliary place is the conjugate of a chosen auxiliary place: a prime containing
+the auxiliary factor and its conjugate `π_M` would contain `p₀ p₁` in its square. -/
+theorem conjPlace_notMem_auxiliaryPrimePlaces {w : HeightOneSpectrum (𝓞 E)}
+    (hw : w ∈ D.auxiliaryPrimePlaces) : w.conjPlace ∉ D.auxiliaryPrimePlaces := by
+  intro hc
+  rw [D.mem_auxiliaryPrimePlaces_iff, w.mem_asIdeal_conjPlace_iff,
+    D.ringOfIntegersComplexConj_auxiliaryLevelFactor] at hc
+  rw [D.mem_auxiliaryPrimePlaces_iff] at hw
+  exact D.natCast_mul_notMem_sq_of_auxiliaryLevelFactor_mem hw
+    (D.auxiliaryLevelFactor_mul ▸ pow_two w.asIdeal ▸ Ideal.mul_mem_mul hw hc)
+
 /-- The primes of the rational auxiliary modulus are exactly the chosen auxiliary primes
 and their conjugates. This identifies the places needed to localize at the auxiliary level. -/
 theorem mem_conjClosure_auxiliaryPrimePlaces_iff {w : HeightOneSpectrum (𝓞 E)} :
     w ∈ conjClosure D.auxiliaryPrimePlaces ↔ ((D.p₀ * D.p₁ : ℕ) : 𝓞 E) ∈ w.asIdeal := by
-  let z : 𝓞 E := D.auxiliaryLevelFactor
-  have hconj : ringOfIntegersComplexConj E z =
-      algebraMap (𝓞 P.baseField) (𝓞 E) D.πM := by
-    apply RingOfIntegers.ext
-    rw [coe_ringOfIntegersComplexConj]
-    simp [z, auxiliaryLevelFactor_def, RingOfIntegers.coe_eq_algebraMap,
-      ← IsScalarTower.algebraMap_apply (𝓞 P.baseField) (𝓞 E) E,
-      IsScalarTower.algebraMap_apply (𝓞 P.baseField) P.baseField E]
+  have hconj := D.ringOfIntegersComplexConj_auxiliaryLevelFactor
   rw [Nat.cast_mul, ← D.auxiliaryLevelFactor_mul,
     Ideal.IsPrime.mul_mem_iff_mem_or_mem w.isPrime]
   simp only [conjClosure, Set.mem_union, Set.mem_preimage, Finset.mem_coe,
     D.mem_auxiliaryPrimePlaces_iff]
-  exact or_congr_right ((w.mem_asIdeal_conjPlace_iff z).trans (by rw [hconj]))
+  exact or_congr_right ((w.mem_asIdeal_conjPlace_iff _).trans (by rw [hconj]))
 
 /-- The diagonal reciprocal of the auxiliary level is integral outside `S` precisely when
 `S` contains the chosen places and their conjugates. In particular one can work with just
@@ -146,17 +160,6 @@ private theorem twiceTowerDeg_le :
     _ = (x : ℝ) ^ 11 * (2 * log (D.b : ℝ) ^ (1 / 5 : ℝ)) := by ring
     _ ≤ _ := mul_le_mul_of_nonneg_left hlog (by positivity)
 
-private theorem log_auxiliaryModulus_le :
-    log ((D.p₀ * D.p₁ : ℕ) : ℝ) ≤ 22 * log (D.b : ℝ) := by
-  rw [Nat.cast_mul]
-  have h₀ : (D.p₀ : ℝ) ≤ (D.b : ℝ) ^ 11 := by exact_mod_cast D.p₀_mem.2
-  have h₁ : (D.p₁ : ℝ) ≤ (D.b : ℝ) ^ 11 := by exact_mod_cast D.p₁_mem.2
-  calc
-    _ ≤ log ((D.b : ℝ) ^ 11 * (D.b : ℝ) ^ 11) :=
-      log_le_log (by exact_mod_cast Nat.mul_pos D.prime_p₀.pos D.prime_p₁.pos)
-        (mul_le_mul h₀ h₁ (by positivity) (by positivity))
-    _ = 22 * log (D.b : ℝ) := by rw [← pow_add, log_pow]; norm_num
-
 /-- The log order of the auxiliary reduction group is at most `x^32` in ranks through `r * t`,
 where `r = 3^e'` is the target rank and `t = 5r` is the row step. In rank `r * t` the group
 order is the common stabilizer denominator used in congruence bounds. -/
@@ -173,7 +176,7 @@ theorem log_natCard_auxiliaryReduction_le_cutoff_pow {n : ℕ}
   have hL : (2 : ℝ) ≤ log (D.b : ℝ) := (by norm_num : (2 : ℝ) ≤ 64).trans D.sixty_four_le_log_b
   have hr : (r : ℝ) ≤ 3 * (x : ℝ) ^ 5 := by exact_mod_cast D.rank_mem.2
   have hϕ : (P.q₀.totient : ℝ) ≤ log (D.b : ℝ) :=
-    (P.totient_le_constantBound C).trans (P.constantBound_le_log C D.constant_le)
+    (P.totient_le_constantBound C).trans D.constantBound_le_log_b
   have hdegree : finrank ℚ E = P.q₀.totient * T := by
     rw [P.finrank_hostField, P.totient_q₁]
     dsimp only [T]

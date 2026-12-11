@@ -632,7 +632,7 @@ theorem differentialFrame_eq_automorphyFrame_mul (hs : (s : PSL(2, ℝ)) = D.sca
   ring
 
 /-- In even weight the sign of the conjugated lift `s * g * s⁻¹` of the generator disappears. -/
-private theorem zpow_two_mul_conj (hs : (s : PSL(2, ℝ)) = D.scaling)
+theorem zpow_two_mul_conj (hs : (s : PSL(2, ℝ)) = D.scaling)
     (hg : (g : PSL(2, ℝ)) = D.generator) (j : ℕ) :
     ((s * g * s⁻¹) 1 1 : ℝ) ^ (2 * (j : ℤ)) = (-1) ^ 0 := by
   rw [zpow_mul, zpow_two,

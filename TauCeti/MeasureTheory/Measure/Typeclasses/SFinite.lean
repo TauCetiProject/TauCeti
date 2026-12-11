@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Measure.Typeclasses.SFinite
+public import Mathlib.MeasureTheory.Measure.AEMeasurable
 public import Mathlib.Topology.Compactness.SigmaCompact
 import TauCeti.MeasureTheory.Measure.Restrict
 
@@ -21,7 +21,8 @@ theorem applies there. No separation or measurability assumptions on the space a
 compact sets are replaced by their measurable envelopes.
 
 The file also reduces almost-everywhere statements for an s-finite measure to its finite summands
-`sfiniteSeq μ n`, the s-finite counterpart of `ae_of_forall_measure_lt_top_ae_restrict`.
+`sfiniteSeq μ n`, the s-finite counterpart of `ae_of_forall_measure_lt_top_ae_restrict`, and
+shows that s-finiteness, unlike σ-finiteness, passes to the trim of a measure to a sub-σ-algebra.
 
 For a σ-finite measure, there is a measurable map with σ-finite pushforward whose coordinates
 agree almost everywhere with the corresponding functions, separately for each index. The
@@ -43,6 +44,7 @@ construction uses a natural-number coordinate from a finite-measure exhaustion.
   value on every set are σ-finite together.
 * `Measure.sigmaFinite_completion_restrict_iff`: the completion of a measure has σ-finite
   restriction to a set exactly when the measure does.
+* `sfinite_trim`: the trim of an s-finite measure to a sub-σ-algebra is s-finite.
 * `Measure.ae_iff_forall_ae_sfiniteSeq`: a property holds almost everywhere for an s-finite measure
   if and only if it does for each finite summand `sfiniteSeq μ n`.
 * `TauCeti.ae_eq_of_forall_measure_inter_eq`: for a σ-finite measure, null measurable sets with the
@@ -149,6 +151,14 @@ theorem MeasureTheory.Measure.sigmaFinite_completion_restrict_iff {α : Type*}
     [MeasurableSpace α] {μ : Measure α} {s : Set α} :
     SigmaFinite (μ.completion.restrict s) ↔ SigmaFinite (μ.restrict s) :=
   sigmaFinite_iff_of_forall_apply_eq (μ.completion_restrict_apply s)
+
+/-- The trim of an s-finite measure to a sub-σ-algebra is s-finite: it is the pushforward along
+the identity, and pushforwards of s-finite measures are s-finite. A trim of a σ-finite measure need
+not be σ-finite. -/
+instance MeasureTheory.sfinite_trim {α : Type*} {m m0 : MeasurableSpace α}
+    {μ : Measure[m0] α} [SFinite μ] (hm : m ≤ m0) : SFinite (μ.trim hm) := by
+  rw [trim_eq_map]
+  infer_instance
 
 /-- A property holds almost everywhere for an s-finite measure if and only if it holds almost
 everywhere for each of its finite summands `sfiniteSeq μ n`. -/

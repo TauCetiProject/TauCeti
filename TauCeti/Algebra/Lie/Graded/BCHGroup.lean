@@ -75,11 +75,8 @@ theorem log_mem_center_of_mem_truncationMap_ker_succ (k : ℕ)
 theorem log_mul_of_right_mem_truncationMap_ker_succ (k : ℕ)
     (a : BCHGroup (d.truncatedLie ℒ (k + 1))) {b : BCHGroup (d.truncatedLie ℒ (k + 1))}
     (hb : b ∈ (truncationMap d ℒ (Nat.le_succ k)).ker) :
-    log (a * b) = log a + log b := by
-  have hc := log_mem_center_of_mem_truncationMap_ker_succ d ℒ k hb
-  have hz := (LieModule.mem_maxTrivSubmodule R _ _ _).mp hc (log a)
-  apply exp.injective
-  simp only [exp_log, exp_add_of_lie_eq_zero hz]
+    log (a * b) = log a + log b :=
+  log_mul_of_right_log_mem_center (log_mem_center_of_mem_truncationMap_ker_succ d ℒ k hb)
 
 /-- BCH transitions are surjective. -/
 theorem truncationMap_surjective {k l : ℕ} (h : k ≤ l) :
