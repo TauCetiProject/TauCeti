@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.TensorProduct.Tower
+import Mathlib.LinearAlgebra.TensorProduct.Finiteness
 public import TauCeti.LinearAlgebra.TensorAlgebra.Projection
 public import TauCeti.RingTheory.PolynomialLaw.Power
 public import TauCeti.RingTheory.TensorProduct.Basic
@@ -93,6 +95,32 @@ theorem diagonalLaw_toFun_sum_tmul (d : ℕ) (S : Type*) [CommSemiring S] [Algeb
       List.prod_ofFn, TensorAlgebra.tprod_apply]
   simp only [diagonalLaw_toFun, map_sum, LinearMap.baseChange_tmul, hpow,
     TensorAlgebra.tensorPowerProjection_tprod_self]
+
+/-- Concatenating two diagonal tensor laws over a scalar extension gives the diagonal law
+in the sum of their degrees. -/
+theorem mulEquiv_baseChange_diagonalLaw {S : Type*} [CommSemiring S] [Algebra R S]
+    (a b : ℕ) (x : S ⊗[R] M) :
+    (TensorPower.mulEquiv (R := R) (M := M) (n := a) (m := b)).toLinearMap.baseChange S
+        ((AlgebraTensorModule.distribBaseChange R S (TensorPower R a M) (TensorPower R b M)).symm
+          ((diagonalLaw R M a).toFun S x ⊗ₜ[S] (diagonalLaw R M b).toFun S x)) =
+      (diagonalLaw R M (a + b)).toFun S x := by
+  classical
+  obtain ⟨n, s, m, rfl⟩ := TensorProduct.exists_sum_tmul_eq x
+  simp only [diagonalLaw_toFun_sum_tmul, Fintype.piFinset_univ,
+    sum_tmul, tmul_sum, map_sum, AlgebraTensorModule.distribBaseChange_symm_tmul,
+    LinearMap.baseChange_tmul,
+    LinearEquiv.coe_toLinearMap]
+  rw [Finset.sum_comm]
+  refine (Fintype.sum_prod_type (fun uv : (Fin a → Fin n) × (Fin b → Fin n) ↦
+    ((∏ i, s (uv.1 i)) * ∏ i, s (uv.2 i)) ⊗ₜ[R] TensorPower.mulEquiv
+      (PiTensorProduct.tprod R (m ∘ uv.1) ⊗ₜ[R]
+        PiTensorProduct.tprod R (m ∘ uv.2)))).symm.trans ?_
+  refine Fintype.sum_equiv (Fin.appendEquiv a b) _ _ fun ⟨u, v⟩ ↦ ?_
+  have happ : Fin.append (m ∘ u) (m ∘ v) = fun i ↦ m (Fin.append u v i) :=
+    funext fun i ↦ Fin.addCases (fun j ↦ by simp) (fun j ↦ by simp) i
+  simp only [Fin.appendEquiv_apply, Fin.prod_univ_add, Fin.append_left, Fin.append_right,
+    ← TensorPower.gMul_def,
+    TensorPower.tprod_mul_tprod, happ]
 
 /-- The diagonal law is natural under linear maps, as a law on all scalar extensions. -/
 theorem diagonalLaw_comp_toPolynomialLaw (d : ℕ) (f : M →ₗ[R] N) :

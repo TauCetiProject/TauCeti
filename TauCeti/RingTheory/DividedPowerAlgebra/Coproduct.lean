@@ -10,6 +10,8 @@ public import TauCeti.RingTheory.DividedPowerAlgebra.Grading
 public import TauCeti.RingTheory.DividedPowerAlgebra.SymmetricTensor
 import Mathlib.Algebra.Algebra.Operations
 import TauCeti.Algebra.Bialgebra.NatAntidiagonal
+import TauCeti.Algebra.TensorProduct.BaseChange
+import TauCeti.LinearAlgebra.TensorProduct.Tower
 import TauCeti.RingTheory.DividedPowerAlgebra.BaseChange
 import TauCeti.RingTheory.DividedPowerAlgebra.Exp
 import TauCeti.RingTheory.PowerSeries.DividedPowerSequence
@@ -171,10 +173,6 @@ instance instBialgebra : Bialgebra R Γ :=
       simpa only [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, AlgHom.id_apply,
         AlgEquiv.apply_symm_apply] using DFunLike.congr_fun (rid_comp_augmentation_coproduct R M) x)
 
-/-- The bialgebra of divided powers is cocommutative. -/
-instance instIsCocomm : Coalgebra.IsCocomm R Γ where
-  comm_comp_comul := congr(($(coproduct_cocomm R M)).toLinearMap)
-
 /-- The bialgebra comultiplication is the diagonal coproduct. -/
 theorem comulAlgHom_eq_coproduct : Bialgebra.comulAlgHom R Γ = coproduct R M := by
   ext x
@@ -184,6 +182,29 @@ theorem comulAlgHom_eq_coproduct : Bialgebra.comulAlgHom R Γ = coproduct R M :=
 theorem counitAlgHom_eq_augmentation : Bialgebra.counitAlgHom R Γ = augmentation R M := by
   ext x
   rfl
+
+/-- The bialgebra of divided powers is cocommutative. -/
+instance instIsCocomm : Coalgebra.IsCocomm R Γ where
+  comm_comp_comul := by
+    simpa only [AlgHom.comp_toLinearMap, AlgEquiv.toAlgHom_toLinearMap,
+      Algebra.TensorProduct.comm_toLinearEquiv, ← comulAlgHom_eq_coproduct,
+      Bialgebra.toLinearMap_comulAlgHom] using
+      congrArg AlgHom.toLinearMap (coproduct_cocomm R M)
+
+/-- Comultiplication splits a divided power over the antidiagonal of its degree. -/
+@[simp]
+theorem comul_dp (n : ℕ) (x : M) :
+    Coalgebra.comul (R := R) (dp R n x) =
+      ∑ p ∈ antidiagonal n, dp R p.1 x ⊗ₜ[R] dp R p.2 x := by
+  rw [← Bialgebra.toLinearMap_comulAlgHom, comulAlgHom_eq_coproduct,
+    AlgHom.toLinearMap_apply, coproduct_dp]
+
+/-- The counit is one on a divided power of degree zero and zero in positive degree. -/
+@[simp]
+theorem counit_dp (n : ℕ) (x : M) :
+    Coalgebra.counit (R := R) (dp R n x) = if n = 0 then 1 else 0 := by
+  rw [← Bialgebra.toLinearMap_counitAlgHom, counitAlgHom_eq_augmentation,
+    AlgHom.toLinearMap_apply, augmentation_dp]
 
 local notation "Γₙ" => homogeneousSubmodule (R := R) (M := M)
 
@@ -201,6 +222,13 @@ theorem homogeneousCoproduct_apply (a b : ℕ) (z : Γₙ (a + b)) :
   simp only [homogeneousCoproduct, LinearMap.comp_apply, Submodule.subtype_apply,
     AlgHom.toLinearMap_apply]
 
+private theorem sum_antidiagonal_eq_of_fst_ne {A : Type*} [AddCommMonoid A]
+    {d : ℕ} {p : ℕ × ℕ} {f : ℕ × ℕ → A} (hp : p ∈ antidiagonal d)
+    (h : ∀ q ∈ antidiagonal d, q.1 ≠ p.1 → f q = 0) :
+    ∑ q ∈ antidiagonal d, f q = f p := by
+  refine Finset.sum_eq_single_of_mem p hp fun q hq hne ↦ h q hq ?_
+  exact fun he ↦ hne ((HasAntidiagonal.antidiagonal_congr hq hp).mpr he)
+
 open TauCeti in
 /-- Splitting a single divided power into degrees `a,b` gives the corresponding pure tensor. -/
 @[simp]
@@ -210,10 +238,9 @@ theorem homogeneousCoproduct_dp (a b : ℕ) (x : M) :
         ⟨dp R b x, dp_mem_homogeneousSubmodule _ _⟩ := by
   simp only [homogeneousCoproduct_apply, coproduct_dp, map_sum, TensorProduct.map_tmul]
   have hab : (a, b) ∈ antidiagonal (a + b) := mem_antidiagonal.mpr rfl
-  rw [Finset.sum_eq_single_of_mem (a, b) hab]
+  rw [sum_antidiagonal_eq_of_fst_ne hab]
   · simp [homogeneousProj_apply_of_mem _ (dp_mem_homogeneousSubmodule _ _)]
-  · intro p hp hne
-    have ha : p.1 ≠ a := fun h ↦ hne ((HasAntidiagonal.antidiagonal_congr hp hab).mpr h)
+  · intro p _ ha
     simp [homogeneousProj_apply_of_mem_ne _ (dp_mem_homogeneousSubmodule _ _) ha]
 
 open scoped Pointwise
@@ -266,15 +293,12 @@ theorem coproduct_eq_sum_homogeneousCoproduct (d : ℕ) (z : Γₙ d) :
     refine Submodule.span_le.mpr ?_ (coproduct_mem_span_homogeneousTmul R M z.property)
     rintro _ ⟨a, b, x, y, hab, hx, hy, rfl⟩
     have hp : (a, b) ∈ antidiagonal d := mem_antidiagonal.mpr hab
-    change _ ∈ LinearMap.eqLocus LinearMap.id project
-    simp only [LinearMap.mem_eqLocus, LinearMap.id_apply, project, LinearMap.sum_apply,
-      TensorProduct.map_tmul]
-    rw [Finset.sum_eq_single_of_mem (a, b) hp]
+    simp only [SetLike.mem_coe, LinearMap.mem_eqLocus, LinearMap.id_apply, project,
+      LinearMap.sum_apply, TensorProduct.map_tmul]
+    rw [sum_antidiagonal_eq_of_fst_ne hp]
     · simp only [homogeneousComponent_apply_of_mem _ hx, homogeneousComponent_apply_of_mem _ hy]
-    · intro p hp' hne
-      have ha : a ≠ p.1 :=
-        fun he ↦ hne ((HasAntidiagonal.antidiagonal_congr hp' hp).mpr he.symm)
-      simp only [homogeneousComponent_apply_of_mem_ne _ hx ha, zero_tmul]
+    · intro p _ ha
+      simp only [homogeneousComponent_apply_of_mem_ne _ hx ha.symm, zero_tmul]
   rw [LinearMap.mem_eqLocus, LinearMap.id_apply] at h
   refine h.trans ?_
   simp only [project, LinearMap.sum_apply]
@@ -283,15 +307,12 @@ theorem coproduct_eq_sum_homogeneousCoproduct (d : ℕ) (z : Γₙ d) :
   obtain ⟨⟨a, b⟩, hp⟩ := p
   obtain rfl : a + b = d := mem_antidiagonal.mp hp
   rw [homogeneousCoproduct_apply, TensorProduct.map_map]
-  have hc (i : ℕ) : homogeneousComponent Γₙ i = (Γₙ i).subtype ∘ₗ homogeneousProj Γₙ i := by
-    ext : 1
-    simp
-  rw [hc, hc]
+  rw [homogeneousComponent_eq_subtype_comp, homogeneousComponent_eq_subtype_comp]
 
 section ScalarExtension
 
 -- The universal divided-power law lets us compare the two splittings on every scalar extension.
-open TauCeti PowerSeries
+open TauCeti PowerSeries TensorProduct.AlgebraTensorModule
 open Algebra.TensorProduct (includeLeft includeRight)
 
 variable {S : Type*} [CommSemiring S] [Algebra R S]
@@ -330,96 +351,51 @@ private theorem coeff_exp_eq_subtype_baseChange_gamma (n : ℕ) (x : S ⊗[R] M)
     ← LinearMap.baseChange_comp, homogeneousProj_comp_subtype, LinearMap.baseChange_id,
     LinearMap.id_apply]
 
-variable {A B C D : Type*} [AddCommMonoid A] [Module R A] [AddCommMonoid B] [Module R B]
-  [AddCommMonoid C] [Module R C] [AddCommMonoid D] [Module R D]
-
-/-- Combine the scalars of two base-changed tensor factors. -/
-private def scalarTensorPair :
-    (S ⊗[R] A) ⊗[R] (S ⊗[R] B) →ₗ[R] S ⊗[R] (A ⊗[R] B) :=
-  TensorProduct.map (LinearMap.mul' R S) LinearMap.id ∘ₗ
-    (TensorProduct.tensorTensorTensorComm R S A S B).toLinearMap
-
-private theorem scalarTensorPair_tmul (s t : S) (x : A) (y : B) :
-    scalarTensorPair R ((s ⊗ₜ[R] x) ⊗ₜ[R] (t ⊗ₜ[R] y)) = (s * t) ⊗ₜ[R] (x ⊗ₜ[R] y) := by
-  simp [scalarTensorPair]
-
-private theorem baseChange_map_scalarTensorPair (f : A →ₗ[R] C) (g : B →ₗ[R] D)
-    (x : S ⊗[R] A) (y : S ⊗[R] B) :
-    (TensorProduct.map f g).baseChange S (scalarTensorPair R (x ⊗ₜ[R] y)) =
-      scalarTensorPair R (f.baseChange S x ⊗ₜ[R] g.baseChange S y) := by
-  induction x using TensorProduct.inductionOn with
-  | add x x' hx hx' => simp only [map_add, add_tmul, hx, hx']
-  | tmul s a =>
-    induction y using TensorProduct.inductionOn with
-    | add y y' hy hy' => simp only [map_add, tmul_add, hy, hy']
-    | tmul t b => simp [scalarTensorPair_tmul]
-
 private theorem map_includeLeft_mul_map_includeRight (x y : S ⊗[R] Γ) :
     Algebra.TensorProduct.map (.id S S) (includeLeft : Γ →ₐ[R] Γ ⊗[R] Γ) x *
         Algebra.TensorProduct.map (.id S S) (includeRight : Γ →ₐ[R] Γ ⊗[R] Γ) y =
-      scalarTensorPair R (x ⊗ₜ[R] y) := by
-  induction x using TensorProduct.inductionOn with
-  | add x x' hx hx' => simp only [map_add, add_mul, add_tmul, hx, hx']
-  | tmul s x =>
-    induction y using TensorProduct.inductionOn with
-    | add y y' hy hy' => simp only [map_add, mul_add, tmul_add, hy, hy']
-    | tmul t y =>
-      simp [scalarTensorPair_tmul, Algebra.TensorProduct.tmul_mul_tmul]
+      (distribBaseChange R S Γ Γ).symm (x ⊗ₜ[S] y) := by
+  rw [← TauCeti.Algebra.TensorProduct.baseChangeTensorAlgEquiv_symm_comp_includeLeft,
+    ← TauCeti.Algebra.TensorProduct.baseChangeTensorAlgEquiv_symm_comp_includeRight,
+    AlgHom.comp_apply, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, ← map_mul]
+  simp only [Algebra.TensorProduct.includeLeft_apply, Algebra.TensorProduct.includeRight_apply,
+    Algebra.TensorProduct.tmul_mul_tmul, mul_one, one_mul]
+  rw [← AlgEquiv.coe_toLinearEquiv
+    (TauCeti.Algebra.TensorProduct.baseChangeTensorAlgEquiv R S Γ Γ).symm,
+    AlgEquiv.toLinearEquiv_symm,
+    TauCeti.Algebra.TensorProduct.baseChangeTensorAlgEquiv_toLinearEquiv]
 
-private theorem homogeneousCoproduct_baseChange_gamma (a b : ℕ) (x : S ⊗[R] M) :
+/-- On the universal divided-power law over any scalar extension, the homogeneous coproduct
+is the tensor of the two laws of the indicated degrees. -/
+theorem homogeneousCoproduct_baseChange_gamma (a b : ℕ) (x : S ⊗[R] M) :
     (homogeneousCoproduct R M a b).baseChange S ((gamma R M (a + b)).toFun S x) =
-      scalarTensorPair R ((gamma R M a).toFun S x ⊗ₜ[R] (gamma R M b).toFun S x) := by
+      (distribBaseChange R S (Γₙ a) (Γₙ b)).symm
+        ((gamma R M a).toFun S x ⊗ₜ[S] (gamma R M b).toFun S x) := by
   have h := congrArg (coeff (a + b)) (map_coproduct_exp R M x)
   simp only [coeff_mul, coeff_map, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
     map_includeLeft_mul_map_includeRight, coeff_exp_eq_subtype_baseChange_gamma] at h
-  have hmap : (Algebra.TensorProduct.map (.id S S) (coproduct R M)).toLinearMap =
-      ((coproduct R M).toLinearMap).baseChange S := by
-    ext : 2
-    ext z : 1
-    simp
+  rw [AlgHom.coe_tensorProduct_map_id] at h
   simp only [homogeneousCoproduct, LinearMap.baseChange_comp, LinearMap.comp_apply]
-  rw [← hmap, AlgHom.toLinearMap_apply, h, map_sum]
-  simp only [baseChange_map_scalarTensorPair, ← LinearMap.comp_apply, ← LinearMap.baseChange_comp]
+  rw [h, map_sum]
+  simp only [← distribBaseChange_symm_baseChange_tmul_baseChange,
+    ← LinearMap.comp_apply, ← LinearMap.baseChange_comp]
   have hab : (a, b) ∈ antidiagonal (a + b) := mem_antidiagonal.mpr rfl
-  rw [Finset.sum_eq_single_of_mem (a, b) hab]
+  rw [sum_antidiagonal_eq_of_fst_ne hab]
   · simp [homogeneousProj_comp_subtype]
-  · intro p hp hne
-    have ha : p.1 ≠ a := fun he ↦ hne ((HasAntidiagonal.antidiagonal_congr hp hab).mpr he)
-    have hz : homogeneousProj Γₙ a ∘ₗ (Γₙ p.1).subtype = 0 :=
-      LinearMap.ext fun z ↦ homogeneousProj_apply_of_mem_ne _ z.property ha
-    simp [hz]
+  · intro p _ ha
+    simp [homogeneousProj_comp_subtype_of_ne _ ha]
 
-private theorem mulEquiv_baseChange_diagonalLaw (a b : ℕ) (x : S ⊗[R] M) :
-    (TensorPower.mulEquiv (R := R) (M := M) (n := a) (m := b)).toLinearMap.baseChange S
-        (scalarTensorPair R ((TensorPower.diagonalLaw R M a).toFun S x ⊗ₜ[R]
-          (TensorPower.diagonalLaw R M b).toFun S x)) =
-      (TensorPower.diagonalLaw R M (a + b)).toFun S x := by
-  classical
-  obtain ⟨n, s, m, rfl⟩ := TensorProduct.exists_sum_tmul_eq x
-  simp only [TensorPower.diagonalLaw_toFun_sum_tmul, Fintype.piFinset_univ,
-    sum_tmul, tmul_sum, map_sum, scalarTensorPair_tmul, LinearMap.baseChange_tmul,
-    LinearEquiv.coe_toLinearMap]
-  rw [Finset.sum_comm]
-  refine (Fintype.sum_prod_type (fun uv : (Fin a → Fin n) × (Fin b → Fin n) ↦
-    ((∏ i, s (uv.1 i)) * ∏ i, s (uv.2 i)) ⊗ₜ[R] TensorPower.mulEquiv
-      (PiTensorProduct.tprod R (m ∘ uv.1) ⊗ₜ[R]
-        PiTensorProduct.tprod R (m ∘ uv.2)))).symm.trans ?_
-  refine Fintype.sum_equiv (Fin.appendEquiv a b) _ _ fun ⟨u, v⟩ ↦ ?_
-  have happ : Fin.append (m ∘ u) (m ∘ v) = fun i ↦ m (Fin.append u v i) :=
-    funext fun i ↦ Fin.addCases (fun j ↦ by simp) (fun j ↦ by simp) i
-  simp only [Fin.appendEquiv_apply, Fin.prod_univ_add, Fin.append_left, Fin.append_right,
-    ← TensorPower.gMul_def,
-    TensorPower.tprod_mul_tprod, happ]
-
-private theorem mulEquiv_map_toTensorPower_homogeneousCoproduct (a b : ℕ) :
+/-- Concatenating the tensor-power realizations of the homogeneous coproduct recovers the
+tensor-power realization in total degree. -/
+theorem mulEquiv_map_toTensorPower_homogeneousCoproduct (a b : ℕ) :
     TensorPower.mulEquiv.toLinearMap ∘ₗ TensorProduct.map
           (toTensorPower (R := R) (M := M) a) (toTensorPower b) ∘ₗ
         homogeneousCoproduct R M a b = toTensorPower (a + b) := by
   apply toTensorPower_unique
   intro T _ _ x
   simp only [LinearMap.baseChange_comp, LinearMap.comp_apply, homogeneousCoproduct_baseChange_gamma,
-    baseChange_map_scalarTensorPair, toTensorPower_baseChange_gamma]
-  exact mulEquiv_baseChange_diagonalLaw R M a b x
+    ← distribBaseChange_symm_baseChange_tmul_baseChange, toTensorPower_baseChange_gamma]
+  exact TensorPower.mulEquiv_baseChange_diagonalLaw a b x
 
 end ScalarExtension
 
@@ -474,6 +450,7 @@ theorem symmetricTensorsCoproduct_symmetricTensorEquiv (a b : ℕ)
 
 /-- Including both symmetric factors in their tensor powers identifies the coproduct with
 splitting the ordinary tensor power into its first `a` and last `b` factors. -/
+@[simp]
 theorem map_subtype_symmetricTensorsCoproduct (a b : ℕ) (t : symmetricTensors R M (a + b)) :
     TensorProduct.map (symmetricTensors R M a).subtype (symmetricTensors R M b).subtype
         (symmetricTensorsCoproduct R M a b t) =
