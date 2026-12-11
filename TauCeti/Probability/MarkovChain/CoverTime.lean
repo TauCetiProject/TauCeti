@@ -7,6 +7,8 @@ module
 
 public import TauCeti.MeasureTheory.Order.Lattice
 public import TauCeti.Probability.MarkovChain.MeanHittingTime.Basic
+import TauCeti.Probability.Process.PathLaw.EntranceShift
+import TauCeti.Probability.Process.Stopping
 
 /-!
 # Cover times of a Markov chain
@@ -17,6 +19,14 @@ its singleton `hittingAfter` times, counting time zero. The
 under `TauCeti.Probability.markovChainLaw`. In particular,
 `ProbabilityTheory.Kernel.meanHittingTime_le_meanCoverTime` bounds the mean time to
 hit a target state by the mean time to cover the target set.
+
+Along a path, `Finset.isStoppingTime_coverTime` shows that the cover time is a stopping time.
+For `y ∈ B`, `Finset.toENNReal_coverTime_le_add_indicator` bounds the cover time of `B` by the
+cover time `T` of `B.erase y` plus, if `y` is not visited by time `T`, the entrance time of `y` by
+the path seen from time `T`; `Finset.pairwiseDisjoint_setOf_coverTime_erase_lt` shows that on each
+path this happens for at most one `y ∈ B`. These are the pathwise steps of Matthews' bound.
+From a fixed state `x`, `ProbabilityTheory.Kernel.meanCoverTime_dirac_insert_self` shows that
+adding `x` to the target does not change the mean cover time.
 
 * D. A. Levin and Y. Peres, *Markov Chains and Mixing Times*, 2nd ed., §11.1.
 -/
@@ -92,6 +102,70 @@ theorem hittingAfter_le_coverTime {A : Finset S} {y : S} (hy : y ∈ A) (ω : �
     hittingAfter (fun n (w : ℕ → S) => w n) {y} 0 ω ≤ coverTime A ω :=
   coverTime_le_iff.mp le_rfl y hy
 
+/-- For every state `y`, the cover time of `B` is at most the cover time `T` of `B.erase y`, plus,
+on the event that `y` is not visited by time `T`, the entrance time of `y` by the path seen from
+time `T`. -/
+theorem toENNReal_coverTime_le_add_indicator [DecidableEq S] (B : Finset S) (y : S)
+    (ω : ℕ → S) :
+    ENat.toENNReal (coverTime B ω) ≤ ENat.toENNReal (coverTime (B.erase y) ω) +
+      {w | coverTime (B.erase y) w < hittingAfter (fun n (w : ℕ → S) => w n) {y} 0 w}.indicator
+        (fun w => ENat.toENNReal (hittingAfter (fun n (w : ℕ → S) => w n) {y} 0
+          (stoppedValue (fun n => (shift S)^[n]) (coverTime (B.erase y)) w))) ω := by
+  have hB : coverTime B ω ≤
+      max (hittingAfter (fun n (w : ℕ → S) => w n) {y} 0 ω) (coverTime (B.erase y) ω) :=
+    (coverTime_mono (insert_erase_subset y B) ω).trans_eq (coverTime_insert _ _ _)
+  by_cases hlt : coverTime (B.erase y) ω < hittingAfter (fun n (w : ℕ → S) => w n) {y} 0 ω
+  · rw [max_eq_left hlt.le] at hB
+    rw [Set.indicator_of_mem hlt]
+    refine (ENat.toENNReal_mono (hB.trans ?_)).trans_eq (ENat.toENNReal_add _ _)
+    obtain ⟨n, hn⟩ := WithTop.ne_top_iff_exists.mp hlt.ne_top
+    have hθ : stoppedValue (fun n => (shift S)^[n]) (coverTime (B.erase y)) ω =
+        (shift S)^[n] ω := by
+      simp only [stoppedValue, ← hn, WithTop.untopA, WithTop.untopD_coe]
+    rw [hθ, ← hn]
+    exact hittingAfter_le_add_hittingAfter_shift_iterate _ n ω
+  · rw [Set.indicator_of_notMem hlt, add_zero]
+    exact ENat.toENNReal_mono (hB.trans_eq (max_eq_right (not_lt.mp hlt)))
+
+/-- On each path, at most one state `y ∈ B` is still unvisited when the other states of `B`
+have all been visited: the events `{coverTime (B.erase y) < τ_y}`, `y ∈ B`, are pairwise
+disjoint. -/
+theorem pairwiseDisjoint_setOf_coverTime_erase_lt [DecidableEq S] (B : Finset S) :
+    (B : Set S).PairwiseDisjoint fun y =>
+      {ω | coverTime (B.erase y) ω < hittingAfter (fun n (w : ℕ → S) => w n) {y} 0 ω} := by
+  intro y hy z hz hyz
+  refine Set.disjoint_left.mpr fun ω h1 h2 => ?_
+  -- Membership in each event is the strict inequality that defines it.
+  have h1 : coverTime (B.erase y) ω < hittingAfter (fun n (w : ℕ → S) => w n) {y} 0 ω := h1
+  have h2 : coverTime (B.erase z) ω < hittingAfter (fun n (w : ℕ → S) => w n) {z} 0 ω := h2
+  have hzy := hittingAfter_le_coverTime (mem_erase.mpr ⟨Ne.symm hyz, hz⟩) ω
+  have hyz' := hittingAfter_le_coverTime (mem_erase.mpr ⟨hyz, hy⟩) ω
+  exact lt_irrefl _ (((hzy.trans_lt h1).trans_le hyz').trans h2)
+
+/-- The cover time of a finite set of measurable singletons is a stopping time of the natural
+filtration of the path. -/
+theorem isStoppingTime_coverTime [MeasurableSpace S] (A : Finset S)
+    (hA : ∀ y ∈ A, MeasurableSet ({y} : Set S)) :
+    IsStoppingTime (Filtration.piLE (X := fun _ : ℕ => S)) (coverTime A) := by
+  rw [funext (coverTime_eq_sup A)]
+  exact A.isStoppingTime_sup fun y hy =>
+    Filtration.adapted_piLE.isStoppingTime_hittingAfter (hA y hy)
+
+/-- The event that a measurable singleton `{y}` is not yet visited when `A` is covered belongs to
+the σ-algebra of the cover time of `A`. -/
+theorem measurableSet_coverTime_lt_hittingAfter [MeasurableSpace S] {A : Finset S}
+    (hA : ∀ z ∈ A, MeasurableSet ({z} : Set S)) {y : S} (hy : MeasurableSet ({y} : Set S)) :
+    MeasurableSet[(isStoppingTime_coverTime A hA).measurableSpace]
+      {ω | coverTime A ω < hittingAfter (fun n (w : ℕ → S) => w n) {y} 0 ω} := by
+  have hEq : {ω | coverTime A ω < hittingAfter (fun n (w : ℕ → S) => w n) {y} 0 ω} =
+      {ω | hittingAfter (fun n (w : ℕ → S) => w n) {y} 0 ω ≤ coverTime A ω}ᶜ := by
+    ext ω
+    -- Membership in each set is the inequality that defines it.
+    exact (not_le (α := WithTop ℕ)).symm
+  rw [hEq]
+  exact (IsStoppingTime.measurableSet_stopping_time_le
+    (Filtration.adapted_piLE.isStoppingTime_hittingAfter hy) (isStoppingTime_coverTime A hA)).compl
+
 end Finset
 
 namespace ProbabilityTheory.Kernel
@@ -134,5 +208,16 @@ theorem meanHittingTime_le_meanCoverTime {A : Finset S} {y : S} (hy : y ∈ A) :
     κ.meanHittingTime ν {y} ≤ κ.meanCoverTime ν A := by
   rw [meanHittingTime_def, meanCoverTime_def]
   exact lintegral_mono fun ω => ENat.toENNReal_mono (hittingAfter_le_coverTime hy ω)
+
+/-- From a fixed state `x`, covering `insert x A` takes as long as covering `A`. -/
+theorem meanCoverTime_dirac_insert_self [MeasurableSingletonClass S] [DecidableEq S] (x : S)
+    (A : Finset S) :
+    κ.meanCoverTime (Measure.dirac x) (insert x A) = κ.meanCoverTime (Measure.dirac x) A := by
+  rw [meanCoverTime_def, meanCoverTime_def]
+  refine lintegral_congr_ae ((markovChainLaw_dirac_ae_apply_zero κ x).mono fun ω hω => ?_)
+  have hx : hittingAfter (fun n (w : ℕ → S) => w n) {x} 0 ω ≤ coverTime A ω :=
+    (hittingAfter_le_of_mem le_rfl (Set.mem_singleton_iff.mpr hω)).trans
+      (by exact_mod_cast zero_le)
+  simp only [coverTime_insert, max_eq_right hx]
 
 end ProbabilityTheory.Kernel
