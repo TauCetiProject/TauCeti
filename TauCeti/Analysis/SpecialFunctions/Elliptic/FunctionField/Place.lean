@@ -51,7 +51,7 @@ of `z`.
 
 public section
 
-open Polynomial TauCeti TauCeti.RiemannSurface WeierstrassCurve.Affine
+open OnePoint Polynomial TauCeti TauCeti.RiemannSurface WeierstrassCurve.Affine
 
 namespace PeriodPair
 
@@ -131,6 +131,15 @@ theorem valuation_pointEquivDegreeOnePlace_weierstrassPoint (z : ℂ)
     (L.weierstrassCurve.toAffine.pointEquivDegreeOnePlace (L.weierstrassPoint z)).val.valuation f =
       (MeromorphicFunction.place (mk z)).valuation (L.functionFieldEquiv f) := by
   rw [← L.map_pointEquivDegreeOnePlace_weierstrassPoint z, Place.valuation_map_apply]
+
+/-- A rational function `f` on `E_L` is regular at `P(z)` exactly when the corresponding
+meromorphic function on `ℂ / L` is finite at the class of `z`. -/
+theorem valuation_pointEquivDegreeOnePlace_weierstrassPoint_le_one_iff (z : ℂ)
+    (f : L.weierstrassCurve.toAffine.FunctionField) :
+    (L.weierstrassCurve.toAffine.pointEquivDegreeOnePlace (L.weierstrassPoint z)).val.valuation f ≤
+      1 ↔ L.functionFieldEquiv f (mk z) ≠ ∞ := by
+  rw [L.valuation_pointEquivDegreeOnePlace_weierstrassPoint, ← Place.mem_integers_iff,
+    MeromorphicFunction.mem_integers_place_iff]
 
 /-- **Analytic orders are the valuations of the function field**: the order of a rational function
 `f` on `E_L` at the point `P(z)` is the order at the class of `z` of the corresponding meromorphic
