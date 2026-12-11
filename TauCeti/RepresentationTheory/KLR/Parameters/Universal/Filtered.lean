@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.KLR.Parameters.Universal.Basic
-public import TauCeti.RepresentationTheory.KLR.UniversalCoefficients.Filtered
+public import TauCeti.RepresentationTheory.KLR.UniversalCoefficients.Filtered.Basic
 public import TauCeti.RepresentationTheory.KLR.Filtered
 
 import all TauCeti.RepresentationTheory.KLR.Filtered
