@@ -11,13 +11,13 @@ public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.LabelC
 /-!
 # The good idempotent
 
-Let `k_w`, for `w` in a finite set `ι`, be finite fields grouped by a map `π : ι → J` (in the
-roadmap, `J` indexes the primes below the places), let `n` be a finite type with `r` elements and
-let `M : ℕ`. A tuple `c = (c_w)` of polynomials of degree `r` is *good* if for every place `w` the
-`c_v` with `π v = π w` form a good tuple (`TauCeti.SecondMoment.IsGoodTuple M`: all are labels
-allowed for `M` and one is primitive). The *good idempotent* `e₀` is the sum of the tuple elements
-`⊗_w e_{c_w}` (`TauCeti.HallAlgebra.tupleIdempotent`) in `ℂ[∏_w GL n (k_w)]` over the finitely
-many good tuples.
+Let `k_w`, for `w` in a finite set `ι`, be finite fields grouped by a map `π : ι → J` (typically `ι`
+indexes places of a number field and `π` sends each place to the prime below it), let `n` be a
+finite type with `r` elements and let `M : ℕ`. A tuple `c = (c_w)` of polynomials of degree `r` is
+*good* if for every place `w` the `c_v` with `π v = π w` form a good tuple
+(`TauCeti.SecondMoment.IsGoodTuple M`: all are labels allowed for `M` and one is primitive). The
+*good idempotent* `e₀` is the sum of the tuple elements `⊗_w e_{c_w}`
+(`TauCeti.HallAlgebra.tupleIdempotent`) in `ℂ[∏_w GL n (k_w)]` over the finitely many good tuples.
 
 The element `e₀` is central for every choice of characters `T w : MulChar (K w) ℂ`. When each
 `K w` is algebraically closed and each `T w` is injective on the relevant roots of unity, the tuple
