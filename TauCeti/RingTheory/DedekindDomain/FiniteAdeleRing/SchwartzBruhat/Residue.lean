@@ -52,7 +52,10 @@ Schwartz–Bruhat above `S`.
   indicator of `a`, the point mass at `a`.
 * `TauCeti.integralBoxResidueLift_one`, `TauCeti.integralBoxResidueLift_mul` and
   `TauCeti.integralBoxResidueLift_star`: the lift of `1` is the box indicator, and the lift is
-  multiplicative and commutes with conjugation; it is additive and `ℂ`-linear.
+  multiplicative and commutes with conjugation.
+* `TauCeti.integralBoxResidueLift_zero`, `TauCeti.integralBoxResidueLift_add`,
+  `TauCeti.integralBoxResidueLift_neg`, `TauCeti.integralBoxResidueLift_sub` and
+  `TauCeti.integralBoxResidueLift_smul`: the lift is additive and `ℂ`-linear.
 * `TauCeti.integralBoxResidueLift_integralBoxResidue_add`: translating `Ψ` by the residue of a
   vector `z` of `B_S` translates the lift by `z`.
 * `TauCeti.integralBoxResidue_coe_eq_mk` and `TauCeti.integralBoxResidueLift_mk_add`: when `S`
@@ -411,13 +414,22 @@ theorem isSchwartzBruhatAbove_integralBoxResidueIndicator (S : Set (HeightOneSpe
 /-! ### Algebra and translation of lifts -/
 
 /-- The lift of the constant function `1` is the indicator of the box `B_S`. -/
+@[simp]
 theorem integralBoxResidueLift_one (S : Set (HeightOneSpectrum R)) (N : Ideal R) :
     integralBoxResidueLift (K := K) (ι := ι) S N 1 =
       (integralBox (K := K) (ι := ι) S : Set (ι → FiniteAdeleRing R K)).indicator 1 := by
   funext x
   by_cases hx : x ∈ integralBox (K := K) (ι := ι) S <;> simp [hx]
 
+/-- The lift of `0` is `0`. -/
+@[simp]
+theorem integralBoxResidueLift_zero (S : Set (HeightOneSpectrum R)) (N : Ideal R) :
+    integralBoxResidueLift (K := K) (ι := ι) S N 0 = 0 := by
+  funext x
+  by_cases hx : x ∈ integralBox (K := K) (ι := ι) S <;> simp [hx]
+
 /-- The lift of a sum is the sum of the lifts. -/
+@[simp]
 theorem integralBoxResidueLift_add (S : Set (HeightOneSpectrum R)) (N : Ideal R)
     (Ψ Ψ' : (ι → integralAdeles R K ⧸ completedIdeal K N) → ℂ) :
     integralBoxResidueLift S N (Ψ + Ψ') =
@@ -425,7 +437,25 @@ theorem integralBoxResidueLift_add (S : Set (HeightOneSpectrum R)) (N : Ideal R)
   funext x
   by_cases hx : x ∈ integralBox (K := K) (ι := ι) S <;> simp [hx]
 
+/-- The lift of a negation is the negation of the lift. -/
+@[simp]
+theorem integralBoxResidueLift_neg (S : Set (HeightOneSpectrum R)) (N : Ideal R)
+    (Ψ : (ι → integralAdeles R K ⧸ completedIdeal K N) → ℂ) :
+    integralBoxResidueLift S N (-Ψ) = -integralBoxResidueLift S N Ψ := by
+  funext x
+  by_cases hx : x ∈ integralBox (K := K) (ι := ι) S <;> simp [hx]
+
+/-- The lift of a difference is the difference of the lifts. -/
+@[simp]
+theorem integralBoxResidueLift_sub (S : Set (HeightOneSpectrum R)) (N : Ideal R)
+    (Ψ Ψ' : (ι → integralAdeles R K ⧸ completedIdeal K N) → ℂ) :
+    integralBoxResidueLift S N (Ψ - Ψ') =
+      integralBoxResidueLift S N Ψ - integralBoxResidueLift S N Ψ' := by
+  funext x
+  by_cases hx : x ∈ integralBox (K := K) (ι := ι) S <;> simp [hx]
+
 /-- The lift of a scalar multiple is the scalar multiple of the lift. -/
+@[simp]
 theorem integralBoxResidueLift_smul (S : Set (HeightOneSpectrum R)) (N : Ideal R) (c : ℂ)
     (Ψ : (ι → integralAdeles R K ⧸ completedIdeal K N) → ℂ) :
     integralBoxResidueLift S N (c • Ψ) = c • integralBoxResidueLift S N Ψ := by
@@ -433,6 +463,7 @@ theorem integralBoxResidueLift_smul (S : Set (HeightOneSpectrum R)) (N : Ideal R
   by_cases hx : x ∈ integralBox (K := K) (ι := ι) S <;> simp [hx]
 
 /-- The lift of a pointwise product is the pointwise product of the lifts. -/
+@[simp]
 theorem integralBoxResidueLift_mul (S : Set (HeightOneSpectrum R)) (N : Ideal R)
     (Ψ Ψ' : (ι → integralAdeles R K ⧸ completedIdeal K N) → ℂ) :
     integralBoxResidueLift S N (Ψ * Ψ') =
@@ -441,6 +472,7 @@ theorem integralBoxResidueLift_mul (S : Set (HeightOneSpectrum R)) (N : Ideal R)
   by_cases hx : x ∈ integralBox (K := K) (ι := ι) S <;> simp [hx]
 
 /-- The lift of the complex conjugate of `Ψ` is the complex conjugate of the lift. -/
+@[simp]
 theorem integralBoxResidueLift_star (S : Set (HeightOneSpectrum R)) (N : Ideal R)
     (Ψ : (ι → integralAdeles R K ⧸ completedIdeal K N) → ℂ) :
     integralBoxResidueLift S N (star Ψ) = star (integralBoxResidueLift S N Ψ) := by
@@ -448,15 +480,19 @@ theorem integralBoxResidueLift_star (S : Set (HeightOneSpectrum R)) (N : Ideal R
   by_cases hx : x ∈ integralBox (K := K) (ι := ι) S <;> simp [hx]
 
 /-- The lift of the point mass at `a` is the residue indicator of `a`. -/
+@[simp]
 theorem integralBoxResidueLift_single (S : Set (HeightOneSpectrum R)) (N : Ideal R)
     [DecidableEq (ι → integralAdeles R K ⧸ completedIdeal K N)]
     (a : ι → integralAdeles R K ⧸ completedIdeal K N) :
     integralBoxResidueLift S N (Pi.single a 1) = integralBoxResidueIndicator (K := K) S N a := by
-  rw [integralBoxResidueIndicator_eq_integralBoxResidueLift]
-  congr 1
-  funext b
-  simp only [Pi.single_apply]
-  congr
+  funext x
+  by_cases hx : x ∈ integralBox S
+  · rw [integralBoxResidueLift_of_mem S N _ hx, Pi.single_apply]
+    split_ifs with h
+    · exact (integralBoxResidueIndicator_of_integralBoxResidue_eq S N a hx h).symm
+    · exact (integralBoxResidueIndicator_of_integralBoxResidue_ne S N a hx h).symm
+  · rw [integralBoxResidueLift_of_notMem S N _ hx,
+      integralBoxResidueIndicator_eq_zero_of_notMem_integralBox S N a hx]
 
 /-- Translating `Ψ` by the residue of a vector `z` of the box translates its lift by `z`. -/
 theorem integralBoxResidueLift_integralBoxResidue_add (S : Set (HeightOneSpectrum R))
@@ -467,17 +503,21 @@ theorem integralBoxResidueLift_integralBoxResidue_add (S : Set (HeightOneSpectru
   by_cases hx : x ∈ integralBox S
   · rw [integralBoxResidueLift_of_mem S N _ hx,
       integralBoxResidueLift_of_mem S N Ψ (add_mem z.property hx), ← map_add]
-    -- The sum in the box `B_S` is the sum of the underlying vectors.
-    rfl
+    exact congrArg (fun y ↦ Ψ (integralBoxResidue S N y)) (Subtype.ext rfl)
   · rw [integralBoxResidueLift_of_notMem S N _ hx, integralBoxResidueLift_of_notMem S N Ψ
       fun h ↦ hx (by simpa using sub_mem h z.property)]
+
+/-- A vector of integral adeles lies in the box `B_S`. -/
+theorem coe_mem_integralBox (S : Set (HeightOneSpectrum R)) (z : ι → integralAdeles R K) :
+    (fun i ↦ (z i : FiniteAdeleRing R K)) ∈ integralBox S :=
+  (mem_integralBox_iff_forall_mem _ _).2 fun i v _ ↦ mem_integralAdeles.1 (z i).property v
 
 /-- If every place dividing `N` lies in `S`, the residue of an integral vector `z` is its
 reduction modulo `N Ô`. -/
 theorem integralBoxResidue_coe_eq_mk {S : Set (HeightOneSpectrum R)} {N : Ideal R}
-    (hS : ∀ v : HeightOneSpectrum R, N ≤ v.asIdeal → v ∈ S) (z : ι → integralAdeles R K)
-    (hz : (fun i ↦ (z i : FiniteAdeleRing R K)) ∈ integralBox S) :
-    integralBoxResidue S N ⟨_, hz⟩ = fun i ↦ Ideal.Quotient.mk (completedIdeal K N) (z i) := by
+    (hS : ∀ v : HeightOneSpectrum R, N ≤ v.asIdeal → v ∈ S) (z : ι → integralAdeles R K) :
+    integralBoxResidue S N ⟨_, coe_mem_integralBox S z⟩ =
+      fun i ↦ Ideal.Quotient.mk (completedIdeal K N) (z i) := by
   funext i
   rw [integralBoxResidue_apply]
   exact Ideal.Quotient.eq.2 (mem_completedIdeal_iff_forall_valued_le.2
@@ -492,9 +532,8 @@ theorem integralBoxResidueLift_mk_add {S : Set (HeightOneSpectrum R)} {N : Ideal
     integralBoxResidueLift S N
         (fun b ↦ Ψ ((fun i ↦ Ideal.Quotient.mk (completedIdeal K N) (z i)) + b)) x =
       integralBoxResidueLift S N Ψ ((fun i ↦ (z i : FiniteAdeleRing R K)) + x) := by
-  have hz : (fun i ↦ (z i : FiniteAdeleRing R K)) ∈ integralBox S :=
-    (mem_integralBox_iff_forall_mem _ _).2 fun i v _ ↦ mem_integralAdeles.1 (z i).property v
-  rw [← integralBoxResidue_coe_eq_mk hS z hz]
-  exact integralBoxResidueLift_integralBoxResidue_add S N Ψ ⟨_, hz⟩ x
+  rw [← integralBoxResidue_coe_eq_mk hS z]
+  exact integralBoxResidueLift_integralBoxResidue_add S N Ψ
+    ⟨_, coe_mem_integralBox S z⟩ x
 
 end TauCeti
