@@ -136,6 +136,8 @@ the closure of `H`.
   of intermediate fields is constant along orbits and along equivariant injections
 * `TauCeti.zpowers_eq_top_of_range_eq_fixedPoints`: an automorphism with fixed field `K` generates
   `M ≃ₐ[K] M`
+* `TauCeti.range_eq_fixedPoints_iff_ne_one`: in a prime-degree Galois extension `M / K`, an
+  automorphism has fixed field `K` if and only if it is nontrivial
 -/
 
 public section
@@ -952,5 +954,29 @@ theorem zpowers_eq_top_of_range_eq_fixedPoints {K M : Type*} [Field K] [Field M]
   obtain ⟨y, hy⟩ : (a : M) ∈ Set.range (algebraMap K M) :=
     hσ.ge (a.property ⟨σ, Subgroup.mem_zpowers σ⟩)
   simp [← hy]
+
+/-- In a prime-degree Galois extension `M / K`, an automorphism `σ : M ≃ₐ[K] M` has fixed field
+`K` if and only if `σ ≠ 1`. -/
+theorem range_eq_fixedPoints_iff_ne_one {K M : Type*} [Field K] [Field M] [Algebra K M]
+    [FiniteDimensional K M] [IsGalois K M] (hp : Nat.Prime (Module.finrank K M))
+    (σ : M ≃ₐ[K] M) :
+    Set.range (algebraMap K M) = Function.fixedPoints σ ↔ σ ≠ 1 := by
+  constructor
+  · rintro hfix rfl
+    have hsurj : Function.Surjective (algebraMap K M) := fun x ↦ by
+      have hx : x ∈ Function.fixedPoints (1 : M ≃ₐ[K] M) := rfl
+      rwa [← hfix] at hx
+    have heq : Module.finrank K M = 1 :=
+      (LinearEquiv.finrank_eq (LinearEquiv.ofBijective (Algebra.linearMap K M)
+        ⟨(algebraMap K M).injective, hsurj⟩)).symm.trans (Module.finrank_self K)
+    exact hp.ne_one heq
+  · intro hσ
+    let _ : Fact (Module.finrank K M).Prime := ⟨hp⟩
+    have hgen : Subgroup.zpowers σ = ⊤ :=
+      zpowers_eq_top_of_prime_card (IsGalois.card_aut_eq_finrank K M) hσ
+    ext x
+    rw [← IntermediateField.mem_bot (F := K), ← IsGalois.fixedField_top (F := K) (E := M),
+      ← hgen, IntermediateField.mem_fixedField_zpowers_iff]
+    rfl
 
 end TauCeti

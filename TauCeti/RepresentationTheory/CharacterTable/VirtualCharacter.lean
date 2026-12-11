@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.BigOperators.Expect
 public import TauCeti.LinearAlgebra.Span.IntegralDescent
 public import TauCeti.RepresentationTheory.CharacterTable.Table
 public import TauCeti.RepresentationTheory.FDRep.Basic
@@ -74,7 +75,8 @@ complex character that is an integer combination of characters of representation
   virtual character.
 * `TauCeti.virtualCharacters_le_classFunction`: a virtual character is a class function, and
   `TauCeti.conj_apply_of_mem_virtualCharacters`: over `ℂ` inverting the argument conjugates the
-  value, `conj (f g) = f g⁻¹`.
+  value, `conj (f g) = f g⁻¹`, and `TauCeti.ClassFunction.characterPairing_eq_expect_conj_mul`
+  rewrites `ClassFunction.characterPairing` on virtual characters as `𝔼 g, conj (f₁ g) * f₂ g`.
 * `TauCeti.character_eq_sum_nsmul_irreducibleCharacter`: **a character is the sum of the
   irreducible characters weighted by their multiplicities**, and
   `TauCeti.virtualCharacters_eq_closure_irreducibleCharacters`: **the lattice is the `ℤ`-span of
@@ -376,6 +378,18 @@ theorem conj_apply_of_mem_virtualCharacters {f : G → ℂ} (hf : f ∈ virtualC
     | neg x _ ih => simp [ih]
     | add x y _ _ ihx ihy => simp [ihx, ihy]
   exact key f hf
+
+/-- On virtual characters over `ℂ`, `ClassFunction.characterPairing` equals the expectation
+`𝔼 g, starRingEnd ℂ (f₁ g) * f₂ g`. -/
+theorem ClassFunction.characterPairing_eq_expect_conj_mul [Fintype G]
+    {f₁ f₂ : ClassFunction ℂ G} (hf₁ : (f₁ : G → ℂ) ∈ virtualCharacters ℂ G) :
+    ClassFunction.characterPairing f₁ f₂ =
+      Finset.expect Finset.univ fun g ↦ (starRingEnd ℂ) (f₁.val g) * f₂.val g := by
+  rw [ClassFunction.characterPairing_apply, Finset.expect_eq_sum_div_card, div_eq_inv_mul,
+    Finset.card_univ, Fintype.card_eq_nat_card]
+  congr 1
+  exact Fintype.sum_equiv (Equiv.inv G) _ _ fun g ↦ by
+    rw [Equiv.inv_apply, conj_apply_of_mem_virtualCharacters hf₁ g⁻¹, inv_inv]
 
 end Complex
 
