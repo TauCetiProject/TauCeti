@@ -18,6 +18,7 @@ import TauCeti.Analysis.SpecialFunctions.Log.Limits
 import TauCeti.Data.EReal.Operations
 import TauCeti.Data.EReal.Quantale
 import TauCeti.MeasureTheory.Integral.ERealTruncation
+import TauCeti.MeasureTheory.Measure.LogarithmicPotential.Basic
 import TauCeti.MeasureTheory.Measure.LowerSemicontinuousLintegral
 import TauCeti.MeasureTheory.Measure.Prod.Diagonal
 import TauCeti.Probability.ConditionalProbability
@@ -605,6 +606,33 @@ theorem integrable_log_abs_sub_of_logarithmicEnergy_ne_top {V : ℝ → ℝ}
     exact hμ hE
   refine (hhalf.sub (hshift.add (integrable_const a))).congr (Eventually.of_forall fun z ↦ ?_)
   simp
+
+/-- A probability measure with a bounded density, `μ ≤ c • volume` for a finite `c`, whose
+potential is integrable has an integrable pair logarithm when the kernel is bounded below. The
+kernel bound controls `log⁺ |x - y|` by the potential, and the density bound controls
+`log⁻ |x - y|` by `c` times the Lebesgue integral of `log⁻ |t|`. -/
+theorem integrable_log_abs_sub_of_le_smul_volume {V : ℝ → ℝ} {μ : ProbabilityMeasure ℝ}
+    {c : ℝ≥0∞} (hc : c ≠ ∞) (hμ : (μ : Measure ℝ) ≤ c • volume) {a : ℝ}
+    (ha : ∀ z, (a : EReal) ≤ logarithmicEnergyKernel V z) (hV : Integrable V μ.toMeasure) :
+    Integrable (fun z : ℝ × ℝ ↦ Real.log |z.1 - z.2|) (μ.prod μ).toMeasure := by
+  rw [ProbabilityMeasure.toMeasure_prod]
+  have hhalf : Integrable (fun z : ℝ × ℝ ↦ (V z.1 + V z.2) / 2)
+      (μ.toMeasure.prod μ.toMeasure) :=
+    ((hV.comp_fst μ.toMeasure).add (hV.comp_snd μ.toMeasure)).div_const 2
+  refine ((hhalf.sub (integrable_const a)).norm.add
+    (Measure.integrable_negPart_log_abs_sub_prod_of_le_smul_volume hc hμ)).mono'
+    (by fun_prop : Measurable fun z : ℝ × ℝ ↦ Real.log |z.1 - z.2|).aestronglyMeasurable
+    (Eventually.of_forall fun z ↦ ?_)
+  obtain ⟨x, y⟩ := z
+  simp only [Pi.add_apply, Pi.sub_apply, Real.norm_eq_abs]
+  rcases eq_or_ne x y with rfl | h
+  · rw [sub_self, abs_zero, Real.log_zero, abs_zero]
+    exact add_nonneg (abs_nonneg _) (negPart_nonneg _)
+  · have hz := ha (x, y)
+    rw [logarithmicEnergyKernel_of_ne V h, EReal.coe_le_coe_iff] at hz
+    exact abs_le.2
+      ⟨by linarith [abs_nonneg ((V x + V y) / 2 - a), neg_le_negPart (Real.log |x - y|)],
+        by linarith [le_abs_self ((V x + V y) / 2 - a), negPart_nonneg (Real.log |x - y|)]⟩
 
 /-- A measurable potential admits a probability measure of finite weighted logarithmic energy.
 When the kernel is not bounded below, `logarithmicEnergy` integrates only the positive part of
