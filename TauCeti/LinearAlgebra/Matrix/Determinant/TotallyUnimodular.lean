@@ -48,6 +48,8 @@ partition counts are piecewise polynomial.
   indicators of order-connected sets of rows are totally unimodular.
 * `Matrix.IsTotallyUnimodular.signType_mul`: multiplying the rows by signs preserves total
   unimodularity.
+* `Matrix.IsTotallyUnimodular.fromRows_neg`: a totally unimodular matrix stacked on its negative
+  is totally unimodular.
 * `Matrix.IsTotallyUnimodular.isUnit_det_submatrix`: a nonzero square minor of a totally
   unimodular matrix is a unit.
 
@@ -244,6 +246,17 @@ theorem IsTotallyUnimodular.signType_mul {A : Matrix m n R} (hA : A.IsTotallyUni
   rw [hsub, det_mul_column, ← ht, SignType.coe_mul]
   congr 1
   exact map_prod (SignType.castHom : SignType →*₀ R) _ _
+
+/-- Stacking a totally unimodular matrix on its negative gives a totally unimodular matrix:
+`fromRows A (-A)` is `fromRows A A` with the rows of the second block multiplied by `-1`. -/
+theorem IsTotallyUnimodular.fromRows_neg {A : Matrix m n R} (hA : A.IsTotallyUnimodular) :
+    (fromRows A (-A)).IsTotallyUnimodular := by
+  have h : fromRows A (-A) = of fun i j ↦
+      ((Sum.elim (fun _ ↦ 1) fun _ ↦ -1 : m ⊕ m → SignType) i : R) *
+        A.submatrix (Sum.elim id id) id i j := by
+    ext (i | i) j <;> simp
+  rw [h]
+  exact (hA.submatrix _ _).signType_mul _
 
 /-- A nonsingular square submatrix of a totally unimodular matrix has unit determinant. -/
 theorem IsTotallyUnimodular.isUnit_det_submatrix {A : Matrix m n R} (hA : A.IsTotallyUnimodular)
