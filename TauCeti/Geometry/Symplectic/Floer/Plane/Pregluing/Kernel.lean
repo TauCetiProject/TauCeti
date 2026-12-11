@@ -125,6 +125,38 @@ theorem ker_jetOperator_endRotation_comp_floerJetCoeff (ω : SymplecticForm V) {
     (.of_forall fun ζ ↦ Function.LeftInverse.injective
       (DFunLike.congr_fun (endRotation_neg_comp_endRotation _ ζ.2))) _
 
+/-- If the linearized operator of a map of the plane has a finite-dimensional kernel, so has the
+first-order operator of its coefficient field, which is the same operator
+(`floerConformalSobolevOperator_def`). -/
+theorem finiteDimensional_ker_jetOperator_floerConformalJetCoeff
+    (ω : SymplecticForm V) (J : ℝ × ℝ → V → AlmostComplexStructure V) (Ks Kt : ℝ × ℝ → V → ℝ)
+    (u : ℝ × ℝ → V)
+    [FiniteDimensional ℝ (ω.floerConformalSobolevOperator univ cylindricalWeight
+      (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u).ker] :
+    FiniteDimensional ℝ ((jetOperator 2 (volume.restrict (univ : Set (ℝ × ℝ)))
+      (ω.floerConformalJetCoeff cylindricalWeight
+        (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u)).comp
+          (ConformalSobolev.H1 V univ cylindricalWeight).subtypeL).ker := by
+  rw [← floerConformalSobolevOperator_def]
+  infer_instance
+
+/-- If `D_v` has a finite-dimensional kernel, so has the operator of the cylinder piece read in the
+end lift. -/
+theorem finiteDimensional_ker_jetOperator_endRotation_comp_floerJetCoeff
+    (ω : SymplecticForm V) {H : ℝ → V → ℝ} (hHs : ContDiff ℝ 2 (uncurry H))
+    {Je : ℝ → V → AlmostComplexStructure V}
+    (hJe : ContDiff ℝ 1 fun p : ℝ × V ↦ (Je p.1 p.2).toLinearMap.toContinuousLinearMap)
+    {v : ℝ × ℝ → V} (hv : ContDiff ℝ 1 v)
+    {Bv : ℝ} (hvB : ∀ ζ, ‖ω.floerJetCoeff (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap)
+      (fun _ _ ↦ 0) (fun p ↦ H p.2) v ζ‖ ≤ Bv) [FiniteDimensional ℝ (ω.floerSobolevOperator 2
+      (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
+        (fun p ↦ H p.2) v).ker] :
+    FiniteDimensional ℝ ((jetOperator 2 stripMeasure fun ζ ↦ (endRotation (Je ζ.2 (v ζ)) ζ.2).comp
+        (ω.floerJetCoeff (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
+          (fun p ↦ H p.2) v ζ)).comp (CylinderSobolev.H1 V).subtypeL).ker := by
+  rw [ker_jetOperator_endRotation_comp_floerJetCoeff ω hHs hJe hv hvB]
+  infer_instance
+
 /-- **The index along the pre-glued plane is additive.** Let `H` be a jointly `C²` Hamiltonian of
 period one, and let `J` be `C¹` structures on the positive PSS plane which beyond the height
 `T₀ ≥ 2` of the end lift `φ(s, t) = exp (2π (s + i t))` are a `C¹` family `J_e(t)`. Let `x` be a
