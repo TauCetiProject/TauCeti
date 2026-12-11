@@ -27,7 +27,8 @@ vectors indexed by `ι`.
 
 ## Main results
 
-* `Module.Basis.exists_apply_eq_of_ne_zero`: every nonzero vector belongs to a basis.
+* `Module.Basis.exists_apply_eq_of_ne_zero`: over a division ring, every nonzero vector belongs
+  to a basis.
 * `Module.Basis.eq_smul_of_repr_support_subset_singleton`: a vector supported on one coordinate is
   that coordinate times the corresponding basis vector.
 * `Module.Basis.mem_span_image_iff_repr_eq_zero`: a vector lies in the span of the basis vectors
@@ -39,8 +40,8 @@ vectors indexed by `ι`.
   over a noncommutative semiring.
 * `Module.Basis.sum_repr_mul_repr'`: expanding a vector in a finite basis `b'` and reading a
   coordinate in a basis `b`, in the multiplication order valid over a noncommutative semiring.
-* `Module.Basis.repr_finsetSum_smul_self_apply`: the coordinates of a combination of basis vectors
-  over a `Finset` are its coefficients.
+* `Module.Basis.repr_finsetSum_smul_self_apply`: the `i`-th coordinate of `∑ j ∈ S, f j • b j`
+  is `f i` if `i ∈ S` or `f i = 0`.
 * `Module.Basis.sum_smul_eq_sum_repr`: expanding a `Finset` linear combination `∑ j ∈ s, c j • u j`
   in a finite basis `b`.
 * `Module.Basis.comp_apply_eq_of_apply`: two compositions of linear maps agreeing on a basis agree
@@ -55,16 +56,17 @@ vectors indexed by `ι`.
   bijection.
 * `Module.Basis.linearIndependent_of_repr_eq_single`: a family whose `k`-th member has the
   Kronecker-delta coordinates at indices `j l` is linearly independent.
-* `Module.Basis.sum_repr_smul_eq_of_forall_notMem`: for a basis `b` indexed by a set `s` of indices
-  of a family `u` with `b j = u j`, and `θ` vanishing outside `s`, the `k`-th coordinate sum
-  `∑ j ∈ t, b.repr (u j) k • θ j` is `θ k`.
+* `Module.Basis.sum_repr_smul_eq_of_forall_notMem`: suppose the restriction of `u` to `s` is a
+  basis `b`. If the finset `t` contains the basis index `k` and `θ j = 0` for every `j ∈ t`
+  outside `s`, then `∑ j ∈ t, b.repr (u j) k • θ j = θ k`.
 * `Module.Basis.linearIndependent_coe_basis`: the vectors of a basis of a submodule `U`, viewed in
   the ambient module, are linearly independent.
 * `Module.Basis.span_range_coe`: the vectors of a basis of a submodule `U`, viewed in the ambient
   module, span `U`.
-* `Module.Basis.span_range_map_coe`, `Module.Basis.linearIndependent_map_coe_basis`: their images
-  under a (semi)linear map `f` span the image of `U`, and are linearly independent when `f` is
-  injective on `U`.
+* `Module.Basis.span_range_map_coe`: under a semilinear map `f` with surjective scalar
+  homomorphism, the images of the basis vectors of `U` span `U.map f`.
+* `Module.Basis.linearIndependent_map_coe_basis`: if a linear map `f` is injective on `U`,
+  the images of the basis vectors of `U` are linearly independent.
 * `Module.Basis.range_eq_span_comp`: the range of a semilinear map with surjective ring
   homomorphism is spanned by its values on a basis.
 * `Module.Basis.ofSpanEq`: a linearly independent family spanning a submodule `U` is a basis of `U`.
