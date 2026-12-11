@@ -15,7 +15,7 @@ import Mathlib.AlgebraicGeometry.OrderOfVanishing.DVR
 import TauCeti.Algebra.DualNumber.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.RelativeDimension
 import TauCeti.AlgebraicGeometry.RationalPoint.ClosedPoint
-import TauCeti.AlgebraicGeometry.Scheme.DiscreteValuationStalk
+import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.Order
 import TauCeti.Topology.Algebra.PointTopology.Scheme.AnalyticFamily.Chart
 import TauCeti.Topology.Algebra.PointTopology.Scheme.AnalyticFamily.Jet
 
@@ -47,9 +47,9 @@ quotient of the values of `a` and `b`. In particular a rational function is regu
 when its values have no pole at `e x`.
 
 Over a complete field, such as `ℂ`, every `K`-point of a scheme smooth of relative dimension one
-over `Spec K` has such a chart: smoothness gives a regular function with nonzero differential
-(`TauCeti.SchemePointTopology.exists_sectionValue_snd_ne_zero`), whose values form a chart with
-analytic inverse (`TauCeti.SchemePointTopology.exists_openPartialHomeomorph_sectionValue`). So
+over `Spec K` has such a chart
+(`TauCeti.SchemePointTopology.exists_openPartialHomeomorph_isAnalyticFamilyAt`): smoothness gives
+a regular function with nonzero differential, whose values form a chart with analytic inverse. So
 algebraic and analytic orders agree at every complex point of a smooth curve.
 
 ## Main results
@@ -89,12 +89,6 @@ section IsLocalRing
 
 variable {K : Type u} [CommRing K] [IsLocalRing K] {X : Scheme.{u}} {f : X ⟶ Spec (.of K)}
 
-/-- The value at a `K`-point `x` of the germ of a regular function is its value at `x`. -/
-private theorem stalkClosedPointTo_germ (x : Points (R := K) f) {V : X.Opens}
-    (hV : x.val (closedPoint K) ∈ V) (s : Γ(X, V)) :
-    (Scheme.stalkClosedPointTo x.val).hom (X.presheaf.germ V _ hV s) = x.val.sectionValue s := by
-  rw [Scheme.Hom.sectionValue_of_apply_closedPoint_mem x.val hV, CommRingCat.comp_apply]
-
 /-- The germ at a `K`-point `x` of `t - t(x)`, for a regular function `t` near `x`, lies in the
 maximal ideal of the local ring at `x`. -/
 theorem germ_sub_germ_app_mem_maximalIdeal (x : Points (R := K) f) {U : X.Opens}
@@ -103,12 +97,14 @@ theorem germ_sub_germ_app_mem_maximalIdeal (x : Points (R := K) f) {U : X.Opens}
       (f.app ⊤ ((Scheme.ΓSpecIso (.of K)).inv (x.val.sectionValue t))) ∈
         maximalIdeal (X.presheaf.stalk (x.val (closedPoint K))) := by
   refine (mem_maximalIdeal _).mpr fun hu ↦ (hu.map (Scheme.stalkClosedPointTo x.val).hom).ne_zero ?_
-  have hc : (Scheme.stalkClosedPointTo x.val).hom (X.presheaf.germ (f ⁻¹ᵁ ⊤) _ trivial
-      (f.app ⊤ ((Scheme.ΓSpecIso (.of K)).inv (x.val.sectionValue t)))) = x.val.sectionValue t :=
-    (stalkClosedPointTo_germ x _ _).trans <| by
-      rw [Points.sectionValue_app_top, Iso.inv_hom_id_apply, Algebra.algebraMap_self,
-        RingHom.id_apply]
-  rw [map_sub, stalkClosedPointTo_germ, hc, sub_self]
+  -- evaluation at `x` sends both germs to `t(x)`
+  have ht := (Scheme.Hom.sectionValue_of_apply_closedPoint_mem x.val hU t).symm
+  have hc := (Scheme.Hom.sectionValue_of_apply_closedPoint_mem x.val (U := f ⁻¹ᵁ ⊤) trivial
+    (f.app ⊤ ((Scheme.ΓSpecIso (.of K)).inv (x.val.sectionValue t)))).symm
+  rw [CommRingCat.comp_apply] at ht hc
+  rw [Points.sectionValue_app_top, Iso.inv_hom_id_apply, Algebra.algebraMap_self,
+    RingHom.id_apply] at hc
+  rw [map_sub, ht, hc, sub_self]
 
 end IsLocalRing
 
@@ -117,27 +113,30 @@ section Field
 variable {K : Type u} [Field K] {X : Scheme.{u}} {f : X ⟶ Spec (.of K)}
 
 /-- **The local ring at a rational point of a smooth curve is a discrete valuation ring.** On a
-scheme smooth of relative dimension one over `Spec K`, the local ring at the underlying point of a
-`K`-point is regular (`TauCeti.AlgebraicGeometry.isRegularLocalRing_stalk_of_smooth`), hence a
-domain, and of dimension one. -/
+scheme smooth of relative dimension one over `Spec K`, the underlying point of a `K`-point is
+closed, hence of codimension one, and the local ring of a smooth scheme at a point of codimension
+one is a discrete valuation ring
+(`TauCeti.AlgebraicGeometry.isDiscreteValuationRing_stalk_of_smooth`). -/
 theorem isDiscreteValuationRing_stalk_apply_closedPoint [SmoothOfRelativeDimension 1 f]
     (x : Points (R := K) f) :
     haveI := SmoothOfRelativeDimension.smooth 1 f
     haveI := TauCeti.AlgebraicGeometry.isRegularLocalRing_stalk_of_smooth f (x.val (closedPoint K))
     IsDiscreteValuationRing (X.presheaf.stalk (x.val (closedPoint K))) := by
-  have := SmoothOfRelativeDimension.smooth 1 f
-  have := TauCeti.AlgebraicGeometry.isRegularLocalRing_stalk_of_smooth f (x.val (closedPoint K))
+  have hf : Smooth f := SmoothOfRelativeDimension.smooth 1 f
+  let : X.Over (Spec (.of K)) := ⟨f⟩
+  have : Smooth (X ↘ Spec (.of K)) := hf
   -- the underlying point of `x` is closed, hence of codimension one
   have hx : Order.coheight (x.val (closedPoint K)) = 1 := by
     exact_mod_cast TauCeti.AlgebraicGeometry.coheight_eq_of_isClosed_of_smoothOfRelativeDimension f
       (f.isClosed_singleton_apply_closedPoint x.property)
-  exact TauCeti.AlgebraicGeometry.CodimensionOnePoint.isDiscreteValuationRing_stalk ⟨_, hx⟩
+  exact TauCeti.AlgebraicGeometry.isDiscreteValuationRing_stalk_of_smooth K ⟨_, hx⟩
 
 /-- **A nonzero differential keeps `t - t(x)` out of `𝔪²`.** Let `t` be a regular function near a
 `K`-point `x` with nonzero differential at `x`: some point `y` with values in the dual numbers
 `K[ε]`, reducing to `x` modulo `ε`, has nonzero `ε`-part at `t`. Then the germ of `t - t(x)` is
-not in the square of the maximal ideal `𝔪` of the local ring at `x`: evaluation at `y` maps `𝔪`
-into `ε K`, so it kills `𝔪²`, but not this germ. -/
+not in the square of the maximal ideal `𝔪` of the local ring at `x`: evaluation at `y` is a local
+homomorphism to `K[ε]`, so it maps `𝔪²` into the square of the maximal ideal `ε K` of `K[ε]`,
+which is zero, but not this germ. -/
 theorem germ_sub_germ_app_notMem_maximalIdeal_sq {x : Points (R := K) f} {U : X.Opens}
     (hU : x.val (closedPoint K) ∈ U) {t : Γ(X, U)}
     (ht : ∃ y : Points (R := K[ε]) f, mapAlgHom (fstHom K K K) y = x ∧
@@ -146,43 +145,34 @@ theorem germ_sub_germ_app_notMem_maximalIdeal_sq {x : Points (R := K) f} {U : X.
       (f.app ⊤ ((Scheme.ΓSpecIso (.of K)).inv (x.val.sectionValue t))) ∉
         maximalIdeal (X.presheaf.stalk (x.val (closedPoint K))) ^ 2 := by
   obtain ⟨y, hyx, hyt⟩ := ht
-  -- `y` maps the closed point of `Spec K[ε]` to that of `x`, so it evaluates germs at `x`
+  -- the first projection `K[ε] → K` is local, so `y` maps the closed point of `Spec K[ε]` to `x`
+  have : IsLocalHom (CommRingCat.ofHom (fstHom K K K).toRingHom).hom :=
+    .of_surjective _ (fst_surjective (M := K))
   have hq : y.val (closedPoint K[ε]) = x.val (closedPoint K) := by
-    have : Subsingleton (Spec (.of K[ε])) := Ring.KrullDimLE.subsingleton_primeSpectrum K[ε]
-    have h := Scheme.Hom.comp_apply (Spec.map (CommRingCat.ofHom (fstHom K K K).toRingHom)) y.val
-      (closedPoint K)
-    rw [← mapAlgHom_val, hyx] at h
-    exact (congrArg y.val (Subsingleton.elim _ _)).trans h.symm
+    rw [← hyx, mapAlgHom_val, Scheme.Hom.comp_apply
+      (Spec.map (CommRingCat.ofHom (fstHom K K K).toRingHom)) y.val (closedPoint K),
+      Spec_closedPoint]
+  -- so evaluation at `y` is a local homomorphism from the local ring at `x` to `K[ε]`
   let ev := X.presheaf.stalkSpecializes (specializes_of_eq hq) ≫ Scheme.stalkClosedPointTo y.val
+  have : IsIso (X.presheaf.stalkSpecializes (specializes_of_eq hq)) :=
+    (X.presheaf.stalkCongr (.of_eq hq.symm)).isIso_hom
+  have : IsLocalHom ev.hom := by
+    simp only [ev, CommRingCat.hom_comp]
+    infer_instance
   have hev (V : X.Opens) (hV : x.val (closedPoint K) ∈ V) (s : Γ(X, V)) :
       ev.hom (X.presheaf.germ V _ hV s) = y.val.sectionValue s := by
     rw [Scheme.Hom.sectionValue_of_apply_closedPoint_mem y.val (hq ▸ hV), ← CommRingCat.comp_apply,
       ← Category.assoc, TopCat.Presheaf.germ_stalkSpecializes]
-  -- reducing modulo `ε`, evaluation at `y` is evaluation at `x`, which vanishes on `𝔪`
-  have hfst (a) (ha : a ∈ maximalIdeal (X.presheaf.stalk (x.val (closedPoint K)))) :
-      (ev.hom a).fst = 0 := by
-    obtain ⟨V, hV, s, rfl⟩ := X.presheaf.exists_germ_eq a
-    have hyV : y.val ⁻¹ᵁ V = ⊤ := Scheme.preimage_eq_top_of_closedPoint_mem _ (hq ▸ hV)
-    have h1 : x.val.sectionValue s = (y.val.sectionValue s).fst := by
-      rw [← hyx, mapAlgHom_val, Scheme.Hom.sectionValue_specMap_comp _ _ hyV]
-      simp only [CommRingCat.hom_ofHom, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, fstHom_apply]
-    rw [hev, ← h1, ← stalkClosedPointTo_germ x hV]
-    by_contra h
-    exact (mem_maximalIdeal _).mp ha
-      (isUnit_of_map_unit (Scheme.stalkClosedPointTo x.val).hom _ (Ne.isUnit h))
-  intro h
-  have hker : maximalIdeal (X.presheaf.stalk (x.val (closedPoint K))) ^ 2 ≤
-      RingHom.ker ev.hom := by
-    rw [pow_two, Ideal.mul_le]
-    intro a ha b hb
-    rw [RingHom.mem_ker, map_mul]
-    ext <;> simp [hfst a ha, hfst b hb]
-  have h0 := hker h
   have hcy : ev.hom (X.presheaf.germ (f ⁻¹ᵁ ⊤) _ trivial
       (f.app ⊤ ((Scheme.ΓSpecIso (.of K)).inv (x.val.sectionValue t)))) =
         algebraMap K K[ε] (x.val.sectionValue t) :=
     (hev _ _ _).trans (by rw [Points.sectionValue_app_top, Iso.inv_hom_id_apply])
-  rw [RingHom.mem_ker, map_sub, hev, hcy] at h0
+  -- it maps `𝔪²` into the square of the maximal ideal of `K[ε]`, which is zero
+  intro h
+  have h0 := Ideal.mem_map_of_mem ev.hom h
+  rw [Ideal.map_pow] at h0
+  replace h0 := Ideal.pow_right_mono (map_maximalIdeal_le ev.hom) 2 h0
+  rw [DualNumber.maximalIdeal_sq_eq_bot, Ideal.mem_bot, map_sub, hev, hcy] at h0
   exact hyt (by simpa [TrivSqZeroExt.algebraMap_eq_inl] using congrArg TrivSqZeroExt.snd h0)
 
 /-- **An algebraic uniformizer.** Let `t` be a regular function near a `K`-point `x` with nonzero
@@ -278,11 +268,11 @@ private theorem analyticOrderAt_sectionValue_of_germ_eq_zero (hx : x ∈ e.sourc
     {a : Γ(X, V)} (ha : X.presheaf.germ V _ hV a = 0) :
     analyticOrderAt (fun w ↦ (e.symm w).val.sectionValue a) (e x) = ⊤ := by
   have hex : e.symm (e x) = x := e.left_inv hx
-  obtain ⟨W, hW, iV, iV', haW⟩ := X.presheaf.germ_eq _ hV hV a 0 (by rw [ha, map_zero])
+  obtain ⟨W, iV, hW, haW⟩ := X.toRingedSpace.exists_res_eq_zero_of_germ_eq_zero V a ⟨_, hV⟩ ha
   rw [analyticOrderAt_eq_top]
   filter_upwards [han.eventually_mem (U := W) (by rwa [hex])] with w hwW
   rw [← Scheme.Hom.sectionValue_res _ iV (Scheme.preimage_eq_top_of_closedPoint_mem _ hwW), haW,
-    map_zero, Scheme.Hom.sectionValue_zero]
+    Scheme.Hom.sectionValue_zero]
 
 /-- **Algebraic and analytic orders of regular functions agree.** Let `t` be a regular function on
 an open `U` containing the `K`-point `x`, whose values form a chart `e` at `x` with inverse
@@ -343,14 +333,14 @@ theorem germ_dvd_germ_iff_meromorphicOrderAt_nonneg
     X.presheaf.germ V _ hV b ∣ X.presheaf.germ V _ hV a ↔
       0 ≤ meromorphicOrderAt
         (fun w ↦ (e.symm w).val.sectionValue a / (e.symm w).val.sectionValue b) (e x) := by
-  obtain ⟨n, hn⟩ := ENat.ne_top_iff_exists.mp (IsDiscreteValuationRing.addVal_eq_top_iff.not.mpr hb)
+  -- the valuation of the germ of `b` is finite
+  have hB : (IsDiscreteValuationRing.addVal _ (X.presheaf.germ V _ hV b)).map ((↑) : ℕ → ℤ) ≠ ⊤ :=
+    ENat.map_eq_top_iff.not.mpr (IsDiscreteValuationRing.addVal_eq_top_iff.not.mpr hb)
   rw [meromorphicOrderAt_sectionValue_div_eq_addVal hx hU he han hV a b,
-    ← IsDiscreteValuationRing.addVal_le_iff_dvd, ← hn, ENat.map_natCast]
-  generalize IsDiscreteValuationRing.addVal _ (X.presheaf.germ V _ hV a) = m
-  cases m using ENat.recTopCoe with
-  | top => simp
-  | coe m => rw [ENat.map_natCast, ← WithTop.LinearOrderedAddCommGroup.coe_sub, WithTop.coe_nonneg,
-      sub_nonneg, Nat.cast_le, Nat.cast_le]
+    ← LinearOrderedAddCommGroupWithTop.sub_self_eq_zero_of_ne_top hB,
+    LinearOrderedAddCommGroupWithTop.sub_le_sub_iff_left_of_ne_top hB,
+    ← IsDiscreteValuationRing.addVal_le_iff_dvd]
+  exact (WithTop.map_le_iff _ Nat.cast_le).symm
 
 variable [IsIntegral X]
 
@@ -365,11 +355,14 @@ theorem exists_algebraMap_eq_div_iff_meromorphicOrderAt_nonneg
     (hU : x.val (closedPoint K) ∈ U) (he : ∀ z ∈ e.source, e z = z.val.sectionValue t)
     (han : IsAnalyticFamilyAt e.symm (e x)) {V : X.Opens} (hV : x.val (closedPoint K) ∈ V)
     {a b : Γ(X, V)} :
-    (∃ g : X.presheaf.stalk (x.val (closedPoint K)), algebraMap _ X.functionField g =
-      algebraMap (X.presheaf.stalk _) X.functionField (X.presheaf.germ V _ hV a) /
-        algebraMap (X.presheaf.stalk _) X.functionField (X.presheaf.germ V _ hV b)) ↔
+    haveI : Nonempty V := ⟨⟨_, hV⟩⟩
+    (∃ g : X.presheaf.stalk (x.val (closedPoint K)),
+        algebraMap _ X.functionField g = X.germToFunctionField V a / X.germToFunctionField V b) ↔
       0 ≤ meromorphicOrderAt
         (fun w ↦ (e.symm w).val.sectionValue a / (e.symm w).val.sectionValue b) (e x) := by
+  have : Nonempty V := ⟨⟨_, hV⟩⟩
+  rw [← X.algebraMap_germ_eq_germToFunctionField hV a,
+    ← X.algebraMap_germ_eq_germToFunctionField hV b]
   rcases eq_or_ne (X.presheaf.germ V _ hV b) 0 with hb | hb
   · -- both sides hold: `a / 0 = 0`, and the quotient of values vanishes near `e x`
     refine iff_of_true ⟨0, by rw [hb, map_zero, div_zero]⟩ ?_
@@ -400,14 +393,16 @@ theorem analyticOrderAt_sectionValue_eq_ord
     (hU : x.val (closedPoint K) ∈ U) (he : ∀ z ∈ e.source, e z = z.val.sectionValue t)
     (han : IsAnalyticFamilyAt e.symm (e x)) {V : X.Opens} (hV : x.val (closedPoint K) ∈ V)
     {a : Γ(X, V)} (ha : X.presheaf.germ V _ hV a ≠ 0) :
+    haveI : Nonempty V := ⟨⟨_, hV⟩⟩
     analyticOrderAt (fun w ↦ (e.symm w).val.sectionValue a) (e x) =
-      (Scheme.ord (algebraMap (X.presheaf.stalk _) X.functionField (X.presheaf.germ V _ hV a))
-        (x.val (closedPoint K))).toNat := by
-  have hπ := irreducible_germ_sub_germ_app hU
-    (exists_sectionValue_snd_ne_zero_of_isAnalyticFamilyAt hx hU he han)
-  obtain ⟨n, u, hn⟩ := IsDiscreteValuationRing.eq_unit_mul_pow_irreducible ha hπ
-  rw [analyticOrderAt_sectionValue_of_germ_eq hx hU he han hV a u n hn,
-    Scheme.ord_algebraMap_eq_of_eq_unit_mul_pow _ u hπ n hn, Int.toNat_natCast]
+      (Scheme.ord (X.germToFunctionField V a) (x.val (closedPoint K))).toNat := by
+  have : Nonempty V := ⟨⟨_, hV⟩⟩
+  rw [analyticOrderAt_sectionValue_eq_addVal hx hU he han hV a,
+    ← X.algebraMap_germ_eq_germToFunctionField hV a,
+    TauCeti.AlgebraicGeometry.Scheme.ord_algebraMap_stalk
+      (Scheme.coheight_eq_one_of_isDiscreteValuationRing (x := x.val (closedPoint K))),
+    Int.toNat_natCast, Ring.ord_eq_addVal,
+    ENat.natCast_toNat (IsDiscreteValuationRing.addVal_eq_top_iff.not.mpr ha)]
 
 /-- **Algebraic and analytic orders of rational functions agree.** In the setting of
 `analyticOrderAt_sectionValue_eq_ord`, for regular functions `a` and `b` with nonzero germs at `x`,
@@ -418,21 +413,24 @@ theorem meromorphicOrderAt_sectionValue_div_eq_ord
     (hU : x.val (closedPoint K) ∈ U) (he : ∀ z ∈ e.source, e z = z.val.sectionValue t)
     (han : IsAnalyticFamilyAt e.symm (e x)) {V : X.Opens} (hV : x.val (closedPoint K) ∈ V)
     {a b : Γ(X, V)} (ha : X.presheaf.germ V _ hV a ≠ 0) (hb : X.presheaf.germ V _ hV b ≠ 0) :
+    haveI : Nonempty V := ⟨⟨_, hV⟩⟩
     meromorphicOrderAt (fun w ↦ (e.symm w).val.sectionValue a / (e.symm w).val.sectionValue b)
         (e x) =
-      Scheme.ord (algebraMap (X.presheaf.stalk _) X.functionField (X.presheaf.germ V _ hV a) /
-        algebraMap (X.presheaf.stalk _) X.functionField (X.presheaf.germ V _ hV b))
+      Scheme.ord (X.germToFunctionField V a / X.germToFunctionField V b)
         (x.val (closedPoint K)) := by
-  have hex : e.symm (e x) = x := e.left_inv hx
-  have hA := isAnalyticFamilyAt_iff.mp han V (by rwa [hex]) a
-  have hB := isAnalyticFamilyAt_iff.mp han V (by rwa [hex]) b
-  rw [fun_meromorphicOrderAt_div hA.meromorphicAt hB.meromorphicAt, hA.meromorphicOrderAt_eq,
-    hB.meromorphicOrderAt_eq, analyticOrderAt_sectionValue_eq_ord hx hU he han hV ha,
-    analyticOrderAt_sectionValue_eq_ord hx hU he han hV hb,
+  have : Nonempty V := ⟨⟨_, hV⟩⟩
+  have h1 := Scheme.coheight_eq_one_of_isDiscreteValuationRing (x := x.val (closedPoint K))
+  obtain ⟨m, hm⟩ := ENat.ne_top_iff_exists.mp (IsDiscreteValuationRing.addVal_eq_top_iff.not.mpr ha)
+  obtain ⟨n, hn⟩ := ENat.ne_top_iff_exists.mp (IsDiscreteValuationRing.addVal_eq_top_iff.not.mpr hb)
+  rw [meromorphicOrderAt_sectionValue_div_eq_addVal hx hU he han hV a b,
+    ← X.algebraMap_germ_eq_germToFunctionField hV a,
+    ← X.algebraMap_germ_eq_germToFunctionField hV b,
     Scheme.ord_div _ (Scheme.algebraMap_functionField_ne_zero ha)
-      (Scheme.algebraMap_functionField_ne_zero hb)]
-  simp only [ENat.map_natCast, Int.toNat_of_nonneg (Scheme.ord_algebraMap_nonneg ha),
-    Int.toNat_of_nonneg (Scheme.ord_algebraMap_nonneg hb)]
+      (Scheme.algebraMap_functionField_ne_zero hb),
+    TauCeti.AlgebraicGeometry.Scheme.ord_algebraMap_stalk h1,
+    TauCeti.AlgebraicGeometry.Scheme.ord_algebraMap_stalk h1, Ring.ord_eq_addVal,
+    Ring.ord_eq_addVal, ← hm, ← hn, ENat.map_natCast, ENat.map_natCast, ENat.toNat_natCast,
+    ENat.toNat_natCast]
   norm_cast
 
 end Analytic
@@ -445,7 +443,7 @@ variable {K : Type u} [NontriviallyNormedField K] [CompleteSpace K] {X : Scheme.
 /-- **Algebraic and analytic orders agree at every rational point of a smooth curve.** Over a
 complete field, every `K`-point `x` of a scheme smooth of relative dimension one over `Spec K` has
 a regular function `t` on an open neighbourhood `U` whose values form a chart `e` at `x` with
-analytic inverse (`exists_openPartialHomeomorph_sectionValue`). In this chart every regular
+analytic inverse (`exists_openPartialHomeomorph_isAnalyticFamilyAt`). In this chart every regular
 function near `x` vanishes at `e x` to the order of its germ in the local ring at `x`, a discrete
 valuation ring, so the other results of this file apply to `e`. -/
 theorem exists_openPartialHomeomorph_analyticOrderAt_eq_addVal (x : Points (R := K) f) :
@@ -461,8 +459,7 @@ theorem exists_openPartialHomeomorph_analyticOrderAt_eq_addVal (x : Points (R :=
   have := SmoothOfRelativeDimension.smooth 1 f
   have := TauCeti.AlgebraicGeometry.isRegularLocalRing_stalk_of_smooth f (x.val (closedPoint K))
   have := isDiscreteValuationRing_stalk_apply_closedPoint x
-  obtain ⟨U, t, y, hU, hy, hyt⟩ := exists_sectionValue_snd_ne_zero one_ne_zero x
-  obtain ⟨e, hx, he, han⟩ := exists_openPartialHomeomorph_sectionValue ⟨y, hy, hyt⟩
+  obtain ⟨U, t, e, hU, hx, he, han⟩ := exists_openPartialHomeomorph_isAnalyticFamilyAt x
   exact ⟨U, t, e, hU, hx, he, han, fun V hV a ↦
     analyticOrderAt_sectionValue_eq_addVal hx hU he (han _ (e.map_source hx)) hV a⟩
 
