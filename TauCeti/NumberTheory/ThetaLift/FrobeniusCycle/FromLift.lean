@@ -33,8 +33,10 @@ open IsLocalRing
 
 variable {W R : Type*} [CommRing W] [IsLocalRing W] [CommRing R] {N p e : ℕ}
 
-/-- A lift of the `p ^ e`-power map on a local ring with residue field of size `(p ^ e) ^ N`
-gives a Frobenius cycle of even length `N`, with one application of the lift at each step.
+/-- A lift `τ` of the `p ^ e`-power map on the residue field gives a Frobenius cycle of even
+length `N` with letter `i` given by `ι₀.comp (τ ^ i.val)`. If `i.val + 1 < N`, passing to the
+next letter precomposes with `τ`. The residue-field size `(p ^ e) ^ N` gives the Frobenius
+congruence modulo `p` from the last letter back to `ι₀`, without requiring `τ ^ N = 1`.
 The initial map `ι₀` sends the maximal ideal into `(p)` in the target ring, and the initial
 parity is `evenAtZero`. -/
 def ofFrobeniusLift (τ : W →+* W) (ι₀ : W →+* R) (w : R)
