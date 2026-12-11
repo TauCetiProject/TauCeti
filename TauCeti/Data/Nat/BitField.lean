@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Data.Nat.Bitwise
 
 /-!
@@ -35,6 +36,13 @@ what makes the fields usable as a mutable array inside a computation checked by 
 * `Nat.bitField_setBitField`: reading after writing returns the written value at the written
   index, and the old contents everywhere else.
 * `Nat.bitField_lt`: a field of width `w` is less than `2 ^ w`.
+* `Nat.bitField_or`, `Nat.bitField_and`: a field of a bitwise disjunction or conjunction is the
+  disjunction or conjunction of the fields.
+* `Nat.bitField_div_two_pow_mul`: dividing by `2 ^ (w * i)` drops the lowest `i` fields.
+* `Nat.lt_two_pow_mul_of_forall_bitField_eq_zero`: a number whose fields from the `n`-th on vanish
+  is less than `2 ^ (w * n)`.
+* `Nat.mod_two_pow_sub_one_eq_sum_bitField_mod`: a number below `2 ^ (w * n)` is congruent
+  modulo `2 ^ w - 1` to the sum of its first `n` fields.
 * `Nat.bitField_mul_of_forall_bitField_mul_lt`: multiplication by `r` acts on a field as long as
   neither it nor a lower field overflows.
 * `Nat.readField_eq_bitField`: `Nat.readField` is `Nat.bitField`.
@@ -75,6 +83,59 @@ theorem testBit_bitField (w M i k : ℕ) :
 field. -/
 theorem bitField_succ (w M i : ℕ) : bitField w M (i + 1) = bitField w (M / 2 ^ w) i := by
   rw [bitField, bitField, Nat.div_div_eq_div_mul, ← pow_add, Nat.mul_succ, Nat.add_comm]
+
+/-- Dividing by `2 ^ (w * i)` drops the lowest `i` fields: field `k` of the quotient is field
+`i + k` of `M`. -/
+theorem bitField_div_two_pow_mul (w M i k : ℕ) :
+    bitField w (M / 2 ^ (w * i)) k = bitField w M (i + k) := by
+  rw [bitField, bitField, Nat.div_div_eq_div_mul, ← pow_add, ← Nat.mul_add]
+
+/-- A field of a bitwise disjunction is the disjunction of the fields. -/
+@[simp]
+theorem bitField_or (w a b i : ℕ) :
+    bitField w (a ||| b) i = bitField w a i ||| bitField w b i := by
+  rw [bitField, bitField, bitField, or_div_two_pow, or_mod_two_pow]
+
+/-- A field of a bitwise conjunction is the conjunction of the fields. -/
+@[simp]
+theorem bitField_and (w a b i : ℕ) :
+    bitField w (a &&& b) i = bitField w a i &&& bitField w b i := by
+  rw [bitField, bitField, bitField, and_div_two_pow, and_mod_two_pow]
+
+/-- A natural number whose fields of width `w ≠ 0` vanish from the `n`-th on is less than
+`2 ^ (w * n)`: it has only the `n` fields `0, …, n - 1`. -/
+theorem lt_two_pow_mul_of_forall_bitField_eq_zero {w M n : ℕ} (hw : w ≠ 0)
+    (h : ∀ k, n ≤ k → bitField w M k = 0) : M < 2 ^ (w * n) := by
+  refine lt_pow_two_of_testBit M fun i hi ↦ ?_
+  have hk : n ≤ i / w :=
+    (Nat.le_div_iff_mul_le (Nat.pos_of_ne_zero hw)).mpr (by rwa [Nat.mul_comm])
+  have hbit := congrArg (·.testBit (i % w)) (h (i / w) hk)
+  simpa [testBit_bitField, Nat.mod_lt _ (Nat.pos_of_ne_zero hw), Nat.div_add_mod] using hbit
+
+/-- **Casting out `2 ^ w - 1`.** A natural number with `n` fields of width `w` is congruent
+modulo `2 ^ w - 1` to the sum of these fields, because `2 ^ w` is congruent to `1`. A computation
+checked by `decide` can therefore add up the fields of a table by one reduction modulo
+`2 ^ w - 1`. -/
+theorem mod_two_pow_sub_one_eq_sum_bitField_mod {w M n : ℕ} (h : M < 2 ^ (w * n)) :
+    M % (2 ^ w - 1) = (∑ k ∈ Finset.range n, bitField w M k) % (2 ^ w - 1) := by
+  induction n generalizing M with
+  | zero => simp [Nat.lt_one_iff.mp (by simpa using h)]
+  | succ n ih =>
+    have hdiv : M / 2 ^ w < 2 ^ (w * n) :=
+      Nat.div_lt_of_lt_mul (by rwa [← pow_add, Nat.add_comm, ← Nat.mul_succ])
+    have hsum : ∑ k ∈ Finset.range (n + 1), bitField w M k =
+        ∑ k ∈ Finset.range n, bitField w (M / 2 ^ w) k + M % 2 ^ w := by
+      rw [Finset.sum_range_succ', Finset.sum_congr rfl fun k _ ↦ bitField_succ w M k]
+      congr 1
+      simp [bitField]
+    -- `M = 2 ^ w * q + r` with `2 ^ w = (2 ^ w - 1) + 1`, so `M` is congruent to `q + r`
+    have hM : M = (2 ^ w - 1) * (M / 2 ^ w) + (M / 2 ^ w + M % 2 ^ w) := by
+      conv_lhs => rw [← Nat.div_add_mod M (2 ^ w)]
+      conv_lhs => enter [1, 1]; rw [← Nat.sub_add_cancel (Nat.one_le_two_pow (n := w))]
+      rw [Nat.add_mul, Nat.one_mul, Nat.add_assoc]
+    rw [hsum, Nat.add_mod, ← ih hdiv, ← Nat.add_mod]
+    conv_lhs => rw [hM]
+    rw [Nat.mul_add_mod]
 
 /-- **Multiplication without carries.** If each of the fields `0, …, i` of `M`, multiplied by `r`,
 still fits in `w` bits, then field `i` of `M * r` is field `i` of `M` multiplied by `r`. -/
