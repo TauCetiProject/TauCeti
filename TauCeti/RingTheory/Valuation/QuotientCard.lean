@@ -33,10 +33,11 @@ and finite `k` give a finite p-rank.
 For an extension, let `f : K →+* L` be a homomorphism of fields and `w` a valuation on `L` with
 restriction `w.comap f` to `K`, and let `ϖ` generate the maximal ideal of the valuation ring of
 `w.comap f`. Write `i` for the number of values of `w` in `[w (f ϖ), 1)`, the ramification index
-of `ϖ` in `L`. The value `w (f ϖ)` is `w ϖL ^ i` for a generator `ϖL` of the maximal ideal of the
-valuation ring of `w`, so the number of values of `w` in `[w (f a), 1)` is `i` times the number of
-values of `w.comap f` there. For `a = p` this is `e_L = i · e_K`, and with `r` the residue degree
-of the extension it gives `d_L = i · r · d_K` for the p-ranks.
+of `ϖ` in `L`. If `i` is finite, the value `w (f ϖ)` is `w ϖL ^ i` for a generator `ϖL` of the
+maximal ideal of the valuation ring of `w`, and when `w.comap f` also takes finitely many values in
+`[w (f a), 1)`, the number of values of `w` there is `i` times the number of values of
+`w.comap f` there. For `a = p` this is `e_L = i · e_K`, and with `r` the residue degree of the
+extension it gives `d_L = i · r · d_K` for the p-ranks.
 
 ## Main results
 
@@ -50,13 +51,16 @@ of the extension it gives `d_L = i · r · d_K` for the p-ranks.
   exactly when `k` is finite and `e` is finite.
 * `Valuation.ncard_range_inter_Ico_mul_eq_of_natCard_quotient_eq_pow`: if
   `Nat.card (O ⧸ (a)) = q ^ d` and `Nat.card k = q ^ f` with `1 < q`, then `e * f = d`.
-* `Valuation.ncard_range_inter_Ico_mul_ncard_range_comap_inter_Ico`: in an extension,
-  `e_L(a) = i * e_K(a)`; `Valuation.ncard_range_comap_inter_Ico_dvd`: `e_K(a)` divides `e_L(a)`.
-* `Valuation.natCard_quotient_span_singleton_eq_natCard_comap_pow`: if the residue field of `L`
-  has `Nat.card k ^ r` elements, then `Nat.card (O_L ⧸ (a)) = Nat.card (O ⧸ (a)) ^ (i * r)`.
-* `Valuation.finite_quotient_span_singleton_iff_of_comap`: if `w.comap f` takes finitely many
-  values in `[w (f a), 1)`, then `O_L ⧸ (a)` is finite exactly when the residue field of `L` and
-  `i` are finite.
+* `Valuation.ncard_range_inter_Ico_mul_ncard_range_comap_inter_Ico`: in an extension, for
+  nonzero `a` with `i` and `e_K(a)` finite, `e_L(a) = i * e_K(a)`;
+  `Valuation.ncard_range_comap_inter_Ico_dvd`: for nonzero `a` with `e_L(a)` finite, `e_K(a)`
+  divides `e_L(a)`.
+* `Valuation.natCard_quotient_span_singleton_eq_natCard_comap_pow`: for nonzero `a` with `i` and
+  `e_K(a)` finite, if the residue field of `L` has `Nat.card k ^ r` elements, then
+  `Nat.card (O_L ⧸ (a)) = Nat.card (O ⧸ (a)) ^ (i * r)`.
+* `Valuation.finite_quotient_span_singleton_iff_of_comap`: for a nonzero nonunit `a` such that
+  `w.comap f` takes finitely many values in `[w (f a), 1)`, `O_L ⧸ (a)` is finite exactly when the
+  residue field of `L` and `i` are finite.
 
 ## References
 
