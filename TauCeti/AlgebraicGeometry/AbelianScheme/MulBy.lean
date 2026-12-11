@@ -42,6 +42,8 @@ fibre, is not covered: over a field its finiteness goes through the theorem of t
 ## Main declarations
 
 * `TauCeti.AlgebraicGeometry.AbelianScheme.mulBy`: multiplication by `n`.
+* `TauCeti.AlgebraicGeometry.AbelianScheme.isMonHom_mulBy`: `[n]` is a homomorphism when the group
+  law is commutative.
 * `TauCeti.AlgebraicGeometry.AbelianScheme.pullback_map_mulBy`: base change of `[n]`.
 * `TauCeti.AlgebraicGeometry.AbelianScheme.toOverHom_mulBy_toAbelianVariety`: the comparison with
   `TauCeti.AlgebraicGeometry.AbelianVariety.mulBy` over a field.
@@ -133,6 +135,13 @@ homomorphism `f : A ⟶ B` of abelian schemes. -/
 lemma mulBy_comp {B : AbelianScheme S} (f : A.toOver ⟶ B.toOver) [IsMonHom f] (n : ℤ) :
     A.mulBy n ≫ f = f ≫ B.mulBy n := by
   rw [comp_mulBy, mulBy_eq_zpow, GrpObj.zpow_comp, Category.id_comp]
+
+/-- **Multiplication by `n` is a homomorphism** when the group law of `A` is commutative. -/
+instance isMonHom_mulBy [IsCommMonObj A.toOver] (n : ℤ) : IsMonHom (A.mulBy n) := by
+  -- `[n]` is the underlying morphism of the integer `n` of the endomorphism ring of `A` as a
+  -- commutative group object
+  rw [mulBy_eq_zpow, ← CommGrp.intCast_hom_hom_hom (CommGrp.mk A.toOver)]
+  infer_instance
 
 open scoped CategoryTheory.Obj in
 /-- **Base change of multiplication by `n`.** Pulling back `[n]` on `A` along `p : T ⟶ S` gives
