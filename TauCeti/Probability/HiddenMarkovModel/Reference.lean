@@ -14,7 +14,14 @@ import TauCeti.Analysis.SpecialFunctions.Pow.Integral
 
 The union of the positive sets of a countable family's emission densities carries a σ-finite
 restriction of the reference measure. Replacing the reference measure by this restriction
-preserves the density functions everywhere and the emission measures on all measurable sets.
+preserves the emission laws and densities, the initial and transition weights, and all finite
+joint path densities. Thus every countable-state model admits a σ-finite reference with these
+same quantities.
+
+* `emissionSupport` consists of observations with positive density in some hidden state.
+* `restrictEmissionSupport` restricts the model's reference to this set. For countably many
+  hidden states the restricted reference has a `SigmaFinite` instance.
+* `withDensity_restrict_emissionSupport` identifies each restricted emission law with the original.
 -/
 
 public section
@@ -48,7 +55,7 @@ instance [Countable S] : SigmaFinite (M.ref.restrict M.emissionSupport) := by
   infer_instance
 
 /-- Restricting to the common emission support preserves every emission measure. -/
-theorem withDensity_restrict_emissionSupport (s : S) :
+@[simp] theorem withDensity_restrict_emissionSupport (s : S) :
     (M.ref.restrict M.emissionSupport).withDensity (fun y ↦ (M.dens s y : ℝ≥0∞)) =
       M.ref.withDensity (fun y ↦ (M.dens s y : ℝ≥0∞)) := by
   ext B hB
@@ -81,8 +88,7 @@ instance [Countable S] : SigmaFinite M.restrictEmissionSupport.ref :=
 @[simp] theorem restrictEmissionSupport_trans (s : S) :
     M.restrictEmissionSupport.trans s = M.trans s := by rfl
 
-/-- Restricting the reference preserves every finite joint path density, so finite-path
-calculations transfer to the restricted model. -/
+/-- Restricting the reference preserves every finite joint path density pointwise. -/
 @[simp] theorem restrictEmissionSupport_jointDensity (x : ℕ → S) (y : ℕ → Y)
     (n : ℕ) : M.restrictEmissionSupport.jointDensity x y n = M.jointDensity x y n := by
   induction n with
