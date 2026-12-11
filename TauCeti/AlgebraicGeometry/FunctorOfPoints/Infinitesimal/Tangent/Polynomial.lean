@@ -19,9 +19,11 @@ A *tangent polynomial of rank `d`* of `(c, u)` at `y` is a polynomial `P` for wh
 `T` of dimension `d`, `v` over `y` and an endomorphism `A` of `T` with `x ↦ c (f x)` injective,
 `u (f x) = c (f (A x))` and `P (t) = P (0) * det (1 - t A)` for all `t ∈ k`. Functors here are
 covariant functors `CommAlgCat k ⥤ Type v`; the tangent vectors and the scaling map of the affine
-line work over any commutative ring `k`, while its tangent polynomial needs a field. With `c`
-linear and `P (1) ≠ 0`, `LinearMap.det_eq_eval_div_eval_one` turns a tangent polynomial into the
-Jacobian ratio `det N = P (t) / P (1)`.
+line work over any commutative ring `k`, while its tangent polynomial needs a field. In the linear
+case the identity computes a Jacobian ratio: if `c : T →ₗ[k] V` is injective with
+`finrank k T = finrank k V`, `P (1) ≠ 0` and `N : End V` satisfies
+`N ∘ (c A - c) = t • c A - c`, then `det N = P (t) / P (1)`
+(`LinearMap.det_eq_eval_div_eval_one`).
 
 ## Main definitions and results
 
