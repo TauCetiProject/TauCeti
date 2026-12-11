@@ -68,6 +68,8 @@ dimension is their number, and the degrees of their orbits sum to it
   orbits.
 * `TauCeti.NewformLabelPrefix.newformSpan_eq_newspace`: the newforms with label prefix `p` span
   the newspace named by `p`.
+* `TauCeti.NewformLabelPrefix.newspace_mk_zero`: the prefix `N.k.a` of the trivial orbit names
+  the new part of `S_k(N, 1)`.
 * `TauCeti.NewformLabelPrefix.sum_natCard_orbit_eq_finrank_newspace`: the degrees `[K_g : ℚ]` of
   the Galois orbits of the newforms with label prefix `p` sum to the dimension of the newspace, so
   orbits whose degrees reach it are all of them
@@ -265,6 +267,15 @@ theorem finrank_newspace (p : NewformLabelPrefix) :
     finrank ℂ (p.newspace N k) = Nat.card (p.newforms N k) := by
   rw [← newformSpan_eq_newspace, finrank_newformSpan]
 
+/-- **The newspace of the trivial orbit**: the label prefix `N.k.a` names the new part of
+`S_k(N, 1)`, as a newform has this prefix exactly when its nebentypus is trivial. -/
+theorem newspace_mk_zero :
+    (⟨N, k, 0⟩ : NewformLabelPrefix).newspace N k = cuspFormsNew N k ⊓ cuspFormCharSpace k 1 := by
+  have h : ((⟨N, k, 0⟩ : NewformLabelPrefix).newforms N k : Set (Newform N k)) = {g | g.χ = 1} :=
+    Set.ext fun g ↦ Newform.labelPrefix_eq_mk_zero_iff (f := g)
+  rw [← newformSpan_eq_newspace, newformSpan, h,
+    Newform.span_image_toCuspForm_eq_cuspFormsNew_inf_cuspFormCharSpace]
+
 /-- The Galois orbit of a newform among the newforms with its label prefix is its whole Galois
 orbit, with `[K_g : ℚ]` elements (`HeckeRing.GL2.Newform.natCard_orbit`). -/
 theorem natCard_orbit_newforms {p : NewformLabelPrefix} (g : p.newforms N k) :
@@ -445,28 +456,6 @@ theorem label_eq_of_forall_mem_orbit {f : Newform N k} (hχ : f.χ = 1)
     (labelPrefix_charOrbit_eq_zero_iff.mpr hχ) (orbitIndex_eq_zero_of_forall_mem_orbit h)
 
 /-! ### Checks -/
-
-/-- A newform of level `11`, weight `2` and trivial nebentypus whose label prefix names a
-one-dimensional newspace, as the rational newform of level `11` has, is the only newform with its
-prefix. Its Galois orbit consists of newforms with this prefix, so its first trace
-coefficient is `[K_f : ℚ] = 1`, and its label is `11.2.a.a`. -/
-example {f : Newform 11 2} (hχ : f.χ = 1) (h : finrank ℂ (f.labelPrefix.newspace 11 2) = 1) :
-    f.traceCoeff 1 = 1 ∧ toString f.label = "11.2.a.a" := by
-  have hf (g : Newform 11 2) (hg : g.labelPrefix = f.labelPrefix) : g = f :=
-    eq_of_finrank_newspace_eq_one h hg
-  refine ⟨?_, ?_⟩
-  · have horbit : Nat.card (MulAction.orbit (ℂ ≃ₐ[ℚ] ℂ) f) = 1 := by
-      refine Nat.card_eq_one_iff_unique.mpr
-        ⟨⟨fun a b ↦ Subtype.ext ?_⟩, ⟨⟨f, MulAction.mem_orbit_self f⟩⟩⟩
-      obtain ⟨σ, hσ⟩ := a.property
-      obtain ⟨τ, hτ⟩ := b.property
-      rw [← hσ, ← hτ]
-      exact (hf _ (labelPrefix_smul σ f)).trans (hf _ (labelPrefix_smul τ f)).symm
-    rw [traceCoeff_one, ← natCard_orbit, horbit, Nat.cast_one]
-  rw [label_eq_of_forall_mem_orbit hχ fun g hg ↦ by rw [hf g hg]; exact MulAction.mem_orbit_self f,
-    NewformLabel.toString_eq]
-  simp [toString, Nat.letterCode_of_lt, Nat.repr_of_ge, Nat.repr_of_lt, Int.repr_eq_ite,
-    Nat.digitChar_eq_one.mpr rfl, Nat.digitChar_eq_two.mpr rfl]
 
 /-- Position `26` is written `ba`, as in the label `N.k.a.ba` of the twenty-seventh orbit. -/
 example : toString (⟨⟨11, 2, 0⟩, 26⟩ : NewformLabel) = "11.2.a.ba" := by

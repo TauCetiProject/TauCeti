@@ -131,4 +131,11 @@ theorem labelPrefix_charOrbit_eq_zero_iff {f : Newform N k} :
   ext u
   simp
 
+/-- A newform of level `N` and weight `k` has the label prefix `N.k.a` of the trivial orbit exactly
+when its nebentypus is trivial. -/
+theorem labelPrefix_eq_mk_zero_iff {f : Newform N k} : f.labelPrefix = ⟨N, k, 0⟩ ↔ f.χ = 1 := by
+  rw [← labelPrefix_charOrbit_eq_zero_iff]
+  exact ⟨congrArg NewformLabelPrefix.charOrbit,
+    fun h ↦ NewformLabelPrefix.ext f.labelPrefix_level f.labelPrefix_weight h⟩
+
 end HeckeRing.GL2.Newform
