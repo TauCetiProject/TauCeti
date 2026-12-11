@@ -16,16 +16,20 @@ import Mathlib.LinearAlgebra.Pi
 /-!
 # Tanner codes
 
-A bipartite multigraph with left vertices `U`, right vertices `V` and `D` ports `P` at every
-vertex is given by a map `R : V × P → U × P`: the edge at port `j` of the right vertex `v` is the
-edge `R (v, j) = (u, i)` at port `i` of the left vertex `u`. The edges are the elements of
-`U × P`. Given an inner code `C₀` on the ports, the Tanner code consists of the words on the
-edges whose restriction to the `D` edges at every vertex, read along the ports, lies in `C₀`.
+Let `U` be a set of left vertices, `V` a set of right vertices and `P` a set of `D` ports. The
+coordinates are the left ports `U × P`. A map `R : V × P → U × P` tells which coordinates each
+right vertex reads: port `j` of the right vertex `v` reads the coordinate `R (v, j)`. An arbitrary
+map `R` can let several right ports read one coordinate, or let no right port read it. When `R`
+is bijective, it identifies the left ports with the right ports, and these ports are the edges
+of a bipartite multigraph: the edge `R (v, j) = (u, i)` joins port `i` of `u` and port `j` of
+`v`. Given an inner code `C₀` on the ports, the Tanner code consists of the words on `U × P`
+whose restriction to the `D` coordinates at every vertex, read along the ports, lies in `C₀`.
 
 When `R` is bijective, both sides have `n` vertices (for `D ≥ 1`), the Tanner code has length
 `D n`, and each vertex imposes at most `D - k₀` independent conditions, where `k₀` is the
-dimension of `C₀`. This gives the rate bound: the dimension of the Tanner code is at least
-`2 k₀ n - D n`, that is, its rate is at least `2 r₀ - 1` with `r₀ = k₀ / D`.
+dimension of `C₀`. This gives the dimension bound `2 k₀ n ≤ dim + D n` in all cases, that is,
+the dimension of the Tanner code is at least `2 k₀ n - D n`. When `D n > 0`, its rate is
+therefore at least `2 r₀ - 1` with `r₀ = k₀ / D`.
 
 ## Main definitions
 
@@ -57,8 +61,8 @@ section Semiring
 variable [Semiring F]
 
 /-- The Tanner code of `R : V × P → U × P` with inner code `C₀`: the words `x : U × P → F` on
-the edges such that, at every left vertex `u` and at every right vertex `v`, the word read along
-the ports, `i ↦ x (u, i)` and `j ↦ x (R (v, j))`, lies in `C₀`. -/
+the left ports such that, at every left vertex `u` and at every right vertex `v`, the word read
+along the ports, `i ↦ x (u, i)` and `j ↦ x (R (v, j))`, lies in `C₀`. -/
 def tannerCode (R : V × P → U × P) (C₀ : LinearCode F P) : LinearCode F (U × P) :=
   (⨅ u : U, C₀.comap (LinearMap.funLeft F F fun i : P ↦ (u, i))) ⊓
     ⨅ v : V, C₀.comap (LinearMap.funLeft F F fun j : P ↦ R (v, j))
@@ -140,7 +144,8 @@ theorem finrank_quotient_tannerCode_le [Fintype U] [Fintype V]
 
 /-- The rate bound for Tanner codes: for bijective `R` with `n` left vertices and `D` ports, and
 an inner code `C₀` of dimension `k₀`, the Tanner code satisfies `2 k₀ n ≤ dim + D n`. So its
-dimension is at least `2 k₀ n - D n`, and its rate is at least `2 r₀ - 1` with `r₀ = k₀ / D`. -/
+dimension is at least `2 k₀ n - D n`. When `D n > 0`, its rate is at least `2 r₀ - 1` with
+`r₀ = k₀ / D`. -/
 theorem two_mul_finrank_mul_card_le_finrank_tannerCode_add_card_mul_card [Fintype U] [Fintype P]
     {R : V × P → U × P} (hR : Function.Bijective R) (C₀ : LinearCode F P) :
     2 * Module.finrank F C₀ * Fintype.card U ≤
