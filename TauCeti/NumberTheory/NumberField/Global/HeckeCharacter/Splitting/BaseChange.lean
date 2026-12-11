@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.BaseChange
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Splitting.Basic
+import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.CM
 
 /-!
 # Base change of splitting characters
@@ -24,12 +25,10 @@ completion map. Read in the CM coordinates `Φ_v : E_v → ℂ` and `Ψ_w : L_w 
 Grouping the places of `L` by the place of `E` below them, the phase `∏_v Φ_v(x_v) / |x_v|` of
 `N_{L/E}(x)` is the phase `∏_w Ψ_w(x_w) / |x_w|` of `x` (`TauCeti.CMType.idelePhase_ideleNormMap`).
 The norm of an idele whose finite part is a unit of `Ô_L` has finite part a unit of `Ô_E`, so
-`υ ∘ N_{L/E}` agrees with the phase for `Ψ` at such ideles.
-
-The remaining condition of a splitting character, that conjugation inverts `υ ∘ N_{L/E}`, follows
-when the norm of idele classes commutes with complex conjugation; that compatibility is a
-hypothesis of
-`TauCeti.GlobalNumberFields.HeckeCharacter.IsSplitting.baseChange_of_ideleClassNormMap_smul`.
+`υ ∘ N_{L/E}` agrees with the phase for `Ψ` at such ideles. When `L` is a CM field, the norm of
+idele classes commutes with complex conjugation
+(`TauCeti.GlobalNumberFields.ideleClassNormMap_complexConj_smul`), so conjugation inverts
+`υ ∘ N_{L/E}` and the base change is a splitting character of `L` for `Ψ`.
 
 ## Main results
 
@@ -37,14 +36,11 @@ hypothesis of
   infinite place is the identity.
 * `TauCeti.CMType.idelePhase_ideleNormMap`: the phase of `N_{L/E}(x)` for `Φ` is the phase of `x`
   for the induced CM type.
-* `TauCeti.GlobalNumberFields.toFiniteIdele_ideleNormMap_mem_integralUnits`: the norm of an idele
-  with finite part in `Ô_L^×` has finite part in `Ô_E^×`.
 * `TauCeti.GlobalNumberFields.HeckeCharacter.IsSplitting.baseChange_apply_of_mem_integralUnits`:
   the base change of a splitting character is the induced phase on the ideles with finite part in
   `Ô_L^×`.
-* `TauCeti.GlobalNumberFields.HeckeCharacter.IsSplitting.baseChange_of_ideleClassNormMap_smul`:
-  if the norm of idele classes commutes with complex conjugation, the base change of a splitting
-  character for `Φ` is a splitting character for the induced CM type.
+* `TauCeti.GlobalNumberFields.HeckeCharacter.IsSplitting.baseChange`: for a CM field `L ⊇ E`, the
+  base change of a splitting character for `Φ` is a splitting character for the induced CM type.
 
 ## Attribution
 
@@ -124,37 +120,10 @@ theorem idelePhase_ideleNormMap (x : IdeleGroup (𝓞 L) L) :
 
 end TauCeti.CMType
 
-namespace TauCeti.GlobalNumberFields
+namespace TauCeti.GlobalNumberFields.HeckeCharacter.IsSplitting
 
-variable {K L : Type*} [Field K] [NumberField K] [Field L] [NumberField L] [Algebra K L]
-
-/-- The norm of an idele whose finite part is a unit of `Ô_L` has finite part a unit of `Ô_K`:
-the local norms carry `𝒪_w` into `𝒪_v`, and the norm of the inverse is the inverse of the norm. -/
-theorem toFiniteIdele_ideleNormMap_mem_integralUnits {x : IdeleGroup (𝓞 L) L}
-    (hx : IdeleGroup.toFiniteIdele (𝓞 L) L x ∈ FiniteAdeleRing.integralUnits (𝓞 L) L) :
-    IdeleGroup.toFiniteIdele (𝓞 K) K (ideleNormMap K L x) ∈
-      FiniteAdeleRing.integralUnits (𝓞 K) K := by
-  have key (u : (FiniteAdeleRing (𝓞 L) L)ˣ)
-      (hu : (u : FiniteAdeleRing (𝓞 L) L) ∈ FiniteAdeleRing.integralAdeles (𝓞 L) L) :
-      (Units.map (finiteAdeleNorm K L) u : FiniteAdeleRing (𝓞 K) K) ∈
-        FiniteAdeleRing.integralAdeles (𝓞 K) K :=
-    FiniteAdeleRing.mem_integralAdeles.mpr fun v ↦ by
-      rw [Units.coe_map, finiteAdeleNorm_apply]
-      exact finprod_norm_mem_adicCompletionIntegers K L _ v
-        fun w _ ↦ FiniteAdeleRing.mem_integralAdeles.mp hu w
-  have hN : IdeleGroup.toFiniteIdele (𝓞 K) K (ideleNormMap K L x) =
-      Units.map (finiteAdeleNorm K L) (IdeleGroup.toFiniteIdele (𝓞 L) L x) := by
-    ext1
-    rw [IdeleGroup.coe_toFiniteIdele, Units.coe_map, IdeleGroup.coe_toFiniteIdele,
-      coe_ideleNormMap, adeleNorm_snd]
-  rw [FiniteAdeleRing.mem_integralUnits_iff_val_mem_and_inv_mem] at hx ⊢
-  rw [hN, ← map_inv]
-  exact ⟨key _ hx.1, key _ hx.2⟩
-
-namespace HeckeCharacter.IsSplitting
-
-variable {E : Type*} [Field E] [NumberField E] [IsCMField E] [Algebra E L]
-  {Φ : CMType E} {υ : HeckeCharacter E}
+variable {E L : Type*} [Field E] [NumberField E] [IsCMField E] [Field L] [NumberField L]
+  [Algebra E L] {Φ : CMType E} {υ : HeckeCharacter E}
 
 /-- **The base change of a splitting character on the integral ideles.** At an idele `x` of `L`
 whose finite part is a unit of `Ô_L`, `υ(N_{L/E}(x))` is the phase `∏_w Ψ_w(x_w) / |x_w|` of `x`
@@ -166,17 +135,14 @@ theorem baseChange_apply_of_mem_integralUnits (hυ : υ.IsSplitting Φ) (x : Ide
     hυ.apply_of_mem_integralUnits _ (toFiniteIdele_ideleNormMap_mem_integralUnits hx),
     CMType.idelePhase_ideleNormMap]
 
-/-- **Base change of splitting characters along a CM extension.** If the norm of idele classes
-`N_{L/E}` commutes with complex conjugation, then for a splitting character `υ` of `E` for `Φ`, the
-composite `υ ∘ N_{L/E}` is a splitting character of the CM field `L` for the induced CM type. -/
-theorem baseChange_of_ideleClassNormMap_smul [IsCMField L] (hυ : υ.IsSplitting Φ)
-    (hN : ∀ c : IdeleClassGroup (𝓞 L) L,
-      ideleClassNormMap E L (complexConj L • c) = complexConj E • ideleClassNormMap E L c) :
+/-- **Base change of splitting characters along a CM extension.** For a splitting character `υ`
+of `E` for `Φ` and a CM field `L ⊇ E`, the composite `υ ∘ N_{L/E}` is a splitting character of `L`
+for the CM type induced by `Φ`. -/
+theorem baseChange [IsCMField L] (hυ : υ.IsSplitting Φ) :
     (baseChange L υ).IsSplitting (Φ.induced (algebraMap E L)) where
   norm_apply c := by rw [baseChange_apply]; exact hυ.norm_apply _
-  apply_conj c := by rw [baseChange_apply, baseChange_apply, hN, hυ.apply_conj]
+  apply_conj c := by
+    rw [baseChange_apply, baseChange_apply, ideleClassNormMap_complexConj_smul, hυ.apply_conj]
   apply_of_mem_integralUnits := hυ.baseChange_apply_of_mem_integralUnits
 
-end HeckeCharacter.IsSplitting
-
-end TauCeti.GlobalNumberFields
+end TauCeti.GlobalNumberFields.HeckeCharacter.IsSplitting

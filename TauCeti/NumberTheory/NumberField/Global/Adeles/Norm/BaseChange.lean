@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.BaseChange
+public import TauCeti.NumberTheory.NumberField.Global.Adeles.GaloisAction
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Norm.Basic
 import TauCeti.RingTheory.NormTrace.BaseChange
 import TauCeti.RingTheory.NormTrace.Pi
@@ -24,6 +25,10 @@ At a place `v` of `K`, evaluation at `v` carries the algebra norm of `𝔸_K ⊗
 `K_v ⊗[K] L` (`TauCeti.Algebra.norm_rTensor`), and the semilocal isomorphism
 `K_v ⊗[K] L ≃ ∏_{w ∣ v} L_w` turns the latter into the product of the local norms.
 
+As an algebra norm, the adele norm commutes with transport along ring automorphisms of `K` and `L`
+compatible with `K → L` (`Algebra.norm_eq_of_equiv_equiv`); for CM fields this says that the norm
+commutes with complex conjugation.
+
 ## Main results
 
 * `TauCeti.GlobalNumberFields.finiteAdeleNorm_finiteAdeleBaseChangeAlgEquiv`: for
@@ -31,6 +36,15 @@ At a place `v` of `K`, evaluation at `v` carries the algebra norm of `𝔸_K ⊗
 * `TauCeti.GlobalNumberFields.infiniteAdeleNorm_infiniteAdeleBaseChangeAlgEquiv`: the same for
   the infinite adeles.
 * `TauCeti.GlobalNumberFields.adeleNorm_adeleBaseChangeAlgEquiv`: the same for the adeles.
+* `TauCeti.GlobalNumberFields.adeleNorm_adeleEquiv`: `N_{L/K}(f a) = e (N_{L/K} a)` for ring
+  automorphisms `e` of `K` and `f` of `L` compatible with `K → L`.
+
+## Attribution
+
+For CM fields and finite adeles, `adeleNorm_adeleEquiv` is `New.adeleNorm_star` in
+`grh/src/Lib/Adelic/Adeles/IdeleModulus.lean` of grh-lean (https://github.com/lsernau/grh-lean,
+revision `72fead1`, Apache 2.0, Copyright 2026 Anthropic, PBC), proved there through the same
+`Algebra.norm_eq_of_equiv_equiv`.
 
 ## References
 
@@ -104,5 +118,20 @@ theorem adeleNorm_adeleBaseChangeAlgEquiv (s : AdeleRing (𝓞 K) K ⊗[K] L) :
   · rw [adeleNorm_snd, finiteAdeleNorm_finiteAdeleBaseChangeAlgEquiv,
       Algebra.TensorProduct.prodLeft_apply_snd, Algebra.norm_rTensor]
     exact AlgHom.snd_apply (R := K) _
+
+/-- **The adele norm commutes with compatible automorphisms.** If ring automorphisms `e` of `K` and
+`f` of `L` are compatible with `K → L`, then `N_{L/K}(f a) = e (N_{L/K} a)` for every adele `a` of
+`L`, where `e` and `f` act on adeles by transport (`TauCeti.GlobalNumberFields.adeleEquiv`). -/
+theorem adeleNorm_adeleEquiv {e : K ≃+* K} {f : L ≃+* L}
+    (hef : ∀ x, f (algebraMap K L x) = algebraMap K L (e x)) (a : AdeleRing (𝓞 L) L) :
+    adeleNorm K L (adeleEquiv L L f a) = adeleEquiv K K e (adeleNorm K L a) := by
+  have hN (b : AdeleRing (𝓞 L) L) : adeleNorm K L b = Algebra.norm (AdeleRing (𝓞 K) K) b := by
+    rw [← Algebra.norm_eq_of_algEquiv (adeleBaseChangeAlgEquiv K L).symm,
+      ← adeleNorm_adeleBaseChangeAlgEquiv, AlgEquiv.apply_symm_apply]
+  rw [hN, hN, Algebra.norm_eq_of_equiv_equiv (adeleEquiv K K e) (adeleEquiv L L f) ?_ a,
+    RingEquiv.apply_symm_apply]
+  ext b
+  simp only [RingHom.comp_apply, algebraMap_adeleExtensionAlgebra, RingHom.coe_coe,
+    adeleEquiv_adeleExtension K L hef]
 
 end TauCeti.GlobalNumberFields
