@@ -49,7 +49,12 @@ Fredholm property of the pair-of-pants operator for data that agree with the pai
 out on the ends (`TauCeti.SymplecticForm.isFredholm_floerConformalSobolevOperator_pairOfPants`) and
 of the invariance of its index under changes of the data over the core
 (`TauCeti.SymplecticForm.index_floerConformalSobolevOperator_eq_of_pairOfPants_data`). The value
-of the index is not computed here.
+of the index, `CZ(H'_0, y_0) + CZ(H'_1, y_1) + CZ(H'_∞, y_∞) - n` for the end orbits `y_q` of the
+end Hamiltonians `H'_q` of the outer Hamiltonians, is computed in
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.ConleyZehnder` for maps whose ends are exactly the
+orbits beyond a height and for the structure `i` on the ends
+(`isFredholm_floerConformalSobolevOperator_pairOfPantsContinuationPerturbation_and_index_eq_sum`,
+in the namespace `TauCeti.SymplecticForm`).
 
 ## References
 

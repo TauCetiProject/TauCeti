@@ -66,6 +66,15 @@ under changes of the map
 data (`TauCeti.SymplecticForm.index_floerConformalSobolevOperator_eq_of_pairOfPants_data`) over a
 compact core.
 
+**Continuation necks.** Far out on the ends the datum with continuation necks from inner
+Hamiltonians `G` to outer Hamiltonians `H` (`TauCeti.Floer.pairOfPantsContinuationPerturbation`) is
+the pair-of-pants datum of `H`, so the formula holds for it with the end orbits `y_q` of `H`
+(`isFredholm_floerConformalSobolevOperator_pairOfPantsContinuationPerturbation_and_index_eq_sum`, in
+the namespace `TauCeti.SymplecticForm`). The index of a pair of pants with continuation necks
+depends neither on the inner Hamiltonians nor on the neck positions: it is the expected dimension of
+its moduli spaces, constant as the necks move along the families comparing continuation maps with
+pair-of-pants products.
+
 The ends of the pairs of pants here are exactly the orbits beyond a height, and the structures on
 the ends are `i`. Floer pairs of pants converge to their orbits only asymptotically, and the
 index for them, and for other compatible structures on the ends, is not treated here.
@@ -76,6 +85,9 @@ index for them, and for other compatible structures on the ends, is not treated 
   changing the Hamiltonian at one end changes the index by a difference of Conley–Zehnder indices.
 * `isFredholm_floerConformalSobolevOperator_and_index_eq_sum_orbitConleyZehnderIndex_sub`, in the
   namespace `TauCeti.SymplecticForm`: the index formula.
+* `isFredholm_floerConformalSobolevOperator_pairOfPantsContinuationPerturbation_and_index_eq_sum`,
+  in the namespace `TauCeti.SymplecticForm`: the index formula for a pair of pants with
+  continuation necks.
 
 ## References
 
@@ -782,6 +794,79 @@ theorem isFredholm_floerConformalSobolevOperator_and_index_eq_sum_orbitConleyZeh
   rw [hdata, index_eq_of_comp_positiveEndChart_eq hH hHs hX hy hnd hu hw hT hur hwy hFw, hindw,
     Finset.sum_sub_distrib, ← Finset.sum_mul]
   simp [Puncture.sum_univ]
+
+/-- **The index of a pair of pants with continuation necks.** Let `F` be a finite-dimensional
+complex inner product space of complex dimension `n`, with the symplectic form `ω = Im ⟪·, ·⟫`.
+Let `G_q` be period-one, jointly `C²` inner Hamiltonians and `H_q` period-one, jointly `C³` outer
+Hamiltonians on the three ends `q` of `S = ℂ ∖ {0, 1}`, with continuation necks at the positions
+`L_q` (`TauCeti.Floer.pairOfPantsContinuationPerturbation`), and suppose that the end
+Hamiltonians `H'_q` of the outer Hamiltonians have globally Lipschitz vector fields and
+nondegenerate one-periodic orbits `y_q`. Let `u`, `C³` on `S`, have the ends `u ∘ φ'_q = y_q`
+beyond the height `R` of every end, and let `J` be the complex structure `i` there, `ω`-tame
+everywhere, `C¹` along `u` and compatible with `ω` along `u` over the core. Then the realization
+`D_u : W^{1,2}_0(S, F) → L²(S, F)` of the linearized Floer operator of the datum with
+continuation necks is Fredholm, of index
+
+`ind D_u = CZ(H'_0, y_0) + CZ(H'_1, y_1) + CZ(H'_∞, y_∞) - n`.
+
+The index depends only on the outer Hamiltonians and the end orbits: not on the inner Hamiltonians
+`G`, on the neck positions `L` or on the data over the core. -/
+theorem
+    isFredholm_floerConformalSobolevOperator_pairOfPantsContinuationPerturbation_and_index_eq_sum
+    {G H : Puncture → ℝ → F → ℝ} (hG : ∀ q, Periodic (G q) 1) (hH : ∀ q, Periodic (H q) 1)
+    (hGs : ∀ q, ContDiff ℝ 2 (uncurry (G q))) (hHs : ∀ q, ContDiff ℝ 3 (uncurry (H q)))
+    (L : Puncture → ℝ) {Λ : Puncture → ℝ≥0}
+    (hX : ∀ q, LipschitzWith (Λ q) ((imInnerSymplecticForm F).timeDependentHamiltonianSuspension
+      (positiveEndHamiltonian H q)))
+    {y : Puncture → ℝ → F}
+    (hy : ∀ q t, HasDerivAt (y q)
+      ((imInnerSymplecticForm F).hamiltonianVectorField (positiveEndHamiltonian H q t) (y q t)) t)
+    (hyp : ∀ q, Periodic (y q) 1)
+    (hnd : ∀ q, IsNondegenerateFixedPt 𝓘(ℝ, F)
+      ((imInnerSymplecticForm F).timeDependentHamiltonianFlow (positiveEndHamiltonian H q) (hX q)
+        0 1) (y q 0))
+    {J : ℝ × ℝ → F → AlmostComplexStructure F} {R : ℝ} {u : ℝ × ℝ → F}
+    (hJ : ∀ z ∈ thricePuncturedSphereReal, ContDiffAt ℝ 1
+      (fun p : (ℝ × ℝ) × F ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap) (z, u z))
+    (hJt : ∀ z y, (imInnerSymplecticForm F).Tames (J z y))
+    (hJr : ∀ q, ∀ z ∈ thricePuncturedSphereReal, R ≤ (positiveEndCoord q z).1 →
+      J z = fun _ ↦ AlmostComplexStructure.ofComplexModule F)
+    (hJc : ∀ z ∈ thricePuncturedSphereReal, (∀ q, (positiveEndCoord q z).1 < R) →
+      (imInnerSymplecticForm F).Compatible (J z (u z)))
+    (hu : ContDiffOn ℝ 3 u thricePuncturedSphereReal)
+    (hur : ∀ q (ζ : ℝ × ℝ), R ≤ ζ.1 → u (positiveEndChart q ζ) = y q ζ.2) :
+    ((imInnerSymplecticForm F).floerConformalSobolevOperator thricePuncturedSphereReal
+      cylindricalWeight (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+      (fun z x ↦ pairOfPantsContinuationPerturbation G H L (equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ pairOfPantsContinuationPerturbation G H L (equivRealProdCLM.symm z) x I)
+      u).IsFredholm ∧
+    (((imInnerSymplecticForm F).floerConformalSobolevOperator thricePuncturedSphereReal
+      cylindricalWeight (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+      (fun z x ↦ pairOfPantsContinuationPerturbation G H L (equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ pairOfPantsContinuationPerturbation G H L (equivRealProdCLM.symm z) x I)
+      u).index : ℝ) =
+      ∑ q, (imInnerSymplecticForm F).orbitConleyZehnderIndex
+          (contDiff_uncurry_positiveEndHamiltonian ((hHs q).of_le (by norm_num)))
+          (continuous_iff_continuousAt.2 fun t ↦ (hy q t).continuousAt) -
+        Module.finrank ℂ F := by
+  have hHs₂ (q : Puncture) : ContDiff ℝ 2 (uncurry (H q)) := (hHs q).of_le (by norm_num)
+  -- Beyond the height `max R (2 + ∑_q |L_q|)` of every end the datum with continuation necks is
+  -- the pair-of-pants datum of `H`, the structure is `i` and the ends of `u` are the orbits.
+  refine isFredholm_floerConformalSobolevOperator_and_index_eq_sum_orbitConleyZehnderIndex_sub hH
+    hHs hX hy hyp hnd (R := max R (2 + ∑ r, |L r|)) hJ hJt
+    (fun q z hz hzR ↦ hJr q z hz ((le_max_left _ _).trans hzR)) (fun z hz _ ↦ ?_) hu
+    (fun q ζ hζ ↦ hur q ζ ((le_max_left _ _).trans hζ))
+    (fun z hz ↦
+      contDiffAt_uncurry_pairOfPantsContinuationPerturbation hG hH hGs hHs₂ L hz (u z) 1)
+    (fun z hz ↦
+      contDiffAt_uncurry_pairOfPantsContinuationPerturbation hG hH hGs hHs₂ L hz (u z) I)
+    (fun q _ _ hz ↦ pairOfPantsContinuationPerturbation_components_eq (le_max_right _ _) q hz)
+  -- Over the larger core, a point beyond the height `R` of some end carries the structure `i`.
+  by_cases h : ∀ q, (positiveEndCoord q z).1 < R
+  · exact hJc z hz h
+  · obtain ⟨q, hq⟩ := not_forall.1 h
+    rw [hJr q z hz (not_lt.1 hq)]
+    exact imInnerSymplecticForm_compatible
 
 end Index
 
