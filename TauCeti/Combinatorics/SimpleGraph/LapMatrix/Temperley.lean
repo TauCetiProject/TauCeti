@@ -26,9 +26,10 @@ Two consequences follow.
   is the all-ones matrix; in particular `N = det (L + J / n²)` over `ℝ`. Since `L 𝟙 = 0`, adding
   the rank-one matrix `c J = 𝟙 (c 𝟙)ᵀ` replaces the factor `X` of the characteristic polynomial of
   `L` by `X - c n`, and the constant coefficient then gives the determinant.
-* **The eigenvalue form.** For `n ≥ 1`, `n N = ν₁ ⋯ ν_{n-1}`, the product of the `n - 1` largest
-  Laplacian eigenvalues (the empty product `1` for `n = 1`): the smallest eigenvalue is `0`, so
-  the characteristic polynomial is `X ∏_{i < n-1} (X - νᵢ)`, whose coefficient of `X` is
+* **The eigenvalue form.** For `n ≥ 1`, with the Laplacian eigenvalues `ν₁ ≥ ⋯ ≥ νₙ` (at indices
+  `0, …, n - 1` of `SimpleGraph.lapEigenvalues`), `n N = ν₁ ⋯ ν_{n-1}`, the product of the
+  `n - 1` largest ones (the empty product `1` for `n = 1`): the smallest eigenvalue `νₙ` is `0`,
+  so the characteristic polynomial is `X ∏_{i=1}^{n-1} (X - νᵢ)`, whose coefficient of `X` is
   `(-1)^(n-1) ν₁ ⋯ ν_{n-1}`.
 
 ## Main results
@@ -37,7 +38,7 @@ Two consequences follow.
   `(-1)^(n-1) n N`.
 * `SimpleGraph.det_lapMatrix_add_smul`: `det (L + c J) = c n² N` on a nonempty vertex type.
 * `SimpleGraph.det_lapMatrix_add_smul_of_one`: Temperley's formula `N = det (L + J / n²)`.
-* `SimpleGraph.charpoly_lapMatrix_eq_X_mul_prod`: `χ_L = X ∏_{i < n-1} (X - νᵢ)`.
+* `SimpleGraph.charpoly_lapMatrix_eq_X_mul_prod`: `χ_L = X ∏_{i=1}^{n-1} (X - νᵢ)`.
 * `SimpleGraph.card_mul_numSpanningTrees`: `n N = ν₁ ⋯ ν_{n-1}`.
 
 ## References
@@ -73,7 +74,8 @@ theorem coeff_charpoly_lapMatrix_one (K : Type*) [CommRing K] :
     have hdet := det_eq_sign_charpoly_coeff ((G.lapMatrix K).submatrix
       (Subtype.val : {x // x ≠ v} → V) Subtype.val)
     rw [G.det_submatrix_lapMatrix_eq_numSpanningTrees K v, hcard] at hdet
-    rw [hdet, ← mul_assoc, ← pow_add, ← two_mul, pow_mul, neg_one_sq, one_pow, one_mul]
+    -- `(-1)^k (-1)^k = (-1)^(k + k) = 1`.
+    rw [hdet, ← mul_assoc, ← pow_add, (Even.add_self _).neg_one_pow, one_mul]
   -- The coefficient of `X` is the constant coefficient of the derivative.
   have h := congrArg (fun p : K[X] ↦ p.coeff 0) (derivative_charpoly (G.lapMatrix K))
   simp only [coeff_derivative, zero_add, Nat.cast_zero, mul_one, finsetSum_coeff, hv, sum_const,
@@ -106,7 +108,8 @@ theorem det_lapMatrix_add_smul (K : Type*) [CommRing K] [Nonempty V] (c : K) :
   rw [hJ, det_eq_sign_charpoly_coeff, h]
   obtain ⟨m, hm⟩ : ∃ m, Fintype.card V = m + 1 :=
     ⟨_, (Nat.succ_pred_eq_of_pos Fintype.card_pos).symm⟩
-  have hsq : ((-1 : K) ^ m) * (-1) ^ m = 1 := by rw [← mul_pow]; norm_num
+  -- `(-1)^m (-1)^m = (-1)^(m + m) = 1`.
+  have hsq : (-1 : K) ^ m * (-1) ^ m = 1 := (pow_add _ m m).symm.trans (Even.add_self m).neg_one_pow
   rw [hm, Nat.add_sub_cancel]
   push_cast
   linear_combination (c * ((m : K) + 1) ^ 2 * G.numSpanningTrees) * hsq
@@ -121,8 +124,8 @@ theorem det_lapMatrix_add_smul_of_one [Nonempty V] :
   rw [det_lapMatrix_add_smul, one_div, inv_mul_cancel₀ (pow_ne_zero 2 hn), one_mul]
 
 /-- On a nonempty vertex type with `n` elements, the characteristic polynomial of the real
-Laplacian is `X ∏_{i < n-1} (X - νᵢ)`, where `ν₀ ≥ ν₁ ≥ ⋯` are the Laplacian eigenvalues: the
-smallest one, `ν_{n-1}`, is `0`. -/
+Laplacian is `X ∏_{i=1}^{n-1} (X - νᵢ)`, where `ν₁ ≥ ⋯ ≥ νₙ` are the Laplacian eigenvalues
+(`νᵢ` at index `i - 1` of `SimpleGraph.lapEigenvalues`): the smallest one, `νₙ`, is `0`. -/
 theorem charpoly_lapMatrix_eq_X_mul_prod [Nonempty V] :
     (G.lapMatrix ℝ).charpoly = X * ∏ i : Fin (Fintype.card V - 1),
       (X - C (G.lapEigenvalues ⟨i.val, by have := i.isLt; omega⟩)) := by
