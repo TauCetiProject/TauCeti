@@ -13,11 +13,13 @@ import TauCeti.Analysis.Calculus.DifferentialForm.Basic
 import TauCeti.Analysis.Calculus.DifferentialForm.Regularity
 import TauCeti.Analysis.PDE.SeibergWitten.Canonical.ProjectedDirac
 import TauCeti.Analysis.PDE.SeibergWitten.CoarseBounds
+import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.Curvature
 import TauCeti.Analysis.PDE.SeibergWitten.ZeroSet.DarbouxChart
+import TauCeti.Analysis.PDE.SeibergWitten.ZeroSet.SpinorDecay
 import TauCeti.Topology.Algebra.Module.Alternating.Basic
 
 /-!
-# Zero localization for solutions of the large-parameter equations in a flat chart
+# Zero localization and decay for solutions of the large-parameter equations in a flat chart
 
 Taubes's zero localization
 (`TauCeti.SeibergWitten.exists_forall_exists_eq_zero_dist_le_mul_of_norm_sq_le`) and his off-zero
@@ -76,6 +78,27 @@ two hypotheses
 (`TauCeti.SeibergWitten.exists_forall_exists_eq_zero_dist_le_mul_of_norm_sq_le_of_defectMeasure_le`,
 `TauCeti.SeibergWitten.exists_forall_max_one_sub_norm_sq_le_div_add_mul_exp_of_defectMeasure_le`).
 
+**Decay away from the zeros.** Substituting the off-zero bound
+`max (1 - |α|²) 0 ≤ D / r + D exp (-c R / h)` into Taubes's coarse bounds gives the remaining
+estimates of his Proposition 4.4 for the same families, with constants uniform over the family:
+at distance at least `R ≥ 2 h` from the zeros of `α`,
+
+* `|β|² ≤ D' / r² + (D' / r) exp (-c R / h)`
+  (`TauCeti.SeibergWitten.exists_forall_norm_sq_le_div_sq_add_div_mul_exp_of_defectMeasure_le`);
+* `∑ₖ |∇_{eₖ} α|² + r ∑ₖ |∇_{eₖ} β|² ≤ D' + D' r exp (-c R / h)`
+  (`TauCeti.SeibergWitten.`
+  `exists_forall_sum_norm_covariantDeriv_sq_add_mul_le_add_mul_mul_exp_of_defectMeasure_le`);
+* `|F| ≤ D' + D' r exp (-c R / h)` for the curvature `F = -d b`
+  (`TauCeti.SeibergWitten.exists_forall_norm_le_add_mul_mul_exp_of_defectMeasure_le`), since the
+  curvature equation and the coarse anti-self-dual bound bound `|F|` by the defect density
+  `(r / 4) |1 - |α|² - |β|²|` up to a constant
+  (`TauCeti.SeibergWitten.norm_le_of_add_hodgeStar_eq_of_norm_smul_sub_hodgeStar_le`).
+
+With `h = (2 r)^(-1/2)` the rate `exp (-c R / h)` is `exp (-c √(2 r) R)`. The floors `D' / r²`
+and `D'` are those of the coarse bounds; sharper floors are not proved here. The estimates for
+functions standing for `|α|`, `|β|`, `|∇_a α|`, `|∇β|`, with the equations as hypotheses, are in
+`TauCeti.Analysis.PDE.SeibergWitten.ZeroSet.SpinorDecay`.
+
 ## Main results
 
 * `TauCeti.SeibergWitten.abs_neg_laplacian_norm_sq_div_two_add_le_of_cliffordProjection_eq_zero`:
@@ -95,12 +118,17 @@ two hypotheses
   localization from the coarse bounds and a local bound on the defect energy.
 * `TauCeti.SeibergWitten.exists_forall_max_one_sub_norm_sq_le_div_add_mul_exp_of_defectMeasure_le`:
   the off-zero bound from the coarse bounds and a local bound on the defect energy.
+* `TauCeti.SeibergWitten.exists_forall_norm_sq_le_div_sq_add_div_mul_exp_of_defectMeasure_le`,
+  `TauCeti.SeibergWitten.`
+  `exists_forall_sum_norm_covariantDeriv_sq_add_mul_le_add_mul_mul_exp_of_defectMeasure_le` and
+  `TauCeti.SeibergWitten.exists_forall_norm_le_add_mul_mul_exp_of_defectMeasure_le`: the decay of
+  `β`, of the covariant derivatives and of the curvature away from the zeros.
 
 ## References
 
 * C. H. Taubes, *SW ⇒ Gr: from the Seiberg–Witten equations to pseudo-holomorphic curves*,
   J. Amer. Math. Soc. 9 (1996), 845–918, Sections 2–4 (Propositions 3.1–3.2 for the quadratic
-  bound on the defect energy).
+  bound on the defect energy, Proposition 4.4 for the decay away from the zeros).
 -/
 
 public section
@@ -472,6 +500,17 @@ private theorem add_le_one_add_three_mul_max_div_and_le {a b C r : ℝ} (hr : 1 
   have : 0 ≤ max C 0 := le_max_right _ _
   gcongr <;> linarith [le_max_left C 0]
 
+/-- Under the coarse bound `a + b ≤ 1 + K / r`, with `b ≥ 0`, `K ≥ 0` and `r > 0`, the defect
+density `(r / 4) |1 - a - b|` is at most `(r / 4) max (1 - a) 0 + K / 4`. -/
+private theorem div_four_mul_abs_one_sub_sub_le {a b K r : ℝ} (hr : 0 < r) (hb : 0 ≤ b)
+    (hK : 0 ≤ K) (hab : a + b ≤ 1 + K / r) :
+    r / 4 * |1 - a - b| ≤ r / 4 * max (1 - a) 0 + K / 4 := by
+  have hKr : 0 ≤ K / r := by positivity
+  have habs : |1 - a - b| ≤ max (1 - a) 0 + K / r :=
+    abs_le.2 ⟨by linarith [le_max_right (1 - a) 0], by linarith [le_max_left (1 - a) 0]⟩
+  calc r / 4 * |1 - a - b| ≤ r / 4 * (max (1 - a) 0 + K / r) := by gcongr
+    _ = r / 4 * max (1 - a) 0 + K / 4 := by field_simp
+
 include hkl he h₀ h₂₃ hQ h₂ hρ hw hw₁ hw' hw₁' hF hη hβ hup hasd hσ₀ hmass in
 /-- **Taubes's quadratic bound on the defect energy for solutions, uniformly over a family.** Let
 `e` be a positively oriented unitary frame of `V`, `J e₀ = e₁` and `J e₂ = e₃`, and let `u₀ = w 0`
@@ -618,6 +657,141 @@ theorem exists_forall_max_one_sub_norm_sq_le_div_add_mul_exp_of_defectMeasure_le
       (fun i ↦ hup' i) hσ₀ (fun i ↦ hdef i i.property)
   exact ⟨D, c, max r₀ 1, hD₀, hc,
     fun i hi ↦ hoff ⟨i, le_of_max_le_right hi⟩ (le_of_max_le_left hi)⟩
+
+/-! ### Decay away from the zeros -/
+
+/-- **Decay of `β` away from the zeros, for solutions.** Under the hypotheses of
+`exists_forall_max_one_sub_norm_sq_le_div_add_mul_exp_of_defectMeasure_le`, there are constants
+`D ≥ 0`, `c > 0` and `r₀` such that for every member with `r i ≥ r₀`, every point `x` and every
+radius `R ≥ 2 h i` such that `α i 0` has no zero within distance less than `R` of `x`, the
+coefficient `β = α i 1` of the complementary line satisfies
+
+`|β(x)|² ≤ D / (r i)² + (D / r i) exp (-c R / h i)`. -/
+theorem exists_forall_norm_sq_le_div_sq_add_div_mul_exp_of_defectMeasure_le
+    [BorelSpace V] [μ.IsAddHaarMeasure] :
+    ∃ D c r₀, 0 ≤ D ∧ 0 < c ∧ ∀ i, r₀ ≤ r i → ∀ x R, 2 * h i ≤ R →
+      (∀ z, α i 0 z = 0 → R ≤ dist x z) →
+      ‖α i 1 x‖ ^ 2 ≤ D / r i ^ 2 + D / r i * Real.exp (-(c * R / h i)) := by
+  obtain ⟨D, c, r₀, hD₀, hc, hoff⟩ :=
+    exists_forall_max_one_sub_norm_sq_le_div_add_mul_exp_of_defectMeasure_le hkl he h₀ h₂₃ hQ h₂
+      hρ hw hw₁ hw' hw₁' hh hr hb hα hD hF hη hFb hcov hβ hgrad hup hasd hσ₀ hmass
+  set C' := max C 0
+  have hC' : 0 ≤ C' := le_max_right _ _
+  have hCC : C ≤ C' := le_max_left _ _
+  refine ⟨C' * D + C', c, max r₀ 1, by positivity, hc, fun i hi x R hR hZ ↦ ?_⟩
+  have hr₀ : 0 < r i := by linarith [le_of_max_le_right hi]
+  set E := Real.exp (-(c * R / h i))
+  have hE : 0 < E := Real.exp_pos _
+  have : 0 ≤ max (1 - ‖α i 0 x‖ ^ 2) 0 := le_max_right _ _
+  have hβ' : ‖α i 1 x‖ ^ 2 ≤ C' / r i * max (1 - ‖α i 0 x‖ ^ 2) 0 + C' / r i ^ 2 :=
+    (hβ i x).trans (by gcongr)
+  refine (le_div_sq_add_div_of_one_sub_le hr₀ hC' hD₀ (by positivity)
+    ((le_max_left _ _).trans (hoff i (le_of_max_le_left hi) x R hR hZ)) hβ').trans ?_
+  -- The exponential term `C' D E / r` is at most `(C' D + C') E / r`.
+  have key : C' * (D * E) / r i ≤ (C' * D + C') / r i * E := by
+    rw [div_mul_eq_mul_div]
+    exact div_le_div_of_nonneg_right (by nlinarith [mul_nonneg hC' hE.le]) hr₀.le
+  linarith
+
+/-- **Decay of the covariant derivatives away from the zeros, for solutions.** Under the
+hypotheses of `exists_forall_max_one_sub_norm_sq_le_div_add_mul_exp_of_defectMeasure_le`, there
+are constants `D ≥ 0`, `c > 0` and `r₀` such that for every member with `r i ≥ r₀`, every point
+`x` and every radius `R ≥ 2 h i` such that `α i 0` has no zero within distance less than `R` of
+`x`, the covariant derivatives of the coefficients `α = α i 0` and `β = α i 1` satisfy
+
+`∑ₖ |∇_{eₖ} α(x)|² + r i ∑ₖ |∇_{eₖ} β(x)|² ≤ D + D r i exp (-c R / h i)`. -/
+theorem exists_forall_sum_norm_covariantDeriv_sq_add_mul_le_add_mul_mul_exp_of_defectMeasure_le
+    [BorelSpace V] [μ.IsAddHaarMeasure] :
+    ∃ D c r₀, 0 ≤ D ∧ 0 < c ∧ ∀ i, r₀ ≤ r i → ∀ x R, 2 * h i ≤ R →
+      (∀ z, α i 0 z = 0 → R ≤ dist x z) →
+      ∑ k, ‖covariantDeriv (b i) (α i 0) x (e k)‖ ^ 2 +
+          r i * ∑ k, ‖covariantDeriv (b i) (α i 1) x (e k)‖ ^ 2 ≤
+        D + D * r i * Real.exp (-(c * R / h i)) := by
+  obtain ⟨D, c, r₀, hD₀, hc, hoff⟩ :=
+    exists_forall_max_one_sub_norm_sq_le_div_add_mul_exp_of_defectMeasure_le hkl he h₀ h₂₃ hQ h₂
+      hρ hw hw₁ hw' hw₁' hh hr hb hα hD hF hη hFb hcov hβ hgrad hup hasd hσ₀ hmass
+  set C' := max C 0
+  have hC' : 0 ≤ C' := le_max_right _ _
+  have hCC : C ≤ C' := le_max_left _ _
+  refine ⟨C' * D + C', c, max r₀ 1, by positivity, hc, fun i hi x R hR hZ ↦ ?_⟩
+  have hr₀ : 0 < r i := by linarith [le_of_max_le_right hi]
+  set E := Real.exp (-(c * R / h i))
+  have hE : 0 < E := Real.exp_pos _
+  have hgrad' : ∑ k, ‖covariantDeriv (b i) (α i 0) x (e k)‖ ^ 2 +
+      r i * ∑ k, ‖covariantDeriv (b i) (α i 1) x (e k)‖ ^ 2 ≤
+        C' * r i * max (1 - ‖α i 0 x‖ ^ 2) 0 + C' :=
+    (hgrad i x).trans (by gcongr)
+  refine (le_add_mul_of_one_sub_le hr₀ hC' hD₀ (by positivity)
+    ((le_max_left _ _).trans (hoff i (le_of_max_le_left hi) x R hR hZ)) hgrad').trans ?_
+  -- The exponential term `C' D E r` is at most `(C' D + C') r E`.
+  nlinarith [mul_nonneg (mul_nonneg hC' hr₀.le) hE.le]
+
+/-- **Decay of the curvature away from the zeros, for solutions.** Under the hypotheses of
+`exists_forall_max_one_sub_norm_sq_le_div_add_mul_exp_of_defectMeasure_le`, there are constants
+`D ≥ 0`, `c > 0` and `r₀` such that for every member with `r i ≥ r₀`, every point `x` and every
+radius `R ≥ 2 h i` such that `α i 0` has no zero within distance less than `R` of `x`, the
+curvature `F = -d (b i)` satisfies
+
+`|F(x)| ≤ D + D r i exp (-c R / h i)`.
+
+The curvature is bounded by the defect density `δ = (r i / 4) |1 - |α i 0|² - |α i 1|²|` up to a
+constant (`norm_le_of_add_hodgeStar_eq_of_norm_smul_sub_hodgeStar_le`, from the curvature equation
+and Taubes's coarse anti-self-dual bound), and the coarse bounds give
+`δ ≤ (r i / 4) max (1 - |α i 0|²) 0 + const`. -/
+theorem exists_forall_norm_le_add_mul_mul_exp_of_defectMeasure_le
+    [BorelSpace V] [μ.IsAddHaarMeasure] :
+    ∃ D c r₀, 0 ≤ D ∧ 0 < c ∧ ∀ i, r₀ ≤ r i → ∀ x R, 2 * h i ≤ R →
+      (∀ z, α i 0 z = 0 → R ≤ dist x z) →
+      ‖(alternatingFormEquiv V 2).symm (-extDeriv (b i) x)‖ ≤
+        D + D * r i * Real.exp (-(c * R / h i)) := by
+  obtain ⟨D, c, r₀, hD₀, hc, hoff⟩ :=
+    exists_forall_max_one_sub_norm_sq_le_div_add_mul_exp_of_defectMeasure_le hkl he h₀ h₂₃ hQ h₂
+      hρ hw hw₁ hw' hw₁' hh hr hb hα hD hF hη hFb hcov hβ hgrad hup hasd hσ₀ hmass
+  obtain ⟨H, hH⟩ := hη
+  set C' := max C 0
+  have hC' : 0 ≤ C' := le_max_right _ _
+  have hCC : C ≤ C' := le_max_left _ _
+  set K₀ := (2 + C') * (3 * C' / 4 + 3 * C' + 1) + max H 0
+  have hK₀ : 0 ≤ K₀ := by positivity
+  refine ⟨(2 + C') * D + K₀, c, max r₀ 1, by positivity, hc, fun i hi x R hR hZ ↦ ?_⟩
+  have hr₁ : 1 ≤ r i := le_of_max_le_right hi
+  have hr₀ : 0 < r i := by linarith
+  set E := Real.exp (-(c * R / h i))
+  have hE : 0 < E := Real.exp_pos _
+  set m := max (1 - ‖α i 0 x‖ ^ 2) 0
+  have hm : 0 ≤ m := le_max_right _ _
+  have hn₀ : ‖α i 0 x • w 0‖ = ‖α i 0 x‖ := by rw [norm_smul, hw₁, mul_one]
+  have hn₁ : ‖α i 1 x • w 1‖ = ‖α i 1 x‖ := by rw [norm_smul, hw₁', mul_one]
+  obtain ⟨hφβ, hβK⟩ := add_le_one_add_three_mul_max_div_and_le hr₁ (sq_nonneg ‖α i 0 x‖)
+    (hup i x) (hβ i x)
+  -- The curvature is bounded by the defect density, with the coarse constant `C'`.
+  have hFδ := norm_le_of_add_hodgeStar_eq_of_norm_smul_sub_hodgeStar_le h₀ h₂₃ hQ hkl he
+    (φ := α i 0 x • w 0) (β := α i 1 x • w 1) (η := η i x) (by simp [hw]) (by simp [hw']) hρ h₂
+    hr₁ (by simpa only [hn₀, hn₁] using hβK) (by simpa only [hn₀, hn₁] using hφβ)
+    (by simpa only [Fin.sum_univ_two] using hF i x) hC'
+    ((hasd i x).trans (by rw [hn₀]; gcongr))
+  rw [hn₀, hn₁] at hFδ
+  -- The defect density is at most `(r i / 4) m + 3 C' / 4`, and `r i m ≤ D + D r i E`.
+  have hδ := div_four_mul_abs_one_sub_sub_le hr₀ (sq_nonneg ‖α i 1 x‖) (by positivity : 0 ≤ 3 * C')
+    hφβ
+  have hrm : r i * m ≤ D + D * r i * E := by
+    calc r i * m ≤ r i * (D / r i + D * E) := by
+          gcongr
+          exact hoff i (le_of_max_le_left hi) x R hR hZ
+      _ = D + D * r i * E := by rw [mul_add, mul_div_cancel₀ _ hr₀.ne']; ring
+  have hη' : ‖η i x‖ ≤ max H 0 := (hH i x).trans (le_max_left _ _)
+  have hm4 : r i / 4 * m ≤ r i * m := by nlinarith
+  calc _ ≤ (2 + C') * (r i / 4 * |1 - ‖α i 0 x‖ ^ 2 - ‖α i 1 x‖ ^ 2|) +
+        (2 + C') * (3 * C' + 1) + ‖η i x‖ := hFδ
+    _ ≤ (2 + C') * (r i / 4 * m + 3 * C' / 4) + (2 + C') * (3 * C' + 1) + max H 0 := by gcongr
+    _ ≤ (2 + C') * (D + D * r i * E) + K₀ := by
+        have : (2 + C') * (r i / 4 * m) ≤ (2 + C') * (D + D * r i * E) := by
+          gcongr
+          exact hm4.trans hrm
+        simp only [K₀]
+        linarith
+    _ ≤ (2 + C') * D + K₀ + ((2 + C') * D + K₀) * r i * E := by
+        nlinarith [mul_nonneg (mul_nonneg hK₀ hr₀.le) hE.le]
 
 end Density
 
