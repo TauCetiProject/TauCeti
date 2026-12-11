@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.SchwartzBruhat.LocalInner
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.SchwartzBruhat.Residue
-import TauCeti.MeasureTheory.Group.OpenSubgroup.Basic
+import TauCeti.MeasureTheory.Group.OpenSubgroup.FiniteQuotient
 
 /-!
 # Local inner products of residue lifts
@@ -15,9 +15,9 @@ import TauCeti.MeasureTheory.Group.OpenSubgroup.Basic
 For a nonzero ideal `N` whose prime divisors lie in `S`, this file computes integrals and local
 inner products above `S` of lifts `TauCeti.integralBoxResidueLift S N Ψ` of functions `Ψ` on the
 residues `(Ô / N Ô)^ι`. For an additively left-invariant measure finite on compact sets, the
-integral of a lift is the mean of `Ψ` times the mass of the integral lattice `Ô^ι`: the translates
-of `Ψ` by the residues have lifts with equal integrals and sum to a multiple of the indicator of
-`integralBox S`.
+integral of a lift is the mean of `Ψ` times the mass of the integral lattice `Ô^ι`: the lift
+vanishes off `integralBox S`, and on `Ô^ι` it factors through the componentwise reduction modulo
+`N Ô`, so `MeasureTheory.card_smul_setIntegral_eq_measureReal_smul_sum` applies.
 
 ## Main results
 
@@ -46,8 +46,7 @@ variable {R K ι : Type*} [CommRing R] [IsDedekindDomain R] [Field K] [Algebra R
   [IsFractionRing R K] [Finite ι]
 
 variable [MeasurableSpace (ι → FiniteAdeleRing R K)]
-  [OpensMeasurableSpace (ι → FiniteAdeleRing R K)]
-  [MeasurableAdd (ι → FiniteAdeleRing R K)]
+  [BorelSpace (ι → FiniteAdeleRing R K)]
   [∀ v : HeightOneSpectrum R, CompactSpace (v.adicCompletionIntegers K)]
 
 /-- Let every place dividing the nonzero ideal `N` lie in `S`, and let the residues modulo `N Ô`
@@ -62,37 +61,34 @@ theorem setIntegral_integralBoxResidueLift {S : Set (HeightOneSpectrum R)} {N : 
     ∫ x in (integralBox (K := K) (ι := ι) Sᶜ : Set _), integralBoxResidueLift S N F x ∂μ =
       μ.real (piIntegralAdeles R K ι : Set (ι → FiniteAdeleRing R K)) * (∑ b, F b) /
         Fintype.card (ι → integralAdeles R K ⧸ completedIdeal K N) := by
-  set B : Set (ι → FiniteAdeleRing R K) := SetLike.coe (integralBox (K := K) (ι := ι) Sᶜ)
-  -- Every translate of `F` by a residue has the same integral: the residue comes from an
-  -- integral vector, and the integral is invariant under translation by it.
-  have htr (y : ι → integralAdeles R K ⧸ completedIdeal K N) :
-      ∫ x in B, integralBoxResidueLift S N (fun b ↦ F (y + b)) x ∂μ =
-        ∫ x in B, integralBoxResidueLift S N F x ∂μ := by
-    obtain ⟨z, rfl⟩ := (Ideal.Quotient.mk_surjective (I := completedIdeal K N)).comp_left y
-    simp only [Function.comp_def, integralBoxResidueLift_mk_add hS]
-    exact setIntegral_add_left_eq_self_of_mem (μ := μ) _ (coe_mem_integralBox Sᶜ z)
-  -- The translates sum to `∑ b, F b` times the indicator of `integralBox S`.
-  have hsum (x : ι → FiniteAdeleRing R K) :
-      ∑ y, integralBoxResidueLift S N (fun b ↦ F (y + b)) x =
-        (∑ b, F b) * (integralBox (K := K) (ι := ι) S : Set _).indicator (fun _ ↦ 1) x := by
-    by_cases hx : x ∈ integralBox (K := K) (ι := ι) S
-    · simpa [hx] using Fintype.sum_equiv (Equiv.addRight _) _ F fun _ ↦ rfl
-    · simp [hx]
-  have hint (y : ι → integralAdeles R K ⧸ completedIdeal K N) :
-      Integrable (integralBoxResidueLift S N (fun b ↦ F (y + b))) (μ.restrict B) :=
-    (isSchwartzBruhatAbove_integralBoxResidueLift S hN _).integrableOn_integralBox_compl μ
-  have hBS := (integralBox (K := K) (ι := ι) S).isOpen.measurableSet
-  rw [eq_div_iff (Nat.cast_ne_zero.2 Fintype.card_ne_zero), mul_comm]
-  calc _ = ∑ y, ∫ x in B, integralBoxResidueLift S N (fun b ↦ F (y + b)) x ∂μ := by
-        simp only [htr, Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
-    _ = ∫ x in B, ∑ y, integralBoxResidueLift S N (fun b ↦ F (y + b)) x ∂μ :=
-        (integral_finsetSum _ fun y _ ↦ hint y).symm
-    _ = ∫ x in B, (∑ b, F b) *
-          (integralBox (K := K) (ι := ι) S : Set _).indicator (fun _ ↦ 1) x ∂μ := by
-        simp only [hsum]
-    _ = _ := by
-        rw [integral_const_mul, integral_indicator_const _ hBS, measureReal_restrict_apply hBS,
-          coe_integralBox_inter_coe_integralBox_compl, Complex.real_smul, mul_one, mul_comm]
+  have hBS := coe_integralBox_inter_coe_integralBox_compl (K := K) (ι := ι) S
+  -- The lift vanishes off `integralBox S`, which meets `integralBox Sᶜ` in `Ô^ι`.
+  rw [setIntegral_eq_of_subset_of_forall_sdiff_eq_zero (integralBox Sᶜ).isOpen.measurableSet
+    (fun x hx ↦ (hBS.ge hx).2) fun x hx ↦
+      integralBoxResidueLift_of_notMem S N F fun h ↦ hx.2 (hBS.le ⟨h, hx.1⟩)]
+  -- On `Ô^ι`, the lift factors through the componentwise reduction modulo `N Ô`.
+  let π : piIntegralAdeles R K ι →+ (ι → integralAdeles R K ⧸ completedIdeal K N) :=
+    { toFun x i := Ideal.Quotient.mk _ ⟨x.val i, mem_piIntegralAdeles.1 x.property i⟩
+      map_zero' := funext fun _ ↦ map_zero (Ideal.Quotient.mk _)
+      map_add' _ _ := funext fun _ ↦ by rw [Pi.add_apply, ← map_add]; rfl }
+  have hπ (Ψ : (ι → integralAdeles R K ⧸ completedIdeal K N) → ℂ)
+      (x : piIntegralAdeles R K ι) : integralBoxResidueLift S N Ψ x = Ψ (π x) :=
+    (integralBoxResidueLift_of_mem S N Ψ (coe_mem_integralBox S _)).trans <| congrArg Ψ <|
+      integralBoxResidue_coe_eq_mk hS fun i ↦ ⟨x.val i, mem_piIntegralAdeles.1 x.property i⟩
+  -- `π` is locally constant, as the lift of an injective function is.
+  let g (b : ι → integralAdeles R K ⧸ completedIdeal K N) : ℂ := (Fintype.equivFin _ b : ℕ)
+  have hπc : IsLocallyConstant π := .desc π g (funext (hπ g) ▸
+    (isLocallyConstant_integralBoxResidueLift S hN g).comp_continuous continuous_subtypeVal :
+      IsLocallyConstant fun x ↦ g (π x))
+    fun _ _ h ↦ (Fintype.equivFin _).injective (Fin.val_injective (Nat.cast_injective h))
+  have hc : IsCompact (piIntegralAdeles R K ι : Set (ι → FiniteAdeleRing R K)) :=
+    (coe_piIntegralAdeles R K ι).symm ▸ isCompact_univ_pi fun _ ↦ isCompact_integralAdeles
+  rw [eq_div_iff (Nat.cast_ne_zero.2 Fintype.card_ne_zero), mul_comm, ← nsmul_eq_mul,
+    card_smul_setIntegral_eq_measureReal_smul_sum (isOpen_piIntegralAdeles R K ι)
+      (hc.measure_lt_top (μ := μ)).ne (π := π) (fun b ↦ ⟨⟨fun i ↦ (b i).out,
+        mem_piIntegralAdeles.2 fun i ↦ (b i).out.property⟩,
+          funext fun i ↦ Ideal.Quotient.mk_out (b i)⟩)
+      hπc (hπ F), Complex.real_smul]
 
 /-- **Inner products of lifts.** Let every place dividing the nonzero ideal `N` lie in `S`, and
 let the residues modulo `N Ô` be finite in number. For an additively left-invariant measure
