@@ -98,6 +98,14 @@ theorem memLp_filtMean [IsFiniteMeasure P] (h : M.IsSecondOrderModel P x y w v) 
   obtain ⟨g, hg⟩ := exists_affineMap_filtMean_obsWindow (M := M) (y := y) k
   simpa only [hg] using h.memLp_affineMap_obsWindow g
 
+/-- The predicted mean of a second-order model on a finite measure space is square
+integrable. -/
+theorem memLp_predMean [IsFiniteMeasure P] (h : M.IsSecondOrderModel P x y w v) (k : ℕ) :
+    MemLp (fun ω ↦ M.predMean (fun j ↦ y j ω) k) 2 P := by
+  cases k with
+  | zero => simpa using (memLp_const M.m₀ : MemLp (fun _ : Ω ↦ M.m₀) 2 P)
+  | succ k => simpa using memLp_toEuclideanLin (M.A k) (h.memLp_filtMean k)
+
 variable [IsProbabilityMeasure P]
 
 /-- In a second-order model on a probability space whose observation-noise covariances up to
