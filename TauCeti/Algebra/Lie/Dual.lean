@@ -317,6 +317,7 @@ theorem apply_eq_zero_of_mem_eigenspace (φ : Dual K M) {x : L} {μ ν : K} {m :
   have hm' : ⁅x, m⁆ = ν • m := Module.End.mem_eigenspace_iff.mp hm
   simp only [LieModule.toEnd_apply_apply, Module.Dual.lie_apply, hm', map_smul,
     LinearMap.smul_apply, smul_eq_mul] at H
-  exact (mul_eq_zero.mp (show (μ + ν) * φ m = 0 by linear_combination -H)).resolve_left hμν
+  have hprod : (μ + ν) * φ m = 0 := by linear_combination -H
+  exact (mul_eq_zero.mp hprod).resolve_left hμν
 
 end Module.Dual
