@@ -156,29 +156,32 @@ private theorem trivializationAt_twoFormEquiv_cliffordRestrictionAdjoint_snd
       (s.halfSpinorBundle o hQ b ρ hρ 1) (o.HalfSpinModel hQ b ρ hρ 1)
       (s.halfSpinorBundle o hQ b ρ hρ 1) x₀ x x₀ x (T.restrictScalars ℝ) =
         (e.toContinuousLinearEquiv.conjContinuousAlgEquiv.symm T).restrictScalars ℝ := by
-    have he (y : s.halfSpinorBundle o hQ b ρ hρ 1 x) :
-        (AssociatedBundle.mkContinuousLinearEquiv ℝ SpinC p).symm y = e.symm y := by
-      apply e.injective
-      rw [LinearIsometryEquiv.apply_symm_apply, AssociatedBundle.mkLinearIsometryEquiv_apply,
-        ← AssociatedBundle.mkContinuousLinearEquiv_apply (𝕜 := ℝ),
-        ContinuousLinearEquiv.apply_symm_apply]
     ext v
-    rw [AssociatedBundle.inCoordinates_apply_eq hx, he]
+    rw [AssociatedBundle.inCoordinates_apply_eq hx,
+      AssociatedBundle.mkContinuousLinearEquiv_symm_apply_eq_mkLinearIsometryEquiv_symm (𝕜 := ℂ)]
     simp only [e, p, ContinuousLinearMap.coe_restrictScalars',
       ContinuousLinearEquiv.symm_conjContinuousAlgEquiv,
       ContinuousLinearEquiv.conjContinuousAlgEquiv_apply_apply, ContinuousLinearEquiv.symm_symm,
       LinearIsometryEquiv.coe_toContinuousLinearEquiv,
       LinearIsometryEquiv.coe_symm_toContinuousLinearEquiv,
       AssociatedBundle.mkLinearIsometryEquiv_apply]
+  -- Conjugating by `p` and then by the model identification is conjugating by their composite.
   have hconj : (toPositiveHalfSpinors o hQ b ρ hρ).toContinuousLinearEquiv.conjContinuousAlgEquiv
       (e.toContinuousLinearEquiv.conjContinuousAlgEquiv.symm T) =
         (((toPositiveHalfSpinors o hQ b ρ hρ).symm.trans e).toContinuousLinearEquiv
           |>.conjContinuousAlgEquiv).symm T := by
     ext w
     simp
-  rw [hcoord, hM, twoFormEquiv_apply s p, coe_cliffordRestrictionAdjoint_eq s p,
-    AssociatedBundle.trivializationAt_mk_snd hx, (trivializationAt SpinC s.P x₀).apply_mk_symm hx,
-    one_smul, hconj, LinearIsometryEquiv.toLinearEquiv_symm, exteriorPower.map_map_symm]
+  -- In the preferred chart of `Λ²_s` at `x₀`, the class `[p, α]` reads `α`.
+  have hchart (α : TwoFormModel hQ b) :
+      (trivializationAt (TwoFormModel hQ b) (s.twoFormBundle hQ b) x₀
+        ⟨x, AssociatedBundle.mk SpinC p α⟩).2 = α := by
+    rw [AssociatedBundle.trivializationAt_mk_snd hx,
+      (trivializationAt SpinC s.P x₀).apply_mk_symm hx, one_smul]
+  -- Read `τ_x (T)` in the frame `p`, and `T` in the preferred charts.
+  rw [twoFormEquiv_apply s p, coe_cliffordRestrictionAdjoint_eq s p, hchart, hcoord, hM, hconj]
+  -- Both sides are the model adjoint of `T` read in the frame `p`, up to the frame change.
+  rw [LinearIsometryEquiv.toLinearEquiv_symm, exteriorPower.map_map_symm]
 
 end TauCeti.SpinCStructure
 
