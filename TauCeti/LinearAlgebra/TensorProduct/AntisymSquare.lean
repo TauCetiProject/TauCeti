@@ -292,19 +292,14 @@ theorem ker_toExterior :
   · rintro _ ⟨a, rfl⟩
     exact toExterior_mk_self a
 
-/-- The exterior projection vanishes when `M` is cyclic as an `R`-module, so that then
-`⋀[R]^2 M = 0`: the wedge `(r • g) ∧ (s • g)` of two multiples of a generator `g` is the multiple
-`r • s • (g ∧ g)` of a diagonal class. -/
+/-- The exterior projection vanishes when `M` is cyclic as an `R`-module: then `⋀[R]^2 M` is
+trivial, by Mathlib's `exteriorPower.subsingleton_of_span_eq_top_of_card_lt` for the one-element
+family `g`. -/
 theorem toExterior_eq_zero_of_span_singleton_eq_top {g : M} (hg : Submodule.span R {g} = ⊤) :
-    toExterior R M = 0 :=
-  ext fun a b ↦ by
-    have hmem (c : M) : c ∈ Submodule.span R {g} := hg ▸ Submodule.mem_top
-    obtain ⟨r, rfl⟩ := Submodule.mem_span_singleton.1 (hmem a)
-    obtain ⟨s, rfl⟩ := Submodule.mem_span_singleton.1 (hmem b)
-    -- Pull `r` and `s` out and kill the diagonal class. Plain `simp` would first unfold
-    -- `toExterior (mk g g)` with the simp lemma `toExterior_mk`, so `toExterior_mk_self` would
-    -- no longer apply.
-    simp only [map_smul, LinearMap.smul_apply, toExterior_mk_self, smul_zero, LinearMap.zero_apply]
+    toExterior R M = 0 := by
+  have := exteriorPower.subsingleton_of_span_eq_top_of_card_lt (fun _ : Unit ↦ g)
+    (by simpa [Set.range_const] using hg) 2 (by simp)
+  exact LinearMap.ext fun _ ↦ Subsingleton.elim _ _
 
 /-- The exterior projection vanishes when `M` is cyclic as an additive group: a generator of `M`
 as a group also generates it as an `R`-module. -/
