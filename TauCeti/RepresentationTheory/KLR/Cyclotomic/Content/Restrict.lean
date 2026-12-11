@@ -62,7 +62,6 @@ def contentRestrictColorsEquiv {ν : J →₀ ℕ} {μ : I →₀ ℕ} (hμ : ν
     (IsIdempotentElem.cornerAlgHom _ _ (restrictColors f hQ hΛ)
       (by rw [← hμ, restrictColors_mkAlgHom, restrictColors_contentIdempotent_embDomain]))
     ⟨IsIdempotentElem.cornerAlgHom_injective_of_injOn_corner _ _
-      (isIdempotentElem_mkAlgHom_rangeIdempotent P n Λ f)
       (by rw [← map_mul, ← hμ, rangeIdempotent_mul_contentIdempotent_embDomain])
       (by rw [← map_mul, ← hμ, contentIdempotent_embDomain_mul_rangeIdempotent]) _
       (injOn_restrictColors_corner f hQ hΛ),
@@ -81,9 +80,9 @@ theorem contentRestrictColorsEquiv_compress {ν : J →₀ ℕ} {μ : I →₀ �
     contentRestrictColorsEquiv f hQ hΛ hμ
         ((isIdempotentElem_mkAlgHom_contentIdempotent μ).compress x) =
       (isIdempotentElem_mkAlgHom_contentIdempotent ν).compress (restrictColors f hQ hΛ x) := by
-  subst hμ
-  apply Subtype.ext
-  simp [IsIdempotentElem.val_compress]
+  dsimp only [contentRestrictColorsEquiv, AlgEquiv.ofBijective_apply]
+  exact IsIdempotentElem.cornerAlgHom_compress _ _ (restrictColors f hQ hΛ)
+    (by rw [← hμ, restrictColors_mkAlgHom, restrictColors_contentIdempotent_embDomain]) x
 
 end CyclotomicQuiverHeckeAlgebra
 
@@ -136,6 +135,35 @@ theorem val_algEquivOfEmbedding_symm_apply
   rw [algEquivOfEmbedding, AlgEquiv.symm_symm,
     CyclotomicQuiverHeckeAlgebra.val_contentRestrictColorsEquiv_apply]
 
+/-- The comparison sends the compression of a cyclotomic colour restriction back to the
+original compressed element. -/
+@[simp]
+theorem algEquivOfEmbedding_compress_restrictColors
+    (x : CyclotomicQuiverHeckeAlgebra P' ν.degree Λ') :
+    algEquivOfEmbedding f hQ hΛ hμ
+        ((isIdempotentElem_mkAlgHom_contentIdempotent _).compress
+          (restrictColors (Finsupp.supportEmbeddingOfEmbDomain hμ)
+            (Parameters.Q_supportEmbeddingOfEmbDomain f hQ hμ)
+            (Finsupp.apply_supportEmbeddingOfEmbDomain_of_comp_eq hμ hΛ) x)) =
+      (isIdempotentElem_mkAlgHom_contentIdempotent μ).compress x := by
+  rw [algEquivOfEmbedding, AlgEquiv.symm_apply_eq,
+    CyclotomicQuiverHeckeAlgebra.contentRestrictColorsEquiv_compress]
+
+/-- The compression comparison on quotient images can be computed using ordinary colour
+restriction before taking the quotient. -/
+@[simp]
+theorem algEquivOfEmbedding_compress_mkAlgHom_restrictColors
+    (x : QuiverHeckeAlgebra P' ν.degree) :
+    algEquivOfEmbedding f hQ hΛ hμ
+        ((isIdempotentElem_mkAlgHom_contentIdempotent _).compress
+          (CyclotomicQuiverHeckeAlgebra.mkAlgHom
+            (QuiverHeckeAlgebra.restrictColors (Finsupp.supportEmbeddingOfEmbDomain hμ)
+              (Parameters.Q_supportEmbeddingOfEmbDomain f hQ hμ) x))) =
+      (isIdempotentElem_mkAlgHom_contentIdempotent μ).compress
+        (CyclotomicQuiverHeckeAlgebra.mkAlgHom x) := by
+  rw [← algEquivOfEmbedding_compress_restrictColors f hQ hΛ hμ
+    (CyclotomicQuiverHeckeAlgebra.mkAlgHom x), restrictColors_mkAlgHom]
+
 /-- `algEquivOfEmbedding` sends `e(i)` to `e(j)` for the sequence `j` with `f ∘ j = i`. -/
 theorem algEquivOfEmbedding_compress_mkAlgHom_e (i : Fin ν.degree → ν.support)
     (j : Fin ν.degree → J) (hij : f ∘ j = Subtype.val ∘ i) :
@@ -145,9 +173,8 @@ theorem algEquivOfEmbedding_compress_mkAlgHom_e (i : Fin ν.degree → ν.suppor
       (isIdempotentElem_mkAlgHom_contentIdempotent μ).compress
         (CyclotomicQuiverHeckeAlgebra.mkAlgHom (e j)) := by
   have hj := Finsupp.supportEmbeddingOfEmbDomain_comp_eq_of_comp_eq hμ hij
-  rw [algEquivOfEmbedding, AlgEquiv.symm_apply_eq,
-    CyclotomicQuiverHeckeAlgebra.contentRestrictColorsEquiv_compress, ← hj,
-    restrictColors_mkAlgHom, QuiverHeckeAlgebra.restrictColors_e_comp]
+  rw [← algEquivOfEmbedding_compress_mkAlgHom_restrictColors f hQ hΛ hμ (e j), ← hj,
+    QuiverHeckeAlgebra.restrictColors_e_comp]
 
 /-- `algEquivOfEmbedding` fixes the dots. -/
 @[simp]
@@ -157,9 +184,8 @@ theorem algEquivOfEmbedding_compress_mkAlgHom_y (r : Fin ν.degree) :
           (CyclotomicQuiverHeckeAlgebra.mkAlgHom (y r))) =
       (isIdempotentElem_mkAlgHom_contentIdempotent μ).compress
         (CyclotomicQuiverHeckeAlgebra.mkAlgHom (y r)) := by
-  rw [algEquivOfEmbedding, AlgEquiv.symm_apply_eq,
-    CyclotomicQuiverHeckeAlgebra.contentRestrictColorsEquiv_compress,
-    restrictColors_mkAlgHom, QuiverHeckeAlgebra.restrictColors_y]
+  rw [← algEquivOfEmbedding_compress_mkAlgHom_restrictColors f hQ hΛ hμ (y r),
+    QuiverHeckeAlgebra.restrictColors_y]
 
 /-- `algEquivOfEmbedding` fixes the crossings. -/
 @[simp]
@@ -169,9 +195,8 @@ theorem algEquivOfEmbedding_compress_mkAlgHom_psi (r : Fin (ν.degree - 1)) :
           (CyclotomicQuiverHeckeAlgebra.mkAlgHom (psi r))) =
       (isIdempotentElem_mkAlgHom_contentIdempotent μ).compress
         (CyclotomicQuiverHeckeAlgebra.mkAlgHom (psi r)) := by
-  rw [algEquivOfEmbedding, AlgEquiv.symm_apply_eq,
-    CyclotomicQuiverHeckeAlgebra.contentRestrictColorsEquiv_compress,
-    restrictColors_mkAlgHom, QuiverHeckeAlgebra.restrictColors_psi]
+  rw [← algEquivOfEmbedding_compress_mkAlgHom_restrictColors f hQ hΛ hμ (psi r),
+    QuiverHeckeAlgebra.restrictColors_psi]
 
 /-- The comparisons of `R(ν)` and `R^Λ(ν)` with a finite set of colours commute with the
 quotient maps. -/

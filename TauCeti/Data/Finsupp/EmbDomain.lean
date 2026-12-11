@@ -27,17 +27,11 @@ namespace Finsupp
 
 variable {α β M : Type*} [Zero M] {f : α ↪ β} {v : α →₀ M} {w : β →₀ M}
 
-/-- A point in the support of a pushforward along an embedding lies in its range. -/
-theorem exists_eq_of_mem_support_embDomain {b : β} (hb : b ∈ (v.embDomain f).support) :
-    ∃ a, f a = b := by
-  rw [support_embDomain, Finset.mem_map] at hb
-  obtain ⟨a, -, ha⟩ := hb
-  exact ⟨a, ha⟩
-
 /-- For `v.embDomain f = w`, the embedding of the support of `w` into `α` inverting `f`. -/
 def supportEmbeddingOfEmbDomain (h : v.embDomain f = w) : w.support ↪ α where
   toFun b := (Equiv.ofInjective f f.injective).symm
-    ⟨b, exists_eq_of_mem_support_embDomain (by rw [h]; exact b.property)⟩
+    ⟨b, Finset.coe_map_subset_range f v.support (by
+      rw [← support_embDomain, h]; exact b.property)⟩
   inj' b b' hbb' := Subtype.ext <| by
     simpa only [Equiv.apply_ofInjective_symm] using congrArg f hbb'
 

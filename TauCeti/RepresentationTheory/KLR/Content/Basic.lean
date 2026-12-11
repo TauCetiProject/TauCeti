@@ -8,7 +8,6 @@ module
 public import TauCeti.RepresentationTheory.KLR.Relabel.Basic
 public import TauCeti.RingTheory.Idempotents.Combination
 public import TauCeti.RingTheory.Idempotents.Corner.Basic
-public import TauCeti.Data.Finsupp.EmbDomain
 public import Mathlib.Data.Finsupp.Multiset
 public import Mathlib.Data.Finsupp.Weight
 
@@ -99,34 +98,32 @@ theorem content_comp_perm (i : Fin n → I) (w : Equiv.Perm (Fin n)) :
     content (i ∘ w) = content i := by
   rw [content, content, ← Multiset.map_map, Multiset.map_univ_val_equiv]
 
-/-- Relabelling the colours of a sequence relabels its content. -/
-theorem content_comp_equiv (σ : I ≃ J) (i : Fin n → I) :
-    content (σ ∘ i) = (content i).equivMapDomain σ := by
-  ext c
-  simp [content_apply, ← Equiv.eq_symm_apply]
-
 /-- Composing a colour sequence with an embedding of colours pushes its content forward. -/
 theorem content_comp_embedding (f : I ↪ J) (i : Fin n → I) :
     content (f ∘ i) = (content i).embDomain f := by
-  ext c
-  by_cases hc : ∃ a, f a = c
-  · obtain ⟨a, rfl⟩ := hc
-    simp [content_apply, Finsupp.embDomain_apply_self]
-  · simp only [Finsupp.embDomain_apply, hc, dite_false, content_apply, Function.comp_apply,
-      Finset.card_eq_zero, Finset.filter_eq_empty_iff]
-    exact fun r _ hr => hc ⟨i r, hr⟩
+  rw [Finsupp.embDomain_eq_mapDomain]
+  apply Multiset.toFinsupp.symm.injective
+  simp only [Multiset.toFinsupp_symm_apply, ← Finsupp.toMultiset_map, content,
+    Multiset.toFinsupp_toMultiset,
+    Multiset.map_map]
+
+/-- Relabelling the colours of a sequence relabels its content. -/
+theorem content_comp_equiv (σ : I ≃ J) (i : Fin n → I) :
+    content (σ ∘ i) = (content i).equivMapDomain σ := by
+  simpa only [Equiv.coe_toEmbedding, Finsupp.embDomain_eq_mapDomain,
+    Finsupp.equivMapDomain_eq_mapDomain] using content_comp_embedding σ.toEmbedding i
 
 /-- A sequence whose content is pushed forward along an embedding of colours factors through the
 embedding, by a sequence of the original content. -/
 theorem exists_comp_eq_of_content_eq_embDomain (f : J ↪ I) {i : Fin n → I} {ν : J →₀ ℕ}
     (h : content i = ν.embDomain f) : ∃ j : Fin n → J, f ∘ j = i ∧ content j = ν := by
-  have hr (r : Fin n) : ∃ a, f a = i r := by
-    have hmem : i r ∈ (ν.embDomain f).support := by
-      rw [← h, support_content]
-      exact Finset.mem_image_of_mem i (Finset.mem_univ r)
-    exact Finsupp.exists_eq_of_mem_support_embDomain hmem
-  choose j hj using hr
-  have hfj : f ∘ j = i := funext hj
+  have hr : Set.range i ⊆ Set.range f := by
+    rintro _ ⟨r, rfl⟩
+    apply Finset.coe_map_subset_range f ν.support
+    rw [← Finsupp.support_embDomain, ← h, support_content]
+    exact Finset.mem_image_of_mem i (Finset.mem_univ r)
+  obtain ⟨j, hj⟩ := Set.range_subset_range_iff_exists_comp.mp hr
+  have hfj := hj.symm
   refine ⟨j, hfj, Finsupp.embDomain_injective f ?_⟩
   rw [← content_comp_embedding, hfj, h]
 

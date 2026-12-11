@@ -83,9 +83,8 @@ along `f`. -/
 theorem rangeIdempotent_mul_contentIdempotent_embDomain (f : J ↪ I) (ν : J →₀ ℕ) :
     rangeIdempotent P f * contentIdempotent (P := P) (n := n) (ν.embDomain f) =
       contentIdempotent (ν.embDomain f) := by
-  classical
-  have := Fintype.ofInjective f f.injective
-  simp [contentIdempotent_embDomain, Finset.mul_sum]
+  rw [← (isMulCentral_contentIdempotent (P := P) (n := n) (ν.embDomain f)).comm,
+    contentIdempotent_embDomain_mul_rangeIdempotent]
 
 variable (f : J ↪ I) (hQ : ∀ i j, P.Q (f i) (f j) = P'.Q i j)
 
@@ -107,7 +106,6 @@ def contentRestrictColorsEquiv {ν : J →₀ ℕ} {μ : I →₀ ℕ} (hμ : ν
     (IsIdempotentElem.cornerAlgHom _ _ (restrictColors f hQ)
       (hμ ▸ restrictColors_contentIdempotent_embDomain f hQ ν))
     ⟨IsIdempotentElem.cornerAlgHom_injective_of_injOn_corner _ _
-      (isIdempotentElem_rangeIdempotent P f)
       (hμ ▸ rangeIdempotent_mul_contentIdempotent_embDomain f ν)
       (hμ ▸ contentIdempotent_embDomain_mul_rangeIdempotent f ν) _
       (injOn_restrictColors_corner f hQ),
@@ -125,9 +123,9 @@ theorem contentRestrictColorsEquiv_compress {ν : J →₀ ℕ} {μ : I →₀ �
     (x : QuiverHeckeAlgebra P n) :
     contentRestrictColorsEquiv f hQ hμ ((isIdempotentElem_contentIdempotent μ).compress x) =
       (isIdempotentElem_contentIdempotent ν).compress (restrictColors f hQ x) := by
-  subst hμ
-  apply Subtype.ext
-  simp [IsIdempotentElem.val_compress]
+  dsimp only [contentRestrictColorsEquiv, AlgEquiv.ofBijective_apply]
+  exact IsIdempotentElem.cornerAlgHom_compress _ _ (restrictColors f hQ)
+    (hμ ▸ restrictColors_contentIdempotent_embDomain f hQ ν) x
 
 end QuiverHeckeAlgebra
 
@@ -185,13 +183,24 @@ theorem val_algEquivOfEmbedding_symm_apply
         x.val := by
   rw [algEquivOfEmbedding, AlgEquiv.symm_symm, val_contentRestrictColorsEquiv_apply]
 
+/-- The comparison sends the compression of a colour restriction back to the original
+compressed element. -/
+@[simp]
+theorem algEquivOfEmbedding_compress_restrictColors (x : QuiverHeckeAlgebra P' ν.degree) :
+    algEquivOfEmbedding f hQ hμ
+        ((isIdempotentElem_contentIdempotent _).compress
+          (restrictColors (Finsupp.supportEmbeddingOfEmbDomain hμ)
+            (Parameters.Q_supportEmbeddingOfEmbDomain f hQ hμ) x)) =
+      (isIdempotentElem_contentIdempotent μ).compress x := by
+  rw [algEquivOfEmbedding, AlgEquiv.symm_apply_eq, contentRestrictColorsEquiv_compress]
+
 /-- `algEquivOfEmbedding` sends `e(i)` to `e(j)` for the sequence `j` with `f ∘ j = i`. -/
 theorem algEquivOfEmbedding_compress_e (i : Fin ν.degree → ν.support) (j : Fin ν.degree → J)
     (hij : f ∘ j = Subtype.val ∘ i) :
     algEquivOfEmbedding f hQ hμ ((isIdempotentElem_contentIdempotent _).compress (e i)) =
       (isIdempotentElem_contentIdempotent μ).compress (e j) := by
   have hj := Finsupp.supportEmbeddingOfEmbDomain_comp_eq_of_comp_eq hμ hij
-  rw [algEquivOfEmbedding, AlgEquiv.symm_apply_eq, contentRestrictColorsEquiv_compress, ← hj,
+  rw [← algEquivOfEmbedding_compress_restrictColors f hQ hμ (e j), ← hj,
     restrictColors_e_comp]
 
 /-- `algEquivOfEmbedding` fixes the dots. -/
@@ -199,16 +208,14 @@ theorem algEquivOfEmbedding_compress_e (i : Fin ν.degree → ν.support) (j : F
 theorem algEquivOfEmbedding_compress_y (r : Fin ν.degree) :
     algEquivOfEmbedding f hQ hμ ((isIdempotentElem_contentIdempotent _).compress (y r)) =
       (isIdempotentElem_contentIdempotent μ).compress (y r) := by
-  rw [algEquivOfEmbedding, AlgEquiv.symm_apply_eq, contentRestrictColorsEquiv_compress,
-    restrictColors_y]
+  rw [← algEquivOfEmbedding_compress_restrictColors f hQ hμ (y r), restrictColors_y]
 
 /-- `algEquivOfEmbedding` fixes the crossings. -/
 @[simp]
 theorem algEquivOfEmbedding_compress_psi (r : Fin (ν.degree - 1)) :
     algEquivOfEmbedding f hQ hμ ((isIdempotentElem_contentIdempotent _).compress (psi r)) =
       (isIdempotentElem_contentIdempotent μ).compress (psi r) := by
-  rw [algEquivOfEmbedding, AlgEquiv.symm_apply_eq, contentRestrictColorsEquiv_compress,
-    restrictColors_psi]
+  rw [← algEquivOfEmbedding_compress_restrictColors f hQ hμ (psi r), restrictColors_psi]
 
 omit [Fintype J] [DecidableEq J] in
 variable (P ν) in
