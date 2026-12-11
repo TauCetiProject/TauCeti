@@ -294,9 +294,7 @@ variable {D : Type*} [AddCommMonoid D] [Module 𝕜 D]
 /-- The linear map into the carrier whose underlying operator at `x` is `T x`. -/
 def lift : D →ₗ[𝕜] g.Carrier :=
   T.codRestrictOfInjective (toContinuousLinearMapL g).toLinearMap toContinuousLinearMap_injective
-    fun x ↦ by
-      simpa only [LinearMap.mem_range, ContinuousLinearMap.coe_coe, toContinuousLinearMapL_apply,
-        ← Set.mem_range, range_toContinuousLinearMap, SetLike.mem_coe] using hT x
+    fun x ↦ ⟨⟨T x, hT x⟩, rfl⟩
 
 @[simp]
 theorem toContinuousLinearMap_lift (x : D) : (lift T hT x).toContinuousLinearMap = T x := by

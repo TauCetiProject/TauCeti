@@ -99,14 +99,28 @@ def finiteRange : Submodule R (E →L[R] F) :=
   (LinearMap.finiteRange R E F).comap (coeLM R)
 
 /-- Membership in the finite-range submodule means that the range is Noetherian. -/
-@[simp]
 theorem mem_finiteRange_iff_hasNoetherianRange {A : E →L[R] F} :
     A ∈ finiteRange R E F ↔ A.toLinearMap.HasNoetherianRange :=
   LinearMap.mem_finiteRange_iff_hasNoetherianRange
 
 /-- Over a Noetherian ring, membership is equivalent to finite generation of the range. -/
+@[simp]
 theorem mem_finiteRange_iff_hasFiniteRange [IsNoetherianRing R] {A : E →L[R] F} :
     A ∈ finiteRange R E F ↔ A.toLinearMap.HasFiniteRange :=
   LinearMap.mem_finiteRange_iff_hasFiniteRange
+
+/-- Over a Noetherian ring, a map with free range belongs to the finite-range submodule
+exactly when a natural number bounds its rank. In particular this applies over a field. -/
+theorem mem_finiteRange_iff_exists_rank_le [IsNoetherianRing R] {A : E →L[R] F}
+    [Module.Free R A.toLinearMap.range] : A ∈ finiteRange R E F ↔ ∃ k : ℕ, A.rank ≤ k := by
+  rw [mem_finiteRange_iff_hasFiniteRange, LinearMap.hasFiniteRange_iff_range,
+    ← Module.Finite.iff_fg, LinearMap.rank]
+  constructor
+  · intro h
+    cases subsingleton_or_nontrivial R with
+    | inl hR => exact ⟨1, by simp⟩
+    | inr hR => exact ⟨_, (Module.finrank_eq_rank R A.toLinearMap.range).ge⟩
+  · rintro ⟨k, hk⟩
+    exact Module.finite_of_rank_le_nat hk
 
 end ContinuousLinearMap

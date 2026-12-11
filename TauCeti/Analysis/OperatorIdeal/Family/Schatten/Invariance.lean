@@ -191,10 +191,8 @@ theorem mem_finiteSubmodule_schattenOperatorGauge_of_rank_le {X : E →L[𝕜] F
 for `1 ≤ p ≤ ∞`. -/
 def finiteRankToSchatten : ContinuousLinearMap.finiteRange 𝕜 E F →ₗ[𝕜] SchattenClass 𝕜 p E F :=
   OperatorGauge.Carrier.lift (ContinuousLinearMap.finiteRange 𝕜 E F).subtype fun A ↦ by
-    have : Module.Finite 𝕜 A.val.toLinearMap.range :=
-      Module.Finite.of_fg ((mem_finiteRange_iff_hasFiniteRange ..).mp A.property).fg_range
-    exact mem_finiteSubmodule_schattenOperatorGauge_of_rank_le p
-      (Module.finrank_eq_rank 𝕜 A.val.toLinearMap.range).ge
+    obtain ⟨k, hk⟩ := (mem_finiteRange_iff_exists_rank_le ..).mp A.property
+    exact mem_finiteSubmodule_schattenOperatorGauge_of_rank_le p hk
 
 @[simp]
 theorem toContinuousLinearMap_finiteRankToSchatten (A : ContinuousLinearMap.finiteRange 𝕜 E F) :
