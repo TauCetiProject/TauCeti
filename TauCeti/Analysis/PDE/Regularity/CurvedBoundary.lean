@@ -644,7 +644,7 @@ end Local
 /-- The arithmetic step of the global estimates: a bound `X ≤ C (U + A)` by the `H¹` norm `U` of a
 solution and the norm `A` of its forcing, together with Gårding's bound `U ≤ 2 / λ (A + κ B)` by its
 `L²` norm `B`, gives the bound `X ≤ C (1 + 2 / λ + 2 κ / λ) (B + A)`. -/
-private theorem le_mul_add_of_le_mul_add_of_le_div_mul {X U A B C lam κ : ℝ} (hC : 0 ≤ C)
+theorem le_mul_add_of_le_mul_add_of_le_div_mul {X U A B C lam κ : ℝ} (hC : 0 ≤ C)
     (hlam : 0 < lam) (hκ : 0 ≤ κ) (hA : 0 ≤ A) (hB : 0 ≤ B) (hX : X ≤ C * (U + A))
     (hU : U ≤ 2 / lam * (A + κ * B)) : X ≤ C * (1 + 2 / lam + 2 * κ / lam) * (B + A) :=
   calc X ≤ C * (2 / lam * (A + κ * B) + A) := hX.trans (by gcongr)
@@ -772,25 +772,20 @@ private theorem exists_lowerOrder_eq_and_norm_le_of_locallyLipschitz_fderiv_grap
         (∀ v : W1p0 mu Omega 2, energyFormH1 a 0 0 u (v : W1p mu Omega 2) =
           ∫ x in Omega, f x * W1p.value (v : W1p mu Omega 2) x ∂mu) →
         ∃ w : Wkp mu Omega 2 2, Wkp.lowerOrder 1 w = u ∧ ‖w‖ ≤ C * (‖f‖ + ‖u‖) := by
-  choose V hxV C hC hest using fun x (hx : x ∈ closure (Omega : Set (EuclideanSpace ℝ ι))) =>
+  choose V hxV C _ hest using fun x (hx : x ∈ closure (Omega : Set (EuclideanSpace ℝ ι))) =>
     exists_lowerOrder_eq_restrictL_and_norm_le_of_mem_closure (mu := mu) hbdry hx lam Lam K
-  -- Finitely many of the neighbourhoods cover the compact set `closure Ω`.
-  obtain ⟨t, ht⟩ := hΩ.isCompact_closure.elim_nhds_subcover' (fun x hx => (V x hx : Set _))
-    fun x hx => (V x hx).isOpen.mem_nhds (hxV x hx)
-  have hcov : Omega ≤ ⨆ i : t, Omega ⊓ V i.val.val i.val.property := fun y hy => by
-    obtain ⟨x, hxt, hyx⟩ := mem_iUnion₂.1 (ht (subset_closure hy))
-    exact Opens.mem_iSup.2 ⟨⟨x, hxt⟩, Opens.mem_inf.2 ⟨hy, hyx⟩⟩
-  refine ⟨∑ i : t, C i.val.val i.val.property, Finset.sum_nonneg fun i _ => hC _ _,
-    fun {a} ha hK {f u} hu0 hu => ?_⟩
-  -- The local pieces, glued along the finite cover.
-  choose w hwl hwn using fun i : t => hest _ i.val.property ha hK hu0 hu
-  obtain ⟨v, hv, hvn⟩ := Wkp.exists_lowerOrder_eq_restrictL_of_forall_lowerOrder_eq_restrictL
-    le_rfl (fun _ => inf_le_left) hcov (k := 1) u w fun i => by
-      rw [Wkp.restrictL_one]
-      exact hwl i
-  refine ⟨v, hv.trans (Wkp.restrictL_self 1 u), hvn.trans ?_⟩
-  rw [Finset.sum_mul]
-  exact Finset.sum_le_sum fun i _ => hwn i
+  -- The local pieces glue along a finite subcover of the compact set `closure Ω`.
+  obtain ⟨C', hC'⟩ := Wkp.exists_forall_exists_value_ae_eq_and_norm_le_of_isCompact (mu := mu)
+    (p := 2) hΩ.isCompact_closure subset_closure 2 hxV C
+  refine ⟨max C' 0, le_max_right _ _, fun {a} ha hK {f u} hu0 hu => ?_⟩
+  obtain ⟨v, hv, hvn⟩ := hC' (W1p.value u) (‖f‖ + ‖u‖) fun x hx => by
+    obtain ⟨w, hwl, hwn⟩ := hest x hx ha hK hu0 hu
+    refine ⟨w, ?_, hwn⟩
+    rw [← Wkp.value_lowerOrder_one, hwl]
+    exact W1p.value_restrictL_ae inf_le_left u
+  refine ⟨v, W1p.ext_value ?_, hvn.trans (by gcongr; exact le_max_left _ _)⟩
+  rw [Wkp.value_lowerOrder_one]
+  exact Lp.ext hv
 
 /-- **The global `H²` estimate up to a `C^{1,1}` boundary, in terms of the `H¹` norm.** Let `Ω` be
 a bounded open set with `C^{1,1}` boundary, described as in

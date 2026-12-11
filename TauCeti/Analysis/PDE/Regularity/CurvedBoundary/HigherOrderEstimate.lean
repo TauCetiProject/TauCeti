@@ -54,7 +54,7 @@ side, `u ∘ Φ` solves `-∂ᵢ(a'ⁱʲ ∂ⱼ(u ∘ Φ)) = F ∘ Φ`, where `a
   `C₁` determined by the chart
   (`TauCeti.PDE.exists_forall_norm_iteratedFDeriv_pullbackPrincipal_apply_le`). The bound on the
   first derivatives makes it Lipschitz on the convex set `Ω'`
-  (`TauCeti.PDE.lipschitzOnWith_matrixBilinearForm_of_norm_fderiv_le`).
+  (`TauCeti.PDE.lipschitzOnWith_matrixBilinearForm_of_contDiffOn_of_norm_iteratedFDeriv_one_le`).
 * **The flat estimate.** These bounds put `a'` in the scope of the local flat estimate
   (`TauCeti.PDE.exists_value_eq_value_restrictL_and_norm_le_of_halfSpace`) with one ratio `M`
   for all coefficients, so `u ∘ Φ` is bounded in `W^{m+2,2}` near `y₀` by `‖F ∘ Φ‖_{W^{m,2}}` and
@@ -62,15 +62,15 @@ side, `u ∘ Φ` solves `-∂ᵢ(a'ⁱʲ ∂ⱼ(u ∘ Φ)) = F ∘ Φ`, where `a
 * **Back to `Ω`.** Precomposition with `Φ` is bounded from `W^{m,2}` and from `H¹`, and
   precomposition with `Ψ` is bounded on `W^{m+2,2}`
   (`TauCeti.PDE.exists_value_eq_value_restrictL_of_push`), with norms fixed by the chart.
-* **Interior points.** On a ball `B(x, δ)` with `B(x, 2δ) ⊆ Ω`, the entries of `a` lie in
-  `W^{m+1,∞}(B(x, 2δ))` with seminorms at most `A`, and `a` is Lipschitz there, so the scaled
-  interior estimate
-  (`TauCeti.PDE.UniformlyEllipticOn.exists_value_eq_value_restrictL_and_seminorm_le_of_thickening`)
-  applies with one ratio for all coefficients.
+* **Interior points.** Near a point of `Ω` the interior estimate holds with a constant that depends
+  on the coefficient only through `λ`, `Λ` and `A`
+  (`TauCeti.PDE.exists_value_eq_value_restrictL_and_norm_le_of_mem`).
 * **Gluing.** Finitely many such neighbourhoods cover the compact closure of `Ω`, and the local
-  pieces glue with the sum of their norms as a bound (`TauCeti.Wkp.exists_glue`). Gårding's
+  pieces glue with the sum of their constants as a constant
+  (`TauCeti.Wkp.exists_forall_exists_value_ae_eq_and_norm_le_of_isCompact`). Gårding's
   inequality, applied to the equation tested against `u`, bounds `‖u‖_{H¹}` by `‖u‖_{L²}` and
-  `‖F‖` (`TauCeti.PDE.UniformlyEllipticOn.norm_le_of_isWeakSolutionDirichlet_of_norm_le`).
+  `‖F‖` (`TauCeti.PDE.UniformlyEllipticOn.norm_le_of_isWeakSolutionDirichlet_of_norm_le`), and
+  `TauCeti.PDE.le_mul_add_of_le_mul_add_of_le_div_mul` combines the two bounds.
 
 ## References
 
@@ -141,10 +141,9 @@ private theorem exists_forall_uniformlyEllipticOn_pullbackPrincipal_and_norm_le 
       ContDiffOn ℝ (m + 1) (fun x => pullbackPrincipal Φ a x i j) (ball y₀ r) :=
     contDiffOn_pullbackPrincipal_apply hΦ1 hΨ1 (fun x _ => hΨΦ x) (fun y _ => hΦΨ y) hBU' hBW
       ((hΦ.contDiffOn.mono hBU').of_le (by norm_cast; omega)) hΨ.contDiffOn hdiff i j
-  refine ⟨hpull ha, lipschitzOnWith_matrixBilinearForm_of_norm_fderiv_le hs
-      (fun i j x hx => ((hsm i j).contDiffAt (isOpen_ball.mem_nhds (hsB hx))).differentiableAt
-        (by simp))
-      (fun i j x hx => by simpa only [norm_iteratedFDeriv_one] using hd i j 1 (by omega) x hx),
+  refine ⟨hpull ha,
+    lipschitzOnWith_matrixBilinearForm_of_contDiffOn_of_norm_iteratedFDeriv_one_le hs isOpen_ball
+      hsB (by simp) hsm fun i j x hx => hd i j 1 (by omega) x hx,
     hsm, (div_mul_cancel₀ Lam' hlam.ne').symm.le.trans (by gcongr; exact le_max_left _ _),
     (div_mul_cancel₀ (K' : ℝ) hlam.ne').symm.le.trans
       (by gcongr; exact (le_max_left _ _).trans (le_max_right _ _)),
@@ -237,8 +236,9 @@ private theorem exists_value_eq_and_norm_le_of_halfSpace_inter_ball_of_contDiffO
   have hP : ‖P F‖ / lam' ≤ ‖P‖ / lam' * ‖F‖ := by
     rw [div_mul_eq_mul_div]; exact div_le_div_of_nonneg_right (P.le_opNorm F) hlam.le
   refine (mul_le_mul_of_nonneg_left ?_ hC₂).trans_eq (mul_assoc _ _ _).symm
-  nlinarith [mul_nonneg (div_nonneg (norm_nonneg P) hlam.le) (norm_nonneg u),
-    mul_nonneg (norm_nonneg Q) (norm_nonneg F)]
+  calc _ ≤ ‖P‖ / lam' * ‖F‖ + ‖Q‖ * ‖u‖ := add_le_add hP hQ
+    _ = (‖P‖ / lam' + ‖Q‖) * (‖F‖ + ‖u‖) - (‖P‖ / lam' * ‖u‖ + ‖Q‖ * ‖F‖) := by ring
+    _ ≤ (‖P‖ / lam' + ‖Q‖) * (‖F‖ + ‖u‖) := sub_le_self _ (by positivity)
 
 /-- **The local `H^{m+2}` estimate near a straightened boundary portion, uniformly in the
 coefficient.** Let `Φ` and `Ψ` be mutually inverse continuous maps which are changes of variables
@@ -355,159 +355,6 @@ theorem exists_value_eq_value_restrictL_and_norm_le_of_contDiff_graph (m : ℕ) 
 
 /-! ### The global estimate -/
 
-omit [DecidableEq ι] in
-/-- Scaled seminorm bounds `δ ^ l |U|_l ≤ X` for every `l ≤ k` bound the norm of
-`U ∈ W^{k,2}(V)` by `(k + 1) max(1, δ⁻¹) ^ k X`. -/
-private theorem norm_le_of_forall_pow_mul_seminorm_le {V : Opens (EuclideanSpace ℝ ι)} {k : ℕ}
-    (U : Wkp mu V 2 k) {δ X : ℝ} (hδ : 0 < δ)
-    (h : ∀ l (hl : l ≤ k), δ ^ l * Wkp.seminorm k l hl U ≤ X) :
-    ‖U‖ ≤ (k + 1) * max 1 δ⁻¹ ^ k * X := by
-  calc ‖U‖ ≤ ∑ j : Fin (k + 1), Wkp.seminorm k j j.is_le U := Wkp.norm_le_sum_seminorm k U
-    _ ≤ ∑ _j : Fin (k + 1), max 1 δ⁻¹ ^ k * X := Finset.sum_le_sum fun j _ => ?_
-    _ = (k + 1) * max 1 δ⁻¹ ^ k * X := by simp; ring
-  have hj := h j j.is_le
-  calc
-    _ = δ⁻¹ ^ (j : ℕ) * (δ ^ (j : ℕ) * Wkp.seminorm k j j.is_le U) := by
-      rw [← mul_assoc, ← mul_pow, inv_mul_cancel₀ hδ.ne', one_pow, one_mul]
-    _ ≤ max 1 δ⁻¹ ^ k * X := mul_le_mul
-        ((pow_le_pow_left₀ (by positivity) (le_max_right _ _) _).trans
-          (pow_le_pow_right₀ (le_max_left _ _) (Nat.lt_succ_iff.1 j.is_lt))) hj
-        (mul_nonneg (by positivity) (apply_nonneg _ _)) (by positivity)
-
-omit [DecidableEq ι] in
-/-- A coefficient field whose entries are `C^{m+1}` on `Ω`, with derivatives of order at most
-`m + 1` bounded by `A` there, has entries in `W^{m+1,∞}(B)` with seminorms at most `max A 0` on a
-ball `B ⊆ Ω`, and is Lipschitz on `B` with a constant determined by `A`. -/
-private theorem exists_wkp_top_and_lipschitzOnWith_of_ball (m : ℕ) {x : EuclideanSpace ℝ ι}
-    {ρ A : ℝ} (hBρ : ball x ρ ⊆ (Omega : Set (EuclideanSpace ℝ ι)))
-    {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ}
-    (hdiff : ∀ i j, ContDiffOn ℝ (m + 1) (fun x => a x i j) Omega)
-    (hA : ∀ i j l, l ≤ m + 1 → ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)),
-      ‖iteratedFDeriv ℝ l (fun y => a y i j) x‖ ≤ A) :
-    (∃ Aij : ι → ι → Wkp mu ⟨ball x ρ, isOpen_ball⟩ ⊤ (m + 1),
-      (∀ i j, (Wkp.value (m + 1) (Aij i j) : EuclideanSpace ℝ ι → ℝ) =ᵐ[mu.restrict (ball x ρ)]
-        fun y => a y i j) ∧
-      ∀ i j l (hl : l ≤ m + 1), Wkp.seminorm (m + 1) l hl (Aij i j) ≤ max A 0) ∧
-    LipschitzOnWith (∑ _i : ι, ∑ _j : ι, A.toNNReal) (fun y => matrixBilinearForm (a y))
-      (ball x ρ) := by
-  choose Aij hAij hAs using fun i j => Wkp.exists_value_ae_eq_and_seminorm_le_of_contDiffOn
-    (mu := mu) (Omega := ⟨ball x ρ, isOpen_ball⟩) (m + 1) ((hdiff i j).mono hBρ)
-    (R := fun _ => max A 0) (fun _ _ => le_max_right _ _)
-    fun l hl y hy => (hA i j l hl y (hBρ hy)).trans (le_max_left _ _)
-  exact ⟨⟨Aij, hAij, hAs⟩, lipschitzOnWith_matrixBilinearForm_of_norm_fderiv_le (convex_ball x ρ)
-    (fun i j y hy => ((hdiff i j).contDiffAt (Omega.isOpen.mem_nhds (hBρ hy))).differentiableAt
-      (by simp))
-    fun i j y hy => by simpa only [norm_iteratedFDeriv_one] using hA i j 1 (by omega) y (hBρ hy)⟩
-
-/-- **The interior estimate on a ball, uniformly in the coefficient.** Let `B(x, 2δ) ⊆ Ω`. There
-is a constant `C` such that for every `a` uniformly elliptic on `Ω` with constants `λ`, `Λ`, with
-entries of class `C^{m+1}` on `Ω` whose derivatives of order at most `m + 1` are bounded by `A`
-there, and every weak solution `u ∈ H¹(Ω)` of `-∂ᵢ(aⁱʲ ∂ⱼu) = F` with `F ∈ W^{m,2}(Ω)`, the
-function `u` is almost everywhere on `B(x, δ)` the value of some `U ∈ W^{m+2,2}(B(x, δ))` with
-`δ ^ l |U|_l ≤ C (‖F‖ + ‖u‖_{H¹(Ω)})` for every `l ≤ m + 2`. -/
-private theorem exists_value_ae_eq_and_seminorm_le_of_ball (m : ℕ) {x : EuclideanSpace ℝ ι}
-    {δ : ℝ} (hδ : 0 < δ) (hBΩ : ball x (2 * δ) ⊆ (Omega : Set (EuclideanSpace ℝ ι)))
-    (lam Lam A : ℝ) :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ},
-      UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam →
-      (∀ i j, ContDiffOn ℝ (m + 1) (fun x => a x i j) Omega) →
-      (∀ i j l, l ≤ m + 1 → ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)),
-        ‖iteratedFDeriv ℝ l (fun y => a y i j) x‖ ≤ A) →
-      ∀ {F : Wkp mu Omega 2 m} {u : W1p mu Omega 2},
-        (∀ v : W1p0 mu Omega 2, energyFormH1 a 0 0 u (v : W1p mu Omega 2) =
-          ∫ x in Omega, Wkp.value m F x * W1p.value (v : W1p mu Omega 2) x ∂mu) →
-        ∃ U : Wkp mu ⟨ball x δ, isOpen_ball⟩ 2 (m + 2),
-          (Wkp.value (m + 2) U : EuclideanSpace ℝ ι → ℝ) =ᵐ[mu.restrict (ball x δ)]
-            W1p.value u ∧
-          ∀ l (hl : l ≤ m + 2), δ ^ l * Wkp.seminorm (m + 2) l hl U ≤ C * (‖F‖ + ‖u‖) := by
-  let Bρ : Opens (EuclideanSpace ℝ ι) := ⟨ball x (2 * δ), isOpen_ball⟩
-  have hBρ : Bρ ≤ Omega := hBΩ
-  have hthick : thickening δ (ball x δ) ⊆ (Bρ : Set (EuclideanSpace ℝ ι)) :=
-    (thickening_ball x δ δ).trans (ball_subset_ball (by linarith))
-  rcases le_or_gt lam 0 with hlam | hlam
-  · exact ⟨0, le_rfl, fun {_} ha _ _ {_ _} _ => (hlam.not_gt ha.pos).elim⟩
-  set K : ℝ≥0 := ∑ _i : ι, ∑ _j : ι, A.toNNReal
-  set N : ℝ := max 1 δ ^ (m + 2)
-  obtain ⟨C₀, hC₀, hint⟩ :=
-    UniformlyEllipticOn.exists_value_eq_value_restrictL_and_seminorm_le_of_thickening (ι := ι) m
-      ((|Lam| + δ * K + N * max A 0) / lam)
-  have hM : (|Lam| + δ * K + N * max A 0) / lam * lam = |Lam| + δ * K + N * max A 0 :=
-    div_mul_cancel₀ _ hlam.ne'
-  have hN (l : ℕ) (hl : l ≤ m + 2) : δ ^ l ≤ N :=
-    (pow_le_pow_left₀ hδ.le (le_max_right _ _) _).trans (pow_le_pow_right₀ (le_max_left _ _) hl)
-  have hN0 : 0 ≤ N := by positivity
-  refine ⟨C₀ * max (N / lam) 1, by positivity, fun {a} ha hdiff hA {F u} hu => ?_⟩
-  obtain ⟨⟨Aij, hAij, hAs⟩, hK⟩ := exists_wkp_top_and_lipschitzOnWith_of_ball (mu := mu) m hBΩ
-    hdiff hA
-  obtain ⟨U, hU, hUle⟩ := hint mu (Omega := Bρ) (V := ⟨ball x δ, isOpen_ball⟩) (b := 0) (c := 0)
-    (D := N * ‖F‖ / lam) (F := Wkp.restrictL hBρ m F) (u := W1p.restrictL hBρ u) Aij 0 0 hδ
-    hthick (ha.mono_set hBρ) hK hAij
-    (fun i => (Wkp.value_zero_ae m).trans (ae_of_all _ fun _ => by simp))
-    ((Wkp.value_zero_ae m).trans (ae_of_all _ fun _ => by simp))
-    (by rw [hM]; linarith [le_abs_self Lam, mul_nonneg hδ.le K.coe_nonneg,
-      mul_nonneg hN0 (le_max_right A 0)])
-    (by rw [hM]; linarith [abs_nonneg Lam, mul_nonneg hN0 (le_max_right A 0)])
-    (fun i j l hl _ => by
-      rw [hM]; nlinarith [abs_nonneg Lam, mul_nonneg hδ.le K.coe_nonneg,
-        mul_le_mul (hN l (by omega)) (hAs i j l hl) (apply_nonneg _ (Aij i j)) hN0])
-    (fun i l hl => by simp only [Pi.zero_apply, map_zero, mul_zero]; positivity)
-    (fun l hl => by simp only [map_zero, mul_zero]; positivity)
-    (fun l hl => by
-      rw [div_mul_cancel₀ _ hlam.ne']
-      exact mul_le_mul (hN (l + 2) (by omega)) ((Wkp.seminorm_le_norm hl _).trans
-        (Wkp.norm_restrictL_le _ _ F)) (apply_nonneg _ _) (by positivity))
-    fun v => (energyFormH1_restrictL_eq_setIntegral hBρ hu v).trans (integral_congr_ae (by
-      filter_upwards [Wkp.value_restrictL_ae hBρ m F] with y hy
-      rw [hy]))
-  refine ⟨U, ?_, fun l hl => (hUle l hl).trans (mul_le_mul_of_nonneg_left ?_ hC₀ |>.trans_eq
-    (mul_assoc _ _ _).symm)⟩
-  · rw [hU]
-    exact (W1p.value_restrictL_ae _ _).trans (ae_restrict_of_ae_restrict_of_subset
-      ((self_subset_thickening hδ _).trans hthick) (W1p.value_restrictL_ae hBρ u))
-  have h₁ : N * ‖F‖ / lam ≤ max (N / lam) 1 * ‖F‖ := by
-    rw [mul_div_right_comm]; exact mul_le_mul_of_nonneg_right (le_max_left _ _) (norm_nonneg _)
-  have h₂ : ‖W1p.value (W1p.restrictL hBρ u)‖ ≤ max (N / lam) 1 * ‖u‖ :=
-    ((W1p.norm_value_le _).trans (W1p.norm_restrictL_le _ u)).trans
-      (le_mul_of_one_le_left (norm_nonneg _) (le_max_right _ _))
-  linarith
-
-/-- **The interior piece of the global `H^{m+2}` estimate.** For `x ∈ Ω` there are a ball `V`
-about `x` and a constant `C` such that for every `a` uniformly elliptic on `Ω` with constants
-`λ`, `Λ`, with entries of class `C^{m+1}` on `Ω` whose derivatives of order at most `m + 1` are
-bounded by `A` there, and every weak solution `u ∈ H¹(Ω)` of `-∂ᵢ(aⁱʲ ∂ⱼu) = F` with
-`F ∈ W^{m,2}(Ω)`, the restriction of `u` to `Ω ∩ V` is the value of some
-`w ∈ W^{m+2,2}(Ω ∩ V)` with `‖w‖ ≤ C (‖F‖ + ‖u‖_{H¹(Ω)})`. -/
-private theorem exists_value_eq_value_restrictL_and_norm_le_of_mem (m : ℕ)
-    {x : EuclideanSpace ℝ ι} (hx : x ∈ (Omega : Set (EuclideanSpace ℝ ι))) (lam Lam A : ℝ) :
-    ∃ V : Opens (EuclideanSpace ℝ ι), x ∈ V ∧ ∃ C : ℝ, 0 ≤ C ∧
-      ∀ {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ},
-        UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam →
-        (∀ i j, ContDiffOn ℝ (m + 1) (fun x => a x i j) Omega) →
-        (∀ i j l, l ≤ m + 1 → ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)),
-          ‖iteratedFDeriv ℝ l (fun y => a y i j) x‖ ≤ A) →
-        ∀ {F : Wkp mu Omega 2 m} {u : W1p mu Omega 2},
-          (∀ v : W1p0 mu Omega 2, energyFormH1 a 0 0 u (v : W1p mu Omega 2) =
-            ∫ x in Omega, Wkp.value m F x * W1p.value (v : W1p mu Omega 2) x ∂mu) →
-          ∃ w : Wkp mu (Omega ⊓ V) 2 (m + 2),
-            Wkp.value (m + 2) w = W1p.value (W1p.restrictL inf_le_left u) ∧
-            ‖w‖ ≤ C * (‖F‖ + ‖u‖) := by
-  -- A ball `B(x, δ)` with `B(x, 2δ) ⊆ Ω`.
-  obtain ⟨ρ, hρ, hρΩ⟩ := Metric.isOpen_iff.1 Omega.isOpen x hx
-  obtain ⟨C, hC, hest⟩ := exists_value_ae_eq_and_seminorm_le_of_ball (mu := mu) m
-    (half_pos hρ) (by rwa [mul_div_cancel₀ _ two_ne_zero]) lam Lam A
-  refine ⟨⟨ball x (ρ / 2), isOpen_ball⟩, mem_ball_self (half_pos hρ),
-    (m + 3) * max 1 (ρ / 2)⁻¹ ^ (m + 2) * C, by positivity, fun {a} ha hdiff hA {F u} hu => ?_⟩
-  obtain ⟨U, hU, hUle⟩ := hest ha hdiff hA hu
-  refine ⟨Wkp.restrictL inf_le_right (m + 2) U, Lp.ext ?_, ?_⟩
-  · filter_upwards [Wkp.value_restrictL_ae inf_le_right (m + 2) U,
-      W1p.value_restrictL_ae inf_le_left u, ae_restrict_of_ae_restrict_of_subset
-        inter_subset_right hU] with y h₁ h₂ h₃
-    rw [h₁, h₂, h₃]
-  refine (Wkp.norm_restrictL_le _ _ U).trans
-    ((norm_le_of_forall_pow_mul_seminorm_le U (half_pos hρ) hUle).trans_eq ?_)
-  push_cast
-  ring
-
 /-- **The local pieces of the global `H^{m+2}` estimate.** Let `Ω` have `C^{m+2}` boundary,
 described as in `exists_value_eq_value_and_norm_le_norm_value_of_contDiff_graph`, and let `W` be
 open with `closure Ω ⊆ W`. Every point `x` of `closure Ω` has an open neighbourhood `V` with a
@@ -575,25 +422,16 @@ private theorem exists_value_eq_value_and_norm_le_of_contDiff_graph {E : Type*}
           ∫ x in Omega, Wkp.value m F x * W1p.value (v : W1p mu Omega 2) x ∂mu) →
         ∃ w : Wkp mu Omega 2 (m + 2), Wkp.value (m + 2) w = W1p.value u ∧
           ‖w‖ ≤ C * (‖F‖ + ‖u‖) := by
-  choose V hxV C hC hest using fun x (hx : x ∈ closure (Omega : Set (EuclideanSpace ℝ ι))) =>
+  choose V hxV C _ hest using fun x (hx : x ∈ closure (Omega : Set (EuclideanSpace ℝ ι))) =>
     exists_value_eq_value_restrictL_and_norm_le_of_mem_closure (mu := mu) m hbdry hW hx lam Lam A
-  -- Finitely many of the neighbourhoods cover the compact set `closure Ω`.
-  obtain ⟨t, ht⟩ := hΩ.isCompact_closure.elim_nhds_subcover' (fun x hx => (V x hx : Set _))
-    fun x hx => (V x hx).isOpen.mem_nhds (hxV x hx)
-  have hcov : Omega ≤ ⨆ i : t, Omega ⊓ V i.val.val i.val.property := fun y hy => by
-    obtain ⟨x, hxt, hyx⟩ := mem_iUnion₂.1 (ht (subset_closure hy))
-    exact Opens.mem_iSup.2 ⟨⟨x, hxt⟩, Opens.mem_inf.2 ⟨hy, hyx⟩⟩
-  refine ⟨∑ i : t, C i.val.val i.val.property, Finset.sum_nonneg fun i _ => hC _ _,
-    fun {a} ha hdiff hA {F u} hu0 hu => ?_⟩
-  -- The local pieces, glued along the finite cover.
-  choose w hwv hwn using fun i : t => hest _ i.val.property ha hdiff hA hu0 hu
-  obtain ⟨v, hv, -, hvn⟩ := Wkp.exists_glue (fun _ => inf_le_left) hcov (m + 2) w
-    (u := W1p.value u) fun i => by
-      rw [hwv i]
-      exact W1p.value_restrictL_ae inf_le_left u
-  refine ⟨v, Lp.ext hv, hvn.trans ?_⟩
-  rw [Finset.sum_mul]
-  exact Finset.sum_le_sum fun i _ => hwn i
+  -- The local pieces glue along a finite subcover of the compact set `closure Ω`.
+  obtain ⟨C', hC'⟩ := Wkp.exists_forall_exists_value_ae_eq_and_norm_le_of_isCompact (mu := mu)
+    (p := 2) hΩ.isCompact_closure subset_closure (m + 2) hxV C
+  refine ⟨max C' 0, le_max_right _ _, fun {a} ha hdiff hA {F u} hu0 hu => ?_⟩
+  obtain ⟨v, hv, hvn⟩ := hC' (W1p.value u) (‖F‖ + ‖u‖) fun x hx => by
+    obtain ⟨w, hwv, hwn⟩ := hest x hx ha hdiff hA hu0 hu
+    exact ⟨w, by rw [hwv]; exact W1p.value_restrictL_ae inf_le_left u, hwn⟩
+  exact ⟨v, Lp.ext hv, hvn.trans (by gcongr; exact le_max_left _ _)⟩
 
 /-- **The global `H^{m+2}` estimate up to a `C^{m+2}` boundary, uniformly in the coefficients**
 (Evans, §6.3.2, Theorem 5). Let `m ≥ 0` and let `Ω` be a bounded open set with `C^{m+2}`
@@ -636,24 +474,21 @@ theorem exists_value_eq_value_and_norm_le_norm_value_of_contDiff_graph {E : Type
   by_cases hlam : 0 < lam
   swap
   · exact ⟨0, le_rfl, fun {_} ha _ _ {_ _} _ _ => (hlam ha.pos).elim⟩
-  refine ⟨C * (2 + 2 / lam), by positivity, fun {a} ha hdiff hA {F u} hu0 hu => ?_⟩
+  set κ : ℝ := lam / 2 + |0| + 0 ^ 2 / (2 * lam)
+  refine ⟨C * (1 + 2 / lam + 2 * κ / lam), by positivity,
+    fun {a} ha hdiff hA {F u} hu0 hu => ?_⟩
   obtain ⟨w, hw, hwle⟩ := hC ha hdiff hA hu0 hu
-  refine ⟨w, hw, hwle.trans ?_⟩
+  refine ⟨w, hw, ?_⟩
   -- Gårding's inequality and the equation tested against `u` itself bound `‖u‖_{H¹}`.
-  have hu_le := ha.norm_le_of_isWeakSolutionDirichlet_of_norm_le (u := ⟨u, hu0⟩) (beta := 0)
-    (gamma := 0) ((continuousOn_pi.2 fun i => continuousOn_pi.2 fun j =>
-      (hdiff i j).continuousOn.mono (subset_closure.trans hW)).aestronglyMeasurable
-        Omega.isOpen.measurableSet)
-    aestronglyMeasurable_zero aestronglyMeasurable_zero (ae_of_all _ fun _ => by simp)
-    (ae_of_all _ fun _ => by simp) ((isWeakSolutionDirichlet_iff _ _).2 hu)
-  have h2 : 0 ≤ 2 / lam := by positivity
-  have hu' : ‖u‖ ≤ 2 / lam * ‖F‖ + ‖W1p.value u‖ := by
-    refine (hu_le.trans (mul_le_mul_of_nonneg_left
-      (add_le_add_left (Wkp.norm_value_le m F) _) h2)).trans_eq ?_
-    field_simp
-    ring
-  nlinarith [norm_nonneg (W1p.value u), norm_nonneg F, mul_nonneg hC0 (norm_nonneg F),
-    mul_nonneg hC0 (norm_nonneg (W1p.value u)), mul_nonneg (mul_nonneg hC0 h2) (norm_nonneg F),
-    mul_nonneg (mul_nonneg hC0 h2) (norm_nonneg (W1p.value u)), mul_le_mul_of_nonneg_left hu' hC0]
+  have hu_le : ‖u‖ ≤ 2 / lam * (‖Wkp.value m F‖ + κ * ‖W1p.value u‖) :=
+    ha.norm_le_of_isWeakSolutionDirichlet_of_norm_le (u := ⟨u, hu0⟩) (beta := 0)
+      (gamma := 0) ((continuousOn_pi.2 fun i => continuousOn_pi.2 fun j =>
+        (hdiff i j).continuousOn.mono (subset_closure.trans hW)).aestronglyMeasurable
+          Omega.isOpen.measurableSet)
+      aestronglyMeasurable_zero aestronglyMeasurable_zero (ae_of_all _ fun _ => by simp)
+      (ae_of_all _ fun _ => by simp) ((isWeakSolutionDirichlet_iff _ _).2 hu)
+  exact le_mul_add_of_le_mul_add_of_le_div_mul hC0 hlam (by positivity) (norm_nonneg F)
+    (norm_nonneg _) (hwle.trans_eq (by rw [add_comm]))
+    (hu_le.trans (by gcongr; exact Wkp.norm_value_le m F))
 
 end TauCeti.PDE

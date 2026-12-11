@@ -268,17 +268,6 @@ private theorem two_mul_four_pow_mul_add_le {c₀ F W lam δ : ℝ} (n : ℕ) (h
   have : 0 ≤ (4 : ℝ) ^ n * (c₀ * (F / lam)) := by positivity
   nlinarith
 
-/-- The arithmetic of the `W^{2,2}` estimate on a set: with `t = δ⁻¹` and
-`P = δ² ‖f‖ / λ + ‖u‖ ≥ ‖u‖`, the value, gradient and second-derivative bounds `W ≤ P`,
-`C₂ t P` and `N t² P` sum to at most `(1 + C₂ + N) (1 + t²) P`. -/
-private theorem add_mul_add_mul_le {W P t C₂ N : ℝ} (hW : W ≤ P) (hP : 0 ≤ P) (hC₂ : 0 ≤ C₂)
-    (hN : 0 ≤ N) :
-    W + C₂ * (t * P) + N * (t ^ 2 * P) ≤ (1 + C₂ + N) * (1 + t ^ 2) * P := by
-  have ht' : t ≤ 1 + t ^ 2 := by nlinarith [sq_nonneg (t - 1)]
-  nlinarith [mul_le_mul_of_nonneg_right ht' hP, mul_nonneg hC₂ hP, mul_nonneg hN hP,
-    mul_nonneg (mul_nonneg hN hP) (sq_nonneg t), mul_nonneg hP (sq_nonneg t),
-    mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right ht' hP) hC₂]
-
 /-- **The interior gradient estimate on a set at positive distance from the boundary.** Fix `M`.
 There is a constant `C`, depending only on the dimension `n` and on `M`, with the following
 property. Let `V` be open, let `δ > 0`, and let the `δ`-thickening `V_δ` of `V`, the points at
@@ -659,23 +648,15 @@ theorem UniformlyEllipticOn.exists_lowerOrder_eq_restrictL_and_norm_le_of_thicke
       (mu.restrict (Metric.thickening δ (V : Set (EuclideanSpace ℝ ι))))).toReal / lam +
     (eLpNorm (W1p.value u) 2
       (mu.restrict (Metric.thickening δ (V : Set (EuclideanSpace ℝ ι))))).toReal
-  have hQ : 0 ≤ C * Q := by positivity
-  -- The seminorm of order `l` is at most `δ⁻ˡ C Q`, and the norm is at most their sum.
-  set s₀ := Wkp.seminorm 2 0 (by norm_num) U
-  set s₁ := Wkp.seminorm 2 1 (by norm_num) U
-  set s₂ := Wkp.seminorm 2 2 le_rfl U
-  have h₀ : s₀ ≤ C * Q := by simpa using hUb 0 (by norm_num)
-  have h₁ : s₁ ≤ δ⁻¹ * (C * Q) := (le_inv_mul_iff₀ hδ).2 (by simpa using hUb 1 (by norm_num))
-  have h₂ : s₂ ≤ δ⁻¹ ^ 2 * (C * Q) := by
-    rw [inv_pow]
-    exact (le_inv_mul_iff₀ (by positivity)).2 (hUb 2 le_rfl)
-  have hs : ‖U‖ ≤ s₀ + s₁ + s₂ := by
-    refine (Wkp.norm_le_sum_seminorm 2 U).trans_eq ?_
-    rw [Fin.sum_univ_three]
-    simp only [Fin.isValue, Fin.val_zero, Fin.val_one, Fin.val_two, s₀, s₁, s₂]
-  calc ‖U‖ ≤ s₀ + 1 * (δ⁻¹ * (C * Q)) + 1 * (δ⁻¹ ^ 2 * (C * Q)) := by linarith
-    _ ≤ (1 + 1 + 1) * (1 + δ⁻¹ ^ 2) * (C * Q) := add_mul_add_mul_le h₀ hQ zero_le_one zero_le_one
-    _ = _ := by ring
+  -- The seminorm of order `l` is at most `δ⁻ˡ C Q`, and `max(1, δ⁻¹)² ≤ 1 + δ⁻²`.
+  have hmax : max 1 δ⁻¹ ^ 2 ≤ 1 + δ⁻¹ ^ 2 := by
+    rcases le_total 1 δ⁻¹ with h | h
+    · rw [max_eq_right h]; linarith
+    · rw [max_eq_left h]; nlinarith [sq_nonneg δ⁻¹]
+  calc ‖U‖ ≤ ((2 : ℕ) + 1) * max 1 δ⁻¹ ^ 2 * (C * Q) :=
+        Wkp.norm_le_of_forall_pow_mul_seminorm_le U hδ hUb
+    _ ≤ ((2 : ℕ) + 1) * (1 + δ⁻¹ ^ 2) * (C * Q) := by gcongr
+    _ = _ := by push_cast; ring
 
 end PDE
 
