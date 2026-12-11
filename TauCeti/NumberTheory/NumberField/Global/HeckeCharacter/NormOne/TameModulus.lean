@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.Weight
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
+public import TauCeti.RingTheory.DedekindDomain.Ideal.Squarefree
 import TauCeti.NumberTheory.NumberField.FinitePlace.Basic
 
 /-!
@@ -34,6 +35,8 @@ same character `χ`.
 * `TauCeti.CMType.isTameFor_iff`: the defining conditions of `IsTameFor`.
 * `TauCeti.CMType.HasWeightTamePart.isTameFor`: a tame part on the primes dividing `𝔪`,
   nontrivial at each of them, makes the character tame for `𝔪`.
+* `TauCeti.CMType.HasWeightTamePart.isTameFor_prod_asIdeal`: a nontrivial tame part on a nonempty
+  finite set `S` of places makes the character tame for `∏_{v ∈ S} v`.
 * `TauCeti.CMType.IsTameFor.inv`, `TauCeti.CMType.IsTameFor.mul`: closure under inverses and under
   products with characters of trivial tame part.
 
@@ -118,6 +121,18 @@ theorem HasWeightTamePart.isTameFor {Q : Finset (HeightOneSpectrum (𝓞 E))}
     (h : Φ.HasWeightTamePart d ψ ν) (hψ : ∀ v, ψ v ≠ 1) (hQ : ∀ v, v ∈ Q ↔ 𝔪 ≤ v.asIdeal)
     (h𝔪 : 𝔪 ≠ ⊤) : Φ.IsTameFor 𝔪 ν d (tamePartCharacter 𝔪 (fun v hv ↦ (hQ v).1 hv) ψ) :=
   isTameFor_iff.2 ⟨h𝔪, Q, hQ, ψ, h, hψ, rfl⟩
+
+/-- A character with a tame part `ψ` on a nonempty finite set `S` of places, nontrivial at each of
+them, is tame for the modulus `∏_{v ∈ S} v`, with the character `x ↦ ∏_{v ∈ S} ψ_v(x mod v)`: the
+primes dividing `∏_{v ∈ S} v` are the places of `S`. -/
+theorem HasWeightTamePart.isTameFor_prod_asIdeal {S : Finset (HeightOneSpectrum (𝓞 E))}
+    {ψ : (v : S) → (IsLocalRing.ResidueField (v.val.adicCompletionIntegers E))ˣ →* Circle}
+    (h : Φ.HasWeightTamePart d ψ ν) (hψ : ∀ v, ψ v ≠ 1) (hS : S.Nonempty) :
+    Φ.IsTameFor (∏ v ∈ S, v.asIdeal) ν d
+      (tamePartCharacter _ (fun _ hv ↦ HeightOneSpectrum.prod_asIdeal_le_asIdeal_iff.2 hv) ψ) := by
+  obtain ⟨v, hv⟩ := hS
+  exact h.isTameFor hψ (fun _ ↦ HeightOneSpectrum.prod_asIdeal_le_asIdeal_iff.symm) fun htop ↦
+    v.isPrime.ne_top (top_le_iff.1 (htop ▸ HeightOneSpectrum.prod_asIdeal_le_asIdeal_iff.2 hv))
 
 namespace IsTameFor
 
