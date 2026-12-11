@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Logic.Function.BijectiveUpTo
-import TauCeti.Algebra.Exact.LongSequence
-import TauCeti.Algebra.Homology.Ext.Basic
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.BaseChange
 public import TauCeti.CategoryTheory.ObjectProperty.Extensions
 
@@ -105,57 +103,17 @@ theorem bijective_extBaseChange_X₁_of_shortExact {S : ShortComplex (C ⥤ AddC
 
 /-- Stepwise four-lemma for `extBaseChange` on a short exact sequence `0 ⟶ X₁ ⟶ X₂ ⟶ X₃ ⟶ 0` in
 `C ⥤ AddCommGrpCat`: `r + 1` conditions of `BijectiveUpTo` on `X₂` and `r` on `X₁` yield `r + 1`
-conditions on `X₃`, derived from `TauCeti.LongExactSeq.IsHom.four_lemma`. -/
+conditions on `X₃`, derived from `ExtWithAction.bijectiveUpTo_X₃_of_shortExact`. -/
 theorem bijectiveUpTo_extBaseChange_X₃_of_shortExact {S : ShortComplex (C ⥤ AddCommGrpCat.{w})}
     (hS : S.ShortExact) {r : ℕ}
     (h₂ : TauCeti.BijectiveUpTo (fun n ↦ (extBaseChange.{t} M S.X₂ Φ n : _ → _)) (r + 1))
     (h₁ : TauCeti.BijectiveUpTo (fun n ↦ (extBaseChange.{t} M S.X₁ Φ n : _ → _)) r) :
-    TauCeti.BijectiveUpTo (fun n ↦ (extBaseChange.{t} M S.X₃ Φ n : _ → _)) (r + 1) := by
-  have := hS.epi_g
-  let ρ := moduleScalarAction Φ
-  let σ := moduleScalarAction (Φ ⋙ tensorLeft (ModuleCat.of R M))
-  let L : TauCeti.LongExactSeq :=
-    { A := fun n ↦ M ⊗[R] ExtWithAction.{t} ρ S.X₃ n
-      B := fun n ↦ M ⊗[R] ExtWithAction.{t} ρ S.X₂ n
-      C := fun n ↦ M ⊗[R] ExtWithAction.{t} ρ S.X₁ n
-      f := fun n ↦ (ExtWithAction.precompLinearMap ρ (Ext.mk₀ S.g) (zero_add n)).lTensor M
-      g := fun n ↦ (ExtWithAction.precompLinearMap ρ (Ext.mk₀ S.f) (zero_add n)).lTensor M
-      δ := fun n ↦ (ExtWithAction.precompLinearMap ρ hS.extClass (add_comm 1 n)).lTensor M
-      exact_f_g := fun n ↦ Module.Flat.lTensor_exact M
-        (ExtWithAction.exact_precompLinearMap_mk₀_g_f ρ hS n)
-      exact_g_delta := fun n ↦ Module.Flat.lTensor_exact M
-        (ExtWithAction.exact_precompLinearMap_mk₀_f_extClass ρ hS n)
-      exact_delta_f := fun n ↦ Module.Flat.lTensor_exact M
-        (ExtWithAction.exact_precompLinearMap_extClass_mk₀_g ρ hS n)
-      injective_f := Module.Flat.lTensor_preserves_injective_linearMap _
-        (fun x y h ↦ (ExtWithAction.toExt ρ).injective (Ext.precomp_mk₀_injective_of_epi _ S.g
-          (by simpa [ExtWithAction.toExt_precompLinearMap]
-            using congrArg (ExtWithAction.toExt ρ) h))) }
-  let L' : TauCeti.LongExactSeq :=
-    { A := fun n ↦ ExtWithAction.{t} σ S.X₃ n
-      B := fun n ↦ ExtWithAction.{t} σ S.X₂ n
-      C := fun n ↦ ExtWithAction.{t} σ S.X₁ n
-      f := fun n ↦ ExtWithAction.precompLinearMap σ (Ext.mk₀ S.g) (zero_add n)
-      g := fun n ↦ ExtWithAction.precompLinearMap σ (Ext.mk₀ S.f) (zero_add n)
-      δ := fun n ↦ ExtWithAction.precompLinearMap σ hS.extClass (add_comm 1 n)
-      exact_f_g := fun n ↦ ExtWithAction.exact_precompLinearMap_mk₀_g_f σ hS n
-      exact_g_delta := fun n ↦ ExtWithAction.exact_precompLinearMap_mk₀_f_extClass σ hS n
-      exact_delta_f := fun n ↦ ExtWithAction.exact_precompLinearMap_extClass_mk₀_g σ hS n
-      injective_f := fun x y h ↦ (ExtWithAction.toExt σ).injective
-        (Ext.precomp_mk₀_injective_of_epi _ S.g
-        (by simpa [ExtWithAction.toExt_precompLinearMap]
-          using congrArg (ExtWithAction.toExt σ) h)) }
-  have hhom : TauCeti.LongExactSeq.IsHom L L'
-      (fun n ↦ (extBaseChange.{t} M S.X₃ Φ n).toAddMonoidHom)
-      (fun n ↦ (extBaseChange.{t} M S.X₂ Φ n).toAddMonoidHom)
-      (fun n ↦ (extBaseChange.{t} M S.X₁ Φ n).toAddMonoidHom) :=
-    { comm_f_apply := fun n x ↦ LinearMap.congr_fun
-        (extBaseChange_comp_lTensor_precompLinearMap.{t} M (Ext.mk₀ S.g) (zero_add n)) x
-      comm_g_apply := fun n x ↦ LinearMap.congr_fun
-        (extBaseChange_comp_lTensor_precompLinearMap.{t} M (Ext.mk₀ S.f) (zero_add n)) x
-      comm_delta_apply := fun n x ↦ LinearMap.congr_fun
-        (extBaseChange_comp_lTensor_precompLinearMap.{t} M hS.extClass (add_comm 1 n)) x }
-  exact hhom.four_lemma (r := r + 1) h₂ h₁
+    TauCeti.BijectiveUpTo (fun n ↦ (extBaseChange.{t} M S.X₃ Φ n : _ → _)) (r + 1) :=
+  ExtWithAction.bijectiveUpTo_X₃_of_shortExact M (moduleScalarAction Φ)
+    (moduleScalarAction (Φ ⋙ tensorLeft (ModuleCat.of R M)))
+    (fun P k ↦ (extBaseChange.{t} M P Φ k).toAddMonoidHom)
+    (fun α h ↦ congrArg LinearMap.toAddMonoidHom
+      (extBaseChange_comp_lTensor_precompLinearMap.{t} M α h)) hS h₂ h₁
 
 end ShortExact
 
