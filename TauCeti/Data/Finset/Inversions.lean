@@ -378,11 +378,7 @@ theorem neg_one_pow_card_inversions_comp {R : Type*} [Monoid R] [HasDistribNeg R
   have h := even_card_inversions_comp (f := f) hg s
   rw [add_assoc, Nat.even_add] at h
   rw [← pow_add]
-  rcases Nat.even_or_odd #(s.inversions (g ∘ f)) with h' | h'
-  · rw [h'.neg_one_pow, (h.1 h').neg_one_pow]
-  · have h'' : Odd (#(s.inversions f) + #((s.map f).inversions g)) :=
-      Nat.not_even_iff_odd.1 fun h'' ↦ Nat.not_even_iff_odd.2 h' (h.2 h'')
-    rw [h'.neg_one_pow, h''.neg_one_pow]
+  exact neg_one_pow_congr h
 
 /-- **The inverse of an equivalence reverses as many pairs.** The pairs of `e(s)` whose order
 `e.symm` reverses are the images of the pairs of `s` whose order `e` reverses, with their entries

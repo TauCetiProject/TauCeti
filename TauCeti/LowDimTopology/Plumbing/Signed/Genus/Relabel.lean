@@ -56,8 +56,7 @@ theorem genusEdgeWeight_map (x : V → ℤ) (v : V) :
     (P.map e).genusEdgeWeight (P.mapCharacteristic e k) (g ∘ e.symm) (x ∘ e.symm) (e v) =
       P.genusEdgeWeight k g x v := by
   have hx : x ∘ e.symm + Pi.single (e v) 1 = (x + Pi.single v 1) ∘ e.symm := by
-    funext a
-    simp [Pi.single_apply, e.symm_apply_eq]
+    rw [Pi.add_comp, Pi.single_comp_equiv, Equiv.symm_symm]
   rw [genusEdgeWeight_def, genusEdgeWeight_def, hx, characteristicWeight_map,
     characteristicWeight_map, Function.comp_apply, e.symm_apply_apply]
 

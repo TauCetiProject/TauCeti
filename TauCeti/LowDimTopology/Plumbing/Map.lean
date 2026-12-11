@@ -15,9 +15,11 @@ An equivalence `e : V ≃ W` carries a plumbing graph `P` on `V` to the plumbing
 on `W`, whose vertex `e v` has the framing of `v` and whose adjacencies are those of `P`. The
 lattices `V → ℤ` and `W → ℤ` are identified by `x ↦ x ∘ e.symm`, which carries the intersection
 form, the characteristic covectors and the characteristic weight of `P` to those of `P.map e`.
-In particular every lattice-homology construction of a plumbing graph is unchanged by a
-relabelling of its vertices, and a change of the order of the vertices is the relabelling of a
-plumbing graph along an equivalence of linearly ordered vertex sets.
+So the weight data of `P` and `P.map e` correspond under the relabelling, and the oriented lattice
+complexes of `P` and `P.map e`, which depend on a linear order of the vertices, correspond up to the
+orientation isomorphism (see `TauCeti.LowDimTopology.Plumbing.Signed.Genus.Relabel`). A change of
+the order of the vertices is the relabelling of a plumbing graph along an equivalence of linearly
+ordered vertex sets.
 
 ## Main definitions
 
@@ -44,6 +46,8 @@ variable {V W : Type*}
 /-- The **relabelling** of a plumbing graph along an equivalence `e : V ≃ W`: the vertex `e v`
 carries the framing of `v`, and `e v` and `e v'` are adjacent exactly when `v` and `v'` are. -/
 def map (e : V ≃ W) (P : PlumbingGraph V) : PlumbingGraph W where
+  -- `Equiv.simpleGraph e` is `SimpleGraph.comap e.symm` by definition, which gives this instance
+  -- and makes `map_adj` hold by `Iff.rfl`.
   toSimpleGraph := e.simpleGraph P.toSimpleGraph
   decidableAdj := inferInstanceAs (DecidableRel (P.toSimpleGraph.comap e.symm).Adj)
   weight := P.weight ∘ e.symm

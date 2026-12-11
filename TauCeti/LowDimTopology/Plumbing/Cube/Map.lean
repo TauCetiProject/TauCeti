@@ -115,8 +115,8 @@ step along `E_(e v)`. -/
 theorem map_upperFace (e : V ≃ W) (C : PlumbingCube V) {v : V} (hv : v ∈ C.directions) :
     (C.upperFace v hv).map e = (C.map e).upperFace (e v) ((C.apply_mem_map_directions e).2 hv) := by
   ext1
-  · funext w
-    simp [upperFace_base, Pi.single_apply, e.symm_apply_eq]
+  · rw [map_base, upperFace_base, upperFace_base, map_base, Pi.add_comp, Pi.single_comp_equiv,
+      Equiv.symm_symm]
   · simp [upperFace_directions, Finset.map_erase]
 
 end PlumbingCube
@@ -128,9 +128,11 @@ variable {V W : Type*} [DecidableEq V] [DecidableEq W]
 /-- Relabelling commutes with taking the vertex of a cube indexed by a set of directions. -/
 theorem cubeVertex_comp_symm (e : V ≃ W) (x : V → ℤ) (T : Finset V) :
     cubeVertex (x ∘ e.symm) (T.map e.toEmbedding) = cubeVertex x T ∘ e.symm := by
+  have hs : ∀ v, Pi.single (e v) (1 : ℤ) = Pi.single v 1 ∘ e.symm := fun v => by
+    rw [Pi.single_comp_equiv, Equiv.symm_symm]
   funext a
-  simp only [cubeVertex_def, Function.comp_apply, Pi.add_apply, Finset.sum_apply, Finset.sum_map,
-    Equiv.coe_toEmbedding, Pi.single_apply, e.symm_apply_eq]
+  simp only [cubeVertex_def, Finset.sum_map, Equiv.coe_toEmbedding, hs, Function.comp_apply,
+    Pi.add_apply, Finset.sum_apply]
 
 end PlumbingGraph
 

@@ -80,14 +80,8 @@ theorem neg_one_pow_card_inversions_mul_directionIndex {M : Type*} [Monoid M] [H
       map_directions, ← Equiv.coe_toEmbedding, ← map_erase, filter_map, card_map]
     simp
   -- The two exponents differ by an even number.
-  have h₂ : ∀ n m : ℕ, (-1 : M) ^ (n + 2 * m) = (-1) ^ n := fun n m => by
-    rw [pow_add, pow_mul, neg_one_sq, one_pow, mul_one]
-  rw [C.directionIndex_eq_card_filter_lt_add_one hv, hW, ← pow_add, ← pow_add,
-    ← h₂ (_ + (_ + 1)) #((C.directions.erase v).filter fun b => b < v),
-    ← h₂ (_ + (_ + 1)) (#((C.directions.erase v).filter fun b => e b < e v) +
-      #((C.directions.erase v).filter fun b => b < v ∧ e v < e b))]
-  congr 1
-  omega
+  rw [C.directionIndex_eq_card_filter_lt_add_one hv, hW, ← pow_add, ← pow_add]
+  exact neg_one_pow_congr (by rw [Nat.even_iff, Nat.even_iff]; omega)
 
 variable (A : Type*) [CommRing A]
 
@@ -174,8 +168,7 @@ theorem signedWeightedBoundary_comp_orientationEquiv (R : Type*) [CommRing R] (e
       PlumbingCube W) =
         (⟨C.base + Pi.single v 1, C.directions.erase v⟩ : PlumbingCube V).map e := by
     ext1
-    · funext a
-      simp [Pi.single_apply, e.symm_apply_eq]
+    · simp [Pi.add_comp, Pi.single_comp_equiv]
     · simp [map_erase]
   simp only [Equiv.coe_toEmbedding] at hl hu ⊢
   rw [hl, hu, hw, hw, hw, smul_smul, neg_one_pow_card_inversions_mul_directionIndex e C hv]
