@@ -77,6 +77,9 @@ with a measurable random matrix `ω ↦ A ω` gives measurability of `ω ↦ cfc
 * `Matrix.IsHermitian.cfc_mul_eq_mul_cfc` — `A * V = V * B` implies `cfc f A * V = V * cfc f B`;
 * `Matrix.cfc_transpose`, `Matrix.cfc_reindex` — the functional calculus commutes with
   transposition and with reindexing;
+* `Matrix.cfc_mul_mul_conjTranspose` — `cfc f (V * X * Vᴴ) = V * cfc f X * Vᴴ` for an isometry `V`
+  and `f 0 = 0`;
+* `Matrix.cfc_diagonal_ofReal` — the functional calculus of a real diagonal matrix;
 * `Matrix.cfc_fromBlocks_zero₁₂_zero₂₁` — the functional calculus of a block diagonal Hermitian
   matrix is block diagonal, with the functional calculi of the blocks on the diagonal;
 * `Matrix.cfc_blockDiagonal` — the functional calculus of a block-diagonal Hermitian matrix acts
@@ -235,6 +238,54 @@ theorem cfc_blockDiagonal {m o : Type*} [Fintype m] [DecidableEq m] [Fintype o] 
     (i, k') j
   rw [Matrix.mul_apply, Matrix.mul_apply] at h
   by_cases hk : k' = k <;> simpa [V, blockDiagonal_apply, hk] using h
+
+/-- **The functional calculus of an isometric conjugate.** For `V` with `Vᴴ * V = 1` and a real
+function `f` with `f 0 = 0`, `cfc f (V * X * Vᴴ) = V * cfc f X * Vᴴ` for every square `X`. -/
+theorem cfc_mul_mul_conjTranspose {m : Type*} [Fintype m] [DecidableEq m] {X : Matrix m m 𝕜}
+    {V : Matrix n m 𝕜} (hV : Vᴴ * V = 1) {f : ℝ → ℝ} (hf : f 0 = 0) :
+    cfc f (V * X * Vᴴ) = V * cfc f X * Vᴴ := by
+  by_cases hX : X.IsHermitian
+  swap
+  · -- Then `V * X * Vᴴ` is not Hermitian either, and both sides are `0`.
+    have hX' : Vᴴ * (V * X * Vᴴ) * V = X := by
+      rw [← Matrix.mul_assoc, ← Matrix.mul_assoc, hV, Matrix.one_mul, Matrix.mul_assoc, hV,
+        Matrix.mul_one]
+    have hVX : ¬IsSelfAdjoint (V * X * Vᴴ) := fun h ↦ hX <| by
+      simpa only [hX'] using isHermitian_conjTranspose_mul_mul V h.isHermitian
+    rw [cfc_apply_of_not_predicate X (mt IsSelfAdjoint.isHermitian hX),
+      cfc_apply_of_not_predicate _ hVX, Matrix.mul_zero, Matrix.zero_mul]
+  have hA : (V * X * Vᴴ).IsHermitian := isHermitian_mul_mul_conjTranspose V hX
+  have h1 : V * X * Vᴴ * V = V * X := by rw [Matrix.mul_assoc, hV, Matrix.mul_one]
+  have h2 : V * X * Vᴴ * (1 - V * Vᴴ) = (1 - V * Vᴴ) * (0 : Matrix n n 𝕜) := by
+    rw [Matrix.mul_zero, Matrix.mul_sub, Matrix.mul_one, ← Matrix.mul_assoc, h1, sub_self]
+  have hc1 := hA.cfc_mul_eq_mul_cfc hX h1 f
+  have hc2 := hA.cfc_mul_eq_mul_cfc isHermitian_zero h2 f
+  rw [cfc_apply_zero, hf, map_zero, Matrix.mul_zero] at hc2
+  calc cfc f (V * X * Vᴴ)
+        = cfc f (V * X * Vᴴ) * (V * Vᴴ) + cfc f (V * X * Vᴴ) * (1 - V * Vᴴ) := by
+        rw [← Matrix.mul_add, add_sub_cancel, Matrix.mul_one]
+    _ = V * cfc f X * Vᴴ := by rw [hc2, add_zero, ← Matrix.mul_assoc, hc1]
+
+/-- **The functional calculus of a real diagonal matrix** is the diagonal matrix of the values:
+`cfc f (diagonal d) = diagonal (f ∘ d)`. -/
+theorem cfc_diagonal_ofReal (f : ℝ → ℝ) (d : n → ℝ) :
+    cfc f (diagonal fun i ↦ (d i : 𝕜)) = diagonal fun i ↦ (f (d i) : 𝕜) := by
+  have hD : (diagonal fun i ↦ (d i : 𝕜)).IsHermitian := by
+    simp [IsHermitian, diagonal_conjTranspose, Pi.star_def]
+  ext i j
+  -- The `j`-th matrix unit intertwines `diagonal d` with the scalar `d j`.
+  have h : (diagonal fun i ↦ (d i : 𝕜)) * single j j 1 =
+      single j j 1 * algebraMap ℝ (Matrix n n 𝕜) (d j) := by
+    rw [Algebra.algebraMap_eq_smul_one, Matrix.mul_smul, Matrix.mul_one]
+    ext a b
+    simp only [diagonal_mul, Matrix.smul_apply, single_apply]
+    split_ifs with h1 <;> simp_all [RCLike.real_smul_eq_coe_mul]
+  have key := hD.cfc_mul_eq_mul_cfc (IsSelfAdjoint.algebraMap _ (.all (d j))).isHermitian h f
+  rw [cfc_algebraMap] at key
+  have hij := congr_fun₂ key i j
+  rw [mul_single_apply_same, mul_one] at hij
+  rw [hij]
+  by_cases hi : i = j <;> simp [hi, Algebra.algebraMap_eq_smul_one]
 
 /-- For symmetric `C` and positive `ε`, `(C² + ε I)⁻¹ C` is the functional calculus of
 `x ↦ x / (x² + ε)` at `C`, including when `C` is singular. -/
