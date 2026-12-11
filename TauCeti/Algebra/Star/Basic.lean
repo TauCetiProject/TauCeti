@@ -70,6 +70,8 @@ skew-adjoint part `skewAdjointPart R x` of a skew-adjoint element `x` is `x` its
   element itself.
 * `LinearEquiv.restrictScalarsₛₗ`: a star-linear equivalence over `S` is `R`-linear when `R` acts
   on `S` with trivial star.
+* `Units.star_inv_mul_eq_of_star_mul_mul_eq`: for a unit `x` of a monoid with an
+  antimultiplicative involution, `x* A x = B` implies `(x⁻¹)* B = A x`.
 * `Units.star_neg`: in a star ring, `star (-u) = -star u` for a unit `u`; in particular `star`
   fixes the unit `-1`.
 * `RingHom.star_comp_right`: conjugating a ring homomorphism into a star ring commutes with
@@ -327,6 +329,13 @@ theorem restrictScalarsₛₗ_symm (f : V ≃ₗ⋆[S] W) :
 end LinearEquiv
 
 namespace Units
+
+/-- An equation `x* A x = B` for a unit `x` of a monoid with an antimultiplicative involution
+gives `(x⁻¹)* B = A x`, by multiplying by `(x⁻¹)*` on the left. For matrices this turns a frame
+equation `x* J x = B` into `(x⁻¹)* B = J x`. -/
+theorem star_inv_mul_eq_of_star_mul_mul_eq {R : Type*} [Monoid R] [StarMul R] {x : Rˣ}
+    {A B : R} (h : star (x : R) * A * x = B) : star (↑x⁻¹ : R) * B = A * x := by
+  simp [← h, ← mul_assoc, ← star_mul]
 
 variable {R : Type*} [Ring R] [StarRing R]
 

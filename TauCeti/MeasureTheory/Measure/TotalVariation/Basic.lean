@@ -63,6 +63,7 @@ estimates into total-variation estimates.
   total variation distance;
 * `MeasureTheory.etvDist_le_two_mul_iff`: for finite measures of equal total mass,
   `etvDist μ ν ≤ 2 * c` if and only if every measurable event satisfies `μ A ≤ ν A + c`;
+  `MeasureTheory.tvDist_le_two_mul_iff` is its real-valued form;
 * `MeasureTheory.tvDist_dirac_left`: the distance from a point mass to a probability measure
   is twice its mass outside the point.
 -/
@@ -263,6 +264,25 @@ theorem abs_measureReal_sub_le_tvDist_div_two (h : μ univ = ν univ) (s : Set �
   have h₂ := key ν μ h.symm
   rw [tvDist_comm] at h₂
   exact abs_le.2 ⟨by linarith, by linarith⟩
+
+omit [IsFiniteMeasure ν] in
+/-- **Total variation as a real eventwise bound.** For a finite measure and a measure of the same
+total mass (e.g. two probability measures), `tvDist μ ν ≤ 2 * c` if and only if every measurable
+event has real `μ`-mass at most its real `ν`-mass plus `c`. This is the real-valued form of
+`etvDist_le_two_mul_iff`. -/
+theorem tvDist_le_two_mul_iff (h : μ univ = ν univ) {c : ℝ} :
+    tvDist μ ν ≤ 2 * c ↔ ∀ A, MeasurableSet A → μ.real A ≤ ν.real A + c := by
+  have : IsFiniteMeasure ν := ⟨h ▸ measure_lt_top μ univ⟩
+  refine ⟨fun hc A _ ↦ ?_, fun hA ↦ ?_⟩
+  · linarith [(abs_le.1 (abs_measureReal_sub_le_tvDist_div_two h A)).2]
+  have hc : 0 ≤ c := by simpa using hA ∅ MeasurableSet.empty
+  have key := (etvDist_le_two_mul_iff h (c := ENNReal.ofReal c)).2 fun A hA' ↦ by
+    rw [← ofReal_measureReal (measure_ne_top μ A), ← ofReal_measureReal (measure_ne_top ν A),
+      ← ENNReal.ofReal_add measureReal_nonneg hc]
+    exact ENNReal.ofReal_le_ofReal (hA A hA')
+  rw [← ENNReal.ofReal_le_ofReal_iff (by positivity), ofReal_tvDist,
+    ENNReal.ofReal_mul zero_le_two, ENNReal.ofReal_ofNat]
+  exact key
 
 omit [IsFiniteMeasure ν] in
 /-- The total variation distance from a point mass to a probability measure is twice the
