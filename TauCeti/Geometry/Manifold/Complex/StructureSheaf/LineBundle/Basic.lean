@@ -260,23 +260,17 @@ theorem ext_nhdsNE [PerfectSpace X] {U : (Opens (TopCat.of X))ᵒᵖ}
       ((contMDiff_mk_iff_extendSection _).1 (contMDiff t) z).continuousAt hz
 
 /-- Over a base without isolated points, two sections of the sheaf over an open set that agree
-off a point are equal. This is the sheaf analogue of `ContMDiffSection.eq_of_forall_ne`; both
-apply `Bundle.apply_eq_of_eventually_nhdsNE`, here to the extensions by zero. -/
+off a point are equal. This is the sheaf analogue of `ContMDiffSection.eq_of_forall_ne`: as the
+base is `T1`, the sections agree on a punctured neighbourhood of every point
+(`TauCeti.holomorphicSectionSheaf.ext_nhdsNE`). -/
 theorem eq_of_forall_ne [PerfectSpace X] {U : (Opens (TopCat.of X))ᵒᵖ}
     {s t : (holomorphicSectionSheaf I F V).obj.obj U} {x : X}
     (h : ∀ z : ↥(unop U), (z : X) ≠ x → s z = t z) : s = t := by
-  refine ext fun z ↦ ?_
-  by_cases hzx : (z : X) = x
-  · have hev : ∀ᶠ y in 𝓝[≠] (z : X),
-        extendSectionByZero (toFun I F V s) y = extendSectionByZero (toFun I F V t) y := by
-      filter_upwards [nhdsWithin_le_nhds ((unop U).isOpen.mem_nhds z.property),
-        self_mem_nhdsWithin] with y hyU hy
-      rw [extendSectionByZero_of_mem _ hyU, extendSectionByZero_of_mem _ hyU]
-      exact h ⟨y, hyU⟩ fun hyx ↦ hy (hyx.trans hzx.symm)
-    simpa only [extendSectionByZero_apply_coe] using Bundle.apply_eq_of_eventually_nhdsNE
-      ((contMDiff_mk_iff_extendSection _).1 (contMDiff s) z).continuousAt
-      ((contMDiff_mk_iff_extendSection _).1 (contMDiff t) z).continuousAt hev
-  · exact h z hzx
+  have := I.t1Space X
+  refine ext_nhdsNE fun z ↦ ?_
+  filter_upwards [(tendsto_subtype_val_nhdsNE z).eventually
+    ((Filter.eventually_cofinite_ne x).filter_mono (nhdsNE_le_cofinite _))] with y hy
+  exact h y hy
 
 /-- A section of `V` over `U` whose bundled map is complex analytic, as a section of the sheaf. -/
 def ofContMDiff {U : Opens X} (s : (x : U) → V x)
