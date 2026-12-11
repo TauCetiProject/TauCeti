@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.StandardSmooth
 public import TauCeti.AlgebraicGeometry.Scheme.FunctionField
 public import TauCeti.AlgebraicGeometry.Morphisms.RelativeDimension
+public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Regular
 public import TauCeti.RingTheory.Smooth.KrullDimension
 import TauCeti.AlgebraicGeometry.Fibers.Composition
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.Dimension
@@ -40,6 +41,8 @@ subsets of a Jacobson scheme, so they contain closed points.
   rings at closed points have dimension `n`;
 * `TauCeti.AlgebraicGeometry.coheight_eq_of_isClosed_of_smoothOfRelativeDimension`: a closed
   point of a `k`-scheme smooth of relative dimension `n` has codimension `n`;
+* `isDiscreteValuationRing_stalk_of_isClosed_of_smoothOfRelativeDimension`: so the local ring at
+  a closed point of a `k`-scheme smooth of relative dimension one is a discrete valuation ring;
 * `TauCeti.AlgebraicGeometry.smoothOfRelativeDimension_of_topologicalKrullDim_eq`: a smooth
   irreducible `k`-scheme of dimension `n` is smooth of relative dimension `n`;
 * `TauCeti.AlgebraicGeometry.topologicalKrullDim_eq_of_smoothOfRelativeDimension`: conversely,
@@ -129,6 +132,24 @@ theorem coheight_eq_of_isClosed_of_smoothOfRelativeDimension {n : ℕ}
     [SmoothOfRelativeDimension n f] {x : X} (hx : IsClosed {x}) : coheight x = n := by
   exact_mod_cast (ringKrullDim_stalk_eq_coheight x).symm.trans
     (((smoothOfRelativeDimension_iff_ringKrullDim_stalk_eq f n).mp inferInstance).2 x hx)
+
+/-- **The local ring at a closed point of a smooth curve is a discrete valuation ring.** On a
+scheme smooth of relative dimension one over a field, a closed point has codimension one, and the
+local ring of a smooth scheme at a point of codimension one is a discrete valuation ring
+(`TauCeti.AlgebraicGeometry.isDiscreteValuationRing_stalk_of_smooth`). This applies to the image
+of a point of `X` with values in a finite extension of `k`, such as a section of `f`
+(`AlgebraicGeometry.Scheme.Hom.isClosed_singleton_apply_closedPoint`). -/
+theorem isDiscreteValuationRing_stalk_of_isClosed_of_smoothOfRelativeDimension
+    [SmoothOfRelativeDimension 1 f] {x : X} (hx : IsClosed {x}) :
+    haveI := SmoothOfRelativeDimension.smooth 1 f
+    haveI := isRegularLocalRing_stalk_of_smooth f x
+    IsDiscreteValuationRing (X.presheaf.stalk x) := by
+  have hf : Smooth f := SmoothOfRelativeDimension.smooth 1 f
+  let : X.Over (Spec (.of k)) := ⟨f⟩
+  have : Smooth (X ↘ Spec (.of k)) := hf
+  have hx₁ : coheight x = 1 := by
+    exact_mod_cast coheight_eq_of_isClosed_of_smoothOfRelativeDimension f hx
+  exact isDiscreteValuationRing_stalk_of_smooth k ⟨x, hx₁⟩
 
 /-- A smooth irreducible scheme of dimension `n` over a field is smooth of relative
 dimension `n`. -/
