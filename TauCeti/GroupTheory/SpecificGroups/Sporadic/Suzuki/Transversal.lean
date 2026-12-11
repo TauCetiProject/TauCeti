@@ -379,8 +379,10 @@ theorem mem_orbit_stabilizer_zero_one {x : Fin 1782} (hx : x ≠ 0) (hle : x ≤
   obtain ⟨r, hr, hrx⟩ := List.mem_map.1 hmem
   have hfix := (sortedTransversalCheck_eq_true_iff.1 sortedTransversalCheck_eq_true 1
     (by decide)).2.1 r hr 0 Nat.zero_lt_one
-  exact mem_orbit_iff.mpr
-    ⟨⟨⟨r, mem_of_mem_transversal hr⟩, mem_stabilizer_iff.mpr hfix⟩, Fin.ext hrx⟩
+  refine mem_orbit_iff.mpr
+    ⟨⟨⟨r, mem_of_mem_transversal hr⟩, mem_stabilizer_iff.mpr ?_⟩, Fin.ext ?_⟩
+  · simpa only [Subgroup.mk_smul, basePoint_zero] using hfix
+  · simpa only [Subgroup.mk_smul, Equiv.Perm.smul_def] using hrx
 
 end Suz
 
