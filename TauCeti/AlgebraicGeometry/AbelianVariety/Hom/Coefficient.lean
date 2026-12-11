@@ -494,6 +494,31 @@ endomorphism `r ⊗ α`. -/
   rw [← endAlgEquiv_apply, AlgEquiv.apply_symm_apply, CoefficientHom.endEquiv_tmul,
     End.ofHom_toHom]
 
+/-- In the coefficient category, the composite of the images of two native homomorphisms is the
+image of their composite. This is the composition law of `AbelianVariety.coefficientFunctor`,
+stated for the objects `⟨A⟩` rather than for the images of the functor. -/
+lemma homLinearEquiv_symm_ofHom_comp {A B C : AbelianVariety K} (f : A ⟶ B) (g : B ⟶ C) :
+    (homLinearEquiv ⟨A⟩ ⟨B⟩).symm (CoefficientHom.ofHom R f) ≫
+        (homLinearEquiv ⟨B⟩ ⟨C⟩).symm (CoefficientHom.ofHom R g) =
+      (homLinearEquiv ⟨A⟩ ⟨C⟩).symm (CoefficientHom.ofHom R (f ≫ g)) :=
+  (homLinearEquiv _ _).injective (by
+    rw [homLinearEquiv_comp, LinearEquiv.apply_symm_apply, LinearEquiv.apply_symm_apply,
+      LinearEquiv.apply_symm_apply, CoefficientHom.comp_ofHom])
+
+/-- In the coefficient category, the image of the identity of `A` is the identity of `⟨A⟩`. -/
+lemma homLinearEquiv_symm_ofHom_id (A : AbelianVariety K) :
+    (homLinearEquiv ⟨A⟩ ⟨A⟩).symm (CoefficientHom.ofHom R (𝟙 A)) = 𝟙 (⟨A⟩ : WithCoefficients R K) :=
+  (homLinearEquiv _ _).injective (by
+    rw [homLinearEquiv_id, LinearEquiv.apply_symm_apply, CoefficientHom.ofHom_id])
+
+/-- If every homomorphism `A ⟶ B` is zero, then so is every homomorphism `⟨A⟩ ⟶ ⟨B⟩` with
+coefficients: the coefficient hom-set is a subsingleton. -/
+lemma subsingleton_hom_of_forall_eq_one {A B : AbelianVariety K} (h : ∀ g : A ⟶ B, g = 1) :
+    Subsingleton ((⟨A⟩ : WithCoefficients R K) ⟶ ⟨B⟩) :=
+  have : Subsingleton (Additive (A ⟶ B)) :=
+    ⟨fun a b ↦ Additive.toMul.injective ((h a.toMul).trans (h b.toMul).symm)⟩
+  (homLinearEquiv _ _).injective.subsingleton
+
 /-- A ring homomorphism extends coefficients functorially. -/
 def extendFunctor {S : Type*} [CommRing S] (φ : R →+* S) :
     WithCoefficients R K ⥤ WithCoefficients S K where

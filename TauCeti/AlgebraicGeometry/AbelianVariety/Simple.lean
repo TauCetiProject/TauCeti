@@ -41,6 +41,8 @@ its nonzero elements and it is a division ring.
   of the source of any nonzero homomorphism into it.
 * `AbelianVariety.IsSimple.isIsogeny_iff_ne_one`: a homomorphism into a simple abelian variety of
   dimension at least that of the source is an isogeny exactly when it is nonzero.
+* `AbelianVariety.IsSimple.eq_one_of_not_isIsogeny`: such a homomorphism that is not an isogeny
+  is zero.
 * `AbelianVariety.IsSimple.isDomain_end`: the endomorphism ring of a simple abelian variety is a
   domain.
 * `AbelianVariety.IsSimple.isIso_of_ne_zero`: with rational coefficients, a nonzero homomorphism
@@ -166,6 +168,12 @@ theorem IsSimple.isIsogeny_iff_ne_one (hB : IsSimple B) {f : A ⟶ B} (hdim : A.
   refine ⟨fun hf h ↦ not_isIsogeny_one hB.dim_ne_zero (h ▸ hf), fun hf ↦ ?_⟩
   have := hB.surjective_of_ne_one hf
   exact isIsogeny_of_surjective_of_dim_eq f (hdim.antisymm (hB.dim_le_of_ne_one hf))
+
+/-- A homomorphism into a simple abelian variety whose dimension is at least that of the source is
+zero unless it is an isogeny. -/
+theorem IsSimple.eq_one_of_not_isIsogeny (hB : IsSimple B) {f : A ⟶ B} (hdim : A.dim ≤ B.dim)
+    (hf : ¬ IsIsogeny f) : f = 1 :=
+  not_not.mp fun h ↦ hf ((hB.isIsogeny_iff_ne_one hdim).mpr h)
 
 /-- The endomorphism ring of a simple abelian variety is a domain. -/
 theorem IsSimple.isDomain_end (hA : IsSimple A) : IsDomain (End A) := by
