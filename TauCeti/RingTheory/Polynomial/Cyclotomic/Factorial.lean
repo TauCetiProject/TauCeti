@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Polynomial.Module.Regular
 public import TauCeti.Algebra.Ring.QPochhammer.Basic
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.IndexMonoid
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Roots
@@ -65,6 +66,8 @@ deeper digits of the factors do not enter.
 * `TauCeti.monic_neg_one_pow_mul_factorialPoly`, `TauCeti.leadingCoeff_factorialPoly`,
   `TauCeti.natDegree_factorialPoly`: `(-1) ^ N P_N` is monic, `P_N` has leading coefficient
   `(-1) ^ N`, and degree `N (N + 1) / 2` over a nontrivial ring.
+* `TauCeti.isSMulRegular_factorialPoly`: `P_N` acts injectively on the polynomial module
+  `PolynomialModule R M` of every `R`-module `M`, as its leading coefficient is a unit.
 * `TauCeti.prod_cyclotomic_pow_dvd_factorialPoly`: `∏_{d ∈ s} Φ_d ^ e_d ∣ P_N` once
   `d e_d ≤ N` for every `d ∈ s`.
 * `TauCeti.exists_dvd_factorialPoly`, `TauCeti.neg_one_pow_mul_factorialPoly_mem_cycloIndex`:
@@ -243,6 +246,14 @@ theorem natDegree_factorialPoly [Nontrivial R] (N : ℕ) :
   have h := sum_range_id_mul_two (N + 1)
   simp [sum_range_succ', mul_comm (N + 1)] at h
   omega
+
+/-- `P_N` acts injectively on the polynomial module `PolynomialModule R M` of every `R`-module `M`,
+with no torsion-freeness assumption on `M`: its leading coefficient `(-1) ^ N` is a unit. -/
+theorem isSMulRegular_factorialPoly (M : Type*) [AddCommGroup M] [Module R M] (N : ℕ) :
+    IsSMulRegular (PolynomialModule R M) (factorialPoly R N) :=
+  PolynomialModule.isSMulRegular_of_isSMulRegular_leadingCoeff <| by
+    rw [leadingCoeff_factorialPoly]
+    exact (isUnit_neg_one.pow N).isSMulRegular M
 
 /-- A product `∏_{d ∈ s} Φ_d ^ e_d` of powers of distinct cyclotomic polynomials divides `P_N`
 once `d e_d ≤ N` for every `d ∈ s`. -/
