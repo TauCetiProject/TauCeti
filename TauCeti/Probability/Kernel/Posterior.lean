@@ -73,9 +73,8 @@ theorem posterior_apply_eq_of_withDensity_eq_smul [MeasurableSingletonClass X] {
     (h : (μ.withDensity fun ω ↦ κ ω {x}) = c • ν) :
     (κ†μ) x = ν := by
   have hmass : (κ ∘ₘ μ) {x} = c := by
-    rw [Measure.bind_apply (measurableSet_singleton x) κ.aemeasurable, ← setLIntegral_univ,
-      ← withDensity_apply _ MeasurableSet.univ, h, smul_apply, measure_univ, smul_eq_mul,
-      mul_one]
+    rw [Measure.bind_apply (measurableSet_singleton x) κ.aemeasurable]
+    simpa [h] using (withDensity_apply (μ := μ) (fun ω ↦ κ ω {x}) .univ).symm
   ext s hs
   rw [posterior_apply_eq_setLIntegral_div (hmass ▸ hc) hs, ← withDensity_apply _ hs, h, hmass,
     smul_apply, smul_eq_mul, mul_comm,
