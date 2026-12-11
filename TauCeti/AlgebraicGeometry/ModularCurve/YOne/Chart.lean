@@ -193,9 +193,9 @@ private theorem exists_eq_sectionValue_of_mem_atlas [NeZero N] {e : OpenPartialH
     (Points (R := ℂ) (yOneι.{0} N ≫ Spec.algebraMap ℤ (ULift.{0} Ring))) ℂ}
     (he : e ∈ atlas ℂ (Points (R := ℂ) (yOneι.{0} N ≫ Spec.algebraMap ℤ (ULift.{0} Ring)))) :
     ∃ s : Γ(yOne.{0} N, yOneι N ⁻¹ᵁ ⊤), ∀ z ∈ e.source, e z = z.val.sectionValue s := by
-  obtain ⟨c, -, he, -⟩ := mem_atlas_yOnePoints_iff.mp he
+  obtain ⟨c, -, hc, -⟩ := mem_atlas_yOnePoints_iff.mp he
   exact ⟨(yOneι N).app ⊤ ((Scheme.ΓSpecIso _).inv c), fun z hz ↦ by
-    rw [he z hz, sectionValue_app_ΓSpecIso_inv]⟩
+    rw [hc z hz, sectionValue_app_ΓSpecIso_inv]⟩
 
 /-- **`Y₁(N)(ℂ)` is a Riemann surface.** The transition maps between the Tate charts are
 holomorphic: a Tate coordinate is a regular function, whose values along the analytic inverse of a
