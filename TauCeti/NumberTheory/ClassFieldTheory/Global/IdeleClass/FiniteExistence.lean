@@ -76,7 +76,13 @@ private theorem isOpen_ker_ideleClassLift {θ : (FiniteAdeleRing (𝓞 K) K)ˣ �
     (hθ : ∀ x : Kˣ, θ (FiniteAdeleRing.unitEmbedding (𝓞 K) K x) = 1)
     (hker : IsOpen (θ.ker : Set (FiniteAdeleRing (𝓞 K) K)ˣ)) :
     IsOpen ((ideleClassLift θ hθ).ker : Set (IdeleClassGroup (𝓞 K) K)) := by
-  rw [← (QuotientGroup.isQuotientMap_mk _).isOpen_preimage]
+  -- The preimage of the kernel in the ideles is the preimage of `ker θ` in the finite ideles.
+  have h : (QuotientGroup.mk : IdeleGroup (𝓞 K) K → IdeleClassGroup (𝓞 K) K) ⁻¹'
+      ((ideleClassLift θ hθ).ker : Set (IdeleClassGroup (𝓞 K) K)) =
+        IdeleGroup.toFiniteIdele (𝓞 K) K ⁻¹' (θ.ker : Set (FiniteAdeleRing (𝓞 K) K)ˣ) := by
+    ext a
+    simp only [Set.mem_preimage, SetLike.mem_coe, MonoidHom.mem_ker, ideleClassLift_mk]
+  rw [← (QuotientGroup.isQuotientMap_mk _).isOpen_preimage, h]
   exact hker.preimage (IdeleGroup.continuous_toFiniteIdele (𝓞 K) K)
 
 /-- If `θ` has open kernel, its lift to `C_K` has kernel of finite index. -/
