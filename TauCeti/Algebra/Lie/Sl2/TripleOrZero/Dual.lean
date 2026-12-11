@@ -12,11 +12,13 @@ import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
 /-!
 # Duality of the weight filtration
 
-The increasing weight filtration on the contragredient dual satisfies
-`W_i(M*) = Ann(W_(-i-1)(M))`. The shift by one comes from the strict inequality:
-a dual eigenvector of weight `j` pairs only with vectors of weight `-j`.
-This identifies the filtration on the dual with the usual dual filtration, including
-for the zero triple.
+For any Lie algebra element over a characteristic-zero integral domain, the increasing
+weight filtration on the contragredient dual satisfies `W_i(M*) ≤ Ann(W_(-i-1)(M))`.
+Equality holds when the element is the neutral element of a zero-inclusive sl₂ triple
+acting on a finite-dimensional module over a characteristic-zero field:
+`W_i(M*) = Ann(W_(-i-1)(M))`. This identifies the filtration on the dual with the usual
+dual filtration, including for the zero triple. The shift by one reflects that a dual
+eigenvector of weight `j ≤ i` pairs only with vectors of weight `-j ≥ -i > -i-1`.
 
 ## References
 
