@@ -112,7 +112,7 @@ function `s` on an open `U` containing the underlying points of the source, and 
 analytic family of points at every point of its target. Then the transition maps are analytic, so
 the `𝕜`-points form an analytic manifold: along the analytic inverse of one chart, the values of
 the regular function giving another chart are analytic. -/
-theorem isManifold_of_eq_sectionValue_of_isAnalyticFamilyAt [CompleteSpace 𝕜]
+theorem isManifold_of_eq_sectionValue_of_isAnalyticFamilyAt
     (hs : ∀ e ∈ atlas 𝕜 (Points (R := 𝕜) f), ∃ (U : X.Opens) (s : Γ(X, U)),
       ∀ z ∈ e.source, z.val (closedPoint 𝕜) ∈ U ∧ e z = z.val.sectionValue s)
     (han : ∀ e ∈ atlas 𝕜 (Points (R := 𝕜) f), ∀ w ∈ e.target, IsAnalyticFamilyAt e.symm w) :
@@ -120,7 +120,8 @@ theorem isManifold_of_eq_sectionValue_of_isAnalyticFamilyAt [CompleteSpace 𝕜]
   refine isManifold_of_contDiffOn 𝓘(𝕜) ω _ fun e e' he he' ↦ ?_
   obtain ⟨U, s, hes⟩ := hs e' he'
   simp only [mfld_simps]
-  refine fun w hw ↦ (AnalyticAt.contDiffAt ?_).contDiffWithinAt
+  refine AnalyticOnNhd.contDiffOn ?_ (e.symm.trans e').open_source.uniqueDiffOn
+  intro w hw
   -- near `w`, the transition map is the value of `s` along the analytic inverse of `e`
   refine (isAnalyticFamilyAt_iff.mp (han e he w hw.left) U (hes _ hw.right).left s).congr ?_
   filter_upwards [(e.symm.trans e').open_source.mem_nhds hw] with w' hw'
