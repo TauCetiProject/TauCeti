@@ -75,29 +75,28 @@ private theorem pow_le_height (s : ℕ) : (2 : ℝ≥0)^s ≤ height s := by
   rw [pow_succ, mul_two, le_tsub_iff_left (h.trans (le_add_of_nonneg_right zero_le))]
   gcongr
 
-/-- At the shared endpoint every state's weighted density is at least one half. -/
-private theorem half_le_prior_mul_emission_zero (s : ℕ) :
-    (2⁻¹ : ℝ≥0∞) ≤ prior s * (emission s 0 : ℝ≥0∞) := by
-  have he : emission s 0 = height s := by simp [emission]
-  rw [he, prior_apply, pow_succ]
-  have hl : (2 : ℝ≥0∞)^s ≤ (height s : ℝ≥0∞) := by exact_mod_cast pow_le_height s
-  calc
-    _ = ((2 : ℝ≥0∞)⁻¹ ^ s * 2⁻¹) * 2^s := by
-      rw [mul_right_comm, ← ENNReal.inv_pow, ENNReal.inv_mul_cancel (by positivity) (by finiteness)]
-      simp
-    _ ≤ _ := by gcongr
+private theorem emission_zero (s : ℕ) : emission s 0 = height s := by simp [emission]
 
 /-- Exact contribution of the hidden state at the shared endpoint. -/
 private theorem prior_mul_emission_zero (s : ℕ) :
     prior s * (emission s 0 : ℝ≥0∞) = 1 - (2⁻¹ : ℝ≥0∞) ^ (s + 1) := by
-  rw [prior_apply]
-  have he : emission s 0 = height s := by simp [emission]
-  rw [he, height, ENNReal.coe_sub]
+  rw [prior_apply, emission_zero, height, ENNReal.coe_sub]
   push_cast
   rw [ENNReal.mul_sub, ← ENNReal.inv_pow, ENNReal.inv_mul_cancel (by positivity) (by finiteness)]
   · simp
   · intros
     finiteness
+
+/-- At the shared endpoint every state's weighted density is at least one half. -/
+private theorem half_le_prior_mul_emission_zero (s : ℕ) :
+    (2⁻¹ : ℝ≥0∞) ≤ prior s * (emission s 0 : ℝ≥0∞) := by
+  rw [prior_mul_emission_zero]
+  calc
+    (2⁻¹ : ℝ≥0∞) = 1 - 2⁻¹ := by norm_num
+    _ ≤ _ := by
+      apply tsub_le_tsub_left
+      rw [pow_succ]
+      exact mul_le_of_le_one_left (by positivity) (pow_le_one₀ (by positivity) (by norm_num))
 
 /-- The mixture likelihood density is infinite at zero. -/
 private theorem tsum_prior_emission_zero : ∑' s, prior s * (emission s 0 : ℝ≥0∞) = ∞ := by
@@ -111,7 +110,7 @@ private theorem finite_support_emission_of_pos {y : ℝ} (hy : 0 < y) :
   obtain ⟨N, hN⟩ := exists_nat_gt y⁻¹
   apply (Set.finite_lt_nat N).subset
   intro s hs
-  change s < N
+  rw [Set.mem_ofPred_eq]
   by_contra! h
   have hpow : (s : ℝ) ≤ 2^s := by exact_mod_cast s.lt_two_pow_self.le
   have hh : (2 : ℝ)^s ≤ (height s : ℝ) := by exact_mod_cast pow_le_height s
@@ -172,7 +171,7 @@ theorem likelihood_eq_top_iff (y : ℕ → ℝ) : model.likelihood y 0 = ∞ ↔
 /-- The exceptional observations form a null set for the model's reference measure. -/
 theorem measure_likelihood_eq_top : model.ref {v : ℝ | model.likelihood (fun _ ↦ v) 0 = ∞} = 0 := by
   simp only [likelihood_eq_top_iff]
-  change (volume.restrict (Icc (0 : ℝ) 1)) {0} = 0
+  simp only [model, Set.ofPred_eq_eq_singleton]
   exact measure_singleton _
 
 end TauCeti.Examples.HMMInfiniteLikelihood
