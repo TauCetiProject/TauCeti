@@ -7,7 +7,7 @@ module
 
 public import TauCeti.GroupTheory.SpecificGroups.Sporadic.Conway.Frame
 public import TauCeti.GroupTheory.SpecificGroups.Sporadic.Conway.Sextet
-public import TauCeti.LinearAlgebra.IntegralLattice.Rank24.Leech.NormEightVectors
+public import TauCeti.LinearAlgebra.IntegralLattice.Rank24.Leech.NormEightVectors.Basic
 
 /-!
 # `Co₀` is transitive on the vectors of norm eight, and Conway's generators
