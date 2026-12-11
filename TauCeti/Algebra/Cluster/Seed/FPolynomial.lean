@@ -395,8 +395,9 @@ theorem principalLaurent_eq_prod_gMatrix_mul_aeval_fPolynomial
       ((∏ i : K, LaurentRing.unitX (R := ℤ) (Sum.inl i) ^ B.gMatrix w i j :
           (LaurentRing ℤ (K ⊕ K))ˣ) : LaurentRing ℤ (K ⊕ K)) *
         MvPolynomial.aeval (fun l : K ↦ (B.principalHatVar l : LaurentRing ℤ (K ⊕ K)))
-          (B.fPolynomial w j) :=
-  B.principalLaurent_eq_mutableUnitPow_mul_aeval_fPolynomial w j
+          (B.fPolynomial w j) := by
+  simpa only [mutableUnitPow, Matrix.col_apply] using
+    B.principalLaurent_eq_mutableUnitPow_mul_aeval_fPolynomial w j
 
 private theorem principalHatVar_eq_single (B : ExchangeMatrix (Function.Embedding.refl K)) (l : K) :
     (B.principalHatVar l : LaurentRing ℤ (K ⊕ K)) =

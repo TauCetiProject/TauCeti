@@ -243,6 +243,7 @@ theorem mapAlgHom_polynomialLaurentSumAlgEquiv
 
 /-- Evaluating the left variables at units commutes with reading polynomial coefficients as
 Laurent polynomials. -/
+@[simp]
 theorem toLaurent_aeval (x : K → (MvPolynomial J R)ˣ) (q : LaurentRing (MvPolynomial J R) K) :
     MvPolynomial.toLaurent (aeval x q) =
       aeval (fun k ↦ Units.map
@@ -256,6 +257,7 @@ theorem toLaurent_aeval (x : K → (MvPolynomial J R)ˣ) (q : LaurentRing (MvPol
 
 /-- Evaluating the regrouped left variables at units `x` evaluates a Laurent polynomial in
 `K ⊕ J` at `x` on `K` and at the variables on `J`. -/
+@[simp]
 theorem aeval_sumAlgEquiv (x : K → (LaurentRing R J)ˣ) (p : LaurentRing R (K ⊕ J)) :
     aeval x (sumAlgEquiv R K J p) = aeval (Sum.elim x unitX) p := by
   have h : ((aeval (R := LaurentRing R J) x).restrictScalars R).comp (sumAlgEquiv R K J).toAlgHom =
