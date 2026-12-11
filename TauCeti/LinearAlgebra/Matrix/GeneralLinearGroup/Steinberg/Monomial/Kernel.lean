@@ -262,17 +262,32 @@ private theorem ker_diagonalSubgroupDiag (hn : 3 ≤ n) :
     mem_monomialKernel_iff, ← diagGL_injective.eq_iff, diagGL_diagonalSubgroupDiag, map_one]
   exact ⟨fun h ↦ ⟨diagonalSubgroup_le_monomialSubgroup x.property, h⟩, And.right⟩
 
-private theorem range_diagonalSubgroupDiag :
-    (diagonalSubgroupDiag (R := R) (n := n)).range =
-      (Matrix.GeneralLinearGroup.det.comp diagGL).ker := by
-  refine le_antisymm ?_ fun d hd ↦ ?_
-  · rintro _ ⟨x, rfl⟩
+/-- The diagonal entries of the image in `GL_n(R)` of an element of `H_n(R)`, as a family of units
+with product one. -/
+private noncomputable def diagonalSubgroupTorus :
+    diagonalSubgroup (Fin n) R →*
+      (Matrix.GeneralLinearGroup.det.comp (diagGL (k := R) (ι := Fin n))).ker :=
+  diagonalSubgroupDiag.codRestrict _ fun x ↦ by
     rw [MonoidHom.mem_ker, MonoidHom.comp_apply, diagGL_diagonalSubgroupDiag]
     exact det_toGL _
-  rw [MonoidHom.mem_ker, MonoidHom.comp_apply, det_diagGL] at hd
-  refine ⟨⟨_, adjacentDiagonalProd_mem_diagonalSubgroup fun i ↦ Fin.partialProd d (strand i).succ⟩,
-    diagGL_injective ?_⟩
-  rw [diagGL_diagonalSubgroupDiag, toGL_adjacentDiagonalProd, prod_mulSingle_partialProd hd]
+
+private theorem coe_diagonalSubgroupTorus (x : diagonalSubgroup (Fin n) R) :
+    (diagonalSubgroupTorus x : Fin n → Rˣ) = diagonalSubgroupDiag x := by
+  rw [diagonalSubgroupTorus, MonoidHom.codRestrict_apply]
+
+private theorem ker_diagonalSubgroupTorus (hn : 3 ≤ n) :
+    (diagonalSubgroupTorus (R := R) (n := n)).ker =
+      (symbolSubgroup R hn).subgroupOf (diagonalSubgroup (Fin n) R) := by
+  rw [diagonalSubgroupTorus, MonoidHom.ker_codRestrict, ker_diagonalSubgroupDiag hn]
+
+private theorem diagonalSubgroupTorus_surjective :
+    Function.Surjective (diagonalSubgroupTorus (R := R) (n := n)) := fun d ↦ by
+  have hd := MonoidHom.mem_ker.1 d.property
+  rw [MonoidHom.comp_apply, det_diagGL] at hd
+  refine ⟨⟨_, adjacentDiagonalProd_mem_diagonalSubgroup
+    fun i ↦ Fin.partialProd (d : Fin n → Rˣ) (strand i).succ⟩, Subtype.ext (diagGL_injective ?_)⟩
+  rw [coe_diagonalSubgroupTorus, diagGL_diagonalSubgroupDiag, toGL_adjacentDiagonalProd,
+    prod_mulSingle_partialProd hd]
 
 variable (R) in
 /-- **The diagonal subgroup modulo the symbols is the determinant-one unit torus** (Milnor, proof
@@ -284,9 +299,8 @@ coordinates `h_{0,1}(c₀) ⋯ h_{n-2,n-1}(c_{n-2})` of `H_n(R) / S_n(R)` the in
 noncomputable def diagonalSubgroupQuotientMulEquivTorus (hn : 3 ≤ n) :
     diagonalSubgroup (Fin n) R ⧸ (symbolSubgroup R hn).subgroupOf (diagonalSubgroup (Fin n) R) ≃*
       (Matrix.GeneralLinearGroup.det.comp (diagGL (k := R) (ι := Fin n))).ker :=
-  (QuotientGroup.quotientMulEquivOfEq (ker_diagonalSubgroupDiag hn).symm).trans
-    ((QuotientGroup.quotientKerEquivRange _).trans
-      (MulEquiv.subgroupCongr range_diagonalSubgroupDiag))
+  (QuotientGroup.quotientMulEquivOfEq (ker_diagonalSubgroupTorus hn).symm).trans
+    (QuotientGroup.quotientKerEquivOfSurjective _ diagonalSubgroupTorus_surjective)
 
 /-- The isomorphism `H_n(R) / S_n(R) ≃ {d | d₀ ⋯ d_{n-1} = 1}` sends the class of `x` to the
 diagonal entries of the image of `x` in `GL_n(R)`. -/
@@ -295,11 +309,10 @@ theorem diagGL_diagonalSubgroupQuotientMulEquivTorus_mk (hn : 3 ≤ n)
     (x : diagonalSubgroup (Fin n) R) :
     diagGL (diagonalSubgroupQuotientMulEquivTorus R hn x : Fin n → Rˣ) =
       toGL (x : IndexedSteinbergGroup (Fin n) R) := by
-  rw [diagonalSubgroupQuotientMulEquivTorus, MulEquiv.trans_apply, MulEquiv.trans_apply,
-    QuotientGroup.quotientMulEquivOfEq_mk, MulEquiv.subgroupCongr_apply]
-  -- By definition `quotientKerEquivRange` applies `QuotientGroup.rangeKerLift`, the lift of
-  -- `rangeRestrict`, which sends the class of `x` to `diagonalSubgroupDiag x` (`lift_mk`).
-  exact diagGL_diagonalSubgroupDiag x
+  rw [diagonalSubgroupQuotientMulEquivTorus, MulEquiv.trans_apply,
+    QuotientGroup.quotientMulEquivOfEq_mk, QuotientGroup.quotientKerEquivOfSurjective,
+    QuotientGroup.quotientKerEquivOfRightInverse_apply, QuotientGroup.kerLift_mk,
+    coe_diagonalSubgroupTorus, diagGL_diagonalSubgroupDiag]
 
 /-- **Coordinates on the torus** (Milnor, proof of Theorem 9.11): the inverse of the isomorphism
 `H_n(R) / S_n(R) ≃ {d | d₀ ⋯ d_{n-1} = 1}` sends `d` to the class of the product
