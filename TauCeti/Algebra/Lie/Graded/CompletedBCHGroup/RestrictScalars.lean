@@ -77,6 +77,26 @@ theorem log_truncatedBCHRestrictScalarsEquiv_symm (k : ℕ) (x : BCHGroup (d.tru
     (d.log_truncatedBCHRestrictScalarsEquiv ℒ k
       ((d.truncatedBCHRestrictScalarsEquiv (R := R) ℒ k).symm x)).symm
 
+/-- Transport a BCH subgroup of the rational scalar restriction whose Lie subalgebra is cut out
+by vanishing homogeneous components. Its image consists of the elements whose logarithm has the
+same components vanishing in the original truncation. -/
+theorem mem_map_bchSubgroup_truncatedBCHRestrictScalarsEquiv_iff (k : ℕ) {P : N → Prop}
+    {K : LieSubalgebra ℚ (d.truncatedLie (fun n => (ℒ n).restrictScalars ℚ) k)}
+    (hK : ∀ x, x ∈ K ↔ ∀ n, P n →
+      (DirectSum.decompose (d.truncatedGrading (fun n => (ℒ n).restrictScalars ℚ) k) x n :
+        d.truncatedLie (fun n => (ℒ n).restrictScalars ℚ) k) = 0)
+    {a : BCHGroup (d.truncatedLie ℒ k)} :
+    a ∈ K.bchSubgroup.map (d.truncatedBCHRestrictScalarsEquiv ℒ k).toMonoidHom ↔
+      ∀ n, P n →
+        (DirectSum.decompose (d.truncatedGrading ℒ k) (BCHGroup.log a) n : d.truncatedLie ℒ k) =
+          0 := by
+  let e := d.truncatedRestrictScalarsEquiv (R := ℚ) ℒ k
+  rw [Subgroup.mem_map_equiv, LieSubalgebra.mem_bchSubgroup,
+    log_truncatedBCHRestrictScalarsEquiv_symm, hK]
+  refine forall₂_congr fun n _ => ?_
+  rw [← map_eq_zero_iff e e.injective, d.truncatedRestrictScalarsEquiv_decompose ℒ k n,
+    LieEquiv.apply_symm_apply]
+
 /-- The inverse finite comparison preserves exponentials via the inverse Lie quotient comparison. -/
 @[simp]
 theorem truncatedBCHRestrictScalarsEquiv_symm_exp (k : ℕ) (x : d.truncatedLie ℒ k) :

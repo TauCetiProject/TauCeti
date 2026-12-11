@@ -60,13 +60,10 @@ def labelSubgroup (S : Set V) (k : ℕ) : Subgroup (BCHGroup (d.truncatedLie ℒ
 theorem mem_labelSubgroup_iff_log_mem {S : Set V} {k : ℕ} {a : BCHGroup (d.truncatedLie ℒ k)} :
     a ∈ s.labelSubgroup d ℒ S k ↔
       BCHGroup.log a ∈ orthogonalLieSubalgebra (d.truncatedGrading ℒ k) (s.evaluation '' S) := by
-  let e := d.truncatedRestrictScalarsEquiv (R := ℚ) ℒ k
-  rw [labelSubgroup, Subgroup.mem_map_equiv, LieSubalgebra.mem_bchSubgroup,
-    d.log_truncatedBCHRestrictScalarsEquiv_symm, mem_orthogonalLieSubalgebra_iff,
-    mem_orthogonalLieSubalgebra_iff]
-  refine forall₂_congr fun θ _ => forall₂_congr fun n _ => ?_
-  rw [← map_eq_zero_iff e e.injective, d.truncatedRestrictScalarsEquiv_decompose ℒ k n,
-    LieEquiv.apply_symm_apply]
+  rw [labelSubgroup, orthogonalLieSubalgebra_def, orthogonalLieSubalgebra_def,
+    mem_supportedLieSubalgebra_iff]
+  exact d.mem_map_bchSubgroup_truncatedBCHRestrictScalarsEquiv_iff ℒ k fun _ =>
+    mem_supportedLieSubalgebra_iff _ _ _
 
 /-- The order-`k` logarithm of a label has zero component at every degree detected by
 an evaluation on its support. -/

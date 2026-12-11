@@ -53,12 +53,9 @@ noncomputable def truncatedSignSubgroup (k : ℕ) (s : SignType) :
 @[simp]
 theorem mem_truncatedSignSubgroup {k : ℕ} {s : SignType} {a : BCHGroup (d.truncatedLie ℒ k)} :
     a ∈ d.truncatedSignSubgroup ℒ θ k s ↔ log a ∈ signSubalgebra (d.truncatedGrading ℒ k) θ s := by
-  let e := d.truncatedRestrictScalarsEquiv (R := ℚ) ℒ k
-  rw [truncatedSignSubgroup, Subgroup.mem_map_equiv, LieSubalgebra.mem_bchSubgroup,
-    log_truncatedBCHRestrictScalarsEquiv_symm, mem_signSubalgebra_iff, mem_signSubalgebra_iff]
-  refine forall₂_congr fun n _ => ?_
-  rw [← map_eq_zero_iff e e.injective, d.truncatedRestrictScalarsEquiv_decompose ℒ k n,
-    LieEquiv.apply_symm_apply]
+  rw [truncatedSignSubgroup, mem_signSubalgebra_iff]
+  exact d.mem_map_bchSubgroup_truncatedBCHRestrictScalarsEquiv_iff ℒ k fun _ =>
+    mem_signSubalgebra_iff _ _
 
 /-- Lowering the degree cutoff maps each sign subgroup onto the corresponding sign subgroup. -/
 @[simp]
