@@ -205,10 +205,8 @@ private lemma injective_rTensor_sectionsDifference [Finite ι]
   have hF (a : (∀ ij : ι × ι, Γ(X, U ij.1 ⊓ U ij.2)) × R) (b : S) :
       F (a ⊗ₜ b) = (fun ij ↦ e ij (a.1 ij ⊗ₜ b), a.2 • b) := by
     obtain ⟨c, r⟩ := a
-    unfold F
-    rw [AddEquiv.trans_apply]
-    simp only [LinearEquiv.coe_toAddEquiv, LinearEquiv.coe_addEquiv_apply,
-      TensorProduct.prodLeft_tmul]
+    simp only [F, AddEquiv.trans_apply, LinearEquiv.coe_toAddEquiv,
+      LinearEquiv.coe_addEquiv_apply, TensorProduct.prodLeft_tmul]
     dsimp only [AddEquiv.prodCongr, AddEquiv.coe_mk, Equiv.prodCongr_apply]
     apply Prod.ext
     · funext ij
@@ -235,8 +233,7 @@ private lemma injective_rTensor_sectionsDifference [Finite ι]
         rw [← Algebra.smul_def, map_smul,
           evaluateSections_pullback U i₀ s hs hU₀ s' hs' hcomm hU₀', Algebra.smul_def, smul_eq_mul,
           mul_comm]
-  intro x y hxy
-  exact E.injective (hinj ((h x).symm.trans ((congrArg F hxy).trans (h y))))
+  exact fun x y hxy ↦ E.injective (hinj ((h x).symm.trans ((congrArg F hxy).trans (h y))))
 
 end BaseChange
 
