@@ -30,7 +30,8 @@ sequences split `k`-linearly (`TauCeti.TateCohomology.δ_cup_of_leftInverse`). T
 
 ## Main statements
 
-* `TauCeti.TateCohomology.cupH0_eq_flip_cup0H`: graded commutativity in bidegree `(p, 0)`.
+* `TauCeti.TateCohomology.cup0H_apply` (registered here as a simp lemma in the reverse direction):
+  graded commutativity in bidegree `(p, 0)`.
 * `TauCeti.TateCohomology.cup0H_eq_flip_cupH0`: graded commutativity in bidegree `(0, q)`.
 * `TauCeti.TateCohomology.cup_gradedComm`: graded commutativity in all integer bidegrees.
 * `TauCeti.TateCohomology.cup_right_comm`: `(x ∪ y) ∪ z` and `(x ∪ z) ∪ y` agree up to the Koszul
@@ -52,16 +53,7 @@ namespace TauCeti.TateCohomology
 
 variable {k G : Type u} [CommRing k] [Group G] [Fintype G]
 
-/-- **Graded commutativity in bidegree `(p, 0)`**: after braiding the coefficients, cupping a
-degree-`p` class with a degree-zero class agrees with cupping in the opposite order. The Koszul
-sign is trivial because the second degree is zero. -/
-@[simp]
-theorem cupH0_eq_flip_cup0H (M N : Rep k G) (p : ℤ)
-    (x : tateCohomology M p) (y : tateCohomology N 0) :
-    (tateCohomologyFunctor p).map (β_ M N).hom
-        (cupH0 M N p x y) =
-      cup0H N M p y x :=
-  (cup0H_apply p y x).symm
+attribute [simp ←] cup0H_apply
 
 /-- **Graded commutativity in bidegree `(0, q)`**: after braiding the coefficients, cupping a
 degree-zero class with a degree-`q` class agrees with cupping in the opposite order. The Koszul
@@ -86,7 +78,7 @@ private theorem cup_gradedComm_zero (M N : Rep k G) {p r : ℤ} (h : p + 0 = r)
       (p * 0).negOnePow • cup N M 0 p r (by omega) y x := by
   obtain rfl : p = r := by omega
   rw [cup_zero_right, cup_zero_left, mul_zero, Int.negOnePow_zero, one_smul]
-  exact cupH0_eq_flip_cup0H M N p x y
+  exact (cup0H_apply p y x).symm
 
 /-- The upward step in the proof of `cup_gradedComm`: graded commutativity in bidegree `(p, q)`
 for the upward shift of `N`, where `0 ≤ q`, implies it in bidegree `(p, q + 1)` for `N`. -/

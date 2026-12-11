@@ -216,15 +216,17 @@ theorem quasiIso_cechAugmentation_prod_iff [HasProducts.{w} AddCommGrpCat.{v}] (
   rintro T hT rfl
   rw [Subsingleton.elim hT isTerminalTop]
 
-/-- A finite product of rational subsets of `W`, computed in the meet-semilattice `Set.Iic W`, is a
-rational subset: it is the intersection of the factors. -/
-lemma prod_mem_spaRationalOpens [IsHuberRing A] {W : Opens ↥(spa Aplus)} {m : ℕ}
-    (Y : Fin (m + 1) → Set.Iic W) (hY : ∀ j, (Y j).val ∈ spaRationalOpens Aplus) :
+/-- The categorical product in `Set.Iic W`, a meet-semilattice, of a nonempty finite family of
+rational subsets of `W` is a rational subset: it is the intersection of the factors. -/
+lemma prod_mem_spaRationalOpens [IsHuberRing A] {W : Opens ↥(spa Aplus)} {ι : Type*} [Finite ι]
+    [Nonempty ι] (Y : ι → Set.Iic W) (hY : ∀ j, (Y j).val ∈ spaRationalOpens Aplus) :
     (∏ᶜ Y).val ∈ spaRationalOpens Aplus := by
+  obtain ⟨i⟩ := ‹Nonempty ι›
+  have := Fintype.ofFinite ι
   -- the intersection of the factors lies in `W`, so it is an object of `Set.Iic W` mapping to
   -- every factor, hence to their product
   let Z : Set.Iic W := ⟨Finset.univ.inf fun j ↦ (Y j).val, Set.mem_Iic.2
-    ((Finset.inf_le (Finset.mem_univ (0 : Fin (m + 1)))).trans (Set.mem_Iic.1 (Y 0).property))⟩
+    ((Finset.inf_le (Finset.mem_univ i)).trans (Set.mem_Iic.1 (Y i).property))⟩
   have hZ : Z ⟶ ∏ᶜ Y := Pi.lift fun j ↦ homOfLE (Subtype.mk_le_mk.2
     (Finset.inf_le (Finset.mem_univ j)))
   have e : (∏ᶜ Y).val = Finset.univ.inf fun j ↦ (Y j).val :=
