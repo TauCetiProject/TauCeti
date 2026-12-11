@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.MvPolynomial.Rename
 public import Mathlib.RingTheory.MvPolynomial.DeterminantalIdeal
+public import TauCeti.RingTheory.MvPolynomial.DeterminantalIdeal
 
 /-!
 # Matched determinant polynomials
@@ -68,12 +69,8 @@ injective column map `i'` is a nonzero polynomial. -/
 theorem variableMinor_ne_zero [Nontrivial R] [Fintype l] [DecidableEq l] (τ : Φ) {i : l → N}
     {i' : l → L} (hi : i.Injective) (hi' : i'.Injective) :
     (variableMinor τ i i' : MvPolynomial (Φ × N × L) R) ≠ 0 := by
-  have h : (mvPolynomialX N L R).submatrix i i' =
-      (mvPolynomialX l l R).map (rename (Prod.map i i')) := by ext; simp [mvPolynomialX_apply]
-  rw [variableMinor_def, map_ne_zero_iff _ (rename_injective _ (Prod.mk_right_injective τ)),
-    mvPolynomialMinor_eq_det_submatrix, h, ← AlgHom.mapMatrix_apply, ← AlgHom.map_det,
-    map_ne_zero_iff _ (rename_injective _ (hi.prodMap hi'))]
-  exact det_mvPolynomialX_ne_zero l R
+  rw [variableMinor_def, map_ne_zero_iff _ (rename_injective _ (Prod.mk_right_injective τ))]
+  exact mvPolynomialMinor_ne_zero hi hi'
 
 /-- Mapping coefficients of `variableMinor τ i i'` along `φ` gives the same minor over `S`. -/
 @[simp]
