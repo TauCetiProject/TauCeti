@@ -12,6 +12,7 @@ public import Mathlib.LinearAlgebra.QuadraticForm.Basic
 public import Mathlib.LinearAlgebra.UnitaryGroup
 import Mathlib.Analysis.InnerProductSpace.Projection.Basic
 import TauCeti.Algebra.BigOperators.Group.Finset.Piecewise
+import TauCeti.Data.Matrix.Mul
 import TauCeti.LinearAlgebra.Matrix.Trace.Hermitian
 
 /-!
@@ -701,9 +702,8 @@ theorem frobenius_norm_le_of_abs_le_mul_map_abs {m n p : Type*}
   rcases isEmpty_or_nonempty p with hp | hp
   · rw [Subsingleton.elim M 0, Subsingleton.elim B 0, norm_zero, norm_zero, mul_zero]
   have hc := hc hm hp
-  have hprod (i : m) (j : p) : 0 ≤ (A.map abs * B.map abs) i j := by
-    rw [Matrix.mul_apply']
-    exact dotProduct_nonneg_of_nonneg (fun _ ↦ abs_nonneg _) (fun _ ↦ abs_nonneg _)
+  have hprod := Matrix.mul_apply_nonneg (A := A.map abs) (B := B.map abs)
+    (fun _ _ ↦ abs_nonneg _) (fun _ _ ↦ abs_nonneg _)
   calc ‖M‖ ≤ ‖c • (A.map abs * B.map abs)‖ :=
         frobenius_norm_le_of_norm_le fun i j ↦ by
           rw [Matrix.smul_apply, smul_eq_mul, Real.norm_eq_abs, Real.norm_of_nonneg

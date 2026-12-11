@@ -11,6 +11,7 @@ public import Mathlib.Topology.Algebra.TopologicallyNilpotent
 public import Mathlib.Topology.Instances.Matrix
 import Mathlib.Analysis.Asymptotics.Lemmas
 import Mathlib.Topology.UniformSpace.Matrix
+import TauCeti.Data.Matrix.Mul
 import TauCeti.Topology.Instances.Matrix
 
 /-!
@@ -207,9 +208,8 @@ theorem linfty_opNorm_le_of_abs_le_mul_map_abs {m n p : Type*} [Fintype m] [Fint
   rcases isEmpty_or_nonempty p with hp | hp
   · rw [Subsingleton.elim M 0, Subsingleton.elim B 0, norm_zero, norm_zero, mul_zero]
   have hc := hc hm hp
-  have hprod (i : m) (j : p) : 0 ≤ (A.map abs * B.map abs) i j := by
-    rw [Matrix.mul_apply']
-    exact dotProduct_nonneg_of_nonneg (fun _ ↦ abs_nonneg _) (fun _ ↦ abs_nonneg _)
+  have hprod := Matrix.mul_apply_nonneg (A := A.map abs) (B := B.map abs)
+    (fun _ _ ↦ abs_nonneg _) (fun _ _ ↦ abs_nonneg _)
   refine linfty_opNorm_le_of_sum_norm_le (by positivity) fun i ↦ ?_
   calc ∑ j, ‖M i j‖ ≤ ∑ j, c * ‖(A.map abs * B.map abs) i j‖ :=
         Finset.sum_le_sum fun j _ ↦ by
