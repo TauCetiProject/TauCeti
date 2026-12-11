@@ -97,8 +97,9 @@ private theorem etaTwentyThree_eq_euler (τ : ℍ) :
 
 private theorem cuspFunction_etaTwentyThree_eventuallyEq :
     cuspFunction 1 etaTwentyThree =ᶠ[𝓝 0] etaTwentyThreeEuler := by
-  rw [show ⇑etaTwentyThree = fun τ : ℍ ↦ etaTwentyThreeEuler (Function.Periodic.qParam 1 τ) from
-    funext etaTwentyThree_eq_euler]
+  have heuler : ⇑etaTwentyThree = fun τ : ℍ ↦ etaTwentyThreeEuler (Function.Periodic.qParam 1 τ) :=
+    funext etaTwentyThree_eq_euler
+  rw [heuler]
   exact TauCeti.UpperHalfPlane.cuspFunction_comp_qParam_eventuallyEq one_pos
     analyticAt_etaTwentyThreeEuler.continuousAt
 
@@ -139,8 +140,9 @@ theorem qExpansion_etaTwentyThreeMulDiscriminant :
     simpa only [CuspForm.coe_discriminant] using
       ModularFormClass.analyticAt_cuspFunction_zero CuspForm.discriminant one_pos
         one_mem_strictPeriods_SL
-  rw [coe_mulDiscriminant, show ⇑(CuspForm.toModularFormₗ etaTwentyThree) = ⇑etaTwentyThree from
-    funext (CuspForm.toModularFormₗ_apply _)]
+  have hcoe : ⇑(CuspForm.toModularFormₗ etaTwentyThree) = ⇑etaTwentyThree :=
+    funext (CuspForm.toModularFormₗ_apply _)
+  rw [coe_mulDiscriminant, hcoe]
   exact qExpansion_mul analyticAt_cuspFunction_etaTwentyThree hΔ
 
 /-- `f Δ = q² - 25q³ + ⋯`. -/

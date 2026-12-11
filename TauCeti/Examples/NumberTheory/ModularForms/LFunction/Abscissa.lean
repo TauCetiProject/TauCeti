@@ -35,7 +35,7 @@ namespace TauCeti.Examples.EisensteinAbscissa
 private theorem coeff_E₄_eq {n : ℕ} (hn : n ≠ 0) :
     (qExpansion 1 E₄).coeff n = ((240 : ℂ) • ↗(sigmaC 3)) n := by
   rw [TauCeti.ModularForm.E₄_qExpansion_coeff_of_ne_zero hn, Pi.smul_apply, smul_eq_mul,
-    show (3 : ℂ) = ((3 : ℕ) : ℂ) by norm_num, sigmaC_natCast]
+    (Nat.cast_ofNat : ((3 : ℕ) : ℂ) = 3).symm, sigmaC_natCast]
   simp
 
 /-- `L(E₄, s) = 240 ζ(s) ζ(s - 3)` for `Re s > 4`. -/
