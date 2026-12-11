@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.BaseChange
 import TauCeti.AlgebraicGeometry.Scheme.Opens
-import Mathlib.RingTheory.TensorProduct.Free
+import Mathlib.RingTheory.TensorProduct.IsBaseChangeFree
 
 /-!
 # Global sections of modules pulled back from a field
@@ -72,9 +72,7 @@ private lemma exists_basis_pullbackSectionsLE {ι : Type u}
   have hφ : IsBaseChange Γ(B, V) φ :=
     b.isBaseChange_pullbackSectionsLE N (isAffineOpen_top _) hV le_top (fun _ ↦ rfl) φ
       (fun _ ↦ rfl)
-  refine ⟨(Algebra.TensorProduct.basis Γ(B, V) e).map hφ.equiv, fun j ↦ ?_⟩
-  rw [Module.Basis.map_apply, Algebra.TensorProduct.basis_apply, IsBaseChange.equiv_tmul,
-    one_smul, LinearMap.coe_mk, AddHom.coe_mk]
+  exact ⟨hφ.basis e, fun j ↦ by rw [hφ.basis_apply, LinearMap.coe_mk, AddHom.coe_mk]⟩
 
 omit [N.IsQuasicoherent] in
 /-- A section of `b^* N` over `V` is the combination of the pulled-back basis vectors with its
