@@ -105,9 +105,8 @@ theorem connectedSpace_primeSpectrum_monoidAlgebra_iff_isPGroup :
   obtain ⟨g, hg⟩ := exists_prime_orderOf_dvd_card' q hqdvd
   let P := Subgroup.zpowers g
   let _ : Fintype P := Fintype.ofFinite P
-  have hcard : Fintype.card P = q := by
-    simpa only [Nat.card_eq_fintype_card] using (Nat.card_zpowers g).trans hg
-  have hnz : (Fintype.card P : ZMod p) ≠ 0 := by simpa only [hcard] using hqk
+  have hcard : Nat.card P = q := (Nat.card_zpowers g).trans hg
+  have hnz : (Nat.card P : ZMod p) ≠ 0 := by simpa only [hcard] using hqk
   -- Embed the prime-field average to reuse its idempotence and nontriviality.
   let φ := MonoidAlgebra.mapRingHom G (ZMod.castHom (dvd_refl p) R)
   have hφ : Function.Injective φ :=

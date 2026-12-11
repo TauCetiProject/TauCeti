@@ -145,9 +145,8 @@ namespace Subgroup
 theorem finite_leftRel {G : Type*} [Group G] (K : Subgroup G) [Finite K] (x : G) :
     {y | QuotientGroup.leftRel K y x}.Finite := by
   let : Finite K.op := Finite.of_equiv K K.equivOp
-  -- The left-coset relation is the orbit relation for right multiplication by `K`.
-  change (MulAction.orbit K.op x).Finite
-  exact Finite.finite_mulAction_orbit x
+  simpa only [QuotientGroup.leftRel, MulAction.orbitRel_apply, Set.ofPred_mem_eq] using
+    (Finite.finite_mulAction_orbit (M := K.op) x)
 
 /-- An equivalence obtained by casting the identity of a subtype along an equality of subtypes of
 the same type does not move underlying elements. -/

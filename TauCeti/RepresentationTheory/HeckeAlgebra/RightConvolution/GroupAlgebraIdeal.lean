@@ -6,17 +6,17 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.HeckeAlgebra.GroupAlgebraCorner
-public import TauCeti.RepresentationTheory.HeckeAlgebra.Level
+public import TauCeti.RepresentationTheory.HeckeAlgebra.RightConvolution.Basic
 public import TauCeti.RepresentationTheory.OfMulAction.Coset.GroupAlgebraIdeal
 public import TauCeti.RingTheory.Idempotents.Hom
 
 /-!
-# Right convolution on the finite coset permutation representation
+# Right convolution on the subgroup-average left ideal
 
-If the group order is nonzero in the coefficient field, the Hecke operator on the coset
-permutation representation acts by normalized convolution. When
-the subgroup order is nonzero, the coset-constant coefficient lift to the subgroup-average
-left ideal intertwines the operator with right multiplication by the corner element.
+The coset-constant coefficient lift intertwines the Hecke operator on the coset
+permutation representation with right multiplication by the subgroup-average corner element.
+The coefficients of this right multiplication are given by normalized convolution when the
+group order is nonzero in the coefficient field.
 -/
 
 public section
@@ -27,37 +27,6 @@ open TauCeti
 namespace Subgroup.HeckeFunctionAlgebra
 
 variable {G : Type*} [Group G] {K : Subgroup G}
-
-private theorem normalizedConvolution_toNormalizedFunction_apply {k : Type*} [Semifield k]
-    [Fintype G] (hG : (Fintype.card G : k) ≠ 0) (v : G → k) (f : K.HeckeFunctionAlgebra k)
-    (x : G) :
-    normalizedConvolution v f.toNormalizedFunction x =
-      (Nat.card K : k)⁻¹ * countingConvolution v f x := by
-  rw [normalizedConvolution_apply, toNormalizedFunction_eq_card_div_smul,
-    countingConvolution_smul_right, Pi.smul_apply, smul_eq_mul, div_eq_mul_inv,
-    mul_assoc (Fintype.card G : k), inv_mul_cancel_left₀ hG]
-
-private theorem heckeConv_cosetCoeff_eq_inv_card_mul_countingConvolution {k : Type*} [Field k]
-    [Fintype G] (hK : (Nat.card K : k) ≠ 0) (f : K.HeckeFunctionAlgebra k)
-    (v : k[G ⧸ K]) (x : G) :
-    K.heckeConv (fun y : G ↦ v.coeff (y : G ⧸ K)) f x =
-      (Nat.card K : k)⁻¹ * countingConvolution (fun y : G ↦ v.coeff (y : G ⧸ K)) f x := by
-  rw [K.countingConvolution_apply_eq_natCast_card_mul_heckeConv
-    (fun y _ hg ↦ congrArg v.coeff (QuotientGroup.mk_mul_of_mem y hg))
-    (fun _ _ h ↦ f.isHeckeFunction.mul_left _ h), inv_mul_cancel_left₀ hK]
-
-/-- When the group order is nonzero in `k`, the operator `toRightConvolutionAlgEquiv f`
-acts by normalized convolution of the coset-constant lift of the input with
-`f.toNormalizedFunction`. -/
-theorem coeff_unop_toRightConvolutionAlgEquiv_apply_eq_normalizedConvolution {k : Type*}
-    [Field k] [Fintype G]
-    (hG : (Fintype.card G : k) ≠ 0) (f : K.HeckeFunctionAlgebra k) (v : k[G ⧸ K]) (x : G) :
-    ((toRightConvolutionAlgEquiv f).unop v).coeff (x : G ⧸ K) =
-      normalizedConvolution (fun y : G ↦ v.coeff (y : G ⧸ K)) f.toNormalizedFunction x := by
-  have hK := K.natCast_card_ne_zero_of_natCast_fintypeCard_group_ne_zero hG
-  rw [coeff_unop_toRightConvolutionAlgEquiv_apply,
-    heckeConv_cosetCoeff_eq_inv_card_mul_countingConvolution hK,
-    normalizedConvolution_toNormalizedFunction_apply hG]
 
 /-- When the group order is nonzero in the coefficient field, right multiplication
 by the corner element is normalized convolution of the input ideal element's coefficients

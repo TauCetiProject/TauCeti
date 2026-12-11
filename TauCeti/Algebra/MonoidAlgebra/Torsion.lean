@@ -83,10 +83,7 @@ theorem isMulTorsionFree_of_isReduced_monoidAlgebra_of_connectedSpace
   · let P := Subgroup.zpowers y
     have hyfinite : IsOfFinOrder y := orderOf_ne_zero_iff.mp (hy_order ▸ hp.ne_zero)
     let _ : Fintype P := Fintype.ofEquiv (Fin (orderOf y)) (finEquivZPowers hyfinite)
-    have hcard : Fintype.card P = p := by
-      have hcard' : Fintype.card P = orderOf y := by
-        simpa using (Fintype.card_congr (finEquivZPowers hyfinite)).symm
-      exact hcard'.trans hy_order
+    have hcard : Nat.card P = p := (Nat.card_zpowers y).trans hy_order
     have havg := isIdempotentElem_groupAlgebraSubgroupAverage k P
     rcases havg.eq_zero_or_eq_one_of_preconnectedSpace with hzero | hone
     · exact groupAlgebraSubgroupAverage_ne_zero k P

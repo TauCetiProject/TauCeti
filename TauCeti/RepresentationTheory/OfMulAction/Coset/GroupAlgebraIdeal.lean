@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.MonoidAlgebra.SubgroupCharSum
+public import TauCeti.Algebra.MonoidAlgebra.LeftCoset.SubgroupAverage
 public import TauCeti.RepresentationTheory.OfModule
 
 /-!

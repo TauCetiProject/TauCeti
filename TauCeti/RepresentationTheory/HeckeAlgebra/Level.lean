@@ -281,6 +281,12 @@ noncomputable def toRightConvolutionAlgEquiv :
       AlgEquiv.op (toIntertwiningMapAlgEquiv G (G ⧸ K) A)
 
 open PermutationHecke in
+private theorem unop_toRightConvolutionAlgEquiv (f : K.HeckeFunctionAlgebra A) :
+    (toRightConvolutionAlgEquiv f).unop =
+      toIntertwiningMap G (G ⧸ K) A (transpose G (G ⧸ K) A (toLevelAlgEquiv K A f)) := by
+  simp [toRightConvolutionAlgEquiv]
+
+open PermutationHecke in
 /-- Right convolution in coset-sum coordinates has kernel `(xK, yK) ↦ f (y⁻¹ * x)`. -/
 theorem coeff_unop_toRightConvolutionAlgEquiv_apply (f : K.HeckeFunctionAlgebra A)
     (v : MonoidAlgebra A (G ⧸ K)) (x : G) :
@@ -290,7 +296,8 @@ theorem coeff_unop_toRightConvolutionAlgEquiv_apply (f : K.HeckeFunctionAlgebra 
       (toLevelAlgEquiv K A f : (G ⧸ K) × (G ⧸ K) → A) (q, (x : G ⧸ K)) =
         f (q.out⁻¹ * x) := by
     conv_lhs => rw [← QuotientGroup.out_eq' q, toLevelAlgEquiv_apply_mk]
-  simp [toRightConvolutionAlgEquiv, toEnd_apply, heckeConv_def, hkernel, mul_comm]
+  rw [unop_toRightConvolutionAlgEquiv, coeff_toIntertwiningMap_apply, toEnd_apply, heckeConv_def]
+  simp [hkernel, mul_comm]
 
 open PermutationHecke in
 /-- On the coset basis vector `c • yK`, right convolution by `f` has coefficient
@@ -299,7 +306,9 @@ open PermutationHecke in
     (f : K.HeckeFunctionAlgebra A) (y x : G) (c : A) :
     ((toRightConvolutionAlgEquiv f).unop (MonoidAlgebra.single (y : G ⧸ K) c)).coeff
         (x : G ⧸ K) = c * f (y⁻¹ * x) := by
-  simp [toRightConvolutionAlgEquiv]
+  rw [unop_toRightConvolutionAlgEquiv, coeff_toIntertwiningMap_apply,
+    MonoidAlgebra.coeff_single, toEnd_single]
+  simp
 
 /-- Recover a Hecke function from its operator applied to the identity coset. -/
 @[simp] theorem toRightConvolutionAlgEquiv_symm_apply
@@ -307,7 +316,9 @@ open PermutationHecke in
       (Representation.ofMulAction A G (G ⧸ K)))ᵐᵒᵖ) (x : G) :
     toRightConvolutionAlgEquiv.symm T x =
       (T.unop (MonoidAlgebra.single ((1 : G) : G ⧸ K) 1)).coeff (x : G ⧸ K) := by
-  simp [toRightConvolutionAlgEquiv]
+  obtain ⟨f, rfl⟩ := (toRightConvolutionAlgEquiv (K := K) (A := A)).surjective T
+  rw [AlgEquiv.symm_apply_apply, coeff_unop_toRightConvolutionAlgEquiv_apply_single]
+  simp
 
 /-- **`[K g K]` corresponds to the indicator of `K g K`.** The isomorphism sends the indicator of
 the double coset `K g K` to the basis element `[K g K]` of `H(G, K; A)`, the indicator of the
