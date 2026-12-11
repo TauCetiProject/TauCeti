@@ -58,6 +58,8 @@ ring.
 * `Fintype.sum_eq_add_of_natCard_le_two`: so a sum over such a type is the sum of the values at
   the two elements.
 
+* `TauCeti.natCard_fun_le`: `Nat.card (α → β) ≤ Nat.card β ^ Nat.card α` for arbitrary types,
+  extending Mathlib's `Nat.card_fun` beyond a finite domain.
 * `Nat.card_pi_eq_prod_of_card_eq_one`: `Nat.card (∀ i, X i) = ∏ i ∈ s, Nat.card (X i)` when every
   factor outside `s` has cardinality one.
 * `Nat.card_sigma_eq_finsum`: `Nat.card (Σ i, β i) = ∑ᶠ i, Nat.card (β i)` for finite fibres, where
@@ -166,6 +168,18 @@ theorem Coprime.subsingleton_of_infinite {α β : Type*} [Infinite α]
 end Nat
 
 namespace TauCeti
+
+/-- The function-space cardinality is bounded by the codomain cardinality raised to the
+cardinality of the domain, even when the domain is infinite. In that case the exponent is zero
+and the function space is either subsingleton or infinite. -/
+theorem natCard_fun_le {α β : Type*} : Nat.card (α → β) ≤ Nat.card β ^ Nat.card α := by
+  rcases finite_or_infinite α with hα | hα
+  · rw [Nat.card_fun]
+  · rw [Nat.card_eq_zero_of_infinite (α := α), pow_zero]
+    rcases subsingleton_or_nontrivial β with hβ | hβ
+    · exact Finite.card_le_one_iff_subsingleton.mpr inferInstance
+    · rw [Nat.card_eq_zero_of_infinite]
+      exact Nat.zero_le _
 
 /-- The extended cardinality of the natural numbers strictly below `k` is `k`. -/
 theorem _root_.ENat.card_subtype_natCast_lt (k : ℕ∞) :

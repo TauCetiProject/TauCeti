@@ -7,9 +7,14 @@ module
 
 public import Mathlib.Algebra.Order.Field.Rat
 public import Mathlib.Data.Nat.Totient
+public import TauCeti.Data.Rat.Mediant
 import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Algebra.Order.Field.Basic
 import Mathlib.Data.Rat.Lemmas
+import Mathlib.RingTheory.Coprime.Lemmas
+import Mathlib.Tactic.LinearCombination
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.NormNum
 import TauCeti.Data.Rat.NumDenDvd
 
 /-!
@@ -25,6 +30,13 @@ The elements of `F_n` with denominator exactly `k ≥ 2` are the `φ(k)` fractio
 `0 < h < k` prime to `k`, and those with denominator `1` are `0` and `1`. Hence
 `#F_n = 1 + ∑_{k = 1}^n φ(k)` for `n ≥ 1`.
 
+Two terms `a / b < c / d` of `F_n` are *consecutive* when no term of `F_n` lies strictly between
+them. By the neighbour property this happens exactly when `b c - a d = 1` and `b + d > n`. The
+forward direction compares `c / d` with the explicit successor `p / q` of `a / b`, the solution of
+`b p - a q = 1` with `n - b < q ≤ n`: any term strictly between `a / b` and `p / q` would have
+denominator at least `b + q > n`. The converse is the same denominator bound. Consequently the
+middle one of three consecutive terms is the mediant of its neighbours, reduced to lowest terms.
+
 ## Main definitions
 
 * `Nat.fareySeq n`: the Farey sequence `F_n`, as a `Finset ℚ`.
@@ -35,10 +47,15 @@ The elements of `F_n` with denominator exactly `k ≥ 2` are the `φ(k)` fractio
 * `Nat.fareySeq_mono`: `F_m ⊆ F_n` for `m ≤ n`.
 * `Nat.one_sub_mem_fareySeq_iff`: `1 - x ∈ F_n ↔ x ∈ F_n`.
 * `Nat.card_fareySeq`: `#F_n = 1 + ∑ k ∈ Finset.Icc 1 n, φ k` for `n ≠ 0`.
+* `Nat.lt_and_forall_mem_fareySeq_notMem_Ioo_iff`: two terms `x < y` of `F_n` are consecutive
+  exactly when `y.num * x.den - x.num * y.den = 1` and `n < x.den + y.den`.
+* `Nat.num_mul_den_sub_num_mul_den_eq_one_of_mem_fareySeq`,
+  `Nat.lt_den_add_den_of_mem_fareySeq`: the neighbour property of Farey sequences.
+* `Nat.mediant_eq_of_mem_fareySeq`: the mediant property of Farey sequences.
 
 ## References
 
-* A. Hatcher, *Topology of Numbers*, Section 1.2.
+* A. Hatcher, *Topology of Numbers*, Section 1.1, Proposition 1.1, and Section 1.2.
 * G. H. Hardy and E. M. Wright, *An Introduction to the Theory of Numbers*, Chapter III.
 -/
 
@@ -48,7 +65,7 @@ open Finset
 
 namespace Nat
 
-variable {m n : ℕ} {x : ℚ}
+variable {m n : ℕ} {x y z : ℚ}
 
 /-- The Farey sequence `F_n`: the finite set of rational numbers in `[0, 1]` whose denominator in
 lowest terms is at most `n`. -/
@@ -170,6 +187,87 @@ theorem card_fareySeq (hn : n ≠ 0) : #(fareySeq n) = 1 + ∑ k ∈ Icc 1 n, φ
   | succ n hn1 ih =>
     rw [card_fareySeq_succ (by omega), ih (by omega), sum_Icc_succ_top (by omega), add_assoc]
 
+/-! ### Consecutive terms -/
+
+/-- For `x < 1` in `F_n`, written `a / b` in lowest terms, the solution `p / q` of `b p - a q = 1`
+with `n - b < q ≤ n` belongs to `F_n`. It is the successor of `x` in `F_n`. -/
+private theorem exists_mem_fareySeq_num_mul_den_sub_num_mul_den_eq_one (hx : x ∈ fareySeq n)
+    (hx1 : x < 1) : ∃ z ∈ fareySeq n, z.num * x.den - x.num * z.den = 1 ∧ n < x.den + z.den := by
+  obtain ⟨hx0, -, hxn⟩ := mem_fareySeq.1 hx
+  have ha0 : 0 ≤ x.num := Rat.num_nonneg.2 hx0
+  have hab : x.num < x.den := by simpa using (Rat.lt_iff x 1).1 hx1
+  have hb : (0 : ℤ) < x.den := Int.natCast_pos.2 x.den_pos
+  obtain ⟨u, v, huv⟩ := Rat.isCoprime_num_den x
+  -- Shift the solution `(v, -u)` of `b p - a q = 1` along `(a, b)` so that `n - b < q ≤ n`.
+  obtain ⟨t, ht⟩ : ∃ t : ℤ, t = ((n : ℤ) + u) / x.den := ⟨_, rfl⟩
+  obtain ⟨q, hq⟩ : ∃ q : ℤ, q = -u + x.den * t := ⟨_, rfl⟩
+  obtain ⟨p, hp⟩ : ∃ p : ℤ, p = v + x.num * t := ⟨_, rfl⟩
+  have hmod := Int.emod_def ((n : ℤ) + u) x.den
+  have hmod0 := Int.emod_nonneg ((n : ℤ) + u) hb.ne'
+  have hmodlt := Int.emod_lt_of_pos ((n : ℤ) + u) hb
+  rw [← ht] at hmod
+  have : q ≤ n := by omega
+  have : (n : ℤ) < x.den + q := by omega
+  have hq0 : 0 < q := by omega
+  have hdet : x.den * p - x.num * q = 1 := by rw [hp, hq]; linear_combination huv
+  have hcop : Nat.Coprime p.natAbs q.natAbs := by
+    have : IsCoprime p q := ⟨x.den, -x.num, by linear_combination hdet⟩
+    rwa [Int.isCoprime_iff_gcd_eq_one, Int.gcd_eq_natAbs_gcd_natAbs] at this
+  have hnum := Rat.num_div_eq_of_coprime hq0 hcop
+  have hden := Rat.den_div_eq_of_coprime hq0 hcop
+  have hp0 : 0 ≤ p := by nlinarith
+  have hpq : p ≤ q := by nlinarith
+  refine ⟨p / q, mem_fareySeq.2 ⟨div_nonneg (by exact_mod_cast hp0) (by exact_mod_cast hq0.le),
+    div_le_one_of_le₀ (by exact_mod_cast hpq) (by exact_mod_cast hq0.le), by omega⟩, ?_, by omega⟩
+  rw [hnum, hden]
+  linear_combination hdet
+
+/-- **Consecutive terms of a Farey sequence.** Two terms `x = a / b` and `y = c / d` of `F_n`, in
+lowest terms, satisfy `x < y` with no term of `F_n` strictly between them exactly when
+`b c - a d = 1` and `b + d > n`. -/
+theorem lt_and_forall_mem_fareySeq_notMem_Ioo_iff (hx : x ∈ fareySeq n) (hy : y ∈ fareySeq n) :
+    (x < y ∧ ∀ z ∈ fareySeq n, z ∉ Set.Ioo x y) ↔
+      y.num * x.den - x.num * y.den = 1 ∧ n < x.den + y.den := by
+  have hyn := (mem_fareySeq.1 hy).2.2
+  constructor
+  · rintro ⟨hxy, hcons⟩
+    obtain ⟨z, hz, hdet, hlt⟩ := exists_mem_fareySeq_num_mul_den_sub_num_mul_den_eq_one hx
+      (hxy.trans_le (mem_fareySeq.1 hy).2.1)
+    have hxz : x < z := (Rat.lt_iff x z).2 (by omega)
+    -- `y ≤ z` since `z` is a term above `x`; and `y < z` would force `y.den ≥ b + z.den > n`.
+    rcases (not_lt.1 fun hzy ↦ hcons z hz ⟨hxz, hzy⟩).eq_or_lt with rfl | hyz
+    · exact ⟨hdet, hlt⟩
+    · have := Rat.den_add_den_le_den_of_mem_Ioo hdet ⟨hxy, hyz⟩
+      omega
+  · rintro ⟨hdet, hlt⟩
+    refine ⟨(Rat.lt_iff x y).2 (by omega), fun z hz hzI ↦ ?_⟩
+    have := Rat.den_add_den_le_den_of_mem_Ioo hdet hzI
+    have := (mem_fareySeq.1 hz).2.2
+    omega
+
+/-- **The neighbour property of Farey sequences.** If `x = a / b < y = c / d` are consecutive
+terms of `F_n`, in lowest terms, then `b c - a d = 1`. -/
+theorem num_mul_den_sub_num_mul_den_eq_one_of_mem_fareySeq (hx : x ∈ fareySeq n)
+    (hy : y ∈ fareySeq n) (hxy : x < y) (hcons : ∀ z ∈ fareySeq n, z ∉ Set.Ioo x y) :
+    y.num * x.den - x.num * y.den = 1 :=
+  ((lt_and_forall_mem_fareySeq_notMem_Ioo_iff hx hy).1 ⟨hxy, hcons⟩).1
+
+/-- **The neighbour property of Farey sequences.** If `x = a / b < y = c / d` are consecutive
+terms of `F_n`, in lowest terms, then `b + d > n`. -/
+theorem lt_den_add_den_of_mem_fareySeq (hx : x ∈ fareySeq n) (hy : y ∈ fareySeq n) (hxy : x < y)
+    (hcons : ∀ z ∈ fareySeq n, z ∉ Set.Ioo x y) : n < x.den + y.den :=
+  ((lt_and_forall_mem_fareySeq_notMem_Ioo_iff hx hy).1 ⟨hxy, hcons⟩).2
+
+/-- **The mediant property of Farey sequences.** If `x < y < z` are three consecutive terms of
+`F_n`, then `y` is the mediant of `x` and `z`: writing `x = a / b` and `z = e / f` in lowest terms,
+`y = (a + e) / (b + f)`. The fraction `(a + e) / (b + f)` need not be in lowest terms. -/
+theorem mediant_eq_of_mem_fareySeq (hx : x ∈ fareySeq n) (hy : y ∈ fareySeq n)
+    (hz : z ∈ fareySeq n) (hxy : x < y) (hyz : y < z)
+    (hcons₁ : ∀ w ∈ fareySeq n, w ∉ Set.Ioo x y) (hcons₂ : ∀ w ∈ fareySeq n, w ∉ Set.Ioo y z) :
+    Rat.mediant x z = y := by
+  rw [Rat.mediant_eq_iff, num_mul_den_sub_num_mul_den_eq_one_of_mem_fareySeq hx hy hxy hcons₁,
+    num_mul_den_sub_num_mul_den_eq_one_of_mem_fareySeq hy hz hyz hcons₂]
+
 /-! ### Examples -/
 
 /-- `F_3 = {0, 1 / 3, 1 / 2, 2 / 3, 1}`. -/
@@ -191,5 +289,35 @@ example : #(fareySeq 7) = 19 := by
 example : #(fareySeq 99) - 2 = 3003 := by
   rw [card_fareySeq (by norm_num)]
   decide +kernel
+
+/-- In `F_7`, `2 / 5` and `3 / 7` are consecutive: `5 * 3 - 2 * 7 = 1` and `5 + 7 > 7`. -/
+example : (2 / 5 : ℚ) < 3 / 7 ∧ ∀ z ∈ fareySeq 7, z ∉ Set.Ioo (2 / 5 : ℚ) (3 / 7) := by
+  have h25 : ((2 : ℚ) / 5).num = 2 ∧ ((2 : ℚ) / 5).den = 5 := by decide +kernel
+  have h37 : ((3 : ℚ) / 7).num = 3 ∧ ((3 : ℚ) / 7).den = 7 := by decide +kernel
+  rw [lt_and_forall_mem_fareySeq_notMem_Ioo_iff (by decide +kernel) (by decide +kernel), h25.1,
+    h25.2, h37.1, h37.2]
+  norm_num
+
+/-- The bound `b + d > n` is needed: `5 * 1 - 2 * 2 = 1`, but the term `3 / 7` of `F_7` lies
+strictly between `2 / 5` and `1 / 2`, where `5 + 2 ≤ 7`. -/
+example : ((1 : ℚ) / 2).num * ((2 : ℚ) / 5).den - ((2 : ℚ) / 5).num * ((1 : ℚ) / 2).den = 1 ∧
+    (3 / 7 : ℚ) ∈ fareySeq 7 ∧ (3 / 7 : ℚ) ∈ Set.Ioo (2 / 5) (1 / 2) :=
+  ⟨by decide +kernel, by decide +kernel, by norm_num⟩
+
+/-- In `F_7`, the middle one of the consecutive terms `1 / 5`, `1 / 4`, `2 / 7` is the mediant
+`(1 + 2) / (5 + 7) = 3 / 12`, which is not in lowest terms. -/
+example : Rat.mediant (1 / 5) (2 / 7) = 1 / 4 := by
+  have h15 : ((1 : ℚ) / 5).num = 1 ∧ ((1 : ℚ) / 5).den = 5 := by decide +kernel
+  have h14 : ((1 : ℚ) / 4).num = 1 ∧ ((1 : ℚ) / 4).den = 4 := by decide +kernel
+  have h27 : ((2 : ℚ) / 7).num = 2 ∧ ((2 : ℚ) / 7).den = 7 := by decide +kernel
+  have hcons {x y : ℚ} (hx : x ∈ fareySeq 7) (hy : y ∈ fareySeq 7)
+      (h : y.num * x.den - x.num * y.den = 1 ∧ 7 < x.den + y.den) :=
+    (lt_and_forall_mem_fareySeq_notMem_Ioo_iff hx hy).2 h
+  have h₁ := hcons (x := 1 / 5) (y := 1 / 4) (by decide +kernel) (by decide +kernel)
+    (by rw [h15.1, h15.2, h14.1, h14.2]; norm_num)
+  have h₂ := hcons (x := 1 / 4) (y := 2 / 7) (by decide +kernel) (by decide +kernel)
+    (by rw [h14.1, h14.2, h27.1, h27.2]; norm_num)
+  exact mediant_eq_of_mem_fareySeq (by decide +kernel) (by decide +kernel) (by decide +kernel)
+    h₁.1 h₂.1 h₁.2 h₂.2
 
 end Nat

@@ -65,6 +65,8 @@ Ribet cocycles also arise from the rows of Ribet's method. Let `G` be a monoid, 
 ## Main results
 
 * `TauCeti.mem_ribetCocycles_iff`: the defining conditions.
+* `TauCeti.apply_eq_zero_of_mem_ribetCocycles_of_eq_zero`: a Ribet cocycle vanishes wherever
+  `z` does.
 * `TauCeti.ribetCocycles_anti`: fewer vanishing conditions give a larger module.
 * `TauCeti.comp_mem_ribetCocycles`, `TauCeti.comp_mem_ribetCocycles_iff`: a linear map of
   coefficients preserves Ribet cocycles, and an injective one reflects them.
@@ -189,6 +191,12 @@ theorem linearCombination_eq_zero_of_mem_ribetCocycles (hc : c ∈ ribetCocycles
     {θ : G →₀ O} (hθ : Finsupp.linearCombination O z θ = 0) :
     Finsupp.linearCombination O c θ = 0 :=
   hc.2.2 θ hθ
+
+/-- A Ribet cocycle relative to `z` vanishes at every `g` with `z g = 0`. -/
+theorem apply_eq_zero_of_mem_ribetCocycles_of_eq_zero (hc : c ∈ ribetCocycles O V z ρ T)
+    {g : G} (hg : z g = 0) : c g = 0 := by
+  simpa using linearCombination_eq_zero_of_mem_ribetCocycles hc (θ := Finsupp.single g 1)
+    (by simpa using hg)
 
 /-- **The Ribet cocycles are antitone in the vanishing set**: dropping vanishing conditions gives a
 larger module. -/
