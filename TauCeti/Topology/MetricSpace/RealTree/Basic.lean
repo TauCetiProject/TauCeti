@@ -32,6 +32,8 @@ file sets up real trees, their segments and the ancestral order of a rooted real
 * `TauCeti.IsRealTree.exists_path_injective_range_eq` and
   `TauCeti.IsRealTree.range_eq_treeSegment_of_injective`: two distinct points are joined by an
   injective path, and every injective path between them has range `treeSegment a b`.
+* `TauCeti.IsRealTree.treeSegment_union_eq_of_inter_eq_singleton`: two segments `[[a, c]]` and
+  `[[c, b]]` meeting only at `c` have union `[[a, b]]`.
 * `TauCeti.IsRealTree.pathConnectedSpace`, `TauCeti.IsRealTree.locallyPathConnectedSpace` and
   `TauCeti.IsRealTree.isGeodesicSpace`.
 * `TauCeti.IsRealTree.treeSegment_subset_of_isPreconnected`: a preconnected set containing `a` and
@@ -51,8 +53,9 @@ The proofs work with the arclength parametrization of the segment from `a` to `b
 `a` and `b`, gives an isometry, which by uniqueness is the segment from `a` to `b`; this identifies
 the range of the segment with `treeSegment a b`. The most recent common ancestor is the point of
 `[[ρ, a]]` at the largest distance from `ρ` where the parametrizations of `[[ρ, a]]` and `[[ρ, b]]`
-still agree. The distance formula concatenates the two segments from `a` to `c` and from `c` to
-`b` into an injective path from `a` to `b`, whose range is then `[[a, b]]`. A preconnected set
+still agree. Two segments `[[a, c]]` and `[[c, b]]` meeting only at `c` concatenate
+into an injective path from `a` to `b`, whose range is then `[[a, b]]`; the distance formula
+applies this to the segments from `a` to `c` and from `c` to `b`. A preconnected set
 containing `a` and `b` contains every interior point `c` of `[[a, b]]`, since otherwise the open
 sets `{x | c ∈ [[a, x]], x ≠ c}` and `{x | c ∉ [[a, x]]}` would separate it (Le Gall, proof of
 Theorem 2.2).
@@ -341,54 +344,48 @@ theorem mem_treeSegment_of_dist_le {a x c w : T} (hc : c ∈ treeSegment a x)
 
 /-! ### Injective paths -/
 
-/-- The affine reparametrization `t ↦ γ(u + (v - u) t)` of the segment from `a` to `b`. -/
-private noncomputable def geodPath (a b : T) (u v : ℝ) :
-    Path (hT.geod a b u) (hT.geod a b v) where
-  toFun t := hT.geod a b (u + (t : ℝ) • (v - u))
+/-- The segment from `a` to `b` as a path, parametrized proportionally to arclength:
+`t ↦ γ(t d(a, b))`. -/
+private noncomputable def segPath (a b : T) : Path a b where
+  toFun t := hT.geod a b ((t : ℝ) * dist a b)
   continuous_toFun := (hT.continuous_geod a b).comp (by fun_prop)
-  source' := by simp
-  target' := by simp
+  source' := by simp [hT.geod_zero]
+  target' := by simp [hT.geod_dist]
 
-private theorem geodPath_apply (a b : T) (u v : ℝ) (t : unitInterval) :
-    hT.geodPath a b u v t = hT.geod a b (u + (t : ℝ) • (v - u)) :=
+private theorem segPath_apply (a b : T) (t : unitInterval) :
+    hT.segPath a b t = hT.geod a b ((t : ℝ) * dist a b) :=
   rfl
 
-private theorem injective_geodPath {a b : T} {u v : ℝ} (hu : u ∈ Icc 0 (dist a b))
-    (hv : v ∈ Icc 0 (dist a b)) (huv : u ≠ v) : Function.Injective (hT.geodPath a b u v) := by
-  intro t t' h
-  rw [geodPath_apply, geodPath_apply] at h
-  have := hT.dist_geod ((convex_Icc _ _).add_smul_sub_mem hu hv t.property)
-    ((convex_Icc _ _).add_smul_sub_mem hu hv t'.property)
-  rw [h, dist_self, eq_comm, abs_eq_zero, smul_eq_mul, smul_eq_mul,
-    show u + t * (v - u) - (u + t' * (v - u)) = (v - u) * (t - t') by ring, mul_eq_zero,
-    sub_eq_zero, sub_eq_zero] at this
-  exact Subtype.ext (this.resolve_left (Ne.symm huv))
+omit hT in
+private theorem mul_dist_mem_Icc (a b : T) (t : unitInterval) :
+    (t : ℝ) * dist a b ∈ Icc 0 (dist a b) :=
+  ⟨mul_nonneg t.property.1 dist_nonneg, mul_le_of_le_one_left dist_nonneg t.property.2⟩
 
-private theorem range_geodPath (a b : T) :
-    range (hT.geodPath a b 0 (dist a b)) = treeSegment a b := by
+private theorem injective_segPath {a b : T} (hab : a ≠ b) :
+    Function.Injective (hT.segPath a b) := by
+  intro t t' h
+  have := hT.dist_geod (mul_dist_mem_Icc a b t) (mul_dist_mem_Icc a b t')
+  rw [← segPath_apply, ← segPath_apply, h, dist_self] at this
+  exact Subtype.ext
+    (mul_right_cancel₀ (dist_pos.2 hab).ne' (sub_eq_zero.1 (abs_eq_zero.1 this.symm)))
+
+private theorem range_segPath (a b : T) : range (hT.segPath a b) = treeSegment a b := by
   refine Subset.antisymm ?_ fun x hx => ?_
   · rintro _ ⟨t, rfl⟩
-    exact hT.geod_mem_treeSegment ((convex_Icc _ _).add_smul_sub_mem
-      (left_mem_Icc.2 dist_nonneg) (right_mem_Icc.2 dist_nonneg) t.property)
+    exact hT.geod_mem_treeSegment (mul_dist_mem_Icc a b t)
   · rcases eq_or_ne a b with rfl | hab
     · rw [treeSegment_self, mem_singleton_iff] at hx
-      exact ⟨0, by rw [geodPath_apply, hx, dist_self, sub_zero, smul_zero, add_zero,
-        hT.geod_zero]⟩
+      exact ⟨0, by simp [hx]⟩
     have hd : 0 < dist a b := dist_pos.2 hab
-    have hx1 := dist_le_of_mem_treeSegment hx
-    refine ⟨⟨dist a x / dist a b, div_nonneg dist_nonneg hd.le, (div_le_one hd).2 hx1⟩, ?_⟩
-    rw [geodPath_apply, zero_add, sub_zero, smul_eq_mul, div_mul_cancel₀ _ hd.ne',
-      hT.geod_dist_of_mem hx]
+    refine ⟨⟨dist a x / dist a b, div_nonneg dist_nonneg hd.le,
+      (div_le_one hd).2 (dist_le_of_mem_treeSegment hx)⟩, ?_⟩
+    rw [segPath_apply, div_mul_cancel₀ _ hd.ne', hT.geod_dist_of_mem hx]
 
 /-- In a real tree, two distinct points are joined by an injective path whose range is
 `treeSegment a b`. -/
 theorem exists_path_injective_range_eq {a b : T} (hab : a ≠ b) :
-    ∃ q : Path a b, Function.Injective q ∧ range q = treeSegment a b := by
-  refine ⟨(hT.geodPath a b 0 (dist a b)).cast (hT.geod_zero a b).symm (hT.geod_dist a b).symm,
-    ?_, ?_⟩
-  · exact hT.injective_geodPath (left_mem_Icc.2 dist_nonneg) (right_mem_Icc.2 dist_nonneg)
-      (dist_pos.2 hab).ne
-  · exact hT.range_geodPath a b
+    ∃ q : Path a b, Function.Injective q ∧ range q = treeSegment a b :=
+  ⟨hT.segPath a b, hT.injective_segPath hab, hT.range_segPath a b⟩
 
 /-- In a real tree, every injective path from `a` to `b` has range `treeSegment a b`. -/
 theorem range_eq_treeSegment_of_injective {a b : T} (q : Path a b)
@@ -397,20 +394,27 @@ theorem range_eq_treeSegment_of_injective {a b : T} (q : Path a b)
     (hT.iso_spec a b).2.2]
   exact hT.range_eq_treeSegment (hT.iso_spec a b).1 (hT.iso_spec a b).2.1 (hT.iso_spec a b).2.2
 
-/-- A real tree is path connected. -/
-theorem pathConnectedSpace : PathConnectedSpace T where
-  nonempty := hT.nonempty
-  joined a b := ⟨(hT.geodPath a b 0 (dist a b)).cast (hT.geod_zero a b).symm
-    (hT.geod_dist a b).symm⟩
+/-- **Two segments meeting at one point.** In a real tree, if `[[a, c]]` and `[[c, b]]` meet
+only at `c`, then their union is `[[a, b]]`: the concatenation of the two segments is an injective
+path from `a` to `b`. -/
+theorem treeSegment_union_eq_of_inter_eq_singleton {a b c : T}
+    (h : treeSegment a c ∩ treeSegment c b = {c}) :
+    treeSegment a c ∪ treeSegment c b = treeSegment a b := by
+  rcases eq_or_ne a c with rfl | hac
+  · rw [treeSegment_self, singleton_union, insert_eq_of_mem (left_mem_treeSegment _ _)]
+  rcases eq_or_ne c b with rfl | hcb
+  · rw [treeSegment_self, union_singleton, insert_eq_of_mem (right_mem_treeSegment _ _)]
+  obtain ⟨p₁, hp₁, hr₁⟩ := hT.exists_path_injective_range_eq hac
+  obtain ⟨p₂, hp₂, hr₂⟩ := hT.exists_path_injective_range_eq hcb
+  have hinj := Path.injective_trans hp₁ hp₂ (by rw [hr₁, hr₂]; exact h)
+  rw [← hr₁, ← hr₂, ← Path.trans_range, hT.range_eq_treeSegment_of_injective _ hinj]
 
 /-- In a real tree the segment from the centre of a ball to any of its points stays in the ball,
 so balls are path connected. -/
 theorem isPathConnected_ball (x : T) {r : ℝ} (hr : 0 < r) : IsPathConnected (ball x r) := by
-  refine ⟨x, mem_ball_self hr, fun {y} hy => ⟨(hT.geodPath x y 0 (dist x y)).cast
-    (hT.geod_zero x y).symm (hT.geod_dist x y).symm, fun t => ?_⟩⟩
-  have hmem := (convex_Icc (0 : ℝ) (dist x y)).add_smul_sub_mem (left_mem_Icc.2 dist_nonneg)
-    (right_mem_Icc.2 dist_nonneg) t.property
-  rw [mem_ball, Path.cast_coe, geodPath_apply, dist_comm, hT.dist_geod_left hmem]
+  refine ⟨x, mem_ball_self hr, fun {y} hy => ⟨hT.segPath x y, fun t => ?_⟩⟩
+  have hmem := mul_dist_mem_Icc x y t
+  rw [mem_ball, segPath_apply, dist_comm, hT.dist_geod_left hmem]
   exact lt_of_le_of_lt hmem.2 (by rwa [mem_ball, dist_comm] at hy)
 
 /-- A real tree is locally path connected. -/
@@ -428,6 +432,12 @@ theorem isGeodesicSpace : IsGeodesicSpace T where
     · rw [zero_mul, hT.geod_zero]
     · rw [one_mul, hT.geod_dist]
     · rw [hT.dist_geod (hmem s hs) (hmem t ht), ← sub_mul, abs_mul, abs_of_nonneg dist_nonneg]
+
+/-- A real tree is path connected, being a nonempty geodesic space. -/
+theorem pathConnectedSpace : PathConnectedSpace T := by
+  have := hT.isGeodesicSpace
+  have := hT.nonempty
+  exact IsLengthSpace.pathConnectedSpace
 
 /-! ### Most recent common ancestors -/
 
@@ -461,7 +471,8 @@ theorem existsUnique_treeSegment_inter (ρ a b : T) :
   have h1 : c' ∈ treeSegment ρ (hT.geod ρ a (sSup A)) := heq ▸ hc' ▸ right_mem_treeSegment ρ c'
   have h2 : hT.geod ρ a (sSup A) ∈ treeSegment ρ c' :=
     hc' ▸ heq.symm ▸ right_mem_treeSegment ρ _
-  exact (RealTree.isPartialOrder_isAncestor ρ).antisymm _ _ h1 h2
+  exact (RealTree.isPartialOrder_isAncestor ρ).antisymm _ _ (RealTree.isAncestor_iff.2 h1)
+    (RealTree.isAncestor_iff.2 h2)
 
 /-- **The distance formula.** In a real tree, if `[[ρ, a]] ∩ [[ρ, b]] = [[ρ, c]]`, then
 `d(a, b) = d(ρ, a) + d(ρ, b) - 2 d(ρ, c)`. -/
@@ -469,33 +480,15 @@ theorem dist_eq_of_treeSegment_inter_eq {ρ a b c : T}
     (h : treeSegment ρ a ∩ treeSegment ρ b = treeSegment ρ c) :
     dist a b = dist ρ a + dist ρ b - 2 * dist ρ c := by
   have hc : c ∈ treeSegment ρ a ∩ treeSegment ρ b := h ▸ right_mem_treeSegment ρ c
-  suffices hmid : c ∈ treeSegment a b by
-    have hca := hc.1
-    have hcb := hc.2
-    rw [mem_treeSegment] at hca hcb hmid
-    linarith [dist_comm a c]
-  rcases eq_or_ne c a with rfl | hca
-  · exact left_mem_treeSegment _ _
-  rcases eq_or_ne c b with rfl | hcb
-  · exact right_mem_treeSegment _ _
-  have hma : dist ρ c ∈ Icc 0 (dist ρ a) := ⟨dist_nonneg, dist_le_of_mem_treeSegment hc.1⟩
-  have hmb : dist ρ c ∈ Icc 0 (dist ρ b) := ⟨dist_nonneg, dist_le_of_mem_treeSegment hc.2⟩
-  have hne : ∀ {x}, c ∈ treeSegment ρ x → c ≠ x → dist ρ c ≠ dist ρ x := fun hcx hne heq =>
-    hne (dist_eq_zero.1 (by rw [mem_treeSegment] at hcx; linarith))
-  -- the path from `a` to `c` along `[[ρ, a]]`, then from `c` to `b` along `[[ρ, b]]`
-  let p₁ : Path a c := (hT.geodPath ρ a (dist ρ a) (dist ρ c)).cast (hT.geod_dist ρ a).symm
-    (hT.geod_dist_of_mem hc.1).symm
-  let p₂ : Path c b := (hT.geodPath ρ b (dist ρ c) (dist ρ b)).cast
-    (hT.geod_dist_of_mem hc.2).symm (hT.geod_dist ρ b).symm
-  have hp₁ : Function.Injective p₁ := hT.injective_geodPath (right_mem_Icc.2 dist_nonneg) hma
-    (hne hc.1 hca).symm
-  have hp₂ : Function.Injective p₂ := hT.injective_geodPath hmb (right_mem_Icc.2 dist_nonneg)
-    (hne hc.2 hcb)
-  have hinj : Function.Injective (p₁.trans p₂) := Path.injective_trans hp₁ hp₂ (by
-    rw [hT.range_eq_treeSegment_of_injective _ hp₁, hT.range_eq_treeSegment_of_injective _ hp₂]
-    exact treeSegment_inter_treeSegment_eq_singleton h)
-  rw [← hT.range_eq_treeSegment_of_injective _ hinj, Path.trans_range]
-  exact Or.inr ⟨0, p₂.source⟩
+  -- `[[a, c]]` and `[[c, b]]` meet only at `c`, so `c` lies on `[[a, b]]`
+  have hmid : c ∈ treeSegment a b := by
+    rw [← hT.treeSegment_union_eq_of_inter_eq_singleton
+      (treeSegment_inter_treeSegment_eq_singleton h)]
+    exact Or.inl (right_mem_treeSegment a c)
+  have hca := hc.1
+  have hcb := hc.2
+  rw [mem_treeSegment] at hca hcb hmid
+  linarith [dist_comm a c]
 
 /-! ### Connected subsets -/
 
