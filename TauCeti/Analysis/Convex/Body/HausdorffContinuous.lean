@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Convex.Body.Measure
+public import TauCeti.Analysis.Convex.Body
 
 /-!
 # Functionals on sets that are continuous on convex bodies
@@ -33,8 +33,9 @@ sets that are not convex bodies are free.
   functional at nonempty compact convex sets.
 * `TauCeti.isHausdorffContinuous_iff_hausdorffDist`: the `ε`–`δ` form, in terms of nonempty
   compact convex sets and their Hausdorff distance.
-* `TauCeti.IsHausdorffContinuous.tendsto`: a continuous functional sends a family of convex
-  bodies that converges to a convex body in the Hausdorff distance to a convergent family.
+* `TauCeti.IsHausdorffContinuous.tendsto`: if `K i` is a nonempty compact convex set eventually
+  along a filter `l` and converges in the Hausdorff distance to a nonempty compact convex set `K₀`,
+  then `φ (K i)` converges to `φ K₀`.
 * `TauCeti.isHausdorffContinuous_const`, `TauCeti.IsHausdorffContinuous.add`,
   `TauCeti.IsHausdorffContinuous.neg`, `TauCeti.IsHausdorffContinuous.sub`,
   `TauCeti.IsHausdorffContinuous.const_mul`, `TauCeti.isHausdorffContinuous_finsetSum`: the
@@ -43,7 +44,6 @@ sets that are not convex bodies are free.
   convex set `B`.
 * `TauCeti.IsHausdorffContinuous.comp_image`: `K ↦ φ (f '' K)` is continuous for a continuous
   linear map `f`.
-* `TauCeti.isHausdorffContinuous_measureReal`: the volume is continuous, in finite dimension.
 
 ## References
 
@@ -59,7 +59,7 @@ sets that are not convex bodies are free.
 
 public section
 
-open Filter MeasureTheory Metric
+open Filter Metric
 open scoped Pointwise Topology
 
 namespace TauCeti
@@ -110,9 +110,10 @@ theorem isHausdorffContinuous_iff_hausdorffDist :
     obtain ⟨δ, hδ, H⟩ := h K K.isCompact K.convex K.nonempty ε hε
     exact ⟨δ, hδ, fun L hd ↦ H L L.isCompact L.convex L.nonempty hd⟩
 
-/-- A functional that is continuous on convex bodies sends a family `K i` of nonempty compact
-convex sets that converges to a nonempty compact convex set `K₀` in the Hausdorff distance to a
-family of values that converges to `φ K₀`. -/
+/-- Let `φ` be continuous on convex bodies, `K₀` a nonempty compact convex set, and `K i` a family
+of sets that is, eventually along the filter `l`, a nonempty compact convex set (it need not be one
+for every `i`). If `K i` converges to `K₀` in the Hausdorff distance, then `φ (K i)` converges to
+`φ K₀`. -/
 theorem IsHausdorffContinuous.tendsto (hφ : IsHausdorffContinuous φ) {ι : Type*} {l : Filter ι}
     {K : ι → Set E} {K₀ : Set E} (hK₀ : IsCompact K₀) (hK₀c : Convex ℝ K₀) (hK₀n : K₀.Nonempty)
     (hK : ∀ᶠ i in l, IsCompact (K i) ∧ Convex ℝ (K i) ∧ (K i).Nonempty)
@@ -126,6 +127,7 @@ theorem IsHausdorffContinuous.tendsto (hφ : IsHausdorffContinuous φ) {ι : Typ
 /-! ### Linear combinations -/
 
 /-- A constant functional is continuous on convex bodies. -/
+@[simp]
 theorem isHausdorffContinuous_const (c : ℝ) : IsHausdorffContinuous fun _ : Set E ↦ c :=
   isHausdorffContinuous_def.2 continuous_const
 
@@ -181,14 +183,5 @@ theorem IsHausdorffContinuous.comp_image {φ : Set F → ℝ} (hφ : IsHausdorff
     hφ.continuous.comp (ConvexBody.lipschitzWith_map f).continuous
 
 end Seminormed
-
-/-! ### The volume -/
-
-/-- An additive Haar measure on a finite-dimensional real normed space, as a real-valued
-functional on sets, is continuous on convex bodies. -/
-theorem isHausdorffContinuous_measureReal {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] (μ : Measure E)
-    [μ.IsAddHaarMeasure] : IsHausdorffContinuous fun K : Set E ↦ μ.real K :=
-  isHausdorffContinuous_def.2 (ConvexBody.continuous_measureReal μ)
 
 end TauCeti

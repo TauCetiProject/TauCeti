@@ -50,7 +50,9 @@ conventions for `hausdorffDist` and for the real supremum of an unbounded family
 A `K`-Lipschitz map with `K ≠ 0` multiplies the extended distance from a point to a set, and the
 Hausdorff extended distance between two sets, by at most `K`
 (`LipschitzWith.infEDist_image_le`, `LipschitzWith.hausdorffEDist_image_le`). This is what makes
-the union-of-images operator of an iterated function system a contraction. Between pseudometric
+the union-of-images operator of an iterated function system a contraction. For nonempty sets the
+bound on the Hausdorff extended distance holds for every `K`, also `K = 0`
+(`LipschitzWith.hausdorffEDist_image_le_of_nonempty`). Between pseudometric
 spaces, a `K`-Lipschitz map sending a nonempty set `s` into `t` satisfies
 `infDist (f x) t ≤ K * infDist x s` (`LipschitzWith.infDist_le_mul_infDist_of_mapsTo`).
 
@@ -280,6 +282,23 @@ theorem hausdorffEDist_image_le (hf : LipschitzWith K f) (hK : K ≠ 0) (s t : S
   · rw [hausdorffEDist_comm]
     exact (hf.infEDist_image_le hK x s).trans
       (mul_le_mul_right (infEDist_le_hausdorffEDist_of_mem hx) _)
+
+/-- A `K`-Lipschitz map multiplies the Hausdorff extended distance between two nonempty sets by at
+most `K`, for every `K`, including `K = 0`, where the points of the image of each set are within
+distance `0` of every point of the image of the other. -/
+theorem hausdorffEDist_image_le_of_nonempty (hf : LipschitzWith K f) {s t : Set X}
+    (hs : s.Nonempty) (ht : t.Nonempty) :
+    hausdorffEDist (f '' s) (f '' t) ≤ K * hausdorffEDist s t := by
+  rcases eq_or_ne K 0 with rfl | hK
+  · rw [ENNReal.coe_zero, zero_mul]
+    refine hausdorffEDist_le_of_mem_edist (r := 0) ?_ ?_
+    · rintro _ ⟨x, -, rfl⟩
+      obtain ⟨z, hz⟩ := ht
+      exact ⟨f z, Set.mem_image_of_mem f hz, (hf.edist_le_mul x z).trans_eq (by simp)⟩
+    · rintro _ ⟨x, -, rfl⟩
+      obtain ⟨z, hz⟩ := hs
+      exact ⟨f z, Set.mem_image_of_mem f hz, (hf.edist_le_mul x z).trans_eq (by simp)⟩
+  · exact hf.hausdorffEDist_image_le hK s t
 
 end LipschitzWith
 

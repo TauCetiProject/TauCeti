@@ -211,19 +211,7 @@ theorem lipschitzWith_map {W : Type*} [SeminormedAddCommGroup V] [NormedSpace �
     LipschitzWith ‖f‖₊ (map f) := by
   intro K L
   rw [← hausdorffEDist_coe, ← hausdorffEDist_coe, coe_map, coe_map]
-  rcases eq_or_ne ‖f‖₊ 0 with h0 | h0
-  · /- Here `f` collapses distances, and two nonempty sets of points at distance `0` from each
-    other are at Hausdorff distance `0`. -/
-    have key (K L : ConvexBody V) : ∀ y ∈ f '' (K : Set V), infEDist y (f '' (L : Set V)) ≤ 0 := by
-      rintro _ ⟨x, -, rfl⟩
-      obtain ⟨z, hz⟩ := L.nonempty
-      calc infEDist (f x) (f '' (L : Set V))
-          ≤ edist (f x) (f z) := infEDist_le_edist_of_mem (Set.mem_image_of_mem f hz)
-        _ ≤ ‖f‖₊ * edist x z := f.lipschitzWith x z
-        _ = 0 := by rw [h0, ENNReal.coe_zero, zero_mul]
-    rw [h0, ENNReal.coe_zero, zero_mul]
-    exact hausdorffEDist_le_of_infEDist (key K L) (key L K)
-  · exact f.lipschitzWith.hausdorffEDist_image_le h0 K L
+  exact f.lipschitzWith.hausdorffEDist_image_le_of_nonempty K.nonempty L.nonempty
 
 variable [NormedAddCommGroup V] [NormedSpace ℝ V]
 
