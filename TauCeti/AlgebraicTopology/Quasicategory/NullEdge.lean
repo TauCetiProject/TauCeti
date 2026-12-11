@@ -19,10 +19,13 @@ its terms receives a null transition from a later one.
 
 Every edge out of or into a zero vertex is null (`SSet.Edge.isNull_of_isZeroVertex_src`,
 `SSet.Edge.isNull_of_isZeroVertex_tgt`), and the image of a null edge under a map preserving zero
-vertices is null (`SSet.Edge.IsNull.map`). In a quasicategory the identity of `x` is null exactly
-when `x` is a zero vertex (`SSet.Edge.isNull_id_iff`): if `id x` factors through a zero vertex `z`
-as `x ⟶ z ⟶ x`, then `z ⟶ x ⟶ z` is homotopic to the identity because `z` is terminal, so
-`x ⟶ z` is an equivalence and `x` is a zero vertex by invariance of zero vertices under equivalence.
+vertices is null (`SSet.Edge.IsNull.map`). In a quasicategory a composite with a null edge is null
+(`SSet.Edge.CompStruct.isNull_of_isNull_left`, `SSet.Edge.CompStruct.isNull_of_isNull_right`), so
+being null is invariant under homotopy (`SSet.Edge.isNull_iff_of_homotopyL`), and the identity of
+`x` is null exactly when `x` is a zero vertex (`SSet.Edge.isNull_id_iff`): if `id x` factors
+through a zero vertex `z` as `x ⟶ z ⟶ x`, then `z ⟶ x ⟶ z` is homotopic to the identity because
+`z` is terminal, so `x ⟶ z` is an equivalence and `x` is a zero vertex by invariance of zero
+vertices under equivalence.
 
 In the nerve of a category with a zero object, the edge of a morphism is null exactly when the
 morphism is zero (`CategoryTheory.nerve.isNull_edgeMk_iff`).
@@ -83,6 +86,23 @@ lemma IsNull.map {f : Edge x y} (hf : f.IsNull) (φ : X ⟶ Y)
     (hφ : ∀ z : X _⦋0⦌, X.IsZeroVertex z → Y.IsZeroVertex (φ.app _ z)) : (f.map φ).IsNull :=
   let ⟨z, _, _, hz, ⟨H⟩⟩ := hf
   (H.map φ).isNull (hφ z hz)
+
+/-- In a quasicategory, a composite `x ⟶ y ⟶ w` whose first edge is null is null. -/
+lemma CompStruct.isNull_of_isNull_left [X.Quasicategory] {w : X _⦋0⦌} {f : Edge x y}
+    {g : Edge y w} {h : Edge x w} (H : CompStruct f g h) (hf : f.IsNull) : h.IsNull :=
+  let ⟨_, _, b, hz, ⟨H'⟩⟩ := hf
+  (assoc' H' (compStruct b g) H).isNull hz
+
+/-- In a quasicategory, a composite `w ⟶ x ⟶ y` whose second edge is null is null. -/
+lemma CompStruct.isNull_of_isNull_right [X.Quasicategory] {w : X _⦋0⦌} {f : Edge x y}
+    {g : Edge w x} {h : Edge w y} (H : CompStruct g f h) (hf : f.IsNull) : h.IsNull :=
+  let ⟨_, a, _, hz, ⟨H'⟩⟩ := hf
+  (assoc (compStruct g a) H' H).isNull hz
+
+/-- In a quasicategory, being null is invariant under left homotopy of edges. -/
+lemma isNull_iff_of_homotopyL [X.Quasicategory] {f f' : Edge x y} (H : HomotopyL f f') :
+    f.IsNull ↔ f'.IsNull :=
+  ⟨H.isNull_of_isNull_left, (assoc H (.idCompId y) (.compId f)).isNull_of_isNull_left⟩
 
 /-- **In a quasicategory, the identity of a vertex is null exactly when the vertex is a zero
 vertex.** -/

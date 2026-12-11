@@ -18,7 +18,8 @@ vertex `k` of `K` is the target of an edge of `K` whose image under `T` is null
 (`SSet.Edge.IsNull`), that is, factors through a zero vertex. For a coherent tower
 `T : N(ℕᵒᵖ) ⟶ X` in a stable quasicategory this says that every term `T n` receives a
 null-homotopic transition `T m ⟶ T n` from some later term, `m ≥ n`
-(`SSet.isStableProZero_iff_forall_exists_le`). It is the stable counterpart of the pro-zero
+(`SSet.isStableProZero_iff_forall_exists_le`, a case of `SSet.isStableProZero_nerve_iff` for
+diagrams indexed by the nerve of a category). It is the stable counterpart of the pro-zero
 diagrams `CategoryTheory.Functor.IsProZero` of an ordinary category, in which some transition is
 the zero morphism: in the nerve of a category with a zero object, a diagram is stably pro-zero
 exactly when it is pro-zero (`CategoryTheory.nerve.isStableProZero_nerveMap_iff`).
@@ -45,7 +46,7 @@ and the identity of a vertex is null only for a zero vertex.
 
 public section
 
-universe v u
+universe w v u
 
 open CategoryTheory Limits Opposite Simplicial
 
@@ -75,7 +76,7 @@ lemma IsStableProZero.comp {Y : SSet.{u}} {T : K ⟶ X} (hT : IsStableProZero T)
     (hφ : ∀ z : X _⦋0⦌, X.IsZeroVertex z → Y.IsZeroVertex (φ.app _ z)) :
     IsStableProZero (T ≫ φ) := fun k ↦
   let ⟨k', e, he⟩ := hT k
-  ⟨k', e, (Edge.isNull_iff_of_edge_eq (by simp [Edge.map_edge])).1 (he.map φ hφ)⟩
+  ⟨k', e, Edge.map_comp e T φ ▸ he.map φ hφ⟩
 
 /-- **In a quasicategory, a constant diagram on a nonempty simplicial set is stably pro-zero exactly
 when its value is a zero vertex.** In particular, the constant tower on a vertex which is not a
@@ -88,6 +89,20 @@ theorem isStableProZero_const_iff [X.Quasicategory] (hK : K.Nonempty) (x : X _�
   rw [Edge.isNull_iff_of_edge_eq (f' := Edge.id x) (by rw [Edge.map_edge, const_app_one])] at he
   exact Edge.isNull_id_iff.1 he
 
+/-- A diagram `T : N(J) ⟶ X` indexed by the nerve of a category is stably pro-zero exactly when
+every object `j` is the target of a morphism `f : i ⟶ j` whose image under `T` is null. -/
+theorem isStableProZero_nerve_iff {J : Type v} [Category.{w} J] {X : SSet.{max v w}}
+    (T : nerve J ⟶ X) :
+    IsStableProZero T ↔ ∀ j : J, ∃ (i : J) (f : i ⟶ j), ((nerve.edgeMk f).map T).IsNull := by
+  refine ⟨fun hT j ↦ ?_, fun hT k ↦ ?_⟩
+  · obtain ⟨k', e, he⟩ := hT (nerveEquiv.symm j)
+    obtain ⟨i, rfl⟩ := nerveEquiv.symm.surjective k'
+    obtain ⟨f, rfl⟩ := nerve.edgeMk_surjective e
+    exact ⟨i, f, he⟩
+  · obtain ⟨j, rfl⟩ := nerveEquiv.symm.surjective k
+    obtain ⟨i, f, hf⟩ := hT j
+    exact ⟨_, _, hf⟩
+
 section Tower
 
 variable {ι : Type u} [Preorder ι]
@@ -97,15 +112,13 @@ pro-zero exactly when every term receives a null transition from some later term
 theorem isStableProZero_iff_forall_exists_le (T : nerve ιᵒᵖ ⟶ X) :
     IsStableProZero T ↔
       ∀ i : ι, ∃ (j : ι) (h : i ≤ j), ((nerve.edgeMk (homOfLE h).op).map T).IsNull := by
-  refine ⟨fun hT i ↦ ?_, fun hT k ↦ ?_⟩
-  · obtain ⟨k', e, he⟩ := hT (nerveEquiv.symm (op i))
-    obtain ⟨⟨j⟩, rfl⟩ := nerveEquiv.symm.surjective k'
-    obtain ⟨f, rfl⟩ := nerve.edgeMk_surjective e
-    rw [Subsingleton.elim f (homOfLE (leOfHom f.unop)).op] at he
-    exact ⟨j, leOfHom f.unop, he⟩
-  · obtain ⟨i, rfl⟩ := nerveEquiv.symm.surjective k
-    obtain ⟨j, h, hj⟩ := hT i.unop
-    exact ⟨_, _, hj⟩
+  rw [isStableProZero_nerve_iff]
+  refine ⟨fun hT i ↦ ?_, fun hT ⟨i⟩ ↦ ?_⟩
+  · obtain ⟨⟨j⟩, f, hf⟩ := hT (op i)
+    rw [Subsingleton.elim f (homOfLE (leOfHom f.unop)).op] at hf
+    exact ⟨j, leOfHom f.unop, hf⟩
+  · obtain ⟨j, h, hj⟩ := hT i
+    exact ⟨op j, _, hj⟩
 
 /-- A tower `N(ℕᵒᵖ) ⟶ X` whose successive transitions `T (n + 1) ⟶ T n` are null is stably
 pro-zero. -/
@@ -131,14 +144,6 @@ theorem isStableProZero_nerveMap_iff {J C : Type u} [Category.{v} J] [Category.{
   have key {i j : J} (f : i ⟶ j) : ((edgeMk f).map (nerveMap F)).IsNull ↔ F.map f = 0 := by
     rw [Edge.isNull_iff_of_edge_eq (f' := edgeMk (F.map f))
       (by rw [edgeMk_map_nerveMap]; exact Edge.ofEq_edge _ _ _), isNull_edgeMk_iff]
-  rw [Functor.isProZero_iff]
-  refine ⟨fun hF j ↦ ?_, fun hF k ↦ ?_⟩
-  · obtain ⟨k', e, he⟩ := hF (nerveEquiv.symm j)
-    obtain ⟨i, rfl⟩ := nerveEquiv.symm.surjective k'
-    obtain ⟨f, rfl⟩ := edgeMk_surjective e
-    exact ⟨i, f, (key f).1 he⟩
-  · obtain ⟨j, rfl⟩ := nerveEquiv.symm.surjective k
-    obtain ⟨i, f, hf⟩ := hF j
-    exact ⟨_, edgeMk f, (key f).2 hf⟩
+  simp only [isStableProZero_nerve_iff, key, Functor.isProZero_iff]
 
 end CategoryTheory.nerve
