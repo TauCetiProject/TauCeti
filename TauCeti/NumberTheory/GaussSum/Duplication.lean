@@ -27,10 +27,8 @@ Hasse–Davenport product formula is the duplication formula
 `g(χ²) g(η) = χ(2)² g(χ) g(χη)`. Against the canonical additive character `ψ_F` of `F`, with
 complex values, it reads `g(χ) g(χη) = χ(4)⁻¹ g(χ²) g(η)`.
 
-With values in an integral domain, the formula follows from the Jacobi sum identity
-`TauCeti.apply_four_mul_jacobiSum_self`. In general, both sides expand to a double sum of
-`c(t, s) χ(t) ψ(s)` with integer coefficients `c(t, s)`. The complex case and the orthogonality of
-characters show that the two sides have the same coefficients at each `t ≠ 0`, and `χ(0) = 0`.
+The proof goes through the Jacobi sum identity `TauCeti.apply_four_mul_jacobiSum_self` and a
+comparison of integer coefficients with the complex case.
 
 ## Main results
 
