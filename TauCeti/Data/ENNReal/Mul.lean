@@ -85,7 +85,9 @@ theorem exists_rat_mul_lt_of_mul_lt_mul {a b c d : ℝ≥0∞} (ha : a ≠ ∞) 
   obtain ⟨q, -, hq₁, hq₂⟩ := ENNReal.lt_iff_exists_rat_btwn.1 hlt
   refine ⟨q, ?_, ENNReal.mul_lt_of_lt_div hq₂⟩
   rcases eq_or_ne b ∞ with rfl | hb
-  · rw [ENNReal.ofReal, ENNReal.mul_top (pos_of_gt hq₁).ne']
+  · have hq : 0 < ENNReal.ofReal q :=
+      ENNReal.ofReal_pos.2 (Real.toNNReal_pos.1 (ENNReal.coe_pos.1 (pos_of_gt hq₁)))
+    rw [ENNReal.mul_top hq.ne']
     exact ha.lt_top
   · exact (ENNReal.div_lt_iff (Or.inl hb0) (Or.inl hb)).1 hq₁
 
