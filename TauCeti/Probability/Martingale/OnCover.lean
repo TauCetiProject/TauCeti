@@ -26,6 +26,8 @@ monotone time map. They pull back along measure-preserving maps to any filtratio
 the pulled-back levels. In particular a martingale on a cover stays one after adjoining an
 independent probability factor to the underlying space. On a σ-finite filtration the definition
 agrees with Mathlib's martingales for integrable levels.
+Restricted by the indicator of an event measurable at every time on which the levels are
+integrable, a martingale on a cover becomes one of Mathlib's martingales.
 On discrete time orders, among strongly adapted processes whose later levels are σ-integrable at
 every earlier level, adjacent differences with relative conditional mean zero characterize these
 martingales. Adding an initial value to partial sums of martingale differences gives a martingale
@@ -200,6 +202,16 @@ theorem martingaleOnCover_iff [SigmaFiniteFiltration μ ℱ] (hf : ∀ i, Integr
     MartingaleOnCover f ℱ μ ↔ Martingale f ℱ μ :=
   ⟨fun h ↦ ⟨h.stronglyAdapted, fun _ j hij ↦ ((h.isRelativeCondExp hij).ae_eq_condExp (hf j)).symm⟩,
     Martingale.martingaleOnCover⟩
+
+/-- On an event measurable at every time on which every level is integrable, a martingale on a
+cover is an ordinary martingale: on a σ-finite filtration, its restriction by the indicator of the
+event is a martingale in Mathlib's sense. -/
+theorem MartingaleOnCover.martingale_indicator [SigmaFiniteFiltration μ ℱ]
+    (hf : MartingaleOnCover f ℱ μ) {s : Set Ω} (hs : ∀ i, MeasurableSet[ℱ i] s)
+    (hint : ∀ i, IntegrableOn (f i) s μ) :
+    Martingale (fun i ↦ s.indicator (f i)) ℱ μ :=
+  ⟨fun i ↦ (hf.stronglyAdapted i).indicator (hs i), fun i _ hij ↦
+    ((hf.isRelativeCondExp hij).indicator_ae_eq_condExp (hs i) (hint _)).symm⟩
 
 namespace MartingaleOnCover
 

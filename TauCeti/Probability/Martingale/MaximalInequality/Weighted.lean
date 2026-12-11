@@ -11,6 +11,7 @@ public import TauCeti.MeasureTheory.Function.ConditionalExpectation.Relative
 public import TauCeti.MeasureTheory.Function.Lorentz
 public import TauCeti.Probability.Martingale.OnCover
 import TauCeti.MeasureTheory.Function.ConditionalLExpectation
+import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.MeasureTheory.Integral.Lebesgue.ShiftedSuperlevel
 import TauCeti.MeasureTheory.Measure.WithDensity.Trim
 import TauCeti.Probability.Process.Adapted
@@ -70,6 +71,8 @@ infinite measure space with an unbounded past.
 * `TauCeti.MartingaleOnCover.eLpNorm_biSup_eNorm_le`,
   `TauCeti.MartingaleOnCover.eLorentzNorm_biSup_eNorm_le_eLpNorm`: the unweighted strong and
   weak-type Doob inequalities on a σ-finite filtration.
+* `TauCeti.MartingaleOnCover.eLpNorm_iSup_eNorm_le`: the strong Doob inequality for the supremum
+  over all times of a martingale on a cover indexed by `ℕ`.
 
 ## References
 
@@ -493,6 +496,23 @@ theorem eLpNorm_biSup_eNorm_le [Countable ι] [SigmaFiniteFiltration μ ℱ]
       ENNReal.ofReal (p / (p - 1)) * eLpNorm (f n) (ENNReal.ofReal p) μ := by
   have h := hf.eLpNorm_biSup_eNorm_withDensity_le (n := n) 1 hp
   simpa only [biSup_condLExp_one, ← Pi.one_def, withDensity_one] using h
+
+/-- **Doob's `Lᵖ` inequality for the whole sequence.** For `1 < p < ∞`, on a σ-finite filtration
+indexed by `ℕ`, the supremum over all times of the norms of a martingale on a cover has `Lᵖ` norm
+at most `p / (p - 1)` times the supremum of the `Lᵖ` norms of its values. -/
+theorem eLpNorm_iSup_eNorm_le {𝒢 : Filtration ℕ m0} [SigmaFiniteFiltration μ 𝒢]
+    {g : ℕ → Ω → E} (hg : MartingaleOnCover g 𝒢 μ) {p : ℝ} (hp : 1 < p) :
+    eLpNorm (fun ω ↦ ⨆ n, ‖g n ω‖ₑ) (ENNReal.ofReal p) μ ≤
+      ENNReal.ofReal (p / (p - 1)) * ⨆ n, eLpNorm (g n) (ENNReal.ofReal p) μ := by
+  -- Exhaust the times by the initial segments and apply monotone convergence.
+  have hsup : (fun ω ↦ ⨆ n, ‖g n ω‖ₑ) = fun ω ↦ ⨆ N, ⨆ j ≤ N, ‖g j ω‖ₑ :=
+    funext fun ω ↦ le_antisymm (iSup_le fun j ↦ le_iSup_of_le j (le_iSup₂_of_le j le_rfl le_rfl))
+      (iSup_le fun N ↦ iSup₂_le fun j _ ↦ le_iSup (fun j ↦ ‖g j ω‖ₑ) j)
+  rw [hsup, eLpNorm_iSup_eq_iSup_eLpNorm (f := fun N ω ↦ ⨆ j ≤ N, ‖g j ω‖ₑ)
+    (fun N ↦ ((measurable_biSup_le fun j _ ↦ (hg.stronglyAdapted j).eNorm).mono
+      (𝒢.le N) le_rfl).aemeasurable)
+    (ae_of_all _ fun ω N N' h ↦ biSup_mono fun j hj ↦ hj.trans h), ENNReal.mul_iSup]
+  exact iSup_mono fun N ↦ hg.eLpNorm_biSup_eNorm_le hp
 
 /-- **Doob's weak-type inequality for Banach-valued martingales on a cover.** For `1 ≤ p < ∞`, on a
 σ-finite filtration, the running supremum up to `n` of the norms of a martingale on a cover has
