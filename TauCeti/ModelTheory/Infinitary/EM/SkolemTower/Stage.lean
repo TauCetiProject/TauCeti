@@ -126,8 +126,6 @@ theorem countable_functions_succ [Countable (Σ n, s.language.Functions n)]
 the stage does. -/
 instance countable_relations_succ [Countable (Σ n, s.language.Relations n)] :
     Countable (Σ n, s.succ.language.Relations n) :=
-  have : Countable (Σ n, (skolemLanguage s.formulas).Relations n) :=
-    Function.Injective.countable (f := Sigma.fst) fun a _ _ => isEmptyElim a.2
   countable_relations_sum
 
 /-- The **finite stages of the Skolem tower** over `s₀`: stage zero is `s₀`, and each later stage
