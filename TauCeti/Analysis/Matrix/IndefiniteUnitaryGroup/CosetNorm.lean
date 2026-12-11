@@ -135,6 +135,16 @@ theorem cosetLength_def (g : unitaryGroupOf J) : H.cosetLength g = H.rightCosetO
     H.cosetLength (h.val * g) = H.cosetLength g := by
   simp [cosetLength_def]
 
+/-- For a closed subgroup of the isometry group of a nonsingular form, the coset length is at
+most `L` exactly when some translate `h * g` has norm at most `L - 1`. -/
+theorem cosetLength_le_iff (hJ : IsUnit J) (hH : IsClosed (H : Set (unitaryGroupOf J)))
+    (g : unitaryGroupOf J) {L : ℝ} :
+    H.cosetLength g ≤ L ↔ ∃ h : H, ‖((h.val * g : GL n 𝕜) : Matrix n n 𝕜)‖ + 1 ≤ L := by
+  rw [cosetLength_def]
+  refine ⟨fun hg ↦ ?_, fun ⟨h, hh⟩ ↦ (add_le_add_left (H.rightCosetOpNorm_le g h) 1).trans hh⟩
+  obtain ⟨h, hh⟩ := H.exists_norm_eq_rightCosetOpNorm hJ hH g
+  exact ⟨h, hh ▸ hg⟩
+
 /-- The coset length is continuous. -/
 theorem continuous_cosetLength : Continuous H.cosetLength :=
   H.continuous_rightCosetOpNorm.add continuous_const

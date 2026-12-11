@@ -65,15 +65,9 @@ theorem two_le_besselLength [Nonempty (X ⊕ Fin s)]
 /-- The Bessel length is at most `L` precisely when some translate has norm at most `L - 1`. -/
 theorem besselLength_le_iff (y : unitaryGroupOf (gradedGram X s (1 : 𝕜))) {L : ℝ} :
     besselLength y ≤ L ↔ ∃ h : gradedBesselGroup X s (1 : 𝕜),
-      ‖((h.val * y : GL (X ⊕ Fin s) 𝕜) : Matrix (X ⊕ Fin s) (X ⊕ Fin s) 𝕜)‖ + 1 ≤ L := by
-  rw [besselLength_def]
-  constructor
-  · intro hy
-    obtain ⟨h, hh⟩ := (gradedBesselGroup X s (1 : 𝕜)).exists_norm_eq_rightCosetOpNorm
-      (Unitary.isUnit_coe (U := ⟨_, gradedGram_one_mem_unitary⟩)) isClosed_gradedBesselGroup y
-    exact ⟨h, hh ▸ hy⟩
-  · rintro ⟨h, hh⟩
-    exact (add_le_add_left ((gradedBesselGroup X s (1 : 𝕜)).rightCosetOpNorm_le y h) 1).trans hh
+      ‖((h.val * y : GL (X ⊕ Fin s) 𝕜) : Matrix (X ⊕ Fin s) (X ⊕ Fin s) 𝕜)‖ + 1 ≤ L :=
+  Subgroup.cosetLength_le_iff _ (Unitary.isUnit_coe (U := ⟨_, gradedGram_one_mem_unitary⟩))
+    isClosed_gradedBesselGroup y
 
 /-- The Bessel length at the identity is two in positive matrix size. -/
 @[simp] theorem besselLength_one [Nonempty (X ⊕ Fin s)] :
