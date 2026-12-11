@@ -124,7 +124,7 @@ def coeffHomeomorph : GLPos (Fin 2) ℝ ≃ₜ {z : ℂ // z ≠ 0} × Metric.ba
     have h (z : ℂ) : Continuous fun p : {z : ℂ // z ≠ 0} × Metric.ball (0 : ℂ) 1 ↦
         toComplexEnd (ofComplexEnd _ (TauCeti.det_mul_mul_wirtingerPartsCLM_one_pos p.1.property
           (mem_ball_zero_iff.1 p.2.property))) z := by
-      simp_rw [toComplexEnd_ofComplexEnd, LinearMap.mul_mul_wirtingerPartsCLM, mul_one,
+      simp_rw [toComplexEnd_ofComplexEnd, LinearMap.mul_mul_wirtingerPartsCLM_one,
         ContinuousLinearMap.coe_coe]
       exact (Continuous.wirtingerPartsCLM (by fun_prop) (by fun_prop)).clm_apply continuous_const
     exact continuous_of_continuous_toComplexEnd_apply (h 1) (h I)

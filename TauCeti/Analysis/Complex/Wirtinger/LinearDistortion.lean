@@ -512,12 +512,17 @@ theorem mul_mul_wirtingerPartsCLM (c a b : ℂ) :
     LinearMap.mul_apply', smul_eq_mul]
   ring
 
+/-- `z ↦ a (z + μ conj z)` is `z ↦ a z + a μ conj z`. -/
+theorem mul_mul_wirtingerPartsCLM_one (a μ : ℂ) :
+    mul ℝ ℂ a * wirtingerPartsCLM 1 μ = (wirtingerPartsCLM a (a * μ) : ℂ →ₗ[ℝ] ℂ) := by
+  rw [mul_mul_wirtingerPartsCLM, mul_one]
+
 /-- A map of positive determinant is `z ↦ z + μ conj z`, for its Beltrami coefficient `μ`,
 followed by multiplication by its complex coefficient. -/
 @[simp]
 theorem mul_complexCoeff_mul_wirtingerPartsCLM_beltramiCoeff {L : ℂ →ₗ[ℝ] ℂ} (hL : 0 < L.det) :
     mul ℝ ℂ L.complexCoeff * wirtingerPartsCLM 1 (L.beltramiCoeff hL : ℂ) = L := by
-  rw [mul_mul_wirtingerPartsCLM, mul_one, beltramiCoeff_def,
+  rw [mul_mul_wirtingerPartsCLM_one, beltramiCoeff_def,
     mul_div_cancel₀ _ (complexCoeff_ne_zero hL)]
   exact (eq_wirtingerPartsCLM L).symm
 
@@ -525,7 +530,7 @@ theorem mul_complexCoeff_mul_wirtingerPartsCLM_beltramiCoeff {L : ℂ →ₗ[ℝ
 @[simp]
 theorem complexCoeff_mul_mul_wirtingerPartsCLM (a μ : ℂ) :
     (mul ℝ ℂ a * wirtingerPartsCLM 1 μ).complexCoeff = a := by
-  rw [mul_mul_wirtingerPartsCLM, mul_one, complexCoeff_wirtingerPartsCLM]
+  rw [mul_mul_wirtingerPartsCLM_one, complexCoeff_wirtingerPartsCLM]
 
 /-- The Beltrami coefficient of `z ↦ a (z + μ conj z)` is `μ`. -/
 @[simp]
@@ -533,7 +538,7 @@ theorem coe_beltramiCoeff_mul_mul_wirtingerPartsCLM {a μ : ℂ}
     (h : 0 < (mul ℝ ℂ a * wirtingerPartsCLM 1 μ).det) :
     ((mul ℝ ℂ a * wirtingerPartsCLM 1 μ).beltramiCoeff h : ℂ) = μ := by
   have ha : a ≠ 0 := by simpa using complexCoeff_ne_zero h
-  rw [beltramiCoeff_def, mul_mul_wirtingerPartsCLM, mul_one]
+  rw [beltramiCoeff_def, mul_mul_wirtingerPartsCLM_one]
   simp [ha]
 
 /-- The Beltrami coefficient of `z ↦ a (z + μ conj z)` is `μ`, as a point of the disc. -/

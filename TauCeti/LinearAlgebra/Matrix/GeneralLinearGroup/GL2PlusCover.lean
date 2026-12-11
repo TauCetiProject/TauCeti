@@ -132,7 +132,7 @@ theorem toComplexEnd_inv_apply_toComplexEnd_apply (T : GLPos (Fin 2) ℝ) (z : �
 @[simp]
 theorem toComplexEnd_apply_toComplexEnd_inv_apply (T : GLPos (Fin 2) ℝ) (z : ℂ) :
     toComplexEnd T (toComplexEnd T⁻¹ z) = z := by
-  rw [← mul_apply_eq_comp, ← map_mul, mul_inv_cancel, map_one, one_apply_eq_self]
+  simpa only [inv_inv] using toComplexEnd_inv_apply_toComplexEnd_apply T⁻¹ z
 
 /-- A real-linear map `L` of `ℂ` of positive determinant, as the element of `GL⁺(2, ℝ)` whose
 matrix in the basis `Complex.basisOneI` is that of `L`. -/
