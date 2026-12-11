@@ -118,6 +118,11 @@ noncomputable def transitionMatrix (W : Matrix V V ℝ) : Matrix V V ℝ :=
 theorem transitionMatrix_def (W : Matrix V V ℝ) :
     transitionMatrix W = diagonal (fun i ↦ (degree W i)⁻¹) * W := (rfl)
 
+/-- When every degree is nonzero, the random-walk Laplacian is `I - P`. -/
+theorem randomWalkLaplacian_eq_one_sub_transitionMatrix (h : ∀ i, degree W i ≠ 0) :
+    randomWalkLaplacian W = 1 - transitionMatrix W := by
+  rw [randomWalkLaplacian_eq_one_sub h, transitionMatrix_def]
+
 /-- The entries of the transition matrix: `Pᵢⱼ = Wᵢⱼ / dᵢ`, read with `0⁻¹ = 0`. -/
 theorem transitionMatrix_apply (W : Matrix V V ℝ) (i j : V) :
     transitionMatrix W i j = (degree W i)⁻¹ * W i j := by

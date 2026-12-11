@@ -549,17 +549,17 @@ theorem sum_weight_mul_sq_eq_sum_sq {n ι R : Type*} [Fintype n] [Fintype ι] [D
     (hψ : ∀ j l, ∑ z, w z * ψ j z * ψ l z = if j = l then 1 else 0) (c : ι → R) :
     ∑ z, w z * (∑ j, c j * ψ j z) ^ 2 = ∑ j, c j ^ 2 := by
   classical
-  let A : Matrix n ι R := fun z j ↦ ψ j z
+  let A : Matrix n ι R := Matrix.of fun z j ↦ ψ j z
   have hA : Aᵀ * diagonal w * A = 1 := by
     ext i j
     calc
       _ = ∑ z, w z * ψ i z * ψ j z := by
         rw [Matrix.mul_apply]
-        simp only [Matrix.mul_diagonal, Matrix.transpose_apply]
-        exact Finset.sum_congr rfl fun z _ ↦ by dsimp [A]; ring
+        simp only [Matrix.mul_diagonal, Matrix.transpose_apply, A, Matrix.of_apply]
+        exact Finset.sum_congr rfl fun z _ ↦ by ring
       _ = _ := hψ i j
   have hAc (z : n) : (A *ᵥ c) z = ∑ j, c j * ψ j z := by
-    exact Finset.sum_congr rfl fun j _ ↦ mul_comm _ _
+    simp only [mulVec, dotProduct, A, Matrix.of_apply, mul_comm]
   calc
     _ = (A *ᵥ c) ⬝ᵥ (diagonal w *ᵥ (A *ᵥ c)) := by
       simp only [dotProduct, mulVec_diagonal, hAc]
