@@ -16,6 +16,7 @@ import Mathlib.Order.Filter.AtTopBot.Interval
 import TauCeti.Algebra.BigOperators.Finset.Range
 import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Data.ZMod.FinEquiv
+import TauCeti.Topology.Algebra.InfiniteSum.Basic
 import TauCeti.Topology.Algebra.InfiniteSum.Constructions
 
 /-!
@@ -36,7 +37,8 @@ over `ℕ` to ordinary ones.
 * `TauCeti.hasProd_int_iff_natCast_sub`, `TauCeti.hasSum_int_iff_natCast_sub`: reindex a family
   supported in `[-k, ∞)` by `n ↦ n - k`.
 * `TauCeti.hasSum_mul_zpow_natCast_sub_iff`: move an integer-power shift between the summands and
-  their sum, in any division semiring with continuous multiplication and for any summation filter.
+  their sum in a division semiring with continuous right multiplication, for any summation
+  filter on `ℕ`.
 * `TauCeti.hasProd_conditional_nat_iff`, `TauCeti.hasSum_conditional_nat_iff`,
   `TauCeti.multipliable_conditional_nat_iff`, `TauCeti.summable_conditional_nat_iff`: a sequence is
   multipliable (summable) for `SummationFilter.conditional ℕ` exactly when its partial products
@@ -56,8 +58,8 @@ over `ℕ` to ordinary ones.
   `TauCeti.tprod_int_eq_prod_fin_tprod`, `TauCeti.tsum_int_eq_sum_fin_tsum`,
   `TauCeti.tprod_int_eq_prod_zmod_tprod`, `TauCeti.tsum_int_eq_sum_zmod_tsum`: reassemble and
   split an integer-indexed family into its residue classes modulo `M` (indexed by `Fin M` or
-  `ZMod M`) in any topological monoid with continuous multiplication (addition), given convergence
-  on each residue class.
+  `ZMod M`) in a commutative monoid with continuous multiplication (addition), given convergence
+  on each residue class. The identities for `tprod` and `tsum` also assume a Hausdorff topology.
 * `Multipliable.tprod_int_eq_prod_fin_tprod`, `Summable.tsum_int_eq_sum_fin_tsum`,
   `Multipliable.tprod_int_eq_prod_zmod_tprod`, `Summable.tsum_int_eq_sum_zmod_tsum`: the
   corollaries for a single multipliable (summable) family in a complete uniform group.
@@ -101,16 +103,15 @@ theorem hasProd_int_iff_natCast_sub {E : Type*} [CommMonoid E] [TopologicalSpace
 /-- Multiplication on the right by `q ^ k` converts a sum with powers `q ^ (n - k)` into one with
 powers `q ^ n`. -/
 theorem hasSum_mul_zpow_natCast_sub_iff {K : Type*} [DivisionSemiring K] [TopologicalSpace K]
-    [ContinuousMul K] {L : SummationFilter ℕ} {a : ℕ → K} {q s : K} (hq : q ≠ 0) (k : ℤ) :
+    [ContinuousConstSMul Kᵐᵒᵖ K] {L : SummationFilter ℕ} {a : ℕ → K} {q s : K}
+    (hq : q ≠ 0) (k : ℤ) :
     HasSum (fun n : ℕ ↦ a n * q ^ ((n : ℤ) - k)) s L ↔
       HasSum (fun n : ℕ ↦ a n * q ^ n) (s * q ^ k) L := by
-  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · simpa only [Function.comp_def, AddMonoidHom.mulRight_apply, mul_assoc, ← zpow_add₀ hq,
-      sub_add_cancel, zpow_natCast] using
-      h.map (AddMonoidHom.mulRight (q ^ k)) (continuous_mul_const _)
-  · simpa only [Function.comp_def, AddMonoidHom.mulRight_apply, mul_assoc, ← zpow_natCast,
-      ← zpow_add₀ hq, ← sub_eq_add_neg, sub_self, zpow_zero, mul_one] using
-      h.map (AddMonoidHom.mulRight (q ^ (-k))) (continuous_mul_const _)
+  have hpow (n : ℕ) : a n * q ^ ((n : ℤ) - k) * q ^ k = a n * q ^ n := by
+    rw [mul_assoc, ← zpow_add₀ hq, sub_add_cancel, zpow_natCast]
+  have hu : IsUnit (q ^ k) := isUnit_iff_ne_zero.mpr (zpow_ne_zero k hq)
+  rw [← hu.hasSum_mul_right_iff]
+  simp only [hpow]
 
 /-- A sequence has conditional product `a` exactly when its partial products `∏_{n < N} f n` tend
 to `a`. -/
@@ -208,12 +209,11 @@ theorem TauCeti.hasProd_int_of_fin_mul_add {E : Type*} [CommMonoid E] [Topologic
   rw [← (Int.divModEquiv M).symm.hasProd_iff]
   have hfiber (r : Fin M) :
       HasProd (fun p : ℤ × Fin M ↦ if p.2 = r then f (p.1 * M + p.2) else 1) (g r) := by
-    have hinj : Function.Injective (fun q : ℤ ↦ (q, r)) := fun _ _ h ↦ (Prod.mk.inj h).1
     have hoff : ∀ p ∉ Set.range (fun q : ℤ ↦ (q, r)),
         (if p.2 = r then f (p.1 * M + p.2) else 1) = 1 := by
       rintro ⟨q, r'⟩ hp
       exact ite_eq_right fun h ↦ hp ⟨q, by subst h; rfl⟩
-    exact (hinj.hasProd_iff hoff).1 (by simpa [Function.comp_def] using hf r)
+    exact ((Prod.mk_left_injective r).hasProd_iff hoff).1 (by simpa [Function.comp_def] using hf r)
   convert hasProd_prod (s := Finset.univ) fun r _ ↦ hfiber r using 1
   ext ⟨q, r⟩
   simp

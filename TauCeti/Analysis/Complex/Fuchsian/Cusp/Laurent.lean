@@ -228,12 +228,9 @@ theorem hasSum_laurentQExpansion_coordinate (D : Γ.CuspDatum) (k : ℤ) (f : �
       (norm_coordinate_lt_one D z)
 
 /-- A Laurent series supported in exponents at least `-k` and converging to `f` in the cusp
-coordinate has the coefficients of `laurentQExpansion D k f`. -/
+coordinate has the coefficients of `laurentQExpansion D k f`. Convergence gives analyticity of
+the twisted extension at zero, so no separate growth or holomorphy hypothesis is needed. -/
 theorem laurentQExpansion_coeff_unique (D : Γ.CuspDatum) (k : ℤ) (f : ℍ → ℂ)
-    (hf : ∀ (g : stabilizer Γ D.cusp) (z : ℍ), f (g • z) = f z)
-    (hhol : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) f)
-    (hbound : (fun z : ℍ ↦ f (D.scaling⁻¹ • z)) =O[atImInfty]
-      fun z ↦ Real.exp (2 * Real.pi * (k : ℝ) * z.im / D.width))
     {c : ℤ → ℂ} (hc : ∀ j < -k, c j = 0)
     (hsum : ∀ z, HasSum (fun j : ℤ ↦ c j * coordinate D z ^ j) (f z)) (j : ℤ) :
     c j = (laurentQExpansion D k f).coeff j := by
@@ -245,21 +242,39 @@ theorem laurentQExpansion_coeff_unique (D : Γ.CuspDatum) (k : ℤ) (f : ℍ →
       omega
     rw [← hn, laurentQExpansion_coeff_natCast_sub, twistedQExpansion_def]
     let F : ℍ → ℂ := fun z ↦ cuspTwist D k f (D.scaling⁻¹ • z)
-    refine UpperHalfPlane.qExpansion_coeff_unique (f := F)
-      (c := fun m ↦ c ((m : ℤ) - k)) D.width_pos ?_ ?_ n
-    · simpa only [F, twistedExtension_def, cuspExtension_def] using
-        analyticAt_twistedExtension_zero D k f hf
-          (.of_forall fun z ↦ hhol (D.scaling⁻¹ • z)) hbound
-    · intro z
+    let a (m : ℕ) := c ((m : ℤ) - k)
+    have ha (z : ℍ) : HasSum (fun m ↦ a m • Periodic.qParam D.width z ^ m) (F z) := by
       have hsum' := hsum (D.scaling⁻¹ • z)
       rw [coordinate_inv_smul] at hsum'
       have hreindexed := (hasSum_int_iff_natCast_sub fun j hj ↦ by
         rw [hc j hj, zero_mul]).mp hsum'
-      simp only [F]
-      rw [cuspTwist_inv_smul D k f z]
-      simp only [smul_eq_mul]
-      rw [mul_comm (Function.Periodic.qParam D.width z ^ k)]
-      exact (hasSum_mul_zpow_natCast_sub_iff (Function.Periodic.qParam_ne_zero z) k).mp hreindexed
+      simp only [F, cuspTwist_inv_smul, smul_eq_mul]
+      rw [mul_comm (Periodic.qParam D.width z ^ k)]
+      exact (hasSum_mul_zpow_natCast_sub_iff (Periodic.qParam_ne_zero z) k).mp hreindexed
+    refine UpperHalfPlane.qExpansion_coeff_unique D.width_pos ?_ ha n
+    -- Convergence at a single nonzero q-parameter gives a positive radius of convergence.
+    let p := FormalMultilinearSeries.ofScalars ℂ a
+    have hr : 0 < p.radius := by
+      refine lt_of_lt_of_le ?_ (p.le_radius_of_tendsto (r := ‖Periodic.qParam D.width ρ‖₊)
+        (l := 0) ?_)
+      · simpa using norm_pos_iff.mpr (Periodic.qParam_ne_zero (ρ : ℂ) (h := D.width))
+      · simpa [p, FormalMultilinearSeries.ofScalars_norm] using
+          (ha ρ).summable.tendsto_atTop_zero.norm
+    have hp := (p.hasFPowerSeriesOnBall hr).hasFPowerSeriesAt.analyticAt
+    -- On the punctured disc the series agrees with the cusp function, hence also at its limit.
+    have he : p.sum =ᶠ[𝓝[≠] 0] UpperHalfPlane.cuspFunction D.width F := by
+      rw [eventuallyEq_nhdsWithin_iff]
+      filter_upwards [Metric.ball_mem_nhds (0 : ℂ) one_pos] with q hq hne
+      have him := Periodic.im_invQParam_pos_of_norm_lt_one D.width_pos
+        (mem_ball_zero_iff.mp hq) hne
+      rw [UpperHalfPlane.cuspFunction, Periodic.cuspFunction_eq_of_ne_zero _ _ hne,
+        Function.comp_apply, UpperHalfPlane.ofComplex_apply_of_im_pos him]
+      have hs := ha ⟨_, him⟩
+      simp only [Periodic.qParam_right_inv D.width_pos.ne' hne] at hs
+      exact (FormalMultilinearSeries.ofScalars_sum_eq a q).trans hs.tsum_eq
+    refine hp.congr (eventuallyEq_nhds_of_eventuallyEq_nhdsNE he ?_)
+    rw [UpperHalfPlane.cuspFunction, Periodic.cuspFunction_zero_eq_limUnder_nhds_ne]
+    exact (hp.continuousAt.continuousWithinAt.tendsto.congr' he).limUnder_eq.symm
 
 /-- Increasing a valid exponential growth rate does not change the Laurent q-expansion. -/
 theorem laurentQExpansion_eq_of_le (D : Γ.CuspDatum) {k k' : ℤ} (f : ℍ → ℂ)
@@ -271,9 +286,7 @@ theorem laurentQExpansion_eq_of_le (D : Γ.CuspDatum) {k k' : ℤ} (f : ℍ → 
     laurentQExpansion D k f = laurentQExpansion D k' f := by
   apply HahnSeries.ext
   funext j
-  exact laurentQExpansion_coeff_unique D k' f hf hhol
-    (TauCeti.UpperHalfPlane.isBigO_exp_of_le D.width_pos.le
-      (k := (k : ℝ)) (k' := (k' : ℝ)) (by exact_mod_cast hkk') hbound)
+  exact laurentQExpansion_coeff_unique D k' f
     (fun j hj ↦ laurentQExpansion_coeff_eq_zero_of_lt_neg D k f (by omega))
     (hasSum_laurentQExpansion_coordinate D k f hf hhol hbound) j
 
