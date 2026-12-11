@@ -7,9 +7,12 @@ module
 
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Data.Matrix.Mul
+public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.Algebra.Order.Interval.CornerHull
 public import TauCeti.Algebra.Order.Interval.Pointwise
 public import TauCeti.Numerics.Interval.Box
+
+import TauCeti.Topology.Instances.Matrix
 
 /-!
 # Interval matrix-vector products
@@ -45,6 +48,10 @@ zero interval. Degenerate intervals with equal endpoints require no separate hyp
   `TauCeti.matrixBox J ⊆ TauCeti.matrixBox J'`.
 * `TauCeti.matrixBox_def`: over a partial order, `TauCeti.matrixBox J` is the preimage under
   `Matrix.of.symm` of the product over rows and columns of the entry intervals.
+* `TauCeti.isCompact_matrixBox`: in a preordered topological space in which closed intervals are
+  compact, `TauCeti.matrixBox J` is compact.
+* `TauCeti.convex_matrixBox`: in a preordered module with ordered addition and `PosSMulMono`,
+  `TauCeti.matrixBox J` is convex.
 * `TauCeti.intervalMulVec_apply`: each coordinate of an interval matrix-vector product is the sum
   of the corner hulls of the entrywise endpoint products.
 * `Matrix.pointMatrix_apply`, `Matrix.mem_matrixBox_pointMatrix`: the entries of
@@ -116,6 +123,32 @@ theorem matrixBox_def {ι κ α : Type*} [PartialOrder α] (J : ι → κ → No
   ext M
   simp only [mem_matrixBox, Set.mem_preimage, Set.mem_univ_pi, Matrix.of_symm_apply,
     SetLike.mem_coe]
+
+/-- In a preordered topological space in which closed intervals are compact, such as `ℝ`, the set of
+matrices with entries in the intervals of an interval matrix is compact. -/
+theorem isCompact_matrixBox {ι κ α : Type*} [Preorder α] [TopologicalSpace α] [CompactIccSpace α]
+    (J : ι → κ → NonemptyInterval α) : IsCompact (matrixBox J) := by
+  have h : matrixBox J = Matrix.ofHomeomorph.symm ⁻¹'
+      Set.univ.pi fun i ↦ Set.univ.pi fun j ↦ Set.Icc (J i j).fst (J i j).snd := by
+    ext M
+    simp only [mem_matrixBox, NonemptyInterval.mem_def, Set.mem_preimage, Set.mem_univ_pi,
+      Matrix.ofHomeomorph_symm_apply, Matrix.of_symm_apply, Set.mem_Icc]
+  rw [h, Homeomorph.isCompact_preimage]
+  exact isCompact_univ_pi fun i ↦ isCompact_univ_pi fun j ↦ isCompact_Icc
+
+/-- In a preordered module `α` over a partially ordered semiring `𝕜`, with ordered addition and
+`PosSMulMono 𝕜 α`, such as a linearly ordered field over itself, the set of matrices with entries
+in the intervals of an interval matrix is convex. -/
+theorem convex_matrixBox {ι κ 𝕜 α : Type*} [Semiring 𝕜] [PartialOrder 𝕜] [AddCommMonoid α]
+    [Preorder α] [IsOrderedAddMonoid α] [Module 𝕜 α] [PosSMulMono 𝕜 α]
+    (J : ι → κ → NonemptyInterval α) : Convex 𝕜 (matrixBox J) := by
+  intro M hM N hN a b ha hb hab
+  refine mem_matrixBox.mpr fun i j ↦ ?_
+  have hMij := NonemptyInterval.mem_def.mp (mem_matrixBox.mp hM i j)
+  have hNij := NonemptyInterval.mem_def.mp (mem_matrixBox.mp hN i j)
+  rw [NonemptyInterval.mem_def, Matrix.add_apply, Matrix.smul_apply, Matrix.smul_apply,
+    ← Convex.combo_self hab (J i j).fst, ← Convex.combo_self hab (J i j).snd]
+  exact ⟨by gcongr; exacts [hMij.1, hNij.1], by gcongr; exacts [hMij.2, hNij.2]⟩
 
 section IntervalMulVec
 

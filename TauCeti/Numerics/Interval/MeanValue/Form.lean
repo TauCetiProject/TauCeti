@@ -8,9 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.FDeriv.Basic
 public import Mathlib.Analysis.Normed.Group.Constructions
 public import Mathlib.Algebra.Order.Interval.Basic
-public import TauCeti.Numerics.Interval.Box
-import Mathlib.Analysis.Calculus.Deriv.MeanValue
-import Mathlib.Analysis.Convex.Basic
+public import TauCeti.Numerics.Interval.MeanValue.Basic
 
 /-!
 # The mean-value form
@@ -31,8 +29,6 @@ needs no differentiability, because at a point where `f` is not differentiable t
 
 ## Main results
 
-* `TauCeti.exists_mem_box_sub_eq_sum_mul`: the mean value theorem on a box with interval
-  enclosures of the partial derivatives.
 * `TauCeti.image_subset_meanValueForm`: the mean-value form encloses the range.
 * `TauCeti.meanValueForm_excess_le`: the quadratic overestimation of the range.
 
@@ -76,25 +72,6 @@ theorem apply_mid_mem_meanValueForm (f : (ι → ℝ) → ℝ) (X D : ι → Non
   simp [mem_meanValueForm]
 
 variable [DecidableEq ι]
-
-/-- **Mean value theorem on a box.** If `f` is differentiable at every point of the box `X` and
-the partial derivatives `∂ᵢf` on the box lie in the intervals `D i`, then for `x, y` in the box,
-`f x - f y = ∑ aᵢ (xᵢ - yᵢ)` for some `a` in the box `D`. -/
-theorem exists_mem_box_sub_eq_sum_mul {f : (ι → ℝ) → ℝ} {X D : ι → NonemptyInterval ℝ}
-    (hf : ∀ x ∈ box X, DifferentiableAt ℝ f x)
-    (hD : ∀ x ∈ box X, ∀ i, fderiv ℝ f x (Pi.single i 1) ∈ D i) {x y : ι → ℝ}
-    (hx : x ∈ box X) (hy : y ∈ box X) :
-    ∃ a ∈ box D, f x - f y = ∑ i, a i * (x i - y i) := by
-  have hconv : Convex ℝ (box X) := by
-    rw [box_def]
-    exact convex_pi fun i _ ↦ by rw [NonemptyInterval.coe_def]; exact convex_Icc _ _
-  obtain ⟨z, hz, hzeq⟩ := domain_mvt (f := f) (f' := fun z ↦ fderiv ℝ f z)
-    (fun z hz ↦ (hf z hz).hasFDerivAt.hasFDerivWithinAt) hconv hy hx
-  refine ⟨fun i ↦ fderiv ℝ f z (Pi.single i 1),
-    mem_box.mpr (hD z (hconv.segment_subset hy hx hz)), ?_⟩
-  rw [hzeq]
-  conv_lhs => rw [pi_eq_sum_univ' (x - y)]
-  simp only [map_sum, map_smul, smul_eq_mul, Pi.sub_apply, mul_comm]
 
 /-- **The mean-value form encloses the range.** If `f` is differentiable at every point of the
 box `X` (for instance, differentiable on an open set containing it) and the partial derivatives

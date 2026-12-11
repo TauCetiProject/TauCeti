@@ -7,9 +7,9 @@ module
 
 public import Mathlib.Analysis.Calculus.FDeriv.Basic
 public import Mathlib.Analysis.InnerProductSpace.Spectrum
-import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import TauCeti.Analysis.InnerProductSpace.CourantFischer.Basic
 import TauCeti.Analysis.InnerProductSpace.Positive.Basic
+import TauCeti.Analysis.Calculus.MeanValue.Coordinates
 
 /-!
 # Monotonicity of spectral domains and spectral functions
@@ -78,8 +78,8 @@ theorem mem_of_le_of_forall_add_mem (hΓo : IsOpen Γ)
     linarith [mem_Ioi.mp ht]
   rwa [sub_add_add_cancel, add_sub_cancel] at h
 
-/-- **Mean value theorem along a segment.** For `μ ∈ Γ` and `ν ≥ μ`, the segment from `μ` to `ν`
-lies in `Γ`, and `f ν - f μ = Σ_i (ν i - μ i) ∂_i f(z)` for some `z ∈ Γ`. -/
+/-- **Mean value theorem.** Let `Γ ⊆ ℝⁿ` be open with `Γ + Γ_n ⊆ Γ`, and let `f` be differentiable
+on `Γ`. If `μ ∈ Γ` and `μ ≤ ν`, then `f ν - f μ = Σ_i (ν i - μ i) ∂_i f(z)` for some `z ∈ Γ`. -/
 private theorem exists_mem_sub_eq_sum_fderiv_single [Fintype ι] [DecidableEq ι] (hΓo : IsOpen Γ)
     (hΓ : ∀ μ ∈ Γ, ∀ d : ι → ℝ, (∀ i, 0 < d i) → μ + d ∈ Γ) (hf : DifferentiableOn ℝ f Γ)
     (hμ : μ ∈ Γ) (hle : μ ≤ ν) :
@@ -91,13 +91,9 @@ private theorem exists_mem_sub_eq_sum_fderiv_single [Fintype ι] [DecidableEq ι
     have := hle i
     simp only [Pi.add_apply, Pi.smul_apply, Pi.sub_apply, smul_eq_mul]
     nlinarith [ht.1]
-  obtain ⟨z, hz, h⟩ := domain_mvt (f' := fderiv ℝ f)
-    (fun z hz ↦ ((hf z (hsub hz)).differentiableAt
-      (hΓo.mem_nhds (hsub hz))).hasFDerivAt.hasFDerivWithinAt)
-    (convex_segment μ ν) (left_mem_segment ℝ μ ν) (right_mem_segment ℝ μ ν)
-  refine ⟨z, hsub hz, h.trans ?_⟩
-  conv_lhs => rw [pi_eq_sum_univ' (ν - μ)]
-  simp only [map_sum, map_smul, smul_eq_mul, Pi.sub_apply]
+  obtain ⟨z, hz, h⟩ := exists_mem_segment_sub_eq_sum_fderiv_single fun z hz ↦
+    (hf z (hsub hz)).differentiableAt (hΓo.mem_nhds (hsub hz))
+  exact ⟨z, hsub hz, by simpa only [mul_comm] using h⟩
 
 /-- **Monotonicity of `f`.** Let `Γ ⊆ ℝⁿ` be open with `Γ + Γ_n ⊆ Γ`, and let `f` be
 differentiable on `Γ` with nonnegative partial derivatives there. Then `f μ ≤ f ν` whenever

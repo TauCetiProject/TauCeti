@@ -43,6 +43,9 @@ needed. On the unit circle of `ℝ²`, `x ↦ {-x}` shows that convexity of `K` 
 * `TauCeti.exists_mem_convexHull_biUnion_ball_inter`: approximate fixed points of a
   correspondence with nonempty values in a compact convex set.
 * `TauCeti.kakutani_fixedPoint`: Kakutani's fixed-point theorem.
+* `IsCompact.exists_mem_apply_self_eq`: if the linear maps `L x` and the vectors `b x` depend
+  continuously on `x ∈ K`, and `L x y = b x` has a solution `y ∈ K` for every `x ∈ K`, then
+  `L x x = b x` for some `x ∈ K`.
 
 ## References
 
@@ -125,5 +128,27 @@ theorem kakutani_fixedPoint (hK : IsCompact K) (hconv : Convex ℝ K) (hne : K.N
   calc dist z b ≤ dist z (x (ψ n)) + dist (x (ψ n)) b := dist_triangle _ _ _
     _ < δ / 2 + δ / 2 := add_lt_add (dist_comm z _ ▸ hnδ) hdist
     _ = δ := add_halves δ
+
+/-- **Kakutani's fixed-point theorem for linear equations**: let `K` be a nonempty compact convex
+subset of a real normed space `E`, let `F` be a real vector space with a Hausdorff topology, let
+`L x : E → F` be a linear map for every `x : E`, with `(x, y) ↦ L x y` continuous on `K × K`, and
+let `b : E → F` be continuous on `K`. If for every `x ∈ K` the equation `L x y = b x` has a solution
+`y ∈ K`, then `L x x = b x` for some `x ∈ K`. -/
+theorem _root_.IsCompact.exists_mem_apply_self_eq {F : Type*} [AddCommGroup F] [Module ℝ F]
+    [TopologicalSpace F] [T2Space F] (hK : IsCompact K) (hconv : Convex ℝ K) (hne : K.Nonempty)
+    {L : E → E →ₗ[ℝ] F} {b : E → F} (hL : ContinuousOn (fun p : E × E ↦ L p.1 p.2) (K ×ˢ K))
+    (hb : ContinuousOn b K) (h : ∀ x ∈ K, ∃ y ∈ K, L x y = b x) : ∃ x ∈ K, L x x = b x := by
+  -- The solution sets `K ∩ L x ⁻¹' {b x}` form a correspondence on `K` with closed graph.
+  have hgraph : IsClosed {p : E × E | p.1 ∈ K ∧ p.2 ∈ K ∩ L p.1 ⁻¹' {b p.1}} := by
+    have hcl := (hK.isClosed.prod hK.isClosed).isClosed_eq hL
+      (hb.comp continuousOn_fst mapsTo_fst_prod)
+    convert hcl using 1
+    ext p
+    simp only [mem_inter_iff, mem_prod, mem_preimage, mem_singleton_iff, mem_ofPred_eq, and_assoc,
+      Function.comp_apply]
+  obtain ⟨x, hx, -, hfix⟩ := kakutani_fixedPoint (φ := fun x ↦ K ∩ L x ⁻¹' {b x}) hK hconv hne h
+    (fun _ _ ↦ inter_subset_left)
+    (fun x _ ↦ hconv.inter ((convex_singleton (b x)).linear_preimage (L x))) hgraph
+  exact ⟨x, hx, hfix⟩
 
 end TauCeti
