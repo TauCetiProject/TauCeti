@@ -9,7 +9,6 @@ public import Mathlib.CategoryTheory.Functor.OfSequence
 public import TauCeti.AlgebraicGeometry.GroupScheme.FiniteFlat
 public import TauCeti.AlgebraicGeometry.GroupScheme.Torsion.Tower
 import TauCeti.AlgebraicGeometry.GroupScheme.Torsion.Iterated
-import all TauCeti.AlgebraicGeometry.GroupScheme.FiniteFlat
 
 /-!
 # Barsotti–Tate groups
@@ -141,6 +140,14 @@ theorem diagram_map_homOfLE_succ (v : ℕ) :
     G.diagram.map (homOfLE (Nat.le_succ v)) = G.transition v :=
   Functor.ofSequence_map_homOfLE_succ _ v
 
+/-- The arrow `v ⟶ v + (k + 1)` of the inductive system of levels is the arrow `v ⟶ v + k`
+followed by the transition `Gᵥ₊ₖ ⟶ Gᵥ₊ₖ₊₁`. -/
+theorem diagram_map_homOfLE_add_succ (v k : ℕ) :
+    G.diagram.map (homOfLE (Nat.le_add_right v (k + 1))) =
+      G.diagram.map (homOfLE (Nat.le_add_right v k)) ≫ G.transition (v + k) := by
+  rw [← diagram_map_homOfLE_succ]
+  exact (congrArg G.diagram.map (Subsingleton.elim _ _)).trans (G.diagram.map_comp _ _)
+
 /-- Every arrow of the inductive system of levels is a monomorphism. -/
 instance mono_diagram_map {v w : ℕ} (f : v ⟶ w) : Mono (G.diagram.map f) := by
   obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le (leOfHom f)
@@ -149,10 +156,9 @@ instance mono_diagram_map {v w : ℕ} (f : v ⟶ w) : Mono (G.diagram.map f) := 
     rw [Subsingleton.elim f (𝟙 v), CategoryTheory.Functor.map_id]
     infer_instance
   | succ k ih =>
-    rw [Subsingleton.elim f (homOfLE (Nat.le_add_right v k) ≫ homOfLE (Nat.le_succ (v + k))),
-      Functor.map_comp, diagram_map_homOfLE_succ]
-    exact @mono_comp _ _ _ _ _ _ (ih (homOfLE (Nat.le_add_right v k))) _
-      (G.mono_transition (v + k))
+    rw [Subsingleton.elim f (homOfLE (Nat.le_add_right v (k + 1))),
+      diagram_map_homOfLE_add_succ]
+    exact mono_comp' (ih _) (G.mono_transition (v + k))
 
 /-- **The points of a level of a Barsotti–Tate group, in every later level.** A point of `Gᵥ₊ₖ`
 factors through the arrow `Gᵥ ⟶ Gᵥ₊ₖ` of the inductive system if and only if it is killed by
@@ -171,7 +177,7 @@ theorem exists_comp_diagram_map_iff {v k : ℕ} {Z : Over S}
     refine ⟨x, ?_⟩
     rw [Subsingleton.elim (homOfLE (Nat.le_add_right v 0)) (𝟙 v),
       CategoryTheory.Functor.map_id]
-    rfl
+    simp
   | succ k ih =>
     have hx' : x ^ ((p : ℤ) ^ (v + k)) = 1 := by
       obtain ⟨c, hc⟩ := pow_dvd_pow (p : ℤ) (Nat.le_add_right v k)
@@ -182,10 +188,12 @@ theorem exists_comp_diagram_map_iff {v k : ℕ} {Z : Over S}
       exact hx
     obtain ⟨z, rfl⟩ := ih y hy
     refine ⟨z, ?_⟩
-    rw [Subsingleton.elim (homOfLE (Nat.le_add_right v (k + 1)))
-      (homOfLE (Nat.le_add_right v k) ≫ homOfLE (Nat.le_succ (v + k))), Functor.map_comp,
-      diagram_map_homOfLE_succ]
-    rfl
+    rw [diagram_map_homOfLE_add_succ]
+    -- the forgetful functor to `Over S` sends a homomorphism `φ` to `φ.hom.hom.hom`, and the
+    -- targets `G.diagram.obj (v + (k + 1))` and `G.level (v + k + 1)` agree (`diagram_obj`)
+    exact (congrArg (z ≫ ·) ((FiniteFlatCommGroupScheme.toGrp S ⋙ Grp.forget (Over S)).map_comp
+      (G.diagram.map (homOfLE (Nat.le_add_right v k))) (G.transition (v + k)))).trans
+        (Category.assoc _ _ _).symm
 
 /-! ### Multiplication by `p` -/
 
@@ -235,10 +243,22 @@ noncomputable def baseChange : BarsottiTate T p h where
   level v := (G.level v).baseChange f
   transition v := (FiniteFlatCommGroupScheme.baseChangeFunctor f).map (G.transition v)
   finrank_level v t := by
-    change (pullback.snd (G.level v).structureMap f).finrank t = _
-    rw [Scheme.Hom.finrank_pullback_snd, G.finrank_level]
+    rw [FiniteFlatCommGroupScheme.finrank_structureMap_baseChange, G.finrank_level]
   isPullback_transition v := by
-    exact GroupScheme.isPullback_pullback_map_zpow f (G.isPullback_transition v)
+    -- the base-changed levels are the images of the levels under `Over.pullback f`
+    -- (`grpMk_baseChange`), and the base-changed transition is the image of the transition
+    -- (`baseChangeFunctor_map_hom`)
+    have key : ∀ (A B : Grp (Over T))
+        (hA : (Over.pullback f).mapGrp.obj (Grp.mk (G.level v).toOver) = A)
+        (hB : (Over.pullback f).mapGrp.obj (Grp.mk (G.level (v + 1)).toOver) = B) (φ : A ⟶ B),
+        φ = eqToHom hA.symm ≫ (Over.pullback f).mapGrp.map (G.transition v).hom ≫ eqToHom hB →
+        IsPullback φ.hom.hom (toUnit A.X) (𝟙 B.X ^ ((p : ℤ) ^ v)) η[B.X] := by
+      rintro _ _ rfl rfl _ rfl
+      rw [eqToHom_refl, eqToHom_refl, Category.id_comp, Category.comp_id]
+      -- `(Over.pullback f).mapGrp` is `Over.pullback f` on underlying objects and morphisms
+      exact GroupScheme.isPullback_pullback_map_zpow f (G.isPullback_transition v)
+    exact key _ _ ((G.level v).grpMk_baseChange f).symm ((G.level (v + 1)).grpMk_baseChange f).symm
+      _ (FiniteFlatCommGroupScheme.baseChangeFunctor_map_hom f (G.transition v))
 
 /-- The levels of the base change are the base changes of the levels. -/
 @[simp]
@@ -271,8 +291,11 @@ are the torsion subgroups `A[p ^ v]`, with the inclusions as transitions. -/
 noncomputable def ofTorsion
     (hrank : ∀ v s, ((A.torsionTower p).obj v).X.hom.finrank s = p ^ (h * v)) :
     BarsottiTate S p h where
-  level v := @FiniteFlatCommGroupScheme.ofGrp S ((A.torsionTower p).obj v)
-    (inferInstanceAs (IsCommMonObj (torsion A ((p : ℤ) ^ v)).X)) _ _ _
+  level v :=
+    have : IsCommMonObj ((A.torsionTower p).obj v).X := by
+      rw [CommGrp.torsionTower_obj]
+      infer_instance
+    FiniteFlatCommGroupScheme.ofGrp ((A.torsionTower p).obj v)
   transition v := FiniteFlatCommGroupScheme.homMk
     ((A.torsionTower p).map (homOfLE (Nat.le_succ v)))
   finrank_level := hrank
@@ -285,12 +308,16 @@ noncomputable def ofTorsion
       rw [show torsionLift _ hx = torsionInclusion A ((p : ℤ) ^ v) p from
         torsion_hom_ext A (by simp)]
       exact isPullback_torsionInclusion_zpow A _ _
+    -- by definition (`ofTorsion_transition_hom`, `grpMk_ofTorsion_level`), the transition is the
+    -- arrow `torsionLift (torsionι A (p ^ v)) _` of the torsion tower and the level `v + 1` is
+    -- `A[p ^ (v + 1)]`, so the square is `key` for `b = p ^ (v + 1)`
     exact key (pow_succ (p : ℤ) v).symm _
 
 variable {A p h}
 variable (hrank : ∀ v s, ((A.torsionTower p).obj v).X.hom.finrank s = p ^ (h * v))
 
 /-- The levels of `A[p^∞]` have the torsion subgroups `A[p ^ v]` as underlying group objects. -/
+@[simp]
 theorem grpMk_ofTorsion_level (v : ℕ) :
     Grp.mk ((ofTorsion A p h hrank).level v).toOver = torsion A ((p : ℤ) ^ v) :=
   (rfl)

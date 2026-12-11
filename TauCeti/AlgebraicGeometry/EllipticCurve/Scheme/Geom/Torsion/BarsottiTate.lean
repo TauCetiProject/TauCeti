@@ -44,7 +44,7 @@ noncomputable def barsottiTate : BarsottiTate S p 2 :=
 /-- The levels of `E[p^∞]` have the torsion subgroups `E[p ^ v]` as underlying group objects. -/
 theorem grpMk_barsottiTate_level (v : ℕ) :
     Grp.mk ((E.barsottiTate p).level v).toOver = GroupScheme.torsion E.toCommGrp ((p : ℤ) ^ v) :=
-  (rfl)
+  BarsottiTate.grpMk_ofTorsion_level _ v
 
 /-- The transitions of `E[p^∞]` are compatible with the inclusions of the torsion subgroups
 into `E`. -/

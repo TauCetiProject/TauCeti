@@ -262,6 +262,12 @@ theorem baseChange_carrier {S T : Scheme.{u}} (G : FiniteFlatCommGroupScheme S) 
     (G.baseChange f).carrier = pullback G.structureMap f :=
   (rfl)
 
+/-- The rank of the base change of `G` along `f` at a point `t` is the rank of `G` at `f t`. -/
+@[simp]
+theorem finrank_structureMap_baseChange {S T : Scheme.{u}} (G : FiniteFlatCommGroupScheme S)
+    (f : T ⟶ S) (t : T) : (G.baseChange f).structureMap.finrank t = G.structureMap.finrank (f t) :=
+  Scheme.Hom.finrank_pullback_snd G.structureMap f t
+
 /-- The group object underlying the base change of `G` along `f` is the image of the group object
 underlying `G` under the pullback functor `Over.pullback f`. -/
 theorem grpMk_baseChange {S T : Scheme.{u}} (G : FiniteFlatCommGroupScheme S) (f : T ⟶ S) :
@@ -334,11 +340,13 @@ noncomputable def ofGrp {S : Scheme.{u}} (G : Grp (Over S)) [IsCommMonObj G.X] [
   locallyOfFinitePresentation := inferInstanceAs (LocallyOfFinitePresentation G.X.hom)
 
 /-- The scheme over `S` underlying `ofGrp G` is that of `G`. -/
+@[simp]
 theorem ofGrp_toOver {S : Scheme.{u}} (G : Grp (Over S)) [IsCommMonObj G.X] [IsFinite G.X.hom]
     [Flat G.X.hom] [LocallyOfFinitePresentation G.X.hom] : (ofGrp G).toOver = G.X :=
   (rfl)
 
 /-- The group object underlying `ofGrp G` is `G`. -/
+@[simp]
 theorem grpMk_ofGrp {S : Scheme.{u}} (G : Grp (Over S)) [IsCommMonObj G.X] [IsFinite G.X.hom]
     [Flat G.X.hom] [LocallyOfFinitePresentation G.X.hom] : Grp.mk (ofGrp G).toOver = G :=
   (rfl)
