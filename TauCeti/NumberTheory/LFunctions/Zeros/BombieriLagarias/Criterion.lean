@@ -56,10 +56,8 @@ private theorem finite_support_inter_ball (R : ℝ) : (support m ∩ closedBall 
   refine (eventually_cofinite.mp hev).subset fun z ⟨hm, hz⟩ hlt ↦ ?_
   have hzR := mem_closedBall_iff_norm.mp hz
   have hzB : 1 + ‖z‖ ≤ B := by
-    have h := norm_add_le (z - 1) (1 : ℂ)
-    simp only [sub_add_cancel, norm_one] at h
     dsimp [B]
-    linarith [le_abs_self R]
+    linarith [le_abs_self R, norm_le_norm_add_norm_sub' z 1, norm_one (α := ℂ)]
   have hm₁ : (1 : ℝ) ≤ m z := by exact_mod_cast Nat.one_le_iff_ne_zero.mpr hm
   have hnum : 1 ≤ (m z : ℝ) * (1 + |z.re|) :=
     one_le_mul_of_one_le_of_one_le hm₁ (by linarith [abs_nonneg z.re])
@@ -80,9 +78,7 @@ private theorem summable_errorWeight : Summable fun z ↦ (m z : ℝ) * errorWei
   have hlin := Complex.abs_inv_re_le_div_norm_sq (z := z - 1) (B := |z.re| + 1)
     (by simpa using abs_sub (z.re) 1)
   have hden : 1 + ‖z‖ ≤ 3 * ‖z - 1‖ := by
-    have h := norm_add_le (z - 1) (1 : ℂ)
-    simp only [sub_add_cancel, norm_one] at h
-    linarith
+    linarith [norm_le_norm_add_norm_sub' z 1, norm_one (α := ℂ)]
   have hsq : (1 + ‖z‖) ^ 2 ≤ 9 * ‖z - 1‖ ^ 2 := by
     convert pow_le_pow_left₀ (by positivity) hden 2 using 1
     ring
@@ -180,11 +176,13 @@ private theorem frequently_tsum_neg_of_maximal_dilation (s : Finset ℂ) {r M : 
   have hphase (z : ℂ) (hz : z ∈ s) : M ^ n / 2 ≤ (dilation z ^ n).re := by
     simpa only [hmax z hz, one_div, inv_mul_eq_div] using hn ⟨z, hz⟩
   refine (tsum_le_of_dilation_gap hs s hr.le hgap hphase).trans_lt ?_
-  have hpos := pow_pos hM₀ n
-  rw [div_pow] at htail
-  field_simp [hpos.ne'] at htail
-  dsimp only [A, C] at htail
-  linarith only [htail]
+  have hbound : A + (n : ℝ) ^ 2 * r ^ n * C < A / 2 * M ^ n := by
+    apply (div_lt_iff₀ (pow_pos hM₀ n)).mp
+    rw [add_div]
+    rw [div_pow] at htail
+    simpa only [div_eq_mul_inv, mul_assoc, mul_comm, mul_left_comm] using htail
+  dsimp only [A, C] at hbound
+  linarith only [hbound]
 
 /-- **The Bombieri–Lagarias criterion.** For a multiset omitting one with summable weights
 `m z * (1 + |z.re|) / (1 + ‖z‖)²`, the real-part power sums converge absolutely. All of them

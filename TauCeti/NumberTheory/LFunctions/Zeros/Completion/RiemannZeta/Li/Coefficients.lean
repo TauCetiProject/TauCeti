@@ -7,15 +7,15 @@ module
 
 public import TauCeti.NumberTheory.LFunctions.Zeros.Completion.RiemannZeta.Li.TestFunction
 public import TauCeti.NumberTheory.LFunctions.Zeros.Completion.RiemannZeta.Multiplicity
-import TauCeti.Analysis.Analytic.Binomial
+import TauCeti.NumberTheory.LFunctions.Zeros.BombieriLagarias.Criterion
 
 /-!
 # Li coefficients of the Riemann zeta function
 
 The Li coefficient `liCoeff n` is the multiplicity-weighted sum of the real parts of
 `1 - (1 - 1 / ρ) ^ n`, symmetrized by the functional equation involution `ρ ↦ 1 - ρ`.
-The real part of the first-order term in the expansion is of order `‖ρ‖⁻²` on the critical
-strip. Together with the quadratic remainder, this gives absolute convergence of each half.
+The Bombieri–Lagarias summability theorem and the reflection `ρ ↦ 1 - ρ` give absolute
+convergence of both halves.
 Reindexing one half gives the equivalent formula `liCoeff_eq_tsum` with summand
 `(1 - (ρ / (ρ - 1)) ^ n).re`, and shows that both halves have the same sum
 (`liCoeff_eq_tsum_re_one_sub_one_sub_one_div_pow`).
@@ -32,44 +32,9 @@ Reindexing one half gives the equivalent formula `liCoeff_eq_tsum` with summand
 
 public section
 
-open Bornology Complex Filter
-open scoped ComplexConjugate
+open Complex
 
 namespace TauCeti.LFunctions
-
-/-- The multiplicity-weighted real parts of `1 - (1 - 1 / ρ) ^ n` sum absolutely over the zeros of
-the completed Riemann zeta function. -/
-theorem summable_zetaZeroMult_mul_re_one_sub_one_sub_one_div_pow (n : ℕ) :
-    Summable fun ρ : ℂ ↦ (zetaZeroMult ρ : ℝ) * (1 - (1 - 1 / ρ) ^ n).re := by
-  obtain ⟨A, hA, hdecay⟩ := exists_pos_eventually_cobounded_abs_re_one_sub_one_sub_inv_pow_le n 1
-  obtain ⟨R, -, hR⟩ := (Metric.hasBasis_cobounded_compl_closedBall (0 : ℂ)).eventually_iff.1
-    (hdecay.and (eventually_cobounded_le_norm (E := ℂ) 1))
-  refine (summable_zetaZeroMult_div_one_add_norm_sq.mul_left (4 * A))
-    |>.of_norm_bounded_eventually ?_
-  have hfinite := Bornology.IsBounded.finite_inter_support_zetaZeroMult
-    (Metric.isBounded_closedBall (x := (0 : ℂ)) (r := R))
-  filter_upwards [hfinite.eventually_cofinite_notMem] with ρ hρ
-  by_cases hm : zetaZeroMult ρ = 0
-  · simp [hm]
-  have ⟨hbound, hnorm⟩ := hR (x := ρ) (fun h ↦ hρ ⟨h, hm⟩)
-  have hstrip := re_mem_Ioo_of_zetaZeroMult_ne_zero hm
-  have hre : |ρ.re| ≤ 1 := by
-    simpa only [abs_of_nonneg hstrip.1.le] using hstrip.2.le
-  have hcompare : A / ‖ρ‖ ^ 2 ≤ (4 * A) / (1 + ‖ρ‖) ^ 2 := by
-    rw [div_le_div_iff₀ (pow_pos (zero_lt_one.trans_le hnorm) 2) (by positivity)]
-    calc
-      _ ≤ A * (2 * ‖ρ‖) ^ 2 := by
-        gcongr
-        linarith
-      _ = _ := by ring
-  calc
-    ‖(zetaZeroMult ρ : ℝ) * (1 - (1 - 1 / ρ) ^ n).re‖ =
-        (zetaZeroMult ρ : ℝ) * |(1 - (1 - ρ⁻¹) ^ n).re| := by
-      simp [norm_mul, Real.norm_eq_abs, one_div]
-    _ ≤ (zetaZeroMult ρ : ℝ) * ((4 * A) / (1 + ‖ρ‖) ^ 2) := by
-      gcongr
-      exact (hbound hre).trans hcompare
-    _ = _ := by ring
 
 /-- The reflected and quotient formulas agree after weighting by the zero multiplicities. -/
 private theorem zetaZeroMult_mul_re_one_sub_div_sub_one_pow_eq (n : ℕ) (ρ : ℂ) :
@@ -82,11 +47,18 @@ private theorem zetaZeroMult_mul_re_one_sub_div_sub_one_pow_eq (n : ℕ) (ρ : �
 /-- The multiplicity-weighted real parts of `1 - (ρ / (ρ - 1)) ^ n` sum absolutely over the
 zeros of the completed Riemann zeta function. -/
 theorem summable_zetaZeroMult_mul_re_one_sub_div_sub_one_pow (n : ℕ) :
-    Summable fun ρ : ℂ ↦ (zetaZeroMult ρ : ℝ) * (1 - (ρ / (ρ - 1)) ^ n).re := by
-  simpa only [zetaZeroMult_mul_re_one_sub_div_sub_one_pow_eq, Function.comp_def,
-    Equiv.subLeft_apply, zetaZeroMult_one_sub] using
-    (Equiv.subLeft (1 : ℂ)).summable_iff.2
-      (summable_zetaZeroMult_mul_re_one_sub_one_sub_one_div_pow n)
+    Summable fun ρ : ℂ ↦ (zetaZeroMult ρ : ℝ) * (1 - (ρ / (ρ - 1)) ^ n).re :=
+  summable_mul_re_one_sub_div_sub_one_pow
+    summable_zetaZeroMult_mul_one_add_abs_re_div_one_add_norm_sq n
+
+/-- The multiplicity-weighted real parts of `1 - (1 - 1 / ρ) ^ n` sum absolutely over the zeros of
+the completed Riemann zeta function. -/
+theorem summable_zetaZeroMult_mul_re_one_sub_one_sub_one_div_pow (n : ℕ) :
+    Summable fun ρ : ℂ ↦ (zetaZeroMult ρ : ℝ) * (1 - (1 - 1 / ρ) ^ n).re := by
+  apply (Equiv.subLeft (1 : ℂ)).summable_iff.mp
+  simpa only [Function.comp_def, Equiv.subLeft_apply, zetaZeroMult_one_sub,
+    zetaZeroMult_mul_re_one_sub_div_sub_one_pow_eq] using
+    summable_zetaZeroMult_mul_re_one_sub_div_sub_one_pow n
 
 /-- The `n`-th Li coefficient of the Riemann zeta function. Its definition averages the real-part
 sum over the zeros and its reflection by `ρ ↦ 1 - ρ`, using the symmetric summand in
