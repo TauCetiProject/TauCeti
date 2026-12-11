@@ -62,10 +62,16 @@ private theorem charlier_normalized_eval (s : ℂ) (hs : s ≠ 0) (m d : ℕ) :
   -- The two factors of `(-1)^m` cancel since `(-1)^(2*m) = 1`.
   have hsign : (-1 : ℂ) ^ m * (-1) ^ m = 1 := by
     rw [← mul_pow]; norm_num
-  simp only [pow_add]
-  field_simp
-  ring_nf at hsign ⊢
-  simp [hsign]
+  calc
+    _ = ((-1 : ℂ) ^ m * (-1) ^ m) *
+        ((Real.sqrt (m ! : ℝ) : ℂ) * Real.sqrt (m ! : ℝ) /
+          (Real.sqrt (m ! : ℝ) * Real.sqrt ((m + d)! : ℝ)) *
+          s ^ (m + (m + d)) / (s ^ 2) ^ m * (laguerre (d : ℂ) m).eval (s ^ 2)) := by ring
+    _ = _ := by
+      rw [hsign, one_mul]
+      simp only [pow_add]
+      field_simp
+      ring
 
 /-- **The Hermite matrix elements of a translation as Charlier polynomials**: for `x > 0` and
 `a = x²/2`, `E_{kn}(x, 0, 0) = (-1)^k (k! n!)^{-1/2} a^{(k+n)/2} e^{-a/2} c_k(n; a)`, where
@@ -81,26 +87,23 @@ theorem hermiteMatrixElement_charlier (x : ℝ) (hx : 0 < x) (k n : ℕ) :
   have hpow : (s ^ 2) ^ (((k : ℝ) + n) / 2) = s ^ (k + n) := by
     rw [← Real.rpow_natCast_mul hs.le, ← Real.rpow_natCast]
     congr 1; push_cast; ring
-  have hα (d : ℕ) : ((-x + (0 : ℝ) * I) / Real.sqrt 2 : ℂ) ^ d = (-1) ^ d * (s : ℂ) ^ d := by
-    rw [← neg_one_mul, ← mul_pow, hs_def]; push_cast; ring
-  have hβ (d : ℕ) : ((x + (0 : ℝ) * I) / Real.sqrt 2 : ℂ) ^ d = (s : ℂ) ^ d := by
-    rw [hs_def]; push_cast; ring
-  have hA : ((x ^ 2 + (0 : ℝ) ^ 2) / 2 : ℝ) = s ^ 2 := by rw [← hsq]; ring
-  have hE : -((x ^ 2 + (0 : ℝ) ^ 2) / 2) / 2 = -(x ^ 2 / 4) := by ring
+  have hxs : (x : ℂ) / Real.sqrt 2 = (s : ℂ) := by rw [hs_def, ofReal_div]
+  have hE : -(s ^ 2 / 2) = -(x ^ 2 / 4) := by rw [← hsq]; ring
   have hc : (((charlier (s ^ 2) k).eval (n : ℝ) : ℝ) : ℂ) =
       (charlier ((s : ℂ) ^ 2) k).eval (n : ℂ) := by
     rw [← ofRealHom_eq_coe, ← eval_natCast_map, map_charlier, map_pow, ofRealHom_eq_coe]
   have hs0 : (s : ℂ) ≠ 0 := ofReal_ne_zero.2 hs.ne'
   rw [hsq, hpow, Real.sqrt_mul (Nat.cast_nonneg _)]
   rcases le_or_gt n k with h | h
+  all_goals first | rw [hermiteMatrixElement_of_le h] | rw [hermiteMatrixElement_of_lt h]
+  -- Normalize the zero coordinates and both factorial ratios in both branches.
+  all_goals simp only [mul_zero, zero_mul, zero_div, sub_zero, zero_pow (by decide : 2 ≠ 0),
+    add_zero, ofReal_zero, Complex.exp_zero, one_mul, hE, hsq,
+    Real.sqrt_div (Nat.cast_nonneg _), ofReal_mul, ofReal_div, ofReal_pow, ofReal_neg,
+    ofReal_one, hc, neg_div, hxs, ← neg_one_mul (s : ℂ), mul_pow]
   · obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le h
-    rw [hermiteMatrixElement_of_le h, hα, hE, hA, Real.sqrt_div' _ (Nat.cast_nonneg _),
-      Nat.add_sub_cancel_left]
-    simp only [ofReal_mul, ofReal_div, ofReal_pow, ofReal_neg, ofReal_one]
-    rw [hc, charlier_symm]
-    simp only [Nat.cast_add, add_sub_cancel_left, mul_zero, zero_div, sub_zero, ofReal_zero,
-      zero_mul, Complex.exp_zero, one_mul]
-    rw [pow_add]
+    simp only [Nat.add_sub_cancel_left, Nat.cast_add, add_sub_cancel_left]
+    rw [charlier_symm, pow_add]
     calc
       _ = (-1) ^ d * (Real.exp (-(x ^ 2 / 4)) : ℂ) *
           ((-1) ^ n / ((Real.sqrt (n ! : ℝ) : ℂ) * Real.sqrt ((n + d)! : ℝ)) *
@@ -108,12 +111,7 @@ theorem hermiteMatrixElement_charlier (x : ℝ) (hx : 0 < x) (k n : ℕ) :
         rw [charlier_normalized_eval _ hs0]; ring
       _ = _ := by push_cast; ring
   · obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le h.le
-    rw [hermiteMatrixElement_of_lt h, hβ, hE, hA, Real.sqrt_div' _ (Nat.cast_nonneg _),
-      Nat.add_sub_cancel_left]
-    simp only [ofReal_mul, ofReal_div, ofReal_pow, ofReal_neg, ofReal_one]
-    rw [hc]
-    simp only [Nat.cast_add, add_sub_cancel_left, mul_zero, zero_div, sub_zero, ofReal_zero,
-      zero_mul, Complex.exp_zero, one_mul]
+    simp only [Nat.add_sub_cancel_left, Nat.cast_add, add_sub_cancel_left]
     calc
       _ = (Real.exp (-(x ^ 2 / 4)) : ℂ) *
           ((-1) ^ k / ((Real.sqrt (k ! : ℝ) : ℂ) * Real.sqrt ((k + d)! : ℝ)) *
