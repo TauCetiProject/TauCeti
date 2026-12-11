@@ -10,6 +10,7 @@ public import TauCeti.Analysis.PDE.Wave.Semilinear.EnergySolution
 import TauCeti.Analysis.PDE.Schrodinger.MixedNorm
 import TauCeti.Analysis.PDE.Schrodinger.WeakSolution
 import TauCeti.MeasureTheory.Function.Lp.Integral.Functional
+import TauCeti.MeasureTheory.Function.Lp.MixedNorm
 
 /-!
 # Solutions of the nonlinear Schrödinger equation
@@ -277,15 +278,12 @@ and power `α`. -/
 @[simp]
 theorem isNLSSolution_zero (μ α T : ℝ) :
     IsNLSSolution μ α T (0 : ℝ → Lp ℂ 2 (volume : Measure E)) := by
-  have h0 : ∀ r : ℝ≥0∞, eLpNorm ((0 : Lp ℂ 2 (volume : Measure E)) : E → ℂ) r volume = 0 :=
-    fun r ↦ (eLpNorm_congr_ae (Lp.coeFn_zero ℂ 2 volume)).trans eLpNorm_zero
   refine ⟨continuousOn_const, fun T' _ ↦ ?_, fun φ t _ ↦ ?_⟩
-  · simp only [Pi.zero_apply, h0]
-    simp
+  · exact (eLpNorm_eLpNorm_eq_zero_of_ae_eq_zero (.of_forall fun _ ↦ rfl)).trans_lt
+      ENNReal.zero_lt_top
   · have hg : ∫ x, ⟪φ x, NLW.powerNonlinearity μ (α + 1)
         (((0 : Lp ℂ 2 (volume : Measure E)) : E → ℂ) x)⟫_ℂ = 0 := by
-      rw [← integral_zero E ℂ]
-      refine integral_congr_ae ?_
+      refine integral_eq_zero_of_ae ?_
       filter_upwards [Lp.coeFn_zero ℂ 2 (volume : Measure E)] with x hx
       rw [hx, Pi.zero_apply, NLW.powerNonlinearity_zero, inner_zero_right]
     simp only [Pi.zero_apply, hg, inner_zero_right, integral_zero, sub_zero, mul_zero, add_zero]
