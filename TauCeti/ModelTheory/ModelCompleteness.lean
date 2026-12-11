@@ -75,38 +75,16 @@ def IsModelComplete (T : L.Theory) : Prop :=
     [Nonempty N] (f : M ↪[L] N) {n : ℕ} (φ : L.Formula (Fin n)) (x : Fin n → M),
     φ.Realize (f ∘ x) ↔ φ.Realize x
 
-/-- A map `z : M → N` satisfying at least the quantifier-free formulas that the identity satisfies
-in `M` is an embedding. -/
-private theorem exists_embedding_eq_of_isQF_realize {M N : Type*} [L.Structure M] [L.Structure N]
-    {z : M → N} (h : ∀ ψ : L.Formula M, ψ.IsQF → ψ.Realize id → ψ.Realize z) :
-    ∃ g : M ↪[L] N, ⇑g = z := by
-  obtain ⟨g, hg⟩ := Substructure.exists_embedding_closure_range_of_isAtomic_realize_iff
-    (v := (id : M → M)) (w := z) fun ψ hψ => ⟨h ψ hψ.isQF, fun hz => by_contra fun hid =>
-      Formula.realize_not.1 (h ψ.not hψ.isQF.not (Formula.realize_not.2 hid)) hz⟩
-  have htop : ⊤ ≤ Substructure.closure L (Set.range (id : M → M)) := by
-    rw [Set.range_id, Substructure.closure_univ]
-  exact ⟨g.comp ((Substructure.inclusion htop).comp Substructure.topEquiv.symm.toEmbedding),
-    funext hg⟩
+/-- A theory is model complete exactly when every embedding between nonempty models of `T` in
+`Type (max u v)` preserves and reflects every formula. This is not a simp lemma, so that
+simplification keeps `FirstOrder.Language.Theory.IsModelComplete` in its abstract form. -/
+theorem isModelComplete_iff (T : L.Theory) : T.IsModelComplete ↔
+    ∀ {M N : Type (max u v)} [L.Structure M] [L.Structure N] [M ⊨ T] [N ⊨ T] [Nonempty M]
+      [Nonempty N] (f : M ↪[L] N) {n : ℕ} (φ : L.Formula (Fin n)) (x : Fin n → M),
+      φ.Realize (f ∘ x) ↔ φ.Realize x :=
+  Iff.rfl
 
 section Preservation
-
-/-- A formula equivalent over `T` to an existential formula passes up along embeddings between
-models of `T`. -/
-private theorem Iff.realize_comp_of_isExistential {α : Type*} {φ ψ : L.Formula α}
-    (h : φ ⇔[T] ψ) (hψ : ψ.IsExistential) {M N : Type*} [L.Structure M] [L.Structure N] [M ⊨ T]
-    [N ⊨ T] [Nonempty M] (f : M ↪[L] N) {x : α → M} (hx : φ.Realize x) :
-    φ.Realize (f ∘ x) :=
-  haveI : Nonempty N := .map f ‹_›
-  (h.realize_iff (M := N)).2 (hψ.realize_formula_of_embedding f ((h.realize_iff (M := M)).1 hx))
-
-/-- A formula equivalent over `T` to a universal formula passes down along embeddings between
-models of `T`. -/
-private theorem Iff.realize_of_realize_comp_of_isUniversal {α : Type*} {φ ψ : L.Formula α}
-    (h : φ ⇔[T] ψ) (hψ : ψ.IsUniversal) {M N : Type*} [L.Structure M] [L.Structure N] [M ⊨ T]
-    [N ⊨ T] [Nonempty M] (f : M ↪[L] N) {x : α → M} (hx : φ.Realize (f ∘ x)) :
-    φ.Realize x :=
-  haveI : Nonempty N := .map f ‹_›
-  (h.realize_iff (M := M)).2 (hψ.realize_formula_of_embedding f ((h.realize_iff (M := N)).1 hx))
 
 /-- A quantifier-free formula `θ` with parameters from `M`, true in `M`, that forces `φ` at `x` in
 every model of `T` gives a formula in existential normal form that holds at `x` and implies `φ`
@@ -212,9 +190,7 @@ private theorem exists_iExs_iff_of_realize {α : Type w} {φ : L.Formula α}
   let Θ : L.Formula (α ⊕ Σ χ : s, Fin (k χ)) :=
     Formula.iSup fun χ : s => (θ χ).relabel (Sum.map id (Sigma.mk χ))
   refine ⟨Σ χ : s, Fin (k χ), inferInstance, Θ, IsQF.iSup fun χ => (hθ χ).relabel _,
-    fun N y xs => ?_⟩
-  rw [Subsingleton.elim xs default]
-  refine Formula.realize_iff.2 ⟨fun hφy => ?_, fun hy => ?_⟩
+    models_formula_iff.2 fun N y => Formula.realize_iff.2 ⟨fun hφy => ?_, fun hy => ?_⟩⟩
   · obtain ⟨χ, hχs, hχ⟩ := hsφ N y hφy
     rw [show χ = _ from hθeq ⟨χ, hχs⟩, Formula.realize_iExs] at hχ
     obtain ⟨i, hi⟩ := hχ
@@ -240,17 +216,6 @@ theorem exists_isExistential_iff_realize_of_embeddings {α : Type w} (φ : L.For
   · exact hφψ.realize_comp_of_isExistential hψ f hx
   · obtain ⟨γ, _, θ, hθ, hφθ⟩ := exists_iExs_iff_of_realize @h
     exact ⟨_, hθ.isExistential_iExs, hφθ⟩
-
-/-- Negating a formula in existential normal form gives one in universal normal form. -/
-private theorem iff_iAlls_not_of_not_iff_iExs {α γ : Type*} [Finite γ] {φ : L.Formula α}
-    {θ : L.Formula (α ⊕ γ)} (h : φ.not ⇔[T] θ.iExs γ) : φ ⇔[T] θ.not.iAlls γ := by
-  intro N y xs
-  rw [Subsingleton.elim xs default]
-  refine Formula.realize_iff.2 ?_
-  have := h.realize_iff (M := N) (v := y)
-  rw [Formula.realize_not, Formula.realize_iExs] at this
-  simp only [Formula.realize_iAlls, Formula.realize_not]
-  rw [← not_exists, ← this, not_not]
 
 /-- **The Łoś–Tarski preservation theorem**, relative to a theory. A formula is equivalent over
 `T` to a universal formula exactly when it passes down along embeddings between models of `T`:
@@ -440,9 +405,8 @@ private theorem exists_iExs_iff (h : T.IsModelComplete) {α : Type w} (φ : L.Fo
     realize_restrictFreeVar y fun a => by simp [g]
   obtain ⟨γ, _, θ, hθ, hφθ⟩ := exists_iExs_iff_of_realize (T := T) (φ := φ')
     @fun _ _ _ _ _ _ _ _ f x => (h f φ' x).2
-  refine ⟨γ, inferInstance, θ.relabel (Sum.map g id), hθ.relabel _, fun N y xs => ?_⟩
-  rw [Subsingleton.elim xs default]
-  refine Formula.realize_iff.2 ?_
+  refine ⟨γ, inferInstance, θ.relabel (Sum.map g id), hθ.relabel _,
+    models_formula_iff.2 fun N y => Formula.realize_iff.2 ?_⟩
   rw [← hφ', hφθ.realize_iff, Formula.realize_iExs, Formula.realize_iExs]
   simp only [Formula.realize_relabel, Sum.elim_comp_map, Function.comp_id]
 
