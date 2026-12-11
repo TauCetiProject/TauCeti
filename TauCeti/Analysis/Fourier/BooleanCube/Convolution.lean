@@ -102,7 +102,7 @@ theorem cubeConvolution_assoc (f g h : (ι → ZMod 2) → ℝ) :
   (cubeConvolution_comm _ _).trans (cubeConvolution_one f)
 
 /-- The Walsh coefficients of a convolution are the products of the corresponding coefficients. -/
-@[simp↓] theorem walshCoeff_convolution (f g : (ι → ZMod 2) → ℝ) (S : Finset ι) :
+@[simp↓] theorem walshCoeff_cubeConvolution (f g : (ι → ZMod 2) → ℝ) (S : Finset ι) :
     walshCoeff (cubeConvolution f g) S = walshCoeff f S * walshCoeff g S := by
   have hsum := (hasSum_addRingConvolution
     (f := fun y ↦ f y * walshAddChar S y) (g := fun y ↦ g y * walshAddChar S y)
