@@ -57,49 +57,15 @@ public section
 open CategoryTheory Limits
 open scoped TensorProduct
 
-namespace TauCeti.ComoduleCat
-
-universe u v w
-
-variable (R : Type u) [CommRing R] (H : Type v) [Semiring H] [Bialgebra R H]
-
-/-- The invariants of the cofree comodule `N ⊗ H` are `N`, embedded as `n ↦ n ⊗ 1`
-(`TauCeti.Comodule.cofreeFixedEquiv`). -/
-noncomputable def fixedFunctorObjCofreeIso (N : Type (max v w)) [AddCommGroup N] [Module R N] :
-    ModuleCat.of R N ≅ (fixedFunctor R H).obj (cofree R H N) :=
-  LinearEquiv.toModuleIso
-    (Comodule.cofreeFixedEquiv R H N : N ≃ₗ[R] (fixedFunctor R H).obj (cofree R H N))
-
-/-- The identification of the invariants of a cofree comodule sends `n` to `n ⊗ 1`. -/
-@[simp]
-theorem coe_fixedFunctorObjCofreeIso_hom_apply (N : Type (max v w)) [AddCommGroup N]
-    [Module R N] (n : N) :
-    Subtype.val ((fixedFunctorObjCofreeIso R H N).hom.hom n) = n ⊗ₜ[R] (1 : H) :=
-  -- The isomorphism is `ModuleCat.ofHom` of `cofreeFixedEquiv` by definition.
-  Comodule.cofreeFixedEquiv_apply n
-
-/-- The inverse identification applies the counit to the last factor. -/
-@[simp]
-theorem fixedFunctorObjCofreeIso_inv_apply (N : Type (max v w)) [AddCommGroup N]
-    [Module R N] (z : (fixedFunctor R H).obj (cofree R H N)) :
-    (fixedFunctorObjCofreeIso R H N).inv.hom z =
-      TensorProduct.rid R N (LinearMap.lTensor N (Coalgebra.counit (R := R))
-        (z.val : N ⊗[R] H)) :=
-  Comodule.cofreeFixedEquiv_symm_apply z
-
-end TauCeti.ComoduleCat
-
 namespace TauCeti.Comodule.Cohomology
 
 universe u v w
 
-section General
-
-variable (R : Type u) [CommRing R] (H : Type v) [Ring H] [Bialgebra R H]
-
 /-! ### The invariants of the cobar resolution -/
 
 section CobarResolution
+
+variable (R : Type u) [CommRing R] (H : Type v) [Semiring H] [Bialgebra R H]
 
 attribute [local instance] cofree
 
@@ -146,6 +112,10 @@ theorem hochschildComplexIsoFixedCobarResolution_inv_f (n : ℕ) :
   (rfl)
 
 end CobarResolution
+
+section General
+
+variable (R : Type u) [CommRing R] (H : Type v) [Ring H] [Bialgebra R H]
 
 /-! ### Comodules without positive-degree cohomology -/
 
