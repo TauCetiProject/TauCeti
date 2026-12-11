@@ -140,6 +140,17 @@ theorem _root_.Function.Periodic.apply_fract {R β : Type*} [Ring R] [LinearOrde
     [FloorRing R] {f : R → β} (hf : Function.Periodic f 1) (t : R) : f (Int.fract t) = f t := by
   simpa [Int.self_sub_floor] using hf.sub_int_mul_eq (x := t) ⌊t⌋
 
+/-- Started at a fractional part, the `k`-th iterate of `x ↦ fract (x + c)` adds `k * c` before
+reducing modulo one. -/
+theorem _root_.Int.iterate_fract_add_apply_fract {R : Type*} [Ring R] [LinearOrder R]
+    [IsOrderedAddMonoid R] [FloorRing R] (c a : R) (k : ℕ) :
+    (fun x ↦ Int.fract (x + c))^[k] (Int.fract a) = Int.fract (a + k * c) := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    rw [Function.iterate_succ_apply', ih, Int.fract_fract_add, Nat.cast_succ, add_one_mul,
+      add_assoc]
+
 /-- The fractional part of a difference is the difference of the fractional parts exactly when
 the fractional part of the term taken away is at most the other one. -/
 theorem _root_.Int.fract_sub_eq_sub_iff {R : Type*} [Ring R] [LinearOrder R]
