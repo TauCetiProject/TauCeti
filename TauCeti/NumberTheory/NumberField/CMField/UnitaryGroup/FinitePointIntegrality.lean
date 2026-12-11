@@ -45,6 +45,11 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E}
 @[simp↓] theorem valuation_semichar (a : n → 𝔸ᶠ[E]) : v (W.semichar a : ℂ) = 1 := by
   rw [W.semichar_eq_finiteAdeleAddChar, v.map_finiteAdeleAddChar]
 
+/-- The inverse of the factor used to sign a finite translation is a unit for every valuation. -/
+@[simp↓] theorem valuation_semichar_inv (a : n → 𝔸ᶠ[E]) :
+    v (((W.semichar a)⁻¹ : Circle) : ℂ) = 1 := by
+  rw [W.semichar_eq_finiteAdeleAddChar, ← AddChar.map_neg_eq_inv, v.map_finiteAdeleAddChar]
+
 variable [DecidableEq n] {s : n → ℤˣ}
 
 /-- The values of the finite datum `β_f` are units for every valuation. -/
@@ -56,12 +61,8 @@ variable [DecidableEq n] {s : n → ℤˣ}
 theorem valuation_finHeisenbergOp_scalar (x y : n → 𝔸ᶠ[E]) :
     v ((W.semichar x * W.semichar y / W.semichar (x + y) : Circle) * W.finiteDatum n x y : ℂ) =
       1 := by
-  have hinv : v (((W.semichar (x + y))⁻¹ : Circle) : ℂ) = 1 := by
-    have h : v ((W.semichar (x + y) * (W.semichar (x + y))⁻¹ : Circle) : ℂ) = 1 := by
-      rw [mul_inv_cancel, Circle.coe_one, map_one]
-    rwa [Circle.coe_mul, map_mul, W.valuation_semichar, one_mul] at h
-  simp only [div_eq_mul_inv, Circle.coe_mul, map_mul, W.valuation_semichar, hinv,
-    W.valuation_finiteDatum, mul_one]
+  simp only [div_eq_mul_inv, Circle.coe_mul, map_mul, W.valuation_semichar,
+    W.valuation_semichar_inv, W.valuation_finiteDatum, mul_one]
 
 /-- Between finite vectors the adelic Heisenberg phase is a unit for every valuation,
 independently of the signature at infinity. -/
