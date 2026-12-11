@@ -86,10 +86,10 @@ variable {𝕜 G W : Type*} [RCLike 𝕜] [Group G]
 /-- **The adjoint of `σ g` is `σ g⁻¹`** if `σ g` preserves norms on a
 finite-dimensional inner product space. -/
 theorem adjoint_eq_inv {g : G} (hσ : ∀ v, ‖σ g v‖ = ‖v‖) : (σ g).adjoint = σ g⁻¹ := by
-  refine ((LinearMap.eq_adjoint_iff _ _).2 fun v w ↦ ?_).symm
-  let U : W →ₗᵢ[𝕜] W := ⟨σ g, hσ⟩
-  rw [← U.inner_map_map]
-  simp [U, ← mul_apply_eq_comp, ← map_mul]
+  let U : W ≃ₗᵢ[𝕜] W := LinearIsometryEquiv.ofLinearIsometry ⟨σ g, hσ⟩ (σ g⁻¹)
+    (by simp [← Module.End.mul_eq_comp, ← map_mul, Module.End.one_eq_id])
+    (by simp [← Module.End.mul_eq_comp, ← map_mul, Module.End.one_eq_id])
+  exact U.adjoint_toLinearMap_eq_symm
 
 end Adjoint
 

@@ -34,7 +34,7 @@ variable {𝕜 G S T : Type*} [RCLike 𝕜] [Group G]
 /-- The covariance of a compressed action at the identity and at the inverse of `t`
 characterizes intertwining at `t`. No injectivity of `P` or isometry property for the proposed
 source operator is needed. -/
-theorem comp_eq_comp_iff_adjoint_comp (ρ : Representation 𝕜 G T)
+theorem comp_eq_comp_iff_adjoint_comp_eq_and_adjoint_comp_inv_eq (ρ : Representation 𝕜 G T)
     {t : G} (hρ : ∀ y, ‖ρ t y‖ = ‖y‖) (P : S →ₗ[𝕜] T) (A : End 𝕜 S) :
     ρ t ∘ₗ P = P ∘ₗ A ↔
       P.adjoint ∘ₗ ρ t ∘ₗ P = (P.adjoint ∘ₗ P) ∘ₗ A ∧
@@ -68,31 +68,31 @@ theorem comp_eq_comp_iff_adjoint_comp (ρ : Representation 𝕜 G T)
       rw [← ker_adjoint_comp_self D, hD, ker_zero]
     exact sub_eq_zero.mp (ker_eq_top.mp hker)
 
-/-- An intertwiner of unitary actions on a subgroup gives left covariance of the
-compressed operators, even at translates outside that subgroup. -/
+/-- Norm preservation and intertwining at `h⁻¹` give left covariance of the compressed
+operators under translation by `φ h`, at any `g`. -/
 theorem adjoint_comp_mul_eq_of_intertwines (ρ : Representation 𝕜 G T)
-    {H : Type*} [Group H] (φ : H →* G) (σ : Representation 𝕜 H S)
-    (hρ : ∀ h y, ‖ρ (φ h) y‖ = ‖y‖) (hσ : ∀ h x, ‖σ h x‖ = ‖x‖)
-    (P : S →ₗ[𝕜] T) (hP : ∀ h, ρ (φ h) ∘ₗ P = P ∘ₗ σ h) (h : H) (g : G) :
+    {H : Type*} [Group H] (φ : H →* G) (σ : Representation 𝕜 H S) (h : H)
+    (hρ : ∀ y, ‖ρ (φ h⁻¹) y‖ = ‖y‖) (hσ : ∀ x, ‖σ h⁻¹ x‖ = ‖x‖)
+    (P : S →ₗ[𝕜] T) (hP : ρ (φ h⁻¹) ∘ₗ P = P ∘ₗ σ h⁻¹) (g : G) :
     P.adjoint ∘ₗ ρ (φ h * g) ∘ₗ P = σ h ∘ₗ (P.adjoint ∘ₗ ρ g ∘ₗ P) := by
   have hInv : (ρ (φ h⁻¹)).adjoint = ρ (φ h) := by
-    simpa only [map_inv, inv_inv] using ρ.adjoint_eq_inv (hρ h⁻¹)
+    simpa only [map_inv, inv_inv] using ρ.adjoint_eq_inv hρ
   have hAdj : P.adjoint ∘ₗ ρ (φ h) = σ h ∘ₗ P.adjoint := by
-    simpa only [adjoint_comp, hInv, σ.adjoint_eq_inv (hσ h⁻¹), inv_inv]
-      using congrArg LinearMap.adjoint (hP h⁻¹)
+    simpa only [adjoint_comp, hInv, σ.adjoint_eq_inv hσ, inv_inv]
+      using congrArg LinearMap.adjoint hP
   simp only [map_mul, End.mul_eq_comp, ← comp_assoc]
   rw [hAdj]
 
-/-- Subtracting the zero extension of the subgroup model from the compressed family preserves
-left covariance. -/
+/-- Subtracting the zero extension of the subgroup model preserves left covariance under
+translation by `h`, assuming norm preservation and intertwining at `h⁻¹`. -/
 theorem adjoint_comp_comp_sub_extend_mul_eq_of_intertwines (ρ : Representation 𝕜 G T)
-    (H : Subgroup G) (σ : Representation 𝕜 H S) (hρ : ∀ h : H, ∀ y, ‖ρ h y‖ = ‖y‖)
-    (hσ : ∀ h x, ‖σ h x‖ = ‖x‖)
-    (P : S →ₗ[𝕜] T) (hP : ∀ h : H, ρ h ∘ₗ P = P ∘ₗ σ h) (h : H) (g : G) :
+    (H : Subgroup G) (σ : Representation 𝕜 H S) (h : H)
+    (hρ : ∀ y, ‖ρ (↑h⁻¹) y‖ = ‖y‖) (hσ : ∀ x, ‖σ h⁻¹ x‖ = ‖x‖)
+    (P : S →ₗ[𝕜] T) (hP : ρ (↑h⁻¹) ∘ₗ P = P ∘ₗ σ h⁻¹) (g : G) :
     P.adjoint ∘ₗ ρ (h * g) ∘ₗ P - Function.extend ((↑) : H → G) σ 0 (h * g) =
       σ h ∘ₗ (P.adjoint ∘ₗ ρ g ∘ₗ P - Function.extend ((↑) : H → G) σ 0 g) := by
   classical
-  have hcomp := ρ.adjoint_comp_mul_eq_of_intertwines H.subtype σ hρ hσ P hP h g
+  have hcomp := ρ.adjoint_comp_mul_eq_of_intertwines H.subtype σ h hρ hσ P hP g
   rw [Subgroup.coe_subtype] at hcomp
   rw [hcomp, comp_sub]
   congr 1
