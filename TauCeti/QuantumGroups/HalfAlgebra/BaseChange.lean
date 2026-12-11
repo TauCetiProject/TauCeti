@@ -51,11 +51,11 @@ local notation "extend" => FreeAlgebra.lift R (FreeAlgebra.ι S : I → FreeAlge
 
 /-- Diagonal scaling commutes with extending the coefficients of a free representative. -/
 @[simp]
-theorem freeHalfScale_lift_ι (c : I → R) (x : FreeAlgebra R I) :
-    freeHalfScale (fun j => algebraMap R S (c j)) (extend x) = extend (freeHalfScale c x) := by
+theorem diagScale_lift_ι (c : I → R) (x : FreeAlgebra R I) :
+    diagScale (fun j => algebraMap R S (c j)) (extend x) = extend (diagScale c x) := by
   have h :
-      ((freeHalfScale (fun j => algebraMap R S (c j))).restrictScalars R).comp extend =
-        (extend).comp (freeHalfScale c) := by
+      ((diagScale (fun j => algebraMap R S (c j))).restrictScalars R).comp extend =
+        (extend).comp (diagScale c) := by
     ext i
     simp [algebraMap_smul]
   exact DFunLike.congr_fun h x
