@@ -59,6 +59,8 @@ theorem coordinates_castSucc (p : TruncationFiber j) (i : Fin (r + 1)) :
 theorem value_val (p : TruncationFiber j) : value p.val = value j := by
   simpa only [value_truncate] using congrArg value p.property
 
+section
+
 variable [IsRCLikeNormedField 𝕜]
 
 /-- In a fixed bundle chart a lift is uniquely specified by its symmetric top derivative. -/
@@ -111,44 +113,76 @@ theorem topEquiv_vadd (A : symmetric 𝕜 E F (Fin (r + 1))) (p : TruncationFibe
     topEquiv j (A +ᵥ p) = A + topEquiv j p :=
   (topEquiv j).apply_symm_apply _
 
+/-- Translation preserves the lower coordinates and adds the prescribed top derivative. -/
+@[simp]
+theorem coordinates_vadd (A : symmetric 𝕜 E F (Fin (r + 1))) (p : TruncationFiber j) :
+    coordinates (A +ᵥ p).val =
+      jetSnoc (coordinates j) (A.val + (topEquiv j p).val) := by
+  rw [← (topEquiv j).symm_apply_apply (A +ᵥ p), coordinates_topEquiv_symm, topEquiv_vadd,
+    Submodule.coe_add]
+
+/-- The difference of the top derivatives is the displacement between lifts. -/
+@[simp]
+theorem topEquiv_vsub (p q : TruncationFiber j) :
+    topEquiv j p - topEquiv j q = p -ᵥ q := (rfl)
+
 @[simp]
 theorem coe_vsub (p q : TruncationFiber j) :
     (p -ᵥ q : symmetric 𝕜 E F (Fin (r + 1))).val =
       coordinates p.val (Fin.last (r + 1)) - coordinates q.val (Fin.last (r + 1)) := (rfl)
 
+end
+
 variable {y : E'} (h : E' → E) (g : E' × F → G) (j₀ : JetAt 𝕜 F r (h y))
 
-/-- A smooth base and fiber change induces an affine map between fibers of truncation.
-Its linear part acts on the symmetric top derivative by the base and vertical derivatives. -/
-def mapAffine (hh : ContDiffAt 𝕜 ∞ h y) (hg : ContDiffAt 𝕜 ∞ g (y, value j₀)) :
-    TruncationFiber j₀ →ᵃ[𝕜] TruncationFiber (map h g j₀) := by
-  let f (p : TruncationFiber j₀) : TruncationFiber (map h g j₀) :=
-    ⟨map h g p.val, by rw [truncate_map, p.property]⟩
+/-- Pull back each base slot by the base derivative and apply the vertical derivative
+at the field value of the lower jet. -/
+def linearMap : symmetric 𝕜 E F (Fin (r + 1)) →ₗ[𝕜] symmetric 𝕜 E' G (Fin (r + 1)) :=
   let b := (fderiv 𝕜 g (y, value j₀)).comp (ContinuousLinearMap.inr 𝕜 E' F)
   let L := (ContinuousLinearMap.compContinuousMultilinearMapL 𝕜
     (fun _ : Fin (r + 1) ↦ E') F G b).comp
       (ContinuousMultilinearMap.compContinuousLinearMapL fun _ ↦ fderiv 𝕜 h y)
-  let l := L.toLinearMap.restrict (p := symmetric 𝕜 E F (Fin (r + 1)))
-    (q := symmetric 𝕜 E' G (Fin (r + 1))) (fun A hA ↦
+  L.toLinearMap.restrict (p := symmetric 𝕜 E F (Fin (r + 1)))
+    (q := symmetric 𝕜 E' G (Fin (r + 1))) (fun _ hA ↦
       ContinuousMultilinearMap.mem_symmetric.2 fun v σ ↦
         congrArg b (ContinuousMultilinearMap.mem_symmetric.1 hA (fderiv 𝕜 h y ∘ v) σ))
-  refine ⟨f, l, fun p A ↦ (eq_vadd_iff_vsub_eq _ _ _).mpr ?_⟩
-  let q := A +ᵥ p
-  have htr : jetTruncate (Nat.le_succ r) (coordinates q.val) =
-      jetTruncate (Nat.le_succ r) (coordinates p.val) := by
-    funext i
-    simp only [jetTruncate_apply]
-    exact (coordinates_castSucc q i).trans (coordinates_castSucc p i).symm
-  have hd := jetCoordChange_last_sub h g y htr
-  have hA := (coe_vsub q p).symm.trans (congrArg Subtype.val (vadd_vsub A p))
-  have hv := (coordinates_zero_apply q.val 0).trans (value_val q)
-  apply Subtype.ext
-  rw [coe_vsub]
-  have hcoords (s : TruncationFiber j₀) := coordinates_map h g s.val hh (by simpa using hg)
-  simp only [f, hcoords]
-  exact hd.trans (congrArg₂ (fun z (D : E [×(r + 1)]→L[𝕜] F) ↦
-    ((fderiv 𝕜 g (y, z)).comp (ContinuousLinearMap.inr 𝕜 E' F)).compContinuousMultilinearMap
-      (D.compContinuousLinearMap fun _ ↦ fderiv 𝕜 h y)) hv hA)
+
+@[simp]
+theorem linearMap_apply (A : symmetric 𝕜 E F (Fin (r + 1))) :
+    (linearMap h g j₀ A).val =
+      ((fderiv 𝕜 g (y, value j₀)).comp
+        (ContinuousLinearMap.inr 𝕜 E' F)).compContinuousMultilinearMap
+        (A.val.compContinuousLinearMap fun _ ↦ fderiv 𝕜 h y) := by
+  simp [linearMap]
+
+/-- Smoothness at the common field value suffices to transform the coordinates of any lift. -/
+theorem coordinates_map_val (hh : ContDiffAt 𝕜 ∞ h y) (hg : ContDiffAt 𝕜 ∞ g (y, value j₀))
+    (p : TruncationFiber j₀) :
+    coordinates (map h g p.val) = jetCoordChange (r + 1) h g y (coordinates p.val) :=
+  coordinates_map h g p.val hh (by rw [value_val]; exact hg)
+
+variable [IsRCLikeNormedField 𝕜]
+
+/-- A smooth base and fiber change induces an affine map between fibers of truncation.
+Its linear part acts on the symmetric top derivative by the base and vertical derivatives. -/
+def mapAffine (hh : ContDiffAt 𝕜 ∞ h y) (hg : ContDiffAt 𝕜 ∞ g (y, value j₀)) :
+    TruncationFiber j₀ →ᵃ[𝕜] TruncationFiber (map h g j₀) where
+  toFun p := ⟨map h g p.val, by rw [truncate_map, p.property]⟩
+  linear := linearMap h g j₀
+  map_vadd' p A := by
+    let q := A +ᵥ p
+    have htr : jetTruncate (Nat.le_succ r) (coordinates q.val) =
+        jetTruncate (Nat.le_succ r) (coordinates p.val) := by
+      funext i
+      simp only [jetTruncate_apply]
+      exact (coordinates_castSucc q i).trans (coordinates_castSucc p i).symm
+    have hA := (coe_vsub q p).symm.trans (congrArg Subtype.val (vadd_vsub A p))
+    apply (eq_vadd_iff_vsub_eq _ _ _).mpr
+    apply Subtype.ext
+    rw [coe_vsub, linearMap_apply]
+    simp only [coordinates_map_val h g j₀ hh hg]
+    rw [← hA, ← value_val q, ← coordinates_zero_apply q.val 0]
+    exact jetCoordChange_last_sub h g y htr
 
 variable (hh : ContDiffAt 𝕜 ∞ h y) (hg : ContDiffAt 𝕜 ∞ g (y, value j₀))
 
@@ -156,13 +190,9 @@ variable (hh : ContDiffAt 𝕜 ∞ h y) (hg : ContDiffAt 𝕜 ∞ g (y, value j�
 theorem mapAffine_apply_val (p : TruncationFiber j₀) :
     (mapAffine h g j₀ hh hg p).val = map h g p.val := (rfl)
 
-/-- The linear part pulls back every base slot and then applies the vertical derivative. -/
+/-- The linear part of the affine change of coordinates on lifts. -/
 @[simp]
-theorem mapAffine_linear_apply (A : symmetric 𝕜 E F (Fin (r + 1))) :
-    ((mapAffine h g j₀ hh hg).linear A).val =
-      ((fderiv 𝕜 g (y, value j₀)).comp
-        (ContinuousLinearMap.inr 𝕜 E' F)).compContinuousMultilinearMap
-        (A.val.compContinuousLinearMap fun _ ↦ fderiv 𝕜 h y) := (rfl)
+theorem mapAffine_linear : (mapAffine h g j₀ hh hg).linear = linearMap h g j₀ := (rfl)
 
 /-- A coordinate change with invertible base and vertical derivatives maps lifts bijectively. -/
 theorem mapAffine_bijective (a : F ≃L[𝕜] G) (c : E' ≃L[𝕜] E)
@@ -174,15 +204,15 @@ theorem mapAffine_bijective (a : F ≃L[𝕜] G) (c : E' ≃L[𝕜] E)
     (Equiv.subtypeEquivRight fun _ ↦ ContinuousMultilinearMap.mem_symmetric)
   let d := (topEquiv (map h g j₀)).trans
     (Equiv.subtypeEquivRight fun _ ↦ ContinuousMultilinearMap.mem_symmetric)
-  have hv := coordinates_zero_apply j₀ 0
+  have hcoords := coordinates_map_val h g j₀ hh hg
+  rw [← coordinates_zero_apply j₀ 0] at hg ha
   have H := jetCoordChange_last_symmetric_bijective (g := g) (j₀ := coordinates j₀)
-    (by simp) hh (hv.symm ▸ hg) (coordinates_comp_perm j₀) a c (hv.symm ▸ ha) hc
+    (by simp) hh hg (coordinates_comp_perm j₀) a c ha hc
   apply (Equiv.comp_bijective _ d).mp
   apply (Equiv.bijective_comp e.symm _).mp
   refine (congrArg Function.Bijective ?_).mpr H
   funext A
   apply Subtype.ext
-  have hcoords (p : TruncationFiber j₀) := coordinates_map h g p.val hh (by simpa using hg)
   simp only [Function.comp_apply, d, e, Equiv.trans_apply, Equiv.symm_trans_apply,
     Equiv.subtypeEquivRight_apply, Equiv.subtypeEquivRight_symm_apply, coe_topEquiv,
     mapAffine_apply_val, hcoords, coordinates_topEquiv_symm]
