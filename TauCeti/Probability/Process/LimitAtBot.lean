@@ -6,11 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Measure.MeasureSpaceDef
+public import Mathlib.Probability.Process.Adapted
+public import Mathlib.Topology.Metrizable.CompletelyMetrizable
 public import Mathlib.Topology.Separation.Hausdorff
+import Mathlib.MeasureTheory.Constructions.Polish.StronglyMeasurable
 import Mathlib.Order.Filter.AtTopBot.Basic
+import Mathlib.Order.Filter.AtTopBot.CountablyGenerated
 
 /-!
-# Processes indexed by the integers that do not move before a time
+# Limits of processes at `-∞`
 
 A process `X : ℤ → Ω → E` with `X (k + 1) = X k` almost everywhere at all times `k < n` is
 almost everywhere constant on the past `{k ≤ n}`. If it has an almost everywhere limit
@@ -18,12 +22,40 @@ almost everywhere constant on the past `{k ≤ n}`. If it has an almost everywhe
 (`TauCeti.ae_eq_of_tendsto_atBot`). This identifies the value at a time before which a process
 indexed by `ℤ` was started with its limit at `-∞`, for instance for a process indexed by `ℕ`
 extended by its initial value before time `0`.
+
+The pointwise limit at `-∞` of a strongly adapted process with countable linearly ordered time,
+`fun ω ↦ limUnder atBot (X · ω)`, is strongly measurable at every level of the filtration
+(`MeasureTheory.StronglyAdapted.stronglyMeasurable_limUnder_atBot`): it depends only on the
+values at the times up to that level.
 -/
 
 public section
 
 open Filter MeasureTheory
 open scoped Topology
+
+namespace MeasureTheory.StronglyAdapted
+
+/-- The pointwise limit at `-∞` of a strongly adapted process with countable time is strongly
+measurable at every level of the filtration. Where the limit does not exist, `limUnder` takes an
+arbitrary value. -/
+theorem stronglyMeasurable_limUnder_atBot {ι Ω E : Type*} [LinearOrder ι] [Countable ι]
+    {m : MeasurableSpace Ω} [TopologicalSpace E] [Nonempty E]
+    [TopologicalSpace.IsCompletelyMetrizableSpace E]
+    {ℱ : Filtration ι m} {X : ι → Ω → E} (hX : StronglyAdapted ℱ X) (n : ι) :
+    StronglyMeasurable[ℱ n] fun ω ↦ limUnder atBot (X · ω) := by
+  -- Near `-∞` the process agrees with the process frozen after time `n`.
+  have h : (fun ω ↦ limUnder atBot (X · ω)) = fun ω ↦ limUnder atBot fun k ↦ X (min k n) ω := by
+    ext ω
+    simp only [limUnder]
+    congr 1
+    exact Filter.map_congr ((eventually_le_atBot n).mono fun k hk ↦ by simp [min_eq_left hk])
+  rw [h]
+  -- The measurable space is the level `ℱ n`, not the ambient instance, so it is passed explicitly.
+  exact @StronglyMeasurable.limUnder ι Ω E (ℱ n) _ _ atBot _ _ _ _
+    fun k ↦ (hX (min k n)).mono (ℱ.mono (min_le_right k n))
+
+end MeasureTheory.StronglyAdapted
 
 namespace TauCeti
 

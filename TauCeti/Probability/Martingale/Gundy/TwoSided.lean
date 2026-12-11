@@ -8,12 +8,12 @@ module
 public import Mathlib.Probability.Martingale.Basic
 public import TauCeti.Probability.Process.RunningMax
 import Mathlib.Algebra.Order.Disjointed
-import Mathlib.MeasureTheory.Constructions.Polish.StronglyMeasurable
 import TauCeti.MeasureTheory.Function.ConditionalExpectation
 import TauCeti.Probability.Martingale.Basic
 import TauCeti.Probability.Martingale.MaximalInequality.Basic
 import TauCeti.Probability.Martingale.OnCover
 import TauCeti.Probability.Process.Adapted
+import TauCeti.Probability.Process.LimitAtBot
 import TauCeti.Topology.Algebra.InfiniteSum.Basic
 
 /-!
@@ -132,18 +132,6 @@ end Defs
 
 /-! ### Crossing events -/
 
-private theorem stronglyMeasurable_backLim [CompleteSpace E] (hf : StronglyAdapted ℱ f) (n : ℤ) :
-    StronglyMeasurable[ℱ n] (backLim f) := by
-  have h : backLim f = fun ω ↦ limUnder atBot fun k ↦ f (min k n) ω := by
-    ext ω
-    simp only [backLim, limUnder]
-    congr 1
-    exact Filter.map_congr ((eventually_le_atBot n).mono fun k hk ↦ by simp [min_eq_left hk])
-  rw [h]
-  -- The measurable space is the level `ℱ n`, not the ambient instance, so it is passed explicitly.
-  exact @StronglyMeasurable.limUnder ℤ Ω E (ℱ n) _ _ atBot _ _ _ _
-    fun k ↦ (hf (min k n)).mono (ℱ.mono (min_le_right k n))
-
 /-- Unless `f` reaches the height at time `k + 1`, there is no crossing jump at `k`. -/
 private theorem crossingJump_apply_eq_zero (h : ‖f (k + 1) ω‖ < a) :
     crossingJump f a k ω = 0 :=
@@ -249,7 +237,8 @@ private theorem measurableSet_runSet (hf : StronglyAdapted ℱ f) (k : ℤ) :
     ext ω
     simp [runSet, and_assoc]
   rw [h]
-  exact ((measurableSet_lt (stronglyMeasurable_backLim hf k).norm.measurable measurable_const).inter
+  exact ((measurableSet_lt (hf.stronglyMeasurable_limUnder_atBot k).norm.measurable
+    measurable_const).inter
     (MeasurableSet.iInter fun j ↦ MeasurableSet.iInter fun hj ↦
       measurableSet_lt ((hf j).mono (ℱ.mono hj)).norm.measurable measurable_const)).inter
     (measurableSet_lt (measurable_compensator k) measurable_const)
@@ -290,8 +279,9 @@ private theorem summable_indicator_crossingJump (n : ℤ) (ω : Ω) :
   -- At most one crossing event contains `ω`.
   simp only [crossingJump, Set.indicator_indicator]
   refine (Pairwise.hasSum_indicator_apply (fun i j hij ↦ ?_) _ ω).summable
-  exact ((pairwise_disjoint_firstCrossingSet _ _ (show n - 1 - (i : ℤ) + 1 ≠ n - 1 - j + 1 by
-    omega)).mono Set.inter_subset_right Set.inter_subset_right)
+  have hij' : n - 1 - (i : ℤ) + 1 ≠ n - 1 - j + 1 := by omega
+  exact (pairwise_disjoint_firstCrossingSet _ _ hij').mono Set.inter_subset_right
+    Set.inter_subset_right
 
 /-- Before `σ ∧ n` the compensators sum to at most `a`. -/
 private theorem tsum_eNorm_indicator_condExp_le (n : ℤ) (ω : Ω) :
@@ -336,17 +326,15 @@ private theorem summable_indicator_condExp (n : ℤ) (ω : Ω) :
 /-! ### One-step recursions -/
 
 omit [CompleteSpace E] in
-private theorem badPart_succ (n : ℤ) (ω : Ω) :
-    badPart μ ℱ f a (n + 1) ω = badPart μ ℱ f a n ω +
-      {x | (a : ℝ) ≤ ‖backLim f x‖}.indicator (f (n + 1) - f n) ω +
-      (runStarted μ ℱ f a \ runSet μ ℱ f a n).indicator (f (n + 1) - f n) ω := by
-  rw [badPart, badPart, pastSum_succ (x := fun k ↦ badStep μ ℱ f a k ω) (summable_badStep n ω),
-    badStep]
-  by_cases h : ω ∈ {x | (a : ℝ) ≤ ‖backLim f x‖}
-  · rw [Set.indicator_of_mem h, Set.indicator_of_mem h, Set.indicator_of_mem h, Pi.sub_apply]
-    abel
-  · rw [Set.indicator_of_notMem h, Set.indicator_of_notMem h, Set.indicator_of_notMem h]
-    abel
+private theorem badPart_succ (n : ℤ) :
+    badPart μ ℱ f a (n + 1) = badPart μ ℱ f a n +
+      {x | (a : ℝ) ≤ ‖backLim f x‖}.indicator (f (n + 1) - f n) +
+      (runStarted μ ℱ f a \ runSet μ ℱ f a n).indicator (f (n + 1) - f n) := by
+  ext ω
+  rw [Pi.add_apply, Pi.add_apply, badPart, badPart,
+    pastSum_succ (x := fun k ↦ badStep μ ℱ f a k ω) (summable_badStep n ω), badStep]
+  simp only [Set.indicator_sub', Pi.sub_apply]
+  abel
 
 omit [CompleteSpace E] in
 private theorem jumpSum_succ (n : ℤ) (ω : Ω) :
@@ -361,15 +349,12 @@ private theorem compSum_succ (n : ℤ) (ω : Ω) :
   pastSum_succ (x := fun k ↦ (runSet μ ℱ f a k).indicator (μ[crossingJump f a k | ℱ k]) ω)
     (summable_indicator_condExp n ω)
 
-private theorem jumpPart_succ (n : ℤ) (ω : Ω) :
-    jumpPart μ ℱ f a (n + 1) ω = jumpPart μ ℱ f a n ω +
-      (runSet μ ℱ f a n).indicator (crossingJump f a n - μ[crossingJump f a n | ℱ n]) ω := by
-  simp only [jumpPart, Pi.sub_apply, jumpSum_succ, compSum_succ]
-  by_cases h : ω ∈ runSet μ ℱ f a n
-  · rw [Set.indicator_of_mem h, Set.indicator_of_mem h, Set.indicator_of_mem h, Pi.sub_apply]
-    abel
-  · rw [Set.indicator_of_notMem h, Set.indicator_of_notMem h, Set.indicator_of_notMem h]
-    abel
+private theorem jumpPart_succ (n : ℤ) :
+    jumpPart μ ℱ f a (n + 1) = jumpPart μ ℱ f a n +
+      (runSet μ ℱ f a n).indicator (crossingJump f a n - μ[crossingJump f a n | ℱ n]) := by
+  ext ω
+  simp only [jumpPart, Pi.add_apply, Pi.sub_apply, jumpSum_succ, compSum_succ, Set.indicator_sub']
+  abel
 
 omit [CompleteSpace E] in
 /-- After the run has started, the good part without compensators moves with `f`, minus the
@@ -379,14 +364,11 @@ private theorem goodMain_succ (hω : ω ∈ runStarted μ ℱ f a) (n : ℤ) :
       (runSet μ ℱ f a n).indicator (f (n + 1) - f n - crossingJump f a n) ω := by
   have hD : ω ∉ {x | (a : ℝ) ≤ ‖backLim f x‖} :=
     not_le.2 (norm_backLim_lt_of_mem_runStarted hω)
-  simp only [goodMain, Pi.sub_apply, badPart_succ, jumpSum_succ, Set.indicator_of_notMem hD]
-  by_cases h : ω ∈ runSet μ ℱ f a n
-  · rw [Set.indicator_of_notMem (Set.notMem_sdiff_of_mem h), Set.indicator_of_mem h,
-      Set.indicator_of_mem h, Pi.sub_apply, Pi.sub_apply]
-    abel
-  · rw [Set.indicator_of_mem ((Set.mem_sdiff ω).2 ⟨hω, h⟩), Set.indicator_of_notMem h,
-      Set.indicator_of_notMem h, Pi.sub_apply]
-    abel
+  have hsub : runSet μ ℱ f a n ⊆ runStarted μ ℱ f a := Set.subset_iUnion (runSet μ ℱ f a) n
+  simp only [goodMain, Pi.add_apply, Pi.sub_apply, badPart_succ, jumpSum_succ,
+    Set.indicator_of_notMem hD, Set.indicator_sdiff hsub, Set.indicator_of_mem hω,
+    Set.indicator_sub']
+  abel
 
 /-! ### The parts along a path -/
 
@@ -498,7 +480,8 @@ private theorem parts_of_le_norm_backLim (h : (a : ℝ) ≤ ‖backLim f ω‖) 
   have hstart : ω ∉ runStarted μ ℱ f a := fun hs ↦
     not_lt.2 h (norm_backLim_lt_of_mem_runStarted hs)
   refine ⟨?_, ?_, ?_⟩
-  · rw [badPart, Set.indicator_of_mem (show ω ∈ {x | (a : ℝ) ≤ ‖backLim f x‖} from h), pastSum]
+  · have hD : ω ∈ {x | (a : ℝ) ≤ ‖backLim f x‖} := h
+    rw [badPart, Set.indicator_of_mem hD, pastSum]
     simp [badStep, Set.indicator_of_notMem (fun h' ↦ hstart (Set.sdiff_subset h'))]
   · simp [jumpSum, pastSum, hrun]
   · simp [compSum, pastSum, hrun]
@@ -535,7 +518,7 @@ private theorem stronglyMeasurable_pastSum {x : ℤ → Ω → E}
 private theorem stronglyMeasurable_badPart (hf : StronglyAdapted ℱ f) (n : ℤ) :
     StronglyMeasurable[ℱ n] (badPart μ ℱ f a n) := by
   have hD : MeasurableSet[ℱ n] {x | (a : ℝ) ≤ ‖backLim f x‖} :=
-    measurableSet_le measurable_const (stronglyMeasurable_backLim hf n).norm.measurable
+    measurableSet_le measurable_const (hf.stronglyMeasurable_limUnder_atBot n).norm.measurable
   have hstep (k : ℤ) : StronglyMeasurable[ℱ (k + 1)] (badStep μ ℱ f a k) :=
     StronglyAdapted.stronglyMeasurable_indicator_sub hf (by omega)
       ((measurableSet_runStarted hf k).diff (measurableSet_runSet hf k))
@@ -580,8 +563,9 @@ private theorem tsum_lintegral_crossingJump_le (hf : Martingale f ℱ μ) (n : �
     _ ≤ 2 * ∫⁻ ω, ‖f n ω‖ₑ ∂μ := by
         gcongr
         exact hf.tsum_setLIntegral_eNorm_le (fun i : ℕ ↦ n - i) (fun i ↦ by omega)
-          (fun i ↦ hC _) fun i j hij ↦
-            pairwise_disjoint_firstCrossingSet _ _ (show n - (i : ℤ) ≠ n - j by omega)
+          (fun i ↦ hC _) fun i j hij ↦ by
+            have hij' : n - (i : ℤ) ≠ n - j := by omega
+            exact pairwise_disjoint_firstCrossingSet _ _ hij'
 
 /-- Markov's inequality for the compensator rests on `‖Aₙ‖₁ ≤ 2‖fₙ‖₁`. -/
 private theorem lintegral_compensator_le (hf : Martingale f ℱ μ) (n : ℤ) :
@@ -733,15 +717,12 @@ private theorem martingale_badPart (hf : Martingale f ℱ μ) {u : Ω → E}
   rw [Order.succ_eq_add_one]
   have hD : MeasurableSet[ℱ n] {x | (a : ℝ) ≤ ‖backLim f x‖} :=
     measurableSet_le measurable_const
-      (stronglyMeasurable_backLim hf.stronglyAdapted n).norm.measurable
+      (hf.stronglyAdapted.stronglyMeasurable_limUnder_atBot n).norm.measurable
   have hS := (measurableSet_runStarted (μ := μ) (a := a) hf.stronglyAdapted n).diff
     (measurableSet_runSet (μ := μ) (a := a) hf.stronglyAdapted n)
   have hd := (hf.integrable (n + 1)).sub (hf.integrable n)
   have hb := hint n
-  rw [show badPart μ ℱ f a (n + 1) = badPart μ ℱ f a n +
-      {x | (a : ℝ) ≤ ‖backLim f x‖}.indicator (f (n + 1) - f n) +
-      (runStarted μ ℱ f a \ runSet μ ℱ f a n).indicator (f (n + 1) - f n) from
-    funext (badPart_succ n)]
+  rw [badPart_succ]
   filter_upwards [condExp_add (hb.add (hd.indicator (ℱ.le n _ hD))) (hd.indicator (ℱ.le n _ hS))
     (ℱ n), condExp_add hb (hd.indicator (ℱ.le n _ hD)) (ℱ n), condExp_indicator_sub_self hf hD,
     condExp_indicator_sub_self hf hS] with ω h₁ h₂ h₃ h₄
@@ -762,9 +743,7 @@ private theorem martingale_jumpPart (hf : Martingale f ℱ μ) :
   have hR := measurableSet_runSet (μ := μ) (a := a) hf.stronglyAdapted n
   have hd := ((integrable_crossingJump (a := a) hf n).sub
     (integrable_condExp (m := ℱ n) (f := crossingJump f a n))).indicator (ℱ.le n _ hR)
-  rw [show jumpPart μ ℱ f a (n + 1) = jumpPart μ ℱ f a n +
-      (runSet μ ℱ f a n).indicator (crossingJump f a n - μ[crossingJump f a n | ℱ n]) from
-    funext (jumpPart_succ n)]
+  rw [jumpPart_succ]
   filter_upwards [condExp_add (hint n) hd (ℱ n), condExp_indicator_crossingJump hf hR]
     with ω h₁ h₂
   rw [h₁, Pi.add_apply, h₂, condExp_of_stronglyMeasurable (ℱ.le n) (hsm n) (hint n)]
@@ -851,21 +830,14 @@ private theorem mul_measure_runningMax_badPart_le (hf : Martingale f ℱ μ) {u 
 private theorem tsum_eLpNorm_jumpPart_sub_le (hf : Martingale f ℱ μ) (n : ℤ) :
     ∑' j : {k : ℤ // k ≤ n}, eLpNorm (jumpPart μ ℱ f a j - jumpPart μ ℱ f a (j - 1)) 1 μ ≤
       4 * ∫⁻ ω, ‖f n ω‖ₑ ∂μ := by
-  -- Count backwards from `n`: `i ↦ n - i` identifies `ℕ` with the integers up to `n`.
-  let e : ℕ ≃ {k : ℤ // k ≤ n} :=
-    { toFun i := ⟨n - i, by omega⟩
-      invFun j := (n - j).toNat
-      left_inv i := by simp
-      right_inv j := Subtype.ext (by have := j.property; simp; omega) }
-  rw [← e.tsum_eq]
-  have hstep (i : ℕ) : jumpPart μ ℱ f a (e i) - jumpPart μ ℱ f a (e i - 1) =
+  -- Count backwards from `n`.
+  rw [TauCeti.tsum_subtype_int_le fun j ↦
+    eLpNorm (jumpPart μ ℱ f a j - jumpPart μ ℱ f a (j - 1)) 1 μ]
+  have hstep (i : ℕ) : jumpPart μ ℱ f a (n - i) - jumpPart μ ℱ f a (n - i - 1) =
       (runSet μ ℱ f a (n - 1 - i)).indicator
         (crossingJump f a (n - 1 - i) - μ[crossingJump f a (n - 1 - i) | ℱ (n - 1 - i)]) := by
-    ext ω
-    have h := jumpPart_succ (μ := μ) (ℱ := ℱ) (f := f) (a := a) (n - 1 - i) ω
-    rw [show n - 1 - (i : ℤ) + 1 = n - i by ring] at h
-    simp only [e, Equiv.coe_fn_mk, Pi.sub_apply, show n - (i : ℤ) - 1 = n - 1 - i by ring, h]
-    abel
+    have hi : n - (i : ℤ) = n - 1 - i + 1 := by ring
+    rw [hi, add_sub_cancel_right, jumpPart_succ, add_sub_cancel_left]
   simp_rw [hstep]
   calc ∑' i : ℕ, eLpNorm ((runSet μ ℱ f a (n - 1 - i)).indicator
         (crossingJump f a (n - 1 - i) - μ[crossingJump f a (n - 1 - i) | ℱ (n - 1 - i)])) 1 μ
@@ -922,8 +894,9 @@ private theorem ae_tendsto_parts (hf : Martingale f ℱ μ) {u : Ω → E}
   · -- Where `‖f_{-∞}‖ ≥ a`, the bad part is `f` and the other parts vanish.
     have hp := parts_of_le_norm_backLim (μ := μ) (ℱ := ℱ) h
     have h' : (a : ℝ) ≤ ‖u ω‖ := hu' ▸ h
-    rw [Set.indicator_of_notMem (show ω ∉ {x | ‖u x‖ < a} from not_lt.2 h'),
-      Set.indicator_of_mem (show ω ∈ {x | (a : ℝ) ≤ ‖u x‖} from h'), ← hu']
+    have hlt : ω ∉ {x | ‖u x‖ < a} := not_lt.2 h'
+    have hle : ω ∈ {x | (a : ℝ) ≤ ‖u x‖} := h'
+    rw [Set.indicator_of_notMem hlt, Set.indicator_of_mem hle, ← hu']
     refine ⟨?_, ?_, ?_⟩
     · simp only [goodPart, jumpPart, Pi.sub_apply, (hp _).1, (hp _).2.1, (hp _).2.2, sub_self]
       exact tendsto_const_nhds
@@ -933,8 +906,9 @@ private theorem ae_tendsto_parts (hf : Martingale f ℱ μ) {u : Ω → E}
   · -- Before the time `k₀` of a run set containing `ω`, only the compensators move.
     obtain ⟨k₀, hk₀⟩ := Set.mem_iUnion.1 h
     have h' : ‖u ω‖ < a := hu' ▸ hk₀.1
-    rw [Set.indicator_of_mem (show ω ∈ {x | ‖u x‖ < a} from h'),
-      Set.indicator_of_notMem (show ω ∉ {x | (a : ℝ) ≤ ‖u x‖} from not_le.2 h'), ← hu']
+    have hlt : ω ∈ {x | ‖u x‖ < a} := h'
+    have hle : ω ∉ {x | (a : ℝ) ≤ ‖u x‖} := not_le.2 h'
+    rw [Set.indicator_of_mem hlt, Set.indicator_of_notMem hle, ← hu']
     have hev : ∀ᶠ n in atBot, badPart μ ℱ f a n ω = 0 ∧ jumpSum μ ℱ f a n ω = 0 :=
       (eventually_le_atBot k₀).mono fun n hn ↦ by
         have hrun := runSet_anti (by omega : n - 1 ≤ k₀) hk₀

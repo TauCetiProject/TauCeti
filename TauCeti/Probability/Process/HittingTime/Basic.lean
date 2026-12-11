@@ -188,7 +188,7 @@ theorem biUnion_firstCrossingSet [LinearOrder β] (X : ℕ → Ω → β) (ε : 
 /-- For an adapted process with countable time, the event that it first reaches `ε` at time `j`
 is `ℱ j`-measurable. -/
 theorem Adapted.measurableSet_firstCrossingSet [Preorder ι] [Countable ι] [LinearOrder β]
-    [TopologicalSpace β] [OrderClosedTopology β] [MeasurableSpace β] [OpensMeasurableSpace β]
+    [TopologicalSpace β] [ClosedIciTopology β] [MeasurableSpace β] [OpensMeasurableSpace β]
     {ℱ : Filtration ι mΩ} {X : ι → Ω → β} (hX : Adapted ℱ X) (ε : β) (j : ι) :
     MeasurableSet[ℱ j] (firstCrossingSet X ε j) := by
   simp only [firstCrossingSet, Set.ofPred_and, Set.ofPred_forall]

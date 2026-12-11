@@ -9,6 +9,7 @@ public import Mathlib.Probability.Martingale.Basic
 import TauCeti.Probability.Martingale.Basic
 import TauCeti.Probability.Martingale.Gundy.TwoSided
 import TauCeti.Probability.Process.LimitAtBot
+import TauCeti.Topology.Algebra.InfiniteSum.ENNReal
 
 /-!
 # The Gundy decomposition of a Banach-valued martingale
@@ -77,16 +78,9 @@ private theorem measure_exists_ne_zero_le (b : ℤ → Ω → E) (n : ℕ) :
 /-- The steps between nonnegative times up to `n` are among the steps up to `n`. -/
 private theorem sum_eLpNorm_sub_le_tsum (h : ℤ → Ω → E) (n : ℕ) :
     ∑ k ∈ range n, eLpNorm (h ((k + 1 : ℕ) : ℤ) - h k) 1 μ ≤
-      ∑' j : {k : ℤ // k ≤ n}, eLpNorm (h j - h (j - 1)) 1 μ :=
-  calc ∑ k ∈ range n, eLpNorm (h ((k + 1 : ℕ) : ℤ) - h k) 1 μ
-      = ∑' k : Fin n, eLpNorm (h ((k : ℕ) + 1 : ℤ) - h ((k : ℕ) + 1 - 1 : ℤ)) 1 μ := by
-        rw [tsum_fintype, ← Fin.sum_univ_eq_sum_range]
-        simp only [Nat.cast_add, Nat.cast_one, add_sub_cancel_right]
-    _ ≤ ∑' j : {k : ℤ // k ≤ n}, eLpNorm (h j - h (j - 1)) 1 μ :=
-        tsum_comp_le_tsum_of_injective
-          (f := fun k : Fin n ↦ (⟨(k : ℕ) + 1, by omega⟩ : {k : ℤ // k ≤ n}))
-          (fun i j hij ↦ Fin.ext (by simpa using congrArg Subtype.val hij))
-          fun j : {k : ℤ // k ≤ n} ↦ eLpNorm (h j - h (j - 1)) 1 μ
+      ∑' j : {k : ℤ // k ≤ n}, eLpNorm (h j - h (j - 1)) 1 μ := by
+  simpa only [Nat.cast_add, Nat.cast_one, add_sub_cancel_right] using
+    ENNReal.sum_range_add_one_le_tsum_subtype_int_le (fun j ↦ eLpNorm (h j - h (j - 1)) 1 μ) n
 
 variable [NormedSpace ℝ E] [CompleteSpace E] {ℱ : Filtration ℕ m}
 
@@ -127,8 +121,8 @@ private theorem exists_gundy_decomposition_ae [SigmaFiniteFiltration μ ℱ]
     fun n hn ↦ ?_, fun n ↦ ⟨(hbd n).1, (hbd n).2.1,
       (hbd n).2.2.1.trans' (by gcongr (a : ℝ≥0∞) * ?_; exact measure_exists_ne_zero_le b n),
       (hbd n).2.2.2.trans' (sum_eLpNorm_sub_le_tsum h n)⟩⟩
-  have hs := hstep n (by
-    rwa [show ((n : ℤ) + 1).toNat = n + 1 by omega, Int.toNat_natCast])
+  have hn' : ((n : ℤ) + 1).toNat = n + 1 := by omega
+  have hs := hstep n (by rwa [hn', Int.toNat_natCast])
   simpa only [Nat.cast_add, Nat.cast_one] using hs
 
 /-- **The Gundy decomposition.** A martingale `f` indexed by `ℕ` with values in a real Banach space,
@@ -167,10 +161,12 @@ theorem exists_gundy_decomposition [SigmaFiniteFiltration μ ℱ] (hf : Martinga
   have hcompl : {ω | (a : ℝ) ≤ ‖f 0 ω‖} = {ω | ‖f 0 ω‖ < a}ᶜ := by
     ext ω
     simp
+  have hsplit : cg + cb + ch = {ω | ‖f 0 ω‖ < a}.indicator (f 0) +
+      {ω | (a : ℝ) ≤ ‖f 0 ω‖}.indicator (f 0) - (g 0 + b 0 + h 0) := by
+    rw [hcg, hcb, hch]
+    abel
   have hc : cg + cb + ch = 0 := by
-    rw [show cg + cb + ch = {ω | ‖f 0 ω‖ < a}.indicator (f 0) +
-        {ω | (a : ℝ) ≤ ‖f 0 ω‖}.indicator (f 0) - (g 0 + b 0 + h 0) by rw [hcg, hcb, hch]; abel,
-      hcompl, Set.indicator_self_add_compl, ← hsum 0, sub_self]
+    rw [hsplit, hcompl, Set.indicator_self_add_compl, ← hsum 0, sub_self]
   have hgn (n : ℕ) : g n + cg =ᵐ[μ] g n := by simpa using EventuallyEq.rfl.add hcg₀
   refine ⟨fun n ↦ g n + cg, fun n ↦ b n + cb, fun n ↦ h n + ch,
     hg.add (martingale_const_fun ℱ μ
@@ -182,8 +178,8 @@ theorem exists_gundy_decomposition [SigmaFiniteFiltration μ ℱ] (hf : Martinga
     hh.add (martingale_const_fun ℱ μ (hh.stronglyAdapted 0).neg
       ((integrable_zero _ _ μ).congr hch₀.symm)), fun n ↦ ?_, by simp [hcg],
     by simp [hcb], by simp [hch], fun n hn ↦ ?_, fun n ↦ ⟨?_, ?_, ?_, ?_⟩⟩
-  · rw [show g n + cg + (b n + cb) + (h n + ch) = g n + b n + h n + (cg + cb + ch) by abel, hc,
-      add_zero, hsum]
+  · have hre : g n + cg + (b n + cb) + (h n + ch) = g n + b n + h n + (cg + cb + ch) := by abel
+    rw [hre, hc, add_zero, hsum]
   · obtain ⟨h₁, h₂, h₃⟩ := hstep n hn
     exact ⟨h₁.add .rfl, h₂.add .rfl, h₃.add .rfl⟩
   · filter_upwards [(hbd n).1, hgn n] with ω h₁ h₂
