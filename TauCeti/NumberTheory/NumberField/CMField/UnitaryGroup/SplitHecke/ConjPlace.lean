@@ -45,7 +45,6 @@ public section
 
 open IsDedekindDomain IsDedekindDomain.HeightOneSpectrum NumberField HeckeRing.GLn Polynomial
 open Matrix NumberField.IsCMField TauCeti TauCeti.finiteAdelicUnitaryGroup
-open scoped Pointwise
 
 namespace Representation
 
@@ -63,24 +62,9 @@ theorem splitHeckeOperator_last_apply {ϖ : w.adicCompletionIntegers E}
     (hπ : algebraMap _ (w.adicCompletion E) ϖ = π) (hv : v ∈ ρ.splitSphericalVectors w hw) :
     ρ.splitHeckeOperator w hw n v =
       ρ (ofSplitPlace E (Fin n) w hw (minusculeDiag π n n)) v := by
-  set K := integralGL (w.adicCompletionIntegers E) (w.adicCompletion E) (Fin n)
-  have hz : ∀ g, g * minusculeDiag π n n = minusculeDiag π n n * g :=
-    Subgroup.mem_center_iff.1 (minusculeDiag_self_mem_center π n)
-  have hvK := (mem_splitSphericalVectors_iff_mem_weightSpace hw).1 hv
-  rw [splitHeckeOperator_eq hw ρ hϖ hπ, doubleCosetOperator_apply_eq_finsum _ hvK]
-  -- `η_n` is central, so `K ∩ η_n K η_n⁻¹ = K` and there is a single term
-  have hK : (ConjAct.toConjAct (minusculeDiag π n n) • K).subgroupOf K = ⊤ := by
-    refine eq_top_iff.2 fun k _ ↦ ?_
-    rw [Subgroup.mem_subgroupOf, Subgroup.mem_pointwise_smul_iff_inv_smul_mem, ← map_inv,
-      ConjAct.toConjAct_smul, inv_inv, mul_assoc, hz, inv_mul_cancel_left]
-    exact k.property
-  have : Subsingleton (K ⧸ (ConjAct.toConjAct (minusculeDiag π n n) • K).subgroupOf K) := by
-    rw [hK]
-    exact QuotientGroup.subsingleton_quotient_top
-  have : Unique (K ⧸ (ConjAct.toConjAct (minusculeDiag π n n) • K).subgroupOf K) := Unique.mk' _
-  rw [finsum_unique, hz, MonoidHom.comp_apply, map_mul, map_mul, mul_apply_eq_comp]
-  congr 1
-  simpa using mem_weightSpace.1 hvK (Quotient.out _)
+  rw [splitHeckeOperator_eq hw ρ hϖ hπ, doubleCosetOperator_apply_of_mem_normalizer
+    (Subgroup.center_le_normalizer _ (minusculeDiag_self_mem_center π n))
+    ((mem_splitSphericalVectors_iff_mem_weightSpace hw).1 hv), MonoidHom.comp_apply]
 
 /-- **Inversion of the Hecke operators at `conj w`.** On vectors spherical at `w`,
 `T_{conj w, j} = ρ(ι_w(η_n))⁻¹ ∘ T_{w, n-j}`, where `η_n = diag(π, …, π)` for the image `π` of a
@@ -134,8 +118,6 @@ theorem HasSplitHeckePolynomialAt.coeff_zero_mul_coeff_conjPlace {k : ℕ}
   have hsph := hP.mem_splitSphericalVectors
   obtain ⟨t, rfl, ht⟩ := hP.exists_eigenvalues
   obtain ⟨s, rfl, hs⟩ := hP'.exists_eigenvalues
-  have hq : Nat.card (𝓞 E ⧸ w.conjPlace.asIdeal) = Nat.card (𝓞 E ⧸ w.asIdeal) := by
-    simpa [Ideal.absNorm_apply, Submodule.cardQuot_apply] using absNorm_asIdeal_conjPlace w
   have hrel (i : Fin (k + 2)) : s i * t (Fin.last (k + 1)) = t i.rev := by
     have key := splitHeckeOperator_apply_conjPlace_apply hw hsph i
     have h1 := ht (Fin.last (k + 1))
@@ -146,7 +128,7 @@ theorem HasSplitHeckePolynomialAt.coeff_zero_mul_coeff_conjPlace {k : ℕ}
     exact hv key
   have h := coeff_glnHeckePolynomial_sub_mul_coeff_zero
     (Nat.card (𝓞 E ⧸ w.asIdeal) : A) t hrel 1
-  rw [hq]
+  rw [natCard_quotient_asIdeal_conjPlace]
   simpa [Fin.val_one, mul_comm] using h
 
 end Polynomial

@@ -60,6 +60,8 @@ places `w` with `conj w ≠ w` lie above the places of the maximal real subfield
   `complexConj E • w.asIdeal`.
 * `IsDedekindDomain.HeightOneSpectrum.absNorm_asIdeal_conjPlace`: a finite place and its conjugate
   have the same absolute norm.
+* `IsDedekindDomain.HeightOneSpectrum.natCard_quotient_asIdeal_conjPlace`: a finite place and its
+  conjugate have residue fields of the same cardinality.
 * `IsDedekindDomain.HeightOneSpectrum.eq_or_eq_conjPlace_of_liesOver_under_maximalRealSubfield`:
   for any CM field `K`, every prime of `𝓞 K` above `u ∩ 𝓞 K⁺` is `u` or `conj u`.
 * `IsDedekindDomain.HeightOneSpectrum.under_conjPlace`,
@@ -186,6 +188,11 @@ theorem conjPlace_notMem_of_disjoint {Q : Set (HeightOneSpectrum (𝓞 E))}
 theorem absNorm_asIdeal_conjPlace (w : HeightOneSpectrum (𝓞 E)) :
     Ideal.absNorm w.conjPlace.asIdeal = Ideal.absNorm w.asIdeal := by
   rw [asIdeal_conjPlace, Ideal.absNorm_smul]
+
+/-- The residue fields at a finite place and at its conjugate have the same cardinality. -/
+theorem natCard_quotient_asIdeal_conjPlace (w : HeightOneSpectrum (𝓞 E)) :
+    Nat.card (𝓞 E ⧸ w.conjPlace.asIdeal) = Nat.card (𝓞 E ⧸ w.asIdeal) := by
+  rw [← Ideal.absNorm_eq_natCard, ← Ideal.absNorm_eq_natCard, absNorm_asIdeal_conjPlace]
 
 /-- `|conj x|_w = |x|_{conj w}`: the valuation at `w` of a conjugate is the valuation at the
 conjugate place. -/

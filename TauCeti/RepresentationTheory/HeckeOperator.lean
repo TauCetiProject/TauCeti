@@ -12,6 +12,7 @@ public import TauCeti.NumberTheory.HeckeRing.CosetSystem.Basic
 public import TauCeti.RepresentationTheory.WeightSpace
 import TauCeti.GroupTheory.Coset.Basic
 import TauCeti.GroupTheory.DoubleCoset.Basic
+import TauCeti.NumberTheory.HeckeRing.Multiplicity.Basic
 import TauCeti.RepresentationTheory.Coset
 import TauCeti.Topology.Algebra.Group.DoubleCoset
 
@@ -44,7 +45,9 @@ operator `[K g K]`, preserves `W^K`
 (`Representation.doubleCosetOperator_apply_mem_weightSpace`). On `W^K`, `[K g K]` is the sum of
 the translates `ρ(q g)` over representatives `q` of `K ⧸ (K ∩ g K g⁻¹)`
 (`Representation.doubleCosetOperator_apply_eq_finsum`), or over any coset system
-(`Representation.doubleCosetOperator_apply_eq_finsum_of_isCosetSystem`).
+(`Representation.doubleCosetOperator_apply_eq_finsum_of_isCosetSystem`). For `g` normalizing `K`
+(for instance `g` central), `K g K = g K` and `[K g K]` acts on `W^K` as `ρ(g)`
+(`Representation.doubleCosetOperator_apply_of_mem_normalizer`).
 
 ## Main definitions
 
@@ -317,6 +320,23 @@ theorem doubleCosetOperator_apply_eq_finsum_of_isCosetSystem {g : G} {ι : Type*
   rw [doubleCosetOperator_apply_eq_finsum g hv, ← finsum_comp_equiv e]
   refine finsum_congr fun q ↦ ρ.apply_eq_apply_of_quotientGroup_mk_eq ?_ (he q).symm
   exact fun k ↦ (mem_weightSpace_comp_subgroup_subtype_one_iff.mp hv) k k.property
+
+open Pointwise in
+/-- **The double coset operator of an element normalizing `K`.** If `g` normalizes `K` (for
+instance if `g` is central), then `K ∩ g K g⁻¹ = K`, so `K g K = g K` is a single coset and
+`[K g K]` acts on `W^K` as `ρ(g)`. -/
+theorem doubleCosetOperator_apply_of_mem_normalizer {g : G}
+    (hg : g ∈ Subgroup.normalizer (K : Set G)) (hv : v ∈ weightSpace (ρ.comp K.subtype) 1) :
+    ρ.doubleCosetOperator K g v = ρ g v := by
+  have : Subsingleton (K ⧸ (ConjAct.toConjAct g • K).subgroupOf K) :=
+    DoubleCoset.subsingleton_decompQuotient (Subgroup.conjAct_pointwise_smul_eq_self hg).ge
+  have : Unique (K ⧸ (ConjAct.toConjAct g • K).subgroupOf K) := Unique.mk' _
+  -- the single term is `ρ(k g) v = ρ(g) ρ(g⁻¹ k g) v` with `g⁻¹ k g ∈ K`
+  have key (k : K) : ρ (k * g) v = ρ g v := by
+    have hk : g⁻¹ * k * g ∈ K := (Subgroup.mem_normalizer_iff''.1 hg k).1 k.property
+    rw [show (k : G) * g = g * (g⁻¹ * k * g) by simp [mul_assoc], map_mul, mul_apply_eq_comp]
+    exact congrArg (ρ g) (by simpa using mem_weightSpace.1 hv ⟨_, hk⟩)
+  rw [doubleCosetOperator_apply_eq_finsum g hv, finsum_unique, key]
 
 /-- For a compact open subgroup `K`, the double coset operator `[K g K]` preserves `W^K`. -/
 theorem doubleCosetOperator_apply_mem_weightSpace [TopologicalSpace G] [IsTopologicalGroup G]
