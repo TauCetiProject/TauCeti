@@ -7,7 +7,9 @@ module
 
 public import Mathlib.GroupTheory.QuotientGroup.Defs
 public import Mathlib.LinearAlgebra.LinearIndependent.Defs
+public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 public import Mathlib.RingTheory.Valuation.Basic
+public import Mathlib.RingTheory.Valuation.Extension
 public import Mathlib.RingTheory.Valuation.ValuationSubring
 import TauCeti.Algebra.GroupWithZero.Range
 import TauCeti.RingTheory.Valuation.ValuationSubring
@@ -32,6 +34,12 @@ family `e` for `v i`, then `e` is linearly independent over `K`: in a relation, 
 coefficient dividing all the others in `O`, and the summand `e k` dominates for `v k`. This is how
 the number of extensions of a valuation to a finite extension is bounded by the degree.
 
+Residues give a third criterion. If `vL` extends `vK` and the residues of elements `y i` of the
+valuation ring of `vL` are linearly independent over the residue field of `vK`, then the `y i`
+behave like an orthonormal family: a combination `∑ cᵢ yᵢ` has the value of its largest
+coefficient, so the `y i` are linearly independent. This is how the residue degree of an extension
+is bounded by its degree.
+
 ## Main results
 
 * `Valuation.linearIndependent_of_map_smul_ne`: a family whose nonzero scalar multiples have
@@ -45,6 +53,11 @@ the number of extensions of a valuation to a finite extension is bounded by the 
 * `Valuation.linearIndependent_of_map_lt`: a family in which each member strictly dominates the
   others for its own valuation, the valuations being bounded on a common valuation subring of the
   scalars, is linearly independent.
+* `Valuation.HasExtension.map_sum_smul_eq_sup`: if the residues of the `y i ∈ L₀` with `i ∈ s`
+  are linearly independent over the residue field of `K`, then `vL (∑ i ∈ s, c i • y i)` is the
+  largest of the values `vL (c i)`.
+* `Valuation.HasExtension.linearIndependent_of_linearIndependent_residue`: such `y i` are linearly
+  independent over `K`.
 
 ## References
 
@@ -196,5 +209,75 @@ theorem exists_linearIndependent_quotient_valueGroup :
 end DivisionRing
 
 end Valuation
+
+namespace Valuation.HasExtension
+
+section Residue
+
+variable {K L Γ₀ Γ₁ : Type*} [Field K] [Field L] [Algebra K L]
+  [LinearOrderedCommGroupWithZero Γ₀] [LinearOrderedCommGroupWithZero Γ₁]
+  (vK : Valuation K Γ₀) (vL : Valuation L Γ₁) [vK.HasExtension vL]
+
+local notation "K₀" => vK.valuationSubring
+local notation "L₀" => vL.valuationSubring
+
+open IsLocalRing
+
+/-- **Residually independent elements are orthonormal.** If the residues of the `y i ∈ L₀` with
+`i ∈ s` are linearly independent over the residue field of `K`, then a combination
+`∑ i ∈ s, c i • y i` with coefficients in `K` has the largest of the values `vL (c i)`. -/
+theorem map_sum_smul_eq_sup {ι : Type*} {y : ι → L₀} {s : Finset ι}
+    (hy : LinearIndepOn (ResidueField K₀) (fun i ↦ residue L₀ (y i)) (s : Set ι)) (c : ι → K) :
+    vL (∑ i ∈ s, c i • (y i : L)) = s.sup fun i ↦ vL (algebraMap K L (c i)) := by
+  classical
+  refine le_antisymm (vL.map_sum_le fun i hi ↦ ?_) ?_
+  · rw [Algebra.smul_def, map_mul]
+    exact (mul_le_of_le_one_right' ((vL.mem_valuationSubring_iff _).1 (y i).property)).trans
+      (Finset.le_sup (f := fun i ↦ vL (algebraMap K L (c i))) hi)
+  rcases s.eq_empty_or_nonempty with rfl | hs
+  · simp [bot_eq_zero]
+  obtain ⟨j, hj, hsup⟩ := Finset.exists_mem_eq_sup s hs fun i ↦ vL (algebraMap K L (c i))
+  rw [hsup]
+  rcases eq_or_ne (c j) 0 with hcj | hcj
+  · simp [hcj]
+  -- Divided by `c j`, the coefficients lie in `K₀` and the one at `j` is `1`.
+  have hle (i) (hi : i ∈ s) : vK (c i / c j) ≤ 1 := by
+    rw [map_div₀, div_le_one₀ ((vK.pos_iff).2 hcj), ← val_map_le_iff vK vL, ← hsup]
+    exact Finset.le_sup (f := fun i ↦ vL (algebraMap K L (c i))) hi
+  let a : ι → K₀ := fun i ↦
+    if h : vK (c i / c j) ≤ 1 then ⟨c i / c j, (vK.mem_valuationSubring_iff _).2 h⟩ else 0
+  have ha (i) (hi : i ∈ s) : (a i : K) = c i / c j := by simp only [a, hle i hi, ↓reduceDIte]
+  let r : L₀ := ∑ i ∈ s, algebraMap K₀ L₀ (a i) * y i
+  have hr : ∑ i ∈ s, c i • (y i : L) = algebraMap K L (c j) * r := by
+    push_cast [r, coe_algebraMap_valuationSubring_eq, Finset.mul_sum, Algebra.smul_def]
+    refine Finset.sum_congr rfl fun i hi ↦ ?_
+    rw [ha i hi, ← mul_assoc, ← map_mul, mul_div_cancel₀ _ hcj]
+  -- The residue of `r` is a combination of the residues of the `y i` with coefficient `1` at `j`.
+  have hres : residue L₀ r = ∑ i ∈ s, residue K₀ (a i) • residue L₀ (y i) := by
+    simp only [r, map_sum, map_mul, Algebra.smul_def, ResidueField.algebraMap_residue]
+  have hr1 : vL (r : L) = 1 := by
+    refine le_antisymm ((vL.mem_valuationSubring_iff _).1 r.property) (not_lt.1 fun hlt ↦ ?_)
+    have h0 : residue L₀ r = 0 := (residue_eq_zero_iff r).2 (vL.mem_maximalIdeal_iff.2 hlt)
+    have haj : residue K₀ (a j) = 0 := linearIndepOn_finset_iff.1 hy _ (hres ▸ h0) j hj
+    rw [show a j = 1 from Subtype.ext ((ha j hj).trans (div_self hcj)), map_one] at haj
+    exact one_ne_zero haj
+  rw [hr, map_mul, hr1, mul_one]
+
+/-- **Residually independent elements are linearly independent.** If the residues of `y i ∈ L₀`
+are linearly independent over the residue field of `K`, then the `y i` are linearly independent
+over `K`. -/
+theorem linearIndependent_of_linearIndependent_residue {ι : Type*} {y : ι → L₀}
+    (hy : LinearIndependent (ResidueField K₀) fun i ↦ residue L₀ (y i)) :
+    LinearIndependent K fun i ↦ (y i : L) := by
+  rw [linearIndependent_iff']
+  intro s c hc i hi
+  have h := map_sum_smul_eq_sup vK vL (hy.linearIndepOn s) c
+  rw [hc, map_zero] at h
+  have hci := (Finset.le_sup (f := fun i ↦ vL (algebraMap K L (c i))) hi).trans h.ge
+  simpa using hci
+
+end Residue
+
+end Valuation.HasExtension
 
 end

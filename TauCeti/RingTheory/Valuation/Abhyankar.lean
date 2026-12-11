@@ -9,7 +9,7 @@ public import Mathlib.RingTheory.AlgebraicIndependent.Basic
 public import Mathlib.RingTheory.Valuation.Extension
 import TauCeti.Algebra.BigOperators.Finsupp.ZPow
 import TauCeti.Algebra.GroupWithZero.Range
-import TauCeti.RingTheory.Valuation.Ramification.FundamentalInequality
+import TauCeti.RingTheory.Valuation.LinearIndependent
 
 /-!
 # The Abhyankar inequality
