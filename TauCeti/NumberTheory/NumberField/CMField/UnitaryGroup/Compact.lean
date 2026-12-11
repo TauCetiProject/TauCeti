@@ -11,6 +11,7 @@ import Mathlib.Analysis.CStarAlgebra.Matrix
 import Mathlib.Analysis.Normed.Field.ProperSpace
 import TauCeti.LinearAlgebra.Matrix.Diagonal
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PlaceProduct
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.Basic
 
 /-!
@@ -133,6 +134,13 @@ theorem adelicUnitaryGroup.isProperMap_finitePart (s : ι → ℤˣ)
     inferInstanceAs (CompactSpace (infiniteAdelicUnitaryGroup E s))
   rw [he]
   exact isProperMap_snd_of_compactSpace.comp e.isProperMap
+
+/-- If `G_∞(s)` is locally compact (for instance compact, as for the signs `(1, …, 1)`), then
+`G(s) ≃ₜ G_∞(s) × G_f` is locally compact. -/
+instance adelicUnitaryGroup.locallyCompactSpace {s : ι → ℤˣ}
+    [LocallyCompactSpace (infiniteAdelicUnitaryGroup E s)] :
+    LocallyCompactSpace (adelicUnitaryGroup E s) :=
+  (adelicUnitaryGroup.prodEquiv E s).toHomeomorph.locallyCompactSpace_iff.2 inferInstance
 
 end Proper
 

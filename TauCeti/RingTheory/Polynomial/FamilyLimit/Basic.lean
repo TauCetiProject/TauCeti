@@ -201,6 +201,12 @@ theorem proj_fromPoly (i : ι) (p : R[X]) : proj i (fromPoly g p) = AdjoinRoot.m
 theorem proj_comp_fromPoly (i : ι) : (proj i).comp (fromPoly g) = AdjoinRoot.mkₐ (g i) :=
   AlgHom.ext (proj_fromPoly i)
 
+/-- The image of a polynomial `p` lies in the kernel of the projection to `R[X]/(g i)` exactly
+when `g i` divides `p`. -/
+theorem fromPoly_mem_ker_proj_iff (i : ι) {p : R[X]} :
+    fromPoly g p ∈ RingHom.ker (proj i) ↔ g i ∣ p := by
+  rw [RingHom.mem_ker, proj_fromPoly, AdjoinRoot.mk_eq_zero]
+
 /-- Every projection is surjective: a residue is the projection of the image of any polynomial
 representing it. -/
 theorem proj_surjective (i : ι) : Function.Surjective (proj (g := g) i) := fun a ↦ by

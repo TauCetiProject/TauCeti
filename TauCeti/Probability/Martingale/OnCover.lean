@@ -8,6 +8,8 @@ module
 public import Mathlib.Order.SuccPred.Archimedean
 public import Mathlib.Probability.Martingale.Basic
 public import TauCeti.MeasureTheory.Function.ConditionalExpectation.Relative
+public import TauCeti.Probability.Process.Filtration.Comp
+import TauCeti.MeasureTheory.Function.ConditionalExpectation.MeasurePreserving
 import TauCeti.Probability.Martingale.Difference.Series
 
 /-!
@@ -17,8 +19,12 @@ A Banach-valued martingale on a cover is a strongly adapted process whose later 
 relative conditional expectations on earlier levels, where they are σ-integrable. This allows
 martingales in `Lᵖ` on infinite measure spaces even when the levels are outside `L¹`.
 
-Martingales on a cover are closed under sums, negatives and constant scalar multiples. On a
-σ-finite filtration the definition agrees with Mathlib's martingales for integrable levels.
+Martingales on a cover are closed under sums, negatives and constant scalar multiples, under
+restriction of the measure to an event measurable at every time, and under sampling along a
+monotone time map. They pull back along measure-preserving maps to any filtration whose levels are
+the pulled-back levels. In particular a martingale on a cover stays one after adjoining an
+independent probability factor to the underlying space. On a σ-finite filtration the definition
+agrees with Mathlib's martingales for integrable levels.
 On discrete time orders, among strongly adapted processes whose later levels are σ-integrable at
 every earlier level, adjacent differences with relative conditional mean zero characterize these
 martingales. Adding an initial value to partial sums of martingale differences gives a martingale
@@ -26,7 +32,8 @@ on a cover.
 
 ## References
 
-* T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces I*, §3.1.
+* T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces I*, §3.1, and
+  §3.6 for tensoring with an independent atomless factor.
 -/
 
 public section
@@ -77,6 +84,47 @@ theorem smul {𝕜 : Type*} [NormedDivisionRing 𝕜] [Module 𝕜 E] [NormSMulC
     MartingaleOnCover (c • f) ℱ μ :=
   ⟨fun i ↦ (hf.stronglyAdapted i).const_smul c, fun _ _ hij ↦ (hf.sigmaIntegrable hij).smul c,
     fun _ _ hij ↦ (hf.isRelativeCondExp hij).smul c⟩
+
+/-- Restricting the measure to an event measurable at every time preserves martingales on a
+cover. For a filtration indexed by `ℕ` it suffices that the event be measurable at time zero. -/
+theorem restrict (hf : MartingaleOnCover f ℱ μ) {s : Set Ω} (hs : ∀ i, MeasurableSet[ℱ i] s) :
+    MartingaleOnCover f ℱ (μ.restrict s) :=
+  ⟨hf.stronglyAdapted, fun _ _ hij ↦ (hf.sigmaIntegrable hij).restrict s,
+    fun i _ hij ↦ (hf.isRelativeCondExp hij).restrict (hs i)⟩
+
+/-- Sampling a martingale on a cover along a monotone time map gives a martingale on a cover for
+the sampled filtration. -/
+theorem comp {κ : Type*} [Preorder κ] (hf : MartingaleOnCover f ℱ μ) {τ : κ → ι}
+    (hτ : Monotone τ) : MartingaleOnCover (fun k ↦ f (τ k)) (ℱ.comp hτ) μ :=
+  ⟨hf.stronglyAdapted.comp hτ, fun i _ hij ↦ ℱ.comp_apply hτ i ▸ hf.sigmaIntegrable (hτ hij),
+    fun i _ hij ↦ by
+      convert hf.isRelativeCondExp (hτ hij) using 1
+      exact ℱ.comp_apply hτ i⟩
+
+/-- **Martingales on a cover pull back along measure-preserving maps.** If `g` carries `μ'` to
+`μ` and the levels of `ℱ'` are the pullbacks `(ℱ i).comap g`, composing every level of a martingale
+on a cover for `ℱ` and `μ` with `g` gives a martingale on a cover for `ℱ'` and `μ'`. For
+`g = Prod.fst`, which carries `μ.prod ν` to `μ` when `ν` is a probability measure, this adjoins an
+independent factor to the underlying space; `MeasureTheory.eLpNorm_comp_measurePreserving` shows
+that it preserves the `Lᵖ` norm of every almost everywhere strongly measurable function of the
+path. -/
+theorem comp_measurePreserving (hf : MartingaleOnCover f ℱ μ) {Ω' : Type*}
+    {m' : MeasurableSpace Ω'} {μ' : Measure Ω'} {g : Ω' → Ω} (hg : MeasurePreserving g μ' μ)
+    {ℱ' : Filtration ι m'} (hℱ' : ∀ i, ℱ' i = (ℱ i).comap g) :
+    MartingaleOnCover (fun i ↦ f i ∘ g) ℱ' μ' where
+  stronglyAdapted i := by
+    rw [hℱ' i]
+    exact (hf.stronglyAdapted i).comp_measurable (comap_measurable g)
+  sigmaIntegrable i _ hij := by
+    rw [hℱ' i]
+    exact hg.sigmaIntegrable_comp_of_sigmaIntegrable (ℱ.le i) (hf.sigmaIntegrable hij)
+  isRelativeCondExp i j hij := by
+    -- The conditioning σ-algebra occurs in the type of the inclusion proof, so it is identified
+    -- with the pulled-back level by `convert` rather than rewritten.
+    convert hg.isRelativeCondExp_comp_of_isRelativeCondExp
+      ((hf.stronglyAdapted j).mono (ℱ.le j)).aestronglyMeasurable (hf.isRelativeCondExp hij)
+      using 2
+    exact hℱ' i
 
 end MartingaleOnCover
 

@@ -52,6 +52,8 @@ work.
 * `TauCeti.SuzukiReeIndex.fieldExponent_eq_two_mul_halfExponent_add_one` and
   `TauCeti.SuzukiReeIndex.odd_fieldExponent`: the field exponent of a half-Frobenius index is odd,
   with half `halfExponent`.
+* `TauCeti.SuzukiReeIndex.fieldOrder_eq_characteristic_pow_halfExponent_mul`: the field order is
+  `p ^ m * p ^ (m + 1)`.
 * `TauCeti.SuzukiReeIndex.halfExponent_eq_zero_iff`: it vanishes exactly on the Tits index, and
   `TauCeti.SuzukiReeIndex.datumSteinberg_tits` is the resulting degeneration of the Steinberg map
   to the special isogeny itself there.
@@ -143,6 +145,17 @@ theorem fieldExponent_eq_two_mul_halfExponent_add_one (e : SuzukiReeIndex) :
 /-- The field exponent of a half-Frobenius index is odd. -/
 theorem odd_fieldExponent (e : SuzukiReeIndex) : Odd e.val.fieldExponent :=
   ⟨e.halfExponent, e.fieldExponent_eq_two_mul_halfExponent_add_one⟩
+
+/-- **The field order of a half-Frobenius index is `p ^ m * p ^ (m + 1)`.** The Steinberg map of
+a Suzuki--Ree branch raises the parameters it exchanges to the powers `p ^ m` and `p ^ (m + 1)`,
+and applying it twice raises them to the field order. -/
+theorem fieldOrder_eq_characteristic_pow_halfExponent_mul (e : SuzukiReeIndex) :
+    e.val.fieldOrder =
+      e.val.characteristic ^ e.halfExponent * e.val.characteristic ^ (e.halfExponent + 1) := by
+  rw [← pow_add, e.val.fieldOrder_eq_characteristic_pow,
+    e.fieldExponent_eq_two_mul_halfExponent_add_one]
+  congr 1
+  omega
 
 /-- **The odd-power parameter vanishes exactly on the Tits index.** The three Suzuki--Ree families
 start at `m = 1`: their `m = 0` members are the nonsimple `²B₂(2)`, the likewise nonsimple
