@@ -12,6 +12,8 @@ public import TauCeti.GroupTheory.DoubleCoset.DeltaForm
 public import TauCeti.Topology.UniformSpace.UniformConvergence.LinearMap
 
 import Mathlib.Analysis.Normed.Field.Basic
+import Mathlib.Topology.Algebra.Module.Basic
+import Mathlib.Topology.Algebra.UniformConvergence
 
 /-!
 # Twisted models of equivariant forms and density of weights
@@ -43,14 +45,13 @@ of the span of matrix coefficients of a family of representations `σ α`, then 
 
 ## Main results
 
-* `TauCeti.kronecker_intertwine_vecMulVec`: verifies that `vecMulVec (Pi.single y₁ 1) β ⊗ₖ 1`
-  intertwines `ρ₁ ⊗ₖ ρ₂` and `σ ⊗ₖ ρ₂` whenever `ρ₁ g = 1` and `σ g = 1`.
+* `TauCeti.kronecker_mul_vecMulVec_kronecker_one_mul_kronecker_eq_self`: verifies that
+  `vecMulVec (Pi.single y₁ 1) β ⊗ₖ 1` intertwines `ρ₁ ⊗ₖ ρ₂` and `σ ⊗ₖ ρ₂` whenever `ρ₁ g = 1`
+  and `σ g = 1`.
 * `TauCeti.twistedModel_eq_finsum_transporterLinearMap`: expresses `twistedModel ρ₁ ρ₂ 1 f` as a
   stabilizer-weighted sum over double cosets and coordinates of `transporterLinearMap`.
 * `TauCeti.norm_transporterLinearMap_apply_le`: ultrametric uniform-norm bound on
   `transporterLinearMap`.
-* `TauCeti.ofFun_sum_mem_closure_span`: finite sums preserve the uniform closure of a span in
-  `UniformFun`.
 * `TauCeti.twistedModel_deltaForm_eq_transporterLinearMap`: `transporterLinearMap` sends a matrix
   coefficient `k ↦ β ⬝ᵥ (σ (c * k)⁻¹ *ᵥ ξ)` to the twisted model of a `deltaForm` of level
   `(K, θ)` and weight `σ ⊗ₖ ρ₂` through an explicit intertwining matrix.
@@ -65,6 +66,10 @@ Adapted from grh-lean (https://github.com/lsernau/grh-lean at commit
 `New.transporterLinearMap`, `New.padicModel_eq_sum_transporterLinearMap`,
 `New.exists_padicModel_eq_transporterLinearMap_weylRep_coeff`, and
 `New.padicModel_mem_uniformClosure` in `src/Lib/GaloisRep/WeightCongruence.lean`.
+
+The density method follows M. Emerton and V. Paškūnas, *On the density of supercuspidal points of
+fixed regular weight* (2020), and J. Fintzen and S. W. Shin, *Congruences of algebraic automorphic
+forms and supercuspidal representations* (2021).
 -/
 
 public section
@@ -78,6 +83,35 @@ section Algebra
 
 variable {G k ι₁ ι₂ ι' : Type*} [Group G] [CommRing k] [Fintype ι₂] [DecidableEq ι₂]
 
+private lemma kronecker_rep_mul [Fintype ι₁] [DecidableEq ι₁]
+    (ρ₁ : G →* GL ι₁ k) (ρ₂ : G →* GL ι₂ k) (a b : G) :
+    ((ρ₁ a).val ⊗ₖ (ρ₂ a).val) * ((ρ₁ b).val ⊗ₖ (ρ₂ b).val) =
+      (ρ₁ (a * b)).val ⊗ₖ (ρ₂ (a * b)).val := by
+  rw [← mul_kronecker_mul, ← Units.val_mul, ← Units.val_mul, ← map_mul, ← map_mul]
+
+private lemma kronecker_rep_mulVec_mulVec [Fintype ι₁] [DecidableEq ι₁]
+    (ρ₁ : G →* GL ι₁ k) (ρ₂ : G →* GL ι₂ k) (a b : G) (w : ι₁ × ι₂ → k) :
+    ((ρ₁ a).val ⊗ₖ (ρ₂ a).val) *ᵥ (((ρ₁ b).val ⊗ₖ (ρ₂ b).val) *ᵥ w) =
+      ((ρ₁ (a * b)).val ⊗ₖ (ρ₂ (a * b)).val) *ᵥ w := by
+  rw [mulVec_mulVec, kronecker_rep_mul]
+
+@[instance_reducible]
+private def kroneckerDistribMulAction [Fintype ι'] [DecidableEq ι']
+    (Γ : Subgroup G) (σ : G →* GL ι' k) (ρ₂ : G →* GL ι₂ k) :
+    DistribMulAction Γ (ι' × ι₂ → k) :=
+  DistribMulAction.compHom (ι' × ι₂ → k)
+    ({ toFun := fun γ : Γ ↦ ((σ γ).val ⊗ₖ (ρ₂ γ).val).mulVecLin
+       map_one' := LinearMap.ext fun w ↦ by simp
+       map_mul' := fun u v ↦ LinearMap.ext fun w ↦ by simp [mul_kronecker_mul] } :
+      Γ →* Module.End k (ι' × ι₂ → k))
+
+private lemma kroneckerDistribMulAction_smul [Fintype ι'] [DecidableEq ι']
+    (Γ : Subgroup G) (σ : G →* GL ι' k) (ρ₂ : G →* GL ι₂ k) (γ : Γ) (w : ι' × ι₂ → k) :
+    let := kroneckerDistribMulAction Γ σ ρ₂
+    γ • w = ((σ γ).val ⊗ₖ (ρ₂ γ).val) *ᵥ w := by
+  let := kroneckerDistribMulAction Γ σ ρ₂
+  exact Matrix.mulVecLin_apply _ _
+
 /-- The twisted model of a function `f : G → ι' × ι₂ → k` for a Kronecker-product representation
 `σ ⊗ₖ ρ₂` and an intertwining matrix `M : Matrix (ι₁ × ι₂) (ι' × ι₂) k`. -/
 def twistedModel [Fintype ι'] [DecidableEq ι'] (σ : G →* GL ι' k) (ρ₂ : G →* GL ι₂ k)
@@ -85,6 +119,7 @@ def twistedModel [Fintype ι'] [DecidableEq ι'] (σ : G →* GL ι' k) (ρ₂ :
     G × (ι₁ × ι₂) → k :=
   fun p ↦ (M *ᵥ (((σ p.fst⁻¹).val ⊗ₖ (ρ₂ p.fst⁻¹).val) *ᵥ f p.fst)) p.snd
 
+@[simp]
 theorem twistedModel_apply [Fintype ι'] [DecidableEq ι'] (σ : G →* GL ι' k) (ρ₂ : G →* GL ι₂ k)
     (M : Matrix (ι₁ × ι₂) (ι' × ι₂) k) (f : G → ι' × ι₂ → k) (g : G) (i : ι₁ × ι₂) :
     twistedModel σ ρ₂ M f (g, i) =
@@ -113,6 +148,7 @@ noncomputable def transporterLinearMap [DecidableEq ι₁] (Γ : Subgroup G) {K 
           Finset.mul_sum]
         refine Finset.sum_congr rfl fun γ _ ↦ by ring }
 
+@[simp]
 theorem transporterLinearMap_apply [DecidableEq ι₁] (Γ : Subgroup G) {K : Subgroup G}
     (θ : K →* k) (ρ₂ : G →* GL ι₂ k) (c : G) [Finite (mackeySubgroup c K Γ)] (y : ι₁ × ι₂)
     (ψ : K → k) (g : G) (i : ι₁ × ι₂) :
@@ -123,10 +159,22 @@ theorem transporterLinearMap_apply [DecidableEq ι₁] (Γ : Subgroup G) {K : Su
         else 0) * ψ ⟨_, γ.property⟩ := by
   simp only [transporterLinearMap, LinearMap.pi_apply, LinearMap.coe_mk, AddHom.coe_mk]
 
-/-- The explicit intertwining matrix `vecMulVec (Pi.single y₁ 1) β ⊗ₖ 1` commutes with
-`1 ⊗ₖ ρ₂ g` on the left and `1 ⊗ₖ ρ₂ g⁻¹` on the right. -/
-theorem kronecker_intertwine_vecMulVec [Fintype ι₁] [DecidableEq ι₁] [Fintype ι'] [DecidableEq ι']
-    (ρ₁ : G →* GL ι₁ k) (σ : G →* GL ι' k)
+private lemma transporterLinearMap_apply_eq_sum [DecidableEq ι₁] (Γ : Subgroup G) {K : Subgroup G}
+    (θ : K →* k) (ρ₂ : G →* GL ι₂ k) (c : G) [Finite (mackeySubgroup c K Γ)] (y : ι₁ × ι₂)
+    (ψ : K → k) (g : G) (i : ι₁ × ι₂) [Fintype {γ : Γ // c⁻¹ * γ * g ∈ K}] :
+    transporterLinearMap Γ θ ρ₂ c y ψ (g, i) =
+      ∑ γ : {γ : Γ // c⁻¹ * γ * g ∈ K},
+        (if i.fst = y.fst then
+          θ ⟨_, γ.property⟩ * (ρ₂ (c * (c⁻¹ * γ * g))⁻¹).val i.snd y.snd
+        else 0) * ψ ⟨_, γ.property⟩ := by
+  rw [transporterLinearMap_apply, finsum_eq_sum_of_fintype]
+
+/-- Whenever `ρ₁ g = 1` and `σ g = 1`,
+`((ρ₁ g).val ⊗ₖ (ρ₂ g).val) * (vecMulVec (Pi.single y₁ 1) β ⊗ₖ 1) * ((σ g⁻¹).val ⊗ₖ (ρ₂ g⁻¹).val)`
+equals `vecMulVec (Pi.single y₁ 1) β ⊗ₖ 1`. This is the intertwining condition required by `hD` in
+`ofFun_twistedModel_mem_closure_span`. -/
+theorem kronecker_mul_vecMulVec_kronecker_one_mul_kronecker_eq_self [Fintype ι₁] [DecidableEq ι₁]
+    [Fintype ι'] [DecidableEq ι'] (ρ₁ : G →* GL ι₁ k) (σ : G →* GL ι' k)
     (ρ₂ : G →* GL ι₂ k) (y₁ : ι₁) (β : ι' → k) {g : G} (h₁ : ρ₁ g = 1) (hσ : σ g = 1) :
     ((ρ₁ g).val ⊗ₖ (ρ₂ g).val) * (vecMulVec (Pi.single y₁ 1) β ⊗ₖ (1 : Matrix ι₂ ι₂ k)) *
       ((σ g⁻¹).val ⊗ₖ (ρ₂ g⁻¹).val) =
@@ -152,22 +200,22 @@ theorem twistedModel_deltaForm_eq_transporterLinearMap [DecidableEq ι₁] [Fint
         (fun u ↦ β ⬝ᵥ ((σ (c * u)⁻¹).val *ᵥ ξ)) := by
   funext ⟨g, i⟩
   have hfin := finite_inv_mul_mul_mem (s := c) (H := K) (K := Γ) g
-  rw [twistedModel_apply, transporterLinearMap_apply, deltaForm_def]
+  let := Fintype.ofFinite {γ : Γ // c⁻¹ * γ * g ∈ K}
+  rw [twistedModel_apply, transporterLinearMap_apply_eq_sum, deltaForm_def]
   let L : (ι' × ι₂ → k) →ₗ[k] k :=
     (LinearMap.proj i).comp
       ((vecMulVec (Pi.single y.fst 1) β ⊗ₖ (1 : Matrix ι₂ ι₂ k)).mulVecLin.comp
         (((σ g⁻¹).val ⊗ₖ (ρ₂ g⁻¹).val).mulVecLin))
   have hL_eval (w : ι' × ι₂ → k) :
       (vecMulVec (Pi.single y.fst 1) β ⊗ₖ (1 : Matrix ι₂ ι₂ k) *ᵥ
-        (((σ g⁻¹).val ⊗ₖ (ρ₂ g⁻¹).val) *ᵥ w)) i = L w := rfl
-  let := Fintype.ofFinite {γ : Γ // c⁻¹ * γ * g ∈ K}
-  rw [hL_eval, finsum_eq_sum_of_fintype, finsum_eq_sum_of_fintype, map_sum]
+        (((σ g⁻¹).val ⊗ₖ (ρ₂ g⁻¹).val) *ᵥ w)) i = L w := by
+    simp only [L, LinearMap.comp_apply, LinearMap.proj_apply, Matrix.mulVecLin_apply]
+  rw [hL_eval, finsum_eq_sum_of_fintype, map_sum]
   refine Finset.sum_congr rfl fun γ _ ↦ ?_
   have hcg : c * (c⁻¹ * (γ : G) * g) = (γ : G) * g := by group
-  rw [map_smul, smul_eq_mul, hcg, ← hL_eval, hact γ⁻¹, Subgroup.coe_inv]
-  rw [mulVec_mulVec, mulVec_mulVec, ← mul_kronecker_mul, ← mul_kronecker_mul, Matrix.mul_assoc,
-    Matrix.one_mul, ← Units.val_mul, ← Units.val_mul, ← map_mul, ← map_mul, ← _root_.mul_inv_rev]
-  rw [mulVec, dotProduct, Fintype.sum_prod_type]
+  rw [map_smul, smul_eq_mul, hcg, ← hL_eval, hact γ⁻¹, Subgroup.coe_inv,
+    kronecker_rep_mulVec_mulVec, ← _root_.mul_inv_rev, mulVec_mulVec, ← mul_kronecker_mul,
+    Matrix.one_mul, mulVec, dotProduct, Fintype.sum_prod_type]
   simp only [kroneckerMap_apply, Matrix.mul_apply, vecMulVec_apply, Pi.single_apply]
   by_cases hi : i.fst = y.fst
   · simp only [hi, ↓reduceIte, one_mul]
@@ -221,13 +269,12 @@ theorem twistedModel_eq_finsum_transporterLinearMap (Γ : Subgroup G) {K : Subgr
     have := hfin (c q)
     have : IsEmpty {γ : Γ // (c q)⁻¹ * γ * g ∈ K} :=
       DoubleCoset.isEmpty_inv_mul_mul_mem_of_mk_ne fun h ↦ hq ((hc q).symm.trans h.symm)
-    simp [transporterLinearMap_apply, finsum_of_isEmpty]]
+    simp [finsum_of_isEmpty]]
   set x := c (DoubleCoset.mk Γ K g)
   have hx : DoubleCoset.mk Γ K x = DoubleCoset.mk Γ K g := hc _
   have := hfin x; have := finite_inv_mul_mul_mem (s := x) (H := K) (K := Γ) g
   let := Fintype.ofFinite {γ : Γ // x⁻¹ * γ * g ∈ K}
-  simp only [Pi.smul_apply, Finset.sum_apply, transporterLinearMap_apply,
-    finsum_eq_sum_of_fintype, smul_eq_mul]
+  simp only [Pi.smul_apply, Finset.sum_apply, transporterLinearMap_apply_eq_sum, smul_eq_mul]
   rw [Finset.sum_comm]
   have hterm (γ : {γ : Γ // x⁻¹ * γ * g ∈ K}) :
       ∑ y : ι₁ × ι₂,
@@ -255,45 +302,13 @@ theorem twistedModel_eq_finsum_transporterLinearMap (Γ : Subgroup G) {K : Subgr
     rw [hpull]
     dsimp only [w]
     rw [mulVec_mulVec, ← mul_kronecker_mul, Matrix.one_mul, Matrix.mul_one, hf γ g,
-      mulVec_mulVec, ← mul_kronecker_mul, ← Units.val_mul, ← Units.val_mul, ← map_mul,
-      ← map_mul, _root_.mul_inv_rev, inv_mul_cancel_right, twistedModel_apply, Matrix.one_mulVec]
+      kronecker_rep_mulVec_mulVec, _root_.mul_inv_rev, inv_mul_cancel_right, twistedModel_apply,
+      Matrix.one_mulVec]
   simp only [hterm, Finset.sum_const, Finset.card_univ, nsmul_eq_mul,
     ← Nat.card_eq_fintype_card, natCard_inv_mul_mul_mem hx]
   rw [inv_mul_cancel_left₀ (Nat.cast_ne_zero.mpr Nat.card_pos.ne')]
 
 end Reconstruction
-
-section ClosureSum
-
-/-- A finite sum of functions in the uniform closure of a span lies in that uniform closure. -/
-theorem ofFun_sum_mem_closure_span {k X E ι : Type*} [Semiring k] [SeminormedAddCommGroup E]
-    [Module k E] {D : Set (X → E)} (s : Finset ι) (F : ι → X → E)
-    (hF : ∀ i ∈ s, UniformFun.ofFun (F i) ∈
-      closure (UniformFun.ofFun '' (Submodule.span k D : Set (X → E)))) :
-    UniformFun.ofFun (∑ i ∈ s, F i) ∈
-      closure (UniformFun.ofFun '' (Submodule.span k D : Set (X → E))) := by
-  classical
-  induction s using Finset.induction with
-  | empty => exact subset_closure ⟨0, Submodule.zero_mem _, rfl⟩
-  | insert a s ha ih =>
-    rw [Finset.sum_insert ha]
-    have ha' := hF a (Finset.mem_insert_self a s)
-    have hs' := ih fun i hi ↦ hF i (Finset.mem_insert_of_mem hi)
-    rw [mem_closure_iff_nhds_basis (UniformFun.hasBasis_nhds_of_basis _ _ _
-      Metric.uniformity_basis_dist_le)] at ha' hs' ⊢
-    intro ε hε
-    obtain ⟨_, ⟨ψ₁, hψ₁, rfl⟩, h₁⟩ := ha' (ε / 2) (half_pos hε)
-    obtain ⟨_, ⟨ψ₂, hψ₂, rfl⟩, h₂⟩ := hs' (ε / 2) (half_pos hε)
-    refine ⟨_, ⟨ψ₁ + ψ₂, Submodule.add_mem _ hψ₁ hψ₂, rfl⟩, fun x ↦ ?_⟩
-    simp only [UniformFun.gen, Set.mem_ofPred_eq, UniformFun.toFun_ofFun, dist_eq_norm,
-      Pi.add_apply] at h₁ h₂ ⊢
-    calc ‖F a x + (∑ i ∈ s, F i) x - (ψ₁ x + ψ₂ x)‖
-        = ‖(F a x - ψ₁ x) + ((∑ i ∈ s, F i) x - ψ₂ x)‖ := by abel_nf
-      _ ≤ ‖F a x - ψ₁ x‖ + ‖(∑ i ∈ s, F i) x - ψ₂ x‖ := norm_add_le _ _
-      _ ≤ ε / 2 + ε / 2 := add_le_add (h₁ x) (h₂ x)
-      _ = ε := add_halves ε
-
-end ClosureSum
 
 section UltrametricDensity
 
@@ -311,7 +326,7 @@ theorem norm_transporterLinearMap_apply_le (Γ : Subgroup G) {K : Subgroup G}
     ‖transporterLinearMap Γ θ ρ₂ c y ψ p‖ ≤ B * δ := by
   have := finite_inv_mul_mul_mem (s := c) (H := K) (K := Γ) p.fst
   let := Fintype.ofFinite {γ : Γ // c⁻¹ * γ * p.fst ∈ K}
-  rw [transporterLinearMap_apply, finsum_eq_sum_of_fintype]
+  rw [transporterLinearMap_apply_eq_sum]
   refine IsUltrametricDist.norm_sum_le_of_forall_le_of_nonneg (mul_nonneg hB hδ) fun γ _ ↦ ?_
   rw [norm_mul]
   by_cases hi : p.snd.fst = y.fst
@@ -358,50 +373,40 @@ theorem ofFun_twistedModel_mem_closure_span [Fintype ι₁] [CharZero k] (Γ : S
     UniformFun.ofFun (twistedModel ρ₁ ρ₂ 1 f) ∈
       closure (UniformFun.ofFun '' (Submodule.span k D : Set (G × (ι₁ × ι₂) → k))) := by
   let := Fintype.ofFinite (DoubleCoset.Quotient (Γ : Set G) K)
-  rw [twistedModel_eq_finsum_transporterLinearMap Γ θ ρ₁ ρ₂ hfin c hc f hf,
-    finsum_eq_sum_of_fintype]
-  refine ofFun_sum_mem_closure_span univ _ fun q _ ↦ ?_
+  let e : (G × (ι₁ × ι₂) → k) →ₗ[k] UniformFun (G × (ι₁ × ι₂)) k :=
+    { toFun := UniformFun.ofFun
+      map_add' := fun _ _ ↦ rfl
+      map_smul' := fun _ _ ↦ rfl }
+  let C : Submodule k (UniformFun (G × (ι₁ × ι₂)) k) :=
+    ((Submodule.span k D).map e).topologicalClosure
+  have hC : (C : Set (UniformFun (G × (ι₁ × ι₂)) k)) =
+      closure (UniformFun.ofFun '' (Submodule.span k D : Set (G × (ι₁ × ι₂) → k))) := by
+    simp [C, Submodule.topologicalClosure_coe]
+    rfl
+  have he (φ : G × (ι₁ × ι₂) → k) : UniformFun.ofFun φ = e φ := rfl
+  rw [← hC, SetLike.mem_coe,
+    twistedModel_eq_finsum_transporterLinearMap Γ θ ρ₁ ρ₂ hfin c hc f hf,
+    finsum_eq_sum_of_fintype, he, map_sum]
+  refine Submodule.sum_mem C fun q _ ↦ ?_
   have := hfin (c q)
   obtain ⟨B, hB, hBq⟩ := hbound q
-  set r : k := (Nat.card (mackeySubgroup (c q) K Γ) : k)⁻¹
-  have hsmul : UniformFun.ofFun ((r • LinearMap.id (R := k) (M := G × (ι₁ × ι₂) → k))
-      (∑ y : ι₁ × ι₂, transporterLinearMap Γ θ ρ₂ (c q) y
-        (fun u ↦ (((ρ₁ (c q * u)⁻¹).val ⊗ₖ (1 : Matrix ι₂ ι₂ k)) *ᵥ
-          (θ u⁻¹ • f (c q * u))) y))) ∈
-      closure (UniformFun.ofFun '' (Submodule.span k D : Set (G × (ι₁ × ι₂) → k))) := by
-    refine LinearMap.ofFun_mem_closure_span_of_bound
-      (r • LinearMap.id (R := k) (M := G × (ι₁ × ι₂) → k)) (C := ‖r‖)
-      (fun φ δ _ hφ z ↦ by
-        simp only [LinearMap.smul_apply, LinearMap.id_apply, Pi.smul_apply, smul_eq_mul, norm_mul]
-        exact mul_le_mul_of_nonneg_left (hφ z) (norm_nonneg _))
-      (fun φ hφ ↦ by
-        simp only [LinearMap.smul_apply, LinearMap.id_apply]
-        exact Submodule.smul_mem _ _ (Submodule.subset_span hφ)) ?_
-    refine ofFun_sum_mem_closure_span univ _ fun y _ ↦ ?_
-    refine LinearMap.ofFun_mem_closure_span_of_bound
-      (transporterLinearMap Γ θ ρ₂ (c q) y) (C := B)
-      (fun ψ δ hδ hψ z ↦ norm_transporterLinearMap_apply_le Γ θ ρ₂ (c q) y hB
-        (fun u i₂ ↦ hBq u i₂ y.snd) hδ.le hψ z)
-      ?_ (happrox q y)
-    rintro _ ⟨a, β, ξ, rfl⟩
-    let : DistribMulAction Γ (ι' a × ι₂ → k) :=
-      { smul := fun γ w ↦ ((σ a γ).val ⊗ₖ (ρ₂ γ).val) *ᵥ w
-        one_smul := fun w ↦ by
-          simp only [HSMul.hSMul, SMul.smul, OneMemClass.coe_one, map_one, Units.val_one,
-            one_kronecker_one, Matrix.one_mulVec]
-        mul_smul := fun u v w ↦ by
-          simp only [HSMul.hSMul, SMul.smul, Subgroup.coe_mul, map_mul, Units.val_mul,
-            ← mul_kronecker_mul, mulVec_mulVec]
-        smul_zero := fun γ ↦ mulVec_zero _
-        smul_add := fun γ w₁ w₂ ↦ mulVec_add _ w₁ w₂ }
-    have hact (γ : Γ) (w : ι' a × ι₂ → k) : γ • w = ((σ a γ).val ⊗ₖ (ρ₂ γ).val) *ᵥ w := rfl
-    have : SMulCommClass k Γ (ι' a × ι₂ → k) :=
-      ⟨fun s γ w ↦ by rw [hact, hact, mulVec_smul]⟩
-    rw [← twistedModel_deltaForm_eq_transporterLinearMap Γ θ (σ a) ρ₂ hact (c q) y β ξ]
-    refine hD a _ (fun γ g u ↦ ?_) _ (fun g h₁ hσ ↦
-      kronecker_intertwine_vecMulVec ρ₁ (σ a) ρ₂ y.fst β h₁ hσ)
-    rw [deltaForm_mul_right (hk := fun _ ↦ Commute.all _ _), deltaForm_mul_left, hact]
-  simpa only [LinearMap.smul_apply, LinearMap.id_apply] using hsmul
+  rw [map_smul, map_sum]
+  refine Submodule.smul_mem C _ (Submodule.sum_mem C fun y _ ↦ ?_)
+  rw [← SetLike.mem_coe, hC]
+  refine LinearMap.ofFun_mem_closure_span_of_bound
+    (transporterLinearMap Γ θ ρ₂ (c q) y) (C := B)
+    (fun ψ δ hδ hψ z ↦ norm_transporterLinearMap_apply_le Γ θ ρ₂ (c q) y hB
+      (fun u i₂ ↦ hBq u i₂ y.snd) hδ.le hψ z)
+    ?_ (happrox q y)
+  rintro _ ⟨a, β, ξ, rfl⟩
+  let := kroneckerDistribMulAction Γ (σ a) ρ₂
+  have hact := kroneckerDistribMulAction_smul Γ (σ a) ρ₂
+  have : SMulCommClass k Γ (ι' a × ι₂ → k) :=
+    ⟨fun s γ w ↦ by rw [hact, hact, mulVec_smul]⟩
+  rw [← twistedModel_deltaForm_eq_transporterLinearMap Γ θ (σ a) ρ₂ hact (c q) y β ξ]
+  refine hD a _ (fun γ g u ↦ ?_) _ (fun g h₁ hσ ↦
+    kronecker_mul_vecMulVec_kronecker_one_mul_kronecker_eq_self ρ₁ (σ a) ρ₂ y.fst β h₁ hσ)
+  rw [deltaForm_mul_right (hk := fun _ ↦ Commute.all _ _), deltaForm_mul_left, hact]
 
 end UltrametricDensity
 
