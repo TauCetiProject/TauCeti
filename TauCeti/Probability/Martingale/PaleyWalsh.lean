@@ -415,6 +415,14 @@ theorem integrable_paleyWalshProcess [IsFiniteMeasure μ] (hr : ∀ i, Measurabl
   rw [paleyWalshProcess_eq_comp_bitPrefix]
   exact Integrable.comp_measurable Integrable.of_finite (measurable_bitPrefix hr _)
 
+/-- At each finite time a Paley–Walsh process belongs to every `Lᵖ`, including `L∞`,
+under a finite measure. -/
+theorem memLp_paleyWalshProcess [IsFiniteMeasure μ] (hr : ∀ i, Measurable (r i)) (x : E)
+    (v : (n : ℕ) → (Fin n → Bool) → E) (j : ℤ) (p : ENNReal) :
+    MemLp (paleyWalshProcess r x v j) p μ := by
+  rw [paleyWalshProcess_eq_comp_bitPrefix]
+  exact MemLp.comp_of_map .of_discrete (measurable_bitPrefix hr _).aemeasurable
+
 end Algebra
 
 /-- The term added at time `k + 1` has vanishing integral on every set determined by the first `k`
