@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.SchwartzBruhat.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
-import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 
@@ -41,9 +40,7 @@ open sets (`μ.IsOpenPosMeasure`) is positive on functions continuous on `integr
 integrable squared norm that do not vanish on `integralBox Sᶜ`
 (`localInner_self_re_pos_of_continuousOn`), and hence positive definite on Schwartz–Bruhat functions
 under the preceding compactness and measure hypotheses (`localInner_self_re_pos`,
-`localInner_self_eq_zero_iff`). For an additively left-invariant measure, integrals over
-`integralBox T` are invariant under translation by its vectors
-(`setIntegral_integralBox_add_left_eq_self`).
+`localInner_self_eq_zero_iff`).
 
 ## Provenance
 
@@ -380,29 +377,5 @@ theorem localInner_self_eq_zero_iff [μ.IsOpenPosMeasure] (hf : IsSchwartzBruhat
   exact lt_irrefl _ hpos
 
 end Positivity
-
-section Translation
-
-variable [OpensMeasurableSpace (ι → FiniteAdeleRing R K)] [MeasurableAdd (ι → FiniteAdeleRing R K)]
-
-/-- For an additively left-invariant measure, integrals over `integralBox T` are invariant under
-translation by a vector of `integralBox T`. -/
-theorem setIntegral_integralBox_add_left_eq_self (T : Set (HeightOneSpectrum R))
-    (μ : Measure (ι → FiniteAdeleRing R K)) [μ.IsAddLeftInvariant]
-    (f : (ι → FiniteAdeleRing R K) → ℂ) {z : ι → FiniteAdeleRing R K}
-    (hz : z ∈ integralBox (K := K) (ι := ι) T) :
-    ∫ x in (integralBox (K := K) (ι := ι) T : Set _), f (z + x) ∂μ =
-      ∫ x in (integralBox (K := K) (ι := ι) T : Set _), f x ∂μ := by
-  have hB := (integralBox (K := K) (ι := ι) T).isOpen.measurableSet
-  rw [← integral_indicator hB, ← integral_indicator hB,
-    ← integral_add_left_eq_self (μ := μ) (Set.indicator _ f) z]
-  congr 1
-  funext x
-  by_cases hx : x ∈ integralBox (K := K) (ι := ι) T
-  · rw [Set.indicator_of_mem hx, Set.indicator_of_mem (add_mem hz hx)]
-  · rw [Set.indicator_of_notMem hx,
-      Set.indicator_of_notMem fun h ↦ hx ((add_mem_cancel_left hz).mp h)]
-
-end Translation
 
 end IsDedekindDomain.FiniteAdeleRing

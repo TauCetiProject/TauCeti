@@ -8,7 +8,6 @@ module
 public import Mathlib.Algebra.BigOperators.Finprod
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CompletedIdeal
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.SchwartzBruhat.Basic
-public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.SchwartzBruhat.LocalInner
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.ModEq
 
 /-!
@@ -61,10 +60,6 @@ Schwartz–Bruhat above `S`.
 * `TauCeti.integralBoxResidue_coe_eq_mk` and `TauCeti.integralBoxResidueLift_mk_add`: when `S`
   contains the places dividing `N`, the residue of an integral vector is its reduction modulo
   `N Ô`, so translating `Ψ` by that reduction translates the lift by the vector.
-* `TauCeti.setIntegral_integralBoxResidueLift` and `TauCeti.localInner_integralBoxResidueLift`:
-  when `S` contains the places dividing `N ≠ 0` and the residues are finite in number, the
-  integral of a lift over the vectors integral outside `S` is the mean of `Ψ` times the mass of
-  `Ô^ι`, and the local inner product of two lifts is the mean of `conj Ψ * Ψ'` times that mass.
 * `TauCeti.finsum_integralBoxResidueIndicator`: when the box has finitely many represented
   residues, their indicators sum to the indicator of the box.
 * `TauCeti.integralBoxResidueIndicator_span_singleton_eq_indicator_scaledIntegralBox_sub`: the
@@ -79,10 +74,10 @@ The residue indicators follow TauCeti PR #49518 (sqrt-of-2), and the residue cla
 of the `modDatum` indices of `New.exists_rho_finVec_vacElem_eq_sum_modDatum` in
 [lsernau/grh-lean](https://github.com/lsernau/grh-lean) at `72fead1`. The lift is adapted from
 `New.Modulus.liftFn`, `New.Modulus.isSchwartzBruhat_liftFn`, `New.Modulus.liftFn_one`,
-`New.Modulus.liftFn_single`, `New.Modulus.liftFn_reduction_add` and
-`New.Modulus.localInner_liftFn` in `grh/src/Lib/Weil/DualPair/Defs.lean` of the same revision
-(Apache 2.0, Copyright 2026 Anthropic, PBC). The source reduces through a fixed map
-`Ô → 𝒪_E / 𝔪`; here the residues are taken in `Ô / 𝔪 Ô` directly.
+`New.Modulus.liftFn_single` and `New.Modulus.liftFn_reduction_add` in
+`grh/src/Lib/Weil/DualPair/Defs.lean` of the same revision (Apache 2.0, Copyright 2026 Anthropic,
+PBC). The source reduces through a fixed map `Ô → 𝒪_E / 𝔪`; here the residues are taken in
+`Ô / 𝔪 Ô` directly.
 -/
 
 public noncomputable section
@@ -524,81 +519,5 @@ theorem integralBoxResidueLift_mk_add {S : Set (HeightOneSpectrum R)} {N : Ideal
   rw [← integralBoxResidue_coe_eq_mk hS z]
   exact integralBoxResidueLift_integralBoxResidue_add S N Ψ
     ⟨_, coe_mem_integralBox S z⟩ x
-
-section Inner
-
-open MeasureTheory
-open scoped ComplexConjugate
-
-variable [MeasurableSpace (ι → FiniteAdeleRing R K)]
-  [OpensMeasurableSpace (ι → FiniteAdeleRing R K)]
-  [MeasurableAdd (ι → FiniteAdeleRing R K)]
-  [∀ v : HeightOneSpectrum R, CompactSpace (v.adicCompletionIntegers K)]
-
-/-- Let every place dividing the nonzero ideal `N` lie in `S`, and let the residues modulo `N Ô`
-be finite in number. For an additively left-invariant measure finite on compact sets, the
-integral of the lift of `F` over the vectors integral outside `S` is the mean of `F` over the
-residues, times the mass of the integral lattice `Ô^ι`. -/
-theorem setIntegral_integralBoxResidueLift {S : Set (HeightOneSpectrum R)} {N : Ideal R}
-    (hN : N ≠ ⊥) (hS : ∀ v : HeightOneSpectrum R, N ≤ v.asIdeal → v ∈ S)
-    [Fintype (ι → integralAdeles R K ⧸ completedIdeal K N)]
-    (μ : Measure (ι → FiniteAdeleRing R K)) [μ.IsAddLeftInvariant] [IsFiniteMeasureOnCompacts μ]
-    (F : (ι → integralAdeles R K ⧸ completedIdeal K N) → ℂ) :
-    ∫ x in (integralBox (K := K) (ι := ι) Sᶜ : Set _), integralBoxResidueLift S N F x ∂μ =
-      μ.real (piIntegralAdeles R K ι : Set (ι → FiniteAdeleRing R K)) * (∑ b, F b) /
-        Fintype.card (ι → integralAdeles R K ⧸ completedIdeal K N) := by
-  set B : Set (ι → FiniteAdeleRing R K) := SetLike.coe (integralBox (K := K) (ι := ι) Sᶜ)
-  -- Every translate of `F` by a residue has the same integral: the residue comes from an
-  -- integral vector, and the integral is invariant under translation by it.
-  have htr (y : ι → integralAdeles R K ⧸ completedIdeal K N) :
-      ∫ x in B, integralBoxResidueLift S N (fun b ↦ F (y + b)) x ∂μ =
-        ∫ x in B, integralBoxResidueLift S N F x ∂μ := by
-    obtain ⟨z, rfl⟩ := (Ideal.Quotient.mk_surjective (I := completedIdeal K N)).comp_left y
-    simp only [Function.comp_def, integralBoxResidueLift_mk_add hS]
-    exact setIntegral_integralBox_add_left_eq_self Sᶜ μ _ (coe_mem_integralBox Sᶜ z)
-  -- The translates sum to `∑ b, F b` times the indicator of `integralBox S`.
-  have hsum (x : ι → FiniteAdeleRing R K) :
-      ∑ y, integralBoxResidueLift S N (fun b ↦ F (y + b)) x =
-        (∑ b, F b) * (integralBox (K := K) (ι := ι) S : Set _).indicator (fun _ ↦ 1) x := by
-    by_cases hx : x ∈ integralBox (K := K) (ι := ι) S
-    · simpa [hx] using Fintype.sum_equiv (Equiv.addRight _) _ F fun _ ↦ rfl
-    · simp [hx]
-  have hint (y : ι → integralAdeles R K ⧸ completedIdeal K N) :
-      Integrable (integralBoxResidueLift S N (fun b ↦ F (y + b))) (μ.restrict B) :=
-    (isSchwartzBruhatAbove_integralBoxResidueLift S hN _).integrableOn_integralBox_compl μ
-  have hBS := (integralBox (K := K) (ι := ι) S).isOpen.measurableSet
-  rw [eq_div_iff (Nat.cast_ne_zero.2 Fintype.card_ne_zero), mul_comm]
-  calc _ = ∑ y, ∫ x in B, integralBoxResidueLift S N (fun b ↦ F (y + b)) x ∂μ := by
-        simp only [htr, Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
-    _ = ∫ x in B, ∑ y, integralBoxResidueLift S N (fun b ↦ F (y + b)) x ∂μ :=
-        (integral_finsetSum _ fun y _ ↦ hint y).symm
-    _ = ∫ x in B, (∑ b, F b) *
-          (integralBox (K := K) (ι := ι) S : Set _).indicator (fun _ ↦ 1) x ∂μ := by
-        simp only [hsum]
-    _ = _ := by
-        rw [integral_const_mul, integral_indicator_const _ hBS, measureReal_restrict_apply hBS,
-          coe_integralBox_inter_coe_integralBox_compl, Complex.real_smul, mul_one, mul_comm]
-
-/-- **Inner products of lifts.** Let every place dividing the nonzero ideal `N` lie in `S`, and
-let the residues modulo `N Ô` be finite in number. For an additively left-invariant measure
-finite on compact sets, the local inner product above `S` of the lifts of `Ψ` and `Ψ'` is the
-mean of `conj Ψ * Ψ'` over the residues, times the mass of the integral lattice `Ô^ι`; for Haar
-measure giving `Ô^ι` mass one, it is `#((Ô / N Ô)^ι)⁻¹ * ∑ b, conj (Ψ b) * Ψ' b`. Here
-`Ô / N Ô ≅ R / N` (`FiniteAdeleRing.quotientEquivQuotientCompletedIdeal`). -/
-theorem localInner_integralBoxResidueLift {S : Set (HeightOneSpectrum R)} {N : Ideal R}
-    (hN : N ≠ ⊥) (hS : ∀ v : HeightOneSpectrum R, N ≤ v.asIdeal → v ∈ S)
-    [Fintype (ι → integralAdeles R K ⧸ completedIdeal K N)]
-    (μ : Measure (ι → FiniteAdeleRing R K)) [μ.IsAddLeftInvariant] [IsFiniteMeasureOnCompacts μ]
-    (Ψ Ψ' : (ι → integralAdeles R K ⧸ completedIdeal K N) → ℂ) :
-    localInner S μ (integralBoxResidueLift S N Ψ) (integralBoxResidueLift S N Ψ') =
-      μ.real (piIntegralAdeles R K ι : Set (ι → FiniteAdeleRing R K)) *
-        (∑ b, conj (Ψ b) * Ψ' b) /
-          Fintype.card (ι → integralAdeles R K ⧸ completedIdeal K N) := by
-  have h := setIntegral_integralBoxResidueLift (K := K) hN hS μ (star Ψ * Ψ')
-  simp only [integralBoxResidueLift_mul, integralBoxResidueLift_star, Pi.mul_apply,
-    Pi.star_apply, Complex.star_def] at h
-  rw [localInner_def, h]
-
-end Inner
 
 end TauCeti
