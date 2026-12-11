@@ -185,8 +185,7 @@ theorem extension_top (f : X ⟶ Y) : (⊤ : Y.IdealSheafData).extension f = ⊤
     (Ideal.mem_iSup_of_mem ⊤ (Ideal.mem_iSup_of_mem (le_top.trans (Opens.map_top _).ge) ?_))
   rw [← map_one (f.hom.c.app (op ⊤) ≫ X.presheaf.map _).hom]
   refine Ideal.mem_map_of_mem _ ?_
-  rw [top_sections (R := Y.sheaf)]
-  exact Submodule.mem_top
+  exact (Ideal.eq_top_iff_one _).mp (top_sections (R := Y.sheaf) _)
 
 /-- Extension along the identity does not change an ideal sheaf. -/
 @[simp]

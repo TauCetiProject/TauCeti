@@ -73,7 +73,9 @@ theorem tendsto_eLpNorm_comp_sub_of_tendsto_toWeakSpace (A : X →L[𝕜] Y) {ι
     Tendsto (fun n ↦ eLpNorm (fun t ↦ A (u n t) - A (v t)) p ν) l (𝓝 0) := by
   -- `g` lies in `Lᵖ`, since it differs from some `A ∘ u n` by a function of finite norm.
   obtain ⟨n₀, hn₀⟩ := (hg.eventually (gt_mem_nhds zero_lt_one)).exists
-  have hdiff : MemLp (fun t ↦ A (u n₀ t) - g t) p ν := memLp_iff.2 (hn₀.trans ENNReal.one_lt_top)
+  have hdiff : MemLp (fun t ↦ A (u n₀ t) - g t) p ν :=
+    (memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne').2
+      (hn₀.trans ENNReal.one_lt_top)
   have hgm : MemLp g p ν := by
     convert (A.comp_memLp' (hu n₀)).sub hdiff using 1
     ext t

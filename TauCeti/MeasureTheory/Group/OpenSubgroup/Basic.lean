@@ -428,9 +428,8 @@ theorem exists_openSubgroup_isSigmaCompact_mem_range_extendByZeroComapₗᵢ
     {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : p ≠ ∞) [Countable ι] (f : ι → Lp E p μ) :
     ∃ H : OpenSubgroup G, IsSigmaCompact (H : Set G) ∧
       ∀ i, f i ∈ Set.range (extendByZeroComapₗᵢ (E := E) (p := p) 𝕜 μ H.isOpen.measurableSet) := by
-  have hp₀ : p ≠ 0 := (zero_lt_one.trans_le Fact.out).ne'
   obtain ⟨H, hH, hfH⟩ := exists_openSubgroup_isSigmaCompact_forall_ae_eq_zero fun i ↦
-    (Lp.memLp (f i)).aefinStronglyMeasurable hp₀ hp
+    (Lp.memLp (f i)).aefinStronglyMeasurable hp
   exact ⟨H, hH, fun i ↦ (mem_range_extendByZeroComapₗᵢ_iff H.isOpen.measurableSet).2 (hfH i)⟩
 
 end Lp

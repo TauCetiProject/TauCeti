@@ -282,11 +282,11 @@ does not vanish. -/
 theorem smulLeftCLM_chartTestCLM (f : C^∞⟮I, M; ℝ⟯) (φ : 𝓓(⟨c.target, c.open_target⟩, F))
     (hg : ContDiff ℝ ∞ g) (hgφ : EqOn g (f ∘ c.symm) (support φ)) :
     smulLeftCLM f (t.chartTestCLM c hc hct φ) =
-      t.chartTestCLM c hc hct (TestFunction.smulLeftCLM hg φ) := by
+      t.chartTestCLM c hc hct (TestFunction.smulLeftCLM' hg φ) := by
   ext x
   by_cases hx : x ∈ c.source
   · rw [smulLeftCLM_apply, chartTestCLM_apply_of_mem _ _ _ _ _ hx,
-      chartTestCLM_apply_of_mem _ _ _ _ _ hx, TestFunction.smulLeftCLM_apply, map_smul]
+      chartTestCLM_apply_of_mem _ _ _ _ _ hx, TestFunction.smulLeftCLM'_apply, map_smul]
     by_cases hφ : φ (c x) = 0
     · simp [hφ]
     · rw [hgφ hφ, comp_apply, c.left_inv hx]

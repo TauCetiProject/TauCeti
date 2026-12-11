@@ -76,7 +76,7 @@ def littlewoodPaleyBlockContinuousMap (j : ℕ) (c : (d → ℤ) → ℂ) : C(Un
 private theorem coe_littlewoodPaleyBlockContinuousMap_eq_sum (j : ℕ) (c : (d → ℤ) → ℂ) :
     ⇑(littlewoodPaleyBlockContinuousMap φ j c) = fun z ↦ ∑ n ∈ frequencies φ j,
       (φ.inhomogeneousLittlewoodPaley j (latticePoint n) : ℂ) * c n * mFourier n z :=
-  funext fun z ↦ by simp [littlewoodPaleyBlockContinuousMap, ContinuousMap.sum_apply]
+  funext fun z ↦ by simp [littlewoodPaleyBlockContinuousMap, sum_apply]
 
 /-- The values of the block `Δⱼ c`; only finitely many terms of the series are nonzero. -/
 theorem coe_littlewoodPaleyBlockContinuousMap (j : ℕ) (c : (d → ℤ) → ℂ) :

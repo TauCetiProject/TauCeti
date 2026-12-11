@@ -149,7 +149,7 @@ private theorem map_partiallyLaurent_sum (S : Set J) :
     -- The algebra map and its underlying ring map have the same carrier of their range.
     change p ∈ (mapRingHom (K →₀ ℤ) (partiallyLaurent R S).val.toRingHom).rangeS ↔ _
     rw [AddMonoidAlgebra.mem_rangeS_mapRingHom_iff]
-    simp [RingHom.mem_rangeS, Subtype.exists]
+    simp
   rw [hcoeff]
   have hpreimage := Set.mem_image_equiv (f := (sumAlgEquiv R K J).toEquiv) (x := p)
     (S := ↑(partiallyLaurent R (Set.range (Sum.inl : K → K ⊕ J) ∪ Sum.inr '' S)))

@@ -347,7 +347,7 @@ theorem lieWeight_Ad (χ : G →ₜ* Circle) (g : G) (X : LeftInvariantDerivatio
 /-- The trivial character has weight zero. -/
 @[simp]
 theorem lieWeight_one : lieWeight (I := I) (1 : G →ₜ* Circle) = 0 :=
-  (eq_lieWeight fun X ↦ by rw [LinearMap.zero_apply, Circle.exp_zero, one_toFun]).symm
+  (eq_lieWeight fun X ↦ by rw [LinearMap.zero_apply, Circle.exp_zero]; rfl).symm
 
 /-- **Weights are additive**: the weight of a product of characters is the sum of the weights. -/
 @[simp]

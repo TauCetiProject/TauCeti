@@ -127,7 +127,7 @@ private lemma exists_ker_ideal_eq_span_singleton (hs : s ≫ f = 𝟙 S) [QuasiC
     rw [Scheme.basicOpen_appLE] at hyr
     exact hyr.2
   · -- The kernel of `s` over `V` is the kernel of the retraction `σ`.
-    have hker : s.ker.ideal ⟨V, hVa⟩ = RingHom.ker σ := by
+    have hker : s.ker.ideal ⟨V, hVa⟩ = RingHom.ker (σ : Γ(X, V) →+* Γ(S, W)) := by
       rw [Scheme.Hom.ker_apply]
       have hres : Function.Injective (S.presheaf.map (homOfLE hsV.ge).op) := by
         rw [Subsingleton.elim (homOfLE hsV.ge) (eqToHom hsV.symm)]

@@ -80,19 +80,14 @@ abbrev CotangentSpace := (AugmentationIdeal R A).Cotangent
 `a - ε(a)` in the augmentation ideal modulo its square. -/
 noncomputable def cotangentMap : A →ₗ[R] CotangentSpace R A :=
   ((AugmentationIdeal R A).toCotangent.restrictScalars R).comp
-    (((LinearEquiv.ofEq (RingHom.ker (_root_.Bialgebra.counitAlgHom R A))
-      (AugmentationIdeal R A)
-      (RingHom.ker_coe_toRingHom (_root_.Bialgebra.counitAlgHom R A)).symm).restrictScalars
-        R).toLinearMap.comp
-      (_root_.Bialgebra.counitAlgHom R A).augmentationProjection)
+    (_root_.Bialgebra.counitAlgHom R A).augmentationProjection
 
 /-- The cotangent map is the class of the displacement from the counit. -/
 lemma cotangentMap_apply (a : A) :
     cotangentMap R A a =
       (AugmentationIdeal R A).toCotangent
         ⟨a - algebraMap R A (counit (R := R) a), by simp⟩ := by
-  simp only [cotangentMap, LinearMap.comp_apply, LinearMap.restrictScalars_apply,
-    LinearEquiv.coe_toLinearMap, LinearEquiv.restrictScalars_apply]
+  simp only [cotangentMap, LinearMap.comp_apply, LinearMap.restrictScalars_apply]
   apply (AugmentationIdeal R A).toCotangent.congr_arg
   ext
   simp

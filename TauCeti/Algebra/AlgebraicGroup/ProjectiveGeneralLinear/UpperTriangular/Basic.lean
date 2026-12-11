@@ -141,7 +141,8 @@ variable {n} {i j : Fin n}
 /-- The defining ideal is killed by every positive elementary root map of `PGLₙ`. -/
 theorem definingHopfIdeal_le_ker_rootSubgroupCoordinateMap (hij : i < j) :
     (definingHopfIdeal k n).toIdeal ≤
-      RingHom.ker (ProjectiveGeneralLinear.rootSubgroupCoordinateMap hij.ne).hom.toAlgHom := by
+      RingHom.ker
+        (ProjectiveGeneralLinear.rootSubgroupCoordinateMap hij.ne).hom.toAlgHom.toRingHom := by
   intro x hx
   have hkill := CommHopfAlgCat.toIdeal_le_ker_of_mkQuotient_comp
     (I := GeneralLinear.UpperTriangular.definingHopfIdeal k n)
@@ -149,9 +150,8 @@ theorem definingHopfIdeal_le_ker_rootSubgroupCoordinateMap (hij : i < j) :
     (f := GeneralLinear.rootSubgroupCoordinateMap hij.ne)
     (by rw [← GeneralLinear.UpperTriangular.coordinateMap_def,
       GeneralLinear.UpperTriangular.coordinateMap_comp_rootSubgroupCoordinateMap])
-  simp only [RingHom.mem_ker,
-    ProjectiveGeneralLinear.rootSubgroupCoordinateMap_def, _root_.CommHopfAlgCat.hom_comp,
-    BialgHom.coe_toAlgHom, BialgHom.comp_apply]
+  simp only [RingHom.mem_ker, ProjectiveGeneralLinear.rootSubgroupCoordinateMap_def,
+    _root_.CommHopfAlgCat.hom_comp]
   exact RingHom.mem_ker.mp (hkill ((mem_definingHopfIdeal k n x).mp hx))
 
 /-- The positive elementary root map, factored through the projective upper-triangular group. -/
@@ -186,7 +186,8 @@ theorem conjugationMap_comp_rootSubgroupCoordinateMap (hij : i < j) :
 /-- The defining ideal is killed by the normalized diagonal torus of `PGL_{r+1}`. -/
 theorem definingHopfIdeal_le_ker_diagonalTorusCoordinateMap (r : ℕ) :
     (definingHopfIdeal k (r + 1)).toIdeal ≤
-      RingHom.ker (ProjectiveGeneralLinear.diagonalTorusCoordinateMap r k).hom.toAlgHom := by
+      RingHom.ker
+        (ProjectiveGeneralLinear.diagonalTorusCoordinateMap r k).hom.toAlgHom.toRingHom := by
   intro x hx
   exact ProjectiveGeneralLinear.comap_upperTriangularIdeal_le_ker_diagonalTorusCoordinateMap
     r k ((mem_definingHopfIdeal k (r + 1) x).mp hx)

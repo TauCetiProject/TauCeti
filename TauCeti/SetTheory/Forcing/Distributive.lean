@@ -338,7 +338,7 @@ theorem isCountablyDistributive_iff_of_isCoinitial_range (hf : Monotone f)
 /-- A preorder of conditions is `<κ`-distributive if and only if a dense subset of it is. -/
 theorem isLtDistributive_subtype_iff {S : Set P} (hS : IsCoinitial S) :
     IsLtDistributive κ S ↔ IsLtDistributive κ P :=
-  isLtDistributive_iff_of_isCoinitial_range (Subtype.mono_coe _) (fun _ _ h ↦ h)
+  isLtDistributive_iff_of_isCoinitial_range (Subtype.val_monotone _) (fun _ _ h ↦ h)
     (by rwa [Subtype.range_coe])
 
 /-- **A dense closed presentation gives distributivity.** A preorder of conditions with a dense

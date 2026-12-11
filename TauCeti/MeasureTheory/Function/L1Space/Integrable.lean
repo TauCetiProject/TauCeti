@@ -296,7 +296,8 @@ theorem integral_rpow_le_mul_integral_rpow_of_eLpNorm_le {X Y : Type*}
       ENNReal.ofReal c * eLpNorm v (ENNReal.ofReal p) ν) :
     ∫ x, u x ^ p ∂μ ≤ c ^ p * ∫ y, v y ^ p ∂ν := by
   have hu : MemLp u (ENNReal.ofReal p) μ :=
-    hle.trans_lt (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hv.eLpNorm_lt_top)
+    (memLp_iff_eLpNorm_of_ne_zero (ENNReal.ofReal_pos.2 hp).ne').2
+      (hle.trans_lt (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hv.eLpNorm_lt_top))
   have hpow := ENNReal.rpow_le_rpow hle hp.le
   rw [ENNReal.mul_rpow_of_nonneg _ _ hp.le, ENNReal.ofReal_rpow_of_nonneg hc hp.le,
     hu.eLpNorm_rpow_eq_ofReal_integral hp hu_nn, hv.eLpNorm_rpow_eq_ofReal_integral hp hv_nn,

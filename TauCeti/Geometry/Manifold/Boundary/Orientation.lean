@@ -370,7 +370,10 @@ theorem hasFDerivWithinAt_extChartAt_comp_apply_zero {c : ℝ → M} {s : Set �
   have hd := (hasMFDerivAt_extChartAt_self (I := 𝓡∂ (n + 1)) (c t)).comp_hasMFDerivWithinAt
     t hc.hasMFDerivWithinAt
   rw [hasMFDerivWithinAt_iff_hasFDerivWithinAt] at hd
-  exact (EuclideanSpace.proj (0 : Fin (n + 1))).hasFDerivAt.comp_hasFDerivWithinAt t hd
+  -- Read the velocity as a map into the model space itself, not into a tangent space.
+  let L : ℝ →L[ℝ] EuclideanSpace ℝ (Fin (n + 1)) := mfderivWithin 𝓘(ℝ) (𝓡∂ (n + 1)) c s t
+  have hd' : HasFDerivWithinAt (fun u ↦ extChartAt (𝓡∂ (n + 1)) (c t) (c u)) L s t := hd
+  exact (EuclideanSpace.proj (0 : Fin (n + 1))).hasFDerivAt.comp_hasFDerivWithinAt t hd'
 
 /-- A curve `c` running for parameters `≥ t` leaves `c t` in an inward or tangent direction: its
 one-sided velocity at `t`, taken within `[t, ∞)`, is not outward. (Without differentiability the

@@ -117,7 +117,7 @@ private theorem valuation_sum_le {x t : F} (hx : x ∈ P.integers) (ht : P.valua
   calc P.valuation (aeval x (q a j) * (u j * t ^ (a : ℕ)))
       = P.valuation (aeval x (q a j)) * (P.valuation (u j) * P.valuation t ^ (a : ℕ)) := by
         rw [map_mul, map_mul, map_pow]
-    _ ≤ 1 * (γ * 1) := mul_le_mul' h1 (mul_le_mul' (hu j) (pow_le_one' ht _))
+    _ ≤ 1 * (γ * 1) := mul_le_mul' h1 (mul_le_mul' (hu j) (pow_le_one ht _))
     _ = γ := by rw [mul_one, one_mul]
 
 /-- A prime element `t` at `P` has `P.valuation (t ^ a) = exp (-a)`. -/
@@ -132,7 +132,7 @@ private theorem valuation_sum_aeval_mul_le_one {x : F} (hx : x ∈ P.integers) {
     P.valuation (∑ j, aeval x (c j) * u j) ≤ 1 := by
   refine P.valuation.map_sum_le fun j _ ↦ ?_
   rw [map_mul]
-  exact mul_le_one' (P.valuation.aeval_le_one
+  exact mul_le_one (P.valuation.aeval_le_one
     (fun c ↦ P.mem_integers_iff.mp (P.algebraMap_mem_integers c)) (P.mem_integers_iff.mp hx) _)
     (P.mem_integers_iff.mp (humem j))
 

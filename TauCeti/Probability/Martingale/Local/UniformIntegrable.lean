@@ -50,13 +50,14 @@ variable {ι Ω E : Type*} [LinearOrder ι] [OrderBot ι]
 namespace ProbabilityTheory.IsPreLocalizingSequence
 
 /-- Uniform `Lᵖ` integrability of native stopped stages at a fixed time gives an `Lᵖ` value
-of the original process. No adaptation, martingale, or exponent restriction is required. -/
+of the original process, for a nonzero exponent. No adaptation or martingale hypothesis is
+required. -/
 theorem memLp_of_uniformIntegrable_stoppedProcess [NormedAddCommGroup E]
-    (hτ : IsPreLocalizingSequence ℱ τ P) {t : ι}
+    (hτ : IsPreLocalizingSequence ℱ τ P) (hp : p ≠ 0) {t : ι}
     (hUI : UniformIntegrable (fun n ↦ MeasureTheory.stoppedProcess
       (fun s ↦ {ω | ⊥ < τ n ω}.indicator (X s)) (τ n) t) p P) :
     MemLp (X t) p P :=
-  hUI.memLp_of_ae_tendsto (hτ.ae_tendsto_stoppedProcess X t)
+  hUI.memLp_of_ae_tendsto (hτ.ae_tendsto_stoppedProcess X t) hp
 
 end ProbabilityTheory.IsPreLocalizingSequence
 
@@ -80,7 +81,7 @@ theorem martingale_of_uniformIntegrable_stoppedProcess
   let Y := fun n ↦ MeasureTheory.stoppedProcess
     (fun t ↦ {ω | ⊥ < τ n ω}.indicator (X t)) (τ n)
   have hLp (t : ι) : MemLp (X t) p P :=
-    hτ.memLp_of_uniformIntegrable_stoppedProcess (hUI t)
+    hτ.memLp_of_uniformIntegrable_stoppedProcess (zero_lt_one.trans_le hp).ne' (hUI t)
   have hconv (t : ι) :
       Tendsto (fun n ↦ eLpNorm (Y n t - X t) p P) atTop (𝓝 0) :=
     tendsto_Lp_finite_of_tendsto_ae hp hp_top (fun n ↦ (hUI t).aestronglyMeasurable n)

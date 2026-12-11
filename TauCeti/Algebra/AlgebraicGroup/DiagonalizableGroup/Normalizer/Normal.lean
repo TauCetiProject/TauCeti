@@ -65,7 +65,7 @@ theorem normalizerHopfIdeal_le_centralizerHopfIdeal :
   have hq : q ∈ centralizerPointsSubgroup π A := by
     rw [CommHopfAlgCat.mem_quotientPointsSubgroup_iff]
     exact fun x hx ↦ Ideal.Quotient.eq_zero_iff_mem.mpr hx
-  have hle : (normalizerHopfIdeal π hπ).toIdeal ≤ RingHom.ker q.ofConv := by
+  have hle : (normalizerHopfIdeal π hπ).toIdeal ≤ RingHom.ker (q.ofConv : H →+* A) := by
     rw [normalizerHopfIdeal_le_ker_iff, mem_universalNormalizerPoints]
     refine fun B φ ↦ Subgroup.centralizer_le_normalizer _ ?_
     rw [Subgroup.mem_centralizer_iff]
@@ -142,7 +142,8 @@ theorem normalizerHopfIdeal_eq_bot_iff_isNormal :
       (mem_universalNormalizerPoints π A g).mp hg A (AlgHom.id R A)
   · intro hI
     have hid : (normalizerHopfIdeal π hπ).toIdeal ≤
-        RingHom.ker (toConv (AlgHom.id R H) : WithConv (H →ₐ[R] CommAlgCat.of R H)).ofConv := by
+        RingHom.ker ((toConv (AlgHom.id R H) : WithConv (H →ₐ[R] CommAlgCat.of R H)).ofConv :
+          H →+* CommAlgCat.of R H) := by
       rw [normalizerHopfIdeal_le_ker_iff, mem_universalNormalizerPoints]
       intro B φ
       rw [← HopfIdeal.quotientPointsSubgroup_kerOfSurjective_eq_range π hπ B,

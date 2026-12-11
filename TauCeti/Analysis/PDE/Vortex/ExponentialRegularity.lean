@@ -471,7 +471,7 @@ theorem exp_mul_smul_mem_sobolevFields_natCast_add_one_of_integral_inner_gaugeFi
   obtain ⟨K, hK⟩ := exists_eLpNorm_exp_mul_smul_le_of_integral_inner_gaugeFixedAdjoint_eq
     (μ := volume) (hx.of_le (by exact_mod_cast le_top)) hsol hlim hc
   have hwy : MemLp (fun z ↦ Real.exp (c * √(1 + ‖z‖ ^ 2)) • y z) 2 volume :=
-    memLp_iff.2 <| (hK f y hweak horth).trans_lt
+    (memLp_iff_eLpNorm_of_ne_zero two_ne_zero).2 <| (hK f y hweak horth).trans_lt
       (ENNReal.mul_lt_top ENNReal.coe_lt_top (memLp_of_mem_sobolevFields hwf).eLpNorm_lt_top)
   exact exp_mul_smul_mem_sobolevFields_natCast_add_one_of_memLp k hx hbound (Lp.memLp y)
     (Lp.memLp f) (fun η hη hηc ↦ hweak η (hη.of_le (by norm_cast)) hηc) hwy hwf
@@ -611,7 +611,7 @@ theorem exists_norm_le_mul_lpNorm_exp_mul_smul_of_integral_inner_gaugeFixedAdjoi
   have htop : (volume : Measure ℂ) = μ⊤ := (Measure.restrict_coe_opens_top _).symm
   -- The weighted field `Y = exp(c ρ) y` is square integrable, with `‖Y‖₂ ≤ K₀ ‖exp(c ρ) f‖₂`.
   have hwy : MemLp (fun z ↦ Real.exp (c * √(1 + ‖z‖ ^ 2)) • y z) 2 volume :=
-    memLp_iff.2 <| (hK₀ f y hweak horth).trans_lt
+    (memLp_iff_eLpNorm_of_ne_zero two_ne_zero).2 <| (hK₀ f y hweak horth).trans_lt
       (ENNReal.mul_lt_top ENNReal.coe_lt_top hwf.eLpNorm_lt_top)
   have hB : lpNorm (fun z ↦ Real.exp (c * √(1 + ‖z‖ ^ 2)) • y z) 2 volume ≤
       K₀ * lpNorm (fun z ↦ Real.exp (c * √(1 + ‖z‖ ^ 2)) • f z) 2 volume := by

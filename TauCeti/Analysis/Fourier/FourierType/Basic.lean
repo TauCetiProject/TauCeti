@@ -193,7 +193,8 @@ theorem FourierBound.of_linearIsometry [CompleteSpace X] {Y : Type*} [NormedAddC
     funext (J.toContinuousLinearMap.fourier_comp hf)
   have key := h.eLpNorm_fourier_le (f := fun x => J (f x))
     (J.toContinuousLinearMap.integrable_comp hf)
-    (memLp_iff.2 ((J.eLpNorm_comp f p volume).trans_lt hfp.eLpNorm_lt_top))
+    ((memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le Fact.out).ne').2
+      ((J.eLpNorm_comp f p volume).trans_lt hfp.eLpNorm_lt_top))
   rwa [hJf, J.eLpNorm_comp, J.eLpNorm_comp] at key
 
 /-! ### Invariance under isometries of the domain -/
@@ -266,7 +267,7 @@ theorem fourierBound_of_finrank_eq_zero [CompleteSpace X] (hV : Module.finrank �
   have hq₀ : q ≠ 0 := (zero_lt_one.trans_le Fact.out).ne'
   -- Hence every `f ∈ Lᵖ` lies in `L^q`, and `f ↦ f` is an isometry `Lᵖ → L^q`.
   have hmem (f : Lp X p (volume : Measure (EuclideanSpace ℝ (Fin 0)))) : MemLp f q volume :=
-    memLp_iff.2 (by rw [hnorm _ hq₀]; exact eNorm_lt_top)
+    (memLp_iff_eLpNorm_of_ne_zero hq₀).2 (by rw [hnorm _ hq₀]; exact eNorm_lt_top)
   let U : Lp X p (volume : Measure (EuclideanSpace ℝ (Fin 0))) →L[ℂ] Lp X q volume :=
     LinearMap.mkContinuous
       { toFun f := (hmem f).toLp f
@@ -312,7 +313,8 @@ theorem FourierBound.eLpNorm_fourier_complex_le [CompleteSpace X] [Nontrivial X]
       eLpNorm (fun y => ψ y • x) r volume = eLpNorm ψ r volume := by
     rw [eLpNorm_smul_const, ← ofReal_norm, hx, ENNReal.ofReal_one, mul_one]
   have h' := h.eLpNorm_fourier_le (hφ.smul_const x)
-    (memLp_iff.2 (hnorm.trans_lt hφp.eLpNorm_lt_top))
+    ((memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le Fact.out).ne').2
+      (hnorm.trans_lt hφp.eLpNorm_lt_top))
   rwa [hnorm, funext (fourier_smul_const φ x), hnorm] at h'
 
 /-- For `p < ∞`, a Fourier bound for a nonzero space is a Fourier bound for the scalar field. -/
@@ -330,7 +332,8 @@ theorem FourierBound.le_two [CompleteSpace X] [Nontrivial X] [Nontrivial V] (hpq
   rw [ENNReal.HolderConjugate.conjExponent_eq (p := p) (q := q)]
   by_cases hφp : MemLp φ p
   · exact (h.eLpNorm_fourier_complex_le hφ hφp).trans (by gcongr; exact le_self_add)
-  · rw [memLp_iff, not_lt, top_le_iff] at hφp
+  · rw [memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le Fact.out).ne', not_lt,
+      top_le_iff] at hφp
     simp [hφp]
 
 /-- **Fourier type `1` only.** Let `p, q` be conjugate exponents and `V` a nonzero space. If a
@@ -375,8 +378,7 @@ private theorem apply_ae_eq_fourier_simpleFunc (hp : p ≠ ∞)
       U ((toSpanSingleton ℂ x).compLp φ) = (toSpanSingleton ℂ x).compLp (T φ))
     (F : Lp.simpleFunc X p (volume : Measure V)) :
     (U F : V → X) =ᵐ[volume] 𝓕 ((F : Lp X p (volume : Measure V)) : V → X) := by
-  have hp0 : p ≠ 0 := (zero_lt_one.trans_le Fact.out).ne'
-  induction F using Lp.simpleFunc.induction hp0 hp with
+  induction F using Lp.simpleFunc.induction hp with
   | indicatorConst c hs hμs =>
     -- The indicator of `s` with value `c` is the elementary tensor `𝟙_s ⊗ c`.
     set φ : Lp ℂ p (volume : Measure V) := indicatorConstLp p hs hμs.ne (1 : ℂ)
@@ -386,8 +388,8 @@ private theorem apply_ae_eq_fourier_simpleFunc (hp : p ≠ ∞)
     rw [Lp.simpleFunc.coe_indicatorConst, ← hc, hU]
     exact toSpanSingleton_compLp_ae_eq_fourier hT c hφ
   | add hf hg _ hF hG =>
-    have hi₁ : Integrable (hf.toLp _ : V → X) := SimpleFunc.integrable_toLp hp0 hp hf
-    have hi₂ : Integrable (hg.toLp _ : V → X) := SimpleFunc.integrable_toLp hp0 hp hg
+    have hi₁ : Integrable (hf.toLp _ : V → X) := SimpleFunc.integrable_toLp hp hf
+    have hi₂ : Integrable (hg.toLp _ : V → X) := SimpleFunc.integrable_toLp hp hg
     rw [AddSubgroup.coe_add, map_add]
     filter_upwards [Lp.coeFn_add (U (SimpleFunc.toLp _ hf)) (U (SimpleFunc.toLp _ hg)), hF,
       hG] with ξ h₁ h₂ h₃

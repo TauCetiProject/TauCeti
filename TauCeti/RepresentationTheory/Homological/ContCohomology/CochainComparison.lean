@@ -169,7 +169,7 @@ theorem d_cochainEquiv0 (m : M) :
   ext g h
   simp only [TopRep.hom_d_succ, TopRep.d_zero, TopRep.hom_ofHom, sub_apply,
     ContRepresentation.coind₁ι_toFun, ContRepresentation.coind₁Map_toFun,
-    ContinuousMap.sub_apply, ContinuousMap.const_apply, ContinuousMap.comp_apply,
+    sub_apply, ContinuousMap.const_apply, ContinuousMap.comp_apply,
     ContinuousLinearMap.coe_toContinuousMap]
   simp [smul_sub, ← mul_smul]
   rfl
@@ -192,7 +192,7 @@ theorem d_cochainEquiv1_apply (c : C1 G M) (g h k : G) :
   rw [TopRep.homogeneousCochains.d_apply]
   simp only [TopRep.hom_d_succ, TopRep.d_zero, TopRep.hom_ofHom,
     sub_apply, ContRepresentation.coind₁ι_toFun,
-    ContRepresentation.coind₁Map_toFun, ContinuousMap.sub_apply,
+    ContRepresentation.coind₁Map_toFun, sub_apply,
     ContinuousMap.const_apply, ContinuousMap.comp_apply,
     ContinuousLinearMap.coe_toContinuousMap,
     ContIntertwiningMap.toContinuousLinearMap_sub, cochainEquiv1_apply]
@@ -311,7 +311,7 @@ theorem d_cochainEquiv2_apply (c : C2 G M) (g h k l : G) :
   rw [TopRep.homogeneousCochains.d_apply]
   simp only [TopRep.hom_d_succ, TopRep.d_zero, TopRep.hom_ofHom,
     sub_apply, ContRepresentation.coind₁ι_toFun,
-    ContRepresentation.coind₁Map_toFun, ContinuousMap.sub_apply,
+    ContRepresentation.coind₁Map_toFun, sub_apply,
     ContinuousMap.const_apply, ContinuousMap.comp_apply,
     ContinuousLinearMap.coe_toContinuousMap,
     ContIntertwiningMap.toContinuousLinearMap_sub, ContIntertwiningMap.coe_toContinuousLinearMap,

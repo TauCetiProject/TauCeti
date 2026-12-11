@@ -466,7 +466,7 @@ private theorem lintegral_enorm_dualSymbol_sq_mul_le {v : E} {C : ℝ≥0} {c : 
     refine lintegral_congr_ae ?_
     have hFg : (𝓕 g : Lp ℂ 2 (volume : Measure E)) = (𝓕 γ).toLp 2 volume :=
       SchwartzMap.toLp_fourier_eq γ
-    filter_upwards [hFg ▸ (𝓕 γ).coeFn_toLp 2 volume] with ξ hξ
+    filter_upwards [hFg ▸ (𝓕 γ).coeFn_toLp two_ne_zero volume] with ξ hξ
     have h2 : ‖(𝓕 γ) ξ‖ₑ ^ 2 = ENNReal.ofReal
         ((π / c) ^ finrank ℝ E * Real.exp (-(2 * π ^ 2 / c) * ‖ξ‖ ^ 2)) := by
       rw [← ofReal_norm, ← ENNReal.ofReal_pow (norm_nonneg _),
@@ -551,7 +551,7 @@ theorem not_exists_enorm_setIntegral_waveSinPropagator_le (hn : 3 ≤ finrank �
   set g := γ.toLp 2 (volume : Measure E)
   refine (hC _ (continuous_translateLp_neg_smul v g)).trans_eq ?_
   simp_rw [Measure.eLpNorm_translateLp]
-  rw [eLpNorm_congr_ae (γ.coeFn_toLp 2 volume)]
+  rw [eLpNorm_congr_ae (γ.coeFn_toLp two_ne_zero volume)]
   simp [eLpNorm_const]
 
 /-- The homogeneous estimate `∫₀¹ ‖D⁻¹ sin(tD) g‖²_{L^∞} dt ≤ C² ‖g‖²_{L²}` gives the dual
@@ -628,7 +628,7 @@ theorem not_exists_lintegral_eLpNorm_waveSinPropagator_sq_le (hn : 3 ≤ finrank
         exact ENNReal.ofReal_ne_top)
     fun s ↦ by
       rw [Measure.eLpNorm_translateLp,
-        eLpNorm_congr_ae ((SchwartzMap.gaussian hc').coeFn_toLp 2 volume)]
+        eLpNorm_congr_ae ((SchwartzMap.gaussian hc').coeFn_toLp two_ne_zero volume)]
 
 end Main
 

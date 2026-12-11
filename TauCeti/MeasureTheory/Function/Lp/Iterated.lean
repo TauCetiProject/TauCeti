@@ -275,7 +275,8 @@ theorem tendsto_eLpNorm_integral_norm_sq_sub [SFinite μ] [SFinite ν] {E ι : T
   have hK_sq : ∀ᶠ k in l, Integrable (fun p : α × β ↦ ‖K k p.1 p.2‖ ^ 2) (μ.prod ν) := by
     filter_upwards [hK_lim.eventually (eventually_lt_nhds ENNReal.zero_lt_top)] with k hk
     have hk_mem : MemLp (Function.uncurry (K k)) 2 (μ.prod ν) := by
-      simpa only [sub_add_cancel] using MemLp.add (memLp_iff.mpr hk) hf
+      simpa only [sub_add_cancel] using
+        MemLp.add ((memLp_iff_eLpNorm_of_ne_zero two_ne_zero).2 hk) hf
     exact (memLp_two_iff_integrable_sq_norm hk_mem.aestronglyMeasurable).mp hk_mem
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds
     (tendsto_eLpNorm_norm_sq_sub hf hK_lim) (.of_forall fun _ ↦ zero_le) ?_
@@ -358,12 +359,23 @@ end TauCeti
 /-- If `f ∈ Lᵖ(μ ⊗ ν)` then almost every section `y ↦ f (x, y)` is in `Lᵖ(ν)`. -/
 theorem MeasureTheory.MemLp.ae_memLp_prod_right [SFinite ν] {f : α × β → ε}
     (hf : MemLp f p (μ.prod ν)) : ∀ᵐ x ∂μ, MemLp (fun y ↦ f (x, y)) p ν := by
+  rcases eq_or_ne p 0 with rfl | hp0
+  · -- For `p = 0`, the support of a strongly measurable version of `f` has finite measure, so
+    -- almost every section of it has finite measure.
+    obtain ⟨hm, hfin⟩ := memLp_zero_iff.1 hf
+    have hae := hm.ae_eq_mk
+    have hS : MeasurableSet (Function.support fun z ↦ ‖hm.mk f z‖ₑ) :=
+      hm.stronglyMeasurable_mk.eNorm (measurableSet_singleton 0).compl
+    have hSf : (Function.support fun z ↦ ‖f z‖ₑ) =ᵐ[μ.prod ν]
+        Function.support fun z ↦ ‖hm.mk f z‖ₑ :=
+      hae.mono fun z hz ↦ by simp [Function.mem_support, hz]
+    rw [measure_congr hSf, Measure.prod_apply hS] at hfin
+    filter_upwards [ae_lt_top' (measurable_measure_prodMk_left hS).aemeasurable hfin.ne,
+      Measure.ae_ae_of_ae_prod hae, hm.prodMk_left] with x hx hxe hxm
+    refine memLp_zero_iff.2 ⟨hxm, (measure_congr ?_).trans_lt hx⟩
+    exact hxe.mono fun y hy ↦ by simp [Function.mem_support, hy]
   have h : eLpNorm (fun x ↦ eLpNorm (fun y ↦ f (x, y)) p ν) p μ < ∞ := by
     rw [← TauCeti.eLpNorm_prod_eq_eLpNorm_eLpNorm hf.aestronglyMeasurable]
-    exact hf
-  set g : α → ℝ≥0∞ := fun x ↦ eLpNorm (fun y ↦ f (x, y)) p ν with hg
-  suffices ∀ᵐ x ∂μ, g x < ∞ from this.mono fun x hx ↦ hx
-  rcases eq_or_ne p 0 with rfl | hp0
-  · filter_upwards [hf.aestronglyMeasurable.prodMk_left] with x hx
-    simp [hg, eLpNorm_exponent_zero hx]
-  · exact TauCeti.ae_lt_top_of_eLpNorm_ne_top hp0 h.ne
+    exact (memLp_iff_eLpNorm_of_ne_zero hp0).1 hf
+  filter_upwards [TauCeti.ae_lt_top_of_eLpNorm_ne_top hp0 h.ne] with x hx
+  exact (memLp_iff_eLpNorm_of_ne_zero hp0).2 hx

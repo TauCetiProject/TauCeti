@@ -167,14 +167,14 @@ private lemma partialSum_coe_root_diagonalSimpleRootIndex (i : Fin m) :
   funext j
   by_cases h : (i : ℕ) + 1 < m
   · rw [diagonalSimpleRootIndex_of_lt i h, diagonalRootDatum_root_difference]
-    simp only [Finsupp.coe_sub, Finsupp.single_eq_pi_single, map_sub, Pi.sub_apply]
+    simp only [Finsupp.coe_sub, Finsupp.coe_single, map_sub, Pi.sub_apply]
     rw [partialSum_cocharacter, partialSum_cocharacter]
     simp only [simpleCoefficient, h, ↓reduceIte, Pi.single_apply, Fin.le_def, Fin.ext_iff]
     split_ifs <;> omega
   · rw [diagonalSimpleRootIndex_of_not_lt i h, diagonalRootDatum_root_positiveLong]
     have h2 : (Finsupp.single (ULift.up i) (2 : ℤ) : ULift.{u} (Fin m) → ℤ) =
         cocharacter i + cocharacter i := by
-      rw [Finsupp.single_eq_pi_single, ← Pi.single_add, one_add_one_eq_two]
+      rw [Finsupp.coe_single, ← Pi.single_add, one_add_one_eq_two]
     rw [h2, map_add, Pi.add_apply, partialSum_cocharacter]
     simp only [simpleCoefficient, h, ↓reduceIte, Pi.single_apply, Fin.le_def, Fin.ext_iff]
     have := j.isLt

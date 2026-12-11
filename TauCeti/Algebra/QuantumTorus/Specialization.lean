@@ -118,7 +118,8 @@ theorem ker_specializeOne {R : Type*} [CommRing R] :
       Ideal.span {(algebraMap R[T;T⁻¹] (QuantumTorus R[T;T⁻¹] L (genericUnit R) Λ)
         (LaurentPolynomial.T 1 - 1))} := by
   calc
-    _ = (RingHom.ker (laurentEval (R := R) (1 : Rˣ))).map (algebraMap R[T;T⁻¹] _) := by
+    _ = (RingHom.ker (laurentEval (R := R) (1 : Rˣ) : R[T;T⁻¹] →+* R)).map
+        (algebraMap R[T;T⁻¹] _) := by
       ext f
       rw [RingHom.mem_ker, Ideal.mem_map_algebraMap_iff,
         (basis (genericUnit R) Λ).mem_smul_top_iff]

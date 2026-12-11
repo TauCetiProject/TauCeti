@@ -16,6 +16,8 @@ import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Gauss
 import TauCeti.Analysis.SpecificLimits.Normed
 import TauCeti.RingTheory.Binomial
 import TauCeti.RingTheory.Polynomial.Pochhammer
+import Mathlib.Analysis.Analytic.IsolatedZeros
+import Mathlib.Analysis.Calculus.Deriv.Pow
 
 /-!
 # Inverse-argument expansions in Gauss hypergeometric polynomials

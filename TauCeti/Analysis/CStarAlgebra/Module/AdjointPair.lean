@@ -348,7 +348,7 @@ theorem IsAdjointable.map_smul_coeff {T : E → F} (h : IsAdjointable A T) (a : 
     T (a • x) = a • T x :=
   let ⟨_, h⟩ := h
   CStarModule.ext_inner_right (A := A) fun z => by
-    rw [h (a • x) z, CStarModule.inner_op_smul_left, CStarModule.inner_op_smul_left, ← h x z]
+    rw [h (a • x) z, CStarModule.inner_smul_left, CStarModule.inner_smul_left, ← h x z]
 
 end Basic
 

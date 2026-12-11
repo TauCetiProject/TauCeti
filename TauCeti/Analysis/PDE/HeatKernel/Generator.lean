@@ -371,7 +371,7 @@ theorem mem_domain_heatSemigroup_heatKernel (hp : p ≠ ∞) {s : ℝ} (hs : 0 <
     f ∈ (heatSemigroup hp).domain := by
   rw [← StronglyContinuousSemigroup.generator_domain]
   exact LinearPMap.mem_domain_of_mem_graph (mem_graph_generator_heatSemigroup_heatKernel hp hf
-    (memLp_laplacian_heatKernel hs).coeFn_toLp)
+    (memLp_laplacian_heatKernel hs (zero_lt_one.trans_le Fact.out).ne').coeFn_toLp)
 
 /-- **The heat generator sends the heat kernel to its Laplacian.** For `s > 0`, if `f, g ∈ Lᵖ`
 are the classes of `K_s` and `Δ K_s`, then the generator of the heat semigroup sends `f` to `g`.
@@ -394,7 +394,7 @@ theorem hasDerivAt_heatSemigroup_realOperator_heatKernel (hp : p ≠ ∞) {s t :
     (hg : g =ᵐ[volume] Δ (heatKernel (t + s) : E → ℝ)) :
     HasDerivAt (fun τ => (heatSemigroup hp).realOperator τ f) g t := by
   have hts : 0 < t + s := by positivity
-  have hK := memLp_heatKernel (E := E) hts (q := p)
+  have hK := memLp_heatKernel (E := E) hts (q := p) (zero_lt_one.trans_le Fact.out).ne'
   -- At time `t` the orbit is the class of `K_{t+s}`, on which the generator is `Δ K_{t+s}`.
   have hft : (heatSemigroup hp).realOperator t f =ᵐ[volume] heatKernel (t + s) := by
     rw [heatSemigroup_realOperator_heatKernel hp hs ht.le hf hK.coeFn_toLp]

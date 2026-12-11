@@ -162,7 +162,7 @@ variable {α E : Type*} [LinearOrder α] [TopologicalSpace E] [WeakPseudoEMetric
 @[simp] theorem eVariationOn_IccExtend (f : α → E) (hab : a ≤ b) :
     eVariationOn (IccExtend hab (f ∘ Subtype.val)) univ = eVariationOn f (Icc a b) := by
   have h := eVariationOn.comp_eq_of_monotoneOn f (IccExtend hab Subtype.val)
-    (((Subtype.mono_coe _).IccExtend hab).monotoneOn univ)
+    (((Subtype.val_monotone _).IccExtend hab).monotoneOn univ)
   rw [image_univ, IccExtend_range, Subtype.range_coe] at h
   -- `IccExtend hab g` unfolds to `g ∘ projIcc a b hab`.
   exact h

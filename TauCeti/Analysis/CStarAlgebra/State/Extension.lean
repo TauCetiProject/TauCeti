@@ -400,7 +400,7 @@ private theorem exists_apply_map_eq_of_norm_eq_one (f : F) (hf : Function.Inject
     rwa [toWeakDual_mem_stateSpace_iff]
   obtain ⟨φ, hφ, hφτ⟩ := TauCeti.surjOn_pullbackFunctional_stateSpace f hf hτ'
   obtain ⟨ω, hω1, hωφ⟩ := TauCeti.mem_stateSpace_iff_exists_positiveLinearMap.mp hφ
-  refine ⟨ofClass ω, hω1, fun b ↦ ?_⟩
+  refine ⟨PositiveContinuousLinearMap.ofClass ω, hω1, fun b ↦ ?_⟩
   have h1 := DFunLike.congr_fun hφτ b
   have h2 := DFunLike.congr_fun hωφ (f b)
   simp only [TauCeti.pullbackFunctional_apply, StrongDual.toWeakDual_apply] at h1 h2

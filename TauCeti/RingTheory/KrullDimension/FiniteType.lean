@@ -407,7 +407,7 @@ theorem _root_.MvPolynomial.height_eq_natCard_of_isMaximal {ι : Type*} [Finite 
     rename_i α _
     intro M _
     let e := (MvPolynomial.optionEquivLeft k α).toRingEquiv
-    let P := M.map e
+    let P := M.map (e : MvPolynomial (Option α) k →+* Polynomial (MvPolynomial α k))
     have : P.IsMaximal := Ideal.map_isMaximal_of_equiv e
     have : (P.under (MvPolynomial α k)).IsMaximal :=
       Polynomial.isMaximal_comap_C_of_isJacobsonRing P

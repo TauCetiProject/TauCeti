@@ -384,7 +384,8 @@ theorem linearSubst_injective [DecidableEq σ] {R : Type*} [CommRing R] [IsDomai
 `linearSubst M p`. -/
 noncomputable def _root_.Ideal.quotientComapLinearSubstEquiv [DecidableEq σ] {R : Type*}
     [CommRing R] (I : Ideal (MvPolynomial σ R)) (M : GL σ R) :
-    (MvPolynomial σ R ⧸ I.comap (linearSubst M.val)) ≃ₐ[R] MvPolynomial σ R ⧸ I :=
+    (MvPolynomial σ R ⧸ I.comap (linearSubst M.val : MvPolynomial σ R →+* MvPolynomial σ R)) ≃ₐ[R]
+      MvPolynomial σ R ⧸ I :=
   Ideal.quotientEquivAlg _ _ (linearSubstAlgEquiv M)
     (Ideal.map_comap_of_surjective _ (linearSubst_surjective M) I).symm
 

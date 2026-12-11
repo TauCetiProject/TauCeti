@@ -483,7 +483,7 @@ theorem structuredArrowTopEquiv_functor :
 variable (F B) in
 /-- The restriction maps `F(⊤) ⟶ F(U)` to the members `U ∈ B`. -/
 @[expose, simps pt]
-def coneTop : Cone ((Subtype.mono_coe (· ∈ B)).functor.op ⋙ F) where
+def coneTop : Cone ((Subtype.val_monotone (· ∈ B)).functor.op ⋙ F) where
   pt := F.obj (op ⊤)
   π :=
     { app U := F.map (homOfLE le_top : U.unop.val ⟶ ⊤).op
@@ -507,7 +507,7 @@ noncomputable def IsAdapted.isLimitConeTop (hF : F.IsAdapted B) : IsLimit (coneT
   refine IsLimit.equivOfNatIsoOfIso
     (NatIso.ofComponents (F := (structuredArrowTopEquiv B).functor ⋙ StructuredArrow.proj _ _ ⋙
       (inducedFunctor (Subtype.val : B → Opens X)).op ⋙ F)
-      (G := (Subtype.mono_coe (· ∈ B)).functor.op ⋙ F) (fun _ ↦ Iso.refl _) fun _ ↦
+      (G := (Subtype.val_monotone (· ∈ B)).functor.op ⋙ F) (fun _ ↦ Iso.refl _) fun _ ↦
         (Category.comp_id _).trans ((hmap _ _).trans (Category.id_comp _).symm)) _
     (coneTop F B) ?_ ((hF.some (op ⊤)).whiskerEquivalence (structuredArrowTopEquiv B))
   exact Cone.ext (Iso.refl _) fun _ ↦

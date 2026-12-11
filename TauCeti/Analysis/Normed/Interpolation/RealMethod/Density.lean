@@ -196,11 +196,17 @@ theorem tendsto_kMethodENorm_of_kFunctional_le {ι : Type*} {l : Filter ι}
     (hle : ∀ᶠ i in l, ∀ t > 0, C.kFunctional t (v i) ≤ c * C.kFunctional t u)
     (hlim : ∀ t > 0, Tendsto (fun i => C.kFunctional t (v i)) l (𝓝 0)) :
     Tendsto (fun i => C.kMethodENorm θ q (v i)) l (𝓝 0) := by
+  rcases eq_or_ne q 0 with rfl | hq0
+  · refine tendsto_const_nhds.congr fun i => ?_
+    rw [kMethodENorm_def,
+      eLpNorm_exponent_zero (aestronglyMeasurable_rpow_neg_mul_kFunctional θ (v i))]
   -- the weighted `K`-functionals of `v i` are dominated by `c t ^ (-θ) K(t, u)`
   refine (tendsto_eLpNorm_sub_of_ae_tendsto (g := 0)
     (bound := fun t => t ^ (-θ) * C.kFunctional t u) (C := c.toNNReal) hq
     (Eventually.of_forall fun i => aestronglyMeasurable_rpow_neg_mul_kFunctional θ (v i))
-    (by rw [memLp_iff, ← kMethodENorm_def]; exact hu.lt_top) (hle.mono fun i hi => ?_) ?_).congr
+    ((memLp_iff_eLpNorm_of_ne_zero hq0).2
+      (C.kMethodENorm_def θ q u ▸ hu.lt_top))
+    (hle.mono fun i hi => ?_) ?_).congr
     fun i => by rw [sub_zero, kMethodENorm_def]
   · filter_upwards [ae_pos_multHaar] with t ht
     have hKt := kFunctional_nonneg (C := C) ht.le (u := u)

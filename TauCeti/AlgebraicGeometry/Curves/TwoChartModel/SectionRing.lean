@@ -321,7 +321,7 @@ private theorem mem_range_specMap_infinityChartRestriction (hF : IsFunctionField
       exact monomialDegreeOne_mem_sectionRingGrade _
     apply Subtype.ext
     simp [sectionRingAwayGeneratorEquiv_mk hF z 1 _ h1]
-  simp only [CommRingCat.hom_ofHom, RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom,
+  simp only [CommRingCat.hom_ofHom, RingEquiv.toRingHom_eq_coe, RingHom.coe_coe,
     AlgEquiv.coe_toRingEquiv, he] at hb
   -- The restriction from the chart at infinity to the overlap is the localization away from `z⁻¹`.
   let := (infinityChartRestriction (k := k) (z : F)).toRingHom.toAlgebra

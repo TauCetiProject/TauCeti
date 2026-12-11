@@ -383,7 +383,7 @@ theorem ker_polynomialRestriction_fin_two {G : Subgroup (SpecialLinearGroup (Fin
   obtain ⟨g, hg₀₀, hg₀₁, hg₁₀, hgq⟩ := exists_specialLinearGroup_fin_two m s t u
   have hgG : g ∈ G := hm fun i j ↦ (pow_dvd_pow _ m.le_succ).trans (hgq i j)
   have hrg := congr($hrker ⟨g, hgG⟩)
-  rw [polynomialRestriction_apply, ContinuousMap.zero_apply] at hrg
+  rw [polynomialRestriction_apply, zero_apply] at hrg
   rw [map_zero, ← hrg]
   refine hom_congr_vars (by ext; simp) (fun i hi _ ↦ ?_) rfl
   have hi' : i ∈ ({(0, 0), (0, 1), (1, 0)} : Set (Fin 2 × Fin 2)) := mem_supported.mp hr hi

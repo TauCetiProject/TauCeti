@@ -263,7 +263,7 @@ theorem differentiableAt_covariantDerivative_apply_of_isLeviCivitaConnection
     (hY : MDiffAt (T% Y) x) (v : TangentSpace I x) :
     DifferentiableAt ℝ (fun s ↦ cov s Y x v) t :=
   -- The tangent space at `x` is read as the normed space `E`.
-  HasDerivAt.differentiableAt (F := E) (hasDerivAt_apply_of_extend hcov hg hY v)
+  (hasDerivAt_apply_of_extend hcov hg hY v).differentiableAt
 
 /-- **The first variation of the Levi-Civita connection.** Let `g_s` be a family of smooth
 nondegenerate metrics, jointly `C²` in `(s, y)` at `(t, x)`, with parameter derivative
@@ -286,7 +286,7 @@ theorem two_mul_apply_deriv_eq_derivBilinearTensor_of_isLeviCivitaConnection
       (cov t).derivBilinearTensor h x (Y x) w v + (cov t).derivBilinearTensor h x v w (Y x) -
         (cov t).derivBilinearTensor h x v (Y x) w := by
   have hderiv : deriv (fun s ↦ cov s Y x v) t = deriv (fun s ↦ cov s (extend E (Y x)) x v) t :=
-    HasDerivAt.deriv (F := E) (hasDerivAt_apply_of_extend hcov hg hY v)
+    (hasDerivAt_apply_of_extend hcov hg hY v).deriv
   rw [hderiv]
   simpa only [extend_apply_self] using
     two_mul_apply_deriv_eq_of_contMDiffAt hcov hg hh (contMDiffAt_extend I E (Y x)) v w
@@ -489,7 +489,7 @@ private theorem contMDiffOn_apply_deriv_difference [IsManifold IP 1 P]
   have hid := koszulBilinear_sub_two_mul_apply_eq_derivBilinearTensor hcov.self_of_nhds.torsion
     (g.variation_apply_comm _ _)
     (fun _ _ hV hW ↦ by
-      simpa [mdifferentiableAt_section] using
+      simpa [mdifferentiableAt_section_iff] using
         ((hh y).mdifferentiableAt (by simp)).clm_bundle_apply₂ hV hW)
     (hd hY) (hd hX) (hd hZ)
   have h₂ := g.two_mul_apply_deriv_difference_eq_derivBilinearTensor hc hcov y (X y) (Y y) (Z y)

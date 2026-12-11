@@ -117,7 +117,7 @@ variable {k K L}
 multiplication `L ⊗[k] K → L`, `a ⊗ x ↦ a ι(x)`, is the maximal ideal. In particular the residue
 field of `L ⊗[k] K` is `L`. -/
 theorem ker_productLeftAlgHom [IsPurelyInseparable k K] (ι : K →ₐ[k] L) :
-    RingHom.ker (Algebra.TensorProduct.productLeftAlgHom (Algebra.ofId L L) ι) =
+    RingHom.ker (Algebra.TensorProduct.productLeftAlgHom (Algebra.ofId L L) ι : L ⊗[k] K →+* L) =
       maximalIdeal (L ⊗[k] K) :=
   eq_maximalIdeal (RingHom.ker_isMaximal_of_surjective _ fun a ↦ ⟨a ⊗ₜ 1, by simp⟩)
 

@@ -118,11 +118,11 @@ theorem exists_two_rpow_mul_norm_fourierMultiplierCLM_littlewoodPaley_le (f : �
       simp only [ENNReal.toReal_one, ENNReal.toReal_ofNat]
       ring
     have h := hC j m hm (f.toLp 2)
-    rw [eLpNorm_congr_ae (f.coeFn_toLp 2 volume), hexp, mul_right_comm] at h
+    rw [eLpNorm_congr_ae (f.coeFn_toLp two_ne_zero volume), hexp, mul_right_comm] at h
     rw [Lp.norm_def, ← ENNReal.toReal_ofReal (by positivity : (0 : ℝ) ≤ 2 ^ (n / 2 * j)),
       ← ENNReal.toReal_mul]
     exact ENNReal.toReal_mono (ENNReal.mul_ne_top (ENNReal.mul_ne_top ENNReal.coe_ne_top
-      (f.memLp 1 volume).eLpNorm_ne_top) ENNReal.ofReal_ne_top) h
+      (f.memLp 1 one_ne_zero volume).eLpNorm_ne_top) ENNReal.ofReal_ne_top) h
   refine ⟨max K A.toReal, fun j m hm ↦ ?_⟩
   rcases le_or_gt 0 j with hj | hj
   · -- For `j ≥ 0`, `2^{js} ≤ 2^{js'}`.
@@ -147,9 +147,10 @@ theorem memHomogeneousBesov_two_top (f : 𝓢(E, F)) (φ : ContDiffBump (0 : E))
     (hs : -((Module.finrank ℝ E : ℝ) / 2) ≤ s) :
     (f : 𝓢'(E, F)).MemHomogeneousBesov φ s 2 ∞ := by
   obtain ⟨C, hC⟩ := f.exists_two_rpow_mul_norm_fourierMultiplierCLM_littlewoodPaley_le φ hs
-  set m : ℤ → Lp ℂ ∞ (volume : Measure E) := fun j ↦ (φ.memLp_ofReal_littlewoodPaley j ∞).toLp _
+  set m : ℤ → Lp ℂ ∞ (volume : Measure E) := fun j ↦
+    (φ.memLp_ofReal_littlewoodPaley j ∞ ENNReal.top_ne_zero).toLp _
   have hm (j : ℤ) : m j =ᵐ[volume] fun ξ ↦ (φ.littlewoodPaley j ξ : ℂ) :=
-    (φ.memLp_ofReal_littlewoodPaley j ∞).coeFn_toLp
+    (φ.memLp_ofReal_littlewoodPaley j ∞ ENNReal.top_ne_zero).coeFn_toLp
   refine (memHomogeneousBesov_iff_memℓp (f := fun j ↦ Lp.fourierMultiplierCLM F (m j) (f.toLp 2))
     fun j ↦ ?_).2 (memℓp_infty_iff.2 ⟨C, ?_⟩)
   · rw [← homogeneousLittlewoodPaleyBlock_toTemperedDistribution φ (hm j),
@@ -195,22 +196,24 @@ theorem exists_norm_inner_le_of_sum_fourierMultiplierCLM_eq (f : 𝓢(E, F))
   simp only [NNReal.coe_mul, NNReal.coe_sum, NNReal.coe_rpow, NNReal.coe_ofNat,
     Real.coe_toNNReal _ (le_max_right C 0)]
   -- Write `v` as the sum of its blocks and move each `P_{d + j}` onto `f`.
-  calc ‖⟪f.toLp 2, v⟫_ℂ‖
-      = ‖∑ d ∈ Finset.Ico (-(L : ℤ)) L,
-          ⟪Lp.fourierMultiplierCLM F (m (d + j)) (f.toLp 2), v⟫_ℂ‖ := by
-        conv_lhs => rw [← hv, inner_sum]
-        congr 1
-        refine Finset.sum_congr rfl fun d _ ↦ ?_
-        exact ((Lp.isSelfAdjoint_fourierMultiplierCLM
-          (Lp.star_eq_self_of_ae_eq_ofReal (hm (d + j)))).isSymmetric _ _).symm
-    _ ≤ ∑ d ∈ Finset.Ico (-(L : ℤ)) L, max C 0 * (2 : ℝ) ^ (σ * d) * (2 : ℝ) ^ (σ * j) * ‖v‖ := by
-        refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun d _ ↦ ?_)
-        refine (norm_inner_le_norm _ _).trans (mul_le_mul_of_nonneg_right ((hf (d + j)).trans
-          (le_of_eq ?_)) (norm_nonneg v))
-        rw [Int.cast_add, mul_add, Real.rpow_add two_pos, mul_assoc]
-    _ = max C 0 * (∑ d ∈ Finset.Ico (-(L : ℤ)) L, (2 : ℝ) ^ (σ * d)) * (2 : ℝ) ^ (σ * j) *
-          ‖v‖ := by
-        rw [Finset.mul_sum, Finset.sum_mul, Finset.sum_mul]
+  have e1 : ‖⟪f.toLp 2, v⟫_ℂ‖ = ‖∑ d ∈ Finset.Ico (-(L : ℤ)) L,
+      ⟪Lp.fourierMultiplierCLM F (m (d + j)) (f.toLp 2), v⟫_ℂ‖ := by
+    conv_lhs => rw [← hv, inner_sum]
+    congr 1
+    refine Finset.sum_congr rfl fun d _ ↦ ?_
+    exact ((Lp.isSelfAdjoint_fourierMultiplierCLM
+      (Lp.star_eq_self_of_ae_eq_ofReal (hm (d + j)))).isSymmetric _ _).symm
+  have e2 : ‖∑ d ∈ Finset.Ico (-(L : ℤ)) L,
+      ⟪Lp.fourierMultiplierCLM F (m (d + j)) (f.toLp 2), v⟫_ℂ‖ ≤
+        ∑ d ∈ Finset.Ico (-(L : ℤ)) L, max C 0 * (2 : ℝ) ^ (σ * d) * (2 : ℝ) ^ (σ * j) * ‖v‖ := by
+    refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun d _ ↦ ?_)
+    refine (norm_inner_le_norm _ _).trans (mul_le_mul_of_nonneg_right ((hf (d + j)).trans
+      (le_of_eq ?_)) (norm_nonneg v))
+    rw [Int.cast_add, mul_add, Real.rpow_add two_pos, mul_assoc]
+  have e3 : ∑ d ∈ Finset.Ico (-(L : ℤ)) L, max C 0 * (2 : ℝ) ^ (σ * d) * (2 : ℝ) ^ (σ * j) * ‖v‖ =
+      max C 0 * (∑ d ∈ Finset.Ico (-(L : ℤ)) L, (2 : ℝ) ^ (σ * d)) * (2 : ℝ) ^ (σ * j) * ‖v‖ := by
+    rw [Finset.mul_sum, Finset.sum_mul, Finset.sum_mul]
+  exact e1.trans_le (e2.trans_eq e3)
 
 end SchwartzMap
 
@@ -234,9 +237,10 @@ theorem exists_norm_inner_apply_block_le {q : ℝ≥0∞} {τ : ℝ}
         ‖⟪f.toLp 2, A (u.block j)⟫_ℂ‖ ≤ K * (2 : ℝ) ^ (τ * j) * ‖A (u.block j)‖ := by
   obtain ⟨L, hL⟩ := exists_sum_fourierMultiplierCLM_block_eq (G := F) (s := σ) (q := q) φ
   obtain ⟨K, hK⟩ := f.exists_norm_inner_le_of_sum_fourierMultiplierCLM_eq φ hτ L
-  set m : ℤ → Lp ℂ ∞ (volume : Measure E) := fun j ↦ (φ.memLp_ofReal_littlewoodPaley j ∞).toLp _
+  set m : ℤ → Lp ℂ ∞ (volume : Measure E) := fun j ↦
+    (φ.memLp_ofReal_littlewoodPaley j ∞ ENNReal.top_ne_zero).toLp _
   have hm (j : ℤ) : m j =ᵐ[volume] fun ξ ↦ (φ.littlewoodPaley j ξ : ℂ) :=
-    (φ.memLp_ofReal_littlewoodPaley j ∞).coeFn_toLp
+    (φ.memLp_ofReal_littlewoodPaley j ∞ ENNReal.top_ne_zero).coeFn_toLp
   -- `A Pⱼ u` is reproduced by the blocks that reproduce `Pⱼ u`, since `A` commutes with them.
   refine ⟨K, fun A hA u j ↦ hK hm j (A (u.block j)) ?_⟩
   simp_rw [← hA, ← map_sum, hL hm u j]

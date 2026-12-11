@@ -156,7 +156,7 @@ theorem matrixCoeffLp_eq_zero_iff_forall (v w : V) :
   rw [matrixCoeffLp_eq_zero_iff]
   constructor
   · intro h g
-    rw [← matrixCoeff_apply π hπ v w g, h, ContinuousMap.zero_apply]
+    rw [← matrixCoeff_apply π hπ v w g, h, zero_apply]
   · intro h
     ext g
     simpa using h g

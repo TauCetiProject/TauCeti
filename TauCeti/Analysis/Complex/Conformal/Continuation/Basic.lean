@@ -11,6 +11,7 @@ public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Topology.UnitInterval
 public import TauCeti.Topology.LocallyConstant.Preconnected
 import Mathlib.Analysis.Analytic.Constructions
+import Mathlib.Analysis.Analytic.Uniqueness
 import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.Topology.LocallyConstant.Basic
 

@@ -261,7 +261,7 @@ theorem comap_congruenceSubgroup_span_X_pow (R : CommAlgCat.{w} k) (N : ℕ) :
       congruenceSubgroup k H (Ideal.span {(Polynomial.X : R[X]) ^ N}) := by
   -- A polynomial is divisible by `t ^ N` in `R[t]` iff it is so in `R⟦t⟧`.
   have hN : (Ideal.span {(PowerSeries.X : PowerSeries R) ^ N}).comap
-      ((Polynomial.coeToPowerSeries.algHom R).restrictScalars k) =
+      ((Polynomial.coeToPowerSeries.algHom (R := R) R).restrictScalars k) =
         Ideal.span {(Polynomial.X : R[X]) ^ N} := by
     ext p
     simp [Ideal.mem_span_singleton, PowerSeries.X_pow_dvd_iff, Polynomial.X_pow_dvd_iff,

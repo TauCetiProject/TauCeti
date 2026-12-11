@@ -68,7 +68,7 @@ theorem denseRange_continuousMapSMulTensorHom :
   have happ : continuousMapSMulTensorHom X B
       (∑ i : s, ContinuousMap.realToRCLike ℂ (ρ i) ⊗ₜ (i.val.val : B)) x' =
         ∑ i : s, ρ i x' • (i.val.val : B) := by
-    rw [map_sum, ContinuousMap.coe_sum, Finset.sum_apply]
+    rw [map_sum, FunLike.coe_sum, Finset.sum_apply]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     rw [continuousMapSMulTensorHom_tmul_apply, ContinuousMap.realToRCLike_apply]
     exact (RCLike.real_smul_eq_coe_smul (K := ℂ) _ _).symm

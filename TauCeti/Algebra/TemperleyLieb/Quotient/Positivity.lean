@@ -111,7 +111,8 @@ variable {V : Type*} (G : SimpleGraph V) [DecidableEq V] [DecidableRel G.Adj] [G
 /-- Faithfulness of `pathAlgebraPositiveTrace` identifies `htr.traceRadical n` with
 `ker pathAlgebraStarRep`. -/
 theorem traceRadical_eq_ker_pathAlgebraStarRep (n : ℕ) :
-    htr.traceRadical n = RingHom.ker (pathAlgebraStarRep G v₀ hr hδ hrs (n := n)) :=
+    htr.traceRadical n = RingHom.ker
+      (pathAlgebraStarRep G v₀ hr hδ hrs (n := n) : TemperleyLieb ℂ δ n →+* PathAlgebra ℂ G v₀ n) :=
   (tr n).traceRadical_eq_ker_of_nullSubmodule_eq_bot (htr.map_mul_comm n)
     (pathAlgebraPositiveTrace G v₀ hrs n) (nullSubmodule_pathAlgebraPositiveTrace hr hrs n)
     (pathAlgebraStarRep G v₀ hr hδ hrs) fun a ↦ by
@@ -123,7 +124,8 @@ theorem traceRadical_eq_ker_pathAlgebraStarRep (n : ℕ) :
 def quotientToPathAlgebra (n : ℕ) : htr.Quotient n →⋆ₐ[ℂ] PathAlgebra ℂ G v₀ n :=
   { Ideal.Quotient.liftₐ (htr.traceRadical n) (pathAlgebraRep G v₀ hr hδ) fun a ha ↦ by
       rwa [htr.traceRadical_eq_ker_pathAlgebraStarRep G v₀ hr hrs hδ n, RingHom.mem_ker,
-        ← StarAlgHom.coe_toAlgHom, pathAlgebraStarRep_toAlgHom hr hδ hrs] at ha with
+        RingHom.coe_coe, ← StarAlgHom.coe_toAlgHom,
+        pathAlgebraStarRep_toAlgHom hr hδ hrs] at ha with
     map_star' x := by
       obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective x; rw [Ideal.Quotient.star_mk]
       exact pathAlgebraRep_star hr hδ hrs a }
@@ -135,8 +137,9 @@ theorem quotientToPathAlgebra_injective (n : ℕ) :
     Function.Injective (htr.quotientToPathAlgebra G v₀ hr hrs hδ n) := fun x y hxy ↦ by
   rcases Ideal.Quotient.mk_surjective x, Ideal.Quotient.mk_surjective y with ⟨⟨_, rfl⟩, ⟨_, rfl⟩⟩
   rwa [← sub_eq_zero, ← map_sub, Ideal.Quotient.eq_zero_iff_mem,
-    htr.traceRadical_eq_ker_pathAlgebraStarRep G v₀ hr hrs hδ n, RingHom.mem_ker, map_sub,
-    sub_eq_zero, ← StarAlgHom.coe_toAlgHom, pathAlgebraStarRep_toAlgHom hr hδ hrs]
+    htr.traceRadical_eq_ker_pathAlgebraStarRep G v₀ hr hrs hδ n, RingHom.mem_ker,
+    RingHom.coe_coe, map_sub, sub_eq_zero, ← StarAlgHom.coe_toAlgHom,
+    pathAlgebraStarRep_toAlgHom hr hδ hrs]
 variable {f : V → ℕ} (hf : Function.Injective f) (hf₀ : f v₀ = 0)
   (hadj : ∀ {x y}, G.Adj x y → f x + 1 = f y ∨ f y + 1 = f x)
 /-- **Multimatrix decomposition of a positive trace quotient** via an injective unit-step height. -/

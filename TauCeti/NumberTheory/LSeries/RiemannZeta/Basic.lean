@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Constructions.BorelSpace.Complex
 public import Mathlib.NumberTheory.LSeries.RiemannZeta
 public import Mathlib.NumberTheory.Harmonic.ZetaAsymp
 public import Mathlib.NumberTheory.LSeries.SumCoeff
+import Mathlib.Analysis.Analytic.Uniqueness
 import Mathlib.Analysis.PSeriesComplex
 import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.NumberTheory.LSeries.HurwitzZetaValues

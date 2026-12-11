@@ -344,7 +344,7 @@ theorem norm_coord_inclusion_zpow_mul_lt_amiceRadius (m : ℤ) {ψ : WeightSpace
   -- `ψ` is trivial at `γ ^ (p ^ j)`, so the weight takes the value `(γ ^ (p ^ j)) ^ m` there,
   -- which is congruent to `1` modulo `p ^ (k + j)`.
   have hψu : ψ (padicUnitsGenerator p ^ p ^ j) = 1 := hψ hu
-  rw [← norm_apply_padicUnitsGenerator_pow_sub_one_lt_iff, ContinuousMonoidHom.mul_apply, hψu,
+  rw [← norm_apply_padicUnitsGenerator_pow_sub_one_lt_iff, mul_apply, hψu,
     mul_one, ContinuousMonoidHom.zpow_apply, ← map_zpow, norm_coe_inclusion_apply_sub_one]
   refine (mem_unitsPrincipal_iff_norm.mp hum).trans_lt
     (lt_of_le_of_lt ?_ (zpow_neg_lt_amiceRadius_zero one_lt_sub_one_mul_padicUnitsDepth))

@@ -212,10 +212,10 @@ def twistedContinuousOneEquiv : twistedContinuous X d 1 ≃ₗ[ℝ] C(AddCircle 
   toFun f := ⟨(periodic_of_mem_twistedContinuous f.property).lift,
       continuous_coinduced_dom.2 (mem_twistedContinuous.1 f.property).1⟩
   map_add' f g := AddCircle.continuousMap_ext_coe fun t => by
-    simp only [ContinuousMap.coe_mk, ContinuousMap.add_apply, Function.Periodic.lift_coe,
+    simp only [ContinuousMap.coe_mk, add_apply, Function.Periodic.lift_coe,
       Submodule.coe_add, Pi.add_apply]
   map_smul' c f := AddCircle.continuousMap_ext_coe fun t => by
-    simp only [ContinuousMap.coe_mk, ContinuousMap.smul_apply, Function.Periodic.lift_coe,
+    simp only [ContinuousMap.coe_mk, smul_apply, Function.Periodic.lift_coe,
       Submodule.coe_smul, Pi.smul_apply, RingHom.id_apply]
   invFun g := ⟨fun t => g t, coe_continuousMap_mem_twistedContinuous g⟩
   left_inv _ := rfl

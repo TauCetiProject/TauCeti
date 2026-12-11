@@ -179,7 +179,8 @@ variable {O X : Type*}
 variable [CommSemiring O] {A : Subalgebra O (X → O)} in
 /-- The functions vanishing at `x` form the kernel of evaluation at `x`. -/
 theorem supportedIdeal_compl_singleton_eq_ker (x : X) :
-    A.supportedIdeal {x}ᶜ = RingHom.ker ((Pi.evalAlgHom O (fun _ : X ↦ O) x).comp A.val) := by
+    A.supportedIdeal {x}ᶜ =
+      RingHom.ker ((Pi.evalAlgHom O (fun _ : X ↦ O) x).comp A.val : A →+* O) := by
   ext f
   simp [RingHom.mem_ker]
 
@@ -189,7 +190,7 @@ exactly the annihilator of the kernel of evaluation at `x`. -/
 theorem supportedIdeal_singleton_eq_annihilator [IsDomain O] {x : X}
     (h : ∀ y ≠ x, ∃ f ∈ A, f x ≠ f y) :
     A.supportedIdeal {x} =
-      (RingHom.ker ((Pi.evalAlgHom O (fun _ : X ↦ O) x).comp A.val)).annihilator := by
+      (RingHom.ker ((Pi.evalAlgHom O (fun _ : X ↦ O) x).comp A.val : A →+* O)).annihilator := by
   ext a
   rw [mem_supportedIdeal, Submodule.mem_annihilator]
   constructor
@@ -200,7 +201,7 @@ theorem supportedIdeal_singleton_eq_annihilator [IsDomain O] {x : X}
   · intro ha y hy
     obtain ⟨f, hf, hxy⟩ := h y (Set.mem_singleton_iff.not.mp hy)
     let c : A := ⟨f, hf⟩ - algebraMap O A (f x)
-    have hc : c ∈ RingHom.ker ((Pi.evalAlgHom O (fun _ : X ↦ O) x).comp A.val) := by
+    have hc : c ∈ RingHom.ker ((Pi.evalAlgHom O (fun _ : X ↦ O) x).comp A.val : A →+* O) := by
       simp [c]
     have hy' := congrArg ((Pi.evalAlgHom O (fun _ : X ↦ O) y).comp A.val) (ha c hc)
     simp only [c, smul_eq_mul, map_mul, map_sub, AlgHom.commutes, Algebra.algebraMap_self,

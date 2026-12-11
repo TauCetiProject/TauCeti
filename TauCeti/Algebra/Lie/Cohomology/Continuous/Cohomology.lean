@@ -93,7 +93,7 @@ theorem lie_mem_continuousCochain {x : L} (hx : Continuous (⁅x, ·⁆ : L → 
       ∑ i : Fin n, ⟨fun v ↦ ω (Function.update v i ⁅x, v i⁆), hω.comp_continuous (hupd i)⟩
   have hg : ⇑(⁅x, ω⁆ : L [⋀^Fin n]→ₗ[R] M) = ⇑g := by
     ext v
-    have hv : g v = LocallyConstant.evalAddMonoidHom v
+    have hv : g v = FunLike.evalAddMonoidHom (LocallyConstant (Fin n → L) M) v
         (⟨fun v ↦ ⁅x, ω v⁆, hω.comp (⁅x, ·⁆)⟩ -
           ∑ i : Fin n, ⟨fun v ↦ ω (Function.update v i ⁅x, v i⁆), hω.comp_continuous (hupd i)⟩) :=
       rfl
@@ -155,7 +155,7 @@ theorem d_mem_continuousCochain (hL : Continuous fun p : L × L ↦ ⁅p.1, p.2�
       (∑ i : Fin (n + 2), ⟨_, hterm₁ i⟩) + ∑ i : Fin (n + 1), ∑ j ≥ i, ⟨_, hterm₂ i j⟩
     have hg : ⇑(d R L M (n + 1) ω) = ⇑g := by
       ext v
-      have hv : g v = LocallyConstant.evalAddMonoidHom v
+      have hv : g v = FunLike.evalAddMonoidHom (LocallyConstant (Fin (n + 2) → L) M) v
           ((∑ i : Fin (n + 2), ⟨_, hterm₁ i⟩) + ∑ i : Fin (n + 1), ∑ j ≥ i, ⟨_, hterm₂ i j⟩) := rfl
       rw [d_succ_apply, hv, map_add, map_sum, map_sum]
       refine congrArg (_ + ·) (Finset.sum_congr rfl fun i _ ↦ ?_)

@@ -296,11 +296,10 @@ restriction to `s`. -/
 theorem extendByZeroRestrict_LpToLpRestrictCLM_eq_self [Fact (1 ≤ p)] (hp : p ≠ ∞)
     (hs : NullMeasurableSet s μ) (h : ∀ t ⊆ sᶜ, MeasurableSet t → μ t = 0 ∨ μ t = ∞)
     (f : Lp F p μ) : extendByZeroRestrict 𝕜 μ hs (LpToLpRestrictCLM α F 𝕜 μ p s f) = f := by
-  have hp0 : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
   rw [extendByZeroRestrict_apply]
   refine castLpₗᵢ_extendByZeroLpₗᵢ_LpToLpRestrictCLM_of_ae_compl_eq_zero 𝕜 hs ?_
   exact ((ae_restrict_iff'₀ hs.compl).1
-    ((Lp.memLp f).ae_eq_zero_restrict_of_forall_measure_eq_zero_or_top hp0 hp hs.compl h)).mono
+    ((Lp.memLp f).ae_eq_zero_restrict_of_forall_measure_eq_zero_or_top hp hs.compl h)).mono
     fun _ hx hxs ↦ hx hxs
 
 /-- For `p < ∞`, extension by zero `Lᵖ(μ.restrict s) → Lᵖ(μ)` is onto when every measurable

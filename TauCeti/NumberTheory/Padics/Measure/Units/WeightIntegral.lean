@@ -172,7 +172,7 @@ theorem measureFun_inclusion_pow (ν : D(ℤ_[p]ˣ, ℤ_[p])) (k : ℕ) :
   rw [← characterIntegralAlgHom_apply]
   exact extendedCharacterRingHom_apply_eq_characterIntegralAlgHom _ _ _
     (continuous_padicIntAlgebraMap (continuous_algebraMap ℚ_[p] K)) _
-    (fun x ↦ by simp [ContinuousMonoidHom.pow_apply]) ν
+    (fun x ↦ by simp [pow_apply]) ν
 
 /-- Dirac measures attain the bound `norm_measureFun_le_one` at every weight. -/
 theorem norm_measureFun_dirac (x : ℤ_[p]ˣ) (κ : WeightSpace p K) :

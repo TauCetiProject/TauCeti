@@ -178,7 +178,6 @@ theorem singularCohomologyMap_fiberThomPairMap_thomMap (b : B) {n p m : ℕ} (h 
         (TopPair.singularCohomologyMap (fiberThomPairMap F E b) n u) := by
   rw [thomMap_apply, ← TopPair.singularCup_naturality, ← ConcreteCategory.comp_apply,
     ← TopCat.singularCohomologyMap_comp, fiberThomPairMap_fst_comp_thomPairProj]
-  rfl
 
 /-- **The Thom map is linear over the cohomology of the base**: for `a ∈ H^q(B; K)` and
 `b ∈ Hᵖ(B; M)`, `Φ_u(a ⌣ b) = π^*a ⌣ Φ_u(b)`. -/

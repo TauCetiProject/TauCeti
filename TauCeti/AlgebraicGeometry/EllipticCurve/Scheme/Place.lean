@@ -186,7 +186,7 @@ theorem valuation_toPlace_projModelZeroPoint :
   rw [projModelCodimensionOnePointEquivPlace_apply] at h
   ext z
   have hz := congrArg (fun P ↦ P.valuation (W.projModelFunctionFieldEquiv z)) h
-  rw [Valuation.comap_apply, RingEquiv.coe_toRingHom]
+  rw [Valuation.comap_apply, RingHom.coe_coe]
   simpa only [Place.valuation_equivOfRingEquiv, RingEquiv.symm_apply_apply,
     Place.valuation_infinity] using hz
 

@@ -190,7 +190,7 @@ theorem zigzagBraidK0Action_gen_zigzagAlgebraGradedProjectiveClass (i j : V) :
   have hj : (zigzagAlgebraGradedProjectiveClassBasis k G).equivFun
       (zigzagAlgebraGradedProjectiveClass k G j) = Pi.single j 1 := by
     rw [Module.Basis.equivFun_apply, zigzagAlgebraGradedProjectiveClassBasis_repr_class,
-      Finsupp.single_eq_pi_single]
+      Finsupp.coe_single]
   rw [zigzagBraidK0Action_gen_apply, hj, laurentK0_of_zigzagBraidProjectiveUnitTensor,
     laurentK0_of_zigzagBraidProjectiveTensor]
   simp only [SimpleGraph.deformedReflection_apply, SimpleGraph.deformedCartanRow_single,

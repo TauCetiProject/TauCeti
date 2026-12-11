@@ -199,8 +199,8 @@ private theorem stationaryJetCoeff_sub_smul_fst_apply (z : ℝ × ℝ) (v : F ×
       v.2.1 + I • (v.2.2 - (S - lam z.1 • ContinuousMap.const (AddCircle (1 : ℝ))
         (I • ContinuousLinearMap.id ℝ F)) (z.2 : AddCircle (1 : ℝ)) v.1) := by
   simp only [sub_apply, stationaryJetCoeff_apply,
-    AlmostComplexStructure.ofComplexModule_apply, ContinuousMap.sub_apply,
-    ContinuousMap.smul_apply, ContinuousMap.const_apply, smul_apply,
+    AlmostComplexStructure.ofComplexModule_apply,
+    ContinuousMap.const_apply, smul_apply,
     ContinuousLinearMap.id_apply, ContinuousLinearMap.coe_fst', smul_sub]
   rw [smul_comm I (lam z.1) (I • v.1), smul_smul, I_mul_I, neg_one_smul, smul_neg]
   abel
@@ -220,7 +220,7 @@ private theorem exists_norm_sub_smul_const_I_apply_le (hlam : Continuous lam)
       (I • ContinuousLinearMap.id ℝ F)) t‖ ≤ K := by
   obtain ⟨L, hL⟩ := exists_forall_norm_le_of_tendsto hlam hbot htop
   refine ⟨‖S‖ + L * ‖I • ContinuousLinearMap.id ℝ F‖, fun s t ↦ ?_⟩
-  rw [ContinuousMap.sub_apply, ContinuousMap.smul_apply, ContinuousMap.const_apply]
+  rw [sub_apply, smul_apply, ContinuousMap.const_apply]
   refine (norm_sub_le _ _).trans (add_le_add (S.norm_coe_le_norm t) ?_)
   rw [norm_smul]
   gcongr

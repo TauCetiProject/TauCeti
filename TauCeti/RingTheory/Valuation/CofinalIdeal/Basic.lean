@@ -95,7 +95,7 @@ theorem CofinalValueFor.of_le {v : Valuation A Γ₀}
     {H : Subgroup v.valueGroup} {a b : A}
     (h : CofinalValueFor v H a) (hba : v b ≤ v a) : CofinalValueFor v H b := fun γ hγ ↦
   let ⟨n, hn⟩ := h γ hγ
-  ⟨n, lt_of_le_of_lt (pow_le_pow_left' (v.restrict_le_iff.mpr hba) n) hn⟩
+  ⟨n, lt_of_le_of_lt (pow_le_pow_left (v.restrict_le_iff.mpr hba) n) hn⟩
 
 /-- Cofinality for a larger convex subgroup implies cofinality for a smaller one: the
 monotonicity that makes the family in Wedhorn Lemma 7.2 downward closed. -/
@@ -228,7 +228,7 @@ theorem cofinalValueFor_pow_iff {v : Valuation A Γ₀}
     obtain ⟨n, hn⟩ := h g hg
     refine ⟨n, lt_of_le_of_lt ?_ hn⟩
     rw [map_pow, ← pow_mul]
-    exact pow_le_pow_right_of_le_one' h.lt_one.le (Nat.le_mul_of_pos_left n hm)
+    exact pow_le_pow_right_of_le_one h.lt_one.le (Nat.le_mul_of_pos_left n hm)
 
 /-- Cofinality for the whole value group is the ambient `CofinalValue`: the positive elements
 of `ValueGroup₀` are exactly the coercions of the group elements. This is the bridge between

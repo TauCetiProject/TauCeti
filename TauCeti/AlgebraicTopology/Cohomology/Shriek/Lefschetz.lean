@@ -171,7 +171,7 @@ theorem shriekIntoRel_comp (π : C(X, Q)) (g : C(Q, S)) (hq : p + q = l) (hq' : 
       (o.shriekIntoRel hm hι hιf hf oQ hn L π hq' hq'').comp (oQ.shriek hn oS hl L g hq hq') := by
   refine (shriekIntoRel_unique o hm hι hιf hf oS hl L (g.comp π) hq hq'' fun α ↦ ?_).symm
   rw [AddMonoidHom.comp_apply, shriek_singularCapAddHom, shriekIntoRel_singularCapAddHom,
-    ← ModuleCat.comp_apply, ← TopCat.singularCohomologyMap_comp, TopCat.ofHom_comp]
+    TopCat.ofHom_comp, TopCat.singularCohomologyMap_comp, ModuleCat.comp_apply]
 
 /-! ### The shriek map of a map from a closed manifold -/
 

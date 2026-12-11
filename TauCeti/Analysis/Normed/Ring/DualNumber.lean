@@ -94,7 +94,7 @@ noncomputable def fstHom (K : Type*) [NormedCommRing K] [IsUltrametricDist K] :
 /-- Applying `MaxDualNumber.inlHom` embeds an element as the constant part in `MaxDualNumber K`. -/
 @[simp]
 theorem inlHom_apply (x : K) : inlHom K x = ofDualNumber (TrivSqZeroExt.inl x) := by
-  simp only [inlHom, RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom,
+  simp only [inlHom, RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingHom.coe_coe,
     TrivSqZeroExt.inlHom_apply]
 
 /-- Applying `MaxDualNumber.fstHom` extracts the constant coefficient of a dual number. -/

@@ -356,8 +356,9 @@ theorem length_stalk_of_isClosedImmersion {X Y : Scheme.{u}} (f : X ⟶ Y)
       Module.length (Y.presheaf.stalk (f x))
         (Y.presheaf.stalk (f x) ⧸ f.ker.stalkIdeal (f x)) := by
   have h := (⊥ : Ideal (Y.presheaf.stalk (f x))).length_quotient_map_of_surjective
-    (f.stalkMap_surjective x)
-  rw [Ideal.map_bot, bot_sup_eq, ker_stalkMap_of_isClosedImmersion] at h
+    (ψ := (f.stalkMap x).hom) (f.stalkMap_surjective x)
+  rw [show RingHomClass.toRingHom (f.stalkMap x).hom = (f.stalkMap x).hom from rfl,
+    Ideal.map_bot, bot_sup_eq, ker_stalkMap_of_isClosedImmersion] at h
   rw [← h, (Submodule.quotEquivOfEqBot _ rfl).length_eq]
 
 end AlgebraicGeometry.Scheme.Hom
@@ -416,10 +417,13 @@ theorem length_stalk_subscheme_comap {Y : Scheme.{u}} (I : X.IdealSheafData)
         (X.presheaf.stalk (f ((I.comap f).subschemeι z)) ⧸
           (I.stalkIdeal (f ((I.comap f).subschemeι z)) ⊔
             f.ker.stalkIdeal (f ((I.comap f).subschemeι z)))) := by
+  have h := (I.stalkIdeal (f ((I.comap f).subschemeι z))).length_quotient_map_of_surjective
+    (ψ := (f.stalkMap ((I.comap f).subschemeι z)).hom) (f.stalkMap_surjective _)
+  rw [show RingHomClass.toRingHom (f.stalkMap ((I.comap f).subschemeι z)).hom =
+      (f.stalkMap ((I.comap f).subschemeι z)).hom from rfl,
+    Scheme.Hom.ker_stalkMap_of_isClosedImmersion] at h
   rw [Scheme.Hom.length_stalk_of_isClosedImmersion (I.comap f).subschemeι z,
-    ker_subschemeι, stalkIdeal_comap,
-    Ideal.length_quotient_map_of_surjective _ (f.stalkMap_surjective _),
-    Scheme.Hom.ker_stalkMap_of_isClosedImmersion]
+    ker_subschemeι, stalkIdeal_comap, h]
 
 /-- The order of an ideal sheaf at a point, computed in its local ring. -/
 noncomputable def stalkOrder (I : X.IdealSheafData) (x : X) : ℕ∞ :=
@@ -448,7 +452,7 @@ theorem stalkOrder_eq_orderAt (I : X.IdealSheafData) (U : X.affineOpens)
   let := X.presheaf.algebra_section_stalk ⟨x, hxU⟩
   let := U.property.isLocalization_stalk ⟨x, hxU⟩
   rw [stalkOrder, I.stalkIdeal_eq_map_localization U x hxU, Ideal.orderAt_def]
-  simpa only [RingEquiv.toRingHom_eq_coe, Ideal.map_coe] using
+  simpa only [RingEquiv.toRingHom_eq_coe] using
     Ideal.localOrder_map_equiv _ (IsLocalization.algEquiv
       (U.property.primeIdealOf ⟨x, hxU⟩).asIdeal.primeCompl
       (Localization.AtPrime (U.property.primeIdealOf ⟨x, hxU⟩).asIdeal)
@@ -530,7 +534,7 @@ theorem exists_eq_ofIdealTop_span_singleton_of_stalkIdeal {Z : Scheme.{u}} [IsAf
         refine ⟨(Z.stalkFromSpecTopAlgEquiv M).symm a, ?_⟩
         rw [← Z.map_germ_stalkFromSpecTopAlgEquiv_symm M,
           ← J.stalkIdeal_eq_map ⟨⊤, isAffineOpen_top Z⟩ _ trivial, ha, Ideal.map_span,
-          Set.image_singleton]
+          Set.image_singleton, RingHom.coe_coe]
   exact ⟨u, (IdealSheafData.equivOfIsAffine.symm_apply_apply J).symm.trans
     (congrArg IdealSheafData.ofIdealTop hu)⟩
 

@@ -68,6 +68,7 @@ private theorem ae_notMem_cthickening_apply_eq_integral_offDiagonalKernel [Fact 
     ∀ᵐ x, x ∉ cthickening δ s → T f x = ∫ y, offDiagonalKernel a x y (f y) := by
   -- Smooth approximations `w k → f` in `Lᵖ`, supported in the compact `L = cthickening (δ / 2) s`.
   set L := cthickening (δ / 2) s
+  have hp0 : p ≠ 0 := (zero_lt_one.trans_le Fact.out).ne'
   have hfL : ∀ᵐ y, y ∉ L → f y = 0 :=
     hf.mono fun y hy hyL ↦ hy fun h ↦ hyL (self_subset_cthickening s h)
   choose g hgc hg hgL hfg using fun k : ℕ ↦
@@ -84,7 +85,7 @@ private theorem ae_notMem_cthickening_apply_eq_integral_offDiagonalKernel [Fact 
       (fun _ ↦ zero_le) fun k ↦ hw k ▸ (eLpNorm_sub_comm _ _ _ _).trans_le (hfg k)
   have hwLp : Tendsto (fun k ↦ (w k).toLp p volume) atTop (𝓝 f) := by
     refine (Lp.tendsto_Lp_iff_tendsto_eLpNorm' _ f).2 (hw_lim.congr fun k ↦ eLpNorm_congr_ae ?_)
-    filter_upwards [(w k).coeFn_toLp p volume] with z hz
+    filter_upwards [(w k).coeFn_toLp hp0 volume] with z hz
     simp [hz]
   -- So `T (w k) → T f` almost everywhere along a subsequence.
   obtain ⟨ns, hns, hae⟩ := (tendstoInMeasure_of_tendsto_Lp
@@ -110,7 +111,7 @@ private theorem ae_notMem_cthickening_apply_eq_integral_offDiagonalKernel [Fact 
   refine tendsto_nhds_unique hx ?_
   simp_rw [Function.comp_apply, hrep]
   refine (tendsto_integral_of_L1 _ (hint f (Lp.memLp f) hfL).aestronglyMeasurable
-    (.of_forall fun k ↦ hint _ ((w k).memLp p) (hw0 k)) ?_).comp hns.tendsto_atTop
+    (.of_forall fun k ↦ hint _ ((w k).memLp p hp0) (hw0 k)) ?_).comp hns.tendsto_atTop
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
     (by simpa using ENNReal.Tendsto.const_mul hw_lim (Or.inr hC)) (fun _ ↦ zero_le) fun k ↦ ?_
   simpa only [Pi.sub_apply, map_sub, one_div] using

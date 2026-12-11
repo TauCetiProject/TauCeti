@@ -281,13 +281,14 @@ private theorem integrable_mul_fiberInd (T : SimpleFunc α ℂ →ₗ[ℂ] (β �
   obtain ⟨κ, hκ⟩ := exists_slope_of_inv_eq hp₀ hp₁ hθ hp
   obtain ⟨κ', hκ'⟩ := exists_slope_of_inv_eq hq₀' hq₁' hθ hq'
   have hχ : MemLp (fiberInd f c) p₀ μ :=
-    memLp_fiberInd f (w := expo θ κ 0) hc <| memLp_iff.2 <|
+    memLp_fiberInd f (w := expo θ κ 0) hc <| (memLp_iff_eLpNorm_of_ne_zero hp₀).2 <|
       (eLpNorm_map_powSign_expo_le_one_of_re_eq_zero f hκ hf (by simp)).trans_lt
         ENNReal.one_lt_top
   have hTχ : MemLp (T (fiberInd f c)) q₀ ν :=
-    memLp_iff.2 ((h₀ _).trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top hχ.eLpNorm_lt_top))
+    (memLp_iff_eLpNorm_of_ne_zero (ENNReal.HolderConjugate.ne_zero q₀ q₀')).2
+      ((h₀ _).trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top hχ.eLpNorm_lt_top))
   have hχ' : MemLp (fiberInd g d) q₀' ν :=
-    memLp_fiberInd g (w := expo θ κ' 0) hd <| memLp_iff.2 <|
+    memLp_fiberInd g (w := expo θ κ' 0) hd <| (memLp_iff_eLpNorm_of_ne_zero hq₀').2 <|
       (eLpNorm_map_powSign_expo_le_one_of_re_eq_zero g hκ' hg (by simp)).trans_lt
         ENNReal.one_lt_top
   exact hTχ.integrable_mul hχ'
@@ -463,14 +464,17 @@ private theorem eLpNorm_le_of_ne_top_or_sigmaFinite
     rcases eq_or_ne p ∞ with hptop | hptop
     · obtain ⟨rfl, rfl⟩ := (eq_top_iff_of_inv_eq hθ hp).1 hptop
       exact ⟨f.memLp_top μ, f.memLp_top μ⟩
-    · have hfib := SimpleFunc.measure_preimage_lt_top_of_memLp hp0 hptop f (memLp_iff.2 hf.lt_top)
+    · have hfib := SimpleFunc.measure_preimage_lt_top_of_memLp hptop f
+        ((memLp_iff_eLpNorm_of_ne_zero hp0).2 hf.lt_top)
       exact ⟨SimpleFunc.memLp_of_finite_measure_preimage p₀ hfib,
         SimpleFunc.memLp_of_finite_measure_preimage p₁ hfib⟩
   -- `T f` lies in both target spaces, hence in the intermediate one.
   have hT₀ : MemLp (T f) q₀ ν :=
-    memLp_iff.2 ((h₀ f).trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top hf₀.eLpNorm_lt_top))
+    (memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le hq₀).ne').2
+      ((h₀ f).trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top hf₀.eLpNorm_lt_top))
   have hT₁ : MemLp (T f) q₁ ν :=
-    memLp_iff.2 ((h₁ f).trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top hf₁.eLpNorm_lt_top))
+    (memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le hq₁).ne').2
+      ((h₁ f).trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top hf₁.eLpNorm_lt_top))
   have hTq : MemLp (T f) q ν := by
     rcases Set.mem_uIcc.1 (mem_uIcc_of_inv_eq hθ' hq) with ⟨h₁', h₂'⟩ | ⟨h₁', h₂'⟩
     · exact hT₀.of_le_of_le hT₁ hq₀0 h₁' h₂'
@@ -680,7 +684,7 @@ private theorem eLpNorm_apply_toLp_le (T : Lp ℂ 2 μ →L[ℂ] Lp ℂ 2 ν) {M
       simp
   rcases eq_or_ne M₀ 0 with rfl | hM₀
   · exact hzero ENNReal.top_ne_zero (nonpos_iff_eq_zero.1
-      ((h₀ _ (SimpleFunc.integrable_toLp two_ne_zero ENNReal.ofNat_ne_top hs)).trans_eq
+      ((h₀ _ (SimpleFunc.integrable_toLp ENNReal.ofNat_ne_top hs)).trans_eq
         (by simp)))
   rcases eq_or_ne M₁ 0 with rfl | hM₁
   · exact hzero two_ne_zero (nonpos_iff_eq_zero.1
@@ -693,7 +697,7 @@ private theorem eLpNorm_apply_toLp_le (T : Lp ℂ 2 μ →L[ℂ] Lp ℂ 2 ν) {M
   · rwa [hU s hs] at key
   · by_cases hg : MemLp g 2 μ
     · rw [hU g hg]
-      exact (h₀ _ (SimpleFunc.integrable_toLp two_ne_zero ENNReal.ofNat_ne_top hg)).trans_eq
+      exact (h₀ _ (SimpleFunc.integrable_toLp ENNReal.ofNat_ne_top hg)).trans_eq
         (by rw [eLpNorm_congr_ae hg.coeFn_toLp])
     · rw [SimpleFunc.eLpNorm_eq_top_of_not_memLp one_ne_zero ENNReal.one_ne_top hg,
         ENNReal.mul_top (by exact_mod_cast hM₀)]

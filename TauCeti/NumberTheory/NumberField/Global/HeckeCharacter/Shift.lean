@@ -245,7 +245,7 @@ theorem shift_one : (1 : HeckeCharacter K).shift = 0 :=
 @[simp]
 theorem shift_mul (χ ψ : HeckeCharacter K) : (χ * ψ).shift = χ.shift + ψ.shift :=
   shift_eq_of_norm_apply_eq_rpow fun c ↦ by
-    rw [ContinuousMonoidHom.mul_apply, Units.val_mul, norm_mul, norm_apply_eq_rpow_shift,
+    rw [mul_apply, Units.val_mul, norm_mul, norm_apply_eq_rpow_shift,
       norm_apply_eq_rpow_shift, ← Real.rpow_add (coe_ideleClassNorm_pos c)]
 
 /-- The inverse of a Hecke character has the negated shift. -/
@@ -264,8 +264,8 @@ theorem shift_eq_zero_of_isOfFinOrder {χ : HeckeCharacter K} (hχ : IsOfFinOrde
     χ.shift = 0 := by
   obtain ⟨n, hn, hχn⟩ := hχ.exists_pow_eq_one
   refine (shift_eq_zero_iff χ).mpr fun c ↦ Complex.norm_eq_one_of_pow_eq_one ?_ hn.ne'
-  rw [← Units.val_pow_eq_pow_val, ← ContinuousMonoidHom.pow_apply, hχn,
-    ContinuousMonoidHom.coe_one, Pi.one_apply, Units.val_one]
+  have hpow : (χ ^ n) c = χ c ^ n := pow_apply χ n c
+  rw [← Units.val_pow_eq_pow_val, ← hpow, hχn, FunLike.coe_one, Pi.one_apply, Units.val_one]
 
 /-- **Hecke characters coming from ray class characters have shift `0`.** -/
 @[simp]
@@ -290,7 +290,7 @@ theorem unitaryPart_def (χ : HeckeCharacter K) :
 theorem unitaryPart_apply (χ : HeckeCharacter K) (c : IdeleClassGroup (𝓞 K) K) :
     ((χ.unitaryPart c : ℂˣ) : ℂ) =
       (χ c : ℂ) * (((ideleClassNorm c : ℝ≥0) : ℝ) : ℂ) ^ (-(χ.shift : ℂ)) := by
-  rw [unitaryPart_def, ContinuousMonoidHom.mul_apply, Units.val_mul, normPow_apply]
+  rw [unitaryPart_def, mul_apply, Units.val_mul, normPow_apply]
 
 /-- The unitary part of a Hecke character has shift `0`. -/
 @[simp]

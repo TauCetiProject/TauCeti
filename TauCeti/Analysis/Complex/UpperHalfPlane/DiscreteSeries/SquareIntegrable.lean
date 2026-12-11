@@ -160,7 +160,7 @@ coefficient `g ↦ ⟪K_i, π_n(g) u⟫` lies in `L²(SL(2, ℝ))`. -/
 theorem memLp_inner_discreteSeriesKernelI (u : discreteSeriesSpace n) :
     MemLp (fun g : SL(2, ℝ) ↦ ⟪discreteSeriesKernelI n, holomorphicDiscreteSeries n g u⟫_ℂ) 2
       volume :=
-  memLp_iff.2 (by
+  (memLp_iff_eLpNorm_of_ne_zero two_ne_zero).2 (by
     rw [eLpNorm_inner_discreteSeriesKernelI]
     exact ENNReal.ofReal_lt_top)
 

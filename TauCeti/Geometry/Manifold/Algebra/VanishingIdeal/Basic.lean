@@ -101,9 +101,11 @@ theorem mem_smoothVanishingIdeal_iff {x : M} {f : C^∞⟮I, M; ℝ⟯} :
 homomorphism. -/
 @[simp]
 theorem ker_evalAlgHom_eq_smoothVanishingIdeal (x : M) :
-    RingHom.ker (ContMDiffMap.evalAlgHom x : C^∞⟮I, M; ℝ⟯ →ₐ[ℝ] ℝ) = smoothVanishingIdeal I x :=
+    RingHom.ker ((ContMDiffMap.evalAlgHom x : C^∞⟮I, M; ℝ⟯ →ₐ[ℝ] ℝ) : C^∞⟮I, M; ℝ⟯ →+* ℝ) =
+      smoothVanishingIdeal I x :=
   Ideal.ext fun f ↦ by
-    rw [RingHom.mem_ker, ContMDiffMap.evalAlgHom_apply, mem_smoothVanishingIdeal_iff]
+    rw [RingHom.mem_ker, RingHom.coe_coe, ContMDiffMap.evalAlgHom_apply,
+      mem_smoothVanishingIdeal_iff]
 
 /-- A function in the square of the vanishing ideal at `x` vanishes at `x`. -/
 theorem apply_eq_zero_of_mem_smoothVanishingIdeal_sq {x : M} {f : C^∞⟮I, M; ℝ⟯}
@@ -582,7 +584,7 @@ theorem smoothVanishingIdeal_eq_span {E : Type*} [NormedAddCommGroup E] [NormedS
   · refine Ideal.span_le.2 (Set.range_subset_iff.2 fun i ↦ ?_)
     have h := (ContMDiffMap.evalAlgHom x : C^∞⟮𝓘(ℝ, E), E; ℝ⟯ →ₐ[ℝ] ℝ).sub_algebraMap_apply_mem_ker
       (b.smoothCoord i)
-    rw [RingHom.mem_ker, ContMDiffMap.evalAlgHom_apply] at h
+    rw [RingHom.mem_ker, RingHom.coe_coe, ContMDiffMap.evalAlgHom_apply] at h
     exact mem_smoothVanishingIdeal_iff.2 h
 
 end Module.Basis

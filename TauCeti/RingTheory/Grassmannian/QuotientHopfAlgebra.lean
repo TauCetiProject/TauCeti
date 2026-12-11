@@ -245,10 +245,10 @@ private theorem baseChangeAlgHom_surjective : Function.Surjective (baseChangeAlg
   exact ⟨x, by rw [baseChangeAlgHom_apply, hx, LinearEquiv.apply_symm_apply]⟩
 
 private theorem ker_baseChangeAlgHom :
-    RingHom.ker (baseChangeAlgHom B hN) =
+    RingHom.ker (RingHomClass.toRingHom (baseChangeAlgHom B hN)) =
       (map (IsScalarTower.toAlgHom R A B) N).hopfIdeal (hopfIdealLocus_map_eq_bot hN _) := by
   ext x
-  rw [RingHom.mem_ker, mem_hopfIdeal, map_toAlgHom_toSubmodule, LinearMap.mem_ker,
+  rw [RingHom.mem_ker, RingHom.coe_coe, mem_hopfIdeal, map_toAlgHom_toSubmodule, LinearMap.mem_ker,
     baseChangeAlgHom_apply, LinearEquiv.map_eq_zero_iff]
 
 /-- The quotient of `B ⊗[R] H` by the base change of `N`, as a `B`-algebra, is the base change of

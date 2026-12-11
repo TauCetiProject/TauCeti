@@ -140,7 +140,8 @@ theorem generatedCoordinateMap_surjective :
 /-- The kernel of the generated subgroup coordinate morphism is its defining ideal. -/
 @[simp]
 theorem generatedCoordinateMap_ker :
-    RingHom.ker (generatedCoordinateMap n A).hom = (generatedDefiningIdeal n A).toIdeal :=
+    RingHom.ker (RingHomClass.toRingHom (generatedCoordinateMap n A).hom) =
+      (generatedDefiningIdeal n A).toIdeal :=
   CommHopfAlgCat.mkQuotient_ker
     (GeneralLinear.coordinateHopfAlgebra A (dimension n)) (generatedDefiningIdeal n A)
 

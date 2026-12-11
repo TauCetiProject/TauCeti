@@ -77,7 +77,7 @@ family `x` that satisfies the relations of `P`. -/
 noncomputable def lift (x : ι → T) (hx : ∀ r, aeval x (P.relation r) = 0) : S →ₐ[R] T :=
   (aeval P.val).liftOfSurjective P.aeval_val_surjective (aeval x) <| by
     -- the kernel of `aeval P.val` is spanned by the relations, which `aeval x` kills
-    simp only [AlgHom.toRingHom_eq_coe, RingHom.ker_coe_toRingHom]
+    simp only [AlgHom.toRingHom_eq_coe]
     rw [← P.ker_eq_ker_aeval_val, ← P.span_range_relation_eq_ker, Ideal.span_le]
     exact Set.range_subset_iff.2 hx
 
@@ -116,8 +116,9 @@ theorem range_points_coordinates :
     simp
   · intro hz
     let f := (aeval (R := R) P.val).restrictScalars k
-    have hker : RingHom.ker f ≤ RingHom.ker (aevalTower z.1 z.2) := by
-      have hfker : RingHom.ker f = P.ker := by
+    have hker : RingHom.ker (f : MvPolynomial ι R →+* S) ≤
+        RingHom.ker (aevalTower z.1 z.2 : MvPolynomial ι R →+* E) := by
+      have hfker : RingHom.ker (f : MvPolynomial ι R →+* S) = P.ker := by
         rw [P.ker_eq_ker_aeval_val]
         exact congrArg RingHom.ker (AlgHom.coe_restrictScalars k (aeval P.val))
       rw [hfker, ← P.span_range_relation_eq_ker]
@@ -172,9 +173,9 @@ sends the variables to `val`, then for every commutative `R`-algebra `B` the ker
 `B[ι] → B ⊗[R] S` sending the variables to `1 ⊗ val i` is the extension of `ker ϕ` to `B[ι]`. -/
 theorem _root_.MvPolynomial.map_ker_aeval_eq_ker_aeval_tmul {ι : Type*} {val : ι → S}
     (B : Type*) [CommRing B] [Algebra R B] (hϕ : Function.Surjective (aeval (R := R) val)) :
-    (RingHom.ker (aeval (R := R) val)).map (map (algebraMap R B)) =
+    (RingHom.ker (aeval (R := R) val : MvPolynomial ι R →+* S)).map (map (algebraMap R B)) =
       RingHom.ker (aeval (R := B) fun v ↦ (1 : B) ⊗ₜ[R] val v :
-        MvPolynomial ι B →ₐ[B] B ⊗[R] S) := by
+        MvPolynomial ι B →+* B ⊗[R] S) := by
   let PA := (Generators.ofSurjective val hϕ).kerPresentation
   have hval : PA.val = val := by
     rw [Generators.kerPresentation_toGenerators]

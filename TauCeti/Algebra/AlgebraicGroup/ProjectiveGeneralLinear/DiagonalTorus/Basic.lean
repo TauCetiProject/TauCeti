@@ -88,9 +88,9 @@ def diagonalTorusCoordinateMap :
 /-- A projective coordinate whose conjugation coordinate vanishes on upper-triangular
 matrices also vanishes on the normalized diagonal torus. -/
 theorem comap_upperTriangularIdeal_le_ker_diagonalTorusCoordinateMap :
-    Ideal.comap (conjugationMap (r + 1) R).hom.toAlgHom
+    Ideal.comap (conjugationMap (r + 1) R).hom.toAlgHom.toRingHom
         (GeneralLinear.UpperTriangular.definingHopfIdeal R (r + 1)).toIdeal ≤
-      RingHom.ker (diagonalTorusCoordinateMap r R).hom.toAlgHom := by
+      RingHom.ker (diagonalTorusCoordinateMap r R).hom.toAlgHom.toRingHom := by
   intro x hx
   exact GeneralLinear.UpperTriangular.definingHopfIdeal_toIdeal_le_ker R (r + 1)
     (GeneralLinear.weightTorusCoordinateMap (R := R) (diagonalLiftWeight r)).hom.toAlgHom.toRingHom

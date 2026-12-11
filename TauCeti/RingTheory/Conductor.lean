@@ -233,7 +233,7 @@ theorem conductor_eq_map_of_ringEquiv {A' B' : Type*} [CommRing A'] [Ring B'] [A
   rw [RingEquiv.toRingHom_eq_coe, Ideal.map_comap_of_equiv eA]
   ext a'
   obtain ⟨a, rfl⟩ := eA.surjective a'
-  simp only [Ideal.mem_comap, RingEquiv.symm_apply_apply, mem_conductor_iff]
+  simp only [Ideal.mem_comap, RingHom.coe_coe, RingEquiv.symm_apply_apply, mem_conductor_iff]
   constructor
   · intro ha b
     obtain ⟨c', hc⟩ := ha (eB b)

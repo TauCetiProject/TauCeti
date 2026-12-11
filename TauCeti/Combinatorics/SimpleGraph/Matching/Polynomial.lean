@@ -148,7 +148,7 @@ theorem matchingCount_one (G : SimpleGraph V) :
     exact ⟨e, M.edgeSet_subset (he ▸ Set.mem_singleton e), he.symm⟩
   · rintro ⟨e, he, rfl⟩
     induction e using Sym2.ind with
-    | h v w =>
+    | mk v w =>
       rw [mem_edgeSet] at he
       exact ⟨G.subgraphOfAdj he, ⟨Subgraph.IsMatching.subgraphOfAdj he, by simp⟩, by simp⟩
 

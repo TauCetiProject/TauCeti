@@ -270,10 +270,12 @@ theorem mapDomain_jetTruncation_jetProjection {N : ℕ} (g : WithConv (H →ₐ[
 `(X ^ N)`: a loop has trivial `N`-jet exactly when it is the identity modulo `X ^ N`. -/
 theorem ker_jetProjection (N : ℕ) :
     (jetProjection k H R N).ker = congruenceSubgroup k H (Ideal.span {PowerSeries.X ^ N}) := by
-  have hker : RingHom.ker ((PowerSeries.jet R N).restrictScalars k) = RingHom.ker
-      (PowerSeries.jet R N) := by
+  have hker : RingHom.ker
+      ((PowerSeries.jet R N).restrictScalars k : R⟦X⟧ →+* AdjoinRoot (Polynomial.X ^ N : R[X])) =
+      RingHom.ker (PowerSeries.jet R N : R⟦X⟧ →+* AdjoinRoot (Polynomial.X ^ N : R[X])) := by
     ext f
-    rw [RingHom.mem_ker, RingHom.mem_ker, AlgHom.restrictScalars_apply]
+    rw [RingHom.mem_ker, RingHom.mem_ker, RingHom.coe_coe, RingHom.coe_coe,
+      AlgHom.restrictScalars_apply]
   rw [← PowerSeries.ker_jet, ← hker, ← ker_mapValue_eq_congruenceSubgroup]
   ext g
   rw [MonoidHom.mem_ker, MonoidHom.mem_ker, jetProjection, MonoidHom.comp_apply,
@@ -412,7 +414,7 @@ theorem ker_positiveLoopEvalZero :
   rw [positiveLoopEvalZero, ker_mapValue_eq_congruenceSubgroup, ← PowerSeries.ker_constantCoeff]
   congr 1
   ext f
-  rw [RingHom.mem_ker, RingHom.mem_ker, PowerSeries.constantCoeffAlgHom_apply]
+  rw [RingHom.mem_ker, RingHom.mem_ker, RingHom.coe_coe, PowerSeries.constantCoeffAlgHom_apply]
 
 /-- **Naturality of reduction modulo `t`.** For `φ : R →ₐ[k] S`, reducing the coefficientwise
 image of a positive loop under `φ` is mapping its reduction along `φ`. -/

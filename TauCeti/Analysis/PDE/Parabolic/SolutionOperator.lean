@@ -288,7 +288,7 @@ private def parabolicSolutionₗ :
       rw [timeDeriv_add, value_add, Prod.snd_add, hd, hv, hf, Pi.add_apply, Pi.add_apply,
         Pi.add_apply, map_add, ← hpt, ← hqt]
       abel
-    · rw [map_add, ContinuousMap.add_apply, hp₀, hq₀, Prod.fst_add]
+    · rw [map_add, add_apply, hp₀, hq₀, Prod.fst_add]
   map_smul' c p := by
     set U := parabolicSolution hι hab hA hA_bound hα hβ hA_garding p
     obtain ⟨hp, hp₀⟩ := parabolicSolution_spec hι hab hA hA_bound hα hβ hA_garding p
@@ -297,7 +297,7 @@ private def parabolicSolutionₗ :
         Lp.coeFn_smul c p.2] with t hpt hd hv hf
       rw [RingHom.id_apply, timeDeriv_smul, value_smul, Prod.smul_snd, hd, hv, hf, Pi.smul_apply,
         Pi.smul_apply, Pi.smul_apply, map_smul, ← hpt, smul_add]
-    · rw [RingHom.id_apply, map_smul, ContinuousMap.smul_apply, hp₀, Prod.smul_fst]
+    · rw [RingHom.id_apply, map_smul, smul_apply, hp₀, Prod.smul_fst]
 
 private theorem parabolicSolutionₗ_apply
     (p : H × Lp (StrongDual ℝ V) 2 (volume.restrict (Ioo a b))) :

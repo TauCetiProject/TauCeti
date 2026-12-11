@@ -42,7 +42,8 @@ theorem normUnits_surjective [Module.Finite K A] [IsReduced A] (f : A →ₐ[K] 
   classical
   have : IsArtinianRing A := .of_finite K A
   have hf : Function.Surjective f := fun x ↦ ⟨algebraMap K A x, f.commutes x⟩
-  let m : MaximalSpectrum A := ⟨RingHom.ker f, RingHom.ker_isMaximal_of_surjective f hf⟩
+  let m : MaximalSpectrum A :=
+    ⟨RingHom.ker (f : A →+* K), RingHom.ker_isMaximal_of_surjective (f : A →+* K) hf⟩
   let e := (IsArtinianRing.equivPi A).restrictScalars K
   let q : (A ⧸ m.asIdeal) ≃ₐ[K] K := Ideal.quotientKerAlgEquivOfSurjective hf
   intro a

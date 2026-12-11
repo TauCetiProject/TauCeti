@@ -74,8 +74,8 @@ theorem innerForm_eq_inner_smulMap (t t' : E ⊗[ℂ] B) :
     induction t' using TensorProduct.inductionOn with
     | add t₁ t₂ h₁ h₂ => simp only [map_add, h₁, h₂, CStarModule.inner_add_right]
     | tmul x' b' =>
-      rw [smulMap_tmul, smulMap_tmul, CStarModule.inner_op_smul_left,
-        CStarModule.inner_op_smul_right]
+      rw [smulMap_tmul, smulMap_tmul, CStarModule.inner_smul_left,
+        CStarModule.inner_smul_right]
       apply unop_injective
       simp [mul_assoc]
 

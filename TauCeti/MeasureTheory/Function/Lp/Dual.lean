@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Convex.Uniform
+public import Mathlib.Analysis.Convex.Uniform.Space
 public import TauCeti.MeasureTheory.Function.Lp.Duality
 public import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.Analysis.Convex.Uniform.Basic
@@ -260,7 +260,8 @@ private theorem exists_bochnerDualMap_eq_of_isFiniteMeasure {ν : Measure α} [I
           exact integral_congr_ae (hg₁.coeFn_toLp.mono fun x hx => by simp only [hx])
         rw [hpair, ← eNorm_toLp hg₁]
         exact φ.le_opENorm _
-  have hu_top : MemLp u ∞ ν := memLp_iff.2 (hbound.trans_lt eNorm_lt_top)
+  have hu_top : MemLp u ∞ ν :=
+    (memLp_iff_eLpNorm_of_ne_zero ENNReal.top_ne_zero).2 (hbound.trans_lt eNorm_lt_top)
   set G : α → StrongDual 𝕜 H := fun x ↦ InnerProductSpace.toDual 𝕜 H (u x)
   have hG : MemLp G ∞ ν :=
     (InnerProductSpace.toDualMap 𝕜 H).toContinuousLinearMap.comp_memLp' hu_top
@@ -413,10 +414,12 @@ theorem exists_tendsto_integral_mul_of_eventually_eLpNorm_le {ι : Type*} (hq_to
     (hu : ∀ᶠ i in (U : Filter ι), eLpNorm (u i) p μ ≤ C) :
     ∃ H : Lp ℝ p μ, eLpNorm H p μ ≤ C ∧ ∀ ψ : Lp ℝ q μ,
       Tendsto (fun i => ∫ x, u i x * ψ x ∂μ) U (𝓝 (∫ x, H x * ψ x ∂μ)) := by
+  have hp0 : p ≠ 0 := ENNReal.HolderConjugate.ne_zero p q
   -- The functionals `ψ ↦ ∫ u i ψ` lie in the ball of radius `C` of `(Lᵠ)⋆`.
   let Λ : ι → StrongDual ℝ (Lp ℝ q μ) := fun i =>
     if hi : eLpNorm (u i) p μ ≤ C then
-      dualEquiv ℝ μ p q hq_top (MemLp.toLp (u i) (memLp_iff.2 (hi.trans_lt ENNReal.coe_lt_top)))
+      dualEquiv ℝ μ p q hq_top
+        (MemLp.toLp (u i) ((memLp_iff_eLpNorm_of_ne_zero hp0).2 (hi.trans_lt ENNReal.coe_lt_top)))
     else 0
   have hΛnorm (i : ι) : ‖Λ i‖ ≤ C := by
     by_cases hi : eLpNorm (u i) p μ ≤ C
@@ -445,7 +448,8 @@ theorem exists_strictMono_tendsto_integral_mul_of_eLpNorm_le [IsSeparable μ] (h
     ∃ H : Lp ℝ p μ, eLpNorm H p μ ≤ C ∧ ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∀ ψ : Lp ℝ q μ,
       Tendsto (fun n => ∫ x, u (φ n) x * ψ x ∂μ) atTop (𝓝 (∫ x, H x * ψ x ∂μ)) := by
   have : Fact (q ≠ ∞) := ⟨hq_top⟩
-  have hu' (n : ℕ) : MemLp (u n) p μ := memLp_iff.2 ((hu n).trans_lt ENNReal.coe_lt_top)
+  have hu' (n : ℕ) : MemLp (u n) p μ := (memLp_iff_eLpNorm_of_ne_zero
+    (ENNReal.HolderConjugate.ne_zero p q)).2 ((hu n).trans_lt ENNReal.coe_lt_top)
   -- The functionals `ψ ↦ ∫ u n ψ` lie in the ball of radius `C` of `(Lᵠ)⋆`. Since `Lᵠ` is
   -- separable, a subsequence converges weak-*, and its limit is integration against some `H ∈ Lᵖ`.
   obtain ⟨φ, hφ, W, hW, hlim⟩ := TauCeti.exists_strictMono_tendsto_apply_of_isSeparable
@@ -524,7 +528,8 @@ theorem tendsto_integral_mul_of_tendsto_eLpNorm_sub {ι : Type*} {l : Filter ι}
     {v : ι → α → ℝ} (hv : ∀ n, MemLp (v n) q μ) {v₀ : α → ℝ} (hv₀ : MemLp v₀ q μ)
     (hvlim : Tendsto (fun n => eLpNorm (v n - v₀) q μ) l (nhds 0)) :
     Tendsto (fun n => ∫ x, c n x * v n x ∂μ) l (nhds (∫ x, c₀ x * v₀ x ∂μ)) := by
-  have hc' (n : ι) : MemLp (c n) p μ := memLp_iff.2 ((hc n).trans_lt ENNReal.coe_lt_top)
+  have hc' (n : ι) : MemLp (c n) p μ := (memLp_iff_eLpNorm_of_ne_zero
+    (ENNReal.HolderConjugate.ne_zero p q)).2 ((hc n).trans_lt ENNReal.coe_lt_top)
   -- By Hölder's inequality, `|∫ c n (v n - v₀)| ≤ C ‖v n - v₀‖_q → 0`.
   have hzero : Tendsto (fun n => ∫ x, c n x * (v n x - v₀ x) ∂μ) l (nhds 0) := by
     have hbound (n : ι) :

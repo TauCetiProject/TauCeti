@@ -142,7 +142,7 @@ theorem bijective_smul_homologyπ_act_sphereAttachingCycle_hopfSphere2
   have hf := (ConcreteCategory.isIso_iff_bijective _).1 this
   rw [← x₀.homologyMap_orbitMap_homologyπ _ w hw]
   simp_rw [← map_smul]
-  exact hf.comp (bijective_smul_homologyπ_sphereAttachingCycle h k)
+  exact hf.comp (by simpa only [map_smul] using bijective_smul_homologyπ_sphereAttachingCycle h k)
 
 /-! ### Cycles of the DG local system in degrees `0` and `-1` -/
 

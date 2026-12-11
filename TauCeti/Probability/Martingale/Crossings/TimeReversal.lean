@@ -89,10 +89,10 @@ private lemma upperCrossingTime_neg_revProcess_succ_le
   -- `N - τ`, the reflection of `X`'s crossing start.
   have h_lctY_le_Nσ : lowerCrossingTime (-b) (-a) Y (N + 1) m' ω ≤ N - σ := by
     rw [lowerCrossingTime]
-    exact hittingBtwn_le_of_mem (ih'.trans (Nat.sub_le_sub_left h_lct_ge N))
+    exact Function.hittingBtwn_le_of_mem' (ih'.trans (Nat.sub_le_sub_left h_lct_ge N))
       (Nat.le_succ_of_le (Nat.sub_le N σ)) hY_Nσ_le_negb
   rw [upperCrossingTime_succ_eq]
-  exact hittingBtwn_le_of_mem (h_lctY_le_Nσ.trans (Nat.sub_le_sub_left hτ_le_σ N))
+  exact Function.hittingBtwn_le_of_mem' (h_lctY_le_Nσ.trans (Nat.sub_le_sub_left hτ_le_σ N))
     (Nat.le_succ_of_le (Nat.sub_le N τ)) hY_Nτ_ge_nega
 
 /-- Strong version tracking the bijection explicitly.

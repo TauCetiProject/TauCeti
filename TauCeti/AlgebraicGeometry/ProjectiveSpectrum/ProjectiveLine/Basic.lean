@@ -454,8 +454,8 @@ theorem polynomialChartι_preimage_basicOpen_rev (i : Fin 2) :
   rw [Proj.awayι_preimage_basicOpen 𝒜 (coord_mem R i) one_pos (coord_mem R i.rev) one_pos,
     SpecMap_preimage_basicOpen]
   congr 1
-  simp only [RingEquiv.toCommRingCatIso_hom, CommRingCat.hom_ofHom,
-    RingEquiv.coe_toRingHom, AlgEquiv.coe_toRingEquiv, Away.isLocalizationElem, pow_one,
+  simp only [RingEquiv.toCommRingCatIso_hom, CommRingCat.hom_ofHom, RingHom.coe_coe,
+    AlgEquiv.coe_toRingEquiv, Away.isLocalizationElem, pow_one,
     awayEquivPolynomial_mk, dehomogenize_coord_rev]
 
 /-- A point of one polynomial chart lies in the other chart exactly off its zero locus. -/

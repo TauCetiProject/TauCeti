@@ -404,7 +404,7 @@ theorem existsUnique_mem_quasiShuffles_comp_eq {σ : Type*} [LinearOrder σ] {α
     obtain ⟨γ, hγ, hmem⟩ := exists_mem_quasiShuffles
       (e.symm.strictMono.comp fun _ _ h => Subtype.mk_lt_mk.mpr (hφ h))
       (e.symm.strictMono.comp fun _ _ h => Subtype.mk_lt_mk.mpr (hψ h)) hfg
-    refine ⟨⟨γ, fun t => e (Fin.cast hγ t), _⟩, (Subtype.strictMono_coe _).comp
+    refine ⟨⟨γ, fun t => e (Fin.cast hγ t), _⟩, (Subtype.val_strictMono _).comp
       (e.strictMono.comp (Fin.cast_strictMono hγ)), hmem, ?_, ?_⟩
     · funext i
       simp only [Function.comp_apply, Fin.cast_cast, Fin.cast_eq_self, e.apply_symm_apply]

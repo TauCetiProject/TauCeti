@@ -182,7 +182,7 @@ lemma moduleCatCycleMap_apply_eq_zero_iff (c : LinearMap.ker S.g.hom) (r : R) :
   rw [moduleCatCycleMap_apply]
   refine (S.moduleCatHomologyIso.toLinearEquiv.symm.map_eq_zero_iff).trans ?_
   rw [← map_zero S.moduleCatLeftHomologyData.π.hom, moduleCatLeftHomologyData_π_hom_eq_iff]
-  simp [LinearMap.mem_range]
+  simp
 
 /-- The class of a cycle `c` generates the homology, in the sense that the cycle map of `c` is
 surjective, as soon as every cycle differs from a multiple of `c` by a boundary. -/

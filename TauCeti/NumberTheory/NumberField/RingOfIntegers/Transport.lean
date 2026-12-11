@@ -98,7 +98,7 @@ theorem mapAlgEquiv_one_apply {k : Type*} [Field k] [Algebra k K] (x : 𝓞 K) :
 theorem mapRingEquiv_toRingHom (e : K ≃+* L) :
     (mapRingEquiv e : 𝓞 K →+* 𝓞 L) = mapRingHom (e : K →+* L) :=
   RingHom.ext fun _ ↦ RingOfIntegers.ext (by
-    simp only [RingEquiv.coe_toRingHom, mapRingEquiv_apply, mapRingHom_apply])
+    simp only [RingHom.coe_coe, mapRingEquiv_apply, mapRingHom_apply])
 
 /-- The identity isomorphism of fields restricts to the identity on integers. -/
 @[simp]
@@ -183,14 +183,14 @@ variable {K L M : Type*} [Field K] [Field L] [Field M]
 theorem comap_mapRingEquiv_refl (I : Ideal (𝓞 K)) :
     Ideal.comap (RingOfIntegers.mapRingEquiv (RingEquiv.refl K)) I = I := by
   ext x
-  rw [Ideal.mem_comap, RingOfIntegers.mapRingEquiv_refl_apply]
+  rw [Ideal.mem_comap, RingHom.coe_coe, RingOfIntegers.mapRingEquiv_refl_apply]
 
 /-- Pulling back along `e` and then `e'` is pulling back along `e.trans e'`. -/
 @[simp]
 theorem comap_mapRingEquiv_trans (I : Ideal (𝓞 M)) (e : K ≃+* L) (e' : L ≃+* M) :
-    Ideal.comap (RingOfIntegers.mapRingEquiv e)
-        (Ideal.comap (RingOfIntegers.mapRingEquiv e') I) =
-      Ideal.comap (RingOfIntegers.mapRingEquiv (e.trans e')) I :=
+    Ideal.comap (RingOfIntegers.mapRingEquiv e : 𝓞 K →+* 𝓞 L)
+        (Ideal.comap (RingOfIntegers.mapRingEquiv e' : 𝓞 L →+* 𝓞 M) I) =
+      Ideal.comap (RingOfIntegers.mapRingEquiv (e.trans e') : 𝓞 K →+* 𝓞 M) I :=
   (Ideal.comap_comap (RingOfIntegers.mapRingEquiv e : 𝓞 K →+* 𝓞 L)
     (RingOfIntegers.mapRingEquiv e' : 𝓞 L →+* 𝓞 M)).trans
     (congrArg (Ideal.comap · I) (RingHom.ext (RingOfIntegers.mapRingEquiv_trans_apply e e')))
@@ -199,7 +199,7 @@ theorem comap_mapRingEquiv_trans (I : Ideal (𝓞 M)) (e : K ≃+* L) (e' : L �
 ideal is.  This is what keeps a transported construction on the nonzero ideals. -/
 @[simp]
 theorem comap_mapRingEquiv_eq_bot_iff (I : Ideal (𝓞 L)) (e : K ≃+* L) :
-    Ideal.comap (RingOfIntegers.mapRingEquiv e) I = ⊥ ↔ I = ⊥ := by
+    Ideal.comap (RingOfIntegers.mapRingEquiv e : 𝓞 K →+* 𝓞 L) I = ⊥ ↔ I = ⊥ := by
   rw [← Ideal.map_symm]
   exact Ideal.map_eq_bot_iff_of_injective (RingOfIntegers.mapRingEquiv e).symm.injective
 
@@ -207,8 +207,8 @@ theorem comap_mapRingEquiv_eq_bot_iff (I : Ideal (𝓞 L)) (e : K ≃+* L) :
 image of an ideal `P` of `𝓞 K` is the image of the ideal of `𝓞 A` under `P`. -/
 theorem under_map_mapRingEquiv (e : K ≃+* L) {A : Subfield K} {B : Subfield L}
     (h : A.map (e : K →+* L) = B) (P : Ideal (𝓞 K)) :
-    (P.map (RingOfIntegers.mapRingEquiv e)).under (𝓞 B) =
-      (P.under (𝓞 A)).map (RingOfIntegers.subfieldMapRingEquiv e h) := by
+    (P.map (RingOfIntegers.mapRingEquiv e : 𝓞 K →+* 𝓞 L)).under (𝓞 B) =
+      (P.under (𝓞 A)).map (RingOfIntegers.subfieldMapRingEquiv e h : 𝓞 A →+* 𝓞 B) := by
   ext y
   obtain ⟨x, rfl⟩ := (RingOfIntegers.subfieldMapRingEquiv e h).surjective y
   rw [Ideal.apply_mem_of_equiv_iff, Ideal.mem_under, Ideal.mem_under,

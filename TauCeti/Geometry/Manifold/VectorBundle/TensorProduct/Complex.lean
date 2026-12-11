@@ -109,7 +109,7 @@ theorem contMDiffOn_tensorProductCoordChange_complex
   have hB : IsBoundedBilinearMap ℝ fun p : (F₁ →L[ℂ] F₁) × (F₂ →L[ℂ] F₂) ↦
       ProjectiveTensor.mapL p.1 p.2 := by
     simpa using ((ProjectiveTensor.mapLBilinear ℂ F₁ F₁ F₂ F₂).bilinearRestrictScalars
-      ℝ).isBoundedBilinearMap
+      ℝ ℝ).isBoundedBilinearMap
   have hc : ContDiff ℝ n fun p : (F₁ →L[ℂ] F₁) × (F₂ →L[ℂ] F₂) ↦
       ProjectiveTensor.mapL p.1 p.2 := hB.contDiff
   have hL : ContMDiffOn IB 𝓘(ℝ, PF →L[ℂ] PF) n
@@ -179,7 +179,7 @@ theorem ContMDiffWithinAt.tmul_section_complex
   -- a bounded complex-bilinear and hence real analytic function of these.
   have hB : IsBoundedBilinearMap ℝ fun p : F₁ × F₂ ↦ (⟨p.1 ⊗ₜ[ℂ] p.2⟩ : PF) := by
     simpa using
-      ((TauCeti.ProjectiveTensor.tmulL ℂ F₁ F₂).bilinearRestrictScalars ℝ).isBoundedBilinearMap
+      ((TauCeti.ProjectiveTensor.tmulL ℂ F₁ F₂).bilinearRestrictScalars ℝ ℝ).isBoundedBilinearMap
   have hc : ContDiff ℝ n fun p : F₁ × F₂ ↦ (⟨p.1 ⊗ₜ[ℂ] p.2⟩ : PF) := hB.contDiff
   have hb := hv.1.continuousWithinAt
   have h₁ : ∀ᶠ m in 𝓝[s] x, b m ∈ (trivializationAt F₁ E₁ (b x)).baseSet :=

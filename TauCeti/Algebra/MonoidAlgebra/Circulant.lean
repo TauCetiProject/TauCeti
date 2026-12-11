@@ -56,7 +56,7 @@ times the basis vector at `a + j`. -/
 theorem leftMulMatrix_basis_single (a : G) (r : R) :
     Algebra.leftMulMatrix (AddMonoidAlgebra.basis G R) (single a r) =
       circulant (Pi.single a r) := by
-  simp [Finsupp.single_eq_pi_single]
+  simp [Finsupp.coe_single]
 
 /-- The range of the left regular representation `R[G] →ₐ[R] Matrix G G R` in the basis
 `single g 1` is the set of circulant matrices. -/

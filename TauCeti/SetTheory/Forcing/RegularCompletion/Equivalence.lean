@@ -107,7 +107,8 @@ theorem coe_comp (e : CompletionMap Q B) (f : P →o Q)
 
 /-- Precomposition of a completion map of `Q` with an order isomorphism `φ : P ≃o Q`. -/
 def compOrderIso (e : CompletionMap Q B) (φ : P ≃o Q) : CompletionMap P B :=
-  e.comp φ (fun _ _ ⟨s, hsp, hsp'⟩ ↦ ⟨φ.symm s, φ.symm_apply_le.2 hsp, φ.symm_apply_le.2 hsp'⟩)
+  e.comp φ.toOrderHom
+    (fun _ _ ⟨s, hsp, hsp'⟩ ↦ ⟨φ.symm s, φ.symm_apply_le.2 hsp, φ.symm_apply_le.2 hsp'⟩)
     fun q ↦ ⟨φ.symm q, (φ.apply_symm_apply q).le⟩
 
 @[simp]

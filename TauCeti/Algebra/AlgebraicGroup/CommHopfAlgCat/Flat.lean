@@ -71,7 +71,7 @@ theorem flat_localization_kernel_iff (f : H ⟶ K) (g : WithConv (K →ₐ[k] k)
   let p := RingHom.ker (_root_.Bialgebra.counitAlgHom k K).toRingHom
   have hp : p.comap eK.toRingEquiv = RingHom.ker g.ofConv.toRingHom := by
     dsimp only [p]
-    rw [← Ideal.comap_coe, RingHom.comap_ker]
+    rw [RingHom.comap_ker]
     exact congrArg (fun h : K →ₐ[k] k ↦ RingHom.ker h.toRingHom)
       (by simpa only [← HopfAlgebra.rightTranslationAlgAut_toAlgHom]
         using HopfAlgebra.counitAlgHom_comp_rightTranslationAlgHom g)

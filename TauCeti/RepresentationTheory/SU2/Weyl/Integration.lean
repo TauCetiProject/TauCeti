@@ -87,11 +87,11 @@ private noncomputable def weylFunctional : C(SU2, ℂ) →L[ℂ] ℂ :=
     { toFun := fun f => (1 / (2 * Real.pi) : ℂ) *
         ∫ θ in (0 : ℝ)..Real.pi, f (torusExp θ) * ((4 * Real.sin θ ^ 2 : ℝ) : ℂ)
       map_add' := fun f g => by
-        simp only [ContinuousMap.add_apply, add_mul]
+        simp only [add_apply, add_mul]
         rw [intervalIntegral.integral_add ((continuous_weylIntegrand f).intervalIntegrable _ _)
           ((continuous_weylIntegrand g).intervalIntegrable _ _), mul_add]
       map_smul' := fun c f => by
-        simp only [ContinuousMap.smul_apply, smul_eq_mul, RingHom.id_apply, mul_assoc,
+        simp only [smul_apply, smul_eq_mul, RingHom.id_apply, mul_assoc,
           intervalIntegral.integral_const_mul]
         ring }
     1 fun f => by

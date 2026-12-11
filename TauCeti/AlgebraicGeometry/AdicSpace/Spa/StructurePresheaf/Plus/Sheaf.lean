@@ -42,14 +42,14 @@ theorem mem_presentationLimitPlusSubring_of_forall_restrict {ι : Type*}
     (U : ι → Opens ↥(spa Aplus))
     (f : (presentationLimitPresheafInCommRingCat P Aplus).obj (op (iSup U)))
     (hf : ∀ i, (presentationLimitPresheafInCommRingCat P Aplus).map
-      (Opens.leSupr U i).op f ∈ presentationLimitPlusSubring hAplus hP (U i)) :
+      (Opens.leISup U i).op f ∈ presentationLimitPlusSubring hAplus hP (U i)) :
     f ∈ presentationLimitPlusSubring hAplus hP (iSup U) := by
   rw [mem_presentationLimitPlusSubring_iff]
   intro x hx
   obtain ⟨i, hxi⟩ := Opens.mem_iSup.mp hx
   have hi := (mem_presentationLimitPlusSubring_iff hAplus hP).mp (hf i) x hxi
   rw [← (presentationLimitPresheafInCommRingCat P Aplus).germ_res_apply
-    (Opens.leSupr U i) x hxi f]
+    (Opens.leISup U i) x hxi f]
   exact hi
 
 /-- If the structure presheaf of `Spa(A,A⁺)` is a sheaf of commutative rings, then its integral
@@ -86,7 +86,7 @@ theorem isSheaf_presentationLimitPlusPresheaf_of_isSheaf
     intro i
     -- The goal uses the local name `F`; expose the underlying presheaf map
     -- for the membership lemma.
-    change F.map (Opens.leSupr U i).op s ∈ _
+    change F.map (Opens.leISup U i).op s ∈ _
     rw [hs i]
     exact (sec (U i) (sf i)).property
   let t : G.obj (op (iSup U)) := (e (iSup U)).symm ⟨s, hsplus⟩
@@ -97,7 +97,7 @@ theorem isSheaf_presentationLimitPlusPresheaf_of_isSheaf
     apply sec_injective
     apply Subtype.ext
     -- Unfold `sfF` only to expose the ambient section used by `sec_map`.
-    change (sec (U i) (G.map (Opens.leSupr U i).op t)).val = sfF i
+    change (sec (U i) (G.map (Opens.leISup U i).op t)).val = sfF i
     rw [sec_map]
     rw [htval]
     exact hs i

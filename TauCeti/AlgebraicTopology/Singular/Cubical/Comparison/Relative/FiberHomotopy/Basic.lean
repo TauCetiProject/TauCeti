@@ -77,7 +77,6 @@ theorem relativeCubicalChainHomotopyEquiv_hom_f_cubicalChainOfCube {n : ℕ}
   -- The pair's ambient space and E' have the same carrier, but composition packages
   -- the compact-open map through different TopCat wrappers.
   convert h using 1
-  congr 1
 
 /-- The inverse relative comparison sends the chain of a cube to the chain of its
 composition with the specified inverse map of total spaces. -/

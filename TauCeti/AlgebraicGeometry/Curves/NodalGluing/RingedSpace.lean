@@ -222,7 +222,7 @@ theorem pullbackSection_apply (e : Iso I ω d d') (U : Opens (GluedCurve d'))
           rw [Opens.mem_map, TopCat.quotientMk_apply, ← e.gluedCurveHomeomorph_mk]
           exact x.property⟩ := by
   dsimp only [pullbackSection, RingHom.comp_apply, RingHom.codRestrict_apply]
-  simp only [RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom,
+  simp only [RingEquiv.toRingHom_eq_coe, RingHom.coe_coe,
     RingEquiv.apply_symm_apply, RingHom.codRestrict_apply]
   exact (map_apply _ _ _).trans
       (precomp_apply I _ e e.toDiffeomorph.contMDiff

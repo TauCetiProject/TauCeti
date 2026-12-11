@@ -386,7 +386,7 @@ theorem infiniteComponent_eq_one_of_mem_range_ofRayClassCharacter {𝔪 : Modulu
     (hw : ∀ w' ∈ 𝔪.infinitePart, (w' : InfinitePlace K) ≠ w) : χ.infiniteComponent w = 1 := by
   obtain ⟨η, rfl⟩ := hχ
   refine ContinuousMonoidHom.ext fun u ↦ ?_
-  rw [infiniteComponent_apply, ContinuousMonoidHom.coe_one, Pi.one_apply,
+  rw [infiniteComponent_apply, FunLike.coe_one, Pi.one_apply,
     ofRayClassCharacter_apply_eq_one_of_mem_raySubgroup η (ofCompletion_mem_raySubgroup hw u)]
 
 open scoped Classical in

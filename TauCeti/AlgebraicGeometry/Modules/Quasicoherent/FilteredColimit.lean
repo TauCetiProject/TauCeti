@@ -76,7 +76,7 @@ instance [M.IsQuasicoherent] : IsFiltered (FiniteTypeSubobjectIndex M) :=
 
 private def finiteTypeSubobjectMonoDiagram : FiniteTypeSubobjectIndex M ⥤ MonoOver M :=
   ((orderIsoShrink (FiniteTypeSubobject M)).symm.monotone.functor) ⋙
-    (Subtype.mono_coe (p := fun S : Subobject M ↦
+    (Subtype.val_monotone (p := fun S : Subobject M ↦
       (S : X.Modules).IsQuasicoherent ∧ (S : X.Modules).IsFiniteType)).functor ⋙
     Subobject.representative
 

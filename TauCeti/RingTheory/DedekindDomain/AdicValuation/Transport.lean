@@ -98,7 +98,7 @@ theorem intValuation_ringEquiv (e : R ≃+* R') {v : HeightOneSpectrum R} {w : H
   · simp
   · have her : e r ≠ 0 := by simp [hr]
     have hspan : Ideal.span {e r} = Ideal.map e (Ideal.span {r}) := by
-      rw [Ideal.map_span, Set.image_singleton]
+      rw [Ideal.map_span, Set.image_singleton, RingHom.coe_coe]
     rw [w.intValuation_if_neg her, v.intValuation_if_neg hr, hvw, hspan,
       Ideal.count_factors_map_of_ringEquiv e]
 
@@ -200,8 +200,8 @@ theorem eq_adicCompletionCongr_of_continuous {f : v.adicCompletion K →+* w.adi
     f = (adicCompletionCongr v w σ hσ).toRingHom :=
   DFunLike.coe_injective <| (v.denseRange_algebraMap K).equalizer hf
     (continuous_adicCompletionCongr hσ) (funext fun x ↦ by
-      rw [Function.comp_apply, Function.comp_apply, hfK x, RingEquiv.toRingHom_eq_coe,
-        RingEquiv.coe_toRingHom, adicCompletionCongr_algebraMap])
+      rw [Function.comp_apply, Function.comp_apply, hfK x, RingEquiv.coe_toRingHom,
+        adicCompletionCongr_algebraMap])
 
 /-- `adicCompletionCongr` for the identity is the identity. -/
 @[simp]

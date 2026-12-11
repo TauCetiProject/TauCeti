@@ -220,7 +220,7 @@ theorem exists_hasMFDerivAt_prodMk_isComplexLinearMap_iff {g : N → M} {z : ℝ
             TangentSpace I' y →ₗ[ℝ] (ℝ × ℝ) × TangentSpace I (g y)) ↔
         IsComplexLinearMap (j' y) (J z (g y)) (g' : TangentSpace I' y →ₗ[ℝ] _) := by
     rw [floerGraphAlmostComplex_def, AlmostComplexStructure.isComplexLinearMap_skewProd_iff,
-      ContinuousLinearMap.coe_prod, LinearMap.fst_prod, LinearMap.snd_prod,
+      ContinuousLinearMap.coe_prod, LinearMap.fst_comp_prod, LinearMap.snd_comp_prod,
       ContinuousLinearMap.toLinearMap_zero, LinearMap.comp_zero, sub_zero]
     exact and_iff_right (isComplexLinearMap_zero _ _)
   constructor

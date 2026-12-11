@@ -277,7 +277,7 @@ theorem angleClass_add (f g : C(X, AddCircle p)) :
   have hg := hgV y fun i ↦ (hy i).2
   rw [Pi.sub_apply, Pi.add_apply, sub_eq_zero]
   refine angleCochain_eq_of_abs_lt _ ((abs_add_le _ _).trans_lt (by linarith)) ?_
-  simp only [AddCircle.coe_add, coe_angleCochain, ContinuousMap.add_apply]
+  simp only [AddCircle.coe_add, coe_angleCochain, add_apply]
   abel
 
 /-- If the angle cochain of `f` agrees, up to a locally zero cochain, with the coboundary

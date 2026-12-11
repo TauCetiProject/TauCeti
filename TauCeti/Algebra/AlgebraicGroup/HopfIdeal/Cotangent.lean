@@ -162,7 +162,7 @@ private theorem quotientCotangentMap_eq_mapCotangent (I : HopfIdeal k H) :
         (Algebra.ofId H (H ⧸ I.toIdeal))
         (by
           intro x hx
-          rw [Ideal.mem_comap, Algebra.ofId_apply]
+          rw [Ideal.mem_comap, RingHom.coe_coe, Algebra.ofId_apply]
           exact (BialgHom.comap_augmentationIdeal
             (Bialgebra.Quotient.mkBialgHom (R := k) I.toIdeal)).ge hx)).restrictScalars k := by
   ext x

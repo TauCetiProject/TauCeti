@@ -80,11 +80,11 @@ variable [Algebra R S]
 private theorem map_chartIdeal_tensor :
     Ideal.span (Set.range ((W.map (algebraMap R S)).chartRelation i)) =
       ((Ideal.span (Set.range (W.chartRelation i))).map
-        (Algebra.TensorProduct.includeRight (A := S) (R := R))).map
+        (Algebra.TensorProduct.includeRightRingHom (A := S) (R := R))).map
           (↑(MvPolynomial.algebraTensorAlgEquiv (σ := Fin 3) R S) :
             S ⊗[R] MvPolynomial (Fin 3) R →+* MvPolynomial (Fin 3) S) := by
   simp only [Ideal.map_span, ← Set.range_comp, Function.comp_def,
-    Algebra.TensorProduct.includeRight_apply]
+    Algebra.TensorProduct.includeRightRingHom_apply]
   apply congrArg Ideal.span
   apply congrArg Set.range
   funext k

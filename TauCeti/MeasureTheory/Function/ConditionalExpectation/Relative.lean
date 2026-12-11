@@ -774,7 +774,8 @@ theorem eLpNorm_le [SigmaFinite (μ.trim hm)] {p : ℝ≥0∞} (hp : 1 ≤ p)
     (h : IsRelativeCondExp hm μ f g) : eLpNorm g p μ ≤ eLpNorm f p μ := by
   rcases eq_top_or_lt_top (eLpNorm f p μ) with hfp | hfp
   · simp [hfp]
-  obtain ⟨A, hA, hAU, hfA⟩ := MemLp.sigmaIntegrable hm hp (memLp_iff.2 hfp)
+  obtain ⟨A, hA, hAU, hfA⟩ := MemLp.sigmaIntegrable hm hp
+    ((memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le hp).ne').2 hfp)
   -- On each piece of a disjoint cover on which `f` is integrable, `g` is Mathlib's conditional
   -- expectation of the restriction of `f`, which contracts `Lᵖ`.
   have hD : ∀ n, MeasurableSet[m] (disjointed A n) := MeasurableSet.disjointed hA
@@ -794,7 +795,9 @@ theorem eLpNorm_le [SigmaFinite (μ.trim hm)] {p : ℝ≥0∞} (hp : 1 ≤ p)
 function in `Lᵖ` is in `Lᵖ`. -/
 theorem memLp [SigmaFinite (μ.trim hm)] {p : ℝ≥0∞} (hp : 1 ≤ p) (h : IsRelativeCondExp hm μ f g)
     (hf : MemLp f p μ) : MemLp g p μ :=
-  memLp_iff.2 ((h.eLpNorm_le hp).trans_lt (memLp_iff.1 hf))
+  have hp0 : p ≠ 0 := (zero_lt_one.trans_le hp).ne'
+  (memLp_iff_eLpNorm_of_ne_zero hp0).2
+    ((h.eLpNorm_le hp).trans_lt ((memLp_iff_eLpNorm_of_ne_zero hp0).1 hf))
 
 /-- **Set-integral contraction of `p`-th powers.** If the trimmed measure is σ-finite and
 `1 ≤ p`, a relative conditional expectation `g` of an a.e. strongly measurable `f` satisfies

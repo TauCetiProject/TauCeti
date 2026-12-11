@@ -87,8 +87,8 @@ theorem star_sphereCoord [StarMul R] [ContinuousStar R] [StarModule ℝ R] :
 theorem dotProduct_sphereCoord_self [IsTopologicalSemiring R] :
     sphereCoord R ⬝ᵥ sphereCoord R = (1 : C(sphere (0 : EuclideanSpace ℝ ι) 1, R)) := by
   ext x
-  simp only [dotProduct, ContinuousMap.coe_sum, Finset.sum_apply, ContinuousMap.mul_apply,
-    sphereCoord_apply, ← map_mul, ← map_sum, ContinuousMap.one_apply]
+  simp only [dotProduct, FunLike.coe_sum, Finset.sum_apply, mul_apply,
+    sphereCoord_apply, ← map_mul, ← map_sum, one_apply]
   have hx : WithLp.ofLp (x : EuclideanSpace ℝ ι) ⬝ᵥ WithLp.ofLp (x : EuclideanSpace ℝ ι) = 1 :=
     EuclideanSpace.toLp_mem_sphere_zero_one_iff.mp x.property
   rw [dotProduct] at hx
