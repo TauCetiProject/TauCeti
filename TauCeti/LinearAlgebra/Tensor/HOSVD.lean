@@ -45,8 +45,9 @@ Tucker format, `TauCeti.hosvd_quasi_optimal`.
   values.
 * `TauCeti.hosvd_projection_error_sq_le`: the error of the higher-order singular value
   decomposition is at most the sum over the modes of the squared tails.
-* `TauCeti.tailSq_modeUnfold_le_sqDist`: the squared tail of the mode-`j` unfolding at `r j` is
-  at most the squared distance to any tensor in the Tucker format `r` (Eckart–Young).
+* `TauCeti.tailSq_modeUnfold_le_sqDist`: the squared tail of the mode-`j` unfolding at `k` is
+  at most the squared distance to any tensor whose mode-`j` unfolding has rank at most `k`
+  (Eckart–Young).
 * `TauCeti.hosvd_quasi_optimal`: the squared error of the HOSVD is at most the number of modes
   with `r j` below the unfolding rank times the squared distance to any tensor in the Tucker
   format `r`.
@@ -144,14 +145,13 @@ theorem hosvd_projection_error_sq_le {r : Fin d → ℕ} (T : (∀ i, Fin (n i))
   (sqDist_kronApply_le T U hU).trans_eq <| sum_congr rfl fun j _ ↦
     sqDist_modeApply_mul_conjTranspose_eq_tailSq T j (U j) (hU j) (hmode j)
 
-/-- **Eckart–Young along one mode.** For every tensor `w` in the Tucker format `r`, the squared
-tail `∑_{i ≥ r j} σᵢ(T_(j))²` of the singular values of the mode-`j` unfolding of `T` is at most
-the squared distance from `T` to `w`. -/
-theorem tailSq_modeUnfold_le_sqDist {r : Fin d → ℕ} (T w : (∀ i, Fin (n i)) → 𝕜)
-    (hw : IsTuckerLE r w) (j : Fin d) : tailSq (modeUnfold T j) (r j) ≤ sqDist T w := by
+/-- **Eckart–Young along one mode.** For every tensor `w` whose mode-`j` unfolding has rank at
+most `k`, the squared tail `∑_{i ≥ k} σᵢ(T_(j))²` of the singular values of the mode-`j`
+unfolding of `T` is at most the squared distance from `T` to `w`. -/
+theorem tailSq_modeUnfold_le_sqDist (T w : (∀ i, Fin (n i)) → 𝕜) (j : Fin d) {k : ℕ}
+    (hw : (modeUnfold w j).rank ≤ k) : tailSq (modeUnfold T j) k ≤ sqDist T w := by
   rw [sqDist_eq_frobenius_norm_modeUnfold_sub_sq T w j]
-  exact (isLeast_rankApproximation_frobenius_sq _ _).2
-    ⟨_, (isTuckerLE_iff_rank_modeUnfold_le r w).1 hw j, rfl⟩
+  exact (isLeast_rankApproximation_frobenius_sq _ _).2 ⟨_, hw, rfl⟩
 
 /-- **Quasi-optimality of the higher-order singular value decomposition** (Hackbusch, Corollary
 10.4). Under the hypotheses of `TauCeti.hosvd_projection_error_sq_le`, the squared error of the
@@ -166,19 +166,15 @@ theorem hosvd_quasi_optimal {r : Fin d → ℕ} (T : (∀ i, Fin (n i)) → 𝕜
     (w : (∀ i, Fin (n i)) → 𝕜) (hw : IsTuckerLE r w) :
     sqDist T (kronApply (fun j ↦ U j * (U j)ᴴ) T) ≤
       (univ.filter fun j ↦ r j < (modeUnfold T j).rank).card * sqDist T w := by
-  -- a mode with `r j` at least the unfolding rank has tail `0`
-  have hzero (j : Fin d) (hj : tailSq (modeUnfold T j) (r j) ≠ 0) :
-      r j < (modeUnfold T j).rank := by
-    refine lt_of_not_ge fun hr ↦ hj (le_antisymm ?_ (tailSq_nonneg _ _))
-    simpa using (isLeast_rankApproximation_frobenius_sq (modeUnfold T j) (r j)).2
-      ⟨modeUnfold T j, hr, rfl⟩
   calc sqDist T (kronApply (fun j ↦ U j * (U j)ᴴ) T)
       ≤ ∑ j, tailSq (modeUnfold T j) (r j) := hosvd_projection_error_sq_le T U hU hmode
     _ = ∑ j ∈ univ.filter fun j ↦ r j < (modeUnfold T j).rank,
           tailSq (modeUnfold T j) (r j) :=
-        (sum_filter_of_ne fun j _ hj ↦ hzero j hj).symm
+        (sum_filter_of_ne fun j _ hj ↦ lt_of_not_ge fun hr ↦
+          hj (tailSq_eq_zero_of_rank_le _ hr)).symm
     _ ≤ ∑ _j ∈ univ.filter fun j ↦ r j < (modeUnfold T j).rank, sqDist T w :=
-        sum_le_sum fun j _ ↦ tailSq_modeUnfold_le_sqDist T w hw j
+        sum_le_sum fun j _ ↦ tailSq_modeUnfold_le_sqDist T w j
+          ((isTuckerLE_iff_rank_modeUnfold_le r w).1 hw j)
     _ = _ := by rw [sum_const, nsmul_eq_mul]
 
 end TauCeti
