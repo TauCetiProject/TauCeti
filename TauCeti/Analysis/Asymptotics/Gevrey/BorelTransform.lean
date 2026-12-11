@@ -41,7 +41,7 @@ the identity; the levels of the theory are the `k > 0`.
   of level `k` of `a` is Gevrey of order `s` exactly when `a` is Gevrey of order `s + 1 / k`.
 * `TauCeti.isGevrey_zero_iff_radius_ofScalars_pos`: a scalar series is Gevrey of order `0`
   exactly when it has a positive radius of convergence.
-* `TauCeti.isGevrey_iff_radius_borelTransform_pos`: a complex series is Gevrey of order `1 / k`
+* `TauCeti.isGevrey_iff_radius_borelTransform_pos`: a scalar series is Gevrey of order `1 / k`
   exactly when its Borel transform of level `k` has a positive radius of convergence.
 
 ## References
@@ -89,6 +89,20 @@ theorem borelTransform_add [AddZeroClass E] [DistribSMul ℝ E] (k : ℝ) (a b :
     borelTransform k (a + b) = borelTransform k a + borelTransform k b := by
   funext n
   simp [borelTransform_apply, smul_add]
+
+/-- The Borel transform commutes with negation. -/
+@[simp]
+theorem borelTransform_neg [AddGroup E] [DistribSMul ℝ E] (k : ℝ) (a : ℕ → E) :
+    borelTransform k (-a) = -borelTransform k a := by
+  funext n
+  simp [borelTransform_apply]
+
+/-- The Borel transform commutes with subtraction. -/
+@[simp]
+theorem borelTransform_sub [AddGroup E] [DistribSMul ℝ E] (k : ℝ) (a b : ℕ → E) :
+    borelTransform k (a - b) = borelTransform k a - borelTransform k b := by
+  funext n
+  simp [borelTransform_apply, smul_sub]
 
 /-- The Borel transform commutes with scalar multiplication. -/
 @[simp]
@@ -188,12 +202,13 @@ theorem isGevrey_zero_iff_radius_ofScalars_pos {𝕜 : Type*} [NontriviallyNorme
     rw [inv_pow, ← div_eq_mul_inv, le_div_iff₀ (by positivity)]
     simpa using hC n
 
-/-- **Gevrey order and Borel radius.** For `k ≥ 0`, in particular for a level `k > 0`, a complex
-series is Gevrey of order `1 / k` exactly when its Borel transform of level `k` has a positive
-radius of convergence. -/
-theorem isGevrey_iff_radius_borelTransform_pos {k : ℝ} (hk : 0 ≤ k) (a : ℕ → ℂ) :
+/-- **Gevrey order and Borel radius.** For `k ≥ 0`, in particular for a level `k > 0`, a series
+over a nontrivially normed field that is a real normed space is Gevrey of order `1 / k` exactly
+when its Borel transform of level `k` has a positive radius of convergence. -/
+theorem isGevrey_iff_radius_borelTransform_pos {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+    [NormedSpace ℝ 𝕜] {k : ℝ} (hk : 0 ≤ k) (a : ℕ → 𝕜) :
     IsGevrey (1 / k) a ↔
-      0 < (FormalMultilinearSeries.ofScalars ℂ (borelTransform k a)).radius := by
+      0 < (FormalMultilinearSeries.ofScalars 𝕜 (borelTransform k a)).radius := by
   rw [← isGevrey_zero_iff_radius_ofScalars_pos, isGevrey_borelTransform_iff hk, zero_add]
 
 end TauCeti

@@ -113,6 +113,11 @@ section Seminormed
 
 variable {E : Type*} [SeminormedAddGroup E] {s t : ℝ} {a b : ℕ → E}
 
+/-- The zero series is Gevrey of every order. -/
+@[simp]
+theorem IsGevrey.zero : IsGevrey s (fun _ ↦ (0 : E)) := by
+  exact ⟨0, 1, by simp⟩
+
 theorem IsGevrey.neg (h : IsGevrey s a) : IsGevrey s (fun n ↦ -a n) :=
   h.of_norm_le fun n ↦ (norm_neg (a n)).le
 
