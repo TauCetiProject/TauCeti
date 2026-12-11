@@ -115,13 +115,11 @@ theorem measurableSet_shiftedDyadicFiltration_shiftedDyadicCube_iff [Nonempty ι
   refine ⟨fun h => ?_, fun h => measurableSet_shiftedDyadicFiltration_shiftedDyadicCube a h m⟩
   have := Fintype.ofFinite ι
   rw [shiftedDyadicFiltration_eq_comap] at h
-  obtain ⟨S, -, hS⟩ := MeasurableSpace.measurableSet_comap.1 h
   obtain ⟨x, hx⟩ := shiftedDyadicCube_nonempty a k m
   -- The cube of level `-n` containing `x` lies in the cube of level `k`, so its volume is smaller.
   have hsub : shiftedDyadicCube a (-n) (shiftedDyadicIndex a (-n) x) ⊆ shiftedDyadicCube a k m := by
-    intro y hy
-    rw [← hS] at hx ⊢
-    rwa [mem_preimage, mem_shiftedDyadicCube.1 hy]
+    rw [← preimage_shiftedDyadicIndex_singleton]
+    exact h.preimage_singleton_subset_of_comap hx
   have hle := measure_mono (μ := volume) hsub
   rwa [volume_shiftedDyadicCube, volume_shiftedDyadicCube,
     ENNReal.ofReal_le_ofReal_iff (by positivity),

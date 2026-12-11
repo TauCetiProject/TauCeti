@@ -22,6 +22,7 @@ import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.FiniteSupport
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.OperatorField
 import TauCeti.MeasureTheory.Integral.IntegrableOn
+import TauCeti.MeasureTheory.Measure.Trim
 import TauCeti.MeasureTheory.Measure.Typeclasses.SFinite
 import TauCeti.Order.ConditionallyCompleteLattice.Indexed
 import TauCeti.Topology.Algebra.InfiniteSum.Basic
@@ -895,13 +896,10 @@ theorem sigmaIntegrable_comap_iff :
     SigmaIntegrable (MeasurableSpace.comap cell ⊤) f μ ↔ ∀ i, IntegrableOn f (cell ⁻¹' {i}) μ := by
   refine ⟨fun ⟨A, hA, hAU, hfA⟩ i ↦ ?_, fun hf ↦ ?_⟩
   · -- A cover set meeting a fibre is a union of fibres, so it contains the whole fibre.
-    rcases (cell ⁻¹' {i}).eq_empty_or_nonempty with he | ⟨x, hx⟩
+    rcases (cell ⁻¹' {i}).eq_empty_or_nonempty with he | ⟨x, rfl : cell x = i⟩
     · simp [he]
     obtain ⟨n, hn⟩ := mem_iUnion.1 (hAU ▸ mem_univ x)
-    obtain ⟨S, -, hS⟩ := hA n
-    refine (hfA n).mono_set fun y hy ↦ ?_
-    rw [← hS] at hn ⊢
-    rwa [mem_preimage, (mem_singleton_iff.1 hy).trans (mem_singleton_iff.1 hx).symm]
+    exact (hfA n).mono_set ((hA n).preimage_singleton_subset_of_comap hn)
   · -- Enumerate the fibres through an injection `ι → ℕ`.
     obtain ⟨e, he⟩ := Countable.exists_injective_nat ι
     refine ⟨fun n ↦ cell ⁻¹' (e ⁻¹' {n}), fun n ↦ ⟨_, trivial, rfl⟩,

@@ -66,13 +66,10 @@ theorem _root_.MeasureTheory.LocallyIntegrable.ae_tendsto_setAverage_shiftedDyad
       (by rw [hgen]; exact hf.aestronglyMeasurable)
   have havg (N : ℕ) : IsRelativeCondExp (ℱ.le N) μ f fun x =>
       ⨍ y in shiftedDyadicCube a (-N) (shiftedDyadicIndex a (-N) x), f y ∂μ := by
-    -- The level `ℱ N` is the level at time `N`, on which the inclusion proof in the statement
-    -- depends, so transport the statement together with that proof.
-    obtain ⟨_, h⟩ : ∃ hm : ℱ N ≤ _, IsRelativeCondExp hm μ f fun x =>
-        ⨍ y in shiftedDyadicCube a (-N) (shiftedDyadicIndex a (-N) x), f y ∂μ :=
-      (Filtration.comp_apply (shiftedDyadicFiltration a) (τ := ((↑) : ℕ → ℤ)) _ N).symm ▸
-        ⟨_, isRelativeCondExp_shiftedDyadicFiltration a hf N⟩
-    exact h
+    -- `ℱ N` is the level of the shifted dyadic filtration at time `N` (`Filtration.comp_apply`),
+    -- which is not definitional outside Mathlib since `Filtration.comp` is not exposed.
+    convert isRelativeCondExp_shiftedDyadicFiltration a hf N using 1
+    exact Filtration.comp_apply ..
   filter_upwards [hu.tendsto_ae_of_isRelativeCondExp (fun N _ => havg N) hlim] with x hx
   rw [← Nat.map_cast_int_atTop, tendsto_map'_iff]
   exact hx

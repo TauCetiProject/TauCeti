@@ -7,6 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Measure.Lebesgue.DyadicCube
 import TauCeti.MeasureTheory.Constructions.Polish.SeparatesPoints
+import TauCeti.MeasureTheory.Measure.Trim
 
 /-!
 # Shifted dyadic grids
@@ -268,12 +269,10 @@ cube of a coarser level is a union of cubes of a finer level. -/
 theorem antitone_comap_shiftedDyadicIndex (a : ι → Fin 3) :
     Antitone fun k => MeasurableSpace.comap (shiftedDyadicIndex a k) ⊤ := by
   intro j k hjk s hs
-  obtain ⟨S, -, rfl⟩ := MeasurableSpace.measurableSet_comap.1 hs
   refine MeasurableSpace.measurableSet_comap.2
-    ⟨shiftedDyadicIndex a j '' (shiftedDyadicIndex a k ⁻¹' S), trivial,
-      Subset.antisymm ?_ (subset_preimage_image _ _)⟩
-  rintro x ⟨y, hy, hyx⟩
-  rwa [mem_preimage, ← shiftedDyadicIndex_eq_of_le hjk hyx]
+    ⟨shiftedDyadicIndex a j '' s, trivial, Subset.antisymm ?_ (subset_preimage_image _ _)⟩
+  rintro y ⟨x, hx, hxy⟩
+  exact hs.preimage_singleton_subset_of_comap hx (shiftedDyadicIndex_eq_of_le hjk hxy).symm
 
 section Finite
 
