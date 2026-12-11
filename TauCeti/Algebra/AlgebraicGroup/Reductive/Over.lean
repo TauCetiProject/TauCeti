@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Smooth.Fiberwise
-import TauCeti.Algebra.AlgebraicGroup.Reductive.AlgebraicallyClosed
+import TauCeti.Algebra.AlgebraicGroup.Reductive.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Reductive.Product
 
 /-!
@@ -25,6 +25,11 @@ from the choice of a maximal torus. Its base-change theorem permits an integral 
 and its specializations to be recognized using the same condition. Direct products of reductive
 group schemes are reductive, because scalar extension commutes with tensor products of
 coordinate Hopf algebras.
+
+Reductivity over a field is invariant under every field extension
+(`TauCeti.reductiveCommHopfAlgProperty.baseChange_iff`). Hence every fiber of a reductive group
+scheme is reductive, not only the geometric ones, and reductivity over a ring descends along
+faithfully flat ring maps, in every characteristic.
 
 ## References
 
@@ -81,8 +86,17 @@ after extension to `AlgebraicClosure k`, which is a geometric fiber. -/
 theorem fiber (hH : reductiveCommHopfAlgPropertyOver R H)
     (k : Type u) [Field k] [Algebra R k] :
     reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.baseChange (K := k) H) :=
-  reductiveCommHopfAlgProperty.of_baseChange_algebraicClosure
+  reductiveCommHopfAlgProperty.of_baseChange (K := AlgebraicClosure k)
     (((reductiveCommHopfAlgPropertyOver_iff k _).mp (hH.baseChange k)).2 (AlgebraicClosure k))
+
+/-- **Reductivity descends along faithfully flat base change.** If `R → S` is faithfully flat and
+`S ⊗[R] H` is reductive over `S`, then `H` is reductive over `R`, in every characteristic. -/
+theorem of_baseChange_of_faithfullyFlat (S : Type u) [CommRing S] [Algebra R S]
+    [Module.FaithfullyFlat R S]
+    (hH : reductiveCommHopfAlgPropertyOver S (FiniteTypeCommHopfAlgCat.baseChange (K := S) H)) :
+    reductiveCommHopfAlgPropertyOver R H :=
+  smoothFiberwiseCommHopfAlgPropertyOver.of_baseChange_of_faithfullyFlat
+    (fun _ _ _ _ _ _ _ _ ↦ reductiveCommHopfAlgProperty.of_baseChange) S hH
 
 /-- **A direct product of reductive group schemes over a ring is reductive.** The tensor product
 is the coordinate Hopf algebra of the direct product of groups. -/
