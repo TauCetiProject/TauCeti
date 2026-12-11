@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.Multiquadratic.Cyclotomic.RootsOfUnity
 public import Mathlib.NumberTheory.NumberField.Units.Basic
 import Mathlib.NumberTheory.NumberField.Cyclotomic.Basic
+import TauCeti.NumberTheory.NumberField.Basic
 import TauCeti.NumberTheory.NumberField.Units.Torsion
 
 /-!
@@ -33,19 +34,14 @@ theorem torsionOrder_eq_of_range_subset_sup_adjoin {K : Type*} [Field K]
     (hx : x ^ 2 = (oddPrimeDiscriminant p : ℂ))
     (hι : Set.range ι ⊆ ↑(ℚ⟮ι ζ⟯ ⊔ ℚ⟮x⟯)) : torsionOrder K = n := by
   have hζ' := hζ.map_of_injective ι.injective
-  -- The image lies in a finite extension of ℚ, so K is itself a number field.
-  have : CharZero K := ⟨fun a b hab ↦ Nat.cast_injective (R := ℂ) (by
-    simpa only [map_natCast] using congrArg ι hab)⟩
-  have : FiniteDimensional ℚ ℚ⟮ι ζ⟯ := adjoin.finiteDimensional
-    (IsIntegral.of_pow (NeZero.pos n) (by rw [hζ'.pow_eq_one]; exact isIntegral_one))
-  have : FiniteDimensional ℚ ℚ⟮x⟯ := adjoin.finiteDimensional
-    (IsIntegral.of_pow (by decide : 0 < 2) (hx ▸ isIntegral_intCast _))
-  let f := ι.toRatAlgHom.codRestrict (ℚ⟮ι ζ⟯ ⊔ ℚ⟮x⟯).toSubalgebra
-    (fun z ↦ hι ⟨z, rfl⟩)
-  have : FiniteDimensional ℚ (ℚ⟮ι ζ⟯ ⊔ ℚ⟮x⟯).toSubalgebra :=
-    (inferInstance : FiniteDimensional ℚ (ℚ⟮ι ζ⟯ ⊔ ℚ⟮x⟯ : IntermediateField ℚ ℂ))
-  have : FiniteDimensional ℚ K := FiniteDimensional.of_injective f.toLinearMap f.injective
-  have : NumberField K := ⟨⟩
+  have : NumberField K := by
+    have : FiniteDimensional ℚ ℚ⟮ι ζ⟯ := adjoin.finiteDimensional
+      (IsIntegral.of_pow (NeZero.pos n) (by rw [hζ'.pow_eq_one]; exact isIntegral_one))
+    have : FiniteDimensional ℚ ℚ⟮x⟯ := adjoin.finiteDimensional
+      (IsIntegral.of_pow (by decide : 0 < 2) (hx ▸ isIntegral_intCast _))
+    have : NumberField (ℚ⟮ι ζ⟯ ⊔ ℚ⟮x⟯ : IntermediateField ℚ ℂ) := ⟨⟩
+    exact (ι.codRestrict (ℚ⟮ι ζ⟯ ⊔ ℚ⟮x⟯ : IntermediateField ℚ ℂ)
+      (fun z ↦ hι ⟨z, rfl⟩)).numberField
   obtain ⟨z, hz⟩ := TauCeti.NumberField.Units.exists_isPrimitiveRoot_torsionOrder (K := K)
   have hz' := hz.map_of_injective ι.injective
   obtain ⟨k, _, hk⟩ := hζ'.eq_pow_of_mem_sup_adjoin_of_sq_eq_oddPrimeDiscriminant

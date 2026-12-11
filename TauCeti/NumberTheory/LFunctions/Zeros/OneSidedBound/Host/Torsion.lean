@@ -5,12 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.HostField
-public import Mathlib.NumberTheory.NumberField.CMField
+public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Host.Field
 public import Mathlib.NumberTheory.NumberField.Units.Basic
-import Mathlib.NumberTheory.NumberField.Cyclotomic.Basic
 import TauCeti.NumberTheory.Multiquadratic.Cyclotomic.Torsion
-import TauCeti.NumberTheory.NumberField.CMField.Basic
 
 /-!
 # Torsion units of the cyclotomic host
@@ -26,7 +23,7 @@ cyclotomic compositum, corresponding to `New.Parameters.exists_zeta_pow_eq` in
 
 public section
 
-open IntermediateField NumberField NumberField.IsCMField NumberField.Units
+open IntermediateField NumberField.Units
 
 namespace TauCeti.OneSidedBound.Parameters
 
@@ -35,36 +32,18 @@ namespace TauCeti.OneSidedBound.Parameters
     torsionOrder (P.hostField s) = P.q₁ s := by
   let E := P.hostField s
   let ι := algebraMap E ℂ
-  have heven : Even (P.q₁ s) := even_iff_two_dvd.mpr
-    ((dvd_pow_self 2 (Nat.succ_ne_zero s)).trans (P.two_pow_succ_dvd_q₁ s))
+  have heven : Even (P.q₁ s) := even_iff_two_dvd.mpr (P.two_dvd_q₀.trans (P.q₀_dvd_q₁ s))
   have hlarge : 3 < P.d := (by decide : 3 < 64).trans P.sixty_four_lt_d
   have hD : Multiquadratic.oddPrimeDiscriminant P.d = -(P.d : ℤ) :=
     Multiquadratic.oddPrimeDiscriminant_of_mod_four_eq_three (by have := P.d_mod_eight; omega)
-  have hx : (QuadraticAlgebra.sqrtRadicand (-(P.d : ℚ))) ^ 2 =
-      (Multiquadratic.oddPrimeDiscriminant P.d : ℂ) := by
-    rw [hD]
-    simp [sq]
+  have hx : (P.baseRoot : ℂ) ^ 2 = (Multiquadratic.oddPrimeDiscriminant P.d : ℂ) := by
+    rw [P.coe_baseRoot_sq, hD]
+    simp
   refine (P.isPrimitiveRoot_hostRoot s).torsionOrder_eq_of_range_subset_sup_adjoin
     ι heven P.prime_d hlarge hx ?_
   rintro _ ⟨z, rfl⟩
-  rw [sup_comm, ← P.baseField_eq_adjoin, IntermediateField.algebraMap_apply,
+  rw [sup_comm, P.coe_baseRoot, ← P.baseField_eq_adjoin, IntermediateField.algebraMap_apply,
     P.coe_hostRoot, ← P.hostField_restrictScalars]
   exact (IntermediateField.mem_restrictScalars ℚ).2 z.property
-
-/-- Every finite-order element of the host is a power of its chosen cyclotomic generator. -/
-theorem exists_hostRoot_pow_eq_of_isOfFinOrder (P : Parameters) (s : ℕ)
-    {z : P.hostField s} (hz : IsOfFinOrder z) : ∃ k < P.q₁ s, P.hostRoot s ^ k = z := by
-  have : NeZero (orderOf z) := ⟨hz.orderOf_pos.ne'⟩
-  have hdvd := dvd_torsionOrder_of_isPrimitiveRoot (IsPrimitiveRoot.orderOf z)
-  rw [P.torsionOrder_hostField s] at hdvd
-  exact (P.isPrimitiveRoot_hostRoot s).eq_pow_of_pow_eq_one (orderOf_dvd_iff_pow_eq_one.mp hdvd)
-
-/-- Complex conjugation of the host inverts its chosen cyclotomic generator, corresponding to
-`New.Parameters.star_zeta` in the upstream source cited above. -/
-@[simp] theorem complexConj_hostRoot (P : Parameters) (s : ℕ) :
-    complexConj (P.hostField s) (P.hostRoot s) = (P.hostRoot s)⁻¹ := by
-  have hζ := P.isPrimitiveRoot_hostRoot s
-  exact eq_inv_of_mul_eq_one_right
-    (mul_complexConj_eq_one_of_pow_eq (NeZero.ne (P.q₁ s)) hζ.pow_eq_one (by simp))
 
 end TauCeti.OneSidedBound.Parameters
