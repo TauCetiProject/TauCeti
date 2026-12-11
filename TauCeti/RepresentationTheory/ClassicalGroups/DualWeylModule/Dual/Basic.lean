@@ -15,6 +15,7 @@ import Mathlib.LinearAlgebra.Matrix.Permutation
 import TauCeti.Algebra.Ring.Int.Units
 import TauCeti.LinearAlgebra.ExteriorPower.WedgePairing
 import TauCeti.LinearAlgebra.Matrix.Compound
+import TauCeti.Logic.Equiv.Fin.Basic
 import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Tensor.Complement
 
 /-!
@@ -155,11 +156,6 @@ theorem complFilling_apply_rev (hrow : μ'.rowLen 0 = μ.rowLen 0)
   rw [complFilling_eq_complEquiv hrow hcol]
   exact ColumnStrictFilling.complEquiv_apply_apply (Fin.revPerm.trans (finCongr hrow.symm)) hcol S j
 
-private theorem complColumnEquiv_symm (hrow : μ'.rowLen 0 = μ.rowLen 0) :
-    (Fin.revPerm.trans (finCongr hrow.symm)).symm = Fin.revPerm.trans (finCongr hrow) := by
-  ext j
-  simp [Fin.cast_rev]
-
 /-- The row set at a target column complements the row set at the reversed source column. -/
 @[simp]
 theorem complFilling_apply (hrow : μ'.rowLen 0 = μ.rowLen 0)
@@ -172,7 +168,7 @@ theorem complFilling_apply (hrow : μ'.rowLen 0 = μ.rowLen 0)
   refine SetLike.ext fun x ↦ ?_
   rw [complFilling_eq_complEquiv hrow hcol, ColumnStrictFilling.mem_complEquiv_apply_iff
     (Fin.revPerm.trans (finCongr hrow.symm)) hcol, Set.powersetCard.mem_compl,
-    complColumnEquiv_symm hrow, Equiv.trans_apply, Fin.revPerm_apply, finCongr_apply]
+    revPerm_trans_finCongr_symm, Equiv.trans_apply, Fin.revPerm_apply, finCongr_apply]
 
 /-- The inverse of `complFilling hrow hcol` is `complFilling` for the swapped diagrams. -/
 @[simp]
@@ -184,7 +180,7 @@ theorem complFilling_symm (hrow : μ'.rowLen 0 = μ.rowLen 0)
     ColumnStrictFilling.complEquiv_symm (Fin.revPerm.trans (finCongr hrow.symm)) hcol,
     complFilling_eq_complEquiv hrow.symm (compl_colLen_symm hrow hcol)]
   congr 1
-  exact complColumnEquiv_symm hrow
+  exact revPerm_trans_finCongr_symm hrow.symm
 
 private theorem prod_col_rev (hrow : μ'.rowLen 0 = μ.rowLen 0) {M : Type*} [CommMonoid M]
     (f : Fin (μ'.rowLen 0) → M) :
