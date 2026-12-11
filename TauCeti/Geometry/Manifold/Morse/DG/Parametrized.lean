@@ -93,8 +93,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `homologyMap_eqToHom_comp_dgMorseComplexContinuationHom_curry_eq`: the continuation maps along
   `Φ 1` and along `Φ 0` agree on DG Morse homology.
 * `homologyMap_dgMorseComplexContinuationHom_eq`, `homologyMap_dgMorseComplexDirectHom_eq`: on DG
-  Morse homology, the continuation map and the direct map along `φ` do not depend on the
-  continuation chain system.
+  Morse homology, the continuation map and the direct map along `φ` agree for any two continuation
+  chain systems joined by a parametrized chain system on the constant homotopy at `φ`.
 
 ## References
 
@@ -298,7 +298,8 @@ between the continuation maps of these two cocycles, for every DG local system o
 continuation maps start from the DG Morse complex of `M` evaluated through `ψ`; the maps
 `TauCeti.IsAdaptedPseudoGradient.dgMorseComplexContinuationHom` along `Φ 0` and `Φ 1` instead
 start from the complexes evaluated through `θ ∘ Φ 0` and `θ ∘ Φ 1`, which are equal to `ψ` but
-not definitionally, and this file does not transport them. -/
+not definitionally. `TauCeti.IsAdaptedPseudoGradient.dgMorseComplexParametrizedHomotopy` reads
+these maps on the complex for `ψ`. -/
 def morseParametrizedCocycle :
     ParametrizedCocycle
       (hX₀.morseContinuationCocycle (Φ.curry 0) hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁
@@ -525,14 +526,12 @@ def dgMorseComplexContinuationHomHomotopy :
       (hX₀.dgMorseComplexContinuationHom φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθφ hθ T' 𝓕)
       (hX₀.dgMorseComplexContinuationHom φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθφ hθ T 𝓕) :=
   -- The ends `(φ.comp ContinuousMap.snd).curry λ` of the constant homotopy are `φ` by definition,
-  -- so the continuation cocycles of `T` and `T'` along `φ` are those at the ends of the
-  -- parametrized cocycle of `η`, the homotopy lying over `Y` with `ψ = θ ∘ φ`.
-  (Homotopy.ofEq (hX₀.dgMorseComplexContinuationHom_def φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁
-    hθφ hθ T' 𝓕)).trans <|
-    ((hX₀.morseParametrizedCocycle (φ.comp ContinuousMap.snd) hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀
-      hdense₁ (ψ := θ.comp φ) (fun _ _ ↦ rfl) hθφ hθ η).homotopy 𝓕.isDGRightModule).trans
-    (Homotopy.ofEq (hX₀.dgMorseComplexContinuationHom_def φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀
-      hdense₁ hθφ hθ T 𝓕).symm)
+  -- the homotopy lying over `Y` with `ψ = θ ∘ φ`, so the `eqToHom` factors of
+  -- `dgMorseComplexParametrizedHomotopy` compare a DG Morse complex with itself.
+  (Homotopy.ofEq (Category.id_comp _).symm).trans <|
+    (hX₀.dgMorseComplexParametrizedHomotopy (φ.comp ContinuousMap.snd) hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁
+      hdense₀ hdense₁ (ψ := θ.comp φ) (fun _ _ ↦ rfl) hθφ hθ η 𝓕).trans
+    (Homotopy.ofEq (Category.id_comp _))
 
 /-- The components of the chain homotopy between the continuation maps of `T'` and of `T` along
 `φ` are those of the homotopy of the parametrized cocycle of `η` on the constant homotopy at `φ`. -/
@@ -542,10 +541,13 @@ theorem dgMorseComplexContinuationHomHomotopy_hom (i j : ℤ) :
         𝓕).hom i j =
       ((hX₀.morseParametrizedCocycle (φ.comp ContinuousMap.snd) hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀
         hdense₁ (ψ := θ.comp φ) (fun _ _ ↦ rfl) hθφ hθ η).homotopy 𝓕.isDGRightModule).hom i j :=
-  -- By `Homotopy.trans_hom` and `Homotopy.ofEq_hom` the components are `0 + (h + 0)`. These hold
-  -- by definition, and `rw` cannot use them here: the DG Morse complexes in the types unfold to
-  -- twisted complexes only at default transparency.
-  (zero_add _).trans (add_zero _)
+  -- By `Homotopy.trans_hom` and `Homotopy.ofEq_hom` the components are `0 + (h + 0)`, with `h`
+  -- those of `dgMorseComplexParametrizedHomotopy`. These hold by definition, and `rw` cannot use
+  -- them here: the DG Morse complexes in the types unfold to twisted complexes only at default
+  -- transparency.
+  ((zero_add _).trans (add_zero _)).trans
+    (hX₀.dgMorseComplexParametrizedHomotopy_hom (φ.comp ContinuousMap.snd) hX₁ h₀ h₁ hf₀ hf₁ hc₀
+      hc₁ hdense₀ hdense₁ (ψ := θ.comp φ) (fun _ _ ↦ rfl) hθφ hθ η 𝓕 i j)
 
 include η in
 /-- **The continuation map of DG Morse complexes along `φ` on DG Morse homology does not depend on
