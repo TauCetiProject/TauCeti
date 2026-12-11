@@ -9,6 +9,7 @@ public import TauCeti.Probability.Quantile
 import Mathlib.Analysis.Convex.Continuous
 import Mathlib.Analysis.Convex.Deriv
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import TauCeti.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.MeasureTheory.Integral.LayerCake
 
 /-!
