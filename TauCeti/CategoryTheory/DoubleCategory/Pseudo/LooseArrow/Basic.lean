@@ -1157,16 +1157,14 @@ variable {D : Type u} [Category.{v} D] [PseudoDoubleCategory.{u, v, w, x} D]
 
 /-- Composing a loose-arrow morphism with endpoint transport does not change its cell,
 up to heterogeneous equality. -/
-theorem comp_eqToHom_cell {a b c d : D} {m : Loose a b} {n' : Loose c d}
+theorem comp_eqToHom_cell_heq {a b c d : D} {m : Loose a b} {n' : Loose c d}
     {X : LooseArrow D} (α : (⟨a, b, m⟩ : LooseArrow D) ⟶ X)
     (h : X = (⟨c, d, n'⟩ : LooseArrow D)) :
     (α ≫ eqToHom h).cell ≍ α.cell := by
   subst h
   rw [eqToHom_refl, Category.comp_id]
 
-/-- To prove a property of a fiber of `srcTgt D`, it suffices to consider canonical loose arrows
-with reflexive endpoint identification. -/
-theorem fiber_ind {a b : D}
+private theorem fiber_ind {a b : D}
     {motive : Functor.Fiber (PseudoDoubleCategory.srcTgt.{u, v, w, x} D) (a, b) → Prop}
     (mk : ∀ m : Loose a b, motive ⟨⟨a, b, m⟩, rfl⟩)
     (X : Functor.Fiber (PseudoDoubleCategory.srcTgt.{u, v, w, x} D) (a, b)) :
@@ -1203,6 +1201,15 @@ theorem looseHomInclusion_map {a b : D} {m n : LooseHom a b} (α : m ⟶ n) :
 def looseHomToFiber (a b : D) :
     LooseHom a b ⥤ Functor.Fiber (PseudoDoubleCategory.srcTgt.{u, v, w, x} D) (a, b) :=
   Functor.Fiber.inducedFunctor (F := looseHomInclusion a b) rfl
+
+/-- To prove a property of a fiber of `srcTgt D`, it suffices to consider canonical loose arrows
+with reflexive endpoint identification. -/
+theorem fiber_induction {a b : D}
+    {motive : Functor.Fiber (PseudoDoubleCategory.srcTgt.{u, v, w, x} D) (a, b) → Prop}
+    (mk : ∀ m : LooseHom a b, motive ((looseHomToFiber a b).obj m))
+    (X : Functor.Fiber (PseudoDoubleCategory.srcTgt.{u, v, w, x} D) (a, b)) :
+    motive X :=
+  fiber_ind mk X
 
 /-- A morphism in the fiber between loose arrows with fixed endpoints has identity frames. -/
 theorem fiber_hom_left_right {a b : D} {m n : LooseHom a b}
