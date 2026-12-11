@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Probability.Kernel.Posterior
 public import TauCeti.Probability.Distributions.BetaBinomial.Basic
-import TauCeti.Probability.Distributions.Beta.Measurability
 import TauCeti.Probability.Kernel.Posterior
 
 /-!
