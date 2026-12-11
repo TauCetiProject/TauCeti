@@ -61,7 +61,8 @@ non-integrable square the Bochner integral is the junk value `0`.
 The definitions and the statements follow `MSSS/Geostatistics/Kriging.lean` of B. Braams,
 `lean-MSSS` (<https://github.com/bjbraams/lean-MSSS>): `designMatrix`, `ukMSE`,
 `IsUnbiasedPredictor`, `IsBLUP`, `blupWeights`, `isUnbiasedPredictor_iff`,
-`exists_isUnbiasedPredictor_iff`, `isBLUP_iff`, `exists_krigingSystem` and `IsBLUP.ae_eq`. The
+`exists_isUnbiasedPredictor_iff`, `isBLUP_iff`, `exists_krigingSystem`, `IsBLUP.ae_eq` and
+`ukMSE_eq_of_krigingSystem` (the same name there, with the opposite multiplier sign). The
 proofs of the unbiasedness criterion and of the kriging system are adapted from there.
 
 ## References

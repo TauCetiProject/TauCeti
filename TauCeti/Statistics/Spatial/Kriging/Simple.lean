@@ -109,6 +109,12 @@ theorem posSemidef_obsCov [Finite ι] {P : Measure Ω} [IsFiniteMeasure P] {Z : 
     (hZ : IsSecondOrderField Z P) (x : ι → T) : (obsCov P Z x).PosSemidef :=
   posSemidef_covariance fun i ↦ hZ.memLp (x i)
 
+/-- A nonsingular observation covariance matrix of a second-order field is positive definite. -/
+theorem posDef_obsCov_of_isUnit_det [Fintype ι] [DecidableEq ι] {P : Measure Ω}
+    [IsFiniteMeasure P] {Z : T → Ω → ℝ} (hZ : IsSecondOrderField Z P) (x : ι → T)
+    (hK : IsUnit (obsCov P Z x).det) : (obsCov P Z x).PosDef :=
+  (posSemidef_obsCov hZ x).posDef_iff_isUnit.2 ((isUnit_iff_isUnit_det _).2 hK)
+
 /-- The quadratic form of the covariance matrix at `w` is the variance of `∑ wᵢ Z(xᵢ)`. -/
 theorem dotProduct_obsCov_mulVec [Fintype ι] {P : Measure Ω} [IsFiniteMeasure P]
     {Z : T → Ω → ℝ} (hZ : IsSecondOrderField Z P) (x : ι → T) (w : ι → ℝ) :

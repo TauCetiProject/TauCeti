@@ -33,8 +33,8 @@ In statistics this is the system of generalized least squares and of universal k
   `Matrix.PosDef.det_borderedMatrix_ne_zero`: this holds for positive definite `K` and `F` of
   full column rank.
 
-The proofs are adapted from `isBLUP_iff`, `exists_krigingSystem` and
-`det_borderedMatrix_ne_zero_iff` in
+The proofs are adapted from `isBLUP_iff`, `exists_krigingSystem`,
+`det_borderedMatrix_ne_zero_iff` and `det_borderedMatrix_ne_zero_of_posDef` in
 `MSSS/Geostatistics/Kriging.lean` of B. Braams, `lean-MSSS`
 (<https://github.com/bjbraams/lean-MSSS>), where they are stated for covariance matrices.
 
