@@ -39,7 +39,8 @@ Fock multipliers and `Δ_f` do not vanish, neither does `Δ`
 ## Main results
 
 * `TauCeti.WeilData.weilMultiplier_one`, `TauCeti.WeilData.weilMultiplier_inv`,
-  `TauCeti.WeilData.weilMultiplier_ne_zero`: `Δ(1) = 1`, `Δ(g⁻¹) = conj Δ(g)` and `Δ(g) ≠ 0`.
+  `TauCeti.WeilData.weilMultiplier_ne_zero`, `TauCeti.WeilData.continuous_weilMultiplier`:
+  `Δ(1) = 1`, `Δ(g⁻¹) = conj Δ(g)`, `Δ(g) ≠ 0`, and `Δ` is continuous.
 * `TauCeti.WeilData.weilMultiplier_ofFinite`, `TauCeti.WeilData.weilMultiplier_ofInfinite`: the
   restrictions of `Δ` to `G_f` and to `G_∞(s)`.
 
@@ -74,14 +75,14 @@ of `g` read through `Φ_w` (`TauCeti.CMType.unitaryAt`, whose target `U(diag s)(
 unitary group `U(s)` of the Fock model), times the finite multiplier `Δ_f(g_f)`. -/
 def weilMultiplier (g : adelicUnitaryGroup E s) : ℂ :=
   (∏ w : InfinitePlace E, Fock.multiplier s
-    (MulEquiv.subgroupCongr (Fock.unitaryGroup_eq_unitaryGroupOf_diagonal s).symm
+    (MulEquiv.subgroupCongr (congrArg unitaryGroupOf (Fock.signMatrix_eq_diagonal s)).symm
       (Φ.unitaryAt w s (adelicUnitaryGroup.infinitePart E s g)))) *
       W.finMultiplier (adelicUnitaryGroup.finitePart E s g : GL ι 𝔸ᶠ[E])
 
 /-- The defining formula `Δ(g) = ∏_w Δ_∞(g_w) · Δ_f(g_f)`. -/
 theorem weilMultiplier_def (g : adelicUnitaryGroup E s) :
     W.weilMultiplier g = (∏ w : InfinitePlace E, Fock.multiplier s
-      (MulEquiv.subgroupCongr (Fock.unitaryGroup_eq_unitaryGroupOf_diagonal s).symm
+      (MulEquiv.subgroupCongr (congrArg unitaryGroupOf (Fock.signMatrix_eq_diagonal s)).symm
         (Φ.unitaryAt w s (adelicUnitaryGroup.infinitePart E s g)))) *
         W.finMultiplier (adelicUnitaryGroup.finitePart E s g : GL ι 𝔸ᶠ[E]) :=
   (rfl)
@@ -105,6 +106,24 @@ theorem weilMultiplier_ne_zero (g : adelicUnitaryGroup E s) : W.weilMultiplier g
   exact mul_ne_zero (Finset.prod_ne_zero_iff.2 fun w _ ↦ Fock.multiplier_ne_zero _)
     (W.finMultiplier_ne_zero _)
 
+/-- The adelic multiplier is continuous: the Fock multipliers are continuous and the finite
+multiplier is locally constant. -/
+theorem continuous_weilMultiplier : Continuous (W.weilMultiplier (s := s)) := by
+  have hf : Continuous fun g : adelicUnitaryGroup E s ↦
+      W.finMultiplier (adelicUnitaryGroup.finitePart E s g : GL ι 𝔸ᶠ[E]) :=
+    W.isLocallyConstant_finMultiplier.continuous.comp
+      (continuous_subtypeVal.comp (adelicUnitaryGroup.continuous_finitePart s))
+  have hc : Continuous (MulEquiv.subgroupCongr
+      (congrArg unitaryGroupOf (Fock.signMatrix_eq_diagonal s)).symm) :=
+    continuous_induced_rng.2 continuous_subtypeVal
+  have hw (w : InfinitePlace E) : Continuous fun g : adelicUnitaryGroup E s ↦ Fock.multiplier s
+      (MulEquiv.subgroupCongr (congrArg unitaryGroupOf (Fock.signMatrix_eq_diagonal s)).symm
+        (Φ.unitaryAt w s (adelicUnitaryGroup.infinitePart E s g))) :=
+    (Fock.multiplier s).continuous.comp
+      (hc.comp ((Φ.continuous_unitaryAt w s).comp (adelicUnitaryGroup.continuous_infinitePart s)))
+  exact ((continuous_finsetProd _ fun w _ ↦ hw w).mul hf).congr fun g ↦
+    (W.weilMultiplier_def g).symm
+
 /-- On `G_f`, the adelic multiplier is the finite multiplier: `Δ(1, g) = Δ_f(g)`. -/
 @[simp]
 theorem weilMultiplier_ofFinite (g : finiteAdelicUnitaryGroup E ι) :
@@ -117,7 +136,7 @@ theorem weilMultiplier_ofFinite (g : finiteAdelicUnitaryGroup E ι) :
 theorem weilMultiplier_ofInfinite (g : infiniteAdelicUnitaryGroup E s) :
     W.weilMultiplier (adelicUnitaryGroup.ofInfinite E s g) =
       ∏ w : InfinitePlace E, Fock.multiplier s
-        (MulEquiv.subgroupCongr (Fock.unitaryGroup_eq_unitaryGroupOf_diagonal s).symm
+        (MulEquiv.subgroupCongr (congrArg unitaryGroupOf (Fock.signMatrix_eq_diagonal s)).symm
           (Φ.unitaryAt w s g)) := by
   simp [weilMultiplier_def, adelicUnitaryGroup.infinitePart_ofInfinite,
     adelicUnitaryGroup.finitePart_ofInfinite]

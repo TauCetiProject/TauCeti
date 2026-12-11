@@ -43,6 +43,7 @@ The multiplier satisfies the following laws, which pass to every `Δ_χ`:
 * `Δ(k g k') = Δ(g)` for `k`, `k' ∈ GL_n(Ô)`, and `Δ(g) = 1` if `g` is integral;
 * `Δ(k d k') = ∏ᵢ δᵢ` for `d` diagonal, where `δᵢ Ô = Ô ∩ dᵢ⁻¹ Ô`;
 * `Δ(g⁻¹) = det g · Δ(g)` and `Δ(gᵀ) = Δ(g)`;
+* `Δ(σ g) = σ Δ(g)` for a ring endomorphism `σ` of `𝔸_f` preserving `Ô`, such as conjugation;
 * `Δ` is multiplicative on block-diagonal matrices, and on products `a b` where `a` is `1`
   along `1 - e` and `b` is `1` along `e`, for an idempotent `e` of `𝔸_f`: for instance `a`
   supported at a set `S` of finite places and `b` supported off `S`.
@@ -52,14 +53,15 @@ The multiplier satisfies the following laws, which pass to every `Δ_χ`:
 * `NumberField.FiniteAdeleRing.exists_isSaturating`: saturating matrices exist.
 * `NumberField.FiniteAdeleRing.isSaturating_iff_span_col_eq`: `u` is saturating for `g` exactly
   when `u Ôⁿ = Ôⁿ ∩ g⁻¹Ôⁿ`.
-* `Matrix.GeneralLinearGroup.IsSaturating.genIndex_det_eq_relIndex_inf`:
+* `Matrix.GeneralLinearGroup.IsSaturating.genIndex_det_eq_relIndex_inf`,
+  `Matrix.GeneralLinearGroup.IsSaturating.genIndex_det_eq_relIndex_comap`:
   `[det u] = [Ôⁿ : Ôⁿ ∩ g⁻¹Ôⁿ]` for a saturating `u`.
 * `NumberField.FiniteAdeleRing.glMultiplier`: the multiplier `Δ(g)`, the class of `det u` in
   `𝔸_f^× / Ô^×`, with `Matrix.GeneralLinearGroup.IsSaturating.glMultiplier_eq` (independence of
   `u`), `Matrix.GeneralLinearGroup.IsSaturating.lift_glMultiplier` (`Δ_χ(g) = χ(det u)`),
   `glMultiplier_map_mul_mul_map`, `glMultiplier_eq_one_of_mem`,
   `glMultiplier_map_mul_diagGL_mul_map`, `glMultiplier_inv`, `glMultiplier_transpose`,
-  `glMultiplier_fromBlocksGL` and `glMultiplier_cutGL_mul_cutGL_one_sub`.
+  `glMultiplier_map`, `glMultiplier_fromBlocksGL` and `glMultiplier_cutGL_mul_cutGL_one_sub`.
 
 ## References
 
@@ -143,6 +145,28 @@ theorem _root_.Matrix.GeneralLinearGroup.IsSaturating.genIndex_det_eq_relIndex_i
             (Set.range (1 : Matrix n n 𝔸ᶠ[E]).col)).toAddSubgroup := by
   rw [← h.span_col_eq, genIndex_det_eq_relIndex h.val_mem]
 
+/-- **The index of `Ôⁿ ∩ g⁻¹Ôⁿ` as a preimage index.** For a saturating matrix `u` of `g`,
+`[Ôⁿ : g⁻¹Ôⁿ ∩ Ôⁿ]`, the relative index of the preimage of `Ôⁿ` under `g`, is the generalised
+index of `det u`. -/
+theorem _root_.Matrix.GeneralLinearGroup.IsSaturating.genIndex_det_eq_relIndex_comap
+    {g u : GL n 𝔸ᶠ[E]} (h : IsSaturating (integralAdeles (𝓞 E) E) g u) :
+    genIndex E (det u : 𝔸ᶠ[E]) = ((piIntegralAdeles (𝓞 E) E n).comap
+      (g : Matrix n n 𝔸ᶠ[E]).mulVecLin.toAddMonoidHom).relIndex (piIntegralAdeles (𝓞 E) E n) := by
+  have h_one : (Submodule.span (integralAdeles (𝓞 E) E)
+      (Set.range (1 : Matrix n n 𝔸ᶠ[E]).col)).toAddSubgroup = piIntegralAdeles (𝓞 E) E n := by
+    ext x
+    rw [Submodule.mem_toAddSubgroup, mem_span_col_one_iff, mem_piIntegralAdeles]
+  have h_inv : (Submodule.span (integralAdeles (𝓞 E) E)
+      (Set.range ((g⁻¹ : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E]).col)).toAddSubgroup =
+        (piIntegralAdeles (𝓞 E) E n).comap (g : Matrix n n 𝔸ᶠ[E]).mulVecLin.toAddMonoidHom := by
+    ext x
+    rw [Submodule.mem_toAddSubgroup, mem_span_col_iff_mulVec_inv_mem, inv_inv,
+      mem_comap_piIntegralAdeles]
+  have h_inf (p q : Submodule (integralAdeles (𝓞 E) E) (n → 𝔸ᶠ[E])) :
+      (p ⊓ q).toAddSubgroup = p.toAddSubgroup ⊓ q.toAddSubgroup :=
+    AddSubgroup.ext fun _ ↦ Iff.rfl
+  rw [h.genIndex_det_eq_relIndex_inf, h_inf, h_one, h_inv, AddSubgroup.inf_relIndex_left]
+
 /-! ### The multiplier -/
 
 /-- The **multiplier** of `g ∈ GL_n(𝔸_f)`: the class of `det u` modulo the integral units `Ô^×`,
@@ -201,6 +225,24 @@ theorem glMultiplier_transpose (g : GL n 𝔸ᶠ[E]) :
   rw [hu'.glMultiplier_eq, hu.glMultiplier_eq, ht, QuotientGroup.mk_mul_of_mem]
   rw [← range_units_map_val_eq_integralUnits]
   exact ⟨t, rfl⟩
+
+/-- A ring endomorphism `σ` of `𝔸_f` mapping `Ô` into itself maps `Ô^×` into itself. -/
+theorem integralUnits_le_comap_units_map {σ : 𝔸ᶠ[E] →+* 𝔸ᶠ[E]}
+    (hσ : ∀ x ∈ integralAdeles (𝓞 E) E, σ x ∈ integralAdeles (𝓞 E) E) :
+    integralUnits (𝓞 E) E ≤ (integralUnits (𝓞 E) E).comap (Units.map (σ : 𝔸ᶠ[E] →* 𝔸ᶠ[E])) := by
+  rw [integralUnits_eq_units_integralAdeles]
+  exact fun u hu ↦ ⟨hσ _ hu.1, hσ _ hu.2⟩
+
+/-- **The multiplier along a ring endomorphism.** If a ring endomorphism `σ` of `𝔸_f` maps `Ô`
+into itself, then `Δ(σ g)` is the image of `Δ(g)` under the map that `σ` induces on
+`𝔸_f^× / Ô^×`. -/
+theorem glMultiplier_map {σ : 𝔸ᶠ[E] →+* 𝔸ᶠ[E]}
+    (hσ : ∀ x ∈ integralAdeles (𝓞 E) E, σ x ∈ integralAdeles (𝓞 E) E) (g : GL n 𝔸ᶠ[E]) :
+    glMultiplier (map σ g) = QuotientGroup.map _ _ (Units.map (σ : 𝔸ᶠ[E] →* 𝔸ᶠ[E]))
+      (integralUnits_le_comap_units_map hσ) (glMultiplier g) := by
+  obtain ⟨u, hu⟩ := exists_isSaturating g
+  rw [(hu.map σ hσ).glMultiplier_eq, hu.glMultiplier_eq, GeneralLinearGroup.map_det,
+    QuotientGroup.map_mk]
 
 /-- **The multiplier through elementary divisors.** For `k`, `k' ∈ GL_n(Ô)` and a diagonal matrix
 `d`, `Δ(k d k') = ∏ᵢ δᵢ` whenever `δᵢ Ô = Ô ∩ dᵢ⁻¹ Ô` for every `i`. -/

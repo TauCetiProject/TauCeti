@@ -87,12 +87,17 @@ of every global unit multiply to one, which fails for `i ∈ ℚ(i)`.
 * `TauCeti.WeilData.semichar_sq_of_forall_mem`, `TauCeti.WeilData.semichar_add_of_forall_mem`: on
   `Ôⁿ` the semicharacter takes the values `±1` and satisfies
   `semi(a + b) = semi(a) semi(b) ψ₀(½ b* a)`.
-* `TauCeti.WeilData.finitePart_adelicChar_apply`: `χ_𝔸(x) = υ(x) [x]^{1/2}` at the idele with
-  finite part `x` and infinite part `1`, where `[x] = |x|⁻¹` is the generalised index; with
+* `TauCeti.GlobalNumberFields.HeckeCharacter.finitePart_mul_normPow_neg_half_apply`:
+  `(υ |·|^{−1/2})(x) = υ(x) [x]^{1/2}` at the idele with finite part `x` and infinite part `1`,
+  where `[x] = |x|⁻¹` is the generalised index; for a splitting character `υ`, with
+  `IsSplitting.integralUnits_le_ker_finitePart_mul_normPow`,
+  `IsSplitting.norm_finitePart_mul_normPow_neg_half_sq` and
+  `IsSplitting.finitePart_mul_normPow_neg_half_star`: `υ |·|^s` is trivial on `Ô^×`,
+  `|(υ |·|^{−1/2})(x)|² = [x]` and `(υ |·|^{−1/2})(conj x) = conj (υ |·|^{−1/2})(x)`.
+* `TauCeti.WeilData.finitePart_adelicChar_apply`,
   `TauCeti.WeilData.integralUnits_le_ker_finitePart_adelicChar`,
   `TauCeti.WeilData.norm_finitePart_adelicChar_sq` and
-  `TauCeti.WeilData.finitePart_adelicChar_star`: `χ_𝔸` is trivial on `Ô^×`, `|χ_𝔸(x)|² = [x]`
-  and `χ_𝔸(conj x) = conj χ_𝔸(x)` on finite ideles.
+  `TauCeti.WeilData.finitePart_adelicChar_star`: these laws for `χ_𝔸 = υ |·|^{−1/2}`.
 * `TauCeti.WeilData.vacuum_zero`, `TauCeti.WeilData.norm_vacuum_of_forall_mem`,
   `TauCeti.WeilData.vacuum_of_not_forall_mem`, `TauCeti.WeilData.continuous_vacuum`: the vacuum
   is `1` at `0`, a Gaussian in absolute value on `𝔸_∞^n × α Ô^n`, zero off it, and continuous.
@@ -127,6 +132,55 @@ open scoped NumberField NumberField.AdeleRing nonZeroDivisors Real ComplexConjug
 namespace TauCeti
 
 variable {E : Type*} [Field E] [NumberField E] [IsCMField E]
+
+/-! ### The character `υ |·|^{−1/2}` on finite ideles -/
+
+namespace GlobalNumberFields.HeckeCharacter
+
+open NumberField.FiniteAdeleRing
+
+omit [IsCMField E] in
+/-- **`υ |·|^{−1/2}` on finite ideles.** At the idele with finite part `x` and infinite part `1`,
+`(υ |·|^{−1/2})(x) = υ(x) [x]^{1/2}`, where `[x] = |x|⁻¹` is the generalised index of `x`. -/
+theorem finitePart_mul_normPow_neg_half_apply (υ : HeckeCharacter E) (x : 𝔸ᶠ[E]ˣ) :
+    ((υ * normPow E (-(2⁻¹ : ℂ))).finitePart x : ℂ) =
+      υ.finitePart x * ((genIndex E (x : 𝔸ᶠ[E]) : ℝ) ^ (2⁻¹ : ℝ) : ℝ) := by
+  have h_nonneg : (0 : ℝ) ≤ genIndex E (x : 𝔸ᶠ[E]) := by exact_mod_cast genIndex_nonneg _
+  have h_exp : (-(2⁻¹ : ℂ)) = ((-(2⁻¹ : ℝ) : ℝ) : ℂ) := by push_cast; rfl
+  simp only [finitePart_apply, ContinuousMonoidHom.mul_apply, Units.val_mul, normPow_apply]
+  rw [coe_ideleClassNorm_ofFiniteIdele, h_exp, ← Complex.ofReal_cpow (inv_nonneg.2 h_nonneg),
+    Real.rpow_neg_eq_inv_rpow, inv_inv]
+
+variable {Φ : CMType E} {υ : HeckeCharacter E}
+
+/-- For a splitting character `υ` and every `s`, `υ |·|^s` is trivial at the ideles with finite
+part a unit of `Ô` and infinite part `1`. -/
+theorem IsSplitting.integralUnits_le_ker_finitePart_mul_normPow (hυ : υ.IsSplitting Φ) (s : ℂ) :
+    integralUnits (𝓞 E) E ≤ (υ * normPow E s).finitePart.toMonoidHom.ker := fun u hu ↦ by
+  rw [MonoidHom.mem_ker]
+  ext
+  simp [finitePart_apply, hυ.apply_ofFiniteIdele hu, ideleClassNorm_mk,
+    ideleNorm_ofFiniteIdele_eq_one_of_mem_integralUnits hu]
+
+/-- `|(υ |·|^{−1/2})(x)|² = [x]` on finite ideles, for a splitting character `υ`. -/
+theorem IsSplitting.norm_finitePart_mul_normPow_neg_half_sq (hυ : υ.IsSplitting Φ)
+    (x : 𝔸ᶠ[E]ˣ) :
+    ‖((υ * normPow E (-(2⁻¹ : ℂ))).finitePart x : ℂ)‖ ^ 2 = genIndex E (x : 𝔸ᶠ[E]) := by
+  have h_nonneg : (0 : ℝ) ≤ genIndex E (x : 𝔸ᶠ[E]) := by exact_mod_cast genIndex_nonneg _
+  rw [finitePart_mul_normPow_neg_half_apply, norm_mul, finitePart_apply, hυ.norm_apply, one_mul,
+    Complex.norm_real, Real.norm_of_nonneg (Real.rpow_nonneg h_nonneg _)]
+  simpa using Real.rpow_inv_natCast_pow h_nonneg (n := 2) two_ne_zero
+
+/-- `(υ |·|^{−1/2})(conj x) = conj (υ |·|^{−1/2})(x)` on finite ideles, for a splitting
+character `υ`. -/
+theorem IsSplitting.finitePart_mul_normPow_neg_half_star (hυ : υ.IsSplitting Φ)
+    (x : 𝔸ᶠ[E]ˣ) :
+    ((υ * normPow E (-(2⁻¹ : ℂ))).finitePart (star x) : ℂ) =
+      conj ((υ * normPow E (-(2⁻¹ : ℂ))).finitePart x : ℂ) := by
+  rw [finitePart_mul_normPow_neg_half_apply, finitePart_mul_normPow_neg_half_apply,
+    Units.coe_star, IsCMField.genIndex_star, hυ.finitePart_star, map_mul, Complex.conj_ofReal]
+
+end GlobalNumberFields.HeckeCharacter
 
 /-- **Weil data** `(j, α, υ)` for a CM field `E` and a CM type `Φ`: an element `j ∈ E` with
 `conj j = −j` and `Im φ(j) > 0` for `φ ∈ Φ`, such that `(1 − j⁻¹)/2` is an algebraic integer; a
@@ -423,38 +477,26 @@ open NumberField.FiniteAdeleRing
 `χ_𝔸(x) = υ(x) [x]^{1/2}`, where `[x] = |x|⁻¹` is the generalised index of `x`. -/
 theorem finitePart_adelicChar_apply (x : 𝔸ᶠ[E]ˣ) :
     (W.adelicChar.finitePart x : ℂ) =
-      W.υ.finitePart x * ((genIndex E (x : 𝔸ᶠ[E]) : ℝ) ^ (2⁻¹ : ℝ) : ℝ) := by
-  have h_nonneg : (0 : ℝ) ≤ genIndex E (x : 𝔸ᶠ[E]) := by exact_mod_cast genIndex_nonneg _
-  have h_exp : (-(2⁻¹ : ℂ)) = ((-(2⁻¹ : ℝ) : ℝ) : ℂ) := by push_cast; rfl
-  -- `([x]⁻¹)^{−1/2} = [x]^{1/2}` in `ℝ`
-  have h_pow : ((genIndex E (x : 𝔸ᶠ[E]) : ℝ)⁻¹) ^ (-(2⁻¹ : ℝ)) =
-      (genIndex E (x : 𝔸ᶠ[E]) : ℝ) ^ (2⁻¹ : ℝ) := by
-    rw [Real.inv_rpow h_nonneg, Real.rpow_neg h_nonneg, inv_inv]
-  simp only [HeckeCharacter.finitePart_apply]
-  rw [adelicChar_apply, coe_ideleClassNorm_ofFiniteIdele, h_exp,
-    ← Complex.ofReal_cpow (inv_nonneg.2 h_nonneg), h_pow]
+      W.υ.finitePart x * ((genIndex E (x : 𝔸ᶠ[E]) : ℝ) ^ (2⁻¹ : ℝ) : ℝ) :=
+  W.υ.finitePart_mul_normPow_neg_half_apply x
 
 /-- `χ_𝔸` is trivial at the ideles with finite part a unit of `Ô` and infinite part `1`. -/
 theorem integralUnits_le_ker_finitePart_adelicChar :
-    integralUnits (𝓞 E) E ≤ W.adelicChar.finitePart.toMonoidHom.ker := fun u hu ↦ by
-  rw [MonoidHom.mem_ker]
-  ext
-  simp [HeckeCharacter.finitePart_apply, adelicChar_apply, W.isSplitting.apply_ofFiniteIdele hu,
-    ideleClassNorm_mk, ideleNorm_ofFiniteIdele_eq_one_of_mem_integralUnits hu]
+    integralUnits (𝓞 E) E ≤ W.adelicChar.finitePart.toMonoidHom.ker :=
+  W.isSplitting.integralUnits_le_ker_finitePart_mul_normPow _
 
 /-- `|χ_𝔸(x)|² = [x]` on finite ideles. -/
 theorem norm_finitePart_adelicChar_sq (x : 𝔸ᶠ[E]ˣ) :
-    ‖(W.adelicChar.finitePart x : ℂ)‖ ^ 2 = genIndex E (x : 𝔸ᶠ[E]) := by
-  have h_nonneg : (0 : ℝ) ≤ genIndex E (x : 𝔸ᶠ[E]) := by exact_mod_cast genIndex_nonneg _
-  rw [HeckeCharacter.finitePart_apply, norm_adelicChar_apply, coe_ideleClassNorm_ofFiniteIdele,
-    Real.inv_rpow h_nonneg, Real.rpow_neg h_nonneg, inv_inv, ← one_div, ← Real.sqrt_eq_rpow,
-    Real.sq_sqrt h_nonneg]
+    ‖(W.adelicChar.finitePart x : ℂ)‖ ^ 2 = genIndex E (x : 𝔸ᶠ[E]) :=
+  W.isSplitting.norm_finitePart_mul_normPow_neg_half_sq x
 
-/-- `χ_𝔸(conj x) = conj χ_𝔸(x)` on finite ideles. -/
+/-- `χ_𝔸(conj x) = conj χ_𝔸(x)` on finite ideles. It is a pre-order `simp` lemma so that it
+fires before `TauCeti.GlobalNumberFields.HeckeCharacter.finitePart_apply` unfolds its left-hand
+side. -/
+@[simp↓]
 theorem finitePart_adelicChar_star (x : 𝔸ᶠ[E]ˣ) :
-    (W.adelicChar.finitePart (star x) : ℂ) = conj (W.adelicChar.finitePart x : ℂ) := by
-  rw [finitePart_adelicChar_apply, finitePart_adelicChar_apply, Units.coe_star,
-    IsCMField.genIndex_star, W.isSplitting.finitePart_star, map_mul, Complex.conj_ofReal]
+    (W.adelicChar.finitePart (star x) : ℂ) = conj (W.adelicChar.finitePart x : ℂ) :=
+  W.isSplitting.finitePart_mul_normPow_neg_half_star x
 
 /-! ### The adelic vacuum and the semicharacter -/
 

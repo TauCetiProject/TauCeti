@@ -10,7 +10,8 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.Data
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Multiplier
 import TauCeti.Algebra.Algebra.Subalgebra.Matrix
 import TauCeti.Data.Set.Image
-import TauCeti.LinearAlgebra.Matrix.Range
+import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Matrix
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Determinant
 
 /-!
 # The finite multiplier of Weil data
@@ -56,6 +57,7 @@ elements supported at a set of places.
 * `Matrix.GeneralLinearGroup.IsSaturating.finMultiplier_eq`: `Δ_f(g) = χ_𝔸(det u)` for every
   saturating matrix `u` of `g`.
 * `TauCeti.WeilData.finMultiplier_ne_zero`: `Δ_f(g) ≠ 0`.
+* `TauCeti.WeilData.isLocallyConstant_finMultiplier`: `Δ_f` is locally constant.
 * `TauCeti.WeilData.finMultiplier_map_mul_mul_map`, `TauCeti.WeilData.finMultiplier_mul_mul_of_mem`:
   `Δ_f(k g k') = Δ_f(g)` for `k`, `k'` in `GL_n(Ô)`, and in particular in `K₀`.
 * `TauCeti.WeilData.finMultiplier_inv`, `TauCeti.WeilData.norm_finMultiplier_sq`,
@@ -132,6 +134,18 @@ theorem finMultiplier_map_mul_mul_map (k k' : GL n (integralAdeles (𝓞 E) E)) 
       map (integralAdeles (𝓞 E) E).val.toRingHom k') = W.finMultiplier g := by
   simp only [finMultiplier, glMultiplier_map_mul_mul_map]
 
+/-- **Local constancy.** `Δ_f` is locally constant on `GL_n(𝔸_f)`: by bi-invariance it is
+constant on each coset `g GL_n(Ô)`, which is open. -/
+theorem isLocallyConstant_finMultiplier : IsLocallyConstant (W.finMultiplier (n := n)) := by
+  refine (IsLocallyConstant.iff_eventually_eq _).2 fun g ↦ ?_
+  have hg : g⁻¹ * g ∈ Set.range (integralGL E n (R := 𝓞 E)) :=
+    ⟨1, by rw [map_one, inv_mul_cancel]⟩
+  filter_upwards [((isOpenEmbedding_integralGL E n).isOpen_range.preimage
+    (continuous_const.mul continuous_id : Continuous fun x : GL n 𝔸ᶠ[E] ↦ g⁻¹ * x)).mem_nhds hg]
+    with h ⟨k, hk⟩
+  obtain rfl : h = g * integralGL E n k := by rw [hk]; exact (mul_inv_cancel_left g h).symm
+  simpa [integralGL_def] using W.finMultiplier_map_mul_mul_map 1 k g
+
 /-- **The finite multiplier of the inverse.** `Δ_f(g⁻¹) = χ_𝔸(det g) Δ_f(g)`. -/
 theorem finMultiplier_inv (g : GL n 𝔸ᶠ[E]) :
     W.finMultiplier g⁻¹ = W.adelicChar.finitePart (det g) * W.finMultiplier g := by
@@ -143,25 +157,8 @@ theorem norm_finMultiplier_sq (g : GL n 𝔸ᶠ[E]) :
     ‖W.finMultiplier g‖ ^ 2 = ((piIntegralAdeles (𝓞 E) E n).comap
       (g : Matrix n n 𝔸ᶠ[E]).mulVecLin.toAddMonoidHom).relIndex (piIntegralAdeles (𝓞 E) E n) := by
   obtain ⟨u, hu⟩ := exists_isSaturating g
-  have h_one : (Submodule.span (integralAdeles (𝓞 E) E)
-      (Set.range (1 : Matrix n n 𝔸ᶠ[E]).col)).toAddSubgroup = piIntegralAdeles (𝓞 E) E n := by
-    ext x
-    rw [Submodule.mem_toAddSubgroup, mem_span_col_one_iff, mem_piIntegralAdeles]
-  have h_inv : (Submodule.span (integralAdeles (𝓞 E) E)
-      (Set.range ((g⁻¹ : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E]).col)).toAddSubgroup =
-        (piIntegralAdeles (𝓞 E) E n).comap
-          (g : Matrix n n 𝔸ᶠ[E]).mulVecLin.toAddMonoidHom := by
-    ext x
-    rw [Submodule.mem_toAddSubgroup, mem_span_col_iff_mulVec_inv_mem, inv_inv,
-      AddSubgroup.mem_comap, LinearMap.toAddMonoidHom_coe, mulVecLin_apply, mem_piIntegralAdeles]
-  have h_inf (p q : Submodule (integralAdeles (𝓞 E) E) (n → 𝔸ᶠ[E])) :
-      (p ⊓ q).toAddSubgroup = p.toAddSubgroup ⊓ q.toAddSubgroup := by
-    ext x
-    rw [Submodule.mem_toAddSubgroup, Submodule.mem_inf, AddSubgroup.mem_inf,
-      Submodule.mem_toAddSubgroup, Submodule.mem_toAddSubgroup]
-  rw [hu.finMultiplier_eq, norm_finitePart_adelicChar_sq, hu.genIndex_det_eq_relIndex_inf, h_inf,
-    h_one, h_inv, AddSubgroup.inf_relIndex_left]
-  simp
+  rw [hu.finMultiplier_eq, norm_finitePart_adelicChar_sq, hu.genIndex_det_eq_relIndex_comap,
+    Rat.cast_natCast]
 
 /-- **The finite multiplier of the transpose.** `Δ_f(gᵀ) = Δ_f(g)`. -/
 @[simp]
@@ -173,23 +170,21 @@ theorem finMultiplier_transpose (g : GL n 𝔸ᶠ[E]) :
 @[simp]
 theorem finMultiplier_map_star (g : GL n 𝔸ᶠ[E]) :
     W.finMultiplier (map (starRingEnd 𝔸ᶠ[E]) g) = conj (W.finMultiplier g) := by
-  obtain ⟨u, hu⟩ := exists_isSaturating g
-  have h_det : det (map (starRingEnd 𝔸ᶠ[E]) u) = star (det u) := by
-    rw [GeneralLinearGroup.map_det]
-    exact Units.ext <| by
-      rw [Units.coe_map, Units.coe_star, MonoidHom.coe_ofClass, starRingEnd_apply]
-  rw [(hu.map (starRingEnd 𝔸ᶠ[E]) fun x hx ↦ star_mem_integralAdeles_iff.2 hx).finMultiplier_eq,
-    hu.finMultiplier_eq, h_det, finitePart_adelicChar_star]
+  rw [finMultiplier, finMultiplier, glMultiplier_map fun x hx ↦ star_mem_integralAdeles_iff.2 hx]
+  induction glMultiplier g using QuotientGroup.induction_on with
+  | H x =>
+    rw [QuotientGroup.map_mk, QuotientGroup.lift_mk, QuotientGroup.lift_mk]
+    exact W.finitePart_adelicChar_star x
 
 /-- **The finite multiplier of the conjugate transpose.** `Δ_f(g*) = conj Δ_f(g)`. -/
 @[simp]
 theorem finMultiplier_star (g : GL n 𝔸ᶠ[E]) :
     W.finMultiplier (star g) = conj (W.finMultiplier g) := by
   -- `g*` is the transpose of the entrywise conjugate of `g`.
-  have h : star g = (transposeMulEquiv n (map (starRingEnd 𝔸ᶠ[E]) g)).unop :=
-    Units.ext <| Matrix.ext fun i j ↦ by
-      rw [Units.coe_star, coe_unop_transposeMulEquiv, val_map_apply, star_apply, transpose_apply,
-        map_apply, starRingEnd_apply]
+  have h : star g = (transposeMulEquiv n (map (starRingEnd 𝔸ᶠ[E]) g)).unop := Units.ext <| by
+    rw [Units.coe_star, star_eq_transpose_map_finiteAdeleConj, coe_unop_transposeMulEquiv,
+      val_map_apply]
+    rfl -- `finiteAdeleConj E` is `star` (`finiteAdeleConj_apply`)
   rw [h, finMultiplier_transpose, finMultiplier_map_star]
 
 /-- **The finite multiplier through elementary divisors.** For `k`, `k' ∈ GL_n(Ô)` and a diagonal
@@ -244,17 +239,14 @@ infinite part `1`. -/
 theorem finitePart_upsilon_det_mul_finMultiplier {g : GL n 𝔸ᶠ[E]}
     (hg : g ∈ finiteAdelicUnitaryGroup E n) :
     (W.υ.finitePart (det g) : ℂ) * W.finMultiplier g = conj (W.finMultiplier g) := by
-  -- `[det g] = 1`, since `det g · conj (det g) = 1`.
-  have h_det : det g * star (det g) = 1 := Units.ext <| by
-    rw [Units.val_mul, Units.coe_star, val_det_apply, Units.val_one]
-    exact Unitary.mul_star_self_of_mem
-      (det_of_mem_unitary (mem_unitarySubgroup_GL_iff_mem_unitaryGroup.1 hg))
-  have h_index : genIndex E (det g : 𝔸ᶠ[E]) = 1 := by
-    have h := congrArg (fun x : 𝔸ᶠ[E]ˣ ↦ genIndex E (x : 𝔸ᶠ[E])) h_det
-    simp only [Units.val_mul, map_mul, Units.coe_star, IsCMField.genIndex_star, Units.val_one,
-      map_one] at h
-    nlinarith [genIndex_units_pos (det g)]
-  rw [← finMultiplier_inv_of_mem W hg, finMultiplier_inv, finitePart_adelicChar_apply, h_index]
+  -- `|det g| = 1`, as `det g` has relative norm one over the maximal real subfield.
+  have h_norm : ideleNorm (IdeleGroup.ofFiniteIdele (𝓞 E) E (det g)) = 1 := by
+    rw [← ideleNorm_ideleNormMap (K := maximalRealSubfield E),
+      ← finiteAdelicUnitaryGroup.coe_detNormOne (g := ⟨g, hg⟩)]
+    exact (congrArg ideleNorm (finiteAdelicUnitaryGroup.detNormOne E n ⟨g, hg⟩).property).trans
+      (map_one _)
+  rw [← finMultiplier_inv_of_mem W hg, finMultiplier_inv, HeckeCharacter.finitePart_apply,
+    HeckeCharacter.finitePart_apply, adelicChar_apply, ideleClassNorm_mk, h_norm]
   simp
 
 /-- **Multiplicativity along complementary idempotents.** For an idempotent `e` of `𝔸_f`, the
