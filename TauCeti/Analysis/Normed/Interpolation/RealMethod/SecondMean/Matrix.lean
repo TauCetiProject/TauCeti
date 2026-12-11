@@ -64,24 +64,9 @@ variable {𝕜 X₀ X₁ V ι κ : Type*} [NormedField 𝕜] [NormedAlgebra ℝ 
   [Finite κ] [MeasurableSpace κ] [MeasurableSingletonClass κ]
   {ρ : Measure ι} {σ : Measure κ}
 
-omit [Fintype ι] in
-/-- **Rescaling by a power on a finite discrete space.** If `c ≥ 0` has `Lᵖ(ρ)` seminorm at most
-`N > 0`, then `N (c / N) ^ r` has `L^q(ρ)` seminorm at most `N` whenever `q r = p` (and `q = ∞`
-when `r = 0`). -/
-private theorem eLpNorm_mul_div_rpow_le [Finite ι] {q : ℝ≥0∞} {r N : ℝ} (hN : 0 < N) (hr : 0 ≤ r)
-    (hqr : r ≠ 0 → q * ENNReal.ofReal r = p) (hq : r = 0 → q = ∞) {c : ι → ℝ}
-    (hc : ∀ i, 0 ≤ c i) (hcN : eLpNorm (fun i ↦ ENNReal.ofReal (c i)) p ρ ≤ ENNReal.ofReal N) :
-    eLpNorm (fun i ↦ ENNReal.ofReal (N * (c i / N) ^ r)) q ρ ≤ ENNReal.ofReal N := by
-  classical
-  have := Fintype.ofFinite ι
-  -- A function on `ι` is the cell function of its values on the singletons.
-  have hcell (f : ι → ℝ≥0∞) : (fun a ↦ ∑ i, ({i} : Set ι).indicator (fun _ ↦ f i) a) = f := by
-    simp_rw [Set.indicator_singleton, ← Finset.sum_apply, Finset.univ_sum_single]
-  have hd : Pairwise (Function.onFun Disjoint fun i : ι ↦ ({i} : Set ι)) :=
-    fun i j hij ↦ Set.disjoint_singleton.2 hij
-  have h := eLpNorm_sum_indicator_mul_div_rpow_le (μ := ρ) (fun i ↦ measurableSet_singleton i)
-    hd hN hr hqr hq hc (by rwa [hcell])
-  rwa [hcell] at h
+/-- An exponent `r ≥ 1` is nonzero. -/
+private theorem exponent_ne_zero (r : ℝ≥0∞) [Fact (1 ≤ r)] : r ≠ 0 :=
+  (zero_lt_one.trans_le Fact.out).ne'
 
 variable [hp₀ : Fact (1 ≤ p₀)] [hp₁ : Fact (1 ≤ p₁)] [hθ : Fact (θ ∈ Ioo 0 1)]
 
@@ -98,7 +83,6 @@ private theorem eLpNorm_sum_smul_le_of_isMeanRepresentation [SFinite ρ] [SFinit
     eLpNorm (fun j ↦ ∑ i, k j i • y i) p σ ≤
       (C₀ * eLpNorm (fun i ↦ C.meanENormFst θ p₀ (u i)) p₀ ρ) ^ (1 - θ) *
         (C₁ * eLpNorm (fun i ↦ C.meanENormSnd θ p₁ (u i)) p₁ ρ) ^ θ := by
-  have hn (r : ℝ≥0∞) [Fact (1 ≤ r)] : r ≠ 0 := (zero_lt_one.trans_le Fact.out).ne'
   -- The matrix applied to the representations represents the values of the image.
   have hv (j : κ) : C.IsMeanRepresentation (fun t ↦ ∑ i, k j i • u i t)
       (MeanSpace.toSumₗ (∑ i, k j i • y i)) := by
@@ -116,7 +100,7 @@ private theorem eLpNorm_sum_smul_le_of_isMeanRepresentation [SFinite ρ] [SFinit
     refine eLpNorm_le_eLpNorm_rpow_mul_eLpNorm_rpow_of_ae_le (Ioo_subset_Icc_self hθ.out) hp
       .of_discrete .of_discrete .of_discrete (.of_forall fun j ↦ ?_)
     rw [← _root_.ofReal_norm, MeanSpace.ofReal_norm, eNorm_eq_self, eNorm_eq_self]
-    exact secondMean_le_rpow_mul_rpow hθ.out (hn p₀) (hn p₁) (hv j)
+    exact secondMean_le_rpow_mul_rpow hθ.out (exponent_ne_zero p₀) (exponent_ne_zero p₁) (hv j)
   -- The endpoint bounds, applied for each `t`, bound the two mixed norms.
   have hw (r : ℝ) : AEMeasurable (fun t : ℝ ↦ ENNReal.ofReal (t ^ r)) multHaar :=
     (measurable_id.pow_const _).ennreal_ofReal.aemeasurable
@@ -145,9 +129,8 @@ private theorem eLpNorm_sum_smul_le_of_lt [SFinite ρ] [SFinite σ]
     (hcN : eLpNorm (fun i ↦ ENNReal.ofReal (c i)) p ρ ≤ ENNReal.ofReal N) :
     eLpNorm (fun j ↦ ∑ i, k j i • y i) p σ ≤
       (C₀ : ℝ≥0∞) ^ (1 - θ) * (C₁ : ℝ≥0∞) ^ θ * ENNReal.ofReal N := by
-  have hn (r : ℝ≥0∞) [Fact (1 ≤ r)] : r ≠ 0 := (zero_lt_one.trans_le Fact.out).ne'
   obtain ⟨r₀, r₁, hr, hr₀, hr₁, hqr₀, hqr₁, hq₀, hq₁⟩ :=
-    exists_nonneg_mul_ofReal_eq_of_inv_eq (hn p₀) (hn p₁) hθ.out hp
+    exists_nonneg_mul_ofReal_eq_of_inv_eq (exponent_ne_zero p₀) (exponent_ne_zero p₁) hθ.out hp
   have hlt (i : ι) : C.secondMean θ p₀ p₁ (MeanSpace.toSumₗ (y i)) < ENNReal.ofReal (c i) := by
     rw [← MeanSpace.ofReal_norm]
     exact (ENNReal.ofReal_lt_ofReal_iff (hc i)).2 (hy i)

@@ -44,7 +44,7 @@ Only the second measure needs to be s-finite.
 * `TauCeti.eLpNorm_prod_smul` — the `Lᵖ(μ ⊗ ν)` seminorm of `(x, y) ↦ f x • g y` is the product
   of the `Lᵖ(μ)` seminorm of `f` and the `Lᵖ(ν)` seminorm of `g`.
 * `TauCeti.eLpNorm_eLpNorm_sum_smul_le` — a scalar matrix between finite `Lᵖ` spaces keeps its
-  bound on the mixed seminorms `Lᵖ(Lᵖ(w μ; X))`.
+  bound on the mixed seminorms `Lᵖ(Lᵖ(μ))` of the weighted norms `t ↦ w t ‖v i t‖`.
 * `MeasureTheory.MemLp.ae_memLp_prod_right` — for `f ∈ Lᵖ(μ ⊗ ν)`, almost every section is in
   `Lᵖ(ν)`.
 -/
@@ -306,8 +306,11 @@ theorem eLpNorm_prod_smul [SFinite ν] {𝕜 : Type*} [TopologicalSpace 𝕜] [C
 /-- **Scalar matrices on mixed `Lᵖ` norms.** Let `k : κ → ι → 𝕜` be a matrix on finite discrete
 spaces that maps `Lᵖ(ρ; X)` to `Lᵖ(σ; X)` with constant `C`, acting by `x ↦ (∑ i, k j i • x i)ⱼ`.
 Then it maps functions `v i` of a further variable `t` with the same constant for the mixed
-seminorms `Lᵖ(σ; Lᵖ(w μ; X))` and `Lᵖ(ρ; Lᵖ(w μ; X))`, for every weight `w`. Both mixed
-seminorms are `Lᵖ` seminorms on a product, in which the order of integration can be exchanged. -/
+seminorms that take the `Lᵖ(μ)` seminorm in `t` of the weighted norms `w t ‖·‖` and then the
+`Lᵖ(σ)`, respectively `Lᵖ(ρ)`, seminorm: the `Lᵖ(σ; Lᵖ(μ))` seminorm of
+`(j, t) ↦ w t ‖∑ i, k j i • v i t‖` is at most `C` times the `Lᵖ(ρ; Lᵖ(μ))` seminorm of
+`(i, t) ↦ w t ‖v i t‖`, for every a.e.-measurable weight `w`. Both mixed seminorms are `Lᵖ`
+seminorms on a product, in which the order of integration can be exchanged. -/
 theorem eLpNorm_eLpNorm_sum_smul_le [SFinite μ] {ι κ 𝕜 X : Type*} [Fintype ι] [MeasurableSpace ι]
     [MeasurableSingletonClass ι] [Finite κ] [MeasurableSpace κ] [MeasurableSingletonClass κ]
     {ρ : Measure ι} {σ : Measure κ} [SFinite ρ] [SFinite σ] [NormedField 𝕜]
