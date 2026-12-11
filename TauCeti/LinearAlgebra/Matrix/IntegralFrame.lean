@@ -80,12 +80,13 @@ namespace IntegralFrame
 variable {O} {m n p a : Type*} [Fintype m] [DecidableEq m] [Fintype n] [DecidableEq n]
   [Fintype p] [DecidableEq p] (A : IntegralFrame O m n p)
 
-theorem mem_K (i : m) (j : p) : A.K i j ∈ O := A.mem_P i (.inl j)
-theorem mem_I (i : m) (j : n) : A.I i j ∈ O := A.mem_P i (.inr (.inl j))
-theorem mem_L (i : m) (j : p) : A.L i j ∈ O := A.mem_P i (.inr (.inr j))
-theorem mem_dualK (i : p) (j : m) : A.dualK i j ∈ O := A.mem_Q (.inl i) j
-theorem mem_dualI (i : n) (j : m) : A.dualI i j ∈ O := A.mem_Q (.inr (.inl i)) j
-theorem mem_dualL (i : p) (j : m) : A.dualL i j ∈ O := A.mem_Q (.inr (.inr i)) j
+attribute [simp] mem_P mem_Q P_mul_Q
+@[simp] theorem mem_K (i : m) (j : p) : A.K i j ∈ O := A.mem_P i (.inl j)
+@[simp] theorem mem_I (i : m) (j : n) : A.I i j ∈ O := A.mem_P i (.inr (.inl j))
+@[simp] theorem mem_L (i : m) (j : p) : A.L i j ∈ O := A.mem_P i (.inr (.inr j))
+@[simp] theorem mem_dualK (i : p) (j : m) : A.dualK i j ∈ O := A.mem_Q (.inl i) j
+@[simp] theorem mem_dualI (i : n) (j : m) : A.dualI i j ∈ O := A.mem_Q (.inr (.inl i)) j
+@[simp] theorem mem_dualL (i : p) (j : m) : A.dualL i j ∈ O := A.mem_Q (.inr (.inr i)) j
 
 /-- The entry `(i, j)` of `Q P` is `1` if `i = j` and `0` otherwise. -/
 private theorem QP_apply (i j : p ⊕ n ⊕ p) :
@@ -113,9 +114,14 @@ private theorem QP_apply (i j : p ⊕ n ⊕ p) :
   ext fun i j ↦ by simpa [Matrix.one_apply] using A.QP_apply (.inr (.inr i)) (.inr (.inr j))
 
 /-- `P Q = 1` in blocks: `K K^∨ + I I^∨ + L L^∨ = 1`. -/
-theorem K_mul_dualK_add_I_mul_dualI_add_L_mul_dualL :
+@[simp] theorem K_mul_dualK_add_I_mul_dualI_add_L_mul_dualL :
     A.K * A.dualK + (A.I * A.dualI + A.L * A.dualL) = 1 := by
   simpa only [fromCols_mul_fromRows] using A.P_mul_Q
+
+/-- A matrix is recovered from its blocks of coordinates: `z = zK K^∨ + zI I^∨ + zL L^∨`. -/
+theorem reconstruct (z : Matrix a m F) :
+    z * A.K * A.dualK + (z * A.I * A.dualI + z * A.L * A.dualL) = z := by
+  simp [Matrix.mul_assoc, ← Matrix.mul_add]
 
 /-- A matrix has entries in `O` exactly when its three blocks of coordinates `zK`, `zI`, `zL` in an
 integral frame do. -/
@@ -124,9 +130,7 @@ theorem mem_iff_blocks (z : Matrix a m F) :
       (∀ i j, (z * A.K) i j ∈ O) ∧ (∀ i j, (z * A.I) i j ∈ O) ∧ (∀ i j, (z * A.L) i j ∈ O) := by
   refine ⟨fun hz ↦ ⟨Matrix.mul_apply_mem hz A.mem_K, Matrix.mul_apply_mem hz A.mem_I,
     Matrix.mul_apply_mem hz A.mem_L⟩, fun ⟨hK, hI, hL⟩ i j ↦ ?_⟩
-  rw [show z = z * A.K * A.dualK + (z * A.I * A.dualI + z * A.L * A.dualL) by
-    simp only [Matrix.mul_assoc, ← Matrix.mul_add, A.K_mul_dualK_add_I_mul_dualI_add_L_mul_dualL,
-      Matrix.mul_one]]
+  rw [← A.reconstruct z]
   exact O.add_mem (Matrix.mul_apply_mem hK A.mem_dualK i j)
     (O.add_mem (Matrix.mul_apply_mem hI A.mem_dualI i j) (Matrix.mul_apply_mem hL A.mem_dualL i j))
 

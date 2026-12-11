@@ -98,7 +98,7 @@ theorem eq_lift (σ : F →+ FiniteAdeleRing R K) (hσ : ∀ x, σ (π x) = indi
 noncomputable def addChar : AddChar F M := ψ₀.compAddMonoidHom h.lift
 
 /-- The defining formula `ψ_F y = ψ₀ (σ y)`. -/
-theorem addChar_apply (y : F) : h.addChar ψ₀ y = ψ₀ (h.lift y) := (rfl)
+@[simp] theorem addChar_apply (y : F) : h.addChar ψ₀ y = ψ₀ (h.lift y) := (rfl)
 
 /-- `ψ_F = ψ₀ ∘ σ` for any additive section `σ` with `σ (π x) = e_A x`. -/
 theorem compAddMonoidHom_eq_addChar (σ : F →+ FiniteAdeleRing R K)
