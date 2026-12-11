@@ -48,6 +48,14 @@ namespace SimpleGraph
 
 variable {V : Type*} [DecidableEq V] {G : SimpleGraph V} [DecidableRel G.Adj] {n : ℕ}
 
+/-- The dot product of `e_a - e_b` and `e_c - e_d` is `[a = c] - [a = d] - [b = c] + [b = d]`. -/
+private theorem single_sub_single_dotProduct {m : ℕ} (a b c d : Fin m) :
+    (Pi.single a 1 - Pi.single b 1 : Fin m → ℚ) ⬝ᵥ (Pi.single c 1 - Pi.single d 1) =
+      (if a = c then 1 else 0) - (if a = d then 1 else 0) - (if b = c then 1 else 0) +
+        (if b = d then 1 else 0) := by
+  simp only [sub_dotProduct, dotProduct_sub, single_dotProduct, Pi.single_apply, one_mul]
+  ring
+
 /-- Let `z` send each vertex to an edge `{p x, q x}` of `H`, where no head `p x` is a tail `q y`.
 The vectors `e_{p x} - e_{q x}` have the dot products of a root representation of `G` at `x, y`
 exactly when `z` separates `x` from `y` (unless they are equal) and `z` carries adjacency of `G`
@@ -59,8 +67,8 @@ private theorem dotProduct_eq_iff_lineGraph_adj {m : ℕ} {H : SimpleGraph (Fin 
         (Pi.single (p y) 1 - Pi.single (q y) 1) =
         (if x = y then 2 else if G.Adj x y then 1 else 0) ↔
       (z x = z y → x = y) ∧ (G.Adj x y ↔ H.lineGraph.Adj (z x) (z y)) := by
-  simp only [sub_dotProduct, dotProduct_sub, single_dotProduct, Pi.single_apply, one_mul,
-    lineGraph_adj_iff_exists, ← Subtype.coe_inj, hz, Sym2.eq_iff, Sym2.mem_iff]
+  simp only [single_sub_single_dotProduct, lineGraph_adj_iff_exists, ← Subtype.coe_inj, hz,
+    Sym2.eq_iff, Sym2.mem_iff]
   have := hpq x y
   have := hpq y x
   have hloop : G.Adj x y → x ≠ y := G.ne_of_adj
@@ -78,12 +86,9 @@ private theorem RootRepresentation.exists_isBipartite_and_nonempty_iso_lineGraph
   -- vectors would be negative.
   have hpq (x y : V) : p x ≠ q y := by
     intro h
-    have := hdot x y
-    simp only [sub_dotProduct, dotProduct_sub, single_dotProduct, Pi.single_apply,
-      one_mul] at this
-    have := hne x
-    have := hne y
-    split_ifs at * <;> norm_num at * <;> grind
+    have hxy := hdot x y
+    rw [single_sub_single_dotProduct] at hxy
+    grind [hne x, hne y]
   let H : SimpleGraph (Fin (n + 1)) := fromEdgeSet (Set.range fun x ↦ s(p x, q x))
   have hmem (x : V) : s(p x, q x) ∈ H.edgeSet := by
     rw [edgeSet_fromEdgeSet]
