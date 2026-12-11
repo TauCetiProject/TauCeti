@@ -39,7 +39,11 @@ isotropy groups of the presentation.
   ellipsoid (`TauCeti.Toric.WeightedPlane.natCard_aut_inducedCategory`). So it has `gcd(a, b)`
   elements over a point off the axes
   (`TauCeti.Toric.WeightedPlane.natCard_aut_inducedCategory_of_ne_zero`), which is one for
-  coprime weights, and for equal weights `a = b` every object has exactly `a` automorphisms
+  coprime weights, `a` elements over a point of the axis `z₂ = 0`
+  (`TauCeti.Toric.WeightedPlane.natCard_aut_inducedCategory_of_snd_eq_zero`) and `b` elements
+  over a point of the axis `z₁ = 0`
+  (`TauCeti.Toric.WeightedPlane.natCard_aut_inducedCategory_of_fst_eq_zero`). For equal weights
+  `a = b` every object has exactly `a` automorphisms
   (`TauCeti.Toric.WeightedPlane.natCard_aut_inducedCategory_of_eq`). For the weights `(2, 2)`
   every object of the presentation has two automorphisms, although `-1` acts trivially on the
   whole level `Z`: the presentation keeps the elements acting trivially on the slices, which an
@@ -209,6 +213,34 @@ theorem natCard_aut_inducedCategory_of_ne_zero (hab : a.gcd b ≠ 0) {X : Type*}
   rw [natCard_aut_inducedCategory]
   exact natCard_stabilizer_weightedEllipsoid_of_ne_zero hab (by rwa [coe_levelHomeomorph_apply])
     (by rwa [coe_levelHomeomorph_apply])
+
+/-- **On the axis `z₂ = 0` the isotropy has order `a`.** For an object `x` of the pullback of
+`G_c ⋉ μ⁻¹(-ε ψ₀)` along a map `s` into the level, if the first coordinate of `s x` is nonzero and
+the second vanishes, the automorphism group of `x` has `a` elements. -/
+theorem natCard_aut_inducedCategory_of_snd_eq_zero (ha : 0 < a) {X : Type*}
+    (s : X → (isEquivariantMomentMap_momentMap a b).levelSubMulAction ((-ε) • imCircleLieAlgebra))
+    {x : X} (h₁ : (equivProd a b (s x)).1 ≠ 0) (h₂ : (equivProd a b (s x)).2 = 0) :
+    Nat.card (Aut (C := InducedCategory (ActionCategory
+        ((Lie.coadjointRepresentation ℝ (𝓡 1) Circle).stabilizer ((-ε) • imCircleLieAlgebra))
+        ((isEquivariantMomentMap_momentMap a b).levelSubMulAction ((-ε) • imCircleLieAlgebra)))
+      fun x ↦ ActionCategory.objEquiv _ _ (s x)) x) = a := by
+  rw [natCard_aut_inducedCategory]
+  exact natCard_stabilizer_weightedEllipsoid_of_snd_eq_zero ha
+    (by rwa [coe_levelHomeomorph_apply]) (by rwa [coe_levelHomeomorph_apply])
+
+/-- **On the axis `z₁ = 0` the isotropy has order `b`.** For an object `x` of the pullback of
+`G_c ⋉ μ⁻¹(-ε ψ₀)` along a map `s` into the level, if the first coordinate of `s x` vanishes and
+the second is nonzero, the automorphism group of `x` has `b` elements. -/
+theorem natCard_aut_inducedCategory_of_fst_eq_zero (hb : 0 < b) {X : Type*}
+    (s : X → (isEquivariantMomentMap_momentMap a b).levelSubMulAction ((-ε) • imCircleLieAlgebra))
+    {x : X} (h₁ : (equivProd a b (s x)).1 = 0) (h₂ : (equivProd a b (s x)).2 ≠ 0) :
+    Nat.card (Aut (C := InducedCategory (ActionCategory
+        ((Lie.coadjointRepresentation ℝ (𝓡 1) Circle).stabilizer ((-ε) • imCircleLieAlgebra))
+        ((isEquivariantMomentMap_momentMap a b).levelSubMulAction ((-ε) • imCircleLieAlgebra)))
+      fun x ↦ ActionCategory.objEquiv _ _ (s x)) x) = b := by
+  rw [natCard_aut_inducedCategory]
+  exact natCard_stabilizer_weightedEllipsoid_of_fst_eq_zero hb
+    (by rwa [coe_levelHomeomorph_apply]) (by rwa [coe_levelHomeomorph_apply])
 
 /-- **Equal weights give ineffective isotropy at every object.** For equal weights `a = b` and
 `ε > 0`, every object of the pullback of `G_c ⋉ μ⁻¹(-ε ψ₀)` along a map `s` into the level has
