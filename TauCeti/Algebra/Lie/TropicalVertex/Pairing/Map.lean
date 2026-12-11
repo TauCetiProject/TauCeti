@@ -49,10 +49,10 @@ private theorem characterMap_mem {n : Γ} (m : restrictedCharacters d ρ U n) :
   · rw [mem_characters_of_mem e ρ' (P.degreeMap.map_mem hn.1) (P.degreeMap.map_ne_zero hn.1 hn.2),
       P.eval_eq _ hn.1]
     exact (mem_characters_of_mem d ρ hn.1 hn.2).mp m.val.property
-  · have hm : m = 0 := Subtype.ext (character_eq_zero_of_notMem_or_degree_eq_zero d ρ
-      (by simpa only [not_not] using not_and_or.mp hn) m.val)
-    subst m
-    exact (map_zero P.characterMap).symm ▸ zero_mem _
+  · obtain rfl := restrictedCharacter_eq_zero_of_notMem_or_degree_eq_zero d ρ U
+      (by simpa only [not_not] using not_and_or.mp hn) m
+    rw [(Submodule.mk_eq_zero U _).mpr (by simp), map_zero]
+    exact zero_mem _
 
 /-- The pairing carries restricted tangent characters into the target tangent characters. -/
 def mapCharacter (n : Γ) :
@@ -97,20 +97,16 @@ private theorem mapLinear_lie_restrictedSingle [DecidableEq Γ] (n j : Γ)
       ⁅P.mapLinear (restrictedSingle d ρ U n m), P.mapLinear (restrictedSingle d ρ U j a)⁆ := by
   by_cases hn : n ∈ d.monoid
   swap
-  · have hm : m = 0 := Subtype.ext
-      (character_eq_zero_of_notMem_or_degree_eq_zero d ρ (Or.inl hn) m.val)
-    simp [hm]
+  · simp [restrictedCharacter_eq_zero_of_notMem_or_degree_eq_zero d ρ U (Or.inl hn) m]
   by_cases hj : j ∈ d.monoid
   swap
-  · have ha : a = 0 := Subtype.ext
-      (character_eq_zero_of_notMem_or_degree_eq_zero d ρ (Or.inl hj) a.val)
-    simp [ha]
+  · simp [restrictedCharacter_eq_zero_of_notMem_or_degree_eq_zero d ρ U (Or.inl hj) a]
   rw [lie_restrictedSingle_restrictedSingle, mapLinear_restrictedSingle,
     mapLinear_restrictedSingle, mapLinear_restrictedSingle, lie_single_single]
   refine single_congr e ρ' (P.degreeMap.map_add n j) ?_
   simp only [coe_mapCharacter, bracketCharacter_def, P.eval_eq _ hn, P.eval_eq _ hj]
   rw [← map_smul P.characterMap, ← map_smul P.characterMap, ← map_sub]
-  congr 1
+  exact congrArg P.characterMap (Subtype.ext (by simp))
 
 /-- The graded Lie homomorphism of a tropical pairing. Distinct homogeneous degrees can map to
 the same degree, in which case their images are added. -/
@@ -121,22 +117,19 @@ def gradedLieHom [DecidableEq Γ] :
       map_lie' := by
         intro x y
         simp only [LinearMap.toFun_eq_coe]
-        induction x using DirectSum.Decomposition.inductionOn (restrictedGrading d ρ U) with
+        induction x using characterSubalgebra_induction with
         | zero => simp
         | add x x' hx hx' => simp [add_lie, hx, hx']
-        | @homogeneous n x =>
-          obtain ⟨m, hm⟩ := (mem_restrictedGrading_iff d ρ U).mp x.property
-          rw [← hm]
-          induction y using DirectSum.Decomposition.inductionOn (restrictedGrading d ρ U) with
+        | single n m =>
+          induction y using characterSubalgebra_induction with
           | zero => simp
           | add y y' hy hy' => simp [lie_add, hy, hy']
-          | @homogeneous j y =>
-            obtain ⟨a, ha⟩ := (mem_restrictedGrading_iff d ρ U).mp y.property
-            rw [← ha]
-            exact P.mapLinear_lie_restrictedSingle n j m a }
+          | single j a => exact P.mapLinear_lie_restrictedSingle n j m a }
   map_mem {n x} hx := by
     obtain ⟨m, rfl⟩ := (mem_restrictedGrading_iff d ρ U).mp hx
-    exact (P.mapLinear_restrictedSingle n m).symm ▸ single_mem_grading _ _
+    rw [LieHom.coe_mk, AddHom.toFun_eq_coe, LinearMap.coe_toAddHom,
+      P.mapLinear_restrictedSingle]
+    exact single_mem_grading _ _
 
 /-- A single logarithmic field maps to the field of the image degree and image character. -/
 @[simp]

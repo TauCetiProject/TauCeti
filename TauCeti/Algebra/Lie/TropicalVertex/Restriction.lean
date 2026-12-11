@@ -50,6 +50,11 @@ the selected submodule. -/
 theorem mem_restrictedCharacters {n : Γ} {m : characters d ρ R n} :
     m ∈ restrictedCharacters d ρ U n ↔ m.val ∈ U := Iff.rfl
 
+/-- A restricted character in a forbidden degree is zero. -/
+theorem restrictedCharacter_eq_zero_of_notMem_or_degree_eq_zero {n : Γ}
+    (hn : n ∉ d.monoid ∨ n = 0) (m : restrictedCharacters d ρ U n) : m = 0 :=
+  Subtype.ext (character_eq_zero_of_notMem_or_degree_eq_zero d ρ hn m.val)
+
 end Characters
 
 variable [CommRing R] (U : Submodule R (Λ →+ R))
@@ -215,6 +220,23 @@ theorem isHomogeneous_characterSubalgebra [DecidableEq Γ] :
 instance [DecidableEq Γ] : GradedLieAlgebra (restrictedGrading d ρ U) :=
   (characterSubalgebra d ρ U).gradedLieAlgebra (grading d ρ)
     (isHomogeneous_characterSubalgebra d ρ U)
+
+variable {d ρ U} in
+/-- Induction on fields of the restricted subalgebra: a property holding for zero and for each
+restricted single field, and preserved by addition, holds for every field. -/
+@[elab_as_elim]
+theorem characterSubalgebra_induction {motive : characterSubalgebra d ρ U → Prop}
+    (x : characterSubalgebra d ρ U) (zero : motive 0)
+    (add : ∀ x y, motive x → motive y → motive (x + y))
+    (single : ∀ n m, motive (restrictedSingle d ρ U n m)) : motive x := by
+  classical
+  induction x using DirectSum.Decomposition.inductionOn (restrictedGrading d ρ U) with
+  | zero => exact zero
+  | add x y hx hy => exact add x y hx hy
+  | @homogeneous n x =>
+    obtain ⟨m, hm⟩ := (mem_restrictedGrading_iff d ρ U).mp x.property
+    rw [← hm]
+    exact single n m
 
 /-- Restricting characters preserves positivity of the grading. -/
 instance : IsPositiveGrading d (restrictedGrading d ρ U) where
