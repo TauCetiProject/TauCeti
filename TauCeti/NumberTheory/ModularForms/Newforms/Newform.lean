@@ -10,7 +10,9 @@ public import TauCeti.NumberTheory.HeckeRing.GL2.Gamma0.Diagonal.Composite
 public import TauCeti.NumberTheory.ModularForms.HeckeSlash.Nebentypus.Action
 public import TauCeti.NumberTheory.ModularForms.Newforms.Basic
 import TauCeti.NumberTheory.ModularForms.Cusps.Basic
+import TauCeti.NumberTheory.ModularForms.Parity
 import TauCeti.NumberTheory.ModularForms.QExpansion.Basic
+import TauCeti.NumberTheory.ModularForms.QExpansion.Sum
 
 /-!
 # Good Hecke eigenforms and newforms, as bundled forms
@@ -49,6 +51,8 @@ that the character, the eigenvalue system and the analytic invariants travel wit
 * `HeckeRing.GL2.EigenformAwayFromLevel.ext`, `HeckeRing.GL2.Newform.ext`: the bundled data is
   determined by the underlying cusp form.
 * `HeckeRing.GL2.Newform.qExpansion_coeff_one`: the normalisation `a₁ = 1` as a simp lemma.
+* `HeckeRing.GL2.Newform.qExpansion_coeff_one_sum_toCuspForm`: so the first coefficient of a
+  finite sum of newforms is the number of summands.
 * `HeckeRing.GL2.Newform.injective_qExpansion_coeff_pnat`: a newform is determined by its
   Fourier coefficients `aₙ`, `n ≥ 1`.
 
@@ -154,6 +158,17 @@ the newform. -/
 theorem dirichletLift_toUnitHom (f : Newform N k) : f.dirichletLift.toUnitHom = f.χ := by
   rw [MulChar.toUnitHom_eq, dirichletLift_equivToUnitHom]
 
+/-- A factorization of the nebentypus on units lifts to a product of Dirichlet characters. -/
+theorem dirichletLift_eq_changeLevel_mul_of_χ_eq_mul (f : Newform N k) {A B : ℕ}
+    (hA : A ∣ N) (hB : B ∣ N) (ψ : (ZMod A)ˣ →* ℂˣ) (φ : (ZMod B)ˣ →* ℂˣ)
+    (hχ : f.χ = ψ.comp (ZMod.unitsMap hA) * φ.comp (ZMod.unitsMap hB)) :
+    f.dirichletLift = DirichletCharacter.changeLevel hA (MulChar.ofUnitHom ψ) *
+      DirichletCharacter.changeLevel hB (MulChar.ofUnitHom φ) := by
+  apply MulChar.mulEquivToUnitHom.injective
+  simp only [map_mul, MulChar.mulEquivToUnitHom_apply, ← MulChar.toUnitHom_eq,
+    dirichletLift_toUnitHom, DirichletCharacter.changeLevel_toUnitHom]
+  simpa only [MulChar.toUnitHom_eq, MulChar.ofUnitHom_eq, Equiv.apply_symm_apply] using hχ
+
 /-- Raising the level of the zero-extended nebentypus along `N ∣ L` gives, on units, the character
 of the newform composed with reduction modulo `N`. -/
 theorem changeLevel_dirichletLift_toUnitHom {L : ℕ} (f : Newform N k) (h : N ∣ L) :
@@ -173,11 +188,30 @@ theorem dirichletLift_apply_of_coprime (f : Newform N k) {n : ℕ} (hn : n.Copri
     f.dirichletLift n = f.χ (ZMod.unitOfCoprime n hn) := by
   rw [← ZMod.coe_unitOfCoprime n hn, dirichletLift_def, MulChar.ofUnitHom_coe]
 
+/-- The zero-extended nebentypus of a newform of weight `k` has value `(-1)^k` at `-1`. -/
+@[simp]
+theorem dirichletLift_apply_neg_one (f : Newform N k) :
+    f.dirichletLift (-1) = (-1 : ℂ) ^ k := by
+  rw [← Units.val_one, ← Units.val_neg, dirichletLift_def, MulChar.ofUnitHom_coe]
+  exact TauCeti.char_neg_one_of_mem_cuspFormCharSpace f.mem_charSpace f.ne_zero
+
+/-- The constant Fourier coefficient of a newform vanishes by cuspidality. -/
+@[simp]
+theorem qExpansion_coeff_zero (f : Newform N k) : (qExpansion 1 f.toCuspForm).coeff 0 = 0 :=
+  CuspFormClass.qExpansion_coeff_zero _ one_pos (one_mem_strictPeriods_Gamma1_map N)
+
 /-- The normalisation `a₁ = 1`, as a simp lemma. The eigenvector equation `isEigen` has no simp
 form: its right-hand side depends on the coprimality proof, so no rewrite rule can produce it. -/
 @[simp]
 theorem qExpansion_coeff_one (f : Newform N k) : (qExpansion 1 f.toCuspForm).coeff 1 = 1 :=
   f.isNorm
+
+/-- The first coefficient of a finite sum of newforms is the number of summands. -/
+@[simp]
+theorem qExpansion_coeff_one_sum_toCuspForm {ι : Type*} (s : Finset ι) (F : ι → Newform N k) :
+    (qExpansion 1 ⇑(∑ i ∈ s, (F i).toCuspForm)).coeff 1 = s.card := by
+  rw [CuspForm.qExpansion_coeff_sum one_pos (one_mem_strictPeriods_Gamma1_map N)]
+  simp
 
 /-- **Extensionality**: two newforms with the same underlying cusp form are equal. -/
 @[ext]
@@ -196,8 +230,7 @@ theorem injective_qExpansion_coeff_pnat :
   refine fun g h hgh ↦ Newform.ext <| CuspForm.qExpansion_injective one_pos h1
     (PowerSeries.ext fun m ↦ ?_)
   rcases Nat.eq_zero_or_pos m with rfl | hm
-  · rw [CuspFormClass.qExpansion_coeff_zero _ one_pos h1,
-      CuspFormClass.qExpansion_coeff_zero _ one_pos h1]
+  · simp
   · exact congrFun hgh ⟨m, hm⟩
 
 end Newform

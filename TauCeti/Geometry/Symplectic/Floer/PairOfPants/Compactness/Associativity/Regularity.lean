@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Symplectic.Floer.Compactness.MovingDomain
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Associativity.Global
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.MovingEnds
 import Mathlib.Analysis.SpecialFunctions.PolarCoord
+import TauCeti.Geometry.Symplectic.Floer.Compactness.Bubbling
 import TauCeti.Topology.Separation.Basic
 import TauCeti.Topology.Separation.Hausdorff
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
@@ -78,9 +79,11 @@ one compact circle of the end, so the end theorems for spheres with moving input
 `TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.MovingEnds`) apply.
 
 The bubbles at the points of `Z` are in
-`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Associativity.Bubble`. The Floer
-cylinders that break off along the ends between the solutions and the limit, the convergence of the
-end loops of the limit along the whole end, and the long-neck ends `L → ∞` are not treated here.
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Associativity.Bubble`, and the
+convergence of the end loops of the limit along the whole end, for nondegenerate end orbits, is in
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Associativity.LimitOrbit`. The Floer
+cylinders that break off along the ends between the solutions and the limit and the long-neck ends
+`L → ∞` are not treated here.
 
 ## Main results
 
@@ -136,10 +139,11 @@ respect to an injective `C¹` map `e : M → F` into a normed space, such as the
 over compact sets of such pairs `(τ, z)`, and cylindrical beyond `T₀` on the ends with end
 structures independent of `τ`. There is a threshold `δ > 0` with the following property. Let `uₖ`
 be smooth maps from the plane minus the punctures of the configuration at `τₖ ∈ C` into `M`
-solving the Floer equation for `K_{τₖ}` and `J_{τₖ}` there, with integrable energy and area
-densities, whose loops along the input ends converge pointwise to loops `xₖ i` and along the
-output end to a loop `xoutₖ`, and whose topological energy
-`∫ uₖ^*ω + ∑ i, ∫₀¹ H_i(t, xₖ i t) dt - ∫₀¹ Hout(t, xoutₖ t) dt` is at most `A`. Then there are a
+solving the Floer equation for `K_{τₖ}` and `J_{τₖ}` there, with integrable area density, whose
+loops along the input ends converge pointwise to loops `xₖ i` and along the output end to a loop
+`xoutₖ`, and whose topological energy
+`∫ uₖ^*ω + ∑ i, ∫₀¹ H_i(t, xₖ i t) dt - ∫₀¹ Hout(t, xoutₖ t) dt` is at most `A`; finite energy is
+not assumed. Then there are a
 subsequence `φ`, a limit `τ₀ ∈ C` of the parameters `τ_{φ n}`, a finite set `Z` off the punctures
 of `τ₀` with `#Z * δ ≤ A + (∑ i, B i + Bout + 2 (BG + BG'))` and a map `v` such that, along `φ`,
 writing `S₀` for the plane minus the punctures of `τ₀`,
@@ -199,12 +203,6 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_off_finset_associativ
             zero.cylindricalEndLift (↑R + ↑t * Complex.I)))) atTop (𝓝 (x k i t))) →
       (∀ k (t : ℝ), Tendsto (fun R : ℝ ↦ u k (equivRealProdCLM
         (inf.cylindricalEndLift (↑(-R) + ↑t * Complex.I)))) atTop (𝓝 (xout k t))) →
-      (∀ k, IntegrableOn (ω.floerEnergyDensity
-          (fun z x ↦ associativityPerturbation H Hout G G' L (τ k) (equivRealProdCLM.symm z) x 1)
-          (fun z x ↦ associativityPerturbation H Hout G G' L (τ k) (equivRealProdCLM.symm z) x
-            Complex.I) (u k))
-        {z : ℝ × ℝ | ∀ i, equivRealProdCLM.symm z ≠
-          associativityCenter (Real.exp (-(2 * π * L)) / 4) (τ k) i}) →
       (∀ k, IntegrableOn (fun z ↦ (SmoothBundleForm.eval₂ ω (u k z)
           (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
           (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ))
@@ -267,9 +265,9 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_off_finset_associativ
   obtain ⟨δ, hδ, h0⟩ :=
     hω.exists_pos_forall_tendstoLocallyUniformlyOn_off_finset_associativityPerturbation hH hHs
       hHout hHouts hG hGs hG' hG's hB hBout hBG hBG' hL hC hW hCW hJ hJt hJc hJe hJe' he he_inj
-  refine ⟨δ, hδ, fun τ u x xout A hτC hu hfl hx hxout hE hA hAtop ↦ ?_⟩
+  refine ⟨δ, hδ, fun τ u x xout A hτC hu hfl hx hxout hA hAtop ↦ ?_⟩
   obtain ⟨φ, hφ, τ₀, hτ₀, hτφ, Z, v, hZ, hcard, hconc, hbd, hv, hconv, hpt⟩ :=
-    h0 hτC (fun k ↦ (hu k).of_le (by norm_cast)) hfl hx hxout hE hA hAtop
+    h0 hτC (fun k ↦ (hu k).of_le (by norm_cast)) hfl hx hxout hA hAtop
   -- Every point off `Z` and the punctures of `τ₀` has a neighbourhood which eventually lies off the
   -- punctures of `τ_{φ n}`, so the regularity theorem on varying domains applies.
   obtain ⟨hvC1, hdconv, hvfl⟩ :=
@@ -300,8 +298,8 @@ hypotheses of
 `exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_off_finset_associativityPerturbation`, there
 is a threshold `δ > 0` with the following property. Let `uₖ` be smooth maps from the plane minus
 the punctures of the configuration at `τₖ ∈ C` into `M`, solving the Floer equation for `K_{τₖ}`
-and `J_{τₖ}` there, with integrable energy and area densities, whose loops along the ends converge
-pointwise and whose topological energy is at most `A`, as in that theorem. Writing `Sₖ` for the
+and `J_{τₖ}` there, with integrable area density, whose loops along the ends converge pointwise
+and whose topological energy is at most `A`, as in that theorem. Writing `Sₖ` for the
 plane minus the punctures of `τₖ`, there are a subsequence `φ`, a limit `τ₀ ∈ C` of the parameters
 `τ_{φ n}`, a finite set `Z ⊆ S₀` off the punctures of `τ₀`, a map `v` and masses `m` such that,
 along `φ`,
@@ -368,12 +366,6 @@ theorem exists_pos_forall_tendsto_setIntegral_and_setIntegral_add_sum_le_associa
             zero.cylindricalEndLift (↑R + ↑t * Complex.I)))) atTop (𝓝 (x k i t))) →
       (∀ k (t : ℝ), Tendsto (fun R : ℝ ↦ u k (equivRealProdCLM
         (inf.cylindricalEndLift (↑(-R) + ↑t * Complex.I)))) atTop (𝓝 (xout k t))) →
-      (∀ k, IntegrableOn (ω.floerEnergyDensity
-          (fun z x ↦ associativityPerturbation H Hout G G' L (τ k) (equivRealProdCLM.symm z) x 1)
-          (fun z x ↦ associativityPerturbation H Hout G G' L (τ k) (equivRealProdCLM.symm z) x
-            Complex.I) (u k))
-        {z : ℝ × ℝ | ∀ i, equivRealProdCLM.symm z ≠
-          associativityCenter (Real.exp (-(2 * π * L)) / 4) (τ k) i}) →
       (∀ k, IntegrableOn (fun z ↦ (SmoothBundleForm.eval₂ ω (u k z)
           (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
           (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ))
@@ -450,9 +442,15 @@ theorem exists_pos_forall_tendsto_setIntegral_and_setIntegral_add_sum_le_associa
   obtain ⟨δ, hδ, h0⟩ :=
     hω.exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_off_finset_associativityPerturbation hH
       hHs hHout hHouts hG hGs hG' hG's hB hBout hBG hBG' hL hC hW hCW hJ hJt hJc hJe hJe' he he_inj
-  refine ⟨δ, hδ, fun τ u x xout A hτC hu hfl hx hxout hE hA hAtop ↦ ?_⟩
+  refine ⟨δ, hδ, fun τ u x xout A hτC hu hfl hx hxout hA hAtop ↦ ?_⟩
   obtain ⟨φ, hφ, τ₀, hτ₀, hτφ, Z, v, hZ, -, hconc, -, hv, hconv, hpt, hdconv, hvfl⟩ :=
-    h0 hτC hu hfl hx hxout hE hA hAtop
+    h0 hτC hu hfl hx hxout hA hAtop
+  -- The energy density of each solution is nonnegative, so it is integrable.
+  have hE (k : ℕ) :=
+    hω.integrableOn_floerEnergyDensity_associativityPerturbation_of_isComplexLinearMap hH
+      (fun i ↦ (hHs i).of_le (by norm_num)) hHout (hHouts.of_le (by norm_num)) hG
+      (hGs.of_le (by norm_num)) hG' (hG's.of_le (by norm_num)) hL (τ k) hB hBout hBG hBG'
+      ((hu k).of_le (by norm_num)) (hA k) (fun y hy ↦ hJt _ (hτC k) y hy _) (hfl k)
   -- The energy of each solution is at most its topological energy plus the curvature bound.
   have hEb (k : ℕ) := (abs_le.1 (hω.abs_integral_floerEnergyDensity_associativityPerturbation_sub_le
     hH (fun i ↦ (hHs i).of_le (by norm_num)) hHout (hHouts.of_le (by norm_num)) hG

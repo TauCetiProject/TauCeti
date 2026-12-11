@@ -8,7 +8,7 @@ module
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.InverseLimit.Basic
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.ExactCochains.Lifting
 public import TauCeti.Algebra.Category.ModuleCat.Tower.Milnor.Basic
-public import TauCeti.Algebra.Category.ModuleCat.Tower.MittagLeffler
+public import TauCeti.Algebra.Category.ModuleCat.Tower.MittagLeffler.Basic
 
 /-!
 # Tate's inverse-limit sequence for continuous cohomology
@@ -140,17 +140,43 @@ theorem cohomologyToLim_apply (n i : ℕ) (x : continuousCohomology n (limit X))
     ComplexTower.coe_homologyToLim_apply]
   exact limitCohomologyEquiv_homologyMap_limComplexπ X n i x
 
+/-- Surjective discrete coefficient transitions with jointly continuous actions induce
+surjective transitions on the tower of homogeneous cochains. -/
+theorem cochainTower_transition_surjective
+    [∀ i, DiscreteTopology (X.obj i).V]
+    (hX : ∀ i, Continuous fun p : G × (X.obj i).V ↦ (X.obj i).ρ p.1 p.2)
+    (hπ : ∀ i : ℕ, Function.Surjective (X.map (homOfLE (Nat.le_succ i)).op).hom)
+    (n i : ℕ) : Function.Surjective (((cochainTower X).term n).transition i) := by
+  rw [ModuleTower.transition_def]
+  exact continuousCochainsFunctor_map_f_surjective_of_discrete _ (hπ i) (hX _) n
+
 /-- Surjective discrete transitions and jointly continuous actions give surjective difference
 maps on the tower of cochains, in every degree. -/
 theorem cochainTower_shift_surjective
     [∀ i, DiscreteTopology (X.obj i).V]
     (hX : ∀ i, Continuous fun p : G × (X.obj i).V ↦ (X.obj i).ρ p.1 p.2)
     (hπ : ∀ i : ℕ, Function.Surjective (X.map (homOfLE (Nat.le_succ i)).op).hom)
-    (n : ℕ) : Function.Surjective ((cochainTower X).term n).shift := by
-  apply ModuleTower.shift_surjective
-  intro i
-  rw [ModuleTower.transition_def]
-  exact continuousCochainsFunctor_map_f_surjective_of_discrete _ (hπ i) (hX _) n
+    (n : ℕ) : Function.Surjective ((cochainTower X).term n).shift :=
+  ((cochainTower X).term n).shift_surjective (cochainTower_transition_surjective X hX hπ n)
+
+/-- Every coefficient projection from a surjective tower of discrete representations induces
+a surjection on homogeneous cochains, in each degree. -/
+theorem continuousCochainsFunctor_map_limitπ_f_surjective
+    [∀ i, DiscreteTopology (X.obj i).V]
+    (hX : ∀ i, Continuous fun p : G × (X.obj i).V ↦ (X.obj i).ρ p.1 p.2)
+    (hπ : ∀ i : ℕ, Function.Surjective (X.map (homOfLE (Nat.le_succ i)).op).hom)
+    (m n : ℕ) :
+    Function.Surjective (((continuousCochainsFunctor R G).map (limit.π X (op m))).f n).hom := by
+  let T := (cochainTower X).term n
+  intro x
+  obtain ⟨y, hy⟩ := T.limπ_surjective (cochainTower_transition_surjective X hX hπ n) m x
+  obtain ⟨z, hz⟩ := ((HomologicalComplex.eval _ _ n).mapIso
+    (cochainLimitIso X)).toLinearEquiv.surjective y
+  refine ⟨z, ?_⟩
+  have h := congrArg (fun f ↦ (f.f n).hom z) (cochainLimitIso_hom_comp_π X m)
+  simp only [HomologicalComplex.comp_f, ModuleCat.hom_comp,
+    ComplexTower.limComplexπ_f_hom] at h
+  exact h.symm.trans (congrArg (T.limπ m) hz |>.trans hy)
 
 variable (hX : ∀ i, Continuous fun p : G × (X.obj i).V ↦ (X.obj i).ρ p.1 p.2)
   (hπ : ∀ i : ℕ, Function.Surjective (X.map (homOfLE (Nat.le_succ i)).op).hom)

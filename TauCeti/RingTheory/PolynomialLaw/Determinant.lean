@@ -16,6 +16,7 @@ import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 import Mathlib.LinearAlgebra.TensorProduct.Finiteness
 import TauCeti.Algebra.Ring.Parity
 import TauCeti.Algebra.Polynomial.Monic
+import TauCeti.RingTheory.Polynomial.TensorProduct
 import TauCeti.RingTheory.TensorProduct.Maps
 
 /-!
@@ -67,9 +68,12 @@ to be a ring.
   polynomial, characteristic coefficients and trace over additively cancellative semirings,
   and the signed characteristic polynomial over rings. Splitting a word into the products on
   either side of a cut and exchanging those factors shows that its characteristic coefficients
-  are independent of the cut.
-* `TauCeti.Determinant.map_one_add_mul_comm`: at `X = 1`, the unsigned cyclic identity gives
-  `D(1 + xy) = D(1 + yx)`.
+  are independent of the cut. In particular the characteristic polynomial is invariant under
+  conjugation by a unit (`TauCeti.Determinant.charpoly_units_conj` and
+  `TauCeti.Determinant.charpoly_units_conj'`).
+* `TauCeti.Determinant.toFun_one_add_mul_comm`, `TauCeti.Determinant.map_one_add_mul_comm`: at
+  `X = 1`, the unsigned cyclic identity gives `D(1 + uv) = D(1 + vu)`, after scalar extension
+  and on `R`.
 * `TauCeti.Determinant.charCoeff_inv_mul_apply`: `Λ_(d - i)(u⁻¹) D(u) = Λᵢ(u)` for a unit `u`.
 * `TauCeti.Determinant.charpoly`: the characteristic polynomial, monic of degree `d`, with
   `χ(x, 0) = (-1)ᵈ D x` and `χ(1, X) = (X - 1)ᵈ`.
@@ -480,6 +484,26 @@ theorem rid_toFun_rTensor_C_mul_add_X_tmul_one_comm
     aeval_X, zero_tmul, add_zero, aeval_C, Algebra.algebraMap_self_apply] at hspec
   simpa only [lift, _root_.map_mul] using congrArg (Algebra.TensorProduct.rid A A S[X]) hspec
 
+/-- Over an additively cancellative commutative coefficient algebra `S`,
+`D_S(1 + u v) = D_S(1 + v u)` for all `u, v ∈ S ⊗[A] R`
+([Chenevier, Lemma 1.12(i)](https://arxiv.org/abs/0809.0415)). -/
+theorem toFun_one_add_mul_comm {S : Type*} [CommSemiring S] [Algebra A S] [IsCancelAdd S]
+    (u v : S ⊗[A] R) :
+    D.toLaw.toFun S (1 + u * v) = D.toLaw.toFun S (1 + v * u) := by
+  -- Evaluate the unsigned polynomials `D(X + u v)` and `D(X + v u)` at `X = 1`.
+  let ev : S[X] →ₐ[A] S := (aeval (R := S) (1 : S)).restrictScalars A
+  have hev (w : S ⊗[A] R) : ev.toLinearMap.rTensor R
+      (Algebra.TensorProduct.rTensor R (IsScalarTower.toAlgHom A S S[X]) w + X ⊗ₜ 1) =
+        1 + w := by
+    have hX : (X ⊗ₜ 1 : S[X] ⊗[A] R) =
+        (X : S[X]) • (IsScalarTower.toAlgHom A S S[X]).toLinearMap.rTensor R 1 := by
+      simp [Algebra.TensorProduct.one_def, smul_tmul']
+    rw [← AlgHom.rTensor_toLinearMap_apply, hX, rTensor_aeval_one_rTensor_C_add_X_smul, add_comm]
+  have h := congrArg ev (D.rid_toFun_rTensor_C_mul_add_X_tmul_one_comm u v)
+  rw [AlgHom.apply_tensorProduct_rid, AlgHom.apply_tensorProduct_rid, PolynomialLaw.isCompat_apply,
+    PolynomialLaw.isCompat_apply, hev, hev] at h
+  exact (Algebra.TensorProduct.rid A A S).injective h
+
 section IsCancelAdd
 
 variable [IsCancelAdd A]
@@ -507,10 +531,10 @@ theorem charCoeff_mul_comm (i : ℕ) (x y : R) : D.charCoeff i (x * y) = D.charC
 `D(1 + r r') = D(1 + r' r)` for any `r, r'`. This extends `Matrix.det_one_add_mul_comm`
 to determinants ([Chenevier, Lemma 1.12(i)](https://arxiv.org/abs/0809.0415)). -/
 theorem map_one_add_mul_comm (r r' : R) : D (1 + r * r') = D (1 + r' * r) := by
-  have h (x : R) : D (1 + x) = ∑ i ∈ Finset.range (d + 1), D.charCoeff i x := by
-    simpa only [one_smul, _root_.map_one, one_pow, mul_one, one_mul, add_comm (1 : R)]
-      using D.map_smul_add_algebraMap 1 1 x
-  simp only [h, D.charCoeff_mul_comm]
+  rw [apply_eq_lid_toFun, apply_eq_lid_toFun]
+  simpa only [Algebra.TensorProduct.one_def, Algebra.TensorProduct.tmul_mul_tmul, one_mul,
+    tmul_add] using congrArg (TensorProduct.lid A A)
+      (D.toFun_one_add_mul_comm (S := A) (1 ⊗ₜ r) (1 ⊗ₜ r'))
 
 end IsCancelAdd
 
@@ -629,6 +653,18 @@ exchanging its two factors, extending `Matrix.charpoly_mul_comm` to determinants
 characteristic-polynomial form of [Chenevier, Lemma 1.12(i)](https://arxiv.org/abs/0809.0415). -/
 theorem charpoly_mul_comm (x y : R) : D.charpoly (x * y) = D.charpoly (y * x) := by
   simp only [charpoly_eq_sum, D.charCoeff_mul_comm]
+
+/-- The characteristic polynomial is invariant under conjugation by a unit, extending
+`Matrix.charpoly_units_conj` to determinants. -/
+@[simp]
+theorem charpoly_units_conj (u : Rˣ) (x : R) : D.charpoly (u * x * ↑u⁻¹) = D.charpoly x := by
+  rw [charpoly_mul_comm, ← mul_assoc, Units.inv_mul, one_mul]
+
+/-- The characteristic polynomial is invariant under conjugation `u⁻¹ * x * u` by a unit,
+extending `Matrix.charpoly_units_conj'` to determinants. -/
+@[simp]
+theorem charpoly_units_conj' (u : Rˣ) (x : R) : D.charpoly (↑u⁻¹ * x * u) = D.charpoly x := by
+  simpa using D.charpoly_units_conj u⁻¹ x
 
 /-- The coefficient of `X ^ j` in the characteristic polynomial is `(-1)^(d - j) Λ_(d - j)(x)`
 for `j ≤ d`, and `0` above the dimension. -/

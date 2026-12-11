@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Auxiliary.ReductionOrder
+public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Auxiliary.Level
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Auxiliary.ReductionOrder
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.SplitPrimes
 import TauCeti.NumberTheory.NumberField.CMField.ConjugateFactor
 import TauCeti.NumberTheory.NumberField.PrimeIdeal
@@ -76,21 +77,17 @@ theorem prod_absNorm_auxiliaryPrimePlaces :
     ∏ w ∈ D.auxiliaryPrimePlaces, w.asIdeal.absNorm =
       (D.p₀ * D.p₁) ^ Fintype.card (InfinitePlace E) := by
   classical
-  let : Fact D.p₀.Prime := ⟨D.prime_p₀⟩
-  let : Fact D.p₁.Prime := ⟨D.prime_p₁⟩
   let above (p : ℕ) (w : HeightOneSpectrum (𝓞 E)) := w.asIdeal.LiesOver (span {(p : ℤ)})
   have hpart (w : HeightOneSpectrum (𝓞 E)) (hw : w ∈ D.auxiliaryPrimePlaces) :
       ¬ above D.p₀ w ↔ above D.p₁ w := by
-    dsimp only [above]
-    rw [liesOver_span_natCast_iff w.isPrime.ne_top, liesOver_span_natCast_iff w.isPrime.ne_top]
-    have hM := D.natCast_mem_of_mem_auxiliaryPrimePlaces hw
-    rw [Nat.cast_mul] at hM
-    have h₀₁ : IsCoprime (D.p₀ : ℤ) (D.p₁ : ℤ) := by
-      simpa only [Int.isCoprime_iff_nat_coprime, Int.natAbs_natCast] using
-        (Nat.coprime_primes D.prime_p₀ D.prime_p₁).2 D.p₀_ne_p₁
-    exact ⟨fun h₀ ↦ (w.isPrime.mul_mem_iff_mem_or_mem.mp hM).resolve_left h₀,
-      fun h₁ ↦ w.isPrime.notMem_of_isCoprime_of_mem
-        (by simpa using h₀₁.symm.map (algebraMap ℤ (𝓞 E))) h₁⟩
+    have hover := D.liesOver_of_auxiliaryLevelFactor_mem (D.mem_auxiliaryPrimePlaces_iff.mp hw)
+    refine ⟨hover.resolve_left, fun h₁ h₀ ↦ ?_⟩
+    let : Fact D.p₀.Prime := ⟨D.prime_p₀⟩
+    let : Fact D.p₁.Prime := ⟨D.prime_p₁⟩
+    have hdis := disjoint_primesOverFinset_natCast (K := E) D.prime_p₀ D.prime_p₁ D.p₀_ne_p₁
+    exact Finset.disjoint_left.mp hdis
+      ((mem_primesOverFinset_iff (by simpa using D.prime_p₀.ne_zero) (𝓞 E)).2 ⟨w.isPrime, h₀⟩)
+      ((mem_primesOverFinset_iff (by simpa using D.prime_p₁.ne_zero) (𝓞 E)).2 ⟨w.isPrime, h₁⟩)
   have hblock (p : ℕ) (hp : p = D.p₀ ∨ p = D.p₁) :
       ∏ w ∈ D.auxiliaryPrimePlaces with above p w, w.asIdeal.absNorm =
         p ^ Fintype.card (InfinitePlace E) := by

@@ -6,9 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.AdicCompletion.LocalRing
+public import Mathlib.RingTheory.RegularLocalRing.Defs
 public import TauCeti.RingTheory.Length
 
 import TauCeti.RingTheory.AdicCompletion.Algebra
+import TauCeti.RingTheory.Length.Endomorphism
+import TauCeti.RingTheory.LocalRing.SystemOfParameters
 
 /-!
 # The Hilbert–Samuel function of a quotient of a local ring
@@ -48,6 +51,11 @@ rings, such as formal power series rings over a field.
   inducing an isomorphism `A ⧸ 𝔪 ^ (n + 1) ≃ B ⧸ 𝔪_B ^ (n + 1)` preserves the value at `n`.
 * `Ideal.localQuotientHilbertSamuel_map_algebraMap_adicCompletion`: completion preserves the
   Hilbert–Samuel function of every ideal of a noetherian local ring.
+* `TauCeti.exists_localQuotientHilbertSamuel_bot_le_mul_of_ringKrullDim_le_one`: in Krull
+  dimension at most one the Hilbert–Samuel function grows at most linearly.
+* `TauCeti.isRegularLocalRing_and_ringKrullDim_eq_two_of_localQuotientHilbertSamuel`: a
+  noetherian local ring with the Hilbert–Samuel function of a regular surface point is regular of
+  dimension two.
 
 ## References
 
@@ -55,6 +63,9 @@ rings, such as formal power series rings over a field.
   blowing up the maximum strata of a local invariant*, Invent. Math. 128 (1997), 207–302,
   Remarks 1.3, pp. 213–214, and Corollary 3.20, p. 239.
 * H. Matsumura, *Commutative Ring Theory*, §13.
+* The length criterion for regularity adapts
+  [QPainleve's Hilbert function criterion](https://github.com/q-painleve-lean/QPainleve/blob/fbf24d0498f093cb364f38006b99a5182db89c71/QPainleve/RingTheory/AdicCompletion/HilbertFunction.lean)
+  (Apache-2.0) to local rings of arbitrary characteristic.
 -/
 
 public section
@@ -103,6 +114,27 @@ theorem localQuotientHilbertSamuel_zero {I : Ideal A} (hI : I ≠ ⊤) :
     I.localQuotientHilbertSamuel 0 = 1 := by
   rw [localQuotientHilbertSamuel_def, zero_add, pow_one, sup_eq_right.mpr (le_maximalIdeal hI)]
   exact length_quotient_eq_one _
+
+/-- If the maximal ideal is finitely generated, the first-order truncation has length one plus
+the dimension of the cotangent space. -/
+theorem localQuotientHilbertSamuel_bot_one (hfg : (maximalIdeal A).FG) :
+    (⊥ : Ideal A).localQuotientHilbertSamuel 1 =
+      (Module.finrank (IsLocalRing.ResidueField A) (CotangentSpace A) : ℕ∞) + 1 := by
+  let m := maximalIdeal A
+  have : Module.Finite A m := Module.Finite.iff_fg.mpr hfg
+  have : Module.Finite A (CotangentSpace A) := Module.Finite.of_surjective _
+    m.toCotangent_surjective
+  have : Module.Finite (IsLocalRing.ResidueField A) (CotangentSpace A) :=
+    Module.Finite.of_restrictScalars_finite A _ _
+  have hker : Submodule.comap m.subtype (m ^ 2 : Ideal A) = m • (⊤ : Submodule A m) := by
+    rw [← Submodule.comap_map_eq_of_injective m.injective_subtype (m • ⊤), Submodule.map_smul'',
+      Submodule.map_subtype_top, smul_eq_mul, pow_two]
+  have hlength : Module.length A (CotangentSpace A) =
+      Module.length (IsLocalRing.ResidueField A) (CotangentSpace A) :=
+    Module.length_eq_of_surjective (IsLocalRing.residue_surjective (R := A))
+  rw [localQuotientHilbertSamuel_bot, TauCeti.length_quotient_eq_length_quotient_comap_subtype_add
+    (N := m) (Ideal.pow_le_self two_ne_zero), hker, length_quotient_eq_one m]
+  exact congrArg (· + 1) (hlength.trans (Module.length_eq_finrank _ _))
 
 /-- The Hilbert–Samuel function is monotone. -/
 theorem localQuotientHilbertSamuel_monotone (I : Ideal A) : Monotone I.localQuotientHilbertSamuel :=
@@ -175,4 +207,78 @@ theorem localQuotientHilbertSamuel_map_algebraMap_adicCompletion [IsNoetherianRi
     rw [mem_comap, AdicCompletion.maximalIdeal_eq_map, ← Ideal.map_pow,
       AdicCompletion.algebraMap_mem_map_pow_iff]
 
+/-- The colength of a principal ideal contained in the maximal ideal bounds the length of
+every truncation. For a principal ideal of definition this gives a finite linear bound. -/
+theorem localQuotientHilbertSamuel_bot_le_mul_of_mem_maximalIdeal
+    {a : A} (ha : a ∈ maximalIdeal A) (n : ℕ) :
+    (⊥ : Ideal A).localQuotientHilbertSamuel n ≤
+      (n + 1) * Module.length A (A ⧸ span {a}) := by
+  have hJ : span {a} ≤ maximalIdeal A := (span_singleton_le_iff_mem _).mpr ha
+  have h := TauCeti.length_quotient_range_pow_le (LinearMap.mul A A a) (n + 1)
+  rw [← Algebra.coe_lmul_eq_mul, ← map_pow, Algebra.coe_lmul_eq_mul, range_mul', range_mul',
+    ← span_singleton_pow] at h
+  rw [localQuotientHilbertSamuel_bot]
+  exact (TauCeti.length_quotient_anti (pow_le_pow_left' hJ (n + 1))).trans h
+
 end Ideal
+
+namespace TauCeti
+
+open Ideal IsLocalRing
+
+variable {A : Type*} [CommRing A] [IsLocalRing A]
+
+/-- In a Noetherian local ring of Krull dimension at most one, the Hilbert–Samuel function grows
+at most linearly: `ℓ(A ⧸ 𝔪 ^ (n + 1)) ≤ (n + 1) * c` for some `c : ℕ` and every `n`. -/
+theorem exists_localQuotientHilbertSamuel_bot_le_mul_of_ringKrullDim_le_one [IsNoetherianRing A]
+    (hd : ringKrullDim A ≤ 1) :
+    ∃ c : ℕ, ∀ n, (⊥ : Ideal A).localQuotientHilbertSamuel n ≤ (n + 1) * c := by
+  obtain ⟨a, ha⟩ := exists_radical_span_singleton_eq_maximalIdeal_of_ringKrullDim_le_one hd
+  have ham : a ∈ maximalIdeal A := ha ▸ (span {a}).le_radical (mem_span_singleton_self a)
+  have hfin : Module.length A (A ⧸ span {a}) ≠ ⊤ := Module.length_ne_top_iff.mpr
+    ((span {a}).isFiniteLength_quotient_of_isMaximal_radical (ha ▸ maximalIdeal.isMaximal A))
+  refine ⟨(Module.length A (A ⧸ span {a})).toNat, fun n ↦ ?_⟩
+  rw [ENat.natCast_toNat hfin]
+  exact localQuotientHilbertSamuel_bot_le_mul_of_mem_maximalIdeal ham n
+
+/-- A Noetherian local ring `(A, 𝔪)` with `ℓ(A ⧸ 𝔪 ^ (n + 1)) = (n + 2).choose 2` for every `n`,
+the Hilbert–Samuel function of a regular surface point, is a regular local ring of Krull
+dimension two. -/
+theorem isRegularLocalRing_and_ringKrullDim_eq_two_of_localQuotientHilbertSamuel
+    [IsNoetherianRing A]
+    (h : ∀ n, (⊥ : Ideal A).localQuotientHilbertSamuel n = ((n + 2).choose 2 : ℕ)) :
+    IsRegularLocalRing A ∧ ringKrullDim A = 2 := by
+  -- The first-order truncation gives embedding dimension two.
+  have hcot := h 1
+  rw [localQuotientHilbertSamuel_bot_one (maximalIdeal A).fg_of_isNoetherianRing,
+    ← Nat.cast_one, ← Nat.cast_add] at hcot
+  have hemb : Module.finrank (IsLocalRing.ResidueField A) (CotangentSpace A) = 2 := by
+    have he := ENat.natCast_inj.mp hcot
+    have hthree : (1 + 2 : ℕ).choose 2 = 3 := by decide
+    omega
+  have hhi : ringKrullDim A ≤ 2 := by
+    simpa [spanFinrank_maximalIdeal_eq_finrank_cotangentSpace, hemb] using
+      ringKrullDim_le_spanFinrank_maximalIdeal A
+  -- In dimension at most one the growth is at most linear, contradicting quadratic growth.
+  have hlo : ¬ ringKrullDim A ≤ 1 := by
+    intro hd
+    obtain ⟨c, hc⟩ := exists_localQuotientHilbertSamuel_bot_le_mul_of_ringKrullDim_le_one hd
+    have hb := hc (2 * c)
+    rw [h, ← Nat.cast_one, ← Nat.cast_add, ← Nat.cast_mul] at hb
+    have hn := ENat.natCast_le_natCast.mp hb
+    have hchoose : (2 * c + 2).choose 2 = (c + 1) * (2 * c + 1) := by
+      have hsub : 2 * c + 2 - 1 = 2 * c + 1 := by omega
+      rw [Nat.choose_two_right, hsub]
+      exact Nat.div_eq_of_eq_mul_left two_pos (by ring)
+    rw [hchoose, mul_comm (c + 1)] at hn
+    exact (not_le_of_gt (Nat.mul_lt_mul_of_pos_left (Nat.lt_succ_self c) (by omega))) hn
+  obtain ⟨xs, hxs⟩ := exists_isSystemOfParameters A
+  have hd : ringKrullDim A = 2 := by
+    rw [← hxs.length_eq] at hhi hlo ⊢
+    have h₁ : xs.length ≤ 2 := by exact_mod_cast hhi
+    have h₂ : ¬ xs.length ≤ 1 := fun hd' ↦ hlo (by exact_mod_cast hd')
+    have h₃ : xs.length = 2 := by omega
+    exact_mod_cast h₃
+  exact ⟨(IsRegularLocalRing.iff_finrank_cotangentSpace A).mpr (by simp [hemb, hd]), hd⟩
+
+end TauCeti

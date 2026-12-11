@@ -43,7 +43,8 @@ example {ε : PreTilt 𝒪[C] p} (hε : ε.IsPrimitiveRootSystem) :
     (SpecializationDictionary.standard 𝒪[C] p
       (Localization.Away (p : WittVector p (PreTilt 𝒪[C] p))) (algebraMap _ _) (algebraMap _ _)
       ε).IsNormalized p :=
-  SpecializationDictionary.standard_isNormalized (isRingOfIntegralElements_integer C) rfl hε
+  SpecializationDictionary.standard_isNormalized (isRingOfIntegralElements_integer C)
+    (RingHom.ext fun x ↦ (toBDeRhamPlus_apply 𝒪[C] p x).symm) hε
 
 -- `θ(ξ) = 0` and `θ(μ) = 0`, but `w(ξ) = p ≠ 0` in `W(k)`: replacing `w` by `θ` breaks `w(ξ) = p`.
 example {ε : PreTilt 𝒪[C] p} (hε : ε.IsPrimitiveRootSystem) :
@@ -52,7 +53,8 @@ example {ε : PreTilt 𝒪[C] p} (hε : ε.IsPrimitiveRootSystem) :
     d.theta d.xi = 0 ∧ d.theta d.mu = 0 ∧ d.witt d.xi = p ∧ d.witt d.xi ≠ 0 := by
   intro d
   have h : d.IsNormalized p :=
-    SpecializationDictionary.standard_isNormalized (isRingOfIntegralElements_integer C) rfl hε
+    SpecializationDictionary.standard_isNormalized (isRingOfIntegralElements_integer C)
+    (RingHom.ext fun x ↦ (toBDeRhamPlus_apply 𝒪[C] p x).symm) hε
   have : CharP (IsLocalRing.ResidueField 𝒪[C]) p :=
     (CharP.charP_iff_prime_eq_zero Fact.out).mpr <| by
       rw [← map_natCast (IsLocalRing.residue 𝒪[C]), IsLocalRing.residue_eq_zero_iff,

@@ -41,6 +41,9 @@ This file computes the points of the general spin group `GSpin(Q)`
 * `CliffordAlgebra.hyperbolicPlaneTorus`, `CliffordAlgebra.hyperbolicPlaneTorus_bijective`,
   `CliffordAlgebra.hyperbolicPlaneSpecialCliffordGroupEquiv`: `Kˣ × Kˣ ≃* GSpin(Q)` for a
   hyperbolic plane.
+* `CliffordAlgebra.hyperbolicPlaneTorus_swap`, `CliffordAlgebra.hyperbolicPlaneTorus_smul`: the
+  torus of `f, e` at `(c, t)` is that of `e, f` at `(c t, t⁻¹)`, and the torus of `a e, a⁻¹ f` is
+  that of `e, f`.
 
 ## References
 
@@ -191,6 +194,32 @@ theorem coe_hyperbolicPlaneTorus_eq_smul_add_smul (he : Q e = 0) (hf : Q f = 0)
       ((x.1 : R) * x.2) • (ι Q e * ι Q f) + (x.1 : R) • (ι Q f * ι Q e) := by
   rw [coe_hyperbolicPlaneTorus, hyperbolicPairScaling_def, ← Algebra.smul_def, smul_add,
     smul_smul]
+
+/-- On its first factor, the torus of a hyperbolic plane is the central cocharacter
+`c ↦ c`. -/
+@[simp]
+theorem hyperbolicPlaneTorus_comp_inl (he : Q e = 0) (hf : Q f = 0) (hef : polar Q e f = 1) :
+    (hyperbolicPlaneTorus Q he hf hef).comp (MonoidHom.inl Rˣ Rˣ) = scalarSpecialCliffordGroup Q :=
+  MonoidHom.noncommCoprod_comp_inl _ _ _
+
+/-- **Swapping a hyperbolic pair** changes the torus coordinates `(c, t)` to `(c t, t⁻¹)`:
+`c (t f e + e f) = c t (t⁻¹ e f + f e)`. -/
+theorem hyperbolicPlaneTorus_swap (he : Q e = 0) (hf : Q f = 0) (hef : polar Q e f = 1)
+    (hfe : polar Q f e = 1) (x : Rˣ × Rˣ) :
+    hyperbolicPlaneTorus Q hf he hfe x = hyperbolicPlaneTorus Q he hf hef (x.1 * x.2, x.2⁻¹) := by
+  refine Subtype.ext (Units.ext ?_)
+  simp only [coe_hyperbolicPlaneTorus_eq_smul_add_smul, Units.val_mul, mul_assoc, Units.mul_inv,
+    mul_one]
+  exact add_comm _ _
+
+/-- **Rescaling a hyperbolic pair** to `a e, a⁻¹ f` does not change the torus of its plane. -/
+theorem hyperbolicPlaneTorus_smul (he : Q e = 0) (hf : Q f = 0) (hef : polar Q e f = 1) (a : Rˣ)
+    (he' : Q ((a : R) • e) = 0) (hf' : Q (((a⁻¹ : Rˣ) : R) • f) = 0)
+    (hef' : polar Q ((a : R) • e) (((a⁻¹ : Rˣ) : R) • f) = 1) :
+    hyperbolicPlaneTorus Q he' hf' hef' = hyperbolicPlaneTorus Q he hf hef := by
+  refine MonoidHom.ext fun x => Subtype.ext (Units.ext ?_)
+  simp only [coe_hyperbolicPlaneTorus_eq_smul_add_smul, map_smul, smul_mul_smul_comm,
+    Units.mul_inv, Units.inv_mul, one_smul]
 
 end HyperbolicPlaneTorus
 

@@ -35,6 +35,11 @@ those results can be read for `volume`.
   `TauCeti.UnitAddCircle.measurePreserving_equivIoc`: the covering map restricted to the
   fundamental domain `[0, 1]`, and its inverse reading a point of the circle in `(0, 1]`,
   identify Lebesgue measure on `[0, 1]` with the Haar probability measure.
+* `open scoped TauCeti.UnitAddTorus.Haar` makes the Haar probability measure the volume on the
+  unit circle, as in Mathlib's own proofs, so that results such as
+  `UnitAddTorus.orthonormal_mFourier` apply to `volume` directly;
+  `TauCeti.UnitAddTorus.Haar.isProbabilityMeasure_volume` records that this volume is a
+  probability measure.
 -/
 
 public section
@@ -135,5 +140,25 @@ theorem map_coe_restrict_pi_Ioc (a : d → ℝ) (n : ℕ) :
     Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ, ENNReal.coe_pow]
 
 end UnitAddTorus
+
+/-! ### The Haar probability measure as the volume
+
+Mathlib states its Fourier results on the torus, such as `UnitAddTorus.orthonormal_mFourier`, for
+the measure space `instMeasureSpaceUnitAddCircle` on the unit circle, whose volume is the Haar
+probability measure `AddCircle.haarAddCircle`, but makes it an instance only locally. Opening the
+scope `TauCeti.UnitAddTorus.Haar` makes it the measure space on the unit circle, and hence gives
+the product of the Haar probability measures as the volume on the torus. -/
+
+namespace UnitAddTorus.Haar
+
+attribute [scoped instance 2000] instMeasureSpaceUnitAddCircle
+
+/-- With the scope `TauCeti.UnitAddTorus.Haar` open, the volume on the unit circle is the Haar
+probability measure, so it is a probability measure. -/
+scoped instance isProbabilityMeasure_volume :
+    IsProbabilityMeasure (volume : Measure UnitAddCircle) :=
+  inferInstanceAs (IsProbabilityMeasure AddCircle.haarAddCircle)
+
+end UnitAddTorus.Haar
 
 end TauCeti

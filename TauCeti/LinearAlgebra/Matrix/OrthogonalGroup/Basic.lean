@@ -42,6 +42,7 @@ are the orthogonal matrices.
 * `Matrix.permMatrix_mem_orthogonalGroup`: a permutation matrix is orthogonal.
 * `Matrix.mem_orthogonalGroup_iff_dotProduct_mulVec`: a matrix is orthogonal exactly when it
   preserves the dot product.
+* `Matrix.sum_mulVec_sq_of_mem_orthogonalGroup`: an orthogonal matrix preserves `∑ xᵢ²`.
 * `Matrix.col_dotProduct_col_of_mem_orthogonalGroup`: the columns of an orthogonal matrix are
   orthonormal.
 * `Matrix.coe_orthogonalGroup_inv`, `Matrix.coe_specialOrthogonalGroup_inv`: the inverse of an
@@ -143,6 +144,12 @@ theorem mem_orthogonalGroup_iff_dotProduct_mulVec {n R : Type*} [Fintype n] [Dec
     simp only [mulVec_single_one, single_dotProduct, one_mul] at hij
     rw [Matrix.mul_apply, Matrix.one_apply]
     simpa [dotProduct, Pi.single_apply, eq_comm] using hij
+
+/-- An orthogonal matrix preserves the sum of squares `∑ xᵢ²`. -/
+theorem sum_mulVec_sq_of_mem_orthogonalGroup {n R : Type*} [Fintype n] [DecidableEq n]
+    [CommRing R] {A : Matrix n n R} (hA : A ∈ orthogonalGroup n R) (x : n → R) :
+    ∑ i, (A *ᵥ x) i ^ 2 = ∑ i, x i ^ 2 := by
+  simpa [dotProduct, sq] using mem_orthogonalGroup_iff_dotProduct_mulVec.mp hA x x
 
 /-- The columns of an orthogonal matrix are orthonormal for the dot product: the dot product of
 columns `i` and `j` is the `(i, j)` entry of the identity matrix. -/

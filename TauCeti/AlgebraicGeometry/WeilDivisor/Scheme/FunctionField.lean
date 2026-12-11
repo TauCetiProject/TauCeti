@@ -311,12 +311,12 @@ end GlobalSections
 variable [IsNoetherian X]
 
 /-- The point-to-place divisor equivalence intertwines the two order systems. -/
-theorem equivFunctionFieldDivisor_principalHom
+theorem equivFunctionFieldDivisor_comp_principalDivisor
     (hex : ValuativeCriterion.Existence (X ↘ Spec (.of k)))
     (hdim : ∀ x : X, coheight x ≤ 1) (hF : IsFunctionField k X.functionField) :
     (equivFunctionFieldDivisor hex hdim).toAddMonoidHom.comp
-        (WeilDivisor.OrderSystem.ofScheme X).principalHom =
-      (Place.orderSystem hF).principalHom := by
+        (WeilDivisor.OrderSystem.ofScheme X).principalDivisor =
+      (Place.orderSystem hF).principalDivisor := by
   apply AddMonoidHom.ext
   intro g
   apply WeilDivisor.ext
@@ -325,8 +325,7 @@ theorem equivFunctionFieldDivisor_principalHom
   have he : CodimensionOnePoint.equivPlace (k := k) hex hdim x =
       X.toPlace (k := k) (x : X) :=
     CodimensionOnePoint.equivPlace_apply (k := k) hex hdim x
-  simp only [AddMonoidHom.comp_apply, AddEquiv.coe_toAddMonoidHom,
-    WeilDivisor.OrderSystem.principalHom_apply]
+  simp only [AddMonoidHom.comp_apply, AddEquiv.coe_toAddMonoidHom]
   subst P
   rw [he, coeff_equivFunctionFieldDivisor_toPlace,
     WeilDivisor.OrderSystem.coeff_principalDivisor,
@@ -344,14 +343,8 @@ theorem equivFunctionFieldDivisor_principalDivisor
     (g : Additive X.functionFieldˣ) :
     equivFunctionFieldDivisor hex hdim
         ((WeilDivisor.OrderSystem.ofScheme X).principalDivisor g) =
-      (Place.orderSystem hF).principalDivisor g := by
-  -- Expose only the application of the `toAddMonoidHom` wrapper so that the homomorphism
-  -- comparison above rewrites the two principal-divisor maps.
-  change (equivFunctionFieldDivisor hex hdim).toAddMonoidHom
-      ((WeilDivisor.OrderSystem.ofScheme X).principalDivisor g) = _
-  rw [← WeilDivisor.OrderSystem.principalHom_apply,
-    ← WeilDivisor.OrderSystem.principalHom_apply, ← AddMonoidHom.comp_apply,
-    equivFunctionFieldDivisor_principalHom]
+      (Place.orderSystem hF).principalDivisor g :=
+  DFunLike.congr_fun (equivFunctionFieldDivisor_comp_principalDivisor hex hdim hF) g
 
 /-- Pulling back a place-order principal divisor gives the corresponding scheme-theoretic
 principal divisor. -/

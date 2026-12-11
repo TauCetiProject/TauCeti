@@ -34,6 +34,23 @@ two variables of its kernel. In operator form, if `A` sends scalar tests on `N` 
 the scalar tests on `M`, with kernel `K`, and `Aᵗ φ ψ = A ψ φ` defines its transpose, then the
 kernel of `Aᵗ` is `K ∘ swap`.
 
+With coefficients in vector bundles `V → M` and `W → N`, a kernel is a continuous linear map `K`
+on the bundle tests of the external tensor product `V ⊠ W` over `M × N`, and its transpose lives on
+the bundle tests of `W ⊠ V` over `N × M`. The external tensor product of bundle tests is continuous
+in each factor (`TauCeti.BundleTest.externalTensorRightCLM`,
+`TauCeti.BundleTest.externalTensorLeftCLM`), so `(t, s) ↦ K (s ⊠ t)` is a separately continuous
+bilinear map, and the Schwartz kernel theorem with coefficients in vector bundles gives its kernel,
+the **transposed kernel** `Kᵗ` (`TauCeti.BundleTest.transposeKernel`): the unique continuous
+linear map with `Kᵗ (t ⊠ s) = K (s ⊠ t)` (`TauCeti.BundleTest.existsUnique_transposeKernel`). If
+`K` is the kernel of an operator `A` from the tests of `W` to functionals on the tests of `V`,
+`K (s ⊠ t) = A t s`, then `Kᵗ` is the kernel of its transpose `s ↦ (t ↦ A t s)`. Transposing is
+linear and involutive (`TauCeti.BundleTest.transposeKernel_transposeKernel`), and it swaps the two
+variables of the support: `supp Kᵗ = {(y, x) | (x, y) ∈ supp K}`
+(`TauCeti.BundleTest.dsupport_transposeKernel`). For the support, `K` vanishing on a product
+`U₁ × U₂` means that `K` composed with multiplication by `(x, y) ↦ f x * g y` vanishes for cutoffs
+`f` supported in `U₁` and `g` in `U₂`, and transposing this composite multiplies the tests of `Kᵗ`
+by `(y, x) ↦ g y * f x` (`TauCeti.BundleTest.transposeKernel_comp_smulLeftCLM_mulProd`).
+
 ## Supports
 
 The operator `ψ ↦ (φ ↦ K (φ ⊗ ψ))` defined by a kernel `K` spreads the support of a test `ψ` along
@@ -79,6 +96,10 @@ kernel) and `Distribution.dsupport_kernelOperator_subset` (the support of an out
 * `TauCeti.BundleTest.swapCLM_tensor`: `(ψ ⊗ φ) ∘ swap = φ ⊗ ψ`.
 * `TauCeti.BundleTest.eq_comp_swapCLM_of_tensor`: the kernel of the transpose is the
   kernel composed with the swap.
+* `TauCeti.BundleTest.transposeKernel`: the transposed kernel `Kᵗ (t ⊠ s) = K (s ⊠ t)` of a kernel
+  with coefficients in vector bundles, with `TauCeti.BundleTest.eq_transposeKernel_iff`,
+  `TauCeti.BundleTest.transposeKernel_transposeKernel` and its support
+  `TauCeti.BundleTest.dsupport_transposeKernel`.
 * `TauCeti.BundleTest.dsupport_subset_image_fst_of_forall_eq_tensor`,
   `TauCeti.BundleTest.dsupport_subset_image_snd_of_forall_eq_tensor`: the support of the image of
   a test lies in the image of the support of the kernel over the support of the test.
@@ -443,5 +464,152 @@ theorem dsupport_subset_tsupport_of_dsupport_subset_diagonal_of_forall_eq_extern
     (fun t ↦ tsupport_externalTensor_subset s t) hT
 
 end Diagonal
+
+/-! ### The transpose of a kernel with coefficients in vector bundles -/
+
+section TransposeExternalTensor
+
+open ContMDiffSection
+
+variable [I.Boundaryless] [T2Space M] [SigmaCompactSpace M] [J.Boundaryless] [T2Space N]
+  [SigmaCompactSpace N]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+  {V : M → Type*} [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)] [∀ x, TopologicalSpace (V x)]
+  [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)]
+  [TopologicalSpace (TotalSpace F V)] [FiberBundle F V] [VectorBundle ℝ F V]
+  [ContMDiffVectorBundle ∞ F V I]
+  {F' : Type*} [NormedAddCommGroup F'] [NormedSpace ℝ F'] [FiniteDimensional ℝ F']
+  {W : N → Type*} [∀ y, AddCommGroup (W y)] [∀ y, Module ℝ (W y)] [∀ y, TopologicalSpace (W y)]
+  [∀ y, IsTopologicalAddGroup (W y)] [∀ y, ContinuousSMul ℝ (W y)]
+  [TopologicalSpace (TotalSpace F' W)] [FiberBundle F' W] [VectorBundle ℝ F' W]
+  [ContMDiffVectorBundle ∞ F' W J]
+  {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] [CompleteSpace G]
+
+/-- **The transposed kernel exists and is unique.** For a continuous linear map `K` on the bundle
+tests of `V ⊠ W` over `M × N`, there is exactly one continuous linear map `K'` on the bundle tests
+of `W ⊠ V` over `N × M` with `K' (t ⊠ s) = K (s ⊠ t)`: the kernel of the bilinear map
+`(t, s) ↦ K (s ⊠ t)`, which is continuous in each variable. -/
+theorem existsUnique_transposeKernel
+    (K : BundleTest (I.prod J) (ProjectiveTensor ℝ F F') (ExternalTensor ℝ V W) →L[ℝ] G) :
+    ∃! K' : BundleTest (J.prod I) (ProjectiveTensor ℝ F' F) (ExternalTensor ℝ W V) →L[ℝ] G,
+      ∀ (t : BundleTest J F' W) (s : BundleTest I F V),
+        K' (t.externalTensor s) = K (s.externalTensor t) := by
+  simpa using LinearMap.existsUnique_schwartzKernel_externalTensor_of_continuous
+    (externalTensorₗ.flip.compr₂ K.toLinearMap)
+    (fun s ↦ (K.comp (externalTensorLeftCLM s)).continuous.congr fun t ↦ by simp)
+    (fun t ↦ (K.comp (externalTensorRightCLM t)).continuous.congr fun s ↦ by simp)
+
+/-- The **transposed kernel** of a continuous linear map `K` on the bundle tests of `V ⊠ W` over
+`M × N`: the continuous linear map on the bundle tests of `W ⊠ V` over `N × M` with
+`K' (t ⊠ s) = K (s ⊠ t)` (`TauCeti.BundleTest.transposeKernel_externalTensor`). If `K` is the
+kernel of an operator `A` from the tests of `W` to functionals on the tests of `V`,
+`K (s ⊠ t) = A t s`, then the transposed kernel is the kernel of the transpose `s ↦ (t ↦ A t s)`:
+transposing an operator swaps the two variables of its kernel. -/
+def transposeKernel
+    (K : BundleTest (I.prod J) (ProjectiveTensor ℝ F F') (ExternalTensor ℝ V W) →L[ℝ] G) :
+    BundleTest (J.prod I) (ProjectiveTensor ℝ F' F) (ExternalTensor ℝ W V) →L[ℝ] G :=
+  (existsUnique_transposeKernel K).exists.choose
+
+/-- The transposed kernel on external tensor products: `Kᵗ (t ⊠ s) = K (s ⊠ t)`. -/
+@[simp]
+theorem transposeKernel_externalTensor
+    (K : BundleTest (I.prod J) (ProjectiveTensor ℝ F F') (ExternalTensor ℝ V W) →L[ℝ] G)
+    (t : BundleTest J F' W) (s : BundleTest I F V) :
+    transposeKernel K (t.externalTensor s) = K (s.externalTensor t) :=
+  (existsUnique_transposeKernel K).exists.choose_spec t s
+
+/-- A continuous linear map on the bundle tests of `W ⊠ V` is the transposed kernel of `K` exactly
+when it takes the value `K (s ⊠ t)` on every `t ⊠ s`. -/
+theorem eq_transposeKernel_iff
+    {K : BundleTest (I.prod J) (ProjectiveTensor ℝ F F') (ExternalTensor ℝ V W) →L[ℝ] G}
+    {K' : BundleTest (J.prod I) (ProjectiveTensor ℝ F' F) (ExternalTensor ℝ W V) →L[ℝ] G} :
+    K' = transposeKernel K ↔ ∀ (t : BundleTest J F' W) (s : BundleTest I F V),
+      K' (t.externalTensor s) = K (s.externalTensor t) :=
+  ⟨fun h t s ↦ h ▸ transposeKernel_externalTensor K t s,
+    fun h ↦ (existsUnique_transposeKernel K).unique h (transposeKernel_externalTensor K)⟩
+
+/-- Transposing a kernel twice gives it back. -/
+@[simp]
+theorem transposeKernel_transposeKernel
+    (K : BundleTest (I.prod J) (ProjectiveTensor ℝ F F') (ExternalTensor ℝ V W) →L[ℝ] G) :
+    transposeKernel (transposeKernel K) = K :=
+  (eq_transposeKernel_iff.2 fun s t ↦ (transposeKernel_externalTensor _ t s).symm).symm
+
+/-- The transposed kernel of a sum is the sum of the transposed kernels. -/
+@[simp]
+theorem transposeKernel_add
+    (K₁ K₂ : BundleTest (I.prod J) (ProjectiveTensor ℝ F F') (ExternalTensor ℝ V W) →L[ℝ] G) :
+    transposeKernel (K₁ + K₂) = transposeKernel K₁ + transposeKernel K₂ :=
+  (eq_transposeKernel_iff.2 fun t s ↦ by simp).symm
+
+/-- The transposed kernel of a multiple is the multiple of the transposed kernel. -/
+@[simp]
+theorem transposeKernel_smul (c : ℝ)
+    (K : BundleTest (I.prod J) (ProjectiveTensor ℝ F F') (ExternalTensor ℝ V W) →L[ℝ] G) :
+    transposeKernel (c • K) = c • transposeKernel K :=
+  (eq_transposeKernel_iff.2 fun t s ↦ by simp).symm
+
+/-- The transposed kernel of zero is zero. -/
+@[simp]
+theorem transposeKernel_zero :
+    transposeKernel
+      (0 : BundleTest (I.prod J) (ProjectiveTensor ℝ F F') (ExternalTensor ℝ V W) →L[ℝ] G) = 0 :=
+  (eq_transposeKernel_iff.2 fun t s ↦ by simp).symm
+
+/-- Multiplying the tests of the transposed kernel by `(y, x) ↦ g y * f x` transposes the
+multiplication of the tests of `K` by `(x, y) ↦ f x * g y`. -/
+theorem transposeKernel_comp_smulLeftCLM_mulProd
+    (K : BundleTest (I.prod J) (ProjectiveTensor ℝ F F') (ExternalTensor ℝ V W) →L[ℝ] G)
+    (f : C^∞⟮I, M; ℝ⟯) (g : C^∞⟮J, N; ℝ⟯) :
+    (transposeKernel K).comp (smulLeftCLM (g.mulProd f)) =
+      transposeKernel (K.comp (smulLeftCLM (f.mulProd g))) :=
+  eq_transposeKernel_iff.2 fun t s ↦ by simp [smulLeftCLM_mulProd_externalTensor]
+
+/-- The support of the transposed kernel lies in the swap of the support of `K`. -/
+theorem dsupport_transposeKernel_subset
+    (K : BundleTest (I.prod J) (ProjectiveTensor ℝ F F') (ExternalTensor ℝ V W) →L[ℝ] G) :
+    dsupport (transposeKernel K) ⊆ Prod.swap ⁻¹' dsupport K := by
+  intro z hz
+  by_contra hzK
+  -- `K` vanishes on a product neighbourhood `U₁ × U₂` of `(z.2, z.1)`; the transposed kernel
+  -- vanishes on `U₂ × U₁`.
+  obtain ⟨U, hU, hzU, hKU⟩ := notMem_dsupport_iff.1 hzK
+  obtain ⟨U₁, U₂, hU₁, hU₂, hz₁, hz₂, hU₁₂⟩ := isOpen_prod_iff.1 hU z.2 z.1 hzU
+  refine notMem_dsupport_iff.2 ⟨U₂ ×ˢ U₁, hU₂.prod hU₁, ⟨hz₂, hz₁⟩,
+    isVanishingOn_iff.2 fun Φ hΦ ↦ ?_⟩ hz
+  -- Cutoffs `g` on `N` and `f` on `M`, supported in `U₂` and `U₁` and equal to one on the
+  -- projections of the support of `Φ`, so that `(y, x) ↦ g y * f x` is one on the support of `Φ`.
+  obtain ⟨g, hg, hg1, -, hgU, -⟩ :=
+    (Φ.isCompact_tsupport.image continuous_fst).exists_contMDiff_one_nhds_tsupport_subset J hU₂
+      (image_subset_iff.2 fun _ h ↦ (hΦ h).1)
+  obtain ⟨f, hf, hf1, -, hfU, -⟩ :=
+    (Φ.isCompact_tsupport.image continuous_snd).exists_contMDiff_one_nhds_tsupport_subset I hU₁
+      (image_subset_iff.2 fun _ h ↦ (hΦ h).2)
+  let g' : C^∞⟮J, N; ℝ⟯ := ⟨g, hg⟩
+  let f' : C^∞⟮I, M; ℝ⟯ := ⟨f, hf⟩
+  have hΦ' : smulLeftCLM (g'.mulProd f') Φ = Φ :=
+    smulLeftCLM_eq_self_of_forall_ne_zero fun w hw ↦ by
+      have hgw : g' w.1 = 1 := hg1.self_of_nhdsSet _ (mem_image_of_mem _ (subset_closure hw))
+      have hfw : f' w.2 = 1 := hf1.self_of_nhdsSet _ (mem_image_of_mem _ (subset_closure hw))
+      rw [ContMDiffMap.mulProd_apply, hgw, hfw, mul_one]
+  -- `K` vanishes after multiplication by `(x, y) ↦ f x * g y`, supported in `U₁ × U₂`.
+  have h0 : K.comp (smulLeftCLM (f'.mulProd g')) = 0 :=
+    ContinuousLinearMap.ext fun Ψ ↦ isVanishingOn_iff.1 hKU _
+      ((tsupport_smulLeftCLM_subset _ Ψ).trans (inter_subset_left.trans
+        ((ContMDiffMap.tsupport_mulProd_subset f' g').trans ((prod_mono hfU hgU).trans hU₁₂))))
+  rw [← hΦ', ← ContinuousLinearMap.comp_apply, transposeKernel_comp_smulLeftCLM_mulProd, h0,
+    transposeKernel_zero, _root_.zero_apply]
+
+/-- **The support of the transposed kernel** is the swap of the support of `K`:
+`(y, x) ∈ supp Kᵗ` exactly when `(x, y) ∈ supp K`. -/
+theorem dsupport_transposeKernel
+    (K : BundleTest (I.prod J) (ProjectiveTensor ℝ F F') (ExternalTensor ℝ V W) →L[ℝ] G) :
+    dsupport (transposeKernel K) = Prod.swap ⁻¹' dsupport K := by
+  refine (dsupport_transposeKernel_subset K).antisymm fun z hz ↦ ?_
+  have h := dsupport_transposeKernel_subset (transposeKernel K)
+  rw [transposeKernel_transposeKernel] at h
+  simpa using h hz
+
+end TransposeExternalTensor
 
 end TauCeti.BundleTest

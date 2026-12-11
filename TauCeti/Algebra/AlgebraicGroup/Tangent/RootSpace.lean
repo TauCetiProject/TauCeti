@@ -50,6 +50,10 @@ which `Φ` is read off.
   `q : M →* N`, the `n`-weight space is the sum of the `m`-weight spaces with `q m = n`.
 * `Derivation.sup_iSup_adjointWeightSpace_eq_top`: the trivial weight submodule together
   with the submodules indexed by `nontrivialAdjointWeights π` exhaust the Lie algebra.
+* `Derivation.iSup_adjointWeightSpace_eq_top_iff`: a sum of weight submodules over a predicate is
+  the whole Lie algebra exactly when the weight submodules off the predicate vanish.
+* `Derivation.nontrivialAdjointWeights_eq_empty_iff`: there are no nontrivial adjoint weights
+  exactly when the trivial weight submodule is the whole Lie algebra.
 * `Derivation.iSup_adjointWeightSpace_eq_sup_iSup`: when the nontrivial weights are in the range
   of `f`, a sum of weight submodules over a predicate is a sum over the trivial weight and `f`.
 * `Derivation.finite_nontrivialAdjointWeights`: **the set of nontrivial adjoint weights is
@@ -356,6 +360,29 @@ theorem sup_iSup_adjointWeightSpace_eq_top (π : H →ₐc[R] MonoidAlgebra R M)
         (le_iSup₂ (f := fun β (_ : β ∈ nontrivialAdjointWeights π) => adjointWeightSpace π β)
           α ⟨hα, hbot⟩)
 
+/-- **A sum of weight submodules over a predicate is the whole Lie algebra exactly when every
+weight submodule off the predicate vanishes.** -/
+theorem iSup_adjointWeightSpace_eq_top_iff (π : H →ₐc[R] MonoidAlgebra R M) (p : M → Prop) :
+    ⨆ (χ) (_ : p χ), adjointWeightSpace π χ = ⊤ ↔ ∀ χ, ¬p χ → adjointWeightSpace π χ = ⊥ := by
+  refine ⟨fun h χ hχ ↦ by_contra fun hne ↦ hχ ?_, fun h ↦ ?_⟩
+  · exact (isInternal_adjointWeightSpace π).submodule_iSupIndep.mem_of_biSup_eq_top
+      (s := {χ | p χ}) h hne
+  · rw [eq_top_iff, ← (isInternal_adjointWeightSpace π).submodule_iSup_eq_top]
+    refine iSup_le fun χ ↦ ?_
+    by_cases hχ : p χ
+    · exact le_iSup₂_of_le χ hχ le_rfl
+    · rw [h χ hχ]
+      exact bot_le
+
+/-- **There are no nontrivial adjoint weights exactly when the trivial weight submodule is the
+whole Lie algebra**, that is, when `D(M)` acts trivially on the Lie algebra of `G`. -/
+theorem nontrivialAdjointWeights_eq_empty_iff (π : H →ₐc[R] MonoidAlgebra R M) :
+    nontrivialAdjointWeights π = ∅ ↔ adjointWeightSpace π 1 = ⊤ := by
+  have h := iSup_adjointWeightSpace_eq_top_iff π (· = 1)
+  rw [iSup_iSup_eq_left] at h
+  rw [h, Set.eq_empty_iff_forall_notMem]
+  exact forall_congr' fun χ ↦ by rw [mem_nontrivialAdjointWeights, not_and, not_not]
+
 /-- **A sum of weight submodules over a predicate, through a parametrization of the nontrivial
 weights.** When every nontrivial adjoint weight is in the range of `f`, the sum of the weight
 submodules over the characters satisfying `p` is the trivial weight submodule, if `p` holds there,
@@ -452,7 +479,8 @@ theorem lie_mem_adjointWeightSpace_mul {π : H →ₐc[R] MonoidAlgebra R M} {α
     fun hz ↦ by
       rw [hq]
       exact map_universalAdjointAction_eq_single_of_mem_adjointWeightSpace hz
-  have hbracket := adjointAction_bracket A g (1 ⊗ₜ[R] x) (1 ⊗ₜ[R] y)
+  have hbracket := adjointActionHom_bracket A g (1 ⊗ₜ[R] x) (1 ⊗ₜ[R] y)
+  rw [← hom_adjointAction (H := H) A] at hbracket
   have hmapped := congrArg
     (LieAlgebra.ExtendScalars.map q
       (LieHom.id : Module.Dual R (Bialgebra.CotangentSpace R H) →ₗ⁅R⁆

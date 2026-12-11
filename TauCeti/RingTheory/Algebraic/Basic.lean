@@ -16,7 +16,8 @@ import Mathlib.Algebra.Polynomial.Roots
 Adding a base-ring constant does not change transcendence, over an arbitrary commutative ring and
 in an arbitrary ring algebra (`TauCeti.transcendental_add_algebraMap_iff`). Neither does applying an
 injective algebra homomorphism (`TauCeti.transcendental_algHom_iff`), the transcendental counterpart
-of Mathlib's `isAlgebraic_algHom_iff`.
+of Mathlib's `isAlgebraic_algHom_iff`, nor, in a field, inversion
+(`TauCeti.transcendental_inv_iff`, `Transcendental.inv`).
 An algebraic extension of scalars without zero divisors also preserves transcendence
 under an injective algebra map into a common overring, and so does a nonconstant polynomial
 with coefficients in a field, mapped into an algebra (`Transcendental.aeval_map`).
@@ -87,9 +88,21 @@ theorem transcendental_algHom_iff {B G : Type*} [Ring B] [Algebra R B] [FunLike 
     Transcendental R (f x) ↔ Transcendental R x :=
   (isAlgebraic_algHom_iff (AlgHom.ofClass f) hf).not
 
+/-- In a field, the inverse of an element is transcendental exactly when the element is: the
+transcendental counterpart of Mathlib's `IsAlgebraic.inv_iff`. -/
+@[simp]
+theorem transcendental_inv_iff {K : Type*} [Field K] [Algebra R K] {y : K} :
+    Transcendental R y⁻¹ ↔ Transcendental R y :=
+  IsAlgebraic.inv_iff.not
+
 end TauCeti
 
 namespace Transcendental
+
+/-- The inverse of a transcendental element of a field is transcendental. -/
+theorem inv {K : Type*} [Field K] [Algebra R K] {y : K} (hy : Transcendental R y) :
+    Transcendental R y⁻¹ :=
+  TauCeti.transcendental_inv_iff.mpr hy
 
 /-- An algebraic extension of scalars without zero divisors preserves transcendence after an
 injective algebra map into a common overring. -/

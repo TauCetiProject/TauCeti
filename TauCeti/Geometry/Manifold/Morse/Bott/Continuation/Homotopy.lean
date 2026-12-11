@@ -8,7 +8,6 @@ module
 public import Mathlib.Algebra.Category.ModuleCat.Abelian
 public import Mathlib.Algebra.Homology.Homotopy
 public import Mathlib.Algebra.Homology.ShortComplex.Abelian
-public import TauCeti.Algebra.Homology.Homotopy
 public import TauCeti.Geometry.Manifold.Morse.Bott.Continuation.Basic
 
 /-!
@@ -681,76 +680,27 @@ variable (hboundary : ∀ C j, ∀ x ∈ S C j, B.boundary C x ∈ S C (j - 1))
   (hQ₁ : ∀ C D j, ∀ x ∈ S C j, Q₁.pushforward C D x ∈ S' D (j + (B.rank C - B'.rank D)))
   (hK : ∀ C D j, ∀ x ∈ S C j, K.pushforward C D x ∈ S' D (j + (B.rank C - B'.rank D) + 1))
 
-/-- The components of the chain homotopy: the homotopy map from total degree `i` to total degree
-`j = i + 1`. -/
-private noncomputable def chainHomotopyHom (i j : ℤ) (hij : (ComplexShape.down ℤ).Rel j i) :
-    (B.chainComplex hboundary hpushforward).X i ⟶ (B'.chainComplex hboundary' hpushforward').X j :=
-  ModuleCat.ofHom (K.map.restrict fun _ hx ↦ hij ▸ K.map_mem_totalDegree hK hx)
-
-/-- The components of the chain homotopy are the homotopy map on chains. -/
-private theorem chainHomotopyHom_apply (i j : ℤ) (hij : (ComplexShape.down ℤ).Rel j i)
-    (x : (B.chainComplex hboundary hpushforward).X i) :
-    (((K.chainHomotopyHom hboundary hpushforward hboundary' hpushforward' hK i j hij).hom x :
-        B'.totalDegree S' j)).val = K.map (x : B.totalDegree S i).val :=
-  LinearMap.coe_restrict_apply (fun _ hx ↦ hij ▸ K.map_mem_totalDegree hK hx) x
-
-/-- The difference of the two continuation chain maps is the null-homotopic map of the homotopy
-map. -/
-private theorem chainMap_sub_chainMap :
-    Q₀.chainMap hboundary hpushforward hboundary' hpushforward' hQ₀ -
-        Q₁.chainMap hboundary hpushforward hboundary' hpushforward' hQ₁ =
-      _root_.Homotopy.nullHomotopicMap'
-        (K.chainHomotopyHom hboundary hpushforward hboundary' hpushforward' hK) := by
-  ext k x : 3
-  rw [_root_.Homotopy.nullHomotopicMap'_f (k₂ := k + 1) (k₀ := k - 1) rfl (sub_add_cancel k 1)]
-  refine Subtype.ext ?_
-  simp only [HomologicalComplex.sub_f_apply, ModuleCat.hom_sub, ModuleCat.hom_add,
-    ModuleCat.hom_comp, LinearMap.sub_apply, LinearMap.add_apply, LinearMap.comp_apply]
-  -- The objects of the Bott chain complexes are the total-degree pieces only after unfolding
-  -- `chainComplex`, so the `Submodule` coercion lemmas do not rewrite the goal; the values are
-  -- computed by `chainMap_f_apply`, `chainComplex_d_apply` and `chainHomotopyHom_apply`, and
-  -- they agree by `differential_map_add_map_differential`.
-  refine ((Submodule.coe_sub _ _ _).trans ?_).trans (Submodule.coe_add _ _).symm
-  have hd := B.chainComplex_d_apply_of_eq_add_one hboundary hpushforward (sub_add_cancel k 1).symm x
-  have hh := K.chainHomotopyHom_apply hboundary hpushforward hboundary' hpushforward' hK (k - 1) k
-    (sub_add_cancel k 1) (((B.chainComplex hboundary hpushforward).d k (k - 1)).hom x)
-  have hh' := K.chainHomotopyHom_apply hboundary hpushforward hboundary' hpushforward' hK k (k + 1)
-    rfl x
-  have hd' := B'.chainComplex_d_apply hboundary' hpushforward' k
-    ((K.chainHomotopyHom hboundary hpushforward hboundary' hpushforward' hK k (k + 1) rfl).hom x)
-  refine (congrArg₂ (· - ·)
-    (Q₀.chainMap_f_apply hboundary hpushforward hboundary' hpushforward' hQ₀ k x)
-    (Q₁.chainMap_f_apply hboundary hpushforward hboundary' hpushforward' hQ₁ k x)).trans ?_
-  rw [← K.differential_map_add_map_differential, add_comm]
-  exact congrArg₂ (· + ·) ((congrArg K.map hd).symm.trans hh.symm)
-    ((congrArg B'.differential hh').symm.trans hd'.symm)
-
 /-- **The chain homotopy between the continuation chain maps** of two homotopic continuations:
 the homotopy map, from total degree `k` to total degree `k + 1`. -/
 noncomputable def chainHomotopy :
     _root_.Homotopy (Q₀.chainMap hboundary hpushforward hboundary' hpushforward' hQ₀)
       (Q₁.chainMap hboundary hpushforward hboundary' hpushforward' hQ₁) :=
-  _root_.Homotopy.equivSubZero.symm <|
-    (_root_.Homotopy.ofEq
-      (K.chainMap_sub_chainMap hboundary hpushforward hboundary' hpushforward' hQ₀ hQ₁ hK)).trans
-      (_root_.Homotopy.nullHomotopy'
-        (K.chainHomotopyHom hboundary hpushforward hboundary' hpushforward' hK))
+  (_root_.Homotopy.ofEq (Q₀.chainMap_eq_chainComplexHom ..)).trans <|
+    (B.chainComplexHomotopy B' hboundary hpushforward hboundary' hpushforward' (f := Q₀.map) K.map
+      (fun _ _ hx ↦ Q₁.map_mem_totalDegree hQ₁ hx) (fun _ x _ ↦ Q₁.differential_map x)
+      (fun _ _ hx ↦ K.map_mem_totalDegree hK hx)
+      fun _ x _ ↦ by rw [K.differential_map_add_map_differential, sub_add_cancel]).trans
+    (_root_.Homotopy.ofEq (Q₁.chainMap_eq_chainComplexHom ..).symm)
 
 /-- The chain homotopy from total degree `i` to total degree `j = i + 1` is the homotopy map. -/
 theorem chainHomotopy_hom_apply {i j : ℤ} (hij : i + 1 = j)
     (x : (B.chainComplex hboundary hpushforward).X i) :
     ((((K.chainHomotopy hboundary hpushforward hboundary' hpushforward' hQ₀ hQ₁ hK).hom i j).hom x :
         B'.totalDegree S' j)).val = K.map (x : B.totalDegree S i).val := by
-  have h : (K.chainHomotopy hboundary hpushforward hboundary' hpushforward' hQ₀ hQ₁ hK).hom i j =
-      K.chainHomotopyHom hboundary hpushforward hboundary' hpushforward' hK i j hij := by
-    rw [chainHomotopy,
-      ← _root_.Homotopy.equivSubZero_apply_hom (_root_.Homotopy.equivSubZero.symm _),
-      Equiv.apply_symm_apply]
-    simp only [_root_.Homotopy.trans_hom, _root_.Homotopy.ofEq_hom,
-      _root_.Homotopy.nullHomotopy'_hom, Pi.zero_apply, ComplexShape.down_Rel, hij,
-      ↓reduceDIte, zero_add]
-  rw [h]
-  exact K.chainHomotopyHom_apply hboundary hpushforward hboundary' hpushforward' hK i j hij x
+  simp only [chainHomotopy, _root_.Homotopy.trans_hom, _root_.Homotopy.ofEq_hom, Pi.zero_apply,
+    zero_add, add_zero]
+  exact B.chainComplexHomotopy_hom_apply B' hboundary hpushforward hboundary' hpushforward' K.map
+    _ _ _ _ hij x
 
 include hK in
 /-- **Homotopic continuations induce the same map on homology**: if a homotopy `K` between `Q₀`

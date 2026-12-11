@@ -186,7 +186,7 @@ private lemma map_stalkSubmodule_mulLeft (D : SchemeWeilDivisor X)
       stalkSubmodule (D - (WeilDivisor.OrderSystem.ofScheme X).principalDivisor g) x := by
   have hD : D - (WeilDivisor.OrderSystem.ofScheme X).principalDivisor g -
       (WeilDivisor.OrderSystem.ofScheme X).principalDivisor (-g) = D := by
-    rw [WeilDivisor.OrderSystem.principalDivisor_neg]
+    rw [map_neg]
     abel
   refine le_antisymm (Submodule.map_le_iff_le_comap.mpr fun f hf ↦ ?_) ?_
   · simpa only [Submodule.mem_comap, LinearEquiv.coe_toLinearMap,

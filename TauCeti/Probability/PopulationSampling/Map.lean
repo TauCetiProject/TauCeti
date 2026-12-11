@@ -183,8 +183,7 @@ theorem iSup_samplePopulation_dirac_sub_eq_id [Countable ι] [MeasurableSingleto
       ⨆ (A : Set (ι → κ)) (_ : MeasurableSet A),
         samplePopulation σ₁ (Measure.dirac id) A - samplePopulation σ₂ (Measure.dirac id) A := by
   simpa only [Function.comp_id] using
-    iSup_samplePopulation_dirac_comp_sub_eq σ₁ σ₂ id
-      (MeasurableEmbedding.of_injective_of_countable (measurable_of_countable x) hx)
+    iSup_samplePopulation_dirac_comp_sub_eq σ₁ σ₂ id (measurableEmbedding_iff_injective.2 hx)
 
 /-- Over a countable sample index and a value space with measurable singletons, an injective
 deterministic population has the same extended total variation distance along any two selection
@@ -195,8 +194,7 @@ theorem etvDist_samplePopulation_dirac_eq_id [Countable ι] [MeasurableSingleton
       etvDist (samplePopulation σ₁ (Measure.dirac id))
         (samplePopulation σ₂ (Measure.dirac id)) := by
   simpa only [Function.comp_id] using
-    etvDist_samplePopulation_dirac_comp_eq σ₁ σ₂ id
-      (MeasurableEmbedding.of_injective_of_countable (measurable_of_countable x) hx)
+    etvDist_samplePopulation_dirac_comp_eq σ₁ σ₂ id (measurableEmbedding_iff_injective.2 hx)
 
 end SamplePopulation
 

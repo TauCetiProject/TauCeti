@@ -12,6 +12,7 @@ public import Mathlib.Analysis.Normed.Operator.Compact.Basic
 import Mathlib.Analysis.Normed.Group.Tannery
 import Mathlib.Analysis.Normed.Operator.Banach
 import Mathlib.Analysis.PSeries
+import TauCeti.Analysis.Convex.PartitionOfUnity
 import TauCeti.Analysis.PSeries.Shifted
 
 /-!
@@ -71,8 +72,8 @@ product when `E` has them.
 * `TauCeti.CircleSobolev.fourierCoeff_toContinuousMap`: for `s > 1/2`, the continuous function
   attached to `a` has Fourier coefficients `a.coeff`; in particular `H^s` embeds continuously
   into the continuous functions on the circle.
-* `TauCeti.CircleSobolev.denseRange_toContinuousMap`: for `s > 1/2` and finite-dimensional `E`,
-  the continuous functions attached to the elements of `H^s` are uniformly dense.
+* `TauCeti.CircleSobolev.denseRange_toContinuousMap`: for `s > 1/2`, the continuous functions
+  attached to the elements of `H^s` are uniformly dense.
 * `TauCeti.CircleSobolev.toContinuousMap_equivAddCircle`: the continuous functions attached to `a`
   on circles of different lengths correspond under rescaling.
 
@@ -1034,43 +1035,49 @@ theorem toContinuousMap_injective (hs : 1 / 2 < s) :
   CircleSobolev.ext <| funext fun n ↦ by
     rw [← fourierCoeff_toContinuousMap T hs a, hab, fourierCoeff_toContinuousMap]
 
-/-- For `s > 1/2` and a finite-dimensional `E`, the continuous representatives of the elements of
-`H^s` are uniformly dense in the continuous functions on the circle: trigonometric polynomials with
-coefficients in `E` are, coordinatewise by `span_fourier_closure_eq_top`. -/
-theorem denseRange_toContinuousMap [FiniteDimensional ℂ E] (hs : 1 / 2 < s) :
+/-- For `s > 1/2`, the continuous representatives of the elements of `H^s` are uniformly dense in
+the continuous functions on the circle. -/
+theorem denseRange_toContinuousMap (hs : 1 / 2 < s) :
     DenseRange (toContinuousMap (E := E) T hs) := by
   set R := LinearMap.range (toContinuousMap (E := E) T hs).toLinearMap
   set P : Submodule ℂ C(AddCircle T, E) := R.topologicalClosure
+  have hPcl : IsClosed (P : Set C(AddCircle T, E)) := R.isClosed_topologicalClosure
   -- The loops `g(x) v`, for `g` scalar and `v ∈ E`, are uniform limits of trigonometric
   -- polynomials with coefficients in `ℂ v`, which are continuous representatives.
   have hsmul (v : E) (g : C(AddCircle T, ℂ)) :
-      ContinuousLinearMap.compLeftContinuous ℂ (AddCircle T)
-        ((ContinuousLinearMap.id ℂ ℂ).smulRight v) g ∈ P := by
+      g • ContinuousMap.const (AddCircle T) v ∈ P := by
     set m := ContinuousLinearMap.compLeftContinuous ℂ (AddCircle T)
       ((ContinuousLinearMap.id ℂ ℂ).smulRight v)
+    have hm (f : C(AddCircle T, ℂ)) : m f = f • ContinuousMap.const (AddCircle T) v :=
+      ContinuousMap.ext fun _ ↦ by simp [m]
+    rw [← hm]
     have hle : Submodule.span ℂ (Set.range (AddCircle.fourier (T := T))) ≤ P.comap m.toLinearMap :=
       Submodule.span_le.2 <| by
         rintro _ ⟨n, rfl⟩
         refine R.le_topologicalClosure (LinearMap.mem_range.2 ⟨single n v, ?_⟩)
-        ext x
-        simp [m]
+        simp only [ContinuousLinearMap.coe_coe, toContinuousMap_single, hm]
     have hcl : (P.comap m.toLinearMap).topologicalClosure = P.comap m.toLinearMap :=
-      (R.isClosed_topologicalClosure.preimage m.continuous).submodule_topologicalClosure_eq
+      (hPcl.preimage m.continuous).submodule_topologicalClosure_eq
     have := Submodule.topologicalClosure_mono hle
     rw [AddCircle.span_fourier_closure_eq_top, hcl] at this
     exact this Submodule.mem_top
-  -- Every continuous loop is a sum of such loops, through the coordinates in a basis of `E`.
-  set b := Module.finBasis ℂ E
+  -- Every continuous loop is a uniform limit of finite sums of such loops, via a partition of
+  -- unity on the circle.
   have hP : P = ⊤ := by
     refine eq_top_iff.2 fun ψ _ ↦ ?_
-    have hψ : ψ = ∑ j, ContinuousLinearMap.compLeftContinuous ℂ (AddCircle T)
-        ((ContinuousLinearMap.id ℂ ℂ).smulRight (b j))
-          (ContinuousLinearMap.compLeftContinuous ℂ (AddCircle T)
-            (LinearMap.toContinuousLinearMap (b.coord j)) ψ) := by
-      ext x
-      simp
-    rw [hψ]
-    exact P.sum_mem fun j _ ↦ hsmul _ _
+    rw [← SetLike.mem_coe, ← hPcl.closure_eq, Metric.mem_closure_iff]
+    intro ε hε
+    obtain ⟨u, ρ, hρ⟩ := ψ.exists_partitionOfUnity_dist_finsum_smul_le (half_pos hε)
+    refine ⟨∑ k : u, (⟨fun x ↦ (ρ k x : ℂ), Complex.continuous_ofReal.comp (ρ k).continuous⟩ :
+        C(AddCircle T, ℂ)) • ContinuousMap.const (AddCircle T) (ψ k),
+      SetLike.mem_coe.2 (P.sum_mem fun k _ ↦ hsmul _ _), ?_⟩
+    calc dist ψ _
+        ≤ ε / 2 := (ContinuousMap.dist_le (half_pos hε).le).2 fun x ↦ by
+          rw [dist_comm]
+          simpa only [ContinuousMap.coe_sum, Finset.sum_apply, ContinuousMap.smul_apply',
+            ContinuousMap.coe_mk, ContinuousMap.const_apply, Complex.coe_smul,
+            finsum_eq_sum_of_fintype] using hρ x
+      _ < ε := half_lt_self hε
   have := Submodule.dense_iff_topologicalClosure_eq_top.2 hP
   rwa [LinearMap.coe_range] at this
 

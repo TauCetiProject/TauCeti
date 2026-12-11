@@ -142,6 +142,39 @@ theorem signTwisted_comp_of_surjective {f : G' →+ G} (hf : Function.Surjective
   obtain ⟨g', rfl⟩ := hf g
   exact hv g' z
 
+/-- The elements of `G` along which `v` satisfies the twisting law of `χ` form a subgroup. -/
+private def twistSubgroup (j : G →+ A) (χ : G →+ ZMod 2) (v : A → E) : AddSubgroup G where
+  carrier := {g | ∀ z, v (z + j g) = (-1 : ℤˣ) ^ χ g • v z}
+  add_mem' {a b} ha hb z := by
+    rw [map_add, ← add_assoc, hb, ha, smul_smul, map_add, uzpow_add, mul_comm]
+  zero_mem' z := by simp
+  neg_mem' {a} ha z := by
+    have h := ha (z + j (-a))
+    rw [add_assoc, ← map_add, neg_add_cancel, map_zero, add_zero] at h
+    rw [h, smul_smul, map_neg χ a, ZMod.neg_eq_self_mod_two, Int.units_mul_self, one_smul]
+
+private theorem mem_twistSubgroup {g : G} :
+    g ∈ twistSubgroup j χ v ↔ ∀ z, v (z + j g) = (-1 : ℤˣ) ^ χ g • v z :=
+  Iff.rfl
+
+/-- **Twisted maps along a basis.** For `j : ℤ × ℤ →+ A`, a map is twisted by a sign character `ψ`
+of `ℤ × ℤ` along `j` exactly when it is twisted by the values of `ψ` on the two basis vectors
+`(1, 0)` and `(0, 1)`. -/
+theorem mem_signTwisted_int_prod_iff {j : ℤ × ℤ →+ A} {ψ : ℤ × ℤ →+ ZMod 2} {v : A → E} :
+    v ∈ signTwisted R j ψ ↔
+      (∀ z, v (z + j (1, 0)) = (-1 : ℤˣ) ^ ψ (1, 0) • v z) ∧
+        ∀ z, v (z + j (0, 1)) = (-1 : ℤˣ) ^ ψ (0, 1) • v z := by
+  rw [mem_signTwisted]
+  refine ⟨fun hv ↦ ⟨hv (1, 0), hv (0, 1)⟩, fun ⟨h₁, h₂⟩ ↦ ?_⟩
+  intro g z
+  have hg : g = g.1 • ((1 : ℤ), (0 : ℤ)) + g.2 • ((0 : ℤ), (1 : ℤ)) := by
+    ext <;> simp
+  -- The elements along which `v` is twisted by `ψ` form a subgroup containing the basis.
+  have hmem : g ∈ twistSubgroup j ψ v :=
+    hg ▸ add_mem ((twistSubgroup j ψ v).zsmul_mem (mem_twistSubgroup.2 h₁) g.1)
+      ((twistSubgroup j ψ v).zsmul_mem (mem_twistSubgroup.2 h₂) g.2)
+  exact mem_twistSubgroup.1 hmem z
+
 /-- **Periodic maps along the image of a subgroup.** For a subgroup `H` of `G` and `j : G →+ B`, the
 maps periodic along the image `j(H)`, read as a subgroup of `B`, are the maps periodic along the
 restriction of `j` to `H`. For the subgroup `ker ι` of a lattice `Λ ⊆ ℂ` these are the maps on the
@@ -272,13 +305,8 @@ theorem even_finrank_signTwisted_domRestrict_ker_inf {K : Type*} [Field K] [Modu
     (hS : ∀ g, ∀ v ∈ S, (fun z ↦ v (z + j g)) ∈ S)
     (hφ : ∀ χ : G →+ ZMod 2, χ.domRestrict ι.ker ≠ φ) :
     Even (Module.finrank K ↥(signTwisted K (j.domRestrict ι.ker) φ ⊓ S)) := by
-  -- For `ι = 0` the cover is trivial and `φ` is the restriction of itself.
-  rcases eq_or_ne ι 0 with rfl | hι
-  · exact (hφ (φ.comp ((AddMonoidHom.id G).codRestrict _ fun g ↦ by simp)) (by ext; simp)).elim
-  obtain ⟨g₀, hg₀⟩ := ι.exists_eq_one_of_ne_zero hι
-  have h₁ : φ ⟨g₀ + g₀, ι.add_self_mem_ker_zmod_two g₀⟩ = 1 :=
-    ZMod.ne_zero_iff_eq_one.1 fun h ↦
-      ((AddMonoidHom.exists_domRestrict_ker_eq_iff_zmod_two hg₀).2 h).elim fun χ hχ ↦ hφ χ hχ
+  obtain ⟨g₀, -, h₁⟩ :=
+    AddMonoidHom.exists_eq_one_and_apply_add_self_eq_one_of_forall_domRestrict_ne hφ
   exact Module.End.even_finrank_of_mul_self_eq_neg_one hK (signTwistedTranslate_mul_self hS h₁)
 
 section Quotient
@@ -433,21 +461,6 @@ section OddIndex
 open Module
 
 variable {K : Type*} [Field K] [Module K E]
-
-/-- The elements of `G` along which `v` satisfies the twisting law of `χ` form a subgroup. -/
-private def twistSubgroup (j : G →+ A) (χ : G →+ ZMod 2) (v : A → E) : AddSubgroup G where
-  carrier := {g | ∀ z, v (z + j g) = (-1 : ℤˣ) ^ χ g • v z}
-  add_mem' {a b} ha hb z := by
-    rw [map_add, ← add_assoc, hb, ha, smul_smul, map_add, uzpow_add, mul_comm]
-  zero_mem' z := by simp
-  neg_mem' {a} ha z := by
-    have h := ha (z + j (-a))
-    rw [add_assoc, ← map_add, neg_add_cancel, map_zero, add_zero] at h
-    rw [h, smul_smul, map_neg χ a, ZMod.neg_eq_self_mod_two, Int.units_mul_self, one_smul]
-
-private theorem mem_twistSubgroup {g : G} :
-    g ∈ twistSubgroup j χ v ↔ ∀ z, v (z + j g) = (-1 : ℤˣ) ^ χ g • v z :=
-  Iff.rfl
 
 private theorem mem_signTwisted_domRestrict_iff_le {H : AddSubgroup G} :
     v ∈ signTwisted K (j.domRestrict H) (χ.domRestrict H) ↔ H ≤ twistSubgroup j χ v :=
@@ -610,12 +623,8 @@ private theorem natCast_finrank_signTwisted_domRestrict_ker_inf {S : Submodule K
   · obtain ⟨χ, rfl⟩ := hψ
     have hset : {χ' : G →+ ZMod 2 | χ'.domRestrict ι.ker = χ.domRestrict ι.ker} = {χ, χ + ι} := by
       ext χ'
-      have hsub : χ'.domRestrict ι.ker = χ.domRestrict ι.ker ↔
-          (χ' - χ).domRestrict ι.ker = 0 := by
-        rw [← sub_eq_zero]
-        exact Iff.of_eq (congrArg (· = 0) (by ext; simp))
-      simp only [Set.mem_ofPred_eq, Set.mem_insert_iff, Set.mem_singleton_iff, hsub,
-        AddMonoidHom.domRestrict_ker_eq_zero_iff_zmod_two hι, sub_eq_iff_eq_add', add_zero]
+      rw [Set.mem_ofPred_eq, AddMonoidHom.domRestrict_ker_eq_domRestrict_ker_iff_zmod_two hι,
+        Set.mem_insert_iff, Set.mem_singleton_iff]
     have hne : χ ≠ χ + ι := fun h ↦ hι (by simpa using h)
     -- The two summands lie in the maps twisted along `ker ι`, so they are finite-dimensional.
     have h₁ : signTwisted K j χ ⊓ S ≤

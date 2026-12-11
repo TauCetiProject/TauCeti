@@ -10,10 +10,12 @@ public import Mathlib.Algebra.Field.Basic
 public import Mathlib.Algebra.CharZero.Defs
 public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Order.Interval.Finset.Nat
+public import Mathlib.Data.Int.Interval
 import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.Order.BigOperators.Group.LocallyFinite
 import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.NormNum.Basic
 import Mathlib.Tactic.Ring
 import TauCeti.Algebra.BigOperators.Intervals
@@ -34,6 +36,8 @@ one as `w` tends to infinity (`Finset.tendsto_prod_one_sub_mul_inv_pow`).
 
 ## Main results
 
+* `Multiset.prod_map_add_eq_pow_mul`: factoring `w ^ a.card` out of a multiset product of
+  `x + w` for `w ≠ 0`.
 * `Finset.sum_range_natCast`, `Finset.sum_range_natCast_sq`: sums of naturals and their squares in
   a division ring where `2 ≠ 0` (and, for the squares, also `3 ≠ 0`).
 * `Finset.prod_pow_sub_one`: factoring `q ^ (∑ i ∈ s, f i)` out of `∏ i ∈ s, (q ^ f i - 1)`.
@@ -52,9 +56,28 @@ one as `w` tends to infinity (`Finset.tendsto_prod_one_sub_mul_inv_pow`).
   `b i ≠ 0`; in an ordered field with `b i > 0` this sum is nonnegative.
 * `Finset.sum_Ico_inv_add_one_mul_add_two`: for `k ≤ N`, the telescoping sum
   `∑_{k ≤ n < N} ((n + 1)(n + 2))⁻¹ = (k + 1)⁻¹ - (N + 1)⁻¹` in a field of characteristic zero.
+* `Finset.prod_Icc_one_sub_inv_sq`: the telescoping product
+  `∏_{2 ≤ m ≤ n + 1} (1 - m⁻²) = (n + 2) / (2 (n + 1))` in a field of characteristic zero.
+* `Finset.prod_Icc_one_add_div_intCast_add_mul`: in a field of characteristic zero, the product of
+  `1 + ζ / (m + β)` over `-M ≤ m ≤ M` times the `M`-th partial Euler product
+  `β ∏_{k < M} (1 - β ^ 2 / (k + 1) ^ 2)` for `β` is the one for `β + ζ`.
+* `Finset.prod_Icc_ite_one_add_div_intCast`: in any field, the product of `1 + ζ / m` over the
+  nonzero `m` with `-M ≤ m ≤ M` is `∏_{k < M} (1 - ζ ^ 2 / (k + 1) ^ 2)`.
 -/
 
 public section
+
+namespace Multiset
+
+/-- For `w ≠ 0`, `∏_{x ∈ a} (x + w) = w^|a| ∏_{x ∈ a} (x w⁻¹ + 1)`. -/
+theorem prod_map_add_eq_pow_mul {K : Type*} [Field K] (a : Multiset K) {w : K} (hw : w ≠ 0) :
+    (a.map (· + w)).prod = w ^ a.card * (a.map fun x => x * w⁻¹ + 1).prod := by
+  rw [← Multiset.prod_replicate, ← Multiset.map_const', ← Multiset.prod_map_mul]
+  congr 1
+  refine Multiset.map_congr rfl fun x _ => ?_
+  field_simp
+
+end Multiset
 
 namespace Finset
 
@@ -194,5 +217,64 @@ theorem sum_Ico_inv_add_one_mul_add_two {K : Type*} [Field K] [CharZero K] {k N 
     push_cast
     field_simp
     ring
+
+/-- **A telescoping product.** In a field of characteristic zero,
+`∏_{2 ≤ m ≤ n + 1} (1 - m⁻²) = (n + 2) / (2 (n + 1))`, since `1 - m⁻² = (m - 1)(m + 1) / m ^ 2`. -/
+theorem prod_Icc_one_sub_inv_sq {K : Type*} [Field K] [CharZero K] (n : ℕ) :
+    ∏ m ∈ Icc 2 (n + 1), (1 - ((m : K) ^ 2)⁻¹) = (n + 2) / (2 * (n + 1)) := by
+  induction n with
+  | zero => norm_num
+  | succ n ih =>
+    have h1 : (n : K) + 1 ≠ 0 := Nat.cast_add_one_ne_zero n
+    have h2 : (n : K) + 1 + 1 ≠ 0 := by exact_mod_cast Nat.succ_ne_zero (n + 1)
+    rw [prod_Icc_succ_top (by omega), ih]
+    push_cast
+    field_simp
+    ring
+
+/-- The product of `1 + ζ / (m + β)` over `-M ≤ m ≤ M`, times the `M`-th partial Euler product
+for `β`, is the `M`-th partial Euler product for `β + ζ`. -/
+theorem prod_Icc_one_add_div_intCast_add_mul {K : Type*} [Field K] [CharZero K] {β : K}
+    (hβ : ∀ m : ℤ, (m : K) + β ≠ 0) (ζ : K) (M : ℕ) :
+    (∏ m ∈ Icc (-(M : ℤ)) M, (1 + ζ / (m + β))) *
+        (β * ∏ k ∈ range M, (1 - β ^ 2 / ((k : K) + 1) ^ 2)) =
+      (β + ζ) * ∏ k ∈ range M, (1 - (β + ζ) ^ 2 / ((k : K) + 1) ^ 2) := by
+  induction M with
+  | zero =>
+    have h0 : β ≠ 0 := by simpa using hβ 0
+    simp only [Nat.cast_zero, neg_zero, Icc_self, prod_singleton, Int.cast_zero, zero_add,
+      range_zero, prod_empty, mul_one]
+    field_simp
+  | succ M ih =>
+    have h1 : -((M : K) + 1) + β ≠ 0 := by simpa using hβ (-((M : ℤ) + 1))
+    have h2 : (M : K) + 1 + β ≠ 0 := by simpa using hβ ((M : ℤ) + 1)
+    have h3 : (M : K) + 1 ≠ 0 := Nat.cast_add_one_ne_zero M
+    have hid : (1 + ζ / (-((M : K) + 1) + β)) * (1 + ζ / ((M : K) + 1 + β)) *
+        (1 - β ^ 2 / ((M : K) + 1) ^ 2) = 1 - (β + ζ) ^ 2 / ((M : K) + 1) ^ 2 := by
+      field_simp
+      ring
+    rw [Nat.cast_succ, prod_Icc_neg_natCast_succ, prod_range_succ, prod_range_succ]
+    push_cast
+    linear_combination ((1 + ζ / (-((M : K) + 1) + β)) * (1 + ζ / ((M : K) + 1 + β)) *
+        (1 - β ^ 2 / ((M : K) + 1) ^ 2)) * ih +
+      ((β + ζ) * ∏ k ∈ range M, (1 - (β + ζ) ^ 2 / ((k : K) + 1) ^ 2)) * hid
+
+/-- The product of `1 + ζ / m` over the nonzero `m` with `-M ≤ m ≤ M` is the product of
+`1 - ζ ^ 2 / (k + 1) ^ 2` over `k < M`. -/
+theorem prod_Icc_ite_one_add_div_intCast {K : Type*} [Field K] (ζ : K) (M : ℕ) :
+    ∏ m ∈ Icc (-(M : ℤ)) M, (if m = 0 then 1 else 1 + ζ / (m : K)) =
+      ∏ k ∈ range M, (1 - ζ ^ 2 / ((k : K) + 1) ^ 2) := by
+  induction M with
+  | zero => simp
+  | succ M ih =>
+    have hM1 : (M : ℤ) + 1 ≠ 0 := by omega
+    have hM2 : -((M : ℤ) + 1) ≠ 0 := by omega
+    have key (a : K) : (1 + ζ / -a) * (1 + ζ / a) = 1 - ζ ^ 2 / a ^ 2 := by
+      rw [div_neg, ← div_pow]
+      ring
+    rw [Nat.cast_succ, prod_Icc_neg_natCast_succ, prod_range_succ, ih, ite_eq_right hM1,
+      ite_eq_right hM2]
+    push_cast
+    rw [key]
 
 end Finset

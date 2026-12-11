@@ -44,6 +44,8 @@ space do not depend on the chosen basepoints
 * `TauCeti.DGLocalSystem B b R`: DG local systems on `(B, b)`.
 * `TauCeti.DGLocalSystem.pullback R f hf`: the pullback along a based map.
 * `TauCeti.DGLocalSystem.pullbackId`, `TauCeti.DGLocalSystem.pullbackComp`: its functoriality.
+* `TauCeti.DGLocalSystem.pullbackCompOfEq`: the pullback along a map equal to a composite is the
+  composite of the pullbacks.
 * `TauCeti.DGLocalSystemFamily β R`: DG local systems on a space with chosen basepoints.
 * `TauCeti.DGLocalSystemFamily.pullback R f hf`: their pullback along a map preserving the chosen
   basepoints, with `pullbackId` and `pullbackComp`.
@@ -93,18 +95,24 @@ section LoopChainRestriction
 variable {B B' : Type*} [TopologicalSpace B] [TopologicalSpace B'] {b : B} {b' : B'}
   {R : Type*} [CommRing R]
 
-/- Instance search does not find that the loop chains at `b` act on the loop chains at `b'`,
-restricted along a morphism of DG algebras, by maps of degree zero; the general instance
+/- Instance search does not find that the loop chains at `b` act by maps of degree zero on a graded
+module over the loop chains at `b'` restricted along a morphism of DG algebras: the generic instance
+needs the `Algebra` structure of the chain algebra of the loop space while unifying, one
+pending-synthesis level deeper than instance search reaches. The general instance
 `TauCeti.gradedSMul_restrictScalarsGrading` is supplied for them here. -/
-/-- The action of `C_*(Ω_b B; R)` on `C_*(Ω_{b'} B'; R)` restricted along a morphism of DG algebras,
+/-- The action of `C_*(Ω_b B; R)` on a graded module over `C_*(Ω_{b'} B'; R)`, such as
+`C_*(Ω_{b'} B'; R)` itself or a DG local system at `b'`, restricted along a morphism of DG algebras,
 such as `C_*(Ωf)` (`TauCeti.loopChainMap`), respects degrees. -/
-instance instGradedSMulRestrictScalarsGradingLoopChain
+instance instGradedSMulRestrictScalarsGradingLoopChain {M : Type*} [AddCommGroup M] [Module R M]
+    [Module (loopChainAlgebra B' b' R)ᵐᵒᵖ M] {ℳ : ℤ → Submodule R M} [DirectSum.Decomposition ℳ]
+    [SetLike.GradedSMul
+      (InternalGrading.ofDecomposition
+        (cubicalChainGrading (MooreLoopSpace B' b') R)).opposite.piece ℳ]
     (f : DGAlgHom (loopChain_isDGAlgebra B b R) (loopChain_isDGAlgebra B' b' R)) :
     SetLike.GradedSMul
       (InternalGrading.ofDecomposition (cubicalChainGrading (MooreLoopSpace B b) R)).opposite.piece
-      (IsDGRightModule.restrictScalarsGrading
-        (ℳ := cubicalChainGrading (MooreLoopSpace B' b') R) f) :=
-  gradedSMul_restrictScalarsGrading (ℳ := cubicalChainGrading (MooreLoopSpace B' b') R) f
+      (IsDGRightModule.restrictScalarsGrading (ℳ := ℳ) f) :=
+  gradedSMul_restrictScalarsGrading f
 
 end LoopChainRestriction
 
@@ -141,6 +149,14 @@ theorem pullbackId_inv_app (M : DGLocalSystem.{uM} B b R) :
   rw [pullbackId, Iso.trans_inv, NatTrans.comp_app, eqToIso.inv, eqToHom_app, ← Iso.app_inv,
     DGRightModuleCat.restrictScalarsId_app]
 
+/-- The inverse of `pullbackId` is the identity of the underlying elements. -/
+theorem restrictScalarsEquiv_pullbackId_inv_app_apply (M : DGLocalSystem.{uM} B b R) (x : M) :
+    DGRightModuleCat.restrictScalarsEquiv (loopChainMap R (.id B) (ContinuousMap.id_apply b)) M
+      ((pullbackId R).inv.app M x) = x := by
+  rw [pullbackId_inv_app, DGRightModuleCat.comp_apply,
+    DGRightModuleCat.restrictScalarsEquiv_eqToHom_apply (loopChainMap_id R).symm,
+    DGRightModuleCat.restrictScalarsIdApp_inv_apply]
+
 /-- The pullback along a composite is isomorphic to the composite of the pullbacks. -/
 def pullbackComp (g : C(B', B'')) (f : C(B, B')) (hg : g b' = b'') (hf : f b = b') :
     pullback.{uM} R (g.comp f) (by rw [ContinuousMap.comp_apply, hf, hg]) ≅
@@ -169,6 +185,33 @@ theorem pullbackComp_inv_app (g : C(B', B'')) (f : C(B, B')) (hg : g b' = b'') (
         eqToHom (by rw [pullback, loopChainMap_comp R g f hg hf]) := by
   rw [pullbackComp, Iso.trans_inv, NatTrans.comp_app, eqToIso.inv, eqToHom_app, ← Iso.app_inv,
     DGRightModuleCat.restrictScalarsComp_app]
+
+/-- The pullback along a map `χ` equal to a composite `g ∘ f` is isomorphic to the composite of
+the pullbacks along `g` and `f`: `TauCeti.DGLocalSystem.pullbackComp` read along `g ∘ f = χ`. -/
+def pullbackCompOfEq (g : C(B', B'')) (f : C(B, B')) (χ : C(B, B'')) (hg : g b' = b'')
+    (hf : f b = b') (hχ : χ b = b'') (h : g.comp f = χ) :
+    pullback.{uM} R χ hχ ≅ pullback R g hg ⋙ pullback R f hf :=
+  eqToIso (by subst h; rfl) ≪≫ pullbackComp R g f hg hf
+
+/-- Along the composite itself, `TauCeti.DGLocalSystem.pullbackCompOfEq` is
+`TauCeti.DGLocalSystem.pullbackComp`. -/
+@[simp]
+theorem pullbackCompOfEq_rfl (g : C(B', B'')) (f : C(B, B')) (hg : g b' = b'') (hf : f b = b')
+    (hχ : (g.comp f) b = b'') :
+    pullbackCompOfEq.{uM} R g f (g.comp f) hg hf hχ rfl = pullbackComp R g f hg hf := by
+  rw [pullbackCompOfEq, eqToIso_refl, Iso.refl_trans]
+
+/-- The inverse of `pullbackComp` is the identity of the underlying elements. -/
+theorem restrictScalarsEquiv_pullbackComp_inv_app_apply (g : C(B', B'')) (f : C(B, B'))
+    (hg : g b' = b'') (hf : f b = b') (M : DGLocalSystem.{uM} B'' b'' R)
+    (x : (pullback R f hf).obj ((pullback R g hg).obj M)) :
+    DGRightModuleCat.restrictScalarsEquiv (loopChainMap R (g.comp f)
+        (by rw [ContinuousMap.comp_apply, hf, hg])) M ((pullbackComp R g f hg hf).inv.app M x) =
+      DGRightModuleCat.restrictScalarsEquiv (loopChainMap R g hg) M
+        (DGRightModuleCat.restrictScalarsEquiv (loopChainMap R f hf) _ x) := by
+  rw [pullbackComp_inv_app, DGRightModuleCat.comp_apply,
+    DGRightModuleCat.restrictScalarsEquiv_eqToHom_apply (loopChainMap_comp R g f hg hf).symm,
+    DGRightModuleCat.restrictScalarsCompApp_inv_apply]
 
 end DGLocalSystem
 

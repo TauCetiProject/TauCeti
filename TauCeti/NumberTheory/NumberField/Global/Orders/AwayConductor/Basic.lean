@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.NumberField.Global.Orders.Picard
 public import TauCeti.NumberTheory.NumberField.Global.RayClass.Modulus
 public import TauCeti.RingTheory.Ideal.Conductor
 import Mathlib.LinearAlgebra.FreeModule.IdealQuotient
+import Mathlib.RingTheory.Coprime.Lemmas
 import TauCeti.RingTheory.ClassGroup.CoprimeRepresentative
 import TauCeti.RingTheory.FractionalIdeal.Operations
 import TauCeti.RingTheory.Ideal.Quotient.Semilocal
@@ -51,6 +52,13 @@ so it has finite quotient and lies in only finitely many maximal ideals of `O`
   a nonzero ideal of an order coprime to the conductor is an invertible fractional ideal.
 * `NumberFieldOrder.mkPic_comp_integralIdealsAwayConductorToInvertible_surjective`:
   every class of `Pic O` is the class of a nonzero ideal of `O` coprime to the conductor.
+
+## Provenance
+
+Xiangmiao Yin contributed the lemmas on conjugation and primes away from the index in
+[Tau Ceti #52291](https://github.com/TauCetiProject/TauCeti/pull/52291) and the conductor
+coprimality lemmas used in the norm criterion in
+[Tau Ceti #52641](https://github.com/TauCetiProject/TauCeti/pull/52641).
 
 ## References
 
@@ -131,6 +139,29 @@ theorem mem_integralIdealsPrimeTo_conductorModulus_of_liesOver
   intro hle
   exact hv ((Ideal.mem_of_liesOver q v.asIdeal _).mpr
     (by simpa only [map_natCast] using hle O.natCast_index_mem_conductor))
+
+/-- An ideal containing a nonzero rational integer coprime to the index of an order is nonzero
+and coprime to the conductor. -/
+theorem mem_integralIdealsPrimeTo_conductorModulus_of_natCast_mem
+    {m : ℕ} (hm : m ≠ 0) (hc : m.Coprime O.index) {q : Ideal (𝓞 K)} (hmq : (m : 𝓞 K) ∈ q) :
+    q ∈ integralIdealsPrimeTo O.conductorModulus := by
+  refine O.mem_integralIdealsPrimeTo_conductorModulus_iff.mpr ⟨?_, ?_⟩
+  · intro hq
+    exact Nat.cast_ne_zero.mpr hm (by simpa [hq] using hmq : (m : 𝓞 K) = 0)
+  · exact eq_top_mono (sup_le_sup ((Ideal.span_singleton_le_iff_mem q).mpr hmq)
+      ((Ideal.span_singleton_le_iff_mem O.conductor).mpr O.natCast_index_mem_conductor))
+      ((Ideal.sup_eq_top_iff_isCoprime _ _).mpr hc.cast)
+
+/-- An ideal above a rational prime away from the index belongs to the conductor modulus's
+integral prime-to monoid. -/
+theorem mem_integralIdealsPrimeTo_conductorModulus_of_liesOver_span_natPrime
+    {p : ℕ} [Fact p.Prime] (hc : ¬ p ∣ O.index)
+    (q : Ideal (𝓞 K)) [q.LiesOver (Ideal.span {(p : ℤ)})] :
+    q ∈ integralIdealsPrimeTo O.conductorModulus := by
+  apply O.mem_integralIdealsPrimeTo_conductorModulus_of_natCast_mem (Fact.out : p.Prime).ne_zero
+    ((Fact.out : p.Prime).coprime_iff_not_dvd.mpr hc)
+  simpa using (q.mem_of_liesOver (Ideal.span {(p : ℤ)}) (p : ℤ)).mp
+    (Ideal.mem_span_singleton_self _)
 
 /-! ### Ideals of the order coprime to the conductor -/
 

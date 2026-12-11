@@ -69,6 +69,8 @@ becomes that the continuous representations of the circle on `ℂ` are exactly t
 
 * `TauCeti.fourier_injective`: `n ↦ fourier n` is injective, so distinct indices give distinct
   characters.
+* `TauCeti.linearIndependent_fourier`: the Fourier monomials are linearly independent functions
+  on `AddCircle T`.
 * `TauCeti.injective_exp_intCast_mul_mul_I`: the same at period `2π`, read on the real line:
   `ℓ ↦ (θ ↦ e^{iℓθ})` is injective.
 * `TauCeti.fourier_apply_ne_zero`, `TauCeti.fourier_neg_mul_fourier`: the monomials vanish
@@ -123,6 +125,8 @@ becomes that the continuous representations of the circle on `ℂ` are exactly t
 * `TauCeti.fourierCoeff_comp_add_right`: translation by `θ` multiplies the `n`-th Fourier
   coefficient by `fourier n θ`; at the half period `fourier n (T / 2) = (-1) ^ n`
   (`TauCeti.fourier_coe_half_period`).
+* `AddCircle.compMeasurePreserving_add_right_fourierLp`: translating the `Lᵖ` mode `e_n` by `a`
+  multiplies it by `fourier n a`.
 * `ContinuousLinearMap.fourierCoeff_comp`, `ContinuousLinearMap.fourierCoeff_compLpL`: Fourier
   coefficients commute with continuous linear maps on integrable and `Lᵖ` functions.
 * `MeasureTheory.Integrable.fourierCoeff_piLp_apply`, `MeasureTheory.Lp.fourierCoeff_piLp_apply`:
@@ -218,6 +222,24 @@ theorem fourier_coe_half_period (hT : T ≠ 0) (n : ℤ) :
       Circle.coe_neg,
     Circle.coe_one]
 
+/-- At a half-integer, the real Fourier character of integer frequency `n` equals `(-1)^n`. -/
+theorem fourierChar_halfInteger (n : ℤ) {x : ℝ}
+    (hx : ∃ k : ℤ, x = (k : ℝ) + 1 / 2) :
+    (Real.fourierChar ((n : ℝ) * x) : ℂ) = (-1 : ℂ) ^ n := by
+  obtain ⟨k, rfl⟩ := hx
+  have hk : ((k : ℝ) : AddCircle (1 : ℝ)) = 0 := by
+    have hkReal : (k : ℝ) = k • (1 : ℝ) := by simp
+    rw [hkReal, AddCircle.coe_zsmul, AddCircle.coe_period, zsmul_zero]
+  have hcoe : (((k : ℝ) + 1 / 2 : ℝ) : AddCircle (1 : ℝ)) = ((1 / 2 : ℝ) : AddCircle (1 : ℝ)) := by
+    rw [AddCircle.coe_add, hk, zero_add]
+  calc
+    _ = AddCircle.fourier n (((k : ℝ) + 1 / 2 : ℝ) : AddCircle (1 : ℝ)) := by
+      rw [Real.fourierChar_apply, AddCircle.fourier_coe_apply]
+      push_cast
+      congr 1
+      ring
+    _ = _ := hcoe ▸ (fourier_coe_half_period (T := (1 : ℝ)) one_ne_zero n)
+
 /-- The Fourier monomials take values in the unit circle, so they vanish nowhere. -/
 theorem fourier_apply_ne_zero (n : ℤ) (x : AddCircle T) : AddCircle.fourier n x ≠ 0 := by
   rw [AddCircle.fourier_apply]
@@ -299,6 +321,20 @@ theorem fourierPontryaginDual_injective (hT : T ≠ 0) :
 theorem fourierAddChar_injective (hT : T ≠ 0) :
     Function.Injective (fourierAddChar (T := T)) := fun _ _ h =>
   fourier_injective hT (ContinuousMap.ext fun x => DFunLike.congr_fun h x)
+
+/-- **The Fourier monomials are linearly independent** as functions on `AddCircle T`. -/
+theorem linearIndependent_fourier (hT : T ≠ 0) :
+    LinearIndependent ℂ fun n : ℤ => ⇑(AddCircle.fourier (T := T) n) := by
+  -- The monomials are pairwise distinct characters, so this is Dedekind's lemma.
+  have h : LinearIndependent ℂ (M := AddCircle T → ℂ)
+      fun n : ℤ => ⇑(AddChar.toMonoidHomEquiv (fourierAddChar (T := T) n)) :=
+    (linearIndependent_monoidHom (Multiplicative (AddCircle T)) ℂ).comp _
+      (AddChar.toMonoidHomEquiv.injective.comp (fourierAddChar_injective hT))
+  have he : (fun n : ℤ => ⇑(AddCircle.fourier (T := T) n)) =
+      fun n => ⇑(AddChar.toMonoidHomEquiv (fourierAddChar (T := T) n)) := by
+    funext n x
+    exact (fourierAddChar_apply n x).symm
+  rwa [he]
 
 /-- The trigonometric polynomials on `AddCircle T` are exactly the functions of the form
 `x ↦ fourier (-N) x * P.eval (fourier 1 x)` for some `N : ℕ` and `P : Polynomial ℂ`. -/
@@ -437,6 +473,24 @@ theorem fourierCoeff_comp_add_right {E : Type*} [NormedAddCommGroup E] [NormedSp
   rw [fourier_apply_add, smul_smul]
   congr 1
   linear_combination -AddCircle.fourier (-n) x * fourier_neg_mul_fourier n θ
+
+/-- The Fourier mode `eₙ = fourierLp p n` is an eigenfunction of the rotation `x ↦ x + a` of the
+circle, with eigenvalue `eₙ(a)`: `eₙ(x + a) = eₙ(a) eₙ(x)`. -/
+@[simp]
+theorem _root_.AddCircle.compMeasurePreserving_add_right_fourierLp {p : ℝ≥0∞} [Fact (1 ≤ p)]
+    (a : AddCircle T) (n : ℤ) :
+    Lp.compMeasurePreserving (· + a) (measurePreserving_add_right haarAddCircle a)
+      (AddCircle.fourierLp p n) = AddCircle.fourier n a • AddCircle.fourierLp p n := by
+  refine Lp.ext_iff.2 ?_
+  filter_upwards [Lp.coeFn_compMeasurePreserving (AddCircle.fourierLp p n)
+      (measurePreserving_add_right haarAddCircle a),
+    (measurePreserving_add_right haarAddCircle a).quasiMeasurePreserving.ae_eq_comp
+      (AddCircle.coeFn_fourierLp p n),
+    Lp.coeFn_smul (AddCircle.fourier n a : ℂ) (AddCircle.fourierLp p n),
+    AddCircle.coeFn_fourierLp (T := T) p n] with
+    x h₁ h₂ h₃ h₄
+  simp only [Function.comp_apply] at h₁ h₂
+  rw [h₁, h₂, h₃, Pi.smul_apply, h₄, smul_eq_mul, fourier_apply_add, mul_comm]
 
 /-- The Fourier coefficients of a difference of integrable functions. -/
 theorem fourierCoeff_sub {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]

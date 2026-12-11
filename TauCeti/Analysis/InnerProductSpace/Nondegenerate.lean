@@ -9,6 +9,7 @@ public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.Analysis.InnerProductSpace.GramMatrix
 public import Mathlib.LinearAlgebra.BilinearForm.Properties
 import TauCeti.Analysis.InnerProductSpace.Gram.Basic
+import TauCeti.Analysis.Normed.Operator.Bilinear
 import TauCeti.LinearAlgebra.BilinearForm.Basic
 import TauCeti.LinearAlgebra.BilinearForm.Dual.Basis
 import TauCeti.LinearAlgebra.Matrix.BilinearForm
@@ -21,7 +22,8 @@ The real inner product `innerₗ E` is a nondegenerate bilinear form on `E`
 zero. This is the hypothesis under which Mathlib's bilinear-form constructions, such as the dual
 basis `LinearMap.BilinForm.dualBasis`, apply to the inner product. The inner product is also
 symmetric (`TauCeti.isSymm_innerₗ`) and positive definite
-(`TauCeti.posDef_toQuadraticMap_innerₗ`). In finite dimension it is
+(`TauCeti.posDef_toQuadraticMap_innerₗ`), and it is the bilinear form of the continuous inner
+product `innerSL ℝ` (`TauCeti.toBilinForm_innerSL`). In finite dimension it is
 moreover a perfect pairing (`TauCeti.bijective_innerₗ`), as Mathlib's `exteriorPower.hodgeStar`
 requires of its bilinear form. Its pullback along an injective linear map, such as the metric
 induced by an immersion, is again nondegenerate (`TauCeti.nondegenerate_inner_comp`), so a vector
@@ -55,13 +57,17 @@ is positive away from `0`. -/
 theorem posDef_toQuadraticMap_innerₗ : (LinearMap.BilinMap.toQuadraticMap (innerₗ E)).PosDef :=
   fun _ ↦ real_inner_self_pos.2
 
+/-- The bilinear form of the continuous inner product `innerSL ℝ` is the inner product
+`innerₗ E`. -/
+@[simp]
+theorem toBilinForm_innerSL : (innerSL ℝ : E →L[ℝ] E →L[ℝ] ℝ).toBilinForm = innerₗ E := by
+  ext u v
+  simp [innerSL_apply_apply ℝ]
+
 /-- A nonzero scalar multiple of the real inner product is nondegenerate. -/
 theorem nondegenerate_toBilinForm_smul_innerSL {c : ℝ} (hc : c ≠ 0) :
     (c • innerSL ℝ (E := E)).toBilinForm.Nondegenerate := by
-  have hform : (c • innerSL ℝ (E := E)).toBilinForm = c • innerₗ E := by
-    ext u v
-    simp [innerSL_apply_apply ℝ]
-  rw [hform]
+  rw [ContinuousLinearMap.toBilinForm_smul, toBilinForm_innerSL]
   exact (BilinForm.nondegenerate_smul_iff (IsRegular.of_ne_zero hc)).2 nondegenerate_inner
 
 /-- In finite dimension the real inner product is a perfect pairing: `v ↦ ⟪v, ·⟫` is a bijection

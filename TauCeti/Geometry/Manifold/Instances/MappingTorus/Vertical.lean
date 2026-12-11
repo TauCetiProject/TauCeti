@@ -44,8 +44,14 @@ by the suspension vector field `T = ∂_t`
   suspension orbit through `x` form a continuous path in the tangent bundle.
 * `TauCeti.SmoothMappingTorus.mfderivMkEquiv`: the differential of the fibre inclusion
   `x ↦ [t, x]` as a linear isomorphism of `T_x M` onto the vertical tangent space at `[t, x]`.
+* `TauCeti.SmoothMappingTorus.finrank_ker_mfderiv_proj`: each vertical tangent space has
+  dimension `dim E`.
 * `TauCeti.SmoothMappingTorus.contMDiff_totalSpace_mfderivMkEquiv`: the vertical vectors
   `d[t, ·]ₓ v` depend smoothly on `t` and on `v ∈ T M`, as points of the vertical bundle.
+* `TauCeti.SmoothMappingTorus.mk_mfderivMkEquiv_congr`: a vertical vector `d[t, ·]ₓ v` only
+  depends on the point `x` and on `v`, as a point of the vertical bundle.
+* `TauCeti.SmoothMappingTorus.mk_mfderivMkEquiv_one`: the seam of the vertical bundle,
+  `d[1, ·]_(φ⁻¹ x) (dφ⁻¹ v) = d[0, ·]ₓ v`, as points of the vertical bundle.
 
 ## References
 
@@ -138,6 +144,13 @@ theorem mfderiv_mk_mfderivMkEquiv_symm_apply (t : ℝ) (x : M)
     mfderiv I (𝓘(ℝ).prod I) (mk φ t) x ((mfderivMkEquiv φ t x).symm w) = w := by
   rw [← coe_mfderivMkEquiv_apply, LinearEquiv.apply_symm_apply]
 
+/-- The vertical tangent spaces `ker dp_y` of the mapping torus have the dimension of the model
+space `E` of the fibre. -/
+theorem finrank_ker_mfderiv_proj (y : SmoothMappingTorus φ) :
+    finrank ℝ (mfderiv (𝓘(ℝ).prod I) 𝓘(ℝ) (proj φ) y).ker = finrank ℝ E := by
+  obtain ⟨⟨t, x⟩, rfl⟩ := uncurry_mk_surjective φ y
+  exact (mfderivMkEquiv φ t x).finrank_eq.symm
+
 /-- The differentials `dι_t v` of the fibre inclusions `ι_t : x ↦ [t, x]` depend smoothly on `t`
 and on the tangent vector `v` of `M`, as points of the total space of the vertical bundle. -/
 theorem contMDiff_totalSpace_mfderivMkEquiv [FiniteDimensional ℝ E] :
@@ -176,6 +189,45 @@ theorem contMDiff_totalSpace_mfderivMkEquiv [FiniteDimensional ℝ E] :
     rfl
   exact fun r ↦ hD.contMDiffAt_totalSpace_mk (hw r)
     fun r ↦ (mfderivMkEquiv φ r.1 r.2.proj r.2.snd).property
+
+omit [IsManifold I ∞ M] in
+/-- Two vectors of the vertical bundle over equal points with equal underlying tangent vectors are
+the same point of its total space. -/
+theorem totalSpace_mk_eq {y y' : SmoothMappingTorus φ} (hy : y = y')
+    {w : (mfderiv (𝓘(ℝ).prod I) 𝓘(ℝ) (proj φ) y).ker}
+    {w' : (mfderiv (𝓘(ℝ).prod I) 𝓘(ℝ) (proj φ) y').ker}
+    (hw : (w : TangentSpace (𝓘(ℝ).prod I) y) = (w' : TangentSpace (𝓘(ℝ).prod I) y')) :
+    Bundle.TotalSpace.mk' (Fin (Module.finrank ℝ E) → ℝ)
+        (E := fun y ↦ (mfderiv (𝓘(ℝ).prod I) 𝓘(ℝ) (proj φ) y).ker) y w =
+      Bundle.TotalSpace.mk' (Fin (Module.finrank ℝ E) → ℝ) y' w' := by
+  subst hy
+  rw [Subtype.ext hw]
+
+/-- A vector `d[t, ·]ₓ v` of the vertical bundle only depends on the point `x` and on `v`, as a
+point of the total space. -/
+theorem mk_mfderivMkEquiv_congr {t : ℝ} {x x' : M} (hx : x = x') (v : E) :
+    Bundle.TotalSpace.mk' (Fin (Module.finrank ℝ E) → ℝ)
+        (E := fun y ↦ (mfderiv (𝓘(ℝ).prod I) 𝓘(ℝ) (proj φ) y).ker)
+        (mk φ t x) (mfderivMkEquiv φ t x v) =
+      Bundle.TotalSpace.mk' (Fin (Module.finrank ℝ E) → ℝ) (mk φ t x')
+        (mfderivMkEquiv φ t x' v) := by
+  subst hx
+  rfl
+
+/-- **The seam of the vertical bundle.** Since `[1, φ⁻¹ x] = [0, x]`, the differential of the fibre
+inclusion at time `1` and `φ⁻¹ x`, after the differential of `φ⁻¹`, is the differential of the fibre
+inclusion at time `0` and `x`, as points of the vertical bundle. -/
+theorem mk_mfderivMkEquiv_one {x y : M} (hxy : y = φ.symm x) {v : TangentSpace I x}
+    {w : TangentSpace I y} (hvw : w = mfderiv I I φ.symm x v) :
+    Bundle.TotalSpace.mk' (Fin (Module.finrank ℝ E) → ℝ)
+        (E := fun y ↦ (mfderiv (𝓘(ℝ).prod I) 𝓘(ℝ) (proj φ) y).ker)
+        (mk φ 1 y) (mfderivMkEquiv φ 1 y w) =
+      Bundle.TotalSpace.mk' (Fin (Module.finrank ℝ E) → ℝ) (mk φ 0 x) (mfderivMkEquiv φ 0 x v) := by
+  subst hxy hvw
+  refine totalSpace_mk_eq φ (by simpa using mk_add_one φ 0 (φ.symm x)) ?_
+  have h := mfderiv_mk_add_one_mfderiv_symm φ (by simp) 0 x v
+  rw [zero_add] at h
+  rw [coe_mfderivMkEquiv_apply, coe_mfderivMkEquiv_apply, h]
 
 end Vertical
 
