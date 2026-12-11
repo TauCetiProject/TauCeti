@@ -50,6 +50,16 @@ private abbrev model := (innerₗ E).polarizedSchroedingerLp χ ℂ volume 2
 private def lift (z : E × E) :=
   (innerₗ E).polarizedForm.bilinearFactorSet.canonicalSection (ofAdd (-z.1, z.2))
 
+omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
+private theorem polarizedSchroedinger_lift_apply (z : E × E) (φ : E → ℂ) (t : E) :
+    (innerₗ E).polarizedSchroedinger χ ℂ (lift z) φ t =
+      (Real.fourierChar ⟪t, z.2⟫_ℝ : ℂ) * φ (t - z.1) := by
+  have hχ (s : ℝ) : χ s = (Real.fourierChar s : ℂ) := by
+    rw [MonoidHom.coe_compAddChar, Function.comp_apply]
+    exact Circle.coeHom_apply _
+  rw [LinearMap.polarizedSchroedinger_apply, lift, FactorSet.canonicalSection_apply]
+  simp [hχ, sub_eq_add_neg]
+
 /-- The time-frequency shift `Mω Tₓ` on complex L². -/
 def shift (z : E × E) : H →ₗᵢ[ℂ] H where
   toLinearMap := model (E := E) (lift z)
@@ -61,11 +71,10 @@ private theorem shift_apply_eq_model (z : E × E) (f : H) :
 /-- The shift modulates the translate of any representative almost everywhere. -/
 theorem coeFn_shift (z : E × E) (f : H) :
     ⇑(shift z f) =ᵐ[volume] fun t ↦ (Real.fourierChar ⟪t, z.2⟫_ℝ : ℂ) * f (t - z.1) := by
+  rw [shift_apply_eq_model]
   filter_upwards [LinearMap.coeFn_polarizedSchroedingerLp (ψ := χ) χ_unit
     measurable_modulation (lift z) f] with t ht
-  rw [shift_apply_eq_model]
-  change _ = χ ⟪t, z.2⟫_ℝ * f (t - z.1)
-  simpa [model, LinearMap.polarizedSchroedinger_apply, lift, sub_eq_add_neg] using ht
+  exact ht.trans (polarizedSchroedinger_lift_apply z f t)
 
 /-- Shifting a fixed signal is strongly continuous on phase space. -/
 theorem continuous_shift (f : H) : Continuous fun z ↦ shift z f := by
