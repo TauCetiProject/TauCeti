@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.Matrix.Hermitian
 public import Mathlib.LinearAlgebra.QuadraticForm.Basic
 public import Mathlib.LinearAlgebra.UnitaryGroup
 import Mathlib.Analysis.InnerProductSpace.Projection.Basic
+import TauCeti.Algebra.BigOperators.Group.Finset.Piecewise
 import TauCeti.LinearAlgebra.Matrix.Trace.Hermitian
 
 /-!
@@ -545,14 +546,8 @@ theorem frobenius_norm_lie_diagonal_ite_sq_eq_two_mul_sum {K : Type*} [Seminorme
   rw [frobenius_norm_lie_diagonal_ite_sq]
   simp only [frobenius_norm_toBlock_sq_eq_sum_ite]
   rw [Finset.sum_comm (f := fun j i ↦ if j ∉ s ∧ i ∈ s then ‖A j i‖ ^ 2 else 0), two_mul]
-  simp_rw [and_comm (a := _ ∉ s)]
-  have hsum (f : n → n → ℝ) :
-      (∑ i, ∑ j, if i ∈ s ∧ j ∉ s then f i j else 0) = ∑ i ∈ s, ∑ j ∈ sᶜ, f i j := by
-    calc
-      _ = ∑ i, if i ∈ s then ∑ j, if j ∈ sᶜ then f i j else 0 else 0 := by
-        exact Finset.sum_congr rfl fun i _ ↦ by by_cases hi : i ∈ s <;> simp [hi]
-      _ = _ := by simp only [Finset.sum_ite_mem, Finset.univ_inter]
-  rw [hsum, hsum]
+  simp_rw [and_comm (a := _ ∉ s), ← Finset.mem_compl,
+    Finset.sum_sum_ite_mem_and_mem]
   congr 1
   exact Finset.sum_congr rfl fun i hi ↦
     Finset.sum_congr rfl fun j hj ↦ by rw [h i hi j hj]

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Block
 public import Mathlib.LinearAlgebra.Matrix.Trace
+public import TauCeti.Order.OrderDual
 
 /-!
 # Strict triangular parts inside blocks
@@ -47,6 +48,13 @@ theorem diag_blockStrictUpperPart {ι α β R : Type*} [Zero R] [LT α] [Decidab
   funext i
   exact blockStrictUpperPart_apply_self Z ε o i
 
+/-- The trace of the blockwise strict upper part is zero. -/
+@[simp]
+theorem trace_blockStrictUpperPart {ι α β R : Type*} [Fintype ι] [AddCommMonoid R]
+    [LT α] [DecidableLT α] [Std.Irrefl ((· < ·) : α → α → Prop)] [DecidableEq β]
+    (Z : Matrix ι ι R) (ε : ι → β) (o : ι → α) : (Z.blockStrictUpperPart ε o).trace = 0 := by
+  simp [trace]
+
 /-- The blockwise strict upper part is block triangular for the chosen ranking. -/
 theorem blockTriangular_blockStrictUpperPart {ι α β R : Type*} [Zero R] [LT α]
     [DecidableLT α] [Std.Asymm ((· < ·) : α → α → Prop)] [DecidableEq β]
@@ -62,8 +70,6 @@ theorem trace_diagonal_mul_sub_blockStrictUpperPart_sub {ι α β R : Type*}
     (Z : Matrix ι ι R) (ε : ι → β) (o : ι → α) (d : ι → R) :
     (diagonal d * (Z - Z.blockStrictUpperPart ε o -
       Z.blockStrictUpperPart ε (OrderDual.toDual ∘ o))).trace = (diagonal d * Z).trace := by
-  have : Std.Irrefl ((· < ·) : αᵒᵈ → αᵒᵈ → Prop) :=
-    ⟨fun a ↦ irrefl (r := ((· < ·) : α → α → Prop)) (OrderDual.ofDual a)⟩
   simp only [trace, diag_apply, diagonal_mul, Matrix.sub_apply, blockStrictUpperPart_apply_self,
     sub_zero]
 

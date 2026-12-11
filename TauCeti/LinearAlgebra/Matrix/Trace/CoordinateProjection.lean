@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.Finset.BooleanAlgebra
 public import Mathlib.LinearAlgebra.Matrix.Trace
+import TauCeti.Algebra.BigOperators.Group.Finset.Piecewise
 
 /-!
 # Traces across a coordinate cut
@@ -39,12 +40,9 @@ theorem trace_diagonal_mul_mul_one_sub_diagonal_mul {ι R : Type*}
   simp only [Matrix.trace, diag_apply, Matrix.mul_apply (M := _ * diagonal _), mul_diagonal,
     diagonal_mul]
   calc
-    _ = ∑ i, if i ∈ s then ∑ j, if j ∈ sᶜ then A i j * B j i else 0 else 0 := by
-      refine sum_congr rfl fun i _ ↦ ?_
-      by_cases hi : i ∈ s
-      · simp only [hi, ite_true, one_mul]
-        exact sum_congr rfl fun j _ ↦ by by_cases hj : j ∈ s <;> simp [hj]
-      · simp [hi]
-    _ = _ := by simp only [sum_ite_mem, univ_inter]
+    _ = ∑ i, ∑ j, if i ∈ s ∧ j ∈ sᶜ then A i j * B j i else 0 := by
+      refine sum_congr rfl fun i _ ↦ sum_congr rfl fun j _ ↦ ?_
+      by_cases hi : i ∈ s <;> by_cases hj : j ∈ s <;> simp [hi, hj]
+    _ = _ := sum_sum_ite_mem_and_mem s sᶜ _
 
 end Matrix

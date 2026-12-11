@@ -19,10 +19,10 @@ import TauCeti.LinearAlgebra.Matrix.Trace.CoordinateProjection
 In the exponential product used to study principal minors near the identity, remove the
 strictly triangular parts of a Lie algebra element within each sign block. Write
 `G(t) = exp(tA) exp(tZ) exp(tB)`, where `A` and `B` are the negatives of these parts.
-For a coordinate projection `P` onto an initial segment, this file computes the trace
-expressions giving the linear and quadratic coefficients of `log det(1 + P(G(t) - 1))`:
-`tr(PZ)` and a quarter of the squared Frobenius norm of `[P, Z]`, respectively. The linear
-calculation uses `Matrix.trace_diagonal_mul_sub_blockStrictUpperPart_sub` on `A + Z + B`.
+For a coordinate projection `P` onto an initial segment, this file proves that the trace
+expression for the quadratic coefficient of `log det(1 + P(G(t) - 1))` is a quarter of the
+squared Frobenius norm of `[P, Z]`. The linear coefficient `tr(P(A + Z + B)) = tr(PZ)` follows
+from `Matrix.trace_diagonal_mul_sub_blockStrictUpperPart_sub` in `BlockStrictPart`.
 
 The reduced exponential and the trace identity correspond to `New.DiscreteSeries.reducedExp`
 and `New.DiscreteSeries.crossTraceSum_coordProj_eq` in
@@ -58,9 +58,7 @@ theorem reducedExp_def (Z : Matrix ι ι 𝕜) (ε : ι → β) (o : ι → α) 
 theorem det_reducedExp [Std.Irrefl ((· < ·) : α → α → Prop)]
     (Z : Matrix ι ι 𝕜) (ε : ι → β) (o : ι → α) :
     (Z.reducedExp ε o).det = exp Z.trace := by
-  have : Std.Irrefl ((· < ·) : αᵒᵈ → αᵒᵈ → Prop) :=
-    ⟨fun a ↦ irrefl (r := ((· < ·) : α → α → Prop)) (OrderDual.ofDual a)⟩
-  simp [reducedExp_def, det_mul, det_exp, trace]
+  simp [reducedExp_def, det_mul, det_exp]
 
 section Asymm
 
@@ -91,7 +89,7 @@ Here `A` and `B` are the negative strict upper and lower parts within the sign b
 This sum is `tr(P Q₂) - tr((P Q₁)²)/2`, the coefficient of `t²` in
 `log det(1 + P(exp(tA) exp(tZ) exp(tB) - 1))`, where `Q₁ = A + Z + B` and
 `Q₂ = (A² + Z² + B²)/2 + AZ + AB + ZB`. -/
-theorem weighted_crossing_traces_eq_frobenius_norm_lie_sq_div_four
+theorem trace_blockStrictUpperPart_cross_sum_eq_frobenius_norm_lie_sq_div_four
     {ε : ι → ℤˣ} {o : ι → α} (Z : Matrix ι ι ℂ)
     (hZ : Zᴴ * diagonal (fun i ↦ (ε i : ℂ)) + diagonal (fun i ↦ (ε i : ℂ)) * Z = 0)
     (s : Finset ι)

@@ -8,17 +8,20 @@ module
 public import Mathlib.LinearAlgebra.Matrix.Rank
 
 /-!
-# Signature bounds and reindexing for diagonal sign matrices
+# Skew-adjoint entries, signature bounds, and reindexing for diagonal sign matrices
 
 For a sign vector `s : n → ℤˣ`, the diagonal matrix `Matrix.diagonal (fun i ↦ (s i : 𝕜))`
 represents an indefinite hermitian form of signature `(card (s ⁻¹' {1}), card (s ⁻¹' {-1}))`.
 Over any star-ordered field `𝕜`, the rank of an isotropic matrix `X` (`Xᴴ * diag(s) * X = 0`) is
 bounded above by the multiplicity of each sign `ε : ℤˣ`. Conversely, whenever each sign occurs at
 least `Fintype.card p` times in `s`, `diag(s)` reindexes to the block-diagonal form
-`diag(1_p, -1_p) ⊕ diag(s₀)`.
+`diag(1_p, -1_p) ⊕ diag(s₀)`. A skew-adjoint matrix for this form is skew-conjugate within
+sign blocks and conjugate across opposite signs.
 
 ## Main results
 
+* `Matrix.apply_eq_ite_of_conjTranspose_mul_diagonal_add_eq_zero`: the entrywise rule for a matrix
+  skew-adjoint for `diag(s)`.
 * `TauCeti.rank_le_card_preimage_of_isotropic`: over a star-ordered field, the rank of a matrix
   isotropic for `diag(s)` is at most `Fintype.card (s ⁻¹' {ε})` for either sign `ε : ℤˣ`.
 * `TauCeti.card_le_card_preimage_of_leftInv_of_isotropic`: a left-invertible `n × p` isotropic
