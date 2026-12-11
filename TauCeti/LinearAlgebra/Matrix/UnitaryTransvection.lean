@@ -69,6 +69,9 @@ are in `TauCeti/LinearAlgebra/Matrix/SpecialLinearGroup/Isometry/Transvection.le
   by `τ_{v,star a}` when `a + star a + a star a B(v, v) = 0`.
 * `Matrix.conjTranspose_unitaryTransvection_mul_mul_of_isotropic`: for Hermitian `A` and isotropic
   `v`, `(τ_{v,a})ᴴ * A * τ_{v,a} = A + (a + star a) • (A * vecMulVec v (star v) * A)`.
+* `Matrix.conjTranspose_unitaryTransvection_mul_mul_eq_iff`: for invertible Hermitian `A` over a
+  commutative ring with no zero divisors and nonzero isotropic `v`,
+  `(τ_{v,a})ᴴ * A * τ_{v,a} = A ↔ a + star a = 0`.
 * `Matrix.unitaryTransvection_mulVec_of_dotProduct_eq_zero` and
   `Matrix.unitaryTransvection_sub_mulVec_eq`: `τ_{v,a}` fixes every `x` with `B(v, x) = 0`, and
   if `a B(x - y, y) = 1`, then `τ_{x - y,a}` sends `y` to `x`.
@@ -253,6 +256,28 @@ end StarRing
 section CommRing
 
 variable {R : Type*} [CommRing R] {Q : Matrix n n R} {σ : R →+* R} {v : n → R}
+
+/-- **Unitarity criterion for an isotropic transvection.** If `A` is an invertible Hermitian matrix
+over a commutative ring with no zero divisors and `v ≠ 0` is isotropic for `A`, then the unitary
+transvection `τ_{v,a}` preserves `A` if and only if `a + star a = 0`. -/
+theorem conjTranspose_unitaryTransvection_mul_mul_eq_iff
+    [NoZeroDivisors R] [StarRing R] {A : Matrix n n R} {v : n → R} {a : R}
+    (hA : A.IsHermitian) (hA_unit : IsUnit A) (hv_ne : v ≠ 0)
+    (hv_iso : star v ⬝ᵥ A *ᵥ v = 0) :
+    (A.unitaryTransvection (starRingEnd R) v a)ᴴ * A *
+        A.unitaryTransvection (starRingEnd R) v a = A ↔ a + star a = 0 := by
+  rw [conjTranspose_unitaryTransvection_mul_mul_of_isotropic hA hv_iso]
+  refine ⟨fun hunit ↦ ?_, fun ha ↦ by rw [ha, zero_smul, add_zero]⟩
+  have hsmul : (a + star a) • (A * vecMulVec v (star v) * A) = 0 := by
+    simpa using sub_eq_zero.mpr hunit
+  obtain ⟨U, rfl⟩ := hA_unit
+  have hcancel : (a + star a) • vecMulVec v (star v) = 0 := by
+    have h1 := congrArg (fun M ↦ (↑U⁻¹ : Matrix n n R) * M * (↑U⁻¹ : Matrix n n R)) hsmul
+    simpa [Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_assoc] using h1
+  obtain ⟨i, hi⟩ := Function.ne_iff.mp hv_ne
+  have hentry : (a + star a) * (v i * star (v i)) = 0 := by
+    simpa [Matrix.vecMulVec_apply] using congrArg (fun M ↦ M i i) hcancel
+  exact (mul_eq_zero.mp hentry).resolve_right (mul_ne_zero hi (star_ne_zero.mpr hi))
 
 /-- A transvection along `x - y` sends `y` to `x` when its action coefficient is one. -/
 theorem unitaryTransvection_sub_mulVec_eq {x y : n → R} {a : R}
