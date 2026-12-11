@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.Boundary.BoundaryFlow.Basic
 import Mathlib.Geometry.Manifold.IntegralCurve.Transform
-import TauCeti.Geometry.Manifold.Boundary.BoundaryFlow.Global
 
 /-!
 # Integral curves of an inward field stay off the boundary
