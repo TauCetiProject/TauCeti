@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Morse.DG.BarraudCornea
 public import TauCeti.Geometry.Symplectic.Floer.CylinderAction.MoorePath
 public import TauCeti.Geometry.Symplectic.Floer.TimeIndependent.Manifold
+public import TauCeti.Geometry.Symplectic.Hamiltonian.ContractibleAction.Convergence
 public import TauCeti.Topology.Instances.AddCircle.Coe.Const
 
 /-!
@@ -57,9 +58,6 @@ time-independent is not proved here.
 * `TauCeti.SmoothTwoForm.IsNondegenerate.floerMoorePath_eq_map_ofLevel`: the Moore path of a
   time-independent Floer cylinder `(s, t) ↦ γ(s)` of an autonomous `H` is the Moore path of `γ`
   parametrized by the values of `-H`, mapped into the constant loops.
-* `TauCeti.IsWeaklyExact.tendsto_contractibleLoopAction_const`: along a curve tending to `x`, the
-  actions of the constant loops of an autonomous Hamiltonian tend to that of the constant loop at
-  `x`.
 * `TauCeti.IsAdaptedPseudoGradient.contMDiff_flow_comp_fst`,
   `TauCeti.IsAdaptedPseudoGradient.isComplexLinearMap_perturbedMFDeriv_flow_comp_fst`,
   `TauCeti.IsAdaptedPseudoGradient.exists_flow_ne`: the time-independent cylinder of a Morse
@@ -90,32 +88,6 @@ open Bundle Filter Function Set
 open scoped Manifold Topology RealInnerProductSpace
 
 namespace TauCeti
-
-/-! ### Constant loops of an autonomous Hamiltonian -/
-
-section ConstantLoop
-
-variable {E HM M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace HM]
-  {I : ModelWithCorners ℝ E HM} [TopologicalSpace M] [ChartedSpace HM M] {ω : RoughForm I M ℝ 2}
-  {H₀ : M → ℝ}
-
-/-- For a weakly exact form, the action of the constant loop at `x` for the autonomous Hamiltonian
-`H₀` is `-H₀ x`. -/
-private theorem IsWeaklyExact.contractibleLoopAction_const_autonomous (hωe : IsWeaklyExact ω)
-    (x : M) : contractibleLoopAction ω (fun _ ↦ H₀) (fun _ ↦ x) = -H₀ x := by
-  rw [hωe.contractibleLoopAction_const, intervalIntegral.integral_const, sub_zero, one_smul]
-
-/-- **The actions of constant loops along a convergent curve.** For a weakly exact form and an
-autonomous Hamiltonian `H₀` continuous at `x`, if `γ` tends to `x` along a filter `l`, the actions
-of the constant loops at the points `γ s` tend to the action `-H₀ x` of the constant loop at `x`. -/
-theorem IsWeaklyExact.tendsto_contractibleLoopAction_const {α : Type*} {l : Filter α}
-    {γ : α → M} {x : M} (hωe : IsWeaklyExact ω) (hH₀ : ContinuousAt H₀ x)
-    (hγ : Tendsto γ l (𝓝 x)) :
-    Tendsto (fun s ↦ contractibleLoopAction ω (fun _ ↦ H₀) fun _ ↦ γ s) l (𝓝 (-H₀ x)) := by
-  simp only [hωe.contractibleLoopAction_const_autonomous]
-  exact (hH₀.tendsto.comp hγ).neg
-
-end ConstantLoop
 
 /-! ### Time-independent Floer cylinders -/
 
@@ -165,6 +137,8 @@ theorem IsNondegenerate.floerMoorePath_eq_map_ofLevel {H₀ : M → ℝ} {γ : �
   dsimp only
   rw [hωe.contractibleLoopAction_const_autonomous, MoorePath.map_apply,
     MoorePath.ofLevel_apply_sub, AddCircle.liftCurry_comp_fst hγ]
+  -- Both sides are the constant loop at `γ s`; the right side evaluates the bundled map
+  -- `⟨γ, hγ⟩` at `s`.
   rfl
 
 end TimeIndependent
@@ -209,10 +183,11 @@ theorem isComplexLinearMap_perturbedMFDeriv_flow_comp_fst
 stationary. -/
 theorem exists_flow_ne (hpr : p ≠ r) (hy : y ∈ hV.flow.unstableSet p ∩ hV.flow.stableSet r) :
     ∃ s, hV.flow s y ≠ y := by
-  refine ⟨1, fun h ↦ (hV.strictAnti_flow_of_mfderiv_ne_zero
-    (hV.mfderiv_ne_zero_of_mem_unstableSet_inter_stableSet hpr hy) zero_lt_one).ne' ?_⟩
-  change f (hV.flow 0 y) = f (hV.flow 1 y)
-  rw [h, Flow.map_zero_apply]
+  refine ⟨1, fun h ↦ ?_⟩
+  -- `f` strictly decreases along the orbit, so `φ_1 y` and `φ_0 y = y` are different.
+  have h01 := hV.strictAnti_flow_of_mfderiv_ne_zero
+    (hV.mfderiv_ne_zero_of_mem_unstableSet_inter_stableSet hpr hy) (zero_lt_one' ℝ)
+  simp only [h, Flow.map_zero_apply, lt_self_iff_false] at h01
 
 end IsAdaptedPseudoGradient
 
@@ -275,6 +250,8 @@ theorem IsNondegenerate.floerMoorePath_eq_map_morseLevelPath {c : ι → ℝ}
     hV.morseLevelPath_eq_ofLevel hf hdense w hp hr hpr hy hwy, MoorePath.ofLevel_apply_sub,
     AddCircle.liftCurry_comp_fst (h := fun s ↦ hV.flow s y)
     (hV.flow.continuous continuous_id continuous_const)]
+  -- Both sides are the constant loop at `φ_s y`; the right side evaluates the bundled orbit map at
+  -- `s`.
   rfl
 
 omit hω hJt in
