@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Pow.Burkholder.Basic
 public import Mathlib.Basic.Real.ConjExponents
+import Mathlib.Analysis.Calculus.DerivativeTest
 import Mathlib.Analysis.Convex.Deriv
+import Mathlib.Analysis.MeanInequalities
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.Analysis.Convex.SpecificFunctions.Pow
 
@@ -41,19 +43,24 @@ private theorem burkholder_low_endpoint {p : ℝ} (hp : 1 < p) (h₂ : p ≤ 2) 
     p ^ (2 - p) / (p - 1) ≤ (p - 1)⁻¹ ^ p := by
   have hp₀ : 0 < p := by linarith
   have hp₁ : 0 < p - 1 := by linarith
-  -- The weighted logarithm bound uses weights p - 1 and 2 - p, whose sum is one.
-  have hlog : (p - 1) * Real.log (p - 1) + (2 - p) * Real.log p ≤ 0 := by
-    have h₁ := mul_le_mul_of_nonneg_left (Real.log_le_sub_one_of_pos hp₁) hp₁.le
-    have h₂ := mul_le_mul_of_nonneg_left (Real.log_le_sub_one_of_pos hp₀)
-      (by linarith : 0 ≤ 2 - p)
-    nlinarith
+  have hmean := Real.geom_mean_le_arith_mean2_weighted hp₁.le
+    (sub_nonneg.mpr h₂) hp₁.le hp₀.le (by ring : p - 1 + (2 - p) = 1)
+  have harith : (p - 1) * (p - 1) + (2 - p) * p = 1 := by ring
+  rw [harith] at hmean
   have hpow : p ^ (2 - p) ≤ (p - 1) ^ (1 - p) := by
-    rw [Real.rpow_def_of_pos hp₀, Real.rpow_def_of_pos hp₁, Real.exp_le_exp]
-    nlinarith
+    calc
+      _ ≤ 1 / (p - 1) ^ (p - 1) :=
+        (le_div_iff₀ (Real.rpow_pos_of_pos hp₁ _)).2 (by simpa [mul_comm] using hmean)
+      _ = (p - 1) ^ (1 - p) := by rw [one_div, ← Real.rpow_neg hp₁.le, neg_sub]
   rw [div_le_iff₀ hp₁]
   convert hpow using 1
   rw [← Real.rpow_neg_eq_inv_rpow, ← Real.rpow_add_one hp₁.ne']
   congr 1; ring
+
+private theorem burkholder_low_power {p : ℝ} (hp : 0 < p) :
+    p ^ (2 - p) = p / p ^ (p - 1) := by
+  have he : 2 - p = 1 - (p - 1) := by ring
+  rw [he, Real.rpow_sub hp, Real.rpow_one]
 
 private theorem burkholder_low_contact {p : ℝ} (hp : 1 < p) :
     (p - 1)⁻¹ ^ p * ((p - 1) / p) ^ (p - 1) +
@@ -63,10 +70,9 @@ private theorem burkholder_low_contact {p : ℝ} (hp : 1 < p) :
   have ha : 1 - (p - 1) / p = 1 / p := by field_simp; ring
   have hq : (p - 1) ^ p = (p - 1) ^ (p - 1) * (p - 1) := by
     rw [← Real.rpow_add_one hp₁.ne']; congr 1; ring
-  have hpp : p ^ (2 - p) = p / p ^ (p - 1) := by
-    rw [show 2 - p = 1 - (p - 1) by ring, Real.rpow_sub hp₀, Real.rpow_one]
   simp only [ha, Real.div_rpow hp₁.le hp₀.le,
-    Real.div_rpow zero_le_one hp₀.le, Real.one_rpow, Real.inv_rpow hp₁.le, hq, hpp]
+    Real.div_rpow zero_le_one hp₀.le, Real.one_rpow, Real.inv_rpow hp₁.le, hq,
+    burkholder_low_power hp₀]
   have : p ^ (p - 1) ≠ 0 := (Real.rpow_pos_of_pos hp₀ _).ne'
   have : (p - 1) ^ (p - 1) ≠ 0 := (Real.rpow_pos_of_pos hp₁ _).ne'
   field_simp
@@ -108,8 +114,10 @@ private theorem burkholder_low_crossing {p s : ℝ} (hp : 1 < p) (h₂ : p ≤ 2
       (div_nonneg (sub_nonneg.mpr hk₁) (sub_pos.mpr ha₁).le).trans hsl
     rw [le_div_iff₀ (sub_pos.mpr hsa), zero_mul] at hz
     exact sub_nonneg.mp hz
-  · have hseg := hk.ge_on_segment ⟨ha₀, ha₁.le⟩ ⟨zero_le_one, le_rfl⟩
-      (by rw [segment_eq_Icc ha₁.le]; exact ⟨has, hs₁⟩ : s ∈ segment ℝ a 1)
+  · have hs : s ∈ segment ℝ a 1 := by
+      rw [segment_eq_Icc ha₁.le]
+      exact ⟨has, hs₁⟩
+    have hseg := hk.ge_on_segment ⟨ha₀, ha₁.le⟩ ⟨zero_le_one, le_rfl⟩ hs
     simpa [hka, min_eq_left hk₁] using hseg
 
 private theorem hasDerivAt_burkholder_low_gap {p : ℝ} (hp : 1 ≤ p) (s : ℝ) :
@@ -142,22 +150,38 @@ private theorem burkholder_low_segment {p s : ℝ} (hp : 1 < p) (h₂ : p ≤ 2)
       Real.div_rpow zero_le_one hp₀.le, Real.one_rpow, Real.inv_rpow hp₁.le]
     field_simp
     ring
-  -- The gap decreases up to the contact point and increases afterwards.
+  -- Mathlib's first derivative test supplies the two-sided minimum argument.
   suffices 0 ≤ F s by dsimp [F] at this; linarith
   rw [← hFa]
-  rcases le_total s a with hsa | has
-  · refine antitoneOn_of_hasDerivWithinAt_nonpos (convex_Icc 0 a) hF.continuousOn
-      (fun t _ => (hasDerivAt_burkholder_low_gap hp.le t).hasDerivWithinAt)
-      (fun t ht => ?_) ⟨hs₀, hsa⟩ ⟨ha₀, le_rfl⟩ hsa
-    rw [interior_Icc] at ht
+  refine isMinOn_Icc_of_deriv hF.continuousAt hF.continuousAt hF.continuousAt
+    (fun t _ => (hasDerivAt_burkholder_low_gap hp.le t).differentiableAt.differentiableWithinAt)
+    (fun t _ => (hasDerivAt_burkholder_low_gap hp.le t).differentiableAt.differentiableWithinAt)
+    (fun t ht => ?_) (fun t ht => ?_) ⟨hs₀, hs₁⟩
+  · rw [(hasDerivAt_burkholder_low_gap hp.le t).deriv]
     have hc := (burkholder_low_crossing hp h₂ ht.1.le (ht.2.le.trans ha₁)).1 ht.2.le
     exact mul_nonpos_of_nonneg_of_nonpos hp₀.le (sub_nonpos.mpr hc)
-  · refine monotoneOn_of_hasDerivWithinAt_nonneg (convex_Icc a 1) hF.continuousOn
-      (fun t _ => (hasDerivAt_burkholder_low_gap hp.le t).hasDerivWithinAt)
-      (fun t ht => ?_) ⟨le_rfl, ha₁⟩ ⟨has, hs₁⟩ has
-    rw [interior_Icc] at ht
+  · rw [(hasDerivAt_burkholder_low_gap hp.le t).deriv]
     have hc := (burkholder_low_crossing hp h₂ (ha₀.trans ht.1.le) ht.2.le).2 ht.1.le
     exact mul_nonneg hp₀.le (sub_nonneg.mpr hc)
+
+private theorem burkholder_exponent_of_le_two {p : ℝ} (hp : 1 < p) (h₂ : p ≤ 2) :
+    max p (Real.conjExponent p) = Real.conjExponent p := by
+  apply max_eq_right
+  rw [Real.conjExponent, le_div_iff₀ (by linarith : 0 < p - 1)]
+  nlinarith
+
+private theorem burkholder_exponent_of_two_le {p : ℝ} (h₂ : 2 ≤ p) :
+    max p (Real.conjExponent p) = p := by
+  apply max_eq_left
+  rw [Real.conjExponent, div_le_iff₀ (by linarith : 0 < p - 1)]
+  nlinarith
+
+private theorem burkholder_conj_sub_one {p : ℝ} (hp : 1 < p) :
+    Real.conjExponent p - 1 = (p - 1)⁻¹ := by
+  have h := (Real.HolderConjugate.conjExponent hp).sub_one_mul_conj
+  rw [inv_eq_one_div]
+  apply (eq_div_iff (by linarith : p - 1 ≠ 0)).2
+  nlinarith
 
 /-- The radial Burkholder function. For `p > 1` its coefficient uses the larger of
 `p` and its Hölder conjugate; its arguments are intended to be nonnegative radii. -/
@@ -174,19 +198,13 @@ theorem burkholderU_def (p x y : ℝ) :
 theorem burkholderU_of_le_two {p : ℝ} (hp : 1 < p) (h₂ : p ≤ 2) (x y : ℝ) :
     burkholderU p x y = p ^ (2 - p) * (y - (p - 1)⁻¹ * x) * (x + y) ^ (p - 1) := by
   have hp₀ : 0 < p := by linarith
-  have hp₁ : 0 < p - 1 := by linarith
-  have hmax : p ≤ Real.conjExponent p := by
-    rw [Real.conjExponent, le_div_iff₀ hp₁]; nlinarith
-  have hb : Real.conjExponent p - 1 = (p - 1)⁻¹ := by
-    rw [Real.conjExponent]; field_simp; ring
   have ha : 1 - 1 / Real.conjExponent p = 1 / p := by
-    rw [Real.conjExponent]; field_simp; ring
+    simpa only [one_div] using (Real.HolderConjugate.conjExponent hp).symm.one_sub_inv
   have hc : p * (1 / p) ^ (p - 1) = p ^ (2 - p) := by
-    have hpp : p ^ (2 - p) = p / p ^ (p - 1) := by
-      rw [show 2 - p = 1 - (p - 1) by ring, Real.rpow_sub hp₀, Real.rpow_one]
-    rw [Real.div_rpow zero_le_one hp₀.le, Real.one_rpow, hpp]
+    rw [Real.div_rpow zero_le_one hp₀.le, Real.one_rpow, burkholder_low_power hp₀]
     ring
-  rw [burkholderU_def, max_eq_right hmax, hb, ha, hc]
+  rw [burkholderU_def, burkholder_exponent_of_le_two hp h₂,
+    burkholder_conj_sub_one hp, ha, hc]
 
 /-- Above exponent two the radial function is the negative scalar Bellman function. -/
 theorem burkholderU_of_two_le {p : ℝ} (h₂ : 2 ≤ p) (x y : ℝ) :
@@ -194,14 +212,14 @@ theorem burkholderU_of_two_le {p : ℝ} (h₂ : 2 ≤ p) (x y : ℝ) :
       -((p - 1) ^ (p - 1) / p ^ (p - 2) * burkholderPhi p x y) := by
   have hp₀ : 0 < p := by linarith
   have hp₁ : 0 < p - 1 := by linarith
-  have hmax : Real.conjExponent p ≤ p := by
-    rw [Real.conjExponent, div_le_iff₀ hp₁]; nlinarith
-  have ha : 1 - 1 / p = (p - 1) / p := by field_simp
+  have ha : 1 - 1 / p = (p - 1) / p := by
+    simpa only [one_div, Real.conjExponent, inv_div] using
+      (Real.HolderConjugate.conjExponent (by linarith : 1 < p)).one_sub_inv
   have hc : p * ((p - 1) / p) ^ (p - 1) = (p - 1) ^ (p - 1) / p ^ (p - 2) := by
-    rw [Real.div_rpow hp₁.le hp₀.le,
-      show p - 1 = (p - 2) + 1 by ring, Real.rpow_add_one hp₀.ne']
+    have he : p - 1 = (p - 2) + 1 := by ring
+    rw [Real.div_rpow hp₁.le hp₀.le, he, Real.rpow_add_one hp₀.ne']
     field_simp
-  rw [burkholderU_def, max_eq_left hmax, ha, hc, burkholderPhi_def]
+  rw [burkholderU_def, burkholder_exponent_of_two_le h₂, ha, hc, burkholderPhi_def]
   ring
 
 /-- The radial function vanishes at the origin. -/
@@ -223,14 +241,35 @@ theorem burkholderU_mul_mul {p c x y : ℝ} (hc : 0 ≤ c)
   by_cases hp : p = 0
   · subst p
     simp [burkholderU_def]
-  have hpow : c ^ p = c ^ (p - 1) * c := by
-    rw [← Real.rpow_add_one' hc (by simpa using hp)]
-    congr 1; ring
-  rw [burkholderU_def, burkholderU_def, ← mul_add, Real.mul_rpow hc hxy, hpow]
+  have he : p - 1 + 1 = p := sub_add_cancel p 1
+  conv_rhs => lhs; rw [← he, Real.rpow_add_one' hc (he.symm ▸ hp)]
+  rw [burkholderU_def, burkholderU_def, ← mul_add, Real.mul_rpow hc hxy]
   ring
 
+/-- The radial certificate is nonpositive when the second nonnegative radius is
+bounded by the first, as required for the initial value in differential subordination. -/
+theorem burkholderU_nonpos {p x y : ℝ} (hp : 1 < p) (hx : 0 ≤ x)
+    (hy : 0 ≤ y) (hyx : y ≤ x) : burkholderU p x y ≤ 0 := by
+  have hp₀ : 0 ≤ p := le_of_lt (lt_trans zero_lt_one hp)
+  have hm : 2 ≤ max p (Real.conjExponent p) := by
+    rcases le_total 2 p with h₂ | h₂
+    · exact h₂.trans (le_max_left _ _)
+    · rw [burkholder_exponent_of_le_two hp h₂, Real.conjExponent]
+      rw [le_div_iff₀ (by linarith : 0 < p - 1)]
+      linarith
+  have hbase : 0 ≤ 1 - 1 / max p (Real.conjExponent p) := by
+    have hinv := (div_le_one (by linarith : 0 < max p (Real.conjExponent p))).2
+      (by linarith : 1 ≤ max p (Real.conjExponent p))
+    linarith
+  have hlinear : y - (max p (Real.conjExponent p) - 1) * x ≤ 0 := by
+    nlinarith
+  exact mul_nonpos_of_nonpos_of_nonneg
+    (mul_nonpos_of_nonneg_of_nonpos
+      (mul_nonneg hp₀ (Real.rpow_nonneg hbase _)) hlinear)
+    (Real.rpow_nonneg (add_nonneg hx hy) _)
+
 /-- Scalar majorization for radii at exponents between one and two. -/
-theorem sub_rpow_le_burkholderU_of_le_two {p x y : ℝ} (hp : 1 < p) (h₂ : p ≤ 2)
+theorem rpow_sub_mul_rpow_le_burkholderU_of_le_two {p x y : ℝ} (hp : 1 < p) (h₂ : p ≤ 2)
     (hx : 0 ≤ x) (hy : 0 ≤ y) :
     y ^ p - (p - 1)⁻¹ ^ p * x ^ p ≤ burkholderU p x y := by
   have hp₀ : 0 < p := by linarith
@@ -241,13 +280,22 @@ theorem sub_rpow_le_burkholderU_of_le_two {p x y : ℝ} (hp : 1 < p) (h₂ : p �
   let σ := x + y
   have hs₀ : 0 ≤ x / σ := div_nonneg hx hσ.le
   have hs₁ : x / σ ≤ 1 := (div_le_one hσ).2 (by linarith)
-  have ex : σ * (x / σ) = x := by field_simp [show σ ≠ 0 from hσ.ne']
+  have hσ₀ : σ ≠ 0 := hσ.ne'
+  have ex : σ * (x / σ) = x := by field_simp [hσ₀]
   have ey : σ * (1 - x / σ) = y := by dsimp [σ]; field_simp [hσ.ne']; ring
   have hΦ : burkholderU p x y = σ ^ p * (p ^ (2 - p) * (1 - p / (p - 1) * (x / σ))) := by
-    rw [burkholderU_of_le_two hp h₂, Real.rpow_sub_one hσ.ne']
-    dsimp [σ]
-    field_simp [hσ.ne', ne_of_gt (show 0 < p - 1 by linarith)]
-    ring
+    have hsum : x / σ + (1 - x / σ) = 1 := by ring
+    have hlinear : (1 - x / σ) - (p - 1)⁻¹ * (x / σ) =
+        1 - p / (p - 1) * (x / σ) := by
+      field_simp
+      ring
+    calc
+      _ = σ ^ p * burkholderU p (x / σ) (1 - x / σ) := by
+        simpa only [ex, ey] using
+          burkholderU_mul_mul (p := p) (c := σ) (x := x / σ) (y := 1 - x / σ)
+            hσ.le (by linarith : 0 ≤ x / σ + (1 - x / σ))
+      _ = _ := by
+        rw [burkholderU_of_le_two hp h₂, hsum, Real.one_rpow, mul_one, hlinear]
   have key := mul_le_mul_of_nonneg_left (burkholder_low_segment hp h₂ hs₀ hs₁)
     (Real.rpow_nonneg hσ.le p)
   have hxp : x ^ p = σ ^ p * (x / σ) ^ p := by
@@ -257,21 +305,15 @@ theorem sub_rpow_le_burkholderU_of_le_two {p x y : ℝ} (hp : 1 < p) (h₂ : p �
   rw [hΦ, hxp, hyp]
   linarith
 
-/-- **Radial Burkholder majorization.** The sharp Hilbert-space coefficient is the
-larger of the two conjugate exponents minus one. -/
-theorem sub_rpow_le_burkholderU {p x y : ℝ} (hp : 1 < p) (hx : 0 ≤ x) (hy : 0 ≤ y) :
+/-- For `1 < p` and nonnegative radii `x`, `y`, the radial Burkholder function
+bounds the weighted power difference `y ^ p - (max p (Real.conjExponent p) - 1) ^ p * x ^ p`
+from above. -/
+theorem rpow_sub_mul_rpow_le_burkholderU {p x y : ℝ} (hp : 1 < p) (hx : 0 ≤ x) (hy : 0 ≤ y) :
     y ^ p - (max p (Real.conjExponent p) - 1) ^ p * x ^ p ≤ burkholderU p x y := by
-  have hp₁ : 0 < p - 1 := by linarith
   rcases le_total p 2 with h₂ | h₂
-  · have hmax : p ≤ Real.conjExponent p := by
-      rw [Real.conjExponent, le_div_iff₀ hp₁]; nlinarith
-    have hb : Real.conjExponent p - 1 = (p - 1)⁻¹ := by
-      rw [Real.conjExponent]; field_simp; ring
-    rw [max_eq_right hmax, hb]
-    exact sub_rpow_le_burkholderU_of_le_two hp h₂ hx hy
-  · have hmax : Real.conjExponent p ≤ p := by
-      rw [Real.conjExponent, div_le_iff₀ hp₁]; nlinarith
-    rw [max_eq_left hmax, burkholderU_of_two_le h₂]
+  · rw [burkholder_exponent_of_le_two hp h₂, burkholder_conj_sub_one hp]
+    exact rpow_sub_mul_rpow_le_burkholderU_of_le_two hp h₂ hx hy
+  · rw [burkholder_exponent_of_two_le h₂, burkholderU_of_two_le h₂]
     linarith only [mul_burkholderPhi_le h₂ hx hy]
 
 end TauCeti
