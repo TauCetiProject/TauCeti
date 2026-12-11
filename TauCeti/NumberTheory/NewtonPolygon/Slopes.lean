@@ -75,7 +75,9 @@ presentation, so the geometric results about `TauCeti.FiniteSlopeData.slopeMulti
   `X ↦ c X` adds the valuation of `c` to every slope, and an extension of coefficients
   compatible with the valuations preserves them. By `Polynomial.newtonSlopes_map_eq_map_mul`,
   an extension of coefficients multiplying the valuations by a positive real factor multiplies
-  the slopes by that factor.
+  the slopes by that factor; more generally, so does passing to any polynomial whose
+  coefficient heights are those of `f` multiplied by that factor
+  (`Polynomial.newtonSlopes_eq_map_mul_of_valuation_coeff_eq`).
 * `Polynomial.newtonSlopes_reflect` and `Polynomial.newtonSlopes_reverse`: reversing the
   coefficients negates the finite slopes.
 * `Polynomial.newtonSlopes_monomial`: a monomial, in particular a constant, has no finite
@@ -418,17 +420,26 @@ theorem newtonSlopes_map (φ : R →+* S) {w : AddValuation S (WithTop ℝ)}
     (hφ : ∀ x, w (φ x) = v x) : (f.map φ).newtonSlopes w = f.newtonSlopes v :=
   newtonSlopes_congr (f.newtonPolygon_map v φ hφ)
 
-/-- Mapping the coefficients along a ring homomorphism that multiplies the valuations by a
-positive real factor multiplies every finite slope by that factor. -/
-theorem newtonSlopes_map_eq_map_mul (φ : R →+* S) {w : AddValuation S (WithTop ℝ)} {c : ℝ}
-    (hc : 0 < c) (hφ : ∀ x, w (φ x) = (v x).map (c * ·)) :
-    (f.map φ).newtonSlopes w = (f.newtonSlopes v).map (c * ·) := by
-  have hpoly := f.newtonPolygon_map_eq_map_mul v φ hc hφ
+/-- If the coefficient heights of `g` are those of `f` multiplied by a positive real factor,
+then every finite slope of `g` is the corresponding slope of `f` multiplied by that factor. -/
+theorem newtonSlopes_eq_map_mul_of_valuation_coeff_eq {g : S[X]} {w : AddValuation S (WithTop ℝ)}
+    {c : ℝ} (hc : 0 < c) (h : ∀ n, w (g.coeff n) = (v (f.coeff n)).map (c * ·)) :
+    g.newtonSlopes w = (f.newtonSlopes v).map (c * ·) := by
+  have hpoly : g.newtonPolygon w = fun n => (f.newtonPolygon v n).map (c * ·) := by
+    simp only [newtonPolygon_def, h]
+    exact lowerConvexEnvelope_map_mul _ hc
   exact newtonSlopes_eq_map (φ := id) Function.injective_id.injOn
     (by rw [hpoly, finiteEdges_map (f := (c * ·)), Set.image_id])
     fun n _ => by
       rw [hpoly, id]
       simpa using unitSlope_map (h := f.newtonPolygon v) (AddMonoidHom.mulLeft c) n
+
+/-- Mapping the coefficients along a ring homomorphism that multiplies the valuations by a
+positive real factor multiplies every finite slope by that factor. -/
+theorem newtonSlopes_map_eq_map_mul (φ : R →+* S) {w : AddValuation S (WithTop ℝ)} {c : ℝ}
+    (hc : 0 < c) (hφ : ∀ x, w (φ x) = (v x).map (c * ·)) :
+    (f.map φ).newtonSlopes w = (f.newtonSlopes v).map (c * ·) :=
+  f.newtonSlopes_eq_map_mul_of_valuation_coeff_eq v hc fun n => by rw [coeff_map, hφ]
 
 /-! ### Pure polynomials -/
 
