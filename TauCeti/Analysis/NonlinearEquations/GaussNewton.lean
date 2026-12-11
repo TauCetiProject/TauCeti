@@ -17,18 +17,17 @@ import Mathlib.Topology.Algebra.Module.FiniteDimension
 # The Gauss–Newton method
 
 Let `E`, `F` be finite-dimensional real inner product spaces and `f : E → F`. The Gauss–Newton
-map `gaussNewtonMap f x = x - f'(x)⁺ f(x)` replaces the inverse of the Newton map by the
-Moore–Penrose inverse `LinearMap.moorePenroseInverse`, and `gaussNewtonSeq` iterates it. Its fixed
-points are the solutions of the normal equations `f'(x)* f(x) = 0`, the stationary points of
-`‖f‖²`.
+map `gaussNewtonMap f x = x - f'(x)⁺ f(x)` replaces the inverse of the derivative in the Newton
+map by the Moore–Penrose inverse `LinearMap.moorePenroseInverse`, and `gaussNewtonSeq` iterates it.
+At points where `f` is differentiable, its fixed points are the solutions of the normal equations
+`f'(x)* f(x) = 0`, the stationary points of `‖f‖²`.
 
 On a convex set `D` on which the derivative `f'` is injective and satisfies the affine-covariant
 condition `‖f'(x)⁺ (f'(y) - f'(x)) (y - x)‖ ≤ ω ‖y - x‖²`, and with the incompatibility condition
 `‖f'(x)⁺ f(x⋆)‖ ≤ κ ‖x - x⋆‖` at a point `x⋆ ∈ D`, one step satisfies
-`‖x₊ - x⋆‖ ≤ (ω / 2) ‖x - x⋆‖² + κ ‖x - x⋆‖`. For `ρ = ‖x₀ - x⋆‖ < 2 (1 - κ) / ω` the iterates
-contract towards `x⋆` with the factor `(ω / 2) ρ + κ < 1`, and `x⋆` is the only fixed point in
-`D ∩ B(x⋆, 2 (1 - κ) / ω)`. For a compatible problem, `f(x⋆) = 0`, one may take `κ = 0` and the
-convergence is quadratic; for `f(x⋆) ≠ 0` it is in general only linear.
+`‖x₊ - x⋆‖ ≤ (ω / 2) ‖x - x⋆‖² + κ ‖x - x⋆‖`. If `x₀ ∈ D`,
+`ρ = ‖x₀ - x⋆‖ < 2 (1 - κ) / ω` and `B(x⋆, ρ) ⊆ D`, the iterates stay in `D` and converge to
+`x⋆`. Also, `x⋆` is the only fixed point in `D ∩ B(x⋆, 2 (1 - κ) / ω)`.
 
 The one-step estimate applies the remainder estimate
 `TauCeti.norm_apply_sub_sub_le_of_affineCovariant` with `A = f'(x)⁺`, using `f'(x)⁺ f'(x) = 1`
@@ -41,8 +40,8 @@ for injective `f'(x)`.
 
 ## Main results
 
-* `TauCeti.gaussNewtonMap_eq_self_iff`: the fixed points are the solutions of the normal
-  equations.
+* `TauCeti.gaussNewtonMap_eq_self_iff`: at a point where `f` has a derivative, the fixed-point
+  condition is equivalent to the normal equations.
 * `TauCeti.norm_gaussNewtonMap_sub_le`: the one-step estimate.
 * `TauCeti.gaussNewtonSeq_tendsto`: local convergence.
 * `TauCeti.eq_of_gaussNewtonMap_eq_self`: local uniqueness of the fixed point.
@@ -104,8 +103,8 @@ theorem gaussNewtonMap_eq_self_iff {f : E → F} {f'x : E →L[ℝ] F} {x : E}
     (hf : HasFDerivAt f f'x x) :
     gaussNewtonMap f x = x ↔ ContinuousLinearMap.adjoint f'x (f x) = 0 := by
   rw [gaussNewtonMap_def, hf.fderiv, sub_eq_self, LinearMap.moorePenroseInverse_apply_eq_zero_iff,
-    LinearMap.adjoint_eq_toCLM_adjoint]
-  rfl
+    ContinuousLinearMap.adjoint_toLinearMap]
+  simp only [ContinuousLinearMap.coe_coe]
 
 /-- **The one-step estimate of Gauss–Newton** (Deuflhard–Hohmann, (4.15) in the proof of
 Theorem 4.14). Let `D` be convex, `f` have injective derivative `f' x` at every `x ∈ D`, with
