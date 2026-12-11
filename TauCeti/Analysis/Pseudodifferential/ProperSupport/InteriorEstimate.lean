@@ -5,7 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Holder.Zygmund.Basic
 public import TauCeti.Analysis.Pseudodifferential.ProperSupport.EllipticRegularity
+import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Embedding
+import TauCeti.Analysis.Pseudodifferential.InteriorRegularity
+import TauCeti.Analysis.Pseudodifferential.ProperSupport.Besov
 
 /-!
 # Interior elliptic estimates for properly supported operators on distributions
@@ -46,6 +50,30 @@ left parametrix (`TauCeti.ClassicalSymbol.IsElliptic.exists_isAsymptoticSum_shar
 which gives the two estimates of the same names in the namespace
 `TauCeti.ClassicalSymbol.IsElliptic`.
 
+The same estimate holds on the inhomogeneous **Besov scale** `B^s_{p,q}`, for all
+`1 ≤ p, q ≤ ∞` and a fixed Littlewood–Paley bump `β`: for all real `r` and `s` there is `C` with
+
+`‖φ T‖_{B^{s + m}_{p,q}} ≤ C (‖ψ Op(a) T‖_{B^s_{p,q}} + ‖χ T‖_{B^r_{p,q}})`
+
+for every scalar distribution `T` with `χ T ∈ B^r_{p,q}` and `ψ Op(a) T ∈ B^s_{p,q}`
+(`exists_norm_besov_le_of_toDistr_eq_cutoffTempered_quantizeDistribution` in the namespace
+`TauCeti.Symbol.HasNearDiagonalKernel`). Under the second hypothesis alone `φ T` lies in
+`B^{s + m}_{p,q}` (`memBesov_cutoffTempered_of_memBesov_cutoffTempered_quantizeDistribution` in the
+same namespace, from `Distribution.IsLocallyMemBesovAt.of_quantizeDistribution`), and for `p > 1`
+every cut-off distribution `χ T` lies in some `B^r_{p,q}`
+(`Distribution.exists_memBesov_cutoffTempered`). For `p = q = ∞` this is the estimate on the
+Hölder–Zygmund scale `𝒞^s`, and at non-integer orders it is the **interior Schauder estimate**: for
+`0 < α < 1` and natural numbers `k`, `l` with `k + m = l`,
+
+`‖φ T‖_{C^{l,α}} ≤ C (‖ψ Op(a) T‖_{C^{k,α}} + ‖χ T‖_{𝒞^r})`
+
+for every distribution `T` such that `ψ Op(a) T` and `φ T` are bounded Hölder functions of these
+classes (`TauCeti.CkHolderSpace`) and `χ T ∈ 𝒞^r`
+(`exists_norm_ckHolderSpace_le_of_toLpTop_eq_cutoffTempered_quantizeDistribution` in the same
+namespace), since `𝒞^{k + α}` is the space of such functions
+(`TauCeti.BesovSpace.ckHolderSpaceEquiv`). Both estimates hold for elliptic classical symbols, in
+the namespace `TauCeti.ClassicalSymbol.IsElliptic`.
+
 ## The argument
 
 The cutoffs reduce the estimate to the interior estimate on the Bessel-potential spaces
@@ -63,11 +91,18 @@ functional `ℓ` on `W` is a sum of scalar quantizations of the entries of `ψ a
 `TauCeti.Symbol.postcomp_toDistr_quantizeSobolev`, so it is `ψ (ℓ ∘ Op(a) T)`
 (`TauCeti.Symbol.toDistr_postcomp_quantizeUniformBesselPotentialSpace_smulLeft`).
 
+The same reduction gives the Besov estimate from the interior estimate on Besov spaces
+(`TauCeti.Symbol.exists_norm_besov_le_of_toDistr_eq_smulLeftCLM`). The Schauder estimate reads
+`ψ Op(a) T` in `𝒞^{k + α}` and `φ T` in `𝒞^{l + α} = 𝒞^{k + α + m}` through the bounded maps
+`TauCeti.BesovSpace.ofCkHolderSpace` and `TauCeti.BesovSpace.toCkHolderSpace`.
+
 ## References
 
 * M. E. Taylor, *Pseudodifferential Operators: Four Lectures at MSRI*, September 2008,
   Lecture I, (4.6)–(4.11) (local elliptic regularity and the interior estimate by the parametrix),
   and Lecture II, (3.1)–(3.8) (the `H^{s,p}` estimates).
+* M. E. Taylor, *Pseudodifferential Operators: Four Lectures at MSRI*, September 2008,
+  Lecture I, (3.32)–(3.34) (pseudodifferential operators on the Zygmund spaces).
 * L. Hörmander, *The Analysis of Linear Partial Differential Operators III*, §18.1.
 -/
 
@@ -75,8 +110,8 @@ public section
 
 noncomputable section
 
-open Metric Set TopologicalSpace TemperedDistribution Distribution
-open scoped ContDiff Distributions ENNReal SchwartzMap Topology BesselPotentialSpace
+open Metric Set TopologicalSpace TemperedDistribution Distribution MeasureTheory
+open scoped ContDiff Distributions ENNReal NNReal SchwartzMap Topology BesselPotentialSpace
 
 namespace TauCeti.Symbol.HasNearDiagonalKernel
 
@@ -198,6 +233,123 @@ theorem exists_norm_le_of_toDistr_eq_cutoffTempered_quantizeDistribution {a : Sy
     simpa only [he, BesselPotentialSpace.postcomp_id, ContinuousLinearMap.id_apply,
       mapCLM_restrictScalars_eq_smul, one_smul]
 
+/-! ### Besov and Hölder spaces -/
+
+section Besov
+
+variable {β : ContDiffBump (0 : CoordinateSpace n)} {q : ℝ≥0∞} [Fact (1 ≤ q)]
+  {a : Symbol n ℂ ℂ m} {b : Symbol n ℂ ℂ (-m)}
+
+/-- **Interior elliptic regularity on distributions in Besov spaces, with cutoffs.** Let
+`1 ≤ p, q ≤ ∞`, let `Op(a)` have order `m` and kernel supported within distance `R` of the
+diagonal, and let `a` have a formal left parametrix `b`, `1 ∼ ∑ₖ sharpTerm b a k`. Let `ψ = 1` near
+the support of the test function `φ`. If `ψ Op(a) T ∈ B^s_{p,q}` for a distribution `T`, then
+`φ T ∈ B^{s + m}_{p,q}`. No a priori regularity of `T` is assumed. -/
+theorem memBesov_cutoffTempered_of_memBesov_cutoffTempered_quantizeDistribution
+    (ha : a.HasNearDiagonalKernel R)
+    (hab : IsAsymptoticSum (m := fun k : ℕ ↦ -m + m - k)
+      (inclusion (by simp) (const (.id ℂ ℂ))) (b.sharpTerm a))
+    (hψ : ∀ᶠ y in 𝓝ˢ (tsupport φ), ψ y = 1) {s : ℝ} {T : 𝓓'((⊤ : Opens (CoordinateSpace n)), ℂ)}
+    (hPT : ((quantizeDistribution ha T).cutoffTempered ψ).MemBesov β s p q) :
+    (T.cutoffTempered φ).MemBesov β (s + m) p q :=
+  memBesov_cutoffTempered_of_forall_isLocallyMemBesovAt fun _ hy ↦
+    (isLocallyMemBesovAt_iff_exists_memBesov_cutoffTempered.2
+      ⟨ψ, hψ.filter_mono (nhds_le_nhdsSet hy), hPT⟩).of_quantizeDistribution ha hab
+
+/-- **Interior elliptic estimate on distributions in Besov spaces.** Let `1 ≤ p, q ≤ ∞`, let `Op(a)`
+have order `m` and kernel supported within distance `R` of the diagonal, and let `a` have a formal
+left parametrix `b`, `1 ∼ ∑ₖ sharpTerm b a k`. Let `ψ = 1` near the support of the test function
+`φ`, and `χ = 1` on the closed `R`-neighbourhood of the support of `ψ`. For all real `r` and `s`
+there is a constant `C` with
+
+`‖φ T‖_{B^{s + m}_{p,q}} ≤ C (‖ψ Op(a) T‖_{B^s_{p,q}} + ‖χ T‖_{B^r_{p,q}})`
+
+for every distribution `T` with `χ T ∈ B^r_{p,q}` and `ψ Op(a) T ∈ B^s_{p,q}`. Here `u`, `f` and
+`v` are the elements of `B^r_{p,q}`, `B^s_{p,q}` and `B^{s + m}_{p,q}` with the tempered
+distributions `χ T`, `ψ Op(a) T` and `φ T`; the last exists by
+`memBesov_cutoffTempered_of_memBesov_cutoffTempered_quantizeDistribution`. For `p = q = ∞` this is
+the estimate on the Hölder–Zygmund scale. -/
+theorem exists_norm_besov_le_of_toDistr_eq_cutoffTempered_quantizeDistribution
+    (ha : a.HasNearDiagonalKernel R)
+    (hab : IsAsymptoticSum (m := fun k : ℕ ↦ -m + m - k)
+      (inclusion (by simp) (const (.id ℂ ℂ))) (b.sharpTerm a))
+    (hψ : ∀ᶠ y in 𝓝ˢ (tsupport φ), ψ y = 1) (hχ : ∀ y ∈ cthickening R (tsupport ψ), χ y = 1)
+    (r s : ℝ) :
+    ∃ C, ∀ (T : 𝓓'((⊤ : Opens (CoordinateSpace n)), ℂ)) (u : BesovSpace ℂ β r p q)
+      (f : BesovSpace ℂ β s p q) (v : BesovSpace ℂ β (s + m) p q),
+        u.toDistr = T.cutoffTempered χ →
+        f.toDistr = (quantizeDistribution ha T).cutoffTempered ψ →
+        v.toDistr = T.cutoffTempered φ →
+          ‖v‖ ≤ C * (‖f‖ + ‖u‖) := by
+  obtain ⟨φS, hφS, hφSc, hca⟩ := exists_schwartz_eq_and_coefficient_smulLeft_eq a hψ
+  have hc := hasCompactSpatialSupport_smulLeft ψ.contDiff ψ.hasCompactSupport a
+  obtain ⟨C, hC⟩ := exists_norm_besov_le_of_toDistr_eq_smulLeftCLM (F := ℂ) (φ := β) (p := p)
+    (q := q) hab hφSc hc hca r s
+  refine ⟨C, fun T u f v hu hf hv ↦ hC u f v ?_ ?_⟩
+  · -- `Op(ψ a) u` is `ψ Op(a) T`.
+    rw [hf, hu, quantizeTempered_cutoffTempered ha hc.isUniform
+      (fun x ξ ↦ coefficient_smulLeft ψ.contDiff a (x, ξ)) hχ T]
+  · -- `φ u` is `φ T`.
+    rw [hv, hu, hφS, smulLeftCLM_cutoffTempered T fun y hy ↦ hχ y (self_subset_cthickening _
+      (tsupport_subset_tsupport_of_forall_eq_one (fun y hy ↦ hψ.self_of_nhdsSet y hy) hy))]
+
+/-- **Interior Schauder estimate on distributions.** Let `Op(a)` have order `m` and kernel
+supported within distance `R` of the diagonal, and let `a` have a formal left parametrix `b`,
+`1 ∼ ∑ₖ sharpTerm b a k`. Let `ψ = 1` near the support of the test function `φ`, and `χ = 1` on the
+closed `R`-neighbourhood of the support of `ψ`. Let `0 < α < 1` and let `k` and `l` be natural
+numbers with `k + m = l`. For every real `r` there is a constant `C` with
+
+`‖φ T‖_{C^{l,α}} ≤ C (‖ψ Op(a) T‖_{C^{k,α}} + ‖χ T‖_{𝒞^r})`
+
+for every distribution `T` such that `χ T` lies in the Hölder–Zygmund space `𝒞^r = B^r_{∞,∞}`,
+`ψ Op(a) T` is (the distribution of) a bounded `C^k` function `f` with bounded derivatives through
+order `k` and `α`-Hölder `k`-th derivative, and `φ T` is such a function `v` of class `C^{l,α}`.
+Given `f`, such a `v` exists, since `φ T ∈ 𝒞^{l + α}`
+(`memBesov_cutoffTempered_of_memBesov_cutoffTempered_quantizeDistribution`) and `𝒞^{l + α}` is the
+space of these functions (`TauCeti.BesovSpace.ckHolderSpaceEquiv`). -/
+theorem exists_norm_ckHolderSpace_le_of_toLpTop_eq_cutoffTempered_quantizeDistribution
+    (ha : a.HasNearDiagonalKernel R)
+    (hab : IsAsymptoticSum (m := fun k : ℕ ↦ -m + m - k)
+      (inclusion (by simp) (const (.id ℂ ℂ))) (b.sharpTerm a))
+    (hψ : ∀ᶠ y in 𝓝ˢ (tsupport φ), ψ y = 1) (hχ : ∀ y ∈ cthickening R (tsupport ψ), χ y = 1)
+    {α : ℝ≥0} (hα0 : 0 < α) (hα1 : α < 1) {k l : ℕ} (hkl : (k : ℝ) + m = l) (r : ℝ) :
+    ∃ C, ∀ (T : 𝓓'((⊤ : Opens (CoordinateSpace n)), ℂ)) (u : BesovSpace ℂ β r ∞ ∞)
+      (f : CkHolderSpace k α (CoordinateSpace n) ℂ) (v : CkHolderSpace l α (CoordinateSpace n) ℂ),
+        u.toDistr = T.cutoffTempered χ →
+        BoundedContinuousFunction.toLpTop volume ℂ f.toBoundedContinuousFunction =
+          (quantizeDistribution ha T).cutoffTempered ψ →
+        BoundedContinuousFunction.toLpTop volume ℂ v.toBoundedContinuousFunction =
+          T.cutoffTempered φ →
+          ‖v‖ ≤ C * (‖f‖ + ‖u‖) := by
+  have hs : (l : ℝ) + α = k + α + m := by rw [← hkl]; ring
+  obtain ⟨C, hC⟩ := exists_norm_besov_le_of_toDistr_eq_cutoffTempered_quantizeDistribution
+    (β := β) (p := ∞) (q := ∞) ha hab hψ hχ r (k + α)
+  set F := BesovSpace.ofCkHolderSpace ℂ β k α
+  set J := BesovSpace.inclusion ℂ β ∞ hs.le (le_refl (∞ : ℝ≥0∞))
+  set H := BesovSpace.toCkHolderSpace ℂ β l hα0 hα1
+  refine ⟨‖H‖ * ‖J‖ * max C 0 * max ‖F‖ 1, fun T u f v hu hf hv ↦ ?_⟩
+  -- Read `f` in `𝒞^{k + α}` and `v` in `𝒞^{l + α} = 𝒞^{k + α + m}`, as `w`.
+  set w := BesovSpace.inclusion ℂ β ∞ hs.ge (le_refl (∞ : ℝ≥0∞))
+    (BesovSpace.ofCkHolderSpace ℂ β l α v) with hw
+  have hvw : v = H (J w) := by
+    conv_lhs => rw [← BesovSpace.toCkHolderSpace_ofCkHolderSpace β l hα0 hα1 v]
+    exact congrArg H (BesovSpace.ext (by simp [J, hw]))
+  have hB := hC T u (F f) w hu (by rw [BesovSpace.toDistr_ofCkHolderSpace, hf])
+    (by rw [hw, BesovSpace.toDistr_inclusion, BesovSpace.toDistr_ofCkHolderSpace, hv])
+  have hFf : ‖F f‖ + ‖u‖ ≤ max ‖F‖ 1 * (‖f‖ + ‖u‖) := by
+    rw [mul_add]
+    exact add_le_add ((F.le_opNorm f).trans (by gcongr; exact le_max_left _ _))
+      (le_mul_of_one_le_left (norm_nonneg u) (le_max_right _ _))
+  calc ‖v‖ ≤ ‖H‖ * (‖J‖ * ‖w‖) := by
+        rw [hvw]
+        exact (H.le_opNorm _).trans (by gcongr; exact J.le_opNorm _)
+    _ ≤ ‖H‖ * (‖J‖ * (max C 0 * (max ‖F‖ 1 * (‖f‖ + ‖u‖)))) := by
+        gcongr
+        exact hB.trans (mul_le_mul (le_max_left _ _) hFf (by positivity) (le_max_right _ _))
+    _ = _ := by ring
+
+end Besov
+
 end TauCeti.Symbol.HasNearDiagonalKernel
 
 namespace TauCeti.ClassicalSymbol.IsElliptic
@@ -252,5 +404,48 @@ theorem exists_norm_le_of_forall_postcomp_eq_cutoffTempered_quantizeDistribution
   let ⟨_, hab⟩ := hell.exists_isAsymptoticSum_sharpTerm_left
   ha.exists_norm_le_of_forall_postcomp_eq_cutoffTempered_quantizeDistribution bV bW hab hψ hχ hp
     hp_top r s
+
+/-- **Interior elliptic estimate on distributions in Besov spaces for elliptic classical
+symbols.** If the classical symbol `a` of order `m` is elliptic and `Op(a)` has kernel supported
+within distance `R` of the diagonal, then for `1 ≤ p, q ≤ ∞`, `ψ = 1` near the support of `φ` and
+`χ = 1` on the closed `R`-neighbourhood of the support of `ψ`,
+`‖φ T‖_{B^{s + m}_{p,q}} ≤ C (‖ψ Op(a) T‖_{B^s_{p,q}} + ‖χ T‖_{B^r_{p,q}})` for every distribution
+`T`, by the estimate of the same name in the namespace `TauCeti.Symbol.HasNearDiagonalKernel`. -/
+theorem exists_norm_besov_le_of_toDistr_eq_cutoffTempered_quantizeDistribution
+    {β : ContDiffBump (0 : CoordinateSpace n)} {q : ℝ≥0∞} [Fact (1 ≤ q)]
+    {a : ClassicalSymbol n ℂ ℂ m} (hell : a.IsElliptic) (ha : a.toSymbol.HasNearDiagonalKernel R)
+    (hψ : ∀ᶠ y in 𝓝ˢ (tsupport φ), ψ y = 1) (hχ : ∀ y ∈ cthickening R (tsupport ψ), χ y = 1)
+    (r s : ℝ) :
+    ∃ C, ∀ (T : 𝓓'((⊤ : Opens (CoordinateSpace n)), ℂ)) (u : BesovSpace ℂ β r p q)
+      (f : BesovSpace ℂ β s p q) (v : BesovSpace ℂ β (s + m) p q),
+        u.toDistr = T.cutoffTempered χ →
+        f.toDistr = (Symbol.quantizeDistribution ha T).cutoffTempered ψ →
+        v.toDistr = T.cutoffTempered φ →
+          ‖v‖ ≤ C * (‖f‖ + ‖u‖) :=
+  let ⟨_, hab⟩ := hell.exists_isAsymptoticSum_sharpTerm_left
+  ha.exists_norm_besov_le_of_toDistr_eq_cutoffTempered_quantizeDistribution hab hψ hχ r s
+
+/-- **Interior Schauder estimate on distributions for elliptic classical symbols.** If the
+classical symbol `a` of order `m` is elliptic and `Op(a)` has kernel supported within distance `R`
+of the diagonal, then for `ψ = 1` near the support of `φ`, `χ = 1` on the closed
+`R`-neighbourhood of the support of `ψ`, `0 < α < 1` and natural numbers `k`, `l` with
+`k + m = l`, `‖φ T‖_{C^{l,α}} ≤ C (‖ψ Op(a) T‖_{C^{k,α}} + ‖χ T‖_{𝒞^r})` for every distribution
+`T`, by the estimate of the same name in the namespace `TauCeti.Symbol.HasNearDiagonalKernel`. -/
+theorem exists_norm_ckHolderSpace_le_of_toLpTop_eq_cutoffTempered_quantizeDistribution
+    {β : ContDiffBump (0 : CoordinateSpace n)} {a : ClassicalSymbol n ℂ ℂ m} (hell : a.IsElliptic)
+    (ha : a.toSymbol.HasNearDiagonalKernel R) (hψ : ∀ᶠ y in 𝓝ˢ (tsupport φ), ψ y = 1)
+    (hχ : ∀ y ∈ cthickening R (tsupport ψ), χ y = 1) {α : ℝ≥0} (hα0 : 0 < α) (hα1 : α < 1)
+    {k l : ℕ} (hkl : (k : ℝ) + m = l) (r : ℝ) :
+    ∃ C, ∀ (T : 𝓓'((⊤ : Opens (CoordinateSpace n)), ℂ)) (u : BesovSpace ℂ β r ∞ ∞)
+      (f : CkHolderSpace k α (CoordinateSpace n) ℂ) (v : CkHolderSpace l α (CoordinateSpace n) ℂ),
+        u.toDistr = T.cutoffTempered χ →
+        BoundedContinuousFunction.toLpTop volume ℂ f.toBoundedContinuousFunction =
+          (Symbol.quantizeDistribution ha T).cutoffTempered ψ →
+        BoundedContinuousFunction.toLpTop volume ℂ v.toBoundedContinuousFunction =
+          T.cutoffTempered φ →
+          ‖v‖ ≤ C * (‖f‖ + ‖u‖) :=
+  let ⟨_, hab⟩ := hell.exists_isAsymptoticSum_sharpTerm_left
+  ha.exists_norm_ckHolderSpace_le_of_toLpTop_eq_cutoffTempered_quantizeDistribution hab hψ hχ hα0
+    hα1 hkl r
 
 end TauCeti.ClassicalSymbol.IsElliptic
