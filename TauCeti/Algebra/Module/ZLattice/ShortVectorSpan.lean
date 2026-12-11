@@ -8,8 +8,8 @@ module
 public import TauCeti.Algebra.Module.ZLattice.Dual
 public import TauCeti.Algebra.Module.ZLattice.SuccessiveMinima
 import TauCeti.Analysis.InnerProductSpace.Projection.Dimension
-import TauCeti.Analysis.Normed.Group.SubgroupGeneration
 import TauCeti.LinearAlgebra.Dimension.Submodule
+import TauCeti.Topology.MetricSpace.SubgroupGeneration
 
 /-!
 # Spans of short lattice vectors
