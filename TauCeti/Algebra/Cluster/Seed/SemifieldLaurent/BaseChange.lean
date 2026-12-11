@@ -156,8 +156,7 @@ theorem baseChangeClusterAlgebraOfRealization_surjective
   refine sC.clusterAlgebra_algHom_surjective_of_generators S bc (fun tC htC k ↦ ?_) (fun j ↦ ?_)
     (fun j hj ↦ ⟨1 ⊗ₜ ⟨_, sP.inv_frozen_mem_clusterAlgebra S hj⟩, Subtype.ext ?_⟩)
   · obtain ⟨w, hwC⟩ := reachable_iff_exists_isMutationWord.mp htC
-    let htot := isTotal_isGenerating_ofCoefficientSemifield (P := P) (row := row) (F := F)
-    have hwP := htot.isMutationWord_mutationWord ⟨sP, hsP⟩ w
+    obtain ⟨_, hwP⟩ := hsP.exists_isMutationWord_ofCoefficientSemifield w
     exact ⟨1 ⊗ₜ ⟨_, coordinate_mem_clusterAlgebra hwP.reachable S (row k)⟩, Subtype.ext
       (val_baseChangeClusterAlgebraOfRealization_one_tmul_coordinate φ hφ sP sC hstateP hsC
         haC hstateC S hleP hwP hwC (row k))⟩

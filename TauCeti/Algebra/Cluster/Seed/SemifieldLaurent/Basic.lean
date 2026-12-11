@@ -290,8 +290,7 @@ theorem IsMutationWord.laurentChart_mapRingHom_normalizedLaurent
         (B.normalizedLaurent y w j)) =
       (t.chart.monomial (Finsupp.single j 1) : E) := by
   obtain ⟨s₀, hs₀, hstate₀⟩ := exists_isGenerating_ofNormalizedBinomials B y
-  have hw₀ := (isTotal_isGenerating_ofCoefficientSemifield (P := P) (I := K)
-    (row := Function.Embedding.refl K)).isMutationWord_mutationWord ⟨s₀, hs₀⟩ w
+  obtain ⟨_, hw₀⟩ := hs₀.exists_isMutationWord_ofCoefficientSemifield w
   have hle₀ := s₀.clusterAlgebra_le_chartAlgebra_of_commRing Set.univ
   have hexp : s₀.laurentChartExpansion Set.univ
       (Subalgebra.inclusion hle₀ ⟨_, coordinate_mem_clusterAlgebra hw₀.reachable Set.univ j⟩) =

@@ -307,14 +307,6 @@ variable {P Q I K F G : Type*} [CoefficientSemifield P] [CoefficientSemifield Q]
   [CommSemiring F] [Algebra (MonoidAlgebra ℤ P) F]
   [CommRing G] [Algebra (MonoidAlgebra ℤ Q) G]
 
-omit [CoefficientSemifield P] in
-private theorem exists_isMutationWord_of_isGenerating
-    {sQ : Seed (CoefficientSystem.ofCoefficientSemifield (MonoidAlgebra.of ℤ Q).toHomUnits)
-      row 1 G} (hsQ : sQ.IsGenerating) (w : List K) :
-    ∃ t, sQ.IsMutationWord w t :=
-  ⟨_, (isTotal_isGenerating_ofCoefficientSemifield (P := Q) (row := row) (F := G))
-    |>.isMutationWord_mutationWord ⟨sQ, hsQ⟩ w⟩
-
 /-- **Coefficient specialization along a semifield homomorphism** (FZ IV, Definition 12.1 and
 Proposition 12.2). Let `sP` over `ℤ[P]` have normalized binomial state `(B, y)` and Laurent
 containment `hleP` (an explicit hypothesis; when `F` is a commutative ring it follows from
@@ -337,7 +329,7 @@ noncomputable def clusterAlgebraHomOfSemifieldHom
     sP.clusterAlgebra S →+* sQ.clusterAlgebra S :=
   clusterAlgebraHomOfCoefficientMap φ (MonoidAlgebra.of ℤ Q).toHomUnits
     (MonoidAlgebra.mapDomainRingHom ℤ φ.toMonoidHom) (fun p ↦ by simp [MonoidAlgebra.of_apply])
-    sP sQ hstateP hstateQ (fun {w _} _ ↦ exists_isMutationWord_of_isGenerating hsQ w) S hleP
+    sP sQ hstateP hstateQ (fun {w _} _ ↦ hsQ.exists_isMutationWord_ofCoefficientSemifield w) S hleP
 
 /-- Unfolding the ambient value of `clusterAlgebraHomOfSemifieldHom`. -/
 theorem val_clusterAlgebraHomOfSemifieldHom
@@ -504,14 +496,12 @@ theorem clusterAlgebraHomOfSemifieldHom_comp
       ← RingHom.comp_apply (MonoidAlgebra.mapDomainRingHom ℤ χ.toMonoidHom),
       ← MonoidAlgebra.mapDomainRingHom_comp, CoefficientSemifieldHom.toMonoidHom_comp]
   · intro w tP tR hwP hwR k
-    let htot := isTotal_isGenerating_ofCoefficientSemifield (P := Q) (row := row) (F := G)
-    let tQ := htot.mutationWord ⟨sQ, hsQ⟩ w
-    have hwQ : sQ.IsMutationWord w tQ.val := htot.isMutationWord_mutationWord ⟨sQ, hsQ⟩ w
+    obtain ⟨tQ, hwQ⟩ := hsQ.exists_isMutationWord_ofCoefficientSemifield w
     rw [RingHom.comp_apply]
     have h1 : clusterAlgebraHomOfSemifieldHom sP sQ φ hstateP hsQ hstateQ S hleP
           ⟨tP.chart.monomial (Finsupp.single (row k) 1),
             mutable_coordinate_mem_clusterAlgebra hwP.reachable S k⟩ =
-        ⟨tQ.val.chart.monomial (Finsupp.single (row k) 1),
+        ⟨tQ.chart.monomial (Finsupp.single (row k) 1),
           mutable_coordinate_mem_clusterAlgebra hwQ.reachable S k⟩ :=
       Subtype.ext (val_clusterAlgebraHomOfSemifieldHom_coordinate sP sQ φ hstateP hsQ hstateQ S
         hleP hwP hwQ (row k))

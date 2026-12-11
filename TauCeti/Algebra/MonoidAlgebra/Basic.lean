@@ -67,6 +67,8 @@ none of the further theory built on it.
   group.
 * `MonoidAlgebra.mapAlgEquiv_single`: the coefficientwise algebra isomorphism along `e` sends the
   monomial `a · m` to `e a · m`.
+* `MonoidAlgebra.mapRingHom_smul` and its additive form `AddMonoidAlgebra.mapRingHom_smul`: the
+  coefficient map along `ψ : R →+* S` is semilinear along `ψ`.
 * `TauCeti.MonoidAlgebra.isRegular_single_one_iff` and
   `TauCeti.MonoidAlgebra.isRegular_natCast_iff`: for an arbitrary monoid `M`, an element of `R`
   placed at the identity, for instance a natural number, is regular in `R[M]` exactly when it is
@@ -642,6 +644,17 @@ theorem mapAlgEquiv_single {R A B M : Type*} [CommSemiring R] [Semiring A] [Semi
     [Algebra R A] [Algebra R B] [Monoid M] (e : A ≃ₐ[R] B) (m : M) (a : A) :
     mapAlgEquiv R M e (single m a) = single m (e a) :=
   mapAlgHom_single e.toAlgHom m a
+
+/-- The coefficient map of a monoid algebra is semilinear along the coefficient ring
+homomorphism: it sends `r • p` to `ψ r • mapRingHom M ψ p`. -/
+@[to_additive (dont_translate := R S) _root_.AddMonoidAlgebra.mapRingHom_smul
+/-- The coefficient map of an additive monoid algebra is semilinear along the coefficient ring
+homomorphism: it sends `r • p` to `ψ r • mapRingHom M ψ p`. -/]
+theorem mapRingHom_smul {R S M : Type*} [CommSemiring R] [CommSemiring S] [Monoid M]
+    (ψ : R →+* S) (r : R) (p : MonoidAlgebra R M) :
+    mapRingHom M ψ (r • p) = ψ r • mapRingHom M ψ p := by
+  rw [Algebra.smul_def, Algebra.smul_def, map_mul, ← RingHom.comp_apply (mapRingHom M ψ),
+    mapRingHom_comp_algebraMap, RingHom.comp_apply]
 
 end MonoidAlgebra
 

@@ -240,6 +240,13 @@ theorem isTotal_isGenerating_ofCoefficientSemifield [DecidableEq K] :
   isUnit_exchangeElement {_} hs k := IsGenerating.isUnit_exchangeElement_ofCoefficientSemifield hs k
   mem_of_isMutation {_ _ _} hs h := IsMutation.isGenerating h hs
 
+/-- Every finite mutation word starting at a generating normalized seed over `ℤ[P]` defines a
+reachable seed. -/
+theorem IsGenerating.exists_isMutationWord_ofCoefficientSemifield [DecidableEq K]
+    {s : Seed (CoefficientSystem.ofCoefficientSemifield (MonoidAlgebra.of ℤ P).toHomUnits) row 1 F}
+    (hs : s.IsGenerating) (w : List K) : ∃ t, s.IsMutationWord w t :=
+  ⟨_, isTotal_isGenerating_ofCoefficientSemifield.isMutationWord_mutationWord ⟨s, hs⟩ w⟩
+
 variable [DecidableEq K]
 
 omit [Fintype I] in
