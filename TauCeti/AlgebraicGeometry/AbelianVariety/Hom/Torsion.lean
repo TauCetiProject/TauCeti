@@ -6,41 +6,43 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Coefficient
-import TauCeti.AlgebraicGeometry.AbelianVariety.DimensionZero
-import TauCeti.AlgebraicGeometry.AbelianVariety.Image
+public import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Basic
+import TauCeti.AlgebraicGeometry.AbelianVariety.FaithfullyFlat
+import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.TangentSpace
 
 /-!
 # Torsion in the homomorphism groups of abelian varieties
 
-Let `A` and `B` be abelian varieties over a field `K`, and let `n` be an integer which is nonzero
-in `K`. This file proves that the group `A ⟶ B` of homomorphisms, under the pointwise group law
-of `B`, has no `n`-torsion: if `f ^ n = 1`, then `f = 1`. In characteristic zero this says that
-`A ⟶ B` is torsion-free, so integral homomorphisms embed into homomorphisms with rational
-coefficients.
+Let `A` and `B` be abelian varieties over a field `K`. This file proves that the group `A ⟶ B` of
+homomorphisms, under the pointwise group law of `B`, has no `n`-torsion whenever multiplication
+by `n` on `A` is an isogeny: if `f ^ n = 1`, then `f = 1`. The reason is that `f ^ n` is
+multiplication by `n` on `A` followed by `f`, and an isogeny is faithfully flat, hence an
+epimorphism of schemes, so it can be cancelled.
 
-The argument goes through the image of `f` and the tangent space at the identity. The
-homomorphism `f` factors as the faithfully flat `A ⟶ image f` followed by the closed immersion
-`image f ⟶ B`, and `f ^ n` is `f` followed by multiplication by `n` on `B`. Cancelling the
-epimorphism and the monomorphism shows that multiplication by `n` is zero on `image f`. That map
-acts on the tangent space at the identity as the scalar `n`, which is invertible in `K`, so the
-tangent space of `image f` vanishes. Its dimension is the dimension of `image f`, which is
-therefore zero, and `f` factors through the zero abelian variety.
+Multiplication by `n` is an isogeny when `n` is nonzero in `K`, since it then acts invertibly on
+the tangent space at the identity (`AbelianVariety.isIsogeny_mulBy_of_ne_zero`). This gives
+torsion-freeness prime to the characteristic, and in characteristic zero torsion-freeness, so
+integral homomorphisms embed into homomorphisms with rational coefficients.
 
 For `n` divisible by the characteristic `p` of `K` the tangent space gives no information, since
-multiplication by `p` acts on it as zero. Torsion-freeness for such `n` needs that multiplication
-by `p` is an isogeny, which rests on the theorem of the cube, and is not proved here.
+multiplication by `p` acts on it as zero. That multiplication by `p` is an isogeny rests instead on
+an ample line bundle whose cube class is trivial.
 
 ## Main declarations
 
-* `AbelianVariety.Hom.eq_one_of_zpow_eq_one`: `f ^ n = 1` implies `f = 1` when `(n : K) ≠ 0`.
-* `AbelianVariety.Hom.zpow_left_injective`: `f ↦ f ^ n` is injective when `(n : K) ≠ 0`.
+* `AbelianVariety.Hom.eq_one_of_zpow_eq_one_of_isIsogeny`: `f ^ n = 1` implies `f = 1` when
+  multiplication by `n` on the source is an isogeny.
+* `AbelianVariety.Hom.zpow_left_injective_of_isIsogeny`: then `f ↦ f ^ n` is injective.
+* `AbelianVariety.Hom.eq_one_of_zpow_eq_one` and `AbelianVariety.Hom.zpow_left_injective`: the
+  case `(n : K) ≠ 0`.
 * `AbelianVariety.Hom.hasUniqueRoots` and `AbelianVariety.End.hasUniqueDiv`: in characteristic
   zero, homomorphism groups and endomorphism rings are torsion-free. Through Mathlib's
   `Algebra.TensorProduct.includeRight_injective`, the latter embeds `End A` into the rational
   endomorphism algebra `End0 A`.
 * `AbelianVariety.CoefficientHom.ofHom_injective_of_isLocalization`: integral homomorphisms embed
-  into homomorphisms with coefficients in a localization of `ℤ` at integers invertible in `K`;
-  `AbelianVariety.CoefficientHom.ofHom_injective` is the rational case in characteristic zero.
+  into homomorphisms with coefficients in a localization of `ℤ` at integers by which
+  multiplication is an isogeny; `AbelianVariety.CoefficientHom.ofHom_injective` is the rational
+  case in characteristic zero.
 
 ## References
 
@@ -64,32 +66,40 @@ variable {K : Type u} [Field K] {A B : AbelianVariety K}
 
 namespace Hom
 
+/-- **Homomorphisms have no torsion of isogenous order.** If multiplication by `n` on `A` is an
+isogeny and a homomorphism `f : A ⟶ B` satisfies `f ^ n = 1` in the pointwise group law, then `f`
+is the zero homomorphism `1`. -/
+theorem eq_one_of_zpow_eq_one_of_isIsogeny {f : A ⟶ B} {n : ℤ} (hn : IsIsogeny (mulBy A n))
+    (h : f ^ n = 1) : f = 1 := by
+  have := hn.flat
+  have := hn.surjective
+  have : Epi (Hom.toSchemeHom (mulBy A n)) :=
+    _root_.AlgebraicGeometry.Flat.epi_of_flat_of_surjective _
+  -- `f ^ n` is multiplication by `n` on `A` followed by `f`; cancel the faithfully flat factor.
+  have key : mulBy A n ≫ f = mulBy A n ≫ 1 := by
+    rw [mulBy_comp, mulBy_eq_zpow, comp_zpow, Category.comp_id, h, Hom.comp_one]
+  apply Hom.ext
+  rw [← cancel_epi (Hom.toSchemeHom (mulBy A n)), ← Hom.toSchemeHom_comp,
+    ← Hom.toSchemeHom_comp, key]
+
+/-- Raising to the power `n` is injective on homomorphisms of abelian varieties out of `A` when
+multiplication by `n` on `A` is an isogeny. -/
+theorem zpow_left_injective_of_isIsogeny {n : ℤ} (hn : IsIsogeny (mulBy A n)) :
+    Function.Injective fun f : A ⟶ B ↦ f ^ n := fun _ _ hfg ↦ div_eq_one.mp <|
+  eq_one_of_zpow_eq_one_of_isIsogeny hn (by rw [div_zpow]; exact div_eq_one.mpr hfg)
+
 /-- **Homomorphisms have no torsion prime to the characteristic.** If a homomorphism of abelian
 varieties `f` satisfies `f ^ n = 1` in the pointwise group law, for an integer `n` that is nonzero
 in `K`, then `f` is the zero homomorphism `1`. -/
 theorem eq_one_of_zpow_eq_one {f : A ⟶ B} {n : ℤ} (hn : (n : K) ≠ 0) (h : f ^ n = 1) :
-    f = 1 := by
-  have : Epi (Hom.toSchemeHom (toImage f)) :=
-    _root_.AlgebraicGeometry.Flat.epi_of_flat_of_surjective _
-  -- `f ^ n` is `f` followed by multiplication by `n` on `B`, which restricts to the image.
-  have key : toImage f ≫ mulBy (image f) n ≫ imageι f = toImage f ≫ 1 ≫ imageι f := by
-    rw [mulBy_comp, ← Category.assoc, toImage_imageι, mulBy_eq_zpow, comp_zpow, Category.comp_id,
-      h, Hom.one_comp, Hom.comp_one]
-  -- Hence multiplication by `n` is zero on the image: cancel the faithfully flat factor of `f` on
-  -- the left and the closed immersion on the right.
-  have hmul : mulBy (image f) n = 1 := by
-    apply Hom.ext
-    rw [← cancel_epi (Hom.toSchemeHom (toImage f)), ← cancel_mono (Hom.toSchemeHom (imageι f))]
-    simpa only [Hom.toSchemeHom_comp, Category.assoc] using congrArg Hom.toSchemeHom key
-  have hz : toImage f = 1 := ((isZero_iff_dim_eq_zero (image f)).mpr
-    ((mulBy_eq_one_iff_dim_eq_zero hn).mp hmul)).eq_of_tgt _ _
-  rw [← toImage_imageι f, hz, Hom.one_comp]
+    f = 1 :=
+  eq_one_of_zpow_eq_one_of_isIsogeny (isIsogeny_mulBy_of_ne_zero A hn) h
 
 /-- Raising to the power `n` is injective on homomorphisms of abelian varieties when `n` is
 nonzero in `K`. -/
 theorem zpow_left_injective {n : ℤ} (hn : (n : K) ≠ 0) :
-    Function.Injective fun f : A ⟶ B ↦ f ^ n := fun _ _ hfg ↦
-  div_eq_one.mp (eq_one_of_zpow_eq_one hn (by rw [div_zpow]; exact div_eq_one.mpr hfg))
+    Function.Injective fun f : A ⟶ B ↦ f ^ n :=
+  zpow_left_injective_of_isIsogeny (isIsogeny_mulBy_of_ne_zero A hn)
 
 /-- Two homomorphisms of abelian varieties are equal when their `n`-th powers are, for `n`
 nonzero in `K`. -/
@@ -119,20 +129,21 @@ namespace CoefficientHom
 
 variable {R : Type*} [CommRing R]
 
-/-- Integral homomorphisms of abelian varieties embed into homomorphisms with coefficients in a
-localization of `ℤ` at integers that are all nonzero in `K`. -/
+/-- Integral homomorphisms of abelian varieties out of `A` embed into homomorphisms with
+coefficients in a localization of `ℤ` at integers by which multiplication on `A` is an isogeny. -/
 theorem ofHom_injective_of_isLocalization [Algebra ℤ R] (S : Submonoid ℤ) [IsLocalization S R]
-    (hS : ∀ s ∈ S, (s : K) ≠ 0) : Function.Injective (ofHom R : (A ⟶ B) → CoefficientHom R A B) :=
+    (hS : ∀ s ∈ S, IsIsogeny (mulBy A s)) :
+    Function.Injective (ofHom R : (A ⟶ B) → CoefficientHom R A B) :=
   fun f g h ↦ by
     obtain ⟨n, hn⟩ := (ofHom_eq_iff_exists_zpow_eq S).mp h
-    exact (Hom.zpow_left_injective (hS n n.prop)) hn
+    exact (Hom.zpow_left_injective_of_isIsogeny (hS n n.prop)) hn
 
 /-- In characteristic zero, integral homomorphisms of abelian varieties embed into rational
 homomorphisms. -/
 theorem ofHom_injective [CharZero K] :
     Function.Injective (ofHom ℚ : (A ⟶ B) → CoefficientHom ℚ A B) :=
   ofHom_injective_of_isLocalization ℤ⁰ fun _ hs ↦
-    Int.cast_ne_zero.mpr (nonZeroDivisors.ne_zero hs)
+    isIsogeny_mulBy_of_ne_zero A (Int.cast_ne_zero.mpr (nonZeroDivisors.ne_zero hs))
 
 end CoefficientHom
 
