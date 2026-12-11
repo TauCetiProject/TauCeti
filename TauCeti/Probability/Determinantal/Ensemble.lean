@@ -9,6 +9,7 @@ public import TauCeti.MeasureTheory.Integral.Determinant.Andreief
 public import TauCeti.MeasureTheory.Integral.Kernel.FiniteRank
 import TauCeti.MeasureTheory.Measure.WithDensity
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
+import TauCeti.MeasureTheory.MeasurableSpace.Embedding
 import Mathlib.Analysis.Matrix.MeasurableSpace
 
 /-!
@@ -167,11 +168,11 @@ theorem measurePreserving_comp_perm_determinantalEnsemble (μ : Measure E) [Sigm
     (φ : ι → E → 𝕜) (σ : Equiv.Perm ι) :
     MeasurePreserving (fun x : ι → E ↦ x ∘ σ) (determinantalEnsemble μ φ)
       (determinantalEnsemble μ φ) := by
-  let e := MeasurableEquiv.piCongrLeft (fun _ : ι ↦ E) σ.symm
-  have he : (e : (ι → E) → (ι → E)) = (fun x ↦ x ∘ σ) := by
-    funext x i
-    simp [e, MeasurableEquiv.coe_piCongrLeft, Equiv.piCongrLeft_apply]
-  have hp := measurePreserving_piCongrLeft (fun _ : ι ↦ μ) σ.symm
+  let e := MeasurableEquiv.arrowCongr' σ.symm (.refl E)
+  have he : (e : (ι → E) → (ι → E)) = (fun x ↦ x ∘ σ) :=
+    MeasurableEquiv.coe_arrowCongr'_symm_refl σ
+  have hp := measurePreserving_arrowCongr' (fun _ : ι ↦ μ) (fun _ ↦ μ) σ.symm (.refl E)
+    fun _ ↦ .id μ
   refine ⟨he ▸ e.measurable, ?_⟩
   rw [← he, determinantalEnsemble_def, e.map_withDensity, hp.map_eq]
   congr 1
