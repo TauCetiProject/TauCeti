@@ -19,9 +19,9 @@ vanishes, is the union of the two faces `{0} × [0, ∞) × F` and `[0, ∞) × 
 
 is a homeomorphism of `ℝ × ℝ × F`, with inverse `(u, v, z) ↦ (u + max v 0, u + max (-v) 0, z)`,
 which carries the closed quadrant onto the closed half-space `[0, ∞) × ℝ × F`, its boundary onto
-the face `{0} × ℝ × F`, and the open quadrant onto the open half-space. This file uses it to
-transfer the two facts of `TauCeti.Geometry.Manifold.Boundary.Collar.HalfBall` from half-balls to
-quadrants.
+the face `{0} × ℝ × F`, and the open quadrant onto the open half-space
+(`TauCeti.quadrantFoldHomeomorph`). This file uses it to transfer the two facts of
+`TauCeti.Geometry.Manifold.Boundary.Collar.HalfBall` from half-balls to quadrants.
 
 * **Charts from compactness at a corner.** Let `L` be a compact Hausdorff space, `w ∈ L` and
   `Ξ : L → ℝ × ℝ × F` a map that is continuous and injective on an open neighbourhood of `w`,
@@ -48,6 +48,40 @@ public section
 open Function Set Topology Filter Metric
 
 namespace TauCeti
+
+/-- **Folding the quadrant onto the half-space.** The homeomorphism
+`(a, b, z) ↦ (min a b, a - b, z)` of `ℝ × (ℝ × E)`, with inverse
+`(u, v, z) ↦ (u + max v 0, u + max (-v) 0, z)`. It carries the open quadrant `0 < a, 0 < b` onto
+the open half-space `0 < u` (`TauCeti.preimage_quadrantFoldHomeomorph_setOf_pos`). -/
+def quadrantFoldHomeomorph (E : Type*) [TopologicalSpace E] : ℝ × (ℝ × E) ≃ₜ ℝ × (ℝ × E) where
+  toFun s := (min s.1 s.2.1, s.1 - s.2.1, s.2.2)
+  invFun s := (s.1 + max s.2.1 0, s.1 + max (-s.2.1) 0, s.2.2)
+  left_inv s := by
+    refine Prod.ext ?_ (Prod.ext ?_ rfl) <;> rcases le_total s.1 s.2.1 with h | h <;> simp [h]
+  right_inv s := by
+    refine Prod.ext ?_ (Prod.ext ?_ rfl) <;> rcases le_total s.2.1 0 with h | h <;> simp [h]
+  continuous_toFun := by fun_prop
+  continuous_invFun := by fun_prop
+
+/-- `TauCeti.quadrantFoldHomeomorph` sends `(a, b, z)` to `(min a b, a - b, z)`. -/
+@[simp]
+theorem quadrantFoldHomeomorph_apply {E : Type*} [TopologicalSpace E] (s : ℝ × (ℝ × E)) :
+    quadrantFoldHomeomorph E s = (min s.1 s.2.1, s.1 - s.2.1, s.2.2) :=
+  (rfl)
+
+/-- The inverse of `TauCeti.quadrantFoldHomeomorph` sends `(u, v, z)` to
+`(u + max v 0, u + max (-v) 0, z)`. -/
+@[simp]
+theorem quadrantFoldHomeomorph_symm_apply {E : Type*} [TopologicalSpace E] (s : ℝ × (ℝ × E)) :
+    (quadrantFoldHomeomorph E).symm s = (s.1 + max s.2.1 0, s.1 + max (-s.2.1) 0, s.2.2) :=
+  (rfl)
+
+/-- `TauCeti.quadrantFoldHomeomorph` carries the open quadrant `0 < a, 0 < b` onto the open
+half-space `0 < u`. -/
+theorem preimage_quadrantFoldHomeomorph_setOf_pos {E : Type*} [TopologicalSpace E] :
+    quadrantFoldHomeomorph E ⁻¹' {s | 0 < s.1} = {s | 0 < s.1 ∧ 0 < s.2.1} := by
+  ext s
+  simp [lt_min_iff]
 
 variable {L F : Type*} [TopologicalSpace L] [CompactSpace L] [T2Space L] [NormedAddCommGroup F]
 
@@ -82,30 +116,21 @@ theorem exists_homeomorph_Ico_prod_ball_of_injOn_quadrant {Ξ : L → ℝ × (�
   have hw0 : Ξ w = 0 :=
     tendsto_nhds_unique (((hcont w hw).continuousAt (hO₁.mem_nhds hw)).tendsto.comp hΛ)
       ((tendsto_id.mono_left nhdsWithin_le_nhds).congr' (hΞΛ.mono fun _ h ↦ h.symm))
-  -- Fold the quadrant onto the half-space, and read `Ξ` through the fold.
-  let fold : ℝ × (ℝ × F) → ℝ × (ℝ × F) := fun s ↦ (min s.1 s.2.1, s.1 - s.2.1, s.2.2)
-  let unfold : ℝ × (ℝ × F) → ℝ × (ℝ × F) := fun s ↦
-    (s.1 + max s.2.1 0, s.1 + max (-s.2.1) 0, s.2.2)
-  have hfold : Continuous fold := by fun_prop
-  have hunfold : Continuous unfold := by fun_prop
-  have hfu (s) : fold (unfold s) = s := by
-    refine Prod.ext ?_ (Prod.ext ?_ rfl) <;> simp only [fold, unfold] <;>
-      rcases le_total s.2.1 0 with h | h <;> simp [h]
-  have huf (s) : unfold (fold s) = s := by
-    refine Prod.ext ?_ (Prod.ext ?_ rfl) <;> simp only [fold, unfold] <;>
-      rcases le_total s.1 s.2.1 with h | h <;> simp [h]
-  -- The unfolding carries the open half-space near `0` into the open quadrant near `0`.
-  have hU : Tendsto unfold (𝓝[{s | 0 < s.1}] 0) (𝓝[{s | 0 < s.1 ∧ 0 < s.2.1}] 0) :=
-    tendsto_nhdsWithin_iff.2 ⟨(hunfold.tendsto' 0 0 (by simp [unfold])).mono_left
-      nhdsWithin_le_nhds, eventually_nhdsWithin_of_forall fun s (hs : 0 < s.1) ↦
-        ⟨add_pos_of_pos_of_nonneg hs (le_max_right _ _),
-          add_pos_of_pos_of_nonneg hs (le_max_right _ _)⟩⟩
+  -- Fold the quadrant onto the half-space, and read `Ξ` through the fold. The unfolding carries
+  -- the open half-space near `0` into the open quadrant near `0`.
+  have hU : Tendsto (quadrantFoldHomeomorph F).symm (𝓝[{s | 0 < s.1}] 0)
+      (𝓝[{s | 0 < s.1 ∧ 0 < s.2.1}] 0) := by
+    refine tendsto_nhdsWithin_iff.2 ⟨((quadrantFoldHomeomorph F).symm.continuous.tendsto' 0 0
+      (by simp)).mono_left nhdsWithin_le_nhds, eventually_nhdsWithin_of_forall fun s hs ↦ ?_⟩
+    rw [← preimage_quadrantFoldHomeomorph_setOf_pos, mem_preimage, Homeomorph.apply_symm_apply]
+    exact hs
   obtain ⟨O, δ, χ, hO, hwO, hOO₁, hδ, hχ⟩ := exists_homeomorph_Ico_prod_ball_of_injOn
-    (Ξ := fold ∘ Ξ) hO₁ hw (hfold.comp_continuousOn hcont)
-    (fun ρ hρ ρ' hρ' h ↦ hinj hρ hρ' (by simpa only [comp_apply, huf] using congrArg unfold h))
-    (fun ρ hρ ↦ le_min (hnonneg ρ hρ).1 (hnonneg ρ hρ).2) (by simp [fold, hw0])
-    (Λ := Λ ∘ unfold) (hΛ.comp hU)
-    ((hU.eventually hΞΛ).mono fun s hs ↦ by simp only [comp_apply, hs, hfu])
+    (Ξ := quadrantFoldHomeomorph F ∘ Ξ) hO₁ hw
+    ((quadrantFoldHomeomorph F).continuous.comp_continuousOn hcont)
+    ((quadrantFoldHomeomorph F).injective.comp_injOn hinj)
+    (fun ρ hρ ↦ le_min (hnonneg ρ hρ).1 (hnonneg ρ hρ).2) (by simp [hw0])
+    (Λ := Λ ∘ (quadrantFoldHomeomorph F).symm) (hΛ.comp hU)
+    ((hU.eventually hΞΛ).mono fun s hs ↦ by simp only [comp_apply, hs, Homeomorph.apply_symm_apply])
   refine ⟨O, δ, χ, hO, hwO, hOO₁, hδ, hχ, fun ρ ↦ ?_⟩
   -- On the closed quadrant, `min a b` vanishes exactly on the two faces.
   obtain ⟨ha, hb⟩ := hnonneg ρ (hOO₁ ρ.property)
