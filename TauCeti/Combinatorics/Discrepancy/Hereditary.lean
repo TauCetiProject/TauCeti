@@ -44,6 +44,8 @@ approximation of an arbitrary weight vector by such vectors gives the bound `2 h
   the hereditary discrepancy.
 * `Matrix.linearDiscrepancy_le_two_mul_hereditaryDiscrepancy`: the linear discrepancy is at most
   twice the hereditary discrepancy.
+* `Matrix.discrepancy_le_linearDiscrepancy`: for finitely many rows, the discrepancy is at most
+  the linear discrepancy.
 
 ## References
 
@@ -204,8 +206,8 @@ theorem linearDiscrepancy_of_isEmpty_right [Fintype V] [IsEmpty V] (A : Matrix �
 /-- For two colourings `a` and `b`, some colouring `x` keeps every row of `A (x - (a + b) / 2)`
 within the hereditary discrepancy: colour the columns where `a` and `b` differ (where
 `(a + b) / 2` vanishes) by a colouring of that column set, and take `x = a` elsewhere. -/
-theorem exists_forall_abs_sum_mul_sub_add_div_two_le [Finite ι] [Fintype V]
-    (A : Matrix ι V ℝ) (a b : V → ℤˣ) :
+theorem exists_forall_abs_sum_mul_sub_add_div_two_le_hereditaryDiscrepancy [Finite ι]
+    [Fintype V] (A : Matrix ι V ℝ) (a b : V → ℤˣ) :
     ∃ x : V → ℤˣ, ∀ i, |∑ j, A i j * (((x j : ℤ) : ℝ) - (((a j : ℤ) : ℝ) + ((b j : ℤ) : ℝ)) / 2)|
       ≤ A.hereditaryDiscrepancy := by
   classical
@@ -238,8 +240,8 @@ private theorem exists_forall_abs_sum_mul_sub_div_two_pow_le [Finite ι] [Fintyp
       obtain h | h | h : m j = -1 ∨ m j = 0 ∨ m j = 1 := by omega
       exacts [⟨(-1, -1), by rw [h]; rfl⟩, ⟨(1, -1), by rw [h]; rfl⟩, ⟨(1, 1), by rw [h]; rfl⟩]
     choose ab hab using hab
-    obtain ⟨x, hx⟩ := A.exists_forall_abs_sum_mul_sub_add_div_two_le (fun j ↦ (ab j).1)
-      fun j ↦ (ab j).2
+    obtain ⟨x, hx⟩ := A.exists_forall_abs_sum_mul_sub_add_div_two_le_hereditaryDiscrepancy
+      (fun j ↦ (ab j).1) fun j ↦ (ab j).2
     have hm' (j : V) : (m j : ℝ) / 2 ^ 0 = ((((ab j).1 : ℤ) : ℝ) + (((ab j).2 : ℤ) : ℝ)) / 2 := by
       have := congrArg (Int.cast (R := ℝ)) (hab j)
       push_cast at this
@@ -260,7 +262,8 @@ private theorem exists_forall_abs_sum_mul_sub_div_two_pow_le [Finite ι] [Fintyp
       · simp only [y, ite_eq_right h, Units.val_neg, Units.val_one, neg_mul, one_mul]
         constructor <;> linarith
     obtain ⟨x', hx'⟩ := ih (fun j ↦ m j - (y j : ℤ) * 2 ^ q) hy
-    obtain ⟨x, hx⟩ := A.exists_forall_abs_sum_mul_sub_add_div_two_le x' y
+    obtain ⟨x, hx⟩ :=
+      A.exists_forall_abs_sum_mul_sub_add_div_two_le_hereditaryDiscrepancy x' y
     refine ⟨x, fun i ↦ ?_⟩
     have hsplit : ∑ j, A i j * (((x j : ℤ) : ℝ) - (m j : ℝ) / 2 ^ (q + 1)) =
         ∑ j, A i j * (((x j : ℤ) : ℝ) - (((x' j : ℤ) : ℝ) + ((y j : ℤ) : ℝ)) / 2) +
@@ -332,15 +335,32 @@ private theorem exists_forall_abs_sum_mul_sub_le_two_mul_hereditaryDiscrepancy_a
     _ ≤ 2 * A.hereditaryDiscrepancy + ε := add_le_add (hx i)
         (((Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun j _ ↦ hterm j)).trans hrow)
 
-/-- **Rounding theorem** (Lovász, Spencer and Vesztergombi): the linear discrepancy of a real
-matrix is at most twice its hereditary discrepancy. -/
-theorem linearDiscrepancy_le_two_mul_hereditaryDiscrepancy [Finite ι] [Fintype V]
-    (A : Matrix ι V ℝ) : A.linearDiscrepancy ≤ 2 * A.hereditaryDiscrepancy := by
+/-- For every weight vector `w ∈ [-1, 1]^V`, the least largest row error `‖A (x - w)‖∞` over
+colourings `x` is at most twice the hereditary discrepancy. -/
+private theorem iInf_iSup_abs_sum_mul_sub_le_two_mul_hereditaryDiscrepancy [Finite ι]
+    [Fintype V] (A : Matrix ι V ℝ) (w : V → Set.Icc (-1 : ℝ) 1) :
+    ⨅ x : V → ℤˣ, ⨆ i, |∑ j, A i j * (((x j : ℤ) : ℝ) - (w j : ℝ))|
+      ≤ 2 * A.hereditaryDiscrepancy := by
   have h0 := A.hereditaryDiscrepancy_nonneg
-  rw [linearDiscrepancy_def]
-  refine Real.iSup_le (fun w ↦ le_of_forall_pos_le_add fun ε hε ↦ ?_) (by linarith)
+  refine le_of_forall_pos_le_add fun ε hε ↦ ?_
   obtain ⟨x, hx⟩ := A.exists_forall_abs_sum_mul_sub_le_two_mul_hereditaryDiscrepancy_add
     (w := fun j ↦ (w j : ℝ)) (fun j ↦ (w j).property) hε
   exact (Finite.ciInf_le _ x).trans (Real.iSup_le hx (by linarith))
+
+/-- **Rounding theorem** (Lovász, Spencer and Vesztergombi): the linear discrepancy of a real
+matrix is at most twice its hereditary discrepancy. -/
+theorem linearDiscrepancy_le_two_mul_hereditaryDiscrepancy [Finite ι] [Fintype V]
+    (A : Matrix ι V ℝ) : A.linearDiscrepancy ≤ 2 * A.hereditaryDiscrepancy :=
+  Real.iSup_le A.iInf_iSup_abs_sum_mul_sub_le_two_mul_hereditaryDiscrepancy
+    (mul_nonneg zero_le_two A.hereditaryDiscrepancy_nonneg)
+
+/-- The discrepancy of a matrix with finitely many rows is at most its linear discrepancy: take
+the weight vector `w = 0`. -/
+theorem discrepancy_le_linearDiscrepancy [Finite ι] [Fintype V] (A : Matrix ι V ℝ) :
+    A.discrepancy ≤ A.linearDiscrepancy := by
+  rw [linearDiscrepancy_def]
+  refine le_ciSup_of_le ⟨2 * A.hereditaryDiscrepancy, Set.forall_mem_range.2
+    A.iInf_iSup_abs_sum_mul_sub_le_two_mul_hereditaryDiscrepancy⟩ (fun _ ↦ ⟨0, by norm_num⟩) ?_
+  simp [discrepancy_def]
 
 end Matrix
