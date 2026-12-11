@@ -307,10 +307,10 @@ theorem IsMicrolocallySobolevAt.exists_nhds_cone {s : ℝ} {T : 𝓓'(Ω, ℂ)} 
   obtain ⟨φ, hφx, Γ, hΓ, hξ, hcone, hL⟩ := isMicrolocallySobolevAt_iff.1 h
   obtain ⟨Γ', hΓ'o, hξ', hcone', c, hc, hΓ'⟩ := hΓ.exists_cone_closedBall_subset hcone hξ
   -- Near `x` every cutoff is a smooth multiple of `φ`.
-  obtain ⟨U, hU, hUφ⟩ := exists_mem_nhds_forall_exists_contDiff_eq_mul hφx
-  refine ⟨U, hU, Γ', hΓ'o, hξ', hcone', fun ψ hψ ↦ ?_⟩
-  obtain ⟨g, hg, hψg⟩ := hUφ ψ hψ
-  exact memLp_one_add_norm_sq_rpow_smul_localFourier_of_eq_mul hg.contDiffOn hψg
+  refine ⟨Function.support φ, φ.continuous.isOpen_support.mem_nhds hφx, Γ', hΓ'o, hξ', hcone',
+    fun ψ hψ ↦ ?_⟩
+  obtain ⟨g, hψg⟩ := exists_eq_mul_of_tsupport_subset_support hψ
+  exact memLp_one_add_norm_sq_rpow_smul_localFourier_of_eq_mul g.contDiff.contDiffOn hψg
     hΓ.measurableSet hΓ'o.measurableSet hc hΓ' hL
 
 /-- The sum of two distributions microlocally `H^s` at `(x, ξ)` is microlocally `H^s` there. -/

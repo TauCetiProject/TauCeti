@@ -32,7 +32,7 @@ open scoped ContDiff Manifold Distributions SchwartzMap
 
 namespace OpenPartialHomeomorph
 
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {M : Type*} [TopologicalSpace M] [ChartedSpace E M] [T2Space M]
   {e : OpenPartialHomeomorph M E}
 
@@ -47,6 +47,12 @@ theorem exists_complexCutoffPullback_mul_eq_and_disjoint
         e.complexCutoffPullback he χ 1 ∧
       Disjoint (tsupport ⇑(1 - e.complexCutoffPullback he ψ 1))
         (tsupport (e.complexCutoffPullback he χ 1)) := by
+  by_cases hE : FiniteDimensional ℝ E
+  swap
+  · refine ⟨φ, by simp [TestFunction.eq_zero_of_not_finiteDimensional φ hE], ?_,
+      (disjoint_tsupport_complexCutoffPullback_one_sub he hφψ).symm⟩
+    exact complexCutoffPullback_one_mul_complexCutoffPullback_one_of_tsupport_subset he
+      fun y hy ↦ hφψ.self_of_nhdsSet y hy
   obtain ⟨U, hU, hφU, hUψ⟩ := mem_nhdsSet_iff_exists.1 hφψ
   obtain ⟨χ, -, hχφ, hχU⟩ := TestFunction.exists_cutoff_tsupport_subset (n := ⊤)
     (Ω := ⟨e.target, e.open_target⟩) φ.hasCompactSupport.isCompact
@@ -66,6 +72,11 @@ theorem exists_disjoint_tsupport_schwartzMap {φ χ θ : 𝓓(⟨e.target, e.ope
     ∃ κ χ₂ : 𝓢(E, ℂ), HasCompactSupport κ ∧ HasCompactSupport χ₂ ∧
       Disjoint (tsupport κ) (tsupport χ₂) ∧ (∀ y, κ y = ((1 - χ y) * θ y : ℝ)) ∧
       ∀ y ∈ tsupport φ, χ₂ y = 1 := by
+  by_cases hE : FiniteDimensional ℝ E
+  swap
+  · refine ⟨0, 0, ?_⟩
+    simp [HasCompactSupport, TestFunction.eq_zero_of_not_finiteDimensional φ hE,
+      TestFunction.eq_zero_of_not_finiteDimensional θ hE]
   obtain ⟨V, hV, hφV, hVχ⟩ := mem_nhdsSet_iff_exists.1 hχφ
   obtain ⟨χ₂, -, hχ₂φ, hχ₂V⟩ := TestFunction.exists_cutoff_tsupport_subset (n := ⊤)
     (Ω := ⟨e.target, e.open_target⟩) φ.hasCompactSupport.isCompact

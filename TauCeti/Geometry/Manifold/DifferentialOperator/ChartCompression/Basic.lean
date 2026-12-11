@@ -317,10 +317,13 @@ support in the target of the chart `e` and `O` is an open subset of `M` containi
 there is a smooth function `ρ` on `M`, supported in `O`, equal to `1` on `e⁻¹(supp ψ)`. It is read
 from a cutoff in the chart through `OpenPartialHomeomorph.cutoffPullback`. For instance, `O` may be
 the base set of a trivialization of a vector bundle, over which `ρ` cuts off its frames. -/
-theorem exists_tsupport_subset_eq_one [FiniteDimensional ℝ E]
+theorem exists_tsupport_subset_eq_one
     (ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ)) {O : Set M} (hO : IsOpen O)
     (hψO : e.symm '' tsupport ψ ⊆ O) :
     ∃ ρ : C^∞⟮𝓘(ℝ, E), M; ℝ⟯, tsupport ρ ⊆ O ∧ ∀ y ∈ tsupport ψ, ρ (e.symm y) = 1 := by
+  by_cases hE : FiniteDimensional ℝ E
+  swap
+  · exact ⟨0, by simp, by simp [TestFunction.eq_zero_of_not_finiteDimensional ψ hE]⟩
   -- A cutoff `χ` in the chart, equal to `1` near the support of `ψ` and supported in
   -- `e(O ∩ e.source)`, read on `M`.
   obtain ⟨χ, -, hχ, hχO⟩ := TestFunction.exists_cutoff_tsupport_subset
@@ -1192,7 +1195,7 @@ theorem exists_locallyFinite_finsum_complexCutoffPullback_eq_one_of_mem_source
   -- Cutoffs `ψᵢ` equal to `1` near the supports of the `φᵢ`, supported in the `Wᵢ`.
   choose ψ _ hψ hψW using fun i ↦ TestFunction.exists_cutoff_tsupport_subset (n := ⊤)
     (Ω := ⟨(e (c i)).target, (e (c i)).open_target⟩) (φ i).hasCompactSupport.isCompact
-    (hW i).1 (hW i).2.1 (hW i).2.2
+    ((hW i).1.mem_nhdsSet.2 (hW i).2.1) (φ i).tsupport_subset
   refine ⟨κ, c, φ, ψ, hWf.subset fun i ↦ image_mono (union_subset (hW i).2.1 (hψW i)),
     fun x ↦ ?_, hψ⟩
   rw [finsum_complexCutoffPullback_one_apply (fun i ↦ he (c i)), hφ x, Complex.ofReal_one]

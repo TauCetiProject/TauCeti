@@ -13,39 +13,47 @@ import TauCeti.Analysis.Calculus.ContDiff.Cutoff
 /-!
 # Finite localization of test functions
 
-A test function can be written as a finite sum of tests subordinate to any open cover of its
-support; for a cover by finitely many open sets and one further open set `Z`, the piece supported
-in `Z` can be kept separate
+A test function is a finite sum of tests subordinate to any open cover of its support
+(`TestFunction.exists_sum_subordinate`). For a finite cover with a distinguished open set `Z`,
+one can separate the piece supported in `Z`
 (`TestFunction.exists_add_sum_eq_of_tsupport_subset_biUnion_union`). Consequently, an additive
-map on test functions which vanishes locally vanishes globally; continuity of the additive map is
-not required. Without assuming finite-dimensionality, two test functions on `Ω` have a cutoff
-equal to one near the union of their supports
-(`TestFunction.exists_eventually_eq_one_nhdsSet_tsupport_union`), and a family of test functions
-`ψᵢ` on open sets `Ωᵢ` has cutoffs on `Ωᵢ` equal to one on the supports of the `ψᵢ`
-(`TestFunction.exists_forall_eq_one_of_mem_tsupport`), since in infinite dimension every test
-function is zero (`TestFunction.eq_zero_of_not_finiteDimensional`). If `E` is finite-dimensional,
-every compact subset `K ⊆ Ω` has a cutoff test function equal to one on a neighbourhood of `K`
-supported in any given neighbourhood of `K` (`TestFunction.exists_cutoff_tsupport_subset` for
-`[0, 1]`-valued real cutoffs and `TestFunction.exists_eventually_eq_one_tsupport_subset` for
-general normed real spaces with `1`), every point of the domain has a test function with a
-prescribed value there supported in a given neighbourhood of the point
-(`TestFunction.exists_tsupport_subset_apply_eq`), and every point of the domain has a test
-function equal to one near it and supported in a given neighbourhood of it
-(`TestFunction.exists_eqOn_one_tsupport_subset`).
-Near a point where a test function `φ` valued in a normed `ℝ`-algebra field `𝕜` does not vanish,
-every `𝕜`-valued test function supported close enough to the point is a `C^n` multiple of `φ`
-(`TestFunction.exists_mem_nhds_forall_exists_contDiff_eq_mul`); this is how localization
-arguments replace one cutoff by another. The multiplier is a quotient `χ / φ`, which is smooth
-when no zero of `φ` lies in the closed support of `χ`
-(`ContDiff.mul_inv_of_forall_notMem_tsupport`). In particular some cutoff equal to one near the
-point is a test-function multiple of `φ` (`TestFunction.exists_eventually_eq_one_and_mul_eq`).
-A compact set `K` in the interior of a compact set `K'` has a `C^n` cutoff supported in `K'` and
-equal to one on `K` (`ContDiffMapSupportedIn.exists_eqOn_one_of_subset_interior`).
+map on test functions that vanishes locally vanishes globally, even without continuity
+(`AddMonoidHom.eq_zero_of_locally_vanishing`).
+
+## Choosing cutoffs
+
+Two test functions on `Ω` have a common cutoff equal to one near the union of their supports
+(`TestFunction.exists_eventually_eq_one_nhdsSet_tsupport_union`). A family of tests on different
+open sets admits a family of cutoffs equal to one on the respective supports
+(`TestFunction.exists_forall_eq_one_of_mem_tsupport`). Both results hold in infinite dimension
+because every test function is then zero (`TestFunction.eq_zero_of_not_finiteDimensional`).
+
+In finite dimension, let `K ⊆ Ω` be compact and `W` any neighbourhood of `K`. The following
+constructions give tests on `Ω` supported in `W`, even when `W` extends outside `Ω`.
+
+* `TestFunction.exists_cutoff_tsupport_subset` gives a real cutoff with values in `[0, 1]` equal
+  to one near `K`. For values in a normed real space with `1`, use
+  `TestFunction.exists_eventually_eq_one_tsupport_subset`.
+* For a singleton, `TestFunction.exists_tsupport_subset_apply_eq` prescribes the value at the
+  point. `TestFunction.exists_eqOn_one_tsupport_subset` gives an open neighbourhood of the point
+  on which the cutoff is one.
+
+For a fixed compact support bound `K'`, the condition `K ⊆ interior K'` suffices in any dimension
+(`ContDiffMapSupportedIn.exists_eqOn_one_of_subset_interior`).
+
+## Dividing and multiplying tests
+
+If `φ` is nonzero throughout the closed support of `ψ`, then `ψ / φ` is itself a test function
+(`TestFunction.exists_eq_mul_of_tsupport_subset_support`). The quotient vanishes near each zero
+of `φ`, so it is `C^n` even there (`ContDiff.mul_inv_of_forall_notMem_tsupport`). Applying this
+to a cutoff supported where `φ` is nonzero gives a test-function multiple of `φ` equal to one
+near any prescribed point where `φ` does not vanish
+(`TestFunction.exists_eventually_eq_one_and_mul_eq`).
 
 Multiplication by a `C^n` scalar function `χ : E → 𝕜` whose closed support meets `Ω` only inside
 an open set `U` sends tests on `Ω` to tests on `U`. This is `TestFunction.cutoffCLM`, a continuous
-`𝕜`-linear map `𝓓^{n}(Ω, F) →L[𝕜] 𝓓^{n}(U, F)` for the LF topologies; it is the localization step
-used to glue distributions and currents defined on the members of an open cover.
+`𝕜`-linear map `𝓓^{n}(Ω, F) →L[𝕜] 𝓓^{n}(U, F)` for the LF topologies. It is used to glue
+distributions and currents defined on the members of an open cover.
 
 The decomposition multiplies by a finite smooth partition of unity on the compact support
 (`IsCompact.exists_contDiff_tsupport_subset_finset_sum_eq_one`, built from Mathlib's
@@ -64,7 +72,7 @@ namespace TestFunction
 
 section Cutoff
 
-variable {𝕜 E F : Type*} [NontriviallyNormedField 𝕜] [NormedAlgebra ℝ 𝕜]
+variable {𝕜 E F : Type*} [NormedField 𝕜] [NormedAlgebra ℝ 𝕜]
   [NormedAddCommGroup E] [NormedSpace ℝ E]
   [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedSpace 𝕜 F] [IsScalarTower ℝ 𝕜 F]
   {Ω U : Opens E} {n : ℕ∞} {χ : E → 𝕜}
@@ -74,6 +82,9 @@ inside `U`, as a continuous `𝕜`-linear map from tests on `Ω` to tests on `U`
 `𝕜 = ℝ` this is `TestFunction.smulLeftCLM`. -/
 noncomputable def cutoffCLM (hχ : ContDiff ℝ n χ) (hχU : tsupport χ ∩ Ω ⊆ U) :
     𝓓^{n}(Ω, F) →L[𝕜] 𝓓^{n}(U, F) :=
+  -- The norm is nontrivial because the real scalars embed isometrically.
+  letI : NontriviallyNormedField 𝕜 :=
+    { non_trivial := ⟨algebraMap ℝ 𝕜 2, by rw [norm_algebraMap]; norm_num⟩ }
   TestFunction.limitCLM 𝕜
     (fun φ ↦ ⟨fun x ↦ χ x • φ x, hχ.smul φ.contDiff, φ.hasCompactSupport.smul_left,
       (subset_inter (tsupport_smul_subset_left _ _) (tsupport_smul_subset_right _ _)).trans <|
@@ -311,59 +322,31 @@ theorem exists_forall_eq_one_of_mem_tsupport {ι : Type*} {Ω : ι → Opens E} 
     exact ⟨χ, fun i y hy ↦ (hχ i).1.self_of_nhdsSet y hy⟩
   · exact ⟨0, fun i y hy ↦ by simp [eq_zero_of_not_finiteDimensional (ψ i) hE] at hy⟩
 
-/-- Near a point where a test function `φ` valued in a normed `ℝ`-algebra field `𝕜` does not
-vanish, every `𝕜`-valued test function supported close enough to the point is a `C^n` multiple of
-`φ`. -/
-theorem exists_mem_nhds_forall_exists_contDiff_eq_mul {𝕜 : Type*} [NormedField 𝕜]
-    [NormedAlgebra ℝ 𝕜] {φ : 𝓓^{n}(Ω, 𝕜)} {x : E} (hφx : φ x ≠ 0) :
-    ∃ U ∈ 𝓝 x, ∀ ψ : 𝓓^{n}(Ω, 𝕜), tsupport ψ ⊆ U →
-      ∃ g : E → 𝕜, ContDiff ℝ n g ∧ ∀ y, ψ y = φ y * g y := by
-  -- A nonzero test function forces finite dimension.
-  have : FiniteDimensional ℝ E := by
-    by_contra hE
-    simp [eq_zero_of_not_finiteDimensional φ hE] at hφx
-  -- A cutoff `χ` equal to one near `x`, supported where `φ ≠ 0`.
-  obtain ⟨χ, hχ, -, hχ1, -, hχs⟩ := (isCompact_singleton (x := x)).exists_contDiff_cutoff
-    (isOpen_ne_fun φ.continuous continuous_const) (singleton_subset_iff.2 hφx)
-  refine ⟨interior (χ ⁻¹' {1}), isOpen_interior.mem_nhds (hχ1 rfl), fun ψ hψ ↦ ?_⟩
-  -- Write `ψ = φ (θ ψ)` with the function `θ = χ / φ`, which vanishes near the zeros of `φ`.
-  let θ : E → 𝕜 := fun y ↦ (χ y • (1 : 𝕜)) * (φ y)⁻¹
-  have hθ : ContDiff ℝ n θ :=
-    ((hχ.of_le (mod_cast le_top)).smul contDiff_const).mul_inv_of_forall_notMem_tsupport
-      φ.contDiff fun y hy h ↦ hχs (tsupport_smul_subset_left χ _ h) hy
-  refine ⟨fun y ↦ θ y * ψ y, hθ.mul ψ.contDiff, fun y ↦ ?_⟩
-  by_cases hψy : ψ y = 0
-  · simp [hψy]
-  · have hχy : χ y = 1 := interior_subset (hψ (subset_tsupport _ hψy))
-    have hφy : φ y ≠ 0 := hχs (subset_tsupport _ (by simp [hχy]))
-    simp only [θ, hχy, one_smul, one_mul, ← mul_assoc, mul_inv_cancel₀ hφy]
+/-- A test function `ψ` whose closed support lies where `φ` is nonzero is a test-function
+multiple of `φ`. The quotient `ψ / φ` vanishes on a neighbourhood of every zero of `φ`. -/
+theorem exists_eq_mul_of_tsupport_subset_support {𝕜 : Type*} [NormedField 𝕜] [NormedAlgebra ℝ 𝕜]
+    {φ ψ : 𝓓^{n}(Ω, 𝕜)} (h : tsupport ψ ⊆ Function.support φ) :
+    ∃ g : 𝓓^{n}(Ω, 𝕜), ∀ y, ψ y = φ y * g y := by
+  have hzero (y : E) (hy : φ y = 0) : y ∉ tsupport ψ := fun hψ ↦ h hψ hy
+  refine ⟨⟨fun y ↦ ψ y * (φ y)⁻¹, ψ.contDiff.mul_inv_of_forall_notMem_tsupport φ.contDiff hzero,
+    ψ.hasCompactSupport.mul_right, tsupport_mul_subset_left.trans ψ.tsupport_subset⟩, fun y ↦ ?_⟩
+  by_cases hy : φ y = 0
+  · simp [hy, image_eq_zero_of_notMem_tsupport (hzero y hy)]
+  · simp [mul_left_comm (φ y), hy]
 
-/-- Near a point where a test function `χ` valued in a normed `ℝ`-algebra field `𝕜` does not
-vanish, some test function `ρ` equal to one near the point is a test-function multiple `h χ` of
-`χ`. This is how a cutoff which merely does not vanish at a point is replaced by one equal to one
-near it. -/
+/-- A test function `χ` nonzero at `x` has a test-function multiple equal to one near `x`. -/
 theorem exists_eventually_eq_one_and_mul_eq {𝕜 : Type*} [NormedField 𝕜] [NormedAlgebra ℝ 𝕜]
     {χ : 𝓓^{n}(Ω, 𝕜)} {x : E} (hχx : χ x ≠ 0) :
     ∃ ρ h : 𝓓^{n}(Ω, 𝕜), (∀ᶠ y in 𝓝 x, ρ y = 1) ∧ ∀ y, h y * χ y = ρ y := by
-  have : FiniteDimensional ℝ E := by
-    by_contra hE
-    simp [eq_zero_of_not_finiteDimensional χ hE] at hχx
-  have hxΩ : x ∈ Ω := χ.tsupport_subset (subset_tsupport _ hχx)
-  -- Near `x`, every test function is a smooth multiple of `χ`.
-  obtain ⟨U, hU, hUg⟩ := exists_mem_nhds_forall_exists_contDiff_eq_mul hχx
-  -- A cutoff `ρ` equal to one near `x` and supported in `U`, so `ρ = χ g` for a `C^n` map `g`.
-  obtain ⟨ρ, hρ1, hρU⟩ := exists_eventually_eq_one_tsupport_subset (n := n) (𝕜 := 𝕜)
-    isCompact_singleton (by rwa [nhdsSet_singleton]) (singleton_subset_iff.2 hxΩ)
-  rw [nhdsSet_singleton] at hρ1
-  obtain ⟨g, hg, hρg⟩ := hUg ρ hρU
-  -- A second cutoff `ρ'` equal to one on `tsupport ρ` makes the multiplier `ρ' • g` a test.
-  obtain ⟨ρ', hρ'1, -⟩ := exists_eventually_eq_one (n := n) ρ.hasCompactSupport ρ.tsupport_subset
-  let h : 𝓓^{n}(Ω, 𝕜) := ⟨fun y ↦ ρ' y • g y, ρ'.contDiff.smul hg, ρ'.hasCompactSupport.smul_right,
-    (tsupport_smul_subset_left _ _).trans ρ'.tsupport_subset⟩
-  refine ⟨ρ, h, hρ1, fun y ↦ ?_⟩
-  by_cases hy : ρ y = 0
-  · simp [h, hy, mul_comm (g y), ← hρg y]
-  · simp [h, hρ'1.self_of_nhdsSet y (subset_tsupport _ hy), mul_comm (g y), ← hρg y]
+  have : FiniteDimensional ℝ E :=
+    (χ.hasCompactSupport.eq_zero_or_finiteDimensional ℝ χ.continuous).resolve_left
+      fun h ↦ hχx (congrFun h x)
+  obtain ⟨ρ, hρ1, hρ⟩ := exists_eventually_eq_one_tsupport_subset (n := n) (𝕜 := 𝕜)
+    (isCompact_singleton (x := x))
+    (χ.continuous.isOpen_support.mem_nhdsSet.2 (singleton_subset_iff.2 hχx))
+    (singleton_subset_iff.2 (χ.tsupport_subset (subset_tsupport _ hχx)))
+  obtain ⟨g, hg⟩ := exists_eq_mul_of_tsupport_subset_support hρ
+  exact ⟨ρ, g, by rwa [nhdsSet_singleton] at hρ1, fun y ↦ (mul_comm _ _).trans (hg y).symm⟩
 
 end SupportCutoffs
 
@@ -382,14 +365,11 @@ theorem exists_eqOn_one_of_subset_interior {𝕜 : Type*} [NormedAddCommGroup �
   swap
   · exact ⟨0, fun x hx => absurd (FiniteDimensional.of_totallyBounded_nhds ℝ
       (mem_interior_iff_mem_nhds.1 (h hx)) K'.isCompact.totallyBounded) hE⟩
-  obtain ⟨ψ, hψ, -, hψ1, -, hψK'⟩ := K.isCompact.exists_contDiff_cutoff isOpen_interior h
-  have hsmooth : ContDiff ℝ n fun x ↦ ψ x • (1 : 𝕜) := (hψ.of_le (by simp)).smul contDiff_const
-  have hsupp : Function.support (fun x ↦ ψ x • (1 : 𝕜)) ⊆ K' :=
-    (Function.support_smul_subset_left ψ _).trans
-      ((subset_tsupport ψ).trans (hψK'.trans interior_subset))
-  refine ⟨.of_support_subset hsmooth hsupp, fun x hx ↦ ?_⟩
-  rw [ContDiffMapSupportedIn.coe_of_support_subset, interior_subset (hψ1 hx), one_smul,
-    Pi.one_apply]
+  obtain ⟨ψ, hψ, hψK'⟩ :=
+    TestFunction.exists_eventually_eq_one_tsupport_subset (𝕜 := 𝕜) (n := n) (Ω := ⊤)
+      K.isCompact (subset_interior_iff_mem_nhdsSet.1 h) (subset_univ _)
+  exact ⟨.of_support_subset ψ.contDiff ((subset_tsupport _).trans hψK'),
+    fun x hx ↦ hψ.self_of_nhdsSet x hx⟩
 
 end ContDiffMapSupportedIn
 

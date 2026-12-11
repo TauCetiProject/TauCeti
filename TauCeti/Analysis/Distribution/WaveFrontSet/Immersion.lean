@@ -173,8 +173,7 @@ theorem mem_waveFrontSet_cutoffPushforwardCLM_ofFun_one {Φ : E → E'}
   set N₀ : Set E := A ⁻¹' θ.source
   have hN₀ : IsOpen N₀ := θ.open_source.preimage A.continuous
   have hθΦ (x : E) (hx : x ∈ N₀) : θ.symm (Φ x) = A x := by
-    rw [← hθA x]
-    exact θ.left_inv hx
+    rw [← hθA x, θ.left_inv hx]
   -- The points of `supp χ` mapped near `Φ x₀` lie in `N₀`.
   obtain ⟨O, hO, hON⟩ :=
     χ.hasCompactSupport.isCompact.exists_mem_nhds_inter_preimage_subset_of_forall_eq
@@ -192,8 +191,8 @@ theorem mem_waveFrontSet_cutoffPushforwardCLM_ofFun_one {Φ : E → E'}
       𝓓'((⊤ : Opens E'), ℂ)) = cutoffPushforwardCLM (cutoffCompCLM χ Φ hΦ κ) A
         A.contDiff.contDiffOn (ofFun Ω (1 : E → ℂ) volume ⊤) := by
     rw [restrictCLM_cutoffPushforwardCLM hΩ'']
-    refine cutoffPushforwardCLM_cutoffPushforwardCLM_of_eqOn (fun x hx => hθΦ x ?_) _
-    exact hON ⟨hx.1, hκ hx.2⟩
+    exact cutoffPushforwardCLM_cutoffPushforwardCLM_of_eqOn (fun x hx => hθΦ x
+      (hON ⟨hx.1, hκ hx.2⟩)) _
   -- Microlocal smoothness of `Φ_* (χ dx)` at `(Φ x₀, η)` would carry over to `(A x₀, η)`.
   have hsmooth : (cutoffPushforwardCLM κ θ.symm hθc' (restrictCLM T : 𝓓'(Ω'', ℂ)) :
       𝓓'((⊤ : Opens E'), ℂ)).IsMicrolocallySmoothAt z₀ η := by

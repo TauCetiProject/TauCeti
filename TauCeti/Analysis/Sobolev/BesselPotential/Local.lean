@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Distribution.LocalRegularity
 public import TauCeti.Analysis.Distribution.MicrolocalRegularity
 public import TauCeti.Analysis.Distribution.WaveFrontSet.Sobolev.Tempered
-import TauCeti.Analysis.Calculus.ContDiff.Cutoff
 import TauCeti.Analysis.Distribution.ChangeOfVariables.Tempered
 import TauCeti.Analysis.Distribution.OfFun
 import TauCeti.Analysis.Distribution.Sobolev
@@ -368,29 +367,13 @@ theorem isLocallyMemSobolevAt_iff_exists_memSobolev_cutoffTempered (hp : 1 < p) 
   · obtain ⟨φ, hφU, hφx⟩ :=
       TestFunction.exists_tsupport_subset_apply_eq (n := ⊤) hU (hUΩ (mem_of_mem_nhds hU)) (1 : ℂ)
     exact ⟨φ, by simp [hφx], hT φ hφU⟩
-  -- A cutoff `χ` equal to one near `x`, supported where `φ ≠ 0`.
-  have hWΩ : Function.support φ ⊆ Ω := (subset_tsupport φ).trans φ.tsupport_subset
-  obtain ⟨χ, hχ1, hχW⟩ := TestFunction.exists_eventually_eq_one_tsupport_subset (n := ⊤) (𝕜 := ℂ)
-    isCompact_singleton
-    ((isOpen_ne_fun φ.continuous continuous_const).mem_nhdsSet.2 (singleton_subset_iff.2 hφx))
-    (singleton_subset_iff.2 (hWΩ hφx))
-  rw [nhdsSet_singleton] at hχ1
-  have hχ0 {y : E} (hy : φ y = 0) : y ∉ tsupport χ := fun h ↦ hχW h hy
-  -- The quotient `χ / φ` is a test function.
-  let g : 𝓓(Ω, ℂ) := ⟨fun y ↦ χ y * (φ y)⁻¹,
-    χ.contDiff.mul_inv_of_forall_notMem_tsupport φ.contDiff fun _ ↦ hχ0,
-    χ.hasCompactSupport.mul_right,
-    tsupport_mul_subset_left.trans χ.tsupport_subset⟩
-  have hgφ (y : E) : g y * φ y = χ y := by
-    by_cases hy : φ y = 0
-    · simp [hy, image_eq_zero_of_notMem_tsupport (hχ0 hy)]
-    · simp [g, hy]
+  obtain ⟨χ, g, hχ1, hgφ⟩ := TestFunction.exists_eventually_eq_one_and_mul_eq hφx
   have hχT : TemperedDistribution.MemSobolev s p (T.cutoffTempered χ) := by
     rw [← smulLeftCLM_cutoffTempered_of_mul_eq T (g := g) (g.hasCompactSupport.hasTemperateGrowth
       g.contDiff) hgφ]
     exact hT.smulLeftCLM_testFunction hp hp_top g
   -- On the set where `χ = 1`, every cut-off distribution `ψ T` is the smooth multiple `ψ (χ T)`.
-  have hxΩ : x ∈ Ω := hWΩ hφx
+  have hxΩ : x ∈ Ω := φ.tsupport_subset (subset_tsupport _ hφx)
   refine ⟨{y | χ y = 1} ∩ Ω, inter_mem hχ1 (Ω.isOpen.mem_nhds hxΩ), inter_subset_right,
     fun ψ hψ ↦ ?_⟩
   rw [← smulLeftCLM_cutoffTempered T fun y hy ↦ (hψ hy).1]
