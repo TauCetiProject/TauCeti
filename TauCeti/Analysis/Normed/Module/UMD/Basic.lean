@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Operator.LinearIsometry
-public import Mathlib.MeasureTheory.Function.LpSpace.Basic
+public import Mathlib.MeasureTheory.Function.LpSeminorm.Defs
 public import Mathlib.Probability.UniformOn
+import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 import TauCeti.Analysis.Normed.Module.BoundedCoefficients
 
 /-!
@@ -18,8 +19,9 @@ depending only on earlier coordinates. `TauCeti.UMD.CubeBound` bounds all determ
 unimodular transforms of these differences: the transformed sum has `eLpNorm` at most
 `C` times that of the untransformed sum on the uniform cube, uniformly in its depth.
 `TauCeti.UMD.beta` is the infimum of the finite admissible bounds, in the extended
-nonnegative reals. Its finite values are attained. The bound is zero on the zero space
-and at least one on every space with nontrivial topology at every nonzero exponent.
+nonnegative reals. Its finite values are attained. The bound is zero on every space with
+identically zero seminorm and at least one on every space with nontrivial topology at
+every nonzero exponent.
 Admissible bounds pull back along linear isometric embeddings, so the optimal constant
 of a subspace is at most that of the ambient space. Linear isometric equivalences preserve
 the optimal constant. At `1 ≤ p`, the same bound holds for every scalar coefficient in the
@@ -130,10 +132,7 @@ theorem CubeBound.eLpNorm_sum_le (h : CubeBound 𝕜 E p C) (hp : 1 ≤ p)
     (hc : ∀ i, ‖c i‖ ≤ 1) :
     eLpNorm (fun w ↦ ∑ i, c i • walshDiff a i w) p (uniformOn Set.univ) ≤
       C * eLpNorm (fun w ↦ ∑ i, walshDiff a i w) p (uniformOn Set.univ) := by
-  have hf (i : Fin n) : MemLp (walshDiff a i) p (uniformOn (Set.univ : Set (Cube n))) :=
-    (MemLp.of_discrete (f := fun w ↦ ‖walshDiff a i w‖)).congr_eNorm .of_discrete
-      (.of_forall fun w ↦ by simp [← ofReal_norm])
-  exact eLpNorm_sum_smul_le_of_forall_norm_eq_one (s := Finset.univ) hp hf
+  exact eLpNorm_sum_smul_le_of_forall_norm_eq_one (s := Finset.univ) hp
     (fun b hb ↦ h n a b hb) (fun i _ ↦ hc i)
 
 /-- For `1 ≤ p`, the phase test is equivalent to the test with all coefficients in the
@@ -202,17 +201,18 @@ theorem cubeBound_beta_toNNReal (h : beta 𝕜 E p ≠ ∞) :
     CubeBound 𝕜 E p (beta 𝕜 E p).toNNReal := by
   rw [cubeBound_iff_beta_le, ENNReal.coe_toNNReal h]
 
-/-- On a subsingleton space every nonnegative constant is admissible. -/
+/-- On a space with identically zero seminorm every nonnegative constant is admissible. -/
 @[simp]
-theorem cubeBound_of_subsingleton [Subsingleton E] : CubeBound 𝕜 E p C := by
+theorem cubeBound_of_indiscreteTopology [IndiscreteTopology E] : CubeBound 𝕜 E p C := by
   intro n a c _
-  have hz : a = fun _ _ ↦ 0 := Subsingleton.elim _ _
-  simp [hz]
+  rw [eLpNorm_zero_of_ae_eNorm_zero' .of_discrete (.of_forall fun _ ↦ by
+    simp [← ofReal_norm, IndiscreteTopology.norm_eq_zero])]
+  exact zero_le
 
-/-- The optimal constant vanishes on a subsingleton space. -/
+/-- The optimal constant vanishes on a space with identically zero seminorm. -/
 @[simp]
-theorem beta_of_subsingleton [Subsingleton E] : beta 𝕜 E p = 0 := by
-  exact le_antisymm (beta_le_of_cubeBound (C := 0) cubeBound_of_subsingleton) bot_le
+theorem beta_of_indiscreteTopology [IndiscreteTopology E] : beta 𝕜 E p = 0 := by
+  exact le_antisymm (beta_le_of_cubeBound (C := 0) cubeBound_of_indiscreteTopology) bot_le
 
 /-- At exponent zero every Walsh test has zero seminorm. -/
 @[simp]
