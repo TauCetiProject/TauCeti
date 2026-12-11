@@ -26,9 +26,10 @@ real number:
 * `SimpContFract.dens_add_dens_le`: `Bₙ + Bₙ₊₁ ≤ Bₙ₊₂` before the fraction terminates, hence
   `SimpContFract.fib_add_two_le_dens_add_one`: `Bₙ₊₁` is at least the Fibonacci number
   `Fₙ₊₂`;
-* `SimpContFract.convs_sub_convs_succ`, `SimpContFract.abs_convs_sub_convs_succ`: before the
-  fraction terminates, consecutive convergents differ by `(-1)ⁿ⁺¹ / (Bₙ Bₙ₊₁)`, by the
-  determinant formula `SimpContFract.determinant`;
+* `SimpContFract.convs_sub_convs_succ`: before the fraction terminates and provided `Bₙ` and
+  `Bₙ₊₁` are nonzero, consecutive convergents differ by `(-1)ⁿ⁺¹ / (Bₙ Bₙ₊₁)`, by the
+  determinant formula `SimpContFract.determinant`. This identity needs no bound on `bᵢ`;
+  `SimpContFract.abs_convs_sub_convs_succ` gives the absolute gap under `1 ≤ bᵢ`;
 * `SimpContFract.eventually_abs_convs_sub_convs_succ_lt`: over an archimedean field, the
   distance between consecutive convergents is eventually less than any `ε > 0`.
 
@@ -67,8 +68,8 @@ theorem dens_add_two {b : K} (hb : (s : GenContFract K).partDens.get? (n + 1) = 
   obtain ⟨gp, hgp, rfl⟩ := exists_s_b_of_partDen hb
   rw [dens_recurrence hgp rfl rfl, s.property _ _ (partNum_eq_s_a hgp), one_mul]
 
-/-- Before a simple continued fraction terminates, consecutive convergents differ by
-`(-1)ⁿ⁺¹ / (Bₙ Bₙ₊₁)`. -/
+/-- Before a simple continued fraction terminates, and provided `Bₙ` and `Bₙ₊₁` are nonzero,
+consecutive convergents differ by `(-1)ⁿ⁺¹ / (Bₙ Bₙ₊₁)`. -/
 theorem convs_sub_convs_succ (hn : ¬(s : GenContFract K).TerminatedAt n)
     (h₀ : (s : GenContFract K).dens n ≠ 0) (h₁ : (s : GenContFract K).dens (n + 1) ≠ 0) :
     (s : GenContFract K).convs n - (s : GenContFract K).convs (n + 1) =
@@ -158,8 +159,8 @@ theorem abs_convs_sub_convs_succ
     (hn : ¬(s : GenContFract K).TerminatedAt n) :
     |(s : GenContFract K).convs n - (s : GenContFract K).convs (n + 1)| =
       ((s : GenContFract K).dens n * (s : GenContFract K).dens (n + 1))⁻¹ := by
-  rw [convs_sub_convs_succ hn (dens_pos hs n).ne' (dens_pos hs (n + 1)).ne', abs_div, abs_pow,
-    abs_neg, abs_one, one_pow, one_div, abs_of_pos (mul_pos (dens_pos hs n) (dens_pos hs _))]
+  rw [convs_sub_convs_succ hn (dens_pos hs n).ne' (dens_pos hs (n + 1)).ne']
+  simp [abs_div, abs_of_pos (mul_pos (dens_pos hs n) (dens_pos hs _))]
 
 /-- Consecutive convergents of a simple continued fraction whose partial denominators are at
 least `1` are at distance at most `1 / (Bₙ Bₙ₊₁)`. -/
