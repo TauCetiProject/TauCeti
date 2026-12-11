@@ -363,31 +363,26 @@ theorem SchattenClass.norm_inclusion_le (hpq : p ≤ q) :
 
 /-- The inclusion between ordered Schatten classes is injective. -/
 theorem SchattenClass.inclusion_injective (hpq : p ≤ q) :
-    Function.Injective (inclusion (𝕜 := 𝕜) (E := E) (F := F) hpq) := by
-  intro A B h
-  apply OperatorGauge.Carrier.ext
-  simpa only [toContinuousLinearMap_inclusion] using
-    congrArg OperatorGauge.Carrier.toContinuousLinearMap h
+    Function.Injective (inclusion (𝕜 := 𝕜) (E := E) (F := F) hpq) :=
+  OperatorGauge.Carrier.inclusion_injective _
 
 @[simp]
 theorem SchattenClass.inclusion_refl :
-    inclusion (𝕜 := 𝕜) (E := E) (F := F) (le_refl p) = ContinuousLinearMap.id 𝕜 _ := by
-  apply ContinuousLinearMap.ext fun A ↦ OperatorGauge.Carrier.ext ?_
-  simp
+    inclusion (𝕜 := 𝕜) (E := E) (F := F) (le_refl p) = ContinuousLinearMap.id 𝕜 _ :=
+  OperatorGauge.Carrier.inclusion_refl _
 
 @[simp]
 theorem SchattenClass.inclusion_comp_inclusion {r : ℝ≥0∞} [Fact (1 ≤ r)]
     (hpq : p ≤ q) (hqr : q ≤ r) :
     (inclusion (𝕜 := 𝕜) (E := E) (F := F) hqr).comp (inclusion hpq) =
-      inclusion (hpq.trans hqr) := by
-  apply ContinuousLinearMap.ext fun A ↦ OperatorGauge.Carrier.ext ?_
-  simp
+      inclusion (hpq.trans hqr) :=
+  OperatorGauge.Carrier.inclusion_comp_inclusion _ _
 
 @[simp]
 theorem SchattenClass.inclusion_inclusion {r : ℝ≥0∞} [Fact (1 ≤ r)]
     (hpq : p ≤ q) (hqr : q ≤ r) (A : SchattenClass 𝕜 p E F) :
     inclusion hqr (inclusion hpq A) = inclusion (hpq.trans hqr) A :=
-  DFunLike.congr_fun (inclusion_comp_inclusion hpq hqr) A
+  OperatorGauge.Carrier.inclusion_inclusion _ _ A
 
 end Inclusion
 

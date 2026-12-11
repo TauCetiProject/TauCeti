@@ -291,8 +291,7 @@ section Lift
 variable {D : Type*} [AddCommMonoid D] [Module 𝕜 D]
   (T : D →ₗ[𝕜] E →L[𝕜] F) (hT : ∀ x, T x ∈ g.finiteSubmodule)
 
-/-- Lift an operator-valued linear map into the carrier when its values have finite gauge.
-This is Mathlib's `LinearMap.codRestrictOfInjective` for the carrier projection. -/
+/-- The linear map into the carrier whose underlying operator at `x` is `T x`. -/
 def lift : D →ₗ[𝕜] g.Carrier :=
   T.codRestrictOfInjective (toContinuousLinearMapL g).toLinearMap toContinuousLinearMap_injective
     fun x ↦ by
@@ -313,10 +312,7 @@ def inclusion : g.Carrier →L[𝕜] h.Carrier :=
   let f := lift (toContinuousLinearMapL g).toLinearMap fun A ↦
     OperatorGauge.mem_finiteSubmodule.mpr ((hle _).trans_lt A.gauge_lt_top)
   f.mkContinuous 1 fun A ↦ by
-    dsimp only [f]
-    rw [one_mul, ← eNorm_le_iff_norm_le, enorm_eq_gauge, enorm_eq_gauge,
-      toContinuousLinearMap_lift, ContinuousLinearMap.coe_coe, toContinuousLinearMapL_apply]
-    exact hle _
+    simpa [f, ← eNorm_le_iff_norm_le] using hle A.toContinuousLinearMap
 
 @[simp]
 theorem toContinuousLinearMap_inclusion (A : g.Carrier) :
@@ -327,6 +323,31 @@ theorem toContinuousLinearMap_inclusion (A : g.Carrier) :
 theorem norm_inclusion_le : ‖inclusion hle‖ ≤ 1 := by
   unfold inclusion
   exact LinearMap.mkContinuous_norm_le _ zero_le_one _
+
+/-- Inclusion between carriers of ordered gauges is injective. -/
+theorem inclusion_injective : Function.Injective (inclusion hle) := by
+  intro A B hAB
+  apply Carrier.ext
+  simpa only [toContinuousLinearMap_inclusion] using congrArg toContinuousLinearMap hAB
+
+@[simp]
+theorem inclusion_refl (g : OperatorGauge 𝕜 E F) :
+    inclusion (fun A ↦ le_refl (g A)) = ContinuousLinearMap.id 𝕜 g.Carrier := by
+  apply ContinuousLinearMap.ext fun A ↦ Carrier.ext ?_
+  simp
+
+variable {k : OperatorGauge 𝕜 E F} (hkh : ∀ A, k A ≤ h A)
+
+@[simp]
+theorem inclusion_comp_inclusion :
+    (inclusion hkh).comp (inclusion hle) = inclusion (fun A ↦ (hkh A).trans (hle A)) := by
+  apply ContinuousLinearMap.ext fun A ↦ Carrier.ext ?_
+  simp
+
+@[simp]
+theorem inclusion_inclusion (A : g.Carrier) :
+    inclusion hkh (inclusion hle A) = inclusion (fun B ↦ (hkh B).trans (hle B)) A :=
+  DFunLike.congr_fun (inclusion_comp_inclusion hle hkh) A
 
 end Carrier
 

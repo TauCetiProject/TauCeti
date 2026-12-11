@@ -756,16 +756,19 @@ theorem hasFiniteRange_star_iff {A : E →L[𝕜] E} :
 
 omit [CompleteSpace F] in
 variable (𝕜 E) in
-/-- The nonunital star subalgebra of finite-rank bounded operators on a Hilbert space `E`.
-Its underlying module is `ContinuousLinearMap.finiteRange 𝕜 E E`, so a linear map on this
-subalgebra can be used directly with the rectangular finite-rank API. -/
-@[expose, implicit_reducible]
+/-- The nonunital star subalgebra of finite-rank bounded operators on a Hilbert space `E`. -/
 def finiteRankOperators : NonUnitalStarSubalgebra 𝕜 (E →L[𝕜] E) where
   __ := finiteRange 𝕜 E E
   mul_mem' hA _ := (mem_finiteRange_iff_hasFiniteRange ..).mpr
     (((mem_finiteRange_iff_hasFiniteRange ..).mp hA).comp_right _)
   star_mem' hA := (mem_finiteRange_iff_hasFiniteRange ..).mpr
     (((mem_finiteRange_iff_hasFiniteRange ..).mp hA).star)
+
+omit [CompleteSpace F] in
+/-- The underlying submodule of the finite-rank star algebra is the finite-range submodule. -/
+@[simp]
+theorem toSubmodule_finiteRankOperators :
+    (finiteRankOperators 𝕜 E).toNonUnitalSubalgebra.toSubmodule = finiteRange 𝕜 E E := (rfl)
 
 omit [CompleteSpace F] in
 /-- A bounded operator belongs to `ContinuousLinearMap.finiteRankOperators 𝕜 E` if and only if

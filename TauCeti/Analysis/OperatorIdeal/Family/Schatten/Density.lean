@@ -215,7 +215,8 @@ theorem denseRange_finiteRankToSchatten :
   rintro A ⟨k, hk⟩
   have : Module.Finite 𝕜 A.toContinuousLinearMap.toLinearMap.range :=
     Module.finite_of_rank_le_nat hk
-  exact (mem_range_finiteRankToSchatten p).mpr Submodule.FG.of_finite
+  exact (mem_range_finiteRankToSchatten p).mpr
+    (LinearMap.hasFiniteRange_iff_range.mpr Submodule.FG.of_finite)
 
 /-- For `1 ≤ p ≤ q ≤ ∞`, the image of `S_p(E, F)` is dense in `S_q(E, F)` since it
 contains all finite-rank operators. -/

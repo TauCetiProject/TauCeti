@@ -98,7 +98,13 @@ linear maps with finitely generated range. -/
 def finiteRange : Submodule R (E →L[R] F) :=
   (LinearMap.finiteRange R E F).comap (coeLM R)
 
+/-- Membership in the finite-range submodule means that the range is Noetherian. -/
 @[simp]
+theorem mem_finiteRange_iff_hasNoetherianRange {A : E →L[R] F} :
+    A ∈ finiteRange R E F ↔ A.toLinearMap.HasNoetherianRange :=
+  LinearMap.mem_finiteRange_iff_hasNoetherianRange
+
+/-- Over a Noetherian ring, membership is equivalent to finite generation of the range. -/
 theorem mem_finiteRange_iff_hasFiniteRange [IsNoetherianRing R] {A : E →L[R] F} :
     A ∈ finiteRange R E F ↔ A.toLinearMap.HasFiniteRange :=
   LinearMap.mem_finiteRange_iff_hasFiniteRange
