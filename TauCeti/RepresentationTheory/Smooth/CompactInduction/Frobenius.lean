@@ -44,6 +44,8 @@ is in general not left adjoint to restriction.
 * `TauCeti.SmoothRep.cIndResAdjunction_homEquiv_symm_apply_hom_hom`: an `H`-map `σ → π|_H`
   corresponds to its extension `Representation.IntertwiningMap.compactInductionLift`.
 * `TauCeti.SmoothRep.cIndResAdjunction_unit_app`: the unit is the identity-coset embedding.
+* `Representation.span_range_compactInduction_compactInductionUnit_eq_top`: the `G`-translates of
+  the identity-coset vectors of a spanning set of `σ` span `c-Ind_H^G σ`.
 
 ## References
 
@@ -128,6 +130,23 @@ theorem IntertwiningMap.compactInductionLift_apply_compactInductionUnit {U : Typ
     (f : IntertwiningMap τ (ρ.comp H.subtype)) (hH : IsOpen (H : Set G)) (w : W) :
     f.compactInductionLift hH (compactInductionUnit hH w) = f w :=
   f.compactInductionLift_apply_compactInductionOfSmooth hH (IsSmooth.isOpen_stabilizer w)
+
+/-- The `G`-translates of the identity-coset vectors of a spanning set `s` of `W` span
+`c-Ind_H^G τ` over `A`. -/
+theorem span_range_compactInduction_compactInductionUnit_eq_top (hH : IsOpen (H : Set G))
+    {s : Set W} (hs : Submodule.span A s = ⊤) :
+    Submodule.span A (Set.range fun p : G × s ↦
+      τ.compactInduction.toRepresentation p.1 (compactInductionUnit hH (p.2 : W))) = ⊤ := by
+  refine eq_top_iff.2 fun v _ ↦ ?_
+  rw [compactInduction_eq_sum_translate_compactInductionOfSmooth hH v]
+  refine Submodule.sum_mem _ fun q _ ↦ ?_
+  rw [← compactInductionUnit_apply]
+  have hw := Submodule.apply_mem_span_image_of_mem_span
+    (τ.compactInduction.toRepresentation q.out ∘ₗ (compactInductionUnit (τ := τ) hH).toLinearMap)
+    (hs ▸ Submodule.mem_top (x := v.val.val q.out⁻¹))
+  refine Submodule.span_mono ?_ hw
+  rintro _ ⟨w, hw, rfl⟩
+  exact ⟨(q.out, ⟨w, hw⟩), rfl⟩
 
 end Representation
 

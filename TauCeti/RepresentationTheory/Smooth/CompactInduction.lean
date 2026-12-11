@@ -21,7 +21,9 @@ the coset space is compact. `Representation.IntertwiningMap.compactInductionLift
 The extension is characterized by its values on `Representation.compactInductionOfSmooth`
 via `Representation.IntertwiningMap.compactInductionLift_unique`.
 The decomposition `Representation.compactInduction_eq_sum_translate_compactInductionOfSmooth`
-writes every compactly induced vector as a sum of translates of these identity-coset vectors.
+writes every compactly induced vector as a sum of translates of these identity-coset vectors;
+hence compact induction of a torsion module is torsion
+(`Representation.isTorsion_compactInduction`).
 `TauCeti.SmoothRep.cIndFunctor` acts by postcomposition and is linear over commutative rings.
 
 ## References
@@ -394,6 +396,39 @@ theorem IntertwiningMap.compactInductionLift_unique
       F (compactInductionOfSmooth hH hw) = f w) : F = f.compactInductionLift hH :=
   compactInduction_ext hH fun w hw ↦ (h w hw).trans
     (f.compactInductionLift_apply_compactInductionOfSmooth hH hw).symm
+
+end Representation
+
+namespace Representation
+
+variable {A G W : Type*} [CommSemiring A] [Group G] [TopologicalSpace G]
+  [SeparatelyContinuousMul G] [AddCommMonoid W] [Module A W] {H : Subgroup G}
+
+/-- Compact induction from an open subgroup of a torsion representation is torsion: each vector is
+a finite sum of translates of identity-coset vectors, each killed by an annihilator of its
+value. -/
+theorem isTorsion_compactInduction (hH : IsOpen (H : Set G)) (τ : Representation A H W)
+    (hW : Module.IsTorsion A W) :
+    Module.IsTorsion A τ.compactInduction.toSubmodule := by
+  classical
+  have htop : Submodule.torsion A τ.compactInduction.toSubmodule = ⊤ := by
+    refine eq_top_iff.2 fun v _ ↦ ?_
+    rw [compactInduction_eq_sum_translate_compactInductionOfSmooth hH v]
+    refine Submodule.sum_mem _ fun q _ ↦ ?_
+    obtain ⟨a, ha⟩ := hW (x := v.val.val q.out⁻¹)
+    refine (Submodule.mem_torsion_iff _).2 ⟨a, ?_⟩
+    rw [Submonoid.smul_def] at ha ⊢
+    -- The identity-coset vector of a vector killed by `a` is killed by `a`.
+    have h0 : (a : A) • compactInductionOfSmooth hH
+        (isOpen_stabilizer_compactInduction_apply v q.out⁻¹) = 0 := by
+      refine Subtype.ext (Subtype.ext (funext fun x ↦ ?_))
+      simp only [Submodule.coe_smul, Pi.smul_apply, compactInductionOfSmooth_apply,
+        ZeroMemClass.coe_zero, Pi.zero_apply]
+      split_ifs
+      · rw [← map_smul, ha, map_zero]
+      · exact smul_zero _
+    rw [← map_smul, h0, map_zero]
+  exact fun x ↦ (Submodule.mem_torsion_iff x).1 (htop ▸ Submodule.mem_top)
 
 end Representation
 
