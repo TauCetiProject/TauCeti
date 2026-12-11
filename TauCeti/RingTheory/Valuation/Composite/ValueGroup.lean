@@ -114,9 +114,9 @@ theorem convexKerMapOfLE_eq_bot_iff : convexKerMapOfLE R S h = ⊥ ↔ R = S := 
       R.valuation_eq_one_iff_mem_and_inv_mem hx, hxR] at hγ
   · rintro rfl
     ext γ
-    obtain ⟨x, hx⟩ := R.valuation_surjective γ
-    rw [mem_convexKerMapOfLE, ConvexSubgroup.mem_bot, Units.ext_iff, ← hx,
-      mapOfLE_valuation_apply, Units.val_one]
+    obtain ⟨x, hx0, rfl⟩ := exists_mk0_valuation_eq γ
+    simp [mk0_valuation_mem_convexKerMapOfLE_iff hx0, ConvexSubgroup.mem_bot, Units.ext_iff,
+      R.valuation_eq_one_iff_mem_and_inv_mem hx0]
 
 /-- The kernel of `Γ_R → Γ_S` is all of `Γ_R` exactly when `S` is the trivial valuation subring
 `⊤`, that is, when `Γ_S` is trivial. -/

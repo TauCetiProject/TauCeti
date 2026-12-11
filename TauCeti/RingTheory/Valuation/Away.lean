@@ -197,9 +197,11 @@ theorem charZero_residueField_away_natCast [CharZero K] (p : ℕ) [CharP (Residu
       rw [← residue_ne_zero_iff_isUnit, map_natCast]
       exact (CharP.cast_eq_zero_iff _ p m).not.mpr hpm
     have hmA := Submonoid.inv_mem_of_isUnit hmu
-    refine ⟨k, ?_⟩
+    have heq : (p : K) ^ k * ((p : K) ^ k * m)⁻¹ = (m : K)⁻¹ := by
+      field_simp [Nat.cast_ne_zero.mpr hp]
+    refine mem_away_iff.mpr ⟨k, ?_⟩
     push_cast
-    field_simp
+    rw [heq]
     simpa using hmA
   refine charZero_of_inj_zero fun n hn ↦ by_contra fun hn0 ↦ ?_
   have hu : IsUnit (n : A.away (p : A)) :=
