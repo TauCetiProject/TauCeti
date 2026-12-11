@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicTopology.Singular.EquivariantChains.Shuffle
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Congr
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Prod.DualLine
-public import TauCeti.Topology.Algebra.Module.Equiv.FinsetSum
 public import TauCeti.Topology.ImplicitAtlas.DeformationSpace.Prod
 public import TauCeti.Topology.ImplicitAtlas.PartialComplex.Basic
 
@@ -68,8 +67,6 @@ placed in cochain degrees.
   deformation pairs of the factors with the deformation pair of the product atlas.
 * `TauCeti.ImplicitAtlas.Core.deformationInvariantShuffle`: the shuffle product of the invariant
   chains of the deformation pairs.
-* `TauCeti.ImplicitAtlas.obstructionSumEquiv`: the splitting `E_B ≃ E₁_(B₁) × E₂_(B₂)` of the
-  obstruction spaces.
 * `TauCeti.ImplicitAtlas.obstructionDualOrientationCross`: the cross product of the dual
   orientation lines of the obstruction spaces.
 * `TauCeti.ImplicitAtlas.Core.partialVirtualShuffle`: the shuffle product of the invariant chains
@@ -82,6 +79,8 @@ placed in cochain degrees.
   chains, read in the relative chain complexes.
 * `TauCeti.ImplicitAtlas.tensorHom_comp_obstructionDualOrientationCross`: the cross product of the
   dual orientation lines is equivariant.
+* `TauCeti.ImplicitAtlas.Core.partialVirtualShuffle_π`: the shuffle product of the partial
+  virtual chains, read in the relative chain complexes.
 
 ## References
 
@@ -112,26 +111,6 @@ variable {A₁ A₂ : Type u} {Γ₁ : A₁ → Type u} [∀ a, Group (Γ₁ a)]
   [∀ a, NormedSpace ℝ (E₁ a)] [∀ a, FiniteDimensional ℝ (E₁ a)] {E₂ : A₂ → Type u}
   [∀ b, NormedAddCommGroup (E₂ b)] [∀ b, NormedSpace ℝ (E₂ b)] [∀ b, FiniteDimensional ℝ (E₂ b)]
   (k : Type u) [CommRing k] (B : Finset (A₁ ⊕ A₂))
-
-/-- **The splitting of the obstruction spaces of a product atlas**: for a finite `B ⊆ A₁ ⊕ A₂`
-with left part `B₁ = B.toLeft` and right part `B₂ = B.toRight`, the obstruction space
-`E_B = ∏_(α ∈ B) E_α` is the product `E₁_(B₁) × E₂_(B₂)`. This is
-`ContinuousLinearEquiv.piFinsetSum`, stated with the factors `E₁ a` and `E₂ b` rather than
-`Sum.elim E₁ E₂ (.inl a)` and `Sum.elim E₁ E₂ (.inr b)`, which agree with them only after
-unfolding `Sum.elim`, so that the orientation lines of the factors of the product atlas are those
-of the obstruction spaces of the factor atlases. -/
-def obstructionSumEquiv :
-    ((α : B) → Sum.elim E₁ E₂ α) ≃L[ℝ] ((a : B.toLeft) → E₁ a) × ((b : B.toRight) → E₂ b) :=
-  ContinuousLinearEquiv.piFinsetSum ℝ (Sum.elim E₁ E₂) B B.toLeft B.toRight
-
-omit [∀ a, FiniteDimensional ℝ (E₁ a)] [∀ b, FiniteDimensional ℝ (E₂ b)] in
-/-- `TauCeti.ImplicitAtlas.obstructionSumEquiv` splits a family into its left and right parts. -/
-theorem obstructionSumEquiv_apply (x : (α : B) → Sum.elim E₁ E₂ α) :
-    obstructionSumEquiv B x =
-      (fun a : B.toLeft ↦ x ⟨.inl a.val, Finset.mem_toLeft.1 a.property⟩,
-        fun b : B.toRight ↦ x ⟨.inr b.val, Finset.mem_toRight.1 b.property⟩) :=
-  congrFun
-    (ContinuousLinearEquiv.coe_piFinsetSum ℝ (Sum.elim E₁ E₂) B B.toLeft B.toRight _ _) x
 
 /-- **The cross product of the dual orientation lines of the obstruction spaces of a product
 atlas** (Pardon, Definition 6.3.2): for a finite `B ⊆ A₁ ⊕ A₂` with left part `B₁ = B.toLeft` and
@@ -422,10 +401,39 @@ and the cross product of dual orientation lines
 
 These are the chains of the partial virtual complexes of the factors and of the product, before
 they are placed in cochain degrees. -/
-abbrev partialVirtualShuffle :=
+def partialVirtualShuffle :
+    limit (TopPair.diagonalChainAction (partialVirtualCoefficients ρ₁ k B.toLeft)
+        (𝒜₁.deformationPairFunctor I.toLeft (toLeft_subset_toLeft hJB) K₁)) ⊗
+      limit (TopPair.diagonalChainAction (partialVirtualCoefficients ρ₂ k B.toRight)
+        (𝒜₂.deformationPairFunctor I.toRight (toRight_subset_toRight hJB) K₂)) ⟶
+      limit (TopPair.diagonalChainAction (partialVirtualCoefficients (sumElimRep ρ₁ ρ₂) k B)
+        ((𝒜₁.prod 𝒜₂).deformationPairFunctor I hJB (K₁ ×ˢ K₂))) :=
   𝒜₁.deformationInvariantShuffle 𝒜₂ I hJB K₁ K₂
     (partialVirtualCoefficients (sumElimRep ρ₁ ρ₂) k B)
     (tensorHom_comp_obstructionDualOrientationCross k B)
+
+/-- The shuffle product of the partial virtual chains of a product atlas, read in the relative
+chain complexes with coefficients in the dual orientation lines: the shuffle map of the product of
+the deformation pairs, followed by the cross product of dual orientation lines
+`TauCeti.ImplicitAtlas.obstructionDualOrientationCross` and the chain map of
+`TauCeti.ImplicitAtlas.Core.deformationPairProd`. -/
+@[reassoc]
+theorem partialVirtualShuffle_π :
+    𝒜₁.partialVirtualShuffle 𝒜₂ I hJB K₁ K₂ k ≫
+        limit.π _ (SingleObj.star _) ≫ eqToHom (TopPair.diagonalChainAction_obj_eq
+          (partialVirtualCoefficients (sumElimRep ρ₁ ρ₂) k B)
+          (P := (𝒜₁.prod 𝒜₂).deformationPairFunctor I hJB (K₁ ×ˢ K₂)) (SingleObj.star _)) =
+      ((limit.π _ (SingleObj.star _) ≫ eqToHom (TopPair.diagonalChainAction_obj_eq
+          (partialVirtualCoefficients ρ₁ k B.toLeft)
+          (P := 𝒜₁.deformationPairFunctor I.toLeft (toLeft_subset_toLeft hJB) K₁)
+          (SingleObj.star _))) ⊗ₘ
+        (limit.π _ (SingleObj.star _) ≫ eqToHom (TopPair.diagonalChainAction_obj_eq
+          (partialVirtualCoefficients ρ₂ k B.toRight)
+          (P := 𝒜₂.deformationPairFunctor I.toRight (toRight_subset_toRight hJB) K₂)
+          (SingleObj.star _)))) ≫
+        TopPair.shufflePairMap _ _ (obstructionDualOrientationCross (E₁ := E₁) (E₂ := E₂) k B)
+          (𝒜₁.deformationPairProd 𝒜₂ I hJB K₁ K₂) :=
+  𝒜₁.deformationInvariantShuffle_π 𝒜₂ I hJB K₁ K₂ _ _
 
 end PartialVirtual
 

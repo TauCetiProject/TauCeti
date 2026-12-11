@@ -298,8 +298,13 @@ variable (R) in
 theorem dualOrientationLine_map_eq_sign_det_smul (ρ : Representation ℝ G E) (g : G) :
     (dualOrientationLine R ρ).map (X := SingleObj.star _) (Y := SingleObj.star _) g =
       (SignType.sign (LinearMap.det (ρ g)) : ℤ) • 𝟙 _ :=
-  ModuleCat.hom_ext <| (dualOrientationLine_map R ρ g).trans
-    (dual_baseChange_orientation_eq_sign_det_smul ρ g)
+  ModuleCat.hom_ext <| by
+    rw [dualOrientationLine_map, dual_baseChange_orientation_eq_sign_det_smul, ModuleCat.hom_zsmul,
+      ModuleCat.hom_id]
+    -- The sides differ only in the module they act on: the value `(dualOrientationLine R ρ).obj _`
+    -- is `ModuleCat.of R (Dual R _)`, whose carrier and module structure are by definition those
+    -- of the dual line, so the two identities `LinearMap.id` and the two `ℤ`-actions agree.
+    rfl
 
 end Dual
 
