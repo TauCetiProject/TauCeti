@@ -210,9 +210,9 @@ private theorem injective_circleLiftMap : Injective (circleLiftMap F) := by
 
 private theorem surjective_circleLiftMap : Surjective (circleLiftMap F) := by
   intro w
-  have : Fact (0 < 2 * π) := ⟨two_pi_pos⟩
-  obtain ⟨G, -, hG, -, -⟩ := AddCircle.exists_lift_inverse (hasDerivAt_lift hF (weight ‖w‖))
-    (AddCircle.add_mul_sub_add_period hper (weight ‖w‖)) (deriv_lift_pos hpos ‖w‖)
+  obtain ⟨G, -, hG, -, -⟩ := AddCircle.exists_lift_inverse two_pi_pos.ne'
+    (hasDerivAt_lift hF (weight ‖w‖)) (AddCircle.add_mul_sub_add_period hper (weight ‖w‖))
+    (deriv_lift_pos hpos ‖w‖)
   have hGw : G (arg w) + weight ‖w‖ * (F (G (arg w)) - G (arg w)) = arg w := hG (arg w)
   refine ⟨‖w‖ * exp (G (arg w) * I), ?_⟩
   rw [circleLiftMap_mul_exp hper (norm_nonneg _), hGw, norm_mul_exp_arg_mul_I]
