@@ -28,7 +28,7 @@ namespace TauCeti
 /-- The value of a bi-equivariant function vanishes at a point with a stabilizing pair on which
 its characters disagree. The stabilizing equation `u * s = s * v` corresponds to the action by
 left translation and right inverse translation. -/
-theorem eq_zero_of_ne_characters_of_mul_eq_mul {k G E : Type*} [Ring k] [IsCancelMulZero k]
+theorem eq_zero_of_mul_eq_mul_of_ne_characters {k G E : Type*} [Ring k] [IsCancelMulZero k]
     [Group G] [AddCommMonoid E] [Module k E] [Module.IsTorsionFree k E] {H K : Subgroup G}
     (χ : H →* kˣ) (ψ : K →* kˣ) (A : G → E)
     (hA : ∀ (s : G) (u : H) (v : K),
