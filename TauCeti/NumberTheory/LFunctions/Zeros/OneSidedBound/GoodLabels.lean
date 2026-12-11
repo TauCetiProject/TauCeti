@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.AdmissibleData
+public import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
+public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Auxiliary.Level
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Host
 public import TauCeti.NumberTheory.SecondMoment.GoodTuple
 public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.LabelChar.Idempotent
 import Mathlib.Analysis.Complex.ExponentialBounds
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Auxiliary.Cardinality
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Cardinality
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Ranks
 import TauCeti.NumberTheory.SecondMoment.BadShare
@@ -26,8 +28,9 @@ extensions or Green characters.
 For fields of size `p ∈ [b¹⁰, b¹¹]`, indexed by as many indices as the host has infinite places,
 the good tuples of degree `3 ^ e'` for modulus `q₂` have summed Green identity coefficient with
 real part at least `1 - 1/(2b⁸)` when the labels split in the chosen extensions. This is the loss
-bound for the good-form projection in the Poincaré second moment when the fields and indices are
-supplied by the places above an auxiliary prime.
+bound for the good-form projection in the Poincaré second moment.
+`re_coeff_one_sub_sum_good_tuple_idempotent_auxiliary_le` applies it to the actual selected
+residue fields above either auxiliary prime, using their algebraic closures.
 
 The estimate follows `New.Data.re_coeff_one_sub_goodIdempotentAbove_le`, the coefficient bound
 used in `New.Data.bad_types_rare`, in lsernau/grh-lean (`72fead1`,
@@ -37,7 +40,7 @@ used in `New.Data.bad_types_rare`, in lsernau/grh-lean (`72fead1`,
 public section
 
 open NumberField Polynomial Real Set TauCeti.HallAlgebra TauCeti.SecondMoment
-open scoped BigOperators NNReal
+open scoped BigOperators NNReal NumberField
 
 namespace TauCeti.OneSidedBound.AdmissibleData
 
@@ -221,11 +224,44 @@ theorem re_coeff_one_sub_sum_good_tuple_idempotent_le {ι : Type*} [Fintype ι]
     (∀ c ∈ s, ∀ w, ((c w).map (algebraMap (K w) (L w))).Splits) →
       ((1 - ∑ c ∈ s, tupleIdempotent T (Fin r) c).coeff 1).re ≤ 1 / (2 * (D.b : ℝ) ^ 8) := by
   intro r s hsplit
-  have hr : 0 < r := pow_pos (by decide : 0 < (3 : ℕ)) _
-  have ⟨hε, hbudget⟩ := D.good_tuple_combined_loss_le hp.1
-  have hprim := D.mul_mul_log_b_le_host_place_count hp.2
-  rw [← hι] at hprim hbudget
-  exact (re_coeff_one_sub_sum_tupleIdempotent_le T (Fin r) hK (Fintype.card_fin r)
-    (P.q₂_pos _).ne' hr le_rfl hε hprim s (fun _ ↦ Set.Finite.mem_toFinset _) hsplit).trans hbudget
+  have hrp : (r : ℝ) / p ≤ 1 :=
+    (div_le_div_of_nonneg_right (by linarith : (r : ℝ) ≤ 1 + P.q₂ (22 * D.e) + 2 * r)
+      p.cast_nonneg).trans (D.good_tuple_combined_loss_le hp.1).1
+  have hcount := D.one_sub_ncard_isGoodTuple_mul_le_admissible hp hK hι
+  dsimp only at hcount
+  rw [Set.ncard_eq_toFinset_card _ (finite_setOf_natDegree_eq_and_isGoodTuple _ r)] at hcount
+  have hcoeff := re_coeff_one_sub_sum_tupleIdempotent_le_one_sub_card_mul T (Fin r) hK
+    (by simpa only [Fintype.card_fin] using hrp) s (fun c hc w ↦ by
+      obtain ⟨hdeg, hgood⟩ := (Set.Finite.mem_toFinset _).mp hc
+      exact ⟨(isAllowedLabel_iff.mp ((isGoodTuple_iff.mp hgood).1 w)).1,
+        (hdeg w).trans (Fintype.card_fin r).symm⟩) hsplit
+  rw [Fintype.card_fin] at hcoeff
+  exact hcoeff.trans hcount
+
+open scoped Classical in
+/-- At the selected places above either auxiliary prime `p`, the complement of the sum of
+Green tuple elements for good labels of degree `3 ^ e'` and modulus `q₂(22e)` has real identity
+coefficient at most `1/(2b⁸)`. The label characters are taken over the algebraic closures of
+the actual residue fields; no character injectivity is needed for this coefficient estimate. -/
+theorem re_coeff_one_sub_sum_good_tuple_idempotent_auxiliary_le {p : ℕ}
+    (hp : p = D.p₀ ∨ p = D.p₁) :
+    let ι := ↥(D.auxiliaryPrimePlaces.filter (fun w ↦ w.asIdeal.LiesOver (Ideal.span {(p : ℤ)})))
+    let k := fun w : ι ↦ 𝓞 (P.hostField (22 * D.e)) ⧸ w.val.asIdeal
+    let _ : ∀ w : ι, Field (k w) := fun w ↦ Ideal.Quotient.field w.val.asIdeal
+    let _ : ∀ w : ι, Finite (k w) := fun w ↦ Ring.HasFiniteQuotients.finiteQuotient w.val.ne_bot
+    let r : ℕ := 3 ^ D.e'
+    let s := (finite_setOf_natDegree_eq_and_isGoodTuple (K := k) (P.q₂ (22 * D.e)) r).toFinset
+    ∀ T : ∀ w, MulChar (AlgebraicClosure (k w)) ℂ,
+      ((1 - ∑ c ∈ s, tupleIdempotent T (Fin r) c).coeff 1).re ≤ 1 / (2 * (D.b : ℝ) ^ 8) := by
+  intro ι k _ _ _ _ T
+  have hpI : p ∈ Icc (D.b ^ 10) (D.b ^ 11) := hp.elim (· ▸ D.p₀_mem) (· ▸ D.p₁_mem)
+  have hcard (w : ι) : Nat.card (k w) = p := by
+    have : w.val.asIdeal.LiesOver (Ideal.span {(p : ℤ)}) := (Finset.mem_filter.mp w.prop).2
+    exact (Ideal.absNorm_eq_natCard w.val.asIdeal).symm.trans
+      (D.absNorm_eq_of_liesOver_auxiliary hp w.val)
+  have hι : Fintype.card ι = Fintype.card (InfinitePlace (P.hostField (22 * D.e))) :=
+    (Fintype.card_coe _).trans (D.card_filter_auxiliaryPrimePlaces_liesOver hp)
+  exact D.re_coeff_one_sub_sum_good_tuple_idempotent_le T hpI hcard hι
+    (fun c _ w ↦ IsAlgClosed.splits ((c w).map _))
 
 end TauCeti.OneSidedBound.AdmissibleData
