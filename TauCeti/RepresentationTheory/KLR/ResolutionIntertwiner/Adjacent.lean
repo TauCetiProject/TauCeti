@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.KLR.ResolutionIntertwiner.Basic
 import Mathlib.Tactic.NoncommRing
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Data.Fin.VecNotation
 
 /-!
 # Crossing compatibility of resolution intertwiners
@@ -33,6 +34,19 @@ open BraidGroup
 variable {I k : Type*} [Fintype I] [DecidableEq I] [CommRing k]
   {A : SymmetrizableDatum I} {P : Parameters A k}
 
+/-- On a sequence, the resolution intertwiner acts as its colour-dependent factor. -/
+private theorem resolutionIntertwiner_mul_e_eq_factor {n : ℕ} (r : Fin (n - 1)) (i : Fin n → I) :
+    resolutionIntertwiner P r * e i =
+      (if i (strand r) = i (strandSucc r) then
+          (y (strandSucc r) - y (strand r)) - (y (strandSucc r) - y (strand r)) ^ 2 * psi r
+        else psi r) * e i := by
+  rw [resolutionIntertwiner_mul_e]
+  split_ifs
+  · rw [reflection_def]
+    simp only [mk_eq_strand, mk_eq_strandSucc]
+    noncomm_ring
+  · rfl
+
 private theorem pair_component (a b c : I) :
     resolutionIntertwiner P 1 * resolutionIntertwiner P 0 * e ![a, b, c] =
       (if a = b then
@@ -46,20 +60,20 @@ private theorem pair_component (a b c : I) :
   have hs1 : strand (n := 3) 1 = 1 := by ext; simp
   have ht0 : strandSucc (n := 3) 0 = 1 := by ext; simp
   have ht1 : strandSucc (n := 3) 1 = 2 := by ext; simp
+  have hg (j : Fin 3 → I) : resolutionIntertwiner P 1 * e j =
+      (if j 1 = j 2 then (y 2 - y 1) - (y 2 - y 1) ^ 2 * psi 1 else psi 1) * e j := by
+    rw [resolutionIntertwiner_mul_e_eq_factor, hs1, ht1]
   have hp : psi (P := P) (n := 3) 0 * e ![a, b, c] = e ![b, a, c] * psi 0 := by
     rw [psi_mul_e]
     congr 2
     ext t
     fin_cases t <;> simp [Equiv.swap_apply_def]
-  have hg : resolutionIntertwiner P 1 * (psi 0 * e ![a, b, c]) =
+  have hgp : resolutionIntertwiner P 1 * (psi 0 * e ![a, b, c]) =
       (if a = c then (y 2 - y 1) - (y 2 - y 1) ^ 2 * psi 1 else psi 1) *
         (psi 0 * e ![a, b, c]) := by
-    rw [hp, ← mul_assoc, resolutionIntertwiner_mul_e]
-    by_cases hac : a = c
-    · simp only [hs1, ht1, hac, reflection_def, Nat.succ_eq_add_one, Nat.reduceAdd,
-        Fin.val_one, Fin.reduceFinMk, Matrix.cons_val, ↓reduceIte]
-      noncomm_ring
-    · simp [hs1, ht1, hac, mul_assoc]
+    rw [hp, ← mul_assoc, hg]
+    simp only [Matrix.cons_val, mul_assoc]
+    congr 1
   have hy0 (z : QuiverHeckeAlgebra P 3) :
       resolutionIntertwiner P 1 * (y 0 * z) = y 0 * (resolutionIntertwiner P 1 * z) := by
     rw [← mul_assoc, resolutionIntertwiner_mul_y, mul_assoc]
@@ -68,23 +82,13 @@ private theorem pair_component (a b c : I) :
       resolutionIntertwiner P 1 * (y 1 * z) = y 2 * (resolutionIntertwiner P 1 * z) := by
     rw [← mul_assoc, resolutionIntertwiner_mul_y, mul_assoc]
     simp [hs1, ht1]
-  rw [mul_assoc, resolutionIntertwiner_mul_e]
-  simp only [hs0, ht0]
+  rw [mul_assoc, resolutionIntertwiner_mul_e_eq_factor, hs0, ht0]
   simp only [Matrix.cons_val]
   by_cases hab : a = b
   · subst b
-    simp only [↓reduceIte, reflection_def]
-    simp only [Fin.val_zero, Nat.reduceAdd, Fin.reduceFinMk, one_mul,
-      mul_add, add_mul, mul_sub, sub_mul, pow_two, mul_assoc, hy0, hy1, hg]
-    have he := resolutionIntertwiner_mul_e (P := P) (n := 3) 1 ![a, a, c]
-    simp only [hs1, ht1, Matrix.cons_val] at he
-    rw [he]
-    split_ifs
-    all_goals
-      try simp only [reflection_def, Fin.val_one, Nat.reduceAdd, Fin.reduceFinMk]
-      noncomm_ring
-  · simp only [hab, ↓reduceIte, hg]
-    simp only [mul_assoc]
+    simp only [↓reduceIte, mul_sub, sub_mul, pow_two, mul_assoc, hy0, hy1, hgp, hg,
+      Matrix.cons_val]
+  · simp only [hab, ↓reduceIte, mul_assoc, hgp]
 
 -- These local rewrites move dots to the left and colour projectors to the right.
 -- Keeping this repeated normalization together avoids duplicating the three-strand calculation.
@@ -112,28 +116,16 @@ local macro "normalize_resolution_dots" p:term : tactic => `(tactic| (
     (commute_y (P := $p) (n := 3) 2 0).left_comm,
     (commute_y (P := $p) (n := 3) 2 1).left_comm]))
 
-private theorem braid_numerator (a b : I) :
-    (y (P := P) (n := 3) 2 - y 0) *
-        orderedProdEval ![y 0, y 2, y 1] (P.braidPolynomial a b) =
-      orderedProdEval ![y 2, y 1] (P.Q a b) -
-        orderedProdEval ![y 0, y 1] (P.Q a b) := by
-  let x : Fin 3 → QuiverHeckeAlgebra P 3 := ![y 0, y 2, y 1]
-  have hc : ∀ r s, Commute (x r) (x s) := by
-    intro r s
-    fin_cases r <;> fin_cases s <;> exact commute_y _ _
-  let f := MvPolynomial.aevalOfCommute (R := k) x hc
-  have he (p : MvPolynomial (Fin 3) k) :
-      f p = orderedProdEval x p :=
-    (orderedProdEval_eq_aevalOfCommute x hc p).symm
-  have hr (σ : Fin 2 → Fin 3) (q : MvPolynomial (Fin 2) k) :
-      f (MvPolynomial.rename σ q) = orderedProdEval (x ∘ σ) q := by
-    rw [he, orderedProdEval_rename_of_pairwise_commute
-      (fun r s _ => hc r s)]
-  have hd := congrArg f (P.sub_mul_braidPolynomial a b)
-  have hx0 : x ∘ ![0, 2] = ![y 0, y 1] := by ext r; fin_cases r <;> rfl
-  have hx1 : x ∘ ![1, 2] = ![y 2, y 1] := by ext r; fin_cases r <;> rfl
-  rw [map_mul, map_sub, map_sub, hr, hr, he (P.braidPolynomial a b), hx0, hx1] at hd
-  simpa only [f, MvPolynomial.aevalOfCommute_X, x, Matrix.cons_val] using hd
+/-- The three-strand braid relation, solved for the word `ψ₀ψ₁ψ₀` acting on a sequence. -/
+private theorem psi_braid_three (a b c : I) :
+    psi (P := P) (n := 3) 0 * (psi 1 * (psi 0 * e ![a, b, c])) =
+      psi 1 * (psi 0 * (psi 1 * e ![a, b, c])) -
+        if a = c then orderedProdEval ![y 0, y 2, y 1] (P.braidPolynomial a b) * e ![a, b, c]
+        else 0 := by
+  have hb := psi_braid (P := P) (n := 3) (r := 0) (s := 1) rfl ![a, b, c]
+  simp only [Fin.val_zero, Fin.val_one, Nat.reduceAdd, Fin.reduceFinMk, Matrix.cons_val] at hb
+  by_cases hac : a = c <;> simp only [hac, ↓reduceIte] at hb ⊢ <;>
+    linear_combination (norm := noncomm_ring) -hb
 
 private theorem adjacent_same (a : I) :
     psi (P := P) (n := 3) 0 *
@@ -142,13 +134,10 @@ private theorem adjacent_same (a : I) :
       ((y 2 - y 0) * (y 2 - y 1 - (y 2 - y 1) ^ 2 * psi 1) -
         (y 2 - y 0) ^ 2 * (y 2 - y 1 - (y 2 - y 1) ^ 2 * psi 1) * psi 0) *
           (psi 1 * e ![a, a, a]) := by
-  have hb := psi_braid (P := P) (n := 3) (r := 0) (s := 1) rfl ![a, a, a]
-  simp only [Fin.val_zero, Fin.val_one, Nat.reduceAdd, Fin.reduceFinMk,
-    Matrix.cons_val, ↓reduceIte, Parameters.braidPolynomial_self,
-    map_zero, zero_mul] at hb
   have hb' : psi (P := P) (n := 3) 0 * (psi 1 * (psi 0 * e ![a, a, a])) =
-      psi 1 * (psi 0 * (psi 1 * e ![a, a, a])) :=
-    (sub_eq_zero.mp (by simpa only [sub_mul, mul_assoc] using hb)).symm
+      psi 1 * (psi 0 * (psi 1 * e ![a, a, a])) := by
+    simpa only [↓reduceIte, Parameters.braidPolynomial_self, map_zero, zero_mul, sub_zero]
+      using psi_braid_three (P := P) a a a
   have hq (r : Fin 2) : psi (P := P) (n := 3) r * (psi r * e ![a, a, a]) = 0 := by
     apply (mul_assoc _ _ _).symm.trans
     apply psi_mul_self_mul_e_of_eq
@@ -160,12 +149,9 @@ private theorem adjacent_left_equal (a c : I) (hac : a ≠ c) :
     psi (P := P) (n := 3) 0 *
         (((y 2 - y 0) * psi 1 - (y 2 - y 0) ^ 2 * psi 1 * psi 0) * e ![a, a, c]) =
       (y 2 - y 1 - (y 2 - y 1) ^ 2 * psi 1) * psi 0 * (psi 1 * e ![a, a, c]) := by
-  have hb := psi_braid (P := P) (n := 3) (r := 0) (s := 1) rfl ![a, a, c]
-  simp only [Fin.val_zero, Fin.val_one, Nat.reduceAdd, Fin.reduceFinMk,
-    Matrix.cons_val, hac, ↓reduceIte] at hb
   have hb' : psi (P := P) (n := 3) 0 * (psi 1 * (psi 0 * e ![a, a, c])) =
-      psi 1 * (psi 0 * (psi 1 * e ![a, a, c])) :=
-    (sub_eq_zero.mp (by simpa only [sub_mul, mul_assoc] using hb)).symm
+      psi 1 * (psi 0 * (psi 1 * e ![a, a, c])) := by
+    simpa only [hac, ↓reduceIte, sub_zero] using psi_braid_three (P := P) a a c
   normalize_resolution_dots P
   simp only [hac, ↓reduceIte, zero_smul, add_zero]
   noncomm_ring [hb']
@@ -175,14 +161,10 @@ private theorem adjacent_outside_equal (a b : I) (hab : a ≠ b) :
         ((y 2 - y 1 - (y 2 - y 1) ^ 2 * psi 1) * psi 0 * e ![a, b, a]) =
       ((y 2 - y 0) * psi 1 - (y 2 - y 0) ^ 2 * psi 1 * psi 0) *
         (psi 1 * e ![a, b, a]) := by
-  have hb := psi_braid (P := P) (n := 3) (r := 0) (s := 1) rfl ![a, b, a]
-  simp only [Fin.val_zero, Fin.val_one, Nat.reduceAdd, Fin.reduceFinMk,
-    Matrix.cons_val, ↓reduceIte] at hb
   have hb' : psi (P := P) (n := 3) 0 * (psi 1 * (psi 0 * e ![a, b, a])) =
       psi 1 * (psi 0 * (psi 1 * e ![a, b, a])) -
         orderedProdEval ![y 0, y 2, y 1] (P.braidPolynomial a b) * e ![a, b, a] := by
-    apply eq_sub_of_add_eq
-    exact (sub_eq_iff_eq_add'.mp (by simpa only [sub_mul, mul_assoc] using hb)).symm
+    simpa only [↓reduceIte] using psi_braid_three (P := P) a b a
   have hq0 : psi (P := P) (n := 3) 0 * (psi 0 * e ![a, b, a]) =
       orderedProdEval ![y 0, y 1] (P.Q a b) * e ![a, b, a] := by
     simpa [mul_assoc] using psi_mul_self_mul_e (P := P) (n := 3) 0 ![a, b, a]
@@ -190,18 +172,11 @@ private theorem adjacent_outside_equal (a b : I) (hab : a ≠ b) :
       orderedProdEval ![y 2, y 1] (P.Q a b) * e ![a, b, a] := by
     rw [← mul_assoc, psi_mul_self_mul_e]
     simp only [Fin.val_one, Nat.reduceAdd, Fin.reduceFinMk, Matrix.cons_val]
-    rw [← P.rename_swap_Q a b]
-    have hc : Pairwise fun r s : Fin 2 =>
-        Commute (![y (P := P) (n := 3) 1, y 2] r) (![y 1, y 2] s) := by
-      intro r s _
-      fin_cases r <;> fin_cases s <;> exact commute_y _ _
-    rw [orderedProdEval_rename_of_pairwise_commute hc]
-    have hv : ![y (P := P) (n := 3) 1, y 2] ∘ Equiv.swap (0 : Fin 2) 1 =
-        ![y 2, y 1] := by
-      ext r
-      fin_cases r <;> simp
-    rw [hv]
-  have hd := congrArg (fun z => z * e ![a, b, a]) (braid_numerator (P := P) a b)
+    rw [← P.rename_swap_Q a b, ← Matrix.comp_vec2, orderedProdEval_rename_of_pairwise_commute
+      (x := y ∘ ![1, 2]) (fun _ _ _ => commute_y _ _), Function.comp_assoc,
+      Matrix.cons_cons_comp_swap_zero_one, Matrix.comp_vec2]
+  have hd := congrArg (fun z => z * e ![a, b, a])
+    (sub_mul_orderedProdEval_braidPolynomial (P := P) (n := 3) 0 2 1 a b)
   normalize_resolution_dots P
   simp only [Ne.symm hab, ↓reduceIte, zero_smul]
   noncomm_ring [hb', hq0, hq1]
@@ -209,12 +184,12 @@ private theorem adjacent_outside_equal (a b : I) (hab : a ≠ b) :
   linear_combination (norm := noncomm_ring [(commute_y (P := P) (n := 3) 2 0).left_comm]) hdd
 
 /-- A crossing moves past the two consecutive resolution intertwiners on three strands. -/
-theorem psi_mul_resolutionIntertwiner_pair_three :
+theorem psi_mul_resolutionIntertwiner_mul_resolutionIntertwiner_three :
     psi (P := P) (n := 3) 0 * resolutionIntertwiner P 1 * resolutionIntertwiner P 0 =
       resolutionIntertwiner P 1 * resolutionIntertwiner P 0 * psi 1 := by
   apply eq_of_forall_mul_e_eq
   intro i
-  have hi : i = ![i 0, i 1, i 2] := by ext t; fin_cases t <;> rfl
+  have hi : i = ![i 0, i 1, i 2] := (FinVec.etaExpand_eq i).symm
   obtain ⟨a, b, c, rfl⟩ : ∃ a b c, i = ![a, b, c] := ⟨_, _, _, hi⟩
   have hp : psi (P := P) (n := 3) 1 * e ![a, b, c] = e ![a, c, b] * psi 1 := by
     rw [psi_mul_e]
@@ -237,9 +212,6 @@ theorem psi_mul_resolutionIntertwiner_pair_three :
       simp only [hab, ↓reduceIte]
       exact adjacent_outside_equal a b hab
     · simp only [hab, hac, ↓reduceIte]
-      have hb := psi_braid (P := P) (n := 3) (r := 0) (s := 1) rfl ![a, b, c]
-      simp only [Matrix.cons_val, Fin.val_zero, Fin.val_one, Nat.reduceAdd,
-        Fin.reduceFinMk, hac, ↓reduceIte] at hb
-      exact (sub_eq_zero.mp (by simpa only [sub_mul, mul_assoc] using hb)).symm
+      simpa only [hac, ↓reduceIte, sub_zero, mul_assoc] using psi_braid_three (P := P) a b c
 
 end TauCeti.KLR.QuiverHeckeAlgebra
