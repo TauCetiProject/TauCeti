@@ -115,7 +115,7 @@ private theorem objPairing_conflation (m : ℕ)
     {S : ShortComplex (finiteProjectiveModules A).FullSubcategory}
     (hS : (finiteProjectiveModulesExactStructure A).Conflation S) :
     objPairing (R := R) (M := M) m S.X₂ = objPairing m S.X₁ + objPairing m S.X₃ := by
-  obtain ⟨σ⟩ := finiteProjectiveModulesExactStructure_splitting A hS
+  obtain ⟨σ⟩ := finiteProjectiveModulesExactStructure_nonempty_splitting_of_conflation A hS
   -- Pass to the underlying split short exact sequence of modules.
   let T := S.map (finiteProjectiveModules A).ι
   let σ' : T.Splitting := σ.map (finiteProjectiveModules A).ι
