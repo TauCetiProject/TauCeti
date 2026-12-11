@@ -356,7 +356,7 @@ theorem coe_smul_fixedPoints_addSubgroup_of_smulCommClass (r : R)
 
 variable (R) in
 /-- The `R`-linear inclusion of `M ^ K` into `M`. -/
-@[expose] def fixedPointsLinearSubtype : FixedPoints.addSubgroup K M →ₗ[R] M where
+def fixedPointsLinearSubtype : FixedPoints.addSubgroup K M →ₗ[R] M where
   toAddHom := (FixedPoints.addSubgroup K M).subtype.toAddHom
   map_smul' _ _ := rfl
 
@@ -365,13 +365,13 @@ variable (R) in
 theorem toAddMonoidHom_fixedPointsLinearSubtype :
     (fixedPointsLinearSubtype R : FixedPoints.addSubgroup K M →ₗ[R] M).toAddMonoidHom =
       (FixedPoints.addSubgroup K M).subtype :=
-  rfl
+  (rfl)
 
 /-- The `R`-linear inclusion of `M ^ K` does not move an element of `M`. -/
 @[simp]
 theorem fixedPointsLinearSubtype_apply (m : FixedPoints.addSubgroup K M) :
     fixedPointsLinearSubtype R m = (m : M) :=
-  rfl
+  (rfl)
 
 variable {G : Type*} [Group G] [DistribMulAction G M] [SMulCommClass G R M] {H : Subgroup G}
   [H.Normal]
