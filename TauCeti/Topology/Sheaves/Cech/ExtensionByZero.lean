@@ -18,7 +18,7 @@ of `j_! F` is the Čech cohomology of `U` with supports in `S'` of `F`:
 
 `Hⁿ_S(X; j_! F) ≅ Hⁿ_S'(U; F)`
 
-(`TauCeti.Topology.supportedCechCohomologyExtendByZeroIso`), naturally in `S` and in `F`. By
+(`TopologicalSpace.Opens.supportedCechCohomologyExtendByZeroIso`), naturally in `S` and in `F`. By
 excision (`TopologicalSpace.Opens.supportedCechCohomologyRestrictIso`) the left side is the Čech
 cohomology of `U` with supports in `S'` of the restriction of `j_! F` to `U`, and that restriction
 is `F` (`TopologicalSpace.Opens.extendByZeroCompSheafRestrictIso`).
@@ -29,7 +29,7 @@ map
 
 `Hⁿ_c(U; F) ⟶ Hⁿ_c(X; j_! F)`
 
-(`TauCeti.Topology.compactSupportCechCohomologyExtendByZero`). On the classes supported in a
+(`TopologicalSpace.Opens.compactSupportCechCohomologyExtendByZero`). On the classes supported in a
 compact subset `K` of `U` it is the inverse of the isomorphism `Hⁿ_K(X; j_! F) ≅ Hⁿ_K(U; F)`
 followed by the structure map of `K`. By Pardon's Lemma A.4.7 it is an isomorphism; that statement
 is not proved in this file, since the colimit defining the target also runs over the compact
@@ -37,9 +37,10 @@ subsets of `X` that are not contained in `U`.
 
 ## Main definitions
 
-* `TauCeti.Topology.supportedCechCohomologyExtendByZeroIso`: `Hⁿ_S(X; j_! F) ≅ Hⁿ_S'(U; F)` for a
-  closed subset `S` of `X` contained in `U`, with trace `S'` on `U`.
-* `TauCeti.Topology.compactSupportCechCohomologyExtendByZero`: the map
+* `TopologicalSpace.Opens.supportedCechCohomologyExtendByZeroIso`:
+  `Hⁿ_S(X; j_! F) ≅ Hⁿ_S'(U; F)` for a closed subset `S` of `X` contained in `U`, with trace `S'`
+  on `U`.
+* `TopologicalSpace.Opens.compactSupportCechCohomologyExtendByZero`: the map
   `Hⁿ_c(U; F) ⟶ Hⁿ_c(X; j_! F)`, natural in `F`.
 
 ## References
@@ -53,11 +54,11 @@ public section
 
 noncomputable section
 
-open CategoryTheory Limits TopologicalSpace Opposite
+open CategoryTheory Limits TopologicalSpace Opposite TauCeti.Topology
 
 universe u v w
 
-namespace TauCeti.Topology
+namespace TopologicalSpace.Opens
 
 variable {A : Type v} [Category.{w} A] [Preadditive A] [HasProducts.{u} A] [HasKernels A]
   [CategoryWithHomology A] [HasZeroObject A] {X : TopCat.{u}} (U : Opens X)
@@ -194,4 +195,4 @@ theorem compactSupportCechCohomologyExtendByZero_naturality
     (_ ≫= U.compactSupportCechCohomologyExtend_naturality n _ ((U.extendByZero A).map φ).hom).trans
       (Category.assoc _ _ _).symm
 
-end TauCeti.Topology
+end TopologicalSpace.Opens

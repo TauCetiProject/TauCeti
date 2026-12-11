@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Adjunction.Triple
+public import Mathlib.CategoryTheory.Limits.Preorder
 public import Mathlib.CategoryTheory.Sites.CoverLifting
+public import TauCeti.CategoryTheory.Comma.Over.KanExtension
 public import TauCeti.CategoryTheory.Comma.Over.Preorder
 public import TauCeti.CategoryTheory.Sites.ExtensionByZero.Basic
 
@@ -24,7 +26,7 @@ adjunction is an isomorphism
 by zero is fully faithful.
 
 Restriction also has a right adjoint, the right Kan extension along `Over.forget U`, whose value
-at `V` is the value at `V ⊓ U`
+at `V` is the value at the binary product `V ⊓ U`
 (`TauCeti.CategoryTheory.hasPointwiseRightKanExtension_overForget_op`); this is where binary
 infima are used. The three functors form an adjoint triple, and since `Over.forget U`
 is fully faithful, the counit of the second adjunction is an isomorphism. In an adjoint triple
