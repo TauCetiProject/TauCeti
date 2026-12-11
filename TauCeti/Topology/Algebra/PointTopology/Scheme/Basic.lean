@@ -224,6 +224,14 @@ theorem overHomOfAlgHom_map {X Y : Over (Spec (.of k))} (ψ : R →ₐ[k] R') (g
 
 end OverHom
 
+/-- The value at a point over `k` that factors through `U` of the pull-back to `U` of a function
+on the base `Spec k` is its image under `algebraMap`. -/
+theorem Points.sectionValue_appLE {f : X ⟶ Spec (.of k)} (x : Points (R := R) f) {U : X.Opens}
+    (h : U ≤ f ⁻¹ᵁ ⊤) (hx : x.val ⁻¹ᵁ U = ⊤) (t : Γ(Spec (.of k), ⊤)) :
+    x.val.sectionValue (f.appLE ⊤ U h t) = algebraMap k R ((Scheme.ΓSpecIso (.of k)).hom t) := by
+  rw [Scheme.Hom.sectionValue_appLE _ _ _ hx, x.property]
+  exact Scheme.Hom.sectionValue_specMap _ t
+
 /-- The value at a point over `k` of the pull-back of a function on the base `Spec k` is its
 image under `algebraMap`. -/
 theorem Points.sectionValue_app_top {f : X ⟶ Spec (.of k)} (x : Points (R := R) f)

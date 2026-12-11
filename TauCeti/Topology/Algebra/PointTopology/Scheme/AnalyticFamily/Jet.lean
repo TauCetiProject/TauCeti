@@ -214,13 +214,12 @@ theorem IsAnalyticFamilyAt.exists_isJet (hφ : IsAnalyticFamilyAt φ w) (v : P) 
       fun t ↦ ?_
     have hle : U ≤ f ⁻¹ᵁ ⊤ := by simp
     -- Near `w`, the pull-back of `t` has a constant value along `φ`.
-    have hc : (fun z ↦ (φ z).val.sectionValue (X.presheaf.map (homOfLE hle).op (f.app ⊤ t)))
+    have hc : (fun z ↦ (φ z).val.sectionValue (f.appLE ⊤ U hle t))
         =ᶠ[𝓝 w] fun _ ↦ algebraMap k 𝕜 ((Scheme.ΓSpecIso (.of k)).hom t) := by
       filter_upwards [hφ.eventually_mem hw] with z hz
-      rw [Scheme.Hom.sectionValue_res _ _ (Scheme.preimage_eq_top_of_closedPoint_mem _ hz),
-        Points.sectionValue_app_top]
-    rw [Scheme.Hom.sectionValue_comp, ← Scheme.Hom.sectionValue_res x₀ (homOfLE hle) hx₀U, hx₀,
-      hc.jetDualNumber_eq, jetDualNumber_const]
+      exact Points.sectionValue_appLE _ hle (Scheme.preimage_eq_top_of_closedPoint_mem _ hz) t
+    rw [← Scheme.Hom.sectionValue_appLE x₀ f hle hx₀U, hx₀, hc.jetDualNumber_eq,
+      jetDualNumber_const]
     exact ((Scheme.Hom.sectionValue_specMap (CommRingCat.ofHom (algebraMap k 𝕜[ε])) t).trans
       (algebraMap_eq_inl' k 𝕜 𝕜 _)).symm
   exact ⟨⟨x₀, hk⟩, (hφ.isJet_iff_of_isAffineOpen hU hw).2 hx₀⟩
