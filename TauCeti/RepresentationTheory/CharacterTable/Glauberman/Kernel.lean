@@ -43,7 +43,7 @@ variable {k Γ S V : Type*} [Field k] [IsAlgClosed k] [CharZero k] [Group Γ] [G
 
 /-- If an extension restricts irreducibly to the fixed subgroup, every element of `Γ`
 is a fixed element times an element on which its character takes its degree. -/
-theorem exists_fixed_inv_mul_character_eq_character_one
+theorem exists_mem_fixedPoints_subgroup_inv_mul_character_eq_character_one
     (hcop : (Nat.card Γ).Coprime (Nat.card S))
     (hsolv : Group.IsSolvable S ∨ Group.IsSolvable Γ)
     (hres : ρ.character ∘ (inl.comp (FixedPoints.subgroup S Γ).subtype) ∈
@@ -63,7 +63,7 @@ theorem exists_fixed_inv_mul_character_eq_character_one
 extension to the fixed subgroup is a signed irreducible character, the sign is positive
 and `Γ = C · ker χ`, expressed by a fixed element and a character equation for every `g`.
 Here `χ` is the character of the restriction of `ρ` to `Γ`. -/
-theorem eq_one_and_exists_fixed_inv_mul_character_eq_character_one
+theorem eq_one_and_exists_mem_fixedPoints_subgroup_inv_mul_character_eq_character_one
     (hcop : (Nat.card Γ).Coprime (Nat.card S))
     (hsolv : Group.IsSolvable S ∨ Group.IsSolvable Γ)
     {ε : ℤˣ} {β : FixedPoints.subgroup S Γ → k}
@@ -83,7 +83,8 @@ theorem eq_one_and_exists_fixed_inv_mul_character_eq_character_one
       have heq : (Module.finrank k V : ℤ) = -(m : ℤ) := by exact_mod_cast hdegree
       have hpos : 0 < m := by simpa using hτ.finrank_pos
       omega
-  refine ⟨hsign, ρ.exists_fixed_inv_mul_character_eq_character_one hcop hsolv ?_⟩
+  refine ⟨hsign,
+    ρ.exists_mem_fixedPoints_subgroup_inv_mul_character_eq_character_one hcop hsolv ?_⟩
   have heq : ρ.character ∘ (inl.comp (FixedPoints.subgroup S Γ).subtype) = β := by
     ext c
     simpa [hsign] using hres c
