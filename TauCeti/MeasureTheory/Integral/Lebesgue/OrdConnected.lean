@@ -18,10 +18,15 @@ many closed intervals whose endpoints lie in `J` and are rational or endpoints o
 particular, a common bound for the integrals over the closed subintervals bounds the integral over
 `J`, for any measure and without any measurability assumption on `J` or on the integrand.
 
+For a measure without atoms, the integrals over two adjacent closed intervals add up to the
+integral over their union.
+
 ## Main statements
 
 * `Set.OrdConnected.setLIntegral_le`: `∫_J h ≤ c` when `∫_{[s, t]} h ≤ c` for all
   `s ≤ t` in `J`.
+* `TauCeti.setLIntegral_Icc_add_setLIntegral_Icc`: `∫_{[a, b]} g + ∫_{[b, c]} g = ∫_{[a, c]} g`
+  for `a ≤ b ≤ c`, if `μ` has no atoms.
 -/
 
 public section
@@ -85,3 +90,17 @@ theorem setLIntegral_le {μ : Measure ℝ} {h : ℝ → ℝ≥0∞} {J : Set ℝ
         · simp [Icc_eq_empty_of_lt hlt]
 
 end Set.OrdConnected
+
+namespace TauCeti
+
+/-- For a measure without atoms, lower integrals over adjacent closed intervals add up. -/
+theorem setLIntegral_Icc_add_setLIntegral_Icc {μ : Measure ℝ} [NullSingletonClass μ]
+    {g : ℝ → ℝ≥0∞} {a b c : ℝ} (hab : a ≤ b) (hbc : b ≤ c) :
+    (∫⁻ x in Icc a b, g x ∂μ) + ∫⁻ x in Icc b c, g x ∂μ = ∫⁻ x in Icc a c, g x ∂μ := by
+  have h : ∫⁻ x in Icc b c, g x ∂μ = ∫⁻ x in Ioc b c, g x ∂μ :=
+    setLIntegral_congr Ioc_ae_eq_Icc.symm
+  have hd : Disjoint (Icc a b) (Ioc b c) :=
+    Set.disjoint_left.2 fun x (h1 : x ∈ Icc a b) (h2 : x ∈ Ioc b c) ↦ (not_lt.2 h1.2) h2.1
+  rw [h, ← lintegral_union measurableSet_Ioc hd, Icc_union_Ioc_eq_Icc hab hbc]
+
+end TauCeti

@@ -9,6 +9,7 @@ public import TauCeti.Analysis.PDE.Parabolic.Galerkin.Semidiscrete
 public import TauCeti.NumericalAnalysis.Parabolic.Projection
 public import TauCeti.NumericalAnalysis.Parabolic.ThetaScheme
 import TauCeti.Analysis.ODE.Gronwall.InnerDeriv
+import TauCeti.MeasureTheory.Integral.Lebesgue.OrdConnected
 
 /-!
 # Error of the backward Euler Galerkin method
@@ -27,8 +28,8 @@ derivative of `ι ∘ u`, the error at the time `n k` is bounded by
 
 ## Main results
 
-* `TauCeti.IsThetaSchemeSolution.norm_succ_le`: **stability of the backward Euler step**,
-  `‖ι (U (n + 1))‖ ≤ ‖ι (U n)‖ + k ‖F n‖` if `a` is nonnegative on `S` and `k ≥ 0`.
+* `TauCeti.IsThetaSchemeSolution.norm_succ_le`: **stability of the θ-scheme step** for
+  `1/2 ≤ θ ≤ 1`, `‖ι (U (n + 1))‖ ≤ ‖ι (U n)‖ + k ‖F n‖` if `a` is nonnegative on `S` and `k ≥ 0`.
 * `TauCeti.PDE.IsStrongSolution.isThetaSchemeSolution_one_of_isRitzProjection`: the Ritz
   projections of a strong solution at the times `n k` solve the backward Euler method with a
   perturbed forcing.
@@ -64,25 +65,52 @@ variable {V H : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
   [NormedAddCommGroup H] [InnerProductSpace ℝ H]
   {ι : V →L[ℝ] H} {A : V →L[ℝ] StrongDual ℝ V} {S : Submodule ℝ V} {k : ℝ}
 
-/-- **Stability of the backward Euler step.** If `a` is nonnegative on the trial space and
-`k ≥ 0`, a solution of the backward Euler method with forcing `F` satisfies
+/-- **Stability of the θ-scheme step**, for `1/2 ≤ θ ≤ 1`, in particular of the backward Euler
+(`θ = 1`) and Crank–Nicolson (`θ = 1/2`) steps. If `a` is nonnegative on the trial space and
+`k ≥ 0`, a solution of the θ-scheme with forcing `F` satisfies
 `‖ι (U (n + 1))‖ ≤ ‖ι (U n)‖ + k ‖F n‖`. -/
-theorem IsThetaSchemeSolution.norm_succ_le {F : ℕ → H} {U : ℕ → V}
-    (h : IsThetaSchemeSolution ι A S 1 k F U) (hnn : ∀ χ ∈ S, 0 ≤ A χ χ) (hk : 0 ≤ k)
-    (n : ℕ) : ‖ι (U (n + 1))‖ ≤ ‖ι (U n)‖ + k * ‖F n‖ := by
-  -- Test the step with `U (n + 1)`.
-  have heq := h.inner_add_eq n (h.mem (n + 1))
-  simp only [mul_one, sub_self, mul_zero, zero_mul, sub_zero, real_inner_self_eq_norm_sq] at heq
-  have h1 := real_inner_le_norm (ι (U n)) (ι (U (n + 1)))
-  have h2 := mul_le_mul_of_nonneg_left (real_inner_le_norm (F n) (ι (U (n + 1)))) hk
-  have h3 := mul_nonneg hk (hnn _ (h.mem (n + 1)))
-  have key : ‖ι (U (n + 1))‖ * ‖ι (U (n + 1))‖ ≤
-      (‖ι (U n)‖ + k * ‖F n‖) * ‖ι (U (n + 1))‖ := by
+theorem IsThetaSchemeSolution.norm_succ_le {θ : ℝ} {F : ℕ → H} {U : ℕ → V}
+    (h : IsThetaSchemeSolution ι A S θ k F U) (hθ : 1 / 2 ≤ θ) (hθ1 : θ ≤ 1)
+    (hnn : ∀ χ ∈ S, 0 ≤ A χ χ) (hk : 0 ≤ k) (n : ℕ) :
+    ‖ι (U (n + 1))‖ ≤ ‖ι (U n)‖ + k * ‖F n‖ := by
+  -- Test the step with `w = θ U (n + 1) + (1 - θ) U n`.
+  set w := θ • U (n + 1) + (1 - θ) • U n
+  have hw : w ∈ S := S.add_mem (S.smul_mem _ (h.mem _)) (S.smul_mem _ (h.mem _))
+  have heq := h.step n w hw
+  set x := ι (U (n + 1))
+  set y := ι (U n)
+  have hιw : ι w = θ • x + (1 - θ) • y := by simp [w, x, y]
+  have hin : ⟪ι (U (n + 1) - U n), ι w⟫_ℝ =
+      θ * ‖x‖ ^ 2 + (1 - 2 * θ) * ⟪x, y⟫_ℝ - (1 - θ) * ‖y‖ ^ 2 := by
+    -- `x` and `y` are local definitions, so `map_sub` gives `ι (U (n + 1) - U n) = x - y`.
+    rw [show ι (U (n + 1) - U n) = x - y from map_sub _ _ _, hιw]
+    simp only [inner_sub_left, inner_add_right, real_inner_smul_right, real_inner_self_eq_norm_sq,
+      real_inner_comm x y]
+    ring
+  -- `s = θ ‖x‖ + (1 - θ) ‖y‖` bounds `‖ι w‖`.
+  have hs : 0 ≤ θ * ‖x‖ + (1 - θ) * ‖y‖ :=
+    add_nonneg (mul_nonneg (by linarith) (norm_nonneg _))
+      (mul_nonneg (by linarith) (norm_nonneg _))
+  have hwn : ‖ι w‖ ≤ θ * ‖x‖ + (1 - θ) * ‖y‖ := by
+    rw [hιw]
+    refine (norm_add_le _ _).trans_eq ?_
+    rw [norm_smul, norm_smul, Real.norm_of_nonneg (by linarith),
+      Real.norm_of_nonneg (by linarith)]
+  -- Since `1 - 2θ ≤ 0`, the left side is at least `(‖x‖ - ‖y‖) s`; the right side is at most
+  -- `k ‖F n‖ s`.
+  have h1 := mul_le_mul_of_nonpos_left (real_inner_le_norm x y) (by linarith : 1 - 2 * θ ≤ 0)
+  have h2 := mul_le_mul_of_nonneg_left (real_inner_le_norm (F n) (ι w)) hk
+  have h3 := mul_le_mul_of_nonneg_left hwn (mul_nonneg hk (norm_nonneg (F n)))
+  have h4 := mul_nonneg hk (hnn w hw)
+  have key : (‖x‖ - ‖y‖) * (θ * ‖x‖ + (1 - θ) * ‖y‖) ≤
+      k * ‖F n‖ * (θ * ‖x‖ + (1 - θ) * ‖y‖) := by
     nlinarith
-  rcases (norm_nonneg (ι (U (n + 1)))).eq_or_lt with h0 | hpos
-  · rw [← h0]
-    positivity
-  · exact le_of_mul_le_mul_right key hpos
+  rcases hs.eq_or_lt with h0 | hpos
+  · -- `s = 0` forces `x = 0`, since `θ > 0`.
+    nlinarith [mul_nonneg (sub_nonneg.2 hθ) (norm_nonneg x),
+      mul_nonneg (sub_nonneg.2 hθ1) (norm_nonneg y), norm_nonneg y,
+      mul_nonneg hk (norm_nonneg (F n))]
+  · exact (sub_le_iff_le_add').1 (le_of_mul_le_mul_right key hpos)
 
 namespace PDE
 
@@ -108,30 +136,6 @@ theorem IsStrongSolution.isThetaSchemeSolution_one_of_isRitzProjection {f : ℝ 
 end PDE
 
 open PDE
-
-/-- The increment of a curve with derivative `φ'` on `[a, b]`, within `[a, ∞)`, is bounded by
-`∫⁻_{[a, b]} ‖φ'‖`. -/
-private theorem enorm_sub_le_lintegral_of_hasDerivWithinAt {φ φ' : ℝ → H} {a b : ℝ}
-    (hab : a ≤ b) (hd : ∀ x ∈ Icc a b, HasDerivWithinAt φ (φ' x) (Ici a) x) :
-    ‖φ b - φ a‖ₑ ≤ ∫⁻ x in Icc a b, ‖φ' x‖ₑ := by
-  have h := enorm_le_enorm_add_lintegral_of_inner_deriv_right_le (f := fun x ↦ φ x - φ a)
-    (f' := φ') (g := fun x ↦ ‖φ' x‖ₑ) hab
-    (fun x hx ↦ ((hd x hx).continuousWithinAt.mono Icc_subset_Ici_self).sub
-      continuousWithinAt_const)
-    (fun x hx ↦ ((hd x (Ioo_subset_Icc_self hx)).mono (Ioi_subset_Ici hx.1.le)).sub_const _)
-    (fun x _ ↦ by
-      rw [← ofReal_norm, ← ofReal_norm, ← ENNReal.ofReal_mul (norm_nonneg _)]
-      exact ENNReal.ofReal_le_ofReal (real_inner_le_norm _ _))
-  simpa using h
-
-/-- Lower integrals over adjacent closed intervals add up. -/
-private theorem lintegral_Icc_add_lintegral_Icc {g : ℝ → ℝ≥0∞} {a b c : ℝ} (hab : a ≤ b)
-    (hbc : b ≤ c) :
-    (∫⁻ x in Icc a b, g x) + ∫⁻ x in Icc b c, g x = ∫⁻ x in Icc a c, g x := by
-  have h : ∫⁻ x in Icc b c, g x = ∫⁻ x in Ioc b c, g x := setLIntegral_congr Ioc_ae_eq_Icc.symm
-  have hd : Disjoint (Icc a b) (Ioc b c) :=
-    Set.disjoint_left.2 fun x (h1 : x ∈ Icc a b) (h2 : x ∈ Ioc b c) ↦ (not_lt.2 h1.2) h2.1
-  rw [h, ← lintegral_union measurableSet_Ioc hd, Icc_union_Ioc_eq_Icc hab hbc]
 
 /-- The defect of the Ritz projections in one backward Euler step from `a` to `a + k` is
 bounded by the integrated Ritz defect of `u'` and `k` times the integral of `‖u2‖`. -/
@@ -223,7 +227,7 @@ theorem backwardEuler_error_le [FiniteDimensional ℝ S]
   have hstep (n : ℕ) : ‖ι (U (n + 1) - Ru (((n + 1 : ℕ) : ℝ) * k))‖ₑ ≤
       ‖ι (U n - Ru (n * k))‖ₑ + ‖ι (Ru ((n + 1) * k) - Ru (n * k)) -
         k • ι (derivWithin u (Ici 0) ((n + 1) * k))‖ₑ := by
-    have h := hθ.norm_succ_le hnn hk.le n
+    have h := hθ.norm_succ_le (by norm_num) le_rfl hnn hk.le n
     simp only [Pi.sub_apply, sub_add_cancel_left, norm_neg, norm_smul, norm_inv,
       Real.norm_eq_abs, abs_of_pos hk, mul_inv_cancel_left₀ hk.ne'] at h
     simp only [← ofReal_norm]
@@ -245,8 +249,8 @@ theorem backwardEuler_error_le [FiniteDimensional ℝ S]
       calc _ ≤ _ := h1
         _ ≤ _ := add_le_add ih (enorm_defect_le hnd hu hu2 hR hRd (hnk n) hk.le)
         _ = _ := by
-          rw [← lintegral_Icc_add_lintegral_Icc (hnk n) (le_add_of_nonneg_right hk.le),
-            ← lintegral_Icc_add_lintegral_Icc (g := fun s ↦ ‖u2 s‖ₑ) (hnk n)
+          rw [← setLIntegral_Icc_add_setLIntegral_Icc (hnk n) (le_add_of_nonneg_right hk.le),
+            ← setLIntegral_Icc_add_setLIntegral_Icc (g := fun s ↦ ‖u2 s‖ₑ) (hnk n)
               (le_add_of_nonneg_right hk.le), mul_add]
           ring
   calc ‖ι (U n - u (n * k))‖ₑ = ‖ι (U n - Ru (n * k)) + ι (Ru (n * k) - u (n * k))‖ₑ := by
