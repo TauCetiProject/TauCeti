@@ -7,6 +7,8 @@ module
 
 public import Mathlib.FieldTheory.Finite.Basic
 import Mathlib.FieldTheory.Finiteness
+import TauCeti.Algebra.Group.Pow
+import TauCeti.Algebra.GroupWithZero.Basic
 
 /-!
 # The order of a finite field and the integers invertible in it
@@ -28,10 +30,10 @@ characteristic: multiplication by `q` is injective on such torsion.
 * `TauCeti.FiniteField.natCard_ne_two_of_sq_add_self_add_one_eq_zero`,
   `TauCeti.FiniteField.natCard_ne_three_of_sq_add_one_eq_zero`: a field with a root of
   `X² + X + 1` is not `𝔽₂`, and one with a root of `X² + 1` is not `𝔽₃`.
+* `TauCeti.FiniteField.forall_pow_add_one_eq_self_iff_dvd`: in a finite field `F`, every element
+  satisfies `x ^ (i + 1) = x` exactly when `#F - 1 ∣ i`.
 * `TauCeti.FiniteField.forall_pow_pow_eq_self_iff_dvd`: in a field with `p ^ n` elements, `1 < p`,
   every element is fixed by `x ↦ x ^ p ^ m` exactly when `n ∣ m`.
-* `TauCeti.finite_of_forall_pow_eq_self`: a domain in which every element is fixed by
-  `x ↦ x ^ n`, for some `1 < n`, is finite.
 * `TauCeti.FiniteField.card_sub_one_dvd_card_sub_one`: in a finite extension `F'/F` of finite
   fields, `#F - 1 ∣ #F' - 1`.
 * `TauCeti.FiniteField.card_div_two_eq_mul_card_div_two`: in a finite extension `F'/F` of finite
@@ -105,21 +107,31 @@ theorem natCard_ne_three_of_sq_add_one_eq_zero {i : F} (hi : i ^ 2 + 1 = 0) :
   have hp : i ^ 3 = i := by simpa [h] using FiniteField.pow_card i
   exact one_ne_zero (by linear_combination hi - i ^ 2 * h3 + i ^ 2 * hi - i * hp : (1 : F) = 0)
 
-/-- In a finite field with `p ^ n` elements, where `1 < p`, every element is fixed by
-`x ↦ x ^ p ^ m` exactly when `n ∣ m`. -/
+/-- In a finite field `F`, every element satisfies `x ^ (i + 1) = x` exactly when `#F - 1 ∣ i`.
+A nonzero element satisfies `x ^ (i + 1) = x` exactly when it satisfies `x ^ i = 1`, so this is
+Mathlib's `FiniteField.forall_pow_eq_one_iff`, stated for the units of `F`, read on the elements
+of `F`. -/
+theorem forall_pow_add_one_eq_self_iff_dvd {i : ℕ} :
+    (∀ x : F, x ^ (i + 1) = x) ↔ Nat.card F - 1 ∣ i := by
+  have := Fintype.ofFinite F
+  rw [Nat.card_eq_fintype_card, ← FiniteField.forall_pow_eq_one_iff]
+  refine ⟨fun h u ↦ Units.ext ?_, fun h x ↦ ?_⟩
+  · simpa using pow_sub_one_eq_one_of_pow_eq_self u.ne_zero (h u)
+  · rcases eq_or_ne x 0 with rfl | hx
+    · simp
+    · exact pow_eq_self_of_pow_sub_one_eq_one i.succ_ne_zero
+        (by simpa using congrArg Units.val (h (Units.mk0 x hx)))
+
+omit [Finite F] in
+/-- In a field with `p ^ n` elements, where `1 < p`, every element is fixed by `x ↦ x ^ p ^ m`
+exactly when `n ∣ m`. This is `TauCeti.FiniteField.forall_pow_add_one_eq_self_iff_dvd` at
+`i = p ^ m - 1`, combined with Mathlib's `Nat.pow_sub_one_dvd_pow_sub_one_iff`, which turns
+`p ^ n - 1 ∣ p ^ m - 1` into `n ∣ m`. -/
 theorem forall_pow_pow_eq_self_iff_dvd {p n m : ℕ} (hp : 1 < p) (hF : Nat.card F = p ^ n) :
     (∀ x : F, x ^ p ^ m = x) ↔ n ∣ m := by
-  have := Fintype.ofFinite F
-  rw [← Nat.pow_sub_one_dvd_pow_sub_one_iff hp, ← hF, Nat.card_eq_fintype_card,
-    ← FiniteField.forall_pow_eq_one_iff]
-  have hm : p ^ m = p ^ m - 1 + 1 := (Nat.sub_add_cancel (Nat.one_le_pow _ _ (by lia))).symm
-  refine ⟨fun h u ↦ Units.ext ?_, fun h x ↦ ?_⟩
-  · rw [Units.val_pow_eq_pow_val, Units.val_one]
-    exact (mul_eq_right₀ u.ne_zero).mp (by rw [← pow_succ, ← hm, h])
-  · rcases eq_or_ne x 0 with rfl | hx
-    · exact zero_pow (by positivity)
-    · rw [hm, pow_succ, ← Units.val_mk0 hx, ← Units.val_pow_eq_pow_val, h, Units.val_one,
-        one_mul]
+  have : Finite F := Nat.finite_of_card_ne_zero (hF ▸ pow_ne_zero _ (by lia))
+  rw [← Nat.pow_sub_one_dvd_pow_sub_one_iff hp, ← hF, ← forall_pow_add_one_eq_self_iff_dvd,
+    Nat.sub_add_cancel (Nat.one_le_pow _ _ (by lia))]
 
 /-! ### The order of a finite field extension -/
 
@@ -153,13 +165,3 @@ theorem card_div_two_eq_mul_card_div_two (hF : Odd (Nat.card F)) :
 end Extension
 
 end TauCeti.FiniteField
-
-namespace TauCeti
-
-/-- A domain in which every element is fixed by `x ↦ x ^ n`, for some `1 < n`, is finite. -/
-theorem finite_of_forall_pow_eq_self {R : Type*} [CommRing R] [IsDomain R] {n : ℕ} (hn : 1 < n)
-    (h : ∀ x : R, x ^ n = x) : Finite R :=
-  Set.finite_univ_iff.mp <| (Polynomial.finite_setOfPred_isRoot
-    (Polynomial.X_pow_sub_X_ne_zero hn)).subset fun x _ ↦ by simp [h]
-
-end TauCeti

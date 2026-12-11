@@ -32,8 +32,6 @@ identifies `ResidueField R` with `L` as an `R₀`-algebra.
   `R₀`-algebra map `ψ : R →ₐ[R₀] L` onto a field `L`.
 * `TauCeti.card_residueField_of_surjective`: along a surjective ring homomorphism of
   local rings, the residue fields have the same number of elements.
-* `TauCeti.charP_residueField_iff`: the residue field has prime characteristic `p` exactly when
-  `p` lies in the maximal ideal.
 * `TauCeti.natCard_residueField_mem_maximalIdeal`: the cast cardinality of the residue field
   lies in the maximal ideal, including when the residue field is infinite.
 * `TauCeti.dvd_natCard_residueField`: any element whose principal ideal contains the maximal
@@ -60,12 +58,6 @@ the maximal ideal. -/
 theorem residue_eq_residue_iff {x y : R} :
     residue R x = residue R y ↔ x - y ∈ maximalIdeal R := by
   rw [← sub_eq_zero, ← map_sub, residue_eq_zero_iff]
-
-/-- The residue field of a local ring has prime characteristic `p` exactly when `p` lies in the
-maximal ideal. -/
-theorem charP_residueField_iff {p : ℕ} (hp : p.Prime) :
-    CharP (ResidueField R) p ↔ (p : R) ∈ maximalIdeal R := by
-  rw [CharP.charP_iff_prime_eq_zero hp, ← map_natCast (residue R), residue_eq_zero_iff]
 
 /-- The cast cardinality of the residue field lies in the maximal ideal. When the residue field
 is infinite, `Nat.card` is zero. -/
