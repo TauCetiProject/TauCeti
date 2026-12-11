@@ -29,8 +29,7 @@ twisted-duality law for Hodge–Tate jumps under a perfect pairing:
 * `PadicComplex.hasHodgeTateJumps_of_rows`: when `Set.range j ∈ 𝓝 1` and every scalar `γ r` is
   eventually fixed near `1`, such a row frame in a finite `R`-basis `e` computes the Hodge–Tate
   jump multiset as `Finset.univ.val.map k`.
-* `PadicComplex.IsHodgeTateFrame`, `PadicComplex.isHodgeTateFrame_of_comp_surjective`,
-  `PadicComplex.toMatrix_eq_of_isHodgeTateFrame`,
+* `PadicComplex.IsHodgeTateFrame`, `PadicComplex.toMatrix_eq_of_isHodgeTateFrame`,
   `PadicComplex.exists_basis_hodgeTateMaps_of_cols`, and
   `PadicComplex.hasHodgeTateJumps_of_cols`: an invertible column Hodge–Tate frame `P` of weights
   `k` in a finite `R`-basis `e` of `T` (satisfying
@@ -38,6 +37,9 @@ twisted-duality law for Hodge–Tate jumps under a perfect pairing:
   `γ r` is eventually fixed near `1`, a `ℂ_[p]`-basis `b` of `T →ₛₗ[γ] ℂ_[p]` with
   `b i ∈ hodgeTateMaps j ρ γ (k i)` and `b i (e l) = P⁻¹ i l`; when `Set.range j ∈ 𝓝 1`, the jump
   multiset is `Finset.univ.val.map k`.
+* `PadicComplex.isHodgeTateFrame_of_comp_surjective`: if `j₁ : Γ →* G` is surjective and
+  `ρ'.comp j₁` admits a column Hodge–Tate frame along `j₂.comp j₁`, then `ρ'` admits the same
+  column Hodge–Tate frame along `j₂`.
 * `PadicComplex.exists_basis_hodgeTateMaps_of_pairing`,
   `PadicComplex.hasHodgeTateJumps_of_pairing`, and `PadicComplex.hodgeTateJump_eq_of_pairing`:
   when `ρ` admits a column Hodge–Tate frame `P` of weights `k` in a finite `R`-basis `e`, scalars
