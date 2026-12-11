@@ -29,6 +29,9 @@ index type over a nontrivial commutative ring is not a unit.
 
 `Matrix.coeff_charpoly_eq_zero_of_card_lt`: the coefficients of `det (X - A)` above the dimension
 vanish.
+
+`Matrix.trace_eq_add_of_charpoly_eq_X_sub_C_mul_X_sub_C`: a square matrix whose characteristic
+polynomial is `(X - a) (X - b)` has trace `a + b`.
 -/
 
 public section
@@ -77,3 +80,13 @@ theorem Matrix.coeff_charpoly_eq_zero_of_card_lt {R ι : Type*} [CommRing R] [Fi
     A.charpoly.coeff k = 0 := by
   nontriviality R
   exact coeff_eq_zero_of_natDegree_lt ((Matrix.charpoly_natDegree_eq_dim A).trans_lt hk)
+
+/-- If the characteristic polynomial of a square matrix is `(X - a) (X - b)`, then its trace is
+`a + b`. -/
+theorem Matrix.trace_eq_add_of_charpoly_eq_X_sub_C_mul_X_sub_C {R ι : Type*} [CommRing R]
+    [Fintype ι] [DecidableEq ι] {M : Matrix ι ι R} {a b : R}
+    (h : M.charpoly = (X - C a) * (X - C b)) : M.trace = a + b := by
+  have h2 := multiset_prod_X_sub_C_nextCoeff ({a, b} : Multiset R)
+  simp only [Multiset.insert_eq_cons, Multiset.map_cons, Multiset.prod_cons, Multiset.map_singleton,
+    Multiset.prod_singleton, Multiset.sum_cons, Multiset.sum_singleton] at h2
+  rw [trace_eq_neg_charpoly_nextCoeff, h, h2, neg_neg]

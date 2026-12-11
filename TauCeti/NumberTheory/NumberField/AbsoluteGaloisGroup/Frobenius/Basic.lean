@@ -61,6 +61,8 @@ of `O`.
   number-field form.
 * `TauCeti.GaloisRep.topologicalClosure_zpowers_sup_inertiaGroup_eq_decompositionGroup`:
   `D_Q = cl⟨σ⟩ ⊔ I_Q` for a Frobenius `σ` at `Q`.
+* `TauCeti.GaloisRep.exists_mem_frobeniusSet_singleton`: over a perfect field, the Frobenius set of
+  a place with finite residue ring is nonempty.
 * `TauCeti.GaloisRep.conj_mem_frobeniusSet`: the Frobenius set is stable under conjugation.
 * `TauCeti.GaloisRep.isAlgClosure_quotient`: `O ⧸ Q` is an algebraic closure of `𝓞 F ⧸ P`.
 * `TauCeti.GaloisRep.isGalois_quotient`: `O ⧸ Q` is Galois over a perfect `𝓞 F ⧸ P`.
@@ -162,6 +164,22 @@ theorem mem_frobeniusSet :
     σ ∈ frobeniusSet Pl ↔ ∃ v ∈ Pl, ∃ Q : Ideal (integralClosure (𝓞 F) (AlgebraicClosure F)),
       Q.IsMaximal ∧ Q.under (𝓞 F) = v.asIdeal ∧ IsArithFrobAtIntegralPrime σ Q :=
   Iff.rfl
+
+/-- **A Frobenius lift exists above every place with finite residue ring.** Over a perfect field,
+if the residue ring of a finite place `v` is finite, some `σ ∈ G_F` is an arithmetic Frobenius at
+some maximal ideal of `O` above `v`, that is, `frobeniusSet {v}` is nonempty. -/
+theorem exists_mem_frobeniusSet_singleton [PerfectField F] (v : HeightOneSpectrum (𝓞 F))
+    [Finite (𝓞 F ⧸ v.asIdeal)] : ∃ σ, σ ∈ frobeniusSet {v} := by
+  have := v.isPrime
+  have : v.asIdeal.IsMaximal :=
+    Ideal.Quotient.maximal_of_isField _ (Finite.isField_of_domain (𝓞 F ⧸ v.asIdeal))
+  obtain ⟨Q, hQ, hQv⟩ := Ideal.exists_maximal_ideal_liesOver_of_isIntegral
+    (S := integralClosure (𝓞 F) (AlgebraicClosure F)) v.asIdeal
+  have hQv : Q.under (𝓞 F) = v.asIdeal := ((Ideal.liesOver_iff _ _).1 hQv).symm
+  have := hQ.isPrime
+  have : Finite (𝓞 F ⧸ Q.under (𝓞 F)) := hQv ▸ ‹Finite (𝓞 F ⧸ v.asIdeal)›
+  obtain ⟨σ, hσ⟩ := exists_isArithFrobAtIntegralPrime Q
+  exact ⟨σ, v, Set.mem_singleton v, Q, hQ, hQv, hσ⟩
 
 /-- A larger set of places has a larger Frobenius set. -/
 theorem frobeniusSet_mono (h : Pl ⊆ Pl') : frobeniusSet Pl ⊆ frobeniusSet Pl' :=

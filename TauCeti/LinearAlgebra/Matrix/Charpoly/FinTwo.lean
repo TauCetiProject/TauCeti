@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.FieldTheory.Separable
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.LinearAlgebra.Matrix.Trace
@@ -69,11 +68,6 @@ Frobenius at `q` are required to have ratio `q`.
   a `2 × 2` matrix of determinant `q s` has characteristic polynomial `(X - a) (X - q a)` exactly
   when `trace ^ 2 = (q + 1) ^ 2 s` and `s` is a square. It is read off from the quadratic
   criterion `Polynomial.exists_X_sub_C_mul_X_sub_C_mul_eq_iff`.
-* `Matrix.trace_eq_add_of_charpoly_eq_fin_two`: over a commutative ring, a `2 × 2` matrix with
-  characteristic polynomial `(X - a) (X - b)` has trace `a + b`.
-* `Matrix.separable_charpoly_of_charpoly_eq_fin_two`, `Matrix.ne_scalar_of_charpoly_eq_fin_two`:
-  over a field, if moreover `b ≠ a`, the characteristic polynomial is separable and the matrix is
-  not scalar.
 
 ## Provenance
 
@@ -230,42 +224,5 @@ theorem exists_charpoly_eq_X_sub_C_mul_X_sub_C_mul_iff_fin_two (A : Matrix (Fin 
       A.trace ^ 2 = (q + 1) ^ 2 * s ∧ IsSquare s := by
   rw [← Polynomial.exists_X_sub_C_mul_X_sub_C_mul_eq_iff hq, charpoly_fin_two, hA]
   exact exists_congr fun _ => eq_comm
-
-end Matrix
-
-namespace Matrix
-
-open Polynomial
-
-/-- If the characteristic polynomial of a `2 × 2` matrix is `(X - a) (X - b)`, then its trace is
-`a + b`. -/
-theorem trace_eq_add_of_charpoly_eq_fin_two {R : Type*} [CommRing R]
-    {M : Matrix (Fin 2) (Fin 2) R} {a b : R} (h : M.charpoly = (X - C a) * (X - C b)) :
-    M.trace = a + b := by
-  nontriviality R
-  rw [trace_eq_neg_charpoly_nextCoeff, h, (monic_X_sub_C _).nextCoeff_mul (monic_X_sub_C _),
-    nextCoeff_X_sub_C, nextCoeff_X_sub_C]
-  ring
-
-variable {K : Type*} [Field K] {M : Matrix (Fin 2) (Fin 2) K} {a b : K}
-
-/-- A `2 × 2` matrix with characteristic polynomial `(X - a) (X - b)` for distinct `a ≠ b` has a
-separable characteristic polynomial. -/
-theorem separable_charpoly_of_charpoly_eq_fin_two (h : M.charpoly = (X - C a) * (X - C b))
-    (hba : b ≠ a) : M.charpoly.Separable := by
-  rw [h]
-  exact separable_X_sub_C.mul separable_X_sub_C <| isCoprime_X_sub_C_of_isUnit_sub <|
-    (sub_ne_zero.2 hba.symm).isUnit
-
-/-- A `2 × 2` matrix with characteristic polynomial `(X - a) (X - b)` for distinct `a ≠ b` is not a
-scalar matrix. -/
-theorem ne_scalar_of_charpoly_eq_fin_two (h : M.charpoly = (X - C a) * (X - C b)) (hba : b ≠ a)
-    (c : K) : M ≠ scalar (Fin 2) c := by
-  intro hM
-  have hroot : M.charpoly.IsRoot a := by simp [h]
-  have htr := trace_eq_add_of_charpoly_eq_fin_two h
-  rw [hM] at hroot htr
-  have hac : a = c := by simpa [scalar_apply, charpoly_diagonal, sub_eq_zero] using hroot
-  exact hba (by simpa [hac, scalar_apply, trace_diagonal, two_mul] using htr.symm)
 
 end Matrix
