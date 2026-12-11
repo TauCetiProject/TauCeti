@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.FieldTheory.Separable
+public import Mathlib.RingTheory.Etale.Locus
 public import Mathlib.RingTheory.Smooth.Fiber
 public import Mathlib.RingTheory.Smooth.Flat
 public import TauCeti.RingTheory.Unramified.LocalRing
-import Mathlib.RingTheory.Etale.Locus
+import Mathlib.RingTheory.Etale.Field
 import Mathlib.RingTheory.Flat.TorsionFree
 import Mathlib.RingTheory.Localization.LocalizationLocalization
 import TauCeti.RingTheory.Smooth.Fiber.Basic
@@ -46,6 +48,11 @@ at `q`; with formal unramifiedness it is étale over `R` at `q`.
   instance a discrete valuation ring, and `S_q` is a domain but not a field, then flatness is
   automatic, so `S` is étale over `R` at `q` as soon as it is unramified there. This is the case of
   dimension one of purity of the branch locus.
+* `Algebra.isEtaleAt_bot_of_formallyEtale`: a domain `S` whose fraction field is formally étale
+  over `R` is étale over `R` at `⊥`; `Algebra.isEtaleAt_bot_of_isSeparable` is the case of a
+  domain `R` and a separable extension of fraction fields.
+* `Algebra.exists_etale_away_of_formallyEtale`: if moreover `S` is finitely presented over `R`,
+  then `S[1/δ]` is étale over `R` for some nonzero `δ : S`.
 
 ## References
 
@@ -55,6 +62,11 @@ at `q`; with formal unramifiedness it is étale over `R` at `q`.
   from flatness and a smooth fibre.
 * [The Stacks Project, Lemma 58.21.4 (0BMB)](https://stacks.math.columbia.edu/tag/0BMB), purity of
   the branch locus, whose proof starts from the case of dimension one.
+* `Algebra.isEtaleAt_bot_of_formallyEtale`, `Algebra.isEtaleAt_bot_of_isSeparable` and
+  `Algebra.exists_etale_away_of_formallyEtale` are adapted and generalized from `grh-lean` (https://github.com/lsernau/grh-lean, Apache 2.0,
+  Copyright 2026 Anthropic, PBC), file `src/Lib/Cohomology/PointClass/LinearIndependence.lean`
+  (`exists_etale_away_of_isAlgebraic`), through the closed TauCetiProject/TauCeti#52226 by
+  weiwensangsang.
 -/
 
 public section
@@ -121,6 +133,36 @@ theorem IsEtaleAt.of_isUnramifiedAt_of_isDedekindDomain [FinitePresentation R S]
   have := FormallyUnramified.faithfulSMul_of_not_isField (R := Rp) hq
   have : Module.Flat R (Localization.AtPrime q) := .trans R Rp _
   exact .of_flat_of_isUnramifiedAt q
+
+/-- A domain `S` over `R` whose fraction field `L` is formally étale over `R` is étale over `R` at
+the zero ideal. -/
+theorem isEtaleAt_bot_of_formallyEtale (L : Type*) [IsDomain S] [Field L] [Algebra S L]
+    [IsFractionRing S L] [Algebra R L] [IsScalarTower R S L] [FormallyEtale R L] :
+    IsEtaleAt R (⊥ : Ideal S) := by
+  -- the local ring of `S` at `⊥` is the fraction field `L`
+  have : IsLocalization (nonZeroDivisors S) (Localization (⊥ : Ideal S).primeCompl) := by
+    rw [← Ideal.primeCompl_bot]; infer_instance
+  exact FormallyEtale.of_equiv ((IsLocalization.algEquiv (nonZeroDivisors S) L
+    (Localization (⊥ : Ideal S).primeCompl)).restrictScalars R)
+
+/-- A domain `S` over a domain `R` whose fraction field `L` is separable over the fraction field `K`
+of `R` is étale over `R` at the zero ideal. -/
+theorem isEtaleAt_bot_of_isSeparable (K L : Type*) [IsDomain S] [Field K] [Field L] [Algebra R K]
+    [IsFractionRing R K] [Algebra S L] [IsFractionRing S L] [Algebra R L] [IsScalarTower R S L]
+    [Algebra K L] [IsScalarTower R K L] [Algebra.IsSeparable K L] : IsEtaleAt R (⊥ : Ideal S) := by
+  have : FormallyEtale R K := .of_isLocalization (nonZeroDivisors R)
+  have : FormallyEtale K L := .of_isSeparable K L
+  have : FormallyEtale R L := .comp R K L
+  exact isEtaleAt_bot_of_formallyEtale L
+
+/-- A finitely presented domain `S` over `R` whose fraction field `L` is formally étale over `R`
+has a nonzero `δ : S` with `S[1/δ]` étale over `R`. -/
+theorem exists_etale_away_of_formallyEtale (L : Type*) [FinitePresentation R S] [IsDomain S]
+    [Field L] [Algebra S L] [IsFractionRing S L] [Algebra R L] [IsScalarTower R S L]
+    [FormallyEtale R L] : ∃ δ : S, δ ≠ 0 ∧ Etale R (Localization.Away δ) := by
+  have : IsEtaleAt R (⊥ : Ideal S) := isEtaleAt_bot_of_formallyEtale L
+  obtain ⟨δ, hδ, het⟩ := exists_etale_of_isEtaleAt (R := R) (⊥ : Ideal S)
+  exact ⟨δ, by simpa [Ideal.mem_bot] using hδ, het⟩
 
 /-- If `S_f` is formally étale over `R`, then `S` is étale over `R` at every prime not containing
 `f`. -/
