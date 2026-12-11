@@ -21,7 +21,6 @@ This file collects general facts about paths and cycles in a simple graph, compl
 * `SimpleGraph.Walk.exists_mem_support_ne_ne`: a walk between distinct nonadjacent vertices
   visits an internal vertex.
 * `SimpleGraph.Walk.IsPath.start_notMem_tail_support`: a path does not return to its start.
-* `SimpleGraph.Walk.IsPath.ne_of_length_pos`: the ends of a path of positive length differ.
 * `SimpleGraph.Walk.IsPath.exists_support_eq_cons_append`: the support of a path between distinct
   endpoints splits as `a :: (I ++ [b])` with duplicate-free internal vertices and adjacent
   predecessor and successor sublists.
@@ -63,12 +62,6 @@ theorem IsPath.start_notMem_tail_support {u v : V} {p : G.Walk u v} (hp : p.IsPa
   have h := hp.support_nodup
   rw [← cons_tail_support] at h
   exact (List.nodup_cons.1 h).1
-
-/-- The two ends of a path of positive length are distinct. -/
-theorem IsPath.ne_of_length_pos {u v : V} {p : G.Walk u v} (hp : p.IsPath)
-    (hlen : 0 < p.length) : u ≠ v := by
-  rintro rfl
-  exact hlen.ne' (isPath_iff_nil.mp hp).length_eq_zero
 
 /-- An edge of `G` outside a subgraph `F` closes a path in `F` into a cycle in `G`. -/
 theorem IsPath.cons_mapLe_isCycle {F : SimpleGraph V} {u v : V} {p : F.Walk v u}

@@ -193,7 +193,8 @@ private theorem not_twoDoubleEdgePath_of_all_one [DecidableEq K] (h : B.IsSkewSy
     rcases Nat.eq_zero_or_pos p.length with hp0 | hpos
     · have := SimpleGraph.Walk.eq_of_length_eq_zero hp0
       subst this; exact hne Sym2.eq_swap
-    · exact hacyc.ne_of_adj_start_of_adj_end (hp.ne_of_length_pos hpos)
+    · exact hacyc.ne_of_adj_start_of_adj_end
+        (hp.nil_iff_eq.not.mp (SimpleGraph.Walk.not_nil_iff_lt_length.mpr hpos))
         hy₁.symm hy₁_off hy₂ rfl
   have hinj := twoDoubleEdgePathMap_injective hp hy₁_off hy₂_off hy₁₂
   refine ExchangeDiagram.not_isTwoFinite_twoDoubleEdgePath p.length
@@ -543,7 +544,8 @@ private theorem degree_le_two_of_exists_weight_eq_two [DecidableEq K] (h : B.IsS
   have hd_far : ∀ r, d r ≠ far := fun r ↦ by
     rcases Nat.eq_zero_or_pos p.length with hp0 | hpos
     · simpa [ex, hp0] using hd_ne r
-    · exact htree.isAcyclic.ne_of_adj_start_of_adj_end (hp.ne_of_length_pos hpos)
+    · exact htree.isAcyclic.ne_of_adj_start_of_adj_end
+        (hp.nil_iff_eq.not.mp (SimpleGraph.Walk.not_nil_iff_lt_length.mpr hpos))
         (hd_adj r) (hd_off r) hfar_adj
   have hd_w : ∀ r, h.diagram.weight c (d r) = 1 := fun r ↦
     (h.weight_eq_one_or_two_of_adj htwo hno3 (hd_adj r)).resolve_right fun h2 ↦ by

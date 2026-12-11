@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.SimpleGraph.Acyclic
+public import TauCeti.Combinatorics.SimpleGraph.Contract
 public import TauCeti.Data.List.OneDegenerateOrder
 import TauCeti.Combinatorics.SimpleGraph.SpanningForest
 
@@ -44,8 +45,8 @@ and a finite one is a forest exactly when equality holds.
   `adj_getVert_iff_eq_length` restate this as an adjacency characterization.
 * `SimpleGraph.IsAcyclic.not_adj_of_adj_of_adj`: an acyclic graph is triangle-free, so the ends
   of a path `a - b - c` are not adjacent.
-* `SimpleGraph.isAcyclic_contract_degree_two`: contracting a vertex of degree two, replacing its
-  two edges by an edge between its neighbours, preserves acyclicity.
+* `SimpleGraph.isAcyclic_contract_degree_two`: contracting a vertex of degree two into one of its
+  two neighbours (`SimpleGraph.contract`) preserves acyclicity.
 * `SimpleGraph.IsAcyclic.ne_of_adj_start_of_adj_end`: an off-walk neighbour of a walk's start
   differs from every neighbour of its end.
 * `SimpleGraph.IsAcyclic.not_adj_of_adj_start_of_adj_end`: when both lie off the walk, such a
@@ -259,14 +260,11 @@ theorem IsAcyclic.not_adj_of_adj_of_adj {V : Type*} {G : SimpleGraph V} (hG : G.
   · exact G.isIndepSet_neighborSet_of_triangleFree hG.cliqueFree_three b hab.symm hbc hac
 
 /-- **Contracting a degree-two vertex preserves acyclicity.** If `v` has exactly the two distinct
-neighbours `a` and `b` in an acyclic graph `G`, then any graph `G'` on the remaining vertices whose
-edges are those of `G` together with an edge `a - b` is acyclic. -/
+neighbours `a` and `b` in an acyclic graph `G`, then the contraction `G.contract a v`, whose edges
+are those of `G - v` together with an edge `a - b`, is acyclic. -/
 theorem isAcyclic_contract_degree_two {V : Type*} {G : SimpleGraph V}
-    (hacyc : G.IsAcyclic) {v a b : V} (hab : a ≠ b) (hnb : ∀ x, G.Adj v x ↔ x = a ∨ x = b)
-    {G' : SimpleGraph {x : V // x ≠ v}}
-    (hG' : ∀ x y : {x : V // x ≠ v}, G'.Adj x y ↔
-      (x.val = a ∧ y.val = b) ∨ (x.val = b ∧ y.val = a) ∨ G.Adj x.val y.val) :
-    G'.IsAcyclic := by
+    (hacyc : G.IsAcyclic) {v a b : V} (hab : a ≠ b) (hnb : ∀ x, G.Adj v x ↔ x = a ∨ x = b) :
+    (G.contract a v).IsAcyclic := by
   classical
   have ha : a ≠ v := fun h ↦ (G.ne_of_adj ((hnb a).mpr (Or.inl rfl))) h.symm
   have hb : b ≠ v := fun h ↦ (G.ne_of_adj ((hnb b).mpr (Or.inr rfl))) h.symm
@@ -290,19 +288,17 @@ theorem isAcyclic_contract_degree_two {V : Type*} {G : SimpleGraph V}
     have hv₀ : v ∈ q₀.support := by simp [q₀]
     rw [← congrArg (fun r : G.Path a b ↦ (r : G.Walk a b).support) heq] at hv₀
     exact hv_not (Walk.support_toPath_subset_support q hv₀)
-  have hsup : G' ≤ H ⊔ edge a' b' := by
+  have hsup : G.contract a v ≤ H ⊔ edge a' b' := by
     intro x y hxy
-    rw [sup_adj, edge_adj]
-    rcases (hG' x y).mp hxy with ⟨hx, hy⟩ | ⟨hx, hy⟩ | hxy'
-    · have hx' : x = a' := Subtype.ext hx
-      have hy' : y = b' := Subtype.ext hy
-      subst hx' hy'
-      exact Or.inr ⟨Or.inl ⟨rfl, rfl⟩, ne_of_apply_ne Subtype.val hab⟩
-    · have hx' : x = b' := Subtype.ext hx
-      have hy' : y = a' := Subtype.ext hy
-      subst hx' hy'
-      exact Or.inr ⟨Or.inr ⟨rfl, rfl⟩, ne_of_apply_ne Subtype.val hab.symm⟩
-    · exact Or.inl hxy'
+    rw [contract_adj, hnb, hnb] at hxy
+    obtain ⟨hne, h | ⟨hx, hy | hy⟩ | ⟨hy, hx | hx⟩⟩ := hxy
+    · exact Or.inl h
+    · exact absurd (Subtype.ext (hx.trans hy.symm)) hne
+    · rw [sup_adj, edge_adj]
+      exact Or.inr ⟨Or.inl ⟨Subtype.ext hx, Subtype.ext hy⟩, hne⟩
+    · exact absurd (Subtype.ext (hx.trans hy.symm)) hne
+    · rw [sup_adj, edge_adj]
+      exact Or.inr ⟨Or.inr ⟨Subtype.ext hx, Subtype.ext hy⟩, hne⟩
   exact (hH_acyc.sup_edge_of_not_reachable hnot_reach).anti hsup
 
 /-- A nonempty finite regular forest has degree at most one. -/

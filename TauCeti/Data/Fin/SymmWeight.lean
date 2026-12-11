@@ -22,6 +22,7 @@ on `Fin m` described by formulas in the indices, such as the affine Dynkin trees
 
 ## Main results
 
+* `TauCeti.symmFinWeight_def`: the defining case split of `symmFinWeight f`.
 * `TauCeti.symmFinWeight_symm`: `symmFinWeight f` is symmetric.
 * `TauCeti.symmFinWeight_self`: `symmFinWeight f` vanishes on the diagonal.
 * `TauCeti.symmFinWeight_of_lt`: `symmFinWeight f i j = f i j` when `i < j`.
@@ -35,11 +36,19 @@ variable {α : Type*} [Zero α] {m : ℕ}
 
 /-- The symmetric function on `Fin m` with zero diagonal determined by its upper-triangular values:
 at `i < j` it is `f i j`, at `j < i` it is `f j i`, and on the diagonal it is `0`. -/
-@[expose]
 def symmFinWeight (f : ℕ → ℕ → α) (i j : Fin m) : α :=
   if i.val < j.val then f i.val j.val
   else if j.val < i.val then f j.val i.val
   else 0
+
+/-- Unfolding `symmFinWeight f`: it is `f i j` above the diagonal, `f j i` below it, and `0` on
+the diagonal. -/
+theorem symmFinWeight_def (f : ℕ → ℕ → α) (i j : Fin m) :
+    symmFinWeight f i j =
+      if i.val < j.val then f i.val j.val
+      else if j.val < i.val then f j.val i.val
+      else 0 :=
+  (rfl)
 
 /-- `symmFinWeight f` is symmetric. -/
 theorem symmFinWeight_symm (f : ℕ → ℕ → α) (i j : Fin m) :

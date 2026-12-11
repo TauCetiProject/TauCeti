@@ -417,14 +417,14 @@ theorem not_isTwoFinite_twoDoubleEdgePath :
       (∀ i j, Γ.weight i j = twoDoubleEdgePathWeight n i j) → ¬Γ.IsTwoFinite
   | 0, Γ, hw, hΓ => by
     have h01 : Γ.graph.Adj 0 1 := (Γ.graph_adj_iff_weight_pos 0 1).mpr (by
-      rw [hw]; norm_num [twoDoubleEdgePathWeight, symmFinWeight])
+      rw [hw]; norm_num [twoDoubleEdgePathWeight, symmFinWeight_def])
     have h12 : Γ.graph.Adj 1 2 := (Γ.graph_adj_iff_weight_pos 1 2).mpr (by
-      rw [hw]; norm_num [twoDoubleEdgePathWeight, symmFinWeight])
+      rw [hw]; norm_num [twoDoubleEdgePathWeight, symmFinWeight_def])
     have h02 : ¬Γ.graph.Adj 0 2 := by
-      rw [graph_adj_iff_weight_pos, hw]; norm_num [twoDoubleEdgePathWeight, symmFinWeight]
+      rw [graph_adj_iff_weight_pos, hw]; norm_num [twoDoubleEdgePathWeight, symmFinWeight_def]
     have hmul := hΓ.mul_weight_le_three_of_not_adj h01 h12 (by decide) h02
     rw [hw 0 1, hw 1 2] at hmul
-    norm_num [twoDoubleEdgePathWeight, symmFinWeight] at hmul
+    norm_num [twoDoubleEdgePathWeight, symmFinWeight_def] at hmul
   | n + 1, Γ, hw, hΓ =>
     not_isTwoFinite_of_contract_symmFinWeight 0 1 2 (by omega) (by omega) (by omega) (c := 2)
       hw (fun hw' ↦ not_isTwoFinite_twoDoubleEdgePath n hw')
@@ -474,7 +474,7 @@ theorem not_isTwoFinite_forkedDoubleEdge :
     refine not_isTwoFinite_affineB3 (Γ := Γ.subdiagram σ) (fun i j ↦ ?_) (hΓ.subdiagram σ.injective)
     rw [subdiagram_weight, hw]
     fin_cases i <;> fin_cases j <;>
-      simp [σ, Equiv.swap_apply_def, forkedDoubleEdgeWeight, symmFinWeight, affineB3Weight]
+      simp [σ, Equiv.swap_apply_def, forkedDoubleEdgeWeight, symmFinWeight_def, affineB3Weight]
   | n + 1, Γ, hw, hΓ =>
     not_isTwoFinite_of_contract_symmFinWeight 0 3 4 (by omega) (by omega) (by omega)
       (c := if n = 0 then 2 else 1) hw (fun hw' ↦ not_isTwoFinite_forkedDoubleEdge n hw')
@@ -524,7 +524,7 @@ theorem not_isTwoFinite_doubleFork :
     refine not_isTwoFinite_affineD5 (Γ := Γ) (fun i j ↦ ?_) hΓ
     rw [hw]
     fin_cases i <;> fin_cases j <;>
-      norm_num [doubleForkWeight, symmFinWeight, affineD5Weight]
+      norm_num [doubleForkWeight, symmFinWeight_def, affineD5Weight]
   | n + 1, Γ, hw, hΓ =>
     not_isTwoFinite_of_contract_symmFinWeight 0 3 4 (by omega) (by omega) (by omega) (c := 1)
       hw (fun hw' ↦ not_isTwoFinite_doubleFork n hw')

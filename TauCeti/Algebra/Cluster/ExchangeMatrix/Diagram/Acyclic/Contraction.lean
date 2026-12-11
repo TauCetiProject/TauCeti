@@ -131,14 +131,23 @@ theorem IsTwoFinite.exists_contract_degree_two [Finite K]
     (hgr ▸ hacyc.not_adj_of_adj_of_adj hav_adj hvb_adj))
   have hw' := weight_contract_degree_two hnb hw hgr hav hvb hab0
   refine ⟨_, (hΓ₁.mutation v).subdiagram Subtype.val_injective, ?_, hw'⟩
-  refine SimpleGraph.isAcyclic_contract_degree_two hacyc hab hnb fun x y ↦ ?_
-  rw [graph_adj_iff_weight_pos, hw' x y]
+  suffices hgr' : ((Γ₁.mutation v).subdiagram (Subtype.val : {x : K // x ≠ v} → K)).graph =
+      Γ.graph.contract a v by
+    rw [hgr']
+    exact SimpleGraph.isAcyclic_contract_degree_two hacyc hab hnb
+  ext x y
+  rw [graph_adj_iff_weight_pos, hw' x y, SimpleGraph.contract_adj, hnb, hnb,
+    ← Subtype.coe_ne_coe]
   split_ifs with hxy
   · have hwpos : 0 < Γ.weight a v * Γ.weight v b :=
       mul_pos ((Γ.graph_adj_iff_weight_pos a v).mp hav_adj)
         ((Γ.graph_adj_iff_weight_pos v b).mp hvb_adj)
-    exact iff_of_true hwpos (by tauto)
+    refine iff_of_true hwpos ⟨?_, by tauto⟩
+    rcases hxy with ⟨hx, hy⟩ | ⟨hx, hy⟩ <;> rw [hx, hy] <;> [exact hab; exact hab.symm]
   · rw [← Γ.graph_adj_iff_weight_pos]
-    tauto
+    refine ⟨fun h ↦ ⟨h.ne, Or.inl h⟩, ?_⟩
+    rintro ⟨hne, h | ⟨hx, hy | hy⟩ | ⟨hy, hx | hx⟩⟩
+    exacts [h, absurd (hx.trans hy.symm) hne, absurd (Or.inl ⟨hx, hy⟩) hxy,
+      absurd (hx.trans hy.symm) hne, absurd (Or.inr ⟨hx, hy⟩) hxy]
 
 end TauCeti.ExchangeDiagram
