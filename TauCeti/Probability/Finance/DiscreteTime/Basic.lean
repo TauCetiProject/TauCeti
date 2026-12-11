@@ -133,6 +133,17 @@ theorem gains_ae_eq_zero_of_ae_eq {mΩ : MeasurableSpace Ω} {P : Measure Ω}
   rw [gains_eq_sum]
   exact sum_eq_zero fun s hs ↦ by simp [hω s hs]
 
+/-- Up to a horizon `n`, the gains at `t ≤ n` are the elementary integrals of the strategy that
+trades at the dates `0, 1, …, n`, evaluated at `t`. -/
+theorem gains_eq_sum_simpleGains (X H : ℕ → Ω → Fin d → ℝ) {t n : ℕ} (htn : t ≤ n) :
+    gains X H t = ∑ i, simpleGains id n (fun s ω ↦ H s ω i) (fun s ω ↦ X s ω i) t := by
+  ext ω
+  rw [gains_def, Finset.sum_apply]
+  exact sum_congr rfl fun i _ ↦
+    (simpleGains_apply_eq_sum (τ := id) (a := fun s ω ↦ H s ω i) (monotone_id.monotoneOn _)
+      le_rfl _ ω).trans (simpleGains_apply_eq_sum (τ := id) (a := fun s ω ↦ H s ω i)
+        (monotone_id.monotoneOn _) htn (fun s ω ↦ X s ω i) ω).symm
+
 section Measurability
 
 variable {mΩ : MeasurableSpace Ω} {ℱ : Filtration ℕ mΩ}

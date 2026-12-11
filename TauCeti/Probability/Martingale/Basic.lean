@@ -48,7 +48,9 @@ whose composition with `π` is a martingale, is a martingale for the image measu
 `s` of finite measure is a martingale on the subtype `s` for the pulled back filtration and measure
 (`MeasureTheory.Martingale.comp_subtypeVal`). Scaling the measure by a finite constant preserves
 σ-finiteness relative to a filtration (an instance) and martingales on σ-finite filtrations
-(`MeasureTheory.Martingale.smul_measure`). Combining these, a martingale for
+(`MeasureTheory.Martingale.smul_measure`), and a process that is a martingale for two measures, each
+σ-finite on every level, is a martingale for their sum (`MeasureTheory.Martingale.add_measure`).
+Combining these, a martingale for
 a finite measure whose levels up to time `n` take finitely many values factors, up to time `n`,
 through a measurable map onto some `Fin N`, for the image measure
 (`MeasureTheory.Martingale.exists_fin_factor_of_finite_range`), and for a nonzero finite measure
@@ -238,6 +240,19 @@ theorem Martingale.smul_measure [SigmaFiniteFiltration μ ℱ] (hX : Martingale 
     (hX.integrable i).smul_measure ENNReal.coe_ne_top).2 fun i j hij A hA ↦ ?_
   rw [Measure.restrict_smul, integral_smul_nnreal_measure, integral_smul_nnreal_measure,
     hX.setIntegral_eq hij hA]
+
+/-- A process that is a martingale for two measures, each σ-finite on every level of the
+filtration, is a martingale for their sum. -/
+theorem Martingale.add_measure {ν : Measure Ω} [SigmaFiniteFiltration μ ℱ]
+    [SigmaFiniteFiltration ν ℱ] (hμ : Martingale X ℱ μ) (hν : Martingale X ℱ ν) :
+    Martingale X ℱ (μ + ν) := by
+  have : SigmaFiniteFiltration (μ + ν) ℱ :=
+    ⟨fun i ↦ by rw [trim_add]; infer_instance⟩
+  refine (hμ.stronglyAdapted.martingale_iff_setIntegral_eq fun i ↦
+    (hμ.integrable i).add_measure (hν.integrable i)).2 fun i j hij A hA ↦ ?_
+  rw [Measure.restrict_add, integral_add_measure (hμ.integrable i).integrableOn
+      (hν.integrable i).integrableOn, integral_add_measure (hμ.integrable j).integrableOn
+      (hν.integrable j).integrableOn, hμ.setIntegral_eq hij hA, hν.setIntegral_eq hij hA]
 
 end Transfer
 
