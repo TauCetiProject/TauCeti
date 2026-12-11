@@ -125,8 +125,8 @@ theorem isIso_appTop_pullback_snd_of_forall_isAffine_isLocallyNoetherian
     R.specAdjoinFinsetDiagramToSpec B ≫ (Functor.const _).map S.isoSpec.inv
   have hb (j : (Finset B)ᵒᵖ) : c.π.app j ≫ t.app j = b := by
     have h : c.π.app j ≫ t.app j = e.hom ≫ k.π.app j ≫
-        (R.specAdjoinFinsetDiagramToSpec B).app j ≫ S.isoSpec.inv :=
-      Category.assoc _ _ _
+        (R.specAdjoinFinsetDiagramToSpec B).app j ≫ S.isoSpec.inv := by
+      simp only [c, t, Cone.extend_π, NatTrans.comp_app, Functor.const_map_app, Category.assoc]
     -- The stage structure maps factor the structure map of the cone point `Spec B`.
     rw [h, reassoc_of% (R.specAdjoinFinsetCone_fac B j)]
     exact (Scheme.isoSpec_hom_naturality_assoc b S.isoSpec.inv).trans (by simp)
