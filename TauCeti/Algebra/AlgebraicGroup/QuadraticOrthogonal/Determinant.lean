@@ -11,8 +11,9 @@ public import TauCeti.Algebra.AlgebraicGroup.Product
 public import TauCeti.Algebra.AlgebraicGroup.QuadraticOrthogonal.DetKernel
 public import TauCeti.Algebra.AlgebraicGroup.RootsOfUnity.Basic
 public import TauCeti.Algebra.Group.Prod
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Scalar
 public import TauCeti.LinearAlgebra.QuadraticForm.DiscrNondegenerate
+import TauCeti.Algebra.Group.Pow
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Scalar
 
 /-!
 # The determinant on an orthogonal group scheme, and `O(q) = μ₂ × SO(q)` in odd rank
@@ -53,9 +54,9 @@ bijective on points with values in every `R`-algebra (`scalarMulPoints_bijective
 group scheme `SO(q)`, and this is the isomorphism `μ₂ × SO(q) ≅ O(q)`. For `n` even the kernel is
 the antidiagonal `μ₂`, so there is no such decomposition.
 
-In rank one `ker(det)` is trivial (`detKernelPointsSubgroup_fin_one`), and the orthogonal group
-of a nondegenerate form is `μ₂` (`mem_pointsSubgroup_fin_one_iff`). For `q = x²` over `𝔽₂` this
-exhibits an orthogonal group scheme of a nondegenerate form that is not smooth.
+In rank one `ker(det)` is trivial (`detKernelPointsSubgroup_fin_one_eq_bot`), and the orthogonal
+group of a nondegenerate form is `μ₂` (`mem_pointsSubgroup_fin_one_iff`). For `q = x²` over `𝔽₂`
+this exhibits an orthogonal group scheme of a nondegenerate form that is not smooth.
 
 ## Main definitions
 
@@ -186,24 +187,18 @@ when `g` is the scalar matrix of `ζ`. As `g` has determinant one, this forces `
 theorem mem_ker_scalarMulPoints_iff (p : rootsOfUnity 2 A × detKernelPointsSubgroup R n q A) :
     p ∈ (scalarMulPoints R n q A).ker ↔
       (p.2 : GL (Fin n) A) = Matrix.GeneralLinearGroup.scalar (Fin n) (p.1 : Aˣ) := by
-  have hζ : (p.1 : Aˣ) * (p.1 : Aˣ) = 1 := by
-    rw [← sq]
-    exact (mem_rootsOfUnity 2 _).mp p.1.property
-  rw [MonoidHom.mem_ker, Subtype.ext_iff, coe_scalarMulPoints, OneMemClass.coe_one]
-  constructor
-  · intro h
-    rw [← mul_one (Matrix.GeneralLinearGroup.scalar (Fin n) (p.1 : Aˣ)), ← h, ← mul_assoc,
-      ← map_mul, hζ, map_one, one_mul]
-  · intro h
-    rw [h, ← map_mul, hζ, map_one]
+  rw [MonoidHom.mem_ker, Subtype.ext_iff, coe_scalarMulPoints, OneMemClass.coe_one,
+    mul_eq_one_iff_eq_inv', inv_eq_of_mul_eq_one_left
+      (Matrix.GeneralLinearGroup.scalar_mul_scalar_eq_one_of_sq_eq_one
+        ((mem_rootsOfUnity 2 _).mp p.1.property))]
 
 /-- **In odd rank, multiplication by the sign `ζ` multiplies the determinant by `ζ`**: the
 determinant of `scalarMulPoints (ζ, g)` is `ζ ^ n = ζ`. -/
 theorem det_scalarMulPoints_of_odd (hn : Odd n)
     (p : rootsOfUnity 2 A × detKernelPointsSubgroup R n q A) :
     Matrix.GeneralLinearGroup.det (scalarMulPoints R n q A p : GL (Fin n) A) = (p.1 : Aˣ) := by
-  rw [det_scalarMulPoints, pow_eq_pow_mod n ((mem_rootsOfUnity 2 _).mp p.1.property),
-    Nat.odd_iff.mp hn, pow_one]
+  rw [det_scalarMulPoints,
+    pow_eq_self_of_sq_eq_one_of_odd ((mem_rootsOfUnity 2 _).mp p.1.property) hn]
 
 /-- **In odd rank, multiplication by signs is injective on points**: the sign is recovered as the
 determinant of the product. -/
@@ -229,9 +224,9 @@ theorem scalarMulPoints_surjective (hn : Odd n) (hq : IsDiscrNondegenerate q) :
     refine (mem_detKernelPointsSubgroup_iff_det_eq_one _).mpr
       ⟨mul_mem (scalar_mem_pointsSubgroup hd2) p.property, ?_⟩
     rw [map_mul, Matrix.GeneralLinearGroup.det_scalar, Fintype.card_fin,
-      pow_eq_pow_mod n hd2, Nat.odd_iff.mp hn, pow_one, ← sq, hd2]
+      pow_eq_self_of_sq_eq_one_of_odd hd2 hn, ← sq, hd2]
   refine ⟨(⟨_, hd⟩, ⟨_, hmem⟩), Subtype.ext ?_⟩
-  rw [coe_scalarMulPoints, ← mul_assoc, ← map_mul, ← sq, hd2, map_one, one_mul]
+  rw [coe_scalarMulPoints, Matrix.GeneralLinearGroup.scalar_mul_cancel_left_of_sq_eq_one hd2]
 
 /-- **In odd rank, `O(q)(A) = μ₂(A) × SO(q)(A)`** for a nondegenerate form `q`: multiplication by
 signs is bijective on points with values in every algebra. -/
@@ -271,11 +266,9 @@ theorem coe_scalarMulPointsEquiv_symm_snd (hn : Odd n) (hq : IsDiscrNondegenerat
       Matrix.GeneralLinearGroup.scalar (Fin n)
         (Matrix.GeneralLinearGroup.det (p : GL (Fin n) A)) * (p : GL (Fin n) A) := by
   obtain ⟨x, rfl⟩ := (scalarMulPointsEquiv hn hq).surjective p
-  have hx : (x.1 : Aˣ) * (x.1 : Aˣ) = 1 := by
-    rw [← sq]
-    exact (mem_rootsOfUnity 2 _).mp x.1.property
   rw [MulEquiv.symm_apply_apply, scalarMulPointsEquiv_apply, det_scalarMulPoints_of_odd hn,
-    coe_scalarMulPoints, ← mul_assoc, ← map_mul, hx, map_one, one_mul]
+    coe_scalarMulPoints, Matrix.GeneralLinearGroup.scalar_mul_cancel_left_of_sq_eq_one
+      ((mem_rootsOfUnity 2 _).mp x.1.property)]
 
 /-! ### Rank one -/
 

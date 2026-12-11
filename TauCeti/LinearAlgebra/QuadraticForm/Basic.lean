@@ -20,6 +20,7 @@ This file records elementary consequences of the quadratic-map axioms.
 
 ## Main results
 
+* `QuadraticMap.comp_id`: pulling a quadratic map back along the identity does not change it.
 * `QuadraticMap.Anisotropic.comp`: injective pullback preserves anisotropy.
 * `QuadraticMap.anisotropic_smul_iff`: scaling by a unit preserves anisotropy.
 * `QuadraticMap.nontrivial_of_ne_zero`: the source of a nonzero quadratic map is nontrivial.
@@ -113,6 +114,13 @@ theorem exists_basis_apply_smul_eq_mul_sq_of_finrank_eq_one {K V : Type*} [Field
   · intro h
     exact b.ne_zero 0 (anisotropic_of_finrank_eq_one hV hQ _ h)
   · rw [Q.map_smul, smul_eq_mul, pow_two, mul_comm]
+
+/-- Pulling a quadratic map back along the identity does not change it. -/
+@[simp]
+theorem comp_id {R M N : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
+    [AddCommMonoid N] [Module R N] (Q : QuadraticMap R M N) : Q.comp LinearMap.id = Q := by
+  ext x
+  rw [comp_apply, LinearMap.id_apply]
 
 /-- An injective pullback of an anisotropic quadratic map is anisotropic. -/
 theorem Anisotropic.comp {R M N P : Type*} [CommSemiring R]

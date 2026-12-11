@@ -35,7 +35,8 @@ and `SO(q)` is instead the kernel of the Dickson invariant.
   matrices preserving `q_A`.
 * `TauCeti.QuadraticOrthogonal.coe_detKernelPointsMulEquiv_mapValue`: the points identification
   is natural in the value algebra.
-* `TauCeti.QuadraticOrthogonal.detKernelPointsSubgroup_fin_one`: in rank one the group is trivial.
+* `TauCeti.QuadraticOrthogonal.detKernelPointsSubgroup_fin_one_eq_bot`: in rank one the group is
+  trivial.
 
 ## References
 
@@ -117,7 +118,7 @@ theorem mem_detKernelPointsSubgroup_iff_det_eq_one (g : GL (Fin n) A) :
 
 /-- **In rank one, `ker(det) ⊆ O(q)` is trivial**: a `1 × 1` matrix of determinant one is the
 identity. -/
-theorem detKernelPointsSubgroup_fin_one (q : QuadraticForm R (Fin 1 → R)) :
+theorem detKernelPointsSubgroup_fin_one_eq_bot (q : QuadraticForm R (Fin 1 → R)) :
     detKernelPointsSubgroup R 1 q A = ⊥ := by
   rw [eq_bot_iff]
   intro g hg

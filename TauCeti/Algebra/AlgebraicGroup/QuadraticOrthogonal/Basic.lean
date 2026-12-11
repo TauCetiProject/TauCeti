@@ -367,9 +367,8 @@ theorem coe_pointsMulEquiv_mapPoints {B : Type w} [CommRing B] [Algebra R B]
         GL (Fin n) B) =
       Matrix.GeneralLinearGroup.map (f.hom : A →+* B)
         (pointsMulEquiv R n q A p : GL (Fin n) A) := by
-  simp only [pointsMulEquiv, MulEquiv.trans_apply, MulEquiv.subgroupCongr_apply]
-  rw [GeneralLinear.hopfIdealPointsSubgroupMulEquiv_mapPoints,
-    GeneralLinear.coe_mapHopfIdealPointsSubgroup]
+  rw [(HopfAlgebra.mapPoints_apply f p).trans (AlgHom.mapValue_apply f.hom p).symm,
+    coe_pointsMulEquiv_mapValue]
 
 /-! ### Comparison with the orthogonal group of `q_A` -/
 

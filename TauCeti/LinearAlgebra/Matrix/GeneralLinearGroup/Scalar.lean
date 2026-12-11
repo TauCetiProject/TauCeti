@@ -12,7 +12,7 @@ public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 
 Multiplying an element of `GL n R` by the scalar matrix `Matrix.GeneralLinearGroup.scalar n u` of
 a unit `u` scales its underlying matrix by `u`: on the left over any semiring, and on the right
-over a commutative semiring.
+over a commutative semiring. The scalar matrix of a unit squaring to one is an involution.
 -/
 
 public section
@@ -30,5 +30,16 @@ theorem coe_scalar_mul [Semiring R] (u : Rˣ) (g : GL n R) :
 theorem coe_mul_scalar [CommSemiring R] (g : GL n R) (u : Rˣ) :
     ((g * scalar n u : GL n R) : Matrix n n R) = (u : R) • (g : Matrix n n R) := by
   rw [Units.val_mul, coe_scalar, scalar_apply, smul_eq_mul_diagonal]
+
+/-- The scalar matrix of a unit squaring to one is its own inverse. -/
+theorem scalar_mul_scalar_eq_one_of_sq_eq_one [Semiring R] {u : Rˣ} (hu : u ^ 2 = 1) :
+    scalar n u * scalar n u = 1 := by
+  rw [← map_mul, ← sq, hu, map_one]
+
+/-- Multiplying twice on the left by the scalar matrix of a unit squaring to one is the
+identity. -/
+theorem scalar_mul_cancel_left_of_sq_eq_one [Semiring R] {u : Rˣ} (hu : u ^ 2 = 1)
+    (g : GL n R) : scalar n u * (scalar n u * g) = g := by
+  rw [← mul_assoc, scalar_mul_scalar_eq_one_of_sq_eq_one hu, one_mul]
 
 end Matrix.GeneralLinearGroup
