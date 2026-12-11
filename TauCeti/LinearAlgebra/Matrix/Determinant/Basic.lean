@@ -46,8 +46,6 @@ changes the system matrix to `σ.mapMatrix G * A * G⁻¹`. Its determinant is m
   `v k`.
 * `Matrix.det_eq_add_of_row_eq_add`: additivity of the determinant in one row, for matrices that
   agree in every other row.
-* `Matrix.det_add_smul_col_finset`: adding a multiple of one column to a disjoint finite set of
-  columns preserves the determinant.
 * `Matrix.det_mul_offDiag_row_eq_det_mul_offDiag_col`: multiplying the off-diagonal entries of
   row `r` by `x` gives the same determinant as multiplying the off-diagonal entries of column `r`
   by `x`.
@@ -408,37 +406,3 @@ theorem det_map_eq_one {ι R S : Type*} [Fintype ι] [DecidableEq ι] [CommRing 
   rw [← RingHom.mapMatrix_apply, ← RingHom.map_det, hdet, map_one]
 
 end RingHom
-
-namespace Matrix
-
-/-- Adding a scalar multiple of one fixed column to any finite set of other columns preserves the
-determinant. -/
-theorem det_add_smul_col_finset {ι R : Type*} [Fintype ι] [DecidableEq ι] [CommRing R]
-    (A : Matrix ι ι R) (s : Finset ι) (c : ι) (d : R) (hc : c ∉ s) :
-    (Matrix.of fun i j => if j ∈ s then A i j + d • A i c else A i j).det = A.det := by
-  classical
-  revert c d hc
-  induction s using Finset.induction_on with
-  | empty =>
-      intro c d _hc
-      apply congrArg Matrix.det
-      ext i j
-      simp [Matrix.of_apply]
-  | @insert j s hj ih =>
-      intro c d hc
-      have hcs : c ∉ s := fun h => hc (Finset.mem_insert_of_mem h)
-      have hjc : j ≠ c := fun h => hc (by simp [h])
-      let B : Matrix ι ι R := Matrix.of fun i k =>
-        if k ∈ s then A i k + d • (A i c) else A i k
-      have hstep : (Matrix.of fun i k =>
-          if k ∈ insert j s then A i k + d • (A i c) else A i k) =
-          B.updateCol j (fun i => B i j + d • (B i c)) := by
-        ext i k
-        by_cases hkj : k = j
-        · subst k
-          simp [Matrix.updateCol_self, B, hj, hcs]
-        · simp [Matrix.of_apply, B, hkj, Finset.mem_insert]
-      rw [hstep, Matrix.det_updateCol_add_smul_self B hjc d]
-      exact ih c d hcs
-
-end Matrix
