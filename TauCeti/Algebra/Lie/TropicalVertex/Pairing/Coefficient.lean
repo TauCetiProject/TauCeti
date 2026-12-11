@@ -32,11 +32,14 @@ namespace TauCeti.TropicalPairing
 
 open TropicalVertex AddMonoidAlgebra
 
-variable {R Γ Λ Γ' Λ' : Type*} [CommRing R]
+variable {R Γ Λ Γ' Λ' : Type*}
   [AddCommMonoid Γ] [AddCommMonoid Λ] [AddCommMonoid Γ'] [AddCommMonoid Λ']
   {d : PositiveDegrees Γ} {e : PositiveDegrees Γ'} {ρ : Γ →+ Λ} {ρ' : Γ' →+ Λ'}
-  {U : Submodule R (Λ →+ R)} (P : TropicalPairing d e ρ ρ' U)
   {Q : AddSubmonoid Γ} {Q' : AddSubmonoid Γ'}
+
+section CoefficientMap
+
+variable [CommSemiring R] {U : Submodule R (Λ →+ R)} (P : TropicalPairing d e ρ ρ' U)
   (hT : Q.map P.degreeMap.toAddMonoidHom ≤ Q')
 
 /-- The coefficient algebra map induced by the pairing's degree map between coefficient monoids. -/
@@ -61,8 +64,10 @@ theorem mapMonoidAlgebra_single (q : Q) (r : R) :
   -- The codomain restriction of the composed degree map packages exactly this subtype.
   rfl
 
-variable (hQ : d.monoid ≤ Q) (hQ' : e.monoid ≤ Q')
+end CoefficientMap
 
+variable [CommRing R] {U : Submodule R (Λ →+ R)} (P : TropicalPairing d e ρ ρ' U)
+  (hT : Q.map P.degreeMap.toAddMonoidHom ≤ Q') (hQ : d.monoid ≤ Q) (hQ' : e.monoid ≤ Q')
 
 private theorem mapMonoidAlgebra_action_restrictedSingle [DecidableEq Γ]
   (heval : ∀ (m : U) (q : Q), P.characterMap m (ρ' (P.degreeMap q.val)) = m.val (ρ q.val)) (n : Γ)

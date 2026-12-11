@@ -33,10 +33,13 @@ namespace TauCeti.TropicalPairing
 
 open TropicalVertex
 
-variable {R Γ Λ Γ' Λ' : Type*} [CommRing R]
+variable {R Γ Λ Γ' Λ' : Type*}
   [AddCommMonoid Γ] [AddCommMonoid Λ] [AddCommMonoid Γ'] [AddCommMonoid Λ']
   {d : PositiveDegrees Γ} {e : PositiveDegrees Γ'} {ρ : Γ →+ Λ} {ρ' : Γ' →+ Λ'}
-  {U : Submodule R (Λ →+ R)} (P : TropicalPairing d e ρ ρ' U)
+
+section Characters
+
+variable [CommSemiring R] {U : Submodule R (Λ →+ R)} (P : TropicalPairing d e ρ ρ' U)
 
 private theorem characterMap_mem {n : Γ} (m : restrictedCharacters d ρ U n) :
     P.characterMap ⟨m.val.val, (mem_restrictedCharacters d ρ U).mp m.property⟩ ∈
@@ -63,6 +66,10 @@ def mapCharacter (n : Γ) :
 theorem coe_mapCharacter (n : Γ) (m : restrictedCharacters d ρ U n) :
     (P.mapCharacter n m).val =
       P.characterMap ⟨m.val.val, (mem_restrictedCharacters d ρ U).mp m.property⟩ := (rfl)
+
+end Characters
+
+variable [CommRing R] {U : Submodule R (Λ →+ R)} (P : TropicalPairing d e ρ ρ' U)
 
 private def mapLinear [DecidableEq Γ] :
     characterSubalgebra d ρ U →ₗ[R] tropicalVertexLieAlgebra R e ρ' :=

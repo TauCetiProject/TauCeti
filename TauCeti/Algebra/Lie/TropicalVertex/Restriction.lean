@@ -138,6 +138,11 @@ def characterComponent (n : Γ) :
       (fun x ↦ (mem_restrictedCharacters d ρ U).mpr
         ((mem_characterSubalgebra_iff d ρ U x.val).mp x.property n))
 
+/-- The underlying character of the restricted projection is the degree-`n` character of the
+ambient field. -/
+theorem coe_characterComponent (n : Γ) (x : characterSubalgebra d ρ U) :
+    (characterComponent d ρ U n x).val = ((directSumEquiv d ρ).symm x.val) n := (rfl)
+
 /-- The degree-`n` character of a restricted single field of degree `n` is its input character. -/
 @[simp]
 theorem characterComponent_restrictedSingle (n : Γ)
@@ -145,10 +150,18 @@ theorem characterComponent_restrictedSingle (n : Γ)
     characterComponent d ρ U n (restrictedSingle d ρ U n m) = m := by
   classical
   apply Subtype.ext
-  simp only [characterComponent, LinearMap.codRestrict_apply, LinearMap.comp_apply,
-    LinearEquiv.coe_toLinearMap, LieHom.coe_toLinearMap, LieSubalgebra.coe_incl,
-    coe_restrictedSingle, directSumEquiv_symm_single, ← DirectSum.lof_eq_of R,
-    DirectSum.component.lof_self]
+  rw [coe_characterComponent, coe_restrictedSingle, directSumEquiv_symm_single,
+    DirectSum.of_eq_same]
+
+/-- A restricted single field has zero character in every degree different from its own. -/
+@[simp]
+theorem characterComponent_restrictedSingle_of_ne {n j : Γ} (h : n ≠ j)
+    (m : restrictedCharacters d ρ U j) :
+    characterComponent d ρ U n (restrictedSingle d ρ U j m) = 0 := by
+  classical
+  apply Subtype.ext
+  simp only [coe_characterComponent, coe_restrictedSingle, directSumEquiv_symm_single,
+    DirectSum.of_eq_of_ne _ _ _ h, Submodule.coe_zero]
 
 /-- The bracket of restricted single fields has the logarithmic bracket character. -/
 @[simp]
