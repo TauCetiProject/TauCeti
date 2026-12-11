@@ -12,7 +12,7 @@ public import TauCeti.Probability.RandomProjection.EntryLaw
 import TauCeti.Data.Matrix.DotProduct
 import TauCeti.Probability.Independence.Matrix
 import TauCeti.Probability.Moments.SubGaussian.LinearForms
-import TauCeti.Probability.Moments.SubGaussian.ChiSquaredRate
+import TauCeti.Probability.Moments.SubGaussian.SquaredSum
 
 /-!
 # Sub-Gaussian random projections
@@ -26,7 +26,7 @@ the same bound as for a Gaussian matrix: with `g(ε) = ε² / 2 - ε³ / 3`,
 For a unit vector `u`, the coordinates `Qᵢ = ∑ⱼ Rᵢⱼ uⱼ` of `Ru` are independent, since the rows of
 `R` are independent, and each `Qᵢ` is again sub-Gaussian with variance proxy `1` and has second
 moment `1`. The tails of `∑ᵢ Qᵢ ^ 2` are then those of
-`TauCeti.Probability.Moments.SubGaussian.ChiSquaredRate`.
+`TauCeti.Probability.Moments.SubGaussian.SquaredSum`.
 
 The three Johnson-Lindenstrauss entry laws (`TauCeti.Probability.IsJLEntryLaw`) satisfy the
 hypotheses. For the Rademacher and the sparse sign laws this is Achlioptas' theorem
