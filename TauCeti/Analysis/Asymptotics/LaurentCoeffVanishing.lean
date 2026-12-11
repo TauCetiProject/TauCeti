@@ -7,12 +7,10 @@ module
 
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Data.Matrix.Mul
-public import TauCeti.Algebra.MonoidAlgebra.CharEval.Basic
-public import TauCeti.LinearAlgebra.Basis.DiagonalTorus.Basic
+public import TauCeti.Algebra.MonoidAlgebra.CharEval.TorusCharacter
 
 import Mathlib.Analysis.SpecificLimits.Normed
 import Mathlib.LinearAlgebra.LinearIndependent.Basic
-import Mathlib.LinearAlgebra.StdBasis
 
 /-!
 # Vanishing of Laurent coefficients of low level from decay along rays
@@ -41,16 +39,11 @@ a contradiction.
 * `TauCeti.coeff_eq_zero_of_addMonoidAlgebraLift_rayPoint_eq_mul`: if `P = Q * f` at the ray
   points and `f` is `O(‖b‖ ^ (-(s * K)))` there for every `e`, then `P.coeff γ = 0` whenever
   `o ⬝ᵥ γ < K + o ⬝ᵥ β` for every `β` in the support of `Q`.
-* `TauCeti.norm_addMonoidAlgebraLift_rayPoint_le`: if every level of `Q` is at least `m`, then
-  `Q` is `O(‖b‖ ^ (-(s * m)))` along every ray.
+* `TauCeti.exists_norm_addMonoidAlgebraLift_rayPoint_le`: if every level of `Q` is at least `m`,
+  then `Q` is `O(‖b‖ ^ (-(s * m)))` along every ray.
 
 ## Provenance
 
-§7.3 (c) of the roadmap ShortGRH/HolomorphicDiscreteSeriesOfUnitaryGroups, in a general form with
-an arbitrary function `f` in place of `off_l`, an arbitrary base `b` in place of `2` and an
-arbitrary twist `u`. For `J = diag ε` with a sign vector `ε`, (c) is the quotient form with
-`b = 2`, `u = ε` and `f = off_l ∘ (J · diag)`: then `J · diag (rayPoint 2 ε o s e)` is
-`diag (2 ^ (-(s * o a + e a)))`, which is accretive and is where (b) bounds `off_l`.
 Adapted from grh-lean (https://github.com/lsernau/grh-lean at commit
 `72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC),
 `New.Orbital.coeff_eq_zero_of_low_level`, which has no twist.
@@ -63,34 +56,24 @@ open scoped Topology
 
 variable {ι : Type*} [Fintype ι]
 
-namespace Module.Basis
-
-variable {R : Type*} [CommSemiring R]
-
-/-- At `t : ι → Rˣ`, the monomial `x ^ γ` evaluates to `∏ a, t a ^ γ a`. -/
-theorem addMonoidAlgebraLift_basisFun_single (t : ι → Rˣ) (γ : ι → ℤ) :
-    (Pi.basisFun ℤ ι).addMonoidAlgebraLift t (AddMonoidAlgebra.single γ 1) =
-      ∏ a, ((t a ^ γ a : Rˣ) : R) := by
-  simp [constr_apply_fintype]
-
-/-- The value of a Laurent polynomial `P` at `t : ι → Rˣ` is `∑ γ, P_γ ∏ a, t a ^ γ a`. -/
-theorem addMonoidAlgebraLift_basisFun_apply (t : ι → Rˣ) (P : AddMonoidAlgebra R (ι → ℤ)) :
-    (Pi.basisFun ℤ ι).addMonoidAlgebraLift t P =
-      P.coeff.sum fun γ p ↦ p * ∏ a, ((t a ^ γ a : Rˣ) : R) := by
-  conv_lhs => rw [← AddMonoidAlgebra.sum_coeff_single P]
-  simp only [Finsupp.sum, map_sum]
-  refine sum_congr rfl fun γ _ ↦ ?_
-  rw [← mul_one (P.coeff γ), ← AddMonoidAlgebra.smul_single', map_smul,
-    addMonoidAlgebraLift_basisFun_single, smul_eq_mul, mul_one]
-
-end Module.Basis
-
 namespace TauCeti
 
 /-- The point with coordinates `u a * b ^ (-(s * o a + e a))`: the ray point with base `b`,
 twisted by `u`. The twist `u = 1` gives the plain ray points `b ^ (-(s * o a + e a))`. -/
 def rayPoint (b : ℂˣ) (u : ι → ℂˣ) (o : ι → ℤ) (s : ℕ) (e : ι → ℤ) : ι → ℂˣ :=
   u * fun a ↦ b ^ (-(s * o a + e a))
+
+omit [Fintype ι] in
+/-- The coordinate of `rayPoint b u o s e` at `a` is `u a * b ^ (-(s * o a + e a))`. -/
+@[simp] theorem rayPoint_apply (b : ℂˣ) (u : ι → ℂˣ) (o : ι → ℤ) (s : ℕ) (e : ι → ℤ) (a : ι) :
+    rayPoint b u o s e a = u a * b ^ (-(s * o a + e a)) :=
+  (rfl)
+
+/-- In a division monoid, the power `x ^ (-(s * a))` along a ray is the `s`-th power of
+`x ^ (-a)`. -/
+private lemma zpow_neg_natCast_mul {M : Type*} [DivisionMonoid M] (x : M) (s : ℕ) (a : ℤ) :
+    x ^ (-(s * a)) = (x ^ (-a)) ^ s := by
+  rw [← mul_neg, zpow_mul', zpow_natCast]
 
 /-- The value of a Laurent polynomial at a twisted ray point, sorted by levels. -/
 theorem addMonoidAlgebraLift_rayPoint (b : ℂˣ) (u : ι → ℂˣ) (P : AddMonoidAlgebra ℂ (ι → ℤ))
@@ -99,13 +82,12 @@ theorem addMonoidAlgebraLift_rayPoint (b : ℂˣ) (u : ι → ℂˣ) (P : AddMon
         ((b : ℂ) ^ (-(o ⬝ᵥ γ))) ^ s := by
   rw [Module.Basis.addMonoidAlgebraLift_basisFun_apply]
   refine sum_congr rfl fun γ _ ↦ ?_
-  have h : ∑ a, -(s * o a + e a) * γ a = -(o ⬝ᵥ γ) * s + -(e ⬝ᵥ γ) := by
-    rw [dotProduct, dotProduct, neg_mul, sum_mul, ← sum_neg_distrib, ← sum_neg_distrib,
-      ← sum_add_distrib]
+  have h : ∑ a, -(s * o a + e a) * γ a = -(s * (o ⬝ᵥ γ)) + -(e ⬝ᵥ γ) := by
+    simp only [dotProduct, mul_sum, ← sum_neg_distrib, ← sum_add_distrib]
     exact sum_congr rfl fun a _ ↦ by ring
   dsimp only
-  rw [← Units.coe_prod, ← torusCharacter_def, rayPoint, torusCharacter_mul, torusCharacter_zpow,
-    h, Units.val_mul, Units.val_zpow_eq_zpow_val, zpow_add₀ b.ne_zero, zpow_mul, zpow_natCast]
+  rw [rayPoint, torusCharacter_mul, torusCharacter_zpow, h, zpow_add, zpow_neg_natCast_mul]
+  push_cast
   ring
 
 variable {b : ℂˣ} {u : ι → ℂˣ}
@@ -147,9 +129,9 @@ private lemma sum_level_eq_zero (hb : 1 < ‖(b : ℂ)‖) {P : AddMonoidAlgebra
     rw [hw, norm_mul, norm_pow, norm_zpow]
     calc _ ≤ (‖(b : ℂ)‖ ^ L) ^ s * (c * ‖(b : ℂ)‖ ^ (-(s * N))) := by gcongr
       _ = c * (‖(b : ℂ)‖ ^ (L - N)) ^ s := by
-        rw [← zpow_natCast, ← zpow_natCast, ← zpow_mul, ← zpow_mul, mul_left_comm,
-          ← zpow_add₀ (norm_ne_zero_iff.2 b.ne_zero)]
-        ring_nf
+        rw [zpow_neg_natCast_mul, sub_eq_add_neg, zpow_add₀ (norm_ne_zero_iff.2 b.ne_zero),
+          mul_pow]
+        ring
   exact tendsto_nhds_unique h1 h2
 
 /-- The character `e ↦ b ^ (-(e ⬝ᵥ γ))` of `ℤ ^ ι`. -/
@@ -192,7 +174,7 @@ theorem coeff_eq_zero_of_norm_addMonoidAlgebraLift_rayPoint_le (hb : 1 < ‖(b :
 
 /-- If the coefficients of `Q` all have level at least `m`, then `Q` is `O(‖b‖ ^ (-(s * m)))`
 along every twisted ray, uniformly in `s`. -/
-theorem norm_addMonoidAlgebraLift_rayPoint_le (hb : 1 ≤ ‖(b : ℂ)‖)
+theorem exists_norm_addMonoidAlgebraLift_rayPoint_le (hb : 1 ≤ ‖(b : ℂ)‖)
     {Q : AddMonoidAlgebra ℂ (ι → ℤ)} {o : ι → ℤ} {m : ℤ} (hm : ∀ β ∈ Q.coeff.support, m ≤ o ⬝ᵥ β)
     (e : ι → ℤ) : ∃ C : ℝ, ∀ s : ℕ,
       ‖(Pi.basisFun ℤ ι).addMonoidAlgebraLift (rayPoint b u o s e) Q‖ ≤
@@ -203,17 +185,15 @@ theorem norm_addMonoidAlgebraLift_rayPoint_le (hb : 1 ≤ ‖(b : ℂ)‖)
   refine (norm_sum_le _ _).trans (sum_le_sum fun β hβ ↦ ?_)
   rw [norm_mul, norm_mul, norm_mul, norm_pow, norm_zpow, norm_zpow]
   gcongr
-  rw [← zpow_natCast, ← zpow_mul]
+  rw [← zpow_neg_natCast_mul]
   exact zpow_le_zpow_right₀ hb (by nlinarith [hm β hβ, s.cast_nonneg (α := ℤ)])
 
 /-- **Vanishing of coefficients of low level, quotient form.** Let `‖b‖ > 1`, `u : ι → ℂˣ`, and
 let `P` and `Q` be Laurent polynomials with `P = Q * f` at the points `rayPoint b u o s e` for
 large `s`, where `f` is `O(‖b‖ ^ (-(s * K)))` there for every `e`. If `o ⬝ᵥ γ < K + o ⬝ᵥ β` for
-every `β` in the support of `Q`, then `P.coeff γ = 0`.
-
-For a sign vector `ε`, take `b = 2`, `u = ε` and `f = off_l ∘ (J · diag)` with `J = diag ε`: at
-the twisted ray points `J · diag x` is `diag (2 ^ (-(s * o a + e a)))`, so this is §7.3 (c) of
-the roadmap ShortGRH/HolomorphicDiscreteSeriesOfUnitaryGroups, with `hf` the bound of (b). -/
+every `β` in the support of `Q`, then `P.coeff γ = 0`. For a sign vector `u = ε`, the twisted ray
+points `ε a * b ^ (-(s * o a + e a))` are sent by `x ↦ ε * x` to the positive points
+`b ^ (-(s * o a + e a))`. -/
 theorem coeff_eq_zero_of_addMonoidAlgebraLift_rayPoint_eq_mul (hb : 1 < ‖(b : ℂ)‖)
     {P Q : AddMonoidAlgebra ℂ (ι → ℤ)} {f : (ι → ℂˣ) → ℂ} {o : ι → ℤ} {K : ℤ}
     (hPQ : ∀ e : ι → ℤ, ∀ᶠ s : ℕ in atTop,
@@ -229,7 +209,7 @@ theorem coeff_eq_zero_of_addMonoidAlgebraLift_rayPoint_eq_mul (hb : 1 < ‖(b : 
       exact ⟨_, hmin, hγ β₀ hβ₀⟩
   refine coeff_eq_zero_of_norm_addMonoidAlgebraLift_rayPoint_le (u := u) hb (N := K + m)
     (fun e ↦ ?_) hγm
-  obtain ⟨C, hC⟩ := norm_addMonoidAlgebraLift_rayPoint_le (u := u) hb.le hm e
+  obtain ⟨C, hC⟩ := exists_norm_addMonoidAlgebraLift_rayPoint_le (u := u) hb.le hm e
   obtain ⟨c, hc⟩ := hf e
   refine ⟨C * c, ?_⟩
   filter_upwards [hPQ e, hc] with s hs hcs
@@ -237,7 +217,8 @@ theorem coeff_eq_zero_of_addMonoidAlgebraLift_rayPoint_eq_mul (hb : 1 < ‖(b : 
   calc _ ≤ (C * ‖(b : ℂ)‖ ^ (-(s * m))) * (c * ‖(b : ℂ)‖ ^ (-(s * K))) :=
         mul_le_mul (hC s) hcs (norm_nonneg _) ((norm_nonneg _).trans (hC s))
     _ = C * c * ‖(b : ℂ)‖ ^ (-(s * (K + m))) := by
-        rw [mul_add, neg_add, zpow_add₀ (norm_ne_zero_iff.2 b.ne_zero)]
+        simp only [zpow_neg_natCast_mul, neg_add, zpow_add₀ (norm_ne_zero_iff.2 b.ne_zero),
+          mul_pow]
         ring
 
 end TauCeti
