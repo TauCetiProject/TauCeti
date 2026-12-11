@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.MetricSpace.Cauchy
 public import Mathlib.Topology.Semicontinuity.Basic
+public import Mathlib.Data.EReal.Basic
 import Mathlib.Analysis.SpecificLimits.Basic
 
 /-!
@@ -24,6 +25,8 @@ real part of a functional on a closed set, it produces a point admitting a suppo
 
 * `LowerSemicontinuous.exists_add_mul_dist_le_and_lt_add_mul_dist`: Ekeland's variational
   principle.
+* `LowerSemicontinuous.exists_dist_le_and_le_add_mul_dist`: the form for an `ε`-minimizer of an
+  extended-real function: within distance `r` of it lies a minimum of `φ + (ε / r) * dist · z`.
 
 ## References
 
@@ -94,5 +97,44 @@ theorem exists_add_mul_dist_le_and_lt_add_mul_dist (hφ : LowerSemicontinuous φ
     tendsto_iff_dist_tendsto_zero.2 <| squeeze_zero (fun _ ↦ dist_nonneg)
       (fun n ↦ hu_le n (hS_trans (hyS (n + 1)) hz)) hb
   exact hzy (tendsto_nhds_unique hz_lim hy)
+
+/-- **Ekeland's variational principle for extended-real functions.** Let `φ` be a lower
+semicontinuous function to `EReal`, never `⊥`, on a complete metric space, and let `x₀` be an
+`ε`-minimizer of `φ` with `φ x₀ ≠ ⊤`. For every `r > 0` there is a point `z` with
+`dist z x₀ ≤ r` and `φ z ≤ φ x₀` which is a global minimum of `w ↦ φ w + (ε / r) * dist w z`. -/
+theorem exists_dist_le_and_le_add_mul_dist {φ : X → EReal} (hφ : LowerSemicontinuous φ)
+    (hbot : ∀ x, φ x ≠ ⊥) {x₀ : X} (hx₀ : φ x₀ ≠ ⊤) {ε r : ℝ} (hε : 0 < ε) (hr : 0 < r)
+    (hmin : ∀ x, φ x₀ ≤ φ x + ε) :
+    ∃ z, dist z x₀ ≤ r ∧ φ z ≤ φ x₀ ∧ ∀ w, φ z ≤ φ w + ((ε / r * dist w z : ℝ) : EReal) := by
+  -- Apply the real principle to `φ` on the closed, hence complete, sublevel set `S`.
+  set S := {x | φ x ≤ φ x₀}
+  have hS : IsClosed S := hφ.isClosed_preimage (φ x₀)
+  have : CompleteSpace S := hS.completeSpace_coe
+  have hx₀S : x₀ ∈ S := le_refl (φ x₀)
+  have hcoe (x : S) : ((φ x).toReal : EReal) = φ x :=
+    EReal.coe_toReal (ne_top_of_le_ne_top hx₀ x.property) (hbot x)
+  have hψ : LowerSemicontinuous fun x : S ↦ (φ x).toReal := fun x a (ha : a < (φ x).toReal) ↦ by
+    have h := (continuous_subtypeVal.tendsto x).eventually
+      (hφ x a (show (a : EReal) < φ x by rwa [← hcoe, EReal.coe_lt_coe_iff]))
+    exact h.mono fun y (hy : (a : EReal) < φ y) ↦
+      show a < (φ y).toReal by rwa [← hcoe, EReal.coe_lt_coe_iff] at hy
+  have hlow (x : S) : (φ x₀).toReal ≤ (φ x).toReal + ε := by
+    have h := hmin x
+    rwa [← hcoe x, ← hcoe ⟨x₀, hx₀S⟩, ← EReal.coe_add, EReal.coe_le_coe_iff] at h
+  obtain ⟨z, hz, hzmin⟩ := hψ.exists_add_mul_dist_le_and_lt_add_mul_dist
+    ⟨(φ x₀).toReal - ε, forall_mem_range.2 fun x ↦ by linarith [hlow x]⟩ (div_pos hε hr)
+    ⟨x₀, hx₀S⟩
+  have hd : dist (z : X) x₀ ≤ r := by
+    have h : ε / r * dist z (⟨x₀, hx₀S⟩ : S) ≤ ε := by linarith [hlow z]
+    rwa [div_mul_eq_mul_div, div_le_iff₀ hr, mul_le_mul_iff_right₀ hε] at h
+  refine ⟨z, hd, z.property, fun w ↦ ?_⟩
+  by_cases hw : w ∈ S
+  · rw [← hcoe z, ← hcoe ⟨w, hw⟩, ← EReal.coe_add, EReal.coe_le_coe_iff]
+    rcases eq_or_ne (⟨w, hw⟩ : S) z with h | h
+    · rw [← h]
+      simp
+    · exact (hzmin _ h).le
+  · exact (z.property.trans (not_le.1 hw).le).trans
+      (le_add_of_nonneg_right (EReal.coe_nonneg.2 (by positivity)))
 
 end LowerSemicontinuous
