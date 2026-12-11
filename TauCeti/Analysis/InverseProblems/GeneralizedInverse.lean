@@ -48,7 +48,8 @@ of `K`: `x` minimizes the residual `‖y - K x‖`.
 * `TauCeti.generalizedInverse_isMinimalNorm`: `K† y` lies in `(ker K)ᗮ`, is a least-squares
   solution, and is the unique least-squares solution of least norm.
 * `TauCeti.generalizedInverse_moorePenrose`: `K K† y` is the orthogonal projection of `y` onto
-  the closure of the range, and `K† K x` is the orthogonal projection of `x` onto `(ker K)ᗮ`.
+  the closure of the range, and `K† K x` is the orthogonal projection of `x` onto `(ker K)ᗮ`
+  whenever `K x` is in the domain of `K†` (always, for complete `X`).
 
 ## References
 
@@ -163,6 +164,13 @@ theorem mem_graph_generalizedInverse_iff {p : Y × X} :
         p.1 - K p.2 ∈ (LinearMap.range (K : X →ₗ[𝕜] Y))ᗮ := by
   rw [graph_generalizedInverse_eq, mem_generalizedInverseGraph_iff]
 
+/-- A vector lies in the domain of `K†` exactly when its residual `y - K x` is orthogonal to
+the range for some `x` orthogonal to the kernel. -/
+theorem mem_domain_generalizedInverse_iff :
+    y ∈ (generalizedInverse K).domain ↔ ∃ x ∈ (LinearMap.ker (K : X →ₗ[𝕜] Y))ᗮ,
+      y - K x ∈ (LinearMap.range (K : X →ₗ[𝕜] Y))ᗮ := by
+  simp only [LinearPMap.mem_domain_iff, mem_graph_generalizedInverse_iff]
+
 /-- The value `K† y` is orthogonal to the kernel, and the residual `y - K (K† y)` is orthogonal to
 the range. -/
 theorem generalizedInverse_apply_mem (y : (generalizedInverse K).domain) :
@@ -183,15 +191,13 @@ theorem generalizedInverse_apply_eq_iff (y : (generalizedInverse K).domain) :
 
 /-- For `x ∈ (ker K)ᗮ`, the value `K x` lies in the domain of `K†`. -/
 theorem apply_mem_domain_generalizedInverse (hx : x ∈ (LinearMap.ker (K : X →ₗ[𝕜] Y))ᗮ) :
-    K x ∈ (generalizedInverse K).domain := by
-  rw [generalizedInverse_def, toLinearPMap_domain]
-  exact ⟨(K x, x), mem_generalizedInverseGraph_iff.mpr ⟨hx, by simp⟩, rfl⟩
+    K x ∈ (generalizedInverse K).domain :=
+  mem_domain_generalizedInverse_iff.mpr ⟨x, hx, by simp⟩
 
 /-- Every vector orthogonal to the range of `K` lies in the domain of `K†`. -/
 theorem mem_domain_generalizedInverse_of_mem_orthogonal {z : Y}
-    (hz : z ∈ (LinearMap.range (K : X →ₗ[𝕜] Y))ᗮ) : z ∈ (generalizedInverse K).domain := by
-  rw [generalizedInverse_def, toLinearPMap_domain]
-  exact ⟨(z, 0), mem_generalizedInverseGraph_iff.mpr ⟨zero_mem _, by simpa using hz⟩, rfl⟩
+    (hz : z ∈ (LinearMap.range (K : X →ₗ[𝕜] Y))ᗮ) : z ∈ (generalizedInverse K).domain :=
+  mem_domain_generalizedInverse_iff.mpr ⟨0, zero_mem _, by simpa using hz⟩
 
 /-- `K†` inverts `K` on `(ker K)ᗮ`: `K† (K x) = x`. -/
 theorem generalizedInverse_apply_of_mem_orthogonal_ker
@@ -210,14 +216,13 @@ theorem generalizedInverse_apply_of_mem_orthogonal_range {z : Y}
 theorem domain_generalizedInverse [(LinearMap.ker (K : X →ₗ[𝕜] Y)).HasOrthogonalProjection] :
     (generalizedInverse K).domain = generalizedInverseDomain K := by
   ext y
-  rw [mem_generalizedInverseDomain_iff, generalizedInverse_def, toLinearPMap_domain,
-    Submodule.mem_map]
+  rw [mem_domain_generalizedInverse_iff, mem_generalizedInverseDomain_iff]
   constructor
-  · rintro ⟨p, hp, rfl⟩
-    exact ⟨p.2, (mem_generalizedInverseGraph_iff.mp hp).2⟩
+  · rintro ⟨x, _, hx⟩
+    exact ⟨x, hx⟩
   · rintro ⟨x, hx⟩
     obtain ⟨u, hu, hKu⟩ := LinearMap.exists_mem_orthogonal_ker_apply_eq (K : X →ₗ[𝕜] Y) x
-    refine ⟨(y, u), mem_generalizedInverseGraph_iff.mpr ⟨hu, ?_⟩, rfl⟩
+    refine ⟨u, hu, ?_⟩
     simp only [ContinuousLinearMap.coe_coe] at hKu
     simpa [hKu] using hx
 
