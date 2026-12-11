@@ -579,6 +579,9 @@ theorem exists_forall_dvd_exists_pelData {Φ : CMType E} {φ₀ : Φ} (n : Type 
   have hodd : Odd (Nat.card T) := ((hκ_odd.mul (hr_odd.pow.pow)).pow).of_dvd_nat hcard
   have : Finite T := Nat.finite_of_card_ne_zero hodd.pos.ne'
   obtain ⟨j, hj⟩ := (eventually_isDegreeBound (σ := T) r (T.thetaRank r)).exists
+  -- each embedding scales `r² ξ` by the real number `r²`
+  have hφ (φ : Φ) : (φ : E →+* ℂ) (r ^ 2 * ξ) = ((r ^ 2 : ℝ) : ℂ) * (φ : E →+* ℂ) ξ := by
+    simp
   refine ⟨r ^ j * Nat.card T, Nat.mul_pos (pow_pos (by omega) j) hodd.pos, ?_,
     fun 𝔑 h𝔑 hN ↦ ⟨
       { beta := β, level := 𝔑, xi := r ^ 2 * ξ, paddedNorm := r, exponentBound := j
@@ -598,10 +601,9 @@ theorem exists_forall_dvd_exists_pelData {Φ : CMType E} {φ₀ : Φ} (n : Type 
     rcases hp.dvd_mul.mp (hp.dvd_of_dvd_pow (h.trans hcard)) with h | h
     · exact h.mul_left _
     · exact (hp.dvd_of_dvd_pow (hp.dvd_of_dvd_pow h)).mul_right _
-  · rw [map_mul, map_pow, map_natCast, ← Complex.ofReal_natCast, ← Complex.ofReal_pow,
-      Complex.re_ofReal_mul, re_complexEmbedding_eq_zero_of_complexConj_eq_neg hξ, mul_zero]
-  · rw [map_mul, map_pow, map_natCast, ← Complex.ofReal_natCast, ← Complex.ofReal_pow,
-      Complex.im_ofReal_mul]
+  · rw [hφ, Complex.re_ofReal_mul, re_complexEmbedding_eq_zero_of_complexConj_eq_neg hξ,
+      mul_zero]
+  · rw [hφ, Complex.im_ofReal_mul]
     exact mul_pos (by positivity) (hξΦ φ)
   · -- `#T` kills `r ^ l y ∈ T`, so `r ^ j #T` kills `y`, and it divides `𝔑`
     obtain ⟨c, rfl⟩ := hN

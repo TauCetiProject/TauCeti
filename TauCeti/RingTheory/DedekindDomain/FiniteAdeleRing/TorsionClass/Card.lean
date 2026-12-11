@@ -105,7 +105,8 @@ theorem natCard_dvd_absNorm_pow_of_forall_smul_eq_zero {E : Type*} [Field E] [Nu
     {n : Type*} [Fintype n] {T : AddSubgroup (n → AdeleQuotient (𝓞 E) E)} {x : 𝓞 E}
     (hT : ∀ s ∈ T, x • s = 0) :
     Nat.card T ∣ Ideal.absNorm (Ideal.span {x}) ^ Fintype.card n := by
-  have hle : T ≤ (torsionBy (𝓞 E) (n → AdeleQuotient (𝓞 E) E) x).toAddSubgroup := hT
+  have hle : T ≤ (torsionBy (𝓞 E) (n → AdeleQuotient (𝓞 E) E) x).toAddSubgroup :=
+    fun s hs ↦ (Submodule.mem_torsionBy_iff _ _).mpr (hT s hs)
   refine (AddSubgroup.card_dvd_of_le hle).trans (dvd_of_eq ?_)
   rw [← torsionBySet_span_singleton_eq, ← natCard_torsionBySet_pi_adeleQuotient_eq_absNorm_pow,
     Ideal.submodule_span_eq]
