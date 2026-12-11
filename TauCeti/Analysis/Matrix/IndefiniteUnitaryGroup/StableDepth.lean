@@ -7,7 +7,6 @@ module
 
 public import Mathlib.MeasureTheory.Measure.MeasureSpaceDef
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.StableVectors
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
 
 /-!
 # The depth of a frame vector
@@ -29,15 +28,11 @@ products are defined in `TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Sta
 * `TauCeti.stableDepth_anti`: the depth is antitone in the set of close pairs.
 * `TauCeti.stableDepth_mul_left`: an isometry of the form fixing `e₀, …, e_a` does not change the
   depth.
-* `TauCeti.IsShortFrom.mul_left`: `σ ω` is short from `σ g` and `σ g'` if `ω` is short from `g`
-  and `g'`.
 * `TauCeti.stableDepth_le_of_isShortFrom`: if the vectors `P w`, `w ∈ W`, are short from `g` and
   `g x` and orthogonal to the `e_b`, `b < a`, then the depth of `e_a` at `g` and `g x` is at most
-  the inverse volume of `{⟨u, w⟩ | w ∈ W}` for `u = (J P)ᴴ e_a`.
+  the inverse volume of `{star u ⬝ᵥ w | w ∈ W}` for `u = (J P)ᴴ e_a`.
 * `TauCeti.stableDepth_mul_le_of_isShortFrom`: the same at the points `σ g`, `σ g x` for any
   `σ`, with `u = (J σ P)ᴴ e_a`.
-* `TauCeti.conjTranspose_mul_mul_mulVec_of_mem_unitaryGroupOf`: for an isometry `σ` of the form,
-  `(J σ P)ᴴ v = (J P)ᴴ σ⁻¹ v`.
 
 ## Provenance
 
@@ -66,25 +61,14 @@ variable {ι κ A : Type*} [Fintype ι] [DecidableEq ι] [CommRing A] [StarRing 
 
 /-- The **depth** of the frame vector `e_a` at the points `x` and `x y`: the inverse volume
 `(μ 𝔡_a(x, y))⁻¹` of the set of stable products. -/
-@[expose] noncomputable def stableDepth (a : ℕ) (x y : GL ι A) : ℝ≥0∞ :=
+noncomputable def stableDepth (a : ℕ) (x y : GL ι A) : ℝ≥0∞ :=
   (μ (stableProducts J e C a x y))⁻¹
 
 variable {J e C μ}
 
 /-- The depth of `e_a` at `x` and `x y` is the inverse volume of the stable products. -/
 theorem stableDepth_def {a : ℕ} {x y : GL ι A} :
-    stableDepth J e C μ a x y = (μ (stableProducts J e C a x y))⁻¹ := rfl
-
-omit [StarRing A] [MeasurableSpace A] in
-/-- If `ω` is short from `g` and `g'`, then `σ ω` is short from `σ g` and `σ g'`. -/
-theorem IsShortFrom.mul_left {g g' : GL ι A} {ω : ι → A} (h : IsShortFrom C g g' ω)
-    (σ : GL ι A) : IsShortFrom C (σ * g) (σ * g') ((σ : Matrix ι ι A) *ᵥ ω) := by
-  -- `(σ k)⁻¹ σ ω = k⁻¹ ω`
-  have key (k : GL ι A) : (((σ * k)⁻¹ : GL ι A) : Matrix ι ι A) *ᵥ ((σ : Matrix ι ι A) *ᵥ ω) =
-      ((k⁻¹ : GL ι A) : Matrix ι ι A) *ᵥ ω := by
-    rw [_root_.mul_inv_rev, Units.val_mul, ← mulVec_mulVec, GeneralLinearGroup.inv_mulVec_mulVec]
-  rw [isShortFrom_iff, key, key]
-  exact isShortFrom_iff.1 h
+    stableDepth J e C μ a x y = (μ (stableProducts J e C a x y))⁻¹ := (rfl)
 
 /-- A lower bound for the depth is an upper bound for the volume of the stable products. -/
 theorem le_stableDepth_iff {a : ℕ} {x y : GL ι A} {D : ℝ≥0∞} :
@@ -103,8 +87,8 @@ theorem stableDepth_mul_left {a : ℕ} {h : GL ι A} (hh : h ∈ unitaryGroupOf 
   rw [stableDepth_def, stableDepth_def, stableProducts_mul_left hh hfix]
 
 /-- If the vectors `P w`, `w ∈ W`, are short from `g` and `g x` and orthogonal to the `e_b`,
-`b < a`, then the depth of `e_a` at `g` and `g x` is at most the inverse volume of the products
-`⟨u, w⟩ = star u ⬝ᵥ w`, `w ∈ W`, for `u = (J P)ᴴ e_a`. -/
+`b < a`, then the depth of `e_a` at `g` and `g x` is at most the inverse volume of the set
+`{star u ⬝ᵥ w | w ∈ W}` for `u = (J P)ᴴ e_a`. -/
 theorem stableDepth_le_of_isShortFrom [Fintype κ] {a : ℕ} {g x : GL ι A} {P : Matrix ι κ A}
     {W : Set (κ → A)} (hshort : ∀ w ∈ W, IsShortFrom C g (g * x) (P *ᵥ w))
     (horth : ∀ w ∈ W, ∀ b < a, star (e b) ⬝ᵥ J *ᵥ (P *ᵥ w) = 0) :
@@ -117,7 +101,7 @@ theorem stableDepth_le_of_isShortFrom [Fintype κ] {a : ℕ} {g x : GL ι A} {P 
 
 /-- If the vectors `P w`, `w ∈ W`, are short from `g` and `g x`, with `σ P w` orthogonal to the
 `e_b`, `b < a`, then the depth of `e_a` at `σ g` and `σ g x` is at most the inverse volume of the
-products `⟨u, w⟩`, `w ∈ W`, for `u = (J σ P)ᴴ e_a`. -/
+set `{star u ⬝ᵥ w | w ∈ W}` for `u = (J σ P)ᴴ e_a`. -/
 theorem stableDepth_mul_le_of_isShortFrom [Fintype κ] {a : ℕ} {σ g x : GL ι A}
     {P : Matrix ι κ A} {W : Set (κ → A)} (hshort : ∀ w ∈ W, IsShortFrom C g (g * x) (P *ᵥ w))
     (horth : ∀ w ∈ W, ∀ b < a, star (e b) ⬝ᵥ J *ᵥ ((σ : Matrix ι ι A) *ᵥ P *ᵥ w) = 0) :
@@ -126,21 +110,5 @@ theorem stableDepth_mul_le_of_isShortFrom [Fintype κ] {a : ℕ} {σ g x : GL ι
   stableDepth_le_of_isShortFrom
     (fun w hw ↦ by rw [mul_assoc σ g x, ← mulVec_mulVec]; exact (hshort w hw).mul_left σ)
     (fun w hw b hb ↦ by rw [← mulVec_mulVec]; exact horth w hw b hb)
-
-omit [MeasurableSpace A] in
-/-- For an isometry `σ` of the form, `(J σ P)ᴴ v = (J P)ᴴ σ⁻¹ v`. -/
-theorem conjTranspose_mul_mul_mulVec_of_mem_unitaryGroupOf {σ : GL ι A}
-    (hσ : σ ∈ unitaryGroupOf J) (P : Matrix ι κ A) (v : ι → A) :
-    (J * ((σ : Matrix ι ι A) * P))ᴴ *ᵥ v =
-      (J * P)ᴴ *ᵥ (((σ⁻¹ : GL ι A) : Matrix ι ι A) *ᵥ v) := by
-  -- `σᴴ Jᴴ σ = Jᴴ` is the conjugate transpose of `σᴴ J σ = J`.
-  have h : (σ : Matrix ι ι A)ᴴ * Jᴴ * σ = Jᴴ := by
-    simpa only [conjTranspose_mul, conjTranspose_conjTranspose, star_eq_conjTranspose,
-      Matrix.mul_assoc] using congrArg conjTranspose (mem_unitaryGroupOf_iff.1 hσ)
-  have h' : (σ : Matrix ι ι A)ᴴ * Jᴴ = Jᴴ * ((σ⁻¹ : GL ι A) : Matrix ι ι A) := by
-    simpa only [Matrix.mul_assoc, Units.mul_inv, Matrix.mul_one] using
-      congrArg (· * ((σ⁻¹ : GL ι A) : Matrix ι ι A)) h
-  rw [mulVec_mulVec, conjTranspose_mul, conjTranspose_mul, conjTranspose_mul, Matrix.mul_assoc,
-    h', ← Matrix.mul_assoc]
 
 end TauCeti
