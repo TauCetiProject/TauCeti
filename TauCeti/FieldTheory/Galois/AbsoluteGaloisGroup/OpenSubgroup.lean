@@ -13,9 +13,9 @@ import TauCeti.FieldTheory.Normal.Embeddings
 # Finite separable subextensions and open fixing subgroups
 
 In a normal extension `Ω/K`, a separable intermediate field has an open fixing subgroup
-exactly when it is finite over `K`. Hence the finite intermediate fields of a separable
-`L/K` inside `Ω` correspond, reversing inclusion, to the open subgroups of `Gal(Ω/K)`
-containing `L.fixingSubgroup`.
+exactly when it is finite over `K`, and its degree is the index of that subgroup. Hence the
+finite intermediate fields of a separable `L/K` inside `Ω` correspond, reversing inclusion,
+to the open subgroups of `Gal(Ω/K)` containing `L.fixingSubgroup`.
 
 The inverse takes the separable part of the fixed field. This is essential over an imperfect
 base: the full fixed field in an algebraic closure can contain purely inseparable elements.

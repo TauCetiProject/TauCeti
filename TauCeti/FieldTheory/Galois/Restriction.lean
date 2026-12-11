@@ -81,8 +81,9 @@ restriction, and conjugation transport properties.
   (both return `0` when `L/K` is infinite).
 * `MonoidHom.kerEquivOfRestrictNormalHom`: if `f : G →* G'` corresponds to restriction
   `Gal(M/K) →* Gal(L/K)` under `e : G ≃* Gal(M/K)` and an injective `e' : G' →* Gal(L/K)`, then
-  `e` identifies `f.ker` with `Gal(M/L)`; hence `[M : L] = #f.ker` when `M / L` is Galois
-  (`MonoidHom.finrank_eq_natCard_ker_of_restrictNormalHom`).
+  `e` identifies `f.ker` with `Gal(M/L)`. When `M / L` is Galois, `Module.finrank L M` equals
+  `Nat.card f.ker` (both zero for infinite extensions) by
+  `MonoidHom.finrank_eq_natCard_ker_of_restrictNormalHom`.
 * `AlgEquiv.restrictNormal_mul_restrictScalars`: multiplying by an automorphism of the top field
   over the intermediate one does not change the restriction.
 * `AlgEquiv.restrictNormalHom_of_compatible`: a compatible pair of maps between normal
@@ -497,11 +498,12 @@ theorem AlgEquiv.restrictNormalHom_of_compatible {K Ω E M : Type*} [Field K] [F
     (hpiiota : ∀ x, iota (pi (AlgEquiv.restrictNormalHom M g) x) =
       AlgEquiv.restrictNormalHom M g (iota x))
     (hiota : ∀ x, algebraMap M Ω (iota x) = algebraMap E Ω x) :
-    pi (AlgEquiv.restrictNormalHom M g) = AlgEquiv.restrictNormalHom E g :=
-  AlgEquiv.ext fun x ↦ (algebraMap E Ω).injective <| (hiota _).symm.trans <|
-    (congrArg (algebraMap M Ω) (hpiiota x)).trans <|
-      (AlgEquiv.restrictNormal_commutes g M (iota x)).trans <|
-        (congrArg g (hiota x)).trans (AlgEquiv.restrictNormal_commutes g E x).symm
+    pi (AlgEquiv.restrictNormalHom M g) = AlgEquiv.restrictNormalHom E g := by
+  ext x
+  apply (algebraMap E Ω).injective
+  rw [← hiota, hpiiota]
+  simp only [AlgEquiv.restrictNormalHom_apply_eq_restrictNormal, AlgEquiv.restrictNormal_commutes,
+    hiota]
 
 /-! ### Restriction to an intermediate field in a tower -/
 
@@ -613,8 +615,7 @@ theorem MonoidHom.kerEquivOfRestrictNormalHom_apply (x : f.ker) (y : M) :
 theorem MonoidHom.finrank_eq_natCard_ker_of_restrictNormalHom [IsGalois L M] :
     Module.finrank L M = Nat.card f.ker := by
   rw [← TauCeti.natCard_embeddingSubgroup K L M,
-    ← Nat.card_congr (TauCeti.algEquivEquivEmbeddingSubgroup K L M).toEquiv,
-    Nat.card_congr (f.kerEquivOfRestrictNormalHom e e' he' hf).toEquiv]
+    ← f.map_ker_eq_embeddingSubgroup e e' he' hf, Subgroup.card_map_of_injective e.injective]
 
 end KerEquiv
 
