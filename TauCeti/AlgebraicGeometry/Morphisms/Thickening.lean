@@ -43,6 +43,8 @@ module of homomorphisms into `I`.
 * `TauCeti.AlgebraicGeometry.IsFirstOrderThickening.SpecMap_iff`: for a surjective ring map
   `φ : R ⟶ S`, `Spec S ⟶ Spec R` is a first-order thickening if and only if the kernel of `φ` has
   square zero.
+* `TauCeti.AlgebraicGeometry.IsFirstOrderThickening.SpecMap_of_ker_sq_eq_bot`: the same for a
+  kernel `I` with `I ^ 2 = ⊥`, so that `Spec S ⟶ Spec R` is then also surjective.
 * `TauCeti.AlgebraicGeometry.IsFirstOrderThickening.SpecMap_quotient_mk` and
   `TauCeti.AlgebraicGeometry.IsFirstOrderThickening.exists_iso_quotient`: `Spec (B ⧸ I) ⟶ Spec B`
   is a first-order thickening when `I ^ 2 = ⊥`, and every first-order thickening of an affine
@@ -267,6 +269,13 @@ theorem SpecMap_iff {R S : CommRingCat.{u}} (φ : R ⟶ S) (hφ : Function.Surje
       Scheme.IdealSheafData.ofIdealTop_eq_bot_iff, Ideal.map_eq_bot_iff_of_injective
         (ConcreteCategory.bijective_of_isIso (Scheme.ΓSpecIso R).inv).1]
   exact ⟨fun h ↦ hker.1 h.ker_mul_self, fun h ↦ ⟨hker.2 h⟩⟩
+
+/-- For a surjective ring map `φ : R ⟶ S` whose kernel `I` satisfies `I ^ 2 = ⊥`, the closed
+immersion `Spec S ⟶ Spec R` is a first-order thickening; in particular it is surjective. -/
+theorem SpecMap_of_ker_sq_eq_bot {R S : CommRingCat.{u}} {φ : R ⟶ S}
+    (hφ : Function.Surjective φ) (hker : RingHom.ker φ.hom ^ 2 = ⊥) :
+    IsFirstOrderThickening (Spec.map φ) :=
+  (SpecMap_iff φ hφ).2 (by rwa [← pow_two])
 
 /-- The closed immersion `Spec (B ⧸ I) ⟶ Spec B` of a square-zero ideal `I` is a first-order
 thickening. -/

@@ -35,11 +35,9 @@ different construction and is not compared here.
 
 ## References
 
-* F. Diamond, *The Taylor–Wiles construction and multiplicity one*, Invent. Math. 128 (1997),
-  379–391, for congruence modules of modules over Hecke algebras.
-* The further references for the congruence module of a joint eigenspace are in
-  `TauCeti.Analysis.InnerProductSpace.Spectral.CongruenceModule` and
-  `TauCeti.LinearAlgebra.Quotient.Idempotent`.
+The references for the congruence module of a joint eigenspace are in
+`TauCeti.Analysis.InnerProductSpace.Spectral.CongruenceModule` and
+`TauCeti.LinearAlgebra.Quotient.Idempotent`.
 -/
 
 public section

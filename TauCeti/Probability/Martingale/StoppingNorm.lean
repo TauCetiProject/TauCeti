@@ -7,7 +7,9 @@ module
 
 public import Mathlib.MeasureTheory.Function.ConditionalExpectation.Real
 public import Mathlib.Probability.Martingale.OptionalSampling
+public import Mathlib.Probability.Martingale.OptionalStopping
 public import TauCeti.Probability.Process.TwoSidedStopping
+import TauCeti.Probability.Martingale.Basic
 import TauCeti.Probability.Martingale.OnCover.Stopping
 
 /-!
@@ -17,6 +19,11 @@ For a Banach-valued martingale on a σ-finite filtration indexed by a first-coun
 order, optional sampling at a countable-range stopping time between two constants contracts
 every `Lᵖ` seminorm, `1 ≤ p ≤ ∞`. The deterministic lower bound makes the stopping σ-algebra
 σ-finite, so the stopped value is a conditional expectation of the terminal value.
+
+For `ℕ`-indexed time, stopping a Banach-valued martingale at any stopping time capped at `n`
+does not increase its `L¹` norm at time `n`
+(`MeasureTheory.Martingale.integral_norm_stoppedValue_min_le`); here the stopping time need not
+have countable range or a lower bound, and the filtration need only be σ-finite.
 
 On a countable time order no lower bound is needed: sampling a martingale on a cover at any
 stopping time bounded above contracts `Lᵖ`, and stopping or starting costs at most a factor two
@@ -154,5 +161,20 @@ theorem Martingale.eLpNorm_stoppedPath_sub_stoppedPath_stoppedPath_le (hf : Mart
     (hu.mono fun _ h h' ↦ h (h'.elim .inl fun h'' ↦ (min_eq_bot.1 h'').symm)) hst hp
 
 end TwoSided
+section Nat
+
+variable {ℱ : Filtration ℕ m} [SigmaFiniteFiltration μ ℱ] {f : ℕ → Ω → E} {τ : Ω → WithTop ℕ}
+
+/-- For a σ-finite filtration, stopping a Banach-valued martingale `f` at a stopping time `τ`
+capped at `n` does not increase the `L¹` norm at time `n`:
+`∫ ‖f_{τ ∧ n}‖ ≤ ∫ ‖f_n‖`. -/
+theorem Martingale.integral_norm_stoppedValue_min_le (hf : Martingale f ℱ μ)
+    (hτ : IsStoppingTime ℱ τ) (n : ℕ) :
+    ∫ ω, ‖stoppedValue f (fun ω ↦ min (τ ω) n) ω‖ ∂μ ≤ ∫ ω, ‖f n ω‖ ∂μ := by
+  have key := hf.norm.expected_stoppedValue_mono (hτ.min_const n) (isStoppingTime_const ℱ n)
+    (fun ω ↦ min_le_right _ _) (N := n) fun _ ↦ le_rfl
+  rwa [stoppedValue_const, stoppedValue_norm] at key
+
+end Nat
 
 end MeasureTheory
