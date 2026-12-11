@@ -27,11 +27,11 @@ coordinates of the standard orthonormal basis of `E`, through the smooth partiti
 
 `χ_p(ξ) = ψ_k(ξ) χ(r_k⁻¹ ξ - j)` (`TauCeti.planckCutoff`),
 
-and its centre is the lattice point `ω_p = r_k j` (`TauCeti.planckCentre`). The cutoffs form a
+and its centre is the lattice point `ω_p = r_k j` (`TauCeti.planckCenter`). The cutoffs form a
 smooth partition of unity of `E` (`TauCeti.hasSum_planckCutoff`), each supported in the ball
 `U_p` of radius `h ^ δ ⟨ω_p⟩ / 2` about its centre (`TauCeti.planckBall`,
 `TauCeti.tsupport_planckCutoff_subset_planckBall`); the weights `⟨ω_p⟩` of intersecting balls are
-comparable (`TauCeti.one_add_norm_sq_planckCentre_le_of_mem_planckBall`), at most a fixed number of
+comparable (`TauCeti.one_add_norm_sq_planckCenter_le_of_mem_planckBall`), at most a fixed number of
 cutoffs is nonzero at any point (`TauCeti.exists_card_filter_planckCutoff_ne_zero_le`), and only
 finitely many meet a bounded set (`TauCeti.exists_finset_forall_planckCutoff_eq_zero`). As
 families in `h`, the cutoffs lie in `S^0_δ` with seminorms bounded independently of the index
@@ -66,45 +66,6 @@ namespace TauCeti
 variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [NormedAddCommGroup F] [NormedSpace ℝ F]
 
-/-! ### Exchanging the order of a localized symbol for a weight -/
-
-omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] in
-/-- **Order exchange for a localized symbol.** If `b` is supported in the ball of radius
-`⟨ζ⟩ / 2` about `ζ`, where `⟨ξ⟩` and `⟨ζ⟩` are comparable, then the seminorm of order `0` of
-`⟨ζ⟩ ^ (-m) b` is at most `2 ^ |m|` times the seminorm of order `m` of `b`. -/
-theorem symbolSeminorm_smul_le_of_tsupport_subset [NormedSpace ℝ E] {b : E → F} {ζ : E} {i : ℕ}
-    (hb : ContDiff ℝ i b) (hsupp : tsupport b ⊆ closedBall ζ (√(1 + ‖ζ‖ ^ 2) / 2)) (m : ℝ) :
-    symbolSeminorm 0 i (fun ξ ↦ (1 + ‖ζ‖ ^ 2) ^ (-m / 2) • b ξ) ≤
-      ENNReal.ofReal (2 ^ |m|) * symbolSeminorm m i b := by
-  refine symbolSeminorm_le_iff.2 fun ξ ↦ ?_
-  rw [iteratedFDeriv_const_smul_apply' hb.contDiffAt, norm_smul,
-    Real.norm_of_nonneg (by positivity)]
-  by_cases hξ : ξ ∈ tsupport b
-  · -- On the ball, `⟨ζ⟩ ^ (-m) ≤ 2 ^ |m| ⟨ξ⟩ ^ (-m)`.
-    have hball := one_add_norm_sq_le_four_mul_of_norm_sub_le (mem_closedBall_iff_norm.1 (hsupp hξ))
-    have hw : (1 + ‖ζ‖ ^ 2) ^ (-m / 2) ≤ 2 ^ |m| * (1 + ‖ξ‖ ^ 2) ^ (-m / 2) := by
-      simpa [abs_neg] using one_add_norm_sq_rpow_le_of_le_four_mul hball.2 hball.1 (-m)
-    calc ENNReal.ofReal ((1 + ‖ξ‖ ^ 2) ^ (((i : ℝ) - 0) / 2) *
-          ((1 + ‖ζ‖ ^ 2) ^ (-m / 2) * ‖iteratedFDeriv ℝ i b ξ‖))
-        ≤ ENNReal.ofReal (2 ^ |m| * ((1 + ‖ξ‖ ^ 2) ^ ((i - m) / 2) *
-            ‖iteratedFDeriv ℝ i b ξ‖)) := by
-          refine ENNReal.ofReal_le_ofReal ?_
-          calc (1 + ‖ξ‖ ^ 2) ^ (((i : ℝ) - 0) / 2) * ((1 + ‖ζ‖ ^ 2) ^ (-m / 2) *
-                ‖iteratedFDeriv ℝ i b ξ‖)
-              ≤ (1 + ‖ξ‖ ^ 2) ^ (((i : ℝ) - 0) / 2) * (2 ^ |m| * (1 + ‖ξ‖ ^ 2) ^ (-m / 2) *
-                ‖iteratedFDeriv ℝ i b ξ‖) := by gcongr
-            _ = 2 ^ |m| * ((1 + ‖ξ‖ ^ 2) ^ (((i : ℝ) - 0) / 2) * (1 + ‖ξ‖ ^ 2) ^ (-m / 2) *
-                ‖iteratedFDeriv ℝ i b ξ‖) := by ring
-            _ = _ := by
-                rw [← Real.rpow_add (by positivity)]
-                ring_nf
-      _ ≤ ENNReal.ofReal (2 ^ |m|) * symbolSeminorm m i b := by
-          rw [ENNReal.ofReal_mul (by positivity)]
-          gcongr
-          exact ofReal_le_symbolSeminorm m i b ξ
-  · rw [Function.notMem_support.1 fun h ↦ hξ (support_iteratedFDeriv_subset i h), norm_zero]
-    simp
-
 /-! ### The cutoffs -/
 
 /-- The bump function with `rIn = 1` and `rOut = 2` whose inhomogeneous Littlewood–Paley partition
@@ -128,7 +89,7 @@ noncomputable def planckScale (E : Type*) [AddCommGroup E] [Module ℝ E] (δ h 
 
 /-- The centre `ω_p = r_k j` of the Planck cutoff of index `p = (k, j)`, in the coordinates of the
 standard orthonormal basis of `E`. -/
-noncomputable def planckCentre (δ : ℝ) (p : ℕ × (Fin (finrank ℝ E) → ℤ)) (h : ℝ) : E :=
+noncomputable def planckCenter (δ : ℝ) (p : ℕ × (Fin (finrank ℝ E) → ℤ)) (h : ℝ) : E :=
   (stdOrthonormalBasis ℝ E).repr.symm (planckScale E δ h p.1 • latticePoint p.2)
 
 /-- The **Planck cutoff** `χ_p(ξ) = ψ_k(ξ) χ(r_k⁻¹ ξ - j)` of index `p = (k, j)`: the `k`-th piece
@@ -141,9 +102,9 @@ noncomputable def planckCutoff (δ : ℝ) (p : ℕ × (Fin (finrank ℝ E) → �
       ((planckScale E δ h p.1)⁻¹ • (stdOrthonormalBasis ℝ E).repr ξ - latticePoint p.2)
 
 /-- The **Planck ball** `U_p`: the closed ball of radius `h ^ δ ⟨ω_p⟩ / 2` about the centre
-`ω_p = TauCeti.planckCentre δ p h`, which contains the support of the cutoff of index `p`. -/
+`ω_p = TauCeti.planckCenter δ p h`, which contains the support of the cutoff of index `p`. -/
 noncomputable def planckBall (δ : ℝ) (p : ℕ × (Fin (finrank ℝ E) → ℤ)) (h : ℝ) : Set E :=
-  closedBall (planckCentre δ p h) (h ^ δ * √(1 + ‖planckCentre δ p h‖ ^ 2) / 2)
+  closedBall (planckCenter δ p h) (h ^ δ * √(1 + ‖planckCenter δ p h‖ ^ 2) / 2)
 
 theorem planckCutoff_def (δ : ℝ) (p : ℕ × (Fin (finrank ℝ E) → ℤ)) (h : ℝ) (ξ : E) :
     planckCutoff δ p h ξ = (planckBump (E := E)).inhomogeneousLittlewoodPaley p.1 ξ *
@@ -151,8 +112,8 @@ theorem planckCutoff_def (δ : ℝ) (p : ℕ × (Fin (finrank ℝ E) → ℤ)) (
         ((planckScale E δ h p.1)⁻¹ • (stdOrthonormalBasis ℝ E).repr ξ - latticePoint p.2) :=
   (rfl)
 
-theorem planckCentre_def (δ : ℝ) (p : ℕ × (Fin (finrank ℝ E) → ℤ)) (h : ℝ) :
-    planckCentre δ p h =
+theorem planckCenter_def (δ : ℝ) (p : ℕ × (Fin (finrank ℝ E) → ℤ)) (h : ℝ) :
+    planckCenter δ p h =
       (stdOrthonormalBasis ℝ E).repr.symm (planckScale E δ h p.1 • latticePoint p.2) :=
   (rfl)
 
@@ -163,7 +124,7 @@ theorem planckScale_def (δ h : ℝ) (k : ℕ) :
 
 theorem mem_planckBall_iff {δ : ℝ} {p : ℕ × (Fin (finrank ℝ E) → ℤ)} {h : ℝ} {ξ : E} :
     ξ ∈ planckBall δ p h ↔
-      ‖ξ - planckCentre δ p h‖ ≤ h ^ δ * √(1 + ‖planckCentre δ p h‖ ^ 2) / 2 :=
+      ‖ξ - planckCenter δ p h‖ ≤ h ^ δ * √(1 + ‖planckCenter δ p h‖ ^ 2) / 2 :=
   mem_closedBall_iff_norm
 
 omit [FiniteDimensional ℝ E] in
@@ -171,18 +132,37 @@ theorem planckScale_pos {δ h : ℝ} (hpos : 0 < h ^ δ) (k : ℕ) : 0 < planckS
   rw [planckScale_def]
   positivity
 
-/-- The rescaled lattice factor `ξ ↦ χ(c ξ - j)` of a Planck cutoff is smooth. -/
-private theorem contDiff_latticeFactor {n : ℕ∞} (c : ℝ) (j : Fin (finrank ℝ E) → ℤ) :
-    ContDiff ℝ n fun ξ : E ↦
-      latticeBump (finrank ℝ E) (c • (stdOrthonormalBasis ℝ E).repr ξ - latticePoint j) :=
-  (contDiff_latticeBump_sub j).comp <|
+/-- The lattice factor `ξ ↦ χ(r_k⁻¹ ξ - j)` of the Planck cutoff of index `(k, j)`. -/
+private noncomputable def planckLatticeFactor (δ : ℝ) (k : ℕ) (j : Fin (finrank ℝ E) → ℤ)
+    (h : ℝ) (ξ : E) : ℝ :=
+  latticeBump (finrank ℝ E)
+    ((planckScale E δ h k)⁻¹ • (stdOrthonormalBasis ℝ E).repr ξ - latticePoint j)
+
+private theorem planckLatticeFactor_def (δ : ℝ) (k : ℕ) (j : Fin (finrank ℝ E) → ℤ) (h : ℝ)
+    (ξ : E) : planckLatticeFactor δ k j h ξ = latticeBump (finrank ℝ E)
+      ((planckScale E δ h k)⁻¹ • (stdOrthonormalBasis ℝ E).repr ξ - latticePoint j) :=
+  (rfl)
+
+/-- A Planck cutoff is a Littlewood–Paley piece times a lattice factor. -/
+private theorem planckCutoff_eq_mul (δ : ℝ) (p : ℕ × (Fin (finrank ℝ E) → ℤ)) (h : ℝ) :
+    planckCutoff δ p h = fun ξ ↦ (planckBump (E := E)).inhomogeneousLittlewoodPaley p.1 ξ *
+      planckLatticeFactor δ p.1 p.2 h ξ :=
+  funext fun ξ ↦ by rw [planckCutoff_def, planckLatticeFactor_def]
+
+/-- The lattice factor of a Planck cutoff is smooth. -/
+private theorem contDiff_planckLatticeFactor {n : ℕ∞} (δ : ℝ) (k : ℕ)
+    (j : Fin (finrank ℝ E) → ℤ) (h : ℝ) : ContDiff ℝ n (planckLatticeFactor (E := E) δ k j h) := by
+  rw [funext (planckLatticeFactor_def δ k j h)]
+  exact (contDiff_latticeBump_sub j).comp <|
     (stdOrthonormalBasis ℝ E).repr.toContinuousLinearEquiv.toContinuousLinearMap.contDiff.const_smul
-      c
+      _
 
 /-- The Planck cutoffs are smooth. -/
 theorem contDiff_planckCutoff {n : ℕ∞} (δ : ℝ) (p : ℕ × (Fin (finrank ℝ E) → ℤ)) (h : ℝ) :
-    ContDiff ℝ n (planckCutoff δ p h) :=
-  (planckBump.contDiff_inhomogeneousLittlewoodPaley p.1).mul (contDiff_latticeFactor _ p.2)
+    ContDiff ℝ n (planckCutoff δ p h) := by
+  rw [planckCutoff_eq_mul]
+  exact (planckBump.contDiff_inhomogeneousLittlewoodPaley p.1).mul
+    (contDiff_planckLatticeFactor δ p.1 p.2 h)
 
 /-! ### Finiteness and the partition of unity -/
 
@@ -209,8 +189,8 @@ theorem exists_finset_forall_planckCutoff_eq_zero (δ h : ℝ) {K : Set E}
     rw [planckBump_rIn, mul_one]
     linarith
 
-/-- **The Planck cutoffs form a partition of unity:** `∑_p χ_p(ξ) = 1` for every `ξ`, with only
-finitely many nonzero terms. -/
+/-- **The Planck cutoffs form a partition of unity:** `∑_p χ_p(ξ) = 1` for every `ξ`. Only finitely
+many terms are nonzero, by `TauCeti.exists_finset_forall_planckCutoff_eq_zero`. -/
 theorem hasSum_planckCutoff (δ h : ℝ) (ξ : E) :
     HasSum (fun p : ℕ × (Fin (finrank ℝ E) → ℤ) ↦ planckCutoff δ p h ξ) 1 := by
   obtain ⟨P, hP⟩ := exists_finset_forall_planckCutoff_eq_zero δ h
@@ -219,10 +199,12 @@ theorem hasSum_planckCutoff (δ h : ℝ) (ξ : E) :
       (∑' p, planckCutoff δ p h ξ) :=
     (hasSum_sum_of_ne_finset_zero fun p hp ↦ hP p hp ξ rfl).summable.hasSum
   -- Summing over the lattice index first leaves the Littlewood–Paley partition.
-  have hfib := hsum.prod_fiberwise fun k ↦ (hasSum_latticeBump_sub
-    ((planckScale E δ h k)⁻¹ • (stdOrthonormalBasis ℝ E).repr ξ)).mul_left
-      ((planckBump (E := E)).inhomogeneousLittlewoodPaley k ξ)
-  simp only [mul_one] at hfib
+  have hfib : HasSum (fun k ↦ (planckBump (E := E)).inhomogeneousLittlewoodPaley k ξ)
+      (∑' p, planckCutoff δ p h ξ) :=
+    hsum.prod_fiberwise fun k ↦ by
+      simpa only [planckCutoff_def, mul_one] using (hasSum_latticeBump_sub
+        ((planckScale E δ h k)⁻¹ • (stdOrthonormalBasis ℝ E).repr ξ)).mul_left
+          ((planckBump (E := E)).inhomogeneousLittlewoodPaley k ξ)
   rwa [hfib.unique (planckBump.hasSum_inhomogeneousLittlewoodPaley ξ)] at hsum
 
 open Classical in
@@ -234,7 +216,8 @@ theorem exists_card_filter_planckCutoff_ne_zero_le :
   obtain ⟨L, hL⟩ := (planckBump (E := E)).exists_card_filter_inhomogeneousLittlewoodPaley_ne_zero_le
   refine ⟨3 ^ finrank ℝ E * L, fun δ h s ξ ↦ ?_⟩
   set t := {p ∈ s | planckCutoff δ p h ξ ≠ 0}
-  have hmem {p} (hp : p ∈ t) := (mul_ne_zero_iff.1 (mem_filter.1 hp).2)
+  have hmem {p} (hp : p ∈ t) :=
+    mul_ne_zero_iff.1 ((planckCutoff_def δ p h ξ).symm.trans_ne (mem_filter.1 hp).2)
   refine (card_le_mul_card_image (f := Prod.fst) t _ fun k _ ↦ ?_).trans (Nat.mul_le_mul_left _ ?_)
   · -- In a fixed shell, the lattice indices form a set of overlapping lattice translates.
     refine (card_le_card_of_injOn Prod.snd (t := {j ∈ s.image Prod.snd |
@@ -254,19 +237,20 @@ theorem exists_card_filter_planckCutoff_ne_zero_le :
 
 /-- Where the cutoff of index `p = (k, j)` is nonzero, `ξ` lies within `h ^ δ 2 ^ k / 8` of the
 centre `ω_p`. -/
-theorem norm_sub_planckCentre_le {δ h : ℝ} (hpos : 0 < h ^ δ) {p : ℕ × (Fin (finrank ℝ E) → ℤ)}
-    {ξ : E} (hξ : planckCutoff δ p h ξ ≠ 0) : ‖ξ - planckCentre δ p h‖ ≤ h ^ δ * 2 ^ p.1 / 8 := by
+theorem norm_sub_planckCenter_le {δ h : ℝ} (hpos : 0 < h ^ δ) {p : ℕ × (Fin (finrank ℝ E) → ℤ)}
+    {ξ : E} (hξ : planckCutoff δ p h ξ ≠ 0) : ‖ξ - planckCenter δ p h‖ ≤ h ^ δ * 2 ^ p.1 / 8 := by
   have hr := planckScale_pos (E := E) hpos p.1
   have hlat := mem_closedBall_iff_norm.1
-    (mem_closedBall_of_latticeBump_sub_ne_zero (mul_ne_zero_iff.1 hξ).2)
+    (mem_closedBall_of_latticeBump_sub_ne_zero
+      (mul_ne_zero_iff.1 ((planckCutoff_def δ p h ξ).symm.trans_ne hξ)).2)
   have hsub : (stdOrthonormalBasis ℝ E).repr ξ - planckScale E δ h p.1 • latticePoint p.2 =
       planckScale E δ h p.1 • ((planckScale E δ h p.1)⁻¹ • (stdOrthonormalBasis ℝ E).repr ξ -
         latticePoint p.2) := by
     rw [smul_sub, smul_inv_smul₀ hr.ne']
-  calc ‖ξ - planckCentre δ p h‖
+  calc ‖ξ - planckCenter δ p h‖
       = planckScale E δ h p.1 *
           ‖(planckScale E δ h p.1)⁻¹ • (stdOrthonormalBasis ℝ E).repr ξ - latticePoint p.2‖ := by
-        rw [planckCentre_def, ← (stdOrthonormalBasis ℝ E).repr.norm_map, map_sub,
+        rw [planckCenter_def, ← (stdOrthonormalBasis ℝ E).repr.norm_map, map_sub,
           LinearIsometryEquiv.apply_symm_apply, hsub, norm_smul, Real.norm_of_nonneg hr.le]
     _ ≤ planckScale E δ h p.1 * √(finrank ℝ E) := by gcongr
     _ ≤ h ^ δ * 2 ^ p.1 / 8 := by
@@ -276,22 +260,22 @@ theorem norm_sub_planckCentre_le {δ h : ℝ} (hpos : 0 < h ^ δ) {p : ℕ × (F
 
 /-- Where the cutoff of index `p = (k, j)` is nonzero, the dyadic size `2 ^ k` is at most four
 times the weight `⟨ω_p⟩` of the centre, when `0 < h ^ δ ≤ 1`. -/
-theorem two_pow_le_four_mul_sqrt_planckCentre {δ h : ℝ} (hpos : 0 < h ^ δ) (hδ1 : h ^ δ ≤ 1)
-    {p : ℕ × (Fin (finrank ℝ E) → ℤ)} {ξ : E} (hξ : planckCutoff δ p h ξ ≠ 0) :
-    (2 : ℝ) ^ p.1 ≤ 4 * √(1 + ‖planckCentre δ p h‖ ^ 2) := by
-  have hdist := norm_sub_planckCentre_le hpos hξ
-  have hω : ‖planckCentre δ p h‖ ≤ √(1 + ‖planckCentre δ p h‖ ^ 2) :=
+theorem two_pow_le_four_mul_sqrt_one_add_norm_sq_planckCenter {δ h : ℝ} (hpos : 0 < h ^ δ)
+    (hδ1 : h ^ δ ≤ 1) {p : ℕ × (Fin (finrank ℝ E) → ℤ)} {ξ : E} (hξ : planckCutoff δ p h ξ ≠ 0) :
+    (2 : ℝ) ^ p.1 ≤ 4 * √(1 + ‖planckCenter δ p h‖ ^ 2) := by
+  have hdist := norm_sub_planckCenter_le hpos hξ
+  have hω : ‖planckCenter δ p h‖ ≤ √(1 + ‖planckCenter δ p h‖ ^ 2) :=
     Real.le_sqrt_of_sq_le (by linarith)
-  have hone : 1 ≤ √(1 + ‖planckCentre δ p h‖ ^ 2) := Real.one_le_sqrt.2 (by nlinarith)
+  have hone : 1 ≤ √(1 + ‖planckCenter δ p h‖ ^ 2) := Real.one_le_sqrt.2 (by nlinarith)
   rcases p with ⟨_ | k, j⟩
   · rw [pow_zero]
     linarith
   · -- In the shell `k + 1` the point has norm at least `2 ^ k`.
-    have hψ := (mul_ne_zero_iff.1 hξ).1
+    have hψ := (mul_ne_zero_iff.1 ((planckCutoff_def δ _ h ξ).symm.trans_ne hξ)).1
     have hk := (planckBump.tsupport_inhomogeneousLittlewoodPaley_succ_subset k
       (subset_tsupport _ hψ)).1
     rw [planckBump_rIn, mul_one] at hk
-    have htri := norm_le_norm_add_norm_sub' ξ (planckCentre δ (k + 1, j) h)
+    have htri := norm_le_norm_add_norm_sub' ξ (planckCenter δ (k + 1, j) h)
     simp only [pow_succ (2 : ℝ) k] at hdist ⊢
     have h2 : h ^ δ * (2 ^ k * 2) / 8 ≤ 2 ^ k / 4 := by
       have : (0 : ℝ) ≤ 2 ^ k := by positivity
@@ -303,60 +287,60 @@ index `p` is supported in the ball of radius `h ^ δ ⟨ω_p⟩ / 2` about `ω_p
 theorem tsupport_planckCutoff_subset_planckBall {δ h : ℝ} (hpos : 0 < h ^ δ) (hδ1 : h ^ δ ≤ 1)
     (p : ℕ × (Fin (finrank ℝ E) → ℤ)) : tsupport (planckCutoff δ p h) ⊆ planckBall δ p h := by
   refine closure_minimal (fun ξ hξ ↦ mem_planckBall_iff.2 ?_) isClosed_closedBall
-  have h4 := two_pow_le_four_mul_sqrt_planckCentre hpos hδ1 hξ
-  calc ‖ξ - planckCentre δ p h‖ ≤ h ^ δ * 2 ^ p.1 / 8 := norm_sub_planckCentre_le hpos hξ
-    _ ≤ h ^ δ * (4 * √(1 + ‖planckCentre δ p h‖ ^ 2)) / 8 := by gcongr
-    _ = h ^ δ * √(1 + ‖planckCentre δ p h‖ ^ 2) / 2 := by ring
+  have h4 := two_pow_le_four_mul_sqrt_one_add_norm_sq_planckCenter hpos hδ1 hξ
+  calc ‖ξ - planckCenter δ p h‖ ≤ h ^ δ * 2 ^ p.1 / 8 := norm_sub_planckCenter_le hpos hξ
+    _ ≤ h ^ δ * (4 * √(1 + ‖planckCenter δ p h‖ ^ 2)) / 8 := by gcongr
+    _ = h ^ δ * √(1 + ‖planckCenter δ p h‖ ^ 2) / 2 := by ring
 
 /-- When `h ^ δ ≤ 1`, a point of a Planck ball lies within `⟨ω_p⟩ / 2` of its centre, where the
 weights `⟨ξ⟩` and `⟨ω_p⟩` are comparable (`TauCeti.one_add_norm_sq_le_four_mul_of_norm_sub_le`). -/
-theorem norm_sub_planckCentre_le_of_mem_planckBall {δ h : ℝ} (hδ1 : h ^ δ ≤ 1)
+theorem norm_sub_planckCenter_le_of_mem_planckBall {δ h : ℝ} (hδ1 : h ^ δ ≤ 1)
     {p : ℕ × (Fin (finrank ℝ E) → ℤ)} {ξ : E} (hξ : ξ ∈ planckBall δ p h) :
-    ‖ξ - planckCentre δ p h‖ ≤ √(1 + ‖planckCentre δ p h‖ ^ 2) / 2 := by
+    ‖ξ - planckCenter δ p h‖ ≤ √(1 + ‖planckCenter δ p h‖ ^ 2) / 2 := by
   refine (mem_planckBall_iff.1 hξ).trans ?_
   gcongr
   exact mul_le_of_le_one_left (by positivity) hδ1
 
 /-- **Comparable weights on intersecting Planck balls**: when `h ^ δ ≤ 1`, if the balls of indices
 `p` and `q` meet, then `⟨ω_p⟩ ^ 2 ≤ 16 ⟨ω_q⟩ ^ 2`. -/
-theorem one_add_norm_sq_planckCentre_le_of_mem_planckBall {δ h : ℝ} (hδ1 : h ^ δ ≤ 1)
+theorem one_add_norm_sq_planckCenter_le_of_mem_planckBall {δ h : ℝ} (hδ1 : h ^ δ ≤ 1)
     {p q : ℕ × (Fin (finrank ℝ E) → ℤ)} {ξ : E} (hp : ξ ∈ planckBall δ p h)
     (hq : ξ ∈ planckBall δ q h) :
-    1 + ‖planckCentre δ p h‖ ^ 2 ≤ 16 * (1 + ‖planckCentre δ q h‖ ^ 2) := by
+    1 + ‖planckCenter δ p h‖ ^ 2 ≤ 16 * (1 + ‖planckCenter δ q h‖ ^ 2) := by
   have h₁ := (one_add_norm_sq_le_four_mul_of_norm_sub_le
-    (norm_sub_planckCentre_le_of_mem_planckBall hδ1 hp)).2
+    (norm_sub_planckCenter_le_of_mem_planckBall hδ1 hp)).2
   have h₂ := (one_add_norm_sq_le_four_mul_of_norm_sub_le
-    (norm_sub_planckCentre_le_of_mem_planckBall hδ1 hq)).1
+    (norm_sub_planckCenter_le_of_mem_planckBall hδ1 hq)).1
   linarith
 
 /-! ### Symbol estimates for the cutoffs -/
 
-/-- The derivatives of the rescaled lattice factor `ξ ↦ χ(r⁻¹ ξ - j)` of a Planck cutoff cost a
-factor `r⁻¹` each, uniformly in `j`. -/
-private theorem norm_iteratedFDeriv_latticeBump_smul_repr_sub_le {i : ℕ} {B : ℝ}
+/-- The derivatives of the lattice factor `ξ ↦ χ(r_k⁻¹ ξ - j)` of a Planck cutoff cost a factor
+`r_k⁻¹` each, uniformly in `j`. -/
+private theorem norm_iteratedFDeriv_planckLatticeFactor_le {i : ℕ} {B : ℝ}
     (hB : ∀ (j : Fin (finrank ℝ E) → ℤ) y,
       ‖iteratedFDeriv ℝ i (fun y ↦ latticeBump (finrank ℝ E) (y - latticePoint j)) y‖ ≤ B)
-    {r : ℝ} (hr : 0 < r) (j : Fin (finrank ℝ E) → ℤ) (ξ : E) :
-    ‖iteratedFDeriv ℝ i (fun ξ : E ↦ latticeBump (finrank ℝ E)
-      (r⁻¹ • (stdOrthonormalBasis ℝ E).repr ξ - latticePoint j)) ξ‖ ≤ (r⁻¹) ^ i * B := by
+    {δ h : ℝ} (hh : 0 < h) (k : ℕ) (j : Fin (finrank ℝ E) → ℤ) (ξ : E) :
+    ‖iteratedFDeriv ℝ i (planckLatticeFactor δ k j h) ξ‖ ≤ (planckScale E δ h k)⁻¹ ^ i * B := by
+  have hr := planckScale_pos (E := E) (Real.rpow_pos_of_pos hh δ) k
   have hcomp := (stdOrthonormalBasis ℝ E).repr.norm_iteratedFDeriv_comp_right
-    (fun y ↦ latticeBump (finrank ℝ E) (r⁻¹ • y - latticePoint j)) ξ i
+    (fun y ↦ latticeBump (finrank ℝ E) ((planckScale E δ h k)⁻¹ • y - latticePoint j)) ξ i
   rw [Function.comp_def] at hcomp
-  rw [hcomp, iteratedFDeriv_comp_const_smul (f := fun y ↦ latticeBump (finrank ℝ E)
-      (y - latticePoint j)) _ (contDiff_latticeBump_sub j), norm_smul, norm_pow,
-    Real.norm_of_nonneg (inv_nonneg.2 hr.le)]
+  rw [funext (planckLatticeFactor_def δ k j h), hcomp,
+    iteratedFDeriv_comp_const_smul (f := fun y ↦ latticeBump (finrank ℝ E) (y - latticePoint j))
+      _ (contDiff_latticeBump_sub j), norm_smul, norm_pow, Real.norm_of_nonneg (inv_nonneg.2 hr.le)]
   gcongr
   exact hB j _
 
 /-- On the shell where `⟨ξ⟩ ≤ c₀ 2 ^ k`, each derivative of the lattice factor of a Planck cutoff in
 the `k`-th shell costs at most `8 (√n + 1) c₀ h ^ (-δ) ⟨ξ⟩⁻¹`. -/
-private theorem pow_mul_pow_mul_norm_iteratedFDeriv_latticeFactor_le {i k : ℕ} {B c₀ δ h : ℝ}
+private theorem pow_mul_pow_mul_norm_iteratedFDeriv_planckLatticeFactor_le {i k : ℕ}
+    {B c₀ δ h : ℝ}
     (hB : ∀ (j : Fin (finrank ℝ E) → ℤ) y,
       ‖iteratedFDeriv ℝ i (fun y ↦ latticeBump (finrank ℝ E) (y - latticePoint j)) y‖ ≤ B)
     (hh : 0 < h) (j : Fin (finrank ℝ E) → ℤ) {ξ : E} (hW : √(1 + ‖ξ‖ ^ 2) ≤ c₀ * 2 ^ k) :
-    (h ^ δ) ^ i * (√(1 + ‖ξ‖ ^ 2) ^ i * ‖iteratedFDeriv ℝ i (fun ξ : E ↦ latticeBump (finrank ℝ E)
-      ((planckScale E δ h k)⁻¹ • (stdOrthonormalBasis ℝ E).repr ξ - latticePoint j)) ξ‖) ≤
-        (8 * (√(finrank ℝ E) + 1) * c₀) ^ i * B := by
+    (h ^ δ) ^ i * (√(1 + ‖ξ‖ ^ 2) ^ i * ‖iteratedFDeriv ℝ i (planckLatticeFactor δ k j h) ξ‖) ≤
+      (8 * (√(finrank ℝ E) + 1) * c₀) ^ i * B := by
   have hr := planckScale_pos (E := E) (Real.rpow_pos_of_pos hh δ) k
   have hB0 : 0 ≤ B := (norm_nonneg _).trans (hB j 0)
   have hrt : h ^ δ * (planckScale E δ h k)⁻¹ = 8 * (√(finrank ℝ E) + 1) / 2 ^ k := by
@@ -371,7 +355,7 @@ private theorem pow_mul_pow_mul_norm_iteratedFDeriv_latticeFactor_le {i k : ℕ}
   calc (h ^ δ) ^ i * (√(1 + ‖ξ‖ ^ 2) ^ i * ‖iteratedFDeriv ℝ i _ ξ‖)
       ≤ (h ^ δ) ^ i * (√(1 + ‖ξ‖ ^ 2) ^ i * ((planckScale E δ h k)⁻¹ ^ i * B)) := by
         gcongr
-        exact norm_iteratedFDeriv_latticeBump_smul_repr_sub_le hB hr j ξ
+        exact norm_iteratedFDeriv_planckLatticeFactor_le hB hh k j ξ
     _ = (h ^ δ * √(1 + ‖ξ‖ ^ 2) * (planckScale E δ h k)⁻¹) ^ i * B := by ring
     _ ≤ (8 * (√(finrank ℝ E) + 1) * c₀) ^ i * B := by gcongr
 
@@ -389,30 +373,20 @@ private theorem pow_mul_pow_mul_norm_iteratedFDeriv_mul_le {i l k : ℕ} (hl : l
     (hδ : 0 ≤ δ) (h0 : 0 < h) (h1 : h ≤ 1) (j : Fin (finrank ℝ E) → ℤ) (ξ : E) :
     (h ^ δ) ^ i * (√(1 + ‖ξ‖ ^ 2) ^ i *
       (‖iteratedFDeriv ℝ l ((planckBump (E := E)).inhomogeneousLittlewoodPaley k) ξ‖ *
-        ‖iteratedFDeriv ℝ (i - l) (fun ξ : E ↦ latticeBump (finrank ℝ E)
-          ((planckScale E δ h k)⁻¹ • (stdOrthonormalBasis ℝ E).repr ξ - latticePoint j)) ξ‖)) ≤
+        ‖iteratedFDeriv ℝ (i - l) (planckLatticeFactor δ k j h) ξ‖)) ≤
       Bψ * ((8 * (√(finrank ℝ E) + 1) * c₀) ^ (i - l) * Bχ) := by
   have hBψ0 : 0 ≤ Bψ := (by positivity : (0 : ℝ) ≤ _).trans (hBψ 0)
   have hBχ0 : 0 ≤ Bχ := (norm_nonneg _).trans (hBχ j 0)
   by_cases hξ : ξ ∈ tsupport ((planckBump (E := E)).inhomogeneousLittlewoodPaley k)
-  · have hg := pow_mul_pow_mul_norm_iteratedFDeriv_latticeFactor_le (δ := δ) (hBχ) h0 j
+  · have hg := pow_mul_pow_mul_norm_iteratedFDeriv_planckLatticeFactor_le (δ := δ) hBχ h0 j
       (hc₀ ξ hξ)
     have htl : (h ^ δ) ^ l ≤ 1 := pow_le_one₀ (by positivity) (Real.rpow_le_one h0.le h1 hδ)
     have hψ := hBψ ξ
-    have ha := norm_nonneg
-      (iteratedFDeriv ℝ l ((planckBump (E := E)).inhomogeneousLittlewoodPaley k) ξ)
-    have hb := norm_nonneg (iteratedFDeriv ℝ (i - l) (fun ξ : E ↦ latticeBump (finrank ℝ E)
-      ((planckScale E δ h k)⁻¹ • (stdOrthonormalBasis ℝ E).repr ξ - latticePoint j)) ξ)
-    have hW0 := Real.sqrt_nonneg (1 + ‖ξ‖ ^ 2)
-    generalize ‖iteratedFDeriv ℝ l ((planckBump (E := E)).inhomogeneousLittlewoodPaley k) ξ‖
-      = a at ha hψ ⊢
-    generalize ‖iteratedFDeriv ℝ (i - l) (fun ξ : E ↦ latticeBump (finrank ℝ E)
-      ((planckScale E δ h k)⁻¹ • (stdOrthonormalBasis ℝ E).repr ξ - latticePoint j)) ξ‖ = b
-      at hb hg ⊢
-    generalize √(1 + ‖ξ‖ ^ 2) = W at hW0 hψ hg ⊢
-    calc (h ^ δ) ^ i * (W ^ i * (a * b))
-        = (h ^ δ) ^ l * (a * W ^ l) * ((h ^ δ) ^ (i - l) * (W ^ (i - l) * b)) := by
-          rw [← pow_mul_pow_sub (h ^ δ) hl, ← pow_mul_pow_sub W hl]
+    calc _ = (h ^ δ) ^ l *
+          (‖iteratedFDeriv ℝ l ((planckBump (E := E)).inhomogeneousLittlewoodPaley k) ξ‖ *
+            √(1 + ‖ξ‖ ^ 2) ^ l) * ((h ^ δ) ^ (i - l) * (√(1 + ‖ξ‖ ^ 2) ^ (i - l) *
+              ‖iteratedFDeriv ℝ (i - l) (planckLatticeFactor δ k j h) ξ‖)) := by
+          rw [← pow_mul_pow_sub (h ^ δ) hl, ← pow_mul_pow_sub √(1 + ‖ξ‖ ^ 2) hl]
           ring
       _ ≤ 1 * Bψ * ((8 * (√(finrank ℝ E) + 1) * c₀) ^ (i - l) * Bχ) := by gcongr
       _ = Bψ * ((8 * (√(finrank ℝ E) + 1) * c₀) ^ (i - l) * Bχ) := by rw [one_mul]
@@ -440,12 +414,11 @@ theorem exists_semiclassicalSymbolSeminorm_planckCutoff_le (i : ℕ) :
     sum_nonneg fun l _ ↦ by have := hBψ0 l; have := hBχ0 (i - l); positivity,
     fun δ hδ p ↦ semiclassicalSymbolSeminorm_le_ofReal fun h hh ξ ↦ ?_⟩
   obtain ⟨h0, h1⟩ := hh
-  rw [sub_zero, hsqrt, Real.rpow_natCast, Real.rpow_mul_natCast h0.le,
-    funext (planckCutoff_def δ p h)]
+  rw [sub_zero, hsqrt, Real.rpow_natCast, Real.rpow_mul_natCast h0.le, planckCutoff_eq_mul]
   -- Expand by the Leibniz rule and bound each term.
   have hleib := norm_iteratedFDeriv_mul_le (n := i)
     ((planckBump (E := E)).contDiff_inhomogeneousLittlewoodPaley (n := ⊤) p.1)
-    (contDiff_latticeFactor (n := ⊤) (planckScale E δ h p.1)⁻¹ p.2) ξ (by exact_mod_cast le_top)
+    (contDiff_planckLatticeFactor (n := ⊤) δ p.1 p.2 h) ξ (by exact_mod_cast le_top)
   refine (mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left hleib (by positivity))
     (by positivity)).trans ?_
   rw [mul_sum, mul_sum]
@@ -455,9 +428,7 @@ theorem exists_semiclassicalSymbolSeminorm_planckCutoff_le (i : ℕ) :
     (fun ξ ↦ by simpa [hsqrt] using hBψ l p.1 ξ) (hBχ (i - l)) hδ h0 h1 p.2 ξ
   calc _ = (i.choose l : ℝ) * ((h ^ δ) ^ i * (√(1 + ‖ξ‖ ^ 2) ^ i *
         (‖iteratedFDeriv ℝ l ((planckBump (E := E)).inhomogeneousLittlewoodPaley p.1) ξ‖ *
-          ‖iteratedFDeriv ℝ (i - l) (fun ξ : E ↦ latticeBump (finrank ℝ E)
-            ((planckScale E δ h p.1)⁻¹ • (stdOrthonormalBasis ℝ E).repr ξ -
-              latticePoint p.2)) ξ‖))) := by ring
+          ‖iteratedFDeriv ℝ (i - l) (planckLatticeFactor δ p.1 p.2 h) ξ‖))) := by ring
     _ ≤ _ := mul_le_mul_of_nonneg_left hterm (Nat.cast_nonneg _)
 
 /-- For `0 ≤ δ`, each Planck cutoff, as a family over `h ∈ (0, 1]`, lies in `S^0_δ`. -/
@@ -476,18 +447,18 @@ family in the parameter `h`. A family in `S^m_δ` is the sum `∑_p ⟨ω_p⟩ ^
 (`TauCeti.exists_semiclassicalSymbolSeminorm_planckPiece_le`). -/
 noncomputable def planckPiece (δ m : ℝ) (a : ℝ → E → F) (p : ℕ × (Fin (finrank ℝ E) → ℤ))
     (h : ℝ) (ξ : E) : F :=
-  ((1 + ‖planckCentre δ p h‖ ^ 2) ^ (-m / 2) * planckCutoff δ p h ξ) • a h ξ
+  ((1 + ‖planckCenter δ p h‖ ^ 2) ^ (-m / 2) * planckCutoff δ p h ξ) • a h ξ
 
 theorem planckPiece_def (δ m : ℝ) (a : ℝ → E → F) (p : ℕ × (Fin (finrank ℝ E) → ℤ)) (h : ℝ)
     (ξ : E) : planckPiece δ m a p h ξ =
-      ((1 + ‖planckCentre δ p h‖ ^ 2) ^ (-m / 2) * planckCutoff δ p h ξ) • a h ξ :=
+      ((1 + ‖planckCenter δ p h‖ ^ 2) ^ (-m / 2) * planckCutoff δ p h ξ) • a h ξ :=
   (rfl)
 
-/-- **The Planck decomposition**: `a_h(ξ) = ∑_p ⟨ω_p⟩ ^ m a_p(ξ)` for every `h` and `ξ`, with only
-finitely many nonzero terms. -/
+/-- **The Planck decomposition**: `a_h(ξ) = ∑_p ⟨ω_p⟩ ^ m a_p(ξ)` for every `h` and `ξ`. Only
+finitely many terms are nonzero, by `TauCeti.exists_finset_forall_planckCutoff_eq_zero`. -/
 theorem hasSum_planckPiece (δ m : ℝ) (a : ℝ → E → F) (h : ℝ) (ξ : E) :
     HasSum (fun p : ℕ × (Fin (finrank ℝ E) → ℤ) ↦
-      (1 + ‖planckCentre δ p h‖ ^ 2) ^ (m / 2) • planckPiece δ m a p h ξ) (a h ξ) := by
+      (1 + ‖planckCenter δ p h‖ ^ 2) ^ (m / 2) • planckPiece δ m a p h ξ) (a h ξ) := by
   convert (hasSum_planckCutoff δ h ξ).smul_const (a h ξ) using 1
   · ext p
     rw [planckPiece_def, smul_smul, ← mul_assoc, neg_div, Real.rpow_neg (by positivity),
@@ -507,15 +478,15 @@ theorem semiclassicalSymbolSeminorm_planckPiece_le {δ m : ℝ} (hδ : 0 ≤ δ)
   have hpos : 0 < h ^ δ := Real.rpow_pos_of_pos h0 δ
   have hδ1 : h ^ δ ≤ 1 := Real.rpow_le_one h0.le h1 hδ
   have hpiece : planckPiece δ m a p h =
-      fun ξ ↦ (1 + ‖planckCentre δ p h‖ ^ 2) ^ (-m / 2) • (planckCutoff δ p h ξ • a h ξ) :=
+      fun ξ ↦ (1 + ‖planckCenter δ p h‖ ^ 2) ^ (-m / 2) • (planckCutoff δ p h ξ • a h ξ) :=
     funext fun ξ ↦ by rw [planckPiece_def, mul_smul]
   have hsupp : tsupport (fun ξ ↦ planckCutoff δ p h ξ • a h ξ) ⊆
-      closedBall (planckCentre δ p h) (√(1 + ‖planckCentre δ p h‖ ^ 2) / 2) :=
-    fun ξ hξ ↦ mem_closedBall_iff_norm.2 (norm_sub_planckCentre_le_of_mem_planckBall hδ1
+      closedBall (planckCenter δ p h) (√(1 + ‖planckCenter δ p h‖ ^ 2) / 2) :=
+    fun ξ hξ ↦ mem_closedBall_iff_norm.2 (norm_sub_planckCenter_le_of_mem_planckBall hδ1
       (tsupport_planckCutoff_subset_planckBall hpos hδ1 p (tsupport_smul_subset_left _ _ hξ)))
   rw [hpiece]
   calc ENNReal.ofReal (h ^ (δ * i)) * symbolSeminorm 0 i
-        (fun ξ ↦ (1 + ‖planckCentre δ p h‖ ^ 2) ^ (-m / 2) • (planckCutoff δ p h ξ • a h ξ))
+        (fun ξ ↦ (1 + ‖planckCenter δ p h‖ ^ 2) ^ (-m / 2) • (planckCutoff δ p h ξ • a h ξ))
       ≤ ENNReal.ofReal (h ^ (δ * i)) * (ENNReal.ofReal (2 ^ |m|) *
           symbolSeminorm m i (fun ξ ↦ planckCutoff δ p h ξ • a h ξ)) := by
         gcongr
@@ -585,7 +556,8 @@ theorem IsSemiclassicalSymbol.planckPiece {δ m : ℝ} {I : Set ℝ} {a : ℝ �
     (p : ℕ × (Fin (finrank ℝ E) → ℤ)) :
     IsSemiclassicalSymbol I δ 0 (TauCeti.planckPiece δ m a p) := by
   refine isSemiclassicalSymbol_def.2 ⟨fun h hh ↦ ?_, fun i ↦ ?_⟩
-  · exact (contDiff_const.mul (contDiff_planckCutoff δ p h)).smul (ha.contDiff hh)
+  · rw [funext (planckPiece_def δ m a p h)]
+    exact (contDiff_const.mul (contDiff_planckCutoff δ p h)).smul (ha.contDiff hh)
   · obtain ⟨C, -, hC⟩ := exists_semiclassicalSymbolSeminorm_planckPiece_le (E := E) (F := F) m i
     refine ne_top_of_le_ne_top ?_ (hC hδ hI a (fun h hh ↦ (ha.contDiff hh).of_le
       (by exact_mod_cast le_top)) p)
