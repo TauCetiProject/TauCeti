@@ -80,7 +80,7 @@ theorem eq_of_isMinOn_logarithmicEnergy {V : ℝ → ℝ} {a : ℝ}
     exact hVμ.smul_measure_nnreal.add_measure hVν.smul_measure_nnreal
   have hρρ : Integrable (fun z : ℝ × ℝ ↦ Real.log |z.1 - z.2|) (ρ.prod ρ).toMeasure := by
     rw [ProbabilityMeasure.toMeasure_prod, hρ]
-    exact integrable_log_abs_sub_smul_add_smul_prod hμμ hνν _ _
+    exact integrable_log_abs_sub_smul_add_smul_prod_of_nullSingletonClass hμμ hνν _ _
   have : NullSingletonClass ρ.toMeasure := by
     rw [hρ]
     infer_instance
