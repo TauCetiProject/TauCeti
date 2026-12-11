@@ -8,13 +8,15 @@ module
 public import TauCeti.Analysis.SpecialFunctions.Softmax.Basic
 public import TauCeti.Topology.Algebra.Module.Matrix
 import Mathlib.Analysis.Calculus.FDeriv.Mul
+import Mathlib.Analysis.Calculus.LocalExtr.Basic
 import TauCeti.Analysis.Convex.Function.Basic
+import TauCeti.Analysis.Convex.Strong
 import TauCeti.Analysis.SpecialFunctions.Log.SoftMaximum
 import TauCeti.Analysis.SpecialFunctions.Log.SumExp.Convexity
 import TauCeti.Statistics.ExponentialFamily.Basic
 
 /-!
-# The cross-entropy of softmax scores: gradient and convexity
+# The cross-entropy of softmax scores: gradient, convexity and minimizers
 
 For a label vector `y : ι → ℝ` and scores `z : ι → ℝ`, the cross-entropy is
 `TauCeti.crossEntropy y z = -∑ i, y i * log (softmax z i)`. For a probability vector `y` this is
@@ -28,6 +30,13 @@ log-sum-exp function has gradient `softmax z`
 cross-entropy has gradient `(∑ j, y j) • softmax z - y`, and it is convex whenever
 `∑ j, y j ≥ 0`. The sign condition is sharp: with at least two classes and `∑ j, y j < 0` the
 cross-entropy is not convex.
+
+A convex differentiable function is minimized exactly where its gradient vanishes, so when
+`∑ j, y j ≥ 0` the minimizers of the cross-entropy are the scores `z` with
+`(∑ j, y j) • softmax z = y`; for a probability vector `y` these are the scores with
+`softmax z = y`. Every coordinate of a softmax is positive, so a minimizer exists exactly when
+every `y i` is positive, and then `fun i ↦ log (y i)` is one. In particular the cross-entropy
+against a one-hot label on at least two classes has no minimizer.
 
 ## Main definitions
 
@@ -43,11 +52,20 @@ cross-entropy is not convex.
   `∑ j, y j ≥ 0`.
 * `TauCeti.not_convexOn_crossEntropy`: it is not convex when `∑ j, y j < 0` and there are at
   least two classes.
+* `TauCeti.isMinOn_crossEntropy_iff_smul_softmax_eq`, `TauCeti.isMinOn_crossEntropy_iff`: the
+  minimizers of the cross-entropy are the scores `z` with `(∑ j, y j) • softmax z = y`, and with
+  `softmax z = y` when `∑ j, y j = 1`.
+* `TauCeti.exists_isMinOn_crossEntropy_iff`: for a label of positive total mass, the
+  cross-entropy has a minimizer exactly when every coordinate of the label is positive.
+* `TauCeti.not_exists_isMinOn_crossEntropy_single`: with at least two classes, a one-hot label
+  has no minimizing scores.
 
 ## References
 
 * I. Goodfellow, Y. Bengio and A. Courville, *Deep Learning*, MIT Press, 2016, §6.2.2.3,
-  equation (6.30).
+  equation (6.30); §3.13, pp. 72–73, equation (3.51), and §6.2.1.1, p. 175, for the minimizers.
+* P. Nair, *Softmax is 1/2-Lipschitz: a tight bound across all ℓp norms*, arXiv:2510.23012v1,
+  2025, Section 1: softmax values never lie on the boundary of the simplex.
 * B. Gao and L. Pavel, *On the properties of the softmax function with application in game
   theory and reinforcement learning*, arXiv:1704.00805v4, 2018, Proposition 1 and Lemma 4.
 * Prior formalizations: `Cslib.MachineLearning.LogisticRegression.hasFDerivAt_crossEntropy` and
@@ -172,5 +190,51 @@ theorem not_convexOn_crossEntropy [Nontrivial ι] {y : ι → ℝ} (hy : ∑ j, 
     hval] at hmid
   simp only [midpoint_eq_smul_add, smul_eq_mul, invOf_eq_inv] at hmid hlt
   linarith [mul_lt_mul_of_neg_left hlt hy]
+
+/-! ### Minimizers -/
+
+/-- **Minimizers of the cross-entropy.** If the label has nonnegative total mass, a score vector
+`z` minimizes `crossEntropy y` exactly when the gradient vanishes there, that is when
+`(∑ j, y j) • softmax z = y`. -/
+theorem isMinOn_crossEntropy_iff_smul_softmax_eq {y : ι → ℝ} (hy : 0 ≤ ∑ j, y j) (z : ι → ℝ) :
+    IsMinOn (crossEntropy y) Set.univ z ↔ (∑ j, y j) • softmax z = y := by
+  have hd := hasFDerivAt_crossEntropy y z
+  refine ⟨fun h ↦ ?_, fun h ↦ fun w _ ↦ ?_⟩
+  · have h0 := DFunLike.congr_fun ((h.isLocalMin Filter.univ_mem).hasFDerivAt_eq_zero hd)
+      ((∑ j, y j) • softmax z - y)
+    rw [dotProductCLM_apply, zero_apply, dotProduct_self_eq_zero] at h0
+    exact sub_eq_zero.1 h0
+  · have hle := (convexOn_crossEntropy hy).add_le_of_hasFDerivWithinAt (Set.mem_univ z)
+      (Set.mem_univ w) hd.hasFDerivWithinAt
+    rwa [dotProductCLM_apply, h, sub_self, zero_dotProduct, add_zero] at hle
+
+/-- **Minimizers of the cross-entropy against a probability vector.** If the label has total
+mass one, a score vector `z` minimizes `crossEntropy y` exactly when `softmax z = y`. -/
+theorem isMinOn_crossEntropy_iff {y : ι → ℝ} (hy : ∑ j, y j = 1) (z : ι → ℝ) :
+    IsMinOn (crossEntropy y) Set.univ z ↔ softmax z = y := by
+  rw [isMinOn_crossEntropy_iff_smul_softmax_eq (zero_le_one.trans hy.ge), hy, one_smul]
+
+/-- **Existence of a minimizer.** If the label has positive total mass, the cross-entropy
+`crossEntropy y` has a minimizer exactly when every coordinate of `y` is positive; a minimizer is
+then `fun i ↦ log (y i)`. In particular, for a probability vector `y` with some `y i = 0` the
+cross-entropy has no minimizer. -/
+theorem exists_isMinOn_crossEntropy_iff {y : ι → ℝ} (hy : 0 < ∑ j, y j) :
+    (∃ z, IsMinOn (crossEntropy y) Set.univ z) ↔ ∀ i, 0 < y i := by
+  simp_rw [isMinOn_crossEntropy_iff_smul_softmax_eq hy.le]
+  refine ⟨fun ⟨z, hz⟩ i ↦ ?_, fun h ↦ ⟨fun i ↦ log (y i), ?_⟩⟩
+  · rw [← hz, Pi.smul_apply, smul_eq_mul]
+    exact mul_pos hy (softmax_pos z i)
+  · rw [softmax_log h]
+    funext i
+    rw [Pi.smul_apply, smul_eq_mul, mul_div_cancel₀ _ hy.ne']
+
+/-- **A one-hot label has no minimizing scores.** With at least two classes, the cross-entropy
+against the indicator of one class has no minimizer. -/
+theorem not_exists_isMinOn_crossEntropy_single [DecidableEq ι] [Nontrivial ι] (a : ι) :
+    ¬ ∃ z, IsMinOn (crossEntropy (Pi.single a 1)) Set.univ z := by
+  obtain ⟨b, hba⟩ := exists_ne a
+  rw [exists_isMinOn_crossEntropy_iff (by simp)]
+  intro h
+  simpa [hba] using h b
 
 end TauCeti
