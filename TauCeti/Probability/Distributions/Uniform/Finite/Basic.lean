@@ -272,6 +272,36 @@ theorem uniformOn_univ_pi [∀ i, Finite (Ω i)] [∀ i, MeasurableSpace (Ω i)]
     Nat.cast_prod, one_div]
   exact ENNReal.prod_inv_distrib fun _ _ _ _ _ ↦ Or.inr (ENNReal.natCast_ne_top _)
 
+end TauCeti.Probability
+
+namespace TauCeti
+
+/-- Dropping the first coordinate preserves uniform probability on finite Boolean cubes. -/
+theorem measurePreserving_tail_uniformOn (n : ℕ) :
+    MeasurePreserving (Fin.tail : (Fin (n + 1) → Bool) → (Fin n → Bool))
+      (uniformOn Set.univ) (uniformOn Set.univ) := by
+  have hpi (k : ℕ) : uniformOn (Set.univ : Set (Fin k → Bool)) =
+      Measure.pi (fun _ : Fin k ↦ uniformOn (Set.univ : Set Bool)) := by
+    simpa only [Set.pi_univ] using
+      (uniformOn_pi (f := fun _ : Fin k ↦ (Set.univ : Set Bool)))
+  simp only [hpi]
+  have htail :
+      (Prod.snd ∘ MeasurableEquiv.piFinSuccAbove (fun _ : Fin (n + 1) ↦ Bool) 0) =
+        Fin.tail := by
+    funext e
+    simp only [Function.comp_apply, MeasurableEquiv.piFinSuccAbove_apply,
+      Fin.insertNthEquiv_symm_apply, Fin.removeNth_zero]
+  rw [← htail]
+  exact
+    (measurePreserving_snd (μ := uniformOn (Set.univ : Set Bool))
+      (ν := Measure.pi fun _ : Fin n ↦ uniformOn (Set.univ : Set Bool))).comp
+      (measurePreserving_piFinSuccAbove (fun _ : Fin (n + 1) ↦
+        uniformOn (Set.univ : Set Bool)) 0)
+
+end TauCeti
+
+namespace TauCeti.Probability
+
 section FairCoins
 
 open scoped Finset

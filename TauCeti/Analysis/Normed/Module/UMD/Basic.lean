@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Martingale.PaleyWalsh.Cube
+import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 import TauCeti.Probability.Martingale.PaleyWalsh.InitialValue
 
 /-!
