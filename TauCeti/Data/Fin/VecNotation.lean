@@ -17,11 +17,14 @@ import Mathlib.Tactic.FinCases
 Postcomposing the pair `![a₀, a₁]` with a function `f` applies `f` to both entries
 (`Matrix.comp_vec2`), in the style of `Matrix.smul_vec2` and `Matrix.vec2_add`. This is the form in
 which a pair of vectors meets a pullback, for instance `Prod.fst ∘ ![u, u'] = ![u.1, u'.1]` when
-a form on a factor is pulled back to a product.
+a form on a factor is pulled back to a product. Similarly, evaluating a pair of dependent functions
+`![f, g]` entrywise at a point `y` gives `![f y, g y]` (`Matrix.vec2_apply_apply`), the form in
+which a two-form is applied to a pair of vector fields.
 
-Replacing the entry in slot `i` of a four-tuple `![a₀, a₁, a₂, a₃]` by `p` gives the four-tuple
-with `p` in slot `i` (`Matrix.update_vec4_zero` to `Matrix.update_vec4_three`). This is the form
-in which a multilinear map in four arguments is used as a linear map in a single slot.
+Replacing the entry in slot `i` of a pair `![a₀, a₁]` or a four-tuple `![a₀, a₁, a₂, a₃]` by `p`
+gives the tuple with `p` in slot `i` (`Matrix.update_vec2_zero`, `Matrix.update_vec2_one` and
+`Matrix.update_vec4_zero` to `Matrix.update_vec4_three`). This is the form in which a multilinear
+map in two or four arguments is used as a linear map in a single slot.
 
 Precomposing a four-tuple with the permutation exchanging the pairs of slots `(0, 1)` and `(2, 3)`
 exchanges its first two entries with its last two (`Matrix.vec4_comp_swap_pairs`), complementing
@@ -38,10 +41,13 @@ bound variable, is evaluated.
 ## Main results
 
 * `Matrix.comp_vec2`: `f ∘ ![a₀, a₁] = ![f a₀, f a₁]`.
+* `Matrix.vec2_apply_apply`: `(fun i ↦ ![f, g] i y) = ![f y, g y]` for dependent functions.
 * `TauCeti.eq_of_smul_vecCons_one_eq`: rows of the form `![x, 1]` have unique first coordinates
   up to scalar rescaling.
 * `TauCeti.update_const_finCongr_symm_one`: a family on `Fin n`, `n = 2`, constant except at
   slot `1`, is the pair `![a, b]` reindexed along `finCongr`.
+* `Matrix.update_vec2_zero`, `Matrix.update_vec2_one`: `Function.update ![a₀, a₁] i p` for each
+  slot `i`.
 * `Matrix.update_vec4_zero`, `Matrix.update_vec4_one`, `Matrix.update_vec4_two`,
   `Matrix.update_vec4_three`: `Function.update ![a₀, a₁, a₂, a₃] i p` for each slot `i`.
 * `Matrix.vec4_comp_swap_pairs`: a four-tuple precomposed with `Equiv.swap 0 2 * Equiv.swap 1 3`.
@@ -59,9 +65,25 @@ namespace Matrix
 theorem comp_vec2 {α β : Type*} (f : α → β) (a₀ a₁ : α) : f ∘ ![a₀, a₁] = ![f a₀, f a₁] :=
   (FinVec.map_eq f ![a₀, a₁]).symm
 
+/-- Evaluating a pair of dependent functions entrywise at a point evaluates both entries. Unlike
+Mathlib's `Matrix.cons_val'`, the functions may be dependent, such as vector fields. -/
+theorem vec2_apply_apply {ι : Type*} {β : ι → Type*} (f g : Π y, β y) (y : ι) :
+    (fun i ↦ ![f, g] i y) = ![f y, g y] := by
+  ext i; fin_cases i <;> rfl
+
 section Update
 
 variable {α : Type*} (a₀ a₁ a₂ a₃ p : α)
+
+/-- Replacing the first entry of a pair. -/
+@[simp]
+theorem update_vec2_zero : Function.update ![a₀, a₁] 0 p = ![p, a₁] :=
+  Fin.update_cons_zero ..
+
+/-- Replacing the second entry of a pair. -/
+@[simp]
+theorem update_vec2_one : Function.update ![a₀, a₁] 1 p = ![a₀, p] := by
+  ext i; fin_cases i <;> simp
 
 /-- Replacing the first entry of a four-tuple. -/
 @[simp]

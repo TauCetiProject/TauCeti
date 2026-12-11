@@ -8,8 +8,9 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.ContinuousAlternatingMap
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.ExteriorDerivative
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.RoughLaplacian
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.SecondCovariantDerivative.ContinuousAlternatingMap
+import TauCeti.Data.Fin.VecNotation
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
-import TauCeti.Geometry.Manifold.VectorBundle.Trivial
 
 /-!
 # The rough Laplacian of a closed two-form
@@ -72,87 +73,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [ContMDiffCovariantDerivative covT ∞] {φ : TauCeti.RoughForm I M F 2}
 
 omit [FiniteDimensional ℝ F] in
-/-- For a smooth two-form `φ` and vector fields `P`, `Q`, `R` differentiable at `x`, the function
-`y ↦ (∇_{P y} φ)(Q y, R y)` is differentiable at `x`. -/
-theorem mdifferentiableAt_continuousAlternatingMap_apply_apply
-    (hφ : ContMDiff I (I.prod 𝓘(ℝ, E [⋀^Fin 2]→L[ℝ] F)) ∞
-      (fun y ↦ TotalSpace.mk' (E [⋀^Fin 2]→L[ℝ] F) y (φ y)))
-    {P Q R : Π y : M, TangentSpace I y} {x : M} (hP : MDiffAt (T% P) x)
-    (hQ : MDiffAt (T% Q) x) (hR : MDiffAt (T% R) x) :
-    MDifferentiableAt I 𝓘(ℝ, F)
-      (fun y ↦ (covT.continuousAlternatingMap (Fin 2) (trivial F) φ y (P y) ![Q y, R y] : F))
-      x := by
-  have hψ := (((contMDiff_continuousAlternatingMap covT (trivial F) hφ) x).mdifferentiableAt
-    (by simp)).clm_bundle_apply hP
-  have h := hψ.continuousAlternatingMap_bundle_apply (v := ![Q, R]) fun i ↦ by
-    fin_cases i
-    exacts [hQ, hR]
-  convert Trivial.mdifferentiableAt_section_iff.1 h using 2 with y
-  congr 1
-  funext i
-  fin_cases i <;> rfl
-
-omit [FiniteDimensional ℝ F] in
-/-- **The derivative of a two-form's covariant derivative on three vector fields.** For smooth
-vector fields `P`, `Q`, `R` and a smooth two-form `φ`, the derivative along `a` of the function
-`y ↦ (∇_{P y} φ)(Q y, R y)` is the second covariant derivative `∇²φ(a, P)(Q, R)` plus the three
-terms in which `a` differentiates one of the vector fields. -/
-theorem mvfderiv_continuousAlternatingMap_apply_apply
-    (hφ : ContMDiff I (I.prod 𝓘(ℝ, E [⋀^Fin 2]→L[ℝ] F)) ∞
-      (fun y ↦ TotalSpace.mk' (E [⋀^Fin 2]→L[ℝ] F) y (φ y)))
-    {P Q R : Π y : M, TangentSpace I y} (hP : CMDiff ∞ (T% P)) (hQ : CMDiff ∞ (T% Q))
-    (hR : CMDiff ∞ (T% R)) (x : M) (a : TangentSpace I x) :
-    mvfderiv I
-        (fun y ↦ (covT.continuousAlternatingMap (Fin 2) (trivial F) φ y (P y) ![Q y, R y] : F))
-        x a =
-      (covT.continuousAlternatingMap (Fin 2) (trivial F)).secondCovariantDerivative covT φ x a
-          (P x) ![Q x, R x] +
-        covT.continuousAlternatingMap (Fin 2) (trivial F) φ x (covT P x a) ![Q x, R x] +
-        covT.continuousAlternatingMap (Fin 2) (trivial F) φ x (P x) ![covT Q x a, R x] +
-        covT.continuousAlternatingMap (Fin 2) (trivial F) φ x (P x) ![Q x, covT R x a] := by
-  -- The flat connection of the trivial bundle differentiates functions (`trivial_apply`).
-  suffices h : trivial F
-      (fun y ↦ covT.continuousAlternatingMap (Fin 2) (trivial F) φ y (P y) ![Q y, R y]) x a =
-        (covT.continuousAlternatingMap (Fin 2) (trivial F)).secondCovariantDerivative covT φ x a
-            (P x) ![Q x, R x] +
-          covT.continuousAlternatingMap (Fin 2) (trivial F) φ x (covT P x a) ![Q x, R x] +
-          covT.continuousAlternatingMap (Fin 2) (trivial F) φ x (P x) ![covT Q x a, R x] +
-          covT.continuousAlternatingMap (Fin 2) (trivial F) φ x (P x) ![Q x, covT R x a] by
-    simpa only [trivial_apply] using h
-  set cov := covT.continuousAlternatingMap (Fin 2) (trivial (I := I) F)
-  -- The section `y ↦ ∇_{P y} φ` of the bundle of two-forms is smooth.
-  have hψ := (contMDiff_continuousAlternatingMap covT (trivial F) hφ).clm_bundle_apply hP
-  have hQR : ∀ i, MDiffAt (T% (![Q, R] i)) x := by
-    intro i
-    fin_cases i
-    · exact (hQ x).mdifferentiableAt (by simp)
-    · exact (hR x).mdifferentiableAt (by simp)
-  have h := covariantDerivative_continuousAlternatingMap_apply covT (trivial F)
-    ((hψ x).mdifferentiableAt (by simp)) hQR a
-  have hfun : (fun y ↦ cov φ y (P y) ![Q y, R y]) =
-      fun y ↦ cov φ y (P y) (fun i ↦ ![Q, R] i y) := by
-    funext y
-    congr 1
-    funext i
-    fin_cases i <;> rfl
-  have hsec : cov (fun y ↦ cov φ y (P y)) x a =
-      cov.secondCovariantDerivative covT φ x a (P x) + cov φ x (covT P x a) := by
-    rw [secondCovariantDerivative_apply cov covT hφ x hP a]
-    abel
-  rw [hfun, h, hsec]
-  have hx : (fun i ↦ ![Q, R] i x) = ![Q x, R x] := by
-    funext i
-    fin_cases i <;> rfl
-  simp only [hx, Fin.sum_univ_two]
-  simp only [Fin.isValue, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one]
-  rw [show update ![Q x, R x] 0 (covT Q x a) = ![covT Q x a, R x] by
-      funext i; fin_cases i <;> rfl,
-    show update ![Q x, R x] 1 (covT R x a) = ![Q x, covT R x a] by
-      funext i; fin_cases i <;> rfl]
-  rw [add_apply]
-  abel
-
-omit [FiniteDimensional ℝ F] in
 /-- **The second covariant derivative of a closed two-form is closed in its last three slots.**
 For a smooth torsion-free connection `∇` on the tangent bundle and a smooth two-form `φ` with
 values in `F` which is closed everywhere, the second covariant derivative for the induced
@@ -168,9 +88,8 @@ theorem secondCovariantDerivative_continuousAlternatingMap_apply_alternate_eq_ze
           ![u, w] +
         (covT.continuousAlternatingMap (Fin 2) (trivial F)).secondCovariantDerivative covT φ x a w
           ![u, v] = 0 := by
-  have hT (y : M) : covT.torsion y = 0 := by
-    rw [(isTorsionFree_iff_torsion_eq_zero covT).1 ht]
-    rfl
+  have hT (y : M) : covT.torsion y = 0 :=
+    congrFun ((isTorsionFree_iff_torsion_eq_zero covT).1 ht) y
   obtain ⟨U, hU, rfl⟩ := FiberBundle.exists_contMDiff_section_eq I E ∞ u
   obtain ⟨V, hV, rfl⟩ := FiberBundle.exists_contMDiff_section_eq I E ∞ v
   obtain ⟨W, hW, rfl⟩ := FiberBundle.exists_contMDiff_section_eq I E ∞ w
@@ -201,8 +120,7 @@ theorem secondCovariantDerivative_continuousAlternatingMap_apply_alternate_eq_ze
       (covT.continuousAlternatingMap (Fin 2) (trivial F) φ y (U y) ![V y, W y] -
         covT.continuousAlternatingMap (Fin 2) (trivial F) φ y (V y) ![U y, W y] +
         covT.continuousAlternatingMap (Fin 2) (trivial F) φ y (W y) ![U y, V y] : F)) x a = 0 := by
-    rw [hzero, (trivial F).zero]
-    rfl
+    rw [hzero, (trivial F).zero, Pi.zero_apply, zero_apply]
   have hsub : MDifferentiableAt I 𝓘(ℝ, F) (fun y ↦
       (covT.continuousAlternatingMap (Fin 2) (trivial F) φ y (U y) ![V y, W y] -
         covT.continuousAlternatingMap (Fin 2) (trivial F) φ y (V y) ![U y, W y] : F)) x :=
@@ -254,10 +172,8 @@ theorem roughLaplacian_continuousAlternatingMap_apply_of_mextDeriv_eq_zero
       covT (trivial F) covT ht hφ x (b i) w ![b i, w']
     rw [curvatureTensor_trivial, LinearMap.zero_apply, LinearMap.zero_apply,
       LinearMap.zero_apply, zero_sub, Fin.sum_univ_two] at h
-    rw [show update ![b i, w'] 0 (covT.curvatureTensor x (b i) w (![b i, w'] 0)) =
-        ![covT.curvatureTensor x (b i) w (b i), w'] by funext k; fin_cases k <;> rfl,
-      show update ![b i, w'] 1 (covT.curvatureTensor x (b i) w (![b i, w'] 1)) =
-        ![b i, covT.curvatureTensor x (b i) w w'] by funext k; fin_cases k <;> rfl] at h
+    simp only [Fin.isValue, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one,
+      Matrix.update_vec2_zero, Matrix.update_vec2_one] at h
     rw [← (sub_eq_iff_eq_add.mp h).symm]
     abel
   -- Closedness turns the diagonal terms `∇²φ(eᵢ, eᵢ)(u, v)` into the terms of the divergence.
