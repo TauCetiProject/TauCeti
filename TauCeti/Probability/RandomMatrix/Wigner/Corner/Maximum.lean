@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Probability.RandomMatrix.Wigner.Basic
 import TauCeti.Analysis.Real.Sqrt
-import TauCeti.Probability.IdentDistrib
+import TauCeti.Probability.IdentDistrib.Basic
 
 /-!
 # Maximum entry of a Wigner corner

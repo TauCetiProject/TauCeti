@@ -36,11 +36,11 @@ public section
 
 open CategoryTheory Opposite
 
-universe u
+universe u v
 
 namespace TauCeti.CompletedGroup
 
-variable {F G : ℕᵒᵖ ⥤ GrpCat.{u}} {ι κ : Type*}
+variable {F : ℕᵒᵖ ⥤ GrpCat.{u}} {G : ℕᵒᵖ ⥤ GrpCat.{v}} {ι κ : Type*}
 
 /-- A family has finite support at each order if only finitely many factors have
 nonidentity projection to any fixed tower group. -/
@@ -56,8 +56,9 @@ theorem comp {x : ι → completedGroup F} (hx : HasFiniteSupport x)
 
 /-- A map of reindexed towers preserves finite support at each order. -/
 theorem map {x : ι → completedGroup F} (hx : HasFiniteSupport x)
-    (ρ : ℕ →o ℕ) (f : ρ.toFunctor.op ⋙ F ⟶ G) :
-    HasFiniteSupport (fun i => CompletedGroup.map ρ f (x i)) := by
+    (ρ : ℕ →o ℕ) (f : ∀ k, F.obj (op (ρ k)) →* G.obj (op k))
+    (hf : IsCompatible F G ρ f) :
+    HasFiniteSupport (fun i => CompletedGroup.map ρ f hf (x i)) := by
   intro k
   apply (hx (ρ k)).subset
   intro i hi
@@ -217,11 +218,12 @@ theorem orderedProd_swap (f : ι → completedGroup F)
 
 /-- Maps of reindexed towers preserve ordered products. -/
 @[simp]
-theorem map_orderedProd (ρ : ℕ →o ℕ) (g : ρ.toFunctor.op ⋙ F ⟶ G)
+theorem map_orderedProd (ρ : ℕ →o ℕ) (g : ∀ k, F.obj (op (ρ k)) →* G.obj (op k))
+    (hg : IsCompatible F G ρ g)
     (f : ι → completedGroup F)
     (hf : HasFiniteSupport f) :
-    map ρ g (orderedProd f hf) =
-      orderedProd (fun i => map ρ g (f i)) (hf.map ρ g) := by
+    map ρ g hg (orderedProd f hf) =
+      orderedProd (fun i => map ρ g hg (f i)) (hf.map ρ g hg) := by
   apply ext
   intro k
   rw [projection_map, projection_orderedProd,

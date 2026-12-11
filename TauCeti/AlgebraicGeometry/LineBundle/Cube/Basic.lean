@@ -23,14 +23,18 @@ The cube class tests multiplicativity of `LineBundleClass.pairing`. Its pullback
 of their individual pairings. If the cube class is trivial, the pairing is multiplicative in
 both arguments on all test schemes over `S`; on a group scheme, the pairing of a point with
 itself is then determined by pullbacks along the point and its inverse, and a symmetric class
-satisfies the parallelogram law, and translating a class by a section of `G` does not
-change its pairing. Cube classes are natural along homomorphisms of monoid schemes, so trivial
-cube classes are preserved by pullback along them. Cube classes are compatible with arbitrary
-base change of a monoid scheme.
+satisfies the parallelogram law. Translating a class by an `S`-point of `G` does not change its
+pairing (`pairing_pullback_mulLeft_of_cubeClass_eq_one`). Cube classes are natural along
+homomorphisms of monoid schemes, so trivial cube classes are preserved by pullback along them.
+Cube classes are compatible with arbitrary base change of a monoid scheme.
+
+A trivial cube class gives the theorem of the square on test points,
+`(x y z)^*c · z^*c = (x z)^*c · (y z)^*c · ⟨x, y⟩_c`
+(`pullback_mul_mul_mul_pullback_of_cubeClass_eq_one`).
 
 ## References
 
-* J. S. Milne, *Abelian Varieties* (2008), Corollary 5.2.
+* J. S. Milne, *Abelian Varieties* (2008), Corollary 5.2 and Theorem 5.5.
 * B. Conrad, *Abelian Varieties*, notes by T. Feng (2015), Theorem 3.1.6.
 -/
 
@@ -110,6 +114,37 @@ lemma pairing_mul_right_of_cubeClass_eq_one {c : LineBundleClass G.left} (h : cu
   rw [pairing_mul_left_of_cubeClass_eq_one h, ← mul_assoc] at hAssoc
   exact (mul_right_cancel hAssoc).symm
 
+/-- **The theorem of the square** on test points. For a class with trivial cube,
+`(x y z)^*c · z^*c = (x z)^*c · (y z)^*c · ⟨x, y⟩_c` for all `T`-points `x`, `y`, `z`. Taking
+`T = G`, `z = 𝟙 G` and for `x`, `y` the constant points at `S`-points `a`, `b`, this says that the
+left translates satisfy `t_{a b}^*c · c = t_a^*c · t_b^*c` up to the pullback of the class
+`⟨a, b⟩_c` from the base. -/
+lemma pullback_mul_mul_mul_pullback_of_cubeClass_eq_one {c : LineBundleClass G.left}
+    (h : cubeClass c = 1) {T : Over S} (x y z : T ⟶ G) :
+    pullback (x * y * z).left c * pullback z.left c =
+      pullback (x * z).left c * pullback (y * z).left c * pairing c x y := by
+  have hxy := pairing_mul_left_of_cubeClass_eq_one h x y z
+  rw [← div_eq_one] at hxy ⊢
+  refine Eq.trans ?_ hxy
+  apply Additive.ofMul.injective
+  simp only [pairing_def, ofMul_div, ofMul_mul, ofMul_inv]
+  abel
+
+/-- For a class with trivial cube, translating the class by an `S`-point `a` of `G` does not
+change its pairing: `⟨x, y⟩_{t_a^*c} = ⟨x, y⟩_c`, where `t_a = TauCeti.MonObj.mulLeft a` is left
+multiplication `g ↦ a g`. -/
+lemma pairing_pullback_mulLeft_of_cubeClass_eq_one {c : LineBundleClass G.left}
+    (hc : cubeClass c = 1) (a : 𝟙_ (Over S) ⟶ G) {T : Over S} (x y : T ⟶ G) :
+    pairing (pullback (MonObj.mulLeft a).left c) x y = pairing c x y := by
+  have h := pairing_mul_left_of_cubeClass_eq_one hc (toUnit T ≫ a) x y
+  rw [← div_eq_iff_eq_mul'] at h
+  rw [← h]
+  simp only [pairing_def, pullback_comp, ← Over.comp_left, MonObj.comp_mulLeft,
+    _root_.mul_one, _root_.mul_assoc]
+  apply Additive.ofMul.injective
+  simp only [ofMul_mul, ofMul_inv, ofMul_div]
+  abel
+
 /-- The pairing of a class with trivial cube is a monoid homomorphism in each point variable. -/
 noncomputable def pairingHom {c : LineBundleClass G.left} (hc : cubeClass c = 1) (T : Over S) :
     (T ⟶ G) →* ((T ⟶ G) →* LineBundleClass T.left) where
@@ -183,21 +218,6 @@ lemma pairing_self_of_cubeClass_eq_one {G : Over S} [GrpObj G] {c : LineBundleCl
   have h := div_pullback_one_mul c x x⁻¹
   rw [mul_inv_cancel, div_self', pairing_inv_right_of_cubeClass_eq_one hc, ← div_eq_mul_inv] at h
   exact (div_eq_one.mp h.symm).symm
-
-/-- For a class with trivial cube, translating the class by a section `a` of `G` does not change
-its pairing: `⟨x, y⟩_{t_a^*c} = ⟨x, y⟩_c`, where `t_a` is the left translation `g ↦ a g`. -/
-lemma pairing_pullback_leftTranslation_of_cubeClass_eq_one {G : Over S} [GrpObj G]
-    {c : LineBundleClass G.left} (hc : cubeClass c = 1) (a : 𝟙_ (Over S) ⟶ G) {T : Over S}
-    (x y : T ⟶ G) :
-    pairing (pullback (leftTranslation a).hom.left c) x y = pairing c x y := by
-  have h := pairing_mul_left_of_cubeClass_eq_one hc (toUnit T ≫ a) x y
-  rw [← div_eq_iff_eq_mul'] at h
-  rw [← h]
-  simp only [pairing_def, pullback_comp, ← Over.comp_left, comp_leftTranslation_hom,
-    _root_.mul_one, _root_.mul_assoc]
-  apply Additive.ofMul.injective
-  simp only [ofMul_mul, ofMul_inv, ofMul_div]
-  abel
 
 /-- A symmetric class with trivial cube satisfies the parallelogram law. In particular,
 the sum–difference map pulls the exterior product of a normalized symmetric class with

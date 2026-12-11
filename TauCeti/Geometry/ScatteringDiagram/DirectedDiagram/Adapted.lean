@@ -45,7 +45,7 @@ namespace TauCeti.DirectedDiagram
 
 open FinitePolyhedralComplex WallComplement BCHGroup CompletedGroup
 
-variable {Γ : Type} {Λ R L V ι : Type*}
+variable {Γ Λ R L V ι : Type*}
   [AddCommGroup Γ] [DecidableEq Γ] [AddCommGroup Λ]
   [CommRing R] [Algebra ℚ R] [LieRing L] [LieAlgebra R L]
   [LieAlgebra ℚ L] [IsScalarTower ℚ R L]

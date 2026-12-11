@@ -11,6 +11,7 @@ public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Topology
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Congruence.Level
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CompletedIdeal
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.IntegralGL
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
@@ -56,6 +57,8 @@ case every element of `GL_n(𝔸_f)` commensurates `K(N)`.
 * `IsDedekindDomain.FiniteAdeleRing.principalLevel_le_level1`, `level1_le_level0` and the
   monotonicity lemmas `principalLevel_mono`, `level1_mono`, `level0_mono`.
 * `IsDedekindDomain.FiniteAdeleRing.principalLevel_bot`: `K(0) = {1}`.
+* `IsDedekindDomain.FiniteAdeleRing.inverseTranspose_mem_principalLevel_iff`: `K(N)` is stable
+  under the inverse transpose `g ↦ (gᵀ)⁻¹`.
 * `IsDedekindDomain.FiniteAdeleRing.map_algebraMap_mem_principalLevel`: the image of a matrix of
   `GL₂(R)` congruent to `1` modulo `N` lies in `K(N)`; for `N ≠ ⊥`,
   `map_algebraMap_mem_principalLevel_iff`, `map_algebraMap_mem_level1_iff` and
@@ -153,6 +156,22 @@ theorem mem_principalLevel_iff {N : Ideal R} {g : GL ι 𝔸ᶠ[R, K]} :
     (P := fun M ↦ ∀ i j, M i j - (1 : Matrix ι ι _) i j ∈ completedIdeal K N)
     fun _ ↦ Matrix.GeneralLinearGroup.mem_ker_map_quotientMk_iff _]
   simp only [Matrix.of_apply]
+
+/-- The principal level `K(N)` is stable under the inverse transpose `g ↦ (gᵀ)⁻¹`. -/
+@[simp]
+theorem inverseTranspose_mem_principalLevel_iff {N : Ideal R} {g : GL ι 𝔸ᶠ[R, K]} :
+    Matrix.GeneralLinearGroup.inverseTranspose g ∈ principalLevel K ι N ↔
+      g ∈ principalLevel K ι N := by
+  have key {g : GL ι 𝔸ᶠ[R, K]} (hg : g ∈ principalLevel K ι N) :
+      Matrix.GeneralLinearGroup.inverseTranspose g ∈ principalLevel K ι N := by
+    rw [principalLevel_eq_map_ker, Subgroup.mem_map] at hg ⊢
+    obtain ⟨h, hker, rfl⟩ := hg
+    refine ⟨Matrix.GeneralLinearGroup.inverseTranspose h, ?_, ?_⟩
+    · simp only [MonoidHom.mem_ker, Matrix.GeneralLinearGroup.map_eq_unitsMap,
+        Matrix.GeneralLinearGroup.map_inverseTranspose] at hker ⊢
+      rw [hker, map_one]
+    · simp [integralGL_def, Matrix.GeneralLinearGroup.map_eq_unitsMap]
+  exact ⟨fun hg ↦ Matrix.GeneralLinearGroup.inverseTranspose_inverseTranspose g ▸ key hg, key⟩
 
 section
 

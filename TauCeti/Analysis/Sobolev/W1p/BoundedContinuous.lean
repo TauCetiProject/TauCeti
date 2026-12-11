@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Sobolev.W1p.LipschitzRepresentative
+public import TauCeti.Analysis.Sobolev.W1p.Lipschitz.Representative
 public import TauCeti.Analysis.Sobolev.W1p.Restriction
 import TauCeti.MeasureTheory.Function.Lp.BoundedContinuous
 
