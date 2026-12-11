@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Star.SelfAdjoint
+public import Mathlib.Algebra.Algebra.Defs
 public import Mathlib.Data.Fintype.Prod
 import Mathlib.Tactic.Abel
 import Mathlib.Tactic.LinearCombination
@@ -272,6 +273,13 @@ theorem exists_isSelfAdjoint_unit_smul {L A : Type*} [DivisionRing L] [StarRing 
     simp only [Units.val_mk0, star_add, star_mul, star_star]
   rw [h_scalar, add_smul, mul_smul, h_star]
   simpa only [star_smul, star_star] using IsSelfAdjoint.add_star_self (star z • w)
+
+/-- The image of a skew-adjoint scalar under `algebraMap` is skew-adjoint. -/
+theorem algebraMap_mem_skewAdjoint {R A : Type*} [CommRing R] [StarRing R] [Ring A] [StarRing A]
+    [Algebra R A] [StarModule R A] {t : R} (ht : t ∈ skewAdjoint R) :
+    algebraMap R A t ∈ skewAdjoint A := by
+  rw [Algebra.algebraMap_eq_smul_one]
+  exact (IsSelfAdjoint.one A).smul_mem_skewAdjoint ht
 
 end TauCeti
 
