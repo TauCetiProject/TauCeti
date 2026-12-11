@@ -77,21 +77,6 @@ theorem isHomogeneous_universalHomogeneous (A : SymmetrizableDatum I) :
   intro i j h p q hw
   rw [universalHomogeneous_s, dite_eq_right (by simpa [mul_comm] using hw)]
 
-/-- Including homogeneous parameters back into the filtered ring gives its homogeneous part. -/
-theorem map_universalHomogeneous_embed (A : SymmetrizableDatum I) :
-    (universalHomogeneous A).map (HomogeneousCoefficients.embed A) =
-      (universalFiltered A).homogeneousPart := by
-  classical
-  apply Parameters.ext
-  · funext i j h
-    apply Units.ext
-    simp
-  · funext i j h p q
-    rw [map_s, universalHomogeneous_s, homogeneousPart_s]
-    by_cases hw : A.symmetrizer i * (p : ℕ) + A.symmetrizer j * (q : ℕ) =
-        A.symmetrizer i * edgeDegree A i j <;>
-      simp [hw, mul_comm (p : ℕ), mul_comm (q : ℕ), universalFiltered_s]
-
 variable (P : Parameters A k)
 
 /-- Restrict specialization to the independent homogeneous parameters. -/
@@ -129,6 +114,14 @@ theorem map_universalHomogeneous_homogeneousSpecialization :
     by_cases hw : A.symmetrizer i * (p : ℕ) + A.symmetrizer j * (q : ℕ) =
         A.symmetrizer i * edgeDegree A i j <;>
       simp [hw, mul_comm (p : ℕ), mul_comm (q : ℕ)]
+
+/-- Including homogeneous parameters back into the filtered ring gives its homogeneous part. -/
+theorem map_universalHomogeneous_embed (A : SymmetrizableDatum I) :
+    (universalHomogeneous A).map (HomogeneousCoefficients.embed A) =
+      (universalFiltered A).homogeneousPart := by
+  simpa only [homogeneousSpecialization, filteredSpecialization_universalFiltered,
+    RingHom.id_comp] using
+    map_universalHomogeneous_homogeneousSpecialization (universalFiltered A)
 
 /-- Specializing the universal homogeneous family at a homogeneous family recovers it. -/
 theorem map_universalHomogeneous_homogeneousSpecialization_of_isHomogeneous
@@ -187,18 +180,18 @@ theorem homogeneousSpecialization_universalHomogeneous (A : SymmetrizableDatum I
   apply (homogeneousSpecialization_eq_iff _ (isHomogeneous_universalHomogeneous A) _).mpr
   exact map_id _
 
-/-- The quadratic relation polynomials specialize along the universal homogeneous family. -/
+/-- The quadratic relation polynomials specialize to those of the homogeneous part. -/
 @[simp]
-theorem map_Q_universalHomogeneous (hP : P.IsHomogeneous) (i j : I) :
-    MvPolynomial.map P.homogeneousSpecialization ((universalHomogeneous A).Q i j) = P.Q i j := by
-  rw [← Q_map, map_universalHomogeneous_homogeneousSpecialization_of_isHomogeneous P hP]
+theorem map_Q_universalHomogeneous (i j : I) :
+    MvPolynomial.map P.homogeneousSpecialization ((universalHomogeneous A).Q i j) =
+      P.homogeneousPart.Q i j := by
+  rw [← Q_map, map_universalHomogeneous_homogeneousSpecialization]
 
-/-- The braid defect polynomials specialize along the universal homogeneous family. -/
+/-- The braid defect polynomials specialize to those of the homogeneous part. -/
 @[simp]
-theorem map_braidPolynomial_universalHomogeneous (hP : P.IsHomogeneous) (i j : I) :
+theorem map_braidPolynomial_universalHomogeneous (i j : I) :
     MvPolynomial.map P.homogeneousSpecialization ((universalHomogeneous A).braidPolynomial i j) =
-      P.braidPolynomial i j := by
-  rw [← braidPolynomial_map,
-    map_universalHomogeneous_homogeneousSpecialization_of_isHomogeneous P hP]
+      P.homogeneousPart.braidPolynomial i j := by
+  rw [← braidPolynomial_map, map_universalHomogeneous_homogeneousSpecialization]
 
 end TauCeti.KLR.Parameters
