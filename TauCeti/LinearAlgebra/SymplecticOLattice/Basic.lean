@@ -189,6 +189,10 @@ theorem dualEquivDual_apply_spec (x : L.dual) (y : L.lattice) :
 def baseChange (R : Type*) [CommRing R] :
     LinearMap.BilinForm R (R ⊗[ℤ] L.lattice) := L.integralPairing.baseChange R
 
+/-- Scalar extension of the lattice pairing is scalar extension of its integral bilinear form. -/
+theorem baseChange_eq (R : Type*) [CommRing R] :
+    L.baseChange R = L.integralPairing.baseChange R := (rfl)
+
 /-- The extended pairing on pure tensors, retaining the integral normalization. -/
 @[simp]
 theorem baseChange_tmul {R : Type*} [CommRing R] (a b : R) (x y : L.lattice) :
