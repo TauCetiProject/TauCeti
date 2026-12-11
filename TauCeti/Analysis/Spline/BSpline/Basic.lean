@@ -263,4 +263,14 @@ theorem sum_bSpline_eq_one {t : ℕ → ℝ} (ht : Monotone t) {k n : ℕ} {x : 
       _ = ∑ i ∈ Finset.range n, bSpline t k i x := Finset.sum_congr rfl fun i _ => hFG i
       _ = 1 := ih ⟨(ht (Nat.le_succ k)).trans hx.1, hx.2⟩
 
+/-- Shifting the knot sequence by `s` shifts the indices of the B-splines by `s`: the B-spline of
+index `i` for the knots `m ↦ t (m + s)` is the B-spline of index `i + s` for the knots `t`. -/
+theorem bSpline_shift_knots (t : ℕ → ℝ) (s k i : ℕ) :
+    bSpline (fun m => t (m + s)) k i = bSpline t k (i + s) := by
+  funext x
+  induction k generalizing i with
+  | zero => simp only [bSpline_zero, Nat.add_right_comm i 1 s]
+  | succ k ih =>
+    simp only [bSpline_succ, ih, Nat.add_right_comm i _ s, Nat.add_right_comm (i + k) _ s]
+
 end TauCeti
