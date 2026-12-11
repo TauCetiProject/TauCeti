@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Legendre.SecondKind
+-- Reuse the private Heine base and square-root estimates from SecondKind.
+import all TauCeti.Analysis.SpecialFunctions.Legendre.SecondKind
 import Mathlib.Analysis.SpecialFunctions.Sqrt
 
 /-!
@@ -13,8 +15,8 @@ import Mathlib.Analysis.SpecialFunctions.Sqrt
 
 For complex degree `ν` with `-1 < re ν`, Heine's integral defines `Q_ν(t)` on the real
 interval `1 < t`. Its argument derivative is expressed in terms of `Q_ν` and `Q_{ν+1}`.
-This identity and the three-term recurrence give Legendre's differential equation in
-divergence form, as needed for radial Green functions on the hyperbolic plane.
+We also give the divergence form of Legendre's differential equation, as needed for radial
+Green functions on the hyperbolic plane.
 
 ## References
 
@@ -40,17 +42,15 @@ private lemma norm_heineKernel_antitone {ν : ℂ} (hν : -1 ≤ ν.re) {a x : �
   have hbase : heineBase a u ≤ heineBase x u := by
     exact add_le_add hax (mul_le_mul_of_nonneg_right (Real.sqrt_le_sqrt (by nlinarith))
       (Real.cosh_pos u).le)
-  have hpos : 0 < heineBase a u := by unfold heineBase; positivity
-  simp only [heineKernel, norm_cpow_eq_rpow_re_of_pos hpos,
-    norm_cpow_eq_rpow_re_of_pos (hpos.trans_le hbase), neg_re, add_re, one_re]
-  exact Real.rpow_le_rpow_of_nonpos hpos hbase (by linarith)
+  simp only [heineKernel, heineBase, norm_cpow_base (ha.trans_le hax), norm_cpow_base ha,
+    neg_re, add_re, one_re]
+  exact Real.rpow_le_rpow_of_nonpos (base_pos ha u) hbase (by linarith)
 
 private lemma hasDerivAt_heineKernel (ν : ℂ) {t : ℝ} (ht : 1 < t) (u : ℝ) :
     HasDerivAt (fun x ↦ heineKernel ν x u)
       ((ν + 1) / ((t : ℂ) ^ 2 - 1) * (heineKernel (ν + 1) t u - t * heineKernel ν t u)) t := by
   have hpos : 0 < t ^ 2 - 1 := by nlinarith
-  have hr := Real.sqrt_pos.mpr hpos
-  have hb : 0 < heineBase t u := by unfold heineBase; positivity
+  have hb := base_pos ht u
   have hbase : HasDerivAt (heineBase · u)
       (1 + t / √(t ^ 2 - 1) * Real.cosh u) t := by
     refine ((hasDerivAt_id' t).add
@@ -70,8 +70,8 @@ private lemma hasDerivAt_heineKernel (ν : ℂ) {t : ℝ} (ht : 1 < t) (u : ℝ)
   rw [hpow]
   simp only [heineKernel, ← neg_add']
   have hr2 : (↑√(t ^ 2 - 1) : ℂ) ^ 2 = (t : ℂ) ^ 2 - 1 := by
-    exact_mod_cast Real.sq_sqrt hpos.le
-  have hr0 : (↑√(t ^ 2 - 1) : ℂ) ≠ 0 := ofReal_ne_zero.mpr hr.ne'
+    exact_mod_cast sq_sqrt_sq_sub_one ht
+  have hr0 : (↑√(t ^ 2 - 1) : ℂ) ≠ 0 := ofReal_ne_zero.mpr (sqrt_sq_sub_one_pos ht).ne'
   have ht0 : (t : ℂ) ^ 2 - 1 ≠ 0 := by exact_mod_cast hpos.ne'
   push_cast
   generalize (↑t + ↑√(t ^ 2 - 1) * cosh ↑u : ℂ) ^ (-(ν + 1 + 1)) = P
@@ -111,33 +111,26 @@ theorem hasDerivAt_legendreQ_right {ν : ℂ} (hν : -1 < ν.re) {t : ℝ} (ht :
     (ae_of_all _ hDom)
     (((hInt hν' ha).norm.add ((hInt hν ha).norm.const_mul _)).const_mul _)
     (ae_of_all _ fun u _ hx ↦ hasDerivAt_heineKernel ν (ha.trans hx.1) u)
-  rw [funext (legendreQ_def ν)]
-  simpa only [D, integral_const_mul, integral_sub (hInt hν' ht) ((hInt hν ht).const_mul _),
-    legendreQ_def, heineKernel, heineBase] using h.2
+  -- Identify the named kernel with Heine's integrand once, for both degrees.
+  have hQ (μ : ℂ) : legendreQ μ = fun x ↦ ∫ u in Ioi (0 : ℝ), heineKernel μ x u :=
+    funext (legendreQ_def μ)
+  simpa only [hQ, D, integral_const_mul, integral_sub (hInt hν' ht) ((hInt hν ht).const_mul _)]
+    using h.2
 
 /-- **Legendre's differential equation** for the function of the second kind in divergence
 form. The derivative is taken in the real argument, for every complex degree in the
 half-plane of convergence of Heine's integral. -/
-theorem legendreQ_ode {ν : ℂ} (hν : -1 < ν.re) {t : ℝ} (ht : 1 < t) :
+theorem hasDerivAt_one_sub_sq_mul_deriv_legendreQ {ν : ℂ} (hν : -1 < ν.re) {t : ℝ} (ht : 1 < t) :
     HasDerivAt (fun x : ℝ ↦ (1 - (x : ℂ) ^ 2) * deriv (legendreQ ν) x)
       (-(ν * (ν + 1) * legendreQ ν t)) t := by
-  have hs : 0 < (ν + 1).re := by simp; linarith
-  have hQ := hasDerivAt_legendreQ_right hν ht
-  have hQ' := hasDerivAt_legendreQ_right (neg_one_lt_zero.trans hs) ht
-  have hrec := add_one_mul_legendreQ_add_one hs ht
-  rw [add_sub_cancel_right] at hrec
-  have ht0 : (t : ℂ) ^ 2 - 1 ≠ 0 := by exact_mod_cast (by nlinarith : t ^ 2 - 1 ≠ 0)
+  have hQ' := ((contDiffAt_legendreQ 2 hν ht).derivWithin (m := 1) (by norm_num)
+    ).differentiableAt_one.hasDerivAt
   have hid : HasDerivAt (fun x : ℝ ↦ (x : ℂ)) 1 t := by
     simpa using (hasDerivAt_id' t).ofReal_comp
-  -- The weighted first derivative has no denominator, so differentiating only shifts the degree.
-  refine (((hid.mul hQ).sub hQ').const_mul (ν + 1)).congr_of_eventuallyEq ?_ |>.congr_deriv ?_
-  · filter_upwards [lt_mem_nhds ht] with x hx
-    have hx0 : (x : ℂ) ^ 2 - 1 ≠ 0 := by exact_mod_cast (by nlinarith : x ^ 2 - 1 ≠ 0)
-    rw [(hasDerivAt_legendreQ_right hν hx).deriv]
-    simp only [Pi.sub_apply, Pi.mul_apply]
-    field_simp
-    ring
-  · field_simp
-    linear_combination -(ν + 1) * hrec
+  refine (((hid.fun_pow 2).const_sub 1).mul hQ').congr_deriv ?_
+  have h := legendreQ_ode hν ht
+  simp only [Function.iterate_succ_apply', Function.iterate_zero, id_eq] at h
+  simp
+  linear_combination h
 
 end Complex
