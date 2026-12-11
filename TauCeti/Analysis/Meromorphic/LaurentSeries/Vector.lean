@@ -70,6 +70,14 @@ theorem vectorLaurentCoeff_vectorLaurentMonomial (m n : ℤ) (a : ι → 𝕜) :
     ← RatFunc.single_zpow, coeff_single]
   split <;> simp
 
+/-- The degree-`n` Laurent coefficient vector of a finite sum of Laurent monomial vector germs
+over `S` is `v n` if `n ∈ S` and zero otherwise. -/
+theorem vectorLaurentCoeff_sum_vectorLaurentMonomial (S : Finset ℤ) (v : ℤ → ι → 𝕜) (n : ℤ) :
+    vectorLaurentCoeff n (∑ m ∈ S, vectorLaurentMonomial m (v m)) =
+      if n ∈ S then v n else 0 := by
+  rw [map_sum]
+  simp only [vectorLaurentCoeff_vectorLaurentMonomial, Finset.sum_ite_eq]
+
 /-- Every finite-dimensional meromorphic vector germ has vanishing Laurent coefficients below some
 integer degree. -/
 theorem exists_vectorLaurentCoeff_lower_bound [Finite ι] (x : ι → K) :
@@ -132,13 +140,7 @@ theorem exists_vector_of_laurentCoeff_bound [Fintype ι] [CompleteSpace 𝕜] {r
   classical
   obtain ⟨x₀, hx₀neg, hx₀nat⟩ := exists_vector_of_weighted_laurentCoeff hr hc
   refine ⟨x₀ + ∑ k ∈ Finset.Ico (-(N : ℤ)) 0, vectorLaurentMonomial k (c k), fun m ↦ ?_⟩
-  rw [map_add, map_sum]
-  simp only [vectorLaurentCoeff_vectorLaurentMonomial]
-  have hsum :
-      (∑ k ∈ Finset.Ico (-(N : ℤ)) 0, if m = k then c k else 0) =
-        if m ∈ Finset.Ico (-(N : ℤ)) 0 then c m else 0 := by
-    simp only [Finset.sum_ite_eq]
-  rw [hsum]
+  rw [map_add, vectorLaurentCoeff_sum_vectorLaurentMonomial]
   rcases lt_or_ge m 0 with hm | hm
   · rw [hx₀neg m hm, zero_add]
     split_ifs with hmem

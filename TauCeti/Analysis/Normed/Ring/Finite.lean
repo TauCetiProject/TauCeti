@@ -11,7 +11,8 @@ public import Mathlib.Analysis.Normed.Ring.Finite
 # Ring homomorphisms on finite-order units
 
 The values of a unit-valued character of a finite monoid have norm one after
-applying a ring homomorphism into a ring with a multiplicative norm.
+applying a ring homomorphism into a ring with a multiplicative norm. Conversely, a unit whose
+norm is not one has infinite multiplicative order.
 -/
 
 public section
@@ -30,3 +31,9 @@ theorem RingHom.norm_apply_monoidHom_units_eq_one_of_finite {Q R K : Type*}
   let f := (normHom : K →*₀ ℝ).toMonoidHom.comp
     (place.toMonoidHom.comp (Units.coeHom R))
   exact (f.isOfFinOrder hχ).eq_one (norm_nonneg _)
+
+/-- A unit of a normed ring with multiplicative norm whose norm is not one has infinite
+multiplicative order. -/
+theorem Units.not_isOfFinOrder_of_norm_ne_one {R : Type*} [NormedRing R] [NormMulClass R]
+    [NormOneClass R] {u : Rˣ} (hu : ‖(u : R)‖ ≠ 1) : ¬ IsOfFinOrder u :=
+  fun h ↦ hu (Units.isOfFinOrder_val.mpr h).norm_eq_one

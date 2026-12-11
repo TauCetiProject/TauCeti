@@ -12,9 +12,10 @@ public import TauCeti.Analysis.Meromorphic.Rescale
 /-!
 # Normalized meromorphic difference operators
 
-For a constant matrix `C` and an integer exponent `d`, the normalized negative-slope operator
+For a constant matrix `C` and a natural exponent `d`, the normalized operator
 `rescaleSubMonomial q d C` acts on meromorphic vector germs at zero by
-`x ↦ x(qz) - z^d C x(z)`, and the normalized positive-slope operator `monomialMulRescaleSub q d D`
+`x ↦ x(qz) - z^d C x(z)`; it is the negative-slope operator for `d > 0` and the slope-zero
+operator for `d = 0`. The normalized positive-slope operator `monomialMulRescaleSub q d D`
 acts by `x ↦ z^d D x(qz) - x(z)`. This file defines both operators and proves their Laurent
 coefficient recurrences.
 -/
@@ -67,8 +68,8 @@ theorem vectorLaurentCoeff_rescaleSubMonomial (q : 𝕜ˣ) (d : ℕ) (C : Matrix
   simpa only [vectorLaurentCoeff_apply, Pi.sub_apply, Pi.smul_apply, smul_eq_mul, Matrix.mulVec,
     dotProduct] using coeff_laurentSeries_rescaleSubMonomial q d C x i m
 
-/-- The normalized equation for a positive-slope system with matrix `z^(-d) D⁻¹`, acting by
-`x ↦ z^d D x(qz) - x(z)`. -/
+/-- The normalized positive-slope operator `x ↦ z^d D x(qz) - x(z)`. When `D` is invertible, it
+is the normalized equation for the system with matrix `z^(-d) D⁻¹`. -/
 def monomialMulRescaleSub (q : 𝕜ˣ) (d : ℕ) (D : Matrix ι ι 𝕜) :
     (ι → K) →ₗ[𝕜] (ι → K) :=
   (coordinate (0 : 𝕜) ^ d) •
