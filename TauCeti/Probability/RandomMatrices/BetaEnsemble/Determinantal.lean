@@ -50,8 +50,10 @@ where `sf(n) = 1! 2! ⋯ n!` is the superfactorial.
   the determinantal density of the functions `φₖ`, and `det [Kₙ(xᵢ, xⱼ)] / n!`.
 * `TauCeti.Probability.hermiteBetaEnsemble_two_eq_determinantalEnsemble`: the ensemble at
   `β = 2` is the determinantal ensemble of the functions `φₖ`.
-* `TauCeti.Probability.measureReal_hermiteBetaEnsemble_two_particleCount_eq_zero`: the
-  probability that no particle lies in `B` is `det (I - [∫_B φᵢ φⱼ])`.
+* `TauCeti.Probability.integral_pow_particleCount_hermiteBetaEnsemble_two` and
+  `TauCeti.Probability.measureReal_hermiteBetaEnsemble_two_particleCount_eq_zero`: the expectation
+  of `z ^ N(B)` for the number `N(B)` of particles in `B` is `det (I + (z - 1) [∫_B φᵢ φⱼ])`, and
+  the probability that no particle lies in `B` is `det (I - [∫_B φᵢ φⱼ])`.
 * `TauCeti.Probability.integral_hermiteKernel_self`: `∫ Kₙ(x, x) dx = n`.
 
 ## References
@@ -291,6 +293,19 @@ theorem hermiteBetaEnsemble_two_eq_determinantalEnsemble (n : ℕ) :
   congr 1
   funext x
   rw [hermiteBetaPDF_def, hermiteBetaPDFReal_two_eq_determinantalDensity]
+
+/-- **Count generating function of the Hermite ensemble at `β = 2`**: for real `z`, the
+expectation of `z ^ N(B)` for the number `N(B)` of particles in the window `B` is
+`det (I + (z - 1) [∫_B φᵢ φⱼ])`, a determinant of size `n`. -/
+theorem integral_pow_particleCount_hermiteBetaEnsemble_two (n : ℕ) {B : Set ℝ}
+    (hB : NullMeasurableSet B) (z : ℝ) :
+    ∫ x, z ^ particleCount x B ∂hermiteBetaEnsemble 2 n =
+      det (1 + (z - 1) • Matrix.of fun i j : Fin n ↦
+        ∫ x in B, hermiteEnsembleFunction n i x * hermiteEnsembleFunction n j x) := by
+  rw [hermiteBetaEnsemble_two_eq_determinantalEnsemble]
+  simpa using integral_pow_particleCount_determinantalEnsemble
+    (fun k : Fin n ↦ memLp_two_hermiteEnsembleFunction n k)
+    integral_hermiteEnsembleFunction_mul_star_hermiteEnsembleFunction hB z
 
 /-- **Gap probabilities of the Hermite ensemble at `β = 2`**: no particle lies in the window `B`
 with probability `det (I - [∫_B φᵢ φⱼ])`, a determinant of size `n`. -/

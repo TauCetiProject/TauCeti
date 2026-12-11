@@ -9,8 +9,12 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 public import Mathlib.LinearAlgebra.Vandermonde
 public import Mathlib.MeasureTheory.Integral.Pi
 import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
+import TauCeti.Data.Fin.StrictAnti
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
+import TauCeti.MeasureTheory.MeasurableSpace.Embedding
 import TauCeti.MeasureTheory.Measure.WithDensity
+import TauCeti.Probability.Distributions.OrderStatistic.Joint
+import TauCeti.Probability.Independence.InfinitePi
 import TauCeti.Topology.Constructions.Pi
 
 /-!
@@ -28,6 +32,11 @@ it does not represent an infinite singularity there.
 For one particle the gas is the law on `ℝ` with density proportional to `exp (-(β / 2) V)`.
 For `β = 0` and `n ≠ 0` the weight is the constant `1`, so the partition function and the measure
 are zero.
+The measure is invariant under permutations of the particles, which are almost everywhere
+distinct, so it has `n!` times the mass of the strictly decreasing chamber and `n!` times its
+restriction there gives every permutation-invariant statistic the same law
+(`TauCeti.Probability.betaGasMeasure_univ_eq_factorial_mul_setOf_strictAnti`,
+`TauCeti.Probability.map_smul_restrict_setOf_strictAnti_betaGasMeasure`).
 The factor `β n / 2` corresponds to the `1 / √n` eigenvalue scaling for invariant ensembles
 and to the `n²` speed of empirical-measure large deviations.
 
@@ -311,10 +320,7 @@ theorem measurePreserving_comp_perm_betaGasMeasure (n : ℕ) (β : ℝ) (V : ℝ
     MeasurePreserving (fun x : Fin n → ℝ ↦ x ∘ σ) (betaGasMeasure n β V)
       (betaGasMeasure n β V) := by
   let e : (Fin n → ℝ) ≃ᵐ (Fin n → ℝ) := MeasurableEquiv.arrowCongr' σ.symm (.refl ℝ)
-  have he : ⇑e = fun x ↦ x ∘ σ := by
-    ext x i
-    rw [← MeasurableEquiv.coe_toEquiv]
-    exact Equiv.arrowCongr'_apply σ.symm (Equiv.refl ℝ) x i
+  have he : ⇑e = fun x ↦ x ∘ σ := MeasurableEquiv.coe_arrowCongr'_symm_refl σ
   have hvol : MeasurePreserving e volume volume :=
     volume_preserving_arrowCongr' σ.symm (.refl ℝ) (.id volume)
   have hpdf : (fun x ↦ ENNReal.ofReal (betaGasPDFReal n β V x)) ∘ e =
@@ -325,6 +331,33 @@ theorem measurePreserving_comp_perm_betaGasMeasure (n : ℕ) (β : ℝ) (V : ℝ
   refine ⟨e.measurable, ?_⟩
   conv_lhs => rw [betaGasMeasure_def, ← hpdf]
   rw [e.measurableEmbedding.map_withDensity_comp, hvol.map_eq, betaGasMeasure_def]
+
+/-- Under the beta-gas measure the particles are almost everywhere at distinct positions, since
+the measure has a density with respect to Lebesgue measure. -/
+theorem ae_injective_betaGasMeasure (n : ℕ) (β : ℝ) (V : ℝ → ℝ) :
+    ∀ᵐ x ∂betaGasMeasure n β V, Function.Injective x :=
+  (withDensity_absolutelyContinuous _ _).ae_le (ae_injective_pi fun _ : Fin n ↦ volume)
+
+/-- The beta-gas measure has `n!` times the mass of the strictly decreasing chamber: it is
+invariant under the `n!` permutations of the coordinates, which permute the chambers, and the
+particles are almost everywhere distinct. -/
+theorem betaGasMeasure_univ_eq_factorial_mul_setOf_strictAnti (n : ℕ) (β : ℝ) (V : ℝ → ℝ) :
+    betaGasMeasure n β V Set.univ = n.factorial * betaGasMeasure n β V {x | StrictAnti x} := by
+  have h := measure_eq_factorial_mul_measure_inter_setOf_strictMono_comp
+    (measurePreserving_comp_perm_betaGasMeasure n β V) (ae_injective_betaGasMeasure n β V)
+    (S := Set.univ) (fun _ _ ↦ Iff.rfl) Fin.revPerm
+  rwa [Set.univ_inter, setOf_strictMono_comp_revPerm] at h
+
+/-- A permutation-invariant statistic has the same law under the beta-gas measure as under
+`n!` times its restriction to the strictly decreasing chamber. -/
+theorem map_smul_restrict_setOf_strictAnti_betaGasMeasure (n : ℕ) (β : ℝ) (V : ℝ → ℝ)
+    {X : Type*} [MeasurableSpace X] {F : (Fin n → ℝ) → X} (hF : Measurable F)
+    (hFσ : ∀ (σ : Equiv.Perm (Fin n)) (x : Fin n → ℝ), F (x ∘ σ) = F x) :
+    ((n.factorial : ENNReal) • (betaGasMeasure n β V).restrict {x | StrictAnti x}).map F =
+      (betaGasMeasure n β V).map F := by
+  rw [Measure.map_smul _ hF.aemeasurable, map_eq_nsmul_map_restrict_setOf_strictMono_comp
+    (measurePreserving_comp_perm_betaGasMeasure n β V) (ae_injective_betaGasMeasure n β V)
+    hF hFσ Fin.revPerm, setOf_strictMono_comp_revPerm, Nat.cast_smul_eq_nsmul]
 
 /-- Integrals against the beta-gas measure are weighted integrals against product volume. -/
 theorem integral_betaGasMeasure_eq_integral_smul {E : Type*}
