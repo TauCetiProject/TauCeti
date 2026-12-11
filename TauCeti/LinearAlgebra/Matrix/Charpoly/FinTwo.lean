@@ -69,10 +69,11 @@ Frobenius at `q` are required to have ratio `q`.
   a `2 × 2` matrix of determinant `q s` has characteristic polynomial `(X - a) (X - q a)` exactly
   when `trace ^ 2 = (q + 1) ^ 2 s` and `s` is a square. It is read off from the quadratic
   criterion `Polynomial.exists_X_sub_C_mul_X_sub_C_mul_eq_iff`.
-* `Matrix.trace_eq_add_of_charpoly_eq_fin_two`: over a field, a `2 × 2` matrix with characteristic
-  polynomial `(X - a) (X - b)` has trace `a + b`.
+* `Matrix.trace_eq_add_of_charpoly_eq_fin_two`: over a commutative ring, a `2 × 2` matrix with
+  characteristic polynomial `(X - a) (X - b)` has trace `a + b`.
 * `Matrix.separable_charpoly_of_charpoly_eq_fin_two`, `Matrix.ne_scalar_of_charpoly_eq_fin_two`:
-  if moreover `b ≠ a`, the characteristic polynomial is separable and the matrix is not scalar.
+  over a field, if moreover `b ≠ a`, the characteristic polynomial is separable and the matrix is
+  not scalar.
 
 ## Provenance
 
@@ -236,15 +237,17 @@ namespace Matrix
 
 open Polynomial
 
-variable {K : Type*} [Field K] {M : Matrix (Fin 2) (Fin 2) K} {a b : K}
-
 /-- If the characteristic polynomial of a `2 × 2` matrix is `(X - a) (X - b)`, then its trace is
 `a + b`. -/
-theorem trace_eq_add_of_charpoly_eq_fin_two (h : M.charpoly = (X - C a) * (X - C b)) :
+theorem trace_eq_add_of_charpoly_eq_fin_two {R : Type*} [CommRing R]
+    {M : Matrix (Fin 2) (Fin 2) R} {a b : R} (h : M.charpoly = (X - C a) * (X - C b)) :
     M.trace = a + b := by
+  nontriviality R
   rw [trace_eq_neg_charpoly_nextCoeff, h, (monic_X_sub_C _).nextCoeff_mul (monic_X_sub_C _),
     nextCoeff_X_sub_C, nextCoeff_X_sub_C]
   ring
+
+variable {K : Type*} [Field K] {M : Matrix (Fin 2) (Fin 2) K} {a b : K}
 
 /-- A `2 × 2` matrix with characteristic polynomial `(X - a) (X - b)` for distinct `a ≠ b` has a
 separable characteristic polynomial. -/
