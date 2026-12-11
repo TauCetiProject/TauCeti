@@ -186,6 +186,11 @@ theorem valuation_algebraMap_eq_one_iff (h : A.IsCenteredAt P) (b : B) :
   rw [← h.valuation_algebraMap_lt_one_iff, not_lt, le_antisymm_iff,
     and_iff_right (h.valuation_algebraMap_le_one b)]
 
+/-- The image of a natural number has valuation `1` exactly when it is outside the centre. -/
+theorem valuation_natCast_eq_one_iff (h : A.IsCenteredAt P) (n : ℕ) :
+    A.valuation (n : L) = 1 ↔ (n : B) ∉ P := by
+  rw [← map_natCast (algebraMap B L) n, h.valuation_algebraMap_eq_one_iff]
+
 /-- The centre is Tau Ceti's `Valuation.centerIdeal` of the valuation of `A`. -/
 theorem eq_centerIdeal (h : A.IsCenteredAt P) :
     P = A.valuation.centerIdeal B h.valuation_algebraMap_le_one := by
