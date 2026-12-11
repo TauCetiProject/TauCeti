@@ -1,0 +1,135 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Algebra.Order.Group.PosPart
+public import TauCeti.Order.Hereditary
+public import Mathlib.Algebra.Order.Archimedean.Real.Basic
+import Mathlib.Algebra.Order.Group.Pointwise.CompleteLattice
+import Mathlib.Data.Set.Lattice.Image
+import TauCeti.Algebra.Order.Group.Pointwise.Interval
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.Ring
+
+/-! # Positive parts of order-bounded additive functionals -/
+
+public noncomputable section
+
+open Set
+open scoped Pointwise
+
+namespace AddMonoidHom
+
+variable {E : Type*} [AddCommGroup E] [Lattice E] [IsOrderedAddMonoid E]
+
+/-- `sup {φ y : 0 ≤ y ≤ x, y ∈ I}`. -/
+def posPartSupOn (φ : E →+ ℝ) (I : AddSubmonoid E) (x : E) : ℝ :=
+  sSup ((fun y => φ y) '' {y | 0 ≤ y ∧ y ≤ x ∧ y ∈ I})
+
+section Supremum
+
+variable {φ : E →+ ℝ} {I : AddSubmonoid E}
+
+variable (hφ : ∀ x : E, BddAbove (φ '' Icc 0 x))
+include hφ
+
+omit [IsOrderedAddMonoid E] in
+private theorem bddAbove_posPartSupOn (x : E) :
+    BddAbove (φ '' {y | 0 ≤ y ∧ y ≤ x ∧ y ∈ I}) :=
+  (hφ x).mono (by
+    rintro _ ⟨y, hy, rfl⟩
+    exact ⟨y, ⟨hy.1, hy.2.1⟩, rfl⟩)
+
+omit [IsOrderedAddMonoid E] in
+/-- Each admissible vector gives a lower bound for the defining supremum. -/
+theorem le_posPartSupOn {x y : E} (hy : 0 ≤ y) (hyx : y ≤ x) (hyI : y ∈ I) :
+    φ y ≤ posPartSupOn φ I x :=
+  le_csSup (bddAbove_posPartSupOn hφ x) ⟨y, ⟨hy, hyx, hyI⟩, rfl⟩
+
+omit hφ [IsOrderedAddMonoid E] in
+/-- A uniform upper bound for admissible evaluations bounds the defining supremum. -/
+theorem posPartSupOn_le {x : E} (hx : 0 ≤ x) {B : ℝ}
+    (h : ∀ y, 0 ≤ y → y ≤ x → y ∈ I → φ y ≤ B) : posPartSupOn φ I x ≤ B :=
+  csSup_le ⟨φ 0, 0, ⟨le_rfl, hx, I.zero_mem⟩, rfl⟩ (by
+    rintro _ ⟨y, ⟨hy, hyx, hyI⟩, rfl⟩
+    exact h y hy hyx hyI)
+
+omit [IsOrderedAddMonoid E] in
+/-- The supremum is nonnegative because zero is admissible. -/
+theorem posPartSupOn_nonneg {x : E} (hx : 0 ≤ x) :
+    0 ≤ posPartSupOn φ I x := by
+  simpa using le_posPartSupOn (φ := φ) hφ le_rfl hx I.zero_mem
+
+omit [IsOrderedAddMonoid E] in
+/-- The supremum at zero is zero. -/
+@[simp]
+theorem posPartSupOn_zero : posPartSupOn φ I 0 = 0 := by
+  refine le_antisymm (posPartSupOn_le le_rfl fun y hy hy0 _ ↦ ?_)
+    (posPartSupOn_nonneg hφ le_rfl)
+  rw [le_antisymm hy0 hy, map_zero]
+
+/-- The supremum formula is additive on the positive cone by Riesz decomposition. -/
+theorem posPartSupOn_add {x z : E} (hx : 0 ≤ x) (hz : 0 ≤ z) (hI : TauCeti.IsHereditary I) :
+    posPartSupOn φ I (x + z) = posPartSupOn φ I x + posPartSupOn φ I z := by
+  let A (w : E) := {y | 0 ≤ y ∧ y ≤ w ∧ y ∈ I}
+  have hA : A x + A z = A (x + z) := by
+    ext y
+    rw [Set.mem_add]
+    constructor
+    · rintro ⟨u, ⟨hu₀, hux, huI⟩, v, ⟨hv₀, hvz, hvI⟩, rfl⟩
+      exact ⟨add_nonneg hu₀ hv₀, add_le_add hux hvz, I.add_mem huI hvI⟩
+    · rintro ⟨hy, hyxz, hyI⟩
+      have hy' : y ∈ Icc (0 : E) x + Icc 0 z := by
+        rw [Icc_add_Icc_of_semilatticeSup hx hz, zero_add]
+        exact ⟨hy, hyxz⟩
+      obtain ⟨u, hu, v, hv, rfl⟩ := Set.mem_add.1 hy'
+      exact ⟨u, ⟨hu.1, hu.2, hI.mem_of_le hu.1 (le_add_of_nonneg_right hv.1) hyI⟩,
+        v, ⟨hv.1, hv.2, hI.mem_of_le hv.1 (le_add_of_nonneg_left hu.1) hyI⟩, rfl⟩
+  have hn {w : E} (hw : 0 ≤ w) : (φ '' A w).Nonempty :=
+    ⟨φ 0, 0, ⟨le_rfl, hw, I.zero_mem⟩, rfl⟩
+  change sSup (φ '' A (x + z)) = sSup (φ '' A x) + sSup (φ '' A z)
+  rw [← hA, Set.image_add]
+  exact csSup_add (hn hx) (bddAbove_posPartSupOn hφ x) (hn hz) (bddAbove_posPartSupOn hφ z)
+
+end Supremum
+
+private theorem posPartSupOn_sub_eq (φ : E →+ ℝ)
+    (hφ : ∀ x : E, BddAbove (φ '' Icc 0 x)) {I : AddSubmonoid E}
+    (hI : TauCeti.IsHereditary I)
+    {x u v : E} (hu : 0 ≤ u) (hv : 0 ≤ v) (hx : x = u - v) :
+    posPartSupOn φ I x⁺ - posPartSupOn φ I x⁻ = posPartSupOn φ I u - posPartSupOn φ I v := by
+  have he : x⁺ + v = u + x⁻ := by
+    rw [← sub_eq_sub_iff_add_eq_add, posPart_sub_negPart, hx]
+  have hs := congrArg (posPartSupOn φ I) he
+  rw [posPartSupOn_add hφ (posPart_nonneg x) hv hI,
+    posPartSupOn_add hφ hu (negPart_nonneg x) hI] at hs
+  linarith
+
+/-- The extension of the admissible supremum to an additive functional on the whole group. -/
+def posPartAddOn (φ : E →+ ℝ) (hφ : ∀ x : E, BddAbove (φ '' Icc 0 x)) {I : AddSubmonoid E}
+    (hI : TauCeti.IsHereditary I) : E →+ ℝ :=
+  AddMonoidHom.mk' (fun x ↦ posPartSupOn φ I x⁺ - posPartSupOn φ I x⁻) fun a b ↦ by
+    rw [posPartSupOn_sub_eq φ hφ hI (add_nonneg (posPart_nonneg a) (posPart_nonneg b))
+      (add_nonneg (negPart_nonneg a) (negPart_nonneg b))
+      (by rw [add_sub_add_comm, posPart_sub_negPart, posPart_sub_negPart]),
+      posPartSupOn_add hφ (posPart_nonneg a) (posPart_nonneg b) hI,
+      posPartSupOn_add hφ (negPart_nonneg a) (negPart_nonneg b) hI]
+    ring
+
+/-- Evaluate the extension by taking the difference of the two admissible suprema. -/
+theorem posPartAddOn_apply (φ : E →+ ℝ) (hφ : ∀ x : E, BddAbove (φ '' Icc 0 x)) {I : AddSubmonoid E}
+    (hI : TauCeti.IsHereditary I) (x : E) :
+    posPartAddOn φ hφ hI x = posPartSupOn φ I x⁺ - posPartSupOn φ I x⁻ := by rfl
+
+/-- On nonnegative elements the additive extension equals the admissible supremum. -/
+theorem posPartAddOn_apply_of_nonneg (φ : E →+ ℝ)
+    (hφ : ∀ x : E, BddAbove (φ '' Icc 0 x)) {I : AddSubmonoid E}
+    (hI : TauCeti.IsHereditary I) {x : E} (hx : 0 ≤ x) :
+    posPartAddOn φ hφ hI x = posPartSupOn φ I x := by
+  rw [posPartAddOn_apply, posPart_of_nonneg hx, negPart_eq_zero.2 hx,
+    posPartSupOn_zero hφ, sub_zero]
+
+end AddMonoidHom

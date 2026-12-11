@@ -8,9 +8,7 @@ module
 public import TauCeti.Analysis.Normed.Order.Lattice
 public import Mathlib.Analysis.Normed.Operator.Basic
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Positive
-public import TauCeti.Order.Hereditary
-import Mathlib.Algebra.Order.Group.Pointwise.CompleteLattice
-import TauCeti.Algebra.Order.Group.Pointwise.Interval
+public import TauCeti.Algebra.Order.Group.PositivePartHom
 import Mathlib.Topology.Instances.RealVectorSpace
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
@@ -47,9 +45,9 @@ open scoped Pointwise
 variable {E : Type*} [NormedAddCommGroup E] [Lattice E] [IsOrderedAddMonoid E] [HasSolidNorm E]
   [NormedSpace ℝ E]
 
-/-- `sup {φ y : 0 ≤ y ≤ x, y ∈ I}`. -/
-def posPartSupOn (φ : StrongDual ℝ E) (I : AddSubmonoid E) (x : E) : ℝ :=
-  sSup ((fun y => φ y) '' {y | 0 ≤ y ∧ y ≤ x ∧ y ∈ I})
+/-- The supremum of evaluations over positive elements of the hereditary submonoid. -/
+abbrev posPartSupOn (φ : StrongDual ℝ E) (I : AddSubmonoid E) (x : E) : ℝ :=
+  φ.toAddMonoidHom.posPartSupOn I x
 
 section Supremum
 
@@ -61,96 +59,47 @@ theorem apply_le_opNorm_mul_norm_of_nonneg_of_le {x y : E} (hy : 0 ≤ y) (hyx :
   (le_abs_self _).trans <| (φ.le_opNorm y).trans <|
     mul_le_mul_of_nonneg_left (TauCeti.norm_le_norm_of_le_of_nonneg hyx hy) (norm_nonneg φ)
 
-private theorem bddAbove_posPartSupOn (x : E) :
-    BddAbove ((fun y => φ y) '' {y | 0 ≤ y ∧ y ≤ x ∧ y ∈ I}) :=
+private theorem bddAbove_apply_Icc (x : E) : BddAbove (φ.toAddMonoidHom '' Icc 0 x) :=
   ⟨‖φ‖ * ‖x‖, by
-    rintro _ ⟨y, ⟨hy, hyx, -⟩, rfl⟩
-    exact apply_le_opNorm_mul_norm_of_nonneg_of_le hy hyx⟩
+    rintro _ ⟨y, hy, rfl⟩
+    exact apply_le_opNorm_mul_norm_of_nonneg_of_le hy.1 hy.2⟩
 
 /-- Each admissible vector gives a lower bound for the defining supremum. -/
 theorem le_posPartSupOn {x y : E} (hy : 0 ≤ y) (hyx : y ≤ x) (hyI : y ∈ I) :
     φ y ≤ posPartSupOn φ I x :=
-  le_csSup (bddAbove_posPartSupOn x) ⟨y, ⟨hy, hyx, hyI⟩, rfl⟩
+  AddMonoidHom.le_posPartSupOn bddAbove_apply_Icc hy hyx hyI
 
 omit [IsOrderedAddMonoid E] [HasSolidNorm E] in
 /-- A uniform upper bound for admissible evaluations bounds the defining supremum. -/
 theorem posPartSupOn_le {x : E} (hx : 0 ≤ x) {B : ℝ}
     (h : ∀ y, 0 ≤ y → y ≤ x → y ∈ I → φ y ≤ B) : posPartSupOn φ I x ≤ B :=
-  csSup_le ⟨φ 0, 0, ⟨le_rfl, hx, I.zero_mem⟩, rfl⟩ (by
-    rintro _ ⟨y, ⟨hy, hyx, hyI⟩, rfl⟩
-    exact h y hy hyx hyI)
+  AddMonoidHom.posPartSupOn_le hx h
 
 /-- The supremum is nonnegative because zero is admissible. -/
 theorem posPartSupOn_nonneg {x : E} (hx : 0 ≤ x) :
-    0 ≤ posPartSupOn φ I x := by
-  simpa using le_posPartSupOn (φ := φ) le_rfl hx I.zero_mem
+    0 ≤ posPartSupOn φ I x :=
+  AddMonoidHom.posPartSupOn_nonneg bddAbove_apply_Icc hx
 
 /-- The defining supremum is bounded by the operator norm times the norm of the endpoint. -/
 theorem posPartSupOn_le_opNorm_mul_norm {x : E} (hx : 0 ≤ x) :
     posPartSupOn φ I x ≤ ‖φ‖ * ‖x‖ :=
   posPartSupOn_le hx fun _ hy hyx _ => apply_le_opNorm_mul_norm_of_nonneg_of_le hy hyx
 
-/-- The supremum at zero is zero. -/
-@[simp]
-theorem posPartSupOn_zero : posPartSupOn φ I 0 = 0 := by
-  refine le_antisymm (posPartSupOn_le le_rfl fun y hy hy0 _ ↦ ?_)
-    (posPartSupOn_nonneg le_rfl)
-  rw [le_antisymm hy0 hy, map_zero]
-
-/-- The supremum formula is additive on the positive cone by Riesz decomposition. -/
-theorem posPartSupOn_add {x z : E} (hx : 0 ≤ x) (hz : 0 ≤ z) (hI : TauCeti.IsHereditary I) :
-    posPartSupOn φ I (x + z) = posPartSupOn φ I x + posPartSupOn φ I z := by
-  let A (w : E) := {y | 0 ≤ y ∧ y ≤ w ∧ y ∈ I}
-  have hA : A x + A z = A (x + z) := by
-    ext y
-    rw [Set.mem_add]
-    constructor
-    · rintro ⟨u, ⟨hu₀, hux, huI⟩, v, ⟨hv₀, hvz, hvI⟩, rfl⟩
-      exact ⟨add_nonneg hu₀ hv₀, add_le_add hux hvz, I.add_mem huI hvI⟩
-    · rintro ⟨hy, hyxz, hyI⟩
-      have hy' : y ∈ Icc (0 : E) x + Icc 0 z := by
-        rw [Icc_add_Icc_of_semilatticeSup hx hz, zero_add]
-        exact ⟨hy, hyxz⟩
-      obtain ⟨u, hu, v, hv, rfl⟩ := Set.mem_add.1 hy'
-      exact ⟨u, ⟨hu.1, hu.2, hI.mem_of_le hu.1 (le_add_of_nonneg_right hv.1) hyI⟩,
-        v, ⟨hv.1, hv.2, hI.mem_of_le hv.1 (le_add_of_nonneg_left hu.1) hyI⟩, rfl⟩
-  have hn {w : E} (hw : 0 ≤ w) : (φ '' A w).Nonempty :=
-    ⟨φ 0, 0, ⟨le_rfl, hw, I.zero_mem⟩, rfl⟩
-  -- Use the bundled additive map so that `Set.image_add` applies.
-  change sSup (φ.toAddMonoidHom '' A (x + z)) = sSup (φ '' A x) + sSup (φ '' A z)
-  rw [← hA, Set.image_add]
-  exact csSup_add (hn hx) (bddAbove_posPartSupOn x) (hn hz) (bddAbove_posPartSupOn z)
-
 end Supremum
-
-private theorem posPartSupOn_sub_eq (φ : StrongDual ℝ E) {I : AddSubmonoid E}
-    (hI : TauCeti.IsHereditary I)
-    {x u v : E} (hu : 0 ≤ u) (hv : 0 ≤ v) (hx : x = u - v) :
-    posPartSupOn φ I x⁺ - posPartSupOn φ I x⁻ = posPartSupOn φ I u - posPartSupOn φ I v := by
-  have he : x⁺ + v = u + x⁻ := by
-    rw [← sub_eq_sub_iff_add_eq_add, posPart_sub_negPart, hx]
-  have hs := congrArg (posPartSupOn φ I) he
-  rw [posPartSupOn_add (posPart_nonneg x) hv hI, posPartSupOn_add hu (negPart_nonneg x) hI] at hs
-  linarith
 
 private def posPartAddOn (φ : StrongDual ℝ E) {I : AddSubmonoid E}
     (hI : TauCeti.IsHereditary I) : E →+ ℝ :=
-  AddMonoidHom.mk' (fun x ↦ posPartSupOn φ I x⁺ - posPartSupOn φ I x⁻) fun a b ↦ by
-    rw [posPartSupOn_sub_eq φ hI (add_nonneg (posPart_nonneg a) (posPart_nonneg b))
-      (add_nonneg (negPart_nonneg a) (negPart_nonneg b))
-      (by rw [add_sub_add_comm, posPart_sub_negPart, posPart_sub_negPart]),
-      posPartSupOn_add (posPart_nonneg a) (posPart_nonneg b) hI,
-      posPartSupOn_add (negPart_nonneg a) (negPart_nonneg b) hI]
-    ring
+  φ.toAddMonoidHom.posPartAddOn bddAbove_apply_Icc hI
 
 private theorem posPartAddOn_apply (φ : StrongDual ℝ E) {I : AddSubmonoid E}
     (hI : TauCeti.IsHereditary I) (x : E) :
-    posPartAddOn φ hI x = posPartSupOn φ I x⁺ - posPartSupOn φ I x⁻ := rfl
+    posPartAddOn φ hI x = posPartSupOn φ I x⁺ - posPartSupOn φ I x⁻ :=
+  AddMonoidHom.posPartAddOn_apply _ _ _ _
 
 private theorem posPartAddOn_apply_of_nonneg (φ : StrongDual ℝ E) {I : AddSubmonoid E}
     (hI : TauCeti.IsHereditary I) {x : E} (hx : 0 ≤ x) :
-    posPartAddOn φ hI x = posPartSupOn φ I x := by
-  rw [posPartAddOn_apply, posPart_of_nonneg hx, negPart_eq_zero.2 hx, posPartSupOn_zero, sub_zero]
+    posPartAddOn φ hI x = posPartSupOn φ I x :=
+  AddMonoidHom.posPartAddOn_apply_of_nonneg _ _ _ hx
 
 private theorem norm_posPartAddOn_le (φ : StrongDual ℝ E) {I : AddSubmonoid E}
     (hI : TauCeti.IsHereditary I)
