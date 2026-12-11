@@ -56,4 +56,23 @@ theorem coe_zmodEquivZMultiples_apply_one {G : Type*} [AddGroup G] {p : G} {n : 
     (hp : addOrderOf p = n) : (zmodEquivZMultiples hp 1 : G) = p := by
   rw [zmodEquivZMultiples, zmodAddEquivOfGenerator_apply_one]
 
+/-- `zmodEquivZMultiples hp` sends the class of an integer `k` to `k • p`. -/
+@[simp]
+theorem coe_zmodEquivZMultiples_intCast {G : Type*} [AddGroup G] {p : G} {n : ℕ}
+    (hp : addOrderOf p = n) (k : ℤ) : (zmodEquivZMultiples hp k : G) = k • p := by
+  rw [zmodEquivZMultiples, zmodAddEquivOfGenerator_apply_intCast, AddSubgroup.coe_zsmul]
+
+/-- `zmodEquivZMultiples hp` sends the class of a natural number `k` to `k • p`. -/
+@[simp]
+theorem coe_zmodEquivZMultiples_natCast {G : Type*} [AddGroup G] {p : G} {n : ℕ}
+    (hp : addOrderOf p = n) (k : ℕ) : (zmodEquivZMultiples hp k : G) = k • p := by
+  simpa using coe_zmodEquivZMultiples_intCast hp k
+
+/-- The inverse of `zmodEquivZMultiples hp` sends `k • p` to the class of `k`. -/
+@[simp]
+theorem zmodEquivZMultiples_symm_mk_zsmul {G : Type*} [AddGroup G] {p : G} {n : ℕ}
+    (hp : addOrderOf p = n) (k : ℤ) :
+    (zmodEquivZMultiples hp).symm ⟨k • p, AddSubgroup.zsmul_mem_zmultiples p k⟩ = k :=
+  (zmodEquivZMultiples hp).symm_apply_eq.2 (Subtype.ext (by simp))
+
 end TauCeti
