@@ -142,8 +142,8 @@ theorem isUnit_parameter_pow_sub_one {n : ℕ} (hn : 0 < n) :
         serreCoefficientDenominators)
 
 /-- Any map from the coefficient ring to a field sends its parameter to a generic one. -/
-theorem isGenericQuantumParameter_apply_parameter {K : Type*} [Field K]
-    (f : SerreCoefficientRing →ₐ[ℤ] K) :
+theorem isGenericQuantumParameter_apply_parameter {K F : Type*} [Field K]
+    [FunLike F SerreCoefficientRing K] [RingHomClass F SerreCoefficientRing K] (f : F) :
     IsGenericQuantumParameter (f (parameter : SerreCoefficientRing)) :=
   isGenericQuantumParameter_iff.mpr ⟨(parameter.isUnit.map f).ne_zero, fun n hn =>
     sub_ne_zero.mp (by simpa only [map_sub, map_pow, map_one] using
@@ -204,6 +204,15 @@ theorem algHom_ext {A : Type*} [Ring A] {f g : SerreCoefficientRing →ₐ[ℤ] 
   rw [coe_parameter] at h
   exact Polynomial.algHom_ext h
 
+/-- A ring homomorphism out of the coefficient ring is determined by the image of its
+parameter. -/
+@[ext]
+theorem ringHom_ext {A : Type*} [Ring A] {f g : SerreCoefficientRing →+* A}
+    (h : f (parameter : SerreCoefficientRing) = g (parameter : SerreCoefficientRing)) : f = g := by
+  apply IsLocalization.ringHom_ext serreCoefficientDenominators
+  rw [coe_parameter] at h
+  exact Polynomial.ringHom_ext' (RingHom.ext_int _ _) h
+
 private theorem isUnit_parameter_pow_sub_inv {n : ℕ} (hn : 0 < n) :
     IsUnit ((↑(parameter ^ n) : SerreCoefficientRing) - ↑((parameter ^ n)⁻¹)) := by
   have h : (↑(parameter ^ n) : SerreCoefficientRing) *
@@ -242,6 +251,18 @@ theorem specialize_laurentEval_laurentQuantumFactorial {K : Type*} [Field K] {q 
     simp [u, Units.val_pow_eq_pow_val])
   exact (DFunLike.congr_fun heval _).trans
     (laurentEval_laurentQuantumFactorial (hq.pow hd).sub_inv_ne_zero n)
+
+/-- A ring map to a field sends an evaluated Laurent quantum factorial to the quantum
+factorial at the image of its parameter. -/
+theorem map_laurentEval_laurentQuantumFactorial {K : Type*} [Field K]
+    (f : SerreCoefficientRing →+* K) {d : ℕ} (hd : 0 < d) (n : ℕ) :
+    f (laurentEval (parameter ^ d) (laurentQuantumFactorial n)) =
+      quantumFactorial (f (parameter : SerreCoefficientRing) ^ d) n := by
+  have hq := isGenericQuantumParameter_apply_parameter f
+  have hf : (specialize hq : SerreCoefficientRing →+* K) = f :=
+    ringHom_ext (specialize_parameter hq)
+  rw [← specialize_laurentEval_laurentQuantumFactorial hq hd n, ← RingHom.congr_fun hf,
+    AlgHom.coe_toRingHom]
 
 end SerreCoefficientRing
 
