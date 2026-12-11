@@ -123,7 +123,7 @@ theorem HasSplitHeckePolynomialAt.coeff_zero_mul_coeff_conjPlace {k : ℕ}
     have h1 := ht (Fin.last (k + 1))
     have h2 := ht i.rev
     rw [Fin.val_last] at h1
-    rw [Fin.val_rev, show k + 1 + 1 - (i + 1) = k + 1 - i by omega] at h2
+    rw [Fin.val_rev, Nat.add_sub_add_right] at h2
     rw [hs i, map_smul, h1, h2, smul_smul] at key
     exact hv key
   have h := coeff_glnHeckePolynomial_sub_mul_coeff_zero
