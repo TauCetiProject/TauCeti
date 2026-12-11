@@ -6,7 +6,7 @@ Authors: Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ArithmeticDirichletSeries.Riesz.Basic
-public import TauCeti.NumberTheory.LSeries.CompensatedSummatoryMellin
+public import TauCeti.NumberTheory.LSeries.Summatory.CompensatedMellin
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.NumberTheory.AbelSummation
 import TauCeti.Algebra.BigOperators.Intervals
