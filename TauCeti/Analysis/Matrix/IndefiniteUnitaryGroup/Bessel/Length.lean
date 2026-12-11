@@ -19,9 +19,8 @@ by `X`. The graded Bessel group is the product of its unipotent subgroup and the
 The length is continuous and its closed sublevel condition gives an actual norm-bounded
 representative. The scaled length is used to measure decay on the Bessel quotient.
 
-The same lengths on the split model, for the unitary group of `splitGram ϱ T` with `ϱ` hyperbolic
-planes and its Bessel subgroup `besselS ϱ T`, are `TauCeti.splitBesselLength` and
-`TauCeti.splitScaledBesselLength`; there the frame size is `ϱ + 1`.
+Both are instances of `Subgroup.cosetLength` and `Subgroup.scaledCosetLength`, which also give the
+lengths on the split model, for the Bessel subgroup `besselS ϱ T` with frame size `ϱ + 1`.
 
 The lengths follow `New.besselLength` and `New.scaledBesselLength` in `grh-lean`
 (revision `72fead1`, `src/New/Spanning/Bessel/Basic.lean`).
@@ -38,22 +37,22 @@ variable {𝕜 X : Type*} [RCLike 𝕜] [Fintype X] [DecidableEq X] {s : ℕ}
 
 /-- The Bessel length of `y` is `1` plus the infimum of `‖h * y‖` over Bessel translates. -/
 noncomputable def besselLength (y : unitaryGroupOf (gradedGram X s (1 : 𝕜))) : ℝ :=
-  (gradedBesselGroup X s (1 : 𝕜)).rightCosetOpNorm y + 1
+  (gradedBesselGroup X s (1 : 𝕜)).cosetLength y
 
 /-- Read the Bessel length as a translated coset norm. -/
 theorem besselLength_def (y : unitaryGroupOf (gradedGram X s (1 : 𝕜))) :
-    besselLength y = (gradedBesselGroup X s (1 : 𝕜)).rightCosetOpNorm y + 1 := (rfl)
+    besselLength y = (gradedBesselGroup X s (1 : 𝕜)).rightCosetOpNorm y + 1 :=
+  Subgroup.cosetLength_def _ y
 
 /-- Bessel length does not change under left translation by the Bessel subgroup. -/
 @[simp] theorem besselLength_mul_left (y : unitaryGroupOf (gradedGram X s (1 : 𝕜)))
-    (h : gradedBesselGroup X s (1 : 𝕜)) : besselLength (h.val * y) = besselLength y := by
-  simp [besselLength_def]
+    (h : gradedBesselGroup X s (1 : 𝕜)) : besselLength (h.val * y) = besselLength y :=
+  Subgroup.cosetLength_mul_left _ y h
 
 /-- Bessel length is continuous on the normalized graded unitary group. -/
 theorem continuous_besselLength :
-    Continuous (besselLength : unitaryGroupOf (gradedGram X s (1 : 𝕜)) → ℝ) := by
-  exact ((gradedBesselGroup X s (1 : 𝕜)).continuous_rightCosetOpNorm.add
-    (continuous_const (y := (1 : ℝ)))).congr fun y ↦ (besselLength_def y).symm
+    Continuous (besselLength : unitaryGroupOf (gradedGram X s (1 : 𝕜)) → ℝ) :=
+  Subgroup.continuous_cosetLength _
 
 /-- In positive matrix size, every Bessel length is at least two. -/
 theorem two_le_besselLength [Nonempty (X ⊕ Fin s)]
@@ -86,87 +85,28 @@ theorem besselLength_le_iff (y : unitaryGroupOf (gradedGram X s (1 : 𝕜))) {L 
 counts the string vectors of nonnegative grade. For `s = 2ρ + 1`, this is the frame size `ρ + 1`. -/
 noncomputable def scaledBesselLength (y : unitaryGroupOf (gradedGram X s (1 : 𝕜)))
     (b : ℝ) : ℝ :=
-  max 1 (besselLength y / b ^ (6 * ((s + 1) / 2)))
+  (gradedBesselGroup X s (1 : 𝕜)).scaledCosetLength ((s + 1) / 2) y b
 
 /-- The scaled length is the rescaled Bessel length clipped below at `1`. -/
 theorem scaledBesselLength_def (y : unitaryGroupOf (gradedGram X s (1 : 𝕜))) (b : ℝ) :
-    scaledBesselLength y b = max 1 (besselLength y / b ^ (6 * ((s + 1) / 2))) := (rfl)
+    scaledBesselLength y b = max 1 (besselLength y / b ^ (6 * ((s + 1) / 2))) :=
+  Subgroup.scaledCosetLength_def _ _ y b
 
 /-- The scaled Bessel length is continuous in the group variable at every fixed scale. -/
 theorem continuous_scaledBesselLength (b : ℝ) :
-    Continuous fun y : unitaryGroupOf (gradedGram X s (1 : 𝕜)) ↦ scaledBesselLength y b := by
-  simp only [scaledBesselLength_def, div_eq_mul_inv]
-  exact continuous_const.max (continuous_besselLength.mul continuous_const)
+    Continuous fun y : unitaryGroupOf (gradedGram X s (1 : 𝕜)) ↦ scaledBesselLength y b :=
+  Subgroup.continuous_scaledCosetLength _ _ b
 
 /-- The scaled Bessel length is constant under left translation by the Bessel subgroup. -/
 @[simp] theorem scaledBesselLength_mul_left (y : unitaryGroupOf (gradedGram X s (1 : 𝕜)))
     (h : gradedBesselGroup X s (1 : 𝕜)) (b : ℝ) :
-    scaledBesselLength (h.val * y) b = scaledBesselLength y b := by
-  simp [scaledBesselLength_def]
+    scaledBesselLength (h.val * y) b = scaledBesselLength y b :=
+  Subgroup.scaledCosetLength_mul_left _ _ y h b
 
 /-- The threshold for the scaled length gives a norm cutoff at the original scale. -/
 theorem scaledBesselLength_le_iff (y : unitaryGroupOf (gradedGram X s (1 : 𝕜)))
     {b L : ℝ} (hb : 0 < b) : scaledBesselLength y b ≤ L ↔
-    1 ≤ L ∧ besselLength y ≤ L * b ^ (6 * ((s + 1) / 2)) := by
-  rw [scaledBesselLength_def, max_le_iff, div_le_iff₀ (pow_pos hb _)]
-
-section Split
-
-variable {ϱ : ℕ} {κ : Type*} [Fintype κ] [DecidableEq κ] {T : Matrix (κ ⊕ Unit) (κ ⊕ Unit) 𝕜}
-
-/-- The **split Bessel length** of `y`: `1` plus the infimum of `‖s * y‖` over the Bessel
-subgroup `besselS ϱ T` of the split model. -/
-noncomputable def splitBesselLength (y : unitaryGroupOf (splitGram ϱ T)) : ℝ :=
-  (besselS ϱ T).rightCosetOpNorm y + 1
-
-/-- Read the split Bessel length as a translated coset norm. -/
-theorem splitBesselLength_def (y : unitaryGroupOf (splitGram ϱ T)) :
-    splitBesselLength y = (besselS ϱ T).rightCosetOpNorm y + 1 := (rfl)
-
-/-- The split Bessel length does not change under left translation by the Bessel subgroup. -/
-@[simp] theorem splitBesselLength_mul_left (y : unitaryGroupOf (splitGram ϱ T))
-    (s : besselS ϱ T) : splitBesselLength (s.val * y) = splitBesselLength y := by
-  simp [splitBesselLength_def]
-
-/-- The split Bessel length is continuous. -/
-theorem continuous_splitBesselLength :
-    Continuous (splitBesselLength : unitaryGroupOf (splitGram ϱ T) → ℝ) :=
-  (besselS ϱ T).continuous_rightCosetOpNorm.add continuous_const
-
-/-- The split Bessel length is at least one. -/
-theorem one_le_splitBesselLength (y : unitaryGroupOf (splitGram ϱ T)) :
-    1 ≤ splitBesselLength y := by
-  rw [splitBesselLength_def, le_add_iff_nonneg_left]
-  exact (Subgroup.le_rightCosetOpNorm_iff _).mpr fun _ ↦ norm_nonneg _
-
-/-- The split Bessel length divided by `b ^ (6 (ϱ + 1))` and clipped below at `1`. -/
-noncomputable def splitScaledBesselLength (y : unitaryGroupOf (splitGram ϱ T)) (b : ℝ) : ℝ :=
-  max 1 (splitBesselLength y / b ^ (6 * (ϱ + 1)))
-
-/-- The scaled length is the rescaled split Bessel length clipped below at `1`. -/
-theorem splitScaledBesselLength_def (y : unitaryGroupOf (splitGram ϱ T)) (b : ℝ) :
-    splitScaledBesselLength y b = max 1 (splitBesselLength y / b ^ (6 * (ϱ + 1))) := (rfl)
-
-/-- The split scaled length is at least one. -/
-theorem one_le_splitScaledBesselLength (y : unitaryGroupOf (splitGram ϱ T)) (b : ℝ) :
-    1 ≤ splitScaledBesselLength y b :=
-  le_max_left _ _
-
-/-- The split scaled length does not change under left translation by the Bessel subgroup. -/
-@[simp] theorem splitScaledBesselLength_mul_left (y : unitaryGroupOf (splitGram ϱ T))
-    (s : besselS ϱ T) (b : ℝ) :
-    splitScaledBesselLength (s.val * y) b = splitScaledBesselLength y b := by
-  simp [splitScaledBesselLength_def]
-
-/-- If `2 ≤ b` and the length exceeds `b ^ (6 (ϱ + 1) + 2) / 2`, the scaled length is at least
-`b`. -/
-theorem le_splitScaledBesselLength {y : unitaryGroupOf (splitGram ϱ T)} {b : ℝ} (hb : 2 ≤ b)
-    (hy : b ^ (6 * (ϱ + 1) + 2) / 2 < splitBesselLength y) : b ≤ splitScaledBesselLength y b := by
-  refine le_max_of_le_right ((le_div_iff₀ (by positivity)).mpr (le_trans ?_ hy.le))
-  calc b * b ^ (6 * (ϱ + 1)) = b * b ^ (6 * (ϱ + 1)) * 2 / 2 := by ring
-    _ ≤ b * b ^ (6 * (ϱ + 1)) * b / 2 := by gcongr
-    _ = b ^ (6 * (ϱ + 1) + 2) / 2 := by ring
-
-end Split
+    1 ≤ L ∧ besselLength y ≤ L * b ^ (6 * ((s + 1) / 2)) :=
+  Subgroup.scaledCosetLength_le_iff _ _ y hb
 
 end TauCeti
