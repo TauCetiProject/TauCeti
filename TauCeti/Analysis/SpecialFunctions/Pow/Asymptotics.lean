@@ -206,6 +206,16 @@ open Asymptotics Bornology
 
 namespace TauCeti
 
+/-- For `ν ≠ -1` the real power `x ^ (Re ν + 1)` is `O(x ^ (ν + 1) / (ν + 1))` at `+∞`. -/
+theorem isBigO_rpow_ofReal_cpow_div {ν : ℂ} (hn : ν + 1 ≠ 0) :
+    (fun x : ℝ ↦ x ^ (ν.re + 1)) =O[atTop] fun x : ℝ ↦ (x : ℂ) ^ (ν + 1) / (ν + 1) := by
+  refine IsBigO.of_bound ‖ν + 1‖ ?_
+  filter_upwards [eventually_gt_atTop 0] with x hx
+  have hnn : ‖ν + 1‖ ≠ 0 := norm_ne_zero_iff.mpr hn
+  rw [norm_div, Complex.norm_cpow_eq_rpow_re_of_pos hx, Complex.add_re, Complex.one_re,
+    Real.norm_of_nonneg (Real.rpow_nonneg hx.le _), mul_div_cancel₀ _ hnn]
+
+
 /-- A positive power of `h` tends to `0` as `h → 0⁺`. -/
 theorem tendsto_rpow_nhdsGT_zero {θ : ℝ} (hθ : 0 < θ) :
     Tendsto (fun h : ℝ ↦ h ^ θ) (𝓝[>] 0) (𝓝 0) :=
