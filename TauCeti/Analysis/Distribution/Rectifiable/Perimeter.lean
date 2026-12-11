@@ -16,8 +16,10 @@ import TauCeti.MeasureTheory.Function.LocallyIntegrable
 /-!
 # Perimeter as the boundary mass of the integration current
 
-This file identifies the boundary mass of the integration current restricted to a measurable
-set in an oriented Euclidean space with its De Giorgi perimeter. It uses the volume-form
+This file identifies the mass of a current given by the divergence pairing with a scalar weight
+with the weight's total variation in an oriented Euclidean space. In particular, the boundary
+mass of the integration current restricted to a measurable set is its De Giorgi perimeter.
+It uses the volume-form
 contraction isometry from `TauCeti.Analysis.InnerProductSpace.HodgeStar.AlternatingForm`
 and the exterior-derivative/divergence identity from
 `TauCeti.Analysis.Distribution.TestFunction.ExtDeriv` to compare the test forms defining
@@ -25,6 +27,9 @@ boundary mass with the test vector fields defining perimeter.
 
 ## Main results
 
+* `Orientation.mass_eq_totalVariationOn_of_apply_curryLeft`:
+  the mass of a current whose volume-form contraction is the divergence pairing with a scalar
+  weight equals that weight's total variation on the ambient open set.
 * `Orientation.mass_massRestrict_integrationCurrent_comp_extDerivCLM_eq_perimeter`:
   the boundary mass of the set current is its perimeter relative to the ambient open set.
 * `Orientation.localMass_massRestrict_integrationCurrent_comp_extDerivCLM_eq_perimeter`:

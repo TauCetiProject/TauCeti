@@ -56,6 +56,25 @@ theorem weightedIntegrationCurrent_eq_frameCurrent (u : E → ℝ) :
         (fun _ ↦ o.finOrthonormalBasis k.succ_pos (Fact.out : finrank ℝ E = k + 1)) :=
   (rfl)
 
+/-- The zero weight gives the zero current. -/
+@[simp]
+theorem weightedIntegrationCurrent_zero :
+    o.weightedIntegrationCurrent (Ω := Ω) (n := n) 0 = 0 := by
+  simp [weightedIntegrationCurrent]
+
+/-- Negating the weight negates the current, including its zero fallback. -/
+@[simp]
+theorem weightedIntegrationCurrent_neg (u : E → ℝ) :
+    o.weightedIntegrationCurrent (Ω := Ω) (n := n) (-u) = -o.weightedIntegrationCurrent u := by
+  simp [weightedIntegrationCurrent]
+
+/-- Scaling the weight scales the current, including its zero fallback. -/
+@[simp]
+theorem weightedIntegrationCurrent_smul (u : E → ℝ) (a : ℝ) :
+    o.weightedIntegrationCurrent (Ω := Ω) (n := n) (a • u) =
+      a • o.weightedIntegrationCurrent u := by
+  simp [weightedIntegrationCurrent]
+
 /-- A locally integrable measurable integer weight defines an integer-rectifiable top current. -/
 theorem isIntegerRectifiable_weightedIntegrationCurrent {u : E → ℤ} (hum : Measurable u)
     (hu : LocallyIntegrableOn (fun x ↦ (u x : ℝ)) Ω volume) :
@@ -105,6 +124,14 @@ theorem weightedIntegrationCurrent_add {u v : E → ℝ} (hu : LocallyIntegrable
     (hμ ▸ hv) measurable_const (fun _ _ ↦ b.orthonormal)
     (ae_of_all _ fun x _ ω ↦ add_mul (u x) (v x) (ω (b : Fin (k + 1) → E)))
 
+/-- Scalar weighting preserves subtraction of locally integrable functions. -/
+theorem weightedIntegrationCurrent_sub {u v : E → ℝ} (hu : LocallyIntegrableOn u Ω volume)
+    (hv : LocallyIntegrableOn v Ω volume) :
+    o.weightedIntegrationCurrent (Ω := Ω) (n := n) (u - v) = o.weightedIntegrationCurrent u -
+      o.weightedIntegrationCurrent v := by
+  rw [sub_eq_add_neg, o.weightedIntegrationCurrent_add hu hv.neg,
+    o.weightedIntegrationCurrent_neg, sub_eq_add_neg]
+
 /-- Restricting a weighted current to tests on a smaller open set keeps its weight. -/
 @[simp]
 theorem weightedIntegrationCurrent_comp_monoCLM {u : E → ℝ}
@@ -134,7 +161,8 @@ theorem weightedIntegrationCurrent_indicator_one {A : Set E} (hA : MeasurableSet
   by_cases hx : x ∈ A <;> simp [hx, b]
 
 /-- In positive ambient dimension, every top-dimensional integer-rectifiable current has a signed
-integer multiplicity in the fixed orientation, vanishing almost everywhere off its support. -/
+integer multiplicity in the fixed orientation, vanishing almost everywhere on the part of `Ω`
+outside its distributional support. -/
 theorem exists_integer_weightedIntegrationCurrent_eq_of_isIntegerRectifiable
     {Q : 𝒞[k + 1]} (hQ : IsIntegerRectifiable Q) :
     ∃ m : E → ℤ, Measurable m ∧ LocallyIntegrableOn (fun x ↦ (m x : ℝ)) Ω volume ∧
@@ -195,8 +223,20 @@ theorem weightedIntegrationCurrent_comp_extDerivCLM_apply_curryLeft
   change u x * (divergenceCLM φ x * o.volumeFormL b) = _
   rw [o.volumeFormL_apply_orthonormal b hb, mul_one, mul_comm]
 
+/-- The mass of the boundary of a scalar-weight current is the total variation of the weight
+on the ambient open set. -/
+@[simp]
+theorem mass_weightedIntegrationCurrent_comp_extDerivCLM {u : E → ℝ}
+    (hu : LocallyIntegrableOn u Ω volume) :
+    mass (o.weightedIntegrationCurrent u ∘L
+      (extDerivCLM : 𝓓(Ω, E [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] _)) =
+      TauCeti.totalVariationOn volume Ω u :=
+  o.mass_eq_totalVariationOn_of_apply_curryLeft _
+    (o.weightedIntegrationCurrent_comp_extDerivCLM_apply_curryLeft hu)
+
 /-- The regional mass of the boundary of a scalar-weight current is the total variation
 of the weight on that open comparison region. -/
+@[simp]
 theorem localMass_weightedIntegrationCurrent_comp_extDerivCLM {u : E → ℝ}
     (hu : LocallyIntegrableOn u Ω volume) {W : Opens E} (hW : W ≤ Ω) :
     localMass (o.weightedIntegrationCurrent u ∘L
@@ -205,7 +245,6 @@ theorem localMass_weightedIntegrationCurrent_comp_extDerivCLM {u : E → ℝ}
   rw [← mass_comp_monoCLM hW, ← ContinuousLinearMap.coe_comp,
     ← ContinuousLinearMap.comp_monoCLM_comp_extDerivCLM,
     o.weightedIntegrationCurrent_comp_monoCLM hu hW]
-  exact o.mass_eq_totalVariationOn_of_apply_curryLeft _
-    (o.weightedIntegrationCurrent_comp_extDerivCLM_apply_curryLeft (hu.mono_set hW))
+  exact o.mass_weightedIntegrationCurrent_comp_extDerivCLM (hu.mono_set hW)
 
 end Orientation
