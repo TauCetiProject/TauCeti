@@ -77,6 +77,12 @@ and the inner product together.
 * `IsStarProjection.frobenius_norm_sq_eq_add` and
   `IsStarProjection.frobenius_norm_sub_mul_sq_le` — Pythagoras for a star projection `P`,
   `‖X‖² = ‖P * X‖² + ‖X - P * X‖²`, and `‖A - P * B‖² ≤ ‖A - P * A‖² + ‖A - B‖²`.
+* `Matrix.frobenius_norm_mul_one_sub_le_norm_lie` and `Matrix.frobenius_norm_mul_one_sub_sub_le` —
+  the crossing block `P * A * (1 - P)` of a star projection is bounded by `‖⁅P, A⁆‖`, and moves by
+  at most `2 ‖Q - P‖ ‖A‖` when `P` moves to `Q`.
+* `Matrix.frobenius_norm_lie_le` — `‖⁅A, B⁆‖ ≤ 2 ‖A‖ ‖B‖`.
+  (Adapted from [Tau Ceti PR #50374](https://github.com/TauCetiProject/TauCeti/pull/50374) by
+  @sqrt-of-2, at commit `3b96e8da672318d62adcdf5fcd27ec0d5d784083`.)
 * `Matrix.norm_trace_mul_le_frobenius_norm_mul` — `‖tr (A * B)‖ ≤ ‖A‖ * ‖B‖` for the Frobenius
   norm, over any seminormed ring.
 * `Matrix.frobenius_norm_le_of_norm_le` and `Matrix.frobenius_norm_of_ite_le` — entrywise
@@ -792,6 +798,44 @@ theorem _root_.IsStarProjection.frobenius_norm_sub_mul_sq_le {P : Matrix m m �
   rw [hP.frobenius_norm_sq_eq_add (A - P * B), h1, h2, add_comm]
   gcongr
   exact hP.frobenius_norm_mul_le_left _
+
+/-- For a star projection `P`, the off-diagonal block `P * A * (1 - P)` has Frobenius norm at
+most `‖⁅P, A⁆‖`. -/
+theorem frobenius_norm_mul_one_sub_le_norm_lie [DecidableEq n] (P A : Matrix n n 𝕜)
+    (hP : IsStarProjection P) :
+    ‖P * A * (1 - P)‖ ≤ ‖⁅P, A⁆‖ := by
+  have h : P * ⁅P, A⁆ = P * A * (1 - P) := by
+    simp only [Ring.lie_def, mul_sub, mul_one, ← Matrix.mul_assoc, hP.isIdempotentElem.eq]
+  rw [← h]
+  exact hP.frobenius_norm_mul_le_left _
+
+/-- For star projections `P` and `Q`, the off-diagonal blocks `Q * A * (1 - Q)` and
+`P * A * (1 - P)` differ by at most `2 ‖Q - P‖ ‖A‖` in the Frobenius norm. -/
+theorem frobenius_norm_mul_one_sub_sub_le [DecidableEq n] (P Q A : Matrix n n 𝕜)
+    (hP : IsStarProjection P) (hQ : IsStarProjection Q) :
+    ‖Q * A * (1 - Q) - P * A * (1 - P)‖ ≤ 2 * ‖Q - P‖ * ‖A‖ := by
+  have h : Q * A * (1 - Q) - P * A * (1 - P) = (Q - P) * (A * (1 - Q)) + (P * A) * (P - Q) := by
+    noncomm_ring
+  rw [h]
+  calc
+    _ ≤ ‖(Q - P) * (A * (1 - Q))‖ + ‖(P * A) * (P - Q)‖ := norm_add_le _ _
+    _ ≤ ‖Q - P‖ * ‖A * (1 - Q)‖ + ‖P * A‖ * ‖P - Q‖ := by
+      gcongr <;> apply frobenius_norm_mul
+    _ ≤ ‖Q - P‖ * ‖A‖ + ‖A‖ * ‖P - Q‖ := by
+      gcongr
+      · exact hQ.one_sub.frobenius_norm_mul_le_right A
+      · exact hP.frobenius_norm_mul_le_left A
+    _ = _ := by rw [norm_sub_rev P Q]; ring
+
+/-- The commutator `⁅A, B⁆` has Frobenius norm at most `2 ‖A‖ ‖B‖`. -/
+theorem frobenius_norm_lie_le {K : Type*} [NonUnitalSeminormedRing K] (A B : Matrix n n K) :
+    ‖⁅A, B⁆‖ ≤ 2 * ‖A‖ * ‖B‖ := by
+  rw [Ring.lie_def]
+  calc
+    _ ≤ ‖A * B‖ + ‖B * A‖ := norm_sub_le _ _
+    _ ≤ ‖A‖ * ‖B‖ + ‖B‖ * ‖A‖ :=
+      add_le_add (frobenius_norm_mul_le _ _) (frobenius_norm_mul_le _ _)
+    _ = _ := by ring
 
 /-- The trace of a product is bounded by the product of the Frobenius norms of the factors, over
 any seminormed ring: the triangle inequality followed by the Cauchy–Schwarz inequality. -/

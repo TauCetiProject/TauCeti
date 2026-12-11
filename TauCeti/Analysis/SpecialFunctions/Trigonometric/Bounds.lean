@@ -15,7 +15,8 @@ import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 
 The sine of `x * π / l` is positive for real `0 < x < l` (in particular `sin (π / x) > 0` for
 `x > 1`), the sine of `π * x` is positive for `0 < x < 1`, and the cosine of `π / x` is positive for
-real `x > 2`.
+real `x > 2`; for `x > 6` it exceeds `cos (π / 6) = √3 / 2`
+(`TauCeti.sqrt_three_div_two_lt_cos_pi_div`).
 The sine of `π * x` is nonzero for nonzero `x ∈ (-1, 1)`, a criterion used to detect nonflat
 Schwarz–Christoffel turns. The sine exceeds `1/2` on `(π/6, 5π/6)`, and the cosine is at least
 `1/2` on `[-π/3, π/3]` (`TauCeti.two_inv_le_cos_of_abs_le`). The sine is nonpositive
@@ -241,6 +242,13 @@ theorem cos_pi_div_pos {x : ℝ} (hx : 2 < x) : 0 < cos (π / x) := by
   have hx₀ : 0 < x := by linarith
   refine cos_pos_of_mem_Ioo ⟨by linarith [div_pos pi_pos hx₀, pi_pos], ?_⟩
   rwa [div_lt_div_iff_of_pos_left pi_pos hx₀ two_pos]
+
+/-- For a real denominator greater than six, the cosine of `π / x` exceeds
+`cos (π / 6) = √3 / 2`. -/
+theorem sqrt_three_div_two_lt_cos_pi_div {x : ℝ} (hx : 6 < x) : √3 / 2 < cos (π / x) := by
+  rw [← cos_pi_div_six]
+  exact cos_lt_cos_of_nonneg_of_le_pi (div_pos pi_pos (by linarith)).le (by linarith [pi_pos])
+    (div_lt_div_of_pos_left pi_pos (by norm_num) hx)
 
 /-- If `α, β > 0`, `γ ≥ 0` and `α + β + γ < π`, then `(cos α cos β + cos γ) / (sin α sin β) > 1`.
 Indeed `cos α cos β - sin α sin β = -cos (π - α - β)`, and `cos (π - α - β) < cos γ` because
