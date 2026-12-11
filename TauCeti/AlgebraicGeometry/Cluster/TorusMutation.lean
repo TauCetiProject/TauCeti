@@ -174,9 +174,13 @@ theorem torusMutationPartialIso_functionFieldMap_comp (v : L) (w : L →+ ℤ) (
   have hneg : genericPoint (Spec (.of R[L])) ∈
       PrimeSpectrum.basicOpen (torusExchangeFactor R (-v)) :=
     φ.symm.toPartialMap.genericPoint_mem_domain
-  change (i _ (torusExchangeFactor_neg_ne_zero R hfactor) ≫ F.functionFieldMap).hom =
-    (CommRingCat.ofHom (torusMutationPullback R v w hv).toRingHom ≫ i _ hfactor).hom
-  refine congrArg CommRingCat.Hom.hom (Spec.map_inj.mp ?_)
+  -- Express the comparison in `CommRingCat` so it can be checked after applying `Spec`.
+  suffices i _ (torusExchangeFactor_neg_ne_zero R hfactor) ≫ F.functionFieldMap =
+      CommRingCat.ofHom (torusMutationPullback R v w hv).toRingHom ≫ i _ hfactor by
+    have h := congrArg CommRingCat.Hom.hom this
+    rw [CommRingCat.hom_comp, CommRingCat.hom_comp, CommRingCat.hom_ofHom] at h
+    exact h
+  apply Spec.map_inj.mp
   rw [← cancel_mono (Spec.map (CommRingCat.ofHom
     (algebraMap R[L] (Localization.Away (torusExchangeFactor R (-v)))))),
     Spec.map_comp, Spec.map_comp, Category.assoc,
@@ -187,7 +191,9 @@ theorem torusMutationPartialIso_functionFieldMap_comp (v : L) (w : L →+ ℤ) (
     Category.assoc,
     ← torusMutationOpenIso_hom_comp_basicOpenIsoSpecAway_hom_assoc,
     basicOpenIsoSpecAway_hom_SpecMap]
-  rfl
+  simp only [F, Scheme.RationalMap.fromFunctionField_toRationalMap,
+    Scheme.PartialMap.fromSpecStalkOfMem, Scheme.PartialIso.toPartialMap, φ,
+    torusMutationPartialIso]
 
 /-- On a monomial the rational pullback multiplies by the exchange binomial to the given
 integer weight, evaluated in the function field of the torus. -/
@@ -208,14 +214,14 @@ theorem torusMutationPartialIso_functionFieldMap_single (v : L) (w : L →+ ℤ)
     (mem_nonZeroDivisors_of_ne_zero (torusExchangeFactor_neg_ne_zero R hfactor))
   have h := DFunLike.congr_fun (torusMutationPartialIso_functionFieldMap_comp R v w hv hfactor)
     (algebraMap R[L] (Localization.Away (torusExchangeFactor R (-v))) (AddMonoidAlgebra.single a 1))
-  change _ = algebraMap (Localization.Away (torusExchangeFactor R v)) K
-    (torusMutationPullback R v w hv (algebraMap R[L] _ (AddMonoidAlgebra.single a 1))) at h
+  simp only [RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom,
+    AlgEquiv.coe_toRingEquiv] at h
   let g := algebraMap (Localization.Away (torusExchangeFactor R v)) K
   have hg (u : (Localization.Away (torusExchangeFactor R v))ˣ) (n : ℤ) :
       g ↑(u ^ n) = g ↑u ^ n :=
     (g.toMonoidHom.comp (Units.coeHom _)).map_zpow u n
   rw [torusMutationPullback_single, map_mul, hg, val_torusExchangeUnit] at h
-  simp only [g, RingHom.comp_apply, ← IsScalarTower.algebraMap_apply] at h
+  simp only [g, ← IsScalarTower.algebraMap_apply] at h
   exact h
 
 end FunctionField
