@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Cluster.ExchangeMatrix.Diagram.Orientation
-import TauCeti.Combinatorics.SimpleGraph.Acyclic
 import Mathlib.Data.Fin.VecNotation
 
 /-!

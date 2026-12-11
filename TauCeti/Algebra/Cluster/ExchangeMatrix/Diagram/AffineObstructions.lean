@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.Cluster.ExchangeMatrix.Diagram.Orientation
 import TauCeti.Algebra.Cluster.ExchangeMatrix.Diagram.Acyclic.Contraction
 import TauCeti.Algebra.Cluster.ExchangeMatrix.Word.ListComputation
-import TauCeti.Combinatorics.SimpleGraph.Acyclic
 import TauCeti.Data.Fin.Basic
 import Mathlib.Logic.Equiv.Fin.Basic
 import Mathlib.Tactic.NormNum
@@ -78,6 +77,7 @@ def affineG2Weight (i j : Fin 3) : ℝ :=
   else 0
 
 /-- Evaluation formula for `affineG2Weight`. -/
+@[simp]
 theorem affineG2Weight_apply (i j : Fin 3) :
     affineG2Weight i j =
       if (i = 0 ∧ j = 1) ∨ (i = 1 ∧ j = 0) then 3
@@ -122,6 +122,7 @@ def affineF4Weight (i j : Fin 5) : ℝ :=
   else 0
 
 /-- Evaluation formula for `affineF4Weight`. -/
+@[simp]
 theorem affineF4Weight_apply (i j : Fin 5) :
     affineF4Weight i j =
       if (i = 0 ∧ j = 1) ∨ (i = 1 ∧ j = 0) ∨ (i = 1 ∧ j = 2) ∨ (i = 2 ∧ j = 1) ∨
@@ -146,6 +147,7 @@ def affineD4Weight (i j : Fin 5) : ℝ :=
   if (i = 0 ∧ j ≠ 0) ∨ (j = 0 ∧ i ≠ 0) then 1 else 0
 
 /-- Evaluation formula for `affineD4Weight`. -/
+@[simp]
 theorem affineD4Weight_apply (i j : Fin 5) :
     affineD4Weight i j = if (i = 0 ∧ j ≠ 0) ∨ (j = 0 ∧ i ≠ 0) then 1 else 0 := (rfl)
 
@@ -189,6 +191,7 @@ def affineE6Weight (i j : Fin 7) : ℝ :=
   else 0
 
 /-- Evaluation formula for `affineE6Weight`. -/
+@[simp]
 theorem affineE6Weight_apply (i j : Fin 7) :
     affineE6Weight i j =
       if (i = 0 ∧ (j = 1 ∨ j = 3 ∨ j = 5)) ∨ (j = 0 ∧ (i = 1 ∨ i = 3 ∨ i = 5)) ∨
@@ -218,6 +221,7 @@ def affineE7Weight (i j : Fin 8) : ℝ :=
   else 0
 
 /-- Evaluation formula for `affineE7Weight`. -/
+@[simp]
 theorem affineE7Weight_apply (i j : Fin 8) :
     affineE7Weight i j =
       if (i = 0 ∧ (j = 1 ∨ j = 2 ∨ j = 5)) ∨ (j = 0 ∧ (i = 1 ∨ i = 2 ∨ i = 5)) ∨
@@ -249,6 +253,7 @@ def affineE8Weight (i j : Fin 9) : ℝ :=
   else 0
 
 /-- Evaluation formula for `affineE8Weight`. -/
+@[simp]
 theorem affineE8Weight_apply (i j : Fin 9) :
     affineE8Weight i j =
       if (i = 0 ∧ (j = 1 ∨ j = 2 ∨ j = 4)) ∨ (j = 0 ∧ (i = 1 ∨ i = 2 ∨ i = 4)) ∨
@@ -356,6 +361,51 @@ private theorem contract_symmFinWeight {m : ℕ} {Γ : ExchangeDiagram (Fin (m +
   simp only [Fin.ext_iff, Fin.val_succAbove]
   exact hnat i j hij
 
+/-- Contract a degree-two vertex `k` with unique neighbours `a < k < b` in an acyclic diagram whose
+weights symmetrize `f`, reducing `¬Γ.IsTwoFinite` to the contracted weight specification `g` on
+`Fin m`. -/
+private theorem not_isTwoFinite_of_contract_symmFinWeight {m : ℕ}
+    {Γ : ExchangeDiagram (Fin (m + 1))} {f g : ℕ → ℕ → ℝ} (a k b : ℕ)
+    (hak : a < k) (hkb : k < b) (hb : b < m + 1) {c : ℝ}
+    (hw : ∀ x y, Γ.weight x y = symmFinWeight f x y)
+    (hih : ∀ {Γ' : ExchangeDiagram (Fin m)},
+      (∀ i j, Γ'.weight i j = symmFinWeight g i j) → ¬Γ'.IsTwoFinite)
+    (hacyc_f : ∀ i i' j : ℕ, i < j → i' < j → f i j ≠ 0 → f i' j ≠ 0 → i = i')
+    (hfak : 0 < f a k) (hfkb : 0 < f k b)
+    (hgt : ∀ x : ℕ, k < x → f k x ≠ 0 → x = b)
+    (hmul : f a k * f k b = c)
+    (hnat : ∀ i j : ℕ, i < j → j < m →
+      (if (if i < k then i else i + 1) = a ∧ (if j < k then j else j + 1) = b then c
+       else f (if i < k then i else i + 1) (if j < k then j else j + 1)) = g i j) :
+    ¬Γ.IsTwoFinite := by
+  intro hΓ
+  have hacyc : Γ.graph.IsAcyclic := isAcyclic_of_weight_eq_symmFinWeight hw hacyc_f
+  let va : Fin (m + 1) := ⟨a, by omega⟩
+  let vk : Fin (m + 1) := ⟨k, by omega⟩
+  let vb : Fin (m + 1) := ⟨b, by omega⟩
+  have hnb : ∀ x : Fin (m + 1), Γ.graph.Adj vk x ↔ x = va ∨ x = vb := fun x ↦ by
+    rw [graph_adj_iff_weight_pos, hw]
+    constructor
+    · intro hpos
+      rcases lt_trichotomy x.val k with hx | hx | hx
+      · rw [symmFinWeight_symm, symmFinWeight_of_lt f hx] at hpos
+        exact Or.inl (Fin.ext (hacyc_f x.val a k hx hak hpos.ne' hfak.ne'))
+      · exfalso
+        have hxk : vk = x := Fin.ext hx.symm
+        rw [hxk, symmFinWeight_self] at hpos
+        exact lt_irrefl _ hpos
+      · rw [symmFinWeight_of_lt f hx] at hpos
+        exact Or.inr (Fin.ext (hgt x.val hx hpos.ne'))
+    · rintro (rfl | rfl)
+      · rw [symmFinWeight_symm, symmFinWeight_of_lt f hak]
+        exact hfak
+      · rw [symmFinWeight_of_lt f hkb]
+        exact hfkb
+  obtain ⟨Γ', hΓ', hw'⟩ := exists_contract_fin hΓ hacyc vk va vb
+    (by simp [Fin.ext_iff, va, vb]; omega) hnb
+  exact hih (contract_symmFinWeight hak hkb hmul hw hw' fun i j hij ↦
+    hnat i.val j.val hij j.isLt) hΓ'
+
 /-- Edge weights of a path of `n + 3` vertices whose two end edges have weight `2` and whose
 interior edges have weight `1`. -/
 def twoDoubleEdgePathWeight (n : ℕ) : Fin (n + 3) → Fin (n + 3) → ℝ :=
@@ -393,44 +443,16 @@ theorem not_isTwoFinite_twoDoubleEdgePath :
     have hmul := hΓ.mul_weight_le_three_of_not_adj h01 h12 (by decide) h02
     rw [hw 0 1, hw 1 2] at hmul
     norm_num [twoDoubleEdgePathWeight, symmFinWeight] at hmul
-  | n + 1, Γ, hw, hΓ => by
-    have hacyc : Γ.graph.IsAcyclic := isAcyclic_of_weight_eq_symmFinWeight hw
-      fun _ _ _ _ _ h h' ↦ by
-      split_ifs at h h' <;> first | omega | exact absurd rfl h | exact absurd rfl h'
-    let v0 : Fin (n + 4) := ⟨0, by omega⟩
-    let v1 : Fin (n + 4) := ⟨1, by omega⟩
-    let v2 : Fin (n + 4) := ⟨2, by omega⟩
-    have hv0 : v0.val = 0 := rfl
-    have hv1 : v1.val = 1 := rfl
-    have hv2 : v2.val = 2 := rfl
-    have hnb : ∀ x : Fin (n + 4), Γ.graph.Adj v1 x ↔ x = v0 ∨ x = v2 := fun x ↦ by
-      rw [graph_adj_iff_weight_pos, hw]
-      constructor
-      · intro hpos
-        contrapose! hpos
-        have h0' : x.val ≠ 0 := fun h ↦ hpos.1 (Fin.ext (h.trans hv0.symm))
-        have h2' : x.val ≠ 2 := fun h ↦ hpos.2 (Fin.ext (h.trans hv2.symm))
-        dsimp only [twoDoubleEdgePathWeight]
-        rcases lt_trichotomy x.val 1 with hx | hx | hx
-        · exfalso; omega
-        · simp [symmFinWeight, hv1, hx]
-        · rw [symmFinWeight_of_lt _ (hx.trans_eq' hv1), hv1]
-          split_ifs <;> first | (exfalso; omega) | rfl
-      · rintro (rfl | rfl) <;> dsimp only [twoDoubleEdgePathWeight]
-        · rw [symmFinWeight_symm, symmFinWeight_of_lt _ (by rw [hv0, hv1]; decide), hv0, hv1]
-          norm_num
-        · rw [symmFinWeight_of_lt _ (by rw [hv1, hv2]; decide), hv1, hv2]
-          norm_num
-    obtain ⟨Γ', hΓ', hw'⟩ := exists_contract_fin hΓ hacyc v1 v0 v2 (by
-      simp [Fin.ext_iff, v0, v2]) hnb
-    refine not_isTwoFinite_twoDoubleEdgePath n (Γ := Γ') ?_ hΓ'
-    refine contract_symmFinWeight (k := v1) (a := v0) (b := v2)
-      (by simp [v0, v1]) (by simp [v1, v2]) (c := 2) (by norm_num [v0, v1, v2]) hw hw'
-      fun i j hij ↦ ?_
-    rw [hv0, hv1, hv2]
-    split_ifs <;> first
-      | (exfalso; (try rw [false_or] at *); omega)
-      | rfl
+  | n + 1, Γ, hw, hΓ =>
+    not_isTwoFinite_of_contract_symmFinWeight 0 1 2 (by omega) (by omega) (by omega) (c := 2)
+      hw (fun hw' ↦ not_isTwoFinite_twoDoubleEdgePath n hw')
+      (fun _ _ _ _ _ h h' ↦ by
+        split_ifs at h h' <;> first | omega | exact absurd rfl h | exact absurd rfl h')
+      (by norm_num) (by split_ifs <;> first | (exfalso; omega) | norm_num)
+      (fun _ _ h ↦ by split_ifs at h <;> first | omega | exact absurd rfl h)
+      (by split_ifs <;> first | (exfalso; (try rw [false_or] at *); omega) | norm_num)
+      (fun _ _ _ _ ↦ by split_ifs <;> first | (exfalso; (try rw [false_or] at *); omega) | rfl)
+      hΓ
 
 /-- Edge weights of a forked double-edge tree on `n + 4` vertices: center `0` with leaves `1, 2`
 and a chain `0 - 3 - 4 - ⋯ - (n + 3)` ending in a double edge. -/
@@ -471,43 +493,17 @@ theorem not_isTwoFinite_forkedDoubleEdge :
     rw [subdiagram_weight, hw]
     fin_cases i <;> fin_cases j <;>
       simp [σ, Equiv.swap_apply_def, forkedDoubleEdgeWeight, symmFinWeight, affineB3Weight]
-  | n + 1, Γ, hw, hΓ => by
-    have hacyc : Γ.graph.IsAcyclic := isAcyclic_of_weight_eq_symmFinWeight hw
-      fun _ _ _ _ _ h h' ↦ by
-      split_ifs at h h' <;> first | omega | exact absurd rfl h | exact absurd rfl h'
-    let v0 : Fin (n + 5) := ⟨0, by omega⟩
-    let v3 : Fin (n + 5) := ⟨3, by omega⟩
-    let v4 : Fin (n + 5) := ⟨4, by omega⟩
-    have hv0 : v0.val = 0 := rfl
-    have hv3 : v3.val = 3 := rfl
-    have hv4 : v4.val = 4 := rfl
-    have hnb : ∀ x : Fin (n + 5), Γ.graph.Adj v3 x ↔ x = v0 ∨ x = v4 := fun x ↦ by
-      rw [graph_adj_iff_weight_pos, hw]
-      constructor
-      · intro hpos
-        contrapose! hpos
-        have h0' : x.val ≠ 0 := fun h ↦ hpos.1 (Fin.ext (h.trans hv0.symm))
-        have h4' : x.val ≠ 4 := fun h ↦ hpos.2 (Fin.ext (h.trans hv4.symm))
-        dsimp only [forkedDoubleEdgeWeight]
-        rcases lt_trichotomy x.val 3 with hx | hx | hx
-        · rw [symmFinWeight_symm, symmFinWeight_of_lt _ (hx.trans_eq hv3.symm), hv3]
-          split_ifs <;> first | (exfalso; omega) | norm_num
-        · simp [symmFinWeight, hv3, hx]
-        · rw [symmFinWeight_of_lt _ (hx.trans_eq' hv3), hv3]
-          split_ifs <;> first | (exfalso; omega) | rfl
-      · rintro (rfl | rfl) <;> dsimp only [forkedDoubleEdgeWeight]
-        · rw [symmFinWeight_symm, symmFinWeight_of_lt _ (by rw [hv0, hv3]; decide), hv0, hv3]
-          norm_num
-        · rw [symmFinWeight_of_lt _ (by rw [hv3, hv4]; decide), hv3, hv4]
-          split_ifs <;> first | (exfalso; omega) | norm_num
-    obtain ⟨Γ', hΓ', hw'⟩ := exists_contract_fin hΓ hacyc v3 v0 v4 (by
-      simp [Fin.ext_iff, v0, v4]) hnb
-    refine not_isTwoFinite_forkedDoubleEdge n (Γ := Γ') ?_ hΓ'
-    refine contract_symmFinWeight (k := v3) (a := v0) (b := v4)
-      (by simp [v0, v3]) (by simp [v3, v4]) (c := if n = 0 then 2 else 1) (by
-        dsimp only [v0, v3, v4]; split_ifs <;> norm_num <;> omega) hw hw' fun i j hij ↦ ?_
-    dsimp only [v0, v3, v4]
-    split_ifs <;> first | (exfalso; omega) | rfl
+  | n + 1, Γ, hw, hΓ =>
+    not_isTwoFinite_of_contract_symmFinWeight 0 3 4 (by omega) (by omega) (by omega)
+      (c := if n = 0 then 2 else 1) hw (fun hw' ↦ not_isTwoFinite_forkedDoubleEdge n hw')
+      (fun _ _ _ _ _ h h' ↦ by
+        split_ifs at h h' <;> first | omega | exact absurd rfl h | exact absurd rfl h')
+      (by split_ifs <;> first | (exfalso; omega) | norm_num)
+      (by split_ifs <;> first | (exfalso; omega) | norm_num)
+      (fun _ _ h ↦ by split_ifs at h <;> first | omega | exact absurd rfl h)
+      (by split_ifs <;> first | (exfalso; omega) | norm_num)
+      (fun _ _ _ _ ↦ by split_ifs <;> first | (exfalso; omega) | rfl)
+      hΓ
 
 /-- Edge weights of a double-fork tree on `n + 6` vertices: centers `0` and `n + 3` joined by a
 chain `0 - 3 - 4 - ⋯ - (n + 3)`, with leaves `{1, 2}` at `0` and `{n + 4, n + 5}` at `n + 3`. -/
@@ -547,43 +543,16 @@ theorem not_isTwoFinite_doubleFork :
     rw [hw]
     fin_cases i <;> fin_cases j <;>
       norm_num [doubleForkWeight, symmFinWeight, affineD5Weight]
-  | n + 1, Γ, hw, hΓ => by
-    have hacyc : Γ.graph.IsAcyclic := isAcyclic_of_weight_eq_symmFinWeight hw
-      fun _ _ _ _ _ h h' ↦ by
-      split_ifs at h h' <;> first | omega | exact absurd rfl h | exact absurd rfl h'
-    let v0 : Fin (n + 7) := ⟨0, by omega⟩
-    let v3 : Fin (n + 7) := ⟨3, by omega⟩
-    let v4 : Fin (n + 7) := ⟨4, by omega⟩
-    have hv0 : v0.val = 0 := rfl
-    have hv3 : v3.val = 3 := rfl
-    have hv4 : v4.val = 4 := rfl
-    have hnb : ∀ x : Fin (n + 7), Γ.graph.Adj v3 x ↔ x = v0 ∨ x = v4 := fun x ↦ by
-      rw [graph_adj_iff_weight_pos, hw]
-      constructor
-      · intro hpos
-        contrapose! hpos
-        have h0' : x.val ≠ 0 := fun h ↦ hpos.1 (Fin.ext (h.trans hv0.symm))
-        have h4' : x.val ≠ 4 := fun h ↦ hpos.2 (Fin.ext (h.trans hv4.symm))
-        dsimp only [doubleForkWeight]
-        rcases lt_trichotomy x.val 3 with hx | hx | hx
-        · rw [symmFinWeight_symm, symmFinWeight_of_lt _ (hx.trans_eq hv3.symm), hv3]
-          split_ifs <;> first | (exfalso; omega) | rfl
-        · simp [symmFinWeight, hv3, hx]
-        · rw [symmFinWeight_of_lt _ (hx.trans_eq' hv3), hv3]
-          split_ifs <;> first | (exfalso; omega) | rfl
-      · rintro (rfl | rfl) <;> dsimp only [doubleForkWeight]
-        · rw [symmFinWeight_symm, symmFinWeight_of_lt _ (by rw [hv0, hv3]; decide), hv0, hv3]
-          norm_num
-        · rw [symmFinWeight_of_lt _ (by rw [hv3, hv4]; decide), hv3, hv4]
-          norm_num
-    obtain ⟨Γ', hΓ', hw'⟩ := exists_contract_fin hΓ hacyc v3 v0 v4 (by
-      simp [Fin.ext_iff, v0, v4]) hnb
-    refine not_isTwoFinite_doubleFork n (Γ := Γ') ?_ hΓ'
-    refine contract_symmFinWeight (k := v3) (a := v0) (b := v4)
-      (by simp [v0, v3]) (by simp [v3, v4]) (c := 1) (by
-        dsimp only [v0, v3, v4]; split_ifs <;> norm_num <;> omega) hw hw' fun i j hij ↦ ?_
-    dsimp only [v0, v3, v4]
-    split_ifs <;> first | (exfalso; omega) | rfl
+  | n + 1, Γ, hw, hΓ =>
+    not_isTwoFinite_of_contract_symmFinWeight 0 3 4 (by omega) (by omega) (by omega) (c := 1)
+      hw (fun hw' ↦ not_isTwoFinite_doubleFork n hw')
+      (fun _ _ _ _ _ h h' ↦ by
+        split_ifs at h h' <;> first | omega | exact absurd rfl h | exact absurd rfl h')
+      (by norm_num) (by split_ifs <;> first | omega | norm_num)
+      (fun _ _ h ↦ by split_ifs at h <;> first | omega | exact absurd rfl h)
+      (by split_ifs <;> first | omega | norm_num)
+      (fun _ _ _ _ ↦ by split_ifs <;> first | (exfalso; omega) | rfl)
+      hΓ
 
 end InfiniteAffineTrees
 

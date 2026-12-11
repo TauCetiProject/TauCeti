@@ -9,16 +9,12 @@ public import TauCeti.Algebra.Cluster.ExchangeMatrix.Diagram.Acyclic.DoubleEdge
 
 import TauCeti.Algebra.Cluster.ExchangeMatrix.Diagram.AffineObstructions
 import TauCeti.Algebra.Cluster.ExchangeMatrix.Diagram.Acyclic.Contraction
-import TauCeti.Algebra.Cluster.ExchangeMatrix.RankTwo.Basic
 import TauCeti.Algebra.Cluster.ExchangeMatrix.RankTwo.FiniteType
-import TauCeti.Combinatorics.SimpleGraph.Acyclic
 import TauCeti.Combinatorics.SimpleGraph.Degree
 import TauCeti.LinearAlgebra.RootSystem.FiniteType.Classical
 import TauCeti.LinearAlgebra.RootSystem.FiniteType.Components
 import TauCeti.LinearAlgebra.RootSystem.FiniteType.Dynkin
-import TauCeti.LinearAlgebra.RootSystem.FiniteType.Star.Classification
 import TauCeti.LinearAlgebra.RootSystem.FiniteType.Star.Reindex
-import TauCeti.LinearAlgebra.RootSystem.FiniteType.TypeA
 import TauCeti.LinearAlgebra.RootSystem.RankTwo
 import Mathlib.Data.Fin.Tuple.Sort
 

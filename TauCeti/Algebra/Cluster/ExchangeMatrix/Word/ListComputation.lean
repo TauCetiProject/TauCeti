@@ -29,16 +29,16 @@ agrees with matrix mutation word by word.
   matrix read from `listMatrixMutationWord n M w`.
 -/
 
-@[expose] public section
+public section
 
 namespace TauCeti
 
 /-- The entry `(i, j)` of a matrix stored as a list of rows; missing entries are read as `0`. -/
-def listEntry (M : List (List ℤ)) (i j : ℕ) : ℤ :=
+@[expose] def listEntry (M : List (List ℤ)) (i j : ℕ) : ℤ :=
   (M.getD i []).getD j 0
 
 /-- The `n × n` integer matrix whose entries are read from a list of rows. -/
-def listMatrix (n : ℕ) (M : List (List ℤ)) : Matrix (Fin n) (Fin n) ℤ :=
+@[expose] def listMatrix (n : ℕ) (M : List (List ℤ)) : Matrix (Fin n) (Fin n) ℤ :=
   Matrix.of fun i j ↦ listEntry M i j
 
 /-- Mutation in direction `k` of the `n × n` matrix stored as the list of rows `M`, returned as a
@@ -46,13 +46,14 @@ list of rows. Each cell is given by the explicit mutation formula, with `x⁺ = 
 `x⁻ = max (-x) 0`, so that `decide` evaluates long mutation words without unfolding the order
 instances behind `TauCeti.matrixMutation`; `TauCeti.listMatrix_listMatrixMutation` identifies the
 two. -/
-def listMatrixMutation (n : ℕ) (M : List (List ℤ)) (k : Fin n) : List (List ℤ) :=
+@[expose] def listMatrixMutation (n : ℕ) (M : List (List ℤ)) (k : Fin n) : List (List ℤ) :=
   List.ofFn fun i : Fin n ↦ List.ofFn fun j : Fin n ↦
     if i = k ∨ j = k then -listEntry M i j
     else listEntry M i j + max (listEntry M i k) 0 * max (listEntry M k j) 0 -
       max (-listEntry M i k) 0 * max (-listEntry M k j) 0
 
 /-- Iterated mutation, in reading order, of the `n × n` matrix stored as the list of rows `M`. -/
+@[expose]
 def listMatrixMutationWord (n : ℕ) (M : List (List ℤ)) (w : List (Fin n)) : List (List ℤ) :=
   w.foldl (listMatrixMutation n) M
 

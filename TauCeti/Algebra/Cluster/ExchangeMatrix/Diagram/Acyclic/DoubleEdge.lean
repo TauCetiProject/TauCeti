@@ -9,8 +9,6 @@ public import TauCeti.Algebra.Cluster.ExchangeMatrix.QuasiCartan.FiniteType
 public import TauCeti.Algebra.Cluster.ExchangeMatrix.Diagram.Orientation
 
 import TauCeti.Algebra.Cluster.ExchangeMatrix.Diagram.AffineObstructions
-import TauCeti.Algebra.Cluster.ExchangeMatrix.Diagram.Acyclic.Contraction
-import TauCeti.Combinatorics.SimpleGraph.Acyclic
 import TauCeti.Combinatorics.SimpleGraph.Degree
 import TauCeti.Combinatorics.SimpleGraph.PathGraph.Basic
 import TauCeti.Combinatorics.SimpleGraph.Paths
