@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Pow.Burkholder.Basic
-public import Mathlib.Basic.Real.ConjExponents
+public import TauCeti.Basic.Real.ConjExponents
 import Mathlib.Analysis.Calculus.DerivativeTest
 import Mathlib.Analysis.Convex.Deriv
 import Mathlib.Analysis.MeanInequalities
@@ -164,25 +164,6 @@ private theorem burkholder_low_segment {p s : ℝ} (hp : 1 < p) (h₂ : p ≤ 2)
     have hc := (burkholder_low_crossing hp h₂ (ha₀.trans ht.1.le) ht.2.le).2 ht.1.le
     exact mul_nonneg hp₀.le (sub_nonneg.mpr hc)
 
-private theorem burkholder_exponent_of_le_two {p : ℝ} (hp : 1 < p) (h₂ : p ≤ 2) :
-    max p (Real.conjExponent p) = Real.conjExponent p := by
-  apply max_eq_right
-  rw [Real.conjExponent, le_div_iff₀ (by linarith : 0 < p - 1)]
-  nlinarith
-
-private theorem burkholder_exponent_of_two_le {p : ℝ} (h₂ : 2 ≤ p) :
-    max p (Real.conjExponent p) = p := by
-  apply max_eq_left
-  rw [Real.conjExponent, div_le_iff₀ (by linarith : 0 < p - 1)]
-  nlinarith
-
-private theorem burkholder_conj_sub_one {p : ℝ} (hp : 1 < p) :
-    Real.conjExponent p - 1 = (p - 1)⁻¹ := by
-  have h := (Real.HolderConjugate.conjExponent hp).sub_one_mul_conj
-  rw [inv_eq_one_div]
-  apply (eq_div_iff (by linarith : p - 1 ≠ 0)).2
-  nlinarith
-
 /-- The radial Burkholder function. For `p > 1` its coefficient uses the larger of
 `p` and its Hölder conjugate; its arguments are intended to be nonnegative radii. -/
 noncomputable def burkholderU (p x y : ℝ) : ℝ :=
@@ -203,8 +184,8 @@ theorem burkholderU_of_le_two {p : ℝ} (hp : 1 < p) (h₂ : p ≤ 2) (x y : ℝ
   have hc : p * (1 / p) ^ (p - 1) = p ^ (2 - p) := by
     rw [Real.div_rpow zero_le_one hp₀.le, Real.one_rpow, burkholder_low_power hp₀]
     ring
-  rw [burkholderU_def, burkholder_exponent_of_le_two hp h₂,
-    burkholder_conj_sub_one hp, ha, hc]
+  rw [burkholderU_def, Real.max_conjExponent_of_le_two hp h₂,
+    Real.conjExponent_sub_one hp, ha, hc]
 
 /-- Above exponent two the radial function is the negative scalar Bellman function. -/
 theorem burkholderU_of_two_le {p : ℝ} (h₂ : 2 ≤ p) (x y : ℝ) :
@@ -219,7 +200,7 @@ theorem burkholderU_of_two_le {p : ℝ} (h₂ : 2 ≤ p) (x y : ℝ) :
     have he : p - 1 = (p - 2) + 1 := by ring
     rw [Real.div_rpow hp₁.le hp₀.le, he, Real.rpow_add_one hp₀.ne']
     field_simp
-  rw [burkholderU_def, burkholder_exponent_of_two_le h₂, ha, hc, burkholderPhi_def]
+  rw [burkholderU_def, Real.max_conjExponent_of_two_le h₂, ha, hc, burkholderPhi_def]
   ring
 
 /-- The radial function vanishes at the origin. -/
@@ -251,12 +232,7 @@ bounded by the first, as required for the initial value in differential subordin
 theorem burkholderU_nonpos {p x y : ℝ} (hp : 1 < p) (hx : 0 ≤ x)
     (hy : 0 ≤ y) (hyx : y ≤ x) : burkholderU p x y ≤ 0 := by
   have hp₀ : 0 ≤ p := le_of_lt (lt_trans zero_lt_one hp)
-  have hm : 2 ≤ max p (Real.conjExponent p) := by
-    rcases le_total 2 p with h₂ | h₂
-    · exact h₂.trans (le_max_left _ _)
-    · rw [burkholder_exponent_of_le_two hp h₂, Real.conjExponent]
-      rw [le_div_iff₀ (by linarith : 0 < p - 1)]
-      linarith
+  have hm := (Real.HolderConjugate.conjExponent hp).two_le_max
   have hbase : 0 ≤ 1 - 1 / max p (Real.conjExponent p) := by
     have hinv := (div_le_one (by linarith : 0 < max p (Real.conjExponent p))).2
       (by linarith : 1 ≤ max p (Real.conjExponent p))
@@ -311,9 +287,9 @@ from above. -/
 theorem rpow_sub_mul_rpow_le_burkholderU {p x y : ℝ} (hp : 1 < p) (hx : 0 ≤ x) (hy : 0 ≤ y) :
     y ^ p - (max p (Real.conjExponent p) - 1) ^ p * x ^ p ≤ burkholderU p x y := by
   rcases le_total p 2 with h₂ | h₂
-  · rw [burkholder_exponent_of_le_two hp h₂, burkholder_conj_sub_one hp]
+  · rw [Real.max_conjExponent_of_le_two hp h₂, Real.conjExponent_sub_one hp]
     exact rpow_sub_mul_rpow_le_burkholderU_of_le_two hp h₂ hx hy
-  · rw [burkholder_exponent_of_two_le h₂, burkholderU_of_two_le h₂]
+  · rw [Real.max_conjExponent_of_two_le h₂, burkholderU_of_two_le h₂]
     linarith only [mul_burkholderPhi_le h₂ hx hy]
 
 end TauCeti
