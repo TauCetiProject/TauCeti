@@ -446,12 +446,34 @@ theorem exponent_mono {x y : ℝ} (hx : x ≠ 0) (h : |x| ≤ |y|) : F.exponent 
   simp only [exponent_def]
   exact max_le_max le_rfl (Int.log_mono_right (abs_pos.2 hx) h)
 
+/-- Comparing canonical exponents compares their quanta. -/
+theorem quantum_le_quantum_of_exponent_le {x y : ℝ} (h : F.exponent x ≤ F.exponent y) :
+    F.quantum x ≤ F.quantum y := by
+  rw [quantum_def, quantum_def]
+  exact zpow_le_zpow_right₀ F.one_le_radix (by omega)
+
+/-- Equal canonical exponents give equal quanta. -/
+theorem quantum_eq_of_exponent_eq {x y : ℝ} (h : F.exponent x = F.exponent y) :
+    F.quantum x = F.quantum y := by
+  rw [quantum_def, quantum_def, h]
+
+/-- Increasing the canonical exponent by one multiplies the quantum by the radix. -/
+theorem quantum_eq_radix_mul_quantum_of_exponent_eq_add_one {x y : ℝ}
+    (h : F.exponent x = F.exponent y + 1) : F.quantum x = F.radix * F.quantum y := by
+  have he : F.exponent x - F.precision + 1 = (F.exponent y - F.precision + 1) + 1 := by
+    omega
+  rw [quantum_def, quantum_def, he, zpow_add_one₀ F.radix_pos.ne', mul_comm]
+
+/-- A strictly larger canonical exponent gives a quantum at least one radix times as large. -/
+theorem radix_mul_quantum_le_of_exponent_lt {x y : ℝ} (h : F.exponent x < F.exponent y) :
+    F.radix * F.quantum x ≤ F.quantum y := by
+  rw [quantum_def, quantum_def, mul_comm, ← zpow_add_one₀ F.radix_pos.ne']
+  exact zpow_le_zpow_right₀ F.one_le_radix (by omega)
+
 variable {F} in
 /-- The quantum grows with the magnitude, away from zero. -/
 theorem quantum_mono {x y : ℝ} (hx : x ≠ 0) (h : |x| ≤ |y|) : F.quantum x ≤ F.quantum y := by
-  have := exponent_mono (F := F) hx h
-  rw [quantum_def, quantum_def]
-  exact zpow_le_zpow_right₀ F.one_le_radix (by omega)
+  exact F.quantum_le_quantum_of_exponent_le (exponent_mono hx h)
 
 /-- The exponent at zero is the larger of `F.emin` and zero. -/
 @[simp] theorem exponent_zero : F.exponent 0 = max F.emin 0 := by

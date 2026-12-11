@@ -17,8 +17,6 @@ arbitrary tie rule, and let `Ω = F.maxFinite`. This file relates `rnd` to the q
 
 ## Main results
 
-* `TauCeti.FloatingPointFormat.IsRoundToNearest.neg`: `x ↦ -rnd (-x)` is again a
-  round-to-nearest function.
 * `TauCeti.FloatingPointFormat.IsRoundToNearest.eq_of_eq_intCast_mul_quantum`: a real `x` that
   is an integral multiple of the quantum of `rnd x` is a number, so `rnd x = x`, unless `x`
   overflows the top binade.
@@ -45,14 +43,6 @@ variable {F : FloatingPointFormat}
 namespace IsRoundToNearest
 
 variable {rnd : ℝ → ℝ}
-
-/-- The reflection `x ↦ -rnd (-x)` of a round-to-nearest function is a round-to-nearest
-function (with the reflected tie rule). -/
-theorem neg (h : F.IsRoundToNearest rnd) : F.IsRoundToNearest fun x ↦ -rnd (-x) :=
-  F.isRoundToNearest_iff.2 fun x ↦ ⟨F.neg_mem_numbers_iff.2 (h.mem_numbers _), fun t ht ↦ by
-    have := h.abs_sub_le (-x) (F.neg_mem_numbers_iff.2 ht)
-    rwa [show rnd (-x) - -x = -(-rnd (-x) - x) by ring, show -t - -x = -(t - x) by ring,
-      abs_neg, abs_neg] at this⟩
 
 /-- A real `x` that is an integral multiple of the quantum of `rnd x` is fixed by the
 round-to-nearest function `rnd`, provided that the exponent of `rnd x` is below `emax` or that
