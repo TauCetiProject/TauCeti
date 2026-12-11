@@ -14,11 +14,14 @@ import TauCeti.Data.Matrix.DotProduct
 /-!
 # The largest absolute row sum of a matrix
 
-The largest absolute row sum `maxAbsRowSum A = max_i ∑_j ‖A i j‖` of a finite matrix is the
-operator norm of `v ↦ A v` for the sup norm on vectors. Mathlib provides it as the norm `‖A‖₊`
-of the scoped instance `Matrix.linftyOpNormedAddCommGroup` (`Matrix.linfty_opNNNorm_def`); the
-definition here names it without a scoped instance, so that it can appear in statements, and
-`Matrix.maxAbsRowSum_eq_linfty_opNNNorm` transports Mathlib's lemmas for that norm to it.
+The largest absolute row sum `maxAbsRowSum A = max_i ∑_j ‖A i j‖` of a finite matrix with
+entries in a seminormed additive group is the norm `‖A‖₊` of Mathlib's scoped matrix norm
+instance `Matrix.linftyOpNormedAddCommGroup` (`Matrix.linfty_opNNNorm_def`). When the entries lie
+in a nontrivially normed field that is a normed `ℝ`-algebra, such as `ℝ` or `ℂ`, Mathlib's
+`Matrix.linfty_opNNNorm_eq_opNNNorm` identifies that norm with the operator norm of `v ↦ A v` for
+the sup norm on vectors. The definition here names the matrix norm without a scoped instance, so
+that it can appear in statements, and `Matrix.maxAbsRowSum_eq_linfty_opNNNorm` transports
+Mathlib's lemmas for that norm to it.
 
 Besides that API, the file proves the sup-norm estimates on weighted covariance matrices of points
 `y j` of `ℝ^k` with weights `p j` (nonnegative, summing to `1`), with squared Euclidean lengths
@@ -38,7 +41,8 @@ second moment about a point into the variance and the squared distance of the me
 ## Main declarations
 
 * `Matrix.maxAbsRowSum`: the largest absolute row sum, valued in `ℝ≥0`.
-* `Matrix.maxAbsRowSum_eq_linfty_opNNNorm`: it is Mathlib's `L∞` operator norm.
+* `Matrix.maxAbsRowSum_eq_linfty_opNNNorm`: it is the norm of Mathlib's scoped instance
+  `Matrix.linftyOpNormedAddCommGroup`.
 * `Matrix.maxAbsRowSum_le_iff`, `Matrix.sum_nnNorm_le_maxAbsRowSum`: its characterization.
 * `Matrix.maxAbsRowSum_mul_le`, `Matrix.nnNorm_mulVec_le`, `Matrix.nnNorm_vecMul_le`:
   submultiplicativity and the bounds on matrix-vector products.
@@ -68,10 +72,11 @@ section SeminormedAddCommGroup
 
 variable [SeminormedAddCommGroup α]
 
-/-- The largest absolute row sum `max_i ∑_j ‖A i j‖` of a matrix. It is the operator norm of
-`v ↦ A v` for the sup norm on vectors, and Mathlib's norm `‖A‖₊` for the scoped instance
-`Matrix.linftyOpNormedAddCommGroup` (`Matrix.maxAbsRowSum_eq_linfty_opNNNorm`); through that
-equality, `Matrix.linfty_opNNNorm_eq_opNNNorm` identifies it with the operator norm. -/
+/-- The largest absolute row sum `max_i ∑_j ‖A i j‖` of a matrix. It is Mathlib's norm `‖A‖₊`
+for the scoped instance `Matrix.linftyOpNormedAddCommGroup`
+(`Matrix.maxAbsRowSum_eq_linfty_opNNNorm`). When the entries lie in a nontrivially normed field
+that is a normed `ℝ`-algebra, `Matrix.linfty_opNNNorm_eq_opNNNorm` further identifies that norm
+with the operator norm of `v ↦ A v` for the sup norm on vectors. -/
 noncomputable def maxAbsRowSum (A : Matrix m n α) : ℝ≥0 :=
   univ.sup fun i ↦ ∑ j, ‖A i j‖₊
 
@@ -81,13 +86,14 @@ theorem maxAbsRowSum_def (A : Matrix m n α) :
   rw [maxAbsRowSum]
 
 open scoped Matrix.Norms.Operator in
-/-- The largest absolute row sum is Mathlib's `L∞` operator norm `‖A‖₊`, the norm of the scoped
-instance `Matrix.linftyOpNormedAddCommGroup`. -/
+/-- The largest absolute row sum is the norm `‖A‖₊` of Mathlib's scoped matrix norm instance
+`Matrix.linftyOpNormedAddCommGroup`. -/
 theorem maxAbsRowSum_eq_linfty_opNNNorm (A : Matrix m n α) : maxAbsRowSum A = ‖A‖₊ := by
   rw [maxAbsRowSum_def, linfty_opNNNorm_def]
 
 open scoped Matrix.Norms.Operator in
-/-- The largest absolute row sum, as a real number, is Mathlib's `L∞` operator norm `‖A‖`. -/
+/-- The largest absolute row sum, as a real number, is the norm `‖A‖` of Mathlib's scoped matrix
+norm instance `Matrix.linftyOpNormedAddCommGroup`. -/
 theorem coe_maxAbsRowSum_eq_linfty_opNorm (A : Matrix m n α) : (maxAbsRowSum A : ℝ) = ‖A‖ := by
   rw [maxAbsRowSum_eq_linfty_opNNNorm, coe_nnNorm]
 
