@@ -249,8 +249,12 @@ theorem frameOperator_eq_id_iff_sum_mul_conj {m : Type*} [Fintype m] [DecidableE
     frameOperator 𝕜 v = LinearMap.id ↔
       ∀ x y, ∑ j, v j x * conj (v j y) = if x = y then 1 else 0 := by
   let A : Matrix m ι 𝕜 := Matrix.of fun x j ↦ v j x
-  rw [show v = fun j ↦ WithLp.toLp 2 (A.col j) from rfl,
-    ← Matrix.toEuclideanLin_mul_conjTranspose_eq_frameOperator, ← Matrix.toLpLin_one,
+  -- Write `v` as the columns of `A`, to use the matrix form of the frame operator.
+  have hv : v = fun j ↦ WithLp.toLp 2 (A.col j) := by
+    funext j
+    ext x
+    simp only [A, Matrix.col_apply, Matrix.of_apply]
+  rw [hv, ← Matrix.toEuclideanLin_mul_conjTranspose_eq_frameOperator, ← Matrix.toLpLin_one,
     (Matrix.toEuclideanLin (𝕜 := 𝕜)).injective.eq_iff, ← Matrix.ext_iff]
   simp [A, Matrix.mul_apply, Matrix.one_apply]
 

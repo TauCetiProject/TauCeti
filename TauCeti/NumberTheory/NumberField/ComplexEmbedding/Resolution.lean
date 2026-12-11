@@ -27,6 +27,9 @@ such as an embedding of `ℂ` into `ℂ_[p]`.
 
 * `TauCeti.embeddingVector`: a vector over `E` read through the embeddings.
 * `TauCeti.IsResolutionOfIdentity`: resolutions of the identity with multiplicities.
+* `TauCeti.isResolutionOfIdentity_def`: the frame-operator meaning of the predicate.
+* `TauCeti.isResolutionOfIdentity_iff`, `TauCeti.IsResolutionOfIdentity.sum_smul_inner`: the
+  reconstruction `∑ j, m j (u j† z) u j = z`.
 * `TauCeti.isResolutionOfIdentity_iff_sum_mul`: the coordinate characterization.
 * `TauCeti.IsResolutionOfIdentity.sum_mul_conj_inner`: Parseval's identity
   `∑ j, m j conj (u j† z') (u j† z) = ∑ x, conj (z' x) z x`.
@@ -83,17 +86,40 @@ the frame operator of the repeated family is the identity. -/
 def IsResolutionOfIdentity (φ : T → E →+* ℂ) (u : J → n → E) (m : J → ℕ) : Prop :=
   frameOperator ℂ (fun i : Σ j, Fin (m j) ↦ embeddingVector φ (u i.fst)) = LinearMap.id
 
+section Iff
+
+variable {φ : T → E →+* ℂ} {u : J → n → E} {m : J → ℕ}
+
+/-- A family is a resolution of the identity exactly when the frame operator of the family in
+which each `u j` is taken `m j` times is the identity. -/
+theorem isResolutionOfIdentity_def : IsResolutionOfIdentity φ u m ↔
+    frameOperator ℂ (fun i : Σ j, Fin (m j) ↦ embeddingVector φ (u i.fst)) = LinearMap.id :=
+  Iff.rfl
+
+/-- A family is a resolution of the identity exactly when it reconstructs every vector:
+`∑ j, m j (u j† z) u j = z`. -/
+theorem isResolutionOfIdentity_iff : IsResolutionOfIdentity φ u m ↔
+    ∀ z, ∑ j, m j • ⟪embeddingVector φ (u j), z⟫_ℂ • embeddingVector φ (u j) = z := by
+  simp [isResolutionOfIdentity_def, LinearMap.ext_iff, Fintype.sum_sigma]
+
 /-- A family is a resolution of the identity exactly when
 `∑ j, m j φ σ (u j c) conj (φ τ (u j c')) = δ_{(σ, c), (τ, c')}`. -/
-theorem isResolutionOfIdentity_iff_sum_mul [DecidableEq T] [DecidableEq n]
-    {φ : T → E →+* ℂ} {u : J → n → E} {m : J → ℕ} :
+theorem isResolutionOfIdentity_iff_sum_mul [DecidableEq T] [DecidableEq n] :
     IsResolutionOfIdentity φ u m ↔ ∀ x y : T × n,
       ∑ j, (m j : ℂ) * (φ x.1 (u j x.2) * conj (φ y.1 (u j y.2))) = if x = y then 1 else 0 := by
-  simp [IsResolutionOfIdentity, frameOperator_eq_id_iff_sum_mul_conj, Fintype.sum_sigma]
+  simp [isResolutionOfIdentity_def, frameOperator_eq_id_iff_sum_mul_conj, Fintype.sum_sigma]
+
+end Iff
 
 namespace IsResolutionOfIdentity
 
 variable {φ : T → E →+* ℂ} {u : J → n → E} {m : J → ℕ}
+
+/-- **Reconstruction.** A resolution of the identity reconstructs every vector:
+`∑ j, m j (u j† z) u j = z`. -/
+theorem sum_smul_inner (hu : IsResolutionOfIdentity φ u m) (z : EuclideanSpace ℂ (T × n)) :
+    ∑ j, m j • ⟪embeddingVector φ (u j), z⟫_ℂ • embeddingVector φ (u j) = z :=
+  isResolutionOfIdentity_iff.mp hu z
 
 /-- **Parseval's identity.** For a resolution of the identity,
 `∑ j, m j conj (u j† z') (u j† z) = ∑ x, conj (z' x) z x`. -/
@@ -103,7 +129,7 @@ theorem sum_mul_conj_inner (hu : IsResolutionOfIdentity φ u m) (z z' : Euclidea
       ∑ x, conj (z' x) * z x := by
   have h := inner_frameOperator_left (𝕜 := ℂ) (fun i : Σ j, Fin (m j) ↦
     embeddingVector φ (u i.fst)) z' z
-  rw [hu] at h
+  rw [isResolutionOfIdentity_def.mp hu] at h
   simp only [LinearMap.id_apply, PiLp.inner_apply, analysisMap_apply, RCLike.inner_apply,
     Fintype.sum_sigma, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul] at h
   simpa [PiLp.inner_apply, mul_comm] using h.symm
