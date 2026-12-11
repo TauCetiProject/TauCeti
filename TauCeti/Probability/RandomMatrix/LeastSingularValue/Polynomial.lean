@@ -161,30 +161,24 @@ private theorem card_mul_min_pow_le {N : ℕ} {η P P' a : ℝ} (hN : 0 < (N : �
           gcongr
           exact one_sub_le_exp_neg η
       _ = rexp (-(η / 2) * N) := by rw [← exp_natCast_mul, ← exp_add]; ring_nf
-  calc ENNReal.ofReal a * min (ENNReal.ofReal ((N : ℝ) ^ (1 / 8 : ℝ)) * ENNReal.ofReal P)
-          (ENNReal.ofReal (1 - η)) ^ N
-      ≤ (ENNReal.ofReal ((N : ℝ) ^ ((1 / 8 - 1 / 2 : ℝ) * N) / P' ^ N) +
-          ENNReal.ofReal (rexp (η / 2 * N))) *
-          min (ENNReal.ofReal ((N : ℝ) ^ (1 / 8 : ℝ)) * ENNReal.ofReal P)
-            (ENNReal.ofReal (1 - η)) ^ N := by
-        rw [← ENNReal.ofReal_add (by positivity) (by positivity)]
-        gcongr
-    _ ≤ ENNReal.ofReal ((N : ℝ) ^ ((1 / 8 - 1 / 2 : ℝ) * N) / P' ^ N) *
-          (ENNReal.ofReal ((N : ℝ) ^ (1 / 8 : ℝ)) * ENNReal.ofReal P) ^ N +
-        ENNReal.ofReal (rexp (η / 2 * N)) * ENNReal.ofReal (1 - η) ^ N := by
-        rw [add_mul]
-        gcongr
-        · exact min_le_left _ _
-        · exact min_le_right _ _
-    _ = ENNReal.ofReal ((N : ℝ) ^ ((1 / 8 - 1 / 2 : ℝ) * N) / P' ^ N *
-          ((N : ℝ) ^ (1 / 8 : ℝ) * P) ^ N +
-          rexp (η / 2 * N) * (1 - η) ^ N) := by
-        rw [← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_pow (by positivity),
-          ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_pow (by linarith),
-          ← ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_add (by positivity)
-          (by positivity)]
-    _ ≤ ENNReal.ofReal ((1 / 2 : ℝ) ^ N + rexp (-(η / 2) * N)) :=
-        ENNReal.ofReal_le_ofReal (add_le_add h₁ h₂)
+  -- In `ℝ`, split the net bound and pay each part with the matching side of the minimum.
+  have hm : 0 ≤ min ((N : ℝ) ^ (1 / 8 : ℝ) * P) (1 - η) := le_min (by positivity) (by linarith)
+  have hreal : a * min ((N : ℝ) ^ (1 / 8 : ℝ) * P) (1 - η) ^ N ≤
+      (1 / 2 : ℝ) ^ N + rexp (-(η / 2) * N) :=
+    calc a * min ((N : ℝ) ^ (1 / 8 : ℝ) * P) (1 - η) ^ N
+        ≤ ((N : ℝ) ^ ((1 / 8 - 1 / 2 : ℝ) * N) / P' ^ N + rexp (η / 2 * N)) *
+            min ((N : ℝ) ^ (1 / 8 : ℝ) * P) (1 - η) ^ N :=
+          mul_le_mul_of_nonneg_right ha (pow_nonneg hm N)
+      _ ≤ (N : ℝ) ^ ((1 / 8 - 1 / 2 : ℝ) * N) / P' ^ N * ((N : ℝ) ^ (1 / 8 : ℝ) * P) ^ N +
+            rexp (η / 2 * N) * (1 - η) ^ N := by
+          rw [add_mul]
+          gcongr
+          · exact min_le_left _ _
+          · exact min_le_right _ _
+      _ ≤ (1 / 2 : ℝ) ^ N + rexp (-(η / 2) * N) := add_le_add h₁ h₂
+  rw [← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_min, ← ENNReal.ofReal_pow hm,
+    ← ENNReal.ofReal_mul' (pow_nonneg hm N)]
+  exact ENNReal.ofReal_le_ofReal hreal
 
 /-- The final count: if `q y = 1`, `a y = N ²` and `y ρ ≤ 2 / (4 J + 4)` with `N ≥ 2`, then
 `N q + J N ρ ≤ a`. -/
@@ -232,6 +226,14 @@ private theorem one_add_mul_sqrt_add_le {x : ℝ} (hx1 : 1 ≤ x) (C₁ C₂ : �
   have := rpow_le_rpow_of_exponent_le hx1 (show C₂ + 1 ≤ D by linarith)
   linarith
 
+/-- With the ratio `R = 1 + L √N + T N`, a radius `r ≥ t` grows in one step enough to cover the
+slack radius `t + L √N r` plus the shift `T N r` of the small ball radius caused by moving to a net
+point within `r` in each coordinate: `t + L √N r + T N r ≤ r R`. -/
+private theorem add_mul_add_mul_le_mul {t L T x r R : ℝ} (htr : t ≤ r)
+    (hR : R = 1 + L * √x + T * x) : t + L * (√x * r) + T * (x * r) ≤ r * R := by
+  rw [hR]
+  linear_combination htr
+
 /-- **A polynomial lower bound for the least singular value** (Tao–Vu, Theorem 2.1, for entries
 of polynomially bounded size). For all `κ`, `A`, `C₁` and `C₂` there is `B` such that for all
 large `N` the following holds. Let `X` be a random `N × N` matrix with independent rows, each
@@ -256,7 +258,7 @@ theorem exists_forall_measure_minimalStretch_toEuclideanLin_add_lt_le (κ A C₁
   have hη : 0 < η := by positivity
   have hη1 : η ≤ 1 := inv_le_one_of_one_le₀ (one_le_mul_of_one_le_of_one_le (by norm_num)
     (one_le_pow₀ hκ1))
-  set J : ℕ := ⌈8 * (A' + 2)⌉₊ with hJ_def
+  set J : ℕ := ⌈8 * (A' + 2)⌉₊
   set D : ℝ := max (max (C₁ + 1 / 2) (C₂ + 3 / 2)) 0
   refine ⟨D * J + 3 / 2, ?_⟩
   filter_upwards [eventually_exists_finset_isCover_setOf_le_smallBallProb.{v} κ (ε := 1 / 8)
@@ -301,10 +303,39 @@ theorem exists_forall_measure_minimalStretch_toEuclideanLin_add_lt_le (κ A C₁
     have h2x : 1 ≤ 2 * √x := by nlinarith [one_le_sqrt.2 hx1]
     calc t = 1 * t * 1 := by ring
       _ ≤ 2 * √x * t * R ^ j := by gcongr; exact one_le_pow₀ hR1
+  -- The radii start at the poor-vector radius `2 √N t`.
+  have hr0 : 2 * √x * t ≤ r 0 := by rw [hr_coe, pow_zero, mul_one]
+  -- The radii grow by the factor `R`, which covers the slack radius `t + L √N r j` and the net
+  -- shift `T N r j`.
+  have hrec (j : ℕ) : t + L * (√x * r j) + T * (x * r j) ≤ r (j + 1) := by
+    rw [hr_coe (j + 1), pow_succ, ← mul_assoc (2 * √x * t), ← hr_coe j]
+    exact add_mul_add_mul_le_mul (htr j) hR_def
   set c : ℝ≥0 := (x ^ (1 / 8 : ℝ)).toNNReal
-  have hc : (c : ℝ) = x ^ (1 / 8 : ℝ) := Real.coe_toNNReal _ (rpow_nonneg hx0.le _)
+  have hc : (c : ℝ≥0∞) = ENNReal.ofReal (x ^ (1 / 8 : ℝ)) := by
+    rw [← Real.coe_toNNReal _ (rpow_nonneg hx0.le _)]
+    exact ENNReal.ofReal_coe_nnreal.symm
+  -- `c ^ J q₀ = N ^ (J / 8 - (A' + 2)) ≥ 1` because `J ≥ 8 (A' + 2)`.
+  have hcJ : 1 ≤ (c : ℝ≥0∞) ^ J * ENNReal.ofReal q := by
+    have hJ8 : 8 * (A' + 2) ≤ (J : ℝ) := Nat.le_ceil _
+    have h : 1 ≤ (x ^ (1 / 8 : ℝ)) ^ J * q := by
+      rw [← rpow_mul_natCast hx0.le, hq_def, ← rpow_add hx0]
+      exact one_le_rpow hx1 (by linarith)
+    rw [hc, ← ENNReal.ofReal_pow (by positivity), ← ENNReal.ofReal_mul (by positivity)]
+    exact ENNReal.one_le_ofReal.2 h
   set p : ℕ → ℝ≥0∞ := fun k ↦ ENNReal.ofReal (max ((1 / 2 : ℝ) ^ k) (q / 2)) with hp_def
   set d : ℝ≥0∞ := ENNReal.ofReal (1 - η)
+  -- The top level is `p 0 = 1`.
+  have hp0 : 1 ≤ p 0 := by simp [hp_def]
+  -- The bottom level is `p N ≤ q₀`, since `N ^ (A' + 2) 2 ^ (-N) ≤ 1` for large `N`.
+  have hpN : p (Fintype.card n) ≤ ENNReal.ofReal q := by
+    refine ENNReal.ofReal_le_ofReal (max_le ?_ (by linarith))
+    calc (1 / 2 : ℝ) ^ Fintype.card n = q * (y * (1 / 2) ^ Fintype.card n) := by
+          rw [← mul_assoc, hqy, one_mul]
+      _ ≤ q * 1 := by
+          gcongr
+          exact hhalf.trans (div_le_one_of_le₀
+            (by linarith [Nat.cast_nonneg (α := ℝ) J]) (by positivity))
+      _ = q := mul_one q
   -- Every level is at least `N ^ (-(A' + 3))`, as the inverse theorem needs.
   have hpk (k : ℕ) : x ^ (-(A' + 3)) ≤ max ((1 / 2 : ℝ) ^ (k + 1)) (q / 2) := by
     refine le_max_of_le_right ?_
@@ -355,40 +386,13 @@ theorem exists_forall_measure_minimalStretch_toEuclideanLin_add_lt_le (κ A C₁
     intro hb
     refine (not_le.2 hω) ((norm_add_le _ _).trans (add_le_add hM ?_))
     exact l2_opNorm_le_card_mul_of_norm_apply_le hb
-  -- The conditional least singular value bound with these parameters and `m = 0`.
+  -- The conditional least singular value bound with these parameters and `m = 0` exceptional
+  -- rows, so that the slack radii are `s j = t + L √N r j`.
   have key := hind.measure_minimalStretch_toEuclideanLin_add_lt_le hX hν M (J := J)
-    (K := Fintype.card n) (m := 0) hr (s := fun j ↦ t + L * (√x * r j)) (t := t) (L := L)
-    (le_of_eq (by rw [hr_coe, pow_zero, mul_one])) (fun j _ ↦ by positivity)
-    (fun j _ ↦ by
-      have h := htr j
-      have hexp : 2 * √x * t * (R ^ j * R) = 2 * √x * t * R ^ j +
-          L * (√x * (2 * √x * t * R ^ j)) + T * (x * (2 * √x * t * R ^ j)) := by
-        rw [hR_def]; ring
-      rw [hr_coe] at h
-      rw [hr_coe, hr_coe, pow_succ, hexp]
-      linarith)
-    (fun j _ ↦ by simp only [Nat.cast_zero, zero_add, one_mul]; exact le_rfl) (c := c)
-    (q₀ := ENNReal.ofReal q)
-    (by
-      rw [← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_pow (NNReal.coe_nonneg _),
-        ← ENNReal.ofReal_mul (by positivity), ENNReal.one_le_ofReal, hc,
-        ← rpow_mul_natCast hx0.le, hq_def, ← rpow_add hx0]
-      refine one_le_rpow hx1 ?_
-      have := Nat.le_ceil (8 * (A' + 2))
-      rw [← hJ_def] at this
-      linarith)
-    (d := d) hd (p := p)
-    (by simp [hp_def])
-    (by
-      refine ENNReal.ofReal_le_ofReal (max_le ?_ (by linarith))
-      calc (1 / 2 : ℝ) ^ Fintype.card n = q * (y * (1 / 2) ^ Fintype.card n) := by
-            rw [← mul_assoc, hqy, one_mul]
-        _ ≤ q * 1 := by
-            gcongr
-            exact hhalf.trans (div_le_one_of_le₀
-              (by linarith [Nat.cast_nonneg (α := ℝ) J]) (by positivity))
-        _ = q := mul_one q)
-    V (fun j _ k _ ↦ hV j k)
+    (K := Fintype.card n) (m := 0) hr (s := fun j ↦ t + L * (√x * r j)) (t := t) (L := L) hr0
+    (fun j _ ↦ by positivity) (fun j _ ↦ hrec j)
+    (fun j _ ↦ by simp only [Nat.cast_zero, zero_add, one_mul]; exact le_rfl) hcJ hd hp0 hpN V
+    (fun j _ k _ ↦ hV j k)
   refine key.trans ?_
   -- Each level contributes at most `2 ^ (-N) + exp (-η N / 2)`.
   set ρ : ℝ := (1 / 2 : ℝ) ^ Fintype.card n + rexp (-(η / 2) * x)
@@ -398,7 +402,7 @@ theorem exists_forall_measure_minimalStretch_toEuclideanLin_add_lt_le (κ A C₁
           min (c * p k) d ^ (Fintype.card n - 0)) ≤ ENNReal.ofReal ρ := by
     intro j _ k _
     rw [hnorm, zero_add, Nat.sub_zero, Nat.choose_self, Nat.cast_one, one_mul,
-      ← ENNReal.ofReal_natCast, ← ENNReal.ofReal_coe_nnreal, hc]
+      ← ENNReal.ofReal_natCast, hc]
     exact card_mul_min_pow_le hx0 hη1 (by positivity) (by positivity)
       (max_half_pow_le_two_mul q hq.le k) hquart (hVcard j k)
   calc (Fintype.card n : ℝ≥0∞) * ENNReal.ofReal q + ∑ j ∈ Finset.range J,

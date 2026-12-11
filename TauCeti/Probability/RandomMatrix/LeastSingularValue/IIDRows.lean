@@ -10,6 +10,7 @@ public import TauCeti.Probability.LittlewoodOfford.Concentration
 public import TauCeti.Probability.RandomMatrix.LeastSingularValue.Net
 public import TauCeti.Probability.RandomMatrix.LeastSingularValue.PoorVectors
 import TauCeti.Analysis.Normed.Lp.PiLp.Basic
+import TauCeti.Probability.HasLaw
 import TauCeti.Probability.Independence.Matrix
 
 /-!
@@ -57,9 +58,6 @@ subexponential term, and their crude second-moment bound gives some `d < 1` once
 
 ## Main results
 
-* `ProbabilityTheory.HasLaw.isProbabilityMeasure_of_pi`: if a random vector has the product law
-  `μ ^ ι` of a σ-finite `μ` under a probability measure and `ι` is nonempty, then `μ` is a
-  probability measure.
 * `ProbabilityTheory.iIndepFun.measure_exists_norm_toEuclideanLin_add_lt_le`: the probability
   that `‖(M + X) v‖ < t` for some unit vector `v` with `p_{2 √N t, ν}(v) ≤ q` is at most `N q`.
 * `ProbabilityTheory.iIndepFun.measure_exists_mem_norm_toEuclideanLin_add_le_le`: if every
@@ -106,17 +104,6 @@ namespace ProbabilityTheory
 
 variable {Ω n : Type*} [MeasurableSpace Ω] {P : Measure Ω} {ν : Measure ℂ}
   {X : Ω → Matrix n n ℂ} [Fintype n] [DecidableEq n]
-
-/-- If a random vector has the product law `μ ^ ι` of a σ-finite law `μ` under a probability
-measure and `ι` is nonempty, then `μ` is a probability measure. -/
-theorem HasLaw.isProbabilityMeasure_of_pi {ι E : Type*} [Fintype ι] [Nonempty ι]
-    [MeasurableSpace E] {μ : Measure E} [SigmaFinite μ] [IsProbabilityMeasure P] {Y : Ω → ι → E}
-    (hY : HasLaw Y (Measure.pi fun _ : ι ↦ μ) P) : IsProbabilityMeasure μ := by
-  -- `μ univ ^ #ι = 1` forces `μ univ = 1`.
-  have h := (hY.isProbabilityMeasure_iff.1 ‹_›).measure_univ
-  rw [Measure.pi_univ, Finset.prod_const, Finset.card_univ] at h
-  exact ⟨by rw [← ENNReal.pow_rpow_inv_natCast (Fintype.card_ne_zero (α := ι)) (μ univ), h,
-    ENNReal.one_rpow]⟩
 
 omit [DecidableEq n] in
 /-- The scalar product of row `i` of `M + X` with `u` is that of row `i` of `M`, a constant, plus
