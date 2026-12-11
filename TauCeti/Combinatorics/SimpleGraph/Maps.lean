@@ -99,6 +99,7 @@ theorem map_sup (f : V → W) (G H : SimpleGraph V) : (G ⊔ H).map f = G.map f 
   grind
 
 /-- Pulling a graph back along an injective map commutes with taking complements. -/
+@[simp]
 theorem comap_compl (G : SimpleGraph W) {f : V → W} (hf : f.Injective) :
     Gᶜ.comap f = (G.comap f)ᶜ := by
   ext
@@ -110,7 +111,10 @@ theorem induce_compl (G : SimpleGraph V) (s : Set V) : Gᶜ.induce s = (G.induce
   comap_compl G Subtype.val_injective
 
 /-- Two vertices of `(Gᶜ.comap f)ᶜ` are adjacent exactly when they are distinct and their images
-are equal or adjacent in `G`: this graph replaces each vertex of `G` by a clique on its fibre. -/
+are equal or adjacent in `G`: this graph replaces each vertex of `G` by a clique on its fibre.
+This lemma has a higher priority than `SimpleGraph.compl_adj`, so that `simp` reaches this
+form. -/
+@[simp high]
 theorem compl_comap_compl_adj (G : SimpleGraph W) {f : V → W} {a b : V} :
     (Gᶜ.comap f)ᶜ.Adj a b ↔ a ≠ b ∧ (f a = f b ∨ G.Adj (f a) (f b)) := by
   simp only [compl_adj, comap_adj, not_and_not_right, imp_iff_not_or, not_not]

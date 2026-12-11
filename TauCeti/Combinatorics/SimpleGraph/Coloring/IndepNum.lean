@@ -18,10 +18,6 @@ vertices. A colouring of a finite graph by `k` colours therefore has at most `k 
 vertices, which gives the lower bound `n ≤ χ(G) · α(G)` on the chromatic number of a graph on
 `n` vertices, that is `χ(G) ≥ ⌈n / α(G)⌉`.
 
-Conversely, an independent set can take one colour: if a set `s` of vertices is independent and the
-subgraph induced on its complement is `k`-colourable, then the graph is `(k + 1)`-colourable
-(`SimpleGraph.IsIndepSet.colorable_add_one`).
-
 See Diestel, *Graph Theory*, Chapter 5, Exercise 52.
 -/
 
@@ -54,21 +50,5 @@ theorem card_le_chromaticNumber_mul_indepNum [Fintype V] :
   have h := G.colorable_chromaticNumber_of_fintype
   rw [← ENat.natCast_toNat (G.chromaticNumber_ne_top_iff_exists.mpr ⟨_, h⟩)]
   exact_mod_cast h.card_le_mul_indepNum
-
-/-- If a set `s` of vertices is independent and the subgraph induced on its complement can be
-coloured with `k` colours, then the graph can be coloured with `k + 1` colours: the vertices of
-`s` take the new colour. -/
-theorem IsIndepSet.colorable_add_one {s : Set V} (hs : G.IsIndepSet s)
-    (h : (G.induce sᶜ).Colorable k) : G.Colorable (k + 1) := by
-  classical
-  obtain ⟨c⟩ := h
-  let f : V → Option (Fin k) := fun v ↦ if hv : v ∈ s then none else some (c ⟨v, hv⟩)
-  refine (Coloring.mk f fun {u v} huv ↦ ?_).colorable.mono (by simp)
-  simp only [f]
-  split_ifs with hu hv hv
-  · exact (hs hu hv huv.ne huv).elim
-  · exact (Option.some_ne_none _).symm
-  · exact Option.some_ne_none _
-  · exact fun h ↦ c.valid (induce_adj.2 huv) (Option.some.inj h)
 
 end SimpleGraph
