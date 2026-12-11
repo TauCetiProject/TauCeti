@@ -92,7 +92,7 @@ theorem levy_halfPeriod_counterexample :
   · have h : {ω | ∃ i, 1 / 4 < ‖X i ω‖} = univ := eq_univ_of_forall fun _ ↦ ⟨0, hn⟩
     rw [h, probReal_univ]
   · have h : {ω | 1 / 4 < ‖X 0 ω + X 1 ω‖} = ∅ := by
-      change {u : Unit | (1 / 4 : ℝ) < ‖c + c‖ } = ∅
+      change {_u : Unit | (1 / 4 : ℝ) < ‖c + c‖ } = ∅
       ext u
       norm_num [hsum]
     rw [h, measureReal_empty]
