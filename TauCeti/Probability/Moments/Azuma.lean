@@ -168,8 +168,10 @@ private theorem chord_le_one_of_pos {a b : ℝ} (ha : 0 < a) (hab : a < b) (t : 
   have hconv := convexOn_exp.2 (Set.mem_univ (t * b)) (Set.mem_univ 0)
     (div_nonneg ha.le hb.le) (sub_nonneg.2 ((div_le_one hb).2 hab.le)) (by ring)
   simp only [smul_eq_mul, mul_zero, add_zero, Real.exp_zero, mul_one] at hconv
+  have hcancel : a / b * (t * b) = t * a := by
+    rw [mul_comm t b, ← mul_assoc, div_mul_cancel₀ a hb.ne', mul_comm]
   have h : exp (t * a) ≤ a / b * exp (t * b) + (1 - a / b) := by
-    rwa [show a / b * (t * b) = t * a by field_simp] at hconv
+    rwa [hcancel] at hconv
   have h2 := mul_le_mul_of_nonneg_left h hb.le
   have h3 : b * (a / b * exp (t * b) + (1 - a / b)) = a * exp (t * b) + (b - a) := by
     field_simp
@@ -188,7 +190,7 @@ private theorem chord_le_exp_of_lt {a b : ℝ} (hab : a < b) (t : ℝ) :
       rw [neg_mul_neg, neg_mul_neg] at h
       have heq : (b * exp (t * a) - a * exp (t * b)) / (b - a) =
           (-a * exp (t * b) - -b * exp (t * a)) / (-a - -b) := by
-        rw [show -a - -b = b - a by ring]
+        rw [neg_sub_neg]
         ring
       exact (heq.le.trans h).trans (one_le_exp (by positivity))
   · exact (chord_le_one_of_pos ha hab t).trans (one_le_exp (by positivity))
