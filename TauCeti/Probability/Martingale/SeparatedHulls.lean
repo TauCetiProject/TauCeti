@@ -102,12 +102,12 @@ theorem exists_paleyWalshProcess_norm_le_and_le_norm_sub_of_separated_hulls
   · intro n hn ω
     rw [blockProcess_eq r x N n hn ω]
     exact norm_dyadicBlockAverage_le _ _ fun i hi =>
-      hx i (hi.2.trans_le (Nat.dyadicBlockEnd_le N n _ hn (binaryTupleIndex_lt _)))
+      hx i (hi.2.trans_le (Nat.add_one_mul_pow_sub_le_pow 2 N n _ hn (binaryTupleIndex_lt _)))
   · intro n hn ω
     let k := binaryTupleIndex (bitPrefix r n ω)
     let m := N - (n + 1)
     have hend : (2 * k + 2) * 2 ^ m ≤ 2 ^ N := by
-      apply Nat.dyadicBlockEnd_le N (n + 1) (2 * k + 1) (by omega)
+      apply Nat.add_one_mul_pow_sub_le_pow 2 N (n + 1) (2 * k + 1) (by omega)
       have := binaryTupleIndex_lt (bitPrefix r n ω)
       dsimp [k]
       rw [pow_succ]

@@ -168,12 +168,12 @@ theorem mem_range_pow_iff {q n : ℕ} :
       rw [Nat.mul_div_cancel_left _ hq] at hj
       simp only [pow_succ', hj]
 
-/-- The right endpoint of a dyadic sub-block lies within its containing prefix. -/
-theorem dyadicBlockEnd_le (N n k : ℕ) (hn : n ≤ N) (hk : k < 2 ^ n) :
-    (k + 1) * 2 ^ (N - n) ≤ 2 ^ N := by
+/-- If `k < b ^ n` and `n ≤ N`, then `(k + 1) * b ^ (N - n) ≤ b ^ N`. -/
+theorem add_one_mul_pow_sub_le_pow (b N n k : ℕ) (hn : n ≤ N) (hk : k < b ^ n) :
+    (k + 1) * b ^ (N - n) ≤ b ^ N := by
   calc
-    (k + 1) * 2 ^ (N - n) ≤ 2 ^ n * 2 ^ (N - n) :=
+    (k + 1) * b ^ (N - n) ≤ b ^ n * b ^ (N - n) :=
       Nat.mul_le_mul_right _ (Nat.succ_le_of_lt hk)
-    _ = 2 ^ N := by rw [← pow_add, Nat.add_sub_of_le hn]
+    _ = b ^ N := by rw [← pow_add, Nat.add_sub_of_le hn]
 
 end Nat

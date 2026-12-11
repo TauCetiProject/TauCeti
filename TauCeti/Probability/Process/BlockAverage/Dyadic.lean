@@ -66,7 +66,7 @@ theorem dyadicBlockAverage_congr {x y : ℕ → E} (n k : ℕ)
   apply Finset.sum_congr rfl
   intro i hi
   apply hxy
-  exact Nat.add_mem_Ico_dyadicBlock (Finset.mem_range.mp hi)
+  exact Nat.mul_add_mem_Ico_mul_add_one_mul (Finset.mem_range.mp hi)
 
 /-- A dyadic block whose entries all equal `c` has average `c`. -/
 theorem dyadicBlockAverage_of_forall_eq {x : ℕ → E} {c : E} (n k : ℕ)
@@ -75,7 +75,7 @@ theorem dyadicBlockAverage_of_forall_eq {x : ℕ → E} {c : E} (n k : ℕ)
   rw [dyadicBlockAverage_def]
   apply blockAverage_apply_of_forall_eq (by positivity)
   intro i
-  exact hx _ (Nat.add_mem_Ico_dyadicBlock i.isLt)
+  exact hx _ (Nat.mul_add_mem_Ico_mul_add_one_mul i.isLt)
 
 /-- The dyadic average of a constant sequence is that constant. -/
 @[simp]
@@ -119,11 +119,13 @@ theorem _root_.Convex.dyadicBlockAverage_mem {R : Type*} [Field R] [LinearOrder 
     [IsStrictOrderedRing R] [Module R E] {x : ℕ → E} {s : Set E} (hs : Convex R s) (n k : ℕ)
     (hx : ∀ i ∈ Ico (k * 2 ^ n) ((k + 1) * 2 ^ n), x i ∈ s) :
     dyadicBlockAverage x n k ∈ s := by
-  rw [dyadicBlockAverage_eq_smul_sum R]
-  have hpos : 0 < ∑ _i ∈ Finset.range (2 ^ n), (1 : R) := by simp
-  simpa [Finset.centerMass] using hs.centerMass_mem (t := Finset.range (2 ^ n))
-    (w := fun _ => (1 : R)) (fun _ _ => zero_le_one) hpos (fun i hi =>
-      hx (k * 2 ^ n + i) (Nat.add_mem_Ico_dyadicBlock (Finset.mem_range.mp hi)))
+  rw [dyadicBlockAverage_eq_smul_sum R, Finset.smul_sum]
+  apply hs.sum_mem (w := fun _ => (2 ^ n : R)⁻¹)
+  · intro _ _
+    positivity
+  · simp [nsmul_eq_mul]
+  · intro i hi
+    exact hx _ (Nat.mul_add_mem_Ico_mul_add_one_mul (Finset.mem_range.mp hi))
 
 /-- The mean lies in the convex hull of precisely its consecutive block. -/
 theorem dyadicBlockAverage_mem_convexHull (R : Type*) [Field R] [LinearOrder R]
