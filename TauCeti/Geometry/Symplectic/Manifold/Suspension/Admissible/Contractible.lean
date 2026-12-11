@@ -306,6 +306,21 @@ theorem coe_blockOfCompatibleHomeomorph_apply (hσn : σ.IsNondegenerate)
   intro _ _
   simp [blockOfCompatibleHomeomorph, Homeomorph.setCongr]
 
+/-- The block structure of the inverse image of `J` under `blockOfCompatibleHomeomorph` is `J`. -/
+@[simp]
+theorem blockOfCompatible_blockOfCompatibleHomeomorph_symm_apply (hσn : σ.IsNondegenerate)
+    (hcover : ∀ q, ∃ i, q ∈ U i) (hcover' : ∀ q, ∃ j, q ∈ U' j)
+    (J : compatibleBlockStructures (hσ := hσ) φ n hσn) :
+    let _ := ContMDiffSection.frameTopology (I := 𝓘(ℝ).prod (𝓘(ℝ).prod I)) (n := n) e U hU
+    let _ := ContMDiffAlmostComplexStructure.frameTopology (n := n) e' U' hU'
+    blockOfCompatible φ hσn ((blockOfCompatibleHomeomorph e U hU e' U' hU' hσn hcover
+        hcover').symm J) =
+      (J : ContMDiffAlmostComplexStructure (𝓘(ℝ).prod (𝓘(ℝ).prod I)) n
+        (UnitAddCircle × SmoothMappingTorus φ)) := by
+  intro _ _
+  rw [← coe_blockOfCompatibleHomeomorph_apply e U hU e' U' hU' hσn hcover hcover',
+    Homeomorph.apply_symm_apply]
+
 variable [SigmaCompactSpace M]
 
 /-- **The block structures with compatible vertical part form a contractible space.** For a

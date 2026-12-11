@@ -715,6 +715,7 @@ theorem blockSection_comp_self (hS : (S q).comp (S q) = -ContinuousLinearMap.id 
   exact blockEndomorphism_comp_self q (S q) hS
 
 /-- **Block sections agree at a point exactly when their vertical parts do.** -/
+@[simp]
 theorem blockSection_apply_inj
     {S' : Cₛ^n⟮𝓘(ℝ).prod (𝓘(ℝ).prod I);
       (Fin (finrank ℝ E) → ℝ) →L[ℝ] (Fin (finrank ℝ E) → ℝ),

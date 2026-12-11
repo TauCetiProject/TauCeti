@@ -121,8 +121,9 @@ theorem contractibleSpace_compatibleBlockStructures_eqOn (hσn : σ.IsNondegener
       (UnitAddCircle × SmoothMappingTorus φ)) = blockOfCompatible φ hσn S :=
     coe_blockOfCompatibleHomeomorph_apply e₀ U₀ hU₀ e' U' hU' hσn hcover hcover' S
   have hJ₁ : (J₁ : ContMDiffAlmostComplexStructure (𝓘(ℝ).prod (𝓘(ℝ).prod I)) n
-      (UnitAddCircle × SmoothMappingTorus φ)) = blockOfCompatible φ hσn (Φ.symm J₁) := by
-    rw [← hΦ, Φ.apply_symm_apply]
+      (UnitAddCircle × SmoothMappingTorus φ)) = blockOfCompatible φ hσn (Φ.symm J₁) :=
+    (blockOfCompatible_blockOfCompatibleHomeomorph_symm_apply e₀ U₀ hU₀ e' U' hU' hσn hcover
+      hcover' J₁).symm
   let g := fun S : {S ∈ Bundle.compatibleComplexStructures (𝓘(ℝ).prod (𝓘(ℝ).prod I))
       (Fin (finrank ℝ E) → ℝ) n (fun q ↦ SmoothTwoForm.restrictSymplecticForm
         (SmoothForm.mpullback Prod.snd contMDiff_snd (fiberForm φ σ hσ)) q _
@@ -148,7 +149,8 @@ theorem contractibleSpace_compatibleBlockStructures_eqOn (hσn : σ.IsNondegener
     · rintro ⟨hJ, hJC⟩
       have hS (q) (hq : q ∈ C) : blockOfCompatible φ hσn (Φ.symm ⟨J, hJ⟩) q =
           blockOfCompatible φ hσn (Φ.symm J₁) q := by
-        rw [← hΦ, ← hJ₁, Φ.apply_symm_apply]
+        rw [← hJ₁, blockOfCompatible_blockOfCompatibleHomeomorph_symm_apply e₀ U₀ hU₀ e' U' hU' hσn
+          hcover hcover']
         exact hJC q hq
       exact ⟨⟨Φ.symm ⟨J, hJ⟩, (Φ.symm ⟨J, hJ⟩).property, fun q hq ↦
         blockOfCompatible_apply_inj.1 (hS q hq)⟩, congrArg Subtype.val (Φ.apply_symm_apply ⟨J, hJ⟩)⟩
@@ -211,11 +213,13 @@ theorem exists_homotopyRel_compatibleBlockStructures (hσn : σ.IsNondegenerate)
   -- At a point where `f p` and `g p` agree, so do their vertical parts, and the Cayley homotopy
   -- keeps that common value.
   have hf : (f p : ContMDiffAlmostComplexStructure (𝓘(ℝ).prod (𝓘(ℝ).prod I)) n
-      (UnitAddCircle × SmoothMappingTorus φ)) = blockOfCompatible φ hσn (Φ.symm (f p)) := by
-    rw [← hΦ, Φ.apply_symm_apply]
+      (UnitAddCircle × SmoothMappingTorus φ)) = blockOfCompatible φ hσn (Φ.symm (f p)) :=
+    (blockOfCompatible_blockOfCompatibleHomeomorph_symm_apply e₀ U₀ hU₀ e' U' hU' hσn hcover
+      hcover' (f p)).symm
   have hg : (g p : ContMDiffAlmostComplexStructure (𝓘(ℝ).prod (𝓘(ℝ).prod I)) n
-      (UnitAddCircle × SmoothMappingTorus φ)) = blockOfCompatible φ hσn (Φ.symm (g p)) := by
-    rw [← hΦ, Φ.apply_symm_apply]
+      (UnitAddCircle × SmoothMappingTorus φ)) = blockOfCompatible φ hσn (Φ.symm (g p)) :=
+    (blockOfCompatible_blockOfCompatibleHomeomorph_symm_apply e₀ U₀ hU₀ e' U' hU' hσn hcover
+      hcover' (g p)).symm
   rw [hf, hg, blockOfCompatible_apply_inj] at hpq
   rw [hH', hΦ, hf]
   exact blockOfCompatible_apply_inj.2 (Bundle.compatibleCayleyHomotopy_apply_of_eq e₀ U₀ hU₀
