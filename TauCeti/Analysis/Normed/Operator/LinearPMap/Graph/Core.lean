@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Topology.Algebra.Module.LinearPMap.GraphCore
 public import Mathlib.Analysis.Normed.Group.Uniform
+import TauCeti.Topology.MetricSpace.Pseudo.Basic
 
 /-!
 # Transfer of norm identities from a graph core
@@ -49,10 +50,8 @@ private theorem exists_mem_domain_norm_eq (x : T.domain) :
   have hd (i j : Γ) : dist (U (u i)) (U (u j)) = dist (T (t i)) (T (t j)) := by
     rw [dist_eq_norm, dist_eq_norm, ← U.map_sub, ← T.map_sub]
     exact (hn ⟨_, S.sub_mem (z i).property.1 (z j).property.1⟩).symm
-  have hc : Cauchy (l.map fun p ↦ U (u p)) := by
-    simpa only [cauchy_map_iff', Metric.uniformity_basis_dist.tendsto_right_iff,
-      Set.mem_ofPred_eq, hd] using
-      ht.cauchy_map
+  have hc : Cauchy (l.map fun p ↦ U (u p)) :=
+    ht.cauchy_map.map_of_dist_le fun i j ↦ (hd i j).le
   obtain ⟨v, hv⟩ := cauchy_map_iff_exists_tendsto.mp hc
   obtain ⟨hm, he⟩ := hU.mem_domain_of_tendsto (fun p ↦ (u p).property) hx hv
   refine ⟨hm, ?_⟩

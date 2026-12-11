@@ -39,6 +39,15 @@ open scoped Uniformity
 variable {ι α β : Type*} [PseudoMetricSpace β] {l : Filter ι} {F : ι → α → β} {f : α → β}
   {s : Set α} {u : ι → ℝ}
 
+/-- A family dominated in pairwise distance by a Cauchy family is Cauchy along the same filter. -/
+theorem _root_.Cauchy.map_of_dist_le {γ : Type*} [PseudoMetricSpace γ] {f : ι → β} {g : ι → γ}
+    (hf : Cauchy (l.map f)) (h : ∀ i j, dist (g i) (g j) ≤ dist (f i) (f j)) :
+    Cauchy (l.map g) := by
+  obtain ⟨hne, hlim⟩ := cauchy_map_iff.mp hf
+  refine cauchy_map_iff.mpr ⟨hne, tendsto_uniformity_iff_dist_tendsto_zero.mpr ?_⟩
+  exact squeeze_zero (fun _ ↦ dist_nonneg) (fun p ↦ h p.1 p.2)
+    (tendsto_uniformity_iff_dist_tendsto_zero.mp hlim)
+
 /-- If, eventually along `l`, the distance from `F i` to `f` on `s` is at most `u i`, and `u`
 tends to `0` along `l`, then `F` converges to `f` uniformly on `s`. -/
 theorem tendstoUniformlyOn_of_dist_le (hu : Tendsto u l (𝓝 0))
