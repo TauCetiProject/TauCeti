@@ -39,11 +39,11 @@ variable {R I : Type*} [CommSemiring R] [DecidableEq I] (χ : I → I → R) (c 
 /-- The free pairing with generator norms `c i`, obtained by weighting the first argument
 by the diagonal scaling attached to `c`. -/
 def freePairingWithNorms : LinearMap.BilinForm R (FreeAlgebra R I) :=
-  (freePairing χ).compLeft (freeHalfScale c).toLinearMap
+  (freePairing χ).compLeft (diagScale c).toLinearMap
 
 /-- The new norms act by diagonal scaling on the first argument of the free pairing. -/
 theorem freePairingWithNorms_apply (x y : FreeAlgebra R I) :
-    freePairingWithNorms χ c x y = freePairing χ (freeHalfScale c x) y :=
+    freePairingWithNorms χ c x y = freePairing χ (diagScale c x) y :=
   LinearMap.BilinForm.compLeft_apply ..
 
 /-- Assigning norm one to every generator recovers the original free pairing. -/
@@ -101,7 +101,7 @@ theorem isSymm_freePairingWithNorms (hχ : ∀ i j, χ i j = χ j i) :
   constructor
   intro x y
   simp only [freePairingWithNorms_apply]
-  rw [freePairing_freeHalfScale_left, (isSymm_freePairing χ hχ).eq x]
+  rw [freePairing_diagScale_left, (isSymm_freePairing χ hχ).eq x]
 
 /-- The weighted free pairing is uniquely determined by the unit and left-skew-derivative rules. -/
 theorem eq_freePairingWithNorms_iff {B : LinearMap.BilinForm R (FreeAlgebra R I)} :
@@ -122,8 +122,8 @@ theorem ker_freePairingWithNorms (hc : ∀ i, IsUnit (c i)) :
   ext x
   rw [LinearMap.mem_ker, LinearMap.ext_iff]
   simp only [freePairingWithNorms_apply, LinearMap.zero_apply, ← mem_halfRadical]
-  refine ⟨fun hx => ?_, freeHalfScale_mem_halfRadical c⟩
-  simpa [hdc] using freeHalfScale_mem_halfRadical d hx
+  refine ⟨fun hx => ?_, diagScale_mem_halfRadical c⟩
+  simpa [hdc] using diagScale_mem_halfRadical d hx
 
 end Free
 
