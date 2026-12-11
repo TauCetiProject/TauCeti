@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Category.CommAlgCat.Basic
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Infinitesimal.Tangent.Family
-public import TauCeti.LinearAlgebra.Determinant.JacobianRatio
+public import TauCeti.LinearAlgebra.Charpoly.Projective
 
 /-!
 # Tangent polynomials of two maps at a point
@@ -94,11 +94,11 @@ theorem isTangentPoly_forgetSMul (l a : k) :
   -- the witnesses are `T = k`, `v = (0, id) ∈ k ⊕ k*` and `A = l • id`
   let v : TrivSqZeroExt k (Dual k k) := TrivSqZeroExt.inr LinearMap.id
   have hf (x : k) : (forget _).tangentFamily v x = (TrivSqZeroExt.inr x : TrivSqZeroExt k k) := by
-    rw [Functor.tangentFamily_def]; exact TrivSqZeroExt.map_inr _ _
+    simp [Functor.tangentFamily_def, sqZeroExtMap, v]
   have h := isTangentPoly_C_mul_projectiveCharpolyRev (c := 𝟙 _) (u := forgetSMul l)
     (y := (0 : k)) v (l • LinearMap.id) (finrank_self k) (by simp [sqZeroExtFst, v])
-    (fun x y h ↦ TrivSqZeroExt.inr_injective <| by rwa [comp_apply, comp_apply, hf, hf] at h)
-    (fun x ↦ by rw [hf, hf, forgetSMul_app]; exact ((TrivSqZeroExt.inrHom k k).map_smul l x).symm) a
+    (fun x y h ↦ by simpa [hf] using congrArg TrivSqZeroExt.snd h)
+    (fun x ↦ by simp [hf, smul_smul]) a
   rwa [LinearMap.projectiveCharpolyRev_smul_id, finrank_self, pow_one] at h
 
 end TauCeti.FunctorOfPoints
