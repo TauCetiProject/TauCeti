@@ -116,7 +116,7 @@ private theorem mvfderiv_ricciTensor_eq_sum_localFrameCoeff
     (e : Trivialization E (π E (TangentSpace I : M → Type _))) [MemTrivializationAtlas e]
     (b : Module.Basis (Fin (Module.finrank ℝ E)) ℝ E) {x : M} (hx : x ∈ e.baseSet)
     {F : Fin (Module.finrank ℝ E) → Π y : M, TangentSpace I y}
-    (hF : ∀ k, CMDiff ∞ (T% (F k))) (hFeq : ∀ k, ∀ᶠ y in 𝓝 x, F k y = e.localFrame b k y)
+    (hF : ∀ k, CMDiff ∞ (T% (F k))) (hFeq : ∀ᶠ y in 𝓝 x, ∀ k, F k y = e.localFrame b k y)
     {B C : Π y : M, TangentSpace I y} (hB : CMDiff ∞ (T% B)) (hC : CMDiff ∞ (T% C))
     (v : TangentSpace I x) :
     mvfderiv I (fun y ↦ cov.ricciTensor y (B y) (C y)) x v =
@@ -128,7 +128,7 @@ private theorem mvfderiv_ricciTensor_eq_sum_localFrameCoeff
   -- Near `x`, the Ricci tensor is the trace in the frame.
   have hRic : (fun y ↦ cov.ricciTensor y (B y) (C y)) =ᶠ[𝓝 x]
       fun y ↦ ∑ k, e.localFrameCoeff I b k y (curvatureOperator cov (F k) B C y) := by
-    filter_upwards [e.open_baseSet.mem_nhds hx, Filter.eventually_all.2 hFeq] with y hy hFy
+    filter_upwards [e.open_baseSet.mem_nhds hx, hFeq] with y hy hFy
     rw [cov.ricciTensor_eq_sum y (e.basisAt b hy)]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
     rw [e.localFrameCoeff_apply_of_mem_baseSet b hy (curvatureOperator cov (F k) B C) k,
@@ -146,7 +146,7 @@ private theorem localFrameCoeff_cov_curvatureOperator
     (e : Trivialization E (π E (TangentSpace I : M → Type _))) [MemTrivializationAtlas e]
     (b : Module.Basis (Fin (Module.finrank ℝ E)) ℝ E) {x : M} (hx : x ∈ e.baseSet)
     {F : Fin (Module.finrank ℝ E) → Π y : M, TangentSpace I y}
-    (hF : ∀ k, CMDiff ∞ (T% (F k))) (hFeq : ∀ k, ∀ᶠ y in 𝓝 x, F k y = e.localFrame b k y)
+    (hF : ∀ k, CMDiff ∞ (T% (F k))) (hFeq : ∀ᶠ y in 𝓝 x, ∀ k, F k y = e.localFrame b k y)
     {B C : Π y : M, TangentSpace I y} (hB : CMDiff ∞ (T% B)) (hC : CMDiff ∞ (T% C))
     (v : TangentSpace I x) (k : Fin (Module.finrank ℝ E)) :
     e.localFrameCoeff I b k x (cov (curvatureOperator cov (F k) B C) x v) =
@@ -166,12 +166,12 @@ private theorem localFrameCoeff_cov_curvatureOperator
     hcov'.congr_of_eventuallyEq
       ((contMDiffAt_localFrame_of_mem (n := ∞) e b j hx).mdifferentiableAt (by simp))
       ((hF j).mdifferentiableAt (by simp)) (e.open_baseSet.mem_nhds hx)
-      ((hFeq j).mono fun y hy ↦ hy.symm)
+      (hFeq.mono fun y hy ↦ (hy j).symm)
   simp only [TauCeti.Manifold.frameCovariantDerivative_apply, add_apply,
     _root_.sum_apply, _root_.smul_apply, map_add, map_sum,
     map_smul, smul_eq_mul, hloc] at h
   have hlf (j : Fin (Module.finrank ℝ E)) : e.localFrame b j x = F j x :=
-    ((hFeq j).self_of_nhds).symm
+    (hFeq.self_of_nhds j).symm
   have hdual (i j : Fin (Module.finrank ℝ E)) :
       e.localFrameCoeff I b i x (F j x) = if i = j then 1 else 0 := by
     rw [← hlf, TauCeti.Manifold.localFrameCoeff_localFrame b hx]
@@ -233,16 +233,14 @@ theorem exists_frame_sum_derivCurvatureTensor (x : M) :
       c k (cov (curvatureOperator cov (F k) B C) x v) =
         mvfderiv I (fun y ↦ e.localFrameCoeff I b k y (curvatureOperator cov (F k) B C y)) x v +
           ∑ j, c j (curvature x (F k x) (B x) (C x)) * c k (cov (F j) x v) :=
-    localFrameCoeff_cov_curvatureOperator (cov := cov) e b hx hF (Filter.eventually_all.1 hFeq) hB
-      hC v k
+    localFrameCoeff_cov_curvatureOperator (cov := cov) e b hx hF hFeq hB hC v k
   have hT (k : Fin (Module.finrank ℝ E)) :
       cov.derivCurvatureTensor cov x v (F k x) (B x) (C x) =
         cov (curvatureOperator cov (F k) B C) x v - curvature x (cov (F k) x v) (B x) (C x) -
           curvature x (F k x) (cov B x v) (C x) - curvature x (F k x) (B x) (cov C x v) :=
     derivCurvatureTensor_apply cov cov x v (hF k) hB hC
   simp only [hT, map_sub, Finset.sum_sub_distrib, hframe, hexp, ← hRicx,
-    mvfderiv_ricciTensor_eq_sum_localFrameCoeff (cov := cov) e b hx hF
-      (Filter.eventually_all.1 hFeq) hB hC v,
+    mvfderiv_ricciTensor_eq_sum_localFrameCoeff (cov := cov) e b hx hF hFeq hB hC v,
     Finset.sum_add_distrib]
   rw [Finset.sum_comm (f := fun k j ↦ c j (cov (F k) x v) * c k (curvature x (F j x) (B x) (C x)))]
   simp only [mul_comm]

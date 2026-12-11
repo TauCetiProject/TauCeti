@@ -40,9 +40,9 @@ linear equivalence `e.continuousLinearEquivAt 𝕜 b`, with inverse its symmetri
 For scalar coordinates `q : F ≃L[𝕜] 𝕜` of a rank-one model,
 `Bundle.Trivialization.scalarCoordChange` computes the actual scalar transition. Its
 application, nonvanishing, identity and cocycle laws follow from the native linear changes.
-For a bundle with model fibre a topological division semiring `𝕜`,
+For a bundle modelled on a division semiring `𝕜` equipped with a topology,
 `Bundle.Trivialization.coordRatio` reads the ratio of two vectors in a fibre through a linear
-trivialization, giving the scalar `c` with `w = c • v` over the base set
+trivialization. For `v ≠ 0` over the base set, it gives the unique scalar `c` with `w = c • v`
 (`Bundle.Trivialization.eq_coordRatio_smul`, `Bundle.Trivialization.coordRatio_eq_of_eq_smul`).
 
 The fibre coordinate of a continuous section in any trivialization is continuous on its base set
@@ -851,19 +851,17 @@ theorem coordRatio_smul_right (v w : L x) (c : 𝕜) :
 nonzero vector to itself, read in the trivialization, is `1`. -/
 @[simp]
 theorem coordRatio_self (hx : x ∈ e.baseSet) {v : L x} (hv : v ≠ 0) : e.coordRatio v v = 1 := by
-  have hv' : e.linearMapAt 𝕜 x v ≠ 0 := fun h ↦
-    hv (by rw [← e.symmₗ_linearMapAt (R := 𝕜) hx v, h, map_zero])
-  rw [coordRatio_def, div_self hv']
+  rw [coordRatio_def, e.linearMapAt_def_of_mem hx, LinearEquiv.coe_toLinearMap]
+  exact div_self ((e.linearEquivAt 𝕜 x hx).map_ne_zero_iff.mpr hv)
 
 /-- Over the base set of a trivialization of a bundle with model fibre `𝕜`, every vector `w` is
 the multiple of a nonzero vector `v` by their ratio read in the trivialization. -/
 theorem eq_coordRatio_smul (hx : x ∈ e.baseSet) {v : L x} (hv : v ≠ 0) (w : L x) :
     w = e.coordRatio v w • v := by
-  have hinj : Function.Injective (e.linearMapAt 𝕜 x) := fun a b hab ↦ by
-    rw [← e.symmₗ_linearMapAt (R := 𝕜) hx a, hab, e.symmₗ_linearMapAt (R := 𝕜) hx b]
-  have hv' : e.linearMapAt 𝕜 x v ≠ 0 := fun h ↦ hv (hinj (h.trans (map_zero _).symm))
-  apply hinj
-  rw [map_smul, coordRatio_def, smul_eq_mul, div_mul_cancel₀ _ hv']
+  apply (e.linearEquivAt 𝕜 x hx).injective
+  rw [map_smul, smul_eq_mul, coordRatio_def, e.linearMapAt_def_of_mem hx,
+    LinearEquiv.coe_toLinearMap]
+  exact (div_mul_cancel₀ _ ((e.linearEquivAt 𝕜 x hx).map_ne_zero_iff.mpr hv)).symm
 
 /-- Over the base set of a trivialization of a bundle with model fibre `𝕜`, the ratio of
 `w = c • v` to a nonzero vector `v`, read in the trivialization, is `c`. -/

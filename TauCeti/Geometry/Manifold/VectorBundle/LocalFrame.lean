@@ -18,10 +18,10 @@ import TauCeti.Topology.VectorBundle.Trivialization
 /-!
 # Local frames: duality with the coefficient functionals, and testing hom-bundle sections
 
-Let `V → M` be a smooth vector bundle. For any `C^n` local frame `s` on `u`, the trace of a fibre
-endomorphism is the sum of its diagonal coefficients in `s`. Specializing to a trivialization `e`
-and a basis `b` of the model fibre gives the duality and trace formulas for `e.localFrame b` and
-`e.localFrameCoeff I b` over `e.baseSet`.
+Let `e` be an atlas trivialization of a smooth vector bundle `V → M` and `b` a basis of its model
+fibre. Over `e.baseSet`, the functionals `e.localFrameCoeff I b` are dual to the frame
+`e.localFrame b`. Applying `IsLocalFrameOn.trace_eq_sum_coeff` to this frame expresses the trace
+of a fibre endomorphism as the sum of its diagonal coefficients.
 
 This file then uses a local frame of the *source* bundle to test smoothness of a section of a
 bundle of continuous linear maps: such a section is `C^n` on a subset of the two base sets as soon
@@ -36,8 +36,6 @@ normed space on pairs of frame vectors, as for a fibre metric or a fibrewise sym
 
 ## Main results
 
-* `IsLocalFrameOn.trace_eq_sum_coeff`: for any local frame `s`, the trace of a fibre endomorphism
-  is the sum of its diagonal coefficients.
 * `TauCeti.Manifold.localFrameCoeff_localFrame`, `TauCeti.Manifold.localFrameCoeff_basisAt`, and
   `TauCeti.Manifold.trace_eq_sum_localFrameCoeff`: duality and trace identities for a
   trivialization frame `e.localFrame b`.
@@ -71,33 +69,6 @@ open scoped Manifold ContDiff Topology
 
 noncomputable section
 
-namespace IsLocalFrameOn
-
-variable
-  {𝕜 : Type*} [NontriviallyNormedField 𝕜]
-  {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
-  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H}
-  {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
-  {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
-  {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
-  [∀ x, AddCommGroup (V x)] [∀ x, Module 𝕜 (V x)] [∀ x, TopologicalSpace (V x)]
-  [FiberBundle F V]
-  {n : ℕ∞ω} {ι : Type*} {s : ι → Π x : M, V x} {u : Set M} {x : M}
-
-/-- On the domain of a local frame, the trace of a fibre endomorphism is the sum of its diagonal
-coefficients in the local frame. -/
-theorem trace_eq_sum_coeff [Fintype ι] (hs : IsLocalFrameOn I F n s u) (hx : x ∈ u)
-    (B : V x →ₗ[𝕜] V x) :
-    LinearMap.trace 𝕜 (V x) B = ∑ i, hs.coeff i x (B (s i x)) := by
-  classical
-  rw [LinearMap.trace_eq_matrix_trace 𝕜 (hs.toBasisAt hx)]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [Matrix.diag_apply, LinearMap.toMatrix_apply, hs.toBasisAt_coe]
-  simpa only [FiberBundle.extend_apply_self] using
-    (hs.coeff_apply_of_mem hx (FiberBundle.extend F (B (s i x))) i).symm
-
-end IsLocalFrameOn
-
 namespace TauCeti.Manifold
 
 variable
@@ -119,8 +90,9 @@ variable [ContMDiffVectorBundle 1 F V I]
 /-- A local frame is dual to its own coefficient functionals. -/
 theorem localFrameCoeff_localFrame [DecidableEq ι] (hx : x ∈ e.baseSet) (i j : ι) :
     e.localFrameCoeff I b i x (e.localFrame b j x) = if i = j then 1 else 0 := by
-  simpa only [Bundle.Trivialization.localFrameCoeff, eq_comm (a := i)] using
-    (e.isLocalFrameOn_localFrame_baseSet I 1 b).coeff_apply_self hx i j
+  have hcoeff : e.localFrameCoeff I b = (e.isLocalFrameOn_localFrame_baseSet I 1 b).coeff := rfl
+  rw [hcoeff, IsLocalFrameOn.coeff_apply_self _ hx]
+  simp [eq_comm]
 
 /-- A local frame is dual to its own coefficient functionals on the basis sections at `x`. -/
 @[simp]
@@ -154,23 +126,25 @@ theorem basisAt_apply (hx : x ∈ e.baseSet) (i : ι) : e.basisAt b hx i = e.sym
     Bundle.Trivialization.linearEquivAt_symm_apply, e.symmL_apply hx]
 
 /-- The continuous inverse of a trivialization transports a model-fibre basis vector to the
-corresponding local-frame vector. -/
-theorem symmL_basis_eq_localFrame (hx : x ∈ e.baseSet) (i : ι) :
+corresponding local-frame vector. Outside the base set both sides are zero. -/
+theorem symmL_basis_eq_localFrame (i : ι) :
     e.symmL 𝕜 x (b i) = e.localFrame b i x := by
-  rw [e.localFrame_apply_of_mem_baseSet b hx, basisAt_apply]
+  by_cases hx : x ∈ e.baseSet
+  · rw [e.localFrame_apply_of_mem_baseSet b hx, basisAt_apply]
+  · rw [e.symmL_apply_of_notMem hx, e.localFrame_apply_of_notMem b hx]
 
 /-- A trivialization reads a vector of its local frame as the corresponding model-fibre basis
 vector. -/
 theorem continuousLinearMapAt_localFrame (hx : x ∈ e.baseSet) (i : ι) :
     e.continuousLinearMapAt 𝕜 x (e.localFrame b i x) = b i := by
-  rw [← symmL_basis_eq_localFrame b hx i, e.continuousLinearMapAt_symmL hx]
+  rw [← symmL_basis_eq_localFrame b i, e.continuousLinearMapAt_symmL hx]
 
 /-- A vector of the fibre over a point of the base set of a trivialization `e` is the sum of the
 local-frame vectors weighted by the coordinates of its reading in `e`. -/
 theorem _root_.Module.Basis.eq_sum_repr_continuousLinearMapAt_smul_localFrame [Fintype ι]
     (hx : x ∈ e.baseSet) (v : V x) :
     v = ∑ i, b.repr (e.continuousLinearMapAt 𝕜 x v) i • e.localFrame b i x := by
-  simpa only [symmL_basis_eq_localFrame b hx] using (e.sum_repr_smul_symmL b hx v).symm
+  simpa only [symmL_basis_eq_localFrame b] using (e.sum_repr_smul_symmL b hx v).symm
 
 section OtherField
 
@@ -240,7 +214,7 @@ theorem contMDiffOn_hom_of_localFrame {f : N → M} {u : Set N} (hf : ContMDiffO
   have key {y : N} (hy : y ∈ u) (j : ι) :
       (eh ⟨f y, A y⟩).2 (b j) = (e' ⟨f y, A y (e.localFrame b j (f y))⟩).2 := by
     simp [heh, Bundle.Trivialization.continuousLinearMap_apply,
-      symmL_basis_eq_localFrame b (hu hy).1,
+      symmL_basis_eq_localFrame b,
       Bundle.Trivialization.continuousLinearMapAt_apply_of_mem 𝕜 e' (hu hy).2]
   have hcoord (j : ι) : ContMDiffOn J 𝓘(𝕜, F') n (fun y ↦ (eh ⟨f y, A y⟩).2 (b j)) u := by
     refine ContMDiffOn.congr ?_ fun y hy ↦ key hy j

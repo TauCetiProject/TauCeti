@@ -87,6 +87,45 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 
 variable [BoundarylessManifold I M]
 
+omit [FiniteDimensional ℝ F] [ContMDiffVectorBundle ∞ F V I] in
+/-- Apply Peetre's theorem to scalar multiples of a section, reading the output in `e'`. -/
+private theorem exists_order_smul_section
+    (P : Cₛ^∞⟮I; F, V⟯ →ₗ[ℝ] Π x, W x) {U : Set M} (hU : IsOpen U)
+    (hloc : ∀ s : Cₛ^∞⟮I; F, V⟯, ∀ x ∈ U, (∀ᶠ y in 𝓝 x, s y = 0) → P s x = 0)
+    (hcont : ∀ s, ContinuousOn (fun x ↦ TotalSpace.mk' F' x (P s x)) U)
+    (e' : Trivialization F' (π F' W)) [MemTrivializationAtlas e']
+    {K : Set M} (hK : IsCompact K) (hKU : K ⊆ U ∩ e'.baseSet) (t : Cₛ^∞⟮I; F, V⟯) :
+    ∃ r : ℕ, ∀ y ∈ K, ∀ f ∈ TauCeti.smoothVanishingIdeal I y ^ (r + 1), P (f • t) y = 0 := by
+  let Q : C^∞⟮I, M; ℝ⟯ →ₗ[ℝ] M → F' :=
+    { toFun := fun f y ↦ e'.continuousLinearMapAt ℝ y (P (f • t) y)
+      map_add' := fun f g ↦ by
+        ext y
+        simp [add_smul]
+      map_smul' := fun a f ↦ by
+        ext y
+        simp [smul_assoc] }
+  have hQ (f : C^∞⟮I, M; ℝ⟯) (y : M) :
+      Q f y = e'.continuousLinearMapAt ℝ y (P (f • t) y) := (rfl)
+  set U' := U ∩ e'.baseSet
+  have hU' : IsOpen U' := hU.inter e'.open_baseSet
+  have hQloc (f : C^∞⟮I, M; ℝ⟯) (x : M) (hx : x ∈ U')
+      (hf : (f : M → ℝ) =ᶠ[𝓝 x] 0) : Q f x = 0 := by
+    have hfi : ∀ᶠ y in 𝓝 x, (f • t) y = 0 := by
+      filter_upwards [hf] with y hy
+      rw [ContMDiffSection.smul_apply, hy, Pi.zero_apply, zero_smul]
+    rw [hQ, hloc _ x hx.1 hfi, map_zero]
+  have hQcont (f : C^∞⟮I, M; ℝ⟯) : ContinuousOn (Q f) U' := by
+    refine (continuous_snd.comp_continuousOn (e'.continuousOn.comp
+      ((hcont (f • t)).mono inter_subset_left) fun y hy ↦ e'.mem_source.2 hy.2)).congr
+      fun y hy ↦ ?_
+    rw [hQ, Trivialization.continuousLinearMapAt_apply_of_mem (R := ℝ) e' hy.2,
+      Function.comp_apply, Function.comp_apply]
+  obtain ⟨r, hr⟩ := exists_apply_eq_zero_of_mem_smoothVanishingIdeal_pow Q hU' hQloc hQcont hK hKU
+  refine ⟨r, fun y hy f hf ↦ ?_⟩
+  have h := hr y hy f hf
+  rw [hQ] at h
+  rw [← e'.symmL_continuousLinearMapAt (R := ℝ) (hKU hy).2 (P _ y), h, map_zero]
+
 /-- **Peetre's theorem** for sections, local form: near each point `x₀` of `U` there is a common
 order `r` such that `(P s) y = 0` for every `y` near `x₀` and every `s ∈ I_y ^ (r + 1) Γ(V)`. -/
 private theorem exists_mem_nhds_forall_apply_eq_zero_section
@@ -110,38 +149,15 @@ private theorem exists_mem_nhds_forall_apply_eq_zero_section
   -- Near `x₀`, `ρ = 1` and the global sections `fr i` agree with the local frame of `e`.
   set G := {y | ρ y = 1 ∧ ∀ i, fr' i y = e.localFrame b i y}
   have hG : G ∈ 𝓝 x₀ := ρ.eventuallyEq_one.and hfreq
-  -- The scalar operators `f ↦ P (f • fr i)`, read in the trivialization `e'` of `W`.
-  let Q (i : Fin (finrank ℝ F)) : C^∞⟮I, M; ℝ⟯ →ₗ[ℝ] M → F' :=
-    { toFun := fun f y ↦ e'.continuousLinearMapAt ℝ y (P (f • fr i) y)
-      map_add' := fun f g ↦ by
-        ext y
-        simp [add_smul]
-      map_smul' := fun a f ↦ by
-        ext y
-        simp [smul_assoc] }
-  have hQ (i : Fin (finrank ℝ F)) (f : C^∞⟮I, M; ℝ⟯) (y : M) :
-      Q i f y = e'.continuousLinearMapAt ℝ y (P (f • fr i) y) := (rfl)
   set U' := U ∩ e'.baseSet
   have hU' : IsOpen U' := hU.inter e'.open_baseSet
-  have hQloc (i : Fin (finrank ℝ F)) (f : C^∞⟮I, M; ℝ⟯) (x : M) (hx : x ∈ U')
-      (hf : (f : M → ℝ) =ᶠ[𝓝 x] 0) : Q i f x = 0 := by
-    have hfi : ∀ᶠ y in 𝓝 x, (f • fr i) y = 0 := by
-      filter_upwards [hf] with y hy
-      rw [ContMDiffSection.smul_apply, hy, Pi.zero_apply, zero_smul]
-    rw [hQ, hloc _ x hx.1 hfi, map_zero]
-  have hQcont (i : Fin (finrank ℝ F)) (f : C^∞⟮I, M; ℝ⟯) : ContinuousOn (Q i f) U' := by
-    refine (continuous_snd.comp_continuousOn (e'.continuousOn.comp
-      ((hcont (f • fr i)).mono inter_subset_left) fun y hy ↦ e'.mem_source.2 hy.2)).congr
-      fun y hy ↦ ?_
-    rw [hQ, Trivialization.continuousLinearMapAt_apply_of_mem (R := ℝ) e' hy.2,
-      Function.comp_apply, Function.comp_apply]
   -- A compact neighbourhood of `x₀` inside `G` on which the scalar theorem applies.
   have hx₀' : x₀ ∈ U' ∩ interior G :=
     ⟨⟨hx₀, mem_baseSet_trivializationAt F' W x₀⟩, mem_interior_iff_mem_nhds.2 hG⟩
   have : LocallyCompactSpace M := Manifold.locallyCompact_of_finiteDimensional I
   obtain ⟨K, hK, hx₀K, hKsub⟩ := exists_compact_subset (hU'.inter isOpen_interior) hx₀'
-  choose r hr using fun i ↦ exists_apply_eq_zero_of_mem_smoothVanishingIdeal_pow (Q i) hU'
-    (hQloc i) (hQcont i) hK (hKsub.trans inter_subset_left)
+  choose r hr using fun i ↦ exists_order_smul_section P hU hloc hcont e' hK
+    (hKsub.trans inter_subset_left) (fr i)
   refine ⟨K, mem_interior_iff_mem_nhds.1 hx₀K, Finset.univ.sup r, fun y hy s hs ↦ ?_⟩
   -- Near `y`, `s` is the sum of the `c i s • fr i`.
   have hsum : P s y = ∑ i, P (c i s • fr i) y := by
@@ -156,9 +172,7 @@ private theorem exists_mem_nhds_forall_apply_eq_zero_section
   have hci : c i s ∈ TauCeti.smoothVanishingIdeal I y ^ (r i + 1) :=
     Ideal.pow_le_pow_right (Nat.succ_le_succ (Finset.le_sup (Finset.mem_univ i)))
       ((c i).apply_mem_of_mem_smul_top hs)
-  have h := hr i y hy _ hci
-  rw [hQ] at h
-  rw [← e'.symmL_continuousLinearMapAt (R := ℝ) (hKsub hy).1.2 (P _ y), h, map_zero]
+  exact hr i y hy _ hci
 
 /-- **Peetre's theorem** for operators between sections of vector bundles. Let `V` be a smooth
 real vector bundle of finite rank over a finite-dimensional Hausdorff boundaryless manifold, `W` a

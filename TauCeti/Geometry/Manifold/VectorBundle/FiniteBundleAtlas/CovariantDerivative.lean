@@ -112,7 +112,7 @@ theorem inCoordinates_frameCovariantDerivative [ContMDiffVectorBundle 1 F V 𝓘
       fun y ↦ b.coord k (g y) := by
     filter_upwards [e.open_baseSet.mem_nhds hx] with y hy
     rw [e.localFrameCoeff_eq_coeff hy, Basis.coord_apply]
-  rw [Manifold.frameCovariantDerivative_eq_symmL_comp b hg.hasMFDerivAt hcoeff hx]
+  rw [Manifold.frameCovariantDerivative_eq_symmL_comp b hg.hasMFDerivAt hcoeff]
   -- Second, the reading of `s` is `g` composed with the inverse of the extended chart, so its
   -- derivative is the chain rule composite.
   have hφ := mdifferentiableWithinAt_extChartAt_symm (I := 𝓘(ℝ, E)) hzt

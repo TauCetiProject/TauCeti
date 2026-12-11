@@ -133,7 +133,7 @@ private theorem frameCovariantDerivative_eq_symmL_comp_jet_snd {s : Π x : M, V 
     -- the manifold derivative is the chart derivative, by `MDifferentiableAt.mfderiv_abuse`.
     have h := hg.hasMFDerivAt
     rwa [hg.mfderiv_abuse, hrep, ← jet_snd] at h
-  refine Manifold.frameCovariantDerivative_eq_symmL_comp _ hA (fun i ↦ ?_) hx
+  refine Manifold.frameCovariantDerivative_eq_symmL_comp _ hA (fun i ↦ ?_)
   filter_upwards [e.open_baseSet.mem_nhds hx] with y hy
   rw [e.localFrameCoeff_eq_coeff (I := I) (b := Module.finBasis 𝕜 F) hy, Module.Basis.coord_apply]
 

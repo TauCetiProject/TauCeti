@@ -85,7 +85,7 @@ instance instIsContMDiffRiemannianBundle [IsContMDiffRiemannianBundle I n F V]
       (trivializationAt (ProjectiveTensor ℝ F G) (ExternalTensor ℝ V W) p).localFrame
         (ProjectiveTensor.basis b c) k q = t.symm q.1 (b k.1) ⊗ₜ t'.symm q.2 (c k.2) := by
     have hq' : q ∈ t.baseSet ×ˢ t'.baseSet := hbase ▸ hq
-    rw [← Manifold.symmL_basis_eq_localFrame _ hq, Trivialization.symmL_apply _ hq,
+    rw [← Manifold.symmL_basis_eq_localFrame _, Trivialization.symmL_apply _ hq,
       ProjectiveTensor.basis_apply, he, Trivialization.externalTensor_symm_apply_tmul hq']
     -- The two sides are the same pure tensor, read in `V q.1 ⊗ W q.2` and in the fibre of the
     -- pullbacks of `V` and `W` along the projections, which are these spaces by definition.

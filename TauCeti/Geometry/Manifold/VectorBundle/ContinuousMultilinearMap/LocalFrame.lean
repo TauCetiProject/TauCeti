@@ -91,7 +91,7 @@ theorem contMDiffOn_continuousMultilinearMap_of_localFrame {u : Set M}
       (eh ⟨y, A y⟩).2 (fun i ↦ b (k i)) =
         (e' ⟨y, A y (fun i ↦ e.localFrame b (k i) y)⟩).2 := by
     simp [heh, Bundle.Trivialization.continuousMultilinearMap_apply,
-      symmL_basis_eq_localFrame b (hu hy).1,
+      symmL_basis_eq_localFrame b,
       e'.linearMapAt_def_of_mem (hu hy).2]
   have hcoord (k : ι → J) :
       ContMDiffOn I 𝓘(𝕜, G) n (fun y ↦ (eh ⟨y, A y⟩).2 (fun i ↦ b (k i))) u := by
@@ -173,13 +173,12 @@ theorem contMDiff_continuousMultilinearMap_iff
         (hJ J)
   refine hsum.congr_of_eventuallyEq ?_
   filter_upwards [hse,
-    (trivializationAt F V x₀).open_baseSet.mem_nhds (mem_baseSet_trivializationAt F V x₀),
     (trivializationAt G W x₀).open_baseSet.mem_nhds (mem_baseSet_trivializationAt G W x₀)]
-    with y hy hye hye'
+    with y hy hye'
   rw [← (ContinuousMultilinearMap.inCoordinates F G x₀ y x₀ y (A y)).sum_smulRight_apply_basis
     fun _ ↦ b]
   refine Finset.sum_congr rfl fun J _ ↦ ?_
-  simp only [P, ContinuousMultilinearMap.inCoordinates_apply, symmL_basis_eq_localFrame b hye,
+  simp only [P, ContinuousMultilinearMap.inCoordinates_apply, symmL_basis_eq_localFrame b,
     ← hy, Trivialization.continuousLinearMapAt_apply_of_mem ℝ _ hye']
 
 end Real

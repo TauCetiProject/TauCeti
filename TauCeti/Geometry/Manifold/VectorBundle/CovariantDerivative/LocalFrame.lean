@@ -261,8 +261,7 @@ model-valued map `g` that has derivative `A` at `x`, then its flat frame derivat
 `e.symmL x ∘ A`. -/
 theorem frameCovariantDerivative_eq_symmL_comp {g : M → F}
     {A : TangentSpace I x →L[𝕜] F} (hg : HasMFDerivAt I 𝓘(𝕜, F) g x A)
-    (hcoeff : ∀ i, (fun z ↦ e.localFrameCoeff I b i z (σ z)) =ᶠ[𝓝 x] fun z ↦ b.coord i (g z))
-    (hx : x ∈ e.baseSet) :
+    (hcoeff : ∀ i, (fun z ↦ e.localFrameCoeff I b i z (σ z)) =ᶠ[𝓝 x] fun z ↦ b.coord i (g z)) :
     frameCovariantDerivative I b e σ x = (e.symmL 𝕜 x).comp A := by
   have : FiniteDimensional 𝕜 F := Module.Finite.of_basis b
   ext v
@@ -270,34 +269,21 @@ theorem frameCovariantDerivative_eq_symmL_comp {g : M → F}
   have hterm (i : ι) :
       mvfderiv I (LinearMap.piApply (e.localFrameCoeff I b i) σ) x v = b.coord i (A v) := by
     let k : F →L[𝕜] 𝕜 := LinearMap.toContinuousLinearMap (b.coord i)
-    have heq : LinearMap.piApply (e.localFrameCoeff I b i) σ =ᶠ[𝓝 x] ⇑k ∘ g := hcoeff i
-    rw [heq.mvfderiv_eq, k.mvfderiv_comp_apply hg.mdifferentiableAt, mvfderiv,
-      ContinuousLinearMap.comp_apply, hg.mfderiv]
-    exact congrArg k (NormedSpace.fromTangentSpace_apply (𝕜 := 𝕜) (g x) (A v))
+    have heq : LinearMap.piApply (e.localFrameCoeff I b i) σ =ᶠ[𝓝 x] ⇑k ∘ g := by
+      filter_upwards [hcoeff i] with z hz
+      simpa only [LinearMap.piApply_apply, Function.comp_apply, k,
+        LinearMap.coe_toContinuousLinearMap'] using hz
+    rw [heq.mvfderiv_eq, k.mvfderiv_comp_apply hg.mdifferentiableAt]
+    -- The canonical identification of the tangent space at `g x` with `F` acts as the identity.
+    have hd : mvfderiv I g x v = A v := by
+      rw [mvfderiv_apply_eq_mfderiv_apply, hg.mfderiv]
+      rfl
+    rw [hd, LinearMap.coe_toContinuousLinearMap']
   simp only [hterm]
   have h1 : e.symmL 𝕜 x (A v) = e.symmL 𝕜 x (∑ i, b.coord i (A v) • b i) := by
     simp [Basis.sum_repr, Basis.coord_apply]
   rw [ContinuousLinearMap.comp_apply, h1, map_sum]
-  exact Finset.sum_congr rfl fun i _ ↦ by rw [map_smul, symmL_basis_eq_localFrame b hx i]
-
-omit [CompleteSpace 𝕜] [FiniteDimensional 𝕜 F] in
-/-- The section `z ↦ e.symmL z v` has constant coefficients in the frame of `e`, so its flat frame
-derivative at a point of the base set vanishes. -/
-@[simp]
-theorem frameCovariantDerivative_symmL_const (hx : x ∈ e.baseSet) (v : F) :
-    frameCovariantDerivative I b e (fun z ↦ e.symmL 𝕜 z v) x = 0 := by
-  have hconst (i : ι) : mvfderiv I (LinearMap.piApply (e.localFrameCoeff I b i)
-      (fun z ↦ e.symmL 𝕜 z v)) x = 0 := by
-    refine (Filter.EventuallyEq.mvfderiv_eq ?_).trans (mvfderiv_const (b.coord i v))
-    filter_upwards [e.open_baseSet.mem_nhds hx] with z hz
-    simp only [LinearMap.piApply_apply]
-    rw [e.localFrameCoeff_eq_coeff (b := b) (s := fun z ↦ e.symmL 𝕜 z v) hz,
-      ← Bundle.Trivialization.continuousLinearMapAt_apply_of_mem (R := 𝕜) e hz,
-      ← Basis.coord_apply]
-    exact congrArg (b.coord i) (e.continuousLinearMapAt_symmL (R := 𝕜) hz v)
-  ext w
-  rw [frameCovariantDerivative_apply]
-  simp only [hconst, zero_apply, zero_smul, Finset.sum_const_zero]
+  exact Finset.sum_congr rfl fun i _ ↦ by rw [map_smul, symmL_basis_eq_localFrame b i]
 
 omit [CompleteSpace 𝕜] [FiniteDimensional 𝕜 F] in
 /-- The flat frame derivative of the section `z ↦ e.symm z v` with constant coordinates `v`
@@ -320,6 +306,24 @@ theorem frameCovariantDerivative_symm_const (v : F) :
   · ext w
     rw [frameCovariantDerivative_apply, zero_apply]
     exact Finset.sum_eq_zero fun i _ ↦ by rw [e.localFrame_apply_of_notMem b hx, smul_zero]
+
+omit [CompleteSpace 𝕜] [FiniteDimensional 𝕜 F] in
+/-- The flat frame derivative of the section `z ↦ e.symmL 𝕜 z v` vanishes everywhere. -/
+@[simp]
+theorem frameCovariantDerivative_symmL_const (v : F) :
+    frameCovariantDerivative I b e (fun z ↦ e.symmL 𝕜 z v) x = 0 := by
+  -- The sections agree on the base set, and off it all the coefficient maps vanish.
+  have hcoeff (i : ι) :
+      LinearMap.piApply (e.localFrameCoeff I b i) (fun z ↦ e.symmL 𝕜 z v) =
+        LinearMap.piApply (e.localFrameCoeff I b i) (fun z ↦ e.symm z v) := by
+    funext z
+    simp only [LinearMap.piApply_apply]
+    by_cases hz : z ∈ e.baseSet
+    · rw [e.symmL_apply hz]
+    · simp [e.localFrameCoeff_apply_of_notMem_baseSet b hz]
+  rw [← frameCovariantDerivative_symm_const (I := I) (e := e) (x := x) b v]
+  ext w
+  simp only [frameCovariantDerivative_apply, hcoeff]
 
 omit [FiniteDimensional 𝕜 F] in
 /-- The flat frame derivative satisfies the covariant-derivative axioms on the base set of the
@@ -540,7 +544,7 @@ theorem covariantDerivative_symm_comp_apply_symm_bundle
   have hg' : HasMFDerivAt I 𝓘(𝕜, F) g x (mvfderiv I g x) := hg.hasMFDerivAt
   have hframe : frameCovariantDerivative I b e (fun y ↦ e.symm y (g y)) x (eT.symm x u) =
       e.symm x (mvfderiv I g x (eT.symm x u)) := by
-    rw [frameCovariantDerivative_eq_symmL_comp b hg' hcoeff hx,
+    rw [frameCovariantDerivative_eq_symmL_comp b hg' hcoeff,
       ContinuousLinearMap.comp_apply, e.symmL_apply (R := 𝕜) hx]
   have hchris : christoffelForm b hcov x (e.symm x (g x)) (eT.symm x u) =
       e.symm x (bundleChristoffelMap b eT hcov x (g x) u) := by
@@ -801,8 +805,8 @@ theorem christoffelMap_apply_basis [Fintype ι]
     christoffelMap b hcov x (b j) (b i) =
       ∑ k, christoffelSymbol I b e cov i j k x • b k := by
   classical
-  rw [christoffelMap_apply b hcov, symmL_basis_eq_localFrame b hx j,
-    symmL_basis_eq_localFrame b hx i,
+  rw [christoffelMap_apply b hcov, symmL_basis_eq_localFrame b j,
+    symmL_basis_eq_localFrame b i,
     christoffelForm_localFrame_apply b hcov i j]
   rw [map_sum]
   exact Finset.sum_congr rfl fun k _ ↦ by

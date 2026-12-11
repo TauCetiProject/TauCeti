@@ -70,7 +70,7 @@ private theorem frameCovariantDerivative_symmL_coordChange
       (e₀.symmL 𝕜 x).comp (mvfderiv I (fun z ↦ tangentCoordChange I x x₀ z V) x) := by
   have hgA : MDifferentiableAt I 𝓘(𝕜, E) (fun z ↦ tangentCoordChange I x x₀ z V) x :=
     MDifferentiableAt.clm_apply hcmd mdifferentiableAt_const
-  refine frameCovariantDerivative_eq_symmL_comp b hgA.hasMFDerivAt (fun i ↦ ?_) hx₀
+  refine frameCovariantDerivative_eq_symmL_comp b hgA.hasMFDerivAt (fun i ↦ ?_)
   filter_upwards [e₀.open_baseSet.mem_nhds hx₀, e₁.open_baseSet.mem_nhds hx₁] with z hz₀ hz₁
   rw [e₀.localFrameCoeff_eq_coeff (b := b) (s := fun z ↦ e₁.symmL 𝕜 z (V : E)) hz₀,
     ← Bundle.Trivialization.continuousLinearMapAt_apply_of_mem (R := 𝕜) e₀ hz₀,
@@ -100,7 +100,7 @@ private theorem christoffelForm_coordChange
   have hp₀ := covariantDerivative_eq_add_christoffelForm b hcov hx₀ hσ
   have hp₁ := covariantDerivative_eq_add_christoffelForm b hcov' hx₁ hσ
   rw [frameCovariantDerivative_symmL_coordChange b he₀ he₁ hx₀ hx₁ hcmd V, hσx] at hp₀
-  rw [frameCovariantDerivative_symmL_const b hx₁ (V : E), hσx] at hp₁
+  rw [frameCovariantDerivative_symmL_const b (V : E), hσx] at hp₁
   linear_combination (norm := module) (hp₀.symm.trans hp₁)
 
 /-- Reading the Christoffel form in the frame at `x` through the trivialization at `x₀` gives the
