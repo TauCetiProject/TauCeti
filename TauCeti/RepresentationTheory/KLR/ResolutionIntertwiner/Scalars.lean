@@ -75,6 +75,6 @@ theorem resolutionParameterPolynomial_mem_center (c : I) :
 theorem coeff_resolutionParameterPolynomial_mem_center (c : I) (m : ℕ) :
     (resolutionParameterPolynomial P n c).coeff m ∈
       Subalgebra.center k (QuiverHeckeAlgebra P n) :=
-  (Polynomial.mem_center_iff_coeff _).mp (resolutionParameterPolynomial_mem_center (P := P) c) m
+  (Polynomial.mem_center_iff _).mp (resolutionParameterPolynomial_mem_center (P := P) c) m
 
 end TauCeti.KLR.QuiverHeckeAlgebra

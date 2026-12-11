@@ -315,7 +315,7 @@ theorem centralColorPolynomial_mul_C_e (F : I → MvPolynomial (Fin 2) k) (i : F
 /-- A colour polynomial is central as a polynomial, not just coefficientwise. -/
 theorem centralColorPolynomial_mem_center (F : I → MvPolynomial (Fin 2) k) :
     centralColorPolynomial P n F ∈ Subalgebra.center k (Polynomial (QuiverHeckeAlgebra P n)) :=
-  (Polynomial.mem_center_iff_coeff _).mpr (coeff_centralColorPolynomial_mem_center F)
+  (Polynomial.mem_center_iff _).mpr (coeff_centralColorPolynomial_mem_center F)
 
 variable (P) in
 /-- The product `∏_(r : iᵣ = c) (T - yᵣ)` on each sequence. -/
@@ -355,7 +355,7 @@ theorem colorCharacteristicPolynomial_mem_center (c : I) :
 theorem coeff_colorCharacteristicPolynomial_mem_center (c : I) (m : ℕ) :
     (colorCharacteristicPolynomial P n c).coeff m ∈
       Subalgebra.center k (QuiverHeckeAlgebra P n) :=
-  (Polynomial.mem_center_iff_coeff _).mp (colorCharacteristicPolynomial_mem_center (P := P) c) m
+  (Polynomial.mem_center_iff _).mp (colorCharacteristicPolynomial_mem_center (P := P) c) m
 
 /-- Symmetric polynomials in the dots are central in the quiver Hecke algebra. -/
 theorem orderedProdEval_y_mem_center {p : MvPolynomial (Fin n) k} (hp : p.IsSymmetric) :

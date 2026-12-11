@@ -20,7 +20,7 @@ public section
 namespace Polynomial
 
 /-- A polynomial is central if and only if each of its coefficients is central. -/
-theorem mem_center_iff_coeff {R A : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
+theorem mem_center_iff {R A : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
     (p : Polynomial A) :
     p ∈ Subalgebra.center R (Polynomial A) ↔
       ∀ m, p.coeff m ∈ Subalgebra.center R A := by
