@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Real.Sqrt
 public import TauCeti.Analysis.Convex.StdSimplex.DotProduct
 import TauCeti.Data.Matrix.DotProduct
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
@@ -169,6 +170,29 @@ theorem regret_zero (p u : ℕ → ι → ℝ) (a : ι) : regret p u 0 a = 0 := 
 theorem regret_succ (p u : ℕ → ι → ℝ) (T : ℕ) (a : ι) :
     regret p u (T + 1) a = regret p u T a + (u T a - p T ⬝ᵥ u T) := by
   simp only [regret_def, sum_range_succ]
+
+/-- For simplex plays, the sum of squared instantaneous regrets is bounded by the number of
+actions times the sum of squared payoff ranges over the rounds played. -/
+theorem sum_sum_sub_dotProduct_sq_le_of_ranges {p u : ℕ → ι → ℝ} {Δ : ℕ → ℝ} {T : ℕ}
+    (hp : ∀ t < T, p t ∈ simplex ι) (hu : ∀ t < T, ∀ a b, u t a - u t b ≤ Δ t) :
+    ∑ t ∈ range T, ∑ a, (u t a - p t ⬝ᵥ u t) ^ 2 ≤ Fintype.card ι * ∑ t ∈ range T, Δ t ^ 2 := by
+  calc
+    _ ≤ ∑ t ∈ range T, ∑ _a : ι, Δ t ^ 2 := by
+      refine sum_le_sum fun t ht ↦ sum_le_sum fun a _ ↦ ?_
+      exact sq_le_sq.2 ((abs_sub_dotProduct_le (hp t (mem_range.1 ht))
+        (hu t (mem_range.1 ht)) a).trans (le_abs_self _))
+    _ = _ := by simp [mul_sum]
+
+/-- If a terminal score bounds the regret of an action and the squared scores are bounded by
+the total squared instantaneous regret, the payoff ranges bound that action's regret. -/
+theorem regret_le_sqrt_of_sum_sq_le {p u : ℕ → ι → ℝ} {Δ : ℕ → ℝ} {T : ℕ} {S : ι → ℝ} {a : ι}
+    (hp : ∀ t < T, p t ∈ simplex ι) (hu : ∀ t < T, ∀ b c, u t b - u t c ≤ Δ t)
+    (ha : regret p u T a ≤ S a)
+    (hS : ∑ b, S b ^ 2 ≤ ∑ t ∈ range T, ∑ b, (u t b - p t ⬝ᵥ u t) ^ 2) :
+    regret p u T a ≤ √(Fintype.card ι * ∑ t ∈ range T, Δ t ^ 2) := by
+  refine ha.trans (Real.le_sqrt_of_sq_le ?_)
+  exact (single_le_sum (fun b _ ↦ sq_nonneg (S b)) (mem_univ a)).trans
+    (hS.trans (sum_sum_sub_dotProduct_sq_le_of_ranges hp hu))
 
 /-- The regret against a mixed comparator `q` is the `q`-average of the regrets against the
 actions. Only the total weight of `q` matters, so `q` need not be nonnegative. -/

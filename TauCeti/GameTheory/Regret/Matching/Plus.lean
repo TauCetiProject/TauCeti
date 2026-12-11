@@ -77,6 +77,16 @@ theorem sum_regretMatchingPlusState_sq_le (u : ℕ → ι → ℝ) (T : ℕ) :
     simp only [max_eq_left (regretMatchingPlusState_nonneg u t _)] at h
     exact h.trans (add_le_add_left ih _)
 
+/-- If the payoffs in each round `t < T` differ by at most `Δ t`, the regret of regret
+matching+ against each action is at most `√(n ∑_{t<T} Δ t ^ 2)` for `n` actions. -/
+theorem regret_regretMatchingStrategy_regretMatchingPlusState_le_of_ranges (u : ℕ → ι → ℝ)
+    (Δ : ℕ → ℝ) {T : ℕ} (hu : ∀ t < T, ∀ a b, u t a - u t b ≤ Δ t) (a : ι) :
+    regret (fun t ↦ regretMatchingStrategy (regretMatchingPlusState u t)) u T a ≤
+      √(Fintype.card ι * ∑ t ∈ range T, Δ t ^ 2) := by
+  have : Nonempty ι := ⟨a⟩
+  exact regret_le_sqrt_of_sum_sq_le (fun t _ ↦ regretMatchingStrategy_mem_simplex _) hu
+    (regret_le_regretMatchingPlusState u T a) (sum_regretMatchingPlusState_sq_le u T)
+
 /-- For payoffs of range `Δ`, the regret of regret matching+ against each action after `T`
 rounds is at most `Δ √(n T)`, where `n` is the number of actions. -/
 theorem regret_regretMatchingStrategy_regretMatchingPlusState_le {Δ : ℝ} (u : ℕ → ι → ℝ)
@@ -84,20 +94,8 @@ theorem regret_regretMatchingStrategy_regretMatchingPlusState_le {Δ : ℝ} (u :
     regret (fun t ↦ regretMatchingStrategy (regretMatchingPlusState u t)) u T a ≤
       Δ * √(Fintype.card ι * T) := by
   have : Nonempty ι := ⟨a⟩
-  let p t := regretMatchingStrategy (regretMatchingPlusState u t)
-  have hr (t : ℕ) (b : ι) : (u t b - p t ⬝ᵥ u t) ^ 2 ≤ Δ ^ 2 :=
-    sq_le_sq.2 ((abs_sub_dotProduct_le (regretMatchingStrategy_mem_simplex _)
-      (hu.sub_le t) b).trans (le_abs_self _))
-  refine (regret_le_regretMatchingPlusState u T a).trans ?_
-  have h : regretMatchingPlusState u T a ^ 2 ≤ (Δ * √(Fintype.card ι * T)) ^ 2 := calc
-    _ ≤ ∑ b, regretMatchingPlusState u T b ^ 2 :=
-      single_le_sum (fun b _ ↦ sq_nonneg (regretMatchingPlusState u T b)) (mem_univ a)
-    _ ≤ ∑ t ∈ range T, ∑ b, (u t b - p t ⬝ᵥ u t) ^ 2 := sum_regretMatchingPlusState_sq_le u T
-    _ ≤ ∑ _t ∈ range T, ∑ _b : ι, Δ ^ 2 :=
-      sum_le_sum fun t _ ↦ sum_le_sum fun b _ ↦ hr t b
-    _ = _ := by
-      simp [mul_pow]
-      ring
-  exact le_of_sq_le_sq h (mul_nonneg hu.nonneg (Real.sqrt_nonneg _))
+  simpa [← mul_assoc, Real.sqrt_mul' _ (sq_nonneg Δ), Real.sqrt_sq hu.nonneg, mul_comm Δ] using
+    regret_regretMatchingStrategy_regretMatchingPlusState_le_of_ranges u (fun _ ↦ Δ)
+      (T := T) (fun t _ ↦ hu.sub_le t) a
 
 end TauCeti

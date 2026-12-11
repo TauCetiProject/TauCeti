@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Real.Sqrt
 public import TauCeti.GameTheory.Regret.Basic
 import Mathlib.Algebra.BigOperators.Field
 import TauCeti.Algebra.Order.Ring.PosPart.Sq
@@ -177,21 +176,11 @@ theorem regret_regretMatchingStrategy_regretMatchingRegret_le_of_ranges (u : ℕ
     regret (fun t ↦ regretMatchingStrategy (regretMatchingRegret u t)) u T a ≤
       √(Fintype.card ι * ∑ t ∈ range T, Δ t ^ 2) := by
   have : Nonempty ι := ⟨a⟩
-  -- Each instantaneous regret of a mixed strategy is bounded by the range at its time.
-  have hr {t : ℕ} (ht : t < T) (b : ι) :
-      (u t b - regretMatchingStrategy (regretMatchingRegret u t) ⬝ᵥ u t) ^ 2 ≤ Δ t ^ 2 :=
-    sq_le_sq.2 ((abs_sub_dotProduct_le (regretMatchingStrategy_mem_simplex _) (hu t ht) b).trans
-      (le_abs_self _))
-  rw [regret_eq_regretMatchingRegret]
-  refine (le_max_left _ 0).trans (Real.le_sqrt_of_sq_le ?_)
-  calc max (regretMatchingRegret u T a) 0 ^ 2 ≤ ∑ b, max (regretMatchingRegret u T b) 0 ^ 2 :=
-        single_le_sum (fun b _ ↦ sq_nonneg (max (regretMatchingRegret u T b) 0)) (mem_univ a)
-    _ ≤ ∑ t ∈ range T,
-          ∑ b, (u t b - regretMatchingStrategy (regretMatchingRegret u t) ⬝ᵥ u t) ^ 2 :=
-        sum_max_regretMatchingRegret_zero_sq_le u T
-    _ ≤ ∑ t ∈ range T, ∑ _b : ι, Δ t ^ 2 :=
-        sum_le_sum fun t ht ↦ sum_le_sum fun b _ ↦ hr (mem_range.1 ht) b
-    _ = Fintype.card ι * ∑ t ∈ range T, Δ t ^ 2 := by simp [mul_sum]
+  apply regret_le_sqrt_of_sum_sq_le (fun t _ ↦ regretMatchingStrategy_mem_simplex _) hu
+    (S := fun b ↦ max (regretMatchingRegret u T b) 0)
+  · rw [regret_eq_regretMatchingRegret]
+    exact le_max_left _ _
+  · exact sum_max_regretMatchingRegret_zero_sq_le u T
 
 /-- For payoffs of range `Δ`, the regret of regret matching against every action after `T` rounds
 is at most `Δ √(n T)`, where `n` is the number of actions. -/
