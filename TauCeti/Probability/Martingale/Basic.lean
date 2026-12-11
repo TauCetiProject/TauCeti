@@ -21,7 +21,9 @@ representatives.
 
 `MeasureTheory.submartingale_nat_of_le_condExp_succ` and
 `MeasureTheory.supermartingale_nat_of_condExp_succ_le` extend the one-step criteria from
-`Mathlib.Probability.Martingale.Basic` to arbitrary measures.
+`Mathlib.Probability.Martingale.Basic` to arbitrary measures, and
+`MeasureTheory.martingale_of_condExp_succ` gives the one-step criterion for martingales on any
+discrete time order, such as `ℕ` or `ℤ`, again for arbitrary measures.
 
 Closure properties of martingales, including building blocks of the elementary stochastic
 integral:
@@ -139,6 +141,30 @@ theorem supermartingale_nat_of_condExp_succ_le (hadp : StronglyAdapted ℱ f)
   filter_upwards [hf i] with x hx using neg_le_neg hx
 
 end OfSucc
+
+section OfSuccDiscrete
+
+variable {Ω ι E : Type*} {m : MeasurableSpace Ω} {μ : Measure Ω} [PartialOrder ι] [SuccOrder ι]
+  [IsSuccArchimedean ι] [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+
+/-- On a discrete time order, such as `ℕ` or `ℤ`, a strongly adapted, integrable process is a
+martingale if each of its values is almost everywhere the conditional expectation of the next one.
+Unlike `martingale_nat`, this does not require the measure to be finite. -/
+theorem martingale_of_condExp_succ {ℱ : Filtration ι m} {f : ι → Ω → E}
+    (hadp : StronglyAdapted ℱ f) (hint : ∀ i, Integrable (f i) μ)
+    (hf : ∀ i, μ[f (Order.succ i) | ℱ i] =ᵐ[μ] f i) : Martingale f ℱ μ := by
+  refine ⟨hadp, fun i j hij ↦ ?_⟩
+  by_cases hfin : SigmaFinite (μ.trim (ℱ.le i))
+  · refine Succ.rec (P := fun j _ ↦ μ[f j | ℱ i] =ᵐ[μ] f i) ?_ (fun k hik ih ↦ ?_) hij
+    · rw [condExp_of_stronglyMeasurable (ℱ.le i) (hadp i) (hint i)]
+    · have : SigmaFinite (μ.trim (ℱ.le k)) := sigmaFiniteTrim_mono (ℱ.le k) (ℱ.mono hik)
+      exact ((ℱ.condExp_condExp (f (Order.succ k)) hik).symm.trans
+        (condExp_congr_ae (hf k))).trans ih
+  · have h := hf i
+    rw [condExp_of_not_sigmaFinite (ℱ.le i) hfin] at h ⊢
+    exact h
+
+end OfSuccDiscrete
 
 section Sampling
 

@@ -11,6 +11,7 @@ public import TauCeti.Probability.Process.HittingTime.Basic
 public import Mathlib.Analysis.SpecificLimits.Basic
 public import TauCeti.Topology.Algebra.InfiniteSum.ENNReal
 public import TauCeti.MeasureTheory.Constructions.BorelSpace.RightContinuous
+public import TauCeti.Probability.Process.RunningMax
 
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.CondJensen
 
@@ -77,6 +78,12 @@ this is how the running maximum of an exponential martingale is shown to be inte
   first-crossing events of the norm of a martingale indexed by `ℕ`.
 * `MeasureTheory.Martingale.mul_measure_exists_le_norm_le_le`: the weak maximal inequality for
   the norm of a martingale indexed by `ℕ` on a filtration with σ-finite levels.
+* `MeasureTheory.Martingale.tsum_setLIntegral_eNorm_le`: Jensen's inequality on countably many
+  disjoint events, each known at its own time before `n`, for the norm of a martingale.
+* `MeasureTheory.Martingale.mul_measure_exists_le_norm_le_le_int`,
+  `MeasureTheory.Martingale.mul_measure_le_runningMax_le`: the weak maximal inequality for the
+  norm of a martingale indexed by `ℤ`, over the whole past, on a filtration with σ-finite levels;
+  the second form bounds the level sets of the running maximum `TauCeti.runningMax`.
 * `MeasureTheory.Martingale.mul_measure_exists_le_norm_lt_le`: the weak maximal inequality for
   martingale norms.
 * `MeasureTheory.Martingale.measure_exists_le_norm_lt_le`: a terminal L¹ bound gives an outer
@@ -548,6 +555,70 @@ theorem mul_measure_exists_le_norm_le_le {ℱ : Filtration ℕ mΩ} [SigmaFinite
     {M : ℕ → Ω → E} (hM : Martingale M ℱ μ) (ε : ℝ≥0) (n : ℕ) :
     ε * μ {ω | ∃ j ≤ n, (ε : ℝ) ≤ ‖M j ω‖} ≤ ENNReal.ofReal (∫ ω, ‖M n ω‖ ∂μ) :=
   hM.submartingale_norm.mul_measure_exists_le_le_le ε n (ae_of_all _ fun _ ↦ norm_nonneg _)
+
+/-- **Jensen's inequality on disjoint adapted events** for the norm of a martingale: if the
+events `C k` are pairwise disjoint and each `C k` is known at a time `τ k ≤ n`, then
+`∑ₖ E[‖M_{τ k}‖ 1_{C k}] ≤ E[‖M_n‖]`. The measure need not be finite. -/
+theorem tsum_setLIntegral_eNorm_le {κ : Type*} [Preorder ι] [Countable κ]
+    {ℱ : Filtration ι mΩ} [SigmaFiniteFiltration μ ℱ] {M : ι → Ω → E} (hM : Martingale M ℱ μ)
+    {n : ι} (τ : κ → ι) (hτ : ∀ k, τ k ≤ n) {C : κ → Set Ω}
+    (hC : ∀ k, MeasurableSet[ℱ (τ k)] (C k)) (hdisj : Pairwise (Function.onFun Disjoint C)) :
+    ∑' k, ∫⁻ ω in C k, ‖M (τ k) ω‖ₑ ∂μ ≤ ∫⁻ ω, ‖M n ω‖ₑ ∂μ := by
+  calc ∑' k, ∫⁻ ω in C k, ‖M (τ k) ω‖ₑ ∂μ ≤ ∑' k, ∫⁻ ω in C k, ‖M n ω‖ₑ ∂μ := by
+        refine tsum_le_tsum fun k ↦ ?_
+        rw [← ofReal_integral_norm_eq_lintegral_eNorm (hM.integrable _).integrableOn,
+          ← ofReal_integral_norm_eq_lintegral_eNorm (hM.integrable _).integrableOn]
+        exact ENNReal.ofReal_le_ofReal (hM.submartingale_norm.setIntegral_le (hτ k) (hC k))
+    _ = ∫⁻ ω in ⋃ k, C k, ‖M n ω‖ₑ ∂μ :=
+        (lintegral_iUnion (fun k ↦ ℱ.le _ _ (hC k)) hdisj _).symm
+    _ ≤ ∫⁻ ω, ‖M n ω‖ₑ ∂μ := setLIntegral_le_lintegral _ _
+
+/-- **Doob's weak maximal inequality for the norm of a martingale indexed by `ℤ`** on a filtration
+with σ-finite levels, over the whole past: `ε μ(∃ j ≤ n, ε ≤ ‖M_j‖) ≤ E[‖M_n‖]`. The measure need
+not be finite. -/
+theorem mul_measure_exists_le_norm_le_le_int {ℱ : Filtration ℤ mΩ} [SigmaFiniteFiltration μ ℱ]
+    {M : ℤ → Ω → E} (hM : Martingale M ℱ μ) (ε : ℝ≥0) (n : ℤ) :
+    ε * μ {ω | ∃ j ≤ n, (ε : ℝ) ≤ ‖M j ω‖} ≤ ENNReal.ofReal (∫ ω, ‖M n ω‖ ∂μ) := by
+  -- Exhaust the past by the windows `[n - N, n]`, on each of which `M` is indexed by `ℕ`.
+  have hU : {ω | ∃ j ≤ n, (ε : ℝ) ≤ ‖M j ω‖} =
+      ⋃ N : ℕ, {ω | ∃ k ≤ N, (ε : ℝ) ≤ ‖M (n - N + k) ω‖} := by
+    ext ω
+    simp only [mem_ofPred_eq, mem_iUnion]
+    refine ⟨fun ⟨j, hj, h⟩ ↦ ⟨(n - j).toNat, 0, Nat.zero_le _, ?_⟩,
+      fun ⟨N, k, hk, h⟩ ↦ ⟨n - N + k, by omega, h⟩⟩
+    rwa [Int.toNat_of_nonneg (by omega), sub_sub_cancel, Nat.cast_zero, add_zero]
+  have hmono : Monotone fun N : ℕ ↦ {ω | ∃ k ≤ N, (ε : ℝ) ≤ ‖M (n - N + k) ω‖} := by
+    intro N N' hN ω ⟨k, hk, h⟩
+    exact ⟨k + (N' - N), by omega, by rwa [show n - (N' : ℤ) + ((k + (N' - N) : ℕ) : ℤ) =
+      n - N + k by push_cast [Nat.cast_sub hN]; ring]⟩
+  rw [hU, hmono.measure_iUnion, ENNReal.mul_iSup]
+  refine iSup_le fun N ↦ ?_
+  let 𝒢 : Filtration ℕ mΩ :=
+    ⟨fun k ↦ ℱ (n - N + k), fun i j hij ↦ ℱ.mono (by omega), fun k ↦ ℱ.le _⟩
+  have : SigmaFiniteFiltration μ 𝒢 := ⟨fun k ↦ inferInstanceAs (SigmaFinite (μ.trim (ℱ.le _)))⟩
+  have hM' : Martingale (fun k : ℕ ↦ M (n - N + k)) 𝒢 μ :=
+    ⟨fun k ↦ hM.stronglyAdapted _, fun i j hij ↦ hM.condExp_ae_eq (by omega)⟩
+  simpa using hM'.mul_measure_exists_le_norm_le_le ε N
+
+/-- **Doob's weak maximal inequality for the running maximum** of the norm of a martingale indexed
+by `ℤ`, on a filtration with σ-finite levels: `ε μ(ε ≤ sup_{j ≤ n} ‖M_j‖) ≤ E[‖M_n‖]`. The supremum
+over the unbounded past need not be attained. The measure need not be finite. -/
+theorem mul_measure_le_runningMax_le {ℱ : Filtration ℤ mΩ} [SigmaFiniteFiltration μ ℱ]
+    {M : ℤ → Ω → E} (hM : Martingale M ℱ μ) (ε : ℝ≥0) (n : ℤ) :
+    ε * μ {ω | (ε : ℝ≥0∞) ≤ TauCeti.runningMax M n ω} ≤ ENNReal.ofReal (∫ ω, ‖M n ω‖ ∂μ) := by
+  -- Compare with the levels `t ε < ε` at which the supremum is exceeded at some time.
+  refine ENNReal.le_of_forall_lt_one_mul_le fun t ht ↦ ?_
+  rcases eq_or_ne ε 0 with rfl | hε
+  · simp
+  lift t to ℝ≥0 using ht.ne_top
+  have hc : t * ε < ε := mul_lt_of_lt_one_left (pos_iff_ne_zero.2 hε) (by exact_mod_cast ht)
+  rw [← mul_assoc, ← ENNReal.coe_mul]
+  refine (mul_le_mul_right (measure_mono fun ω hω ↦ ?_) _).trans
+    (hM.mul_measure_exists_le_norm_le_le_int (t * ε) n)
+  obtain ⟨j, hj, hlt⟩ := TauCeti.lt_runningMax_iff.1 ((ENNReal.coe_lt_coe.2 hc).trans_le hω)
+  refine ⟨j, hj, ?_⟩
+  rw [eNorm_eq_nnNorm] at hlt
+  exact_mod_cast hlt.le
 
 variable [LinearOrder ι] [TopologicalSpace ι] [OrderTopology ι] [SecondCountableTopology ι]
   [IsFiniteMeasure μ] {ℱ : Filtration ι mΩ} {M : ι → Ω → E}
