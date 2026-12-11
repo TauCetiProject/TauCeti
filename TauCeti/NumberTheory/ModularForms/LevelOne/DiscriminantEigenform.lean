@@ -14,7 +14,8 @@ public import TauCeti.NumberTheory.ModularForms.TrivialNebentypus
 
 The discriminant `Δ` is a normalized full Hecke eigenform of level one and weight twelve.
 Its eigenvalues are its Fourier coefficients, which satisfy coprime multiplicativity and
-the prime-power recurrence. In particular, the classical operator `T₂` acts by `-24`.
+the prime-power recurrence. In particular, the classical operator `T₂` acts by `-24`, and
+`τ(4) = τ(2)² - 2¹¹ = -1472` and `τ(6) = τ(2) τ(3) = -6048`.
 
 The bundled `discriminantEigenform` makes the general Hecke eigenform theory available for `Δ`.
 The eigenvalue identity translates Hecke actions into Fourier coefficients, while multiplicativity
@@ -136,6 +137,18 @@ theorem discriminant_qExpansion_coeff_prime_pow_add_two {p : ℕ} (hp : p.Prime)
   simpa [Subsingleton.elim (p : ZMod 1) 1, zpow_ofNat] using
     discriminantEigenform.qExpansion_coeff_prime_pow_add_two
       (by simpa using discriminant_qExpansion_coeff_one) hp r
+
+/-- `τ(4) = τ(2)² - 2¹¹ τ(1) = 576 - 2048 = -1472`, by the prime-power recurrence at `2`. -/
+theorem discriminant_qExpansion_coeff_four : (qExpansion 1 discriminant).coeff 4 = -1472 := by
+  have h := discriminant_qExpansion_coeff_prime_pow_add_two Nat.prime_two 0
+  norm_num [discriminant_qExpansion_coeff_one, discriminant_qExpansion_coeff_two] at h
+  exact h
+
+/-- `τ(6) = τ(2) τ(3) = -24 · 252 = -6048`, by multiplicativity at the coprime `2` and `3`. -/
+theorem discriminant_qExpansion_coeff_six : (qExpansion 1 discriminant).coeff 6 = -6048 := by
+  have h := discriminant_qExpansion_coeff_mul (m := 2) (n := 3) (by norm_num)
+  norm_num [discriminant_qExpansion_coeff_two, discriminant_qExpansion_coeff_three] at h
+  exact h
 
 end ModularForm
 
