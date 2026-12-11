@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Bicategory.Adjunction.Cat
 public import TauCeti.CategoryTheory.Bicategory.Adjunction.Pseudofunctor
+import TauCeti.CategoryTheory.Category.Cat
 
 /-!
 # Adjunctions along strict 2-functors into `Cat`
@@ -29,13 +30,6 @@ open Bicategory
 
 variable {B : Type u₁} [Bicategory.{w₁, v₁} B]
 
-private theorem toNatTrans_heq {C₁ C₂ : Cat.{v₂, u₂}} {F₁ F₂ G₁ G₂ : C₁ ⟶ C₂}
-    (hF : F₁ = F₂) (hG : G₁ = G₂) {α : F₁ ⟶ G₁} {β : F₂ ⟶ G₂} (h : α ≍ β) :
-    α.toNatTrans ≍ β.toNatTrans := by
-  subst hF hG
-  cases eq_of_heq h
-  rfl
-
 private theorem ofCat_heq {C₁ C₂ : Cat.{v₂, u₂}} {F₁ F₂ : C₁ ⟶ C₂} {G₁ G₂ : C₂ ⟶ C₁}
     (hF : F₁ = F₂) (hG : G₁ = G₂) {adj₁ : Bicategory.Adjunction F₁ G₁}
     {adj₂ : Bicategory.Adjunction F₂ G₂} (h : adj₁ ≍ adj₂) :
@@ -49,16 +43,20 @@ heterogeneously with the natural transformation `(P.map₂ adj.unit).toNatTrans`
 theorem ofCat_mapAdjunction_unit_heq (P : StrictPseudofunctor B Cat.{v₂, u₂})
     {a b : B} {f : a ⟶ b} {g : b ⟶ a} (adj : Bicategory.Adjunction f g) :
     (CategoryTheory.Adjunction.ofCat (P.mapAdjunction adj)).unit ≍
-      (P.map₂ adj.unit).toNatTrans :=
-  toNatTrans_heq (P.map_id a).symm (P.map_comp f g).symm (P.mapAdjunction_unit_heq adj)
+      (P.map₂ adj.unit).toNatTrans := by
+  rw [CategoryTheory.Adjunction.ofCat_unit]
+  exact (Cat.Hom₂.heq_iff_toNatTrans_heq (P.map_id a).symm (P.map_comp f g).symm).mp
+    (P.mapAdjunction_unit_heq adj)
 
 /-- The counit of the ordinary adjunction induced by a strict `2`-functor into `Cat` agrees
 heterogeneously with the natural transformation `(P.map₂ adj.counit).toNatTrans`. -/
 theorem ofCat_mapAdjunction_counit_heq (P : StrictPseudofunctor B Cat.{v₂, u₂})
     {a b : B} {f : a ⟶ b} {g : b ⟶ a} (adj : Bicategory.Adjunction f g) :
     (CategoryTheory.Adjunction.ofCat (P.mapAdjunction adj)).counit ≍
-      (P.map₂ adj.counit).toNatTrans :=
-  toNatTrans_heq (P.map_comp g f).symm (P.map_id b).symm (P.mapAdjunction_counit_heq adj)
+      (P.map₂ adj.counit).toNatTrans := by
+  rw [CategoryTheory.Adjunction.ofCat_counit]
+  exact (Cat.Hom₂.heq_iff_toNatTrans_heq (P.map_comp g f).symm (P.map_id b).symm).mp
+    (P.mapAdjunction_counit_heq adj)
 
 /-- A strict `2`-functor into `Cat` sends the identity adjunction to the ordinary
 identity adjunction, up to heterogeneous equality. -/

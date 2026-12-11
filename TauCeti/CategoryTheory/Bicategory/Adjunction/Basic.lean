@@ -244,7 +244,9 @@ variable {B : Type u₁} [Bicategory.{w₁, v₁} B] {C : Type u₂} [Bicategory
   (P : Pseudofunctor B C) {a b : B} {f : a ⟶ b} {g : b ⟶ a}
 
 /-- The left zigzag of the images of arbitrary candidate unit and counit cells is the
-image of their left zigzag, conjugated by the identity and composition comparisons. -/
+image of their left zigzag, conjugated by the identity and composition comparisons.
+Unlike Mathlib's `Pseudofunctor.leftZigzag_map`, this requires no prior `Adjunction` structure
+on `η` and `ε`. -/
 theorem leftZigzag_map₂ (η : 𝟙 a ⟶ f ≫ g) (ε : g ≫ f ⟶ 𝟙 b) :
     leftZigzag ((P.mapId a).inv ≫ P.map₂ η ≫ (P.mapComp f g).hom)
       ((P.mapComp g f).inv ≫ P.map₂ ε ≫ (P.mapId b).hom) =
@@ -254,7 +256,9 @@ theorem leftZigzag_map₂ (η : 𝟙 a ⟶ f ≫ g) (ε : g ≫ f ⟶ 𝟙 b) :
   simp [leftZigzag, bicategoricalComp]
 
 /-- The right zigzag of the images of arbitrary candidate unit and counit cells is the
-image of their right zigzag, conjugated by the identity and composition comparisons. -/
+image of their right zigzag, conjugated by the identity and composition comparisons.
+Unlike Mathlib's `Pseudofunctor.rightZigzag_map`, this requires no prior `Adjunction` structure
+on `η` and `ε`. -/
 theorem rightZigzag_map₂ (η : 𝟙 a ⟶ f ≫ g) (ε : g ≫ f ⟶ 𝟙 b) :
     rightZigzag ((P.mapId a).inv ≫ P.map₂ η ≫ (P.mapComp f g).hom)
       ((P.mapComp g f).inv ≫ P.map₂ ε ≫ (P.mapId b).hom) =

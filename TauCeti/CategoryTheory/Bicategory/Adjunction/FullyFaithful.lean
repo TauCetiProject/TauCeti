@@ -51,8 +51,8 @@ theorem map₂_liftAdjunction_unit (adj : F.map f ⊣ F.map g) :
       (F.mapId a).hom ≫ adj.unit ≫ (F.mapComp f g).inv := by
   have := (h a b).faithful
   have := (h b a).faithful
-  exact (congrArg F.map₂ (F.adjunctionOfMap_unit _ _ adj _ _)).trans
-    ((h a a).map_preimage _)
+  dsimp only [liftAdjunction]
+  exact (congrArg F.map₂ (F.adjunctionOfMap_unit _ _ adj _ _)).trans ((h a a).map_preimage _)
 
 /-- The image of the lifted counit is the counit conjugated by the pseudofunctor constraints. -/
 @[simp]
@@ -61,8 +61,8 @@ theorem map₂_liftAdjunction_counit (adj : F.map f ⊣ F.map g) :
       (F.mapComp g f).hom ≫ adj.counit ≫ (F.mapId b).inv := by
   have := (h a b).faithful
   have := (h b a).faithful
-  exact (congrArg F.map₂ (F.adjunctionOfMap_counit _ _ adj _ _)).trans
-    ((h b b).map_preimage _)
+  dsimp only [liftAdjunction]
+  exact (congrArg F.map₂ (F.adjunctionOfMap_counit _ _ adj _ _)).trans ((h b b).map_preimage _)
 
 /-- Mapping a lifted adjunction recovers its full specified data. -/
 @[simp]
@@ -70,6 +70,7 @@ theorem mapAdjunction_liftAdjunction (adj : F.map f ⊣ F.map g) :
     F.mapAdjunction (F.liftAdjunction h adj) = adj := by
   have := (h a b).faithful
   have := (h b a).faithful
+  dsimp only [liftAdjunction]
   exact F.mapAdjunction_adjunctionOfMap _ _ adj _ _
 
 /-- Lifting a mapped adjunction recovers its full specified data. -/
