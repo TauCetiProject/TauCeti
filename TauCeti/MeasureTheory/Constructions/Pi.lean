@@ -145,6 +145,8 @@ product volumes `volume ⊗ volume` on the factors `α i × β i`, combining Mat
   gives the product of their laws;
 * `TauCeti.measurePreserving_eval_pair` — reading off two distinct coordinates is measure
   preserving;
+* `MeasureTheory.Measure.quasiMeasurePreserving_eval_pair` — reading off two distinct coordinates
+  is quasi-measure-preserving for arbitrary σ-finite factors;
 * `TauCeti.measurePreserving_piSplitAt` — separating the coordinate `i₀` from the rest is
   measure preserving;
 * `TauCeti.measurePreserving_update_sub` — subtracting one coordinate from another preserves a
@@ -751,6 +753,22 @@ end FinArrow
 end TauCeti
 
 namespace MeasureTheory.Measure
+
+/-- **Two distinct coordinates of a product of σ-finite measures.** Reading off the coordinates
+`a ≠ b` maps null sets of `μ a ⊗ μ b` to null sets of `Measure.pi μ`. -/
+theorem quasiMeasurePreserving_eval_pair {ι : Type*} [Fintype ι] {α : ι → Type*}
+    [∀ i, MeasurableSpace (α i)] (μ : ∀ i, Measure (α i)) [∀ i, SigmaFinite (μ i)] {a b : ι}
+    (hab : a ≠ b) :
+    QuasiMeasurePreserving (fun x : ∀ i, α i ↦ (x a, x b)) (Measure.pi μ) ((μ a).prod (μ b)) := by
+  classical
+  -- Split off the coordinate `a`; the coordinate `b` is then a coordinate of the other factor.
+  have h := ((MeasureTheory.QuasiMeasurePreserving.id (μ a)).prodMap (quasiMeasurePreserving_eval
+    (μ := fun j : {i // i ≠ a} ↦ μ j) ⟨b, hab.symm⟩)).comp
+      (TauCeti.measurePreserving_piSplitAt μ a).quasiMeasurePreserving
+  have hfun : Prod.map id (eval (⟨b, hab.symm⟩ : {i // i ≠ a})) ∘
+      MeasurableEquiv.piSplitAt a α = fun x : ∀ i, α i ↦ (x a, x b) := by
+    ext x <;> simp
+  rwa [hfun] at h
 
 /-- Taking absolute values coordinatewise sends an i.i.d. sample to an i.i.d. sample from the
 law of the absolute value. -/

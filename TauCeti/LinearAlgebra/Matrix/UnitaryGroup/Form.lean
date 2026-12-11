@@ -51,7 +51,8 @@ These are the facts shared by the indefinite unitary groups `U(p, q)`
 * `Matrix.mem_unitaryGroupOf_iff`: membership is the equation `star g * A * g = A`, and
   `Matrix.mem_unitaryGroupOf_iff_forall_dotProduct`: membership is preservation of the form,
   `⟨g x, g y⟩ = ⟨x, y⟩`.
-* `Matrix.mul_val_inv_eq_star_mul_of_mem_unitaryGroupOf`: `A * g⁻¹ = star g * A`.
+* `Matrix.mul_val_inv_eq_star_mul_of_mem_unitaryGroupOf`: `A * g⁻¹ = star g * A`, and
+  `Matrix.conjTranspose_mul_mul_mulVec_of_mem_unitaryGroupOf`: `(A g P)ᴴ v = (A P)ᴴ g⁻¹ v`.
 * `Matrix.mul_val_apply_eq_apply_of_mem_unitaryGroupOf`: if `g` fixes the basis vector `x`, the
   row `x` of `A * g` is that of `A`.
 * `Matrix.unitaryGroupOf_one`: `unitaryGroupOf 1` is the unitary subgroup of `GL n R`.
@@ -139,6 +140,16 @@ theorem mul_val_inv_eq_star_mul_of_mem_unitaryGroupOf {g : GL n R} (hg : g ∈ u
         rw [mem_unitaryGroupOf_iff.mp hg]
     _ = star (g : Matrix n n R) * A := by
         rw [Matrix.mul_assoc _ (g : Matrix n n R), Units.mul_inv, Matrix.mul_one]
+
+/-- For an element `g` of `unitaryGroupOf A`, `(A g P)ᴴ v = (A P)ᴴ g⁻¹ v`. -/
+theorem conjTranspose_mul_mul_mulVec_of_mem_unitaryGroupOf {κ : Type*} {g : GL n R}
+    (hg : g ∈ unitaryGroupOf A) (P : Matrix n κ R) (v : n → R) :
+    (A * ((g : Matrix n n R) * P))ᴴ *ᵥ v = (A * P)ᴴ *ᵥ ((↑g⁻¹ : Matrix n n R) *ᵥ v) := by
+  -- `gᴴ Aᴴ = Aᴴ g⁻¹` is the conjugate transpose of `A g = star g⁻¹ A`.
+  have h' := congrArg conjTranspose (mul_val_inv_eq_star_mul_of_mem_unitaryGroupOf (inv_mem hg))
+  simp only [inv_inv, conjTranspose_mul, star_eq_conjTranspose, conjTranspose_conjTranspose] at h'
+  rw [mulVec_mulVec, conjTranspose_mul, conjTranspose_mul, conjTranspose_mul, Matrix.mul_assoc,
+    h', ← Matrix.mul_assoc]
 
 /-- If an element `g` of `unitaryGroupOf A` fixes the basis vector `x`, then the row `x` of
 `A * g` is that of `A`. -/
