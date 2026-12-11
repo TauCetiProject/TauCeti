@@ -256,6 +256,36 @@ theorem starProjection_quadraticTwoForm_sqrt_smul_sub_smul (s : SpinCStructure F
 
 end TauCeti.SpinCStructure
 
+/-! ### Equivalences of `Spinᶜ` structures -/
+
+namespace TauCeti.OrthonormalFrameLift.Equiv
+
+variable {X : Type*} [TopologicalSpace X] {F : Type*} {E : X → Type w}
+  [TopologicalSpace (TotalSpace F E)]
+  [∀ x, NormedAddCommGroup (E x)] [∀ x, InnerProductSpace ℝ (E x)]
+  {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
+  [Fact (finrank ℝ V = 4)] {Q : QuadraticForm ℝ V}
+  {o : Orientation ℝ V (Fin 4)} {hQ : ∀ v, Q v = -‖v‖ ^ 2}
+  {b : OrthonormalBasis (Fin 4) ℝ V}
+  {W : Type*} [NormedAddCommGroup W] [InnerProductSpace ℂ W] [FiniteDimensional ℂ W]
+  {ρ : CliffordAlgebra Q →ₐ[ℝ] Module.End ℂ W}
+  {hρ : ∀ v, LinearMap.adjoint (ρ (ι Q v)) = -ρ (ι Q v)}
+  {s t : SpinCStructure F E 4}
+
+/-- **Equivalences of `Spinᶜ` structures intertwine the Clifford projections**: the isomorphism
+`[p, ψ] ↦ [φ p, ψ]` of positive half-spinor bundles induced by an equivalence `φ : s ≃ t`
+satisfies `P_x(ω) (φ ψ) = φ (P_x(ω) ψ)` for every `ω ∈ ⋀² (E x)`. -/
+@[simp]
+theorem cliffordProjection_associatedContinuousLinearEquiv (φ : s.Equiv t) {x : X}
+    (ω : ⋀[ℝ]^2 (E x)) (ψ : s.halfSpinorBundle o hQ b ρ hρ 1 x) :
+    t.cliffordProjection o hQ b ρ hρ x ω
+        (φ.associatedContinuousLinearEquiv ℂ (o.HalfSpinModel hQ b ρ hρ 1) x ψ) =
+      φ.associatedContinuousLinearEquiv ℂ (o.HalfSpinModel hQ b ρ hρ 1) x
+        (s.cliffordProjection o hQ b ρ hρ x ω ψ) := by
+  simp [SpinCStructure.cliffordProjection_eq_smul]
+
+end TauCeti.OrthonormalFrameLift.Equiv
+
 /-! ### Taubes's splitting on the canonical `Spinᶜ` structure -/
 
 namespace TauCeti.OrthonormalFrameBundle

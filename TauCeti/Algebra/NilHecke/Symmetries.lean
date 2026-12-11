@@ -107,17 +107,15 @@ theorem Relations.strandRev {A : Type*} [Ring A] {X : Fin n → A} {D : Fin (n -
       (⟨r.rev, by simpa only [BraidGroup.val_strand] using (BraidGroup.strand r.rev).isLt⟩ :
         Fin n) = (⟨r + 1, by simpa only [BraidGroup.val_strandSucc] using
           (BraidGroup.strandSucc r).isLt⟩ : Fin n).rev := by
-    apply Fin.ext
-    simpa only [BraidGroup.val_strand, BraidGroup.val_strandSucc, Fin.val_rev] using
-      congrArg Fin.val (BraidGroup.strand_rev r)
+    simpa only [BraidGroup.mk_eq_strand, BraidGroup.mk_eq_strandSucc] using
+      BraidGroup.strand_rev r
   have hstrandSucc (r : Fin (n - 1)) :
       (⟨(r.rev : ℕ) + 1, by simpa only [BraidGroup.val_strandSucc] using
         (BraidGroup.strandSucc r.rev).isLt⟩ : Fin n) =
       (⟨r, by simpa only [BraidGroup.val_strand] using
         (BraidGroup.strand r).isLt⟩ : Fin n).rev := by
-    apply Fin.ext
-    simpa only [BraidGroup.val_strand, BraidGroup.val_strandSucc, Fin.val_rev] using
-      congrArg Fin.val (BraidGroup.strandSucc_rev r)
+    simpa only [BraidGroup.mk_eq_strand, BraidGroup.mk_eq_strandSucc] using
+      BraidGroup.strandSucc_rev r
   exact {
     dots i j := h.dots i.rev j.rev
     square r := by simpa using h.square r.rev

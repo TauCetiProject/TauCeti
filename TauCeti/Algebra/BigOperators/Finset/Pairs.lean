@@ -15,6 +15,7 @@ public import Mathlib.Data.Finset.NatAntidiagonal
 public import Mathlib.Order.Interval.Finset.Defs
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Tactic.Ring
+import TauCeti.Logic.Equiv.Basic
 import TauCeti.Algebra.BigOperators.Finset.OffDiagonal
 
 /-!
@@ -707,5 +708,37 @@ theorem sum_finStrictUpper_eq_sum_range {E : Type*} [AddCommMonoid E]
     _ = _ := Fin.sum_univ_eq_sum_range (fun k ↦ f (strictUpperEquivNat.symm k)) (n.choose 2)
 
 end StrictUpper
+
+/-- For an adjacent exchange, the products over increasing pairs before and after the exchange
+share a common product, with only the factor at the exchanged pair differing. No cancellation
+or nonvanishing assumption is needed. -/
+theorem exists_prod_lt_comp_swap {α M : Type*} [Fintype α] [LinearOrder α] [CommMonoid M]
+    (F : α → α → M) {a b : α} (hab : a ⋖ b) : ∃ R : M,
+      (∏ p : α × α, if p.1 < p.2 then F (Equiv.swap a b p.1) (Equiv.swap a b p.2)
+        else 1) = F b a * R ∧
+      (∏ p : α × α, if p.1 < p.2 then F p.1 p.2 else 1) = F a b * R := by
+  classical
+  set σ := Equiv.swap a b
+  set f : α × α → M := fun p => if p.1 < p.2 then F p.1 p.2 else 1
+  set g : α × α → M := fun p => if σ p.1 < σ p.2 then F p.1 p.2 else 1
+  set s := (Finset.univ.erase (a, b)).erase (b, a)
+  have hsplit (H : α × α → M) :
+      ∏ p, H p = H (a, b) * (H (b, a) * ∏ p ∈ s, H p) := by
+    rw [Finset.mul_prod_erase _ _ (by simp [hab.lt.ne']),
+      Finset.mul_prod_erase _ _ (Finset.mem_univ _)]
+  have hg : (∏ p : α × α, if p.1 < p.2 then F (σ p.1) (σ p.2) else 1) = ∏ p, g p := by
+    rw [← (Equiv.prodCongr σ σ).prod_comp]
+    simp only [Equiv.prodCongr_apply, Prod.map_fst, Prod.map_snd, σ, Equiv.swap_apply_self, g]
+  have hfg : ∀ p ∈ s, g p = f p := fun p hp => by
+    simp only [s, Finset.mem_erase, ne_eq, Finset.mem_univ, and_true] at hp
+    simp only [f, g, σ, Equiv.swap_apply_lt_swap_apply_iff hab
+      (fun h' => hp.2 (Prod.ext h'.1 h'.2)) (fun h' => hp.1 (Prod.ext h'.1 h'.2))]
+  refine ⟨∏ p ∈ s, f p, ?_, ?_⟩
+  · rw [hg, hsplit g, Finset.prod_congr rfl hfg]
+    simp [g, σ, hab.lt, hab.lt.not_gt]
+  -- Fold the local abbreviation f to apply the common product decomposition.
+  · change (∏ p, f p) = _
+    rw [hsplit]
+    simp [f, hab.lt, hab.lt.not_gt]
 
 end TauCeti

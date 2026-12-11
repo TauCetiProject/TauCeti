@@ -341,6 +341,11 @@ theorem mem_automorphySections_iff :
     F ∈ automorphySections Γ' k U ↔ IsAutomorphySection Γ' k U F :=
   Iff.rfl
 
+/-- A local section over `U` is an automorphy section over `U`. -/
+theorem isAutomorphySection_coe (s : automorphySections Γ' k U) :
+    IsAutomorphySection Γ' k U s :=
+  mem_automorphySections_iff.mp s.property
+
 section Sheaf
 
 variable [DiscreteTopology Γ]

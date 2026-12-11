@@ -11,11 +11,14 @@ public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Exponential.Variatio
 public import TauCeti.Geometry.Manifold.Riemannian.IndexForm.Basic
 import TauCeti.Analysis.Calculus.DerivativeTest
 import TauCeti.Analysis.Calculus.ParametricIntegral.Basic
+import TauCeti.Geometry.Manifold.ContMDiff.Prod
 import TauCeti.Geometry.Manifold.MFDeriv.Parametric.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Basic
+import TauCeti.Geometry.Manifold.Riemannian.Distance
 import TauCeti.Geometry.Manifold.Riemannian.FirstVariation.Basic
 import TauCeti.Geometry.Manifold.Riemannian.FirstVariation.Exponential
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.FirstVariation
+import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Length
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongCurve.Acceleration
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongCurve.Surface
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Metric
@@ -551,6 +554,50 @@ theorem eventually_energy_exponentialVariation_lt_of_indexForm_neg {a b : ℝ}
     hneg' hd₁_zero hd₁.continuousAt
 
 end ExponentialExtremum
+
+section MinimizingSegment
+
+variable [I.Boundaryless] {N : Type*} [EMetricSpace N] [ChartedSpace H N] [IsManifold I ∞ N]
+  [RiemannianBundle (TangentSpace I : N → Type _)]
+  [IsContMDiffRiemannianBundle I ∞ E (TangentSpace I : N → Type _)]
+  [IsRiemannianManifold I N] {γ : ℝ → N} {a b : ℝ}
+
+/-- A geodesic of length equal to the distance between its endpoints has nonnegative index
+form on fields that are C³ at every point of the closed segment and vanish at both endpoints. -/
+theorem IsGeodesicCurveOn.indexForm_nonneg_of_pathELength_eq_edist
+    (hγ : IsGeodesicCurveOn I γ (Icc a b)) (hab : a ≤ b)
+    (hmin : Manifold.pathELength I γ a b = edist (γ a) (γ b))
+    {V : ∀ t, TangentSpace I (γ t)}
+    (hV : ∀ t ∈ uIcc a b,
+      ContMDiffAt 𝓘(ℝ) I.tangent 3 (fun t ↦ TotalSpace.mk' E (γ t) (V t)) t)
+    (ha : V a = 0) (hb : V b = 0) : 0 ≤ indexForm I γ V V a b := by
+  rcases hab.eq_or_lt with rfl | hab
+  · simp [indexForm_same]
+  by_contra! hneg
+  have hsub : uIoo a b ⊆ Icc a b := by
+    rw [uIoo_of_le hab.le]
+    exact Ioo_subset_Icc_self
+  have hγo := hγ.mono (by rw [uIoo_of_le hab.le]; exact uniqueDiffOn_Ioo _ _) hsub
+  have hE := eventually_energy_exponentialVariation_lt_of_indexForm_neg hγo
+    (fun t ht ↦ (hV t ht).contMDiffWithinAt) (by simp [ha, hb]) hneg
+  have hF := isFixedEndpointVariation_exponentialVariation γ V hV ha hb
+  have hslice := eventually_contMDiffAt_slice isCompact_uIcc
+    (by decide : (1 : ℕ∞ω) ≠ ∞) (hF.of_le (by norm_num : (1 : ℕ∞ω) ≤ 3)).contMDiffAt
+  have hFalse : ∀ᶠ _ in 𝓝[≠] (0 : ℝ), False := by
+    filter_upwards [hE, hslice.filter_mono nhdsWithin_le_nhds,
+      hF.eventually_apply_left.filter_mono nhdsWithin_le_nhds,
+      hF.eventually_apply_right.filter_mono nhdsWithin_le_nhds] with u hu hdu hleft hright
+    have hreg : ContMDiffOn 𝓘(ℝ) I 1 (exponentialVariation I γ V u) (Icc a b) :=
+      fun t ht ↦ (hdu t (uIcc_of_le hab.le ▸ ht)).contMDiffWithinAt
+    have hshort := hγ.pathELength_lt_of_energy_lt (.of_contMDiffOn hab hreg) hu
+    have hbound := IsRiemannianManifold.edist_le_pathELength hreg hab.le
+    rw [hleft, hright, exponentialVariation_zero] at hbound
+    rw [hmin] at hshort
+    exact hshort.not_ge hbound
+  obtain ⟨_, h⟩ := hFalse.exists
+  exact h
+
+end MinimizingSegment
 
 end TauCeti.Manifold
 

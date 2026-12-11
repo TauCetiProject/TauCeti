@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.CartanInvolution
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.InnerConjugation
 public import TauCeti.Algebra.AlgebraicGroup.DeligneTorus.Basic
+public import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Augmentation
 
 /-!
 # The Cartan condition for a Deligne torus homomorphism
@@ -26,6 +27,7 @@ See J. S. Milne, *Introduction to Shimura varieties*, Definition 5.5.
 public section
 
 open CategoryTheory
+open scoped TauCeti.PointTopology
 
 namespace TauCeti.DeligneTorus
 
@@ -73,5 +75,17 @@ theorem IsCartanInvolutionAtI.innerConjugationIso_iff
     {g : WithConv (H →ₐ[ℝ] ℝ)} {h : H ⟶ CommHopfAlgCat.of ℝ S} :
     IsCartanInvolutionAtI ((H.innerConjugationIso g).hom ≫ h) ↔ IsCartanInvolutionAtI h :=
   IsCartanInvolutionAtI.iso_hom_comp_iff
+
+/-- Every Deligne torus homomorphism to a trivial real group satisfies the Cartan condition. -/
+theorem IsCartanInvolutionAtI.of_augmentation_eq_bot
+    {h : H ⟶ CommHopfAlgCat.of ℝ S} (hH : HopfIdeal.augmentation ℝ H = ⊥) :
+    IsCartanInvolutionAtI h := by
+  have hp (p : HopfAlgebra.points (H := H) (CommAlgCat.of ℝ ℝ)) : p = 1 :=
+    WithConv.ofConv_injective (AlgHom.ext_of_augmentation_eq_bot _ _ hH)
+  rw [IsCartanInvolutionAtI.iff_innerConjugationIso,
+    hp (h.mapPointsFunctor.app (CommAlgCat.of ℝ ℝ) imaginaryUnitPoint),
+    CommHopfAlgCat.innerConjugationIso_one, isCartanInvolution_iff_isCompact]
+  exact ⟨by simp, Set.Subsingleton.isCompact
+    (fun _ _ _ _ ↦ AlgHom.ext_of_augmentation_eq_bot _ _ hH)⟩
 
 end TauCeti.DeligneTorus

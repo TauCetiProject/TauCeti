@@ -92,8 +92,8 @@ section Universal
 
 omit [Finite (ResidueField O)] [Fact (π ∈ nonZeroDivisors O)] in
 private theorem algebraMap_dvd_natCard :
-    algebraMap O (MvPolynomial ℕ O) π ∣ (q : MvPolynomial ℕ O) := by
-  simpa using map_dvd C (dvd_natCard_residueField (Fact.out : maximalIdeal O = _).le)
+    algebraMap O (MvPolynomial ℕ O) π ∣ (q : MvPolynomial ℕ O) :=
+  algebraMap_dvd_natCard_residueField (Fact.out : maximalIdeal O = _).le
 
 omit [Fact (π ∈ nonZeroDivisors O)] in
 private theorem exists_ramifiedGhost_eq_twistedGhost_X :

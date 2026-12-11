@@ -54,9 +54,6 @@ at `exp y`, so the chain rule `(f ∘ exp)'(y) = e^y f'(e^y)` holds with no hypo
 * `ContDiffAt.norm_iteratedFDeriv_exp_comp_le`: the pointwise bound
   `‖Dⁿ (exp f) (x)‖ ≤ n! exp (f x) max ε εⁿ` when the derivatives of `f` of orders `1` to `n` at
   `x` have norm at most `ε`.
-* `ContDiffAt.norm_iteratedFDeriv_exp_comp_le_max_one_pow`: for `f x ≤ ε`, the bound
-  `n! exp ε max 1 C ^ (n + 1)` on the derivatives of `exp f` at `x` of every order `i ≤ n` when
-  the derivatives of `f` of orders `1` to `n` at `x` have norm at most `C`.
 * `ContDiffAt.norm_iteratedFDeriv_exp_sub_one_le`: for `f x ≤ 0`, the pointwise bound
   `‖Dⁿ (exp f - 1) (x)‖ ≤ n! max 1 K ^ (n + 1) ε` when the derivatives of `f` of order at most `n`
   at `x` have norm at most `K ε`, with `0 ≤ ε ≤ 1`.
@@ -314,35 +311,6 @@ theorem ContDiffAt.norm_iteratedFDeriv_exp_comp_le {E : Type*} [NormedAddCommGro
     (fun j _ ↦ (TauCeti.norm_iteratedFDeriv_real_exp j _).le)
     (fun i hi hin ↦ (hD i hi hin).trans (hεD i hi hin))
   exact h.trans (mul_le_mul_of_nonneg_left hDn (by positivity))
-
-open scoped Nat in
-/-- **Uniform bound on the derivatives of `exp f` up to order `n`.** Let `f` be `Cⁿ` at `x`, with
-`f x ≤ ε` and derivatives of orders `1` to `n` at `x` of norm at most `C`. Then
-for every `i ≤ n` the derivative of order `i` of `y ↦ exp (f y)` at `x` has norm at most
-`n! exp ε max 1 C ^ (n + 1)`, one bound for all these orders. It follows from
-`ContDiffAt.norm_iteratedFDeriv_exp_comp_le`. -/
-theorem ContDiffAt.norm_iteratedFDeriv_exp_comp_le_max_one_pow {E : Type*}
-    [NormedAddCommGroup E] [NormedSpace ℝ E] {f : E → ℝ} {n : ℕ} {x : E}
-    (hf : ContDiffAt ℝ n f x) {ε C : ℝ} (hε : f x ≤ ε)
-    (hC : ∀ i, 1 ≤ i → i ≤ n → ‖iteratedFDeriv ℝ i f x‖ ≤ C) :
-    ∀ i ≤ n, ‖iteratedFDeriv ℝ i (fun y ↦ Real.exp (f y)) x‖ ≤
-      n ! * Real.exp ε * max 1 C ^ (n + 1) := by
-  intro i hi
-  have hM : 1 ≤ max 1 C := le_max_left _ _
-  rcases Nat.eq_zero_or_pos n with rfl | hn
-  · obtain rfl : i = 0 := by omega
-    rw [norm_iteratedFDeriv_zero, Real.norm_eq_abs, Real.abs_exp, Nat.factorial_zero,
-      Nat.cast_one, one_mul, zero_add, pow_one]
-    exact (Real.exp_le_exp.2 hε).trans (le_mul_of_one_le_right (Real.exp_pos ε).le hM)
-  have hC₀ : 0 ≤ C := (norm_nonneg _).trans (hC 1 le_rfl hn)
-  refine ((hf.of_le (by exact_mod_cast hi)).norm_iteratedFDeriv_exp_comp_le hC₀
-    fun j hj hji ↦ hC j hj (hji.trans hi)).trans ?_
-  have h₁ : (i ! : ℝ) ≤ n ! := by exact_mod_cast Nat.factorial_le hi
-  have h₂ : Real.exp (f x) ≤ Real.exp ε := Real.exp_le_exp.2 hε
-  have h₃ : max C (C ^ i) ≤ max 1 C ^ (n + 1) :=
-    max_le ((le_max_right 1 C).trans (le_self_pow₀ hM (by omega)))
-      ((pow_le_pow_left₀ hC₀ (le_max_right 1 C) i).trans (pow_le_pow_right₀ hM (by omega)))
-  gcongr
 
 open scoped Nat in
 /-- **Pointwise bound on the derivatives of `exp f - 1` for `f ≤ 0`.** Let `f` be `Cⁿ` at `x`

@@ -56,6 +56,9 @@ this subgroup and one further isometry is not proved here.
   `1002795171840`.
 * `TauCeti.Sporadic.Co0.mem_monomialSubgroup_iff`: the monomial subgroup consists exactly of the
   isometries of `Λ` that are signed coordinate changes.
+* `TauCeti.Sporadic.Co0.signChangeHom_mem_monomialSubgroup` and
+  `TauCeti.Sporadic.Co0.coordPermHom_mem_monomialSubgroup`: the sign changes and the coordinate
+  permutations lie in the monomial subgroup.
 * `TauCeti.Sporadic.Co0.signChangeHom_ofAdd_one`: the sign change by the all-ones word is `-1`.
 
 ## References
@@ -343,6 +346,20 @@ noncomputable def monomialSubgroup : Subgroup Co0 := monomialHom.range
 
 /-- The monomial subgroup is the range of `monomialHom`. -/
 theorem monomialSubgroup_def : monomialSubgroup = monomialHom.range := (rfl)
+
+/-- The sign change by a Golay codeword lies in the monomial subgroup. -/
+@[simp]
+theorem signChangeHom_mem_monomialSubgroup (c : Multiplicative BinaryGolay.code.toAddSubgroup) :
+    signChangeHom c ∈ monomialSubgroup :=
+  ⟨SemidirectProduct.inl c, SemidirectProduct.lift_inl _ _ _ c⟩
+
+/-- The coordinate permutation by a Golay permutation automorphism lies in the monomial
+subgroup. -/
+@[simp]
+theorem coordPermHom_mem_monomialSubgroup
+    (σ : AdditiveCode.permutationAut BinaryGolay.code.toAddSubgroup) :
+    coordPermHom σ ∈ monomialSubgroup :=
+  ⟨SemidirectProduct.inr σ, SemidirectProduct.lift_inr _ _ _ σ⟩
 
 /-- The monomial subgroup is isomorphic to the semidirect product `2¹² ⋊ Aut(𝒢)` of the Golay
 code by its permutation automorphism group, which is `M₂₄` by

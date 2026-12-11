@@ -9,10 +9,10 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Cotangent
 public import TauCeti.Analysis.Normed.Field.PartialFraction
 import Mathlib.Analysis.PSeries
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.ComplexDeriv
-import Mathlib.NumberTheory.ZetaValues
 import Mathlib.Topology.Algebra.InfiniteSum.NatInt
 import Mathlib.Topology.Algebra.Module.Cardinality
 import TauCeti.Analysis.Complex.LocallyUniformLimit
+import TauCeti.Analysis.PSeries
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cotangent.Basic
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Deriv
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.TanhSeries
@@ -227,11 +227,10 @@ theorem hasDerivAt_cotTerm (n : ℕ) {z : ℂ} (hsub : z - (n + 1) ≠ 0)
 private theorem pi_mul_cot_sub_inv_hasDerivAt {z : ℂ} (hz : z ∈ integerComplement) :
     HasDerivAt (fun w : ℂ ↦ π * cot (π * w) - 1 / w)
       (-π ^ 2 / sin (π * z) ^ 2 + 1 / z ^ 2) z := by
-  have hcot := ((Complex.hasDerivAt_cot (sin_pi_mul_ne_zero hz)).comp z
-    ((hasDerivAt_id' z).const_mul (π : ℂ))).const_mul (π : ℂ)
+  have hcot := (Complex.hasDerivAt_cot_pi_mul (sin_pi_mul_ne_zero hz)).const_mul (π : ℂ)
   have hinv := hasDerivAt_inv (integerComplement.ne_zero hz)
   convert hcot.sub hinv using 1
-  · simp only [one_div, Pi.sub_def, Function.comp_def]
+  · simp only [one_div, Pi.sub_def]
   · ring
 
 /-- The series of squared reciprocals with poles at the integers converges locally uniformly
@@ -291,8 +290,7 @@ theorem hasSum_one_div_sub_sq_add_one_div_add_sq_real {t : ℝ}
       (if t = 0 then π ^ 2 / 3 else π ^ 2 / Real.sin (π * t) ^ 2 - 1 / t ^ 2) := by
   by_cases h0 : t = 0
   · subst t
-    have h : HasSum (fun n : ℕ ↦ 1 / ((n : ℝ) + 1) ^ 2) (π ^ 2 / 6) := by
-      simpa using (hasSum_nat_add_iff' 1).2 hasSum_zeta_two
+    have h := hasSum_one_div_add_one_sq
     convert h.add h using 1
     · funext n
       simp
