@@ -72,9 +72,10 @@ noncomputable def numChains [LocallyFiniteOrder P] (k : ℕ) (a b : P) : ℕ :=
   Nat.card {C : Finset P //
     IsChain (· ≤ ·) (C : Set P) ∧ a ∈ C ∧ b ∈ C ∧ C ⊆ Icc a b ∧ #C = k + 1}
 
-/-- The number of multichains `a = t₀ ≤ t₁ ≤ ... ≤ t_m = b` with `m` steps from `a` to `b`. -/
-noncomputable def numMultichains (m : ℕ) (a b : P) : ℕ :=
-  Nat.card {f : Fin (m + 1) → P // Monotone f ∧ f 0 = a ∧ f (Fin.last m) = b}
+/-- The number of multichains `a = t₀ ≤ t₁ ≤ ... ≤ t_m = b` with `m` steps from `a` to `b`. Each
+element of such a multichain lies in the interval `[a, b]`. -/
+noncomputable def numMultichains [LocallyFiniteOrder P] (m : ℕ) (a b : P) : ℕ :=
+  Nat.card {f : Fin (m + 1) → Icc a b // Monotone f ∧ (f 0 : P) = a ∧ (f (Fin.last m) : P) = b}
 
 /-- The zeta polynomial `Z(a, b; x)` of the pair `a, b`: the sum over `k < #P` of `c_k(a, b)`
 times the binomial polynomial `(x choose k) = x (x - 1) ... (x - k + 1) / k!`, where `c_k(a, b)`
@@ -251,11 +252,24 @@ private lemma finite_multichains [LocallyFiniteOrder P] (m : ℕ) (a b : P) :
         (f.property.1 (Fin.le_last i)).trans f.property.2.2.le⟩⟩ : Icc a b))
     fun _ _ h ↦ Subtype.ext (_root_.funext fun i ↦ congrArg Subtype.val (congrFun h i))
 
+/-- `numMultichains P m a b` counts the monotone maps `Fin (m + 1) → P` from `a` to `b`. -/
+private lemma numMultichains_eq_natCard [LocallyFiniteOrder P] (m : ℕ) (a b : P) :
+    numMultichains P m a b =
+      Nat.card {f : Fin (m + 1) → P // Monotone f ∧ f 0 = a ∧ f (Fin.last m) = b} :=
+  Nat.card_congr
+    { toFun f := ⟨fun i ↦ f.val i, fun _ _ h ↦ f.property.1 h, f.property.2⟩
+      invFun f := ⟨fun i ↦ ⟨f.val i, mem_Icc.2
+          ⟨f.property.2.1.ge.trans (f.property.1 (Fin.zero_le i)),
+            (f.property.1 (Fin.le_last i)).trans f.property.2.2.le⟩⟩,
+        fun _ _ h ↦ f.property.1 h, f.property.2⟩
+      left_inv _ := rfl
+      right_inv _ := rfl }
+
 /-- There is one `0`-step multichain from `a` to `b` if `a = b`, and none otherwise. -/
 @[simp]
-theorem numMultichains_zero [DecidableEq P] (a b : P) :
+theorem numMultichains_zero [DecidableEq P] [LocallyFiniteOrder P] (a b : P) :
     numMultichains P 0 a b = if a = b then 1 else 0 := by
-  rw [numMultichains]
+  rw [numMultichains_eq_natCard]
   split_ifs with h
   · subst h
     exact Nat.card_eq_one_iff_unique.2 ⟨⟨fun f g ↦ Subtype.ext <| _root_.funext fun i ↦ by
@@ -268,9 +282,9 @@ multichain from `a` to some `x ∈ [a, b]` followed by `b`. -/
 theorem numMultichains_succ [LocallyFiniteOrder P] (m : ℕ) (a b : P) :
     numMultichains P (m + 1) a b = ∑ x ∈ Icc a b, numMultichains P m a x := by
   have (x : Icc a b) := finite_multichains m a x.val
-  rw [numMultichains, Nat.card_congr (multichainSuccEquiv m a b), Nat.card_sigma,
+  simp only [numMultichains_eq_natCard]
+  rw [Nat.card_congr (multichainSuccEquiv m a b), Nat.card_sigma,
     ← sum_coe_sort (Icc a b)]
-  rfl
 
 /-- `ζ ^ m (a, b)` is the number of `m`-step multichains from `a` to `b`. -/
 theorem zeta_pow_apply {𝕜 : Type*} [Semiring 𝕜] [DecidableEq P] [LocallyFiniteOrder P]
