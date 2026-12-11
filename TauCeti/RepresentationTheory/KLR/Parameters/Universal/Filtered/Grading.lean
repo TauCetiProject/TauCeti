@@ -7,18 +7,19 @@ module
 
 public import TauCeti.RepresentationTheory.KLR.Parameters.Universal.Filtered.Basic
 public import TauCeti.RepresentationTheory.KLR.UniversalCoefficients.Filtered.Grading
-public import TauCeti.RepresentationTheory.KLR.Parameters.Grading
 
 /-!
 # Degrees of the universal filtered parameters
 
-The leading parameters and their inverses lie in degree zero. Retained lower parameters belong
-to the graded piece indexed by twice their missing symmetrizer weight, making the quadratic
-relations homogeneous. Coefficients above the filtered bound vanish and belong to every
-graded piece:
-`Parameters.natCast_coefficientDegree_add_dotDegrees_eq_two_mul_crossingDegree` adds
-the dot degrees of a filtered
-monomial to its coefficient degree and obtains twice the crossing degree.
+The leading parameters lie in degree zero; their inverses then lie in degree zero by
+`Units.val_inv_mem_graded`. Retained lower parameters belong to the graded piece indexed by
+twice their missing symmetrizer weight. Coefficients above the filtered bound vanish and
+belong to every graded piece.
+
+These memberships are the coefficient-side input for making the quadratic relations
+homogeneous; the matching identity on the dot side, for monomials at or below the filtered
+bound, is `Parameters.natCast_coefficientDegree_add_dotDegrees_eq_two_mul_crossingDegree`
+in `TauCeti.RepresentationTheory.KLR.Parameters.Grading`.
 The coefficient grading is constructed independently in the coefficient layer.
 -/
 
