@@ -110,17 +110,35 @@ theorem exists_eq_choose_add {d a : ℕ} (ha : a ≠ 0) :
   exact ⟨m, a - m.choose (d + 1), hm, hs.lt_choose (by omega) hlt, by omega⟩
 
 /-- The upper operator on a number with leading term `m.choose (d + 1)`. -/
-theorem macaulayUpper_choose_add {d m a : ℕ} (hm : d + 1 ≤ m) (ha : a < m.choose d) :
+theorem macaulayUpper_choose_add {d m a : ℕ} (ha : a < m.choose d) :
     macaulayUpper (d + 1) (m.choose (d + 1) + a) =
       (m + 1).choose (d + 2) + macaulayUpper d a := by
+  rcases lt_or_ge d m with hm | hm
+  swap
+  · -- here `m = d` and `a = 0`, and both sides vanish
+    obtain rfl : m = d := by
+      refine le_antisymm hm (le_of_not_gt fun h => ?_)
+      rw [Nat.choose_eq_zero_of_lt h] at ha
+      omega
+    obtain rfl : a = 0 := by simpa using ha
+    simp
   rw [(isMacaulayExpansion_choose_add hm ha).macaulayUpper_eq,
     (isMacaulayExpansion_macaulayCoeffs_of_lt ha).macaulayUpper_eq]
   simp [List.mapIdx_cons]
 
 /-- The lower operator on a number with leading term `m.choose (d + 1)`. -/
-theorem macaulayLower_choose_add {d m a : ℕ} (hm : d + 1 ≤ m) (ha : a < m.choose d) :
+theorem macaulayLower_choose_add {d m a : ℕ} (ha : a < m.choose d) :
     macaulayLower (d + 1) (m.choose (d + 1) + a) =
       (m - 1).choose (d + 1) + macaulayLower d a := by
+  rcases lt_or_ge d m with hm | hm
+  swap
+  · -- here `m = d` and `a = 0`, and both sides vanish
+    obtain rfl : m = d := by
+      refine le_antisymm hm (le_of_not_gt fun h => ?_)
+      rw [Nat.choose_eq_zero_of_lt h] at ha
+      omega
+    obtain rfl : a = 0 := by simpa using ha
+    simp [Nat.choose_eq_zero_of_lt (show m - 1 < m + 1 by omega)]
   rw [(isMacaulayExpansion_choose_add hm ha).macaulayLower_eq,
     (isMacaulayExpansion_macaulayCoeffs_of_lt ha).macaulayLower_eq]
   simp [List.mapIdx_cons]
@@ -140,8 +158,8 @@ theorem macaulayLower_le (d a : ℕ) : macaulayLower d a ≤ a := by
   | succ d ih =>
     rcases eq_or_ne a 0 with rfl | ha
     · simp
-    obtain ⟨m, b, hm, hb, rfl⟩ := exists_eq_choose_add (d := d) ha
-    rw [macaulayLower_choose_add hm hb]
+    obtain ⟨m, b, -, hb, rfl⟩ := exists_eq_choose_add (d := d) ha
+    rw [macaulayLower_choose_add hb]
     have := ih b
     have := Nat.choose_le_choose (d + 1) (Nat.sub_le m 1)
     omega
@@ -155,7 +173,7 @@ private theorem choose_succ_eq_sub_one {m : ℕ} (hm : 0 < m) (d : ℕ) :
 theorem choose_add_sub_macaulayLower {d m a : ℕ} (hm : d + 1 ≤ m) (ha : a < m.choose d) :
     m.choose (d + 1) + a - macaulayLower (d + 1) (m.choose (d + 1) + a) =
       (m - 1).choose d + (a - macaulayLower d a) := by
-  rw [macaulayLower_choose_add hm ha]
+  rw [macaulayLower_choose_add ha]
   have := choose_succ_eq_sub_one (show 0 < m by omega) d
   have := macaulayLower_le d a
   omega
@@ -205,7 +223,7 @@ theorem IsMacaulayExpansion.macaulayUpper_map {d a : ℕ} {s : List ℕ}
   induction h with
   | nil d => simp
   | @cons d a m s hm hs hlt ih =>
-    rw [macaulayUpper_choose_add hm (hs.lt_choose (by omega) hlt)]
+    rw [macaulayUpper_choose_add (hs.lt_choose (by omega) hlt)]
     exact .cons (by omega) ih (by simpa using hlt)
 
 /-- Raising every top entry of an expansion in degree `d` gives the expansion of `a^+` in
@@ -249,7 +267,7 @@ theorem macaulayLower_lt_choose {d m a : ℕ} (hm : d < m) (ha : a < m.choose d)
     · simpa using Nat.choose_pos (show d + 1 ≤ m - 1 by omega)
     obtain ⟨b, a', hb, ha', rfl⟩ := exists_eq_choose_add (d := d) ha0
     have hbm : b < m := (Nat.choose_mono (d + 1)).reflect_lt (by omega)
-    rw [macaulayLower_choose_add hb ha']
+    rw [macaulayLower_choose_add ha']
     have := ih (by omega) ha'
     have := choose_succ_eq_sub_one (show 0 < b by omega) d
     have := Nat.choose_le_choose (d + 1) (show b ≤ m - 1 by omega)
@@ -283,12 +301,12 @@ theorem macaulayLower_monotone (d : ℕ) : Monotone (macaulayLower d) := by
     · simp
     obtain ⟨m, a', l, b', hm, ha', hl, hb', rfl, rfl, hml | ⟨rfl, hab'⟩⟩ :=
       exists_choose_add_of_lt (d := d) hab ha0
-    · rw [macaulayLower_choose_add hm ha', macaulayLower_choose_add hl hb']
+    · rw [macaulayLower_choose_add ha', macaulayLower_choose_add hb']
       have := macaulayLower_lt_choose (show d < m by omega) ha'
       have := choose_succ_eq_sub_one (show 0 < m by omega) d
       have := Nat.choose_le_choose (d + 1) (show m ≤ l - 1 by omega)
       omega
-    · rw [macaulayLower_choose_add hm ha', macaulayLower_choose_add hm hb']
+    · rw [macaulayLower_choose_add ha', macaulayLower_choose_add hb']
       exact Nat.add_le_add_left (ih hab'.le) _
 
 /-- The difference `a - a_⟨d⟩` is monotone in `a`. -/
@@ -337,9 +355,10 @@ theorem macaulayRaise_one {a : ℕ} (ha : a ≠ 0) : macaulayRaise 1 a = a + 1 :
 
 /-- If `d < m`, then `(C(m, d) - 1)_⟨d⟩ = C(m - 1, d) - 1`, stated without subtraction on the
 right. -/
-theorem macaulayLower_choose_sub_one {d m : ℕ} (hd : 0 < d) (hm : d < m) :
+theorem macaulayLower_choose_sub_one {d m : ℕ} (hm : d < m) :
     macaulayLower d (m.choose d - 1) + 1 = (m - 1).choose d := by
-  obtain ⟨d, rfl⟩ : ∃ e, d = e + 1 := ⟨d - 1, by omega⟩
+  rcases d with _ | d
+  · simp
   induction d generalizing m with
   | zero =>
     simp only [Nat.zero_add, Nat.choose_one_right, macaulayLower_one]
@@ -349,8 +368,8 @@ theorem macaulayLower_choose_sub_one {d m : ℕ} (hd : 0 < d) (hm : d < m) :
     have hpos := Nat.choose_pos (show d + 1 ≤ m - 1 by omega)
     rw [show m.choose (d + 1 + 1) - 1 =
         (m - 1).choose (d + 1 + 1) + ((m - 1).choose (d + 1) - 1) by omega,
-      macaulayLower_choose_add (by omega) (by omega)]
-    have := ih (m := m - 1) (show 0 < d + 1 by omega) (by omega)
+      macaulayLower_choose_add (by omega)]
+    have := ih (m := m - 1) (by omega)
     have := choose_succ_eq_sub_one (show 0 < m - 1 by omega) (d + 1)
     omega
 
@@ -368,13 +387,13 @@ theorem IsMacaulayExpansion.macaulayLower_sub_one_add_one {d a : ℕ} {s : List 
       simp only [List.getLast_singleton, List.length_singleton] at hlast
       simp only [Nat.add_zero]
       rw [macaulayLower_choose (show 0 < d + 1 by omega)]
-      exact macaulayLower_choose_sub_one (show 0 < d + 1 by omega) (by omega)
+      exact macaulayLower_choose_sub_one (by omega)
     · rw [List.getLast_cons hne, List.length_cons] at hlast
       obtain ⟨x, t, rfl⟩ := List.exists_cons_of_ne_nil hne
       have hpos := hs'.pos
       have key := ih hne (by omega)
       rw [show m.choose (d + 1) + a - 1 = m.choose (d + 1) + (a - 1) by omega,
-        macaulayLower_choose_add hm (by omega), macaulayLower_choose_add hm ha]
+        macaulayLower_choose_add (by omega), macaulayLower_choose_add ha]
       omega
 
 /-- If the last entry `m_δ` of the expansion of `a` is larger than its bottom entry `δ`, then
@@ -399,7 +418,7 @@ theorem IsMacaulayExpansion.macaulayLower_macaulayRaise {d a : ℕ} {s : List �
   | @cons d a m s hm hs hlt ih =>
     have hr := hs.macaulayRaise_map.lt_choose (m := m + 1) (by omega) (by simpa using hlt)
     rw [macaulayRaise_choose_add hm (hs.lt_choose (by omega) hlt),
-      macaulayLower_choose_add (by omega) hr, ih, Nat.add_sub_cancel]
+      macaulayLower_choose_add hr, ih, Nat.add_sub_cancel]
 
 /-- In positive degree, `(a^+)_⟨d⟩ = a`. -/
 theorem macaulayLower_macaulayRaise {d : ℕ} (hd : 0 < d) (a : ℕ) :
@@ -414,24 +433,25 @@ theorem IsMacaulayExpansion.macaulayRaise_macaulayLower_le {d r : ℕ} {t : List
   | @cons d r l t hl ht hlt ih =>
     have hr := ht.lt_choose (by omega) hlt
     have hlow := macaulayLower_lt_choose (show d < l by omega) hr
-    rw [macaulayLower_choose_add hl hr]
+    rw [macaulayLower_choose_add hr]
     rcases (show l = d + 1 ∨ d + 1 < l by omega) with rfl | hl'
     · obtain h0 : macaulayLower d r = 0 := by simpa using hlow
       simp [h0]
     · rw [macaulayRaise_choose_add (by omega) hlow, Nat.sub_add_cancel (by omega : 1 ≤ l)]
       omega
 
-/-- In positive degree, `(r_⟨d⟩)^+ ≤ r`. -/
-theorem macaulayRaise_macaulayLower_le {d : ℕ} (hd : 0 < d) (r : ℕ) :
-    macaulayRaise d (macaulayLower d r) ≤ r :=
-  (isMacaulayExpansion_macaulayCoeffs hd r).macaulayRaise_macaulayLower_le
+/-- The inequality `(r_⟨d⟩)^+ ≤ r`. -/
+theorem macaulayRaise_macaulayLower_le (d r : ℕ) : macaulayRaise d (macaulayLower d r) ≤ r := by
+  rcases Nat.eq_zero_or_pos d with rfl | hd
+  · simp
+  · exact (isMacaulayExpansion_macaulayCoeffs hd r).macaulayRaise_macaulayLower_le
 
 /-- In positive degree the raising operator and the lower operator form a Galois connection:
 `a^+ ≤ r` exactly when `a ≤ r_⟨d⟩`. -/
 theorem gc_macaulayRaise_macaulayLower {d : ℕ} (hd : 0 < d) :
     GaloisConnection (macaulayRaise d) (macaulayLower d) :=
   GaloisConnection.monotone_intro (macaulayLower_monotone d) (macaulayRaise_strictMono hd).monotone
-    (fun a => (macaulayLower_macaulayRaise hd a).ge) (macaulayRaise_macaulayLower_le hd)
+    (fun a => (macaulayLower_macaulayRaise hd a).ge) (macaulayRaise_macaulayLower_le d)
 
 /-- In positive degree, `a^+ ≤ r` exactly when `a ≤ r_⟨d⟩`. -/
 theorem macaulayRaise_le_iff_le_macaulayLower {d a r : ℕ} (hd : 0 < d) :
@@ -481,10 +501,16 @@ theorem macaulayRaise_succ {d : ℕ} (hd : 0 < d) (a : ℕ) :
         Nat.sub_add_cancel (by omega : 1 ≤ m), ih hd' a']
       omega
 
-/-- In degree `d + 1 ≥ 2`, if `a - a_⟨d+1⟩ ≤ c_⟨d⟩`, then `a ≤ (a + c)_⟨d+1⟩`. -/
-theorem le_macaulayLower_add {d a c : ℕ} (hd : 0 < d)
+/-- If `a - a_⟨d+1⟩ ≤ c_⟨d⟩`, then `a ≤ (a + c)_⟨d+1⟩`. In degree `d + 1 = 1` the hypothesis
+forces `a = 0`. -/
+theorem le_macaulayLower_add {d a c : ℕ}
     (h : a - macaulayLower (d + 1) a ≤ macaulayLower d c) :
     a ≤ macaulayLower (d + 1) (a + c) := by
+  rcases Nat.eq_zero_or_pos d with rfl | hd
+  · -- in degree one the hypothesis forces `a = 0`
+    simp only [Nat.zero_add, macaulayLower_one, macaulayLower_zero_degree] at h
+    obtain rfl : a = 0 := by omega
+    exact Nat.zero_le _
   rw [← macaulayRaise_le_iff_le_macaulayLower (show 0 < d + 1 by omega), macaulayRaise_succ hd]
   exact Nat.add_le_add_left ((macaulayRaise_le_iff_le_macaulayLower hd).mpr h) a
 
