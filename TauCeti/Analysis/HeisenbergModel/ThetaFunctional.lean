@@ -73,8 +73,8 @@ cover `G → W / Λ` is computed from the same expansion: the integrand at `g` i
   determined by its theta function.
 * `TauCeti.ReproducingModel.IsThetaFunctional.innerSL_eq_integral`: the inner product is the mean of
   the product of theta functions.
-* `TauCeti.ReproducingModel.IsThetaFunctional.isThetaFunctional_iff`: theta functionals are unique
-  up to a scalar of modulus one.
+* `TauCeti.ReproducingModel.IsThetaFunctional.isThetaFunctional_iff_exists_smul`: theta
+  functionals are unique up to a scalar of modulus one.
 * `TauCeti.ReproducingModel.IsThetaFunctional.innerSL_eq_integral_of_lift`: the inner product is the
   mean of the product of theta functions along any cover of `W / Λ`.
 * `TauCeti.ReproducingModel.IsLatticeInvariant.transport`,
@@ -478,8 +478,8 @@ theorem smul (hθ : IsThetaFunctional φ ν θ) {c : ℂ} (hc : ‖c‖ = 1) :
 
 /-- **Theta functionals are unique up to a phase**: given one theta functional `θ`, the theta
 functionals for the same lattice and measure are the multiples `c • θ` with `‖c‖ = 1`. -/
-theorem isThetaFunctional_iff (hφ : β.IsSelfDualLattice φ) (hθ : IsThetaFunctional φ ν θ) :
-    IsThetaFunctional φ ν θ' ↔ ∃ c : ℂ, ‖c‖ = 1 ∧ θ' = c • θ := by
+theorem isThetaFunctional_iff_exists_smul (hφ : β.IsSelfDualLattice φ)
+    (hθ : IsThetaFunctional φ ν θ) : IsThetaFunctional φ ν θ' ↔ ∃ c : ℂ, ‖c‖ = 1 ∧ θ' = c • θ := by
   refine ⟨fun hθ' ↦ ?_, fun ⟨c, hc, h⟩ ↦ h ▸ hθ.smul hc⟩
   obtain ⟨c, rfl⟩ : ∃ c : ℂ, θ' = c • θ := ⟨_, hθ.eq_smul hφ hθ'.isLatticeInvariant⟩
   refine ⟨c, ?_, rfl⟩
