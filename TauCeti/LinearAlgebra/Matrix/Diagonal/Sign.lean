@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.Rank
+public import Mathlib.LinearAlgebra.UnitaryGroup
 import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 
 /-!
@@ -20,6 +21,8 @@ least `Fintype.card p` times in `s`, `diag(s)` reindexes to the block-diagonal f
 
 ## Main results
 
+* `TauCeti.diagonal_intCast_units_mem_unitary`: over a commutative star ring, `diag(s)` is
+  unitary.
 * `TauCeti.rank_le_card_preimage_of_isotropic`: over a star-ordered field, the rank of a matrix
   isotropic for `diag(s)` is at most `Fintype.card (s ⁻¹' {ε})` for either sign `ε : ℤˣ`.
 * `TauCeti.card_le_card_preimage_of_leftInv_of_isotropic`: a left-invertible `n × p` isotropic
@@ -47,6 +50,15 @@ noncomputable section
 open Matrix Fintype
 
 namespace TauCeti
+
+/-- Over a commutative star ring `R`, the diagonal matrix `diag(s)` of a sign vector `s : n → ℤˣ`
+is unitary: each entry is `±1`, its own star and inverse. -/
+theorem diagonal_intCast_units_mem_unitary {R : Type*} [CommRing R] [StarRing R] {n : Type*}
+    [Fintype n] [DecidableEq n] (s : n → ℤˣ) :
+    diagonal (fun i ↦ ((s i : ℤ) : R)) ∈ unitary (Matrix n n R) := by
+  rw [Matrix.diagonal_mem_unitary, Pi.mem_unitary_iff]
+  intro i
+  rcases Int.units_eq_one_or (s i) with h | h <;> simp [h, Unitary.mem_iff]
 
 open scoped Classical in
 /-- Over a star-ordered field `𝕜`, if a matrix `X` is isotropic for the diagonal sign matrix

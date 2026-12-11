@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdeleMatrix
 public import TauCeti.Topology.Algebra.Group.Subgroup
 public import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.SecondCountable
 import TauCeti.LinearAlgebra.Matrix.Diagonal
+import TauCeti.LinearAlgebra.Matrix.Diagonal.Sign
 
 /-!
 # The adelic unitary group as a product over the places
@@ -78,13 +79,6 @@ open NumberField Matrix
 open scoped NumberField.AdeleRing
 
 namespace TauCeti
-
-/-- The diagonal matrix of a sign vector `s ∈ {±1}^ι` is unitary. -/
-theorem diagonal_intCast_units_mem_unitary {ι : Type*} [Fintype ι] [DecidableEq ι]
-    (s : ι → ℤˣ) : diagonal (fun i ↦ ((s i : ℤ) : ℂ)) ∈ unitary (Matrix ι ι ℂ) := by
-  rw [Matrix.diagonal_mem_unitary, Pi.mem_unitary_iff]
-  intro i
-  rcases Int.units_eq_one_or (s i) with h | h <;> simp [h, Unitary.mem_iff]
 
 /-! ### `G_∞(s)` as a product over the infinite places -/
 
