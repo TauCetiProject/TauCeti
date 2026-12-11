@@ -66,6 +66,8 @@ structure IsGaloisCovering [Finite Δ] : Prop where
 
 namespace IsGaloisCovering
 
+attribute [simp] comp_eq
+
 variable {c a} [Finite Δ]
 
 /-- The action of `Δ` preserves the fibres of `c` on points with values in any scheme. -/
