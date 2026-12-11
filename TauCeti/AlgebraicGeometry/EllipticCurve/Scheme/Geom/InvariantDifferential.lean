@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Basic
 public import TauCeti.AlgebraicGeometry.LineBundle.Cocycle
+import TauCeti.AlgebraicGeometry.AffineScheme.GammaSpec
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.VariableChange.OverScheme
 
 /-!
@@ -50,8 +51,17 @@ atlas. Under the twist, the generator of the line of `c₁` is `u` times that of
 
 ## Main results
 
+* `TauCeti.AlgebraicGeometry.PointedWeierstrassChart.toProjModel_projModelOver`,
+  `PointedWeierstrassChart.toProjModel_projModelBaseChange_modelIso_inv_toTotal` and
+  `PointedWeierstrassChart.toProjModel_projModelBaseChange_modelIso_inv_toBase`: the morphism
+  `toProjModel` lies over `Y ⟶ Spec Γ(Y, ⊤)` and, through the restriction of `X` to the base of
+  the chart, over `a : P ⟶ X` and `p ≫ f : P ⟶ c.base`.
 * `TauCeti.AlgebraicGeometry.PointedWeierstrassChart.isPullback_toProjModel`: `P` is the base change
   of the projective model along `Y ⟶ Spec Γ(Y, ⊤)`.
+* `TauCeti.AlgebraicGeometry.PointedWeierstrassChart.comp_toProjModel` and
+  `TauCeti.AlgebraicGeometry.PointedWeierstrassChart.toProjModel_comp_projModelBaseChange`:
+  `toProjModel` does not depend on the base change `P` and commutes with base change along
+  `Y' ⟶ Y`.
 * `TauCeti.AlgebraicGeometry.PointedWeierstrassChart.variableChange_spec` and
   `TauCeti.AlgebraicGeometry.PointedWeierstrassChart.eq_variableChange`: the change of
   variables between two charts is the unique one relating their projective models, on every base
@@ -70,49 +80,11 @@ atlas. Under the twist, the generator of the line of `c₁` is `u` times that of
 
 public section
 
-open CategoryTheory Limits AlgebraicGeometry WeierstrassCurve
+open CategoryTheory Limits AlgebraicGeometry WeierstrassCurve Opposite
 
 universe u
 
 namespace TauCeti.AlgebraicGeometry
-
-/-! ### Changes of variables between projective models -/
-
-section ProjModel
-
--- Two changes of variables inducing `j₂ = j₁ ≫ C` and `j₃ = j₂ ≫ C'` compose to `C * C'`.
-private theorem exists_eq_comp_mul {A : Type u} [CommRing A] {V₁ V₂ V₃ : WeierstrassCurve A}
-    {Z : Scheme.{u}} {j₁ : Z ⟶ V₁.projModel} {j₂ : Z ⟶ V₂.projModel} {j₃ : Z ⟶ V₃.projModel}
-    {C C' : VariableChange A} (h : C • V₂ = V₁) (h' : C' • V₃ = V₂)
-    (hj₂ : j₂ = j₁ ≫ eqToHom (congrArg projModel h.symm) ≫ (V₂.projModelVariableChangeIso C).hom)
-    (hj₃ : j₃ = j₂ ≫ eqToHom (congrArg projModel h'.symm) ≫
-      (V₃.projModelVariableChangeIso C').hom) :
-    ∃ h'' : (C * C') • V₃ = V₁, j₃ = j₁ ≫ eqToHom (congrArg projModel h''.symm) ≫
-      (V₃.projModelVariableChangeIso (C * C')).hom := by
-  subst h h'
-  refine ⟨mul_smul C C' V₃, ?_⟩
-  rw [hj₃, hj₂, projModelVariableChangeIso_mul]
-  simp
-
--- A change of variables inducing `j' = j ≫ C` induces the corresponding relation between
--- morphisms `k`, `k'` to the projective models with coefficients extended along `ψ`, lying over
--- `j` and `j'`.
-private theorem exists_eq_comp_map {A B : Type u} [CommRing A] [CommRing B] (ψ : A →+* B)
-    {V V' : WeierstrassCurve A} {Z Z' : Scheme.{u}} {j : Z ⟶ V.projModel} {j' : Z ⟶ V'.projModel}
-    {k : Z' ⟶ (V.map ψ).projModel} {k' : Z' ⟶ (V'.map ψ).projModel} {n : Z' ⟶ Z}
-    {C : VariableChange A} (h : C • V' = V)
-    (hC : j' = j ≫ eqToHom (congrArg projModel h.symm) ≫ (V'.projModelVariableChangeIso C).hom)
-    (hk : k ≫ V.projModelBaseChange ψ = n ≫ j) (hk' : k' ≫ V'.projModelBaseChange ψ = n ≫ j')
-    (hover : k ≫ (V.map ψ).projModelOver = k' ≫ (V'.map ψ).projModelOver) :
-    ∃ h' : C.map ψ • V'.map ψ = V.map ψ, k' = k ≫ eqToHom (congrArg projModel h'.symm) ≫
-      ((V'.map ψ).projModelVariableChangeIso (C.map ψ)).hom := by
-  subst h
-  refine ⟨map_variableChange V' C ψ, (V'.isPullback_projModelBaseChange ψ).hom_ext ?_ ?_⟩
-  · rw [hk', hC]
-    simp [projModelVariableChangeIso_hom_projModelBaseChange, reassoc_of% hk]
-  · simp [hover, eqToHom_projModelOver (map_variableChange V' C ψ).symm]
-
-end ProjModel
 
 namespace PointedWeierstrassChart
 
@@ -125,35 +97,35 @@ section Model
 variable (c : PointedWeierstrassChart π zero) {Y P : Scheme.{u}} {a : P ⟶ X} {p : P ⟶ Y}
   {f : Y ⟶ c.base}
 
--- The ring map `c.ring ⟶ Γ(Y, ⊤)` of `f ≫ c.baseIso.hom : Y ⟶ Spec c.ring`.
+-- The ring map `c.ring ⟶ Γ(Y, ⊤)` adjoint to `f ≫ c.baseIso.hom : Y ⟶ Spec c.ring` under the
+-- Γ–Spec adjunction.
 private noncomputable def coeffRingHom (f : Y ⟶ c.base) : c.ring →+* Γ(Y, ⊤) :=
-  ((Scheme.ΓSpecIso c.ring).inv ≫ (f ≫ c.baseIso.hom).appTop).hom
+  ((ΓSpec.adjunction.homEquiv Y (op c.ring)).symm (f ≫ c.baseIso.hom)).unop.hom
 
 private theorem toSpecΓ_specMap_coeffRingHom (f : Y ⟶ c.base) :
     Y.toSpecΓ ≫ Spec.map (CommRingCat.ofHom (c.coeffRingHom f)) = f ≫ c.baseIso.hom := by
-  rw [coeffRingHom, CommRingCat.ofHom_hom, Spec.map_comp, ← Scheme.toSpecΓ_naturality_assoc,
-    toSpecΓ_SpecMap_ΓSpecIso_inv, Category.comp_id]
-
--- A ring map `φ : R ⟶ Γ(Y, ⊤)` is recovered from `Y.toSpecΓ ≫ Spec.map φ` on global sections.
-private theorem ΓSpecIso_inv_comp_appTop {R : CommRingCat.{u}} {φ : R ⟶ Γ(Y, ⊤)}
-    {t : Y ⟶ Spec R} (ht : Y.toSpecΓ ≫ Spec.map φ = t) :
-    (Scheme.ΓSpecIso R).inv ≫ t.appTop = φ := by
-  subst ht
-  rw [Scheme.Hom.comp_appTop, Scheme.toSpecΓ_appTop, ← Category.assoc,
-    ← Scheme.ΓSpecIso_inv_naturality, Category.assoc, Iso.inv_hom_id, Category.comp_id]
+  have h := (ΓSpec.adjunction.homEquiv Y (op c.ring)).apply_symm_apply (f ≫ c.baseIso.hom)
+  rw [Adjunction.homEquiv_unit] at h
+  exact h
 
 -- `coeffRingHom f` is the only ring map whose `Spec` lies under `f ≫ c.baseIso.hom`.
 private theorem eq_coeffRingHom {φ : c.ring →+* Γ(Y, ⊤)}
     (hφ : Y.toSpecΓ ≫ Spec.map (CommRingCat.ofHom φ) = f ≫ c.baseIso.hom) :
-    φ = c.coeffRingHom f :=
-  congrArg CommRingCat.Hom.hom (ΓSpecIso_inv_comp_appTop hφ).symm
+    φ = c.coeffRingHom f := by
+  have h : ΓSpec.adjunction.homEquiv Y (op c.ring) (CommRingCat.ofHom φ).op =
+      f ≫ c.baseIso.hom :=
+    (ΓSpec.adjunction.homEquiv_unit _ _ _).trans hφ
+  have h' := (ΓSpec.adjunction.homEquiv Y (op c.ring)).symm_apply_apply (CommRingCat.ofHom φ).op
+  rw [h] at h'
+  exact congrArg (fun ψ ↦ ψ.unop.hom) h'.symm
 
--- Coefficient extension along `Y' ⟶ Y` composes with coefficient extension to `Y`.
-private theorem toSpecΓ_specMap_comp {R : CommRingCat.{u}} {Y' : Scheme.{u}} (g : Y' ⟶ Y)
-    {φ : R →+* Γ(Y, ⊤)} {t : Y ⟶ Spec R} (hφ : Y.toSpecΓ ≫ Spec.map (CommRingCat.ofHom φ) = t) :
-    Y'.toSpecΓ ≫ Spec.map (CommRingCat.ofHom (g.appTop.hom.comp φ)) = g ≫ t := by
-  rw [← hφ, CommRingCat.ofHom_comp, Spec.map_comp, CommRingCat.ofHom_hom,
-    ← Scheme.toSpecΓ_naturality_assoc]
+-- Coefficient extension of `c.coeffRingHom f` along `g : Y' ⟶ Y` lies under `g ≫ f`.
+private theorem toSpecΓ_specMap_comp_coeffRingHom {Y' : Scheme.{u}} (g : Y' ⟶ Y)
+    (f : Y ⟶ c.base) :
+    Y'.toSpecΓ ≫ Spec.map (CommRingCat.ofHom (g.appTop.hom.comp (c.coeffRingHom f))) =
+      (g ≫ f) ≫ c.baseIso.hom := by
+  rw [CommRingCat.ofHom_comp, CommRingCat.ofHom_hom g.appTop, Scheme.toSpecΓ_SpecMap_comp_appTop,
+    toSpecΓ_specMap_coeffRingHom, Category.assoc]
 
 -- The morphism from a base change `P` of `X` along `f ≫ c.baseMap` to the restriction of `X` to
 -- the base of `c`, lying over `f`.
@@ -197,6 +169,22 @@ private theorem toProjModel_projModelBaseChange :
       c.toPullbackCarrier hP ≫ c.modelIso.hom :=
   IsPullback.lift_fst _ _ _ _
 
+/-- Through the restriction of `X` to the base of `c`, the morphism `c.toProjModel hP φ hφ` lies
+over `a : P ⟶ X`. -/
+@[reassoc]
+theorem toProjModel_projModelBaseChange_modelIso_inv_toTotal :
+    c.toProjModel hP φ hφ ≫ c.equation.projModelBaseChange φ ≫ c.modelIso.inv ≫ c.toTotal =
+      a := by
+  rw [toProjModel_projModelBaseChange_assoc, Iso.hom_inv_id_assoc, toPullbackCarrier_toTotal]
+
+/-- Through the restriction of `X` to the base of `c`, the morphism `c.toProjModel hP φ hφ` lies
+over `p ≫ f : P ⟶ c.base`. -/
+@[reassoc]
+theorem toProjModel_projModelBaseChange_modelIso_inv_toBase :
+    c.toProjModel hP φ hφ ≫ c.equation.projModelBaseChange φ ≫ c.modelIso.inv ≫ c.toBase =
+      p ≫ f := by
+  rw [toProjModel_projModelBaseChange_assoc, Iso.hom_inv_id_assoc, toPullbackCarrier_toBase]
+
 /-- The morphism `c.toProjModel hP φ hφ` lies over `Y ⟶ Spec Γ(Y, ⊤)`. -/
 @[reassoc (attr := simp)]
 theorem toProjModel_projModelOver :
@@ -231,9 +219,9 @@ theorem toProjModel_zero {z : Y ⟶ P} (hza : z ≫ a = f ≫ c.baseMap ≫ zero
       projModelZero_projModelOver]
     exact (Category.comp_id _).symm
 
--- `c.toProjModel` does not depend on the base change `P`: a morphism of base changes over `Y`
--- commutes with it.
-private theorem comp_toProjModel {P' : Scheme.{u}} {a' : P' ⟶ X} {p' : P' ⟶ Y}
+/-- The morphism `c.toProjModel` does not depend on the base change `P`: a morphism `n` of base
+changes of `X` over `Y` commutes with it. -/
+theorem comp_toProjModel {P' : Scheme.{u}} {a' : P' ⟶ X} {p' : P' ⟶ Y}
     (hP' : IsPullback a' p' π (f ≫ c.baseMap)) {n : P' ⟶ P} (hna : n ≫ a = a') (hnp : n ≫ p = p') :
     n ≫ c.toProjModel hP φ hφ = c.toProjModel hP' φ hφ := by
   have hn : n ≫ c.toPullbackCarrier hP = c.toPullbackCarrier hP' :=
@@ -243,8 +231,11 @@ private theorem comp_toProjModel {P' : Scheme.{u}} {a' : P' ⟶ X} {p' : P' ⟶ 
       toProjModel_projModelBaseChange]
   · simp [reassoc_of% hnp]
 
--- `c.toProjModel` commutes with base change along `g : Y' ⟶ Y`.
-private theorem toProjModel_comp_projModelBaseChange {Y' P' : Scheme.{u}} {a' : P' ⟶ X}
+/-- The morphism `c.toProjModel` commutes with base change along `g : Y' ⟶ Y`: for a morphism `n`
+of base changes of `X` lying over `g`, the morphism over `Y'`, with coefficients extended along
+`g.appTop.hom.comp φ`, followed by the base change of projective models along `g.appTop.hom`, is
+`n ≫ c.toProjModel hP φ hφ`. -/
+theorem toProjModel_comp_projModelBaseChange {Y' P' : Scheme.{u}} {a' : P' ⟶ X}
     {p' : P' ⟶ Y'} (g : Y' ⟶ Y) (hP' : IsPullback a' p' π ((g ≫ f) ≫ c.baseMap))
     (hφ' : Y'.toSpecΓ ≫ Spec.map (CommRingCat.ofHom (g.appTop.hom.comp φ)) =
       (g ≫ f) ≫ c.baseIso.hom) {n : P' ⟶ P} (hna : n ≫ a = a') (hnp : n ≫ p = p' ≫ g) :
@@ -310,10 +301,12 @@ section VariableChangeOfCharts
 variable (c₁ c₂ : PointedWeierstrassChart π zero) {Y : Scheme.{u}} {f₁ : Y ⟶ c₁.base}
   {f₂ : Y ⟶ c₂.base}
 
--- On the base of a chart, `zero` is a section of `π`.
-private theorem baseMap_zero_comp (c : PointedWeierstrassChart π zero) :
-    c.baseMap ≫ zero ≫ π = c.baseMap := by
-  rw [← c.pulledZero_toTotal_assoc, c.isPullback.w, c.pulledZero_toBase_assoc]
+-- The base change of `X` along `f₁ ≫ c₁.baseMap` is one along `f₂ ≫ c₂.baseMap` when they agree.
+private theorem isPullback_of_eq (h : f₁ ≫ c₁.baseMap = f₂ ≫ c₂.baseMap) :
+    IsPullback (pullback.fst π (f₁ ≫ c₁.baseMap)) (pullback.snd π (f₁ ≫ c₁.baseMap)) π
+      (f₂ ≫ c₂.baseMap) := by
+  rw [← h]
+  exact .of_hasPullback π _
 
 -- `existsUnique_variableChange` for two charts of the same curve, with the section of the base
 -- change induced by `zero`; the two maps to `S` agree since `p` has a section.
@@ -327,7 +320,7 @@ private theorem existsUnique_variableChange_of_charts {P : Scheme.{u}} {a : P �
       c₂.toProjModel hP₂ φ₂ hφ₂ = c₁.toProjModel hP₁ φ₁ hφ₁ ≫ eqToHom (congrArg projModel h.symm) ≫
         ((c₂.equation.map φ₂).projModelVariableChangeIso C).hom := by
   obtain ⟨z, hzp, hza⟩ : ∃ z : Y ⟶ P, z ≫ p = 𝟙 Y ∧ z ≫ a = f₁ ≫ c₁.baseMap ≫ zero :=
-    ⟨hP₁.lift (f₁ ≫ c₁.baseMap ≫ zero) (𝟙 Y) (by simp [c₁.baseMap_zero_comp]),
+    ⟨hP₁.lift (f₁ ≫ c₁.baseMap ≫ zero) (𝟙 Y) (by simp),
       hP₁.lift_snd _ _ _, hP₁.lift_fst _ _ _⟩
   have h : f₁ ≫ c₁.baseMap = f₂ ≫ c₂.baseMap := by
     simpa [reassoc_of% hzp] using z ≫= (hP₁.w.symm.trans hP₂.w)
@@ -341,7 +334,7 @@ and `f₂ : Y ⟶ c₂.base` agreeing over `S`, the unique change of variables `
 noncomputable def variableChange (h : f₁ ≫ c₁.baseMap = f₂ ≫ c₂.baseMap) :
     VariableChange Γ(Y, ⊤) :=
   (existsUnique_variableChange_of_charts c₁ c₂ (.of_hasPullback π (f₁ ≫ c₁.baseMap))
-    (by rw [← h]; exact .of_hasPullback π _) (c₁.toSpecΓ_specMap_coeffRingHom f₁)
+    (isPullback_of_eq c₁ c₂ h) (c₁.toSpecΓ_specMap_coeffRingHom f₁)
     (c₂.toSpecΓ_specMap_coeffRingHom f₂)).exists.choose
 
 variable {P : Scheme.{u}} {a : P ⟶ X} {p : P ⟶ Y} (h : f₁ ≫ c₁.baseMap = f₂ ≫ c₂.baseMap)
@@ -361,10 +354,7 @@ theorem variableChange_spec :
   obtain rfl := c₁.eq_coeffRingHom hφ₁
   obtain rfl := c₂.eq_coeffRingHom hφ₂
   have hP₀ := IsPullback.of_hasPullback π (f₁ ≫ c₁.baseMap)
-  have hP₀' : IsPullback (pullback.fst π (f₁ ≫ c₁.baseMap)) (pullback.snd π (f₁ ≫ c₁.baseMap)) π
-      (f₂ ≫ c₂.baseMap) := by
-    rw [← h]
-    exact hP₀
+  have hP₀' := isPullback_of_eq c₁ c₂ h
   obtain ⟨hC, hm⟩ := (existsUnique_variableChange_of_charts c₁ c₂ hP₀ hP₀'
     (c₁.toSpecΓ_specMap_coeffRingHom f₁) (c₂.toSpecΓ_specMap_coeffRingHom f₂)).exists.choose_spec
   refine ⟨hC, ?_⟩
@@ -387,6 +377,7 @@ theorem eq_variableChange {C : VariableChange Γ(Y, ⊤)}
     (variableChange_spec c₁ c₂ h hP₁ hP₂ hφ₁ hφ₂)
 
 /-- **The change of variables from a chart to itself is `1`.** -/
+@[simp]
 theorem variableChange_self (c : PointedWeierstrassChart π zero) (g : Y ⟶ c.base) :
     variableChange c c (f₁ := g) (f₂ := g) rfl = 1 := by
   have hP := IsPullback.of_hasPullback π (g ≫ c.baseMap)
@@ -400,17 +391,15 @@ theorem variableChange_mul (c₃ : PointedWeierstrassChart π zero) {f₃ : Y �
     variableChange c₁ c₂ h₁₂ * variableChange c₂ c₃ h₂₃ =
       variableChange c₁ c₃ (h₁₂.trans h₂₃) := by
   have hP₁ := IsPullback.of_hasPullback π (f₁ ≫ c₁.baseMap)
-  have hP₂ : IsPullback (pullback.fst π (f₁ ≫ c₁.baseMap)) (pullback.snd π (f₁ ≫ c₁.baseMap)) π
-      (f₂ ≫ c₂.baseMap) := h₁₂ ▸ hP₁
-  have hP₃ : IsPullback (pullback.fst π (f₁ ≫ c₁.baseMap)) (pullback.snd π (f₁ ≫ c₁.baseMap)) π
-      (f₃ ≫ c₃.baseMap) := h₂₃ ▸ hP₂
+  have hP₂ := isPullback_of_eq c₁ c₂ h₁₂
+  have hP₃ := isPullback_of_eq c₁ c₃ (h₁₂.trans h₂₃)
   have hφ₁ := c₁.toSpecΓ_specMap_coeffRingHom f₁
   have hφ₂ := c₂.toSpecΓ_specMap_coeffRingHom f₂
   have hφ₃ := c₃.toSpecΓ_specMap_coeffRingHom f₃
   obtain ⟨hW₁₂, hm₁₂⟩ := variableChange_spec c₁ c₂ h₁₂ hP₁ hP₂ hφ₁ hφ₂
   obtain ⟨hW₂₃, hm₂₃⟩ := variableChange_spec c₂ c₃ h₂₃ hP₂ hP₃ hφ₂ hφ₃
   exact eq_variableChange c₁ c₃ _ hP₁ hP₃ hφ₁ hφ₃
-    (exists_eq_comp_mul hW₁₂ hW₂₃ hm₁₂ hm₂₃)
+    (exists_eq_comp_projModelVariableChangeIso_mul_hom hW₁₂ hW₂₃ hm₁₂ hm₂₃)
 
 /-- **The change of variables between two charts commutes with base change**: over `Y'`, along
 `g : Y' ⟶ Y`, it is the change of variables over `Y` with coefficients mapped along
@@ -420,8 +409,7 @@ theorem variableChange_comp {Y' : Scheme.{u}} (g : Y' ⟶ Y) :
         (by rw [Category.assoc, Category.assoc, h]) =
       (variableChange c₁ c₂ h).map g.appTop.hom := by
   have hP₁ := IsPullback.of_hasPullback π (f₁ ≫ c₁.baseMap)
-  have hP₂ : IsPullback (pullback.fst π (f₁ ≫ c₁.baseMap)) (pullback.snd π (f₁ ≫ c₁.baseMap)) π
-      (f₂ ≫ c₂.baseMap) := h ▸ hP₁
+  have hP₂ := isPullback_of_eq c₁ c₂ h
   have hsq := IsPullback.of_hasPullback (pullback.snd π (f₁ ≫ c₁.baseMap)) g
   have hP₁' : IsPullback (pullback.fst (pullback.snd π (f₁ ≫ c₁.baseMap)) g ≫
       pullback.fst π (f₁ ≫ c₁.baseMap)) (pullback.snd (pullback.snd π (f₁ ≫ c₁.baseMap)) g) π
@@ -435,12 +423,11 @@ theorem variableChange_comp {Y' : Scheme.{u}} (g : Y' ⟶ Y) :
     exact hsq.paste_horiz hP₂
   have hφ₁ := c₁.toSpecΓ_specMap_coeffRingHom f₁
   have hφ₂ := c₂.toSpecΓ_specMap_coeffRingHom f₂
-  have hφ₁' := toSpecΓ_specMap_comp g hφ₁
-  have hφ₂' := toSpecΓ_specMap_comp g hφ₂
-  rw [← Category.assoc] at hφ₁' hφ₂'
+  have hφ₁' := c₁.toSpecΓ_specMap_comp_coeffRingHom g f₁
+  have hφ₂' := c₂.toSpecΓ_specMap_comp_coeffRingHom g f₂
   obtain ⟨hW, hm⟩ := variableChange_spec c₁ c₂ h hP₁ hP₂ hφ₁ hφ₂
   exact (eq_variableChange c₁ c₂ _ hP₁' hP₂' hφ₁' hφ₂'
-    (exists_eq_comp_map g.appTop.hom hW hm
+    (exists_eq_comp_projModelVariableChangeIso_map_hom g.appTop.hom hW hm
       (c₁.toProjModel_comp_projModelBaseChange hP₁ _ hφ₁ g hP₁' hφ₁' rfl pullback.condition)
       (c₂.toProjModel_comp_projModelBaseChange hP₂ _ hφ₂ g hP₂' hφ₂' rfl pullback.condition)
       ((c₁.toProjModel_projModelOver hP₁' _ hφ₁').trans
@@ -464,13 +451,13 @@ noncomputable def differentialCocycle : UnitCocycle fun i ↦ (c i).baseMap wher
   appTop_val Y' Y g i₁ i₂ f₁ f₂ h := by
     dsimp only
     rw [variableChange_comp (c i₁) (c i₂) h g]
-    rfl
+    simp [VariableChange.map_u]
   val_self Y i g := by
     rw [variableChange_self (c i) g]
-    rfl
+    simp [VariableChange.one_def]
   val_mul Y i₁ i₂ i₃ f₁ f₂ f₃ h₁₂ h₂₃ := by
     rw [← variableChange_mul (c i₁) (c i₂) (c i₃) h₁₂ h₂₃]
-    rfl
+    simp [VariableChange.mul_def, Units.val_mul]
 
 @[simp]
 theorem differentialCocycle_val {Y : Scheme.{u}} {i₁ i₂ : ι} (f₁ : Y ⟶ (c i₁).base)

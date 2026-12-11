@@ -231,10 +231,16 @@ private theorem localι_comp_of_eq {A : Type u} [CommRing A] {φ : Γ(S, ⊤) �
     ∃ h' : C.map φ • W'.map φ = W.map φ, localι hX hg ≫ m =
       eqToHom (congrArg projModel h'.symm) ≫
         ((W'.map φ).projModelVariableChangeIso (C.map φ)).hom ≫ localι hX' hg := by
-  subst h
-  refine ⟨map_variableChange W' C φ, hX'.hom_ext ?_ ?_⟩
-  · simp [hC, projModelVariableChangeIso_hom_projModelBaseChange]
-  · simp [hm, eqToHom_projModelOver_assoc (map_variableChange W' C φ).symm]
+  -- `localι hX hg ≫ m` factors through `localι hX' hg` by a morphism of projective models, which
+  -- is the isomorphism induced by `C.map φ`.
+  have hP := isPullback_localι hX' hg
+  have hw : (localι hX hg ≫ m) ≫ p' = (W.map φ).projModelOver ≫ g := by
+    rw [Category.assoc, hm, localι_snd]
+  obtain ⟨h', hk⟩ := exists_eq_comp_projModelVariableChangeIso_map_hom φ h hC (k := 𝟙 _)
+    (k' := hP.lift _ _ hw) (n := localι hX hg) (by simp)
+    (by rw [← localι_fst hX' hg, hP.lift_fst_assoc, Category.assoc]) (by simp)
+  refine ⟨h', ?_⟩
+  rw [← hP.lift_fst _ _ hw, hk, Category.id_comp, Category.assoc]
 
 include hX hX' in
 /-- **Pointed isomorphisms of projective Weierstrass models over a scheme are changes of
