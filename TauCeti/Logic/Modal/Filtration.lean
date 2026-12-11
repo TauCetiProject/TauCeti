@@ -68,13 +68,13 @@ theorem card_quotient_agreeSetoid_le {Φ : Set (Formula α)} (hΦ : Φ.Finite) :
 variable {R V Φ}
 
 /-- The agreement relation is pointwise equivalence of satisfaction on the chosen formulas. -/
-theorem agreeSetoid_iff {x y : W} :
+@[simp] theorem agreeSetoid_iff {x y : W} :
     agreeSetoid R V Φ x y ↔ ∀ φ ∈ Φ, (Sat R V x φ ↔ Sat R V y φ) := by
   rw [agreeSetoid, Setoid.ker_def]
   simp only [Set.ext_iff, Set.mem_ofPred_eq, Subtype.forall]
 
 /-- Two quotient classes coincide exactly when the representatives agree on `Φ`. -/
-theorem agreeSetoid_mk_eq_iff {x y : W} :
+@[simp] theorem agreeSetoid_mk_eq_iff {x y : W} :
     Quotient.mk (agreeSetoid R V Φ) x = Quotient.mk _ y ↔
       ∀ φ ∈ Φ, (Sat R V x φ ↔ Sat R V y φ) :=
   Quotient.eq.trans agreeSetoid_iff
@@ -86,7 +86,7 @@ theorem mem_filtrationVal_iff {p : α} {q : Quotient (agreeSetoid R V Φ)} :
   Set.mem_image _ _ _
 
 /-- For a variable in `Φ`, the valuation at a class can be read at any representative. -/
-theorem mem_filtrationVal_iff_of_mem {p : α} (hp : var p ∈ Φ) (x : W) :
+@[simp] theorem mem_filtrationVal_iff_of_mem {p : α} (hp : var p ∈ Φ) (x : W) :
     Quotient.mk _ x ∈ filtrationVal R V Φ p ↔ x ∈ V p := by
   rw [mem_filtrationVal_iff]
   constructor
