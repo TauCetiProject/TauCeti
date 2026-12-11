@@ -1147,13 +1147,13 @@ private theorem exists_comp_positiveEndChart_eq_and_index_eq {H : Puncture → �
         (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x 1)
         (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x I) u
         (positiveEndChart q ζ) : ℝ × ℝ →ₗ[ℝ] F))
-    {C κ : ℝ} (hκ : 0 < κ)
+    {C κ : Puncture → ℝ} (hκ : ∀ q, 0 < κ q)
     (hux : ∀ q, ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1,
-      ‖(u ∘ positiveEndChart q) (s, t) - y q t‖ ≤ C * Real.exp (-(κ * s)))
+      ‖(u ∘ positiveEndChart q) (s, t) - y q t‖ ≤ C q * Real.exp (-(κ q * s)))
     (hdux : ∀ q, ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1,
       ‖fderiv ℝ (u ∘ positiveEndChart q) (s, t) - (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight
         ((imInnerSymplecticForm F).hamiltonianVectorField (positiveEndHamiltonian H q t)
-          (y q t))‖ ≤ C * Real.exp (-(κ * s)))
+          (y q t))‖ ≤ C q * Real.exp (-(κ q * s)))
     (hDu : ((imInnerSymplecticForm F).floerConformalSobolevOperator thricePuncturedSphereReal
       cylindricalWeight
       (fun _ _ ↦ (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap)
@@ -1200,7 +1200,7 @@ private theorem exists_comp_positiveEndChart_eq_and_index_eq {H : Puncture → �
       (hux q) (hdux q)
     obtain ⟨R, ⟨hw', hDR, hMR, hindR⟩, hR⟩ :=
       ((eventually_isFredholm_and_index_eq_preglueEnd_stationaryCylinder hH hHs (hX q)
-        (hy q) (hyp q) (hnd q) hw hT₀ hFw (abs_nonneg C) hκ hwx hdwx hDw hMw).and
+        (hy q) (hyp q) (hnd q) hw hT₀ hFw (abs_nonneg (C q)) (hκ q) hwx hdwx hDw hMw).and
         (eventually_gt_atTop (max T 1))).exists
     have hR1 : 1 < R := (le_max_right T 1).trans_lt hR
     refine ⟨_, hw', ⟨R + 1, by linarith, fun p hp ⟨σ, τ⟩ hσ ↦ ?_⟩, fun p hp z hz hpz ↦ ?_, hDR,
@@ -1228,7 +1228,7 @@ perturbation of `H`, with `J` tame, `C¹` along `u` and compatible with `ω` alo
 and `(K_s, K_t)` `C²` along `u`. Let `u` be `C³` on `S` and solve the Floer equation beyond the
 height `R` of every end, where `u ∘ φ'_q` converges to `y_q` in `C¹` at an exponential rate:
 `‖u(φ'_q(s, t)) - y_q(t)‖` and the distance from `d(u ∘ φ'_q)(s, t)` to the derivative
-`(σ, τ) ↦ τ X_{H'_q(t)}(y_q(t))` of the stationary cylinder are at most `C e^{-κ s}` on
+`(σ, τ) ↦ τ X_{H'_q(t)}(y_q(t))` of the stationary cylinder are at most `C_q e^{-κ_q s}` on
 `t ∈ [0, 1]` for all large `s`. Then the realization `D_u : W^{1,2}_0(S, F) → L²(S, F)` of the
 linearized Floer operator of `(J, K_s, K_t)` along `u` is Fredholm, of index
 
@@ -1269,13 +1269,13 @@ theorem isFredholm_floerConformalSobolevOperator_and_index_eq_sum_orbitConleyZeh
     (hF : ∀ q, ∀ z ∈ thricePuncturedSphereReal, R ≤ (positiveEndCoord q z).1 →
       IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (u z))
         ((imInnerSymplecticForm F).perturbedFDeriv Ks Kt u z : ℝ × ℝ →ₗ[ℝ] F))
-    {C κ : ℝ} (hκ : 0 < κ)
+    {C κ : Puncture → ℝ} (hκ : ∀ q, 0 < κ q)
     (hux : ∀ q, ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1,
-      ‖(u ∘ positiveEndChart q) (s, t) - y q t‖ ≤ C * Real.exp (-(κ * s)))
+      ‖(u ∘ positiveEndChart q) (s, t) - y q t‖ ≤ C q * Real.exp (-(κ q * s)))
     (hdux : ∀ q, ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1,
       ‖fderiv ℝ (u ∘ positiveEndChart q) (s, t) - (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight
         ((imInnerSymplecticForm F).hamiltonianVectorField (positiveEndHamiltonian H q t)
-          (y q t))‖ ≤ C * Real.exp (-(κ * s))) :
+          (y q t))‖ ≤ C q * Real.exp (-(κ q * s))) :
     ((imInnerSymplecticForm F).floerConformalSobolevOperator thricePuncturedSphereReal
       cylindricalWeight (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u).IsFredholm ∧
     (((imInnerSymplecticForm F).floerConformalSobolevOperator thricePuncturedSphereReal
@@ -1288,7 +1288,7 @@ theorem isFredholm_floerConformalSobolevOperator_and_index_eq_sum_orbitConleyZeh
   have hi : (imInnerSymplecticForm F).Compatible (AlmostComplexStructure.ofComplexModule F) :=
     imInnerSymplecticForm_compatible
   have hend (q : Puncture) :=
-    tendstoUniformlyOn_and_sliceDefect_of_norm_sub_le_exp (hHs₂ q) (hy q) hκ (hux q) (hdux q)
+    tendstoUniformlyOn_and_sliceDefect_of_norm_sub_le_exp (hHs₂ q) (hy q) (hκ q) (hux q) (hdux q)
   have hu₁ (z : ℝ × ℝ) (hz : z ∈ thricePuncturedSphereReal) : ContDiffAt ℝ 1 u z :=
     (hu.contDiffAt (isOpen_thricePuncturedSphereReal.mem_nhds hz)).of_le (by norm_num)
   -- Beyond the height `max R 2`, `u` solves the Floer equation of the pair-of-pants datum of `H`
