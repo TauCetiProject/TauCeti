@@ -330,9 +330,7 @@ and `46 * c + 23 + i` both hold `h (23 * c + i) % 2 ^ w`, for `c < 100` and `i <
 is stored twice so that the `23` values of a cycle of the generator `b`, read from any residue
 on, are consecutive fields. -/
 private noncomputable def table (w : ℕ) (h : ℕ → ℕ) : ℕ :=
-  Nat.rec (motive := fun _ ↦ ℕ → ℕ) (fun M ↦ M)
-    (fun n ih M ↦ Nat.force (Nat.lor M (Nat.shiftLeft
-      (Nat.land (h (labelAt n)) (Nat.sub (Nat.shiftLeft 1 w) 1)) (Nat.mul w n))) ih) 4600 0
+  Nat.packBitFields w (fun k ↦ h (labelAt k) % 2 ^ w) 4600 0
 
 /-- The table of positions of the generator `a`: field `k` of width `13` is the first position of
 the image under `aLabelTable` of the label at the position `k`. -/
@@ -635,33 +633,8 @@ private theorem adjLabel_iff_labelAt {p : ℕ} (hp : p < 2300) (q : ℕ) :
 /-- The fields of `table w h`. -/
 private theorem bitField_table (w : ℕ) (h : ℕ → ℕ) (k : ℕ) :
     Nat.bitField w (table w h) k = if k < 4600 then h (labelAt k) % 2 ^ w else 0 := by
-  have key : ∀ n M, Nat.bitField w (Nat.rec (motive := fun _ ↦ ℕ → ℕ) (fun M ↦ M)
-      (fun n ih M ↦ Nat.force (Nat.lor M (Nat.shiftLeft
-        (Nat.land (h (labelAt n)) (Nat.sub (Nat.shiftLeft 1 w) 1)) (Nat.mul w n))) ih) n M) k =
-      Nat.bitField w M k ||| if k < n then h (labelAt k) % 2 ^ w else 0 := by
-    intro n
-    induction n with
-    | zero => intro M; simp
-    | succ n ih =>
-      intro M
-      -- unfold one step of the recursion
-      change Nat.bitField w (Nat.force _ _) k = _
-      -- the field written at this step, as a write into the zero table
-      have hw : Nat.shiftLeft (Nat.land (h (labelAt n)) (Nat.sub (Nat.shiftLeft 1 w) 1))
-          (Nat.mul w n) = Nat.setBitField w 0 n (h (labelAt n) % 2 ^ w) := by
-        rw [Nat.land_eq, Nat.sub_eq, Nat.shiftLeft_eq', Nat.shiftLeft_eq', Nat.one_shiftLeft,
-          Nat.and_two_pow_sub_one_eq_mod, Nat.mul_eq, Nat.shiftLeft_eq, Nat.setBitField,
-          ite_eq_left (Nat.mod_lt _ (Nat.two_pow_pos w))]
-        simp
-      rw [Nat.force_eq, ih, Nat.lor_eq, Nat.bitField_or, hw, Nat.bitField_setBitField,
-        Nat.bitField_zero]
-      have hlt := Nat.mod_lt (h (labelAt n)) (Nat.two_pow_pos w)
-      rcases Nat.lt_trichotomy k n with hk | rfl | hk
-      · rw [ite_eq_right (by omega), ite_eq_left hk, ite_eq_left (by omega), Nat.or_zero]
-      · rw [ite_eq_left ⟨rfl, hlt⟩, ite_eq_right (lt_irrefl _), ite_eq_left (Nat.lt_succ_self _),
-          Nat.or_zero]
-      · rw [ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega), Nat.or_zero]
-  simpa [table] using key 4600 0
+  rw [table, Nat.bitField_packBitFields, Nat.bitField_zero]
+  simp [Nat.mod_lt _ (Nat.two_pow_pos w)]
 
 /-- The image under `aPos` of a position is the first position of the image under `aLabelTable`
 of its label. -/
