@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Topology.Sets.Opens
+public import Mathlib.Analysis.Convex.Star
+import Mathlib.Analysis.Normed.Module.Convex
 
 /-!
 # Open polydiscs
@@ -50,6 +52,17 @@ theorem polydisc_eq_bot_iff {c : ι → ℂ} {r : ι → ℝ} :
   rw [← TopologicalSpace.Opens.coe_inj, coe_polydisc, TopologicalSpace.Opens.coe_bot,
     Set.pi_eq_empty_iff']
   simp only [mem_univ, true_and, Metric.ball_eq_empty]
+
+/-- Every open polydisc `TauCeti.polydisc a r` is star-convex with respect to its centre `a` (it is
+convex and contains `a` when all radii are positive, and empty when some radius is nonpositive). -/
+theorem starConvex_polydisc (a : ι → ℂ) (r : ι → ℝ) :
+    StarConvex ℝ a (polydisc a r) := by
+  by_cases hr : ∃ i, r i ≤ 0
+  · rw [polydisc_eq_bot_iff.2 hr, TopologicalSpace.Opens.coe_bot]
+    exact starConvex_empty a
+  · push Not at hr
+    rw [coe_polydisc]
+    exact (convex_pi fun i _ ↦ convex_ball (a i) (r i)).starConvex fun i _ ↦ mem_ball_self (hr i)
 
 /-- Increasing the radii gives an inclusion of concentric polydiscs. -/
 theorem polydisc_mono {c : ι → ℂ} {r' r : ι → ℝ} (h : r' ≤ r) :

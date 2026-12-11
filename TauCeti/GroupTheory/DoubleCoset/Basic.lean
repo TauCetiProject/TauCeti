@@ -45,6 +45,8 @@ This file also records how membership in a double coset `HaK` interacts with mul
 * `DoubleCoset.doubleCoset_mul_subset_mul_doubleCoset`: the double coset `H (r w) K` of a product
   lies in the product `(H r L) (L w K)` of double cosets, for arbitrary sets `H`, `K` and any set
   `L` containing `1`, in any monoid.
+* `Submonoid.mem_of_mem_doubleCoset`: the double coset `H₁gH₂` of `g ∈ Δ` lies in the submonoid
+  `Δ` when `H₁` and `H₂` do.
 * `MonoidHom.exists_eq_mul_doubleCosetRep_mul`: factor an element through its representative
   in `φ(H) \ G / K`, with the left factor lifted to `H`.
 * `TauCeti.exists_mk_mul_eq_of_doubleCosetMk_eq`: if `HxK = HgK`, then `gK = (h * x) K` for some
@@ -268,6 +270,14 @@ theorem doubleCoset_mul_subset_mul_doubleCoset {M : Type*} [Monoid M] (B C D : S
   · exact mem_doubleCoset.mpr ⟨b₁, hb₁, 1, hC, by simp⟩
   · exact mem_doubleCoset.mpr ⟨1, hC, b₂, hb₂, by simp⟩
   · simp only [mul_assoc]
+
+/-- Every member of the double coset `H₁gH₂` of an element `g ∈ Δ` lies in `Δ` when `H₁` and `H₂`
+lie in `Δ`. -/
+theorem _root_.Submonoid.mem_of_mem_doubleCoset {Δ : Submonoid G} {H₁ H₂ : Subgroup G}
+    (h₁ : H₁.toSubmonoid ≤ Δ) (h₂ : H₂.toSubmonoid ≤ Δ) {g x : G} (hg : g ∈ Δ)
+    (hx : x ∈ doubleCoset g (H₁ : Set G) H₂) : x ∈ Δ := by
+  obtain ⟨a, ha, b, hb, rfl⟩ := mem_doubleCoset.mp hx
+  exact Δ.mul_mem (Δ.mul_mem (h₁ ha) hg) (h₂ hb)
 
 end DoubleCoset
 

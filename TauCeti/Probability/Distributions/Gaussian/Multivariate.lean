@@ -7,7 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Constructions.Projective
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
-public import TauCeti.Probability.Moments.Covariance
+public import TauCeti.Probability.Moments.Covariance.Basic
 
 import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Independence
 import Mathlib.Probability.Distributions.Gaussian.Fernique
@@ -18,11 +18,11 @@ import Mathlib.Probability.Kernel.MeasurableLIntegral
 # The covariance matrix of a multivariate Gaussian
 
 This file identifies the generic covariance matrix from
-`TauCeti.Probability.Moments.Covariance` with the covariance parameter of Mathlib's multivariate
-Gaussian, and records the centred multivariate Gaussian as the image of the standard Gaussian
-under the square root of its matrix parameter. It also records measurability of Gaussian laws
-with covariance scaled by a precision parameter, covariance under matrix-valued
-linear maps and characterizes independence of complementary coordinate blocks.
+`TauCeti.Probability.Moments.Covariance.Basic` with the covariance parameter of Mathlib's
+multivariate Gaussian, and records the centred multivariate Gaussian as the image of the standard
+Gaussian under the square root of its matrix parameter. It also records measurability of Gaussian
+laws with covariance scaled by a precision parameter, covariance under matrix-valued linear maps
+and characterizes independence of complementary coordinate blocks.
 
 `gaussianProjectiveFamily` extends the Gaussian projective family used in Mathlib's Brownian
 motion construction to arbitrary mean functions and positive-semidefinite covariance kernels.

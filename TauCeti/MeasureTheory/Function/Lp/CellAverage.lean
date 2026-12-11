@@ -31,8 +31,16 @@ For `p = ∞`, each cell average is bounded by the essential supremum of `f` on 
 `‖⨍_s f‖ₑ ≤ ‖f‖_{L^∞(μ|_s)}` (`TauCeti.enorm_setAverage_le_eLpNorm_top`), hence by `‖f‖_∞`.
 For disjoint cells covering a space of finite measure, `P` is the conditional expectation onto the
 σ-algebra they generate, which `TauCeti.MeasureTheory.condExpLp` provides on finite measure spaces;
-the operator here is built directly from set averages and needs no finiteness of the ambient
-measure.
+the operator here is built directly from the set averages `Set.setAverageLp` and needs no
+finiteness of the ambient measure.
+
+The contraction also holds in mixed norms. For a family `V t` of `Lᵖ(μ; E)` classes depending on
+a parameter `t` of a second measure space `(β, ν)` and a weight `w` on `β`, the `Lᵖ(μ)` seminorm of
+the function equal on `s i` to `‖t ↦ w t ‖⨍_{s i} V t‖‖_{Lᵖ(ν)}` is at most
+`‖t ↦ w t ‖V t‖_{Lᵖ(μ)}‖_{Lᵖ(ν)}` (`TauCeti.eLpNorm_sum_indicator_eLpNorm_mul_enorm_setAverage_le`):
+interchanging the two seminorms turns the left side into the `Lᵖ(ν)` seminorm of
+`t ↦ w t ‖P (V t)‖_{Lᵖ(μ)}`. With `ν = dt / t` and power weights, this bounds the weighted norms of
+cellwise averaged mean representations in real interpolation of Bochner spaces.
 
 The representative of `P f` is `∑ i, 𝟙_{s i} ⨍_{s i} f` almost everywhere
 (`TauCeti.coeFn_cellAverageLp`), which does not involve the exponent. Hence, for a fixed fibre `E`,
@@ -57,6 +65,8 @@ their cell values (Bergh–Löfström, proof of Theorem 5.1.2; Lions–Peetre, C
   `TauCeti.isIdempotentElem_cellAverageLp`: `P` is a projection onto the classes constant on each
   cell and zero off the cells.
 * `TauCeti.setIntegral_cellAverageLp`: `P` keeps the integral on each cell.
+* `TauCeti.eLpNorm_sum_indicator_eLpNorm_mul_enorm_setAverage_le`: the contraction in mixed
+  norms.
 * `ContinuousLinearMap.compLp_cellAverageLp`: `P` commutes with maps of the fibre.
 
 ## References
@@ -87,16 +97,14 @@ variable (𝕜 p μ) in
 (`TauCeti.norm_cellAverageLp_le`, `TauCeti.cellAverageLp_cellAverageLp`). -/
 def cellAverageLp (hs : ∀ i, MeasurableSet (s i)) (hμs : ∀ i, μ (s i) ≠ ∞) :
     Lp E p μ →L[𝕜] Lp E p μ :=
-  haveI : SMulCommClass 𝕜 ℝ E := .symm ℝ 𝕜 E
-  ∑ i, (μ.real (s i))⁻¹ •
-    (indicatorConstLpL 𝕜 p (hs i) (hμs i)).comp (Set.setIntegralLp (s i) (hμs i).lt_top)
+  ∑ i, (indicatorConstLpL 𝕜 p (hs i) (hμs i)).comp (Set.setAverageLp (s i) (hμs i).lt_top)
 
 variable (hs : ∀ i, MeasurableSet (s i)) (hμs : ∀ i, μ (s i) ≠ ∞)
 
 /-- The cell averaging operator replaces `f` by its average on each cell. -/
 theorem cellAverageLp_apply (f : Lp E p μ) :
     cellAverageLp 𝕜 p μ hs hμs f = ∑ i, indicatorConstLp p (hs i) (hμs i) (⨍ x in s i, f x ∂μ) := by
-  simp [cellAverageLp, setAverage_eq, indicatorConstLp_smul]
+  simp [cellAverageLp]
 
 /-- A representative of the cell average of `f` is `∑ i, 𝟙_{s i} ⨍_{s i} f`. -/
 theorem coeFn_cellAverageLp (f : Lp E p μ) :
@@ -156,6 +164,30 @@ theorem eNorm_cellAverageLp_le (hd : Pairwise (Function.onFun Disjoint s)) (f : 
 theorem norm_cellAverageLp_le (hd : Pairwise (Function.onFun Disjoint s)) (f : Lp E p μ) :
     ‖cellAverageLp 𝕜 p μ hs hμs f‖ ≤ ‖f‖ := by
   simpa only [eNorm_le_iff_norm_le] using eNorm_cellAverageLp_le hd f
+
+/-- **Cell averaging contracts mixed norms.** Let `V t` be `Lᵖ(μ; E)` classes depending on a
+parameter `t` of a measure space `(β, ν)`, and `w` a weight on `β`. For pairwise disjoint cells, the
+`Lᵖ(μ)` seminorm of the function equal on `s i` to `‖t ↦ w t ‖⨍_{s i} V t‖‖_{Lᵖ(ν)}` is at most
+`‖t ↦ w t ‖V t‖_{Lᵖ(μ)}‖_{Lᵖ(ν)}`. -/
+theorem eLpNorm_sum_indicator_eLpNorm_mul_enorm_setAverage_le {β : Type*} [MeasurableSpace β]
+    {ν : Measure β} (hs : ∀ i, MeasurableSet (s i)) (hμs : ∀ i, μ (s i) ≠ ∞)
+    (hd : Pairwise (Function.onFun Disjoint s)) {w : β → ℝ≥0∞} (hw : AEMeasurable w ν)
+    {V : β → Lp E p μ} (hV : AEStronglyMeasurable V ν) :
+    eLpNorm (fun a ↦ ∑ i, (s i).indicator
+        (fun _ ↦ eLpNorm (fun t ↦ w t * ‖⨍ x in s i, V t x ∂μ‖ₑ) p ν) a) p μ ≤
+      eLpNorm (fun t ↦ w t * ‖V t‖ₑ) p ν := by
+  have hP (t : β) : ∑ i, indicatorConstLp p (hs i) (hμs i) (⨍ x in s i, V t x ∂μ) =
+      cellAverageLp ℝ p μ hs hμs (V t) :=
+    (cellAverageLp_apply hs hμs (V t)).symm
+  rw [← eLpNorm_mul_eNorm_sum_indicatorConstLp hs hμs hd hw fun i ↦ by
+    simpa [Function.comp_def] using
+      (Set.setAverageLp (𝕜 := ℝ) (s i) (hμs i).lt_top).continuous.comp_aestronglyMeasurable hV]
+  simp_rw [hP]
+  have hm := (cellAverageLp ℝ p μ hs hμs).continuous.comp_aestronglyMeasurable hV
+  refine eLpNorm_mono_eNorm (hw.mul hm.eNorm).aestronglyMeasurable fun t ↦ ?_
+  simp only [eNorm_eq_self]
+  gcongr
+  exact eNorm_cellAverageLp_le hd (V t)
 
 omit [Fintype ι] [Fact (1 ≤ p)] in
 /-- The average on a cell `s i` of an indicator class `𝟙_{s j} c` of a pairwise disjoint family is

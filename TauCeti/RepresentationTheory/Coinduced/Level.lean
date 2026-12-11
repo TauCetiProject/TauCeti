@@ -99,7 +99,7 @@ theorem weightSpaceCoindEval_injective
 
 /-- The extension formula on one class does not depend on the factorization if the value
 is fixed by the stabilizer at the base point. -/
-theorem smul_apply_eq_of_mul_eq {x : G} {v : V}
+private theorem coindEval_eq_of_stabilizer_fixed {x : G} {v : V}
     (hv : ∀ (h : H) (k : K), φ h * x * k = x → χ k • ρ h v = v)
     {a b : H} {u w : K} (he : φ a * x * u = φ b * x * w) : χ u • ρ a v = χ w • ρ b v := by
   have hstab : φ (b⁻¹ * a) * x * (u * w⁻¹ : K) = x := by
@@ -139,7 +139,7 @@ theorem mem_range_weightSpaceCoindEval_iff
       have hp : g = φ p.1 * c q * p.2 := hg ▸ (φ.exists_eq_mul_doubleCosetRep_mul hc g).choose_spec
       calc
         F g = χ p.2 • ρ p.1 (m q) := by simp only [F, p, hg]
-        _ = χ k • ρ h (m q) := smul_apply_eq_of_mul_eq ρ φ χ (hm q) hp.symm
+        _ = χ k • ρ h (m q) := coindEval_eq_of_stabilizer_fixed ρ φ χ (hm q) hp.symm
     have hF : F ∈ coindV φ ρ := by
       rw [mem_coindV]
       intro h g

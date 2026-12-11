@@ -107,6 +107,12 @@ theorem finiteDatum_apply (x y : n → 𝔸ᶠ[E]) :
   ring
 
 variable {n} in
+/-- The finite Heisenberg datum `β_f(x, y) = ψ₀(½ y* x)` is jointly locally constant. -/
+theorem isLocallyConstant_finiteDatum :
+    IsLocallyConstant fun p : (n → 𝔸ᶠ[E]) × (n → 𝔸ᶠ[E]) ↦ W.finiteDatum n p.1 p.2 :=
+  isLocallyConstant_finiteHeisenbergDatum _ _
+
+variable {n} in
 /-- The square of `β_f` is `β_f(x, y)² = ψ₀(y* x)`. -/
 theorem finiteDatum_sq (x y : n → 𝔸ᶠ[E]) :
     (W.finiteDatum n x y : ℂ) ^ 2 = W.selfDualAddChar (star y ⬝ᵥ x) := by
