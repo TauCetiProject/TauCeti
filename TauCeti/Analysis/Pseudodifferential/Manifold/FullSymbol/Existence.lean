@@ -40,6 +40,10 @@ frequencies, so no such symbol exists.
 * `TauCeti.exists_forall_hasChartFullSymbol`: every point `x` of `M` lies in the source of a chart
   `eₓ` of the maximal atlas in which every classical pseudodifferential operator has a full symbol
   (`OpenPartialHomeomorph.exists_mem_maximalAtlas_target_subset_isCompact`).
+* `TauCeti.exists_locallyFinite_finsum_complexCutoffPullback_eq_one_forall_hasChartFullSymbol`:
+  on a σ-compact manifold, such charts carry cutoffs `φᵢ` whose pullbacks add up to `1` and cutoffs
+  `ψᵢ` equal to `1` near their supports, with locally finite chart preimages, as the patched
+  quantization `TauCeti.patchedQuantization` needs.
 * `TauCeti.sub_mem_smoothingPseudodifferentialOperators_iff_forall_hasChartFullSymbol`: two
   classical pseudodifferential operators of order `m` differ by an operator of order `-∞` exactly
   when every full symbol of the first, in every chart, is a full symbol of the second. Conversely,
@@ -62,7 +66,9 @@ open scoped ContDiff Manifold Distributions Topology
 
 namespace TauCeti
 
-variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
+universe u
+
+variable {n : ℕ} {M : Type u} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
   [T2Space M] {m : ℝ}
   {P P' : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ]
     C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯}
@@ -120,6 +126,29 @@ theorem exists_forall_hasChartFullSymbol :
       (E := CoordinateSpace n) (M := M) (n := ∞) isOpen_univ (mem_univ x)
   exact ⟨e, he, hx, fun m P hP x ↦
     exists_hasChartFullSymbol hP (he₁ x) (hK x) (hKe₁ x) (he x) (heK x) (hsymm x)⟩
+
+/-- **Charts with full symbols and cutoffs for patched quantizations.** On a σ-compact manifold
+there are charts `eᵢ` of the maximal atlas in which every classical pseudodifferential operator of
+every order `m` has a full symbol of order `m`, with cutoffs `φᵢ` whose pullbacks add up to `1`
+and cutoffs `ψᵢ` equal to `1` near their supports, whose chart preimages form a locally finite
+family. -/
+theorem exists_locallyFinite_finsum_complexCutoffPullback_eq_one_forall_hasChartFullSymbol
+    [SigmaCompactSpace M] :
+    ∃ (κ : Type u) (e : κ → OpenPartialHomeomorph M (CoordinateSpace n))
+      (he : ∀ i, e i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+      (φ ψ : (i : κ) → 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ)),
+      (LocallyFinite fun i ↦ (e i).symm '' (tsupport (φ i) ∪ tsupport (ψ i))) ∧
+        (∀ x, ∑ᶠ i, (e i).complexCutoffPullback (he i) (φ i) 1 x = 1) ∧
+        (∀ i, ∀ᶠ y in 𝓝ˢ (tsupport (φ i)), ψ i y = 1) ∧
+        ∀ (m : ℝ) (P : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ]
+          C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯),
+          P ∈ classicalPseudodifferentialOperators m → ∀ i,
+            ∃ a : ClassicalSymbol n ℂ ℂ m, HasChartFullSymbol P (he i) a := by
+  obtain ⟨e, he, hx, hfull⟩ := exists_forall_hasChartFullSymbol (n := n) (M := M)
+  obtain ⟨κ, c, φ, ψ, hS, hφ, hψ⟩ :=
+    exists_locallyFinite_finsum_complexCutoffPullback_eq_one_of_mem_source e he hx
+  exact ⟨κ, fun i ↦ e (c i), fun i ↦ he (c i), φ, ψ, hS, hφ, hψ,
+    fun m P hP i ↦ hfull m P hP (c i)⟩
 
 /-- **Operators are determined by their full symbols.** Two classical pseudodifferential operators
 `P` and `P'` of order `m` differ by an operator of order `-∞` exactly when every full symbol of

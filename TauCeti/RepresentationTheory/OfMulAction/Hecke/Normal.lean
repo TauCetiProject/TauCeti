@@ -108,11 +108,6 @@ private def toMonoidAlgebraLinearEquiv :
   right_inv f := MonoidAlgebra.coeff_injective (Finsupp.ext fun q ↦ by
     rw [LinearMap.toFun_eq_coe, coeff_toMonoidAlgebra, ofMonoidAlgebra_apply, inv_one, one_mul])
 
-private theorem toMonoidAlgebra_one : toMonoidAlgebra (1 : HeckeAlgebraLevel G U A) = 1 := by
-  classical
-  refine MonoidAlgebra.coeff_injective (Finsupp.ext fun q ↦ ?_)
-  simp [coeff_toMonoidAlgebra, MonoidAlgebra.one_def, Finsupp.single_apply, eq_comm]
-
 private theorem toMonoidAlgebra_mul (h₁ h₂ : HeckeAlgebraLevel G U A) :
     toMonoidAlgebra (h₁ * h₂) = toMonoidAlgebra h₁ * toMonoidAlgebra h₂ := by
   refine MonoidAlgebra.coeff_injective (Finsupp.ext fun z ↦ ?_)

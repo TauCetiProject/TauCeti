@@ -9,10 +9,10 @@ public import TauCeti.Analysis.Pseudodifferential.Manifold.PrincipalSymbol
 public import TauCeti.Analysis.Pseudodifferential.Symbol.WeakParameter.OperatorParametrix
 public import TauCeti.Analysis.Pseudodifferential.Manifold.Sobolev.Basic
 public import TauCeti.Geometry.Manifold.DifferentialOperator.ChartCompression.Schwartz
-import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
 import TauCeti.Analysis.Pseudodifferential.Manifold.Smoothing
 import TauCeti.Analysis.Pseudodifferential.Pseudolocality
 import TauCeti.Analysis.Pseudodifferential.Symbol.WeakParameter.Classical
+import TauCeti.Geometry.Manifold.DifferentialOperator.ChartCompression.Cutoff
 import TauCeti.Geometry.Manifold.MFDeriv.ModelChart
 
 /-!
@@ -414,39 +414,6 @@ private theorem complexCutoffPullback_one_mul_sub_smul_apply
       exact_mod_cast h
   · simp [OpenPartialHomeomorph.complexCutoffPullback_apply_of_notMem he _ _ hx]
 
-omit [ChartedSpace (CoordinateSpace n) M] [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
-/-- Schwartz cutoffs on a chart target: `κ = (1 - χ) θ` and a cutoff `χ₂` equal to `1` on the
-support of `φ`, with disjoint supports when `χ = 1` near the support of `φ`. -/
-private theorem exists_disjoint_tsupport_schwartzMap {φ χ θ : 𝓓(⟨e.target, e.open_target⟩, ℝ)}
-    (hχφ : ∀ᶠ y in 𝓝ˢ (tsupport φ), χ y = 1) :
-    ∃ κs χ₂s : 𝓢(CoordinateSpace n, ℂ), HasCompactSupport κs ∧ HasCompactSupport χ₂s ∧
-      Disjoint (tsupport κs) (tsupport χ₂s) ∧ (∀ y, κs y = ((1 - χ y) * θ y : ℝ)) ∧
-      ∀ y ∈ tsupport φ, χ₂s y = 1 := by
-  obtain ⟨V, hV, hφV, hVχ⟩ := mem_nhdsSet_iff_exists.1 hχφ
-  obtain ⟨χ₂, -, hχ₂φ, hχ₂V⟩ := TestFunction.exists_cutoff_tsupport_subset (n := ⊤)
-    (Ω := ⟨e.target, e.open_target⟩) φ.hasCompactSupport.isCompact (hV.inter e.open_target)
-    (subset_inter hφV φ.tsupport_subset) inter_subset_right
-  have hκc : HasCompactSupport (Complex.ofReal ∘ fun y ↦ (1 - χ y) * θ y) :=
-    (θ.hasCompactSupport.mono fun y hy h ↦ hy (by simp [h])).comp_left Complex.ofReal_zero
-  have hχ₂c : HasCompactSupport (Complex.ofReal ∘ χ₂) :=
-    χ₂.hasCompactSupport.comp_left Complex.ofReal_zero
-  set κs : 𝓢(CoordinateSpace n, ℂ) := hκc.toSchwartzMap
-    (Complex.ofRealCLM.contDiff.comp ((contDiff_const.sub χ.contDiff).mul θ.contDiff))
-  set χ₂s : 𝓢(CoordinateSpace n, ℂ) :=
-    hχ₂c.toSchwartzMap (Complex.ofRealCLM.contDiff.comp χ₂.contDiff)
-  have hκs : (κs : CoordinateSpace n → ℂ) = Complex.ofReal ∘ fun y ↦ (1 - χ y) * θ y :=
-    funext (HasCompactSupport.toSchwartzMap_toFun _ _)
-  have hχ₂s : (χ₂s : CoordinateSpace n → ℂ) = Complex.ofReal ∘ χ₂ :=
-    funext (HasCompactSupport.toSchwartzMap_toFun _ _)
-  -- `1 - χ` vanishes on `V`, which contains the support of `χ₂`.
-  have h₁ : tsupport κs ⊆ Vᶜ := closure_minimal
-    (fun y hy hyV ↦ hy (by simp [hκs, show χ y = 1 from hVχ hyV])) hV.isClosed_compl
-  have h₂ : tsupport χ₂s ⊆ V := by
-    rw [hχ₂s]
-    exact (tsupport_comp_subset Complex.ofReal_zero _).trans (hχ₂V.trans inter_subset_left)
-  refine ⟨κs, χ₂s, hκs ▸ hκc, hχ₂s ▸ hχ₂c, Disjoint.mono h₁ h₂ disjoint_compl_left,
-    fun y ↦ by simp [hκs], fun y hy ↦ by simp [hχ₂s, hχ₂φ.self_of_nhdsSet y hy]⟩
-
 omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
 /-- **A local quantization, read on `M`.** For a weakly parameter-dependent symbol `A` of
 frequency order `m` vanishing outside a compact set `K`, the pullbacks `g(r) u` through `θ` of
@@ -491,7 +458,8 @@ private theorem exists_norm_chartReading_one_sub_mul_le
           (quantizeSchwartzValue (A.toSymbol r.property).coefficient
             (e.cutoffPushforwardSchwartz he φ u)) (Symbol.contDiff_quantizeSchwartzValue _ _)))‖ ≤
         C * ‖chartReading hc Φ s u‖ := by
-  obtain ⟨κs, χ₂s, hκc, hχ₂c, hκχ₂, hκs, hχ₂φ⟩ := exists_disjoint_tsupport_schwartzMap (θ := θ) hχφ
+  obtain ⟨κs, χ₂s, hκc, hχ₂c, hκχ₂, hκs, hχ₂φ⟩ :=
+    OpenPartialHomeomorph.exists_disjoint_tsupport_schwartzMap (θ := θ) hχφ
   set K : ℕ := ⌈t - s + m⌉₊
   have hb := Symbol.hasCompactSpatialSupport_ofSpatial_smul_id (V := ℂ) hχ₂c
   -- In the chart, `(1 - χ) θ Op(A(r)) = Op(R_K(κ A(r), χ₂))` on the inputs `φ (u ∘ e⁻¹)`.
@@ -611,18 +579,9 @@ private theorem exists_norm_chartReading_sub_smul_sub_le
           (g r u - (r : ℂ) • P (g r u) - e.complexCutoffPullback he φ 1 * u)‖ ≤
         C * ‖chartReading hc Φ s u‖ := by
   -- A cutoff `χ` with `χ = 1` near the support of `φ` and `ψ = 1` near the support of `χ`.
-  obtain ⟨U, hU, hφU, hUψ⟩ := mem_nhdsSet_iff_exists.1 hφψ
-  obtain ⟨χ, -, hχφ, hχU⟩ := TestFunction.exists_cutoff_tsupport_subset (n := ⊤)
-    (Ω := ⟨e.target, e.open_target⟩) φ.hasCompactSupport.isCompact (hU.inter e.open_target)
-    (subset_inter hφU φ.tsupport_subset) inter_subset_right
+  obtain ⟨χ, hχφ, hχψ, hψχ⟩ := e.exists_complexCutoffPullback_mul_eq_and_disjoint he hφψ
   set ψ' := e.complexCutoffPullback he ψ 1
   set χ' := e.complexCutoffPullback he χ 1
-  have hχψ : χ' * ψ' = χ' :=
-    OpenPartialHomeomorph.complexCutoffPullback_one_mul_complexCutoffPullback_one_of_tsupport_subset
-      he fun y hy ↦ hUψ (hχU hy).1
-  have hψχ : Disjoint (tsupport ⇑(1 - ψ')) (tsupport χ') :=
-    (OpenPartialHomeomorph.disjoint_tsupport_complexCutoffPullback_one_sub he
-      (mem_nhdsSet_iff_exists.2 ⟨U, hU, hχU.trans inter_subset_left, hUψ⟩)).symm
   -- `(1 - χ) g` is uniformly smoothing, and `g` loses `m` orders.
   have hS (t : ℝ) : ∃ C, ∀ (r : R) u,
       ‖chartReading hc Φ t ((1 - χ') * g r u)‖ ≤ C * ‖chartReading hc Φ s u‖ := by
@@ -763,9 +722,9 @@ theorem exists_norm_chartReading_patchedRightNormalizedResolventParametrix_le
       (R := R i) (Symbol.ofSpatial (fun x ↦ ψ₁ i x • ContinuousLinearMap.id ℂ ℂ)
         ((ψ₁ i).contDiff.smul contDiff_const))).comp
           (WeakParameterSymbol.rightNormalizedResolventParametrix (p i) (hp i) N))
-    (fun r x hx ξ ↦ by
-      simp [WeakParameterSymbol.toSymbol_comp, WeakParameterSymbol.toSymbol_ofSymbol,
-        image_eq_zero_of_notMem_tsupport hx]) s
+    (fun r x hx ξ ↦
+      WeakParameterSymbol.coefficient_toSymbol_ofSymbol_ofSpatial_comp_eq_zero_of_notMem_tsupport
+        (ψ₁ i).contDiff _ r.property hx ξ) s
   refine ⟨∑ i, C i, fun r hr u ↦ ?_⟩
   rw [patchedRightNormalizedResolventParametrix_apply, map_sum, Finset.sum_mul]
   refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun i _ ↦ ?_)
@@ -834,9 +793,9 @@ theorem exists_isParameterElliptic_patchedRightNormalizedResolventParametrix_sub
   choose C hC using fun i ↦ exists_norm_chartReading_sub_smul_sub_le hP hφ (he i) (hφψ i)
     (hθψ i) (hψ₁θ i) (R := R ⊓ ⟨Metric.ball 0 (r₀ i), Metric.isOpen_ball⟩)
     (fun r hr ↦ (mem_ball_zero_iff.1 hr.2).le) _
-    (fun r x hx ξ ↦ by
-      simp [WeakParameterSymbol.toSymbol_comp, WeakParameterSymbol.toSymbol_ofSymbol,
-        image_eq_zero_of_notMem_tsupport hx])
+    (fun r x hx ξ ↦
+      WeakParameterSymbol.coefficient_toSymbol_ofSymbol_ofSpatial_comp_eq_zero_of_notMem_tsupport
+        (ψ₁ i).contDiff _ r.property hx ξ)
     _ (fun _ _ ↦ rfl) (τ i) (hτs i) (hid i) s
   refine ⟨∑ i, C i, fun r hr u ↦ ?_⟩
   -- Sum the errors of the charts; the `φᵢ ∘ eᵢ` add up to `1`.

@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.Normed.Module.Multilinear.Curry
 public import TauCeti.Analysis.Sobolev.GraphStep.Basic
-public import TauCeti.Analysis.Sobolev.WeakDeriv.Iterated
+public import TauCeti.Analysis.Sobolev.WeakDeriv.Iterated.Basic
 import Mathlib.Data.Fin.Tuple.Sort
 import Mathlib.MeasureTheory.SpecificCodomains.Pi
 import Mathlib.Topology.Algebra.Module.FiniteDimension
@@ -102,6 +102,7 @@ weak derivatives.
   graph, with its classical iterated derivatives as weak ones.
 * `TauCeti.sobolevGraphCoordinatesL`, `TauCeti.norm_le_mul_sum_norm_sobolevGraphCoordinatesL_apply`,
   `TauCeti.sum_norm_sobolevGraphCoordinatesL_apply_le`,
+  `TauCeti.antilipschitz_sobolevGraphCoordinatesL`,
   `TauCeti.isClosed_range_sobolevGraphCoordinatesL`: the weak partial derivatives in the coordinates
   of a basis, the equivalence of their norm with the graph norm, and the closedness of their range.
 
@@ -127,9 +128,10 @@ public section
 
 noncomputable section
 
+open MeasureTheory TopologicalSpace
+
 namespace TauCeti
 
-open MeasureTheory TopologicalSpace
 open scoped ENNReal
 
 universe u v
@@ -1017,21 +1019,29 @@ theorem norm_le_mul_sum_norm_sobolevGraphCoordinatesL_apply (b : Module.Basis ι
           (fun _ _ => by positivity) (Finset.mem_univ n)
     _ = _ := by simp only [← Finset.mul_sum, Fintype.sum_sigma, sobolevGraphCoordinatesL_apply]
 
+/-- **The coordinate map is antilipschitz.** The graph norm of `u` is at most the constant of
+`TauCeti.norm_le_mul_sum_norm_sobolevGraphCoordinatesL_apply`, times the number of coordinates,
+times the norm of the family of weak partial derivatives `∂ᵅu`, `|α| ≤ k`. -/
+theorem antilipschitz_sobolevGraphCoordinatesL (b : Module.Basis ι ℝ E) :
+    AntilipschitzWith
+      ((∑ n : Fin (k + 1), (‖(b.equivFunL : E →L[ℝ] ι → ℝ)‖ * Fintype.card ι) ^ (n : ℕ)) *
+        Fintype.card (Σ n : Fin (k + 1), {w : Fin n → ι // Monotone w})).toNNReal
+      (sobolevGraphCoordinatesL (μ := μ) (Ω := Ω) (p := p) (X := X) b k) :=
+  ContinuousLinearMap.antilipschitz_of_bound _ fun u => by
+    refine (norm_le_mul_sum_norm_sobolevGraphCoordinatesL_apply b u).trans ?_
+    rw [Real.coe_toNNReal _ (by positivity), mul_assoc]
+    gcongr
+    exact (Pi.sum_norm_apply_le_norm _).trans_eq (nsmul_eq_mul _ _)
+
 omit [Fintype ι] in
 /-- **The coordinate map has closed range.** The weak partial derivatives `∂ᵅu`, `|α| ≤ k`, of the
 elements `u` of the graph of order `k` form a closed subspace of the finite product of copies of
 `Lᵖ(Ω; X)`. -/
 theorem isClosed_range_sobolevGraphCoordinatesL [Finite ι] (b : Module.Basis ι ℝ E) (k : ℕ) :
-    IsClosed (Set.range (sobolevGraphCoordinatesL (μ := μ) (Ω := Ω) (p := p) (X := X) b k)) := by
+    IsClosed (Set.range (sobolevGraphCoordinatesL (μ := μ) (Ω := Ω) (p := p) (X := X) b k)) :=
   have := Fintype.ofFinite ι
-  set A := ∑ n : Fin (k + 1), (‖(b.equivFunL : E →L[ℝ] ι → ℝ)‖ * Fintype.card ι) ^ (n : ℕ)
-  set N := Fintype.card (Σ n : Fin (k + 1), {w : Fin n → ι // Monotone w})
-  refine (ContinuousLinearMap.antilipschitz_of_bound (K := (A * N).toNNReal) _
-    fun u => ?_).isClosed_range (ContinuousLinearMap.uniformContinuous _)
-  refine (norm_le_mul_sum_norm_sobolevGraphCoordinatesL_apply b u).trans ?_
-  rw [Real.coe_toNNReal _ (by positivity), mul_assoc]
-  gcongr
-  exact (Pi.sum_norm_apply_le_norm _).trans_eq (nsmul_eq_mul _ _)
+  (antilipschitz_sobolevGraphCoordinatesL b).isClosed_range
+    (ContinuousLinearMap.uniformContinuous _)
 
 end CoordinateWords
 

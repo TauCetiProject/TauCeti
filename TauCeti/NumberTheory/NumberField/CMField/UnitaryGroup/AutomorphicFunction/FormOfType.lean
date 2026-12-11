@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AutomorphicFunction
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Haar
 
 /-!
 # Forms of a type on adelic unitary groups
@@ -32,6 +33,9 @@ that depend on a kernel `e` on the archimedean group `G_∞(s)`.
 
 * `TauCeti.adelicUnitaryGroup.infiniteConv_comp_mul_ofFinite`: right convolution over the real
   points commutes with right translation by `G_f`.
+* `TauCeti.adelicUnitaryGroup.continuous_infiniteConv`,
+  `TauCeti.adelicUnitaryGroup.norm_infiniteConv_le`: for integrable `k` and bounded continuous `F`,
+  `R(k)F` is continuous and bounded by `‖k‖₁ ‖F‖`.
 
 ## Attribution
 
@@ -41,6 +45,12 @@ Ported from leanprover-community/riemann-hypothesis at bc0e48a9c6,
 (https://github.com/lsernau/grh-lean, Apache 2.0). Here forms of type `e` are a
 subrepresentation of the bounded automorphic functions
 `TauCeti.FramedHermitianSpace.boundedAutomorphicRepresentation`, and the measure is a parameter.
+
+`TauCeti.adelicUnitaryGroup.norm_infiniteConv_le` and
+`TauCeti.adelicUnitaryGroup.continuous_infiniteConv` are adapted from TauCetiProject/TauCeti#48700,
+the case of bounded continuous functions of `New.continuous_realConv` in
+`src/Lib/Adelic/AutomorphicForms/RealConvolution.lean` of grh-lean at `72fead1`
+(Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
@@ -108,6 +118,28 @@ theorem infiniteConv_add (hk : Integrable k μ) (F F' : adelicUnitaryGroup E s �
   simp only [infiniteConv_apply, FunLike.coe_add, Pi.add_apply, mul_add]
   exact integral_add (integrable_mul_comp_mul_ofInfinite hk F g)
     (integrable_mul_comp_mul_ofInfinite hk F' g)
+
+omit [OpensMeasurableSpace (infiniteAdelicUnitaryGroup E s)] in
+/-- **Right convolution over the real points is bounded**: `|R(k)F(g)| ≤ ‖k‖₁ ‖F‖` for integrable
+`k` and bounded continuous `F`. -/
+theorem norm_infiniteConv_le (hk : Integrable k μ) (F : adelicUnitaryGroup E s →ᵇ ℂ)
+    (g : adelicUnitaryGroup E s) :
+    ‖infiniteConv μ k F g‖ ≤ (∫ z, ‖k z‖ ∂μ) * ‖F‖ := by
+  rw [infiniteConv_apply, ← integral_mul_const]
+  exact norm_integral_le_of_norm_le (hk.norm.mul_const _)
+    (Filter.Eventually.of_forall fun _ ↦ norm_mul_le_of_le le_rfl (F.norm_coe_le_norm _))
+
+/-- **Right convolution over the real points is continuous** for integrable `k` and bounded
+continuous `F`, by dominated convergence. -/
+theorem continuous_infiniteConv (hk : Integrable k μ) (F : adelicUnitaryGroup E s →ᵇ ℂ) :
+    Continuous (infiniteConv μ k F) :=
+  (continuous_of_dominated (bound := fun z ↦ ‖k z‖ * ‖F‖)
+    (fun g ↦ (integrable_mul_comp_mul_ofInfinite hk F g).aestronglyMeasurable)
+    (fun _ ↦ Filter.Eventually.of_forall fun _ ↦ norm_mul_le_of_le le_rfl (F.norm_coe_le_norm _))
+    (hk.norm.mul_const _)
+    (Filter.Eventually.of_forall fun z ↦ continuous_const.mul
+      (F.continuous.comp (continuous_mul_const (ofInfinite E s z))))).congr
+    fun g ↦ (infiniteConv_apply F g).symm
 
 omit [OpensMeasurableSpace (infiniteAdelicUnitaryGroup E s)] in
 /-- Right convolution over the real points is homogeneous. -/

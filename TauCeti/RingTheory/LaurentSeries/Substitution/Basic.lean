@@ -58,8 +58,6 @@ coefficient, carries `f (φ)` to the substitution of the image of `φ` into the 
   `TauCeti.LaurentSeries.coeff_neg_one_substAlgHom_mul_derivative` when
   `φ.order = 1`.
 * `TauCeti.LaurentSeries.substAlgHom_comp_substAlgHom`: `(f (φ)) (ψ) = f (φ (ψ))`.
-* `TauCeti.LaurentSeries.substAlgHom_apply_of_eq_X`: substituting a series equal to `X` is the
-  identity.
 * `TauCeti.LaurentSeries.coe_substAlgEquiv`: for a formal coordinate, the substitution automorphism
   `substAlgEquiv φ` is `substAlgHom`.
 * `TauCeti.LaurentSeries.mapRingHom_substAlgHom`: naturality of substitution under
@@ -321,11 +319,6 @@ theorem substAlgHom_X :
   refine AlgHom.toRingHom_injective (IsFractionRing.ringHom_ext (A := K⟦X⟧) fun f ↦ ?_)
   rw [RingHom.coe_coe, RingHom.coe_coe, _root_.LaurentSeries.coe_algebraMap, substAlgHom_coe,
     X_subst, AlgHom.id_apply]
-
-/-- Substituting a series equal to `X` is the identity, whatever the proofs of its hypotheses. -/
-theorem substAlgHom_apply_of_eq_X (h : φ = X) (f : K⸨X⸩) : substAlgHom hφ hφ₀ f = f := by
-  subst h
-  simp
 
 /-- The ramified substitution `X ↦ X ^ e`, for `e ≠ 0`, multiplies all exponents by `e`: it is the
 exponent embedding `HahnSeries.embDomainRingHom` along `n ↦ e * n`. -/

@@ -229,15 +229,6 @@ theorem isClosed_range_floerConformalSobolevOperator_exchangePerturbation_preglu
     ω.isComplexLinearMap_perturbedFDeriv_exchangePerturbation_preglueAffineEnd hH hHd hc₀ hc₁
       hJeq_inf hx₁ hxp hu hF hv hvp hvF hR
   have hR₁ {r : ℝ} (hr : max R₁ (R + 2) ≤ r) : R₁ ≤ r := (le_max_left _ _).trans hr
-  -- The end structures are values of `J` on `S`, hence compatible.
-  have hJec (q : Puncture) (t : ℝ) (y : V) : ω.Compatible (Je q t y) := by
-    rcases eq_or_ne q inf with rfl | hq
-    · have h := hJc _ (positiveEndChart_inf_add_mem_thricePuncturedSphereReal (ζ := (max R₁ 1, t))
-        (abs_le.2 ⟨by linarith, hc₁⟩) (le_max_right R₁ 1)) y
-      rwa [hJeq_inf (max R₁ 1, t) (le_max_left _ _)] at h
-    · have h := hJc _ (positiveEndChart_mem_thricePuncturedSphereReal (q := q)
-        (z := (max R₁ 1, t)) (zero_lt_one.trans_le (le_max_right R₁ 1))) y
-      rwa [hJeq q hq (max R₁ 1, t) (le_max_left _ _)] at h
   -- The orbits at the ends of `w_R` are those of `u` on the input ends and `y` on the output end.
   have hx' : ∀ q t, HasDerivAt (update x inf y q)
       (ω.hamiltonianVectorField (positiveEndHamiltonian H q t) (update x inf y q t)) t :=
@@ -251,7 +242,8 @@ theorem isClosed_range_floerConformalSobolevOperator_exchangePerturbation_preglu
       (ω.timeDependentHamiltonianFlow (positiveEndHamiltonian H q) (hX q) 0 1) (xq 0)).2
       ⟨hndy, hnd⟩
   refine ω.isClosed_range_floerConformalSobolevOperator_exchangePerturbation hH hHs hc₀ hc₁ hX hx'
-    hnd' hJe (fun q t ↦ hJec q t _) (R₁ := max R₁ (R + 2)) (fun q hq ζ hζ ↦ hJeq q hq ζ (hR₁ hζ))
+    hnd' hJe (fun q t ↦ ω.compatible_of_eq_on_recentered_ends (abs_le.2 ⟨by linarith, hc₁⟩) hJc
+      hJeq hJeq_inf q t _) (R₁ := max R₁ (R + 2)) (fun q hq ζ hζ ↦ hJeq q hq ζ (hR₁ hζ))
     (fun ζ hζ ↦ hJeq_inf ζ (hR₁ hζ)) (fun z hz ↦ hJ z hz _)
     (fun z hz ↦ (contDiffOn_preglueAffineEnd_inf (n := 1) one_ne_zero hx₁ hxp hv hvp
       (by linarith) isOpen_thricePuncturedSphereReal hu).contDiffAt

@@ -9,13 +9,20 @@ public import Mathlib.Data.Nat.Choose.Multinomial
 public import Mathlib.Data.Nat.Factorization.Defs
 public import Mathlib.Data.Nat.Log
 import Mathlib.Data.Nat.Choose.Factorization
+import Mathlib.RingTheory.MvPolynomial.Basic
 
 /-!
-# Multiplicities of primes in multinomial coefficients
+# Multinomial coefficients
 
-Successively choosing the parts of a multinomial coefficient lets us apply the binomial
-multiplicity bound from Kummer's theorem to each choice. The resulting size bound is useful
-for clearing multinomial denominators in a local ring.
+* Successively choosing the parts of a multinomial coefficient lets us apply the binomial
+  multiplicity bound from Kummer's theorem to each choice. The resulting size bound is useful
+  for clearing multinomial denominators in a local ring.
+* Grouping the ordered `k`-tuples `t` with entries in a finite set `s` by their occurrence counts
+  `i ↦ #{j | t j = i}` turns a sum over tuples of a function of these counts into a sum over the
+  antidiagonal `s.piAntidiag k`, in which the count vector `α` has multiplicity
+  `Nat.multinomial s α`. For `f i e = x i ^ e` this is the multinomial theorem. In the method of
+  moments it regroups the expansion of a `k`-th power of a sum of independent variables by the
+  multiplicity with which each variable occurs.
 -/
 
 public section
@@ -40,5 +47,32 @@ theorem factorization_multinomial_le_mul_log {ι : Type*} (s : Finset ι) (a : �
         add_le_add Nat.factorization_choose_le_log
           (ih.trans (Nat.mul_le_mul_left _ (Nat.log_mono_right (Nat.le_add_left _ _))))
       _ = _ := by rw [← one_add_mul, Nat.add_comm 1, Nat.sub_add_cancel hcard]
+
+/-- A sum over the ordered `k`-tuples `t` with entries in `s` of a product of terms
+`f i (#{j | t j = i})`, depending only on how often each `i ∈ s` occurs in `t`, is the sum over the
+count vectors `α ∈ s.piAntidiag k` of `Nat.multinomial s α * ∏ i ∈ s, f i (α i)`: exactly
+`Nat.multinomial s α` tuples have count vector `α`. For `f i e = x i ^ e` both sides are expansions
+of `(∑ i ∈ s, x i) ^ k`, by `Finset.sum_pow'` and `Finset.sum_pow_eq_sum_piAntidiag`. -/
+theorem sum_piFinset_prod_card_filter_eq_sum_piAntidiag {ι R : Type*} [DecidableEq ι]
+    [CommSemiring R] (s : Finset ι) (f : ι → ℕ → R) (k : ℕ) :
+    ∑ t ∈ Fintype.piFinset fun _ : Fin k => s, ∏ i ∈ s, f i #{j | t j = i} =
+      ∑ α ∈ s.piAntidiag k, Nat.multinomial s α * ∏ i ∈ s, f i (α i) := by
+  -- Apply to both expansions of `(∑ i ∈ s, X i) ^ k` the linear functional sending each monomial
+  -- `∏ i ∈ s, X i ^ x i` to `∏ i ∈ s, f i (x i)`.
+  let L := (MvPolynomial.basisMonomials ι R).constr R fun d => ∏ i ∈ s, f i (d i)
+  have hL (x : ι → ℕ) : L (∏ i ∈ s, MvPolynomial.X i ^ x i) = ∏ i ∈ s, f i (x i) := by
+    have := (MvPolynomial.basisMonomials ι R).constr_basis R (fun d => ∏ i ∈ s, f i (d i))
+      (Finsupp.indicator s fun i _ => x i)
+    rw [MvPolynomial.coe_basisMonomials] at this
+    rw [MvPolynomial.prod_X_pow, this]
+    exact prod_congr rfl fun i hi => by simp [Finsupp.indicator_of_mem hi]
+  have key := congrArg L ((sum_pow' s (MvPolynomial.X (R := R)) k).symm.trans
+    (sum_pow_eq_sum_piAntidiag s _ k))
+  simp only [map_sum, ← nsmul_eq_mul, map_nsmul, hL] at key
+  simp only [nsmul_eq_mul] at key
+  rw [← key]
+  refine sum_congr rfl fun t ht => ?_
+  rw [← prod_fiberwise_of_maps_to' fun j _ => Fintype.mem_piFinset.1 ht j]
+  simp only [prod_const, hL]
 
 end Finset

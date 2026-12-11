@@ -39,6 +39,14 @@ On the image of `K_nᴹ(F)` the transfer is multiplication by the degree:
 by `[F⟮a⟯ : F]` on `K_0ᴹ = ℤ` (`TauCeti.MilnorK.simpleTransfer_degreeZeroEquiv`), and for `a ∈ F`
 `N_{a/F}(res x) = x` (`TauCeti.MilnorK.simpleTransfer_degreeMap_algebraMap_of_mem_bot`).
 
+More generally the transfer is linear over `K_*ᴹ(F)`: the **projection formula**
+`N_{a/F}(res x · y) = x · N_{a/F}(y)` holds for `x ∈ K_iᴹ(F)` and `y ∈ K_jᴹ(F⟮a⟯)`
+(`TauCeti.MilnorK.coe_simpleTransfer_map_algebraMap_mul`), and likewise for each `N_π`
+(`TauCeti.MilnorK.coe_ratFuncPlaceTransfer_map_algebraMap_mul`). If `w` has residue `y` at `π` and
+zero at the other finite places, then `x w` has residue `res_π x · y` at `π` and zero at the other
+finite places, since the residues are linear over `K_*ᴹ(F)`, and its residue at infinity is
+`x ∂_∞(w)`.
+
 ## Main definitions
 
 * `TauCeti.MilnorK.ratFuncTransfer F n`: the transfer `N : ⊕_π K_nᴹ(F[t]/(π)) → K_nᴹ(F)` with
@@ -67,11 +75,15 @@ by `[F⟮a⟯ : F]` on `K_0ᴹ = ℤ` (`TauCeti.MilnorK.simpleTransfer_degreeZer
   `[F⟮a⟯ : F]`.
 * `TauCeti.MilnorK.simpleTransfer_degreeMap_algebraMap_of_mem_bot`: for `a ∈ F`,
   `N_{a/F}(res x) = x`.
+* `TauCeti.MilnorK.coe_ratFuncPlaceTransfer_map_algebraMap_mul`,
+  `TauCeti.MilnorK.coe_simpleTransfer_map_algebraMap_mul`: the projection formulas
+  `N_π(res_π x · y) = x · N_π(y)` and `N_{a/F}(res x · y) = x · N_{a/F}(y)`.
 
 ## References
 
 * C. A. Weibel, *The K-book: An Introduction to Algebraic K-Theory*, Graduate Studies in
-  Mathematics 145 (2013), §III.7.5: Definition 7.5, Weil's formula 7.5.1 and Corollary 7.5.3.
+  Mathematics 145 (2013), §III.7.5: Definition 7.5, Weil's formula 7.5.1, the projection formula
+  7.5.2 and Corollary 7.5.3.
 * J. Milnor, *Algebraic K-theory and quadratic forms*, Invent. Math. 9 (1970), 318–344, §2.
 -/
 
@@ -236,6 +248,37 @@ theorem ratFuncPlaceTransfer_degreeMap_algebraMap (π : {π : F[X] // π.Monic �
     (fun p hp ↦ ratFuncResidue_map_C_mul_ofUnit_of_ne hp x)]
   simp [RatFunc.coe_polyUnit, RatFunc.intDegree_polynomial, Nat.cast_comm]
 
+/-- **The projection formula at a finite place**: `N_π(res_π x · y) = x · N_π(y)` for
+`x ∈ K_iᴹ(F)` and `y ∈ K_jᴹ(F[t]/(π))`, where `res_π x` is the image of `x` in `K_iᴹ(F[t]/(π))`;
+here `z` is `res_π x · y`, as an element of degree `i + j`. -/
+theorem coe_ratFuncPlaceTransfer_map_algebraMap_mul (π : {π : F[X] // π.Monic ∧ Irreducible π})
+    {i j : ℕ} (x : degree F i) (y : degree (F[X] ⧸ Ideal.span {(π : F[X])}) j)
+    (z : degree (F[X] ⧸ Ideal.span {(π : F[X])}) (i + j))
+    (hz : (z : MilnorK (F[X] ⧸ Ideal.span {(π : F[X])})) =
+      map (algebraMap F (F[X] ⧸ Ideal.span {(π : F[X])})) (x : MilnorK F) *
+        (y : MilnorK (F[X] ⧸ Ideal.span {(π : F[X])}))) :
+    (ratFuncPlaceTransfer F (i + j) π z : MilnorK F) = x * ratFuncPlaceTransfer F j π y := by
+  classical
+  -- A class `w` with residue `y` at `π` and zero at the other finite places.
+  obtain ⟨w, hw⟩ := ratFuncTotalResidue_surjective j (DirectSum.of
+    (fun π : {π : F[X] // π.Monic ∧ Irreducible π} ↦ degree (F[X] ⧸ Ideal.span {(π : F[X])}) j)
+    π y)
+  have hπ : ratFuncResidue F π.property.2 w = y := by
+    rw [← coe_ratFuncTotalResidue_apply, hw, DirectSum.of_eq_same]
+  have hp (p : {π : F[X] // π.Monic ∧ Irreducible π}) (hne : p ≠ π) :
+      ratFuncResidue F p.property.2 w = 0 := by
+    rw [← coe_ratFuncTotalResidue_apply, hw, DirectSum.of_eq_of_ne _ _ _ hne,
+      ZeroMemClass.coe_zero]
+  -- The class `x w` has residue `res_π x · y` at `π` and zero at the other finite places.
+  have hxw : map RatFunc.C (x : MilnorK F) * w ∈ degree (RatFunc F) (i + j + 1) := by
+    rw [add_assoc]
+    exact SetLike.mul_mem_graded (map_mem_degree _ x.property) w.property
+  rw [coe_ratFuncPlaceTransfer_eq_neg_ratFuncInftyResidue (y := ⟨_, hxw⟩)
+      (by rw [ratFuncResidue_map_C_mul, hπ, hz])
+      (fun p hne ↦ by rw [ratFuncResidue_map_C_mul, hp p hne, mul_zero]),
+    ratFuncInftyResidue_map_C_mul, coe_ratFuncPlaceTransfer_eq_neg_ratFuncInftyResidue hπ hp,
+    mul_neg]
+
 /-! ### The simple transfer of a finite simple extension -/
 
 section Simple
@@ -285,6 +328,17 @@ theorem coe_simpleTransfer_eq_neg_ratFuncInftyResidue {n : ℕ} (h : IsIntegral 
   exact coe_ratFuncPlaceTransfer_eq_neg_ratFuncInftyResidue (hπ.trans (coe_degreeMap _ n x).symm)
     fun p hp' ↦ hp p fun he ↦ hp' (Subtype.ext (he.trans (coe_minpolyPlace h).symm))
 
+/-- Read through `F⟮a⟯ ≅ F[t]/(π)`, the image in `K_*ᴹ(F⟮a⟯)` of a class of `K_*ᴹ(F)` is its image
+in `K_*ᴹ(F[t]/(π))`. -/
+private theorem map_adjoinRootEquivAdjoin_symm_map_algebraMap (h : IsIntegral F a)
+    (x : MilnorK F) :
+    map ((IntermediateField.adjoinRootEquivAdjoin F h).symm : F⟮a⟯ →+* AdjoinRoot _)
+        (map (algebraMap F F⟮a⟯) x) = map (algebraMap F (AdjoinRoot (minpoly F a))) x := by
+  have hcomp : ((IntermediateField.adjoinRootEquivAdjoin F h).symm :
+      F⟮a⟯ →+* AdjoinRoot _).comp (algebraMap F F⟮a⟯) = algebraMap F (AdjoinRoot (minpoly F a)) :=
+    RingHom.ext fun c ↦ by simp
+  rw [← RingHom.comp_apply, ← map_comp, hcomp]
+
 /-- **The simple transfer on the image of `K_nᴹ(F)`**: `N_{a/F}(res x) = [F⟮a⟯ : F] x` for
 `x ∈ K_nᴹ(F)`, where `res x` is the image of `x` in `K_nᴹ(F⟮a⟯)`. -/
 @[simp]
@@ -294,11 +348,8 @@ theorem simpleTransfer_degreeMap_algebraMap {n : ℕ} (h : IsIntegral F a) (x : 
   have hx : degreeMap ((IntermediateField.adjoinRootEquivAdjoin F h).symm : F⟮a⟯ →+* AdjoinRoot _) n
       (degreeMap (algebraMap F F⟮a⟯) n x) =
         degreeMap (algebraMap F (AdjoinRoot (minpoly F a))) n x := by
-    have hcomp : ((IntermediateField.adjoinRootEquivAdjoin F h).symm :
-        F⟮a⟯ →+* AdjoinRoot _).comp (algebraMap F F⟮a⟯) = algebraMap F (AdjoinRoot (minpoly F a)) :=
-      RingHom.ext fun c ↦ by simp
     apply Subtype.ext
-    rw [coe_degreeMap, coe_degreeMap, coe_degreeMap, ← RingHom.comp_apply, ← map_comp, hcomp]
+    rw [coe_degreeMap, coe_degreeMap, coe_degreeMap, map_adjoinRootEquivAdjoin_symm_map_algebraMap]
   rw [simpleTransfer_apply, IntermediateField.adjoin.finrank h, hx]
   exact ratFuncPlaceTransfer_degreeMap_algebraMap (minpolyPlace h) x
 
@@ -321,6 +372,19 @@ theorem simpleTransfer_degreeMap_algebraMap_of_mem_bot {n : ℕ} (h : IsIntegral
     simpleTransfer h n (degreeMap (algebraMap F F⟮a⟯) n x) = x := by
   rw [simpleTransfer_degreeMap_algebraMap, IntermediateField.finrank_eq_one_iff.2
     (IntermediateField.adjoin_simple_eq_bot_iff.2 ha), one_smul]
+
+/-- **The projection formula** for the simple transfer: `N_{a/F}(res x · y) = x · N_{a/F}(y)` for
+`x ∈ K_iᴹ(F)` and `y ∈ K_jᴹ(F⟮a⟯)`, where `res x` is the image of `x` in `K_iᴹ(F⟮a⟯)`; here `z` is
+`res x · y`, as an element of degree `i + j`. -/
+theorem coe_simpleTransfer_map_algebraMap_mul (h : IsIntegral F a) {i j : ℕ} (x : degree F i)
+    (y : degree F⟮a⟯ j) (z : degree F⟮a⟯ (i + j))
+    (hz : (z : MilnorK F⟮a⟯) = map (algebraMap F F⟮a⟯) (x : MilnorK F) * (y : MilnorK F⟮a⟯)) :
+    (simpleTransfer h (i + j) z : MilnorK F) = x * simpleTransfer h j y := by
+  rw [simpleTransfer_apply, simpleTransfer_apply]
+  refine coe_ratFuncPlaceTransfer_map_algebraMap_mul _ x _ _ ?_
+  rw [coe_degreeMap, coe_degreeMap, hz, map_mul, map_adjoinRootEquivAdjoin_symm_map_algebraMap]
+  -- `AdjoinRoot (minpoly F a)` is `F[t]/(π)` by definition.
+  rfl
 
 end Simple
 

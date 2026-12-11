@@ -7,6 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.Noetherian
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Basic
+public import TauCeti.AlgebraicGeometry.IdealSheaf.Stalk
 public import TauCeti.AlgebraicGeometry.Scheme.CodimensionOnePoint
 import Mathlib.AlgebraicGeometry.Properties
 import Mathlib.RingTheory.KrullDimension.NonZeroDivisors
@@ -89,6 +90,34 @@ theorem IsEffectiveCartier.topologicalKrullDim_subscheme_le (hI : I.IsEffectiveC
   refine (ENat.WithBot.add_le_add_natCast_right_iff (c := 1)).mp ?_
   rw [Nat.cast_one]
   exact h.trans ((TauCeti.coheight_le_topologicalKrullDim _).trans (by simpa using hX))
+
+/-- Away from codimension one on a scheme of dimension at most one, an effective
+Cartier divisor has unit stalk. -/
+theorem IsEffectiveCartier.stalkIdeal_eq_top_of_coheight_ne_one
+    (hI : I.IsEffectiveCartier) (hdim : topologicalKrullDim X ≤ 1)
+    {x : X} (hx : coheight x ≠ 1) : I.stalkIdeal x = ⊤ := by
+  apply hI.stalkIdeal_eq_top_of_coheight_eq_zero
+  have hxle : coheight x ≤ 1 := by
+    exact_mod_cast (TauCeti.coheight_le_topologicalKrullDim x).trans hdim
+  exact Order.lt_one_iff.mp (lt_of_le_of_ne hxle hx)
+
+/-- The support of an effective Cartier divisor on a scheme of dimension at most
+one consists of codimension-one points. -/
+theorem IsEffectiveCartier.coheight_eq_one_of_mem_support
+    (hI : I.IsEffectiveCartier) (hdim : topologicalKrullDim X ≤ 1)
+    {x : X} (hx : x ∈ I.support) : coheight x = 1 := by
+  by_contra h
+  exact (I.mem_support_iff_stalkIdeal_ne_top x).mp hx
+    (hI.stalkIdeal_eq_top_of_coheight_ne_one hdim h)
+
+/-- The points of an effective Cartier divisor on a scheme of dimension at most one
+are closed. -/
+theorem IsEffectiveCartier.isClosed_singleton_of_mem_support
+    (hI : I.IsEffectiveCartier) (hdim : topologicalKrullDim X ≤ 1)
+    {x : X} (hx : x ∈ I.support) : IsClosed {x} :=
+  TauCeti.isClosed_singleton_of_forall_coheight_le_one_of_coheight_eq_one
+    (fun y ↦ by exact_mod_cast (TauCeti.coheight_le_topologicalKrullDim y).trans hdim)
+    (hI.coheight_eq_one_of_mem_support hdim hx)
 
 /-- **The components of an effective Cartier divisor have codimension one.** On a locally
 Noetherian scheme, a point of an effective Cartier divisor with no proper generization in the

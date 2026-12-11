@@ -43,6 +43,18 @@ spaces `𝒞^s = B^s_{∞,∞}`, and for positive non-integer `s = k + α` the H
   section of a `C^{k,α}` section of `F`, then `u` is the distributional section of a `C^{j,α}`
   section of `E` (`exists_memHolderSection_ofSection_eq_of_extendBundleDistributionCLM_eq`, in the
   namespace `TauCeti.IsSectionClassicalElliptic`).
+* On a compact manifold, the action of `P` as a **bounded operator** from the Besov space
+  `B^s_{p,q}` of a square chart partition `A` of the dual-density bundle of `E` to the Besov space
+  `B^{s - m}_{p,q}` of one `B` of `F`
+  (`TauCeti.SquareChartPartition.besovSectionPseudodifferentialCLM`), for every real `s` and `m`;
+  for `p = q = ∞` this is the bounded operator `𝒞^s → 𝒞^{s - m}` between the Hölder–Zygmund spaces
+  of distributional sections. It restricts to the little Besov spaces `b^s_{p,∞} → b^{s - m}_{p,∞}`
+  (`TauCeti.SquareChartPartition.littleBesovSectionPseudodifferentialCLM`).
+* The **elliptic estimate** on these spaces: if `P` is elliptic and `r ≤ s`, then
+  `‖u‖_{B^s_{p,q}} ≤ C (‖P u‖_{B^{s - m}_{p,q}} + ‖u‖_{B^r_{p,q}})` for every distributional
+  section `u` of `E` in `B^s_{p,q}`
+  (`exists_norm_le_mul_norm_besovSectionPseudodifferentialCLM_add`, in the namespace
+  `TauCeti.IsSectionClassicalElliptic`).
 
 ## The argument
 
@@ -60,6 +72,12 @@ manifold
 (`TauCeti.FiniteBundleAtlas.exists_memHolderSection_ofSection_eq_iff_forall_isLocallyMemBesovAt`).
 The global Besov spaces are local Besov regularity at every point
 (`TauCeti.SquareChartPartition.memBesov_iff_forall_isLocallyMemBesovAt`).
+
+The bounded operator comes from the closed graph theorem: the image of `u`, tested on a
+dual-density test `Φ` of `F`, is `u` tested on `Pᵗ Φ`, which depends continuously on `u`. For the
+elliptic estimate, take a parametrix `Q` of order `-m` with `R = Q ∘ P - 1` of order `-N`,
+`N ≥ s - r`. Then `u = Q (P u) - R u` on distributional sections, and `Q` and `R` are bounded
+`B^{s - m}_{p,q} → B^s_{p,q}` and `B^r_{p,q} → B^s_{p,q}`.
 
 ## References
 
@@ -272,7 +290,190 @@ theorem memBesov_extendBundleDistributionCLM_iff
   rw [B.memBesov_iff_forall_isLocallyMemBesovAt φ, A.memBesov_iff_forall_isLocallyMemBesovAt φ]
   exact forall_congr' fun _ ↦ hPe.isLocallyMemBesovAt_extendBundleDistributionCLM_iff hP
 
+omit [Fact (1 ≤ q)] in
+variable {A} in
+/-- **Little Besov mapping of pseudodifferential operators on distributional sections.** Let `A`
+and `B` be square chart partitions of the dual-density bundles of `E` and `F`. If a distributional
+section `u` of `E` is `b^s_{p,∞}` with respect to `A`, then its image `P u` under a classical
+pseudodifferential operator `P : Γ(E) → Γ(F)` of order `m` is `b^{s - m}_{p,∞}` with respect to
+`B`, for all `1 ≤ p ≤ ∞`. For `p = ∞` this is the order shift `c^s → c^{s - m}` on the little
+Hölder–Zygmund spaces of distributional sections. -/
+theorem MemLittleBesov.extendBundleDistributionCLM_sectionPseudodifferentialCLM
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    {u : BundleDistribution 𝓘(ℝ, CoordinateSpace n) M V E} (hu : A.MemLittleBesov φ s p u) :
+    B.MemLittleBesov φ (s - m) p
+      ((sectionPseudodifferentialCLM P hP).extendBundleDistributionCLM u) :=
+  (B.memLittleBesov_iff_forall_isLocallyMemLittleBesovAt φ).2 fun x ↦
+    ((A.memLittleBesov_iff_forall_isLocallyMemLittleBesovAt φ).1 hu
+      x).extendBundleDistributionCLM_sectionPseudodifferentialCLM hP
+
+/-- The image under `P` of an element of the Besov space `B^s_{p,q}` of `A`, as an element of the
+Besov space `B^{s - m}_{p,q}` of `B`, as a linear map. -/
+private def besovSectionPseudodifferentialLinearMap (φ : ContDiffBump (0 : CoordinateSpace n))
+    (s : ℝ) (p q : ℝ≥0∞) [Fact (1 ≤ p)] [Fact (1 ≤ q)]
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) :
+    A.besovSpace φ s p q →ₗ[ℝ] B.besovSpace φ (s - m) p q :=
+  (B.besovSpaceEquiv φ (s - m) p q).symm.toLinearMap ∘ₗ LinearMap.codRestrict _
+    ((sectionPseudodifferentialCLM P hP).extendBundleDistributionCLM.toLinearMap ∘ₗ
+      A.besovToDistribution φ s p q) fun u ↦ (B.mem_memBesovSubmodule φ (s - m) p q).2
+    ((A.memBesov_besovToDistribution φ u).extendBundleDistributionCLM_sectionPseudodifferentialCLM
+      B hP)
+
+private theorem besovToDistribution_besovSectionPseudodifferentialLinearMap
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (u : A.besovSpace φ s p q) :
+    B.besovToDistribution φ (s - m) p q
+        (besovSectionPseudodifferentialLinearMap A B φ s p q hP u) =
+      (sectionPseudodifferentialCLM P hP).extendBundleDistributionCLM
+        (A.besovToDistribution φ s p q u) := by
+  simp [besovSectionPseudodifferentialLinearMap]
+
+/-- **Pseudodifferential operators between Besov spaces of distributional sections.** For square
+chart partitions `A` and `B` of the dual-density bundles of `E` and `F` and a classical
+pseudodifferential operator `P : Γ(E) → Γ(F)` of order `m`, the action of `P` on distributional
+sections is a bounded operator from the Besov space `B^s_{p,q}` of `A` to the Besov space
+`B^{s - m}_{p,q}` of `B`, for every real `s` and `1 ≤ p, q ≤ ∞`
+(`TauCeti.SquareChartPartition.besovToDistribution_besovSectionPseudodifferentialCLM`). For
+`p = q = ∞` this is the bounded operator `𝒞^s → 𝒞^{s - m}` between the Hölder–Zygmund spaces of
+distributional sections. -/
+def besovSectionPseudodifferentialCLM (φ : ContDiffBump (0 : CoordinateSpace n)) (s : ℝ)
+    (p q : ℝ≥0∞) [Fact (1 ≤ p)] [Fact (1 ≤ q)]
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) :
+    A.besovSpace φ s p q →L[ℝ] B.besovSpace φ (s - m) p q :=
+  -- The image of `u`, tested on a dual-density test `Φ`, is `u` tested on `Pᵗ Φ`, so it depends
+  -- continuously on `u`; hence the graph is closed.
+  ⟨besovSectionPseudodifferentialLinearMap A B φ s p q hP,
+    (besovSectionPseudodifferentialLinearMap A B φ s p q hP).continuous_of_injective_comp_eq
+      (continuous_pi fun Φ ↦ A.continuous_besovToDistribution_apply φ s p q
+        ((sectionPseudodifferentialCLM P hP).densityTranspose Φ))
+      (continuous_pi (B.continuous_besovToDistribution_apply φ (s - m) p q))
+      (DFunLike.coe_injective.comp (B.besovToDistribution_injective φ)) fun u ↦ by
+        ext Φ
+        simp [besovToDistribution_besovSectionPseudodifferentialLinearMap]⟩
+
+/-- The element of `B^{s - m}_{p,q}` of `B` obtained from `u` represents the image under `P` of the
+distributional section represented by `u`. -/
+@[simp]
+theorem besovToDistribution_besovSectionPseudodifferentialCLM
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (u : A.besovSpace φ s p q) :
+    B.besovToDistribution φ (s - m) p q (A.besovSectionPseudodifferentialCLM B φ s p q hP u) =
+      (sectionPseudodifferentialCLM P hP).extendBundleDistributionCLM
+        (A.besovToDistribution φ s p q u) :=
+  besovToDistribution_besovSectionPseudodifferentialLinearMap A B hP u
+
+/-- The bounded operator sends the element of the Besov space of `A` representing `u` to the
+element of the Besov space of `B` representing `P u`. -/
+@[simp]
+theorem besovSectionPseudodifferentialCLM_ofMemBesov
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    {u : BundleDistribution 𝓘(ℝ, CoordinateSpace n) M V E} (hu : A.MemBesov φ s p q u) :
+    A.besovSectionPseudodifferentialCLM B φ s p q hP (A.ofMemBesov φ hu) =
+      B.ofMemBesov φ (hu.extendBundleDistributionCLM_sectionPseudodifferentialCLM B hP) :=
+  B.besovToDistribution_injective φ (by simp)
+
+/-- **Pseudodifferential operators between little Besov spaces of distributional sections.** For
+square chart partitions `A` and `B` of the dual-density bundles of `E` and `F` and a classical
+pseudodifferential operator `P : Γ(E) → Γ(F)` of order `m`, the bounded operator
+`B^s_{p,∞}(A) → B^{s - m}_{p,∞}(B)`
+(`TauCeti.SquareChartPartition.besovSectionPseudodifferentialCLM`) maps the little Besov space
+`b^s_{p,∞}` of `A` into the little Besov space `b^{s - m}_{p,∞}` of `B`, for every real `s` and
+`1 ≤ p ≤ ∞`; this is its restriction. For `p = ∞` it is the bounded operator `c^s → c^{s - m}`
+between the little Hölder–Zygmund spaces of distributional sections. -/
+def littleBesovSectionPseudodifferentialCLM (φ : ContDiffBump (0 : CoordinateSpace n)) (s : ℝ)
+    (p : ℝ≥0∞) [Fact (1 ≤ p)] (hP : P ∈ sectionClassicalPseudodifferentialOperators m) :
+    A.littleBesovSpace φ s p →L[ℝ] B.littleBesovSpace φ (s - m) p :=
+  ((A.besovSectionPseudodifferentialCLM B φ s p ∞ hP).comp
+      (A.littleBesovSpace φ s p).subtypeL).codRestrict _ fun u ↦
+    (B.mem_littleBesovSpace_iff_memLittleBesov φ).2 <| by
+      rw [ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply,
+        besovToDistribution_besovSectionPseudodifferentialCLM]
+      exact ((A.mem_littleBesovSpace_iff_memLittleBesov φ).1
+        u.property).extendBundleDistributionCLM_sectionPseudodifferentialCLM B hP
+
+omit [Fact (1 ≤ q)] in
+/-- On the little Besov space, the bounded operator of `P` is that on the Besov space
+`B^s_{p,∞}`. -/
+@[simp]
+theorem coe_littleBesovSectionPseudodifferentialCLM_apply
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (u : A.littleBesovSpace φ s p) :
+    (A.littleBesovSectionPseudodifferentialCLM B φ s p hP u : B.besovSpace φ (s - m) p ∞) =
+      A.besovSectionPseudodifferentialCLM B φ s p ∞ hP u :=
+  (rfl)
+
+omit [Fact (1 ≤ q)] in
+/-- The bounded operator sends the element of the little Besov space of `A` representing `u` to
+the element of the little Besov space of `B` representing `P u`. -/
+@[simp]
+theorem littleBesovSectionPseudodifferentialCLM_ofMemLittleBesov
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    {u : BundleDistribution 𝓘(ℝ, CoordinateSpace n) M V E} (hu : A.MemLittleBesov φ s p u) :
+    A.littleBesovSectionPseudodifferentialCLM B φ s p hP (A.ofMemLittleBesov φ hu) =
+      B.ofMemLittleBesov φ (hu.extendBundleDistributionCLM_sectionPseudodifferentialCLM B hP) :=
+  Subtype.ext <| by
+    rw [coe_littleBesovSectionPseudodifferentialCLM_apply, coe_ofMemLittleBesov,
+      coe_ofMemLittleBesov, besovSectionPseudodifferentialCLM_ofMemBesov]
+
 end SquareChartPartition
+
+namespace IsSectionClassicalElliptic
+
+open BundleTest
+
+variable {ι κ : Type*} [Fintype ι] [Fintype κ]
+  (A : SquareChartPartition ι 𝓘(ℝ, CoordinateSpace n) (V →L[ℝ] ℝ)
+    (fun x ↦ E x →L[ℝ] DensityBundle 𝓘(ℝ, CoordinateSpace n) M x))
+  (B : SquareChartPartition κ 𝓘(ℝ, CoordinateSpace n) (W →L[ℝ] ℝ)
+    (fun x ↦ F x →L[ℝ] DensityBundle 𝓘(ℝ, CoordinateSpace n) M x))
+  {s : ℝ}
+
+/-- **The elliptic estimate on the Besov spaces of distributional sections.** Let `A` and `B` be
+square chart partitions of the dual-density bundles of `E` and `F`, and let `P : Γ(E) → Γ(F)` be
+an elliptic classical pseudodifferential operator of order `m`. For `r ≤ s` there is a constant
+`C` such that every distributional section `u` of `E` in the Besov space `B^s_{p,q}` of `A`
+satisfies
+
+`‖u‖_{B^s_{p,q}} ≤ C (‖P u‖_{B^{s - m}_{p,q}} + ‖u‖_{B^r_{p,q}})`,
+
+for all `1 ≤ p, q ≤ ∞`. For `p = q = ∞` this is the global Schauder estimate for distributional
+sections in the Hölder–Zygmund norms. -/
+theorem exists_norm_le_mul_norm_besovSectionPseudodifferentialCLM_add
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (hPe : IsSectionClassicalElliptic m P)
+    {r : ℝ} (hrs : r ≤ s) :
+    ∃ C, ∀ u : A.besovSpace φ s p q,
+      ‖u‖ ≤ C * (‖A.besovSectionPseudodifferentialCLM B φ s p q hP u‖ +
+        ‖A.besovInclusion φ p hrs le_rfl u‖) := by
+  -- A parametrix `Q` of order `-m`, with `R = Q ∘ P - 1` of order `-N`, `N ≥ s - r`.
+  obtain ⟨Q, hQ, hQP⟩ := hPe.exists_comp_sub_id_mem_sectionClassicalPseudodifferentialOperators hP
+  have hR := (hQP ⌈s - r⌉₊).2
+  have hs : s ≤ s - m - -m := by linarith
+  have hs' : s ≤ r - -(⌈s - r⌉₊ : ℝ) := by linarith [Nat.le_ceil (s - r)]
+  set LQ := A.besovInclusion φ p hs le_rfl ∘L B.besovSectionPseudodifferentialCLM A φ (s - m) p q hQ
+  set LR := A.besovInclusion φ p hs' le_rfl ∘L A.besovSectionPseudodifferentialCLM A φ r p q hR
+  -- `u = Q (P u) - R u`, read in the Besov spaces.
+  have hu (u : A.besovSpace φ s p q) : u = LQ (A.besovSectionPseudodifferentialCLM B φ s p q hP u) -
+      LR (A.besovInclusion φ p hrs le_rfl u) := by
+    refine A.besovToDistribution_injective φ ?_
+    simp only [LQ, LR, ContinuousLinearMap.comp_apply, map_sub,
+      SquareChartPartition.besovToDistribution_besovInclusion,
+      SquareChartPartition.besovToDistribution_besovSectionPseudodifferentialCLM]
+    rw [extendBundleDistributionCLM_sectionPseudodifferentialCLM_sub
+        (comp_mem_sectionClassicalPseudodifferentialOperators hQ hP)
+        id_mem_sectionClassicalPseudodifferentialOperators hR,
+      extendBundleDistributionCLM_sectionPseudodifferentialCLM_comp hQ hP,
+      sectionPseudodifferentialCLM_id, ContinuousLinearMap.extendBundleDistributionCLM_id]
+    simp
+  refine ⟨max ‖LQ‖ ‖LR‖, fun u ↦ ?_⟩
+  calc ‖u‖ = ‖LQ (A.besovSectionPseudodifferentialCLM B φ s p q hP u) -
+        LR (A.besovInclusion φ p hrs le_rfl u)‖ := congrArg norm (hu u)
+    _ ≤ ‖LQ‖ * ‖A.besovSectionPseudodifferentialCLM B φ s p q hP u‖ +
+        ‖LR‖ * ‖A.besovInclusion φ p hrs le_rfl u‖ :=
+      (norm_sub_le _ _).trans (add_le_add (LQ.le_opNorm _) (LR.le_opNorm _))
+    _ ≤ max ‖LQ‖ ‖LR‖ * (‖A.besovSectionPseudodifferentialCLM B φ s p q hP u‖ +
+        ‖A.besovInclusion φ p hrs le_rfl u‖) := by
+      rw [mul_add]
+      gcongr
+      exacts [le_max_left _ _, le_max_right _ _]
+
+end IsSectionClassicalElliptic
 
 /-! ### Hölder sections -/
 

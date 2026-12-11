@@ -18,7 +18,8 @@ single Euclidean space: `TauCeti.prodEuclideanChartedSpace` charts `M × N` on
 `EuclideanSpace 𝕜 (Fin m)`, by following the product charts with
 `EuclideanSpace.finAddEquivProd.symm` through `Homeomorph.chartedSpaceComp`.
 `TauCeti.prodEuclideanChartedSpace_chartAt` and `TauCeti.prodEuclideanChartedSpace_extChartAt`
-describe its charts and extended charts.
+describe its charts and extended charts, and `TauCeti.nonempty_chartedSpace_prod` charts `M × N` on
+`EuclideanSpace 𝕜 (Fin d)` for any `d = n + m`.
 
 When `M` and `N` are `C^r` manifolds, these composite charts make `M × N` a `C^r` manifold
 modelled on `EuclideanSpace 𝕜 (Fin (n + m))` (`TauCeti.isManifold_prodEuclideanChartedSpace`), and
@@ -71,6 +72,13 @@ theorem prodEuclideanChartedSpace_extChartAt (x : M × N) :
   rw [extChartAt, prodEuclideanChartedSpace_chartAt]
   refine PartialEquiv.ext (fun _ ↦ rfl) (fun _ ↦ rfl) ?_
   simp
+
+/-- A product of spaces charted on `𝕜ⁿ` and `𝕜ᵐ` is charted on `𝕜ᵈ` whenever `n + m = d`, through
+`TauCeti.prodEuclideanChartedSpace`. -/
+theorem nonempty_chartedSpace_prod {d : ℕ} (h : n + m = d) :
+    Nonempty (ChartedSpace (EuclideanSpace 𝕜 (Fin d)) (M × N)) := by
+  subst h
+  exact ⟨prodEuclideanChartedSpace⟩
 
 /-- The identification `EuclideanSpace.finAddEquivProd.symm` of the product model `𝕜ⁿ × 𝕜ᵐ` with
 `𝕜ⁿ⁺ᵐ`, as a `C^r` diffeomorphism of models. Following the product charts of `M × N` with it gives

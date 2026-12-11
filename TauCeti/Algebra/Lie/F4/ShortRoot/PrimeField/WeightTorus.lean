@@ -18,7 +18,9 @@ Its kernel is an intrinsic Hopf ideal of the carrier, whose quotient is the rank
 torus. Over every commutative `𝔽₂`-algebra, points of this closed subgroup are precisely the
 named weight-torus matrix points. This description is preserved by arbitrary scalar extension
 from `𝔽₂`. The identifications retain nonreduced coefficient algebras, which pointwise
-arguments over fields alone cannot detect.
+arguments over fields alone cannot detect. The parametrization of those matrix points by the
+four fundamental-weight coordinates is injective, because the twenty-six short-root weights span
+the character lattice.
 
 This supplies the torus subgroup used in the carrier's root datum and pinning. Maximality is
 a separate question: the standard representation has a two-dimensional zero-weight space,
@@ -125,6 +127,21 @@ theorem map_quotientPointsSubgroup_weightTorusDefiningIdeal
         rw [CommHopfAlgCat.Hom.mapPointsFunctor_app_apply, BialgHom.mapDomain_apply]
       _ = weightTorusPoints A (SplitTorus.pointsMulEquiv q) := hpoint q
       _ = _ := congrArg _ (MulEquiv.apply_symm_apply _ s)
+
+/-- **The weight-torus parametrization is injective on points.** The short-root weights span
+the character lattice of the rank-four split torus, so a torus point is determined by the
+diagonal entries of its matrix, over every commutative `𝔽₂`-algebra. -/
+theorem weightTorusPoints_injective (A : Type v) [CommRing A] [Algebra (ZMod 2) A] :
+    Function.Injective (weightTorusPoints A) := by
+  intro s t h
+  apply eq_of_span_eq_top_of_torusCharacter_eq DynkinType.span_range_f4ShortRootWeight_eq_top
+  intro i
+  apply Units.ext
+  have hi := congrArg (fun g : points A ↦
+    ((g : Matrix.GeneralLinearGroup (Fin 26) A) : Matrix (Fin 26) (Fin 26) A) i i) h
+  simpa only [coe_weightTorusPoints, F4ShortRoot.coe_weightTorusPoints,
+    UniversalEnvelopingAlgebra.kostantTorusMatrix_apply, diagGL_coe,
+    Matrix.diagonal_apply_eq] using hi
 
 section Extension
 

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Digraph.Hamiltonian
+public import TauCeti.Combinatorics.Digraph.Basic
 
 /-!
 # Tournaments and their spanning paths
@@ -74,6 +75,12 @@ there is none in the other. -/
 theorem adj_iff_not_adj (hT : T.IsTournament) {u v : W} (h : u ≠ v) :
     T.Adj u v ↔ ¬T.Adj v u :=
   ⟨fun huv => hT.asymm u v huv, fun hvu => (hT.adj_or_adj h).resolve_right hvu⟩
+
+/-- Every induced subdigraph of a tournament is a tournament. -/
+theorem induce (hT : T.IsTournament) (S : Set W) : (T.induce S).IsTournament where
+  asymm _ _ hab hba := hT.asymm _ _ (induce_adj.mp hab) (induce_adj.mp hba)
+  trichotomous a b hab hba := Subtype.ext (hT.trichotomous a.val b.val
+    (fun h => hab (induce_adj.mpr h)) (fun h => hba (induce_adj.mpr h)))
 
 /-- Rédei's theorem, existence form: every tournament on a finite vertex type has a spanning
 path. -/

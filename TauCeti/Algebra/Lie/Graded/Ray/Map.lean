@@ -71,8 +71,8 @@ theorem completedMap_mem_completedRaySubgroup (f : GradedLieHom T ℒ ℳ)
   refine (e.mem_completedRaySubgroup_iff ℳ).mpr fun k => ?_
   obtain ⟨x, hx, hq⟩ :=
     d.exists_mkQ_eq_log_projection_of_mem_completedRaySubgroup ℒ hg (T.modulus k)
-  rw [projection_completedMap, BCHGroup.log_map (f.truncatedMap k le_rfl)
-    (CompletedGroup.projection (T.modulus k) g), ← hq]
+  rw [projection_completedMap, LieHom.restrictScalars_self,
+    BCHGroup.log_map (f.truncatedMap k le_rfl) (CompletedGroup.projection (T.modulus k) g), ← hq]
   have he := DFunLike.congr_fun (f.truncatedMap_mkQ k le_rfl) x
   rw [LieHom.comp_apply, LieHom.comp_apply, f.coe_toLieHom] at he
   rw [he, ← e.map_mkQ_rayLieSubalgebra ℳ v k, LieSubalgebra.mem_map]
@@ -149,8 +149,8 @@ theorem rayLogComponent_completedRayMap (g : d.completedRaySubgroup ℒ w)
       _ = f.truncatedMap k hk (BCHGroup.log a) := congrArg _ hx
       _ = BCHGroup.log (BCHGroup.map (f.truncatedMap k hk) a) :=
         (BCHGroup.log_map _ a).symm
-      _ = _ := congrArg (BCHGroup.log (L := d.truncatedLie ℳ' k))
-        (f.projection_completedMap_of_le hk g.val).symm
+      _ = _ := congrArg (BCHGroup.log (L := d.truncatedLie ℳ' k)) (by
+        rw [f.projection_completedMap_of_le hk g.val, LieHom.restrictScalars_self])
   rw [d.rayLogComponent_eq_decompose ℳ' _ _ hn (by rwa [coe_completedRayMap_apply]),
     d.rayLogComponent_eq_decompose ℒ _ _ hn hx]
   exact (DirectSum.map_decompose_shift ℒ ℳ' f.toLieHom.toLinearMap.toAddMonoidHom
@@ -165,7 +165,7 @@ theorem completedRayMap_completedRayFactor (g : d.completedRaySubgroup ℒ w)
       d.completedRayFactor ℳ' (f.completedRayMap
         (fun _ hn => by simpa only [PositiveDegreeMap.id_apply] using hn) g) n := by
   refine Subtype.ext (CompletedGroup.ext fun k => ?_)
-  rw [coe_completedRayMap_apply, projection_completedMap,
+  rw [coe_completedRayMap_apply, projection_completedMap, LieHom.restrictScalars_self,
     d.projection_completedRayFactor ℒ, BCHGroup.map_exp,
     d.projection_completedRayFactor ℳ', f.rayLogComponent_completedRayMap]
   exact congrArg BCHGroup.exp
