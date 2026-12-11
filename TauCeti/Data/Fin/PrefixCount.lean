@@ -33,8 +33,8 @@ tuple doing as well is monotone.
 * `Finset.card_filter_val_lt_eq_add`: it grows by exactly `m - j` when `S` contains every index
   with value from `j` to `m`.
 * `Fin.card_filter_le_val_lt`: `min n b - a` indices of `Fin n` have value in `[a, b)`.
-* `Fin.card_filter_val_lt_and_notMem_Ico`: `a - min (a - o) j` indices of `Fin n` lie below `a`
-  and outside `[o, o + j)`.
+* `Fin.card_filter_val_lt_and_notMem_Ico`: when `a ≤ n`, `a - min (a - o) j` indices of `Fin n`
+  lie below `a` and outside `[o, o + j)`.
 * `Fin.monotone_of_card_filter_val_lt_le`: a boolean tuple with at least as many `true` entries as
   a monotone one, and at most as many below every bound, is monotone.
 * `Fin.notMem_map_castLEEmb`, `Fin.card_insert_map_castLEEmb`: membership and cardinality when

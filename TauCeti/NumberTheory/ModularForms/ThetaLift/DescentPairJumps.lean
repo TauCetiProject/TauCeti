@@ -71,9 +71,8 @@ theorem abs_sign_mul_descentPairJump_add_liftWeight_le {k t i : ℕ} (κ g j : �
     push_cast
     ring
   rw [he]
-  have hstem : |(k / 2 : ℕ) - 1 - (i : ℤ)| ≤ ((k - 1) / 2 : ℕ) := by
-    rw [abs_le]
-    omega
+  have hstem := abs_targetParameter_le_of_succ_lt κ g hi
+  rw [targetParameter_of_succ_lt _ _ hi] at hstem
   have htriangle := abs_sub ((ε : ℤ) * (t / 2 : ℕ)) ((k / 2 : ℕ) - 1 - (i : ℤ))
   rw [abs_mul, ← Int.cast_id (n := (ε : ℤ)), abs_unit_intCast, one_mul,
     abs_of_nonneg (Nat.cast_nonneg (α := ℤ) (t / 2)), Int.cast_id] at htriangle

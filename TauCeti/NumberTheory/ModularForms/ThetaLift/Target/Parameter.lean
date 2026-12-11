@@ -19,6 +19,8 @@ by an arithmetic progression. The finite parameter for a chain of length `m`
 takes the first `m` entries of that progression, and the enlarged target takes one more entry.
 We give the block decomposition and the distance of the doubled parameter from the signed lift
 centres. The latter is used when inserting the blocks of the discrete-series parameters.
+On the stem the parameter is at most `⌊(k - 1) / 2⌋` in absolute value
+(`abs_targetParameter_le_of_succ_lt`).
 
 The normalization is that of `New.Data.targetParameter` and `New.Data.targetParameter_eq` in
 `grh/src/New/Reduction/Data/LevelAndTwists.lean` of lsernau/grh-lean (`72fead1`).
@@ -38,6 +40,22 @@ def targetParameter (k κ g i : ℕ) : ℤ :=
 @[simp] theorem targetParameter_of_succ_lt {k i : ℕ} (κ g : ℕ) (hi : i + 1 < k) :
     targetParameter k κ g i = (↑(k / 2) : ℤ) - 1 - i := by
   rw [targetParameter, ite_eq_left hi]
+
+/-- On the stem the target parameter is at most `⌊(k - 1) / 2⌋` in absolute value. -/
+theorem abs_targetParameter_le_of_succ_lt {k i : ℕ} (κ g : ℕ) (hi : i + 1 < k) :
+    |targetParameter k κ g i| ≤ ((k - 1) / 2 : ℕ) := by
+  rw [targetParameter_of_succ_lt _ _ hi, abs_le]
+  omega
+
+/-- If `k ≤ k / 2 + κ + 2 g`, a doubled stem entry is less than `2 κ + 4 g` in absolute value. -/
+theorem abs_two_mul_targetParameter_add_one_le_of_succ_lt {k κ g i : ℕ}
+    (hk : k ≤ k / 2 + κ + 2 * g) (hi : i + 1 < k) :
+    |2 * targetParameter k κ g i| + 1 ≤ 2 * κ + 4 * g := by
+  have hs := abs_targetParameter_le_of_succ_lt κ g hi
+  rw [abs_mul, abs_two]
+  -- `2 ⌊(k - 1) / 2⌋ + 1 ≤ k` and `k - ⌊k / 2⌋ ≤ κ + 2 g`
+  have : (((k - 1) / 2 : ℕ) : ℤ) * 2 + 1 ≤ 2 * κ + 4 * g := by omega
+  linarith
 
 /-- The shifted part of the row is an arithmetic progression of step `-2g`. -/
 @[simp] theorem targetParameter_of_le_succ {k i : ℕ} (κ g : ℕ) (hi : k ≤ i + 1) :
