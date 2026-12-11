@@ -121,9 +121,7 @@ theorem mem_integralVectors_ofLattice_iff (ι : PrimePadicIso) {x : V} :
 private theorem sum_ratCast_mul_repr [DecidableEq C] {κ : Type*} (b : Module.Basis κ ℚ (C → ℚ))
     (v : C → ℚ) (k : κ) :
     ∑ i, (v i : ℂ) * (b.repr (Pi.single i 1) k : ℂ) = (b.repr v k : ℂ) := by
-  rw [← b.sum_mul_repr_single v k]
-  push_cast
-  rfl
+  exact_mod_cast b.sum_mul_repr_single v k
 
 /-- The `k`th coordinate in the basis `b`, extended linearly to `ℂ^C`, is integral at `ι` on
 the `𝒪_ι`-span of the `ℤ`-span of `b`. -/

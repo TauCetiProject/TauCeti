@@ -9,10 +9,10 @@ public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.NumberTheory.Padics.Complex
 import Mathlib.Analysis.SpecialFunctions.Log.Base
-import Mathlib.NumberTheory.Padics.WithVal
 import TauCeti.Analysis.Normed.Ring.Ultra
 import TauCeti.NumberTheory.Padics.Basic
 import TauCeti.NumberTheory.Padics.Cardinality
+import TauCeti.NumberTheory.Padics.RatCast
 
 /-!
 # Heights of families of complex numbers over all places
@@ -229,23 +229,17 @@ theorem exists_prime_eq (ℓ : ℕ) [Fact ℓ.Prime] : ∃ ι : PrimePadicIso, �
 
 /-- A rational number is integral at a pair exactly when its `ℓ`-adic norm is at most one. -/
 theorem ratCast_mem_integers_iff (ι : PrimePadicIso) (q : ℚ) :
-    (q : ℂ) ∈ ι.integers ↔ padicNorm ι.prime q ≤ 1 := by
+    (q : ℂ) ∈ ι.integers ↔ ‖(q : ℚ_[ι.prime])‖ ≤ 1 := by
   rw [mem_integers, map_ratCast, ← map_ratCast (algebraMap ℚ_[ι.prime] (PadicAlgCl ι.prime)),
-    PadicAlgCl.norm_extends, Padic.eq_padicNorm]
-  exact_mod_cast Iff.rfl
+    PadicAlgCl.norm_extends]
 
 /-- A rational number that is integral at every pair is an integer. -/
 theorem den_eq_one_of_forall_ratCast_mem_integers {q : ℚ}
     (h : ∀ ι : PrimePadicIso, (q : ℂ) ∈ ι.integers) : q.den = 1 := by
-  by_contra hq
-  obtain ⟨p, hp, hpq⟩ := Nat.exists_prime_and_dvd hq
+  refine Padic.forall_norm_rat_le_one_iff_den_eq_one.mp fun ⟨p, hp⟩ ↦ ?_
   have := Fact.mk hp
   obtain ⟨ι, rfl⟩ := exists_prime_eq p
-  have h1 := h ι
-  rw [mem_integers, map_ratCast, ← map_ratCast (algebraMap ℚ_[ι.prime] (PadicAlgCl ι.prime)),
-    PadicAlgCl.norm_extends, Padic.norm_rat_le_one_iff_padicValuation_le_one,
-    Rat.padicValuation_le_one_iff] at h1
-  exact h1 hpq
+  exact (ratCast_mem_integers_iff ι q).mp (h ι)
 
 /-- The image of a real power `N ^ e`, with `e ∈ ℚ` and `N` prime to `ℓ`, has norm `1` in
 `PadicAlgCl ℓ`: its `e.den`-th power is `N ^ e.num`. -/
