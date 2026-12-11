@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
 public import TauCeti.Geometry.Manifold.Morse.Cell.Attachment
 public import TauCeti.Geometry.Manifold.Morse.Cell.Map
 public import TauCeti.Geometry.Manifold.Morse.Projectivization
+public import TauCeti.LinearAlgebra.Complex.Orientation
 public import TauCeti.LinearAlgebra.Complex.Realification.Index
 public import TauCeti.Topology.CWComplex.Classical.ComplexProjective
 import Mathlib.Analysis.InnerProductSpace.Calculus
@@ -154,8 +155,8 @@ private theorem gap_of_lt (m : Fin (n + 1)) {j : Fin n} (hj : (j : ℕ) < m) :
 `j` divided by `√|νⱼ - m|`. -/
 private def realBasis (m : Fin (n + 1)) :
     Module.Basis (Fin (2 * n)) ℝ (EuclideanSpace ℂ (Fin n)) :=
-  ((Complex.basisOneI.smulTower (EuclideanSpace.basisFun (Fin n) ℂ).toBasis).reindex
-    ((Equiv.prodComm _ _).trans (complexRealIndexEquiv n))).unitsSMul
+  ((EuclideanSpace.basisFun (Fin n) ℂ).toBasis.complexToReal.reindex
+    (complexRealIndexEquiv n)).unitsSMul
       fun r ↦ (Units.mk0 √(gap m ((complexRealIndexEquiv n).symm r).1)
         (Real.sqrt_ne_zero'.2 (gap_pos _ _)))⁻¹
 
@@ -169,7 +170,7 @@ private theorem realCoords_apply (m : Fin (n + 1)) (u : EuclideanSpace ℂ (Fin 
     (a : Fin 2) :
     realCoords m u (complexRealIndexEquiv n (j, a)) =
       √(gap m j) * Complex.basisOneI.repr (u j) a := by
-  simp [realCoords, realBasis, Module.Basis.repr_unitsSMul, Module.Basis.smulTower_repr]
+  simp [realCoords, realBasis, Module.Basis.repr_unitsSMul]
 
 /-- The two real coordinates of index `j` have squares summing to `|νⱼ - m| * ‖uⱼ‖ ^ 2`. -/
 private theorem sum_realCoords_sq (m : Fin (n + 1)) (u : EuclideanSpace ℂ (Fin n)) (j : Fin n) :
