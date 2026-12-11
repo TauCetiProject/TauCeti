@@ -61,9 +61,16 @@ imaginary parts (`TauCeti.norm_sum_smul_le_norm_sum_re_add_norm_sum_im`). These 
 estimates by which the coordinate projections and signed multipliers of an unconditional basis
 control its bounded coordinate multipliers.
 
+Unconditionally summable families stay summable under bounded scalar multiplication
+(`Summable.smul_of_norm_bounded`). Conversely, testing all coefficients in the closed scalar
+unit ball characterizes unconditional summability
+(`TauCeti.summable_iff_forall_summable_smul`). These results allow arbitrary index sets.
+
 ## References
 
 * F. Albiac and N. J. Kalton, *Topics in Banach Space Theory*, Section 3.1.
+* T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces I*,
+  Section 4.1, pp. 269–272.
 -/
 
 public section
@@ -363,5 +370,37 @@ theorem norm_tsum_smul_le_of_forall_norm_sum_le {x : ι → E} {C M : ℝ}
     positivity
 
 end FiniteSubsums
+
+end TauCeti
+
+/-- Bounded scalar multiplication preserves unconditional summability in a complete
+real or complex seminormed space. -/
+theorem Summable.smul_of_norm_bounded {ι 𝕜 E : Type*} [RCLike 𝕜]
+    [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] [CompleteSpace E]
+    {v : ι → E} (hv : Summable v) {a : ι → 𝕜} {M : ℝ}
+    (ha : ∀ i, ‖a i‖ ≤ M) : Summable fun i ↦ a i • v i := by
+  refine summable_iff_vanishing_norm.2 fun ε hε ↦ ?_
+  obtain ⟨s, hs⟩ := summable_iff_vanishing_norm.1 hv
+    (ε / (4 * (|M| + 1))) (by positivity)
+  refine ⟨s, fun t ht ↦ ?_⟩
+  calc
+    ‖∑ i ∈ t, a i • v i‖ ≤ 4 * |M| * (ε / (4 * (|M| + 1))) :=
+      TauCeti.norm_sum_smul_le_four_mul (fun u hu ↦ (hs u (ht.mono_left hu)).le)
+        (abs_nonneg M) fun i _ ↦ (ha i).trans (le_abs_self M)
+    _ = ε * (|M| / (|M| + 1)) := by field_simp
+    _ < ε * 1 := by
+      gcongr
+      exact (div_lt_one (by positivity)).2 (lt_add_one _)
+    _ = ε := mul_one ε
+
+namespace TauCeti
+
+/-- A family in a complete real or complex seminormed space is unconditionally summable
+exactly when it stays summable after every scalar multiplication in the closed unit ball. -/
+theorem summable_iff_forall_summable_smul {ι 𝕜 E : Type*} [RCLike 𝕜]
+    [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] [CompleteSpace E] {v : ι → E} :
+    Summable v ↔ ∀ a : ι → 𝕜, (∀ i, ‖a i‖ ≤ 1) → Summable (fun i ↦ a i • v i) := by
+  refine ⟨fun hv _ ha ↦ hv.smul_of_norm_bounded ha, fun h ↦ ?_⟩
+  simpa only [one_smul] using h (fun _ ↦ 1) (fun _ ↦ norm_one.le)
 
 end TauCeti
