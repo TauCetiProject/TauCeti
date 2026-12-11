@@ -37,9 +37,10 @@ stabiliser of `ε` in the symmetric group (the Weyl group of `U(p) × U(q)` insi
   antisymmetric.
 * `TauCeti.dotProduct_add_abs_sub_le_comp_perm`: rearrangement with a gain; if `o` strictly
   reverses the order of `b`, then `o ⬝ᵥ b + |b i - b (w i)| ≤ o ⬝ᵥ (b ∘ w)`.
-* `TauCeti.coeff_mul_signedAlternant_of_level_le`: if the entries of `κ` of different sign are
-  far apart, multiplying `Q` by the full or by the signed alternant gives the same coefficients
-  in low level.
+* `TauCeti.coeff_mul_signedAlternant_of_level_le`: if `o` reverses `κ`, entries of `κ` at
+  indices with different labels `ε` are at least `h` apart, and every exponent `β` of `Q` has
+  `m < o ⬝ᵥ κ + o ⬝ᵥ β + h`, then `Q` times the full and the signed alternant agree at every
+  level `≤ m`.
 * `TauCeti.eq_smul_of_coeff_eq_of_level_le`: antisymmetric Laurent polynomials whose exponents
   all have low-level conjugates and that agree in low level up to a scalar are proportional.
 
@@ -61,16 +62,26 @@ namespace TauCeti
 
 open AddMonoidAlgebra Equiv Finset Function Matrix
 
-variable {ι : Type*} [Fintype ι] [DecidableEq ι] {S : Type*} [DecidableEq S]
+variable {ι : Type*} [Fintype ι] [DecidableEq ι] {S : Type*}
 
 /-- A function `t` on `ℤ^ι` is **Weyl antisymmetric** for the labelling `ε` if
 `t (γ ∘ w) = sgn(w) t γ` for every permutation `w` that preserves `ε`. -/
 def IsWeylAntisymm {R : Type*} [Mul R] [IntCast R] (ε : ι → S) (t : (ι → ℤ) → R) : Prop :=
   ∀ w : Perm ι, ε ∘ w = ε → ∀ γ : ι → ℤ, t (γ ∘ w) = (Perm.sign w : ℤ) * t γ
 
+theorem isWeylAntisymm_iff {R : Type*} [Mul R] [IntCast R] {ε : ι → S} {t : (ι → ℤ) → R} :
+    IsWeylAntisymm ε t ↔
+      ∀ w : Perm ι, ε ∘ w = ε → ∀ γ : ι → ℤ, t (γ ∘ w) = (Perm.sign w : ℤ) * t γ :=
+  Iff.rfl
+
+theorem IsWeylAntisymm.apply {R : Type*} [Mul R] [IntCast R] {ε : ι → S} {t : (ι → ℤ) → R}
+    (ht : IsWeylAntisymm ε t) {w : Perm ι} (hw : ε ∘ w = ε) (γ : ι → ℤ) :
+    t (γ ∘ w) = (Perm.sign w : ℤ) * t γ :=
+  ht w hw γ
+
 section Ring
 
-variable (R : Type*) [Ring R]
+variable (R : Type*) [Ring R] [DecidableEq S]
 
 /-- The **signed alternant** `∑ sgn(w) x ^ (κ ∘ w)` of `κ : ι → ℤ`, summed over the permutations
 `w` that preserve the labelling `ε`, that is, over the stabiliser of `ε` in `Perm ι`. -/
@@ -78,6 +89,11 @@ noncomputable def signedAlternant (ε : ι → S) (κ : ι → ℤ) : AddMonoidA
   ∑ w ∈ univ.filter fun w : Perm ι ↦ ε ∘ w = ε, single (κ ∘ w) ((Perm.sign w : ℤ) : R)
 
 variable {R}
+
+theorem signedAlternant_def (ε : ι → S) (κ : ι → ℤ) :
+    signedAlternant R ε κ =
+      ∑ w ∈ univ.filter (fun w : Perm ι ↦ ε ∘ w = ε), single (κ ∘ w) ((Perm.sign w : ℤ) : R) :=
+  (rfl)
 
 /-- For a constant labelling the signed alternant is the full alternant. -/
 theorem signedAlternant_const (s : S) (κ : ι → ℤ) :
@@ -94,6 +110,7 @@ theorem coeff_signedAlternant (ε : ι → S) (κ γ : ι → ℤ) :
   split_ifs <;> simp_all [coeff_single]
 
 /-- For injective `κ`, the coefficient of `x ^ κ` in the signed alternant of `κ` is `1`. -/
+@[simp]
 theorem coeff_signedAlternant_self (ε : ι → S) {κ : ι → ℤ} (hκ : Injective κ) :
     (signedAlternant R ε κ).coeff κ = 1 := by
   rw [coeff_signedAlternant, sum_eq_single_of_mem 1 (by simp) fun w hw hne ↦
@@ -157,11 +174,10 @@ theorem coeff_mul_signedAlternant_of_level_le {ε : ι → S} {o κ : ι → ℤ
 
 end Ring
 
-omit [DecidableEq S] in
 /-- Let `P` and `Q` be Weyl antisymmetric, and let each of their exponents have a conjugate of
 level at most `m`. If `P` and `c • Q` agree at every exponent of level at most `m`, they are
 equal. -/
-theorem eq_smul_of_coeff_eq_of_level_le {R : Type*} [CommRing R] {ε : ι → S} {o : ι → ℤ} {m : ℤ}
+theorem eq_smul_of_coeff_eq_of_level_le {R : Type*} [Ring R] {ε : ι → S} {o : ι → ℤ} {m : ℤ}
     {c : R} {P Q : AddMonoidAlgebra R (ι → ℤ)} (hP : IsWeylAntisymm ε P.coeff)
     (hQ : IsWeylAntisymm ε Q.coeff)
     (hP_low : ∀ γ : ι → ℤ, P.coeff γ ≠ 0 → ∃ w : Perm ι, ε ∘ w = ε ∧ o ⬝ᵥ (γ ∘ w) ≤ m)
@@ -178,6 +194,7 @@ theorem eq_smul_of_coeff_eq_of_level_le {R : Type*} [CommRing R] {ε : ι → S}
   have hsq : ((Perm.sign w : ℤ) : R) * (Perm.sign w : ℤ) = 1 := by
     simp [← Int.cast_mul]
   apply ne
-  simpa [mul_left_comm c, ← mul_assoc, hsq] using congrArg ((Perm.sign w : ℤ) * · : R → R) conj_eq
+  simpa [(Int.cast_commute _ c).left_comm, ← mul_assoc, hsq] using
+    congrArg ((Perm.sign w : ℤ) * · : R → R) conj_eq
 
 end TauCeti
