@@ -219,6 +219,11 @@ theorem ne_of_matrix_row_ne_zero {i j : K} (h : B.matrix (row i) j ≠ 0) : i �
   rintro rfl
   exact h (B.matrix_row_self i)
 
+/-- The symmetrizer of a square exchange matrix skew-symmetrizes its underlying matrix. -/
+theorem isSkewSymmetrizer_matrix (B : ExchangeMatrix (Function.Embedding.refl K)) :
+    B.matrix.IsSkewSymmetrizer B.symmetrizer :=
+  ⟨B.isSkewSymmetrizer.pos, fun i j ↦ B.isSkewSymmetrizer.mul_apply i j⟩
+
 /-- Restrict and relabel the rows and columns of an exchange matrix along maps `f` and `g` that
 are compatible with the mutable embeddings.
 

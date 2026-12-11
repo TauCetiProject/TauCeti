@@ -13,7 +13,6 @@ public import Mathlib.Data.Matrix.Block
 import TauCeti.Algebra.Cluster.ExchangeMatrix.Symmetrizer
 import TauCeti.LinearAlgebra.Matrix.PosDef.Basic
 import Mathlib.Combinatorics.SimpleGraph.Connectivity.Subgraph
-import Mathlib.Tactic.Ring
 
 /-!
 # Connected components and block decomposition under matrix mutation
@@ -71,14 +70,25 @@ theorem diagramGraph_cartanCompanion_adj_iff (h : B.IsSkewSymmetrizer s) {i j : 
     (diagramGraph B.cartanCompanion).Adj i j ↔ B i j ≠ 0 := by
   rw [h.diagramGraph_cartanCompanion_eq_fromRel, h.fromRel_adj_iff]
 
+/-- Entries of `B` between vertices that are not joined in `diagramGraph B.cartanCompanion`
+vanish. -/
+theorem apply_eq_zero_of_not_reachable (h : B.IsSkewSymmetrizer s) {i j : K}
+    (hnot : ¬(diagramGraph B.cartanCompanion).Reachable i j) : B i j = 0 :=
+  by_contra fun hne ↦ hnot (h.diagramGraph_cartanCompanion_adj_iff.mpr hne).reachable
+
+/-- Entries of `B` between distinct connected components of `diagramGraph B.cartanCompanion`
+vanish. -/
+theorem apply_eq_zero_of_connectedComponentMk_ne (h : B.IsSkewSymmetrizer s) {i j : K}
+    (hij : (diagramGraph B.cartanCompanion).connectedComponentMk i ≠
+      (diagramGraph B.cartanCompanion).connectedComponentMk j) : B i j = 0 :=
+  h.apply_eq_zero_of_not_reachable fun hr ↦ hij (SimpleGraph.ConnectedComponent.sound hr)
+
 /-- Mutating at `k` leaves zero every entry between vertices in distinct connected components of
 `diagramGraph B.cartanCompanion`. -/
 theorem matrixMutation_apply_eq_zero_of_not_reachable (h : B.IsSkewSymmetrizer s)
     {i j : K} (hnot : ¬(diagramGraph B.cartanCompanion).Reachable i j) (k : K) :
     matrixMutation (Function.Embedding.refl K) B k i j = 0 := by
-  have hBij : B i j = 0 := by
-    by_contra hne
-    exact hnot (h.diagramGraph_cartanCompanion_adj_iff.mpr hne).reachable
+  have hBij : B i j = 0 := h.apply_eq_zero_of_not_reachable hnot
   have hmul_zero : B i k = 0 ∨ B k j = 0 := by
     by_contra! hne
     have hik : (diagramGraph B.cartanCompanion).Adj i k :=
@@ -163,13 +173,9 @@ theorem submatrix_verticesEquivSigmaConnectedComponent_eq_blockDiagonal'
     blockDiagonal'_apply]
   split_ifs with hC
   · subst hC; rfl
-  · by_contra hne
-    have hadj : (diagramGraph B.cartanCompanion).Adj x₁.val x₂.val :=
-      h.diagramGraph_cartanCompanion_adj_iff.mpr hne
-    have hx₁ : (diagramGraph B.cartanCompanion).connectedComponentMk x₁.val = C₁ := x₁.property
+  · have hx₁ : (diagramGraph B.cartanCompanion).connectedComponentMk x₁.val = C₁ := x₁.property
     have hx₂ : (diagramGraph B.cartanCompanion).connectedComponentMk x₂.val = C₂ := x₂.property
-    exact hC (hx₁.symm.trans ((SimpleGraph.ConnectedComponent.connectedComponentMk_eq_of_adj
-      hadj).trans hx₂))
+    exact h.apply_eq_zero_of_connectedComponentMk_ne fun hmk ↦ hC (hx₁.symm.trans (hmk.trans hx₂))
 
 /-- Connected component equivalence induced by a mutation word. -/
 def connectedComponentEquivMatrixMutationWord (h : B.IsSkewSymmetrizer s) (w : List K) :
@@ -225,9 +231,7 @@ theorem submatrix_matrixMutation_component_of_notMem (h : B.IsSkewSymmetrizer s)
         (diagramGraph B.cartanCompanion).connectedComponentMk k :=
       SimpleGraph.ConnectedComponent.sound hr
     exact hik.symm.trans hci
-  have hBik : B i.val k = 0 := by
-    by_contra hne
-    exact hnot_i (h.diagramGraph_cartanCompanion_adj_iff.mpr hne).reachable
+  have hBik : B i.val k = 0 := h.apply_eq_zero_of_not_reachable hnot_i
   have hi_ne : i.val ≠ k := fun heq ↦ hk (heq ▸ i.property)
   have hj_ne : j.val ≠ k := fun heq ↦ hk (heq ▸ j.property)
   simp [matrixMutation_apply, hi_ne, hj_ne, hBik]
@@ -484,10 +488,7 @@ private theorem isHermitian_componentSymmetrization (h : B.IsSkewSymmetrizer s)
       rintro _ rfl _ _; rfl
     rw [hsym, ← hd_eq hcomp rfl hi]
   · have hij : i ≠ j := fun h' ↦ hcomp (congrArg _ h')
-    have hBij : B i j = 0 := by
-      by_contra hne
-      exact hcomp (SimpleGraph.ConnectedComponent.connectedComponentMk_eq_of_adj
-        (h.diagramGraph_cartanCompanion_adj_iff.mpr hne))
+    have hBij : B i j = 0 := h.apply_eq_zero_of_connectedComponentMk_ne hcomp
     have hBji : B j i = 0 := h.apply_eq_zero_iff.mp hBij
     simp [hij, hij.symm, hBij, hBji]
 
@@ -521,11 +522,8 @@ private theorem dotProduct_mulVec_componentSymmetrization [Fintype K] (h : B.IsS
   · simp [cartanCompanion_submatrix _ Subtype.val_injective]
   · intro D _ hDC
     refine Finset.sum_eq_zero fun j _ ↦ ?_
-    have hnot : B i.val j.val = 0 := by
-      by_contra hne
-      have hmk := SimpleGraph.ConnectedComponent.connectedComponentMk_eq_of_adj
-        (h.diagramGraph_cartanCompanion_adj_iff.mpr hne)
-      exact hDC (j.property.symm.trans (hmk.symm.trans i.property))
+    have hnot : B i.val j.val = 0 := h.apply_eq_zero_of_connectedComponentMk_ne fun hmk ↦
+      hDC (j.property.symm.trans (hmk.symm.trans i.property))
     have hij : i.val ≠ j.val := fun heq ↦ hDC (j.property.symm.trans (heq ▸ i.property))
     simp [hij, hnot]
   · intro hC; exact absurd (Finset.mem_univ C) hC

@@ -114,6 +114,15 @@ theorem matrixMutationWord_refl_submatrix_equiv (e : K₁ ≃ K₂) (B : Matrix 
       (matrixMutationWord (Function.Embedding.refl K₂) B (w.map e)).submatrix e e :=
   matrixMutationWord_submatrix e.injective (fun _ ↦ rfl) B w
 
+/-- Mutating the relabelled matrix `B.submatrix e e` along the relabelled word `w.map e.symm` is
+relabelling the mutation of `B` along `w`. -/
+theorem matrixMutationWord_refl_submatrix_equiv_map_symm (e : K₁ ≃ K₂) (B : Matrix K₂ K₂ ℤ)
+    (w : List K₂) :
+    matrixMutationWord (Function.Embedding.refl K₁) (B.submatrix e e) (w.map e.symm) =
+      (matrixMutationWord (Function.Embedding.refl K₂) B w).submatrix e e := by
+  rw [matrixMutationWord_refl_submatrix_equiv e B (w.map e.symm)]
+  simp [List.map_map, Function.comp_def]
+
 /-- Two square integer matrix mutation classes agree up to simultaneous relabelling iff `B₁` equals
 a simultaneous relabelling of some mutation of `B₂`. -/
 theorem exists_equiv_range_matrixMutationWord_eq_iff (B₁ : Matrix K₁ K₁ ℤ) (B₂ : Matrix K₂ K₂ ℤ) :

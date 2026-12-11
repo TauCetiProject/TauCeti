@@ -9,7 +9,6 @@ public import TauCeti.Algebra.Cluster.ExchangeMatrix.QuasiCartan.Orientation
 public import TauCeti.LinearAlgebra.RootSystem.FiniteType.Basic
 
 import TauCeti.Algebra.Cluster.ExchangeMatrix.Symmetrizer
-import TauCeti.Combinatorics.SimpleGraph.Acyclic
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.Linarith
@@ -38,8 +37,10 @@ matrix with a finite-type Cartan companion is 2-finite.
   `TauCeti.ExchangeMatrix.forall_abs_matrixMutationWord_mul_le_three_of_exists_isFiniteType`:
   if some matrix in the mutation class of `B` has a finite-type Cartan companion, then every matrix
   in the mutation class satisfies `|B' i j * B' j i| ≤ 3` for all `i ≠ j`.
-* `Matrix.IsQuasiCartanCompanion.det_eq_det_cartanCompanion_of_isAcyclic` and
-  `Matrix.IsSkewSymmetrizer.det_cartanCompanion_matrixMutationWord_eq`: when a finite-type
+* `TauCeti.exists_isFiniteType_cartanCompanion_matrixMutationWord_matrixMutationWord_iff` and
+  `TauCeti.exists_isFiniteType_cartanCompanion_matrixMutationWord_submatrix_iff`: reaching a
+  finite-type Cartan companion is invariant under mutation and simultaneous relabelling.
+* `Matrix.IsSkewSymmetrizer.det_cartanCompanion_matrixMutationWord_eq`: when a finite-type
   mutation class reaches another acyclic Cartan companion, the two Cartan companions have the same
   determinant.
 
@@ -251,84 +252,6 @@ end FiniteTypeTwoFinite
 
 end Matrix.IsSkewSymmetrizer
 
-namespace Matrix
-
-section AcyclicDeterminant
-
-variable {K : Type*} [DecidableEq K] {B : Matrix K K ℤ} {s : K → ℤ} {A : Matrix K K ℤ}
-
-private theorem exists_sign_mul_eq_of_isAcyclic {K : Type*} [DecidableEq K]
-    {B : Matrix K K ℤ} {s : K → ℤ} {A : Matrix K K ℤ} (h : B.IsSkewSymmetrizer s)
-    (hA : B.IsQuasiCartanCompanion s A)
-    (hacyc : (diagramGraph B.cartanCompanion).IsAcyclic) :
-    ∃ ε : K → ℤˣ, ∀ ⦃i j : K⦄, i ≠ j → B i j ≠ 0 →
-      (ε i : ℤ) * (ε j : ℤ) = if 0 < A i j then -1 else 1 := by
-  let σ : K → K → ℤˣ := fun u v ↦ if 0 < A u v then -1 else 1
-  have hσ : ∀ ⦃u v⦄, (diagramGraph B.cartanCompanion).Adj u v → σ v u = (σ u v)⁻¹ := by
-    intro u v _hadj
-    have hsign := hA.sign_symm h u v
-    have hpos : 0 < A u v ↔ 0 < A v u := by
-      rw [← Int.sign_eq_one_iff_pos, ← Int.sign_eq_one_iff_pos, hsign]
-    simp [σ, hpos]
-  obtain ⟨ε, hε⟩ := hacyc.exists_inv_mul_eq σ hσ
-  refine ⟨ε, fun i j hij hBij ↦ ?_⟩
-  have hadj : (diagramGraph B.cartanCompanion).Adj i j := by
-    simp [diagramGraph_adj, hij, hBij, (h.apply_eq_zero_iff (i := i) (j := j)).not.mp hBij]
-  have := congrArg (Units.coeHom ℤ) (hε hadj)
-  simpa [σ, Int.units_inv_eq_self, apply_ite (fun x : ℤˣ ↦ (x : ℤ))] using this
-
-/-- When the diagram of `B` is acyclic, every quasi-Cartan companion `A` of `B` is entrywise
-diagonally sign-conjugate to `B.cartanCompanion`. -/
-theorem IsQuasiCartanCompanion.exists_sign_eq_mul_cartanCompanion_mul_of_isAcyclic
-    (h : B.IsSkewSymmetrizer s) (hA : B.IsQuasiCartanCompanion s A)
-    (hacyc : (diagramGraph B.cartanCompanion).IsAcyclic) :
-    ∃ ε : K → ℤˣ, ∀ i j, A i j = (ε i : ℤ) * B.cartanCompanion i j * (ε j : ℤ) := by
-  obtain ⟨ε, hε⟩ := exists_sign_mul_eq_of_isAcyclic h hA hacyc
-  refine ⟨ε, fun i j ↦ ?_⟩
-  by_cases hij : i = j
-  · subst hij
-    rw [hA.diag i, B.cartanCompanion_apply_self i]
-    calc (2 : ℤ) = (ε i : ℤ) * (ε i : ℤ) * 2 := by rw [Int.units_coe_mul_self (ε i), one_mul]
-      _ = (ε i : ℤ) * 2 * (ε i : ℤ) := by ring
-  · by_cases hBij : B i j = 0
-    · rw [(hA.apply_eq_zero_iff hij).mpr hBij, B.cartanCompanion_apply_of_ne hij, hBij]
-      simp
-    · have hprod : (ε i : ℤ) * (ε j : ℤ) = if 0 < A i j then -1 else 1 := hε hij hBij
-      have habs : |A i j| = -B.cartanCompanion i j := by
-        rw [hA.abs_offDiag i j hij, B.cartanCompanion_apply_of_ne hij, neg_neg]
-      have hAne : A i j ≠ 0 := (hA.apply_eq_zero_iff hij).not.mpr hBij
-      calc A i j = (if 0 < A i j then -1 else 1) * (-|A i j|) := by
-            rcases lt_trichotomy (A i j) 0 with hneg | hz | hpos
-            · simp [not_lt.mpr hneg.le, abs_of_neg hneg]
-            · exact absurd hz hAne
-            · simp [hpos, abs_of_pos hpos]
-        _ = ((ε i : ℤ) * (ε j : ℤ)) * B.cartanCompanion i j := by rw [hprod, habs, neg_neg]
-        _ = (ε i : ℤ) * B.cartanCompanion i j * (ε j : ℤ) := by ring
-
-/-- When the diagram of `B` is acyclic, every quasi-Cartan companion of `B` has the same
-determinant as `B.cartanCompanion`. -/
-theorem IsQuasiCartanCompanion.det_eq_det_cartanCompanion_of_isAcyclic [Fintype K]
-    (h : B.IsSkewSymmetrizer s) (hA : B.IsQuasiCartanCompanion s A)
-    (hacyc : (diagramGraph B.cartanCompanion).IsAcyclic) :
-    A.det = B.cartanCompanion.det := by
-  obtain ⟨ε, hε⟩ := hA.exists_sign_eq_mul_cartanCompanion_mul_of_isAcyclic h hacyc
-  let D : Matrix K K ℤ := Matrix.diagonal fun i ↦ (ε i : ℤ)
-  have hmat : A = D * B.cartanCompanion * D := by
-    ext i j
-    simp [D, hε i j, mul_assoc]
-  have hD_sq : D.det * D.det = 1 := by
-    rw [Matrix.det_diagonal, ← Finset.prod_mul_distrib]
-    refine Finset.prod_eq_one fun i _ ↦ ?_
-    exact Int.units_coe_mul_self (ε i)
-  rw [hmat, Matrix.det_mul, Matrix.det_mul]
-  calc D.det * B.cartanCompanion.det * D.det
-      = (D.det * D.det) * B.cartanCompanion.det := by ring
-    _ = B.cartanCompanion.det := by rw [hD_sq, one_mul]
-
-end AcyclicDeterminant
-
-end Matrix
-
 namespace Matrix.IsSkewSymmetrizer
 
 section AcyclicMutationDeterminant
@@ -355,6 +278,42 @@ theorem det_cartanCompanion_matrixMutationWord_eq (h : B.IsSkewSymmetrizer s)
 end AcyclicMutationDeterminant
 
 end Matrix.IsSkewSymmetrizer
+
+namespace TauCeti
+
+section FiniteTypeMutationClass
+
+variable {K K₁ K₂ : Type*} [DecidableEq K] [DecidableEq K₁] [DecidableEq K₂]
+
+/-- Some matrix in the mutation class of a mutation of `B` has a finite-type Cartan companion iff
+some matrix in the mutation class of `B` has one. -/
+theorem exists_isFiniteType_cartanCompanion_matrixMutationWord_matrixMutationWord_iff
+    (B : Matrix K K ℤ) (u : List K) :
+    (∃ w : List K, IsFiniteType (matrixMutationWord (Function.Embedding.refl K)
+        (matrixMutationWord (Function.Embedding.refl K) B u) w).cartanCompanion) ↔
+      ∃ w : List K, IsFiniteType
+        (matrixMutationWord (Function.Embedding.refl K) B w).cartanCompanion := by
+  refine ⟨fun ⟨w, hw⟩ ↦ ⟨u ++ w, by rwa [matrixMutationWord_append]⟩, fun ⟨w, hw⟩ ↦
+    ⟨u.reverse ++ w, ?_⟩⟩
+  rwa [matrixMutationWord_append, matrixMutationWord_matrixMutationWord_reverse]
+
+/-- Some matrix in the mutation class of a simultaneous relabelling of `B` has a finite-type Cartan
+companion iff some matrix in the mutation class of `B` has one. -/
+theorem exists_isFiniteType_cartanCompanion_matrixMutationWord_submatrix_iff (e : K₁ ≃ K₂)
+    (B : Matrix K₂ K₂ ℤ) :
+    (∃ w : List K₁, IsFiniteType
+        (matrixMutationWord (Function.Embedding.refl K₁) (B.submatrix e e) w).cartanCompanion) ↔
+      ∃ w : List K₂, IsFiniteType
+        (matrixMutationWord (Function.Embedding.refl K₂) B w).cartanCompanion := by
+  refine ⟨fun ⟨w, hw⟩ ↦ ⟨w.map e, ?_⟩, fun ⟨w, hw⟩ ↦ ⟨w.map e.symm, ?_⟩⟩
+  · rw [matrixMutationWord_refl_submatrix_equiv, cartanCompanion_submatrix _ e.injective] at hw
+    simpa [Matrix.submatrix_submatrix, Equiv.self_comp_symm] using hw.submatrix e.symm.injective
+  · rw [matrixMutationWord_refl_submatrix_equiv_map_symm, cartanCompanion_submatrix _ e.injective]
+    exact hw.submatrix e.injective
+
+end FiniteTypeMutationClass
+
+end TauCeti
 
 namespace TauCeti.ExchangeMatrix
 

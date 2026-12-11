@@ -32,6 +32,8 @@ the root-system case is irreducibility, which Mathlib packages as
 
 * `TauCeti.diagramGraph`: the diagram of an integer matrix, a `SimpleGraph` on its index type,
   joining two distinct indices when the entries of the transposed pair are both nonzero.
+* `TauCeti.diagramGraphIsoOfEqSubmatrix`: the isomorphism of diagrams induced by a simultaneous
+  relabelling along an equivalence.
 
 ## Main results
 
@@ -125,6 +127,20 @@ theorem diagramGraph_submatrix {C : Type*} {f : C → B} (hf : Function.Injectiv
   ext i j
   rw [diagramGraph_adj, SimpleGraph.comap_adj, diagramGraph_adj, Matrix.submatrix_apply,
     Matrix.submatrix_apply, hf.ne_iff]
+
+/-- A simultaneous relabelling `A' = A.submatrix e e` along an equivalence `e` induces an
+isomorphism of diagrams, acting on vertices by `e`. -/
+def diagramGraphIsoOfEqSubmatrix {C : Type*} (e : C ≃ B) {A : Matrix B B ℤ} {A' : Matrix C C ℤ}
+    (h : A' = A.submatrix e e) : diagramGraph A' ≃g diagramGraph A where
+  toEquiv := e
+  map_rel_iff' {a b} := by
+    rw [h, diagramGraph_submatrix e.injective, SimpleGraph.comap_adj]
+
+@[simp]
+theorem diagramGraphIsoOfEqSubmatrix_apply {C : Type*} (e : C ≃ B) {A : Matrix B B ℤ}
+    {A' : Matrix C C ℤ} (h : A' = A.submatrix e e) (x : C) :
+    diagramGraphIsoOfEqSubmatrix e h x = e x :=
+  (rfl)
 
 namespace DynkinType
 
