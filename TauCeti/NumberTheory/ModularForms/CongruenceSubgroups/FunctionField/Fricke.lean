@@ -9,7 +9,7 @@ public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.FunctionFiel
 public import TauCeti.NumberTheory.ModularForms.EisensteinSeries.WeightTwo.Weighted
 import TauCeti.FieldTheory.Galois.FixedField
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.FunctionField.Degree
-import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.FunctionField.Invariant
+import TauCeti.Analysis.Complex.Fuchsian.Arithmetic.Meromorphic
 import TauCeti.NumberTheory.ModularForms.EisensteinSeries.WeightTwo.Separation
 import TauCeti.NumberTheory.ModularForms.LevelOne.QExpansion
 

@@ -11,7 +11,7 @@ public import TauCeti.NumberTheory.ModularForms.DiamondOperators
 import TauCeti.Analysis.SpecialFunctions.Complex.CircleAddChar
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Diagonal.Basic
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.FunctionField.Holomorphic
-import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.FunctionField.Invariant
+import TauCeti.Analysis.Complex.Fuchsian.Arithmetic.Meromorphic
 import TauCeti.NumberTheory.ModularForms.DedekindEta.Basic
 import TauCeti.NumberTheory.ModularForms.DedekindEta.Galois
 import TauCeti.NumberTheory.ModularForms.LevelOne.QExpansion

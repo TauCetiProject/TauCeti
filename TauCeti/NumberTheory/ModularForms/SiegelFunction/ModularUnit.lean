@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.FunctionField.Invariant
+public import TauCeti.Analysis.Complex.Fuchsian.Arithmetic.Meromorphic
+public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.FunctionField.Basic
 public import TauCeti.NumberTheory.ModularForms.SiegelFunction.Asymptotics
 public import TauCeti.NumberTheory.ModularForms.SiegelFunction.Congruence
 import TauCeti.Algebra.BigOperators.ZPow

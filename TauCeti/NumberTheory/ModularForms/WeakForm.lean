@@ -362,20 +362,21 @@ theorem exists_modularForm_coe_eq_iff [Γ.FiniteIndex] :
     rw [Subgroup.IsArithmetic.isCusp_iff_isCusp_SL2Z] at hc
     exact (OnePoint.isBoundedAt_iff_forall_SL2Z hc).mpr fun γ _ ↦ hbdd γ
 
-/-! ### The inverse of the discriminant -/
+/-! ### The discriminant and its inverse -/
 
-/-- The inverse `Δ⁻¹` of the discriminant is a weak form of weight `-12` on `SL₂(ℤ)`: it is
-holomorphic since `Δ` has no zeros on `ℍ`, and it grows like `exp (2 π Im τ)` at `i∞`. -/
-theorem isWeakForm_inv_discriminant : IsWeakForm ⊤ (-12) discriminant⁻¹ := by
-  have hslash (γ : SL(2, ℤ)) : discriminant⁻¹ ∣[(-12 : ℤ)] γ = discriminant⁻¹ := by
-    have h := div_discriminant_slash (k := -12) 1 γ
-    rwa [show (-12 : ℤ) + 12 = 0 by norm_num, is_invariant_one, one_div] at h
-  refine ⟨CuspForm.discriminant.holo'.inv discriminant_ne_zero, fun γ _ ↦ hslash γ,
-    fun g ↦ ⟨2 * Real.pi, ?_⟩⟩
-  rw [hslash]
-  refine (exp_isBigO_discriminant.inv_rev (.of_forall fun τ h ↦ ?_)).congr_right fun τ ↦ ?_
-  · exact absurd h (Real.exp_pos _).ne'
-  · rw [← Real.exp_neg, neg_mul, neg_mul, neg_neg]
+/-- The discriminant `Δ` is a weak form of weight `12` on `SL₂(ℤ)`. -/
+theorem isWeakForm_discriminant : IsWeakForm ⊤ 12 discriminant where
+  mdifferentiable := CuspForm.discriminant.holo'
+  slash_eq γ _ := discriminant_slash γ
+  exists_isBigO_exp g := ⟨0, by
+    rw [discriminant_slash]
+    exact discriminant_isZeroAtImInfty.isBoundedAtImInfty.trans
+      (isBigO_of_le _ fun _ ↦ by simp)⟩
+
+/-- The inverse `Δ⁻¹` of the discriminant is a weak form of weight `-12` on `SL₂(ℤ)`, since `Δ`
+has no zeros on `ℍ`. -/
+theorem isWeakForm_inv_discriminant : IsWeakForm ⊤ (-12) discriminant⁻¹ :=
+  isWeakForm_discriminant.inv discriminant_ne_zero
 
 /-- The inverse `Δ⁻¹` of the discriminant is unbounded at `i∞`, since `Δ` tends to `0` there. -/
 theorem not_isBoundedAtImInfty_inv_discriminant : ¬ IsBoundedAtImInfty discriminant⁻¹ := by
@@ -399,15 +400,6 @@ theorem not_exists_modularForm_coe_eq_inv_discriminant :
   exact not_isBoundedAtImInfty_inv_discriminant this
 
 /-! ### Clearing the poles at the cusps with `Δ` -/
-
-/-- The discriminant `Δ` is a weak form of weight `12` on `SL₂(ℤ)`. -/
-theorem isWeakForm_discriminant : IsWeakForm ⊤ 12 discriminant where
-  mdifferentiable := CuspForm.discriminant.holo'
-  slash_eq γ _ := discriminant_slash γ
-  exists_isBigO_exp g := ⟨0, by
-    rw [discriminant_slash]
-    exact discriminant_isZeroAtImInfty.isBoundedAtImInfty.trans
-      (isBigO_of_le _ fun _ ↦ by simp)⟩
 
 /-- Every integer power `Δ ^ m` of the discriminant is a weak form of weight `12 m` on
 `SL₂(ℤ)`. -/

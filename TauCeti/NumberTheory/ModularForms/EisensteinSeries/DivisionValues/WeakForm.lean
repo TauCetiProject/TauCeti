@@ -20,7 +20,7 @@ of weight `2` and `3` in the residue class of `b`
 `TauCeti.EisensteinSeries.derivWeierstrassP_periodPair_div_eq_weightedEisensteinSeries`). Modular
 forms are weak forms, so both division values are weak forms for `Γ(N)`. For `℘`, the series is
 indexed by the least nonnegative residues of `b`, which give the same division value
-(`TauCeti.EisensteinSeries.weierstrassP_periodPair_div_eq_val`).
+(`UpperHalfPlane.weierstrassP_periodPair_div_eq_val`).
 
 ## Main results
 

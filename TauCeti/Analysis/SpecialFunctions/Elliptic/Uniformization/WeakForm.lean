@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Complex.UpperHalfPlane.PeriodPair
 public import TauCeti.NumberTheory.ModularForms.WeakForm
-import Mathlib.NumberTheory.ModularForms.NormTrace
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Uniformization
 
 /-!

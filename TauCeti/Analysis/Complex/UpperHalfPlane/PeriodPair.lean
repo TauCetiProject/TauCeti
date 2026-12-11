@@ -47,6 +47,8 @@ multiplier orders, see `TauCeti.Analysis.Complex.UpperHalfPlane.PeriodPair.Homot
 
 ## Main results
 
+* `UpperHalfPlane.weierstrassP_periodPair_div_eq_val`: the division value
+  `℘((b₀ z + b₁) / N; ℤ z + ℤ)` depends only on `b ∈ ℤ²` modulo `N`.
 * `UpperHalfPlane.mem_zpowers_iff_mem_lattice_periodPair`: for `q = e^(2π i z)`, the map
   `x ↦ e^(2π i x)` carries exactly the lattice `ℤ z + ℤ` into `q^ℤ`.
 * `UpperHalfPlane.intCast_mul_smul_add_intCast`: the lattice points of `γ z` in terms of those
@@ -115,6 +117,22 @@ lemma periodPair_ω₂ (z : ℍ) : z.periodPair.ω₂ = 1 := (rfl)
 lemma intCast_mul_add_intCast_mem_lattice_periodPair (z : ℍ) (m n : ℤ) :
     (m : ℂ) * z + n ∈ z.periodPair.lattice :=
   mem_lattice.mpr ⟨m, n, by simp⟩
+
+/-- **The division values of `℘` depend only on the residue class.** For `b ∈ ℤ²`, the value
+`℘((b₀ z + b₁) / N; ℤ z + ℤ)` is the value at the least nonnegative residues of `b` modulo `N`:
+the two division points differ by a lattice vector. For `N = 0` both sides are `℘(0)`. -/
+theorem weierstrassP_periodPair_div_eq_val {N : ℕ} (b : Fin 2 → ℤ) (z : ℍ) :
+    ℘[z.periodPair] (((b 0 : ℂ) * z + b 1) / N) =
+      ℘[z.periodPair] (((b 0 : ZMod N).val * (z : ℂ) + (b 1 : ZMod N).val) / N) := by
+  rcases eq_or_ne N 0 with rfl | hN
+  · simp
+  have : NeZero N := ⟨hN⟩
+  have h := z.periodPair.div_mem_lattice_of_intCast_eq_zero (N := N)
+    (m := b 0 - (b 0 : ZMod N).val) (n := b 1 - (b 1 : ZMod N).val) (by simp) (by simp)
+  rw [← z.periodPair.weierstrassP_sub_coe (((b 0 : ℂ) * z + b 1) / N) ⟨_, h⟩]
+  congr 1
+  push_cast [periodPair_ω₁, periodPair_ω₂]
+  ring
 
 /-- **The lattice `ℤ z + ℤ` and the powers of `q`**: with `q = e^(2π i z)` and `t = e^(2π i x)`,
 the unit `t` is an integer power of `q` exactly when `x ∈ ℤ z + ℤ`. -/

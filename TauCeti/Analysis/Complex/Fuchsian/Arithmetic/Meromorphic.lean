@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.FunctionField.Basic
-import TauCeti.Analysis.Complex.Fuchsian.Arithmetic.Basic
+public import TauCeti.Analysis.Complex.Fuchsian.Arithmetic.Basic
+public import TauCeti.Analysis.Complex.Fuchsian.Compactification.Meromorphic
+public import TauCeti.Analysis.Complex.RiemannSurface.FunctionField
 import TauCeti.Analysis.Complex.Fuchsian.Compactification.Descend
 import TauCeti.Analysis.Complex.Fuchsian.Compactification.Extension
-import TauCeti.Analysis.Complex.UpperHalfPlane.Growth
 
 /-!
 # Modular functions from invariant functions on the upper half-plane
@@ -25,9 +25,7 @@ bounded factor, for `w` the width of the cusp.
 
 This file packages the extension (`TauCeti.meromorphicFunctionOfInvariant`), so that a modular
 function for `H` can be produced from its formula on the upper half-plane, its transformation law
-under `H` and its growth at `i∞`. For the principal congruence subgroup `Γ(N)`, the action of
-`SL(2, ℤ)` on the result is computed on the upper half-plane by
-`TauCeti.modularFunctionAction_apply_ofQuotient`.
+under `H` and its growth at `i∞`.
 
 ## Main declarations
 
@@ -39,7 +37,7 @@ under `H` and its growth at `i∞`. For the principal congruence subgroup `Γ(N)
 
 public noncomputable section
 
-open CongruenceSubgroup Filter UpperHalfPlane
+open Filter UpperHalfPlane
 open Subgroup.CompactifiedQuotient TauCeti.RiemannSurface
 open scoped Manifold MatrixGroups
 

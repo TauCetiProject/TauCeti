@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.FunctionField.CoeffAction
-public import TauCeti.NumberTheory.ModularForms.WeakForm
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.FunctionField.Degree
-import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.FunctionField.Invariant
 import TauCeti.NumberTheory.ModularForms.LevelOne.FunctionField
 
 /-!
@@ -46,10 +44,6 @@ construction of Galois conjugates of modular forms that controls their poles on 
 * `TauCeti.modularFunctionCoeffAction_mem_holomorphicSubalgebra_iff` and
   `TauCeti.forall_ne_infty_modularFunctionCoeffAction_iff`: the automorphisms of `ℂ`, acting
   through the Fourier coefficients, preserve `𝒪(Y(N))`.
-* `TauCeti.IsWeakForm.meromorphicFunction` and `TauCeti.isWeakForm_finitePart_ofQuotient_mk`:
-  a weight-zero weak form on a finite-index subgroup `H` is a meromorphic function on `X_H`
-  without poles on the image of `ℍ`, and on `Γ(N)` every function on `X(N)` without poles on
-  `Y(N)` arises in this way.
 
 ## References
 
@@ -183,55 +177,5 @@ theorem modularFunctionCoeffAction_mem_holomorphicSubalgebra_iff (σ : ℂ ≃+*
   rw [mem_holomorphicSubalgebra_range_ofQuotient_iff,
     mem_holomorphicSubalgebra_range_ofQuotient_iff]
   exact forall_ne_infty_modularFunctionCoeffAction_iff σ F
-
-/-! ### Weight-zero weak forms -/
-
-/-- A weight-zero weak form on a finite-index subgroup `H` of `SL(2, ℤ)` as a meromorphic function
-on the compactified modular curve `X_H`. It has no pole on the image of `ℍ`
-(`TauCeti.IsWeakForm.meromorphicFunction_ofQuotient_mk`). -/
-def IsWeakForm.meromorphicFunction {H : Subgroup SL(2, ℤ)} [H.FiniteIndex] {F : ℍ → ℂ}
-    (hF : IsWeakForm H 0 F) : MeromorphicFunction (H.map sl2zToPSL2R).CompactifiedQuotient :=
-  meromorphicFunctionOfInvariant H F hF.mdifferentiable
-    (fun γ hγ τ ↦ by rw [← congrFun (ModularForm.SL_slash_zero F γ) τ, hF.slash_eq γ hγ])
-    (fun γ ↦ by
-      obtain ⟨c, hc⟩ := hF.exists_isBigO_exp γ
-      exact ⟨c, by rwa [ModularForm.SL_slash_zero] at hc⟩)
-
-/-- The meromorphic function on `X_H` of a weight-zero weak form `F` takes the value `F τ` at
-the orbit of `τ`. -/
-@[simp]
-theorem IsWeakForm.meromorphicFunction_ofQuotient_mk {H : Subgroup SL(2, ℤ)} [H.FiniteIndex]
-    {F : ℍ → ℂ} (hF : IsWeakForm H 0 F) (τ : ℍ) :
-    hF.meromorphicFunction (ofQuotient (Quotient.mk _ τ)) = F τ :=
-  meromorphicFunctionOfInvariant_ofQuotient_mk _ _ _ _ τ
-
-/-- The finite part of the meromorphic function on `X_H` of a weight-zero weak form `F` at the
-orbit of `τ` is `F τ`. -/
-@[simp]
-theorem IsWeakForm.finitePart_meromorphicFunction_ofQuotient_mk {H : Subgroup SL(2, ℤ)}
-    [H.FiniteIndex] {F : ℍ → ℂ} (hF : IsWeakForm H 0 F) (τ : ℍ) :
-    hF.meromorphicFunction.finitePart (ofQuotient (Quotient.mk _ τ)) = F τ :=
-  finitePart_of_eq_coe (hF.meromorphicFunction_ofQuotient_mk τ)
-
-/-- The pullback to `ℍ` of a function on `X(N)` without poles on `Y(N)` is a weak form of weight
-`0` on `Γ(N)`. -/
-theorem isWeakForm_finitePart_ofQuotient_mk
-    {Ψ : MeromorphicFunction ((Gamma N).map sl2zToPSL2R).CompactifiedQuotient}
-    (hΨ : ∀ τ : ℍ, Ψ (ofQuotient (Quotient.mk _ τ)) ≠ ∞) :
-    IsWeakForm (Gamma N) 0 fun τ ↦ Ψ.finitePart (ofQuotient (Quotient.mk _ τ)) := by
-  have hinv : ∀ γ ∈ Gamma N,
-      (fun τ ↦ Ψ.finitePart (ofQuotient (Quotient.mk _ τ))) ∣[(0 : ℤ)] γ =
-        fun τ ↦ Ψ.finitePart (ofQuotient (Quotient.mk _ τ)) := fun γ hγ ↦ by
-    rw [finitePart_ofQuotient_slash_zero, modularFunctionAction_eq_one_of_mem hγ, unop_one,
-      AlgEquiv.one_apply]
-  refine isWeakForm_iff_meromorphicAt_cuspFunction.mpr ⟨fun τ ↦ ?_, hinv, fun γ ↦ ?_⟩
-  · exact (mdifferentiableAt_finitePart (hΨ τ)).comp τ
-      ((mdifferentiable_ofQuotient _).comp τ (Subgroup.mdifferentiable_quotientMk _ τ))
-  · refine ⟨N, NeZero.pos N, ?_, ?_⟩
-    · simpa [strictLevel_Gamma] using periodic_slash_comp_ofComplex hinv γ
-    · rw [finitePart_ofQuotient_slash_zero]
-      simpa [cuspDatumInftyGamma_width, cuspDatumInftyGamma_scaling] using
-        meromorphicAt_cuspFunction_finitePart (cuspDatumInftyGamma N)
-          (unop (modularFunctionAction N γ) Ψ)
 
 end TauCeti
