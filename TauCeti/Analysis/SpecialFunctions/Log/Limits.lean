@@ -29,8 +29,6 @@ Near `0`, a positive power `x ^ σ` beats every power of `1 + |log x|`.
   `x → 0+`, for `σ > 0`.
 * `Real.tendsto_log_mul_log_one_sub_nhdsGT_zero`: `log x · log (1 - x) → 0` as `x → 0+`.
 * `Real.tendsto_log_one_sub_exp_neg_nhdsGT_zero`: `log (1 - exp (-t)) → -∞` as `t → 0+`.
-* `TauCeti.eventually_exp_mul_lt_of_tendsto_log_div`: if `log (u x) / g x → b` with `u, g > 0`,
-  then `exp (a g x) < u x` eventually, for every `a < b`.
 
 Adapted from Giada Franz’s formalization in
 [ColdingMinicozziTheory](https://github.com/riccardobrasca/ColdingMinicozziTheory),
@@ -124,15 +122,5 @@ theorem eventually_mul_log_abs_le_of_eventually_le_div_log {l : Filter ℝ} {V :
     ∀ᶠ x in l, c * Real.log |x| ≤ V x := by
   filter_upwards [hV, habs.eventually_gt_atTop 1] with x hx hxlarge
   exact (le_div_iff₀ (Real.log_pos hxlarge)).mp hx
-
-/-- If `u > 0` and `g > 0` eventually and the exponential growth rate `log (u x) / g x` tends to
-`b`, then `exp (a g x) < u x` eventually, for every `a < b`. -/
-theorem eventually_exp_mul_lt_of_tendsto_log_div {α : Type*} {l : Filter α} {u g : α → ℝ}
-    {a b : ℝ} (hu : ∀ᶠ x in l, 0 < u x) (hg : ∀ᶠ x in l, 0 < g x)
-    (h : Tendsto (fun x ↦ Real.log (u x) / g x) l (𝓝 b)) (hab : a < b) :
-    ∀ᶠ x in l, Real.exp (a * g x) < u x := by
-  filter_upwards [hu, hg, h.eventually (lt_mem_nhds hab)] with x hux hgx hx
-  rw [lt_div_iff₀ hgx] at hx
-  exact (Real.lt_log_iff_exp_lt hux).1 hx
 
 end TauCeti

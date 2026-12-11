@@ -39,6 +39,9 @@ probabilities are computed.
 
 ## Main results
 
+* `TauCeti.CurieWeiss.measureReal_magnetization_mem_eq_sum_div`: the probability that the
+  magnetisation lies in a set `J` is the total Boltzmann weight of the configurations with
+  magnetisation in `J`, divided by the partition function.
 * `TauCeti.CurieWeiss.partitionFunction_eq_sum_choose` and
   `TauCeti.CurieWeiss.measureReal_magnetization_mem`: the binomial decomposition. The
   configurations with `k` spins `-1` number `C(N, k)` and have magnetisation
@@ -212,6 +215,20 @@ theorem partitionFunction_eq_sum_choose (N : ℕ) (β h : ℝ) :
   rw [partitionFunction_def]
   simpa using sum_exp_neg_energy_magnetization_mem (N := N) β h Set.univ
 
+/-- **The law of the magnetisation as a sum of Boltzmann weights**: the probability that the
+magnetisation lies in a set `J` is the total Boltzmann weight of the configurations with
+magnetisation in `J`, divided by the partition function. -/
+theorem measureReal_magnetization_mem_eq_sum_div (β h : ℝ) (J : Set ℝ) [DecidablePred (· ∈ J)] :
+    (curieWeiss N β h).real {x | magnetization x ∈ J} =
+      (∑ x with magnetization x ∈ J, exp (-energy N β h x)) / partitionFunction N β h := by
+  have hset : {x | magnetization x ∈ J} =
+      ((univ.filter fun x : Fin N → Bool ↦ magnetization x ∈ J : Finset _) :
+        Set (Fin N → Bool)) := by
+    ext
+    simp
+  rw [hset, ← sum_measureReal_singleton, sum_div]
+  simp [curieWeiss_real_singleton]
+
 /-- **The law of the magnetisation**: the probability that the magnetisation lies in a set `J` is
 the sum of the terms `C(N, k) exp (N (β m_k² / 2 + h m_k))` of the partition function over the
 levels `m_k = (N - 2 k) / N` in `J`, divided by the partition function. -/
@@ -220,13 +237,7 @@ theorem measureReal_magnetization_mem (β h : ℝ) (J : Set ℝ) [DecidablePred 
       (∑ k ∈ range (N + 1) with ((N : ℝ) - 2 * (k : ℕ)) / N ∈ J,
         N.choose k * exp (N * (β * (((N : ℝ) - 2 * k) / N) ^ 2 / 2 +
           h * (((N : ℝ) - 2 * k) / N)))) / partitionFunction N β h := by
-  have hset : {x | magnetization x ∈ J} =
-      ((univ.filter fun x : Fin N → Bool ↦ magnetization x ∈ J : Finset _) :
-        Set (Fin N → Bool)) := by
-    ext
-    simp
-  rw [hset, ← sum_measureReal_singleton, ← sum_exp_neg_energy_magnetization_mem, sum_div]
-  simp [curieWeiss_real_singleton]
+  rw [measureReal_magnetization_mem_eq_sum_div, sum_exp_neg_energy_magnetization_mem]
 
 /-- **The probability of a level of the magnetisation**: for `k ≤ N`, the
 magnetisation equals `m_k = (N - 2 k) / N` with probability

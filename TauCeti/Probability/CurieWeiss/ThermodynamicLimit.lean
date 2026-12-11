@@ -31,6 +31,9 @@ the magnetisation are governed on the exponential scale by the mean-field functi
   satisfies `(1 / N) log P(m_N ∈ J) → -inf_J I_{β,h}`. The variant
   `TauCeti.CurieWeiss.tendsto_log_measureReal_magnetization_mem_div_of_ordConnected` covers every
   interval in `[-1, 1]` with nonempty interior.
+* `TauCeti.CurieWeiss.eventually_measureReal_magnetization_mem_le_exp`: if the rate function
+  `I_{β,h}` is at least `s` on `J ∩ [-1, 1]` and `r < s`, then `P(m_N ∈ J) ≤ exp (-r N)` for all
+  large `N`, for every set `J`.
 
 Both rest on `TauCeti.CurieWeiss.tendsto_log_sum_exp_neg_energy_div`: the configurations with
 magnetisation in a nonempty such set `J` have total Boltzmann weight `exp (N (sup_J g + o(1)))`,
@@ -208,7 +211,7 @@ theorem tendsto_log_measureReal_magnetization_mem_div (β h : ℝ) {J : Set ℝ}
     (tendsto_log_partitionFunction_div β h)).congr' ?_
   obtain ⟨m, hm⟩ := hint
   filter_upwards [eventually_le_log_sum_exp_neg_energy_div β h hJ hm] with N hN
-  rw [measureReal_magnetization_mem, ← sum_exp_neg_energy_magnetization_mem (N := N) β h J,
+  rw [measureReal_magnetization_mem_eq_sum_div,
     log_div hN.1.ne' (partitionFunction_pos N β h).ne', sub_div]
 
 /-- **Large deviations of the magnetisation on intervals**: for an interval `J ⊆ [-1, 1]` with
@@ -220,5 +223,37 @@ theorem tendsto_log_measureReal_magnetization_mem_div_of_ordConnected (β h : �
   refine tendsto_log_measureReal_magnetization_mem_div β h hJ ?_
   rw [(hJc.convex (𝕜 := ℝ)).closure_interior_eq_closure_of_nonempty_interior hint]
   exact subset_closure
+
+/-- **Exponential upper bound for the law of the magnetisation**: if the rate function
+`I_{β,h}` is at least `s` on `J ∩ [-1, 1]` and `r < s`, then for all large `N` the magnetisation
+lies in `J` with probability at most `exp (-r N)`. The set `J` is arbitrary. -/
+theorem eventually_measureReal_magnetization_mem_le_exp {β h r s : ℝ} {J : Set ℝ} (hrs : r < s)
+    (hJ : ∀ m ∈ J ∩ Icc (-1) 1, s ≤ rateFunction β h m) :
+    ∀ᶠ N : ℕ in atTop, (curieWeiss N β h).real {x | magnetization x ∈ J} ≤ exp (-(r * N)) := by
+  set t := (r + s) / 2 with ht
+  set O := {m | t < rateFunction β h m}
+  -- since `|m_N| ≤ 1`, the event for `J` lies in the event for `O ∩ [-1, 1]`
+  have hmono : ∀ N, (curieWeiss N β h).real {x | magnetization x ∈ J} ≤
+      (curieWeiss N β h).real {x | magnetization x ∈ O ∩ Icc (-1) 1} := fun N ↦ by
+    refine MeasureTheory.measureReal_mono fun x hx ↦ ?_
+    have hx' : magnetization x ∈ Set.Icc (-1) 1 := abs_le.1 (abs_magnetization_le_one x)
+    exact ⟨(show t < s by linarith).trans_le (hJ _ ⟨hx, hx'⟩), hx'⟩
+  rcases (O ∩ Icc (-1) 1).eq_empty_or_nonempty with hK | hK
+  · refine .of_forall fun N ↦ (hmono N).trans ?_
+    rw [hK]
+    simp [(exp_pos _).le]
+  have hO : IsOpen O := isOpen_lt continuous_const (continuous_rateFunction β h)
+  have hKi : O ∩ Icc (-1) 1 ⊆ closure (interior (O ∩ Icc (-1) 1)) := by
+    have hcl := hO.inter_closure (t := Ioo (-1 : ℝ) 1)
+    rw [closure_Ioo (by norm_num)] at hcl
+    exact hcl.trans (closure_mono ((hO.inter isOpen_Ioo).subset_interior_iff.2
+      (inter_subset_inter_right _ Ioo_subset_Icc_self)))
+  have hinf : t ≤ sInf (rateFunction β h '' (O ∩ Icc (-1) 1)) :=
+    le_csInf (hK.image _) (forall_mem_image.2 fun m hm ↦ hm.1.le)
+  filter_upwards [(tendsto_log_measureReal_magnetization_mem_div β h inter_subset_right
+      hKi).eventually (gt_mem_nhds (show _ < -r by linarith)), eventually_gt_atTop 0]
+    with N hN hN₀
+  have := (div_lt_iff₀ (Nat.cast_pos.2 hN₀)).1 hN
+  exact (hmono N).trans ((le_exp_log _).trans (exp_le_exp.2 (by linarith)))
 
 end TauCeti.CurieWeiss
