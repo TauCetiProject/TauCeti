@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.ModularCurve.YOne.Basic
 import TauCeti.AlgebraicGeometry.ModularCurve.YOne.LevelFour
+import TauCeti.AlgebraicGeometry.Scheme.CoefficientInvertibility
 
 /-!
 # `Y₁(N)` over a scheme `B` is the base change of `Y₁(N)` over `ℤ`
@@ -193,16 +194,12 @@ theorem smoothOfRelativeDimension_one_prod_fst_yOne (hN : ∀ b : B, (N : B.resi
 `ℤ[1/0]` is zero, so both schemes are empty. -/
 theorem smoothOfRelativeDimension_one_prod_fst_yOne_away :
     SmoothOfRelativeDimension 1
-      (prod.fst : Spec (.of (Localization.Away (N : ℤ))) ⨯ yOne.{0} N ⟶ _) := by
-  refine smoothOfRelativeDimension_one_prod_fst_yOne fun x ↦ ?_
-  -- `N` is a unit of `ℤ[1/N]`, so its value at every point is a unit
-  have hN : IsUnit ((N : ℕ) : Localization.Away (N : ℤ)) := by
-    exact_mod_cast IsLocalization.Away.algebraMap_isUnit (N : ℤ)
-  have hu : IsUnit ((N : ℕ) : Γ(Spec (.of (Localization.Away (N : ℤ))), ⊤)) := by
-    rw [← map_natCast (Scheme.ΓSpecIso (.of (Localization.Away (N : ℤ)))).inv.hom]
-    exact hN.map _
-  rw [← map_natCast ((Spec _).evaluation ⊤ x trivial).hom]
-  exact (hu.map _).ne_zero
+      (prod.fst : Spec (.of (Localization.Away (N : ℤ))) ⨯ yOne.{0} N ⟶ _) :=
+  -- `N` is a unit of `ℤ[1/N]`, so it is nonzero in every residue field
+  smoothOfRelativeDimension_one_prod_fst_yOne <|
+    (Scheme.isInvertibleOn_iff_forall_residueField_ne_zero _ _).mp <|
+      (Scheme.isInvertibleOn_Spec_iff _ _).mpr <| by
+        exact_mod_cast IsLocalization.Away.algebraMap_isUnit (N : ℤ)
 
 end UniversalTate
 
