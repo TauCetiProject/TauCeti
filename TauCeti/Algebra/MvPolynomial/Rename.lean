@@ -44,6 +44,7 @@ discarding `X a` and renaming back.
   along the induced map of exponents.
 * `MvPolynomial.isSumSq_rename_iff`: along an injective renaming, a polynomial is a sum of squares
   exactly when its renaming is.
+* `MvPolynomial.killCompl_X`: `killCompl` sends the variable `X (f i)` back to `X i`.
 * `MvPolynomial.killCompl_X_of_notMem_range`: a variable outside the range of an injective
   renaming is killed by `killCompl`.
 * `MvPolynomial.aeval_snoc_X_zero_eq_killCompl`: setting the last of `n + 1` variables to zero is
@@ -128,6 +129,11 @@ theorem isSumSq_rename_iff (hf : Function.Injective f) {p : MvPolynomial σ R} :
   -- to sums of squares.
   ⟨fun h ↦ by simpa using h.map (killCompl hf), fun h ↦ h.map (rename f)⟩
 
+/-- `killCompl` sends the image of a variable under an injective renaming back to that variable. -/
+@[simp]
+theorem killCompl_X (i : σ) : killCompl (R := R) hf (X (f i)) = X i := by
+  rw [← rename_X f i, killCompl_rename_app]
+
 /-- A variable outside the range of an injective renaming is killed by `killCompl`. -/
 @[simp]
 theorem killCompl_X_of_notMem_range (ha : a ∉ Set.range f) :
@@ -149,7 +155,7 @@ theorem aeval_snoc_X_zero_eq_killCompl (n : ℕ) :
     rintro ⟨j, hj⟩
     exact Fin.castSucc_ne_last j hj
   | cast j =>
-    rw [aeval_X, Fin.snoc_castSucc, ← rename_X Fin.castSucc j, killCompl_rename_app]
+    rw [aeval_X, Fin.snoc_castSucc, killCompl_X]
 
 /-- **Discarding the last variable after reversing the variables**: for `p` in the variables
 `Fin (n + 1)`, discarding the last variable of `rename Fin.rev p` gives the reversal of `p` with
@@ -166,8 +172,8 @@ theorem killCompl_castSucc_rename_rev (n : ℕ) (p : MvPolynomial (Fin (n + 1)) 
           killCompl_X_of_notMem_range _ fun ⟨j, hj⟩ => Fin.castSucc_ne_last j hj,
           killCompl_X_of_notMem_range _ fun ⟨j, hj⟩ => Fin.succ_ne_zero j hj, map_zero]
       | succ j =>
-        rw [AlgHom.comp_apply, AlgHom.comp_apply, rename_X, Fin.rev_succ, ← rename_X Fin.castSucc,
-          killCompl_rename_app, ← rename_X Fin.succ, killCompl_rename_app, rename_X]
+        rw [AlgHom.comp_apply, AlgHom.comp_apply, rename_X, Fin.rev_succ, killCompl_X,
+          killCompl_X, rename_X]
   exact AlgHom.congr_fun h p
 
 /-- **Discarding variables commutes with `MvPolynomial.expand n`** for `n ≠ 0`: the variables
@@ -178,8 +184,7 @@ theorem killCompl_expand (n : ℕ) [NeZero n] (p : MvPolynomial τ R) :
     algHom_ext fun i => by
       by_cases hi : i ∈ Set.range f
       · obtain ⟨j, rfl⟩ := hi
-        rw [AlgHom.comp_apply, AlgHom.comp_apply, expand_X, map_pow, ← rename_X f j,
-          killCompl_rename_app, expand_X]
+        rw [AlgHom.comp_apply, AlgHom.comp_apply, expand_X, map_pow, killCompl_X, expand_X]
       · simp [killCompl_X_of_notMem_range hf hi, NeZero.ne n]
   exact AlgHom.congr_fun h p
 
