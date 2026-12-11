@@ -118,15 +118,18 @@ theorem Hom.ext {X Y : LooseArrow.{u, v, w, x} D} {φ ψ : Hom X Y} (hl : φ.lef
     (hr : φ.right = ψ.right) (hc : φ.cell.cast hl hr = ψ.cell) : φ = ψ :=
   Hom.ext' hl hr ((Cell.cast_eq_iff_heq φ.cell ψ.cell hl hr).mp hc)
 
-/-- Morphisms of loose arrows with potentially different endpoints are heterogeneously equal when
-their endpoints, tight frames, and cells agree. -/
+/-- Morphisms `φ : Hom X Y` and `ψ : Hom X' Y'` of loose arrows are heterogeneously equal when
+their source and target loose arrows are equal (`X = X'` and `Y = Y'`) and their left tight
+frames, right tight frames, and underlying cells are heterogeneously equal. -/
 theorem Hom.hext {X X' Y Y' : LooseArrow.{u, v, w, x} D} (hX : X = X') (hY : Y = Y')
     {φ : Hom X Y} {ψ : Hom X' Y'} (hl : φ.left ≍ ψ.left) (hr : φ.right ≍ ψ.right)
     (hc : φ.cell ≍ ψ.cell) : φ ≍ ψ := by
   subst hX hY
   exact heq_of_eq (Hom.ext' (eq_of_heq hl) (eq_of_heq hr) hc)
 
-/-- Heterogeneously equal morphisms of loose arrows have heterogeneously equal underlying cells. -/
+/-- Heterogeneously equal morphisms `φ : Hom X Y` and `ψ : Hom X' Y'` of loose arrows over equal
+source and target loose arrows (`X = X'` and `Y = Y'`) have heterogeneously equal underlying
+cells. -/
 theorem Hom.cell_heq_of_heq {X X' Y Y' : LooseArrow.{u, v, w, x} D} (hX : X = X') (hY : Y = Y')
     {φ : Hom X Y} {ψ : Hom X' Y'} (h : φ ≍ ψ) : φ.cell ≍ ψ.cell := by
   subst hX hY
@@ -464,6 +467,7 @@ theorem isIso_iff {X Y : LooseArrow.{u, v, w, x} D} (φ : X ⟶ Y) :
 
 /-- A globular cell bundled as a morphism in `LooseArrow D` with identity tight frames is an
 isomorphism iff the cell is invertible. -/
+@[simp]
 theorem isIso_mk_id_id_iff {a b : D} {m n : Loose a b} (γ : Globular m n) :
     IsIso (X := (⟨a, b, m⟩ : LooseArrow.{u, v, w, x} D)) (Y := ⟨a, b, n⟩)
       (Hom.mk (𝟙 a) (𝟙 b) γ) ↔ IsIsoCell γ := by

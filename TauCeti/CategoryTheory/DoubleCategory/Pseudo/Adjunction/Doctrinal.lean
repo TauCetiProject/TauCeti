@@ -21,31 +21,39 @@ endows `F` with a canonical oplax double functor structure
 `OplaxLaxAdjunction.ofLaxRightAdjoint G adj`. Moreover, this oplax structure is unique
 (`OplaxDoubleFunctor.eq_ofLaxRightAdjoint`).
 
-When both inverse-mate natural transformations are isomorphisms, `F` upgrades to a pseudo double
-functor `PseudoDoubleFunctor.ofLaxRightAdjoint G adj`; in particular, this holds automatically
-when `G` has invertible unit and composition comparisons (`G.IsNormal` and invertible `G.mapComp`
-cells) and `adj.adj₁.unit` and `adj.adj₁.counit` are isomorphisms
-(`isIso_mateEquiv_symm_mapUnitNatTrans_of_isIso_adj₁_unit`,
-`isIso_mateEquiv_symm_mapCompNatTrans`), while the unit inverse mate alone requires only
-`adj.adj₀.unit`, `adj.adj₁.counit`, and `G.IsNormal` (`isIso_mateEquiv_symm_mapUnitNatTrans`).
+When both inverse-mate natural transformations are invertible (`IsIso` instances on
+`(mateEquiv adj.adj₀ adj.adj₁).symm G.mapUnitNatTrans` and
+`(mateEquiv adj.adjPair adj.adj₁).symm G.mapCompNatTrans`), `F` upgrades to a pseudo double functor
+`PseudoDoubleFunctor.ofLaxRightAdjoint G adj`
+(`PseudoDoubleFunctor.exists_toOplax_eq_ofLaxRightAdjoint_iff`). Callers can install those two local
+`IsIso` instances (for instance via `have : IsIso ... := ...`) using
+`isIso_mateEquiv_symm_mapUnitNatTrans` or `isIso_mateEquiv_symm_mapUnitNatTrans_of_isIso_adj₁_unit`
+and `isIso_mateEquiv_symm_mapCompNatTrans` whenever `G` has invertible unit and composition
+comparisons (`G.IsNormal` and invertible `G.mapComp` cells) and the corresponding adjunction units
+and counits are isomorphisms.
 
 ## Main declarations
 
 * `TauCeti.OplaxDoubleFunctor.ofLaxRightAdjoint`: canonical oplax double functor structure on the
-  left adjoint of a lax double functor.
+  left adjoint of a lax double functor, characterized by `ofLaxRightAdjoint_mapUnit`,
+  `ofLaxRightAdjoint_mapComp`, `ofLaxRightAdjoint_mapUnitNatTrans`, and
+  `ofLaxRightAdjoint_mapCompNatTrans`.
 * `TauCeti.OplaxLaxAdjunction.ofLaxRightAdjoint`: canonical oplax–lax adjunction extending `adj`.
 * `TauCeti.OplaxDoubleFunctor.eq_ofLaxRightAdjoint`: uniqueness of the oplax structure on the left
   adjoint in an oplax–lax adjunction.
-* `TauCeti.PseudoDoubleFunctor.ofLaxRightAdjoint`: upgrade to a pseudo double functor when the
-  inverse mates are isomorphisms.
+* `TauCeti.PseudoDoubleFunctor.ofLaxRightAdjoint` and
+  `TauCeti.PseudoDoubleFunctor.exists_toOplax_eq_ofLaxRightAdjoint_iff`: upgrade to a pseudo double
+  functor iff both inverse-mate natural transformations are isomorphisms (requiring those two
+  `IsIso` instances in scope).
 * `TauCeti.isIso_mateEquiv_symm_mapUnitNatTrans`,
   `TauCeti.isIso_mateEquiv_symm_mapUnitNatTrans_of_isIso_adj₁_unit`, and
-  `TauCeti.isIso_mateEquiv_symm_mapCompNatTrans`: automatic invertibility when `G` has invertible
-  unit/composition comparisons and the relevant adjunction units and counits are isomorphisms.
+  `TauCeti.isIso_mateEquiv_symm_mapCompNatTrans`: criteria installing the two `IsIso` instances when
+  `G` has invertible unit/composition comparisons and the relevant adjunction units and counits are
+  isomorphisms.
 
 ## References
 
-* M. Grandis and R. Paré, *Adjoints for double categories*, Cahiers de Topologie et Géométrie
+* M. Grandis and R. Paré, *Adjoint for double categories*, Cahiers de Topologie et Géométrie
   Différentielle Catégoriques **45** (2004), no. 3, 193–240, §3.3(a), Theorem 3.6.
 * M. Shulman, *Framed bicategories and monoidal fibrations*, Theory and Applications of Categories
   **20** (2008), no. 18, 650–738 ([arXiv:0706.1286](https://arxiv.org/abs/0706.1286)), §7.
@@ -106,28 +114,28 @@ private theorem mateEquiv_symm_map_eq_id {A B : Type*} [Category A] [Category B]
   exact (conj_eqToHom_iff_heq' (eqToHom (h₀.trans h₃.symm)) (𝟙 (F.obj x)) h₀ h₃.symm).mp
     (by simp)
 
-/-- The left tight frame of the inverse mate of `G.mapUnitNatTrans` is the identity. -/
-theorem mateEquiv_symm_mapUnitNatTrans_left {F : PrelaxDoubleFunctor D E}
+/-- The left tight frame of the inverse mate of `G.mapUnitNatTrans` at `a` is the identity. -/
+theorem mateEquiv_symm_mapUnitNatTrans_app_left_eq_id {F : PrelaxDoubleFunctor D E}
     (G : LaxDoubleFunctor E D) (adj : PrelaxAdjunction F G.toPrelaxDoubleFunctor) (a : D) :
     (((mateEquiv adj.adj₀ adj.adj₁).symm G.mapUnitNatTrans).app a).left = 𝟙 (F.obj a) :=
   eq_of_heq <| mateEquiv_symm_map_eq_id adj.adj₀ adj G.mapUnitNatTrans (src E) a
     rfl rfl rfl rfl HEq.rfl
     (heq_of_eq (by simp only [src_map, PrelaxDoubleFunctor.mapLooseArrow_map,
       LaxDoubleFunctor.mapUnitNatTrans_app]; exact F.map_id _))
-    (heq_of_eq (adj.counit_left _))
+    (heq_of_eq (adj.adj₁_counit_app_left _))
 
-/-- The right tight frame of the inverse mate of `G.mapUnitNatTrans` is the identity. -/
-theorem mateEquiv_symm_mapUnitNatTrans_right {F : PrelaxDoubleFunctor D E}
+/-- The right tight frame of the inverse mate of `G.mapUnitNatTrans` at `a` is the identity. -/
+theorem mateEquiv_symm_mapUnitNatTrans_app_right_eq_id {F : PrelaxDoubleFunctor D E}
     (G : LaxDoubleFunctor E D) (adj : PrelaxAdjunction F G.toPrelaxDoubleFunctor) (a : D) :
     (((mateEquiv adj.adj₀ adj.adj₁).symm G.mapUnitNatTrans).app a).right = 𝟙 (F.obj a) :=
   eq_of_heq <| mateEquiv_symm_map_eq_id adj.adj₀ adj G.mapUnitNatTrans (tgt E) a
     rfl rfl rfl rfl HEq.rfl
     (heq_of_eq (by simp only [tgt_map, PrelaxDoubleFunctor.mapLooseArrow_map,
       LaxDoubleFunctor.mapUnitNatTrans_app]; exact F.map_id _))
-    (heq_of_eq (adj.counit_right _))
+    (heq_of_eq (adj.adj₁_counit_app_right _))
 
-/-- The left tight frame of the inverse mate of `G.mapCompNatTrans` is the identity. -/
-theorem mateEquiv_symm_mapCompNatTrans_left {F : PrelaxDoubleFunctor D E}
+/-- The left tight frame of the inverse mate of `G.mapCompNatTrans` at `X` is the identity. -/
+theorem mateEquiv_symm_mapCompNatTrans_app_left_eq_id {F : PrelaxDoubleFunctor D E}
     (G : LaxDoubleFunctor E D) (adj : PrelaxAdjunction F G.toPrelaxDoubleFunctor)
     (X : LooseArrow.ComposablePair D) :
     (((mateEquiv adj.adjPair adj.adj₁).symm G.mapCompNatTrans).app X).left = 𝟙 (F.obj X.left) :=
@@ -136,10 +144,10 @@ theorem mateEquiv_symm_mapCompNatTrans_left {F : PrelaxDoubleFunctor D E}
     (by simp only [src_map, hcompFunctor_map, PrelaxAdjunction.adjPair_unit_app]; exact HEq.rfl)
     (heq_of_eq (by simp only [src_map, PrelaxDoubleFunctor.mapLooseArrow_map,
       LaxDoubleFunctor.mapCompNatTrans_app]; exact F.map_id _))
-    (heq_of_eq (adj.counit_left _))
+    (heq_of_eq (adj.adj₁_counit_app_left _))
 
-/-- The right tight frame of the inverse mate of `G.mapCompNatTrans` is the identity. -/
-theorem mateEquiv_symm_mapCompNatTrans_right {F : PrelaxDoubleFunctor D E}
+/-- The right tight frame of the inverse mate of `G.mapCompNatTrans` at `X` is the identity. -/
+theorem mateEquiv_symm_mapCompNatTrans_app_right_eq_id {F : PrelaxDoubleFunctor D E}
     (G : LaxDoubleFunctor E D) (adj : PrelaxAdjunction F G.toPrelaxDoubleFunctor)
     (X : LooseArrow.ComposablePair D) :
     (((mateEquiv adj.adjPair adj.adj₁).symm G.mapCompNatTrans).app X).right =
@@ -149,7 +157,7 @@ theorem mateEquiv_symm_mapCompNatTrans_right {F : PrelaxDoubleFunctor D E}
     (by simp only [tgt_map, hcompFunctor_map, PrelaxAdjunction.adjPair_unit_app]; exact HEq.rfl)
     (heq_of_eq (by simp only [tgt_map, PrelaxDoubleFunctor.mapLooseArrow_map,
       LaxDoubleFunctor.mapCompNatTrans_app]; exact F.map_id _))
-    (heq_of_eq (adj.counit_right _))
+    (heq_of_eq (adj.adj₁_counit_app_right _))
 
 end Frame
 
@@ -159,16 +167,16 @@ private def symmMapUnit {F : PrelaxDoubleFunctor D E} (G : LaxDoubleFunctor E D)
     (adj : PrelaxAdjunction F G.toPrelaxDoubleFunctor) (a : D) :
     Globular (F.mapLoose (looseId a)) (looseId (F.obj a)) :=
   (((mateEquiv adj.adj₀ adj.adj₁).symm G.mapUnitNatTrans).app a).cell.cast
-    (mateEquiv_symm_mapUnitNatTrans_left G adj a)
-    (mateEquiv_symm_mapUnitNatTrans_right G adj a)
+    (mateEquiv_symm_mapUnitNatTrans_app_left_eq_id G adj a)
+    (mateEquiv_symm_mapUnitNatTrans_app_right_eq_id G adj a)
 
 private def symmMapComp {F : PrelaxDoubleFunctor D E} (G : LaxDoubleFunctor E D)
     (adj : PrelaxAdjunction F G.toPrelaxDoubleFunctor)
     {a b c : D} (m : Loose a b) (n : Loose b c) :
     Globular (F.mapLoose (m ⊙ n)) (F.mapLoose m ⊙ F.mapLoose n) :=
   (((mateEquiv adj.adjPair adj.adj₁).symm G.mapCompNatTrans).app ⟨a, b, c, m, n⟩).cell.cast
-    (mateEquiv_symm_mapCompNatTrans_left G adj ⟨a, b, c, m, n⟩)
-    (mateEquiv_symm_mapCompNatTrans_right G adj ⟨a, b, c, m, n⟩)
+    (mateEquiv_symm_mapCompNatTrans_app_left_eq_id G adj ⟨a, b, c, m, n⟩)
+    (mateEquiv_symm_mapCompNatTrans_app_right_eq_id G adj ⟨a, b, c, m, n⟩)
 
 private theorem ofLaxRightAdjoint_mapUnit_naturality {F : PrelaxDoubleFunctor D E}
     (G : LaxDoubleFunctor E D) (adj : PrelaxAdjunction F G.toPrelaxDoubleFunctor)
@@ -177,9 +185,10 @@ private theorem ofLaxRightAdjoint_mapUnit_naturality {F : PrelaxDoubleFunctor D 
       vcomp (symmMapUnit G adj a) (unitCell (F.map f)) (Category.id_comp _) (Category.id_comp _) :=
   eq_of_heq <| LooseArrow.Hom.vcomp_heq_of_comp_eq
     (((mateEquiv adj.adj₀ adj.adj₁).symm G.mapUnitNatTrans).naturality f)
-    rfl rfl HEq.rfl (mateEquiv_symm_mapUnitNatTrans_left G adj c)
-    (mateEquiv_symm_mapUnitNatTrans_right G adj c) (Cell.cast_heq _ _ _).symm
-    (mateEquiv_symm_mapUnitNatTrans_left G adj a) (mateEquiv_symm_mapUnitNatTrans_right G adj a)
+    rfl rfl HEq.rfl (mateEquiv_symm_mapUnitNatTrans_app_left_eq_id G adj c)
+    (mateEquiv_symm_mapUnitNatTrans_app_right_eq_id G adj c) (Cell.cast_heq _ _ _).symm
+    (mateEquiv_symm_mapUnitNatTrans_app_left_eq_id G adj a)
+    (mateEquiv_symm_mapUnitNatTrans_app_right_eq_id G adj a)
     (Cell.cast_heq _ _ _).symm rfl rfl HEq.rfl
     (Category.comp_id _) (Category.comp_id _) (Category.id_comp _) (Category.id_comp _)
 
@@ -196,10 +205,12 @@ private theorem ofLaxRightAdjoint_mapComp_naturality {F : PrelaxDoubleFunctor D 
     ⟨f, g, h, α, β⟩
   exact eq_of_heq <| LooseArrow.Hom.vcomp_heq_of_comp_eq
     (((mateEquiv adj.adjPair adj.adj₁).symm G.mapCompNatTrans).naturality φ)
-    rfl rfl HEq.rfl (mateEquiv_symm_mapCompNatTrans_left G adj ⟨a', b', c', n, n'⟩)
-    (mateEquiv_symm_mapCompNatTrans_right G adj ⟨a', b', c', n, n'⟩) (Cell.cast_heq _ _ _).symm
-    (mateEquiv_symm_mapCompNatTrans_left G adj ⟨a, b, c, m, m'⟩)
-    (mateEquiv_symm_mapCompNatTrans_right G adj ⟨a, b, c, m, m'⟩) (Cell.cast_heq _ _ _).symm
+    rfl rfl HEq.rfl (mateEquiv_symm_mapCompNatTrans_app_left_eq_id G adj ⟨a', b', c', n, n'⟩)
+    (mateEquiv_symm_mapCompNatTrans_app_right_eq_id G adj ⟨a', b', c', n, n'⟩)
+    (Cell.cast_heq _ _ _).symm
+    (mateEquiv_symm_mapCompNatTrans_app_left_eq_id G adj ⟨a, b, c, m, m'⟩)
+    (mateEquiv_symm_mapCompNatTrans_app_right_eq_id G adj ⟨a, b, c, m, m'⟩)
+    (Cell.cast_heq _ _ _).symm
     rfl rfl HEq.rfl
     (Category.comp_id _) (Category.comp_id _) (Category.id_comp _) (Category.id_comp _)
 
@@ -262,9 +273,11 @@ private theorem vcomp_unit_symmMapUnit_heq {F : PrelaxDoubleFunctor D E} (G : La
   dsimp only [Functor.id_obj, Functor.comp_obj, PrelaxDoubleFunctor.mapLooseArrow_obj,
     unit_obj] at hm
   rw [unit_map, LaxDoubleFunctor.mapUnitNatTrans_app] at hm
-  refine LooseArrow.Hom.vcomp_heq_of_comp_eq hm.symm (adj.unit_left _) (adj.unit_right _)
-    (Cell.cast_heq _ _ _).symm (congrArg G.map (mateEquiv_symm_mapUnitNatTrans_left G adj a))
-    (congrArg G.map (mateEquiv_symm_mapUnitNatTrans_right G adj a))
+  refine LooseArrow.Hom.vcomp_heq_of_comp_eq hm.symm (adj.adj₁_unit_app_left _)
+    (adj.adj₁_unit_app_right _)
+    (Cell.cast_heq _ _ _).symm
+    (congrArg G.map (mateEquiv_symm_mapUnitNatTrans_app_left_eq_id G adj a))
+    (congrArg G.map (mateEquiv_symm_mapUnitNatTrans_app_right_eq_id G adj a))
     ((Cell.cast_heq _ _ _).symm.trans (heq_of_eq (G.toPrelaxDoubleFunctor.mapCell_cast _ _ _).symm))
     hf.symm hf.symm (congr_arg_heq unitCell hf.symm) rfl rfl HEq.rfl rfl rfl rfl rfl
 
@@ -280,9 +293,11 @@ private theorem vcomp_unit_symmMapComp_heq {F : PrelaxDoubleFunctor D E}
     hcompFunctor_obj] at hm
   rw [PrelaxAdjunction.adjPair_unit_app, hcompFunctor_map,
     LaxDoubleFunctor.mapCompNatTrans_app] at hm
-  refine LooseArrow.Hom.vcomp_heq_of_comp_eq hm.symm (adj.unit_left _) (adj.unit_right _)
-    (Cell.cast_heq _ _ _).symm (congrArg G.map (mateEquiv_symm_mapCompNatTrans_left G adj P))
-    (congrArg G.map (mateEquiv_symm_mapCompNatTrans_right G adj P))
+  refine LooseArrow.Hom.vcomp_heq_of_comp_eq hm.symm (adj.adj₁_unit_app_left _)
+    (adj.adj₁_unit_app_right _)
+    (Cell.cast_heq _ _ _).symm
+    (congrArg G.map (mateEquiv_symm_mapCompNatTrans_app_left_eq_id G adj P))
+    (congrArg G.map (mateEquiv_symm_mapCompNatTrans_app_right_eq_id G adj P))
     ((Cell.cast_heq _ _ _).symm.trans (heq_of_eq (G.toPrelaxDoubleFunctor.mapCell_cast _ _ _).symm))
     rfl rfl HEq.rfl rfl rfl HEq.rfl rfl rfl rfl rfl
 
@@ -300,9 +315,9 @@ private theorem leftUnitor_unit_factor {F : PrelaxDoubleFunctor D E} (G : LaxDou
     (symmMapUnit G adj X.src) (cellId (F.mapLoose X.loose))
     ((leftUnitorPair D).map (adj.adj₁.unit.app X))
     (G.mapUnit (F.obj X.src)) (cellId (G.mapLoose (F.mapLoose X.loose)))
-    (adj.unit_left X) (adj.unit_left X) (adj.unit_right X)
-    (vcomp_unit_symmMapUnit_heq G adj X.src (adj.unit_left X))
-    (vcomp_unit_mapCell_id_heq G adj (adj.unit_left X) (adj.unit_right X)
+    (adj.adj₁_unit_app_left X) (adj.adj₁_unit_app_left X) (adj.adj₁_unit_app_right X)
+    (vcomp_unit_symmMapUnit_heq G adj X.src (adj.adj₁_unit_app_left X))
+    (vcomp_unit_mapCell_id_heq G adj (adj.adj₁_unit_app_left X) (adj.adj₁_unit_app_right X)
       (Cell.cast_heq (adj.adj₁.unit.app X).cell _ _).symm)
 
 private theorem rightUnitor_unit_factor {F : PrelaxDoubleFunctor D E} (G : LaxDoubleFunctor E D)
@@ -319,10 +334,10 @@ private theorem rightUnitor_unit_factor {F : PrelaxDoubleFunctor D E} (G : LaxDo
     (cellId (F.mapLoose X.loose)) (symmMapUnit G adj X.tgt)
     ((rightUnitorPair D).map (adj.adj₁.unit.app X))
     (cellId (G.mapLoose (F.mapLoose X.loose))) (G.mapUnit (F.obj X.tgt))
-    (adj.unit_left X) (adj.unit_right X) (adj.unit_right X)
-    (vcomp_unit_mapCell_id_heq G adj (adj.unit_left X) (adj.unit_right X)
+    (adj.adj₁_unit_app_left X) (adj.adj₁_unit_app_right X) (adj.adj₁_unit_app_right X)
+    (vcomp_unit_mapCell_id_heq G adj (adj.adj₁_unit_app_left X) (adj.adj₁_unit_app_right X)
       (Cell.cast_heq (adj.adj₁.unit.app X).cell _ _).symm)
-    (vcomp_unit_symmMapUnit_heq G adj X.tgt (adj.unit_right X))
+    (vcomp_unit_symmMapUnit_heq G adj X.tgt (adj.adj₁_unit_app_right X))
 
 private theorem unit_comp_map_symmMapComp_comp_hcomp {F : PrelaxDoubleFunctor D E}
     (G : LaxDoubleFunctor E D) (adj : PrelaxAdjunction F G.toPrelaxDoubleFunctor)
@@ -406,8 +421,8 @@ private theorem ofLaxRightAdjoint_mapUnit_left {F : PrelaxDoubleFunctor D E}
     ((leftUnitorNatIso E).hom.app (F.mapLooseArrow.obj X))
     (Cell.cast_heq _ _ _).symm (by rw [hcompFunctor_map, Globular.whiskerRight_def]; rfl)
     (by rw [leftUnitorNatIso_hom_app]; rfl)
-    (mateEquiv_symm_mapCompNatTrans_left G adj _)
-    (mateEquiv_symm_mapCompNatTrans_right G adj _)
+    (mateEquiv_symm_mapCompNatTrans_app_left_eq_id G adj _)
+    (mateEquiv_symm_mapCompNatTrans_app_right_eq_id G adj _)
     rfl rfl (by rw [leftUnitorNatIso_hom_app]; rfl) (by rw [leftUnitorNatIso_hom_app]; rfl)
   have hR : (F.mapLooseArrow.map ((leftUnitorNatIso D).hom.app X)).cell ≍
       F.mapGlobular (leftUnitor m) := by
@@ -438,8 +453,8 @@ private theorem ofLaxRightAdjoint_mapUnit_right {F : PrelaxDoubleFunctor D E}
     ((rightUnitorNatIso E).hom.app (F.mapLooseArrow.obj X))
     (Cell.cast_heq _ _ _).symm (by rw [hcompFunctor_map, Globular.whiskerLeft_def]; rfl)
     (by rw [rightUnitorNatIso_hom_app]; rfl)
-    (mateEquiv_symm_mapCompNatTrans_left G adj _)
-    (mateEquiv_symm_mapCompNatTrans_right G adj _)
+    (mateEquiv_symm_mapCompNatTrans_app_left_eq_id G adj _)
+    (mateEquiv_symm_mapCompNatTrans_app_right_eq_id G adj _)
     rfl rfl (by rw [rightUnitorNatIso_hom_app]; rfl) (by rw [rightUnitorNatIso_hom_app]; rfl)
   have hR : (F.mapLooseArrow.map ((rightUnitorNatIso D).hom.app X)).cell ≍
       F.mapGlobular (rightUnitor m) := by
@@ -613,8 +628,8 @@ private theorem ofLaxRightAdjoint_mapComp_assoc {F : PrelaxDoubleFunctor D E}
     (Cell.cast_heq _ _ _).symm (by rw [hcompFunctor_map, Globular.whiskerLeft_def]; rfl)
     (by rw [PrelaxDoubleFunctor.mapLooseArrow_map, associatorNatIso_hom_app]; exact F.map_id a)
     (by rw [PrelaxDoubleFunctor.mapLooseArrow_map, associatorNatIso_hom_app]; exact F.map_id d)
-    (mateEquiv_symm_mapCompNatTrans_left G adj _)
-    (mateEquiv_symm_mapCompNatTrans_right G adj _) rfl rfl
+    (mateEquiv_symm_mapCompNatTrans_app_left_eq_id G adj _)
+    (mateEquiv_symm_mapCompNatTrans_app_right_eq_id G adj _) rfl rfl
   have hR := LooseArrow.Hom.comp_comp_cell_heq
     (symmMapComp G adj (m ⊙ n) p)
     (Globular.whiskerRight (symmMapComp G adj m n) (F.mapLoose p))
@@ -623,8 +638,8 @@ private theorem ofLaxRightAdjoint_mapComp_assoc {F : PrelaxDoubleFunctor D E}
     ((associatorNatIso E).hom.app (F.mapComposableTriple.obj T))
     (Cell.cast_heq _ _ _).symm (by rw [hcompFunctor_map, Globular.whiskerRight_def]; rfl)
     (by rw [associatorNatIso_hom_app]; rfl)
-    (mateEquiv_symm_mapCompNatTrans_left G adj _)
-    (mateEquiv_symm_mapCompNatTrans_right G adj _)
+    (mateEquiv_symm_mapCompNatTrans_app_left_eq_id G adj _)
+    (mateEquiv_symm_mapCompNatTrans_app_right_eq_id G adj _)
     rfl rfl (by rw [associatorNatIso_hom_app]; rfl) (by rw [associatorNatIso_hom_app]; rfl)
   exact eq_of_heq (hL.symm.trans ((congr_arg_heq LooseArrow.Hom.cell
     (ofLaxRightAdjoint_mapComp_assoc_hom G adj T)).trans hR))
@@ -648,12 +663,12 @@ lax comparisons. -/
   -- private definitions inside `@[expose]` bodies, while exposing helpers would duplicate
   -- `.mapUnit`/`.mapComp`.
   mapUnit a := (((mateEquiv adj.adj₀ adj.adj₁).symm G.mapUnitNatTrans).app a).cell.cast
-    (by exact mateEquiv_symm_mapUnitNatTrans_left G adj a)
-    (by exact mateEquiv_symm_mapUnitNatTrans_right G adj a)
+    (by exact mateEquiv_symm_mapUnitNatTrans_app_left_eq_id G adj a)
+    (by exact mateEquiv_symm_mapUnitNatTrans_app_right_eq_id G adj a)
   mapComp m n := (((mateEquiv adj.adjPair adj.adj₁).symm G.mapCompNatTrans).app
     ⟨_, _, _, m, n⟩).cell.cast
-      (by exact mateEquiv_symm_mapCompNatTrans_left G adj ⟨_, _, _, m, n⟩)
-      (by exact mateEquiv_symm_mapCompNatTrans_right G adj ⟨_, _, _, m, n⟩)
+      (by exact mateEquiv_symm_mapCompNatTrans_app_left_eq_id G adj ⟨_, _, _, m, n⟩)
+      (by exact mateEquiv_symm_mapCompNatTrans_app_right_eq_id G adj ⟨_, _, _, m, n⟩)
   mapUnit_naturality f := by exact ofLaxRightAdjoint_mapUnit_naturality G adj f
   mapComp_naturality α β := by exact ofLaxRightAdjoint_mapComp_naturality G adj α β
   mapComp_assoc m n p := by exact ofLaxRightAdjoint_mapComp_assoc G adj m n p
@@ -665,25 +680,33 @@ theorem OplaxDoubleFunctor.ofLaxRightAdjoint_toPrelaxDoubleFunctor {F : PrelaxDo
     (G : LaxDoubleFunctor E D) (adj : PrelaxAdjunction F G.toPrelaxDoubleFunctor) :
     (OplaxDoubleFunctor.ofLaxRightAdjoint G adj).toPrelaxDoubleFunctor = F := (rfl)
 
+/-- The unit comparison cell of `OplaxDoubleFunctor.ofLaxRightAdjoint G adj` at `a` is the
+inverse mate of `G.mapUnitNatTrans` at `a`, cast along the identity tight frames. -/
 @[simp]
 theorem OplaxDoubleFunctor.ofLaxRightAdjoint_mapUnit {F : PrelaxDoubleFunctor D E}
     (G : LaxDoubleFunctor E D) (adj : PrelaxAdjunction F G.toPrelaxDoubleFunctor) (a : D) :
     (OplaxDoubleFunctor.ofLaxRightAdjoint G adj).mapUnit a =
       (((mateEquiv adj.adj₀ adj.adj₁).symm G.mapUnitNatTrans).app a).cell.cast
-        (mateEquiv_symm_mapUnitNatTrans_left G adj a)
-        (mateEquiv_symm_mapUnitNatTrans_right G adj a) :=
+        (mateEquiv_symm_mapUnitNatTrans_app_left_eq_id G adj a)
+        (mateEquiv_symm_mapUnitNatTrans_app_right_eq_id G adj a) :=
   (rfl)
 
+/-- The composition comparison cell of `OplaxDoubleFunctor.ofLaxRightAdjoint G adj` on `(m, n)` is
+the inverse mate of `G.mapCompNatTrans` at `⟨a, b, c, m, n⟩`, cast along the identity tight
+frames. -/
 @[simp]
 theorem OplaxDoubleFunctor.ofLaxRightAdjoint_mapComp {F : PrelaxDoubleFunctor D E}
     (G : LaxDoubleFunctor E D) (adj : PrelaxAdjunction F G.toPrelaxDoubleFunctor)
     {a b c : D} (m : Loose a b) (n : Loose b c) :
     (OplaxDoubleFunctor.ofLaxRightAdjoint G adj).mapComp m n =
       (((mateEquiv adj.adjPair adj.adj₁).symm G.mapCompNatTrans).app ⟨a, b, c, m, n⟩).cell.cast
-        (mateEquiv_symm_mapCompNatTrans_left G adj ⟨a, b, c, m, n⟩)
-        (mateEquiv_symm_mapCompNatTrans_right G adj ⟨a, b, c, m, n⟩) :=
+        (mateEquiv_symm_mapCompNatTrans_app_left_eq_id G adj ⟨a, b, c, m, n⟩)
+        (mateEquiv_symm_mapCompNatTrans_app_right_eq_id G adj ⟨a, b, c, m, n⟩) :=
   (rfl)
 
+/-- The bundled unit comparison natural transformation of
+`OplaxDoubleFunctor.ofLaxRightAdjoint G adj` equals the inverse mate
+`(mateEquiv adj.adj₀ adj.adj₁).symm G.mapUnitNatTrans`. -/
 @[simp]
 theorem OplaxDoubleFunctor.ofLaxRightAdjoint_mapUnitNatTrans {F : PrelaxDoubleFunctor D E}
     (G : LaxDoubleFunctor E D) (adj : PrelaxAdjunction F G.toPrelaxDoubleFunctor) :
@@ -692,11 +715,15 @@ theorem OplaxDoubleFunctor.ofLaxRightAdjoint_mapUnitNatTrans {F : PrelaxDoubleFu
   apply NatTrans.ext
   funext a
   rw [OplaxDoubleFunctor.mapUnitNatTrans_app]
-  exact LooseArrow.Hom.ext'
-    (mateEquiv_symm_mapUnitNatTrans_left G adj a).symm
-    (mateEquiv_symm_mapUnitNatTrans_right G adj a).symm
-    (Cell.cast_heq _ _ _)
+  refine LooseArrow.Hom.ext'
+    (mateEquiv_symm_mapUnitNatTrans_app_left_eq_id G adj a).symm
+    (mateEquiv_symm_mapUnitNatTrans_app_right_eq_id G adj a).symm ?_
+  rw [OplaxDoubleFunctor.ofLaxRightAdjoint_mapUnit]
+  exact Cell.cast_heq _ _ _
 
+/-- The bundled composition comparison natural transformation of
+`OplaxDoubleFunctor.ofLaxRightAdjoint G adj` equals the inverse mate
+`(mateEquiv adj.adjPair adj.adj₁).symm G.mapCompNatTrans`. -/
 @[simp]
 theorem OplaxDoubleFunctor.ofLaxRightAdjoint_mapCompNatTrans {F : PrelaxDoubleFunctor D E}
     (G : LaxDoubleFunctor E D) (adj : PrelaxAdjunction F G.toPrelaxDoubleFunctor) :
@@ -705,10 +732,11 @@ theorem OplaxDoubleFunctor.ofLaxRightAdjoint_mapCompNatTrans {F : PrelaxDoubleFu
   apply NatTrans.ext
   funext X
   rw [OplaxDoubleFunctor.mapCompNatTrans_app]
-  exact LooseArrow.Hom.ext'
-    (mateEquiv_symm_mapCompNatTrans_left G adj X).symm
-    (mateEquiv_symm_mapCompNatTrans_right G adj X).symm
-    (Cell.cast_heq _ _ _)
+  refine LooseArrow.Hom.ext'
+    (mateEquiv_symm_mapCompNatTrans_app_left_eq_id G adj X).symm
+    (mateEquiv_symm_mapCompNatTrans_app_right_eq_id G adj X).symm ?_
+  rw [OplaxDoubleFunctor.ofLaxRightAdjoint_mapComp]
+  exact Cell.cast_heq _ _ _
 
 /-- The canonical oplax–lax adjunction witnessing `OplaxDoubleFunctor.ofLaxRightAdjoint G adj` as
 left adjoint to `G`. -/
@@ -716,10 +744,10 @@ def OplaxLaxAdjunction.ofLaxRightAdjoint {F : PrelaxDoubleFunctor D E}
     (G : LaxDoubleFunctor E D) (adj : PrelaxAdjunction F G.toPrelaxDoubleFunctor) :
     OplaxLaxAdjunction (OplaxDoubleFunctor.ofLaxRightAdjoint G adj) G where
   toPrelaxAdjunction := adj
-  mate_mapUnit := by
+  mateEquiv_mapUnitNatTrans := by
     rw [OplaxDoubleFunctor.ofLaxRightAdjoint_mapUnitNatTrans]
     exact (mateEquiv adj.adj₀ adj.adj₁).apply_symm_apply G.mapUnitNatTrans
-  mate_mapComp := by
+  mateEquiv_mapCompNatTrans := by
     rw [OplaxDoubleFunctor.ofLaxRightAdjoint_mapCompNatTrans]
     exact (mateEquiv adj.adjPair adj.adj₁).apply_symm_apply G.mapCompNatTrans
 
@@ -737,15 +765,17 @@ theorem OplaxDoubleFunctor.eq_ofLaxRightAdjoint {F : OplaxDoubleFunctor D E}
   · intro a
     have hcell := congr_arg_heq
       (fun τ : (unit D ⋙ F.mapLooseArrow ⟶ F.toFunctor ⋙ unit E) => (τ.app a).cell)
-      adj.mate_mapUnit_symm.symm
+      adj.mateEquiv_symm_mapUnitNatTrans.symm
     rw [OplaxDoubleFunctor.mapUnitNatTrans_app] at hcell
+    rw [OplaxDoubleFunctor.ofLaxRightAdjoint_mapUnit]
     exact hcell.trans (Cell.cast_heq _ _ _).symm
   · intro a b c m n
     have hcell := congr_arg_heq
       (fun τ : (hcompFunctor D ⋙ F.mapLooseArrow ⟶ F.mapComposablePair ⋙ hcompFunctor E) =>
         (τ.app ⟨a, b, c, m, n⟩).cell)
-      adj.mate_mapComp_symm.symm
+      adj.mateEquiv_symm_mapCompNatTrans.symm
     rw [OplaxDoubleFunctor.mapCompNatTrans_app] at hcell
+    rw [OplaxDoubleFunctor.ofLaxRightAdjoint_mapComp]
     exact hcell.trans (Cell.cast_heq _ _ _).symm
 
 /-! ### Invertibility criteria and pseudo left adjoints -/
@@ -771,9 +801,12 @@ theorem OplaxDoubleFunctor.isIsoCell_ofLaxRightAdjoint_mapComp_iff {F : PrelaxDo
     OplaxDoubleFunctor.ofLaxRightAdjoint_mapCompNatTrans]
   exact Iff.rfl
 
-/-- When the inverse mates of `G.mapUnitNatTrans` and `G.mapCompNatTrans` are isomorphisms, a
-prelax left adjoint `F` upgrades to a pseudo double functor `PseudoDoubleFunctor.ofLaxRightAdjoint`.
--/
+/-- Given `IsIso` instances for the inverse mates of `G.mapUnitNatTrans` and `G.mapCompNatTrans`,
+upgrade a prelax left adjoint `F` to a pseudo double functor
+`PseudoDoubleFunctor.ofLaxRightAdjoint G adj`. Callers can install those two local `IsIso`
+instances using `isIso_mateEquiv_symm_mapUnitNatTrans` /
+`isIso_mateEquiv_symm_mapUnitNatTrans_of_isIso_adj₁_unit` and
+`isIso_mateEquiv_symm_mapCompNatTrans`. -/
 noncomputable def PseudoDoubleFunctor.ofLaxRightAdjoint {F : PrelaxDoubleFunctor D E}
     (G : LaxDoubleFunctor E D) (adj : PrelaxAdjunction F G.toPrelaxDoubleFunctor)
     [hUnit : IsIso ((mateEquiv adj.adj₀ adj.adj₁).symm G.mapUnitNatTrans)]
@@ -800,6 +833,26 @@ theorem PseudoDoubleFunctor.ofLaxRightAdjoint_toOplax {F : PrelaxDoubleFunctor D
   @PseudoDoubleFunctor.toOplax_ofOplax _ _ _ _ _ _ (OplaxDoubleFunctor.ofLaxRightAdjoint G adj)
     ((OplaxDoubleFunctor.isNormal_ofLaxRightAdjoint_iff G adj).mpr hUnit)
     ((OplaxDoubleFunctor.isIsoCell_ofLaxRightAdjoint_mapComp_iff G adj).mpr hComp)
+
+/-- The doctrinal oplax left adjoint `OplaxDoubleFunctor.ofLaxRightAdjoint G adj` lifts to a
+pseudo double functor iff both inverse-mate comparison natural transformations are
+isomorphisms. -/
+theorem PseudoDoubleFunctor.exists_toOplax_eq_ofLaxRightAdjoint_iff
+    {F : PrelaxDoubleFunctor D E} (G : LaxDoubleFunctor E D)
+    (adj : PrelaxAdjunction F G.toPrelaxDoubleFunctor) :
+    (∃ Fp : PseudoDoubleFunctor D E,
+        Fp.toOplax = OplaxDoubleFunctor.ofLaxRightAdjoint G adj) ↔
+      IsIso ((mateEquiv adj.adj₀ adj.adj₁).symm G.mapUnitNatTrans) ∧
+        IsIso ((mateEquiv adj.adjPair adj.adj₁).symm G.mapCompNatTrans) := by
+  constructor
+  · rintro ⟨Fp, hFp⟩
+    exact ⟨(OplaxDoubleFunctor.isNormal_ofLaxRightAdjoint_iff G adj).mp
+        (by rw [← hFp]; infer_instance),
+      (OplaxDoubleFunctor.isIsoCell_ofLaxRightAdjoint_mapComp_iff G adj).mp
+        (fun m n => by rw [← hFp]; infer_instance)⟩
+  · rintro ⟨hUnit, hComp⟩
+    exact ⟨PseudoDoubleFunctor.ofLaxRightAdjoint G adj,
+      PseudoDoubleFunctor.ofLaxRightAdjoint_toOplax G adj⟩
 
 /-! ### Automatic invertibility for invertible comparisons of `G` and equivalences -/
 

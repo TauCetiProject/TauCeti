@@ -801,6 +801,37 @@ theorem isIso_toLooseArrowNatTrans_iff {F G : PrelaxDoubleFunctor D E} (τ : F �
   · intro _
     infer_instance
 
+/-- A prelax tight transformation is an isomorphism iff its induced natural transformation on
+composable-pair categories is an isomorphism. -/
+theorem isIso_toComposablePairNatTrans_iff {F G : PrelaxDoubleFunctor D E} (τ : F ⟶ G) :
+    IsIso τ.toComposablePairNatTrans ↔ IsIso τ := by
+  constructor
+  · intro h
+    rw [← isIso_toLooseArrowNatTrans_iff, NatTrans.isIso_iff_isIso_app]
+    intro X
+    have hpair := (NatTrans.isIso_iff_isIso_app τ.toComposablePairNatTrans).mp h
+      ((PseudoDoubleCategory.rightUnitorPair D).obj X)
+    exact (LooseArrow.ComposablePair.fst E).map_isIso
+      (τ.toComposablePairNatTrans.app ((PseudoDoubleCategory.rightUnitorPair D).obj X))
+  · intro _
+    infer_instance
+
+/-- A prelax tight transformation is an isomorphism iff its induced natural transformation on
+composable-triple categories is an isomorphism. -/
+theorem isIso_toComposableTripleNatTrans_iff {F G : PrelaxDoubleFunctor D E} (τ : F ⟶ G) :
+    IsIso τ.toComposableTripleNatTrans ↔ IsIso τ := by
+  constructor
+  · intro h
+    rw [← isIso_toLooseArrowNatTrans_iff, NatTrans.isIso_iff_isIso_app]
+    intro X
+    let T : LooseArrow.ComposableTriple D :=
+      ⟨X.src, X.tgt, X.tgt, X.tgt, X.loose, looseId X.tgt, looseId X.tgt⟩
+    have htriple := (NatTrans.isIso_iff_isIso_app τ.toComposableTripleNatTrans).mp h T
+    exact (PseudoDoubleCategory.pairRight E ⋙ LooseArrow.ComposablePair.fst E).map_isIso
+      (τ.toComposableTripleNatTrans.app T)
+  · intro _
+    infer_instance
+
 end
 
 end PrelaxTightTrans

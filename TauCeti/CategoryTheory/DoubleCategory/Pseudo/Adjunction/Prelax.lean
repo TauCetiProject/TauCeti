@@ -37,7 +37,7 @@ agree with the tight unit (resp. counit) over `src` and `tgt`.
 
 ## References
 
-* M. Grandis and R. Paré, *Adjoints for double categories*, Cahiers de Topologie et Géométrie
+* M. Grandis and R. Paré, *Adjoint for double categories*, Cahiers de Topologie et Géométrie
   Différentielle Catégoriques **45** (2004), no. 3, 193–240, §§3–4.
 * M. Shulman, *Framed bicategories and monoidal fibrations*, Theory and Applications of Categories
   **20** (2008), no. 18, 650–738 ([arXiv:0706.1286](https://arxiv.org/abs/0706.1286)), §§7–8.
@@ -66,13 +66,13 @@ structure PrelaxAdjunction (F : PrelaxDoubleFunctor D E) (G : PrelaxDoubleFuncto
   /-- The adjunction on loose-arrow categories. -/
   adj₁ : F.mapLooseArrow ⊣ G.mapLooseArrow
   /-- Left frame compatibility for the unit. -/
-  unit_left : ∀ X : LooseArrow D, (adj₁.unit.app X).left = adj₀.unit.app X.src
+  adj₁_unit_app_left : ∀ X : LooseArrow D, (adj₁.unit.app X).left = adj₀.unit.app X.src
   /-- Right frame compatibility for the unit. -/
-  unit_right : ∀ X : LooseArrow D, (adj₁.unit.app X).right = adj₀.unit.app X.tgt
+  adj₁_unit_app_right : ∀ X : LooseArrow D, (adj₁.unit.app X).right = adj₀.unit.app X.tgt
   /-- Left frame compatibility for the counit. -/
-  counit_left : ∀ Y : LooseArrow E, (adj₁.counit.app Y).left = adj₀.counit.app Y.src
+  adj₁_counit_app_left : ∀ Y : LooseArrow E, (adj₁.counit.app Y).left = adj₀.counit.app Y.src
   /-- Right frame compatibility for the counit. -/
-  counit_right : ∀ Y : LooseArrow E, (adj₁.counit.app Y).right = adj₀.counit.app Y.tgt
+  adj₁_counit_app_right : ∀ Y : LooseArrow E, (adj₁.counit.app Y).right = adj₀.counit.app Y.tgt
 
 namespace PrelaxAdjunction
 
@@ -96,35 +96,21 @@ variable {F : PrelaxDoubleFunctor D E} {G : PrelaxDoubleFunctor E D} (adj : Prel
 @[expose] def unit : PrelaxDoubleFunctor.id D ⟶ F.comp G where
   __ := adj.adj₀.unit
   appLoose {a b} m :=
-    (adj.adj₁.unit.app ⟨a, b, m⟩).cell.cast (adj.unit_left ⟨a, b, m⟩) (adj.unit_right ⟨a, b, m⟩)
+    (adj.adj₁.unit.app ⟨a, b, m⟩).cell.cast
+      (adj.adj₁_unit_app_left ⟨a, b, m⟩) (adj.adj₁_unit_app_right ⟨a, b, m⟩)
   naturality_cell {a b c d m n f g} α := by
     let φ : (⟨a, b, m⟩ : LooseArrow D) ⟶ ⟨c, d, n⟩ := ⟨f, g, α⟩
     have h := adj.adj₁.unit.naturality φ
-    simp only [Functor.id_map] at h
-    have hnat : (φ ≫ adj.adj₁.unit.app ⟨c, d, n⟩).cell ≍
-        (adj.adj₁.unit.app ⟨a, b, m⟩ ≫ (F.mapLooseArrow ⋙ G.mapLooseArrow).map φ).cell := by
-      rw [h]
-    have hlhs : vcomp α ((adj.adj₁.unit.app ⟨c, d, n⟩).cell.cast
-          (adj.unit_left ⟨c, d, n⟩) (adj.unit_right ⟨c, d, n⟩))
-          (adj.adj₀.unit.naturality f) (adj.adj₀.unit.naturality g) ≍
-        (φ ≫ adj.adj₁.unit.app ⟨c, d, n⟩).cell := by
-      rw [LooseArrow.comp_cell]
-      dsimp only [φ]
-      exact PseudoDoubleCategory.vcomp_heq_of_heq rfl rfl rfl rfl rfl
-        (adj.unit_left ⟨c, d, n⟩).symm (adj.unit_right ⟨c, d, n⟩).symm HEq.rfl
-        (Cell.cast_heq _ _ _) (adj.adj₀.unit.naturality f) (adj.adj₀.unit.naturality g) rfl rfl
-    have hrhs : (adj.adj₁.unit.app ⟨a, b, m⟩ ≫ (F.mapLooseArrow ⋙ G.mapLooseArrow).map φ).cell ≍
-        vcomp ((adj.adj₁.unit.app ⟨a, b, m⟩).cell.cast
-          (adj.unit_left ⟨a, b, m⟩) (adj.unit_right ⟨a, b, m⟩)) (G.mapCell (F.mapCell α))
-          rfl rfl := by
-      rw [Functor.comp_map, PrelaxDoubleFunctor.mapLooseArrow_map,
-        PrelaxDoubleFunctor.mapLooseArrow_map, LooseArrow.comp_cell]
-      dsimp only [φ]
-      exact PseudoDoubleCategory.vcomp_heq_of_heq rfl rfl rfl
-        (adj.unit_left ⟨a, b, m⟩) (adj.unit_right ⟨a, b, m⟩) rfl rfl
-        (Cell.cast_heq _ _ _).symm HEq.rfl rfl rfl rfl rfl
+    simp only [Functor.id_map, Functor.comp_map, PrelaxDoubleFunctor.mapLooseArrow_map] at h
     rw [PrelaxDoubleFunctor.id_mapCell, PrelaxDoubleFunctor.comp_mapCell]
-    exact eq_of_heq ((hlhs.trans hnat).trans hrhs)
+    exact eq_of_heq <| LooseArrow.Hom.vcomp_heq_of_comp_eq h
+      rfl rfl HEq.rfl
+      (adj.adj₁_unit_app_left ⟨c, d, n⟩) (adj.adj₁_unit_app_right ⟨c, d, n⟩)
+      (Cell.cast_heq _ _ _).symm
+      (adj.adj₁_unit_app_left ⟨a, b, m⟩) (adj.adj₁_unit_app_right ⟨a, b, m⟩)
+      (Cell.cast_heq _ _ _).symm
+      rfl rfl HEq.rfl
+      (adj.adj₀.unit.naturality f) (adj.adj₀.unit.naturality g) rfl rfl
 
 @[simp]
 theorem unit_toNatTrans : adj.unit.toNatTrans = adj.adj₀.unit :=
@@ -137,7 +123,7 @@ theorem unit_app (a : D) : adj.unit.app a = adj.adj₀.unit.app a :=
 theorem unit_appLoose {a b : D} (m : Loose a b) :
     adj.unit.appLoose m =
       (adj.adj₁.unit.app ⟨a, b, m⟩).cell.cast
-        (adj.unit_left ⟨a, b, m⟩) (adj.unit_right ⟨a, b, m⟩) :=
+        (adj.adj₁_unit_app_left ⟨a, b, m⟩) (adj.adj₁_unit_app_right ⟨a, b, m⟩) :=
   (rfl)
 
 @[simp]
@@ -146,7 +132,7 @@ theorem unit_toLooseArrowNatTrans :
   apply NatTrans.ext
   funext X
   rw [PrelaxTightTrans.toLooseArrowNatTrans_app]
-  exact LooseArrow.Hom.ext' (adj.unit_left X).symm (adj.unit_right X).symm
+  exact LooseArrow.Hom.ext' (adj.adj₁_unit_app_left X).symm (adj.adj₁_unit_app_right X).symm
     (Cell.cast_heq _ _ _)
 
 /-- The counit of a prelax adjunction, as a prelax tight transformation. -/
@@ -156,35 +142,20 @@ theorem unit_toLooseArrowNatTrans :
   __ := adj.adj₀.counit
   appLoose {c d} n :=
     (adj.adj₁.counit.app ⟨c, d, n⟩).cell.cast
-      (adj.counit_left ⟨c, d, n⟩) (adj.counit_right ⟨c, d, n⟩)
+      (adj.adj₁_counit_app_left ⟨c, d, n⟩) (adj.adj₁_counit_app_right ⟨c, d, n⟩)
   naturality_cell {a b c d m n f g} α := by
     let ψ : (⟨a, b, m⟩ : LooseArrow E) ⟶ ⟨c, d, n⟩ := ⟨f, g, α⟩
     have h := adj.adj₁.counit.naturality ψ
-    simp only [Functor.id_map] at h
-    have hnat : ((G.mapLooseArrow ⋙ F.mapLooseArrow).map ψ ≫ adj.adj₁.counit.app ⟨c, d, n⟩).cell ≍
-        (adj.adj₁.counit.app ⟨a, b, m⟩ ≫ ψ).cell := by
-      rw [h]
-    have hlhs : vcomp (F.mapCell (G.mapCell α)) ((adj.adj₁.counit.app ⟨c, d, n⟩).cell.cast
-          (adj.counit_left ⟨c, d, n⟩) (adj.counit_right ⟨c, d, n⟩))
-          (adj.adj₀.counit.naturality f) (adj.adj₀.counit.naturality g) ≍
-        ((G.mapLooseArrow ⋙ F.mapLooseArrow).map ψ ≫ adj.adj₁.counit.app ⟨c, d, n⟩).cell := by
-      rw [Functor.comp_map, PrelaxDoubleFunctor.mapLooseArrow_map,
-        PrelaxDoubleFunctor.mapLooseArrow_map, LooseArrow.comp_cell]
-      dsimp only [ψ]
-      exact PseudoDoubleCategory.vcomp_heq_of_heq rfl rfl rfl rfl rfl
-        (adj.counit_left ⟨c, d, n⟩).symm (adj.counit_right ⟨c, d, n⟩).symm HEq.rfl
-        (Cell.cast_heq _ _ _) (adj.adj₀.counit.naturality f)
-        (adj.adj₀.counit.naturality g) rfl rfl
-    have hrhs : (adj.adj₁.counit.app ⟨a, b, m⟩ ≫ ψ).cell ≍
-        vcomp ((adj.adj₁.counit.app ⟨a, b, m⟩).cell.cast
-          (adj.counit_left ⟨a, b, m⟩) (adj.counit_right ⟨a, b, m⟩)) α rfl rfl := by
-      rw [LooseArrow.comp_cell]
-      dsimp only [ψ]
-      exact PseudoDoubleCategory.vcomp_heq_of_heq rfl rfl rfl
-        (adj.counit_left ⟨a, b, m⟩) (adj.counit_right ⟨a, b, m⟩) rfl rfl
-        (Cell.cast_heq _ _ _).symm HEq.rfl rfl rfl rfl rfl
+    simp only [Functor.id_map, Functor.comp_map, PrelaxDoubleFunctor.mapLooseArrow_map] at h
     rw [PrelaxDoubleFunctor.comp_mapCell, PrelaxDoubleFunctor.id_mapCell]
-    exact eq_of_heq ((hlhs.trans hnat).trans hrhs)
+    exact eq_of_heq <| LooseArrow.Hom.vcomp_heq_of_comp_eq h
+      rfl rfl HEq.rfl
+      (adj.adj₁_counit_app_left ⟨c, d, n⟩) (adj.adj₁_counit_app_right ⟨c, d, n⟩)
+      (Cell.cast_heq _ _ _).symm
+      (adj.adj₁_counit_app_left ⟨a, b, m⟩) (adj.adj₁_counit_app_right ⟨a, b, m⟩)
+      (Cell.cast_heq _ _ _).symm
+      rfl rfl HEq.rfl
+      (adj.adj₀.counit.naturality f) (adj.adj₀.counit.naturality g) rfl rfl
 
 @[simp]
 theorem counit_toNatTrans : adj.counit.toNatTrans = adj.adj₀.counit :=
@@ -197,7 +168,7 @@ theorem counit_app (b : E) : adj.counit.app b = adj.adj₀.counit.app b :=
 theorem counit_appLoose {c d : E} (n : Loose c d) :
     adj.counit.appLoose n =
       (adj.adj₁.counit.app ⟨c, d, n⟩).cell.cast
-        (adj.counit_left ⟨c, d, n⟩) (adj.counit_right ⟨c, d, n⟩) :=
+        (adj.adj₁_counit_app_left ⟨c, d, n⟩) (adj.adj₁_counit_app_right ⟨c, d, n⟩) :=
   (rfl)
 
 @[simp]
@@ -206,7 +177,7 @@ theorem counit_toLooseArrowNatTrans :
   apply NatTrans.ext
   funext Y
   rw [PrelaxTightTrans.toLooseArrowNatTrans_app]
-  exact LooseArrow.Hom.ext' (adj.counit_left Y).symm (adj.counit_right Y).symm
+  exact LooseArrow.Hom.ext' (adj.adj₁_counit_app_left Y).symm (adj.adj₁_counit_app_right Y).symm
     (Cell.cast_heq _ _ _)
 
 /-- The left triangle identity on a loose arrow `m : Loose a b` expressed in terms of
@@ -216,29 +187,9 @@ theorem left_triangle_appLoose {a b : D} (m : Loose a b) :
       (adj.adj₀.left_triangle_components a) (adj.adj₀.left_triangle_components b) =
       cellId (F.mapLoose m) := by
   have h := adj.adj₁.left_triangle_components ⟨a, b, m⟩
-  have hcell : (F.mapLooseArrow.map (adj.adj₁.unit.app ⟨a, b, m⟩) ≫
-      adj.adj₁.counit.app (F.mapLooseArrow.obj ⟨a, b, m⟩)).cell ≍
-      (𝟙 (F.mapLooseArrow.obj ⟨a, b, m⟩) : _ ⟶ _).cell := by
-    rw [h]
-  rw [LooseArrow.comp_cell, PrelaxDoubleFunctor.mapLooseArrow_map, LooseArrow.id_cell] at hcell
-  dsimp only [PrelaxDoubleFunctor.mapLooseArrow_obj] at hcell
-  have hα : F.mapCell (adj.unit.appLoose m) ≍
-      F.mapCell (adj.adj₁.unit.app ⟨a, b, m⟩).cell :=
-    (heq_of_eq (F.mapCell_cast _ _ _)).trans (Cell.cast_heq _ _ _)
-  have hβ : adj.counit.appLoose (F.mapLoose m) ≍
-      (adj.adj₁.counit.app ⟨F.obj a, F.obj b, F.mapLoose m⟩).cell :=
-    Cell.cast_heq _ _ _
-  have hlhs : vcomp (F.mapCell (adj.unit.appLoose m)) (adj.counit.appLoose (F.mapLoose m))
-        (adj.adj₀.left_triangle_components a) (adj.adj₀.left_triangle_components b) ≍
-      vcomp (F.mapCell (adj.adj₁.unit.app ⟨a, b, m⟩).cell)
-        (adj.adj₁.counit.app ⟨F.obj a, F.obj b, F.mapLoose m⟩).cell rfl rfl :=
-    PseudoDoubleCategory.vcomp_heq_of_heq rfl rfl rfl
-      (congrArg F.map (adj.unit_left ⟨a, b, m⟩).symm)
-      (congrArg F.map (adj.unit_right ⟨a, b, m⟩).symm)
-      (adj.counit_left ⟨F.obj a, F.obj b, F.mapLoose m⟩).symm
-      (adj.counit_right ⟨F.obj a, F.obj b, F.mapLoose m⟩).symm
-      hα hβ (adj.adj₀.left_triangle_components a) (adj.adj₀.left_triangle_components b) rfl rfl
-  exact eq_of_heq (hlhs.trans hcell)
+  rw [← adj.unit_toLooseArrowNatTrans, ← adj.counit_toLooseArrowNatTrans] at h
+  simp only [PrelaxTightTrans.toLooseArrowNatTrans_app] at h
+  exact LooseArrow.vcomp_cell_eq_id_of_comp_eq_id _ _ h
 
 /-- The right triangle identity on a loose arrow `n : Loose c d` expressed in terms of
 `adj.unit.appLoose` and `adj.counit.appLoose`. -/
@@ -247,29 +198,9 @@ theorem right_triangle_appLoose {c d : E} (n : Loose c d) :
       (adj.adj₀.right_triangle_components c) (adj.adj₀.right_triangle_components d) =
       cellId (G.mapLoose n) := by
   have h := adj.adj₁.right_triangle_components ⟨c, d, n⟩
-  have hcell : (adj.adj₁.unit.app (G.mapLooseArrow.obj ⟨c, d, n⟩) ≫
-      G.mapLooseArrow.map (adj.adj₁.counit.app ⟨c, d, n⟩)).cell ≍
-      (𝟙 (G.mapLooseArrow.obj ⟨c, d, n⟩) : _ ⟶ _).cell := by
-    rw [h]
-  rw [LooseArrow.comp_cell, PrelaxDoubleFunctor.mapLooseArrow_map, LooseArrow.id_cell] at hcell
-  dsimp only [PrelaxDoubleFunctor.mapLooseArrow_obj] at hcell
-  have hα : adj.unit.appLoose (G.mapLoose n) ≍
-      (adj.adj₁.unit.app ⟨G.obj c, G.obj d, G.mapLoose n⟩).cell :=
-    Cell.cast_heq _ _ _
-  have hβ : G.mapCell (adj.counit.appLoose n) ≍
-      G.mapCell (adj.adj₁.counit.app ⟨c, d, n⟩).cell :=
-    (heq_of_eq (G.mapCell_cast _ _ _)).trans (Cell.cast_heq _ _ _)
-  have hlhs : vcomp (adj.unit.appLoose (G.mapLoose n)) (G.mapCell (adj.counit.appLoose n))
-        (adj.adj₀.right_triangle_components c) (adj.adj₀.right_triangle_components d) ≍
-      vcomp (adj.adj₁.unit.app ⟨G.obj c, G.obj d, G.mapLoose n⟩).cell
-        (G.mapCell (adj.adj₁.counit.app ⟨c, d, n⟩).cell) rfl rfl :=
-    PseudoDoubleCategory.vcomp_heq_of_heq rfl rfl rfl
-      (adj.unit_left ⟨G.obj c, G.obj d, G.mapLoose n⟩).symm
-      (adj.unit_right ⟨G.obj c, G.obj d, G.mapLoose n⟩).symm
-      (congrArg G.map (adj.counit_left ⟨c, d, n⟩).symm)
-      (congrArg G.map (adj.counit_right ⟨c, d, n⟩).symm)
-      hα hβ (adj.adj₀.right_triangle_components c) (adj.adj₀.right_triangle_components d) rfl rfl
-  exact eq_of_heq (hlhs.trans hcell)
+  rw [← adj.unit_toLooseArrowNatTrans, ← adj.counit_toLooseArrowNatTrans] at h
+  simp only [PrelaxTightTrans.toLooseArrowNatTrans_app] at h
+  exact LooseArrow.vcomp_cell_eq_id_of_comp_eq_id _ _ h
 
 end UnitCounit
 
@@ -294,33 +225,18 @@ def ofPrelaxTightTrans (F : PrelaxDoubleFunctor D E) (G : PrelaxDoubleFunctor E 
     { unit := η.toLooseArrowNatTrans
       counit := ε.toLooseArrowNatTrans
       left_triangle_components X := by
-        refine LooseArrow.Hom.ext' ?_ ?_ ?_
-        · rw [LooseArrow.comp_left, PrelaxDoubleFunctor.mapLooseArrow_map, LooseArrow.id_left,
-            PrelaxTightTrans.toLooseArrowNatTrans_app, PrelaxTightTrans.toLooseArrowNatTrans_app]
-          exact hleft₀ X.src
-        · rw [LooseArrow.comp_right, PrelaxDoubleFunctor.mapLooseArrow_map, LooseArrow.id_right,
-            PrelaxTightTrans.toLooseArrowNatTrans_app, PrelaxTightTrans.toLooseArrowNatTrans_app]
-          exact hleft₀ X.tgt
-        · rw [LooseArrow.comp_cell, PrelaxDoubleFunctor.mapLooseArrow_map, LooseArrow.id_cell,
-            PrelaxTightTrans.toLooseArrowNatTrans_app, PrelaxTightTrans.toLooseArrowNatTrans_app]
-          exact (PseudoDoubleCategory.vcomp_heq_vcomp _ _ rfl rfl
-            (hleft₀ X.src) (hleft₀ X.tgt)).trans (heq_of_eq (hleft₁ X.loose))
+        rw [PrelaxDoubleFunctor.mapLooseArrow_map, PrelaxTightTrans.toLooseArrowNatTrans_app,
+          PrelaxTightTrans.toLooseArrowNatTrans_app]
+        exact (LooseArrow.mk_comp_mk_eq_mk_iff (hleft₀ X.src) (hleft₀ X.tgt)).2 (hleft₁ X.loose)
       right_triangle_components Y := by
-        refine LooseArrow.Hom.ext' ?_ ?_ ?_
-        · rw [LooseArrow.comp_left, PrelaxDoubleFunctor.mapLooseArrow_map, LooseArrow.id_left,
-            PrelaxTightTrans.toLooseArrowNatTrans_app, PrelaxTightTrans.toLooseArrowNatTrans_app]
-          exact hright₀ Y.src
-        · rw [LooseArrow.comp_right, PrelaxDoubleFunctor.mapLooseArrow_map, LooseArrow.id_right,
-            PrelaxTightTrans.toLooseArrowNatTrans_app, PrelaxTightTrans.toLooseArrowNatTrans_app]
-          exact hright₀ Y.tgt
-        · rw [LooseArrow.comp_cell, PrelaxDoubleFunctor.mapLooseArrow_map, LooseArrow.id_cell,
-            PrelaxTightTrans.toLooseArrowNatTrans_app, PrelaxTightTrans.toLooseArrowNatTrans_app]
-          exact (PseudoDoubleCategory.vcomp_heq_vcomp _ _ rfl rfl
-            (hright₀ Y.src) (hright₀ Y.tgt)).trans (heq_of_eq (hright₁ Y.loose)) }
-  unit_left _ := by rw [PrelaxTightTrans.toLooseArrowNatTrans_app]
-  unit_right _ := by rw [PrelaxTightTrans.toLooseArrowNatTrans_app]
-  counit_left _ := by rw [PrelaxTightTrans.toLooseArrowNatTrans_app]
-  counit_right _ := by rw [PrelaxTightTrans.toLooseArrowNatTrans_app]
+        rw [PrelaxDoubleFunctor.mapLooseArrow_map, PrelaxTightTrans.toLooseArrowNatTrans_app,
+          PrelaxTightTrans.toLooseArrowNatTrans_app]
+        exact (LooseArrow.mk_comp_mk_eq_mk_iff (hright₀ Y.src) (hright₀ Y.tgt)).2
+          (hright₁ Y.loose) }
+  adj₁_unit_app_left _ := by rw [PrelaxTightTrans.toLooseArrowNatTrans_app]
+  adj₁_unit_app_right _ := by rw [PrelaxTightTrans.toLooseArrowNatTrans_app]
+  adj₁_counit_app_left _ := by rw [PrelaxTightTrans.toLooseArrowNatTrans_app]
+  adj₁_counit_app_right _ := by rw [PrelaxTightTrans.toLooseArrowNatTrans_app]
 
 section OfPrelaxTightTrans
 
@@ -379,6 +295,29 @@ end OfPrelaxTightTrans
 
 section OfLooseArrow
 
+private theorem ofLooseArrowLeft_unit_app_aux (G : PrelaxDoubleFunctor E D) (F₀ : D ⥤ E)
+    (F₁ : LooseArrow.{u₁, v₁, w₁, x₁} D ⥤ LooseArrow.{u₂, v₂, w₂, x₂} E)
+    (hsrc : F₁ ⋙ PseudoDoubleCategory.src E = PseudoDoubleCategory.src D ⋙ F₀)
+    (htgt : F₁ ⋙ PseudoDoubleCategory.tgt E = PseudoDoubleCategory.tgt D ⋙ F₀)
+    (adj₁ : F₁ ⊣ G.mapLooseArrow) (X : LooseArrow D) :
+    (adj₁.ofNatIsoLeft (eqToIso
+        (PrelaxDoubleFunctor.ofLooseArrow_mapLooseArrow F₀ F₁ hsrc htgt).symm)).unit.app X =
+      adj₁.unit.app X ≫ G.mapLooseArrow.map (eqToHom (Functor.congr_obj
+        (PrelaxDoubleFunctor.ofLooseArrow_mapLooseArrow F₀ F₁ hsrc htgt).symm X)) := by
+  simp [Adjunction.ofNatIsoLeft]
+
+private theorem ofLooseArrowRight_counit_app_aux (F : PrelaxDoubleFunctor D E) (G₀ : E ⥤ D)
+    (G₁ : LooseArrow.{u₂, v₂, w₂, x₂} E ⥤ LooseArrow.{u₁, v₁, w₁, x₁} D)
+    (hsrc : G₁ ⋙ PseudoDoubleCategory.src D = PseudoDoubleCategory.src E ⋙ G₀)
+    (htgt : G₁ ⋙ PseudoDoubleCategory.tgt D = PseudoDoubleCategory.tgt E ⋙ G₀)
+    (adj₁ : F.mapLooseArrow ⊣ G₁) (Y : LooseArrow E) :
+    (adj₁.ofNatIsoRight (eqToIso
+        (PrelaxDoubleFunctor.ofLooseArrow_mapLooseArrow G₀ G₁ hsrc htgt).symm)).counit.app Y =
+      F.mapLooseArrow.map (eqToHom (Functor.congr_obj
+        (PrelaxDoubleFunctor.ofLooseArrow_mapLooseArrow G₀ G₁ hsrc htgt) Y)) ≫
+        adj₁.counit.app Y := by
+  simp [Adjunction.ofNatIsoRight]
+
 /-- Build a prelax adjunction `ofLooseArrow F₀ F₁ hsrc htgt ⊣ G` from tight and loose-arrow
 adjunctions whose units agree over `src` and `tgt`; counit frame compatibility is derived from
 the triangle identities. -/
@@ -394,19 +333,21 @@ def ofLooseArrowLeft (G : PrelaxDoubleFunctor E D) (F₀ : D ⥤ E)
   let adj₁' := adj₁.ofNatIsoLeft (eqToIso hF.symm)
   let hunit_left' (X : LooseArrow D) : (adj₁'.unit.app X).left = adj₀.unit.app X.src :=
     eq_of_heq <| by
-      simp only [adj₁', Adjunction.ofNatIsoLeft, NatTrans.comp_app, Functor.whiskerRight_app,
-        eqToIso.hom, eqToHom_map, eqToHom_app, LooseArrow.comp_left, LooseArrow.eqToHom_left]
+      rw [ofLooseArrowLeft_unit_app_aux, LooseArrow.comp_left,
+        PrelaxDoubleFunctor.mapLooseArrow_map]
+      simp only [LooseArrow.eqToHom_left, eqToHom_map]
       exact (comp_eqToHom_heq (adj₁.unit.app X).left _).trans (hunit_left X)
   let hunit_right' (X : LooseArrow D) : (adj₁'.unit.app X).right = adj₀.unit.app X.tgt :=
     eq_of_heq <| by
-      simp only [adj₁', Adjunction.ofNatIsoLeft, NatTrans.comp_app, Functor.whiskerRight_app,
-        eqToIso.hom, eqToHom_map, eqToHom_app, LooseArrow.comp_right, LooseArrow.eqToHom_right]
+      rw [ofLooseArrowLeft_unit_app_aux, LooseArrow.comp_right,
+        PrelaxDoubleFunctor.mapLooseArrow_map]
+      simp only [LooseArrow.eqToHom_right, eqToHom_map]
       exact (comp_eqToHom_heq (adj₁.unit.app X).right _).trans (hunit_right X)
   { adj₀ := adj₀
     adj₁ := adj₁'
-    unit_left := hunit_left'
-    unit_right := hunit_right'
-    counit_left Y := by
+    adj₁_unit_app_left := hunit_left'
+    adj₁_unit_app_right := hunit_right'
+    adj₁_counit_app_left Y := by
       have h : adj₀.unit.app (G.obj Y.src) ≫ G.map (adj₁'.counit.app Y).left =
           𝟙 (G.obj Y.src) := by
         have h' := congrArg LooseArrow.Hom.left (adj₁'.right_triangle_components Y)
@@ -417,7 +358,7 @@ def ofLooseArrowLeft (G : PrelaxDoubleFunctor E D) (F₀ : D ⥤ E)
         (adj₁'.counit.app Y).left (𝟙 (G.obj Y.src))).mp h
       rw [F₀.map_id, Category.id_comp] at h'
       exact h'
-    counit_right Y := by
+    adj₁_counit_app_right Y := by
       have h : adj₀.unit.app (G.obj Y.tgt) ≫ G.map (adj₁'.counit.app Y).right =
           𝟙 (G.obj Y.tgt) := by
         have h' := congrArg LooseArrow.Hom.right (adj₁'.right_triangle_components Y)
@@ -465,7 +406,8 @@ theorem ofLooseArrowLeft_adj₁_unit_app (G : PrelaxDoubleFunctor E D) (F₀ : D
     (ofLooseArrowLeft G F₀ F₁ hsrc htgt adj₀ adj₁ hunit_left hunit_right).adj₁.unit.app X =
       adj₁.unit.app X ≫ G.mapLooseArrow.map (eqToHom (Functor.congr_obj
         (PrelaxDoubleFunctor.ofLooseArrow_mapLooseArrow F₀ F₁ hsrc htgt).symm X)) := by
-  simp [ofLooseArrowLeft_adj₁, Adjunction.ofNatIsoLeft]
+  rw [ofLooseArrowLeft_adj₁]
+  exact ofLooseArrowLeft_unit_app_aux G F₀ F₁ hsrc htgt adj₁ X
 
 /-- Build a prelax adjunction `F ⊣ ofLooseArrow G₀ G₁ hsrc htgt` from tight and loose-arrow
 adjunctions whose counits agree over `src` and `tgt`; unit frame compatibility is derived from
@@ -482,32 +424,34 @@ def ofLooseArrowRight (F : PrelaxDoubleFunctor D E) (G₀ : E ⥤ D)
   let adj₁' := adj₁.ofNatIsoRight (eqToIso hG.symm)
   let hcounit_left' (Y : LooseArrow E) : (adj₁'.counit.app Y).left = adj₀.counit.app Y.src :=
     eq_of_heq <| by
-      simp only [adj₁', Adjunction.ofNatIsoRight, NatTrans.comp_app, Functor.whiskerRight_app,
-        eqToIso.inv, eqToHom_map, eqToHom_app, LooseArrow.comp_left, LooseArrow.eqToHom_left]
+      rw [ofLooseArrowRight_counit_app_aux, LooseArrow.comp_left,
+        PrelaxDoubleFunctor.mapLooseArrow_map]
+      simp only [LooseArrow.eqToHom_left, eqToHom_map]
       exact (eqToHom_comp_heq (adj₁.counit.app Y).left _).trans (hcounit_left Y)
   let hcounit_right' (Y : LooseArrow E) : (adj₁'.counit.app Y).right = adj₀.counit.app Y.tgt :=
     eq_of_heq <| by
-      simp only [adj₁', Adjunction.ofNatIsoRight, NatTrans.comp_app, Functor.whiskerRight_app,
-        eqToIso.inv, eqToHom_map, eqToHom_app, LooseArrow.comp_right, LooseArrow.eqToHom_right]
+      rw [ofLooseArrowRight_counit_app_aux, LooseArrow.comp_right,
+        PrelaxDoubleFunctor.mapLooseArrow_map]
+      simp only [LooseArrow.eqToHom_right, eqToHom_map]
       exact (eqToHom_comp_heq (adj₁.counit.app Y).right _).trans (hcounit_right Y)
   { adj₀ := adj₀
     adj₁ := adj₁'
-    unit_left X := by
+    adj₁_unit_app_left X := by
       have h := congrArg LooseArrow.Hom.left (adj₁'.left_triangle_components X)
       rw [LooseArrow.comp_left, PrelaxDoubleFunctor.mapLooseArrow_map, LooseArrow.id_left,
         hcounit_left' (F.mapLooseArrow.obj X)] at h
       dsimp only [PrelaxDoubleFunctor.mapLooseArrow_obj, Functor.id_obj] at h
       have h' := (adj₀.eq_unit_comp_map_iff (𝟙 (F.obj X.src)) (adj₁'.unit.app X).left).mpr h
       rwa [G₀.map_id, Category.comp_id] at h'
-    unit_right X := by
+    adj₁_unit_app_right X := by
       have h := congrArg LooseArrow.Hom.right (adj₁'.left_triangle_components X)
       rw [LooseArrow.comp_right, PrelaxDoubleFunctor.mapLooseArrow_map, LooseArrow.id_right,
         hcounit_right' (F.mapLooseArrow.obj X)] at h
       dsimp only [PrelaxDoubleFunctor.mapLooseArrow_obj, Functor.id_obj] at h
       have h' := (adj₀.eq_unit_comp_map_iff (𝟙 (F.obj X.tgt)) (adj₁'.unit.app X).right).mpr h
       rwa [G₀.map_id, Category.comp_id] at h'
-    counit_left := hcounit_left'
-    counit_right := hcounit_right' }
+    adj₁_counit_app_left := hcounit_left'
+    adj₁_counit_app_right := hcounit_right' }
 
 @[simp]
 theorem ofLooseArrowRight_adj₀ (F : PrelaxDoubleFunctor D E) (G₀ : E ⥤ D)
@@ -546,7 +490,8 @@ theorem ofLooseArrowRight_adj₁_counit_app (F : PrelaxDoubleFunctor D E) (G₀ 
       F.mapLooseArrow.map (eqToHom (Functor.congr_obj
         (PrelaxDoubleFunctor.ofLooseArrow_mapLooseArrow G₀ G₁ hsrc htgt) Y)) ≫
         adj₁.counit.app Y := by
-  simp [ofLooseArrowRight_adj₁, Adjunction.ofNatIsoRight]
+  rw [ofLooseArrowRight_adj₁]
+  exact ofLooseArrowRight_counit_app_aux F G₀ G₁ hsrc htgt adj₁ Y
 
 end OfLooseArrow
 

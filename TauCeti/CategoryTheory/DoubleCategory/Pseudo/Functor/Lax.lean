@@ -490,6 +490,42 @@ theorem mapUnitNatTrans_app (F : LaxDoubleFunctor D E) (a : D) :
     F.mapUnitNatTrans.app a = ⟨𝟙 (F.obj a), 𝟙 (F.obj a), F.mapUnit a⟩ :=
   (rfl)
 
+/-- The unit comparison natural transformation of the identity lax double functor is the
+identity. -/
+@[simp]
+theorem id_mapUnitNatTrans :
+    (id D).mapUnitNatTrans = 𝟙 (PseudoDoubleCategory.unit D) := by
+  apply NatTrans.ext
+  funext a
+  rw [mapUnitNatTrans_app]
+  rfl
+
+/-- The unit comparison natural transformation of a composite of lax double functors factors via
+whiskering of the constituent unit comparison natural transformations. -/
+@[simp]
+theorem comp_mapUnitNatTrans (F : LaxDoubleFunctor D E) (G : LaxDoubleFunctor E K) :
+    (F.comp G).mapUnitNatTrans =
+      Functor.whiskerLeft F.toFunctor G.mapUnitNatTrans ≫
+        Functor.whiskerRight F.mapUnitNatTrans G.mapLooseArrow := by
+  apply NatTrans.ext
+  funext a
+  dsimp only [NatTrans.comp_app, Functor.whiskerLeft_app, Functor.whiskerRight_app]
+  refine LooseArrow.Hom.ext'
+    (by simp; dsimp only [comp, PrelaxDoubleFunctor.comp, Functor.comp,
+          unit, PrelaxDoubleFunctor.mapLooseArrow]; simp)
+    (by simp; dsimp only [comp, PrelaxDoubleFunctor.comp, Functor.comp,
+          unit, PrelaxDoubleFunctor.mapLooseArrow]; simp) ?_
+  rw [mapUnitNatTrans_app, comp_mapUnit, Globular.comp_def]
+  exact (LooseArrow.Hom.comp_cell_heq
+    (G.mapUnitNatTrans.app (F.obj a)) (G.mapLooseArrow.map (F.mapUnitNatTrans.app a))
+    rfl rfl HEq.rfl
+    (by rw [PrelaxDoubleFunctor.mapLooseArrow_map, mapUnitNatTrans_app]; exact G.map_id _)
+    (by rw [PrelaxDoubleFunctor.mapLooseArrow_map, mapUnitNatTrans_app]; exact G.map_id _)
+    (by
+      rw [PrelaxDoubleFunctor.mapLooseArrow_map, mapUnitNatTrans_app]
+      exact (heq_of_eq (G.toPrelaxDoubleFunctor.mapCell_globular _)).trans (Cell.cast_heq _ _ _))
+    (Category.id_comp _) (Category.id_comp _)).symm
+
 /-- The composition comparison `F.mapComp` packaged as a natural transformation
 `F.mapComposablePair ⋙ hcompFunctor E ⟶ hcompFunctor D ⋙ F.mapLooseArrow`. -/
 def mapCompNatTrans (F : LaxDoubleFunctor D E) :
@@ -506,6 +542,45 @@ theorem mapCompNatTrans_app (F : LaxDoubleFunctor D E)
     F.mapCompNatTrans.app X =
       ⟨𝟙 (F.obj X.left), 𝟙 (F.obj X.right), F.mapComp X.fstLoose X.sndLoose⟩ :=
   (rfl)
+
+/-- The composition comparison natural transformation of the identity lax double functor is the
+identity. -/
+@[simp]
+theorem id_mapCompNatTrans :
+    (id D).mapCompNatTrans = 𝟙 (PseudoDoubleCategory.hcompFunctor D) := by
+  apply NatTrans.ext
+  funext X
+  rw [mapCompNatTrans_app]
+  rfl
+
+/-- The composition comparison natural transformation of a composite of lax double functors factors
+via whiskering of the constituent composition comparison natural transformations. -/
+@[simp]
+theorem comp_mapCompNatTrans (F : LaxDoubleFunctor D E) (G : LaxDoubleFunctor E K) :
+    (F.comp G).mapCompNatTrans =
+      Functor.whiskerLeft F.mapComposablePair G.mapCompNatTrans ≫
+        Functor.whiskerRight F.mapCompNatTrans G.mapLooseArrow := by
+  apply NatTrans.ext
+  funext X
+  dsimp only [NatTrans.comp_app, Functor.whiskerLeft_app, Functor.whiskerRight_app]
+  refine LooseArrow.Hom.ext'
+    (by simp; dsimp only [comp, PrelaxDoubleFunctor.comp, Functor.comp,
+          hcompFunctor, PrelaxDoubleFunctor.mapComposablePair,
+          PrelaxDoubleFunctor.mapLooseArrow]; simp)
+    (by simp; dsimp only [comp, PrelaxDoubleFunctor.comp, Functor.comp,
+          hcompFunctor, PrelaxDoubleFunctor.mapComposablePair,
+          PrelaxDoubleFunctor.mapLooseArrow]; simp) ?_
+  rw [mapCompNatTrans_app, comp_mapComp, Globular.comp_def]
+  exact (LooseArrow.Hom.comp_cell_heq
+    (G.mapCompNatTrans.app (F.mapComposablePair.obj X))
+    (G.mapLooseArrow.map (F.mapCompNatTrans.app X))
+    rfl rfl HEq.rfl
+    (by rw [PrelaxDoubleFunctor.mapLooseArrow_map, mapCompNatTrans_app]; exact G.map_id _)
+    (by rw [PrelaxDoubleFunctor.mapLooseArrow_map, mapCompNatTrans_app]; exact G.map_id _)
+    (by
+      rw [PrelaxDoubleFunctor.mapLooseArrow_map, mapCompNatTrans_app]
+      exact (heq_of_eq (G.toPrelaxDoubleFunctor.mapCell_globular _)).trans (Cell.cast_heq _ _ _))
+    (Category.id_comp _) (Category.id_comp _)).symm
 
 theorem isIso_mapUnitNatTrans_app_iff (F : LaxDoubleFunctor D E) (a : D) :
     IsIso (F.mapUnitNatTrans.app a) ↔ IsIsoCell (F.mapUnit a) := by
@@ -545,12 +620,10 @@ theorem mapUnit_left_hom (F : LaxDoubleFunctor D E) (X : LooseArrow.{u₁, v₁,
       F.mapLooseArrow.map ((leftUnitorNatIso D).hom.app X) =
     (leftUnitorNatIso E).hom.app (F.mapLooseArrow.obj X) := by
   refine LooseArrow.Hom.ext'
-    (by simp only [LooseArrow.comp_left, PrelaxDoubleFunctor.mapLooseArrow_map,
-          hcompFunctor_map, mapCompNatTrans_app, leftUnitorNatIso_hom_app]
-        exact (Category.id_comp _).trans ((Category.id_comp _).trans (F.map_id X.src)))
-    (by simp only [LooseArrow.comp_right, PrelaxDoubleFunctor.mapLooseArrow_map,
-          hcompFunctor_map, mapCompNatTrans_app, leftUnitorNatIso_hom_app]
-        exact (Category.id_comp _).trans ((Category.id_comp _).trans (F.map_id X.tgt))) ?_
+    (by simp; dsimp only [leftUnitorPair, hcompFunctor, PrelaxDoubleFunctor.mapComposablePair,
+          PrelaxDoubleFunctor.mapLooseArrow, Functor.comp]; simp)
+    (by simp; dsimp only [leftUnitorPair, hcompFunctor, PrelaxDoubleFunctor.mapComposablePair,
+          PrelaxDoubleFunctor.mapLooseArrow, Functor.comp]; simp) ?_
   have hL := LooseArrow.Hom.comp_comp_cell_heq
     (Globular.whiskerRight (F.mapUnit X.src) (F.mapLoose X.loose))
     (F.mapComp (looseId X.src) X.loose) (F.mapGlobular (leftUnitor X.loose))
@@ -580,12 +653,10 @@ theorem mapUnit_right_hom (F : LaxDoubleFunctor D E) (X : LooseArrow.{u₁, v₁
       F.mapLooseArrow.map ((rightUnitorNatIso D).hom.app X) =
     (rightUnitorNatIso E).hom.app (F.mapLooseArrow.obj X) := by
   refine LooseArrow.Hom.ext'
-    (by simp only [LooseArrow.comp_left, PrelaxDoubleFunctor.mapLooseArrow_map,
-          hcompFunctor_map, mapCompNatTrans_app, rightUnitorNatIso_hom_app]
-        exact (Category.id_comp _).trans ((Category.id_comp _).trans (F.map_id X.src)))
-    (by simp only [LooseArrow.comp_right, PrelaxDoubleFunctor.mapLooseArrow_map,
-          hcompFunctor_map, mapCompNatTrans_app, rightUnitorNatIso_hom_app]
-        exact (Category.id_comp _).trans ((Category.id_comp _).trans (F.map_id X.tgt))) ?_
+    (by simp; dsimp only [rightUnitorPair, hcompFunctor, PrelaxDoubleFunctor.mapComposablePair,
+          PrelaxDoubleFunctor.mapLooseArrow, Functor.comp]; simp)
+    (by simp; dsimp only [rightUnitorPair, hcompFunctor, PrelaxDoubleFunctor.mapComposablePair,
+          PrelaxDoubleFunctor.mapLooseArrow, Functor.comp]; simp) ?_
   have hL := LooseArrow.Hom.comp_comp_cell_heq
     (Globular.whiskerLeft (F.mapLoose X.loose) (F.mapUnit X.tgt))
     (F.mapComp X.loose (looseId X.tgt)) (F.mapGlobular (rightUnitor X.loose))
@@ -662,14 +733,12 @@ theorem mapComp_assoc_hom (F : LaxDoubleFunctor D E)
       F.mapCompNatTrans.app ((pairLeft D).obj T) ≫
       F.mapLooseArrow.map ((associatorNatIso D).hom.app T) := by
   refine LooseArrow.Hom.ext'
-    (by simp only [LooseArrow.comp_left, PrelaxDoubleFunctor.mapLooseArrow_map,
-          hcompFunctor_map, mapCompNatTrans_app, associatorNatIso_hom_app]
-        exact ((Category.id_comp _).trans (Category.id_comp _)).trans
-          ((Category.id_comp _).trans ((Category.id_comp _).trans (F.map_id T.obj₀))).symm)
-    (by simp only [LooseArrow.comp_right, PrelaxDoubleFunctor.mapLooseArrow_map,
-          hcompFunctor_map, mapCompNatTrans_app, associatorNatIso_hom_app]
-        exact ((Category.id_comp _).trans (Category.id_comp _)).trans
-          ((Category.id_comp _).trans ((Category.id_comp _).trans (F.map_id T.obj₃))).symm)
+    (by simp; dsimp only [pairLeft, pairRight, hcompFunctor,
+          PrelaxDoubleFunctor.mapComposablePair, PrelaxDoubleFunctor.mapComposableTriple,
+          PrelaxDoubleFunctor.mapLooseArrow, Functor.comp]; simp)
+    (by simp; dsimp only [pairLeft, pairRight, hcompFunctor,
+          PrelaxDoubleFunctor.mapComposablePair, PrelaxDoubleFunctor.mapComposableTriple,
+          PrelaxDoubleFunctor.mapLooseArrow, Functor.comp]; simp)
     ((mapComp_assoc_hom_left F T).trans
       ((heq_of_eq (F.mapComp_assoc T.fstLoose T.sndLoose T.thdLoose).symm).trans
         (mapComp_assoc_hom_right F T).symm))

@@ -504,6 +504,16 @@ private theorem looseArrow_obj_eq_mk_cast (F₀ : D ⥤ E)
     (Functor.congr_obj hsrc ⟨x, y, k⟩) (Functor.congr_obj htgt ⟨x, y, k⟩)
     (Loose.cast_heq _ _ _).symm
 
+private def ofLooseArrowCopy (F₀ : D ⥤ E)
+    (F₁ : LooseArrow.{u₁, v₁, w₁, x₁} D ⥤ LooseArrow.{u₂, v₂, w₂, x₂} E)
+    (hsrc : F₁ ⋙ PseudoDoubleCategory.src E = PseudoDoubleCategory.src D ⋙ F₀)
+    (htgt : F₁ ⋙ PseudoDoubleCategory.tgt E = PseudoDoubleCategory.tgt D ⋙ F₀) :
+    LooseArrow.{u₁, v₁, w₁, x₁} D ⥤ LooseArrow.{u₂, v₂, w₂, x₂} E :=
+  F₁.copyObj
+    (fun X => ⟨F₀.obj X.src, F₀.obj X.tgt, (F₁.obj X).loose.cast
+      (Functor.congr_obj hsrc X) (Functor.congr_obj htgt X)⟩)
+    (fun X => eqToIso (looseArrow_obj_eq_mk_cast F₀ F₁ hsrc htgt X.loose))
+
 private theorem ofLooseArrow_mapCell_left (F₀ : D ⥤ E)
     (F₁ : LooseArrow.{u₁, v₁, w₁, x₁} D ⥤ LooseArrow.{u₂, v₂, w₂, x₂} E)
     (hsrc : F₁ ⋙ PseudoDoubleCategory.src E = PseudoDoubleCategory.src D ⋙ F₀)
@@ -535,87 +545,49 @@ private theorem ofLooseArrow_mapCell_id (F₀ : D ⥤ E)
     (hsrc : F₁ ⋙ PseudoDoubleCategory.src E = PseudoDoubleCategory.src D ⋙ F₀)
     (htgt : F₁ ⋙ PseudoDoubleCategory.tgt E = PseudoDoubleCategory.tgt D ⋙ F₀)
     {a b : D} (m : Loose a b) :
-    let e := looseArrow_obj_eq_mk_cast F₀ F₁ hsrc htgt m
-    ∀ (hl : (eqToHom e.symm ≫
-        F₁.map (⟨𝟙 a, 𝟙 b, cellId m⟩ : (⟨a, b, m⟩ : LooseArrow D) ⟶ ⟨a, b, m⟩) ≫
-        eqToHom e).left = F₀.map (𝟙 a))
-      (hr : (eqToHom e.symm ≫
-        F₁.map (⟨𝟙 a, 𝟙 b, cellId m⟩ : (⟨a, b, m⟩ : LooseArrow D) ⟶ ⟨a, b, m⟩) ≫
-        eqToHom e).right = F₀.map (𝟙 b)),
-      ((eqToHom e.symm ≫ F₁.map (⟨𝟙 a, 𝟙 b, cellId m⟩ : (⟨a, b, m⟩ : LooseArrow D) ⟶ ⟨a, b, m⟩) ≫
-        eqToHom e).cell).cast hl hr =
-        (cellId ((F₁.obj ⟨a, b, m⟩).loose.cast (Functor.congr_obj hsrc ⟨a, b, m⟩)
-          (Functor.congr_obj htgt ⟨a, b, m⟩))).cast (F₀.map_id a).symm (F₀.map_id b).symm := by
-  intro e hl hr
-  have hm : (⟨𝟙 a, 𝟙 b, cellId m⟩ : (⟨a, b, m⟩ : LooseArrow D) ⟶ ⟨a, b, m⟩) =
-      𝟙 (⟨a, b, m⟩ : LooseArrow D) := rfl
-  have hid : eqToHom e.symm ≫ F₁.map (⟨𝟙 a, 𝟙 b, cellId m⟩ :
-      (⟨a, b, m⟩ : LooseArrow D) ⟶ ⟨a, b, m⟩) ≫ eqToHom e = 𝟙 _ := by
-    rw [hm, F₁.map_id, Category.id_comp, eqToHom_trans, eqToHom_refl]
+    let φ := (ofLooseArrowCopy F₀ F₁ hsrc htgt).map
+      (⟨𝟙 a, 𝟙 b, cellId m⟩ : (⟨a, b, m⟩ : LooseArrow D) ⟶ ⟨a, b, m⟩)
+    (φ.cell).cast (ofLooseArrow_mapCell_left F₀ F₁ hsrc htgt (cellId m))
+        (ofLooseArrow_mapCell_right F₀ F₁ hsrc htgt (cellId m)) =
+      (cellId ((F₁.obj ⟨a, b, m⟩).loose.cast (Functor.congr_obj hsrc ⟨a, b, m⟩)
+        (Functor.congr_obj htgt ⟨a, b, m⟩))).cast (F₀.map_id a).symm (F₀.map_id b).symm := by
+  intro φ
+  have hid : φ = 𝟙 _ := (ofLooseArrowCopy F₀ F₁ hsrc htgt).map_id ⟨a, b, m⟩
   exact (Cell.cast_eq_iff_heq _ _ _ _).mpr
     ((congr_arg_heq LooseArrow.Hom.cell hid).trans (Cell.cast_heq _ _ _).symm)
-
-private theorem ofLooseArrow_mapCell_vcomp_hom_eq (F₀ : D ⥤ E)
-    (F₁ : LooseArrow.{u₁, v₁, w₁, x₁} D ⥤ LooseArrow.{u₂, v₂, w₂, x₂} E)
-    (hsrc : F₁ ⋙ PseudoDoubleCategory.src E = PseudoDoubleCategory.src D ⋙ F₀)
-    (htgt : F₁ ⋙ PseudoDoubleCategory.tgt E = PseudoDoubleCategory.tgt D ⋙ F₀)
-    {a b c d e e' : D} {m : Loose a b} {n : Loose c d} {p : Loose e e'}
-    {f : a ⟶ c} {g : b ⟶ d} {f' : c ⟶ e} {g' : d ⟶ e'} (α : Cell m n f g) (β : Cell n p f' g') :
-    let em := looseArrow_obj_eq_mk_cast F₀ F₁ hsrc htgt m
-    let en := looseArrow_obj_eq_mk_cast F₀ F₁ hsrc htgt n
-    let ep := looseArrow_obj_eq_mk_cast F₀ F₁ hsrc htgt p
-    eqToHom em.symm ≫ F₁.map (⟨f ≫ f', g ≫ g', vcomp α β rfl rfl⟩ :
-        (⟨a, b, m⟩ : LooseArrow D) ⟶ ⟨e, e', p⟩) ≫ eqToHom ep =
-      (eqToHom em.symm ≫ F₁.map (⟨f, g, α⟩ : (⟨a, b, m⟩ : LooseArrow D) ⟶ ⟨c, d, n⟩) ≫
-        eqToHom en) ≫
-      (eqToHom en.symm ≫ F₁.map (⟨f', g', β⟩ : (⟨c, d, n⟩ : LooseArrow D) ⟶ ⟨e, e', p⟩) ≫
-        eqToHom ep) := by
-  have h : ((⟨f, g, α⟩ : (⟨a, b, m⟩ : LooseArrow D) ⟶ ⟨c, d, n⟩) ≫
-        (⟨f', g', β⟩ : (⟨c, d, n⟩ : LooseArrow D) ⟶ ⟨e, e', p⟩)) =
-      (⟨f ≫ f', g ≫ g', vcomp α β rfl rfl⟩ : (⟨a, b, m⟩ : LooseArrow D) ⟶ ⟨e, e', p⟩) :=
-    LooseArrow.hom_ext rfl rfl (by simp)
-  rw [← h, F₁.map_comp]
-  simp only [Category.assoc, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
 
 private theorem ofLooseArrow_mapCell_vcomp (F₀ : D ⥤ E)
     (F₁ : LooseArrow.{u₁, v₁, w₁, x₁} D ⥤ LooseArrow.{u₂, v₂, w₂, x₂} E)
     (hsrc : F₁ ⋙ PseudoDoubleCategory.src E = PseudoDoubleCategory.src D ⋙ F₀)
     (htgt : F₁ ⋙ PseudoDoubleCategory.tgt E = PseudoDoubleCategory.tgt D ⋙ F₀)
     {a b c d e e' : D} {m : Loose a b} {n : Loose c d} {p : Loose e e'}
-    {f : a ⟶ c} {g : b ⟶ d} {f' : c ⟶ e} {g' : d ⟶ e'} (α : Cell m n f g) (β : Cell n p f' g')
-    (hl₁ : (eqToHom (looseArrow_obj_eq_mk_cast F₀ F₁ hsrc htgt m).symm ≫
-        F₁.map (⟨f ≫ f', g ≫ g', vcomp α β rfl rfl⟩ : (⟨a, b, m⟩ : LooseArrow D) ⟶ ⟨e, e', p⟩) ≫
-        eqToHom (looseArrow_obj_eq_mk_cast F₀ F₁ hsrc htgt p)).left = F₀.map (f ≫ f'))
-    (hr₁ : (eqToHom (looseArrow_obj_eq_mk_cast F₀ F₁ hsrc htgt m).symm ≫
-        F₁.map (⟨f ≫ f', g ≫ g', vcomp α β rfl rfl⟩ : (⟨a, b, m⟩ : LooseArrow D) ⟶ ⟨e, e', p⟩) ≫
-        eqToHom (looseArrow_obj_eq_mk_cast F₀ F₁ hsrc htgt p)).right = F₀.map (g ≫ g'))
-    (hl₂ : (eqToHom (looseArrow_obj_eq_mk_cast F₀ F₁ hsrc htgt m).symm ≫
-        F₁.map (⟨f, g, α⟩ : (⟨a, b, m⟩ : LooseArrow D) ⟶ ⟨c, d, n⟩) ≫
-        eqToHom (looseArrow_obj_eq_mk_cast F₀ F₁ hsrc htgt n)).left = F₀.map f)
-    (hr₂ : (eqToHom (looseArrow_obj_eq_mk_cast F₀ F₁ hsrc htgt m).symm ≫
-        F₁.map (⟨f, g, α⟩ : (⟨a, b, m⟩ : LooseArrow D) ⟶ ⟨c, d, n⟩) ≫
-        eqToHom (looseArrow_obj_eq_mk_cast F₀ F₁ hsrc htgt n)).right = F₀.map g)
-    (hl₃ : (eqToHom (looseArrow_obj_eq_mk_cast F₀ F₁ hsrc htgt n).symm ≫
-        F₁.map (⟨f', g', β⟩ : (⟨c, d, n⟩ : LooseArrow D) ⟶ ⟨e, e', p⟩) ≫
-        eqToHom (looseArrow_obj_eq_mk_cast F₀ F₁ hsrc htgt p)).left = F₀.map f')
-    (hr₃ : (eqToHom (looseArrow_obj_eq_mk_cast F₀ F₁ hsrc htgt n).symm ≫
-        F₁.map (⟨f', g', β⟩ : (⟨c, d, n⟩ : LooseArrow D) ⟶ ⟨e, e', p⟩) ≫
-        eqToHom (looseArrow_obj_eq_mk_cast F₀ F₁ hsrc htgt p)).right = F₀.map g') :
-    ((eqToHom (looseArrow_obj_eq_mk_cast F₀ F₁ hsrc htgt m).symm ≫
-        F₁.map (⟨f ≫ f', g ≫ g', vcomp α β rfl rfl⟩ : (⟨a, b, m⟩ : LooseArrow D) ⟶ ⟨e, e', p⟩) ≫
-        eqToHom (looseArrow_obj_eq_mk_cast F₀ F₁ hsrc htgt p)).cell).cast hl₁ hr₁ =
+    {f : a ⟶ c} {g : b ⟶ d} {f' : c ⟶ e} {g' : d ⟶ e'} (α : Cell m n f g) (β : Cell n p f' g') :
+    let φ₁ := (ofLooseArrowCopy F₀ F₁ hsrc htgt).map
+      (⟨f, g, α⟩ : (⟨a, b, m⟩ : LooseArrow D) ⟶ ⟨c, d, n⟩)
+    let φ₂ := (ofLooseArrowCopy F₀ F₁ hsrc htgt).map
+      (⟨f', g', β⟩ : (⟨c, d, n⟩ : LooseArrow D) ⟶ ⟨e, e', p⟩)
+    let φ₁₂ := (ofLooseArrowCopy F₀ F₁ hsrc htgt).map
+      (⟨f ≫ f', g ≫ g', vcomp α β rfl rfl⟩ : (⟨a, b, m⟩ : LooseArrow D) ⟶ ⟨e, e', p⟩)
+    (φ₁₂.cell).cast (ofLooseArrow_mapCell_left F₀ F₁ hsrc htgt (vcomp α β rfl rfl))
+        (ofLooseArrow_mapCell_right F₀ F₁ hsrc htgt (vcomp α β rfl rfl)) =
       vcomp
-        (((eqToHom (looseArrow_obj_eq_mk_cast F₀ F₁ hsrc htgt m).symm ≫
-          F₁.map (⟨f, g, α⟩ : (⟨a, b, m⟩ : LooseArrow D) ⟶ ⟨c, d, n⟩) ≫
-          eqToHom (looseArrow_obj_eq_mk_cast F₀ F₁ hsrc htgt n)).cell).cast hl₂ hr₂)
-        (((eqToHom (looseArrow_obj_eq_mk_cast F₀ F₁ hsrc htgt n).symm ≫
-          F₁.map (⟨f', g', β⟩ : (⟨c, d, n⟩ : LooseArrow D) ⟶ ⟨e, e', p⟩) ≫
-          eqToHom (looseArrow_obj_eq_mk_cast F₀ F₁ hsrc htgt p)).cell).cast hl₃ hr₃)
+        ((φ₁.cell).cast (ofLooseArrow_mapCell_left F₀ F₁ hsrc htgt α)
+          (ofLooseArrow_mapCell_right F₀ F₁ hsrc htgt α))
+        ((φ₂.cell).cast (ofLooseArrow_mapCell_left F₀ F₁ hsrc htgt β)
+          (ofLooseArrow_mapCell_right F₀ F₁ hsrc htgt β))
         (F₀.map_comp f f').symm (F₀.map_comp g g').symm := by
-  refine (Cell.cast_eq_iff_heq _ _ _ _).mpr ((congr_arg_heq LooseArrow.Hom.cell
-    (ofLooseArrow_mapCell_vcomp_hom_eq F₀ F₁ hsrc htgt α β)).trans ?_)
-  rw [LooseArrow.comp_cell, PseudoDoubleCategory.vcomp_cast]
-  exact PseudoDoubleCategory.vcomp_heq_vcomp _ _ _ _ _ _
+  intro φ₁ φ₂ φ₁₂
+  have hcomp : φ₁₂ = φ₁ ≫ φ₂ :=
+    (ofLooseArrowCopy F₀ F₁ hsrc htgt).map_comp
+      (⟨f, g, α⟩ : (⟨a, b, m⟩ : LooseArrow D) ⟶ ⟨c, d, n⟩)
+      (⟨f', g', β⟩ : (⟨c, d, n⟩ : LooseArrow D) ⟶ ⟨e, e', p⟩)
+  refine (Cell.cast_eq_iff_heq _ _ _ _).mpr ((congr_arg_heq LooseArrow.Hom.cell hcomp).trans ?_)
+  rw [LooseArrow.comp_cell]
+  exact PseudoDoubleCategory.vcomp_heq_of_heq rfl rfl rfl
+    (ofLooseArrow_mapCell_left F₀ F₁ hsrc htgt α) (ofLooseArrow_mapCell_right F₀ F₁ hsrc htgt α)
+    (ofLooseArrow_mapCell_left F₀ F₁ hsrc htgt β) (ofLooseArrow_mapCell_right F₀ F₁ hsrc htgt β)
+    (Cell.cast_heq _ _ _).symm (Cell.cast_heq _ _ _).symm
+    rfl rfl (F₀.map_comp f f').symm (F₀.map_comp g g').symm
 
 /-- Reconstruct a prelax double functor from a tight functor `F₀` and a loose-arrow functor `F₁`
 commuting strictly with `src` and `tgt`. -/
@@ -640,10 +612,10 @@ commuting strictly with `src` and `tgt`. -/
         eqToHom en).cell).cast
       (by exact ofLooseArrow_mapCell_left F₀ F₁ hsrc htgt α)
       (by exact ofLooseArrow_mapCell_right F₀ F₁ hsrc htgt α)
-  mapCell_id {a b} m := by exact ofLooseArrow_mapCell_id F₀ F₁ hsrc htgt m _ _
+  mapCell_id {a b} m := by exact ofLooseArrow_mapCell_id F₀ F₁ hsrc htgt m
   mapCell_vcomp {a b c d e e' m n p f g f' g' f'' g''} α β hf hg := by
     subst hf hg
-    exact ofLooseArrow_mapCell_vcomp F₀ F₁ hsrc htgt α β _ _ _ _ _ _
+    exact ofLooseArrow_mapCell_vcomp F₀ F₁ hsrc htgt α β
 
 @[simp]
 theorem ofLooseArrow_toFunctor (F₀ : D ⥤ E)
@@ -680,6 +652,8 @@ theorem ofLooseArrow_mapCell_heq (F₀ : D ⥤ E)
     (looseArrow_obj_eq_mk_cast F₀ F₁ hsrc htgt n).symm
     ((eqToHom_comp_heq _ _).trans (comp_eqToHom_heq _ _))
 
+/-- The induced loose-arrow functor of `ofLooseArrow F₀ F₁ hsrc htgt` recovers the input
+loose-arrow functor `F₁`. -/
 @[simp]
 theorem ofLooseArrow_mapLooseArrow (F₀ : D ⥤ E)
     (F₁ : LooseArrow.{u₁, v₁, w₁, x₁} D ⥤ LooseArrow.{u₂, v₂, w₂, x₂} E)
@@ -696,6 +670,8 @@ theorem ofLooseArrow_mapLooseArrow (F₀ : D ⥤ E)
     (Functor.hcongr_hom htgt φ).symm
     (ofLooseArrow_mapCell_heq F₀ F₁ hsrc htgt φ.cell)
 
+/-- Reconstructing a prelax double functor `F` from its tight functor `F.toFunctor` and
+loose-arrow functor `F.mapLooseArrow` recovers the original prelax double functor `F`. -/
 @[simp]
 theorem ofLooseArrow_self (F : PrelaxDoubleFunctor D E) :
     ofLooseArrow F.toFunctor F.mapLooseArrow F.mapLooseArrow_comp_src F.mapLooseArrow_comp_tgt =

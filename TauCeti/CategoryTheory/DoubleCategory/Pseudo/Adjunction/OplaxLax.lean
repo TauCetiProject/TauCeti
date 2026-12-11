@@ -17,16 +17,16 @@ An oplax–lax adjunction `OplaxLaxAdjunction F G` between an oplax double funct
 `F : OplaxDoubleFunctor D E` and a lax double functor `G : LaxDoubleFunctor E D` consists of a
 prelax adjunction between their underlying prelax double functors such that the oplax comparison
 cells of `F` and the lax comparison cells of `G` correspond under the mates bijection
-(`mate_mapUnit`, `mate_mapComp`).
+(`mateEquiv_mapUnitNatTrans`, `mateEquiv_mapCompNatTrans`).
 
 ## Main declarations
 
 * `TauCeti.OplaxLaxAdjunction`: oplax–lax adjunctions extending `PrelaxAdjunction`, with `ext`,
-  `mate_mapUnit_symm`, and `mate_mapComp_symm`.
+  `mateEquiv_symm_mapUnitNatTrans`, and `mateEquiv_symm_mapCompNatTrans`.
 
 ## References
 
-* M. Grandis and R. Paré, *Adjoints for double categories*, Cahiers de Topologie et Géométrie
+* M. Grandis and R. Paré, *Adjoint for double categories*, Cahiers de Topologie et Géométrie
   Différentielle Catégoriques **45** (2004), no. 3, 193–240, §§3–4.
 * M. Shulman, *Framed bicategories and monoidal fibrations*, Theory and Applications of Categories
   **20** (2008), no. 18, 650–738 ([arXiv:0706.1286](https://arxiv.org/abs/0706.1286)), §7.
@@ -50,10 +50,12 @@ prelax adjunction whose comparison cells for `mapUnit` and `mapComp` correspond 
 structure OplaxLaxAdjunction (F : OplaxDoubleFunctor D E) (G : LaxDoubleFunctor E D)
     extends PrelaxAdjunction F.toPrelaxDoubleFunctor G.toPrelaxDoubleFunctor where
   /-- The mate of `F.mapUnitNatTrans` is `G.mapUnitNatTrans`. -/
-  mate_mapUnit : mateEquiv adj₀ adj₁ F.mapUnitNatTrans = G.mapUnitNatTrans
+  mateEquiv_mapUnitNatTrans : mateEquiv adj₀ adj₁ F.mapUnitNatTrans = G.mapUnitNatTrans
   /-- The mate of `F.mapCompNatTrans` is `G.mapCompNatTrans`. -/
-  mate_mapComp :
-    mateEquiv (PrelaxAdjunction.mk adj₀ adj₁ unit_left unit_right counit_left counit_right).adjPair
+  mateEquiv_mapCompNatTrans :
+    mateEquiv
+        (PrelaxAdjunction.mk adj₀ adj₁ adj₁_unit_app_left adj₁_unit_app_right
+          adj₁_counit_app_left adj₁_counit_app_right).adjPair
       adj₁ F.mapCompNatTrans = G.mapCompNatTrans
 
 namespace OplaxLaxAdjunction
@@ -69,17 +71,17 @@ theorem ext {F : OplaxDoubleFunctor D E} {G : LaxDoubleFunctor E D}
   subst h
   rfl
 
-/-- Inverse mate form of `mate_mapUnit`. -/
-theorem mate_mapUnit_symm {F : OplaxDoubleFunctor D E} {G : LaxDoubleFunctor E D}
+/-- Inverse mate form of `mateEquiv_mapUnitNatTrans`. -/
+theorem mateEquiv_symm_mapUnitNatTrans {F : OplaxDoubleFunctor D E} {G : LaxDoubleFunctor E D}
     (adj : OplaxLaxAdjunction F G) :
     (mateEquiv adj.adj₀ adj.adj₁).symm G.mapUnitNatTrans = F.mapUnitNatTrans :=
-  (mateEquiv adj.adj₀ adj.adj₁).symm_apply_eq.mpr adj.mate_mapUnit.symm
+  (mateEquiv adj.adj₀ adj.adj₁).symm_apply_eq.mpr adj.mateEquiv_mapUnitNatTrans.symm
 
-/-- Inverse mate form of `mate_mapComp`. -/
-theorem mate_mapComp_symm {F : OplaxDoubleFunctor D E} {G : LaxDoubleFunctor E D}
+/-- Inverse mate form of `mateEquiv_mapCompNatTrans`. -/
+theorem mateEquiv_symm_mapCompNatTrans {F : OplaxDoubleFunctor D E} {G : LaxDoubleFunctor E D}
     (adj : OplaxLaxAdjunction F G) :
     (mateEquiv adj.adjPair adj.adj₁).symm G.mapCompNatTrans = F.mapCompNatTrans :=
-  (mateEquiv adj.adjPair adj.adj₁).symm_apply_eq.mpr adj.mate_mapComp.symm
+  (mateEquiv adj.adjPair adj.adj₁).symm_apply_eq.mpr adj.mateEquiv_mapCompNatTrans.symm
 
 end OplaxLaxAdjunction
 
