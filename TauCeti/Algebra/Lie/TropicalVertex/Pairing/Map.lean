@@ -15,7 +15,8 @@ public import TauCeti.Algebra.Lie.Graded.PositiveDegreeHom
 A pairing sends a homogeneous field of degree `n` and character `m` to the field of
 the image degree with the image character. The evaluation condition preserves tangency
 and both terms of the logarithmic bracket. The resulting graded Lie map records the cutoff
-modulus of the pairing.
+modulus of the pairing. Over a rational algebra, the induced map of completed BCH groups is
+`TauCeti.GradedLieHom.completedMap` of this graded Lie map.
 
 Adapted from [Mei](https://github.com/yuma-mizuno-lean/Mei),
 `Mei/Algebra/Lie/Logarithmic/Pairing/Basic.lean` at commit
