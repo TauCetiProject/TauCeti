@@ -34,7 +34,7 @@ The measure is invariant under permutations of the particles, which are almost e
 distinct, so it has `n!` times the mass of the strictly decreasing chamber and `n!` times its
 restriction there gives every permutation-invariant statistic the same law
 (`TauCeti.Probability.betaGasMeasure_univ_eq_factorial_mul_setOf_strictAnti`,
-`TauCeti.Probability.map_nsmul_restrict_setOf_strictAnti_betaGasMeasure`).
+`TauCeti.Probability.map_smul_restrict_setOf_strictAnti_betaGasMeasure`).
 The factor `β n / 2` corresponds to the `1 / √n` eigenvalue scaling for invariant ensembles
 and to the `n²` speed of empirical-measure large deviations.
 
@@ -351,7 +351,7 @@ theorem betaGasMeasure_univ_eq_factorial_mul_setOf_strictAnti (n : ℕ) (β : �
 
 /-- A permutation-invariant statistic has the same law under the beta-gas measure as under
 `n!` times its restriction to the strictly decreasing chamber. -/
-theorem map_nsmul_restrict_setOf_strictAnti_betaGasMeasure (n : ℕ) (β : ℝ) (V : ℝ → ℝ)
+theorem map_smul_restrict_setOf_strictAnti_betaGasMeasure (n : ℕ) (β : ℝ) (V : ℝ → ℝ)
     {X : Type*} [MeasurableSpace X] {F : (Fin n → ℝ) → X} (hF : Measurable F)
     (hFσ : ∀ (σ : Equiv.Perm (Fin n)) (x : Fin n → ℝ), F (x ∘ σ) = F x) :
     ((n.factorial : ENNReal) • (betaGasMeasure n β V).restrict {x | StrictAnti x}).map F =

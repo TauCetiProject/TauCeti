@@ -213,7 +213,7 @@ theorem map_comp_orderedEigenvalues_gueMeasure {X : Type*} [MeasurableSpace X]
     (hFσ : ∀ (σ : Equiv.Perm (Fin n)) (x : Fin n → ℝ), F (x ∘ σ) = F x) :
     (gueMeasure n).map (F ∘ orderedEigenvalues) = (hermiteBetaEnsemble 2 n).map F := by
   rw [← Measure.map_map hF continuous_orderedEigenvalues.measurable,
-    map_orderedEigenvalues_gueMeasure, map_nsmul_restrict_setOf_strictAnti_hermiteBetaEnsemble _
+    map_orderedEigenvalues_gueMeasure, map_smul_restrict_setOf_strictAnti_hermiteBetaEnsemble _
       hF hFσ]
 
 /-! ### The orthogonal ensemble -/
@@ -252,7 +252,7 @@ theorem map_comp_orderedEigenvalues_goeMeasure {X : Type*} [MeasurableSpace X]
     (hFσ : ∀ (σ : Equiv.Perm (Fin n)) (x : Fin n → ℝ), F (x ∘ σ) = F x) :
     (goeMeasure n).map (F ∘ orderedEigenvalues) = (hermiteBetaEnsemble 1 n).map F := by
   rw [← Measure.map_map hF continuous_orderedEigenvalues.measurable,
-    map_orderedEigenvalues_goeMeasure, map_nsmul_restrict_setOf_strictAnti_hermiteBetaEnsemble _
+    map_orderedEigenvalues_goeMeasure, map_smul_restrict_setOf_strictAnti_hermiteBetaEnsemble _
       hF hFσ]
 
 /-! ### The matrices built from Gaussian coordinates -/

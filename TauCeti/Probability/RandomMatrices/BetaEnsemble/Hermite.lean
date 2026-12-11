@@ -59,7 +59,7 @@ ensemble is the centred Gaussian of variance `2 / β`.
   ensemble are integrals against its real density.
 * `TauCeti.Probability.measurePreserving_comp_perm_hermiteBetaEnsemble`: permutation invariance.
 * `TauCeti.Probability.hermiteBetaEnsemble_setOf_strictAnti`,
-  `TauCeti.Probability.map_nsmul_restrict_setOf_strictAnti_hermiteBetaEnsemble`: the strictly
+  `TauCeti.Probability.map_smul_restrict_setOf_strictAnti_hermiteBetaEnsemble`: the strictly
   decreasing chamber has mass `1 / n!`, and `n!` times the ensemble on it gives every
   permutation-invariant statistic the same law as the whole ensemble.
 * `TauCeti.Probability.hermiteBetaEnsemble_one_map_eval_zero`: for `n = 1` the ensemble is
@@ -306,13 +306,13 @@ theorem hermiteBetaEnsemble_setOf_strictAnti (hβ : 0 < β) (n : ℕ) :
 
 /-- A permutation-invariant statistic has the same law under the Hermite beta ensemble as under
 `n!` times its restriction to the strictly decreasing chamber. -/
-theorem map_nsmul_restrict_setOf_strictAnti_hermiteBetaEnsemble (β : ℝ) {X : Type*}
+theorem map_smul_restrict_setOf_strictAnti_hermiteBetaEnsemble (β : ℝ) {X : Type*}
     [MeasurableSpace X] {F : (Fin n → ℝ) → X} (hF : Measurable F)
     (hFσ : ∀ (σ : Equiv.Perm (Fin n)) (x : Fin n → ℝ), F (x ∘ σ) = F x) :
     ((n.factorial : ℝ≥0∞) • (hermiteBetaEnsemble β n).restrict {x | StrictAnti x}).map F =
       (hermiteBetaEnsemble β n).map F := by
   rw [← betaGasMeasure_quadratic_eq_hermite]
-  exact map_nsmul_restrict_setOf_strictAnti_betaGasMeasure n β _ hF hFσ
+  exact map_smul_restrict_setOf_strictAnti_betaGasMeasure n β _ hF hFσ
 
 /-- **The one-point Hermite beta ensemble is Gaussian**: for `β > 0` and `n = 1` the ensemble is
 the centred Gaussian of variance `2 / β`, whose density is proportional to `exp (-β x² / 4)`. -/

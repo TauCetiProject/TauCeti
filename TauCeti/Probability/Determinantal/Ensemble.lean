@@ -168,7 +168,10 @@ theorem measurePreserving_comp_perm_determinantalEnsemble (μ : Measure E) [Sigm
     MeasurePreserving (fun x : ι → E ↦ x ∘ σ) (determinantalEnsemble μ φ)
       (determinantalEnsemble μ φ) := by
   let e := MeasurableEquiv.arrowCongr' σ.symm (.refl E)
-  have he : (e : (ι → E) → (ι → E)) = (fun x ↦ x ∘ σ) := rfl
+  have he : (e : (ι → E) → (ι → E)) = (fun x ↦ x ∘ σ) := by
+    ext x i
+    rw [← MeasurableEquiv.coe_toEquiv]
+    exact Equiv.arrowCongr'_apply σ.symm (Equiv.refl E) x i
   have hp := measurePreserving_arrowCongr' (fun _ : ι ↦ μ) (fun _ ↦ μ) σ.symm (.refl E)
     fun _ ↦ .id μ
   refine ⟨he ▸ e.measurable, ?_⟩

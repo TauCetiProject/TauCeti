@@ -55,6 +55,8 @@ theorem map_orderStatistics_pi_restrict_strictMono_comp [OpensMeasurableSpace α
       (Measure.pi fun _ : Fin n ↦ μ).restrict {x | StrictMono x} := by
   have hperm : MeasurePreserving (fun x : Fin n → α ↦ x ∘ σ)
       (Measure.pi fun _ : Fin n ↦ μ) (Measure.pi fun _ : Fin n ↦ μ) :=
+    -- `MeasurableEquiv.arrowCongr' σ.symm (.refl α)` unfolds through `Equiv.arrowCongr'` to
+    -- `x ↦ x ∘ σ`, since `refl` acts as `id` and `σ.symm.symm` is `σ`.
     measurePreserving_arrowCongr' (fun _ ↦ μ) (fun _ ↦ μ) σ.symm (.refl α) fun _ ↦ .id μ
   have hmono : MeasurableSet {x : Fin n → α | StrictMono x} := measurableSet_setOf_strictMono
   conv_rhs => rw [← hperm.map_eq, Measure.restrict_map hperm.measurable hmono]
@@ -120,6 +122,8 @@ theorem measure_inter_setOf_strictMono_comp_eq
     simp only [Set.mem_preimage, Set.mem_inter_iff, Set.mem_ofPred_eq, hSσ, Function.comp_assoc,
       hcomp]
   -- Permuting the coordinates is a measurable equivalence, so no measurability of `S` is needed.
+  -- `MeasurableEquiv.arrowCongr' π.symm (.refl α)` unfolds through `Equiv.arrowCongr'` to
+  -- `x ↦ x ∘ π`, since `refl` acts as `id` and `π.symm.symm` is `π`.
   have hemb (π : Equiv.Perm (Fin n)) : MeasurableEmbedding fun x : Fin n → α ↦ x ∘ π :=
     (MeasurableEquiv.arrowCongr' π.symm (.refl α)).measurableEmbedding
   rw [← hpre, (hρ _).measure_preimage_emb (hemb _)]

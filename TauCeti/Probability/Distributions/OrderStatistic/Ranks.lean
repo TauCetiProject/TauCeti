@@ -212,6 +212,8 @@ theorem _root_.MeasureTheory.Measure.measure_rank_eq_perm (P : Measure α) [Sigm
   have hinj : ∀ᵐ x ∂ρ, Injective x := Probability.ae_injective_pi fun _ ↦ P
   -- A coordinate permutation preserves `ρ` and the sorted sample, so `X` has `n!` times the mass
   -- of its intersection with any one chamber.
+  -- `MeasurableEquiv.arrowCongr' τ.symm (.refl α)` unfolds through `Equiv.arrowCongr'` to
+  -- `x ↦ x ∘ τ`, since `refl` acts as `id` and `τ.symm.symm` is `τ`.
   have hρ (τ : Equiv.Perm (Fin n)) : MeasurePreserving (fun x : Fin n → α ↦ x ∘ τ) ρ ρ :=
     measurePreserving_arrowCongr' (fun _ ↦ P) (fun _ ↦ P) τ.symm (.refl α) fun _ ↦ .id P
   have hXτ (τ : Equiv.Perm (Fin n)) (x : Fin n → α) : x ∘ τ ∈ X ↔ x ∈ X := by
@@ -251,6 +253,8 @@ theorem _root_.MeasureTheory.Measure.integral_comp_rank_comp_perm (P : Measure �
       ∫ x, g (rank x) ∂(Measure.pi fun _ : Fin n ↦ P) := by
   rw [← (measurePreserving_arrowCongr' (fun _ : Fin n ↦ P) (fun _ ↦ P) τ.symm (.refl α)
     fun _ ↦ .id P).integral_comp' fun y ↦ g (rank y)]
+  -- The relabelled sample `MeasurableEquiv.arrowCongr' τ.symm (.refl α) x` unfolds through
+  -- `Equiv.arrowCongr'` to `x ∘ τ`, since `refl` acts as `id` and `τ.symm.symm` is `τ`.
   exact integral_congr_ae (ae_of_all _ fun x ↦
     congrArg g (funext fun i ↦ (rank_comp_equiv x τ i).symm))
 
