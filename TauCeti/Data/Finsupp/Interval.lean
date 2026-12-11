@@ -87,14 +87,19 @@ variable {σ : Type*} [Finite σ]
 
 /-- In finitely many variables, the multi-indices `c` with `cᵢ < nᵢ` for every `i` correspond to
 the tuples in `∀ i, Fin (n i)`. -/
-@[expose] noncomputable def boundedEquivPiFin (n : σ → ℕ) :
+noncomputable def boundedEquivPiFin (n : σ → ℕ) :
     {c : σ →₀ ℕ // ∀ i, c i < n i} ≃ ∀ i, Fin (n i) :=
   (equivFunOnFinite.subtypeEquiv fun _ ↦ Iff.rfl).trans
     (Equiv.subtypePiEquivPi.trans (Equiv.piCongrRight fun _ ↦ Fin.equivSubtype.symm))
 
 @[simp]
 theorem boundedEquivPiFin_apply (n : σ → ℕ) (c : {c : σ →₀ ℕ // ∀ i, c i < n i}) (i : σ) :
-    boundedEquivPiFin n c i = ⟨c.val i, c.property i⟩ :=
+    boundedEquivPiFin n c i = ⟨c.val i, c.property i⟩ := by
+  rfl
+
+@[simp]
+theorem boundedEquivPiFin_symm_apply_coe (n : σ → ℕ) (x : ∀ i, Fin (n i)) (i : σ) :
+    ((boundedEquivPiFin n).symm x : σ →₀ ℕ) i = x i := by
   rfl
 
 end Finsupp
