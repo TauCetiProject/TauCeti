@@ -45,10 +45,12 @@ of singletons and pairs are explicit differences of `log π` (`TauCeti.canonical
   2019, Theorems 3.2 and 3.3, p. 56.
 * J. Besag, *Spatial interaction and the statistical analysis of lattice systems*, J. Roy.
   Statist. Soc. Ser. B 36 (1974), (3.3), p. 197.
-* The definition, the Möbius identity and the locality of the canonical potential are adapted
-  from the lean-MSSS project (`https://github.com/bjbraams/lean-MSSS`, file
+* The definition, the Möbius identity, the locality, and the singleton and pair formulas of the
+  canonical potential are adapted from the lean-MSSS project
+  (`https://github.com/bjbraams/lean-MSSS`, file
   `MSSS/Lattice/MarkovField.lean`, `canonicalPotential`, `sum_canonicalPotential`,
-  `canonicalPotential_congr`), with real densities replaced by `ℝ≥0`-valued ones.
+  `canonicalPotential_congr`, `canonicalPotential_singleton`, `canonicalPotential_pair`), with real
+  densities replaced by `ℝ≥0`-valued ones.
 -/
 
 public section
@@ -128,7 +130,8 @@ theorem canonicalPotential_pair (π : (∀ i, E i) → ℝ≥0) (a x : ∀ i, E 
     Function.update_eq_self_iff.2 (Function.update_of_ne hij _ _).symm
   simp only [powerset_empty, sum_singleton, insert_empty_eq]
   rw [piecewise_insert, piecewise_empty]
-  simp [hu]
+  simp only [card_singleton, card_empty, tsub_zero, pow_one, Function.update_eq_self, neg_mul,
+    one_mul, neg_sub, tsub_self, pow_zero, hu]
   ring
 
 /-- The canonical potential `V_A` depends only on the coordinates in `A`. -/

@@ -9,6 +9,9 @@ public import TauCeti.Probability.MarkovRandomField.AutoModel
 public import TauCeti.Probability.MarkovRandomField.CanonicalPotential
 public import TauCeti.Probability.MarkovRandomField.HammersleyClifford
 
+import TauCeti.Algebra.BigOperators.Finset.Powerset
+import TauCeti.Logic.Function.Update
+
 /-!
 # Besag's auto-model theorem
 
@@ -56,37 +59,6 @@ namespace TauCeti
 
 variable {S : Type*} [Fintype S] [DecidableEq S] {E : S → Type*}
 
-/-- A sum over the subsets of `S` that vanishes on the sets not containing `i` and on the sets
-of more than two sites is the term of `{i}` plus the terms of the pairs `{i, j}`, `j ≠ i`. -/
-private theorem sum_eq_singleton_add_sum_pair {M : Type*} [AddCommMonoid M]
-    (f : Finset S → M) (i : S) (hz : ∀ T, i ∉ T ∨ 2 < T.card → f T = 0) :
-    ∑ T, f T = f {i} + ∑ j ∈ univ.erase i, f {i, j} := by
-  have hinj : Set.InjOn (fun j ↦ ({i, j} : Finset S)) ((univ.erase i : Finset S) : Set S) := by
-    intro a ha b _ hab
-    have hm : a ∈ ({i, b} : Finset S) := by
-      rw [← show ({i, a} : Finset S) = {i, b} from hab]
-      simp
-    simpa [ne_of_mem_erase ha] using hm
-  have hi : ({i} : Finset S) ∉ (univ.erase i).image fun j ↦ ({i, j} : Finset S) := by
-    simp only [mem_image, not_exists, not_and]
-    intro j hj heq
-    have := card_pair (ne_of_mem_erase hj).symm
-    rw [heq, card_singleton] at this
-    exact absurd this (by norm_num)
-  rw [← sum_image hinj, ← sum_insert hi]
-  refine (sum_subset (subset_univ _) fun T _ ht ↦ hz T ?_).symm
-  by_contra! h
-  obtain ⟨hiT, hT2⟩ := h
-  rcases Nat.lt_or_ge T.card 2 with h1 | h2
-  · have h1 : T.card = 1 := le_antisymm (by omega) (card_pos.2 ⟨i, hiT⟩)
-    obtain ⟨k, rfl⟩ := card_eq_one.1 h1
-    exact ht (by simp [mem_singleton.1 hiT])
-  · obtain ⟨j, hj⟩ := card_eq_one.1 (show (T.erase i).card = 1 by
-      rw [card_erase_of_mem hiT]; omega)
-    have hji : j ≠ i := ne_of_mem_erase (hj ▸ mem_singleton_self j)
-    refine ht (mem_insert_of_mem (mem_image.2 ⟨j, mem_erase.2 ⟨hji, mem_univ _⟩, ?_⟩))
-    rw [← hj, insert_erase hiT]
-
 variable [∀ i, Zero (E i)]
 
 omit [Fintype S] in
@@ -131,12 +103,10 @@ private theorem exists_pair_coefficients {π : (∀ i, E i) → ℝ≥0}
     · subst hij; rfl
     · exact (div_eq_div_iff (hw j) (hw i)).2 (heq i j hij (w i) (w j))
   refine ⟨β, hβ, fun x i j hij ↦ ?_⟩
-  have hcoef : a i j (x j) = β i j * B j (x j) := by
+  have hcoef : A i (Function.update 0 j (x j)) - A i 0 = β i j * B j (x j) := by
     rw [hβ i j, div_mul_eq_mul_div]
     exact (eq_div_iff (hw i)).2 (heq i j hij (w i) (x j))
-  rw [hpair x i j hij]
-  change a i j (x j) * B i (x i) = _
-  rw [hcoef]
+  rw [hpair x i j hij, hcoef]
   ring
 
 /-- With the canonical potential zero on sets of more than two sites, the change of `log π`
@@ -152,7 +122,8 @@ private theorem log_update_sub_eq_canonicalPotential {π : (∀ i, E i) → ℝ�
           canonicalPotential π 0 {i, j} (Function.update x i z)) := by
   rw [← sum_canonicalPotential π 0 (Function.update x i y),
     ← sum_canonicalPotential π 0 (Function.update x i z), ← sum_sub_distrib]
-  refine sum_eq_singleton_add_sum_pair _ i fun T hT ↦ ?_
+  rw [← powerset_univ]
+  refine sum_powerset_eq_singleton_add_sum_pair univ _ (mem_univ i) fun T _ hT ↦ ?_
   rcases hT with h | h
   · refine sub_eq_zero.2 (dependsOn_canonicalPotential π 0 T fun j hj ↦ ?_)
     have hji : j ≠ i := by
@@ -192,33 +163,6 @@ private theorem eq_site_parameter_of_pair_potential {π : (∀ i, E i) → ℝ�
   rw [heq] at h
   apply mul_right_cancel₀ hu
   linear_combination h
-
-omit [Fintype S] in
-/-- A function with the same one-site changes from `0` as `log π` differs from `log π` by a
-constant. -/
-private theorem log_sub_eq_of_update_sub [Finite S] {π : (∀ i, E i) → ℝ≥0} (w : (∀ i, E i) → ℝ)
-    (h : ∀ i x y, Real.log (π (Function.update x i y)) - Real.log (π (Function.update x i 0)) =
-      w (Function.update x i y) - w (Function.update x i 0)) (x : ∀ i, E i) :
-    Real.log (π x) - w x = Real.log (π 0) - w 0 := by
-  have := Fintype.ofFinite S
-  let f (T : Finset S) (j : S) : E j := if j ∈ T then x j else 0
-  have hf (T : Finset S) : Real.log (π (f T)) - w (f T) = Real.log (π 0) - w 0 := by
-    induction T using Finset.induction_on with
-    | empty =>
-      have he : f ∅ = 0 := funext fun j ↦ by simp [f]
-      rw [he]
-    | insert i T hi ih =>
-      have hup : Function.update (f T) i (x i) = f (insert i T) := by
-        funext j
-        by_cases hji : j = i
-        · subst hji; simp [f]
-        · simp [f, hji]
-      have hz : Function.update (f T) i 0 = f T :=
-        Function.update_eq_self_iff.2 (by simp [f, hi])
-      have hu := h i (f T) (x i)
-      rw [hup, hz] at hu
-      linear_combination hu + ih
-  simpa [f] using hf univ
 
 variable [∀ i, MeasurableSpace (E i)]
 
@@ -280,7 +224,8 @@ theorem exists_autoModel (ρ : ∀ i, Measure (E i)) (G : SimpleGraph S)
       rw [mul_sum]
       congr 3
       exact sum_congr rfl fun j _ ↦ by rw [hβ j i]; ring
-    have h := log_sub_eq_of_update_sub w hd x
+    have h := Function.sub_eq_sub_of_update_sub_eq_update_sub
+      (fun x ↦ Real.log (π x)) w 0 hd x
     have hw : w 0 = 0 := by simp [w, autoModel_def, hB0, hC0]
     rw [hw, sub_zero, sub_eq_iff_eq_add] at h
     rw [← Real.exp_log (NNReal.coe_pos.2 (pos_iff_ne_zero.2 (hπ x))), h, Real.exp_add,
