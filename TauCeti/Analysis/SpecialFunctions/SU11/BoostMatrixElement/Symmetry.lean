@@ -30,6 +30,8 @@ reciprocal Gamma functions so that they hold at the poles too (Vilenkin–Klimyk
 * `TauCeti.SU11.boostMatrixElement_swap`: transposition of the weights.
 * `TauCeti.SU11.boostMatrixElement_reflect_swap`: reflection with exchanged weights.
 * `TauCeti.SU11.boostMatrixElement_reflect`: reflection `τ ↦ −τ − 1` of the degree.
+* `TauCeti.SU11.conj_boostMatrixElement_of_degree_re_eq_neg_half`: on the principal line
+  `Re τ = −1/2`, `conj 𝔓^τ_{n+k,n} = (−1)^k 𝔓^τ_{n,n+k}`.
 * `TauCeti.SU11.boostMatrixElement_diagonal_im_eq_zero_of_degree_re_eq_neg_half`:
   on the principal line `Re τ = −1/2`, the diagonal matrix elements `𝔓^τ_{mm}` are real.
 
@@ -233,18 +235,24 @@ theorem boostMatrixElement_reflect (τ : ℂ) (n : ℝ) (k : ℤ) (t : ℝ) :
   have h := boostMatrixElement_swap τ n k t
   linear_combination -(-1 : ℂ) ^ k * h
 
+/-- On the principal line `Re τ = −1/2`, conjugation transposes the weights up to a sign:
+`conj 𝔓^τ_{n+k,n}(cosh t) = (−1)^k 𝔓^τ_{n,n+k}(cosh t)` for real `n` and `k ∈ ℤ`, since there
+`conj τ = −τ − 1`. -/
+theorem conj_boostMatrixElement_of_degree_re_eq_neg_half {τ : ℂ} (hτ : τ.re = -1 / 2) (n : ℝ)
+    (k : ℤ) (t : ℝ) :
+    conj (boostMatrixElement τ (n + k) n t) = (-1 : ℂ) ^ k * boostMatrixElement τ n (n + k) t := by
+  have hconj : conj τ = -τ - 1 := Complex.ext
+    (by simp only [conj_re, sub_re, neg_re, one_re]; linarith)
+    (by simp only [conj_im, sub_im, neg_im, one_im, sub_zero])
+  rw [conj_boostMatrixElement, hconj, boostMatrixElement_reflect_swap]
+
 /-- On the principal line `Re τ = −1/2`, the diagonal matrix elements `𝔓^τ_{nn}(cosh t)`
 are real. -/
 @[simp]
 theorem boostMatrixElement_diagonal_im_eq_zero_of_degree_re_eq_neg_half {τ : ℂ}
     (hτ : τ.re = -1 / 2) (n t : ℝ) : (boostMatrixElement τ n n t).im = 0 := by
-  have hconj : conj τ = -τ - 1 := Complex.ext
-    (by simp only [conj_re, sub_re, neg_re, one_re]; linarith)
-    (by simp only [conj_im, sub_im, neg_im, one_im, sub_zero])
-  have heq := boostMatrixElement_reflect_swap τ n 0 t
-  simp only [Int.cast_zero, add_zero, zpow_zero, one_mul] at heq
   apply Complex.conj_eq_iff_im.mp
-  have h := conj_boostMatrixElement τ n 0 t
-  simpa only [Int.cast_zero, add_zero, hconj, heq] using h
+  simpa only [Int.cast_zero, add_zero, zpow_zero, one_mul] using
+    conj_boostMatrixElement_of_degree_re_eq_neg_half hτ n 0 t
 
 end TauCeti.SU11
