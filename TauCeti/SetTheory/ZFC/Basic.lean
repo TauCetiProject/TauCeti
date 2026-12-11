@@ -10,13 +10,13 @@ public import Mathlib.SetTheory.ZFC.Basic
 /-!
 # Elements of ZFC sets
 
-Two membership facts about ZFC sets that complement Mathlib's `ZFSet.coe_pair` and
+Membership facts about ZFC sets that complement Mathlib's `ZFSet.coe_pair` and
 `PSet.func_mem`.
 
 ## Main declarations
 
-* `ZFSet.singleton_mem_pair`: the singleton `{x}` is an element of the Kuratowski pair
-  `ZFSet.pair x y`.
+* `ZFSet.singleton_mem_pair`, `ZFSet.pair_mem_pair`: the singleton `{x}` and the unordered pair
+  `{x, y}` are elements of the Kuratowski pair `ZFSet.pair x y`.
 * `ZFSet.mk_func_out_mem`: each child of the chosen representative `x.out` of a ZFC set `x`
   represents an element of `x`.
 -/
@@ -31,6 +31,11 @@ namespace ZFSet
 theorem singleton_mem_pair (x y : ZFSet.{u}) : ({x} : ZFSet.{u}) ∈ pair x y := by
   rw [← SetLike.mem_coe, coe_pair]
   exact Or.inl rfl
+
+/-- The unordered pair of the two entries of an ordered pair is an element of the pair. -/
+theorem pair_mem_pair (x y : ZFSet.{u}) : ({x, y} : ZFSet.{u}) ∈ pair x y := by
+  rw [← SetLike.mem_coe, coe_pair]
+  exact Or.inr rfl
 
 /-- The set represented by a child of the pre-set `x.out` is an element of `x`. -/
 theorem mk_func_out_mem (x : ZFSet.{u}) (i : x.out.Type) : ZFSet.mk (x.out.Func i) ∈ x := by
