@@ -37,6 +37,8 @@ the fundamental matrix of a finite chain.
   `le_transitionMatrix_mulVec_apply_of_forall_le`); for any kernel it is monotone
   (`transitionMatrix_mulVec_mono`). For a Markov kernel it also does not increase squares on
   average (`transitionMatrix_mulVec_apply_sq_le`).
+* `ProbabilityTheory.Kernel.sum_range_sub_eq_of_poisson`: a solution `g` of the Poisson equation
+  `g - P g = f - m` telescopes the centred sums of `f` along any sequence of states.
 * `ProbabilityTheory.Kernel.nonpos_of_forall_le_sum_measureReal_mul`: the maximum principle. A
   function that is nonpositive on a set `A` reachable from every state and subharmonic off `A` is
   nonpositive.
@@ -179,6 +181,20 @@ theorem apply_eq_of_transitionMatrix_mulVec_apply_eq_of_forall_le {κ : Kernel S
     rw [transitionMatrix_apply, measureReal_def]
     exact ENNReal.toReal_pos hy.ne' (measure_ne_top _ _)
   linarith [(mul_eq_zero.mp hzero).resolve_left hpos.ne']
+
+omit [MeasurableSingletonClass S] in
+/-- **Telescoping by the Poisson equation.** If `g - P g = f - m` for a constant `m`, then along
+any sequence of states `x` the centred sum `∑_(j < n) (f (x j) - m)` is the sum of the increments
+`g (x (j + 1)) - (P g) (x j)` plus the boundary term `g (x 0) - g (x n)`. -/
+theorem sum_range_sub_eq_of_poisson (κ : Kernel S S) {f g : S → ℝ} {m : ℝ}
+    (hg : ∀ x, g x - (κ.transitionMatrix *ᵥ g) x = f x - m) (x : ℕ → S) (n : ℕ) :
+    ∑ j ∈ Finset.range n, (f (x j) - m) =
+      ∑ j ∈ Finset.range n, (g (x (j + 1)) - (κ.transitionMatrix *ᵥ g) (x j)) +
+        (g (x 0) - g (x n)) := by
+  rw [← Finset.sum_range_sub' (fun j => g (x j)), ← Finset.sum_add_distrib]
+  refine Finset.sum_congr rfl fun j _ => ?_
+  rw [← hg]
+  ring
 
 omit [Fintype S] in
 /-- The identity kernel has the identity transition matrix. -/

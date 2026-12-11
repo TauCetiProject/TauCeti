@@ -32,7 +32,9 @@ This file proves it in the following forms.
   (`MeasureTheory.Measure.condExp_indicator_shift_iterate_markovChainLaw`). For a measurable
   function `F` of two consecutive states with `F (X j) (X (j + 1))` integrable,
   `𝔼[F (X j) (X (j + 1)) | X 0, …, X j] = ∫ F (X j) y dκ (X j) y` almost surely
-  (`MeasureTheory.Measure.condExp_comp_eval_eval_succ_markovChainLaw`).
+  (`MeasureTheory.Measure.condExp_comp_eval_eval_succ_markovChainLaw`); in integral form,
+  `E[H (X 0, …, X n) K (X n, X (n + 1))] = E[H (X 0, …, X n) ∫ K (X n, y) dκ (X n) y]`
+  (`TauCeti.Probability.integral_mul_comp_eval_succ_markovChainLaw`).
 * Without conditioning, the future path is again a chain, started from the time-`n` law:
   `(markovChainLaw ν κ).map (shift α)^[n] = markovChainLaw ((κ ^ n) ∘ₘ ν) κ`
   (`MeasureTheory.Measure.markovChainLaw_map_shift_iterate`); from a state `x`, the probability
@@ -372,6 +374,38 @@ theorem _root_.MeasureTheory.Measure.condExp_comp_eval_eval_succ_markovChainLaw
   simp only [shift_iterate_apply, zero_add, add_comm 1 j] at h
   exact h.trans (Filter.Eventually.of_forall fun ω =>
     integral_comp_eval_zero_eval_one_markovChainLaw_dirac κ (ω j) hF)
+
+/-- **The one-step Markov property in integral form.** For an s-finite initial measure, a
+measurable function `H` of the prefix `(X 0, …, X n)` and a measurable function `K` of two states
+with `H (X 0, …, X n) K (X n, X (n + 1))` integrable,
+`E[H (X 0, …, X n) K (X n, X (n + 1))] = E[H (X 0, …, X n) ∫ K (X n, y) dκ (X n) y]`. -/
+theorem integral_mul_comp_eval_succ_markovChainLaw [SFinite ν] (n : ℕ)
+    {H : (Fin (n + 1) → α) → ℝ} {K : α → α → ℝ} (hH : Measurable H)
+    (hK : Measurable (Function.uncurry K))
+    (hint : Integrable (fun ω => H (fun i => ω i) * K (ω n) (ω (n + 1))) (markovChainLaw ν κ)) :
+    ∫ ω, H (fun i => ω i) * K (ω n) (ω (n + 1)) ∂markovChainLaw ν κ =
+      ∫ ω, H (fun i => ω i) * ∫ y, K (ω n) y ∂κ (ω n) ∂markovChainLaw ν κ := by
+  have hp : Measurable fun ω : ℕ → α => fun i : Fin (n + 1) => ω i := by fun_prop
+  have hpair : Measurable fun ω : ℕ → α => ((fun i : Fin (n + 1) => ω i), ω (n + 1)) := by
+    fun_prop
+  -- The integrand as a function of the prefix and of the next state.
+  set G : (Fin (n + 1) → α) × α → ℝ := fun q => H q.1 * K (q.1 (Fin.last n)) q.2
+  have hG : Measurable G := (hH.comp measurable_fst).mul
+    (hK.comp (f := fun q : (Fin (n + 1) → α) × α => (q.1 (Fin.last n), q.2))
+      (((measurable_pi_apply (Fin.last n)).comp measurable_fst).prodMk measurable_snd))
+  have hlaw := markovChainLaw_map_prefix_succ_eq_compProd ν κ n
+  have hGi : Integrable G ((markovChainLaw ν κ).map
+      fun ω : ℕ → α => ((fun i : Fin (n + 1) => ω i), ω (n + 1))) := by
+    rw [integrable_map_measure hG.aestronglyMeasurable hpair.aemeasurable]
+    simpa only [Function.comp_def, G, Fin.val_last] using hint
+  have hL := integral_map (μ := markovChainLaw ν κ) hpair.aemeasurable hG.aestronglyMeasurable
+  rw [hlaw] at hGi hL
+  rw [Measure.integral_compProd hGi] at hL
+  have hR := integral_map (μ := markovChainLaw ν κ) hp.aemeasurable
+    (hG.stronglyMeasurable.integral_kernel_prod_right'
+      (κ := κ.comap (fun w : Fin (n + 1) → α => w (Fin.last n)) (measurable_pi_apply _))
+      ).aestronglyMeasurable
+  simpa only [G, Kernel.comap_apply, integral_const_mul, Fin.val_last] using hL.symm.trans hR
 
 section Process
 

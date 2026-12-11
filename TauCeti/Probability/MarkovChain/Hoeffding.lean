@@ -26,8 +26,6 @@ aperiodicity or reversibility is assumed: the chain enters only through `g`.
 
 ## Main results
 
-* `TauCeti.Probability.integral_mul_comp_eval_succ_markovChainLaw`: the one-step Markov property
-  in integral form, `E[H (X 0, …, X n) K (X n, X (n + 1))] = E[H (X 0, …, X n) (κ K) (X n)]`.
 * `TauCeti.Probability.integral_exp_mul_sum_sub_transitionMatrix_mulVec_le`: the exponential
   moment bound `E exp (s M n) ≤ exp (n c ^ 2 s ^ 2 / 8)` for the martingale of `g`.
 * `TauCeti.Probability.measureReal_le_sum_sub_le`: **Hoeffding's inequality**. If
@@ -41,9 +39,9 @@ aperiodicity or reversibility is assumed: the chain enters only through `g`.
 
 * P. W. Glynn and D. Ormoneit, *Hoeffding's inequality for uniformly ergodic Markov chains*,
   Statistics & Probability Letters 56 (2002), 143–146.
-* X. Fan, B. Jiang and Q. Sun, *Hoeffding's inequality for general Markov chains and its
-  applications to statistical learning*, Journal of Machine Learning Research 22 (2021),
-  Section 1.
+* J. Fan, B. Jiang and Q. Sun, *Hoeffding's inequality for general Markov chains and its
+  applications to statistical learning*, Journal of Machine Learning Research 22 (2021), 1–35,
+  Section 1, p. 4.
 -/
 
 public section
@@ -54,27 +52,6 @@ open scoped Matrix
 namespace TauCeti.Probability
 
 variable {S : Type*} [MeasurableSpace S] [MeasurableSingletonClass S]
-
-/-- **The one-step Markov property in integral form.** On a finite state space, for every function
-`H` of the prefix `(X 0, …, X n)` and every function `K` of two states,
-`E[H (X 0, …, X n) K (X n, X (n + 1))] = E[H (X 0, …, X n) ∫ K (X n, y) dκ (X n) y]`. -/
-theorem integral_mul_comp_eval_succ_markovChainLaw [Finite S] (ν : Measure S) [IsFiniteMeasure ν]
-    (κ : Kernel S S) [IsMarkovKernel κ] (n : ℕ) (H : (Fin (n + 1) → S) → ℝ) (K : S → S → ℝ) :
-    ∫ ω, H (fun i => ω i) * K (ω n) (ω (n + 1)) ∂markovChainLaw ν κ =
-      ∫ ω, H (fun i => ω i) * ∫ y, K (ω n) y ∂κ (ω n) ∂markovChainLaw ν κ := by
-  have hp : Measurable fun ω : ℕ → S => fun i : Fin (n + 1) => ω i := by fun_prop
-  have hpair : Measurable fun ω : ℕ → S => ((fun i : Fin (n + 1) => ω i), ω (n + 1)) := by
-    fun_prop
-  have hL := integral_map (μ := markovChainLaw ν κ) hpair.aemeasurable
-    (measurable_of_finite fun q : (Fin (n + 1) → S) × S =>
-      H q.1 * K (q.1 (Fin.last n)) q.2).aestronglyMeasurable
-  have hR := integral_map (μ := markovChainLaw ν κ) hp.aemeasurable
-    (measurable_of_finite fun w : Fin (n + 1) → S =>
-      H w * ∫ y, K (w (Fin.last n)) y ∂κ (w (Fin.last n))).aestronglyMeasurable
-  rw [markovChainLaw_map_prefix_succ_eq_compProd, Measure.integral_compProd Integrable.of_finite]
-    at hL
-  simp only [Kernel.comap_apply, integral_const_mul] at hL
-  exact hL.symm.trans hR
 
 /-- On a finite state space, every function of the prefix `(X 0, …, X n)` of the path is
 integrable for a finite path law. -/
@@ -122,8 +99,17 @@ theorem integral_exp_mul_sum_sub_transitionMatrix_mulVec_le [Fintype S] (κ : Ke
           exp (s * F fun i => ω i) * exp (s * (g (ω (n + 1)) - P (ω n))) := fun ω => by
       rw [sum_range_succ, mul_add, exp_add, hF]
     simp_rw [hsplit]
-    rw [integral_mul_comp_eval_succ_markovChainLaw ν κ n (fun w => exp (s * F w))
-      fun x y => exp (s * (g y - P x))]
+    have hpair : Measurable fun ω : ℕ → S => ((fun i : Fin (n + 1) => ω i), ω (n + 1)) := by
+      fun_prop
+    -- On a finite state space every function of `(X 0, …, X n, X (n + 1))` is integrable.
+    have hint := (Integrable.of_finite (μ := (markovChainLaw ν κ).map
+      fun ω : ℕ → S => ((fun i : Fin (n + 1) => ω i), ω (n + 1)))
+      (f := fun q => exp (s * F q.1) * exp (s * (g q.2 - P (q.1 (Fin.last n)))))).comp_measurable
+      hpair
+    simp only [Function.comp_def, Fin.val_last] at hint
+    rw [integral_mul_comp_eval_succ_markovChainLaw ν κ n (H := fun w => exp (s * F w))
+      (K := fun x y => exp (s * (g y - P x))) (measurable_of_finite _) (measurable_of_finite _)
+      hint]
     calc ∫ ω, exp (s * F fun i => ω i) * ∫ y, exp (s * (g y - P (ω n))) ∂κ (ω n)
             ∂markovChainLaw ν κ
         ≤ ∫ ω, exp (s * F fun i => ω i) * exp (c ^ 2 * s ^ 2 / 8) ∂markovChainLaw ν κ := by
@@ -170,9 +156,8 @@ theorem measureReal_le_sum_sub_le [Fintype S] (κ : Kernel S S) [IsMarkovKernel 
   set u := t - c
   set M : (ℕ → S) → ℝ := fun ω => ∑ j ∈ range n, (g (ω (j + 1)) - P (ω j))
   have hsub : {ω : ℕ → S | t ≤ ∑ j ∈ range n, (f (ω j) - m)} ⊆ {ω | u ≤ M ω} := fun ω hω => by
-    have htel : ∑ j ∈ range n, (f (ω j) - m) = M ω + (g (ω 0) - g (ω n)) := by
-      rw [← sum_range_sub' (fun j => g (ω j)), ← sum_add_distrib]
-      exact sum_congr rfl fun j _ => by rw [← hg]; ring
+    have htel : ∑ j ∈ range n, (f (ω j) - m) = M ω + (g (ω 0) - g (ω n)) :=
+      κ.sum_range_sub_eq_of_poisson hg ω n
     have hb := (le_abs_self _).trans (hc (ω 0) (ω n))
     simp only [Set.mem_ofPred_eq] at hω ⊢
     linarith
