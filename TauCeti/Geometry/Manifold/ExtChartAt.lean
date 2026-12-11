@@ -132,7 +132,9 @@ applies even when the manifold has boundary.
 * `TauCeti.exists_contDiffBump_extChartAt_subset`: a bump function in the chart at an interior
   point `x` of a manifold, with closed outer ball in the chart target and image in a given
   neighbourhood of `x`; `TauCeti.isCompact_extChartAt_symm_image_closedBall` shows that the image
-  of any closed ball in a chart target is compact.
+  of any closed ball in a chart target is compact, and
+  `TauCeti.extChartAt_symm_image_closedBall_mem_nhds` that the image of a closed ball of positive
+  radius about the chart point is a neighbourhood of `x`.
 * `OpenPartialHomeomorph.extend_modelWithCornersSelf`,
   `OpenPartialHomeomorph.isOpen_extend_target_inter_preimage` and
   `OpenPartialHomeomorph.mem_interior_extend_target_inter_preimage`: topological properties of
@@ -1271,6 +1273,14 @@ theorem isCompact_extChartAt_symm_image_closedBall [ProperSpace E] {c : E} {r : 
     (hr : closedBall c r ⊆ (extChartAt I x).target) :
     IsCompact ((extChartAt I x).symm '' closedBall c r) :=
   (isCompact_closedBall _ _).image_of_continuousOn ((continuousOn_extChartAt_symm x).mono hr)
+
+/-- The image under the inverse extended chart at `x` of a closed ball of positive radius about
+the chart point `extChartAt I x x` is a neighbourhood of `x`. -/
+theorem extChartAt_symm_image_closedBall_mem_nhds {r : ℝ} (hr : 0 < r) :
+    (extChartAt I x).symm '' closedBall (extChartAt I x x) r ∈ 𝓝 x :=
+  Filter.mem_of_superset (Filter.inter_mem (extChartAt_source_mem_nhds x)
+    ((continuousAt_extChartAt x).preimage_mem_nhds (closedBall_mem_nhds _ hr)))
+    fun _ hp ↦ ⟨_, hp.2, (extChartAt I x).left_inv hp.1⟩
 
 end ClosedBall
 

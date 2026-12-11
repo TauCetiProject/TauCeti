@@ -28,8 +28,10 @@ inverse-function-theorem arguments on manifolds are run.
   `0`; `TauCeti.hasMFDerivAt_extChartAt_symm_add` is the linear case `f = L`.
 * `TauCeti.injOn_extChartAt_symm_add_add`: the slice `z ↦ φ⁻¹(φ x + (z + g z))` along a graph
   over the range of a projection `Q`, with `g` valued in the kernel of `Q`, is injective where it
-  lands in the chart target, and `TauCeti.isDiffImmersionAt_extChartAt_symm_add_add`: as a map on
-  the range of `Q`, it is an immersion wherever `g` is differentiable.
+  lands in the chart target; `TauCeti.apply_extChartAt_extChartAt_symm_add_add_sub`: there `Q`
+  reads the parameter back from the chart; and
+  `TauCeti.isDiffImmersionAt_extChartAt_symm_add_add`: as a map on the range of `Q`, it is an
+  immersion wherever `g` is differentiable and the slice lands in the chart target.
 -/
 
 public section
@@ -94,6 +96,18 @@ theorem injOn_extChartAt_symm_add_add {x : M} {Q : E →L[𝕜] E} (hQ : IsIdemp
   have hQQ (z : E) : Q (Q z) = Q z := by rw [← mul_apply_eq_comp, hQ.eq]
   simpa only [map_add, hQg, add_zero, hQQ] using h
 
+/-- Where the slice `z ↦ φ⁻¹(φ x + (z + g z))` through `x`, in the preferred extended chart `φ` at
+`x`, along the graph of a map `g` valued in the kernel of a projection `Q`, lands in the chart
+target, `Q` reads its parameter `z ∈ range Q` back from the chart. -/
+theorem apply_extChartAt_extChartAt_symm_add_add_sub {x : M} {Q : E →L[𝕜] E}
+    (hQ : IsIdempotentElem Q) {g : E → E} (hQg : ∀ z, Q (g z) = 0) {z : E} (hz : z ∈ Set.range Q)
+    (ht : extChartAt I x x + (z + g z) ∈ (extChartAt I x).target) :
+    Q (extChartAt I x ((extChartAt I x).symm (extChartAt I x x + (z + g z))) -
+      extChartAt I x x) = z := by
+  obtain ⟨w, rfl⟩ := hz
+  rw [(extChartAt I x).right_inv ht, add_sub_cancel_left, map_add, hQg, add_zero,
+    ← mul_apply_eq_comp, hQ.eq]
+
 /-- Without boundary, the slice `z ↦ φ⁻¹(φ x + (z + g z))` through `x`, in the preferred extended
 chart `φ` at `x`, along the graph of a map `g` valued in the kernel of a projection `Q`, read as a
 map on the range of `Q`, is an immersion at every point `z` at which `g` is differentiable and
@@ -119,8 +133,7 @@ theorem isDiffImmersionAt_extChartAt_symm_add_add [I.Boundaryless] [IsManifold I
     intro w hw
     obtain ⟨v, hv⟩ := LinearMap.mem_range.1 w.property
     have hQw : Q (w : E) = w := by
-      rw [← hv]
-      exact congrArg (fun f : E →L[𝕜] E ↦ f v) hQ.eq
+      rw [← hv, ContinuousLinearMap.coe_coe, ← mul_apply_eq_comp, hQ.eq]
     have hQdgw : Q (fderiv 𝕜 g z w) = 0 := DFunLike.congr_fun hQdg (w : E)
     have h0 := congrArg Q hw
     simp only [add_apply, ContinuousLinearMap.coe_comp, Function.comp_apply,

@@ -9,6 +9,7 @@ public import Mathlib.Geometry.Manifold.ImmersionDiff
 public import TauCeti.Dynamics.Flow.Stable
 public import TauCeti.Geometry.Manifold.IntegralCurve.GlobalFlow
 public import TauCeti.Geometry.Manifold.VectorField.HyperbolicZero
+import TauCeti.Geometry.Manifold.ExtChartAt
 import TauCeti.Geometry.Manifold.IntegralCurve.Interval
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Slice
 
@@ -76,26 +77,6 @@ section Chart
 
 variable {x : M}
 
-/-- The image under the inverse extended chart at `x` of a closed ball of positive radius about
-`φ x` is a neighbourhood of `x`. -/
-private theorem extChartAt_symm_image_closedBall_mem_nhds {r : ℝ} (hr : 0 < r) :
-    (extChartAt I x).symm '' closedBall (extChartAt I x x) r ∈ 𝓝 x :=
-  mem_of_superset (inter_mem (extChartAt_source_mem_nhds x)
-    ((continuousAt_extChartAt x).preimage_mem_nhds (closedBall_mem_nhds _ hr)))
-    fun _ hp ↦ ⟨_, hp.2, (extChartAt I x).left_inv hp.1⟩
-
-/-- Where the graph slice `z ↦ φ.symm (φ x + (z + g z))` over the range of a projection `Q`, with
-`g` valued in the kernel of `Q`, lands in the chart target, `Q` reads its parameter back from the
-chart. -/
-private theorem apply_extChartAt_extChartAt_symm_add_add_sub {Q : E →L[ℝ] E}
-    (hQ : IsIdempotentElem Q) {g : E → E} (hQg : ∀ z, Q (g z) = 0) {z : E} (hz : z ∈ range Q)
-    (ht : extChartAt I x x + (z + g z) ∈ (extChartAt I x).target) :
-    Q (extChartAt I x ((extChartAt I x).symm (extChartAt I x x + (z + g z))) -
-      extChartAt I x x) = z := by
-  obtain ⟨w, rfl⟩ := hz
-  rw [(extChartAt I x).right_inv ht, add_sub_cancel_left, map_add, hQg, add_zero]
-  exact congrArg (fun f : E →L[ℝ] E ↦ f w) hQ.eq
-
 /-- If the closed ball of radius `r` about `φ x` lies in the chart target, then every point of the
 image under `φ.symm` of the closed ball of radius `min r (ρ / (2 (‖Q‖ + 1)))` about `φ x` has
 `Q`-coordinate `Q (φ p - φ x)` of norm less than `ρ`. -/
@@ -113,6 +94,64 @@ private theorem norm_apply_extChartAt_sub_lt {Q : E →L[ℝ] E} {r ρ : ℝ} (h
     _ < ρ := by
         rw [mul_div_assoc', div_lt_iff₀ (by positivity)]
         nlinarith [norm_nonneg Q]
+
+/-- **Local manifold inside a global set.** Suppose that the points `p` with an integral curve of
+`V` on `S` staying in `φ.symm '' closedBall (φ x) r`, truncated by `‖Q (φ p - φ x)‖ ≤ ρ`, are the
+graph slice `z ↦ φ.symm (φ x + (z + g z))` over `range Q ∩ closedBall 0 ρ`, and that the time-zero
+point of every such curve lies in `T`. Then the slice maps the open ball of radius `ρ` in the range
+of `Q` into `T`. -/
+private theorem image_ball_subset_of_setOf_eq_image {V : (x : M) → TangentSpace I x}
+    {S : Set ℝ} {Q : E →L[ℝ] E} {g : E → E} {r ρ : ℝ} {T : Set M}
+    (hset : {p : M | (∃ γ : ℝ → M, IsMIntegralCurveOn γ V S ∧ γ 0 = p ∧
+        MapsTo γ S ((extChartAt I x).symm '' closedBall (extChartAt I x x) r)) ∧
+        ‖Q (extChartAt I x p - extChartAt I x x)‖ ≤ ρ} =
+      (fun z ↦ (extChartAt I x).symm (extChartAt I x x + (z + g z))) ''
+        (range Q ∩ closedBall 0 ρ))
+    (hT : ∀ γ : ℝ → M, IsMIntegralCurveOn γ V S →
+      MapsTo γ S ((extChartAt I x).symm '' closedBall (extChartAt I x x) r) → γ 0 ∈ T) :
+    (fun z : Q.range ↦ (extChartAt I x).symm (extChartAt I x x + ((z : E) + g z))) '' ball 0 ρ ⊆
+      T := by
+  rintro _ ⟨z, hz, rfl⟩
+  have h : (extChartAt I x).symm (extChartAt I x x + ((z : E) + g z)) ∈
+      (fun z ↦ (extChartAt I x).symm (extChartAt I x x + (z + g z))) ''
+        (range Q ∩ closedBall 0 ρ) :=
+    mem_image_of_mem _ ⟨LinearMap.mem_range.1 z.property,
+      mem_closedBall_zero_iff.2 (mem_ball_zero_iff.1 hz).le⟩
+  rw [← hset] at h
+  obtain ⟨⟨γ, hγ, hγ0, hγB⟩, -⟩ := h
+  simpa only [hγ0] using hT γ hγ hγB
+
+/-- **Trajectories staying near `x` start on the local manifold.** Under the graph description
+`hset` of `TauCeti.image_ball_subset_of_setOf_eq_image`, with the slice landing in the chart
+target, a point `p = γ 0` with an integral curve `γ` of `V` on `S ∋ 0` staying in the image under
+`φ.symm` of the closed ball of radius `min r (ρ / (2 (‖Q‖ + 1)))` about `φ x` is the image under the
+slice of a point of the open ball of radius `ρ` in the range of `Q`. -/
+private theorem mem_image_ball_of_setOf_eq_image {V : (x : M) → TangentSpace I x}
+    {S : Set ℝ} (hS : (0 : ℝ) ∈ S) {Q : E →L[ℝ] E} (hQ : IsIdempotentElem Q) {g : E → E}
+    (hQg : ∀ z, Q (g z) = 0) {r ρ : ℝ} (hρ : 0 < ρ)
+    (hrt : closedBall (extChartAt I x x) r ⊆ (extChartAt I x).target)
+    (htgt : ∀ z ∈ range Q ∩ closedBall 0 ρ,
+      extChartAt I x x + (z + g z) ∈ (extChartAt I x).target)
+    (hset : {p : M | (∃ γ : ℝ → M, IsMIntegralCurveOn γ V S ∧ γ 0 = p ∧
+        MapsTo γ S ((extChartAt I x).symm '' closedBall (extChartAt I x x) r)) ∧
+        ‖Q (extChartAt I x p - extChartAt I x x)‖ ≤ ρ} =
+      (fun z ↦ (extChartAt I x).symm (extChartAt I x x + (z + g z))) ''
+        (range Q ∩ closedBall 0 ρ))
+    {γ : ℝ → M} {p : M} (hγ : IsMIntegralCurveOn γ V S) (hγ0 : γ 0 = p)
+    (hγB : MapsTo γ S ((extChartAt I x).symm ''
+      closedBall (extChartAt I x x) (min r (ρ / (2 * (‖Q‖ + 1)))))) :
+    p ∈ (fun z : Q.range ↦ (extChartAt I x).symm (extChartAt I x x + ((z : E) + g z))) ''
+      ball 0 ρ := by
+  have hlt := norm_apply_extChartAt_sub_lt hρ hrt (hγ0 ▸ hγB hS)
+  have h : p ∈ {p : M | (∃ γ : ℝ → M, IsMIntegralCurveOn γ V S ∧ γ 0 = p ∧
+      MapsTo γ S ((extChartAt I x).symm '' closedBall (extChartAt I x x) r)) ∧
+      ‖Q (extChartAt I x p - extChartAt I x x)‖ ≤ ρ} :=
+    ⟨⟨γ, hγ, hγ0, hγB.mono_right
+      (image_mono (closedBall_subset_closedBall (min_le_left _ _)))⟩, hlt.le⟩
+  rw [hset] at h
+  obtain ⟨z, hz, rfl⟩ := h
+  rw [apply_extChartAt_extChartAt_symm_add_add_sub hQ hQg hz.1 (htgt z hz)] at hlt
+  exact ⟨⟨z, LinearMap.mem_range.2 hz.1⟩, mem_ball_zero_iff.2 hlt, rfl⟩
 
 end Chart
 
@@ -283,40 +322,17 @@ theorem exists_stableSet_globalFlow_eq_iUnion_image :
   obtain ⟨hemb, hpiece, hderiv⟩ :=
     TauCeti.graphPieces hn hV hc hP hg0 hgd hgn hPg htgt hinj
   refine ⟨ρ, hρ, g, hg0, hPg, ?_, hemb, hpiece, hderiv⟩
-  rw [Flow.stableSet_eq_iUnion_image_of_subset (W := (fun z : P.range ↦
-      (extChartAt I x).symm (extChartAt I x x + ((z : E) + g z))) '' ball 0 ρ)
+  rw [Flow.stableSet_eq_iUnion_image_of_subset
     (N := (extChartAt I x).symm ''
       closedBall (extChartAt I x x) (min r (ρ / (2 * (‖P‖ + 1)))))
-    ?_ (TauCeti.extChartAt_symm_image_closedBall_mem_nhds (lt_min hr (by positivity))) ?_]
-  · simp only [image_image]
-  · -- The points of the local stable manifold lie in the stable set.
-    rintro _ ⟨z, hz, rfl⟩
-    have h : (extChartAt I x).symm (extChartAt I x x + ((z : E) + g z)) ∈
-        (fun z ↦ (extChartAt I x).symm (extChartAt I x x + (z + g z))) ''
-          (range P ∩ closedBall 0 ρ) :=
-      mem_image_of_mem _ ⟨LinearMap.mem_range.1 z.property,
-        mem_closedBall_zero_iff.2 (mem_ball_zero_iff.1 hz).le⟩
-    rw [← hset] at h
-    obtain ⟨⟨γ, hγ, hγ0, hγB⟩, -⟩ := h
-    have hst := TauCeti.mem_stableSet_globalFlow_of_isMIntegralCurveOn
-      (hv := hV.of_le (by exact_mod_cast hn)) (hc := hc) htend hγ hγB
-    rwa [hγ0] at hst
-  · -- A point whose forward trajectory stays near `x` lies on the local stable manifold.
-    intro p hp
-    have hp0 : p ∈ (extChartAt I x).symm ''
-        closedBall (extChartAt I x x) (min r (ρ / (2 * (‖P‖ + 1)))) := by
-      simpa only [Flow.map_zero_apply] using hp 0 le_rfl
-    have hlt := TauCeti.norm_apply_extChartAt_sub_lt hρ hrt hp0
-    have h : p ∈ {p : M | (∃ γ : ℝ → M, IsMIntegralCurveOn γ V (Ici 0) ∧ γ 0 = p ∧
-        MapsTo γ (Ici 0) ((extChartAt I x).symm '' closedBall (extChartAt I x x) r)) ∧
-        ‖P (extChartAt I x p - extChartAt I x x)‖ ≤ ρ} :=
-      ⟨⟨_, (TauCeti.isMIntegralCurve_globalFlow _ hc p).isMIntegralCurveOn _,
-        Flow.map_zero_apply _ _, fun t ht ↦
-          image_mono (closedBall_subset_closedBall (min_le_left _ _)) (hp t ht)⟩, hlt.le⟩
-    rw [hset] at h
-    obtain ⟨z, hz, rfl⟩ := h
-    rw [TauCeti.apply_extChartAt_extChartAt_symm_add_add_sub hP hPg hz.1 (htgt z hz)] at hlt
-    exact ⟨⟨z, LinearMap.mem_range.2 hz.1⟩, mem_ball_zero_iff.2 hlt, rfl⟩
+    (TauCeti.image_ball_subset_of_setOf_eq_image hset fun γ hγ hγB ↦
+      TauCeti.mem_stableSet_globalFlow_of_isMIntegralCurveOn
+        (hv := hV.of_le (by exact_mod_cast hn)) (hc := hc) htend hγ hγB)
+    (TauCeti.extChartAt_symm_image_closedBall_mem_nhds (lt_min hr (by positivity)))
+    fun p hp ↦ TauCeti.mem_image_ball_of_setOf_eq_image self_mem_Ici hP hPg hρ hrt htgt hset
+      ((TauCeti.isMIntegralCurve_globalFlow _ hc p).isMIntegralCurveOn _)
+      (Flow.map_zero_apply _ _) fun t ht ↦ hp t ht]
+  simp only [image_image]
 
 /-- **Global unstable manifold at a hyperbolic zero of a vector field on a manifold.** Under the
 hypotheses of `ContinuousLinearMap.exists_stableSet_globalFlow_eq_iUnion_image`, there are `ρ > 0`
@@ -361,41 +377,15 @@ theorem exists_unstableSet_globalFlow_eq_iUnion_image :
     TauCeti.graphPieces hn hV hc hP.one_sub hg0 hgd hgn hPg htgt hinj
   refine ⟨ρ, hρ, g, hg0, hPg, ?_, hemb, hpiece, hderiv⟩
   rw [Flow.unstableSet_eq_iUnion_image_of_subset
-    (W := (fun z : (ContinuousLinearMap.id ℝ E - P).range ↦
-      (extChartAt I x).symm (extChartAt I x x + ((z : E) + g z))) '' ball 0 ρ)
     (N := (extChartAt I x).symm '' closedBall (extChartAt I x x)
       (min r (ρ / (2 * (‖ContinuousLinearMap.id ℝ E - P‖ + 1)))))
-    ?_ (TauCeti.extChartAt_symm_image_closedBall_mem_nhds (lt_min hr (by positivity))) ?_]
-  · simp only [image_image]
-  · -- The points of the local unstable manifold lie in the unstable set.
-    rintro _ ⟨z, hz, rfl⟩
-    have h : (extChartAt I x).symm (extChartAt I x x + ((z : E) + g z)) ∈
-        (fun z ↦ (extChartAt I x).symm (extChartAt I x x + (z + g z))) ''
-          (range (ContinuousLinearMap.id ℝ E - P) ∩ closedBall 0 ρ) :=
-      mem_image_of_mem _ ⟨LinearMap.mem_range.1 z.property,
-        mem_closedBall_zero_iff.2 (mem_ball_zero_iff.1 hz).le⟩
-    rw [← hset] at h
-    obtain ⟨⟨γ, hγ, hγ0, hγB⟩, -⟩ := h
-    have hst := TauCeti.mem_unstableSet_globalFlow_of_isMIntegralCurveOn
-      (hv := hV.of_le (by exact_mod_cast hn)) (hc := hc) htend hγ hγB
-    rwa [hγ0] at hst
-  · -- A point whose backward trajectory stays near `x` lies on the local unstable manifold.
-    intro p hp
-    have hp0 : p ∈ (extChartAt I x).symm '' closedBall (extChartAt I x x)
-        (min r (ρ / (2 * (‖ContinuousLinearMap.id ℝ E - P‖ + 1)))) := by
-      simpa only [Flow.map_zero_apply] using hp 0 le_rfl
-    have hlt := TauCeti.norm_apply_extChartAt_sub_lt hρ hrt hp0
-    have h : p ∈ {p : M | (∃ γ : ℝ → M, IsMIntegralCurveOn γ V (Iic 0) ∧ γ 0 = p ∧
-        MapsTo γ (Iic 0) ((extChartAt I x).symm '' closedBall (extChartAt I x x) r)) ∧
-        ‖(ContinuousLinearMap.id ℝ E - P) (extChartAt I x p - extChartAt I x x)‖ ≤ ρ} :=
-      ⟨⟨_, (TauCeti.isMIntegralCurve_globalFlow _ hc p).isMIntegralCurveOn _,
-        Flow.map_zero_apply _ _, fun t ht ↦
-          image_mono (closedBall_subset_closedBall (min_le_left _ _)) (hp t ht)⟩, hlt.le⟩
-    rw [hset] at h
-    obtain ⟨z, hz, rfl⟩ := h
-    beta_reduce at hlt
-    rw [TauCeti.apply_extChartAt_extChartAt_symm_add_add_sub
-      (Q := ContinuousLinearMap.id ℝ E - P) hP.one_sub hPg hz.1 (htgt z hz)] at hlt
-    exact ⟨⟨z, LinearMap.mem_range.2 hz.1⟩, mem_ball_zero_iff.2 hlt, rfl⟩
+    (TauCeti.image_ball_subset_of_setOf_eq_image hset fun γ hγ hγB ↦
+      TauCeti.mem_unstableSet_globalFlow_of_isMIntegralCurveOn
+        (hv := hV.of_le (by exact_mod_cast hn)) (hc := hc) htend hγ hγB)
+    (TauCeti.extChartAt_symm_image_closedBall_mem_nhds (lt_min hr (by positivity)))
+    fun p hp ↦ TauCeti.mem_image_ball_of_setOf_eq_image self_mem_Iic hP.one_sub hPg hρ hrt htgt
+      hset ((TauCeti.isMIntegralCurve_globalFlow _ hc p).isMIntegralCurveOn _)
+      (Flow.map_zero_apply _ _) fun t ht ↦ hp t ht]
+  simp only [image_image]
 
 end ContinuousLinearMap
