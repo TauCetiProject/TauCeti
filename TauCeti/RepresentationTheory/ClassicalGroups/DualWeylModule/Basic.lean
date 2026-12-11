@@ -80,8 +80,9 @@ lengths of `μ` (`TauCeti.DualWeylModule.bideterminant_mem_dualWeylModule`).
 * `TauCeti.DualWeylModule.columnOperation_mvPolynomialMulLeft` and
   `TauCeti.DualWeylModule.mvPolynomialMulLeft_mem_dualWeylModule`: the row action of rectangular
   matrices commutes with the column operations and maps dual Weyl modules into dual Weyl modules.
-* `TauCeti.DualWeylModule.mvPolynomialMinor_mem_dualWeylModule`: minors on initial columns are
-  members.
+* `TauCeti.DualWeylModule.mvPolynomialMinor_mem_dualWeylModule` and
+  `TauCeti.DualWeylModule.det_map_mul_mvPolynomialX_mem_dualWeylModule`: minors on initial columns
+  and determinants of constant matrices times initial variable columns are members.
 * `TauCeti.DualWeylModule.bideterminant_mem_dualWeylModule`: bideterminants are members.
 * `TauCeti.DualWeylModule.bideterminant_mul_bideterminant_mem_dualWeylModule`: the product of
   bideterminants of shapes `μ` and `μ'` is a member for the sum of the two shapes.
@@ -471,6 +472,22 @@ theorem mvPolynomialMinor_mem_dualWeylModule {k : ℕ} (hk : k ≤ n) (r : Fin k
     Matrix.mvPolynomialMinor R r (Fin.castLE hk) ∈ dualWeylModule R N (initialColumns n k) :=
   mem_dualWeylModule.mpr ⟨fun _ hm s => mvPolynomialMinor_mem_restrictSupport R hk r hm s,
     fun _ _ hst => columnOperation_mvPolynomialMinor R hk r hst⟩
+
+/-- The determinant of a `k × N` matrix `c` times the first `k` columns of the `N × n` matrix of
+variables lies in `dualWeylModule R N (initialColumns n k)`. -/
+theorem det_map_mul_mvPolynomialX_mem_dualWeylModule {R : Type*} [CommRing R] {N n k : ℕ}
+    (hk : k ≤ n) (c : Matrix (Fin k) (Fin N) R) :
+    (c.map C * (Matrix.mvPolynomialX (Fin N) (Fin n) R).submatrix id (Fin.castLE hk)).det ∈
+      dualWeylModule R N (initialColumns n k) := by
+  have hEq : Matrix.mvPolynomialMulLeft c (Matrix.mvPolynomialMinor R (id : Fin k → Fin k)
+      (Fin.castLE hk)) =
+      (c.map C * (Matrix.mvPolynomialX (Fin N) (Fin n) R).submatrix id (Fin.castLE hk)).det := by
+    rw [Matrix.mvPolynomialMinor_eq_det_submatrix, AlgHom.map_det]
+    congr 1
+    ext i j
+    simp [Matrix.mul_apply, Matrix.mvPolynomialMulLeft_X, Matrix.mvPolynomialX_apply]
+  rw [← hEq]
+  exact mvPolynomialMulLeft_mem_dualWeylModule c (mvPolynomialMinor_mem_dualWeylModule R hk id)
 
 /-- The weight `w_a` counting the variables of the row `a`: a monomial is weighted homogeneous of
 degree `k` for it when it has degree `k` in the row `a`. -/

@@ -16,23 +16,21 @@ import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Product.Expan
 import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.UnitaryIrreducible
 
 /-!
-# Unitary irreducibility of dual Weyl modules and polarisation of determinant products
+# Unitary irreducibility of dual Weyl modules and polarization of determinant products
 
 This file establishes the polynomial-module form of unitary irreducibility for multi-place dual
-Weyl modules and deduces the polarisation identity for products of determinants:
+Weyl modules and deduces the polarization identity for products of determinants:
 
 * `TauCeti.DualWeylModule.mem_span_prodMvPolynomialMulLeft_unitary`: for a finite family of places
   `Φ` and Young diagrams `μ : Φ → YoungDiagram`, the multi-place dual Weyl module
   `multiDualWeylModule ℂ N (fun τ s ↦ (μ τ).rowLen s)` is irreducible under the row action
   `f ↦ prodMvPolynomialMulLeft (fun τ ↦ (u τ)ᵀ) f` of `∏ τ, U(N τ)`.
-* `TauCeti.DualWeylModule.mem_span_mvPolynomialMulLeft_unitary`: the single-place specialisation.
-* `TauCeti.DualWeylModule.det_map_mul_mvPolynomialX_mem_dualWeylModule`: over any commutative ring
-  `R`, the determinant of a `k × N` constant matrix times the first `k` columns of the `N × n`
-  matrix of variables lies in `dualWeylModule R N (initialColumns n k)`.
-* `TauCeti.DualWeylModule.exists_prod_det_mul_eq_sum_unitary`: **polarisation**. Given injective
-  row selections `r τ : p τ → Fin (N τ)` and complex matrices `η τ k : Matrix (p τ) (Fin (N τ)) ℂ`
-  indexed by finite sets `Ω τ`, there is a finitely supported function `c` on `∏ τ, U(N τ)` such
-  that for every commutative `ℂ`-algebra `S` and all matrices `Y τ : Matrix (Fin (N τ)) (p τ) S`,
+* `TauCeti.DualWeylModule.mem_span_mvPolynomialMulLeft_unitary`: the single-place specialization.
+* `TauCeti.DualWeylModule.exists_prod_det_mul_eq_sum_unitary_submatrix_one`: **polarization**.
+  Given injective row selections `r τ : p τ → Fin (N τ)` and complex matrices
+  `η τ k : Matrix (p τ) (Fin (N τ)) ℂ` indexed by finite sets `Ω τ`, there is a finitely supported
+  function `c` on `∏ τ, U(N τ)` such that for every commutative `ℂ`-algebra `S` and all matrices
+  `Y τ : Matrix (Fin (N τ)) (p τ) S`,
   `∏ τ, ∏ k, det (η τ k * Y τ) = ∑ u, c u • ∏ τ, det (E_{r τ} * (u τ)ᵀ * Y τ) ^ |Ω τ|`,
   where `E_{r τ}` is the submatrix of the identity matrix with rows `r τ`.
 
@@ -81,14 +79,10 @@ theorem mem_span_prodMvPolynomialMulLeft_unitary {Φ : Type*} [Finite Φ] [Decid
       map_smul' a v := by
         simp only [mulVec_smul, Pi.smul_apply, smul_eq_mul, mul_smul, ← Finset.smul_sum,
           RingHom.id_apply] }
-  have hpos : (prodGramMatrix ℂ N μ).PosDef := posDef_prodGramMatrix μ fun x hx ↦ by
-    rw [Complex.star_def, Complex.conj_mul', ← Complex.ofReal_pow, Complex.zero_lt_real]
-    exact sq_pos_of_pos (norm_pos_iff.mpr hx)
-  have hsurj : Function.Surjective (prodGramMatrix ℂ N μ).mulVecLin :=
-    LinearMap.injective_iff_surjective.mp fun v w hvw ↦ by
-      by_contra hne
-      have h0 : prodGramMatrix ℂ N μ *ᵥ (v - w) = 0 := by simpa [mulVec_sub, sub_eq_zero] using hvw
-      exact (hpos.dotProduct_mulVec_pos (sub_ne_zero.mpr hne)).ne' (by simp [h0])
+  have hpos : (prodGramMatrix ℂ N μ).PosDef :=
+    posDef_prodGramMatrix μ fun _ hx ↦ star_mul_self_pos_iff.mpr hx
+  have hsurj : Function.Surjective (prodGramMatrix ℂ N μ).mulVec :=
+    Matrix.mulVec_surjective_iff_isUnit.mpr hpos.isUnit
   have hmem (x : MvPolynomial (Σ τ : Φ, Fin (N τ) × Fin (n τ)) ℂ)
       (hx : x ∈ multiDualWeylModule ℂ N (fun τ s ↦ (μ τ).rowLen s)) : ∃ v, φ v = x := by
     obtain ⟨v, hv⟩ := hsurj (fun U ↦ (multiStandardBasis ℂ N hμ).repr ⟨x, hx⟩ U)
@@ -148,64 +142,47 @@ theorem mem_span_mvPolynomialMulLeft_unitary {N n : ℕ} {μ : YoungDiagram} (h�
 
 end UnitaryIrreducible
 
-section Polarisation
+section Polarization
 
-/-- The determinant of a `k × N` matrix `c` times the first `k` columns of the `N × n` matrix of
-variables lies in `dualWeylModule R N (initialColumns n k)`. -/
-theorem det_map_mul_mvPolynomialX_mem_dualWeylModule {R : Type*} [CommRing R] {N n k : ℕ}
-    (hk : k ≤ n) (c : Matrix (Fin k) (Fin N) R) :
-    (c.map C * (mvPolynomialX (Fin N) (Fin n) R).submatrix id (Fin.castLE hk)).det ∈
-      dualWeylModule R N (initialColumns n k) := by
-  have hEq : mvPolynomialMulLeft c (mvPolynomialMinor R (id : Fin k → Fin k) (Fin.castLE hk)) =
-      (c.map C * (mvPolynomialX (Fin N) (Fin n) R).submatrix id (Fin.castLE hk)).det := by
-    rw [mvPolynomialMinor_eq_det_submatrix, ← AlgHom.coe_toRingHom, RingHom.map_det]
-    congr 1
-    ext i j
-    simp [Matrix.mul_apply, mvPolynomialMulLeft_X, mvPolynomialX_apply]
-  rw [← hEq]
-  exact mvPolynomialMulLeft_mem_dualWeylModule c (mvPolynomialMinor_mem_dualWeylModule R hk id)
-
-/-- Applying a `ℂ`-algebra homomorphism `φ` to a multi-place product of determinants
-`∏ τ, ∏ k, det (ξ τ k * Y τ)` maps each matrix `Y τ` entrywise by `φ`. -/
-theorem map_prod_det_mul {Φ : Type*} [Fintype Φ] {N : Φ → ℕ}
-    {p : Φ → Type*} [∀ τ, Fintype (p τ)] [∀ τ, DecidableEq (p τ)]
-    {Ω : Φ → Type*} [∀ τ, Fintype (Ω τ)]
-    {S S' : Type*} [CommRing S] [Algebra ℂ S] [CommRing S'] [Algebra ℂ S']
-    (φ : S →ₐ[ℂ] S') (Y : ∀ τ, Matrix (Fin (N τ)) (p τ) S)
-    (ξ : ∀ τ, Ω τ → Matrix (p τ) (Fin (N τ)) ℂ) :
-    φ (∏ τ : Φ, ∏ k : Ω τ, ((ξ τ k).map (algebraMap ℂ S) * Y τ).det) =
-      ∏ τ : Φ, ∏ k : Ω τ, ((ξ τ k).map (algebraMap ℂ S') * (Y τ).map φ).det := by
-  simp only [map_prod]
-  refine Finset.prod_congr rfl fun τ _ ↦ Finset.prod_congr rfl fun k _ ↦ ?_
-  rw [← AlgHom.coe_toRingHom, RingHom.map_det, RingHom.mapMatrix_apply, Matrix.map_mul,
-    Matrix.map_map]
-  congr 2
+private theorem map_det_map_C_mul {R S σ : Type*} [CommRing R] [CommRing S] [Algebra R S]
+    {m p : Type*} [Fintype m] [Fintype p] [DecidableEq p]
+    (φ : MvPolynomial σ R →ₐ[R] S) (ξ : Matrix p m R) (Y : Matrix m p (MvPolynomial σ R)) :
+    φ (ξ.map C * Y).det = (ξ.map (algebraMap R S) * Y.map φ).det := by
+  rw [AlgHom.map_det]
+  congr 1
+  simp only [AlgHom.mapMatrix_apply, Matrix.map_mul, Matrix.map_map]
+  congr 1
   ext i j
-  simp [AlgHom.commutes]
+  simp
 
-/-- The product of determinants `∏ τ, ∏ k, det (ξ τ k * X_τ)` on the variable matrices lies in the
-multi-place dual Weyl module of the rectangular diagrams `YoungDiagram.rect |p τ| |Ω τ|`. -/
-theorem prod_det_mul_X_mem_multiDualWeylModule {Φ : Type*} [Fintype Φ] [DecidableEq Φ]
-    {N : Φ → ℕ} {p : Φ → Type*} [∀ τ, Fintype (p τ)] [∀ τ, DecidableEq (p τ)]
-    {Ω : Φ → Type*} [∀ τ, Fintype (Ω τ)] (ξ : ∀ τ, Ω τ → Matrix (p τ) (Fin (N τ)) ℂ) :
+private theorem map_prod_det_map_C_mul {R S σ Φ : Type*} [CommRing R] [CommRing S] [Algebra R S]
+    [Fintype Φ] {m p Ω : Φ → Type*} [∀ τ, Fintype (m τ)] [∀ τ, Fintype (p τ)]
+    [∀ τ, DecidableEq (p τ)] [∀ τ, Fintype (Ω τ)]
+    (φ : MvPolynomial σ R →ₐ[R] S) (Y : ∀ τ, Matrix (m τ) (p τ) (MvPolynomial σ R))
+    (ξ : ∀ τ, Ω τ → Matrix (p τ) (m τ) R) :
+    φ (∏ τ : Φ, ∏ k : Ω τ, ((ξ τ k).map C * Y τ).det) =
+      ∏ τ : Φ, ∏ k : Ω τ, ((ξ τ k).map (algebraMap R S) * (Y τ).map φ).det := by
+  simp only [map_prod, map_det_map_C_mul]
+
+private theorem prod_det_mul_X_mem_multiDualWeylModule {R Φ : Type*} [CommRing R] [Fintype Φ]
+    [DecidableEq Φ] {N : Φ → ℕ} {p : Φ → Type*} [∀ τ, Fintype (p τ)] [∀ τ, DecidableEq (p τ)]
+    {Ω : Φ → Type*} [∀ τ, Fintype (Ω τ)] (ξ : ∀ τ, Ω τ → Matrix (p τ) (Fin (N τ)) R) :
     (∏ τ : Φ, ∏ k : Ω τ, ((ξ τ k).map C * Matrix.of fun (i : Fin (N τ)) (j : p τ) ↦
         (X ⟨τ, i, Fintype.equivFin (p τ) j⟩ :
-          MvPolynomial (Σ τ, Fin (N τ) × Fin (Fintype.card (p τ))) ℂ)).det) ∈
-      multiDualWeylModule ℂ N (fun τ (s : Fin (Fintype.card (p τ))) ↦
+          MvPolynomial (Σ τ, Fin (N τ) × Fin (Fintype.card (p τ))) R)).det) ∈
+      multiDualWeylModule R N (fun τ (s : Fin (Fintype.card (p τ))) ↦
         (YoungDiagram.rect (Fintype.card (p τ)) (Fintype.card (Ω τ))).rowLen s) := by
   have hP_eq : (∏ τ : Φ, ∏ k : Ω τ, ((ξ τ k).map C * Matrix.of fun (i : Fin (N τ)) (j : p τ) ↦
         (X ⟨τ, i, Fintype.equivFin (p τ) j⟩ :
-          MvPolynomial (Σ τ, Fin (N τ) × Fin (Fintype.card (p τ))) ℂ)).det) =
+          MvPolynomial (Σ τ, Fin (N τ) × Fin (Fintype.card (p τ))) R)).det) =
       ∏ τ : Φ, rename (Sigma.mk τ)
         (∏ k : Ω τ, ((ξ τ k).map C * Matrix.of fun (i : Fin (N τ)) (j : p τ) ↦
           (X (i, Fintype.equivFin (p τ) j) :
-            MvPolynomial (Fin (N τ) × Fin (Fintype.card (p τ))) ℂ)).det) := by
+            MvPolynomial (Fin (N τ) × Fin (Fintype.card (p τ))) R)).det) := by
     refine Finset.prod_congr rfl fun τ _ ↦ ?_
-    simp only [map_prod]
+    simp only [map_prod, map_det_map_C_mul, algebraMap_eq]
     refine Finset.prod_congr rfl fun k _ ↦ ?_
-    rw [← AlgHom.coe_toRingHom, RingHom.map_det, RingHom.mapMatrix_apply, Matrix.map_mul,
-      Matrix.map_map]
-    congr 2 <;> (ext i j; simp)
+    congr 2; ext i j; simp
   rw [hP_eq]
   refine prod_rename_mem_multiDualWeylModule fun τ ↦ ?_
   have hdeg : (∑ _ : Ω τ, initialColumns (Fintype.card (p τ)) (Fintype.card (p τ))) =
@@ -213,63 +190,55 @@ theorem prod_det_mul_X_mem_multiDualWeylModule {Φ : Type*} [Fintype Φ] [Decida
         (YoungDiagram.rect (Fintype.card (p τ)) (Fintype.card (Ω τ))).rowLen s := by
     ext s; simp [initialColumns_apply, s.isLt]
   rw [← hdeg]
-  refine SetLike.prod_mem_graded (A := dualWeylModule ℂ (N τ))
+  refine SetLike.prod_mem_graded (A := dualWeylModule R (N τ))
     (fun _ : Ω τ ↦ initialColumns (Fintype.card (p τ)) (Fintype.card (p τ))) _ fun k _ ↦ ?_
   let e := Fintype.equivFin (p τ)
   have hdet : ((ξ τ k).map C * Matrix.of fun (i : Fin (N τ)) (j : p τ) ↦
-        (X (i, e j) : MvPolynomial (Fin (N τ) × Fin (Fintype.card (p τ))) ℂ)).det =
+        (X (i, e j) : MvPolynomial (Fin (N τ) × Fin (Fintype.card (p τ))) R)).det =
       (((ξ τ k).submatrix e.symm id).map C *
-        (mvPolynomialX (Fin (N τ)) (Fin (Fintype.card (p τ))) ℂ).submatrix id
+        (mvPolynomialX (Fin (N τ)) (Fin (Fintype.card (p τ))) R).submatrix id
           (Fin.castLE le_rfl)).det := by
     rw [← det_submatrix_equiv_self e.symm]
     congr 1; ext i j; simp [Matrix.mul_apply, mvPolynomialX_apply]
   rw [hdet]
   exact det_map_mul_mvPolynomialX_mem_dualWeylModule le_rfl ((ξ τ k).submatrix e.symm id)
 
-/-- For injective `r τ : p τ → Fin (N τ)`, the product of determinants on the variable matrices
-evaluated at the standard-basis selection matrices `(1 : Matrix _ _ ℂ).submatrix (r τ) id` is
-nonzero. -/
-theorem prod_det_submatrix_one_mul_X_ne_zero {Φ : Type*} [Fintype Φ] {N : Φ → ℕ}
-    {p : Φ → Type*} [∀ τ, Fintype (p τ)] [∀ τ, DecidableEq (p τ)]
+private theorem prod_det_submatrix_one_mul_X_ne_zero {R Φ : Type*} [CommRing R] [Nontrivial R]
+    [Fintype Φ] {N : Φ → ℕ} {p : Φ → Type*} [∀ τ, Fintype (p τ)] [∀ τ, DecidableEq (p τ)]
     {Ω : Φ → Type*} [∀ τ, Fintype (Ω τ)]
     {r : ∀ τ, p τ → Fin (N τ)} (hr : ∀ τ, Function.Injective (r τ)) :
-    (∏ τ : Φ, ∏ _k : Ω τ, (((1 : Matrix (Fin (N τ)) (Fin (N τ)) ℂ).submatrix (r τ) id).map C *
+    (∏ τ : Φ, ∏ _k : Ω τ, (((1 : Matrix (Fin (N τ)) (Fin (N τ)) R).submatrix (r τ) id).map C *
         Matrix.of fun (i : Fin (N τ)) (j : p τ) ↦
           (X ⟨τ, i, Fintype.equivFin (p τ) j⟩ :
-            MvPolynomial (Σ τ, Fin (N τ) × Fin (Fintype.card (p τ))) ℂ)).det) ≠ 0 := by
-  let val : (Σ τ, Fin (N τ) × Fin (Fintype.card (p τ))) → ℂ := fun q ↦
-    (1 : Matrix (Fin (N q.fst)) (Fin (N q.fst)) ℂ) q.snd.fst
+            MvPolynomial (Σ τ, Fin (N τ) × Fin (Fintype.card (p τ))) R)).det) ≠ 0 := by
+  let val : (Σ τ, Fin (N τ) × Fin (Fintype.card (p τ))) → R := fun q ↦
+    (1 : Matrix (Fin (N q.fst)) (Fin (N q.fst)) R) q.snd.fst
       (r q.fst ((Fintype.equivFin (p q.fst)).symm q.snd.snd))
   have heval : aeval val (∏ τ : Φ, ∏ _k : Ω τ,
-      (((1 : Matrix (Fin (N τ)) (Fin (N τ)) ℂ).submatrix (r τ) id).map C *
+      (((1 : Matrix (Fin (N τ)) (Fin (N τ)) R).submatrix (r τ) id).map C *
         Matrix.of fun (i : Fin (N τ)) (j : p τ) ↦
           (X ⟨τ, i, Fintype.equivFin (p τ) j⟩ :
-            MvPolynomial (Σ τ, Fin (N τ) × Fin (Fintype.card (p τ))) ℂ)).det) = 1 := by
-    have h1 := map_prod_det_mul (aeval val)
-      (fun τ ↦ Matrix.of fun (i : Fin (N τ)) (j : p τ) ↦
-        (X ⟨τ, i, Fintype.equivFin (p τ) j⟩ :
-          MvPolynomial (Σ τ, Fin (N τ) × Fin (Fintype.card (p τ))) ℂ))
-      (fun τ (_ : Ω τ) ↦ (1 : Matrix (Fin (N τ)) (Fin (N τ)) ℂ).submatrix (r τ) id)
-    simp only [algebraMap_eq] at h1
-    rw [h1]
+            MvPolynomial (Σ τ, Fin (N τ) × Fin (Fintype.card (p τ))) R)).det) = 1 := by
+    rw [map_prod_det_map_C_mul]
     refine Finset.prod_eq_one fun τ _ ↦ Finset.prod_eq_one fun _ _ ↦ ?_
-    have hmul : ((1 : Matrix (Fin (N τ)) (Fin (N τ)) ℂ).submatrix (r τ) id).map (algebraMap ℂ ℂ) *
+    have hmul : ((1 : Matrix (Fin (N τ)) (Fin (N τ)) R).submatrix (r τ) id).map (algebraMap R R) *
         (Matrix.of fun (i : Fin (N τ)) (j : p τ) ↦
           (X ⟨τ, i, Fintype.equivFin (p τ) j⟩ :
-            MvPolynomial (Σ τ, Fin (N τ) × Fin (Fintype.card (p τ))) ℂ)).map (aeval val) = 1 := by
+            MvPolynomial (Σ τ, Fin (N τ) × Fin (Fintype.card (p τ))) R)).map (aeval val) = 1 := by
       ext i j; simp [val, Matrix.mul_apply, Matrix.one_apply, (hr τ).eq_iff]
     rw [hmul, det_one]
   intro h
   rw [h, map_zero] at heval
   exact zero_ne_one heval
 
-/-- **Polarisation of products of determinants.** Given finite index types `Φ`, `p τ`, `Ω τ`,
-injective maps `r τ : p τ → Fin (N τ)`, and complex matrices `η τ k : Matrix (p τ) (Fin (N τ)) ℂ`,
-there exists a finitely supported function `c : (∀ τ, unitaryGroup (Fin (N τ)) ℂ) →₀ ℂ` such that
-for every commutative `ℂ`-algebra `S` and all matrices `Y τ : Matrix (Fin (N τ)) (p τ) S`,
+/-- **Polarization of products of determinants with place-dependent row selections.** Given finite
+index types `Φ`, `p τ`, `Ω τ`, injective maps `r τ : p τ → Fin (N τ)`, and complex matrices
+`η τ k : Matrix (p τ) (Fin (N τ)) ℂ`, there exists a finitely supported function
+`c : (∀ τ, unitaryGroup (Fin (N τ)) ℂ) →₀ ℂ` such that for every commutative `ℂ`-algebra `S` and
+all matrices `Y τ : Matrix (Fin (N τ)) (p τ) S`,
 `∏ τ, ∏ k, det (η τ k * Y τ) = ∑ u, c u • ∏ τ, det (E_{r τ} * (u τ)ᵀ * Y τ) ^ |Ω τ|`,
 where `E_{r τ}` is `(1 : Matrix (Fin (N τ)) (Fin (N τ)) ℂ).submatrix (r τ) id`. -/
-theorem exists_prod_det_mul_eq_sum_unitary.{u} {Φ : Type*} [Fintype Φ]
+theorem exists_prod_det_mul_eq_sum_unitary_submatrix_one.{u} {Φ : Type*} [Fintype Φ]
     {N : Φ → ℕ} {p : Φ → Type*} [∀ τ, Fintype (p τ)] [∀ τ, DecidableEq (p τ)]
     {Ω : Φ → Type*} [∀ τ, Fintype (Ω τ)]
     {r : ∀ τ, p τ → Fin (N τ)} (hr : ∀ τ, Function.Injective (r τ))
@@ -302,9 +271,7 @@ theorem exists_prod_det_mul_eq_sum_unitary.{u} {Φ : Type*} [Fintype Φ]
     aeval fun q ↦ Y q.fst q.snd.fst ((Fintype.equivFin (p q.fst)).symm q.snd.snd)
   have hφ (ξ : ∀ τ, Ω τ → Matrix (p τ) (Fin (N τ)) ℂ) :
       φ (P ξ) = ∏ τ : Φ, ∏ k : Ω τ, ((ξ τ k).map (algebraMap ℂ S) * Y τ).det := by
-    have h1 := map_prod_det_mul φ Xmat ξ
-    simp only [algebraMap_eq] at h1
-    rw [h1]
+    rw [map_prod_det_map_C_mul]
     refine Finset.prod_congr rfl fun τ _ ↦ Finset.prod_congr rfl fun k _ ↦ ?_
     congr 2; ext i j; simp [φ, Xmat]
   have hres := congrArg φ hc.symm
@@ -313,16 +280,13 @@ theorem exists_prod_det_mul_eq_sum_unitary.{u} {Φ : Type*} [Fintype Φ]
   have hsubst :
       prodMvPolynomialMulLeft (fun τ ↦ (u τ : Matrix (Fin (N τ)) (Fin (N τ)) ℂ)ᵀ) (P η₀) =
         P fun τ k ↦ η₀ τ k * (u τ : Matrix (Fin (N τ)) (Fin (N τ)) ℂ)ᵀ := by
-    have h1 := map_prod_det_mul
-      (prodMvPolynomialMulLeft (fun τ ↦ (u τ : Matrix (Fin (N τ)) (Fin (N τ)) ℂ)ᵀ)) Xmat η₀
-    simp only [algebraMap_eq] at h1
-    rw [h1]
+    rw [map_prod_det_map_C_mul]
     refine Finset.prod_congr rfl fun τ _ ↦ Finset.prod_congr rfl fun k _ ↦ ?_
-    simp only [Matrix.map_mul, Matrix.mul_assoc]
+    simp only [algebraMap_eq, Matrix.map_mul, Matrix.mul_assoc]
     congr 2; ext i j; simp [Xmat, Matrix.mul_apply, prodMvPolynomialMulLeft_X]
   rw [map_smul, hsubst, hφ]
   simp [η₀, Finset.prod_const]
 
-end Polarisation
+end Polarization
 
 end TauCeti.DualWeylModule
