@@ -110,8 +110,7 @@ def contentRestrictColorsEquiv {ν : J →₀ ℕ} {μ : I →₀ ℕ} (hμ : ν
       (hμ ▸ rangeIdempotent_mul_contentIdempotent_embDomain f ν)
       (hμ ▸ contentIdempotent_embDomain_mul_rangeIdempotent f ν) _
       (restrictColors_rangeIdempotent f hQ)
-      (fun x y hxy => (rangeCornerEquiv f hQ).injective (by
-        simpa only [rangeCornerEquiv_apply, IsIdempotentElem.restrictCorner_apply] using hxy)),
+      (restrictCorner_restrictColors_injective f hQ),
     IsIdempotentElem.cornerAlgHom_surjective _ _ _ (restrictColors_surjective f hQ)⟩
 
 @[simp]
@@ -207,6 +206,12 @@ def algEquivCorner [Fintype I] :
     ContentQuiverHeckeAlgebra P ν ≃ₐ[k]
       (isIdempotentElem_contentIdempotent (P := P) (n := ν.degree) ν).Corner :=
   algEquivOfEmbedding (Function.Embedding.refl I) (fun _ _ => rfl) (by simp)
+
+omit [Fintype J] [DecidableEq J] in
+/-- The corner comparison is the comparison for the identity embedding of colours. -/
+theorem algEquivCorner_def [Fintype I] :
+    algEquivCorner P ν =
+      algEquivOfEmbedding (P' := P) (Function.Embedding.refl I) (fun _ _ => rfl) (by simp) := (rfl)
 
 section Corner
 

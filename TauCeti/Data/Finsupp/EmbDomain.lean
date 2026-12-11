@@ -11,7 +11,7 @@ public import Mathlib.Data.Finsupp.Basic
 # The support of a pushed-forward finitely supported function
 
 If `w = v.embDomain f` is the pushforward of `v : α →₀ M` along an embedding `f : α ↪ β`, then
-every point of the support of `w` lies in the range of `f` (`Finsupp.mem_range_embDomain_iff`).
+every point of the support of `w` lies in the range of `f` (`Finsupp.support_embDomain`).
 Inverting `f` there embeds the support of `w` back into `α`
 (`Finsupp.supportEmbeddingOfEmbDomain`), and pushing the restriction of `w` to its support forward
 along this embedding recovers `v` (`Finsupp.embDomain_subtypeDomain_supportEmbeddingOfEmbDomain`).
@@ -25,12 +25,17 @@ noncomputable section
 
 namespace Finsupp
 
-variable {α β M : Type*} [AddCommMonoid M] {f : α ↪ β} {v : α →₀ M} {w : β →₀ M}
+variable {α β M : Type*} [Zero M] {f : α ↪ β} {v : α →₀ M} {w : β →₀ M}
 
 /-- For `v.embDomain f = w`, the embedding of the support of `w` into `α` inverting `f`. -/
 def supportEmbeddingOfEmbDomain (h : v.embDomain f = w) : w.support ↪ α where
   toFun b := (Equiv.ofInjective f f.injective).symm
-    ⟨b, (mem_range_embDomain_iff f w).mp ⟨v, h⟩ b.property⟩
+    ⟨b, by
+      have hs : w.support = v.support.map f := h ▸ support_embDomain f v
+      have hb : b.val ∈ v.support.map f :=
+        Eq.mp (congrArg (fun s : Finset β => b.val ∈ s) hs) b.property
+      obtain ⟨a, -, ha⟩ := Finset.mem_map.mp hb
+      exact ⟨a, ha⟩⟩
   inj' b b' hbb' := Subtype.ext <| by
     simpa only [Equiv.apply_ofInjective_symm] using congrArg f hbb'
 
@@ -43,20 +48,19 @@ theorem apply_supportEmbeddingOfEmbDomain (h : v.embDomain f = w) (b : w.support
 `supportEmbeddingOfEmbDomain` recovers `v`. -/
 theorem embDomain_subtypeDomain_supportEmbeddingOfEmbDomain (h : v.embDomain f = w) :
     (w.subtypeDomain (· ∈ w.support)).embDomain (supportEmbeddingOfEmbDomain h) = v := by
-  ext a
-  by_cases ha : ∃ b, supportEmbeddingOfEmbDomain h b = a
-  · obtain ⟨b, rfl⟩ := ha
-    rw [embDomain_apply_self, subtypeDomain_apply]
-    conv_lhs => rw [← apply_supportEmbeddingOfEmbDomain h b]
-    generalize supportEmbeddingOfEmbDomain h b = a
-    subst h
-    exact embDomain_apply_self f v a
-  · simp only [embDomain_apply, ha, dite_false]
-    rw [eq_comm, ← notMem_support_iff]
-    intro hva
-    have hfa : f a ∈ w.support := by
-      rw [← h, support_embDomain]
-      exact Finset.mem_map_of_mem f hva
-    exact ha ⟨⟨f a, hfa⟩, f.injective (apply_supportEmbeddingOfEmbDomain h _)⟩
+  classical
+  apply embDomain_injective f
+  have hf : (supportEmbeddingOfEmbDomain h).trans f = Function.Embedding.subtype _ :=
+    Function.Embedding.ext (apply_supportEmbeddingOfEmbDomain h)
+  calc
+    _ = (w.subtypeDomain (· ∈ w.support)).embDomain
+        ((supportEmbeddingOfEmbDomain h).trans f) := by
+      ext b
+      simp only [embDomain_apply, Function.Embedding.trans_apply]
+      split_ifs <;> grind
+    _ = w := by
+      rw [hf, ← extendDomain_eq_embDomain_subtype]
+      exact extendDomain_subtypeDomain w (fun _ ha => ha)
+    _ = v.embDomain f := h.symm
 
 end Finsupp

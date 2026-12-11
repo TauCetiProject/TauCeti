@@ -380,6 +380,14 @@ theorem rangeCornerEquiv_apply (x : (isIdempotentElem_rangeIdempotent P (n := n)
     rangeCornerEquiv f hQ x = restrictColors f hQ x.val := by
   simp [rangeCornerEquiv]
 
+/-- Colour restriction is injective on the corner of the range idempotent. -/
+theorem restrictCorner_restrictColors_injective :
+    Function.Injective ((isIdempotentElem_rangeIdempotent P (n := n) f).restrictCorner
+      (restrictColors f hQ) (restrictColors_rangeIdempotent f hQ)) := by
+  intro x y hxy
+  apply (rangeCornerEquiv f hQ).injective
+  simpa only [rangeCornerEquiv_apply, IsIdempotentElem.restrictCorner_apply] using hxy
+
 @[simp]
 theorem val_rangeCornerEquiv_symm_e (j : Fin n → J) :
     ((rangeCornerEquiv f hQ).symm (e j)).val = e (f ∘ j) := by
