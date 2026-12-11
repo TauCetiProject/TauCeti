@@ -7,7 +7,11 @@ module
 
 public import Mathlib.MeasureTheory.Group.Measure
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+public import Mathlib.Probability.Moments.SubGaussian
 public import Mathlib.Probability.Moments.Variance
+import Mathlib.Analysis.SpecialFunctions.Exponential
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Series
+import TauCeti.Data.Nat.Factorial.DoubleFactorial
 
 /-!
 # The sparse sign distribution
@@ -30,6 +34,11 @@ the sparse random projections of Achlioptas: it is symmetric, its mean is `0`, i
   `∫ x ^ (2 m)` is `3 ^ (m - 1)`.
 * `TauCeti.Probability.integral_pow_sparseSignMeasure_of_odd`: the odd moments are `0`.
 * `TauCeti.Probability.variance_id_sparseSignMeasure`: the variance is `1`.
+* `TauCeti.Probability.mgf_id_sparseSignMeasure`: the moment generating function is
+  `t ↦ 2 / 3 + cosh (√3 t) / 3`.
+* `TauCeti.Probability.hasSubgaussianMGF_id_sparseSignMeasure`: the law is sub-Gaussian with
+  variance proxy `1`, the variance of the standard Gaussian law: its moment generating function is
+  at most `exp (t ^ 2 / 2)`.
 
 ## References
 
@@ -42,6 +51,7 @@ public section
 noncomputable section
 
 open MeasureTheory ProbabilityTheory Real
+open scoped Nat
 
 namespace TauCeti.Probability
 
@@ -138,5 +148,42 @@ theorem integral_pow_four_sparseSignMeasure : ∫ x : ℝ, x ^ 4 ∂sparseSignMe
 theorem variance_id_sparseSignMeasure : variance id sparseSignMeasure = 1 := by
   rw [variance_eq_integral measurable_id.aemeasurable]
   simp
+
+/-- The moment generating function of the sparse sign law is `t ↦ 2 / 3 + cosh (√3 t) / 3`. -/
+theorem mgf_id_sparseSignMeasure (t : ℝ) :
+    mgf id sparseSignMeasure t = 2 / 3 + cosh (√3 * t) / 3 := by
+  rw [mgf, integral_sparseSignMeasure, cosh_eq]
+  simp only [id_eq, smul_eq_mul, mul_zero, exp_zero]
+  ring_nf
+
+/-- The moment generating function of the sparse sign law is at most `exp (t ^ 2 / 2)`, the
+moment generating function of the standard Gaussian law. The power series of the two sides are
+compared term by term: `3 ^ (n - 1) / (2n)! ≤ 1 / (2 ^ n n!)` since `3 ^ (n - 1) ≤ (2n - 1)‼`. -/
+theorem mgf_id_sparseSignMeasure_le (t : ℝ) : mgf id sparseSignMeasure t ≤ exp (t ^ 2 / 2) := by
+  have hcosh := ((hasSum_cosh (√3 * t)).div_const 3).add (hasSum_ite_eq 0 (2 / 3 : ℝ))
+  have hexp := NormedSpace.expSeries_div_hasSum_exp (t ^ 2 / 2)
+  rw [← exp_eq_exp_ℝ] at hexp
+  rw [mgf_id_sparseSignMeasure, add_comm]
+  refine hasSum_le (fun n ↦ ?_) hcosh hexp
+  rcases n with _ | m
+  · norm_num
+  have hfact : (((2 * (m + 1))! : ℕ) : ℝ) = 2 ^ (m + 1) * (m + 1)! * (2 * (m + 1) - 1)‼ := by
+    exact_mod_cast Nat.factorial_two_mul_eq_mul_doubleFactorial (m + 1)
+  have h3 : (3 : ℝ) ^ m ≤ (2 * (m + 1) - 1)‼ := by
+    exact_mod_cast Nat.three_pow_sub_one_le_doubleFactorial_two_mul_sub_one (m + 1)
+  have hpow : (√3 * t) ^ (2 * (m + 1)) = 3 * 3 ^ m * (t ^ 2) ^ (m + 1) := by
+    rw [pow_mul, mul_pow, sq_sqrt (by norm_num : (0 : ℝ) ≤ 3), mul_pow, pow_succ 3 m]
+    ring
+  have hT : 0 ≤ (t ^ 2) ^ (m + 1) := by positivity
+  have hA : (0 : ℝ) < 2 ^ (m + 1) * (m + 1)! := by positivity
+  rw [ite_eq_right (Nat.succ_ne_zero m), add_zero, hpow, hfact, div_pow]
+  simp only [div_div]
+  rw [div_le_div_iff₀ (by positivity) (by positivity)]
+  nlinarith [mul_le_mul_of_nonneg_right h3 (mul_nonneg hT hA.le)]
+
+/-- The sparse sign law is sub-Gaussian with variance proxy `1`. -/
+theorem hasSubgaussianMGF_id_sparseSignMeasure : HasSubgaussianMGF id 1 sparseSignMeasure :=
+  ⟨fun _ ↦ integrable_sparseSignMeasure _, fun t ↦ by
+    simpa using mgf_id_sparseSignMeasure_le t⟩
 
 end TauCeti.Probability
