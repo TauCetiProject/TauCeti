@@ -91,6 +91,13 @@ theorem isPullback_whiskerLeft (G : Over S) {A B : Over S} (p : A ⟶ B) :
   simpa only [Over.whiskerLeft_left_fst, Over.w] using
     (IsPullback.of_hasPullback G.hom A.hom).flip
 
+/-- Whiskering on the right in the slice is pullback along the first product projection. -/
+theorem isPullback_whiskerRight {X Y : Over S} (g : X ⟶ Y) (Z : Over S) :
+    IsPullback (pullback.fst X.hom Z.hom) (g ▷ Z).left g.left
+      (pullback.fst Y.hom Z.hom) := by
+  refine IsPullback.of_bot ?_ (Over.whiskerRight_left_fst g).symm (.of_hasPullback _ _)
+  simpa only [Over.whiskerRight_left_snd, Over.w] using IsPullback.of_hasPullback X.hom Z.hom
+
 /-- The pullback of two sections `a` and `b` over the same base has equal projections to that base,
 so the map it induces to `pullback D.hom D'.hom` is the first projection followed by the pairing
 of `a` and `b`. Composing with any morphism out of `D ⊗ D'` evaluates it on this pairing. -/
