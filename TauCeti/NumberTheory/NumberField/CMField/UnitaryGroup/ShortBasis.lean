@@ -21,7 +21,7 @@ field, the rank, and the dual index, not on the lattice itself. This lets an arg
 Hermitian lattices of fixed rank and dual index reduces to counting bounded Gram matrices of
 such bases.
 
-The lattice `Λ_V` of a space of signs `(1, …, 1)` contains its Hermitian dual, so the dual index is
+The lattice `Λ_V` of a space of signs `(1, …, 1)` is its own Hermitian dual, so the dual index is
 `1` and the bound depends only on the field and the rank
 (`TauCeti.FramedHermitianSpace.exists_basis_mem_lattice_norm_traceCoords_sq_le`).
 
@@ -98,10 +98,8 @@ theorem exists_basis_mem_lattice_norm_traceCoords_sq_le
     ∃ b : Basis ι E (ι → E), ∀ i, b i ∈ V.lattice ∧ ‖V.traceCoords (b i)‖ ^ 2 ≤
       (finrank ℚ E : ℝ) * (Fintype.card ι : ℝ) ^ 2 *
         (((discr E).natAbs : ℝ) ^ 2) ^ ((finrank ℚ E : ℝ)⁻¹) := by
-  -- `Λ_V` contains its hermitian dual, so the dual index is `1`.
-  have h := V.exists_basis_traceCoords_sq_le_discr_relIndex V.lattice
-  rwa [AddSubgroup.relIndex_eq_one.mpr (Submodule.toAddSubgroup_mono V.gramDual_lattice_le),
-    Nat.cast_one, mul_one] at h
+  simpa only [V.gramDual_lattice, AddSubgroup.relIndex_self, Nat.cast_one, mul_one] using
+    V.exists_basis_traceCoords_sq_le_discr_relIndex V.lattice
 
 /-- The explicit short-basis bound of `exists_basis_traceCoords_sq_le_discr_relIndex`,
 named for reference: `[E : ℚ] * k² * (|disc E|² * [Lᵛ : L ∩ Lᵛ]) ^ (1 / [E : ℚ])`. -/

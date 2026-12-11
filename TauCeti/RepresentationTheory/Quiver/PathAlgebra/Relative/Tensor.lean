@@ -45,23 +45,32 @@ local notation "J" => Σ a b : Q, a ⟶ b
 local notation "S" => Q → k
 local notation "V" => ArrowBimodule k Q
 
-/-- Coordinatewise scalar multiplication, shared by the natural, integer and ground actions. -/
-def scalarAction (R : Type*) [SMul R k] (r : R) (x : V) : V := fun a ↦ r • x a
+/-- Coordinates of any arrow vector. -/
+def coord (x : V) (a : J) : k := x a
+
+/-- The arrow vector with the given coordinates. -/
+def ofCoord (f : J → k) : V := f
+
+/-- Reading a coordinate of the constructed vector recovers the given coordinate. -/
+@[simp] theorem coord_ofCoord (f : J → k) (a : J) : coord k Q (ofCoord k Q f) a = f a := (rfl)
+
+/-- Constructing a vector from its coordinates recovers the original vector. -/
+@[simp] theorem ofCoord_coord (x : V) : ofCoord k Q (coord k Q x) = x := (rfl)
 
 instance [AddCommMonoid k] : AddCommMonoid V where
   __ := (inferInstanceAs (AddCommMonoid (J → k)) : AddCommMonoid V)
-  nsmul := scalarAction k Q ℕ
+  nsmul := fun n x ↦ ofCoord k Q (fun a ↦ n • coord k Q x a)
   nsmul_zero := by intro x; funext a; exact zero_nsmul (x a)
   nsmul_succ := by intro n x; funext a; exact succ_nsmul (x a) n
 
 instance [AddCommGroup k] : AddCommGroup V where
   __ := (inferInstanceAs (AddCommGroup (J → k)) : AddCommGroup V)
-  zsmul := scalarAction k Q ℤ
+  zsmul := fun n x ↦ ofCoord k Q (fun a ↦ n • coord k Q x a)
   zsmul_zero' := by intro x; funext a; exact zero_zsmul (x a)
   zsmul_succ' := by
     intro n x
     funext a
-    -- Unfold the shared coordinate action and the successor cast to use scalar laws in k.
+    -- Write the successor cast as a sum to use scalar laws in k.
     change ((n : ℤ) + 1) • x a = (n : ℤ) • x a + x a
     rw [add_smul, one_smul]
   zsmul_neg' := by intro n x; funext a; exact neg_zsmul (x a) (Int.ofNat (n + 1))
@@ -82,9 +91,6 @@ local instance tensorFintypeVertices [Finite Q] : Fintype Q := Fintype.ofFinite 
 local notation "vertices" =>
   (CompleteOrthogonalIdempotents.linearCombinationAlgHom (R := k)
     (completeOrthogonalIdempotents_vertexIdempotent k Q))
-
-/-- Coordinates of any arrow vector. -/
-def coord (x : V) (a : J) : k := x a
 
 variable {k Q} in
 /-- Arrow vectors are equal when their coordinates agree on every arrow. -/
@@ -123,17 +129,13 @@ def arrow [Zero k] [One k] (a : J) : V :=
     coord k Q (arrow k Q a) b = if b = a then 1 else 0 := by
   by_cases h : b = a <;> simp [coord, arrow, h]
 
-/-- Evaluate a vertex scalar at the target of every arrow. -/
-def targetMap [NonAssocSemiring k] : S →+* (J → k) :=
-  RingHom.pi fun a ↦ Pi.evalRingHom (fun _ : Q ↦ k) a.2.1
-
 section Semiring
 
 variable [Semiring k]
 
--- Sharing the action field preserves the canonical numeric actions on the opaque carrier.
+-- Use the same coordinatewise formula as the canonical natural and integer actions.
 instance (priority := 1100) : Module k V where
-  smul := scalarAction k Q k
+  smul := fun r x ↦ ofCoord k Q (fun a ↦ r • coord k Q x a)
   one_smul := by intro x; funext a; exact one_smul k (x a)
   mul_smul := by intro r s x; funext a; exact mul_smul r s (x a)
   smul_zero := by intro r; funext _; exact smul_zero r
@@ -165,7 +167,8 @@ theorem sum_coord_smul_arrow [Fintype (Σ a b : Q, a ⟶ b)] (x : V) :
     Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte]
 
 instance : Module S V :=
-  letI : Module S (J → k) := Module.compHom (J → k) (targetMap k Q)
+  letI : Module S (J → k) := Module.compHom (J → k) <|
+    RingHom.pi fun a : J ↦ Pi.evalRingHom (fun _ : Q ↦ k) a.2.1
   inferInstanceAs (Module S (J → k))
 
 instance : IsScalarTower k S V := ⟨fun c s x ↦ funext fun a ↦ mul_assoc c (s a.2.1) (x a)⟩
@@ -216,13 +219,10 @@ section CommSemiring
 
 variable [CommSemiring k]
 
-/-- Evaluate an opposite vertex scalar at the source of every arrow. -/
-def sourceMap : Sᵐᵒᵖ →+* (J → k) :=
-  RingHom.pi fun a ↦ (Pi.evalRingHom (fun _ : Q ↦ k) a.1).comp
-    (RingEquiv.toOpposite S).symm.toRingHom
-
 instance : Module Sᵐᵒᵖ V :=
-  letI : Module Sᵐᵒᵖ (J → k) := Module.compHom (J → k) (sourceMap k Q)
+  letI : Module Sᵐᵒᵖ (J → k) := Module.compHom (J → k) <|
+    RingHom.pi fun a : J ↦ (Pi.evalRingHom (fun _ : Q ↦ k) a.1).comp
+      (RingEquiv.toOpposite S).symm.toRingHom
   inferInstanceAs (Module Sᵐᵒᵖ (J → k))
 
 instance : IsScalarTower k Sᵐᵒᵖ V :=

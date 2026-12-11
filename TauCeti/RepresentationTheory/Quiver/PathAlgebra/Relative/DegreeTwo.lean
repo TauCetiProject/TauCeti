@@ -168,6 +168,17 @@ def degreeTwoPathEquiv : T ≃ₗ[k] grade k Q 2 := by
 theorem degreeTwoPathEquiv_apply (z : T) : degreeTwoPathEquiv k Q z = degreeTwoPath k Q z :=
   (rfl)
 
+/-- The equivalence sends a pure arrow tensor to the product of its arrows. -/
+@[simp] theorem degreeTwoPathEquiv_tmul (a b : J) :
+    (degreeTwoPathEquiv k Q (tm (vOf a) (vOf b)) : P) = ofArrow a.2.2 * ofArrow b.2.2 :=
+  degreeTwoPath_tmul k Q a b
+
+/-- A composable pure arrow tensor maps to the corresponding length-two basis path. -/
+@[simp] theorem degreeTwoPathEquiv_tmul_composable {i j l : Q} (a : i ⟶ j) (b : j ⟶ l) :
+    degreeTwoPathEquiv k Q (tm (vOf ⟨j, l, b⟩) (vOf ⟨i, j, a⟩)) =
+      gradeBasis k Q 2 ⟨⟨i, l, a.toPath.cons b⟩, rfl⟩ :=
+  degreeTwoPath_composable k Q a b
+
 /-- The inverse sends a length-two basis path to its outer arrow tensored with its inner arrow. -/
 @[simp] theorem degreeTwoPathEquiv_symm_gradeBasis {i j l : Q} (a : i ⟶ j) (b : j ⟶ l) :
     (degreeTwoPathEquiv k Q).symm (gradeBasis k Q 2 ⟨⟨i, l, a.toPath.cons b⟩, rfl⟩) =
