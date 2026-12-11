@@ -12,7 +12,9 @@ public import TauCeti.Analysis.Complex.Fuchsian.Cusp.Automorphy.Basic
 public import TauCeti.Analysis.Complex.RiemannSurface.Differential.Pullback
 public import TauCeti.Analysis.Complex.RiemannSurface.FunctionField.Order
 import TauCeti.Analysis.Complex.Fuchsian.Compactification.Meromorphic
+import TauCeti.Analysis.Complex.Fuchsian.Covolume
 import TauCeti.Analysis.Complex.Fuchsian.Elliptic.Finite
+import TauCeti.Analysis.Complex.RiemannSurface.LocalNormalForm
 import TauCeti.Analysis.Complex.UpperHalfPlane.Manifold
 import TauCeti.Analysis.Complex.UpperHalfPlane.SmulDeriv
 
@@ -69,6 +71,17 @@ private theorem mdifferentiable_proj :
       (ofQuotient (Quotient.mk (orbitRel Γ ℍ) σ) : Γ.CompactifiedQuotient) :=
   (mdifferentiable_ofQuotient (Γ := Γ)).comp (mdifferentiable_quotientMk Γ)
 
+/-- The projection `π : ℍ → X(Γ)` sends punctured neighbourhoods of `τ` to punctured
+neighbourhoods of `π τ`. -/
+theorem tendsto_ofQuotient_mk_nhdsNE (τ : ℍ) :
+    Tendsto (fun σ : ℍ ↦ (ofQuotient (Quotient.mk (orbitRel Γ ℍ) σ) : Γ.CompactifiedQuotient))
+      (𝓝[≠] τ) (𝓝[≠] (ofQuotient (Quotient.mk _ τ))) := by
+  obtain ⟨σ₁, σ₂, hσ⟩ := exists_ofQuotient_mk_ne Γ
+  refine tendsto_nhdsWithin_iff.2
+    ⟨mdifferentiable_proj.continuous.continuousAt.tendsto.mono_left nhdsWithin_le_nhds, ?_⟩
+  exact eventually_apply_ne_of_ne_const mdifferentiable_proj (y₀ := ofQuotient (Quotient.mk _ τ))
+    (fun h ↦ hσ ((congrFun h σ₁).trans (congrFun h σ₂).symm)) τ
+
 /-- **The weight-two transformation law.** -/
 theorem pullbackCoeff_smul {g : SL(2, ℝ)} (hg : (g : PSL(2, ℝ)) ∈ Γ) (τ : ℍ) :
     pullbackCoeff ω (g • τ) =
@@ -118,6 +131,29 @@ theorem meromorphicAt_pullbackCoeff {τ : ℍ}
     Γ.CompactifiedQuotient)) (x := τ) hω (.of_forall fun σ ↦ mdifferentiable_proj σ)
   rw [OneForm.meromorphicAt_def] at h
   exact h.congr ((coeff_eventuallyEq_pullbackCoeff ω τ).symm.filter_mono nhdsWithin_le_nhds)
+
+/-- The coefficient of the pullback is holomorphic where `ω` is. -/
+theorem mdifferentiableAt_pullbackCoeff {τ : ℍ}
+    (hω : ω.HolomorphicAt (ofQuotient (Quotient.mk _ τ))) :
+    MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) (pullbackCoeff ω) τ := by
+  have h := OneForm.HolomorphicAt.pullback (f := fun σ : ℍ ↦ (ofQuotient (Quotient.mk _ σ) :
+    Γ.CompactifiedQuotient)) (x := τ) hω (.of_forall fun σ ↦ mdifferentiable_proj σ)
+  rw [OneForm.holomorphicAt_def] at h
+  rw [TauCeti.mdifferentiableAt_iff_differentiableAt_comp_extChartAt_symm]
+  simpa using (h.congr (coeff_eventuallyEq_pullbackCoeff ω τ).symm).differentiableAt
+
+/-- The coefficient of `π^* η` at `τ` depends only on the value of `η` at `π τ`: if
+`η (π τ) = c • ω (π τ)`, then the coefficient of `π^* η` at `τ` is `c` times that of `π^* ω`. -/
+theorem pullbackCoeff_eq_mul_of_apply_eq_smul {η : OneForm Γ.CompactifiedQuotient} {τ : ℍ}
+    {c : ℂ} (h : η (ofQuotient (Quotient.mk _ τ)) = c • ω (ofQuotient (Quotient.mk _ τ))) :
+    pullbackCoeff η τ = c * pullbackCoeff ω τ := by
+  have he : chartAt ℂ τ ∈ IsManifold.maximalAtlas 𝓘(ℂ) 1 ℍ := chart_mem_maximalAtlas τ
+  have hω := (OneForm.coeff_eq_iff (ω.pullback fun σ : ℍ ↦
+    (ofQuotient (Quotient.mk (orbitRel Γ ℍ) σ) : Γ.CompactifiedQuotient)) he
+    (mem_chart_source ℂ τ) (c := pullbackCoeff ω τ)).mp rfl
+  rw [pullbackCoeff, OneForm.coeff_eq_iff _ he (mem_chart_source ℂ τ), mul_smul, hω]
+  refine ContinuousLinearMap.ext fun v ↦ ?_
+  simp [h]
 
 /-- **The order of the coefficient at an interior point.** If the stabilizer of `τ` has order
 `e`, then `ord_τ f = e · ord_{π τ} ω + e - 1`. -/
