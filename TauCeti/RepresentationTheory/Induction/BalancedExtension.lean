@@ -72,6 +72,8 @@ private noncomputable def indInclude :
     induction r using MonoidAlgebra.induction_linear with
     | zero =>
       intro m
+      -- The `asModule` action does not match `zero_smul`'s pattern, so it is
+      -- restated as `hz` (direct `simp`/`rw` closes fail on this goal).
       have hz : ∀ x : (Representation.ind φ
           (Representation.ofModule' (k := k) (G := H) M)).asModule,
           (0 : k[G]) • x = 0 := fun x => zero_smul _ _
@@ -306,8 +308,7 @@ noncomputable def _root_.MonoidHom.indAsModuleEquivBalancedExtension :
       have h1p : indFwd φ (BalancedExtension.tmul
           (MonoidAlgebra.mapDomainRingHom k φ) (1 : k[G]) p) =
           Representation.IndV.mk φ (Representation.ofModule' (k := k) (G := H) M) 1 p := by
-        rw [indFwd_tmul, map_one]
-        rfl
+        rw [indFwd_tmul, map_one, one_apply_eq_self]
       -- The change unfolds the equivalence applied after its own inverse into
       -- `indInv φ ∘ indFwd φ`, through `indInvK0_apply`.
       change indInv φ (indFwd φ (BalancedExtension.tmul

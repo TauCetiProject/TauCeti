@@ -96,10 +96,8 @@ theorem _root_.Subgroup.cartanMap_comp_projIndK0 :
   let : Module k P.obj := Module.restrictScalars k k[↥S] P.obj
   have : IsScalarTower k k[↥S] P.obj := IsScalarTower.restrictScalars k k[↥S] P.obj
   have hPfin : Module.Finite k[↥S] P.obj := (finiteProjectiveModules_iff.mp P.property).1
+  -- `hfinK`: instance search for the `indK0_of_asModule_of_equiv` rewrite.
   have hfinK : Module.Finite k P.obj := Module.Finite.trans k[↥S] P.obj
-  have _hfinBEk : Module.Finite k
-      (BalancedExtension (MonoidAlgebra.mapDomainRingHom k S.subtype) P.obj) :=
-    Module.Finite.trans k[G] _
   have eG : (Representation.ofModule' (k := k) (G := G)
       (BalancedExtension (MonoidAlgebra.mapDomainRingHom k S.subtype) P.obj)).asModule
       ≃ₗ[k[G]] BalancedExtension (MonoidAlgebra.mapDomainRingHom k S.subtype) P.obj :=
