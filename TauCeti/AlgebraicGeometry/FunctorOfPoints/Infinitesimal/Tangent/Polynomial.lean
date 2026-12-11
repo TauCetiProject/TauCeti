@@ -101,14 +101,15 @@ theorem isTangentPoly_forgetSMul (l a : k) :
   rwa [LinearMap.projectiveCharpolyRev_smul_id, finrank_self, pow_one] at h
 
 /-- **Coincident tangent vectors are trivial.** For tangent data `(T, v, A)` with
-`det (1 - A) ≠ 0` (for a tangent polynomial `P`, this is `P (1) ≠ 0`), a tangent vector `f x` with
-`c (f x) = u (f x)` has `x = 0`: then `x = A x`, and `1 - A` is invertible. -/
+`det (1 - A) ≠ 0` (implied by `P (1) ≠ 0` for a tangent polynomial `P` with these tangent data),
+a tangent vector `f x` with `c (f x) = u (f x)` has `x = 0`. -/
 theorem eq_zero_of_app_tangentFamily_eq {T : Type u} [AddCommGroup T] [Module k T]
     [FiniteDimensional k T] {v : W.obj (sqZeroExt (.of k k) (Dual k T))} {A : Module.End k T}
     (hc : Function.Injective (c.app _ ∘ W.tangentFamily v))
     (hu : ∀ x, u.app _ (W.tangentFamily v x) = c.app _ (W.tangentFamily v (A x)))
     (hA : (1 - A).det ≠ 0) {x : T}
     (hx : c.app _ (W.tangentFamily v x) = u.app _ (W.tangentFamily v x)) : x = 0 := by
+  -- a coincidence is fixed by `A`, and `1 - A` is injective
   have hxA : x = A x := hc (hx.trans (hu x))
   have hinj : Function.Injective (1 - A : Module.End k T) :=
     Module.End.isUnit_iff _ |>.1 ((LinearMap.isUnit_iff_isUnit_det _).2 hA.isUnit) |>.1
