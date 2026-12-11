@@ -5,11 +5,18 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.FreeModule.Basic
 public import TauCeti.NumberTheory.Padics.PadicInt.Basic
 public import TauCeti.RingTheory.TensorProduct.IsDomain
+import Mathlib.RingTheory.TensorProduct.Free
+import TauCeti.Algebra.Module.Submodule.Pointwise.SMulTop
+import TauCeti.NumberTheory.Padics.RingHoms
+import TauCeti.RingTheory.Ideal.Operations
 
 /-!
-# A kernel in the algebraic tensor square of the p-adic integers
+# Tensor products with the p-adic integers over `ℤ`
+
+## A kernel in the algebraic tensor square
 
 For a p-adic integer `a` whose image in `ℚ_[p]` is irrational, the tensor
 `a ⊗ 1 - 1 ⊗ a` is nonzero in `ℤ_[p] ⊗[ℤ] ℤ_[p]`. Its image in
@@ -19,6 +26,13 @@ Multiplication kills this tensor, so multiplication is not an isomorphism onto
 algebraic tensor products with multiplicative p-adic completions.
 
 We use `TauCeti.tmul_one_add_smul_one_tmul_ne_zero` for the separation argument.
+
+## Reduction of `ℤ_[p] ⊗[ℤ] M` modulo powers of `p`
+
+For an abelian group `M`, the image of `M` is dense in `ℤ_[p] ⊗[ℤ] M`: every tensor is
+`1 ⊗ₜ w` modulo `p ^ m` (`PadicInt.exists_eq_one_tmul_add_pow_smul`). For free `M`, divisibility
+by `p` of `1 ⊗ₜ x` in the tensor product forces divisibility of `x` by `p` in `M`
+(`PadicInt.exists_eq_smul_of_one_tmul_eq_smul`).
 
 ## References
 
@@ -52,5 +66,45 @@ theorem lmul'_not_injective (p : ℕ) [Fact p.Prime] :
   obtain ⟨a, ha⟩ := exists_coe_notMem_range_algebraMap p
   intro h
   exact tmul_one_sub_one_tmul_ne_zero a ha (h (by simp))
+
+section Reduction
+
+variable {M : Type*} [AddCommGroup M]
+
+open TensorProduct
+
+/-- **Density of `M` in `ℤ_[p] ⊗[ℤ] M`.** Every tensor of `ℤ_[p] ⊗[ℤ] M` is congruent to an
+element `1 ⊗ₜ w` of `M` modulo `p ^ m`. This is the analogue, for `ℤ_[p] ⊗[ℤ] M`, of the density
+argument `Submodule.exists_eq_one_tmul_add_pow_smul` for lattice localizations. -/
+theorem exists_eq_one_tmul_add_pow_smul (x : ℤ_[p] ⊗[ℤ] M) (m : ℕ) :
+    ∃ (w : M) (t : ℤ_[p] ⊗[ℤ] M), x = 1 ⊗ₜ w + (p : ℤ_[p]) ^ m • t := by
+  induction x using TensorProduct.inductionOn with
+  | tmul a y =>
+    obtain ⟨c, hc⟩ := dvd_sub_appr a m
+    have ha : a = (a.appr m : ℤ) • (1 : ℤ_[p]) + (p : ℤ_[p]) ^ m • c := by simp [← hc]
+    refine ⟨(a.appr m : ℤ) • y, c ⊗ₜ y, ?_⟩
+    rw [smul_tmul', ← smul_tmul, ← add_tmul, ← ha]
+  | add x y hx hy =>
+    obtain ⟨w, t, rfl⟩ := hx
+    obtain ⟨w', t', rfl⟩ := hy
+    exact ⟨w + w', t + t', by rw [tmul_add, smul_add]; abel⟩
+
+/-- For a free `ℤ`-module `M`, if `1 ⊗ₜ x` is divisible by `p` in `ℤ_[p] ⊗[ℤ] M`, then `x` is
+divisible by `p` in `M`. -/
+theorem exists_eq_smul_of_one_tmul_eq_smul [Module.Free ℤ M] {x : M} {z : ℤ_[p] ⊗[ℤ] M}
+    (h : (1 : ℤ_[p]) ⊗ₜ[ℤ] x = (p : ℤ_[p]) • z) : ∃ y, x = (p : ℤ) • y := by
+  let b := Module.Free.chooseBasis ℤ M
+  let B := Algebra.TensorProduct.basis ℤ_[p] b
+  have hx : x ∈ Ideal.span {(p : ℤ)} • (⊤ : Submodule ℤ M) := b.mem_smul_top_iff.2 fun i ↦ by
+    have hi := congr($(congrArg B.repr h) i)
+    simp only [B, Algebra.TensorProduct.basis_repr_tmul, one_smul, Finsupp.mapRange_apply,
+      algebraMap_int_eq, eq_intCast, map_smul, Finsupp.smul_apply, smul_eq_mul] at hi
+    rw [Ideal.mem_span_singleton, ← norm_int_lt_one_iff_dvd, norm_lt_one_iff_dvd]
+    exact ⟨_, hi⟩
+  rw [Submodule.ideal_span_singleton_smul, Submodule.mem_smul_top_iff_exists] at hx
+  obtain ⟨y, hy⟩ := hx
+  exact ⟨y, hy.symm⟩
+
+end Reduction
 
 end PadicInt
