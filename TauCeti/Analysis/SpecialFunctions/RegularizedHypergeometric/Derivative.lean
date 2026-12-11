@@ -32,6 +32,8 @@ second-order equations of the particular solutions of inhomogeneous Bessel equat
 
 * `Complex.sub_one_mul_regularizedHGFun_add_mul_deriv_of_mem_right`: the lowering relation for a
   lower parameter.
+* `Complex.hasSum_mul_deriv_regularizedHGFun`: on the unit disk, `z 𝐅′(𝐚; 𝐛; z)` is the series
+  `∑ₙ n cₙ zⁿ`, when there is at most one more upper than lower parameter.
 
 ## References
 
@@ -65,5 +67,22 @@ theorem sub_one_mul_regularizedHGFun_add_mul_deriv_of_mem_right {a b : Multiset 
     ((hasSum_regularizedHGFun hcard z).congr_fun fun n => ?_)
   rw [← mul_regularizedHGFunCoeff_of_mem_right a n hu]
   ring
+
+/-- When there is at most one more upper than lower parameter, on the open unit disk `z` times the
+derivative of Mathlib's series `regularizedHGFun a b` is the sum of the series `∑ₙ n cₙ zⁿ`, where
+`cₙ` are its coefficients. -/
+theorem hasSum_mul_deriv_regularizedHGFun {a b : Multiset ℂ} (h : a.card ≤ b.card + 1)
+    {z : ℂ} (hz : ‖z‖ < 1) :
+    HasSum (fun n : ℕ => n * regularizedHGFunCoeff a b n * z ^ n)
+      (z * deriv (regularizedHGFun a b) z) := by
+  have h' : (a.map (· + 1)).card ≤ (b.map (· + 1)).card + 1 := by simpa using h
+  rw [deriv_regularizedHGFun (enorm_lt_radius_regularizedHGFunSeries_of_card_le_add_one h hz)]
+  refine (hasSum_nat_add_iff' 1).mp ?_
+  simp only [Finset.range_one, Finset.sum_singleton, CharP.cast_eq_zero, zero_mul, sub_zero]
+  rw [← mul_assoc]
+  refine ((hasSum_regularizedHGFun_of_card_le_add_one h' hz).mul_left (z * a.prod)).congr_fun
+    fun n => ?_
+  push_cast
+  linear_combination z ^ (n + 1) * mul_regularizedHGFunCoeff (a := a) (b := b) n
 
 end Complex

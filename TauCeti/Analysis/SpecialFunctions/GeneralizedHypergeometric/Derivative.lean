@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.SpecialFunctions.GeneralizedHypergeometric.EulerIntegral
 import TauCeti.Analysis.Calculus.IteratedDeriv.Basic
 import TauCeti.Analysis.Complex.SlitPlane
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Derivative
 
 /-!
 # Derivatives of the principal branch of the generalized hypergeometric function
@@ -15,7 +16,7 @@ import TauCeti.Analysis.Complex.SlitPlane
 Let `p = a.card` and `q = b.card` with `p ≤ q + 1`. The regularized function
 `𝐅(𝐚; 𝐛; ·) = Complex.regularizedGeneralizedHypergeometric a b` is holomorphic on its domain
 `Complex.hgDomain a b`: the cut plane `{z | 1 - z ∈ slitPlane}` when `p = q + 1`, and the whole
-plane otherwise. On this domain its derivatives are again regularized functions, for all
+plane when `p ≤ q`. On this domain its derivatives are again regularized functions, for all
 parameters (DLMF 16.3.1 in regularized form):
 
 ```text
@@ -44,7 +45,6 @@ parameter needs to avoid the poles of `Γ`, because the functions are regularize
 
 ## Main definitions
 
-* `Complex.hgDomain a b`: the domain of `𝐅(𝐚; 𝐛; ·)`.
 * `Complex.thetaShift c g`: the function `z ↦ z g′(z) + c g(z)`, that is `(ϑ + c) g`.
 
 ## Main results
@@ -80,16 +80,6 @@ open scoped Topology
 
 namespace Complex
 
-/-- The domain of `𝐅(𝐚; 𝐛; ·)`: the cut plane `{z | 1 - z ∈ slitPlane}` when there is exactly one
-more upper than lower parameter, and the whole plane otherwise. -/
-def hgDomain (a b : Multiset ℂ) : Set ℂ :=
-  {z | a.card = b.card + 1 → 1 - z ∈ slitPlane}
-
-/-- The defining formula of `Complex.hgDomain`. -/
-theorem hgDomain_def (a b : Multiset ℂ) :
-    hgDomain a b = {z | a.card = b.card + 1 → 1 - z ∈ slitPlane} :=
-  (rfl)
-
 /-- The operator `ϑ + c`, `ϑ = z d/dz`: the function `z ↦ z g′(z) + c g(z)`. -/
 def thetaShift (c : ℂ) (g : ℂ → ℂ) : ℂ → ℂ := fun z => z * deriv g z + c * g z
 
@@ -98,33 +88,11 @@ theorem thetaShift_def (c : ℂ) (g : ℂ → ℂ) :
     thetaShift c g = fun z => z * deriv g z + c * g z :=
   (rfl)
 
-/-- For exactly one more upper than lower parameter, the domain of `𝐅(𝐚; 𝐛; ·)` is the cut
-plane. -/
-theorem hgDomain_of_card_eq {a b : Multiset ℂ} (h : a.card = b.card + 1) :
-    hgDomain a b = {z | 1 - z ∈ slitPlane} := by
-  simp [hgDomain, h]
-
-/-- Unless there is exactly one more upper than lower parameter, the domain of `𝐅(𝐚; 𝐛; ·)` is
-the whole plane. -/
-theorem hgDomain_of_card_ne {a b : Multiset ℂ} (h : a.card ≠ b.card + 1) : hgDomain a b = univ := by
-  simp [hgDomain, h]
-
-/-- The domain of `𝐅(𝐚; 𝐛; ·)` depends only on the numbers of parameters. -/
-theorem hgDomain_congr_card {a b a' b' : Multiset ℂ} (ha : a'.card = a.card)
-    (hb : b'.card = b.card) : hgDomain a' b' = hgDomain a b := by
-  simp only [hgDomain, ha, hb]
-
-/-- The domain of `𝐅(𝐚; 𝐛; ·)` is open. -/
-theorem isOpen_hgDomain (a b : Multiset ℂ) : IsOpen (hgDomain a b) := by
-  by_cases h : a.card = b.card + 1
-  · rw [hgDomain_of_card_eq h]
-    exact isOpen_setOf_one_sub_mem_slitPlane
-  · rw [hgDomain_of_card_ne h]
-    exact isOpen_univ
-
-/-- The open unit disk lies in the domain of `𝐅(𝐚; 𝐛; ·)`. -/
-theorem ball_subset_hgDomain (a b : Multiset ℂ) : Metric.ball 0 1 ⊆ hgDomain a b :=
-  fun _ hz _ => one_sub_mem_slitPlane_of_norm_lt_one (mem_ball_zero_iff.1 hz)
+/-- The value of `(ϑ + c) g` at `z`: `z g′(z) + c g(z)`. -/
+@[simp]
+theorem thetaShift_apply (c : ℂ) (g : ℂ → ℂ) (z : ℂ) :
+    thetaShift c g z = z * deriv g z + c * g z :=
+  (rfl)
 
 /-- When there is at most one more upper than lower parameter, `𝐅(𝐚; 𝐛; ·)` is holomorphic on
 its domain. -/
@@ -172,11 +140,8 @@ theorem hasDerivAt_regularizedGeneralizedHypergeometric {a b : Multiset ℂ}
       (hgDomain a b) := by
     refine eqOn_hgDomain_of_eqOn_ball hA.deriv (analyticOnNhd_const.mul hA') fun w hw => ?_
     rw [mem_ball_zero_iff] at hw
-    have hw' : ‖w‖ₑ < (regularizedHGFunSeries a b).radius :=
-      (by rw [← ofReal_norm]; exact ENNReal.ofReal_lt_one.mpr hw : ‖w‖ₑ < 1).trans_le
-        (radius_regularizedHGFunSeries_ge_one_of_card_le_add_one h)
     rw [(regularizedGeneralizedHypergeometric_eventuallyEq h hw).deriv_eq,
-      deriv_regularizedHGFun hw',
+      deriv_regularizedHGFun (enorm_lt_radius_regularizedHGFunSeries_of_card_le_add_one h hw),
       (regularizedGeneralizedHypergeometric_eventuallyEq h' hw).eq_of_nhds]
   exact (hA z hz).differentiableAt.hasDerivAt.congr_deriv (heq hz)
 
@@ -206,25 +171,6 @@ theorem iteratedDeriv_regularizedGeneralizedHypergeometric {a b : Multiset ℂ}
       rw [hshift, hshift, ← mul_assoc, ← Multiset.prod_map_mul]
       simp only [ascPochhammer_succ_eval]
   simpa using htower hz
-
-/-- On the open unit disk, `z 𝐅′(z)` is the sum of the series `∑ₙ n cₙ zⁿ`, where `cₙ` are the
-coefficients of Mathlib's series. -/
-private theorem hasSum_mul_deriv_regularizedHGFun {a b : Multiset ℂ} (h : a.card ≤ b.card + 1)
-    {z : ℂ} (hz : ‖z‖ < 1) :
-    HasSum (fun n : ℕ => n * regularizedHGFunCoeff a b n * z ^ n)
-      (z * deriv (regularizedHGFun a b) z) := by
-  have h' : (a.map (· + 1)).card ≤ (b.map (· + 1)).card + 1 := by simpa using h
-  have hz' : ‖z‖ₑ < (regularizedHGFunSeries a b).radius :=
-    (by rw [← ofReal_norm]; exact ENNReal.ofReal_lt_one.mpr hz : ‖z‖ₑ < 1).trans_le
-      (radius_regularizedHGFunSeries_ge_one_of_card_le_add_one h)
-  rw [deriv_regularizedHGFun hz']
-  refine (hasSum_nat_add_iff' 1).mp ?_
-  simp only [Finset.range_one, Finset.sum_singleton, CharP.cast_eq_zero, zero_mul, sub_zero]
-  rw [← mul_assoc]
-  refine ((hasSum_regularizedHGFun_of_card_le_add_one h' hz).mul_left (z * a.prod)).congr_fun
-    fun n => ?_
-  push_cast
-  linear_combination z ^ (n + 1) * mul_regularizedHGFunCoeff (a := a) (b := b) n
 
 /-- A first-order relation `(ϑ + c) 𝐅(𝐚; 𝐛; ·) = d 𝐅(𝐚′; 𝐛′; ·)` on the domain, from the relation
 `(n + c) cₙ = d c′ₙ` between the coefficients of Mathlib's series. -/
@@ -292,7 +238,7 @@ theorem hasDerivAt_cpow_mul_regularizedGeneralizedHypergeometric {γ : ℂ} {a b
       (z ^ (γ - 1 - 1) * regularizedGeneralizedHypergeometric a ((γ - 1) ::ₘ b) z) z := by
   have hF := hasDerivAt_regularizedGeneralizedHypergeometric (by simpa using h) hz'
   have hθ := thetaShift_regularizedGeneralizedHypergeometric_bottom h hz'
-  simp only [thetaShift_def] at hθ
+  rw [thetaShift_apply] at hθ
   rw [hF.deriv] at hθ
   have hq : z ^ (γ - 1) = z ^ (γ - 1 - 1) * z := by
     conv_lhs => rw [show γ - 1 = γ - 1 - 1 + 1 by ring]

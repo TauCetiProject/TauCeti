@@ -40,6 +40,8 @@ numbers of upper and lower parameters fixed. Constructing principal continuation
 * `Complex.regularizedGeneralizedHypergeometric a b z`: the regularized function `𝐅(𝐚; 𝐛; z)`
   (DLMF 16.2.5).
 * `Complex.generalizedHypergeometric a b z`: the function `F(𝐚; 𝐛; z)` (DLMF 16.2.1).
+* `Complex.hgDomain a b`: the domain of `𝐅(𝐚; 𝐛; ·)`, the cut plane when `p = q + 1` and the
+  whole plane when `p ≤ q`.
 
 ## Main results
 
@@ -267,5 +269,53 @@ theorem not_isPrincipalContinuation_regularizedHGFun_singleton_one_zero :
     (regularizedHGFun_eq_tsum _ _ _).trans (tsum_eq_zero_of_not_summable hns)
   rw [h0, cpow_neg_one] at heq
   norm_num at heq
+
+/-! ### The domain of the principal branch -/
+
+/-- The domain of holomorphy of `𝐅(𝐚; 𝐛; ·)` when `a.card ≤ b.card + 1`: the cut plane
+`{z | 1 - z ∈ slitPlane}` when there is exactly one more upper than lower parameter, and the whole
+plane when there are at most as many upper as lower parameters. When `a.card ≥ b.card + 2` the
+series diverges and `𝐅(𝐚; 𝐛; ·)` has no meaning; the set is then the whole plane by convention. -/
+def hgDomain (a b : Multiset ℂ) : Set ℂ :=
+  {z | a.card = b.card + 1 → 1 - z ∈ slitPlane}
+
+/-- The defining formula of `Complex.hgDomain`. -/
+theorem hgDomain_def (a b : Multiset ℂ) :
+    hgDomain a b = {z | a.card = b.card + 1 → 1 - z ∈ slitPlane} :=
+  (rfl)
+
+/-- Membership in `Complex.hgDomain`. -/
+@[simp]
+theorem mem_hgDomain {a b : Multiset ℂ} {z : ℂ} :
+    z ∈ hgDomain a b ↔ (a.card = b.card + 1 → 1 - z ∈ slitPlane) :=
+  Iff.rfl
+
+/-- For exactly one more upper than lower parameter, the domain of `𝐅(𝐚; 𝐛; ·)` is the cut
+plane. -/
+theorem hgDomain_of_card_eq {a b : Multiset ℂ} (h : a.card = b.card + 1) :
+    hgDomain a b = {z | 1 - z ∈ slitPlane} := by
+  simp [hgDomain, h]
+
+/-- Unless there is exactly one more upper than lower parameter, `Complex.hgDomain a b` is the
+whole plane; it is the domain of `𝐅(𝐚; 𝐛; ·)` when `a.card ≤ b.card`. -/
+theorem hgDomain_of_card_ne {a b : Multiset ℂ} (h : a.card ≠ b.card + 1) : hgDomain a b = univ := by
+  simp [hgDomain, h]
+
+/-- The domain of `𝐅(𝐚; 𝐛; ·)` depends only on the numbers of parameters. -/
+theorem hgDomain_congr_card {a b a' b' : Multiset ℂ} (ha : a'.card = a.card)
+    (hb : b'.card = b.card) : hgDomain a' b' = hgDomain a b := by
+  simp only [hgDomain, ha, hb]
+
+/-- The domain of `𝐅(𝐚; 𝐛; ·)` is open. -/
+theorem isOpen_hgDomain (a b : Multiset ℂ) : IsOpen (hgDomain a b) := by
+  by_cases h : a.card = b.card + 1
+  · rw [hgDomain_of_card_eq h]
+    exact isOpen_setOf_one_sub_mem_slitPlane
+  · rw [hgDomain_of_card_ne h]
+    exact isOpen_univ
+
+/-- The open unit disk lies in the domain of `𝐅(𝐚; 𝐛; ·)`. -/
+theorem ball_subset_hgDomain (a b : Multiset ℂ) : Metric.ball 0 1 ⊆ hgDomain a b :=
+  fun _ hz _ => one_sub_mem_slitPlane_of_norm_lt_one (mem_ball_zero_iff.1 hz)
 
 end Complex

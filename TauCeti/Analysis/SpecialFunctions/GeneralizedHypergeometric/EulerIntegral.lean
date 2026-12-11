@@ -109,9 +109,9 @@ theorem IsPrincipalContinuation.eulerIntegral {a₀ b₀ : ℂ} {a b : Multiset 
   eqOn_ball z hz := by
     have hz : ‖z‖ < 1 := mem_ball_zero_iff.1 hz
     dsimp only
-    have hz' : z ∈ Metric.eball (0 : ℂ) (regularizedHGFunSeries a b).radius :=
-      Metric.eball_subset_eball (radius_regularizedHGFunSeries_ge_one_of_card_le_add_one h) <| by
-        rwa [Metric.mem_eball, edist_zero_right, ← ofReal_norm, ENNReal.ofReal_lt_one]
+    have hz' : z ∈ Metric.eball (0 : ℂ) (regularizedHGFunSeries a b).radius := by
+      rw [Metric.mem_eball, edist_zero_right]
+      exact enorm_lt_radius_regularizedHGFunSeries_of_card_le_add_one h hz
     rw [regularizedHGFun_cons_cons_eq_eulerIntegral h₀ h₁ hz']
     congr 1
     refine intervalIntegral.integral_congr fun t ht => ?_
