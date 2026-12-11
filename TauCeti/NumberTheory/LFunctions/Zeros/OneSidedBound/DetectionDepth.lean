@@ -82,8 +82,8 @@ private theorem cutoff_pow_forty_le_rank_pow_eight (D : AdmissibleData P vacuumB
 
 /-- At the target rank `n` and host place count `f`, the exponent `A = x^20` is larger
 than both the decay threshold `8(n+1)^2` and the real pairing loss `20(2n+1)^2`, and meets
-`2f(n+1)+2 ≤ A`. The half-gap `n^8` can pay the larger of the two gap requirements in the
-restriction criterion, namely `500(n+1)^3 + 4A`. -/
+`2f(n+1)+2 ≤ A`. The half-gap `n^8` covers `500(n+1)^3 + 4A`, a common upper bound for
+both gap requirements in the restriction criterion: `500n^3 + 4A` and `500(n+1)^3 + 2A`. -/
 theorem detection_decay_exponent_bounds (D : AdmissibleData P vacuumBound x) :
     let n := (3 : ℝ) ^ D.e'
     let f := (Fintype.card (InfinitePlace (P.hostField (22 * D.e))) : ℝ)

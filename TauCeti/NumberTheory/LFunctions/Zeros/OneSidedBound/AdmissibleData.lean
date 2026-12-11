@@ -165,7 +165,7 @@ theorem AdmissibleData.norm_πM {P : Parameters} {vacuumBound : ℝ≥0} {x : �
 
 /-- At every complex embedding, the squared absolute value of the auxiliary norm witness
 is the product of the two auxiliary primes. -/
-theorem AdmissibleData.norm_piM_sq {P : Parameters} {vacuumBound : ℝ≥0} {x : ℕ}
+theorem AdmissibleData.norm_embedding_πM_sq {P : Parameters} {vacuumBound : ℝ≥0} {x : ℕ}
     (D : AdmissibleData P vacuumBound x) (σ : P.baseField →+* ℂ) :
     ‖σ (D.πM : P.baseField)‖ ^ 2 = (D.p₀ : ℝ) * D.p₁ := by
   have h := congrArg (fun z ↦ ‖(σ.comp (algebraMap (𝓞 P.baseField) P.baseField)) z‖)

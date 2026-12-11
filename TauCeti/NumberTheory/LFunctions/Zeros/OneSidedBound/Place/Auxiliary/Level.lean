@@ -52,7 +52,7 @@ theorem norm_auxiliaryLevelFactor_sq (σ : E →+* ℂ) :
     ‖σ (D.auxiliaryLevelFactor : E)‖ ^ 2 = (D.p₀ : ℝ) * D.p₁ := by
   rw [D.coe_auxiliaryLevelFactor, ← RingHom.comp_apply, complexEmbedding_complexConj,
     Complex.norm_conj]
-  exact D.norm_piM_sq (σ.comp (algebraMap P.baseField E))
+  exact D.norm_embedding_πM_sq (σ.comp (algebraMap P.baseField E))
 
 /-- The two auxiliary factors multiply to the rational principal level. -/
 theorem auxiliaryLevelFactor_mul :
