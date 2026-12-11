@@ -22,7 +22,7 @@ assemble into functors between the globular hom-categories:
 They form an adjunction `IsEquipment.extendRestrictAdjunction f g : extendFunctor f g ⊣
 restrictFunctor f g`, constructed as the composite of the companion–conjoint precomposition and
 postcomposition adjunctions (`Bicategory.Adjunction.twoSided`), and compute cells across tight
-frames via `IsEquipment.cellEquivRestrictHom` and `IsEquipment.cellEquivExtendHom`.
+frames via `slideRestrictionEquiv` and `slideExtensionEquiv` with chosen companions and conjoints.
 
 With the canonical identity and composition natural isomorphisms (`IsEquipment.restrictIdIso`,
 `IsEquipment.restrictCompNatIso`, `IsEquipment.extendIdIso`, `IsEquipment.extendCompNatIso`),
@@ -102,50 +102,6 @@ theorem extendFunctor_map {a b c d : D} (f : a ⟶ c) (g : b ⟶ d)
   erw [LooseBicat.whiskerLeft_def, LooseBicat.whiskerRight_def]
   rw [Globular.whiskerLeft_def, Globular.whiskerRight_def, extendMap_def]
 
-/-- Cells across `(f, g)` correspond bijectively to globular cells into `restrict f n g`. -/
-noncomputable def cellEquivRestrictHom {a b c d : D} (f : a ⟶ c) (g : b ⟶ d)
-    (m : LooseHom a b) (n : LooseHom c d) :
-    Cell m n f g ≃ (m ⟶ (restrictFunctor f g).obj n) :=
-  slideRestrictionEquiv (Companion.choose f) (Conjoint.choose g)
-
-@[simp]
-theorem cellEquivRestrictHom_symm_apply {a b c d : D} (f : a ⟶ c) (g : b ⟶ d)
-    (m : LooseHom a b) (n : LooseHom c d) (φ : m ⟶ (restrictFunctor f g).obj n) :
-    (cellEquivRestrictHom f g m n).symm φ =
-      vcomp φ (restrictCell f n g) (Category.id_comp f) (Category.id_comp g) := by
-  dsimp only [cellEquivRestrictHom]
-  exact (slideRestrictionEquiv_symm_apply (Companion.choose f) (Conjoint.choose g) φ).trans
-    (by rw [restrictCell_eq_ofCompanionConjoint]; rfl)
-
-@[simp]
-theorem cellEquivRestrictHom_vcomp_restrictCell {a b c d : D} (f : a ⟶ c) (g : b ⟶ d)
-    (m : LooseHom a b) (n : LooseHom c d) (α : Cell m n f g) :
-    vcomp (cellEquivRestrictHom f g m n α) (restrictCell f n g)
-        (Category.id_comp f) (Category.id_comp g) = α := by
-  rw [← cellEquivRestrictHom_symm_apply, Equiv.symm_apply_apply]
-
-/-- Cells across `(f, g)` correspond bijectively to globular cells out of `extend f m g`. -/
-noncomputable def cellEquivExtendHom {a b c d : D} (f : a ⟶ c) (g : b ⟶ d)
-    (m : LooseHom a b) (n : LooseHom c d) :
-    Cell m n f g ≃ ((extendFunctor f g).obj m ⟶ n) :=
-  slideExtensionEquiv (Conjoint.choose f) (Companion.choose g)
-
-@[simp]
-theorem cellEquivExtendHom_symm_apply {a b c d : D} (f : a ⟶ c) (g : b ⟶ d)
-    (m : LooseHom a b) (n : LooseHom c d) (ψ : (extendFunctor f g).obj m ⟶ n) :
-    (cellEquivExtendHom f g m n).symm ψ =
-      vcomp (extendCell f m g) ψ (Category.comp_id f) (Category.comp_id g) := by
-  dsimp only [cellEquivExtendHom]
-  exact (slideExtensionEquiv_symm_apply (Conjoint.choose f) (Companion.choose g) ψ).trans
-    (by rw [extendCell_eq_ofConjointCompanion]; rfl)
-
-@[simp]
-theorem extendCell_vcomp_cellEquivExtendHom {a b c d : D} (f : a ⟶ c) (g : b ⟶ d)
-    (m : LooseHom a b) (n : LooseHom c d) (α : Cell m n f g) :
-    vcomp (extendCell f m g) (cellEquivExtendHom f g m n α)
-        (Category.comp_id f) (Category.comp_id g) = α := by
-  rw [← cellEquivExtendHom_symm_apply, Equiv.symm_apply_apply]
-
 /-- Extension along `(f, g)` is left adjoint to restriction along `(f, g)`, obtained by composing
 the precomposition and postcomposition adjunctions of the companion–conjoint adjunctions for `f`
 and `g`. -/
@@ -155,15 +111,17 @@ noncomputable def extendRestrictAdjunction {a b c d : D} (f : a ⟶ c) (g : b �
     ((Companion.choose g).adjunction (Conjoint.choose g))
 
 /-- The hom-set bijection of `extendRestrictAdjunction f g` agrees with sliding via
-`cellEquivExtendHom` and `cellEquivRestrictHom`. -/
+`slideExtensionEquiv` and `slideRestrictionEquiv` with chosen companions and conjoints. -/
 @[simp]
 theorem extendRestrictAdjunction_homEquiv {a b c d : D} (f : a ⟶ c) (g : b ⟶ d)
     (m : LooseHom a b) (n : LooseHom c d) :
     (extendRestrictAdjunction f g).homEquiv m n =
-      (cellEquivExtendHom f g m n).symm.trans (cellEquivRestrictHom f g m n) := by
+      (slideExtensionEquiv (Conjoint.choose f) (Companion.choose g)).symm.trans
+        (slideRestrictionEquiv (Companion.choose f) (Conjoint.choose g)) := by
   ext ψ
-  rw [Equiv.trans_apply]
-  let α : Cell m n f g := (cellEquivExtendHom f g m n).symm ψ
+  -- Sliding is stated for Globular cells; unfold the LooseHom functor objects to rewrite.
+  erw [Equiv.trans_apply]
+  let α : Cell m n f g := (slideExtensionEquiv (Conjoint.choose f) (Companion.choose g)).symm ψ
   -- View the same loose arrows and globular cells in LooseBicat to use twoSided_homEquiv.
   -- Its pre/postcomposition functors reduce to the LooseHom operations below.
   let m₀ : (⟨a⟩ : LooseBicat D) ⟶ ⟨b⟩ := m
@@ -203,12 +161,13 @@ theorem extendRestrictAdjunction_unit_app_vcomp_restrictCell {a b c d : D} (f : 
   have hu : (extendRestrictAdjunction f g).unit.app m =
       (extendRestrictAdjunction f g).homEquiv m ((extendFunctor f g).obj m) (𝟙 _) := by
     rw [CategoryTheory.Adjunction.homEquiv_id]
-  rw [hu, extendRestrictAdjunction_homEquiv, Equiv.trans_apply, cellEquivExtendHom_symm_apply,
-    LooseHom.id_def]
-  exact (congrArg (fun z ↦ vcomp (cellEquivRestrictHom f g m ((extendFunctor f g).obj m) z)
-    (restrictCell f (extend f m g) g) (Category.id_comp f) (Category.id_comp g))
-    (PseudoDoubleCategory.vcomp_id (extendCell f m g))).trans
-    (cellEquivRestrictHom_vcomp_restrictCell f g m (extend f m g) (extendCell f m g))
+  rw [hu, extendRestrictAdjunction_homEquiv]
+  -- The slide and functor hom-types agree after unfolding their LooseHom objects.
+  erw [Equiv.trans_apply,
+    slideExtensionEquiv_symm_apply, LooseHom.id_def, PseudoDoubleCategory.vcomp_id,
+    restrictCell_eq_ofCompanionConjoint, extendCell_eq_ofConjointCompanion]
+  exact slideRestrictionEquiv_vcomp_ofCompanionConjoint_cell
+    (Companion.choose f) (Conjoint.choose g) _
 
 @[simp]
 theorem extendCell_vcomp_extendRestrictAdjunction_counit_app {a b c d : D} (f : a ⟶ c) (g : b ⟶ d)
@@ -219,13 +178,13 @@ theorem extendCell_vcomp_extendRestrictAdjunction_counit_app {a b c d : D} (f : 
   have hc : (extendRestrictAdjunction f g).counit.app n =
       ((extendRestrictAdjunction f g).homEquiv ((restrictFunctor f g).obj n) n).symm (𝟙 _) := by
     rw [CategoryTheory.Adjunction.homEquiv_symm_id]
-  rw [hc, extendRestrictAdjunction_homEquiv, Equiv.symm_trans_apply, Equiv.symm_symm,
-    cellEquivRestrictHom_symm_apply, LooseHom.id_def]
-  exact (congrArg (fun z ↦ vcomp (extendCell f (restrict f n g) g)
-    (cellEquivExtendHom f g ((restrictFunctor f g).obj n) n z)
-    (Category.comp_id f) (Category.comp_id g))
-    (PseudoDoubleCategory.id_vcomp (restrictCell f n g))).trans
-    (extendCell_vcomp_cellEquivExtendHom f g (restrict f n g) n (restrictCell f n g))
+  rw [hc, extendRestrictAdjunction_homEquiv]
+  -- The slide and functor hom-types agree after unfolding their LooseHom objects.
+  erw [Equiv.symm_trans_apply, Equiv.symm_symm,
+    slideRestrictionEquiv_symm_apply, LooseHom.id_def, PseudoDoubleCategory.id_vcomp,
+    extendCell_eq_ofConjointCompanion, restrictCell_eq_ofCompanionConjoint]
+  exact Extension.ofConjointCompanion_cell_vcomp_slideExtensionEquiv
+    (Conjoint.choose f) (Companion.choose g) _
 
 end Functors
 
@@ -471,8 +430,10 @@ theorem restrictCompNatIso_assoc {a₀ a₁ a₂ a₃ b₀ b₁ b₂ b₃ : D}
       (restrictCell f₁ (n : Loose a₀ b₀) g₁) hf₁₂ hg₁₂)
     hf hg
   have : IsCartesianCell c := by
-    subst hf₁₂ hf hg₁₂ hg
-    exact isCartesianCell_vcomp _ _
+    have := isCartesianCell_vcomp_of_eq
+      (restrictCell f₂ (restrict f₁ (n : Loose a₀ b₀) g₁) g₂)
+      (restrictCell f₁ (n : Loose a₀ b₀) g₁) hf₁₂ hg₁₂
+    exact isCartesianCell_vcomp_of_eq _ _ hf hg
   rw [LooseHom.comp_def, LooseHom.comp_def, restrictFunctor_map,
     restrictCompNatIso_hom_app, restrictCompNatIso_hom_app,
     restrictCompNatIso_hom_app, restrictCompNatIso_hom_app]

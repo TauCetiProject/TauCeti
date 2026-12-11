@@ -708,18 +708,16 @@ def extendRelAdjunction {X Y Z W : RelDbl.{u}} (f : X ⟶ Z) (g : Y ⟶ W) :
 @[simp]
 theorem companionChoose_loose {X Y : RelDbl.{u}} (f : X ⟶ Y) :
     (Companion.choose f).loose = graphRel f := by
-  let iso := Companion.uniqueUpToIso (Companion.choose f) (graphRelCompanion f)
-  ext x y
-  exact ⟨fun h => cell_apply iso.hom h, fun h => cell_apply iso.inv h⟩
+  exact eq_of_globularIso
+    (Companion.uniqueUpToIso (Companion.choose f) (graphRelCompanion f))
 
 /-- In `RelDbl.{u}`, the chosen conjoint loose arrow of a function is its converse graph
 relation. -/
 @[simp]
 theorem conjointChoose_loose {X Y : RelDbl.{u}} (f : X ⟶ Y) :
     (Conjoint.choose f).loose = converseGraphRel f := by
-  let iso := Conjoint.uniqueUpToIso (Conjoint.choose f) (converseGraphRelConjoint f)
-  ext y x
-  exact ⟨fun h => cell_apply iso.hom h, fun h => cell_apply iso.inv h⟩
+  exact eq_of_globularIso
+    (Conjoint.uniqueUpToIso (Conjoint.choose f) (converseGraphRelConjoint f))
 
 /-- In `RelDbl.{u}`, general equipment restriction reduces to `Function.bicompl`. -/
 @[simp]
