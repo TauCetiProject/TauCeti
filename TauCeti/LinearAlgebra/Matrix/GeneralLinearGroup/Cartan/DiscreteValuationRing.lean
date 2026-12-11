@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 public import Mathlib.GroupTheory.DoubleCoset
 public import Mathlib.RingTheory.DiscreteValuationRing.Basic
+import TauCeti.GroupTheory.GroupAction.ConjAct
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Equivalence
 import TauCeti.LinearAlgebra.Matrix.InvariantFactor
 import TauCeti.LinearAlgebra.Matrix.SmithNormalForm.Basic
@@ -40,6 +41,9 @@ which reads the exponents off the valuations of minors.
   coset of `diag(π^{a₀}, …, π^{aₙ₋₁})` for some monotone `a`.
 * `TauCeti.eq_of_monotone_of_mem_doubleCoset_diagGL_zpow`: the monotone exponent vector is unique.
 * `TauCeti.existsUnique_monotone_mem_doubleCoset_diagGL_zpow`: the two together.
+* `TauCeti.exists_conj_diagGL_mem_conjAct`: for `g ∈ GLₙ(K)`, a single `k ∈ GLₙ(R)` conjugates
+  every diagonal matrix with unit entries into `g GLₙ(R) g⁻¹`, since writing `g = k d k'` with `d`
+  diagonal, those matrices commute with `d`.
 
 ## References
 
@@ -211,5 +215,33 @@ theorem existsUnique_monotone_mem_doubleCoset_diagGL_zpow (hϖ : Irreducible ϖ)
   let ⟨a, ha, hga⟩ := exists_monotone_mem_doubleCoset_diagGL_zpow hϖ hπ g
   ⟨a, ⟨ha, hga⟩, fun _ ⟨hb, hgb⟩ ↦
     (eq_of_monotone_of_mem_doubleCoset_diagGL_zpow hϖ hπ ha hb hga hgb).symm⟩
+
+open scoped Pointwise in
+/-- **Diagonal elements in a conjugate of `GLₙ(R)`.** For `g ∈ GLₙ(K)` there is `k ∈ GLₙ(R)` such
+that the conjugate `k t k⁻¹` of every diagonal matrix `t` with unit entries in `R` lies in
+`g GLₙ(R) g⁻¹`: by the Cartan decomposition `g = k d k'` with `d` diagonal, and `t` commutes
+with `d`. -/
+theorem exists_conj_diagGL_mem_conjAct (g : GL (Fin n) K) :
+    ∃ k : GL (Fin n) R, ∀ t : Fin n → Rˣ,
+      GeneralLinearGroup.map (algebraMap R K) (k * diagGL t * k⁻¹) ∈
+        ConjAct.toConjAct g • (GeneralLinearGroup.map (n := Fin n) (algebraMap R K)).range := by
+  obtain ⟨ϖ, hϖ⟩ := IsDiscreteValuationRing.exists_irreducible R
+  have hϖ₀ : algebraMap R K ϖ ≠ 0 :=
+    (map_ne_zero_iff _ (IsFractionRing.injective R K)).mpr hϖ.ne_zero
+  obtain ⟨a, -, hg⟩ := exists_monotone_mem_doubleCoset_diagGL_zpow hϖ (Units.val_mk0 hϖ₀).symm g
+  obtain ⟨_, ⟨k₁, rfl⟩, _, ⟨k₂, rfl⟩, rfl⟩ := mem_doubleCoset.mp hg
+  refine ⟨k₁, fun t ↦ Subgroup.mem_conjAct_smul_iff.mpr ⟨k₂⁻¹ * diagGL t * k₂, ?_⟩⟩
+  have hc : Commute (diagGL fun i ↦ Units.mk0 _ hϖ₀ ^ a i)
+      (GeneralLinearGroup.map (algebraMap R K) (diagGL t)) := by
+    rw [map_diagGL]
+    exact (Commute.all _ _).map diagGL
+  simp only [map_mul, map_inv]
+  calc _ = (GeneralLinearGroup.map (algebraMap R K) k₂)⁻¹ *
+        ((diagGL fun i ↦ Units.mk0 _ hϖ₀ ^ a i)⁻¹ *
+          GeneralLinearGroup.map (algebraMap R K) (diagGL t) *
+            diagGL fun i ↦ Units.mk0 _ hϖ₀ ^ a i) *
+        GeneralLinearGroup.map (algebraMap R K) k₂ := by
+        rw [hc.inv_mul_cancel]
+    _ = _ := by group
 
 end TauCeti

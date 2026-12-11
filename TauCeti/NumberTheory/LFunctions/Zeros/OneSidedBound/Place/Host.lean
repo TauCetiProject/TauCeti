@@ -27,7 +27,7 @@ labels (`hostCMTypeEquiv`).
 
 The normalization follows `New.Parameters.placeMulEquiv` in
 `New/Reduction/Data/FieldsAndPlaces.lean` of [lsernau/grh-lean](https://github.com/lsernau/grh-lean)
-at `72fead1`. We use
+at `72fead1`, including the composition convention for the representative embeddings. We use
 `NumberField.InfinitePlace.equivUnitsZMod` to label the places relative to the inclusion.
 The identification of the chosen embeddings of `hostCMType` and the equivalence
 `hostCMTypeEquiv` with the labels follow the approach of TauCetiProject/TauCeti#48932 by
@@ -49,6 +49,13 @@ def hostPlaceEquiv : InfinitePlace (P.hostField s) ≃ (ZMod (P.q₁ s))ˣ :=
     (InfinitePlace.isUnramified_iff.mpr (.inr (IsTotallyComplex.isComplex _)))
     (P.irreducible_cyclotomic_baseField s)
 
+/-- The left Galois action on host places multiplies the label by the inverse cyclotomic unit. -/
+@[simp] theorem hostPlaceEquiv_smul (σ : Gal(P.hostField s/P.baseField))
+    (w : InfinitePlace (P.hostField s)) :
+    P.hostPlaceEquiv s (σ • w) = P.hostPlaceEquiv s w *
+      (autEquivPow (P.hostField s) (P.irreducible_cyclotomic_baseField s) σ)⁻¹ := by
+  rw [hostPlaceEquiv, InfinitePlace.equivUnitsZMod_smul]
+
 /-- The complex embedding for a cyclotomic place label, extending the inclusion of the
 quadratic base. -/
 def hostEmbedding (u : (ZMod (P.q₁ s))ˣ) : P.hostField s →ₐ[P.baseField] ℂ :=
@@ -61,6 +68,18 @@ theorem hostEmbedding_apply (u : (ZMod (P.q₁ s))ˣ) (x : P.hostField s) :
       ((autEquivPow (P.hostField s) (P.irreducible_cyclotomic_baseField s)).symm u x : ℂ) :=
   (rfl)
 
+/-- The representative embedding of a Galois translate is the original representative
+precomposed with the inverse automorphism. -/
+theorem hostEmbedding_hostPlaceEquiv_smul (σ : Gal(P.hostField s/P.baseField))
+    (w : InfinitePlace (P.hostField s)) :
+    P.hostEmbedding s (P.hostPlaceEquiv s (σ • w)) =
+      (P.hostEmbedding s (P.hostPlaceEquiv s w)).comp σ.symm.toAlgHom := by
+  apply AlgHom.ext
+  intro x
+  simp only [hostPlaceEquiv_smul, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom,
+    hostEmbedding, IntermediateField.coe_val, map_mul, map_inv, MulEquiv.symm_apply_apply,
+    AlgEquiv.mul_apply, AlgEquiv.aut_inv]
+
 /-- The labels parametrize all complex embeddings over the fixed quadratic base. -/
 theorem hostEmbedding_bijective : Function.Bijective (P.hostEmbedding s) :=
   ((autEquivPow (P.hostField s) (P.irreducible_cyclotomic_baseField s)).symm.toEquiv.trans
@@ -70,6 +89,7 @@ theorem hostEmbedding_bijective : Function.Bijective (P.hostEmbedding s) :=
 @[simp] theorem mk_hostEmbedding (u : (ZMod (P.q₁ s))ˣ) :
     InfinitePlace.mk (P.hostEmbedding s u) = (P.hostPlaceEquiv s).symm u := by
   rw [hostPlaceEquiv, InfinitePlace.equivUnitsZMod_symm_apply_mk, hostEmbedding]
+  -- both sides are the place of the inclusion after the same automorphism
   rfl
 
 /-- The reference inclusion is the embedding for the unit label `1`. -/
@@ -84,6 +104,7 @@ theorem hostEmbedding_bijective : Function.Bijective (P.hostEmbedding s) :=
   simp only [hostEmbedding, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom,
     autEquivPow_apply_of_pow_eq_one _ (P.irreducible_cyclotomic_baseField s) _
       (P.isPrimitiveRoot_hostRoot s).pow_eq_one, MulEquiv.apply_symm_apply, map_pow]
+  -- the inclusion of the intermediate field into `ℂ` is the coercion
   rfl
 
 /-- The sum over the chosen complex place representatives is the relative trace to the

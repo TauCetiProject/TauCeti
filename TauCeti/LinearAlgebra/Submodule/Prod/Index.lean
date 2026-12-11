@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Ideal.Norm.AbsNorm
+import TauCeti.GroupTheory.Index.Map
 import TauCeti.RingTheory.Ideal.Norm.AbsNorm
 
 /-!
@@ -52,19 +53,8 @@ variable {R M N : Type*} [Ring R] [AddCommGroup M] [Module R M] [AddCommGroup N]
 times the index of its intersection with `N`. -/
 theorem cardQuot_eq_cardQuot_map_fst_mul_cardQuot_comap_inr (L : Submodule R (M × N)) :
     L.cardQuot =
-      (L.map (LinearMap.fst R M N)).cardQuot * (L.comap (LinearMap.inr R M N)).cardQuot := by
-  -- `L ≤ L ⊔ N`, the preimage of the projection of `L`; the relative index of `L` in it is the
-  -- index of `L ∩ N` in `N`.
-  set I := LinearMap.range (LinearMap.inr R M N)
-  have h_fst : (L ⊔ I).cardQuot = (L.map (LinearMap.fst R M N)).cardQuot := by
-    rw [← cardQuot_comap_of_surjective (f := LinearMap.fst R M N) (fun m ↦ ⟨(m, 0), rfl⟩),
-      comap_map_eq, LinearMap.ker_fst]
-  have h_snd : L.toAddSubgroup.relIndex (L ⊔ I).toAddSubgroup =
-      (L.comap (LinearMap.inr R M N)).cardQuot := by
-    rw [sup_toAddSubgroup, sup_comm, AddSubgroup.relIndex_sup_right]
-    exact (L.toAddSubgroup.index_comap (LinearMap.inr R M N).toAddMonoidHom).symm
-  rw [← h_fst, ← h_snd, mul_comm]
-  exact (AddSubgroup.relIndex_mul_index (toAddSubgroup_mono le_sup_left)).symm
+      (L.map (LinearMap.fst R M N)).cardQuot * (L.comap (LinearMap.inr R M N)).cardQuot :=
+  L.toAddSubgroup.index_eq_index_map_fst_mul_index_comap_inr
 
 /-- Let `L` be a submodule of `R × N` whose projection to `R` is the left ideal `R ∙ g`, and let
 `(g, x) ∈ L`. Then `L` is spanned by `(g, x)` and its intersection with `N`. -/

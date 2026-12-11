@@ -13,6 +13,7 @@ import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.MeasureTheory.Function.Lp.Complete
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
+import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 
 /-!
 # The Lions–Peetre second mean norm
@@ -39,7 +40,10 @@ This file sets up the second mean and its basic properties.
 * Dilating a representation, `u ↦ u(c ·)` for `c > 0`, multiplies the two weighted norms by
   `c ^ θ` and `c ^ (θ - 1)`. Balancing them shows that the second mean is also the infimum of the
   geometric means `‖t ^ (-θ) u‖_{p₀} ^ (1 - θ) ‖t ^ (1 - θ) u‖_{p₁} ^ θ`
-  (`TauCeti.CompatibleCouple.secondMean_eq_iInf_mul`).
+  (`TauCeti.CompatibleCouple.secondMean_eq_iInf_mul`), and that the weighted norms of a nearly
+  optimal representation can be brought below `N (c / N) ^ r₀` and `N (c / N) ^ r₁` whenever
+  `(1 - θ) r₀ + θ r₁ = 1`
+  (`TauCeti.CompatibleCouple.exists_isMeanRepresentation_meanENorm_le_mul_div_rpow`).
 * For `1 ≤ p₀, p₁` it is a seminorm in `[0, ∞]`: it vanishes at zero, is absolutely homogeneous
   and subadditive.
 * For `1 ≤ p₀, p₁`, any strongly measurable `u` with finite weighted norms is Bochner integrable
@@ -48,7 +52,9 @@ This file sets up the second mean and its basic properties.
   dominated by the second mean (`TauCeti.CompatibleCouple.eNorm_le_secondMean`). In particular
   the second mean is definite (`TauCeti.CompatibleCouple.secondMean_eq_zero_iff`).
 * Every element of the intersection has finite second mean, at most `e` times its norm
-  (`TauCeti.CompatibleCouple.secondMean_fstToSum_interFst_le`).
+  (`TauCeti.CompatibleCouple.secondMean_fstToSum_interFst_le`), and at most
+  `e ^ θ ‖v‖_{X₀} ^ (1 - θ) ‖v‖_{X₁} ^ θ` for `0 < θ < 1`
+  (`TauCeti.CompatibleCouple.secondMean_fstToSum_interFst_le_rpow_mul_rpow`).
 * For `0 < θ < 1`, `1 ≤ p₀, p₁` and at least one finite exponent, the intersection is dense for
   the second mean (`TauCeti.CompatibleCouple.exists_secondMean_sub_fstToSum_interFst_lt`).
   Truncating a mean representation `u` of `x` to `[1 / (n + 1), n + 1]` gives elements of
@@ -146,6 +152,38 @@ theorem meanENormSnd_eq_eLpNorm_eNorm (θ : ℝ) (p₁ : ℝ≥0∞) (u : ℝ �
   rw [meanENormSnd_def]
   exact eLpNorm_ofReal (fun t ↦ t ^ (1 - θ) * ‖C.interSnd (u t)‖)
     (ae_pos_multHaar.mono fun t ht ↦ by positivity)
+
+/-- For `θ < 1` and `s > 0`, with the second exponent `∞`, the tail integrals of the second
+endpoint norm of `u` decay like `s ^ (θ - 1)`:
+`∫_s^∞ ‖u(r)‖_{X₁} dr / r ≤ s ^ (θ - 1) / (1 - θ) ‖t ^ (1 - θ) u‖_{L^∞(X₁)}`. -/
+theorem setLIntegral_Ici_eNorm_interSnd_le {θ : ℝ} (hθ : θ < 1) (u : ℝ → C.inter) {s : ℝ}
+    (hs : 0 < s) :
+    ∫⁻ r in Ici s, ‖C.interSnd (u r)‖ₑ ∂multHaar ≤
+      ENNReal.ofReal (s ^ (θ - 1) / (1 - θ)) * C.meanENormSnd θ ⊤ u := by
+  set B := C.meanENormSnd θ ⊤ u
+  have hae : ∀ᵐ r ∂multHaar, ‖C.interSnd (u r)‖ₑ ≤ ENNReal.ofReal (r ^ (θ - 1)) * B := by
+    filter_upwards [ae_pos_multHaar, ae_le_eLpNormEssSup (μ := multHaar)
+      (f := fun r ↦ r ^ (1 - θ) * ‖C.interSnd (u r)‖)] with r hr hle
+    have hB : eLpNormEssSup (fun r ↦ r ^ (1 - θ) * ‖C.interSnd (u r)‖) multHaar ≤ B := by
+      simp only [B, meanENormSnd_def]
+      exact eLpNormEssSup_le_eLpNorm_top
+    calc ‖C.interSnd (u r)‖ₑ
+        = ENNReal.ofReal (r ^ (θ - 1)) * ‖r ^ (1 - θ) * ‖C.interSnd (u r)‖‖ₑ := by
+          have hw : r ^ (θ - 1) * r ^ (1 - θ) = 1 := by
+            simpa only [mul_one, neg_sub] using Real.rpow_mul_mul_rpow_neg_mul hr (θ - 1) 1
+          rw [eNorm_mul, Real.eNorm_of_nonneg (Real.rpow_nonneg hr.le _), eNorm_norm, ← mul_assoc,
+            ← ENNReal.ofReal_mul (Real.rpow_nonneg hr.le _), hw, ENNReal.ofReal_one, one_mul]
+      _ ≤ ENNReal.ofReal (r ^ (θ - 1)) * B := mul_le_mul_right (hle.trans hB) _
+  have hint : ∫⁻ r in Ici s, ENNReal.ofReal (r ^ (θ - 1)) ∂multHaar =
+      ENNReal.ofReal (s ^ (θ - 1) / (1 - θ)) := by
+    have := lintegral_Ici_multHaar_rpow_neg (θ := 1 - θ) (by linarith) hs
+    rwa [neg_sub, ← div_eq_mul_inv] at this
+  calc ∫⁻ r in Ici s, ‖C.interSnd (u r)‖ₑ ∂multHaar
+      ≤ ∫⁻ r in Ici s, ENNReal.ofReal (r ^ (θ - 1)) * B ∂multHaar :=
+        setLIntegral_mono_ae' measurableSet_Ici (hae.mono fun r hr _ ↦ hr)
+    _ = _ := by
+        rw [lintegral_mul_const B
+          (by fun_prop : Measurable fun r : ℝ ↦ ENNReal.ofReal (r ^ (θ - 1))), hint]
 
 private theorem aestronglyMeasurable_rpow_mul_norm {E : Type*} [NormedAddCommGroup E]
     [NormedSpace 𝕜 E] (L : C.inter →L[𝕜] E) (hu : AEStronglyMeasurable u multHaar) (a : ℝ) :
@@ -619,6 +657,33 @@ theorem exists_isMeanRepresentation_max_lt {c : ℝ≥0∞} (h : C.secondMean θ
   obtain ⟨hu, hlt⟩ := iInf_lt_iff.1 hu
   exact ⟨u, hu, hlt⟩
 
+/-- **Balanced representations.** If the second mean of `x` is less than `c > 0`, then for every
+`N > 0` and all `r₀, r₁` with `(1 - θ) r₀ + θ r₁ = 1`, a dilation of a nearly optimal
+representation of `x` has weighted norms at most `N (c / N) ^ r₀` and `N (c / N) ^ r₁`. -/
+theorem exists_isMeanRepresentation_meanENorm_le_mul_div_rpow {c N r₀ r₁ : ℝ}
+    (hc : 0 < c) (hN : 0 < N) (hr : (1 - θ) * r₀ + θ * r₁ = 1)
+    (hx : C.secondMean θ p₀ p₁ x < ENNReal.ofReal c) :
+    ∃ u, C.IsMeanRepresentation u x ∧
+      C.meanENormFst θ p₀ u ≤ ENNReal.ofReal (N * (c / N) ^ r₀) ∧
+      C.meanENormSnd θ p₁ u ≤ ENNReal.ofReal (N * (c / N) ^ r₁) := by
+  obtain ⟨u, hu, hmax⟩ := exists_isMeanRepresentation_max_lt hx
+  let d := (c / N) ^ (r₀ - r₁)
+  have hd : 0 < d := Real.rpow_pos_of_pos (div_pos hc hN) _
+  have hpow (a r : ℝ) (har : (r₀ - r₁) * a + 1 = r) :
+      d ^ a * c = N * (c / N) ^ r := by
+    rw [← Real.rpow_mul (div_pos hc hN).le, ← har,
+      Real.rpow_add_one (div_pos hc hN).ne']
+    field_simp
+  have h₀ : d ^ θ * c = N * (c / N) ^ r₀ := hpow θ r₀ (by nlinarith [hr])
+  have h₁ : d ^ (θ - 1) * c = N * (c / N) ^ r₁ := hpow (θ - 1) r₁ (by nlinarith [hr])
+  refine ⟨_, hu.comp_mul_left hd, ?_, ?_⟩
+  · rw [meanENormFst_comp_mul_left _ hd, ← h₀, ENNReal.ofReal_mul (by positivity)]
+    gcongr
+    exact (le_max_left _ _).trans hmax.le
+  · rw [meanENormSnd_comp_mul_left _ hd, ← h₁, ENNReal.ofReal_mul (by positivity)]
+    gcongr
+    exact (le_max_right _ _).trans hmax.le
+
 @[simp]
 theorem secondMean_zero : C.secondMean θ p₀ p₁ 0 = 0 :=
   nonpos_iff_eq_zero.1 ((secondMean_le IsMeanRepresentation.zero).trans_eq (by simp))
@@ -840,6 +905,48 @@ theorem isMeanRepresentation_indicator [CompleteSpace X₀] [CompleteSpace X₁]
       eNorm_ne_top).integrable_indicator hs
   · rw [h, integral_indicator_const _ hs, measureReal_def, hμs, ENNReal.toReal_one, one_smul]
 
+omit [NormedAlgebra ℝ 𝕜] [NormedSpace ℝ X₀] [IsScalarTower ℝ 𝕜 X₀] [NormedSpace ℝ X₁]
+  [IsScalarTower ℝ 𝕜 X₁] [ContinuousAdd V] [T1Space V] in
+/-- The first weighted norm of `v` times the indicator of `[1, e]` is at most `‖v‖_{X₀}` for
+`θ ≥ 0`, since `t ^ (-θ) ≤ 1` on that interval. -/
+private theorem meanENormFst_indicator_Icc_exp_le (hθ : 0 ≤ θ) (v : C.inter) :
+    C.meanENormFst θ p₀ ((Icc (1 : ℝ) (Real.exp 1)).indicator fun _ ↦ v) ≤ ‖C.interFst v‖ₑ := by
+  refine (eLpNorm_mono_ae_real (g := (Icc (1 : ℝ) (Real.exp 1)).indicator fun _ ↦ ‖C.interFst v‖)
+    (aestronglyMeasurable_rpow_mul_norm_interFst
+      (aestronglyMeasurable_const.indicator measurableSet_Icc) _)
+    (Eventually.of_forall fun t ↦ ?_)).trans
+    ((eLpNorm_indicator_const_le _ _ measurableSet_Icc.nullMeasurableSet).trans_eq (by
+      rw [multHaar_Icc_one_exp_one, ENNReal.one_rpow, mul_one, eNorm_norm]))
+  by_cases ht : t ∈ Icc (1 : ℝ) (Real.exp 1)
+  · have h1 : t ^ (-θ) ≤ 1 := Real.rpow_le_one_of_one_le_of_nonpos ht.1 (by linarith)
+    have h0 : 0 ≤ t ^ (-θ) := Real.rpow_nonneg (zero_le_one.trans ht.1) _
+    simp only [indicator_of_mem ht, norm_mul, Real.norm_of_nonneg h0, norm_norm]
+    exact mul_le_of_le_one_left (norm_nonneg _) h1
+  · simp [ht]
+
+omit [NormedAlgebra ℝ 𝕜] [NormedSpace ℝ X₀] [IsScalarTower ℝ 𝕜 X₀] [NormedSpace ℝ X₁]
+  [IsScalarTower ℝ 𝕜 X₁] [ContinuousAdd V] [T1Space V] in
+/-- The second weighted norm of `v` times the indicator of `[1, e]` is at most `e ‖v‖_{X₁}` for
+`θ ≥ 0`, since `t ^ (1 - θ) ≤ e` on that interval. -/
+private theorem meanENormSnd_indicator_Icc_exp_le (hθ : 0 ≤ θ) (v : C.inter) :
+    C.meanENormSnd θ p₁ ((Icc (1 : ℝ) (Real.exp 1)).indicator fun _ ↦ v) ≤
+      ENNReal.ofReal (Real.exp 1) * ‖C.interSnd v‖ₑ := by
+  refine (eLpNorm_mono_ae_real
+    (g := (Icc (1 : ℝ) (Real.exp 1)).indicator fun _ ↦ Real.exp 1 * ‖C.interSnd v‖)
+    (aestronglyMeasurable_rpow_mul_norm_interSnd
+      (aestronglyMeasurable_const.indicator measurableSet_Icc) _)
+    (Eventually.of_forall fun t ↦ ?_)).trans
+    ((eLpNorm_indicator_const_le _ _ measurableSet_Icc.nullMeasurableSet).trans_eq (by
+      simp [multHaar_Icc_one_exp_one, eNorm_mul, Real.eNorm_of_nonneg (Real.exp_pos 1).le]))
+  by_cases ht : t ∈ Icc (1 : ℝ) (Real.exp 1)
+  · have h1 : t ^ (1 - θ) ≤ Real.exp 1 :=
+      (Real.rpow_le_rpow_of_exponent_le ht.1 (by linarith : 1 - θ ≤ 1)).trans
+        ((Real.rpow_one t).trans_le ht.2)
+    have h0 : 0 ≤ t ^ (1 - θ) := Real.rpow_nonneg (zero_le_one.trans ht.1) _
+    simp only [indicator_of_mem ht, norm_mul, Real.norm_of_nonneg h0, norm_norm]
+    exact mul_le_mul_of_nonneg_right h1 (norm_nonneg _)
+  · simp [ht]
+
 /-- Every element `v` of the intersection, viewed in the sum space, has second mean at most
 `e ‖v‖` for `0 ≤ θ ≤ 1`: it is represented by `v` times the indicator of `[1, e]`, an interval
 of measure one for `dt / t`, on which the weights `t ^ (-θ)` and `t ^ (1 - θ)` are at most `1`
@@ -847,45 +954,38 @@ and `e`. -/
 theorem secondMean_fstToSum_interFst_le [CompleteSpace X₀] [CompleteSpace X₁] (hθ : θ ∈ Icc 0 1)
     (v : C.inter) :
     C.secondMean θ p₀ p₁ (C.fstToSum (C.interFst v)) ≤ ENNReal.ofReal (Real.exp 1) * ‖v‖ₑ := by
-  set s := Icc (1 : ℝ) (Real.exp 1)
-  have hs : MeasurableSet s := measurableSet_Icc
-  have hμs : multHaar s = 1 := multHaar_Icc_one_exp_one
   have he : 1 ≤ Real.exp 1 := Real.one_le_exp zero_le_one
-  have hrep := isMeanRepresentation_indicator hs hμs v
-  set u : ℝ → C.inter := s.indicator fun _ ↦ v
-  have h₀ : C.meanENormFst θ p₀ u ≤ ‖C.interFst v‖ₑ := by
-    refine (eLpNorm_mono_ae_real (g := s.indicator fun _ ↦ ‖C.interFst v‖)
-      (aestronglyMeasurable_rpow_mul_norm_interFst hrep.1 _)
-      (Eventually.of_forall fun t ↦ ?_)).trans
-      ((eLpNorm_indicator_const_le _ _ hs.nullMeasurableSet).trans_eq (by
-        rw [hμs, ENNReal.one_rpow, mul_one, eNorm_norm]))
-    by_cases ht : t ∈ s
-    · have h1 : t ^ (-θ) ≤ 1 := Real.rpow_le_one_of_one_le_of_nonpos ht.1 (by linarith [hθ.1])
-      have h0 : 0 ≤ t ^ (-θ) := Real.rpow_nonneg (zero_le_one.trans ht.1) _
-      simp only [u, indicator_of_mem ht, norm_mul, Real.norm_of_nonneg h0, norm_norm]
-      exact mul_le_of_le_one_left (norm_nonneg _) h1
-    · simp [u, ht]
-  have h₁ : C.meanENormSnd θ p₁ u ≤ ENNReal.ofReal (Real.exp 1) * ‖C.interSnd v‖ₑ := by
-    refine (eLpNorm_mono_ae_real (g := s.indicator fun _ ↦ Real.exp 1 * ‖C.interSnd v‖)
-      (aestronglyMeasurable_rpow_mul_norm_interSnd hrep.1 _)
-      (Eventually.of_forall fun t ↦ ?_)).trans
-      ((eLpNorm_indicator_const_le _ _ hs.nullMeasurableSet).trans_eq (by
-        simp [hμs, eNorm_mul, Real.eNorm_of_nonneg (Real.exp_pos 1).le]))
-    by_cases ht : t ∈ s
-    · have h1 : t ^ (1 - θ) ≤ Real.exp 1 :=
-        (Real.rpow_le_rpow_of_exponent_le ht.1 (by linarith [hθ.1] : 1 - θ ≤ 1)).trans
-          ((Real.rpow_one t).trans_le ht.2)
-      have h0 : 0 ≤ t ^ (1 - θ) := Real.rpow_nonneg (zero_le_one.trans ht.1) _
-      simp only [u, indicator_of_mem ht, norm_mul, Real.norm_of_nonneg h0, norm_norm]
-      exact mul_le_mul_of_nonneg_right h1 (norm_nonneg _)
-    · simp [u, ht]
-  refine (secondMean_le hrep).trans (max_le (h₀.trans ?_) (h₁.trans ?_))
+  refine (secondMean_le (isMeanRepresentation_indicator measurableSet_Icc
+    multHaar_Icc_one_exp_one v)).trans (max_le
+      ((meanENormFst_indicator_Icc_exp_le hθ.1 v).trans ?_)
+      ((meanENormSnd_indicator_Icc_exp_le hθ.1 v).trans ?_))
   · calc ‖C.interFst v‖ₑ ≤ ‖v‖ₑ := by
           simpa only [← ofReal_norm] using ENNReal.ofReal_le_ofReal (C.norm_interFst_le v)
       _ ≤ ENNReal.ofReal (Real.exp 1) * ‖v‖ₑ :=
           le_mul_of_one_le_left zero_le (by simp [he])
   · gcongr
     simpa only [← ofReal_norm] using ENNReal.ofReal_le_ofReal (C.norm_interSnd_le v)
+
+/-- **The interpolation inequality for the second mean.** For `0 < θ < 1` and nonzero exponents,
+every element `v` of the intersection, viewed in the sum space, has second mean at most
+`e ^ θ ‖v‖_{X₀} ^ (1 - θ) ‖v‖_{X₁} ^ θ`. -/
+theorem secondMean_fstToSum_interFst_le_rpow_mul_rpow [CompleteSpace X₀] [CompleteSpace X₁]
+    (hθ : θ ∈ Ioo 0 1) (hp₀ : p₀ ≠ 0) (hp₁ : p₁ ≠ 0) (v : C.inter) :
+    C.secondMean θ p₀ p₁ (C.fstToSum (C.interFst v)) ≤
+      ENNReal.ofReal (Real.exp θ) * (‖C.interFst v‖ₑ ^ (1 - θ) * ‖C.interSnd v‖ₑ ^ θ) := by
+  refine (secondMean_le_rpow_mul_rpow hθ hp₀ hp₁ (isMeanRepresentation_indicator
+    measurableSet_Icc multHaar_Icc_one_exp_one v)).trans ?_
+  calc _ ≤ ‖C.interFst v‖ₑ ^ (1 - θ) *
+        (ENNReal.ofReal (Real.exp 1) * ‖C.interSnd v‖ₑ) ^ θ := by
+        gcongr
+        · exact sub_nonneg.2 hθ.2.le
+        · exact meanENormFst_indicator_Icc_exp_le hθ.1.le v
+        · exact hθ.1.le
+        · exact meanENormSnd_indicator_Icc_exp_le hθ.1.le v
+    _ = _ := by
+        rw [ENNReal.mul_rpow_of_nonneg _ _ hθ.1.le,
+          ENNReal.ofReal_rpow_of_nonneg (Real.exp_pos 1).le hθ.1.le, Real.exp_one_rpow]
+        ring
 
 /-- For `0 ≤ θ ≤ 1` and `1 ≤ p₀, p₁`, the second mean is continuous on the intersection: it is
 subadditive and at most `e` times the norm of `X₀ ∩ X₁`, so it is `e`-Lipschitz there. -/
@@ -939,22 +1039,11 @@ theorem IsMeanRepresentation.tendsto_secondMean_sub_setIntegral_Icc (hθ : θ �
   have hlim : Tendsto (fun n ↦ C.meanENormFst θ p₀ ((S n)ᶜ.indicator u) ^ (1 - θ) *
       C.meanENormSnd θ p₁ ((S n)ᶜ.indicator u) ^ θ) atTop (𝓝 0) := by
     rcases hp with hp | hp
-    · have hA0 := ((ENNReal.continuous_rpow_const (y := 1 - θ)).tendsto 0).comp
-        (tendsto_meanENormFst_indicator_compl_Icc hp h₀)
-      rw [ENNReal.zero_rpow_of_pos hθ₀] at hA0
-      have hBt : C.meanENormSnd θ p₁ u ^ θ ≠ ⊤ := ENNReal.rpow_ne_top_of_nonneg hθ.1.le h₁.ne
-      refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
-        (by simpa using ENNReal.Tendsto.mul_const hA0 (Or.inr hBt)) (fun _ ↦ zero_le)
-        fun n ↦ ?_
-      exact mul_le_mul_right (ENNReal.rpow_le_rpow (hB n) hθ.1.le) _
-    · have hB0 := ((ENNReal.continuous_rpow_const (y := θ)).tendsto 0).comp
-        (tendsto_meanENormSnd_indicator_compl_Icc hp h₁)
-      rw [ENNReal.zero_rpow_of_pos hθ.1] at hB0
-      have hAt : C.meanENormFst θ p₀ u ^ (1 - θ) ≠ ⊤ := ENNReal.rpow_ne_top_of_nonneg hθ₀.le h₀.ne
-      refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
-        (by simpa using ENNReal.Tendsto.const_mul hB0 (Or.inr hAt)) (fun _ ↦ zero_le)
-        fun n ↦ ?_
-      exact mul_le_mul_left (ENNReal.rpow_le_rpow (hA n) hθ₀.le) _
+    · exact ENNReal.tendsto_rpow_mul_rpow_of_tendsto_zero
+        (tendsto_meanENormFst_indicator_compl_Icc hp h₀) (.of_forall hB) h₁.ne hθ₀ hθ.1.le
+    · refine (ENNReal.tendsto_rpow_mul_rpow_of_tendsto_zero
+        (tendsto_meanENormSnd_indicator_compl_Icc hp h₁) (.of_forall hA) h₀.ne hθ.1 hθ₀.le).congr
+        fun n ↦ mul_comm _ _
   exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hlim (fun _ ↦ zero_le) hbound
 
 /-- **Density of the intersection for the second mean** (Hytönen, van Neerven, Veraar and Weis,
@@ -1210,6 +1299,10 @@ def toSum : C.MeanSpace θ p₀ p₁ →L[𝕜] C.SumSpace :=
 theorem toSum_apply (x : C.MeanSpace θ p₀ p₁) : toSum x = toSumₗ x :=
   (rfl)
 
+/-- The continuous inclusion of the second mean space into the sum space is injective. -/
+theorem toSum_injective : Function.Injective (toSum : C.MeanSpace θ p₀ p₁ → C.SumSpace) :=
+  toSumₗ_injective
+
 /-- **The second mean space of a couple of Banach spaces is a Banach space.** An absolutely
 convergent series converges in the sum space, and by countable subadditivity of the second mean
 (`TauCeti.CompatibleCouple.secondMean_tsum_le`) its tails tend to zero in the second mean. -/
@@ -1267,6 +1360,20 @@ theorem toSumₗ_ofInter (v : C.inter) :
 
 theorem norm_ofInter_le (v : C.inter) : ‖ofInter θ p₀ p₁ v‖ ≤ Real.exp 1 * ‖v‖ :=
   norm_mk_fstToSum_interFst_le v
+
+/-- **The interpolation inequality on the intersection.** The second mean norm of
+`v ∈ X₀ ∩ X₁` is at most `e ^ θ ‖v‖_{X₀} ^ (1 - θ) ‖v‖_{X₁} ^ θ`
+(`TauCeti.CompatibleCouple.secondMean_fstToSum_interFst_le_rpow_mul_rpow`). -/
+theorem norm_ofInter_le_rpow_mul_rpow (v : C.inter) :
+    ‖ofInter θ p₀ p₁ v‖ ≤
+      Real.exp θ * (‖C.interFst v‖ ^ (1 - θ) * ‖C.interSnd v‖ ^ θ) := by
+  have h := secondMean_fstToSum_interFst_le_rpow_mul_rpow (p₀ := p₀) (p₁ := p₁) hθ.out
+    (one_pos.trans_le hp₀.out).ne' (one_pos.trans_le hp₁.out).ne' v
+  rw [← _root_.ofReal_norm, ← _root_.ofReal_norm, ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _)
+    (sub_nonneg.2 hθ.out.2.le), ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) hθ.out.1.le,
+    ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (Real.exp_pos θ).le] at h
+  rw [norm_def, toSumₗ_ofInter]
+  exact ENNReal.toReal_le_of_le_ofReal (by positivity) h
 
 /-- **Density of the intersection** in the second mean space, when at least one exponent is
 finite (`TauCeti.CompatibleCouple.exists_secondMean_sub_fstToSum_interFst_lt`). -/

@@ -5,7 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.Weight
+public import TauCeti.NumberTheory.NumberField.CMField.FinitePlace
+public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.TameModulus
+
+import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.Ray
 
 /-!
 # Critical pairs for characters of the norm-one torus
@@ -15,10 +18,22 @@ part supported on `Q` (in the sense of `TauCeti.CMType.HasWeightTamePart`) and a
 satisfying `1 ≤ z ≤ t` and `z ≤ c(w) ≤ B` at every infinite place `w`. The weight and the tame
 presentation certify criticality; they are not extra data in the pair. Lowering the point keeps
 the same character and weight, as needed to compare ratios at successive critical points of the
-same character.
+same character. There are finitely many pairs: the weight fixes the restriction to one common
+norm-one congruence subgroup, and the point is bounded.
 
-The definitions follow `New.Data.CriticalPair` and `New.Data.CriticalPair.lowerPoint` in
-`New/Derivatives/Field/ChosenPlaces.lean` and `New/OneLift/HeckeValues/TwistedRatio.lean` of
+A pair is ramified (`TauCeti.CriticalPair.IsRamified`) if `Q` contains no conjugate of a place of
+`Q` and its character has a presentation, with the pair's weight, whose residue character is
+nontrivial at every place of `Q`. On the norm-one torus the residue characters at two conjugate
+places could cancel, so without the condition on `Q` a character with trivial finite part could
+have a presentation that is nontrivial at every place of `Q`. When `Q` is the set of primes
+dividing a proper ideal `𝔪`, the character of a ramified pair is tame for `𝔪`
+(`TauCeti.CriticalPair.IsRamified.exists_isTameFor`). Lowering the point keeps a pair ramified
+(`TauCeti.CriticalPair.isRamified_lowerPoint`). The tame part is not shown to be unique, so
+the presentation is part of the statement, as in `TauCeti.CMType.IsTameFor`.
+
+The definitions follow `New.Data.CriticalPair`, `New.Data.CriticalPair.lowerPoint` and
+`New.Data.CriticalPair.IsRamified` in `New/Derivatives/Field/ChosenPlaces.lean`,
+`New/OneLift/HeckeValues/TwistedRatio.lean` and `New/Determinant/Twist/FitTwists.lean` of
 [lsernau/grh-lean](https://github.com/lsernau/grh-lean) at `72fead1`.
 -/
 
@@ -158,6 +173,80 @@ def lowerPoint (p : CriticalPair Φ Q t B) (z : ℕ) (hz : 0 < z) (hzp : z ≤ p
       p.lowerPoint w hw (hwz.trans hzp) :=
   CriticalPair.ext rfl rfl
 
+/-- A critical pair is **ramified** if the tame support `Q` contains no conjugate of a place of
+`Q`, and its character has a presentation, with the pair's weight, whose residue character is
+nontrivial at every place of `Q`. The condition on `Q` keeps the residue characters at conjugate
+places from cancelling on the norm-one torus. -/
+def IsRamified (p : CriticalPair Φ Q t B) : Prop :=
+  (∀ v ∈ Q, v.conjPlace ∉ Q) ∧
+    ∃ ψ : (v : Q) → (IsLocalRing.ResidueField (v.val.adicCompletionIntegers E))ˣ →* Circle,
+      Φ.HasWeightTamePart (fun w ↦ -(p.negWeight w : ℤ)) ψ p.character ∧ ∀ v, ψ v ≠ 1
+
+/-- The defining formula of `TauCeti.CriticalPair.IsRamified`. -/
+theorem isRamified_iff (p : CriticalPair Φ Q t B) : p.IsRamified ↔
+    (∀ v ∈ Q, v.conjPlace ∉ Q) ∧
+      ∃ ψ : (v : Q) → (IsLocalRing.ResidueField (v.val.adicCompletionIntegers E))ˣ →* Circle,
+        Φ.HasWeightTamePart (fun w ↦ -(p.negWeight w : ℤ)) ψ p.character ∧ ∀ v, ψ v ≠ 1 :=
+  Iff.rfl
+
+/-- Lowering the point keeps the character and the weight, so it keeps a pair ramified. -/
+@[simp] theorem isRamified_lowerPoint (p : CriticalPair Φ Q t B) (z : ℕ) (hz : 0 < z)
+    (hzp : z ≤ p.point) : (p.lowerPoint z hz hzp).IsRamified ↔ p.IsRamified := by
+  simp only [isRamified_iff, lowerPoint_negWeight, lowerPoint_character]
+
+/-- If `Q` is the set of primes dividing a proper ideal `𝔪`, the character of a ramified pair is
+tame for `𝔪`, with the pair's weight and some character of `(𝓞_E ⧸ 𝔪)ˣ`. -/
+theorem IsRamified.exists_isTameFor {p : CriticalPair Φ Q t B} (hp : p.IsRamified)
+    {𝔪 : Ideal (𝓞 E)} (hQ : ∀ v, v ∈ Q ↔ 𝔪 ≤ v.asIdeal) (h𝔪 : 𝔪 ≠ ⊤) :
+    ∃ χ, Φ.IsTameFor 𝔪 p.character (fun w ↦ -(p.negWeight w : ℤ)) χ := by
+  obtain ⟨-, ψ, hψ, hne⟩ := hp
+  exact ⟨_, hψ.isTameFor hne hQ h𝔪⟩
+
 end CriticalPair
+
+section Finiteness
+
+open Set
+
+variable {E : Type} [Field E] [NumberField E] [IsCMField E]
+
+/-- For a fixed CM type, finite tame support, and bounds on the point and weight, there are
+only finitely many critical pairs. This is the finiteness statement of
+`New.Data.finite_criticalPair` in `New/Derivatives/Field/ChosenPlaces.lean` of lsernau/grh-lean
+at `72fead1`. -/
+instance CriticalPair.instFinite (Φ : CMType E) (Q : Finset (HeightOneSpectrum (𝓞 E))) (t B : ℕ) :
+    Finite (CriticalPair Φ Q t B) := by
+  let I := ∏ v ∈ Q, (v : HeightOneSpectrum (𝓞 E)).asIdeal
+  have hI : I ≠ ⊥ := Finset.prod_ne_zero_iff.mpr fun v _ ↦ v.ne_bot
+  let 𝔪 : Modulus E := Modulus.ofIdeal I hI
+  let N := (ideleNormMap (maximalRealSubfield E) E).toMonoidHom.ker
+  let V := (ideleCongruenceSubgroup 𝔪).subgroupOf N
+  let W := InfinitePlace E → Iic B
+  have : Finite W := Pi.finite
+  let ρ (c : W) (x : V) := Φ.normOneWeightCharacter (fun w ↦ -((c w : ℕ) : ℤ)) x.val
+  have hN : normOneIdeles (maximalRealSubfield E) E = N :=
+    Subgroup.ext fun _ ↦ mem_normOneIdeles_iff.trans MonoidHom.mem_ker.symm
+  have hRestrict := @finite_cmNormOneCharacters_of_restriction E _ _ _
+  rw [hN] at hRestrict
+  let S (c : W) : Set (N →ₜ* Circle) :=
+    {χ | (∀ x : (IdeleGroup.principalSubgroup (𝓞 E) E).subgroupOf N, χ x.val = 1) ∧
+      ∀ x : V, χ x.val = ρ c x}
+  have hfin : (⋃ c, S c).Finite := finite_iUnion fun c ↦ hRestrict 𝔪 (ρ c)
+  have hmem (p : CriticalPair Φ Q t B) : p.character ∈ ⋃ c, S c := by
+    refine mem_iUnion.mpr ⟨fun w ↦ ⟨p.negWeight w, (p.negWeight_mem_Icc w).2⟩,
+      fun x ↦ p.apply_principal x (Subgroup.mem_subgroupOf.mp x.property), fun x ↦ ?_⟩
+    have hx : x.val.val ∈ ideleCongruenceSubgroup 𝔪 := Subgroup.mem_subgroupOf.mp x.property
+    refine p.character_apply_of_integralUnitsReduction_eq_one x.val
+      (ideleCongruenceSubgroup.toFiniteIdele_mem_integralUnits hx) fun v ↦ ?_
+    exact ideleCongruenceSubgroup.integralUnitsReduction_eq_one hx
+      (by simpa only [𝔪, Modulus.ofIdeal_finitePart] using
+        Finset.dvd_prod_of_mem (fun w ↦ w.asIdeal) v.property)
+  have := hfin.to_subtype
+  exact Finite.of_injective
+    (fun p : CriticalPair Φ Q t B ↦
+      ((⟨p.character, hmem p⟩ : ⋃ c, S c), (⟨p.point, p.point_le⟩ : Iic t)))
+    (fun _ _ h ↦ CriticalPair.ext (congrArg (fun x ↦ x.1.val) h) (congrArg (fun x ↦ x.2.val) h))
+
+end Finiteness
 
 end TauCeti

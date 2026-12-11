@@ -66,6 +66,9 @@ products of the frame with its image under `γ`.
   `TauCeti.le_splitLevel_of_forall_inl`: the other basis vectors have large level.
 * `TauCeti.exists_eq_eStar_of_lt_splitLevel`: the basis vectors of level above `ϱ` are the `e*_a`.
 * `TauCeti.splitLevel_eq_of_le_besselFloor`: the basis vectors of floor at least `ϱ` have level `ϱ`.
+* `TauCeti.splitLevel_le_of_mem_range_besselFrame`,
+  `TauCeti.le_splitLevel_of_notMem_range_besselFrame`: the frame vectors have level at most `ϱ`,
+  the other basis vectors level at least `ϱ`.
 * `TauCeti.mem_range_besselSubframe_iff`, `TauCeti.range_besselSubframe`: the frame indices in the
   subframe `e₀, …, e_{i-1}, z` are those of the `e_b` with `b < i` and that of `z`.
 * `TauCeti.apply_inl_of_mem_frameFixingSubgroup`, `TauCeti.apply_z_of_mem_frameFixingSubgroup`,
@@ -293,6 +296,22 @@ theorem splitLevel_eq_of_le_besselFloor {i : BesselIndex ϱ κ} (hi : ϱ ≤ bes
 @[simp]
 theorem splitLevel_besselFrame (b : Fin (ϱ + 1)) : splitLevel (besselFrame (κ := κ) b) = b := by
   induction b using Fin.lastCases <;> simp
+
+/-- The frame vectors `e_b`, `z` have level at most `ϱ`. -/
+theorem splitLevel_le_of_mem_range_besselFrame {j : BesselIndex ϱ κ}
+    (hj : j ∈ Set.range besselFrame) : splitLevel j ≤ ϱ := by
+  obtain ⟨b, rfl⟩ := hj
+  rw [splitLevel_besselFrame]
+  exact Nat.lt_succ_iff.1 b.isLt
+
+/-- The basis vectors off the frame, the `x_i` and the `e*_a`, have level at least `ϱ`. -/
+theorem le_splitLevel_of_notMem_range_besselFrame {j : BesselIndex ϱ κ}
+    (hj : j ∉ Set.range besselFrame) : ϱ ≤ splitLevel j := by
+  rcases j with b | (i | ⟨⟩) | b
+  · exact absurd ⟨b.castSucc, besselFrame_castSucc b⟩ hj
+  · exact (splitLevel_middle _).ge
+  · exact absurd ⟨Fin.last ϱ, besselFrame_last⟩ hj
+  · exact (lt_splitLevel_eStar b).le
 
 /-- The frame vector `f_b` has floor `b`. -/
 @[simp]
@@ -540,6 +559,42 @@ def frameGram : Matrix (Fin (ϱ + 1)) (Fin (ϱ + 1)) R :=
     simp [fun i : Fin ϱ ↦ (Fin.castSucc_lt_last i).ne']
 
 end FrameGram
+
+/-- On columns orthogonal to the standard Bessel frame `(e₀, …, e_{ϱ-1}, z)`, the split
+form reduces to the ordinary Gram form of their positive middle coordinates, even when
+`N` is zero or is not self-adjoint.
+
+Adapted from `New.RealPlace.gram_definiteCols_mul_eq` in
+`grh/src/New/Spanning/RemainingTerms/OneRealPlace.lean` of
+[lsernau/grh-lean](https://github.com/lsernau/grh-lean) (revision `72fead1`). -/
+theorem conjTranspose_mul_splitGram_mul_of_besselFrame_orthogonal
+    {R : Type*} [Ring R] [StarAddMonoid R] {ϱ : ℕ} {k m : Type*} [Fintype k] [DecidableEq k]
+    {N : R} (D : Matrix (BesselIndex ϱ k) m R)
+    (hD : (splitGram ϱ (middleGram N) * D).submatrix besselFrame id = 0) :
+    let X := D.submatrix (fun i : k ↦ Sum.inr (Sum.inl (Sum.inl i))) id
+    Dᴴ * splitGram ϱ (middleGram N) * D = Xᴴ * X := by
+  intro X
+  let A := D.toRows₁
+  let Z := D.toRows₂.toRows₁.toRows₂
+  let Y := D.toRows₂.toRows₂
+  let M : Matrix Unit Unit R := of fun _ _ ↦ -N
+  have hX : X = D.toRows₂.toRows₁.toRows₁ := by
+    ext i j
+    simp only [X, submatrix_apply, id_eq, toRows₁_apply, toRows₂_apply]
+  have hrows : D = fromRows A (fromRows (fromRows X Z) Y) := by
+    rw [hX]
+    simp only [A, Z, Y, fromRows_toRows]
+  have hJD : splitGram ϱ (middleGram N) * D = fromRows Y (fromRows (fromRows X (M * Z)) A) := by
+    rw [hrows, splitGram_eq_fromBlocks, middleGram]
+    simp [fromBlocks_mul_fromRows, fromCols_mul_fromRows, M]
+  have hY : Y = 0 := by
+    ext a j
+    simpa [hJD] using congrFun (congrFun hD a.castSucc) j
+  have hZ : M * Z = 0 := by
+    ext ⟨⟩ j
+    simpa [hJD, BesselIndex.z] using congrFun (congrFun hD (Fin.last ϱ)) j
+  rw [Matrix.mul_assoc, hJD, hrows, hY, hZ]
+  simp [conjTranspose_fromRows_eq_fromCols_conjTranspose, fromCols_mul_fromRows]
 
 end Matrix
 
