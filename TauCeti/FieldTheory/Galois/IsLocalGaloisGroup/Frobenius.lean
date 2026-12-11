@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.FieldTheory.Galois.IsLocalGaloisGroup
+public import Mathlib.RingTheory.Frobenius
 public import Mathlib.RingTheory.IntegralClosure.IsIntegral.Defs
 public import Mathlib.Topology.Instances.AddCircle.Defs
 import Mathlib.RingTheory.Invariant.Profinite
@@ -34,6 +35,10 @@ kernel, that is continuous for the discrete topology on `ℚ ⧸ ℤ`.
 
 ## Main results
 
+* `TauCeti.IsLocalGaloisGroup.under_maximalIdeal`: the maximal ideal of `A` lies over that of
+  `A ∩ K`.
+* `TauCeti.IsLocalGaloisGroup.isArithFrobAt_iff_isFrob`: arithmetic Frobenius elements at the
+  maximal ideal of `A` over `A ∩ K` are the Frobenius elements of `A` for `q`.
 * `TauCeti.IsLocalGaloisGroup.exists_isFrob`: an arithmetic Frobenius element exists.
 * `TauCeti.IsLocalGaloisGroup.denseRange_pow_mul_inertiaGroup`: for an arithmetic Frobenius
   element `φ`, the products `φ ^ n * i` (`n : ℕ`, `i` in the inertia group) are dense in `Γ`.
@@ -74,65 +79,75 @@ private theorem natCast_residueCard_mem_nonunits : (residueCard K A : Ω) ∈ A.
       exact FiniteField.cast_card_eq_zero _)
   simpa using h
 
+variable (Γ K) in
 include L in
-/-- The prime-level picture behind `exists_isFrob`, `denseRange_pow_mul_inertiaGroup` and
-`isIntegral_comap`: a Frobenius element exists, every element of `Γ` is `s * i` with `s` in the
-closure of the powers of a Frobenius element and `i` in the inertia group, and `A` is integral
-over `A ∩ K`. -/
-private theorem frobenius_aux :
-    (∃ φ : Γ, A.IsFrob Γ (residueCard K A) φ) ∧
-    (∀ φ : Γ, A.IsFrob Γ (residueCard K A) φ → ∀ g : Γ,
-      g ∈ closure (Subgroup.zpowers φ : Set Γ) * (A.inertiaGroup Γ : Set Γ)) ∧
-    ∀ x ∈ A, IsIntegral (A.comap (algebraMap K Ω)) x := by
-  -- `Γ` acts on `A` by ring automorphisms, continuously for the discrete topology on `A`, with
-  -- invariants `R = A ∩ K`; the prime-level results are applied at the maximal ideal of `A`.
-  set R := A.comap (algebraMap K Ω)
-  have : IsInvariantSubring Γ A.toSubring :=
-    ⟨fun g _ hx ↦ A.smul_mem_of_mem_decompositionGroup Γ (L.mem_decompositionGroup g) hx⟩
-  let : MulSemiringAction Γ A := IsInvariantSubring.toMulSemiringAction Γ A.toSubring
-  let : Algebra R A :=
-    (((algebraMap K Ω).comp R.subtype).codRestrict A fun x ↦ x.property).toAlgebra
-  have : SMulCommClass Γ R A := ⟨fun g r x ↦ Subtype.ext <| by
-    -- both actions on `A` are restrictions of those on `Ω`
-    change g • (algebraMap K Ω r * x) = algebraMap K Ω r * g • (x : Ω)
-    rw [smul_mul', smul_algebraMap]⟩
-  have : Algebra.IsInvariant R A Γ := ⟨fun x hx ↦ by
-    obtain ⟨y, hy⟩ := Algebra.IsInvariant.isInvariant (A := K) (G := Γ) (x : Ω)
-      fun g ↦ congrArg Subtype.val (hx g)
-    exact ⟨⟨y, show algebraMap K Ω y ∈ A from hy ▸ x.property⟩, Subtype.ext hy⟩⟩
-  let : TopologicalSpace A := ⊥
-  have : DiscreteTopology A := ⟨rfl⟩
-  have : ContinuousSMul Γ A := continuousSMul_iff_stabilizer_isOpen.mpr fun x ↦
-    Subgroup.isOpen_mono (fun g hg ↦ Subtype.ext hg) (L.isOpen_stabilizer (x : Ω))
-  set Q := maximalIdeal A
-  have hQ : Q.under R = maximalIdeal R := Ideal.ext fun x ↦ by
+/-- Every element of `Γ` maps `A` to itself, so `A` is a `Γ`-invariant subring of `Ω`. Not an
+instance, as `K` cannot be inferred; the action of `Γ` on `A` is the induced one. -/
+theorem isInvariantSubring : IsInvariantSubring Γ A.toSubring :=
+  ⟨fun g _ hx ↦ A.smul_mem_of_mem_decompositionGroup Γ (L.mem_decompositionGroup g) hx⟩
+
+/-- The action of `Γ` on a `Γ`-invariant valuation subring `A`, by restriction. -/
+scoped instance mulSemiringAction [IsInvariantSubring Γ A.toSubring] : MulSemiringAction Γ A :=
+  IsInvariantSubring.toMulSemiringAction Γ A.toSubring
+
+/-- `A ∩ K` is a subalgebra of `A`: the algebra structure of the inclusion. -/
+noncomputable scoped instance algebraComap : Algebra (A.comap (algebraMap K Ω)) A :=
+  (((algebraMap K Ω).comp (A.comap (algebraMap K Ω)).subtype).codRestrict A
+    fun x ↦ x.property).toAlgebra
+
+variable (K) in
+/-- The maximal ideal of `A` lies over the maximal ideal of `A ∩ K`. -/
+theorem under_maximalIdeal :
+    (maximalIdeal A).under (A.comap (algebraMap K Ω)) = maximalIdeal (A.comap (algebraMap K Ω)) :=
+  Ideal.ext fun x ↦ by
     rw [Ideal.mem_comap, ← ValuationSubring.coe_mem_nonunits_iff,
       ← ValuationSubring.coe_mem_nonunits_iff]
     exact ValuationSubring.mem_nonunits_comap.symm
-  have : Finite (R ⧸ Q.under R) := hQ ▸ (L.finite_residueField : Finite (R ⧸ maximalIdeal R))
-  have hfrob (σ : Γ) : IsArithFrobAt R σ Q ↔ A.IsFrob Γ (residueCard K A) σ := by
-    rw [isFrob_iff K, show residueCard K A = Nat.card (R ⧸ Q.under R) by
-      rw [hQ]; exact residueCard_def K A]
-    exact ⟨fun h x hx ↦ ValuationSubring.coe_mem_nonunits_iff.2 (h ⟨x, hx⟩),
-      fun h x ↦ ValuationSubring.coe_mem_nonunits_iff.1 (h x x.property)⟩
-  refine ⟨?_, fun φ hφ g ↦ ?_, fun x hx ↦ ?_⟩
-  · obtain ⟨σ, hσ⟩ := IsArithFrobAt.exists_of_isInvariant_of_profinite R Γ Q
-    exact ⟨σ, (hfrob σ).1 hσ⟩
-  · have hg : g ∈ stabilizer Γ Q := by
-      rw [mem_stabilizer_iff, Ideal.pointwise_smul_eq_comap]
-      exact eq_maximalIdeal (Ideal.comap_isMaximal_of_equiv _)
-    rw [← SetLike.mem_coe,
-      ← Ideal.topologicalClosure_zpowers_mul_inertia_eq_stabilizer_of_isArithFrobAt Q
-        ((hfrob φ).2 hφ), Subgroup.topologicalClosure_coe] at hg
-    obtain ⟨s, hs, i, hi, rfl⟩ := hg
-    refine Set.mul_mem_mul hs ?_
-    rw [SetLike.mem_coe, ValuationSubring.mem_inertiaGroup_iff, isFrob_iff K]
-    exact fun x hx ↦ by rw [pow_one]; exact ValuationSubring.coe_mem_nonunits_iff.2 (hi ⟨x, hx⟩)
-  · obtain ⟨p, hp, hpx⟩ := (Algebra.IsInvariant.isIntegral_of_profinite (A := R) (B := A)
-      (G := Γ)).isIntegral ⟨x, hx⟩
-    refine ⟨p, hp, ?_⟩
-    have he : A.subtype.comp (algebraMap R A) = algebraMap R Ω := RingHom.ext fun _ ↦ rfl
-    simpa [Polynomial.hom_eval₂, he] using congrArg A.subtype hpx
+
+/-- The residue field of `A ∩ K`, read as a quotient by the ideal below the maximal ideal of `A`,
+is finite. -/
+scoped instance finite_quotient_under [Finite (ResidueField (A.comap (algebraMap K Ω)))] :
+    Finite (A.comap (algebraMap K Ω) ⧸ (maximalIdeal A).under (A.comap (algebraMap K Ω))) :=
+  under_maximalIdeal (A := A) K ▸ ‹Finite (ResidueField (A.comap (algebraMap K Ω)))›
+
+include L in
+/-- The actions of `Γ` and of `A ∩ K` on `A` commute. -/
+scoped instance smulCommClass [IsInvariantSubring Γ A.toSubring] :
+    SMulCommClass Γ (A.comap (algebraMap K Ω)) A :=
+  ⟨fun g r x ↦ Subtype.ext <| by
+    -- both actions on `A` are restrictions of those on `Ω`
+    change g • (algebraMap K Ω r * x) = algebraMap K Ω r * g • (x : Ω)
+    rw [smul_mul', smul_algebraMap]⟩
+
+include L in
+/-- The ring of `Γ`-invariants of `A` is `A ∩ K`. -/
+scoped instance algebraIsInvariant [IsInvariantSubring Γ A.toSubring] :
+    Algebra.IsInvariant (A.comap (algebraMap K Ω)) A Γ :=
+  ⟨fun x hx ↦ by
+    obtain ⟨y, hy⟩ := Algebra.IsInvariant.isInvariant (A := K) (G := Γ) (x : Ω)
+      fun g ↦ congrArg Subtype.val (hx g)
+    exact ⟨⟨y, show algebraMap K Ω y ∈ A from hy ▸ x.property⟩, Subtype.ext hy⟩⟩
+
+variable (K) in
+include L in
+/-- `Γ` acts continuously on `A` for the discrete topology on `A`. -/
+theorem continuousSMul [IsInvariantSubring Γ A.toSubring] [TopologicalSpace A]
+    [DiscreteTopology A] : ContinuousSMul Γ A :=
+  continuousSMul_iff_stabilizer_isOpen.mpr fun x ↦
+    Subgroup.isOpen_mono (fun _ hg ↦ Subtype.ext hg) (L.isOpen_stabilizer (x : Ω))
+
+variable (K) in
+include L in
+/-- An element of `Γ` is an arithmetic Frobenius element at the maximal ideal of `A` over `A ∩ K`
+exactly when it is a Frobenius element of `A` for the order `q` of the residue field of `A ∩ K`. -/
+theorem isArithFrobAt_iff_isFrob [IsInvariantSubring Γ A.toSubring] {σ : Γ} :
+    IsArithFrobAt (A.comap (algebraMap K Ω)) σ (maximalIdeal A) ↔
+      A.IsFrob Γ (residueCard K A) σ := by
+  rw [isFrob_iff K, show residueCard K A = Nat.card (A.comap (algebraMap K Ω) ⧸
+    (maximalIdeal A).under (A.comap (algebraMap K Ω))) by
+      rw [under_maximalIdeal K]; exact residueCard_def K A]
+  exact ⟨fun h x hx ↦ ValuationSubring.coe_mem_nonunits_iff.2 (h ⟨x, hx⟩),
+    fun h x ↦ ValuationSubring.coe_mem_nonunits_iff.1 (h x x.property)⟩
 
 include L in
 /-- Existence half of `existsUnique_unramifiedChar`. -/
@@ -149,9 +164,8 @@ private theorem exists_unramifiedChar {φ : Γ} (hφ : A.IsFrob Γ (residueCard 
   set N := residueCard K A ^ m - 1
   have : NeZero N := ⟨(Nat.sub_pos_of_lt (Nat.one_lt_pow x.den_ne_zero hq)).ne'⟩
   have hNv : A.valuation N = 1 := by
-    rw [Nat.cast_sub h1, Nat.cast_pow, Nat.cast_one, Valuation.map_sub_swap,
-      Valuation.map_sub_eq_of_lt_left, map_one]
-    rw [map_one, map_pow]
+    push_cast [N, Nat.cast_sub h1]
+    rw [Valuation.map_sub_swap, Valuation.map_sub_eq_of_lt_left] <;> simp only [map_one, map_pow]
     exact pow_lt_one₀ zero_le
       (A.mem_nonunits_iff.1 (natCast_residueCard_mem_nonunits (Γ := Γ))) x.den_ne_zero
   have hn : Nat.card (rootsOfUnity N Ω) = N := HasEnoughRootsOfUnity.natCard_rootsOfUnity Ω N
@@ -168,9 +182,12 @@ private theorem exists_unramifiedChar {φ : Γ} (hφ : A.IsFrob Γ (residueCard 
       (Filter.mem_of_superset (ho.mem_nhds (by simp)) fun g hg ↦ ?_)
     simp_all [AddMonoidHom.mem_ker]
   · have h := ValuationSubring.modularCyclotomicCharacter_eq_one_of_mem_inertiaGroup hg hn hNv
+    -- `ψ g` is `modularCyclotomicCharacter Ω hn (toRingAut Γ Ω g)` by `MonoidHom.comp_apply`, and
+    -- `toRingAut Γ Ω g` is `toRingEquiv Γ Ω g` by definition
+    have hg : ψ g = 1 := h
     -- `(e'.comp ψ.toAdditive) (ofMul g)` is `e' (ofMul (ψ g))` by definition
     change e' (.ofMul (ψ g)) = 0
-    rw [show ψ g = 1 from h, ofMul_one, map_zero]
+    rw [hg, ofMul_one, map_zero]
   · have hφ' : ψ φ = ZMod.unitOfCoprime _
         (Nat.coprime_pow_sub_one (Nat.ne_zero_of_lt hq) x.den_ne_zero) :=
       Units.ext (hφ.coe_modularCyclotomicCharacter_eq hn hNv)
@@ -182,15 +199,37 @@ variable (K) in
 /-- **Arithmetic Frobenius elements exist.** For a henselian local field datum, some `φ : Γ` is a
 Frobenius element for the order `q` of the residue field of `A ∩ K`: `φ • x - x ^ q` lies in the
 maximal ideal of `A` for every `x ∈ A`. -/
-theorem exists_isFrob : ∃ φ : Γ, A.IsFrob Γ (residueCard K A) φ :=
-  frobenius_aux.1
+theorem exists_isFrob : ∃ φ : Γ, A.IsFrob Γ (residueCard K A) φ := by
+  have := isInvariantSubring Γ K (A := A)
+  let : TopologicalSpace A := ⊥
+  have : DiscreteTopology A := ⟨rfl⟩
+  have := continuousSMul K (Γ := Γ) (A := A)
+  obtain ⟨σ, hσ⟩ := IsArithFrobAt.exists_of_isInvariant_of_profinite (A.comap (algebraMap K Ω)) Γ
+    (maximalIdeal A)
+  exact ⟨σ, (isArithFrobAt_iff_isFrob K).1 hσ⟩
 
 /-- **A Frobenius element and inertia are dense.** For an arithmetic Frobenius element `φ`, the
 products `φ ^ n * i` with `n : ℕ` and `i` in the inertia group of `A` are dense in `Γ`. -/
 theorem denseRange_pow_mul_inertiaGroup {φ : Γ} (hφ : A.IsFrob Γ (residueCard K A) φ) :
     DenseRange fun p : ℕ × A.inertiaGroup Γ ↦ φ ^ p.1 * (p.2 : Γ) := by
+  have := isInvariantSubring Γ K (A := A)
+  let : TopologicalSpace A := ⊥
+  have : DiscreteTopology A := ⟨rfl⟩
+  have := continuousSMul K (Γ := Γ) (A := A)
   intro g
-  obtain ⟨s, hs, i, hi, rfl⟩ := frobenius_aux.2.1 φ hφ g
+  -- `g` stabilizes the maximal ideal of `A`, so it is `s * i` with `s` in the closure of the
+  -- powers of `φ` and `i` in the inertia group of the maximal ideal
+  have hg : g ∈ stabilizer Γ (maximalIdeal A) := by
+    rw [mem_stabilizer_iff, Ideal.pointwise_smul_eq_comap]
+    exact eq_maximalIdeal (Ideal.comap_isMaximal_of_equiv _)
+  rw [← SetLike.mem_coe,
+    ← Ideal.topologicalClosure_zpowers_mul_inertia_eq_stabilizer_of_isArithFrobAt
+      (R := A.comap (algebraMap K Ω)) _ ((isArithFrobAt_iff_isFrob K).2 hφ),
+    Subgroup.topologicalClosure_coe] at hg
+  obtain ⟨s, hs, i, hi', rfl⟩ := hg
+  have hi : i ∈ A.inertiaGroup Γ := by
+    rw [ValuationSubring.mem_inertiaGroup_iff, isFrob_iff K]
+    exact fun x hx ↦ by rw [pow_one]; exact ValuationSubring.coe_mem_nonunits_iff.2 (hi' ⟨x, hx⟩)
   rw [Subgroup.coe_zpowers, closure_range_zpow_eq_pow] at hs
   exact closure_mono (Set.range_subset_iff.2 fun n ↦ Set.mem_range.2 ⟨(n, ⟨i, hi⟩), rfl⟩)
     (map_mem_closure (f := (· * i)) (t := Set.range fun n : ℕ ↦ φ ^ n * i)
@@ -200,8 +239,17 @@ variable (Γ) in
 include L in
 /-- **`A` is integral over `A ∩ K`.** For a henselian local field datum, every element of `A` is
 integral over the valuation subring `A ∩ K = A.comap (algebraMap K Ω)` of `K`. -/
-theorem isIntegral_comap {x : Ω} (hx : x ∈ A) : IsIntegral (A.comap (algebraMap K Ω)) x :=
-  frobenius_aux (Γ := Γ).2.2 x hx
+theorem isIntegral_comap {x : Ω} (hx : x ∈ A) : IsIntegral (A.comap (algebraMap K Ω)) x := by
+  have := isInvariantSubring Γ K (A := A)
+  let : TopologicalSpace A := ⊥
+  have : DiscreteTopology A := ⟨rfl⟩
+  have := continuousSMul K (Γ := Γ) (A := A)
+  obtain ⟨p, hp, hpx⟩ := (Algebra.IsInvariant.isIntegral_of_profinite
+    (A := A.comap (algebraMap K Ω)) (B := A) (G := Γ)).isIntegral ⟨x, hx⟩
+  refine ⟨p, hp, ?_⟩
+  have he : A.subtype.comp (algebraMap (A.comap (algebraMap K Ω)) A) =
+      algebraMap (A.comap (algebraMap K Ω)) Ω := RingHom.ext fun _ ↦ rfl
+  simpa [Polynomial.hom_eval₂, he] using congrArg A.subtype hpx
 
 /-- **Unramified characters.** For an arithmetic Frobenius element `φ` and `r ∈ ℚ ⧸ ℤ`, there is
 exactly one character `χ : Γ → ℚ ⧸ ℤ` with open kernel (a continuous character for the discrete
