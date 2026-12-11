@@ -14,6 +14,9 @@ public import TauCeti.CategoryTheory.Category.Cat
 /-!
 # Whiskering strong transformations by a pseudofunctor
 
+`Pseudofunctor.StrongTrans.hext` compares strong transformations after identifying
+their endpoint pseudofunctors, from their components and forward naturality 2-cells.
+
 For a pseudofunctor `P : B ⥤ᵖ B'` and a strong transformation `η : F ⟶ G` between pseudofunctors
 `F G : B' ⥤ᵖ C`, the strong transformation `P.whiskerLeft η : P.comp F ⟶ P.comp G` has
 components `η.app (P.obj a)` and naturality isomorphisms `η.naturality (P.map f)`. This is the
@@ -55,6 +58,23 @@ universe w₁ w₂ w₃ v₁ v₂ v₃ u₁ u₂ u₃
 
 variable {B : Type u₁} [Bicategory.{w₁, v₁} B] {B' : Type u₂} [Bicategory.{w₂, v₂} B']
   {C : Type u₃} [Bicategory.{w₃, v₃} C]
+
+/-- Strong transformations with identified source and target pseudofunctors are determined
+by their object components and forward naturality 2-cells. -/
+theorem StrongTrans.hext {F G F' G' : B ⥤ᵖ C}
+    (η : StrongTrans F G) (θ : StrongTrans F' G') (hF : F = F') (hG : G = G')
+    (happ : ∀ a, HEq (η.app a) (θ.app a))
+    (hnat : ∀ {a b} (f : a ⟶ b), HEq (η.naturality f).hom (θ.naturality f).hom) : HEq η θ := by
+  subst hF hG
+  cases η with | mk ηapp ηnat =>
+  cases θ with | mk θapp θnat =>
+  have ha : ηapp = θapp := funext fun a ↦ eq_of_heq (happ a)
+  subst ha
+  have hn : @ηnat = @θnat := by
+    funext a b f
+    exact Iso.ext (eq_of_heq (hnat f))
+  subst hn
+  rfl
 
 /-- The whiskering `P.whiskerLeft η : P.comp F ⟶ P.comp G` of a strong transformation
 `η : F ⟶ G` by a pseudofunctor `P`. Its component at `a` is `η.app (P.obj a)` and its
