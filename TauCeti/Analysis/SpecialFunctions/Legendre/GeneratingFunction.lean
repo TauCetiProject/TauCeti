@@ -52,7 +52,9 @@ is the principal power, because both factors have positive real part.
 
 In the theorem names, `legP` stands for `Pₙ(z)`, that is, for the evaluation
 `((shiftedLegendre n).map (Int.castRingHom ℂ)).eval ((1 - z) / 2)` displayed in the statements;
-it is not a separate definition.
+it is not a separate definition. In the `Real` namespace, `legP` stands for the real evaluation
+`((shiftedLegendre n).map (Int.castRingHom ℝ)).eval ((1 - x) / 2)`, which `Complex.ofReal_legP`
+relates to the complex one.
 
 ## Attribution
 
@@ -344,13 +346,13 @@ theorem hasSum_legP_mul_inv_pow_succ_of_one_le {x : ℝ} (hx : 1 ≤ x) {h : ℂ
     linarith [Real.sqrt_nonneg (x ^ 2 - 1)]
 
 /-- At a real argument the Legendre polynomial is the real polynomial evaluation. -/
+@[simp, norm_cast]
 theorem ofReal_legP (n : ℕ) (x : ℝ) :
     ((((shiftedLegendre n).map (Int.castRingHom ℝ)).eval ((1 - x) / 2) : ℝ) : ℂ) =
       ((shiftedLegendre n).map (Int.castRingHom ℂ)).eval ((1 - (x : ℂ)) / 2) := by
   rw [show Int.castRingHom ℂ = ofRealHom.comp (Int.castRingHom ℝ) from RingHom.ext_int _ _,
     ← Polynomial.map_map, show (1 - (x : ℂ)) / 2 = ofRealHom ((1 - x) / 2) by simp,
-    Polynomial.eval_map_apply]
-  rfl
+    Polynomial.eval_map_apply, Complex.ofRealHom_eq_coe]
 
 end Complex
 
@@ -364,7 +366,7 @@ theorem hasSum_legP_mul_pow_of_abs_le_one {x : ℝ} (hx₀ : -1 ≤ x) (hx₁ : 
       ((1 - 2 * x * h + h ^ 2) ^ (-1 / 2 : ℝ)) := by
   have hpos : 0 ≤ 1 - 2 * x * h + h ^ 2 := by nlinarith [sq_nonneg (h - x)]
   rw [← Complex.hasSum_ofReal, Complex.ofReal_cpow hpos]
-  push_cast [Complex.ofReal_legP]
+  push_cast
   exact Complex.hasSum_legP_mul_pow_of_abs_le_one hx₀ hx₁ (by rwa [Complex.norm_real])
 
 end Real

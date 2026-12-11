@@ -35,7 +35,9 @@ circle of radius `|z² - 1|^{1/2}` it becomes Laplace's integral, which bounds `
 
 In the theorem names, `legP` stands for `Pₙ(z)`, that is, for the evaluation
 `((shiftedLegendre n).map (Int.castRingHom ℂ)).eval ((1 - z) / 2)` displayed in the statements;
-it is not a separate definition.
+it is not a separate definition. In the `Real` namespace, `legP` stands for the real evaluation
+`((shiftedLegendre n).map (Int.castRingHom ℝ)).eval ((1 - x) / 2)`, which `Complex.ofReal_legP`
+relates to the complex one.
 
 ## Attribution
 

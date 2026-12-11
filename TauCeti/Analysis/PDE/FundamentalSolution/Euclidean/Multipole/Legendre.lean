@@ -85,8 +85,7 @@ theorem hasSum_inv_norm_sub_legP {E : Type*} [NormedAddCommGroup E] [InnerProduc
     simp only [h, div_pow, pow_succ]
     field_simp
   · rw [hq, ← Real.rpow_natCast, ← Real.rpow_mul (by positivity)]
-    norm_num
-    rw [Real.rpow_neg_one, inv_div]
+    rw [show ((2 : ℕ) : ℝ) * (-1 / 2) = -1 by norm_num, Real.rpow_neg_one, inv_div]
     field_simp
 
 /-- **The exterior multipole expansion** (Kellogg, Ch. V, §§2 and 7): let `ρ` be integrable on
