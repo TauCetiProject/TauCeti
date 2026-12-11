@@ -23,9 +23,9 @@ with `I · conj(I)` equal to it, and `β` a selector coprime to its conjugate an
 prime over `I`. For any `j` with `(β · conj(β))^j` in the relative different, the fractional ideal
 `I⁻¹` is the sum of the unit fractional ideal `1 = 𝓞 E` and the relative codifferent scaled by
 `conj(β)^j`. The scaled trace-dual vectors of `pb` therefore lie in `I⁻¹`, ready to be used as
-frame seeds (`PowerBasis.mul_traceDual_mem_inv_conjugate_factor`). As the level `n` lies in the
-relative different, this applies to any `j` with `n ∣ (β · conj(β))^j`, and that divisibility
-forces `n > 0` (`PowerBasis.mul_traceDual_mem_inv_conjugate_factor_of_dvd`).
+frame seeds (`PowerBasis.mul_traceDual_mem_inv_conjugate_factor`). This applies to any `j` with
+`n ∣ (β · conj(β))^j`: that divisibility forces `n > 0`, and the level then lies in the relative
+different (`PowerBasis.mul_traceDual_mem_inv_conjugate_factor_of_dvd`).
 
 The statement and proof are adapted from Tau Ceti PR #50771 by sqrt-of-2.
 The choice of seeds is from `New.Parameters.exists_isTightFrame_coprime` in
