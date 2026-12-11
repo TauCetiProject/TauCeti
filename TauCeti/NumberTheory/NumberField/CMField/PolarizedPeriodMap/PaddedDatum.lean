@@ -20,20 +20,19 @@ The **datum of degree `r`** is `r (B, χ_D)` for `Λ_{T[r]}` (`paddedAppellHumbe
 functions include the `r`-fold products of theta functions of `(B, χ_D)`. Then:
 
 * the dual of `Λ_{T[r]}` for the Riemann form `r E_B` is `Λ_T`, the dual of `Λ_0` for `E_B`;
-* for every unitary character `ψ` of `Λ_{T[r]}`, the theta functions of the twist of the datum by
-  `ψ` have dimension `√[T : T[r]]`, by Frobenius' formula.
+* for each unitary character `ψ` of `Λ_{T[r]}`, the twist by `ψ` has theta dimension `√[T : T[r]]`.
 
 These results supply the lattice and dimension inputs of Riemann's theta relation
-(`TauCeti.AppellHumbertData.IsPositive.finrank_mul_sum_prod_twistedTranslate_mul_prod`), with `r`
-the weighted degree of products of theta coordinates, not that they lie in one twisted theta space.
+(`TauCeti.AppellHumbertData.IsPositive.finrank_mul_sum_prod_twistedTranslate_mul_prod`), where
+`r` is the weighted degree of products of theta coordinates. That such products lie in one twisted
+theta space of this datum is not proved here.
 
 ## Main definitions and results
 
 * `TauCeti.PolarizedPeriodMap.paddedAppellHumbertData`: the positive datum `r (B, χ_D)`.
 * `TauCeti.PolarizedPeriodMap.dualSubmodule_riemannForm_paddedAppellHumbertData`: the dual of
   `Λ_{T[r]}` for `r E_B` is `Λ_T`.
-* `TauCeti.PolarizedPeriodMap.finrank_thetaSpace_paddedAppellHumbertData_add_ofAddChar_sq`: the
-  dimension `√[T : T[r]]`.
+* `finrank_thetaSpace_paddedAppellHumbertData_add_ofAddChar_sq`: the dimension `√[T : T[r]]`.
 
 ## Attribution
 
