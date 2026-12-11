@@ -298,8 +298,8 @@ theorem deriv_ordinaryHypergeometric_zero (a b c : 𝕂) :
   simp
 
 /-- **Gauss's contiguous relation DLMF 15.5.12** on the open unit ball of a complete normed
-division algebra over the real or complex parameter field, including the terminating series at
-nonpositive integral `c`:
+division algebra over the real or complex parameter field, for all parameters. At nonpositive
+integral `c`, coefficients whose denominator vanishes take the junk value `0`:
 `(b - a) • ₂F₁(a, b; c; z) + a • ₂F₁(a + 1, b; c; z) - b • ₂F₁(a, b + 1; c; z) = 0`. -/
 theorem ordinaryHypergeometric_contiguous_15_5_12 {𝔸 : Type*} [NormedDivisionRing 𝔸]
     [NormedAlgebra 𝕂 𝔸] [CompleteSpace 𝔸] {a b c : 𝕂} {z : 𝔸} (hz : ‖z‖ < 1) :

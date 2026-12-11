@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Gauss
 import Mathlib.Tactic.LinearCombination
-import TauCeti.Analysis.SpecialFunctions.OrdinaryHypergeometric
 import TauCeti.Data.Nat.Cast.Basic
 
 /-!
