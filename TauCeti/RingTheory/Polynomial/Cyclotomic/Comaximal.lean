@@ -64,6 +64,9 @@ cyclotomic completions `R[q]^{m, n}` and `R[q]^{n}`.
   when the adjacency index is a unit.
 * `TauCeti.isCoprime_cyclotomic_of_isUnit`: distinct orders that are units of `R` have coprime
   cyclotomic polynomials.
+* `TauCeti.pairwise_isCoprime_cyclotomic_fin_two`: two sets of orders with coprime cyclotomic
+  polynomials across them, as a family of two parts with coprime cyclotomic polynomials across
+  parts.
 
 ## References
 
@@ -284,5 +287,14 @@ theorem isCoprime_cyclotomic_of_isUnit {m n : ℕ} (hmn : m ≠ n) (hm : IsUnit 
   refine isUnit_of_dvd_unit (Nat.cast_dvd_cast (cycloAdjIndex_dvd_mul hmn)) ?_
   rw [Nat.cast_mul]
   exact hm.mul hn
+
+/-- If every cyclotomic polynomial of an order in `S` is coprime to every one of an order in `T`,
+then the two parts `![S, T]` have coprime cyclotomic polynomials across parts. -/
+theorem pairwise_isCoprime_cyclotomic_fin_two {S T : Set ℕ}
+    (hST : ∀ m ∈ S, ∀ n ∈ T, IsCoprime (cyclotomic m R) (cyclotomic n R)) :
+    ∀ i j : Fin 2, i ≠ j → ∀ m ∈ ![S, T] i, ∀ n ∈ ![S, T] j,
+      IsCoprime (cyclotomic m R) (cyclotomic n R) :=
+  Fin.forall_fin_two.2 ⟨Fin.forall_fin_two.2 ⟨fun h ↦ (h rfl).elim, fun _ ↦ hST⟩,
+    Fin.forall_fin_two.2 ⟨fun _ m hm n hn ↦ (hST n hn m hm).symm, fun h ↦ (h rfl).elim⟩⟩
 
 end TauCeti
