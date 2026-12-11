@@ -140,10 +140,7 @@ theorem tendsto_pi_empiricalMeasureOfFintype_preimage_nhds (μ : ProbabilityMeas
     refine le_trans (measure_mono fun ω hω => ?_) (Measure.le_map_apply
       (Measurable.of_eval fun i => measurable_pi_apply _).aemeasurable _)
     have h := hω n le_rfl
-    rwa [show empiricalMeasure (fun i => ω i) n =
-        empiricalMeasureOfFintype (fun i : Fin (n + 1) => ω i) from Subtype.ext
-      ((empiricalMeasure_toMeasure_eq_empiricalFiniteMeasure _ n).trans
-        (empiricalMeasureOfFintype_toMeasure_eq_empiricalFiniteMeasure _).symm)] at h
+    rwa [empiricalMeasure_eq_empiricalMeasureOfFintype] at h
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le
     (hfull ▸ tendsto_measure_iUnion_atTop hB) tendsto_const_nhds hle fun n => ?_
   exact prob_le_one

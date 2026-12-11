@@ -185,6 +185,8 @@ product volumes `volume ⊗ volume` on the factors `α i × β i`, combining Mat
 * `MeasureTheory.Measure.pi_smul` — scaling the factors scales the product measure;
 * `MeasureTheory.Measure.pi_mono` — the product measure is monotone in its factors, with no
   σ-finiteness assumption;
+* `MeasureTheory.Measure.pi_le_prod_smul_pi` — factors below scalar multiples `c i • ν i` give
+  a product measure below `(∏ i, c i) • Measure.pi ν`;
 * `MeasureTheory.Measure.pi_apply_eq_lintegral_piEquivPiSubtypeProd_symm` — the product measure
   of a set is the integral of the measures of its fibres over the coordinates satisfying a
   predicate;
@@ -862,6 +864,13 @@ theorem pi_mono {ι : Type*} [Fintype ι] {α : ι → Type*} [∀ i, Measurable
   rw [Measure.pi, Measure.pi, toMeasure_apply _ _ hs, toMeasure_apply _ _ hs]
   refine OuterMeasure.le_pi.2 (fun t _ ↦ ?_) s
   exact (OuterMeasure.pi_pi_le _ t).trans (Finset.prod_le_prod fun i _ ↦ h i (t i))
+
+/-- **Comparison of product measures.** If `μ i ≤ c i • ν i` for every `i`, then
+`Measure.pi μ ≤ (∏ i, c i) • Measure.pi ν`. -/
+theorem pi_le_prod_smul_pi {ι : Type*} [Fintype ι] {α : ι → Type*} [∀ i, MeasurableSpace (α i)]
+    {μ ν : ∀ i, Measure (α i)} [∀ i, SigmaFinite (ν i)] {c : ι → ℝ≥0}
+    (h : ∀ i, μ i ≤ c i • ν i) : Measure.pi μ ≤ (∏ i, c i) • Measure.pi ν :=
+  (pi_mono h).trans_eq (pi_smul c ν)
 
 /-- **Fibres over a set of coordinates.** The measure of a set under a finite product measure is
 the integral, over the coordinates outside `p`, of the product measures of its fibres over the
