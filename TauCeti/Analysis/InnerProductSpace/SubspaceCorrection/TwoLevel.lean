@@ -95,22 +95,25 @@ theorem twoLevelConstant_eq_inv_one_sub_norm_comp_subtypeL_sq (T : V →L[𝕜] 
     (fun h => hK (Submodule.orthogonal_eq_bot_iff.mp h))
   have hsharp (b : ℝ) (hb : a < b) :
       ∃ u : Kᗮ, ‖u‖ = 1 ∧ RCLike.re ⟪B u, u⟫_𝕜 < b := by
-    by_contra! h
-    let S := (fun u : Kᗮ => ‖L u‖) '' sphere 0 1
-    have : NormedSpace ℝ Kᗮ := NormedSpace.restrictScalars ℝ 𝕜 Kᗮ
-    have hne : S.Nonempty := (NormedSpace.sphere_nonempty.mpr zero_le_one).image _
-    have hbd : BddAbove S := ⟨‖L‖, by
-      rintro _ ⟨u, hu, rfl⟩
-      exact L.unit_le_opNorm u (mem_sphere_zero_iff_norm.mp hu).le⟩
-    have hclosed : IsClosed {r : ℝ | b ≤ 1 - r ^ 2} :=
-      isClosed_le continuous_const (continuous_const.sub (continuous_id.pow 2))
-    have hsub : S ⊆ {r : ℝ | b ≤ 1 - r ^ 2} := by
-      rintro _ ⟨u, hu, rfl⟩
-      have hu1 := mem_sphere_zero_iff_norm.mp hu
-      simpa only [Set.mem_ofPred_eq, hB, hu1, one_pow] using h u hu1
-    have hmem := closure_minimal hsub hclosed (csSup_mem_closure hne hbd)
-    rw [show sSup S = ‖L‖ from L.sSup_sphere_eq_norm] at hmem
-    exact hb.not_ge hmem
+    by_cases hb' : b ≤ 1
+    · -- Approximate the operator norm on the unit sphere at the threshold √(1 - b).
+      have hr : Real.sqrt (1 - b) < ‖L‖ := by
+        rw [Real.sqrt_lt (sub_nonneg.mpr hb') (norm_nonneg L)]
+        dsimp [a] at hb
+        linarith
+      obtain ⟨u, hu, hul⟩ := L.exists_nnNorm_eq_one_lt_apply_of_lt_opNNNorm
+        (r := ⟨Real.sqrt (1 - b), Real.sqrt_nonneg _⟩) (NNReal.coe_lt_coe.mp hr)
+      have hu' : ‖u‖ = 1 := NNReal.coe_eq_one.mpr hu
+      have hul' : Real.sqrt (1 - b) < ‖L u‖ := NNReal.coe_lt_coe.mpr hul
+      refine ⟨u, hu', ?_⟩
+      rw [hB, hu', one_pow]
+      linarith [Real.lt_sq_of_sqrt_lt hul']
+    · -- Above 1, any unit vector suffices.
+      obtain ⟨⟨u, hu⟩⟩ := NormedSpace.sphere_nonempty_rclike 𝕜 (E := Kᗮ) (r := 1) zero_le_one
+      have hu' := mem_sphere_zero_iff_norm.mp hu
+      refine ⟨u, hu', ?_⟩
+      rw [hB, hu', one_pow]
+      linarith [sq_nonneg ‖L u‖]
   have hself : IsSelfAdjoint B := by
     simpa only [B, compression_def] using T.isSelfAdjoint_symmetrized.adjoint_conj Kᗮ.subtypeL
   have hpos : B.IsPositive := isPositive_def'.mpr
