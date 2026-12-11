@@ -51,6 +51,7 @@ maps maximal real subfields to each other.
   and is unramified over `ℤ`.
 * `Ideal.IsSpecialInert.inertiaDeg_map`, `Ideal.IsSpecialInert.ramificationIdx_map`: the prime
   `v 𝓞 F` has residue degree `[F : K]` and ramification index one over `v`.
+* `Ideal.IsSpecialInert.primeAbove`: the unique finite prime of `F` above `v`.
 * `Ideal.IsSpecialInert.of_inertiaDeg_eq_finrank`: special inertness from a prime above `v` of
   full residue degree.
 * `Ideal.isSpecialInert_map_ringEquiv_iff`: transport along compatible isomorphisms.
@@ -116,6 +117,31 @@ theorem liesOver_map (h : v.IsSpecialInert F) :
     (v.map (algebraMap (𝓞 K) (𝓞 F))).LiesOver v :=
   have := h.isMaximal
   ⟨(comap_map_eq_self_of_isMaximal _ h.isPrime_map.ne_top).symm⟩
+
+/-- The finite prime of `F` obtained by extending a special inert prime of `K`. -/
+def primeAbove (h : v.IsSpecialInert F) : IsDedekindDomain.HeightOneSpectrum (𝓞 F) :=
+  ⟨v.map (algebraMap (𝓞 K) (𝓞 F)), h.isPrime_map,
+    (map_eq_bot_iff_of_injective (RingOfIntegers.algebraMap.injective K F)).not.mpr h.ne_bot⟩
+
+/-- The ideal of the upper finite prime is the extension of the lower ideal. -/
+@[simp]
+theorem asIdeal_primeAbove (h : v.IsSpecialInert F) :
+    h.primeAbove.asIdeal = v.map (algebraMap (𝓞 K) (𝓞 F)) := (rfl)
+
+instance (h : v.IsSpecialInert F) : h.primeAbove.asIdeal.LiesOver v := by
+  rw [asIdeal_primeAbove]
+  exact h.liesOver_map
+
+/-- Every finite prime above a special inert prime is its extension. -/
+theorem eq_primeAbove (h : v.IsSpecialInert F) (w : IsDedekindDomain.HeightOneSpectrum (𝓞 F))
+    [w.asIdeal.LiesOver v] : w = h.primeAbove := by
+  apply IsDedekindDomain.HeightOneSpectrum.ext
+  have hmax : h.primeAbove.asIdeal.IsMaximal :=
+    isMaximal_of_isIntegral_of_isMaximal_under (R := 𝓞 K) _
+      ((h.primeAbove.asIdeal.over_def v) ▸ h.isMaximal)
+  refine (hmax.eq_of_le w.isPrime.ne_top ?_).symm
+  rw [asIdeal_primeAbove, map_le_iff_le_comap]
+  exact (w.asIdeal.over_def v).le
 
 variable [NumberField F]
 
