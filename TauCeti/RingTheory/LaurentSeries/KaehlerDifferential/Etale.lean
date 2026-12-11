@@ -606,8 +606,8 @@ theorem congrLinearEquiv_apply (e : L ≃ₐ[K⸨X⸩] L') (ω : ContinuousKaehl
 theorem congrLinearEquiv_symm (e : L ≃ₐ[K⸨X⸩] L') :
     (congrLinearEquiv (K := K) e).symm = congrLinearEquiv e.symm :=
   LinearEquiv.ext fun ω ↦ (congrLinearEquiv e).symm_apply_eq.mpr <| by
-    rw [congrLinearEquiv_apply, congrLinearEquiv_apply, ← mapAlgHom_comp, AlgEquiv.comp_symm,
-      mapAlgHom_id]
+    rw [congrLinearEquiv_apply, congrLinearEquiv_apply]
+    exact (mapAlgHom_apply_symm_apply e ω).symm
 
 end Functoriality
 
