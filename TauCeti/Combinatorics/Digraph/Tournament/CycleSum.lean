@@ -5,7 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.Digraph.Tournament.MinorConvolution
+public import TauCeti.Combinatorics.Digraph.Tournament.Basic
+public import TauCeti.Combinatorics.Digraph.AdjMatrix
+public import Mathlib.LinearAlgebra.Matrix.RowCol
+import TauCeti.Combinatorics.Digraph.Tournament.MinorConvolution
 import TauCeti.LinearAlgebra.Matrix.Minor.Cycle
 
 /-!
@@ -42,7 +45,7 @@ theorem sum_sum_isCycleOn_prod_updateCol_eq_one (hT : T.IsTournament) :
         ((T.adjMatrix R).updateCol k (fun _ => 1)).principalMinor s *
           ((T.adjMatrix R).updateCol k (fun _ => 1)).principalMinor sᶜ := by
       exact sum_congr rfl fun k _ =>
-        (sum_principalMinor_mul_compl_eq_sum_isCycleOn _ v).symm
+        (sum_filter_mem_principalMinor_mul_compl_eq_sum_isCycleOn _ v).symm
     _ = 1 := hT.sum_sum_principalMinor_updateCol_mul_compl_eq_one v
 
 end Digraph.IsTournament

@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Matrix.LeibnizPart
+public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
+public import Mathlib.LinearAlgebra.Matrix.Permanent
+import TauCeti.LinearAlgebra.Matrix.LeibnizPart
 public import Mathlib.Algebra.CharP.Two
 
 /-!

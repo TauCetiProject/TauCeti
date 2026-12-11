@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.GroupTheory.Perm.Basic
+public import Mathlib.GroupTheory.Perm.Cycle.Basic
+import TauCeti.GroupTheory.Perm.Basic
 public import Mathlib.Algebra.CharP.Two
 import Mathlib.Data.Finset.SymmDiff
+import Mathlib.Algebra.BigOperators.Ring.Finset
 
 /-!
 # Cancellation over invariant subsets
@@ -34,11 +36,11 @@ open Classical in
 /-- In characteristic two, the number of invariant subsets containing a distinguished point
 is one for a transitive permutation and zero for every other permutation.
 The identity on a singleton is transitive in the sense of `IsCycleOn`. -/
-theorem natCast_card_filter_invariant_eq_ite_isCycleOn (σ : Perm V) (v : V) :
+theorem natCast_card_filter_mem_and_invariant_eq_ite_isCycleOn (σ : Perm V) (v : V) :
     (#{s : Finset V | v ∈ s ∧ ∀ x, σ x ∈ s ↔ x ∈ s} : R) =
       if σ.IsCycleOn _root_.Set.univ then 1 else 0 := by
   classical
-  rw [← nsmul_one, ← sum_const]
+  rw [Finset.natCast_card_filter]
   by_cases hc : σ.IsCycleOn _root_.Set.univ
   · rw [ite_eq_left hc]
     have hs (s : Finset V) :
@@ -49,10 +51,9 @@ theorem natCast_card_filter_invariant_eq_ite_isCycleOn (σ : Perm V) (v : V) :
         exact heq ▸ hv
       · rintro rfl
         simp
-    simp only [sum_filter]
     simp_rw [hs]
     simp
-  · rw [ite_eq_right hc, sum_filter]
+  · rw [ite_eq_right hc]
     obtain ⟨w, hw⟩ : ∃ w, ¬σ.SameCycle v w := by
       by_contra! h
       exact hc ⟨_root_.Set.bijOn_univ.mpr σ.bijective, fun x _ y _ => (h x).symm.trans (h y)⟩
@@ -63,16 +64,16 @@ theorem natCast_card_filter_invariant_eq_ite_isCycleOn (σ : Perm V) (v : V) :
     have hi (s : Finset V) :
         (v ∈ s ∆ t ∧ ∀ x, σ x ∈ s ∆ t ↔ x ∈ s ∆ t) ↔
           (v ∈ s ∧ ∀ x, σ x ∈ s ↔ x ∈ s) := by
-      simp only [mem_symmDiff, hvt, not_false_eq_true, and_true, false_and, or_false]
-      exact and_congr_right fun _ => forall_congr' fun x => by have := ht x; tauto
+      refine and_congr (by simp [mem_symmDiff, hvt]) (forall_congr' fun x => ?_)
+      simp only [mem_symmDiff]
+      have := ht x
+      tauto
     apply sum_ninvolution (fun s => s ∆ t)
     · intro s
       simp only [hi]
       split_ifs <;> simp [CharTwo.add_self_eq_zero]
     · intro s _ heq
-      have := congrArg (w ∈ ·) heq
-      simp only [mem_symmDiff, hwt, not_true_eq_false, and_false, true_and, false_or] at this
-      tauto
+      exact Finset.ne_empty_of_mem hwt (symmDiff_eq_left.mp heq)
     · simp
     · intro s
       simp
