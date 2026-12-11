@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.RegularizedHypergeometric
-import TauCeti.Analysis.SpecialFunctions.Pow.Complex
+import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
+import TauCeti.Analysis.Calculus.Deriv.Second
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Gauss
 
 /-!
@@ -58,24 +59,6 @@ open scoped Topology
 
 namespace TauCeti
 
-/-- The first derivative of `(1 − y)^α (1 + y)^β u((1 − y)/2)` on the doubly cut plane, where `u`
-is differentiable at `(1 − y)/2`. -/
-private theorem hasDerivAt_cpow_mul_cpow_mul_comp {α β y : ℂ} {u : ℂ → ℂ}
-    (hy₁ : 1 - y ∈ slitPlane) (hy₂ : 1 + y ∈ slitPlane)
-    (hu : DifferentiableAt ℂ u ((1 - y) / 2)) :
-    HasDerivAt (fun x => (1 - x) ^ α * (1 + x) ^ β * u ((1 - x) / 2))
-      ((1 - y) ^ (α - 1) * (1 + y) ^ (β - 1) * ((β * (1 - y) - α * (1 + y)) * u ((1 - y) / 2) -
-        (1 - y) * (1 + y) / 2 * deriv u ((1 - y) / 2))) y := by
-  have ht : HasDerivAt (fun x : ℂ => (1 - x) / 2) (-1 / 2) y :=
-    ((hasDerivAt_id' y).const_sub 1).div_const 2
-  have h₁ := ((hasDerivAt_id' y).const_sub 1).cpow_const (c := α) hy₁
-  have h₂ := ((hasDerivAt_id' y).const_add 1).cpow_const (c := β) hy₂
-  have h₃ : HasDerivAt (fun x => u ((1 - x) / 2)) (deriv u ((1 - y) / 2) * (-1 / 2)) y :=
-    hu.hasDerivAt.comp y ht
-  refine ((h₁.fun_mul h₂).fun_mul h₃).congr_deriv ?_
-  rw [← mul_cpow_sub_one (slitPlane_ne_zero hy₁) α, ← mul_cpow_sub_one (slitPlane_ne_zero hy₂) β]
-  ring
-
 /-- **The generalized associated Legendre equation from the hypergeometric equation**
 (DLMF 14.29.1, 15.10.1). Let `1 − z` and `1 + z` lie in the slit plane, and let `u` be analytic at
 `t = (1 − z)/2` and solve the hypergeometric equation
@@ -97,45 +80,46 @@ theorem generalizedLegendreEquation_of_hypergeometricEquation {ν μ₁ μ₂ z 
   set β := -μ₂ / 2
   have hz₁₀ := slitPlane_ne_zero hz₁
   have hz₂₀ := slitPlane_ne_zero hz₂
-  have ht : HasDerivAt (fun x : ℂ => (1 - x) / 2) (-1 / 2) z :=
-    ((hasDerivAt_id' z).const_sub 1).div_const 2
-  -- near `z`, both factors stay on the cut plane and `u` stays analytic
-  have hev : ∀ᶠ y in 𝓝 z, 1 - y ∈ slitPlane ∧ 1 + y ∈ slitPlane ∧
-      AnalyticAt ℂ u ((1 - y) / 2) :=
+  -- The prefactor has logarithmic derivative `-α / (1 - y) + β / (1 + y)`.
+  have hp (y : ℂ) (hy₁ : 1 - y ∈ slitPlane) (hy₂ : 1 + y ∈ slitPlane) :
+      HasDerivAt (fun x => (1 - x) ^ α * (1 + x) ^ β)
+        ((1 - y) ^ α * (1 + y) ^ β * (-α / (1 - y) + β / (1 + y))) y := by
+    refine ((((hasDerivAt_id' y).const_sub 1).cpow_const hy₁).fun_mul
+      (((hasDerivAt_id' y).const_add 1).cpow_const hy₂)).congr_deriv ?_
+    rw [cpow_sub _ _ (slitPlane_ne_zero hy₁), cpow_sub _ _ (slitPlane_ne_zero hy₂), cpow_one,
+      cpow_one]
+    ring
+  have hℓ : HasDerivAt (fun y : ℂ => -α / (1 - y) + β / (1 + y))
+      (-α / (1 - z) ^ 2 - β / (1 + z) ^ 2) z := by
+    refine (((((hasDerivAt_id' z).const_sub 1).fun_inv hz₁₀).const_mul (-α)).fun_add
+      ((((hasDerivAt_id' z).const_add 1).fun_inv hz₂₀).const_mul β)).congr_deriv ?_
+    simp only [div_eq_mul_inv]
+    ring
+  have hslit : ∀ᶠ y in 𝓝 z, 1 - y ∈ slitPlane ∧ 1 + y ∈ slitPlane :=
     ((continuous_const.sub continuous_id).continuousAt.eventually_mem
-        (isOpen_slitPlane.mem_nhds hz₁)).and
-      (((continuous_const.add continuous_id).continuousAt.eventually_mem
-        (isOpen_slitPlane.mem_nhds hz₂)).and
-        (ht.continuousAt.eventually hu.eventually_analyticAt))
-  have hd : deriv w =ᶠ[𝓝 z] fun y => (1 - y) ^ (α - 1) * (1 + y) ^ (β - 1) *
-      ((β * (1 - y) - α * (1 + y)) * u ((1 - y) / 2) -
-        (1 - y) * (1 + y) / 2 * deriv u ((1 - y) / 2)) := by
-    filter_upwards [hev] with y hy
-    exact (hasDerivAt_cpow_mul_cpow_mul_comp hy.1 hy.2.1 hy.2.2.differentiableAt).deriv
-  have h₁ := ((hasDerivAt_id' z).const_sub 1).cpow_const (c := α - 1) hz₁
-  have h₂ := ((hasDerivAt_id' z).const_add 1).cpow_const (c := β - 1) hz₂
-  have hu₁ : HasDerivAt (fun x => u ((1 - x) / 2)) (deriv u ((1 - z) / 2) * (-1 / 2)) z :=
-    hu.differentiableAt.hasDerivAt.comp z ht
-  have hu₂ : HasDerivAt (fun x => deriv u ((1 - x) / 2))
-      (deriv (deriv u) ((1 - z) / 2) * (-1 / 2)) z :=
-    hu.deriv.differentiableAt.hasDerivAt.comp (h₂ := deriv u) z ht
-  have hR := ((((hasDerivAt_id' z).const_sub 1).const_mul β).fun_sub
-      (((hasDerivAt_id' z).const_add 1).const_mul α)).fun_mul hu₁ |>.fun_sub
-    (((((hasDerivAt_id' z).const_sub 1).fun_mul ((hasDerivAt_id' z).const_add 1)).div_const
-      2).fun_mul hu₂)
-  have h2 := (h₁.fun_mul h₂).fun_mul hR
+      (isOpen_slitPlane.mem_nhds hz₁)).and
+      ((continuous_const.add continuous_id).continuousAt.eventually_mem
+        (isOpen_slitPlane.mem_nhds hz₂))
+  have hpa : AnalyticAt ℂ (fun y => (1 - y) ^ α * (1 + y) ^ β) z :=
+    ((analyticAt_const.sub analyticAt_id).cpow analyticAt_const hz₁).mul
+      ((analyticAt_const.add analyticAt_id).cpow analyticAt_const hz₂)
+  have hφa : AnalyticAt ℂ (fun y => (1 - y) / 2) z :=
+    (analyticAt_const.sub analyticAt_id).div_const
+  have hφ : deriv (fun y : ℂ => (1 - y) / 2) = fun _ => -1 / 2 :=
+    funext fun y => (((hasDerivAt_id' y).const_sub 1).div_const 2).deriv
   rw [Function.iterate_succ_apply, Function.iterate_one] at h ⊢
-  rw [hd.deriv_eq, h2.deriv,
-    (hasDerivAt_cpow_mul_cpow_mul_comp hz₁ hz₂ hu.differentiableAt).deriv]
-  simp only [w]
-  -- express every power through `A = (1 − z)^{α − 2}` and `B = (1 + z)^{β − 2}`
-  rw [← mul_cpow_sub_one hz₁₀ α, ← mul_cpow_sub_one hz₂₀ β, ← mul_cpow_sub_one hz₁₀ (α - 1),
-    ← mul_cpow_sub_one hz₂₀ (β - 1)]
-  generalize (1 - z) ^ (α - 1 - 1) = A
-  generalize (1 + z) ^ (β - 1 - 1) = B
-  simp only [α, β] at *
-  field_simp at h ⊢
-  linear_combination (1 - z) ^ 2 * (1 + z) ^ 2 * A * B * h
+  -- Unfold only the local abbreviation `w` to expose the product for the chain rule.
+  change (1 - z ^ 2) * deriv (deriv (fun y =>
+    ((1 - y) ^ α * (1 + y) ^ β) * u ((1 - y) / 2))) z - _ + _ = 0
+  rw [(hpa.hasDerivAt_deriv_mul_comp hφa hu).deriv,
+    (hpa.deriv_mul_comp_eventuallyEq hφa hu).self_of_nhds]
+  beta_reduce
+  rw [(hasDerivAt_deriv_of_eventually_hasDerivAt_mul
+    (hslit.mono fun y hy => hp y hy.1 hy.2) hℓ).deriv, (hp z hz₁ hz₂).deriv, hφ]
+  simp only [deriv_const, w, α, β]
+  linear_combination (norm := skip) (1 - z) ^ (-μ₁ / 2) * (1 + z) ^ (-μ₂ / 2) * h
+  field_simp [hz₁₀, hz₂₀]
+  ring
 
 end TauCeti
 
@@ -157,10 +141,10 @@ theorem generalizedLegendre_solution_of_norm_lt_two (ν μ₁ μ₂ : ℂ) {z : 
     rw [norm_div, RCLike.norm_ofNat]
     linarith
   -- `1 + z = 2 - (1 - z)` has positive real part
-  have hz₂ : 1 + z ∈ slitPlane := Or.inl (by
+  have hz₂ : 1 + z ∈ slitPlane := mem_slitPlane_iff.2 (Or.inl (by
     have := re_le_norm (1 - z)
     simp only [sub_re, one_re, add_re] at this ⊢
-    linarith)
+    linarith))
   exact TauCeti.generalizedLegendreEquation_of_hypergeometricEquation hz₁ hz₂
     (analyticAt_regularizedGaussHGFun _ _ _ ht) (regularizedGaussHGFun_ode _ _ _ ht)
 
