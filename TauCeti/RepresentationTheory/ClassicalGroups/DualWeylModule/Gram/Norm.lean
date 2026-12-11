@@ -89,7 +89,9 @@ private theorem posSemidef_smul_one_sub_tensorCompound (B : Matrix (Fin n) (Fin 
   intro d
   let c : ℝ := ∏ i : Fin n, d i ^ μ.rowLen i
   let D := diagonal (fun i ↦ (d i : 𝕜))
-  have hd : Antitone d := selfAdjoint.orderedEigenvalues_antitone ⟨B, hB.isHermitian⟩
+  have hd : Antitone d := by
+    simpa only [d, selfAdjoint.orderedEigenvalues] using
+      selfAdjoint.orderedEigenvalues_antitone ⟨B, hB.isHermitian⟩
   obtain ⟨U, hU, hB'⟩ := hB.isHermitian.exists_unitary_conj_diagonal_eigenvalues₀
   let V := tensorCompound μ U
   have hV : V * Vᴴ = 1 := by
@@ -141,14 +143,17 @@ theorem exists_re_star_dotProduct_gramMatrix_mulVec_schurMatrix_mulVec_le (μ : 
       ∀ v : BoundedSSYT n μ → 𝕜,
         RCLike.re (star (schurMatrix μ A *ᵥ v) ⬝ᵥ (gramMatrix 𝕜 m μ *ᵥ (schurMatrix μ A *ᵥ v))) ≤
           (∏ i : Fin n, d i ^ μ.rowLen i) * RCLike.re (star v ⬝ᵥ (gramMatrix 𝕜 n μ *ᵥ v)) := by
-  let hA := posSemidef_conjTranspose_mul_self A
-  let e := finCongr (Fintype.card_fin n).symm
-  refine ⟨hA.isHermitian.eigenvalues₀ ∘ e, fun i ↦ hA.eigenvalues₀_nonneg _,
-    selfAdjoint.orderedEigenvalues_antitone ⟨Aᴴ * A, hA.isHermitian⟩, ?_,
+  let hH := isHermitian_conjTranspose_mul_self A
+  let d := hH.eigenvalues₀ ∘ Fin.cast (Fintype.card_fin n).symm
+  refine ⟨d, fun i ↦ (posSemidef_conjTranspose_mul_self A).eigenvalues₀_nonneg _, ?_, ?_,
     re_star_dotProduct_gramMatrix_mulVec_schurMatrix_mulVec_le A⟩
+  · simpa only [d, selfAdjoint.orderedEigenvalues] using
+      selfAdjoint.orderedEigenvalues_antitone ⟨Aᴴ * A, hH⟩
   calc
-    _ = ∑ i, hA.isHermitian.eigenvalues₀ i := Equiv.sum_comp e hA.isHermitian.eigenvalues₀
-    _ = RCLike.re (Aᴴ * A).trace := hA.isHermitian.sum_eigenvalues₀_eq_re_trace
+    _ = ∑ i, hH.eigenvalues₀ i := by
+      simpa only [d, Function.comp_apply, finCongr_apply] using
+        Equiv.sum_comp (finCongr (Fintype.card_fin n).symm) hH.eigenvalues₀
+    _ = RCLike.re (Aᴴ * A).trace := hH.sum_eigenvalues₀_eq_re_trace
     _ = _ := by
       open scoped Matrix.Norms.Frobenius in
       rw [Matrix.re_trace_conjTranspose_mul_self, Matrix.frobenius_norm_sq_eq_sum_norm_sq]
