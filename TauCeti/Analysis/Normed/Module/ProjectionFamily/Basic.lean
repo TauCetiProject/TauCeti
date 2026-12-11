@@ -54,6 +54,9 @@ variable {ι 𝕜 E : Type*} [NontriviallyNormedField 𝕜] [SeminormedAddCommGr
 /-- The projection onto a finite set of components. -/
 def partialSum (s : Finset ι) : E →L[𝕜] E := ∑ i ∈ s, D.component i
 
+/-- A finite projection is the sum of its component operators. -/
+theorem partialSum_def (s : Finset ι) : D.partialSum s = ∑ i ∈ s, D.component i := (rfl)
+
 /-- A finite projection acts by summing its components. -/
 @[simp]
 theorem partialSum_apply (s : Finset ι) (x : E) :
