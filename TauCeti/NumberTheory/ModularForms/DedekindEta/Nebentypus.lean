@@ -65,6 +65,7 @@ that `χ(d)` is periodic modulo `N` and multiplicative on integers prime to `N`.
 * `TauCeti.ModularForm.etaQuotientModularForm_mem_modFormCharSpace`,
   `TauCeti.ModularForm.etaQuotientCuspForm_mem_cuspFormCharSpace`: `f ∈ M_k(N, χ)`, respectively
   `f ∈ S_k(N, χ)`.
+* `TauCeti.ModularForm.etaQuotientCuspForm_ne_zero`: the cusp form `f` is not zero.
 
 ## References
 
@@ -506,6 +507,15 @@ theorem coe_etaQuotientCuspForm (N : ℕ) [NeZero N] (r : ℕ → ℤ) (k : ℤ)
     (hord : ∀ d ∈ N.divisors, 0 < etaQuotientOrder N r d) :
     ⇑(etaQuotientCuspForm N r k hk h24 h24' hord) = fun τ : ℍ ↦ etaQuotient N r τ :=
   (rfl)
+
+/-- An eta-quotient cusp form is not zero. -/
+theorem etaQuotientCuspForm_ne_zero (N : ℕ) [NeZero N] (r : ℕ → ℤ) (k : ℤ)
+    (hk : ∑ δ ∈ N.divisors, r δ = 2 * k) (h24 : (24 : ℤ) ∣ ∑ δ ∈ N.divisors, (δ : ℤ) * r δ)
+    (h24' : (24 : ℤ) ∣ ∑ δ ∈ N.divisors, ((N / δ : ℕ) : ℤ) * r δ)
+    (hord : ∀ d ∈ N.divisors, 0 < etaQuotientOrder N r d) :
+    etaQuotientCuspForm N r k hk h24 h24' hord ≠ 0 := fun h ↦
+  etaQuotient_ne_zero N r UpperHalfPlane.I.im_pos <| by
+    simpa using DFunLike.congr_fun h UpperHalfPlane.I
 
 /-- The eta quotient lies in `S_k(N, χ)` for its character `χ = etaQuotientChar`. -/
 theorem etaQuotientCuspForm_mem_cuspFormCharSpace (N : ℕ) [NeZero N] (r : ℕ → ℤ) (k : ℤ)

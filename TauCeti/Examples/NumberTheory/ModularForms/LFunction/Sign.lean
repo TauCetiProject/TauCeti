@@ -8,17 +8,15 @@ module
 public import TauCeti.NumberTheory.ModularForms.DedekindEta.Nebentypus
 public import TauCeti.NumberTheory.ModularForms.LFunction.Sign
 public import TauCeti.NumberTheory.ModularForms.Newforms.Newform
-import TauCeti.Analysis.Analytic.TaylorSeries
-import TauCeti.Analysis.Normed.Ring.Basic
-import TauCeti.Combinatorics.Enumerative.Pentagonal.EulerFunction
+import TauCeti.Combinatorics.Enumerative.Pentagonal.PowerSeries
 import TauCeti.Examples.NumberTheory.ModularForms.Newforms.Nebentypus
 import TauCeti.NumberTheory.LegendreSymbol.KroneckerSymbol
 import TauCeti.NumberTheory.ModularForms.AtkinLehner.Normalizer
 import TauCeti.NumberTheory.ModularForms.DedekindEta.Basic
+import TauCeti.NumberTheory.ModularForms.DedekindEta.QExpansion
 import TauCeti.NumberTheory.ModularForms.Fricke.Operator
 import TauCeti.NumberTheory.ModularForms.LevelOne.Newform
 import TauCeti.NumberTheory.ModularForms.Newforms.BadPrime.AtkinLehner
-import TauCeti.NumberTheory.ModularForms.QExpansion.Basic
 
 /-!
 # Checks for the sign of the functional equation
@@ -34,12 +32,14 @@ As `S₂(11, 1) ≅ S₂(Γ₀(11))` has dimension `1`, a newform of level `11` 
 character is a multiple of `f`. So its Fricke sign is `-1`, and its coefficient at the bad prime
 `11` is `a₁₁ = -(-1) = 1`
 (`HeckeRing.GL2.Newform.qExpansion_coeff_prime_eq_neg_atkinLehnerSign_mul`). There is such a
-newform (`TauCeti.Examples.Nebentypus.card_newform_eleven`), and it is `f` itself: as
-`f = q E(q)² E(q¹¹)²` for the Euler function `E`, its first coefficient is `a₁ = 1`
-(`qExpansion_etaEleven_coeff_one`), as for a newform (`exists_newform_toCuspForm_eq_etaEleven`).
+newform (`TauCeti.Examples.Nebentypus.card_newform_eleven`), and it is `f` itself
+(`exists_newform_toCuspForm_eq_etaEleven`): as `f = q E(q)² E(q¹¹)²` for the Euler function `E`
+(`TauCeti.ModularForm.qExpansion_etaQuotient_prime`), its first coefficient is `a₁ = 1`
+(`qExpansion_etaEleven_coeff_one`), as for a newform.
 
 At level one the Fricke matrix `!![0, -1; 1, 0]` is `S ∈ SL(2, ℤ)` and the normalizer is `1`, so
-the normalized Fricke operator `𝒲₁` fixes every form: `𝒲₁ Δ = Δ`. In weight `12` it squares to
+the normalized Fricke operator `𝒲₁` fixes every form
+(`TauCeti.normalizedFrickeOperatorCusp_level_one`): `𝒲₁ Δ = Δ`. In weight `12` it squares to
 `(-1)¹² = 1`, so `𝒲₁ (𝒲₁ Δ)` is `Δ`, not `-Δ`. With Fricke eigenvalue `+1` the functional
 equation `Λ(Δ, 12 - s) = i¹² Λ(Δ, s)` has sign `i¹² · 1 = +1`.
 -/
@@ -131,15 +131,13 @@ example (s : ℂ) :
   simpa using CuspForm.frickeCompletedL_sub_eq_of_normalizedFrickeOperatorCusp_eq_smul etaEleven
     normalizedFrickeOperatorCusp_etaEleven s
 
-/-- `η(z)² η(11z)²` is not zero: an eta quotient does not vanish on the upper half-plane. -/
-theorem etaEleven_ne_zero : etaEleven ≠ 0 := fun h ↦
-  etaQuotient_ne_zero 11 (fun _ ↦ 2) UpperHalfPlane.I.im_pos <| by
-    simpa [etaEleven] using DFunLike.congr_fun h UpperHalfPlane.I
+/-- `η(z)² η(11z)²` is not zero. -/
+theorem etaEleven_ne_zero : etaEleven ≠ 0 :=
+  etaQuotientCuspForm_ne_zero _ _ _ _ _ _ _
 
 section LevelEleven
 
 open HeckeRing.GL2
-open scoped Real Topology _root_.UpperHalfPlane
 
 /-- As `S₂(11, 1) ≅ S₂(Γ₀(11))` has dimension `1`, a newform of level `11` and weight `2` with
 trivial character is a multiple of `η(z)² η(11z)²`. -/
@@ -164,63 +162,15 @@ theorem qExpansion_coeff_eleven_eq_one_of_χ_eq_one (g : Newform 11 2) (hχ : g.
     g.frickeSign_eq_of_normalizedFrickeOperatorCusp_eq_smul hχ hW] at ha
   simpa using ha
 
-/-- `E(q)² E(q¹¹)²` for the Euler function `E`. -/
-private noncomputable def eulerSqEleven : ℂ → ℂ :=
-  (fun q ↦ eulerFunction q ^ 2) * fun q ↦ eulerFunction (q ^ 11) ^ 2
-
-private theorem analyticAt_eulerSqEleven : AnalyticAt ℂ eulerSqEleven 0 :=
-  (analyticAt_eulerFunction_zero.pow 2).mul ((analyticAt_eulerFunction_comp_pow 11).pow 2)
-
-/-- `η(z)² η(11z)² = q E(q)² E(q¹¹)²` for `q = e^{2π i z}`. -/
-private theorem etaEleven_eq_euler (τ : ℍ) :
-    etaEleven τ = ((fun q : ℂ ↦ q) * eulerSqEleven) (Function.Periodic.qParam 1 τ) := by
-  have hq : ‖Function.Periodic.qParam 1 (τ : ℂ)‖ < 1 :=
-    Function.Periodic.norm_qParam_lt_one one_pos τ.im_pos
-  have hq₁ : Function.Periodic.qParam 1 (τ : ℂ) = cexp (2 * π * I * τ) := by
-    simp [Function.Periodic.qParam]
-  have hpow : cexp (2 * π * I * ((11 : ℕ) * τ)) = cexp (2 * π * I * τ) ^ 11 := by
-    rw [← Complex.exp_natCast_mul]
-    congr 1
-    push_cast
-    ring
-  have hpre : (cexp (2 * π * I * τ / 24) * cexp (2 * π * I * ((11 : ℕ) * τ) / 24)) ^ 2 =
-      cexp (2 * π * I * τ) := by
-    rw [← Complex.exp_add, ← Complex.exp_natCast_mul]
-    congr 1
-    push_cast
-    ring
-  rw [etaEleven, coe_etaQuotientCuspForm]
-  dsimp only
-  rw [etaQuotient_apply, Nat.prime_eleven.divisors, Finset.prod_pair (by norm_num),
-    eta_eq_exp_mul_tprod, eta_eq_exp_mul_tprod]
-  simp only [eulerSqEleven, Pi.mul_apply, zpow_ofNat, eulerFunction_eq_tprod hq,
-    eulerFunction_eq_tprod (norm_pow_lt_one hq (by norm_num : 11 ≠ 0))]
-  rw [hq₁, Nat.cast_one, one_mul, hpow, ← hpre]
-  ring
-
-private theorem cuspFunction_etaEleven_eventuallyEq :
-    UpperHalfPlane.cuspFunction 1 etaEleven =ᶠ[𝓝 0] (fun q : ℂ ↦ q) * eulerSqEleven := by
-  rw [show ⇑etaEleven = fun τ : ℍ ↦
-      ((fun q : ℂ ↦ q) * eulerSqEleven) (Function.Periodic.qParam 1 τ)
-    from funext etaEleven_eq_euler]
-  exact TauCeti.UpperHalfPlane.cuspFunction_comp_qParam_eventuallyEq one_pos
-    (analyticAt_id.mul analyticAt_eulerSqEleven).continuousAt
-
 /-- `η(z)² η(11z)² = q + ⋯`: its first `q`-expansion coefficient is `1`. -/
 theorem qExpansion_etaEleven_coeff_one : (UpperHalfPlane.qExpansion 1 etaEleven).coeff 1 = 1 := by
-  have hid : AnalyticAt ℂ (fun q : ℂ ↦ q) 0 := analyticAt_id
-  have h : AnalyticAt ℂ (UpperHalfPlane.cuspFunction 1 etaEleven) 0 :=
-    (hid.mul analyticAt_eulerSqEleven).congr cuspFunction_etaEleven_eventuallyEq.symm
-  rw [TauCeti.UpperHalfPlane.qExpansion_eq_taylorSeries h,
-    taylorSeries_congr cuspFunction_etaEleven_eventuallyEq,
-    taylorSeries_mul hid analyticAt_eulerSqEleven, taylorSeries_id,
-    PowerSeries.coeff_succ_X_mul, PowerSeries.coeff_zero_eq_constantCoeff_apply,
-    constantCoeff_taylorSeries]
-  simp [eulerSqEleven]
+  rw [etaEleven, coe_etaQuotientCuspForm, qExpansion_etaQuotient_prime Nat.prime_eleven
+    (r := fun _ ↦ 2) (a := 2) (b := 2) (m := 1) rfl rfl (by norm_num), pow_one,
+    PowerSeries.coeff_succ_X_mul, PowerSeries.coeff_zero_eq_constantCoeff_apply]
+  simp
 
-/-- **`η(z)² η(11z)²` is a newform**: it is the newform of level `11` and weight `2` with trivial
-character, which exists (`TauCeti.Examples.Nebentypus.card_newform_eleven`). Such a newform `g` is
-`c η(z)² η(11z)²`, and comparing `a₁(g) = 1` with `a₁ = c` gives `c = 1`. -/
+/-- **`η(z)² η(11z)²` is a newform**: the newform of level `11`, weight `2` and trivial character
+exists, and its cusp form is `η(z)² η(11z)²`. -/
 theorem exists_newform_toCuspForm_eq_etaEleven :
     ∃ g : Newform 11 2, g.χ = 1 ∧ g.toCuspForm = etaEleven := by
   obtain ⟨⟨g, hχ⟩⟩ := (Nat.card_pos_iff.1 (Nebentypus.card_newform_eleven ▸ one_pos)).1
@@ -236,18 +186,6 @@ end LevelEleven
 section LevelOne
 
 open HeckeRing.GL2
-
-/-- At level one the normalized Fricke operator `𝒲₁` fixes every cusp form. -/
-theorem normalizedFrickeOperatorCusp_level_one {k : ℤ}
-    (f : CuspForm ((Gamma1 1).map (mapGL ℝ)) k) :
-    normalizedFrickeOperatorCusp (N := 1) k f = f := by
-  have hW : frickeGL ℝ 1 = mapGL ℝ ModularGroup.S := by
-    ext i j
-    fin_cases i <;> fin_cases j <;> simp [ModularGroup.S]
-  apply DFunLike.coe_injective
-  rw [coe_normalizedFrickeOperatorCusp, atkinLehnerNormalizer_one, one_smul, hW,
-    SlashInvariantFormClass.slash_action_eq _ _ (Subgroup.mem_map_of_mem _ ((Gamma1_mem 1 _).mpr
-      ⟨Subsingleton.elim _ _, Subsingleton.elim _ _, Subsingleton.elim _ _⟩))]
 
 /-- At full level one `𝒲₁ Δ = Δ`. In weight `12`, `𝒲₁` is an involution, so `𝒲₁ (𝒲₁ Δ) ≠ -Δ`. -/
 example : normalizedFrickeOperatorCusp (N := 1) 12 discriminantNewform.toCuspForm =

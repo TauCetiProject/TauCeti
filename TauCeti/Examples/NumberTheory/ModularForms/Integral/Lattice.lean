@@ -11,11 +11,10 @@ import TauCeti.NumberTheory.ModularForms.Integral.Lattice
 /-!
 # Checks for the integral lattice of cusp forms
 
-* A `ℂ`-basis `b₁, …, b_r` of `S_k(Γ₁(N))` with common denominator `D` gives `D b₁, …, D b_r` in a
-  lattice `L`, such as the forms whose diamond translates have integral coefficients
-  (`TauCeti.CuspForm.diamondIntegral`), so the complex span of `L` still has dimension `r`. The
-  zero subgroup spans `0`, which fails this when `r > 0`.
-* On a form with integral coefficients `q - q² - q³ + ⋯`, the operator `U₂` gives first coefficient
+* Let `L` be any `ℤ`-submodule of `S_k(Γ₁(N))` that contains `D b₁, …, D b_r` for a `ℂ`-basis
+  `b₁, …, b_r` of `S_k(Γ₁(N))` and some integer `D ≠ 0`. Then the complex span of `L` has
+  dimension `r`. The zero subgroup spans `0`, which fails this when `r > 0`.
+* On a form with integral coefficients and `a₂ = -1`, the operator `U₂` gives first coefficient
   `a₂ = -1`, and each of its coefficients `a_{2m}` is an integer, being a coefficient of the form.
 -/
 
@@ -44,8 +43,8 @@ example {N : ℕ} [NeZero N] {k : ℤ} {r : ℕ}
       smul_mem _ (D : ℂ)⁻¹ (subset_span (R := ℂ) (hb i))
   rw [htop, finrank_top, finrank_eq_card_basis b, Fintype.card_fin]
 
-/-- On integral coefficients `q - q² - q³ + ⋯`, `U₂` gives first coefficient `-1`, and integral
-coefficients. -/
+/-- On a form with integral coefficients and `a₂ = -1`, `U₂` gives first coefficient `-1`, and
+integral coefficients. -/
 example {Γ : Subgroup (GL (Fin 2) ℝ)} {k : ℤ} (hΓ : (1 : ℝ) ∈ Γ.strictPeriods)
     (f : ModularForm Γ k) (h₂ : (qExpansion 1 f).coeff 2 = -1)
     (hf : ∀ n, (qExpansion 1 f).coeff n ∈ (Int.castRingHom ℂ).range) :
