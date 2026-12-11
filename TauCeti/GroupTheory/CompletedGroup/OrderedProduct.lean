@@ -57,8 +57,7 @@ theorem comp {x : ι → completedGroup F} (hx : HasFiniteSupport x)
 /-- A map of reindexed towers preserves finite support at each order. -/
 theorem map {x : ι → completedGroup F} (hx : HasFiniteSupport x)
     (ρ : ℕ →o ℕ) (f : ∀ k, F.obj (op (ρ k)) →* G.obj (op k))
-    (hf : ∀ (k l : ℕ) (h : k ≤ l) (x : F.obj (op (ρ l))),
-      G.map (homOfLE h).op (f l x) = f k (F.map (homOfLE (ρ.monotone h)).op x)) :
+    (hf : IsCompatible F G ρ f) :
     HasFiniteSupport (fun i => CompletedGroup.map ρ f hf (x i)) := by
   intro k
   apply (hx (ρ k)).subset
@@ -220,8 +219,7 @@ theorem orderedProd_swap (f : ι → completedGroup F)
 /-- Maps of reindexed towers preserve ordered products. -/
 @[simp]
 theorem map_orderedProd (ρ : ℕ →o ℕ) (g : ∀ k, F.obj (op (ρ k)) →* G.obj (op k))
-    (hg : ∀ (k l : ℕ) (h : k ≤ l) (x : F.obj (op (ρ l))),
-      G.map (homOfLE h).op (g l x) = g k (F.map (homOfLE (ρ.monotone h)).op x))
+    (hg : IsCompatible F G ρ g)
     (f : ι → completedGroup F)
     (hf : HasFiniteSupport f) :
     map ρ g hg (orderedProd f hf) =

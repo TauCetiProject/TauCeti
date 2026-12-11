@@ -25,9 +25,9 @@ each projection.
 
 The construction uses `CompletedGroup.lift`, the compatible-family universal
 property of the subgroup obtained from Mathlib's `GrpCat.sectionsSubgroup`.
-A tower map is given by its components and their compatibility with transitions, rather than
-by a natural transformation of functors to `GrpCat`, so the two towers may take values in
-groups of different universes.
+A tower map is given by its components and their compatibility with transitions,
+`TauCeti.CompletedGroup.IsCompatible`, rather than by a natural transformation of functors to
+`GrpCat`, so the two towers may take values in groups of different universes.
 
 Adapted from `yuma-mizuno-lean/Mei`, commit
 `7f1e4c7714fb020473694755ad8748c8f15d0e7f`,
@@ -44,11 +44,31 @@ namespace TauCeti.CompletedGroup
 
 variable {F : ℕᵒᵖ ⥤ GrpCat.{u}} {G : ℕᵒᵖ ⥤ GrpCat.{v}} {H : ℕᵒᵖ ⥤ GrpCat.{w}}
 
+variable (F G) in
+/-- A family of homomorphisms from the tower `F` reindexed along `ρ` to the tower `G` is
+compatible if it commutes with the transitions of the two towers. -/
+@[expose] def IsCompatible (ρ : ℕ →o ℕ) (f : ∀ k, F.obj (op (ρ k)) →* G.obj (op k)) : Prop :=
+  ∀ (k l : ℕ) (h : k ≤ l) (x : F.obj (op (ρ l))),
+    G.map (homOfLE h).op (f l x) = f k (F.map (homOfLE (ρ.monotone h)).op x)
+
+/-- Composing compatible families composes their reindexings in the order `ρ ∘ μ`. -/
+theorem IsCompatible.comp {ρ μ : ℕ →o ℕ} {f : ∀ k, F.obj (op (ρ k)) →* G.obj (op k)}
+    {g : ∀ k, G.obj (op (μ k)) →* H.obj (op k)} (hf : IsCompatible F G ρ f)
+    (hg : IsCompatible G H μ g) :
+    IsCompatible F H (ρ.comp μ) (fun k => (g k).comp (f (μ k))) :=
+  fun k l h x => (hg k l h _).trans (congrArg (g k) (hf _ _ (μ.monotone h) x))
+
+/-- The inverses of a compatible family of isomorphisms are compatible. -/
+theorem IsCompatible.symm {e : ∀ k, F.obj (op k) ≃* G.obj (op k)}
+    (he : IsCompatible F G OrderHom.id fun k => (e k).toMonoidHom) :
+    IsCompatible G F OrderHom.id fun k => (e k).symm.toMonoidHom := by
+  intro k l h x
+  exact (MulEquiv.eq_symm_apply _).2
+    ((he k l h _).symm.trans (congrArg _ ((e l).apply_symm_apply x)))
+
 section Map
 
-variable (ρ : ℕ →o ℕ) (f : ∀ k, F.obj (op (ρ k)) →* G.obj (op k))
-  (hf : ∀ (k l : ℕ) (h : k ≤ l) (x : F.obj (op (ρ l))),
-    G.map (homOfLE h).op (f l x) = f k (F.map (homOfLE (ρ.monotone h)).op x))
+variable (ρ : ℕ →o ℕ) (f : ∀ k, F.obj (op (ρ k)) →* G.obj (op k)) (hf : IsCompatible F G ρ f)
 
 /-- The homomorphism of completed groups induced by a compatible family of homomorphisms
 from a reindexed tower. -/
@@ -92,29 +112,24 @@ theorem map_id : map (F := F) (OrderHom.id : ℕ →o ℕ) (fun k => MonoidHom.i
 
 /-- Successive maps compose their source cutoffs in the order `ρ ∘ μ`. -/
 theorem map_comp (ρ μ : ℕ →o ℕ) (f : ∀ k, F.obj (op (ρ k)) →* G.obj (op k))
-    (hf : ∀ (k l : ℕ) (h : k ≤ l) (x : F.obj (op (ρ l))),
-      G.map (homOfLE h).op (f l x) = f k (F.map (homOfLE (ρ.monotone h)).op x))
-    (g : ∀ k, G.obj (op (μ k)) →* H.obj (op k))
-    (hg : ∀ (k l : ℕ) (h : k ≤ l) (x : G.obj (op (μ l))),
-      H.map (homOfLE h).op (g l x) = g k (G.map (homOfLE (μ.monotone h)).op x)) :
-    map (ρ.comp μ) (fun k => (g k).comp (f (μ k)))
-        (fun k l h x => (hg k l h _).trans (congrArg (g k) (hf _ _ (μ.monotone h) x))) =
+    (hf : IsCompatible F G ρ f) (g : ∀ k, G.obj (op (μ k)) →* H.obj (op k))
+    (hg : IsCompatible G H μ g) :
+    map (ρ.comp μ) (fun k => (g k).comp (f (μ k))) (hf.comp hg) =
       (map μ g hg).comp (map ρ f hf) := by
   ext x k
   simp only [MonoidHom.comp_apply, projection_map]
+  -- `simp` cannot rewrite the cutoff `(ρ.comp μ) k` inside `projection`, whose type depends on
+  -- it; the two cutoffs agree by definition of `OrderHom.comp`.
   rfl
 
 section Comparison
 
-variable (ρ μ : ℕ →o ℕ) (f : ∀ k, F.obj (op (ρ k)) →* G.obj (op k))
-  (hf : ∀ (k l : ℕ) (h : k ≤ l) (x : F.obj (op (ρ l))),
-    G.map (homOfLE h).op (f l x) = f k (F.map (homOfLE (ρ.monotone h)).op x))
+variable (ρ μ : ℕ →o ℕ) (f : ∀ k, F.obj (op (ρ k)) →* G.obj (op k)) (hf : IsCompatible F G ρ f)
 
 /-- Compare two tower maps by evaluating both at a common finer source cutoff.
 The common cutoff can be chosen separately for each target order. -/
 theorem map_eq (g : ∀ k, F.obj (op (μ k)) →* G.obj (op k))
-    (hg : ∀ (k l : ℕ) (h : k ≤ l) (x : F.obj (op (μ l))),
-      G.map (homOfLE h).op (g l x) = g k (F.map (homOfLE (μ.monotone h)).op x))
+    (hg : IsCompatible F G μ g)
     (hfg : ∀ k, ∃ n, ∃ (hρ : ρ k ≤ n) (hμ : μ k ≤ n), ∀ x : F.obj (op n),
       f k (F.map (homOfLE hρ).op x) = g k (F.map (homOfLE hμ).op x)) :
     map ρ f hf = map μ g hg := by
@@ -124,8 +139,7 @@ theorem map_eq (g : ∀ k, F.obj (op (μ k)) →* G.obj (op k))
 
 /-- Enlarging a cutoff and precomposing with transitions does not change the map. -/
 theorem map_eq_of_le (h : ρ ≤ μ) (g : ∀ k, F.obj (op (μ k)) →* G.obj (op k))
-    (hg : ∀ (k l : ℕ) (h : k ≤ l) (x : F.obj (op (μ l))),
-      G.map (homOfLE h).op (g l x) = g k (F.map (homOfLE (μ.monotone h)).op x))
+    (hg : IsCompatible F G μ g)
     (hfg : ∀ k x, f k (F.map (homOfLE (h k)).op x) = g k x) :
     map ρ f hf = map μ g hg := by
   ext x k
@@ -133,8 +147,7 @@ theorem map_eq_of_le (h : ρ ≤ μ) (g : ∀ k, F.obj (op (μ k)) →* G.obj (o
 
 /-- A tower map agreeing with identity after passage to finer cutoffs induces identity. -/
 theorem map_eq_id (f : ∀ k, F.obj (op (ρ k)) →* F.obj (op k))
-    (hf : ∀ (k l : ℕ) (h : k ≤ l) (x : F.obj (op (ρ l))),
-      F.map (homOfLE h).op (f l x) = f k (F.map (homOfLE (ρ.monotone h)).op x))
+    (hf : IsCompatible F F ρ f)
     (hid : ∀ k, ∃ n, ∃ (hρ : ρ k ≤ n) (hk : k ≤ n), ∀ x : F.obj (op n),
       f k (F.map (homOfLE hρ).op x) = F.map (homOfLE hk).op x) :
     map ρ f hf = MonoidHom.id _ := by
@@ -144,13 +157,11 @@ theorem map_eq_id (f : ∀ k, F.obj (op (ρ k)) →* F.obj (op k))
 /-- Inverse tower comparisons after passage to finer cutoffs give inverse completed maps.
 No surjectivity hypothesis on either tower is needed. -/
 theorem map_leftInverse (g : ∀ k, G.obj (op (μ k)) →* F.obj (op k))
-    (hg : ∀ (k l : ℕ) (h : k ≤ l) (x : G.obj (op (μ l))),
-      F.map (homOfLE h).op (g l x) = g k (G.map (homOfLE (μ.monotone h)).op x))
+    (hg : IsCompatible G F μ g)
     (hgf : ∀ k, ∃ n, ∃ (hρ : ρ (μ k) ≤ n) (hk : k ≤ n), ∀ x : F.obj (op n),
       g k (f (μ k) (F.map (homOfLE hρ).op x)) = F.map (homOfLE hk).op x) :
     Function.LeftInverse (map μ g hg) (map ρ f hf) := by
-  have hm := map_eq_id (ρ.comp μ) (fun k => (g k).comp (f (μ k)))
-    (fun k l h x => (hg k l h _).trans (congrArg (g k) (hf _ _ (μ.monotone h) x))) hgf
+  have hm := map_eq_id (ρ.comp μ) (fun k => (g k).comp (f (μ k))) (hf.comp hg) hgf
   intro x
   exact DFunLike.congr_fun ((map_comp ρ μ f hf g hg).symm.trans hm) x
 
@@ -158,12 +169,9 @@ end Comparison
 
 section Equiv
 
-variable (ρ μ : ℕ →o ℕ) (f : ∀ k, F.obj (op (ρ k)) →* G.obj (op k))
-  (hf : ∀ (k l : ℕ) (h : k ≤ l) (x : F.obj (op (ρ l))),
-    G.map (homOfLE h).op (f l x) = f k (F.map (homOfLE (ρ.monotone h)).op x))
+variable (ρ μ : ℕ →o ℕ) (f : ∀ k, F.obj (op (ρ k)) →* G.obj (op k)) (hf : IsCompatible F G ρ f)
   (g : ∀ k, G.obj (op (μ k)) →* F.obj (op k))
-  (hg : ∀ (k l : ℕ) (h : k ≤ l) (x : G.obj (op (μ l))),
-    F.map (homOfLE h).op (g l x) = g k (G.map (homOfLE (μ.monotone h)).op x))
+  (hg : IsCompatible G F μ g)
   (hgf : ∀ k, ∃ n, ∃ (hρ : ρ (μ k) ≤ n) (hk : k ≤ n), ∀ x : F.obj (op n),
     g k (f (μ k) (F.map (homOfLE hρ).op x)) = F.map (homOfLE hk).op x)
   (hfg : ∀ k, ∃ n, ∃ (hμ : μ (ρ k) ≤ n) (hk : k ≤ n), ∀ x : G.obj (op n),
@@ -191,20 +199,13 @@ end Equiv
 section Congr
 
 variable (e : ∀ k, F.obj (op k) ≃* G.obj (op k))
-  (he : ∀ (k l : ℕ) (h : k ≤ l) (x : F.obj (op l)),
-    G.map (homOfLE h).op (e l x) = e k (F.map (homOfLE h).op x))
-
-include he in
-/-- The inverses of a compatible family of isomorphisms are compatible. -/
-theorem symm_compatible (k l : ℕ) (h : k ≤ l) (x : G.obj (op l)) :
-    F.map (homOfLE h).op ((e l).symm x) = (e k).symm (G.map (homOfLE h).op x) := by
-  rw [MulEquiv.eq_symm_apply, ← he, MulEquiv.apply_symm_apply]
+  (he : IsCompatible F G OrderHom.id fun k => (e k).toMonoidHom)
 
 /-- A compatible family of isomorphisms of group towers identifies their compatible-family
 completions. -/
 def congr : completedGroup F ≃* completedGroup G :=
   mapEquiv OrderHom.id OrderHom.id (fun k => (e k).toMonoidHom) he
-    (fun k => (e k).symm.toMonoidHom) (symm_compatible e he)
+    (fun k => (e k).symm.toMonoidHom) he.symm
     (fun k => ⟨k, le_rfl, le_rfl, fun _ => (e k).symm_apply_apply _⟩)
     (fun k => ⟨k, le_rfl, le_rfl, fun _ => (e k).apply_symm_apply _⟩)
 
@@ -215,7 +216,7 @@ theorem congr_apply (x : completedGroup F) :
 /-- The inverse map is induced by the inverse tower isomorphisms. -/
 theorem congr_symm_apply (x : completedGroup G) :
     (congr e he).symm x =
-      map OrderHom.id (fun k => (e k).symm.toMonoidHom) (symm_compatible e he) x := (rfl)
+      map OrderHom.id (fun k => (e k).symm.toMonoidHom) he.symm x := (rfl)
 
 /-- The tower isomorphism computes the induced equivalence at every projection. -/
 @[simp]
@@ -227,7 +228,7 @@ theorem projection_congr (k : ℕ) (x : completedGroup F) :
 @[simp]
 theorem projection_congr_symm (k : ℕ) (x : completedGroup G) :
     projection k ((congr e he).symm x) = (e k).symm (projection k x) :=
-  projection_map OrderHom.id (fun k => (e k).symm.toMonoidHom) (symm_compatible e he) k x
+  projection_map OrderHom.id (fun k => (e k).symm.toMonoidHom) he.symm k x
 
 end Congr
 

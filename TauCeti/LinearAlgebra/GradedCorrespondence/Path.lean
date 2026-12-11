@@ -7,7 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.GradedCorrespondence.Hom
 public import Mathlib.Algebra.Category.ModuleCat.Semi
-public import Mathlib.CategoryTheory.PathCategory.MorphismProperty
+public import Mathlib.CategoryTheory.PathCategory.Basic
 
 /-!
 # Homogeneous transfer along admissible paths
