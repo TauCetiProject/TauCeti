@@ -11,7 +11,6 @@ public import TauCeti.LinearAlgebra.AffineSpace.Simplex.Conormal
 import TauCeti.LinearAlgebra.AffineSpace.Triangle.Basic
 import TauCeti.Analysis.Convex.OpenSimplex
 import TauCeti.Data.Fin.Tuple.Basic
-import TauCeti.Data.Fin.VecNotation
 
 /-!
 # Small meridians of polyhedral complexes
@@ -121,7 +120,7 @@ theorem IsJointMeridian.conormal_apply_ne_zero {J : C.joints} {a b c : V}
     (ho : o.IsConormal (affineSpan ℝ (J : Set V)).direction) :
     o.someVector ![b - a, c - a] ≠ 0 := by
   let s : Affine.Triangle ℝ V := ⟨![a, b, c], hs.affineIndependent⟩
-  have hspan : range s.points = {a, b, c} := Matrix.range_cons_cons_cons_empty a b c ![]
+  have hspan : range s.points = {a, b, c} := by rw [Fin.range_fin_three]; simp [s]
   have hT : IsCompl (affineSpan ℝ (J : Set V)).direction (vectorSpan ℝ (range s.points)) := by
     rw [hspan]
     exact hs.transverse
@@ -146,6 +145,7 @@ theorem exists_positive_isolating_joint_loop (C : FinitePolyhedralComplex h) {J 
       convexHull ℝ (range s.points) ⊆ Metric.ball p ε ∧
       convexHull ℝ (range s.points) ∩ (C.codimensionGE 2).support = {p} ∧
       C.IsJointMeridian ⟨J, hJ⟩ x.val y.val z.val ∧
+      range s.points = {x.val, y.val, z.val} ∧
       x.val = s.points 0 ∧ y.val = s.points 1 ∧ z.val = s.points 2 := by
   obtain ⟨s, hsp, hplane, hball, hskeleton, -, -, hcells, hvert⟩ :=
     C.exists_isolating_joint_triangle hJ hp hT hε
@@ -168,13 +168,14 @@ theorem exists_positive_isolating_joint_loop (C : FinitePolyhedralComplex h) {J 
   have hpoints : range t.points = {x.val, y.val, z.val} := by
     rw [Fin.range_fin_three, hx, hy, hz]
   have hc : t.centroid = p := htp.trans hsp
-  refine ⟨t, x, y, z, e, f, r, hpos, hc, ?_, ?_, ?_, ?_, hx, hy, hz⟩
+  refine ⟨t, x, y, z, e, f, r, hpos, hc, ?_, ?_, ?_, ?_, hpoints, hx, hy, hz⟩
   · rwa [hrange]
   · rwa [hrange]
   · rwa [hrange]
-  · have hpTriangle : p ∈ intrinsicInterior ℝ (convexHull ℝ (range t.points)) :=
-      hc ▸ t.independent.centroid_mem_intrinsicInterior_convexHull
-    refine ⟨?_, ⟨p, hp, hpoints ▸ hpTriangle, ?_⟩, ?_⟩ <;> rw [← hpoints, hrange]
+  · have hpTriangle : p ∈ intrinsicInterior ℝ (convexHull ℝ {x.val, y.val, z.val}) := by
+      rw [← hpoints, ← hc]
+      exact t.independent.centroid_mem_intrinsicInterior_convexHull
+    refine ⟨?_, ⟨p, hp, hpTriangle, ?_⟩, ?_⟩ <;> rw [← hpoints, hrange]
     · exact hT'
     · exact hskeleton
     · exact hcells

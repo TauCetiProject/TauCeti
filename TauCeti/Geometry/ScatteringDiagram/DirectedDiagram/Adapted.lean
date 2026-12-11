@@ -12,7 +12,6 @@ public import TauCeti.Geometry.ScatteringDiagram.Path.Meridian
 public import TauCeti.Geometry.ScatteringDiagram.Path.Complex
 import TauCeti.Geometry.Convex.PolyhedralComplex.Subdivision
 import TauCeti.Combinatorics.Quiver.Symmetric
-import TauCeti.Data.Fin.Tuple.Basic
 import TauCeti.LinearAlgebra.Dual.Lemmas
 
 /-!
@@ -230,16 +229,18 @@ theorem exists_positive_isolating_joint_loop {J : Set V}
       (∀ j : D.active k, (convexHull ℝ (range s.points) ∩ D.levelSupport k j).Nonempty →
         J ⊆ D.levelSupport k j) ∧
       γ.vertices.map WallComplement.val = [s.points 0, s.points 1, s.points 2, s.points 0] := by
-  obtain ⟨s, x, y, z, e, f, r, hpos, hcenter, hplane, hball, hskeleton, hmer, hx, hy, hz⟩ :=
-    C.exists_positive_isolating_joint_loop hJ hp hT o ho hε
+  obtain ⟨s, x, y, z, e, f, r, hpos, hcenter, hplane, hball, hskeleton, hmer, hpoints, hx, hy,
+    hz⟩ := C.exists_positive_isolating_joint_loop hJ hp hT o ho hε
   let γ := (e.toPath.cons f).cons r
   have hvert :
       γ.vertices.map WallComplement.val = [s.points 0, s.points 1, s.points 2, s.points 0] := by
     simp [γ, Quiver.Path.vertices_cons, Quiver.Path.vertices_toPath, hx, hy, hz]
-  have hpoints : range s.points = {x.val, y.val, z.val} := by
-    rw [Fin.range_fin_three, hx, hy, hz]
-  have hfront := hpoints.symm ▸ hmer.disjoint_intrinsicFrontier
-  have hcells := hpoints.symm ▸ hmer.incident
+  have hfront : Disjoint (convexHull ℝ (range s.points)) (intrinsicFrontier ℝ J) := by
+    rw [hpoints]
+    exact hmer.disjoint_intrinsicFrontier
+  have hcells : ∀ Q ∈ C.cells, (convexHull ℝ (range s.points) ∩ Q).Nonempty → J ⊆ Q := by
+    rw [hpoints]
+    exact hmer.incident
   refine ⟨s, x, γ, hpos, hcenter, hplane, hball, hskeleton, hfront, ?_, ?_, hvert⟩
   · intro Q hQ hne
     rw [hpoints]
