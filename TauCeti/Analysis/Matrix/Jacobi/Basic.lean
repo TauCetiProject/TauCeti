@@ -12,6 +12,8 @@ import Mathlib.LinearAlgebra.Matrix.Trace
 import Mathlib.LinearAlgebra.Vandermonde
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Analysis.Matrix.Eigenvalues.Continuous
+import TauCeti.Analysis.Matrix.Eigenvalues.Jacobi
+import TauCeti.Analysis.Matrix.SpectralMeasure.Vector
 public import TauCeti.RingTheory.Polynomial.ThreeTermRecurrence
 
 /-!
@@ -387,12 +389,10 @@ section Spectral
 
 variable {n : ℕ}
 
-/-- Any eigenvector of a Jacobi matrix with nonzero subdiagonal entries whose first coordinate
-vanishes is the zero vector. -/
-theorem eq_zero_of_mulVec_symmJacobi_eq_smul_of_apply_zero {K : Type*} [Field K]
-    {a : Fin (n + 1) → K} {b : Fin n → K} (hb : ∀ k, b k ≠ 0) {μ : K}
-    {v : Fin (n + 1) → K} (hv : symmJacobi a b *ᵥ v = μ • v) (h0 : v 0 = 0) :
-    v = 0 := by
+private theorem exists_symmJacobi_eq_jacobiMatrix {K : Type*} [CommRing K]
+    {a : Fin (n + 1) → K} {b : Fin n → K} (hb : ∀ k, b k ≠ 0) :
+    ∃ a' b' : ℕ → K, (∀ k < n, b' k ≠ 0) ∧
+      symmJacobi a b = jacobiMatrix b' a' (fun k ↦ b' (k - 1)) (n + 1) := by
   let a' : ℕ → K := fun k ↦ if h : k < n + 1 then a ⟨k, h⟩ else 0
   let b' : ℕ → K := fun k ↦ if h : k < n then b ⟨k, h⟩ else 0
   have ha' : (fun i : Fin (n + 1) ↦ a' i) = a := by
@@ -401,11 +401,18 @@ theorem eq_zero_of_mulVec_symmJacobi_eq_smul_of_apply_zero {K : Type*} [Field K]
   have hb' : (fun i : Fin n ↦ b' i) = b := by
     funext i
     simp only [b', dite_eq_left i.isLt]
-  have hmatrix : symmJacobi a b =
-      jacobiMatrix b' a' (fun k ↦ b' (k - 1)) (n + 1) := by
-    simpa only [ha', hb'] using symmJacobi_eq_jacobiMatrix (n := n) a' b'
+  refine ⟨a', b', (fun k hk ↦ by simpa [b', hk] using hb ⟨k, hk⟩), ?_⟩
+  simpa only [ha', hb'] using symmJacobi_eq_jacobiMatrix (n := n) a' b'
+
+/-- Any eigenvector of a Jacobi matrix with nonzero subdiagonal entries whose first coordinate
+vanishes is the zero vector. -/
+theorem eq_zero_of_mulVec_symmJacobi_eq_smul_of_apply_zero {K : Type*} [Field K]
+    {a : Fin (n + 1) → K} {b : Fin n → K} (hb : ∀ k, b k ≠ 0) {μ : K}
+    {v : Fin (n + 1) → K} (hv : symmJacobi a b *ᵥ v = μ • v) (h0 : v 0 = 0) :
+    v = 0 := by
+  obtain ⟨a', b', hb', hmatrix⟩ := exists_symmJacobi_eq_jacobiMatrix hb
   refine eq_zero_of_jacobiMatrix_mulVec_eq_zero b' (fun k ↦ a' k - μ)
-    (fun k ↦ b' (k - 1)) (fun k hk ↦ by simpa [b', hk] using hb ⟨k, hk⟩) ?_ h0
+    (fun k ↦ b' (k - 1)) hb' ?_ h0
   rw [← jacobiMatrix_sub_smul_one, Matrix.sub_mulVec, ← hmatrix, hv,
     Matrix.smul_mulVec, Matrix.one_mulVec, sub_self]
 
@@ -416,17 +423,6 @@ theorem apply_zero_ne_zero_of_mulVec_symmJacobi_eq_smul {K : Type*} [Field K]
     {v : Fin (n + 1) → K} (hv : symmJacobi a b *ᵥ v = μ • v) (hne : v ≠ 0) :
     v 0 ≠ 0 :=
   fun h0 => hne (eq_zero_of_mulVec_symmJacobi_eq_smul_of_apply_zero hb hv h0)
-
-private theorem smul_apply_zero_eq_of_mulVec_symmJacobi_eq_smul {K : Type*} [Field K]
-    {a : Fin (n + 1) → K} {b : Fin n → K} (hb : ∀ k, b k ≠ 0) {μ : K}
-    {u v : Fin (n + 1) → K} (hu : symmJacobi a b *ᵥ u = μ • u)
-    (hv : symmJacobi a b *ᵥ v = μ • v) : v 0 • u = u 0 • v := by
-  have hcomb : symmJacobi a b *ᵥ (v 0 • u - u 0 • v) =
-      μ • (v 0 • u - u 0 • v) := by
-    rw [mulVec_sub, mulVec_smul, mulVec_smul, hu, hv, smul_sub, smul_comm (v 0),
-      smul_comm (u 0)]
-  exact sub_eq_zero.mp
-    (eq_zero_of_mulVec_symmJacobi_eq_smul_of_apply_zero hb hcomb (by simp [mul_comm]))
 
 /-- The decreasingly ordered eigenvalues of `symmJacobi a b`, indexed directly by `Fin (n + 1)`.
 -/
@@ -512,28 +508,15 @@ theorem exists_mulVec_eq_smul_jacobiEigenvalues (a : Fin (n + 1) → ℝ)
 /-- A real Jacobi matrix with nonzero subdiagonal entries has strictly decreasing eigenvalues. -/
 theorem strictAnti_jacobiEigenvalues {a : Fin (n + 1) → ℝ} {b : Fin n → ℝ} (hb : ∀ k, b k ≠ 0) :
     StrictAnti (jacobiEigenvalues a b) := by
-  refine (antitone_jacobiEigenvalues a b).strictAnti_of_injective fun i j hij => ?_
-  by_contra hne
-  let vi := jacobiEigenvectorBasis a b i
-  let vj := jacobiEigenvectorBasis a b j
-  have hvi : symmJacobi a b *ᵥ ⇑vi = jacobiEigenvalues a b i • ⇑vi :=
-    mulVec_jacobiEigenvectorBasis a b i
-  have hvj : symmJacobi a b *ᵥ ⇑vj = jacobiEigenvalues a b i • ⇑vj := by
-    rw [hij]; exact mulVec_jacobiEigenvectorBasis a b j
-  have hlin := smul_apply_zero_eq_of_mulVec_symmJacobi_eq_smul hb hvi hvj
-  have hlinE : vj 0 • vi = vi 0 • vj := by
-    ext r
-    have hr := congrFun hlin r
-    simpa [PiLp.smul_apply, smul_eq_mul] using hr
-  have hortho : ⟪vi, vj⟫ = 0 := (jacobiEigenvectorBasis a b).orthonormal.2 hne
-  have hnorm : ⟪vi, vi⟫ = 1 := by
-    rw [real_inner_self_eq_norm_sq, (jacobiEigenvectorBasis a b).orthonormal.1 i, one_pow]
-  have hvj0 : vj 0 = 0 := by
-    have := congrArg (fun x => ⟪vi, x⟫) hlinE
-    simp only [inner_smul_right, hnorm, hortho, mul_one, mul_zero] at this
-    exact this
-  exact apply_zero_ne_zero_of_mulVec_symmJacobi_eq_smul hb hvj
-    (fun h => (jacobiEigenvectorBasis a b).orthonormal.ne_zero j (PiLp.ext (congrFun h))) hvj0
+  obtain ⟨a', b', hb', hmatrix⟩ := exists_symmJacobi_eq_jacobiMatrix hb
+  have hstrict (M : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ)
+      (hM : M = jacobiMatrix b' a' (fun k ↦ b' (k - 1)) (n + 1))
+      (hHerm : M.IsHermitian) : StrictAnti hHerm.eigenvalues₀ := by
+    subst M
+    exact hHerm.eigenvalues₀_strictAnti_of_jacobiMatrix hb'
+  intro i j hij
+  exact hstrict _ hmatrix (isHermitian_symmJacobi a b)
+    (by simpa using hij)
 
 /-- If the characteristic polynomial of `symmJacobi a b` splits over `ℝ` with decreasing roots
 `lam`, then `jacobiEigenvalues a b = lam`. -/
@@ -608,36 +591,21 @@ private theorem aeval_symmJacobi_zero_zero (a : Fin (n + 1) → ℝ) (b : Fin n 
     (Polynomial.aeval (symmJacobi a b) p) 0 0 =
       ∑ k : Fin (n + 1), (jacobiEigenvectorBasis a b k 0) ^ 2 *
         p.eval (jacobiEigenvalues a b k) := by
-  have hpow : ∀ r : ℕ, (symmJacobi a b ^ r) 0 0 =
-      ∑ k : Fin (n + 1), (jacobiEigenvectorBasis a b k 0) ^ 2 *
-        jacobiEigenvalues a b k ^ r := by
-    intro r
-    let v := jacobiEigenvectorBasis a b
-    let e0 : EuclideanSpace ℝ (Fin (n + 1)) := EuclideanSpace.single 0 1
-    have hv_pow : ∀ k, (symmJacobi a b ^ r) *ᵥ ⇑(v k) =
-        jacobiEigenvalues a b k ^ r • ⇑(v k) :=
-      fun k => mulVec_pow_jacobiEigenvectorBasis a b k r
-    have he0 : e0 = ∑ k, (v k 0) • v k := by
-      conv_lhs => rw [← v.sum_repr' e0]
-      refine Finset.sum_congr rfl fun k _ => ?_
-      have hinner : ⟪v k, e0⟫ = v k 0 := by simp [e0, EuclideanSpace.inner_single_right]
-      rw [hinner]
-    have hmul : (symmJacobi a b ^ r) *ᵥ ⇑e0 =
-        ∑ k, (v k 0 * jacobiEigenvalues a b k ^ r) • ⇑(v k) := by
-      conv_lhs => rw [he0]
-      simp only [WithLp.ofLp_sum, WithLp.ofLp_smul, mulVec_sum, mulVec_smul, hv_pow, smul_smul]
-    have h0 : ((symmJacobi a b ^ r) *ᵥ ⇑e0) 0 = (symmJacobi a b ^ r) 0 0 := by
-      simp [e0, mulVec, dotProduct, EuclideanSpace.single]
-    rw [← h0, hmul, Finset.sum_apply]
-    refine Finset.sum_congr rfl fun k _ => by simp [sq]; ring
-  induction p using Polynomial.induction_on' with
-  | add p q ihp ihq =>
-      simp only [map_add, Matrix.add_apply, Polynomial.eval_add, ihp, ihq, mul_add,
-        Finset.sum_add_distrib]
-  | monomial r c =>
-      simp only [Polynomial.aeval_monomial, Algebra.algebraMap_eq_smul_one, smul_mul_assoc,
-        one_mul, Matrix.smul_apply, smul_eq_mul, Polynomial.eval_monomial, hpow r, Finset.mul_sum]
-      refine Finset.sum_congr rfl fun k _ => by ring
+  let hJ := isHermitian_symmJacobi a b
+  let e : Fin (n + 1) ≃ Fin (n + 1) :=
+    (Fintype.equivOfCardEq (Fintype.card_fin (Fintype.card (Fin (n + 1))))).symm.trans
+      (finCongr (Fintype.card_fin (n + 1)))
+  calc
+    _ = ∫ x, p.eval x ∂hJ.vectorSpectralMeasure (Pi.single 0 1) := by
+      simpa [Matrix.mulVec_single_one, Matrix.col_apply] using
+        (hJ.integral_eval_vectorSpectralMeasure (Pi.single 0 1) p).symm
+    _ = ∑ i, ‖hJ.eigenvectorBasis.repr (WithLp.toLp 2 (Pi.single 0 1)) i‖ ^ 2 *
+        p.eval (hJ.eigenvalues i) := by
+      simpa only [smul_eq_mul] using hJ.integral_vectorSpectralMeasure (Pi.single 0 1) p.eval
+    _ = _ := by
+      refine Fintype.sum_equiv e _ _ fun i => ?_
+      simp [e, jacobiEigenvectorBasis, jacobiEigenvalues, Matrix.IsHermitian.eigenvalues,
+        OrthonormalBasis.repr_apply_apply, EuclideanSpace.inner_single_right, Real.norm_eq_abs]
 
 /-- The canonical spectral weight associated to the `k`-th decreasing eigenvalue of
 `symmJacobi a b`, defined by the Lagrange interpolation ratio in the matrix and its ordered
@@ -705,7 +673,26 @@ theorem jacobiSpectralWeight_eq_sq_eigenvector {a : Fin (n + 1) → ℝ} {b : Fi
   have hu_norm : ‖u‖ = 1 := (jacobiEigenvectorBasis a b).orthonormal.1 k
   have hu : symmJacobi a b *ᵥ ⇑u = jacobiEigenvalues a b k • ⇑u :=
     mulVec_jacobiEigenvectorBasis a b k
-  have hlin := smul_apply_zero_eq_of_mulVec_symmJacobi_eq_smul hb hu hv_eig
+  have hlin : v 0 • ⇑u = u 0 • ⇑v := by
+    obtain ⟨a', b', hb', hmatrix⟩ := exists_symmJacobi_eq_jacobiMatrix hb
+    let E := Module.End.eigenspace (symmJacobi a b).mulVecLin (jacobiEigenvalues a b k)
+    have hdim' (M : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ)
+        (hM : M = jacobiMatrix b' a' (fun i ↦ b' (i - 1)) (n + 1)) :
+        Module.finrank ℝ (Module.End.eigenspace M.mulVecLin (jacobiEigenvalues a b k)) ≤ 1 := by
+      subst M
+      exact finrank_eigenspace_jacobiMatrix_le_one b' a' (fun i ↦ b' (i - 1)) hb' _
+    have hdim : Module.finrank ℝ E ≤ 1 := hdim' _ hmatrix
+    obtain ⟨w, hw⟩ := finrank_le_one_iff.mp hdim
+    let u' : E := ⟨⇑u, Module.End.mem_eigenspace_iff.mpr hu⟩
+    let v' : E := ⟨⇑v, Module.End.mem_eigenspace_iff.mpr hv_eig⟩
+    obtain ⟨c, hc⟩ := hw u'
+    obtain ⟨d, hd⟩ := hw v'
+    have hu' : c • (w : Fin (n + 1) → ℝ) = ⇑u := congrArg Subtype.val hc
+    have hv' : d • (w : Fin (n + 1) → ℝ) = ⇑v := congrArg Subtype.val hd
+    rw [← hu', ← hv']
+    ext i
+    simp only [Pi.smul_apply, smul_eq_mul]
+    ring
   have hE : v 0 • u = u 0 • v := by
     ext r
     have hr := congrFun hlin r
