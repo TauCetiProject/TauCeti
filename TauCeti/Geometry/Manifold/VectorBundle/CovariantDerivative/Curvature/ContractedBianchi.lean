@@ -364,15 +364,10 @@ theorem IsMetricCompatible.sum_derivRicciTensor_self_eq_mvfderiv_scalarCurvature
       (V := fun y : M ↦ TangentSpace I y) cov)
     (x : M) (b : OrthonormalBasis ι ℝ (TangentSpace I x)) (v : TangentSpace I x) :
     ∑ i, cov.derivRicciTensor x (b i) (b i) v = mvfderiv I cov.scalarCurvature x v := by
-  have hRic (y : M) :
-      ContinuousLinearMap.toLinearMap₁₂ (cov.ricciTensor y).toContinuousBilinearMap =
-        cov.ricciTensor y := by
-    simpa only [ContinuousLinearMap.toBilinForm] using
-      LinearMap.BilinForm.toBilinForm_toContinuousBilinearMap (cov.ricciTensor y)
   have hScal : cov.scalarCurvature = fun y ↦ LinearMap.BilinMap.metricTrace
       (ContinuousLinearMap.toLinearMap₁₂ (cov.ricciTensor y).toContinuousBilinearMap) := by
     funext y
-    rw [hRic, scalarCurvature_apply]
+    rw [scalarCurvature_apply, LinearMap.BilinForm.toLinearMap₁₂_toContinuousBilinearMap]
   simp only [derivRicciTensor_def]
   rw [hScal, hcov.mvfderiv_metricTrace_apply_eq_sum (fun _ _ h₁ h₂ ↦ by
     simpa only [LinearMap.toContinuousBilinearMap_apply] using
