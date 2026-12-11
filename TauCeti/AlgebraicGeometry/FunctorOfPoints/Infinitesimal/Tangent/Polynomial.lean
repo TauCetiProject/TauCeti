@@ -27,7 +27,7 @@ case the identity computes a Jacobian ratio: if `c : T →ₗ[k] V` is injective
 
 ## Main definitions and results
 
-* `TauCeti.FunctorOfPoints.tangentFamily`: the tangent vectors `f x ∈ W(k[ε])`, `x ∈ T`, given by
+* `CategoryTheory.Functor.tangentFamily`: the tangent vectors `f x ∈ W(k[ε])`, `x ∈ T`, given by
   a point of `W(k ⊕ T*)`; `tangentFamily_fst`: they lie over the base point.
 * `TauCeti.FunctorOfPoints.IsTangentPoly`, `TauCeti.FunctorOfPoints.isTangentPoly_iff`: `P` is
   a tangent polynomial of rank `d` of `(c, u)` at `y`.
@@ -53,23 +53,21 @@ open CategoryTheory CommAlgCat Function Module Polynomial
 
 universe u v
 
-namespace TauCeti.FunctorOfPoints
-
-section CommRing
+namespace CategoryTheory.Functor
 
 variable {k : Type u} [CommRing k] {W : CommAlgCat.{u} k ⥤ Type v}
 
 /-- For a point `v ∈ W(k ⊕ T*)`, the point `f x ∈ W(k[ε])` obtained from `x ∈ T` along the
 evaluation `T* → k` at `x`. -/
-noncomputable def tangentFamily (W : CommAlgCat.{u} k ⥤ Type v) {T : Type u} [AddCommGroup T]
-    [Module k T] (v : W.obj (sqZeroExt (.of k k) (Dual k T))) (x : T) :
+noncomputable def tangentFamily (W : CommAlgCat.{u} k ⥤ Type v) {T : Type u}
+    [AddCommGroup T] [Module k T] (v : W.obj (sqZeroExt (.of k k) (Dual k T))) (x : T) :
     W.obj (sqZeroExt (.of k k) k) :=
   W.map (sqZeroExtMap (Dual.eval k T x)) v
 
 /-- The tangent vector `f x` is the image of `v` along `k ⊕ T* → k[ε]`, evaluation at `x`. -/
 theorem tangentFamily_def {T : Type u} [AddCommGroup T] [Module k T]
     (v : W.obj (sqZeroExt (.of k k) (Dual k T))) (x : T) :
-    tangentFamily W v x = W.map (sqZeroExtMap (Dual.eval k T x)) v :=
+    W.tangentFamily v x = W.map (sqZeroExtMap (Dual.eval k T x)) v :=
   -- the definition of `tangentFamily`
   (rfl)
 
@@ -77,8 +75,16 @@ theorem tangentFamily_def {T : Type u} [AddCommGroup T] [Module k T]
 theorem tangentFamily_fst {T : Type u} [AddCommGroup T] [Module k T]
     {v : W.obj (sqZeroExt (.of k k) (Dual k T))} {y : W.obj (.of k k)}
     (hv : W.map (sqZeroExtFst _ _) v = y) (x : T) :
-    W.map (sqZeroExtFst _ _) (tangentFamily W v x) = y := by
+    W.map (sqZeroExtFst _ _) (W.tangentFamily v x) = y := by
   rw [tangentFamily_def, ← ConcreteCategory.comp_apply, ← W.map_comp, sqZeroExtMap_fst, hv]
+
+end CategoryTheory.Functor
+
+namespace TauCeti.FunctorOfPoints
+
+section CommRing
+
+variable {k : Type u} [CommRing k] {W : CommAlgCat.{u} k ⥤ Type v}
 
 /-- Scaling by `l` on the affine line `forget : A ↦ A`, a natural endomorphism. -/
 noncomputable def forgetSMul (l : k) : forget (CommAlgCat.{u} k) ⟶ forget (CommAlgCat.{u} k) where
@@ -100,14 +106,14 @@ variable {k : Type u} [Field k] {W Z : CommAlgCat.{u} k ⥤ Type v}
 
 /-- `P` is a tangent polynomial of rank `d` of the maps `c, u : W ⟶ Z` at `y ∈ W(k)`: there are
 a `d`-dimensional `k`-vector space `T`, a point `v ∈ W(k ⊕ T*)` over `y`, whose tangent vectors
-`f x = tangentFamily W v x` lie over `y`, and `A ∈ End T`, with `x ↦ c (f x)` injective,
+`f x = W.tangentFamily v x` lie over `y`, and `A ∈ End T`, with `x ↦ c (f x)` injective,
 `u (f x) = c (f (A x))` for all `x`, and `P (t) = P (0) * det (1 - t A)` for all `t ∈ k`. -/
 def IsTangentPoly (d : ℕ) (c u : W ⟶ Z) (y : W.obj (.of k k)) (P : k[X]) : Prop :=
   ∃ (T : Type u) (_ : AddCommGroup T) (_ : Module k T) (_ : FiniteDimensional k T)
     (v : W.obj (sqZeroExt (.of k k) (Dual k T))) (A : Module.End k T),
     finrank k T = d ∧ W.map (sqZeroExtFst _ _) v = y ∧
-    Function.Injective (c.app _ ∘ tangentFamily W v) ∧
-    (∀ x, u.app _ (tangentFamily W v x) = c.app _ (tangentFamily W v (A x))) ∧
+    Function.Injective (c.app _ ∘ W.tangentFamily v) ∧
+    (∀ x, u.app _ (W.tangentFamily v x) = c.app _ (W.tangentFamily v (A x))) ∧
     ∀ t : k, P.eval t = P.eval 0 * (1 - t • A).det
 
 variable {d : ℕ} {c u : W ⟶ Z} {y : W.obj (.of k k)}
@@ -117,8 +123,8 @@ theorem isTangentPoly_iff {P : k[X]} : IsTangentPoly d c u y P ↔
     ∃ (T : Type u) (_ : AddCommGroup T) (_ : Module k T) (_ : FiniteDimensional k T)
       (v : W.obj (sqZeroExt (.of k k) (Dual k T))) (A : Module.End k T),
       finrank k T = d ∧ W.map (sqZeroExtFst _ _) v = y ∧
-      Function.Injective (c.app _ ∘ tangentFamily W v) ∧
-      (∀ x, u.app _ (tangentFamily W v x) = c.app _ (tangentFamily W v (A x))) ∧
+      Function.Injective (c.app _ ∘ W.tangentFamily v) ∧
+      (∀ x, u.app _ (W.tangentFamily v x) = c.app _ (W.tangentFamily v (A x))) ∧
       ∀ t : k, P.eval t = P.eval 0 * (1 - t • A).det :=
   Iff.rfl
 
@@ -128,8 +134,8 @@ tangent polynomial of rank `d` of `(c, u)` at `y`. -/
 theorem isTangentPoly_C_mul_projectiveCharpolyRev {T : Type u} [AddCommGroup T] [Module k T]
     [FiniteDimensional k T] (v : W.obj (sqZeroExt (.of k k) (Dual k T)))
     (A : Module.End k T) (hd : finrank k T = d) (hv : W.map (sqZeroExtFst _ _) v = y)
-    (hc : Function.Injective (c.app _ ∘ tangentFamily W v))
-    (hu : ∀ x, u.app _ (tangentFamily W v x) = c.app _ (tangentFamily W v (A x))) (a : k) :
+    (hc : Function.Injective (c.app _ ∘ W.tangentFamily v))
+    (hu : ∀ x, u.app _ (W.tangentFamily v x) = c.app _ (W.tangentFamily v (A x))) (a : k) :
     IsTangentPoly d c u y (C a * A.projectiveCharpolyRev) := by
   refine isTangentPoly_iff.2
     ⟨T, inferInstance, inferInstance, inferInstance, v, A, hd, hv, hc, hu, fun t ↦ ?_⟩
@@ -143,10 +149,10 @@ theorem isTangentPoly_forgetSMul (l a : k) :
   refine isTangentPoly_iff.2 ⟨k, inferInstance, inferInstance, inferInstance,
     (TrivSqZeroExt.inr (LinearMap.id : Dual k k) : TrivSqZeroExt k (Dual k k)), l • 1,
     finrank_self k, by simp [sqZeroExtFst], fun x y h ↦ ?_, fun x ↦ ?_, fun t ↦ ?_⟩
-  · simpa [tangentFamily_def, sqZeroExtMap] using congrArg TrivSqZeroExt.snd h
+  · simpa [Functor.tangentFamily_def, sqZeroExtMap] using congrArg TrivSqZeroExt.snd h
   · -- `simp` does not rewrite with `forgetSMul_app_apply` in this goal, so it is used via `rw`.
     rw [forgetSMul_app_apply]
-    ext <;> simp [tangentFamily_def, sqZeroExtMap]
+    ext <;> simp [Functor.tangentFamily_def, sqZeroExtMap]
   · have h1 : (1 : Module.End k k) - t • l • 1 = (1 - t * l) • 1 := by
       ext; simp
     rw [h1, LinearMap.det_smul, map_one, finrank_self]
