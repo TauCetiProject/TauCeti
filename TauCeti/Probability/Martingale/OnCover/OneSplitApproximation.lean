@@ -95,10 +95,10 @@ section Refinement
 variable [NormedField 𝕜] [NormedSpace 𝕜 E]
 
 /-- The one-split refinement, on the subtype `s`, of a martingale for `μ` restricted to a
-nonempty measurable set `s` of finite measure along finite σ-algebras, with a predictable
-multiplier bounded by `B`. The refined multipliers are bounded by `B` too. -/
+measurable set `s` of finite measure along finite σ-algebras, with a predictable multiplier
+bounded by `B`. The refined multipliers are bounded by `B` too. -/
 private theorem exists_oneSplitPartitions_subtype {s : Set Ω} (hs : MeasurableSet s)
-    (hμs : μ s ≠ ∞) (hs0 : s.Nonempty) {G : Filtration ℕ m} {g : ℕ → Ω → E} {w : ℕ → Ω → 𝕜}
+    (hμs : μ s ≠ ∞) {G : Filtration ℕ m} {g : ℕ → Ω → E} {w : ℕ → Ω → 𝕜}
     {n : ℕ} (hgM : Martingale g G (μ.restrict s))
     (hGfin : ∀ j, {A | MeasurableSet[G j] A}.Finite)
     (hw0 : StronglyMeasurable[G 0] (w 0)) (hwG : ∀ j < n, StronglyMeasurable[G j] (w (j + 1)))
@@ -113,8 +113,14 @@ private theorem exists_oneSplitPartitions_subtype {s : Set Ω} (hs : MeasurableS
         (fun x : s ↦ scalarTransform w g j x) =ᵐ[μ.comap Subtype.val]
           scalarTransform w' g' (t j)) ∧
       ((fun x : s ↦ g 0 x) =ᵐ[μ.comap Subtype.val] 0 → g' 0 =ᵐ[μ.comap Subtype.val] 0) ∧
-      ((∃ c : 𝕜, ∀ ω ∈ s, w 0 ω = c) → (P 0).card = 1) := by
-  have : Nonempty s := hs0.to_subtype
+      ((∃ c : 𝕜, ∀ ω ∈ s, w 0 ω = c) → (P 0).card ≤ 1) := by
+  rcases isEmpty_or_nonempty s with hs0 | hs0
+  · -- On the empty subtype everything holds vacuously.
+    exact ⟨0, fun _ ↦ ∅, fun _ x ↦ isEmptyElim x, fun _ x ↦ isEmptyElim x, fun _ ↦ 0,
+      ⟨by simp, by simp, by simp, fun _ _ x ↦ isEmptyElim x, by simp, by simp⟩, monotone_const,
+      rfl, fun _ _ x ↦ isEmptyElim x, by simp, by simp, by simp,
+      fun _ ↦ ⟨ae_of_all _ fun x ↦ isEmptyElim x, ae_of_all _ fun x ↦ isEmptyElim x⟩,
+      fun _ ↦ ae_of_all _ fun x ↦ isEmptyElim x, by simp⟩
   have : IsFiniteMeasure (μ.comap Subtype.val) :=
     ⟨by rw [comap_subtypeVal_apply hs, image_univ, Subtype.range_coe]; exact hμs.lt_top⟩
   -- The filtration `G` pulled back to the subtype `s`.
@@ -129,7 +135,7 @@ private theorem exists_oneSplitPartitions_subtype {s : Set Ω} (hs : MeasurableS
       (fun j _ ↦ ((hGfin j).image (Subtype.val ⁻¹' ·)).subset fun _ hA ↦ hA)
       (hw0.comp_measurable (hval 0)) fun j hj ↦ (hwG j hj).comp_measurable (hval j)
   refine ⟨N, P, g', w', t, hP, ht, htN, fun j hj x ↦ ?_, hgP, fun A hA ↦ ?_, fun j hj ↦ ?_,
-    fun j ↦ ⟨(hT j).1, ?_⟩, hg0, fun ⟨c, hc⟩ ↦ hcard ⟨c, funext fun x ↦ hc x x.property⟩⟩
+    fun j ↦ ⟨(hT j).1, ?_⟩, hg0, fun ⟨c, hc⟩ ↦ (hcard ⟨c, funext fun x ↦ hc x x.property⟩).le⟩
   · -- Every refined multiplier takes values of the original multipliers.
     cases j with
     | zero =>
@@ -170,17 +176,8 @@ private theorem exists_oneSplitPartitions_of_restrict {s : Set Ω} (hs : Measura
         scalarTransform w g j =ᵐ[μ] scalarTransform w' g' (t j)) ∧
       (g 0 =ᵐ[μ] 0 → g' 0 =ᵐ[μ] 0) ∧ ((∃ c : 𝕜, ∀ ω ∈ s, w 0 ω = c) → (P 0).card ≤ 1) := by
   classical
-  rcases s.eq_empty_or_nonempty with rfl | hs0
-  · -- On the empty set the martingale vanishes, and so does the refinement.
-    have hg0 (j : ℕ) (ω : Ω) : g j ω = 0 := hg j ω (notMem_empty ω)
-    refine ⟨0, fun _ ↦ ∅, 0, 0, fun _ ↦ 0, ⟨by simp, by simp, by simp, by simp, by simp, by simp⟩,
-      monotone_const, rfl, fun _ _ _ ↦ ⟨rfl, rfl⟩, fun _ _ _ ↦ by simp, by simp, by simp, by simp,
-      fun j ↦ ⟨ae_of_all _ fun ω ↦ hg0 j ω, ae_of_all _ fun ω ↦ ?_⟩,
-      fun _ ↦ ae_of_all _ fun _ ↦ rfl, by simp⟩
-    rw [scalarTransform_apply_eq_zero _ (hg0 · ω),
-      scalarTransform_apply_eq_zero (f := (0 : ℕ → Ω → E)) _ fun _ ↦ rfl]
   obtain ⟨N, P, g', w', t, hP, ht, htN, hw'B, hgP, hw0P, hwP, hT, hg0, hcard⟩ :=
-    exists_oneSplitPartitions_subtype hs hμs hs0 hgM hGfin hw0 hwG hwB
+    exists_oneSplitPartitions_subtype hs hμs hgM hGfin hw0 hwG hwB
   have hext (k : ℕ) (x : s) : scalarTransform (fun j ↦ Function.extend Subtype.val (w' j) 0)
       (fun j ↦ Function.extend Subtype.val (g' j) 0) k x = scalarTransform w' g' k x :=
     (scalarTransform_comp_apply _ _ Subtype.val k x).symm.trans
@@ -223,7 +220,8 @@ private theorem exists_oneSplitPartitions_of_restrict {s : Set Ω} (hs : Measura
     filter_upwards [hg0 ((ae_restrict_iff_subtype hs (p := fun ω ↦ g 0 ω = 0)).1
       (ae_restrict_of_ae h))] with x hx
     simp [hx]
-  · rw [Finset.card_image_of_injective _ (image_injective.2 Subtype.val_injective), hcard h]
+  · rw [Finset.card_image_of_injective _ (image_injective.2 Subtype.val_injective)]
+    exact hcard h
 
 omit [NormedSpace ℝ E] [CompleteSpace E] in
 /-- The initial multiplier of the approximation. When `v₀` is almost everywhere equal to a
