@@ -144,8 +144,7 @@ theorem sectionChartSobolevQuantization_map_eq_sectionChartSobolevInclusion
     (hρ₀φ₀ : ∀ i, ∀ y ∈ tsupport (φ₀ i), ρ₀ i ((e₀ i).symm y) = 1)
     {θ φ : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ)}
     (hφ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (φ i) 1 x = 1)
-    (hρθ : ∀ i, ∀ y ∈ tsupport (θ i), ρ i ((e i).symm y) = 1)
-    (hρφ : ∀ i, ∀ y ∈ tsupport (φ i), ρ i ((e i).symm y) = 1) {χ : γ → CoordinateSpace n → ℝ}
+    (hρθ : ∀ i, ∀ y ∈ tsupport (θ i), ρ i ((e i).symm y) = 1) {χ : γ → CoordinateSpace n → ℝ}
     (hφχ : ∀ i, ∀ x ∈ tsupport (φ i), χ i x = 1) (hφθ : ∀ i, ∀ x ∈ tsupport (φ i), θ i x = 1)
     {m : ℝ} (hm : 0 ≤ m) {A : γ → Symbol n (ι → ℂ) (ι → ℂ) m}
     (hA : ∀ i, (A i).HasCompactSpatialSupport)
@@ -158,7 +157,8 @@ theorem sectionChartSobolevQuantization_map_eq_sectionChartSobolevInclusion
       sectionChartSobolevInclusion he₀ φ₀ t₀ ρ₀ hρ₀ b.complexification (sub_le_self r hm) := by
   refine LinearMap.rangeClosure_ext _ fun u ↦ ?_
   rw [sectionChartSobolevQuantization_map_toSectionChartSobolevSpace b he₀ hρ₀ he t ht ρ hρ hφ₀
-    hρ₀φ₀ θ φ hρθ hρφ A hA]
+    hρ₀φ₀ θ φ hρθ (fun i y hy ↦ hρθ i y (tsupport_subset_tsupport_of_forall_eq_one (hφθ i) hy))
+    A hA]
   simp only [LinearMap.rangeClosureMap_toRangeClosure]
   congr 1
   -- `Op(Aᵢ)` is multiplication by `χᵢ`, which is `1` where the reading through `φᵢ` is nonzero.

@@ -352,17 +352,6 @@ local notation "𝒬[" c ", " hc ", " r "]" => sectionChartSobolevQuantization h
   (fun i ↦ Trivialization.complexification (t i)) ρ
   (Trivialization.subset_baseSet_complexification t hρ) c hc r
 
-omit [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
-/-- If `ψ = 1` near the support of `φ` and `θ = 1` on the support of `ψ`, then the support of `φ`
-lies in that of `θ`, on which `θ = 1`. -/
-private theorem mem_tsupport_and_eq_one_of_mem_tsupport {φ ψ θ : CoordinateSpace n → ℝ}
-    (hφψ : ∀ᶠ x in 𝓝ˢ (tsupport φ), ψ x = 1) (hθψ : ∀ x ∈ tsupport ψ, θ x = 1)
-    {y : CoordinateSpace n} (hy : y ∈ tsupport φ) : y ∈ tsupport θ ∧ θ y = 1 := by
-  have hψy : ψ y = 1 := hφψ.self_of_nhdsSet y hy
-  have hθy : θ y = 1 :=
-    hθψ y (subset_tsupport _ (by rw [Function.mem_support, hψy]; exact one_ne_zero))
-  exact ⟨subset_tsupport _ (by rw [Function.mem_support, hθy]; exact one_ne_zero), hθy⟩
-
 include hφ₀ hρ₀φ₀ in
 /-- **`P` after a chart quantization, with the symbols of the compositions.** Let `cᵢ` be matrix
 symbols of order `a`, vanishing outside the supports of the `ψᵢ`, and `dᵢ` symbols of order
@@ -519,8 +508,10 @@ private theorem posPowChartQuantization_of_lt_one
     (Symbol.hasCompactSpatialSupport_iff.2 ⟨_, (ψ i).hasCompactSupport.isCompact, hdψ i⟩).map Φ
   refine ⟨μ', hμ', k', s', v', b', hb', hk', q, hq, hpq, heq, d, hd, hdψ, hprin_d, fun s ↦ ?_⟩
   obtain ⟨S, hS⟩ := hS (s + 1)
+  have hφθ (i : γ) (y : CoordinateSpace n) (hy : y ∈ tsupport (φ i)) : θ i y = 1 :=
+    hθψ i y (preimage_one_subset_tsupport _ ((hφψ i).self_of_nhdsSet y hy))
   have hρφ (i : γ) (y : CoordinateSpace n) (hy : y ∈ tsupport (φ i)) : ρ i ((e i).symm y) = 1 :=
-    hρθ i y (mem_tsupport_and_eq_one_of_mem_tsupport (hφψ i) (hθψ i) hy).1
+    hρθ i y (tsupport_subset_tsupport_of_forall_eq_one (hφθ i) hy)
   have hra : (2 : ℝ) ≤ 2 * σ - (-2 - 2 * ((1 - σ : ℝ≥0) : ℝ) + 2) := by
     rw [hcoe]
     linarith
@@ -577,11 +568,9 @@ private theorem posPowChartQuantization_zero
       ClassicalSymbol.coefficient_principal_ofSpatial _ _ hξ]
     simp
   · -- `ψᵢ` and `θᵢ` are `1` on the support of `φᵢ`, so the chart quantization is the inclusion.
-    have hφψθ (i : γ) (y : CoordinateSpace n) (hy : y ∈ tsupport (φ i)) :=
-      mem_tsupport_and_eq_one_of_mem_tsupport (hφψ i) (hθψ i) hy
     have hT := sectionChartSobolevQuantization_map_eq_sectionChartSobolevInclusion b he₀ hρ₀ he t ht
-      ρ hρ hφ₀ hρ₀φ₀ hφ hρθ (fun i y hy ↦ hρθ i y (hφψθ i y hy).1)
-      (fun i y hy ↦ (hφψ i).self_of_nhdsSet y hy) (fun i y hy ↦ (hφψθ i y hy).2)
+      ρ hρ hφ₀ hρ₀φ₀ hφ hρθ (fun i y hy ↦ (hφψ i).self_of_nhdsSet y hy)
+      (fun i y hy ↦ hθψ i y (preimage_one_subset_tsupport _ ((hφψ i).self_of_nhdsSet y hy)))
       (by simp : (0 : ℝ) ≤ 2 * ((0 : ℝ≥0) : ℝ)) (fun i ↦ (hd i)) hdc (2 * ((0 : ℝ≥0) : ℝ))
     refine withComplexifiedMetric F V n g in ?_
     exact exists_posPow_zero_eq_sub hpos hker _ (sub_self _).ge (by positivity) _ hT x
@@ -613,8 +602,10 @@ private theorem PosPowChartQuantization.add_one
     (Symbol.hasCompactSpatialSupport_iff.2 ⟨_, (ψ i).hasCompactSupport.isCompact, hd'ψ i⟩).map Φ
   refine ⟨μ', hμ', k', s', v', b', hb', hk', q, hq, hpq, heq, d', hd', hd'ψ, hprin', fun s ↦ ?_⟩
   obtain ⟨S, hS⟩ := hS (s + 1)
+  have hφθ (i : γ) (y : CoordinateSpace n) (hy : y ∈ tsupport (φ i)) : θ i y = 1 :=
+    hθψ i y (preimage_one_subset_tsupport _ ((hφψ i).self_of_nhdsSet y hy))
   have hρφ (i : γ) (y : CoordinateSpace n) (hy : y ∈ tsupport (φ i)) : ρ i ((e i).symm y) = 1 :=
-    hρθ i y (mem_tsupport_and_eq_one_of_mem_tsupport (hφψ i) (hθψ i) hy).1
+    hρθ i y (tsupport_subset_tsupport_of_forall_eq_one (hφθ i) hy)
   have h2σ : 2 * (σ : ℝ) ≤ 2 * ((σ + 1 : ℝ≥0) : ℝ) := by
     push_cast
     linarith
