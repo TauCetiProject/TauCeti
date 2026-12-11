@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Ring.GeomSum
 public import Mathlib.Data.Nat.Choose.Basic
 import Mathlib.Data.Nat.ModEq
 import Mathlib.Tactic.Abel
+import Mathlib.Tactic.NoncommRing
 import Mathlib.Tactic.Ring
 
 /-!
@@ -54,7 +55,7 @@ form without division.
 * `TauCeti.prod_one_sub_pow`: `∏_{i ∈ s} (1 - x ^ dᵢ) = (1 - x) ^ #s ∏_{i ∈ s} [dᵢ]_x` in any
   commutative ring.
 * `TauCeti.one_sub_sq_mul_sum_range_mul_pow`: the weighted geometric sum
-  `(1 - x) ^ 2 ∑_(i ≤ n) i x ^ i = x - (n + 1) x ^ (n + 1) + n x ^ (n + 2)` in a commutative ring.
+  `(1 - x) ^ 2 ∑_(i ≤ n) i x ^ i = x - (n + 1) x ^ (n + 1) + n x ^ (n + 2)` in any ring.
 * `TauCeti.geom_sum_range_mul`: `[m n]_x = [m]_x [n]_{x ^ m}` in any semiring.
 * `TauCeti.geom_sum_eq_one_add_mul_of_pow_eq_zero`: if `x ^ n = 0`, then `S = 1 + x S` for
   `S = ∑_{i < n} x ^ i`, in any semiring.
@@ -215,9 +216,8 @@ theorem prod_one_sub_pow {R ι : Type*} [CommRing R] (x : R) (s : Finset ι) (d 
   exact pow_card_mul_prod.symm
 
 /-- The weighted geometric sum `∑_(i ≤ n) i x ^ i` in closed form, without division:
-`(1 - x) ^ 2 ∑_(i ≤ n) i x ^ i = x - (n + 1) x ^ (n + 1) + n x ^ (n + 2)` in any commutative
-ring. -/
-theorem one_sub_sq_mul_sum_range_mul_pow {R : Type*} [CommRing R] (x : R) (n : ℕ) :
+`(1 - x) ^ 2 ∑_(i ≤ n) i x ^ i = x - (n + 1) x ^ (n + 1) + n x ^ (n + 2)` in any ring. -/
+theorem one_sub_sq_mul_sum_range_mul_pow {R : Type*} [Ring R] (x : R) (n : ℕ) :
     (1 - x) ^ 2 * ∑ i ∈ range (n + 1), (i : R) * x ^ i =
       x - (n + 1) * x ^ (n + 1) + n * x ^ (n + 2) := by
   induction n with
@@ -225,7 +225,10 @@ theorem one_sub_sq_mul_sum_range_mul_pow {R : Type*} [CommRing R] (x : R) (n : �
   | succ n ih =>
     rw [sum_range_succ, mul_add, ih]
     push_cast
-    ring
+    noncomm_ring
+    simp only [← mul_assoc, ← Nat.cast_comm]
+    simp only [mul_assoc, (Commute.self_pow x n).left_comm]
+    abel
 
 /-- The `x`-integer of a product factors as `[m n]_x = [m]_x [n]_{x ^ m}`, in any semiring:
 `∑_{i < m n} x ^ i = (∑_{i < m} x ^ i) (∑_{j < n} (x ^ m) ^ j)`. -/
