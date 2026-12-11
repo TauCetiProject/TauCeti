@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Analytic.Basic
+public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.Complex.Basic
+import Mathlib.Analysis.Calculus.SmoothSeries
 import Mathlib.Topology.Algebra.Module.Equiv.Pi
 import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
 
@@ -18,6 +20,15 @@ A double power series `∑_{m,n} c_{m,n} xᵐ yⁿ` whose coefficients satisfy
 continuous there and holomorphic in each variable separately, by the Weierstrass test, so it is
 analytic by Osgood's lemma.
 
+On an open set `D ⊆ ℂ × ℂ` at every point of which the series converges absolutely, the Euler
+operators `ϑₓ = x ∂ₓ` and `ϑᵧ = y ∂ᵧ` act termwise, multiplying `c_{m,n}` by `m` and by `n`.
+A coefficient recurrence `(m + 1) c_{m+1,n} = (α + β m + γ n) d_{m,n}` then turns into the
+identity `ϑₓ f = x (α + β ϑₓ + γ ϑᵧ) g` between the sums `f` of `c` and `g` of `d`, and likewise
+in the second variable. This is how the differential systems of hypergeometric double series
+are obtained from their coefficients; the approach follows B. Braams, `lean-DLMF`
+(<https://github.com/bjbraams/lean-DLMF>),
+`DLMFMathlib/Analysis/Complex/BivariateDerivatives.lean`.
+
 ## Main results
 
 * `Complex.analyticOnNhd_tsum_mul_pow_mul_pow`: analyticity of a double power series on a
@@ -25,6 +36,11 @@ analytic by Osgood's lemma.
 * `Complex.analyticOnNhd_tsum_mul_pow_mul_pow_div`: the criterion in quotient form, with
   summability of the norms at real radii `r₁`, `r₂`.
 * `Complex.tsum_mul_pow_mul_pow_div_zero_zero`: evaluation at the origin.
+* `Complex.mul_deriv_fst_eq_tsum`, `Complex.mul_deriv_snd_eq_tsum`: the Euler operators act
+  termwise on an open set of absolute convergence.
+* `Complex.eq_tsum_of_eq_affine_mul`: `α + β ϑₓ + γ ϑᵧ` multiplies `c_{m,n}` by `α + β m + γ n`.
+* `Complex.mul_deriv_fst_eq_mul_of_succ_fst`, `Complex.mul_deriv_snd_eq_mul_of_succ_snd`: a
+  coefficient recurrence in one index gives a second-order Euler-operator identity.
 -/
 
 public section
@@ -89,5 +105,231 @@ theorem analyticOnNhd_tsum_mul_pow_mul_pow_div {c d : ℕ × ℕ → ℂ} {r₁ 
     exact tsum_congr fun p => by ring
   rw [he]
   exact hc.mono fun q hq => ⟨hq.1.trans_le (le_abs_self _), hq.2.trans_le (le_abs_self _)⟩
+
+
+/-! ### Euler operators -/
+
+section Euler
+
+variable {D : Set (ℂ × ℂ)} {c d e : ℕ × ℕ → ℂ}
+
+/-- An open subset of `ℂ × ℂ` containing `(x, y)` contains `(t x, y)` for some real `t > 1`. -/
+theorem exists_one_lt_ofReal_mul_mem (hD : IsOpen D) {x y : ℂ} (h : (x, y) ∈ D) :
+    ∃ t : ℝ, 1 < t ∧ ((t : ℂ) * x, y) ∈ D := by
+  have hc : Continuous fun t : ℝ => ((t : ℂ) * x, y) := by fun_prop
+  have h1 : (((1 : ℝ) : ℂ) * x, y) ∈ D := by simpa using h
+  have hev : ∀ᶠ t : ℝ in 𝓝[>] 1, ((t : ℂ) * x, y) ∈ D :=
+    nhdsWithin_le_nhds (hc.continuousAt.preimage_mem_nhds (hD.mem_nhds h1))
+  exact (hev.and self_mem_nhdsWithin).exists.imp fun t ht => ⟨ht.2, ht.1⟩
+
+/-- Exchanging the variables of a double power series exchanges the indices of its
+coefficients. -/
+theorem tsum_mul_pow_mul_pow_swap (c : ℕ × ℕ → ℂ) (x y : ℂ) :
+    ∑' p : ℕ × ℕ, c p * x ^ p.1 * y ^ p.2 = ∑' p : ℕ × ℕ, c p.swap * y ^ p.1 * x ^ p.2 := by
+  rw [← (Equiv.prodComm ℕ ℕ).tsum_eq]
+  exact tsum_congr fun p => mul_right_comm _ _ _
+
+/-- Absolute convergence of a double power series is unchanged by exchanging the variables and
+the indices of the coefficients. -/
+theorem summable_norm_mul_pow_mul_pow_swap {x y : ℂ} :
+    (Summable fun p : ℕ × ℕ => ‖c p * x ^ p.1 * y ^ p.2‖) ↔
+      Summable fun p : ℕ × ℕ => ‖c p.swap * y ^ p.1 * x ^ p.2‖ := by
+  rw [← (Equiv.prodComm ℕ ℕ).summable_iff]
+  exact summable_congr fun p => congrArg norm (mul_right_comm _ _ _)
+
+/-- If `∑ c_{m,n} xᵐ yⁿ` converges absolutely at every point of an open set `D`, so does
+`∑ m c_{m,n} xᵐ yⁿ`. -/
+theorem summable_norm_natCast_fst_mul (hD : IsOpen D)
+    (hc : ∀ q ∈ D, Summable fun p : ℕ × ℕ => ‖c p * q.1 ^ p.1 * q.2 ^ p.2‖) :
+    ∀ q ∈ D, Summable fun p : ℕ × ℕ => ‖(p.1 : ℂ) * c p * q.1 ^ p.1 * q.2 ^ p.2‖ := by
+  rintro ⟨x, y⟩ hq
+  rcases eq_or_ne x 0 with rfl | hx
+  · -- every term vanishes
+    convert summable_zero with p
+    rcases p with ⟨_ | m, n⟩ <;> simp
+  obtain ⟨t, ht, htD⟩ := exists_one_lt_ofReal_mul_mem hD hq
+  have ht0 : 0 < t := zero_lt_one.trans ht
+  obtain ⟨K, hK⟩ := (tendsto_self_mul_const_pow_of_lt_one (inv_nonneg.2 ht0.le)
+    (inv_lt_one_of_one_lt₀ ht)).bddAbove_range
+  refine ((hc _ htD).mul_left K).of_nonneg_of_le (fun _ => norm_nonneg _) fun p => ?_
+  calc ‖(p.1 : ℂ) * c p * x ^ p.1 * y ^ p.2‖
+      = p.1 * t⁻¹ ^ p.1 * ‖c p * ((t : ℂ) * x) ^ p.1 * y ^ p.2‖ := by
+        simp only [norm_mul, norm_pow, norm_natCast, Complex.norm_real, Real.norm_eq_abs,
+          abs_of_pos ht0, mul_pow, inv_pow]
+        field_simp
+    _ ≤ K * ‖c p * ((t : ℂ) * x) ^ p.1 * y ^ p.2‖ := by
+        gcongr
+        exact hK ⟨p.1, rfl⟩
+
+/-- If `∑ c_{m,n} xᵐ yⁿ` converges absolutely at every point of an open set `D`, so does
+`∑ n c_{m,n} xᵐ yⁿ`. -/
+theorem summable_norm_natCast_snd_mul (hD : IsOpen D)
+    (hc : ∀ q ∈ D, Summable fun p : ℕ × ℕ => ‖c p * q.1 ^ p.1 * q.2 ^ p.2‖) :
+    ∀ q ∈ D, Summable fun p : ℕ × ℕ => ‖(p.2 : ℂ) * c p * q.1 ^ p.1 * q.2 ^ p.2‖ := fun q hq =>
+  -- `p.swap.2` and `q.swap.1` are `p.1` and `q.2` by definition
+  summable_norm_mul_pow_mul_pow_swap.2 <| summable_norm_natCast_fst_mul
+    (hD.preimage continuous_swap) (c := fun p => c p.swap)
+    (fun q' hq' => summable_norm_mul_pow_mul_pow_swap.1 (hc q'.swap hq')) q.swap hq
+
+/-- Termwise differentiation in the first variable: if `f(x, y) = ∑ c_{m,n} xᵐ yⁿ` on an open
+set `D` at every point of which the series converges absolutely, then
+`x ∂ₓ f(x, y) = ∑ m c_{m,n} xᵐ yⁿ` on `D`. -/
+theorem mul_deriv_fst_eq_tsum (hD : IsOpen D)
+    (hc : ∀ q ∈ D, Summable fun p : ℕ × ℕ => ‖c p * q.1 ^ p.1 * q.2 ^ p.2‖) {f : ℂ → ℂ → ℂ}
+    (hf : ∀ q ∈ D, f q.1 q.2 = ∑' p : ℕ × ℕ, c p * q.1 ^ p.1 * q.2 ^ p.2) {x y : ℂ}
+    (hq : (x, y) ∈ D) :
+    x * deriv (fun s => f s y) x = ∑' p : ℕ × ℕ, (p.1 : ℂ) * c p * x ^ p.1 * y ^ p.2 := by
+  rcases eq_or_ne x 0 with rfl | hx
+  · -- both sides vanish
+    rw [zero_mul, eq_comm]
+    convert tsum_zero with p
+    rcases p with ⟨_ | m, n⟩ <;> simp
+  have hev : (fun s => f s y) =ᶠ[𝓝 x] fun s => ∑' p : ℕ × ℕ, c p * s ^ p.1 * y ^ p.2 :=
+    Filter.eventually_of_mem
+      ((hD.preimage (by fun_prop : Continuous fun s : ℂ => (s, y))).mem_nhds hq)
+      fun s hs => hf (s, y) hs
+  obtain ⟨t, ht, htD⟩ := exists_one_lt_ofReal_mul_mem hD hq
+  have hxρ : ‖x‖ < t * ‖x‖ := lt_mul_left (norm_pos_iff.2 hx) ht
+  have hρ0 : 0 < t * ‖x‖ := (norm_nonneg x).trans_lt hxρ
+  have htx : ‖(t : ℂ) * x‖ = t * ‖x‖ := by
+    rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg (zero_le_one.trans ht.le)]
+  have hb : ∀ (p : ℕ × ℕ), ∀ s ∈ Metric.ball (0 : ℂ) (t * ‖x‖),
+      ‖c p * ((p.1 : ℂ) * s ^ (p.1 - 1)) * y ^ p.2‖ ≤
+        ‖(p.1 : ℂ) * c p * ((t : ℂ) * x) ^ p.1 * y ^ p.2‖ / (t * ‖x‖) := by
+    rintro ⟨_ | m, n⟩ s hs
+    · simp
+    rw [mem_ball_zero_iff] at hs
+    rw [le_div_iff₀ hρ0]
+    simp only [norm_mul, norm_pow, norm_natCast, htx, Nat.add_sub_cancel]
+    calc _ = ‖c (m + 1, n)‖ * ((m + 1 : ℕ) : ℝ) * (‖s‖ ^ m * (t * ‖x‖)) * ‖y‖ ^ n := by ring
+      _ ≤ ‖c (m + 1, n)‖ * ((m + 1 : ℕ) : ℝ) * ((t * ‖x‖) ^ m * (t * ‖x‖)) * ‖y‖ ^ n := by
+          gcongr
+      _ = _ := by ring
+  have hd := hasDerivAt_tsum_of_isPreconnected
+    ((summable_norm_natCast_fst_mul hD hc _ htD).div_const (t * ‖x‖)) Metric.isOpen_ball
+    (convex_ball (0 : ℂ) _).isPreconnected
+    (fun p s _ => ((hasDerivAt_pow p.1 s).const_mul (c p)).mul_const (y ^ p.2)) hb
+    (mem_ball_zero_iff.2 hxρ) (hc _ hq).of_norm (mem_ball_zero_iff.2 hxρ)
+  rw [hev.deriv_eq, hd.deriv, ← tsum_mul_left]
+  refine tsum_congr fun p => ?_
+  rcases p with ⟨_ | m, n⟩
+  · simp
+  · simp only [Nat.add_sub_cancel, pow_succ]
+    push_cast
+    ring
+
+/-- Termwise differentiation in the second variable: if `f(x, y) = ∑ c_{m,n} xᵐ yⁿ` on an open
+set `D` at every point of which the series converges absolutely, then
+`y ∂ᵧ f(x, y) = ∑ n c_{m,n} xᵐ yⁿ` on `D`. -/
+theorem mul_deriv_snd_eq_tsum (hD : IsOpen D)
+    (hc : ∀ q ∈ D, Summable fun p : ℕ × ℕ => ‖c p * q.1 ^ p.1 * q.2 ^ p.2‖) {f : ℂ → ℂ → ℂ}
+    (hf : ∀ q ∈ D, f q.1 q.2 = ∑' p : ℕ × ℕ, c p * q.1 ^ p.1 * q.2 ^ p.2) {x y : ℂ}
+    (hq : (x, y) ∈ D) :
+    y * deriv (fun t => f x t) y = ∑' p : ℕ × ℕ, (p.2 : ℂ) * c p * x ^ p.1 * y ^ p.2 := by
+  rw [tsum_mul_pow_mul_pow_swap (fun p => (p.2 : ℂ) * c p)]
+  -- `p.swap.2` and `q.swap.1` are `p.1` and `q.2` by definition
+  exact mul_deriv_fst_eq_tsum (hD.preimage continuous_swap) (c := fun p => c p.swap)
+    (f := fun s t => f t s)
+    (fun q hq => summable_norm_mul_pow_mul_pow_swap.1 (hc q.swap hq))
+    (fun q hq => (hf q.swap hq).trans (tsum_mul_pow_mul_pow_swap c _ _)) (x := y) (y := x) hq
+
+/-- The operator `α + β ϑₓ + γ ϑᵧ` multiplies the coefficient `c_{m,n}` by `α + β m + γ n`: if
+`f(x, y) = ∑ c_{m,n} xᵐ yⁿ` on an open set `D` at every point of which the series converges
+absolutely, and `e_{m,n} = (α + β m + γ n) c_{m,n}`, then
+`α f + β x ∂ₓ f + γ y ∂ᵧ f = ∑ e_{m,n} xᵐ yⁿ` on `D`. -/
+theorem eq_tsum_of_eq_affine_mul (hD : IsOpen D)
+    (hc : ∀ q ∈ D, Summable fun p : ℕ × ℕ => ‖c p * q.1 ^ p.1 * q.2 ^ p.2‖) {f : ℂ → ℂ → ℂ}
+    (hf : ∀ q ∈ D, f q.1 q.2 = ∑' p : ℕ × ℕ, c p * q.1 ^ p.1 * q.2 ^ p.2) {α β γ : ℂ}
+    (he : ∀ p : ℕ × ℕ, e p = (α + β * p.1 + γ * p.2) * c p) {x y : ℂ} (hq : (x, y) ∈ D) :
+    α * f x y + β * (x * deriv (fun s => f s y) x) + γ * (y * deriv (fun t => f x t) y) =
+      ∑' p : ℕ × ℕ, e p * x ^ p.1 * y ^ p.2 := by
+  have hs := (hc _ hq).of_norm
+  have hs₁ := (summable_norm_natCast_fst_mul hD hc _ hq).of_norm
+  have hs₂ := (summable_norm_natCast_snd_mul hD hc _ hq).of_norm
+  rw [hf _ hq, mul_deriv_fst_eq_tsum hD hc hf hq, mul_deriv_snd_eq_tsum hD hc hf hq,
+    ← tsum_mul_left, ← tsum_mul_left, ← tsum_mul_left,
+    ← (hs.mul_left α).tsum_add (hs₁.mul_left β),
+    ← ((hs.mul_left α).add (hs₁.mul_left β)).tsum_add (hs₂.mul_left γ)]
+  exact tsum_congr fun p => by rw [he]; ring
+
+/-- If `∑ c_{m,n} xᵐ yⁿ` converges absolutely at every point of an open set `D`, so does
+`∑ e_{m,n} xᵐ yⁿ` with `e_{m,n} = (α + β m + γ n) c_{m,n}`. -/
+theorem summable_norm_of_eq_affine_mul (hD : IsOpen D)
+    (hc : ∀ q ∈ D, Summable fun p : ℕ × ℕ => ‖c p * q.1 ^ p.1 * q.2 ^ p.2‖) {α β γ : ℂ}
+    (he : ∀ p : ℕ × ℕ, e p = (α + β * p.1 + γ * p.2) * c p) :
+    ∀ q ∈ D, Summable fun p : ℕ × ℕ => ‖e p * q.1 ^ p.1 * q.2 ^ p.2‖ := by
+  intro q hq
+  refine ((((hc q hq).mul_left ‖α‖).add
+    ((summable_norm_natCast_fst_mul hD hc q hq).mul_left ‖β‖)).add
+    ((summable_norm_natCast_snd_mul hD hc q hq).mul_left ‖γ‖)).of_nonneg_of_le
+    (fun _ => norm_nonneg _) fun p => ?_
+  calc ‖e p * q.1 ^ p.1 * q.2 ^ p.2‖
+      = ‖α * (c p * q.1 ^ p.1 * q.2 ^ p.2) + β * ((p.1 : ℂ) * c p * q.1 ^ p.1 * q.2 ^ p.2) +
+          γ * ((p.2 : ℂ) * c p * q.1 ^ p.1 * q.2 ^ p.2)‖ := by
+        rw [he]
+        congr 1
+        ring
+    _ ≤ _ := by
+        refine norm_add₃_le.trans_eq ?_
+        rw [norm_mul α, norm_mul β, norm_mul γ]
+
+/-- Multiplication by `x` raises the first index of a double power series: if `e₀,ₙ = 0` and
+`e_{m+1,n} = d_{m,n}`, then `∑ e_{m,n} xᵐ yⁿ = x ∑ d_{m,n} xᵐ yⁿ`. -/
+theorem tsum_mul_pow_mul_pow_eq_mul_fst (h0 : ∀ n, e (0, n) = 0)
+    (h : ∀ m n, e (m + 1, n) = d (m, n)) (x y : ℂ) :
+    ∑' p : ℕ × ℕ, e p * x ^ p.1 * y ^ p.2 = x * ∑' p : ℕ × ℕ, d p * x ^ p.1 * y ^ p.2 := by
+  have hg : Function.Injective fun p : ℕ × ℕ => (p.1 + 1, p.2) := fun p p' hp => by
+    simp only [Prod.mk.injEq, Nat.add_right_cancel_iff] at hp
+    exact Prod.ext hp.1 hp.2
+  rw [← tsum_mul_left, ← hg.tsum_eq]
+  · exact tsum_congr fun p => by rw [h, pow_succ]; ring
+  · rintro ⟨_ | m, n⟩ hp
+    · simp [h0] at hp
+    · exact ⟨(m, n), rfl⟩
+
+/-- Multiplication by `y` raises the second index of a double power series: if `e_{m,0} = 0`
+and `e_{m,n+1} = d_{m,n}`, then `∑ e_{m,n} xᵐ yⁿ = y ∑ d_{m,n} xᵐ yⁿ`. -/
+theorem tsum_mul_pow_mul_pow_eq_mul_snd (h0 : ∀ m, e (m, 0) = 0)
+    (h : ∀ m n, e (m, n + 1) = d (m, n)) (x y : ℂ) :
+    ∑' p : ℕ × ℕ, e p * x ^ p.1 * y ^ p.2 = y * ∑' p : ℕ × ℕ, d p * x ^ p.1 * y ^ p.2 := by
+  rw [tsum_mul_pow_mul_pow_swap e, tsum_mul_pow_mul_pow_swap d]
+  exact tsum_mul_pow_mul_pow_eq_mul_fst (e := fun p => e p.swap) (d := fun p => d p.swap) h0
+    (fun m n => h n m) y x
+
+/-- A coefficient recurrence in the first index gives an Euler-operator identity. Let
+`f = ∑ c_{m,n} xᵐ yⁿ` and `g = ∑ d_{m,n} xᵐ yⁿ` on an open set `D` at every point of which both
+series converge absolutely. If `(m + 1) c_{m+1,n} = (α + β m + γ n) d_{m,n}` for all `m, n`, then
+`x ∂ₓ f = x (α g + β x ∂ₓ g + γ y ∂ᵧ g)` on `D`. -/
+theorem mul_deriv_fst_eq_mul_of_succ_fst (hD : IsOpen D)
+    (hc : ∀ q ∈ D, Summable fun p : ℕ × ℕ => ‖c p * q.1 ^ p.1 * q.2 ^ p.2‖)
+    (hd : ∀ q ∈ D, Summable fun p : ℕ × ℕ => ‖d p * q.1 ^ p.1 * q.2 ^ p.2‖) {f g : ℂ → ℂ → ℂ}
+    (hf : ∀ q ∈ D, f q.1 q.2 = ∑' p : ℕ × ℕ, c p * q.1 ^ p.1 * q.2 ^ p.2)
+    (hg : ∀ q ∈ D, g q.1 q.2 = ∑' p : ℕ × ℕ, d p * q.1 ^ p.1 * q.2 ^ p.2) {α β γ : ℂ}
+    (hrec : ∀ m n : ℕ, (m + 1 : ℂ) * c (m + 1, n) = (α + β * m + γ * n) * d (m, n)) {x y : ℂ}
+    (hq : (x, y) ∈ D) :
+    x * deriv (fun s => f s y) x = x * (α * g x y + β * (x * deriv (fun s => g s y) x) +
+      γ * (y * deriv (fun t => g x t) y)) := by
+  rw [mul_deriv_fst_eq_tsum hD hc hf hq,
+    eq_tsum_of_eq_affine_mul hD hd hg (α := α) (β := β) (γ := γ) (fun _ => rfl) hq]
+  exact tsum_mul_pow_mul_pow_eq_mul_fst (by simp) (fun m n => by rw [← hrec]; push_cast; ring) x y
+
+/-- A coefficient recurrence in the second index gives an Euler-operator identity. Let
+`f = ∑ c_{m,n} xᵐ yⁿ` and `g = ∑ d_{m,n} xᵐ yⁿ` on an open set `D` at every point of which both
+series converge absolutely. If `(n + 1) c_{m,n+1} = (α + β m + γ n) d_{m,n}` for all `m, n`, then
+`y ∂ᵧ f = y (α g + β x ∂ₓ g + γ y ∂ᵧ g)` on `D`. -/
+theorem mul_deriv_snd_eq_mul_of_succ_snd (hD : IsOpen D)
+    (hc : ∀ q ∈ D, Summable fun p : ℕ × ℕ => ‖c p * q.1 ^ p.1 * q.2 ^ p.2‖)
+    (hd : ∀ q ∈ D, Summable fun p : ℕ × ℕ => ‖d p * q.1 ^ p.1 * q.2 ^ p.2‖) {f g : ℂ → ℂ → ℂ}
+    (hf : ∀ q ∈ D, f q.1 q.2 = ∑' p : ℕ × ℕ, c p * q.1 ^ p.1 * q.2 ^ p.2)
+    (hg : ∀ q ∈ D, g q.1 q.2 = ∑' p : ℕ × ℕ, d p * q.1 ^ p.1 * q.2 ^ p.2) {α β γ : ℂ}
+    (hrec : ∀ m n : ℕ, (n + 1 : ℂ) * c (m, n + 1) = (α + β * m + γ * n) * d (m, n)) {x y : ℂ}
+    (hq : (x, y) ∈ D) :
+    y * deriv (fun t => f x t) y = y * (α * g x y + β * (x * deriv (fun s => g s y) x) +
+      γ * (y * deriv (fun t => g x t) y)) := by
+  rw [mul_deriv_snd_eq_tsum hD hc hf hq,
+    eq_tsum_of_eq_affine_mul hD hd hg (α := α) (β := β) (γ := γ) (fun _ => rfl) hq]
+  exact tsum_mul_pow_mul_pow_eq_mul_snd (by simp) (fun m n => by rw [← hrec]; push_cast; ring) x y
+
+end Euler
 
 end Complex

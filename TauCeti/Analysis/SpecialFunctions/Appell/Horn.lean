@@ -56,7 +56,8 @@ The bidisc `Complex.appellBidisc` comes from `TauCeti.Analysis.SpecialFunctions.
 
 ## Main results
 
-* `Complex.pochZ_add_one`: the shift recurrence away from a zero shifted parameter.
+* `Complex.pochZ_add_one`: the shift recurrence away from a zero shifted parameter, and
+  `Complex.pochZ_add_one_of_forall_ne`: at every index, for `a` not a positive integer.
 * `Complex.summable_hornG2`, `Complex.summable_hornG3`: absolute convergence.
 * `Complex.analyticOnNhd_hornG2`, `Complex.analyticOnNhd_hornG3`: analyticity.
 -/
@@ -98,6 +99,20 @@ theorem pochZ_add_one (a : ℂ) (k : ℤ) (h : a + k ≠ 0) :
 theorem pochZ_eq_zero_of_add_eq_neg_natCast {a : ℂ} {k : ℤ} {j : ℕ}
     (h : a + k = -j) : pochZ a k = 0 := by
   simp [pochZ_def, h, Gamma_neg_nat_eq_zero]
+
+/-- The shift recurrence for the integer-index Gamma quotient holds for every index `k` when `a`
+is not a positive integer: where `a + k = 0`, the parameter `a = -k` is a nonpositive integer
+and both sides vanish. -/
+theorem pochZ_add_one_of_forall_ne {a : ℂ} (ha : ∀ n : ℕ, a ≠ n + 1) (k : ℤ) :
+    pochZ a (k + 1) = (a + k) * pochZ a k := by
+  by_cases h : a + k = 0
+  · rw [h, zero_mul]
+    obtain ⟨j, rfl | rfl⟩ := Int.eq_nat_or_neg k
+    · rw [show a = -(j : ℂ) by push_cast at h; linear_combination h, pochZ_neg_natCast_left]
+    · rcases j with _ | j
+      · rw [show a = -((0 : ℕ) : ℂ) by simpa using h, pochZ_neg_natCast_left]
+      · exact absurd (by push_cast at h; linear_combination h) (ha j)
+  · exact pochZ_add_one a k h
 
 /-- At index zero the Gamma quotient is `1` away from the nonpositive integers. -/
 @[simp] theorem pochZ_zero {a : ℂ} (ha : ∀ m : ℕ, a ≠ -m) : pochZ a 0 = 1 := by
