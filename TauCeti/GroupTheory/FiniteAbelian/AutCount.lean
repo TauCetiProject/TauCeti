@@ -9,6 +9,7 @@ public import TauCeti.GroupTheory.FiniteAbelian.PGroupClass
 
 import Mathlib.Data.FunLike.Fintype
 import TauCeti.Algebra.Module.Torsion.Basic
+import TauCeti.Data.ZMod.MonoidHomEquiv
 import TauCeti.Data.ZMod.Torsion
 import TauCeti.GroupTheory.Index.Comap
 import TauCeti.Algebra.Group.Hom.SurjectionCount
@@ -72,14 +73,6 @@ namespace TauCeti
 
 variable {B X : Type*} [AddCommGroup B] [AddCommGroup X] {p e : ℕ}
 
-/-- A homomorphism out of `B × ZMod n` is determined by its restriction to `B` and the image of
-`(0, 1)`. -/
-private theorem apply_prod_zmod {n : ℕ} [NeZero n] (f : B × ZMod n →+ X) (b : B)
-    (c : ZMod n) : f (b, c) = f.comp (AddMonoidHom.inl B (ZMod n)) b + c.val • f (0, 1) := by
-  rw [← map_nsmul, AddMonoidHom.comp_apply, ← map_add]
-  congr 1
-  ext <;> simp
-
 /-- The step of the injectivity criterion: under its hypotheses, a kernel element killed by `p`
 vanishes. Such an element is `(b, p ^ (e - 1) • t)`; if `p ∣ t.val` it is `(b, 0)`, and otherwise
 `p ^ (e - 1) • f (0, 1)` is a multiple of `t.val • p ^ (e - 1) • f (0, 1) = -g b`. -/
@@ -90,28 +83,21 @@ private theorem eq_zero_of_nsmul_eq_zero (hp : p.Prime) (he : e ≠ 0) (f : B ×
     {y : B × ZMod (p ^ e)} (hy : f y = 0) (hpy : p • y = 0) : y = 0 := by
   set g := f.comp (AddMonoidHom.inl B (ZMod (p ^ e)))
   have : NeZero (p ^ e) := ⟨pow_ne_zero _ hp.ne_zero⟩
-  have hpe : p * p ^ (e - 1) = p ^ e := by
-    rw [← pow_succ', Nat.sub_add_cancel (Nat.one_le_iff_ne_zero.2 he)]
   set w := p ^ (e - 1) • f (0, 1)
-  have hw : p • w = 0 := by
-    rw [smul_smul, hpe, ← map_nsmul, Prod.smul_mk, smul_zero, nsmul_eq_mul, ZMod.natCast_self,
-      zero_mul, Prod.mk_zero_zero, map_zero]
+  have hw : p • w = 0 := by rw [smul_smul, mul_pow_sub_one he, f.nsmul_apply_zero_one]
   obtain ⟨b, c⟩ := y
   rw [Prod.smul_mk, Prod.mk_eq_zero] at hpy
-  obtain ⟨t, rfl⟩ : ∃ t : ZMod (p ^ e), p ^ (e - 1) • t = c := by
-    obtain ⟨t, rfl⟩ := (ZMod.natCast_mul_eq_zero_iff_exists_eq_mul hpe hp.ne_zero).1
-      (by rw [← nsmul_eq_mul, hpy.2])
-    exact ⟨t, by push_cast; rw [nsmul_eq_mul, Nat.cast_pow]⟩
+  obtain ⟨t, rfl⟩ := ZMod.exists_pow_nsmul_eq_of_nsmul_eq_zero hp.ne_zero he le_rfl hpy.2
   have key : g b + t.val • w = 0 := by
     have h1 : ((b, p ^ (e - 1) • t) : B × ZMod (p ^ e)) = (b, 0) + p ^ (e - 1) • (0, t) := by
       ext <;> simp
-    rw [h1, map_add, map_nsmul, apply_prod_zmod f 0 t, map_zero, zero_add, smul_comm] at hy
+    rw [h1, map_add, map_nsmul, f.apply_prod_zmod 0 t, map_zero, zero_add, smul_comm] at hy
     simpa [g] using hy
   by_cases hpt : p ∣ t.val
   · obtain ⟨s, hs⟩ := hpt
     have ht0 : p ^ (e - 1) • t = 0 := by
-      rw [← ZMod.natCast_zmod_val t, hs, nsmul_eq_mul, ← Nat.cast_mul,
-        ← mul_assoc, mul_comm (p ^ (e - 1)) p, hpe, Nat.cast_mul, ZMod.natCast_self, zero_mul]
+      rw [← ZMod.natCast_zmod_val t, hs, nsmul_eq_mul, ← Nat.cast_mul, ZMod.natCast_eq_zero_iff]
+      exact ⟨s, by rw [← mul_pow_sub_one he]; ring⟩
     rw [hs, mul_comm, ← smul_smul, hw, smul_zero, add_zero] at key
     rw [hg (key.trans (map_zero g).symm), ht0, Prod.mk_zero_zero]
   · refine (hx ?_).elim
@@ -122,12 +108,11 @@ private theorem eq_zero_of_nsmul_eq_zero (hp : p.Prime) (he : e ≠ 0) (f : B ×
       rw [map_neg, neg_eq_iff_eq_neg, eq_neg_iff_add_eq_zero]
       exact key
     -- `w = gcdA • (t.val • w) + gcdB • (p • w)`, by Bézout for the coprime `t.val` and `p`.
-    have hmem : ((t.val : ℤ) * t.val.gcdA p + p * t.val.gcdB p) • w ∈
-        (AddSubgroup.torsionBy B p).map g := by
-      rw [add_zsmul, mul_comm (t.val : ℤ), ← smul_smul, natCast_zsmul, mul_comm (p : ℤ),
-        ← smul_smul, natCast_zsmul, hw, zsmul_zero, add_zero]
-      exact zsmul_mem hv _
-    rwa [← Nat.gcd_eq_gcd_ab, hcop, Nat.cast_one, one_zsmul] at hmem
+    have hbez : w = t.val.gcdA p • t.val • w := by
+      simpa [hcop, add_zsmul, mul_comm _ (Nat.gcdA _ _), mul_comm _ (Nat.gcdB _ _), mul_zsmul, hw,
+        -ZMod.natCast_val] using congrArg (· • w) (Nat.gcd_eq_gcd_ab t.val p)
+    rw [hbez]
+    exact zsmul_mem hv _
 
 /-- **Injectivity criterion for one more cyclic factor.** A homomorphism `f` out of
 `B × ZMod (p ^ e)`, with `p` prime and `e ≠ 0`, is injective exactly when its restriction `g` to
@@ -157,7 +142,7 @@ theorem injective_iff_of_prod_zmod (hp : p.Prime) (he : e ≠ 0) (f : B × ZMod 
       obtain ⟨b, c⟩ := y
       have hc : p ^ e • c = 0 := by rw [nsmul_eq_mul, ZMod.natCast_self, zero_mul]
       have h0 : f (p ^ e • (b, c)) = 0 := by rw [map_nsmul, hy, nsmul_zero]
-      rw [Prod.smul_mk, hc, apply_prod_zmod, ZMod.val_zero, zero_smul, add_zero] at h0
+      rw [Prod.smul_mk, hc, AddMonoidHom.apply_prod_zmod, ZMod.val_zero, zero_smul, add_zero] at h0
       rw [Prod.smul_mk, hg (h0.trans (map_zero _).symm), hc, Prod.mk_zero_zero]
     suffices ∀ k (y : B × ZMod (p ^ e)), f y = 0 → p ^ k • y = 0 → y = 0 from this e y hy hpow
     intro k
@@ -168,16 +153,6 @@ theorem injective_iff_of_prod_zmod (hp : p.Prime) (he : e ≠ 0) (f : B × ZMod 
         (ih _ (by rw [map_nsmul, hy, nsmul_zero]) ?_)
       rwa [smul_smul, ← pow_succ]
 
-/-- The homomorphism `ZMod n →+ X` sending `1` to an element `x` killed by `n`. -/
-private noncomputable def zmodHom {n : ℕ} (x : X) (hx : n • x = 0) : ZMod n →+ X :=
-  ZMod.lift n ⟨zmultiplesHom X x, by simpa using hx⟩
-
-private theorem zmodHom_apply {n : ℕ} [NeZero n] (x : X) (hx : n • x = 0) (c : ZMod n) :
-    zmodHom x hx c = c.val • x := by
-  have hc : ((c.val : ℤ) : ZMod n) = c := by simp
-  conv_lhs => rw [← hc]
-  rw [zmodHom, ZMod.lift_coe, zmultiplesHom_apply, natCast_zsmul]
-
 /-- Restricting the injective homomorphisms `B × ZMod (p ^ e) →+ X` to `B`, the fibre over an
 injective `g` has `|X[p ^ e]| - |B[p]| · |X[p ^ (e - 1)]|` elements, provided every element of
 `B` killed by `p` is a multiple of `p ^ (e - 1)`. -/
@@ -187,8 +162,7 @@ private theorem natCard_fiber_eq [Finite X] (he : e ≠ 0)
         p ^ (e - 1) • (x : X) ∉ (AddSubgroup.torsionBy B p).map g} =
       Nat.card (AddSubgroup.torsionBy X (p ^ e : ℕ)) - Nat.card (AddSubgroup.torsionBy B p) *
         Nat.card (AddSubgroup.torsionBy X (p ^ (e - 1) : ℕ)) := by
-  have hpe : p * p ^ (e - 1) = p ^ e := by
-    rw [← pow_succ', Nat.sub_add_cancel (Nat.one_le_iff_ne_zero.2 he)]
+  have hpe := mul_pow_sub_one he p
   classical
   let φ : AddSubgroup.torsionBy X (p ^ e : ℕ) →+ X :=
     AddMonoidHom.mk' (fun x ↦ p ^ (e - 1) • (x : X)) fun a b ↦ by simp
@@ -245,38 +219,25 @@ theorem natCard_injective_prod_zmod [Finite X] (hp : p.Prime) (he : e ≠ 0)
     refine Nat.card_congr
       { toFun := fun f ↦ ⟨⟨f.val.val (0, 1), AddSubgroup.torsionBy.nsmul_iff.2 ?_⟩, ?_⟩
         invFun := fun x ↦ ⟨⟨g.val.coprod
-          (zmodHom x.val.val (AddSubgroup.torsionBy.nsmul_iff.1 x.val.property)),
+          (ZMod.liftOfNsmulEqZero x.val.val (AddSubgroup.torsionBy.nsmul_iff.1 x.val.property)),
           (injective_iff_of_prod_zmod hp he _).2 ⟨?_, ?_⟩⟩, Subtype.ext ?_⟩
         left_inv := fun f ↦ Subtype.ext <| Subtype.ext <| AddMonoidHom.ext fun ⟨b, c⟩ ↦ ?_
         right_inv := fun x ↦ Subtype.ext <| Subtype.ext ?_ }
-    · rw [← map_nsmul, Prod.smul_mk, smul_zero, nsmul_eq_mul, ZMod.natCast_self, zero_mul,
-        Prod.mk_zero_zero, map_zero]
+    · exact f.val.val.nsmul_apply_zero_one
     · have h2 := ((injective_iff_of_prod_zmod hp he f.val.val).1 f.val.property).2
       have hres : f.val.val.comp (AddMonoidHom.inl B _) = g.val := congrArg Subtype.val f.property
       rwa [hres] at h2
     · simpa using g.property
-    · simpa [zmodHom_apply, ZMod.val_one] using x.property
+    · simpa using x.property
     · simp [res]
     · have hres := congrArg Subtype.val f.property
       simp only [res] at hres
-      rw [apply_prod_zmod f.val.val b c, hres]
-      simp [zmodHom_apply]
-    · simp [zmodHom_apply, ZMod.val_one]
+      rw [f.val.val.apply_prod_zmod b c, hres]
+      simp [ZMod.liftOfNsmulEqZero_apply]
+    · simp
   rw [← Nat.card_congr (Equiv.sigmaFiberEquiv res), Nat.card_sigma,
     Finset.sum_congr rfl fun g _ ↦ (hfib g).trans (natCard_fiber_eq he hB g.property),
     Finset.sum_const, Finset.card_univ, smul_eq_mul, ← Nat.card_eq_fintype_card]
-
-/-- In `ZMod (p ^ m)` with `m ≠ 0`, an element killed by `p` is a multiple of `p ^ (k - 1)` for
-every `0 < k ≤ m`. -/
-private theorem exists_pow_nsmul_eq_of_nsmul_eq_zero (hp : p ≠ 0) {k m : ℕ} (hk : k ≠ 0)
-    (hkm : k ≤ m) {x : ZMod (p ^ m)} (hx : p • x = 0) :
-    ∃ y : ZMod (p ^ m), p ^ (k - 1) • y = x := by
-  obtain ⟨t, rfl⟩ := (ZMod.natCast_mul_eq_zero_iff_exists_eq_mul
-    (by rw [← pow_succ', Nat.sub_add_cancel (by omega)] : p * p ^ (m - 1) = p ^ m)
-    hp).1 (by rw [← nsmul_eq_mul, hx])
-  refine ⟨p ^ (m - k) • (t : ZMod (p ^ m)), ?_⟩
-  rw [smul_smul, ← pow_add, show k - 1 + (m - k) = m - 1 by omega, nsmul_eq_mul, Int.cast_mul,
-    Int.cast_natCast]
 
 /-- **Counting injective homomorphisms out of a product of cyclic `p`-groups.** Let `p` be prime
 and `e₀ ≥ e₁ ≥ ⋯ ≥ e_{r-1} ≥ 1`. The injective homomorphisms from
@@ -303,8 +264,8 @@ theorem natCard_injective_pi_zmod [Finite X] (hp : p.Prime) {r : ℕ} (e : Fin r
     have hB : ∀ b : ∀ i : Fin r, ZMod (p ^ e i.castSucc), p • b = 0 →
         ∃ c, p ^ (e (Fin.last r) - 1) • c = b := by
       intro b hb
-      choose c hc using fun i ↦ exists_pow_nsmul_eq_of_nsmul_eq_zero hp.ne_zero (he0 (Fin.last r))
-        (he (Fin.le_last i.castSucc)) (congrFun hb i)
+      choose c hc using fun i ↦ ZMod.exists_pow_nsmul_eq_of_nsmul_eq_zero hp.ne_zero
+        (he0 (Fin.last r)) (he (Fin.le_last i.castSucc)) (congrFun hb i)
       exact ⟨c, funext hc⟩
     have hBp :
         Nat.card (AddSubgroup.torsionBy (∀ i : Fin r, ZMod (p ^ e i.castSucc)) p) = p ^ r := by

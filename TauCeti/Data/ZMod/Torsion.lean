@@ -29,10 +29,11 @@ product of cyclic groups, these counts determine its invariant factors.
 
 In prime-power moduli, for every nonzero `p`, an element of `ZMod (p ^ (n + 1))` is killed by `p`
 exactly when it is the reduction of a multiple of `p ^ n`
-(`ZMod.zsmul_eq_zero_iff_exists_eq_pow_mul`). In the first nontrivial case, an element of
-`ZMod (p ^ 2)` is killed by `p` exactly when it reduces to `0` modulo `p`
-(`ZMod.cast_eq_zero_iff_natCast_mul_eq_zero`); this is what prevents a character of order `p`
-from lifting modulo `p ^ 2`.
+(`ZMod.zsmul_eq_zero_iff_exists_eq_pow_mul`). So an element of `ZMod (p ^ m)` killed by `p` is a
+multiple of `p ^ (k - 1)` for every `0 < k ≤ m` (`ZMod.exists_pow_nsmul_eq_of_nsmul_eq_zero`).
+In the first nontrivial case, an element of `ZMod (p ^ 2)` is killed by `p` exactly when it
+reduces to `0` modulo `p` (`ZMod.cast_eq_zero_iff_natCast_mul_eq_zero`); this is what prevents a
+character of order `p` from lifting modulo `p ^ 2`.
 -/
 
 public section
@@ -66,6 +67,16 @@ theorem zsmul_eq_zero_iff_exists_eq_pow_mul {p n : ℕ} [NeZero p] {x : ZMod (p 
     (p : ℤ) • x = 0 ↔ ∃ t : ℤ, x = (((p : ℤ) ^ n * t : ℤ) : ZMod (p ^ (n + 1))) := by
   rw [zsmul_eq_mul, Int.cast_natCast,
     natCast_mul_eq_zero_iff_exists_eq_mul (pow_succ' p n).symm (NeZero.ne p), Nat.cast_pow]
+
+/-- In `ZMod (p ^ m)`, an element killed by `p` is a multiple of `p ^ (k - 1)` for every
+`0 < k ≤ m`. -/
+theorem exists_pow_nsmul_eq_of_nsmul_eq_zero {p k m : ℕ} (hp : p ≠ 0) (hk : k ≠ 0) (hkm : k ≤ m)
+    {x : ZMod (p ^ m)} (hx : p • x = 0) : ∃ y : ZMod (p ^ m), p ^ (k - 1) • y = x := by
+  obtain ⟨t, rfl⟩ := (natCast_mul_eq_zero_iff_exists_eq_mul (x := x)
+    (mul_pow_sub_one (by omega) p) hp).1 (by rw [← nsmul_eq_mul, hx])
+  refine ⟨p ^ (m - k) • (t : ZMod (p ^ m)), ?_⟩
+  rw [smul_smul, ← pow_add, show k - 1 + (m - k) = m - 1 by omega, nsmul_eq_mul, Int.cast_mul,
+    Int.cast_natCast]
 
 end ZMod
 
