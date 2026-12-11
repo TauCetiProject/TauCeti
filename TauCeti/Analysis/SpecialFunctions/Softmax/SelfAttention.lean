@@ -125,6 +125,13 @@ theorem selfAttentionProbs_of_eq_zero (h : X i = 0) :
     selfAttentionProbs A X i = fun _ ↦ (Fintype.card n : ℝ)⁻¹ := by
   simp [selfAttentionProbs_def, h]
 
+/-- With the zero bilinear form every score is zero and the self-attention weights are
+uniform. -/
+@[simp]
+theorem selfAttentionProbs_zero :
+    selfAttentionProbs (0 : Matrix d d ℝ) X i = fun _ ↦ (Fintype.card n : ℝ)⁻¹ := by
+  simp [selfAttentionProbs_def]
+
 /-- The self-attention weights of each row sum to one. -/
 @[simp]
 theorem sum_selfAttentionProbs : ∑ j, selfAttentionProbs A X i j = 1 := by
@@ -161,6 +168,12 @@ theorem selfAttention_one [DecidableEq d] :
     selfAttention A (1 : Matrix d d ℝ) X = attentionMean A X := by
   funext i
   rw [selfAttention_def, vecMul_one]
+
+/-- With the zero value matrix, self-attention is zero. -/
+@[simp]
+theorem selfAttention_zero : selfAttention A (0 : Matrix d e ℝ) X = 0 := by
+  funext i
+  rw [selfAttention_def, vecMul_zero, Pi.zero_apply]
 
 end Basic
 
@@ -262,19 +275,32 @@ end Attention
 section Deriv
 
 omit [Fintype n] in
+/-- Right multiplication `Y ↦ Y M` of every row by a matrix `M`, as a continuous linear map. -/
+private def vecMulRowsCLM (M : Matrix d e ℝ) : (n → d → ℝ) →L[ℝ] (n → e → ℝ) :=
+  ContinuousLinearMap.piMap fun _ ↦ LinearMap.toContinuousLinearMap M.vecMulLinear
+
+omit [Fintype n] in
+/-- `TauCeti.vecMulRowsCLM M` sends `Y` to `Y M`, row by row. -/
+private theorem vecMulRowsCLM_apply (M : Matrix d e ℝ) (Y : n → d → ℝ) :
+    vecMulRowsCLM M Y = fun i ↦ Y i ᵥ* M := by
+  funext i
+  rw [vecMulRowsCLM, ContinuousLinearMap.coe_piMap', Pi.map_apply,
+    LinearMap.coe_toContinuousLinearMap', vecMulLinear_apply]
+
+omit [Fintype n] in
 /-- The inputs `X ↦ (X (√(card d) A), X, X)` of the attention computing the weighted mean, as a
 continuous linear map. -/
 private def attentionMeanInputs (A : Matrix d d ℝ) :
     (n → d → ℝ) →L[ℝ] (n → d → ℝ) × (n → d → ℝ) × (n → d → ℝ) :=
-  (ContinuousLinearMap.piMap fun _ ↦
-    LinearMap.toContinuousLinearMap (√(Fintype.card d : ℝ) • A).vecMulLinear).prod
+  (vecMulRowsCLM (√(Fintype.card d : ℝ) • A)).prod
     ((ContinuousLinearMap.id ℝ _).prod (ContinuousLinearMap.id ℝ _))
 
 omit [Fintype n] in
 /-- `TauCeti.attentionMeanInputs A` sends `Y` to `(Y (√(card d) A), Y, Y)`. -/
 private theorem attentionMeanInputs_apply (A : Matrix d d ℝ) (Y : n → d → ℝ) :
     attentionMeanInputs A Y = (fun i ↦ Y i ᵥ* (√(Fintype.card d : ℝ) • A), Y, Y) := by
-  ext <;> simp [attentionMeanInputs, vecMul_smul]
+  rw [attentionMeanInputs, ContinuousLinearMap.prod_apply, ContinuousLinearMap.prod_apply,
+    vecMulRowsCLM_apply, ContinuousLinearMap.id_apply]
 
 /-- The weighted mean of the tokens is attention composed with `TauCeti.attentionMeanInputs`
 (`TauCeti.attentionMean_eq_attention`), so its derivative is that of attention composed with this
@@ -314,16 +340,12 @@ theorem fderiv_attentionMean_apply (A : Matrix d d ℝ) (X H : n → d → ℝ) 
 private theorem hasFDerivAt_selfAttention (A : Matrix d d ℝ) (B : Matrix d e ℝ)
     (X : n → d → ℝ) :
     HasFDerivAt (selfAttention A B)
-      ((ContinuousLinearMap.piMap fun _ : n ↦ LinearMap.toContinuousLinearMap B.vecMulLinear).comp
-        (fderiv ℝ (attentionMean A) X)) X := by
-  have h : selfAttention A B = (ContinuousLinearMap.piMap fun _ : n ↦
-      LinearMap.toContinuousLinearMap B.vecMulLinear) ∘ attentionMean (n := n) A := by
+      ((vecMulRowsCLM B).comp (fderiv ℝ (attentionMean A) X)) X := by
+  have h : selfAttention A B = vecMulRowsCLM B ∘ attentionMean (n := n) A := by
     funext X i
-    simp [selfAttention_def]
+    rw [Function.comp_apply, vecMulRowsCLM_apply, selfAttention_def]
   rw [h]
-  exact (ContinuousLinearMap.piMap fun _ : n ↦
-    LinearMap.toContinuousLinearMap B.vecMulLinear).hasFDerivAt.comp X
-    (differentiable_attentionMean A X).hasFDerivAt
+  exact (vecMulRowsCLM B).hasFDerivAt.comp X (differentiable_attentionMean A X).hasFDerivAt
 
 /-- Self-attention is differentiable. -/
 theorem differentiable_selfAttention (A : Matrix d d ℝ) (B : Matrix d e ℝ) :
@@ -338,8 +360,8 @@ theorem fderiv_selfAttention_apply (A : Matrix d d ℝ) (B : Matrix d e ℝ) (X 
     fderiv ℝ (selfAttention A B) X H i = (∑ j, selfAttentionProbs A X i j • H j +
       H i ᵥ* A ᵥ* attentionCovariance A X i +
       ∑ j, (selfAttentionProbs A X i j * X i ⬝ᵥ A *ᵥ H j) • (X j - attentionMean A X i)) ᵥ* B := by
-  rw [(hasFDerivAt_selfAttention A B X).fderiv, ← fderiv_attentionMean_apply]
-  simp
+  rw [(hasFDerivAt_selfAttention A B X).fderiv, ContinuousLinearMap.comp_apply,
+    vecMulRowsCLM_apply, ← fderiv_attentionMean_apply]
 
 end Deriv
 
