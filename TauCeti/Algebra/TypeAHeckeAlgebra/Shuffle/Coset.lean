@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.TypeAHeckeAlgebra.ReducedWord
 public import TauCeti.Algebra.TypeAHeckeAlgebra.Shuffle.Induced
-public import TauCeti.Algebra.TypeAHeckeAlgebra.Shuffle.Matrix
 public import TauCeti.GroupTheory.Perm.Parabolic
 import Mathlib.LinearAlgebra.Pi
 import Mathlib.RingTheory.Nilpotent.Basic

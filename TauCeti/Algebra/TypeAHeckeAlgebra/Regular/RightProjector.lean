@@ -200,7 +200,7 @@ theorem rank_regularRightPathProjector {Q : ℝ} (hQ : 0 < Q)
   have hn (d : ℕ) (hd : 0 < d) (_ : d ≤ n + 1) :
       additiveContent ((q : ℝ) ^ 2) d ≠ 0 :=
     additiveContent_natCast_ne_zero_of_pos (sq_pos_of_pos hq) hd
-  have he : Q = (q : ℝ) ^ 2 := (Real.sqrtUnit_sq hQ).symm
+  have he : Q = (q : ℝ) ^ 2 := (Real.sq_sqrtUnit hQ).symm
   rw [he, ← Matrix.finrank_range_mulVecLin,
     ← (regularRightPathProjectorRangeEquiv q hq hn t).finrank_eq,
     finrank_span_singleton_seminormalPathIdempotent]

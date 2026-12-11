@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.TypeAHeckeAlgebra.Finite
+public import Mathlib.LinearAlgebra.StdBasis
 import TauCeti.Data.Finset.Basic
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Module
@@ -535,6 +536,37 @@ theorem IsShufflePath.prod_map_eq {M : Type*} [Monoid M] {g : Fin (k + l - 1) �
     · rw [(hg j i h).eq]
 
 end ShuffleMask
+
+section Basis
+
+variable {R : Type*} {ι : Type*} [Semiring R] {U : Type*} [AddCommMonoid U] [Module R U]
+
+variable (k l) in
+/-- The product basis of the shuffle carrier `ShuffleMask k l → U`: the vector `b u` placed at
+the mask `S`. -/
+noncomputable def shuffleBasis (b : Module.Basis ι R U) :
+    Module.Basis (ShuffleMask k l × ι) R (ShuffleMask k l → U) :=
+  (Pi.basis fun _ : ShuffleMask k l => b).reindex (Equiv.sigmaEquivProd _ _)
+
+/-- The basis vector of `shuffleBasis` at `(S, u)` is `b u` placed at the mask `S`. -/
+@[simp]
+theorem shuffleBasis_apply (b : Module.Basis ι R U) (x : ShuffleMask k l × ι) :
+    shuffleBasis k l b x = Pi.single x.1 (b x.2) := by
+  classical
+  rcases x with ⟨S, u⟩
+  ext S' : 1
+  simp only [shuffleBasis, Module.Basis.reindex_apply, Equiv.sigmaEquivProd_symm_apply,
+    Pi.basis_apply]
+
+/-- The `(S, u)` coordinate of a shuffle vector is the `u` coordinate of its value at `S`. -/
+@[simp]
+theorem shuffleBasis_repr_apply (b : Module.Basis ι R U) (f : ShuffleMask k l → U)
+    (x : ShuffleMask k l × ι) :
+    (shuffleBasis k l b).repr f x = b.repr (f x.1) x.2 := by
+  rcases x with ⟨S, u⟩
+  simp [shuffleBasis, Pi.basis_repr]
+
+end Basis
 
 variable {R : Type*} [CommRing R] {q : Rˣ} {U : Type*} [AddCommGroup U] [Module R U]
 

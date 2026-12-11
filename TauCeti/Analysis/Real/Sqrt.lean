@@ -194,12 +194,19 @@ theorem val_sqrtUnit {Q : ℝ} (hQ : 0 < Q) : (sqrtUnit hQ : ℝ) = Real.sqrt Q 
   simp [sqrtUnit]
 
 /-- The square-root unit is positive. -/
-theorem sqrtUnit_pos {Q : ℝ} (hQ : 0 < Q) : 0 < (sqrtUnit hQ : ℝ) :=
-  Real.sqrt_pos.mpr hQ
+theorem sqrtUnit_pos {Q : ℝ} (hQ : 0 < Q) : 0 < (sqrtUnit hQ : ℝ) := by
+  rw [val_sqrtUnit]
+  exact Real.sqrt_pos.mpr hQ
 
 /-- Squaring the square-root unit recovers the positive parameter. -/
-theorem sqrtUnit_sq {Q : ℝ} (hQ : 0 < Q) : (sqrtUnit hQ : ℝ) ^ 2 = Q :=
-  Real.sq_sqrt hQ.le
+theorem sq_sqrtUnit {Q : ℝ} (hQ : 0 < Q) : (sqrtUnit hQ : ℝ) ^ 2 = Q := by
+  rw [val_sqrtUnit]
+  exact Real.sq_sqrt hQ.le
+
+/-- Every positive real number is the square of a positive real unit. -/
+theorem exists_unit_pos_sq_eq {Q : ℝ} (hQ : 0 < Q) :
+    ∃ q : ℝˣ, 0 < (q : ℝ) ∧ (q : ℝ) ^ 2 = Q :=
+  ⟨sqrtUnit hQ, sqrtUnit_pos hQ, sq_sqrtUnit hQ⟩
 
 open Set in
 /-- The map `s ↦ T - s ^ 2` sends `[0, b]` onto `[T - b², T]` for nonnegative `b`. -/

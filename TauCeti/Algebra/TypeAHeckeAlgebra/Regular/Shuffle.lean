@@ -285,8 +285,7 @@ theorem regularShuffleYoungProjector_of_nonpos {Q : ℝ} (hQ : Q ≤ 0)
 theorem regularShuffleYoungProjector_mul {Q : ℝ} (hQ : 0 < Q) (Λ Λ' : (k + (n + 1)).Partition) :
     regularShuffleYoungProjector k Q Λ * regularShuffleYoungProjector k Q Λ' =
       if Λ = Λ' then regularShuffleYoungProjector k Q Λ else 0 := by
-  obtain ⟨q, hq, rfl⟩ : ∃ q : ℝˣ, 0 < (q : ℝ) ∧ (q : ℝ) ^ 2 = Q :=
-    ⟨Real.sqrtUnit hQ, Real.sqrtUnit_pos hQ, Real.sqrtUnit_sq hQ⟩
+  obtain ⟨q, hq, rfl⟩ := Real.exists_unit_pos_sq_eq hQ
   simp only [regularShuffleYoungProjector_eq_regularShuffleRep hq, ← map_mul,
     seminormalCentralIdempotent_mul]
   split_ifs <;> simp
@@ -302,8 +301,7 @@ theorem isIdempotentElem_regularShuffleYoungProjector {Q : ℝ} (hQ : 0 < Q)
 @[simp]
 theorem sum_regularShuffleYoungProjector {Q : ℝ} (hQ : 0 < Q) :
     ∑ Λ : (k + (n + 1)).Partition, regularShuffleYoungProjector k Q Λ = 1 := by
-  obtain ⟨q, hq, rfl⟩ : ∃ q : ℝˣ, 0 < (q : ℝ) ∧ (q : ℝ) ^ 2 = Q :=
-    ⟨Real.sqrtUnit hQ, Real.sqrtUnit_pos hQ, Real.sqrtUnit_sq hQ⟩
+  obtain ⟨q, hq, rfl⟩ := Real.exists_unit_pos_sq_eq hQ
   simp only [regularShuffleYoungProjector_eq_regularShuffleRep hq, ← map_sum,
     sum_seminormalCentralIdempotent, map_one]
 
@@ -313,8 +311,7 @@ theorem transpose_regularShuffleYoungProjector (Q : ℝ) (Λ : (k + (n + 1)).Par
     (regularShuffleYoungProjector k Q Λ)ᵀ = regularShuffleYoungProjector k Q Λ := by
   rcases le_or_gt Q 0 with hQ | hQ
   · rw [regularShuffleYoungProjector_of_nonpos hQ, transpose_zero]
-  obtain ⟨q, hq, rfl⟩ : ∃ q : ℝˣ, 0 < (q : ℝ) ∧ (q : ℝ) ^ 2 = Q :=
-    ⟨Real.sqrtUnit hQ, Real.sqrtUnit_pos hQ, Real.sqrtUnit_sq hQ⟩
+  obtain ⟨q, hq, rfl⟩ := Real.exists_unit_pos_sq_eq hQ
   rw [regularShuffleYoungProjector_eq_regularShuffleRep hq, ← regularShuffleRep_reverse,
     reverse_seminormalCentralIdempotent]
 
@@ -334,8 +331,7 @@ generator. -/
 theorem commute_regularShuffleYoungProjector_regularShuffleMatrix {Q : ℝ} (hQ : 0 < Q)
     (Λ : (k + (n + 1)).Partition) (i : Fin (k + (n + 1) - 1)) :
     Commute (regularShuffleYoungProjector k Q Λ) (regularShuffleMatrix k (n + 1) Q i) := by
-  obtain ⟨q, hq, rfl⟩ : ∃ q : ℝˣ, 0 < (q : ℝ) ∧ (q : ℝ) ^ 2 = Q :=
-    ⟨Real.sqrtUnit hQ, Real.sqrtUnit_pos hQ, Real.sqrtUnit_sq hQ⟩
+  obtain ⟨q, hq, rfl⟩ := Real.exists_unit_pos_sq_eq hQ
   have h := (commute_regularShuffleYoungProjector_regularShuffleRep hq Λ (T q i)).smul_right
     (q : ℝ)
   rwa [regularShuffleRep_T hq, smul_smul, mul_inv_cancel₀ hq.ne', one_smul] at h
@@ -348,8 +344,7 @@ theorem commute_regularShuffleYoungProjector_regularShuffleRestProjector (Q : �
   rcases le_or_gt Q 0 with hQ | hQ
   · rw [regularShuffleYoungProjector_of_nonpos hQ]
     exact Commute.zero_left _
-  obtain ⟨q, hq, rfl⟩ : ∃ q : ℝˣ, 0 < (q : ℝ) ∧ (q : ℝ) ^ 2 = Q :=
-    ⟨Real.sqrtUnit hQ, Real.sqrtUnit_pos hQ, Real.sqrtUnit_sq hQ⟩
+  obtain ⟨q, hq, rfl⟩ := Real.exists_unit_pos_sq_eq hQ
   rw [regularShuffleYoungProjector_eq_regularShuffleRep hq]
   exact (commute_regularShuffleRestProjector_regularShuffleRep hq t _).symm
 
@@ -373,8 +368,7 @@ theorem continuousOn_regularShuffleYoungProjector (Λ : (k + (n + 1)).Partition)
         (continuousOn_list_prod _ fun i _ =>
           hinv.smul (continuous_regularShuffleMatrix k (n + 1) i).continuousOn)
   · intro Q hQ
-    obtain ⟨q, hq, rfl⟩ : ∃ q : ℝˣ, 0 < (q : ℝ) ∧ (q : ℝ) ^ 2 = Q :=
-      ⟨Real.sqrtUnit hQ, Real.sqrtUnit_pos hQ, Real.sqrtUnit_sq hQ⟩
+    obtain ⟨q, hq, rfl⟩ := Real.exists_unit_pos_sq_eq hQ
     simp only [regularShuffleYoungProjector_eq_regularShuffleRep hq]
     conv_lhs => rw [← (basisTw q (permCoxeterSystem (k + (n + 1)))).sum_repr
       (seminormalCentralIdempotent _ Λ)]
