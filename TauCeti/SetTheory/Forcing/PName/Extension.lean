@@ -40,10 +40,6 @@ by the Rasiowa–Sikorski lemma). Over a countable family of names, a condition 
 formula exactly when the formula holds in the extension by every filter through the condition
 that meets its truth tests (`TauCeti.Forcing.PName.forces_iff_forall_realize_toExtension`).
 
-For a ground model, `N` is the family of names coded in the ground, and a filter generic over a
-ground in which the truth tests of a formula are coded meets them; the tests are coded in the
-ground by the definability of the forcing relation.
-
 ## Main declarations
 
 * `TauCeti.Forcing.PName.extension N G`: the extension, with the valuation map
