@@ -215,11 +215,8 @@ theorem IsTransitive.union_mem {x y : ZFSet.{u}} (hx : x ∈ M) (hy : y ∈ M) :
 
 /-- In a transitive model of ZF, inserting an element of `M` into an element of `M` gives an
 element of `M`. -/
-theorem IsTransitive.insert_mem {x y : ZFSet.{u}} (hx : x ∈ M) (hy : y ∈ M) : insert x y ∈ M := by
-  have h : insert x y = {x} ∪ y := by
-    ext z
-    simp
-  exact h ▸ hM.union_mem (hM.singleton_mem hx) hy
+theorem IsTransitive.insert_mem {x y : ZFSet.{u}} (hx : x ∈ M) (hy : y ∈ M) : insert x y ∈ M :=
+  insert_eq x y ▸ hM.union_mem (hM.singleton_mem hx) hy
 
 /-- In a transitive model of ZF, the Kuratowski ordered pair of two elements of `M` is an element
 of `M`. -/
