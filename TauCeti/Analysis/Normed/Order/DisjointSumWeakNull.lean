@@ -6,9 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Module.Dual
-public import Mathlib.Algebra.Order.Group.Int.Sum
 import TauCeti.Algebra.Order.BigOperators.Group.Finset
-import TauCeti.Topology.Sequences.Basic
+import TauCeti.Topology.Instances.Real.ClusterPt
 import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Tactic.Linarith

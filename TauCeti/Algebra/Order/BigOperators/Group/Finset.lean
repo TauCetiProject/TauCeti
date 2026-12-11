@@ -27,6 +27,10 @@ row per component has sum at most `b`.
 
 ## Main results
 
+* `Finset.abs_sum_inf_abs_sum_eq_zero`: finite sums of crosswise disjoint terms are disjoint.
+* `Finset.sum_inf_le` and `Finset.abs_sum_le_sum_abs_lattice`: finite-sum subadditivity
+  for taking the infimum on the positive cone and for absolute value.
+
 * `Finset.abs_sum_le_card_nsmul`: `|∑ i ∈ s, f i| ≤ #s • B` when `|f i| ≤ B` for every `i ∈ s`.
 * `Finset.card_nsmul_le_sum_sum_of_exists_le`: the total of a finite family of nonnegative
   weights bounds the cardinality of a subset times the threshold reached at each of its points.
@@ -47,6 +51,21 @@ row per component has sum at most `b`.
 public section
 
 open Fintype
+
+/-- Taking the infimum with a nonnegative element is subadditive on nonnegative elements. -/
+theorem TauCeti.add_inf_le_inf_add_inf_of_nonneg {E : Type*}
+    [AddCommGroup E] [Lattice E] [IsOrderedAddMonoid E] {a b c : E}
+    (ha : 0 ≤ a) (hb : 0 ≤ b) (hc : 0 ≤ c) :
+    (a + b) ⊓ c ≤ a ⊓ c + b ⊓ c := by
+  rw [inf_add, add_inf, add_inf]
+  refine le_inf (le_inf ?_ ?_) (le_inf ?_ ?_)
+  · exact inf_le_left
+  · calc (a + b) ⊓ c ≤ c := inf_le_right
+      _ ≤ a + c := le_add_of_nonneg_left ha
+  · calc (a + b) ⊓ c ≤ c := inf_le_right
+      _ ≤ c + b := le_add_of_nonneg_right hb
+  · calc (a + b) ⊓ c ≤ c := inf_le_right
+      _ ≤ c + c := le_add_of_nonneg_left hc
 
 namespace Finset
 
@@ -70,27 +89,15 @@ theorem abs_sum_le_sum_abs_lattice {ι : Type*} (s : Finset ι) (u : ι → E) :
     |∑ i ∈ s, u i| ≤ ∑ i ∈ s, |u i| :=
   le_sum_of_subadditive abs abs_zero.le abs_add_le s u
 
-/-- Taking the infimum with a nonnegative element is subadditive on nonnegative elements. -/
-theorem add_inf_le_inf_add_inf_of_nonneg {a b c : E} (ha : 0 ≤ a) (hb : 0 ≤ b) (hc : 0 ≤ c) :
-    (a + b) ⊓ c ≤ a ⊓ c + b ⊓ c := by
-  rw [inf_add, add_inf, add_inf]
-  refine le_inf (le_inf ?_ ?_) (le_inf ?_ ?_)
-  · exact inf_le_left
-  · calc (a + b) ⊓ c ≤ c := inf_le_right
-      _ ≤ a + c := le_add_of_nonneg_left ha
-  · calc (a + b) ⊓ c ≤ c := inf_le_right
-      _ ≤ c + b := le_add_of_nonneg_right hb
-  · calc (a + b) ⊓ c ≤ c := inf_le_right
-      _ ≤ c + c := le_add_of_nonneg_left hc
-
 /-- The infimum of a nonnegative sum with a nonnegative element is at most the sum of infima. -/
-theorem sum_inf_le {ι : Type*} (S : Finset ι) (u : ι → E) (h0 : ∀ i, 0 ≤ u i) {c : E}
+theorem sum_inf_le {ι : Type*} (S : Finset ι) (u : ι → E) (h0 : ∀ i ∈ S, 0 ≤ u i) {c : E}
     (hc : 0 ≤ c) : (∑ i ∈ S, u i) ⊓ c ≤ ∑ i ∈ S, u i ⊓ c :=
   le_sum_of_subadditive_on_pred (fun x => x ⊓ c) (fun x => 0 ≤ x) (by simp [hc])
-    (fun _ _ ha hb => add_inf_le_inf_add_inf_of_nonneg ha hb hc)
-    (fun _ _ => add_nonneg) u (fun i _ => h0 i)
+    (fun _ _ ha hb => TauCeti.add_inf_le_inf_add_inf_of_nonneg ha hb hc)
+    (fun _ _ => add_nonneg) u h0
 
-/-- Sums over disjoint index sets of a disjoint family are disjoint. -/
+/-- If each term indexed by `A` is disjoint from each term indexed by `B`, their sums
+are disjoint. -/
 theorem abs_sum_inf_abs_sum_eq_zero {ι : Type*} (u : ι → E) {A B : Finset ι}
     (hdis : ∀ i ∈ A, ∀ j ∈ B, |u i| ⊓ |u j| = 0) :
     |∑ i ∈ A, u i| ⊓ |∑ j ∈ B, u j| = 0 := by
@@ -99,11 +106,11 @@ theorem abs_sum_inf_abs_sum_eq_zero {ι : Type*} (u : ι → E) {A B : Finset ι
   have hb0 : 0 ≤ b := sum_nonneg fun j _ => abs_nonneg _
   have hab : a ⊓ b = 0 := by
     apply le_antisymm
-    · calc a ⊓ b ≤ ∑ i ∈ A, |u i| ⊓ b := sum_inf_le A _ (fun i => abs_nonneg _) hb0
+    · calc a ⊓ b ≤ ∑ i ∈ A, |u i| ⊓ b := sum_inf_le A _ (fun _ _ => abs_nonneg _) hb0
         _ ≤ ∑ i ∈ A, ∑ j ∈ B, |u i| ⊓ |u j| := by
             refine sum_le_sum fun i _ => ?_
             rw [inf_comm]
-            refine (sum_inf_le B _ (fun j => abs_nonneg _) (abs_nonneg _)).trans ?_
+            refine (sum_inf_le B _ (fun _ _ => abs_nonneg _) (abs_nonneg _)).trans ?_
             exact le_of_eq (sum_congr rfl fun j _ => inf_comm _ _)
         _ = 0 := sum_eq_zero fun i hi => sum_eq_zero fun j hj => hdis i hi j hj
     · exact le_inf (sum_nonneg fun i _ => abs_nonneg _) hb0
