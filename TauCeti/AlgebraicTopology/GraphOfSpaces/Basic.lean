@@ -78,18 +78,15 @@ theorem ω_rev_edgeCast (e : Γ.E) (p : X.edgeSpace (Γ.toGeomEdge e)) :
       cast (congrArg X.vertexSpace (Γ.tgt_rev e).symm) (X.α e p) := by
   rw [X.α_apply, cast_cast, cast_eq]
 
-private theorem dependent_apply_heq {ι : Sort*} {F G : ι → Sort*} (f : ∀ i, F i → G i)
-    {i j : ι} (h : i = j) {p : F i} {q : F j} (hpq : p ≍ q) : f i p ≍ f j q := by
-  subst h
-  rw [eq_of_heq hpq]
-
 /-- The source attaching map of a reversed dart is the terminal attaching map of the dart,
 with the edge spaces identified by reversal. -/
 @[simp] theorem α_rev_edgeCast (e : Γ.E) (p : X.edgeSpace (Γ.toGeomEdge e)) :
     X.α (Γ.rev e) (X.edgeCast e p) = X.ω e p := by
   simp only [α_apply, edgeCast_apply, cast_cast]
-  exact eq_of_heq ((cast_heq _ _).trans
-    (dependent_apply_heq (fun d q => X.ω d q) (Γ.rev_rev e) (cast_heq _ _)))
+  have := Γ.rev_rev e
+  refine eq_of_heq ((cast_heq _ _).trans ?_)
+  congr! (transparency := .default)
+  exact cast_heq _ _
 
 variable {X} {Y : GraphOfSpaces.{u, v, w', x'} Γ} {Z : GraphOfSpaces.{u, v, w'', x''} Γ}
 
@@ -111,14 +108,18 @@ namespace Hom
 theorem map_edgeCast (f : Hom X Y) (e : Γ.E) (p : X.edgeSpace (Γ.toGeomEdge e)) :
     f.edgeMap _ (X.edgeCast e p) = Y.edgeCast e (f.edgeMap _ p) := by
   simp only [edgeCast_apply, eq_cast_iff_heq]
-  exact dependent_apply_heq (fun y q => f.edgeMap y q) (Γ.toGeomEdge_rev e) (cast_heq _ _)
+  have := Γ.toGeomEdge_rev e
+  congr!
+  exact cast_heq _ _
 
 /-- A morphism also commutes with the source attaching maps. -/
 theorem map_α (f : Hom X Y) (e : Γ.E) (p : X.edgeSpace (Γ.toGeomEdge e)) :
     f.vertexMap (Γ.src e) (X.α e p) = Y.α e (f.edgeMap (Γ.toGeomEdge e) p) := by
   rw [X.α_apply, Y.α_apply, ← f.map_edgeCast, ← f.map_ω]
-  exact eq_cast_iff_heq.mpr
-    (dependent_apply_heq (fun v q => f.vertexMap v q) (Γ.tgt_rev e).symm (cast_heq _ _))
+  apply eq_cast_iff_heq.mpr
+  have := (Γ.tgt_rev e).symm
+  congr!
+  exact cast_heq _ _
 
 /-- The identity morphism of a graph of spaces. -/
 def id (X : GraphOfSpaces.{u, v, w, x} Γ) : Hom X X where
@@ -228,12 +229,14 @@ variable (f : C(C₀, A)) (g : C(C₀, B))
   rw [edgeCast_apply, cast_eq]
 
 @[simp] theorem segment_α_false : (segment f g).α false = f := by
-  refine ContinuousMap.ext fun p => ((segment f g).α_apply false p).trans ?_
-  exact (cast_eq _ _).trans (congrArg f (segment_edgeCast_apply f g false p))
+  ext p
+  erw [α_apply, cast_eq, segment_edgeCast_apply]
+  exact DFunLike.congr_fun (segment_ω_true f g) p
 
 @[simp] theorem segment_α_true : (segment f g).α true = g := by
-  refine ContinuousMap.ext fun p => ((segment f g).α_apply true p).trans ?_
-  exact (cast_eq _ _).trans (congrArg g (segment_edgeCast_apply f g true p))
+  ext p
+  erw [α_apply, cast_eq, segment_edgeCast_apply]
+  exact DFunLike.congr_fun (segment_ω_false f g) p
 
 /-- The one-loop graph whose positive dart `((), true)` attaches by `f` at zero and `g` at one. -/
 @[expose, instance_reducible] def loop (f g : C(C₀, A)) :
@@ -256,12 +259,14 @@ variable (g' : C(C₀, A))
   rw [edgeCast_apply, cast_eq]
 
 @[simp] theorem loop_α_true : (loop f g').α ((), true) = f := by
-  refine ContinuousMap.ext fun p => ((loop f g').α_apply ((), true) p).trans ?_
-  exact (cast_eq _ _).trans (congrArg f (loop_edgeCast_apply f g' ((), true) p))
+  ext p
+  erw [α_apply, cast_eq, loop_edgeCast_apply]
+  exact DFunLike.congr_fun (loop_ω_false f g') p
 
 @[simp] theorem loop_α_false : (loop f g').α ((), false) = g' := by
-  refine ContinuousMap.ext fun p => ((loop f g').α_apply ((), false) p).trans ?_
-  exact (cast_eq _ _).trans (congrArg g' (loop_edgeCast_apply f g' ((), false) p))
+  ext p
+  erw [α_apply, cast_eq, loop_edgeCast_apply]
+  exact DFunLike.congr_fun (loop_ω_true f g') p
 
 end OneEdge
 

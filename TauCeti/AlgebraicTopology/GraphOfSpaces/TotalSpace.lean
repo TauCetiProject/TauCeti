@@ -139,8 +139,8 @@ private theorem normalize_rev (e : Γ.E) (p : X.edgeSpace (Γ.toGeomEdge e)) (t 
   · subst t
     simp only [normalize, symm_one, one_ne_zero, ite_false, ite_true, X.α_rev_edgeCast]
     exact congrArg Sum.inl (Sigma.ext (Γ.src_rev e) HEq.rfl)
-  have hσ₀ : σ t ≠ 0 := by simpa using (symm_bijective.injective.ne h₁)
-  have hσ₁ : σ t ≠ 1 := by simpa using (symm_bijective.injective.ne h₀)
+  have hσ₀ : σ t ≠ 0 := mt symm_eq_zero.mp h₁
+  have hσ₁ : σ t ≠ 1 := mt symm_eq_one.mp h₀
   have ht : orientedTime (Γ.rev e) (σ t) = orientedTime e t := by
     rcases SerreGraph.GeomEdge.out_toGeomEdge_eq_or_eq_rev Γ e with h | h
     · simp [orientedTime, h, Ne.symm (Γ.rev_ne e)]
@@ -238,8 +238,8 @@ theorem cylinder_eq_cylinder_iff_of_interior {e f : Γ.E}
         ((X.cylinder_eq_cylinder_iff_of_ne_endpoints hs₀ hs₁).mp h))
     · subst f
       rw [← X.cylinder_rev e p s] at h
-      have hσ₀ : σ s ≠ 0 := by simpa using (symm_bijective.injective.ne hs₁)
-      have hσ₁ : σ s ≠ 1 := by simpa using (symm_bijective.injective.ne hs₀)
+      have hσ₀ : σ s ≠ 0 := mt symm_eq_zero.mp hs₁
+      have hσ₁ : σ s ≠ 1 := mt symm_eq_one.mp hs₀
       exact Or.inr (congrArg (Sigma.mk (Γ.rev e))
         ((X.cylinder_eq_cylinder_iff_of_ne_endpoints hσ₀ hσ₁).mp h))
   · rintro (h | h)
