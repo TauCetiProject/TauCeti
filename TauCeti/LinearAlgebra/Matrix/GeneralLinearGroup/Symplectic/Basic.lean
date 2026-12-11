@@ -163,6 +163,10 @@ theorem coe_ofSymplecticGroup (S : Matrix.symplecticGroup l R) :
       (S : Matrix (l ⊕ l) (l ⊕ l) R) :=
   MonoidHom.coe_toHomUnits _ S
 
+/-- Reading Mathlib's symplectic group into the general linear group is injective. -/
+theorem ofSymplecticGroup_injective : Function.Injective (ofSymplecticGroup l R) := fun S T h ↦
+  Subtype.ext <| by rw [← coe_ofSymplecticGroup, h, coe_ofSymplecticGroup]
+
 /-- A symplectic matrix, read into the general linear group, lies in the symplectic subgroup. -/
 theorem ofSymplecticGroup_mem (S : Matrix.symplecticGroup l R) :
     ofSymplecticGroup l R S ∈ GLSymplectic l R := by
