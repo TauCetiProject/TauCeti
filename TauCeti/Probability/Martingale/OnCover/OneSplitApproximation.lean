@@ -94,8 +94,7 @@ private theorem exists_oneSplitPartitions_subtype {s : Set Ω} (hs : MeasurableS
       rfl, fun _ _ x ↦ isEmptyElim x, by simp, by simp, by simp,
       fun _ ↦ ⟨ae_of_all _ fun x ↦ isEmptyElim x, ae_of_all _ fun x ↦ isEmptyElim x⟩,
       fun _ ↦ ae_of_all _ fun x ↦ isEmptyElim x, by simp⟩
-  have : IsFiniteMeasure (μ.comap Subtype.val) :=
-    ⟨by rw [comap_subtypeVal_apply hs, image_univ, Subtype.range_coe]; exact hμs.lt_top⟩
+  have := Measure.isFiniteMeasure_comap_subtype_coe μ hμs
   -- The filtration `G` pulled back to the subtype `s`.
   let G' : Filtration ℕ (inferInstance : MeasurableSpace s) :=
     { seq := fun j ↦ (G j).comap Subtype.val
