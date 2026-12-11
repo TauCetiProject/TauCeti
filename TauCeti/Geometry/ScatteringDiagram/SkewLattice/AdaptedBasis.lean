@@ -214,7 +214,7 @@ section DualBasis
 
 /-- Pairing `B.basis i` with the `j`th dual basis vector of `B.dualSublatticeBasis` gives
 `(B.weight i)⁻¹` on the diagonal and `0` off the diagonal. -/
-theorem pair_basis_dualSublatticeDualBasis [DecidableEq I] (i j : I) :
+theorem pair_basis_dualBasis_dualSublatticeBasis [DecidableEq I] (i j : I) :
     letI : Finite I := B.finite_index
     d.pair (B.basis i) (B.dualSublatticeBasis.dualBasis j) =
       if i = j then (B.weight i : ℚ)⁻¹ else 0 := by
