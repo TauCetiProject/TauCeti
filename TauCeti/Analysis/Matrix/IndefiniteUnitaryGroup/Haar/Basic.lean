@@ -55,8 +55,10 @@ entries; measures and statements use the topology of entries.
 
 ## Main results
 
+* `Matrix.unitaryGroupOf.measurableEmbedding_cayleyChartUnitary`: the chart embeds measurably.
+* `Matrix.unitaryGroupOf.ofReal_abs_det_eq_abs_det_fderiv_mul_cayleyDensity`: chart Jacobians.
 * `Matrix.unitaryGroupOf.lintegral_cayleyMeasure`: integrals for the Cayley measure in Cayley
-  coordinates.
+  coordinates, for functions that need not be measurable.
 * `Matrix.unitaryGroupOf.ae_isUnit_one_add_cayleyMeasure`: the Cayley measure lives on the image
   of the chart, the `g` with `1 + g` invertible.
 * `Matrix.unitaryGroupOf.isMulLeftInvariant_cayleyMeasure`,
@@ -78,6 +80,11 @@ skew-Hermitian matrices and for every invertible Hermitian `A`, the Jacobian com
 invariance of the logarithmic derivative, the points of `cayleyChartSource A` excluded from the
 translated chart are a polynomial zero set within that source, and right invariance is deduced
 from invariance under inversion.
+
+The Jacobian lemma `ofReal_abs_det_eq_abs_det_fderiv_mul_cayleyDensity` adapts
+`New.differentiableAt_cayleyChartInv_mul` and the Jacobian part of `New.cayleyChart_jacobian` (same
+file, at `72fead1`), stated there for maps rotated by a scalar; `lintegral_cayleyMeasure` extends
+`New.lintegral_eq_cayleyChart` to all `F`.
 
 ## References
 
@@ -111,6 +118,17 @@ theorem measurable_cayleyChartUnitary [MeasurableSpace (unitaryGroupOf A)]
   rw [h]
   exact (continuousOn_cayleyChartUnitary hA).measurable_piecewise continuousOn_const
     isOpen_cayleyChartSource.measurableSet
+
+/-- The Cayley chart on its source is a measurable embedding into the unitary group, since it is a
+homeomorphism onto an open set (`Matrix.unitaryGroupOf.cayleyChartHomeomorph`). -/
+theorem measurableEmbedding_cayleyChartUnitary [MeasurableSpace (unitaryGroupOf A)]
+    [BorelSpace (unitaryGroupOf A)] (hA : A.IsHermitian) (hA' : IsUnit A) :
+    MeasurableEmbedding fun S : cayleyChartSource A ↦ cayleyChartUnitary A S := by
+  have hW : IsOpen {g : unitaryGroupOf A | IsUnit (1 + ((g : GL n ℂ) : Matrix n n ℂ))} :=
+    IsOpenUnits.isOpenEmbedding_unitsVal.isOpen_range.preimage (by fun_prop)
+  convert (MeasurableEmbedding.subtypeVal hW.measurableSet).comp
+    (cayleyChartHomeomorph hA hA').measurableEmbedding with S
+  exact (coe_cayleyChartHomeomorph_apply hA hA' S).symm
 
 /-- The **Cayley density** `|det (1 - A⁻¹ S / 2)|^(-2 n)` of the skew-Hermitian `S`, where
 `n` is the size of the matrices. For an invertible Hermitian `A` and `S` in the source of the
@@ -166,6 +184,62 @@ theorem cayleyDensity_neg (hA : A.IsHermitian) (S : skewAdjoint.submodule ℝ (M
   rw [cayleyDensity_def, cayleyDensity_def, det_one_sub_smul_inv_mul_neg hA, Complex.star_def,
     normSq_conj]
 
+open scoped Matrix.Norms.Frobenius in
+/-- **The Jacobian in rotated chart coordinates.** Let `A` be an invertible Hermitian matrix, `Φ`
+a map from the skew-Hermitian matrices to `U(A)` with derivative `dΦ` at `S` for the Frobenius
+norm, `a ∈ U(A)` with `1 + a Φ(S)` invertible, `Ψ(q) = φ⁻¹(a Φ(q))` and `L : v ↦ Φ(S)ᴴ A dΦ(v)`
+the logarithmic derivative. Then `|det L| = |det dΨ_S| · |det (1 - A⁻¹ Ψ(S) / 2)|^(-2 n)`. -/
+theorem ofReal_abs_det_eq_abs_det_fderiv_mul_cayleyDensity (hA : A.IsHermitian)
+    (hA' : IsUnit A) {Φ : skewAdjoint.submodule ℝ (Matrix n n ℂ) → unitaryGroupOf A}
+    {dΦ : skewAdjoint.submodule ℝ (Matrix n n ℂ) →L[ℝ] Matrix n n ℂ}
+    (hd : HasFDerivAt (fun q ↦ ((Φ q : GL n ℂ) : Matrix n n ℂ)) dΦ S) (a : unitaryGroupOf A)
+    (ha : IsUnit (1 + (((a * Φ S : unitaryGroupOf A) : GL n ℂ) : Matrix n n ℂ)))
+    {L : skewAdjoint.submodule ℝ (Matrix n n ℂ) →ₗ[ℝ] skewAdjoint.submodule ℝ (Matrix n n ℂ)}
+    (hL : ∀ v, (L v : Matrix n n ℂ) = star ((Φ S : GL n ℂ) : Matrix n n ℂ) * A * dΦ v) :
+    ENNReal.ofReal |LinearMap.det L| = ENNReal.ofReal |(fderiv ℝ (fun q ↦ cayleyChartInv A
+      (((a * Φ q : unitaryGroupOf A) : GL n ℂ) : Matrix n n ℂ)) S).det| *
+      cayleyDensity A
+        (cayleyChartInv A (((a * Φ S : unitaryGroupOf A) : GL n ℂ) : Matrix n n ℂ)) := by
+  set Ψ : skewAdjoint.submodule ℝ (Matrix n n ℂ) → skewAdjoint.submodule ℝ (Matrix n n ℂ) :=
+    fun q ↦ cayleyChartInv A (((a * Φ q : unitaryGroupOf A) : GL n ℂ) : Matrix n n ℂ)
+  have hsrc : IsUnit (1 - (2 : ℂ)⁻¹ • (A⁻¹ * (Ψ S : Matrix n n ℂ))) :=
+    mem_cayleyChartSource.1 (cayleyChartInv_mem_cayleyChartSource hA _ ha)
+  have haΦ : HasFDerivAt (fun q ↦ (((a * Φ q : unitaryGroupOf A) : GL n ℂ) : Matrix n n ℂ))
+      ((((a : unitaryGroupOf A) : GL n ℂ) : Matrix n n ℂ) • dΦ) S := hd.const_mul _
+  -- Near `S`, `φ ∘ Ψ = a Φ`; differentiating gives `dφ_{Ψ(S)} ∘ dΨ_S = a dΦ`.
+  have hnhds : ∀ᶠ q in 𝓝 S, (((a * Φ q : unitaryGroupOf A) : GL n ℂ) : Matrix n n ℂ) =
+      cayleyChart A (Ψ q) :=
+    mem_of_superset ((continuousAt_const.add haΦ.continuousAt).preimage_mem_nhds
+      (Units.isOpen.mem_nhds ha)) fun q hq ↦ (cayleyChart_cayleyChartInv hA hA' _ hq).symm
+  have hD := DFunLike.congr_fun (((differentiableAt_cayleyChart hsrc).hasFDerivAt.comp S
+    ((differentiableAt_cayleyChartInv ha).comp S haΦ.differentiableAt).hasFDerivAt).unique
+    (haΦ.congr_of_eventuallyEq (hnhds.mono fun _ h ↦ h.symm)))
+  -- As `a ∈ U(A)`, `L` is the logarithmic derivative of the chart at `Ψ(S)` composed with `dΨ_S`.
+  have hjac : L = LinearMap.codRestrict _
+      (LinearMap.mulLeft ℝ (star (cayleyChart A (Ψ S)) * A) ∘ₗ
+        (fderiv ℝ (cayleyChart A) (Ψ S) :
+          skewAdjoint.submodule ℝ (Matrix n n ℂ) →ₗ[ℝ] Matrix n n ℂ))
+      (star_cayleyChart_mul_mul_fderiv_cayleyChart_mem hA hA' hsrc) ∘ₗ
+      (fderiv ℝ Ψ S : skewAdjoint.submodule ℝ (Matrix n n ℂ) →ₗ[ℝ] _) := by
+    refine LinearMap.ext fun v ↦ Subtype.ext ?_
+    -- The composites mix Frobenius and default matrix instances, so the `_apply` lemmas of the
+    -- linear maps do not fire; the goal and `hD v` are restated by unfolding.
+    change (L v : Matrix n n ℂ) = star (cayleyChart A (Ψ S)) * A *
+      fderiv ℝ (cayleyChart A) (Ψ S) (fderiv ℝ Ψ S v)
+    have hD' : fderiv ℝ (cayleyChart A) (Ψ S) (fderiv ℝ Ψ S v) =
+        ((a : GL n ℂ) : Matrix n n ℂ) * dΦ v := hD v
+    rw [hL v, hD', (cayleyChart_cayleyChartInv hA hA' _ ha : cayleyChart A (Ψ S) = _),
+      Subgroup.coe_mul, Units.val_mul, star_mul]
+    calc _ = star ((Φ S : GL n ℂ) : Matrix n n ℂ) * (star ((a : GL n ℂ) : Matrix n n ℂ) * A *
+          ((a : GL n ℂ) : Matrix n n ℂ)) * dΦ v := by rw [mem_unitaryGroupOf_iff.1 a.property]
+      _ = _ := by simp only [Matrix.mul_assoc]
+  have h := inv_pos.2 (normSq_det_pow_pos_of_mem_cayleyChartSource
+    (mem_cayleyChartSource.2 hsrc))
+  rw [hjac, LinearMap.det_comp, det_codRestrict_mulLeft_comp_fderiv_cayleyChart hA hA' hsrc]
+  simp only [abs_mul, abs_of_pos h, ENNReal.ofReal_mul h.le, cayleyDensity_def,
+    ContinuousLinearMap.det]
+  exact mul_comm _ _
+
 section Transition
 
 variable (hA : A.IsHermitian) (hA' : IsUnit A) (a : unitaryGroupOf A)
@@ -194,33 +268,16 @@ omit hA hA' in
 by `a`. -/
 private noncomputable def cayleyTransition (a : unitaryGroupOf A)
     (S : skewAdjoint.submodule ℝ (Matrix n n ℂ)) : skewAdjoint.submodule ℝ (Matrix n n ℂ) :=
-  cayleyChartInv A (((a : GL n ℂ) : Matrix n n ℂ) * cayleyChart A S)
+  cayleyChartInv A (((a * cayleyChartUnitary A S : unitaryGroupOf A) : GL n ℂ) : Matrix n n ℂ)
 
-/-- On `transitionSource a`, the transition map is the inverse of the chart at `a φ(S)`. -/
-private theorem cayleyTransition_eq {S} (hS : S ∈ transitionSource a) :
-    cayleyTransition a S = ((cayleyChartEquiv hA hA').symm
-      ⟨a * cayleyChartUnitary A S, isUnit_one_add_mul_cayleyChartUnitary hA a hS⟩).val := by
-  rw [← cayleyChartInv_eq_cayleyChartEquiv_symm hA hA', cayleyTransition,
-    Subgroup.coe_mul, Units.val_mul,
-    coe_cayleyChartUnitary hA hS.1]
-
+omit hA' in
 private theorem cayleyTransition_mem {S} (hS : S ∈ transitionSource a) :
-    cayleyTransition a S ∈ cayleyChartSource A := by
-  rw [cayleyTransition_eq hA hA' a hS]
-  exact ((cayleyChartEquiv hA hA').symm _).property
+    cayleyTransition a S ∈ cayleyChartSource A :=
+  cayleyChartInv_mem_cayleyChartSource hA _ (isUnit_one_add_mul_cayleyChartUnitary hA a hS)
 
 private theorem cayleyChartUnitary_cayleyTransition {S} (hS : S ∈ transitionSource a) :
-    cayleyChartUnitary A (cayleyTransition a S) = a * cayleyChartUnitary A S := by
-  rw [cayleyChartUnitary_eq_cayleyChartEquiv hA hA' (cayleyTransition_mem hA hA' a hS)]
-  simp_rw [cayleyTransition_eq hA hA' a hS]
-  simp
-
-private theorem cayleyChart_cayleyTransition {S} (hS : S ∈ transitionSource a) :
-    cayleyChart A (cayleyTransition a S) = ((a : GL n ℂ) : Matrix n n ℂ) * cayleyChart A S := by
-  have := congrArg (fun g : unitaryGroupOf A ↦ ((g : GL n ℂ) : Matrix n n ℂ))
-    (cayleyChartUnitary_cayleyTransition hA hA' a hS)
-  simpa [coe_cayleyChartUnitary hA hS.1,
-    coe_cayleyChartUnitary hA (cayleyTransition_mem hA hA' a hS)] using this
+    cayleyChartUnitary A (cayleyTransition a S) = a * cayleyChartUnitary A S :=
+  cayleyChartUnitary_cayleyChartInv hA hA' _ (isUnit_one_add_mul_cayleyChartUnitary hA a hS)
 
 /-- The transition map is injective on `transitionSource a`. -/
 private theorem injOn_cayleyTransition : InjOn (cayleyTransition a) (transitionSource a) :=
@@ -235,7 +292,7 @@ private theorem injOn_cayleyTransition : InjOn (cayleyTransition a) (transitionS
 private theorem transitionSource_inv_subset_image :
     transitionSource a⁻¹ ⊆ cayleyTransition a '' transitionSource a := by
   intro S' hS'
-  have hT := cayleyTransition_mem hA hA' a⁻¹ hS'
+  have hT := cayleyTransition_mem hA a⁻¹ hS'
   have hfT := cayleyChartUnitary_cayleyTransition hA hA' a⁻¹ hS'
   have hT' : cayleyTransition a⁻¹ S' ∈ transitionSource a := by
     refine ⟨hT, ?_⟩
@@ -243,76 +300,36 @@ private theorem transitionSource_inv_subset_image :
     rwa [← coe_cayleyChartUnitary hA hS'.1, ← mul_inv_cancel_left a (cayleyChartUnitary A S'),
       ← hfT, Subgroup.coe_mul, Units.val_mul, coe_cayleyChartUnitary hA hT] at h
   refine ⟨_, hT', ?_⟩
-  apply injOn_cayleyChartUnitary hA hA' (cayleyTransition_mem hA hA' a hT') hS'.1
+  apply injOn_cayleyChartUnitary hA hA' (cayleyTransition_mem hA a hT') hS'.1
   rw [cayleyChartUnitary_cayleyTransition hA hA' a hT', hfT, mul_inv_cancel_left]
 
-omit hA hA' in
+omit hA' in
+open scoped Matrix.Norms.Frobenius in
+/-- On the source of the chart, the chart with values in `U(A)` has the derivative of the chart. -/
+private theorem hasFDerivAt_cayleyChartUnitary {S} (hS : S ∈ cayleyChartSource A) :
+    HasFDerivAt (fun S ↦ ((cayleyChartUnitary A S : GL n ℂ) : Matrix n n ℂ))
+      (fderiv ℝ (cayleyChart A) S) S :=
+  (differentiableAt_cayleyChart (mem_cayleyChartSource.1 hS)).hasFDerivAt.congr_of_eventuallyEq
+    (eventually_of_mem (isOpen_cayleyChartSource.mem_nhds hS) fun _ ↦ coe_cayleyChartUnitary hA)
+
+omit hA' in
 open scoped Matrix.Norms.Frobenius in
 private theorem differentiableAt_cayleyTransition {S} (hS : S ∈ transitionSource a) :
     DifferentiableAt ℝ (cayleyTransition a) S :=
-  (differentiableAt_cayleyChartInv hS.2).comp S
-    ((differentiableAt_cayleyChart (mem_cayleyChartSource.1 hS.1)).const_mul _)
-
-open scoped Matrix.Norms.Frobenius in
-/-- Differentiating `φ(τ(S)) = a φ(S)`: `dφ_{τ(S)} (dτ_S T) = a dφ_S T`. -/
-private theorem fderiv_cayleyChart_cayleyTransition_apply {S} (hS : S ∈ transitionSource a)
-    (T : skewAdjoint.submodule ℝ (Matrix n n ℂ)) :
-    fderiv ℝ (cayleyChart A) (cayleyTransition a S) (fderiv ℝ (cayleyTransition a) S T) =
-      ((a : GL n ℂ) : Matrix n n ℂ) * fderiv ℝ (cayleyChart A) S T := by
-  have h1 := (differentiableAt_cayleyChart (mem_cayleyChartSource.1
-    (cayleyTransition_mem hA hA' a hS))).hasFDerivAt.comp S
-      (differentiableAt_cayleyTransition a hS).hasFDerivAt
-  have h2 := (differentiableAt_cayleyChart (mem_cayleyChartSource.1 hS.1)).hasFDerivAt.const_mul
-    ((a : GL n ℂ) : Matrix n n ℂ)
-  have heq : (fun S ↦ ((a : GL n ℂ) : Matrix n n ℂ) * cayleyChart A S) =ᶠ[𝓝 S]
-      cayleyChart A ∘ cayleyTransition a :=
-    Filter.eventually_of_mem ((isOpen_transitionSource a).mem_nhds hS) fun S' hS' ↦
-      (cayleyChart_cayleyTransition hA hA' a hS').symm
-  have := DFunLike.congr_fun (h1.unique (h2.congr_of_eventuallyEq heq.symm)) T
-  -- The composite and the scalar multiple mix Frobenius and default matrix instances, so their
-  -- `_apply` lemmas do not fire; both sides agree with the goal after unfolding.
-  exact this
-
-open scoped Matrix.Norms.Frobenius in
-/-- **The Jacobian of the transition map.** Since the logarithmic derivative of the chart is
-invariant under left multiplication by `a`, the determinant of `dτ_S` is the ratio of the Cayley
-densities at `S` and at `τ(S)`. -/
-private theorem det_fderiv_cayleyTransition_mul {S} (hS : S ∈ transitionSource a) :
-    (fderiv ℝ (cayleyTransition a) S).det * (normSq (1 - (2 : ℂ)⁻¹ •
-      (A⁻¹ * (cayleyTransition a S : Matrix n n ℂ))).det ^ Fintype.card n)⁻¹ =
-      (normSq (1 - (2 : ℂ)⁻¹ • (A⁻¹ * (S : Matrix n n ℂ))).det ^ Fintype.card n)⁻¹ := by
-  rw [← det_codRestrict_mulLeft_comp_fderiv_cayleyChart hA hA' (mem_cayleyChartSource.1 hS.1),
-    ← det_codRestrict_mulLeft_comp_fderiv_cayleyChart hA hA'
-      (mem_cayleyChartSource.1 (cayleyTransition_mem hA hA' a hS)),
-    mul_comm, ContinuousLinearMap.det, ← LinearMap.det_comp]
-  refine congrArg LinearMap.det (LinearMap.ext fun T ↦ Subtype.ext ?_)
-  -- The composite mixes Frobenius and default matrix instances, so the `_apply` lemmas of the
-  -- linear maps do not fire; the goal is restated by unfolding.
-  change star (cayleyChart A (cayleyTransition a S)) * A *
-      fderiv ℝ (cayleyChart A) (cayleyTransition a S) (fderiv ℝ (cayleyTransition a) S T) =
-    star (cayleyChart A S) * A * fderiv ℝ (cayleyChart A) S T
-  rw [fderiv_cayleyChart_cayleyTransition_apply hA hA' a hS,
-    cayleyChart_cayleyTransition hA hA' a hS, star_mul]
-  have ha : star ((a : GL n ℂ) : Matrix n n ℂ) * A * ((a : GL n ℂ) : Matrix n n ℂ) = A :=
-    mem_unitaryGroupOf_iff.1 a.property
-  calc star (cayleyChart A S) * star ((a : GL n ℂ) : Matrix n n ℂ) * A *
-        (((a : GL n ℂ) : Matrix n n ℂ) * fderiv ℝ (cayleyChart A) S T)
-      = star (cayleyChart A S) * (star ((a : GL n ℂ) : Matrix n n ℂ) * A *
-          ((a : GL n ℂ) : Matrix n n ℂ)) * fderiv ℝ (cayleyChart A) S T := by
-        simp only [Matrix.mul_assoc]
-    _ = _ := by rw [ha]
+  (differentiableAt_cayleyChartInv (isUnit_one_add_mul_cayleyChartUnitary hA a hS)).comp S
+    ((hasFDerivAt_cayleyChartUnitary hA hS.1).const_mul _).differentiableAt
 
 open scoped Matrix.Norms.Frobenius in
 /-- The Cayley density transforms under the transition map by its Jacobian. -/
 private theorem ofReal_abs_det_mul_cayleyDensity {S} (hS : S ∈ transitionSource a) :
     ENNReal.ofReal |(fderiv ℝ (cayleyTransition a) S).det| *
       cayleyDensity A (cayleyTransition a S) = cayleyDensity A S := by
-  have hpos (S : skewAdjoint.submodule ℝ (Matrix n n ℂ)) (hS : S ∈ cayleyChartSource A) :
-      0 < (normSq (1 - (2 : ℂ)⁻¹ • (A⁻¹ * (S : Matrix n n ℂ))).det ^ Fintype.card n)⁻¹ :=
-    inv_pos.2 (normSq_det_pow_pos_of_mem_cayleyChartSource hS)
-  rw [cayleyDensity_def, cayleyDensity_def, ← ENNReal.ofReal_mul (abs_nonneg _),
-    ← abs_of_pos (hpos _ (cayleyTransition_mem hA hA' a hS)), ← abs_mul,
-    det_fderiv_cayleyTransition_mul hA hA' a hS, abs_of_pos (hpos _ hS.1)]
+  conv_rhs => rw [cayleyDensity_def, ← abs_of_pos (inv_pos.2
+    (normSq_det_pow_pos_of_mem_cayleyChartSource hS.1)),
+    ← det_codRestrict_mulLeft_comp_fderiv_cayleyChart hA hA' (mem_cayleyChartSource.1 hS.1)]
+  exact Eq.symm (ofReal_abs_det_eq_abs_det_fderiv_mul_cayleyDensity hA hA'
+    (hasFDerivAt_cayleyChartUnitary hA hS.1) a (isUnit_one_add_mul_cayleyChartUnitary hA a hS)
+    fun v ↦ by rw [coe_cayleyChartUnitary hA hS.1]; rfl)
 
 end Transition
 
@@ -335,13 +352,36 @@ theorem cayleyMeasure_def :
   (rfl)
 
 /-- **Integrals for the Cayley measure** in Cayley coordinates:
-`∫ F dμ^c = ∫ |det (1 - A⁻¹ S / 2)|^(-2 n) F (φ(S)) dμ(S)`. -/
-theorem lintegral_cayleyMeasure (hA : A.IsHermitian)
-    {F : unitaryGroupOf A → ℝ≥0∞} (hF : Measurable F) :
+`∫ F dμ^c = ∫ |det (1 - A⁻¹ S / 2)|^(-2 n) F (φ(S)) dμ(S)`, for every `F`, measurable or not. -/
+theorem lintegral_cayleyMeasure (hA : A.IsHermitian) (F : unitaryGroupOf A → ℝ≥0∞) :
     ∫⁻ g, F g ∂cayleyMeasure A μ = ∫⁻ S, cayleyDensity A S * F (cayleyChartUnitary A S) ∂μ := by
-  rw [cayleyMeasure_def, lintegral_map hF (measurable_cayleyChartUnitary hA)]
-  exact lintegral_withDensity_eq_lintegral_mul _ measurable_cayleyDensity
-    (hF.comp (measurable_cayleyChartUnitary hA))
+  by_cases hA' : IsUnit A
+  swap
+  · have hd : cayleyDensity A = 1 := funext fun S ↦ by
+      simp [cayleyDensity_def, nonsing_inv_apply_not_isUnit A (mt (isUnit_iff_isUnit_det A).2 hA')]
+    simp [cayleyMeasure_def, funext (cayleyChartUnitary_eq_one_of_not_isUnit hA'), hd,
+      Measure.map_const, lintegral_dirac, mul_comm]
+  set ν := μ.withDensity (cayleyDensity A)
+  have hs := (isOpen_cayleyChartSource (A := A)).measurableSet
+  -- `ν` lives on the source of the chart, off which the density vanishes.
+  have hν : (ν.comap Subtype.val).map (Subtype.val : cayleyChartSource A → _) = ν := by
+    rw [map_comap_subtypeVal hs, Measure.restrict_eq_self_of_ae_mem]
+    exact (ae_withDensity_iff measurable_cayleyDensity).2 (ae_of_all _ fun S hS ↦
+      by_contra fun h ↦ hS (cayleyDensity_of_notMem h))
+  have hc : cayleyMeasure A μ = (ν.comap Subtype.val).map
+      (cayleyChartUnitary A ∘ (Subtype.val : cayleyChartSource A → _)) := by
+    rw [cayleyMeasure_def, ← Measure.map_map (measurable_cayleyChartUnitary hA)
+      measurable_subtypeVal, hν]
+  calc ∫⁻ g, F g ∂cayleyMeasure A μ
+      = ∫⁻ S : cayleyChartSource A, F (cayleyChartUnitary A S) ∂ν.comap Subtype.val := by
+        rw [hc]
+        exact (measurableEmbedding_cayleyChartUnitary hA hA').lintegral_map F
+    _ = ∫⁻ S, F (cayleyChartUnitary A S) ∂ν := by
+        conv_rhs => rw [← hν]
+        exact ((MeasurableEmbedding.subtypeVal hs).lintegral_map
+          fun S ↦ F (cayleyChartUnitary A S)).symm
+    _ = _ := lintegral_withDensity_eq_lintegral_mul_non_measurable _ measurable_cayleyDensity
+        (ae_of_all _ fun _ ↦ by simp [cayleyDensity_def]) _
 
 /-- **The Cayley measure lives on the image of the chart**: almost every `g` for the Cayley measure
 has `1 + g` invertible. -/
@@ -367,10 +407,9 @@ variable [μ.IsNegInvariant]
 In Cayley coordinates inversion is `S ↦ -S`, which preserves the density and, since `μ` is
 invariant under negation, also `μ`. -/
 private theorem lintegral_inv_cayleyMeasure (hA : A.IsHermitian)
-    {F : unitaryGroupOf A → ℝ≥0∞} (hF : Measurable F) :
+    (F : unitaryGroupOf A → ℝ≥0∞) :
     ∫⁻ g, F g⁻¹ ∂cayleyMeasure A μ = ∫⁻ g, F g ∂cayleyMeasure A μ := by
-  rw [lintegral_cayleyMeasure μ hA (F := fun g ↦ F g⁻¹) (hF.comp measurable_inv),
-    lintegral_cayleyMeasure μ hA hF,
+  rw [lintegral_cayleyMeasure μ hA fun g ↦ F g⁻¹, lintegral_cayleyMeasure μ hA F,
     ← lintegral_neg_eq_self (μ := μ) (fun S ↦ cayleyDensity A S * F (cayleyChartUnitary A S))]
   simp only [cayleyDensity_neg hA, cayleyChartUnitary_neg hA]
 
@@ -379,7 +418,7 @@ under negation, in particular for every additive Haar measure. -/
 theorem isInvInvariant_cayleyMeasure (hA : A.IsHermitian) :
     (cayleyMeasure A μ).IsInvInvariant :=
   ⟨Measure.ext_of_lintegral _ fun F hF ↦ by
-    rw [Measure.inv, lintegral_map hF measurable_inv, lintegral_inv_cayleyMeasure μ hA hF]⟩
+    rw [Measure.inv, lintegral_map hF measurable_inv, lintegral_inv_cayleyMeasure μ hA F]⟩
 
 end Neg
 
@@ -444,10 +483,9 @@ open scoped Matrix.Norms.Frobenius in
 additive Haar measure `μ` and `a` in the unitary group of `A`,
 `∫ F(a g) dμ^c(g) = ∫ F dμ^c`. -/
 private theorem lintegral_mul_left_cayleyMeasure (hA : A.IsHermitian) (hA' : IsUnit A)
-    (a : unitaryGroupOf A) {F : unitaryGroupOf A → ℝ≥0∞} (hF : Measurable F) :
+    (a : unitaryGroupOf A) (F : unitaryGroupOf A → ℝ≥0∞) :
     ∫⁻ g, F (a * g) ∂cayleyMeasure A μ = ∫⁻ g, F g ∂cayleyMeasure A μ := by
-  rw [lintegral_cayleyMeasure μ hA (F := fun g ↦ F (a * g)) (hF.comp (measurable_const_mul a)),
-    lintegral_cayleyMeasure μ hA hF]
+  rw [lintegral_cayleyMeasure μ hA fun g ↦ F (a * g), lintegral_cayleyMeasure μ hA F]
   -- The transition map `τ = φ⁻¹ ∘ (a ·) ∘ φ` is a diffeomorphism from `transitionSource a`
   -- onto a set containing `transitionSource a⁻¹`, and both sets have null complements in the
   -- source of the chart, off which the density vanishes.
@@ -467,7 +505,7 @@ private theorem lintegral_mul_left_cayleyMeasure (hA : A.IsHermitian) (hA' : IsU
   rw [hsupp a⁻¹ (transitionSource_inv_subset_image hA hA' a),
     μ.lintegral_image_eq_lintegral_abs_det_fderiv_mul_skewAdjoint
     (isOpen_transitionSource a).measurableSet
-    (fun S hS ↦ (differentiableAt_cayleyTransition a hS).hasFDerivAt.hasFDerivWithinAt)
+    (fun S hS ↦ (differentiableAt_cayleyTransition hA a hS).hasFDerivAt.hasFDerivWithinAt)
     (injOn_cayleyTransition hA hA' a),
     hsupp (G := fun g ↦ F (a * g)) a subset_rfl]
   refine setLIntegral_congr_fun (isOpen_transitionSource a).measurableSet fun S hS ↦ ?_
@@ -480,7 +518,7 @@ multiplication. -/
 theorem isMulLeftInvariant_cayleyMeasure (hA : A.IsHermitian) (hA' : IsUnit A) :
     (cayleyMeasure A μ).IsMulLeftInvariant :=
   ⟨fun a ↦ Measure.ext_of_lintegral _ fun F hF ↦ by
-    rw [lintegral_map hF (measurable_const_mul a), lintegral_mul_left_cayleyMeasure μ hA hA' a hF]⟩
+    rw [lintegral_map hF (measurable_const_mul a), lintegral_mul_left_cayleyMeasure μ hA hA' a F]⟩
 
 /-- **The Cayley measure is right invariant.** -/
 theorem isMulRightInvariant_cayleyMeasure (hA : A.IsHermitian) (hA' : IsUnit A) :
