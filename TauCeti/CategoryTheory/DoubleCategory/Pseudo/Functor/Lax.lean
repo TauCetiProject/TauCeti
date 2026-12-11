@@ -27,6 +27,11 @@ satisfying the associativity and left/right unit coherence laws. A lax double fu
 * `TauCeti.LaxDoubleFunctor`: lax double functors between pseudo double categories, their identity
   and composition, normality (`LaxDoubleFunctor.IsNormal`), and the induced lax functor
   `toLaxFunctor : LooseBicat D ⥤ᴸ LooseBicat E`.
+* `TauCeti.LaxDoubleFunctor.mapUnitNatTrans` and `TauCeti.LaxDoubleFunctor.mapCompNatTrans`:
+  comparison cells packaged as natural transformations on `LooseArrow` and `ComposablePair`, with
+  invertibility characterizations (`isIso_mapUnitNatTrans_iff`, `isIso_mapCompNatTrans_iff`) and
+  `LooseArrow` coherence equations (`mapUnit_left_hom`, `mapUnit_right_hom`,
+  `mapComp_assoc_hom`).
 
 ## References
 
@@ -472,7 +477,7 @@ theorem mapUnitIso_inv_naturality (F : LaxDoubleFunctor D E) [F.IsNormal] {a c :
 
 /-- The unit comparison `F.mapUnit` packaged as a natural transformation
 `F.toFunctor ⋙ unit E ⟶ unit D ⋙ F.mapLooseArrow`. -/
-@[expose] def mapUnitNatTrans (F : LaxDoubleFunctor D E) :
+def mapUnitNatTrans (F : LaxDoubleFunctor D E) :
     F.toFunctor ⋙ PseudoDoubleCategory.unit E ⟶
       PseudoDoubleCategory.unit D ⋙ F.mapLooseArrow where
   app a := ⟨𝟙 (F.obj a), 𝟙 (F.obj a), F.mapUnit a⟩
@@ -487,7 +492,7 @@ theorem mapUnitNatTrans_app (F : LaxDoubleFunctor D E) (a : D) :
 
 /-- The composition comparison `F.mapComp` packaged as a natural transformation
 `F.mapComposablePair ⋙ hcompFunctor E ⟶ hcompFunctor D ⋙ F.mapLooseArrow`. -/
-@[expose] def mapCompNatTrans (F : LaxDoubleFunctor D E) :
+def mapCompNatTrans (F : LaxDoubleFunctor D E) :
     F.mapComposablePair ⋙ PseudoDoubleCategory.hcompFunctor E ⟶
       PseudoDoubleCategory.hcompFunctor D ⋙ F.mapLooseArrow where
   app X := ⟨𝟙 (F.obj X.left), 𝟙 (F.obj X.right), F.mapComp X.fstLoose X.sndLoose⟩
@@ -527,6 +532,143 @@ theorem isIso_mapCompNatTrans_iff (F : LaxDoubleFunctor D E) :
   rw [NatTrans.isIso_iff_isIso_app]
   simp only [isIso_mapCompNatTrans_app_iff]
   exact ⟨fun h {a b c} m n => h ⟨a, b, c, m, n⟩, fun h X => h X.fstLoose X.sndLoose⟩
+
+/-- The left unit coherence law of a lax double functor `F` expressed in `LooseArrow E` via
+`F.mapCompNatTrans` and `F.mapUnit`. -/
+theorem mapUnit_left_hom (F : LaxDoubleFunctor D E) (X : LooseArrow.{u₁, v₁, w₁, x₁} D) :
+    (hcompFunctor E).map (⟨𝟙 _, 𝟙 _, 𝟙 _, F.mapUnit X.src, cellId (F.mapLoose X.loose)⟩ :
+        (leftUnitorPair E).obj (F.mapLooseArrow.obj X) ⟶
+          F.mapComposablePair.obj ((leftUnitorPair D).obj X)) ≫
+      F.mapCompNatTrans.app ((leftUnitorPair D).obj X) ≫
+      F.mapLooseArrow.map ((leftUnitorNatIso D).hom.app X) =
+    (leftUnitorNatIso E).hom.app (F.mapLooseArrow.obj X) := by
+  refine LooseArrow.Hom.ext'
+    (by simp only [LooseArrow.comp_left, PrelaxDoubleFunctor.mapLooseArrow_map,
+          hcompFunctor_map, mapCompNatTrans_app, leftUnitorNatIso_hom_app]
+        exact (Category.id_comp _).trans ((Category.id_comp _).trans (F.map_id X.src)))
+    (by simp only [LooseArrow.comp_right, PrelaxDoubleFunctor.mapLooseArrow_map,
+          hcompFunctor_map, mapCompNatTrans_app, leftUnitorNatIso_hom_app]
+        exact (Category.id_comp _).trans ((Category.id_comp _).trans (F.map_id X.tgt))) ?_
+  have hL := LooseArrow.Hom.comp_comp_cell_heq
+    (Globular.whiskerRight (F.mapUnit X.src) (F.mapLoose X.loose))
+    (F.mapComp (looseId X.src) X.loose) (F.mapGlobular (leftUnitor X.loose))
+    ((hcompFunctor E).map (⟨𝟙 _, 𝟙 _, 𝟙 _, F.mapUnit X.src, cellId (F.mapLoose X.loose)⟩ :
+        (leftUnitorPair E).obj (F.mapLooseArrow.obj X) ⟶
+          F.mapComposablePair.obj ((leftUnitorPair D).obj X)))
+    (F.mapCompNatTrans.app ((leftUnitorPair D).obj X))
+    (F.mapLooseArrow.map ((leftUnitorNatIso D).hom.app X))
+    (by rw [Globular.whiskerRight_def]; rfl) HEq.rfl
+    (by rw [PrelaxDoubleFunctor.mapLooseArrow_map, leftUnitorNatIso_hom_app]
+        exact (heq_of_eq (F.toPrelaxDoubleFunctor.mapCell_globular _)).trans
+          (Cell.cast_heq _ _ _))
+    rfl rfl rfl rfl
+    (by rw [PrelaxDoubleFunctor.mapLooseArrow_map, leftUnitorNatIso_hom_app]; exact F.map_id X.src)
+    (by rw [PrelaxDoubleFunctor.mapLooseArrow_map, leftUnitorNatIso_hom_app]; exact F.map_id X.tgt)
+  refine hL.trans ((heq_of_eq (F.mapUnit_left X.loose)).trans ?_)
+  rw [leftUnitorNatIso_hom_app]
+  rfl
+
+/-- The right unit coherence law of a lax double functor `F` expressed in `LooseArrow E` via
+`F.mapCompNatTrans` and `F.mapUnit`. -/
+theorem mapUnit_right_hom (F : LaxDoubleFunctor D E) (X : LooseArrow.{u₁, v₁, w₁, x₁} D) :
+    (hcompFunctor E).map (⟨𝟙 _, 𝟙 _, 𝟙 _, cellId (F.mapLoose X.loose), F.mapUnit X.tgt⟩ :
+        (rightUnitorPair E).obj (F.mapLooseArrow.obj X) ⟶
+          F.mapComposablePair.obj ((rightUnitorPair D).obj X)) ≫
+      F.mapCompNatTrans.app ((rightUnitorPair D).obj X) ≫
+      F.mapLooseArrow.map ((rightUnitorNatIso D).hom.app X) =
+    (rightUnitorNatIso E).hom.app (F.mapLooseArrow.obj X) := by
+  refine LooseArrow.Hom.ext'
+    (by simp only [LooseArrow.comp_left, PrelaxDoubleFunctor.mapLooseArrow_map,
+          hcompFunctor_map, mapCompNatTrans_app, rightUnitorNatIso_hom_app]
+        exact (Category.id_comp _).trans ((Category.id_comp _).trans (F.map_id X.src)))
+    (by simp only [LooseArrow.comp_right, PrelaxDoubleFunctor.mapLooseArrow_map,
+          hcompFunctor_map, mapCompNatTrans_app, rightUnitorNatIso_hom_app]
+        exact (Category.id_comp _).trans ((Category.id_comp _).trans (F.map_id X.tgt))) ?_
+  have hL := LooseArrow.Hom.comp_comp_cell_heq
+    (Globular.whiskerLeft (F.mapLoose X.loose) (F.mapUnit X.tgt))
+    (F.mapComp X.loose (looseId X.tgt)) (F.mapGlobular (rightUnitor X.loose))
+    ((hcompFunctor E).map (⟨𝟙 _, 𝟙 _, 𝟙 _, cellId (F.mapLoose X.loose), F.mapUnit X.tgt⟩ :
+        (rightUnitorPair E).obj (F.mapLooseArrow.obj X) ⟶
+          F.mapComposablePair.obj ((rightUnitorPair D).obj X)))
+    (F.mapCompNatTrans.app ((rightUnitorPair D).obj X))
+    (F.mapLooseArrow.map ((rightUnitorNatIso D).hom.app X))
+    (by rw [Globular.whiskerLeft_def]; rfl) HEq.rfl
+    (by rw [PrelaxDoubleFunctor.mapLooseArrow_map, rightUnitorNatIso_hom_app]
+        exact (heq_of_eq (F.toPrelaxDoubleFunctor.mapCell_globular _)).trans
+          (Cell.cast_heq _ _ _))
+    rfl rfl rfl rfl
+    (by rw [PrelaxDoubleFunctor.mapLooseArrow_map, rightUnitorNatIso_hom_app]; exact F.map_id X.src)
+    (by rw [PrelaxDoubleFunctor.mapLooseArrow_map, rightUnitorNatIso_hom_app]; exact F.map_id X.tgt)
+  refine hL.trans ((heq_of_eq (F.mapUnit_right X.loose)).trans ?_)
+  rw [rightUnitorNatIso_hom_app]
+  rfl
+
+private theorem mapComp_assoc_hom_left (F : LaxDoubleFunctor D E)
+    (T : LooseArrow.ComposableTriple.{u₁, v₁, w₁, x₁} D) :
+    ((associatorNatIso E).hom.app (F.mapComposableTriple.obj T) ≫
+        (hcompFunctor E).map (⟨𝟙 _, 𝟙 _, 𝟙 _, cellId (F.mapLoose T.fstLoose),
+            F.mapComp T.sndLoose T.thdLoose⟩ :
+            (pairRight E).obj (F.mapComposableTriple.obj T) ⟶
+              F.mapComposablePair.obj ((pairRight D).obj T)) ≫
+        F.mapCompNatTrans.app ((pairRight D).obj T)).cell ≍
+      Globular.comp
+        (associator (F.mapLoose T.fstLoose) (F.mapLoose T.sndLoose) (F.mapLoose T.thdLoose))
+        (Globular.comp
+          (Globular.whiskerLeft (F.mapLoose T.fstLoose) (F.mapComp T.sndLoose T.thdLoose))
+          (F.mapComp T.fstLoose (T.sndLoose ⊙ T.thdLoose))) :=
+  LooseArrow.Hom.comp_comp_cell_heq _ _ _ _ _ _
+    (by rw [associatorNatIso_hom_app]; rfl) (by rw [Globular.whiskerLeft_def]; rfl) HEq.rfl
+    (by rw [associatorNatIso_hom_app]; rfl) (by rw [associatorNatIso_hom_app]; rfl)
+    rfl rfl rfl rfl
+
+private theorem mapComp_assoc_hom_right (F : LaxDoubleFunctor D E)
+    (T : LooseArrow.ComposableTriple.{u₁, v₁, w₁, x₁} D) :
+    ((hcompFunctor E).map (⟨𝟙 _, 𝟙 _, 𝟙 _, F.mapComp T.fstLoose T.sndLoose,
+            cellId (F.mapLoose T.thdLoose)⟩ :
+            (pairLeft E).obj (F.mapComposableTriple.obj T) ⟶
+              F.mapComposablePair.obj ((pairLeft D).obj T)) ≫
+        F.mapCompNatTrans.app ((pairLeft D).obj T) ≫
+        F.mapLooseArrow.map ((associatorNatIso D).hom.app T)).cell ≍
+      Globular.comp
+        (Globular.whiskerRight (F.mapComp T.fstLoose T.sndLoose) (F.mapLoose T.thdLoose))
+        (Globular.comp (F.mapComp (T.fstLoose ⊙ T.sndLoose) T.thdLoose)
+          (F.mapGlobular (associator T.fstLoose T.sndLoose T.thdLoose))) :=
+  LooseArrow.Hom.comp_comp_cell_heq _ _ _ _ _ _ (by rw [Globular.whiskerRight_def]; rfl) HEq.rfl
+    (by rw [PrelaxDoubleFunctor.mapLooseArrow_map, associatorNatIso_hom_app]
+        exact (heq_of_eq (F.toPrelaxDoubleFunctor.mapCell_globular _)).trans
+          (Cell.cast_heq _ _ _))
+    rfl rfl rfl rfl
+    (by rw [PrelaxDoubleFunctor.mapLooseArrow_map, associatorNatIso_hom_app]; exact F.map_id T.obj₀)
+    (by rw [PrelaxDoubleFunctor.mapLooseArrow_map, associatorNatIso_hom_app]; exact F.map_id T.obj₃)
+
+/-- The associativity coherence law of a lax double functor `F` expressed in `LooseArrow E` via
+`F.mapCompNatTrans`. -/
+theorem mapComp_assoc_hom (F : LaxDoubleFunctor D E)
+    (T : LooseArrow.ComposableTriple.{u₁, v₁, w₁, x₁} D) :
+    (associatorNatIso E).hom.app (F.mapComposableTriple.obj T) ≫
+      (hcompFunctor E).map (⟨𝟙 _, 𝟙 _, 𝟙 _, cellId (F.mapLoose T.fstLoose),
+          F.mapComp T.sndLoose T.thdLoose⟩ :
+          (pairRight E).obj (F.mapComposableTriple.obj T) ⟶
+            F.mapComposablePair.obj ((pairRight D).obj T)) ≫
+      F.mapCompNatTrans.app ((pairRight D).obj T) =
+    (hcompFunctor E).map (⟨𝟙 _, 𝟙 _, 𝟙 _, F.mapComp T.fstLoose T.sndLoose,
+          cellId (F.mapLoose T.thdLoose)⟩ :
+          (pairLeft E).obj (F.mapComposableTriple.obj T) ⟶
+            F.mapComposablePair.obj ((pairLeft D).obj T)) ≫
+      F.mapCompNatTrans.app ((pairLeft D).obj T) ≫
+      F.mapLooseArrow.map ((associatorNatIso D).hom.app T) := by
+  refine LooseArrow.Hom.ext'
+    (by simp only [LooseArrow.comp_left, PrelaxDoubleFunctor.mapLooseArrow_map,
+          hcompFunctor_map, mapCompNatTrans_app, associatorNatIso_hom_app]
+        exact ((Category.id_comp _).trans (Category.id_comp _)).trans
+          ((Category.id_comp _).trans ((Category.id_comp _).trans (F.map_id T.obj₀))).symm)
+    (by simp only [LooseArrow.comp_right, PrelaxDoubleFunctor.mapLooseArrow_map,
+          hcompFunctor_map, mapCompNatTrans_app, associatorNatIso_hom_app]
+        exact ((Category.id_comp _).trans (Category.id_comp _)).trans
+          ((Category.id_comp _).trans ((Category.id_comp _).trans (F.map_id T.obj₃))).symm)
+    ((mapComp_assoc_hom_left F T).trans
+      ((heq_of_eq (F.mapComp_assoc T.fstLoose T.sndLoose T.thdLoose).symm).trans
+        (mapComp_assoc_hom_right F T).symm))
 
 end
 

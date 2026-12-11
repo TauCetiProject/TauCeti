@@ -23,7 +23,9 @@ lie over identities in `D`.
 ## Main declarations
 
 * `TauCeti.LooseArrow` and `TauCeti.LooseArrow.Hom`: the category of loose arrows of `D`, whose
-  morphisms are cells `(left, right, cell)` composed via `vcomp`.
+  morphisms are cells `(left, right, cell)` composed via `vcomp`, with heterogeneous equality
+  and `eqToHom` transport lemmas (`Hom.hext`, `Hom.vcomp_eq_of_comp_eq`,
+  `Hom.comp_comp_cell_heq`).
 * `TauCeti.PseudoDoubleCategory.src`, `TauCeti.PseudoDoubleCategory.tgt`,
   `TauCeti.PseudoDoubleCategory.srcTgt`, and `TauCeti.PseudoDoubleCategory.unit`: the source,
   target, source–target, and loose-unit functors, satisfying strict functorial equations such as
@@ -115,6 +117,21 @@ theorem Hom.ext {X Y : LooseArrow.{u, v, w, x} D} {φ ψ : Hom X Y} (hl : φ.lef
     (hr : φ.right = ψ.right) (hc : φ.cell.cast hl hr = ψ.cell) : φ = ψ :=
   Hom.ext' hl hr ((Cell.cast_eq_iff_heq φ.cell ψ.cell hl hr).mp hc)
 
+/-- Morphisms of loose arrows with potentially different endpoints are heterogeneously equal when
+their endpoints, tight frames, and cells agree. -/
+theorem Hom.hext {X X' Y Y' : LooseArrow.{u, v, w, x} D} (hX : X = X') (hY : Y = Y')
+    {φ : Hom X Y} {ψ : Hom X' Y'} (hl : φ.left ≍ ψ.left) (hr : φ.right ≍ ψ.right)
+    (hc : φ.cell ≍ ψ.cell) : φ ≍ ψ := by
+  subst hX hY
+  exact heq_of_eq (Hom.ext' (eq_of_heq hl) (eq_of_heq hr) hc)
+
+/-- Heterogeneously equal morphisms of loose arrows have heterogeneously equal underlying cells. -/
+theorem Hom.cell_heq_of_heq {X X' Y Y' : LooseArrow.{u, v, w, x} D} (hX : X = X') (hY : Y = Y')
+    {φ : Hom X Y} {ψ : Hom X' Y'} (h : φ ≍ ψ) : φ.cell ≍ ψ.cell := by
+  subst hX hY
+  cases eq_of_heq h
+  rfl
+
 end Struct
 
 section Category
@@ -187,6 +204,97 @@ theorem eqToHom_cell_vcomp_heq {D : Type u} [Category.{v} D]
     [PseudoDoubleCategory.{u, v, w, x} D] {X Y Z : LooseArrow D} (h : X = Y) (φ : Y ⟶ Z) :
     (eqToHom h ≫ φ).cell ≍ φ.cell := by
   subst h; rw [eqToHom_refl, Category.id_comp]
+
+/-- Postcomposing by `eqToHom` preserves the left frame up to heterogeneous equality. -/
+theorem Hom.comp_eqToHom_left_heq {X Y Y' : LooseArrow.{u, v, w, x} D} (φ : X ⟶ Y)
+    (hY : Y = Y') : (φ ≫ eqToHom hY).left ≍ φ.left := by
+  subst hY; rw [eqToHom_refl, Category.comp_id]
+
+/-- Precomposing by `eqToHom` preserves the left frame up to heterogeneous equality. -/
+theorem Hom.eqToHom_comp_left_heq {X X' Y : LooseArrow.{u, v, w, x} D} (hX : X' = X)
+    (φ : X ⟶ Y) : (eqToHom hX ≫ φ).left ≍ φ.left := by
+  subst hX; rw [eqToHom_refl, Category.id_comp]
+
+/-- Postcomposing by `eqToHom` preserves the right frame up to heterogeneous equality. -/
+theorem Hom.comp_eqToHom_right_heq {X Y Y' : LooseArrow.{u, v, w, x} D} (φ : X ⟶ Y)
+    (hY : Y = Y') : (φ ≫ eqToHom hY).right ≍ φ.right := by
+  subst hY; rw [eqToHom_refl, Category.comp_id]
+
+/-- Precomposing by `eqToHom` preserves the right frame up to heterogeneous equality. -/
+theorem Hom.eqToHom_comp_right_heq {X X' Y : LooseArrow.{u, v, w, x} D} (hX : X' = X)
+    (φ : X ⟶ Y) : (eqToHom hX ≫ φ).right ≍ φ.right := by
+  subst hX; rw [eqToHom_refl, Category.id_comp]
+
+/-- Equal composites of two morphisms in `LooseArrow D` yield heterogeneously equal vertical
+composites of any cells heterogeneously equal to their underlying cells. -/
+theorem Hom.vcomp_heq_of_comp_eq {X Y Z W : LooseArrow.{u, v, w, x} D}
+    {φ₁ : X ⟶ Y} {ψ₁ : Y ⟶ Z} {φ₂ : X ⟶ W} {ψ₂ : W ⟶ Z} (h : φ₁ ≫ ψ₁ = φ₂ ≫ ψ₂)
+    {f₁ : X.src ⟶ Y.src} {g₁ : X.tgt ⟶ Y.tgt} {f₁' : Y.src ⟶ Z.src} {g₁' : Y.tgt ⟶ Z.tgt}
+    {f₂ : X.src ⟶ W.src} {g₂ : X.tgt ⟶ W.tgt} {f₂' : W.src ⟶ Z.src} {g₂' : W.tgt ⟶ Z.tgt}
+    {c₁ : Cell X.loose Y.loose f₁ g₁} (hf₁ : φ₁.left = f₁) (hg₁ : φ₁.right = g₁)
+    (hc₁ : φ₁.cell ≍ c₁)
+    {d₁ : Cell Y.loose Z.loose f₁' g₁'} (hf₁' : ψ₁.left = f₁') (hg₁' : ψ₁.right = g₁')
+    (hd₁ : ψ₁.cell ≍ d₁)
+    {c₂ : Cell X.loose W.loose f₂ g₂} (hf₂ : φ₂.left = f₂) (hg₂ : φ₂.right = g₂)
+    (hc₂ : φ₂.cell ≍ c₂)
+    {d₂ : Cell W.loose Z.loose f₂' g₂'} (hf₂' : ψ₂.left = f₂') (hg₂' : ψ₂.right = g₂')
+    (hd₂ : ψ₂.cell ≍ d₂)
+    {fL fR : X.src ⟶ Z.src} {gL gR : X.tgt ⟶ Z.tgt}
+    (hfL : f₁ ≫ f₁' = fL) (hgL : g₁ ≫ g₁' = gL)
+    (hfR : f₂ ≫ f₂' = fR) (hgR : g₂ ≫ g₂' = gR) :
+    vcomp c₁ d₁ hfL hgL ≍ vcomp c₂ d₂ hfR hgR := by
+  have h1 : vcomp c₁ d₁ hfL hgL ≍ (φ₁ ≫ ψ₁).cell := by
+    rw [comp_cell]
+    exact PseudoDoubleCategory.vcomp_heq_of_heq rfl rfl rfl hf₁.symm hg₁.symm hf₁'.symm hg₁'.symm
+      hc₁.symm hd₁.symm hfL hgL rfl rfl
+  have h2 : (φ₂ ≫ ψ₂).cell ≍ vcomp c₂ d₂ hfR hgR := by
+    rw [comp_cell]
+    exact PseudoDoubleCategory.vcomp_heq_of_heq rfl rfl rfl hf₂ hg₂ hf₂' hg₂' hc₂ hd₂ rfl rfl
+      hfR hgR
+  exact h1.trans ((congr_arg_heq Hom.cell h).trans h2)
+
+/-- Equal composites of two morphisms in `LooseArrow D` yield equal vertical composites of cells
+over equal total tight frames. -/
+theorem Hom.vcomp_eq_of_comp_eq {X Y Z W : LooseArrow.{u, v, w, x} D}
+    {φ₁ : X ⟶ Y} {ψ₁ : Y ⟶ Z} {φ₂ : X ⟶ W} {ψ₂ : W ⟶ Z} (h : φ₁ ≫ ψ₁ = φ₂ ≫ ψ₂)
+    {f₁ : X.src ⟶ Y.src} {g₁ : X.tgt ⟶ Y.tgt} {f₁' : Y.src ⟶ Z.src} {g₁' : Y.tgt ⟶ Z.tgt}
+    {f₂ : X.src ⟶ W.src} {g₂ : X.tgt ⟶ W.tgt} {f₂' : W.src ⟶ Z.src} {g₂' : W.tgt ⟶ Z.tgt}
+    {c₁ : Cell X.loose Y.loose f₁ g₁} (hf₁ : φ₁.left = f₁) (hg₁ : φ₁.right = g₁)
+    (hc₁ : φ₁.cell ≍ c₁)
+    {d₁ : Cell Y.loose Z.loose f₁' g₁'} (hf₁' : ψ₁.left = f₁') (hg₁' : ψ₁.right = g₁')
+    (hd₁ : ψ₁.cell ≍ d₁)
+    {c₂ : Cell X.loose W.loose f₂ g₂} (hf₂ : φ₂.left = f₂) (hg₂ : φ₂.right = g₂)
+    (hc₂ : φ₂.cell ≍ c₂)
+    {d₂ : Cell W.loose Z.loose f₂' g₂'} (hf₂' : ψ₂.left = f₂') (hg₂' : ψ₂.right = g₂')
+    (hd₂ : ψ₂.cell ≍ d₂)
+    {f : X.src ⟶ Z.src} {g : X.tgt ⟶ Z.tgt}
+    (hfL : f₁ ≫ f₁' = f) (hgL : g₁ ≫ g₁' = g)
+    (hfR : f₂ ≫ f₂' = f) (hgR : g₂ ≫ g₂' = g) :
+    vcomp c₁ d₁ hfL hgL = vcomp c₂ d₂ hfR hgR :=
+  eq_of_heq (Hom.vcomp_heq_of_comp_eq h hf₁ hg₁ hc₁ hf₁' hg₁' hd₁ hf₂ hg₂ hc₂ hf₂' hg₂' hd₂
+    hfL hgL hfR hgR)
+
+/-- The underlying cell of a threefold composite in `LooseArrow D` with identity tight frames is
+heterogeneously equal to the globular composite of the corresponding globular cells. -/
+theorem Hom.comp_comp_cell_heq {a b : D} {m₁ m₂ m₃ m₄ : Loose a b}
+    (c₁ : Globular m₁ m₂) (c₂ : Globular m₂ m₃) (c₃ : Globular m₃ m₄)
+    (φ : (⟨a, b, m₁⟩ : LooseArrow.{u, v, w, x} D) ⟶ ⟨a, b, m₂⟩)
+    (ψ : (⟨a, b, m₂⟩ : LooseArrow.{u, v, w, x} D) ⟶ ⟨a, b, m₃⟩)
+    (χ : (⟨a, b, m₃⟩ : LooseArrow.{u, v, w, x} D) ⟶ ⟨a, b, m₄⟩)
+    (hc₁ : φ.cell ≍ c₁) (hc₂ : ψ.cell ≍ c₂) (hc₃ : χ.cell ≍ c₃)
+    (hφL : φ.left = 𝟙 a) (hφR : φ.right = 𝟙 b)
+    (hψL : ψ.left = 𝟙 a) (hψR : ψ.right = 𝟙 b)
+    (hχL : χ.left = 𝟙 a) (hχR : χ.right = 𝟙 b) :
+    (φ ≫ ψ ≫ χ).cell ≍ Globular.comp c₁ (Globular.comp c₂ c₃) := by
+  have h23 : (ψ ≫ χ).cell ≍ Globular.comp c₂ c₃ := by
+    rw [comp_cell, Globular.comp_def]
+    exact PseudoDoubleCategory.vcomp_heq_of_heq rfl rfl rfl hψL hψR hχL hχR hc₂ hc₃
+      rfl rfl (Category.id_comp _) (Category.id_comp _)
+  have h23L : (ψ ≫ χ).left = 𝟙 a := by rw [comp_left, hψL, hχL, Category.id_comp]
+  have h23R : (ψ ≫ χ).right = 𝟙 b := by rw [comp_right, hψR, hχR, Category.id_comp]
+  rw [comp_cell, Globular.comp_def]
+  exact PseudoDoubleCategory.vcomp_heq_of_heq rfl rfl rfl hφL hφR h23L h23R hc₁ h23
+    rfl rfl (Category.id_comp _) (Category.id_comp _)
 
 end Category
 

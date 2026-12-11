@@ -27,6 +27,9 @@ satisfying the associativity and left/right unit coherence axioms. An oplax doub
 * `TauCeti.OplaxDoubleFunctor`: oplax double functors, extensionality (`hext`), identity (`id`),
   composition (`comp`), normality (`IsNormal`, `mapUnitIso`), and the induced oplax functor on
   loose bicategories (`toOplaxFunctor : LooseBicat D ⥤ᵒᵖᴸ LooseBicat E`).
+* `TauCeti.OplaxDoubleFunctor.mapUnitNatTrans` and `TauCeti.OplaxDoubleFunctor.mapCompNatTrans`:
+  comparison cells packaged as natural transformations on `LooseArrow` and `ComposablePair`, with
+  invertibility characterizations (`isIso_mapUnitNatTrans_iff`, `isIso_mapCompNatTrans_iff`).
 
 ## References
 
@@ -459,7 +462,7 @@ theorem mapUnitIso_inv_naturality (F : OplaxDoubleFunctor D E) [F.IsNormal] {a c
 
 /-- The unit comparison `F.mapUnit` packaged as a natural transformation
 `unit D ⋙ F.mapLooseArrow ⟶ F.toFunctor ⋙ unit E`. -/
-@[expose] def mapUnitNatTrans (F : OplaxDoubleFunctor D E) :
+def mapUnitNatTrans (F : OplaxDoubleFunctor D E) :
     PseudoDoubleCategory.unit D ⋙ F.mapLooseArrow ⟶
       F.toFunctor ⋙ PseudoDoubleCategory.unit E where
   app a := ⟨𝟙 (F.obj a), 𝟙 (F.obj a), F.mapUnit a⟩
@@ -474,7 +477,7 @@ theorem mapUnitNatTrans_app (F : OplaxDoubleFunctor D E) (a : D) :
 
 /-- The composition comparison `F.mapComp` packaged as a natural transformation
 `hcompFunctor D ⋙ F.mapLooseArrow ⟶ F.mapComposablePair ⋙ hcompFunctor E`. -/
-@[expose] def mapCompNatTrans (F : OplaxDoubleFunctor D E) :
+def mapCompNatTrans (F : OplaxDoubleFunctor D E) :
     PseudoDoubleCategory.hcompFunctor D ⋙ F.mapLooseArrow ⟶
       F.mapComposablePair ⋙ PseudoDoubleCategory.hcompFunctor E where
   app X := ⟨𝟙 (F.obj X.left), 𝟙 (F.obj X.right), F.mapComp X.fstLoose X.sndLoose⟩
