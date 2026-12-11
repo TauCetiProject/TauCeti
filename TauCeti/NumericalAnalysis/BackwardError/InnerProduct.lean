@@ -179,7 +179,8 @@ theorem abs_sub_le (h : IsComputedDot rnd u x y s) (hn : (n : ℝ) * u < 1) :
   obtain ⟨θ, hθ, rfl⟩ := h.exists_eq_sum_mul_one_add hn
   rw [← Finset.sum_sub_distrib, Finset.mul_sum]
   refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun i _ ↦ ?_)
-  rw [mul_add, mul_one, add_sub_cancel_left, mul_comm (x i * y i), abs_mul, abs_mul]
+  have hterm : x i * y i * (1 + θ i) - x i * y i = θ i * (x i * y i) := by ring
+  rw [hterm, abs_mul, abs_mul]
   exact mul_le_mul_of_nonneg_right (hθ i) (by positivity)
 
 end IsComputedDot
@@ -240,9 +241,8 @@ theorem IsComputedMul.norm_sub_le_linfty {A : Matrix (Fin m) (Fin n) ℝ}
   rw [mul_right_comm]
   refine linfty_opNorm_le_of_abs_le_mul_map_abs
     (fun hp hm ↦ h.roundingGamma_nonneg hn hm hp) fun j i ↦ ?_
-  rw [Matrix.transpose_map, Matrix.transpose_map, ← Matrix.transpose_mul, Matrix.transpose_apply,
-    Matrix.transpose_apply]
-  exact hent i j
+  simpa only [Matrix.transpose_map, ← Matrix.transpose_mul, Matrix.transpose_apply,
+    Matrix.sub_apply] using hent i j
 
 end LinftyNorm
 
