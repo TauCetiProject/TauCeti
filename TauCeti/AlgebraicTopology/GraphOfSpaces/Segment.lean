@@ -16,6 +16,7 @@ public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Defs
 For continuous maps `f : C(C₀, A)` and `g : C(C₀, B)`, the total space over the segment is
 the pushout of `f` and the free-end inclusion of `C₀` into `MappingCylinder g`. The two
 pushout legs are the inclusion of `A` and the map on the cylinder and target of `g`.
+In `TopCat`, the span uses universe lifts of `C₀` and `A` to the universe of `MappingCylinder g`.
 -/
 
 public section
@@ -24,9 +25,7 @@ open CategoryTheory CategoryTheory.Limits Topology unitInterval
 
 namespace TauCeti.GraphOfSpaces
 
-universe u v
-
-section MappingCylinderMap
+universe u v w
 
 variable {A B : Type u} {C₀ : Type v}
   [TopologicalSpace A] [TopologicalSpace B] [TopologicalSpace C₀]
@@ -53,10 +52,16 @@ theorem segmentMappingCylinderMap_incl (p : C₀) :
   rw [MappingCylinder.incl_apply, segmentMappingCylinderMap_mkCyl]
   exact segment_cylinder_false_zero f g p
 
-end MappingCylinderMap
+/-- The attaching map to the first vertex in the segment span, with domain and codomain lifted
+to the common universe. -/
+def segmentSpanLeft : TopCat.of (ULift.{u} C₀) ⟶ TopCat.of (ULift.{v} A) :=
+  TopCat.ofHom (Homeomorph.ulift.symm.toContinuousMap.comp
+    (f.comp Homeomorph.ulift.toContinuousMap))
 
-variable {A B C₀ : Type u} [TopologicalSpace A] [TopologicalSpace B] [TopologicalSpace C₀]
-  (f : C(C₀, A)) (g : C(C₀, B))
+/-- The free-end inclusion into the mapping cylinder in the segment span, with domain lifted
+to the universe of the cylinder. -/
+noncomputable def segmentSpanRight : TopCat.of (ULift.{u} C₀) ⟶ TopCat.of (MappingCylinder g) :=
+  TopCat.ofHom ((MappingCylinder.incl g).comp Homeomorph.ulift.toContinuousMap)
 
 private theorem segment_edgeCast_apply (e : SerreGraph.segment.E) (p : C₀) :
     (segment f g).edgeCast e p = p :=
@@ -68,7 +73,7 @@ private theorem segment_cylinder_true (p : C₀ × I) :
   exact h.symm.trans (congrArg ((segment f g).cylinder false)
     (congrArg (fun q => (q, σ p.2)) (segment_edgeCast_apply f g true p.1)))
 
-variable {D : Type v} [TopologicalSpace D]
+variable {D : Type w} [TopologicalSpace D]
 
 private def segmentLift (a : C(A, D)) (b : C(B, D)) (k : C(C₀ × I, D))
     (h₀ : ∀ p, k (p, 0) = a (f p)) (h₁ : ∀ p, k (p, 1) = b (g p)) :
@@ -112,46 +117,53 @@ private theorem segmentLift_cylinder_false (a : C(A, D)) (b : C(B, D)) (k : C(C�
   TotalSpace.lift_cylinder ..
 
 private noncomputable def segmentDesc
-    (s : PushoutCocone (TopCat.ofHom f) (TopCat.ofHom (MappingCylinder.incl g))) :
+    (s : PushoutCocone (segmentSpanLeft f) (segmentSpanRight g)) :
     TopCat.of (segment f g).TotalSpace ⟶ s.pt :=
-  TopCat.ofHom <| segmentLift f g s.inl.hom (s.inr.hom.comp (MappingCylinder.mkBase g))
+  TopCat.ofHom <| segmentLift f g (s.inl.hom.comp Homeomorph.ulift.symm.toContinuousMap)
+    (s.inr.hom.comp (MappingCylinder.mkBase g))
     (s.inr.hom.comp ((MappingCylinder.mkCyl g).comp ContinuousMap.prodSwap))
     (fun p => (congrArg s.inr (MappingCylinder.incl_apply (f := g) p)).symm.trans
-      (ConcreteCategory.congr_hom s.condition p).symm)
+      (ConcreteCategory.congr_hom s.condition (ULift.up p)).symm)
     (fun p => congrArg s.inr (MappingCylinder.mkCyl_one p))
 
 private theorem segmentDesc_vertex_false
-    (s : PushoutCocone (TopCat.ofHom f) (TopCat.ofHom (MappingCylinder.incl g))) (p : A) :
-    segmentDesc f g s ((segment f g).vertexIncl false p) = s.inl p := by
+    (s : PushoutCocone (segmentSpanLeft f) (segmentSpanRight g)) (p : A) :
+    segmentDesc f g s ((segment f g).vertexIncl false p) = s.inl (ULift.up p) := by
   rw [segmentDesc, TopCat.ofHom_apply]
-  exact segmentLift_vertex_false f g s.inl.hom _ _ _ _ p
+  exact segmentLift_vertex_false f g _ _ _ _ _ p
 
 private theorem segmentDesc_vertex_true
-    (s : PushoutCocone (TopCat.ofHom f) (TopCat.ofHom (MappingCylinder.incl g))) (p : B) :
+    (s : PushoutCocone (segmentSpanLeft f) (segmentSpanRight g)) (p : B) :
     segmentDesc f g s ((segment f g).vertexIncl true p) = s.inr (MappingCylinder.mkBase g p) := by
   rw [segmentDesc, TopCat.ofHom_apply]
-  exact segmentLift_vertex_true f g s.inl.hom _ _ _ _ p
+  exact segmentLift_vertex_true f g _ _ _ _ _ p
 
 private theorem segmentDesc_cylinder_false
-    (s : PushoutCocone (TopCat.ofHom f) (TopCat.ofHom (MappingCylinder.incl g))) (p : C₀ × I) :
+    (s : PushoutCocone (segmentSpanLeft f) (segmentSpanRight g)) (p : C₀ × I) :
     segmentDesc f g s ((segment f g).cylinder false p) =
       s.inr (MappingCylinder.mkCyl g (p.2, p.1)) := by
   rw [segmentDesc, TopCat.ofHom_apply]
-  exact segmentLift_cylinder_false f g s.inl.hom _ _ _ _ p
+  exact segmentLift_cylinder_false f g _ _ _ _ _ p
 
-/-- The total space over a segment is the double mapping cylinder, as the pushout of `f`
-and the free-end inclusion into the mapping cylinder of `g`. -/
+/-- The total space over a segment is the pushout of the lifted attaching map
+`segmentSpanLeft f` and the lifted free-end inclusion `segmentSpanRight g`. -/
 theorem segmentIsPushout :
-    IsPushout (TopCat.ofHom f) (TopCat.ofHom (MappingCylinder.incl g))
-      (TopCat.ofHom ((segment f g).vertexIncl false))
+    IsPushout (segmentSpanLeft f) (segmentSpanRight g)
+      (TopCat.ofHom (ContinuousMap.comp (β := A) ((segment f g).vertexIncl false)
+        Homeomorph.ulift.toContinuousMap))
       (TopCat.ofHom (segmentMappingCylinderMap f g)) := by
-  have h : TopCat.ofHom f ≫ TopCat.ofHom ((segment f g).vertexIncl false) =
-      TopCat.ofHom (MappingCylinder.incl g) ≫ TopCat.ofHom (segmentMappingCylinderMap f g) := by
-    ext p
+  have h : segmentSpanLeft f ≫
+        TopCat.ofHom (ContinuousMap.comp (β := A) ((segment f g).vertexIncl false)
+          Homeomorph.ulift.toContinuousMap) =
+      segmentSpanRight g ≫ TopCat.ofHom (segmentMappingCylinderMap f g) := by
+    apply TopCat.ext
+    rintro ⟨p⟩
     exact (segmentMappingCylinderMap_incl f g p).symm
   refine IsPushout.of_isColimit' ⟨h⟩ (PushoutCocone.IsColimit.mk h (segmentDesc f g)
     (fun s => ?_) (fun s => ?_) fun s d ha hb => ?_)
-  · exact TopCat.ext (segmentDesc_vertex_false f g s)
+  · apply TopCat.ext
+    rintro ⟨p⟩
+    exact segmentDesc_vertex_false f g s p
   · apply TopCat.ext
     intro p
     rw [TopCat.comp_app, TopCat.ofHom_apply]
@@ -162,7 +174,8 @@ theorem segmentIsPushout :
     apply TotalSpace.hom_ext
     · intro v p
       cases v
-      · exact (ConcreteCategory.congr_hom ha p).trans (segmentDesc_vertex_false f g s p).symm
+      · exact (ConcreteCategory.congr_hom ha (ULift.up p)).trans
+          (segmentDesc_vertex_false f g s p).symm
       · exact (congrArg d (segmentMappingCylinderMap_mkBase f g p).symm).trans
           ((ConcreteCategory.congr_hom hb (MappingCylinder.mkBase g p)).trans
             (segmentDesc_vertex_true f g s p).symm)
@@ -179,18 +192,17 @@ theorem segmentIsPushout :
 
 /-- The homeomorphism from the double mapping cylinder to the canonical topological pushout. -/
 noncomputable def segmentHomeomorphPushout :
-    (segment f g).TotalSpace ≃ₜ
-      ↥(pushout (TopCat.ofHom f) (TopCat.ofHom (MappingCylinder.incl g))) :=
+    (segment f g).TotalSpace ≃ₜ ↥(pushout (segmentSpanLeft f) (segmentSpanRight g)) :=
   TopCat.homeoOfIso (segmentIsPushout f g).isoPushout
 
 @[simp] theorem segmentHomeomorphPushout_vertexIncl_false (a : A) :
     segmentHomeomorphPushout f g ((segment f g).vertexIncl false a) =
-      pushout.inl (TopCat.ofHom f) (TopCat.ofHom (MappingCylinder.incl g)) a :=
-  ConcreteCategory.congr_hom (segmentIsPushout f g).inl_isoPushout_hom a
+      pushout.inl (segmentSpanLeft f) (segmentSpanRight g) (ULift.up a) :=
+  ConcreteCategory.congr_hom (segmentIsPushout f g).inl_isoPushout_hom (ULift.up a)
 
 @[simp] theorem segmentHomeomorphPushout_segmentMappingCylinderMap (p : MappingCylinder g) :
     segmentHomeomorphPushout f g (segmentMappingCylinderMap f g p) =
-      pushout.inr (TopCat.ofHom f) (TopCat.ofHom (MappingCylinder.incl g)) p :=
+      pushout.inr (segmentSpanLeft f) (segmentSpanRight g) p :=
   ConcreteCategory.congr_hom (segmentIsPushout f g).inr_isoPushout_hom p
 
 end TauCeti.GraphOfSpaces
