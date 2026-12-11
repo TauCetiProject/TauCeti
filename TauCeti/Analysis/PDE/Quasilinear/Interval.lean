@@ -16,8 +16,10 @@ import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.Analysis.Calculus.ContDiff.ClosedInterval
 import TauCeti.Analysis.Convex.SchauderFixedPoint
 import TauCeti.Analysis.Holder.MeanValue
+import TauCeti.Analysis.Holder.Superposition
 import TauCeti.Analysis.Normed.Operator.Holder
 import TauCeti.Analysis.PDE.Regularity.Interval
+import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.Interval
 import TauCeti.Analysis.PDE.DirichletProblem.Interval
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.Caratheodory
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
@@ -63,7 +65,13 @@ solution set depends upper semicontinuously on the data: every open set containi
 the limit problem contains those of the `n`-th problem for all large `n`
 (`TauCeti.PDE.eventually_image_intervalRepresentativeL_setOf_forall_setIntegral_eq_subset`).
 
-Every solution is as regular as the data allow
+Every solution is as regular as the data allow. If on each bounded range of `y` the coefficient
+`A(x, y)` is `α`-Hölder in `x` and Lipschitz in `y`, `F` is `α`-Hölder on `[x₀, x₁]` and
+`f ∈ L^q(x₀, x₁)`, and `A(t, ū t) ≠ 0` on `[x₀, x₁]`, then `ū ∈ C^{1,β}([x₀, x₁])` for every
+`β ≤ min α (1 - 1 / q)`
+(`TauCeti.PDE.exists_contDiff_eq_intervalRepresentativeL_and_holderOnWith_deriv_quasilinear`), the
+exponent of the linear equation with an `α`-Hölder coefficient. One more derivative of the data
+buys one more derivative of the solution
 (`TauCeti.PDE.exists_contDiff_eq_intervalRepresentativeL_and_holderWith_deriv_deriv`): if `A` is
 `C^{1,α}` jointly on `[x₀, x₁] × [-R, R]` for every `R`, `f` is `C^α` and `F` is `C^{1,α}` on
 `[x₀, x₁]`, then `ū ∈ C^{2,α}([x₀, x₁])`, and `ū` solves the equation classically.
@@ -100,7 +108,18 @@ so a subsequence converges to some `w`; along it `aₙ → A(·, w)` almost ever
 uniform convergence, and continuity in the coefficient identifies `w` as the explicit solution with
 coefficient `A(·, w)`, that is, as a solution of the limit problem.
 
-For the regularity, the flux `A(·, ū) ū' + F` equals `k - Φ` for a constant `k`, so
+For the regularity, the solution solves the linear equation with the frozen coefficient
+`a = A(·, ū)`, and the bootstrap of the higher-dimensional theory
+(`TauCeti/Analysis/PDE/Quasilinear/Regularity.lean`) closes after a single pass, because its first
+step already gives the best exponent. A Hölder dependence on `x` and a Lipschitz dependence on `y`
+make `A` jointly continuous, so `a` is continuous and `ū` is `C¹` with the first integral below.
+Hence `ū` is Lipschitz on `[x₀, x₁]`: where De Giorgi's theorem gives some exponent `γ₀ > 0` in
+higher dimensions, here the exponent is `1`. Then `a` is `min α 1`-Hölder
+(`HolderOnWith.superposition`), and the linear Schauder theory on the interval
+(`TauCeti.PDE.exists_contDiff_eq_intervalRepresentativeL_and_holderOnWith_deriv_of_ne_zero`) gives
+`ū ∈ C^{1,β}` with `β = min α (1 - 1 / q)`; no second Schauder step is needed.
+
+For the second derivative, the flux `A(·, ū) ū' + F` equals `k - Φ` for a constant `k`, so
 `ū' = G / A(·, ū)` with `G = k - Φ - F`. With continuous data this makes `ū` a `C¹` function
 (`TauCeti.PDE.exists_contDiff_eq_intervalRepresentativeL_and_deriv_eq`). Then `A(·, ū)` is `C¹`
 by the chain rule, with derivative `∂ₜA + ∂ᵤA ū'`, so `ū'` is `C¹` with
@@ -426,6 +445,74 @@ section Regularity
 open scoped NNReal
 
 variable {α : ℝ≥0}
+
+/-- **Solutions of the quasilinear problem on an interval are `C^{1,β}` up to the boundary.** Let
+`x₀ < x₁`, `0 < α`, `1 ≤ q ≤ ∞` and `β ≤ α` with `β ≤ 1 - 1 / q`, where `1 / ∞ = 0`. Suppose that
+on each bounded range `y ∈ [-R, R]` the coefficient `A(x, y)` is `α`-Hölder in `x ∈ [x₀, x₁]`
+uniformly in `y` and Lipschitz in `y` uniformly in `x`, with constants depending on `R`. Let `F`
+be `α`-Hölder on `[x₀, x₁]`, let `f ∈ L^q(x₀, x₁)`, and let `u ∈ W^{1,p}(x₀, x₁)` solve
+`-(A(x, u) u')' = f + F'` weakly,
+
+`∫ A(t, ū t) u' φ' = ∫ f φ - ∫ F φ'` for every `φ ∈ C_c^∞(x₀, x₁)`,
+
+where `ū` is its continuous representative, and let the equation be nondegenerate along the
+solution, `A(t, ū t) ≠ 0` on `[x₀, x₁]`. Then `ū` agrees on `[x₀, x₁]` with a `C¹` function whose
+derivative is `β`-Hölder on `[x₀, x₁]`. The largest admissible exponent is
+`β = min α (1 - 1 / q)`, that of the linear equation with an `α`-Hölder coefficient
+(`TauCeti.PDE.exists_contDiff_eq_intervalRepresentativeL_and_holderOnWith_deriv`). -/
+theorem exists_contDiff_eq_intervalRepresentativeL_and_holderOnWith_deriv_quasilinear
+    (hx : x₀ < x₁) {α β KF : ℝ≥0} (hα : 0 < α) (hβα : β ≤ α)
+    (hAx : ∀ R : ℝ, ∃ Kx : ℝ≥0, ∀ y ∈ Icc (-R) R,
+      HolderOnWith Kx α (fun t => A t y) (Icc x₀ x₁))
+    (hAy : ∀ R : ℝ, ∃ L : ℝ≥0, ∀ t ∈ Icc x₀ x₁, LipschitzOnWith L (A t) (Icc (-R) R))
+    (hF : HolderOnWith KF α F (Icc x₀ x₁)) {q : ENNReal} (hq : 1 ≤ q)
+    (hβq : (β : ℝ) ≤ 1 - 1 / q.toReal) (hf : MemLp f q (volume.restrict (Ioo x₀ x₁)))
+    {u : W1p volume ⟨Ioo x₀ x₁, isOpen_Ioo⟩ p}
+    (hA0 : ∀ t : Icc x₀ x₁, A t (W1p.intervalRepresentativeL hx u t) ≠ 0)
+    (hu : ∀ φ : 𝓓(⟨Ioo x₀ x₁, isOpen_Ioo⟩, ℝ),
+      ∫ t in Ioo x₀ x₁, A t (W1p.intervalRepresentativeL hx u (projIcc x₀ x₁ hx.le t)) *
+          W1p.gradient u t * deriv φ t =
+        (∫ t in Ioo x₀ x₁, f t * φ t) - ∫ t in Ioo x₀ x₁, F t * deriv φ t) :
+    ∃ w : ℝ → ℝ, ContDiff ℝ 1 w ∧
+      (∀ t : Icc x₀ x₁, W1p.intervalRepresentativeL hx u t = w t) ∧
+      ∃ C, HolderOnWith C β (deriv w) (Icc x₀ x₁) := by
+  have : IsFiniteMeasure (volume.restrict (Ioo x₀ x₁)) := Real.isFiniteMeasure_restrict_Ioo x₀ x₁
+  set ū := W1p.intervalRepresentativeL hx u
+  set a : ℝ → ℝ := fun t => A t (ū (projIcc x₀ x₁ hx.le t))
+  -- Only the values of `A` on the range `[-R, R]` of `ū` enter.
+  set R := ‖ū‖
+  have hūR : ∀ t, ū t ∈ Icc (-R) R := fun t => abs_le.1 (ū.norm_coe_le_norm t)
+  obtain ⟨Kx, hKx⟩ := hAx R
+  obtain ⟨L, hL⟩ := hAy R
+  -- The frozen coefficient `a = A(·, ū)` is continuous, so `ū` is `C¹`, hence Lipschitz.
+  have haC : ContinuousOn a (Icc x₀ x₁) :=
+    (continuousOn_prod_of_continuousOn_lipschitzOnWith' (Function.uncurry A) L hL
+      fun y hy => (hKx y hy).continuousOn hα).comp
+      (continuousOn_id.prodMk (ū.continuous.comp continuous_projIcc).continuousOn)
+      fun t ht => ⟨ht, hūR _⟩
+  have ha0 : ∀ t ∈ Icc x₀ x₁, a t ≠ 0 := fun t ht => by
+    simpa [a, projIcc_of_mem hx.le ht] using hA0 ⟨t, ht⟩
+  obtain ⟨-, w, hw, hwū, -⟩ := exists_contDiff_eq_intervalRepresentativeL_and_deriv_eq hx haC ha0
+    (hf.integrable hq) (hF.continuousOn hα) hu
+  obtain ⟨Kw, hKw⟩ :=
+    hw.contDiffOn.exists_lipschitzOnWith one_ne_zero (convex_Icc x₀ x₁) isCompact_Icc
+  -- On the bounded interval every exponent can be lowered to `min α 1`, and then the frozen
+  -- coefficient, a Lipschitz function of a Lipschitz function, is `min α 1`-Hölder.
+  have hwR : MapsTo w (Icc x₀ x₁) (Icc (-R) R) := fun t ht => by
+    rw [← hwū ⟨t, ht⟩]
+    exact hūR _
+  have haH := HolderOnWith.superposition (A := A)
+    ((holderOnWith_one.2 hKw).of_le_Icc (min_le_right α 1)) hwR
+    (fun y hy => (hKx y hy).of_le_Icc (min_le_left α 1)) hL
+  have hβ1 : β ≤ 1 := by
+    have : (β : ℝ) ≤ 1 := hβq.trans (sub_le_self _ (by positivity))
+    exact_mod_cast this
+  exact exists_contDiff_eq_intervalRepresentativeL_and_holderOnWith_deriv_of_ne_zero hx
+    (lt_min hα one_pos) (le_min hβα hβ1) hq hβq
+    (haH.congr fun t ht => by
+      simp only [a, projIcc_of_mem hx.le ht]
+      exact congrArg (A t) (hwū ⟨t, ht⟩).symm) ha0
+    (hF.of_le_Icc (min_le_left α 1)) hf hu
 
 /-- **The second derivative is Hölder.** If `w` is `C¹` with `w' = G / A(·, w)` on `[x₀, x₁]`,
 where `A` and `G` are `C¹` and `A(·, w)` does not vanish there, then the expression
