@@ -39,9 +39,9 @@ The kernel of the extension consists of the torus points `T_D(s)` with `s` trivi
 the points of `Hom(Λ(D)/Λ(E), Kˣ)`. Indeed, if `e T_D(s)` is in the kernel, with `e = ψ_D(x)`,
 then `ψ_E(x)` is a torus point of `E`, so `x` is a torus element of `St` and `e` is a torus point
 of `D`. So the kernel is central and finite, and it is the centre when `Λ(E)` is the root lattice,
-as for the comparison from `G_sc(t)` to the adjoint form. When the lattices are equal the
-extension is an isomorphism `E_D(K) ≃* E_E(K)`. For `SL₂ → PGL₂` the kernel is `{±1}` over `ℚ`
-and trivial over `𝔽₂`.
+as for the comparison from the simply connected datum to the adjoint (Geck) datum. When the
+lattices are equal the extension is an isomorphism `E_D(K) ≃* E_E(K)`. For `SL₂ → PGL₂` the
+kernel is `{±1}` over `ℚ` and trivial over `𝔽₂`.
 
 ## Main definitions
 
@@ -406,8 +406,8 @@ theorem mem_ker_elementaryComparison_iff (g : D.elementarySubgroup K) :
 
 /-- **When `Λ(E)` is the root lattice, the kernel of the extended comparison is the centre** of
 `E_D(K)`, the group `Hom(Λ(D)/Q, Kˣ)`. This applies to the adjoint datum
-(`TauCeti.DynkinType.geckChevalleyDatum_weightLattice`), so that the comparison from `G_sc(t)` to
-the adjoint form has kernel the centre `Hom(P/Q, Kˣ)`. -/
+(`TauCeti.DynkinType.geckChevalleyDatum_weightLattice`), so that for `D` simply connected the
+comparison from `E_D(K)` to the points of the adjoint datum has kernel the centre `Hom(P/Q, Kˣ)`. -/
 theorem ker_extendedElementaryComparison_eq_center
     (hE : E.weightLattice ≤ (t.simplyConnectedRootDatum ht).rootSpan ℤ) :
     (extendedElementaryComparison K E h).ker =
