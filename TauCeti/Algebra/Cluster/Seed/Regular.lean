@@ -334,6 +334,12 @@ theorem IsGenerating.isUnit_exchangeElement {s : Seed cC row 1 B} (hs : s.IsGene
     exact (hs.isUnit_exchangeElement_iff k).mpr
       (s.state.isRegular_exchangeNumerator_of_matrix_ne_zero cC hi)
 
+/-- Admissible generating classical seeds over a commutative ring form a total class. -/
+theorem isTotal_isGenerating_admissible [DecidableEq K] :
+    IsTotal {s : Seed cC row 1 B | s.IsGenerating ∧ s.Admissible} where
+  isUnit_exchangeElement {_} hs k := hs.1.isUnit_exchangeElement hs.2 k
+  mem_of_isMutation {_ _ _} hs h := ⟨h.isGenerating hs.1, h.admissible_iff.mpr hs.2⟩
+
 end CommRing
 
 end TauCeti.Seed
