@@ -157,20 +157,13 @@ theorem tridiagonalToeplitz_mulVec_of_zero_boundary {n : ℕ} (a b : R) {w : ℕ
     (hₙ : w (n + 1) = 0) (i : Fin n) :
     (tridiagonalToeplitz n a b *ᵥ fun k : Fin n ↦ w (k + 1)) i =
       a * w (i + 1) + b * w i + b * w (i + 2) := by
-  -- The summand of the matrix-vector product, indexed by `m = k + 1 ∈ [0, n + 1]`.
-  let H : ℕ → R := fun m ↦ (if m = i + 1 then a * w m else 0) + (if m = i then b * w m else 0) +
-    (if m = i + 2 then b * w m else 0)
-  have hH (k : Fin n) : tridiagonalToeplitz n a b i k * w (k + 1) = H (k + 1) := by
-    rw [tridiagonalToeplitz_apply]
-    simp only [H, Fin.ext_iff]
-    split_ifs <;> first | omega | simp
-  have hsum : ∑ m ∈ range (n + 2), H m = ∑ k ∈ range n, H (k + 1) := by
-    rw [sum_range_succ, sum_range_succ']
-    simp [H, h₀, hₙ]
-  simp only [mulVec, dotProduct, hH]
-  rw [Fin.sum_univ_eq_sum_range (fun k ↦ H (k + 1)), ← hsum]
-  simp only [H, sum_add_distrib, sum_ite_eq', mem_range]
-  rw [ite_eq_left (by omega), ite_eq_left (by omega), ite_eq_left (by omega)]
+  -- Reduce to the rows of the Jacobi matrix, applied to the shifted sequence `k ↦ w (k + 1)`.
+  rw [tridiagonalToeplitz_def]
+  obtain ⟨_ | m, hm⟩ := i
+  · rw [jacobiMatrix_mulVec_apply_zero (w := fun k ↦ w (k + 1)) _ _ _ hₙ hm, h₀]
+    ring
+  · rw [jacobiMatrix_mulVec_apply_succ (w := fun k ↦ w (k + 1)) _ _ _ hₙ hm]
+    ring
 
 end Ring
 
