@@ -283,7 +283,7 @@ theorem ideal_span_absNorm_eq_self (J : Ideal (𝓞 ℚ)) :
   rwa [← Ideal.map_symm, Ideal.map_span, Set.image_singleton, map_natCast,
     Ideal.comap_map_of_bijective _ Rat.ringOfIntegersEquiv.bijective] at h'
 
-/-- The absolute norm is injective on the ideals of `𝓞 ℚ`: there is exactly one ideal of each
+/-- The absolute norm is injective on the ideals of `𝓞 ℚ`: there is at most one ideal of each
 absolute norm. -/
 theorem absNorm_injective : Function.Injective (Ideal.absNorm : Ideal (𝓞 ℚ) → ℕ) :=
   fun I J h ↦ by
