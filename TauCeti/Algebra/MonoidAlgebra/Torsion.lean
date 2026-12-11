@@ -65,6 +65,11 @@ scaled by the inverse of the subgroup order. -/
 noncomputable def groupAlgebraSubgroupAverage (P : Subgroup G) [Fintype P] : k[G] :=
   (Fintype.card P : k)⁻¹ • subgroupCharSum (1 : G →* k) P
 
+/-- The subgroup average is the subgroup norm divided by the subgroup order. -/
+theorem groupAlgebraSubgroupAverage_def (P : Subgroup G) [Fintype P] :
+    groupAlgebraSubgroupAverage k P = (Fintype.card P : k)⁻¹ • subgroupCharSum (1 : G →* k) P :=
+  (rfl)
+
 /-- Left multiplication by a member of a finite subgroup fixes its normalized subgroup
 average. -/
 @[simp]
