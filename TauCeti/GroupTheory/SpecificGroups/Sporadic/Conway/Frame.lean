@@ -35,7 +35,7 @@ Neither the length of the orbit nor a generating set of `Co₀` is determined he
   lattice fixes the frame class exactly when it lies in the monomial subgroup.
 * `TauCeti.Sporadic.Co1.stabilizer_leechFrameClass`: the stabilizer of the frame class in `Co₁` is
   the image of the monomial subgroup.
-* `TauCeti.Sporadic.Co0.index_monomialSubgroup` and
+* `TauCeti.Sporadic.Co0.index_monomialSubgroup_eq_ncard_orbit_leechFrameClass` and
   `TauCeti.Sporadic.Co0.natCard_eq_mul_ncard_orbit_leechFrameClass`: the index of the monomial
   subgroup and the order of `Co₀` in terms of the orbit of the frame class.
 * `TauCeti.Sporadic.Co0.eq_top_of_monomialSubgroup_le`: the generation criterion.
@@ -168,7 +168,7 @@ namespace Co0
 
 /-- The index of the monomial subgroup `2¹² : M₂₄` in `Co₀` is the length of the orbit of the
 frame class. -/
-theorem index_monomialSubgroup :
+theorem index_monomialSubgroup_eq_ncard_orbit_leechFrameClass :
     monomialSubgroup.index = (MulAction.orbit Co1 leechFrameClass).ncard := by
   rw [← MulAction.index_stabilizer, Co1.stabilizer_leechFrameClass,
     Subgroup.index_map_eq _ (QuotientGroup.mk'_surjective _)
@@ -178,7 +178,8 @@ theorem index_monomialSubgroup :
 order `1002795171840 = 2¹² · |M₂₄|` times the length of the orbit of the frame class. -/
 theorem natCard_eq_mul_ncard_orbit_leechFrameClass :
     Nat.card Co0 = 1002795171840 * (MulAction.orbit Co1 leechFrameClass).ncard := by
-  rw [← index_monomialSubgroup, ← natCard_monomialSubgroup, Subgroup.card_mul_index]
+  rw [← index_monomialSubgroup_eq_ncard_orbit_leechFrameClass, ← natCard_monomialSubgroup,
+    Subgroup.card_mul_index]
 
 end Co0
 
