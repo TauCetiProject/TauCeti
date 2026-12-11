@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.Topology.MetricSpace.HausdorffDistance
 import Mathlib.Analysis.Normed.Module.Convex
-import TauCeti.Analysis.Normed.Module.FiniteSpan
+import TauCeti.Topology.MetricSpace.HausdorffDistance
 import TauCeti.Topology.Frontier
 
 /-!
@@ -118,6 +118,6 @@ theorem _root_.Bornology.IsBounded.infDist_le_iSup_infDist {F 𝕜 : Type*}
   obtain ⟨C, hC⟩ := hK.exists_norm_le
   refine le_ciSup (f := fun w : K ↦ infDist (w : F) (W : Set F)) ⟨C, ?_⟩ ⟨v, hv⟩
   rintro _ ⟨w, rfl⟩
-  exact (W.infDist_le_norm _).trans (hC w w.prop)
+  exact (infDist_le_norm_of_zero_mem W.zero_mem _).trans (hC w w.prop)
 
 end TauCeti

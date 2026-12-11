@@ -151,6 +151,25 @@ theorem expToCompletion_zero : d.expToCompletion ℒ 0 = 1 := by
   rw [projection_expToCompletion, map_zero, map_one]
   exact BCHGroup.exp_zero
 
+/-- The projection of a completed exponential is trivial exactly when its logarithm lies in
+the degree ideal at that cutoff. -/
+@[simp↓]
+theorem projection_expToCompletion_eq_one_iff_mem_degreeIdeal (k : ℕ) (x : L) :
+    CompletedGroup.projection k (d.expToCompletion ℒ x) = 1 ↔ x ∈ d.degreeIdeal ℒ k := by
+  rw [projection_expToCompletion]
+  -- The projection is typed in the categorical tower, while exp_zero uses the BCH group.
+  change BCHGroup.exp _ = (1 : BCHGroup (d.truncatedLie ℒ k)) ↔ _
+  rw [← BCHGroup.exp_zero, Equiv.apply_eq_iff_eq, LieIdeal.mkQ_eq_zero]
+
+/-- A nonzero homogeneous exponential is invisible precisely below its degree. -/
+theorem projection_expToCompletion_eq_one_iff {k : ℕ} {n : N} {x : L}
+    (hx : x ∈ ℒ n) (hx₀ : x ≠ 0) :
+    CompletedGroup.projection k (d.expToCompletion ℒ x) = 1 ↔ (k : ℤ) < d.degree n := by
+  rw [projection_expToCompletion_eq_one_iff_mem_degreeIdeal]
+  refine ⟨fun h => ?_, fun h => d.le_degreeIdeal ℒ h hx⟩
+  contrapose! hx₀
+  simpa only [DirectSum.decompose_of_mem_same ℒ hx] using (d.mem_degreeIdeal_iff ℒ).mp h n hx₀
+
 /-- The completed exponential sends negation to inversion. -/
 @[simp]
 theorem expToCompletion_neg (x : L) : d.expToCompletion ℒ (-x) = (d.expToCompletion ℒ x)⁻¹ := by

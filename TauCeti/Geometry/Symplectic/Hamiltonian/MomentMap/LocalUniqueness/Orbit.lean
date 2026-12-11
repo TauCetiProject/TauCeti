@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.EquivariantMomentMap.Pullb
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.LinearNormalForm
 public import TauCeti.Geometry.Symplectic.Manifold.RelativeMoser.Orbit
 import TauCeti.Geometry.Lie.Representation
-import TauCeti.Geometry.Lie.Subgroup.Stabilizer
 import TauCeti.Geometry.Manifold.GroupAction.EquivariantSlice
 import TauCeti.Topology.Algebra.ConstMulAction
 
@@ -132,10 +131,6 @@ theorem exists_partialDiffeomorph_apply_eq_of_symplecticSlice
   have := d.lieGroup
   have : ContMDiffSMul 𝓘(ℝ, (Lie.lieSubalgebraOfSubgroup (I := I) K).toSubmodule) I ∞ K G :=
     d.contMDiffSMul
-  have hF : finrank ℝ (Lie.lieSubalgebraOfSubgroup (I := I) K).toSubmodule =
-      finrank ℝ ((InfinitesimalAction.fundamental I G I₁ M₁).isotropy x₁) :=
-    Lie.finrank_lieSubalgebraOfSubgroup_stabilizer (I' := I₁)
-      BoundarylessManifold.isInteriorPoint x₁
   -- The linear slice: a `K`-invariant complement `V` of the orbit tangent space, on which `K` acts
   -- smoothly and linearly by the restricted tangent representation `ρV`.
   obtain ⟨V, ρV, hρV, hVc, hρVk⟩ :=
@@ -149,8 +144,9 @@ theorem exists_partialDiffeomorph_apply_eq_of_symplecticSlice
     (hμ₂.momentCocycle_eq_zero x₂) hstab hμ B hB fun k v ↦ by
       simpa using hBK k k.property (hstab ▸ k.property) v
   -- Moser's argument along the orbit realizes `A`.
-  obtain ⟨Ψ, hΨx, hΨx₁, hΨG, hΨσ, -⟩ := exists_equivariant_partialDiffeomorph_mfderiv_eq hσ₁c hσ₂c
-    hG₁ hG₂ (hσ₁.nondegenerate_bilinFormAt x₁) rfl (congrArg _ hstab) hF V.subtypeL
+  obtain ⟨Ψ, hΨx, hΨx₁, hΨG, hΨσ, -⟩ := exists_equivariant_partialDiffeomorph_mfderiv_eq
+    (F := (Lie.lieSubalgebraOfSubgroup (I := I) K).toSubmodule) hσ₁c hσ₂c hG₁ hG₂
+    (hσ₁.nondegenerate_bilinFormAt x₁) rfl (congrArg _ hstab) V.subtypeL
     Subtype.val_injective ((Submodule.range_subtype V).symm ▸ hVc) (fun k z ↦ hρVk k z) A
     (fun k v ↦ hAK k k.property v) hAG hA
   -- Restrict to where the moment maps agree.

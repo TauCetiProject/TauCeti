@@ -6,6 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Instances.ENNReal.Lemmas
+public import TauCeti.Topology.MetricSpace.HausdorffDistance
+
+import TauCeti.Data.ENNReal.Operations
 
 /-!
 # Metric couplings of two extended pseudometric spaces
@@ -65,9 +68,16 @@ coupling or identically `∞`.
   the two inclusion isometries and compactness for the glued pseudometric.
 * `TauCeti.IsMetricCoupling.continuous`: joint continuity of the cross distances.
 * `TauCeti.IsMetricCoupling.isOpen_setOf_exists_lt`: cross thickenings are open.
+* `TauCeti.IsMetricCoupling.hausdorffEDist_range_inl_inr` and
+  `TauCeti.IsMetricCoupling.hausdorffEDist_comp_le`: the Hausdorff edistance between the two
+  carriers, and its subadditivity under composition.
 
 ## References
 
+* R. Abraham, J.-F. Delmas and P. Hoscheit, *A note on the Gromov–Hausdorff–Prokhorov distance
+  between (locally) compact metric measure spaces*, Electron. J. Probab. 18 (2013), paper
+  no. 14; read in arXiv:1202.5464v1, Lemma 4.2, p. 7, for
+  `TauCeti.IsMetricCoupling.hausdorffEDist_comp_le`.
 * K.-T. Sturm, *On the geometry of metric measure spaces. I*, Acta Math. 196 (2006), 65--131,
   §3.1, where a pseudometric on `X ⊔ Y` restricting to the two given metrics is called a coupling
   of them.
@@ -341,6 +351,33 @@ theorem comp (hf : IsMetricCoupling f) (hg : IsMetricCoupling g) :
       _ ≤ g y z + (edist y y' + g y' z') := by gcongr; exact hg.le_edist_add_left y y' z'
       _ ≤ g y z + ((f x y + f x y') + g y' z') := by gcongr; exact hf.edist_right_le x y y'
       _ = f x y + g y z + (f x y' + g y' z') := by ring
+
+open Metric Set in
+/-- **The Hausdorff term of a metric coupling.** In `X ⊕ Y` glued by `f`, the Hausdorff edistance
+between the two carriers is `max (⨆ x, ⨅ y, f x y) (⨆ y, ⨅ x, f x y)`. -/
+theorem hausdorffEDist_range_inl_inr (hf : IsMetricCoupling f) :
+    letI := hf.pseudoEMetricSpace
+    hausdorffEDist (range (Sum.inl : X → X ⊕ Y)) (range Sum.inr) =
+      max (⨆ x, ⨅ y, f x y) (⨆ y, ⨅ x, f x y) := by
+  let := hf.pseudoEMetricSpace
+  rw [hausdorffEDist_range_eq_max]
+  simp only [hf.pseudoEMetricSpace_edist_inl_inr]
+
+open Metric Set in
+/-- The Hausdorff edistance between the carriers for a composite coupling is at most the sum of
+those for the two couplings. This is the Hausdorff part of the proof of
+Abraham–Delmas–Hoscheit, Lemma 4.2 (arXiv:1202.5464v1, p. 7), through
+`ENNReal.max_iSup_iInf_comp_le`. -/
+theorem hausdorffEDist_comp_le (hf : IsMetricCoupling f) (hg : IsMetricCoupling g) :
+    letI := (hf.comp hg).pseudoEMetricSpace
+    hausdorffEDist (range (Sum.inl : X → X ⊕ Z)) (range Sum.inr) ≤
+      (letI := hf.pseudoEMetricSpace
+       hausdorffEDist (range (Sum.inl : X → X ⊕ Y)) (range Sum.inr)) +
+      (letI := hg.pseudoEMetricSpace
+       hausdorffEDist (range (Sum.inl : Y → Y ⊕ Z)) (range Sum.inr)) := by
+  let := (hf.comp hg).pseudoEMetricSpace
+  simp only [hausdorffEDist_range_inl_inr]
+  exact ENNReal.max_iSup_iInf_comp_le
 
 end IsMetricCoupling
 
