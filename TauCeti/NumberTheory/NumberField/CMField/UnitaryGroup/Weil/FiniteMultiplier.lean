@@ -77,8 +77,8 @@ elements supported at a set of places.
   `TauCeti.WeilData.norm_finMultiplier_sq_eq_relIndexLattice`,
   `TauCeti.WeilData.finitePart_upsilon_det_mul_finMultiplier`,
   `TauCeti.WeilData.finMultiplier_eq_of_mem_supportedOn`: the laws on `G_f`.
-* `TauCeti.WeilData.finMultiplier_div_nonneg_of_conjPlace_ne`: at a place `w ≠ conj w`, for `a`
-  and `s` supported on `{w, conj w}`, `Δ_f(a) / Δ_f(a s) / Δ_f(s⁻¹)` is a nonnegative real.
+* `TauCeti.WeilData.finMultiplier_div_nonneg_of_mem_supportedOn`: for `S` disjoint from `conj S`
+  and `a`, `s` supported on `S ∪ conj S`, `Δ_f(a) / Δ_f(a s) / Δ_f(s⁻¹)` is a nonnegative real.
 * `TauCeti.WeilData.exists_finitePart_adelicChar_eq_neg_pow`,
   `TauCeti.WeilData.exists_finMultiplier_eq_neg_pow`: at a place `w = conj w` whose residue field
   has `r²` elements, `χ_𝔸` of a finite idele that is integral at `w` and `1` elsewhere, and
@@ -99,10 +99,11 @@ class `glMultiplier g ∈ 𝔸_f^× / Ô^×`, the invariance under transposition
 the bases of `Ôⁿ ∩ gᵀÔⁿ` and `Ôⁿ + gᵀÔⁿ`, and the support formula from cutting along the
 indicators of `S` and `conj S`.
 
-`finMultiplier_div_nonneg_of_conjPlace_ne` and `exists_finMultiplier_eq_neg_pow` are ported from
-`New.stdLattice.finMultiplier_div_nonneg_of_isSplit` and
+`finMultiplier_div_nonneg_of_mem_supportedOn` and `exists_finMultiplier_eq_neg_pow` are ported
+from `New.stdLattice.finMultiplier_div_nonneg_of_isSplit` and
 `New.stdLattice.exists_finMultiplier_eq_neg_pow` in `src/Lib/Weil/Construction/FiniteCocycle.lean`
-of the same repository and commit. The first follows from the support formula. For the second,
+of the same repository and commit. The first, stated there for one split place, follows from the
+support formula for any `S` disjoint from `conj S`. For the second,
 the source evaluates its multiplier at a uniformizer place by place; here the cut along `w` of a
 saturating matrix of `g` is saturating for `g`, so `Δ_f(g) = χ_𝔸(δ)` for a finite idele `δ`
 concentrated at `w`, and `χ_𝔸` is `-r` at a uniformizer of `E_w` by main's
@@ -329,22 +330,20 @@ theorem finMultiplier_eq_of_mem_supportedOn {S : Set (HeightOneSpectrum (𝓞 E)
   ring
 
 open scoped ComplexOrder in
-/-- **The multipliers at a place moved by conjugation.** Let `w` be a finite place with
-`conj w ≠ w`, and let `a`, `s ∈ G_f` be supported on `{w, conj w}`. Then
+/-- **The multipliers on places moved by conjugation.** Let `S` be a set of finite places disjoint
+from its conjugate `conj S`, and let `a`, `s ∈ G_f` be supported on `S ∪ conj S`. Then
 `Δ_f(a) / Δ_f(a s) / Δ_f(s⁻¹)` is a nonnegative real number. -/
-theorem finMultiplier_div_nonneg_of_conjPlace_ne {w : HeightOneSpectrum (𝓞 E)}
-    (hw : w.conjPlace ≠ w) {a s : finiteAdelicUnitaryGroup E n}
-    (ha : a ∈ finiteAdelicUnitaryGroup.supportedOn E n ({w} ∪ conjPlace ⁻¹' {w}))
-    (hs : s ∈ finiteAdelicUnitaryGroup.supportedOn E n ({w} ∪ conjPlace ⁻¹' {w})) :
+theorem finMultiplier_div_nonneg_of_mem_supportedOn {S : Set (HeightOneSpectrum (𝓞 E))}
+    (hS : Disjoint S (HeightOneSpectrum.conjPlace ⁻¹' S)) {a s : finiteAdelicUnitaryGroup E n}
+    (ha : a ∈ finiteAdelicUnitaryGroup.supportedOn E n (S ∪ HeightOneSpectrum.conjPlace ⁻¹' S))
+    (hs : s ∈ finiteAdelicUnitaryGroup.supportedOn E n (S ∪ HeightOneSpectrum.conjPlace ⁻¹' S)) :
     0 ≤ W.finMultiplier (a : GL n 𝔸ᶠ[E]) / W.finMultiplier ((a : GL n 𝔸ᶠ[E]) * (s : GL n 𝔸ᶠ[E])) /
       W.finMultiplier (s : GL n 𝔸ᶠ[E])⁻¹ := by
-  have hS : Disjoint {w} (conjPlace ⁻¹' {w}) := by
-    simpa [Set.disjoint_singleton_left, eq_comm] using hw
-  have he := isIdempotentElem_indicatorOne (K := E) {w}
-  -- the phase `x ↦ conj χ_𝔸(det x)` of the cut along `w` is multiplicative
+  have he := isIdempotentElem_indicatorOne (K := E) S
+  -- the phase `x ↦ conj χ_𝔸(det x)` of the cut along `S` is multiplicative
   set χ : GL n 𝔸ᶠ[E] →* ℂˣ := W.adelicChar.finitePart.toMonoidHom.comp (det.comp he.cutGL)
   have h_eq {x : finiteAdelicUnitaryGroup E n}
-      (hx : x ∈ finiteAdelicUnitaryGroup.supportedOn E n ({w} ∪ conjPlace ⁻¹' {w})) :
+      (hx : x ∈ finiteAdelicUnitaryGroup.supportedOn E n (S ∪ HeightOneSpectrum.conjPlace ⁻¹' S)) :
       W.finMultiplier (x : GL n 𝔸ᶠ[E]) =
         (‖W.finMultiplier (he.cutGL (x : GL n 𝔸ᶠ[E]))‖ ^ 2 : ℝ) * conj (χ x : ℂ) := by
     rw [W.finMultiplier_eq_of_mem_supportedOn hS hx]
