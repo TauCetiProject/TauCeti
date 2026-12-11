@@ -25,10 +25,14 @@ is the map induced by the compatible pair formed by the projection `G → G ⧸ 
 `1 → H¹(G ⧸ N, Aᴺ) → H¹(G, A) → H¹(N, A)`,
 
 an exact sequence of pointed sets: inflation is injective, and a class restricts to the base
-point of `H¹(N, A)` exactly when it is inflated.
+point of `H¹(N, A)` exactly when it is inflated. Inflation therefore identifies `H¹(G ⧸ N, Aᴺ)`
+with the fibre of restriction over the base point. At the level of cocycles, descent identifies the
+cocycles of `G` trivial on `N` with the cocycles of `G ⧸ N` valued in `Aᴺ`.
 
 For `G` compact and `A` discrete this gives the reduction of `H¹(G, A)` to finite quotients:
 every class is inflated from `G ⧸ U` for an open normal subgroup `U`, and `G ⧸ U` is finite.
+Finitely many classes, with possibly different discrete coefficient groups, are inflated from a
+common such quotient.
 Together with the injectivity of inflation, `H¹(G, A)` is the union of the injective images of
 the sets `H¹(G ⧸ U, Aᵁ)`. For a profinite Galois group this is the reduction of continuous Galois
 cohomology to the cohomology of finite Galois extensions. The transition maps between the finite
@@ -47,6 +51,10 @@ injectivity of inflation then gives the identity, composition, and injectivity l
 * `TauCeti.NonabelianH1.transition`: refinement from `G ⧸ N` to `G ⧸ M` for `M ≤ N`.
 * `TauCeti.NonabelianH1.Cocycle.descend`: the cocycle of `G ⧸ N` with values in `Aᴺ` induced by a
   cocycle trivial on `N`.
+* `TauCeti.NonabelianH1.Cocycle.descendEquiv`: descent as a bijection from the cocycles trivial
+  on `N`, with inverse inflation.
+* `TauCeti.NonabelianH1.inflNeutralEquiv`: inflation as a bijection from `H¹(G ⧸ N, Aᴺ)` onto the
+  classes of `H¹(G, A)` restricting to the base point of `H¹(N, A)`.
 
 ## Main results
 
@@ -57,6 +65,8 @@ injectivity of inflation then gives the identity, composition, and injectivity l
   inflated.
 * `TauCeti.NonabelianH1.exists_mem_range_infl`: for `G` compact and `A` discrete, every class is
   inflated from the quotient by an open normal subgroup.
+* `TauCeti.NonabelianH1.Cocycle.exists_openNormalSubgroup_forall_apply_eq_one`: for `G` compact,
+  finitely many cocycles with discrete coefficients are trivial on one open normal subgroup.
 
 ## References
 
@@ -155,6 +165,53 @@ theorem ext_quotientMk {d d' : Cocycle (G ⧸ N) (FixedPoints.subgroup N A)}
     (h : ∀ g : G, (d g : A) = d' g) : d = d' :=
   ext fun q ↦ by
     induction q using QuotientGroup.induction_on with | H g => exact Subtype.ext (h g)
+
+variable {N} in
+/-- The inflation of a cocycle of `G ⧸ N` with values in `Aᴺ` is trivial on `N`. -/
+theorem map_quotientMk_apply_of_mem (d : Cocycle (G ⧸ N) (FixedPoints.subgroup N A)) {n : G}
+    (hn : n ∈ N) :
+    d.map (Subgroup.quotientMkContinuousMonoidHom N) (ContinuousMonoidHom.subgroupSubtype _)
+      (subgroupSubtype_quotientMk_smul N) n = 1 := by
+  simp [(QuotientGroup.eq_one_iff n).mpr hn]
+
+/-- Descending the inflation of a cocycle of `G ⧸ N` recovers that cocycle. -/
+@[simp]
+theorem descend_map (d : Cocycle (G ⧸ N) (FixedPoints.subgroup N A))
+    (hd : ∀ n ∈ N, d.map (Subgroup.quotientMkContinuousMonoidHom N)
+      (ContinuousMonoidHom.subgroupSubtype _) (subgroupSubtype_quotientMk_smul N) n = 1) :
+    (d.map (Subgroup.quotientMkContinuousMonoidHom N) (ContinuousMonoidHom.subgroupSubtype _)
+      (subgroupSubtype_quotientMk_smul N)).descend N hd = d :=
+  ext_quotientMk fun g ↦ by simp
+
+/-- The trivial cocycle descends to the trivial cocycle. -/
+@[simp]
+theorem descend_one (h : ∀ n ∈ N, (1 : Cocycle G A) n = 1) :
+    (1 : Cocycle G A).descend N h = 1 :=
+  ext_quotientMk fun g ↦ by simp
+
+/-- **Descent of cocycles**: the cocycles of `G` trivial on `N` correspond to the cocycles of
+`G ⧸ N` with values in `Aᴺ`. The forward map is `TauCeti.NonabelianH1.Cocycle.descend`, and the
+inverse is inflation, composition with the projection `G → G ⧸ N`. -/
+def descendEquiv :
+    {f : Cocycle G A // ∀ n ∈ N, f n = 1} ≃ Cocycle (G ⧸ N) (FixedPoints.subgroup N A) where
+  toFun f := f.val.descend N f.property
+  invFun d := ⟨d.map (Subgroup.quotientMkContinuousMonoidHom N)
+    (ContinuousMonoidHom.subgroupSubtype _) (subgroupSubtype_quotientMk_smul N),
+    fun _ hn ↦ map_quotientMk_apply_of_mem d hn⟩
+  left_inv f := Subtype.ext (map_descend N f.property)
+  right_inv d := descend_map N d _
+
+@[simp]
+theorem descendEquiv_apply (f : {f : Cocycle G A // ∀ n ∈ N, f n = 1}) :
+    descendEquiv N f = f.val.descend N f.property :=
+  (rfl)
+
+@[simp]
+theorem coe_descendEquiv_symm_apply (d : Cocycle (G ⧸ N) (FixedPoints.subgroup N A)) :
+    ((descendEquiv N).symm d : Cocycle G A) =
+      d.map (Subgroup.quotientMkContinuousMonoidHom N) (ContinuousMonoidHom.subgroupSubtype _)
+        (subgroupSubtype_quotientMk_smul N) :=
+  (rfl)
 
 end Cocycle
 
@@ -327,7 +384,21 @@ theorem res_infl (c : NonabelianH1 (G ⧸ N) (FixedPoints.subgroup N A)) : res N
   induction c using induction_on with | mk f =>
   rw [infl_mk, res_mk, mk_eq_one_iff]
   refine ⟨1, fun n ↦ ?_⟩
-  simp [(QuotientGroup.eq_one_iff (n : G)).mpr n.property]
+  simpa using Cocycle.map_quotientMk_apply_of_mem f n.property
+
+omit [N.Normal] in
+/-- **Gauge normalization on a subgroup**: if the class of `f` restricts to the base point of
+`H¹(N, A)`, then a twist of `f` is trivial on `N`. The subgroup `N` need not be normal. -/
+theorem Cocycle.exists_twist_forall_mem_eq_one [ContinuousMul A] [ContinuousSMul G A]
+    {f : Cocycle G A} (h : res N (NonabelianH1.mk f) = 1) : ∃ a : A, ∀ n ∈ N, f.twist a n = 1 := by
+  rw [res_mk] at h
+  obtain ⟨a, ha⟩ := mk_eq_one_iff.mp h
+  refine ⟨a⁻¹, fun n hn ↦ ?_⟩
+  have hn := ha ⟨n, hn⟩
+  simp only [Cocycle.map_apply, ContinuousMonoidHom.subgroupSubtype_apply,
+    ContinuousMonoidHom.id_toFun] at hn
+  rw [Cocycle.twist_apply, hn]
+  simp [smul_inv']
 
 /-- **Inflation–restriction**: a class restricts to the base point of `H¹(N, A)` exactly when it is
 inflated from `H¹(G ⧸ N, Aᴺ)`. -/
@@ -335,26 +406,97 @@ theorem res_eq_one_iff [ContinuousMul A] [ContinuousSMul G A] {c : NonabelianH1 
     res N c = 1 ↔ c ∈ Set.range (infl N) := by
   refine ⟨fun h ↦ ?_, fun ⟨c', hc'⟩ ↦ hc' ▸ res_infl N c'⟩
   induction c using induction_on with | mk f =>
-  rw [res_mk] at h
-  obtain ⟨a, ha⟩ := mk_eq_one_iff.mp h
-  -- Twisting by `a⁻¹` makes the cocycle trivial on `N`, so that it descends to `G ⧸ N`.
-  have hf : ∀ n ∈ N, f.twist a⁻¹ n = 1 := fun n hn ↦ by
-    have hn := ha ⟨n, hn⟩
-    simp only [Cocycle.map_apply, ContinuousMonoidHom.subgroupSubtype_apply,
-      ContinuousMonoidHom.id_toFun] at hn
-    rw [Cocycle.twist_apply, hn]
-    simp [smul_inv']
-  exact ⟨mk ((f.twist a⁻¹).descend N hf), by rw [infl_mk_descend, mk_twist]⟩
+  obtain ⟨a, hf⟩ := Cocycle.exists_twist_forall_mem_eq_one N h
+  exact ⟨mk ((f.twist a).descend N hf), by rw [infl_mk_descend, mk_twist]⟩
+
+/-- A class restricting to the base point of `H¹(N, A)` is inflated from exactly one class of
+`H¹(G ⧸ N, Aᴺ)`. -/
+theorem existsUnique_infl_eq_of_res_eq_one [ContinuousMul A] [ContinuousSMul G A]
+    {c : NonabelianH1 G A} (h : res N c = 1) :
+    ∃! c' : NonabelianH1 (G ⧸ N) (FixedPoints.subgroup N A), infl N c' = c :=
+  let ⟨c', hc'⟩ := (res_eq_one_iff N).mp h
+  ⟨c', hc', fun _ hc'' ↦ infl_injective N (hc''.trans hc'.symm)⟩
+
+section NeutralFiber
+
+variable [ContinuousMul A] [ContinuousSMul G A]
+
+/-- **Inflation onto the neutral restriction fibre**: inflation identifies `H¹(G ⧸ N, Aᴺ)` with the
+classes of `H¹(G, A)` restricting to the base point of `H¹(N, A)`. It is not a bijection onto
+all of `H¹(G, A)`. -/
+noncomputable def inflNeutralEquiv :
+    NonabelianH1 (G ⧸ N) (FixedPoints.subgroup N A) ≃ {c : NonabelianH1 G A // res N c = 1} :=
+  Equiv.ofBijective (fun c ↦ ⟨infl N c, res_infl N c⟩)
+    ⟨fun _ _ h ↦ infl_injective N (congrArg Subtype.val h), fun c ↦
+      let ⟨c', hc'⟩ := (res_eq_one_iff N).mp c.property
+      ⟨c', Subtype.ext hc'⟩⟩
+
+@[simp]
+theorem coe_inflNeutralEquiv_apply (c : NonabelianH1 (G ⧸ N) (FixedPoints.subgroup N A)) :
+    (inflNeutralEquiv N c : NonabelianH1 G A) = infl N c :=
+  (rfl)
+
+/-- The inverse of `TauCeti.NonabelianH1.inflNeutralEquiv` sends an inflated class back to its
+source. -/
+@[simp]
+theorem inflNeutralEquiv_symm_apply_infl
+    (c : NonabelianH1 (G ⧸ N) (FixedPoints.subgroup N A)) :
+    (inflNeutralEquiv N).symm ⟨infl N c, res_infl N c⟩ = c :=
+  (inflNeutralEquiv N).symm_apply_apply c
+
+/-- Inflating the inverse image of a class of the neutral restriction fibre recovers that class. -/
+@[simp]
+theorem infl_inflNeutralEquiv_symm_apply (c : {c : NonabelianH1 G A // res N c = 1}) :
+    infl N ((inflNeutralEquiv N).symm c) = c :=
+  congrArg Subtype.val ((inflNeutralEquiv N).apply_symm_apply c)
+
+/-- Inflation onto the neutral restriction fibre preserves the base point. -/
+@[simp]
+theorem inflNeutralEquiv_one :
+    inflNeutralEquiv N (1 : NonabelianH1 (G ⧸ N) (FixedPoints.subgroup N A)) = ⟨1, res_one N⟩ :=
+  Subtype.ext (infl_one N)
+
+@[simp]
+theorem inflNeutralEquiv_symm_one :
+    (inflNeutralEquiv N).symm ⟨(1 : NonabelianH1 G A), res_one N⟩ = 1 :=
+  (inflNeutralEquiv N).symm_apply_eq.mpr (inflNeutralEquiv_one N).symm
+
+end NeutralFiber
+
+section Compact
+
+variable [IsTopologicalGroup G] [CompactSpace G] {ι : Type*} [Finite ι] {B : ι → Type*}
+  [∀ i, Group (B i)] [∀ i, TopologicalSpace (B i)] [∀ i, DiscreteTopology (B i)]
+  [∀ i, MulDistribMulAction G (B i)]
+
+/-- **Simultaneous killing**: for `G` compact, finitely many cocycles with discrete coefficients
+are all trivial on a single open normal subgroup. The coefficient groups may vary and need not be
+finite. -/
+theorem Cocycle.exists_openNormalSubgroup_forall_apply_eq_one (f : ∀ i, Cocycle G (B i)) :
+    ∃ U : OpenNormalSubgroup G, ∀ i, ∀ n ∈ U, f i n = 1 := by
+  obtain ⟨U, hU⟩ := IsTopologicalGroup.exist_openNormalSubgroup_sub_clopen_nhds_of_one
+    (isClopen_iInter_of_finite fun i ↦ (isClopen_discrete {1}).preimage (f i).continuous)
+    (Set.mem_iInter.mpr fun i ↦ by simp)
+  exact ⟨U, fun i n hn ↦ Set.mem_iInter.mp (hU hn) i⟩
+
+/-- For `G` compact, finitely many classes with discrete coefficients are all inflated from the
+quotient by a single open normal subgroup `U`. Such a quotient is finite
+(`Subgroup.quotient_finite_of_isOpen`). -/
+theorem exists_forall_mem_range_infl (c : ∀ i, NonabelianH1 G (B i)) :
+    ∃ U : OpenNormalSubgroup G, ∀ i, c i ∈ Set.range (infl U.toSubgroup) := by
+  choose f hf using fun i ↦ mk_surjective (c i)
+  obtain ⟨U, hU⟩ := Cocycle.exists_openNormalSubgroup_forall_apply_eq_one f
+  exact ⟨U, fun i ↦ ⟨mk ((f i).descend U.toSubgroup (hU i)), by rw [infl_mk_descend, hf]⟩⟩
+
+end Compact
 
 /-- **Reduction to finite quotients**: for `G` compact and `A` discrete, every class of
 `H¹(G, A)` is inflated from `G ⧸ U` for an open normal subgroup `U`. Such a quotient is finite
 (`Subgroup.quotient_finite_of_isOpen`). -/
 theorem exists_mem_range_infl [IsTopologicalGroup G] [CompactSpace G] [DiscreteTopology A]
-    (c : NonabelianH1 G A) : ∃ U : OpenNormalSubgroup G, c ∈ Set.range (infl U.toSubgroup) := by
-  induction c using induction_on with | mk f =>
-  obtain ⟨U, hU⟩ := IsTopologicalGroup.exist_openNormalSubgroup_sub_clopen_nhds_of_one
-    ((isClopen_discrete {1}).preimage f.continuous) (by simp)
-  exact ⟨U, mk (f.descend U.toSubgroup fun _ hn ↦ hU hn), infl_mk_descend _ _ _⟩
+    (c : NonabelianH1 G A) : ∃ U : OpenNormalSubgroup G, c ∈ Set.range (infl U.toSubgroup) :=
+  let ⟨U, hU⟩ := exists_forall_mem_range_infl fun _ : Unit ↦ c
+  ⟨U, hU ()⟩
 
 end NonabelianH1
 
