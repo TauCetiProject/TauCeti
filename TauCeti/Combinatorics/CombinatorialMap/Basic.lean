@@ -24,7 +24,13 @@ permutation is `φ = σ * α`: from `d`, cross the edge of `d`, then turn around
 The vertices, edges and faces are the cycles of `σ`, `α` and `φ`, fixed points included, as
 quotients by `Equiv.Perm.SameCycle.setoid`. Their numbers are the orbit counts
 `TauCeti.orbitCount`, and the degree of the vertex or the face of a dart is the length of its
-cycle, `Function.minimalPeriod`. Loops and multiple edges are allowed.
+cycle, `Function.minimalPeriod`. Loops and multiple edges are allowed. The type `D` can be
+infinite. The counts are natural cardinalities: a count is `0` when there are infinitely many
+cells of its kind. A degree is `0` when the cycle of the dart is infinite.
+
+The face of `d` is a closed walk in the underlying multigraph: the periodic orbit
+`d, φ d, φ² d, ...` of `d` under `φ` goes along the edge of each dart from its vertex to the vertex
+of the next dart, and the last dart goes back to the vertex of `d`.
 
 A numbering `e : D ≃ Fin n` of the darts turns a map into a permutation triple
 `(σ, α, (α σ)⁻¹)` of degree `n` whose second component is a fixed-point-free involution. Since
@@ -51,6 +57,9 @@ A numbering `e : D ≃ Fin n` of the darts turns a map into a permutation triple
 * `TauCeti.CombinatorialMap.edgeOf_eq_iff`: two darts give the same edge iff they agree or are
   opposite; `TauCeti.CombinatorialMap.isLink_edgeOf` and
   `TauCeti.CombinatorialMap.isLoopAt_edgeOf_iff` describe the multigraph.
+* `TauCeti.CombinatorialMap.isLink_edgeOf_facePerm`,
+  `TauCeti.CombinatorialMap.chain_periodicOrbit_facePerm`: the edge of `d` links the vertex of `d`
+  to the vertex of `φ d`, so the periodic orbit of `d` under `φ` is the boundary walk of its face.
 * `TauCeti.CombinatorialMap.orbitCount_toPermutationTriple_σ0`,
   `TauCeti.CombinatorialMap.orbitCount_toPermutationTriple_σ1`,
   `TauCeti.CombinatorialMap.orbitCount_toPermutationTriple_σinf`: the vertices, edges and faces
@@ -169,13 +178,16 @@ theorem faceOf_eq_faceOf_iff_mem_periodicOrbit [Finite D] {d d' : D} :
 
 /-! ### Counts and degrees -/
 
-/-- The number of vertices: the number of cycles of `σ`, fixed points included. -/
+/-- The number of vertices: the number of cycles of `σ`, fixed points included. This is a natural
+cardinality: it is `0` when there are infinitely many vertices. -/
 noncomputable def vertexCount : ℕ := orbitCount M.σ
 
-/-- The number of edges: the number of cycles of `α`. -/
+/-- The number of edges: the number of cycles of `α`. This is a natural cardinality: it is `0`
+when there are infinitely many edges. -/
 noncomputable def edgeCount : ℕ := orbitCount M.α
 
-/-- The number of faces: the number of cycles of `φ`, fixed points included. -/
+/-- The number of faces: the number of cycles of `φ`, fixed points included. This is a natural
+cardinality: it is `0` when there are infinitely many faces. -/
 noncomputable def faceCount : ℕ := orbitCount M.facePerm
 
 /-- The number of vertices is the orbit count of `σ`. -/
@@ -187,15 +199,18 @@ theorem edgeCount_def : M.edgeCount = orbitCount M.α := (rfl)
 /-- The number of faces is the orbit count of `φ`. -/
 theorem faceCount_def : M.faceCount = orbitCount M.facePerm := (rfl)
 
-/-- The number of vertices is the cardinality of the type of vertices. -/
+/-- The number of vertices is the natural cardinality of the type of vertices, `0` when this type
+is infinite. -/
 theorem natCard_vertex : Nat.card M.Vertex = M.vertexCount := by
   rw [vertexCount_def, orbitCount_def]
 
-/-- The number of edges is the cardinality of the type of edges. -/
+/-- The number of edges is the natural cardinality of the type of edges, `0` when this type is
+infinite. -/
 theorem natCard_edge : Nat.card M.Edge = M.edgeCount := by
   rw [edgeCount_def, orbitCount_def]
 
-/-- The number of faces is the cardinality of the type of faces. -/
+/-- The number of faces is the natural cardinality of the type of faces, `0` when this type is
+infinite. -/
 theorem natCard_face : Nat.card M.Face = M.faceCount := by
   rw [faceCount_def, orbitCount_def]
 
@@ -204,10 +219,12 @@ theorem two_mul_edgeCount : 2 * M.edgeCount = Nat.card D := by
   rw [edgeCount_def]
   exact M.isPerfectMatching_α.two_mul_orbitCount
 
-/-- The degree of the vertex of a dart: the length of its cycle under `σ`. -/
+/-- The degree of the vertex of a dart: the length of its cycle under `σ`. It is `0` when this
+cycle is infinite. -/
 noncomputable def vertexDegree (d : D) : ℕ := minimalPeriod M.σ d
 
-/-- The degree of the face of a dart: the length of its cycle under `φ`. -/
+/-- The degree of the face of a dart: the length of its cycle under `φ`. It is `0` when this cycle
+is infinite. -/
 noncomputable def faceDegree (d : D) : ℕ := minimalPeriod M.facePerm d
 
 /-- The vertex degree of `d` is the minimal period of `d` under `σ`. -/
@@ -271,6 +288,24 @@ theorem isLoopAt_edgeOf_iff (d : D) :
     M.multigraph.IsLoopAt (M.edgeOf d) (M.vertexOf d) ↔ M.vertexOf (M.α d) = M.vertexOf d :=
   ⟨fun h ↦ (M.isLink_edgeOf d).right_unique h,
     fun h ↦ by simpa only [Graph.IsLoopAt, h] using M.isLink_edgeOf d⟩
+
+/-- The edge of a dart `d` links the vertex of `d` to the vertex of the next dart `φ d` of its
+face. -/
+theorem isLink_edgeOf_facePerm (d : D) :
+    M.multigraph.IsLink (M.edgeOf d) (M.vertexOf d) (M.vertexOf (M.facePerm d)) := by
+  have h : M.vertexOf (M.facePerm d) = M.vertexOf (M.α d) :=
+    M.vertexOf_eq_vertexOf_iff.2 (Perm.sameCycle_apply_left.2 (Perm.SameCycle.refl _ _))
+  exact h ▸ M.isLink_edgeOf d
+
+/-- **The boundary walk of a face.** Along the periodic orbit `d, φ d, φ² d, ...` of `d` under
+`φ`, each dart is followed by its image under `φ`, and its edge links its vertex to the vertex of
+the next dart. The chain condition of a cycle includes the pair of the last dart and `d`. -/
+theorem chain_periodicOrbit_facePerm (d : D) :
+    (periodicOrbit M.facePerm d).Chain fun d₁ d₂ ↦ d₂ = M.facePerm d₁ ∧
+      M.multigraph.IsLink (M.edgeOf d₁) (M.vertexOf d₁) (M.vertexOf d₂) :=
+  (periodicOrbit_chain _).2 fun _ _ ↦ by
+    rw [iterate_succ_apply']
+    exact ⟨rfl, M.isLink_edgeOf_facePerm _⟩
 
 /-! ### The permutation triple of a map -/
 
