@@ -102,6 +102,8 @@ itself defined at an arbitrary algebra.
   normalization identities `W · σ = (W σ W⁻¹) · W` and `σ · W = W · (W σ W⁻¹)` in
   `GL (Fin 2) K`. These are the statements that exhibit `frickeConjSL σ` as the conjugate
   `W σ W⁻¹`; that `W` normalizes the subgroup is the two `MulEquiv`s.
+* `TauCeti.frickeGL_one`: at level one the Fricke matrix `!![0, -1; 1, 0]` over `ℝ` is the image
+  of `S ∈ SL(2, ℤ)`.
 
 ## Relation to the Atkin–Lehner anti-involution
 
@@ -459,5 +461,12 @@ public theorem mapGL_mul_frickeGL (σ : ↥(Gamma0 N)) :
     (frickeGL_mul_mapGL K (frickeConjGamma0 σ)).symm
 
 end Field
+
+/-! ### Level one -/
+
+/-- At level one the Fricke matrix `!![0, -1; 1, 0]` is the image of `S ∈ SL(2, ℤ)`. -/
+public theorem frickeGL_one : frickeGL ℝ 1 = mapGL ℝ ModularGroup.S := by
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp [ModularGroup.S]
 
 end TauCeti

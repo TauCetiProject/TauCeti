@@ -216,11 +216,6 @@ public theorem normalizedFrickeOperatorCusp_involutive {k : ℤ} (hk : Even k) :
 
 /-! ### Level one -/
 
-/-- At level one the Fricke matrix `!![0, -1; 1, 0]` is the image of `S ∈ SL(2, ℤ)`. -/
-public theorem frickeGL_one : frickeGL ℝ 1 = mapGL ℝ ModularGroup.S := by
-  ext i j
-  fin_cases i <;> fin_cases j <;> simp [ModularGroup.S]
-
 /-- **At level one `𝒲₁` is the identity** on modular forms: the Fricke matrix is `S`, which lies in
 `Γ₁(1)`, and the scalar is `1`. -/
 @[simp]
