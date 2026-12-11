@@ -33,17 +33,17 @@ sets that are not convex bodies are free.
   functional at nonempty compact convex sets.
 * `TauCeti.isHausdorffContinuous_iff_hausdorffDist`: the `ε`–`δ` form, in terms of nonempty
   compact convex sets and their Hausdorff distance.
-* `TauCeti.IsHausdorffContinuous.tendsto`: if `K i` is a nonempty compact convex set eventually
-  along a filter `l` and converges in the Hausdorff distance to a nonempty compact convex set `K₀`,
-  then `φ (K i)` converges to `φ K₀`.
+* `TauCeti.IsHausdorffContinuous.tendsto`: if `φ` is continuous on convex bodies, `K i` is a
+  nonempty compact convex set eventually along a filter `l` and converges in the Hausdorff
+  distance to a nonempty compact convex set `K₀`, then `φ (K i)` converges to `φ K₀`.
 * `TauCeti.isHausdorffContinuous_const`, `TauCeti.IsHausdorffContinuous.add`,
   `TauCeti.IsHausdorffContinuous.neg`, `TauCeti.IsHausdorffContinuous.sub`,
   `TauCeti.IsHausdorffContinuous.const_mul`, `TauCeti.isHausdorffContinuous_finsetSum`: the
   continuous functionals are closed under linear combinations.
-* `TauCeti.IsHausdorffContinuous.comp_add_right`: `K ↦ φ (K + B)` is continuous for a compact
-  convex set `B`.
-* `TauCeti.IsHausdorffContinuous.comp_image`: `K ↦ φ (f '' K)` is continuous for a continuous
-  linear map `f`.
+* `TauCeti.IsHausdorffContinuous.comp_add_right`: for `φ` continuous on convex bodies and a compact
+  convex set `B`, `K ↦ φ (K + B)` is continuous on convex bodies.
+* `TauCeti.IsHausdorffContinuous.comp_image`: for `φ` continuous on convex bodies and a continuous
+  linear map `f`, `K ↦ φ (f '' K)` is continuous on convex bodies.
 
 ## References
 

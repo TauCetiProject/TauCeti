@@ -291,13 +291,9 @@ theorem hausdorffEDist_image_le_of_nonempty (hf : LipschitzWith K f) {s t : Set 
     hausdorffEDist (f '' s) (f '' t) ≤ K * hausdorffEDist s t := by
   rcases eq_or_ne K 0 with rfl | hK
   · rw [ENNReal.coe_zero, zero_mul]
-    refine hausdorffEDist_le_of_mem_edist (r := 0) ?_ ?_
-    · rintro _ ⟨x, -, rfl⟩
-      obtain ⟨z, hz⟩ := ht
-      exact ⟨f z, Set.mem_image_of_mem f hz, (hf.edist_le_mul x z).trans_eq (by simp)⟩
-    · rintro _ ⟨x, -, rfl⟩
-      obtain ⟨z, hz⟩ := hs
-      exact ⟨f z, Set.mem_image_of_mem f hz, (hf.edist_le_mul x z).trans_eq (by simp)⟩
+    refine (hausdorffEDist_le_ediam (hs.image f) (ht.image f)).trans ?_
+    simpa only [Set.image_union, ENNReal.coe_zero, zero_mul, nonpos_iff_eq_zero] using
+      hf.ediam_image_le (s ∪ t)
   · exact hf.hausdorffEDist_image_le hK s t
 
 end LipschitzWith
