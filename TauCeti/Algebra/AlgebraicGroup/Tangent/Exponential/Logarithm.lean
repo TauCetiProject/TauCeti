@@ -29,7 +29,8 @@ log g = ε ∘ log ρ_g.
 This is `TauCeti.HopfAlgebra.logPoint`. It is defined from the group alone, with no faithful
 representation, and it is inverse to the exponential `TauCeti.Bialgebra.expPoint` of tangent
 vectors with locally nilpotent invariant vector field: `exp (log g) = g` and `log (exp d) = d`.
-Every homomorphism of affine groups preserves locally unipotent points and commutes with
+Every homomorphism of affine groups preserves locally unipotent points
+(`BialgHom.exists_pow_rightTranslationAlgHom_mapDomain_sub_one_apply_eq_zero`) and commutes with
 logarithms through its differential.
 
 ## Main declarations
@@ -40,15 +41,8 @@ logarithms through its differential.
   logarithm of right translation by the point.
 * `TauCeti.HopfAlgebra.expPoint_logPoint` and `TauCeti.HopfAlgebra.logPoint_expPoint`: the
   exponential and the logarithm are inverse to each other.
-* `TauCeti.HopfAlgebra.rightTranslationAlgHom_toConv_expPoint`: right translation by an
-  exponential point is the Taylor exponential of the invariant vector field.
 * `TauCeti.HopfAlgebra.expPointEquiv`: the bijection between tangent vectors with locally
   nilpotent invariant vector field and locally unipotent points.
-* `BialgHom.exists_pow_rightTranslationAlgHom_mapDomain_sub_one_apply_eq_zero`: a homomorphism of
-  affine groups carries locally unipotent points to locally unipotent points.
-* `BialgHom.exists_pow_rightTranslationAlgHom_sub_one_apply_eq_zero_of_surjective`: a point of a
-  closed subgroup which is locally unipotent in the ambient group is locally unipotent in the
-  subgroup.
 * `BialgHom.derivationComp_logPoint`: the differential of a homomorphism carries the logarithm
   of a point to the logarithm of its image.
 
@@ -90,6 +84,7 @@ theorem algEquivSelf_logPoint_apply (x : H) :
 
 /-- **The invariant vector field of the logarithm of a point** is the logarithm of right
 translation by the point. -/
+@[simp]
 theorem leftInvariantDerivation_logPoint :
     Bialgebra.leftInvariantDerivation (logPoint g hg) =
       (rightTranslationAlgHom g).locallyUnipotentLog hg := by
@@ -109,6 +104,7 @@ theorem exists_iterate_leftInvariantDerivation_logPoint_eq_zero (x : H) :
 
 /-- **The exponential of the logarithm.** The exponential of the logarithm of a locally unipotent
 point `g` is `g`. -/
+@[simp]
 theorem expPoint_logPoint
     (h : ∀ x, ∃ n, (Bialgebra.leftInvariantDerivation (logPoint g hg))^[n] x = 0) :
     Bialgebra.expPoint (logPoint g hg) h = g.ofConv := by
@@ -117,6 +113,16 @@ theorem expPoint_logPoint
       (leftInvariantDerivation_logPoint g hg),
     AlgHom.taylorExp_locallyUnipotentLog, counitAlgHom_comp_rightTranslationAlgHom]
 
+/-- **The logarithm of the identity point is zero.** -/
+@[simp]
+theorem logPoint_one
+    (h : ∀ x, ∃ n : ℕ,
+      (((rightTranslationAlgHom (1 : WithConv (H →ₐ[R] R))).toLinearMap - 1) ^ n) x = 0) :
+    logPoint 1 h = 0 := by
+  rw [logPoint, AlgHom.locallyUnipotentLog_congr _ h (σ' := AlgHom.id R H)
+    (fun _ ↦ ⟨1, by simp⟩) (map_one rightTranslationAlgHom), AlgHom.locallyUnipotentLog_id,
+    map_zero]
+
 end Log
 
 section Exp
@@ -124,24 +130,9 @@ section Exp
 variable (d : Derivation R H (Bialgebra.CounitAlgebra R H R))
   (hd : ∀ h, ∃ n, (Bialgebra.leftInvariantDerivation d)^[n] h = 0)
 
-/-- **Right translation by an exponential point** is the Taylor exponential of the invariant
-vector field. -/
-theorem rightTranslationAlgHom_toConv_expPoint :
-    rightTranslationAlgHom (toConv (Bialgebra.expPoint d hd)) =
-      (Bialgebra.leftInvariantDerivation d).taylorExp hd :=
-  AlgHom.ext fun x ↦ by
-    rw [rightTranslationAlgHom_apply_eq_tensorComponent, ofConv_toConv,
-      Bialgebra.taylorExp_leftInvariantDerivation_apply]
-
-/-- **Exponential points are locally unipotent.** -/
-theorem exists_pow_rightTranslationAlgHom_expPoint_sub_one_apply_eq_zero (x : H) :
-    ∃ n : ℕ, (((rightTranslationAlgHom (toConv (Bialgebra.expPoint d hd))).toLinearMap - 1) ^ n)
-      x = 0 := by
-  rw [rightTranslationAlgHom_toConv_expPoint]
-  exact Derivation.exists_pow_taylorExp_sub_one_apply_eq_zero _ hd x
-
 /-- **The logarithm of the exponential.** The logarithm of the exponential of a tangent vector `d`
 with locally nilpotent invariant vector field is `d`. -/
+@[simp]
 theorem logPoint_expPoint
     (h : ∀ x, ∃ n : ℕ,
       (((rightTranslationAlgHom (toConv (Bialgebra.expPoint d hd))).toLinearMap - 1) ^ n) x = 0) :
@@ -193,49 +184,7 @@ namespace BialgHom
 open TauCeti TauCeti.HopfAlgebra
 
 variable {R H K : Type*} [CommRing R] [CommRing H] [CommRing K] [HopfAlgebra R H]
-  [HopfAlgebra R K] (f : H →ₐc[R] K) (g : WithConv (K →ₐ[R] R))
-
-/-- **Homomorphisms preserve locally unipotent points.** If right translation by a point `g` is
-locally unipotent, so is right translation by the image of `g` under a homomorphism of affine
-groups, here a bialgebra homomorphism `f` of coordinate rings in the opposite direction. -/
-theorem exists_pow_rightTranslationAlgHom_mapDomain_sub_one_apply_eq_zero
-    (hg : ∀ y, ∃ n : ℕ, (((rightTranslationAlgHom g).toLinearMap - 1) ^ n) y = 0) (x : H) :
-    ∃ n : ℕ, (((rightTranslationAlgHom (mapDomain f g)).toLinearMap - 1) ^ n) x = 0 := by
-  -- The coaction `j = (id ⊗ f) ∘ Δ` of the source group on the target embeds `H` in `H ⊗ K` and
-  -- intertwines translation by the image of `g` with `id ⊗ ρ_g`.
-  let j : H →ₗ[R] H ⊗[R] K := f.toLinearMap.lTensor H ∘ₗ Coalgebra.comul
-  have hj : Function.Semiconj j (rightTranslationAlgHom (mapDomain f g)).toLinearMap
-      ((rightTranslationAlgHom g).toLinearMap.lTensor H) := fun y ↦ by
-    have hf : f.toLinearMap ∘ₗ (rightTranslationAlgHom (mapDomain f g)).toLinearMap =
-        (rightTranslationAlgHom g).toLinearMap ∘ₗ f.toLinearMap :=
-      LinearMap.ext fun a ↦ AlgHom.congr_fun (f.comp_rightTranslationAlgHom g) a
-    simp only [j, LinearMap.comp_apply, AlgHom.toLinearMap_apply]
-    rw [comul_rightTranslationAlgHom, ← LinearMap.lTensor_comp_apply, hf,
-      LinearMap.lTensor_comp_apply]
-  have hinj (y : H) (hy : j y = 0) : y = 0 := by
-    have h := congrArg
-      ((TensorProduct.rid R H).toLinearMap ∘ₗ (Coalgebra.counit (R := R)).lTensor H) hy
-    simp only [j, LinearMap.comp_apply] at h
-    rwa [← LinearMap.lTensor_comp_apply, f.counit_comp, Coalgebra.lTensor_counit_comul,
-      LinearEquiv.coe_toLinearMap, TensorProduct.rid_tmul, one_smul, map_zero, map_zero] at h
-  obtain ⟨n, hn⟩ := LinearMap.exists_pow_lTensor_sub_one_apply_eq_zero H hg (j x)
-  exact ⟨n, hinj _ (by rw [Module.End.map_pow_sub_one_apply j hj, hn])⟩
-
-/-- **Locally unipotent points of a closed subgroup.** Let `f` be a surjective bialgebra
-homomorphism, the inclusion of a closed subgroup. A point of the subgroup whose image is locally
-unipotent in the ambient group is locally unipotent in the subgroup. -/
-theorem exists_pow_rightTranslationAlgHom_sub_one_apply_eq_zero_of_surjective
-    (hf : Function.Surjective f)
-    (hg : ∀ x, ∃ n : ℕ, (((rightTranslationAlgHom (mapDomain f g)).toLinearMap - 1) ^ n) x = 0)
-    (y : K) : ∃ n : ℕ, (((rightTranslationAlgHom g).toLinearMap - 1) ^ n) y = 0 := by
-  obtain ⟨x, rfl⟩ := hf y
-  have hsemi : Function.Semiconj f (rightTranslationAlgHom (mapDomain f g)).toLinearMap
-      (rightTranslationAlgHom g).toLinearMap :=
-    fun a ↦ AlgHom.congr_fun (f.comp_rightTranslationAlgHom g) a
-  exact (hg x).imp fun n hn ↦ by
-    rw [← Module.End.map_pow_sub_one_apply f hsemi, hn, map_zero]
-
-variable [Algebra ℚ H] [Algebra ℚ K]
+  [HopfAlgebra R K] [Algebra ℚ H] [Algebra ℚ K] (f : H →ₐc[R] K) (g : WithConv (K →ₐ[R] R))
 
 /-- **Naturality of the logarithm.** The differential of a homomorphism of affine groups carries
 the logarithm of a locally unipotent point to the logarithm of its image: `df ∘ log = log ∘ f`. -/
@@ -247,7 +196,7 @@ theorem derivationComp_logPoint
   apply (Bialgebra.CounitAlgebra.algEquivSelf R H R).injective
   rw [algEquivSelf_derivationComp_apply, algEquivSelf_logPoint_apply, algEquivSelf_logPoint_apply,
     BialgHom.coe_toAlgHom, ← AlgHom.map_locallyUnipotentLog _ hgf _ hg f
-      (fun a ↦ AlgHom.congr_fun (f.comp_rightTranslationAlgHom g) a) x,
+      (f.semiconj_rightTranslationAlgHom_mapDomain g) x,
     CoalgHomClass.counit_comp_apply]
 
 end BialgHom

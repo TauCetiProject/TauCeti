@@ -40,8 +40,6 @@ identically, and its coefficient of `m` is the Leibniz rule for `log σ`.
 * `AlgHom.taylorExp_locallyUnipotentLog`: its Taylor exponential is the endomorphism.
 * `AlgHom.map_locallyUnipotentLog`: logarithms are natural for additive maps intertwining two
   locally unipotent endomorphisms.
-* `Derivation.exists_pow_taylorExp_sub_one_apply_eq_zero`: the Taylor exponential of a locally
-  nilpotent derivation is locally unipotent.
 * `Derivation.locallyUnipotentLog_taylorExp`: the logarithm of the Taylor exponential of a locally
   nilpotent derivation is the derivation.
 
@@ -125,6 +123,16 @@ theorem locallyUnipotentLog_congr {σ' : A →ₐ[R] A}
   subst h
   rfl
 
+/-- **The logarithm of the identity is zero.** -/
+@[simp]
+theorem locallyUnipotentLog_id
+    (h : ∀ a, ∃ n : ℕ, (((AlgHom.id R A).toLinearMap - 1) ^ n) a = 0) :
+    (AlgHom.id R A).locallyUnipotentLog h = 0 := by
+  ext a
+  rw [locallyUnipotentLog_apply, LinearMap.congr_fun (Module.End.locallyUnipotentLog_congr _ h
+    (fun _ ↦ ⟨1, by simp⟩) (toLinearMap_id.trans Module.End.one_eq_id.symm)) a,
+    Module.End.locallyUnipotentLog_one, LinearMap.zero_apply, zero_apply]
+
 /-- **Finite expansion of the logarithm.** If `(σ - 1) ^ k` kills `a`, then the logarithm of `σ`
 at `a` is the sum of the first `k` terms of the logarithm series. -/
 theorem locallyUnipotentLog_apply_eq_sum {a : A} {k : ℕ}
@@ -141,6 +149,7 @@ theorem exists_iterate_locallyUnipotentLog_eq_zero (a : A) :
 
 /-- **The Taylor exponential of the logarithm.** The Taylor exponential of the logarithm of a
 locally unipotent algebra endomorphism `σ` is `σ`. -/
+@[simp]
 theorem taylorExp_locallyUnipotentLog (h : ∀ a, ∃ n, (σ.locallyUnipotentLog hσ)^[n] a = 0) :
     (σ.locallyUnipotentLog hσ).taylorExp h = σ := by
   ext a
@@ -165,14 +174,9 @@ namespace Derivation
 variable {R A : Type*} [CommSemiring R] [CommRing A] [Algebra R A] [Algebra ℚ A]
   (D : Derivation R A A) (hD : ∀ a, ∃ n, D^[n] a = 0)
 
-/-- **The Taylor exponential of a locally nilpotent derivation is locally unipotent.** -/
-theorem exists_pow_taylorExp_sub_one_apply_eq_zero (a : A) :
-    ∃ n : ℕ, (((D.taylorExp hD).toLinearMap - 1) ^ n) a = 0 := by
-  rw [D.toLinearMap_taylorExp hD]
-  exact Module.End.exists_pow_locallyNilpotentExp_sub_one_apply_eq_zero _ _ a
-
 /-- **The logarithm of the Taylor exponential.** The logarithm of the Taylor exponential of a
 locally nilpotent derivation `D` is `D`. -/
+@[simp]
 theorem locallyUnipotentLog_taylorExp
     (h : ∀ a, ∃ n : ℕ, (((D.taylorExp hD).toLinearMap - 1) ^ n) a = 0) :
     (D.taylorExp hD).locallyUnipotentLog h = D := by
@@ -180,7 +184,7 @@ theorem locallyUnipotentLog_taylorExp
   rw [AlgHom.locallyUnipotentLog_apply,
     LinearMap.congr_fun (Module.End.locallyUnipotentLog_congr _ h
       (Module.End.exists_pow_locallyNilpotentExp_sub_one_apply_eq_zero _
-        (D.exists_pow_toLinearMap_apply_eq_zero hD))
+        (fun b ↦ D.exists_pow_toLinearMap_apply_eq_zero_iff.2 (hD b)))
       (D.toLinearMap_taylorExp hD)) a,
     Module.End.locallyUnipotentLog_locallyNilpotentExp, coeFn_coe]
 

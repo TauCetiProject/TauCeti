@@ -32,11 +32,6 @@ matrix is unipotent.
 
 ## Main declarations
 
-* `TauCeti.GeneralLinear.isNilpotent_tangentMatrix`: a tangent vector of `GLₙ` whose invariant
-  vector field is locally nilpotent has a nilpotent matrix.
-* `TauCeti.GeneralLinear.exists_iterate_leftInvariantDerivation_eq_zero_iff`: the invariant
-  vector field of a tangent vector of `GLₙ` is locally nilpotent exactly when its matrix is
-  nilpotent.
 * `TauCeti.GeneralLinear.exists_pow_rightTranslationAlgHom_sub_one_apply_eq_zero_iff`: a point
   of `GLₙ` is locally unipotent exactly when its matrix is unipotent.
 * `TauCeti.GeneralLinear.tangentMatrix_logPoint`: the matrix of the logarithm of a locally
@@ -64,29 +59,6 @@ namespace TauCeti.GeneralLinear
 universe u v
 
 variable {R : Type u} [CommRing R] (n : ℕ)
-
-/-- **A locally nilpotent invariant vector field on `GLₙ` has a nilpotent matrix.** This is the
-converse of `TauCeti.GeneralLinear.exists_iterate_leftInvariantDerivation_eq_zero`. -/
-theorem isNilpotent_tangentMatrix
-    (d : Derivation R (coordinateHopfAlgebra R n)
-      (Bialgebra.CounitAlgebra R (coordinateHopfAlgebra R n) R))
-    (hd : ∀ h, ∃ m, (Bialgebra.leftInvariantDerivation d)^[m] h = 0) :
-    IsNilpotent (tangentMatrix n d) := by
-  choose m hm using fun ij : Fin n × Fin n ↦ hd (genericMatrix R n ij.fst ij.snd)
-  refine ⟨∑ ij, m ij, Matrix.ext fun i j ↦ ?_⟩
-  have hle : m (i, j) ≤ ∑ ij, m ij :=
-    Finset.single_le_sum (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ (i, j))
-  rw [← counit_iterate_leftInvariantDerivation_genericMatrix, ← Nat.sub_add_cancel hle,
-    Function.iterate_add_apply, hm (i, j), iterate_map_zero, map_zero, Matrix.zero_apply]
-
-/-- **The invariant vector field of a tangent vector to `GLₙ` is locally nilpotent exactly when
-the matrix of the tangent vector is nilpotent.** -/
-theorem exists_iterate_leftInvariantDerivation_eq_zero_iff
-    (d : Derivation R (coordinateHopfAlgebra R n)
-      (Bialgebra.CounitAlgebra R (coordinateHopfAlgebra R n) R)) :
-    (∀ h, ∃ m, (Bialgebra.leftInvariantDerivation d)^[m] h = 0) ↔
-      IsNilpotent (tangentMatrix n d) :=
-  ⟨isNilpotent_tangentMatrix n d, exists_iterate_leftInvariantDerivation_eq_zero n d⟩
 
 variable [Algebra ℚ (coordinateHopfAlgebra R n)] [Algebra ℚ R]
 
