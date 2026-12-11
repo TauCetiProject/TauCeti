@@ -279,7 +279,7 @@ end Steps
 
 private theorem integrable_crossingJump (hf : Martingale f ℱ μ) (k : ℕ) :
     Integrable (crossingJump f a k) μ :=
-  hf.integrable_indicator_sub k (k + 1)
+  ((hf.integrable _).sub (hf.integrable _)).indicator
     (ℱ.le (k + 1) _ (hf.stronglyAdapted.norm.adapted.measurableSet_firstCrossingSet a (k + 1)))
 
 private theorem condExp_jumpStep (hf : Martingale f ℱ μ) [SigmaFiniteFiltration μ ℱ] (k : ℕ) :
@@ -498,7 +498,7 @@ private theorem integral_norm_goodPart_le (hf : Martingale f ℱ μ) [SigmaFinit
     (n : ℕ) : ∫ ω, ‖goodPart μ ℱ f a n ω‖ ∂μ ≤ 3 * ∫ ω, ‖f n ω‖ ∂μ := by
   have hZ : Integrable (stoppedPart μ ℱ f a n) μ :=
     (hf.integrable 0).add (integrable_finsetSum _ fun k _ ↦
-      hf.integrable_indicator_sub k (k + 1)
+      ((hf.integrable _).sub (hf.integrable _)).indicator
         (ℱ.le k _ (measurableSet_runSet hf.stronglyAdapted k)))
   have hC : Integrable (fun ω ↦ ∑ k ∈ range n, ‖μ[crossingJump f a k | ℱ k] ω‖) μ :=
     integrable_finsetSum _ fun _ _ ↦ integrable_condExp.norm

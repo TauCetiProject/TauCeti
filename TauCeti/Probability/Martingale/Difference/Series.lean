@@ -175,7 +175,7 @@ theorem Martingale.martingale_sum_range_indicator_sub [SigmaFiniteFiltration μ 
     Martingale (fun n ω ↦ ∑ k ∈ range n, (A k).indicator (f (k + 1) - f k) ω) ℱ μ :=
   TauCeti.MeasureTheory.martingale_sum_range
     (fun k ↦ hf.stronglyAdapted.stronglyMeasurable_indicator_sub k.le_succ (hA k))
-    (fun k ↦ hf.integrable_indicator_sub k (k + 1) (ℱ.le k _ (hA k)))
+    (fun k ↦ ((hf.integrable _).sub (hf.integrable _)).indicator (ℱ.le k _ (hA k)))
     fun k ↦ (hf.condExp_indicator_sub k.le_succ (hA k) k).trans (.of_eq (by simp))
 
 end MeasureTheory
