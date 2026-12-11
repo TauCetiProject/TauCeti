@@ -36,6 +36,9 @@ the kernel bound used when the straight-segment estimate is averaged over a ball
 the Poincaré--Wirtinger inequality.  When `d > 1`, the exponents `s = (1 - d) q` with
 `q < d / (d - 1)` are the ones met in Hölder's inequality against the Riesz potential in Morrey's
 inequality.  When `d = 1`, the kernel is constant and imposes no upper bound on `q`.
+For `s > 1 - d` the integral over `ball x r` is `o(r)`, so a function dominated by
+`C ‖x - y‖ ^ s` near `x` has mean `r⁻¹ ∫_{B(x, r)} ‖f‖` tending to `0`: the smallness at a point
+under which the point is removable for weak derivatives.
 
 On the real line, a pole may also sit off the line: for `e ∈ ℂ` and `s > -1`, the kernel
 `x ↦ |x - e| ^ s` has finite lower integral over every closed interval, since for `s ≤ 0` it is
@@ -48,6 +51,8 @@ at most `|x - Re e| ^ s`.
 * `TauCeti.integrable_norm_rpow_mul_of_support_subset_ball`: the kernel times a bounded cutoff
   supported in a centred ball is integrable on the whole space.
 * `TauCeti.integral_norm_rpow_ball`: the exact radial integral.
+* `TauCeti.tendsto_inv_mul_setIntegral_norm_ball_of_ae_norm_le_mul_norm_sub_rpow`: a function
+  dominated by `C ‖x - y‖ ^ s`, `s > 1 - d`, has mean over `ball x r` that is `o(r)`.
 * `TauCeti.integrableOn_norm_rpow_compl_closedBall_iff`,
   `TauCeti.memLp_norm_rpow_compl_closedBall_iff`: integrability and `Lᵖ` membership outside a
   ball, `TauCeti.integrableAtFilter_norm_rpow_cobounded`: integrability at infinity for
@@ -392,6 +397,43 @@ theorem integral_norm_sub_inv_ball (hd : 1 < Module.finrank ℝ E) {R : ℝ} (hR
   have h := integral_norm_sub_rpow_ball (mu := mu) hs hR x
   simp only [Real.rpow_neg_one, ← sub_eq_add_neg] at h
   rw [h, ← Real.rpow_natCast, Nat.cast_sub hd.le, Nat.cast_one]
+
+open Filter Topology in
+/-- **Mean decay at a mild pole.** If `‖f y‖ ≤ C ‖x - y‖ ^ s` almost everywhere on a ball about
+`x`, with `1 - dim E < s`, then the mean `r⁻¹ ∫_{B(x, r)} ‖f‖` tends to `0` as `r → 0⁺`: it is at
+most a multiple of `r ^ (dim E + s - 1)`. This is the smallness in mean under which a point is
+removable for weak derivatives (`TauCeti.HasWeakFDerivOn.of_diff_singleton`). -/
+theorem tendsto_inv_mul_setIntegral_norm_ball_of_ae_norm_le_mul_norm_sub_rpow {F : Type*}
+    [NormedAddCommGroup F] {f : E → F} {s C ρ : ℝ} (hs : 1 - (Module.finrank ℝ E : ℝ) < s)
+    (x : E) (hρ : 0 < ρ) (hle : ∀ᵐ y ∂mu.restrict (ball x ρ), ‖f y‖ ≤ C * ‖x - y‖ ^ s) :
+    Tendsto (fun r ↦ r⁻¹ * ∫ y in ball x r, ‖f y‖ ∂mu) (𝓝[>] 0) (𝓝 0) := by
+  set d : ℝ := (Module.finrank ℝ E : ℝ)
+  have hs' : -d < s := by linarith
+  have hds : 0 < d + s := by linarith
+  set K : ℝ := C * (d * mu.real (ball (0 : E) 1) / (d + s))
+  have hbound : ∀ r ∈ Ioc (0 : ℝ) ρ,
+      r⁻¹ * ∫ y in ball x r, ‖f y‖ ∂mu ≤ K * r ^ (d + s - 1) := by
+    rintro r ⟨hr0, hrρ⟩
+    -- Compare with `∫_{B(x, r)} C ‖x - y‖ ^ s = C d |B(0, 1)| r ^ (d + s) / (d + s)`.
+    have hint := integral_mono_of_nonneg (ae_of_all _ fun y => norm_nonneg (f y))
+      ((integrableOn_norm_sub_rpow_ball (mu := mu) hs' x (R := r)).const_mul C)
+      (ae_restrict_of_ae_restrict_of_subset (ball_subset_ball hrρ) hle)
+    rw [integral_const_mul, integral_norm_sub_rpow_ball hs' hr0.le] at hint
+    calc r⁻¹ * ∫ y in ball x r, ‖f y‖ ∂mu
+        ≤ r⁻¹ * (C * (d * mu.real (ball (0 : E) 1) * (r ^ (d + s) / (d + s)))) := by gcongr
+      _ = K * r ^ (d + s - 1) := by
+          rw [Real.rpow_sub_one hr0.ne']
+          simp only [K]
+          field_simp
+  have hlim : Tendsto (fun r : ℝ => K * r ^ (d + s - 1)) (𝓝[>] 0) (𝓝 0) := by
+    have hc : Continuous fun r : ℝ => K * r ^ (d + s - 1) :=
+      continuous_const.mul (continuous_id.rpow_const fun _ => Or.inr (by linarith))
+    simpa [Real.zero_rpow (by linarith : d + s - 1 ≠ 0)] using
+      (hc.tendsto 0).mono_left nhdsWithin_le_nhds
+  refine squeeze_zero' ?_ ?_ hlim
+  · filter_upwards [self_mem_nhdsWithin] with r hr
+    exact mul_nonneg (inv_nonneg.2 (le_of_lt hr)) (integral_nonneg fun _ => norm_nonneg _)
+  · filter_upwards [Ioc_mem_nhdsGT hρ] with r hr using hbound r hr
 
 omit [NormedSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 /-- Where `‖κ t‖ ≤ A` and `s ≤ 0`, the integrand `‖x - t‖ ^ s * ‖κ t‖` is at most `A` times the

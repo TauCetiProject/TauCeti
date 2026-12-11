@@ -49,7 +49,9 @@ is the integrability that Abelian arguments against `log log t` need, as in Mert
 Near the origin, for `R < c`, every power of the radial profile `log log (c / r)` is integrable on
 `(0, R)`, since `|log log (c / r)|` grows at most like `|log r|`, and so is
 `(r (log (c / r))^p)⁻¹` for `p > 1`, the derivative of `r ↦ ((p - 1) (log (c / r))^(p - 1))⁻¹`,
-which is continuous on `[0, R]`. Against the planar polar weight `r dr` these give the radial
+which is continuous on `[0, R]`. For `p ≤ 1` and `0 < R < c` it is not integrable on `(0, R)`:
+near the origin it dominates `(r log (c / r))⁻¹`, the derivative of `-log log (c / r)`, and
+`log log (c / r) → ∞` as `r → 0⁺`. Against the planar polar weight `r dr` these give the radial
 integrals behind the unbounded `W^{1,2}` functions `log log (c / ‖z‖)` of the plane: the square
 of the profile and the square of its derivative `-(r log (c / r))⁻¹`. These functions are
 not essentially bounded: for `c ≠ 0`, on any normed group and against a measure positive on
@@ -85,6 +87,9 @@ has integrable logarithm whenever `1 - g` is integrable, since `|log g| ≤ 2 |1
 * `TauCeti.integrableOn_log_log_const_div_pow`: `(log log (c / r))^k` is integrable on `(0, R)`.
 * `TauCeti.integrableOn_inv_mul_log_const_div_rpow`: `(r (log (c / r))^p)⁻¹`, `p > 1`, is
   integrable on `(0, R)`.
+* `TauCeti.not_integrableOn_inv_mul_log_const_div_rpow`,
+  `TauCeti.integrableOn_inv_mul_log_const_div_rpow_iff`: for `0 < R < c` it is integrable on
+  `(0, R)` exactly when `p > 1`.
 * `TauCeti.integrableOn_mul_log_log_const_div_pow`,
   `TauCeti.integrableOn_mul_inv_mul_log_const_div_sq`: the planar radial integrands
   `r (log log (c / r))^k` and `r (r log (c / r))⁻²` are integrable on `(0, R)`.
@@ -464,6 +469,61 @@ theorem integrableOn_inv_mul_log_const_div_rpow {c R p : ℝ} (hR : R < c) (hp :
   exact (intervalIntegral.integrableOn_deriv_of_nonneg hcont hderiv fun r hr =>
     inv_nonneg.2 (mul_nonneg hr.1.le (Real.rpow_nonneg (Real.log_div_pos hr.1
       (hr.2.trans hR)).le _))).mono_set Set.Ioo_subset_Ioc_self
+
+open _root_.Set _root_.Asymptotics in
+open scoped _root_.Interval in
+/-- For `0 < R < c` and `p ≤ 1` the function `(r (log (c / r))^p)⁻¹` is not integrable on
+`(0, R)`. Near the origin `log (c / r) ≥ 1`, so it dominates `(r log (c / r))⁻¹`, which is minus
+the derivative of `log log (c / r)`, and `log log (c / r) → ∞` as `r → 0⁺`. -/
+theorem not_integrableOn_inv_mul_log_const_div_rpow {c R p : ℝ} (hR0 : 0 < R) (hR : R < c)
+    (hp : p ≤ 1) :
+    ¬ IntegrableOn (fun r : ℝ => (r * Real.log (c / r) ^ p)⁻¹) (Ioo 0 R) := by
+  intro hint
+  have hc : 0 < c := hR0.trans hR
+  set R' := min R (c / Real.exp 1)
+  have hR'0 : 0 < R' := lt_min hR0 (div_pos hc (Real.exp_pos 1))
+  have hR'R : R' ≤ R := min_le_left _ _
+  -- On `(0, R']` the logarithm `log (c / r)` is at least `1`.
+  have hL : ∀ r ∈ Ioc 0 R', 1 ≤ Real.log (c / r) := by
+    rintro r ⟨h0, hr⟩
+    rw [Real.le_log_iff_exp_le (div_pos hc h0), le_div_iff₀ h0, mul_comm,
+      ← le_div_iff₀ (Real.exp_pos 1)]
+    exact hr.trans (min_le_right _ _)
+  -- So `(r log (c / r))⁻¹ ≤ (r (log (c / r))^p)⁻¹` there, and the former is integrable.
+  have h1 : IntervalIntegrable (fun r : ℝ => (r * Real.log (c / r))⁻¹) volume 0 R' := by
+    rw [intervalIntegrable_iff_integrableOn_Ioo_of_le hR'0.le]
+    refine (hint.mono_set (Ioo_subset_Ioo_right hR'R)).mono'
+      (Measurable.aestronglyMeasurable (by fun_prop)) ?_
+    refine ae_restrict_of_forall_mem measurableSet_Ioo fun r hr => ?_
+    have hLr := hL r (Ioo_subset_Ioc_self hr)
+    have hpos : 0 < r * Real.log (c / r) ^ p := mul_pos hr.1 (by positivity)
+    rw [Real.norm_of_nonneg (inv_nonneg.2 (mul_nonneg hr.1.le (by linarith)))]
+    refine inv_anti₀ hpos (mul_le_mul_of_nonneg_left ?_ hr.1.le)
+    simpa using Real.rpow_le_rpow_of_exponent_le hLr hp
+  have hI : [[(0 : ℝ), R']] \ {0} = Ioc 0 R' := by rw [uIcc_of_le hR'0.le, Icc_sdiff_left]
+  -- On `(0, R']`, `log log (c / r)` has derivative `-(r log (c / r))⁻¹`.
+  have hderiv : ∀ᶠ r in 𝓝[[[0, R']] \ {0}] (0 : ℝ),
+      HasDerivAt (fun s ↦ Real.log (Real.log (c / s))) (-(r * Real.log (c / r))⁻¹) r := by
+    rw [hI]
+    filter_upwards [self_mem_nhdsWithin] with r ⟨hr0, hr⟩
+    exact Real.hasDerivAt_log_log_const_div hr0.ne' (hr.trans_lt (hR'R.trans_lt hR)).ne
+      (by linarith)
+  refine not_intervalIntegrable_of_tendsto_norm_atTop_of_deriv_isBigO_within_sdiff_singleton
+    (f := fun s ↦ Real.log (Real.log (c / s))) hR'0.ne left_mem_uIcc
+    (hderiv.mono fun r hr ↦ hr.differentiableAt) ?_ ?_ h1
+  · refine tendsto_norm_atTop_atTop.comp
+      ((Real.tendsto_log_log_const_div_nhdsNE_zero hc.ne').mono_left (nhdsWithin_mono _ ?_))
+    rw [hI]
+    exact fun r hr ↦ hr.1.ne'
+  · exact ((isBigO_refl _ _).neg_left).congr' (hderiv.mono fun r hr ↦ hr.deriv.symm)
+      EventuallyEq.rfl
+
+/-- **Integrability of `(r (log (c / r))^p)⁻¹` near the origin.** For `0 < R < c` the function
+`(r (log (c / r))^p)⁻¹` is integrable on `(0, R)` exactly when `p > 1`. -/
+theorem integrableOn_inv_mul_log_const_div_rpow_iff {c R p : ℝ} (hR0 : 0 < R) (hR : R < c) :
+    IntegrableOn (fun r : ℝ => (r * Real.log (c / r) ^ p)⁻¹) (Set.Ioo 0 R) ↔ 1 < p :=
+  ⟨fun h => not_le.1 fun hp => not_integrableOn_inv_mul_log_const_div_rpow hR0 hR hp h,
+    integrableOn_inv_mul_log_const_div_rpow hR⟩
 
 /-- For `R < c` and every `k`, the planar radial integrand `r (log log (c / r))^k` is integrable
 on `(0, R)`. This is the radial form of integrability of the `k`-th power of `log log (c / ‖z‖)`

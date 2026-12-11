@@ -29,6 +29,7 @@ that size.
 
 * `TauCeti.MemW1pLoc.exists_w1p`: a real member of `MemW1pLoc p Ω` is represented by an element of
   `W1p` on every relatively compact open subset of `Ω`, with the dual weak gradient.
+* `TauCeti.W1p.memW1pLoc_value`: the value of an element of `W1p μ Ω p` lies in `MemW1pLoc p Ω`.
 * `TauCeti.memW1pLoc_iff_forall_w1p`: characterization of real-valued `MemW1pLoc p Ω` by
   `W1p μ W p` on relatively compact open subsets `W` of `Ω`.
 * `TauCeti.memWkpLoc_one_iff_memW1pLoc`: on open subsets of `ℂ`, `MemWkpLoc p Ω 1` agrees with
@@ -108,6 +109,12 @@ theorem memW1pLoc_iff_forall_w1p {u : E → ℝ} :
         ((W1p.hasWeakFDerivOn v).congr_ae hv).ae_eq (hD.mono hWΩ)
       exact (((innerSL ℝ).comp_memLp' (Lp.memLp (W1p.gradient v))).mono_measure hmono).ae_eq
         (ae_mono hmono hae)
+
+/-- **Sobolev functions are local Sobolev functions.** The value of an element of `W1p μ Ω p`
+lies in `MemW1pLoc p Ω`, with weak derivative dual to its weak gradient. -/
+theorem W1p.memW1pLoc_value (u : W1p μ Ω p) : MemW1pLoc p Ω (W1p.value u) μ :=
+  memW1pLoc_iff.2 ⟨(Lp.memLp (W1p.value u)).memLpLoc, _, W1p.hasWeakFDerivOn u,
+    ((innerSL ℝ).comp_memLp' (Lp.memLp (W1p.gradient u))).memLpLoc⟩
 
 end InnerProduct
 
