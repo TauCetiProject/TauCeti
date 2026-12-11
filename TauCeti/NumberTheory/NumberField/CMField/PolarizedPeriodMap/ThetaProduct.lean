@@ -25,10 +25,8 @@ For families `a, b : K → 𝓞_E` with `Σ_k conj (a_k) a_k = r` and `Σ_k conj
 (`TauCeti.PolarizedPeriodMap.thetaProduct`). If `ϑ` is a theta function of `(B, χ_D)` for
 `Λ_{T[r]}` and `Σ_k conj (a_k) μ_k = t`, then `P(μ; ·)` is a theta function of the datum of degree
 `r` twisted by the character `l ↦ exp (2πi E_B (a_t, l))` of `Λ_{T[r]}`
-(`TauCeti.PolarizedPeriodMap.IsThetaTorus.thetaProduct_mem_thetaSpace`). The twist only depends
-on `t`, so two such products with the same `t` lie in one space of theta functions, the input of
-Riemann's theta relation
-(`TauCeti.AppellHumbertData.IsPositive.finrank_mul_sum_prod_twistedTranslate_mul_prod`).
+(`TauCeti.PolarizedPeriodMap.IsThetaTorus.thetaProduct_mem_thetaSpace`). Products with the same
+`t` thus lie in one theta space, the input of Riemann's theta relation.
 
 ## Main definitions and results
 
@@ -118,13 +116,6 @@ theorem IsThetaTorus.thetaProduct_mem_thetaSpace (hx : x.IsThetaTorus) {ϑ : V �
     (x.latticeOver_mono D.rTorsion_le_lagrangian)
   let β := x.scalarAction (algebraMap (𝓞 E) E D.rescaledBeta)
   have hR := hx.isRiemannTuple ha hb w
-  -- `Σ_k conj (a_k) a_{μ_k} - a_t ∈ Λ_0`, as the torsion class map is `𝓞_E`-linear
-  have hsub : ∑ k, x.scalarAction (algebraMap (𝓞 E) E
-      (IsCMField.ringOfIntegersComplexConj E (a k))) (x.liftPoint (μ k)) - x.liftPoint t ∈
-        x.periodLattice := by
-    choose y hy hya using fun k ↦ x.exists_periodPoint_eq_liftPoint (μ k)
-    simp only [← hya, scalarAction_periodPoint, algebraMap_smul, ← map_sum]
-    exact x.periodPoint_sub_liftPoint_mem_periodLattice (by simp [map_sum, map_smul, hy, ht])
   rw [thetaProduct_def]
   refine IsRiemannTuple.prod_mem_thetaSpace (D := fun k ↦ D₀ + AppellHumbertData.ofAddChar
     (D₀.riemannChar (x.liftPoint (μ k)))) ?_ (fun k _ ↦ scalarAction_mem_latticeOver_rTorsion _)
@@ -156,9 +147,8 @@ theorem IsThetaTorus.thetaProduct_mem_thetaSpace (hx : x.IsThetaTorus) {ϑ : V �
     semichar_appellHumbertData_apply, riemannForm_appellHumbertData, Finset.prod_mul_distrib,
     ← Circle.exp_sum, hψ]
   simp only [β] at hχ
-  rw [hχ, Circle.exp_natCast_mul]
-  rw [ContinuousLinearMap.circleExp_riemannForm_eq_of_sub_mem x.form
-    (x.latticeOver_le_dualSubmodule_periodLattice
-      (D.rTorsion_le_lagrangian.trans D.lagrangian_le_dualTorsion) l.property) hsub]
+  rw [hχ, Circle.exp_natCast_mul, ContinuousLinearMap.circleExp_riemannForm_eq_of_sub_mem x.form
+    (x.latticeOver_le_dualSubmodule_periodLattice (D.rTorsion_le_lagrangian.trans
+      D.lagrangian_le_dualTorsion) l.property) (x.liftPoint_sum_smul_sub_mem_periodLattice _ _ ht)]
 
 end TauCeti.PolarizedPeriodMap

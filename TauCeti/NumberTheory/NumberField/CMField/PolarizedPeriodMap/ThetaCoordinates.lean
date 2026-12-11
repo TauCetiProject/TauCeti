@@ -62,6 +62,7 @@ Heisenberg law `N_u N_v = exp (2πi E_B (v, b u)) N_{u + v}` and the integrality
 
 * `TauCeti.PolarizedPeriodMap.exists_perm_add_liftPoint_sub_liftPoint_mem`: translations by `Λ_S`
   permute the points over `S` modulo `Λ_0`, for every subgroup `S`.
+* `TauCeti.PolarizedPeriodMap.liftPoint_sum_smul_sub_mem_periodLattice`: `a_t` is `𝓞_E`-linear.
 * `TauCeti.PolarizedPeriodMap.bicharacter_apply_neg`: `c_{a_s} (-t) = c_{a_t} (s)`.
 * `TauCeti.PolarizedPeriodMap.bicharacter_congr`, `TauCeti.PolarizedPeriodMap.bicharacter_zero`,
   `TauCeti.PolarizedPeriodMap.bicharacter_add`: `c_u` depends on `u` modulo `Λ_0`, `c_0 = 1` and
@@ -160,6 +161,15 @@ theorem liftPoint_add_sub_mem_periodLattice (s t : n → AdeleQuotient (𝓞 E) 
     (by rw [map_add, hy, hz])
   rw [map_add, hya, hza, ← neg_sub] at h
   exact neg_mem_iff.mp h
+
+/-- `𝓞_E`-linearity modulo `Λ_0`: if `Σ_k c_k μ_k = t`, then `Σ_k c_k a_{μ_k} - a_t ∈ Λ_0`. -/
+theorem liftPoint_sum_smul_sub_mem_periodLattice {K : Type*} [Fintype K] (c : K → 𝓞 E)
+    (μ : K → n → AdeleQuotient (𝓞 E) E) {t : n → AdeleQuotient (𝓞 E) E} (ht : ∑ k, c k • μ k = t) :
+    ∑ k, x.scalarAction (algebraMap (𝓞 E) E (c k)) (x.liftPoint (μ k)) - x.liftPoint t ∈
+      x.periodLattice := by
+  choose y hy hya using fun k ↦ x.exists_periodPoint_eq_liftPoint (μ k)
+  simp only [← hya, scalarAction_periodPoint, algebraMap_smul, ← map_sum]
+  exact x.periodPoint_sub_liftPoint_mem_periodLattice (by simp [map_sum, map_smul, hy, ht])
 
 /-- `a_{-t} + a_t ∈ Λ_0`. -/
 theorem liftPoint_neg_add_mem_periodLattice (t : n → AdeleQuotient (𝓞 E) E) :
