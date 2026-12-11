@@ -19,7 +19,9 @@ Let `F y : X →L[𝕜] Z` be a family of bounded operators between Banach space
 in the operator norm is assumed: the map `x ↦ (y ↦ F y x)` into `L¹(μ, Z)` has a closed graph, so
 it is bounded by the closed graph theorem. This is the strong (pointwise) integral of `F`, as
 opposed to its Bochner integral in the operator norm, which need not exist (for instance for a
-family of translation operators).
+family of translation operators). When instead the orbits are bounded by `C ‖x‖` almost
+everywhere and `μ` is finite, the operator exists without completeness and has norm at most
+`C μ(univ)` (`ContinuousLinearMap.exists_apply_eq_integral_and_norm_le`).
 
 `ContinuousLinearMap.pointwiseIntegral μ F` is this operator, for any measure `μ` on any
 measurable space. It is characterized by its values: a bounded operator `T` with
@@ -47,6 +49,7 @@ integral `∫ f(g) π(g) dg` of a representation against the Haar measure.
 public section
 
 open MeasureTheory Filter Topology
+open scoped NNReal
 
 namespace ContinuousLinearMap
 
@@ -80,6 +83,31 @@ theorem exists_apply_eq_integral {F : Y → X →L[𝕜] Z}
   have hT (x : X) : T x = (h_int x).toL1 := rfl
   refine ⟨L1.integralCLM' 𝕜 ∘L .ofSeqClosedGraph h_closed, fun x ↦ ?_⟩
   rw [comp_apply, coeFn_ofSeqClosedGraph, hT, integral_eq _ (h_int x), L1.integral_eq' 𝕜]
+
+section Bounded
+
+variable {Y X Z 𝕜 : Type*} [MeasurableSpace Y] {μ : Measure Y} [NontriviallyNormedField 𝕜]
+  [NormedAddCommGroup X] [NormedSpace 𝕜 X] [NormedAddCommGroup Z] [NormedSpace ℝ Z]
+  [NormedSpace 𝕜 Z] [SMulCommClass ℝ 𝕜 Z]
+
+/-- If `F y : X →L[𝕜] Z` is a family of bounded operators such that `y ↦ F y x` is integrable and
+almost everywhere bounded by `C ‖x‖` for every `x`, with an exceptional set that may depend on
+`x`, then for a finite measure `x ↦ ∫ F y x dμ(y)` is a bounded operator of norm at most
+`C μ(univ)`. Neither `X` nor `Z` need be complete. -/
+theorem exists_apply_eq_integral_and_norm_le [IsFiniteMeasure μ] {F : Y → X →L[𝕜] Z}
+    (h_int : ∀ x, Integrable (fun y ↦ F y x) μ) {C : ℝ≥0}
+    (hC : ∀ x, ∀ᵐ y ∂μ, ‖F y x‖ ≤ C * ‖x‖) :
+    ∃ A : X →L[𝕜] Z, (∀ x, A x = ∫ y, F y x ∂μ) ∧ ‖A‖ ≤ C * μ.real Set.univ := by
+  let L : X →ₗ[𝕜] Z :=
+    { toFun x := ∫ y, F y x ∂μ
+      map_add' x x' := by simp only [map_add, integral_add (h_int x) (h_int x')]
+      map_smul' c x := by simp only [map_smul, integral_smul, RingHom.id_apply] }
+  refine ⟨L.mkContinuous (C * μ.real Set.univ) fun x ↦ ?_, fun x ↦ rfl,
+    L.mkContinuous_norm_le (by positivity) _⟩
+  rw [LinearMap.coe_mk, AddHom.coe_mk, mul_right_comm]
+  exact norm_integral_le_of_norm_le_const (hC x)
+
+end Bounded
 
 end ContinuousLinearMap
 
