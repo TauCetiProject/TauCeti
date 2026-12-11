@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.QuadraticForm.Basic
-import Mathlib.Tactic.FinCases
+import Mathlib.Algebra.BigOperators.Sym
 import Mathlib.Tactic.LinearCombination
-import Mathlib.Tactic.Ring
+import TauCeti.LinearAlgebra.QuadraticForm.MvPolynomial
 
 /-!
 # Quadratic forms on `R³` in coordinates
@@ -32,8 +32,9 @@ vectors give distinct forms.
   coefficient vector.
 * `QuadraticMap.ternary_injective`: the coefficient vector of a quadratic form on `R³` is unique.
 
-`QuadraticMap.eval_toMvPolynomial` in `TauCeti.LinearAlgebra.QuadraticForm.MvPolynomial` gives
-the same expansion for every finite index type, indexed by `Sym2`.
+The expansion `QuadraticMap.apply_fin_three` is the case `Fin 3` of
+`QuadraticMap.eval_toMvPolynomial` in `TauCeti.LinearAlgebra.QuadraticForm.MvPolynomial`, with
+the `Sym2` sum written out.
 -/
 
 public section
@@ -75,12 +76,12 @@ theorem apply_fin_three (Q : QuadraticForm R (Fin 3 → R)) (v : Fin 3 → R) :
       + v 0 * v 1 * polar Q (Pi.single 0 1) (Pi.single 1 1)
       + v 0 * v 2 * polar Q (Pi.single 0 1) (Pi.single 2 1)
       + v 1 * v 2 * polar Q (Pi.single 1 1) (Pi.single 2 1) := by
-  have hv : v = v 0 • Pi.single 0 1 + v 1 • Pi.single 1 1 + v 2 • Pi.single 2 1 := by
-    ext i
-    fin_cases i <;> simp
-  conv_lhs => rw [hv]
-  simp only [QuadraticMap.map_add Q, QuadraticMap.map_smul, smul_eq_mul,
-    polar_smul_right, polar_smul_left, polar_add_left]
+  rw [← eval_toMvPolynomial, toMvPolynomial_def, Finset.sum_sym2_filter_not_isDiag,
+    show {i ∈ (Finset.univ : Finset (Fin 3)).offDiag | i.1 < i.2} = {(0, 1), (0, 2), (1, 2)} by
+      decide]
+  simp only [map_add, map_sum, Fin.sum_univ_three, Sym2.lift_mk, map_mul, MvPolynomial.eval_C,
+    MvPolynomial.eval_X, map_pow]
+  norm_num
   ring
 
 /-- The coefficient vector of a quadratic form `Q` on `R³`: the values of `Q` at the standard

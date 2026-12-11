@@ -72,16 +72,11 @@ represent the three meets of opposite sides of the hexagon. -/
 theorem det_cross_cross_eq_det_conicMatrix (u : Fin 6 → Fin 3 → R) :
     det (of ![(u 0 ⨯₃ u 1) ⨯₃ (u 3 ⨯₃ u 4), (u 1 ⨯₃ u 2) ⨯₃ (u 4 ⨯₃ u 5),
       (u 2 ⨯₃ u 3) ⨯₃ (u 5 ⨯₃ u 0)]) = det (conicMatrix u) := by
-  simp only [cross_cross_eq_smul_sub_smul', det_of_smul_sub_smul]
-  simp only [vec3_dotProduct, cross_apply, det_fin_three]
-  simp only [Fin.isValue, of_apply, cons_val', cons_val_fin_one, cons_val_zero, cons_val_one,
-    cons_val, det_succ_row_zero, submatrix_apply, Fin.succ_zero_eq_one, Fin.succAbove,
-    conicMatrix_apply, Fin.succ_one_eq_two, Fin.reduceSucc, det_unique,
-    Fin.default_eq_zero, Fin.castSucc_zero, Fin.sum_univ_succ, Fin.coe_ofNat_eq_mod, Nat.zero_mod,
-    pow_zero, one_mul, lt_self_iff_false, ↓reduceIte, Fin.castSucc_one, Finset.univ_unique,
-    Fin.val_succ, Fin.val_eq_zero, zero_add, pow_one, Fin.castSucc_succ, neg_mul, Fin.succ_pos,
-    Finset.sum_neg_distrib, Finset.sum_singleton, not_lt_zero, Fin.reduceCastSucc,
-    Fin.reduceLT, Fin.lt_one_iff, Fin.reduceEq, cons_val_succ]
+  rw [cross_cross_eq_smul_sub_smul', cross_cross_eq_smul_sub_smul',
+    cross_cross_eq_smul_sub_smul', det_of_smul_sub_smul]
+  simp only [vec3_dotProduct, cross_apply, det_succ_row_zero, Fin.sum_univ_succ, conicMatrix_apply,
+    submatrix_apply, of_apply, Fin.succAbove, det_unique, Finset.univ_unique, Finset.sum_singleton]
+  norm_num
   ring
 
 end TauCeti
