@@ -43,8 +43,8 @@ inverse-Wishart matrix.
   and `Matrix.moorePenroseInverse_eq_inv`: it is involutive, commutes with the conjugate
   transpose, and is the inverse of an invertible square matrix.
 * `Matrix.moorePenroseInverse_conjTranspose_mul_self_mul_conjTranspose`: `A⁺ = (Aᴴ A)⁺ Aᴴ`.
-* `Matrix.isStarProjection_mul_moorePenroseInverse`, `Matrix.rank_mul_moorePenroseInverse` and
-  their mirror forms: `A A⁺` and `A⁺ A` are star projections, and they have the rank of `A`.
+* `Matrix.isStarProjection_mul_moorePenroseInverse`, `Matrix.rank_mul_moorePenroseInverse`: `A A⁺`
+  is a star projection, and it has the rank of `A`.
 * `Matrix.moorePenroseInverse_eq_conjTranspose_mul_inv` and
   `Matrix.moorePenroseInverse_eq_inv_mul_conjTranspose`: the full-row-rank and full-column-rank
   formulas.
@@ -220,21 +220,6 @@ theorem rank_mul_moorePenroseInverse (A : Matrix m n 𝕜) :
   refine (rank_mul_le_left _ _).antisymm ?_
   conv_lhs => rw [← mul_moorePenroseInverse_mul_self A]
   exact rank_mul_le_left _ _
-
-/-- `A⁺ A` is a star projection: it is Hermitian and idempotent. -/
-theorem isStarProjection_moorePenroseInverse_mul (A : Matrix m n 𝕜) :
-    IsStarProjection (A.moorePenroseInverse * A) where
-  isIdempotentElem := by
-    rw [IsIdempotentElem, ← Matrix.mul_assoc, moorePenroseInverse_mul_self_mul]
-  isSelfAdjoint := (isHermitian_moorePenroseInverse_mul A).isSelfAdjoint
-
-/-- The projection `A⁺ A` has the rank of `A`. -/
-@[simp]
-theorem rank_moorePenroseInverse_mul (A : Matrix m n 𝕜) :
-    (A.moorePenroseInverse * A).rank = A.rank := by
-  refine (rank_mul_le_right _ _).antisymm ?_
-  conv_lhs => rw [← mul_moorePenroseInverse_mul_self A, Matrix.mul_assoc]
-  exact rank_mul_le_right _ _
 
 open scoped Matrix.Norms.Frobenius in
 /-- When `A Aᴴ` is invertible, the squared Frobenius norm of the Moore–Penrose inverse of `A` is
