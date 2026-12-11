@@ -14,9 +14,9 @@ public import Mathlib.Data.Fintype.Basic
 
 The raw convention uses twists directly, whereas the categorical convention
 uses their inverses.  When the dimensions and fusion coefficients agree and
-the twists are unitary and nonzero, the two balancing identities differ by
-complex conjugation.  This is a conditional comparison and makes no
-categorical realization claim.
+the twists' complex conjugates equal their inverses, the two balancing
+identities differ by complex conjugation.  This is a conditional comparison
+and makes no categorical realization claim.
 -/
 
 public section
