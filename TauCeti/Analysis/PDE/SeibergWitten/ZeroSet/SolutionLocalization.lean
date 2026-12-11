@@ -11,7 +11,6 @@ public import TauCeti.Analysis.PDE.SeibergWitten.ZeroSet.UniformLocalization
 
 import TauCeti.Analysis.Calculus.DifferentialForm.Basic
 import TauCeti.Analysis.Calculus.DifferentialForm.Regularity
-import TauCeti.Analysis.Normed.Module.Basic
 import TauCeti.Analysis.PDE.SeibergWitten.Canonical.ProjectedDirac
 import TauCeti.Analysis.PDE.SeibergWitten.CoarseBounds
 import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.Curvature
