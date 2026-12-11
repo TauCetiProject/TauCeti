@@ -1,0 +1,101 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.AlgebraicGeometry.LineBundle.HomogeneousCoordinates
+public import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveMap.UniversalProperty
+
+/-!
+# Homogeneous coordinates and the morphism to projective space
+
+A family of global sections `s i` of a line bundle `L` on a scheme `X` without common zero
+defines a morphism from `X` to projective space (`InvertibleSheaf.projectiveMap`). The image of
+a point `x : T ⟶ X` under it is determined by a vector of homogeneous coordinates of `x`
+(`Scheme.Hom.IsHomogeneousCoordinates`): two points with a common vector of homogeneous
+coordinates, over the same point of the base, have the same image. If the morphism to projective
+space is a monomorphism, as it is for a projective embedding, the two points are equal: the
+homogeneous coordinates separate the points.
+
+## Main results
+
+* `TauCeti.AlgebraicGeometry.InvertibleSheaf.comp_projectiveMap_eq_of_isHomogeneousCoordinates`:
+  two points with a common vector of homogeneous coordinates have the same image under the
+  projective map.
+* `TauCeti.AlgebraicGeometry.InvertibleSheaf.eq_of_isHomogeneousCoordinates`: if the projective
+  map is a monomorphism, two points with a common vector of homogeneous coordinates are equal.
+* `TauCeti.AlgebraicGeometry.InvertibleSheaf.eq_of_isHomogeneousCoordinates_of_comp_eq`: the same
+  for two points over the same point of a base `Spec R`.
+
+The proofs compare the two points through
+`TauCeti.AlgebraicGeometry.InvertibleSheaf.projectiveMap_eq_of_iso`.
+
+## References
+
+* R. Hartshorne, *Algebraic Geometry*, Chapter II, Theorem 7.1 and Proposition 7.3.
+* [Stacks, Lemma 27.13.1](https://stacks.math.columbia.edu/tag/01NE).
+-/
+
+public section
+
+open CategoryTheory AlgebraicGeometry MonoidalCategory
+
+universe u
+
+attribute [local instance] MvPolynomial.gradedAlgebra
+
+namespace TauCeti.AlgebraicGeometry.InvertibleSheaf
+
+variable {X T : Scheme.{u}} (L : InvertibleSheaf X) {R I : Type u} [CommRing R]
+  {s : I → Γ(L.obj, ⊤)} (c : R →+* Γ(X, ⊤)) (hcover : ⨆ i, L.obj.nonvanishingLocus (s i) = ⊤)
+  {x y : T ⟶ X} {v : I → Γ(T, ⊤)}
+
+/-- Two points of `X` with a common vector of homogeneous coordinates for the sections `s i` of
+`L`, and with the same composite with the coefficient map, have the same image under the
+projective map of the `s i`. -/
+theorem comp_projectiveMap_eq_of_isHomogeneousCoordinates
+    (hxy : x.appTop.hom.comp c = y.appTop.hom.comp c)
+    (hx : x.IsHomogeneousCoordinates L.obj s v) (hy : y.IsHomogeneousCoordinates L.obj s v) :
+    x ≫ L.projectiveMap s c hcover = y ≫ L.projectiveMap s c hcover := by
+  obtain ⟨Φ, hΦ, hΦv⟩ := Scheme.Hom.isHomogeneousCoordinates_iff.1 hx
+  obtain ⟨Ψ, hΨ, hΨv⟩ := Scheme.Hom.isHomogeneousCoordinates_iff.1 hy
+  obtain ⟨ex, hex⟩ := Scheme.Hom.isSectionLift_iff.1 hΦ
+  obtain ⟨ey, hey⟩ := Scheme.Hom.isSectionLift_iff.1 hΨ
+  -- The underlying sheaf of the unit line bundle `𝟙_ (InvertibleSheaf T)` is by definition the
+  -- structure sheaf `𝟙_ T.Modules`, whose global sections are `Γ(T, ⊤)`. So the `v i` are
+  -- sections of it, and `ex` and `ey` are isomorphisms with it.
+  have hv : ⨆ i, (𝟙_ (InvertibleSheaf T)).obj.nonvanishingLocus (v i) = ⊤ :=
+    (iSup_congr fun i ↦ Scheme.Modules.nonvanishingLocus_unit (v i)).trans
+      (hx.iSup_basicOpen_eq_top hcover)
+  rw [L.comp_projectiveMap s c hcover x, L.comp_projectiveMap s c hcover y, ← hxy]
+  exact (projectiveMap_eq_of_iso (N := 𝟙_ (InvertibleSheaf T)) _ _ _ _ hv ex
+      fun i ↦ (hex _).symm.trans (hΦv i)).trans
+    (projectiveMap_eq_of_iso (N := 𝟙_ (InvertibleSheaf T)) _ _ _ _ hv ey
+      fun i ↦ (hey _).symm.trans (hΨv i)).symm
+
+/-- **Homogeneous coordinates separate the points of a projective embedding.** If the projective
+map of the sections `s i` of `L` is a monomorphism, two points of `X` with a common vector of
+homogeneous coordinates, and with the same composite with the coefficient map, are equal. -/
+theorem eq_of_isHomogeneousCoordinates [Mono (L.projectiveMap s c hcover)]
+    (hxy : x.appTop.hom.comp c = y.appTop.hom.comp c)
+    (hx : x.IsHomogeneousCoordinates L.obj s v) (hy : y.IsHomogeneousCoordinates L.obj s v) :
+    x = y :=
+  (cancel_mono (L.projectiveMap s c hcover)).1
+    (L.comp_projectiveMap_eq_of_isHomogeneousCoordinates c hcover hxy hx hy)
+
+/-- If the projective map over `f : X ⟶ Spec R` of the sections `s i` of `L` is a monomorphism,
+two points of `X` over the same point of `Spec R` with a common vector of homogeneous coordinates
+are equal. -/
+theorem eq_of_isHomogeneousCoordinates_of_comp_eq (f : X ⟶ Spec (.of R))
+    [Mono (L.projectiveMap s ((Scheme.ΓSpecIso (.of R)).inv ≫ f.appTop).hom hcover)]
+    (hxy : x ≫ f = y ≫ f)
+    (hx : x.IsHomogeneousCoordinates L.obj s v) (hy : y.IsHomogeneousCoordinates L.obj s v) :
+    x = y := by
+  refine L.eq_of_isHomogeneousCoordinates ((Scheme.ΓSpecIso (.of R)).inv ≫ f.appTop).hom hcover
+    ?_ hx hy
+  have h := congrArg (fun g ↦ ((Scheme.ΓSpecIso (.of R)).inv ≫ g.appTop).hom) hxy
+  simpa only [Scheme.Hom.comp_appTop, CommRingCat.hom_comp, RingHom.comp_assoc] using h
+
+end TauCeti.AlgebraicGeometry.InvertibleSheaf
