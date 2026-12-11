@@ -85,6 +85,12 @@ of every global unit multiply to one, which fails for `i ∈ ℚ(i)`.
 * `TauCeti.WeilData.semichar_sq_of_forall_mem`, `TauCeti.WeilData.semichar_add_of_forall_mem`: on
   `Ôⁿ` the semicharacter takes the values `±1` and satisfies
   `semi(a + b) = semi(a) semi(b) ψ₀(½ b* a)`.
+* `TauCeti.WeilData.finitePart_adelicChar_apply`,
+  `TauCeti.WeilData.integralUnits_le_ker_finitePart_adelicChar`,
+  `TauCeti.WeilData.norm_finitePart_adelicChar_sq` and
+  `TauCeti.WeilData.finitePart_adelicChar_star`: at the idele with finite part `x` and infinite
+  part `1`, `χ_𝔸(x) = υ(x) [x]^{1/2}`, where `[x] = |x|⁻¹` is the generalised index; `χ_𝔸` is
+  trivial on `Ô^×`, `|χ_𝔸(x)|² = [x]` and `χ_𝔸(conj x) = conj χ_𝔸(x)`.
 * `TauCeti.WeilData.vacuum_zero`, `TauCeti.WeilData.norm_vacuum_of_forall_mem`,
   `TauCeti.WeilData.vacuum_of_not_forall_mem`, `TauCeti.WeilData.continuous_vacuum`: the vacuum
   is `1` at `0`, a Gaussian in absolute value on `𝔸_∞^n × α Ô^n`, zero off it, and continuous.
@@ -101,7 +107,11 @@ The data and the scalars built from them follow `New.WeilData`, `New.WeilData.tr
 `New.vacuumFn` and `New.stdLattice.semichar` in `src/Lib/Weil/Construction/WeilData.lean` and
 `src/Lib/Weil/Construction/FiniteMultiplier.lean` of grh-lean
 (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC).
-The relative trace pairing follows `New.Parameters.sum_mul_conj_mem_quadInt` in
+The conjugation law `TauCeti.WeilData.finitePart_adelicChar_star` follows `New.chiFin_star` in
+`src/Lib/Weil/Construction/FiniteMultiplier.lean` of the community Riemann Hypothesis
+repository (https://github.com/leanprover-community/riemann-hypothesis, commit `bc0e48a9c6`,
+Apache 2.0; it descends from grh-lean). The relative trace pairing follows
+`New.Parameters.sum_mul_conj_mem_quadInt` in
 `grh/src/New/Derivatives/Vacuum/TightFrames.lean` of grh-lean (commit `72fead1`).
 -/
 
@@ -402,6 +412,35 @@ theorem norm_adelicChar_apply (c : IdeleClassGroup (𝓞 E) E) :
   rw [adelicChar, ContinuousMonoidHom.mul_apply, Units.val_mul, norm_mul,
     W.isSplitting.norm_apply, one_mul, HeckeCharacter.norm_normPow_apply]
   simp
+
+/-! ### The character `χ_𝔸` on finite ideles -/
+
+open NumberField.FiniteAdeleRing
+
+/-- **`χ_𝔸` on finite ideles.** At the idele with finite part `x` and infinite part `1`,
+`χ_𝔸(x) = υ(x) [x]^{1/2}`, where `[x] = |x|⁻¹` is the generalised index of `x`. -/
+theorem finitePart_adelicChar_apply (x : 𝔸ᶠ[E]ˣ) :
+    (W.adelicChar.finitePart x : ℂ) =
+      W.υ.finitePart x * ((genIndex E (x : 𝔸ᶠ[E]) : ℝ) ^ (2⁻¹ : ℝ) : ℝ) :=
+  W.υ.finitePart_mul_normPow_neg_half_apply x
+
+/-- `χ_𝔸` is trivial at the ideles with finite part a unit of `Ô` and infinite part `1`. -/
+theorem integralUnits_le_ker_finitePart_adelicChar :
+    integralUnits (𝓞 E) E ≤ W.adelicChar.finitePart.toMonoidHom.ker :=
+  W.isSplitting.integralUnits_le_ker_finitePart_mul_normPow _
+
+/-- `|χ_𝔸(x)|² = [x]` on finite ideles. -/
+theorem norm_finitePart_adelicChar_sq (x : 𝔸ᶠ[E]ˣ) :
+    ‖(W.adelicChar.finitePart x : ℂ)‖ ^ 2 = genIndex E (x : 𝔸ᶠ[E]) :=
+  W.isSplitting.norm_finitePart_mul_normPow_neg_half_sq x
+
+/-- `χ_𝔸(conj x) = conj χ_𝔸(x)` on finite ideles. It is a pre-order `simp` lemma so that it
+fires before `TauCeti.GlobalNumberFields.HeckeCharacter.finitePart_apply` unfolds its left-hand
+side. -/
+@[simp↓]
+theorem finitePart_adelicChar_star (x : 𝔸ᶠ[E]ˣ) :
+    (W.adelicChar.finitePart (star x) : ℂ) = conj (W.adelicChar.finitePart x : ℂ) := by
+  rw [adelicChar, W.isSplitting.finitePart_mul_normPow_star, map_neg, map_inv₀, map_ofNat]
 
 /-! ### The adelic vacuum and the semicharacter -/
 
