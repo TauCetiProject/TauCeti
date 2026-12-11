@@ -34,6 +34,9 @@ eventually positive; if moreover `ε i → 0`, it forces `u i → 0` at an expon
   bounds `exp (r i / ε i) ≤ u i` with `r i → t` give the lower rate at least `t`.
 * `TauCeti.ENNReal.eventually_pos_of_limsup_coe_mul_log_lt_zero`: a negative limsup of scaled
   logarithms forces eventually positive multipliers.
+* `TauCeti.ENNReal.eventually_pos_of_bot_lt_liminf_coe_mul_log`: at eventually positive
+  multipliers, a liminf of scaled logarithms above `⊥` forces the sequence to be eventually
+  positive.
 * `TauCeti.ENNReal.eventually_le_ofReal_exp_div_of_limsup_lt`: a limsup of scaled logarithms
   below `c` gives the eventual bounds `u i ≤ exp (c / ε i)`.
 * `TauCeti.ENNReal.tendsto_zero_of_limsup_coe_mul_log_lt_zero`: at multipliers tending to `0`, a
@@ -116,6 +119,18 @@ theorem eventually_pos_of_limsup_coe_mul_log_lt_zero {u : ι → ℝ≥0∞}
   filter_upwards [eventually_lt_of_limsup_lt h] with i hi
   refine pos_iff_ne_zero.2 fun h0 => ?_
   simp [h0] at hi
+
+/-- If the scaled logarithms `ε i * log (u i)` have liminf above `⊥` and the multipliers are
+eventually positive, then `u i` is eventually positive: at a positive multiplier the scaled
+logarithm of `0` is `ε i * ⊥ = ⊥`. -/
+theorem eventually_pos_of_bot_lt_liminf_coe_mul_log {u : ι → ℝ≥0∞}
+    (h : ⊥ < liminf (fun i => ((ε i : ℝ) : EReal) * ENNReal.log (u i)) l)
+    (hε : ∀ᶠ i in l, 0 < ε i) :
+    ∀ᶠ i in l, 0 < u i := by
+  filter_upwards [eventually_lt_of_lt_liminf h, hε] with i hi hεi
+  refine pos_iff_ne_zero.2 fun h0 => ?_
+  rw [h0, ENNReal.log_zero, EReal.mul_bot_of_pos (by exact_mod_cast hεi)] at hi
+  exact lt_irrefl _ hi
 
 /-- If the scaled logarithms `ε i * log (u i)` have limsup below a real number `c` and the
 multipliers are eventually positive, then eventually `u i ≤ exp (c / ε i)`. -/

@@ -8,7 +8,6 @@ module
 public import TauCeti.Probability.Distributions.BetaGas.LargeDeviation.LowerBound
 public import TauCeti.Probability.Distributions.BetaGas.LargeDeviation.UpperBound
 public import TauCeti.Probability.Distributions.BetaGas.Semicircle
-import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 import TauCeti.Analysis.SpecialFunctions.Log.ENNRealLog.Basic
 import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Borel
 import TauCeti.Probability.Distributions.BetaGas.Normalizability
@@ -107,19 +106,11 @@ theorem limsup_betaGasMeasure_le_of_isClosed (hV : LowerSemicontinuous V)
       ((-(β / 2) : ℝ) : EReal) * (⨅ μ ∈ F, logarithmicEnergy V μ) + ((β / 2 * m : ℝ) : EReal) := by
   -- The free energies, scaled by the inverse speed.
   set z : ℕ → EReal := fun n ↦ (((((n + 1 : ℝ≥0) ^ 2)⁻¹ : ℝ≥0) : ℝ) : EReal) *
-    ENNReal.log (ENNReal.ofReal (betaGasPartitionFunction (n + 1) β V)) with hz_def
+    ENNReal.log (ENNReal.ofReal (betaGasPartitionFunction (n + 1) β V))
   -- A finite free-energy lower bound forces the partition functions to be eventually positive.
-  have hpos : ∀ᶠ n in atTop, 0 < betaGasPartitionFunction (n + 1) β V := by
-    have hlt : (((-(β / 2) * m - 1 : ℝ)) : EReal) < liminf z atTop :=
-      (EReal.coe_lt_coe_iff.2 (sub_one_lt _)).trans_le hZ
-    filter_upwards [eventually_lt_of_lt_liminf hlt] with n hn
-    by_contra h
-    have hε : (0 : EReal) < (((((n + 1 : ℝ≥0) ^ 2)⁻¹ : ℝ≥0) : ℝ) : EReal) :=
-      EReal.coe_pos.2 (by positivity)
-    simp only [hz_def] at hn
-    rw [ENNReal.ofReal_eq_zero.2 (not_lt.1 h), ENNReal.log_zero,
-      EReal.mul_bot_of_pos hε] at hn
-    exact not_lt_bot hn
+  have hpos : ∀ᶠ n in atTop, 0 < betaGasPartitionFunction (n + 1) β V :=
+    (ENNReal.eventually_pos_of_bot_lt_liminf_coe_mul_log ((EReal.bot_lt_coe _).trans_le hZ)
+      (.of_forall fun _ ↦ by positivity)).mono fun _ ↦ ENNReal.ofReal_pos.1
   -- Dividing by the partition function subtracts the scaled free energy.
   have hsplit : ∀ᶠ n : ℕ in atTop, (((((n + 1 : ℝ≥0) ^ 2)⁻¹ : ℝ≥0) : ℝ) : EReal) *
       ENNReal.log ((betaGasMeasure (n + 1) β V).map empiricalMeasureOfFintype F) =
@@ -216,12 +207,6 @@ theorem tendsto_betaGasMeasure_compl (hV : LowerSemicontinuous V)
     (tendsto_inv_atTop_zero.comp ((tendsto_pow_atTop two_ne_zero).comp
       (tendsto_atTop_mono (fun _ ↦ le_self_add) tendsto_natCast_atTop_atTop)))
     ((limsup_betaGasMeasure_le_of_isClosed hV hconf hint hZ hU.isClosed_compl).trans_lt hlt)
-
-/-- The Gaussian weight `exp (-(β / 2) (y ^ 2 / 2))` is integrable for `0 < β`. -/
-private theorem integrable_exp_neg_mul_sq_div_two (hβ : 0 < β) :
-    Integrable fun y : ℝ ↦ exp (-(β / 2) * (y ^ 2 / 2)) :=
-  (integrable_exp_neg_mul_sq (b := β / 4) (by positivity)).congr
-    (.of_forall fun y ↦ by ring_nf)
 
 /-- **Gaussian free energy.** For the quadratic potential `V x = x ^ 2 / 2` and `0 < β`, the
 partition functions of `N = n + 1` particles satisfy `N⁻² log Z_N → -(β / 2) (3 / 4)`; here
