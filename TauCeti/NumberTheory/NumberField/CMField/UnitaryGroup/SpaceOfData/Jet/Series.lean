@@ -24,9 +24,10 @@ J_a(f) = Σ_μ (a ^ |μ| / μ!) · θ(v_{z^μ} ⊗ f) · z^μ,
 ```
 where `v_{z^μ}` is the Fock vector of the monomial `z^μ` and `v ⊗ f` is the real insertion.
 
-As motivation: if all signs are `+1` and `f` lies in the finite part, `J_a(f)` is expected to be
-the Taylor series at `0` of `z ↦ Θ_f(a z)`, where `Θ_f(z) = θ(ϱ(z) f) · exp(|z|² / 2)` is the
-theta function of `f`; this identification is not proved here. In the definition,
+If all signs are `+1` and `pr_∞ f = f`, `J_a(f)` is the Taylor series at `0` of
+`z ↦ Θ_f(a z)`, read on lines, where `Θ_f(z) = θ(ϱ(z) f) · exp(|z|² / 2)` is the theta function
+of `f`: see `TauCeti.WeilData.taylorSeries_entireTheta_smul` in `SpaceOfData/Jet/Lines.lean`.
+In the definition,
 `J_a(f)` is the series that represents the functional `P ↦ θ(v_{P(a ·)} ⊗ f)` through the jet
 pairing `jet_P(F) = (P(∂) F)(0)` (`MvPolynomial.jetPairingDualEquiv`), where `P(a ·)` is
 `MvPolynomial.rescale (fun _ ↦ a) P`. Its coefficients are the values on monomials divided by
