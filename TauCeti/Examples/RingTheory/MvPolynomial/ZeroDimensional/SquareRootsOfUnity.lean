@@ -292,14 +292,12 @@ theorem standardMonomials_span_X_sq_sub_one_X :
     m.standardMonomials (Ideal.span {X 0 ^ 2 - 1, X 1} : Ideal (MvPolynomial (Fin 2) k)) =
       {0, Finsupp.single 0 1} := by
   set I : Ideal (MvPolynomial (Fin 2) k) := Ideal.span {X 0 ^ 2 - 1, X 1}
-  have hdeg0 : m.degree (X 0 ^ 2 - 1 : MvPolynomial (Fin 2) k) = Finsupp.single 0 2 := by
-    simpa using m.degree_X_pow_sub_C 2 0 (1 : k)
   -- A standard monomial is divisible by neither `x²` nor `y`.
   have hsub : m.standardMonomials I ⊆ {0, Finsupp.single 0 1} := fun c hc ↦ by
     rw [MonomialOrder.mem_standardMonomials_iff] at hc
     have h0 := hc _ (Ideal.subset_span (Set.mem_insert _ _)) X_zero_sq_sub_one_ne_zero
     have h1 := hc _ (Ideal.subset_span (Set.mem_insert_of_mem _ rfl)) (X_ne_zero 1)
-    rw [hdeg0, Finsupp.single_le_iff, not_le] at h0
+    rw [m.degree_X_pow_sub_one, Finsupp.single_le_iff, not_le] at h0
     rw [m.degree_X, Finsupp.single_le_iff, not_le, Nat.lt_one_iff] at h1
     exact mem_of_lt_two h0 h1
   -- There are as many standard monomials as the dimension of the quotient, `2`.
@@ -318,8 +316,6 @@ theorem isReducedGroebnerBasis_span_X_sq_sub_one_X :
     m.IsReducedGroebnerBasis {X 0 ^ 2 - 1, X 1}
       (Ideal.span {X 0 ^ 2 - 1, X 1} : Ideal (MvPolynomial (Fin 2) k)) := by
   classical
-  have hdeg0 : m.degree (X 0 ^ 2 - 1 : MvPolynomial (Fin 2) k) = Finsupp.single 0 2 := by
-    simpa using m.degree_X_pow_sub_C 2 0 (1 : k)
   have hdeg1 : m.degree (X 1 : MvPolynomial (Fin 2) k) = Finsupp.single 1 1 := m.degree_X
   -- The exponents of `x² − 1` are those of `x²` and `1`; neither is divisible by `y`.
   have hsupp : ∀ c ∈ (X 0 ^ 2 - 1 : MvPolynomial (Fin 2) k).support, c 1 = 0 := fun c hc ↦ by
@@ -338,7 +334,7 @@ theorem isReducedGroebnerBasis_span_X_sq_sub_one_X :
     rw [standardMonomials_span_X_sq_sub_one_X] at hstd
     by_cases h1 : m.degree p 1 = 0
     · refine ⟨X 0 ^ 2 - 1, by simp, X_zero_sq_sub_one_ne_zero, ?_⟩
-      rw [hdeg0, Finsupp.single_le_iff]
+      rw [m.degree_X_pow_sub_one, Finsupp.single_le_iff]
       by_contra h0
       exact hstd (mem_of_lt_two (not_le.1 h0) h1)
     · exact ⟨X 1, by simp, X_ne_zero 1, by
@@ -348,14 +344,14 @@ theorem isReducedGroebnerBasis_span_X_sq_sub_one_X :
     · exact X_zero_sq_sub_one_ne_zero
     · exact X_ne_zero 1
   · rintro g (rfl | rfl)
-    · simpa using m.monic_X_pow_sub_C two_ne_zero 0 (1 : k)
+    · exact m.monic_X_pow_sub_one two_ne_zero 0
     · exact m.monic_X
   · rintro g (rfl | rfl) c hc h (rfl | rfl) hne hle
     · exact hne rfl
     · rw [hdeg1, Finsupp.single_le_iff, hsupp c hc] at hle
       omega
     · rw [support_X, Finset.mem_singleton] at hc
-      rw [hdeg0, hc, Finsupp.single_le_iff] at hle
+      rw [m.degree_X_pow_sub_one, hc, Finsupp.single_le_iff] at hle
       simp at hle
     · exact hne rfl
 
@@ -381,8 +377,7 @@ theorem not_exists_isReducedGroebnerBasis_lex_shape_span_X_sq_sub_one_X :
   have hdeg := MonomialOrder.lex_degree_X_sub_toMvPolynomial
     (Fin.castSucc_lt_last (0 : Fin 1)) (q 0)
   rcases h with h | h <;> rw [h] at hdeg
-  · rw [show (1 : MvPolynomial (Fin 2) k) = C 1 from (map_one C).symm,
-      MonomialOrder.degree_X_pow_sub_C] at hdeg
+  · rw [MonomialOrder.degree_X_pow_sub_one] at hdeg
     simpa using DFunLike.congr_fun hdeg 0
   · rw [MonomialOrder.degree_X] at hdeg
     simpa using DFunLike.congr_fun hdeg 1
