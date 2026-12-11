@@ -139,6 +139,7 @@ theorem heckeGen_rev_zero [NeZero n] : heckeGen n p (Fin.rev 0) = diagElem (fun 
 
 /-- At `p = 1` every generator is the identity: its diagonal is `(1, …, 1)`. So `p = 1` is not
 a value at which Theorem 3.20 can hold in positive rank. -/
+@[simp]
 theorem heckeGen_p_one (k : Fin n) : heckeGen n 1 k = 1 := by
   rw [heckeGen_def, ← diagElem_one (n := n)]
   exact congrArg diagElem (funext fun i ↦ by simp [heckeGenDiag_apply])
