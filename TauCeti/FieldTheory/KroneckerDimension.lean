@@ -144,14 +144,14 @@ theorem kroneckerDimension_eq_of_isAlgebraic (K L : Type u) [Field K] [Field L]
   simpa only [Cardinal.lift_id] using lift_kroneckerDimension_eq_of_isAlgebraic K L
 
 /-- The Kronecker dimension of `ℚ` is one. -/
-theorem kroneckerDimension_rat : kroneckerDimension ℚ = 1 := by
+@[simp high] theorem kroneckerDimension_rat : kroneckerDimension ℚ = 1 := by
   have : Algebra.IsAlgebraic ↥(⊥ : Subfield ℚ) ℚ :=
     (Algebra.isIntegral_of_surjective fun q ↦
       ⟨⟨q, SubfieldClass.ratCast_mem _ q⟩, Rat.cast_id q⟩).isAlgebraic
   rw [kroneckerDimension_of_ringChar_eq_zero (ringChar.eq_zero (R := ℚ)), trdeg_eq_zero, zero_add]
 
 /-- A finite field has Kronecker dimension zero. -/
-theorem kroneckerDimension_eq_zero_of_finite (K : Type*) [Field K] [Finite K] :
+@[simp] theorem kroneckerDimension_eq_zero_of_finite (K : Type*) [Field K] [Finite K] :
     kroneckerDimension K = 0 := by
   have : Algebra.IsAlgebraic ↥(⊥ : Subfield K) K := Algebra.IsIntegral.isAlgebraic
   rw [kroneckerDimension_of_ringChar_ne_zero (CharP.char_ne_zero_of_finite K _), trdeg_eq_zero]
@@ -160,17 +160,12 @@ theorem kroneckerDimension_eq_zero_of_finite (K : Type*) [Field K] [Finite K] :
 over `ℚ`. -/
 theorem kroneckerDimension_eq_trdeg_rat_add_one (K : Type*) [Field K] [CharZero K] :
     kroneckerDimension K = Algebra.trdeg ℚ K + 1 := by
-  have h := lift_kroneckerDimension_add_lift_trdeg ℚ K
-  rw [kroneckerDimension_rat, Cardinal.lift_one, Cardinal.lift_uzero, Cardinal.lift_uzero] at h
-  rw [← h, add_comm]
+  simpa [add_comm] using (lift_kroneckerDimension_add_lift_trdeg ℚ K).symm
 
 /-- In characteristic `p`, the Kronecker dimension is the transcendence degree over `ZMod p`. -/
 theorem kroneckerDimension_eq_trdeg_zmod (p : ℕ) [Fact p.Prime] (K : Type*) [Field K]
     [Algebra (ZMod p) K] : kroneckerDimension K = Algebra.trdeg (ZMod p) K := by
-  have h := lift_kroneckerDimension_add_lift_trdeg (ZMod p) K
-  rw [kroneckerDimension_eq_zero_of_finite, Cardinal.lift_zero, zero_add, Cardinal.lift_uzero,
-    Cardinal.lift_uzero] at h
-  exact h.symm
+  simpa using (lift_kroneckerDimension_add_lift_trdeg (ZMod p) K).symm
 
 end TauCeti
 

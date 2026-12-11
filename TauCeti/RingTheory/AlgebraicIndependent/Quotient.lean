@@ -54,16 +54,12 @@ theorem AlgebraicIndependent.of_comp_quotientMk_span_natCast {ι : Type*} {x : �
   have step : ∀ f : MvPolynomial ι ℤ, aeval x f = 0 →
       ∃ g : MvPolynomial ι ℤ, f = C (p : ℤ) * g ∧ aeval x g = 0 := by
     intro f hf
-    have hmap : MvPolynomial.map (Int.castRingHom (ZMod p)) f = 0 := by
+    have hmap : MvPolynomial.map (algebraMap ℤ (ZMod p)) f = 0 := by
       refine hx ?_
-      rw [map_zero]
-      change aeval _ (MvPolynomial.map (algebraMap ℤ (ZMod p)) f) = 0
-      rw [aeval_map_algebraMap]
-      rw [← map_zero (Ideal.Quotient.mkₐ ℤ (Ideal.span {(p : A)})), ← hf, comp_aeval_apply]
-      rfl
-    obtain ⟨g, rfl⟩ := (C_dvd_iff_dvd_coeff (p : ℤ) f).2 fun m ↦ by
-      have := congrArg (fun g ↦ g.coeff m) hmap
-      simpa [coeff_map, ZMod.intCast_zmod_eq_zero_iff_dvd] using this
+      rw [map_zero, aeval_map_algebraMap, Function.comp_def, ← Ideal.Quotient.mkₐ_eq_mk ℤ,
+        ← comp_aeval_apply, hf, map_zero]
+    obtain ⟨g, rfl⟩ := (C_dvd_iff_map_hom_eq_zero _ _ (fun r ↦ by
+      rw [eq_intCast]; exact CharP.intCast_eq_zero_iff (ZMod p) p r) f).2 hmap
     refine ⟨g, rfl, ?_⟩
     rw [map_mul, aeval_C, algebraMap_int_eq, eq_intCast, Int.cast_natCast] at hf
     exact (mul_right_mem_nonZeroDivisors_eq_zero_iff hpA).1 (by rwa [mul_comm])
