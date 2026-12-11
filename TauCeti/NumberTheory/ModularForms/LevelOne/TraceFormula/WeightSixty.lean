@@ -28,10 +28,9 @@ This file computes it from the Eichler–Selberg trace formula
   (`TauCeti.dickson_two_eval_intCast`). So the trace is the image of a rational number
   (`TauCeti.trace_heckeTCuspLevelOne_eq_ratCast`, in every even weight `w + 2 ≥ 4`), and the kernel
   checks a rational equality for it.
-* `T_{2^j} = E_j(T₂, 2⁵⁹)` (`TauCeti.heckeTCuspLevelOne_prime_pow_eq_aeval_dickson`) and the
-  expansion of `X ^ j` in the `E_i` (`TauCeti.X_pow_eq_sum_dickson_two`) write `T₂ʲ` as a
-  combination of `T₁, T₂, …, T_{2^j}`, so the traces of the powers of `T₂` follow from the
-  traces above and `dim S₆₀(SL(2, ℤ)) = 5`.
+* `T_{2^j} = E_j(T₂, 2⁵⁹)` and the expansion of `X ^ j` in the `E_i` write the trace of `T₂ʲ`
+  through those of `T₁, T₂, …, T_{2^j}` (`TauCeti.trace_pow_heckeTCuspLevelOne_eq_sum`), so the
+  traces of the powers of `T₂` follow from the traces above and `dim S₆₀(SL(2, ℤ)) = 5`.
 * Newton's identities (`LinearMap.mul_coeff_reverse_charpoly_eq_neg_sum`) turn the traces of
   `T₂, T₂², …, T₂⁵` into the coefficients of the characteristic polynomial.
 
@@ -61,41 +60,47 @@ namespace TauCeti
 
 /-! ### The traces of `T₂`, `T₄`, `T₈`, `T₁₆` and `T₃₂` -/
 
+/-- The trace of `Tₙ` on `S₆₀(SL(2, ℤ))` is the integer `v` when the rational number of
+`trace_heckeTCuspLevelOne_eq_ratCast` in weight `60` is `v`. -/
+private theorem trace_heckeTCuspLevelOne_sixty_eq_intCast (n : ℕ) [NeZero n] (v : ℤ)
+    (h : (-(∑ i ∈ Finset.range (2 * (4 * n).sqrt + 1),
+        hurwitzClassNumber (4 * n - ((i : ℤ) - (4 * n).sqrt) ^ 2).toNat *
+          ((fun p : ℤ × ℤ ↦ (p.2, ((i : ℤ) - (4 * n).sqrt) * p.2 - n * p.1))^[58]
+            (1, (i : ℤ) - (4 * n).sqrt)).1) / 2 -
+      (∑ d ∈ n.divisors, ((min d (n / d) : ℕ) : ℚ) ^ (58 + 1)) / 2 : ℚ) = v) :
+    LinearMap.trace ℂ _ (heckeTCuspLevelOne 60 n) = v := by
+  rw [trace_heckeTCuspLevelOne_eq_ratCast (k := 60) (w := 58) (by norm_num) (by decide)
+    (by decide), h, Rat.cast_intCast]
+
 /-- **The trace of `T₂` on `S₆₀(SL(2, ℤ))` is `-449691864`**, by the Eichler–Selberg trace
 formula. -/
 @[simp]
 theorem trace_heckeTCuspLevelOne_sixty_two :
     LinearMap.trace ℂ _ (heckeTCuspLevelOne 60 2) = -449691864 := by
-  rw [trace_heckeTCuspLevelOne_eq_ratCast (k := 60) (w := 58) (by norm_num) (by decide)
-    (by decide), ← Rat.cast_ofNat (α := ℂ), ← Rat.cast_neg, Rat.cast_inj]
-  decide +kernel
+  exact_mod_cast trace_heckeTCuspLevelOne_sixty_eq_intCast 2 (-449691864) (by decide +kernel)
 
 /-- **The trace of `T₄` on `S₆₀(SL(2, ℤ))` is `1738819379139544640`**, by the Eichler–Selberg
 trace formula. -/
 @[simp]
 theorem trace_heckeTCuspLevelOne_sixty_four :
     LinearMap.trace ℂ _ (heckeTCuspLevelOne 60 4) = 1738819379139544640 := by
-  rw [trace_heckeTCuspLevelOne_eq_ratCast (k := 60) (w := 58) (by norm_num) (by decide)
-    (by decide), ← Rat.cast_ofNat (α := ℂ), Rat.cast_inj]
-  decide +kernel
+  exact_mod_cast trace_heckeTCuspLevelOne_sixty_eq_intCast 4 1738819379139544640 (by decide +kernel)
 
 /-- **The trace of `T₈` on `S₆₀(SL(2, ℤ))` is `-345163648945131266751137280`**, by the
 Eichler–Selberg trace formula. -/
 @[simp]
 theorem trace_heckeTCuspLevelOne_sixty_eight :
     LinearMap.trace ℂ _ (heckeTCuspLevelOne 60 8) = -345163648945131266751137280 := by
-  rw [trace_heckeTCuspLevelOne_eq_ratCast (k := 60) (w := 58) (by norm_num) (by decide)
-    (by decide), ← Rat.cast_ofNat (α := ℂ), ← Rat.cast_neg, Rat.cast_inj]
-  decide +kernel
+  exact_mod_cast trace_heckeTCuspLevelOne_sixty_eq_intCast 8
+    (-345163648945131266751137280) (by decide +kernel)
 
 /-- **The trace of `T₁₆` on `S₆₀(SL(2, ℤ))` is `694835480494500010980166187386081280`**, by the
 Eichler–Selberg trace formula. -/
 @[simp]
 theorem trace_heckeTCuspLevelOne_sixty_sixteen :
     LinearMap.trace ℂ _ (heckeTCuspLevelOne 60 16) = 694835480494500010980166187386081280 := by
-  rw [trace_heckeTCuspLevelOne_eq_ratCast (k := 60) (w := 58) (by norm_num) (by decide)
-    (by decide), ← Rat.cast_ofNat (α := ℂ), Rat.cast_inj]
-  decide +kernel
+  exact_mod_cast trace_heckeTCuspLevelOne_sixty_eq_intCast 16
+    694835480494500010980166187386081280 (by decide +kernel)
 
 /-- **The trace of `T₃₂` on `S₆₀(SL(2, ℤ))` is
 `-1074522626525330530995966308544265757955293184`**, by the Eichler–Selberg trace formula. -/
@@ -103,28 +108,13 @@ theorem trace_heckeTCuspLevelOne_sixty_sixteen :
 theorem trace_heckeTCuspLevelOne_sixty_thirtyTwo :
     LinearMap.trace ℂ _ (heckeTCuspLevelOne 60 32) =
       -1074522626525330530995966308544265757955293184 := by
-  rw [trace_heckeTCuspLevelOne_eq_ratCast (k := 60) (w := 58) (by norm_num) (by decide)
-    (by decide), ← Rat.cast_ofNat (α := ℂ), ← Rat.cast_neg, Rat.cast_inj]
-  decide +kernel
+  exact_mod_cast trace_heckeTCuspLevelOne_sixty_eq_intCast 32
+    (-1074522626525330530995966308544265757955293184) (by decide +kernel)
 
 /-! ### The characteristic polynomial of `T₂` -/
 
 private theorem finrank_cuspForm_sixty : finrank ℂ (CuspForm 𝒮ℒ 60) = 5 := by
   simpa [Nat.ModEq] using CuspForm.dimension_level_one 60 (by decide)
-
-/-- The trace of `T₂ᵐ` on `S₆₀(SL(2, ℤ))` from those of the `T_{2^j}`: `X ^ m` is a combination of
-the `E_j = dickson 2 (2⁵⁹) j` (`TauCeti.X_pow_eq_sum_dickson_two`), and `E_j(T₂) = T_{2^j}`
-(`TauCeti.heckeTCuspLevelOne_prime_pow_eq_aeval_dickson`). -/
-private theorem trace_pow_heckeTCuspLevelOne_sixty_two_eq_sum (m : ℕ) :
-    LinearMap.trace ℂ _ (heckeTCuspLevelOne 60 2 ^ m) =
-      ∑ i ∈ Finset.range (m / 2 + 1), ((m.choose i : ℤ) - m.choose (m + 1 - i)) •
-        ((((2 : ℕ) : ℂ) ^ ((60 : ℤ) - 1)) ^ i *
-          LinearMap.trace ℂ _ (heckeTCuspLevelOne 60 (2 ^ (m - 2 * i)))) := by
-  rw [← aeval_X (R := ℂ) (heckeTCuspLevelOne 60 2), ← map_pow,
-    X_pow_eq_sum_dickson_two (((2 : ℕ) : ℂ) ^ ((60 : ℤ) - 1)) m, map_sum, map_sum]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [map_zsmul, map_zsmul, map_mul, aeval_C, ← Algebra.smul_def,
-    ← heckeTCuspLevelOne_prime_pow_eq_aeval_dickson, map_smul, smul_eq_mul]
 
 /-- The traces of `T₂², …, T₂⁵` on `S₆₀(SL(2, ℤ))`, from those of `T₁ = 1, T₂, T₄, …, T₃₂`. -/
 private theorem trace_pow_heckeTCuspLevelOne_sixty_two :
@@ -135,7 +125,7 @@ private theorem trace_pow_heckeTCuspLevelOne_sixty_two :
       LinearMap.trace ℂ _ (heckeTCuspLevelOne 60 2 ^ 5) =
         -2617594582362029773712841192024643647492685824 := by
   refine ⟨?_, ?_, ?_, ?_⟩ <;>
-  · rw [trace_pow_heckeTCuspLevelOne_sixty_two_eq_sum]
+  · rw [trace_pow_heckeTCuspLevelOne_eq_sum]
     norm_num [Finset.sum_range_succ, Nat.choose, heckeTCuspLevelOne_one, finrank_cuspForm_sixty]
 
 /-- **The characteristic polynomial of `T₂` on `S₆₀(SL(2, ℤ))`**: on this five-dimensional space,

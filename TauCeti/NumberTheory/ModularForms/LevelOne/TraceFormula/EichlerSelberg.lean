@@ -10,7 +10,6 @@ public import TauCeti.NumberTheory.ModularForms.LevelOne.TraceFormula.Formula
 
 import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Data.Int.Sqrt
-import TauCeti.RingTheory.Polynomial.Dickson
 
 /-!
 # The Eichler–Selberg trace formula at level one

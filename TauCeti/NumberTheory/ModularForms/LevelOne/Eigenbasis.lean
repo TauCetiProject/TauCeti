@@ -19,6 +19,7 @@ import Mathlib.NumberTheory.ModularForms.LevelOne.DimensionFormula
 import TauCeti.NumberTheory.HeckeRing.GL2.Gamma0.AtkinLehner
 import TauCeti.NumberTheory.ModularForms.FiniteDimensional
 import TauCeti.NumberTheory.ModularForms.HeckeSlash.Nebentypus.CoefficientCriterion
+import TauCeti.RingTheory.Polynomial.Dickson
 
 /-!
 # The Hecke eigenbasis and Eisenstein eigenform at level one
@@ -78,6 +79,8 @@ comparison we obtain:
   `TauCeti.heckeTCuspLevelOne_prime_pow_eq_aeval_dickson`: `T₁ = 1`, the recurrence
   `T_{p^{r+2}} = Tₚ T_{p^{r+1}} - p^{k-1} T_{p^r}` on `CuspForm 𝒮ℒ k`, and its solution
   `T_{p^j} = E_j(Tₚ, p^{k-1})`.
+* `TauCeti.trace_pow_heckeTCuspLevelOne_eq_sum`: the trace of `Tₚᵐ` through those of the
+  `T_{p^j}`.
 * `TauCeti.heckeTCuspLevelOne_twelve_eq_coeff_discriminant_smul_one`,
   `TauCeti.trace_heckeTCuspLevelOne_twelve_eq_coeff_discriminant`: on `S₁₂(SL(2, ℤ)) = ℂ Δ`, `Tₙ` is
   multiplication by `τ(n)`, which is therefore its trace.
@@ -375,6 +378,21 @@ theorem heckeTCuspLevelOne_prime_pow_eq_aeval_dickson (k : ℤ) (p : ℕ) [Fact 
   | more j ih₀ ih₁ =>
     rw [heckeTCuspLevelOne_prime_pow_add_two, ih₀, ih₁]
     simp [Polynomial.dickson_add_two, Algebra.algebraMap_eq_smul_one]
+
+/-- **The trace of a power of `Tₚ`**: for a prime `p`, the trace of `Tₚᵐ` on `S_k(SL(2, ℤ))` is
+`∑_{2i ≤ m} (C(m, i) - C(m, i - 1)) p^{(k-1) i} tr(T_{p^{m-2i}})`, with `C(m, i - 1)` written
+`C(m, m + 1 - i)`, which is `0` at `i = 0`. -/
+theorem trace_pow_heckeTCuspLevelOne_eq_sum (k : ℤ) (p : ℕ) [Fact p.Prime] (m : ℕ) :
+    LinearMap.trace ℂ _ (heckeTCuspLevelOne k p ^ m) =
+      ∑ i ∈ Finset.range (m / 2 + 1), ((m.choose i : ℤ) - m.choose (m + 1 - i)) •
+        (((p : ℂ) ^ (k - 1)) ^ i *
+          LinearMap.trace ℂ _ (heckeTCuspLevelOne k (p ^ (m - 2 * i)))) := by
+  -- expand `X ^ m` in the `E_j(X, p^{k-1})`, and `E_j(Tₚ) = T_{p^j}`
+  rw [← Polynomial.aeval_X (R := ℂ) (heckeTCuspLevelOne k p), ← map_pow,
+    X_pow_eq_sum_dickson_two ((p : ℂ) ^ (k - 1)) m, map_sum, map_sum]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [map_zsmul, map_zsmul, map_mul, Polynomial.aeval_C, ← Algebra.smul_def,
+    ← heckeTCuspLevelOne_prime_pow_eq_aeval_dickson, map_smul, smul_eq_mul]
 
 /-- **The trace of `Tₙ` on `S_k(SL(2, ℤ))` is the sum of the `n`-th Fourier coefficients of the
 level-one newforms.** -/
