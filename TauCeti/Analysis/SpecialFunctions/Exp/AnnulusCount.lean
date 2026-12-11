@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
+public import Mathlib.Analysis.SpecialFunctions.Exp
 public import Mathlib.Topology.Algebra.Order.Field
 public import Mathlib.Tactic.FunProp
 public import Mathlib.Tactic.Linarith
@@ -20,6 +20,12 @@ to one as the outer radius and the ratio of inner to outer radius tend to zero.
 
 This scalar estimate is the area-counting step of multiplicity-one regularity for minimal
 immersions in a Riemannian ambient manifold.
+
+## References
+
+Giada Franz, *Contributions to the theory of free boundary minimal surfaces*,
+[arXiv:2208.12188](https://arxiv.org/abs/2208.12188), §1.6, proof of Lemma 1.6.1, pp. 20–21:
+the annular area estimate and its extension to the inner ball by monotonicity.
 -/
 
 public section
