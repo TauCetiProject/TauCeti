@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Complex.StarSqrt
 public import TauCeti.QuantumGroups.UqSl2.ClassicalSpecialization.Basic
 public import TauCeti.QuantumGroups.UqSl2.LadderModule.NormalizedBasis
 import TauCeti.Algebra.HopfAlgebra.Antipode
@@ -42,6 +43,10 @@ generators.
 * `TauCeti.UqSl2.fundamentalRep_one_eq_toMatrixAlgEquiv_basis`,
   `TauCeti.UqSl2.fundamentalRep_eq_toMatrixAlgEquiv_normalizedBasis`: comparison with the action
   on `L_1^+` in the ladder basis and in the orthonormal basis.
+* `Complex.star_mk0_inv_sqrt`: the orthonormal basis parameter satisfies the star
+  normalization.
+* `TauCeti.UqSl2.fundamentalRep_star`: preservation of the compact star structure in a
+  unitary normalization.
 * `TauCeti.UqSl2.fundamentalRep_antipode`: the antipode acts by the quantum adjugate.
 
 ## References
@@ -139,6 +144,21 @@ theorem fundamentalRep_eq_toMatrixAlgEquiv_normalizedBasis {q : ℝ} (hq : 0 < q
     simp [LinearMap.toMatrixAlgEquiv, LadderModule.toMatrix_rep_e_normalizedBasis_one,
       LadderModule.toMatrix_rep_f_normalizedBasis_one,
       LadderModule.toMatrix_rep_k_normalizedBasis_one]
+
+/-- The fundamental representation preserves the compact star structure when the basis
+normalization satisfies `conj β = q⁻¹ β⁻¹`, equivalently `|β|² = q⁻¹`. -/
+@[simp]
+theorem fundamentalRep_star [Fact (IsSelfAdjoint q)]
+    (hβ : star (β : ℂ) = q⁻¹ * (β : ℂ)⁻¹) (x : UqSl2 q) :
+    fundamentalRep q hq β (star x) = star (fundamentalRep q hq β x) := by
+  have hqr : star q = q := (Fact.out : IsSelfAdjoint q).star_eq
+  induction x using UqSl2.induction with
+  | algebraMap r => simp [← algebraMap_star_comm]
+  | generator g =>
+    cases g <;> ext i j <;> fin_cases i <;> fin_cases j <;>
+      simp [Matrix.mul_apply, Fin.sum_univ_two, hqr, hβ]
+  | mul x y hx hy => simp only [star_mul, map_mul, hx, hy]
+  | add x y hx hy => simp only [star_add, map_add, hx, hy]
 
 /-- The antipode acts on the fundamental representation by the quantum adjugate:
 `ρ(S x) = [[ρ(x)₁₁, -q⁻¹ ρ(x)₀₁], [-q ρ(x)₁₀, ρ(x)₀₀]]`. -/

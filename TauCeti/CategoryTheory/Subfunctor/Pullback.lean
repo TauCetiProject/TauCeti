@@ -15,9 +15,7 @@ public import Mathlib.CategoryTheory.Subfunctor.Image
 
 For Type-valued functors, a commuting square with monomorphisms on two parallel sides is a
 pullback when one side's range is the inverse image of the other's. This criterion reduces
-pullback squares of inclusions to equalities of subfunctors. In particular, restricting a
-morphism `p : F' ⟶ F` over a subfunctor `G` of `F` gives a pullback square
-(`CategoryTheory.Subfunctor.isPullback_fromPreimage`). This file also defines the explicit
+pullback squares of inclusions to equalities of subfunctors. This file also defines the explicit
 fibre pair functor `CategoryTheory.fiberPairFunctor` of a natural transformation between
 Type-valued functors, its projections `fiberPairFst` and `fiberPairSnd`, and the same-class locus
 `CategoryTheory.Subfunctor.sameClassLocus`.
@@ -62,11 +60,10 @@ lemma NatTrans.isPullback_of_preimage_range {J : Type u} [Category.{v} J]
     exact (ConcreteCategory.congr_hom (NatTrans.congr_app hw n) z).trans
       ((congrArg (m.app n) hz).trans h.symm)
 
-/-- Restricting a morphism `p : F' ⟶ F` to the preimage of a subfunctor `G` of `F` gives a
-pullback square: `G.preimage p` is the pullback of `G` along `p`. -/
-lemma Subfunctor.isPullback_fromPreimage {J : Type u} [Category.{v} J] {F F' : J ⥤ Type w}
+/-- Restricting `p : F' ⟶ F` to the preimage of a subfunctor `G` of `F` gives a pullback square. -/
+lemma Subfunctor.isPullback_fromPreimage {J : Type u} [Category.{v} J] {F' F : J ⥤ Type w}
     (G : Subfunctor F) (p : F' ⟶ F) : IsPullback (G.preimage p).ι (G.fromPreimage p) p G.ι :=
-  (NatTrans.isPullback_of_preimage_range _ _ _ _ (fromPreimage_ι G p) (by ext; simp)).flip
+  (NatTrans.isPullback_of_preimage_range _ _ _ _ (G.fromPreimage_ι p) (by ext; simp)).flip
 
 section FiberPair
 

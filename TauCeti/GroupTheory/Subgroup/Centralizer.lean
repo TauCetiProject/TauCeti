@@ -20,6 +20,7 @@ isomorphism `e : G ≃* G'` maps `C_G(s)` onto `C_{G'}(e(s))`, so restricts to a
 elements, `C_G(g⁻¹ x g) = g⁻¹ C_G(x) g`. In pointwise form, an automorphism `e` of `G` gives
 `C_G(e • s) = e • C_G(s)`, so conjugate subsets have conjugate centralizers,
 `C_G(gsg⁻¹) = g C_G(s) g⁻¹`. The centralizer of a generating set of `G` is the centre of `G`.
+Consequently, conjugation on surjective homomorphisms into a centre-free group is free.
 
 ## Main definitions
 
@@ -53,6 +54,22 @@ open Subgroup
 namespace MonoidHom
 
 variable {G G' : Type*} [Group G] [Group G']
+
+/-- Conjugation by an element of a centre-free group fixes a surjective homomorphism only
+for the identity element. -/
+theorem conj_eq_self_iff_of_surjective {Γ : Type*} [MulOne Γ]
+    (φ : Γ →* G') (hφ : Function.Surjective φ) (hZ : center G' = ⊥) (a : G') :
+    (∀ γ, a * φ γ * a⁻¹ = φ γ) ↔ a = 1 := by
+  constructor
+  · intro h
+    have ha : a ∈ center G' := by
+      rw [mem_center_iff]
+      intro g
+      obtain ⟨γ, rfl⟩ := hφ g
+      exact (mul_inv_eq_iff_eq_mul.mp (h γ)).symm
+    simpa only [hZ, mem_bot] using ha
+  · rintro rfl
+    simp
 
 /-- The restriction of `f : G →* G'` to a homomorphism `C_G(s) →* C_{G'}(t)` of centralizers, for
 any subset `t` of the image `f(s)`. -/

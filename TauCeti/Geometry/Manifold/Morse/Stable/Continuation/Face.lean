@@ -29,16 +29,18 @@ This file shows that the boundary is assembled from these faces in the way that 
 continuation chain systems require
 (`TauCeti.ContinuationChainSystem.exists_isRepresenting_of_subsingleton_units`), as
 `TauCeti.Geometry.Manifold.Morse.Stable.LatourCell.Face` does for the Latour cells. The *interior*
-of a face is the image of the product of the unbroken parts of its two factors, and the levels are
-assumed dense between the critical values.
+of a face is the image of the product of the unbroken parts of its two factors. Throughout, no level
+of `c₀` is a critical value of `f₀`, no level of `c₁` is a critical value of `f₁`, and the levels
+are assumed dense between the critical values.
 
 * A configuration broken at the source is the composite at the source, at its first break `z`, of
   an unbroken trajectory of `X₀` from `x` to `z` and a configuration from `z` to `r`
   (`TauCeti.IsAdaptedPseudoGradient.exists_morseContinuationSpaceSourceComp_eq`); one broken at the
   target is the composite at the target, at its last break `w`, of a configuration from `x` to `w`
   and an unbroken trajectory of `X₁` from `w` to `r`
-  (`TauCeti.IsAdaptedPseudoGradient.exists_morseContinuationSpaceTargetComp_eq`). For levels dense
-  between the critical values these breaks are unique
+  (`TauCeti.IsAdaptedPseudoGradient.exists_morseContinuationSpaceTargetComp_eq`), as shown in
+  `TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Space`. For levels dense between the
+  critical values these breaks are unique
   (`TauCeti.IsAdaptedPseudoGradient.eq_of_morseContinuationSpaceSourceComp_eq`,
   `TauCeti.IsAdaptedPseudoGradient.eq_of_morseContinuationSpaceTargetComp_eq`).
 * Both composition maps are embeddings
@@ -59,7 +61,10 @@ Under the Morse–Smale condition, for Morse functions and countably many levels
   configurations form an open subset;
 * both kinds of composition maps are open embeddings of the products of the unbroken parts into
   the boundary (`IsMorseSmale.isOpenEmbedding_morseContinuationSpaceSourceComp_compl_prod_compl`,
-  `IsMorseSmale.isOpenEmbedding_morseContinuationSpaceTargetComp_compl_prod_compl`).
+  `IsMorseSmale.isOpenEmbedding_morseContinuationSpaceTargetComp_compl_prod_compl`), so the
+  configurations broken exactly once, the union of their ranges, form an open subset of the
+  boundary (`IsMorseSmale.isOpen_morseContinuationSpaceFaceInterior`, in
+  `TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Chart`).
 
 The interiors of the faces are dense in the boundary as soon as every continuation space is the
 closure of its unbroken configurations
@@ -77,11 +82,11 @@ with the emptiness of the faces at the break points outside its index bounds: `h
 those faces, while `TauCeti.IsAdaptedPseudoGradient.morseContinuationSpaceFaceInterior` counts the
 faces at every critical point. Its associativity hypotheses and `hκB`, `hκ'B` already hold for the
 composition maps. The remaining hypotheses, that emptiness, the charts and collars of the
-boundaries and the local generators, need the transversality of `φ` to the stable manifolds of
-`X₁` and are not proved here. The configurations broken exactly once are charted in every
-dimension in `TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Chart`, and the whole boundaries
-in dimension at most two along the identity in
-`TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Corner`.
+boundaries and the local generators, need `φ` to be smooth with its restriction to each unstable
+manifold of `X₀` transverse to the stable manifolds of `X₁`, and are not proved here. The
+configurations broken exactly once are charted in every dimension in
+`TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Chart`, and the whole boundaries in dimension
+at most two along the identity in `TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Corner`.
 
 ## Main definitions
 
@@ -92,10 +97,8 @@ in dimension at most two along the identity in
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
-* `exists_morseContinuationSpaceSourceComp_eq`, `exists_morseContinuationSpaceTargetComp_eq`: the
-  first and the last break.
-* `eq_of_morseContinuationSpaceSourceComp_eq`, `eq_of_morseContinuationSpaceTargetComp_eq`: they
-  are unique.
+* `eq_of_morseContinuationSpaceSourceComp_eq`, `eq_of_morseContinuationSpaceTargetComp_eq`: the
+  first and the last break are unique.
 * `isEmbedding_morseContinuationSpaceSourceComp`, `isEmbedding_morseContinuationSpaceTargetComp`:
   the composition maps are embeddings.
 * `image_morseContinuationSpaceSourceComp_compl_prod_compl`,
@@ -138,57 +141,6 @@ variable {hX₀ : IsAdaptedPseudoGradient f₀ X₀} {φ : C(M, M')}
   {hX₁ : IsAdaptedPseudoGradient f₁ X₁} {hf₁ : IsMorse 𝓘(ℝ, E') f₁} {c₀ c₁ : ι → ℝ}
   (hc₀ : ∀ i (x : criticalPoints 𝓘(ℝ, E) f₀), c₀ i ≠ f₀ x)
   (hc₁ : ∀ i (x : criticalPoints 𝓘(ℝ, E') f₁), c₁ i ≠ f₁ x)
-
-/-! ### The first and the last break -/
-
-/-- **A configuration broken at the source breaks first at a critical point of `f₀`.** If the
-half-trajectory of `X₀` of a configuration from `x` to `r` is broken, the configuration is the
-composite at the source, at some critical point `z` of `f₀`, of an unbroken trajectory of `X₀` from
-`x` to `z` and a configuration from `z` to `r`. -/
-theorem exists_morseContinuationSpaceSourceComp_eq {x : criticalPoints 𝓘(ℝ, E) f₀} {r : M'}
-    {uv : hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ x r}
-    (huv : uv.val.1 ∈ hX₀.morseLatourCellBoundary c₀ x) :
-    ∃ (z : criticalPoints 𝓘(ℝ, E) f₀) (a : hX₀.morseBrokenTrajectorySpace c₀ x z)
-      (d : hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ z r),
-      a ∉ hX₀.morseBrokenTrajectorySpaceBoundary c₀ x z ∧
-        hX₀.morseContinuationSpaceSourceComp φ hX₁ hf₁ hc₀ x z r (a, d) = uv := by
-  -- Split the half-trajectory of `X₀` at its first break.
-  obtain ⟨z, a, u, ha, hau⟩ :=
-    hX₀.exists_morseLatourCellComp_eq_of_mem_morseLatourCellBoundary hc₀ huv
-  refine ⟨z, a, ⟨(u, uv.val.2), ?_⟩, ha, Subtype.ext ?_⟩
-  · rw [mem_morseContinuationSpace, ← mem_morseContinuationSpace.1 uv.property, ← hau,
-      coe_morseLatourCellComp_apply]
-  · rw [coe_morseContinuationSpaceSourceComp_apply]
-    exact Prod.ext hau rfl
-
-/-- **A configuration broken at the target breaks last at a critical point of `f₁`.** If the
-half-trajectory of `X₁` of a configuration from `p` to `r` is broken, the configuration is the
-composite at the target, at some critical point `w` of `f₁`, of a configuration from `p` to `w` and
-an unbroken trajectory of `X₁` from `w` to `r`. -/
-theorem exists_morseContinuationSpaceTargetComp_eq {p : M} {r : criticalPoints 𝓘(ℝ, E') f₁}
-    {uv : hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ p r}
-    (huv : uv.val.2 ∈ (hX₁.neg hf₁).morseLatourCellBoundary (-c₁) r) :
-    ∃ (w : criticalPoints 𝓘(ℝ, E') f₁) (e : hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ p w)
-      (b : hX₁.morseBrokenTrajectorySpace c₁ w r),
-      b ∉ hX₁.morseBrokenTrajectorySpaceBoundary c₁ w r ∧
-        hX₀.morseContinuationSpaceTargetComp φ hX₁ hf₁ hc₁ p w r (e, b) = uv := by
-  -- Split the half-trajectory of `-X₁` at its first break, and read the unbroken trajectory of
-  -- `-X₁` backwards as an unbroken trajectory of `X₁`.
-  obtain ⟨y, a, v, ha, hav⟩ :=
-    (hX₁.neg hf₁).exists_morseLatourCellComp_eq_of_mem_morseLatourCellBoundary
-      (neg_apply_ne_of_forall_criticalPoints_ne hc₁)
-      (x := Set.equivOfEq criticalPoints_neg.symm r) huv
-  obtain ⟨b, rfl⟩ := (hX₁.morseBrokenTrajectorySpaceNegHomeomorph hf₁ c₁
-    (Set.equivOfEq criticalPoints_neg y) r).surjective a
-  refine ⟨Set.equivOfEq criticalPoints_neg y, ⟨(uv.val.1, v), ?_⟩, b,
-    fun hb ↦ ha
-      ((hX₁.morseBrokenTrajectorySpaceNegHomeomorph_mem_morseBrokenTrajectorySpaceBoundary_iff
-        hf₁ c₁).2 hb), ?_⟩
-  · rw [mem_morseContinuationSpace, mem_morseContinuationSpace.1 uv.property, ← hav,
-      coe_morseLatourCellComp_apply]
-  · refine Subtype.ext ?_
-    rw [coe_morseContinuationSpaceTargetComp_apply hX₀ φ hX₁ hf₁ hc₁]
-    exact Prod.ext rfl hav
 
 /-! ### The composition maps are embeddings -/
 
@@ -239,20 +191,6 @@ theorem isEmbedding_morseContinuationSpaceTargetComp (p : M) (y z : criticalPoin
     (((hX₁.morseBrokenTrajectorySpaceNegHomeomorph hf₁ c₁ y z).isEmbedding.prodMap
       IsEmbedding.id).comp (Homeomorph.prodComm _ _).isEmbedding)
 
-/-- **The composition maps breaking at the source are injective.** So a composite at the source
-carries the boundary `∂L₀(x, y) × N(y, r) ∪ L₀(x, y) × ∂N(y, r)` of the product off the image of its
-interior. -/
-theorem injective_morseContinuationSpaceSourceComp (x y : criticalPoints 𝓘(ℝ, E) f₀) (r : M') :
-    Function.Injective (hX₀.morseContinuationSpaceSourceComp φ hX₁ hf₁ (c₁ := c₁) hc₀ x y r) :=
-  (isEmbedding_morseContinuationSpaceSourceComp hc₀ x y r).injective
-
-/-- **The composition maps breaking at the target are injective.** So a composite at the target
-carries the boundary `∂N(p, y) × L₁(y, z) ∪ N(p, y) × ∂L₁(y, z)` of the product off the image of its
-interior. -/
-theorem injective_morseContinuationSpaceTargetComp (p : M) (y z : criticalPoints 𝓘(ℝ, E') f₁) :
-    Function.Injective (hX₀.morseContinuationSpaceTargetComp φ hX₁ hf₁ (c₀ := c₀) hc₁ p y z) :=
-  (isEmbedding_morseContinuationSpaceTargetComp hc₁ p y z).injective
-
 /-! ### The faces of the boundary -/
 
 section Faces
@@ -261,7 +199,8 @@ variable (hdense₀ : ∀ x y : criticalPoints 𝓘(ℝ, E) f₀, Ioo (f₀ y) (
   (hdense₁ : ∀ x y : criticalPoints 𝓘(ℝ, E') f₁, Ioo (f₁ y) (f₁ x) ⊆ closure (range c₁))
 
 include hdense₀ in
-/-- **Distinct faces at the source are disjoint.** For critical points `z' ≠ z` of `f₀`, and levels
+/-- **A face at the source misses the interior of every other face at the source.** For critical
+points `z' ≠ z` of `f₀`, and levels
 dense between the critical values, no composite at the source at `z'` is a composite at the source
 at `z` of an unbroken trajectory and an unbroken configuration: their half-trajectories of `X₀`
 would be concatenations at `z'` and at `z` in the Latour cell of `x`, the second broken exactly
@@ -325,7 +264,8 @@ theorem disjoint_range_morseContinuationSpaceSourceComp_image_targetComp
   exact he (mem_morseContinuationSpaceBoundary.2 (Or.inl hu))
 
 include hdense₁ in
-/-- **Distinct faces at the target are disjoint.** For critical points `w' ≠ w` of `f₁`, and levels
+/-- **A face at the target misses the interior of every other face at the target.** For critical
+points `w' ≠ w` of `f₁`, and levels
 dense between the critical values, no composite at the target at `w'` is a composite at the target
 at `w` of an unbroken configuration and an unbroken trajectory: their half-trajectories of `-X₁`
 would be concatenations at `w'` and at `w` in the Latour cell of `r` for `-X₁`, the second broken
@@ -559,7 +499,7 @@ theorem mem_morseContinuationSpaceFaceInterior {x : criticalPoints 𝓘(ℝ, E) 
 /-- **The interiors of the faces are dense in the boundary when the unbroken configurations are
 dense in the continuation spaces.** For levels dense between the critical values, suppose that
 the continuation spaces `N(z, r)` and `N(x, w)` are the closures of their unbroken configurations,
-for all critical points `z` of `f₀` and `w` of `f₁`. A configuration
+for all critical points `z` of `f₀` below `x` and `w` of `f₁` above `r`. A configuration
 broken at the source is the composite at its first break `z` of an unbroken trajectory and a
 configuration from `z` to `r`, a limit of unbroken configurations; one broken at the target is
 the composite at its last break `w` of a configuration from `x` to `w`, a limit of unbroken
@@ -569,9 +509,9 @@ theorem dense_morseContinuationSpaceFaceInterior
     {x : criticalPoints 𝓘(ℝ, E) f₀} {r : criticalPoints 𝓘(ℝ, E') f₁}
     (hdense₀ : ∀ z : criticalPoints 𝓘(ℝ, E) f₀, Ioo (f₀ z) (f₀ x) ⊆ closure (range c₀))
     (hdense₁ : ∀ w : criticalPoints 𝓘(ℝ, E') f₁, Ioo (f₁ r) (f₁ w) ⊆ closure (range c₁))
-    (hsrc : ∀ z : criticalPoints 𝓘(ℝ, E) f₀,
+    (hsrc : ∀ z : criticalPoints 𝓘(ℝ, E) f₀, f₀ z < f₀ x →
       Dense (hX₀.morseContinuationSpaceBoundary φ hX₁ hf₁ c₀ c₁ z r)ᶜ)
-    (htgt : ∀ w : criticalPoints 𝓘(ℝ, E') f₁,
+    (htgt : ∀ w : criticalPoints 𝓘(ℝ, E') f₁, f₁ r < f₁ w →
       Dense (hX₀.morseContinuationSpaceBoundary φ hX₁ hf₁ c₀ c₁ x w)ᶜ) :
     Dense (hX₀.morseContinuationSpaceFaceInterior φ hX₁ hf₁ c₀ c₁ hc₀ hc₁ x r) := by
   refine Subtype.dense_iff.2 fun uv huv ↦ ?_
@@ -580,14 +520,16 @@ theorem dense_morseContinuationSpaceFaceInterior
     obtain ⟨z, a, d, ha, rfl⟩ := exists_morseContinuationSpaceSourceComp_eq hc₀ hu
     refine map_mem_closure
       (f := fun d' ↦ hX₀.morseContinuationSpaceSourceComp φ hX₁ hf₁ hc₀ x z r (a, d'))
-      ((map_continuous _).comp (Continuous.prodMk_right a)) (hsrc z d) fun d' hd' ↦ ?_
+      ((map_continuous _).comp (Continuous.prodMk_right a))
+      (hsrc z (hX₀.value_lt_of_mem_morseBrokenTrajectorySpace a.property) d) fun d' hd' ↦ ?_
     exact ⟨⟨_, morseContinuationSpaceSourceComp_mem_morseContinuationSpaceBoundary hc₀
       (hdense₀ z) _⟩, Or.inl ⟨z, (a, d'), ⟨ha, hd'⟩, rfl⟩, rfl⟩
   · -- Broken at the target: the configuration before the last break is a limit of unbroken ones.
     obtain ⟨w, e, b, hb, rfl⟩ := exists_morseContinuationSpaceTargetComp_eq hc₁ hv
     refine map_mem_closure
       (f := fun e' ↦ hX₀.morseContinuationSpaceTargetComp φ hX₁ hf₁ hc₁ x w r (e', b))
-      ((map_continuous _).comp (Continuous.prodMk_left b)) (htgt w e) fun e' he' ↦ ?_
+      ((map_continuous _).comp (Continuous.prodMk_left b))
+      (htgt w (hX₁.value_lt_of_mem_morseBrokenTrajectorySpace b.property) e) fun e' he' ↦ ?_
     exact ⟨⟨_, morseContinuationSpaceTargetComp_mem_morseContinuationSpaceBoundary hc₁
       (hdense₁ w) _⟩, Or.inr ⟨w, (e', b), ⟨he', hb⟩, rfl⟩, rfl⟩
 

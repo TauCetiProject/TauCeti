@@ -148,9 +148,7 @@ subfunctors. -/
 private lemma LocalToGlobal.denseBelow_mono (hL : LocalToGlobal.{t} F n)
     {Y : C ⥤ Type (max u v w)} {U W : Subfunctor Y} (hU : DenseBelow F n U) (hUW : U ≤ W) :
     DenseBelow F n W := fun R _ y ↦ by
-  have h_le : U.preimage y ≤ W.preimage y := fun d ↦ by
-    rw [Subfunctor.preimage_obj, Subfunctor.preimage_obj]
-    exact Set.preimage_mono (hUW d)
+  have h_le : U.preimage y ≤ W.preimage y := U.preimage_mono hUW y
   refine (isExtEquivForBelow_iff_of_shortExact (W.preimage y).shortExact_free).1 ?_
   refine ((hL.isExtEquivForBelow_homOfLe h_le ((hU.preimage y).preimage _)).comp_iff_right _).1 ?_
   rw [← Functor.whiskerRight_comp, Subfunctor.homOfLe_ι]
@@ -161,9 +159,7 @@ private lemma LocalToGlobal.denseBelow_inf (hL : LocalToGlobal.{t} F n)
     {Y : C ⥤ Type (max u v w)} {U V : Subfunctor Y} (hU : DenseBelow F n U)
     (hV : DenseBelow F n V) : DenseBelow F n (U ⊓ V) := fun R _ y ↦ by
   refine (isExtEquivForBelow_iff_of_shortExact ((U ⊓ V).preimage y).shortExact_free).1 ?_
-  have h_le : (U ⊓ V).preimage y ≤ U.preimage y := by
-    rw [Subfunctor.preimage_inf]
-    exact inf_le_left
+  have h_le : (U ⊓ V).preimage y ≤ U.preimage y := (U ⊓ V).preimage_mono inf_le_left y
   -- inside `y⁻¹ U`, the intersection is the preimage of `y⁻¹ V`
   have hd : DenseBelow F n (((U ⊓ V).preimage y).preimage (U.preimage y).ι) := by
     rw [Subfunctor.preimage_inf, Subfunctor.preimage_ι_inf]
