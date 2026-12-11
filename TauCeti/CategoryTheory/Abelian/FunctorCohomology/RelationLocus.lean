@@ -21,12 +21,13 @@ universe in which `CategoryTheory.Subfunctor.IsDenseFor.isExtEquivFor` is proved
 
 ## Main results
 
-* `TauCeti.sum_zsmul_precomp_eq_zero_of_injective`: if pulling back along the inclusion of the
-  relation locus is injective on `Extⁿ(-, F)`, then `∑ᵢ cᵢ fᵢ^* x = 0` on `Extⁿ(ℤ[Y], F)`.
-* `TauCeti.sum_zsmul_precomp_eq_zero_of_isExtEquivFor`: the same conclusion when the inclusion is
-  an equivalence for `F`.
-* `TauCeti.sum_zsmul_precomp_eq_zero_of_isDenseFor`: the same conclusion when the relation locus
-  is dense for `F`, for functors `W Y : C ⥤ Type (max u v w)` and
+* `CategoryTheory.Subfunctor.relationLocus_sum_zsmul_precomp_eq_zero_of_injective`: if pulling
+  back along the inclusion of the relation locus is injective on `Extⁿ(-, F)`, then
+  `∑ᵢ cᵢ fᵢ^* x = 0` on `Extⁿ(ℤ[Y], F)`.
+* `CategoryTheory.Subfunctor.relationLocus_sum_zsmul_precomp_eq_zero_of_isExtEquivFor`: the same
+  conclusion when the inclusion is an equivalence for `F`.
+* `CategoryTheory.Subfunctor.IsDenseFor.sum_zsmul_precomp_eq_zero`: the same conclusion when the
+  relation locus is dense for `F`, for functors `W Y : C ⥤ Type (max u v w)` and
   `F : C ⥤ AddCommGrpCat.{max u v w}`.
 
 ## References
@@ -42,11 +43,10 @@ universe in which `CategoryTheory.Subfunctor.IsDenseFor.isExtEquivFor` is proved
 public section
 
 open CategoryTheory Abelian
-open CategoryTheory.Subfunctor (relationLocus)
 
 universe t w v u u'
 
-namespace TauCeti
+namespace CategoryTheory.Subfunctor
 
 section
 
@@ -57,8 +57,8 @@ variable [HasExt.{t} (C ⥤ AddCommGrpCat.{w})] {F : C ⥤ AddCommGrpCat.{w}}
 /-- **Relations.** Let `fᵢ : W ⟶ Y` be maps and `cᵢ` integers. If pulling back along the
 inclusion of the relation locus `W_c = relationLocus s c f` into `W` is injective on
 `Extⁿ(-, F)`, then `∑ᵢ cᵢ fᵢ^* x = 0` for every `x ∈ Extⁿ(ℤ[Y], F)`. -/
-theorem sum_zsmul_precomp_eq_zero_of_injective (s : Finset ι) (c : ι → ℤ) (f : ι → (W ⟶ Y))
-    {n : ℕ} (h : Function.Injective ((Ext.mk₀
+theorem relationLocus_sum_zsmul_precomp_eq_zero_of_injective (s : Finset ι) (c : ι → ℤ)
+    (f : ι → (W ⟶ Y)) {n : ℕ} (h : Function.Injective ((Ext.mk₀
       (Functor.whiskerRight (relationLocus s c f).ι AddCommGrpCat.free)).precomp F (zero_add n)))
     (x : Ext.{t} (Y ⋙ AddCommGrpCat.free) F n) :
     ∑ i ∈ s, c i •
@@ -84,25 +84,26 @@ theorem sum_zsmul_precomp_eq_zero_of_injective (s : Finset ι) (c : ι → ℤ) 
 /-- **Relations for an equivalence.** If the inclusion of the relation locus
 `W_c = relationLocus s c f` into `W` is an equivalence for `F`, then `∑ᵢ cᵢ fᵢ^* x = 0` for every
 `x ∈ Extⁿ(ℤ[Y], F)`. -/
-theorem sum_zsmul_precomp_eq_zero_of_isExtEquivFor (s : Finset ι) (c : ι → ℤ) (f : ι → (W ⟶ Y))
+theorem relationLocus_sum_zsmul_precomp_eq_zero_of_isExtEquivFor (s : Finset ι) (c : ι → ℤ)
+    (f : ι → (W ⟶ Y))
     (h : IsExtEquivFor.{t} F (Functor.whiskerRight (relationLocus s c f).ι AddCommGrpCat.free))
     {n : ℕ} (x : Ext.{t} (Y ⋙ AddCommGrpCat.free) F n) :
     ∑ i ∈ s, c i •
       (Ext.mk₀ (Functor.whiskerRight (f i) AddCommGrpCat.free)).precomp F (zero_add n) x = 0 :=
-  sum_zsmul_precomp_eq_zero_of_injective s c f (h.bijective n).injective x
+  relationLocus_sum_zsmul_precomp_eq_zero_of_injective s c f (h.bijective n).injective x
 
 end
 
 /-- **Relations on a dense locus.** If the relation locus `W_c = relationLocus s c f` is dense in
 `W` for `F`, then `∑ᵢ cᵢ fᵢ^* x = 0` for every `x ∈ Extⁿ(ℤ[Y], F)`. The universe `max u v w` is
 the one in which `CategoryTheory.Subfunctor.IsDenseFor.isExtEquivFor` holds. -/
-theorem sum_zsmul_precomp_eq_zero_of_isDenseFor {C : Type u} [Category.{v} C] {ι : Type u'}
+theorem IsDenseFor.sum_zsmul_precomp_eq_zero {C : Type u} [Category.{v} C] {ι : Type u'}
     [HasExt.{t} (C ⥤ AddCommGrpCat.{max u v w})] {W Y : C ⥤ Type (max u v w)}
-    {F : C ⥤ AddCommGrpCat.{max u v w}} (s : Finset ι) (c : ι → ℤ) (f : ι → (W ⟶ Y))
+    {F : C ⥤ AddCommGrpCat.{max u v w}} {s : Finset ι} {c : ι → ℤ} {f : ι → (W ⟶ Y)}
     (h : (relationLocus s c f).IsDenseFor.{t} F) {n : ℕ}
     (x : Ext.{t} (Y ⋙ AddCommGrpCat.free) F n) :
     ∑ i ∈ s, c i •
       (Ext.mk₀ (Functor.whiskerRight (f i) AddCommGrpCat.free)).precomp F (zero_add n) x = 0 :=
-  sum_zsmul_precomp_eq_zero_of_isExtEquivFor s c f h.isExtEquivFor x
+  relationLocus_sum_zsmul_precomp_eq_zero_of_isExtEquivFor s c f h.isExtEquivFor x
 
-end TauCeti
+end CategoryTheory.Subfunctor
