@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import Mathlib.LinearAlgebra.Matrix.Hermitian
 public import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 import Mathlib.LinearAlgebra.Matrix.SemiringInverse
+import TauCeti.LinearAlgebra.Matrix.DotProduct
 
 /-!
 # The unitary group of a sesquilinear form
@@ -48,6 +49,8 @@ These are the facts shared by the indefinite unitary groups `U(p, q)`
 ## Main results
 
 * `Matrix.mem_unitaryGroupOf_iff`: membership is the equation `star g * A * g = A`.
+* `Matrix.mem_unitaryGroupOf_iff_forall_dotProduct`: membership is preservation of the
+  sesquilinear pairing on all vectors.
 * `Matrix.mul_val_inv_eq_star_mul_of_mem_unitaryGroupOf`: `A * g⁻¹ = star g * A`.
 * `Matrix.mul_val_apply_eq_apply_of_mem_unitaryGroupOf`: if `g` fixes the basis vector `x`, the
   row `x` of `A * g` is that of `A`.
@@ -104,6 +107,20 @@ variable {A : Matrix n n R}
 theorem mem_unitaryGroupOf_iff {g : GL n R} :
     g ∈ unitaryGroupOf A ↔ star (g : Matrix n n R) * A * g = A :=
   Iff.rfl
+
+/-- An invertible matrix lies in `unitaryGroupOf A` exactly when it preserves the pairing
+`⟨x, y⟩ = star x ⬝ᵥ A *ᵥ y`. -/
+theorem mem_unitaryGroupOf_iff_forall_dotProduct {g : GL n R} :
+    g ∈ unitaryGroupOf A ↔ ∀ x y : n → R,
+      star ((g : Matrix n n R) *ᵥ x) ⬝ᵥ A *ᵥ (g *ᵥ y) = star x ⬝ᵥ A *ᵥ y := by
+  rw [mem_unitaryGroupOf_iff, star_eq_conjTranspose]
+  constructor
+  · intro h x y
+    rw [← star_dotProduct_conjTranspose_mul_mul_mulVec, h]
+  · intro h
+    simp only [← star_dotProduct_conjTranspose_mul_mul_mulVec] at h
+    ext i j
+    simpa [mulVec_single_one, Pi.star_single] using h (Pi.single i 1) (Pi.single j 1)
 
 /-- Two elements of `unitaryGroupOf A` are equal when their matrices are. -/
 @[ext]

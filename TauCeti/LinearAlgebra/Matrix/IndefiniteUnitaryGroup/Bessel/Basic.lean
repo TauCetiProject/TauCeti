@@ -675,13 +675,12 @@ local notation "mat" => fun g : unitaryGroupOf (splitGram ϱ T) ↦
 /-- An isometry fixes the frame pointwise exactly when it fixes the matrix of frame columns. -/
 theorem mem_frameFixingSubgroup_iff_mul_frameColumns {g : unitaryGroupOf (splitGram ϱ T)} :
     g ∈ frameFixingSubgroup ϱ T ↔ mat g * E = E := by
-  rw [Matrix.mul_submatrix_one (Equiv.refl _), mem_frameFixingSubgroup]
-  constructor
-  · intro h
-    ext i j
-    exact h i (besselFrame j) ⟨j, rfl⟩
-  · rintro h i _ ⟨j, rfl⟩
-    exact congr_fun₂ h i j
+  rw [Matrix.mul_submatrix_one (Equiv.refl (BesselIndex ϱ κ)) besselFrame (mat g),
+    mem_frameFixingSubgroup, ← Matrix.ext_iff]
+  simp only [Matrix.submatrix_apply, Equiv.refl_symm, Equiv.coe_refl, Function.id_comp, id_eq]
+  refine ⟨fun h i j ↦ h i (besselFrame j) ⟨j, rfl⟩, ?_⟩
+  rintro h i _ ⟨j, rfl⟩
+  exact h i j
 
 /-- Multiplication on either side by an isometry fixing the frame preserves the frame Gram
 matrix. -/

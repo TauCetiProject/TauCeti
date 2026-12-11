@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.OpenCell
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Basic
-public import Mathlib.Analysis.Complex.Basic
-import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
 import TauCeti.LinearAlgebra.Matrix.Determinant.FrameGram
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Basic
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Witt
@@ -18,7 +17,8 @@ import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Witt
 On the open cell the cross Gram matrix of the standard frame and its translate classifies the
 isometry up to the pointwise stabilizer of the frame on each side. The open-cell condition
 ensures that the combined frame has nonsingular Gram matrix, so Witt extension applies to a
-map that fixes the first frame and carries one translated frame to the other.
+map that fixes the first frame and carries one translated frame to the other
+(`TauCeti.frameGram_eq_iff_exists_mul_mul_of_mem_besselOpenCell`).
 
 The fiber description is that of `New.RealPlace.exists_eq_mul_gramSection_mul` in
 `grh/src/New/Spanning/Bessel/GramSection.lean` of lsernau/grh-lean at `72fead1`.
@@ -47,33 +47,31 @@ private theorem frameColumns_gram_pair_eq {g h : G}
     (fromCols E (mat g * E))ᴴ * J * fromCols E (mat g * E) =
       (fromCols E (mat h * E))ᴴ * J * fromCols E (mat h * E) := by
   have hJ : Matrix.IsHermitian J := isHermitian_splitGram (isHermitian_middleGram (by simp))
-  have hg : star (mat g) * J * mat g = J := mem_unitaryGroupOf_iff.1 g.property
-  have hh : star (mat h) * J * mat h = J := mem_unitaryGroupOf_iff.1 h.property
-  rw [hJ.conjTranspose_fromCols_mul_mul_fromCols,
-    hJ.conjTranspose_fromCols_mul_mul_fromCols, frameColumns_gram, frameColumns_gram, heq,
-    conjTranspose_mul_mul_mul_of_star_mul_mul_eq hg,
-    conjTranspose_mul_mul_mul_of_star_mul_mul_eq hh]
+  have hblock (x : G) : (fromCols E (mat x * E))ᴴ * J * fromCols E (mat x * E) =
+      fromBlocks (Eᴴ * J * E) (frameGram T (mat x)) (frameGram T (mat x))ᴴ (Eᴴ * J * E) := by
+    have hx : star (mat x) * J * mat x = J := mem_unitaryGroupOf_iff.1 x.property
+    rw [hJ.conjTranspose_fromCols_mul_mul_fromCols, frameColumns_gram,
+      conjTranspose_mul_mul_mul_of_star_mul_mul_eq hx]
+  rw [hblock g, hblock h, heq]
 
 private theorem frameColumns_gram_pair_det_ne_zero (g : G)
-    (hd : ‖((frameGram T (mat g)).submatrix Fin.castSucc Fin.castSucc).det‖ <
-        ‖(frameGram T (mat g)).det‖) :
+    (hg : frameGram T (mat g) ∈ TauCeti.Matrix.besselOpenCell ℂ r) :
     ((fromCols E (mat g * E))ᴴ * J * fromCols E (mat g * E)).det ≠ 0 := by
+  have hdisc := TauCeti.Matrix.mem_besselOpenCell_iff_gramDisc_pos.1 hg
+  rw [gramDisc_def, one_pow, one_mul] at hdisc
   have hself : Eᴴ * J * E = single (Fin.last r) (Fin.last r) (-1 : ℂ) := by
     simpa only [middleGram_inr_inr] using frameColumns_gram_self (ϱ := r) T
   rw [det_conjTranspose_fromCols_mul_mul_fromCols_mul_of_frame
       (isHermitian_splitGram (isHermitian_middleGram (by simp)))
       (mem_unitaryGroupOf_iff.1 g.property) hself hself, frameColumns_gram, one_mul, one_mul]
   refine mul_ne_zero (pow_ne_zero _ (neg_ne_zero.mpr one_ne_zero)) (sub_ne_zero.mpr ?_)
-  simpa only [Complex.star_def, Complex.mul_conj', ← Complex.ofReal_pow,
-    ne_eq, Complex.ofReal_inj] using
-    (pow_lt_pow_left₀ hd (norm_nonneg _) (by decide : 2 ≠ 0)).ne'
+  simpa only [Complex.star_def, Complex.mul_conj', ← Complex.ofReal_pow, ne_eq, Complex.ofReal_inj]
+    using (sub_pos.mp hdisc).ne'
 
-/-- If the last principal cofactor of the frame Gram matrix is strictly smaller in norm than
-its determinant, the Gram fiber is exactly the double coset of the pointwise frame stabilizer.
-The strict inequality is the open-cell condition in terms of minors. -/
-theorem frameGram_eq_iff_exists_mul_mul_of_norm_minor_lt (g h : G)
-    (hd : ‖((frameGram T (mat g)).submatrix Fin.castSucc Fin.castSucc).det‖ <
-        ‖(frameGram T (mat g)).det‖) :
+/-- On the Bessel open cell, the Gram fiber of `g` is exactly the double coset of `g` by the
+pointwise frame stabilizer. -/
+theorem frameGram_eq_iff_exists_mul_mul_of_mem_besselOpenCell (g h : G)
+    (hg : frameGram T (mat g) ∈ TauCeti.Matrix.besselOpenCell ℂ r) :
     frameGram T (mat g) = frameGram T (mat h) ↔
       ∃ a ∈ S, ∃ b ∈ S, h = a * g * b := by
   refine ⟨fun heq ↦ ?_, ?_⟩
@@ -81,7 +79,7 @@ theorem frameGram_eq_iff_exists_mul_mul_of_norm_minor_lt (g h : G)
     let B := fromCols E (mat h * E)
     have hab := frameColumns_gram_pair_eq heq
     have hdet : (Aᴴ * J * A).Nonsingular :=
-      Matrix.nonsingular_iff_det_ne_zero.2 (frameColumns_gram_pair_det_ne_zero g hd)
+      Matrix.nonsingular_iff_det_ne_zero.2 (frameColumns_gram_pair_det_ne_zero g hg)
     have hdet' : (Bᴴ * J * B).Nonsingular := hab ▸ hdet
     obtain ⟨a, ha⟩ := exists_unitaryGroupOf_mul_eq_of_gram_eq
       (isHermitian_splitGram (isHermitian_middleGram (by simp)))
@@ -97,31 +95,11 @@ theorem frameGram_eq_iff_exists_mul_mul_of_norm_minor_lt (g h : G)
       simpa only [Subgroup.coe_mul, Units.val_mul, Matrix.mul_assoc] using hcols.2
     refine ⟨a, mem_frameFixingSubgroup_iff_mul_frameColumns.2 hcols.1,
       (a * g)⁻¹ * h, mem_frameFixingSubgroup_iff_mul_frameColumns.2 ?_, ?_⟩
-    · have hcancel : mat ((a * g)⁻¹) * mat (a * g) = 1 := by
-        rw [← Units.val_mul, ← Subgroup.coe_mul, inv_mul_cancel, Subgroup.coe_one,
-          Matrix.GeneralLinearGroup.coe_one]
-      simp only [Subgroup.coe_mul, Units.val_mul, Matrix.mul_assoc]
-      rw [← ha₁, ← Matrix.mul_assoc, hcancel, Matrix.one_mul]
+    · simp only [Subgroup.coe_mul, Units.val_mul, Matrix.mul_assoc]
+      rw [← ha₁, ← Matrix.mul_assoc, Subgroup.coe_inv, Units.inv_mul, Matrix.one_mul]
     · rw [← mul_assoc, mul_inv_cancel, one_mul]
   · rintro ⟨a, ha, b, hb, rfl⟩
     exact (frameGram_mul_of_mem_frameFixingSubgroup ha hb g).symm
-
-/-- The open-cell Gram fiber is the double coset of the pointwise frame stabilizer, using the
-last diagonal entry of the inverse as the open-cell test. -/
-theorem frameGram_eq_iff_exists_mul_mul_of_norm_inv_lt_one (g h : G)
-    (hZ : IsUnit (frameGram T (mat g)))
-    (hξ : ‖(frameGram T (mat g))⁻¹ (Fin.last r) (Fin.last r)‖ < 1) :
-    frameGram T (mat g) = frameGram T (mat h) ↔
-      ∃ a ∈ S, ∃ b ∈ S, h = a * g * b := by
-  apply frameGram_eq_iff_exists_mul_mul_of_norm_minor_lt
-  let Z := frameGram T (mat g)
-  have hratio : ‖Z⁻¹ (Fin.last r) (Fin.last r)‖ =
-      ‖(Z.submatrix Fin.castSucc Fin.castSucc).det‖ / ‖Z.det‖ := by
-    simp only [Matrix.inv_def, Ring.inverse_eq_inv, Matrix.smul_apply, smul_eq_mul,
-      Matrix.adjugate_last_last_eq_det_submatrix_castSucc, norm_mul, norm_inv, div_eq_inv_mul]
-  have hdet : 0 < ‖Z.det‖ := norm_pos_iff.2 ((Matrix.isUnit_iff_isUnit_det _).1 hZ).ne_zero
-  rw [hratio, div_lt_iff₀ hdet, one_mul] at hξ
-  exact hξ
 
 end Fiber
 

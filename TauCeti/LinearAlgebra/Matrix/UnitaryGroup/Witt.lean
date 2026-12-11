@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup
+public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Form
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.LinearAlgebra.SesquilinearForm.SignedHermitianSpace.Witt.Basic
 
@@ -42,9 +42,9 @@ theorem exists_unitaryGroupOf_mul_eq_of_gram_eq {K ι : Type*} [Field K] [StarRi
   obtain ⟨e, he, heAB⟩ := H.exists_mem_quasiReflectionSubgroup_apply_eq hstar hA hB hpair
   let g := GeneralLinearGroup.toLin.symm (LinearMap.GeneralLinearGroup.ofLinearEquiv e)
   have hg (x : n → K) : (g : Matrix n n K) *ᵥ x = e x := by
-    have h := GeneralLinearGroup.toLin.apply_symm_apply
-      (LinearMap.GeneralLinearGroup.ofLinearEquiv e)
-    exact LinearMap.congr_fun (congrArg Units.val h) x
+    rw [← mulVecLin_apply, ← GeneralLinearGroup.toLin_apply]
+    simpa only [g, MulEquiv.apply_symm_apply] using
+      congrFun (LinearMap.GeneralLinearGroup.coe_ofLinearEquiv e) x
   refine ⟨⟨g, mem_unitaryGroupOf_iff_forall_dotProduct.2 fun x y ↦ ?_⟩, ?_⟩
   · rw [hg, hg, ← hJ.signedHermitianSpace_form hreg, ← hJ.signedHermitianSpace_form hreg]
     exact LinearMap.mem_isometryGroup_iff.1 (H.quasiReflectionSubgroup_le_isometryGroup he) x y
