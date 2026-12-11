@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.LinearMap
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
+public import Mathlib.Dynamics.Ergodic.MeasurePreserving
 
 /-!
 # Integrals of inner products moved by a measure-preserving map
@@ -23,6 +24,12 @@ Functions given by almost-everywhere representatives, such as `L²` classes, are
 Set integrals over preimages are computed by `MeasureTheory.MeasurePreserving.setIntegral_preimage`:
 the integral of `f ∘ g` over `g ⁻¹' t` is that of `f` over `t`, for any measure-preserving `g`,
 not necessarily an embedding.
+
+For a measure-preserving measurable equivalence `e`, `Function.invFun e` is `e.symm`, so
+precomposing with it preserves integrability and integrals
+(`MeasureTheory.MeasurePreserving.integrable_comp_invFun`,
+`MeasureTheory.MeasurePreserving.integral_comp_invFun`). This is the form `ω ∘ (φ t)⁻¹` in which a
+density is transported by the time maps `φ t` of a flow.
 -/
 
 public section
@@ -54,5 +61,21 @@ theorem MeasurePreserving.setIntegral_preimage [NormedAddCommGroup G] [NormedSpa
   have hgt := hg.restrict_preimage ht
   rw [← hgt.map_eq] at hf ⊢
   exact (integral_map hgt.measurable.aemeasurable hf).symm
+
+/-- Precomposing with `Function.invFun e` of a measure-preserving measurable equivalence `e`, that
+is with `e.symm`, preserves integrals. -/
+theorem MeasurePreserving.integral_comp_invFun [NormedAddCommGroup G]
+    [NormedSpace ℝ G] [Nonempty α] {e : α ≃ᵐ β} (he : MeasurePreserving e μ ν) (f : α → G) :
+    ∫ y, f (Function.invFun e y) ∂ν = ∫ x, f x ∂μ := by
+  rw [Function.invFun_eq_of_injective_of_rightInverse e.injective e.apply_symm_apply]
+  exact (he.symm e).integral_comp e.symm.measurableEmbedding f
+
+/-- Precomposing with `Function.invFun e` of a measure-preserving measurable equivalence `e`, that
+is with `e.symm`, preserves integrability. -/
+theorem MeasurePreserving.integrable_comp_invFun [NormedAddCommGroup G]
+    [Nonempty α] {e : α ≃ᵐ β} (he : MeasurePreserving e μ ν) {f : α → G} (hf : Integrable f μ) :
+    Integrable (fun y ↦ f (Function.invFun e y)) ν := by
+  rw [Function.invFun_eq_of_injective_of_rightInverse e.injective e.apply_symm_apply]
+  exact ((he.symm e).integrable_comp_emb e.symm.measurableEmbedding).2 hf
 
 end MeasureTheory
