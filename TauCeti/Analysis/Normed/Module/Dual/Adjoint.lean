@@ -149,7 +149,9 @@ theorem exists_norm_le_mul_norm_precomp_of_isOpenMap_separationQuotient
   refine ⟨⟨C, hC.le⟩, hC, fun v ↦ ?_⟩
   refine v.opNorm_le_bound (mul_nonneg hC.le (norm_nonneg _)) fun y ↦ ?_
   obtain ⟨x, hxy, hx⟩ := hpre (Q y)
-  have hsep : SeparationQuotient.mk (T x) = SeparationQuotient.mk y := hxy
+  have hsep : SeparationQuotient.mk (T x) = SeparationQuotient.mk y := by
+    simpa only [Q, ContinuousLinearMap.coe_coe, ContinuousLinearMap.comp_apply,
+      SeparationQuotient.mkCLM_apply] using hxy
   have heval : v (T x) = v y :=
     ((SeparationQuotient.mk_eq_mk.1 hsep).map v.continuous).eq
   have hx' : ‖x‖ ≤ C * ‖y‖ := by simpa [Q, SeparationQuotient.norm_mk] using hx
