@@ -38,31 +38,13 @@ variable {B : Type u₁} [Bicategory.{w₁, v₁} B] {C : Type u₂} [Bicategory
 
 /-- Lift a specified adjunction along a locally fully faithful pseudofunctor, using the
 chosen preimages on its hom-categories. -/
-def liftAdjunction (adj : F.map f ⊣ F.map g) : f ⊣ g :=
-  @adjunctionOfMap _ _ _ _ F _ _ _ _ (h a b).faithful (h b a).faithful
+def liftAdjunction (adj : F.map f ⊣ F.map g) : f ⊣ g := by
+  haveI := (h a b).faithful
+  haveI := (h b a).faithful
+  exact F.adjunctionOfMap (f := f) (g := g)
     ((h a a).preimage ((F.mapId a).hom ≫ adj.unit ≫ (F.mapComp f g).inv))
     ((h b b).preimage ((F.mapComp g f).hom ≫ adj.counit ≫ (F.mapId b).inv))
     adj ((h a a).map_preimage _) ((h b b).map_preimage _)
-
-/-- The image of the lifted unit is the unit conjugated by the pseudofunctor constraints. -/
-@[simp]
-theorem map₂_liftAdjunction_unit (adj : F.map f ⊣ F.map g) :
-    F.map₂ (F.liftAdjunction h adj).unit =
-      (F.mapId a).hom ≫ adj.unit ≫ (F.mapComp f g).inv := by
-  have := (h a b).faithful
-  have := (h b a).faithful
-  dsimp only [liftAdjunction]
-  exact (congrArg F.map₂ (F.adjunctionOfMap_unit _ _ adj _ _)).trans ((h a a).map_preimage _)
-
-/-- The image of the lifted counit is the counit conjugated by the pseudofunctor constraints. -/
-@[simp]
-theorem map₂_liftAdjunction_counit (adj : F.map f ⊣ F.map g) :
-    F.map₂ (F.liftAdjunction h adj).counit =
-      (F.mapComp g f).hom ≫ adj.counit ≫ (F.mapId b).inv := by
-  have := (h a b).faithful
-  have := (h b a).faithful
-  dsimp only [liftAdjunction]
-  exact (congrArg F.map₂ (F.adjunctionOfMap_counit _ _ adj _ _)).trans ((h b b).map_preimage _)
 
 /-- Mapping a lifted adjunction recovers its full specified data. -/
 @[simp]
@@ -72,6 +54,24 @@ theorem mapAdjunction_liftAdjunction (adj : F.map f ⊣ F.map g) :
   have := (h b a).faithful
   dsimp only [liftAdjunction]
   exact F.mapAdjunction_adjunctionOfMap _ _ adj _ _
+
+/-- The image of the lifted unit is the unit conjugated by the pseudofunctor constraints. -/
+@[simp]
+theorem map₂_liftAdjunction_unit (adj : F.map f ⊣ F.map g) :
+    F.map₂ (F.liftAdjunction h adj).unit =
+      (F.mapId a).hom ≫ adj.unit ≫ (F.mapComp f g).inv := by
+  have hu := congrArg Bicategory.Adjunction.unit (F.mapAdjunction_liftAdjunction h adj)
+  rw [← hu, mapAdjunction_unit]
+  simp [Category.assoc]
+
+/-- The image of the lifted counit is the counit conjugated by the pseudofunctor constraints. -/
+@[simp]
+theorem map₂_liftAdjunction_counit (adj : F.map f ⊣ F.map g) :
+    F.map₂ (F.liftAdjunction h adj).counit =
+      (F.mapComp g f).hom ≫ adj.counit ≫ (F.mapId b).inv := by
+  have hc := congrArg Bicategory.Adjunction.counit (F.mapAdjunction_liftAdjunction h adj)
+  rw [← hc, mapAdjunction_counit]
+  simp [Category.assoc]
 
 /-- Lifting a mapped adjunction recovers its full specified data. -/
 @[simp]

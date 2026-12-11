@@ -116,7 +116,8 @@ theorem toLooseArrow_injective :
   apply DblCat.looseArrow.toPseudofunctor.mapAdjunction_injective
   have hc := congrArg CategoryTheory.Adjunction.toCat h
   simp only [toLooseArrow_def] at hc
-  exact hc
+  exact (CategoryTheory.Adjunction.toCat_ofCat _).symm.trans
+    (hc.trans (CategoryTheory.Adjunction.toCat_ofCat _))
 
 end CategoryTheory.Bicategory.Adjunction
 

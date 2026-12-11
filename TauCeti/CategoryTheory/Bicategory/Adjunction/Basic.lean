@@ -130,6 +130,26 @@ theorem ofEq_heq {l₁ l₂ : a ⟶ b} {r₁ r₂ : b ⟶ a} (adj : l₁ ⊣ r�
   subst hl hr
   exact heq_of_eq (by ext <;> simp)
 
+/-- Two specified adjunctions between fixed `1`-morphisms are equal when their units agree. -/
+theorem ext_of_unit {f : a ⟶ b} {g : b ⟶ a} {adj₁ adj₂ : f ⊣ g}
+    (hunit : adj₁.unit = adj₂.unit) : adj₁ = adj₂ := by
+  have hpost : adj₁.postcomp b = adj₂.postcomp b := by
+    apply CategoryTheory.Adjunction.ext
+    ext p
+    simp [postcomp_unit_app, hunit]
+    -- The morphism types still contain the object maps of the identity, composite and
+    -- postcomposition functors; these reduce to p and (p ≫ f) ≫ g.
+    rfl
+  have hcounit : adj₁.counit = adj₂.counit := by
+    have hc : (α_ (𝟙 b) g f).hom ≫ 𝟙 b ◁ adj₁.counit ≫ (ρ_ (𝟙 b)).hom =
+        (α_ (𝟙 b) g f).hom ≫ 𝟙 b ◁ adj₂.counit ≫ (ρ_ (𝟙 b)).hom := by
+      have := congrArg (fun A ↦ A.counit.app (𝟙 b)) hpost
+      simp only [postcomp_counit_app] at this
+      exact this
+    rw [cancel_epi, cancel_mono] at hc
+    rw [← cancel_epi (λ_ (g ≫ f)).hom, ← leftUnitor_naturality, ← leftUnitor_naturality, hc]
+  exact Adjunction.ext hunit hcounit
+
 /-- Two specified adjunctions between equal `1`-morphisms are heterogeneously equal when
 transporting the unit of the first along the induced `eqToIso` `2`-cells gives the unit of
 the second (the unit uniquely determines the counit). -/
@@ -138,21 +158,7 @@ theorem heq_of_eqToIso {f₁ f₂ : a ⟶ b} {g₁ g₂ : b ⟶ a} (hf : f₁ = 
     (hu : adj₁.unit ≫ (eqToIso hf).hom ▷ g₁ ≫ f₂ ◁ (eqToIso hg).hom = adj₂.unit) :
     HEq adj₁ adj₂ := by
   subst hf hg
-  have hunit : adj₁.unit = adj₂.unit := by simpa using hu
-  have hpost : adj₁.postcomp b = adj₂.postcomp b := by
-    apply CategoryTheory.Adjunction.ext
-    ext p
-    simp [postcomp_unit_app, hunit]
-    rfl
-  have hcounit : adj₁.counit = adj₂.counit := by
-    have hc : (α_ (𝟙 b) g₁ f₁).hom ≫ 𝟙 b ◁ adj₁.counit ≫ (ρ_ (𝟙 b)).hom =
-        (α_ (𝟙 b) g₁ f₁).hom ≫ 𝟙 b ◁ adj₂.counit ≫ (ρ_ (𝟙 b)).hom := by
-      have := congrArg (fun A ↦ A.counit.app (𝟙 b)) hpost
-      simp only [postcomp_counit_app] at this
-      exact this
-    rw [cancel_epi, cancel_mono] at hc
-    rw [← cancel_epi (λ_ (g₁ ≫ f₁)).hom, ← leftUnitor_naturality, ← leftUnitor_naturality, hc]
-  exact heq_of_eq (Adjunction.ext hunit hcounit)
+  exact heq_of_eq (ext_of_unit (by simpa using hu))
 
 end Adjunction
 
@@ -360,6 +366,6 @@ theorem mapAdjunction_injective [(P.mapFunctor a a).Faithful] :
     have hu := congrArg Bicategory.Adjunction.unit h
     simp only [mapAdjunction_unit, cancel_epi, cancel_mono] at hu
     exact hu
-  exact eq_of_heq (Adjunction.heq_of_eqToIso rfl rfl (by simpa using hunit))
+  exact Adjunction.ext_of_unit hunit
 
 end CategoryTheory.Pseudofunctor
