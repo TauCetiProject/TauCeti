@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Lie.Graded.BCHGroup
-public import TauCeti.Algebra.Lie.Graded.RestrictScalars
+public import TauCeti.Algebra.Lie.Graded.CompletedBCHGroup.RestrictScalars
 public import TauCeti.Algebra.Lie.Graded.Sign
 import TauCeti.Data.SignType.Finite
 import TauCeti.GroupTheory.GroupExtension.Factorization
@@ -18,8 +17,8 @@ An additive character on the grading indices defines three BCH subgroups at each
 Every element factors uniquely as a product of its positive, zero and negative factors,
 in that order. The factors commute with lowering the cutoff. The proof lifts the
 factorization through each central truncation kernel, where the group law is addition
-of the logarithms. For a Lie algebra over a commutative rational algebra, apply the
-construction to the rational scalar restriction of its grading.
+of the logarithms. The grading may consist of submodules over any commutative ring with
+compatible rational scalars, while the BCH group law uses the rational scalars.
 
 This is the finite-order factorization of T. Bridgeland, *Scattering diagrams, Hall algebras
 and stability conditions*, §3.2 ([arXiv:1603.00416v4](https://arxiv.org/abs/1603.00416v4)).
@@ -36,21 +35,30 @@ namespace TauCeti.PositiveDegrees
 
 open BCHGroup
 
-variable {N L A : Type*} [AddCommMonoid N] [DecidableEq N] [LieRing L] [LieAlgebra ℚ L]
+variable {N R L A : Type*} [AddCommMonoid N] [DecidableEq N] [CommRing R] [SMul ℚ R]
+  [LieRing L] [LieAlgebra R L] [LieAlgebra ℚ L] [IsScalarTower ℚ R L]
   [AddCommMonoid A] [LinearOrder A] [IsOrderedAddMonoid A]
-  (d : PositiveDegrees N) (ℒ : N → Submodule ℚ L) [GradedLieAlgebra ℒ] [IsPositiveGrading d ℒ]
+  (d : PositiveDegrees N) (ℒ : N → Submodule R L) [GradedLieAlgebra ℒ] [IsPositiveGrading d ℒ]
   (θ : N →+ A)
 
-/-- The subgroup at order `k` whose logarithms are supported in degrees of sign `s`. -/
+/-- The subgroup at order `k` whose logarithms are supported in degrees of sign `s`. It is
+transported from the rational scalar restriction of the grading, where the sign subalgebra is
+closed under the BCH multiplication. -/
 noncomputable def truncatedSignSubgroup (k : ℕ) (s : SignType) :
     Subgroup (BCHGroup (d.truncatedLie ℒ k)) :=
-  (signSubalgebra (d.truncatedGrading ℒ k) θ s).bchSubgroup
+  (signSubalgebra (d.truncatedGrading (fun n => (ℒ n).restrictScalars ℚ) k) θ s).bchSubgroup.map
+    (d.truncatedBCHRestrictScalarsEquiv ℒ k).toMonoidHom
 
 /-- Finite sign subgroup membership is determined by the sign support of the logarithm. -/
 @[simp]
 theorem mem_truncatedSignSubgroup {k : ℕ} {s : SignType} {a : BCHGroup (d.truncatedLie ℒ k)} :
-    a ∈ d.truncatedSignSubgroup ℒ θ k s ↔ log a ∈ signSubalgebra (d.truncatedGrading ℒ k) θ s :=
-  LieSubalgebra.mem_bchSubgroup
+    a ∈ d.truncatedSignSubgroup ℒ θ k s ↔ log a ∈ signSubalgebra (d.truncatedGrading ℒ k) θ s := by
+  let e := d.truncatedRestrictScalarsEquiv (R := ℚ) ℒ k
+  rw [truncatedSignSubgroup, Subgroup.mem_map_equiv, LieSubalgebra.mem_bchSubgroup,
+    log_truncatedBCHRestrictScalarsEquiv_symm, mem_signSubalgebra_iff, mem_signSubalgebra_iff]
+  refine forall₂_congr fun n _ => ?_
+  rw [← map_eq_zero_iff e e.injective, d.truncatedRestrictScalarsEquiv_decompose ℒ k n,
+    LieEquiv.apply_symm_apply]
 
 /-- Lowering the degree cutoff maps each sign subgroup onto the corresponding sign subgroup. -/
 @[simp]
@@ -146,7 +154,7 @@ private theorem bijective_mul_truncatedSigns (k : ℕ) :
       rw [Subgroup.mem_center_iff]
       intro b
       have ha' := log_mem_center_of_mem_truncationMap_ker_succ d ℒ k ha
-      have hz := (LieModule.mem_maxTrivSubmodule ℚ _ _ _).mp ha' (log b)
+      have hz := (LieModule.mem_maxTrivSubmodule R _ _ _).mp ha' (log b)
       exact (commute_of_lie_log_eq_zero hz).eq
     have hbottom : Function.Bijective (fun (a :
         (S .pos).map p × (S .zero).map p × (S .neg).map p) =>
@@ -244,24 +252,5 @@ theorem truncationMap_signFactorizationEquiv_symm {k l : ℕ} (h : k ≤ l)
       ((d.signFactorizationEquiv ℒ θ l).apply_symm_apply a)
     simpa only [signFactorizationEquiv_apply, c, b, map_mul] using hb
   exact congrArg (fun x => (x s : BCHGroup (d.truncatedLie ℒ k))) he
-
-/-- For a grading over a commutative rational algebra, the rational sign subgroup at each
-cutoff is characterized by the sign subalgebra of the original coefficient grading. -/
-theorem mem_truncatedSignSubgroup_restrictScalars_iff
-    {R : Type*} [CommRing R] [SMul ℚ R] [LieAlgebra R L] [IsScalarTower ℚ R L]
-    (ℳ : N → Submodule R L) [GradedLieAlgebra ℳ] [IsPositiveGrading d ℳ]
-    {k : ℕ} {s : SignType}
-    (a : BCHGroup (d.truncatedLie (fun n => (ℳ n).restrictScalars ℚ) k)) :
-    a ∈ d.truncatedSignSubgroup (fun n => (ℳ n).restrictScalars ℚ) θ k s ↔
-      d.truncatedRestrictScalarsEquiv (R := ℚ) ℳ k (log a) ∈
-        signSubalgebra (d.truncatedGrading ℳ k) θ s := by
-  simp only [mem_truncatedSignSubgroup, mem_signSubalgebra_iff]
-  have hcomp (n : N) := d.truncatedRestrictScalarsEquiv_decompose (R := ℚ) ℳ k n (log a)
-  constructor
-  · intro ha n hn
-    rw [← hcomp n, ha n hn, map_zero]
-  · intro ha n hn
-    exact (d.truncatedRestrictScalarsEquiv (R := ℚ) ℳ k).injective
-      ((hcomp n).trans ((ha n hn).trans (map_zero _).symm))
 
 end TauCeti.PositiveDegrees

@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Lie.Graded.BCHGroup
+public import TauCeti.Algebra.Lie.Graded.CompletedBCHGroup.RestrictScalars
 public import TauCeti.Algebra.Lie.Graded.Orthogonal
-public import TauCeti.Algebra.Lie.Graded.RestrictScalars
 public import TauCeti.Geometry.ScatteringDiagram.KS.Space
 public import TauCeti.Geometry.Convex.PolyhedralComplex.Basic
 
@@ -42,7 +41,7 @@ namespace TauCeti
 
 variable {N V R L : Type*} [AddCommGroup N] [DecidableEq N]
   [NormedAddCommGroup V] [NormedSpace ℝ V]
-  [CommRing R] [Algebra ℚ R] [LieRing L] [LieAlgebra R L]
+  [CommRing R] [SMul ℚ R] [LieRing L] [LieAlgebra R L]
   [LieAlgebra ℚ L] [IsScalarTower ℚ R L]
   {i : (N →+ ℤ) →+ V} {h : Toric.IsIntegralLattice i}
   (s : KSSpace h) (d : PositiveDegrees N) (ℒ : N → Submodule R L)
@@ -50,24 +49,34 @@ variable {N V R L : Type*} [AddCommGroup N] [DecidableEq N]
 
 namespace KSSpace
 
-/-- Labels supported on `S` at order `k` are exponentials of the truncated Lie subalgebra
-orthogonal to the characters in `S`. The BCH multiplication uses rational scalars. -/
-def labelSubgroup (S : Set V) (k : ℕ) :
-    Subgroup (BCHGroup (d.truncatedLie (fun n => (ℒ n).restrictScalars ℚ) k)) :=
+/-- Labels supported on `S` at order `k` are exponentials of elements of the truncated Lie
+algebra orthogonal to the characters in `S`. The BCH multiplication uses rational scalars, so
+the subgroup is transported from the rational scalar restriction of the grading. -/
+def labelSubgroup (S : Set V) (k : ℕ) : Subgroup (BCHGroup (d.truncatedLie ℒ k)) :=
   (orthogonalLieSubalgebra (d.truncatedGrading (fun n => (ℒ n).restrictScalars ℚ) k)
-    (s.evaluation '' S)).bchSubgroup
+    (s.evaluation '' S)).bchSubgroup.map (d.truncatedBCHRestrictScalarsEquiv ℒ k).toMonoidHom
+
+/-- A label on `S` is a group element whose logarithm is orthogonal to the characters in `S`. -/
+theorem mem_labelSubgroup_iff_log_mem {S : Set V} {k : ℕ} {a : BCHGroup (d.truncatedLie ℒ k)} :
+    a ∈ s.labelSubgroup d ℒ S k ↔
+      BCHGroup.log a ∈ orthogonalLieSubalgebra (d.truncatedGrading ℒ k) (s.evaluation '' S) := by
+  let e := d.truncatedRestrictScalarsEquiv (R := ℚ) ℒ k
+  rw [labelSubgroup, Subgroup.mem_map_equiv, LieSubalgebra.mem_bchSubgroup,
+    d.log_truncatedBCHRestrictScalarsEquiv_symm, mem_orthogonalLieSubalgebra_iff,
+    mem_orthogonalLieSubalgebra_iff]
+  refine forall₂_congr fun θ _ => forall₂_congr fun n _ => ?_
+  rw [← map_eq_zero_iff e e.injective, d.truncatedRestrictScalarsEquiv_decompose ℒ k n,
+    LieEquiv.apply_symm_apply]
 
 /-- The order-`k` logarithm of a label has zero component at every degree detected by
 an evaluation on its support. -/
 @[simp]
-theorem mem_labelSubgroup_iff {S : Set V} {k : ℕ}
-    {a : BCHGroup (d.truncatedLie (fun n => (ℒ n).restrictScalars ℚ) k)} :
+theorem mem_labelSubgroup_iff {S : Set V} {k : ℕ} {a : BCHGroup (d.truncatedLie ℒ k)} :
     a ∈ s.labelSubgroup d ℒ S k ↔
       ∀ x ∈ S, ∀ n, s.evaluation x n ≠ 0 →
-        (DirectSum.decompose (d.truncatedGrading (fun n => (ℒ n).restrictScalars ℚ) k)
-          (BCHGroup.log a) n :
-            d.truncatedLie (fun n => (ℒ n).restrictScalars ℚ) k) = 0 := by
-  simp [labelSubgroup, LieSubalgebra.mem_bchSubgroup]
+        (DirectSum.decompose (d.truncatedGrading ℒ k) (BCHGroup.log a) n :
+          d.truncatedLie ℒ k) = 0 := by
+  simp [mem_labelSubgroup_iff_log_mem]
 
 /-- At each cutoff, a label on a larger support is also a label on a smaller support. -/
 theorem labelSubgroup_antitone (k : ℕ) : Antitone (fun S => s.labelSubgroup d ℒ S k) := by
@@ -77,26 +86,22 @@ theorem labelSubgroup_antitone (k : ℕ) : Antitone (fun S => s.labelSubgroup d 
 
 /-- Every finite label has a logarithm represented by an element of the original
 orthogonal Lie subalgebra over the coefficient ring. -/
-theorem mem_labelSubgroup_iff_exists {S : Set V} {k : ℕ}
-    {a : BCHGroup (d.truncatedLie (fun n => (ℒ n).restrictScalars ℚ) k)} :
+theorem mem_labelSubgroup_iff_exists {S : Set V} {k : ℕ} {a : BCHGroup (d.truncatedLie ℒ k)} :
     a ∈ s.labelSubgroup d ℒ S k ↔
       ∃ x ∈ orthogonalLieSubalgebra ℒ (s.evaluation '' S),
-        (d.degreeIdeal (fun n => (ℒ n).restrictScalars ℚ) k).mkQ x = BCHGroup.log a := by
-  rw [labelSubgroup, LieSubalgebra.mem_bchSubgroup,
-    ← d.map_mkQ_orthogonalLieSubalgebra (fun n => (ℒ n).restrictScalars ℚ) (s.evaluation '' S) k,
+        (d.degreeIdeal ℒ k).mkQ x = BCHGroup.log a := by
+  rw [mem_labelSubgroup_iff_log_mem, ← d.map_mkQ_orthogonalLieSubalgebra ℒ (s.evaluation '' S) k,
     LieSubalgebra.mem_map]
-  simp only [mem_orthogonalLieSubalgebra_iff, DirectSum.coe_decompose_restrictScalars]
 
 /-- The BCH transition maps each order-`l` label subgroup onto its order-`k` counterpart. -/
 @[simp]
 theorem map_labelSubgroup (S : Set V) {k l : ℕ} (hkl : k ≤ l) :
-    (s.labelSubgroup d ℒ S l).map
-      (BCHGroup.truncationMap d (fun n => (ℒ n).restrictScalars ℚ) hkl) =
-        s.labelSubgroup d ℒ S k := by
+    (s.labelSubgroup d ℒ S l).map (BCHGroup.truncationMap d ℒ hkl) =
+      s.labelSubgroup d ℒ S k := by
   ext a
-  simp only [Subgroup.mem_map, labelSubgroup, LieSubalgebra.mem_bchSubgroup]
-  rw [← d.map_truncationMap_orthogonalLieSubalgebra
-    (fun n => (ℒ n).restrictScalars ℚ) (s.evaluation '' S) hkl, LieSubalgebra.mem_map]
+  simp only [Subgroup.mem_map, mem_labelSubgroup_iff_log_mem]
+  rw [← d.map_truncationMap_orthogonalLieSubalgebra ℒ (s.evaluation '' S) hkl,
+    LieSubalgebra.mem_map]
   constructor
   · rintro ⟨b, hb, rfl⟩
     exact ⟨BCHGroup.log b, hb, by simp⟩
@@ -116,7 +121,7 @@ structure KSComplex (C : FinitePolyhedralComplex h) (k : ℕ) where
   /-- Each wall is contained in the hyperplane of its coorienting degree. -/
   normal_eq_zero (P : C.walls) (x : V) (hx : x ∈ (P : Set V)) : s.normal (degree P) x = 0
   /-- The order-`k` BCH label of each wall. -/
-  label : C.walls → BCHGroup (d.truncatedLie (fun n => (ℒ n).restrictScalars ℚ) k)
+  label : C.walls → BCHGroup (d.truncatedLie ℒ k)
   /-- Each label is supported on homogeneous degrees annihilated by every point of the wall. -/
   label_mem (P : C.walls) : label P ∈ s.labelSubgroup d ℒ (P : Set V) k
 
@@ -164,7 +169,7 @@ def truncate (D : KSComplex s d ℒ C l) (hkl : k ≤ l) : KSComplex s d ℒ C k
   isConical := D.isConical
   degree := D.degree
   normal_eq_zero := D.normal_eq_zero
-  label P := BCHGroup.truncationMap d (fun n => (ℒ n).restrictScalars ℚ) hkl (D.label P)
+  label P := BCHGroup.truncationMap d ℒ hkl (D.label P)
   label_mem P := by
     rw [← s.map_labelSubgroup d ℒ (P : Set V) hkl]
     exact Subgroup.mem_map_of_mem _ (D.label_mem P)
@@ -178,8 +183,7 @@ theorem truncate_degree (D : KSComplex s d ℒ C l) (hkl : k ≤ l) :
 /-- Truncation applies the BCH transition to each label. -/
 @[simp]
 theorem truncate_label (D : KSComplex s d ℒ C l) (hkl : k ≤ l) (P : C.walls) :
-    (D.truncate hkl).label P =
-      BCHGroup.truncationMap d (fun n => (ℒ n).restrictScalars ℚ) hkl (D.label P) :=
+    (D.truncate hkl).label P = BCHGroup.truncationMap d ℒ hkl (D.label P) :=
   (rfl)
 
 /-- The transition at the same cutoff is the identity. -/
