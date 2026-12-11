@@ -25,7 +25,9 @@ every top entry by one and keeps every bottom entry.
 ## Main statements
 
 * `Nat.macaulayCoeffs_lt_macaulayCoeffs_iff`: `a < b` exactly when the expansion of `a` is
-  lexicographically smaller than the expansion of `b`.
+  lexicographically smaller than the expansion of `b`;
+  `Nat.rightpad_macaulayCoeffs_lt_rightpad_macaulayCoeffs_iff` is the same comparison with the
+  expansions padded with zeros to length `d`.
 * `Nat.macaulayUpper_strictMono`, `Nat.macaulayLower_monotone`,
   `Nat.monotone_sub_macaulayLower`: the operators `a ↦ a^⟨d⟩`, `a ↦ a_⟨d⟩` and
   `a ↦ a - a_⟨d⟩` are monotone, the first one strictly.
@@ -198,6 +200,41 @@ theorem macaulayCoeffs_lt_macaulayCoeffs_iff {d a b : ℕ} (hd : 0 < d) :
   ((isMacaulayExpansion_macaulayCoeffs hd a).lt_iff_lt
     (isMacaulayExpansion_macaulayCoeffs hd b)).symm
 
+/-- Two expansions in degree `d`, padded with zeros to length `d`, compare as the numbers that
+they represent. The order on lists is the lexicographic order. -/
+theorem IsMacaulayExpansion.lt_iff_rightpad_lt {d a b : ℕ} {s t : List ℕ}
+    (ha : IsMacaulayExpansion d a s) (hb : IsMacaulayExpansion d b t) :
+    a < b ↔ s.rightpad d 0 < t.rightpad d 0 := by
+  have hnil : ∀ e : ℕ, ([] : List ℕ).rightpad (e + 1) 0 = 0 :: [].rightpad e 0 := fun e => by
+    simp [List.rightpad, List.replicate_succ]
+  induction ha generalizing b t with
+  | nil d =>
+    cases hb with
+    | nil => exact iff_of_false (lt_irrefl 0) (List.lt_irrefl _)
+    | @cons d b l t hl ht hlt =>
+      have hcons : (l :: t).rightpad (d + 1) 0 = l :: t.rightpad d 0 := by simp [List.rightpad]
+      rw [hnil, hcons]
+      exact iff_of_true (IsMacaulayExpansion.cons hl ht hlt).pos
+        (List.cons_lt_cons_iff.mpr (Or.inl (by omega)))
+  | @cons d a m s hm hs hlt ih =>
+    have hcons : ∀ (x : ℕ) (l : List ℕ), (x :: l).rightpad (d + 1) 0 = x :: l.rightpad d 0 :=
+      fun x l => by simp [List.rightpad]
+    cases hb with
+    | nil =>
+      rw [hcons, hnil, List.cons_lt_cons_iff]
+      exact iff_of_false (Nat.not_lt_zero _) (by rintro (h | ⟨h, -⟩) <;> omega)
+    | @cons _ b l t hl ht hlt' =>
+      rw [hcons, hcons, List.cons_lt_cons_iff, choose_add_lt_choose_add_iff
+        (hs.lt_choose (by omega) hlt) (ht.lt_choose (by omega) hlt')]
+      exact or_congr_right (and_congr_right fun _ => ih ht)
+
+/-- In positive degree, `a < b` exactly when the expansion of `a`, padded with zeros to length
+`d`, is lexicographically smaller than the padded expansion of `b`. -/
+theorem rightpad_macaulayCoeffs_lt_rightpad_macaulayCoeffs_iff {d a b : ℕ} (hd : 0 < d) :
+    (macaulayCoeffs d a).rightpad d 0 < (macaulayCoeffs d b).rightpad d 0 ↔ a < b :=
+  ((isMacaulayExpansion_macaulayCoeffs hd a).lt_iff_rightpad_lt
+    (isMacaulayExpansion_macaulayCoeffs hd b)).symm
+
 /-- Two nonzero numbers `a < b` in degree `d + 1`, split as leading term plus remainder: the
 leading top entries are in increasing order, or they agree and the remainders are in
 increasing order. -/
@@ -270,7 +307,7 @@ theorem macaulayLower_lt_choose {d m a : ℕ} (hm : d < m) (ha : a < m.choose d)
     omega
 
 /-- A number `a` below `m.choose d` satisfies `a - a_⟨d⟩ + C(m - 1, d) ≤ C(m, d)`. -/
-theorem sub_macaulayLower_add_choose_le {d m a : ℕ} (ha : a < m.choose d) :
+private theorem sub_macaulayLower_add_choose_le {d m a : ℕ} (ha : a < m.choose d) :
     a - macaulayLower d a + (m - 1).choose d ≤ m.choose d := by
   induction d generalizing m a with
   | zero =>
