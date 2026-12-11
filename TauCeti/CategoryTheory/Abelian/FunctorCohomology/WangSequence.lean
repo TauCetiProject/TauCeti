@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Category.Grp.Abelian
 public import Mathlib.CategoryTheory.SingleObj
 public import Mathlib.Data.Finsupp.Basic
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Comparison
+public import TauCeti.CategoryTheory.ObjectProperty.Extensions
 import Mathlib.Algebra.Category.Grp.EpiMono
 import Mathlib.Algebra.Homology.DerivedCategory.Ext.MapAdjunction
 import Mathlib.CategoryTheory.Adjunction.Additive
@@ -88,6 +89,15 @@ lemma shiftHom_fst {C : Type u} [Category.{v} C] (c : C) (k : ℕ) :
 lemma shiftHom_snd {C : Type u} [Category.{v} C] (c : C) (k : ℕ) :
     (shiftHom c k).snd = Multiplicative.ofAdd k := by
   rfl
+
+/-- `φ.prod (𝟭 _)` sends `shiftHom c k` to `shiftHom (φ.obj c) k`. -/
+@[simp]
+theorem prod_map_shiftHom {C : Type u} [Category.{v} C] {C' : Type*} [Category* C']
+    (φ : C' ⥤ C) (c : C') (k : ℕ) :
+    (φ.prod (𝟭 (SingleObj (Multiplicative ℕ)))).map (shiftHom c k) = shiftHom (φ.obj c) k := by
+  apply Prod.hom_ext
+  · simp [shiftHom_fst]
+  · simp [shiftHom_snd]
 
 /-- Shifting by `0` is the identity morphism in `TimesBNat C`. -/
 @[simp]
@@ -228,6 +238,14 @@ lemma ind_obj_map_single (N : C ⥤ AddCommGrpCat.{w}) {p q : TimesBNat C} (f : 
       Finsupp.single (k + Multiplicative.toAdd f.snd) (N.map f.fst x) := by
   exact (AddCommGrpCat.ofHom_apply _ (Finsupp.single k x)).trans <| by
     simp [Finsupp.mapDomain_single]
+
+/-- On `shiftHom c k`, `(ind C).obj N` shifts a degree-`0` generator to degree `k`. -/
+@[simp]
+lemma ind_obj_map_shiftHom_single (N : C ⥤ AddCommGrpCat.{w}) (c : C) (k : ℕ) (x : N.obj c) :
+    ((ind.{w} C).obj N).map (shiftHom c k) (Finsupp.single 0 x) = Finsupp.single k x := by
+  rw [ind_obj_map_single]
+  simp [shiftHom_fst, shiftHom_snd]
+  rfl
 
 /-- On natural transformations, `(ind C).map α` applies `α.app p.fst` pointwise via `mapRange`. -/
 @[simp]
@@ -568,6 +586,160 @@ theorem shortExact_wangComplex (M : TimesBNat C ⥤ AddCommGrpCat.{w}) :
     (wangComplex M).ShortExact :=
   ShortComplex.shortExact_of_forall_evaluation _ fun p ↦ (wangSplitting M p).shortExact
 
+section BaseChange
+
+variable {C' : Type*} [Category* C']
+
+/-- Functorial map `ind (incl ⋙ M') ⟶ φ.prod (𝟭 _) ⋙ ind (incl ⋙ M)` induced by a morphism
+`α : M' ⟶ φ.prod (𝟭 _) ⋙ M` on `TimesBNat`. -/
+noncomputable def indCompMap (φ : C' ⥤ C)
+    {M : TimesBNat C ⥤ AddCommGrpCat.{w}} {M' : TimesBNat C' ⥤ AddCommGrpCat.{w}}
+    (α : M' ⟶ φ.prod (𝟭 _) ⋙ M) :
+    (ind.{w} C').obj (incl C' ⋙ M') ⟶ φ.prod (𝟭 _) ⋙ (ind.{w} C).obj (incl C ⋙ M) :=
+  ((indAdj.{w} C').homEquiv (incl C' ⋙ M') (φ.prod (𝟭 _) ⋙ (ind.{w} C).obj (incl C ⋙ M))).symm
+    ((incl C').whiskerLeft α ≫ φ.whiskerLeft ((indAdj.{w} C).unit.app (incl C ⋙ M)))
+
+/-- Evaluating `indCompMap φ α` on a generator `Finsupp.single k x`. -/
+@[simp]
+theorem indCompMap_app_single (φ : C' ⥤ C)
+    {M : TimesBNat C ⥤ AddCommGrpCat.{w}} {M' : TimesBNat C' ⥤ AddCommGrpCat.{w}}
+    (α : M' ⟶ φ.prod (𝟭 _) ⋙ M) (p : TimesBNat C') (k : ℕ)
+    (x : M'.obj (p.fst, SingleObj.star _)) :
+    (indCompMap φ α).app p (Finsupp.single k x) =
+      Finsupp.single k (α.app (p.fst, SingleObj.star _) x) := by
+  have h := indHomEquiv_symm_apply_app_single
+    (ψ := ((incl C').whiskerLeft α ≫ φ.whiskerLeft ((indAdj.{w} C).unit.app (incl C ⋙ M)) :
+      incl C' ⋙ M' ⟶ incl C' ⋙ (φ.prod (𝟭 _) ⋙ (ind.{w} C).obj (incl C ⋙ M)))) p k x
+  have h1 : (((incl C').whiskerLeft α ≫
+        φ.whiskerLeft ((indAdj.{w} C).unit.app (incl C ⋙ M))).app p.fst) x =
+      Finsupp.single 0 (α.app (p.fst, SingleObj.star _) x) :=
+    indAdj_unit_app_app C (incl C ⋙ M) (φ.obj p.fst) (α.app (p.fst, SingleObj.star _) x)
+  rw [indCompMap, indAdj_homEquiv]
+  refine h.trans ((congrArg _ h1).trans ?_)
+  rw [Functor.comp_map, prod_map_shiftHom]
+  exact ind_obj_map_shiftHom_single C (incl C ⋙ M) (φ.obj p.fst) k
+    (α.app (p.fst, SingleObj.star _) x)
+
+/-- `indCompMap φ α` intertwines `indProj` on `C'` and `C`. -/
+theorem indCompMap_comp_indProj (φ : C' ⥤ C)
+    {M : TimesBNat C ⥤ AddCommGrpCat.{w}} {M' : TimesBNat C' ⥤ AddCommGrpCat.{w}}
+    (α : M' ⟶ φ.prod (𝟭 _) ⋙ M) :
+    indCompMap φ α ≫ (φ.prod (𝟭 _)).whiskerLeft (indProj (incl C ⋙ M)) =
+      indProj (incl C' ⋙ M') ≫ (proj C').whiskerLeft ((incl C').whiskerLeft α) := by
+  ext p : 2
+  refine ind_hom_ext fun k x ↦ ?_
+  have hL : ((indCompMap φ α ≫ (φ.prod (𝟭 _)).whiskerLeft (indProj (incl C ⋙ M))).app p)
+      (Finsupp.single k x) = α.app (p.fst, SingleObj.star _) x :=
+    (congrArg ((indProj (incl C ⋙ M)).app ((φ.prod (𝟭 _)).obj p))
+      (indCompMap_app_single φ α p k x)).trans
+      (indProj_app_single (incl C ⋙ M) ((φ.prod (𝟭 _)).obj p) k _)
+  have hR : ((indProj (incl C' ⋙ M') ≫ (proj C').whiskerLeft ((incl C').whiskerLeft α)).app p)
+      (Finsupp.single k x) = α.app (p.fst, SingleObj.star _) x :=
+    congrArg (α.app (p.fst, SingleObj.star _)) (indProj_app_single (incl C' ⋙ M') p k x)
+  exact hL.trans hR.symm
+
+private lemma natTrans_map_shiftHom (φ : C' ⥤ C)
+    {M : TimesBNat C ⥤ AddCommGrpCat.{w}} {M' : TimesBNat C' ⥤ AddCommGrpCat.{w}}
+    (α : M' ⟶ φ.prod (𝟭 _) ⋙ M) (c : C') (k : ℕ) (x : M'.obj (c, SingleObj.star _)) :
+    α.app (c, SingleObj.star _) (M'.map (shiftHom c k) x) =
+      M.map (shiftHom (φ.obj c) k) (α.app (c, SingleObj.star _) x) := by
+  have h := ConcreteCategory.congr_hom (α.naturality (shiftHom c k)) x
+  rw [Functor.comp_map, prod_map_shiftHom] at h
+  exact h
+
+private lemma indCompMap_comp_wangSub (φ : C' ⥤ C)
+    {M : TimesBNat C ⥤ AddCommGrpCat.{w}} {M' : TimesBNat C' ⥤ AddCommGrpCat.{w}}
+    (α : M' ⟶ φ.prod (𝟭 _) ⋙ M) :
+    indCompMap φ α ≫ (φ.prod (𝟭 _)).whiskerLeft (wangSub M) =
+      wangSub M' ≫ indCompMap φ α := by
+  ext ⟨c, ⟨⟩⟩ : 2
+  refine ind_hom_ext fun k x ↦ ?_
+  let y : M.obj (φ.obj c, SingleObj.star _) := α.app (c, SingleObj.star _) x
+  let y' : M.obj (φ.obj c, SingleObj.star _) :=
+    α.app (c, SingleObj.star _) (M'.map (shiftHom c 1) x)
+  have hL : ((indCompMap φ α ≫ (φ.prod (𝟭 _)).whiskerLeft (wangSub M)).app
+        (c, SingleObj.star _)) (Finsupp.single k x) =
+      Finsupp.single k (M.map (shiftHom (φ.obj c) 1) y) - Finsupp.single (k + 1) y :=
+    (congrArg ((wangSub M).app ((φ.prod (𝟭 _)).obj (c, SingleObj.star _)))
+      (indCompMap_app_single φ α (c, SingleObj.star _) k x)).trans
+      (wangSub_app_single M ((φ.prod (𝟭 _)).obj (c, SingleObj.star _)) k y)
+  have hR : ((wangSub M' ≫ indCompMap φ α).app (c, SingleObj.star _)) (Finsupp.single k x) =
+      Finsupp.single k y' - Finsupp.single (k + 1) y :=
+    (congrArg ((indCompMap φ α).app (c, SingleObj.star _))
+      (wangSub_app_single M' (c, SingleObj.star _) k x)).trans <|
+      (_root_.map_sub _ _ _).trans <|
+        congrArg₂ (· - ·) (indCompMap_app_single φ α (c, SingleObj.star _) k _)
+          (indCompMap_app_single φ α (c, SingleObj.star _) (k + 1) x)
+  exact hL.trans ((congrArg
+      (fun z : M.obj (φ.obj c, SingleObj.star _) ↦ Finsupp.single k z - Finsupp.single (k + 1) y)
+    (natTrans_map_shiftHom φ α c 1 x).symm).trans hR.symm)
+
+private lemma indCompMap_comp_wangPow (φ : C' ⥤ C)
+    {M : TimesBNat C ⥤ AddCommGrpCat.{w}} {M' : TimesBNat C' ⥤ AddCommGrpCat.{w}}
+    (α : M' ⟶ φ.prod (𝟭 _) ⋙ M) :
+    indCompMap φ α ≫ (φ.prod (𝟭 _)).whiskerLeft (wangPow M) =
+      wangPow M' ≫ α := by
+  ext ⟨c, ⟨⟩⟩ : 2
+  refine ind_hom_ext fun k x ↦ ?_
+  have hL : ((indCompMap φ α ≫ (φ.prod (𝟭 _)).whiskerLeft (wangPow M)).app
+        (c, SingleObj.star _)) (Finsupp.single k x) =
+      M.map (shiftHom (φ.obj c) k) (α.app (c, SingleObj.star _) x) :=
+    (congrArg ((wangPow M).app ((φ.prod (𝟭 _)).obj (c, SingleObj.star _)))
+      (indCompMap_app_single φ α (c, SingleObj.star _) k x)).trans
+      (wangPow_app_single M ((φ.prod (𝟭 _)).obj (c, SingleObj.star _)) k _)
+  have hR : ((wangPow M' ≫ α).app (c, SingleObj.star _)) (Finsupp.single k x) =
+      α.app (c, SingleObj.star _) (M'.map (shiftHom c k) x) :=
+    congrArg (α.app (c, SingleObj.star _)) (wangPow_app_single M' (c, SingleObj.star _) k x)
+  exact hL.trans ((natTrans_map_shiftHom φ α c k x).symm.trans hR.symm)
+
+/-- `indCompMap φ α` yields a morphism of short complexes from `wangComplex M'` to the restriction
+of `wangComplex M` along `φ.prod (𝟭 _)`. -/
+noncomputable def wangComplexMap (φ : C' ⥤ C)
+    {M : TimesBNat C ⥤ AddCommGrpCat.{w}} {M' : TimesBNat C' ⥤ AddCommGrpCat.{w}}
+    (α : M' ⟶ φ.prod (𝟭 _) ⋙ M) :
+    wangComplex M' ⟶
+      (wangComplex M).map ((Functor.whiskeringLeft _ _ AddCommGrpCat.{w}).obj (φ.prod (𝟭 _))) :=
+  ShortComplex.homMk (indCompMap φ α) (indCompMap φ α) α
+    (indCompMap_comp_wangSub φ α) (indCompMap_comp_wangPow φ α)
+
+/-- The first component of `wangComplexMap φ α` is `indCompMap φ α`. -/
+@[simp]
+theorem wangComplexMap_τ₁ (φ : C' ⥤ C)
+    {M : TimesBNat C ⥤ AddCommGrpCat.{w}} {M' : TimesBNat C' ⥤ AddCommGrpCat.{w}}
+    (α : M' ⟶ φ.prod (𝟭 _) ⋙ M) :
+    (wangComplexMap φ α).τ₁ = indCompMap φ α := by
+  rfl
+
+/-- The middle component of `wangComplexMap φ α` is `indCompMap φ α`. -/
+@[simp]
+theorem wangComplexMap_τ₂ (φ : C' ⥤ C)
+    {M : TimesBNat C ⥤ AddCommGrpCat.{w}} {M' : TimesBNat C' ⥤ AddCommGrpCat.{w}}
+    (α : M' ⟶ φ.prod (𝟭 _) ⋙ M) :
+    (wangComplexMap φ α).τ₂ = indCompMap φ α := by
+  rfl
+
+/-- The third component of `wangComplexMap φ α` is `α`. -/
+@[simp]
+theorem wangComplexMap_τ₃ (φ : C' ⥤ C)
+    {M : TimesBNat C ⥤ AddCommGrpCat.{w}} {M' : TimesBNat C' ⥤ AddCommGrpCat.{w}}
+    (α : M' ⟶ φ.prod (𝟭 _) ⋙ M) :
+    (wangComplexMap φ α).τ₃ = α := by
+  rfl
+
+end BaseChange
+
 end TimesBNat
+
+namespace ObjectProperty.IsClosedClass
+
+/-- A closed class `P` on `TimesBNat C ⥤ AddCommGrpCat` containing `ind (incl ⋙ M)` also contains
+`M`, by the short exact Wang sequence `TimesBNat.shortExact_wangComplex M`. -/
+theorem prop_of_ind {C : Type u} [Category.{v} C]
+    {P : ObjectProperty (TimesBNat C ⥤ AddCommGrpCat.{w})} [P.IsClosedClass]
+    (M : TimesBNat C ⥤ AddCommGrpCat.{w})
+    (h : P ((TimesBNat.ind.{w} C).obj (TimesBNat.incl C ⋙ M))) : P M :=
+  (prop_X₂_iff_prop_X₃ (TimesBNat.shortExact_wangComplex M) h).mp h
+
+end ObjectProperty.IsClosedClass
 
 end CategoryTheory

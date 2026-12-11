@@ -228,4 +228,18 @@ theorem isLineFor_prodNatFst [HasExt.{t} (C ⥤ AddCommGrpCat.{w})]
 
 end TimesBNat
 
+namespace ObjectProperty.IsClosedClass
+
+/-- A closed class `P` on `TimesBNat C ⥤ AddCommGrpCat` containing `ℤ[(incl ⋙ Y) × ℕ]` also
+contains `ℤ[Y]`. -/
+theorem prop_free_of_prodNat {C : Type u} [Category.{v} C]
+    {P : ObjectProperty (TimesBNat C ⥤ AddCommGrpCat.{w})} [P.IsClosedClass]
+    (Y : TimesBNat C ⥤ Type w)
+    (h : P ((TimesBNat.prodNat C).obj (TimesBNat.incl C ⋙ Y) ⋙ AddCommGrpCat.free)) :
+    P (Y ⋙ AddCommGrpCat.free) :=
+  prop_of_ind (Y ⋙ AddCommGrpCat.free)
+    (P.prop_of_iso (TimesBNat.prodNatCompFreeIso (TimesBNat.incl C ⋙ Y)) h)
+
+end ObjectProperty.IsClosedClass
+
 end CategoryTheory

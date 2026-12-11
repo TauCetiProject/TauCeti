@@ -11,6 +11,7 @@ public import Mathlib.CategoryTheory.Abelian.FunctorCategory
 public import Mathlib.CategoryTheory.Limits.Preserves.FunctorCategory
 public import TauCeti.Algebra.Category.ModuleCat.Basic
 public import TauCeti.Algebra.Homology.DerivedCategory.Ext.WithAction
+import Mathlib.Algebra.FiveLemma
 import Mathlib.Algebra.Homology.DerivedCategory.Ext.EnoughProjectives
 import Mathlib.Algebra.Homology.DerivedCategory.Ext.MapAdjunction
 import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor
@@ -241,6 +242,32 @@ lemma IsExtComparisonBijective.comp {φ : C' ⥤ C} {ψ : C'' ⥤ C'} {β : φ �
       funext fun x ↦ (extComparison_extComparison φ ψ β β' α α' x).symm
     rw [this]
     exact (h' n).comp (h n)
+
+/-- Two-out-of-three for `IsExtComparisonBijective` (first factor): if the composite comparison
+along `ψ ⋙ φ` and the second factor `(ψ, β', α')` are bijective, then so is `(φ, β, α)`. -/
+lemma IsExtComparisonBijective.of_comp_left {φ : C' ⥤ C} {ψ : C'' ⥤ C'} {β : φ ⋙ F ⟶ F'}
+    {β' : ψ ⋙ F' ⟶ F''} {α : N' ⟶ φ ⋙ N} {α' : N'' ⟶ ψ ⋙ N'}
+    (hcomp : IsExtComparisonBijective.{t, t''} (ψ ⋙ φ) (ψ.whiskerLeft β ≫ β')
+      (α' ≫ ψ.whiskerLeft α))
+    (h' : IsExtComparisonBijective.{t', t''} ψ β' α') :
+    IsExtComparisonBijective.{t, t'} φ β α := fun n ↦ by
+  have : ⇑(extComparison.{t, t''} (ψ ⋙ φ) (ψ.whiskerLeft β ≫ β') (α' ≫ ψ.whiskerLeft α) n) =
+      extComparison ψ β' α' n ∘ extComparison φ β α n :=
+    funext fun x ↦ (extComparison_extComparison φ ψ β β' α α' x).symm
+  exact (Function.Bijective.of_comp_iff' (h' n) _).mp (this ▸ hcomp n)
+
+/-- Two-out-of-three for `IsExtComparisonBijective` (second factor): if the composite comparison
+along `ψ ⋙ φ` and the first factor `(φ, β, α)` are bijective, then so is `(ψ, β', α')`. -/
+lemma IsExtComparisonBijective.of_comp_right {φ : C' ⥤ C} {ψ : C'' ⥤ C'} {β : φ ⋙ F ⟶ F'}
+    {β' : ψ ⋙ F' ⟶ F''} {α : N' ⟶ φ ⋙ N} {α' : N'' ⟶ ψ ⋙ N'}
+    (hcomp : IsExtComparisonBijective.{t, t''} (ψ ⋙ φ) (ψ.whiskerLeft β ≫ β')
+      (α' ≫ ψ.whiskerLeft α))
+    (h : IsExtComparisonBijective.{t, t'} φ β α) :
+    IsExtComparisonBijective.{t', t''} ψ β' α' := fun n ↦ by
+  have : ⇑(extComparison.{t, t''} (ψ ⋙ φ) (ψ.whiskerLeft β ≫ β') (α' ≫ ψ.whiskerLeft α) n) =
+      extComparison ψ β' α' n ∘ extComparison φ β α n :=
+    funext fun x ↦ (extComparison_extComparison φ ψ β β' α α' x).symm
+  exact (Function.Bijective.of_comp_iff _ (h n)).mp (this ▸ hcomp n)
 
 /-- A natural transformation `η : φ ⟶ ψ` can be moved from the coefficients to the source: the
 comparison map of `(φ, F.whiskerRight η ≫ β)` along `α` is that of `(ψ, β)` along
@@ -552,5 +579,89 @@ lemma extComparison_comp_extClass {φ : C' ⥤ C}
   rw [Ext.comp_assoc_of_third_deg_zero, hnat, ← Ext.comp_assoc_of_second_deg_zero,
     ← Ext.comp_assoc]
   omega
+
+/-- `extComparison` commutes with precomposition by the connecting class `extClass` of a morphism
+of short exact sequences of sources. -/
+theorem extClass_comp_extComparison (φ : C' ⥤ C) (β : φ ⋙ F ⟶ F')
+    {S : ShortComplex (C ⥤ AddCommGrpCat.{w})} {S' : ShortComplex (C' ⥤ AddCommGrpCat.{w})}
+    (hS : S.ShortExact) (hS' : S'.ShortExact)
+    (f : S' ⟶ S.map ((whiskeringLeft C' C AddCommGrpCat.{w}).obj φ))
+    {n : ℕ} (x : Ext.{t} S.X₁ F n) :
+    extComparison.{t, t'} φ β f.τ₃ (n + 1) (hS.extClass.comp x (add_comm 1 n)) =
+      hS'.extClass.comp (extComparison.{t, t'} φ β f.τ₁ n x) (add_comm 1 n) := by
+  classical
+  let W := (whiskeringLeft C' C AddCommGrpCat.{w}).obj φ
+  have hmap : hS.extClass.mapExactFunctor W = (hS.map_of_exact W).extClass :=
+    Ext.mapExactFunctor_extClass W hS
+  have hsq : (Ext.mk₀ f.τ₃).comp (hS.map_of_exact W).extClass (zero_add 1) =
+      hS'.extClass.comp (Ext.mk₀ f.τ₁) (add_zero 1) :=
+    (ShortComplex.ShortExact.extClass_naturality hS' (hS.map_of_exact W) f).symm
+  rw [extComparison_apply, extComparison_apply, Ext.mapExactFunctor_comp, hmap]
+  calc
+    (Ext.mk₀ f.τ₃).comp (((hS.map_of_exact W).extClass.comp (x.mapExactFunctor W)
+        (add_comm 1 n)).comp (Ext.mk₀ β) (add_zero (n + 1))) (zero_add (n + 1))
+      = ((Ext.mk₀ f.τ₃).comp (hS.map_of_exact W).extClass (zero_add 1)).comp
+          ((x.mapExactFunctor W).comp (Ext.mk₀ β) (add_zero n)) (add_comm 1 n) := by
+        rw [Ext.comp_assoc_of_third_deg_zero, Ext.comp_assoc_of_first_deg_zero]
+    _ = (hS'.extClass.comp (Ext.mk₀ f.τ₁) (add_zero 1)).comp
+          ((x.mapExactFunctor W).comp (Ext.mk₀ β) (add_zero n)) (add_comm 1 n) := by
+        rw [hsq]
+    _ = hS'.extClass.comp ((Ext.mk₀ f.τ₁).comp
+          ((x.mapExactFunctor W).comp (Ext.mk₀ β) (add_zero n)) (zero_add n)) (add_comm 1 n) := by
+        rw [Ext.comp_assoc_of_second_deg_zero]
+
+/-- **Five-lemma step for `IsExtComparisonBijective` (right term).** For a morphism
+`f : S' ⟶ S.map (whiskeringLeft φ)` between short exact sequences of sources, if `(φ, β)` is
+bijective along `f.τ₁` and `f.τ₂`, then it is bijective along `f.τ₃`. -/
+theorem isExtComparisonBijective_X₃_of_shortExact (φ : C' ⥤ C) (β : φ ⋙ F ⟶ F')
+    {S : ShortComplex (C ⥤ AddCommGrpCat.{w})} {S' : ShortComplex (C' ⥤ AddCommGrpCat.{w})}
+    (hS : S.ShortExact) (hS' : S'.ShortExact)
+    (f : S' ⟶ S.map ((whiskeringLeft C' C AddCommGrpCat.{w}).obj φ))
+    (h₁ : IsExtComparisonBijective.{t, t'} φ β f.τ₁)
+    (h₂ : IsExtComparisonBijective.{t, t'} φ β f.τ₂) :
+    IsExtComparisonBijective.{t, t'} φ β f.τ₃ := by
+  have := hS.epi_g; have := hS'.epi_g
+  have hcg (n : ℕ) : ((Ext.mk₀ S'.g).precomp F' (zero_add n)).comp
+      (extComparison.{t, t'} φ β f.τ₃ n) =
+      (extComparison.{t, t'} φ β f.τ₂ n).comp ((Ext.mk₀ S.g).precomp F (zero_add n)) :=
+    AddMonoidHom.ext fun x ↦ mk₀_comp_extComparison φ β f.comm₂₃.symm x
+  have hcf (n : ℕ) : ((Ext.mk₀ S'.f).precomp F' (zero_add n)).comp
+      (extComparison.{t, t'} φ β f.τ₂ n) =
+      (extComparison.{t, t'} φ β f.τ₁ n).comp ((Ext.mk₀ S.f).precomp F (zero_add n)) :=
+    AddMonoidHom.ext fun x ↦ mk₀_comp_extComparison φ β f.comm₁₂.symm x
+  have hcd (n : ℕ) : (hS'.extClass.precomp F' (add_comm 1 n)).comp
+      (extComparison.{t, t'} φ β f.τ₁ n) =
+      (extComparison.{t, t'} φ β f.τ₃ (n + 1)).comp (hS.extClass.precomp F (add_comm 1 n)) :=
+    AddMonoidHom.ext fun x ↦ (extClass_comp_extComparison φ β hS hS' f x).symm
+  rw [isExtComparisonBijective_iff]
+  intro n
+  cases n with
+  | zero =>
+    exact AddMonoidHom.bijective_of_bijective_of_injective_of_left_exact
+      (hc₁ := hcg 0) (hc₂ := hcf 0)
+      (hf₁ := (ShortComplex.ab_exact_iff_function_exact _).mp
+        (Ext.contravariant_sequence_exact₂' hS F 0))
+      (hg₁ := (ShortComplex.ab_exact_iff_function_exact _).mp
+        (Ext.contravariant_sequence_exact₂' hS' F' 0))
+      (hi₂ := h₂.bijective 0) (hi₃ := (h₁.bijective 0).injective)
+      (hf₀ := Ext.precomp_mk₀_injective_of_epi F S.g)
+      (hg₀ := Ext.precomp_mk₀_injective_of_epi F' S'.g)
+  | succ n =>
+    exact AddMonoidHom.bijective_of_surjective_of_bijective_of_bijective_of_injective
+      (hc₁ := hcf n) (hc₂ := hcd n) (hc₃ := hcg (n + 1)) (hc₄ := hcf (n + 1))
+      (hf₁ := (ShortComplex.ab_exact_iff_function_exact _).mp
+        (Ext.contravariant_sequence_exact₁' hS F n (n + 1) (add_comm 1 n)))
+      (hf₂ := (ShortComplex.ab_exact_iff_function_exact _).mp
+        (Ext.contravariant_sequence_exact₃' hS F n (n + 1) (add_comm 1 n)))
+      (hf₃ := (ShortComplex.ab_exact_iff_function_exact _).mp
+        (Ext.contravariant_sequence_exact₂' hS F (n + 1)))
+      (hg₁ := (ShortComplex.ab_exact_iff_function_exact _).mp
+        (Ext.contravariant_sequence_exact₁' hS' F' n (n + 1) (add_comm 1 n)))
+      (hg₂ := (ShortComplex.ab_exact_iff_function_exact _).mp
+        (Ext.contravariant_sequence_exact₃' hS' F' n (n + 1) (add_comm 1 n)))
+      (hg₃ := (ShortComplex.ab_exact_iff_function_exact _).mp
+        (Ext.contravariant_sequence_exact₂' hS' F' (n + 1)))
+      (hi₁ := (h₂.bijective n).surjective) (hi₂ := h₁.bijective n)
+      (hi₄ := h₂.bijective (n + 1)) (hi₅ := (h₁.bijective (n + 1)).injective)
 
 end CategoryTheory.Functor
