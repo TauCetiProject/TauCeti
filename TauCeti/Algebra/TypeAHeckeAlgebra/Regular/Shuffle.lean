@@ -258,7 +258,7 @@ noncomputable def regularShuffleYoungProjector (k : ℕ) (Q : ℝ) (Λ : (k + (n
 
 /-- At `Q = q ^ 2` with `q > 0`, the central Young projection is the image of the central shape
 idempotent under the regular shuffle action at `q`. -/
-theorem regularShuffleYoungProjector_sq {q : ℝˣ} (hq : 0 < (q : ℝ))
+theorem regularShuffleYoungProjector_eq_regularShuffleRep {q : ℝˣ} (hq : 0 < (q : ℝ))
     (Λ : (k + (n + 1)).Partition) :
     regularShuffleYoungProjector k ((q : ℝ) ^ 2) Λ =
       regularShuffleRep k (n + 1) q (seminormalCentralIdempotent
@@ -287,7 +287,8 @@ theorem regularShuffleYoungProjector_mul {Q : ℝ} (hQ : 0 < Q) (Λ Λ' : (k + (
       if Λ = Λ' then regularShuffleYoungProjector k Q Λ else 0 := by
   obtain ⟨q, hq, rfl⟩ : ∃ q : ℝˣ, 0 < (q : ℝ) ∧ (q : ℝ) ^ 2 = Q :=
     ⟨sqrtUnit hQ, sqrtUnit_pos hQ, sqrtUnit_sq hQ⟩
-  simp only [regularShuffleYoungProjector_sq hq, ← map_mul, seminormalCentralIdempotent_mul]
+  simp only [regularShuffleYoungProjector_eq_regularShuffleRep hq, ← map_mul,
+    seminormalCentralIdempotent_mul]
   split_ifs <;> simp
 
 /-- Each central Young projection is idempotent. -/
@@ -303,8 +304,8 @@ theorem sum_regularShuffleYoungProjector {Q : ℝ} (hQ : 0 < Q) :
     ∑ Λ : (k + (n + 1)).Partition, regularShuffleYoungProjector k Q Λ = 1 := by
   obtain ⟨q, hq, rfl⟩ : ∃ q : ℝˣ, 0 < (q : ℝ) ∧ (q : ℝ) ^ 2 = Q :=
     ⟨sqrtUnit hQ, sqrtUnit_pos hQ, sqrtUnit_sq hQ⟩
-  simp only [regularShuffleYoungProjector_sq hq, ← map_sum, sum_seminormalCentralIdempotent,
-    map_one]
+  simp only [regularShuffleYoungProjector_eq_regularShuffleRep hq, ← map_sum,
+    sum_seminormalCentralIdempotent, map_one]
 
 /-- The central Young projections are symmetric. -/
 @[simp]
@@ -314,7 +315,7 @@ theorem transpose_regularShuffleYoungProjector (Q : ℝ) (Λ : (k + (n + 1)).Par
   · rw [regularShuffleYoungProjector_of_nonpos hQ, transpose_zero]
   obtain ⟨q, hq, rfl⟩ : ∃ q : ℝˣ, 0 < (q : ℝ) ∧ (q : ℝ) ^ 2 = Q :=
     ⟨sqrtUnit hQ, sqrtUnit_pos hQ, sqrtUnit_sq hQ⟩
-  rw [regularShuffleYoungProjector_sq hq, ← regularShuffleRep_reverse,
+  rw [regularShuffleYoungProjector_eq_regularShuffleRep hq, ← regularShuffleRep_reverse,
     reverse_seminormalCentralIdempotent]
 
 /-- At a positive parameter, a central Young projection commutes with the whole regular shuffle
@@ -322,7 +323,7 @@ action. -/
 theorem commute_regularShuffleYoungProjector_regularShuffleRep {q : ℝˣ} (hq : 0 < (q : ℝ))
     (Λ : (k + (n + 1)).Partition) (x : TypeAHeckeAlgebra ℝ q (k + (n + 1))) :
     Commute (regularShuffleYoungProjector k ((q : ℝ) ^ 2) Λ) (regularShuffleRep k (n + 1) q x) := by
-  rw [regularShuffleYoungProjector_sq hq]
+  rw [regularShuffleYoungProjector_eq_regularShuffleRep hq]
   have hc : Commute (seminormalCentralIdempotent
       (fun _ hd _ => additiveContent_natCast_ne_zero_of_pos (sq_pos_of_pos hq) hd) Λ) x :=
     (Subalgebra.mem_center_iff.mp (seminormalCentralIdempotent_mem_center _ Λ) x).symm
@@ -349,7 +350,7 @@ theorem commute_regularShuffleYoungProjector_regularShuffleRestProjector (Q : �
     exact Commute.zero_left _
   obtain ⟨q, hq, rfl⟩ : ∃ q : ℝˣ, 0 < (q : ℝ) ∧ (q : ℝ) ^ 2 = Q :=
     ⟨sqrtUnit hQ, sqrtUnit_pos hQ, sqrtUnit_sq hQ⟩
-  rw [regularShuffleYoungProjector_sq hq]
+  rw [regularShuffleYoungProjector_eq_regularShuffleRep hq]
   exact (commute_regularShuffleRestProjector_regularShuffleRep hq t _).symm
 
 /-- The PBW coordinates of a central shape idempotent are the identity column of the regular
@@ -389,7 +390,7 @@ theorem continuousOn_regularShuffleYoungProjector (Λ : (k + (n + 1)).Partition)
   · intro Q hQ
     obtain ⟨q, hq, rfl⟩ : ∃ q : ℝˣ, 0 < (q : ℝ) ∧ (q : ℝ) ^ 2 = Q :=
       ⟨sqrtUnit hQ, sqrtUnit_pos hQ, sqrtUnit_sq hQ⟩
-    simp only [regularShuffleYoungProjector_sq hq]
+    simp only [regularShuffleYoungProjector_eq_regularShuffleRep hq]
     conv_lhs => rw [← (basisTw q (permCoxeterSystem (k + (n + 1)))).sum_repr
       (seminormalCentralIdempotent _ Λ)]
     rw [map_sum]
