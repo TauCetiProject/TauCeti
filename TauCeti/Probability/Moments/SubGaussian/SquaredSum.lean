@@ -19,23 +19,26 @@ Independent sub-Gaussian variables with common variance proxy `c` have a centere
 squares with a Bernstein tail at scales `c * sqrt (card ι)` and `c`. This is also the
 fixed-direction estimate for the Gram matrix of independent sub-Gaussian rows.
 
-For `1`-sub-Gaussian variables, `S = ∑ i, X i ^ 2` also has the tails of a chi-squared variable
-with `k = card ι` degrees of freedom. The upper tail in rate-function form is
-`P(S ≥ β k) ≤ exp (-k (β - 1 - log β) / 2)` for `β ≥ 1`: the Chernoff bound of `χ²ₖ`, with the
-exponential moment `E exp (s X ^ 2) ≤ (1 - 2s) ^ (-1/2)` of a `1`-sub-Gaussian variable in place
-of the exact moment generating function of `χ²₁`. The lower tail does not follow from an upper
-bound on the moment generating function, and its proof needs no sub-Gaussian hypothesis: if
-`E X i ^ 2 ≥ 1` and `E X i ^ 4 ≤ 3`, then `e^(-u) ≤ 1 - u + u ^ 2 / 2` for `u ≥ 0` gives
-`E exp (-h X i ^ 2) ≤ 1 - h + 3 h ^ 2 / 2`, and the rate `h = ε / 2` gives the lower tail with
-the Johnson-Lindenstrauss exponent `g(ε) = ε ^ 2 / 2 - ε ^ 3 / 3`.
+The sum `S = ∑ i, X i ^ 2` also has the tails of `c` times a chi-squared variable with
+`k = card ι` degrees of freedom. The upper tail in rate-function form is
+`P(S ≥ β k c) ≤ exp (-k (β - 1 - log β) / 2)` for `β ≥ 1`: the Chernoff bound of `c χ²ₖ`, with
+the exponential moment `E exp (s X ^ 2) ≤ (1 - 2cs) ^ (-1/2)` of a `c`-sub-Gaussian variable in
+place of the exact moment generating function of `c χ²₁`.
+
+The lower tail does not follow from an upper bound on the moment generating function, and its
+proof needs no sub-Gaussian hypothesis: if `E X i ^ 2 ≥ 1` and `E X i ^ 4 ≤ 3`, then
+`e^(-u) ≤ 1 - u + u ^ 2 / 2` for `u ≥ 0` gives `E exp (-h X i ^ 2) ≤ 1 - h + 3 h ^ 2 / 2`, and
+the rate `h = ε / 2` gives the lower tail with the Johnson-Lindenstrauss exponent
+`g(ε) = ε ^ 2 / 2 - ε ^ 3 / 3`.
 
 ## Main statements
 
 * `ProbabilityTheory.iIndepFun.measureReal_abs_sum_sq_sub_integral_gt_le`: the Bernstein tail.
 * `ProbabilityTheory.iIndepFun.measureReal_mul_card_le_sum_sq_le`: the upper chi-squared tail in
-  rate-function form.
+  rate-function form, for `c`-sub-Gaussian `X i`:
+  `P(S ≥ β k c) ≤ exp (-k (β - 1 - log β) / 2)`.
 * `ProbabilityTheory.iIndepFun.measureReal_one_add_mul_card_le_sum_sq_le`: for `ε ≥ 0`,
-  `P(S ≥ (1 + ε) k) ≤ exp (-k g(ε) / 2)`.
+  `P(S ≥ (1 + ε) k c) ≤ exp (-k g(ε) / 2)`.
 * `ProbabilityTheory.iIndepFun.measureReal_sum_sq_lt_one_sub_mul_card_le`: for `ε ≥ 0`,
   `P(S < (1 - ε) k) ≤ exp (-k g(ε) / 2)`.
 * `ProbabilityTheory.iIndepFun.measureReal_lt_abs_inv_card_mul_sum_sq_sub_one_le`: the two tails
@@ -128,26 +131,26 @@ theorem measureReal_abs_sum_sq_sub_integral_gt_le (hindep : iIndepFun X P)
 
 
 /-- **Upper chi-squared tail for sums of squares of sub-Gaussian variables.** If the `X i` are
-independent and `1`-sub-Gaussian, then for `β ≥ 1`,
-`P(∑ i, X i ^ 2 ≥ β k) ≤ exp (-k (β - 1 - log β) / 2)`, where `k` is the number of variables. -/
+independent and `c`-sub-Gaussian with `c ≠ 0`, then for `β ≥ 1`,
+`P(∑ i, X i ^ 2 ≥ β k c) ≤ exp (-k (β - 1 - log β) / 2)`, where `k` is the number of
+variables. -/
 theorem measureReal_mul_card_le_sum_sq_le (hindep : iIndepFun X P)
-    (hX : ∀ i, HasSubgaussianMGF (X i) 1 P) {β : ℝ} (hβ : 1 ≤ β) :
-    P.real {ω | β * Fintype.card ι ≤ ∑ i, X i ω ^ 2} ≤
+    (hX : ∀ i, HasSubgaussianMGF (X i) c P) (hc : c ≠ 0) {β : ℝ} (hβ : 1 ≤ β) :
+    P.real {ω | β * Fintype.card ι * c ≤ ∑ i, X i ω ^ 2} ≤
       exp (-(Fintype.card ι * (β - 1 - log β) / 2)) := by
   have : IsProbabilityMeasure P := hindep.isProbabilityMeasure
+  have hc0 : (c : ℝ) ≠ 0 := NNReal.coe_ne_zero.2 hc
   have hβ0 : 0 < β := zero_lt_one.trans_le hβ
   have hβinv : β⁻¹ ≤ 1 := inv_le_one_of_one_le₀ hβ
-  set s := (1 - β⁻¹) / 2 with hs
-  have hs0 : 0 ≤ s := by linarith
-  have hs1 : 2 * ((1 : ℝ≥0) : ℝ) * s < 1 := by
-    rw [NNReal.coe_one, mul_one, hs]
-    linarith [inv_pos.2 hβ0]
+  set s := (1 - β⁻¹) / (2 * c) with hs
+  have hs0 : 0 ≤ s := div_nonneg (by linarith) (by positivity)
+  have h2cs : 1 - 2 * (c : ℝ) * s = β⁻¹ := by rw [hs]; field_simp; ring
+  have hs1 : 2 * (c : ℝ) * s < 1 := by linarith [inv_pos.2 hβ0]
   have hsq : iIndepFun (fun i ω ↦ X i ω ^ 2) P := hindep.comp (fun _ x ↦ x ^ 2) fun _ ↦ by fun_prop
-  -- Each factor of the moment generating function is at most `(1 - 2s) ^ (-1/2) = √β`.
+  -- Each factor of the moment generating function is at most `(1 - 2cs) ^ (-1/2) = √β`.
   have hfactor (i : ι) : mgf (fun ω ↦ X i ω ^ 2) P s ≤ exp (log β / 2) := by
     have h := (hX i).integral_exp_mul_sq_le hs0 hs1
-    rw [NNReal.coe_one, mul_one, show 1 - 2 * s = β⁻¹ by rw [hs]; ring,
-      rpow_def_of_pos (inv_pos.2 hβ0), log_inv] at h
+    rw [h2cs, rpow_def_of_pos (inv_pos.2 hβ0), log_inv] at h
     exact h.trans_eq (by ring_nf)
   have hint : Integrable (fun ω ↦ exp (s * ∑ i, X i ω ^ 2)) P :=
     hsq.integrable_exp_mul_fun_sum (s := Finset.univ)
@@ -161,13 +164,14 @@ theorem measureReal_mul_card_le_sum_sq_le (hindep : iIndepFun X P)
   ring
 
 /-- **Upper tail with the Johnson-Lindenstrauss exponent.** If the `X i` are independent and
-`1`-sub-Gaussian, then for `ε ≥ 0`, `P(∑ i, X i ^ 2 ≥ (1 + ε) k) ≤ exp (-k (ε² / 2 - ε³ / 3) / 2)`,
-where `k` is the number of variables. -/
+`c`-sub-Gaussian with `c ≠ 0`, then for `ε ≥ 0`,
+`P(∑ i, X i ^ 2 ≥ (1 + ε) k c) ≤ exp (-k (ε² / 2 - ε³ / 3) / 2)`, where `k` is the number of
+variables. -/
 theorem measureReal_one_add_mul_card_le_sum_sq_le (hindep : iIndepFun X P)
-    (hX : ∀ i, HasSubgaussianMGF (X i) 1 P) {ε : ℝ} (hε : 0 ≤ ε) :
-    P.real {ω | (1 + ε) * Fintype.card ι ≤ ∑ i, X i ω ^ 2} ≤
+    (hX : ∀ i, HasSubgaussianMGF (X i) c P) (hc : c ≠ 0) {ε : ℝ} (hε : 0 ≤ ε) :
+    P.real {ω | (1 + ε) * Fintype.card ι * c ≤ ∑ i, X i ω ^ 2} ≤
       exp (-Fintype.card ι * (ε ^ 2 / 2 - ε ^ 3 / 3) / 2) := by
-  refine (hindep.measureReal_mul_card_le_sum_sq_le hX (by linarith)).trans (exp_le_exp.2 ?_)
+  refine (hindep.measureReal_mul_card_le_sum_sq_le hX hc (by linarith)).trans (exp_le_exp.2 ?_)
   -- `ε - log (1 + ε) ≥ ε² / 2 - ε³ / 3`.
   have := log_one_add_le_cubic hε
   have : (Fintype.card ι : ℝ) * (ε ^ 2 / 2 - ε ^ 3 / 3) ≤
@@ -271,7 +275,9 @@ theorem measureReal_lt_abs_inv_card_mul_sum_sq_sub_one_le (hindep : iIndepFun X 
     · exact Or.inr (by nlinarith [mul_lt_mul_of_pos_left h hk0])
   calc _ ≤ _ := measureReal_mono hsub
     _ ≤ _ := measureReal_union_le _ _
-    _ ≤ _ := add_le_add (hindep.measureReal_one_add_mul_card_le_sum_sq_le hX hε)
+    _ ≤ _ := add_le_add
+        ((measureReal_mono fun ω hω ↦ by simpa using hω).trans
+          (hindep.measureReal_one_add_mul_card_le_sum_sq_le hX one_ne_zero hε))
         (hindep.measureReal_sum_sq_lt_one_sub_mul_card_le (fun i ↦ (hX i).memLp 4)
           (fun i ↦ (h2 i).ge)
           (fun i ↦ ((hX i).integral_pow_four_le_three_mul_sq (h2 i).ge).trans_eq (by norm_num)) hε)
