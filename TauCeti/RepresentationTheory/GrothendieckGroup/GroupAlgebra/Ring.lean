@@ -9,8 +9,6 @@ public import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.Equiva
 public import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.Restriction
 -- Non-public: `Action.resMonoidal`, restriction commutes with the tensor product.
 import TauCeti.CategoryTheory.Action.Monoidal
--- Non-public: `hom_ext_fdRep`, the induction principle for `G₀(k[G])`.
-import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.Universal
 
 /-!
 # The ring structure on the Grothendieck group of a group algebra

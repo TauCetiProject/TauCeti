@@ -49,11 +49,11 @@ open scoped MonoidAlgebra TensorProduct
 
 namespace TauCeti
 
-universe u
+universe u v
 
 section Dual
 
-variable {k G : Type u} [Field k] [Group G] [Finite G]
+variable {k : Type u} {G : Type v} [Field k] [Group G] [Finite G]
 
 /-- The transpose of a morphism of finite-dimensional representations, as a morphism of the
 dual representations in the reverse direction. This is `Rep.dualMap` transported along the
@@ -179,13 +179,13 @@ noncomputable def dualDistribReprEquiv (V W : FDRep k G) :
       ((FDRep.of (_root_.Representation.dual V.ρ) ⊗
         FDRep.of (_root_.Representation.dual W.ρ) : FDRep k G).ρ)
       (_root_.Representation.dual (V ⊗ W : FDRep k G).ρ) :=
-  let ρV : _root_.Representation k G V := V.ρ
-  let ρW : _root_.Representation k G W := W.ρ
-  (_root_.Representation.TensorProduct.comm ρV.dual ρW.dual).trans
-    ((_root_.Representation.dualTprodEquivDualDualTprod ρV.dual ρW).trans
-      (_root_.Representation.Equiv.tprod
-        (_root_.Representation.equivOfIso (Rep.doubleDualIso (Rep.of ρV))).symm
-        (.refl ρW)).dual)
+  .mk (TensorProduct.dualDistribEquiv k V W) fun _ ↦ TensorProduct.ext' fun _ _ ↦
+    TensorProduct.ext' fun _ _ ↦ by
+      simp only [FDRep.of_ρ', Representation.dual_apply, FDRep.tensor_ρ,
+        Module.Dual.transpose_apply, LinearMap.comp_apply,
+        TensorProduct.toLinearMap_dualDistribEquiv]
+      rw [TensorProduct.map_tmul, TensorProduct.map_tmul]
+      rfl
 
 omit [Finite G] in
 /-- The tensor-distribution equivalence `TauCeti.dualDistribReprEquiv` evaluates on pure
@@ -207,40 +207,8 @@ theorem dualDistribReprEquiv_apply_tmul (V W : FDRep k G)
         (fun _ => Module.Dual k ↑(V.V ⊗ W.V)) _
         (dualDistribReprEquiv V W) (φ ⊗ₜ ψ))
       ((v ⊗ₜ[k] w : ↑V.V ⊗[k] ↑W.V)) = φ v * ψ w := by
-  -- The `change` is necessary: the statement spells the application through the
-  -- `DFunLike` coercion at the tensor carrier (the `simp` normal form above), while
-  -- the computation below runs on the definition of `dualDistribReprEquiv` as the
-  -- composite of the tensor-commutativity, dual-tensor and double-dual equivalences.
-  -- The `change` unfolds that definition definitionally so the evaluation lemmas
-  -- for the composite apply; no `rw`/`simp` lemma states this unfolding.
-  change ((_root_.Representation.TensorProduct.comm (_root_.Representation.dual V.ρ)
-      (_root_.Representation.dual W.ρ)).trans
-    ((_root_.Representation.dualTprodEquivDualDualTprod (_root_.Representation.dual V.ρ)
-        W.ρ).trans
-      (_root_.Representation.Equiv.tprod
-        (_root_.Representation.equivOfIso (Rep.doubleDualIso (Rep.of V.ρ))).symm
-        (.refl W.ρ)).dual)) (φ ⊗ₜ ψ) (v ⊗ₜ w) = φ v * ψ w
-  rw [Representation.Equiv.trans_apply, Representation.TensorProduct.comm_apply,
-    Representation.Equiv.trans_apply]
-  rw [Representation.Equiv.dual_apply_apply]
-  have h2 : (_root_.Representation.Equiv.tprod
-        (_root_.Representation.equivOfIso (Rep.doubleDualIso (Rep.of V.ρ))).symm
-        (.refl W.ρ)) ((Module.evalEquiv k V v) ⊗ₜ w) = v ⊗ₜ w := by
-    rw [Representation.Equiv.tprod_tmul]
-    have hA : (_root_.Representation.equivOfIso (Rep.doubleDualIso (Rep.of V.ρ))) v =
-        Module.evalEquiv k V v := by
-      ext φ
-      exact Rep.doubleDualIso_hom_apply _ _ _
-    have hA' : (_root_.Representation.equivOfIso
-        (Rep.doubleDualIso (Rep.of V.ρ))).symm (Module.evalEquiv k V v) = v := by
-      rw [← hA]; exact Representation.Equiv.symm_apply_apply _ _
-    rw [hA', Representation.Equiv.refl_apply]
-  have hE : (_root_.Representation.Equiv.tprod
-        (_root_.Representation.equivOfIso (Rep.doubleDualIso (Rep.of V.ρ))).symm
-        (.refl W.ρ)).symm (v ⊗ₜ w) = (Module.evalEquiv k V v) ⊗ₜ w := by
-    rw [← h2]; exact Representation.Equiv.symm_apply_apply _ _
-  rw [hE, _root_.Representation.dualTprodEquivDualDualTprod_tmul_apply,
-    Module.evalEquiv_apply, Module.Dual.eval_apply]
+  change (TensorProduct.dualDistribEquiv k V W) (φ ⊗ₜ ψ) (v ⊗ₜ w) = φ v * ψ w
+  rw [TensorProduct.dualDistribEquiv_tmul_tmul, mul_comm]
 
 end Dual
 
