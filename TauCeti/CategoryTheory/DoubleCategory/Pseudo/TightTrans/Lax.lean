@@ -331,6 +331,17 @@ theorem whiskerLeft_comp_assoc (F : LaxDoubleFunctor D E) (G : LaxDoubleFunctor 
   simp only [comp_toPrelaxTightTrans, whiskerLeft_toPrelaxTightTrans, eqToHom_toPrelaxTightTrans]
   exact PrelaxTightTrans.whiskerLeft_comp_assoc _ _ τ.toPrelaxTightTrans
 
+/-- Associativity coherence for horizontal composition of lax tight transformations,
+transporting along `LaxDoubleFunctor.comp_assoc`. -/
+theorem hcomp_assoc {F₁ F₂ : LaxDoubleFunctor D E} {G₁ G₂ : LaxDoubleFunctor E K}
+    {H₁ H₂ : LaxDoubleFunctor K L} (τ : F₁ ⟶ F₂) (σ : G₁ ⟶ G₂) (ρ : H₁ ⟶ H₂) :
+    hcomp (hcomp τ σ) ρ ≫ eqToHom (LaxDoubleFunctor.comp_assoc F₂ G₂ H₂) =
+      eqToHom (LaxDoubleFunctor.comp_assoc F₁ G₁ H₁) ≫ hcomp τ (hcomp σ ρ) := by
+  apply ext_toPrelax
+  simp only [comp_toPrelaxTightTrans, hcomp_toPrelaxTightTrans, eqToHom_toPrelaxTightTrans]
+  exact PrelaxTightTrans.hcomp_assoc τ.toPrelaxTightTrans σ.toPrelaxTightTrans
+    ρ.toPrelaxTightTrans
+
 /-! ### Isomorphisms -/
 
 /-- Construct the inverse lax tight transformation from invertible tight and loose components. -/

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.FiniteBilinearModule.Dyadic.Cyclic
 import TauCeti.Data.ZMod.UnitSquare
+import TauCeti.Data.Int.LinearCongruence
 import Mathlib.Data.ZMod.Units
 import Mathlib.Algebra.Ring.Int.Parity
 
@@ -209,14 +210,7 @@ theorem nonempty_isometry_dyadicCyclic_iff_modEq_eight {k : ℕ} [NeZero k]
   constructor
   · intro h
     obtain ⟨u, hu⟩ := (nonempty_isometry_dyadicCyclic_iff θ η).mp h
-    have hodd : Odd (u.val.val : ℤ) := by
-      have hc := ZMod.val_coe_unit_coprime u
-      have ho := Nat.coprime_two_right.mp
-        ((Nat.coprime_pow_right_iff (by omega : 0 < k) _ _).mp hc)
-      exact_mod_cast ho
-    have hs : (u.val.val : ℤ) ^ 2 ≡ 1 [ZMOD 8] := by
-      apply Int.modEq_iff_dvd.mpr
-      simpa only [neg_sub] using dvd_neg.mpr (Int.eight_dvd_sq_sub_one_of_odd hodd)
+    have hs := ZMod.unit_val_sq_modEq_eight u
     have hm := (ZMod.intCast_eq_intCast_iff _ _ (2 ^ (k + 1))).mp hu
     have hd : (8 : ℤ) ∣ (2 ^ (k + 1) : ℕ) := by
       exact_mod_cast (pow_dvd_pow 2 (by omega : 3 ≤ k + 1))
@@ -232,13 +226,9 @@ private theorem existsUnique_dyadicCyclic_isometry_of_modEq (A : FiniteQuadratic
   refine ⟨i, ⟨e⟩, ?_⟩
   rintro j ⟨g⟩
   have hij := (hcrit _ _ ⟨j, by ring⟩).mp ⟨g.trans e.symm⟩
-  have hi0 : (i : ℤ) < n := by exact_mod_cast i.isLt
-  have hj0 : (j : ℤ) < n := by exact_mod_cast j.isLt
-  simp only [Int.ModEq] at hij
-  rw [Int.emod_eq_of_lt (by omega) (by omega),
-    Int.emod_eq_of_lt (by omega) (by omega)] at hij
-  apply Fin.ext
-  omega
+  have hi : Odd (2 * (i : ℤ) + 1) := ⟨i, by ring⟩
+  exact (Int.existsUnique_fin_odd_modEq
+    (lt_of_le_of_lt (Nat.zero_le i.val) i.isLt) hi).unique hij (Int.ModEq.refl _)
 
 /-- Every nondegenerate quadratic module of order two, necessarily cyclic, has exactly one of the
 coefficient representatives `1, 3`. The unique index selects the coefficient `2i + 1`. -/
@@ -248,12 +238,7 @@ theorem existsUnique_dyadicCyclic_one_isometry (A : FiniteQuadraticModule)
   have _ : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
   have _ : IsAddCyclic A := isAddCyclic_of_prime_card hcard
   obtain ⟨θ, hθ, ⟨e⟩⟩ := exists_dyadicCyclic_isometry A (k := 1) (by simpa using hcard) hA
-  obtain ⟨t, ht⟩ := hθ
-  have hres : θ % 4 = 1 ∨ θ % 4 = 3 := by omega
-  obtain ⟨i, hi⟩ : ∃ i : Fin 2, 2 * (i : ℤ) + 1 ≡ θ [ZMOD 4] := by
-    rcases hres with h | h
-    · exact ⟨0, by norm_num [Int.ModEq, h]⟩
-    · exact ⟨1, by norm_num [Int.ModEq, h]⟩
+  obtain ⟨i, hi, _⟩ := Int.existsUnique_fin_odd_modEq (by decide : 0 < 2) hθ
   obtain ⟨f⟩ := (nonempty_isometry_dyadicCyclic_one_iff _ _).mpr hi
   exact existsUnique_dyadicCyclic_isometry_of_modEq A
     (fun θ η _ ↦ nonempty_isometry_dyadicCyclic_one_iff θ η) i (f.trans e)
@@ -265,14 +250,7 @@ theorem existsUnique_dyadicCyclic_isometry_of_two_le (A : FiniteQuadraticModule)
     (hA : A.IsNondegenerate) :
     ∃! i : Fin 4, Nonempty (Isometry (dyadicCyclic k (2 * (i : ℤ) + 1)) A) := by
   obtain ⟨θ, hθ, ⟨e⟩⟩ := exists_dyadicCyclic_isometry A hcard hA
-  obtain ⟨t, ht⟩ := hθ
-  have hres : θ % 8 = 1 ∨ θ % 8 = 3 ∨ θ % 8 = 5 ∨ θ % 8 = 7 := by omega
-  obtain ⟨i, hi⟩ : ∃ i : Fin 4, 2 * (i : ℤ) + 1 ≡ θ [ZMOD 8] := by
-    rcases hres with h | h | h | h
-    · exact ⟨0, by norm_num [Int.ModEq, h]⟩
-    · exact ⟨1, by norm_num [Int.ModEq, h]⟩
-    · exact ⟨2, by norm_num [Int.ModEq, h]⟩
-    · exact ⟨3, by norm_num [Int.ModEq, h]⟩
+  obtain ⟨i, hi, _⟩ := Int.existsUnique_fin_odd_modEq (by decide : 0 < 4) hθ
   have hodd : Odd (2 * (i : ℤ) + 1) := ⟨i, by ring⟩
   let f := dyadicCyclicIsometryOfModEqEight k hodd hi
   exact existsUnique_dyadicCyclic_isometry_of_modEq A

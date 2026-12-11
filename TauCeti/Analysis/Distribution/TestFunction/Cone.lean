@@ -128,11 +128,6 @@ private theorem fderiv_coneMap_apply (p x : E) (t : ℝ) (v : E) (s : ℝ) :
     fderiv ℝ (coneMap p) (x, t) (v, s) = t • v + s • (x - p) := by
   simp [(hasFDerivAt_coneMap p x t).fderiv]
 
-private theorem fderiv_coneMap_comp_inl (p x : E) (t : ℝ) :
-    (fderiv ℝ (coneMap p) (x, t)).comp (.inl ℝ E ℝ) = t • ContinuousLinearMap.id ℝ E := by
-  ext v
-  simp [fderiv_coneMap_apply]
-
 /-- The integrand of the cone operator. -/
 private theorem curryLeft_pullback_coneMap_apply (ω : 𝓓(Ω, E [⋀^Fin (k + 1)]→L[ℝ] F)) (x : E)
     (t : ℝ) :

@@ -251,6 +251,17 @@ theorem IsWeightedHomogeneous.comp_weight {M N : Type*} [AddCommMonoid M] [AddCo
     φ.IsWeightedHomogeneous (r ∘ w) (r m) := fun d hd ↦ by
   simp only [← hφ hd, Finsupp.weight_apply, map_finsuppSum, map_nsmul, Function.comp_apply]
 
+/-- Weighted homogeneous components do not change under an injective additive map of the weights:
+the component of weight `r m` for the weights `r ∘ w` is the component of weight `m` for the
+weights `w`. -/
+theorem weightedHomogeneousComponent_comp_weight {M N : Type*} [AddCommMonoid M]
+    [AddCommMonoid N] (w : σ → M) {r : M →+ N} (hr : Function.Injective r) (m : M)
+    (φ : MvPolynomial σ R) :
+    weightedHomogeneousComponent (r ∘ w) (r m) φ = weightedHomogeneousComponent w m φ := by
+  classical
+  ext d
+  simp only [coeff_weightedHomogeneousComponent, Finsupp.weight_comp, hr.eq_iff]
+
 /-- Casting natural variable weights and the degree to integers preserves the weighted
 homogeneous submodule. -/
 @[simp]
