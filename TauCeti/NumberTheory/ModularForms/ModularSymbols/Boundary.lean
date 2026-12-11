@@ -131,13 +131,10 @@ primitive integral vector representing `α`: `(1, 0)` for `∞` and `(num q, den
 (`TauCeti.ModularSymbols.evalCusp_infty`, `TauCeti.ModularSymbols.evalCusp_coe`). For even `w` it
 equals the value at any primitive
 vector representing `α`, in particular at the first column of any `g ∈ SL(2, ℤ)` with `g∞ = α`
-(`TauCeti.ModularSymbols.evalCusp_mapGL_smul_infty`). -/
+(`TauCeti.ModularSymbols.evalCusp_mapGL_smul_infty`). It is the evaluation `TauCeti.binaryFormEval`
+at `v_α`. -/
 noncomputable def evalCusp (α : OnePoint ℚ) : homogeneousSubmodule (Fin 2) R w →ₗ[R] R :=
-  (aeval fun i ↦ (cuspVector α i : R)).toLinearMap.domRestrict _
-
-private theorem evalCusp_apply (α : OnePoint ℚ) (P : homogeneousSubmodule (Fin 2) R w) :
-    evalCusp R w α P = eval (fun i ↦ (cuspVector α i : R)) (P : MvPolynomial (Fin 2) R) := by
-  simp [evalCusp]
+  binaryFormEval R w fun i ↦ (cuspVector α i : R)
 
 /-- The value at `∞` is the value at `(1, 0)`, the coefficient of `Xʷ`. -/
 @[simp]
@@ -146,7 +143,7 @@ theorem evalCusp_infty (P : homogeneousSubmodule (Fin 2) R w) :
   have hv : (fun i ↦ (cuspVector ∞ i : R)) = ![1, 0] := by
     ext i
     fin_cases i <;> simp
-  rw [evalCusp_apply, hv]
+  rw [evalCusp, binaryFormEval_apply, hv]
 
 /-- The value at `q ∈ ℚ` is the value at `(num q, den q)`. -/
 @[simp]
@@ -155,14 +152,14 @@ theorem evalCusp_coe (q : ℚ) (P : homogeneousSubmodule (Fin 2) R w) :
   have hv : (fun i ↦ (cuspVector q i : R)) = ![(q.num : R), (q.den : R)] := by
     ext i
     fin_cases i <;> simp
-  rw [evalCusp_apply, hv]
+  rw [evalCusp, binaryFormEval_apply, hv]
 
 /-- **The value at `g∞` is the value at the first column of `g`**, for even `w`. -/
 theorem evalCusp_mapGL_smul_infty (hw : Even w) (g : SL(2, ℤ))
     (P : homogeneousSubmodule (Fin 2) R w) :
     evalCusp R w (mapGL ℚ g • ∞) P =
       eval (fun i ↦ ((g : Matrix (Fin 2) (Fin 2) ℤ) i 0 : R)) (P : MvPolynomial (Fin 2) R) := by
-  rw [evalCusp_apply]
+  rw [evalCusp, binaryFormEval_apply]
   rcases cuspVector_mapGL_smul_infty g with h | h
   · rw [h]
   · have hv : (fun i ↦ (cuspVector (mapGL ℚ g • ∞) i : R)) =

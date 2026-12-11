@@ -612,6 +612,7 @@ theorem binaryFormPairing_injective (h : ∀ j ≤ w, IsRegular (w.choose j : R)
 
 /-- `D` sends the evaluation at `v` to `(v₁ X - v₀ Y)ʷ`, the `w`th power of the linear form
 vanishing at `v`. -/
+@[simp]
 theorem binaryFormDual_binaryFormEval (v : Fin 2 → R) :
     binaryFormDual R w (binaryFormEval R w v) = linearFormPow R w (-v 0) (-v 1) := by
   rw [binaryFormDual_apply, linearFormPow_eq_sum]
@@ -623,6 +624,12 @@ theorem binaryFormDual_binaryFormEval (v : Fin 2 → R) :
   simp only [eval_mul, eval_pow, eval_X]
   ring
 
+/-- The entry `(-1)ʷ⁻ʲ (w choose j)` of `D` in the monomial basis is a unit when the binomial
+coefficients are. -/
+private theorem isUnit_neg_one_pow_mul_choose (h : ∀ j ≤ w, IsUnit (w.choose j : R))
+    (j : Fin (w + 1)) : IsUnit ((-1 : R) ^ (w - j) * (w.choose j : R)) :=
+  ((isUnit_neg_one (α := R)).pow _).mul (h _ (Nat.lt_succ_iff.mp j.isLt))
+
 /-- `D` is surjective when the binomial coefficients `w choose j` are units: in the monomial
 basis it is anti-diagonal with the entries `(-1)ʷ⁻ʲ (w choose j)`. -/
 theorem binaryFormDual_surjective (h : ∀ j ≤ w, IsUnit (w.choose j : R)) :
@@ -633,8 +640,7 @@ theorem binaryFormDual_surjective (h : ∀ j ≤ w, IsUnit (w.choose j : R)) :
       (binaryFormMonomialBasis R w).repr P (Fin.rev i), ?_⟩
   refine (binaryFormMonomialBasis R w).ext_elem fun j ↦ ?_
   rw [binaryFormMonomialBasis_repr_binaryFormDual, Module.Basis.constr_basis, Fin.rev_rev,
-    ← mul_assoc, Ring.mul_inverse_cancel _
-      (((isUnit_neg_one (α := R)).pow _).mul (h _ (Nat.lt_succ_iff.mp j.isLt))), one_mul]
+    ← mul_assoc, Ring.mul_inverse_cancel _ (isUnit_neg_one_pow_mul_choose h j), one_mul]
 
 variable (R w) in
 /-- **`D` as an isomorphism.** When the binomial coefficients `w choose j` are units, for instance
@@ -665,6 +671,11 @@ pairing of functionals `TauCeti.binaryFormPairing`
 noncomputable def binaryFormDetPairing (h : ∀ j ≤ w, IsUnit (w.choose j : R)) :
     homogeneousSubmodule (Fin 2) R w →ₗ[R] homogeneousSubmodule (Fin 2) R w →ₗ[R] R :=
   (binaryFormDualEquiv R w h).symm.toLinearMap
+
+@[simp]
+theorem coe_binaryFormDualEquiv_symm (h : ∀ j ≤ w, IsUnit (w.choose j : R)) :
+    ⇑(binaryFormDualEquiv R w h).symm = ⇑(binaryFormDetPairing R w h) :=
+  (rfl)
 
 @[simp]
 theorem binaryFormDetPairing_binaryFormDual (h : ∀ j ≤ w, IsUnit (w.choose j : R))
@@ -710,8 +721,7 @@ theorem binaryFormDetPairing_binaryFormMonomialBasis (h : ∀ j ≤ w, IsUnit (w
     (binaryFormDual_binaryFormDetPairing h (binaryFormMonomialBasis R w i))
   simp only [binaryFormMonomialBasis_repr_binaryFormDual, Fin.rev_rev, Module.Basis.repr_self,
     Finsupp.single_apply] at hφ
-  have hu : IsUnit ((-1 : R) ^ (w - (Fin.rev j : ℕ)) * (w.choose (Fin.rev j) : R)) :=
-    ((isUnit_neg_one (α := R)).pow _).mul (h _ (Nat.lt_succ_iff.mp (Fin.rev j).isLt))
+  have hu := isUnit_neg_one_pow_mul_choose h (Fin.rev j)
   have hij : (i : ℕ) + j = w ↔ i = Fin.rev j := by
     rw [Fin.ext_iff, Fin.val_rev]
     omega
