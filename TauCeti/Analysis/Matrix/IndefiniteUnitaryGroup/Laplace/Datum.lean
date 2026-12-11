@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Exp
 public import Mathlib.LinearAlgebra.UnitaryGroup
 public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Form
 public import TauCeti.RepresentationTheory.DiscreteSeries.LowestKType.Steep
+import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
 
 /-!
 # Laplace data
@@ -23,7 +24,7 @@ the two Flensted-Jensen coefficients in the Laplace integrand.
 
 ## Main definitions
 
-* `TauCeti.DiscreteSeries.phaseDiff`: the phase difference `tr (μ Y) - tr (μ' Y')` at
+* `TauCeti.DiscreteSeries.phaseDiff`: the `ℂ`-linear phase difference `tr (μ Y) - tr (μ' Y')` at
   `(Y, Y')`, where `μ`, `μ'` are the lowest `K`-types of `l`, `k` as diagonal matrices.
 * `TauCeti.DiscreteSeries.subOnePair`: the pair `(g - 1, g' - 1)` for `j s = (g, g')`.
 * `TauCeti.DiscreteSeries.IsLaplaceDatum`: the properties of `j`, `τ : X ↪ m` and `φ` that
@@ -31,7 +32,7 @@ the two Flensted-Jensen coefficients in the Laplace integrand.
 
 ## Main results
 
-* `TauCeti.DiscreteSeries.phaseDiff_eq_trace`, `phaseDiff_add`, `subOnePair_mul`: evaluation.
+* `TauCeti.DiscreteSeries.phaseDiff_apply`, `phaseDiff_eq_trace`, `subOnePair_mul`: evaluation.
 * `TauCeti.DiscreteSeries.IsLaplaceDatum.norm_cexp_neg_phase`: `exp (-φ s)` has norm `1`.
 * `TauCeti.DiscreteSeries.IsLaplaceDatum.exists_subOnePair_eq_and_phase_eq_zero`: diagonal lifts.
 
@@ -59,25 +60,26 @@ section phaseDiff
 variable (ε : n → ℤˣ) (l : n → ℤ) (η : m → ℤˣ) (k : m → ℤ)
 
 /-- The difference `tr (μ Y) - tr (μ' Y')` of the two phases at `x = (Y, Y')`, where `μ` and `μ'`
-are the lowest `K`-types of `l` and `k`, read as diagonal matrices (`phaseDiff_eq_trace`). -/
-def phaseDiff (x : Matrix n n ℂ × Matrix m m ℂ) : ℂ :=
-  ∑ i, (lowestKType ε l i : ℂ) * x.1 i i - ∑ i, (lowestKType η k i : ℂ) * x.2 i i
+are the lowest `K`-types of `l` and `k`, read as diagonal matrices (`phaseDiff_eq_trace`). It is
+`ℂ`-linear, so `map_add`, `map_sub`, `map_neg`, `map_smul` and `map_zero` apply. -/
+def phaseDiff : (Matrix n n ℂ × Matrix m m ℂ) →ₗ[ℂ] ℂ where
+  toFun x := ∑ i, (lowestKType ε l i : ℂ) * x.1 i i - ∑ i, (lowestKType η k i : ℂ) * x.2 i i
+  map_add' x y := by
+    simp only [Prod.fst_add, Prod.snd_add, Matrix.add_apply, mul_add, Finset.sum_add_distrib]
+    ring
+  map_smul' c x := by
+    simp only [Prod.smul_fst, Prod.smul_snd, Matrix.smul_apply, smul_eq_mul, RingHom.id_apply,
+      mul_sub, Finset.mul_sum, mul_left_comm c]
+
+/-- Unfold the phase difference as a difference of weighted diagonal sums. -/
+theorem phaseDiff_apply (x : Matrix n n ℂ × Matrix m m ℂ) : phaseDiff ε l η k x =
+    ∑ i, (lowestKType ε l i : ℂ) * x.1 i i - ∑ i, (lowestKType η k i : ℂ) * x.2 i i := (rfl)
 
 /-- The phase difference is a difference of traces of diagonal multiples. -/
 theorem phaseDiff_eq_trace [DecidableEq n] [DecidableEq m] (x : Matrix n n ℂ × Matrix m m ℂ) :
     phaseDiff ε l η k x = (diagonal (fun i ↦ (lowestKType ε l i : ℂ)) * x.1).trace -
       (diagonal (fun i ↦ (lowestKType η k i : ℂ)) * x.2).trace := by
-  simp [phaseDiff, trace, diagonal_mul]
-
-/-- The phase difference is additive. -/
-theorem phaseDiff_add (x y : Matrix n n ℂ × Matrix m m ℂ) :
-    phaseDiff ε l η k (x + y) = phaseDiff ε l η k x + phaseDiff ε l η k y := by
-  simp only [phaseDiff, Prod.fst_add, Prod.snd_add, Matrix.add_apply, mul_add,
-    Finset.sum_add_distrib]
-  ring
-
-/-- The phase difference vanishes at `0`. -/
-@[simp] theorem phaseDiff_zero : phaseDiff ε l η k 0 = 0 := by simp [phaseDiff]
+  simp [phaseDiff_apply, trace, diagonal_mul]
 
 end phaseDiff
 
@@ -112,22 +114,7 @@ theorem subOnePair_mul (s t : S) :
 
 end Monoid
 
-/-- A weighted sum of the diagonal of `P A Pᴴ`, for `P` the inclusion along `σ`, vanishes when
-the weights vanish on the image of `σ`. -/
-private theorem sum_mul_inclusion_diag_eq_zero {p : Type*} [Fintype X] [Fintype p] [DecidableEq p]
-    (σ : X → p) (w : p → ℂ) (hw : ∀ x, w (σ x) = 0) (A : Matrix X X ℂ) :
-    ∑ i, w i * ((1 : Matrix p p ℂ).submatrix id σ * A * ((1 : Matrix p p ℂ).submatrix id σ)ᴴ) i i
-      = 0 := by
-  refine Finset.sum_eq_zero fun i _ ↦ ?_
-  by_cases hi : ∃ x, σ x = i
-  · obtain ⟨x, rfl⟩ := hi
-    rw [hw, zero_mul]
-  · push Not at hi
-    refine mul_eq_zero_of_right _ ?_
-    simp [Matrix.mul_apply, hi, fun x ↦ (hi x).symm]
-
 variable [Group S] [Fintype X] [DecidableEq X]
-
 
 /-- The properties of `j : S →* U(ε) × U(η)`, `τ : X ↪ m` and `φ : S →* Multiplicative ℂ` that
 Laplace's method uses: `l` is steep for `B` and `e`; `φ` is the phase difference at `j s - 1` and
@@ -183,9 +170,11 @@ theorem exists_subOnePair_eq_and_phase_eq_zero (h : IsLaplaceDatum ε l η k j �
       (φ s).toAdd = 0 := by
   obtain ⟨s, hs⟩ := h.exists_diagonal u hu
   refine ⟨s, hs, ?_⟩
-  rw [← h.phase_eq, hs, phaseDiff,
-    sum_mul_inclusion_diag_eq_zero _ _ (fun x ↦ by simp [h.weight_inl x]),
-    sum_mul_inclusion_diag_eq_zero _ _ (fun x ↦ by simp [(h.sign_weight_right x).2]), sub_zero]
+  rw [← h.phase_eq, hs, phaseDiff_eq_trace, ← Matrix.mul_assoc, ← Matrix.mul_assoc,
+    diagonal_mul_submatrix_one_eq_zero (fun x ↦ by simp [h.weight_inl x]), ← Matrix.mul_assoc,
+    ← Matrix.mul_assoc,
+    diagonal_mul_submatrix_one_eq_zero (fun x ↦ by simp [(h.sign_weight_right x).2])]
+  simp
 
 end IsLaplaceDatum
 
