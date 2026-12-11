@@ -82,6 +82,9 @@ interpolant `q` of the Cauchy kernel `x ↦ (x - z)⁻¹` at nodes other than `z
   maps the nodes.
 * `Lagrange.eval_map_nodal` and `Lagrange.eval_map_basis`: with the nodes mapped, the value at
   the image of a point is the image of the value.
+* `Lagrange.eval_basis_id_self` and `Lagrange.eval_basis_id_of_ne`: `Lagrange.eval_basis_self`
+  and `Lagrange.eval_basis_of_ne` for nodes `s : Finset F` taken as themselves, stated at `μ`
+  rather than `id μ` so that they rewrite.
 * `Lagrange.X_sub_C_mul_interpolate_inv_sub`: for `v` injective on `s` and `z` not a node,
   `(X - C z) * interpolate s v (fun i ↦ (v i - z)⁻¹) = 1 - C (p(z))⁻¹ * p`.
 * `Lagrange.interpolate_pow_card`: for `v` injective on `s`,
@@ -467,6 +470,22 @@ theorem eval_map_basis {ι : Type*} [DecidableEq ι] (s : Finset ι) (v : ι →
   rw [← map_basis, eval_map_apply]
 
 end Map
+
+section IdNodes
+
+variable {F : Type*} [Field F] [DecidableEq F] {s : Finset F} {μ ν : F}
+
+/-- The Lagrange basis polynomial of a node takes the value `1` there: `Lagrange.eval_basis_self`
+for the identity node map, stated at `μ` rather than `id μ` so that it rewrites. -/
+theorem eval_basis_id_self (hμ : μ ∈ s) : (Lagrange.basis s id μ).eval μ = 1 :=
+  eval_basis_self (Set.injOn_id _) hμ
+
+/-- The Lagrange basis polynomial of a node vanishes at the other nodes: `Lagrange.eval_basis_of_ne`
+for the identity node map, stated at `ν` rather than `id ν` so that it rewrites. -/
+theorem eval_basis_id_of_ne (h : μ ≠ ν) (hν : ν ∈ s) : (Lagrange.basis s id μ).eval ν = 0 :=
+  eval_basis_of_ne (v := id) h hν
+
+end IdNodes
 
 section Interpolate
 

@@ -6,9 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.Separable
-public import Mathlib.LinearAlgebra.Lagrange
 public import TauCeti.Algebra.Polynomial.Smeval.Minpoly
+public import TauCeti.LinearAlgebra.Lagrange
 public import TauCeti.RingTheory.Idempotents.CompleteSystem
+import TauCeti.Algebra.Polynomial.Roots
 
 /-!
 # The spectral resolution of an element of a power-associative algebra
@@ -58,7 +59,7 @@ simple roots, by `TauCeti.NatPowAssoc.splits_minpoly` and `TauCeti.NatPowAssoc.s
 
 public section
 
-open Polynomial TauCeti.NatPowAssoc
+open Lagrange Polynomial TauCeti.NatPowAssoc
 
 namespace TauCeti
 
@@ -104,28 +105,11 @@ theorem minpoly_sum_smul (he : IsCompleteSystem e) (c : ι → K) :
     minpoly K (∑ i, c i • e i) = ∏ μ ∈ Finset.univ.image c, (X - C μ) := by
   refine (eq_minpoly_of_monic _ (monic_prod_of_monic _ _ fun μ _ => monic_X_sub_C μ) ?_).symm
   ext f
-  rw [mem_annIdeal, he.smevalRingHom_sum_smul_eq_zero_iff, Ideal.mem_span_singleton]
-  refine ⟨fun h => Finset.prod_dvd_of_coprime
-    ((pairwise_coprime_X_sub_C Function.injective_id).set_pairwise _) fun μ hμ => ?_,
-    fun h i => eval_eq_zero_of_dvd_of_eval_eq_zero h ?_⟩
-  · obtain ⟨i, -, rfl⟩ := Finset.mem_image.mp hμ
-    exact dvd_iff_isRoot.mpr (h i)
-  · rw [eval_prod]
-    exact Finset.prod_eq_zero (Finset.mem_image_of_mem c (Finset.mem_univ i)) (by simp)
+  rw [mem_annIdeal, he.smevalRingHom_sum_smul_eq_zero_iff, Ideal.mem_span_singleton,
+    Finset.prod_X_sub_C_dvd_iff, Finset.forall_mem_image]
+  simp [IsRoot.def]
 
 end IsCompleteSystem
-
-/-- The Lagrange basis polynomial of a node takes the value `1` there: `Lagrange.eval_basis_self`
-for the identity node map, stated at `μ` rather than `id μ` so that it rewrites. -/
-private theorem eval_basis_id_self {K : Type*} [Field K] [DecidableEq K] {s : Finset K} {μ : K}
-    (hμ : μ ∈ s) : (Lagrange.basis s id μ).eval μ = 1 :=
-  Lagrange.eval_basis_self (Set.injOn_id _) hμ
-
-/-- The Lagrange basis polynomial of a node vanishes at the other nodes: `Lagrange.eval_basis_of_ne`
-for the identity node map, stated at `ν` rather than `id ν` so that it rewrites. -/
-private theorem eval_basis_id_of_ne {K : Type*} [Field K] [DecidableEq K] {s : Finset K}
-    {μ ν : K} (h : μ ≠ ν) (hν : ν ∈ s) : (Lagrange.basis s id μ).eval ν = 0 :=
-  Lagrange.eval_basis_of_ne (v := id) h hν
 
 namespace NatPowAssoc
 
@@ -172,19 +156,21 @@ polynomials vanishing at every eigenvalue of `x`. -/
 theorem minpoly_dvd_iff_forall_eval_eq_zero (hs : (minpoly K x).Splits)
     (hsep : (minpoly K x).Separable) {f : K[X]} :
     minpoly K x ∣ f ↔ ∀ μ ∈ eigenvalues K x, f.eval μ = 0 := by
-  refine ⟨fun h μ hμ => eval_eq_zero_of_dvd_of_eval_eq_zero h ((mem_eigenvalues x).mp hμ).2,
-    fun h => ?_⟩
-  rw [minpoly_eq_prod_eigenvalues hs hsep]
-  exact Finset.prod_dvd_of_coprime
-    ((pairwise_coprime_X_sub_C Function.injective_id).set_pairwise _)
-    fun μ hμ => dvd_iff_isRoot.mpr (h μ hμ)
+  rw [minpoly_eq_prod_eigenvalues hs hsep, Finset.prod_X_sub_C_dvd_iff]
+  simp only [IsRoot.def]
+
+/-- When the minimal polynomial of `x` splits with simple roots, a polynomial vanishes at `x`
+exactly when it vanishes at every eigenvalue of `x`. -/
+theorem smevalRingHom_eq_zero_iff (hs : (minpoly K x).Splits) (hsep : (minpoly K x).Separable)
+    {f : K[X]} : smevalRingHom K x f = 0 ↔ ∀ μ ∈ eigenvalues K x, f.eval μ = 0 := by
+  rw [← minpoly_dvd_iff, minpoly_dvd_iff_forall_eval_eq_zero hs hsep]
 
 /-- When the minimal polynomial of `x` splits with simple roots, two polynomials take the same
 value at `x` exactly when they agree on the eigenvalues of `x`. -/
 theorem smevalRingHom_eq_smevalRingHom_iff (hs : (minpoly K x).Splits)
     (hsep : (minpoly K x).Separable) {f g : K[X]} :
     smevalRingHom K x f = smevalRingHom K x g ↔ ∀ μ ∈ eigenvalues K x, f.eval μ = g.eval μ := by
-  rw [← sub_eq_zero, ← map_sub, ← minpoly_dvd_iff, minpoly_dvd_iff_forall_eval_eq_zero hs hsep]
+  rw [← sub_eq_zero, ← map_sub, smevalRingHom_eq_zero_iff hs hsep]
   simp only [eval_sub, sub_eq_zero]
 
 /-- **Polynomial functional calculus**: when the minimal polynomial of `x` splits with simple
@@ -216,9 +202,9 @@ theorem isCompleteSystem_spectralIdempotent (hs : (minpoly K x).Splits)
   ortho μ ν hμν := by
     dsimp only
     rw [spectralIdempotent_def, spectralIdempotent_def, ← map_mul,
-      ← map_zero (smevalRingHom K x), smevalRingHom_eq_smevalRingHom_iff hs hsep]
+      smevalRingHom_eq_zero_iff hs hsep]
     intro ρ hρ
-    rw [eval_mul, eval_zero]
+    rw [eval_mul]
     by_cases h : (ν : K) = ρ
     · rw [eval_basis_id_of_ne (fun h' => hμν (Subtype.ext (h'.trans h.symm))) hρ, zero_mul]
     · rw [eval_basis_id_of_ne h hρ, mul_zero]
@@ -226,10 +212,9 @@ theorem isCompleteSystem_spectralIdempotent (hs : (minpoly K x).Splits)
     rw [Finset.sum_coe_sort (eigenvalues K x) (spectralIdempotent K x)]
     simpa using (smevalRingHom_eq_sum hs hsep 1).symm
   ne_zero μ h := by
-    rw [spectralIdempotent_def, ← map_zero (smevalRingHom K x),
-      smevalRingHom_eq_smevalRingHom_iff hs hsep] at h
+    rw [spectralIdempotent_def, smevalRingHom_eq_zero_iff hs hsep] at h
     have h1 := h μ μ.property
-    rw [eval_basis_id_self μ.property, eval_zero] at h1
+    rw [eval_basis_id_self μ.property] at h1
     exact one_ne_zero h1
 
 /-- When the minimal polynomial of `x` splits with simple roots, the spectral idempotent of `x` at
@@ -239,10 +224,8 @@ theorem spectralIdempotent_eq_zero_iff (hs : (minpoly K x).Splits)
     spectralIdempotent K x μ = 0 ↔ μ ∉ eigenvalues K x := by
   refine ⟨fun h hμ => (isCompleteSystem_spectralIdempotent hs hsep).ne_zero ⟨μ, hμ⟩ h,
     fun hμ => ?_⟩
-  rw [spectralIdempotent_def, ← map_zero (smevalRingHom K x),
-    smevalRingHom_eq_smevalRingHom_iff hs hsep]
-  intro ν hν
-  rw [eval_zero, eval_basis_id_of_ne (fun h : μ = ν => hμ (h ▸ hν)) hν]
+  rw [spectralIdempotent_def, smevalRingHom_eq_zero_iff hs hsep]
+  exact fun ν hν => eval_basis_id_of_ne (fun h : μ = ν => hμ (h ▸ hν)) hν
 
 /-- When the minimal polynomial of `x` splits with simple roots, `x` is the combination of its
 spectral idempotents with its eigenvalues as coefficients. -/
@@ -288,10 +271,8 @@ theorem mem_eigenvalues_map_iff (hs : (minpoly K x).Splits) (hsep : (minpoly K x
   refine ⟨fun hμ => ?_, fun hne => by_contra fun hμ => hne ?_⟩
   · rw [map_spectralIdempotent f hs hsep hμ]
     exact (isCompleteSystem_spectralIdempotent hs' hsep').ne_zero ⟨μ, hμ⟩
-  · rw [spectralIdempotent_def, map_smevalRingHom, ← map_zero (smevalRingHom K (f x)),
-      smevalRingHom_eq_smevalRingHom_iff hs' hsep']
-    intro ν hν
-    rw [eval_zero, eval_basis_id_of_ne (fun h : μ = ν => hμ (h ▸ hν)) (hts hν)]
+  · rw [spectralIdempotent_def, map_smevalRingHom, smevalRingHom_eq_zero_iff hs' hsep']
+    exact fun ν hν => eval_basis_id_of_ne (fun h : μ = ν => hμ (h ▸ hν)) (hts hν)
 
 end Map
 

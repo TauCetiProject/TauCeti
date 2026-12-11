@@ -43,7 +43,9 @@ powers `(X - a) ^ f.rootMultiplicity a` at such points are pairwise coprime, so 
 divides `f` (`Polynomial.sum_rootMultiplicity_le_natDegree_of_pairwise_isUnit_sub`).
 
 Finally, a nonzero multiple of `∏_{b ∈ E} (X - b)` is divisible by `(X - a)^k` exactly when `a`
-occurs at least `k` times in `E` (`Polynomial.X_sub_C_pow_dvd_smul_multiset_prod_iff`), the root
+occurs at least `k` times in `E` (`Polynomial.X_sub_C_pow_dvd_smul_multiset_prod_iff`); over a
+domain, `∏_{a ∈ s} (X - a)` for a finite set `s` divides exactly the polynomials vanishing on `s`
+(`Finset.prod_X_sub_C_dvd_iff`). The root
 multiplicity of a multiset product of nonzero polynomials is the sum of the root multiplicities of
 its factors (`Polynomial.rootMultiplicity_multiset_prod`), a mapped root sum of a finite product of
 nonzero polynomials is the sum of the mapped root sums of the factors
@@ -477,3 +479,17 @@ theorem rootMultiplicity_eq_one_iff {R : Type*} [CommRing R] {p : R[X]} {t : R} 
   omega
 
 end Polynomial
+
+namespace Finset
+
+/-- Over a domain, the product of the `X - a` over a finite set `s` divides exactly the polynomials
+vanishing at every point of `s`. -/
+theorem prod_X_sub_C_dvd_iff {R : Type*} [CommRing R] [IsDomain R] {s : Finset R} {f : R[X]} :
+    ∏ a ∈ s, (X - C a) ∣ f ↔ ∀ a ∈ s, f.IsRoot a := by
+  rcases eq_or_ne f 0 with rfl | hf
+  · simp
+  rw [prod_eq_multiset_prod, Multiset.prod_X_sub_C_dvd_iff_le_roots hf,
+    Multiset.le_iff_subset s.nodup, Multiset.subset_iff]
+  simp [mem_roots hf]
+
+end Finset
