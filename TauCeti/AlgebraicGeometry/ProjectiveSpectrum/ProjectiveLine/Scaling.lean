@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.Points
 public import Mathlib.Algebra.Polynomial.Laurent
+public import TauCeti.FieldTheory.RatFunc.Mobius
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.CoordinateMap
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.GlobalCoordinates
 import TauCeti.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
@@ -37,6 +38,8 @@ projective line.
   `[x₀ : x₁] ↦ [t x₀ : x₁]` divides the affine coordinate of the first chart by `t`; with
   `projectiveLine.polynomialPoint_comp_scalingBy` it fixes `[1 : 0]` and `[0 : 1]`
   (`projectiveLine.scalingBy_fixes_polynomialPoint_zero`).
+* `projectiveLine.functionFieldEquiv_scalingBy_functionFieldMap`: over a field `K`, under
+  `k(ℙ¹_K) ≃ K(X)` a unit scaling by `t` acts on `K(X)` as `TauCeti.RatFunc.rescale t⁻¹`.
 * `projectiveLine.scalingBy_hom_injective`: distinct units give distinct scalings.
 * `projectiveLine.scalingBy_hom_ne_id`: a scaling by a unit other than `1` is not the identity.
 * `projectiveLine.comp_scalingBy_eq_self`: a scaling by a unit of an `R`-algebra `S` with residue
@@ -411,5 +414,50 @@ lemma comp_scalingBy_eq_self {R S : Type u} [CommRing R] [CommRing S] [Algebra R
     j ≫ (scalingBy S t).hom = j := by
   refine comp_eq_self_of_polynomialPoint_comp_eq ρ hρ j hj hj' _ (by simp) ?_
   rw [polynomialPoint_comp_scalingBy, RingHom.comp_apply, ht, map_one, one_mul]
+
+section FunctionField
+
+variable (K : Type u) [Field K]
+
+/-- Under `functionFieldEquiv`, a unit scaling `scalingBy K t` on `ℙ¹_K` acts on `K(X)` as
+`TauCeti.RatFunc.rescale t⁻¹`. -/
+theorem functionFieldEquiv_scalingBy_functionFieldMap (t : Kˣ) :
+    (functionFieldEquiv K).toRingHom.comp (scalingBy K t).hom.functionFieldMap.hom =
+      (TauCeti.RatFunc.rescale t⁻¹).toRingHom.comp (functionFieldEquiv K).toRingHom := by
+  let ι : K →+* RatFunc K := algebraMap K (RatFunc K)
+  have heval : CommRingCat.ofHom (Polynomial.eval₂RingHom ι RatFunc.X) ≫
+        CommRingCat.ofHom (TauCeti.RatFunc.rescale t⁻¹).toRingHom =
+      CommRingCat.ofHom (Polynomial.eval₂RingHom ι (ι ((t⁻¹ : Kˣ) : K) * RatFunc.X)) :=
+    CommRingCat.hom_ext <| Polynomial.ringHom_ext
+      (fun c ↦ by simpa [ι, RatFunc.algebraMap_C] using TauCeti.RatFunc.rescale_C t⁻¹ c)
+      (by simpa [ι, RatFunc.algebraMap_C] using TauCeti.RatFunc.rescale_X t⁻¹)
+  have hspec :
+      Spec.map (CommRingCat.ofHom
+          ((TauCeti.RatFunc.rescale t⁻¹).toRingHom.comp (functionFieldEquiv K).toRingHom)) ≫
+          (projectiveLine K).fromSpecStalk (genericPoint (projectiveLine K)) =
+        Spec.map (CommRingCat.ofHom
+            ((functionFieldEquiv K).toRingHom.comp (scalingBy K t).hom.functionFieldMap.hom)) ≫
+          (projectiveLine K).fromSpecStalk (genericPoint (projectiveLine K)) :=
+    calc
+      _ = Spec.map (CommRingCat.ofHom (TauCeti.RatFunc.rescale t⁻¹).toRingHom) ≫
+            Spec.map (CommRingCat.ofHom (functionFieldEquiv K).toRingHom) ≫
+              (projectiveLine K).fromSpecStalk (genericPoint (projectiveLine K)) := by
+          rw [CommRingCat.ofHom_comp, Spec.map_comp_assoc]
+      _ = polynomialPoint K ι 0 (ι ((t⁻¹ : Kˣ) : K) * RatFunc.X) := by
+          rw [SpecMap_functionFieldEquiv_fromSpecStalk, polynomialPoint_def, ← Spec.map_comp_assoc,
+            heval, ← polynomialPoint_def]
+      _ = polynomialPoint K ι 0 RatFunc.X ≫ (scalingBy K t).hom :=
+          (polynomialPoint_chartZero_comp_scalingBy K ι RatFunc.X t).symm
+      _ = Spec.map (CommRingCat.ofHom (functionFieldEquiv K).toRingHom) ≫
+            (projectiveLine K).fromSpecStalk (genericPoint (projectiveLine K)) ≫
+              (scalingBy K t).hom := by
+          rw [← SpecMap_functionFieldEquiv_fromSpecStalk, Category.assoc]
+      _ = _ := by
+          rw [← Scheme.Hom.SpecMap_functionFieldMap_fromSpecStalk, CommRingCat.ofHom_comp,
+            CommRingCat.ofHom_hom, Spec.map_comp_assoc]
+  rw [cancel_mono, Spec.map_inj] at hspec
+  exact (congrArg CommRingCat.Hom.hom hspec).symm
+
+end FunctionField
 
 end TauCeti.AlgebraicGeometry.projectiveLine

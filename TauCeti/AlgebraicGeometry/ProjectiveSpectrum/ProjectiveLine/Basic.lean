@@ -114,6 +114,8 @@ the chart `D₊(X₀)`, the function `X₁ / X₀` on that chart going to `X`.
   regular over a regular ring.
 * `TauCeti.AlgebraicGeometry.projectiveLine.isPullback_baseChangeProjection`: `ℙ¹_S` is the base
   change of `ℙ¹_R` along `Spec S ⟶ Spec R`.
+* `TauCeti.AlgebraicGeometry.projectiveLine.SpecMap_chartSectionsEquiv_fromSpec`: identifying
+  the functions on `D₊(X₀)` with `R[X]`, the affine chart is the polynomial chart inclusion.
 * `TauCeti.AlgebraicGeometry.projectiveLine.functionFieldEquiv_germToFunctionField`: on the chart
   `D₊(X₀)`, the identification of the function field with `R(X)` is `chartSectionsEquiv`.
 * `TauCeti.AlgebraicGeometry.projectiveLine.functionFieldEquiv_symm_X`: that identification sends
@@ -719,6 +721,23 @@ theorem chartSectionsEquiv_appLE (i : Fin 2) (a : Γ(Spec (.of R), ⊤)) :
       C ((Scheme.ΓSpecIso (.of R)).hom a) := by
   rw [chartSectionsEquiv_apply, Scheme.ΓSpecIso_appIso_hom_appLE _ _ _ (awayι_over R i)]
   simp
+
+/-- Identifying the functions on the chart `D₊(X₀)` with `R[X]`, the canonical morphism from the
+spectrum of that affine chart is the polynomial chart inclusion `𝔸¹_R ⟶ ℙ¹_R`. -/
+theorem SpecMap_chartSectionsEquiv_fromSpec :
+    Spec.map (CommRingCat.ofHom (chartSectionsEquiv R 0).toRingHom) ≫
+        (isAffineOpen_image_awayι_top R 0).fromSpec =
+      polynomialChartι R 0 := by
+  have he : CommRingCat.ofHom (chartSectionsEquiv R 0).toRingHom =
+      ((awayι R 0).appIso ⊤).hom ≫ (Scheme.ΓSpecIso _).hom ≫
+        CommRingCat.ofHom (awayEquivPolynomial R 0).toRingHom :=
+    CommRingCat.hom_ext (RingHom.ext fun a ↦ chartSectionsEquiv_apply R 0 a)
+  rw [he, Spec.map_comp_assoc, Spec.map_comp_assoc, Scheme.Hom.appIso_hom',
+    IsAffineOpen.SpecMap_appLE_fromSpec _ (hV := isAffineOpen_top _)
+      (hU := isAffineOpen_image_awayι_top R 0), IsAffineOpen.fromSpec_top,
+    Scheme.isoSpec_Spec_inv]
+  conv_lhs => rhs; rw [← Spec.map_comp_assoc, Iso.inv_hom_id, Spec.map_id, Category.id_comp]
+  exact (polynomialChartι_def R 0).symm
 
 /-- The chart `D₊(Xᵢ)`, as the image of `awayι`, is the basic open set of `Xᵢ`. -/
 theorem image_awayι_top (i : Fin 2) : awayι R i ''ᵁ ⊤ = Proj.basicOpen 𝒜 (coord R i) := by

@@ -20,6 +20,8 @@ On the overlap, reciprocal coordinates give the same point. The evaluation maps 
 in the target ring and under extension of coefficients. The universal evaluations identify
 the base-change squares of the polynomial charts. An endomorphism of `ℙ¹_S` over `Spec S` that
 fixes the universal point of the second chart of the special fibre fixes the special fibre.
+Over a domain `R`, identifying `k(ℙ¹_R)` with `R(X)` turns the generic point into the universal
+point `X` of the first chart (`SpecMap_functionFieldEquiv_fromSpecStalk`).
 -/
 
 public section
@@ -327,5 +329,39 @@ lemma comp_eq_self_of_polynomialPoint_comp_eq {R S : Type u} [CommRing R] [CommR
     (projectiveLine S ↘ Spec (.of S))
   · rw [Category.assoc, hg]
   · rw [reassoc_of% key, hgX, key]
+
+section FunctionField
+
+variable [IsDomain R]
+
+/-- Identifying `k(ℙ¹_R)` with `R(X)` identifies the generic-point morphism `Spec k(ℙ¹_R) ⟶ ℙ¹_R`
+with the universal affine point `X` on the first polynomial chart. -/
+theorem SpecMap_functionFieldEquiv_fromSpecStalk :
+    Spec.map (CommRingCat.ofHom (functionFieldEquiv R).toRingHom) ≫
+        (projectiveLine R).fromSpecStalk (genericPoint (projectiveLine R)) =
+      polynomialPoint R (algebraMap R (RatFunc R)) 0 RatFunc.X := by
+  let hU := isAffineOpen_image_awayι_top R 0
+  have hmem : genericPoint (projectiveLine R) ∈ awayι R 0 ''ᵁ ⊤ :=
+    ((genericPoint_spec (projectiveLine R)).mem_open_set_iff (awayι R 0 ''ᵁ ⊤).isOpen).mpr
+      ⟨(Classical.arbitrary (awayι R 0 ''ᵁ ⊤)).val, trivial,
+        (Classical.arbitrary (awayι R 0 ''ᵁ ⊤)).property⟩
+  have hring : (projectiveLine R).germToFunctionField (awayι R 0 ''ᵁ ⊤) ≫
+      CommRingCat.ofHom (functionFieldEquiv R).toRingHom =
+      CommRingCat.ofHom (chartSectionsEquiv R 0).toRingHom ≫
+        CommRingCat.ofHom (algebraMap R[X] (RatFunc R)) :=
+    CommRingCat.hom_ext <| RingHom.ext fun a ↦ functionFieldEquiv_germToFunctionField R a
+  rw [← hU.fromSpecStalk_eq_fromSpecStalk hmem, IsAffineOpen.fromSpecStalk, ← Spec.map_comp_assoc]
+  -- `IsAffineOpen.fromSpecStalk` produces the germ into the stalk at the generic point, whose
+  -- composite with `functionFieldEquiv` is typed through `k(ℙ¹_R)`; `germToFunctionField` is the
+  -- reducible abbreviation for that germ, so `change` only retypes the middle object.
+  change Spec.map ((projectiveLine R).germToFunctionField (awayι R 0 ''ᵁ ⊤) ≫
+      CommRingCat.ofHom (functionFieldEquiv R).toRingHom) ≫ hU.fromSpec = _
+  rw [hring, Spec.map_comp_assoc, SpecMap_chartSectionsEquiv_fromSpec]
+  have halg : algebraMap R[X] (RatFunc R) =
+      Polynomial.eval₂RingHom (algebraMap R (RatFunc R)) RatFunc.X :=
+    Polynomial.ringHom_ext (fun r ↦ by simp) (by simp [RatFunc.algebraMap_X])
+  rw [halg, polynomialPoint_def]
+
+end FunctionField
 
 end TauCeti.AlgebraicGeometry.projectiveLine
