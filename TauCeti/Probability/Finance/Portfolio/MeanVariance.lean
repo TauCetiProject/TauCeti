@@ -75,6 +75,12 @@ theorem isFeasible_iff {μ : ι → ℝ} {r : ℝ} {w : ι → ℝ} :
     IsFeasible μ r w ↔ ∑ i, w i = 1 ∧ μ ⬝ᵥ w = r :=
   Iff.rfl
 
+/-- Unfolding lemma for `IsFrontier`. -/
+theorem isFrontier_def {S : Matrix ι ι ℝ} {μ : ι → ℝ} {r : ℝ} {w : ι → ℝ} :
+    IsFrontier S μ r w ↔
+      IsFeasible μ r w ∧ ∀ v, IsFeasible μ r v → w ⬝ᵥ S *ᵥ w ≤ v ⬝ᵥ S *ᵥ v :=
+  Iff.rfl
+
 /-- A frontier portfolio is a feasible point at which the variance is least on the feasible
 set. -/
 theorem isFrontier_iff_isMinOn {S : Matrix ι ι ℝ} {μ : ι → ℝ} {r : ℝ} {w : ι → ℝ} :
