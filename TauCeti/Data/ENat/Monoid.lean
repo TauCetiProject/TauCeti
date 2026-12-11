@@ -26,6 +26,7 @@ Additive cancellation fails in `WithBot ℕ∞` in general, because of `⊥` and
 * `ENat.WithBot.lt_natCast_of_add_one_eq`: if `c + 1 = k` with `k : ℕ`, then `c < k`.
 * `ENat.WithBot.le_iff_le_of_add_eq`: if `a + b = N = a' + b'` with `0 ≤ N < ⊤`, then
   `a ≤ a' ↔ b' ≤ b`.
+* `ENat.WithBot.add_lt_top_of_lt_top`: `x + y < ⊤` in `WithBot ℕ∞` when `x < ⊤` and `y < ⊤`.
 -/
 
 public section
@@ -62,5 +63,18 @@ theorem le_iff_le_of_add_eq {a b a' b' N : WithBot ℕ∞} (h : a + b = N) (h' :
   lift b' to ℕ using hab'.2
   norm_cast at hN hN' ⊢
   omega
+
+/-- Addition in `WithBot ℕ∞` stays strictly below `⊤` when both summands are below `⊤`.
+The converse fails because `⊥ + ⊤ = ⊥ < ⊤`. -/
+theorem add_lt_top_of_lt_top {x y : WithBot ℕ∞} (hx : x < ⊤) (hy : y < ⊤) : x + y < ⊤ := by
+  cases x with
+  | bot => simp [← WithBot.coe_top]
+  | coe x =>
+    cases y with
+    | bot => simp [← WithBot.coe_top]
+    | coe y =>
+      simp only [← WithBot.coe_add, ← WithBot.coe_top, WithBot.coe_lt_coe,
+        ENat.add_lt_top] at hx hy ⊢
+      exact ⟨hx, hy⟩
 
 end ENat.WithBot
