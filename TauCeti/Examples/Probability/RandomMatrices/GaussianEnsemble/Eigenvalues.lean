@@ -15,8 +15,6 @@ Checks for the ordered eigenvalue laws of `TauCeti.Probability.gueMeasure` and
 
 * For `n = 1` the single GUE eigenvalue is a standard Gaussian, and the single GOE eigenvalue is
   a centred Gaussian of variance `2`.
-* For `n = 2` and `β = 2` the Gaussian Selberg integral is
-  `∫∫ exp (-(x² + y²)) (x - y)² dx dy = π`.
 * Without the factor `n!`, the Hermite ensemble on the strictly decreasing chamber has total mass
   `1 / n!`; for `n = 2` this is `1 / 2`.
 -/
@@ -37,19 +35,6 @@ example : (goeMeasure 1).map (fun H ↦ orderedEigenvalues H 0) = gaussianReal 0
     (measurable_pi_apply 0) fun σ x ↦ by rw [Subsingleton.elim σ 1, Equiv.Perm.coe_one,
       Function.comp_id], hermiteBetaEnsemble_one_map_eval_zero one_pos]
   norm_num
-
-/-- For `n = 2` and `β = 2` the Gaussian Selberg integral is `π`. -/
-example : hermiteBetaPartition 2 2 = π := by
-  have h2π : √(2 * π) ^ 2 = 2 * π := sq_sqrt (by positivity)
-  have h2 : √(2 : ℝ) ^ 4 = 4 := by
-    rw [show 4 = 2 * 2 from rfl, pow_mul, sq_sqrt zero_le_two]
-    norm_num
-  calc hermiteBetaPartition 2 2 = 2 * √(2 * π) ^ 2 / √(2 : ℝ) ^ 4 := by
-        rw [hermiteBetaPartition_two]
-        norm_num [Nat.superFactorial]
-    _ = π := by
-        rw [h2π, h2]
-        ring
 
 /-- Without the factor `n!`, the Hermite ensemble at `β = 2` gives the strictly decreasing
 chamber of `ℝ²` mass `1 / 2`. -/

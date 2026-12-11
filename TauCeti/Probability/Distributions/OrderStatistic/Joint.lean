@@ -8,7 +8,6 @@ module
 public import TauCeti.Data.Fin.Tuple.OrderStatistic
 public import TauCeti.MeasureTheory.MeasurableSpace.StrictMono
 public import TauCeti.Probability.Distributions.Uniform.Basic
-import TauCeti.MeasureTheory.Constructions.Pi.Relabel
 import TauCeti.Probability.Independence.InfinitePi
 import TauCeti.Data.Fin.Tuple.Sort
 
@@ -54,7 +53,9 @@ theorem map_orderStatistics_pi_restrict_strictMono_comp [OpensMeasurableSpace α
     ((Measure.pi fun _ : Fin n ↦ μ).restrict {x | StrictMono (x ∘ σ)}).map
         (fun x i ↦ orderStatistic i x) =
       (Measure.pi fun _ : Fin n ↦ μ).restrict {x | StrictMono x} := by
-  have hperm := Measure.measurePreserving_comp_equiv_pi μ σ
+  have hperm : MeasurePreserving (fun x : Fin n → α ↦ x ∘ σ)
+      (Measure.pi fun _ : Fin n ↦ μ) (Measure.pi fun _ : Fin n ↦ μ) :=
+    measurePreserving_arrowCongr' (fun _ ↦ μ) (fun _ ↦ μ) σ.symm (.refl α) fun _ ↦ .id μ
   have hmono : MeasurableSet {x : Fin n → α | StrictMono x} := measurableSet_setOf_strictMono
   conv_rhs => rw [← hperm.map_eq, Measure.restrict_map hperm.measurable hmono]
   apply Measure.map_congr
@@ -120,8 +121,7 @@ theorem measure_inter_setOf_strictMono_comp_eq
       hcomp]
   -- Permuting the coordinates is a measurable equivalence, so no measurability of `S` is needed.
   have hemb (π : Equiv.Perm (Fin n)) : MeasurableEmbedding fun x : Fin n → α ↦ x ∘ π :=
-    MeasurableEquiv.coe_piCongrLeft_symm_const (α := α) π ▸
-      (MeasurableEquiv.piCongrLeft _ π.symm).measurableEmbedding
+    (MeasurableEquiv.arrowCongr' π.symm (.refl α)).measurableEmbedding
   rw [← hpre, (hρ _).measure_preimage_emb (hemb _)]
 
 /-- A measure invariant under all permutations of the coordinates, under which almost every

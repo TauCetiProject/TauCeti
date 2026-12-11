@@ -15,6 +15,7 @@ import TauCeti.Topology.Algebra.Module.Determinant
 import TauCeti.MeasureTheory.Measure.SelfAdjointMatrix.ChangeOfVariables
 import TauCeti.MeasureTheory.Measure.SelfAdjointMatrix.SimpleSpectrum
 import TauCeti.MeasureTheory.Integral.Prod.Basic
+import TauCeti.MeasureTheory.Measure.WithDensity
 import TauCeti.Topology.Instances.Matrix
 import TauCeti.Topology.Order.FiniteFamily
 
@@ -259,21 +260,25 @@ theorem measurable_selfAdjointConj_selfAdjointDiagonal :
   continuous_selfAdjointConj.measurable.comp
     ((selfAdjointDiagonal.continuous.measurable.comp measurable_fst).prodMk measurable_snd)
 
-private theorem lintegral_map_spectral {w : (Fin n → ℝ) → ℝ≥0∞} (hw : Measurable w)
-    {f : Herm → ℝ≥0∞}
-    (hf : AEMeasurable f ((((volume.restrict chamber).withDensity w).prod (haarProb Frames)).map
-      (fun p ↦ selfAdjointConj p.2 (selfAdjointDiagonal p.1)))) :
-    (∫⁻ A, f A ∂(((volume.restrict chamber).withDensity w).prod (haarProb Frames)).map
+private theorem lintegral_map_spectral {f : Herm → ℝ≥0∞}
+    (hf : AEMeasurable f
+      ((((volume.restrict chamber).withDensity fun d ↦
+        ENNReal.ofReal (|(vandermonde d).det| ^ Module.finrank ℝ 𝕜)).prod (haarProb Frames)).map
+          (fun p ↦ selfAdjointConj p.2 (selfAdjointDiagonal p.1)))) :
+    (∫⁻ A, f A ∂(((volume.restrict chamber).withDensity fun d ↦
+      ENNReal.ofReal (|(vandermonde d).det| ^ Module.finrank ℝ 𝕜)).prod (haarProb Frames)).map
         (fun p ↦ selfAdjointConj p.2 (selfAdjointDiagonal p.1))) =
-      ∫⁻ d in chamber, w d *
+      ∫⁻ d in chamber, ENNReal.ofReal (|(vandermonde d).det| ^ Module.finrank ℝ 𝕜) *
         ∫⁻ U : Frames, f (selfAdjointConj U (selfAdjointDiagonal d)) ∂haarProb Frames := by
-  let ρ : Measure (Fin n → ℝ) := (volume.restrict chamber).withDensity w
+  let ρ : Measure (Fin n → ℝ) := (volume.restrict chamber).withDensity fun d ↦
+    ENNReal.ofReal (|(vandermonde d).det| ^ Module.finrank ℝ 𝕜)
   let F (p : (Fin n → ℝ) × Frames) := selfAdjointConj p.2 (selfAdjointDiagonal p.1)
   have hF : Measurable F := measurable_selfAdjointConj_selfAdjointDiagonal
   have htest : AEMeasurable (fun p ↦ f (F p)) (ρ.prod (haarProb Frames)) :=
     hf.comp_quasiMeasurePreserving ⟨hF.aemeasurable, AbsolutelyContinuous.rfl⟩
   rw [lintegral_map' hf hF.aemeasurable, lintegral_prod _ htest,
-    lintegral_withDensity_eq_lintegral_mul₀' hw.aemeasurable htest.lintegral_prod_right']
+    lintegral_withDensity_eq_lintegral_mul₀' measurable_vandermonde_weight.aemeasurable
+      htest.lintegral_prod_right']
   rfl
 
 /-- Frobenius volume on self-adjoint matrices is a positive finite multiple of the pushforward of
@@ -287,8 +292,7 @@ theorem exists_volume_eq_smul_map_selfAdjointConj_diagonal :
           (fun p ↦ selfAdjointConj p.2 (selfAdjointDiagonal p.1)) := by
   obtain ⟨c, hc, h⟩ := exists_lintegral_selfAdjoint_spectral_measurable (n := n) (𝕜 := 𝕜)
   refine ⟨c, hc, Measure.ext_of_lintegral _ fun f hf ↦ ?_⟩
-  rw [lintegral_smul_measure, lintegral_map_spectral measurable_vandermonde_weight hf.aemeasurable,
-    smul_eq_mul]
+  rw [lintegral_smul_measure, lintegral_map_spectral hf.aemeasurable, smul_eq_mul]
   exact h f hf
 
 /-- For every Frobenius-almost-everywhere measurable nonnegative test, integrate over the
@@ -304,8 +308,7 @@ theorem exists_lintegral_selfAdjoint_spectral :
   refine ⟨c, hc, fun f hf ↦ ?_⟩
   rw [h] at hf
   rw [h, lintegral_smul_measure, smul_eq_mul,
-    lintegral_map_spectral measurable_vandermonde_weight
-      ((aemeasurable_smul_measure_iff hc.1.ne').mp hf)]
+    lintegral_map_spectral ((aemeasurable_smul_measure_iff hc.1.ne').mp hf)]
 
 /-- The ordered eigenvalues of `U diag(d) U⋆` recover `d` when `d` is decreasing. So if a
 measure on real tuples is carried by the decreasing tuples, the ordered eigenvalues of
@@ -335,21 +338,27 @@ theorem exists_withDensity_comp_orderedEigenvalues_eq_smul_map :
         c • (((volume.restrict chamber).withDensity fun d ↦
           ENNReal.ofReal (|(vandermonde d).det| ^ Module.finrank ℝ 𝕜) * h d).prod
             (haarProb Frames)).map fun p ↦ selfAdjointConj p.2 (selfAdjointDiagonal p.1) := by
-  obtain ⟨c, hc, hspec⟩ := exists_lintegral_selfAdjoint_spectral (n := n) (𝕜 := 𝕜)
-  refine ⟨c, hc, fun h hh ↦ Measure.ext_of_lintegral _ fun f hf ↦ ?_⟩
-  have hhA : Measurable fun A : Herm ↦ h (orderedEigenvalues A) :=
-    hh.comp continuous_orderedEigenvalues.measurable
-  rw [lintegral_withDensity_eq_lintegral_mul _ hhA hf, hspec _ (hhA.mul hf).aemeasurable,
-    lintegral_smul_measure, smul_eq_mul,
-    lintegral_map_spectral (w := fun d ↦ _ * h d) (measurable_vandermonde_weight.mul hh)
-      hf.aemeasurable]
-  congr 1
-  refine setLIntegral_congr_fun isOpen_setOf_strictAnti.measurableSet fun d hd ↦ ?_
-  have hconj : Measurable fun U : Frames ↦ f (selfAdjointConj U (selfAdjointDiagonal d)) :=
-    hf.comp (continuous_selfAdjointConj.comp (continuous_const.prodMk continuous_id)).measurable
-  simp only [Pi.mul_apply, orderedEigenvalues_selfAdjointConj,
-    orderedEigenvalues_selfAdjointDiagonal hd.antitone]
-  rw [lintegral_const_mul _ hconj, mul_assoc]
+  obtain ⟨c, hc, hvol⟩ := exists_volume_eq_smul_map_selfAdjointConj_diagonal (n := n) (𝕜 := 𝕜)
+  refine ⟨c, hc, fun h hh ↦ ?_⟩
+  -- Pull the weight back along `(d, U) ↦ U diag(d) U⋆`; on the chamber it only sees `d`.
+  have hchamber : ∀ᵐ d ∂(volume.restrict chamber).withDensity fun d : Fin n → ℝ ↦
+      ENNReal.ofReal (|(vandermonde d).det| ^ Module.finrank ℝ 𝕜), StrictAnti d :=
+    withDensity_absolutelyContinuous _ _ (ae_restrict_mem isOpen_setOf_strictAnti.measurableSet)
+  have hpull : (fun A : Herm ↦ h (orderedEigenvalues A)) ∘
+      (fun p : (Fin n → ℝ) × Frames ↦ selfAdjointConj p.2 (selfAdjointDiagonal p.1)) =ᵐ[
+        ((volume.restrict chamber).withDensity fun d ↦
+          ENNReal.ofReal (|(vandermonde d).det| ^ Module.finrank ℝ 𝕜)).prod (haarProb Frames)]
+        fun p ↦ h p.1 :=
+    (Measure.quasiMeasurePreserving_fst.ae hchamber).mono fun p hp ↦ by
+      simp only [Function.comp_apply, orderedEigenvalues_selfAdjointConj,
+        orderedEigenvalues_selfAdjointDiagonal hp.antitone]
+  rw [hvol, withDensity_smul_measure, ← Measure.map_withDensity_comp
+      measurable_selfAdjointConj_selfAdjointDiagonal.aemeasurable
+      (g := fun A ↦ h (orderedEigenvalues A))
+      (hh.comp continuous_orderedEigenvalues.measurable).aemeasurable,
+    withDensity_congr_ae hpull, ← prod_withDensity_left hh,
+    ← withDensity_mul _ measurable_vandermonde_weight hh]
+  rfl
 
 end Measure
 
