@@ -136,8 +136,10 @@ theorem localIndex_pos_of_isLittleO_of_norm_le {Ω : Set ℂ} (hΩ : IsOpen Ω) 
       o.localIndex_comap o Complex.finrank_real_complex O.isOpenEmbedding' IsOpenEmbedding.id
         (f := F) (g := f) (x := x) (Eventually.of_forall fun _ ↦ rfl)
   -- `F` is `A ∘ B` up to `o(B)` and `A` preserves orientation, so `F` has the local index of `B`.
+  -- By the definitions of `B` and `x`, `B x` is `b z₀`.
+  have hB₀ : B x = 0 := hb₀
   rw [← hF, (o.comap O.isOpenEmbedding').localIndex_eq_sign_det_mul_of_isLittleO o
-    Complex.finrank_real_complex (F := B) (show b z₀ = 0 from hb₀) hA.ne'
+    Complex.finrank_real_complex (F := B) hB₀ hA.ne'
     (hf.comp_tendsto (continuous_subtypeVal.tendsto x)), sign_pos hA, SignType.coe_one, one_mul]
   -- Near `z₀`, `b` vanishes only where `f` does, and it is a holomorphic function times a
   -- nonvanishing one by the similarity principle.

@@ -40,7 +40,10 @@ For a real-linear map `L : E → ℂ` on a complex module, the oriented area
 the complex line through `ξ`. If `L` is onto and its kernel is not a complex subspace, this area
 is negative for some `ξ` (`TauCeti.exists_im_conj_mul_apply_I_smul_neg`). For a real-linear map
 `L` of `ℂ` itself, the oriented area of the images of `c` and `I c` is `det L` times `|c|²`
-(`LinearMap.im_conj_apply_mul_apply_I_mul`).
+(`LinearMap.im_conj_apply_mul_apply_I_mul`). Consequently, if `E` is split into two copies of `ℂ`
+by `Du` and `W` intertwining `I` with some `J₀`, a real-linear `L : E → ℂ` vanishing on the line
+`Du` whose oriented area at a vector off that line is positive has positive determinant on the
+normal line `W` (`LinearMap.det_comp_pos_of_im_conj_mul_pos`).
 
 ## Provenance
 
@@ -224,5 +227,27 @@ theorem im_conj_apply_mul_apply_I_mul (L : ℂ →ₗ[ℝ] ℂ) (c : ℂ) :
   rw [h₁, h₂, TauCeti.im_conj_ofReal_mul_add_mul_ofReal_mul_add, det_complex, normSq_apply]
   simp only [mul_im, conj_re, conj_im]
   ring
+
+/-- **The orientation of the normal part of a map vanishing on a line.** Let `Du, W : ℂ → E` be
+real-linear with `(s, c) ↦ Du s + W c` onto and carrying multiplication by `I` to `J₀`. If a
+real-linear `L : E → ℂ` vanishes on the line `Du` and carries `n` and `J₀ n` to a positive basis
+of `ℂ`, `Im (conj (L n) L (J₀ n)) > 0`, for some `n` off that line, then its normal part `L ∘ W`
+preserves orientation. -/
+theorem det_comp_pos_of_im_conj_mul_pos {E : Type*} [AddCommGroup E] [Module ℝ E]
+    {Du W : ℂ →ₗ[ℝ] E} {J₀ : E →ₗ[ℝ] E} (hDuW : Function.Surjective (Du.coprod W))
+    (hJ : ∀ p : ℂ × ℂ, Du.coprod W (I • p) = J₀ (Du.coprod W p)) {L : E →ₗ[ℝ] ℂ}
+    (hL : L ∘ₗ Du = 0) {n : E} (hn : n ∉ Set.range Du)
+    (hLn : 0 < (conj (L n) * L (J₀ n)).im) : 0 < (L ∘ₗ W).det := by
+  obtain ⟨⟨s, c⟩, rfl⟩ := hDuW n
+  have hc : c ≠ 0 := by
+    rintro rfl
+    exact hn ⟨s, by simp⟩
+  have hLDu (t : ℂ) : L (Du t) = 0 := by simpa using LinearMap.congr_fun hL t
+  rw [← hJ] at hLn
+  simp only [coprod_apply, map_add, hLDu, zero_add, Prod.smul_snd, smul_eq_mul] at hLn
+  have h := (L ∘ₗ W).im_conj_apply_mul_apply_I_mul c
+  simp only [comp_apply] at h
+  rw [h] at hLn
+  exact (mul_pos_iff_of_pos_right (Complex.normSq_pos.2 hc)).1 hLn
 
 end LinearMap

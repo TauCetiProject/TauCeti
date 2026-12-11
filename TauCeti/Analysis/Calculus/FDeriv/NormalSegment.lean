@@ -192,11 +192,20 @@ theorem integral_clm_fderiv_eq_integral_fderiv_of_mem_normalSegmentDomain {H : T
   rw [← Function.comp_def, L.fderiv_comp_left (hf.differentiableAt (hΩ.mem_nhds (hq t ht))),
     ContinuousLinearMap.comp_apply]
 
+end HadamardNormalSegment
+
+end TauCeti
+
+namespace HasStrictFDerivAt
+
+variable {𝕜 E N G : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  [NormedAddCommGroup N] [NormedSpace 𝕜 N] [NormedAddCommGroup G] [NormedSpace 𝕜 G]
+
 /-- **Division by the normal coordinate to first order.** If `f` vanishes on the zero section near
 `(x, 0)` and has strict derivative `f'` at `(x, 0)`, then `f (z, w) = f' (0, w) + o(‖w‖)` as
 `(z, w) → (x, 0)`. -/
-theorem _root_.HasStrictFDerivAt.isLittleO_sub_apply_inr {f : E × N → G}
-    {f' : E × N →L[ℝ] G} {x : E} (hf : HasStrictFDerivAt f f' (x, 0))
+theorem isLittleO_sub_apply_inr {f : E × N → G}
+    {f' : E × N →L[𝕜] G} {x : E} (hf : HasStrictFDerivAt f f' (x, 0))
     (h₀ : ∀ᶠ z in 𝓝 x, f (z, 0) = 0) :
     (fun p : E × N ↦ f p - f' (0, p.2)) =o[𝓝 (x, 0)] fun p ↦ p.2 := by
   -- Compare `f p` with its value `0` at the foot `(p.1, 0)` of `p` on the zero section.
@@ -210,6 +219,4 @@ theorem _root_.HasStrictFDerivAt.isLittleO_sub_apply_inr {f : E × N → G}
     simp [hp, ← hsub]
   · exact Asymptotics.isBigO_of_le _ fun p ↦ by simp
 
-end HadamardNormalSegment
-
-end TauCeti
+end HasStrictFDerivAt

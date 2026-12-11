@@ -218,27 +218,6 @@ theorem zeroCharge_pos_of_cauchyRiemann {e : OpenPartialHomeomorph (ℂ × ℂ) 
 
 /-! ### Positivity of local intersection numbers -/
 
-/-- In adapted coordinates `(α, w) ↦ Du α + W w` intertwining `i` with `J₀`, the normal part `L ∘ W`
-of a real-linear map `L` vanishing on the tangent line `Du` preserves orientation if `L` carries
-`n` and `J₀ n` to a positive basis of `ℂ` for some `n` off the tangent line. -/
-private theorem det_comp_pos_of_im_conj_mul_pos {Du W : ℂ →L[ℝ] V} {J₀ : V →L[ℝ] V}
-    (hbij : Function.Bijective (Du.coprod W))
-    (hJ : ∀ p : ℂ × ℂ, Du.coprod W (I • p) = J₀ (Du.coprod W p)) {L : V →L[ℝ] ℂ}
-    (hL : L.comp Du = 0) {n : V} (hn : n ∉ Set.range Du)
-    (hLn : 0 < (conj (L n) * L (J₀ n)).im) : 0 < (L.comp W).det := by
-  obtain ⟨⟨s, c⟩, rfl⟩ := hbij.2 n
-  have hc : c ≠ 0 := by
-    rintro rfl
-    exact hn ⟨s, by simp⟩
-  have hLDu (t : ℂ) : L (Du t) = 0 := by simpa using DFunLike.congr_fun hL t
-  rw [← hJ] at hLn
-  simp only [ContinuousLinearMap.coprod_apply, map_add, hLDu, zero_add, Prod.smul_snd,
-    smul_eq_mul] at hLn
-  have h := (L.comp W : ℂ →ₗ[ℝ] ℂ).im_conj_apply_mul_apply_I_mul c
-  simp only [ContinuousLinearMap.coe_comp, ContinuousLinearMap.coe_coe, Function.comp_apply] at h
-  rw [h] at hLn
-  exact (mul_pos_iff_of_pos_right (Complex.normSq_pos.2 hc)).1 hLn
-
 /-- **Positivity of the local intersection number of two pseudoholomorphic discs.** Let `V` have
 real dimension four, let `u₀` be a `J`-holomorphic disc of class `C^ℓ`, `2 ≤ ℓ`, on an open
 `U ∋ a₀`, immersed at `a₀`, with `J` of class `C^ℓ` on an open `Ω ⊇ u₀ (U)`, and let `u` be a
@@ -300,11 +279,16 @@ theorem localIndex_pos_of_cauchyRiemann (hV : finrank ℝ V = 4)
   -- `L ∘ W` preserves orientation: `L` vanishes on the tangent line of `u₀`.
   have hL : L.comp (fderiv ℝ u₀ a₀) = 0 :=
     (hν.hasFDerivAt.comp a₀ hDu).unique
-      ((hasFDerivAt_const (0 : ℂ) a₀).congr_of_eventuallyEq (hν₀.mono fun a ha ↦ ha))
+      ((hasFDerivAt_const (0 : ℂ) a₀).congr_of_eventuallyEq
+        (hν₀.mono fun a ha ↦ by rwa [Function.comp_apply]))
   have hJW := coprod_holomorphicNormalFrame_apply_I_smul (W := W) (hsq a₀ ha₀) (hCR₀ a₀ ha₀)
-  rw [hΘ] at hJW
+  have hA : 0 < (L.comp W).det := by
+    rw [ContinuousLinearMap.det, ContinuousLinearMap.toLinearMap_comp]
+    exact LinearMap.det_comp_pos_of_im_conj_mul_pos (fun v ↦ by simpa using hbij.2 v)
+      (fun p ↦ by simpa [hΘ] using hJW p)
+      (by simpa using congr_arg ContinuousLinearMap.toLinearMap hL) hn hLn
   exact o.localIndex_pos_of_isLittleO_of_norm_le (b := fun z ↦ (e.symm (u z)).2)
-    isOpen_ball ((hcs.of_le hℓ₁).comp hur hmaps).snd hM hle (mem_ball_self hr) (by rw [hb₀])
-    (det_comp_pos_of_im_conj_mul_pos hbij hJW hL hn hLn) hfo hne
+    isOpen_ball ((hcs.of_le hℓ₁).comp hur hmaps).snd hM hle (mem_ball_self hr) (by rw [hb₀]) hA hfo
+    hne
 
 end TauCeti
