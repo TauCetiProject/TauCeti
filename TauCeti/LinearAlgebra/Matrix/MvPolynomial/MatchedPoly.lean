@@ -32,9 +32,9 @@ in the exponent is truncated.
 ## Attribution
 
 Adapted from `New.Rows.variableMinor`, `New.Rows.variableMinor_ne_zero` in
-`src/Lib/General/LinearAlgebra/MatrixPolynomials.lean`, `New.pairedDetProd` in
-`src/Lib/GLn/SchurModule/GramMatrix.lean`, and `New.Rows.matchedPoly`,
-`New.Rows.matchedPoly_smul` in `src/New/Determinant/Exchange/ExplicitMatching.lean` of
+`grh/src/Lib/General/LinearAlgebra/MatrixPolynomials.lean`, `New.pairedDetProd` in
+`grh/src/Lib/GLn/SchurModule/GramMatrix.lean`, and `New.Rows.matchedPoly`,
+`New.Rows.matchedPoly_smul` in `grh/src/New/Determinant/Exchange/ExplicitMatching.lean` of
 [grh-lean](https://github.com/lsernau/grh-lean/tree/72fead102f663d5c7a407964a13dc0cf9d977207)
 at revision `72fead102f663d5c7a407964a13dc0cf9d977207` (Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
