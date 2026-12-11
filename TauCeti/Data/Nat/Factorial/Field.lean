@@ -30,7 +30,8 @@ transport along `algebraMap K A` from a semifield `K` to a `K`-algebra `A`, whic
 inverses: this is the form in which the reciprocals occur in polynomial families over a
 `ℚ`-algebra.
 
-In an ordered semifield the reciprocals `1 / k!` are positive, so for `x ≥ 0` the partial sums
+In a linearly ordered `K`-algebra the images of the reciprocals `1 / k!` lie in the unit interval.
+In an ordered semifield the reciprocals are positive, so for `x ≥ 0` the partial sums
 `∑_(k ≤ n) x ^ k / k!` of the exponential series are positive.
 
 ## Main results
@@ -41,6 +42,8 @@ In an ordered semifield the reciprocals `1 / k!` are positive, so for `x ≥ 0` 
   `algebraMap K A (1 / n!) = algebraMap K A (1 / (n + 1)!) * (n + 1)`.
 * `Nat.natCast_factorial_mul_algebraMap_one_div`, `Nat.algebraMap_one_div_mul_natCast_factorial`:
   in a `K`-algebra, `n!` and `algebraMap K A (1 / n!)` are inverse to each other.
+* `Nat.algebraMap_one_div_factorial_mem_Icc`: in a linearly ordered `K`-algebra,
+  `algebraMap K A (1 / n!) ∈ Set.Icc 0 1`.
 * `TauCeti.sum_range_succ_pow_div_factorial_pos`: in an ordered semifield, the partial sum
   `∑_(k ≤ n) x ^ k / k!` of the exponential series is positive for `x ≥ 0`.
 -/
