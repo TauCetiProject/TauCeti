@@ -41,7 +41,8 @@ theorem characterConjugationRepresentation_apply_mem_compactPrymCohomology
     (MulAut.conjNormal x⁻¹ k : Orientable g n) k).trans hk
 
 /-- The deck action preserves compact cohomology. -/
-theorem prymDeckRepresentation_apply_mem_compactPrymCohomology (hφ : Function.Surjective φ)
+theorem kerCharacterConjugationRepresentation_apply_mem_compactPrymCohomology
+    (hφ : Function.Surjective φ)
     {f : φ.kerCharacters R} (hf : f ∈ compactPrymCohomology φ R) (h : H) :
     φ.kerCharacterConjugationRepresentation R R hφ h f ∈ compactPrymCohomology φ R := by
   obtain ⟨x, rfl⟩ := hφ h
@@ -52,7 +53,7 @@ theorem prymDeckRepresentation_apply_mem_compactPrymCohomology (hφ : Function.S
 noncomputable def compactPrymDeckRepresentation (hφ : Function.Surjective φ) :
     Representation R H (compactPrymCohomology φ R) :=
   (φ.kerCharacterConjugationRepresentation R R hφ).subrepresentation (compactPrymCohomology φ R)
-    (fun h _ hf ↦ prymDeckRepresentation_apply_mem_compactPrymCohomology φ R hφ hf h)
+    (fun h _ hf ↦ kerCharacterConjugationRepresentation_apply_mem_compactPrymCohomology φ R hφ hf h)
 
 /-- The compact deck representation is the restriction of the action on all kernel characters. -/
 @[simp]
