@@ -10,7 +10,7 @@ public import TauCeti.Analysis.PDE.Parabolic.Holder.Iterated.Solvability
 public import TauCeti.Analysis.PDE.Parabolic.Holder.Iterated.SpaceIndependent
 import Mathlib.Analysis.SpecialFunctions.SmoothTransition
 import TauCeti.Analysis.Matrix.QuadraticBounds
-import TauCeti.Analysis.PDE.Parabolic.Holder.PositiveTime
+import TauCeti.Analysis.PDE.Parabolic.Holder.PositiveTime.Basic
 
 /-!
 # Parabolic Schauder estimates at positive times, at every order

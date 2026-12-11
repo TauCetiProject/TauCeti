@@ -23,6 +23,13 @@ public import Mathlib.GroupTheory.Perm.Fin
   inversion in a cyclic group of order `n` is the `(n - 1)`-st power.
 * `ZMod.sum_eq_zero_of_forall_neg_mem`: for odd `n`, a finite set of residues modulo `n` that is
   stable under negation sums to zero, since its sum is its own negative and `2` is invertible.
+* `ZMod.val_add_cases`: the representative of `a + b` in `[0, n)` is `a.val + b.val`, reduced once
+  by `n` when that sum reaches `n`. It packages `ZMod.val_add_of_lt` and `ZMod.val_add_val_of_le`
+  as one disjunction of linear facts, the form `omega` uses for residues with a variable modulus.
+* `ZMod.val_neg_of_val_ne_zero`, `ZMod.val_neg_one_eq_sub_one`: the representative of `-a` is
+  `n - a.val` when `a.val ≠ 0`, and that of `-1` is `n - 1`. They restate
+  `ZMod.val_neg_of_ne_zero` and `ZMod.val_neg_one` with a hypothesis on the representative instead
+  of a `NeZero a` instance, and for any modulus `n ≠ 0` instead of one written `m.succ`.
 -/
 
 public section
@@ -54,5 +61,25 @@ theorem sum_eq_zero_of_forall_neg_mem {n : ℕ} (hn : Odd n) {s : Finset (ZMod n
     Finset.sum_nbij' (fun x ↦ -x) (fun x ↦ -x) hs hs (by simp) (by simp) (by simp)
   rw [Finset.sum_neg_distrib, eq_neg_iff_add_eq_zero] at h
   exact (add_self_eq_zero_iff_eq_zero hn).1 h
+
+/-- The representative of `a + b` is `a.val + b.val`, reduced once by `n` when that sum reaches
+`n`. -/
+theorem val_add_cases {n : ℕ} [NeZero n] (a b : ZMod n) :
+    ((a + b).val = a.val + b.val ∧ a.val + b.val < n) ∨
+      ((a + b).val + n = a.val + b.val ∧ n ≤ a.val + b.val) := by
+  rcases lt_or_ge (a.val + b.val) n with h | h
+  · exact .inl ⟨val_add_of_lt h, h⟩
+  · exact .inr ⟨(val_add_val_of_le h).symm, h⟩
+
+/-- The representative of `-a` is `n - a.val` when `a` has nonzero representative. -/
+theorem val_neg_of_val_ne_zero {n : ℕ} [NeZero n] {a : ZMod n} (ha : a.val ≠ 0) :
+    (-a).val = n - a.val :=
+  have : NeZero a := ⟨fun h ↦ ha (by rw [h, val_zero])⟩
+  val_neg_of_ne_zero a
+
+/-- The representative of `-1` is `n - 1`. -/
+theorem val_neg_one_eq_sub_one {n : ℕ} [NeZero n] : (-1 : ZMod n).val = n - 1 := by
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (NeZero.ne n)
+  exact val_neg_one m
 
 end ZMod

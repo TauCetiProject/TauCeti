@@ -6,12 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.DirectSum.PiDegree
+public import TauCeti.Algebra.Homology.CochainComplex.Offset
 public import TauCeti.Algebra.Homology.GradedCochainComplex
 public import TauCeti.LinearAlgebra.Pi.RestrictProj
+public import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 public import Mathlib.Algebra.Homology.ShortComplex.ShortExact
 public import Mathlib.Order.Interval.Set.OrdConnected
 import Mathlib.Algebra.Homology.HomologicalComplexAbelian
-import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 
 /-!
 # Complexes on a product filtered by a value on the generators
@@ -39,6 +40,14 @@ the motivating example. This file filters such data by values.
   the sublevel of `a`, the sublevel of `b` and the band between them is short exact
   (`TauCeti.ValueFilteredChainData.bandSequence_shortExact`). When all values in a set agree, its
   complex has zero differential (`TauCeti.ValueFilteredChainData.complexOn_d_eq_zero`).
+* **Comparison along a linear equivalence.** A linear equivalence `Φ` between the products of the
+  modules of two value-filtered chain data, commuting with the projections onto the chains with
+  values in `s`, shifting the degree by a constant `m` and intertwining the differentials,
+  identifies the cohomology in degree `i` of the complex of the first with values in `s` with the
+  cohomology in degree `i + m` of the complex of the second
+  (`TauCeti.ValueFilteredChainData.complexOnHomologyEquivOfLinearEquiv`). Reading Morse cochains of
+  `f` as Morse chains of `-f` is such an equivalence, with `m = -n` on a manifold of dimension `n`,
+  which gives Poincaré–Lefschetz duality for the bands of a Morse function.
 
 The projection onto the chains with values in `s` is the projection `TauCeti.restrictProj` onto the
 generators with value in `s`, with classical decidability.
@@ -58,6 +67,9 @@ generators with value in `s`, with classical decidability.
   a larger sublevel and the band between them.
 * `TauCeti.ValueFilteredChainData.complexOn_d_eq_zero`: with a single value, the differential
   vanishes.
+* `TauCeti.ValueFilteredChainData.complexOnHomOfLinearEquiv`,
+  `TauCeti.ValueFilteredChainData.complexOnHomologyEquivOfLinearEquiv`: the comparison along a
+  linear equivalence, degreewise and on cohomology.
 
 ## References
 
@@ -491,6 +503,136 @@ theorem bandSequence_shortExact {a b : α} (hab : a ≤ b) : (D.bandSequence hab
     ((ShortComplex.moduleCat_exact_iff _).2 (D.exists_complexOnInclusion_f_eq hab _ _ n))
     ((ModuleCat.mono_iff_injective _).2 (D.complexOnInclusion_f_injective _ _ n))
     ((ModuleCat.epi_iff_surjective _).2 (D.complexOnRestriction_f_surjective _ _ n))
+
+end ValueFilteredChainData
+
+/-! ### Comparison along a linear equivalence -/
+
+namespace ValueFilteredChainData
+
+universe u v
+
+variable {R : Type*} [Ring R] {ι ι' : Type u} {N : ι → Type v} {N' : ι' → Type v}
+  [∀ i, AddCommGroup (N i)] [∀ i, Module R (N i)] [∀ i, AddCommGroup (N' i)]
+  [∀ i, Module R (N' i)] {α : Type*} [LinearOrder α] {D : ValueFilteredChainData R N α}
+  {D' : ValueFilteredChainData R N' α} {Φ : (∀ i, N i) ≃ₗ[R] ∀ i, N' i} {m : ℤ} {s : Set α}
+  -- `Φ` commutes with the projections onto the chains with values in `s`, shifts the degree by `m`,
+  -- and intertwines the differentials.
+  (hres : ∀ c, Φ (D.restrict s c) = D'.restrict s (Φ c))
+  (hdeg : ∀ n c, Φ c ∈ piDegreePiece R N' D'.degree (n + m) ↔ c ∈ piDegreePiece R N D.degree n)
+  (hd : ∀ c, Φ (D.d c) = D'.d (Φ c))
+
+include hres in
+/-- A linear equivalence commuting with the projections onto the chains with values in `s`
+preserves the chains with values in `s`. -/
+theorem apply_mem_chainsOn_iff {c : ∀ i, N i} :
+    Φ c ∈ D'.chainsOn s ↔ c ∈ D.chainsOn s := by
+  rw [← restrict_eq_self_iff, ← restrict_eq_self_iff, ← hres, Φ.injective.eq_iff]
+
+include hres hdeg in
+/-- A linear equivalence commuting with the projections onto the chains with values in `s` and
+shifting the degree by `m` sends the chains of degree `n` with values in `s` onto those of degree
+`n + m`. -/
+theorem apply_mem_gradingOn_iff {n : ℤ} {c : ∀ i, N i} :
+    Φ c ∈ D'.gradingOn s (n + m) ↔ c ∈ D.gradingOn s n := by
+  rw [mem_gradingOn_iff, mem_gradingOn_iff, hdeg, apply_mem_chainsOn_iff hres]
+
+include hres hd in
+/-- A linear equivalence commuting with the projections onto the chains with values in `s` and
+with the differentials commutes with the differentials with values in `s`. -/
+theorem apply_boundaryOn (c : ∀ i, N i) :
+    Φ (D.boundaryOn s c) = D'.boundaryOn s (Φ c) := by
+  rw [boundaryOn_apply, boundaryOn_apply, hres, hd]
+
+variable [s.OrdConnected]
+
+include hres hdeg in
+/-- The chains read by `Φ` from the term of degree `i` of the complex of `D` with values in `s` lie
+in degree `j` of the complex of `D'` when `i + m = j`. -/
+private theorem apply_complexOnXEquiv_mem_gradingOn {i j : ℤ} (hij : i + m = j)
+    (c : (D.complexOn s).X i) :
+    (Φ.toLinearMap ∘ₗ (D.gradingOn s i).subtype ∘ₗ (D.complexOnXEquiv s i).toLinearMap) c ∈
+      D'.gradingOn s j := by
+  subst hij
+  exact (apply_mem_gradingOn_iff hres hdeg).2 (D.complexOnXEquiv s i c).property
+
+variable (Φ) in
+/-- **The comparison along a linear equivalence, degreewise.** For a linear equivalence `Φ`
+commuting with the projections onto the chains with values in `s` and shifting the degree by `m`,
+the map from the term of degree `i` of the complex of `D` with values in `s` to the term of
+degree `j` of the complex of `D'` with values in `s`: when `i + m = j` it is `Φ`, and otherwise it
+is zero. It is `TauCeti.gradedCochainComplexHomOfMem` for the maps `Φ` on chains. -/
+noncomputable def complexOnHomOfLinearEquiv (i j : ℤ) :
+    (D.complexOn s).X i ⟶ (D'.complexOn s).X j :=
+  gradedCochainComplexHomOfMem
+    (fun i ↦ Φ.toLinearMap ∘ₗ (D.gradingOn s i).subtype ∘ₗ (D.complexOnXEquiv s i).toLinearMap)
+    (apply_complexOnXEquiv_mem_gradingOn hres hdeg) i j
+
+/-- When `i + m = j`, the degreewise comparison `complexOnHomOfLinearEquiv` is `Φ` on chains. -/
+@[simp]
+theorem complexOnXEquiv_complexOnHomOfLinearEquiv {i j : ℤ} (hij : i + m = j)
+    (c : (D.complexOn s).X i) :
+    (D'.complexOnXEquiv s j ((complexOnHomOfLinearEquiv Φ hres hdeg i j).hom c) : ∀ i, N' i) =
+      Φ (D.complexOnXEquiv s i c) :=
+  gradedCochainComplexXEquiv_gradedCochainComplexHomOfMem _
+    (apply_complexOnXEquiv_mem_gradingOn hres hdeg) hij c
+
+/-- Outside the degrees `i + m = j`, the degreewise comparison `complexOnHomOfLinearEquiv` is
+zero. -/
+theorem complexOnHomOfLinearEquiv_eq_zero {i j : ℤ} (hij : i + m ≠ j) :
+    complexOnHomOfLinearEquiv Φ hres hdeg i j = 0 :=
+  gradedCochainComplexHomOfMem_eq_zero _ (apply_complexOnXEquiv_mem_gradingOn hres hdeg) hij
+
+include hd in
+/-- **The comparison along a linear equivalence commutes with the differentials.** -/
+theorem d_comp_complexOnHomOfLinearEquiv {i i' j j' : ℤ} (hi : i + 1 = i') (hj : j + 1 = j') :
+    (D.complexOn s).d i i' ≫ complexOnHomOfLinearEquiv Φ hres hdeg i' j' =
+      complexOnHomOfLinearEquiv Φ hres hdeg i j ≫ (D'.complexOn s).d j j' :=
+  d_comp_gradedCochainComplexHomOfMem _ (apply_complexOnXEquiv_mem_gradingOn hres hdeg)
+    (fun i c ↦ by
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Submodule.subtype_apply]
+      rw [complexOnXEquiv_d_of_add_one_eq _ _ rfl, apply_boundaryOn hres hd]) hi hj
+
+/-- **The comparison along a linear equivalence is an isomorphism in degrees `i + m = j`.** -/
+theorem isIso_complexOnHomOfLinearEquiv {i j : ℤ} (hij : i + m = j) :
+    IsIso (complexOnHomOfLinearEquiv Φ hres hdeg i j) :=
+  isIso_gradedCochainComplexHomOfMem _ (apply_complexOnXEquiv_mem_gradingOn hres hdeg)
+    (fun i ↦ Φ.injective.comp (D.coe_complexOnXEquiv_injective s i))
+    (fun {i _} hij c hc ↦ by
+      subst hij
+      refine ⟨(D.complexOnXEquiv s i).symm ⟨Φ.symm c, (apply_mem_gradingOn_iff hres hdeg).1 ?_⟩, ?_⟩
+      · rwa [LinearEquiv.apply_symm_apply]
+      · simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply,
+          Submodule.subtype_apply])
+    hij
+
+/-- **Comparison of cohomology along a linear equivalence.** Let `s` be an order-connected set and
+`Φ` a linear equivalence between the products of the modules of two value-filtered chain data `D`
+and `D'`, commuting with the projections onto the chains with values in `s`, shifting the degree by
+`m` and intertwining the differentials. Then for `i + m = j`, `Φ` identifies the cohomology in
+degree `i` of the complex of `D` with values in `s` with the cohomology in degree `j` of the complex
+of `D'` with values in `s`. -/
+noncomputable def complexOnHomologyEquivOfLinearEquiv {i j : ℤ} (hij : i + m = j) :
+    (D.complexOn s).homology i ≃ₗ[R] (D'.complexOn s).homology j :=
+  (CochainComplex.homologyIsoOfOffsetInt _ _ (complexOnHomOfLinearEquiv Φ hres hdeg)
+    (d_comp_complexOnHomOfLinearEquiv hres hdeg hd)
+    (fun _ _ ↦ isIso_complexOnHomOfLinearEquiv hres hdeg) hij).toLinearEquiv
+
+/-- **The comparison of cohomology along a linear equivalence on classes.** For `i + m = j`,
+`complexOnHomologyEquivOfLinearEquiv` sends the class of a cocycle `x` to the class of the cocycle
+`Φ x`. -/
+theorem complexOnHomologyEquivOfLinearEquiv_homologyπ {i j : ℤ} (hij : i + m = j)
+    (x : (D.complexOn s).cycles i) :
+    complexOnHomologyEquivOfLinearEquiv hres hdeg hd hij ((D.complexOn s).homologyπ i x) =
+      (D'.complexOn s).homologyπ j ((D'.complexOn s).liftCycles
+        ((D.complexOn s).iCycles i ≫ complexOnHomOfLinearEquiv Φ hres hdeg i j) (j + 1)
+          (by simp) (by
+            rw [Category.assoc, ← d_comp_complexOnHomOfLinearEquiv hres hdeg hd rfl rfl,
+              HomologicalComplex.iCycles_d_assoc, zero_comp]) x) := by
+  rw [complexOnHomologyEquivOfLinearEquiv, Iso.toLinearEquiv_apply, ← ConcreteCategory.comp_apply,
+    ← ConcreteCategory.comp_apply]
+  exact ConcreteCategory.congr_hom (CochainComplex.homologyπ_comp_homologyIsoOfOffsetInt_hom
+    _ _ _ _ _ _) x
 
 end ValueFilteredChainData
 

@@ -15,7 +15,7 @@ import TauCeti.Analysis.Distribution.TemperedDistribution.DyadicSymbol
 import TauCeti.Analysis.Distribution.TemperedDistribution.FourierMultiplier
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.PDE.HeatKernel.CarlesonEstimate
-import TauCeti.Analysis.PDE.HeatKernel.DyadicTimes
+import TauCeti.Analysis.PDE.HeatKernel.Dyadic.Times
 import TauCeti.Analysis.PDE.HeatKernel.TemperedDistribution
 import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.MeasureTheory.Function.Lp.Norm

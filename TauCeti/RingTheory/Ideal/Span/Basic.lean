@@ -9,7 +9,7 @@ public import Mathlib.Algebra.Ring.Subring.Defs
 public import Mathlib.Data.SubtypeNeLift
 public import Mathlib.RingTheory.Ideal.Maps
 public import Mathlib.RingTheory.Ideal.Span
-import Mathlib.Algebra.Algebra.Bilinear
+public import Mathlib.SetTheory.Cardinal.Finite
 import Mathlib.Algebra.Module.Submodule.EqLocus
 
 /-!
@@ -38,7 +38,15 @@ a ring homomorphism out of `O` with kernel `ϖ O` vanishes at `x` exactly when `
   every `x ∈ T`, then `s = t`.
 * `Ideal.span_range_subtypeNeLift_one_eq_top`: extending a family by `1` at one index generates the
   unit ideal.
+* `Ideal.span_range_sq_sub_self_eq_top_of_natCard_ne_two`: in a division ring with more than two
+  elements, the elements `v ^ 2 - v` generate the unit ideal.
 * `Ideal.span_singleton_le_comap_span_singleton`: `(a) ≤ f⁻¹ (f a)` for a ring homomorphism `f`.
+* `Submodule.eq_of_forall_smul_eq_of_span_eq_top`: if `T` generates the unit ideal and
+  `x • m = x • m'` for every `x ∈ T`, then `m = m'`.
+* `LinearMap.existsUnique_eq_mul_of_span_range_eq_top`: if the values of a `σ`-semilinear map
+  `f : I → R'` on an ideal generate the unit ideal, then `σ a = θ * f a` on `I` for a unique `θ`.
+* `RingHom.map_eq_mul_of_span_range_eq_top`: a ring homomorphism intertwining two such maps up to
+  a factor `u` carries the first `θ` to `u` times the second.
 * `TauCeti.mem_span_singleton_iff_inv_mul_mem`: `x ∈ ϖ O ↔ ϖ⁻¹ x ∈ O` for a unit `ϖ` in a
   subring `O`.
 * `TauCeti.map_eq_zero_iff_inv_mul_mem`: `π x = 0 ↔ ϖ⁻¹ x ∈ O` for a ring homomorphism `π` out
@@ -74,20 +82,26 @@ theorem span_singleton_natCast_le_of_dvd {R : Type*} [CommSemiring R] {m n : ℕ
     span {(n : R)} ≤ span {(m : R)} :=
   span_singleton_le_span_singleton.mpr (Nat.cast_dvd_cast h)
 
-/-- In a commutative semiring, an element is determined by its products with the elements of a set
-generating the unit ideal: if `s * x = t * x` for every `x ∈ T` and `Ideal.span T = ⊤`, then
-`s = t`. -/
-theorem eq_of_forall_mul_eq_of_span_eq_top {R : Type*} [CommSemiring R] {T : Set R}
-    (hT : span T = ⊤) {s t : R} (h : ∀ x ∈ T, s * x = t * x) : s = t := by
-  have hle : span T ≤ LinearMap.eqLocus (LinearMap.mulLeft R s) (LinearMap.mulLeft R t) :=
-    span_le.mpr fun x hx ↦ LinearMap.mem_eqLocus.mpr (by simpa using h x hx)
-  simpa using LinearMap.mem_eqLocus.mp (hle (hT ▸ Submodule.mem_top : (1 : R) ∈ span T))
-
 /-- Extending a family by `1` at `i` produces a family whose ideal span is `⊤`. -/
 theorem span_range_subtypeNeLift_one_eq_top {R ι : Type*} [Semiring R] [DecidableEq ι] (i : ι)
     (x : {j : ι // j ≠ i} → R) :
     span (Set.range (Function.subtypeNeLift i x (1 : R))) = ⊤ :=
   eq_top_of_isUnit_mem _ (subset_span ⟨i, by simp⟩) isUnit_one
+
+/-- In a division ring with more than two elements, the elements `v ^ 2 - v` generate the unit
+ideal: some `v` is neither `0` nor `1`, and then `v ^ 2 - v = v * (v - 1)` is a unit. -/
+theorem span_range_sq_sub_self_eq_top_of_natCard_ne_two {K : Type*} [DivisionRing K]
+    (hK : Nat.card K ≠ 2) : span (Set.range fun v : K ↦ v ^ 2 - v) = ⊤ := by
+  obtain ⟨v, hv0, hv1⟩ : ∃ v : K, v ≠ 0 ∧ v ≠ 1 := by
+    by_contra! h
+    refine hK (Nat.card_eq_two_iff.mpr ⟨0, 1, zero_ne_one, Set.eq_univ_of_forall fun v ↦ ?_⟩)
+    by_cases hv : v = 0
+    · exact Or.inl hv
+    · exact Or.inr (h v hv)
+  have hv : v ^ 2 - v ≠ 0 := by
+    rw [pow_two, ← mul_sub_one]
+    exact mul_ne_zero hv0 (sub_ne_zero.mpr hv1)
+  exact eq_top_of_isUnit_mem _ (subset_span ⟨v, rfl⟩) (IsUnit.mk0 _ hv)
 
 /-- A ring homomorphism `f` maps the principal ideal `(a)` into `(f a)`, so `(a)` lies in the
 preimage of `(f a)`. This is the inclusion needed to form `Ideal.quotientMap (span {f a}) f`. -/
@@ -96,6 +110,72 @@ theorem span_singleton_le_comap_span_singleton {R S F : Type*} [Semiring R] [Sem
   (span_singleton_le_iff_mem _).mpr (mem_comap.mpr (mem_span_singleton_self _))
 
 end Ideal
+
+/-- An element of a module is determined by its multiples by any set generating the unit ideal. -/
+theorem Submodule.eq_of_forall_smul_eq_of_span_eq_top {R M : Type*} [Semiring R] [AddCommMonoid M]
+    [Module R M] {T : Set R} (hT : Ideal.span T = ⊤) {m m' : M} (h : ∀ x ∈ T, x • m = x • m') :
+    m = m' := by
+  have hle : Ideal.span T ≤
+      LinearMap.eqLocus (LinearMap.toSpanSingleton R M m) (LinearMap.toSpanSingleton R M m') :=
+    Ideal.span_le.mpr fun x hx ↦ LinearMap.mem_eqLocus.mpr (by simpa using h x hx)
+  simpa using LinearMap.mem_eqLocus.mp (hle (hT ▸ Submodule.mem_top : (1 : R) ∈ Ideal.span T))
+
+/-- In a commutative semiring, an element is determined by its products with the elements of a set
+generating the unit ideal: if `s * x = t * x` for every `x ∈ T` and `Ideal.span T = ⊤`, then
+`s = t`. -/
+theorem Ideal.eq_of_forall_mul_eq_of_span_eq_top {R : Type*} [CommSemiring R] {T : Set R}
+    (hT : Ideal.span T = ⊤) {s t : R} (h : ∀ x ∈ T, s * x = t * x) : s = t :=
+  Submodule.eq_of_forall_smul_eq_of_span_eq_top hT fun x hx ↦ by
+    simpa [smul_eq_mul, mul_comm] using h x hx
+
+/-- If the values of a `σ`-semilinear map `f : I → R'` on an ideal `I` of `R` generate the unit
+ideal of `R'`, there is a unique `θ ∈ R'` with `σ a = θ * f a` for every `a ∈ I`. This is the
+constant of a frame, whose divided Frobenius `f` satisfies `σ a = θ * f a`. -/
+theorem LinearMap.existsUnique_eq_mul_of_span_range_eq_top {R R' : Type*} [CommSemiring R]
+    [CommSemiring R'] {σ : R →+* R'} {I : Ideal R} (f : I →ₛₗ[σ] R')
+    (hf : Ideal.span (Set.range f) = ⊤) : ∃! θ : R', ∀ a : I, σ a = θ * f a := by
+  -- Every `y` in the span of the values satisfies `σ a * y = t * f a` for some `t`; take `y = 1`.
+  have key (y : R') (hy : y ∈ Ideal.span (Set.range f)) :
+      ∃ t : R', ∀ a : I, σ a * y = t * f a := by
+    induction hy using Submodule.span_induction with
+    | mem y hy =>
+      obtain ⟨b, rfl⟩ := hy
+      refine ⟨σ b, fun a ↦ ?_⟩
+      have h := f.map_smulₛₗ (a : R) b
+      rw [show (a : R) • b = (b : R) • a from Subtype.ext (mul_comm _ _), f.map_smulₛₗ] at h
+      simpa only [smul_eq_mul] using h.symm
+    | zero => exact ⟨0, fun a ↦ by simp⟩
+    | add y z _ _ hy hz =>
+      obtain ⟨t, ht⟩ := hy
+      obtain ⟨s, hs⟩ := hz
+      exact ⟨t + s, fun a ↦ by rw [mul_add, ht, hs, add_mul]⟩
+    | smul c y _ hy =>
+      obtain ⟨t, ht⟩ := hy
+      exact ⟨c * t, fun a ↦ by rw [smul_eq_mul, mul_left_comm, ht, mul_assoc]⟩
+  obtain ⟨θ, hθ⟩ := key 1 (hf ▸ Submodule.mem_top)
+  simp only [mul_one] at hθ
+  refine ⟨θ, hθ, fun θ' hθ' ↦ Ideal.eq_of_forall_mul_eq_of_span_eq_top hf ?_⟩
+  rintro _ ⟨a, rfl⟩
+  rw [← hθ', hθ]
+
+/-- Let `f : I →ₛₗ[σ] R` and `f' : I' →ₛₗ[σ'] R'` be semilinear maps on ideals with
+`σ a = θ * f a` and `σ' a = θ' * f' a`, the values of `f` generating the unit ideal. A ring
+homomorphism `α : R →+* R'` carrying `I` into `I'`, with `α ∘ σ = σ' ∘ α` and
+`f' ∘ α = u * (α ∘ f)` on `I`, carries `θ` to `u * θ'`. This is how a homomorphism of frames acts
+on their frame constants. -/
+theorem RingHom.map_eq_mul_of_span_range_eq_top {R R' : Type*} [CommSemiring R] [CommSemiring R']
+    (α : R →+* R') {σ : R →+* R} {σ' : R' →+* R'} {I : Ideal R} {I' : Ideal R'}
+    {f : I →ₛₗ[σ] R} {f' : I' →ₛₗ[σ'] R'} (hf : Ideal.span (Set.range f) = ⊤)
+    (hα : ∀ a ∈ I, α a ∈ I') (hσ : ∀ s, α (σ s) = σ' (α s)) {u : R'}
+    (hu : ∀ a : I, f' ⟨α a, hα a a.property⟩ = u * α (f a)) {θ : R} {θ' : R'}
+    (hθ : ∀ a : I, σ a = θ * f a) (hθ' : ∀ a : I', σ' a = θ' * f' a) : α θ = u * θ' := by
+  have hspan : Ideal.span (Set.range fun a : I ↦ α (f a)) = ⊤ := by
+    have := congrArg (Ideal.map α) hf
+    rwa [Ideal.map_span, Ideal.map_top, ← Set.range_comp] at this
+  refine Ideal.eq_of_forall_mul_eq_of_span_eq_top hspan (Set.forall_mem_range.mpr fun a ↦ ?_)
+  have h := congrArg α (hθ a)
+  rw [map_mul, hσ, hθ' ⟨α a, hα a a.property⟩, hu] at h
+  rw [← h, mul_left_comm, mul_assoc]
 
 /-- A minimal nonzero ideal is spanned by any of its nonzero elements. -/
 theorem IsAtom.span_singleton_eq {R : Type*} [Semiring R] {I : Ideal R} (hI : IsAtom I) {t : R}

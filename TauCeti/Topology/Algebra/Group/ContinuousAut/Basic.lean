@@ -11,6 +11,7 @@ public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import Mathlib.Topology.Algebra.Group.Basic
 public import TauCeti.GroupTheory.Automorphism.Outer.Basic
 public import TauCeti.Topology.Algebra.Group.Basic
+import TauCeti.GroupTheory.GroupAction.ConjAct
 
 /-!
 # Continuous automorphisms and continuous outer automorphisms
@@ -293,11 +294,9 @@ theorem conjNormal_coe (n : N) : conjNormal (n : G) = conj n :=
 /-- The kernel of conjugation on a normal subgroup `N` is the centralizer of `N`. -/
 theorem ker_conjNormal :
     (conjNormal : G →* ContinuousAut N).ker = Subgroup.centralizer (N : Set G) := by
-  ext g
-  simp only [MonoidHom.mem_ker, ContinuousMulEquiv.ext_iff, one_apply, Subtype.ext_iff,
-    conjNormal_apply, Subgroup.mem_centralizer_iff, Subtype.forall, SetLike.mem_coe,
-    mul_inv_eq_iff_eq_mul]
-  exact forall₂_congr fun _ _ ↦ eq_comm
+  rw [← MonoidHom.ker_comp_of_injective _ _ toMulAut_injective,
+    (MonoidHom.ext toMulAut_conjNormal : toMulAut.comp conjNormal = MulAut.conjNormal),
+    MulAut.ker_conjNormal]
 
 end Normal
 

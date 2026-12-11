@@ -25,6 +25,14 @@ asks for a derivative only on the open interval `(a, b)` and for continuity on `
 on a closed interval `[l, r]`, with the derivative taken within `[l, r]` and the two points of
 `[l, r]` in either order.
 
+If `f` is continuous on `[a, b]` and has at every point of `(a, b)` a derivative (`HasDerivAt`)
+lying in a nonempty set `s`, then for all `u, v ∈ [a, b]` some `d ∈ s` satisfies
+`f v - f u = d * (v - u)` (`TauCeti.exists_mem_sub_eq_mul_sub_of_hasDerivAt`); for `u ≠ v` this
+says that the secant slope lies in `s`, and for `u = v` every `d ∈ s` works. Unlike
+`TauCeti.exists_derivWithin_Icc_eq_slope`, it asks only for continuity on `[a, b]` and for
+derivatives on the open interval `(a, b)`, places the slope in an arbitrary set `s` instead of
+equating it with a derivative value, and covers `u = v`.
+
 ## Main results
 
 * `TauCeti.monotoneOn_of_hasDerivAt_nonneg`: monotonicity from a nonnegative derivative.
@@ -37,6 +45,9 @@ on a closed interval `[l, r]`, with the derivative taken within `[l, r]` and the
 * `TauCeti.exists_derivWithin_Icc_eq_slope`: the slope of `f` between two distinct points of
   `[l, r]` is the derivative of `f` within `[l, r]` at some point of `[l, r]`.
 * `TauCeti.exists_hasDerivAt_add_sub_two_mul_eq`: the mean value theorem for second differences.
+* `TauCeti.exists_mem_sub_eq_mul_sub_of_hasDerivAt`: if `f` is continuous on `[a, b]` with
+  derivative in a nonempty set `s` at every point of `(a, b)`, then for all `u, v ∈ [a, b]` some
+  `d ∈ s` satisfies `f v - f u = d * (v - u)`.
 
 ## The mean value theorem for second differences
 
@@ -45,6 +56,15 @@ symmetric second difference is `f (x + h) + f (x - h) - 2 f x = h² f''(ξ)` for
 `ξ ∈ (x - h, x + h)` (`TauCeti.exists_hasDerivAt_add_sub_two_mul_eq`). The proof applies
 Mathlib's `exists_hasDerivAt_eq_slope` twice: to `y ↦ f (y + h) - f y` on `[x - h, x]`, and then
 to `f'` on `[η, η + h]`.
+
+## References
+
+* Prior formalization of `TauCeti.exists_mem_sub_eq_mul_sub_of_hasDerivAt` for intervals `s`:
+  [lean-NASC](https://github.com/bjbraams/lean-NASC) by B. J. Braams, commit `e3d2bb7`,
+  `NASC/VerifiedComputation/Enclosures.lean`, `NASC.exists_intervalSlope`, which assumes
+  derivatives within `[a, b]` (`HasDerivWithinAt`) in `s` at every point of `[a, b]`. The proof
+  here is adapted from it: the mean value theorem (`exists_deriv_eq_slope`) for `u < v`, symmetry
+  for `v < u`, and any `d ∈ s` for `u = v`.
 -/
 
 public section
@@ -187,5 +207,29 @@ theorem exists_hasDerivAt_add_sub_two_mul_eq {f f' f'' : ℝ → ℝ} {x h : ℝ
   rw [hξeq, hηeq]
   field_simp
   ring
+
+/-- **Secant slopes lie in a set containing the derivatives.** Let `f` be continuous on `[a, b]`
+and, at every point of `(a, b)`, have a derivative (`HasDerivAt`) that lies in a nonempty set `s`.
+Then for all `u, v ∈ [a, b]` some `d ∈ s` satisfies `f v - f u = d * (v - u)`. For `u ≠ v` this
+places the secant slope `(f v - f u) / (v - u)` in `s`; for `u = v` every `d ∈ s` works, which is
+why `s` is assumed nonempty. -/
+theorem exists_mem_sub_eq_mul_sub_of_hasDerivAt {f : ℝ → ℝ} {s : Set ℝ} {a b : ℝ}
+    (hs : s.Nonempty) (hf : ContinuousOn f (Icc a b))
+    (hderiv : ∀ y ∈ Ioo a b, ∃ d ∈ s, HasDerivAt f d y) {u v : ℝ}
+    (hu : u ∈ Icc a b) (hv : v ∈ Icc a b) : ∃ d ∈ s, f v - f u = d * (v - u) := by
+  have hlt {u v : ℝ} (hu : u ∈ Icc a b) (hv : v ∈ Icc a b) (huv : u < v) :
+      ∃ d ∈ s, f v - f u = d * (v - u) := by
+    have hsub : Ioo u v ⊆ Ioo a b := Ioo_subset_Ioo hu.1 hv.2
+    obtain ⟨c, hc, hslope⟩ := exists_deriv_eq_slope f huv (hf.mono (Icc_subset_Icc hu.1 hv.2))
+      fun z hz ↦ (hderiv z (hsub hz)).elim fun _ h ↦ h.2.differentiableAt.differentiableWithinAt
+    obtain ⟨d, hds, hdf⟩ := hderiv c (hsub hc)
+    rw [hdf.deriv, eq_div_iff (sub_ne_zero.mpr huv.ne')] at hslope
+    exact ⟨d, hds, hslope.symm⟩
+  rcases lt_trichotomy u v with huv | rfl | hvu
+  · exact hlt hu hv huv
+  · obtain ⟨d, hd⟩ := hs
+    exact ⟨d, hd, by simp⟩
+  · obtain ⟨d, hd, h⟩ := hlt hv hu hvu
+    exact ⟨d, hd, by linarith⟩
 
 end TauCeti

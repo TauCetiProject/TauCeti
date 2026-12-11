@@ -12,6 +12,7 @@ import TauCeti.Analysis.PDE.Quasilinear.GradientEstimate
 import TauCeti.Analysis.PDE.Quasilinear.SecondDerivatives.Basic
 import TauCeti.Analysis.Sobolev.W1p.LipschitzRepresentative
 import TauCeti.MeasureTheory.Function.LpSeminorm.HolderOnWith
+import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
 import TauCeti.MeasureTheory.Measure.OpenPos
 
 /-!
@@ -169,9 +170,8 @@ private theorem exists_holderOnWith_gradient_and_norm_le_of_sub_mem_w1p0Submodul
   have hFtop : MemLp (fun x => f x - d x) ⊤ (volume.restrict Ω) :=
     (hf.sub hd).memLp_top hα hb hΩm subset_rfl
   have hFD : (eLpNorm (fun x => f x - d x) ⊤ (volume.restrict Ω)).toReal ≤ D₁ := by
-    rw [eLpNorm_exponent_top hFtop.aestronglyMeasurable]
-    refine ENNReal.toReal_le_of_le_ofReal (by positivity) (eLpNormEssSup_le_of_ae_bound ?_)
-    refine ae_restrict_of_forall_mem hΩm fun x hx => ?_
+    refine (toReal_eLpNorm_top_le_max_of_ae_bound hFtop.aestronglyMeasurable
+      (ae_restrict_of_forall_mem hΩm fun x hx => ?_)).trans (max_le le_rfl (by positivity))
     rw [Real.norm_eq_abs]
     refine (abs_sub _ _).trans ((add_le_add (hfM x hx) (hdM x hx)).trans ?_)
     exact_mod_cast le_add_right (two_mul D).ge

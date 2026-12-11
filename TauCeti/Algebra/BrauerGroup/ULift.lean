@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.BrauerGroup.BaseChange
 public import Mathlib.Algebra.Field.ULift
-import TauCeti.Algebra.Subalgebra.Center
+import TauCeti.Algebra.Subalgebra.Center.Basic
 import TauCeti.Algebra.BrauerGroup.Splitting
 import Mathlib.Algebra.Algebra.Shrink
 import Mathlib.RingTheory.Finiteness.Small

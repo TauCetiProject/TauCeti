@@ -17,12 +17,18 @@ If the comultiplication of an element `a` of a coalgebra is a pure tensor `b ⊗
 counit law `(ε ⊗ id) ∘ Δ = id` determines `a` from it: applying it to `Δ a = b ⊗ c` gives
 `a = ε(b) • c`. In particular `Δ a = a ⊗ c` gives `a = ε(a) • c`, so in a bialgebra an element
 fixed by the regular coaction, `Δ a = a ⊗ 1`, is the scalar multiple `ε(a) • 1` of the identity.
+The same holds after a linear map `g` is applied to one leg: `(id ⊗ g) (Δ a) = b ⊗ m` gives
+`g a = ε(b) • m`, and `(g ⊗ id) (Δ a) = m ⊗ b` gives the same conclusion.
 
 ## Main declarations
 
 * `Coalgebra.ext`: equality of coalgebras from equality of comultiplication and counit.
 * `Coalgebra.sum_smul_counit`: the right counit identity in a finite coproduct representation.
+* `Coalgebra.map_comul_sub_counit`: the coproduct after subtracting the counit term in each factor.
 * `TauCeti.Coalgebra.eq_counit_smul_of_comul_eq_tmul`: `Δ a = b ⊗ c` implies `a = ε(b) • c`.
+* `TauCeti.Coalgebra.apply_eq_counit_smul_of_lTensor_comul_eq_tmul` and
+  `TauCeti.Coalgebra.apply_eq_counit_smul_of_rTensor_comul_eq_tmul`: for a linear map `g`,
+  `(id ⊗ g) (Δ a) = b ⊗ m` or `(g ⊗ id) (Δ a) = m ⊗ b` implies `g a = ε(b) • m`.
 
 ## References
 
@@ -34,6 +40,8 @@ public section
 open scoped TensorProduct
 
 namespace Coalgebra
+
+section Semiring
 
 variable {R A ι : Type*} [CommSemiring R] [AddCommMonoid A] [Module R A] [Coalgebra R A]
 
@@ -58,6 +66,29 @@ lemma sum_smul_counit {a : A} (𝓡 : Repr R a ι) :
   simpa only [map_sum, TensorProduct.rid_tmul, one_smul] using
     congrArg (TensorProduct.rid R A) (sum_tmul_counit_eq 𝓡)
 
+end Semiring
+
+/-- Applying `a ↦ a - counit a • g` to both factors of the coproduct gives the reduced
+coproduct formula relative to `g`. -/
+theorem map_comul_sub_counit {R A : Type*} [CommSemiring R] [AddCommGroup A] [Module R A]
+    [Coalgebra R A] (g x : A) :
+    TensorProduct.map (LinearMap.id - (counit (R := R)).smulRight g)
+        (LinearMap.id - counit.smulRight g) (comul x) =
+      comul x - g ⊗ₜ[R] x - x ⊗ₜ[R] g + counit (R := R) x • (g ⊗ₜ[R] g) := by
+  let η : R →ₗ[R] A := (LinearMap.id : R →ₗ[R] R).smulRight g
+  set q : A →ₗ[R] A := counit.smulRight g with hq
+  have hη : q = η ∘ₗ counit := LinearMap.ext fun a => by simp [q, η]
+  have hleft : q.rTensor A (comul x) = g ⊗ₜ[R] x := by
+    simp [hη, η, LinearMap.rTensor_comp_apply]
+  have hright : q.lTensor A (comul x) = x ⊗ₜ[R] g := by
+    simp [hη, η, LinearMap.lTensor_comp_apply]
+  rw [← LinearMap.lTensor_comp_rTensor]
+  simp only [LinearMap.comp_apply, LinearMap.rTensor_sub, LinearMap.lTensor_sub,
+    LinearMap.rTensor_id, LinearMap.lTensor_id, LinearMap.sub_apply, LinearMap.id_apply,
+    hleft, map_sub, hright, LinearMap.lTensor_tmul]
+  rw [hq, LinearMap.smulRight_apply, TensorProduct.tmul_smul]
+  abel
+
 end Coalgebra
 
 namespace TauCeti.Coalgebra
@@ -73,5 +104,29 @@ theorem eq_counit_smul_of_comul_eq_tmul {a b c : A}
     (h : Coalgebra.comul (R := R) a = b ⊗ₜ[R] c) :
     a = Coalgebra.counit (R := R) b • c := by
   simpa [h] using congr(TensorProduct.lid R A $(Coalgebra.rTensor_counit_comul (R := R) a)).symm
+
+variable {M : Type*} [AddCommMonoid M] [Module R M]
+
+/-- If a linear map `g`, applied to the second leg of the comultiplication of `a`, gives the pure
+tensor `b ⊗ m`, then `g a = ε(b) • m`: apply `ε ⊗ id` to `(id ⊗ g) (Δ a) = b ⊗ m`. -/
+theorem apply_eq_counit_smul_of_lTensor_comul_eq_tmul {g : A →ₗ[R] M} {a b : A} {m : M}
+    (h : g.lTensor A (Coalgebra.comul (R := R) a) = b ⊗ₜ[R] m) :
+    g a = Coalgebra.counit (R := R) b • m := by
+  have h' := congr(TensorProduct.lid R M ((Coalgebra.counit (R := R) (A := A)).rTensor M $h))
+  -- `ε ⊗ id` commutes with `id ⊗ g`, and `(ε ⊗ id) (Δ a) = 1 ⊗ a`.
+  rw [← LinearMap.comp_apply, LinearMap.rTensor_comp_lTensor, ← LinearMap.lTensor_comp_rTensor,
+    LinearMap.comp_apply, Coalgebra.rTensor_counit_comul] at h'
+  simpa using h'
+
+/-- If a linear map `g`, applied to the first leg of the comultiplication of `a`, gives the pure
+tensor `m ⊗ b`, then `g a = ε(b) • m`: apply `id ⊗ ε` to `(g ⊗ id) (Δ a) = m ⊗ b`. -/
+theorem apply_eq_counit_smul_of_rTensor_comul_eq_tmul {g : A →ₗ[R] M} {a b : A} {m : M}
+    (h : g.rTensor A (Coalgebra.comul (R := R) a) = m ⊗ₜ[R] b) :
+    g a = Coalgebra.counit (R := R) b • m := by
+  have h' := congr(TensorProduct.rid R M ((Coalgebra.counit (R := R) (A := A)).lTensor M $h))
+  -- `id ⊗ ε` commutes with `g ⊗ id`, and `(id ⊗ ε) (Δ a) = a ⊗ 1`.
+  rw [← LinearMap.comp_apply, LinearMap.lTensor_comp_rTensor, ← LinearMap.rTensor_comp_lTensor,
+    LinearMap.comp_apply, Coalgebra.lTensor_counit_comul] at h'
+  simpa using h'
 
 end TauCeti.Coalgebra

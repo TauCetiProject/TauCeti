@@ -127,6 +127,15 @@ theorem ruinProb_eq_measure_ruinTime_ne_top (P : Measure Ω) (Y : ℕ → Ω →
     ruinProb P Y u = P {ω | ruinTime Y u ω ≠ ⊤} := by
   simp only [ruinProb_def, ruinTime_ne_top_iff]
 
+/-- The ruin probability depends on the increments only up to null sets, with no measurability
+assumed. -/
+theorem ruinProb_congr_ae {P : Measure Ω} {Y Y' : ℕ → Ω → ℝ} (h : ∀ i, Y i =ᵐ[P] Y' i) :
+    ruinProb P Y = ruinProb P Y' := by
+  funext u
+  refine measure_congr (Filter.Eventually.set_eq ?_)
+  filter_upwards [ae_all_iff.2 h] with ω hω
+  simp only [hω]
+
 /-- Ruin probability is nonincreasing in the initial capital. -/
 theorem antitone_ruinProb (P : Measure Ω) (Y : ℕ → Ω → ℝ) : Antitone (ruinProb P Y) := by
   intro u v huv
@@ -161,11 +170,29 @@ theorem measurableSet_ruin (Y : ℕ → Ω → ℝ) (hY : ∀ i, Measurable (Y i
   simpa only [ofPred_exists] using MeasurableSet.iUnion fun n ↦
     measurableSet_lt measurable_const (Finset.measurable_sum _ fun i _ ↦ hY i)
 
+/-- With almost everywhere measurable increments, the strict ruin event is null measurable. -/
+theorem nullMeasurableSet_ruin {P : Measure Ω} {Y : ℕ → Ω → ℝ} (hY : ∀ i, AEMeasurable (Y i) P)
+    (u : ℝ) : NullMeasurableSet {ω | ∃ n, u < ∑ i ∈ Finset.range n, Y i ω} P := by
+  simpa only [ofPred_exists] using NullMeasurableSet.iUnion fun n ↦
+    nullMeasurableSet_lt aemeasurable_const (Finset.aemeasurable_fun_sum _ fun i _ ↦ hY i)
+
 /-- The time of ruin is a stopping time for the natural filtration of the partial sums.
 At time `n`, this filtration observes only increments with index less than `n`. -/
 theorem isStoppingTime_ruinTime (Y : ℕ → Ω → ℝ) (hY : ∀ i, Measurable (Y i)) (u : ℝ) :
     IsStoppingTime (Filtration.natural (fun n ω ↦ ∑ i ∈ Finset.range n, Y i ω)
       (fun n ↦ (Finset.measurable_sum _ fun i _ ↦ hY i).stronglyMeasurable)) (ruinTime Y u) := by
   exact (Filtration.stronglyAdapted_natural _).isStoppingTime_leastGT u
+
+/-- With measurable increments, the event that ruin has occurred by time `n` is measurable. -/
+theorem measurableSet_ruinTime_le (Y : ℕ → Ω → ℝ) (hY : ∀ i, Measurable (Y i)) (u : ℝ)
+    (n : ℕ) : MeasurableSet {ω | ruinTime Y u ω ≤ n} :=
+  Filtration.le _ n _ ((isStoppingTime_ruinTime Y hY u).measurableSet_le n)
+
+/-- With measurable increments, the walk stopped at the time of ruin is measurable. -/
+theorem measurable_stoppedValue_ruinTime (Y : ℕ → Ω → ℝ) (hY : ∀ i, Measurable (Y i))
+    (u : ℝ) : Measurable (stoppedValue (fun n ω ↦ ∑ i ∈ Finset.range n, Y i ω) (ruinTime Y u)) :=
+  have hτ := isStoppingTime_ruinTime Y hY u
+  (measurable_stoppedValue (Filtration.stronglyAdapted_natural _
+    ).isStronglyProgressive_of_discrete hτ).mono hτ.measurableSpace_le le_rfl
 
 end TauCeti.Probability

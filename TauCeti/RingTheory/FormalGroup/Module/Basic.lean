@@ -155,6 +155,15 @@ theorem act_mul_toPowerSeries (a b : A) :
     (ρ.act (a * b)).toPowerSeries = (ρ.act a).toPowerSeries.subst (ρ.act b).toPowerSeries := by
   rw [ρ.act_mul, FormalGroupHom.comp_toPowerSeries]
 
+/-- If `a` divides `b`, the action series `[a]` divides `[b]`: `[c a] = [c]([a])`, and `[c]` has
+zero constant coefficient. -/
+theorem act_dvd_act_of_dvd {a b : A} (h : a ∣ b) :
+    (ρ.act a).toPowerSeries ∣ (ρ.act b).toPowerSeries := by
+  obtain ⟨c, rfl⟩ := h
+  rw [mul_comm, act_mul_toPowerSeries]
+  exact PowerSeries.dvd_subst_of_constantCoeff_eq_zero (ρ.act a).hasSubst
+    (ρ.act c).zero_constantCoeff
+
 /-- `[0] = 0`. -/
 @[simp]
 theorem act_zero : (ρ.act 0).toPowerSeries = 0 := by
@@ -235,6 +244,13 @@ structure Hom (ρ : FormalModule A F) (ρ' : FormalModule A G) extends FormalGro
 namespace Hom
 
 variable {ρ} {ρ' : FormalModule A G} {ρ'' : FormalModule A H}
+
+/-- `f ∘ [a] = [a] ∘ f` as power series: `f([a](X)) = [a](f(X))`. -/
+theorem comp_act_toPowerSeries (f : Hom ρ ρ') (a : A) :
+    f.toPowerSeries.subst (ρ.act a).toPowerSeries =
+      (ρ'.act a).toPowerSeries.subst f.toPowerSeries := by
+  simpa only [FormalGroupHom.comp_toPowerSeries] using
+    congrArg FormalGroupHom.toPowerSeries (f.comp_act a)
 
 /-- The identity homomorphism of a formal module. -/
 def id (ρ : FormalModule A F) : Hom ρ ρ where

@@ -262,9 +262,9 @@ theorem finite_faces_restrict_of_forall_lt {L K : SimplicialComplex 𝕜 E} {P :
 
 end LocallyFinite
 
-section LinearOrderedField
+section Extreme
 
-variable {𝕜 E ι : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜] [AddCommGroup E]
+variable {𝕜 E ι : Type*} [Ring 𝕜] [PartialOrder 𝕜] [AddCommGroup E]
   [Module 𝕜 E] {K : ι → SimplicialComplex 𝕜 E} {s t : Finset E}
 
 /-- Two simplicial complexes `K` and `L` meet properly if every point of `|K| ∩ |L|` lies in a
@@ -297,6 +297,13 @@ theorem inter_subset_convexHull_of_isExtreme
   rcases eq_or_ne i j with rfl | hij
   · exact (K i).inter_subset_convexHull hs ht
   · exact convexHull_inter_convexHull_subset_of_isExtreme (hK hij) hs ht
+
+end Extreme
+
+section LinearOrderedField
+
+variable {𝕜 E ι : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜] [AddCommGroup E]
+  [Module 𝕜 E] {K : ι → SimplicialComplex 𝕜 E}
 
 /-- Gluing a family of complexes along common extreme subsets of their spaces does not change
 the restriction of any piece `K i` to a convex subset of `|K i|`. In particular, prescribed

@@ -114,10 +114,10 @@ theorem christoffelFirstKind_eq_of_differentiableAt (hg : DifferentiableAt ℝ g
 arguments. -/
 theorem christoffelFirstKind_comm (hsymm : ∀ᶠ y in 𝓝 x, (g y).toBilinForm.IsSymm) (u v : E) :
     christoffelFirstKind g x u v = christoffelFirstKind g x v u := by
-  have hc : ∀ᶠ y in 𝓝 x, ∀ a b, g y a b = g y b a :=
-    hsymm.mono fun _ ↦ isSymm_toBilinForm_iff.1
+  have hc (a b : E) : ∀ᶠ y in 𝓝 x, g y a b = g y b a :=
+    hsymm.mono fun _ h ↦ isSymm_toBilinForm_iff.1 h a b
   ext w
-  simp only [christoffelFirstKind_apply, fderiv_apply_apply_comm hc w u v]
+  simp only [christoffelFirstKind_apply, fderiv_apply_apply_comm (hc u v) w]
   ring
 
 /-- The Christoffel symbols of the first kind of a metric, summed over the two orders of their
@@ -125,10 +125,10 @@ last two arguments, give the derivative of the metric. -/
 theorem christoffelFirstKind_add_christoffelFirstKind
     (hsymm : ∀ᶠ y in 𝓝 x, (g y).toBilinForm.IsSymm) (u v w : E) :
     christoffelFirstKind g x u v w + christoffelFirstKind g x u w v = fderiv ℝ g x u v w := by
-  have hc : ∀ᶠ y in 𝓝 x, ∀ a b, g y a b = g y b a :=
-    hsymm.mono fun _ ↦ isSymm_toBilinForm_iff.1
-  simp only [christoffelFirstKind_apply, fderiv_apply_apply_comm hc u w v,
-    fderiv_apply_apply_comm hc v u w, fderiv_apply_apply_comm hc w u v]
+  have hc (a b : E) : ∀ᶠ y in 𝓝 x, g y a b = g y b a :=
+    hsymm.mono fun _ h ↦ isSymm_toBilinForm_iff.1 h a b
+  simp only [christoffelFirstKind_apply, fderiv_apply_apply_comm (hc w v) u,
+    fderiv_apply_apply_comm (hc u w) v, fderiv_apply_apply_comm (hc u v) w]
   ring
 
 /-! ### The Christoffel symbols of the second kind -/
@@ -254,7 +254,8 @@ is torsion-freeness of the Levi-Civita connection. -/
 theorem christoffelSecondKind_comm (hsymm : ∀ᶠ y in 𝓝 x, (g y).toBilinForm.IsSymm) (u v : E) :
     christoffelSecondKind g x u v = christoffelSecondKind g x v u :=
   christoffelSecondKindOfJet_comm
-    (fderiv_apply_apply_comm (hsymm.mono fun _ ↦ isSymm_toBilinForm_iff.1)) u v
+    (fun a b c ↦ fderiv_apply_apply_comm
+      (hsymm.mono fun _ h ↦ isSymm_toBilinForm_iff.1 h b c) a) u v
 
 section FiniteDimensional
 
@@ -278,7 +279,8 @@ theorem fderiv_apply_eq_christoffelSecondKind_add
       g x (christoffelSecondKind g x u v) w + g x v (christoffelSecondKind g x u w) :=
   snd_apply_eq_apply_christoffelSecondKindOfJet_add (j := (g x, fderiv ℝ g x))
     (isInvertible_of_separatingLeft hnd.1) (isSymm_toBilinForm_iff.1 hsymm.self_of_nhds)
-    (fderiv_apply_apply_comm (hsymm.mono fun _ ↦ isSymm_toBilinForm_iff.1)) u v w
+    (fun a b c ↦ fderiv_apply_apply_comm
+      (hsymm.mono fun _ h ↦ isSymm_toBilinForm_iff.1 h b c) a) u v w
 
 /-- **Uniqueness of the Christoffel symbols.** At a point where the metric is symmetric and
 nondegenerate, a symmetric bilinear map `A` with `Dg(u)(v, w) = g(A(u, v), w) + g(v, A(u, w))`

@@ -294,10 +294,11 @@ theorem leadingMinorProd_leadingMinorExponent_one :
         le_sup (f := (1 : ι → ℕ)) (mem_filter.2 ⟨mem_univ t, (ht a).lt_of_ne hat⟩)
       rw [leadingMinorExponent_def, Pi.one_apply, Nat.sub_eq_zero_of_le hle, pow_zero]
 
-/-- Collecting, for each `j`, the factors `x j` from the products over initial segments. -/
-@[to_additive /-- Collecting, for each `j`, the summands `x j` from the sums over initial
-segments. -/]
-private theorem prod_prod_le_pow_eq_prod_pow_leadingMinorWeight {M : Type*} [CommMonoid M]
+/-- In a product of products over initial segments, each `x j` occurs with exponent
+`leadingMinorWeight m j`, the sum of `m a` over the segments ending at `a ≥ j`. -/
+@[to_additive /-- In a sum of sums over initial segments, each `x j` is counted with multiplicity
+`leadingMinorWeight m j`, the sum of `m a` over the segments ending at `a ≥ j`. -/]
+theorem prod_prod_le_pow_eq_prod_pow_leadingMinorWeight {M : Type*} [CommMonoid M]
     (x : ι → M) (m : ι → ℕ) :
     ∏ a, (∏ j with j ≤ a, x j) ^ m a = ∏ j, x j ^ leadingMinorWeight m j :=
   calc ∏ a, (∏ j with j ≤ a, x j) ^ m a = ∏ a, ∏ j with j ≤ a, x j ^ m a := by

@@ -10,6 +10,7 @@ public import TauCeti.CategoryTheory.Preadditive.ModCat.Tensor.Basic
 import Mathlib.Algebra.Group.Shrink
 import Mathlib.CategoryTheory.Limits.Shapes.Opposites.Products
 import Mathlib.CategoryTheory.MorphismProperty.Retract
+import TauCeti.CategoryTheory.Limits.Preserves.NatTrans
 import TauCeti.CategoryTheory.Preadditive.Opposite
 
 /-!
@@ -519,12 +520,8 @@ private theorem isIso_tensorEvaluation (P : (proj C).FullSubcategory) (M : ModCa
   let α := tensorEvaluationNatTrans M
   obtain ⟨n, X, ⟨r⟩⟩ := exists_retract_biproduct_projYoneda_op (op P)
   let Y := (projYoneda C).op.obj ∘ X
-  let K := Discrete.functor Y
-  let : ∀ j, IsIso ((Functor.whiskerLeft K α).app j) :=
-    fun j ↦ isIso_tensorEvaluation_projYoneda (X j.as).unop M
-  let : IsIso (Functor.whiskerLeft K α) := NatIso.isIso_of_isIso_app _
-  let h : IsIso (α.app (⨁ Y)) :=
-    isIso_app_coconePt_of_preservesColimit K α _ (biproduct.isColimit Y)
+  let h : IsIso (α.app (⨁ Y)) := isIso_app_coconePt_of_forall_isIso_app α
+    (biproduct.isColimit Y) fun j ↦ isIso_tensorEvaluation_projYoneda (X j.as).unop M
   exact MorphismProperty.of_retract (P := MorphismProperty.isomorphisms _)
     (α.retractArrowApp r) h
 

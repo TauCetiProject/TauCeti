@@ -48,6 +48,10 @@ manifold differential of a function to tangent vectors whose base point varies.
   `C^m` into the tangent bundle, when `m + 1 ≤ n`.
 * `VectorField.mpullbackWithin_extChartAt_symm_apply`: inverse-chart pullbacks are the
   tangent-bundle coordinate expressions of vector fields.
+* `VectorField.continuousLinearMapAt_trivializationAt_eq_mpullbackWithin_extChartAt_symm`: the
+  same statement with the trivialization read as a continuous linear map on the fibre.
+* `VectorField.eventuallyEq_mpullback_mpullbackWithin_extChartAt_of_mem`: near any point of the
+  chart domain, a vector field is the chart pullback of its inverse-chart pullback.
 * `VectorField.mpullbackWithin_extChartAt_symm_self`: at the chart centre, the inverse-chart
   pullback is the value of the field.
 * `VectorField.mpullbackWithin_extChartAt_symm_trivializationAt_symm_eventuallyEq`: a vector
@@ -70,6 +74,8 @@ manifold differential of a function to tangent vectors whose base point varies.
   differentiability of these coordinate expressions without a completeness assumption.
 * `MDifferentiableAt.differentiableWithinAt_mpullbackWithin_extChartAt_symm`: the same within
   `range I` for a vector field differentiable at the point.
+* `MDifferentiableAt.differentiableWithinAt_mpullbackWithin_extChartAt_symm_of_mem`: the same at
+  the chart image of any point of the chart domain, on a `C²` manifold.
 * `MDifferentiableAt.differentiableAt_mpullbackWithin_extChartAt_symm`: on a boundaryless model,
   these coordinate expressions are differentiable at the chart image of the point.
 * `TauCeti.mdifferentiableAt_section_iff_differentiableAt_mpullbackWithin_extChartAt_symm`: on a
@@ -144,19 +150,25 @@ theorem contMDiff_tangentBundle_mk_constBase {v : N → E}
   change tangentCoordChange I x x x (v q) = v q
   exact tangentCoordChange_self (mem_extChartAt_source x)
 
+/-- A model-space base point and vector that are smooth at a point give a smooth
+tangent-bundle map at that point. -/
+theorem contMDiffAt_tangentBundle_mk_modelSpace {f v : N → E} {x : N}
+    (hf : ContMDiffAt J 𝓘(𝕜, E) n f x) (hv : ContMDiffAt J 𝓘(𝕜, E) n v x) :
+    ContMDiffAt J 𝓘(𝕜, E).tangent n
+      (fun p ↦ TotalSpace.mk' E (f p) (v p) : N → TangentBundle 𝓘(𝕜, E) E) x := by
+  have hpair : ContMDiffAt J 𝓘(𝕜, E).tangent n (fun p : N ↦ (f p, v p)) x := hf.prodMk hv
+  rw [chartedSpaceSelf_prod] at hpair
+  have h := contMDiff_tangentBundleModelSpaceHomeomorph_symm.contMDiffAt.comp x hpair
+  rw [tangentBundleModelSpaceHomeomorph_coe_symm] at h
+  exact h
+
 /-- A model-space vector over a model-space point, both varying smoothly, gives a smooth map into
 the tangent bundle of the model space. -/
 theorem contMDiff_tangentBundle_mk_modelSpace {f v : N → E}
     (hf : ContMDiff J 𝓘(𝕜, E) n f) (hv : ContMDiff J 𝓘(𝕜, E) n v) :
     ContMDiff J 𝓘(𝕜, E).tangent n
-      (fun p => TotalSpace.mk' E (f p) (v p) : N → TangentBundle 𝓘(𝕜, E) E) := by
-  have hpair : ContMDiff J 𝓘(𝕜, E).tangent n (fun p : N ↦ (f p, v p)) := hf.prodMk hv
-  rw [chartedSpaceSelf_prod] at hpair
-  have h := contMDiff_tangentBundleModelSpaceHomeomorph_symm.comp hpair
-  -- The inverse homeomorphism is `(TotalSpace.toProd E E).symm`, whose inverse function sends
-  -- `(a, b)` to the bundle point `⟨a, b⟩` by definition, so `h` is the claim.
-  rw [tangentBundleModelSpaceHomeomorph_coe_symm] at h
-  exact h
+      (fun p ↦ TotalSpace.mk' E (f p) (v p) : N → TangentBundle 𝓘(𝕜, E) E) :=
+  fun x ↦ contMDiffAt_tangentBundle_mk_modelSpace (hf x) (hv x)
 
 /-- A `C^n` function on the tangent bundle is `C^n` along the tangent fibre over each point. -/
 theorem ContMDiff.contDiff_tangentBundle_mk_constBase {g : TangentBundle I M → F}
@@ -343,6 +355,33 @@ theorem mpullbackWithin_extChartAt_symm_apply (V : (x : M) → TangentSpace I x)
     (by simpa using hy')]
   exact (Trivialization.symmL_continuousLinearMapAt (R := 𝕜)
     (trivializationAt E (TangentSpace I) x) (by simpa using hy') _).symm
+
+/-- On the chart source, the trivialization of the tangent bundle at `x`, as a continuous linear
+map on the fibre, sends the value of a vector field to its inverse-chart pullback. -/
+theorem continuousLinearMapAt_trivializationAt_eq_mpullbackWithin_extChartAt_symm
+    (V : (x : M) → TangentSpace I x) {y : M} (hy : y ∈ (extChartAt I x).source) :
+    (trivializationAt E (TangentSpace I) x).continuousLinearMapAt 𝕜 y (V y) =
+      VectorField.mpullbackWithin 𝓘(𝕜, E) I (extChartAt I x).symm V (range I)
+        (extChartAt I x y) := by
+  rw [mpullbackWithin_extChartAt_symm_apply V hy,
+    Trivialization.continuousLinearMapAt_apply_of_mem (R := 𝕜) _ (by simpa using hy)]
+
+open scoped Topology in
+/-- Near a point `y` of the domain of the extended chart at `x`, a vector field is the pullback
+along that chart of its representative in the chart. At the chart centre this is Mathlib's
+`VectorField.eventuallyEq_mpullback_mpullbackWithin_extChartAt`. -/
+theorem eventuallyEq_mpullback_mpullbackWithin_extChartAt_of_mem
+    (V : (x : M) → TangentSpace I x) {y : M} (hy : y ∈ (extChartAt I x).source) :
+    V =ᶠ[𝓝 y] mpullback I 𝓘(𝕜, E) (extChartAt I x)
+      (mpullbackWithin 𝓘(𝕜, E) I (extChartAt I x).symm V (range I)) := by
+  filter_upwards [(isOpen_extChartAt_source x).mem_nhds hy] with z hz
+  rw [mpullback_apply, mpullbackWithin_apply,
+    ← (isInvertible_mfderiv_extChartAt hz).inverse_comp_apply_of_right,
+    mfderivWithin_extChartAt_symm_comp_mfderiv_extChartAt' hz, (extChartAt I x).left_inv hz]
+  simp only [ContinuousLinearMap.inverse_id, ContinuousLinearMap.coe_id', id_eq]
+  -- The tangent spaces at `z` and at its round trip through the chart are the same type, and the
+  -- two sides are the same vector.
+  rfl
 
 open scoped Topology in
 omit [IsManifold I 1 M] in
@@ -665,6 +704,44 @@ end ChartDirectionalDerivatives
 end TauCeti
 
 end
+
+section ChartDomain
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+  {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 2 M]
+  {V : (x : M) → TangentSpace I x} {x y : M}
+
+/-- A vector field which is differentiable at a point `y` of the domain of the extended chart at
+`x` has a representative in that chart differentiable within `range I` at the chart image of `y`.
+Away from the chart centre the representative is the fibre coordinate in the trivialization at `x`
+rather than at `y`, so the change of trivialization must be differentiable, which needs a `C²`
+manifold. -/
+theorem MDifferentiableAt.differentiableWithinAt_mpullbackWithin_extChartAt_symm_of_mem
+    (hV : MDiffAt (T% V) y) (hy : y ∈ (extChartAt I x).source) :
+    DifferentiableWithinAt 𝕜
+      (VectorField.mpullbackWithin 𝓘(𝕜, E) I (extChartAt I x).symm V (range I))
+      (range I) (extChartAt I x y) := by
+  have hbase : y ∈ (trivializationAt E (TangentSpace I) x).baseSet := by simpa using hy
+  have hc := ((trivializationAt E (TangentSpace I) x).mdifferentiableAt_section_iff I V hbase).1 hV
+  -- The fibre coordinate of `V` in the trivialization at `x`, composed with the inverse chart.
+  have hcomp : MDifferentiableWithinAt 𝓘(𝕜, E) 𝓘(𝕜, E)
+      ((fun y ↦ (trivializationAt E (TangentSpace I) x (V y)).2) ∘ (extChartAt I x).symm)
+      (range I) (extChartAt I x y) := by
+    refine MDifferentiableAt.comp_mdifferentiableWithinAt (I' := I) _ ?_
+      (mdifferentiableWithinAt_extChartAt_symm ((extChartAt I x).map_source hy))
+    rwa [(extChartAt I x).left_inv hy]
+  rw [mdifferentiableWithinAt_iff_differentiableWithinAt] at hcomp
+  refine hcomp.congr_of_eventuallyEq ?_ ?_
+  · filter_upwards [extChartAt_target_mem_nhdsWithin' hy] with z hz
+    rw [Function.comp_apply,
+      ← VectorField.mpullbackWithin_extChartAt_symm_apply V ((extChartAt I x).map_target hz),
+      (extChartAt I x).right_inv hz]
+  · rw [VectorField.mpullbackWithin_extChartAt_symm_apply V hy, Function.comp_apply,
+      (extChartAt I x).left_inv hy]
+
+end ChartDomain
 
 namespace TauCeti
 

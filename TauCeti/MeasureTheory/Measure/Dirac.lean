@@ -56,6 +56,8 @@ masses `f ω / Σ_{ω' ∈ S} f ω'`.
 * `MeasureTheory.Measure.dirac_le_iff_one_le_apply_singleton` — a measure dominates a unit point
   mass exactly when it gives the point mass at least one.
 * `MeasureTheory.Measure.support_dirac` — the topological support of a Dirac measure.
+* `MeasureTheory.Measure.isCompact_support_dirac` — in an R₁ space, a Dirac measure has compact
+  support.
 * `MeasureTheory.Measure.mem_support_sum_smul_dirac`,
   `MeasureTheory.Measure.support_sum_smul_dirac_subset` — in a weighted sum of Dirac masses
   over any index type, a point of nonzero weight lies in the support, and the support lies in
@@ -179,6 +181,12 @@ theorem support_dirac [TopologicalSpace X] [OpensMeasurableSpace X] (a : X) :
   refine forall_congr' fun U ↦ imp.swap.trans <| forall_congr' fun hU ↦
     imp_congr_right fun _ ↦ ?_
   rw [pos_iff_ne_zero, Ne, dirac_eq_zero_iff_notMem hU.measurableSet, not_not]
+
+/-- In an R₁ space, a Dirac measure has compact support. -/
+theorem isCompact_support_dirac [TopologicalSpace X] [R1Space X] [OpensMeasurableSpace X] (a : X) :
+    IsCompact (dirac a).support := by
+  rw [support_dirac]
+  exact isCompact_singleton.closure
 
 /-- A measure vanishing on every measurable set avoiding `x` is its total mass times the
 Dirac measure at `x`. No measurability assumption on `{x}` is needed. -/

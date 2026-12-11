@@ -27,10 +27,11 @@ isomorphism of Banach spaces
 (`TauCeti.ParabolicCkHolderSpace.euclideanInitialDataCLE`), and that the same holds for the
 terminal-data map `u ↦ (∂ₜu + aⁱʲ ∂ᵢ∂ⱼu + bⁱ ∂ᵢu + c u, u(·, T))` of the backward operator
 (`TauCeti.ParabolicCkHolderSpace.euclideanTerminalDataCLE`). No symmetry of `a`, no sign condition
-on `c` and no compatibility condition between the data is needed on the whole space. Since the
-initial-data operator is invertible, its inverse is continuous in operator norm as a function of
-the coefficients at every such triple
-(`TauCeti.ParabolicCkHolderSpace.continuousAt_inverse_initialDataL`).
+on `c` and no compatibility condition between the data is needed on the whole space. Since both
+operators are invertible, their inverses, the solution operators, are continuous in operator norm
+as functions of the scalar coefficients at every such triple
+(`TauCeti.ParabolicCkHolderSpace.continuousAt_inverse_initialDataL_euclidean` and
+`TauCeti.ParabolicCkHolderSpace.continuousAt_inverse_terminalDataL_euclidean`).
 
 The inverses are bounded uniformly in the coefficients: for an ellipticity constant `λ > 0`, a bound
 `K` on the norms of the coefficients in `C_{par,b}^{k+α}` and a bound `T₀` on the horizon, there is
@@ -82,8 +83,9 @@ norms of the coefficients and of the data.
 * `TauCeti.ParabolicCkHolderSpace.coe_euclideanInitialDataCLE_symm_of_le` and
   `coe_euclideanTerminalDataCLE_symm_of_le`: the isomorphisms at different orders agree on the
   smaller spaces.
-* `TauCeti.ParabolicCkHolderSpace.coe_euclideanInitialDataCLE_symm_eq_parabolicC2HolderSpace`: the
-  solutions have the values of the solutions in `C_b^{2+α,1+α/2}`.
+* `TauCeti.ParabolicCkHolderSpace.coe_euclideanInitialDataCLE_symm_eq_parabolicC2HolderSpace` and
+  `coe_euclideanTerminalDataCLE_symm_eq_parabolicC2HolderSpace`: the solutions have the values of
+  the solutions in `C_b^{2+α,1+α/2}`.
 * `TauCeti.ParabolicCkHolderSpace.exists_norm_le_parabolicOperatorL`: the Schauder estimate at
   every order, uniform in the coefficients.
 * `TauCeti.ParabolicCkHolderSpace.exists_norm_euclideanInitialDataCLE_symm_le` and
@@ -94,6 +96,10 @@ norms of the coefficients and of the data.
   continuously on the coefficients, in operator norm.
 * `TauCeti.ParabolicCkHolderSpace.timeReverseLIE_euclideanTerminalDataCLE_symm_apply`: the terminal
   solution operator is the reversed initial solution operator.
+* `TauCeti.ParabolicCkHolderSpace.continuousAt_inverse_initialDataL_euclidean` and
+  `continuousAt_inverse_terminalDataL_euclidean`: the solution operators depend continuously on the
+  coefficients, in operator norm; `inverse_initialDataL_euclidean` and
+  `inverse_terminalDataL_euclidean` identify them with the inverses of the isomorphisms.
 
 ## References
 
@@ -436,6 +442,53 @@ theorem coe_euclideanInitialDataCLE_symm_eq_parabolicC2HolderSpace (hα₀ : 0 <
   rw [← h]
   exact funext fun p ↦ by simp
 
+/-- The coefficient fields assembled from scalar coefficients depend continuously on them. -/
+private theorem continuous_euclideanCoeff :
+    Continuous fun abc : (ι → ι → ParabolicCkHolderSpace k α (EuclideanSpace ℝ ι) ℝ hT) ×
+        (ι → ParabolicCkHolderSpace k α (EuclideanSpace ℝ ι) ℝ hT) ×
+        ParabolicCkHolderSpace k α (EuclideanSpace ℝ ι) ℝ hT ↦
+      (euclideanSecondOrderCoeff abc.1, euclideanFirstOrderCoeff abc.2.1,
+        euclideanZerothOrderCoeff abc.2.2) := by
+  fun_prop
+
+/-- The inverse of the initial-data operator of order `k` with uniformly elliptic scalar
+coefficients is the inverse of the initial-data isomorphism
+`TauCeti.ParabolicCkHolderSpace.euclideanInitialDataCLE`. -/
+theorem inverse_initialDataL_euclidean (hα₀ : 0 < α) (hα₁ : α < 1)
+    (a : ι → ι → ParabolicCkHolderSpace k α (EuclideanSpace ℝ ι) ℝ hT)
+    (b : ι → ParabolicCkHolderSpace k α (EuclideanSpace ℝ ι) ℝ hT)
+    (c : ParabolicCkHolderSpace k α (EuclideanSpace ℝ ι) ℝ hT)
+    (ha : ∃ lam : ℝ, 0 < lam ∧ ∀ p (ξ : EuclideanSpace ℝ ι),
+      lam * ‖ξ‖ ^ 2 ≤ (Matrix.of fun i j ↦ a i j p).toQuadraticForm' ξ) :
+    (initialDataL hα₁.le (euclideanSecondOrderCoeff a) (euclideanFirstOrderCoeff b)
+      (euclideanZerothOrderCoeff c)).inverse =
+        (euclideanInitialDataCLE hα₀ hα₁ a b c ha).symm := by
+  rw [← coe_euclideanInitialDataCLE hα₀ hα₁ a b c ha, ContinuousLinearMap.inverse_equiv]
+
+/-- **The Cauchy problem at every order: continuous dependence on the coefficients.** For
+`0 < α < 1`, `T > 0` and coefficients `aⁱʲ`, `bⁱ`, `c` in `C_{par,b}^{k+α}(ℝⁿ × [0, T])` with `a`
+uniformly elliptic, the solution operator `(f, g) ↦ u` of
+`∂ₜu - a'ⁱʲ ∂ᵢ∂ⱼu - b'ⁱ ∂ᵢu - c' u = f`, `u(·, 0) = g` is continuous in operator norm as a function
+of the coefficients `(a', b', c')` at `(a, b, c)`. At `(a, b, c)` it is the inverse of
+`TauCeti.ParabolicCkHolderSpace.euclideanInitialDataCLE` (`inverse_initialDataL_euclidean`). This
+is the order-`k` form of the order-two theorem
+`continuousAt_inverse_euclideanParabolicOperatorL_prod_spatialTraceL` in the namespace
+`TauCeti.ParabolicC2HolderSpace`. -/
+theorem continuousAt_inverse_initialDataL_euclidean (hα₀ : 0 < α) (hα₁ : α < 1)
+    (a : ι → ι → ParabolicCkHolderSpace k α (EuclideanSpace ℝ ι) ℝ hT)
+    (b : ι → ParabolicCkHolderSpace k α (EuclideanSpace ℝ ι) ℝ hT)
+    (c : ParabolicCkHolderSpace k α (EuclideanSpace ℝ ι) ℝ hT)
+    (ha : ∃ lam : ℝ, 0 < lam ∧ ∀ p (ξ : EuclideanSpace ℝ ι),
+      lam * ‖ξ‖ ^ 2 ≤ (Matrix.of fun i j ↦ a i j p).toQuadraticForm' ξ) :
+    ContinuousAt (fun abc : (ι → ι → ParabolicCkHolderSpace k α (EuclideanSpace ℝ ι) ℝ hT) ×
+        (ι → ParabolicCkHolderSpace k α (EuclideanSpace ℝ ι) ℝ hT) ×
+        ParabolicCkHolderSpace k α (EuclideanSpace ℝ ι) ℝ hT ↦
+      (initialDataL hα₁.le (euclideanSecondOrderCoeff abc.1) (euclideanFirstOrderCoeff abc.2.1)
+        (euclideanZerothOrderCoeff abc.2.2)).inverse) (a, b, c) :=
+  (continuousAt_inverse_initialDataL hα₁.le ⟨euclideanInitialDataCLE hα₀ hα₁ a b c ha,
+    coe_euclideanInitialDataCLE hα₀ hα₁ a b c ha⟩).comp_of_eq
+    continuous_euclideanCoeff.continuousAt rfl
+
 end Initial
 
 /-! ### The terminal-data isomorphism
@@ -588,6 +641,85 @@ theorem coe_euclideanTerminalDataCLE_symm_of_le (hα₀ : 0 < α) (hα₁ : α <
       ← inclusionOfLEL_euclideanZerothOrderCoeff]
   exacts [terminalDataL_inclusionOfLEL_fst _ _ _ _ _ _,
     coe_terminalDataL_inclusionOfLEL_snd _ _ _ _ _ _]
+
+/-- **Consistency with the solution in `C_b^{2+α,1+α/2}`.** The solution of the terminal-value
+problem at order `k` with data `(f, g)` has the values of the solution of
+`TauCeti.ParabolicC2HolderSpace.euclideanTerminalDataCLE` for coefficients `a'`, `b'`, `c'` in
+`C_b^{α,α/2}` and data `(f', g')` with the values of `a`, `b`, `c` and `(f, g)`. -/
+theorem coe_euclideanTerminalDataCLE_symm_eq_parabolicC2HolderSpace (hα₀ : 0 < α) (hα₁ : α < 1)
+    (a : ι → ι → ParabolicCkHolderSpace k α (EuclideanSpace ℝ ι) ℝ hT)
+    (b : ι → ParabolicCkHolderSpace k α (EuclideanSpace ℝ ι) ℝ hT)
+    (c : ParabolicCkHolderSpace k α (EuclideanSpace ℝ ι) ℝ hT)
+    (ha : ∃ lam : ℝ, 0 < lam ∧ ∀ p (ξ : EuclideanSpace ℝ ι),
+      lam * ‖ξ‖ ^ 2 ≤ (Matrix.of fun i j ↦ a i j p).toQuadraticForm' ξ)
+    {a' : ι → ι → HolderSpace α (slab (E := EuclideanSpace ℝ ι) 0 T) ℝ}
+    {b' : ι → HolderSpace α (slab (E := EuclideanSpace ℝ ι) 0 T) ℝ}
+    {c' : HolderSpace α (slab (E := EuclideanSpace ℝ ι) 0 T) ℝ}
+    (ha' : ∃ lam : ℝ, 0 < lam ∧ ∀ p (ξ : EuclideanSpace ℝ ι),
+      lam * ‖ξ‖ ^ 2 ≤ (Matrix.of fun i j ↦ a' i j p).toQuadraticForm' ξ)
+    (haa' : ∀ i j, ⇑(a' i j) = ⇑(a i j)) (hbb' : ∀ i, ⇑(b' i) = ⇑(b i)) (hcc' : ⇑c' = ⇑c)
+    {f : ParabolicCkHolderSpace k α (EuclideanSpace ℝ ι) ℝ hT}
+    {f' : HolderSpace α (slab (E := EuclideanSpace ℝ ι) 0 T) ℝ} (hff' : ⇑f' = ⇑f)
+    {g : CkHolderSpace (k + 2) α (EuclideanSpace ℝ ι) ℝ}
+    {g' : CkHolderSpace 2 α (EuclideanSpace ℝ ι) ℝ} (hgg' : ⇑g' = ⇑g) :
+    ⇑((euclideanTerminalDataCLE hα₀ hα₁ a b c ha).symm (f, g)) =
+      ⇑((ParabolicC2HolderSpace.euclideanTerminalDataCLE hα₀ hα₁ hT a' b' c' ha').symm
+        (f', g')) := by
+  -- Both solutions reverse to solutions of Cauchy problems, which agree at the two orders.
+  have h := coe_euclideanInitialDataCLE_symm_eq_parabolicC2HolderSpace hα₀ hα₁
+    (fun i j ↦ timeReverseLIE (T : ℝ) (sub_self (T : ℝ)).symm (sub_zero (T : ℝ)).symm (a i j))
+    (fun i ↦ timeReverseLIE (T : ℝ) (sub_self (T : ℝ)).symm (sub_zero (T : ℝ)).symm (b i))
+    (timeReverseLIE (T : ℝ) (sub_self (T : ℝ)).symm (sub_zero (T : ℝ)).symm c)
+    (ellipticity_timeReverseLIE ha)
+    (ha'.imp fun _ h ↦
+      ⟨h.1, ParabolicC2HolderSpace.mul_norm_sq_le_toQuadraticForm'_compLipschitzL _ h.2⟩)
+    (fun i j ↦ coe_compLipschitzL_slabTimeReverse_eq_timeReverseLIE (haa' i j))
+    (fun i ↦ coe_compLipschitzL_slabTimeReverse_eq_timeReverseLIE (hbb' i))
+    (coe_compLipschitzL_slabTimeReverse_eq_timeReverseLIE hcc')
+    (f := -timeReverseLIE (T : ℝ) (sub_self (T : ℝ)).symm (sub_zero (T : ℝ)).symm f)
+    (f' := -HolderSpace.compLipschitzL _ (slabTimeReverse (T : ℝ) (sub_self (T : ℝ)).symm
+      (sub_zero (T : ℝ)).symm).isometry.lipschitzWith f')
+    (funext fun p ↦ by simp [HolderSpace.neg_apply, hff']) hgg'
+  refine funext fun p ↦ ?_
+  have hp := congrFun h (slabTimeReverse (T : ℝ) (sub_self (T : ℝ)).symm (sub_zero (T : ℝ)).symm p)
+  rw [← timeReverseLIE_euclideanTerminalDataCLE_symm_apply hα₀ hα₁ a b c ha (f, g),
+    ← ParabolicC2HolderSpace.timeReverseLIE_euclideanTerminalDataCLE_symm_apply (f', g')] at hp
+  simpa using hp
+
+/-- The inverse of the terminal-data operator of order `k` with uniformly elliptic scalar
+coefficients is the inverse of the terminal-data isomorphism
+`TauCeti.ParabolicCkHolderSpace.euclideanTerminalDataCLE`. -/
+theorem inverse_terminalDataL_euclidean (hα₀ : 0 < α) (hα₁ : α < 1)
+    (a : ι → ι → ParabolicCkHolderSpace k α (EuclideanSpace ℝ ι) ℝ hT)
+    (b : ι → ParabolicCkHolderSpace k α (EuclideanSpace ℝ ι) ℝ hT)
+    (c : ParabolicCkHolderSpace k α (EuclideanSpace ℝ ι) ℝ hT)
+    (ha : ∃ lam : ℝ, 0 < lam ∧ ∀ p (ξ : EuclideanSpace ℝ ι),
+      lam * ‖ξ‖ ^ 2 ≤ (Matrix.of fun i j ↦ a i j p).toQuadraticForm' ξ) :
+    (terminalDataL hα₁.le (euclideanSecondOrderCoeff a) (euclideanFirstOrderCoeff b)
+      (euclideanZerothOrderCoeff c)).inverse =
+        (euclideanTerminalDataCLE hα₀ hα₁ a b c ha).symm := by
+  rw [← coe_euclideanTerminalDataCLE hα₀ hα₁ a b c ha, ContinuousLinearMap.inverse_equiv]
+
+/-- **The terminal-value problem at every order: continuous dependence on the coefficients.** For
+`0 < α < 1`, `T > 0` and coefficients `aⁱʲ`, `bⁱ`, `c` in `C_{par,b}^{k+α}(ℝⁿ × [0, T])` with `a`
+uniformly elliptic, the solution operator `(f, g) ↦ u` of
+`∂ₜu + a'ⁱʲ ∂ᵢ∂ⱼu + b'ⁱ ∂ᵢu + c' u = f`, `u(·, T) = g` is continuous in operator norm as a function
+of the coefficients `(a', b', c')` at `(a, b, c)`. At `(a, b, c)` it is the inverse of
+`TauCeti.ParabolicCkHolderSpace.euclideanTerminalDataCLE` (`inverse_terminalDataL_euclidean`). -/
+theorem continuousAt_inverse_terminalDataL_euclidean (hα₀ : 0 < α) (hα₁ : α < 1)
+    (a : ι → ι → ParabolicCkHolderSpace k α (EuclideanSpace ℝ ι) ℝ hT)
+    (b : ι → ParabolicCkHolderSpace k α (EuclideanSpace ℝ ι) ℝ hT)
+    (c : ParabolicCkHolderSpace k α (EuclideanSpace ℝ ι) ℝ hT)
+    (ha : ∃ lam : ℝ, 0 < lam ∧ ∀ p (ξ : EuclideanSpace ℝ ι),
+      lam * ‖ξ‖ ^ 2 ≤ (Matrix.of fun i j ↦ a i j p).toQuadraticForm' ξ) :
+    ContinuousAt (fun abc : (ι → ι → ParabolicCkHolderSpace k α (EuclideanSpace ℝ ι) ℝ hT) ×
+        (ι → ParabolicCkHolderSpace k α (EuclideanSpace ℝ ι) ℝ hT) ×
+        ParabolicCkHolderSpace k α (EuclideanSpace ℝ ι) ℝ hT ↦
+      (terminalDataL hα₁.le (euclideanSecondOrderCoeff abc.1) (euclideanFirstOrderCoeff abc.2.1)
+        (euclideanZerothOrderCoeff abc.2.2)).inverse) (a, b, c) :=
+  (continuousAt_inverse_terminalDataL hα₁.le ⟨euclideanTerminalDataCLE hα₀ hα₁ a b c ha,
+    coe_euclideanTerminalDataCLE hα₀ hα₁ a b c ha⟩).comp_of_eq
+    continuous_euclideanCoeff.continuousAt rfl
 
 end Terminal
 

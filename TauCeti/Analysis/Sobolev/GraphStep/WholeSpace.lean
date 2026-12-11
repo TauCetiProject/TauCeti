@@ -7,11 +7,12 @@ module
 
 public import TauCeti.Analysis.Sobolev.GraphStep.Basic
 public import TauCeti.MeasureTheory.Function.Lp.CastMeasure
-public import TauCeti.MeasureTheory.Function.Lp.Convolution
+public import TauCeti.MeasureTheory.Function.Lp.Convolution.Basic
 public import TauCeti.MeasureTheory.Measure.Restrict
 import Mathlib.Analysis.Calculus.ContDiff.Convolution
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import Mathlib.MeasureTheory.Measure.SeparableMeasure
+import TauCeti.Analysis.Convolution.Derivative
 import TauCeti.Analysis.Convolution.Young
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.Injective
 
@@ -171,28 +172,33 @@ variable {E F : Type*} [MeasurableSpace E] [NormedAddCommGroup E] [NormedSpace �
   [CompleteSpace F] {μ : Measure E} [μ.IsAddHaarMeasure] {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
 /-- **Mollification maps `Lᵖ` into the first-order Sobolev space.** For `p < ∞`, the convolution
-of a field in `Lᵖ(μ; F)` with a compactly supported `C¹` scalar kernel has a weak derivative in
-`Lᵖ`. -/
+of a field in `Lᵖ(μ; F)` with a compactly supported `C¹` scalar kernel `ρ` has a weak derivative
+in `Lᵖ`, namely the convolution of `f` with the derivative of `ρ`. -/
 theorem exists_topBaseL_eq_convolutionLp (hp : p ≠ ∞) {ρ : E → ℝ} (hρc : HasCompactSupport ρ)
     (hρ : ContDiff ℝ 1 ρ) (f : Lp F p μ) :
     ∃ w : WeakDerivStep μ ⊤ p (ContinuousLinearMap.id ℝ (Lp F p (μ.restrict (⊤ : Opens E)))),
-      topBaseL _ w = convolutionLp hp ρ μ f := by
+      topBaseL _ w = convolutionLp hp ρ μ f ∧
+        ⇑(weakFDeriv _ w) =ᵐ[μ]
+          fderiv ℝ ρ ⋆[(lsmul ℝ ℝ : ℝ →L[ℝ] F →L[ℝ] F).precompL E, μ] (f : E → F) := by
   have hf : LocallyIntegrable f μ := (Lp.memLp f).locallyIntegrable Fact.out
   have hρi : Integrable ρ μ := hρ.continuous.integrable_of_hasCompactSupport hρc
   have hρ'i : Integrable (fderiv ℝ ρ) μ :=
     (hρ.continuous_fderiv one_ne_zero).integrable_of_hasCompactSupport (hρc.fderiv ℝ)
   -- The derivative of `ρ ⋆ f` is `Dρ ⋆ f`, which is in `Lᵖ` by Young's inequality.
   have hd (x : E) := hρc.hasFDerivAt_convolution_left (lsmul ℝ ℝ) hρ hf x
-  obtain ⟨w, hw, -⟩ := exists_prev_ae_eq_and_weakFDeriv_ae_eq_of_differentiableOn
+  have hDg := hρc.fderiv_convolution_left (lsmul ℝ ℝ : ℝ →L[ℝ] F →L[ℝ] F) hρ hf
+  obtain ⟨w, hw, hwD⟩ := exists_prev_ae_eq_and_weakFDeriv_ae_eq_of_differentiableOn
     (mu := μ) (Omega := ⊤) (p := p) (g := ρ ⋆[lsmul ℝ ℝ, μ] f)
     (fun x _ ↦ (hd x).differentiableAt)
     (by simpa using hρi.memLp_convolution (lsmul ℝ ℝ) (Lp.memLp f) Fact.out)
-    (by simpa [funext fun x ↦ (hd x).fderiv] using
+    (by simpa [hDg] using
       hρ'i.memLp_convolution ((lsmul ℝ ℝ).precompL E) (Lp.memLp f) Fact.out)
-  refine ⟨w, Lp.ext ?_⟩
-  rw [coeFn_topBaseL]
-  exact (hw.filter_mono Measure.ae_le_ae_restrict_coe_opens_top).trans
-    (convolutionLp_ae_eq_convolution_coeFn hp hρi f).symm
+  refine ⟨w, Lp.ext ?_, ?_⟩
+  · rw [coeFn_topBaseL]
+    exact (hw.filter_mono Measure.ae_le_ae_restrict_coe_opens_top).trans
+      (convolutionLp_ae_eq_convolution_coeFn hp hρi f).symm
+  · rw [← hDg]
+    exact hwD.filter_mono Measure.ae_le_ae_restrict_coe_opens_top
 
 end Convolution
 

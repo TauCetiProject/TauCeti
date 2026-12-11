@@ -78,6 +78,25 @@ abbrev smoothDualFunctor : SmoothRep.{max u w} A G ⥤ (SmoothRep.{max u w} A G)
     ext
     simp
 
+/-- The underlying intertwiner of an unopped mapped morphism is its smooth transpose. -/
+theorem smoothDualFunctor_map_unop_hom_hom {V W : SmoothRep.{max u w} A G} (f : V ⟶ W) :
+    ((smoothDualFunctor A G).map f).unop.hom.hom = f.hom.hom.smoothDualMap := (rfl)
+
+/-- The smooth transpose preserves addition of intertwining maps. -/
+instance additive_smoothDualFunctor : (smoothDualFunctor.{w} A G).Additive where
+  map_add := by
+    intros
+    apply Quiver.Hom.unop_inj
+    ext v l
+    simp [Rep.add_hom]
+
+/-- The smooth transpose preserves scalar multiplication of intertwining maps. -/
+instance linear_smoothDualFunctor : (smoothDualFunctor.{w} A G).Linear A where
+  map_smul f r := by
+    apply Quiver.Hom.unop_inj
+    ext v l
+    simp [hom_smul, Rep.smul_hom]
+
 variable (A G) in
 /-- **The smooth dual is adjoint to its opposite**: `Hom_G(V, W^∨) ≃ Hom_G(W, V^∨)` naturally in
 `V` and `W` (`Representation.smoothDualHomEquiv`), both sides being the `G`-invariant bilinear

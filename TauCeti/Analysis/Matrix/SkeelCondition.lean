@@ -27,6 +27,8 @@ This file proves the componentwise forward error bound for a linear system
 `|ΔA| ≤ ε E` and `|Δb| ≤ ε f` entrywise and `ε ‖ |A⁻¹| E ‖∞ < 1`, then
 `‖x - y‖∞ ≤ ε / (1 - ε ‖ |A⁻¹| E ‖∞) · ‖ |A⁻¹| E |x| + |A⁻¹| f ‖∞`. For `E = |A|` and `f = 0`, as
 for the backward errors of substitution and of the factorizations, the factor is `cond(A, x)`.
+Under the same conditions `A + ΔA` stays invertible (`Matrix.isUnit_add_of_abs_le`), and
+`‖B ΔA z‖∞ ≤ ε ‖ |B| E ‖∞ ‖z‖∞` (`Matrix.norm_mulVec_mulVec_le_of_abs_le`).
 
 Skeel's numbers are bounded by the normwise condition number (`Matrix.skeelCond_le_skeelCondMat`
 and `Matrix.skeelCondMat_le_conditionNumber`, with `TauCeti.conditionNumber` taken for the
@@ -44,6 +46,7 @@ statements that do not need invertibility hold for every `A`, with both sides `0
 * `Matrix.skeelCond`, `Matrix.skeelCondMat`: Skeel's condition numbers.
 * `Matrix.norm_sub_le_of_componentwise`: the componentwise forward error bound.
 * `Matrix.norm_sub_le_skeelCond`: its case `E = |A|`, `f = 0`, through `cond(A, x)` and `cond(A)`.
+* `Matrix.isUnit_add_of_abs_le`: invertibility under small componentwise perturbations.
 * `Matrix.skeelCond_le_skeelCondMat`, `Matrix.skeelCondMat_le_conditionNumber`:
   `cond(A, x) ≤ cond(A) ≤ κ∞(A)`.
 * `Matrix.skeelCond_diagonal_mul`, `Matrix.skeelCondMat_diagonal_mul`: invariance under row
@@ -66,7 +69,31 @@ open scoped Matrix.Norms.Operator
 
 namespace Matrix
 
-variable {n : Type*} [Fintype n] [DecidableEq n]
+variable {n : Type*} [Fintype n]
+
+/-- If `0 ≤ ε` and `|ΔA| ≤ ε E` entrywise, then `‖B ΔA z‖∞ ≤ ε ‖ |B| E ‖∞ ‖z‖∞`. -/
+theorem norm_mulVec_mulVec_le_of_abs_le {l m p : Type*} [Fintype l] [Fintype m] [Fintype p]
+    {B : Matrix l m ℝ} {ΔA E : Matrix m p ℝ} {z : p → ℝ} {ε : ℝ}
+    (hε : 0 ≤ ε) (hΔA : ∀ i j, |ΔA i j| ≤ ε * E i j) :
+    ‖B *ᵥ (ΔA *ᵥ z)‖ ≤ ε * ‖B.map abs * E‖ * ‖z‖ := by
+  have hle : |B *ᵥ (ΔA *ᵥ z)| ≤ ε • ((B.map abs * E) *ᵥ |z|) := fun i ↦ by
+    calc |(B *ᵥ (ΔA *ᵥ z)) i| ≤ (B.map abs *ᵥ |ΔA *ᵥ z|) i := abs_mulVec_le _ _ i
+      _ ≤ (B.map abs *ᵥ ((ε • E) *ᵥ |z|)) i := by
+          refine dotProduct_le_dotProduct_of_nonneg_left (fun k ↦ ?_) fun k ↦ abs_nonneg _
+          exact (abs_mulVec_le ΔA z k).trans <|
+            dotProduct_le_dotProduct_of_nonneg_right (fun j ↦ by simpa using hΔA k j)
+              (abs_nonneg z)
+      _ = (ε • ((B.map abs * E) *ᵥ |z|)) i := by
+          rw [smul_mulVec, mulVec_smul, ← mulVec_mulVec]
+  calc ‖B *ᵥ (ΔA *ᵥ z)‖ ≤ ‖ε • ((B.map abs * E) *ᵥ |z|)‖ :=
+        norm_le_norm_of_abs_le_abs (hle.trans (le_abs_self _))
+    _ ≤ ε * (‖B.map abs * E‖ * ‖|z|‖) := by
+        rw [norm_smul, Real.norm_of_nonneg hε]
+        gcongr
+        exact linfty_opNorm_mulVec _ _
+    _ = ε * ‖B.map abs * E‖ * ‖z‖ := by rw [norm_abs_eq_norm, mul_assoc]
+
+variable [DecidableEq n]
 
 /-- **Skeel's condition number** of `A` at `x`, `cond(A, x) = ‖ |A⁻¹| |A| |x| ‖∞ / ‖x‖∞`, with
 entrywise absolute values and the maximum norm (`0` at `x = 0`). -/
@@ -113,48 +140,59 @@ theorem norm_sub_le_of_componentwise {A ΔA E : Matrix n n ℝ} {x y b Δb f : n
       ‖(A⁻¹.map abs * E) *ᵥ |x| + A⁻¹.map abs *ᵥ f‖ := by
   set M := A⁻¹.map abs * E
   set v := M *ᵥ |x| + A⁻¹.map abs *ᵥ f
-  have hinv : ∀ i j, 0 ≤ A⁻¹.map abs i j := fun i j ↦ abs_nonneg _
-  -- The error `x - y` solves `A (x - y) = ΔA y - Δb`.
-  have he : x - y = A⁻¹ *ᵥ (ΔA *ᵥ y - Δb) := by
+  -- The error `x - y` is `A⁻¹ (ΔA x - Δb) - A⁻¹ ΔA (x - y)`.
+  have he : x - y = A⁻¹ *ᵥ (ΔA *ᵥ x - Δb) - A⁻¹ *ᵥ (ΔA *ᵥ (x - y)) := by
     rw [add_mulVec] at hy
-    have : A *ᵥ (x - y) = ΔA *ᵥ y - Δb := by
-      rw [mulVec_sub, hx]
+    have : A *ᵥ (x - y) = ΔA *ᵥ x - Δb - ΔA *ᵥ (x - y) := by
+      rw [mulVec_sub, mulVec_sub, hx]
       linear_combination -hy
-    rw [← this, mulVec_mulVec,
+    rw [← mulVec_sub, ← this, mulVec_mulVec,
       nonsing_inv_mul A ((isUnit_iff_isUnit_det A).mp hA), one_mulVec]
-  -- Entrywise, `|x - y| ≤ ε v + ε M |x - y|`.
-  have hentry : |x - y| ≤ ε • v + ε • (M *ᵥ |x - y|) := by
-    have hy' : |y| ≤ |x| + |x - y| := fun i ↦ by
-      simpa using abs_sub (x i) (x i - y i)
-    have h1 : |ΔA *ᵥ y - Δb| ≤ (ε • E) *ᵥ (|x| + |x - y|) + ε • f := fun i ↦ by
-      calc |(ΔA *ᵥ y - Δb) i| ≤ |(ΔA *ᵥ y) i| + |Δb i| := abs_sub _ _
-        _ ≤ (ΔA.map abs *ᵥ |y|) i + |Δb i| := by gcongr; exact abs_mulVec_le ΔA y i
-        _ ≤ ((ε • E) *ᵥ (|x| + |x - y|)) i + ε * f i := by
-          gcongr ?_ + ?_
-          · exact (dotProduct_le_dotProduct_of_nonneg_right (fun j ↦ by simpa using hΔA i j)
-              (abs_nonneg y)).trans
-              (dotProduct_le_dotProduct_of_nonneg_left hy'
-                fun j ↦ (abs_nonneg _).trans (by simpa using hΔA i j))
-          · exact hΔb i
-    calc |x - y| = |A⁻¹ *ᵥ (ΔA *ᵥ y - Δb)| := by rw [he]
-      _ ≤ A⁻¹.map abs *ᵥ |ΔA *ᵥ y - Δb| := abs_mulVec_le _ _
-      _ ≤ A⁻¹.map abs *ᵥ ((ε • E) *ᵥ (|x| + |x - y|) + ε • f) := fun i ↦
-          dotProduct_le_dotProduct_of_nonneg_left h1 (hinv i)
-      _ = ε • v + ε • (M *ᵥ |x - y|) := by
-          simp only [v, M, mulVec_add, mulVec_smul, mulVec_mulVec, smul_mulVec, smul_add]
-          abel
+  -- Entrywise, `|A⁻¹ (ΔA x - Δb)| ≤ ε v`.
+  have hentry : |A⁻¹ *ᵥ (ΔA *ᵥ x - Δb)| ≤ ε • v := fun i ↦ by
+    calc |(A⁻¹ *ᵥ (ΔA *ᵥ x - Δb)) i| ≤ (A⁻¹.map abs *ᵥ |ΔA *ᵥ x - Δb|) i := abs_mulVec_le _ _ i
+      _ ≤ (A⁻¹.map abs *ᵥ ((ε • E) *ᵥ |x| + ε • f)) i := by
+          refine dotProduct_le_dotProduct_of_nonneg_left (fun l ↦ ?_) fun l ↦ abs_nonneg _
+          calc |(ΔA *ᵥ x - Δb) l| ≤ |(ΔA *ᵥ x) l| + |Δb l| := abs_sub _ _
+            _ ≤ ((ε • E) *ᵥ |x|) l + (ε • f) l := by
+                gcongr ?_ + ?_
+                · exact (abs_mulVec_le ΔA x l).trans <|
+                    dotProduct_le_dotProduct_of_nonneg_right (fun j ↦ by simpa using hΔA l j)
+                      (abs_nonneg x)
+                · simpa using hΔb l
+      _ = (ε • v) i := by
+          simp only [v, M, mulVec_add, mulVec_smul, smul_mulVec, mulVec_mulVec, smul_add]
   -- Take norms: `‖x - y‖ ≤ ε ‖v‖ + ε ‖M‖ ‖x - y‖`.
   have hnorm : ‖x - y‖ ≤ ε * ‖v‖ + ε * ‖M‖ * ‖x - y‖ := by
-    calc ‖x - y‖ ≤ ‖ε • v + ε • (M *ᵥ |x - y|)‖ :=
-          norm_le_norm_of_abs_le_abs ((abs_abs (x - y)).symm ▸ hentry.trans (le_abs_self _))
-      _ ≤ ε * ‖v‖ + ε * (‖M‖ * ‖|x - y|‖) := by
-          refine (norm_add_le _ _).trans ?_
-          rw [norm_smul, norm_smul, Real.norm_of_nonneg hε₀]
+    calc ‖x - y‖ ≤ ‖A⁻¹ *ᵥ (ΔA *ᵥ x - Δb)‖ + ‖A⁻¹ *ᵥ (ΔA *ᵥ (x - y))‖ := by
+          conv_lhs => rw [he]
+          exact norm_sub_le _ _
+      _ ≤ ‖ε • v‖ + ε * ‖M‖ * ‖x - y‖ := by
           gcongr
-          exact linfty_opNorm_mulVec _ _
-      _ = ε * ‖v‖ + ε * ‖M‖ * ‖x - y‖ := by rw [norm_abs_eq_norm, mul_assoc]
+          · exact norm_le_norm_of_abs_le_abs (hentry.trans (le_abs_self _))
+          · exact norm_mulVec_mulVec_le_of_abs_le hε₀ hΔA
+      _ = ε * ‖v‖ + ε * ‖M‖ * ‖x - y‖ := by rw [norm_smul, Real.norm_of_nonneg hε₀]
   rw [div_mul_eq_mul_div, le_div_iff₀ (by linarith)]
   nlinarith [norm_nonneg (x - y)]
+
+/-- **Invertibility under componentwise perturbations.** If `A` is invertible, `|ΔA| ≤ ε E`
+entrywise, `0 ≤ ε` and `ε ‖ |A⁻¹| E ‖∞ < 1`, then `A + ΔA` is invertible. -/
+theorem isUnit_add_of_abs_le {A ΔA E : Matrix n n ℝ} {ε : ℝ} (hA : IsUnit A)
+    (hε₀ : 0 ≤ ε) (hΔA : ∀ i j, |ΔA i j| ≤ ε * E i j) (hε : ε * ‖A⁻¹.map abs * E‖ < 1) :
+    IsUnit (A + ΔA) := by
+  -- A vector `d` in the kernel satisfies `d = -A⁻¹ ΔA d`, so `‖d‖ ≤ ε ‖ |A⁻¹| E ‖ ‖d‖`.
+  refine mulVec_injective_iff_isUnit.mp fun z w hzw ↦ ?_
+  rw [← sub_eq_zero]
+  have hd : z - w = -(A⁻¹ *ᵥ (ΔA *ᵥ (z - w))) := by
+    have : A *ᵥ (z - w) = -(ΔA *ᵥ (z - w)) := by
+      rw [add_mulVec, add_mulVec] at hzw
+      rw [mulVec_sub, mulVec_sub]
+      linear_combination hzw
+    rw [← mulVec_neg, ← this, mulVec_mulVec, nonsing_inv_mul A ((isUnit_iff_isUnit_det A).mp hA),
+      one_mulVec]
+  have hle := norm_mulVec_mulVec_le_of_abs_le (B := A⁻¹) (z := z - w) hε₀ hΔA
+  rw [← norm_neg, ← hd] at hle
+  exact norm_eq_zero.mp (le_antisymm (by nlinarith [norm_nonneg (z - w)]) (norm_nonneg _))
 
 /-- **Forward error in terms of Skeel's condition numbers.** Let `A` be invertible, `A x = b` and
 `(A + ΔA) y = b` with `|ΔA| ≤ ε |A|` entrywise and `ε cond(A) < 1`. Then

@@ -35,7 +35,9 @@ limits and colimits, so a short exact sequence of representations gives a short 
 local systems (`shortExact_map_ofRepresentationFunctor`). Composing with `Rep.resFunctor`
 gives the same for the local systems of representations of any group `G` pulled back along a
 homomorphism `π₁(X, x) →* G`, which is how the coefficients of group (co)homology of `G` become
-local systems on a space with fundamental group `G`.
+local systems on a space with fundamental group `G`. Pulling back the local system of `ρ` along a
+map `f : Z → X` sending `z` to `x` gives the local system of `ρ` restricted along the induced
+homomorphism `π₁(Z, z) →* π₁(X, x)` (`ofRepresentationPullbackIso`).
 
 The functor out of the fundamental groupoid is `TauCeti.Groupoid.functorOfEndHom`, which only
 uses that every point is joined to `x`.
@@ -54,6 +56,8 @@ uses that every point is joined to `x`.
   as a functor out of `Rep R π₁(X, x)`; it is an equivalence onto local systems on `X`.
 * `TauCeti.LocalCoefficientSystem.ofRepresentationMonodromyIso`: a local system is the local system
   of its monodromy representation.
+* `TauCeti.LocalCoefficientSystem.ofRepresentationPullbackIso`: the pullback of the local system of
+  a representation along a pointed map is the local system of its restriction.
 
 ## Main results
 
@@ -78,7 +82,7 @@ noncomputable section
 
 open CategoryTheory
 
-universe u v w
+universe u v w v₁
 
 namespace TauCeti.LocalCoefficientSystem
 
@@ -133,15 +137,20 @@ theorem ofRepresentation_map_apply (ρ : Representation R (FundamentalGroup X x)
   -- `endRingEquiv.symm f` is `End.of (ModuleCat.ofHom f)` by definition, whose linear map is `f`.
   rfl
 
+/-- A loop at the basepoint acts on the fiber `V` by `ρ`. -/
+@[simp]
+theorem ofRepresentation_map_asHom_apply (ρ : Representation R (FundamentalGroup X x) V)
+    (g : FundamentalGroup X x) (v : V) : (ofRepresentation x ρ).map g.asHom v = ρ g v := by
+  rw [ofRepresentation_map_apply, pathFromBase_mk, IsIso.inv_id, Category.id_comp,
+    Category.comp_id]
+
 /-- **The monodromy of the local system of a representation is that representation.** -/
 @[simp]
 theorem monodromyRepresentation_ofRepresentation
     (ρ : Representation R (FundamentalGroup X x) V) :
     monodromyRepresentation (ofRepresentation x ρ) x = ρ := by
   ext g v
-  refine (ofRepresentation_map_apply x ρ g.asHom v).trans ?_
-  rw [pathFromBase_mk, IsIso.inv_id, Category.id_comp, Category.comp_id]
-  rfl
+  exact ofRepresentation_map_asHom_apply x ρ g v
 
 section Map
 
@@ -293,6 +302,44 @@ def ofRepresentationMonodromyIso (L : LocalCoefficientSystem.{u, v, w} R X) :
 theorem ofRepresentationMonodromyIso_app_mk (L : LocalCoefficientSystem.{u, v, w} R X) :
     (ofRepresentationMonodromyIso x L).app (FundamentalGroupoid.mk x) = Iso.refl _ :=
   Groupoid.natIsoOfEnd_app_self _ _ _
+
+section Pullback
+
+variable {Z : TopCat.{v₁}} [PathConnectedSpace Z] (f : C(Z, X)) {z : Z} (hz : f z = x)
+  (ρ : Representation R (FundamentalGroup X x) V)
+
+/-- **The pullback of the local system of a representation is the local system of its
+restriction**: along a map `f : Z → X` of path-connected spaces sending `z` to the basepoint `x`,
+the pullback of `ofRepresentation x ρ` is the local system of `ρ` restricted along the induced
+homomorphism `π₁(Z, z) →* π₁(X, x)`. The isomorphism is the identity of `V` at `z`
+(`ofRepresentationPullbackIso_app_mk`). -/
+def ofRepresentationPullbackIso :
+    ofRepresentation z (ρ.comp (FundamentalGroup.mapOfEq f hz)) ≅
+      (pullback f).obj (ofRepresentation x ρ) :=
+  Groupoid.natIsoOfEnd (FundamentalGroupoid.nonempty_hom (FundamentalGroupoid.mk z)) (Iso.refl _)
+    fun g ↦ by
+    subst hz
+    ext v
+    -- The loop `g` acts on `V` by `ρ ∘ map f z` on the left, and on the right by `ρ` of its image
+    -- under `FundamentalGroupoid.map f`, which is how the pullback acts.
+    refine (ofRepresentation_map_asHom_apply (V := V) z _ (FundamentalGroup.fromArrow g) v).trans
+      (.trans ?_ (ofRepresentation_map_asHom_apply (V := V) (f z) ρ
+        (FundamentalGroup.fromArrow ((FundamentalGroupoid.map f).map g)) v).symm)
+    rw [MonoidHom.comp_apply, FundamentalGroup.mapOfEq_rfl]
+    exact congrArg (fun γ ↦ ρ γ v) (End.ext (FundamentalGroup.map_apply_asHom f z _))
+
+/-- The isomorphism `ofRepresentationPullbackIso` is the identity at the point `z`. -/
+@[simp]
+theorem ofRepresentationPullbackIso_app_mk :
+    (ofRepresentationPullbackIso x f hz ρ).app (FundamentalGroupoid.mk z) = Iso.refl _ :=
+  Groupoid.natIsoOfEnd_app_self _ _ _
+
+/-- The isomorphism `ofRepresentationPullbackIso` fixes every element of the fiber `V` at `z`. -/
+theorem ofRepresentationPullbackIso_hom_app_mk_apply (v : V) :
+    ((ofRepresentationPullbackIso x f hz ρ).hom.app (FundamentalGroupoid.mk z)).hom v = v :=
+  congrArg (fun e ↦ e.hom.hom v) (ofRepresentationPullbackIso_app_mk x f hz ρ)
+
+end Pullback
 
 section Functor
 

@@ -10,15 +10,19 @@ public import TauCeti.NumberTheory.FrobeniusRiesz.PrimeSide
 public import TauCeti.NumberTheory.NumberField.Ideal.RamifiedLogWeight
 import TauCeti.NumberTheory.FrobeniusRiesz.MissedTops
 import TauCeti.NumberTheory.FrobeniusRiesz.NetGainBound
+import TauCeti.NumberTheory.FrobeniusRiesz.ShortOrbitBudget
 
 /-!
 # The Frobenius Riesz loss of a served-prime ledger
 
 A gain inequality at the served tops suffices to control the full Frobenius Riesz sum.
 Primes excluded by the large bad share, short orbit, or narrow power band rules carry no
-net gain. At the other primes below the gain cutoff, only the unserved tops and the local
-ledger loss need to be charged. The global gain is measured by the ramification-weighted
-logarithmic norms at the finite places of the coefficient field.
+net gain. The short-orbit primes are those whose signed Frobenius has short or odd order; their
+reciprocal-prime budget is
+`TauCeti.eventually_sum_log_div_le_one_div_of_short_orbit_frobeniusCoset`. At the other primes
+below the gain cutoff, only the unserved tops and the local ledger loss need to be charged.
+The global gain is measured by the ramification-weighted logarithmic norms at the finite places
+of the coefficient field.
 
 This decomposition follows Levent Alpöge's `Formalism.RankGapBounds.WeightedMeanData.Data.LoP`
 in [`MeanBoundSecondForm.lean`][alpoege].
@@ -39,23 +43,29 @@ undropped inert primes up to `X`. The gain `gain p` is the summed divisibility g
 served colength at `p`. The local comparison uses only the served tops, and the loss `loss p`
 is charged only at those undropped primes. The three exclusion sets may overlap.
 
-The narrow power band is centred at `Y` with relative half-width `ρ`, and the scale bound on
-`log (2 * Y)` is separate from the bound on `log (2 * X)` used for the tail. The short-orbit
-primes and the bad shares each have a reciprocal-prime budget `1 / x`; at undropped primes
-we allow an unserved-top budget `2 * #T / x`. Thus in addition to the local loss budget `C`,
-the missed tops cost at most `24` and the tail and ramified prime cost at most `2`, in units
-of `#J * #T * b`. The threshold is uniform in the host, coefficient field, and ledger. -/
-theorem eventually_sum_frobeniusRieszSum_sub_netGain_le_of_served (L : ℝ) {δ : ℝ} (hδ : δ < 1 / 2) :
+The short-orbit primes are the inert primes up to `X` whose signed Frobenius `f (-1) * g p` has
+order at most `x ^ α` or odd order, where `max α 0 + 2 * max δ 0 < 1`. The kernel of `f` reduces
+into the signs modulo `2 ^ (n + 2)` with `x ^ 2 ≤ 2 ^ n`. The narrow power band is centred at `Y`
+with relative half-width `ρ`, and the scale bound on `log (2 * Y)` is separate from the bound on
+`log (2 * X)` used for the tail. The bad shares have a reciprocal-prime budget `1 / x`; at
+undropped primes we allow an unserved-top budget `2 * #T / x`. Thus in addition to the local
+loss budget `C`, the missed tops cost at most `24` and the tail and ramified prime cost at most
+`2`, in units of `#J * #T * b`. The threshold is uniform in the host, coefficient field, and
+ledger. -/
+theorem eventually_sum_frobeniusRieszSum_sub_netGain_le_of_served (L : ℝ) {α δ : ℝ}
+    (hαδ : max α 0 + 2 * max δ 0 < 1) :
     ∀ᶠ x : ℝ in atTop,
       ∀ {N : ℕ} [NeZero N] {G K F ι τ : Type*} [Group G] [Fintype G] [CommRing K] [IsDomain K]
         [Field F] [NumberField F] (f : (ZMod N)ˣ →* G) (q : G →* Kˣ), q * q = 1 →
+      ∀ {n : ℕ} (h : 2 ^ (n + 2) ∣ N), x ^ 2 ≤ (2 : ℝ) ^ n →
+      f.ker ≤ (Subgroup.zpowers (-1 : (ZMod (2 ^ (n + 2)))ˣ)).comap (ZMod.unitsMap h) →
       ∀ {M d : ℕ}, d.Prime → ∀ g : ℕ → G,
       (∀ {p} (hp : p.Prime), p ≤ M → g p ∈ f.frobeniusCoset hp 1) →
       ∀ {σ : G}, (f.cyclotomicInertia d : Set G) = {1, σ} → q σ ≠ 1 →
       (∀ p ∈ Nat.primesLE M, p ≠ d → f.cyclotomicInertia p ≠ ⊥ →
         f.cyclotomicInertia p ≤ q.ker ∧ q (g p) = 1) →
       ∀ (J : Finset ι) (T : Finset τ) (a : τ → ℝ) (w : ι → τ → G → ℝ)
-        (gain loss : ℕ → ℝ) (served : ℕ → Finset τ) (candidates short band : Finset ℕ)
+        (gain loss : ℕ → ℝ) (served : ℕ → Finset τ) (candidates band : Finset ℕ)
         (share : ℕ → ℝ≥0) {X Y ρ ε b C : ℝ},
       x ≤ X → log (2 * X) ≤ L * x ^ δ → x ^ 2 ≤ (d : ℝ) → 0 ≤ b →
       (∀ t ∈ T, a t ≤ (x + 1) * b) →
@@ -63,6 +73,8 @@ theorem eventually_sum_frobeniusRieszSum_sub_netGain_le_of_served (L : ℝ) {δ 
       (∀ j ∈ J, ∀ t ∈ T, ∀ z, q z ≠ 1 → ⌊a t / w j t z⌋₊ ≤ M) →
       let inert := (Nat.primesLE M).filter fun p ↦ f.cyclotomicInertia p = ⊥ ∧ q (g p) ≠ 1
       let low := inert.filter fun p : ℕ ↦ (p : ℝ) ≤ X
+      let short := low.filter fun p ↦
+        (orderOf (f (-1) * g p) : ℝ) ≤ x ^ α ∨ Odd (orderOf (f (-1) * g p))
       let drop := candidates.filter (fun p ↦ x ^ (-ε) < (share p : ℝ)) ∪ short ∪ band
       let active := low.filter (· ∉ drop)
       let ramp := fun (p : ℕ) j t ↦ ∑ k ∈ (Icc 1 (p.log M)).filter Odd,
@@ -72,7 +84,6 @@ theorem eventually_sum_frobeniusRieszSum_sub_netGain_le_of_served (L : ℝ) {δ 
       0 ≤ Y → ρ ≤ (x ^ 2)⁻¹ → log (2 * Y) ≤ L * x ^ δ →
       (∀ p ∈ band, x ^ 2 ≤ (p : ℝ) ∧
         ∃ k : ℕ, 0 < k ∧ (p : ℝ) ^ k ∈ Set.Icc ((1 - ρ) * Y) ((1 + ρ) * Y)) →
-      (∑ p ∈ short, log p / p ≤ 1 / x) →
       (∑ p ∈ candidates, log p / p *
         ((if x ^ (-ε) < (share p : ℝ) then 2 else 0) + 4 * (share p : ℝ)) ≤ 1 / x) →
       (∑ p ∈ active, log p / p * (T \ served p).card ≤ 2 * T.card / x) →
@@ -82,11 +93,22 @@ theorem eventually_sum_frobeniusRieszSum_sub_netGain_le_of_served (L : ℝ) {δ 
         (∑ᶠ v ∈ {v : HeightOneSpectrum (𝓞 F) | rationalPrimeBelow v ∈ active},
           ((v.asIdeal.ramificationIdx ℤ : ℝ) * log v.asIdeal.absNorm / Module.finrank ℚ F) *
             (2 * gain (rationalPrimeBelow v))) ≤ (C + 26) * (J.card * T.card * b) := by
+  have hδ : δ < 1 / 2 := by
+    linarith only [hαδ, le_max_left δ 0, le_max_right α 0]
   filter_upwards [eventually_sum_frobeniusRieszSum_sub_netGain_le L (hδ.trans (by norm_num)),
-    eventually_sum_log_div_mul_card_missed_tops_le L hδ] with x hnet hmiss
-  intro N _ G K F ι τ _ _ _ _ _ _ f q hq M d hd g hg σ hI hσ hsplit J T a w gain loss served
-    candidates short band share X Y ρ ε b C hX hlog hdsize hb ha hw hM inert low drop active ramp
-    hcap hY hρ hlogY hband hshort hshare hserved hlocal hloss
+    eventually_sum_log_div_mul_card_missed_tops_le L hδ,
+    eventually_sum_log_div_le_one_div_of_short_orbit_frobeniusCoset L α δ hαδ]
+    with x hnet hmiss hbudget
+  intro N _ G K F ι τ _ _ _ _ _ _ f q hq n h hn hker M d hd g hg σ hI hσ hsplit J T a w gain loss
+    served candidates band share X Y ρ ε b C hX hlog hdsize hb ha hw hM inert low short drop
+    active ramp hcap hY hρ hlogY hband hshare hserved hlocal hloss
+  -- The short signed Frobenius orbits among the inert primes up to `X` have budget `1 / x`.
+  have hshort : ∑ p ∈ short, log p / p ≤ 1 / x := hbudget hn hlog h hker fun p hp ↦ by
+    obtain ⟨hlow, hord⟩ := mem_filter.mp hp
+    obtain ⟨hinert, hpX⟩ := mem_filter.mp hlow
+    obtain ⟨hpM, hIp, -⟩ := mem_filter.mp hinert
+    have hpp := Nat.prime_of_mem_primesLE hpM
+    exact ⟨hpp, hpX, hIp, hg hpp (Nat.le_of_mem_primesLE hpM), hord⟩
   let gain' (p : ℕ) := if p ∈ active then gain p else 0
   let loss' (p : ℕ) := if p ∈ active then loss p else 0
   let missed (p : ℕ) := if p ∈ drop then T else T \ served p

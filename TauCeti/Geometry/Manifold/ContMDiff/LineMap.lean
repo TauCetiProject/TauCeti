@@ -23,6 +23,8 @@ globally. Composing with a retraction `R : V → M` which is `C^n` near the segm
 
 * `ContMDiffWithinAt.lineMap`, `ContMDiffAt.lineMap`, `ContMDiffOn.lineMap`, `ContMDiff.lineMap`:
   `C^n` regularity of `x ↦ AffineMap.lineMap (f₁ x) (f₂ x) (c x)`.
+* `ContMDiff.add_mul_sub`: for maps into a normed algebra `A` and a constant `c : A`, `C^n`
+  regularity of the point `x ↦ f x + c * (g x - f x)` of the segment from `f x` to `g x`.
 
 ## Formal sources
 
@@ -70,5 +72,14 @@ theorem ContMDiff.lineMap (h₁ : ContMDiff I 𝓘(𝕜, V) n f₁) (h₂ : Cont
     (hc : ContMDiff I 𝓘(𝕜) n c) :
     ContMDiff I 𝓘(𝕜, V) n fun x ↦ AffineMap.lineMap (f₁ x) (f₂ x) (c x) :=
   fun x ↦ (h₁ x).lineMap (h₂ x) (hc x)
+
+/-- For maps `f g : M → A` into a normed algebra and a constant `c : A`, the point
+`f x + c * (g x - f x)` of the segment from `f x` to `g x` depends `C^n`-smoothly on `x` when `f`
+and `g` do. For `A = ℂ` over `𝕜 = ℝ` and real `c`, this is the point at `c` of the segment. -/
+theorem ContMDiff.add_mul_sub {A : Type*} [NormedRing A] [NormedAlgebra 𝕜 A] {f g : M → A}
+    (hf : ContMDiff I 𝓘(𝕜, A) n f) (hg : ContMDiff I 𝓘(𝕜, A) n g) (c : A) :
+    ContMDiff I 𝓘(𝕜, A) n fun x ↦ f x + c * (g x - f x) :=
+  (contDiff_fst.add (contDiff_const.mul (contDiff_snd.sub contDiff_fst)) :
+    ContDiff 𝕜 n fun p : A × A ↦ p.1 + c * (p.2 - p.1)).comp_contMDiff (hf.prodMk_space hg)
 
 end

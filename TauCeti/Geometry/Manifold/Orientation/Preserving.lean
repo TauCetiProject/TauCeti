@@ -22,7 +22,9 @@ The differential is required to be represented by a continuous linear equivalenc
 orientation must agree with the target orientation (or its opposite). These predicates are the local
 input for pullback orientations and orientation-sensitive integration. A local diffeomorphism at a
 point either preserves or reverses orientations there
-(`IsLocalDiffeomorphAt.isOrientationPreservingAt_or_isOrientationReversingAt`).
+(`IsLocalDiffeomorphAt.isOrientationPreservingAt_or_isOrientationReversingAt`), so it fails to
+preserve them exactly when it reverses them
+(`IsLocalDiffeomorphAt.not_isOrientationPreservingAt_iff`).
 The inverse of a diffeomorphism preserves orientation wherever the diffeomorphism does
 (`IsOrientationPreservingAt.diffeomorph_symm`), so a diffeomorphism of `M` preserving an
 orientation everywhere has all its integer powers orientation preserving
@@ -353,6 +355,16 @@ theorem not_isOrientationPreservingAt_and_isOrientationReversingAt
   rintro ⟨⟨e, he, h⟩, hrev⟩
   exact Module.Ray.ne_neg_self _
     (h.symm.trans ((isOrientationReversingAt_iff_of_coe_eq o o' f x e he).mp hrev))
+
+/-- A `C^n` local diffeomorphism at `x`, for `n ≠ 0`, fails to preserve orientations at `x` exactly
+when it reverses them there. -/
+theorem _root_.IsLocalDiffeomorphAt.not_isOrientationPreservingAt_iff
+    [IsManifold I 1 M] [IsManifold I' 1 M'] {n : WithTop ℕ∞} {f : M → M'} {x : M}
+    (hf : IsLocalDiffeomorphAt I I' n f x) (hn : n ≠ 0) (o : Manifold.Orientation I M ι)
+    (o' : Manifold.Orientation I' M' ι) :
+    ¬IsOrientationPreservingAt o o' f x ↔ IsOrientationReversingAt o o' f x :=
+  ⟨(hf.isOrientationPreservingAt_or_isOrientationReversingAt hn o o').resolve_left,
+    fun h h' ↦ not_isOrientationPreservingAt_and_isOrientationReversingAt o o' f x ⟨h', h⟩⟩
 
 /-- A self-map fixing `x` whose derivative at `x` is the identity preserves every manifold
 orientation at `x`. -/

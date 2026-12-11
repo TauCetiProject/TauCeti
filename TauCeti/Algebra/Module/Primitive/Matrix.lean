@@ -13,9 +13,9 @@ import TauCeti.LinearAlgebra.Basis.Basic
 # Primitivity and entries of integral matrices
 
 The only common natural divisor of all entries of a primitive integer matrix is one.
-If the image of an integral linear map contains a primitive vector, its matrix entries
-have an integral linear combination equal to one. This supplies coefficients that recover
-scalar multiples of the operator over every commutative value ring.
+If the image of an integral linear map `f` contains a primitive vector, its matrix entries
+have an integral linear combination equal to one. These coefficients recover a scalar `a`
+from the matrix entries of `a • f` over every commutative value ring.
 -/
 
 public section

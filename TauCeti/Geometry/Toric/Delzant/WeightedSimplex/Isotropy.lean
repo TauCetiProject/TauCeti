@@ -80,37 +80,9 @@ theorem mem_delzantLevel_weightedSimplex_iff
         (simplexSupport a) ↔
       x.1 none ^ 2 + x.2 none ^ 2 + ∑ k, (w k : ℝ) * (x.1 (some k) ^ 2 + x.2 (some k) ^ 2) =
         2 * a := by
-  have hsum : ∑ k, (w k : ℝ) * ((x.1 (some k) ^ 2 + x.2 (some k) ^ 2) / 2) =
-      (∑ k, (w k : ℝ) * (x.1 (some k) ^ 2 + x.2 (some k) ^ 2)) / 2 := by
-    rw [Finset.sum_div]
-    exact Finset.sum_congr rfl fun k _ ↦ by ring
-  constructor
-  · -- The vector `(1, w)` spans the relation `-w + ∑ k, w k e k = 0` between the real normals.
-    intro h
-    have hrel : (fun o ↦ o.elim 1 fun k ↦ (w k : ℝ)) ∈
-        LinearMap.ker (Fintype.linearCombination ℝ
-          fun o ↦ (Int.castAddHom ℝ).compLeft κ (weightedSimplexNormal w o)) := by
-      rw [LinearMap.mem_ker, linearCombination_weightedSimplexNormal]
-      ext k
-      simp
-    have := mem_delzantLevel.1 h _ hrel
-    simp only [delzantMomentMap_apply, Fintype.sum_option, Option.elim_none, Option.elim_some,
-      simplexSupport_none, simplexSupport_some, one_mul, add_zero] at this
-    linarith
-  · -- The moment value is `y = ∑ k, (|z_k|² / 2) e k*`.
-    intro h
-    refine mem_delzantLevel_of_forall_eq (y := ∑ k, ((x.1 (some k) ^ 2 + x.2 (some k) ^ 2) / 2) •
-      ContinuousLinearMap.proj k) fun o ↦ ?_
-    cases o with
-    | none =>
-      simp only [simplexSupport_none, weightedSimplexNormal_none, map_neg, FunLike.coe_sum,
-        FunLike.coe_smul, Finset.sum_apply, Pi.smul_apply, ContinuousLinearMap.proj_apply,
-        smul_eq_mul, AddMonoidHom.compLeft_apply, Function.comp_apply, Int.coe_castAddHom,
-        Int.cast_natCast]
-      linarith [Fintype.sum_congr _ _ fun k ↦
-        mul_comm ((x.1 (some k) ^ 2 + x.2 (some k) ^ 2) / 2) (w k : ℝ)]
-    | some k =>
-      simp [Pi.single_apply]
+  rw [mem_delzantLevel_iff_of_ker_eq_span_singleton (i := (Int.castAddHom ℝ).compLeft κ)
+    (u := weightedSimplexNormal w) ker_linearCombination_weightedSimplexNormal]
+  simp [Fintype.sum_option]
 
 /-- **The kernel torus of the weighted simplex is the weighted circle.** An angle
 `θ ∈ (ℝ / 2πℤ)^(Option κ)` lies in the kernel of `facetTorusHom` for the weighted simplex exactly
@@ -119,23 +91,13 @@ weights `(1, w)`. -/
 theorem mem_ker_facetTorusHom_weightedSimplex_iff {θ : Option κ → AddCircle (2 * π)} :
     θ ∈ (facetTorusHom ((Int.castAddHom ℝ).compLeft κ) (weightedSimplexNormal w) (2 * π)).ker ↔
       ∀ k, θ (some k) = w k • θ none := by
-  choose t ht using fun o ↦ QuotientAddGroup.mk_surjective (θ o)
-  obtain rfl : (fun o ↦ (t o : AddCircle (2 * π))) = θ := funext ht
-  rw [AddMonoidHom.mem_ker, facetTorusHom_coe, QuotientAddGroup.eq_zero_iff, AddMonoidHom.mem_range,
-    linearCombination_weightedSimplexNormal]
-  -- The class of `t` is in the kernel when `t_(some k) - w k t_none ∈ 2πℤ` for every `k`.
-  have hcoe (k : κ) : ((t (some k) : AddCircle (2 * π)) = w k • (t none : AddCircle (2 * π))) ↔
-      ∃ n : ℤ, (2 * π) * n = t (some k) - w k * t none := by
-    rw [← AddCircle.coe_nsmul, nsmul_eq_mul, ← sub_eq_zero, ← QuotientAddGroup.mk_sub,
-      AddCircle.coe_eq_zero_iff]
-    exact exists_congr fun n ↦ by rw [zsmul_eq_mul, mul_comm]
+  rw [mem_ker_facetTorusHom_iff_of_ker_eq_span_singleton ker_linearCombination_weightedSimplexNormal
+    surjective_linearCombination_int_weightedSimplexNormal]
   constructor
-  · rintro ⟨n, hn⟩ k
-    refine (hcoe k).2 ⟨n k, ?_⟩
-    simpa using congrFun hn k
+  · rintro ⟨φ, rfl⟩ k
+    simp
   · intro h
-    choose n hn using fun k ↦ (hcoe k).1 (h k)
-    exact ⟨n, funext fun k ↦ by simpa using hn k⟩
+    exact ⟨θ none, funext fun o ↦ by cases o <;> simp [h]⟩
 
 /-! ### Isotropy over the vertices -/
 

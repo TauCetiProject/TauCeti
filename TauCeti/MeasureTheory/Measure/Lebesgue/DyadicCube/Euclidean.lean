@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.PiL2
+public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 public import TauCeti.MeasureTheory.Measure.Lebesgue.DyadicCube
+import Mathlib.MeasureTheory.Function.Floor
 import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 
 /-!
@@ -16,7 +18,8 @@ Dyadic cubes (`TauCeti.dyadicCube`) live in `ι → ℝ` with its sup norm. Argu
 equations work instead in `EuclideanSpace ℝ ι`, with Euclidean balls. This file compares the two:
 a dyadic cube of level `k` has Euclidean diameter at most `2ᵏ √n` and contains the Euclidean ball
 of radius `2ᵏ / 2` about its centre, and the part of a cube where a function continuous on a
-closed set around it is at least `t` is measurable.
+closed set around it is at least `t` is measurable. The cells of side `r` have Euclidean volume
+`rⁿ` as well.
 
 ## Main declarations
 
@@ -26,13 +29,15 @@ closed set around it is at least `t` is measurable.
   half its side length around its centre.
 * `TauCeti.measurableSet_setOf_le_inter_dyadicCube`: superlevel sets of a function continuous on a
   closed set containing a cube meet the cube in a measurable set.
+* `TauCeti.EuclideanSpace.map_volume_floor_div`: the map `x ↦ (⌊xᵢ / r⌋)ᵢ` carries Lebesgue
+  measure on `EuclideanSpace ℝ ι` to `rⁿ` times counting measure, as on `ι → ℝ`.
 -/
 
 public section
 
 namespace TauCeti
 
-open Metric Set
+open Metric MeasureTheory Set
 
 variable {ι : Type*}
 
@@ -66,5 +71,18 @@ theorem measurableSet_setOf_le_inter_dyadicCube [Countable ι] {u : EuclideanSpa
     exact ⟨fun h ↦ ⟨⟨hQ h.2, h.1⟩, h.2⟩, fun h ↦ ⟨h.1.2, h.2⟩⟩
   rw [heq]
   exact hcl.measurableSet.inter (measurableSet_dyadicCube k m)
+
+/-- **The cells of side `r` in Euclidean space all have volume `rⁿ`.** For `r > 0`, the map
+`x ↦ (⌊xᵢ / r⌋)ᵢ` carries Lebesgue measure on `EuclideanSpace ℝ ι` to `rⁿ` times counting measure
+on `ι → ℤ`. This is `TauCeti.map_volume_floor_div` transported along `WithLp.ofLp`. -/
+theorem EuclideanSpace.map_volume_floor_div [Fintype ι] {r : ℝ} (hr : 0 < r) :
+    (volume : Measure (EuclideanSpace ℝ ι)).map (fun x i ↦ ⌊x i / r⌋) =
+      ENNReal.ofReal (r ^ Fintype.card ι) • Measure.count := by
+  have hmeas : Measurable fun (x : ι → ℝ) (i : ι) ↦ ⌊x i / r⌋ :=
+    .of_eval fun i ↦ Int.measurable_floor.comp (by fun_prop)
+  have h := Measure.map_map (μ := volume) hmeas (PiLp.volume_preserving_ofLp ι).measurable
+  rw [(PiLp.volume_preserving_ofLp ι).map_eq, TauCeti.map_volume_floor_div hr,
+    Function.comp_def] at h
+  exact h.symm
 
 end TauCeti

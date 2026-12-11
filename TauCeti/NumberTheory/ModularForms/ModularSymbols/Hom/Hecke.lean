@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.HeckeRing.GL2.Sigma0
+public import TauCeti.NumberTheory.HeckeRing.GL2.Sigma0.Basic
 public import TauCeti.NumberTheory.ModularForms.ModularSymbols.Hom.Basic
 import TauCeti.Data.ZMod.FinEquiv
 import TauCeti.GroupTheory.Coset.RightCosetFamily
+import TauCeti.GroupTheory.DoubleCoset.Normalizer
 import TauCeti.NumberTheory.HeckeRing.GL2.Gamma0.Diagonal.PrimeCosets
+import TauCeti.NumberTheory.HeckeRing.GL2.Sigma0.Action
 
 /-!
 # Hecke operators on modular symbols with values in a representation
@@ -35,6 +37,13 @@ permutes the right cosets. At level `Γ₀(N)` and a prime `p`, the right cosets
 `φ ∣ T_p = φ ∣ !![p, 0; 0, 1] + ∑_{b < p} φ ∣ !![1, b; 0, p]` for `p ∤ N` and
 `φ ∣ U_p = ∑_{b < p} φ ∣ !![1, b; 0, p]` for `p ∣ N`. Both preserve `Symb_{Γ₀(N)}(V)`.
 
+These coset arguments use only that `Σ₀(N)` acts on the right on a module and that `Γ` fixes the
+vector acted on, so they are proved for an arbitrary right action of `Σ₀(N)`, recorded as a
+representation of `Σ₀(N)ᵐᵒᵖ` in `TauCeti.NumberTheory.HeckeRing.GL2.Sigma0.Action`, and they are
+specialised here to the slash, viewed as such a representation (`TauCeti.ModularSymbol.slashRep`).
+The slash of functions on the cusps, whose fixed points are the boundary symbols, is another
+instance (`TauCeti.NumberTheory.ModularForms.ModularSymbols.Hom.Eisenstein`).
+
 These operators commute. On all additive maps, `U_{p q} = U_p U_q`, because the products
 `!![1, a; 0, p] !![1, b; 0, q] = !![1, b + q a; 0, p q]` run once over the matrices of `U_{p q}`;
 so any two `U_p` and `U_q` commute. On the modular symbols of level `Γ₀(N)`, for `p` coprime to
@@ -48,6 +57,7 @@ commutes with `U_q` for `q ∣ N`. This is the commutativity of the Hecke operat
 
 * `TauCeti.ModularSymbol.slash act δ`: the slash `φ ↦ φ ∣ δ` by `δ ∈ Σ₀(N)` on additive maps
   `Δ₀ →+ V`.
+* `TauCeti.ModularSymbol.slashRep act`: the slash as a representation of `Σ₀(N)ᵐᵒᵖ`.
 * `TauCeti.ModularSymbol.IsSlashExtension act ρ`: the action predicate, `act(γ) = ρ(γ⁻¹)` on `Γ`.
 * `TauCeti.ModularSymbol.slashSum act δ`: the sum `φ ↦ ∑ᵢ φ ∣ δᵢ` over a finite family in
   `Σ₀(N)`.
@@ -70,6 +80,12 @@ commutes with `U_q` for `q ∣ N`. This is the commutativity of the Hecke operat
   without repetition have the same sum on modular symbols.
 * `TauCeti.ModularSymbol.slashSum_mem_symb`: the sum over a set of representatives of the right
   cosets of a double coset `Γ g Γ` preserves `Symb_Γ(V)`.
+* `TauCeti.ModularSymbol.heckeT_eq_slashSum_of_coprime`: for `p ∤ N`, `T_p` is the sum over the
+  `p + 1` representatives of the right cosets of `Γ₀(N) diag(1, p) Γ₀(N)`.
+* `TauCeti.ModularSymbol.slash_gamma0ToSigma0_mem_symb`: the slash by an element of `Γ₀(N)`
+  normalising `Γ` preserves `Symb_Γ(V)`.
+* `TauCeti.ModularSymbol.slash_slashSum_of_mem_normalizer`: such a slash commutes with the
+  operator of a double coset that conjugation by it fixes.
 * `TauCeti.ModularSymbol.heckeT_mem_symb`, `TauCeti.ModularSymbol.heckeU_mem_symb`: `T_p` for every
   prime `p` and `U_q` for a prime `q ∣ N` preserve `Symb_{Γ₀(N)}(V)`.
 * `TauCeti.ModularSymbol.heckeU_mul`, `TauCeti.ModularSymbol.heckeU_pow`,
@@ -143,6 +159,18 @@ theorem slash_slash (δ ε : Sigma0 N) (φ : degreeZero ℤ →+ V) :
     slash act ε (slash act δ φ) = slash act (δ * ε) φ := by
   rw [slash_mul, LinearMap.comp_apply]
 
+/-- The slash as a representation of `Σ₀(N)ᵐᵒᵖ` on the additive maps `Δ₀ →+ V`, so that the coset
+arguments for right actions of `Σ₀(N)` below apply to it. -/
+noncomputable def slashRep : Representation R (Sigma0 N)ᵐᵒᵖ (degreeZero ℤ →+ V) where
+  toFun δ := slash act δ.unop
+  map_one' := slash_one act
+  map_mul' δ ε := slash_mul act ε.unop δ.unop
+
+/-- The slash representation at `op δ` is the slash by `δ`. -/
+@[simp]
+theorem slashRep_op (δ : Sigma0 N) : slashRep act (op δ) = slash act δ :=
+  (rfl)
+
 /-! ### The action predicate -/
 
 variable {Γ : Subgroup SL(2, ℤ)}
@@ -180,6 +208,14 @@ theorem slash_gamma0ToSigma0_eq_self (hact : IsSlashExtension act ρ) {φ : degr
   rw [slash_apply, Sigma0.toGL_gamma0ToSigma0, h, hact.apply_gamma0ToSigma0 γ hγ]
   simp [← mul_apply_eq_comp, ← map_mul]
 
+/-- On a modular symbol, the slash representation at an element `γ` of `Γ ∩ Γ₀(N)` is trivial: the
+hypothesis of the coset lemmas for right actions of `Σ₀(N)`, such as
+`HeckeRing.GL2.Sigma0.apply_eq_of_rightCoset_eq`. -/
+theorem slashRep_gamma0ToSigma0_eq_self (hact : IsSlashExtension act ρ) {φ : degreeZero ℤ →+ V}
+    (hφ : φ ∈ symb ρ) {γ : Gamma0 N} (hγ : (γ : SL(2, ℤ)) ∈ Γ) :
+    slashRep act (op (gamma0ToSigma0 N γ)) φ = φ :=
+  slash_gamma0ToSigma0_eq_self hact hφ hγ
+
 /-- **The modular symbols are the additive maps fixed by the slash of `Γ`**: for `Γ ≤ Γ₀(N)` and
 `act` extending `ρ`, `φ ∈ Symb_Γ(V)` if and only if `φ ∣ γ = φ` for every `γ ∈ Γ`. -/
 theorem mem_symb_iff_slash_eq (hact : IsSlashExtension act ρ) (hΓ : Γ ≤ Gamma0 N)
@@ -199,11 +235,8 @@ theorem slash_eq_of_rightCoset_eq (hact : IsSlashExtension act ρ) (hΓ : Γ ≤
     (h : op (Sigma0.toGL N δ) • (Γ.map (mapGL ℚ) : Set (GL (Fin 2) ℚ)) =
       op (Sigma0.toGL N δ') • (Γ.map (mapGL ℚ) : Set (GL (Fin 2) ℚ))) :
     slash act δ φ = slash act δ' φ := by
-  obtain ⟨γ, hγ, hγδ⟩ := Subgroup.mem_map.mp ((rightCoset_eq_iff _).mp h)
-  -- `δ' = γ δ` in `Σ₀(N)`, by injectivity of `Σ₀(N) → GL(2, ℚ)`.
-  have hδ' : δ' = gamma0ToSigma0 N ⟨γ, hΓ hγ⟩ * δ := Sigma0.toGL_injective <| by
-    rw [map_mul, Sigma0.toGL_gamma0ToSigma0, hγδ, inv_mul_cancel_right]
-  rw [hδ', slash_mul, LinearMap.comp_apply, slash_gamma0ToSigma0_eq_self hact hφ (γ := ⟨γ, _⟩) hγ]
+  simpa only [slashRep_op] using Sigma0.apply_eq_of_rightCoset_eq (A := slashRep act) hΓ
+    (fun _ ↦ slashRep_gamma0ToSigma0_eq_self hact hφ) h
 
 /-! ### Sums over right cosets -/
 
@@ -239,9 +272,9 @@ theorem slashSum_eq_of_iUnion_eq (hact : IsSlashExtension act ρ) (hΓ : Γ ≤ 
     (hδ' : Function.Injective fun j ↦
       op (Sigma0.toGL N (δ' j)) • (Γ.map (mapGL ℚ) : Set (GL (Fin 2) ℚ))) :
     slashSum act δ φ = slashSum act δ' φ := by
-  obtain ⟨e, he⟩ := Subgroup.exists_equiv_rightCoset_eq_of_iUnion_eq h hδ hδ'
-  rw [slashSum_apply, slashSum_apply]
-  exact Fintype.sum_equiv e _ _ fun i ↦ slash_eq_of_rightCoset_eq hact hΓ hφ (he i).symm
+  simpa only [slashSum_apply, slashRep_op] using
+    Sigma0.sum_apply_eq_of_iUnion_eq (A := slashRep act) hΓ
+      (fun _ ↦ slashRep_gamma0ToSigma0_eq_self hact hφ) h hδ hδ'
 
 /-- **The Hecke operator of a double coset preserves the modular symbols.** If `δ` is a finite
 family in `Σ₀(N)` whose right cosets `Γ δᵢ` are pairwise distinct and cover the double coset
@@ -253,27 +286,70 @@ theorem slashSum_mem_symb (hact : IsSlashExtension act ρ) (hΓ : Γ ≤ Gamma0 
     (hinj : Function.Injective fun i ↦
       op (Sigma0.toGL N (δ i)) • (Γ.map (mapGL ℚ) : Set (GL (Fin 2) ℚ)))
     {φ : degreeZero ℤ →+ V} (hφ : φ ∈ symb ρ) :
-    slashSum act δ φ ∈ symb ρ := by
+    slashSum act δ φ ∈ symb ρ :=
+  (mem_symb_iff_slash_eq hact hΓ).mpr fun γ ↦ by
+    simpa only [slashSum_apply, slashRep_op] using
+      Sigma0.apply_sum_apply_eq (A := slashRep act) hΓ
+        (fun _ ↦ slashRep_gamma0ToSigma0_eq_self hact hφ) hcover hinj
+        γ.property
+
+/-- **The slash by a normalising element preserves the modular symbols**: if `c ∈ Γ₀(N)`
+normalises `Γ ≤ Γ₀(N)`, then `φ ↦ φ ∣ c` maps `Symb_Γ(V)` to itself, since `c γ = (c γ c⁻¹) c`
+with `c γ c⁻¹ ∈ Γ`. Only `act` is asked to see `c`: `ρ` is a representation of `Γ` alone. -/
+theorem slash_gamma0ToSigma0_mem_symb (hact : IsSlashExtension act ρ) (hΓ : Γ ≤ Gamma0 N)
+    {c : Gamma0 N} (hc : (c : SL(2, ℤ)) ∈ Subgroup.normalizer (Γ : Set SL(2, ℤ)))
+    {φ : degreeZero ℤ →+ V} (hφ : φ ∈ symb ρ) :
+    slash act (gamma0ToSigma0 N c) φ ∈ symb ρ := by
   refine (mem_symb_iff_slash_eq hact hΓ).mpr fun γ ↦ ?_
-  set c := gamma0ToSigma0 N (Subgroup.inclusion hΓ γ)
-  have hc : Sigma0.toGL N c ∈ Γ.map (mapGL ℚ) := by
-    rw [Sigma0.toGL_gamma0ToSigma0]
-    exact Subgroup.mem_map_of_mem _ γ.property
-  -- The cosets of the shifted family `δᵢ c` are those of `δᵢ`, translated by `c`.
-  have hshift (i : ι) :
-      op (Sigma0.toGL N (δ i * c)) • (Γ.map (mapGL ℚ) : Set (GL (Fin 2) ℚ)) =
-        op (Sigma0.toGL N c) • op (Sigma0.toGL N (δ i)) •
-          (Γ.map (mapGL ℚ) : Set (GL (Fin 2) ℚ)) := by
-    rw [map_mul, op_mul, mul_smul]
-  have hsum : slashSum act (fun i ↦ δ i * c) φ = slashSum act δ φ := by
-    refine slashSum_eq_of_iUnion_eq hact hΓ hφ ?_ ?_ hinj
-    · -- Right multiplication by `c ∈ Γ` preserves the double coset `Γ g Γ`.
-      simp_rw [hshift, ← Set.smul_set_iUnion, ← hcover, op_smul_doubleCoset_of_mem hc]
-    · simp_rw [hshift]
-      exact (MulAction.injective (op (Sigma0.toGL N c))).comp hinj
-  calc slash act c (slashSum act δ φ) = slashSum act (fun i ↦ δ i * c) φ := by
-        simp [slashSum_apply, slash_mul]
-    _ = slashSum act δ φ := hsum
+  set γ' : Gamma0 N := Subgroup.inclusion hΓ γ
+  have hmem : ((c * γ' * c⁻¹ : Gamma0 N) : SL(2, ℤ)) ∈ Γ :=
+    (Subgroup.mem_normalizer_iff.mp hc γ).mp γ.property
+  have hmul : gamma0ToSigma0 N c * gamma0ToSigma0 N γ' =
+      gamma0ToSigma0 N (c * γ' * c⁻¹) * gamma0ToSigma0 N c := by
+    rw [← map_mul, ← map_mul, inv_mul_cancel_right]
+  rw [slash_slash, hmul, ← slash_slash, slash_gamma0ToSigma0_eq_self hact hφ hmem]
+
+/-- **The slash by a normalising element commutes with the operator of a double coset it fixes.**
+Let `c ∈ Γ₀(N)` normalise `Γ ≤ Γ₀(N)`, and let `δ` be a finite family in `Σ₀(N)` whose right
+cosets `Γ δᵢ` are pairwise distinct and cover `Γ g Γ`. If `c⁻¹ g c ∈ Γ g Γ`, then
+`(∑ᵢ φ ∣ δᵢ) ∣ c = ∑ᵢ (φ ∣ c) ∣ δᵢ` for every `φ ∈ Symb_Γ(V)`: the conjugates `c⁻¹ δᵢ c` name the
+right cosets of the same double coset, and `δᵢ c = c (c⁻¹ δᵢ c)`. -/
+theorem slash_slashSum_of_mem_normalizer (hact : IsSlashExtension act ρ) (hΓ : Γ ≤ Gamma0 N)
+    {ι : Type*} [Fintype ι] {δ : ι → Sigma0 N} {g : GL (Fin 2) ℚ}
+    (hcover : doubleCoset g (Γ.map (mapGL ℚ) : Set (GL (Fin 2) ℚ)) (Γ.map (mapGL ℚ)) =
+      ⋃ i, op (Sigma0.toGL N (δ i)) • (Γ.map (mapGL ℚ) : Set (GL (Fin 2) ℚ)))
+    (hinj : Function.Injective fun i ↦
+      op (Sigma0.toGL N (δ i)) • (Γ.map (mapGL ℚ) : Set (GL (Fin 2) ℚ)))
+    {c : Gamma0 N} (hc : (c : SL(2, ℤ)) ∈ Subgroup.normalizer (Γ : Set SL(2, ℤ)))
+    (hcg : (mapGL ℚ (c : SL(2, ℤ)))⁻¹ * g * mapGL ℚ (c : SL(2, ℤ)) ∈
+      doubleCoset g (Γ.map (mapGL ℚ) : Set (GL (Fin 2) ℚ)) (Γ.map (mapGL ℚ)))
+    {φ : degreeZero ℤ →+ V} (hφ : φ ∈ symb ρ) :
+    slash act (gamma0ToSigma0 N c) (slashSum act δ φ) =
+      slashSum act δ (slash act (gamma0ToSigma0 N c) φ) := by
+  set C := mapGL ℚ (c : SL(2, ℤ))
+  have hC : C ∈ Subgroup.normalizer (Γ.map (mapGL ℚ) : Set (GL (Fin 2) ℚ)) :=
+    Subgroup.le_normalizer_map _ (Subgroup.mem_map_of_mem _ hc)
+  -- The conjugated family `c⁻¹ δᵢ c` names the right cosets of the same double coset.
+  set δ' : ι → Sigma0 N := fun i ↦ gamma0ToSigma0 N c⁻¹ * δ i * gamma0ToSigma0 N c
+  have htoGL (i : ι) : Sigma0.toGL N (δ' i) = C⁻¹ * Sigma0.toGL N (δ i) * C := by
+    simp [δ', C]
+  have hcover' : doubleCoset g (Γ.map (mapGL ℚ) : Set (GL (Fin 2) ℚ)) (Γ.map (mapGL ℚ)) =
+      ⋃ i, op (Sigma0.toGL N (δ' i)) • (Γ.map (mapGL ℚ) : Set (GL (Fin 2) ℚ)) := by
+    simp_rw [htoGL]
+    rw [← doubleCoset_eq_of_mem hcg]
+    exact (doubleCoset_conj_eq_iUnion_rightCosets_conj_iff hC hC _).mpr hcover
+  have hinj' : Function.Injective fun i ↦
+      op (Sigma0.toGL N (δ' i)) • (Γ.map (mapGL ℚ) : Set (GL (Fin 2) ℚ)) := by
+    simp_rw [htoGL]
+    exact (injective_rightCoset_conj_iff _ hC).mpr hinj
+  have hδ' (i : ι) : δ i * gamma0ToSigma0 N c = gamma0ToSigma0 N c * δ' i := by
+    simp only [δ', ← mul_assoc, ← map_mul, mul_inv_cancel, map_one, one_mul]
+  calc slash act (gamma0ToSigma0 N c) (slashSum act δ φ)
+      = slashSum act δ' (slash act (gamma0ToSigma0 N c) φ) := by
+        simp only [slashSum_apply, map_sum, slash_slash, hδ']
+    _ = slashSum act δ (slash act (gamma0ToSigma0 N c) φ) :=
+        slashSum_eq_of_iUnion_eq hact hΓ (slash_gamma0ToSigma0_mem_symb hact hΓ hc hφ)
+          (hcover'.symm.trans hcover) hinj' hinj
 
 /-- **The Hecke operator of a double coset on the modular symbols**: `slashSum act δ` restricted to
 an endomorphism of `Symb_Γ(V)`, when the right cosets `Γ δᵢ` are pairwise distinct and cover the
@@ -332,6 +408,16 @@ theorem heckeT_of_coprime {p : ℕ} [hp : Fact p.Prime] (hpN : p.Coprime N) :
     heckeT act p = slash act (Sigma0.scale N p hp.out.pos hpN) + heckeU act p := by
   rw [heckeT_def, dite_eq_left hpN]
 
+/-- **`T_p` as a sum over right-coset representatives** for `p` coprime to `N`: the sum of the
+slashes by `!![p, 0; 0, 1]` (index `none`) and by `!![1, b; 0, p]`, `b < p` (index `some b`),
+which name the right cosets of `Γ₀(N) diag(1, p) Γ₀(N)`
+(`HeckeRing.GL2.Sigma0.doubleCoset_natDiagGL_Gamma0_eq_iUnion_scale_upperTri`). -/
+theorem heckeT_eq_slashSum_of_coprime {p : ℕ} [hp : Fact p.Prime] (hpN : p.Coprime N) :
+    heckeT act p = slashSum act fun i : Option (Fin p) ↦
+      i.elim (Sigma0.scale N p hp.out.pos hpN) (Sigma0.upperTri N p) := by
+  rw [heckeT_of_coprime hpN, heckeU_def, slashSum_def, slashSum_def, Fintype.sum_option]
+  simp only [Option.elim_none, Option.elim_some]
+
 /-- **`T_p = U_p` for `p ∣ N`**: the diagonal term is absent. -/
 theorem heckeT_of_dvd {p : ℕ} [hp : Fact p.Prime] (hpN : p ∣ N) : heckeT act p = heckeU act p := by
   have h : ¬ p.Coprime N := fun h ↦ hp.out.ne_one (Nat.Coprime.eq_one_of_dvd h hpN)
@@ -340,52 +426,24 @@ theorem heckeT_of_dvd {p : ℕ} [hp : Fact p.Prime] (hpN : p ∣ N) : heckeT act
 variable {ρ : Representation R (Gamma0 N) V}
 
 /-- **`U_q` preserves the modular symbols of level `Γ₀(N)`** for a prime `q ∣ N`. -/
-theorem heckeU_mem_symb (hact : IsSlashExtension act ρ) {q : ℕ} [Fact q.Prime] (hqN : q ∣ N)
+theorem heckeU_mem_symb (hact : IsSlashExtension act ρ) {q : ℕ} [hq : Fact q.Prime] (hqN : q ∣ N)
     {φ : degreeZero ℤ →+ V} (hφ : φ ∈ symb ρ) : heckeU act q φ ∈ symb ρ := by
-  have hq : q.Prime := Fact.out
-  refine slashSum_mem_symb hact le_rfl (g := natDiagGL 2 ![1, q]) ?_ ?_ hφ
-  · rw [doubleCoset_natDiagGL_Gamma0_eq_iUnion_rightCosets_of_dvd hq hqN]
-    simp only [Sigma0.toGL_upperTri]
-  · intro i j hij
-    exact op_upperTriRep_smul_injective (G := Gamma0 N)
-      (by simpa only [Sigma0.toGL_upperTri] using hij)
+  rw [heckeU_def]
+  exact slashSum_mem_symb hact le_rfl
+    (Sigma0.doubleCoset_natDiagGL_Gamma0_eq_iUnion_upperTri hq.out hqN)
+    (Sigma0.op_toGL_upperTri_smul_injective q) hφ
 
 /-- **`T_p` preserves the modular symbols of level `Γ₀(N)`** for every prime `p`. -/
-theorem heckeT_mem_symb (hact : IsSlashExtension act ρ) {p : ℕ} [Fact p.Prime]
+theorem heckeT_mem_symb (hact : IsSlashExtension act ρ) {p : ℕ} [hp : Fact p.Prime]
     {φ : degreeZero ℤ →+ V} (hφ : φ ∈ symb ρ) : heckeT act p φ ∈ symb ρ := by
-  have hp : p.Prime := Fact.out
   by_cases hpN : p ∣ N
   · rw [heckeT_of_dvd hpN]
     exact heckeU_mem_symb hact hpN hφ
-  have hcop : p.Coprime N := (Nat.Prime.coprime_iff_not_dvd hp).mpr hpN
-  -- `T_p` is the sum over the `p + 1` representatives, indexed by `Option (Fin p)`.
-  let δ : Option (Fin p) → Sigma0 N
-    | none => Sigma0.scale N p hp.pos hcop
-    | some b => Sigma0.upperTri N p b
-  have hT : heckeT act p = slashSum act δ := by
-    rw [heckeT_of_coprime hcop, heckeU_def, slashSum_def, slashSum_def, Fintype.sum_option]
-  -- Each coset `Γ₀(N) δᵢ` is the coset of the representative `primeRep σ p i` of
-  -- `Γ₀(N) diag(1, p) Γ₀(N)`, where `σ ∈ Γ₀(N)` has bottom row `(N, p)`.
-  set σ := gamma0Twist N p hcop
-  have hfun : (fun i ↦ op (Sigma0.toGL N (δ i)) •
-      ((Gamma0 N).map (mapGL ℚ) : Set (GL (Fin 2) ℚ))) =
-      fun i ↦ op (primeRep σ p i) • ((Gamma0 N).map (mapGL ℚ) : Set (GL (Fin 2) ℚ)) := by
-    funext i
-    cases i with
-    | none =>
-      refine (rightCoset_eq_iff _).mpr ?_
-      rw [primeRep_none, Sigma0.toGL_scale, mul_inv_cancel_right]
-      exact Subgroup.mem_map_of_mem _ (gamma0Twist_mem_Gamma0 hcop)
-    | some b =>
-      rw [primeRep_some]
-      exact congrArg (op · • _) (Sigma0.toGL_upperTri p b)
-  rw [hT]
-  refine slashSum_mem_symb hact le_rfl (g := natDiagGL 2 ![1, p]) ?_ ?_ hφ
-  · rw [doubleCoset_natDiagGL_Gamma0_eq_iUnion_rightCosets_of_prime hp
-      (gamma0Twist_apply_one_zero hcop) (gamma0Twist_apply_one_one hcop)]
-    exact congrArg Set.iUnion hfun.symm
-  · rw [hfun]
-    exact op_primeRep_smul_injective hp.one_lt
+  have hcop : p.Coprime N := (Nat.Prime.coprime_iff_not_dvd hp.out).mpr hpN
+  rw [heckeT_eq_slashSum_of_coprime hcop]
+  exact slashSum_mem_symb hact le_rfl
+    (Sigma0.doubleCoset_natDiagGL_Gamma0_eq_iUnion_scale_upperTri hp.out hcop)
+    (Sigma0.op_toGL_elim_scale_upperTri_smul_injective hp.out hcop) hφ
 
 /-- **`U_q` on the modular symbols of level `Γ₀(N)`**, for a prime `q ∣ N`: the restriction of
 `heckeU act q` to an endomorphism of `Symb_{Γ₀(N)}(V)` (`heckeU_mem_symb`). -/

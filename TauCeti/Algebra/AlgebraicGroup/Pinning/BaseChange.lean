@@ -356,7 +356,8 @@ theorem baseChange_comapOfIso (P : Pinning R L r) (e : H ≅ L) :
   · rw [comapOfIso_torus, baseChange_torus, baseChange_torus, comapOfIso_torus,
       SplitMaximalTorus.baseChange_comapOfIso]
   · rw [comapOfIso_borel, baseChange_borel, baseChange_borel, comapOfIso_borel]
-    exact CommHopfAlgCat.baseChangeHopfIdeal_comapOfIso P.borel e
+    exact CommHopfAlgCat.baseChangeHopfIdeal_comapOfSurjective P.borel e.hom
+      (ConcreteCategory.bijective_of_isIso e.hom).2
   · rw [comapOfIso_rootVector, baseChange_rootVector, baseChange_rootVector,
       comapOfIso_rootVector, Functor.mapIso_hom, CommHopfAlgCat.baseChangeFunctor_map,
       CommHopfAlgCat.hom_baseChangeMap]

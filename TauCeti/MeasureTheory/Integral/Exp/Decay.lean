@@ -53,6 +53,9 @@ inclusion.
   `TauCeti.integrableOn_rpow_mul_exp_neg_mul_Ioi_of_pos`: `x ↦ x ^ s * exp (a * x)` is not
   integrable on `(c, ∞)` for any `c : ℝ` when `0 < a`, and for `0 < c` is integrable on `(c, ∞)`
   precisely when `a < 0`, or `a = 0` and `s < -1`.
+* `TauCeti.integrable_exp_neg_mul_pow_four_add_mul_sq_iff`: the quartic weight
+  `exp (-λ x⁴ + b x²)` is integrable on `ℝ` exactly when `0 < λ`, or `λ = 0` and `b < 0`;
+  `TauCeti.integrable_exp_neg_mul_pow_four_add_mul_sq` is the case `0 < λ`.
 * `TauCeti.integrable_exp_neg_mul_abs`: `exp (-(a * |·|))` is integrable when `0 < a`.
 * `TauCeti.memLp_exp_neg_mul_abs`: it lies in every `Lᵖ`.
 * `TauCeti.memLp_exp_neg_mul_Ioi`: the decaying exponential `exp (-a t)` lies in every `Lᵖ` of a
@@ -646,6 +649,55 @@ theorem integrableOn_exp_mul_Iic_iff {a c : ℝ} :
       (Homeomorph.neg ℝ).measurableEmbedding]
   simpa only [Function.comp_def, neg_preimage, neg_Iio, neg_neg, mul_neg, neg_mul,
     neg_lt_zero] using (integrableOn_exp_mul_Ioi_iff (a := -a) (c := -c))
+
+/-- The weight `exp (-λ φ⁴ + b φ²)` is Lebesgue integrable for `λ > 0`, since
+`-λ φ⁴ + b φ² ≤ (b + 1)² / (4 λ) - φ²`. -/
+theorem integrable_exp_neg_mul_pow_four_add_mul_sq {lam : ℝ} (hlam : 0 < lam) (b : ℝ) :
+    Integrable fun φ : ℝ ↦ Real.exp (-lam * φ ^ 4 + b * φ ^ 2) := by
+  refine ((integrable_exp_neg_mul_sq one_pos).const_mul
+    (Real.exp ((b + 1) ^ 2 / (4 * lam)))).mono' (by fun_prop) (ae_of_all _ fun φ ↦ ?_)
+  rw [Real.norm_eq_abs, abs_of_pos (Real.exp_pos _), ← Real.exp_add, Real.exp_le_exp]
+  have key : (b + 1) ^ 2 / (4 * lam) + -1 * φ ^ 2 - (-lam * φ ^ 4 + b * φ ^ 2) =
+      (2 * lam * φ ^ 2 - (b + 1)) ^ 2 / (4 * lam) := by
+    field_simp
+    ring
+  have : 0 ≤ (2 * lam * φ ^ 2 - (b + 1)) ^ 2 / (4 * lam) := by positivity
+  linarith
+
+/-- For `λ < 0`, and for `λ = 0` and `b ≥ 0`, the exponent `-λ φ⁴ + b φ²` is eventually
+nonnegative as `φ → ∞`. -/
+private theorem eventually_nonneg_neg_mul_pow_four_add_mul_sq {lam b : ℝ} (hlam : lam ≤ 0)
+    (hb : lam = 0 → 0 ≤ b) : ∀ᶠ φ in atTop, 0 ≤ -lam * φ ^ 4 + b * φ ^ 2 := by
+  rcases hlam.lt_or_eq with hlam | rfl
+  · -- For `φ ≥ |b| / (-λ) + 1 ≥ 1`, `-λ φ² ≥ -λ φ ≥ |b| ≥ -b`.
+    filter_upwards [eventually_ge_atTop (|b| / -lam + 1)] with φ hφ
+    have hl : 0 < -lam := neg_pos.mpr hlam
+    have hR : -lam * (|b| / -lam + 1) = |b| + -lam := by
+      rw [mul_add, mul_div_cancel₀ _ hl.ne', mul_one]
+    have h1 : 1 ≤ φ := by linarith [div_nonneg (abs_nonneg b) hl.le]
+    have h2 : |b| + -lam ≤ -lam * φ := hR ▸ mul_le_mul_of_nonneg_left hφ hl.le
+    have h3 : -lam * φ ≤ -lam * φ ^ 2 := mul_le_mul_of_nonneg_left (by nlinarith) hl.le
+    have h4 : 0 ≤ -lam * φ ^ 2 + b := by linarith [neg_abs_le b]
+    rw [show -lam * φ ^ 4 + b * φ ^ 2 = (-lam * φ ^ 2 + b) * φ ^ 2 by ring]
+    exact mul_nonneg h4 (sq_nonneg φ)
+  · exact Eventually.of_forall fun φ ↦ by simpa using mul_nonneg (hb rfl) (sq_nonneg φ)
+
+/-- The weight `exp (-λ φ⁴ + b φ²)` is Lebesgue integrable exactly when `0 < λ`, or `λ = 0` and
+`b < 0`. -/
+theorem integrable_exp_neg_mul_pow_four_add_mul_sq_iff {lam b : ℝ} :
+    (Integrable fun φ : ℝ ↦ Real.exp (-lam * φ ^ 4 + b * φ ^ 2)) ↔ 0 < lam ∨ lam = 0 ∧ b < 0 := by
+  refine ⟨fun h ↦ ?_, ?_⟩
+  · by_contra! hcon
+    obtain ⟨R, hR⟩ := eventually_atTop.mp (eventually_nonneg_neg_mul_pow_four_add_mul_sq
+      hcon.1 hcon.2)
+    -- Beyond `R` the weight is at least `1`, which is not integrable on `[R, ∞)`.
+    have h1 : IntegrableOn (fun _ : ℝ ↦ (1 : ℝ)) (Ici R) :=
+      h.integrableOn.mono' (by fun_prop) ((ae_restrict_iff' measurableSet_Ici).mpr
+        (ae_of_all _ fun φ hφ ↦ by simpa using Real.one_le_exp (hR φ hφ)))
+    simp [integrableOn_const_iff] at h1
+  · rintro (hlam | ⟨rfl, hb⟩)
+    · exact integrable_exp_neg_mul_pow_four_add_mul_sq hlam b
+    · simpa using integrable_exp_neg_mul_sq (neg_pos.mpr hb)
 
 /-- If `t ↦ exp (-(p * t)) • f t` is integrable on `(a, ∞)` with respect to a measure `μ`
 satisfying `NullSingletonClass μ`, then `f` is locally integrable on `[a, ∞)` with respect to `μ`.

@@ -245,15 +245,15 @@ end Products
 
 section Retracing
 
-/-- Cutoff of `TauCeti.tent t` by `s`, clamped to `[0, 1]`. -/
+/-- Cutoff of `TauCeti.iccTent t` by `s`, clamped to `[0, 1]`. -/
 private noncomputable def retraceTime (s t : I) : I :=
-  projIcc 0 1 zero_le_one ((tent t : ℝ) - s)
+  projIcc 0 1 zero_le_one ((iccTent t : ℝ) - s)
 
 private lemma continuous_retraceTime : Continuous (Function.uncurry retraceTime) := by
   unfold Function.uncurry retraceTime
   fun_prop
 
-private lemma retraceTime_zero_left (t : I) : retraceTime 0 t = tent t := by
+private lemma retraceTime_zero_left (t : I) : retraceTime 0 t = iccTent t := by
   rw [retraceTime, Icc.coe_zero, sub_zero, projIcc_val]
 
 private lemma retraceTime_zero_right (s : I) : retraceTime s 0 = 0 :=
@@ -263,7 +263,7 @@ private lemma retraceTime_one_right (s : I) : retraceTime s 1 = 0 :=
   projIcc_eq_zero.2 (by simp [s.property.1])
 
 private lemma retraceTime_one_left (t : I) : retraceTime 1 t = 0 :=
-  projIcc_eq_zero.2 (by rw [Icc.coe_one]; linarith [(tent t).property.2])
+  projIcc_eq_zero.2 (by rw [Icc.coe_one]; linarith [(iccTent t).property.2])
 
 /-- Boundary data on `I × ({0, 1} × X ∪ I × A)` contracting the tent-reparametrised loop on `A`
 to the stationary path `f₀` while keeping the endpoints `t = 0` and `t = 1` fixed at `f₀` and

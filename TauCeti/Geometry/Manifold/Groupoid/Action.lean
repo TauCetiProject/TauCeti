@@ -80,6 +80,8 @@ groupoid reduction.
 * `TauCeti.IsLieGroupoidAction.isSmoothEmbedding_graph`: the graph `(g, x) ↦ (g, x, g · x)` of a
   smooth action is a smooth embedding.
 * `TauCeti.IsLieGroupoidAction.mfderiv_infinitesimalAction`: `dp(a_X(x)) = dt(a)`.
+* `TauCeti.IsLieGroupoidAction.range_mfderiv_coe_fiber`: the tangent space of a regular fibre of
+  the anchor is the kernel of its differential.
 * `TauCeti.OneObjectGroupoid.isLieGroupoidAction_iff_contMDiffSMul`: smooth actions of `SingleObj G`
   are the smooth actions of the Lie group `G`.
 
@@ -414,6 +416,16 @@ theorem isSmoothEmbedding_coe_fiber {m : C} (hm : IsRegularValue K I p m) :
   isSmoothEmbedding_coe_regularFiber (m := ∞) (by simp)
     (contMDiff_anchor (I := I) (J := J) (K := K) (p := p))
     BoundarylessManifold.isInteriorPoint hm
+
+/-- The tangent image of the inclusion of the fibre of the anchor over a regular value is the
+kernel of the differential of the anchor: `T_x(p⁻¹(m)) = ker dp_x`. -/
+theorem range_mfderiv_coe_fiber {m : C} (hm : IsRegularValue K I p m) (x : {x : X // p x = m}) :
+    letI := fiberChartedSpace I J hm
+    (mfderiv 𝓘(ℝ, Fin (finrank ℝ EX - finrank ℝ E) → ℝ) K Subtype.val x).range =
+      (mfderiv K I p x.val).ker :=
+  range_mfderiv_coe_regularFiber (m := ∞) (by simp)
+    (contMDiff_anchor (I := I) (J := J) (K := K) (p := p))
+    BoundarylessManifold.isInteriorPoint hm x
 
 /-- The transport `x ↦ f · x` along an arrow `f : m ⟶ n` is smooth between the fibres of the
 anchor over two regular values `m` and `n`. -/

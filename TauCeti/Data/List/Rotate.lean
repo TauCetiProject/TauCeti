@@ -41,6 +41,8 @@ cycle of digits is compared with the same construction for a rotated cycle.
   permutations on the image.
 * `List.formPerm_append_apply_of_mem_right` and `List.formPerm_append_apply_getLast_left`: the
   permutation formed by `T ++ V` on the entries of `V`, and on the last entry of `T`.
+* `List.formPerm_concat_apply_last`: the permutation formed by `l ++ [x]` sends `x` to the head
+  of `l`, or to `x` itself if `l` is empty.
 * `List.IsRotated.filter`: filtering preserves cyclic rotation of lists.
 * `List.IsRotated.apply_prod_eq`: a function `φ` with `φ (x * y) = φ (y * x)`, such as a trace,
   takes the same value on the products of cyclically rotated lists.
@@ -174,6 +176,13 @@ theorem formPerm_append_apply_getLast_left {α : Type*} [DecidableEq α] {T V : 
     simp only [← hz]
     exact (getLast_append_of_ne_nil _ hT).symm
   simp only [hz, hl, formPerm_apply_getLast, head_cons]
+
+/-- The permutation formed by `l ++ [x]` sends `x` to the head of `l`, or to `x` itself if `l` is
+empty. -/
+@[simp]
+theorem formPerm_concat_apply_last {α : Type*} [DecidableEq α] (l : List α) (x : α) :
+    (l ++ [x]).formPerm x = l.headD x := by
+  cases l <;> simp
 
 /-- Filtering cyclically rotated lists by the same Boolean predicate preserves their cyclic
 rotation. -/

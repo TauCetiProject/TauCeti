@@ -232,7 +232,7 @@ theorem isNondegenerateIsotropicOn_hyperbolic_inl (p : Type*) [Fintype p] [Decid
   refine ⟨?_, ?_⟩
   · rw [FramedHermitianSpace.gram_hyperbolic]
     simpa using (Matrix.isUnit_iff_isUnit_det _).mp
-      (LieAlgebra.Orthogonal.isUnit_JD p E)
+      (LieAlgebra.Orthogonal.isUnit_JD (ι := p) (R := E))
   · intro i hi j hj
     obtain ⟨a, -, rfl⟩ := Finset.mem_image.mp hi
     obtain ⟨b, -, rfl⟩ := Finset.mem_image.mp hj
@@ -287,12 +287,8 @@ theorem exists_short_basis_dyadicProfile
     fun i ↦ ⟨(hb i).1, by rw [shortBound_def]; exact (hb i).2⟩
   have hnorm' : ∀ i, Real.sqrt 2 * V.vectorLength (b i) ≤ Real.sqrt (V.shortBound L) := by
     intro i
-    have hnorm : ‖V.traceCoords (b i)‖ ≤ Real.sqrt (V.shortBound L) :=
-      Real.le_sqrt_of_sq_le (hb' i).2
-    have htc : ‖V.traceCoords (b i)‖ = Real.sqrt 2 * V.vectorLength (b i) := by
-      rw [traceCoords_apply, norm_smul, Real.norm_eq_abs,
-        abs_of_nonneg (Real.sqrt_nonneg 2), vectorLength_def]
-    rwa [htc] at hnorm
+    rw [← norm_traceCoords]
+    exact Real.le_sqrt_of_sq_le (hb' i).2
   -- The dyadic profile: `x i = n i + 1` with `2 ^ n i < ‖b i‖ ≤ 2 ^ (n i + 1)`.
   choose n hn using fun i ↦ exists_mem_Ioc_zpow (V.vectorLength_pos (b.ne_zero i))
     (by norm_num : (1 : ℝ) < 2)

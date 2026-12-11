@@ -67,8 +67,10 @@ For the bundled one-cocycles `groupCohomology.cocycles₁ A` of a representation
   `ρ k (f (k⁻¹ * m * k)) = ρ m (f k) - f k + f m`.
 * `groupCohomology.cocycles₁_ext_of_closure_eq_top`: a one-cocycle is determined by its values
   on a generating set; `groupCohomology.cocycles₁_list_prod_eq_zero`: it vanishes on a product of
-  elements at which it vanishes. Hence `Z¹(G, A)` is a finite module when `G` is finitely
-  generated and `A` is a finite module over a Noetherian ring (an instance).
+  elements at which it vanishes; `groupCohomology.cocycles₁_prod_ofFn`: its value at a finite
+  product, by the product rule. Hence `Z¹(G, A)`, and its quotient `H¹(G, A)`, are finite
+  modules when `G` is finitely generated and `A` is a finite module over a Noetherian ring
+  (instances).
 * `groupCohomology.cocycles₁_apply_inv_mul_inv_mul_mul`: the value of a one-cocycle at a
   commutator `a⁻¹ b⁻¹ a b`, given by the Fox derivatives of the commutator.
 * `groupCohomology.cocycles₁_apply_mem_coinvariantsKer_of_mem_commutator`: modulo the coinvariant
@@ -80,6 +82,8 @@ For the bundled one-cocycles `groupCohomology.cocycles₁ A` of a representation
 * `groupCohomology.cocycles₁.affinePerm`: the affine action `v ↦ ρ g v + f g` of a one-cocycle
   `f`, as a homomorphism to the permutations of the representation, and
   `groupCohomology.d₀₁ToCocycles₁`, the coboundary of a vector as a one-cocycle.
+* `groupCohomology.H1π_d₀₁ToCocycles₁` and `groupCohomology.H1π_sub_d₀₁ToCocycles₁`: a coboundary
+  has class `0`, so subtracting one does not change the class of a cocycle.
 
 Continuous cohomology uses the conjugation identity in the five-term sequence and in
 transgression, and the cyclic-group facts in its first and second cohomology computations.
@@ -342,6 +346,16 @@ theorem d₀₁ToCocycles₁_apply {A : Rep.{u} k G} (v : A) (g : G) :
     d₀₁ToCocycles₁ A v g = A.ρ g v - v :=
   (rfl)
 
+/-- The class of the coboundary `g ↦ ρ g v - v` is `0`. -/
+@[simp]
+theorem H1π_d₀₁ToCocycles₁ {A : Rep.{u} k G} (v : A) : H1π A (d₀₁ToCocycles₁ A v) = 0 :=
+  (H1π_eq_zero_iff _).2 ⟨v, (coe_d₀₁ToCocycles₁ v).symm⟩
+
+/-- Subtracting a coboundary does not change the class of a cocycle. -/
+theorem H1π_sub_d₀₁ToCocycles₁ {A : Rep.{u} k G} (c : cocycles₁ A) (v : A) :
+    H1π A (c - d₀₁ToCocycles₁ A v) = H1π A c := by
+  rw [map_sub, H1π_d₀₁ToCocycles₁, sub_zero]
+
 /-- **A one-cocycle is determined by its values on a generating set.** -/
 theorem cocycles₁_ext_of_closure_eq_top {s : Set G} (hs : Subgroup.closure s = ⊤)
     {f f' : cocycles₁ A} (h : ∀ g ∈ s, f g = f' g) : f = f' := by
@@ -364,6 +378,12 @@ instance [IsNoetherianRing k] [Group.FG G] [Module.Finite k A] : Module.Finite k
   exact Module.Finite.of_injective ev fun f f' h ↦
     cocycles₁_ext_of_closure_eq_top hS fun g hg ↦ congrFun h ⟨g, hg⟩
 
+/-- **The first cohomology of a finitely generated group is finite.** For a finite module `A`
+over a Noetherian ring, `H¹(G, A)` is a quotient of the finite module `Z¹(G, A)`. -/
+instance {A : Rep.{u} k G} [IsNoetherianRing k] [Group.FG G] [Module.Finite k A] :
+    Module.Finite k (H1 A) :=
+  Module.Finite.of_surjective (H1π A).hom <| (ModuleCat.epi_iff_surjective _).1 inferInstance
+
 /-- A one-cocycle vanishing at every element of a list vanishes at its product. -/
 theorem cocycles₁_list_prod_eq_zero (f : cocycles₁ A) {l : List G} (hl : ∀ x ∈ l, f x = 0) :
     f l.prod = 0 := by
@@ -372,6 +392,16 @@ theorem cocycles₁_list_prod_eq_zero (f : cocycles₁ A) {l : List G} (hl : ∀
   | cons x l ih =>
     rw [List.prod_cons, cocycles₁_map_mul, ih fun y hy ↦ hl y (List.mem_cons_of_mem x hy),
       hl x List.mem_cons_self, map_zero, add_zero]
+
+/-- **The product rule for one-cocycles**: `f (r₀ ⋯ rₙ₋₁) = ∑ᵢ (r₀ ⋯ rᵢ₋₁) • f rᵢ`. -/
+theorem cocycles₁_prod_ofFn (f : cocycles₁ A) {n : ℕ} (r : Fin n → G) :
+    f (List.ofFn r).prod = ∑ i : Fin n, A.ρ ((List.ofFn r).take i).prod (f (r i)) := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [List.ofFn_succ, List.prod_cons, cocycles₁_map_mul, ih, Fin.sum_univ_succ, map_sum,
+      add_comm]
+    simp
 
 /-- **The value of a one-cocycle at a commutator.** For the commutator `a⁻¹ * b⁻¹ * a * b`, the
 cocycle identity gives

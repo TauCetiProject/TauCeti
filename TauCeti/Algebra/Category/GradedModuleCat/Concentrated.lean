@@ -42,14 +42,8 @@ variable {k : Type uk} [CommRing k] {A : Type uA} [Ring A] [Algebra k A]
 
 /-- A graded module concentrated in degree `p` is its own degree-`p` piece. -/
 theorem piece_eq_top_of_concentrated {N : GradedModuleCat.{v} 𝒜} {p : ℤ}
-    (hN : ∀ q, q ≠ p → N.grading.piece q = ⊥) : N.grading.piece p = ⊤ := by
-  refine top_unique ?_
-  rw [← N.grading.isInternal.submodule_iSup_eq_top]
-  refine iSup_le fun q => ?_
-  rcases eq_or_ne q p with rfl | hq
-  · exact le_rfl
-  · rw [hN q hq]
-    exact bot_le
+    (hN : ∀ q, q ≠ p → N.grading.piece q = ⊥) : N.grading.piece p = ⊤ :=
+  N.grading.isInternal.submodule_eq_top_of_forall_ne hN
 
 /-- The shift `N{j}` of a graded module concentrated in degree `p` is concentrated in degree
 `p + j`. -/

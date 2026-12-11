@@ -17,7 +17,8 @@ The common kernel of finitely many linear functionals `L i` on a vector space `V
 codimension the dimension of their span, whether or not `V` is finite-dimensional. Hence it has
 codimension at most the number of functionals, with equality exactly when the functionals are
 linearly independent. Conversely, a subspace of finite codimension `n` is the common kernel of
-`n` linearly independent functionals.
+`n` linearly independent functionals. A linear map to any vector space that vanishes on the
+common kernel of finitely many functionals is a combination of them with vector coefficients.
 
 Read as a statement about systems of linear equations, a subspace `W` of finite codimension is
 cut out by `finrank K (V ⧸ W)` equations and by no fewer, and a system of that minimal size is
@@ -37,6 +38,8 @@ exactly when `f` has index zero (`LinearMap.isLeast_finrank_ker_iff_index_eq_zer
   most the number of functionals, with equality exactly for linearly independent families.
 * `Module.Dual.natCast_finrank_quotient_iInf_ker_le_mk`: the cardinal form of this bound for an
   arbitrary family.
+* `Module.Dual.exists_eq_sum_smulRight_of_iInf_ker_le_ker`: a linear map vanishing on the common
+  kernel of finitely many functionals is a combination `∑ i, L i (·) • w i` of them.
 * `Module.Dual.finrank_add_ncard_setOf_forall_eq_zero_le`: if finitely many functionals have
   trivial common kernel, at most `card ι - dim W` of them vanish on a subspace `W`.
 * `Submodule.exists_linearIndependent_iInf_ker_eq` and `Submodule.isLeast_card_iInf_ker_eq`: a
@@ -126,6 +129,29 @@ theorem finrank_add_ncard_setOf_forall_eq_zero_le [Fintype ι] {L : ι → Dual 
   have hsum := Set.ncard_add_ncard_compl S
   rw [Nat.card_eq_fintype_card] at hsum
   omega
+
+/-- **A linear map vanishing on a common kernel factors through the functionals.** If a linear
+map `f : V → W` vanishes on the common kernel of finitely many functionals `L i`, then
+`f = ∑ i, L i (·) • w i` for some vectors `w i`. This is the vector-valued form of
+`mem_span_of_iInf_ker_le_ker`; neither `V` nor `W` need be finite-dimensional. -/
+theorem exists_eq_sum_smulRight_of_iInf_ker_le_ker [Fintype ι] {W : Type*} [AddCommGroup W]
+    [Module K W] {L : ι → Dual K V} {f : V →ₗ[K] W}
+    (h : ⨅ i, LinearMap.ker (L i) ≤ LinearMap.ker f) :
+    ∃ w : ι → W, f = ∑ i, (L i).smulRight (w i) := by
+  classical
+  -- `f` factors through `LinearMap.pi L : V → K^ι`, first on its range and then on all of `K^ι`.
+  set φ := LinearMap.pi L
+  have hker : LinearMap.ker φ.rangeRestrict ≤ LinearMap.ker f := by
+    rwa [LinearMap.ker_rangeRestrict, LinearMap.ker_pi]
+  obtain ⟨g, hg⟩ := LinearMap.exists_extend
+    (φ.rangeRestrict.liftOfSurjective φ.surjective_rangeRestrict ⟨f, hker⟩)
+  refine ⟨fun i ↦ g (Pi.single i 1), LinearMap.ext fun v ↦ ?_⟩
+  have hv : f v = g (φ v) := by
+    simpa using (LinearMap.congr_fun hg (φ.rangeRestrict v)).symm
+  rw [hv, ← Finset.univ_sum_single (φ v), map_sum, LinearMap.sum_apply]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [LinearMap.smulRight_apply, ← map_smul, ← Pi.single_smul, smul_eq_mul, mul_one,
+    LinearMap.pi_apply]
 
 end Module.Dual
 

@@ -26,8 +26,10 @@ taking the value `1` on `o`, the general formula
 
 (`TauCeti.singularCap_pontryaginThomCollapse_torus`). The same sign appears in Hatcher's direct
 computation `[T²] ⌢ β = -a` in his Example 3.31, for the class `β` dual to the circle `pt × S¹`,
-which crosses the tube once, and `a` the class of `S¹ × pt`; that computation is not formalized
-here. The formula without the sign is false on the torus as soon as `2 ≠ 0` in `k`:
+which crosses the tube once, and `a` the class of `S¹ × pt`; that computation is carried out on
+singular chains in
+`TauCeti.singularCap_addCircleProdFundamentalClass_singularCohomologyMap_snd_angularClass`.
+The formula without the sign is false on the torus as soon as `2 ≠ 0` in `k`:
 `z ⌢ c^* u ≠ i_* y` for a fundamental class `y`
 (`TauCeti.singularCap_pontryaginThomCollapse_torus_ne`), since the projection `T² → S¹` is a
 left inverse of `i`, so that `i_* y` is not `2`-torsion.

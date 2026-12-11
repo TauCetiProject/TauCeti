@@ -140,7 +140,7 @@ theorem coind_mul_indN_mul_coind_inv (D' : WeilDeligneParameter E W' V' deg' (q 
   have hexp :
       (q : E) ^ (deg (w * x)).toAdd = (q : E) ^ (deg x).toAdd * (q : E) ^ (deg w).toAdd := by
     rw [map_mul, toAdd_mul, zpow_add₀ hq, mul_comm]
-  simp only [mul_apply_eq_comp, coind_apply_coe_apply, indN_apply, mul_inv_cancel_right, hexp]
+  simp only [mul_apply_eq_comp, coe_coind_apply, indN_apply, mul_inv_cancel_right, hexp]
   simp [smul_smul]
 
 section Topology
@@ -179,7 +179,7 @@ theorem ind_N (D' : WeilDeligneParameter E W' V' deg' (q ^ f)) :
 theorem Hom.map_r_apply_val_one {D : WeilDeligneParameter E W V deg q}
     {D' : WeilDeligneParameter E W' V' deg' (q ^ f)} (Ψ : Hom D (ind ι f hf hq hι D')) (w : W)
     (v : V) : (Ψ (D.r w v)).val 1 = (Ψ v).val w := by
-  rw [Ψ.map_r_apply, ind_r, coind_apply_coe_apply, one_mul]
+  rw [Ψ.map_r_apply, ind_r, coe_coind_apply, one_mul]
 
 variable (hι) (hιc : Continuous ι)
 
@@ -195,7 +195,7 @@ def Hom.toInd {D : WeilDeligneParameter E W V deg q}
       map_smul' a v := by ext; simp }
   isIntertwining' x := by
     refine LinearMap.ext fun v ↦ Subtype.ext (funext fun w ↦ ?_)
-    simp only [LinearMap.comp_apply, ind_r, coind_apply_coe_apply]
+    simp only [LinearMap.comp_apply, ind_r, coe_coind_apply]
     simp [map_mul]
   comp_N := by
     refine LinearMap.ext fun v ↦ Subtype.ext (funext fun w ↦ ?_)

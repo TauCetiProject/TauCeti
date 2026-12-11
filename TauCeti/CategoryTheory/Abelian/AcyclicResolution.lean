@@ -367,7 +367,8 @@ image in `F(K⁰)` under the augmentation `X ⟶ K⁰`. -/
 lemma toRightDerivedZero_app_comp_rightDerivedObjIsoOfResolution_hom :
     F.toRightDerivedZero.app X ≫ (F.rightDerivedObjIsoOfResolution P hinj hP hF ι hK 0).hom =
       ((F.mapHomologicalComplex _).obj K).liftCycles (F.map (fromSingle₀Equiv K X ι).val) 1
-          (by simp) (F.map_fromSingle₀Equiv_val_comp_d ι) ≫
+          (by simp)
+          (CochainComplex.map_augmentation_comp_d F (fromSingle₀Equiv K X ι).property) ≫
         ((F.mapHomologicalComplex _).obj K).homologyπ 0 := by
   let I := injectiveResolution X
   let φ := InjectiveResolution.descOfQuasiIso (𝟙 X) I ι
@@ -384,7 +385,8 @@ lemma toRightDerivedZero_app_comp_rightDerivedObjIsoOfResolution_hom :
   -- in the degree-zero cycles of `F(I)`, `F(I.ι)` is `F(ι)` followed by `F(φ)`
   have hc : I.toRightDerivedZero' F =
       ((F.mapHomologicalComplex _).obj K).liftCycles (F.map (fromSingle₀Equiv K X ι).val) 1
-          (by simp) (F.map_fromSingle₀Equiv_val_comp_d ι) ≫
+          (by simp)
+          (CochainComplex.map_augmentation_comp_d F (fromSingle₀Equiv K X ι).property) ≫
         cyclesMap ((F.mapHomologicalComplex _).map φ) 0 := by
     rw [← cancel_mono (HomologicalComplex.iCycles _ _)]
     simp [← F.map_comp, h₀]

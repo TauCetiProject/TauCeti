@@ -121,6 +121,13 @@ theorem mem_permInvariants_iff_forall_coeff_mapDomain :
 theorem permInvariants_anti (hGH : G ≤ H) : permInvariants R H ≤ permInvariants R G :=
   fun _ hp g hg ↦ hp g (hGH hg)
 
+/-- Renaming an invariant polynomial by two permutations in the same left coset of `G` gives the
+same polynomial. -/
+theorem rename_eq_rename_of_inv_mul_mem (hp : p ∈ permInvariants R G) {v w : Equiv.Perm σ}
+    (h : w⁻¹ * v ∈ G) : rename v p = rename w p := by
+  conv_rhs => rw [← hp _ h]
+  rw [rename_rename, ← Equiv.Perm.coe_mul, mul_inv_cancel_left]
+
 @[simp]
 theorem permInvariants_bot : permInvariants R (⊥ : Subgroup (Equiv.Perm σ)) = ⊤ := by
   ext p

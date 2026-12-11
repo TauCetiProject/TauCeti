@@ -43,6 +43,15 @@ attribute [local instance] LieRing.ofAssociativeRing
 
 namespace TauCeti.AlgFiltration
 
+/-- The submodule filtration of an algebra filtration is raising after scalar restriction. -/
+instance instIsFiltrationRaisingRestrictScalars {N R S L A : Type*} [AddCommMonoid N]
+    [CommRing R] [CommRing S] [Algebra S R] [LieRing L] [LieAlgebra R L] [LieAlgebra S L]
+    [IsScalarTower S R L] [Ring A] [Algebra R A] [Algebra S A] [IsScalarTower S R A]
+    [LieRingModule L A] (F : AlgFiltration A) (d : PositiveDegrees N)
+    (ℒ : N → Submodule R L) [IsFiltrationRaising d ℒ (F.toSubmodule R)] :
+    IsFiltrationRaising d (fun n => (ℒ n).restrictScalars S) (F.toSubmodule S) :=
+  IsFiltrationRaising.restrictScalars (S := S) d ℒ (F.toSubmodule R)
+
 variable {N R L A : Type*} [AddCommMonoid N] [CommRing R]
   [LieRing L] [LieAlgebra R L] [Ring A] [Algebra R A]
   [LieRingModule L A] [LieModule R L A]
@@ -152,6 +161,22 @@ theorem truncatedLieAction_eq_conjAlgEquiv (k : ℕ) (x : d.truncatedLie ℒ k) 
   -- By definition. Rewriting cannot unfold it: the composite is well typed only because
   -- `F.toSubmodule R (k + 1)` unfolds to `(F.ideal (k + 1)).restrictScalars R`.
   (rfl)
+
+/-- The quotient equivalence intertwines the module and algebra truncated Lie actions. -/
+theorem truncatedLieAction_quotientEquiv (k : ℕ) (x : d.truncatedLie ℒ k) :
+    let e : (A ⧸ F.toSubmodule R (k + 1)) ≃ₗ[R] A ⧸ F.ideal (k + 1) :=
+      Submodule.Quotient.restrictScalarsEquiv R (F.ideal (k + 1))
+    Function.Semiconj e
+      (d.truncatedLieAction ℒ (F.toSubmodule R) (F.toSubmodule_antitone R)
+        (F.toSubmodule_zero R) k x)
+      (F.truncatedLieAction d ℒ k x) := by
+  intro e m
+  rw [truncatedLieAction_eq_conjAlgEquiv]
+  let f := d.truncatedLieAction ℒ (F.toSubmodule R) (F.toSubmodule_antitone R)
+    (F.toSubmodule_zero R) k x
+  have he := (LinearEquiv.conjAlgEquiv_apply_apply R e f (e m)).symm
+  rw [e.symm_apply_apply] at he
+  exact he
 
 /-- The truncated representation agrees with the quotient action on Lie representatives. -/
 @[simp]

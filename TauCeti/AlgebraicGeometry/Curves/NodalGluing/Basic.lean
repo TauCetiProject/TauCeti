@@ -216,6 +216,12 @@ theorem flagPoint_injective (d : FlagPairData ι Flag X) : Function.Injective (f
     flagPoint d (f, true) = sndPoint d f := by
   simp only [flagPoint, flagPointOf_true, sndPoint_def]
 
+variable {d} in
+/-- A flag pair has no branch on `X v` exactly when neither of its flag points lies on `X v`. -/
+theorem fst_ne_and_snd_ne_iff_forall_flagPoint {v : ι} (f : Flag) :
+    d.fst f ≠ v ∧ d.snd f ≠ v ↔ ∀ b, (flagPoint d (f, b)).1 ≠ v := by
+  simp [Bool.forall_bool, fstPoint_def, sndPoint_def]
+
 /-- Two flag pairs with the same first point are the same flag pair. -/
 theorem fstPoint_injective (d : FlagPairData ι Flag X) : Function.Injective (fstPoint d) := by
   intro f g h
@@ -594,6 +600,35 @@ def nodeOfFlag (d : FlagPairData ι Flag X) (f : Flag) : GluedCurve d :=
     Quotient.mk (gluedRelSetoid d) (flagPoint d p) = nodeOfFlag d p.1 := by
   obtain ⟨f, b⟩ := p
   cases b <;> simp
+
+variable {d} in
+/-- A point of the normalization lies over the image of `X v` in the glued curve exactly when it
+lies on `X v` or is the other branch of a node with a branch on `X v`. -/
+theorem mk_mem_range_iff {v : ι} (x : Σ i, X i) :
+    Quotient.mk (gluedRelSetoid d) x ∈ range (fun y : X v ↦ Quotient.mk _ ⟨v, y⟩) ↔
+      x.1 = v ∨ ∃ q, (flagPoint d q).1 = v ∧ x = flagPoint d (q.1, !q.2) := by
+  have hmem (z : Σ i, X i) (hz : z.1 = v) :
+      Quotient.mk (gluedRelSetoid d) z ∈ range (fun y : X v ↦ Quotient.mk _ ⟨v, y⟩) := by
+    obtain ⟨i, z⟩ := z
+    subst hz
+    exact ⟨z, rfl⟩
+  constructor
+  · rintro ⟨y, hy⟩
+    rcases (gluedRel_def d _ _).mp ((gluedRelSetoid_r d _ _).mp (Quotient.exact hy)) with h | h
+    · exact .inl (congrArg Sigma.fst h).symm
+    · -- A point glued to a point of `X v` is the other branch of a node with a branch on `X v`.
+      have hv := (mem_flagPointSet_iff_exists_flagRel d _).mpr ⟨x, h⟩
+      rw [flagPointSet_eq_range] at hv
+      obtain ⟨q, hq⟩ := hv
+      have hqv : (flagPoint d q).1 = v := by rw [hq]
+      rw [← hq] at h
+      have hx := (mem_flagPointSet_iff_exists_flagRel d _).mpr ⟨_, flagRel_symm d h⟩
+      rw [flagPointSet_eq_range] at hx
+      obtain ⟨q', rfl⟩ := hx
+      exact .inr ⟨q, hqv, by rw [(flagRel_flagPoint_iff d _ _).mp h]⟩
+  · rintro (h | ⟨q, hq, rfl⟩)
+    · exact hmem x h
+    · simpa only [mk_flagPoint] using hmem (flagPoint d q) hq
 
 /-- **The fibres of the flag-pair map.**  Two flag pairs have the same node exactly when they are
 equal, so every non-empty fibre of `nodeOfFlag` is a singleton.  The fibres over the points that

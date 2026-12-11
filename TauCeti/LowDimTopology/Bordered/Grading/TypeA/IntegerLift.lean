@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.Homology.AInfinity.Module.Right.OfUngraded
 public import TauCeti.Algebra.Module.GradedModule.Coarsen
 public import TauCeti.LowDimTopology.Bordered.Grading.TypeA.Basic
-import TauCeti.LinearAlgebra.Multilinear.Span
 
 /-!
 # Integer lifts of the gradings of type `A` modules
@@ -96,17 +95,11 @@ theorem isIntGraded_coarsenGrading (hMm : Mm.IsGraded Ag Mg l) (φ : G →* Mult
       ((LinearMap.applyₗ (R := R)).flip (Mm.act n a)) := by
     refine coarsenGrading_le_iff.2 fun s hs y hy ↦ ?_
     rw [Submodule.mem_comap, LinearMap.flip_apply, LinearMap.applyₗ_apply_apply]
-    -- The algebra inputs lie in the spans of the pieces over their degrees; by multilinearity it
-    -- suffices to treat homogeneous inputs `b i ∈ Ag (g i)`.
-    have hspan :=
-      ((LinearMap.applyₗ (R := R) y).compMultilinearMap (Mm.act n)).map_mem_span_image_pi
-        (fun i ↦ ⋃ (g) (_ : (φ g).toAdd = e i), (Ag g : Set A)) (m := a) fun i ↦ by
-          simpa [Submodule.span_iUnion₂, coarsenGrading_apply] using ha i
-    refine Submodule.span_le.2 ?_ hspan
-    rintro _ ⟨b, hb, rfl⟩
-    simp only [Set.mem_pi, Set.mem_univ, Set.mem_iUnion, true_implies] at hb
-    choose g hg hbg using hb
-    rw [LinearMap.compMultilinearMap_apply, LinearMap.applyₗ_apply_apply, SetLike.mem_coe]
+    -- The algebra inputs lie in the coarsened pieces; by multilinearity it suffices to treat
+    -- homogeneous inputs `b i ∈ Ag (g i)`.
+    refine ((LinearMap.applyₗ (R := R) y).compMultilinearMap
+      (Mm.act n)).map_mem_of_mem_coarsenGrading ha fun g b hg hbg ↦ ?_
+    rw [LinearMap.compMultilinearMap_apply, LinearMap.applyₗ_apply_apply]
     have hdeg := lift_smul_smul φ ψ hl hψ g s
     rw [hs, Finset.sum_congr rfl fun i _ ↦ hg i] at hdeg
     exact hdeg ▸ le_coarsenGrading Mg ψ _ (hMm.act_mem hbg hy)

@@ -239,7 +239,7 @@ variable {w : Set (UnitAddCircle × SmoothMappingTorus φ) → ℕ → ℤ}
 
 include hd horb hfin in
 /-- When only finitely many orbit tori have area below each bound, their areas tend to infinity. -/
-private theorem tendsto_suspensionAreaHom_embeddedCurveClass_range_orbitTorus :
+theorem tendsto_suspensionAreaHom_embeddedCurveClass_range_orbitTorus :
     Tendsto (fun i ↦ suspensionAreaHom hσ hσc
       (embeddedCurveClass J (range (orbitTorus φ (hxd i))))) cofinite atTop :=
   -- The preimage of the orbit tori of area at most `C` under the injective family of orbit tori

@@ -154,6 +154,18 @@ noncomputable def fullyFaithfulToDescentData
     intro i
     simpa only [homπ_toDescentData_map] using (hD i).preimage_map (φ.hom i)
 
+/-- The component in the factor `i` of the descended morphism is the descent in that factor of
+the projection of `Φ`, transported along the comparison isomorphisms of the projection. -/
+@[simp]
+lemma fullyFaithfulToDescentData_preimage_hom
+    (hD : ∀ i, ((D.obj (.mk i)).toDescentData f).FullyFaithful) {M N : (limit D).obj (.mk (op S))}
+    (Φ : ((limit D).toDescentData f).obj M ⟶ ((limit D).toDescentData f).obj N) (i : I) :
+    ((fullyFaithfulToDescentData hD).preimage Φ).hom i =
+      (hD i).preimage (((π D i).toDescentDataCompMapDescentDataIso f).inv.app M ≫
+        ((π D i).mapDescentData f).map Φ ≫
+          ((π D i).toDescentDataCompMapDescentDataIso f).hom.app N) :=
+  (rfl)
+
 section effectivity
 
 variable (f) (d : (limit D).DescentData f)

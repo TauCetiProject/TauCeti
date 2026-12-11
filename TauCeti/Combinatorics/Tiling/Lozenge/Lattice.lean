@@ -348,6 +348,13 @@ theorem faces_injective : Function.Injective faces := by
 
 end TriEdge
 
+/-- A window containing every edge of every face meeting `F` contains `F`. -/
+theorem subset_of_forall_mem_edges_imp_mem {F E : Finset TriEdge}
+    (hE : ∀ e ∈ F, ∀ (f : TriFace) (e' : TriEdge), e ∈ f.edges → e' ∈ f.edges → e' ∈ E) :
+    F ⊆ E := fun f hf =>
+  hE f hf f.whiteFace f f.mem_whiteFace_edges f.mem_whiteFace_edges
+
+
 /-- An edge of a face also lies in a second face. -/
 theorem TriFace.exists_ne_mem_edges {e : TriEdge} {f : TriFace} (he : e ∈ f.edges) :
     ∃ g, g ≠ f ∧ e ∈ g.edges := by

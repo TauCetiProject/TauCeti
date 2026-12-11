@@ -92,9 +92,9 @@ theorem exists_sign_mul_eval_pos_and_dvd (P : E[X]) [Fact (Irreducible P)]
   have hP : Irreducible P := Fact.out
   set r : InfinitePlace E → n → ℂ := fun w ↦ (P.map (Φ.embedding w)).rootEnumeration ℂ n
   have henum (w) : (P.map (Φ.embedding w)).IsRootEnumeration (r w) :=
-    isRootEnumeration_rootEnumeration ((exists_isRootEnumeration_iff_splits (by
+    isRootEnumeration_rootEnumeration_of_splits (IsAlgClosed.splits _) (by
       simp only [Algebra.algebraMap_self, Polynomial.map_id,
-        natDegree_map_eq_of_injective (Φ.embedding w).injective, hdeg])).2 (IsAlgClosed.splits _))
+        natDegree_map_eq_of_injective (Φ.embedding w).injective, hdeg])
   have hr (w i) : P.eval₂ (Φ.embedding w) (r w i) = 0 := by
     simpa only [aeval_def, eval₂_map, Algebra.algebraMap_self, RingHom.id_comp] using
       (henum w).aeval_eq_zero i

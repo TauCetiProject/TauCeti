@@ -212,6 +212,16 @@ noncomputable def indexSpectralSequenceFunctorObjPageXIso (i : ι) (r : ℤ) (hr
   ((S.m i).indexSpectralSequence dM hM).reindexPageXIso 0 (Equiv.refl _) (fun _ _ _ ↦ by simp)
     (by lia) r r hr (by lia) pq pq rfl
 
+/-- The differentials of `indexSpectralSequenceFunctor` are those of the index spectral sequences,
+under the identifications `indexSpectralSequenceFunctorObjPageXIso` of their terms. -/
+theorem indexSpectralSequenceFunctor_obj_page_d (i : ι) (r : ℤ) (hr : 3 ≤ r) (a b : ℤ × ℤ) :
+    (((S.indexSpectralSequenceFunctor hM h𝒜).obj i).page r hr).d a b =
+      (S.indexSpectralSequenceFunctorObjPageXIso hM h𝒜 i r hr a).hom ≫
+        (((S.m i).indexSpectralSequence dM hM).page r (by omega)).d a b ≫
+          (S.indexSpectralSequenceFunctorObjPageXIso hM h𝒜 i r hr b).inv :=
+  SpectralSequence.reindex_page_d_eq 0 (Equiv.refl _) (fun _ _ _ ↦ by simp) (by lia) _ r r hr
+    (by lia) a b a b rfl rfl
+
 /-- **The maps of `indexSpectralSequenceFunctor` are those of the continuation cocycles**: on the
 terms of the pages, identified with those of the index spectral sequences by
 `indexSpectralSequenceFunctorObjPageXIso`, the map of `i ≤ j` is the morphism of index spectral

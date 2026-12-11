@@ -1,0 +1,188 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.RepresentationTheory.ClassicalGroups.Branching.Columns
+import Mathlib.Tactic.Ring
+
+/-!
+# The branching exponent of a definite theta-lift chain
+
+The weight at the top of the definite chain has columns of height one and at the
+successive starting ranks of the lifts. To branch to the corank-one space, keep the
+same number of columns at each starting rank and shorten all the other columns by one.
+For a chain of `m + 1` lifts, the resulting interlacing pair has branching exponent
+`a - (m + 1) * g`, where `a` counts the extra height-one columns and `g` is the half-gap
+between lift weights. This exponent determines the power of the level generator in the
+restriction map.
+
+The column multiplicities, weights and exponent follow `New.Data.columnCount`,
+`New.Data.keptColumns`, `New.Data.weightX_eq`, `New.Data.weightY_eq` and
+`New.Data.branchExponent_eq` in
+`grh/src/New/UpperBound/Objects/Weights.lean` of lsernau/grh-lean (`72fead1`).
+-/
+
+public section
+
+open Finset
+
+namespace TauCeti.ThetaLift
+
+/-- The multiplicity at height `h` in a definite chain with `m` steps, initial rank `k`
+and rank increment `2 * step`. There are `a` extra height-one columns, `first` columns
+at rank `k`, and `tail` columns at each of the later starting ranks. -/
+def definiteColumnCount (k step m a first tail h : ℕ) : ℕ :=
+  (if h = 1 then a else 0) +
+    ∑ j ∈ range m, if h = k + j * (2 * step) then (if j = 0 then first else tail) else 0
+
+/-- The column count is the sum of the contributions from the height-one columns and from
+all lifts with starting rank `h`. -/
+theorem definiteColumnCount_def (k step m a first tail h : ℕ) :
+    definiteColumnCount k step m a first tail h = (if h = 1 then a else 0) +
+      ∑ j ∈ range m, if h = k + j * (2 * step) then (if j = 0 then first else tail) else 0 :=
+  (rfl)
+
+/-- Increasing the numbers of columns at the first and subsequent ranks increases every
+column multiplicity, as does increasing the extra height-one count. -/
+theorem definiteColumnCount_mono {k step m a a' first first' tail tail' : ℕ}
+    (ha : a ≤ a') (hfirst : first ≤ first') (htail : tail ≤ tail') (h : ℕ) :
+    definiteColumnCount k step m a first tail h ≤
+      definiteColumnCount k step m a' first' tail' h := by
+  simp only [definiteColumnCount_def]
+  refine add_le_add (by split <;> simp_all) (sum_le_sum fun j _ ↦ ?_)
+  split
+  · split <;> assumption
+  · exact le_rfl
+
+/-- Without extra height-one columns, the multiplicity one below a positive final rank is zero.
+At zero increment the starting ranks equal the final rank; otherwise all are at least two below. -/
+@[simp] theorem definiteColumnCount_pred_finalRank {k step m : ℕ}
+    (hrank : 0 < k + (m + 1) * (2 * step)) (first tail : ℕ) :
+    definiteColumnCount k step (m + 1) 0 first tail (k + (m + 1) * (2 * step) - 1) = 0 := by
+  rcases Nat.eq_zero_or_pos step with rfl | hs
+  · simp only [Nat.mul_zero, add_zero] at hrank ⊢
+    have hk : k - 1 ≠ k := by omega
+    simp [definiteColumnCount_def, hk]
+  have hlast : k + m * (2 * step) < k + (m + 1) * (2 * step) - 1 := by
+    rw [Nat.add_mul m 1, one_mul, ← add_assoc]
+    omega
+  simp only [definiteColumnCount_def, ite_self, zero_add]
+  refine sum_eq_zero fun j hj ↦ ite_eq_right ?_
+  exact ne_of_gt (lt_of_le_of_lt (Nat.add_le_add_left
+    (Nat.mul_le_mul_right _ (Nat.le_of_lt_succ (mem_range.mp hj))) _) hlast)
+
+/-- Count all columns of the top weight, not their boxes. Every starting rank of a lift
+lies strictly between zero and the final rank. -/
+@[simp] theorem sum_definiteColumnCount {k step : ℕ} (hk : 0 < k) (hs : 0 < step)
+    (m a first tail : ℕ) :
+    ∑ h ∈ Ioo 0 (k + (m + 1) * (2 * step)), definiteColumnCount k step (m + 1) a first tail h =
+      a + first + m * tail := by
+  have hrank : 1 < k + (m + 1) * (2 * step) := by rw [Nat.succ_mul]; omega
+  simp_rw [definiteColumnCount_def]
+  rw [sum_add_distrib, sum_ite_eq', ite_eq_left (mem_Ioo.mpr ⟨by decide, hrank⟩), sum_comm]
+  have hmem (j : ℕ) (hj : j ∈ range (m + 1)) :
+      k + j * (2 * step) ∈ Ioo 0 (k + (m + 1) * (2 * step)) := by
+    refine mem_Ioo.mpr ⟨by omega, Nat.add_lt_add_left ?_ _⟩
+    exact Nat.mul_lt_mul_of_pos_right (mem_range.mp hj) (by omega)
+  simp_rw [sum_ite_eq']
+  rw [sum_congr rfl (fun j hj ↦ ite_eq_left (hmem j hj)), sum_range_succ']
+  simp [add_assoc, add_comm]
+
+/-- The highest weight at the top of a chain of `m + 1` definite theta lifts, with determinant
+shift `e`. Here `step` is half the rank increment, `g` is the half-gap, and `κ₁` is the first
+lift weight. -/
+def definiteTopWeight (k step m a g κ₁ : ℕ) (e : ℤ) :
+    Fin (k + (m + 1) * (2 * step) - 1 + 1) → ℤ :=
+  let c := definiteColumnCount k step (m + 1) a (κ₁ - (k / 2 + step)) (2 * (g - step))
+  fun i ↦ columnHighestWeight (k + (m + 1) * (2 * step) - 1 + 1) c e i
+
+/-- The corank-one highest weight obtained by keeping `g - step` columns at each starting
+rank and shortening the other columns by one. Its determinant shift is `e`. -/
+def definiteBottomWeight (k step m a g κ₁ : ℕ) (e : ℤ) :
+    Fin (k + (m + 1) * (2 * step) - 1) → ℤ :=
+  let c := definiteColumnCount k step (m + 1) a (κ₁ - (k / 2 + step)) (2 * (g - step))
+  let kept := definiteColumnCount k step (m + 1) 0 (g - step) (g - step)
+  fun i ↦ columnHighestWeight (k + (m + 1) * (2 * step) - 1) (branchColumnCount c kept) e i
+
+/-- Entries of the top weight are read from the original definite column counts. -/
+theorem definiteTopWeight_apply (k step m a g κ₁ : ℕ) (e : ℤ)
+    (i : Fin (k + (m + 1) * (2 * step) - 1 + 1)) :
+    definiteTopWeight k step m a g κ₁ e i =
+      columnHighestWeight (k + (m + 1) * (2 * step) - 1 + 1)
+        (definiteColumnCount k step (m + 1) a (κ₁ - (k / 2 + step)) (2 * (g - step))) e i := (rfl)
+
+/-- Entries of the bottom weight are read from the kept and shortened columns. -/
+theorem definiteBottomWeight_apply (k step m a g κ₁ : ℕ) (e : ℤ)
+    (i : Fin (k + (m + 1) * (2 * step) - 1)) :
+    definiteBottomWeight k step m a g κ₁ e i =
+      columnHighestWeight (k + (m + 1) * (2 * step) - 1)
+        (branchColumnCount
+          (definiteColumnCount k step (m + 1) a (κ₁ - (k / 2 + step)) (2 * (g - step)))
+          (definiteColumnCount k step (m + 1) 0 (g - step) (g - step))) e i := (rfl)
+
+/-- The definite weights interlace if the prescribed kept columns fit within the top weight
+at every positive column height below the top rank. The bound `k / 2 + g ≤ κ₁` suffices
+by `definiteColumnCount_mono`, but when `k = 1` extra height-one columns can also cover
+kept columns at the first starting rank. -/
+theorem interlaces_definiteTopWeight_definiteBottomWeight (k step m a g κ₁ : ℕ) (e : ℤ)
+    (hle : ∀ h ∈ Ioo 0 (k + (m + 1) * (2 * step) - 1 + 1),
+      definiteColumnCount k step (m + 1) 0 (g - step) (g - step) h ≤
+        definiteColumnCount k step (m + 1) a (κ₁ - (k / 2 + step)) (2 * (g - step)) h) :
+    Interlaces (definiteBottomWeight k step m a g κ₁ e)
+      (definiteTopWeight k step m a g κ₁ e) := by
+  let n := k + (m + 1) * (2 * step) - 1
+  let c := definiteColumnCount k step (m + 1) a (κ₁ - (k / 2 + step)) (2 * (g - step))
+  let kept := definiteColumnCount k step (m + 1) 0 (g - step) (g - step)
+  have hinter := interlaces_succ_iff.mp
+    (interlaces_columnHighestWeight_branchColumnCount (n := n) (c := c) (kept := kept) hle e)
+  refine interlaces_succ_iff.mpr fun i ↦ ?_
+  have hi := i.isLt
+  have hkept : kept n = 0 := definiteColumnCount_pred_finalRank (by omega) _ _
+  simp only [definiteTopWeight_apply, definiteBottomWeight_apply]
+  simpa only [hkept, Nat.cast_zero, add_zero] using hinter i
+
+/-- The exponent of the last diagonal coordinate in definite branching: the difference of the
+sums of the two weights with the determinant shift from the last lift. -/
+def definiteBranchExponent (k step m a g κ₁ : ℕ) : ℤ :=
+  let e : ℤ := (k / 2 : ℕ) + (m : ℤ) * step - ((κ₁ : ℤ) + m * (2 * (g : ℤ)))
+  (∑ i, definiteTopWeight k step m a g κ₁ e i) - ∑ i, definiteBottomWeight k step m a g κ₁ e i
+
+/-- The definite branching exponent is the difference of the top and bottom weight sums. -/
+theorem definiteBranchExponent_def (k step m a g κ₁ : ℕ) :
+    definiteBranchExponent k step m a g κ₁ =
+      (∑ i, definiteTopWeight k step m a g κ₁
+        ((k / 2 : ℕ) + (m : ℤ) * step - ((κ₁ : ℤ) + m * (2 * (g : ℤ)))) i) -
+      ∑ i, definiteBottomWeight k step m a g κ₁
+        ((k / 2 : ℕ) + (m : ℤ) * step - ((κ₁ : ℤ) + m * (2 * (g : ℤ)))) i := (rfl)
+
+/-- The branching exponent for the last diagonal coordinate is `a - (m + 1) * g`. -/
+theorem definiteBranchExponent_eq {k step g κ₁ : ℕ} (hk : 0 < k) (hs : 0 < step)
+    (hg : step ≤ g) (hκ : k / 2 + g ≤ κ₁) (m a : ℕ) :
+    definiteBranchExponent k step m a g κ₁ = (a : ℤ) - (m + 1 : ℤ) * g := by
+  let n := k + (m + 1) * (2 * step) - 1
+  let c := definiteColumnCount k step (m + 1) a (κ₁ - (k / 2 + step)) (2 * (g - step))
+  let kept := definiteColumnCount k step (m + 1) 0 (g - step) (g - step)
+  let e : ℤ := (k / 2 : ℕ) + (m : ℤ) * step - ((κ₁ : ℤ) + m * (2 * (g : ℤ)))
+  have hle (h : ℕ) : kept h ≤ c h :=
+    definiteColumnCount_mono (Nat.zero_le a) (by omega) (by omega) h
+  have hrank : 0 < k + (m + 1) * (2 * step) := by omega
+  have hn : kept n = 0 := definiteColumnCount_pred_finalRank hrank _ _
+  have hn' : n + 1 = k + (m + 1) * (2 * step) := by dsimp only [n]; omega
+  have hsum := sum_columnHighestWeight_sub_sum_branchColumnCount
+    (n := n) (fun h _ ↦ hle h) e
+  rw [hn, Nat.cast_zero, add_zero] at hsum
+  simp only [definiteBranchExponent_def, definiteTopWeight_apply, definiteBottomWeight_apply]
+  rw [hsum, hn']
+  simp only [Nat.cast_sub (hle _), sum_sub_distrib, ← Nat.cast_sum]
+  dsimp only [c, kept, e]
+  rw [sum_definiteColumnCount hk hs, sum_definiteColumnCount hk hs]
+  have hκ' : k / 2 + step ≤ κ₁ := by omega
+  simp only [Nat.cast_add, Nat.cast_mul, Nat.cast_ofNat, zero_add,
+    Nat.cast_sub hg, Nat.cast_sub hκ']
+  push_cast
+  ring
+
+end TauCeti.ThetaLift

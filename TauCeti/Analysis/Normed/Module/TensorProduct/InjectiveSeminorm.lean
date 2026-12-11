@@ -520,6 +520,17 @@ noncomputable instance ProjectiveTensor.instNormedAddCommGroupContinuousLinearMa
     NormedAddCommGroup (ProjectiveTensor 𝕜 E (F →L[𝕜] G)) :=
   inferInstance
 
+/-- The norm of `ProjectiveTensor 𝕜 (F →L[𝕜] G) E`, with the operator space as the first factor,
+registered directly for the same reason as
+`TauCeti.ProjectiveTensor.instNormedAddCommGroupContinuousLinearMap`. Without it, instance search
+does not find the norm of `ProjectiveTensor 𝕜 ((F →L[𝕜] 𝕜) →L[𝕜] 𝕜) (G →L[𝕜] 𝕜)`, the model fibre
+of the external tensor product of a double dual-density bundle `Hom(Hom(W, |Λ|), |Λ|)` with a
+dual-density bundle `Hom(V, |Λ|)`. -/
+noncomputable instance ProjectiveTensor.instNormedAddCommGroupContinuousLinearMapLeft
+    {G : Type*} [NormedAddCommGroup G] [NormedSpace 𝕜 G] :
+    NormedAddCommGroup (ProjectiveTensor 𝕜 (F →L[𝕜] G) E) :=
+  inferInstance
+
 noncomputable instance : NormedAddCommGroup (InjectiveTensor 𝕜 E F) :=
   NormedAddCommGroup.ofSeparation fun _ hu ↦
     (InjectiveTensor.linearEquiv 𝕜 E F).map_eq_zero_iff.1 <|

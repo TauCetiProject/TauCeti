@@ -14,7 +14,7 @@ public import Mathlib.Algebra.Central.Defs
 public import Mathlib.Algebra.Lie.OfAssociative
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 import TauCeti.Algebra.Homology.ModuleCat.Basic
-import TauCeti.Algebra.Subalgebra.Center
+import TauCeti.Algebra.Subalgebra.Center.Basic
 
 /-!
 # Hochschild cohomology with coefficients in a bimodule

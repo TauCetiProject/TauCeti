@@ -35,6 +35,10 @@ form, on the annulus `D = {1/2 < ‖z‖ < 1}` of `ℝ^{n+1}` (`TauCeti.PDE.unit
 coefficients close to a constant matrix and small lower-order terms. The general lemma at a point
 of the sphere of an interior ball, in
 `TauCeti.Analysis.PDE.MaximumPrinciple.DivergenceFormHopf.Ball`, is reduced to it by rescaling.
+The version with a flux term `eⁱ u` inside the divergence, in
+`TauCeti.Analysis.PDE.MaximumPrinciple.DivergenceFormHopf.Flux`
+(`TauCeti.PDE.exists_pos_mul_le_sub_of_forall_energyFormH1_add_setIntegral_flux_nonneg`), is in
+turn reduced to the lemma on a ball by a change of unknown.
 
 Let `b` be uniformly elliptic and `α`-Hölder, `0 < α < 1`, close to a matrix `A`, let `β ∈ L^q(D)`
 be a drift and `0 ≤ c ∈ L^{q/2}(D)` a mass coefficient in the Morrey space `L^{1, n + α}(D)`,

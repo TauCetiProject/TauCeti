@@ -89,6 +89,13 @@ conjugation action.
   mapping its representative; inner automorphisms fix every class.
 * `ConjClasses.mk_ne_mk_of_orderOf_ne`: elements of different orders lie in different conjugacy
   classes.
+* `List.pairwise_not_isConj_of_nodup_map`: a list on which a class invariant takes pairwise
+  distinct values is pairwise nonconjugate.
+* `Subgroup.eq_centralizer_of_card_le_card_mul_ncard`,
+  `Subgroup.index_centralizer_eq_ncard_of_card_le_card_mul_ncard` and
+  `ConjClasses.carrier_mk_eq_of_card_le_card_mul_ncard`: a subgroup `H` of the centralizer of `x`
+  and a set `s` of conjugates of `x` with `|G| ≤ |H| · |s|` are the centralizer and the class
+  of `x`.
 
 The automorphism action lemmas are in the `MulAut` namespace, so dot notation applies:
 `φ.smul_conjClasses_mk x` computes on a representative,
@@ -309,6 +316,55 @@ theorem card_carrier_div_card_ne_zero {R : Type*} [DivisionSemiring R]
     (C : ConjClasses G) (hG : (Nat.card G : R) ≠ 0) :
     (Nat.card C.carrier : R) / Nat.card G ≠ 0 :=
   div_ne_zero (C.card_carrier_cast_ne_zero hG) hG
+
+end ConjClasses
+
+/-! ### Certifying a single centralizer and its class
+
+A subgroup `H` of the centralizer of `x` bounds the class of `x` above by `|G| / |H|`, and a set
+`s` of conjugates of `x` bounds it below by `|s|`. If `|G| ≤ |H| · |s|` the bounds meet. -/
+
+namespace Subgroup
+
+variable {G : Type*} [Group G] [Finite G] {H : Subgroup G} {x : G} {s : Set G}
+
+/-- **The size of a class from a subgroup of the centralizer and a set of conjugates.** If `H`
+centralizes `x`, every element of `s` is conjugate to `x`, and `|G| ≤ |H| · |s|`, then the class
+of `x` has exactly `|s|` elements. -/
+theorem index_centralizer_eq_ncard_of_card_le_card_mul_ncard (hH : H ≤ centralizer {x})
+    (hs : s ⊆ (ConjClasses.mk x).carrier) (hcard : Nat.card G ≤ Nat.card H * s.ncard) :
+    (centralizer {x}).index = s.ncard := by
+  refine le_antisymm ?_ ((Set.ncard_le_ncard hs).trans_eq (ConjClasses.ncard_carrier_mk x))
+  have hle : Nat.card (centralizer {x}) * (centralizer {x}).index ≤
+      Nat.card (centralizer {x}) * s.ncard := by
+    rw [card_mul_index]
+    exact hcard.trans (Nat.mul_le_mul_right _ (card_le_of_le hH))
+  exact Nat.le_of_mul_le_mul_left hle Nat.card_pos
+
+/-- **Recognizing a centralizer by its order.** If `H` centralizes `x`, every element of `s` is
+conjugate to `x`, and `|G| ≤ |H| · |s|`, then `H` is the whole centralizer of `x`. In particular
+the centralizer has the order of `H`. -/
+theorem eq_centralizer_of_card_le_card_mul_ncard (hH : H ≤ centralizer {x})
+    (hs : s ⊆ (ConjClasses.mk x).carrier) (hcard : Nat.card G ≤ Nat.card H * s.ncard) :
+    H = centralizer {x} := by
+  have hindex := index_centralizer_eq_ncard_of_card_le_card_mul_ncard hH hs hcard
+  have hpos : 0 < s.ncard := hindex.symm.trans_gt (Nat.pos_of_ne_zero index_ne_zero_of_finite)
+  refine eq_of_le_of_card_ge hH (Nat.le_of_mul_le_mul_right ?_ hpos)
+  calc Nat.card (centralizer {x}) * s.ncard = Nat.card G := by rw [← hindex, card_mul_index]
+    _ ≤ Nat.card H * s.ncard := hcard
+
+end Subgroup
+
+namespace ConjClasses
+
+/-- **Recognizing a conjugacy class by its size.** If `H` centralizes `x`, every element of `s`
+is conjugate to `x`, and `|G| ≤ |H| · |s|`, then `s` is the whole conjugacy class of `x`. -/
+theorem carrier_mk_eq_of_card_le_card_mul_ncard {G : Type*} [Group G] [Finite G]
+    {H : Subgroup G} {x : G} {s : Set G}
+    (hH : H ≤ Subgroup.centralizer {x}) (hs : s ⊆ (ConjClasses.mk x).carrier)
+    (hcard : Nat.card G ≤ Nat.card H * s.ncard) : (ConjClasses.mk x).carrier = s :=
+  (Set.eq_of_subset_of_ncard_le hs ((ncard_carrier_mk x).trans_le
+    (Subgroup.index_centralizer_eq_ncard_of_card_le_card_mul_ncard hH hs hcard).le)).symm
 
 end ConjClasses
 
@@ -683,6 +739,19 @@ private theorem pow_two_cyclicFour :
     mk_ne_mk_of_orderOf_ne (by rw [horder, horderSquare]; decide)⟩
 
 end ConjClasses
+
+namespace List
+
+/-- **Nonconjugacy from a separating class invariant.** If `f` is constant on conjugacy classes
+and takes pairwise distinct values on the entries of `l`, then the entries of `l` are pairwise
+nonconjugate. The invariant may be an element order, an invariant of a fixed power, a character
+value, or a tuple of such values. -/
+theorem pairwise_not_isConj_of_nodup_map {M α : Type*} [Monoid M] {f : M → α}
+    (hf : ∀ ⦃x y : M⦄, IsConj x y → f x = f y) {l : List M} (hl : (l.map f).Nodup) :
+    l.Pairwise fun x y => ¬ IsConj x y :=
+  (pairwise_map.mp hl).imp fun hne hxy => hne (hf hxy)
+
+end List
 
 namespace TauCeti
 
