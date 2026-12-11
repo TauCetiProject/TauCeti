@@ -22,6 +22,10 @@ The exceptional singleton has reference measure zero.
 For a transition that redraws the geometric state at every time, the observation pair
 `(0, 1/2)` gives normalized forward weights zero from the geometric initial law and a point mass
 from the point initial law. This realizes the infinite-likelihood check for filter forgetting.
+
+A second fixed model has two histories with the same zero filter and infinite likelihood. The
+same next observation yields different normalized state weights, both with positive finite
+likelihood. This is a pointwise statement about the specified densities at exceptional records.
 -/
 
 public section
@@ -189,17 +193,26 @@ private theorem height_zero : height 0 = 1 := by
 private theorem emission_half_zero : emission 0 (1 / 2) = 1 := by
   norm_num [emission, height_zero]
 
-private theorem emission_half_succ (s : ℕ) : emission (s + 1) (1 / 2) = 0 := by
-  have h : (3 : ℝ≥0) ≤ height (s + 1) := calc
-    (3 : ℝ≥0) = height 1 := by apply NNReal.eq; norm_num [height, NNReal.coe_sub]
-    _ ≤ _ := tsub_le_tsub_right (pow_le_pow_right₀ (by norm_num) (by omega)) _
-  have h' : (3 : ℝ) ≤ height (s + 1) := by exact_mod_cast h
-  have hpos : (0 : ℝ) < height (s + 1) := by linarith
-  have hlt : (height (s + 1) : ℝ)⁻¹ < 1 / 2 := by
-    rw [← one_div, div_lt_div_iff₀ hpos (by norm_num)]
-    linarith
-  have hout : (1 / 2 : ℝ) ∉ Icc 0 (height (s + 1) : ℝ)⁻¹ := fun h ↦ (not_le.mpr hlt) h.2
+private theorem height_one : height 1 = 3 := by
+  apply NNReal.eq
+  norm_num [height, NNReal.coe_sub]
+
+private theorem height_mono : Monotone height := fun _ _ h ↦
+  tsub_le_tsub_right (pow_le_pow_right₀ (by norm_num) (Nat.succ_le_succ h)) _
+
+private theorem emission_inv_eq_zero {s : ℕ} {a : ℝ} (ha : 0 < a) (hh : a < height s) :
+    emission s (1 / a) = 0 := by
+  have hlt : (height s : ℝ)⁻¹ < 1 / a := by
+    rw [← one_div, div_lt_div_iff₀ (ha.trans hh) ha]
+    simpa using hh
+  have hout : (1 / a : ℝ) ∉ Icc 0 (height s : ℝ)⁻¹ := fun h ↦ (not_le.mpr hlt) h.2
   exact Set.indicator_of_notMem hout _
+
+private theorem emission_half_succ (s : ℕ) : emission (s + 1) (1 / 2) = 0 := by
+  have h := height_mono (show 1 ≤ s + 1 by omega)
+  rw [height_one] at h
+  exact emission_inv_eq_zero (by norm_num)
+    ((by norm_num : (2 : ℝ) < 3).trans_le (by exact_mod_cast h))
 
 private theorem reset_forward_one (π : PMF ℕ) (y : ℕ → ℝ) (s : ℕ) :
     (resetModel π).forward y 1 s =
@@ -260,5 +273,102 @@ theorem reset_normalized_forward_distance (y : ℕ → ℝ) (h₀ : y 0 = 0) (h�
     _ = 1 := by
       rw [tsum_eq_single 0 (fun s hs ↦ by simp [PMF.pure_apply, hs])]
       simp
+
+/-! ### Loss of information at an infinite likelihood -/
+
+/-- A fixed frozen-state model with an additional exceptional observation at one. Changing the
+finite density values at that singleton preserves normalization of every emission law. -/
+noncomputable def exceptionalModel : HMM ℕ ℝ :=
+  { model with
+    dens := fun s v ↦ if v = 1 then emission s 0 + 1 else emission s v
+    measurable_dens := fun s ↦ Measurable.ite (measurableSet_singleton 1)
+      measurable_const (measurable_emission s)
+    lintegral_dens := fun s ↦ (lintegral_congr_ae (by
+      filter_upwards [show ∀ᵐ v : ℝ ∂volume.restrict (Icc (0 : ℝ) 1), v ≠ 1 from
+        ae_iff.mpr (by simp)] with v hv
+      simp [hv])).trans (lintegral_emission s) }
+
+private noncomputable def record (b : Bool) (t : ℕ) : ℝ :=
+  if t = 0 then (if b then 1 else 0) else 1 / 4
+
+private theorem record_likelihood_zero (b : Bool) :
+    exceptionalModel.likelihood (record b) 0 = ∞ := by
+  apply top_unique
+  rw [← tsum_prior_emission_zero, HMM.likelihood_def]
+  apply tsum_le_tsum
+  intro s
+  cases b
+  · simp [HMM.forward_zero, exceptionalModel, model, record]
+  · simpa [HMM.forward_zero, exceptionalModel, model, record] using
+      (mul_le_mul_right (le_self_add : (emission s 0 : ℝ≥0∞) ≤ emission s 0 + 1) (prior s))
+
+private theorem record_forward_one (b : Bool) (s : ℕ) : exceptionalModel.forward (record b) 1 s =
+    prior s * (if b then (emission s 0 : ℝ≥0∞) + 1 else emission s 0) * emission s (1 / 4) := by
+  rw [HMM.forward_succ, tsum_eq_single s]
+  · cases b <;> norm_num [HMM.forward_zero, exceptionalModel, model, record, PMF.pure_apply]
+  · intro j hj
+    simp [exceptionalModel, model, PMF.pure_apply, Ne.symm hj]
+
+private theorem emission_quarter_tail (s : ℕ) : emission (s + 2) (1 / 4) = 0 := by
+  have h := height_mono (show 2 ≤ s + 2 by omega)
+  have he : height 2 = 7 := by apply NNReal.eq; norm_num [height, NNReal.coe_sub]
+  rw [he] at h
+  exact emission_inv_eq_zero (by norm_num)
+    ((by norm_num : (4 : ℝ) < 7).trans_le (by exact_mod_cast h))
+
+private theorem record_likelihood_one (b : Bool) : exceptionalModel.likelihood (record b) 1 =
+    exceptionalModel.forward (record b) 1 0 + exceptionalModel.forward (record b) 1 1 := by
+  rw [HMM.likelihood_def, tsum_eq_sum (s := {0, 1})]
+  · simp
+  · intro s hs
+    obtain _ | _ | s := s
+    · simp at hs
+    · simp at hs
+    · rw [record_forward_one, emission_quarter_tail, ENNReal.coe_zero, mul_zero]
+
+private theorem emission_quarter_zero : emission 0 (1 / 4) = 1 := by
+  norm_num [emission, height_zero]
+
+private theorem emission_quarter_one : emission 1 (1 / 4) = 3 := by
+  norm_num [emission, height_one]
+
+private theorem record_likelihood_one_toReal (b : Bool) :
+    (exceptionalModel.likelihood (record b) 1).toReal = if b then 4 else 11 / 4 := by
+  rw [record_likelihood_one, record_forward_one, record_forward_one]
+  cases b <;>
+    simp only [Bool.false_eq_true, ite_false, ite_true] <;>
+    rw [ENNReal.toReal_add (by rw [prior_apply]; finiteness) (by rw [prior_apply]; finiteness)] <;>
+    norm_num [emission_zero, emission_quarter_one, emission_quarter_zero, height_zero, height_one,
+      prior_apply, ENNReal.toReal_mul, ENNReal.toReal_inv, ENNReal.toReal_pow]
+
+private theorem record_normalized_zero_toReal (b : Bool) :
+    (exceptionalModel.forward (record b) 1 0 / exceptionalModel.likelihood (record b) 1).toReal =
+      if b then 1 / 4 else 2 / 11 := by
+  rw [ENNReal.toReal_div, record_likelihood_one_toReal, record_forward_one]
+  cases b <;> norm_num [prior_apply, emission_zero, height_zero,
+    emission_quarter_zero, ENNReal.toReal_mul, ENNReal.toReal_inv]
+
+/-- Even for a fixed model, the previous normalized filter, its likelihood, and the next
+observation do not determine the new posterior following an infinite likelihood. The two
+records have positive finite next likelihoods and both normalized vectors have mass one. -/
+theorem not_exists_normalized_forward_update :
+    ¬ ∃ U : (ℕ → ℝ≥0∞) → ℝ≥0∞ → ℝ → ℝ≥0∞, ∀ y : ℕ → ℝ,
+        exceptionalModel.likelihood y 1 ≠ 0 → exceptionalModel.likelihood y 1 ≠ ∞ →
+        U (fun s ↦ exceptionalModel.forward y 0 s / exceptionalModel.likelihood y 0)
+            (exceptionalModel.likelihood y 0) (y 1) =
+          exceptionalModel.forward y 1 0 / exceptionalModel.likelihood y 1 := by
+  rintro ⟨U, hU⟩
+  have he (b : Bool) : (U (fun _ ↦ 0) ∞ (1 / 4)).toReal = if b then 1 / 4 else 2 / 11 := by
+    have hp : 0 < (exceptionalModel.likelihood (record b) 1).toReal := by
+      rw [record_likelihood_one_toReal]
+      cases b <;> norm_num
+    obtain ⟨h₀, ht⟩ := ENNReal.toReal_pos_iff.mp hp
+    have hstep := hU (record b) h₀.ne' ht.ne
+    have hobs : record b 1 = 1 / 4 := by simp [record]
+    rw [record_likelihood_zero, hobs] at hstep
+    simp only [ENNReal.div_top] at hstep
+    exact (congrArg ENNReal.toReal hstep).trans (record_normalized_zero_toReal b)
+  have hcontra := (he false).symm.trans (he true)
+  norm_num at hcontra
 
 end TauCeti.Examples.HMMInfiniteLikelihood
