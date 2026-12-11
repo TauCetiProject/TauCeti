@@ -72,6 +72,8 @@ theorem GeneralLinearGroup.exists_toCols₁_eq_mul_and_toRows₂_inv_eq_mul_iff
     rw [hv, Matrix.mul_assoc, k.toRows₂_inv_mul_toCols₁, Matrix.mul_zero]
   let t := g⁻¹ * k
   have h₂₁ : t.val.toBlocks₂₁ = 0 := by
+    simp only [t, Units.val_mul]
+    -- The lower-left block and the two frames are submatrices picked out by the sum inclusions.
     exact (submatrix_mul_equiv _ _ Sum.inr (Equiv.refl _) Sum.inl).symm.trans h
   have ht : t.val = fromBlocks t.val.toBlocks₁₁ t.val.toBlocks₁₂ 0 t.val.toBlocks₂₂ := by
     rw [← h₂₁, fromBlocks_toBlocks]
@@ -86,16 +88,15 @@ theorem GeneralLinearGroup.exists_toCols₁_eq_mul_and_toRows₂_inv_eq_mul_iff
   have hcol : k.val.toCols₁ = g.val.toCols₁ * u.val := by
     rw [← mul_inv_cancel_left g k, Units.val_mul, toCols₁_mul]
     -- Use the upper-triangular shape of `g⁻¹ * k` for its first columns.
-    have he : t.val.toCols₁ = fromRows u.val 0 := by
-      rw [hu, ← h₂₁]
-      ext (i | i) j <;> rfl
+    have he : t.val.toCols₁ = fromRows u.val 0 :=
+      toCols₁_eq_fromRows_iff.mpr ⟨hu.symm, h₂₁⟩
     rw [he, ← fromCols_toCols g.val, fromCols_mul_fromRows, Matrix.mul_zero, add_zero,
       toCols₁_fromCols]
   refine ⟨u⁻¹, v, ?_, ?_⟩
   · rw [hcol, Matrix.mul_assoc, Units.mul_inv, Matrix.mul_one]
   · have he : t.val.toRows₂ = fromCols 0 v.val := by
-      rw [hv, ← h₂₁]
-      ext i (j | j) <;> rfl
+      nth_rw 1 [ht]
+      rw [← fromRows_fromCols_eq_fromBlocks, toRows₂_fromRows, hv]
     have htk : g⁻¹ = t * k⁻¹ := (mul_inv_cancel_right _ _).symm
     rw [htk, Units.val_mul, toRows₂_mul, he, ← fromRows_toRows k⁻¹.val,
       fromCols_mul_fromRows, Matrix.zero_mul, zero_add, toRows₂_fromRows]

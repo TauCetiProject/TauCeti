@@ -68,20 +68,21 @@ private theorem finsum_eq_of_normalizations
     obtain ⟨g, hg⟩ := h.col_support Z hZ
     exact ⟨g.val.toCols₁, mem_unimodularFrames_iff.mpr ⟨g⁻¹.val.toRows₁,
       submatrix_mul_submatrix_eq_one Sum.inl_injective (Units.inv_mul g)⟩, hg⟩
-  have hv : Xᵀ.map O.subtype = xᵀ * v.val := by
-    simpa only [transpose_map, transpose_mul, transpose_transpose] using congrArg transpose hX
+  have transpose_normalization (U : Matrix a (b ⊕ a) O) (w : GL a A) :
+      Uᵀ.map O.subtype = xᵀ * w.val ↔ U.map O.subtype = w.valᵀ * x := by
+    rw [← transpose_inj (A := U.map O.subtype), transpose_mul, transpose_transpose, ← transpose_map]
   have hXT : Xᵀ ∈ unimodularFrames O (b ⊕ a) a :=
     mem_unimodularFrames_iff.mpr ⟨Bᵀ, by rw [← transpose_mul, hB, transpose_one]⟩
   obtain ⟨X', hX'mem, hX', hrow⟩ :=
     xᵀ.exists_mem_unimodularFrames_and_finsum_eq O hr (fun g ↦ χ g.val.det)
-      (fun Z ↦ Φ Zᵀ) hΦ v hXT hv
+      (fun Z ↦ Φ Zᵀ) hΦ v hXT ((transpose_normalization X v).mpr hX)
   obtain ⟨B', hB'⟩ := mem_unimodularFrames_iff.mp hX'mem
   obtain ⟨Y', hY'mem, hY', hcol⟩ :=
     y.exists_mem_unimodularFrames_and_finsum_eq O hs (fun g ↦ χ g.val.det)
       Ψ hΨ u (mem_unimodularFrames_iff.mpr ⟨L, hL⟩) hY
   obtain ⟨L', hL'⟩ := mem_unimodularFrames_iff.mp hY'mem
-  have hX'' : X'ᵀ.map O.subtype = (r (QuotientGroup.mk v)).valᵀ * x := by
-    simpa only [transpose_map, transpose_mul, transpose_transpose] using congrArg transpose hX'
+  have hX'' := (transpose_normalization X'ᵀ (r (QuotientGroup.mk v))).mp
+    (by simpa only [transpose_transpose] using hX')
   have hB'' : X'ᵀ * B'ᵀ = 1 := by rw [← transpose_mul, hB', transpose_one]
   have hmatch := h.mul_apply_map_eq_of_toCols₁_eq_mul_of_toRows₂_inv_eq_mul k hL' hB'' hY' hX''
   rw [det_transpose] at hmatch
@@ -109,11 +110,11 @@ theorem finsum_transpose_toRows₂_inv_eq_det_mul_finsum_toCols₁
       (liftGL g)⁻¹.val.toRows₂ = g⁻¹.val.toRows₂.map O.subtype := by
     rw [← map_inv liftGL]
     ext i j
-    exact GeneralLinearGroup.map_apply O.subtype (Sum.inr i) j g⁻¹
+    simp only [liftGL, toRows₂_apply, Matrix.map_apply, GeneralLinearGroup.map_apply]
   have cols (g : GL (b ⊕ a) O) :
       (liftGL g).val.toCols₁ = g.val.toCols₁.map O.subtype := by
     ext i j
-    exact GeneralLinearGroup.map_apply O.subtype i (Sum.inl j) g
+    simp only [liftGL, toCols₁_apply, Matrix.map_apply, GeneralLinearGroup.map_apply]
   by_cases he : ∃ g : GL (b ⊕ a) O, (liftGL g)⁻¹.val.toRows₂ * k.val.toCols₁ = 0
   · obtain ⟨g, hg⟩ := he
     obtain ⟨u, v, hu, hv⟩ := ((liftGL g).exists_toCols₁_eq_mul_and_toRows₂_inv_eq_mul_iff k).mpr hg

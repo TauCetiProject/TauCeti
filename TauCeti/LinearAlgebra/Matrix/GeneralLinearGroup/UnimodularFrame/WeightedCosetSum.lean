@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.GroupTheory.Coset.Defs
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UnimodularFrame.Basic
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UnimodularFrame.Coset
 
 /-!
 # Weighted coset sums supported on integral frames
@@ -22,7 +23,7 @@ public section
 
 namespace Matrix
 
-open TauCeti (unimodularFrames mem_unimodularFrames_iff)
+open TauCeti (unimodularFrames exists_mem_unimodularFrames_mul_eq_map_iff_mk_eq_mk)
 
 /-- If `X * u` is split integral, a weighted sum of evaluations at `X * r q` with support
 on split integral frames reduces to the term for the coset of `u`. In addition, the frame
@@ -40,48 +41,16 @@ theorem exists_mem_unimodularFrames_and_finsum_eq
       Z.map O.subtype = X * (r (QuotientGroup.mk u)).val ∧
       (∑ᶠ q, w (r q) * f (X * (r q).val)) = w (r (QuotientGroup.mk u)) * f (Z.map O.subtype) := by
   let q₀ : GL n A ⧸ (GeneralLinearGroup.map O.subtype).range := QuotientGroup.mk u
-  obtain ⟨g, hg⟩ := QuotientGroup.eq.mp ((hr q₀).symm :
-    QuotientGroup.mk u = QuotientGroup.mk (r q₀))
-  have he : u * GeneralLinearGroup.map O.subtype g = r q₀ := by
-    rw [hg, mul_inv_cancel_left]
-  let Z := Y * g.val
-  obtain ⟨L, hL⟩ := mem_unimodularFrames_iff.mp hY
-  have hZ : (g⁻¹).val * L * Z = 1 := by
-    rw [Matrix.mul_assoc, ← Matrix.mul_assoc L Y, hL, Matrix.one_mul, Units.inv_mul]
-  have hZX : Z.map O.subtype = X * (r q₀).val := by
-    rw [← he, Units.val_mul, ← Matrix.mul_assoc, ← hXu, Matrix.map_mul]
-    rfl
-  refine ⟨Z, mem_unimodularFrames_iff.mpr ⟨_, hZ⟩, hZX, ?_⟩
-  rw [hZX]
+  have hcoset (q) := exists_mem_unimodularFrames_mul_eq_map_iff_mk_eq_mk
+    O.subtype_injective hY (g' := r q) hXu.symm
+  obtain ⟨Z, hZ, hZX⟩ := (hcoset q₀).mpr (hr q₀)
+  refine ⟨Z, hZ, hZX.symm, ?_⟩
+  rw [← hZX]
   apply finsum_eq_single _ q₀
   intro q hq
   by_contra hne
   obtain ⟨Y', hY', hYX⟩ := hf (X * (r q).val) fun h ↦
     hne ((congrArg (w (r q) * ·) h).trans (mul_zero _))
-  obtain ⟨L', hL'⟩ := mem_unimodularFrames_iff.mp hY'
-  -- The integral transition matrices are inverse since both frames split over `O`.
-  have transition {U V : Matrix m n O} {K : Matrix n m O} {g₁ g₂ : GL n A}
-      (hK : K * U = 1) (hU : U.map O.subtype = X * g₁.val)
-      (hV : V.map O.subtype = X * g₂.val) : (K * V).map O.subtype = (g₁⁻¹ * g₂).val := by
-    have hl : K.map O.subtype * U.map O.subtype = 1 := by
-      rw [← Matrix.map_mul, hK, Matrix.map_one _ (map_zero _) (map_one _)]
-    have hUV : V.map O.subtype = U.map O.subtype * (g₁⁻¹ * g₂).val := by
-      rw [hV, hU, Matrix.mul_assoc, ← Units.val_mul, mul_inv_cancel_left]
-    rw [Matrix.map_mul, hUV, ← Matrix.mul_assoc, hl, Matrix.one_mul]
-  have hab := transition hL hXu hYX
-  have hba := transition hL' hYX hXu
-  let v : GL n O := ⟨L * Y', L' * Y,
-    Matrix.map_injective O.subtype_injective (by
-      dsimp only
-      rw [Matrix.map_mul, hab, hba, ← Units.val_mul,
-        Matrix.map_one _ (map_zero _) (map_one _)]
-      simp),
-    Matrix.map_injective O.subtype_injective (by
-      dsimp only
-      rw [Matrix.map_mul, hba, hab, ← Units.val_mul,
-        Matrix.map_one _ (map_zero _) (map_one _)]
-      simp)⟩
-  have hv : u⁻¹ * r q ∈ (GeneralLinearGroup.map O.subtype).range := ⟨v, Units.ext hab⟩
-  exact hq ((hr q).symm.trans (QuotientGroup.eq.mpr hv).symm)
+  exact hq ((hr q).symm.trans ((hcoset q).mp ⟨Y', hY', hYX.symm⟩))
 
 end Matrix
