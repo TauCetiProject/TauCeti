@@ -8,6 +8,7 @@ module
 public import Mathlib.NumberTheory.MulChar.Basic
 public import Mathlib.RepresentationTheory.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Block.Character
+import TauCeti.NumberTheory.MulChar.Basic
 
 /-!
 # Parahoric types
@@ -117,12 +118,10 @@ theorem hasParahoricType_one_iff_forall_mem_parahoricSubgroup
   refine ⟨fun h k hk ↦ ?_, fun h ↦ ⟨he, fun k x hk _ ↦ ?_⟩⟩
   · have hk := h.apply_eq_of_mem k
       ((comap_generalLinearGroupMap_residue_blockTriangularGroup (OrderDual.toDual ∘ b)).ge hk)
-    simpa only [detProdCharOn_apply, Units.coe_prod, MulChar.coe_toUnitHom, MulChar.one_apply_coe,
-      Finset.prod_const_one, one_smul] using hk
+    simpa [-Matrix.GeneralLinearGroup.val_det_apply] using hk
   · rw [h k
       ((comap_generalLinearGroupMap_residue_blockTriangularGroup (OrderDual.toDual ∘ b)).le hk)]
-    simp only [detProdCharOn_apply, Units.coe_prod, MulChar.coe_toUnitHom, MulChar.one_apply_coe,
-      Finset.prod_const_one, one_smul]
+    simp [-Matrix.GeneralLinearGroup.val_det_apply]
 
 /-- `v` has the trivial parahoric type `(1, 1, fun _ ↦ v)` for the one-block decomposition of the
 indices exactly when `GL_ι(R)` fixes `v`. -/
