@@ -141,7 +141,7 @@ invariant `0`. -/
 theorem arf_pi_binaryQuadraticForm_zero (m : ℕ) :
     (QuadraticMap.pi fun _ : Fin m ↦ binaryQuadraticForm (ZMod 2) 0 0).arf = 0 := by
   simpa only [QuadraticMap.traceArf_eq_arf] using
-    QuadraticMap.traceArf_pi_binaryQuadraticForm_zero (k := ZMod 2) (ι := Fin m)
+    traceArf_pi_binaryQuadraticForm_zero (k := ZMod 2) (ι := Fin m)
 
 /-- The orthogonal sum of one anisotropic binary form `binaryQuadraticForm (ZMod 2) 1 1` and `k`
 hyperbolic planes `binaryQuadraticForm (ZMod 2) 0 0` has Arf invariant `1`. -/

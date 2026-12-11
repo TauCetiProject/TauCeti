@@ -17,6 +17,7 @@ import TauCeti.LinearAlgebra.BilinearForm.SymplecticBasis
 import TauCeti.LinearAlgebra.Dimension.Basis
 import TauCeti.LinearAlgebra.QuadraticForm.Isometry
 import TauCeti.LinearAlgebra.QuadraticForm.Prod
+import TauCeti.LinearAlgebra.Trace.RestrictScalars
 
 /-!
 # The absolute-trace Gauss sum and Arf invariant over a finite field of characteristic two
@@ -61,7 +62,7 @@ Over `k = ZMod 2` the trace is the identity, and this development specializes to
   `Q.traceArf`.
 * `QuadraticMap.IsometryEquiv.traceArf_eq`, `QuadraticMap.traceArf_prod`,
   `QuadraticMap.traceArf_pi`, `TauCeti.traceArf_binaryQuadraticForm`,
-  `QuadraticMap.traceArf_pi_binaryQuadraticForm_zero`: isometry invariance, additivity on
+  `TauCeti.traceArf_pi_binaryQuadraticForm_zero`: isometry invariance, additivity on
   orthogonal sums, the value on binary forms, and the value `0` on sums of hyperbolic planes.
 
 ## References
@@ -442,17 +443,17 @@ theorem traceArf_binaryQuadraticForm [Finite k] (a b : k) :
   exact (binaryQuadraticForm k a b).traceArf_eq_of_traceGaussSum_eq
     (nondegenerate_polarBilin_binaryQuadraticForm a b) (m := 1) (by simp) (by simp)
 
-end TauCeti
-
-namespace QuadraticMap
-
-variable {k : Type*} [Field k] [Algebra (ZMod 2) k]
-
-/-- Over a finite field `k` of characteristic two, an orthogonal sum of hyperbolic planes
-`binaryQuadraticForm k 0 0` has absolute-trace Arf invariant `0`. -/
-theorem traceArf_pi_binaryQuadraticForm_zero [Finite k] {ι : Type*} [Fintype ι] :
+/-- Over a field `k` of characteristic two, an orthogonal sum of hyperbolic planes
+`binaryQuadraticForm k 0 0` has absolute-trace Arf invariant `0`. For an infinite `k` the
+absolute trace `Algebra.trace (ZMod 2) k` is zero. -/
+@[simp]
+theorem traceArf_pi_binaryQuadraticForm_zero {ι : Type*} [Fintype ι] :
     (QuadraticMap.pi fun _ : ι ↦ binaryQuadraticForm k 0 0).traceArf = 0 := by
-  rw [traceArf_pi fun _ ↦ nondegenerate_polarBilin_binaryQuadraticForm (0 : k) 0]
-  simp
+  by_cases hk : Finite k
+  · rw [QuadraticMap.traceArf_pi fun _ ↦ nondegenerate_polarBilin_binaryQuadraticForm (0 : k) 0]
+    simp
+  · have h0 : Algebra.trace (ZMod 2) k = 0 :=
+      Algebra.trace_eq_zero_of_not_finite fun _ ↦ hk (Module.finite_of_finite (ZMod 2))
+    simp [QuadraticMap.traceArf, h0]
 
-end QuadraticMap
+end TauCeti
