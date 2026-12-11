@@ -150,6 +150,7 @@ theorem comp_pointedTranslate (a : X ⟶ G) : x₀ ≫ pointedTranslate x₀ a =
 
 variable {x₀} in
 /-- A morphism sending `x₀` to the identity is its own pointed translate. -/
+@[simp]
 theorem pointedTranslate_eq_self {a : X ⟶ G} (ha : x₀ ≫ a = η[G]) : pointedTranslate x₀ a = a := by
   rw [pointedTranslate_eq_div, ha, ← Hom.one_def, div_one]
 
