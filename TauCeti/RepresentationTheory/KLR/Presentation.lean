@@ -271,6 +271,22 @@ theorem psi_mul_e (r : Fin (n - 1)) (i : Fin n → I) :
       e (P := P) (i ∘ Equiv.swap ⟨r, by omega⟩ ⟨r + 1, by omega⟩) * psi (P := P) r := by
   simpa using mkAlgHom_rel (Rel.crossing_idempotent (P := P) r i)
 
+/-- Multiplication by a dot preserves the left support of an element fixed by a sequence
+idempotent. -/
+theorem e_mul_y_mul_of_e_mul_eq {j : Fin n → I} {b : QuiverHeckeAlgebra P n} (hb : e j * b = b)
+    (r : Fin n) : e j * (y r * b) = y r * b := by
+  rw [← mul_assoc, ← (commute_y_e r j).eq, mul_assoc, hb]
+
+/-- Multiplication by a crossing swaps the left support of an element fixed by a sequence
+idempotent. -/
+theorem e_mul_psi_mul_of_e_mul_eq {j : Fin n → I} {b : QuiverHeckeAlgebra P n} (hb : e j * b = b)
+    (r : Fin (n - 1)) :
+    e (j ∘ Equiv.swap ⟨r, by omega⟩ ⟨r + 1, by omega⟩) * (psi r * b) = psi r * b := by
+  have h₂ : psi r * b = e (j ∘ Equiv.swap ⟨r, by omega⟩ ⟨r + 1, by omega⟩) * psi r * b := by
+    conv_lhs => rw [← hb]
+    rw [← mul_assoc, psi_mul_e]
+  rw [h₂, ← mul_assoc, ← mul_assoc, (isIdempotentElem_e P n _).eq]
+
 /-- Dot generators commute. -/
 theorem commute_y (r s : Fin n) :
     Commute (y (P := P) r) (y s) := by

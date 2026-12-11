@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.GradedAlgebra.CoeffSubalgebra.Integer
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
+public import TauCeti.Algebra.DirectSum.Internal
 public import TauCeti.RingTheory.MvPolynomial.OrderedEval.WeightFiltration
 
 /-!
@@ -156,14 +157,6 @@ theorem symbol_mul_symbol {p q : ℤ} (a : F p) (b : F q) :
 theorem symbol_zero_one : symbol F h1 0 ⟨1, SetLike.GradedOne.one_mem⟩ = 1 := by
   rw [symbol_apply, single_zero_one, map_one]
 
-/-- The symbols of all degrees span the associated graded algebra. -/
-theorem iSup_range_symbol : ⨆ p, LinearMap.range (symbol F h1 p) = ⊤ := by
-  refine eq_top_iff.mpr fun c _ ↦ ?_
-  obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective c
-  rw [← sum_single x, map_sum]
-  exact Submodule.sum_mem _ fun p _ ↦
-    Submodule.mem_iSup_of_mem p (LinearMap.mem_range_self (symbol F h1 p) _)
-
 variable (F) in
 /-- The degree `p` piece of the associated graded algebra: the range of the degree `p` symbol. -/
 noncomputable def gradedPiece (p : ℤ) : Submodule R (AssociatedGraded F h1) :=
@@ -182,30 +175,34 @@ instance : SetLike.GradedMonoid (gradedPiece F h1) where
     exact ⟨⟨a * b, SetLike.mul_mem_graded a.property b.property⟩,
       (symbol_mul_symbol h1 a b).symm⟩
 
-/-- Distinct symbol degrees are independent, via the direct sum of module graded pieces. -/
-theorem iSupIndep_gradedPiece : iSupIndep (gradedPiece F h1) := by
-  classical
-  rw [iSupIndep_iff_finsetSum_eq_zero_imp_eq_zero]
-  intro s v hv hsum i hi
-  let b : ∀ p, F p := fun p ↦ if hp : p ∈ s then (hv p hp).choose else 0
-  have hb (p : ℤ) (hp : p ∈ s) : symbol F h1 p (b p) = v p := by
-    simp only [b, dite_eq_left hp]
-    exact (hv p hp).choose_spec
-  have hsum' : (∑ p ∈ s, DirectSum.of (GradedPiece F) p
-      (Submodule.Quotient.mk (b p))) = 0 := by
-    simpa only [← Finset.sum_congr rfl hb, map_sum, associatedGradedEquiv_symbol, map_zero]
-      using congrArg (associatedGradedEquiv (F := F) h1) hsum
-  have hc := congrArg (fun x : ⨁ p, GradedPiece F p ↦ x i) hsum'
-  have hc' : (b i : B) ∈ F (i - 1) := by
-    simpa [DirectSum.of_apply, hi] using hc
-  apply (associatedGradedEquiv h1).injective
-  rw [← hb i hi, associatedGradedEquiv_symbol, map_zero,
-    (GradedPiece.mk_eq_zero_iff (b i)).mpr hc', map_zero]
-
 /-- The symbol ranges decompose the associated graded algebra as an internal direct sum. -/
-theorem isInternal_gradedPiece : DirectSum.IsInternal (gradedPiece F h1) :=
-  DirectSum.isInternal_submodule_of_iSupIndep_of_iSup_eq_top
-    (iSupIndep_gradedPiece h1) (iSup_range_symbol h1)
+theorem isInternal_gradedPiece : DirectSum.IsInternal (gradedPiece F h1) := by
+  classical
+  have hpiece (p : ℤ) :
+      (DirectSum.summand R (GradedPiece F) p).map
+        (associatedGradedEquiv h1).symm.toLinearMap = gradedPiece F h1 p := by
+    ext x
+    constructor
+    · rintro ⟨y, hy, rfl⟩
+      obtain ⟨c, rfl⟩ := DirectSum.mem_summand.mp hy
+      obtain ⟨b, rfl⟩ := Submodule.Quotient.mk_surjective _ c
+      exact ⟨b, by simp only [← associatedGradedEquiv_symbol h1 p b,
+        LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply]⟩
+    · rintro ⟨b, rfl⟩
+      refine ⟨_, DirectSum.of_mem_summand p (Submodule.Quotient.mk b), ?_⟩
+      simp only [← associatedGradedEquiv_symbol h1 p b,
+        LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply]
+  simpa only [hpiece] using
+    (DirectSum.isInternal_summand (R := R) (M := GradedPiece F)).map_linearEquiv
+      (associatedGradedEquiv h1).symm
+
+/-- Distinct symbol degrees are independent, via the direct sum of module graded pieces. -/
+theorem iSupIndep_gradedPiece : iSupIndep (gradedPiece F h1) :=
+  (isInternal_gradedPiece h1).submodule_iSupIndep
+
+/-- The symbols of all degrees span the associated graded algebra. -/
+theorem iSup_range_symbol : ⨆ p, LinearMap.range (symbol F h1 p) = ⊤ :=
+  (isInternal_gradedPiece h1).submodule_iSup_eq_top
 
 noncomputable instance : GradedAlgebra (gradedPiece F h1) :=
   (isInternal_gradedPiece h1).gradedAlgebra
@@ -214,16 +211,14 @@ section OrderedEval
 
 variable {m : ℕ} {w : Fin m → ℕ}
 
-variable (hF : Monotone F)
-include hF
-
 /-- Ordered evaluation of the top integer-weight component at symbols equals the symbol of
 ordered evaluation. Terms of smaller weight vanish in the degree `D` quotient. -/
 theorem orderedProdEval_symbol_of_weight_le {w : Fin m → ℤ} (b : ∀ t, F (w t))
     {q : MvPolynomial (Fin m) R} {D : ℤ}
     (hq : ∀ d ∈ q.support, Finsupp.weight w d ≤ D) :
     orderedProdEval (fun t ↦ symbol F h1 (w t) (b t)) (weightedHomogeneousComponent w D q) =
-      symbol F h1 D ⟨_, orderedProdEval_mem_of_weight_le F hF (fun t ↦ (b t).property) hq⟩ := by
+      symbol F h1 D ⟨_, orderedProdEval_mem_of_weight_le F (monotone h1)
+        (fun t ↦ (b t).property) hq⟩ := by
   classical
   set q₀ := weightedHomogeneousComponent w D q
   have hq₀ : q₀.IsWeightedHomogeneous w D :=
@@ -231,7 +226,8 @@ theorem orderedProdEval_symbol_of_weight_le {w : Fin m → ℤ} (b : ∀ t, F (w
   have hq₀' : ∀ d ∈ q₀.support, Finsupp.weight w d ≤ D :=
     fun d hd ↦ (hq₀ (mem_support_iff.mp hd)).le
   have hx : orderedProdEval (fun t ↦ single F (w t) (b t)) q₀ =
-      single F D ⟨_, orderedProdEval_mem_of_weight_le F hF (fun t ↦ (b t).property) hq₀'⟩ := by
+      single F D ⟨_, orderedProdEval_mem_of_weight_le F (monotone h1)
+        (fun t ↦ (b t).property) hq₀'⟩ := by
     apply Subtype.ext
     rw [← Subalgebra.coe_val, AlgHom.map_orderedProdEval]
     simp only [Subalgebra.coe_val, Function.comp_def, coe_single]
@@ -243,7 +239,7 @@ theorem orderedProdEval_symbol_of_weight_le {w : Fin m → ℤ} (b : ∀ t, F (w
   refine (symbol_eq_symbol_iff h1 _ _).mpr ?_
   rw [← map_sub, ← neg_sub q q₀, map_neg]
   apply neg_mem
-  apply orderedProdEval_mem_of_weight_le F hF (fun t ↦ (b t).property)
+  apply orderedProdEval_mem_of_weight_le F (monotone h1) (fun t ↦ (b t).property)
   exact fun d hd ↦ Int.le_sub_one_of_lt (weight_sub_weightedHomogeneousComponent_lt w hq hd)
 
 /-- Ordered evaluation at symbols of natural weighted degrees of the leading weighted
@@ -251,11 +247,11 @@ homogeneous part equals the symbol of ordered evaluation at the representatives.
 theorem orderedProdEval_symbol_weightedHomogeneousComponent (b : ∀ t, F (w t))
     {q : MvPolynomial (Fin m) R} {D : ℕ} (hq : q ∈ MvPolynomial.weightFiltration R w D) :
     orderedProdEval (fun t ↦ symbol F h1 (w t) (b t)) (weightedHomogeneousComponent w D q) =
-      symbol F h1 D ⟨_, orderedProdEval_mem_of_mem_weightFiltration hF b hq⟩ := by
+      symbol F h1 D ⟨_, orderedProdEval_mem_of_mem_weightFiltration (monotone h1) b hq⟩ := by
   have hw := MvPolynomial.weightedHomogeneousComponent_comp_weight w
     (r := Nat.castAddMonoidHom ℤ) Nat.cast_injective D q
   rw [← hw]
-  exact orderedProdEval_symbol_of_weight_le h1 hF b fun d hd ↦
+  exact orderedProdEval_symbol_of_weight_le h1 b fun d hd ↦
     MvPolynomial.weight_natCast_le_of_mem_weightFiltration hq hd
 
 end OrderedEval
