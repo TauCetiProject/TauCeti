@@ -1,0 +1,123 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Analysis.Matrix.Order
+public import Mathlib.Order.Filter.Extr
+import TauCeti.Analysis.Matrix.PosSemidef.EqualityConstrained
+
+/-!
+# The mean-variance frontier
+
+For a finite type `ι` of assets with mean vector `μ : ι → ℝ` and covariance matrix
+`S : Matrix ι ι ℝ`, a portfolio is a weight vector `w : ι → ℝ` with `∑ i, w i = 1`; short sales
+are allowed, so the weights may be negative. Its mean is `μ ⬝ᵥ w` and its variance is
+`w ⬝ᵥ S *ᵥ w`. A frontier portfolio of mean `r` has the least variance among the portfolios of
+mean `r`.
+
+## Main definitions
+
+* `TauCeti.Finance.IsFeasible μ r w`: `∑ i, w i = 1` and `μ ⬝ᵥ w = r`.
+* `TauCeti.Finance.IsFrontier S μ r w`: `w` is feasible and `w ⬝ᵥ S *ᵥ w ≤ v ⬝ᵥ S *ᵥ v` for each
+  feasible `v`.
+
+## Main statements
+
+* `TauCeti.Finance.isFrontier_iff`: for positive semidefinite `S`, a feasible `w` is a frontier
+  portfolio if and only if `S *ᵥ w = a • 1 + c • μ` for some reals `a`, `c`.
+* `TauCeti.Finance.exists_isFrontier`: for positive semidefinite `S`, a frontier portfolio of
+  mean `r` exists when some portfolio has mean `r`.
+
+## References
+
+* M. Haugh, *Mean-variance optimization and the CAPM*, IEOR E4706 lecture notes, Columbia
+  University, 2016, §1.1, problem (2).
+-/
+
+public section
+
+open Matrix
+
+namespace TauCeti.Finance
+
+variable {ι : Type*} [Fintype ι]
+
+/-- A portfolio of mean `r`: its weights sum to `1` and its mean `μ ⬝ᵥ w` is `r`. The weights
+may be negative (short sales are allowed). -/
+def IsFeasible (μ : ι → ℝ) (r : ℝ) (w : ι → ℝ) : Prop :=
+  ∑ i, w i = 1 ∧ μ ⬝ᵥ w = r
+
+/-- A frontier portfolio of mean `r`: a portfolio of mean `r` whose variance `w ⬝ᵥ S *ᵥ w` is at
+most the variance of each portfolio of mean `r`. -/
+def IsFrontier (S : Matrix ι ι ℝ) (μ : ι → ℝ) (r : ℝ) (w : ι → ℝ) : Prop :=
+  IsFeasible μ r w ∧ ∀ v, IsFeasible μ r v → w ⬝ᵥ S *ᵥ w ≤ v ⬝ᵥ S *ᵥ v
+
+theorem isFeasible_iff {μ : ι → ℝ} {r : ℝ} {w : ι → ℝ} :
+    IsFeasible μ r w ↔ ∑ i, w i = 1 ∧ μ ⬝ᵥ w = r :=
+  Iff.rfl
+
+theorem isFrontier_iff_isMinOn {S : Matrix ι ι ℝ} {μ : ι → ℝ} {r : ℝ} {w : ι → ℝ} :
+    IsFrontier S μ r w ↔
+      IsFeasible μ r w ∧ IsMinOn (fun v ↦ v ⬝ᵥ S *ᵥ v) {v | IsFeasible μ r v} w :=
+  Iff.rfl
+
+theorem IsFrontier.isFeasible {S : Matrix ι ι ℝ} {μ : ι → ℝ} {r : ℝ} {w : ι → ℝ}
+    (hw : IsFrontier S μ r w) : IsFeasible μ r w :=
+  hw.1
+
+/-- The two linear constraints of a portfolio as one matrix equation. -/
+private theorem isFeasible_iff_mulVec {μ : ι → ℝ} {r : ℝ} {w : ι → ℝ} :
+    IsFeasible μ r w ↔ (of ![(1 : ι → ℝ), μ])ᵀᵀ *ᵥ w = ![1, r] := by
+  rw [transpose_transpose, cons_mulVec, cons_mulVec, empty_mulVec, one_dotProduct]
+  simp [IsFeasible, funext_iff, Fin.forall_fin_two]
+
+omit [Fintype ι] in
+/-- The multiplier term of the constraint matrix. -/
+private theorem transpose_mulVec_eq {μ : ι → ℝ} (m : Fin 2 → ℝ) :
+    (of ![(1 : ι → ℝ), μ])ᵀ *ᵥ m = m 0 • 1 + m 1 • μ := by
+  rw [mulVec_transpose]
+  simp [vecHead, vecTail]
+
+/-- The variance as the quadratic of `Matrix.PosSemidef.isMinOn_dotProduct_mulVec_sub_iff`
+with linear term `0`. -/
+private theorem isFrontier_iff_isMinOn_sub {S : Matrix ι ι ℝ} {μ : ι → ℝ} {r : ℝ}
+    {w : ι → ℝ} (hw : IsFeasible μ r w) :
+    IsFrontier S μ r w ↔ IsMinOn (fun v ↦ v ⬝ᵥ S *ᵥ v - 2 * (v ⬝ᵥ 0))
+      {v | (of ![(1 : ι → ℝ), μ])ᵀᵀ *ᵥ v = ![1, r]} w := by
+  simp only [isFrontier_iff_isMinOn, dotProduct_zero, mul_zero, sub_zero, ← isFeasible_iff_mulVec,
+    hw, true_and]
+
+/-- **Frontier portfolios for a positive semidefinite covariance matrix.** A portfolio `w` of
+mean `r` is a frontier portfolio if and only if `S *ᵥ w = a • 1 + c • μ` for some reals `a`
+and `c`. -/
+theorem isFrontier_iff {S : Matrix ι ι ℝ} (hS : S.PosSemidef) {μ : ι → ℝ} {r : ℝ}
+    {w : ι → ℝ} (hw : IsFeasible μ r w) :
+    IsFrontier S μ r w ↔ ∃ a c : ℝ, S *ᵥ w = a • (1 : ι → ℝ) + c • μ := by
+  rw [isFrontier_iff_isMinOn_sub hw,
+    hS.isMinOn_dotProduct_mulVec_sub_iff _ _ (isFeasible_iff_mulVec.1 hw)]
+  constructor
+  · rintro ⟨m, hm⟩
+    refine ⟨-m 0, -m 1, ?_⟩
+    rw [transpose_mulVec_eq] at hm
+    rw [neg_smul, neg_smul, ← neg_add, eq_neg_iff_add_eq_zero, hm]
+  · rintro ⟨a, c, h⟩
+    refine ⟨![-a, -c], ?_⟩
+    rw [transpose_mulVec_eq, h]
+    simp only [cons_val_zero, cons_val_one, neg_smul]
+    abel
+
+/-- **Existence of frontier portfolios.** For a positive semidefinite covariance matrix, a
+frontier portfolio of mean `r` exists when some portfolio has mean `r`. -/
+theorem exists_isFrontier {S : Matrix ι ι ℝ} (hS : S.PosSemidef) {μ : ι → ℝ} {r : ℝ}
+    (h : ∃ v, IsFeasible μ r v) : ∃ w, IsFrontier S μ r w := by
+  obtain ⟨v, hv⟩ := h
+  obtain ⟨w, m, hm, hw⟩ := hS.exists_mulVec_add_mulVec_eq_and_transpose_mulVec_eq
+    (of ![(1 : ι → ℝ), μ])ᵀ ⟨0, mulVec_zero S⟩ ⟨v, isFeasible_iff_mulVec.1 hv⟩
+  have hwf := isFeasible_iff_mulVec.2 hw
+  exact ⟨w, (isFrontier_iff_isMinOn_sub hwf).2
+    ((hS.isMinOn_dotProduct_mulVec_sub_iff _ _ hw).2 ⟨m, hm⟩)⟩
+
+end TauCeti.Finance
