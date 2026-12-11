@@ -149,7 +149,8 @@ instance : IsMarkovKernel M.pairKernel := by
 @[simp] theorem pairKernel_fst :
     M.pairKernel.fst = M.transKernel.comap Prod.fst measurable_fst := by
   rw [pairKernel_def, Kernel.fst_compProd]
-  rfl
+  ext1 p
+  rw [Kernel.prodMkRight_apply, Kernel.comap_apply]
 
 /-- The emission kernel of a model with emission mass functions `emit` is `Kernel.ofPMF emit`. -/
 @[simp]

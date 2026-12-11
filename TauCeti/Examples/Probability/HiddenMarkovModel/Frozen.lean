@@ -56,11 +56,8 @@ private theorem wordMass_eq {n : ℕ} (y : Fin (n + 1) → Fin 2) :
     Measure.restrict_univ, lintegral_fintype]
   apply Finset.sum_congr rfl
   intro x _
-  rw [HMM.recordEmissionKernel_apply, Measure.pi_singleton, HMM.fst_comp_records]
-  change _ * (model.jointLaw.map ((fun z (i : Fin (n + 1)) ↦ z i.val) ∘
-    (fun p t ↦ (p t).1))) {x} = _
-  rw [← Measure.map_map (by fun_prop) (by fun_prop), model.jointLaw_map_states,
-    TauCeti.Probability.markovChainLaw_map_prefix_apply_singleton]
+  rw [HMM.recordEmissionKernel_apply, Measure.pi_singleton,
+    model.jointLaw_map_fst_records_apply_singleton]
   simp [model]
 
 private lemma sum_words_succ {n : ℕ} (f : (Fin (n + 1) → Fin 2) → ℝ≥0∞) :
@@ -91,10 +88,9 @@ private def history (b : Fin 2) : Set (ℕ → Fin 2) := {y | y 0 = b ∧ y 1 = 
 private def nextA : Set (ℕ → Fin 2) := {y | y 2 = 0}
 
 private lemma history_measurable (b : Fin 2) : MeasurableSet (history b) := by
-  change MeasurableSet (((fun y : ℕ → Fin 2 ↦ y 0) ⁻¹' {b}) ∩
-    ((fun y : ℕ → Fin 2 ↦ y 1) ⁻¹' {0}))
-  exact ((measurable_pi_apply 0) (measurableSet_singleton b)).inter
-    ((measurable_pi_apply 1) (measurableSet_singleton 0))
+  unfold history
+  exact (measurableSet_eq_fun (measurable_pi_apply 0) measurable_const).inter
+    (measurableSet_eq_fun (measurable_pi_apply 1) measurable_const)
 
 private lemma history_mass (b : Fin 2) : obsLaw (history b) = wordMass ![b, 0] := by
   rw [obsLaw, Measure.map_apply (by fun_prop) (history_measurable b), wordMass,
@@ -116,6 +112,7 @@ private lemma next_history_mass (b : Fin 2) : obsLaw (history b ∩ nextA) =
 theorem conditional_predictions :
     obsLaw[{y | y 2 = 0} | {y | y 0 = 0 ∧ y 1 = 0}] = ENNReal.ofReal (7 / 10) ∧
       obsLaw[{y | y 2 = 0} | {y | y 0 = 1 ∧ y 1 = 0}] = ENNReal.ofReal (1 / 2) := by
+  -- Fold the cylinder events to apply their finite-word mass formulas below.
   change obsLaw[nextA | history 0] = _ ∧ obsLaw[nextA | history 1] = _
   have haa : wordMass ![0, 0] = ENNReal.ofReal (5 / 16) := by compute_mass
   have hba : wordMass ![1, 0] = ENNReal.ofReal (3 / 16) := by compute_mass

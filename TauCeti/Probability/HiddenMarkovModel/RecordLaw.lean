@@ -120,11 +120,11 @@ omit [MeasurableSpace S] [Countable S] [DiscreteMeasurableSpace S] [MeasurableSp
     (records n p).2 i = (p i.val).2 := by rfl
 
 omit [MeasurableSpace S] [Countable S] [DiscreteMeasurableSpace S] [MeasurableSpace Y] in
-@[simp] theorem fst_comp_records (n : ℕ) :
+theorem fst_comp_records (n : ℕ) :
     Prod.fst ∘ records n = fun (p : ℕ → S × Y) (i : Fin (n + 1)) ↦ (p i.val).1 := by rfl
 
 omit [MeasurableSpace S] [Countable S] [DiscreteMeasurableSpace S] [MeasurableSpace Y] in
-@[simp] theorem snd_comp_records (n : ℕ) :
+theorem snd_comp_records (n : ℕ) :
     Prod.snd ∘ records n = fun (p : ℕ → S × Y) (i : Fin (n + 1)) ↦ (p i.val).2 := by rfl
 
 omit [Countable S] [DiscreteMeasurableSpace S] in
@@ -144,10 +144,10 @@ private theorem mapped_box (n : ℕ) (x : Fin (n + 1) → S) (B : Fin (n + 1) �
   simp [records, box, funext_iff, forall_and]
 
 /-- Integrating out all emissions leaves the initial mass times the transition masses. -/
-private theorem jointLaw_map_fst_prefix_apply_singleton {n : ℕ} (x : Fin (n + 1) → S) :
-    M.jointLaw.map (fun p (i : Fin (n + 1)) ↦ (p i.val).1) {x} =
+theorem jointLaw_map_fst_records_apply_singleton {n : ℕ} (x : Fin (n + 1) → S) :
+    M.jointLaw.map (Prod.fst ∘ records n) {x} =
       M.init (x 0) * ∏ i : Fin n, M.trans (x i.castSucc) (x i.succ) := by
-  rw [← fst_comp_records, ← Measure.map_map measurable_fst (measurable_records n),
+  rw [← Measure.map_map measurable_fst (measurable_records n),
     Measure.map_apply measurable_fst (measurableSet_singleton _), ← Set.prod_univ]
   simpa [stateRecordMass] using
     mapped_box M n x (fun _ ↦ univ) (fun _ ↦ MeasurableSet.univ)
@@ -169,7 +169,7 @@ private theorem compProd_box (n : ℕ) (x : Fin (n + 1) → S) (B : Fin (n + 1) 
     ((M.jointLaw.map (fun p (i : Fin (n + 1)) ↦ (p i.val).1)) ⊗ₘ M.recordEmissionKernel n)
       ({x} ×ˢ univ.pi B) = M.stateRecordMass x * ∏ i, M.emitKernel (x i) (B i) := by
   rw [Measure.compProd_apply_singleton_prod _ _ _ (MeasurableSet.univ_pi hB),
-    M.jointLaw_map_fst_prefix_apply_singleton,
+    ← fst_comp_records, M.jointLaw_map_fst_records_apply_singleton,
     recordEmissionKernel_apply, Measure.pi_pi, stateRecordMass]
 
 /-- The joint prefix is the hidden-prefix law composed with independent emissions. -/
