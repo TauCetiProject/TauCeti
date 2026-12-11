@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Integral.DominatedConvergence
+import TauCeti.MeasureTheory.Integral.Lebesgue.Truncation
 
 /-!
 # Truncated moments
@@ -71,18 +72,19 @@ the level `K` tends to zero as `K → ∞`. -/
 theorem Integrable.tendsto_integral_max_abs_sub {α : Type*} [MeasurableSpace α] {μ : Measure α}
     {g : α → ℝ} (hg : Integrable g μ) :
     Tendsto (fun K : ℝ ↦ ∫ x, max (|g x| - K) 0 ∂μ) atTop (𝓝 0) := by
-  have h := tendsto_integral_filter_of_dominated_convergence (l := atTop) (μ := μ)
-    (F := fun (K : ℝ) (x : α) ↦ max (|g x| - K) 0) (f := fun _ ↦ (0 : ℝ)) (fun x ↦ |g x|)
-    (.of_forall fun K ↦ (hg.abs.aestronglyMeasurable.sub aestronglyMeasurable_const).sup
-      aestronglyMeasurable_const) ?_ hg.abs (.of_forall fun x ↦ ?_)
-  · simpa using h
-  · filter_upwards [eventually_ge_atTop 0] with K hK
-    refine .of_forall fun x ↦ ?_
-    rw [Real.norm_eq_abs, abs_of_nonneg (le_max_right _ _)]
-    exact max_le (by linarith) (abs_nonneg _)
-  · refine tendsto_const_nhds.congr' ?_
-    filter_upwards [eventually_ge_atTop |g x|] with K hK
-    exact (max_eq_right (by linarith)).symm
+  -- For `K ≥ 0` this is the real form of the Lebesgue excess of `|g|` over the level `K`.
+  have h := (ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp
+    ((TauCeti.tendsto_lintegral_tsub_atTop hg.abs.lintegral_lt_top.ne).comp
+      Real.tendsto_toNNReal_atTop)
+  rw [ENNReal.toReal_zero] at h
+  refine h.congr' ?_
+  filter_upwards [eventually_ge_atTop 0] with K hK
+  rw [integral_eq_lintegral_of_nonneg_ae (f := fun x ↦ max (|g x| - K) 0)
+    (.of_forall fun _ ↦ le_max_right _ _)
+    ((hg.abs.aestronglyMeasurable.sub aestronglyMeasurable_const).sup aestronglyMeasurable_const)]
+  refine congrArg ENNReal.toReal (lintegral_congr fun x ↦ ?_)
+  rw [ENNReal.ofReal_max, ENNReal.ofReal_zero, max_eq_left zero_le, ENNReal.ofReal_sub _ hK]
+  rfl
 
 /-- **Integral over a set, bounded by the excess over a level.** If `φ` carries a finite measure
 `P` to `ν` and `g` is `ν`-integrable, then the integral of `|g ∘ φ|` over a set `B` is at most
