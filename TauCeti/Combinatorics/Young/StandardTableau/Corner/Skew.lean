@@ -124,7 +124,7 @@ private theorem restrict_lt (hc : outer.IsCorner c) (T : SkewStandardYoungTablea
       (congrArg Subtype.val (T.bijective.injective h))
   have := Fin.val_ne_of_ne hne
   have := (T ⟨d.val, mem_sdiff_of_mem_erase_sdiff d.property⟩).isLt
-  have := hc.card_sub_card_erase (le_erase_of_notMem T.le hci)
+  have := hc.card_sub_card_eq_card_erase_sub_card_add_one (le_erase_of_notMem T.le hci)
   omega
 
 /-- **Deleting the corner carrying the largest label** from a standard skew tableau. The corner
@@ -171,11 +171,13 @@ private def extendLabel (hc : outer.IsCorner c)
     (U : SkewStandardYoungTableau inner (outer.erase c)) (d : ↥(outer.cells \ inner.cells)) :
     Fin (outer.card - inner.card) :=
   if hd : d.val = c then
-    ⟨(outer.erase c).card - inner.card, by have := hc.card_sub_card_erase U.le; omega⟩
+    ⟨(outer.erase c).card - inner.card, by
+      have := hc.card_sub_card_eq_card_erase_sub_card_add_one U.le
+      omega⟩
   else
     ⟨(U ⟨d.val, hc.mem_erase_sdiff d.property hd⟩).val, by
       have := (U ⟨d.val, hc.mem_erase_sdiff d.property hd⟩).isLt
-      have := hc.card_sub_card_erase U.le
+      have := hc.card_sub_card_eq_card_erase_sub_card_add_one U.le
       omega⟩
 
 private theorem extendLabel_of_eq (hc : outer.IsCorner c)
@@ -278,7 +280,7 @@ theorem extend_restrict (hc : outer.IsCorner c) (T : SkewStandardYoungTableau in
     subst hd
     rw [extend_apply_self]
     have hT' : (T ⟨d, hd'⟩).val + 1 = outer.card - inner.card := hT
-    have := hc.card_sub_card_erase (le_erase_of_notMem T.le hci)
+    have := hc.card_sub_card_eq_card_erase_sub_card_add_one (le_erase_of_notMem T.le hci)
     omega
   · rw [extend_apply_val_of_ne _ _ _ hd, restrict_apply_val]
 
@@ -304,7 +306,7 @@ private noncomputable def cornerFiberEquiv (h : inner.card < outer.card)
     (maxCell_eq_iff h _ (Finset.mem_sdiff.mpr ⟨(mem_corners.mp c.property).mem,
       notMem_inner U⟩)).mpr <| by
       rw [extend_apply_self]
-      exact ((mem_corners.mp c.property).card_sub_card_erase U.le).symm⟩
+      exact ((mem_corners.mp c.property).card_sub_card_eq_card_erase_sub_card_add_one U.le).symm⟩
   left_inv T := Subtype.ext (extend_restrict _ _ _ _)
   right_inv U := restrict_extend _ _ _ _
 
