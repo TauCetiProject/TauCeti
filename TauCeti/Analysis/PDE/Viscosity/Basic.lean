@@ -55,6 +55,9 @@ local maximum or with `φ x₀ = u x₀`, therefore gives the same predicates as
   `TauCeti.isViscositySubsolution_iff_forall_contDiff`, with their supersolution counterparts:
   the largest and the smallest of the equivalent classes of test functions.
 
+Adapted from PDEAtlas (https://github.com/lean-dojo/PDEAtlas, commit `69b65dd`, Apache-2.0):
+`PDE/Hyperbolic/HamiltonJacobi/Viscosity/{Basic,Duality}.lean`.
+
 ## References
 
 * M. G. Crandall, L. C. Evans, P.-L. Lions, *Some properties of viscosity solutions of

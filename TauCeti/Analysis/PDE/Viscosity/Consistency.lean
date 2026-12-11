@@ -18,8 +18,7 @@ subsolution of `F(x, u, Du) = 0` satisfies `F(x, u(x), Du(x)) ≤ 0` at `x`. Con
 differentiable at `x₀` and `u - φ` has a local maximum at `x₀` for a function `φ` differentiable at
 `x₀`, then `Dφ(x₀) = Du(x₀)`, so a function differentiable in `Ω` satisfying `F(x, u, Du) ≤ 0`
 pointwise is a viscosity subsolution. In particular a function that is `C¹` at every point of
-`Ω` is a viscosity solution exactly when `F(x, u, Du) = 0` pointwise in `Ω` (Evans, §10.1.2,
-Theorem 1).
+`Ω` is a viscosity solution exactly when `F(x, u, Du) = 0` pointwise in `Ω` (Evans, §10.1.2).
 
 On a finite-dimensional space the differential form improves the first statement: a viscosity
 subsolution satisfies `F(x, u(x), Du(x)) ≤ 0` at every point of `Ω` where `u` is merely
@@ -39,6 +38,9 @@ is locally Lipschitz on an open set `Ω` therefore satisfies the equation almost
   every point of differentiability in `Ω`;
 * `TauCeti.IsViscositySolution.ae_eq_zero`, with its sub- and supersolution counterparts: a
   locally Lipschitz viscosity solution satisfies the equation almost everywhere in an open `Ω`.
+
+Adapted from PDEAtlas (https://github.com/lean-dojo/PDEAtlas, commit `69b65dd`, Apache-2.0):
+`PDE/Hyperbolic/HamiltonJacobi/Viscosity/Consistency.lean`.
 
 ## References
 
@@ -95,14 +97,14 @@ theorem isViscositySupersolution_of_forall_zero_le (hu : ∀ x ∈ Ω, Different
   rw [(hu x₀ hx₀).frechetSubdifferential_eq, mem_singleton_iff] at hp
   exact hp ▸ h x₀ hx₀
 
-/-- **Consistency** (Evans, §10.1.2, Theorem 1): a function `C¹` at every point of `Ω` is a
+/-- **Consistency** (Evans, §10.1.2): a function `C¹` at every point of `Ω` is a
 viscosity subsolution of `F = 0` in `Ω` exactly when `F(x, u(x), Du(x)) ≤ 0` for every `x ∈ Ω`. -/
 theorem isViscositySubsolution_iff_forall_le_zero (hu : ∀ x ∈ Ω, ContDiffAt ℝ 1 u x) :
     IsViscositySubsolution F Ω u ↔ ∀ x ∈ Ω, F x (u x) (fderiv ℝ u x) ≤ 0 :=
   ⟨fun h x hx ↦ h.le_zero_of_contDiffAt hx (hu x hx), isViscositySubsolution_of_forall_le_zero
     fun x hx ↦ (hu x hx).differentiableAt one_ne_zero⟩
 
-/-- **Consistency** (Evans, §10.1.2, Theorem 1): a function `C¹` at every point of `Ω` is a
+/-- **Consistency** (Evans, §10.1.2): a function `C¹` at every point of `Ω` is a
 viscosity supersolution of `F = 0` in `Ω` exactly when `0 ≤ F(x, u(x), Du(x))` for every
 `x ∈ Ω`. -/
 theorem isViscositySupersolution_iff_forall_zero_le (hu : ∀ x ∈ Ω, ContDiffAt ℝ 1 u x) :
@@ -110,7 +112,7 @@ theorem isViscositySupersolution_iff_forall_zero_le (hu : ∀ x ∈ Ω, ContDiff
   ⟨fun h x hx ↦ h.zero_le_of_contDiffAt hx (hu x hx), isViscositySupersolution_of_forall_zero_le
     fun x hx ↦ (hu x hx).differentiableAt one_ne_zero⟩
 
-/-- **Consistency** (Evans, §10.1.2, Theorem 1): a function `C¹` at every point of `Ω` is a
+/-- **Consistency** (Evans, §10.1.2): a function `C¹` at every point of `Ω` is a
 viscosity solution of `F = 0` in `Ω` exactly when `F(x, u(x), Du(x)) = 0` for every `x ∈ Ω`. -/
 theorem isViscositySolution_iff_forall_eq_zero (hu : ∀ x ∈ Ω, ContDiffAt ℝ 1 u x) :
     IsViscositySolution F Ω u ↔ ∀ x ∈ Ω, F x (u x) (fderiv ℝ u x) = 0 :=
@@ -139,7 +141,7 @@ theorem IsViscositySupersolution.zero_le_of_differentiableAt (h : IsViscositySup
     hu.hasFDerivAt.mem_frechetSubdifferential
 
 /-- On a finite-dimensional space, a viscosity solution satisfies `F(x, u(x), Du(x)) = 0` at every
-point `x ∈ Ω` at which `u` is differentiable (Evans, §10.1.2, Lemma). -/
+point `x ∈ Ω` at which `u` is differentiable (Evans, §10.1.2, Theorem 1). -/
 theorem IsViscositySolution.eq_zero_of_differentiableAt (h : IsViscositySolution F Ω u)
     (hx : x ∈ Ω) (hu : DifferentiableAt ℝ u x) : F x (u x) (fderiv ℝ u x) = 0 :=
   le_antisymm (h.le_zero_of_differentiableAt hx hu) (h.zero_le_of_differentiableAt hx hu)

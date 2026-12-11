@@ -38,6 +38,11 @@ semicontinuity of `F` passes the inequality to the limit.
   strict contact give the same subsolutions among upper semicontinuous functions, and the same
   supersolutions among lower semicontinuous functions.
 
+Adapted from PDEAtlas (https://github.com/lean-dojo/PDEAtlas, commit `69b65dd`, Apache-2.0):
+`exists_contDiff_upper_contact` and `le_zero_of_contDiff_upper_contacts` in
+`PDE/Analysis/Calculus/SmoothContact.lean`, applied in
+`PDE/Hyperbolic/HamiltonJacobi/Viscosity/SmoothTests.lean`.
+
 ## References
 
 * M. G. Crandall, L. C. Evans, P.-L. Lions, *Some properties of viscosity solutions of
@@ -54,6 +59,14 @@ open scoped Topology ContDiff
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
   {F : V → ℝ → (V →L[ℝ] ℝ) → ℝ} {Ω : Set V} {u : V → ℝ}
+
+private theorem mem_euclideanClosedBall_iff_norm {z x : V} {r : ℝ} :
+    z ∈ Euclidean.closedBall x r ↔ ‖toEuclidean z - toEuclidean x‖ ≤ r := by
+  rw [Euclidean.closedBall_eq_preimage, mem_preimage, mem_closedBall_iff_norm]
+
+private theorem mem_euclideanBall_iff_norm {z x : V} {r : ℝ} :
+    z ∈ Euclidean.ball x r ↔ ‖toEuclidean z - toEuclidean x‖ < r := by
+  rw [Euclidean.ball_eq_preimage, mem_preimage, mem_ball_iff_norm]
 
 /-- For `p ∈ D⁺u(x₀)` and `u` upper semicontinuous on an open set `Ω ∋ x₀`, the estimates used
 below hold on a closed Euclidean ball around `x₀`. -/
@@ -97,16 +110,14 @@ private theorem exists_isMaxOn_sub_paraboloid {x₀ : V} {p : V →L[ℝ] ℝ} {
     ∃ y ∈ Euclidean.closedBall x₀ r, ‖toEuclidean y - toEuclidean x₀‖ < r ∧
       IsMaxOn (fun z ↦ u z + -(p (z - x₀) + 2 * η / r * ‖toEuclidean z - toEuclidean x₀‖ ^ 2))
         (Euclidean.closedBall x₀ r) y := by
-  have hx₀K : x₀ ∈ Euclidean.closedBall x₀ r := by
-    simp [Euclidean.closedBall, Euclidean.dist, hr.le]
+  have hx₀K : x₀ ∈ Euclidean.closedBall x₀ r :=
+    Euclidean.ball_subset_closedBall (Euclidean.mem_ball_self hr)
   have hψ : Continuous fun z ↦ -(p (z - x₀) + 2 * η / r * ‖toEuclidean z - toEuclidean x₀‖ ^ 2) :=
     ((p.continuous.comp (continuous_id.sub continuous_const)).add (continuous_const.mul
       ((toEuclidean.continuous.sub continuous_const).norm.pow 2))).neg
   obtain ⟨y, hyK, hmax⟩ := UpperSemicontinuousOn.exists_isMaxOn ⟨x₀, hx₀K⟩
     Euclidean.isCompact_closedBall (hu.add (hψ.upperSemicontinuous.upperSemicontinuousOn _))
-  refine ⟨y, hyK, (show ‖toEuclidean y - toEuclidean x₀‖ ≤ r by
-    simpa [Euclidean.closedBall, Euclidean.dist, dist_eq_norm] using hyK).lt_of_ne
-    fun hyr ↦ ?_, hmax⟩
+  refine ⟨y, hyK, (mem_euclideanClosedBall_iff_norm.1 hyK).lt_of_ne fun hyr ↦ ?_, hmax⟩
   -- On the boundary sphere `u - ψ ≤ u x₀ - η r < u x₀`, the value at the centre.
   have h₀ := hmax hx₀K
   have h₁ := hup y hyK
@@ -144,7 +155,10 @@ private theorem norm_fderiv_paraboloid_sub_le (p : V →L[ℝ] ℝ) {c : ℝ} (h
     ((((p.hasFDerivAt.comp y ((hasFDerivAt_id y).sub_const x₀)).add
       (h₁.norm_sq.const_mul c)).add h₂.norm_sq).add_const _).congr_fderiv (by
         ext h
-        simp
+        simp only [ContinuousLinearMap.comp_id, map_sub, ContinuousLinearMap.sub_comp, sub_self,
+          map_zero, ContinuousLinearMap.zero_comp, nsmul_zero, add_zero, add_apply, smul_apply,
+          sub_apply, ContinuousLinearMap.comp_apply, coe_innerSL_apply, nsmul_eq_mul,
+          Nat.cast_ofNat, smul_eq_mul, add_right_inj]
         ring)
   rw [hD.fderiv, add_sub_cancel_left, norm_smul, Real.norm_of_nonneg (mul_nonneg zero_le_two hc)]
   refine mul_le_mul_of_nonneg_left ?_ (mul_nonneg zero_le_two hc)
@@ -171,14 +185,14 @@ private theorem exists_contDiff_infty_near (hΩ : IsOpen Ω) (hu : UpperSemicont
   have hψ : ContDiff ℝ ∞ ψ := (p.contDiff.comp (contDiff_id.sub contDiff_const)).add
     (contDiff_const.mul ((toEuclidean.contDiff.sub contDiff_const).norm_sq ℝ))
   have hy₀ : u x₀ + -ψ x₀ ≤ u y + -ψ y :=
-    hmax (by simp [Euclidean.closedBall, Euclidean.dist, hr.le])
+    hmax (Euclidean.ball_subset_closedBall (Euclidean.mem_ball_self hr))
   have hψ₀ : ψ x₀ = 0 := by simp [ψ]
   have hψy : p (y - x₀) ≤ ψ y := le_add_of_nonneg_right (by positivity)
   refine ⟨y, hyΩ, hyd, abs_sub_lt_iff.2 ⟨by linarith, by linarith⟩,
     fun z ↦ ψ z + ‖toEuclidean z - toEuclidean y‖ ^ 2 + (u y - ψ y),
     (hψ.add ((toEuclidean.contDiff.sub contDiff_const).norm_sq ℝ)).add contDiff_const,
     by simp, eventually_lt_of_isMaxOn (Filter.mem_of_superset (Euclidean.isOpen_ball.mem_nhds
-      (by simpa [Euclidean.ball, Euclidean.dist, dist_eq_norm] using hyr))
+      (mem_euclideanBall_iff_norm.2 hyr))
       Euclidean.ball_subset_closedBall) hmax,
     (norm_fderiv_paraboloid_sub_le p hc x₀ y _).trans_lt ?_⟩
   have ha : a + 1 ≠ 0 := by positivity
