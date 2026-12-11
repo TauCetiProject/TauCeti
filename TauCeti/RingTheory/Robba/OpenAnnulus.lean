@@ -176,6 +176,10 @@ theorem coe_ofCoeffs (a : ℤ → R) (ha : a ∈ annularCoeff R r) :
 theorem coeff_mem (f : OpenAnnulusRing R r) : (f : ℤ → R) ∈ annularCoeff R r :=
   mem_annulus.mp f.toAnnulus.property
 
+/-- Reconstructing an open-annulus series from its Laurent coefficients recovers the series. -/
+@[simp]
+theorem ofCoeffs_coe (f : OpenAnnulusRing R r) : ofCoeffs (f : ℤ → R) f.coeff_mem = f := (rfl)
+
 @[simp]
 theorem monomial_zero_right (n : ℤ) : (monomial n 0 : OpenAnnulusRing R r) = 0 := by
   ext j
