@@ -24,7 +24,8 @@ complex matrices, where `M` is positive definite.
 
 ## Main results
 
-* `Matrix.PosDef.lintegral_norm_det_add_vecMulVec_inv_pow_le`: one-row Hua bound.
+* `Matrix.PosDef.lintegral_norm_det_add_vecMulVec_inv_pow_le`: one-row Hua bound, with equality
+  at exponent `card κ + 1` in `Matrix.PosDef.lintegral_norm_det_add_vecMulVec_inv_pow`.
 * `Matrix.lmarginal_norm_det_add_sum_vecMulVec_inv_pow_le`: iterated marginal Hua bound over a
   finite set of rows `s`.
 * `TauCeti.lintegral_norm_det_add_conjTranspose_mul_inv_pow_le`: two-sided affine Hua bound over
@@ -38,6 +39,8 @@ complex matrices, where `M` is positive definite.
 * `Matrix.PosDef.lintegral_norm_det_add_conjTranspose_mul_inv_pow_le_of_seven_le_card`:
   the one-sided affine bound without that factor for `7 ≤ card κ`, with exponent
   `card κ + card ι`.
+* `Matrix.PosDef.lintegral_norm_det_add_conjTranspose_mul_inv_pow_le_iff`: the factor can be
+  omitted uniformly in the row dimension exactly when there are zero or at least seven columns.
 
 ## References
 
@@ -55,13 +58,12 @@ open scoped ComplexOrder MatrixOrder
 
 namespace Matrix.PosDef
 
-/-- One row of Hua's bound: for positive definite `M`, invertible `S`, and `r ≥ card κ`,
-`∫⁻ v, ‖det (M + (v S + a)ᴴ (v S + a))‖⁻¹ ^ (r + 1) ≤ (π^k / (k! ‖det S‖²)) ‖det M‖⁻¹ ^ r`. -/
-theorem lintegral_norm_det_add_vecMulVec_inv_pow_le {κ : Type*} [Fintype κ] [DecidableEq κ]
-    {M S : Matrix κ κ ℂ} (hM : M.PosDef) (hS : det S ≠ 0) (a : κ → ℂ) {r : ℕ} (hr : card κ ≤ r) :
+private theorem lintegral_norm_det_add_vecMulVec_inv_pow_eq_mul {κ : Type*} [Fintype κ]
+    [DecidableEq κ] {M S : Matrix κ κ ℂ} (hM : M.PosDef) (hS : det S ≠ 0) (a : κ → ℂ) (r : ℕ) :
     ∫⁻ v : κ → ℂ,
-        ENNReal.ofReal (‖(M + vecMulVec (star (v ᵥ* S + a)) (v ᵥ* S + a)).det‖⁻¹ ^ (r + 1)) ≤
-      ENNReal.ofReal (π ^ card κ / (card κ).factorial / ‖S.det‖ ^ 2 * ‖M.det‖⁻¹ ^ r) := by
+        ENNReal.ofReal (‖(M + vecMulVec (star (v ᵥ* S + a)) (v ᵥ* S + a)).det‖⁻¹ ^ (r + 1)) =
+      ENNReal.ofReal (‖M.det‖⁻¹ ^ r / ‖S.det‖ ^ 2) *
+        ∫⁻ y : κ → ℂ, ENNReal.ofReal ((1 + ∑ j, ‖y j‖ ^ 2)⁻¹ ^ (r + 1)) := by
   obtain ⟨C, hC_unit, rfl⟩ :=
     CStarAlgebra.isStrictlyPositive_iff_eq_star_mul_self.1 hM.isStrictlyPositive
   have hC : C.det ≠ 0 := (C.isUnit_iff_isUnit_det.1 hC_unit).ne_zero
@@ -88,22 +90,38 @@ theorem lintegral_norm_det_add_vecMulVec_inv_pow_le {κ : Type*} [Fintype κ] [D
     rw [← h_solved]
     congr 1
     exact lintegral_congr fun y ↦ by rw [h_subst, norm_det_star_mul_self_add_vecMulVec]
+  rw [h_cv, ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,
+    ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+  refine lintegral_congr fun y ↦ ?_
+  rw [← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (by positivity), h_jacobian]
+
+/-- The one-row affine Hua integral at exponent `k + 1` in complex dimension `k`. -/
+theorem lintegral_norm_det_add_vecMulVec_inv_pow {κ : Type*} [Fintype κ] [DecidableEq κ]
+    {M S : Matrix κ κ ℂ} (hM : M.PosDef) (hS : det S ≠ 0) (a : κ → ℂ) :
+    ∫⁻ v : κ → ℂ,
+        ENNReal.ofReal (‖(M + vecMulVec (star (v ᵥ* S + a)) (v ᵥ* S + a)).det‖⁻¹ ^ (card κ + 1)) =
+      ENNReal.ofReal (π ^ card κ / (card κ).factorial / ‖S.det‖ ^ 2 * ‖M.det‖⁻¹ ^ card κ) := by
+  rw [hM.lintegral_norm_det_add_vecMulVec_inv_pow_eq_mul hS,
+    TauCeti.lintegral_one_add_sum_norm_sq_inv_pow, ← ENNReal.ofReal_mul (by positivity)]
+  congr 1
+  ring
+
+/-- One row of Hua's bound: for positive definite `M`, invertible `S`, and `r ≥ card κ`,
+`∫⁻ v, ‖det (M + (v S + a)ᴴ (v S + a))‖⁻¹ ^ (r + 1) ≤ (π^k / (k! ‖det S‖²)) ‖det M‖⁻¹ ^ r`. -/
+theorem lintegral_norm_det_add_vecMulVec_inv_pow_le {κ : Type*} [Fintype κ] [DecidableEq κ]
+    {M S : Matrix κ κ ℂ} (hM : M.PosDef) (hS : det S ≠ 0) (a : κ → ℂ) {r : ℕ} (hr : card κ ≤ r) :
+    ∫⁻ v : κ → ℂ,
+        ENNReal.ofReal (‖(M + vecMulVec (star (v ᵥ* S + a)) (v ᵥ* S + a)).det‖⁻¹ ^ (r + 1)) ≤
+      ENNReal.ofReal (π ^ card κ / (card κ).factorial / ‖S.det‖ ^ 2 * ‖M.det‖⁻¹ ^ r) := by
+  rw [hM.lintegral_norm_det_add_vecMulVec_inv_pow_eq_mul hS]
   calc
-    _ = ∫⁻ y : κ → ℂ, ENNReal.ofReal (‖(C * S⁻¹)ᵀ.det‖ ^ 2) *
-          ENNReal.ofReal ((‖C.det‖ ^ 2 * (1 + ∑ j, ‖y j‖ ^ 2))⁻¹ ^ (r + 1)) := by
-      rw [h_cv, ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
-    _ ≤ ∫⁻ y : κ → ℂ,
-          ENNReal.ofReal B * ENNReal.ofReal ((1 + ∑ j, ‖y j‖ ^ 2)⁻¹ ^ (card κ + 1)) := by
-      refine lintegral_mono fun y ↦ ?_
-      rw [← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (by positivity), h_jacobian]
-      refine ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_left ?_ (by positivity))
+    _ ≤ ENNReal.ofReal (‖M.det‖⁻¹ ^ r / ‖S.det‖ ^ 2) *
+          ∫⁻ y : κ → ℂ, ENNReal.ofReal ((1 + ∑ j, ‖y j‖ ^ 2)⁻¹ ^ (card κ + 1)) := by
+      refine mul_le_mul_right (lintegral_mono fun y ↦ ENNReal.ofReal_le_ofReal ?_) _
       exact pow_le_pow_of_le_one (by positivity)
         (inv_le_one_of_one_le₀ (le_add_of_nonneg_right (by positivity))) (Nat.succ_le_succ hr)
-    _ = ENNReal.ofReal
-          (π ^ card κ / (card κ).factorial / ‖S.det‖ ^ 2 * ‖(star C * C).det‖⁻¹ ^ r) := by
-      rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,
-        TauCeti.lintegral_one_add_sum_norm_sq_inv_pow, ← ENNReal.ofReal_mul (by positivity)]
-      simp only [B]
+    _ = _ := by
+      rw [TauCeti.lintegral_one_add_sum_norm_sq_inv_pow, ← ENNReal.ofReal_mul (by positivity)]
       congr 1
       ring
 
@@ -273,5 +291,43 @@ theorem lintegral_norm_det_add_conjTranspose_mul_inv_pow_le_of_seven_le_card
   simpa only [Matrix.mul_one, Matrix.det_one, norm_one, inv_one, one_pow, one_mul] using
     hG.lintegral_norm_det_add_conjTranspose_mul_inv_pow_le_of_card_eq_zero_or_seven_le
       hS (T := 1) (by simp) c le_rfl (Or.inr hκ)
+
+universe u
+
+/-- The one-sided affine Hua bound without the volume factor holds for all row dimensions,
+invertible changes of rows, shifts and scalar weights exactly when there are zero or at least
+seven columns. A single row already forces this restriction. -/
+theorem lintegral_norm_det_add_conjTranspose_mul_inv_pow_le_iff
+    {κ : Type*} [Fintype κ] [DecidableEq κ] {G : Matrix κ κ ℂ} (hG : G.PosDef) :
+    (∀ {ι : Type u} [Fintype ι] [DecidableEq ι] {S : Matrix ι ι ℂ}, S.det ≠ 0 →
+      ∀ (c : Matrix ι κ ℂ) (γ : ℝ), (∫⁻ X : ι → κ → ℂ,
+        ENNReal.ofReal (γ * ‖(G + (S * of X + c)ᴴ * (S * of X + c)).det‖⁻¹ ^ (card κ + card ι))) ≤
+        ENNReal.ofReal (γ * ‖S.det‖⁻¹ ^ (2 * card κ) * ‖G.det‖⁻¹ ^ card κ)) ↔
+      card κ = 0 ∨ 7 ≤ card κ := by
+  constructor
+  · intro h
+    have h₁ := h (ι := PUnit.{u + 1}) (S := 1) (by simp) 0 1
+    have hrow (X : PUnit.{u + 1} → κ → ℂ) :
+        (of X)ᴴ * of X = vecMulVec (star (X default)) (X default) := by
+      ext i j
+      simp [Matrix.mul_apply, vecMulVec_apply]
+    simp only [Matrix.one_mul, add_zero, card_unique, det_one, norm_one, inv_one, one_pow,
+      one_mul, hrow] at h₁
+    have heq := hG.lintegral_norm_det_add_vecMulVec_inv_pow (S := 1) (by simp) 0
+    rw [(volume_preserving_funUnique PUnit.{u + 1} (κ → ℂ)).lintegral_map_equiv _ _] at heq
+    simp only [MeasurableEquiv.funUnique_apply, vecMul_one, add_zero, det_one, norm_one,
+      one_pow, div_one] at heq
+    have hdet : 0 < ‖G.det‖ := norm_pos_iff.mpr hG.det_pos.ne'
+    rw [heq, ENNReal.ofReal_le_ofReal_iff (by positivity),
+      mul_le_iff_le_one_left (by positivity), div_le_one (by positivity)] at h₁
+    exact Real.pi_pow_le_factorial_iff.mp h₁
+  · intro hκ ι _ _ S hS c γ
+    have h := hG.lintegral_norm_det_add_conjTranspose_mul_inv_pow_le_of_card_eq_zero_or_seven_le
+      hS (T := 1) (by simp) c le_rfl hκ
+    simp only [Matrix.mul_one, det_one, norm_one, inv_one, one_pow, one_mul] at h
+    simp_rw [ENNReal.ofReal_mul' (pow_nonneg (inv_nonneg.mpr (norm_nonneg _)) _)]
+    rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+    simp only [ENNReal.ofReal_mul (by positivity : 0 ≤ ‖S.det‖⁻¹ ^ (2 * card κ))] at h
+    simpa only [mul_assoc] using mul_le_mul_right h (ENNReal.ofReal γ)
 
 end Matrix.PosDef
