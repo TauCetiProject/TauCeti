@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.QuantumTorus.Completion
+public import TauCeti.Algebra.QuantumTorus.Positive
 public import TauCeti.Geometry.ScatteringDiagram.WallSpace.Basic
+public import TauCeti.Geometry.ScatteringDiagram.WallSpace.Bilinear
 
 /-!
 # Directed wall spaces for based quantum tori
@@ -80,7 +81,7 @@ private theorem quantumWallLine_lie_mem (hβ : β.IsAlt) {n n' : L} {m m' : L �
   rw [quantumWallLine_of_eligible d u β hn' hn0' hm', Submodule.mem_span_singleton] at hy
   obtain ⟨r, rfl⟩ := hx
   obtain ⟨s, rfl⟩ := hy
-  rw [smul_lie, lie_smul, positiveLieMonomial_lie hβ hn hn0 hn' hn0']
+  rw [smul_lie, lie_smul, lie_positiveLieMonomial_positiveLieMonomial hβ hn hn0 hn' hn0']
   by_cases hnn' : β n n' = 0
   · simp [hnn']
   · have hbr := hm.bracketCharacter hβ hm' hnn'
@@ -129,33 +130,25 @@ theorem wallSpaces_wall_eq_bot_of_not_isEligibleNormal (hβ : β.IsAlt) (n : L) 
     (wallSpaces (R := R) d u β hβ).wall n m = ⊥ :=
   quantumWallLine_of_not_eligible d u β fun h ↦ hm h.2
 
-/-- When two degrees pair to zero under `β`, elements in their wall spaces commute: each eligible
-normal annihilates the other degree, so this is
-`TauCeti.DirectedWallSpaces.lie_eq_zero_of_apply_eq_zero`. -/
+/-- When two degrees pair to zero under `β`, elements in their wall spaces commute: wall spaces
+lie in the homogeneous pieces, which commute by
+`TauCeti.QuantumTorus.lie_eq_zero_of_mem_strictlyPositiveGrading`. -/
 theorem lie_eq_zero_of_form_eq_zero (hβ : β.IsAlt) {n n' : L} {m m' : L →+ ℤ}
     {x y : strictlyPositiveSubmodule d u β}
     (hx : x ∈ (wallSpaces (R := R) d u β hβ).wall n m)
     (hy : y ∈ (wallSpaces (R := R) d u β hβ).wall n' m')
     (hnn' : β n n' = 0) :
-    ⁅x, y⁆ = 0 := by
-  by_cases hm : β.IsEligibleNormal n m
-  swap
-  · rw [wallSpaces_wall_eq_bot_of_not_isEligibleNormal d u β hβ n hm, Submodule.mem_bot] at hx
-    rw [hx, zero_lie]
-  by_cases hm' : β.IsEligibleNormal n' m'
-  swap
-  · rw [wallSpaces_wall_eq_bot_of_not_isEligibleNormal d u β hβ n' hm', Submodule.mem_bot] at hy
-    rw [hy, lie_zero]
-  refine (wallSpaces d u β hβ).lie_eq_zero_of_apply_eq_zero hx hy ?_ ?_
-  · rw [AddMonoidHom.id_apply, hm.apply_eq_zero_iff, ← neg_eq_zero, hβ.neg_eq n' n, hnn']
-  · rw [AddMonoidHom.id_apply, hm'.apply_eq_zero_iff, hnn']
+    ⁅x, y⁆ = 0 :=
+  lie_eq_zero_of_mem_strictlyPositiveGrading hβ ((wallSpaces d u β hβ).wall_le_piece n m hx)
+    ((wallSpaces d u β hβ).wall_le_piece n' m' hy) hnn'
 
 section Naturality
 
 variable [CommRing S] {u' : Sˣ}
 
 /-- Coefficient ring maps send wall elements to wall elements of the same degree and normal. -/
-theorem mapPositiveRingHom_mem_wallSpaces (hβ : β.IsAlt) (φ : R →+* S) (hφ : φ (u : R) = u')
+theorem mem_wallSpaces_of_val_eq_mapPositiveRingHom (hβ : β.IsAlt) (φ : R →+* S)
+    (hφ : φ (u : R) = u')
     {n : L} {m : L →+ ℤ} {x : strictlyPositiveSubmodule d u β}
     {y : strictlyPositiveSubmodule d u' β}
     (hy : y.val = mapPositiveRingHom β φ hφ x.val)
@@ -184,7 +177,8 @@ theorem mapStrictlyPositiveLieHom_mem_wallSpaces [Algebra ℚ R] [Algebra ℚ S]
     {x : strictlyPositiveSubmodule d u β}
     (hx : x ∈ (wallSpaces (R := R) d u β hβ).wall n m) :
     mapStrictlyPositiveLieHom d β φ hφ x ∈ (wallSpaces (R := S) d u' β hβ).wall n m :=
-  mapPositiveRingHom_mem_wallSpaces d u β hβ φ hφ (val_mapStrictlyPositiveLieHom d β φ hφ x) hx
+  mem_wallSpaces_of_val_eq_mapPositiveRingHom d u β hβ φ hφ
+    (val_mapStrictlyPositiveLieHom d β φ hφ x) hx
 
 end Naturality
 

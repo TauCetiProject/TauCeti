@@ -299,6 +299,14 @@ theorem monomial_mul_monomial_eq_smul_mul (hΛ : Λ.IsAlt) (a b : L) :
   rw [monomial_mul_monomial, monomial_mul_monomial, smul_smul, ← Units.val_mul,
     ← zpow_add, hexp, add_comm b a]
 
+/-- For an alternating form, the commutator of two normalized monomials is
+`z^a z^b - z^b z^a = (u ^ Λ(a, b) - u ^ (-Λ(a, b))) • z^(a + b)`. -/
+theorem monomial_mul_sub_mul_monomial {R : Type*} [CommRing R] {u : Rˣ}
+    {Λ : LinearMap.BilinForm ℤ L} (hΛ : Λ.IsAlt) (a b : L) :
+    monomial u Λ a * monomial u Λ b - monomial u Λ b * monomial u Λ a =
+      (((u ^ Λ a b : Rˣ) : R) - ((u ^ (-Λ a b) : Rˣ) : R)) • monomial u Λ (a + b) := by
+  rw [monomial_mul_monomial, monomial_mul_monomial, hΛ.neg_eq a b, add_comm b a, sub_smul]
+
 /-- When all twist factors are one, the based torus is the ordinary group algebra,
 with its normalized monomial basis preserved. In particular this applies at `u = 1`
 and for the zero form. -/

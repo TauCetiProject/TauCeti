@@ -74,13 +74,9 @@ theorem coeff_specializeOne (f : QuantumTorus R[T;T⁻¹] L (genericUnit R) Λ) 
 
 /-- Every ordinary group-algebra element lifts to the based quantum torus. -/
 theorem specializeOne_surjective :
-    Function.Surjective (specializeOne (R := R) Λ) := by
-  intro f
-  refine ⟨(basis (genericUnit R) Λ).repr.symm
-    (f.coeff.mapRange (algebraMap R R[T;T⁻¹]) (map_zero _)), ?_⟩
-  apply AddMonoidAlgebra.ext
-  ext a
-  simp
+    Function.Surjective (specializeOne (R := R) Λ) :=
+  (untwistedEquiv (1 : Rˣ) Λ fun _ _ ↦ one_zpow _).surjective.comp <|
+    mapRingHom_surjective Λ _ fun r ↦ ⟨algebraMap R R[T;T⁻¹] r, (laurentEval (1 : Rˣ)).commutes r⟩
 
 /-- The kernel of specialization is the extension of the parameter ideal `(v - 1)`. -/
 theorem ker_specializeOne {R : Type*} [CommRing R] :

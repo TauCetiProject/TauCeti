@@ -26,8 +26,9 @@ series `∑ₙ aⁿ Xᵢⁿ`, so its coefficient at each power `Xᵢⁿ` is `a�
   (without any hypothesis on `constantCoeff`), and field inverses `φ⁻¹`.
 * `PowerSeries.map_invOfUnit`, `PowerSeries.map_inv_aux`, `PowerSeries.map_invOfUnit_ringHom`,
   `PowerSeries.map_inv`: the corresponding statements in one variable.
-* `PowerSeries.invOfUnit_invOfUnit`: `invOfUnit` is an involution, with respect to the inverse
-  unit.
+* `MvPowerSeries.invOfUnit_invOfUnit`, `PowerSeries.invOfUnit_invOfUnit`: inverting twice
+  recovers the series: if `constantCoeff φ = u`, then inverting `invOfUnit φ u` with respect to
+  `u⁻¹` gives back `φ`.
 * `MvPowerSeries.coeff_single_eq_pow_of_one_sub_C_mul_X_mul_eq_one`: a right inverse of
   `1 - a Xᵢ` has coefficient `aⁿ` at every power `Xᵢⁿ`.
 
@@ -126,6 +127,13 @@ theorem coeff_single_eq_pow_of_one_sub_C_mul_X_mul_eq_one {g : MvPowerSeries σ 
     rw [hg', map_add, coeff_C_mul, hX, ih, pow_succ']
     simp [coeff_one]
 
+/-- Inverting twice with `invOfUnit` returns the original power series: when
+`constantCoeff φ = u`, the `invOfUnit` of `invOfUnit φ u` with respect to `u⁻¹` is `φ`. -/
+theorem invOfUnit_invOfUnit {φ : MvPowerSeries σ R} {u : Rˣ} (h : constantCoeff φ = u) :
+    invOfUnit (invOfUnit φ u) u⁻¹ = φ :=
+  left_inv_eq_right_inv (invOfUnit_mul _ u⁻¹ (constantCoeff_invOfUnit φ u))
+    (invOfUnit_mul φ u h)
+
 end MvPowerSeries
 
 namespace PowerSeries
@@ -169,7 +177,6 @@ protected theorem map_inv {k l : Type*} [Field k] [Field l] (f : k →+* l) (φ 
 `constantCoeff φ = u`, the `invOfUnit` of `invOfUnit φ u` with respect to `u⁻¹` is `φ`. -/
 theorem invOfUnit_invOfUnit {φ : R⟦X⟧} {u : Rˣ} (h : constantCoeff φ = u) :
     invOfUnit (invOfUnit φ u) u⁻¹ = φ :=
-  left_inv_eq_right_inv (invOfUnit_mul _ u⁻¹ (constantCoeff_invOfUnit φ u))
-    (invOfUnit_mul φ u h)
+  MvPowerSeries.invOfUnit_invOfUnit h
 
 end PowerSeries

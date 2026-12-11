@@ -6,19 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.QuantumTorus.Basic
-public import Mathlib.Algebra.Lie.OfAssociative
-
-import TauCeti.Algebra.Polynomial.Laurent.Basic
-import Mathlib.Tactic.Ring
 
 /-!
-# Commutators and functorial maps on based quantum tori
+# Functorial maps on based quantum tori
 
-This module supplies the commutator identity and the lattice and coefficient homomorphisms for
+This module supplies the lattice and coefficient homomorphisms for
 `TauCeti.QuantumTorus R L u Λ`:
 
-* For an alternating form `Λ`, the commutator of normalized monomials is
-  `[z^a, z^b] = (u ^ Λ(a, b) - u ^ (-Λ(a, b))) • z^(a + b)`.
 * A form-preserving additive homomorphism `f : L →+ L'` induces an `R`-algebra homomorphism
   `TauCeti.QuantumTorus.mapLattice`, and an additive equivalence induces
   `TauCeti.QuantumTorus.mapLatticeEquiv`.
@@ -29,32 +23,12 @@ This module supplies the commutator identity and the lattice and coefficient hom
 ## References
 
 * T. Mandel, *Scattering diagrams, theta functions, and refined tropical curve counts*,
-  Example 2.1(iii), for the twisted group algebra and its commutator.
+  Example 2.1(iii), for the twisted group algebra.
 -/
 
 public section
 
 namespace TauCeti.QuantumTorus
-
-section Commutator
-
-variable {R L : Type*} [CommRing R] [AddCommGroup L] {u : Rˣ}
-  {Λ : LinearMap.BilinForm ℤ L}
-
-/-- The commutator of two normalized monomials for an alternating form `Λ`. -/
-theorem monomial_mul_sub_mul_monomial (hΛ : Λ.IsAlt) (a b : L) :
-    monomial u Λ a * monomial u Λ b - monomial u Λ b * monomial u Λ a =
-      (((u ^ Λ a b : Rˣ) : R) - ((u ^ (-Λ a b) : Rˣ) : R)) • monomial u Λ (a + b) := by
-  rw [monomial_mul_monomial, monomial_mul_monomial, hΛ.neg_eq a b, add_comm b a, sub_smul]
-
-attribute [local instance 100] LieRing.ofAssociativeRing in
-/-- The Lie bracket of two normalized monomials for an alternating form `Λ`. -/
-theorem lie_monomial_monomial (hΛ : Λ.IsAlt) (a b : L) :
-    ⁅monomial u Λ a, monomial u Λ b⁆ =
-      (((u ^ Λ a b : Rˣ) : R) - ((u ^ (-Λ a b) : Rˣ) : R)) • monomial u Λ (a + b) :=
-  monomial_mul_sub_mul_monomial hΛ a b
-
-end Commutator
 
 section LatticeMap
 
@@ -69,6 +43,7 @@ noncomputable def mapLattice (f : L →+ L') (hf : ∀ a b, Λ' (f a) (f b) = Λ
   lift u Λ (fun a ↦ monomial u Λ' (f a)) (by simp) fun a b ↦ by
     rw [monomial_mul_monomial, map_add, hf]
 
+/-- The lattice map sends the normalized monomial `z^a` to `z^(f a)`. -/
 @[simp]
 theorem mapLattice_monomial (f : L →+ L') (hf : ∀ a b, Λ' (f a) (f b) = Λ a b) (a : L) :
     mapLattice u f hf (monomial u Λ a) = monomial u Λ' (f a) :=
@@ -89,60 +64,50 @@ theorem mapLattice_comp (g : L' →+ L'') (hg : ∀ a b, Λ'' (g a) (g b) = Λ' 
   ext a
   simp
 
+/-- The basis coefficients of `mapLattice u f hf x` are those of `x` pushed forward along `f`:
+the coefficient at `b` is the sum of the coefficients of `x` at the exponents mapped to `b`. -/
+theorem basis_repr_mapLattice (f : L →+ L') (hf : ∀ a b, Λ' (f a) (f b) = Λ a b)
+    (x : QuantumTorus R L u Λ) :
+    (basis u Λ').repr (mapLattice u f hf x) = Finsupp.mapDomain f ((basis u Λ).repr x) := by
+  obtain ⟨c, rfl⟩ := (basis u Λ).repr.symm.surjective x
+  induction c using Finsupp.induction_linear with
+  | zero => simp
+  | add c₁ c₂ h₁ h₂ =>
+    rw [map_add, map_add, map_add, h₁, h₂, map_add, Finsupp.mapDomain_add]
+  | single b r =>
+    simp only [Module.Basis.repr_symm_apply, Finsupp.linearCombination_single, basis_apply,
+      map_smul, mapLattice_monomial, basis_repr_monomial, Finsupp.smul_single, smul_eq_mul,
+      mul_one, Finsupp.mapDomain_single]
+
 /-- When the lattice map is injective, the basis coefficient at `f a` is the source coefficient
 at `a`. -/
 @[simp]
 theorem basis_repr_mapLattice_apply {f : L →+ L'} (hf : ∀ a b, Λ' (f a) (f b) = Λ a b)
     (hfinj : Function.Injective f) (x : QuantumTorus R L u Λ) (a : L) :
     (basis u Λ').repr (mapLattice u f hf x) (f a) = (basis u Λ).repr x a := by
-  obtain ⟨c, rfl⟩ := (basis u Λ).repr.symm.surjective x
-  induction c using Finsupp.induction_linear with
-  | zero => simp
-  | add _ _ h1 h2 => simp only [map_add, Finsupp.add_apply, h1, h2]
-  | single b r =>
-    classical
-    simp only [Module.Basis.repr_symm_apply, Finsupp.linearCombination_single, basis_apply,
-      map_smul, mapLattice_monomial, basis_repr_monomial, Finsupp.smul_single, smul_eq_mul,
-      mul_one, Finsupp.single_apply, hfinj.eq_iff]
+  rw [basis_repr_mapLattice, Finsupp.mapDomain_apply_of_injective hfinj]
 
 /-- Every coefficient outside the range of `f` vanishes in the image of `mapLattice`. -/
 theorem basis_repr_mapLattice_of_notMem_range {f : L →+ L'}
     (hf : ∀ a b, Λ' (f a) (f b) = Λ a b) (x : QuantumTorus R L u Λ) {b : L'}
     (hb : b ∉ Set.range f) :
     (basis u Λ').repr (mapLattice u f hf x) b = 0 := by
-  obtain ⟨c, rfl⟩ := (basis u Λ).repr.symm.surjective x
-  induction c using Finsupp.induction_linear with
-  | zero => simp
-  | add _ _ h1 h2 => simp only [map_add, Finsupp.add_apply, h1, h2, add_zero]
-  | single a r =>
-    have hne : f a ≠ b := fun h ↦ hb ⟨a, h⟩
-    simp [hne]
+  rw [basis_repr_mapLattice, Finsupp.mapDomain_of_notMem_range _ _ hb]
 
 /-- An injective form-preserving lattice map induces an injective algebra homomorphism. -/
 theorem mapLattice_injective {f : L →+ L'} (hf : ∀ a b, Λ' (f a) (f b) = Λ a b)
     (hfinj : Function.Injective f) :
-    Function.Injective (mapLattice (R := R) u f hf) := by
-  intro x y hxy
-  apply (basis u Λ).repr.injective
-  ext a
-  rw [← basis_repr_mapLattice_apply u hf hfinj x a, hxy,
-    basis_repr_mapLattice_apply u hf hfinj y a]
+    Function.Injective (mapLattice (R := R) u f hf) := fun x y hxy ↦
+  (basis u Λ).repr.injective <| Finsupp.mapDomain_injective hfinj <| by
+    rw [← basis_repr_mapLattice u f hf, ← basis_repr_mapLattice u f hf, hxy]
 
 /-- A surjective form-preserving lattice map induces a surjective algebra homomorphism. -/
 theorem mapLattice_surjective {f : L →+ L'} (hf : ∀ a b, Λ' (f a) (f b) = Λ a b)
     (hfsurj : Function.Surjective f) :
-    Function.Surjective (mapLattice (R := R) u f hf) := by
-  intro y
-  obtain ⟨c, rfl⟩ := (basis u Λ').repr.symm.surjective y
-  induction c using Finsupp.induction_linear with
-  | zero => exact ⟨0, by simp⟩
-  | add _ _ h1 h2 =>
-    obtain ⟨x1, hx1⟩ := h1
-    obtain ⟨x2, hx2⟩ := h2
-    exact ⟨x1 + x2, by simp [hx1, hx2]⟩
-  | single b r =>
-    obtain ⟨a, rfl⟩ := hfsurj b
-    exact ⟨r • monomial u Λ a, by simp⟩
+    Function.Surjective (mapLattice (R := R) u f hf) := fun y ↦ by
+  obtain ⟨c, hc⟩ := Finsupp.mapDomain_surjective hfsurj ((basis u Λ').repr y)
+  refine ⟨(basis u Λ).repr.symm c, (basis u Λ').repr.injective ?_⟩
+  rw [basis_repr_mapLattice, LinearEquiv.apply_symm_apply, hc]
 
 /-- A form-preserving additive equivalence induces an algebra isomorphism of based quantum
 tori. -/
@@ -154,16 +119,19 @@ noncomputable def mapLatticeEquiv (e : L ≃+ L') (he : ∀ a b, Λ' (e a) (e b)
         (he (e.symm a) (e.symm b)).symm)
     (by ext b; simp) (by ext a; simp)
 
+/-- The underlying algebra homomorphism of the lattice equivalence is the lattice map. -/
 @[simp]
 theorem toAlgHom_mapLatticeEquiv (e : L ≃+ L') (he : ∀ a b, Λ' (e a) (e b) = Λ a b) :
     (mapLatticeEquiv u e he).toAlgHom = mapLattice u e.toAddMonoidHom he :=
   (rfl)
 
+/-- The lattice equivalence sends the normalized monomial `z^a` to `z^(e a)`. -/
 @[simp]
 theorem mapLatticeEquiv_monomial (e : L ≃+ L') (he : ∀ a b, Λ' (e a) (e b) = Λ a b) (a : L) :
     mapLatticeEquiv u e he (monomial u Λ a) = monomial u Λ' (e a) :=
   mapLattice_monomial u e.toAddMonoidHom he a
 
+/-- The inverse lattice equivalence sends the normalized monomial `z^b` to `z^(e⁻¹ b)`. -/
 @[simp]
 theorem mapLatticeEquiv_symm_monomial (e : L ≃+ L') (he : ∀ a b, Λ' (e a) (e b) = Λ a b)
     (b : L') :
@@ -204,6 +172,7 @@ noncomputable def mapRingHom (Λ : LinearMap.BilinForm ℤ L) (φ : R →+* S) (
     QuantumTorus R L u Λ →+* QuantumTorus S L u' Λ :=
   @AlgHom.toRingHom _ _ _ _ _ _ _ (coeffMapAlgebra φ u' Λ) (mapAlgHom Λ φ hφ)
 
+/-- The coefficient map preserves normalized monomials: `z^a ↦ z^a`. -/
 @[simp]
 theorem mapRingHom_monomial (Λ : LinearMap.BilinForm ℤ L) (φ : R →+* S) (hφ : φ (u : R) = u')
     (a : L) :
@@ -212,6 +181,7 @@ theorem mapRingHom_monomial (Λ : LinearMap.BilinForm ℤ L) (φ : R →+* S) (h
   unfold mapRingHom mapAlgHom
   exact lift_monomial (B := QuantumTorus S L u' Λ) (fun b ↦ monomial u' Λ b) _ _ a
 
+/-- The coefficient map applies `φ` to scalars. -/
 @[simp]
 theorem mapRingHom_algebraMap (Λ : LinearMap.BilinForm ℤ L) (φ : R →+* S) (hφ : φ (u : R) = u')
     (r : R) :
@@ -240,13 +210,20 @@ theorem basis_repr_mapRingHom (Λ : LinearMap.BilinForm ℤ L) (φ : R →+* S) 
     classical
     simp [mapRingHom_smul, Finsupp.single_apply, apply_ite φ]
 
+/-- The basis coordinates of `mapRingHom` are obtained by applying `φ` to each coordinate. -/
+theorem basis_repr_mapRingHom_eq_mapRange (Λ : LinearMap.BilinForm ℤ L) (φ : R →+* S)
+    (hφ : φ (u : R) = u') (x : QuantumTorus R L u Λ) :
+    (basis u' Λ).repr (mapRingHom Λ φ hφ x) =
+      Finsupp.mapRange φ (map_zero φ) ((basis u Λ).repr x) :=
+  Finsupp.ext fun a ↦ by rw [basis_repr_mapRingHom, Finsupp.mapRange_apply]
+
 /-- A coefficient map does not enlarge the basis support. -/
 theorem support_basis_repr_mapRingHom_subset (Λ : LinearMap.BilinForm ℤ L) (φ : R →+* S)
     (hφ : φ (u : R) = u') (x : QuantumTorus R L u Λ) :
     ((basis u' Λ).repr (mapRingHom Λ φ hφ x)).support ⊆ ((basis u Λ).repr x).support := by
-  intro a ha
-  rw [Finsupp.mem_support_iff, basis_repr_mapRingHom] at ha
-  exact Finsupp.mem_support_iff.mpr fun h0 ↦ ha (by rw [h0, map_zero])
+  classical
+  rw [basis_repr_mapRingHom_eq_mapRange]
+  exact Finsupp.support_mapRange
 
 /-- The identity coefficient map induces the identity on the quantum torus. -/
 @[simp]
@@ -265,28 +242,17 @@ theorem mapRingHom_comp (Λ : LinearMap.BilinForm ℤ L) (ψ : S →+* T) (hψ :
 /-- An injective coefficient map induces an injective map on based quantum tori. -/
 theorem mapRingHom_injective (Λ : LinearMap.BilinForm ℤ L) {φ : R →+* S} (hφ : φ (u : R) = u')
     (hφinj : Function.Injective φ) :
-    Function.Injective (mapRingHom Λ φ hφ) := by
-  intro x y hxy
-  apply (basis u Λ).repr.injective
-  ext a
-  apply hφinj
-  rw [← basis_repr_mapRingHom Λ φ hφ x a, hxy, basis_repr_mapRingHom Λ φ hφ y a]
+    Function.Injective (mapRingHom Λ φ hφ) := fun x y hxy ↦
+  (basis u Λ).repr.injective <| Finsupp.mapRange_injective φ (map_zero φ) hφinj <| by
+    rw [← basis_repr_mapRingHom_eq_mapRange Λ φ hφ, ← basis_repr_mapRingHom_eq_mapRange Λ φ hφ, hxy]
 
 /-- A surjective coefficient map induces a surjective map on based quantum tori. -/
 theorem mapRingHom_surjective (Λ : LinearMap.BilinForm ℤ L) {φ : R →+* S} (hφ : φ (u : R) = u')
     (hφsurj : Function.Surjective φ) :
-    Function.Surjective (mapRingHom Λ φ hφ) := by
-  intro y
-  obtain ⟨c, rfl⟩ := (basis u' Λ).repr.symm.surjective y
-  induction c using Finsupp.induction_linear with
-  | zero => exact ⟨0, by simp⟩
-  | add _ _ h1 h2 =>
-    obtain ⟨x1, hx1⟩ := h1
-    obtain ⟨x2, hx2⟩ := h2
-    exact ⟨x1 + x2, by simp [hx1, hx2]⟩
-  | single a s =>
-    obtain ⟨r, rfl⟩ := hφsurj s
-    exact ⟨r • monomial u Λ a, by simp [mapRingHom_smul]⟩
+    Function.Surjective (mapRingHom Λ φ hφ) := fun y ↦ by
+  obtain ⟨c, hc⟩ := Finsupp.mapRange_surjective φ (map_zero φ) hφsurj ((basis u' Λ).repr y)
+  refine ⟨(basis u Λ).repr.symm c, (basis u' Λ).repr.injective ?_⟩
+  rw [basis_repr_mapRingHom_eq_mapRange, LinearEquiv.apply_symm_apply, hc]
 
 /-- Coefficient maps and lattice maps commute. -/
 theorem mapRingHom_mapLattice {L' : Type*} [AddCommGroup L'] {Λ : LinearMap.BilinForm ℤ L}
@@ -306,55 +272,3 @@ theorem mapRingHom_mapLattice_apply {L' : Type*} [AddCommGroup L'] {Λ : LinearM
 end CoefficientMap
 
 end TauCeti.QuantumTorus
-
-section Checks
-
-open TauCeti TauCeti.QuantumTorus LaurentPolynomial
-
-private def detBilin : LinearMap.BilinForm ℤ (ℤ × ℤ) :=
-  LinearMap.mk₂ ℤ (fun a b ↦ a.1 * b.2 - a.2 * b.1)
-    (fun _ _ _ ↦ by dsimp; ring) (fun _ _ _ ↦ by dsimp; ring)
-    (fun _ _ _ ↦ by dsimp; ring) (fun _ _ _ ↦ by dsimp; ring)
-
-private theorem detBilin_isAlt : detBilin.IsAlt :=
-  fun a ↦ by simp [detBilin, mul_comm]
-
--- Commutator check: `z^{e₁} z^{e₂} = q z^{e₁+e₂}`, `z^{e₂} z^{e₁} = q⁻¹ z^{e₁+e₂}`,
--- and `[z^{e₁}, z^{e₂}] = (q - q⁻¹) z^{e₁+e₂}`.
-example {R : Type*} [CommRing R] (q : Rˣ) :
-    let e₁ : ℤ × ℤ := (1, 0)
-    let e₂ : ℤ × ℤ := (0, 1)
-    monomial q detBilin e₁ * monomial q detBilin e₂ = (q : R) • monomial q detBilin (e₁ + e₂) ∧
-    monomial q detBilin e₂ * monomial q detBilin e₁ =
-      ((q⁻¹ : Rˣ) : R) • monomial q detBilin (e₁ + e₂) ∧
-    monomial q detBilin e₁ * monomial q detBilin e₂ -
-      monomial q detBilin e₂ * monomial q detBilin e₁ =
-      ((q : R) - ((q⁻¹ : Rˣ) : R)) • monomial q detBilin (e₁ + e₂) := by
-  intro e₁ e₂
-  have h12 : detBilin e₁ e₂ = 1 := by simp [detBilin, e₁, e₂]
-  have h21 : detBilin e₂ e₁ = -1 := by simp [detBilin, e₁, e₂]
-  refine ⟨?_, ?_, ?_⟩
-  · simp [h12]
-  · simp [h21, add_comm]
-  · simpa [h12] using monomial_mul_sub_mul_monomial (u := q) detBilin_isAlt e₁ e₂
-
--- Evaluation `q ↦ 1` on `k[q, q⁻¹]` lands in the untwisted algebra where commutators vanish.
-example {k : Type*} [CommRing k] (a b : ℤ × ℤ) :
-    let ev : k[T;T⁻¹] →+* k := (laurentEval (1 : kˣ)).toRingHom
-    have hev : ev ((genericUnit k : k[T;T⁻¹]ˣ) : k[T;T⁻¹]) = ((1 : kˣ) : k) := by
-      simp [ev, genericUnit_val]
-    mapRingHom detBilin ev hev
-        (monomial (genericUnit k) detBilin a * monomial (genericUnit k) detBilin b -
-          monomial (genericUnit k) detBilin b * monomial (genericUnit k) detBilin a) = 0 := by
-  intro ev hev
-  rw [monomial_mul_sub_mul_monomial (u := genericUnit k) detBilin_isAlt a b,
-    mapRingHom_smul, map_sub]
-  have hz (n : ℤ) : ev (((genericUnit k ^ n : (k[T;T⁻¹])ˣ) : k[T;T⁻¹])) = 1 := by
-    have hunit : Units.map (ev : k[T;T⁻¹] →* k) (genericUnit k) = 1 := Units.ext hev
-    calc
-      ev (((genericUnit k ^ n : (k[T;T⁻¹])ˣ) : k[T;T⁻¹])) =
-          ((Units.map (ev : k[T;T⁻¹] →* k) (genericUnit k ^ n) : kˣ) : k) := rfl
-      _ = 1 := by rw [map_zpow, hunit, one_zpow, Units.val_one]
-  rw [hz, hz, sub_self, zero_smul]
-
-end Checks

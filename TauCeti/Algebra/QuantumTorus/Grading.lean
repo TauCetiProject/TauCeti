@@ -7,15 +7,13 @@ module
 
 public import TauCeti.Algebra.QuantumTorus.Map
 public import TauCeti.Algebra.MonoidAlgebra.Twisted.Grading
-public import Mathlib.Algebra.Lie.Graded
 
 /-!
 # Exponent gradings on based quantum tori
 
 The based quantum torus `TauCeti.QuantumTorus R L u Λ` carries an internal `L`-grading whose
 degree-`p` piece is `R • z^p` (`TauCeti.QuantumTorus.grade`), obtained directly from
-`TauCeti.TwistedMonoidAlgebra.gradeByAddHom`. Over a commutative ring, the associative commutator
-makes it an `L`-graded Lie algebra. Lattice maps, coefficient maps, and the untwisting
+`TauCeti.TwistedMonoidAlgebra.gradeByAddHom`. Lattice maps, coefficient maps, and the untwisting
 equivalence `TauCeti.QuantumTorus.untwistedEquiv` are all compatible with this grading.
 
 ## References
@@ -58,24 +56,9 @@ theorem mem_grade_iff (p : L) (x : QuantumTorus R L u Λ) :
 theorem grade_eq_span_singleton (p : L) :
     grade R L u Λ p = R ∙ monomial u Λ p := by
   ext x
-  rw [mem_grade_iff, Submodule.mem_span_singleton]
-  constructor
-  · intro h
-    classical
-    refine ⟨(basis u Λ).repr x p, ?_⟩
-    apply (basis u Λ).repr.injective
-    ext a
-    simp only [← basis_apply, map_smul, Module.Basis.repr_self, Finsupp.smul_single,
-      smul_eq_mul, mul_one, Finsupp.single_apply]
-    split_ifs with hpa
-    · rw [hpa]
-    · by_contra hne
-      exact hpa (h a (Finsupp.mem_support_iff.mpr (Ne.symm hne))).symm
-  · rintro ⟨r, rfl⟩ a ha
-    have : a ∈ (Finsupp.single p r).support := by
-      simpa only [← basis_apply, map_smul, Module.Basis.repr_self, Finsupp.smul_single,
-        smul_eq_mul, mul_one] using ha
-    exact Finset.mem_singleton.mp (Finsupp.support_single_subset this)
+  rw [mem_grade_iff, ← basis_apply, ← Set.image_singleton, Module.Basis.mem_span_image,
+    Set.subset_singleton_iff]
+  rfl
 
 /-- Every normalized monomial lies in the homogeneous piece of its exponent. -/
 theorem monomial_mem_grade (p : L) :
@@ -149,29 +132,5 @@ theorem untwistedEquiv_mem_grade_iff {R L : Type*} [CommSemiring R] [AddCommGrou
     exact ⟨x, hx, rfl⟩
 
 end MapCompatibility
-
-section LieGrading
-
-attribute [local instance 100] LieRing.ofAssociativeRing
-
-/-- The commutator bracket respects the `L`-grading of `QuantumTorus R L u Λ`. -/
-instance instGradedBracketGrade {R L : Type*} [CommRing R] [AddCommGroup L]
-    (u : Rˣ) (Λ : LinearMap.BilinForm ℤ L) :
-    SetLike.GradedBracket (grade R L u Λ) (grade R L u Λ) where
-  bracket_mem {i j x y} hx hy := by
-    rw [Ring.lie_def]
-    exact sub_mem (SetLike.GradedMul.mul_mem hx hy)
-      (by simpa only [vadd_eq_add, add_comm j i] using SetLike.GradedMul.mul_mem hy hx)
-
-/-- Over a commutative ring, the based quantum torus is an `L`-graded Lie algebra under the
-associative commutator. -/
-@[instance_reducible]
-noncomputable def gradedLieAlgebraGrade {R L : Type*} [CommRing R] [AddCommGroup L]
-    [DecidableEq L] (u : Rˣ) (Λ : LinearMap.BilinForm ℤ L) :
-    GradedLieAlgebra (grade R L u Λ) where
-  toDecomposition := inferInstance
-  toGradedBracket := instGradedBracketGrade u Λ
-
-end LieGrading
 
 end TauCeti.QuantumTorus
