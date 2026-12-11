@@ -8,7 +8,7 @@ module
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Grp
 
 /-!
-# Bilinear and alternating morphisms of monoid objects
+# Bilinear, alternating and skew-symmetric morphisms of monoid and group objects
 
 Let `C` be a cartesian monoidal category and `A`, `B`, `M` monoid objects of `C`. For every object
 `T`, the morphisms `T ⟶ A` (the `T`-valued points of `A`) form a monoid under the pointwise
@@ -27,10 +27,10 @@ cartesian monoidal categories, which preserves points, products and the pointwis
 faithful functor they are also reflected, so the bijection between morphisms `A ⊗ B ⟶ M` and
 `F.obj A ⊗ F.obj B ⟶ F.obj M` given by a fully faithful monoidal functor
 (`CategoryTheory.Functor.FullyFaithful.tensorHomEquiv`, in
-`TauCeti.CategoryTheory.Monoidal.Functor`) matches bilinear and alternating morphisms on the two
-sides. Applied to an equivalence of categories, such as Grothendieck's Galois correspondence
-between finite étale schemes over a field and finite continuous Galois sets, this transports
-alternating pairings of group objects.
+`TauCeti.CategoryTheory.Monoidal.Functor`) matches bilinear, alternating and skew-symmetric
+morphisms on the two sides. Applied to an equivalence of categories, such as Grothendieck's
+Galois correspondence between finite étale schemes over a field and finite continuous Galois
+sets, this transports alternating and skew-symmetric pairings of group objects.
 
 ## Main definitions
 

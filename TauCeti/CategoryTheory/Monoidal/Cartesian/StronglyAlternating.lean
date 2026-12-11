@@ -110,7 +110,7 @@ structure CommutatorExtension (e : A ⊗ A ⟶ M) (U : C) where
   /-- The projection is locally surjective: points of `A` lift locally. -/
   isLocallySurjective_rightHom : Presheaf.IsLocallySurjective (J.over U) rightHom
   /-- The commutator of two sections is the value of `e` on their images. -/
-  commutator_eq (V : (Over U)ᵒᵖ) (u v : middle.obj V) :
+  commutatorElement_eq (V : (Over U)ᵒᵖ) (u v : middle.obj V) :
     ⁅u, v⁆ = (inl.app V).hom (lift ((rightHom.app V).hom u) ((rightHom.app V).hom v) ≫ e)
 
 /-- A morphism `e : A ⊗ A ⟶ M` is *strongly alternating* for the topology `J` if, locally on the
@@ -142,12 +142,20 @@ private lemma imageSieve_mem {V : Over U} (x : V.left ⟶ A) :
   have := W.isLocallySurjective_rightHom
   Presheaf.imageSieve_mem (J.over U) W.rightHom (U := op V) x
 
+/-- Restricting a point `x : V.left ⟶ X` of a group object `X` along `g : V' ⟶ V` in `C/U`
+precomposes it with `g.left`. This holds by `rfl`: `yonedaGrpObj X` sends a morphism to
+precomposition by it, wrapped in `GrpCat.ofHom`, and `Over.forget U` sends `g` to `g.left`. -/
+private lemma map_yonedaGrpObj_apply {X : C} [GrpObj X] {V V' : Over U} (g : V' ⟶ V)
+    (x : V.left ⟶ X) : (((Over.forget U).op ⋙ yonedaGrpObj X).map g.op).hom x = g.left ≫ x :=
+  (rfl)
+
 /-- A member `g : V' ⟶ V` of the image sieve of a point `x` of `A` over `V` gives a section of
 the extension over `V'` lifting `g.left ≫ x`. -/
 private lemma exists_rightHom_eq {V V' : Over U} {x : V.left ⟶ A} {g : V' ⟶ V}
     (hg : Presheaf.imageSieve W.rightHom x g) :
-    ∃ u : W.middle.obj (op V'), (W.rightHom.app _).hom u = g.left ≫ x :=
-  hg
+    ∃ u : W.middle.obj (op V'), (W.rightHom.app _).hom u = g.left ≫ x := by
+  obtain ⟨u, hu⟩ := hg
+  exact ⟨u, hu.trans (map_yonedaGrpObj_apply g x)⟩
 
 /-- The inclusion of `M` sends the unit point to the unit. The statement is the instance of
 `map_one` with the unit taken in the group of points `V.left ⟶ M`. -/
@@ -177,15 +185,33 @@ private lemma eq_of_forall_left_comp_eq {V : Over U} {m m' : V.left ⟶ M} {S : 
     m = m' := by
   apply W.inl_injective (op V)
   refine W.isSheaf.isSeparated _ S hS _ _ fun V' g hg ↦ ?_
-  rw [← NatTrans.naturality_apply W.inl g.op m, ← NatTrans.naturality_apply W.inl g.op m']
-  exact congrArg (W.inl.app (op V')).hom (h g hg)
+  rw [← NatTrans.naturality_apply W.inl g.op m, ← NatTrans.naturality_apply W.inl g.op m',
+    map_yonedaGrpObj_apply, map_yonedaGrpObj_apply, h g hg]
+
+include W in
+/-- Points `m`, `m'` of `M` over `V` are equal if, for three points `x₁`, `x₂`, `x₃` of `A` over
+`V`, they agree after restriction along every `g : V' ⟶ V` along which all three lift to the
+extension: such `g` form a covering sieve of `V`. -/
+private lemma eq_of_forall_rightHom_eq₃ {V : Over U} {m m' : V.left ⟶ M} (x₁ x₂ x₃ : V.left ⟶ A)
+    (h : ∀ ⦃V' : Over U⦄ (g : V' ⟶ V) (u₁ u₂ u₃ : W.middle.obj (op V')),
+      (W.rightHom.app _).hom u₁ = g.left ≫ x₁ → (W.rightHom.app _).hom u₂ = g.left ≫ x₂ →
+      (W.rightHom.app _).hom u₃ = g.left ≫ x₃ → g.left ≫ m = g.left ≫ m') :
+    m = m' := by
+  have hS := (J.over U).intersection_covering
+    ((J.over U).intersection_covering (W.imageSieve_mem x₁) (W.imageSieve_mem x₂))
+    (W.imageSieve_mem x₃)
+  refine W.eq_of_forall_left_comp_eq hS fun V' g ⟨⟨hg₁, hg₂⟩, hg₃⟩ ↦ ?_
+  obtain ⟨u₁, hu₁⟩ := W.exists_rightHom_eq hg₁
+  obtain ⟨u₂, hu₂⟩ := W.exists_rightHom_eq hg₂
+  obtain ⟨u₃, hu₃⟩ := W.exists_rightHom_eq hg₃
+  exact h g u₁ u₂ u₃ hu₁ hu₂ hu₃
 
 /-- `e` vanishes on the image of a point `x` of `A` over `U` whenever `x` lifts to the
 extension. -/
 private lemma lift_self_comp_eq_one_of_rightHom_eq {V : Over U} (u : W.middle.obj (op V))
     {x : V.left ⟶ A} (hu : (W.rightHom.app _).hom u = x) : lift x x ≫ e = 1 := by
   apply W.inl_injective (op V)
-  rw [W.inl_one, ← hu, ← W.commutator_eq, commutatorElement_self]
+  rw [W.inl_one, ← hu, ← W.commutatorElement_eq, commutatorElement_self]
 
 include W in
 /-- The commutator pairing of an extension over `U` is alternating on points over `U`: a lift
@@ -205,9 +231,9 @@ private lemma lift_mul_left_comp_of_rightHom_eq {V : Over U} {u u' v : W.middle.
   apply W.inl_injective (op V)
   -- `⁅u * u', v⁆ = u * ⁅u', v⁆ * u⁻¹ * ⁅u, v⁆`, and the central `⁅u', v⁆` commutes with `u`
   have h := commutatorElement_mul_left_eq_conj_mul u u' v
-  rw [W.commutator_eq (op V) u' v, (W.commute_inl (op V) _ u).symm.mul_inv_cancel,
-    W.commutator_eq (op V) (u * u') v, W.commutator_eq (op V) u v, W.rightHom_mul_eq hu hu', hu,
-    hu', hv] at h
+  rw [W.commutatorElement_eq (op V) u' v, (W.commute_inl (op V) _ u).symm.mul_inv_cancel,
+    W.commutatorElement_eq (op V) (u * u') v, W.commutatorElement_eq (op V) u v,
+    W.rightHom_mul_eq hu hu', hu, hu', hv] at h
   rw [h, W.inl_mul]
   exact (W.commute_inl (op V) _ _).eq
 
@@ -220,9 +246,9 @@ private lemma lift_mul_right_comp_of_rightHom_eq {V : Over U} {u v v' : W.middle
   apply W.inl_injective (op V)
   -- `⁅u, v * v'⁆ = ⁅u, v⁆ * v * ⁅u, v'⁆ * v⁻¹`, and the central `⁅u, v'⁆` commutes with `v`
   have h := commutatorElement_mul_right_eq_mul_conj u v v'
-  rw [mul_assoc _ v, mul_assoc _ (v * _), W.commutator_eq (op V) u v',
-    (W.commute_inl (op V) _ v).symm.mul_inv_cancel, W.commutator_eq (op V) u (v * v'),
-    W.commutator_eq (op V) u v, W.rightHom_mul_eq hv hv', hu, hv, hv'] at h
+  rw [mul_assoc _ v, mul_assoc _ (v * _), W.commutatorElement_eq (op V) u v',
+    (W.commute_inl (op V) _ v).symm.mul_inv_cancel, W.commutatorElement_eq (op V) u (v * v'),
+    W.commutatorElement_eq (op V) u v, W.rightHom_mul_eq hv hv', hu, hv, hv'] at h
   rw [h, W.inl_mul]
 
 include W in
@@ -230,13 +256,7 @@ include W in
 points over `U`. -/
 theorem lift_mul_left_comp {V : Over U} (x x' y : V.left ⟶ A) :
     lift (x * x') y ≫ e = (lift x y ≫ e) * (lift x' y ≫ e) := by
-  have hS := (J.over U).intersection_covering
-    ((J.over U).intersection_covering (W.imageSieve_mem x) (W.imageSieve_mem x'))
-    (W.imageSieve_mem y)
-  refine W.eq_of_forall_left_comp_eq hS fun V' g ⟨⟨hgx, hgx'⟩, hgy⟩ ↦ ?_
-  obtain ⟨u, hu⟩ := W.exists_rightHom_eq hgx
-  obtain ⟨u', hu'⟩ := W.exists_rightHom_eq hgx'
-  obtain ⟨v, hv⟩ := W.exists_rightHom_eq hgy
+  refine W.eq_of_forall_rightHom_eq₃ x x' y fun V' g u u' v hu hu' hv ↦ ?_
   simp only [comp_lift_assoc, comp_mul]
   exact W.lift_mul_left_comp_of_rightHom_eq hu hu' hv
 
@@ -245,13 +265,7 @@ include W in
 points over `U`. -/
 theorem lift_mul_right_comp {V : Over U} (x y y' : V.left ⟶ A) :
     lift x (y * y') ≫ e = (lift x y ≫ e) * (lift x y' ≫ e) := by
-  have hS := (J.over U).intersection_covering
-    ((J.over U).intersection_covering (W.imageSieve_mem x) (W.imageSieve_mem y))
-    (W.imageSieve_mem y')
-  refine W.eq_of_forall_left_comp_eq hS fun V' g ⟨⟨hgx, hgy⟩, hgy'⟩ ↦ ?_
-  obtain ⟨u, hu⟩ := W.exists_rightHom_eq hgx
-  obtain ⟨v, hv⟩ := W.exists_rightHom_eq hgy
-  obtain ⟨v', hv'⟩ := W.exists_rightHom_eq hgy'
+  refine W.eq_of_forall_rightHom_eq₃ x y y' fun V' g u v v' hu hv hv' ↦ ?_
   simp only [comp_lift_assoc, comp_mul]
   exact W.lift_mul_right_comp_of_rightHom_eq hu hv hv'
 
@@ -266,39 +280,34 @@ namespace IsStronglyAlternating
 
 variable {e : A ⊗ A ⟶ M}
 
-/-- If `e` is strongly alternating, every object `T` has a covering sieve all of whose members
-`g : V ⟶ T` factor, as objects of `C`, through an object carrying a commutator extension:
-there is a morphism `h : V ⟶ U` and a `CommutatorExtension J e U`. -/
-private lemma exists_mem_forall {T : C} (he : IsStronglyAlternating J e) :
-    ∃ S ∈ J T, ∀ ⦃V : C⦄ (g : V ⟶ T), S g →
-      ∃ (U : C) (_ : V ⟶ U), Nonempty (CommutatorExtension J e U) := by
+/-- If `e` is strongly alternating and `J` is subcanonical, two morphisms `y`, `y' : T ⟶ M`
+are equal as soon as `g ≫ y = g ≫ y'` for every `g : V ⟶ T` such that `V` maps to an object `U`
+carrying a `CommutatorExtension J e U`: these `g` contain the pullback to `T` of the covering
+sieve of the terminal object, and morphisms into `M` can be compared locally. -/
+private lemma hom_ext [J.Subcanonical] (he : IsStronglyAlternating J e) {T : C} {y y' : T ⟶ M}
+    (h : ∀ ⦃V U : C⦄ (g : V ⟶ T) (_ : V ⟶ U), CommutatorExtension J e U → g ≫ y = g ≫ y') :
+    y = y' := by
   obtain ⟨R, hR, hW⟩ := he
-  refine ⟨(Sieve.generate R).pullback (toUnit T), J.pullback_stable _ hR, fun V g hg ↦ ?_⟩
-  obtain ⟨U, h, f, hf, -⟩ := hg
-  exact ⟨U, h, hW f hf⟩
+  refine GrothendieckTopology.hom_ext_of_mem (J.pullback_stable (toUnit T) hR) fun V g hg ↦ ?_
+  obtain ⟨U, k, f, hf, -⟩ := hg
+  obtain ⟨W⟩ := hW f hf
+  exact h g k W
 
 /-- A strongly alternating morphism is alternating, for a subcanonical topology: `e(x, x) = 1`
 for every point `x` of `A`. -/
 theorem isAlternating [J.Subcanonical] (he : IsStronglyAlternating J e) : IsAlternating e := by
-  refine isAlternating_def.2 fun T a ↦ ?_
-  obtain ⟨S, hS, hSW⟩ := he.exists_mem_forall (T := T)
-  refine GrothendieckTopology.hom_ext_of_mem hS fun V g hg ↦ ?_
-  obtain ⟨U, h, ⟨W⟩⟩ := hSW g hg
+  refine isAlternating_def.2 fun T a ↦ he.hom_ext fun V U g h W ↦ ?_
   rw [comp_one, comp_lift_assoc]
   exact W.lift_self_comp_eq_one (V := Over.mk h) (g ≫ a)
 
 /-- A strongly alternating morphism is bilinear, for a subcanonical topology. -/
 theorem isBilinear [J.Subcanonical] (he : IsStronglyAlternating J e) : IsBilinear e where
   lift_mul_left {T} a a' b := by
-    obtain ⟨S, hS, hSW⟩ := he.exists_mem_forall (T := T)
-    refine GrothendieckTopology.hom_ext_of_mem hS fun V g hg ↦ ?_
-    obtain ⟨U, h, ⟨W⟩⟩ := hSW g hg
+    refine he.hom_ext fun V U g h W ↦ ?_
     simp only [comp_lift_assoc, comp_mul]
     exact W.lift_mul_left_comp (V := Over.mk h) (g ≫ a) (g ≫ a') (g ≫ b)
   lift_mul_right {T} a b b' := by
-    obtain ⟨S, hS, hSW⟩ := he.exists_mem_forall (T := T)
-    refine GrothendieckTopology.hom_ext_of_mem hS fun V g hg ↦ ?_
-    obtain ⟨U, h, ⟨W⟩⟩ := hSW g hg
+    refine he.hom_ext fun V U g h W ↦ ?_
     simp only [comp_lift_assoc, comp_mul]
     exact W.lift_mul_right_comp (V := Over.mk h) (g ≫ a) (g ≫ b) (g ≫ b')
 
