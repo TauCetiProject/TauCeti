@@ -34,6 +34,11 @@ and their union is `L`. Reduction modulo `pⁿ` identifies `Gal(Kₙ / K)` with 
 reduction of the `p`-adic integer corresponding to `σ`. These identifications for different `n`
 are compatible with restriction of automorphisms and reduction `ℤ / pᵐ ℤ → ℤ / pⁿ ℤ`.
 
+Conversely, the layers are the only finite subextensions of `L / K`: a subextension `M` lies in
+`Kₙ` exactly when `σ ^ (pⁿ)` fixes `M` for every `σ ∈ Γ`, i.e. when the Galois group of `M / K` is
+killed by `pⁿ`, and then `M` is one of `K₀, …, Kₙ`. In particular a subextension whose Galois group
+is killed by `p` is `K` or the first layer `K₁`.
+
 ## Main definitions
 
 * `TauCeti.ZpExtension p K L`: a Galois extension `L / K` with a topological group isomorphism
@@ -50,6 +55,10 @@ are compatible with restriction of automorphisms and reduction `ℤ / pᵐ ℤ �
 * `TauCeti.ZpExtension.fixingSubgroup_layer`: the Galois group of `L / Kₙ` is `Γ ^ (pⁿ)`.
 * `TauCeti.ZpExtension.layer_eq`: the layers do not depend on the isomorphism with `ℤ_p`.
 * `TauCeti.ZpExtension.mem_layer_iff_apply_eq`: `Kₙ` is the field fixed by `γ ^ (pⁿ)`.
+* `TauCeti.ZpExtension.exists_eq_layer`, `TauCeti.ZpExtension.eq_layer_of_finrank_eq`: the finite
+  subextensions of `L / K` are exactly the layers, and `Kₙ` is the only one of degree `pⁿ`.
+* `TauCeti.ZpExtension.le_layer_iff`, `TauCeti.ZpExtension.le_layer_one_iff`: a subextension lies
+  in `Kₙ` exactly when its Galois group is killed by `pⁿ`; one killed by `p` is `K` or `K₁`.
 * `TauCeti.ZpExtension.layerGaloisEquiv_restrictNormal`,
   `TauCeti.ZpExtension.castHom_layerGaloisEquiv_restrictNormal`: the identification of
   `Gal(Kₙ/K)` with `ℤ / pⁿ ℤ` on restrictions, and its compatibility between layers.
@@ -247,6 +256,75 @@ theorem mem_layer_iff_apply_eq {n : ℕ} {x : L} :
   have hmem : E.galEquiv σ ∈ U :=
     hσ ▸ U.mul_mem (U.pow_mem (hU.mpr hx) _) (hm ((mem_padicIntLevel_iff p m).mpr (by simp)))
   simpa using hU.mp hmem
+
+/-! ### The subextensions of the layers -/
+
+include E in
+/-- The Galois group of a `ℤ_p`-extension is commutative. -/
+theorem isMulCommutative : IsMulCommutative Gal(L/K) :=
+  E.galEquiv.toMulEquiv.isMulCommutative.mpr inferInstance
+
+/-- **A subextension lies in the `n`-th layer exactly when it is fixed by all `pⁿ`-th powers**,
+that is, when its Galois group is killed by `pⁿ`. -/
+theorem le_layer_iff {M : IntermediateField K L} {n : ℕ} :
+    M ≤ E.layer n ↔ ∀ σ : Gal(L/K), σ ^ p ^ n ∈ M.fixingSubgroup := by
+  refine ⟨fun h σ ↦ fixingSubgroup_antitone h ?_, fun h x hx ↦ ?_⟩
+  · rw [fixingSubgroup_layer]
+    exact E.mem_layerSubgroup_iff_exists_pow_eq.mpr ⟨σ, rfl⟩
+  · rw [layer, mem_fixedField_iff]
+    intro σ hσ
+    obtain ⟨τ, rfl⟩ := E.mem_layerSubgroup_iff_exists_pow_eq.mp hσ
+    exact (mem_fixingSubgroup_iff _ _).mp (h τ) x hx
+
+/-- **The `n`-th layer is the only subextension of degree `pⁿ`.** -/
+theorem eq_layer_of_finrank_eq {M : IntermediateField K L} {n : ℕ}
+    (h : Module.finrank K M = p ^ n) : M = E.layer n := by
+  have := E.isGalois
+  have := E.isMulCommutative
+  -- `Gal(L/M)` is normal of index `[M : K] = pⁿ`, so it contains every `pⁿ`-th power.
+  refine eq_of_le_of_finrank_eq (E.le_layer_iff.mpr fun σ ↦ ?_) (by rw [h, finrank_layer])
+  rw [← h, finrank_eq_fixingSubgroup_index]
+  exact M.fixingSubgroup.pow_index_mem σ
+
+/-- **The subextensions of the `n`-th layer are the layers `Kₘ` for `m ≤ n`.** -/
+theorem le_layer_iff_exists_eq {M : IntermediateField K L} {n : ℕ} :
+    M ≤ E.layer n ↔ ∃ m ≤ n, M = E.layer m := by
+  refine ⟨fun h ↦ ?_, fun ⟨m, hmn, hM⟩ ↦ hM ▸ E.layer_mono hmn⟩
+  -- The degree of `M` divides `[Kₙ : K] = pⁿ`, so it is a power of `p`.
+  obtain ⟨m, hmn, hm⟩ := (Nat.dvd_prime_pow (Fact.out : p.Prime)).mp
+    (E.finrank_layer n ▸ finrank_dvd_of_le_right h)
+  exact ⟨m, hmn, E.eq_layer_of_finrank_eq hm⟩
+
+/-- **The finite subextensions of a `ℤ_p`-extension are its layers.** -/
+theorem exists_eq_layer (M : IntermediateField K L) [FiniteDimensional K M] :
+    ∃ n, M = E.layer n := by
+  -- The open subgroup `Gal(L/M)` contains some `Γ ^ (pᵐ)`, so `M` lies in `Kₘ`.
+  let U : OpenSubgroup (Multiplicative ℤ_[p]) :=
+    OpenSubgroup.comap E.galEquiv.symm.toMonoidHom (by exact E.galEquiv.symm.continuous)
+      ⟨M.fixingSubgroup, M.fixingSubgroup_isOpen⟩
+  obtain ⟨m, hm⟩ := exists_padicIntLevel_le p U
+  have hle : M ≤ E.layer m := E.le_layer_iff.mpr fun σ ↦ by
+    have hσ : E.galEquiv (σ ^ p ^ m) ∈ U :=
+      hm ((mem_padicIntLevel_iff p m).mpr ⟨(E.galEquiv σ).toAdd, by simp [nsmul_eq_mul]⟩)
+    -- Membership in the preimage `U` unfolds to this by definition.
+    have hσ' : E.galEquiv.symm (E.galEquiv (σ ^ p ^ m)) ∈ M.fixingSubgroup := hσ
+    rwa [ContinuousMulEquiv.symm_apply_apply] at hσ'
+  obtain ⟨n, -, hn⟩ := E.le_layer_iff_exists_eq.mp hle
+  exact ⟨n, hn⟩
+
+/-- **The subextensions of the first layer `K₁` are `K` and `K₁`.** By
+`TauCeti.ZpExtension.le_layer_iff`, these are the subextensions whose Galois group is killed by
+`p`. -/
+theorem le_layer_one_iff {M : IntermediateField K L} :
+    M ≤ E.layer 1 ↔ M = ⊥ ∨ M = E.layer 1 := by
+  rw [le_layer_iff_exists_eq]
+  refine ⟨fun ⟨m, hm, hM⟩ ↦ ?_, ?_⟩
+  · interval_cases m
+    · exact .inl (hM.trans E.layer_zero)
+    · exact .inr hM
+  · rintro (rfl | rfl)
+    · exact ⟨0, zero_le_one, E.layer_zero.symm⟩
+    · exact ⟨1, le_rfl, rfl⟩
 
 /-! ### The Galois groups of the layers -/
 
