@@ -65,59 +65,6 @@ theorem rademacherMoment_partialSum_le [NormedSpace ℝ E] {p : ℝ} (hp : 1 ≤
   exact rademacherMoment_subtype_monotone hp (fun i : ι ↦ D.component i x)
     Finset.inter_subset_left
 
-omit [DecidableEq ι] in
-/-- A component of a finite integer-weighted component sum is its weighted component. -/
-theorem component_sum_zsmul_component (s : Finset ι) (a : s → ℤ) (i : s) (x : E) :
-    D.component i (∑ j : s, a j • D.component j x) = a i • D.component i x := by
-  classical
-  rw [map_sum, Fintype.sum_eq_single i]
-  · simp [D.component_component]
-  · intro j hji
-    have hij : (i : ι) ≠ j := fun h ↦ hji (Subtype.ext h.symm)
-    simp [D.component_component, hij]
-
-omit [DecidableEq ι] in
-/-- A finite projection fixes every integer-weighted sum of its components. -/
-theorem partialSum_sum_zsmul_component (s : Finset ι) (a : s → ℤ) (x : E) :
-    D.partialSum s (∑ i : s, a i • D.component i x) =
-      ∑ i : s, a i • D.component i x := by
-  classical
-  simp [map_sum, D.partialSum_component]
-
-omit [DecidableEq ι] in
-/-- Applying the same finite sign transform twice recovers the finite projection. -/
-theorem sum_units_smul_component_sum_units_smul_component
-    (s : Finset ι) (ε : s → ℤˣ) (x : E) :
-    ∑ i : s, ε i • D.component i (∑ j : s, ε j • D.component j x) =
-      D.partialSum s x := by
-  simp_rw [Units.smul_def, D.component_sum_zsmul_component, smul_smul,
-    ← Units.val_mul, Int.units_mul_self, Units.val_one, one_smul]
-  rw [D.partialSum_apply]
-  exact s.sum_coe_sort (fun i ↦ D.component i x)
-
-omit [DecidableEq ι] in
-/-- A closed-unit-ball coefficient bound controls finite integer-unit sign transforms with
-exactly the same constant. -/
-theorem norm_sum_units_smul_component_le_of_coefficient_bound {C : ℝ≥0}
-    (hC : ∀ (s : Finset ι) (x : E) (a : ι → 𝕜), (∀ i, ‖a i‖ ≤ 1) →
-      ‖∑ i ∈ s, a i • D.component i x‖ ≤ C * ‖D.partialSum s x‖)
-    (s : Finset ι) (x : E) (ε : s → ℤˣ) :
-    ‖∑ i : s, ε i • D.component i x‖ ≤ C * ‖D.partialSum s x‖ := by
-  classical
-  let a : ι → 𝕜 := fun i ↦ if hi : i ∈ s then ((ε ⟨i, hi⟩ : ℤ) : 𝕜) else 1
-  have ha (i : ι) : ‖a i‖ ≤ 1 := by
-    dsimp only [a]
-    split_ifs with hi
-    · rcases Int.units_eq_one_or (ε ⟨i, hi⟩) with h | h <;> simp [h]
-    · simp
-  have heq : ∑ i : s, ε i • D.component i x = ∑ i ∈ s, a i • D.component i x := by
-    rw [← s.sum_coe_sort]
-    apply Finset.sum_congr rfl
-    intro i _
-    simp [a, i.property, Units.smul_def, Int.cast_smul_eq_zsmul]
-  rw [heq]
-  exact hC s x a ha
-
 /-- A uniform finite sign bound gives the reverse randomized estimate with the same
 constant, at every moment of order at least one. -/
 theorem norm_partialSum_le_mul_rademacherMoment_of_sign_bound {p : ℝ} (hp : 1 ≤ p) {C : ℝ≥0}
@@ -128,9 +75,25 @@ theorem norm_partialSum_le_mul_rademacherMoment_of_sign_bound {p : ℝ} (hp : 1 
   classical
   have hinv (ε : s → ℤˣ) :
       ‖D.partialSum s x‖ ≤ C * ‖∑ i : s, ε i • D.component i x‖ := by
+    let a : ι → 𝕜 := Function.extend Subtype.val
+      (fun i : s ↦ ((ε i : ℤ) : 𝕜)) (fun _ ↦ 1)
+    have ha (i : s) : a i = ((ε i : ℤ) : 𝕜) :=
+      Subtype.val_injective.extend_apply _ _ i
+    have hsum (y : E) :
+        (∑ i : s, ε i • D.component i y) = ∑ i ∈ s, a i • D.component i y := by
+      rw [← s.sum_coe_sort]
+      simp only [ha, Int.cast_smul_eq_zsmul, Units.smul_def]
     have h := hC s (∑ j : s, ε j • D.component j x) ε
-    rw [D.sum_units_smul_component_sum_units_smul_component] at h
-    simpa only [Units.smul_def, D.partialSum_sum_zsmul_component] using h
+    simp_rw [hsum] at h
+    rw [D.sum_smul_component_sum_smul_component, D.partialSum_sum_smul_component] at h
+    have heq : ∑ i ∈ s, (a i * a i) • D.component i x = D.partialSum s x := by
+      rw [D.partialSum_apply]
+      apply Finset.sum_congr rfl
+      intro i hi
+      simp only [ha ⟨i, hi⟩, ← Int.cast_mul, ← Units.val_mul, Int.units_mul_self,
+        Units.val_one, Int.cast_one, one_smul]
+    rw [heq, ← hsum] at h
+    exact h
   have havg := Finset.expect_le_expect (s := Finset.univ) fun ε _ ↦ hinv ε
   rw [Finset.expect_const Finset.univ_nonempty, ← Finset.mul_expect,
     ← rademacherMoment_one] at havg
