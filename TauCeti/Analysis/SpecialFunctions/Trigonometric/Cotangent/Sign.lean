@@ -50,6 +50,7 @@ theorem cot_one_lt_one : cot 1 < 1 := by
     (by linarith [pi_lt_four])
 
 /-- `cot (π/3) = √3/3`, the counterpart of Mathlib's `Real.tan_pi_div_three`. -/
+@[simp]
 theorem cot_pi_div_three : cot (π / 3) = √3 / 3 := by
   rw [cot_eq_cos_div_sin, cos_pi_div_three, sin_pi_div_three,
     div_div_div_cancel_right₀ two_ne_zero, sqrt_div_self']
