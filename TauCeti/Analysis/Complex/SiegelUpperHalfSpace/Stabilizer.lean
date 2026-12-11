@@ -27,8 +27,9 @@ injective on every stabilizer, and the principal congruence subgroup `Γ_g(N)` a
 `H_g`. On the family of principally polarized complex tori over `H_g`, this is the statement that
 a symplectic level-`N` structure with `N ≥ 3` removes all automorphisms.
 
-The bound `N ≥ 3` is sharp: at level two, `-1 ∈ Sp_{2g}(ℤ)` reduces to the identity modulo `2`
-and acts trivially on `H_g`, so it fixes every point and lies in `Γ_g(2)`.
+The bound `N ≥ 3` is sharp for `g ≥ 1`: at level two, `-1 ∈ Sp_{2g}(ℤ)` reduces to the identity
+modulo `2` and acts trivially on `H_g`, so it fixes every point and lies in `Γ_g(2)`; it is
+nontrivial exactly when `g ≥ 1`.
 
 ## Main results
 
@@ -46,7 +47,7 @@ and acts trivially on `H_g`, so it fixes every point and lies in `Γ_g(2)`.
   `Γ_g(N)` fixing a point of `H_g` is the identity.
 * `TauCeti.SiegelUpperHalfSpace.smul_eq_self_of_coe_eq_neg_one`,
   `TauCeti.SiegelUpperHalfSpace.exists_ne_one_map_two_eq_one_forall_smul_eq_self`: `-1` acts
-  trivially, so at level two a nontrivial element of `Γ_g(2)` fixes every point.
+  trivially, so for `g ≥ 1` at level two a nontrivial element of `Γ_g(2)` fixes every point.
 
 ## References
 
