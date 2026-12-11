@@ -19,7 +19,9 @@ This permits constructing rearrangements by successively appending finite blocks
 
 public section
 
-namespace List
+open List
+
+namespace TauCeti.List
 
 /-- Nested duplicate-free lists of unbounded length covering a type extend to a bijective
 enumeration, preserving every entry of every list. -/
@@ -52,4 +54,4 @@ theorem exists_equiv_of_prefix {α : Type*} (l : ℕ → List α)
     exact ⟨i, (hf n i hi).trans hia⟩
   exact ⟨Equiv.ofBijective f ⟨hinj, hsurj⟩, hf⟩
 
-end List
+end TauCeti.List

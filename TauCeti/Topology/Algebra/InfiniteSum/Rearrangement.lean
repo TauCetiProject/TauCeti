@@ -113,7 +113,7 @@ theorem exists_equiv_not_cauchySeq_sum_range_of_not_cauchySeq_finset
     exact hf (hasSum_fintype f).cauchySeq
   let a : ℕ ≃ ι := Classical.choice inferInstance
   obtain ⟨V, hV, l, hn, hp, hlen, hc, hbad⟩ := exists_bad_prefix_lists a hf
-  obtain ⟨e, he⟩ := List.exists_equiv_of_prefix l hp hn
+  obtain ⟨e, he⟩ := TauCeti.List.exists_equiv_of_prefix l hp hn
     (fun k ↦ ⟨k + 1, (Nat.lt_succ_self k).trans_le (hlen _)⟩) (fun i ↦ by
       obtain ⟨n, rfl⟩ := a.surjective i
       exact ⟨n + 1, hc n⟩)
