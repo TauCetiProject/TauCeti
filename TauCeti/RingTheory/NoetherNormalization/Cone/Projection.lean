@@ -26,8 +26,9 @@ the affine chart `Λ 0 = 1`. We establish:
   over its affine projection coordinates.
 * `TauCeti.exists_fiber_aeval_ne_zero`, `TauCeti.exists_fiber_aeval_ne_zero_of_isAlgebraic`: over
   an infinite field `k`, with no Noether normalization hypothesis, a polynomial whose value at `w`
-  is nonzero and algebraic over the affine projection stays nonzero on the entire fiber of the
-  cone of `w` (`TauCeti.LiesOnCone k w`) above `[1 : q]` for some `q : Fin n → k`.
+  is nonzero and algebraic over the affine projection stays nonzero at every field-valued point
+  of the fiber of the cone of `w` (`TauCeti.LiesOnCone k w`) above `[1 : q]`, for some
+  `q : Fin n → k`.
 
 ## References
 
@@ -78,6 +79,23 @@ theorem IsNoetherNormalization.isIntegral_adjoin_succ {K : Type w} [Field K] [Al
   (isNoetherNormalization_iff.mp hΛ).right K v hv _
     (Fin.cases (hv₀.symm ▸ one_mem _) fun j ↦ Algebra.subset_adjoin ⟨j, rfl⟩) i
 
+/-- Evaluating `P.eval₂ (aeval fun j ↦ Λ j.succ (X)) b` at a point `u` evaluates `P` at the
+affine coordinates `Λ j.succ (u)` and at `aeval u b`. -/
+private theorem aeval_eval₂_aeval_succ {B : Type*} [CommRing B] [Algebra k B]
+    (P : Polynomial (MvPolynomial (Fin n) k)) (b : MvPolynomial ι k) (u : ι → B) :
+    aeval u (P.eval₂ (aeval fun j : Fin n ↦ ∑ i, Λ j.succ i • X i).toRingHom b) =
+      P.eval₂ (aeval fun j : Fin n ↦ ∑ i, Λ j.succ i • u i).toRingHom (aeval u b) := by
+  -- an algebra map commutes with `eval₂`, and composing with `aeval` substitutes
+  have hcomp :
+      (aeval (R := k) u).toRingHom.comp
+        (aeval fun j : Fin n ↦ ∑ i, Λ j.succ i • (X i : MvPolynomial ι k)).toRingHom =
+      (aeval (R := k) fun j : Fin n ↦ ∑ i, Λ j.succ i • u i).toRingHom := by
+    refine RingHom.ext fun x ↦ ?_
+    simp only [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, comp_aeval_apply]
+    exact congrArg (aeval · x) (funext fun j ↦ by simp [map_sum, map_smul])
+  rw [← hcomp]
+  exact Polynomial.hom_eval₂ P _ (aeval u).toRingHom b
+
 end AlgebraicIndependence
 
 universe u
@@ -98,31 +116,28 @@ theorem exists_fiber_aeval_ne_zero (hw₀ : ∑ i, Λ 0 i • w i = 1) (b : MvPo
   let Lform (j : Fin (n + 1)) : MvPolynomial ι k := ∑ i, Λ j i • X i
   have hL₀ : (Lform 0).IsHomogeneous 1 := by
     simpa using (mem_homogeneousSubmodule 1 _).mp (sum_smul_X_pow_mem_homogeneousSubmodule (Λ 0) 1)
-  let Q : MvPolynomial ι k := P.eval₂ (aeval (R := k) (fun j : Fin n ↦ Lform j.succ)).toRingHom b
+  let Q : MvPolynomial ι k :=
+    P.eval₂ (aeval fun j : Fin n ↦ ∑ i, Λ j.succ i • (X i : MvPolynomial ι k)).toRingHom b
   let G : MvPolynomial ι k := Q.homogenizeWith (Lform 0) Q.totalDegree
   have hG : G.IsHomogeneous Q.totalDegree := isHomogeneous_homogenizeWith hL₀
   have hGw : aeval w G = 0 := by
-    rw [apply_homogenizeWith_eq_of_map_eq_one _ (by simp [Lform, hw₀]) le_rfl, ← hP]
-    simp only [Q, Polynomial.eval₂_eq_sum_range, map_sum, map_mul, map_pow]
-    refine Finset.sum_congr rfl fun m _ ↦ congrArg (· * aeval w b ^ m) ?_
-    simp only [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, comp_aeval_apply]
-    exact congrArg (aeval · (P.coeff m)) (funext fun j ↦ by simp [Lform, map_sum, map_smul])
+    rw [apply_homogenizeWith_eq_of_map_eq_one _ (by simp [Lform, hw₀]) le_rfl,
+      aeval_eval₂_aeval_succ]
+    exact hP
   refine ⟨q, fun {K} _ _ v hv hv₀ hqv hbv ↦ ?_⟩
   have hGv : aeval v G = 0 := (liesOnCone_iff.mp hv) G Q.totalDegree hG hGw
   have hGv_eval : aeval v G = algebraMap k K (MvPolynomial.eval q (P.coeff 0)) := by
-    rw [apply_homogenizeWith_eq_of_map_eq_one _ (by simp [Lform, hv₀]) le_rfl]
-    simp only [Q, Polynomial.eval₂_eq_sum_range, map_sum, map_mul, map_pow, hbv]
-    rw [Finset.sum_range_succ']
-    simp only [pow_zero, mul_one, zero_pow (Nat.succ_ne_zero _), mul_zero, Finset.sum_const_zero,
-      zero_add, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, comp_aeval_apply]
-    have hq_comp : (fun j : Fin n ↦ aeval v (Lform j.succ)) = algebraMap k K ∘ q :=
-      funext fun j ↦ by simp [Lform, map_sum, map_smul, hqv j]
-    rw [hq_comp, aeval_algebraMap_apply, MvPolynomial.aeval_eq_eval]
+    rw [apply_homogenizeWith_eq_of_map_eq_one _ (by simp [Lform, hv₀]) le_rfl,
+      aeval_eval₂_aeval_succ, hbv, Polynomial.eval₂_at_zero]
+    have hq_comp : (fun j : Fin n ↦ ∑ i, Λ j.succ i • v i) = algebraMap k K ∘ q := funext hqv
+    rw [hq_comp, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, aeval_algebraMap_apply,
+      MvPolynomial.aeval_eq_eval]
   exact hq ((algebraMap k K).injective (by rw [← hGv_eval, hGv, map_zero]))
 
 /-- Over an infinite field `k`, if `A` is a domain, `aeval w b ≠ 0`, and `aeval w b` is algebraic
 over `MvPolynomial (Fin n) k` acting via `X j ↦ ∑ i, Λ j.succ i • w i` (with `Λ 0 (w) = 1`), then
-`aeval v b ≠ 0` on the entire fiber of the cone of `w` over `[1 : q]` for some `q`. -/
+`aeval v b ≠ 0` at every field-valued point `v` on the cone of `w` over `[1 : q]`, for some
+`q`. -/
 theorem exists_fiber_aeval_ne_zero_of_isAlgebraic [IsDomain A] [Algebra (MvPolynomial (Fin n) k) A]
     [IsScalarTower k (MvPolynomial (Fin n) k) A] (hw₀ : ∑ i, Λ 0 i • w i = 1)
     (hmap : ∀ j : Fin n, algebraMap (MvPolynomial (Fin n) k) A (X j) = ∑ i, Λ j.succ i • w i)

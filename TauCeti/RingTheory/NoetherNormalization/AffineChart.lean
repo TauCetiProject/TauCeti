@@ -23,9 +23,9 @@ The universal coordinates `ConeAffineChart.coord g hg` satisfy `coord g hg i = 1
 cone of `g` (`liesOnCone_coord`). The chart specializes uniquely
 (`ConeAffineChart.specialize`, `specialize_unique`) to every tuple `w : ι → B` on the homogeneous
 cone `TauCeti.LiesOnCone k g` with `w i` a unit, and specializing to `g` itself is an injective
-`k`-algebra embedding into `A` (`specialize_self_injective`). Lifting via
-`MvPolynomial.coneChartHomogenize` represents every quotient class up to a unit on all
-specializations (`associated_aeval_coneChartHomogenize_mk`), spreading basic open nonvanishing
+`k`-algebra embedding into `A` (`specialize_self_injective`). Lifting via the homogenization
+`P.homogenizeWith (X i) P.totalDegree` represents every quotient class up to a unit on all
+specializations (`associated_aeval_homogenizeWith_X_mk`), spreading basic open nonvanishing
 conditions out to homogeneous unit conditions on the cone (`exists_homogeneous_isUnit_specialize`).
 
 ## References
@@ -105,9 +105,9 @@ variable {B : Type*} [CommSemiring B] [Algebra k B] {g : ι → A} {i : ι} (hg 
 sending `⟦P⟧` to `P ((w i)⁻¹ • w)`. -/
 noncomputable def specialize : ConeAffineChart k g hg →ₐ[k] B :=
   Ideal.Quotient.liftₐ _ (coneChartEval k w hwi) fun P hP ↦
-    (associated_aeval_coneChartHomogenize hwi P).eq_zero_iff.mp <|
-      (liesOnCone_iff.mp hw) _ _ (isHomogeneous_coneChartHomogenize i P) <|
-        (associated_aeval_coneChartHomogenize hg P).eq_zero_iff.mpr hP
+    (associated_aeval_homogenizeWith_X hwi P).eq_zero_iff.mp <|
+      (liesOnCone_iff.mp hw) _ _ (isHomogeneous_homogenizeWith (isHomogeneous_X k i)) <|
+        (associated_aeval_homogenizeWith_X hg P).eq_zero_iff.mpr hP
 
 @[simp]
 theorem specialize_mk (P : MvPolynomial ι k) :
@@ -136,13 +136,13 @@ theorem specialize_unique {φ : ConeAffineChart k g hg →ₐ[k] B}
       _ = coneChartEval k w hwi (X l) := (coneChartEval_X w hwi l).symm
   exact (AlgHom.congr_fun hcomp P).trans (specialize_mk hg hw hwi P).symm
 
-/-- On every specialization `w` with `w i` a unit, `aeval w (coneChartHomogenize i P)` is
-associated to `specialize hg hw hwi (Ideal.Quotient.mk _ P)`. -/
-theorem associated_aeval_coneChartHomogenize_mk (P : MvPolynomial ι k) :
-    Associated (aeval w (coneChartHomogenize i P))
+/-- On every specialization `w` with `w i` a unit, `aeval w (P.homogenizeWith (X i) P.totalDegree)`
+is associated to `specialize hg hw hwi (Ideal.Quotient.mk _ P)`. -/
+theorem associated_aeval_homogenizeWith_X_mk (P : MvPolynomial ι k) :
+    Associated (aeval w (P.homogenizeWith (X i) P.totalDegree))
       (specialize hg hw hwi (Ideal.Quotient.mk _ P)) := by
   rw [specialize_mk]
-  exact associated_aeval_coneChartHomogenize hwi P
+  exact associated_aeval_homogenizeWith_X hwi P
 
 end Specialize
 
@@ -164,16 +164,17 @@ theorem exists_homogeneous_isUnit_specialize {g : ι → A} {i : ι} (hg : IsUni
       ∀ {C : Type*} [CommSemiring C] [Algebra k C] {w : ι → C} (hw : LiesOnCone k g w),
         IsUnit (aeval w P) → ∃ hwi : IsUnit (w i), IsUnit (specialize hg hw hwi b) := by
   obtain ⟨Q, rfl⟩ := Ideal.Quotient.mk_surjective b
-  refine ⟨coneChartHomogenize i Q * X i, Q.totalDegree + 1,
-    (isHomogeneous_coneChartHomogenize i Q).mul (isHomogeneous_X k i), ?_, fun hw hP ↦ ?_⟩
+  refine ⟨Q.homogenizeWith (X i) Q.totalDegree * X i, Q.totalDegree + 1,
+    (isHomogeneous_homogenizeWith (isHomogeneous_X k i)).mul (isHomogeneous_X k i), ?_,
+    fun hw hP ↦ ?_⟩
   · rw [map_mul, aeval_X]
     have h_ne : specialize hg (liesOnCone_refl g) hg (Ideal.Quotient.mk _ Q) ≠ 0 :=
       fun h ↦ hb (specialize_self_injective hg (h.trans (map_zero _).symm))
-    have h_assoc := associated_aeval_coneChartHomogenize_mk hg (liesOnCone_refl g) hg Q
+    have h_assoc := associated_aeval_homogenizeWith_X_mk hg (liesOnCone_refl g) hg Q
     exact fun h ↦ (h_assoc.ne_zero_iff.mpr h_ne) (hg.mul_left_eq_zero.mp h)
   · rw [map_mul, aeval_X, IsUnit.mul_iff] at hP
     exact ⟨hP.right,
-      (associated_aeval_coneChartHomogenize_mk hg hw hP.right Q).isUnit_iff.mp hP.left⟩
+      (associated_aeval_homogenizeWith_X_mk hg hw hP.right Q).isUnit_iff.mp hP.left⟩
 
 end ConeAffineChart
 
