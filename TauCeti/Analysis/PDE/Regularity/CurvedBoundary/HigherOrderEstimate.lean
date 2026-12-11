@@ -363,13 +363,10 @@ theorem exists_value_eq_value_restrictL_and_norm_le_of_contDiff_graph (m : ℕ)
   obtain ⟨U', U, L, ν, c₀, hΦ, hΨ, hν, himage, hx₀U', hx₀H, hΦx₀⟩ :=
     exists_isChangeOfVariables_halfSpace_of_contDiff_graph (by omega) hh₀ hr₀ hγ0
       (by exact_mod_cast hγ : ContDiff ℝ (m + 2 : ℕ) γ) hgraph
+  obtain ⟨hΨΦ, hΦΨ, hΦc, hΨc⟩ := leftInverse_and_continuous_graphFlattening_conj e hγ.continuous
   have h := exists_value_eq_value_restrictL_and_norm_le_of_isChangeOfVariables (mu := mu)
     (W := W) m hΦ hΨ
-    (fun x => by simp [-graphFlattening_apply, -graphFlattening_symm_apply])
-    (fun y => by simp [-graphFlattening_apply, -graphFlattening_symm_apply])
-    (e.symm.continuous.comp ((graphFlattening γ _).symm.continuous.comp e.continuous))
-    (e.symm.continuous.comp ((graphFlattening γ _).continuous.comp e.continuous)) hν himage
-    hx₀U' hx₀H (by rwa [hΦx₀]) lam Lam A
+    hΨΦ hΦΨ hΦc hΨc hν himage hx₀U' hx₀H (by rwa [hΦx₀]) lam Lam A
   rwa [hΦx₀] at h
 
 /-- **The interior piece of the global `H^{m+2}` estimate.** For `x ∈ Ω` there are a ball `V`
@@ -539,9 +536,7 @@ depending only on `Ω`, `W`, `m`, `λ`, `Λ` and `A`, such that every weak solut
 
 Gårding's inequality applied to the equation tested against `u` bounds `‖u‖_{H¹}` by
 `(2 / λ) ‖F‖_{L²} + ‖u‖_{L²}`
-(`TauCeti.PDE.UniformlyEllipticOn.norm_le_of_isWeakSolutionDirichlet_of_norm_le`). The `L²` norm
-of `u` cannot be dropped in this generality, since the estimate does not see whether `u` is
-unique. -/
+(`TauCeti.PDE.UniformlyEllipticOn.norm_le_of_isWeakSolutionDirichlet_of_norm_le`). -/
 theorem exists_value_eq_value_and_norm_le_norm_value_of_contDiff_graph [Nonempty ι]
     (hΩ : Bornology.IsBounded (Omega : Set (EuclideanSpace ℝ ι))) (m : ℕ)
     (hbdry : ∀ x ∈ frontier (Omega : Set (EuclideanSpace ℝ ι)),
@@ -566,18 +561,19 @@ theorem exists_value_eq_value_and_norm_le_norm_value_of_contDiff_graph [Nonempty
   obtain ⟨w, hw, hwle⟩ := hest ha hdiff hA hu0 hu
   refine ⟨w, hw, hwle.trans ?_⟩
   -- Gårding's inequality, with no lower-order terms.
-  have hu_le : ‖u‖ ≤ 2 / lam * (‖Wkp.value m F‖ + (lam / 2 + |(0 : ℝ)| + 0 ^ 2 / (2 * lam)) *
-      ‖W1p.value u‖) :=
-    ha.norm_le_of_isWeakSolutionDirichlet_of_norm_le (u := ⟨u, hu0⟩) (b := 0) (c := 0)
-      ((continuousOn_pi.2 fun i => continuousOn_pi.2 fun j =>
-        (hdiff i j).continuousOn.mono (subset_closure.trans hW)).aestronglyMeasurable
-          Omega.isOpen.measurableSet)
-      aestronglyMeasurable_const aestronglyMeasurable_const (by simp) (by simp)
-      ((isWeakSolutionDirichlet_iff _ _).2 hu)
+  have hu_le : ‖u‖ ≤ 2 / lam * ‖Wkp.value m F‖ + ‖W1p.value u‖ := by
+    have h : ‖u‖ ≤ 2 / lam * (‖Wkp.value m F‖ + (lam / 2 + |(0 : ℝ)| + 0 ^ 2 / (2 * lam)) *
+        ‖W1p.value u‖) :=
+      ha.norm_le_of_isWeakSolutionDirichlet_of_norm_le (u := ⟨u, hu0⟩) (b := 0) (c := 0)
+        ((continuousOn_pi.2 fun i => continuousOn_pi.2 fun j =>
+          (hdiff i j).continuousOn.mono (subset_closure.trans hW)).aestronglyMeasurable
+            Omega.isOpen.measurableSet)
+        aestronglyMeasurable_const aestronglyMeasurable_const (by simp) (by simp)
+        ((isWeakSolutionDirichlet_iff _ _).2 hu)
+    convert h using 1
+    field_simp
+    ring
   have hF := Wkp.norm_value_le m F
-  have h2 : 2 / lam * (lam / 2) = 1 := by field_simp
-  rw [abs_zero, add_zero, zero_pow two_ne_zero, zero_div, add_zero, mul_add, ← mul_assoc, h2,
-    one_mul] at hu_le
   rw [abs_of_pos hlam]
   calc C * (‖u‖ + ‖F‖) ≤ C * (2 / lam * ‖F‖ + ‖W1p.value u‖ + ‖F‖) := by
         gcongr

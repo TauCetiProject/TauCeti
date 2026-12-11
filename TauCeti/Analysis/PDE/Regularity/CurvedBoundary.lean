@@ -447,13 +447,10 @@ theorem UniformlyEllipticOn.exists_lowerOrder_eq_restrictL_of_locallyLipschitz_f
   have hγ1 : ContDiff ℝ 1 γ := contDiff_one_iff_fderiv.2 ⟨hγ, hDγ.continuous⟩
   obtain ⟨U', U, L, ν, c₀, hΦ, hΨ, hν, himage, hx₀U', hx₀H, hΦx₀⟩ :=
     exists_isChangeOfVariables_halfSpace_of_contDiff_graph le_rfl hh₀ hr₀ hγ0 hγ1 hgraph
+  obtain ⟨hΨΦ, hΦΨ, hΦc, hΨc⟩ := leftInverse_and_continuous_graphFlattening_conj e hγ.continuous
   have h := exists_lowerOrder_eq_restrictL_of_isChangeOfVariables hΦ hΨ
     (locallyLipschitz_fderiv_graphFlattening_conj hγ hDγ).locallyLipschitzOn
-    (fun x => by simp [-graphFlattening_apply, -graphFlattening_symm_apply])
-    (fun y => by simp [-graphFlattening_apply, -graphFlattening_symm_apply])
-    (e.symm.continuous.comp ((graphFlattening γ hγ.continuous).symm.continuous.comp e.continuous))
-    (e.symm.continuous.comp ((graphFlattening γ hγ.continuous).continuous.comp e.continuous)) hν
-    himage hx₀U' hx₀H (by rwa [hΦx₀]) ha hK hb hc hu hu0
+    hΨΦ hΦΨ hΦc hΨc hν himage hx₀U' hx₀H (by rwa [hΦx₀]) ha hK hb hc hu hu0
   rwa [hΦx₀] at h
 
 /-- **The flat side of a straightening chart, uniformly in the coefficient.** Let `Φ` and `Ψ` be
@@ -635,14 +632,11 @@ theorem exists_lowerOrder_eq_restrictL_and_norm_le_of_locallyLipschitz_fderiv_gr
   have hγ1 : ContDiff ℝ 1 γ := contDiff_one_iff_fderiv.2 ⟨hγ, hDγ.continuous⟩
   obtain ⟨U', U, L, ν, c₀, hΦ, hΨ, hν, himage, hx₀U', hx₀H, hΦx₀⟩ :=
     exists_isChangeOfVariables_halfSpace_of_contDiff_graph le_rfl hh₀ hr₀ hγ0 hγ1 hgraph
+  obtain ⟨hΨΦ, hΦΨ, hΦc, hΨc⟩ := leftInverse_and_continuous_graphFlattening_conj e hγ.continuous
   have h := exists_lowerOrder_eq_restrictL_and_norm_le_of_isChangeOfVariables (mu := mu) (W := W)
     hΦ hΨ
     (locallyLipschitz_fderiv_graphFlattening_conj hγ hDγ).locallyLipschitzOn
-    (fun x => by simp [-graphFlattening_apply, -graphFlattening_symm_apply])
-    (fun y => by simp [-graphFlattening_apply, -graphFlattening_symm_apply])
-    (e.symm.continuous.comp ((graphFlattening γ hγ.continuous).symm.continuous.comp e.continuous))
-    (e.symm.continuous.comp ((graphFlattening γ hγ.continuous).continuous.comp e.continuous)) hν
-    himage hx₀U' hx₀H (by rwa [hΦx₀]) lam Lam K
+    hΨΦ hΦΨ hΦc hΨc hν himage hx₀U' hx₀H (by rwa [hΦx₀]) lam Lam K
   rwa [hΦx₀] at h
 
 end Local
@@ -1057,12 +1051,9 @@ theorem UniformlyEllipticOn.exists_value_eq_value_restrictL_of_contDiff_graph (m
   obtain ⟨U', U, L, ν, c₀, hΦ, hΨ, hν, himage, hx₀U', hx₀H, hΦx₀⟩ :=
     exists_isChangeOfVariables_halfSpace_of_contDiff_graph (by omega) hh₀ hr₀ hγ0
       (by exact_mod_cast hγ : ContDiff ℝ (m + 2 : ℕ) γ) hgraph
+  obtain ⟨hΨΦ, hΦΨ, hΦc, hΨc⟩ := leftInverse_and_continuous_graphFlattening_conj e hγ.continuous
   have h := exists_value_eq_value_restrictL_of_isChangeOfVariables m hΦ hΨ
-    (fun x => by simp [-graphFlattening_apply, -graphFlattening_symm_apply])
-    (fun y => by simp [-graphFlattening_apply, -graphFlattening_symm_apply])
-    (e.symm.continuous.comp ((graphFlattening γ _).symm.continuous.comp e.continuous))
-    (e.symm.continuous.comp ((graphFlattening γ _).continuous.comp e.continuous)) hν himage
-    hx₀U' hx₀H (by rwa [hΦx₀]) ha hdiff hu hu0
+    hΨΦ hΦΨ hΦc hΨc hν himage hx₀U' hx₀H (by rwa [hΦx₀]) ha hdiff hu hu0
   rwa [hΦx₀] at h
 
 /-- `H^{m+2}` regularity up to a `C^{m+2}` boundary for the principal equation `-∂ᵢ(aⁱʲ ∂ⱼu) = F`,

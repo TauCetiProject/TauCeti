@@ -65,6 +65,8 @@ compactness, which bounds those of the shear.
 * `TauCeti.exists_isChangeOfVariables_halfSpace_of_contDiff_graph`: the flattening chart fixes the
   boundary point, which lies in the closure of the flat half-space, and maps the part of a
   neighbourhood in that half-space onto the domain near the boundary point.
+* `TauCeti.leftInverse_and_continuous_graphFlattening_conj`: that chart and its inverse are
+  continuous and mutually inverse.
 * `TauCeti.locallyLipschitz_fderiv_graphFlattening_conj`: for a `C^{1,1}` height, the inverse of
   that chart has a locally Lipschitz derivative.
 * `TauCeti.mapsTo_closure_of_image_eq` and `TauCeti.mapsTo_setOf_le_inner_of_image_eq`: a
@@ -457,6 +459,26 @@ theorem exists_isChangeOfVariables_halfSpace_of_contDiff_graph [FiniteDimensiona
   · exact (hHν _).1 (by simpa using half_pos hε)
   · rw [dist_comm, e.symm.dist_map, dist_zero_right]
     simpa [WithLp.prod_norm_eq_of_L2, abs_of_pos hε] using half_lt_self hε
+
+omit [FiniteDimensional ℝ E] in
+/-- **The flattening chart is a homeomorphism.** For rigid coordinates `e : F ≃ ℝ × E` and the
+graph flattening `G` of a continuous `γ`, the maps `Φ = e⁻¹ ∘ G⁻¹ ∘ e` and `Ψ = e⁻¹ ∘ G ∘ e` of
+`TauCeti.exists_isChangeOfVariables_halfSpace_of_contDiff_graph` are mutually inverse and
+continuous. -/
+theorem leftInverse_and_continuous_graphFlattening_conj (e : F ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E))
+    {γ : E → ℝ} (hγ : Continuous γ) :
+    Function.LeftInverse (e.symm ∘ graphFlattening γ hγ ∘ e)
+        (e.symm ∘ (graphFlattening γ hγ).symm ∘ e) ∧
+      Function.RightInverse (e.symm ∘ graphFlattening γ hγ ∘ e)
+        (e.symm ∘ (graphFlattening γ hγ).symm ∘ e) ∧
+      Continuous (e.symm ∘ (graphFlattening γ hγ).symm ∘ e) ∧
+      Continuous (e.symm ∘ graphFlattening γ hγ ∘ e) :=
+  ⟨fun x => by simp only [Function.comp_apply, e.apply_symm_apply, Homeomorph.apply_symm_apply,
+      e.symm_apply_apply],
+    fun y => by simp only [Function.comp_apply, e.apply_symm_apply, Homeomorph.symm_apply_apply,
+      e.symm_apply_apply],
+    e.symm.continuous.comp ((graphFlattening γ hγ).symm.continuous.comp e.continuous),
+    e.symm.continuous.comp ((graphFlattening γ hγ).continuous.comp e.continuous)⟩
 
 omit [FiniteDimensional ℝ E] in
 /-- **Flattening a `C^{1,1}` graph has a locally Lipschitz derivative.** If `γ` is differentiable
