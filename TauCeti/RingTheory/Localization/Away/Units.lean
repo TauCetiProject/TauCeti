@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.GroupWithZero.Associated
 public import Mathlib.RingTheory.Localization.Away.Basic
+public import Mathlib.RingTheory.Multiplicity
 import TauCeti.GroupTheory.MonoidLocalization.Away
 
 /-!
@@ -20,7 +21,9 @@ element `x` of `Localization.Away f` is a unit if and only if clearing a power `
 
 In particular, for a regular prime `p`, an element not divisible by `p` is already a unit if it
 becomes a unit after inverting `p`, allowing invertibility off a regular prime divisor to descend
-to the original ring.
+to the original ring. In a domain, two elements with the same finite multiplicity of a prime `p`
+are associated as soon as they become associated after inverting `p`: the only new units are
+powers of `p`, which comparing multiplicities rules out.
 
 ## Main results
 
@@ -31,6 +34,9 @@ to the original ring.
 * `IsLocalization.Away.exists_unit_mul_zpow_of_prime` and
   `IsLocalization.Away.isUnit_iff_exists_unit_mul_zpow_of_prime`: the units of a localization away
   from a regular prime `p` are the `u * p ^ k` with `u ∈ Rˣ` and `k ∈ ℤ`.
+* `Prime.associated_iff_associated_algebraMap_and_emultiplicity_eq`: in a domain, `f` and `g` are
+  associated exactly when they are associated after inverting a prime `p` and have the same
+  multiplicity of `p`, provided that multiplicity is finite.
 -/
 
 public section
@@ -83,3 +89,46 @@ theorem isUnit_iff_exists_unit_mul_zpow_of_prime (p : R) [IsLocalization.Away p 
     (IsLocalization.toLocalizationMap (Submonoid.powers p) S) hp hreg
 
 end IsLocalization.Away
+
+namespace Prime
+
+variable {R : Type*} [CommSemiring R] [IsDomain R] {p : R}
+
+/-- In a domain, two elements are associated exactly when they become associated after inverting
+a prime `p` and have the same multiplicity of `p`, provided that multiplicity is finite. The
+finiteness is needed: in a domain where some nonzero `f` is divisible by every power of `p`, the
+elements `f` and `p * f` have the same infinite multiplicity and are associated after inverting
+`p`, but `p` is not a unit. -/
+theorem associated_iff_associated_algebraMap_and_emultiplicity_eq (hp : Prime p)
+    (S : Type*) [CommSemiring S] [Algebra R S] [IsLocalization.Away p S] {f g : R}
+    (hf : FiniteMultiplicity p f) :
+    Associated f g ↔ Associated (algebraMap R S f) (algebraMap R S g) ∧
+      emultiplicity p f = emultiplicity p g := by
+  refine ⟨fun h ↦ ⟨h.map (algebraMap R S), emultiplicity_eq_of_associated_right h⟩,
+    fun ⟨⟨x, hx⟩, hfg⟩ ↦ ?_⟩
+  obtain ⟨u, k, rfl⟩ := IsLocalization.Away.exists_unit_mul_zpow_of_prime p hp
+    (IsRegular.of_ne_zero hp.ne_zero).left x
+  -- Write `k = a - b` and clear the denominator `p ^ b`, which gives `f * u * p ^ a = g * p ^ b`.
+  obtain ⟨a, b, rfl⟩ : ∃ a b : ℕ, k = a - b := ⟨k.toNat, (-k).toNat, by omega⟩
+  set q := (IsLocalization.Away.algebraMap_isUnit (S := S) p).unit
+  have hq : (q ^ ((a : ℤ) - b) : Sˣ) * q ^ b = q ^ a := by
+    rw [zpow_sub, zpow_natCast, zpow_natCast, inv_mul_cancel_right]
+  have hq' := congrArg Units.val hq
+  simp only [Units.val_mul, Units.val_pow_eq_pow_val, q, IsUnit.unit_spec] at hq'
+  have key : f * u * p ^ a = g * p ^ b := by
+    have heq : algebraMap R S (f * u * p ^ a) = algebraMap R S (g * p ^ b) := by
+      rw [map_mul, map_mul, map_mul, map_pow, map_pow, ← hq', ← hx]
+      simp [q, mul_assoc, mul_comm, mul_left_comm]
+    obtain ⟨n, hn⟩ := IsLocalization.Away.exists_of_eq p heq
+    exact mul_left_cancel₀ (pow_ne_zero n hp.ne_zero) hn
+  -- Comparing multiplicities of `p` on both sides forces `a = b`.
+  have hab : a = b := by
+    have := congrArg (emultiplicity p) key
+    rw [emultiplicity_mul hp, emultiplicity_mul hp, emultiplicity_mul hp,
+      emultiplicity_of_unit_right hp.not_isUnit, emultiplicity_pow_self_of_prime hp,
+      emultiplicity_pow_self_of_prime hp, add_zero, ← hfg, hf.emultiplicity_eq_multiplicity] at this
+    exact_mod_cast ENat.add_right_injective_of_ne_top (ENat.natCast_ne_top _) this
+  subst hab
+  exact ⟨u, mul_right_cancel₀ (pow_ne_zero a hp.ne_zero) key⟩
+
+end Prime
