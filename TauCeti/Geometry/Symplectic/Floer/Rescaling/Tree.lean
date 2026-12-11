@@ -28,6 +28,8 @@ scales `ε'ₙ → 0⁺` and centres `s'ₙ → w₀` of the rescaled plane, a f
 points, a map `v` of the plane with a limit `q` at infinity, and masses `m'` on `Z`, such that,
 for the composed rescalings `u'ₙ(w) = uₙ(sₙ + εₙ s'ₙ + εₙ ε'ₙ w)`,
 
+* eventually, the energy of `uₙ` over the disc of radius `εₙ ε'ₙ` about `sₙ + εₙ s'ₙ`, which
+  `u'ₙ` reads as the unit disc, is a fixed amount `a` (the normalisation of the soft rescaling);
 * `v` is a finite-area `J₀`-holomorphic sphere: it is `C¹` and `J₀`-holomorphic on the plane, its
   area density is integrable, and its expression `y ↦ v(y⁻¹)` in the chart at infinity, filled
   with `q` at `0`, is smooth and `J₀`-holomorphic near `0`;
@@ -42,9 +44,9 @@ by `w ↦ sₙ + εₙ s'ₙ + εₙ ε'ₙ w`, in the form from which the next 
 **One level** (`TauCeti.SmoothTwoForm.IsNondegenerate.exists_pos_forall_exists_isBubbleLevel`).
 There is a threshold `δ > 0`, depending on the data near `z₀` and not on the level, such that
 whenever the rescalings concentrate a mass `m` at `w₀` and `0 < a < m` with `m - a < δ`, a
-subsequence carries a level at `w₀` whose masses satisfy `δ ≤ m' z ≤ a`. It combines the two
-constructions of `TauCeti.Geometry.Symplectic.Floer.Rescaling.Level` on the same soft rescaling
-(all in the namespace `TauCeti.SmoothTwoForm`): the level on the window `B_3(0)`
+subsequence carries a level at `w₀` normalised by `a` whose masses satisfy `δ ≤ m' z ≤ a`. It
+combines the two constructions of `TauCeti.Geometry.Symplectic.Floer.Rescaling.Level` on the same
+soft rescaling (all in the namespace `TauCeti.SmoothTwoForm`): the level on the window `B_3(0)`
 (`IsNondegenerate.exists_pos_forall_exists_rescale_of_tendsto_setIntegral_ball_add_smul`), which
 carries the masses, and the convergence on the whole plane to a sphere
 (`IsNondegenerate.exists_pos_forall_exists_tendsto_cocompact_rescale_subseq`), which applies
@@ -57,23 +59,25 @@ and by continuity they agree on the whole annulus.
 
 **The tree** (`TauCeti.SmoothTwoForm.IsBubbleTree`,
 `TauCeti.SmoothTwoForm.IsNondegenerate.exists_pos_forall_exists_isBubbleTree`). A bubble tree with
-mass gap `η` at `w₀` is a level at `w₀` whose masses satisfy `η ≤ m' z ≤ m - η`, together with a
-bubble tree at every bubbling point `z` of the level, for the composed centres and scales and the
-mass `m' z`. Being an inductive proposition whose levels have finitely many bubbling points, a
-bubble tree is finite, and the mass drops by at least `η` from a level to the next, so its depth is
-at most `m / η`. Its leaves are the levels without bubbling points, along which the composed
-rescalings converge on the whole plane. There is `η > 0` such that every concentration of a mass
-`m > 0` carries a bubble tree with mass gap `η` along a subsequence: at each level the part of the
-mass kept in the unit disc is `a = m - min (δ / 2) (m / 2)`, so the masses of the next level lie
-between `δ` and `m - δ / 2`, the construction is repeated at each bubbling point by induction on
-`⌈m / η⌉`, and the subsequences of the finitely many children are merged with
-`TauCeti.extraction_forall_mem_finset`. At a bubbling point of the solutions themselves this is
+mass gap `η` at `w₀` is a level at `w₀`, normalised by an energy `a > 0` with `m ≤ a + η`, whose
+masses satisfy `η ≤ m' z ≤ m - η`, together with a bubble tree at every bubbling point `z` of the
+level, for the composed centres and scales and the mass `m' z`. Being an inductive proposition
+whose levels have finitely many bubbling points, a bubble tree is finite, and the mass drops by at
+least `η` from a level to the next, so its depth is at most `m / η`. Its leaves are the levels
+without bubbling points, along which the composed rescalings converge on the whole plane. There is
+`η > 0` such that every concentration of a mass `m > 0` carries a bubble tree with mass gap `η`
+along a subsequence: at each level the part of the mass kept in the unit disc is
+`a = m - min (δ / 2) (m / 2)`, so the masses of the next level lie between `δ` and `m - δ / 2`, the
+construction is repeated at each bubbling point by induction on `⌈m / η⌉`, and the subsequences
+of the finitely many children are merged with `TauCeti.extraction_forall_mem_finset`. At a bubbling
+point of the solutions themselves this is
 `IsNondegenerate.exists_pos_forall_exists_isBubbleTree_of_tendsto_setIntegral_ball`, in the
 namespace `TauCeti.SmoothTwoForm`.
 
-The tree records the spheres and the masses at their bubbling points. It does not record which
-levels are constant (ghost) spheres, that no energy is lost on the necks between consecutive
-levels, or that the bubbles are attached at their bubbling points.
+The tree records the spheres, the energies of the unit discs of the composed rescalings and the
+masses at their bubbling points. It does not record which levels are constant (ghost) spheres, that
+no energy is lost on the necks between consecutive levels, or that the bubbles are attached at their
+bubbling points.
 
 ## Main definitions
 
@@ -113,9 +117,10 @@ variable {E H M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topologic
 
 /-- **A level of the bubble tree.** Let `w ↦ uₙ(sₙ + εₙ w)` be rescalings of maps `uₙ`, and let
 `w₀` be a point of the rescaled plane. A level at `w₀` with scales `ε'ₙ`, centres `s'ₙ`, bubbling
-points `Z`, map `v`, point at infinity `q` and masses `m'` consists of:
+points `Z`, map `v`, point at infinity `q`, masses `m'` and normalisation `a` consists of:
 
-* scales `ε'ₙ → 0⁺` and centres `s'ₙ → w₀` of the rescaled plane;
+* scales `ε'ₙ → 0⁺` and centres `s'ₙ → w₀` of the rescaled plane, normalised by `a`: eventually,
+  the energy of `uₙ` over the disc of radius `εₙ ε'ₙ` about `sₙ + εₙ s'ₙ` is `a`;
 * a finite-area `J₀`-holomorphic sphere `v`: `v` is `C¹` and `J₀`-holomorphic on the plane, with
   integrable area density, it has the limit `q` at infinity, and its expression `y ↦ v(y⁻¹)` in the
   chart at infinity, in complex coordinates, filled with `q` at `0`, is smooth and
@@ -131,11 +136,15 @@ perturbation. -/
 structure IsBubbleLevel (ω : SmoothTwoForm I M) (Ks Kt : ℝ × ℝ → M → ℝ)
     (J₀ : SmoothAlmostComplexStructure I M) (e : M → F) (u : ℕ → ℝ × ℝ → M) (s : ℕ → ℝ × ℝ)
     (ε : ℕ → ℝ) (w₀ : ℝ × ℝ) (ε' : ℕ → ℝ) (s' : ℕ → ℝ × ℝ) (Z : Finset (ℝ × ℝ))
-    (v : ℝ × ℝ → M) (q : M) (m' : ℝ × ℝ → ℝ) : Prop where
+    (v : ℝ × ℝ → M) (q : M) (m' : ℝ × ℝ → ℝ) (a : ℝ) : Prop where
   /-- The scales of the level tend to `0⁺`. -/
   tendsto_scale : Tendsto ε' atTop (𝓝[>] 0)
   /-- The centres of the level tend to `w₀`. -/
   tendsto_centre : Tendsto s' atTop (𝓝 w₀)
+  /-- Eventually, the energy of `uₙ` over the composed unit disc, of radius `εₙ ε'ₙ` about
+  `sₙ + εₙ s'ₙ`, is `a`. -/
+  eventually_setIntegral_ball_eq : ∀ᶠ n in atTop,
+    ∫ y in ball (s n + ε n • s' n) (ε n * ε' n), ω.floerEnergyDensity Ks Kt (u n) y = a
   /-- The map of the level is `C¹`. -/
   contMDiff : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 v
   /-- The map of the level is `J₀`-holomorphic. -/
@@ -172,14 +181,15 @@ structure IsBubbleLevel (ω : SmoothTwoForm I M) (Ks Kt : ℝ × ℝ → M → �
 
 variable {ω : SmoothTwoForm I M} {Ks Kt : ℝ × ℝ → M → ℝ} {J₀ : SmoothAlmostComplexStructure I M}
   {e : M → F} {u : ℕ → ℝ × ℝ → M} {s s' : ℕ → ℝ × ℝ} {ε ε' : ℕ → ℝ} {w₀ : ℝ × ℝ}
-  {Z : Finset (ℝ × ℝ)} {v : ℝ × ℝ → M} {q : M} {m' : ℝ × ℝ → ℝ}
+  {Z : Finset (ℝ × ℝ)} {v : ℝ × ℝ → M} {q : M} {m' : ℝ × ℝ → ℝ} {a : ℝ}
 
 /-- A level along a sequence is a level along every subsequence. -/
 theorem IsBubbleLevel.comp_strictMono
-    (h : IsBubbleLevel ω Ks Kt J₀ e u s ε w₀ ε' s' Z v q m') {ψ : ℕ → ℕ} (hψ : StrictMono ψ) :
-    IsBubbleLevel ω Ks Kt J₀ e (u ∘ ψ) (s ∘ ψ) (ε ∘ ψ) w₀ (ε' ∘ ψ) (s' ∘ ψ) Z v q m' where
+    (h : IsBubbleLevel ω Ks Kt J₀ e u s ε w₀ ε' s' Z v q m' a) {ψ : ℕ → ℕ} (hψ : StrictMono ψ) :
+    IsBubbleLevel ω Ks Kt J₀ e (u ∘ ψ) (s ∘ ψ) (ε ∘ ψ) w₀ (ε' ∘ ψ) (s' ∘ ψ) Z v q m' a where
   tendsto_scale := h.tendsto_scale.comp hψ.tendsto_atTop
   tendsto_centre := h.tendsto_centre.comp hψ.tendsto_atTop
+  eventually_setIntegral_ball_eq := hψ.tendsto_atTop.eventually h.eventually_setIntegral_ball_eq
   contMDiff := h.contMDiff
   isComplexLinearMap := h.isComplexLinearMap
   integrable := h.integrable
@@ -195,7 +205,7 @@ theorem IsBubbleLevel.comp_strictMono
 /-- The composed scales `εₙ ε'ₙ` of a level tend to `0⁺`, for eventually positive scales
 `εₙ → ε₀`. -/
 theorem IsBubbleLevel.tendsto_mul_scale
-    (h : IsBubbleLevel ω Ks Kt J₀ e u s ε w₀ ε' s' Z v q m') {ε₀ : ℝ}
+    (h : IsBubbleLevel ω Ks Kt J₀ e u s ε w₀ ε' s' Z v q m' a) {ε₀ : ℝ}
     (hε : ∀ᶠ n in atTop, 0 < ε n) (hε₀ : Tendsto ε atTop (𝓝 ε₀)) :
     Tendsto (fun n ↦ ε n * ε' n) atTop (𝓝[>] 0) :=
   tendsto_mul_nhdsGT_zero hε hε₀ h.tendsto_scale
@@ -203,7 +213,7 @@ theorem IsBubbleLevel.tendsto_mul_scale
 /-- If `sₙ + εₙ w₀ → z₀` for scales `εₙ → ε₀`, the composed centres
 `sₙ + εₙ s'ₙ + εₙ ε'ₙ z` of a level at `w₀` tend to `z₀` for every point `z` of the plane. -/
 theorem IsBubbleLevel.tendsto_add_smul
-    (h : IsBubbleLevel ω Ks Kt J₀ e u s ε w₀ ε' s' Z v q m') {ε₀ : ℝ} {z₀ : ℝ × ℝ}
+    (h : IsBubbleLevel ω Ks Kt J₀ e u s ε w₀ ε' s' Z v q m' a) {ε₀ : ℝ} {z₀ : ℝ × ℝ}
     (hε₀ : Tendsto ε atTop (𝓝 ε₀)) (hsw : Tendsto (fun n ↦ s n + ε n • w₀) atTop (𝓝 z₀))
     (z : ℝ × ℝ) : Tendsto (fun n ↦ s n + ε n • s' n + (ε n * ε' n) • z) atTop (𝓝 z₀) := by
   have hk : Tendsto (fun n ↦ ε n * ε' n) atTop (𝓝 0) := by
@@ -216,7 +226,7 @@ theorem IsBubbleLevel.tendsto_add_smul
 `m' z + ∫_{B_r(z) \ {z}} f`, for the area density `f` of the map of the level: the form of a
 concentration of mass from which a level at `z` is built. -/
 theorem IsBubbleLevel.tendsto_setIntegral_ball_sdiff
-    (h : IsBubbleLevel ω Ks Kt J₀ e u s ε w₀ ε' s' Z v q m') {z : ℝ × ℝ} (hz : z ∈ Z) :
+    (h : IsBubbleLevel ω Ks Kt J₀ e u s ε w₀ ε' s' Z v q m' a) {z : ℝ × ℝ} (hz : z ∈ Z) :
     ∀ᶠ r in 𝓝[>] 0, Tendsto
       (fun n ↦ ∫ y in ball (s n + ε n • s' n + (ε n * ε' n) • z) (ε n * ε' n * r),
         ω.floerEnergyDensity Ks Kt (u n) y) atTop
@@ -231,9 +241,10 @@ theorem IsBubbleLevel.tendsto_setIntegral_ball_sdiff
 
 /-- **A bubble tree with mass gap `η`.** Let `w ↦ uₙ(sₙ + εₙ w)` be rescalings of maps `uₙ`, `w₀`
 a point of the rescaled plane and `m` a mass. A bubble tree at `w₀` of mass `m` with mass gap `η`
-is a level at `w₀` (`TauCeti.SmoothTwoForm.IsBubbleLevel`) whose masses satisfy
-`η ≤ m' z ≤ m - η` at its bubbling points `z`, together with a bubble tree at each of them of mass
-`m' z`, for the rescalings `w ↦ uₙ(sₙ + εₙ s'ₙ + εₙ ε'ₙ w)` composed with those of the level.
+is a level at `w₀` (`TauCeti.SmoothTwoForm.IsBubbleLevel`), whose unit disc carries an energy
+`a > 0` with `m ≤ a + η`, and whose masses satisfy `η ≤ m' z ≤ m - η` at its bubbling points `z`,
+together with a bubble tree at each of them of mass `m' z`, for the rescalings
+`w ↦ uₙ(sₙ + εₙ s'ₙ + εₙ ε'ₙ w)` composed with those of the level.
 
 As an inductive proposition whose levels have finitely many bubbling points, a bubble tree is
 finite; since the masses are at least `η` and drop by at least `η` from a level to the next, its
@@ -241,11 +252,12 @@ depth is at most `m / η`. -/
 inductive IsBubbleTree (ω : SmoothTwoForm I M) (Ks Kt : ℝ × ℝ → M → ℝ)
     (J₀ : SmoothAlmostComplexStructure I M) (e : M → F) (η : ℝ) (u : ℕ → ℝ × ℝ → M) :
     (ℕ → ℝ × ℝ) → (ℕ → ℝ) → ℝ × ℝ → ℝ → Prop
-  /-- A bubble tree is a level whose masses drop by at least `η`, with a bubble tree at each of
-  its bubbling points. -/
+  /-- A bubble tree is a level whose unit disc keeps all but at most `η` of the mass and whose
+  masses drop by at least `η`, with a bubble tree at each of its bubbling points. -/
   | intro {s : ℕ → ℝ × ℝ} {ε : ℕ → ℝ} {w₀ : ℝ × ℝ} {m : ℝ} (ε' : ℕ → ℝ) (s' : ℕ → ℝ × ℝ)
-      (Z : Finset (ℝ × ℝ)) (v : ℝ × ℝ → M) (q : M) (m' : ℝ × ℝ → ℝ)
-      (level : IsBubbleLevel ω Ks Kt J₀ e u s ε w₀ ε' s' Z v q m')
+      (Z : Finset (ℝ × ℝ)) (v : ℝ × ℝ → M) (q : M) (m' : ℝ × ℝ → ℝ) (a : ℝ)
+      (level : IsBubbleLevel ω Ks Kt J₀ e u s ε w₀ ε' s' Z v q m' a)
+      (unit : 0 < a ∧ m ≤ a + η)
       (mass : ∀ z ∈ Z, η ≤ m' z ∧ m' z + η ≤ m)
       (child : ∀ z ∈ Z, IsBubbleTree ω Ks Kt J₀ e η u (fun n ↦ s n + ε n • s' n)
         (fun n ↦ ε n * ε' n) z (m' z)) :
@@ -256,8 +268,8 @@ theorem IsBubbleTree.comp_strictMono {η m : ℝ}
     (h : IsBubbleTree ω Ks Kt J₀ e η u s ε w₀ m) {ψ : ℕ → ℕ} (hψ : StrictMono ψ) :
     IsBubbleTree ω Ks Kt J₀ e η (u ∘ ψ) (s ∘ ψ) (ε ∘ ψ) w₀ m := by
   induction h with
-  | intro ε' s' Z v q m' hlevel hmass _ ih =>
-    exact .intro (ε' ∘ ψ) (s' ∘ ψ) Z v q m' (hlevel.comp_strictMono hψ) hmass ih
+  | intro ε' s' Z v q m' a hlevel hunit hmass _ ih =>
+    exact .intro (ε' ∘ ψ) (s' ∘ ψ) Z v q m' a (hlevel.comp_strictMono hψ) hunit hmass ih
 
 /-! ### Gluing a level from a disc and a sphere -/
 
@@ -439,9 +451,9 @@ Let `uₙ` be smooth Floer solutions on `B_ρ(z₀)` with integrable energy dens
 small `r > 0` the energies of `uₙ` over the discs `B_{εₙ r}(sₙ + εₙ w₀)` converge to
 `m + ∫_{B_r(w₀) \ {w₀}} f`, for a function `f` integrable on `B_{ρ₁}(w₀) \ {w₀}`, `ρ₁ > 0`. Let
 `0 < a < m` with `m - a < δ`. Then along a subsequence `φ` the rescalings carry a level at `w₀`
-(`TauCeti.SmoothTwoForm.IsBubbleLevel`): a finite-area `J₀`-holomorphic sphere `v` to which the
-composed rescalings converge off a finite set `Z`, whose points carry masses `m'` with
-`δ ≤ m' z ≤ a`. -/
+(`TauCeti.SmoothTwoForm.IsBubbleLevel`) normalised by `a`: eventually the composed unit discs carry
+the energy `a`, and the composed rescalings converge off a finite set `Z` to a finite-area
+`J₀`-holomorphic sphere `v`, the points of `Z` carrying masses `m'` with `δ ≤ m' z ≤ a`. -/
 theorem exists_pos_forall_exists_isBubbleLevel
     (hω : ω.IsNondegenerate) (he : ∀ x, MDifferentiableAt I 𝓘(ℝ, F) e x)
     (he_inj : Injective e) (hU : IsOpen U) {z₀ : ℝ × ℝ} {ρ : ℝ} (hρ : 0 < ρ)
@@ -473,7 +485,7 @@ theorem exists_pos_forall_exists_isBubbleLevel
       0 < a → a < m → m - a < δ →
       ∃ (φ : ℕ → ℕ) (ε' : ℕ → ℝ) (s' : ℕ → ℝ × ℝ) (Z : Finset (ℝ × ℝ)) (v : ℝ × ℝ → M) (q : M)
         (m' : ℝ × ℝ → ℝ), StrictMono φ ∧
-        IsBubbleLevel ω Ks Kt J₀ e (u ∘ φ) (s ∘ φ) (ε ∘ φ) w₀ ε' s' Z v q m' ∧
+        IsBubbleLevel ω Ks Kt J₀ e (u ∘ φ) (s ∘ φ) (ε ∘ φ) w₀ ε' s' Z v q m' a ∧
         ∀ z ∈ Z, δ ≤ m' z ∧ m' z ≤ a := by
   obtain ⟨δw, hδw, hwin⟩ :=
     hω.exists_pos_forall_exists_rescale_of_tendsto_setIntegral_ball_add_smul he he_inj hU hρ
@@ -515,8 +527,8 @@ theorem exists_pos_forall_exists_isBubbleLevel
     (fun α ↦ (hwd α).comp_tendsto hφ₂t) (hvconv.mono hZsc)
     fun α ↦ (hvd α).mono fun y hy ↦ ⟨hZsc hy.1, hy.2⟩
   refine ⟨φ₁ ∘ φ₂, ε' ∘ φ₁ ∘ φ₂, s' ∘ φ₁ ∘ φ₂, Z, V, q, m', hφ₁.comp hφ₂,
-    ⟨hε'.comp (hφ₁.comp hφ₂).tendsto_atTop, hs'.comp (hφ₁.comp hφ₂).tendsto_atTop, hVC, hVhol,
-      hVint, hVq, hVqC, hVqhol, hVconv, hVd, fun z hz ↦ ?_⟩,
+    ⟨hε'.comp (hφ₁t.comp hφ₂t), hs'.comp (hφ₁t.comp hφ₂t), (hφ₁t.comp hφ₂t).eventually hunit,
+      hVC, hVhol, hVint, hVq, hVqC, hVqhol, hVconv, hVd, fun z hz ↦ ?_⟩,
     fun z hz ↦ ⟨(min_le_left _ _).trans (hm' z hz).1, (hm' z hz).2⟩⟩
   -- For small `r` the disc `B_r(z)` lies in `B_3(0)`, where the map of the level is the limit on
   -- the window.
@@ -540,6 +552,7 @@ plane: for small `r > 0` the energies of `uₙ` over the discs `B_{εₙ r}(sₙ
 along a subsequence `φ` the rescalings carry a bubble tree at `w₀` of mass `m` with mass gap `η`
 (`TauCeti.SmoothTwoForm.IsBubbleTree`): a finite tree of finite-area `J₀`-holomorphic spheres, to
 which the successively composed rescalings converge off the bubbling points of each level, the
+composed unit disc of each level eventually carrying all but at most `η` of its mass, and the
 masses of the bubbling points being at least `η` and dropping by at least `η` from a level to the
 next. -/
 theorem exists_pos_forall_exists_isBubbleTree
@@ -579,9 +592,7 @@ theorem exists_pos_forall_exists_isBubbleTree
   obtain ⟨N, hmN⟩ : ∃ N : ℕ, m ≤ N * (δ / 2) :=
     ⟨⌈m / (δ / 2)⌉₊, (div_le_iff₀ (half_pos hδ)).1 (Nat.le_ceil _)⟩
   induction N generalizing u s ε w₀ m ε₀ ρ₁ f with
-  | zero =>
-    rw [Nat.cast_zero, zero_mul] at hmN
-    exact absurd hm₀ hmN.not_gt
+  | zero => exact (hm₀.not_ge (by simpa using hmN)).elim
   | succ N ih =>
     -- The level at `w₀` keeps the part `m - min (δ / 2) (m / 2)` of the mass in the unit disc.
     obtain ⟨φ, ε', s', Z, v, q, m', hφ, hL, hZm⟩ := hlevel hu hfl hint hA hε hε₀ hsw hρ₁ hf hm
@@ -620,7 +631,9 @@ theorem exists_pos_forall_exists_isBubbleTree
       (P := fun z ψ ↦ IsBubbleTree ω Ks Kt J₀ e (δ / 2) (u ∘ φ ∘ ψ)
         ((fun n ↦ s (φ n) + ε (φ n) • s' n) ∘ ψ) ((fun n ↦ ε (φ n) * ε' n) ∘ ψ) z (m' z))
       hchild fun z _ ψ ψ' hψ' h ↦ h.comp_strictMono hψ'
-    exact ⟨φ ∘ χ, hφ.comp hχ, .intro (ε' ∘ χ) (s' ∘ χ) Z v q m' (hL.comp_strictMono hχ) hmass hT⟩
+    exact ⟨φ ∘ χ, hφ.comp hχ, .intro (ε' ∘ χ) (s' ∘ χ) Z v q m' _ (hL.comp_strictMono hχ)
+      ⟨by linarith [min_le_right (δ / 2) (m / 2)], by linarith [min_le_left (δ / 2) (m / 2)]⟩
+      hmass hT⟩
 
 /-- **The bubble tree at a bubbling point.** Let `ω` be a nondegenerate two-form on a compact
 boundaryless manifold `M`, and let the Floer data `J`, `K_s`, `K_t` satisfy the hypotheses of
