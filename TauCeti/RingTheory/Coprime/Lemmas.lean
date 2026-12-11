@@ -25,7 +25,8 @@ Multiplying a coprime pair by a common factor `y` preserves this: a common divis
 `y * b`, for `a` and `b` coprime, divides `y`, as `y` is a combination of `y * a` and `y * b`.
 This is how a gcd decomposition `(g * e, g * s)` with `e` and `s` coprime determines `g` up to
 units. In the same way, a (possibly non-unital) ring homomorphism killing `P * a` and `P * b`
-kills `P`, as `P` is a combination of `P * a` and `P * b`.
+kills `P`, as `P` is a combination of `P * a` and `P * b`. For `f = Polynomial.aeval x` this says
+that `P(x) = 0` when `(P * a)(x) = 0` and `(P * b)(x) = 0`, with `x` in any `R`-algebra.
 
 Coprimality passes to a positive `q` whose prime factors all divide `N`: since `q ∣ N ^ q`, an
 element coprime to `N` is coprime to `q`. It also passes to generated submonoids: if every element

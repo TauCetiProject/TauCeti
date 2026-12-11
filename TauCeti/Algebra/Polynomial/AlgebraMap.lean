@@ -18,7 +18,6 @@ import Mathlib.Tactic.Abel
 import Mathlib.Tactic.Module
 import Mathlib.Tactic.Ring
 import TauCeti.Algebra.Ring.SpectralIdempotent
-import TauCeti.RingTheory.Coprime.Lemmas
 
 /-!
 # Irreducibility under algebra isomorphisms, evaluation modulo an ideal and faithfulness
@@ -48,10 +47,8 @@ at `B` gives `r(v • (B - 1))` (`Polynomial.aeval_map_comp_C_mul_X_sub_one`).
 If `q(x) = 0` and `q` is coprime to `p`, a Bézout relation `a * q + b * p = 1` evaluated at `x`
 shows that `p(x)` is a unit (`Polynomial.isUnit_aeval_of_isCoprime`), and a product evaluation
 `aeval x (p * q)` is a unit if and only if both factor evaluations are units
-(`Polynomial.isUnit_aeval_mul_iff`). If `(P * a)(x) = 0` and `(P * b)(x) = 0` with `a`, `b`
-coprime, then `P(x) = 0` (`Polynomial.aeval_eq_zero_of_mul_of_isCoprime`), the case
-`f = aeval x` of `IsCoprime.map_eq_zero_of_map_mul_eq_zero` for any non-unital ring
-homomorphism `f`. If `(A * B)(x) = 0` and `u * A + v * B = 1`, then `(v * B)(x)` is idempotent
+(`Polynomial.isUnit_aeval_mul_iff`). If `(A * B)(x) = 0` and
+`u * A + v * B = 1`, then `(v * B)(x)` is idempotent
 (`Polynomial.isIdempotentElem_aeval_mul_of_add_eq_one`): for an endomorphism `x`, it is the
 projection onto the kernel of `A(x)` along the kernel of `B(x)`.
 
@@ -226,11 +223,6 @@ theorem isUnit_aeval_of_isCoprime {p q : R[X]} (hq : aeval x q = 0) (h : IsCopri
   have h1 : aeval x b * aeval x p = 1 := by simpa [hq] using congrArg (aeval x) hab
   have h2 : aeval x p * aeval x b = 1 := by rw [← map_mul, mul_comm, map_mul, h1]
   exact isUnit_iff_exists.2 ⟨_, h2, h1⟩
-
-/-- If `(P * a)(x) = 0`, `(P * b)(x) = 0` and `a`, `b` are coprime, then `P(x) = 0`. -/
-theorem aeval_eq_zero_of_mul_of_isCoprime {P a b : R[X]} (ha : aeval x (P * a) = 0)
-    (hb : aeval x (P * b) = 0) (hab : IsCoprime a b) : aeval x P = 0 :=
-  hab.map_eq_zero_of_map_mul_eq_zero (aeval x) ha hb
 
 /-- If `(A * B)(x) = 0` and `u * A + v * B = 1`, then `(v * B)(x)` is idempotent. -/
 theorem isIdempotentElem_aeval_mul_of_add_eq_one {A B u v : R[X]} (huv : u * A + v * B = 1)
