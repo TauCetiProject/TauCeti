@@ -252,8 +252,11 @@ theorem torsionLinkingPairing_symm (p q n : ℕ) (h : p + (q + 1) = n)
   have hC := X.singularCup_gradedComm ℤ integralCoeffComul_comm (braiding_rightUnitor _)
     (by omega : (p + 1) + q = n) (α : X.integralCohomology (p + 1)) v
   rw [hu, hv] at hB
-  rw [hC, hB, smul_smul, map_zsmul, ModuleCat.hom_zsmul, LinearMap.smul_apply, smul_smul,
-    ← pow_add, ← pow_add, show (p + 1) * (q + 1) + ((p + 1) * q + (p + 1)) =
-      ((p + 1) * (q + 1)) + ((p + 1) * (q + 1)) by ring, (Even.add_self _).neg_one_pow, one_smul]
+  -- The two signs combine to `(-1)^((p + 1)(q + 1))` squared, which is `1`.
+  have hsign : ((-1 : ℤ) ^ ((p + 1) * (q + 1)) * ((-1) ^ ((p + 1) * q) * (-1) ^ (p + 1))) = 1 := by
+    rw [← pow_add, ← pow_add]
+    exact Even.neg_one_pow ⟨(p + 1) * (q + 1), by ring⟩
+  rw [hC, hB]
+  simp [smul_smul, hsign]
 
 end TopCat

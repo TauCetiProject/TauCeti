@@ -84,9 +84,11 @@ theorem whiskerRight_ratAddCircleShortComplex_f_comp_ratAddCircleMul :
     (ratAddCircleShortComplex.f ▷ of ℤ ℚ) ≫ ratAddCircleMul =
       (of ℤ ℤ ◁ ratAddCircleShortComplex.g) ≫ (λ_ (of ℤ (AddCircle (1 : ℚ)))).hom := by
   refine MonoidalCategory.tensor_ext fun m b ↦ ?_
-  rw [hom_comp, LinearMap.comp_apply, hom_comp, LinearMap.comp_apply,
-    MonoidalCategory.whiskerRight_apply, MonoidalCategory.whiskerLeft_apply, ratAddCircleMul_tmul,
-    MonoidalCategory.leftUnitor_hom_apply (M := of ℤ (AddCircle (1 : ℚ)))]
+  -- The whiskering, unitor and `ratAddCircleMul_tmul` lemmas are `@[simp]`, but `simp` leaves
+  -- these applications untouched, so they are rewritten with `rw`.
+  simp only [hom_comp, LinearMap.comp_apply]
+  rw [MonoidalCategory.whiskerRight_apply, MonoidalCategory.whiskerLeft_apply, ratAddCircleMul_tmul,
+    MonoidalCategory.leftUnitor_hom_apply]
   simp [← zsmul_eq_mul]
 
 /-- On `ℚ ⊗ ℤ`, the pairing `ℚ ⊗ ℚ ⟶ ℚ/ℤ` is the action of `ℤ` on `ℚ/ℤ` after reduction
@@ -95,9 +97,11 @@ theorem whiskerLeft_ratAddCircleShortComplex_f_comp_ratAddCircleMul :
     (of ℤ ℚ ◁ ratAddCircleShortComplex.f) ≫ ratAddCircleMul =
       (ratAddCircleShortComplex.g ▷ of ℤ ℤ) ≫ (ρ_ (of ℤ (AddCircle (1 : ℚ)))).hom := by
   refine MonoidalCategory.tensor_ext fun a m ↦ ?_
-  rw [hom_comp, LinearMap.comp_apply, hom_comp, LinearMap.comp_apply,
-    MonoidalCategory.whiskerLeft_apply, MonoidalCategory.whiskerRight_apply, ratAddCircleMul_tmul,
-    MonoidalCategory.rightUnitor_hom_apply (M := of ℤ (AddCircle (1 : ℚ)))]
+  -- The whiskering, unitor and `ratAddCircleMul_tmul` lemmas are `@[simp]`, but `simp` leaves
+  -- these applications untouched, so they are rewritten with `rw`.
+  simp only [hom_comp, LinearMap.comp_apply]
+  rw [MonoidalCategory.whiskerLeft_apply, MonoidalCategory.whiskerRight_apply, ratAddCircleMul_tmul,
+    MonoidalCategory.rightUnitor_hom_apply]
   simp [mul_comm a, ← zsmul_eq_mul]
 
 end ModuleCat
