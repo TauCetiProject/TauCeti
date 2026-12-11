@@ -39,6 +39,14 @@ space with a measure that is positive on open sets and finite on compact sets. T
 
 `0 < ∫ η z (Y (u z) (w z)) ∂μ`.
 
+More generally, the covector field `η z` and the tangent field `w z` may be replaced by any linear
+pairings `P z` on the endomorphisms of `T_{u z} M` such that `P z (Y (u z))` is continuous near
+`z₀` for every smooth variation `Y`: if `P z₀` is positive at some endomorphism anticommuting with
+`J (u z₀)`, a variation `Y` supported in `W` has `0 < ∫ P z (Y (u z)) ∂μ`
+(`SmoothAlmostComplexStructure.exists_contMDiffSection_mem_tangentSpace_pairing_pos`). This is the
+form needed for the `L²` pairing of a cokernel element of a linearized Cauchy–Riemann operator, a
+one-form along `u`, with the variation terms `½ Y(u) ∘ du ∘ j`.
+
 There are two versions, one for each tangent condition:
 
 * `SmoothAlmostComplexStructure.exists_contMDiffSection_mem_tangentSpace_integral_pos`: `Y x`
@@ -119,39 +127,41 @@ private theorem average_mem_tangentSpace
   rw [coe_average_apply]
   exact Submodule.smul_mem _ _ ((J.almostComplexStructureAt x).add_mul_mul_mem_tangentSpace _)
 
-/-- Cutting off the average of a section `A` by a bump function at `u z₀`. If `A (u z₀)`
-anticommutes with `J (u z₀)` and pairs positively with `η z₀` at `w z₀`, a suitable cutoff gives
-a compactly supported section in `W` whose pairing along `u` has positive integral. The cutoff is
-supported in a neighbourhood of `u z₀` whose preimage lies in a compact neighbourhood of `z₀` on
-which the uncut pairing is positive. -/
+omit [T2Space S] [FiniteDimensional ℝ E] [T2Space M] in
+/-- At a point where `A` anticommutes with `J`, its average with its conjugate by `J` is `A`. -/
+private theorem average_apply_of_mem_tangentSpace
+    (A : Cₛ^∞⟮I; E →L[ℝ] E, fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x⟯) {x : M}
+    (hA : (A x : Module.End ℝ (TangentSpace I x)) ∈ (J.almostComplexStructureAt x).tangentSpace) :
+    average J A x = A x := by
+  refine ContinuousLinearMap.coe_injective ?_
+  rw [coe_average_apply, AlmostComplexStructure.mul_mul_eq_of_mem_tangentSpace hA, ← two_smul ℝ,
+    smul_smul, inv_mul_cancel₀ (two_ne_zero' ℝ), one_smul]
+
+/-- Cutting off the average of a section `A` by a bump function at `u z₀`. Let `P z` be linear
+pairings on the endomorphisms of `T_{u z} M`. If `A (u z₀)` anticommutes with `J (u z₀)` and pairs
+positively with `P z₀`, and the pairing `P z (average J A (u z))` is continuous near `z₀`, a
+suitable cutoff gives a compactly supported section in `W` whose pairing along `u` has positive
+integral. The cutoff is supported in a neighbourhood of `u z₀` whose preimage lies in a compact
+neighbourhood of `z₀` on which the uncut pairing is positive. -/
 private theorem exists_localizedVariation
-    (hw : ∀ᶠ z in 𝓝 z₀, ContinuousAt (fun z ↦ (⟨u z, w z⟩ : TangentBundle I M)) z)
-    (hη : ∀ᶠ z in 𝓝 z₀, ContinuousAt (fun z ↦ (⟨u z, η z⟩ : CotangentBundle I M)) z)
-    (hinj : (𝓝 (u z₀)).comap u ≤ 𝓝 z₀)
+    (P : (z : S) → (TangentSpace I (u z) →L[ℝ] TangentSpace I (u z)) →ₗ[ℝ] ℝ)
+    (hu : ∀ᶠ z in 𝓝 z₀, ContinuousAt u z) (hinj : (𝓝 (u z₀)).comap u ≤ 𝓝 z₀)
     {A : Cₛ^∞⟮I; E →L[ℝ] E, fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x⟯}
     (hA : (A (u z₀) : Module.End ℝ (TangentSpace I (u z₀))) ∈
       (J.almostComplexStructureAt (u z₀)).tangentSpace)
-    (hpos : 0 < η z₀ (A (u z₀) (w z₀))) {W : Set M} (hW : W ∈ 𝓝 (u z₀)) :
+    (hG : ∀ᶠ z in 𝓝 z₀, ContinuousAt (fun z ↦ P z (average J A (u z))) z)
+    (hpos : 0 < P z₀ (A (u z₀))) {W : Set M} (hW : W ∈ 𝓝 (u z₀)) :
     ∃ ρ : C^∞⟮I, M; ℝ⟯, IsCompact (ρ • average J A).tsupport ∧
       (ρ • average J A).tsupport ⊆ W ∧
-      0 < ∫ z, η z ((ρ • average J A) (u z) (w z)) ∂μ := by
-  -- The pairing before the cutoff, and its value `η z₀ (A (w z₀))` at `z₀`.
-  set G : S → ℝ := fun z ↦ η z (average J A (u z) (w z))
-  have hG₀ : G z₀ = η z₀ (A (u z₀) (w z₀)) := by
-    have h := LinearMap.congr_fun (congrArg (fun B : Module.End ℝ (TangentSpace I (u z₀)) ↦ B)
-      (coe_average_apply (J := J) A (u z₀))) (w z₀)
-    rw [AlmostComplexStructure.mul_mul_eq_of_mem_tangentSpace hA, ← two_smul ℝ, smul_smul,
-      inv_mul_cancel₀ (two_ne_zero' ℝ), one_smul] at h
-    simp only [G, ContinuousLinearMap.coe_coe] at h ⊢
-    rw [h]
-  -- A compact neighbourhood `K` of `z₀` on which the data are continuous and `G` is positive,
+      0 < ∫ z, P z ((ρ • average J A) (u z)) ∂μ := by
+  -- The pairing before the cutoff, and its value `P z₀ (A (u z₀))` at `z₀`.
+  set G : S → ℝ := fun z ↦ P z (average J A (u z))
+  have hG₀ : G z₀ = P z₀ (A (u z₀)) := by
+    simp only [G, average_apply_of_mem_tangentSpace A hA]
+  -- A compact neighbourhood `K` of `z₀` on which `u` and `G` are continuous and `G` is positive,
   -- and a neighbourhood `W₀` of `u z₀` whose preimage lies in `K`.
-  have hev : ∀ᶠ z in 𝓝 z₀,
-      (ContinuousAt (fun z ↦ (⟨u z, w z⟩ : TangentBundle I M)) z ∧
-        ContinuousAt (fun z ↦ (⟨u z, η z⟩ : CotangentBundle I M)) z) ∧ 0 < G z :=
-    have hGc : ContinuousAt G z₀ :=
-      ContMDiffSection.continuousAt_apply_apply (average J A) hw.self_of_nhds hη.self_of_nhds
-    (hw.and hη).and (hGc.eventually (lt_mem_nhds (hG₀ ▸ hpos)))
+  have hev : ∀ᶠ z in 𝓝 z₀, (ContinuousAt u z ∧ ContinuousAt G z) ∧ 0 < G z :=
+    (hu.and hG).and (hG.self_of_nhds.eventually (lt_mem_nhds (hG₀ ▸ hpos)))
   obtain ⟨K, hKn, hKsub, hK⟩ := local_compact_nhds hev
   obtain ⟨W₀, hW₀, hW₀K⟩ := mem_comap.1 (hinj hKn)
   obtain ⟨ρ, -, hρ⟩ := (SmoothBumpFunction.nhds_basis_tsupport (I := I) (u z₀)).mem_iff.1
@@ -161,10 +171,9 @@ private theorem exists_localizedVariation
     (ContMDiffSection.tsupport_smul_function_subset _ _).trans inter_subset_left
   refine ⟨ρ', ρ.hasCompactSupport.isCompact.of_isClosed_subset
     (ContMDiffSection.isClosed_tsupport _) hsupp, hsupp.trans (hρ.trans inter_subset_right), ?_⟩
-  have hF : (fun z ↦ η z ((ρ' • average J A) (u z) (w z))) = fun z ↦ ρ (u z) * G z := by
+  have hF : (fun z ↦ P z ((ρ' • average J A) (u z))) = fun z ↦ ρ (u z) * G z := by
     funext z
-    simp only [ContMDiffSection.smul_apply, smul_apply, map_smul,
-      smul_eq_mul]
+    rw [ContMDiffSection.smul_apply, map_smul, smul_eq_mul]
     rfl
   have hmemK : ∀ z, ρ (u z) ≠ 0 → z ∈ K := fun z hz ↦
     hW₀K (mem_preimage.2 (hρ (subset_tsupport _ hz)).1)
@@ -175,16 +184,53 @@ private theorem exists_localizedVariation
     (HasCompactSupport.intro hK hzero) (fun z ↦ ?_) (by simp [hG₀, hpos.ne'])
   · refine continuous_iff_continuousAt.2 fun z ↦ ?_
     by_cases hz : z ∈ K
-    · obtain ⟨⟨hwz, hηz⟩, -⟩ := hKsub hz
-      have hu : ContinuousAt u z :=
-        (FiberBundle.continuous_proj E (TangentSpace I)).continuousAt.comp hwz
-      exact (ρ.contMDiff.continuous.continuousAt.comp hu).mul
-        (ContMDiffSection.continuousAt_apply_apply (average J A) hwz hηz)
+    · obtain ⟨⟨huz, hGz⟩, -⟩ := hKsub hz
+      exact (ρ.contMDiff.continuous.continuousAt.comp huz).mul hGz
     · refine (continuousAt_const (y := (0 : ℝ))).congr ?_
       filter_upwards [hK.isClosed.isOpen_compl.mem_nhds hz] with y hy using (hzero y hy).symm
   · by_cases hz : ρ (u z) = 0
     · simp [hz]
     · exact mul_nonneg ρ.nonneg (hKsub (hmemK z hz)).2.le
+
+/-- The pairing `Y ↦ η z (Y (w z))` of an endomorphism of `T_{u z} M` with a tangent vector and a
+covector at `u z`. -/
+private def applyPairing (w : (z : S) → TangentSpace I (u z))
+    (η : (z : S) → TangentSpace I (u z) →L[ℝ] ℝ) (z : S) :
+    (TangentSpace I (u z) →L[ℝ] TangentSpace I (u z)) →ₗ[ℝ] ℝ where
+  toFun Y := η z (Y (w z))
+  map_add' _ _ := by simp
+  map_smul' _ _ := by simp
+
+/-- **Variations of almost complex structures detect linear pairings at injective points.**
+Let `J` be a smooth almost complex structure on `M`, let `z₀` be an injective point of a map
+`u : S → M` continuous near `z₀`, in the sense that points whose image is close to `u z₀` are
+close to `z₀`, and let `P z` be linear pairings on the endomorphisms of `T_{u z} M` such that
+`P z (Y (u z))` is continuous near `z₀` for every smooth section `Y` of `End(TM)` anticommuting
+with `J`. If `P z₀` is positive at an endomorphism `A₀` anticommuting with `J (u z₀)`, then for any
+neighbourhood `W` of `u z₀`, some smooth section `Y` of `End(TM)` with compact support in `W`,
+anticommuting with `J` at every point, has `0 < ∫ P z (Y (u z)) ∂μ`. -/
+theorem exists_contMDiffSection_mem_tangentSpace_pairing_pos
+    (P : (z : S) → (TangentSpace I (u z) →L[ℝ] TangentSpace I (u z)) →ₗ[ℝ] ℝ)
+    (hu : ∀ᶠ z in 𝓝 z₀, ContinuousAt u z)
+    (hP : ∀ Y : Cₛ^∞⟮I; E →L[ℝ] E, fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x⟯,
+      (∀ x, (Y x : Module.End ℝ (TangentSpace I x)) ∈ (J.almostComplexStructureAt x).tangentSpace) →
+      ∀ᶠ z in 𝓝 z₀, ContinuousAt (fun z ↦ P z (Y (u z))) z)
+    (hinj : (𝓝 (u z₀)).comap u ≤ 𝓝 z₀) {A₀ : TangentSpace I (u z₀) →L[ℝ] TangentSpace I (u z₀)}
+    (hA₀ : (A₀ : Module.End ℝ (TangentSpace I (u z₀))) ∈
+      (J.almostComplexStructureAt (u z₀)).tangentSpace)
+    (hpos : 0 < P z₀ A₀) {W : Set M} (hW : W ∈ 𝓝 (u z₀)) :
+    ∃ Y : Cₛ^∞⟮I; E →L[ℝ] E, fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x⟯,
+      IsCompact Y.tsupport ∧ Y.tsupport ⊆ W ∧
+      (∀ x, (Y x : Module.End ℝ (TangentSpace I x)) ∈ (J.almostComplexStructureAt x).tangentSpace) ∧
+      0 < ∫ z, P z (Y (u z)) ∂μ := by
+  obtain ⟨A, hA, -, -⟩ := ContMDiffSection.exists_apply_eq_isCompact_tsupport_subset (n := ∞)
+    (I := I) (F := E →L[ℝ] E) (V := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x) (u z₀)
+    A₀ univ_mem
+  obtain ⟨ρ, hYc, hYW, hpos⟩ := exists_localizedVariation (μ := μ) (J := J) P hu hinj (A := A)
+    (by simpa [hA] using hA₀) (hP _ (average_mem_tangentSpace A)) (by simpa [hA] using hpos) hW
+  refine ⟨_, hYc, hYW, fun x ↦ ?_, hpos⟩
+  rw [ContMDiffSection.smul_apply, ContinuousLinearMap.toLinearMap_smul]
+  exact Submodule.smul_mem _ _ (average_mem_tangentSpace A x)
 
 /-- **Variations of almost complex structures detect cokernel elements at injective points.**
 Let `J` be a smooth almost complex structure on `M` and let `z₀` be an injective point of
@@ -205,14 +251,10 @@ theorem exists_contMDiffSection_mem_tangentSpace_integral_pos
   obtain ⟨e, he⟩ : ∃ e, η z₀ e ≠ 0 := by simpa using DFunLike.ne_iff.1 hη₀
   obtain ⟨A₀, hA₀, hA₀w⟩ :=
     (J.almostComplexStructureAt (u z₀)).exists_mem_tangentSpace_apply_eq hw₀ ((η z₀ e)⁻¹ • e)
-  obtain ⟨A, hA, -, -⟩ := ContMDiffSection.exists_apply_eq_isCompact_tsupport_subset (n := ∞)
-    (I := I) (F := E →L[ℝ] E) (V := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x) (u z₀)
-    (LinearMap.toContinuousLinearMap A₀) univ_mem
-  obtain ⟨ρ, hYc, hYW, hpos⟩ := exists_localizedVariation (μ := μ) (J := J) hw hη hinj (A := A)
-    (by simpa [hA] using hA₀) (by simp [hA, hA₀w, he]) hW
-  refine ⟨_, hYc, hYW, fun x ↦ ?_, hpos⟩
-  rw [ContMDiffSection.smul_apply, ContinuousLinearMap.toLinearMap_smul]
-  exact Submodule.smul_mem _ _ (average_mem_tangentSpace A x)
+  exact exists_contMDiffSection_mem_tangentSpace_pairing_pos (μ := μ) (applyPairing w η)
+    (hw.mono fun z hz ↦ (FiberBundle.continuous_proj E (TangentSpace I)).continuousAt.comp hz)
+    (fun Y _ ↦ (hw.and hη).mono fun z hz ↦ ContMDiffSection.continuousAt_apply_apply Y hz.1 hz.2)
+    hinj (A₀ := LinearMap.toContinuousLinearMap A₀) hA₀ (by simp [applyPairing, hA₀w, he]) hW
 
 /-- **A covector field annihilating all variations of an almost complex structure vanishes at
 injective points.** If `η` pairs to zero with every smooth section `Y` of `End(TM)` with compact
@@ -278,10 +320,12 @@ theorem IsNondegenerate.exists_contMDiffSection_mem_compatibleTangentSpace_integ
   have hA : hσ.skewPart C (u z₀) = LinearMap.toContinuousLinearMap A₀ := by
     rw [hσ.skewPart_apply_of_skew C (by
       simpa [hC] using (SymplecticForm.mem_compatibleTangentSpace.1 hA₀).2), hC]
-  obtain ⟨ρ, hYc, hYW, hpos⟩ := exists_localizedVariation (μ := μ) (J := J) hw hη hinj
-    (A := hσ.skewPart C)
+  obtain ⟨ρ, hYc, hYW, hpos⟩ := exists_localizedVariation (μ := μ) (J := J) (applyPairing w η)
+    (hw.mono fun z hz ↦ (FiberBundle.continuous_proj E (TangentSpace I)).continuousAt.comp hz)
+    hinj (A := hσ.skewPart C)
     (by simpa [hA] using SymplecticForm.compatibleTangentSpace_le_tangentSpace hA₀)
-    (by simp [hA, hA₀w, he]) hW
+    ((hw.and hη).mono fun z hz ↦ ContMDiffSection.continuousAt_apply_apply _ hz.1 hz.2)
+    (by simp [applyPairing, hA, hA₀w, he]) hW
   refine ⟨_, hYc, hYW, fun x ↦ ?_, hpos⟩
   rw [ContMDiffSection.smul_apply, ContinuousLinearMap.toLinearMap_smul, coe_average_apply]
   exact Submodule.smul_mem _ _ (Submodule.smul_mem _ _
