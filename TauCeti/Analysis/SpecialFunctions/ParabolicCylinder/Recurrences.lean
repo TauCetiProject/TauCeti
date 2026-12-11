@@ -30,13 +30,17 @@ identities hold for all complex `a` and `z`.
   the recurrences DLMF 12.8.1–12.8.4 of `U`;
 * `TauCeti.parabolicCylinderV_recurrence`, `TauCeti.deriv_parabolicCylinderV_eq_mul_add`,
   `TauCeti.deriv_parabolicCylinderV`, `TauCeti.two_mul_deriv_parabolicCylinderV`: the
-  recurrences DLMF 12.8.5–12.8.8 of `V`.
+  recurrences DLMF 12.8.5–12.8.8 of `V`;
+* `TauCeti.parabolicCylinderD_recurrence`, `TauCeti.deriv_parabolicCylinderD`: the recurrences
+  in Whittaker's notation `D_ν(z) = U(−ν − ½, z)`.
 
 ## References
 
 * NIST Digital Library of Mathematical Functions, §12.8(i), <https://dlmf.nist.gov/12.8.i>.
 * W. Magnus, F. Oberhettinger and R. P. Soni, *Formulas and Theorems for the Special Functions
   of Mathematical Physics*, 3rd ed., Springer, 1966, §8.1.3, p. 327.
+* E. T. Whittaker and G. N. Watson, *A Course of Modern Analysis*, 4th ed., Cambridge University
+  Press, 1927, §16.61, p. 350 (Whittaker's notation).
 
 The proofs are adapted from B. Braams, `lean-DLMF` (<https://github.com/bjbraams/lean-DLMF>),
 files `DLMF/ParabolicCylinder/Basic/WeberEquation.lean` (`parabolicCylinderU_recurrence_sub`,
@@ -242,5 +246,27 @@ theorem two_mul_deriv_parabolicCylinderV (a z : ℂ) :
     2 * deriv (parabolicCylinderV a) z =
       parabolicCylinderV (a + 1) z + (a - 1 / 2) * parabolicCylinderV (a - 1) z := by
   linear_combination deriv_parabolicCylinderV_eq_mul_add a z + deriv_parabolicCylinderV a z
+
+/-! ### Whittaker's notation -/
+
+/-- The three-term recurrence of Whittaker's `D_ν` in the order (Whittaker–Watson §16.61):
+`D_{ν+1}(z) − z D_ν(z) + ν D_{ν−1}(z) = 0`, for all complex `ν` and `z`. -/
+theorem parabolicCylinderD_recurrence (ν z : ℂ) :
+    parabolicCylinderD (ν + 1) z - z * parabolicCylinderD ν z +
+      ν * parabolicCylinderD (ν - 1) z = 0 := by
+  simp only [parabolicCylinderD_def]
+  rw [show -(ν + 1) - 1 / 2 = (-ν - 1 / 2) - 1 by ring,
+    show -(ν - 1) - 1 / 2 = (-ν - 1 / 2) + 1 by ring]
+  linear_combination -parabolicCylinderU_recurrence (-ν - 1 / 2) z
+
+/-- The derivative of Whittaker's `D_ν` (Whittaker–Watson §16.61):
+`D_ν′(z) = −(z/2) D_ν(z) + ν D_{ν−1}(z)`, for all complex `ν` and `z`. -/
+theorem deriv_parabolicCylinderD (ν z : ℂ) :
+    deriv (parabolicCylinderD ν) z =
+      -(z / 2) * parabolicCylinderD ν z + ν * parabolicCylinderD (ν - 1) z := by
+  rw [show parabolicCylinderD ν = parabolicCylinderU (-ν - 1 / 2) from
+      funext (parabolicCylinderD_def ν), deriv_parabolicCylinderU, parabolicCylinderD_def,
+    show -(ν - 1) - 1 / 2 = (-ν - 1 / 2) + 1 by ring]
+  ring
 
 end TauCeti
