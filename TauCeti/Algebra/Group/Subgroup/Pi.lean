@@ -35,6 +35,10 @@ a family of subgroups of a single group).
   then `Subgroup.pi Set.univ H = Subgroup.pi I H`.
 * `Subgroup.comap_pi_sup_zpowers`: adjoining an element can enlarge a single coordinate of
   a product subgroup pulled back along a homomorphism, even if the map is not surjective.
+* `Subgroup.pi_inf`: products of subgroups commute with intersections.
+* `Subgroup.map_piMap_pi`, `MonoidHom.ker_piMap`, `MonoidHom.range_piMap` (and additive forms):
+  images, kernels and ranges under a product of homomorphisms `MonoidHom.piMap` are computed
+  coordinatewise.
 -/
 
 public section
@@ -84,6 +88,30 @@ theorem card_pi [Fintype η] (H : ∀ i, Subgroup (f i)) :
 
 end Card
 
+section PiMap
+
+variable {η : Type*} {f : η → Type*} [∀ i, Group (f i)]
+
+/-- The product of the intersections of two families of subgroups is the intersection of their
+products. -/
+@[to_additive /-- The product of the intersections of two families of additive subgroups is the
+intersection of their products. -/]
+theorem pi_inf (I : Set η) (H K : ∀ i, Subgroup (f i)) :
+    pi I (fun i ↦ H i ⊓ K i) = pi I H ⊓ pi I K :=
+  SetLike.coe_injective Set.pi_inter_distrib
+
+variable {g : η → Type*} [∀ i, Group (g i)]
+
+/-- The image of a product of subgroups under a product of homomorphisms is the product of the
+images. -/
+@[to_additive /-- The image of a product of additive subgroups under a product of additive
+homomorphisms is the product of the images. -/]
+theorem map_piMap_pi (φ : ∀ i, f i →* g i) (H : ∀ i, Subgroup (f i)) :
+    (pi Set.univ H).map (MonoidHom.piMap φ) = pi Set.univ fun i ↦ (H i).map (φ i) :=
+  SetLike.coe_injective (Set.piMap_image_univ_pi (fun i ↦ φ i) fun i ↦ H i)
+
+end PiMap
+
 /-- Adjoining `z` to the inverse image of a product of subgroups enlarges only `H i` if
 `ρ z j` belongs to `H j` at every index `j ≠ i` and `ρ z i` normalizes `H i`.
 No surjectivity of `ρ` is needed. -/
@@ -124,6 +152,27 @@ theorem comap_pi_sup_zpowers {G I : Type*} [Group G] [DecidableEq I]
   simpa [mul_assoc, ← zpow_add] using hproduct
 
 end Subgroup
+
+namespace MonoidHom
+
+variable {η : Type*} {f g : η → Type*} [∀ i, Group (f i)] [∀ i, Group (g i)]
+
+/-- The kernel of a product of homomorphisms is the product of their kernels. -/
+@[to_additive /-- The kernel of a product of additive homomorphisms is the product of their
+kernels. -/]
+theorem ker_piMap (φ : ∀ i, f i →* g i) :
+    (piMap φ).ker = Subgroup.pi Set.univ fun i ↦ (φ i).ker := by
+  ext x
+  simp [Subgroup.mem_pi, funext_iff]
+
+/-- The range of a product of homomorphisms is the product of their ranges. -/
+@[to_additive /-- The range of a product of additive homomorphisms is the product of their
+ranges. -/]
+theorem range_piMap (φ : ∀ i, f i →* g i) :
+    (piMap φ).range = Subgroup.pi Set.univ fun i ↦ (φ i).range := by
+  simp_rw [range_eq_map, ← Subgroup.map_piMap_pi, Subgroup.pi_top]
+
+end MonoidHom
 
 namespace TauCeti
 
