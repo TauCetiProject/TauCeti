@@ -18,7 +18,8 @@ hull of its block and inherits every common norm bound on the entries. These fac
 successive binary revelation of a block to be represented by a bounded martingale.
 
 The definition specializes `TauCeti.Probability.blockAverage`; its algebraic identities
-also apply to nonnegative rational semimodules, and its convex identities apply over any
+also apply to nonnegative rational semimodules. The parent/child midpoint identity holds
+over any ring in which `2` is invertible, and the convex identities apply over any
 linearly ordered field.
 -/
 
@@ -29,6 +30,14 @@ noncomputable section
 open Set
 
 namespace TauCeti.Probability
+
+/-- The right endpoint of a dyadic sub-block lies within its containing prefix. -/
+theorem dyadicBlockEnd_le (N n k : ℕ) (hn : n ≤ N) (hk : k < 2 ^ n) :
+    (k + 1) * 2 ^ (N - n) ≤ 2 ^ N := by
+  calc
+    (k + 1) * 2 ^ (N - n) ≤ 2 ^ n * 2 ^ (N - n) :=
+      Nat.mul_le_mul_right _ (Nat.succ_le_of_lt hk)
+    _ = 2 ^ N := by rw [← pow_add, Nat.add_sub_of_le hn]
 
 variable {E : Type*}
 
@@ -56,6 +65,19 @@ theorem dyadicBlockAverage_eq_smul_sum (R : Type*) [DivisionSemiring R] [Module 
     Fin.sum_univ_eq_sum_range (fun i => x (k * 2 ^ n + i))]
   simp
 
+/-- Changing entries outside a dyadic block does not change its average. -/
+theorem dyadicBlockAverage_congr {x y : ℕ → E} (n k : ℕ)
+    (hxy : ∀ i ∈ Ico (k * 2 ^ n) ((k + 1) * 2 ^ n), x i = y i) :
+    dyadicBlockAverage x n k = dyadicBlockAverage y n k := by
+  simp only [dyadicBlockAverage_eq_smul_sum ℚ≥0]
+  congr 1
+  apply Finset.sum_congr rfl
+  intro i hi
+  apply hxy
+  simp only [Finset.mem_range] at hi
+  exact ⟨Nat.le_add_right _ _, by
+    simpa [Nat.add_mul] using Nat.add_lt_add_left hi (k * 2 ^ n)⟩
+
 /-- A block of length one has its single vector as mean. -/
 @[simp]
 theorem dyadicBlockAverage_zero (x : ℕ → E) (k : ℕ) : dyadicBlockAverage x 0 k = x k := by
@@ -68,21 +90,24 @@ section Algebra
 variable [AddCommGroup E] [Module ℚ≥0 E]
 
 /-- The mean of a block is the midpoint of the means of its two children. -/
-theorem dyadicBlockAverage_succ (R : Type*) [Field R] [LinearOrder R]
-    [IsStrictOrderedRing R] [Module R E] (x : ℕ → E) (n k : ℕ) :
+theorem dyadicBlockAverage_succ (R : Type*) [Ring R] [Invertible (2 : R)]
+    [Module R E] (x : ℕ → E) (n k : ℕ) :
     dyadicBlockAverage x (n + 1) k =
       midpoint R (dyadicBlockAverage x n (2 * k)) (dyadicBlockAverage x n (2 * k + 1)) := by
-  simp only [dyadicBlockAverage_eq_smul_sum R, midpoint_eq_smul_add, invOf_eq_inv]
-  have hpow : 2 ^ (n + 1) = 2 ^ n + 2 ^ n := by omega
-  rw [hpow, Finset.sum_range_add]
-  have hleft : k * (2 ^ n + 2 ^ n) = 2 * k * 2 ^ n := by ring
-  have hright : ∀ i, 2 * k * 2 ^ n + (2 ^ n + i) = (2 * k + 1) * 2 ^ n + i :=
-    fun i => by ring
-  simp only [hleft, hright]
-  have hscalar : (2 ^ (n + 1) : R)⁻¹ = (2 : R)⁻¹ * (2 ^ n : R)⁻¹ := by
-    rw [pow_succ, mul_inv_rev]
-  rw [hscalar]
-  module
+  have hdouble : dyadicBlockAverage x (n + 1) k + dyadicBlockAverage x (n + 1) k =
+      dyadicBlockAverage x n (2 * k) + dyadicBlockAverage x n (2 * k + 1) := by
+    simp only [dyadicBlockAverage_eq_smul_sum ℚ≥0]
+    have hpow : 2 ^ (n + 1) = 2 ^ n + 2 ^ n := by omega
+    rw [hpow, Finset.sum_range_add]
+    have hleft : k * (2 ^ n + 2 ^ n) = 2 * k * 2 ^ n := by ring
+    have hright : ∀ i, 2 * k * 2 ^ n + (2 ^ n + i) = (2 * k + 1) * 2 ^ n + i :=
+      fun i => by ring
+    simp only [hleft, hright]
+    have hscalar : (2 : ℚ≥0) * (2 ^ (n + 1) : ℚ≥0)⁻¹ = (2 ^ n : ℚ≥0)⁻¹ := by
+      simp [pow_succ, mul_inv_rev]
+    rw [← two_smul ℚ≥0, smul_smul, hscalar, smul_add]
+  have h := congrArg (fun v : E => (⅟2 : R) • v) hdouble
+  simpa only [← smul_add, ← two_smul R, invOf_smul_smul, midpoint_eq_smul_add] using h
 
 /-- A dyadic block mean belongs to every convex set containing the vectors in that block. -/
 theorem _root_.Convex.dyadicBlockAverage_mem {R : Type*} [Field R] [LinearOrder R]

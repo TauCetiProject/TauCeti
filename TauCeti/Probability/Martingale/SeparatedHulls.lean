@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Martingale.PaleyWalsh
+public import TauCeti.Data.Fin.Tuple.Binary
 public import TauCeti.Probability.Process.BlockAverage.Dyadic
 
 /-!
@@ -46,72 +47,37 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 private local instance blockAverageNNRatModule : Module ℚ≥0 E :=
   Module.compHom E (algebraMap ℚ≥0 ℝ)
 
-private def blockAddress {n : ℕ} (e : Fin n → Bool) : ℕ :=
-  (BitVec.ofBoolListLE (List.ofFn e).reverse).toNat
-
-private theorem blockAddress_snoc {n : ℕ} (e : Fin n → Bool) (b : Bool) :
-    blockAddress (Fin.snoc e b) = 2 * blockAddress e + b.toNat := by
-  have h : (List.ofFn (Fin.snoc e b)).reverse = b :: (List.ofFn e).reverse := by
-    rw [List.ofFn_succ']
-    simp only [Fin.snoc_castSucc, Fin.snoc_last, List.concat_eq_append, List.reverse_concat]
-  have hbits : BitVec.ofBoolListLE (b :: (List.ofFn e).reverse) =
-      (BitVec.ofBoolListLE (List.ofFn e).reverse).concat b := by
-    apply BitVec.eq_of_getLsbD_eq
-    intro i _
-    cases i <;> simp only [BitVec.getLsbD_ofBoolListLE, BitVec.getLsbD_concat_zero,
-      BitVec.getLsbD_concat_succ, List.getD_cons_zero, List.getD_cons_succ]
-  -- Decode only after rewriting the list, whose length determines the bit-vector width.
-  exact (congrArg (fun l : List Bool => (BitVec.ofBoolListLE l).toNat) h).trans
-    (by simpa only [hbits, BitVec.toNat_concat, blockAddress] using
-      congrArg (fun j => j + b.toNat) (Nat.mul_comm (blockAddress e) 2))
-
-private theorem blockAddress_lt {n : ℕ} (e : Fin n → Bool) : blockAddress e < 2 ^ n := by
-  simpa [blockAddress] using (BitVec.ofBoolListLE (List.ofFn e).reverse).isLt
-
-private theorem blockAddress_zero (e : Fin 0 → Bool) : blockAddress e = 0 := by
-  have := blockAddress_lt e
-  omega
-
 private def blockAmplitude (x : ℕ → E) (N n : ℕ) (e : Fin n → Bool) : E :=
   if n < N then (2 : ℝ)⁻¹ •
-    (dyadicBlockAverage x (N - (n + 1)) (2 * blockAddress e + 1) -
-      dyadicBlockAverage x (N - (n + 1)) (2 * blockAddress e)) else 0
+    (dyadicBlockAverage x (N - (n + 1)) (2 * binaryTupleIndex e + 1) -
+      dyadicBlockAverage x (N - (n + 1)) (2 * binaryTupleIndex e)) else 0
 
 private theorem blockProcess_eq {Ω : Type*} (r : ℕ → Ω → Bool) (x : ℕ → E)
     (N n : ℕ) (hn : n ≤ N) (ω : Ω) :
     paleyWalshProcess r (dyadicBlockAverage x N 0) (blockAmplitude x N) n ω =
-      dyadicBlockAverage x (N - n) (blockAddress (bitPrefix r n ω)) := by
+      dyadicBlockAverage x (N - n) (binaryTupleIndex (bitPrefix r n ω)) := by
   induction n with
   | zero =>
-    simp [blockAddress_zero]
+    simp [binaryTupleIndex_zero]
   | succ n ih =>
     have hn' : n < N := by omega
     have hN : N - n = N - (n + 1) + 1 := by omega
-    rw [Nat.cast_succ,
-      paleyWalshProcess_natCast_add_one, ih (by omega), hN, dyadicBlockAverage_succ ℝ,
-      bitPrefix_succ, blockAddress_snoc]
-    simp only [blockAmplitude, hn', ↓reduceIte]
-    cases r n ω <;> simp only [Bool.false_eq_true, ↓reduceIte,
-      Bool.toNat_false, Bool.toNat_true, add_zero]
-    · rw [← smul_neg, neg_sub, ← invOf_eq_inv, ← left_sub_midpoint (R := ℝ), add_sub_cancel]
-    · rw [← invOf_eq_inv, ← right_sub_midpoint (R := ℝ), add_sub_cancel]
+    rw [Nat.cast_succ, paleyWalshProcess_natCast_add_one, ih (by omega)]
+    rw [bitPrefix_succ, binaryTupleIndex_snoc]
+    apply eq_sub_iff_add_eq'.mp
+    rw [hN, dyadicBlockAverage_succ ℝ]
+    cases r n ω <;>
+      simp [blockAmplitude, hn', invOf_eq_inv, ← smul_neg, neg_sub]
 
 private theorem norm_blockProcess_sub {Ω : Type*} (r : ℕ → Ω → Bool) (x : ℕ → E)
     (N n : ℕ) (hn : n < N) (ω : Ω) :
     ‖paleyWalshProcess r (dyadicBlockAverage x N 0) (blockAmplitude x N) (n + 1) ω -
       paleyWalshProcess r (dyadicBlockAverage x N 0) (blockAmplitude x N) n ω‖ =
-        ‖dyadicBlockAverage x (N - (n + 1)) (2 * blockAddress (bitPrefix r n ω)) -
-          dyadicBlockAverage x (N - (n + 1)) (2 * blockAddress (bitPrefix r n ω) + 1)‖ / 2 := by
+        ‖dyadicBlockAverage x (N - (n + 1)) (2 * binaryTupleIndex (bitPrefix r n ω)) -
+          dyadicBlockAverage x (N - (n + 1)) (2 * binaryTupleIndex (bitPrefix r n ω) + 1)‖ / 2 := by
   rw [paleyWalshProcess_natCast_add_one, add_sub_cancel_left]
   cases r n ω <;>
     simp [blockAmplitude, hn, norm_smul, norm_sub_rev, div_eq_inv_mul]
-
-private theorem blockEnd_le (N n k : ℕ) (hn : n ≤ N) (hk : k < 2 ^ n) :
-    (k + 1) * 2 ^ (N - n) ≤ 2 ^ N := by
-  calc
-    (k + 1) * 2 ^ (N - n) ≤ 2 ^ n * 2 ^ (N - n) :=
-      Nat.mul_le_mul_right _ (Nat.succ_le_of_lt hk)
-    _ = 2 ^ N := by rw [← pow_add, Nat.add_sub_of_le hn]
 
 /-- Finite block averages give an initial value and Walsh coefficients with pointwise norm
 bound `C` at times `0` through `N` and jump norm at least `δ / 2` for the first `N` jumps.
@@ -135,13 +101,13 @@ theorem exists_paleyWalshProcess_norm_le_and_le_norm_sub_of_separated_hulls
   · intro n hn ω
     rw [blockProcess_eq r x N n hn ω]
     exact norm_dyadicBlockAverage_le _ _ fun i hi =>
-      hx i (hi.2.trans_le (blockEnd_le N n _ hn (blockAddress_lt _)))
+      hx i (hi.2.trans_le (dyadicBlockEnd_le N n _ hn (binaryTupleIndex_lt _)))
   · intro n hn ω
-    let k := blockAddress (bitPrefix r n ω)
+    let k := binaryTupleIndex (bitPrefix r n ω)
     let m := N - (n + 1)
     have hend : (2 * k + 2) * 2 ^ m ≤ 2 ^ N := by
-      apply blockEnd_le N (n + 1) (2 * k + 1) (by omega)
-      have := blockAddress_lt (bitPrefix r n ω)
+      apply dyadicBlockEnd_le N (n + 1) (2 * k + 1) (by omega)
+      have := binaryTupleIndex_lt (bitPrefix r n ω)
       dsimp [k]
       rw [pow_succ]
       omega
