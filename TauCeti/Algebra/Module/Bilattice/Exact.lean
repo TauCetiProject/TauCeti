@@ -99,6 +99,18 @@ theorem IsShortExact.injective_onLattice {f : Hom B C} {g : Hom C D}
   intro x y he
   exact Subtype.ext (h.injective (by simpa using congrArg Subtype.val he))
 
+/-- Localizing a lattice restriction along the inclusions recovers the ambient map. -/
+theorem Hom.localizedMap_onLattice (f : Hom B C) (i : Fin 2) (S : Submonoid R)
+    [IsLocalizedModule S (B.lattice i).subtype]
+    [IsLocalizedModule S (C.lattice i).subtype] :
+    IsLocalizedModule.map S (B.lattice i).subtype (C.lattice i).subtype (f.onLattice i) =
+      f.toLinearMap.restrictScalars R := by
+  apply IsLocalizedModule.ext S (B.lattice i).subtype
+    (IsLocalizedModule.map_units (C.lattice i).subtype)
+  ext x
+  simpa using IsLocalizedModule.map_apply S (B.lattice i).subtype
+    (C.lattice i).subtype (f.onLattice i) x
+
 /-- Over the fraction field, short exactness can be tested on the two lattice sequences
 alone: localizing either sequence recovers vector-space short exactness. -/
 theorem isShortExact_iff_onLattice [IsFractionRing R K] (f : Hom B C) (g : Hom C D) :
@@ -115,29 +127,18 @@ theorem isShortExact_iff_onLattice [IsFractionRing R K] (f : Hom B C) (g : Hom C
       (IsFullLattice.span_eq_top (A := K))
     let := (D.lattice 0).isLocalizedModule_subtype_of_span_eq_top S
       (IsFullLattice.span_eq_top (A := K))
-    have hf : IsLocalizedModule.map S (B.lattice 0).subtype (C.lattice 0).subtype
-        (f.onLattice 0) = f.toLinearMap.restrictScalars R := by
-      apply IsLocalizedModule.ext S (B.lattice 0).subtype
-        (IsLocalizedModule.map_units (C.lattice 0).subtype)
-      ext x
-      simpa using IsLocalizedModule.map_apply S (B.lattice 0).subtype
-        (C.lattice 0).subtype (f.onLattice 0) x
-    have hg : IsLocalizedModule.map S (C.lattice 0).subtype (D.lattice 0).subtype
-        (g.onLattice 0) = g.toLinearMap.restrictScalars R := by
-      apply IsLocalizedModule.ext S (C.lattice 0).subtype
-        (IsLocalizedModule.map_units (D.lattice 0).subtype)
-      ext x
-      simpa using IsLocalizedModule.map_apply S (C.lattice 0).subtype
-        (D.lattice 0).subtype (g.onLattice 0) x
     refine ⟨?_, ?_, ?_, fun i ↦ (h i).2.1, fun i ↦ (h i).2.2⟩
-    · simpa only [hf, LinearMap.coe_restrictScalars, Hom.coe_toLinearMap] using
+    · simpa only [Hom.localizedMap_onLattice, LinearMap.coe_restrictScalars,
+        Hom.coe_toLinearMap] using
         IsLocalizedModule.map_injective S
         (B.lattice 0).subtype (C.lattice 0).subtype (f.onLattice 0) (h 0).1
-    · simpa only [hf, hg, LinearMap.coe_restrictScalars, Hom.coe_toLinearMap] using
+    · simpa only [Hom.localizedMap_onLattice, LinearMap.coe_restrictScalars,
+        Hom.coe_toLinearMap] using
         IsLocalizedModule.map_exact S
         (B.lattice 0).subtype (C.lattice 0).subtype (D.lattice 0).subtype
         (f.onLattice 0) (g.onLattice 0) (h 0).2.1
-    · simpa only [hg, LinearMap.coe_restrictScalars, Hom.coe_toLinearMap] using
+    · simpa only [Hom.localizedMap_onLattice, LinearMap.coe_restrictScalars,
+        Hom.coe_toLinearMap] using
         IsLocalizedModule.map_surjective S
         (C.lattice 0).subtype (D.lattice 0).subtype (g.onLattice 0) (h 0).2.2
 
@@ -162,6 +163,30 @@ def subspaceInclusion (B : Bilattice R K V) (S : Submodule K V) : Hom (B.subspac
 @[simp]
 theorem subspaceInclusion_apply (B : Bilattice R K V) (S : Submodule K V) (x : S) :
     B.subspaceInclusion S x = (x : V) := (rfl)
+
+/-- A bilattice morphism with image in a subspace lifts to its induced bilattice. -/
+def Hom.subspaceLift (f : Hom B C) (S : Submodule K W) (hf : ∀ x, f x ∈ S) :
+    Hom B (C.subspace S) where
+  toLinearMap := f.toLinearMap.codRestrict S hf
+  map_mem i x hx := f.map_mem i x hx
+
+@[simp]
+theorem Hom.coe_subspaceLift (f : Hom B C) (S : Submodule K W)
+    (hf : ∀ x, f x ∈ S) (x : V) : (f.subspaceLift S hf x : W) = f x := (rfl)
+
+/-- Lifting to a subspace and then including recovers the original morphism. -/
+@[simp]
+theorem Hom.subspaceInclusion_comp_subspaceLift (f : Hom B C) (S : Submodule K W)
+    (hf : ∀ x, f x ∈ S) : (C.subspaceInclusion S).comp (f.subspaceLift S hf) = f := by
+  ext x
+  simp
+
+/-- The lift to the induced subspace bilattice is uniquely determined by its inclusion. -/
+theorem Hom.subspaceLift_unique (f : Hom B C) (S : Submodule K W)
+    (hf : ∀ x, f x ∈ S) (g : Hom B (C.subspace S))
+    (hg : (C.subspaceInclusion S).comp g = f) : g = f.subspaceLift S hf := by
+  ext x
+  simpa using DFunLike.congr_fun hg x
 
 /-- The bilattice induced on a subspace includes strictly. -/
 theorem isStrict_subspaceInclusion (B : Bilattice R K V) (S : Submodule K V) :
@@ -194,6 +219,35 @@ def quotientProjection (B : Bilattice R K V) (S : Submodule K V) : Hom B (B.quot
 @[simp]
 theorem quotientProjection_apply (B : Bilattice R K V) (S : Submodule K V) (x : V) :
     B.quotientProjection S x = Submodule.Quotient.mk x := (rfl)
+
+/-- A bilattice morphism vanishing on a subspace descends to its quotient bilattice. -/
+def Hom.quotientLift (f : Hom B C) (S : Submodule K V)
+    (hf : S ≤ LinearMap.ker f.toLinearMap) : Hom (B.quotient S) C where
+  toLinearMap := S.liftQ f.toLinearMap hf
+  map_mem i _ hx := by
+    obtain ⟨x, hx, rfl⟩ := hx
+    simpa using f.map_mem i x hx
+
+@[simp]
+theorem Hom.quotientLift_mk (f : Hom B C) (S : Submodule K V)
+    (hf : S ≤ LinearMap.ker f.toLinearMap) (x : V) :
+    f.quotientLift S hf (Submodule.Quotient.mk x) = f x := (rfl)
+
+/-- Descending to a quotient and composing with the projection recovers the morphism. -/
+@[simp]
+theorem Hom.quotientLift_comp_quotientProjection (f : Hom B C) (S : Submodule K V)
+    (hf : S ≤ LinearMap.ker f.toLinearMap) :
+    (f.quotientLift S hf).comp (B.quotientProjection S) = f := by
+  ext x
+  simp
+
+/-- The descent to the quotient bilattice is uniquely determined by its projection. -/
+theorem Hom.quotientLift_unique (f : Hom B C) (S : Submodule K V)
+    (hf : S ≤ LinearMap.ker f.toLinearMap) (g : Hom (B.quotient S) C)
+    (hg : g.comp (B.quotientProjection S) = f) : g = f.quotientLift S hf := by
+  ext q
+  obtain ⟨x, rfl⟩ := S.mkQ_surjective q
+  simpa using DFunLike.congr_fun hg x
 
 /-- The projection to the quotient bilattice is strict. -/
 theorem isStrict_quotientProjection (B : Bilattice R K V) (S : Submodule K V) :
