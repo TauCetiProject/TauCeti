@@ -96,8 +96,7 @@ private theorem exists_tateCoordinate_snd_ne_zero
         z ⁻¹ᵁ ((prod.snd ≫ yOneι N) ⁻¹ᵁ ⊤) = ⊤ := by
       simp
     rw [← Scheme.Hom.sectionValue_app_ΓSpecIso_inv, ← Scheme.Hom.sectionValue_app_ΓSpecIso_inv,
-      mapAlgHom_val (inlAlgHom ℂ ℂ ℂ), Scheme.Hom.sectionValue_specMap_comp _ _ (htop _),
-      mapAlgHom_val, Scheme.Hom.sectionValue_specMap_comp _ _ (htop _)]
+      sectionValue_mapAlgHom _ _ (htop _), sectionValue_mapAlgHom _ _ (htop _)]
     ext
     · simp
     · simpa using h c hc
@@ -112,7 +111,7 @@ private theorem exists_tateCoordinate_snd_ne_zero
   have hxU : (mapAlgHom (fstHom ℂ ℂ ℂ) y).val ⁻¹ᵁ U = ⊤ := by
     rw [mapAlgHom_val, Scheme.Hom.comp_preimage, hyU, Scheme.Hom.preimage_top]
   apply hyt
-  rw [hy, mapAlgHom_val (inlAlgHom ℂ ℂ ℂ), Scheme.Hom.sectionValue_specMap_comp _ _ hxU]
+  rw [hy, sectionValue_mapAlgHom _ _ hxU]
   simp
 
 /-- **Tate coordinates are analytic coordinates on `Y₁(N)(ℂ)`.** Every complex point `x` of
@@ -148,10 +147,9 @@ theorem exists_openPartialHomeomorph_tateCoordinate [NeZero N]
   refine ⟨(pointsBaseChangeHomeomorph hP).symm.transOpenPartialHomeomorph e, hxe, c, hc,
     fun z hz ↦ ?_, fun w hw ↦ ?_⟩
   · rw [Homeomorph.transOpenPartialHomeomorph_apply, Function.comp_apply,
-      he ((pointsBaseChangeHomeomorph hP).symm z) hz,
-      Scheme.Hom.sectionValue_app_ΓSpecIso_inv, ← Category.assoc,
-      ← pointsBaseChangeEquiv_apply_val hP, ← coe_pointsBaseChangeHomeomorph,
-      Homeomorph.apply_symm_apply]
+      he ((pointsBaseChangeHomeomorph hP).symm z) hz, Scheme.Hom.sectionValue_app_ΓSpecIso_inv,
+      coe_pointsBaseChangeHomeomorph_symm, ← Category.assoc,
+      pointsBaseChangeEquiv_symm_apply_val_comp]
   · rw [Homeomorph.transOpenPartialHomeomorph_symm_apply, Homeomorph.symm_symm,
       coe_pointsBaseChangeHomeomorph]
     exact (han w hw).pointsBaseChangeEquiv hP
