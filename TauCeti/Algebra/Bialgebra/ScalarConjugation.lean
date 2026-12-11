@@ -25,59 +25,33 @@ namespace BialgHom
 variable {k K A B C : Type*} [CommSemiring k] [CommSemiring K] [Algebra k K]
   [Semiring A] [Semiring B] [Semiring C] [Bialgebra k A] [Bialgebra k B] [Bialgebra k C]
 
-private noncomputable def scalarConjAlgHom (σ : K ≃ₐ[k] K)
-    (f : K ⊗[k] A →ₐ[K] K ⊗[k] B) : K ⊗[k] A →ₐ[K] K ⊗[k] B :=
-  AlgHom.liftEquiv k K A _ <|
-    (toAlgAut σ).toAlgHom.comp ((AlgHom.liftEquiv k K A _).symm f)
-
-private theorem scalarConjAlgHom_tmul (σ : K ≃ₐ[k] K)
-    (f : K ⊗[k] A →ₐ[K] K ⊗[k] B) (s : K) (a : A) :
-    scalarConjAlgHom σ f (s ⊗ₜ a) = s • σ • f (1 ⊗ₜ a) := by
-  simp only [scalarConjAlgHom, AlgHom.liftEquiv_tmul, AlgHom.comp_apply,
-    AlgHom.liftEquiv_symm_apply, AlgEquiv.coe_toAlgHom]
-  exact congrArg (s • ·) (smul_def σ (f (1 ⊗ₜ a))).symm
-
-private theorem scalarConjAlgHom_apply (σ : K ≃ₐ[k] K)
-    (f : K ⊗[k] A →ₐ[K] K ⊗[k] B) (x : K ⊗[k] A) :
-    scalarConjAlgHom σ f x = σ • f (σ⁻¹ • x) := by
-  induction x using TensorProduct.inductionOn with
-  | tmul s a =>
-    rw [scalarConjAlgHom_tmul, smul_tmul,
-      TensorProduct.tmul_eq_smul_one_tmul (σ⁻¹ s) a, map_smul, smul_smulₛₗ]
-    simp
-  | add x y hx hy =>
-    simp only [map_add, smul_add_tensor, hx, hy]
-
 /-- Conjugate a morphism of scalar-extended bialgebras by a scalar automorphism. -/
 noncomputable def scalarConj (σ : K ≃ₐ[k] K) (f : K ⊗[k] A →ₐc[K] K ⊗[k] B) :
     K ⊗[k] A →ₐc[K] K ⊗[k] B :=
-  BialgHom.ofAlgHom (scalarConjAlgHom σ f.toAlgHom) (by
+  BialgHom.ofAlgHom (f.toAlgHom.scalarConj σ) (by
     apply (AlgHom.liftEquiv k K A _).symm.injective
     ext a
     simp only [AlgHom.liftEquiv_symm_apply, AlgHom.comp_apply, Bialgebra.counitAlgHom_apply,
-      scalarConjAlgHom_tmul,
-      one_smul, counit_smul, coe_toAlgHom, CoalgHomClass.counit_comp_apply]
+      AlgHom.scalarConj_tmul, one_smul, counit_smul, coe_toAlgHom, CoalgHomClass.counit_comp_apply]
     simp [TensorProduct.counit_tmul, Algebra.smul_def]) (by
     apply (AlgHom.liftEquiv k K A _).symm.injective
     ext a
     simp only [AlgHom.liftEquiv_symm_apply, AlgHom.comp_apply, Bialgebra.comulAlgHom_apply]
-    rw [scalarConjAlgHom_tmul, one_smul, coe_toAlgHom, comul_smul,
+    rw [AlgHom.scalarConj_tmul, one_smul, coe_toAlgHom, comul_smul,
       ← CoalgHomClass.map_comp_comul_apply, TauCeti.Coalgebra.baseChange_comul_tmul]
     generalize Coalgebra.comul (R := k) a = z
     induction z using TensorProduct.inductionOn with
     | tmul a b =>
       simp only [TensorProduct.AlgebraTensorModule.distribBaseChange_tmul,
-        Algebra.TensorProduct.map_tmul, scalarConjAlgHom_tmul, one_smul,
-        coe_toAlgHom, TensorProduct.map_tmul, semilinearMap_apply]
-      -- The coalgebra and algebra coercions of a bialgebra map agree pointwise.
-      rfl
+        Algebra.TensorProduct.map_tmul, AlgHom.scalarConj_tmul, one_smul,
+        coe_toAlgHom, coe_toLinearMap, TensorProduct.map_tmul, semilinearMap_apply]
     | add x y hx hy => simp only [TensorProduct.tmul_add, map_add, hx, hy])
 
 /-- Scalar conjugation applies the inverse automorphism on the input and the automorphism
 on the output. -/
 theorem scalarConj_apply (σ : K ≃ₐ[k] K) (f : K ⊗[k] A →ₐc[K] K ⊗[k] B) (x : K ⊗[k] A) :
     f.scalarConj σ x = σ • f (σ⁻¹ • x) :=
-  scalarConjAlgHom_apply σ f.toAlgHom x
+  f.toAlgHom.scalarConj_apply σ x
 
 /-- Scalar conjugation acts on the values of the original algebra's elements. -/
 @[simp]

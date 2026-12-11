@@ -7,16 +7,16 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CharacterLattice.Basic
 import Mathlib.Topology.Algebra.OpenSubgroup
+import TauCeti.Algebra.TensorProduct.Galois
 
 /-!
 # Continuity of the absolute-Galois action on geometric characters
 
 For a commutative Hopf algebra `H` over a field `k`, the geometric character group
 `X*(H)` carries the discrete topology. Its absolute-Galois action is continuous for the Krull
-topology. Indeed, every element of the scalar extension `k̄ ⊗[k] H` is a finite sum of pure
-tensors. The finitely many scalar coefficients lie in finite extensions of `k`, so their common
-fixing subgroup is open and fixes the tensor. The same is therefore true for each group-like
-element.
+topology. Indeed, every element of the scalar extension `k̄ ⊗[k] H` has open stabilizer by
+`ScalarAut.stabilizer_isOpen_of_isIntegral`. The stabilizer of a group-like element inherits
+openness from the stabilizer of its underlying tensor.
 
 For tori, this makes the finite free character lattice constructed in
 `TauCeti.Algebra.AlgebraicGroup.Torus.CharacterLattice.Basic` a continuous discrete Galois module.
@@ -62,45 +62,6 @@ noncomputable instance instTopologicalSpaceGeometricCharacterGroup :
 instance instDiscreteTopologyGeometricCharacterGroup :
     DiscreteTopology (geometricCharacterGroup H) := ⟨rfl⟩
 
-private theorem stabilizer_algebraicClosure_isOpen (a : AlgebraicClosure k) :
-    IsOpen (MulAction.stabilizer (Field.absoluteGaloisGroup k) a :
-      Set (Field.absoluteGaloisGroup k)) := by
-  -- The wrapper's derived topology is definitionally the Krull topology, but Mathlib exposes no
-  -- propositional bridge lemma, so isolate that conversion here.
-  change @IsOpen (AlgebraicClosure k ≃ₐ[k] AlgebraicClosure k)
-    (krullTopology k (AlgebraicClosure k))
-    (MulAction.stabilizer (AlgebraicClosure k ≃ₐ[k] AlgebraicClosure k) a : Set _)
-  exact stabilizer_isOpen_of_isIntegral a
-
-private theorem stabilizer_scalarExtension_isOpen {A : Type v} [Semiring A] [Algebra k A]
-    (x : AlgebraicClosure k ⊗[k] A) :
-    IsOpen (MulAction.stabilizer (Field.absoluteGaloisGroup k) x :
-      Set (Field.absoluteGaloisGroup k)) := by
-  induction x using TensorProduct.inductionOn with
-  | tmul a x =>
-      apply Subgroup.isOpen_mono
-        (H₁ := MulAction.stabilizer (Field.absoluteGaloisGroup k) a)
-        (H₂ := MulAction.stabilizer (Field.absoluteGaloisGroup k) (a ⊗ₜ[k] x))
-        ?_ (stabilizer_algebraicClosure_isOpen a)
-      intro σ hσ
-      rw [MulAction.mem_stabilizer_iff] at hσ ⊢
-      -- Expose the algebra equivalence behind the opaque absolute-Galois wrapper only here.
-      change (show AlgebraicClosure k ≃ₐ[k] AlgebraicClosure k from σ) • a = a at hσ
-      rw [AlgEquiv.smul_def] at hσ
-      change (show AlgebraicClosure k ≃ₐ[k] AlgebraicClosure k from σ) • (a ⊗ₜ[k] x) =
-        a ⊗ₜ[k] x
-      rw [ScalarAut.smul_tmul, hσ]
-  | add x y hx hy =>
-      apply Subgroup.isOpen_mono
-        (H₁ := MulAction.stabilizer (Field.absoluteGaloisGroup k) x ⊓
-          MulAction.stabilizer (Field.absoluteGaloisGroup k) y)
-        (H₂ := MulAction.stabilizer (Field.absoluteGaloisGroup k) (x + y))
-        ?_ (hx.inter hy)
-      intro σ hσ
-      rw [Subgroup.mem_inf, MulAction.mem_stabilizer_iff,
-        MulAction.mem_stabilizer_iff] at hσ
-      rw [MulAction.mem_stabilizer_iff, smul_add, hσ.1, hσ.2]
-
 /-- The stabilizer of every group-like element after scalar extension is open. -/
 theorem stabilizer_groupLike_isOpen {A : Type v} [Semiring A] [Bialgebra k A]
     (x : _root_.GroupLike (AlgebraicClosure k) (AlgebraicClosure k ⊗[k] A)) :
@@ -109,7 +70,9 @@ theorem stabilizer_groupLike_isOpen {A : Type v} [Semiring A] [Bialgebra k A]
   apply Subgroup.isOpen_mono
     (H₁ := MulAction.stabilizer (Field.absoluteGaloisGroup k) x.val)
     (H₂ := MulAction.stabilizer (Field.absoluteGaloisGroup k) x)
-    ?_ (stabilizer_scalarExtension_isOpen x.val)
+    ?_ (by
+      -- The wrapper's topology and scalar action are those of the underlying automorphisms.
+      exact ScalarAut.stabilizer_isOpen_of_isIntegral x.val)
   intro σ hσ
   rw [MulAction.mem_stabilizer_iff] at hσ ⊢
   apply _root_.GroupLike.val_injective
