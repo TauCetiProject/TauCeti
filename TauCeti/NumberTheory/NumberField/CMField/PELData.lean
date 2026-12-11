@@ -13,6 +13,10 @@ public import TauCeti.NumberTheory.NumberField.CMType.Basic
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.AddChar
 
 import Mathlib.RingTheory.Ideal.Nonunits
+import TauCeti.LinearAlgebra.Matrix.DotProduct
+import TauCeti.LinearAlgebra.SesquilinearForm.Isotropic
+import TauCeti.NumberTheory.NumberField.CMField.AddChar
+import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.TorsionClass.Card
 
 /-!
 # PEL data and good primes
@@ -52,6 +56,18 @@ containing `p` and `β - b`. For a subring `R ⊆ E` containing `𝓞_E`, `D` is
 (`TauCeti.PELData.IsGoodOver`) if it is good at the contraction to `𝓞_E` of every maximal ideal of
 `R`.
 
+PEL data with a given `β` satisfying the conditions above exist once an element `ξ` with the
+right signs is given (`TauCeti.exists_forall_dvd_exists_pelData`). Let `ξ ∈ E` lie in the
+inverse different, with `conj ξ = -ξ` and `Im φ(ξ) > 0` for `φ ∈ Φ`, let `κ = m ξ` with `m` in
+the different and `N(κ)` odd, and let `r ≥ 3` be odd and a padded norm of `1` and of `β`.
+Replacing `ξ` by `r² ξ`, the dual `T` of the integral vectors is killed by `r² κ`, so `#T`
+divides the odd number `N(r² κ) ^ #n`. The pairing `ψ_f(r² ξ zᴴ y)` is alternating, as `ψ_f` is
+trivial on skew-adjoint finite adeles, and the classes killed by `r` are isotropic for it, so
+they lie in a subgroup `Λ` that is its own annihilator
+(`AddMonoidHom.exists_subset_addSubgroup_mem_iff_forall_apply_eq_zero`). With a degree bound
+`i` for `T` (`TauCeti.eventually_isDegreeBound`), every level `𝔑 ≠ 0` divisible by `r ^ i #T`
+carries PEL data, and the prime factors of `r ^ i #T` divide `r N(κ)`.
+
 ## Main definitions
 
 * `TauCeti.HasPadding E r c`: `r` is a padded norm of `c ∈ 𝓞_E`.
@@ -78,6 +94,8 @@ containing `p` and `β - b`. For a subring `R ⊆ E` containing `𝓞_E`, `D` is
 * `TauCeti.PELData.IsGoodOver.isUnit_level`, `TauCeti.PELData.IsGoodOver.isUnit_paddedNorm`,
   `TauCeti.PELData.IsGoodOver.isUnit_natCard_dualTorsion`: if `D` is good over `R`, then `𝔑`, `r`
   and `#T` are units of `R`.
+* `TauCeti.exists_forall_dvd_exists_pelData`: given `β`, `ξ`, `κ` and `r` as above, PEL data
+  exist at every nonzero level divisible by some `N > 0` whose prime factors divide `r N(κ)`.
 
 ## References
 
@@ -91,7 +109,13 @@ containing `p` and `β - b`. For a subring `R ⊆ E` containing `𝓞_E`, `D` is
   (`New.Variety.eventually_hasPadding`); Apache 2.0, Copyright 2026 Anthropic, PBC. The
   definitions follow those declarations, with the rank given by a finite index type, the CM type
   as a set of embeddings with a base embedding, and goodness over a subring read through its
-  `𝓞_E`-algebra structure.
+  `𝓞_E`-algebra structure. The construction of
+  `TauCeti.exists_forall_dvd_exists_pelData` follows the part of
+  `New.Variety.exists_forall_dvd_exists_isSafeGoodPEL` in `PELDataExistence.lean` that builds
+  the data from `ξ`, with its steps `New.Variety.exists_lagrangian_xiForm`,
+  `New.Variety.ψf_xiForm_eq_one_of_torsionClass_eq_zero`, `New.Variety.dualOfIntegral` and
+  `New.Variety.map_dualOfIntegral_le_torsionBySet`; the order of `T` is controlled here by the
+  norm of `κ` rather than by its residue modulo an integer `s`.
 -/
 
 public section
@@ -410,5 +434,193 @@ theorem IsGoodOver.isUnit_natCard_dualTorsion {R : Subalgebra (𝓞 E) E} (h : D
   simpa using h.isUnit_of_forall_notMem fun _ hw ↦ hw.natCard_dualTorsion_notMem
 
 end PELData
+
+/-! ### Existence from a skew element -/
+
+section Existence
+
+variable {n : Type v} [Fintype n]
+
+/-- The pairing `(z, y) ↦ ψ_f(a zᴴ y)` on `𝔸_fⁿ`, with values in the circle written additively. -/
+private def xiPairing (a : 𝔸ᶠ[E]) : (n → 𝔸ᶠ[E]) →+ (n → 𝔸ᶠ[E]) →+ Additive Circle :=
+  AddMonoidHom.mk'
+    (fun z ↦ AddMonoidHom.mk' (fun y ↦ .ofMul (finiteAdeleAddChar E (a * (star z ⬝ᵥ y))))
+      fun y y' ↦ by rw [dotProduct_add, mul_add, AddChar.map_add_eq_mul, ofMul_mul])
+    fun z z' ↦ by
+      ext y
+      simp [star_add, add_dotProduct, mul_add, AddChar.map_add_eq_mul, ofMul_mul]
+
+private theorem xiPairing_eq_zero_iff (a : 𝔸ᶠ[E]) (z y : n → 𝔸ᶠ[E]) :
+    xiPairing a z y = 0 ↔ finiteAdeleAddChar E (a * (star z ⬝ᵥ y)) = 1 :=
+  ofMul_eq_zero
+
+omit [IsCMField E] in
+private theorem algebraMap_natCast_sq_mul (r : ℕ) (ξ : E) (u : 𝔸ᶠ[E]) :
+    algebraMap E 𝔸ᶠ[E] (r ^ 2 * ξ) * u = algebraMap E 𝔸ᶠ[E] ξ * ((r ^ 2 : ℕ) * u) := by
+  rw [map_mul, map_pow, map_natCast]
+  push_cast
+  ring
+
+/-- **The Lagrangian of PEL data.** Let `conj ξ = -ξ` with `ξ` in the inverse different. For the
+pairing `ψ_f(r² ξ zᴴ y)` some subgroup `Λ ⊆ T_n` is its own annihilator and contains every class
+killed by `r`: the classes killed by `r` are isotropic, as `r y` and `r z` are integral, and the
+pairing is alternating. -/
+private theorem exists_lagrangian {ξ : E} (hξ : complexConj E ξ = -ξ)
+    (hξ_int : ∀ u ∈ integralAdeles (𝓞 E) E, finiteAdeleAddChar E (algebraMap E 𝔸ᶠ[E] ξ * u) = 1)
+    (r : ℕ) :
+    ∃ Λ : AddSubgroup (n → AdeleQuotient (𝓞 E) E),
+      (∀ y : n → 𝔸ᶠ[E], Submodule.Quotient.mk ∘ y ∈ Λ ↔ ∀ z : n → 𝔸ᶠ[E],
+        Submodule.Quotient.mk ∘ z ∈ Λ →
+          finiteAdeleAddChar E (algebraMap E 𝔸ᶠ[E] (r ^ 2 * ξ) * (star z ⬝ᵥ y)) = 1) ∧
+      ∀ s : n → AdeleQuotient (𝓞 E) E, r • s = 0 → s ∈ Λ := by
+  set S : Set (n → 𝔸ᶠ[E]) := {x | ∀ k, r • x k ∈ integralAdeles (𝓞 E) E}
+  have hiso : ∀ x ∈ S, ∀ y ∈ S, xiPairing (algebraMap E 𝔸ᶠ[E] (r ^ 2 * ξ)) x y = 0 := by
+    intro x hx y hy
+    have h : ((r ^ 2 : ℕ) : 𝔸ᶠ[E]) * (star x ⬝ᵥ y) = star (r • x) ⬝ᵥ r • y := by
+      rw [star_nsmul, smul_dotProduct, dotProduct_smul, smul_smul, nsmul_eq_mul, sq]
+    rw [xiPairing_eq_zero_iff, algebraMap_natCast_sq_mul, h]
+    exact hξ_int _ (dotProduct_mem (forall_star_apply_mem_integralAdeles_iff.2 hx) hy)
+  have halt (x : n → 𝔸ᶠ[E]) : xiPairing (algebraMap E 𝔸ᶠ[E] (r ^ 2 * ξ)) x x = 0 := by
+    -- `r² ξ xᴴ x` is skew-adjoint, as `conj (r² ξ) = -r² ξ`, and `ψ_f` is trivial on it
+    have hc : complexConj E (r ^ 2 * ξ) = -(r ^ 2 * ξ) := by simp [hξ]
+    refine (xiPairing_eq_zero_iff _ x x).mpr
+      (finiteAdeleAddChar_eq_one_of_mem_skewAdjoint (skewAdjoint.mem_iff.mpr ?_))
+    rw [star_mul, ← star_dotProduct, ← FiniteAdeleRing.algebraMap_complexConj, hc, map_neg, mul_neg,
+      mul_comm]
+  obtain ⟨H, hSH, hH⟩ :=
+    AddMonoidHom.exists_subset_addSubgroup_mem_iff_forall_apply_eq_zero _ halt hiso
+  obtain ⟨Λ, hΛ⟩ := exists_addSubgroup_mk_comp_mem_iff H fun z hz ↦ hSH fun k ↦ nsmul_mem (hz k) r
+  refine ⟨Λ, fun y ↦ ?_, fun s hs ↦ ?_⟩
+  · rw [hΛ, hH]
+    simp only [hΛ, xiPairing_eq_zero_iff]
+  · -- a class `[y]` killed by `r` has `r y` integral
+    obtain ⟨y, rfl⟩ := (Submodule.Quotient.mk_surjective _).comp_left s
+    have hy : (Submodule.Quotient.mk ∘ (r • y) : n → AdeleQuotient (𝓞 E) E) = 0 := by
+      rw [← hs]
+      ext k
+      -- `mkQ` evaluates to `Submodule.Quotient.mk`, coordinatewise
+      exact map_nsmul (Submodule.mkQ _) r (y k)
+    exact (hΛ y).mpr (hSH (mk_comp_eq_zero_iff.mp hy))
+
+/-- **The dual torsion group of PEL data.** Let `ξ ∈ E` lie in the inverse different `𝔇⁻¹`, and
+let `κ = m ξ` with `m` in the different `𝔇`. Then the classes `[y] ∈ T_n` with
+`ψ_f(r² ξ zᴴ y) = 1` for all integral `z` form a subgroup, killed by `r² κ`: pairing `y` with the
+integral vectors supported at one index shows that `r² ξ y` lies in `(𝔇⁻¹ Ô)ⁿ`. -/
+private theorem exists_dualTorsion {ξ : E}
+    (hξ_int : ∀ u ∈ integralAdeles (𝓞 E) E, finiteAdeleAddChar E (algebraMap E 𝔸ᶠ[E] ξ * u) = 1)
+    {m κ : 𝓞 E} (hm : m ∈ differentIdeal ℤ (𝓞 E))
+    (hκ : algebraMap (𝓞 E) E κ = algebraMap (𝓞 E) E m * ξ) (r : ℕ) :
+    ∃ T : AddSubgroup (n → AdeleQuotient (𝓞 E) E),
+      (∀ y : n → 𝔸ᶠ[E], Submodule.Quotient.mk ∘ y ∈ T ↔ ∀ z : n → 𝔸ᶠ[E],
+        (∀ k, z k ∈ integralAdeles (𝓞 E) E) →
+          finiteAdeleAddChar E (algebraMap E 𝔸ᶠ[E] (r ^ 2 * ξ) * (star z ⬝ᵥ y)) = 1) ∧
+      ∀ s ∈ T, (κ * (r ^ 2 : ℕ)) • s = 0 := by
+  classical
+  set a := algebraMap E 𝔸ᶠ[E] (r ^ 2 * ξ)
+  have ha (u : 𝔸ᶠ[E]) (hu : u ∈ integralAdeles (𝓞 E) E) : finiteAdeleAddChar E (a * u) = 1 := by
+    rw [algebraMap_natCast_sq_mul]
+    exact hξ_int _ (mul_mem (natCast_mem _ (r ^ 2)) hu)
+  have hκ' : algebraMap (𝓞 E) 𝔸ᶠ[E] (κ * (r ^ 2 : ℕ)) = algebraMap (𝓞 E) 𝔸ᶠ[E] m * a := by
+    rw [IsScalarTower.algebraMap_apply (𝓞 E) E 𝔸ᶠ[E],
+      IsScalarTower.algebraMap_apply (𝓞 E) E 𝔸ᶠ[E] m, ← map_mul]
+    congr 1
+    rw [map_mul, hκ, map_natCast]
+    push_cast
+    ring
+  set T₀ : AddSubgroup (n → 𝔸ᶠ[E]) :=
+    ⨅ (z : n → 𝔸ᶠ[E]) (_ : ∀ k, z k ∈ integralAdeles (𝓞 E) E), (xiPairing a z).ker
+  have hmem (y : n → 𝔸ᶠ[E]) : y ∈ T₀ ↔ ∀ z : n → 𝔸ᶠ[E],
+      (∀ k, z k ∈ integralAdeles (𝓞 E) E) → finiteAdeleAddChar E (a * (star z ⬝ᵥ y)) = 1 := by
+    simp only [T₀, AddSubgroup.mem_iInf, AddMonoidHom.mem_ker, xiPairing_eq_zero_iff]
+  have hint (w : n → 𝔸ᶠ[E]) (hw : ∀ k, w k ∈ integralAdeles (𝓞 E) E) : w ∈ T₀ :=
+    (hmem w).mpr fun z hz ↦ ha _ (dotProduct_mem (forall_star_apply_mem_integralAdeles_iff.2 hz) hw)
+  obtain ⟨T, hT⟩ := exists_addSubgroup_mk_comp_mem_iff T₀ hint
+  refine ⟨T, fun y ↦ (hT y).trans (hmem y), fun s hs ↦ ?_⟩
+  obtain ⟨y, rfl⟩ := (Submodule.Quotient.mk_surjective _).comp_left s
+  have hy := (hT y).mp hs
+  -- pairing `y` with the integral vectors `star u` at one index shows `a y_k ∈ 𝔇⁻¹ Ô`
+  refine funext fun k ↦ (Submodule.Quotient.mk_eq_zero _).mpr ?_
+  have hk : ∀ u ∈ integralAdeles (𝓞 E) E, finiteAdeleAddChar E (a * y k * u) = 1 := by
+    intro u hu
+    have h := (hmem y).mp hy (Pi.single k (star u)) fun l ↦ by
+      rcases eq_or_ne l k with rfl | hl
+      · simpa using star_mem_integralAdeles_iff.mpr hu
+      · simp [hl]
+    rwa [← Pi.single_star, star_star, single_dotProduct, mul_comm u, ← mul_assoc] at h
+  have h := algebraMap_mul_mem_integralAdeles_of_mem_differentIdeal hk hm
+  rwa [← mul_assoc, ← hκ', ← Algebra.smul_def] at h
+
+/-- **PEL data from a skew element.** Let `β ∈ 𝓞_E` with `conj β = 1 - β`, `φ(β) = φ₀(conj β)` for
+`φ ∈ Φ` other than `φ₀` and `φ₀(conj β) ≠ φ₀(β)`. Let `ξ ∈ E` lie in the inverse different, with
+`conj ξ = -ξ` and `Im φ(ξ) > 0` for every `φ ∈ Φ`, and let `κ = m ξ` with `m` in the different,
+of odd norm `N(κ)`. Let `r ≥ 3` be odd and a padded norm of `1` and of `β`. Then there is
+`N > 0` whose prime factors divide `r N(κ)` such that every level `𝔑 ≠ 0` divisible by `N`
+carries PEL data of rank `#n` with this `β`, the element `r² ξ` and the padded norm `r`.
+
+The group `T` of the data is the dual of the integral vectors for `ψ_f(r² ξ zᴴ y)`, and it is
+killed by `r² κ`, so `#T` divides the odd number `N(r² κ) ^ #n`. The Lagrangian `Λ` is a subgroup
+through the classes killed by `r` that is its own annihilator, `i` is a degree bound for `T`, and
+`N = r ^ i #T`. -/
+theorem exists_forall_dvd_exists_pelData {Φ : CMType E} {φ₀ : Φ} (n : Type v) [Fintype n]
+    [Nonempty n] {β : 𝓞 E} (hβ : ringOfIntegersComplexConj E β = 1 - β)
+    (hβΦ : ∀ φ : Φ, φ ≠ φ₀ →
+      (φ : E →+* ℂ) β = (φ₀ : E →+* ℂ) (ringOfIntegersComplexConj E β))
+    (hβφ₀ : (φ₀ : E →+* ℂ) (ringOfIntegersComplexConj E β) ≠ (φ₀ : E →+* ℂ) β) {ξ : E}
+    (hξ : complexConj E ξ = -ξ) (hξΦ : ∀ φ : Φ, 0 < ((φ : E →+* ℂ) ξ).im)
+    (hξ_int : ∀ u ∈ integralAdeles (𝓞 E) E, finiteAdeleAddChar E (algebraMap E 𝔸ᶠ[E] ξ * u) = 1)
+    {m κ : 𝓞 E} (hm : m ∈ differentIdeal ℤ (𝓞 E))
+    (hκ : algebraMap (𝓞 E) E κ = algebraMap (𝓞 E) E m * ξ)
+    (hκ_odd : Odd (Ideal.absNorm (Ideal.span {κ}))) {r : ℕ} (hr : 3 ≤ r) (hr_odd : Odd r)
+    (hr_one : HasPadding E r 1) (hr_beta : HasPadding E r β) :
+    ∃ N : ℕ, 0 < N ∧ N.primeFactors ⊆ (r * Ideal.absNorm (Ideal.span {κ})).primeFactors ∧
+      ∀ 𝔑 : 𝓞 E, 𝔑 ≠ 0 → (N : 𝓞 E) ∣ 𝔑 → ∃ D : PELData E Φ φ₀ n,
+        D.beta = β ∧ D.level = 𝔑 ∧ D.xi = r ^ 2 * ξ ∧ D.paddedNorm = r := by
+  obtain ⟨T, hT, hTκ⟩ := exists_dualTorsion (n := n) hξ_int hm hκ r
+  obtain ⟨Λ, hΛ, hΛr⟩ := exists_lagrangian (n := n) hξ hξ_int r
+  -- `T` is killed by `r² κ`, so `#T` divides `N(r² κ) ^ #n`
+  have hcard : Nat.card T ∣ (Ideal.absNorm (Ideal.span {κ}) *
+      (r ^ 2) ^ Module.finrank ℤ (𝓞 E)) ^ Fintype.card n := by
+    rw [← Ideal.absNorm_span_natCast, ← map_mul, Ideal.span_singleton_mul_span_singleton]
+    exact natCard_dvd_absNorm_pow_of_forall_smul_eq_zero hTκ
+  have hodd : Odd (Nat.card T) := ((hκ_odd.mul (hr_odd.pow.pow)).pow).of_dvd_nat hcard
+  have : Finite T := Nat.finite_of_card_ne_zero hodd.pos.ne'
+  obtain ⟨j, hj⟩ := (eventually_isDegreeBound (σ := T) r (T.thetaRank r)).exists
+  -- each embedding scales `r² ξ` by the real number `r²`
+  have hφ (φ : Φ) : (φ : E →+* ℂ) (r ^ 2 * ξ) = ((r ^ 2 : ℝ) : ℂ) * (φ : E →+* ℂ) ξ := by
+    simp
+  refine ⟨r ^ j * Nat.card T, Nat.mul_pos (pow_pos (by omega) j) hodd.pos, ?_,
+    fun 𝔑 h𝔑 hN ↦ ⟨
+      { beta := β, level := 𝔑, xi := r ^ 2 * ξ, paddedNorm := r, exponentBound := j
+        dualTorsion := T, lagrangian := Λ, conj_beta := hβ, level_ne_zero := h𝔑
+        re_xi := fun φ ↦ ?_, im_xi_pos := fun φ ↦ ?_, nonempty := inferInstance
+        three_le_paddedNorm := hr, mem_dualTorsion_iff := hT, odd_natCard_dualTorsion := hodd
+        mem_lagrangian_iff := hΛ, mem_lagrangian_of_nsmul_eq_zero := hΛr, isDegreeBound := hj
+        level_smul_eq_zero := fun l y hl hy ↦ ?_, hasPadding_one := hr_one
+        hasPadding_beta := hr_beta, map_beta := hβΦ, map_conj_beta_ne := hβφ₀ },
+      rfl, rfl, rfl, rfl⟩⟩
+  · -- the prime factors of `r ^ j #T` divide `r` or `N(r² κ)`
+    intro p hp
+    obtain ⟨hp, hpN, -⟩ := Nat.mem_primeFactors.mp hp
+    refine Nat.mem_primeFactors.mpr ⟨hp, ?_, (Nat.mul_pos (by omega) hκ_odd.pos).ne'⟩
+    rcases hp.dvd_mul.mp hpN with h | h
+    · exact (hp.dvd_of_dvd_pow h).mul_right _
+    rcases hp.dvd_mul.mp (hp.dvd_of_dvd_pow (h.trans hcard)) with h | h
+    · exact h.mul_left _
+    · exact (hp.dvd_of_dvd_pow (hp.dvd_of_dvd_pow h)).mul_right _
+  · rw [hφ, Complex.re_ofReal_mul, re_complexEmbedding_eq_zero_of_complexConj_eq_neg hξ,
+      mul_zero]
+  · rw [hφ, Complex.im_ofReal_mul]
+    exact mul_pos (by positivity) (hξΦ φ)
+  · -- `#T` kills `r ^ l y ∈ T`, so `r ^ j #T` kills `y`, and it divides `𝔑`
+    obtain ⟨c, rfl⟩ := hN
+    have h1 : Nat.card T • r ^ l • y = 0 := by
+      have h0 := card_nsmul_eq_zero' (x := (⟨_, hy⟩ : T))
+      simpa only [Subtype.ext_iff, AddSubgroup.coe_nsmul, ZeroMemClass.coe_zero] using h0
+    have h2 : ((r ^ j * Nat.card T : ℕ) : 𝓞 E) • y = 0 := by
+      rw [Nat.cast_smul_eq_nsmul, ← pow_sub_mul_pow r hl, mul_assoc, mul_comm (r ^ l), mul_smul,
+        mul_smul, h1, smul_zero]
+    rw [mul_comm, mul_smul, h2, smul_zero]
+
+end Existence
 
 end TauCeti
