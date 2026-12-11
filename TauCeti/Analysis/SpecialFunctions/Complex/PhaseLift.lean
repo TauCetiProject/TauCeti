@@ -8,8 +8,6 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Complex.Arg
 public import Mathlib.Dynamics.Circle.RotationNumber.TranslationNumber
 public import TauCeti.Analysis.Complex.Wirtinger.Basic
-import Mathlib.Analysis.Calculus.Deriv.MeanValue
-import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.RingTheory.Complex
 import TauCeti.Analysis.Complex.Wirtinger.LinearDistortion
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
@@ -234,43 +232,6 @@ theorem isPhaseLift_lmul_exp (l : ℂ) :
 
 /-! ### Existence of phase lifts -/
 
-/-- For `‖c‖ < 1`, the phase `φ + arg (1 + c exp (-2πiφ)) / π` of `exp (iπφ) + c exp (-iπφ)` is
-strictly increasing in `φ`. -/
-private theorem strictMono_add_arg_div_pi {c : ℂ} (hc : ‖c‖ < 1) :
-    StrictMono fun φ : ℝ ↦ φ + arg (1 + c * exp (↑(-(2 * π * φ)) * I)) / π := by
-  refine strictMono_of_deriv_pos fun φ ↦ ?_
-  set u := c * exp (↑(-(2 * π * φ)) * I) with hu
-  have hw : 1 + u ∈ slitPlane := one_add_mul_exp_ofReal_mul_I_mem_slitPlane hc _
-  have hu' : HasDerivAt (fun φ : ℝ ↦ 1 + c * exp (↑(-(2 * π * φ)) * I))
-      (u * (↑(-(2 * π)) * I)) φ := by
-    have h := (((((hasDerivAt_id φ).const_mul (-(2 * π))).ofReal_comp.mul_const I).cexp).const_mul
-      c).const_add 1
-    simpa [hu, mul_assoc] using h
-  have hF : HasDerivAt (fun φ : ℝ ↦ φ + arg (1 + c * exp (↑(-(2 * π * φ)) * I)) / π)
-      (1 + imMulCLM (1 + u)⁻¹ (u * (↑(-(2 * π)) * I)) / π) φ :=
-    (hasDerivAt_id' φ).add (((hasFDerivAt_arg hw).comp_hasDerivAt φ hu').div_const π)
-  rw [hF.deriv]
-  -- The derivative is `(1 - |u|²) / |1 + u|²`.
-  have hD : 0 < normSq (1 + u) := normSq_pos.2 (slitPlane_ne_zero hw)
-  have hu2 : normSq u < 1 := by
-    have hu1 : ‖u‖ < 1 := by
-      rw [hu]
-      exact (norm_mul_exp_ofReal_mul_I c _).trans_lt hc
-    rw [normSq_eq_norm_sq]
-    nlinarith [norm_nonneg u]
-  have key : 1 + imMulCLM (1 + u)⁻¹ (u * (↑(-(2 * π)) * I)) / π =
-      (1 - normSq u) / normSq (1 + u) := by
-    clear_value u
-    obtain ⟨x, y⟩ := u
-    rw [imMulCLM_apply, inv_def]
-    simp only [normSq_apply, mul_im, mul_re, ofReal_re, ofReal_im, I_re, I_im, conj_re, conj_im,
-      add_re, add_im, one_re, one_im, zero_add] at hD ⊢
-    have hD' : (1 + x) ^ 2 + y ^ 2 ≠ 0 := by rw [sq, sq]; exact hD.ne'
-    field_simp
-    ring
-  rw [key]
-  exact div_pos (by linarith) hD
-
 /-- The phase lift `φ ↦ φ + arg (1 + μ exp (-2πiφ)) / π` of `z ↦ z + μ conj z`, for `‖μ‖ < 1`. -/
 def beltramiLift (μ : Metric.ball (0 : ℂ) 1) : CircleDeg1Lift where
   toFun φ := φ + arg (1 + μ * exp (↑(-(2 * π * φ)) * I)) / π
@@ -315,16 +276,6 @@ theorem isPhaseLift_beltramiLift (μ : Metric.ball (0 : ℂ) 1) :
     rw [ContinuousLinearMap.coe_coe, wirtingerPartsCLM_apply, hphase, Complex.exp_add, hconj]
     simp only [smul_eq_mul]
     linear_combination -exp (↑(π * φ) * I) * (hw + norm_mul_exp_arg_mul_I w)
-
-/-- Every nonzero complex number is `exp (-iπλ)` for some `λ ∈ ℂ`. -/
-theorem exists_exp_neg_pi_mul_mul_I_eq {a : ℂ} (ha : a ≠ 0) :
-    ∃ l : ℂ, exp (-(π : ℂ) * l * I) = a := by
-  refine ⟨I * log a / π, ?_⟩
-  have h : -(π : ℂ) * (I * log a / π) * I = log a := by
-    field_simp
-    rw [I_sq]
-    ring
-  rw [h, exp_log ha]
 
 /-- **Phase lifts exist.** Every real-linear map of `ℂ` of positive determinant has a phase lift. -/
 theorem exists_isPhaseLift {L : ℂ →ₗ[ℝ] ℂ} (hL : 0 < L.det) :
