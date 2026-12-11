@@ -437,18 +437,18 @@ theorem isPrime_generatedFilter_iff_of_countable {G : PFilter P} {S : Set P} (hS
   exact ⟨p, hp, e.isAtom_apply_iff.1 haa⟩
 
 /-- **Countable atomless forcing generates no ultrafilter.** If there are countably many
-conditions and every condition has two incompatible strengthenings, then no filter `G` of
-conditions generates an ultrafilter of the complete Boolean algebra `B`, generic or not: some `b`
-is such that `G` contains no condition whose image lies below `b` or below `bᶜ`. In particular no
-filter meets all the dense sets `{p | e p ≤ b ∨ e p ≤ bᶜ}`, so a filter that is generic for a
-family of dense sets decides only some elements of `B`, never all of them. This applies to Cohen
-forcing on countably many coordinates. -/
-theorem not_isPrime_generatedFilter [Countable P]
-    (hP : ∀ p : P, ∃ q ≤ p, ∃ r ≤ p, ¬∃ s, s ≤ q ∧ s ≤ r) (G : PFilter P) :
+conditions and every condition has two incompatible strengthenings
+(`TauCeti.Forcing.IsAtomless`), then no filter `G` of conditions generates an ultrafilter of the
+complete Boolean algebra `B`, generic or not: some `b` is such that `G` contains no condition
+whose image lies below `b` or below `bᶜ`. In particular no filter meets all the dense sets
+`{p | e p ≤ b ∨ e p ≤ bᶜ}`, so a filter that is generic for a family of dense sets decides only
+some elements of `B`, never all of them. This applies to Cohen forcing on countably many
+coordinates. -/
+theorem not_isPrime_generatedFilter [Countable P] (hP : IsAtomless P) (G : PFilter P) :
     ¬(e.generatedFilter G).IsPrime := fun hG ↦ by
   obtain ⟨p, -, hp⟩ := (e.isPrime_generatedFilter_iff_of_countable (Set.to_countable _) subset_rfl
     fun p hp ↦ ⟨p, hp, le_rfl⟩).1 hG
-  obtain ⟨q, hq, r, hr, hqr⟩ := hP p
+  obtain ⟨q, hq, r, hr, hqr⟩ := isAtomless_iff.1 hP p
   exact hqr (hp q hq r hr)
 
 end CompleteBooleanAlgebra

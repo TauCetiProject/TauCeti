@@ -51,5 +51,5 @@ example :
 -- No filter of Cohen conditions generates an ultrafilter of the regular-open completion.
 example (G : Order.PFilter (FinitePartialFunction fun _ : ℕ => Bool)) :
     ¬(regularCompletionMap.generatedFilter G).IsPrime :=
-  regularCompletionMap.not_isPrime_generatedFilter (forall_exists_incompatible_iff.2 <|
+  regularCompletionMap.not_isPrime_generatedFilter (isAtomless_iff.2 <|
     Set.infinite_univ.mono fun _ _ ↦ inferInstanceAs (Nontrivial Bool)) G
