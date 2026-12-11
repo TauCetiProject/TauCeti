@@ -148,7 +148,7 @@ private theorem ofReal_le_minimaxRisk_sparse_two_point (hclo : 0 ≤ clo) (hchi 
           measurable_subtypeVal) := by
   classical
   obtain ⟨β₀, β₁, j, h₀, h₁, hsub⟩ :=
-    exists_hammingNorm_eq_sub_eq_single hD1 hD (t := |σ| / chi) (by positivity)
+    exists_hammingNorm_eq_sub_eq_single hD1 hD (|σ| / chi)
   have hs := hX (EuclideanSpace.single j (|σ| / chi))
     ((hammingNorm_single_le_one j _).trans (by omega))
   rw [PiLp.norm_single, Real.norm_of_nonneg (by positivity), mul_div_cancel₀ _ hchi.ne'] at hs
