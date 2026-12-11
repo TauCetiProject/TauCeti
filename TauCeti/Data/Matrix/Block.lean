@@ -67,6 +67,7 @@ them.
 ## Main definitions
 
 * `Matrix.blockDiagonal'AlgHom`: `Matrix.blockDiagonal'` bundled as an `R`-algebra homomorphism.
+* `Matrix.blockDiagonal'LinearMap`: `Matrix.blockDiagonal'` bundled as an `R`-linear map.
 * `Matrix.fromBlocksOne`: the `(q + M) × (q + n)` block-diagonal matrix `diag(1_q, y)` (adapted from
   `New.blockArray` in `src/Lib/GLn/SchurModule/LeadingRows.lean` of `grh-lean`,
   https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic PBC,
@@ -76,6 +77,10 @@ them.
 
 * `Matrix.fromBlocksOne_def`: defining equation of `Matrix.fromBlocksOne` via `Matrix.reindex`.
 * `Matrix.blockDiagonal'AlgHom_apply`: evaluation of `Matrix.blockDiagonal'AlgHom`.
+* `Matrix.blockDiagonal'_pi_single_single`: a matrix unit in one block is a matrix unit of the
+  block-diagonal matrix.
+* `Matrix.diagonal_mem_span_range_blockDiagonal'`: if a family of block tuples spans, every
+  diagonal matrix lies in the span of the corresponding block-diagonal matrices.
 * `Matrix.sum_smul_fromBlocks_zero₁₂_zero₂₁`: a block-diagonal matrix acts separately on the two
   parts of a family of vectors.
 * `Matrix.toBlocks₁₁_mul`, `Matrix.toBlocks₁₂_mul`, `Matrix.toBlocks₂₁_mul`,
@@ -458,6 +463,46 @@ public theorem blockDiagonal'AlgHom_apply {o : Type*} {m' : o → Type*} {R α :
     [CommSemiring R] [Semiring α] [Algebra R α] (M : ∀ i, Matrix (m' i) (m' i) α) :
     blockDiagonal'AlgHom m' R α M = blockDiagonal' M :=
   (rfl)
+
+/-- `Matrix.blockDiagonal'` bundled as an `R`-linear map. No finiteness is needed. -/
+public def blockDiagonal'LinearMap {o : Type*} (m' n' : o → Type*) (R α : Type*) [DecidableEq o]
+    [Semiring R] [AddCommMonoid α] [Module R α] :
+    (∀ i, Matrix (m' i) (n' i) α) →ₗ[R] Matrix (Σ i, m' i) (Σ i, n' i) α :=
+  { blockDiagonal'AddMonoidHom m' n' α with
+    map_smul' := blockDiagonal'_smul }
+
+/-- Applying `Matrix.blockDiagonal'LinearMap` yields `Matrix.blockDiagonal'`. -/
+@[simp]
+public theorem blockDiagonal'LinearMap_apply {o : Type*} {m' n' : o → Type*} {R α : Type*}
+    [DecidableEq o] [Semiring R] [AddCommMonoid α] [Module R α] (M : ∀ i, Matrix (m' i) (n' i) α) :
+    blockDiagonal'LinearMap m' n' R α M = blockDiagonal' M :=
+  (rfl)
+
+/-- A matrix unit placed in the block `i` is a matrix unit of the block-diagonal matrix. -/
+@[simp]
+public theorem blockDiagonal'_pi_single_single {o : Type*} [DecidableEq o] {m' n' : o → Type*}
+    [∀ i, DecidableEq (m' i)] [∀ i, DecidableEq (n' i)] {α : Type*} [Zero α] (i : o) (a : m' i)
+    (b : n' i) (c : α) :
+    blockDiagonal' (Pi.single i (single a b c)) = single ⟨i, a⟩ ⟨i, b⟩ c := by
+  ext ⟨j, x⟩ ⟨k, y⟩
+  rcases eq_or_ne j i with rfl | hj
+  · rcases eq_or_ne j k with rfl | hk
+    · simp [single_apply]
+    · simp [blockDiagonal'_apply_ne _ _ _ hk, hk]
+  · simp [blockDiagonal'_apply, hj, Ne.symm hj]
+
+/-- **Diagonal matrices in the span of a block-diagonal family.** If a family
+`s : M → Π i, M_{d i}(K)` spans `Π i, M_{d i}(K)`, then every diagonal matrix lies in the span of
+the block-diagonal matrices `blockDiagonal' (s g)`: `blockDiagonal'` is linear, and it sends the
+family of diagonal blocks of `diagonal v` to `diagonal v`. -/
+public theorem diagonal_mem_span_range_blockDiagonal' {K M o : Type*} [CommSemiring K]
+    [DecidableEq o] {d : o → Type*} [∀ i, DecidableEq (d i)] {s : M → Π i, Matrix (d i) (d i) K}
+    (hs : Submodule.span K (Set.range s) = ⊤) (v : (Σ i, d i) → K) :
+    diagonal v ∈ Submodule.span K (Set.range fun g ↦ blockDiagonal' (s g)) := by
+  have h := Submodule.apply_mem_span_image_of_mem_span (blockDiagonal'LinearMap d d K K)
+    (hs ▸ Submodule.mem_top (x := fun i ↦ diagonal fun x ↦ v ⟨i, x⟩))
+  rw [← Set.range_comp] at h
+  simpa [Function.comp_def] using h
 
 /-- The corner embedding `y ↦ fromBlocks y 0 0 0` of `Matrix l l α` into
 `Matrix (l ⊕ m) (l ⊕ m) α`, as a non-unital `⋆`-algebra homomorphism. -/
