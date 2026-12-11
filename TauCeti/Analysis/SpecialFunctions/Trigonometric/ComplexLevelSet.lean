@@ -47,6 +47,20 @@ open scoped Real
 
 namespace Complex
 
+/-- The exponential multiplier `exp (z * I)` solves `ρ² - 2cρ + 1 = 0` exactly when
+`cos z = c`. -/
+theorem exp_mul_I_sq_sub_two_mul_add_one_eq_zero_iff (c z : ℂ) :
+    exp (z * I) ^ 2 - 2 * c * exp (z * I) + 1 = 0 ↔ cos z = c := by
+  have hρ : exp (z * I) * exp (-z * I) = 1 := by
+    rw [neg_mul, exp_neg, mul_inv_cancel₀ (exp_ne_zero _)]
+  have h2 := two_cos (x := z)
+  constructor <;> intro h
+  · have h' : exp (z * I) * (2 * cos z - 2 * c) = 0 := by
+      linear_combination h + exp (z * I) * h2 + hρ
+    have := (mul_eq_zero.1 h').resolve_left (exp_ne_zero _)
+    linear_combination this / 2
+  · linear_combination 2 * exp (z * I) * h - exp (z * I) * h2 - hρ
+
 /-- Every complex number is the cosine of a number with real part in `[0, π]`. -/
 theorem exists_cos_eq_re_mem_Icc (c : ℂ) : ∃ θ : ℂ, cos θ = c ∧ θ.re ∈ Icc 0 π := by
   obtain ⟨z, rfl⟩ := cos_surjective c
@@ -92,7 +106,7 @@ theorem exists_re_mem_Icc_forall_cos_pi_mul_eq_iff (c : ℂ) :
       ring
 
 /-- The derivative of `ν ↦ cos πν - c` is `ν ↦ -π sin πν`. -/
-private theorem deriv_cos_pi_mul_sub (c : ℂ) :
+theorem deriv_cos_pi_mul_sub (c : ℂ) :
     deriv (fun z : ℂ ↦ cos (π * z) - c) = fun z ↦ -(π * sin (π * z)) := by
   funext z
   have h := ((hasDerivAt_id' z).const_mul (π : ℂ)).ccos.sub_const c
@@ -131,5 +145,16 @@ theorem analyticOrderAt_cos_pi_mul_sub_intCast {c : ℂ} {n : ℤ} (hn : cos (π
   simp only [hn, sub_self, sub_zero, h1] at h2
   rw [← h2]
   norm_num
+
+/-- A solution of `cos πν = c` is a double zero of `ν ↦ cos πν - c` exactly when
+`ν` is an integer. -/
+theorem analyticOrderAt_cos_pi_mul_sub_eq_two_iff {c ν : ℂ} (hν : cos (π * ν) = c) :
+    analyticOrderAt (fun z : ℂ ↦ cos (π * z) - c) ν = 2 ↔ ∃ n : ℤ, ν = n := by
+  refine ⟨fun h ↦ ?_, fun ⟨n, hn⟩ ↦ ?_⟩
+  · by_contra hne
+    rw [analyticOrderAt_cos_pi_mul_sub_of_forall_ne hν fun n hn ↦ hne ⟨n, hn⟩] at h
+    exact absurd h (by decide)
+  · subst hn
+    exact analyticOrderAt_cos_pi_mul_sub_intCast hν
 
 end Complex

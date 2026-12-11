@@ -219,17 +219,8 @@ theorem exists_mathieuFloquet_iff (a q ν : ℂ) :
     (∃ w, IsMathieuSolution a q w ∧ w ≠ 0 ∧ ∀ z, w (z + π) = cexp (π * I * ν) * w z) ↔
       Complex.cos (π * ν) = mathieuWI a q π := by
   rw [exists_mathieuSolution_forall_add_pi_eq_mul_iff]
-  have hρ : cexp (π * I * ν) * cexp (-(π * I * ν)) = 1 := by
-    rw [← Complex.exp_add, add_neg_cancel, Complex.exp_zero]
-  have h2 : 2 * Complex.cos (π * ν) = cexp (π * I * ν) + cexp (-(π * I * ν)) := by
-    rw [Complex.two_cos]
-    ring_nf
-  constructor <;> intro h
-  · have h' : cexp (π * I * ν) * (2 * Complex.cos (π * ν) - 2 * mathieuWI a q π) = 0 := by
-      linear_combination h + cexp (π * I * ν) * h2 + hρ
-    have := (mul_eq_zero.1 h').resolve_left (Complex.exp_ne_zero _)
-    linear_combination this / 2
-  · linear_combination 2 * cexp (π * I * ν) * h - cexp (π * I * ν) * h2 - hρ
+  simpa only [mul_right_comm _ I] using
+    Complex.exp_mul_I_sq_sub_two_mul_add_one_eq_zero_iff (mathieuWI a q π) (π * ν)
 
 /-- **Floquet's theorem, matrix form** (DLMF 28.2.14–28.2.15). For `ν ∈ ℂ` there is a nontrivial
 solution with `w(z + π) = e^{iπν} w(z)` iff `e^{iπν}` is an eigenvalue of the matrix 28.2.15. -/
@@ -260,13 +251,8 @@ equation `cos πν = w_I(π; a, q)` is a double root, a zero of order `2` of
 theorem analyticOrderAt_cos_pi_mul_sub_mathieuWI_pi_eq_two_iff {ν : ℂ}
     (hν : Complex.cos (π * ν) = mathieuWI a q π) :
     analyticOrderAt (fun z : ℂ ↦ Complex.cos (π * z) - mathieuWI a q π) ν = 2 ↔
-      ∃ n : ℤ, ν = n := by
-  refine ⟨fun h ↦ ?_, fun ⟨n, hn⟩ ↦ ?_⟩
-  · by_contra hne
-    rw [Complex.analyticOrderAt_cos_pi_mul_sub_of_forall_ne hν fun n hn ↦ hne ⟨n, hn⟩] at h
-    exact absurd h (by decide)
-  · subst hn
-    exact Complex.analyticOrderAt_cos_pi_mul_sub_intCast hν
+      ∃ n : ℤ, ν = n :=
+  Complex.analyticOrderAt_cos_pi_mul_sub_eq_two_iff hν
 
 end Exponents
 
@@ -302,15 +288,15 @@ theorem IsMathieuSolution.floquet_or {ν : ℂ} (hc : Complex.cos (π * ν) = ma
     simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul]
     ring
   refine Or.inr ⟨hs, fun h ↦ hv fun z ↦ congrFun h z, fun z ↦ ?_⟩
-  have hρ : cexp (π * I * ν) * cexp (-(π * I * ν)) = 1 := by
-    rw [← Complex.exp_add, add_neg_cancel, Complex.exp_zero]
+  have hchar := (Complex.exp_mul_I_sq_sub_two_mul_add_one_eq_zero_iff
+    (mathieuWI a q π) (π * ν)).2 hc
+  rw [mul_right_comm _ ν I] at hchar
   have h2 := hw.add_pi_add_sub_pi (z + π)
-  have hcos : 2 * Complex.cos (π * ν) = cexp (π * I * ν) + cexp (-(π * I * ν)) := by
-    rw [Complex.two_cos]
-    ring_nf
-  rw [add_sub_cancel_right, ← hc] at h2
-  rw [mul_neg]
-  linear_combination h2 + w (z + π) * hcos + w z * hρ
+  rw [add_sub_cancel_right] at h2
+  rw [mul_neg, Complex.exp_neg]
+  apply mul_left_cancel₀ (Complex.exp_ne_zero (π * I * ν))
+  field_simp
+  linear_combination cexp (π * I * ν) * h2 - w (z + π) * hchar
 
 end Connection
 
