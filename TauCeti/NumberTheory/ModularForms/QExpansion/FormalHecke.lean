@@ -68,8 +68,8 @@ variable {A B : Type*} [CommSemiring A] [CommSemiring B]
 
 /-- The **formal Hecke operator** `T_{ℓ, e}` on power series: the `n`-th coefficient of
 `T_{ℓ, e} f` is `coeff (ℓ n) f + e · coeff (n / ℓ) f` when `ℓ ∣ n`, and `coeff (ℓ n) f` otherwise.
-For a prime `ℓ` and `e = χ ℓ · ℓ ^ (k - 1)` it is the action of the Hecke operator `T_ℓ` on the
-`q`-expansions of modular forms of weight `k` and nebentypus `χ`. -/
+For a prime `ℓ` not dividing the level and `e = χ ℓ · ℓ ^ (k - 1)` it is the action of the Hecke
+operator `T_ℓ` on the `q`-expansions of modular forms of weight `k` and nebentypus `χ`. -/
 noncomputable def heckeOperator (ℓ : ℕ) (e : A) : A⟦X⟧ →ₗ[A] A⟦X⟧ where
   toFun f := mk fun n ↦ coeff (ℓ * n) f + if ℓ ∣ n then e * coeff (n / ℓ) f else 0
   map_add' f g := by
@@ -115,7 +115,7 @@ theorem map_heckeOperator (φ : A →+* B) (ℓ : ℕ) (e : A) (f : A⟦X⟧) :
 
 /-- **Theta and the formal Hecke operator.** For the Euler operator `Θ = X * d⁄dX`, acting on
 `q`-expansions as `q d/dq`, `T_{ℓ, ℓ ^ 2 e} (Θ f) = ℓ · Θ (T_{ℓ, e} f)`. For
-`e = χ ℓ · ℓ ^ (k - 1)` this says that `Θ` intertwines `T_ℓ` in weight `k` with `ℓ · T_ℓ` in
+`e = χ ℓ · ℓ ^ (k - 1)` this says that `Θ` intertwines `ℓ · T_ℓ` in weight `k` with `T_ℓ` in
 weight `k + 2`. It holds over every commutative semiring, including torsion coefficients. -/
 theorem heckeOperator_X_mul_derivative (ℓ : ℕ) (e : A) (f : A⟦X⟧) :
     heckeOperator ℓ ((ℓ : A) ^ 2 * e) (X * d⁄dX f) =
@@ -210,8 +210,8 @@ example : cartier ℤ 2 0 (expand 2 two_ne_zero (X : ℤ⟦X⟧)) = X ∧ cartie
   ext n
   simp [coeff_X]
 
-/-- Over `ℤ / 9`, `Θ (V_3 q) = 3 q ^ 3` is nonzero, so the factor `p` in
-`Θ ∘ V_p = p · V_p ∘ Θ` cannot be dropped for torsion coefficients. -/
+/-- Unlike in characteristic `p`, `Θ ∘ V_p` need not vanish over torsion coefficients: over
+`ℤ / 9`, `Θ (V_3 q) = 3 q ^ 3` is nonzero. -/
 example : X * d⁄dX (expand 3 three_ne_zero (X : (ZMod 9)⟦X⟧)) ≠ 0 := by
   intro h
   have h3 := congrArg (coeff 3) h
