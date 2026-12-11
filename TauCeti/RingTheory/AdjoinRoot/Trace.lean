@@ -304,9 +304,10 @@ theorem coeff_derivative_mul_mod_eq_sum_trace (f g : K[X]) (i : ℕ) :
     natDegree_map, mul_sum, map_mul, map_pow, aeval_X, eval_map_algebraMap, coeff_map]
   exact sum_congr rfl fun a _ ↦ by ring
 
-/-- **The trace on `K[X]/(f)` as a residue at infinity.** Over a field `K`, `lc(f) Tr(g)` is the
-coefficient of `X ^ (deg f - 1)` in the remainder of `f' g` modulo `f`; that is, `Tr(g)` is the
-coefficient of `X⁻¹` in the expansion of `f' g / f` at infinity. This holds for every `f`: for a
+/-- **The trace on `K[X]/(f)` as the `X⁻¹` coefficient at infinity.** Over a field `K`,
+`lc(f) Tr(g)` is the coefficient of `X ^ (deg f - 1)` in the remainder of `f' g` modulo `f`;
+that is, `Tr(g)` is the coefficient of `X⁻¹` in the expansion of `f' g / f` at infinity.
+This holds for every `f`: for a
 constant `f` both sides vanish. -/
 theorem leadingCoeff_mul_trace_mk_eq_coeff_derivative_mul_mod (f g : K[X]) :
     f.leadingCoeff * Algebra.trace K (AdjoinRoot f) (mk f g) =

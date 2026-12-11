@@ -121,7 +121,9 @@ theorem Splits.derivative_eq_sum_roots_divByMonic {R : Type*} [CommRing R] [IsDo
 /-- **The remainder of `f' g` modulo a split polynomial `f`** is `∑ g(a) · f / (X - a)`, the sum
 over the roots `a` of `f`, counted with multiplicity. Divided by `f`, this is the partial fraction
 decomposition `f' g / f = q + ∑ g(a) / (X - a)`, where the polynomial `q` is the quotient of `f' g`
-by `f`. -/
+by `f`. The proof follows the inline remainder identity in Mathlib's
+`exists_derivative_mul_eq_and_isIntegral_coeff`
+(`Mathlib/RingTheory/Smooth/IntegralClosure.lean`). -/
 theorem Splits.derivative_mul_mod_eq_sum_roots {f : K[X]} (hf : f.Splits) (g : K[X]) :
     derivative f * g % f = (f.roots.map fun a ↦ C (g.eval a) * (f /ₘ (X - C a))).sum := by
   rcases eq_or_ne f 0 with rfl | hf0
