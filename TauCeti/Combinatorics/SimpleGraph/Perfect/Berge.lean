@@ -8,6 +8,10 @@ module
 public import TauCeti.Combinatorics.SimpleGraph.Perfect.Basic
 public import TauCeti.Combinatorics.SimpleGraph.Walk.InducedPath
 
+import TauCeti.Combinatorics.SimpleGraph.Clique.CliqueCoclique
+import TauCeti.Combinatorics.SimpleGraph.Coloring.IndepNum
+import TauCeti.Combinatorics.SimpleGraph.CycleGraph
+
 /-!
 # Berge graphs
 
@@ -21,16 +25,41 @@ induced path of length at least three has a neighbour in its interior.
 The vertex type may be infinite. Every obstruction is witnessed on the finite image of an
 embedded cycle graph.
 
-Every perfect graph is Berge (`SimpleGraph.IsPerfect.isBerge`) because odd holes and odd
-antiholes are imperfect. In particular every bipartite graph is Berge.
+Odd antiholes are imperfect (`TauCeti.not_isPerfect_compl_cycleGraph_of_odd`). Since odd holes
+are imperfect too, every perfect graph is Berge (`SimpleGraph.IsPerfect.isBerge`). In particular
+every bipartite graph is Berge.
 
 ## References
 
 * M. Chudnovsky, N. Robertson, P. Seymour and R. Thomas, *The strong perfect graph theorem*,
   Annals of Mathematics 164 (2006), 51–229.
+* M. Chudnovsky, N. Robertson, P. Seymour and R. Thomas, *Progress on perfect graphs*,
+  Mathematical Programming 97 (2003), 405–422, §1, for odd antihole imperfection.
 -/
 
 public section
+
+namespace TauCeti
+
+open SimpleGraph
+
+/-- The complement of an odd cycle graph on at least five vertices is imperfect. -/
+theorem not_isPerfect_compl_cycleGraph_of_odd {n : ℕ} (hn : 5 ≤ n) (hodd : Odd n) :
+    ¬(cycleGraph n)ᶜ.IsPerfect := by
+  intro h
+  have hle := indepNum_mul_cliqueNum_le_of_isPretransitive
+    (isVertexTransitive_iff_isPretransitive.1 (isVertexTransitive_cycleGraph n))
+  rw [Fintype.card_fin] at hle
+  -- Perfection of the complement forces the reverse bound by counting its colour classes.
+  have hge := h.colorable_cliqueNum.card_le_mul_indepNum
+  rw [Fintype.card_fin, cliqueNum_compl, indepNum_compl] at hge
+  have hcard := le_antisymm hge hle
+  rw [cliqueNum_cycleGraph, ite_eq_right (by omega)] at hcard
+  apply Nat.not_even_iff_odd.mpr hodd
+  rw [hcard, Nat.mul_comm]
+  exact even_two_mul _
+
+end TauCeti
 
 namespace SimpleGraph
 
@@ -78,7 +107,7 @@ theorem IsPerfect.isBerge (hG : G.IsPerfect) : G.IsBerge := by
   · exact fun h ↦ not_isPerfect_cycleGraph_of_odd hn ho (hG.of_isIndContained h)
   · intro h
     have h' : (cycleGraph n)ᶜ ⊴ G := by simpa only [compl_compl] using h.compl
-    exact not_isPerfect_compl_cycleGraph_of_odd hn ho (hG.of_isIndContained h')
+    exact TauCeti.not_isPerfect_compl_cycleGraph_of_odd hn ho (hG.of_isIndContained h')
 
 /-- Every bipartite graph is Berge. -/
 theorem IsBipartite.isBerge (hG : G.IsBipartite) : G.IsBerge :=

@@ -10,10 +10,8 @@ public import Mathlib.Combinatorics.SimpleGraph.Coloring.Vertex
 public import Mathlib.Combinatorics.SimpleGraph.CycleGraph
 
 import Mathlib.Combinatorics.SimpleGraph.Coloring.Constructions
-import TauCeti.Combinatorics.SimpleGraph.Clique.CliqueCoclique
-import TauCeti.Combinatorics.SimpleGraph.Coloring.IndepNum
+import TauCeti.Combinatorics.SimpleGraph.Clique.Basic
 import TauCeti.Combinatorics.SimpleGraph.CycleGraph
-import TauCeti.Combinatorics.SimpleGraph.Transitive
 
 /-!
 # Perfect graphs
@@ -30,10 +28,9 @@ number need a finite vertex type.
 
 Perfection passes to graphs induced-contained in a perfect graph, in particular to induced
 subgraphs and to isomorphic graphs. A finite perfect graph can be coloured with as many colours
-as its clique number. Complete graphs and bipartite graphs are perfect. An odd cycle on at least
-five vertices has chromatic number three and no triangle. A cycle graph is perfect exactly when
-it is even or has at most three vertices. The complement of an odd cycle graph on at least five
-vertices is also imperfect.
+as its clique number. Complete graphs and bipartite graphs are perfect, while an odd cycle on at
+least five vertices is not, having chromatic number three and no triangle; so a cycle graph is
+perfect exactly when it is even or has at most three vertices.
 
 ## Main definitions
 
@@ -55,13 +52,10 @@ vertices is also imperfect.
   graphs are perfect.
 * `SimpleGraph.isPerfect_cycleGraph_iff`: `cycleGraph n` is perfect exactly when `n` is even or
   `n ≤ 3`.
-* `SimpleGraph.not_isPerfect_compl_cycleGraph_of_odd`: an odd antihole is imperfect.
 
 ## References
 
 * R. Diestel, *Graph Theory*, Graduate Texts in Mathematics 173, Springer, Section 5.5.
-* M. Chudnovsky, N. Robertson, P. Seymour and R. Thomas, *Progress on perfect graphs*,
-  Mathematical Programming 97 (2003), 405–422, §1, for odd antihole imperfection.
 -/
 
 public section
@@ -151,14 +145,8 @@ theorem IsBipartite.isPerfect (hG : G.IsBipartite) : G.IsPerfect := by
     · rw [cliqueNum_bot]
       exact colorable_one_iff.2 rfl
   · -- otherwise an edge is a clique on two vertices, and two colours suffice
-    classical
     obtain ⟨u, v, huv⟩ := ne_bot_iff_exists_adj.1 hbot
-    have hc : (G.induce (s : Set V)).IsClique (({u, v} : Finset _) : Set _) := by
-      rw [Finset.coe_pair, isClique_pair]
-      exact fun _ ↦ huv
-    have := hc.card_le_cliqueNum
-    rw [Finset.card_pair huv.ne] at this
-    exact (hG.of_hom (Embedding.induce _).toHom).mono this
+    exact (hG.of_hom (Embedding.induce _).toHom).mono huv.two_le_cliqueNum
 
 /-- Graphs without edges are perfect. -/
 @[simp]
@@ -170,29 +158,8 @@ and no triangle. -/
 theorem not_isPerfect_cycleGraph_of_odd {n : ℕ} (hn : 5 ≤ n) (hodd : Odd n) :
     ¬(cycleGraph n).IsPerfect := fun h ↦ by
   have hχ := chromaticNumber_cycleGraph_of_odd n (by omega) hodd
-  rw [h.chromaticNumber_eq_cliqueNum, cliqueNum_cycleGraph, ite_eq_right (by omega)] at hχ
+  rw [h.chromaticNumber_eq_cliqueNum, TauCeti.cliqueNum_cycleGraph, ite_eq_right (by omega)] at hχ
   norm_cast at hχ
-
-/-- The complement of an odd cycle graph on at least five vertices is imperfect. -/
-theorem not_isPerfect_compl_cycleGraph_of_odd {n : ℕ} (hn : 5 ≤ n) (hodd : Odd n) :
-    ¬(cycleGraph n)ᶜ.IsPerfect := by
-  intro h
-  -- Rotations allow the clique–coclique bound on the cycle graph.
-  have : NeZero n := ⟨by omega⟩
-  have htrans : (cycleGraph n).IsVertexTransitive :=
-    isVertexTransitive_iff.2 fun u v ↦
-      ⟨TauCeti.cycleGraphAddRightIso (v - u), by
-        rw [TauCeti.cycleGraphAddRightIso_apply, add_comm u, sub_add_cancel]⟩
-  have hle := indepNum_mul_cliqueNum_le_of_isPretransitive
-    (isVertexTransitive_iff_isPretransitive.1 htrans)
-  rw [Fintype.card_fin] at hle
-  -- Perfection of the complement forces the reverse bound by counting its colour classes.
-  have hge := h.colorable_cliqueNum.card_le_mul_indepNum
-  rw [Fintype.card_fin, cliqueNum_compl, indepNum_compl] at hge
-  have hcard := le_antisymm hge hle
-  rw [cliqueNum_cycleGraph, ite_eq_right (by omega)] at hcard
-  obtain ⟨k, hk⟩ := hodd
-  omega
 
 /-- A cycle graph is perfect exactly when it has an even number of vertices or at most three
 vertices. -/
