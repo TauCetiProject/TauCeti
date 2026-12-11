@@ -778,16 +778,21 @@ private theorem mapRingHom_aeval_eq {Q : Type*} [CoefficientSemifield Q]
           ((MonoidAlgebra.of ℤ Q).toHomUnits (φ (y k)))) p := by
   let F := (AddMonoidAlgebra.mapRingHom (K →₀ ℤ)
     (MonoidAlgebra.mapDomainRingHom ℤ φ.toMonoidHom)).toIntAlgHom
+  -- The coefficient calculation, on underlying ring values: `F` sends the scalar `y k` over
+  -- `ℤ[P]` to the scalar `φ (y k)` over `ℤ[Q]`.
+  have hcoeff (k : K) :
+      F (algebraMap (MonoidAlgebra ℤ P) (LaurentRing (MonoidAlgebra ℤ P) K)
+          (MonoidAlgebra.of ℤ P (y k))) =
+        algebraMap (MonoidAlgebra ℤ Q) (LaurentRing (MonoidAlgebra ℤ Q) K)
+          (MonoidAlgebra.of ℤ Q (φ (y k))) := by
+    rw [RingHom.toIntAlgHom_apply, ← RingHom.comp_apply,
+      AddMonoidAlgebra.mapRingHom_comp_algebraMap, RingHom.comp_apply]
+    simp [MonoidAlgebra.of_apply]
   refine (AlgHom.congr_fun (LaurentRing.comp_aeval F _) p).trans
     (congrArg (LaurentRing.aeval · p) (funext fun i ↦ Units.ext ?_))
   cases i with
   | inl k => simp [F]
-  | inr k =>
-    simp only [Sum.elim_inr, Units.coe_map, MonoidHom.coe_ofClass, RingHom.toMonoidHom_eq_coe,
-      MonoidHom.coe_toHomUnits, F, RingHom.toIntAlgHom_apply]
-    rw [← RingHom.comp_apply (AddMonoidAlgebra.mapRingHom (K →₀ ℤ) _),
-      AddMonoidAlgebra.mapRingHom_comp_algebraMap, RingHom.comp_apply]
-    simp [MonoidAlgebra.of_apply]
+  | inr k => simpa using hcoeff k
 
 /-- Coefficient-semifield homomorphisms commute with forming the formal Laurent
 representatives over `ℤ[P]`. -/

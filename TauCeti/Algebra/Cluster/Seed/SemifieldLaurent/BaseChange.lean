@@ -15,17 +15,21 @@ When a commutative ring `C` carries a `ℤ[P]`-algebra structure extending a rea
 `ℤ[P]` cluster algebra into the cluster algebra of an admissible generating realized seed `sC`
 extends to a `C`-algebra homomorphism `Seed.baseChangeClusterAlgebraOfRealization` from
 `C ⊗[ℤ[P]] sP.clusterAlgebra S` to `sC.clusterAlgebra S`. It sends `1 ⊗ x_{j;t}` to the
-corresponding coordinate of `sC`, is surjective when `sP` is generating, intertwines the Laurent
-expansions `Seed.laurentChartExpansion` of the two initial charts, and is compatible with
-factoring a realization through a coefficient-semifield homomorphism. Injectivity is not asserted.
+corresponding coordinate of `sC` and intertwines the Laurent expansions
+`Seed.laurentChartExpansion` of the two initial charts. It is surjective when, in addition to `sC`
+being generating and admissible, `sP` is generating in a commutative-ring ambient algebra. On pure
+tensors it is compatible with factoring a realization through a coefficient-semifield
+homomorphism, provided the two realized seeds share their Laurent chart. Injectivity is not
+asserted.
 
 ## References
 
 * S. Fomin and A. Zelevinsky, *Cluster algebras IV: Coefficients*, Compos. Math. 143 (2007),
   Remark 12.11, where the cluster algebra of finite type over a semifield is obtained from the one
   with universal coefficients by a tensor product, the finite-type precedent for this base change.
-  Here the corresponding map is constructed, and shown surjective, for every admissible ring
-  realization.
+  Here the corresponding map is constructed for every generating admissible realized seed, and
+  shown surjective when moreover the universal seed `sP` is generating in a commutative-ring
+  ambient algebra.
 -/
 
 public section
@@ -161,10 +165,7 @@ theorem baseChangeClusterAlgebraOfRealization_surjective
       (val_baseChangeClusterAlgebraOfRealization_one_tmul_coordinate φ hφ sP sC hstateP hsC
         haC hstateC S hleP (.nil sP) (.nil sC) j.val)⟩
   · rw [baseChangeClusterAlgebraOfRealization_tmul, one_smul,
-      val_clusterAlgebraHomOfRealization, Subalgebra.inclusion_mk,
-      laurentChartExpansion_inv_coordinate, LaurentRing.val_inv_unitX,
-      AddMonoidAlgebra.mapRingHom_single, map_one, laurentChart_single, one_smul,
-      Finsupp.single_neg, ← sC.chart.monomial_inv sC.isAlt]
+      val_clusterAlgebraHomOfRealization_inv_frozen φ sP sC hstateP hsC haC hstateC S hleP hj]
 
 end BaseChangeSurjective
 

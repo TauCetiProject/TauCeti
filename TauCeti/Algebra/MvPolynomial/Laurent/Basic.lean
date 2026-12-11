@@ -137,6 +137,12 @@ theorem mapRingHom_X {S : Type*} [Semiring S] (φ : R →+* S) (i : K) :
     mapRingHom (K →₀ ℤ) φ (X i) = X i := by
   simp [X_def]
 
+/-- Coefficient maps fix the inverses of the variables. -/
+theorem mapRingHom_val_inv_unitX {S : Type*} [Semiring S] (φ : R →+* S) (i : K) :
+    mapRingHom (K →₀ ℤ) φ (((unitX i)⁻¹ : (LaurentRing R K)ˣ) : LaurentRing R K) =
+      ((unitX i)⁻¹ : (LaurentRing S K)ˣ) := by
+  simp
+
 end Semiring
 
 section CommSemiring

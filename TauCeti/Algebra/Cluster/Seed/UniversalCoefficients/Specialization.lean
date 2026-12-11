@@ -97,8 +97,7 @@ private theorem specializeChart_inv_frozen
     specializeChart s r hdeg S ⟨_, hj⟩ =
       (((s.chart.monomial (Finsupp.single j 1))⁻¹ : Bˣ) : B) := by
   rw [specializeChart_apply, Seed.laurentChartExpansion_inv_coordinate,
-    val_inv_unitX, AddMonoidAlgebra.mapRingHom_single, map_one, ← val_inv_unitX,
-    s.laurentChart_inv_unitX]
+    mapRingHom_val_inv_unitX, s.laurentChart_inv_unitX]
 
 private noncomputable def specializeClusterAlgebraAmbient
     (s : Seed (CoefficientSystem.trivial C) row 1 B) (r : K → ℕ)
