@@ -200,8 +200,9 @@ private theorem exists_polar_eq_zero_and_apply_ne_zero (hQ : (polarBilin Q).Nond
   have hli : LinearIndependent K ![u, x] :=
     (LinearIndependent.pair_iff' hu₀).mpr fun a ha =>
       hxy (by rw [← ha, polar_smul_left, huy, smul_zero])
-  obtain ⟨q₀, hq₀u : polar Q u q₀ = 1, hq₀x : polar Q x q₀ = 0⟩ :=
-    hQ.1.exists_apply_eq_and_apply_eq_of_linearIndependent hli 1 0
+  obtain ⟨q₀, hq₀⟩ := hQ.1.exists_forall_apply_eq hli ![1, 0]
+  have hq₀u : polar Q u q₀ = 1 := hq₀ 0
+  have hq₀x : polar Q x q₀ = 0 := hq₀ 1
   have hqu : polar Q u (q₀ - (polar Q y q₀ / polar Q x y) • x) = 1 := by
     simp [polar_sub_right, polar_smul_right, hux, hq₀u]
   have hqx : polar Q x (q₀ - (polar Q y q₀ / polar Q x y) • x) = 0 := by

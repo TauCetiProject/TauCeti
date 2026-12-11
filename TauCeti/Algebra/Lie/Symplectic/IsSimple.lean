@@ -11,7 +11,7 @@ import TauCeti.Algebra.Lie.Basic
 import TauCeti.Algebra.Lie.OfAssociative
 import TauCeti.Algebra.Lie.SkewAdjoint
 import TauCeti.LinearAlgebra.BilinearForm.SymplecticBasis
-import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
+import TauCeti.LinearAlgebra.SesquilinearForm.Separating
 import TauCeti.LinearAlgebra.SymplecticGroup
 
 /-!
@@ -105,7 +105,7 @@ private theorem eq_top_of_skewAdjoint_ideal_ne_bot [NeZero (2 : K)] [FiniteDimen
     have hz : rankOne hB 0 = 0 := Subtype.ext (by simp)
     rw [hz]
     exact I.zero_mem
-  obtain ⟨w, huw, hvw⟩ := hnd.exists_apply_ne_zero_and_apply_ne_zero hu0 hv
+  obtain ⟨w, huw, hvw⟩ := hnd.1.exists_apply_ne_zero_and_apply_ne_zero hu0 hv
   exact rankOne_mem_of_apply_ne_zero hB I (rankOne_mem_of_apply_ne_zero hB I hNu huw)
     (by rwa [← hB.neg_eq, neg_ne_zero])
 

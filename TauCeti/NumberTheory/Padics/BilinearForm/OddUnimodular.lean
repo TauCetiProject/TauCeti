@@ -488,8 +488,8 @@ theorem IsSymm.equivalent_iff_isSquare_det_mul_det_and_eight_dvd_of_odd {B : Bil
     (hb'.isCharacteristic_sum PadicInt.two_dvd_sq_sub_self)
   have hCw := eight_dvd_sub_iff_toZModPow_three_eq.mp <| hw'.eight_dvd_apply_self_sub_apply_self hC
     (hc'.isCharacteristic_sum PadicInt.two_dvd_sq_sub_self)
-  rw [hb'.apply_sum_sum] at hBw
-  rw [hc'.apply_sum_sum] at hCw
+  rw [B.apply_sum_sum fun i _ j _ hij ↦ iIsOrtho_def.mp hb' i j hij] at hBw
+  rw [C.apply_sum_sum fun i _ j _ hij ↦ iIsOrtho_def.mp hc' i j hij] at hCw
   rw [hb'.equivalent_iff_isSquare_prod_mul_prod_and_eight_dvd hc' hb'u hc'u,
     isSquare_mul_iff_toZModPow_three_eq hBdet hCdet,
     isSquare_mul_iff_toZModPow_three_eq hb'P hc'P, eight_dvd_sub_iff_toZModPow_three_eq,

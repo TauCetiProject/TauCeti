@@ -248,8 +248,8 @@ theorem nondegenerate_restrict_middleSpace (hQ : Q.Nondegenerate) :
     (Q.restrict D.middleSpace).Nondegenerate := by
   rw [← nondegenerate_associated_iff] at hQ ⊢
   -- `associated (Q.restrict W)` is definitionally `(associated Q).restrict W`.
-  exact LinearMap.BilinForm.nondegenerate_restrict_orthogonal_of_isCompl
-    (QuadraticForm.associated_isSymm R Q).isRefl hQ D.isCompl_span_middleSpace
+  exact LinearMap.BilinForm.nondegenerate_restrict_orthogonal_of_sup_eq_top
+    (QuadraticForm.associated_isSymm R Q).isRefl hQ.2 D.isCompl_span_middleSpace.sup_eq_top
 
 /-- The middle space is also the orthogonal complement of the `e±ᵢ` for the polar form
 `polar Q = 2 B`, since `2` is invertible. -/
