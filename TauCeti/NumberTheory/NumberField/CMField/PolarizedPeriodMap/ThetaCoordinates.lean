@@ -75,6 +75,8 @@ Heisenberg law `N_u N_v = exp (2πi E_B (v, b u)) N_{u + v}` and the integrality
 * `TauCeti.PolarizedPeriodMap.thetaCoord_mem_thetaSpace`,
   `TauCeti.PolarizedPeriodMap.thetaCoord_ne_zero`: `θ_t` is a theta function for `Λ_0`, nonzero
   if `ϑ` is.
+* `TauCeti.PolarizedPeriodMap.thetaCoord_mem_thetaSpace_add_ofAddChar`: for `ϑ` for `Λ_S`, `θ_t`
+  is a theta function for `Λ_S` twisted by `a_t`.
 * `TauCeti.PolarizedPeriodMap.span_thetaCoord_eq_thetaSpace`: if `ϑ ≠ 0`, the `θ_t` span the theta
   functions for `Λ_0`.
 * `TauCeti.PolarizedPeriodMap.thetaCoord_eq_self_of_mem_lagrangian`: `θ_s = ϑ` for `s ∈ Λ`.
@@ -338,6 +340,19 @@ theorem thetaCoord_mem_thetaSpace
     (AppellHumbertData.twistedTranslate_mem_thetaSpace_of_mem_dualSubmodule ?_ hϑ)
   rw [riemannForm_appellHumbertData, x.dualSubmodule_periodLattice]
   exact x.liftPoint_mem_dualTorsion t
+
+/-- **Twisted theta coordinates.** For `S ⊆ Λ`, if `ϑ` is a theta function of `(B, χ_D)` for
+`Λ_S`, then `θ_t` is a theta function for `Λ_S` twisted by `l ↦ exp (2πi E_B (a_t, l))`. -/
+theorem thetaCoord_mem_thetaSpace_add_ofAddChar {S : AddSubgroup (n → AdeleQuotient (𝓞 E) E)}
+    (hS : S ≤ D.lagrangian)
+    (hϑ : ϑ ∈ (x.appellHumbertData (x.latticeOver S) (x.latticeOver_mono hS)).thetaSpace)
+    (t : D.dualTorsion) :
+    x.thetaCoord ϑ t ∈ (x.appellHumbertData (x.latticeOver S) (x.latticeOver_mono hS) +
+      AppellHumbertData.ofAddChar ((x.appellHumbertData (x.latticeOver S)
+        (x.latticeOver_mono hS)).riemannChar (x.liftPoint t))).thetaSpace := by
+  rw [thetaCoord_def, normalizedTranslate_appellHumbertData_of_le (x.latticeOver_mono hS)
+    (x.latticeOver_mono bot_le), AppellHumbertData.normalizedTranslate_apply]
+  exact Submodule.smul_mem _ _ (AppellHumbertData.twistedTranslate_mem_thetaSpace hϑ _)
 
 /-- The theta coordinates of a nonzero function are nonzero, as normalised translations are
 injective. -/
