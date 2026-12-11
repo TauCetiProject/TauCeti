@@ -289,6 +289,17 @@ private theorem det_one_add_smul_constLoopReturn_eq_cosh {a c : ℝ}
   · convert (((hasDerivAt_id' t).const_mul q).sinh).div_const q using 1
     field_simp
 
+/-- **The return map of a parabolic constant loop.** If `c² = a²`, the return map `P` of the
+constant loop at time `d` has `det (1 + s P) = (1 + s)²`. -/
+private theorem det_one_add_smul_constLoopReturn_eq_of_sq_eq {a c : ℝ}
+    (hca : c ^ 2 = a ^ 2) (s d : ℝ) :
+    (1 + s • constLoopReturn a c d).det = (1 + s) ^ 2 := by
+  -- The propagator has `C = 1` and `Sn t = t`.
+  rw [det_one_add_smul_constLoopReturn (a := a) (c := c) (δ := 0) (by rw [hca]; ring)
+    (C := fun _ ↦ 1) (Sn := fun t ↦ t) (fun t ↦ by simpa using hasDerivAt_const t (1 : ℝ))
+    (fun t ↦ hasDerivAt_id' t) rfl rfl s d]
+  ring
+
 /-- A real-linear map `w ↦ 2 (α w + β conj w)` with `α` real is symmetric. -/
 private theorem inner_two_mul_ofReal_mul_add_mul_conj (α : ℝ) (β x y : ℂ) :
     ⟪2 * ((α : ℂ) * x + β * conj x), y⟫ = ⟪x, 2 * ((α : ℂ) * y + β * conj y)⟫ := by
@@ -396,9 +407,7 @@ private theorem det_one_add_constLoopReturn_pos {a c d : ℝ} (ha : 0 ≤ a)
     have := mul_le_mul_of_nonneg_right hs hd.le
     exact det_one_add_constLoopReturn_pos_of_sq_lt hca hd
       (by linarith only [this, had])
-  · have h := det_one_add_smul_constLoopReturn (a := a) (c := c) (δ := 0)
-      (by rw [hca]; ring) (C := fun _ ↦ 1) (Sn := fun t ↦ t)
-      (fun t ↦ by simpa using hasDerivAt_const t (1 : ℝ)) (fun t ↦ hasDerivAt_id' t) rfl rfl 1 d
+  · have h := det_one_add_smul_constLoopReturn_eq_of_sq_eq hca 1 d
     rw [one_smul] at h
     rw [h]
     norm_num
@@ -428,11 +437,8 @@ private theorem det_one_add_smul_constLoopReturn_eq_of_sq_sub_sq_eq
   rcases lt_trichotomy (c ^ 2) (a ^ 2) with hca | hca | hca
   · rw [det_one_add_smul_constLoopReturn_eq_cos (by linarith),
       det_one_add_smul_constLoopReturn_eq_cos hca, h]
-  · -- Both loops are parabolic, with propagator `C = 1`, `Sn t = t`.
-    have hpar (a c : ℝ) (hca : c ^ 2 = a ^ 2) := det_one_add_smul_constLoopReturn
-      (a := a) (c := c) (δ := 0) (by rw [hca]; ring) (C := fun _ ↦ 1) (Sn := fun t ↦ t)
-      (fun t ↦ by simpa using hasDerivAt_const t (1 : ℝ)) (fun t ↦ hasDerivAt_id' t) rfl rfl s d
-    rw [hpar a' c' (by linarith), hpar a c hca]
+  · rw [det_one_add_smul_constLoopReturn_eq_of_sq_eq (by linarith),
+      det_one_add_smul_constLoopReturn_eq_of_sq_eq hca]
   · rw [det_one_add_smul_constLoopReturn_eq_cosh (by linarith),
       det_one_add_smul_constLoopReturn_eq_cosh hca,
       show c' ^ 2 - a' ^ 2 = c ^ 2 - a ^ 2 by linarith]
