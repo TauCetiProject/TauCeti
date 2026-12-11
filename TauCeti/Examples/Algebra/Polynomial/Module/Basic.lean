@@ -32,7 +32,9 @@ example : ((C 2 * X + C 1 : ℤ[X]) • single ℤ 1 (1 : ZMod 2)).coeff 1 = 1 :
     rcases i with _ | _ | i
     · exact absurd hi (lt_irrefl 0)
     · have h2 : (C 2 * X + C 1 : ℤ[X]).coeff 1 = 2 := by simp [coeff_one]
-      rw [zero_add, h2, ← single_smul, show (2 : ℤ) • (1 : ZMod 2) = 0 by decide, single_zero]
+      -- `2` kills `ZMod 2`.
+      have h2z : (2 : ℤ) • (1 : ZMod 2) = 0 := by decide
+      simp only [zero_add, h2, ← single_smul, h2z, single_zero]
     · simp [coeff_X, coeff_one]
   · intro j hj
     simp [hj.ne]
