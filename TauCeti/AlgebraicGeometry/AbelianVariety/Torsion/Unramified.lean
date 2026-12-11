@@ -20,8 +20,9 @@ import TauCeti.AlgebraicGeometry.Morphisms.Etale.Basic
 
 If the integer `n` vanishes in the ground field, multiplication by `n` is not formally
 unramified on an abelian variety of positive dimension. The scheme-theoretic kernel
-criterion transfers this obstruction to the torsion scheme. In dimension zero the
-multiplication map is the identity, so the torsion scheme is étale.
+criterion transfers this obstruction to the torsion scheme. Conversely, the torsion scheme
+is étale whenever multiplication by `n` is. In dimension zero the multiplication map is the
+identity, so the torsion scheme is étale.
 
 ## References
 
@@ -55,14 +56,23 @@ theorem formallyUnramified_mulBy_iff_formallyUnramified_torsion_hom
   exact GroupScheme.formallyUnramified_zpow_iff_formallyUnramified_torsion_hom
     (CommGrp.mk A.toOver) n
 
-/-- Every torsion scheme of a zero-dimensional abelian variety is étale over the ground field. -/
-theorem etale_torsion_hom_of_dim_eq_zero (A : AbelianVariety K) (hd : A.dim = 0) (n : ℤ) :
+/-- If multiplication by `n` is étale, then the `n`-torsion scheme, its fibre over the zero
+section, is étale over the ground field. -/
+theorem etale_torsion_hom_of_etale_mulBy (A : AbelianVariety K) (n : ℤ)
+    [Etale (Hom.toSchemeHom (mulBy A n))] :
     Etale (GroupScheme.torsion (CommGrp.mk A.toOver) n).X.hom := by
   rw [GroupScheme.torsion_eq_kernel]
   apply Grp.etale_kernel_hom
-  rw [forget₂Grp_map_intCast, Grp.ofHom_hom_hom, mulBy_eq_id_of_dim_eq_zero hd n,
-    Hom.toOverHom_id, Over.id_left]
-  exact MorphismProperty.id_mem (@Etale.{u}) A.toScheme
+  rw [forget₂Grp_map_intCast, Grp.ofHom_hom_hom]
+  exact ‹Etale (Hom.toSchemeHom (mulBy A n))›
+
+/-- Every torsion scheme of a zero-dimensional abelian variety is étale over the ground field. -/
+theorem etale_torsion_hom_of_dim_eq_zero (A : AbelianVariety K) (hd : A.dim = 0) (n : ℤ) :
+    Etale (GroupScheme.torsion (CommGrp.mk A.toOver) n).X.hom := by
+  have : Etale (Hom.toSchemeHom (mulBy A n)) := by
+    rw [mulBy_eq_id_of_dim_eq_zero hd n, Hom.toSchemeHom_id]
+    exact MorphismProperty.id_mem (@Etale.{u}) A.toScheme
+  exact etale_torsion_hom_of_etale_mulBy A n
 
 /-- When the index vanishes in the ground field, the torsion scheme is formally
 unramified precisely when the abelian variety has dimension zero. -/
