@@ -28,7 +28,7 @@ closed immersions in `Kernel/Finite.lean` and `Kernel/ClosedImmersion.lean`.
 
 ## Main declarations
 
-In the `TauCeti.CommHopfAlgCat` namespace:
+In the `CommHopfAlgCat.Hom` namespace:
 
 * `mapPointsFunctor_app_injective_of_kernelHopfIdeal_eq_augmentation`: trivial kernel gives
   injectivity on points over every algebra.
@@ -49,11 +49,11 @@ In the `TauCeti.CommHopfAlgCat` namespace:
 
 public section
 
-open _root_.CommHopfAlgCat
-
 open CategoryTheory WithConv
 
-namespace TauCeti.CommHopfAlgCat
+namespace CommHopfAlgCat.Hom
+
+open TauCeti TauCeti.CommHopfAlgCat
 
 universe u v
 
@@ -104,22 +104,17 @@ on all algebras, so this sees infinitesimal kernels. -/
 theorem epi_ofHom_of_kernelHopfIdeal_eq_augmentation (f : H ⟶ K)
     (hker : kernelHopfIdeal f = HopfIdeal.augmentation R K) :
     Epi (CommRingCat.ofHom f.hom.toAlgHom.toRingHom) :=
-  epi_ofHom_of_mapPointsFunctor_app_injective f
-    (mapPointsFunctor_app_injective_of_kernelHopfIdeal_eq_augmentation f hker)
+  f.epi_ofHom_of_mapPointsFunctor_app_injective
+    (f.mapPointsFunctor_app_injective_of_kernelHopfIdeal_eq_augmentation hker)
 
 /-- A morphism of commutative Hopf algebras which is an epimorphism of commutative rings is an
 epimorphism of commutative Hopf algebras: a monomorphism of affine schemes which is a
 homomorphism of affine groups is a monomorphism of affine groups. -/
 theorem epi_of_epi_ofHom (f : H ⟶ K) [Epi (CommRingCat.ofHom f.hom.toAlgHom.toRingHom)] :
-    Epi f := by
-  refine ⟨fun {L} g h hgh ↦ ?_⟩
-  have he : CommRingCat.ofHom g.hom.toAlgHom.toRingHom =
-      CommRingCat.ofHom h.hom.toAlgHom.toRingHom := by
-    rw [← cancel_epi (CommRingCat.ofHom f.hom.toAlgHom.toRingHom)]
-    ext x
-    exact congrArg (fun ψ : H ⟶ L ↦ ψ.hom x) hgh
-  ext x
-  exact RingHom.congr_fun (congrArg CommRingCat.Hom.hom he) x
+    Epi f :=
+  (forget₂ (_root_.CommHopfAlgCat.{v} R) (CommBialgCat.{v} R) ⋙
+    forget₂ (CommBialgCat.{v} R) (CommAlgCat.{v} R) ⋙
+      forget₂ (CommAlgCat.{v} R) CommRingCat.{v}).epi_of_epi_map ‹_›
 
 /-- A monomorphism of affine groups has trivial scheme-theoretic kernel: the kernel Hopf ideal of
 an epimorphism of commutative Hopf algebras is the augmentation ideal. Both the quotient by the
@@ -141,9 +136,9 @@ theorem kernelHopfIdeal_eq_augmentation_of_epi (f : H ⟶ K) [Epi f] :
 scheme-theoretic kernel is trivial. -/
 theorem epi_iff_kernelHopfIdeal_eq_augmentation (f : H ⟶ K) :
     Epi f ↔ kernelHopfIdeal f = HopfIdeal.augmentation R K :=
-  ⟨fun _ ↦ kernelHopfIdeal_eq_augmentation_of_epi f, fun hker ↦
-    have := epi_ofHom_of_kernelHopfIdeal_eq_augmentation f hker
-    epi_of_epi_ofHom f⟩
+  ⟨fun _ ↦ f.kernelHopfIdeal_eq_augmentation_of_epi, fun hker ↦
+    have := f.epi_ofHom_of_kernelHopfIdeal_eq_augmentation hker
+    f.epi_of_epi_ofHom⟩
 
 /-- A homomorphism of affine groups is a monomorphism of affine schemes exactly when its
 scheme-theoretic kernel is trivial. -/
@@ -151,8 +146,8 @@ theorem epi_ofHom_iff_kernelHopfIdeal_eq_augmentation (f : H ⟶ K) :
     Epi (CommRingCat.ofHom f.hom.toAlgHom.toRingHom) ↔
       kernelHopfIdeal f = HopfIdeal.augmentation R K :=
   ⟨fun _ ↦
-    have := epi_of_epi_ofHom f
-    kernelHopfIdeal_eq_augmentation_of_epi f, epi_ofHom_of_kernelHopfIdeal_eq_augmentation f⟩
+    have := f.epi_of_epi_ofHom
+    f.kernelHopfIdeal_eq_augmentation_of_epi, f.epi_ofHom_of_kernelHopfIdeal_eq_augmentation⟩
 
 /-- A homomorphism of affine groups is injective on points over every algebra exactly when its
 scheme-theoretic kernel is trivial. -/
@@ -160,8 +155,8 @@ theorem forall_mapPointsFunctor_app_injective_iff_kernelHopfIdeal_eq_augmentatio
     (∀ A : CommAlgCat.{v} R,
         Function.Injective ((CommHopfAlgCat.Hom.mapPointsFunctor f).app A)) ↔
       kernelHopfIdeal f = HopfIdeal.augmentation R K :=
-  ⟨fun hinj ↦ (epi_ofHom_iff_kernelHopfIdeal_eq_augmentation f).mp
-      (epi_ofHom_of_mapPointsFunctor_app_injective f hinj),
-    mapPointsFunctor_app_injective_of_kernelHopfIdeal_eq_augmentation f⟩
+  ⟨fun hinj ↦ f.epi_ofHom_iff_kernelHopfIdeal_eq_augmentation.mp
+      (f.epi_ofHom_of_mapPointsFunctor_app_injective hinj),
+    f.mapPointsFunctor_app_injective_of_kernelHopfIdeal_eq_augmentation⟩
 
-end TauCeti.CommHopfAlgCat
+end CommHopfAlgCat.Hom

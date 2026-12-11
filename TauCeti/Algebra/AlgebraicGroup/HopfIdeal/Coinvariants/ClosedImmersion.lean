@@ -16,7 +16,7 @@ import TauCeti.Algebra.AlgebraicGroup.Smooth.GeometricallyReduced
 Let `G` be an affine group of finite type over a field `k`, let `N` be a normal closed subgroup,
 cut out by a normal Hopf ideal `I`, and let `T` be a closed subgroup of `G`, cut out by a Hopf
 ideal `J`. If the composite `T → G → G ⧸ N` has trivial scheme-theoretic kernel, then it is a
-closed immersion, by `TauCeti.CommHopfAlgCat.surjective_of_kernelHopfIdeal_eq_augmentation`. This
+closed immersion, by `CommHopfAlgCat.Hom.surjective_of_kernelHopfIdeal_eq_augmentation`. This
 file proves that if moreover `G` is smooth and geometrically connected, `T` is smooth and
 connected, and the Lie algebra of `T` has dimension at least that of `G ⧸ N`, then the composite
 is an isomorphism.
@@ -84,7 +84,7 @@ theorem isIso_coinvariantsι_comp_mkQuotient [Algebra.Smooth k G]
   have hQ_smooth : smoothCommHopfAlgProperty k (CommHopfAlgCat.coinvariants hI) :=
     smoothCommHopfAlgProperty_of_geometricallyReduced k _
       (geometricallyReducedCommHopfAlgProperty.of_injective _ hinj hG_red)
-  exact CommHopfAlgCat.isIso_of_kernelHopfIdeal_eq_augmentation_of_finrank_le _
+  exact CommHopfAlgCat.Hom.isIso_of_kernelHopfIdeal_eq_augmentation_of_finrank_le _
     hQ_smooth
     (geometricallyConnectedCommHopfAlgProperty.of_injective _ hinj hG).connectedSpace
     hJ_smooth hJ_connected hker hfinrank

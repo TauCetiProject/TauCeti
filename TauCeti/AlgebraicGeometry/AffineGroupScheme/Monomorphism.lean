@@ -21,14 +21,14 @@ Over an arbitrary commutative base ring, the morphism of Hopf spectra induced by
 commutative Hopf algebras is a monomorphism of group schemes exactly when `f` is an epimorphism of
 commutative Hopf algebras. Here monomorphisms are tested against all group schemes over the base,
 not only affine ones. Over a field, epimorphisms of commutative Hopf algebras are surjective
-(`TauCeti.CommHopfAlgCat.epi_iff_surjective`), and surjectivity of the coordinate map is the
+(`CommHopfAlgCat.Hom.epi_iff_surjective`), and surjectivity of the coordinate map is the
 closed-immersion condition.
 
 ## Main declarations
 
-* `TauCeti.CommHopfAlgCat.mono_hopfSpec_map_iff_epi`: a morphism of Hopf spectra is a monomorphism
+* `CommHopfAlgCat.Hom.mono_hopfSpec_map_iff_epi`: a morphism of Hopf spectra is a monomorphism
   of group schemes exactly when its coordinate map is an epimorphism of commutative Hopf algebras.
-* `TauCeti.CommHopfAlgCat.mono_hopfSpec_map_iff_isClosedImmersion`: over a field, a morphism of
+* `CommHopfAlgCat.Hom.mono_hopfSpec_map_iff_isClosedImmersion`: over a field, a morphism of
   Hopf spectra is a monomorphism of group schemes exactly when it is a closed immersion.
 
 ## References
@@ -41,7 +41,9 @@ public section
 
 open CategoryTheory Opposite
 
-namespace TauCeti.CommHopfAlgCat
+namespace CommHopfAlgCat.Hom
+
+open TauCeti TauCeti.CommHopfAlgCat
 
 open AlgebraicGeometry
 
@@ -56,8 +58,7 @@ theorem mono_hopfSpec_map_iff_epi {S : CommRingCat.{u}} {A B : _root_.CommHopfAl
   · have : Mono f.op := (hopfSpec S).mono_of_mono_map h
     exact unop_epi_of_mono f.op
   · have : Epi (CommRingCat.ofHom f.hom.toAlgHom.toRingHom) :=
-      (epi_ofHom_iff_kernelHopfIdeal_eq_augmentation f).mpr
-        (kernelHopfIdeal_eq_augmentation_of_epi f)
+      f.epi_ofHom_iff_kernelHopfIdeal_eq_augmentation.mpr f.kernelHopfIdeal_eq_augmentation_of_epi
     have : Mono ((hopfSpec S).map f.op).hom.hom.left := by
       rw [hopfSpec_map_hom_hom_left]
       exact Scheme.Spec.map_mono (CommRingCat.ofHom f.hom.toAlgHom.toRingHom).op
@@ -73,4 +74,4 @@ theorem mono_hopfSpec_map_iff_isClosedImmersion (f : H ⟶ K) :
       IsClosedImmersion ((hopfSpec (CommRingCat.of k)).map f.op).hom.hom.left := by
   rw [isClosedImmersion_hopfSpec_map_iff, mono_hopfSpec_map_iff_epi, epi_iff_surjective]
 
-end TauCeti.CommHopfAlgCat
+end CommHopfAlgCat.Hom

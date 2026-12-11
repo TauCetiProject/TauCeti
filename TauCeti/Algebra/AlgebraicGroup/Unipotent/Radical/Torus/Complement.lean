@@ -24,7 +24,7 @@ group-like elements, for instance a torus or `μ_p` in characteristic `p`, meets
 FiniteTypeCommHopfAlgCat.sup_unipotentRadicalDefiningIdeal_eq_augmentation_of_groupLikeSpanned`),
 so the composite `D → G → G ⧸ R_u(G)` has trivial scheme-theoretic kernel. Hence this
 homomorphism is a closed immersion
-(`TauCeti.CommHopfAlgCat.surjective_of_kernelHopfIdeal_eq_augmentation`): in coordinates,
+(`CommHopfAlgCat.Hom.surjective_of_kernelHopfIdeal_eq_augmentation`): in coordinates,
 the map from the right coinvariants `O(G ⧸ R_u(G))` to `O(D)` is surjective.
 
 If moreover `G` is connected, a torus `T ⊆ G` is smooth and connected, so `T` maps
@@ -82,7 +82,7 @@ theorem coinvariantsι_unipotentRadical_comp_mkQuotient_surjective_of_groupLikeS
     Function.Surjective
       (CommHopfAlgCat.coinvariantsι (isNormal_unipotentRadicalDefiningIdeal G) ≫
         CommHopfAlgCat.mkQuotient G.obj I).hom :=
-  CommHopfAlgCat.surjective_of_kernelHopfIdeal_eq_augmentation _ <|
+  CommHopfAlgCat.Hom.surjective_of_kernelHopfIdeal_eq_augmentation _ <|
   kernelHopfIdeal_coinvariantsι_unipotentRadical_comp_mkQuotient_eq_augmentation_of_groupLikeSpanned
     G hI
 
