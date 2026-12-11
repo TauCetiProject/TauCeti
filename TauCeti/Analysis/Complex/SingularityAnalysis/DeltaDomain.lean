@@ -42,6 +42,8 @@ also described without the discontinuous argument, by the continuous strict ineq
   under multiplication by `ζ`; `TauCeti.isOpen_deltaDomainAt`,
   `TauCeti.starConvex_deltaDomainAt`, `TauCeti.ball_subset_deltaDomainAt` and
   `TauCeti.mem_closure_deltaDomainAt` transport the geometry.
+* `TauCeti.norm_sub_mem_Icc_of_mem_closedBall`: on the closed disc of radius `c ‖a - z‖` about
+  `z`, `c ≤ 1 / 2`, the distance to `a` is between `‖a - z‖ / 2` and `2 ‖a - z‖`.
 * `TauCeti.exists_pos_closedBall_subset_deltaDomain`: near `1`, a narrower Δ-domain `Δ(φ', R)`,
   `φ < φ'`, keeps the closed discs of radius `κ ‖1 - z‖` about its points inside `Δ(φ, R)`.
 
@@ -306,6 +308,18 @@ theorem mem_closure_deltaDomainAt (hφ : φ < π) (hR : 1 ≤ R) :
 
 /-! ### Discs inside a Δ-domain -/
 
+/-- On the closed disc of radius `c ‖a - z‖` about `z`, with `c ≤ 1 / 2`, the distance to `a` lies
+between `‖a - z‖ / 2` and `2 ‖a - z‖`. -/
+theorem norm_sub_mem_Icc_of_mem_closedBall {E : Type*} [SeminormedAddCommGroup E] {a z w : E}
+    {c : ℝ} (hc : c ≤ 1 / 2) (hw : w ∈ closedBall z (c * ‖a - z‖)) :
+    ‖a - w‖ ∈ Icc (‖a - z‖ / 2) (2 * ‖a - z‖) := by
+  rw [mem_closedBall, dist_eq_norm] at hw
+  have h1 := norm_sub_le_norm_sub_add_norm_sub a w z
+  have h2 := norm_sub_le_norm_sub_add_norm_sub a z w
+  rw [norm_sub_rev z w] at h2
+  have h3 := mul_le_mul_of_nonneg_right hc (norm_nonneg (a - z))
+  exact ⟨by linarith, by linarith⟩
+
 /-- **Discs in a Δ-domain.** For `φ < φ'` and `1 < R` there are `0 < κ ≤ 1 / 2` and `δ > 0` such
 that the closed disc of radius `κ ‖1 - z‖` about every point `z` of `Δ(φ', R)` with
 `‖1 - z‖ < δ` lies in `Δ(φ, R)`. -/
@@ -350,11 +364,11 @@ theorem exists_pos_closedBall_subset_deltaDomain (hφ : φ < φ') (hR : 1 < R) :
     rw [mem_deltaDomain_iff_re_lt (le_max_right _ _) ((max_le hφ.le h0.le).trans hπ.le)]
     refine ⟨hwR, ?_⟩
     nlinarith [hz.2, norm_nonneg (z - 1)]
+  -- Then the radius: `‖w‖ ≤ 1 + ‖1 - w‖ ≤ 1 + 2 ‖1 - z‖ < R`.
   refine ⟨κ, hκ, hκ2, (R - 1) / 2, by linarith, fun z hz hzδ w hw => hang z hz w hw ?_⟩
-  rw [mem_closedBall, dist_eq_norm] at hw
-  have h1 := norm_le_norm_add_norm_sub' w z
-  have h2 := norm_le_norm_add_norm_sub' z 1
-  rw [norm_sub_rev, norm_one] at h2
-  linarith [mul_le_mul_of_nonneg_right hκ2 (norm_nonneg (1 - z))]
+  have h1 := (norm_sub_mem_Icc_of_mem_closedBall hκ2 hw).2
+  have h2 := norm_le_norm_add_norm_sub' w 1
+  rw [norm_one, norm_sub_rev] at h2
+  linarith
 
 end TauCeti
