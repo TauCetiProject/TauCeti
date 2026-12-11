@@ -5,8 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Analytic.Basic
-public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.SpecialFunctions.OrdinaryHypergeometric
 public import Mathlib.Analysis.SpecialFunctions.Pow.Complex
 import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
@@ -42,9 +40,6 @@ containing `0` on which both sides have holomorphic continuations.
 * `TauCeti.ordinaryHypergeometric_quadratic_15_8_18_eventuallyEq`: DLMF 15.8.18 near `0`, over
   `ℝ` and `ℂ`.
 * `TauCeti.ordinaryHypergeometric_quadratic_15_8_20_eventuallyEq`: DLMF 15.8.20 near `0`.
-* `TauCeti.mul_comp_eventuallyEq_ordinaryHypergeometric`: the common step, also used for the cubic
-  transformations: a function `p · (F ∘ φ)` that solves a hypergeometric equation near `0` and
-  takes the value `1` at `0` is the Gauss function of that equation.
 
 ## References
 
@@ -63,58 +58,6 @@ namespace TauCeti
 section RCLike
 
 variable {𝕂 : Type*} [RCLike 𝕂]
-
-/-- The hypergeometric operator with parameters `(A, B, C)`, applied to `p · (F ∘ φ)` at `z`,
-where `F = ₂F₁(a, b; c; ·)`, written through the derivatives of `p`, `φ` and `F`. -/
-private theorem gaussOperator_mul_comp {a b c A B C z : 𝕂} {p φ : 𝕂 → 𝕂}
-    (hp : AnalyticAt 𝕂 p z) (hφ : AnalyticAt 𝕂 φ z) (hz : ‖φ z‖ < 1) :
-    z * (1 - z) * deriv (deriv fun y => p y * ₂F₁ a b c (φ y)) z +
-        (C - (A + B + 1) * z) * deriv (fun y => p y * ₂F₁ a b c (φ y)) z -
-        A * B * (p z * ₂F₁ a b c (φ z)) =
-      z * (1 - z) * (deriv (deriv p) z * ₂F₁ a b c (φ z) +
-          2 * deriv p z * (deriv (₂F₁ a b c) (φ z) * deriv φ z) +
-          p z * (deriv (deriv (₂F₁ a b c)) (φ z) * deriv φ z ^ 2 +
-            deriv (₂F₁ a b c) (φ z) * deriv (deriv φ) z)) +
-        (C - (A + B + 1) * z) * (deriv p z * ₂F₁ a b c (φ z) +
-          p z * (deriv (₂F₁ a b c) (φ z) * deriv φ z)) -
-        A * B * (p z * ₂F₁ a b c (φ z)) := by
-  have hF : AnalyticAt 𝕂 (₂F₁ a b c) (φ z) :=
-    analyticOnNhd_ordinaryHypergeometric 𝕂 a b c _ (mem_ball_zero_iff.mpr hz)
-  rw [(hp.hasDerivAt_deriv_mul_comp hφ hF).deriv,
-    (hp.deriv_mul_comp_eventuallyEq hφ hF).self_of_nhds]
-
-/-- **The common step of the quadratic and cubic transformations.** Let `p` and `φ` be analytic
-at `0` with `p 0 = 1` and `φ 0 = 0`, and let `F = ₂F₁(a, b; c; ·)`. If, near `0` and wherever
-`‖φ z‖ < 1`, the hypergeometric operator with parameters `(A, B, C)` applied to `p · (F ∘ φ)`,
-written through the derivatives of `p`, `φ` and `F` by the product and chain rules, vanishes,
-and `C` is not a nonpositive integer, then `p · (F ∘ φ) = ₂F₁(A, B; C; ·)` near `0`. -/
-theorem mul_comp_eventuallyEq_ordinaryHypergeometric {a b c A B C : 𝕂} {p φ : 𝕂 → 𝕂}
-    (hC : ∀ k : ℕ, (k : 𝕂) ≠ -C) (hp : AnalyticAt 𝕂 p 0) (hp0 : p 0 = 1)
-    (hφ : AnalyticAt 𝕂 φ 0) (hφ0 : φ 0 = 0)
-    (h : ∀ᶠ z in 𝓝 0, ‖φ z‖ < 1 →
-      z * (1 - z) * (deriv (deriv p) z * ₂F₁ a b c (φ z) +
-          2 * deriv p z * (deriv (₂F₁ a b c) (φ z) * deriv φ z) +
-          p z * (deriv (deriv (₂F₁ a b c)) (φ z) * deriv φ z ^ 2 +
-            deriv (₂F₁ a b c) (φ z) * deriv (deriv φ) z)) +
-        (C - (A + B + 1) * z) * (deriv p z * ₂F₁ a b c (φ z) +
-          p z * (deriv (₂F₁ a b c) (φ z) * deriv φ z)) -
-        A * B * (p z * ₂F₁ a b c (φ z)) = 0) :
-    (fun z => p z * ₂F₁ a b c (φ z)) =ᶠ[𝓝 0] ₂F₁ A B C := by
-  have hF0 : AnalyticAt 𝕂 (₂F₁ a b c) (φ 0) :=
-    analyticOnNhd_ordinaryHypergeometric 𝕂 a b c _ (by simp [hφ0])
-  have hg0 : AnalyticAt 𝕂 (fun z => p z * ₂F₁ a b c (φ z)) 0 := hp.mul (hF0.comp hφ)
-  have hball : ∀ᶠ z in 𝓝 (0 : 𝕂), ‖φ z‖ < 1 :=
-    hφ.continuousAt.norm.eventually_lt continuousAt_const (by simp [hφ0])
-  have hode : ∀ᶠ z in 𝓝 0, z * (1 - z) * deriv (deriv fun y => p y * ₂F₁ a b c (φ y)) z +
-      (C - (A + B + 1) * z) * deriv (fun y => p y * ₂F₁ a b c (φ y)) z -
-      A * B * (p z * ₂F₁ a b c (φ z)) = 0 := by
-    filter_upwards [h, hball, hp.eventually_analyticAt, hφ.eventually_analyticAt]
-      with z hz hφz hpz hφz'
-    rw [gaussOperator_mul_comp hpz hφz' hφz]
-    exact hz hφz
-  refine (hg0.eventuallyEq_mul_ordinaryHypergeometric_of_gaussEquation hC hode).trans
-    (Filter.Eventually.of_forall fun z => ?_)
-  simp [hp0, hφ0]
 
 /-- The map `z ↦ 4z(1 − z)` has derivative `4 − 8z`. -/
 private theorem hasDerivAt_four_mul_mul_one_sub (z : 𝕂) :
