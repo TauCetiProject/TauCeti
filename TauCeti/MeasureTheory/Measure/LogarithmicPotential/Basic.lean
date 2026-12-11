@@ -134,6 +134,56 @@ theorem integrable_log_abs_sub_of_le_smul_volume_restrict (μ : Measure ℝ) (x 
         isCompact_Icc
   exact (hint.smul_measure hc).mono_measure hμ
 
+/-- The logarithmic interaction `(x, y) ↦ log |x - y|` is integrable against `μ ⊗ ν` when `μ` is
+dominated by a finite multiple of Lebesgue measure and both finite measures integrate
+`log (1 + |x|)`. -/
+theorem integrable_log_abs_sub_prod_of_le_smul_volume {μ ν : Measure ℝ} [IsFiniteMeasure μ]
+    [IsFiniteMeasure ν] {c : ℝ≥0∞} (hc : c ≠ ∞) (hμ : μ ≤ c • volume)
+    (hμlog : Integrable (fun x ↦ Real.log (1 + |x|)) μ)
+    (hνlog : Integrable (fun y ↦ Real.log (1 + |y|)) ν) :
+    Integrable (fun z : ℝ × ℝ ↦ Real.log |z.1 - z.2|) (μ.prod ν) := by
+  -- The positive part of the logarithm is controlled by `|x - y| ≤ (1 + |x|) (1 + |y|)`, and its
+  -- negative part, after integrating out the first coordinate, by the Lebesgue integral of the
+  -- negative part of `log |t|`, which is supported on `[-1, 1]` and Lebesgue integrable.
+  set g : ℝ → ℝ := (Icc (-1 : ℝ) 1).indicator fun t ↦ |Real.log (|t|)|
+  have hgm : Measurable g :=
+    (by fun_prop : Measurable fun t : ℝ ↦ |Real.log (|t|)|).indicator measurableSet_Icc
+  have hgint : Integrable g volume := by
+    have hint : IntegrableOn (fun t : ℝ ↦ Real.log |t|) (Icc (-1) 1) volume := by
+      simpa only [Real.norm_eq_abs] using
+        (TauCeti.locallyIntegrable_log_norm (E := ℝ) (μ := volume)).integrableOn_isCompact
+          isCompact_Icc
+    exact (integrable_indicator_iff measurableSet_Icc).2 hint.abs
+  have hgd : Measurable fun z : ℝ × ℝ ↦ g (z.1 - z.2) := hgm.comp (by fun_prop)
+  -- Integrating out the dominated coordinate leaves a bounded function of the other one.
+  have hgprod : Integrable (fun z : ℝ × ℝ ↦ g (z.1 - z.2)) (μ.prod ν) := by
+    refine ⟨hgd.aestronglyMeasurable, ?_⟩
+    rw [HasFiniteIntegral, lintegral_prod_symm' _ hgd.eNorm]
+    calc ∫⁻ y, ∫⁻ x, ‖g (x - y)‖ₑ ∂μ ∂ν ≤ ∫⁻ _, c * (∫⁻ t, ‖g t‖ₑ) ∂ν := by
+          refine lintegral_mono fun y ↦ ?_
+          calc ∫⁻ x, ‖g (x - y)‖ₑ ∂μ ≤ ∫⁻ x, ‖g (x - y)‖ₑ ∂(c • volume) :=
+                lintegral_mono' hμ le_rfl
+            _ = c * ∫⁻ t, ‖g t‖ₑ := by
+              rw [lintegral_smul_measure, lintegral_sub_right_eq_self (fun t ↦ ‖g t‖ₑ) y,
+                smul_eq_mul]
+      _ = c * (∫⁻ t, ‖g t‖ₑ) * ν univ := lintegral_const _
+      _ < ∞ := ENNReal.mul_lt_top (ENNReal.mul_lt_top hc.lt_top hgint.2) (measure_lt_top ν univ)
+  refine (((hμlog.comp_fst ν).add (hνlog.comp_snd μ)).add hgprod).mono'
+    (by fun_prop : Measurable fun z : ℝ × ℝ ↦ Real.log |z.1 - z.2|).aestronglyMeasurable
+    (Eventually.of_forall fun ⟨x, y⟩ ↦ ?_)
+  have h₁ : 0 ≤ Real.log (1 + |x|) := Real.log_nonneg (by linarith [abs_nonneg x])
+  have h₂ : 0 ≤ Real.log (1 + |y|) := Real.log_nonneg (by linarith [abs_nonneg y])
+  have hg₀ : 0 ≤ g (x - y) := indicator_nonneg (fun _ _ ↦ abs_nonneg _) _
+  simp only [Pi.add_apply, Real.norm_eq_abs]
+  rcases le_or_gt |x - y| 1 with ht | ht
+  · have hgxy : g (x - y) = |Real.log (|x - y|)| := indicator_of_mem (abs_le.mp ht) _
+    linarith
+  · have hlog : Real.log |x - y| ≤ Real.log (1 + |x|) + Real.log (1 + |y|) := by
+      rw [← Real.log_mul (by positivity) (by positivity)]
+      exact Real.log_le_log (by linarith) (by nlinarith [abs_sub x y, abs_nonneg x, abs_nonneg y])
+    rw [abs_of_nonneg (Real.log_nonneg ht.le)]
+    linarith
+
 /-- For a finite real measure of bounded support, vertical logarithmic kernels converge to the
 real-axis kernel at a non-atomic point where the latter is integrable. -/
 theorem tendsto_integral_log_norm_sub_of_ae_abs_le (μ : Measure ℝ) [IsFiniteMeasure μ]

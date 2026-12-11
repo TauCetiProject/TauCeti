@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Calculus.FDeriv.Basic
+public import Mathlib.Analysis.Calculus.Deriv.Basic
+public import TauCeti.Order.Interval.Set.RealGrid
 import Mathlib.Analysis.Asymptotics.Arith
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Topology.Algebra.Group.Order
@@ -26,6 +27,9 @@ two-sided neighborhood `s ∈ 𝓝 t` every block of `p` consecutive `2⁻ⁿ`-g
 `s` eventually has an increment exceeding `M / 2ⁿ`, then `f` fails the corresponding one-sided
 pointwise Lipschitz bound at `t`, and in particular fails one-sided and two-sided differentiability
 at `t`.
+
+The finite-interval variant `HasDerivWithinAt.exists_forall_exists_grid_abs_sub_le` bounds
+the distance from a level attained with derivative zero to values on sufficiently fine grids.
 
 ## Main statements
 
@@ -54,6 +58,44 @@ public section
 
 open Filter Set
 open scoped Topology
+
+/-- If `g` has the value `u` and derivative `0` within `[a, b]` at a point of `[a, b]`, then on
+every sufficiently fine uniform grid of `[a, b]` some grid point has a value within `ρ` times the
+reciprocal of the number of cells of `u`. -/
+theorem HasDerivWithinAt.exists_forall_exists_grid_abs_sub_le {g : ℝ → ℝ} {a b t u : ℝ}
+    (hg : HasDerivWithinAt g 0 (Icc a b) t) (ht : t ∈ Icc a b) (hgt : g t = u)
+    {ρ : ℝ} (hρ : 0 < ρ) :
+    ∃ N : ℕ, ∀ n ≥ N, ∃ k ∈ Finset.range (n + 2),
+      |g (a + k * ((b - a) / (n + 1))) - u| ≤ ρ / (n + 1) := by
+  rcases (ht.1.trans ht.2).eq_or_lt with rfl | hab
+  · obtain rfl : t = a := le_antisymm ht.2 ht.1
+    exact ⟨0, fun n _ ↦ ⟨0, Finset.mem_range.2 (Nat.succ_pos _), by
+      simpa [hgt] using div_nonneg hρ.le (by positivity : (0 : ℝ) ≤ n + 1)⟩⟩
+  have hL : 0 < b - a := sub_pos.2 hab
+  -- Near `t` in `[a, b]`, `|g s - g t| ≤ ρ / (b - a) * |s - t|`.
+  obtain ⟨δ, hδ, hδg⟩ := Metric.mem_nhdsWithin_iff.1
+    ((hasDerivWithinAt_iff_isLittleO.1 hg).def (div_pos hρ hL))
+  obtain ⟨N, hN⟩ := exists_nat_gt ((b - a) / δ)
+  refine ⟨N, fun n hn ↦ ?_⟩
+  have hn1 : (0 : ℝ) < n + 1 := by positivity
+  have hhδ : (b - a) / (n + 1) < δ := by
+    rw [div_lt_iff₀ hδ] at hN
+    rw [div_lt_iff₀ hn1]
+    have hNn : (N : ℝ) ≤ n := by exact_mod_cast hn
+    nlinarith
+  obtain ⟨k, hk, hs, hts⟩ := Real.exists_interval_grid_point hab ht n
+  refine ⟨k, hk, ?_⟩
+  have hmem : a + k * ((b - a) / (n + 1)) ∈ Metric.ball t δ ∩ Icc a b :=
+    ⟨by rw [Metric.mem_ball, Real.dist_eq, abs_sub_comm, abs_of_nonneg (sub_nonneg.2 hs.2)]
+        linarith, hs.1, hs.2.trans ht.2⟩
+  have hle : ‖g (a + k * ((b - a) / (n + 1))) - g t - (a + k * ((b - a) / (n + 1)) - t) • 0‖ ≤
+      ρ / (b - a) * ‖a + k * ((b - a) / (n + 1)) - t‖ := hδg hmem
+  rw [smul_zero, sub_zero, hgt, Real.norm_eq_abs, Real.norm_eq_abs,
+    abs_sub_comm _ t, abs_of_nonneg (sub_nonneg.2 hs.2)] at hle
+  refine hle.trans ?_
+  calc ρ / (b - a) * (t - (a + k * ((b - a) / (n + 1))))
+      ≤ ρ / (b - a) * ((b - a) / (n + 1)) := by gcongr
+    _ = ρ / (n + 1) := by field_simp
 
 namespace Asymptotics.IsBigO
 

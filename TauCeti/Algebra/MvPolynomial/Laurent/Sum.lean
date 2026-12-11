@@ -177,6 +177,28 @@ theorem coe_partiallyLaurentSumAlgEquiv_symm {S : Set J}
   rw [AlgEquiv.apply_symm_apply, ← mapAlgHom_partiallyLaurentSumAlgEquiv,
     AlgEquiv.apply_symm_apply]
 
+/-- Inverse regrouping sends an outer Laurent variable to the corresponding left variable. -/
+@[simp high]
+theorem partiallyLaurentSumAlgEquiv_symm_X {S : Set J} (i : K) :
+    ((partiallyLaurentSumAlgEquiv R K S).symm (X i) : LaurentRing R (K ⊕ J)) =
+      X (Sum.inl i) := by
+  rw [coe_partiallyLaurentSumAlgEquiv_symm]
+  apply (sumAlgEquiv R K J).symm_apply_eq.mpr
+  rw [sumAlgEquiv_X_inl]
+  simp only [X_def, mapAlgHom_single, map_one]
+
+/-- Inverse regrouping sends a coefficient variable to the corresponding right variable. -/
+@[simp↓]
+theorem partiallyLaurentSumAlgEquiv_symm_algebraMap_X {S : Set J} (j : J) :
+    ((partiallyLaurentSumAlgEquiv R K S).symm
+      (algebraMap (partiallyLaurent R S) _ ⟨X j, X_mem_partiallyLaurent j⟩) :
+        LaurentRing R (K ⊕ J)) = X (Sum.inr j) := by
+  rw [coe_partiallyLaurentSumAlgEquiv_symm]
+  apply (sumAlgEquiv R K J).symm_apply_eq.mpr
+  rw [sumAlgEquiv_X_inr]
+  exact RingHom.congr_fun (mapRingHom_comp_algebraMap
+    (M := K →₀ ℤ) (partiallyLaurent R S).val.toRingHom) ⟨X j, X_mem_partiallyLaurent j⟩
+
 /-- The coefficient of a regrouped partial Laurent polynomial is read at the corresponding
 exponent of the original polynomial. -/
 @[simp]
@@ -188,6 +210,40 @@ theorem coeff_coeff_partiallyLaurentSumAlgEquiv {S : Set J}
   have h := congrArg (fun q : LaurentRing (LaurentRing R J) K ↦ (q.coeff a).coeff b)
     (mapAlgHom_partiallyLaurentSumAlgEquiv p)
   simpa only [coeff_mapAlgHom, Subalgebra.val_apply, coeff_coeff_sumAlgEquiv] using h
+
+/-- Restricting the inverted left variables commutes with regrouping the variables. -/
+theorem mem_partiallyLaurent_partiallyLaurentSumAlgEquiv_symm_iff {S : Set K} {T : Set J}
+    {p : LaurentRing (partiallyLaurent R T) K} :
+    ((partiallyLaurentSumAlgEquiv R K T).symm p : LaurentRing R (K ⊕ J)) ∈
+        partiallyLaurent R (Sum.inl '' S ∪ Sum.inr '' T) ↔
+      p ∈ partiallyLaurent (partiallyLaurent R T) S := by
+  classical
+  let q := (partiallyLaurentSumAlgEquiv R K T).symm p
+  have hcoeff (a : K →₀ ℤ) (b : J →₀ ℤ) :
+      (q : LaurentRing R (K ⊕ J)).coeff (Finsupp.sumFinsuppAddEquivProdFinsupp.symm (a, b)) =
+        (p.coeff a : LaurentRing R J).coeff b := by
+    simpa only [q, AlgEquiv.apply_symm_apply] using
+      (coeff_coeff_partiallyLaurentSumAlgEquiv q a b).symm
+  simp only [mem_partiallyLaurent_iff, Finsupp.mem_support_iff]
+  constructor
+  · intro h a ha i hi
+    have ha0 : (p.coeff a : LaurentRing R J).coeff ≠ 0 :=
+      fun hc ↦ ha (Subtype.ext (AddMonoidAlgebra.coeff_injective hc))
+    obtain ⟨b, hb⟩ := Finsupp.support_nonempty_iff.mpr ha0
+    have hn := h _ (by rw [hcoeff]; exact Finsupp.mem_support_iff.mp hb) (Sum.inl i) (by simpa)
+    simpa using hn
+  · intro h m hm j hj
+    obtain ⟨⟨a, b⟩, rfl⟩ := Finsupp.sumFinsuppAddEquivProdFinsupp.symm.surjective m
+    rw [hcoeff] at hm
+    cases j with
+    | inl i =>
+      have ha : p.coeff a ≠ 0 := by
+        intro he
+        exact hm (by simp [he])
+      simpa using h a ha i (by simpa using hj)
+    | inr i =>
+      simpa using (mem_partiallyLaurent_iff.mp (p.coeff a).property)
+        b (Finsupp.mem_support_iff.mpr hm) i (by simpa using hj)
 
 /-- Enlarging the set of inverted right variables acts on the regrouped Laurent ring by
 inclusion on its coefficients. -/

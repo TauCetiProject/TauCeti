@@ -67,6 +67,7 @@ Heisenberg law `N_u N_v = exp (2πi E_B (v, b u)) N_{u + v}` and the integrality
 * `TauCeti.PolarizedPeriodMap.bicharacter_apply_pow_natCard_eq_one`,
   `TauCeti.PolarizedPeriodMap.circleExp_pi_mul_riemannForm_pow_eq_one`: the factors of the theta
   law are roots of unity.
+* `TauCeti.PolarizedPeriodMap.thetaCoord_smul`: `θ_t` is linear in `ϑ`.
 * `TauCeti.PolarizedPeriodMap.thetaCoord_eq_normalizedTranslate`: `θ_t = N_{Q y} ϑ` for every
   representative `y` of `t`; `TauCeti.PolarizedPeriodMap.thetaCoord_zero`: `θ_0 = ϑ`.
 * `TauCeti.PolarizedPeriodMap.thetaCoord_mem_thetaSpace`,
@@ -268,6 +269,12 @@ theorem thetaCoord_def (ϑ : V → ℂ) (t : D.dualTorsion) :
         (x.scalarAction (algebraMap (𝓞 E) E D.rescaledBeta)) (x.liftPoint t) ϑ :=
   -- the definition of `thetaCoord`
   (rfl)
+
+/-- The theta coordinates are linear in `ϑ`: `θ_t (c ϑ) = c θ_t (ϑ)`. -/
+@[simp]
+theorem thetaCoord_smul (c : ℂ) (ϑ : V → ℂ) (t : D.dualTorsion) :
+    x.thetaCoord (c • ϑ) t = c • x.thetaCoord ϑ t := by
+  simp only [thetaCoord_def, map_smul]
 
 variable {x} {ϑ : V → ℂ}
 
