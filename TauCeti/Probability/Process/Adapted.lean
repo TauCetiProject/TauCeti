@@ -20,6 +20,11 @@ running oscillation `⨆ n ≥ k, ‖u n - u l‖ₑ` is measurable
 `⨆ n ≤ i, ‖u n‖ₑ` is `ℱ i`-measurable (`MeasureTheory.StronglyAdapted.measurable_biSup_eNorm`).
 The partial sums `∑ j ∈ s, j ≤ n, εⱼ xⱼ` of strongly adapted scalars against fixed vectors are
 strongly adapted (`MeasureTheory.StronglyAdapted.sum_smul`).
+
+For a process with countable time and values in a second-countable conditionally complete linear
+order (such as `[0, ∞]`), the running supremum `⨆ j ≤ n, u j` is
+`ℱ n`-measurable as soon as each `u j` with `j ≤ n` is `ℱ j`-measurable
+(`TauCeti.measurable_biSup_le`); in particular it is for an adapted process.
 -/
 
 public section
@@ -58,3 +63,19 @@ theorem StronglyAdapted.sum_smul {𝕜 : Type*} [TopologicalSpace 𝕜] [SMul �
     ((hε j).mono (ℱ.mono (Finset.mem_filter.1 hj).2)).smul_const (x j)
 
 end MeasureTheory
+
+namespace TauCeti
+
+open MeasureTheory
+
+variable {Ω ι : Type*} {m : MeasurableSpace Ω} [Preorder ι] {ℱ : Filtration ι m}
+
+/-- The running supremum up to `n` of a process, with values in a second-countable conditionally
+complete linear order, that is measurable for `ℱ j` at each time `j ≤ n` is `ℱ n`-measurable. -/
+theorem measurable_biSup_le [Countable ι] {α : Type*} [ConditionallyCompleteLinearOrder α]
+    [TopologicalSpace α] [OrderTopology α] [SecondCountableTopology α] [MeasurableSpace α]
+    [BorelSpace α] {u : ι → Ω → α} {n : ι}
+    (hu : ∀ j ≤ n, Measurable[ℱ j] (u j)) : Measurable[ℱ n] fun ω ↦ ⨆ j ≤ n, u j ω :=
+  Measurable.biSup (Set.Iic n) (Set.to_countable _) fun j hj ↦ (hu j hj).mono (ℱ.mono hj) le_rfl
+
+end TauCeti
