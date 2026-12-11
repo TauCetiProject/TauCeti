@@ -145,57 +145,6 @@ theorem exists_differential_eq_and_add_eq_of_le (hf : ∀ x, f (dM x) = dN (f x)
     h₁ hu hw (by simp [hdu]) (by simp [huw])
   exact ⟨u', hu', w', hw', by simpa [sub_eq_zero] using h₁', by simpa [sub_eq_zero] using h₂'⟩
 
-/-- **The comparison of filtered complexes, stage by stage.** Let `f : M → N` commute with the
-square-zero differentials `dM` and `dN`, and let `F` and `G` be increasing filtrations of `M` and
-`N` indexed by `ℤ`. Suppose that every relative cycle of `f` from `F q₀` to `G q₀` is a relative
-boundary there, and that for every `q ≥ q₀`, every relative cycle of `f` from `F (q + 1)` to
-`G (q + 1)` modulo `F q` and `G q` is a relative boundary there. Then for every `q ≥ q₀`, every
-relative cycle of `f` from `F q` to `G q` is a relative boundary there. -/
-theorem exists_differential_eq_and_add_eq_of_monotone (hf : ∀ x, f (dM x) = dN (f x))
-    (hdM : ∀ x, dM (dM x) = 0) (hdN : ∀ x, dN (dN x) = 0) {F : ℤ → Submodule R M}
-    {G : ℤ → Submodule R N} (hF : Monotone F) (hG : Monotone G) {q₀ : ℤ}
-    (h₀ : ∀ u ∈ F q₀, ∀ w ∈ G q₀, dM u = 0 → f u = dN w →
-      ∃ u' ∈ F q₀, ∃ w' ∈ G q₀, dM u' = u ∧ f u' + dN w' = w)
-    (hsucc : ∀ q, q₀ ≤ q → ∀ u ∈ F (q + 1), ∀ w ∈ G (q + 1), dM u ∈ F q → f u - dN w ∈ G q →
-      ∃ u' ∈ F (q + 1), ∃ w' ∈ G (q + 1), dM u' - u ∈ F q ∧ f u' + dN w' - w ∈ G q)
-    {q : ℤ} (hq : q₀ ≤ q) :
-    ∀ u ∈ F q, ∀ w ∈ G q, dM u = 0 → f u = dN w →
-      ∃ u' ∈ F q, ∃ w' ∈ G q, dM u' = u ∧ f u' + dN w' = w := by
-  induction q, hq using Int.leInduction with
-  | base => exact h₀
-  | succ q hq ih =>
-    exact fun u hu w hw hdu huw ↦ exists_differential_eq_and_add_eq_of_le hf hdM hdN
-      (hF (Int.le_add_one le_rfl)) (hG (Int.le_add_one le_rfl)) ih (hsucc q hq) hu hw hdu huw
-
-/-- **The comparison theorem for filtered complexes.** Let `f : M → N` commute with the
-square-zero differentials `dM` and `dN`, and let `F` and `G` be exhaustive increasing filtrations of
-`M` and `N` indexed by `ℤ`. Suppose that every relative cycle of `f` from `F q₀` to `G q₀` is a
-relative boundary there, and that for every `q ≥ q₀`, every relative cycle of `f` from `F (q + 1)`
-to `G (q + 1)` modulo `F q` and `G q` is a relative boundary there. Then every relative cycle
-`(u, w)` of `f`, with `dM u = 0` and `f u = dN w`, is a relative boundary `(dM u', f u' + dN w')`:
-when the filtrations are by subcomplexes preserved by `f`, a map that is a quasi-isomorphism on
-the stage `q₀` and on the later graded pieces is a quasi-isomorphism. -/
-theorem exists_differential_eq_and_add_eq_of_iSup_eq_top (hf : ∀ x, f (dM x) = dN (f x))
-    (hdM : ∀ x, dM (dM x) = 0) (hdN : ∀ x, dN (dN x) = 0) {F : ℤ → Submodule R M}
-    {G : ℤ → Submodule R N} (hF : Monotone F) (hG : Monotone G) (hFtop : ⨆ q, F q = ⊤)
-    (hGtop : ⨆ q, G q = ⊤) {q₀ : ℤ}
-    (h₀ : ∀ u ∈ F q₀, ∀ w ∈ G q₀, dM u = 0 → f u = dN w →
-      ∃ u' ∈ F q₀, ∃ w' ∈ G q₀, dM u' = u ∧ f u' + dN w' = w)
-    (hsucc : ∀ q, q₀ ≤ q → ∀ u ∈ F (q + 1), ∀ w ∈ G (q + 1), dM u ∈ F q → f u - dN w ∈ G q →
-      ∃ u' ∈ F (q + 1), ∃ w' ∈ G (q + 1), dM u' - u ∈ F q ∧ f u' + dN w' - w ∈ G q)
-    {u : M} {w : N} (hdu : dM u = 0) (huw : f u = dN w) :
-    ∃ u' w', dM u' = u ∧ f u' + dN w' = w := by
-  -- Both `u` and `w` lie in a common stage of the filtrations, at or above `q₀`.
-  obtain ⟨q₁, hq₁⟩ := (Submodule.mem_iSup_of_directed F hF.directed_le).1
-    (hFtop ▸ Submodule.mem_top (x := u))
-  obtain ⟨q₂, hq₂⟩ := (Submodule.mem_iSup_of_directed G hG.directed_le).1
-    (hGtop ▸ Submodule.mem_top (x := w))
-  obtain ⟨u', -, w', -, h⟩ := exists_differential_eq_and_add_eq_of_monotone hf hdM hdN hF hG h₀
-    hsucc (q := max q₀ (max q₁ q₂)) (le_max_left _ _) u
-    (hF ((le_max_left _ _).trans (le_max_right _ _)) hq₁) w
-    (hG ((le_max_right _ _).trans (le_max_right _ _)) hq₂) hdu huw
-  exact ⟨u', w', h⟩
-
 /-- **The comparison of filtered complexes relative to a stage, stage by stage.** Let `f : M → N`
 commute with the square-zero differentials `dM` and `dN`, and let `F` and `G` be increasing
 filtrations of `M` and `N` indexed by `ℤ`. Suppose that for every `q ≥ q₀`, every relative cycle of
@@ -219,6 +168,27 @@ theorem exists_differential_sub_mem_and_add_sub_mem_of_monotone (hf : ∀ x, f (
     exact fun u hu w hw hdu huw ↦ exists_differential_sub_mem_and_add_sub_mem_of_le hf hdM hdN
       (hF hq) (hG hq) (hF (Int.le_add_one le_rfl)) (hG (Int.le_add_one le_rfl)) ih (hsucc q hq)
       hu hw hdu huw
+
+/-- **The comparison of filtered complexes, stage by stage.** Let `f : M → N` commute with the
+square-zero differentials `dM` and `dN`, and let `F` and `G` be increasing filtrations of `M` and
+`N` indexed by `ℤ`. Suppose that every relative cycle of `f` from `F q₀` to `G q₀` is a relative
+boundary there, and that for every `q ≥ q₀`, every relative cycle of `f` from `F (q + 1)` to
+`G (q + 1)` modulo `F q` and `G q` is a relative boundary there. Then for every `q ≥ q₀`, every
+relative cycle of `f` from `F q` to `G q` is a relative boundary there. -/
+theorem exists_differential_eq_and_add_eq_of_monotone (hf : ∀ x, f (dM x) = dN (f x))
+    (hdM : ∀ x, dM (dM x) = 0) (hdN : ∀ x, dN (dN x) = 0) {F : ℤ → Submodule R M}
+    {G : ℤ → Submodule R N} (hF : Monotone F) (hG : Monotone G) {q₀ : ℤ}
+    (h₀ : ∀ u ∈ F q₀, ∀ w ∈ G q₀, dM u = 0 → f u = dN w →
+      ∃ u' ∈ F q₀, ∃ w' ∈ G q₀, dM u' = u ∧ f u' + dN w' = w)
+    (hsucc : ∀ q, q₀ ≤ q → ∀ u ∈ F (q + 1), ∀ w ∈ G (q + 1), dM u ∈ F q → f u - dN w ∈ G q →
+      ∃ u' ∈ F (q + 1), ∃ w' ∈ G (q + 1), dM u' - u ∈ F q ∧ f u' + dN w' - w ∈ G q)
+    {q : ℤ} (hq : q₀ ≤ q) :
+    ∀ u ∈ F q, ∀ w ∈ G q, dM u = 0 → f u = dN w →
+      ∃ u' ∈ F q, ∃ w' ∈ G q, dM u' = u ∧ f u' + dN w' = w :=
+  -- One step from the stage `q₀` to the stage `q`, relative to `q₀`.
+  fun _ hu _ hw hdu huw ↦ exists_differential_eq_and_add_eq_of_le hf hdM hdN (hF hq) (hG hq) h₀
+    (exists_differential_sub_mem_and_add_sub_mem_of_monotone hf hdM hdN hF hG hsucc hq) hu hw hdu
+    huw
 
 /-- **The comparison theorem for filtered complexes, relative to a stage.** Let `f : M → N` commute
 with the square-zero differentials `dM` and `dN`, and let `F` and `G` be exhaustive increasing
@@ -245,6 +215,33 @@ theorem exists_differential_sub_mem_and_add_sub_mem_of_iSup_eq_top
     hF hG hsucc (q := max q₀ (max q₁ q₂)) (le_max_left _ _) u
     (hF ((le_max_left _ _).trans (le_max_right _ _)) hq₁) w
     (hG ((le_max_right _ _).trans (le_max_right _ _)) hq₂) hdu huw
+  exact ⟨u', w', h⟩
+
+/-- **The comparison theorem for filtered complexes.** Let `f : M → N` commute with the
+square-zero differentials `dM` and `dN`, and let `F` and `G` be exhaustive increasing filtrations of
+`M` and `N` indexed by `ℤ`. Suppose that every relative cycle of `f` from `F q₀` to `G q₀` is a
+relative boundary there, and that for every `q ≥ q₀`, every relative cycle of `f` from `F (q + 1)`
+to `G (q + 1)` modulo `F q` and `G q` is a relative boundary there. Then every relative cycle
+`(u, w)` of `f`, with `dM u = 0` and `f u = dN w`, is a relative boundary `(dM u', f u' + dN w')`:
+when the filtrations are by subcomplexes preserved by `f`, a map that is a quasi-isomorphism on
+the stage `q₀` and on the later graded pieces is a quasi-isomorphism. -/
+theorem exists_differential_eq_and_add_eq_of_iSup_eq_top (hf : ∀ x, f (dM x) = dN (f x))
+    (hdM : ∀ x, dM (dM x) = 0) (hdN : ∀ x, dN (dN x) = 0) {F : ℤ → Submodule R M}
+    {G : ℤ → Submodule R N} (hF : Monotone F) (hG : Monotone G) (hFtop : ⨆ q, F q = ⊤)
+    (hGtop : ⨆ q, G q = ⊤) {q₀ : ℤ}
+    (h₀ : ∀ u ∈ F q₀, ∀ w ∈ G q₀, dM u = 0 → f u = dN w →
+      ∃ u' ∈ F q₀, ∃ w' ∈ G q₀, dM u' = u ∧ f u' + dN w' = w)
+    (hsucc : ∀ q, q₀ ≤ q → ∀ u ∈ F (q + 1), ∀ w ∈ G (q + 1), dM u ∈ F q → f u - dN w ∈ G q →
+      ∃ u' ∈ F (q + 1), ∃ w' ∈ G (q + 1), dM u' - u ∈ F q ∧ f u' + dN w' - w ∈ G q)
+    {u : M} {w : N} (hdu : dM u = 0) (huw : f u = dN w) :
+    ∃ u' w', dM u' = u ∧ f u' + dN w' = w := by
+  -- One step from the stage `q₀` to the whole complexes, relative to `q₀`.
+  obtain ⟨u', -, w', -, h⟩ := exists_differential_eq_and_add_eq_of_le (M₁ := ⊤) (N₁ := ⊤) hf hdM
+    hdN le_top le_top h₀ (fun _ _ _ _ hdu huw ↦
+      let ⟨u', w', h⟩ := exists_differential_sub_mem_and_add_sub_mem_of_iSup_eq_top hf hdM hdN hF
+        hG hFtop hGtop hsucc hdu huw
+      ⟨u', trivial, w', trivial, h⟩)
+    (Submodule.mem_top (x := u)) (Submodule.mem_top (x := w)) hdu huw
   exact ⟨u', w', h⟩
 
 /-- **A map injective in homology detects the classes coming from a stage on which it is
