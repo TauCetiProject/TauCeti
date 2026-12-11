@@ -5,13 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Cluster.RootSystem.Bipartite.Flip
+public import TauCeti.Algebra.Cluster.RootSystem.Bipartite.RootLength
 public import TauCeti.Algebra.Cluster.RootSystem.Compatibility.Basic
-import TauCeti.GroupTheory.GroupAction.Closure
 public import TauCeti.LinearAlgebra.RootSystem.Component.InvariantForm
-public import TauCeti.LinearAlgebra.RootSystem.CoweightLattice.Basis
-public import TauCeti.LinearAlgebra.RootSystem.Positive
-public import TauCeti.LinearAlgebra.RootSystem.Reduced
-import TauCeti.LinearAlgebra.RootSystem.Flip
+public import TauCeti.LinearAlgebra.RootSystem.Coxeter.Bipartite.FundamentalWeight
 
 /-!
 # Root-length duality, symmetry, and coroot-flip duality for compatibility
@@ -23,27 +21,26 @@ zero, the compatibility degree `(α || β)` satisfies:
 * symmetry of vanishing `(α || β) = 0 ↔ (β || α) = 0`;
 * coroot-flip duality `(α^∨ || β^∨) = (β || α)` under passing from `b` to `b.flip`.
 
-## Main definitions
-
-* `RootPairing.Base.almostPosFlipEquiv`: canonical bijection
-  `b.almostPosRoots ≃ b.flip.almostPosRoots`.
-
 ## Main results
 
 * `RootPairing.Base.rootForm_mul_compatibilityDegree_eq` and
   `RootPairing.Base.rootFormIn_mul_compatibilityDegree_eq`: exact root-length duality.
-* `RootPairing.Base.compatibilityDegree_eq_zero_iff`: symmetry of vanishing of compatibility.
+* `RootPairing.Base.compatibilityDegree_eq_zero_comm`: symmetry of vanishing of compatibility.
 * `RootPairing.Base.compatibilityDegree_symm_of_rootForm_eq`: symmetry of compatibility degrees
   for roots of equal norm.
-* `RootPairing.Base.almostPosRoots_flip` and `RootPairing.Base.compatibilityDegree_flip`:
-  coroot-flip invariance of almost-positive roots and reversal of compatibility degree.
+* `RootPairing.Base.compatibilityDegree_flip`: reversal of compatibility degree under the coroot
+  flip.
+* `RootPairing.Base.compatibilityDegree_almostPosNegativeSimple_of_coe_eq_reflectionPerm` and
+  `RootPairing.Base.compatibilityDegree_of_coe_eq_reflectionPerm_almostPosNegativeSimple`: the two
+  degrees between `-α_j` and the reflection `s_j(α_i)` of a simple root, given by the Cartan entry
+  and its transpose.
 
 ## References
 
-* S. Fomin and A. Zelevinsky, *Cluster algebras II: Finite type classification*,
-  Inventiones Mathematicae 154 (2003), §3 (Theorem 3.1).
 * S. Fomin and A. Zelevinsky, *Y-systems and generalized associahedra*,
-  Annals of Mathematics 158 (2003), §3 (Propositions 3.1 and 3.3).
+  Annals of Mathematics 158 (2003), §3 (Proposition 3.3).
+* S. Fomin and A. Zelevinsky, *Cluster algebras II: Finite type classification*,
+  Inventiones Mathematicae 154 (2003), §3.
 -/
 
 public noncomputable section
@@ -51,7 +48,7 @@ public noncomputable section
 namespace RootPairing.Base
 
 open TauCeti
-open Bool (altBool altBool_not altBool_succ altBool_zero)
+open Bool (altBool)
 
 /-! ### Root-length duality and symmetry of compatibility -/
 
@@ -60,260 +57,6 @@ section Duality
 variable {ι K M N : Type*} [Field K] [CharZero K] [AddCommGroup M] [Module K M]
   [AddCommGroup N] [Module K N] {P : RootPairing ι K M N} [Finite ι]
   [P.IsCrystallographic] [P.IsReduced] [P.IsRootSystem] (b : P.Base)
-
-omit [Finite ι] [P.IsCrystallographic] [P.IsReduced] in
-private lemma two_mul_rootForm_fundamentalWeight [Fintype ι] (r : ι) (i : b.support) :
-    2 * P.RootForm (P.root r) (b.flip.fundamentalCoweightBasis ⟨i.val, i.property⟩) =
-      P.RootForm (P.root i) (P.root i) * (b.rootCoefficients r i : K) := by
-  classical
-  let i' : b.flip.support := ⟨i.val, i.property⟩
-  let ω := b.flip.fundamentalCoweightBasis i'
-  have hsum : P.root r = ∑ k : b.support, (b.rootCoefficients r k : K) • P.root (k : ι) := by
-    have h := (b.sum_rootCoefficients_smul_root r).symm
-    simpa only [Int.cast_smul_eq_zsmul] using h
-  have hterm (k : b.support) : 2 * P.RootForm (P.root (k : ι)) ω =
-      if k = i then P.RootForm (P.root i) (P.root i) else 0 := by
-    have h2 : (2 : K) * P.RootForm (P.root (k : ι)) ω =
-        P.toLinearMap ω ((2 : ℕ) • P.Polarization (P.root (k : ι))) := by
-      rw [map_nsmul, nsmul_eq_mul, Nat.cast_ofNat, P.toLinearMap_apply_apply_Polarization]
-    rw [h2, ← P.rootForm_self_smul_coroot (k : ι), map_smul, smul_eq_mul,
-      show P.toLinearMap ω (P.coroot (k : ι)) = P.flip.root' (k : ι) ω from rfl,
-      b.flip.root'_fundamentalCoweightBasis ⟨k.val, k.property⟩ i']
-    have hki_iff : (⟨k.val, k.property⟩ : b.flip.support) = i' ↔ k = i :=
-      ⟨fun h ↦ Subtype.ext (Subtype.mk.inj h), fun h ↦ by subst h; rfl⟩
-    simp only [hki_iff]
-    split_ifs with hki
-    · subst hki; rw [mul_one]
-    · simp
-  rw [hsum, map_sum, LinearMap.sum_apply, Finset.mul_sum]
-  calc ∑ k : b.support, (2 : K) * (P.RootForm ((b.rootCoefficients r k : K) • P.root (k : ι)) ω)
-      = ∑ k : b.support, (b.rootCoefficients r k : K) * (2 * P.RootForm (P.root (k : ι)) ω) := by
-        refine Finset.sum_congr rfl fun k _ ↦ ?_
-        rw [LinearMap.map_smul, LinearMap.smul_apply, smul_eq_mul]
-        ring
-    _ = ∑ k : b.support, (b.rootCoefficients r k : K) *
-          (if k = i then P.RootForm (P.root i) (P.root i) else 0) :=
-        Finset.sum_congr rfl fun k _ ↦ by rw [hterm k]
-    _ = P.RootForm (P.root i) (P.root i) * (b.rootCoefficients r i : K) := by
-        simp [mul_comm]
-
-private lemma colorClassProd_smul_fundamentalWeight
-    (c : (coxeterMatrixOfBase P b).graph.Coloring Bool) (x : Bool) (i : b.support) :
-    (weylCoxeterSystem P b).colorClassProd c x •
-        b.flip.fundamentalCoweightBasis ⟨i.val, i.property⟩ =
-      if c i = x then b.flip.fundamentalCoweightBasis ⟨i.val, i.property⟩ - P.root (i : ι)
-      else b.flip.fundamentalCoweightBasis ⟨i.val, i.property⟩ := by
-  classical
-  let i' : b.flip.support := ⟨i.val, i.property⟩
-  rw [RootPairing.colorClassProd_smul P b c x]
-  have hsum : (∑ j : b.support,
-      (if c j = x then P.coroot' (j : ι) (b.flip.fundamentalCoweightBasis i') else 0) •
-        P.root (j : ι)) =
-      if c i = x then P.root (i : ι) else 0 := by
-    refine (Finset.sum_eq_single i (fun j _ hji ↦ ?_)
-      (fun hi' ↦ absurd (Finset.mem_univ i) hi')).trans ?_
-    · split_ifs with hcj
-      · have hji' : (⟨j.val, j.property⟩ : b.flip.support) ≠ i' :=
-          fun h ↦ hji (Subtype.ext (Subtype.mk.inj h))
-        change (P.flip.root' (j : ι) (b.flip.fundamentalCoweightBasis i')) • P.root (j : ι) = 0
-        rw [b.flip.root'_fundamentalCoweightBasis ⟨j.val, j.property⟩ i', ite_eq_right hji',
-          zero_smul]
-      · exact zero_smul K _
-    · split_ifs with hci
-      · change (P.flip.root' (i : ι) (b.flip.fundamentalCoweightBasis i')) • P.root (i : ι) = _
-        rw [b.flip.root'_fundamentalCoweightBasis i' i', ite_eq_left rfl, one_smul]
-      · exact zero_smul K _
-  rw [hsum]
-  split_ifs <;> simp
-
-private lemma weylWalk_smul_fundamentalWeight_diff
-    (c : (coxeterMatrixOfBase P b).graph.Coloring Bool) (x : Bool) {j : b.support} (hj : c j = x) :
-    ∀ m : ℕ, b.weylWalk c (!x) (m + 1) • b.flip.fundamentalCoweightBasis ⟨j.val, j.property⟩ -
-        b.weylWalk c (!x) (m + 3) • b.flip.fundamentalCoweightBasis ⟨j.val, j.property⟩ =
-      b.weylWalk c x (m + 2) • P.root (j : ι) := by
-  intro m
-  induction m with
-  | zero =>
-    have h2 : b.weylWalk c (!x) 3 =
-        (weylCoxeterSystem P b).colorClassProd c (!x) *
-          (weylCoxeterSystem P b).colorClassProd c x := by
-      rw [b.weylWalk_succ_succ c (!x) 1, b.weylWalk_succ_succ c (!x) 0]
-      simp only [Nat.zero_add, altBool_succ, altBool_zero, Bool.not_not, weylWalk_one, mul_one]
-    have hw : b.weylWalk c x 2 = (weylCoxeterSystem P b).colorClassProd c (!x) := by
-      simpa only [Nat.zero_add, altBool_succ, altBool_zero, weylWalk_one, mul_one] using
-        b.weylWalk_succ_succ c x 0
-    rw [weylWalk_one, one_smul, h2, mul_smul, b.colorClassProd_smul_fundamentalWeight c x j,
-      ite_eq_left hj, smul_sub, b.colorClassProd_smul_fundamentalWeight c (!x) j,
-      ite_eq_right (by simp [hj]), hw, sub_sub_cancel]
-  | succ m ih =>
-    have halt : altBool x (m + 2) = altBool x m := by
-      rw [altBool_succ, altBool_succ, Bool.not_not]
-    have hleft1 : b.weylWalk c (!x) (m + 2) =
-        (weylCoxeterSystem P b).colorClassProd c (altBool x m) *
-          b.weylWalk c (!x) (m + 1) := by
-      rw [weylWalk_succ_succ, Bool.altBool_succ_eq_altBool_not, Bool.not_not]
-    have hleft2 : b.weylWalk c (!x) (m + 4) =
-        (weylCoxeterSystem P b).colorClassProd c (altBool x m) *
-          b.weylWalk c (!x) (m + 3) := by
-      rw [show m + 4 = (m + 2) + 2 from rfl, weylWalk_succ_succ,
-        Bool.altBool_succ_eq_altBool_not, Bool.not_not, halt]
-    have hw : b.weylWalk c x (m + 3) =
-        (weylCoxeterSystem P b).colorClassProd c (altBool x m) * b.weylWalk c x (m + 2) := by
-      rw [← halt]
-      exact b.weylWalk_succ_succ c x (m + 1)
-    rw [hleft1, hleft2, mul_smul, mul_smul, ← smul_sub, ih, hw, mul_smul]
-
-private lemma weylWalk_smul_fundamentalWeight_of_ne
-    (c : (coxeterMatrixOfBase P b).graph.Coloring Bool) {y : Bool} {i : b.support}
-    (hi : c i ≠ y) (k : ℕ) :
-    b.weylWalk c (!y) (k + 2) • b.flip.fundamentalCoweightBasis ⟨i.val, i.property⟩ =
-      b.weylWalk c y (k + 1) • b.flip.fundamentalCoweightBasis ⟨i.val, i.property⟩ := by
-  have hleft : b.weylWalk c (!y) (k + 2) =
-      b.weylWalk c y (k + 1) * (weylCoxeterSystem P b).colorClassProd c y := by
-    simpa only [weylWalk_eq_prod, alternatingWordProd_eq_prod,
-      show k + 2 - 1 = k + 1 from rfl, Nat.add_sub_cancel, Bool.not_not] using
-      alternatingWordProd_succ_left ((weylCoxeterSystem P b).colorClassProd c) y k
-  rw [hleft, mul_smul, b.colorClassProd_smul_fundamentalWeight c y i, ite_eq_right hi]
-
-omit [Finite ι] [P.IsReduced] [P.IsRootSystem] in
-private lemma rootForm_weylGroup_smul_left [Fintype ι] (g : P.weylGroup) (u v : M) :
-    P.RootForm (g • u) v = P.RootForm (g⁻¹ • v) u := by
-  have hinv := InvariantForm.apply_weylGroup_smul P (B := P.toInvariantForm) g⁻¹ (g • u) v
-  rw [inv_smul_smul] at hinv
-  exact hinv.symm.trans (P.rootForm_symmetric.eq u (g⁻¹ • v))
-
-private lemma rootForm_weylWalk_smul_root_fundamentalWeight_add_two [Fintype ι]
-    (c : (coxeterMatrixOfBase P b).graph.Coloring Bool) (i j : b.support) (k : ℕ) :
-    let m' := if c i = altBool (c j) (k + 1) then k + 2 else k + 1
-    P.RootForm (b.weylWalk c (c j) (k + 2) • P.root (j : ι))
-        (b.flip.fundamentalCoweightBasis ⟨i.val, i.property⟩) =
-      P.RootForm (b.weylWalk c (c i) m' • P.root (i : ι))
-        (b.flip.fundamentalCoweightBasis ⟨j.val, j.property⟩) := by
-  classical
-  let ω (s : b.support) := b.flip.fundamentalCoweightBasis ⟨s.val, s.property⟩
-  let y := altBool (c j) (k + 1)
-  have hdiff : b.weylWalk c (c j) (k + 2) • P.root (j : ι) =
-      b.weylWalk c (!(c j)) (k + 1) • ω j - b.weylWalk c (!(c j)) (k + 3) • ω j :=
-    (b.weylWalk_smul_fundamentalWeight_diff c (c j) rfl k).symm
-  have hleft : P.RootForm (b.weylWalk c (c j) (k + 2) • P.root (j : ι)) (ω i) =
-      P.RootForm ((b.weylWalk c (!(c j)) (k + 1))⁻¹ • ω i -
-        (b.weylWalk c (!(c j)) (k + 3))⁻¹ • ω i) (ω j) := by
-    rw [hdiff, map_sub, LinearMap.sub_apply,
-      rootForm_weylGroup_smul_left (b.weylWalk c (!(c j)) (k + 1)),
-      rootForm_weylGroup_smul_left (b.weylWalk c (!(c j)) (k + 3))]
-    simp only [map_sub, LinearMap.sub_apply]
-  have hinv (n : ℕ) : (b.weylWalk c (!(c j)) (n + 1))⁻¹ =
-      b.weylWalk c (!(altBool (c j) (n - 1))) (n + 1) := by
-    simpa only [weylWalk_eq_prod, alternatingWordProd_eq_prod, Nat.add_sub_cancel, Bool.not_not]
-      using alternatingWordProd_inv ((weylCoxeterSystem P b).colorClassProd c)
-        ((weylCoxeterSystem P b).colorClassProd_inv c) (c j) n
-  have hsub_eq : (b.weylWalk c (!(c j)) (k + 1))⁻¹ • ω i -
-      (b.weylWalk c (!(c j)) (k + 3))⁻¹ • ω i =
-      b.weylWalk c (!y) (k + 1) • ω i - b.weylWalk c (!y) (k + 3) • ω i := by
-    rw [hinv (k + 2), show altBool (c j) (k + 2 - 1) = y from rfl]
-    congr 1
-    cases k with
-    | zero => simp
-    | succ k =>
-      rw [hinv (k + 1)]
-      have halt : altBool (c j) (k + 1 - 1) = y := by
-        simp only [y, Nat.add_sub_cancel]
-        rw [altBool_succ, altBool_succ, Bool.not_not]
-      rw [halt]
-  rw [hsub_eq] at hleft
-  change P.RootForm (b.weylWalk c (c j) (k + 2) • P.root (j : ι)) (ω i) =
-    P.RootForm (b.weylWalk c (c i) (if c i = y then k + 2 else k + 1) • P.root (i : ι)) (ω j)
-  rcases Bool.eq_or_eq_not (c i) y with hci | hci
-  · rw [ite_eq_left hci, hleft, b.weylWalk_smul_fundamentalWeight_diff c y hci k, hci]
-  · have hci_ne_y : c i ≠ y := by rw [hci]; simp
-    rw [ite_eq_right hci_ne_y, hleft,
-      b.weylWalk_smul_fundamentalWeight_of_ne c hci_ne_y (k + 1)]
-    cases k with
-    | zero =>
-      simp only [Nat.zero_add, weylWalk_one, one_smul]
-      rw [b.weylWalk_succ_succ c y 0, Nat.zero_add, altBool_succ, altBool_zero, weylWalk_one,
-        mul_one, ← hci, b.colorClassProd_smul_fundamentalWeight c (c i) i, ite_eq_left rfl,
-        sub_sub_cancel]
-    | succ k =>
-      have hy : y = !(c i) := by rw [hci, Bool.not_not]
-      rw [b.weylWalk_smul_fundamentalWeight_of_ne c hci_ne_y k, hy,
-        b.weylWalk_smul_fundamentalWeight_diff c (c i) rfl k]
-
-private lemma rootForm_weylWalk_smul_root_fundamentalWeight [Fintype ι]
-    (c : (coxeterMatrixOfBase P b).graph.Coloring Bool) (i j : b.support) {m : ℕ}
-    (hm1 : 1 ≤ m) (hnot : ¬ (m = 1 ∧ c i ≠ c j)) :
-    let m' := if c i = altBool (c j) (m - 1) then m else m - 1
-    1 ≤ m' ∧ m' ≤ m ∧
-      P.RootForm (b.weylWalk c (c j) m • P.root (j : ι))
-          (b.flip.fundamentalCoweightBasis ⟨i.val, i.property⟩) =
-        P.RootForm (b.weylWalk c (c i) m' • P.root (i : ι))
-          (b.flip.fundamentalCoweightBasis ⟨j.val, j.property⟩) := by
-  classical
-  rcases eq_or_lt_of_le hm1 with rfl | hm2
-  · have hcij : c i = c j := by by_contra hne; exact hnot ⟨rfl, hne⟩
-    simp only [Nat.sub_self, altBool_zero, ite_eq_left hcij, le_refl, weylWalk_one, one_smul,
-      true_and]
-    apply mul_left_cancel₀ (two_ne_zero : (2 : K) ≠ 0)
-    rw [b.two_mul_rootForm_fundamentalWeight j i, b.two_mul_rootForm_fundamentalWeight i j,
-      b.rootCoefficients_coe, b.rootCoefficients_coe, Pi.single_apply, Pi.single_apply]
-    by_cases hij : i = j
-    · subst hij; simp
-    · simp [hij, Ne.symm hij]
-  · obtain ⟨k, rfl⟩ : ∃ k, m = k + 2 := ⟨m - 2, by omega⟩
-    refine ⟨by split_ifs <;> omega, by split_ifs <;> omega, ?_⟩
-    exact b.rootForm_weylWalk_smul_root_fundamentalWeight_add_two c i j k
-
-omit [P.IsRootSystem] in
-private lemma rootForm_self_bipartiteAlmostPosReflection [Fintype ι] [DecidableEq ι]
-    (c : (coxeterMatrixOfBase P b).graph.Coloring Bool) (x : Bool) (γ : b.almostPosRoots) :
-    P.RootForm (P.root (b.bipartiteAlmostPosReflection c x γ : ι))
-        (P.root (b.bipartiteAlmostPosReflection c x γ : ι)) =
-      P.RootForm (P.root (γ : ι)) (P.root (γ : ι)) := by
-  rcases b.mem_almostPosRoots.mp γ.property with hpos | ⟨i, hi⟩
-  · rw [b.coe_bipartiteAlmostPosReflection_of_isPos c x γ hpos, ← P.weylGroup_apply_root]
-    exact InvariantForm.apply_weylGroup_smul P (B := P.toInvariantForm)
-      ((weylCoxeterSystem P b).colorClassProd c x) (P.root (γ : ι)) (P.root (γ : ι))
-  · have hγ : γ = b.almostPosNegativeSimple i :=
-      Subtype.ext (hi.symm.trans (b.coe_almostPosNegativeSimple i).symm)
-    subst hγ
-    by_cases hci : c i = x
-    · rw [b.bipartiteAlmostPosReflection_almostPosNegativeSimple_of_eq c hci]
-      simp [coe_almostPosSimple, coe_almostPosNegativeSimple, P.root_reflectionPerm_self]
-    · rw [b.bipartiteAlmostPosReflection_almostPosNegativeSimple_of_ne c hci]
-
-omit [P.IsRootSystem] in
-private lemma rootForm_self_mem_closure [Fintype ι] [DecidableEq ι]
-    (c : (coxeterMatrixOfBase P b).graph.Coloring Bool) {g : Equiv.Perm b.almostPosRoots}
-    (hg : g ∈ Subgroup.closure
-      ({b.bipartiteAlmostPosReflection c true, b.bipartiteAlmostPosReflection c false} :
-        Set (Equiv.Perm b.almostPosRoots)))
-    (γ : b.almostPosRoots) :
-    P.RootForm (P.root (g γ : ι)) (P.root (g γ : ι)) =
-      P.RootForm (P.root (γ : ι)) (P.root (γ : ι)) := by
-  refine TauCeti.apply_eq_of_mem_closure
-    (f := fun a : b.almostPosRoots ↦ P.RootForm (P.root (a : ι)) (P.root (a : ι)))
-    (fun t ht a ↦ ?_) hg γ
-  rcases Set.mem_insert_iff.mp ht with rfl | ht
-  · exact b.rootForm_self_bipartiteAlmostPosReflection c true a
-  · rw [Set.mem_singleton_iff.mp ht]
-    exact b.rootForm_self_bipartiteAlmostPosReflection c false a
-
-omit [P.IsRootSystem] in
-private lemma almostPosWalk_inv_almostPosNegativeSimple [DecidableEq ι]
-    (c : (coxeterMatrixOfBase P b).graph.Coloring Bool) (i j : b.support) {m : ℕ} (hm1 : 1 ≤ m) :
-    (b.almostPosWalk c (c j) m)⁻¹ (b.almostPosNegativeSimple i) =
-      almostPosChain b c i (if c i = altBool (c j) (m - 1) then m else m - 1) := by
-  rw [almostPosWalk_inv_eq_rev]
-  by_cases hci : c i = altBool (c j) (m - 1)
-  · simp [hci, almostPosChain_def]
-  · obtain ⟨n, hn⟩ := Nat.exists_eq_succ_of_ne_zero (Nat.pos_iff_ne_zero.mp hm1)
-    subst hn
-    simp only [Nat.succ_sub_one] at hci ⊢
-    have hnot : (!(altBool (c j) n)) = c i := by
-      revert hci; cases altBool (c j) n <;> cases c i <;> decide
-    rw [ite_eq_right hci, almostPosWalk_succ_left, Equiv.Perm.mul_apply,
-      b.bipartiteAlmostPosReflection_almostPosNegativeSimple_of_ne c hci, hnot,
-      ← almostPosChain_def]
 
 private lemma rootForm_mul_compatibilityDegree_of_one_ne [Fintype ι] [DecidableEq ι]
     (c : (coxeterMatrixOfBase P b).graph.Coloring Bool) {i j : b.support} (hne : c i ≠ c j) :
@@ -359,10 +102,12 @@ private lemma rootForm_mul_compatibilityDegree_of_chain [Fintype ι] [DecidableE
       ((b.compatibilityDegree (almostPosChain b c j m)
         (b.almostPosNegativeSimple i) : ℕ) : ℤ) := by
     have hmem := b.almostPosWalk_mem_closure c (c j) m
+    -- The inverse walk sends the chain term back to `-α_j` and `-α_i` to the chain term `m'`.
+    have hback : (b.almostPosWalk c (c j) m)⁻¹ (almostPosChain b c j m) =
+        b.almostPosNegativeSimple j := by
+      rw [almostPosChain_def, ← Equiv.Perm.mul_apply, inv_mul_cancel, Equiv.Perm.one_apply]
     rw [← compatibilityDegree_eq_of_mem_closure b c (Subgroup.inv_mem _ hmem)
-      (almostPosChain b c j m) (b.almostPosNegativeSimple i)]
-    nth_rw 2 [almostPosChain_def]
-    rw [← Equiv.Perm.mul_apply, inv_mul_cancel, Equiv.Perm.one_apply,
+      (almostPosChain b c j m) (b.almostPosNegativeSimple i), hback,
       b.almostPosWalk_inv_almostPosNegativeSimple c i j hm1,
       compatibilityDegree_almostPosNegativeSimple,
       Int.toNat_of_nonneg (b.zero_le_rootCoefficients_iff.mpr hpos2.1 j)]
@@ -370,17 +115,13 @@ private lemma rootForm_mul_compatibilityDegree_of_chain [Fintype ι] [DecidableE
   rw [P.weylGroup_apply_root, P.weylGroup_apply_root, ← hpos1.2, ← hpos2.2,
     b.two_mul_rootForm_fundamentalWeight, b.two_mul_rootForm_fundamentalWeight,
     hcoe1, hcoe2, Int.cast_natCast, Int.cast_natCast] at h2
-  have hnorm_i : P.RootForm (P.root (b.almostPosNegativeSimple i : ι))
-      (P.root (b.almostPosNegativeSimple i : ι)) =
-      P.RootForm (P.root (i : ι)) (P.root (i : ι)) := by
-    simp [coe_almostPosNegativeSimple, P.root_reflectionPerm_self]
   have hnorm_j : P.RootForm (P.root (almostPosChain b c j m : ι))
       (P.root (almostPosChain b c j m : ι)) =
       P.RootForm (P.root (j : ι)) (P.root (j : ι)) := by
     rw [almostPosChain_def,
-      b.rootForm_self_mem_closure c (b.almostPosWalk_mem_closure c (c j) m)]
-    simp [coe_almostPosNegativeSimple, P.root_reflectionPerm_self]
-  rw [hnorm_i, hnorm_j]
+      b.rootForm_self_mem_closure c (b.almostPosWalk_mem_closure c (c j) m),
+      rootForm_self_almostPosNegativeSimple]
+  rw [rootForm_self_almostPosNegativeSimple, hnorm_j]
   exact h2
 
 private lemma rootForm_mul_compatibilityDegree_of_connected [Fintype ι]
@@ -478,9 +219,9 @@ theorem rootFormIn_mul_compatibilityDegree_eq [Fintype ι] (α β : b.almostPosR
     exact b.rootForm_mul_compatibilityDegree_eq α β
   exact FaithfulSMul.algebraMap_injective ℤ K h0
 
-/-- **Symmetry of compatibility** (Fomin–Zelevinsky II, Theorem 3.1(2)):
-`(α || β) = 0 ↔ (β || α) = 0`. -/
-theorem compatibilityDegree_eq_zero_iff (α β : b.almostPosRoots) :
+/-- **Symmetry of compatibility** (Fomin–Zelevinsky, *Y-systems and generalized associahedra*,
+Proposition 3.3(2)): `(α || β) = 0 ↔ (β || α) = 0`. -/
+theorem compatibilityDegree_eq_zero_comm (α β : b.almostPosRoots) :
     b.compatibilityDegree α β = 0 ↔ b.compatibilityDegree β α = 0 := by
   let := Fintype.ofFinite ι
   have h := b.rootForm_mul_compatibilityDegree_eq α β
@@ -494,8 +235,10 @@ theorem compatibilityDegree_eq_zero_iff (α β : b.almostPosRoots) :
   · rw [h0, Nat.cast_zero, mul_zero, mul_eq_zero, Nat.cast_eq_zero] at h
     exact h.resolve_left hα
 
-/-- When two almost-positive roots have equal root-form norm (in particular in simply-laced types),
-their compatibility degrees are equal. -/
+/-- When two almost-positive roots have equal root-form norm, their compatibility degrees are
+equal. This applies, for instance, to two roots of the same simply-laced irreducible component;
+roots in different irreducible components have both degrees zero
+(`RootPairing.Base.compatibilityDegree_eq_zero_of_componentOf_ne`). -/
 theorem compatibilityDegree_symm_of_rootForm_eq [Fintype ι] {α β : b.almostPosRoots}
     (h : P.RootForm (P.root (α : ι)) (P.root (α : ι)) =
       P.RootForm (P.root (β : ι)) (P.root (β : ι))) :
@@ -515,128 +258,8 @@ variable {ι K M N : Type*} [Field K] [CharZero K] [AddCommGroup M] [Module K M]
   [AddCommGroup N] [Module K N] {P : RootPairing ι K M N} [Finite ι]
   [P.IsCrystallographic] [P.IsReduced] [P.IsRootSystem] (b : P.Base)
 
-omit [P.IsRootSystem] in
-/-- A base and its coroot flip have the exact same set of almost-positive root indices. -/
-theorem almostPosRoots_flip : b.flip.almostPosRoots = b.almostPosRoots := by
-  have := P.flip_isReduced
-  ext i
-  simp only [mem_almostPosRoots, b.isPos_flip_iff, P.flip_reflectionPerm, Subtype.exists,
-    flip_support]
-
-/-- Canonical identification between the almost-positive roots of `b` and of `b.flip`. -/
-def almostPosFlipEquiv : b.almostPosRoots ≃ b.flip.almostPosRoots where
-  toFun α := ⟨α.val, by rw [b.almostPosRoots_flip]; exact α.property⟩
-  invFun α := ⟨α.val, by rw [← b.almostPosRoots_flip]; exact α.property⟩
-  left_inv _ := rfl
-  right_inv _ := rfl
-
-omit [P.IsRootSystem] in
-@[simp]
-theorem coe_almostPosFlipEquiv (α : b.almostPosRoots) :
-    (b.almostPosFlipEquiv α : ι) = (α : ι) :=
-  (rfl)
-
-omit [P.IsRootSystem] in
-@[simp]
-theorem coe_almostPosFlipEquiv_symm (α : b.flip.almostPosRoots) :
-    (b.almostPosFlipEquiv.symm α : ι) = (α : ι) :=
-  (rfl)
-
-omit [P.IsRootSystem] in
-@[simp]
-theorem almostPosFlipEquiv_almostPosNegativeSimple (i : b.support) :
-    b.almostPosFlipEquiv (b.almostPosNegativeSimple i) =
-      b.flip.almostPosNegativeSimple ⟨i.val, i.property⟩ :=
-  Subtype.ext <| by
-    rw [b.coe_almostPosFlipEquiv, b.flip.coe_almostPosNegativeSimple, coe_almostPosNegativeSimple,
-      P.flip_reflectionPerm]
-
-private def coloringFlip (c : (coxeterMatrixOfBase P b).graph.Coloring Bool) :
-    (coxeterMatrixOfBase P.flip b.flip).graph.Coloring Bool :=
-  SimpleGraph.Coloring.mk (fun i ↦ c ⟨i.val, i.property⟩) fun {i j} hij ↦ by
-    rw [RootPairing.graph_coxeterMatrixOfBase, diagramGraph_adj] at hij
-    refine c.valid ?_
-    rw [RootPairing.graph_coxeterMatrixOfBase, diagramGraph_adj]
-    refine ⟨fun h ↦ hij.1 (Subtype.ext (Subtype.mk.inj h)), ?_⟩
-    simpa only [Base.cartanMatrix, Base.cartanMatrixIn_def, P.pairingIn_flip ℤ,
-      and_comm] using hij.2
-
-omit [P.IsRootSystem] in
-private lemma bipartiteAlmostPosReflection_almostPosFlipEquiv [DecidableEq ι]
-    (c : (coxeterMatrixOfBase P b).graph.Coloring Bool) (x : Bool) (γ : b.almostPosRoots) :
-    b.flip.bipartiteAlmostPosReflection (b.coloringFlip c) x (b.almostPosFlipEquiv γ) =
-      b.almostPosFlipEquiv (b.bipartiteAlmostPosReflection c x γ) := by
-  let := P.flip_isReduced
-  let cFlip := b.coloringFlip c
-  apply Subtype.ext
-  rcases b.mem_almostPosRoots.mp γ.property with hpos | ⟨k, hk⟩
-  · have hpos' : b.flip.IsPos (b.almostPosFlipEquiv γ : ι) := by
-      simpa using (RootPairing.Base.isPos_flip_iff P b (γ : ι)).mpr hpos
-    rw [b.flip.coe_bipartiteAlmostPosReflection_of_isPos cFlip x _ hpos',
-      b.coe_almostPosFlipEquiv, b.coe_almostPosFlipEquiv,
-      b.coe_bipartiteAlmostPosReflection_of_isPos c x γ hpos]
-    have hperm : P.flip.weylGroupToPerm ((weylCoxeterSystem P.flip b.flip).colorClassProd cFlip x) =
-        P.weylGroupToPerm ((weylCoxeterSystem P b).colorClassProd c x) := by
-      rw [CoxeterSystem.colorClassProd_def, CoxeterSystem.colorClassProd_def,
-        Finset.map_noncommProd, Finset.map_noncommProd]
-      simp only [weylCoxeterSystem_simple]
-      have hset : (Finset.univ.filter fun i : b.flip.support ↦ cFlip i = x) =
-          Finset.univ.filter fun i : b.support ↦ c i = x := by
-        ext i; exact Iff.rfl
-      refine Finset.noncommProd_congr (β := Equiv.Perm ι) hset (fun i _ ↦ ?_) _
-      ext j
-      rw [weylGroupToPerm_ofIdx_apply, weylGroupToPerm_ofIdx_apply, P.flip_reflectionPerm]
-    exact congrFun (congrArg DFunLike.coe hperm) (γ : ι)
-  · have hγ : γ = b.almostPosNegativeSimple k :=
-      Subtype.ext (hk.symm.trans (b.coe_almostPosNegativeSimple k).symm)
-    subst hγ
-    rw [almostPosFlipEquiv_almostPosNegativeSimple]
-    by_cases hck : c k = x
-    · have hck' : cFlip ⟨k.val, k.property⟩ = x := hck
-      rw [b.flip.bipartiteAlmostPosReflection_almostPosNegativeSimple_of_eq cFlip hck',
-        b.bipartiteAlmostPosReflection_almostPosNegativeSimple_of_eq c hck,
-        b.coe_almostPosFlipEquiv, b.flip.coe_almostPosSimple, b.coe_almostPosSimple]
-    · have hck' : cFlip ⟨k.val, k.property⟩ ≠ x := hck
-      rw [b.flip.bipartiteAlmostPosReflection_almostPosNegativeSimple_of_ne cFlip hck',
-        b.bipartiteAlmostPosReflection_almostPosNegativeSimple_of_ne c hck,
-        almostPosFlipEquiv_almostPosNegativeSimple]
-
-omit [P.IsCrystallographic] [P.IsRootSystem] in
-private lemma rootForm_mul_rootCoefficients_flip [Fintype ι] (r : ι) (i : b.support) :
-    P.RootForm (P.root r) (P.root r) * (b.flip.rootCoefficients r ⟨i.val, i.property⟩ : K) =
-      P.RootForm (P.root (i : ι)) (P.root (i : ι)) * (b.rootCoefficients r i : K) := by
-  classical
-  let := P.flip_isReduced
-  have hcor : P.coroot r =
-      ∑ k : b.support, (b.flip.rootCoefficients r ⟨k.val, k.property⟩ : K) • P.coroot (k : ι) := by
-    have h := congrArg id (b.flip.sum_rootCoefficients_smul_root r).symm
-    simp only [← Int.cast_smul_eq_zsmul (R := K), P.flip_root] at h
-    refine h.trans (Finset.sum_bij (fun k _ ↦ ⟨k.val, k.property⟩) (fun _ _ ↦ Finset.mem_univ _)
-      (fun _ _ _ _ h' ↦ Subtype.ext (Subtype.mk.inj h'))
-      (fun k _ ↦ ⟨⟨k.val, k.property⟩, Finset.mem_univ _, rfl⟩) fun _ _ ↦ by rfl)
-  have hpol : (2 : K) • P.Polarization (P.root r) =
-      ∑ k : b.support, (P.RootForm (P.root r) (P.root r) *
-        (b.flip.rootCoefficients r ⟨k.val, k.property⟩ : K)) • P.coroot (k : ι) := by
-    rw [two_smul K, ← two_nsmul, ← P.rootForm_self_smul_coroot r, hcor, Finset.smul_sum]
-    refine Finset.sum_congr rfl fun k _ ↦ by rw [smul_smul]
-  have hpol2 : (2 : K) • P.Polarization (P.root r) =
-      ∑ k : b.support, (P.RootForm (P.root (k : ι)) (P.root (k : ι)) *
-        (b.rootCoefficients r k : K)) • P.coroot (k : ι) := by
-    have hr : P.root r = ∑ k : b.support, (b.rootCoefficients r k : K) • P.root (k : ι) := by
-      have h := (b.sum_rootCoefficients_smul_root r).symm
-      simpa only [← Int.cast_smul_eq_zsmul (R := K)] using h
-    rw [hr, map_sum, Finset.smul_sum]
-    refine Finset.sum_congr rfl fun k _ ↦ by
-      rw [LinearMap.map_smul, smul_comm (2 : K), two_smul K, ← two_nsmul,
-        ← P.rootForm_self_smul_coroot (k : ι), smul_smul, mul_comm (P.RootForm _ _)]
-  have hlin := Fintype.linearIndependent_iff.mp b.linearIndepOn_coroot
-  have hzero : ∑ k : b.support,
-      (P.RootForm (P.root r) (P.root r) * (b.flip.rootCoefficients r ⟨k.val, k.property⟩ : K) -
-        P.RootForm (P.root (k : ι)) (P.root (k : ι)) * (b.rootCoefficients r k : K)) •
-        P.coroot (k : ι) = 0 := by
-    simp only [sub_smul, Finset.sum_sub_distrib, ← hpol, ← hpol2, sub_self]
-  exact sub_eq_zero.mp (hlin _ hzero i)
-
+/-- The coroot-flipped degree satisfies the negative-simple axiom of `b.flip`: the degree of
+`β` against `-α_i` is the `i`-th simple-coroot coefficient of `β^∨`. -/
 private lemma compatibilityDegree_flip_negSimple (i : b.flip.support)
     (β' : b.flip.almostPosRoots) :
     b.compatibilityDegree (b.almostPosFlipEquiv.symm β')
@@ -644,47 +267,37 @@ private lemma compatibilityDegree_flip_negSimple (i : b.flip.support)
       (b.flip.rootCoefficients (β' : ι) i).toNat := by
   classical
   let := Fintype.ofFinite ι
-  let := P.flip_isReduced
-  let i₀ : b.support := ⟨i.val, i.property⟩
+  set i₀ := b.flipSupportEquiv i
   set β₀ := b.almostPosFlipEquiv.symm β'
+  have hi : b.flipSupportEquiv.symm i₀ = i := Equiv.symm_apply_apply _ _
   have hneg : b.almostPosFlipEquiv.symm (b.flip.almostPosNegativeSimple i) =
-      b.almostPosNegativeSimple i₀ :=
-    Subtype.ext <| by
-      rw [b.coe_almostPosFlipEquiv_symm, b.flip.coe_almostPosNegativeSimple,
-        coe_almostPosNegativeSimple, P.flip_reflectionPerm]
-  rw [hneg]
+      b.almostPosNegativeSimple i₀ := by
+    rw [Equiv.symm_apply_eq, almostPosFlipEquiv_almostPosNegativeSimple, hi]
+  have hβ : (β₀ : ι) = (β' : ι) := b.coe_almostPosFlipEquiv_symm β'
+  rw [hneg, ← hβ, ← hi]
   rcases b.mem_almostPosRoots.mp β₀.property with hpos | ⟨k, hk⟩
-  · have h1 := b.rootForm_mul_compatibilityDegree_eq β₀ (b.almostPosNegativeSimple i₀)
-    have hnorm_i : P.RootForm (P.root (b.almostPosNegativeSimple i₀ : ι))
-        (P.root (b.almostPosNegativeSimple i₀ : ι)) =
-        P.RootForm (P.root (i : ι)) (P.root (i : ι)) := by
-      simp [coe_almostPosNegativeSimple, P.root_reflectionPerm_self, i₀]
-    have hdeg_i : (b.compatibilityDegree (b.almostPosNegativeSimple i₀) β₀ : K) =
+  · -- Root-length duality against `-α_i₀`, compared with the coroot coefficients of `β₀`.
+    have h1 := b.rootForm_mul_compatibilityDegree_eq β₀ (b.almostPosNegativeSimple i₀)
+    have hdeg : ((b.rootCoefficients (β₀ : ι) i₀).toNat : K) =
         (b.rootCoefficients (β₀ : ι) i₀ : K) := by
-      rw [b.compatibilityDegree_almostPosNegativeSimple,
-        ← Int.cast_natCast (R := K),
-        Int.toNat_of_nonneg (b.zero_le_rootCoefficients_iff.mpr hpos i₀)]
-    rw [hnorm_i, hdeg_i, ← b.rootForm_mul_rootCoefficients_flip (β₀ : ι) i₀] at h1
+      rw [← Int.cast_natCast, Int.toNat_of_nonneg (b.zero_le_rootCoefficients_iff.mpr hpos i₀)]
+    rw [rootForm_self_almostPosNegativeSimple, b.compatibilityDegree_almostPosNegativeSimple, hdeg,
+      ← b.rootForm_mul_rootCoefficients_flip (β₀ : ι) i₀] at h1
     have hcancel := mul_left_cancel₀
       (RootPairing.IsAnisotropic.rootForm_root_ne_zero (P := P) (β₀ : ι)) h1
-    have hcoef : b.flip.rootCoefficients (β₀ : ι) ⟨i₀.val, i₀.property⟩ =
-        b.flip.rootCoefficients (β' : ι) i := by
-      rw [show (β₀ : ι) = (β' : ι) from b.coe_almostPosFlipEquiv_symm β']
-    have hint : (b.compatibilityDegree β₀ (b.almostPosNegativeSimple i₀) : ℤ) =
-        b.flip.rootCoefficients (β' : ι) i := by
-      rw [← hcoef]
-      exact Int.cast_injective (by simpa [i₀] using hcancel)
+    have hint : ((b.compatibilityDegree β₀ (b.almostPosNegativeSimple i₀) : ℕ) : ℤ) =
+        b.flip.rootCoefficients (β₀ : ι) (b.flipSupportEquiv.symm i₀) :=
+      Int.cast_injective (α := K) (by rw [Int.cast_natCast]; exact hcancel)
     rw [← hint, Int.toNat_natCast]
-  · have hβ : β₀ = b.almostPosNegativeSimple k :=
+  · have hβ₀ : β₀ = b.almostPosNegativeSimple k :=
       Subtype.ext (hk.symm.trans (b.coe_almostPosNegativeSimple k).symm)
-    let k₀ : b.flip.support := ⟨k.val, k.property⟩
-    have hβ' : β' = b.flip.almostPosNegativeSimple k₀ := Subtype.ext <| by
-      rw [b.flip.coe_almostPosNegativeSimple, P.flip_reflectionPerm]
-      exact hk.symm
-    rw [hβ, b.compatibilityDegree_almostPosNegativeSimple_almostPosNegativeSimple,
-      hβ', b.flip.coe_almostPosNegativeSimple, b.flip.rootCoefficients_reflectionPerm_self,
-      b.flip.rootCoefficients_coe, Pi.neg_apply, Pi.single_apply]
-    by_cases hki : i = k₀ <;> simp [hki]
+    have hk' : ((b.flipSupportEquiv.symm k : b.flip.support) : ι) = k := by
+      rw [← b.coe_flipSupportEquiv_apply, Equiv.apply_symm_apply]
+    rw [hβ₀, compatibilityDegree_almostPosNegativeSimple_almostPosNegativeSimple,
+      coe_almostPosNegativeSimple, ← P.flip_reflectionPerm, ← hk',
+      b.flip.rootCoefficients_reflectionPerm_self, b.flip.rootCoefficients_coe, Pi.neg_apply,
+      Pi.single_apply]
+    split_ifs <;> rfl
 
 /-- **Coroot-flip duality** (Fomin–Zelevinsky, *Y-systems and generalized associahedra*,
 Proposition 3.3): `(α^∨ || β^∨) = (β || α)` for all `α, β ∈ b.almostPosRoots`. -/
@@ -692,26 +305,52 @@ theorem compatibilityDegree_flip (α β : b.almostPosRoots) :
     b.flip.compatibilityDegree (b.almostPosFlipEquiv α) (b.almostPosFlipEquiv β) =
       b.compatibilityDegree β α := by
   classical
-  let := Fintype.ofFinite ι
-  let := P.flip_isReduced
-  classical
   let c := (RootPairing.nonempty_coloring_graph_coxeterMatrixOfBase P b).some
-  let cFlip := b.coloringFlip c
+  -- The reversed degree transported to `b.flip` satisfies the two axioms characterising
+  -- `b.flip.compatibilityDegree` for the transported colouring.
   let f : b.flip.almostPosRoots → b.flip.almostPosRoots → ℕ :=
     fun x y ↦ b.compatibilityDegree (b.almostPosFlipEquiv.symm y) (b.almostPosFlipEquiv.symm x)
   have hf_unique : f = b.flip.compatibilityDegree :=
-    (b.flip.existsUnique_compatibilityDegree cFlip).unique
+    (b.flip.existsUnique_compatibilityDegree (b.coloringFlip c)).unique
       ⟨fun i β' ↦ b.compatibilityDegree_flip_negSimple i β',
       fun x u v ↦ by
-        dsimp only [f]
-        have hu : u = b.almostPosFlipEquiv (b.almostPosFlipEquiv.symm u) := by simp
-        have hv : v = b.almostPosFlipEquiv (b.almostPosFlipEquiv.symm v) := by simp
-        conv_lhs => rw [hu, hv, b.bipartiteAlmostPosReflection_almostPosFlipEquiv,
-          b.bipartiteAlmostPosReflection_almostPosFlipEquiv]
-        simp [b.compatibilityDegree_bipartiteAlmostPosReflection c x]⟩
+        obtain ⟨u, rfl⟩ := b.almostPosFlipEquiv.surjective u
+        obtain ⟨v, rfl⟩ := b.almostPosFlipEquiv.surjective v
+        simp only [f, b.bipartiteAlmostPosReflection_almostPosFlipEquiv, Equiv.symm_apply_apply,
+          b.compatibilityDegree_bipartiteAlmostPosReflection c x]⟩
       ⟨b.flip.compatibilityDegree_almostPosNegativeSimple,
-        b.flip.compatibilityDegree_bipartiteAlmostPosReflection cFlip⟩
-  exact (congrFun (congrFun hf_unique (b.almostPosFlipEquiv α)) (b.almostPosFlipEquiv β)).symm
+        b.flip.compatibilityDegree_bipartiteAlmostPosReflection (b.coloringFlip c)⟩
+  rw [← hf_unique]
+  simp only [f, Equiv.symm_apply_apply]
+
+/-- The compatibility degree of `-α_j` with an almost-positive root `β` whose index is the
+reflection `s_j(α_i) = α_i - ⟨α_i, α_j^∨⟩ α_j` of a simple root is `max (-⟨α_i, α_j^∨⟩) 0`. -/
+theorem compatibilityDegree_almostPosNegativeSimple_of_coe_eq_reflectionPerm {i j : b.support}
+    {β : b.almostPosRoots} (hβ : (β : ι) = P.reflectionPerm j i) :
+    b.compatibilityDegree (b.almostPosNegativeSimple j) β = (-b.cartanMatrix i j).toNat := by
+  classical
+  rw [compatibilityDegree_almostPosNegativeSimple, hβ, b.rootCoefficients_reflectionPerm_coe,
+    Pi.sub_apply, Pi.single_eq_same]
+  by_cases hij : i = j
+  · rw [hij, Pi.single_eq_same, b.cartanMatrix_apply_same]
+    rfl
+  · rw [Pi.single_eq_of_ne (Ne.symm hij), zero_sub]
+
+/-- The compatibility degree of an almost-positive root `β` whose index is the reflection
+`s_j(α_i)` of a simple root with `-α_j` is `max (-⟨α_j, α_i^∨⟩) 0`, given by the transposed
+Cartan entry: by coroot-flip duality it is the degree of `-α_j^∨` with
+`s_j(α_i)^∨ = α_i^∨ - ⟨α_j, α_i^∨⟩ α_j^∨`. -/
+theorem compatibilityDegree_of_coe_eq_reflectionPerm_almostPosNegativeSimple {i j : b.support}
+    {β : b.almostPosRoots} (hβ : (β : ι) = P.reflectionPerm j i) :
+    b.compatibilityDegree β (b.almostPosNegativeSimple j) = (-b.cartanMatrix j i).toNat := by
+  have he (k : b.support) : ((b.flipSupportEquiv.symm k : b.flip.support) : ι) = k := by
+    rw [← b.coe_flipSupportEquiv_apply, Equiv.apply_symm_apply]
+  have hβ' : (b.almostPosFlipEquiv β : ι) =
+      P.flip.reflectionPerm (b.flipSupportEquiv.symm j) (b.flipSupportEquiv.symm i) := by
+    rw [b.coe_almostPosFlipEquiv, hβ, P.flip_reflectionPerm, he, he]
+  rw [← b.compatibilityDegree_flip, almostPosFlipEquiv_almostPosNegativeSimple,
+    b.flip.compatibilityDegree_almostPosNegativeSimple_of_coe_eq_reflectionPerm hβ',
+    b.cartanMatrix_flip, Equiv.apply_symm_apply, Equiv.apply_symm_apply]
 
 end Flip
 

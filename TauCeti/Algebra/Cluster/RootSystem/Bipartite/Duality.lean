@@ -297,7 +297,7 @@ private lemma rootCoefficients_apply_eq_of_walk_period (b : P.Base)
 
 /-- If `g ∈ ⟨τ_true, τ_false⟩` sends `-α_i` to `-α_j`, then it identifies the `i`-th root
 coefficient of any `β` with the `j`-th root coefficient of `g β`. -/
-theorem rootCoefficients_apply_eq_of_mem_closure (b : P.Base)
+theorem rootCoefficients_apply_eq_of_mem_closure_of_connected (b : P.Base)
     (c : (coxeterMatrixOfBase P b).graph.Coloring Bool)
     (hconn : (diagramGraph b.cartanMatrix).Connected) (i j : b.support)
     {g : Equiv.Perm b.almostPosRoots}

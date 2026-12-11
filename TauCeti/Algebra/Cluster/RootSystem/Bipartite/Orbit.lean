@@ -259,6 +259,22 @@ lemma almostPosChain_recolorOfEquiv_boolNot (b : P.Base)
   have hc : ((coxeterMatrixOfBase P b).graph.recolorOfEquiv Equiv.boolNot c) i = !(c i) := rfl
   rw [almostPosChain, almostPosChain, hc, almostPosWalk_recolorOfEquiv_boolNot, Bool.not_not]
 
+/-- Inverting a nonempty alternating walk that starts in the colour of `j` sends `-α_i` into the
+alternating chain of `-α_i`: to its `m`-th term when the last step of the walk has the colour of
+`i`, and to its `(m - 1)`-th term otherwise. -/
+lemma almostPosWalk_inv_almostPosNegativeSimple (b : P.Base)
+    (c : (coxeterMatrixOfBase P b).graph.Coloring Bool) (i j : b.support) {m : ℕ} (hm1 : 1 ≤ m) :
+    (almostPosWalk b c (c j) m)⁻¹ (b.almostPosNegativeSimple i) =
+      almostPosChain b c i (if c i = altBool (c j) (m - 1) then m else m - 1) := by
+  rw [almostPosWalk_inv_eq_rev]
+  by_cases hci : c i = altBool (c j) (m - 1)
+  · rw [ite_eq_left hci, ← hci, almostPosChain_def]
+  · obtain ⟨n, rfl⟩ := Nat.exists_eq_add_of_le' hm1
+    rw [Nat.add_sub_cancel] at hci ⊢
+    rw [ite_eq_right hci, almostPosWalk_succ_left, Equiv.Perm.mul_apply,
+      b.bipartiteAlmostPosReflection_almostPosNegativeSimple_of_ne c hci,
+      ← Bool.eq_not_of_ne hci, almostPosChain_def]
+
 end AlmostPosWalk
 
 section ConnectedOrbits

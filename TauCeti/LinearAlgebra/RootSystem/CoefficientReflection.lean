@@ -323,6 +323,16 @@ theorem coefficientReflection_rootCoefficients (i : b.support) (j : ι) :
     rw [sum_coefficientReflection_smul_root, sum_rootCoefficients_smul_root,
       root_reflectionPerm]).symm
 
+/-- The column of the reflection `sⱼ(αᵢ) = αᵢ - ⟨αᵢ, αⱼ^∨⟩ αⱼ` of a simple root in a simple root is
+`eᵢ - Cᵢⱼ eⱼ`, where `Cᵢⱼ = b.cartanMatrix i j`. -/
+theorem rootCoefficients_reflectionPerm_coe (i j : b.support) :
+    b.rootCoefficients (P.reflectionPerm j i) =
+      Pi.single i 1 - Pi.single j (b.cartanMatrix i j) := by
+  rw [← b.coefficientReflection_rootCoefficients, rootCoefficients_coe,
+    Matrix.columnReflection_apply, Fintype.sum_eq_single i fun k hk ↦ by
+      rw [Pi.single_eq_of_ne hk, mul_zero], Pi.single_eq_same, mul_one, ← Pi.single_smul',
+    smul_eq_mul, mul_one]
+
 /-- The reflections on columns are compatible with the transport of a base along an equivalence of
 root pairings, which relabels the coordinates by `RootPairing.Base.supportMapEquiv`. -/
 theorem coefficientReflection_map {ι₂ V₂ U₂ : Type*} [DecidableEq ι₂] [AddCommGroup V₂]
