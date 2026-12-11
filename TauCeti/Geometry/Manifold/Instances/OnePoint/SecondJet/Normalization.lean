@@ -52,6 +52,23 @@ vectors under the change to the inverted chart (`OnePoint.sphericalDeriv_inv_neg
 `OnePoint.covariantSecondDeriv_inv_neg_div`), and the scalings `ρ ^ (-t)` and `1 - t` commute with
 that change, so the formulas take the same form in either chart.
 
+**The jet normalization at another point.** The rotations of the sphere act transitively on it
+(`Matrix.ProjectiveSpecialLinearGroup.exists_mem_range_toPSL_smul_zero_eq`), and the jet
+normalization commutes with right multiplication by the rotations fixing `0`
+(`Matrix.ProjectiveSpecialLinearGroup.jetNormalizationHomotopy_mul_of_smul_zero`), which are the
+classes of the diagonal matrices of `SU(2)`. So for a point `p` and any rotation `k` sending `0` to
+`p`, the deformation `g ↦ (g k)_t k⁻¹` does not depend on `k`: this is the jet normalization at `p`
+(`Matrix.ProjectiveSpecialLinearGroup.jetNormalizationHomotopyAt`), a strong deformation retraction
+of `PSL(2, ℂ)` onto `PSU(2)` that keeps the image of `p`. Read through the rotation `k`, an
+isometry of the round sphere carrying `0` to `p`, it is the jet normalization of `g k` at `0`,
+whose derivative it normalizes and whose covariant second derivative it contracts.
+
+## Main definitions
+
+* `Matrix.ProjectiveSpecialLinearGroup.jetNormalizationRetractionAt`,
+  `Matrix.ProjectiveSpecialLinearGroup.jetNormalizationHomotopyAt`: the jet normalization
+  retraction and deformation at a point `p` of the Riemann sphere.
+
 ## Main results
 
 * `Matrix.ProjectiveSpecialLinearGroup.jetNormalizationHomotopy_smul_zero`: the deformation keeps
@@ -60,6 +77,12 @@ that change, so the formulas take the same form in either chart.
   `OnePoint.sphericalDeriv_pslSecondJetHomeomorph_jetNormalizationHomotopy` and
   `OnePoint.covariantSecondDeriv_pslSecondJetHomeomorph_jetNormalizationHomotopy`: its action on
   the derivative, the spherical derivative and the covariant second derivative at `0`.
+* `Matrix.ProjectiveSpecialLinearGroup.exists_mem_range_toPSL_smul_zero_eq`: a rotation sends `0`
+  to any given point.
+* `Matrix.ProjectiveSpecialLinearGroup.jetNormalizationHomotopyAt_apply`: the jet normalization
+  at `p` is transported from `0` by any rotation sending `0` to `p`.
+* `Matrix.ProjectiveSpecialLinearGroup.jetNormalizationHomotopyAt_smul`: it keeps the image of
+  `p`.
 
 ## References
 
@@ -212,3 +235,150 @@ theorem covariantSecondDeriv_pslSecondJetHomeomorph_jetNormalizationHomotopy :
     field_simp
 
 end OnePoint
+
+namespace Matrix.ProjectiveSpecialLinearGroup
+
+open Matrix.specialUnitaryGroup
+
+/-! ### The jet normalization at another point -/
+
+/-- **The jet normalization commutes with right multiplication by the rotations fixing `0`.** A
+rotation `k ∈ PSU(2)` fixing `0` is the class of a diagonal matrix of `SU(2)`, so
+`(g k)_t = g_t k` for the jet normalization `g ↦ g_t`. -/
+theorem jetNormalizationHomotopy_mul_of_smul_zero (t : I) (g : PSL(2, ℂ)) {k : PSL(2, ℂ)}
+    (hk : k ∈ (toPSL : specialUnitaryGroup (Fin 2) ℂ →* PSL(2, ℂ)).range)
+    (hk₀ : k • ((0 : ℂ) : OnePoint ℂ) = ((0 : ℂ) : OnePoint ℂ)) :
+    jetNormalizationHomotopy (t, g * k) = jetNormalizationHomotopy (t, g) * k := by
+  obtain ⟨U, rfl⟩ := hk
+  induction g using QuotientGroup.induction_on with
+  | H A =>
+    rw [toPSL_apply] at hk₀ ⊢
+    -- The class of `U` fixes `0` exactly when the upper right entry of `U` vanishes.
+    have hU : (U : Matrix (Fin 2) (Fin 2) ℂ) 0 1 = 0 := by
+      simpa using ((mk_smul_zero_eq_coe_iff (A := toSL U) (e := 0)).1 hk₀).2
+    rw [← QuotientGroup.mk_mul, jetNormalizationHomotopy_mk, jetNormalizationHomotopy_mk,
+      SpecialLinearGroup.jetNormalizationHomotopy_mul_toSL t A U hU, QuotientGroup.mk_mul]
+
+/-- **The jet normalization retraction keeps the image of `0`.** -/
+@[simp]
+theorem jetNormalizationRetraction_smul_zero (g : PSL(2, ℂ)) :
+    (jetNormalizationRetraction g : PSL(2, ℂ)) • ((0 : ℂ) : OnePoint ℂ) =
+      g • ((0 : ℂ) : OnePoint ℂ) := by
+  have h := jetNormalizationHomotopy_smul_zero 1 g
+  rwa [ContinuousMap.HomotopyWith.apply_one, ContinuousMap.comp_apply] at h
+
+/-- **The rotations of the Riemann sphere act transitively on it**: some element of `PSU(2)` sends
+`0` to any given point `p`. The jet normalization of any Möbius transformation sending `0` to `p`
+is one. -/
+theorem exists_mem_range_toPSL_smul_zero_eq (p : OnePoint ℂ) :
+    ∃ k ∈ (toPSL : specialUnitaryGroup (Fin 2) ℂ →* PSL(2, ℂ)).range,
+      k • ((0 : ℂ) : OnePoint ℂ) = p := by
+  obtain ⟨g, rfl⟩ := MulAction.exists_smul_eq PSL(2, ℂ) ((0 : ℂ) : OnePoint ℂ) p
+  exact ⟨_, (jetNormalizationRetraction g).property, jetNormalizationRetraction_smul_zero g⟩
+
+/-- A rotation sending `0` to `p`, used to transport the jet normalization from `0` to `p`; the
+transported deformation does not depend on this choice
+(`Matrix.ProjectiveSpecialLinearGroup.jetNormalizationHomotopyAt_apply`). -/
+private noncomputable def rotationTo (p : OnePoint ℂ) :
+    (toPSL : specialUnitaryGroup (Fin 2) ℂ →* PSL(2, ℂ)).range :=
+  ⟨_, (exists_mem_range_toPSL_smul_zero_eq p).choose_spec.1⟩
+
+private theorem rotationTo_smul_zero (p : OnePoint ℂ) :
+    (rotationTo p : PSL(2, ℂ)) • ((0 : ℂ) : OnePoint ℂ) = p :=
+  (exists_mem_range_toPSL_smul_zero_eq p).choose_spec.2
+
+/-- **The jet normalization retraction at a point `p`** `PSL(2, ℂ) → PSU(2)`: for any rotation `k`
+sending `0` to `p`, it sends `g` to `r(g k) k⁻¹`, where `r` is the jet normalization retraction at
+`0` (`Matrix.ProjectiveSpecialLinearGroup.coe_jetNormalizationRetractionAt_apply`). It keeps the
+image of `p`. -/
+noncomputable def jetNormalizationRetractionAt (p : OnePoint ℂ) :
+    C(PSL(2, ℂ), (toPSL : specialUnitaryGroup (Fin 2) ℂ →* PSL(2, ℂ)).range) where
+  toFun g := jetNormalizationRetraction (g * rotationTo p) * (rotationTo p)⁻¹
+  continuous_toFun := by fun_prop
+
+/-- **The jet normalization at a point `p`.** For any rotation `k` sending `0` to `p`, the
+deformation sends `g` at time `t` to `(g k)_t k⁻¹`, where `g ↦ g_t` is the jet normalization at
+`0` (`Matrix.ProjectiveSpecialLinearGroup.jetNormalizationHomotopyAt_apply`). It is a strong
+deformation retraction of `PSL(2, ℂ)` onto `PSU(2)` that keeps the image `g • p` of `p`
+(`Matrix.ProjectiveSpecialLinearGroup.jetNormalizationHomotopyAt_smul`). Read through the
+rotation `k`, an isometry of the round sphere carrying `0` to `p`, it is the jet normalization of
+`g k` at `0`, which normalizes the derivative and contracts the covariant second derivative. -/
+noncomputable def jetNormalizationHomotopyAt (p : OnePoint ℂ) :
+    (ContinuousMap.id PSL(2, ℂ)).HomotopyRel
+      ((⟨Subtype.val, continuous_subtypeVal⟩ :
+        C((toPSL : specialUnitaryGroup (Fin 2) ℂ →* PSL(2, ℂ)).range, PSL(2, ℂ))).comp
+          (jetNormalizationRetractionAt p))
+      (Set.range (toPSL : specialUnitaryGroup (Fin 2) ℂ →* PSL(2, ℂ))) where
+  toFun x := jetNormalizationHomotopy (x.1, x.2 * rotationTo p) * (rotationTo p : PSL(2, ℂ))⁻¹
+  continuous_toFun := by fun_prop
+  map_zero_left g := by
+    simp only [ContinuousMap.HomotopyWith.apply_zero, ContinuousMap.id_apply, mul_inv_cancel_right]
+  map_one_left g := by
+    simp only [ContinuousMap.HomotopyWith.apply_one, ContinuousMap.comp_apply,
+      ContinuousMap.coe_mk, jetNormalizationRetractionAt, Subgroup.coe_mul, Subgroup.coe_inv]
+  prop' t g hg := by
+    have hgk := mul_mem (MonoidHom.mem_range.2 hg) (rotationTo p).property
+    simp only [ContinuousMap.coe_mk, ContinuousMap.id_apply, jetNormalizationHomotopy.eq_fst t hgk,
+      mul_inv_cancel_right]
+
+private theorem jetNormalizationHomotopyAt_apply_rotationTo (p : OnePoint ℂ) (t : I)
+    (g : PSL(2, ℂ)) :
+    jetNormalizationHomotopyAt p (t, g) =
+      jetNormalizationHomotopy (t, g * rotationTo p) * (rotationTo p : PSL(2, ℂ))⁻¹ :=
+  (rfl)
+
+/-- **The jet normalization at `p` is transported from `0` by any rotation sending `0` to `p`.**
+Two such rotations differ by a rotation fixing `0`, with which the jet normalization at `0`
+commutes. -/
+theorem jetNormalizationHomotopyAt_apply (p : OnePoint ℂ) {k : PSL(2, ℂ)}
+    (hk : k ∈ (toPSL : specialUnitaryGroup (Fin 2) ℂ →* PSL(2, ℂ)).range)
+    (hkp : k • ((0 : ℂ) : OnePoint ℂ) = p) (t : I) (g : PSL(2, ℂ)) :
+    jetNormalizationHomotopyAt p (t, g) = jetNormalizationHomotopy (t, g * k) * k⁻¹ := by
+  set k₀ : PSL(2, ℂ) := (rotationTo p : PSL(2, ℂ))
+  have hr : k₀⁻¹ * k ∈ (toPSL : specialUnitaryGroup (Fin 2) ℂ →* PSL(2, ℂ)).range :=
+    mul_mem (inv_mem (rotationTo p).property) hk
+  have hr₀ : (k₀⁻¹ * k) • ((0 : ℂ) : OnePoint ℂ) = ((0 : ℂ) : OnePoint ℂ) := by
+    rw [mul_smul, hkp, inv_smul_eq_iff, rotationTo_smul_zero]
+  have h := jetNormalizationHomotopy_mul_of_smul_zero t (g * k₀) hr hr₀
+  rw [mul_assoc, mul_inv_cancel_left] at h
+  rw [jetNormalizationHomotopyAt_apply_rotationTo, h, mul_assoc, mul_inv_cancel_right]
+
+/-- **The jet normalization at `p` keeps the image of `p`.** -/
+@[simp]
+theorem jetNormalizationHomotopyAt_smul (p : OnePoint ℂ) (t : I) (g : PSL(2, ℂ)) :
+    jetNormalizationHomotopyAt p (t, g) • p = g • p := by
+  have hp : (rotationTo p : PSL(2, ℂ))⁻¹ • p = ((0 : ℂ) : OnePoint ℂ) := by
+    rw [inv_smul_eq_iff, rotationTo_smul_zero]
+  rw [jetNormalizationHomotopyAt_apply_rotationTo, mul_smul, hp,
+    jetNormalizationHomotopy_smul_zero, mul_smul, rotationTo_smul_zero]
+
+/-- At `0` the jet normalization at a point is the jet normalization. -/
+@[simp]
+theorem jetNormalizationHomotopyAt_coe_zero (t : I) (g : PSL(2, ℂ)) :
+    jetNormalizationHomotopyAt ((0 : ℂ) : OnePoint ℂ) (t, g) = jetNormalizationHomotopy (t, g) := by
+  rw [jetNormalizationHomotopyAt_apply _ (one_mem _) (one_smul _ _), mul_one, inv_one, mul_one]
+
+/-- The jet normalization retraction at `p` sends `g` to `r(g k) k⁻¹` for any rotation `k`
+sending `0` to `p`, where `r` is the jet normalization retraction at `0`. -/
+theorem coe_jetNormalizationRetractionAt_apply (p : OnePoint ℂ) {k : PSL(2, ℂ)}
+    (hk : k ∈ (toPSL : specialUnitaryGroup (Fin 2) ℂ →* PSL(2, ℂ)).range)
+    (hkp : k • ((0 : ℂ) : OnePoint ℂ) = p) (g : PSL(2, ℂ)) :
+    (jetNormalizationRetractionAt p g : PSL(2, ℂ)) = jetNormalizationRetraction (g * k) * k⁻¹ := by
+  have h := jetNormalizationHomotopyAt_apply p hk hkp 1 g
+  rwa [ContinuousMap.HomotopyWith.apply_one, ContinuousMap.HomotopyWith.apply_one] at h
+
+/-- **The jet normalization retraction at `p` keeps the image of `p`.** -/
+@[simp]
+theorem jetNormalizationRetractionAt_smul (p : OnePoint ℂ) (g : PSL(2, ℂ)) :
+    (jetNormalizationRetractionAt p g : PSL(2, ℂ)) • p = g • p := by
+  have h := jetNormalizationHomotopyAt_smul p 1 g
+  rwa [ContinuousMap.HomotopyWith.apply_one] at h
+
+/-- **The jet normalization retraction at `p` fixes `PSU(2)`.** -/
+@[simp]
+theorem jetNormalizationRetractionAt_coe (p : OnePoint ℂ)
+    (k : (toPSL : specialUnitaryGroup (Fin 2) ℂ →* PSL(2, ℂ)).range) :
+    jetNormalizationRetractionAt p k = k :=
+  Subtype.ext ((jetNormalizationHomotopyAt p).fst_eq_snd (MonoidHom.mem_range.1 k.property)).symm
+
+end Matrix.ProjectiveSpecialLinearGroup

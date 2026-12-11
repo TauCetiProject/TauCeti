@@ -61,6 +61,8 @@ unitary factor of the polar decomposition and does not keep the line of the seco
 * `Matrix.SpecialLinearGroup.jetNormalizationRetraction_toSL`,
   `Matrix.ProjectiveSpecialLinearGroup.jetNormalizationRetraction_coe`: the retractions fix
   `SU(2)` and `PSU(2)`.
+* `Matrix.SpecialLinearGroup.jetNormalizationHomotopy_mul_toSL`: the deformation commutes with
+  right multiplication by the diagonal matrices of `SU(2)`.
 
 ## References
 
@@ -389,6 +391,50 @@ theorem jetNormalizationHomotopy_toSL_mul (t : I) (k : specialUnitaryGroup (Fin 
   rcases mem_center_iff_eq_one_or_eq_neg_one.1 hk with h | h <;> rw [h]
   · rw [one_mul, one_mul]
   · rw [neg_one_mul, neg_one_mul, jetNormalizationHomotopy_neg]
+
+/-- **The jet normalization commutes with right multiplication by the diagonal matrices of
+`SU(2)`.** A matrix `k ∈ SU(2)` with `k 0 1 = 0` is `!![conj d, 0; 0, d]` with `|d| = 1`; right
+multiplication by it multiplies the first column by `conj d` and the second by `d`, which the
+Gram–Schmidt deformation follows. These are the matrices of the rotations fixing `0`. -/
+theorem jetNormalizationHomotopy_mul_toSL (k : specialUnitaryGroup (Fin 2) ℂ)
+    (hk : (k : Matrix (Fin 2) (Fin 2) ℂ) 0 1 = 0) :
+    jetNormalizationHomotopy (t, A * toSL k) = jetNormalizationHomotopy (t, A) * toSL k := by
+  have hU : ((toSL k : SL(2, ℂ)) : Matrix (Fin 2) (Fin 2) ℂ) ∈ unitaryGroup (Fin 2) ℂ := by
+    rw [coe_toSL]
+    exact specialUnitaryGroup_le_unitaryGroup k.property
+  obtain ⟨hN, hκ⟩ := (coe_mem_unitaryGroup_iff_fin_two (A := toSL k)).1 hU
+  obtain ⟨ha, hc⟩ := eq_conj_of_sq_norm_add_sq_norm_eq_one_fin_two hN hκ
+  have hb : (toSL k : SL(2, ℂ)) 0 1 = 0 := by rw [coe_toSL]; exact hk
+  set B := toSL k
+  rw [hb, norm_zero, sq, zero_mul, zero_add] at hN
+  rw [hb, map_zero, neg_zero] at hc
+  have hd : B 1 1 * conj (B 1 1) = 1 := by
+    rw [Complex.mul_conj, Complex.normSq_eq_norm_sq, hN, Complex.ofReal_one]
+  have hNd : ‖B 1 1‖ = 1 := by nlinarith [norm_nonneg (B 1 1)]
+  have e00 : (A * B) 0 0 = A 0 0 * conj (B 1 1) := by
+    simp [coe_mul, Matrix.mul_apply, Fin.sum_univ_two, ha, hc]
+  have e01 : (A * B) 0 1 = A 0 1 * B 1 1 := by
+    simp [coe_mul, Matrix.mul_apply, Fin.sum_univ_two, hb]
+  have e10 : (A * B) 1 0 = A 1 0 * conj (B 1 1) := by
+    simp [coe_mul, Matrix.mul_apply, Fin.sum_univ_two, ha, hc]
+  have e11 : (A * B) 1 1 = A 1 1 * B 1 1 := by
+    simp [coe_mul, Matrix.mul_apply, Fin.sum_univ_two, hb]
+  have hNAB : ‖(A * B) 0 1‖ ^ 2 + ‖(A * B) 1 1‖ ^ 2 = ‖A 0 1‖ ^ 2 + ‖A 1 1‖ ^ 2 := by
+    rw [e01, e11, norm_mul, norm_mul, hNd, mul_one, mul_one]
+  refine Subtype.ext ?_
+  rw [coe_mul, coe_jetNormalizationHomotopy_apply, coe_jetNormalizationHomotopy_apply, hNAB,
+    e00, e01, e10, e11]
+  ext i j
+  -- With `B = !![conj d, 0; 0, d]` and `d conj d = 1`, the shear coefficient `μ` of `A B` is that
+  -- of `A` times `conj d ^ 2`, and the entries of the two sides agree.
+  set μ : ℂ := (1 - ((t : ℝ) : ℂ)) * ((√(‖A 0 1‖ ^ 2 + ‖A 1 1‖ ^ 2) ^ (-(t : ℝ)) : ℝ) : ℂ) ^ 3 *
+    (A 0 0 * conj (A 0 1) + A 1 0 * conj (A 1 1)) / ((‖A 0 1‖ : ℂ) ^ 2 + (‖A 1 1‖ : ℂ) ^ 2)
+  fin_cases i <;> fin_cases j <;>
+    simp [Matrix.mul_apply, Fin.sum_univ_two, ha, hc, hb]
+  · linear_combination μ * A 0 1 * conj (B 1 1) * hd
+  · ring
+  · linear_combination μ * A 1 1 * conj (B 1 1) * hd
+  · ring
 
 end Matrix.SpecialLinearGroup
 
