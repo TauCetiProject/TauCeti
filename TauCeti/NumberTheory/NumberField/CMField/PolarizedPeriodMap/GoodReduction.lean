@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Complex.AppellHumbert.Torsion.NormalGeneration
 public import TauCeti.NumberTheory.NumberField.CMField.PolarizedPeriodMap.ThetaCoordinates
+public import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
 import TauCeti.Analysis.Complex.AppellHumbert.BasePoints
 import TauCeti.Analysis.Complex.AppellHumbert.Torsion.TrivialValuation
 
@@ -45,6 +46,8 @@ functions whose theta norm is at most that of `f`.
 * `TauCeti.PolarizedPeriodMap.hasGoodReduction_one`: good reduction at the trivial valuation.
 * `TauCeti.PolarizedPeriodMap.span_thetaCoord_pow_eq_thetaBall`: integral normal generation of the
   theta coordinates.
+* `TauCeti.PolarizedPeriodMap.map_homogeneousSubmodule_aeval_thetaCoord_eq_thetaBall`: the values at
+  the theta coordinates of the integral forms of degree `r ^ j` are the ball of `θ_c ^ r ^ j`.
 * `TauCeti.PolarizedPeriodMap.exists_thetaCoord_apply_ne_zero`: the theta coordinates have no
   common zero.
 
@@ -168,6 +171,21 @@ theorem span_thetaCoord_pow_eq_thetaBall {v : Valuation ℂ ℝ≥0}
   rw [h_span]
   exact hG.thetaBall_pow_pow (fun u hu ↦ x.mem_latticeOver_lagrangian_of_nsmul_mem hu)
     (by simp) hθ hθΛ j
+
+/-- **The forms of degree `r ^ j` fill the ball.** Under the hypotheses of
+`TauCeti.PolarizedPeriodMap.span_thetaCoord_pow_eq_thetaBall`, the values `F (θ_t)_t` of the forms
+`F` of degree `r ^ j` with coefficients in the valuation ring `O` of `v`, in variables indexed by
+`T`, are the ball of `θ_c ^ r ^ j` for `r ^ j • (B, χ_D)`. -/
+theorem map_homogeneousSubmodule_aeval_thetaCoord_eq_thetaBall {v : Valuation ℂ ℝ≥0}
+    (hG : (x.appellHumbertData x.periodLattice (x.latticeOver_mono bot_le)).HasGoodReduction v
+      D.paddedNorm)
+    (hϑ : ϑ ∈ (x.appellHumbertData (x.latticeOver D.lagrangian) le_rfl).thetaSpace)
+    (c : D.dualTorsion) (j : ℕ) :
+    (MvPolynomial.homogeneousSubmodule D.dualTorsion v.valuationSubring (D.paddedNorm ^ j)).map
+        (MvPolynomial.aeval (x.thetaCoord ϑ)).toLinearMap =
+      (D.paddedNorm ^ j • x.appellHumbertData x.periodLattice (x.latticeOver_mono bot_le)).thetaBall
+        v (x.thetaCoord ϑ c ^ D.paddedNorm ^ j) := by
+  rw [map_homogeneousSubmodule_aeval_eq_span_range_pow, span_thetaCoord_pow_eq_thetaBall hG hϑ c j]
 
 /-- **The theta coordinates have no common zero**: if `ϑ ≠ 0` is a theta function of `(B, χ_D)`
 for `Λ_0`, then for every `z ∈ V` some `θ_t (z)` is nonzero. -/
