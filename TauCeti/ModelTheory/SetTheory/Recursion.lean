@@ -107,6 +107,18 @@ private theorem definable_isApproxIn (hM : M.IsTransitive)
     exact (definable_mem Set.univ _ _).ofPred_iff (Set.Definable.ofPred_exists
       ((definable_mem Set.univ _ _).inter (hM.definable_pair_mem Set.univ _ _ _)))
 
+/-- In a transitive set, the condition that an entry `v j` belongs to every approximation, as the
+set sees it, whose domain contains the entry `v i` is definable over the set. -/
+private theorem definable_forall_isApproxIn_imp_mem (hM : M.IsTransitive)
+    (hH : (Set.univ : Set M).Definable Language.set
+      {v : Fin 3 → M | (v 2 : ZFSet.{u}) = H (v 0) (v 1)}) (i j : α) :
+    (Set.univ : Set M).Definable Language.set {v : α → M | ∀ R : M, IsApproxIn M H R →
+      (∃ b : M, pair (v i : ZFSet.{u}) b ∈ (R : ZFSet.{u})) →
+        (v j : ZFSet.{u}) ∈ (R : ZFSet.{u})} :=
+  Set.Definable.ofPred_forall (L := Language.set) <|
+    (definable_isApproxIn hM hH _).ofPred_imp ((Set.Definable.ofPred_exists
+      (hM.definable_pair_mem Set.univ _ _ _)).ofPred_imp (definable_mem Set.univ _ _))
+
 section Model
 
 variable (hM : M.IsTransitive) [M ⊨ Theory.zf]
@@ -206,10 +218,8 @@ private theorem definable_eq_leastApprox :
       (p : ZFSet.{u}) ∈ (v 1 : ZFSet.{u}) ↔ ∀ R : M, IsApproxIn M H R →
         (∃ b : M, pair (v 0 : ZFSet.{u}) b ∈ (R : ZFSet.{u})) →
           (p : ZFSet.{u}) ∈ (R : ZFSet.{u})} := by
-    refine Set.Definable.ofPred_forall (L := Language.set) ?_
-    refine (definable_mem Set.univ _ _).ofPred_iff (Set.Definable.ofPred_forall ?_)
-    exact (definable_isApproxIn hM hH _).ofPred_imp ((Set.Definable.ofPred_exists
-      (hM.definable_pair_mem Set.univ _ _ _)).ofPred_imp (definable_mem Set.univ _ _))
+    exact Set.Definable.ofPred_forall (L := Language.set)
+      ((definable_mem Set.univ _ _).ofPred_iff (definable_forall_isApproxIn_imp_mem hM hH _ _))
   convert hdef using 1
   ext v
   simp only [Set.mem_ofPred_eq, hM.coe_eq_iff_forall_mem (v 1) sep_subset, leastApprox, mem_sep,
@@ -233,13 +243,11 @@ private theorem leastApprox_spec {z R : ZFSet.{u}} (hRM : R ∈ M) (hR : IsAppro
     refine hM.sep_mem_of_definable ?_ hRM
     have hdef : (Set.univ : Set M).Definable Language.set {v : Fin 1 → M | ∀ R : M,
         IsApproxIn M H R → (∃ b : M, pair z b ∈ (R : ZFSet.{u})) →
-          (v 0 : ZFSet.{u}) ∈ (R : ZFSet.{u})} := by
-      refine Set.Definable.ofPred_const (L := Language.set) (p := fun (v : Fin 1 → M) (Z : M) ↦
+          (v 0 : ZFSet.{u}) ∈ (R : ZFSet.{u})} :=
+      Set.Definable.ofPred_const (L := Language.set) (p := fun (v : Fin 1 → M) (Z : M) ↦
         ∀ R : M, IsApproxIn M H R → (∃ b : M, pair (Z : ZFSet.{u}) b ∈ (R : ZFSet.{u})) →
-          (v 0 : ZFSet.{u}) ∈ (R : ZFSet.{u})) ?_ (Set.mem_univ ⟨z, hzM⟩)
-      refine Set.Definable.ofPred_forall (L := Language.set) ?_
-      exact (definable_isApproxIn hM hH _).ofPred_imp ((Set.Definable.ofPred_exists
-        (hM.definable_pair_mem Set.univ _ _ _)).ofPred_imp (definable_mem Set.univ _ _))
+          (v 0 : ZFSet.{u}) ∈ (R : ZFSet.{u}))
+        (definable_forall_isApproxIn_imp_mem hM hH _ _) (Set.mem_univ ⟨z, hzM⟩)
     convert hdef using 1
     ext v
     simp only [Set.mem_ofPred_eq, forall_isApproxIn_iff hM hF]

@@ -5,18 +5,20 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.SetTheory.ZFC.Basic
+public import Mathlib.SetTheory.ZFC.Ordinal
 
 /-!
 # Elements of ZFC sets
 
-Membership facts about ZFC sets that complement Mathlib's `ZFSet.coe_pair` and
-`PSet.func_mem`.
+Membership facts about ZFC sets that complement Mathlib's `ZFSet.coe_pair`,
+`ZFSet.IsTransitive.mem_trans` and `PSet.func_mem`.
 
 ## Main declarations
 
 * `ZFSet.singleton_mem_pair`, `ZFSet.pair_mem_pair`: the singleton `{x}` and the unordered pair
   `{x, y}` are elements of the Kuratowski pair `ZFSet.pair x y`.
+* `ZFSet.IsTransitive.mem_of_pair_mem_left`, `ZFSet.IsTransitive.mem_of_pair_mem_right`: the
+  entries of an ordered pair belonging to a transitive set belong to it.
 * `ZFSet.mk_func_out_mem`: each child of the chosen representative `x.out` of a ZFC set `x`
   represents an element of `x`.
 -/
@@ -36,6 +38,16 @@ theorem singleton_mem_pair (x y : ZFSet.{u}) : ({x} : ZFSet.{u}) ∈ pair x y :=
 theorem pair_mem_pair (x y : ZFSet.{u}) : ({x, y} : ZFSet.{u}) ∈ pair x y := by
   rw [← SetLike.mem_coe, coe_pair]
   exact Or.inr rfl
+
+/-- The first entry of an ordered pair belonging to a transitive set belongs to it. -/
+theorem IsTransitive.mem_of_pair_mem_left {M : ZFSet.{u}} (hM : M.IsTransitive)
+    {x y : ZFSet.{u}} (h : pair x y ∈ M) : x ∈ M :=
+  hM.mem_trans (mem_singleton.2 rfl) (hM.mem_trans (singleton_mem_pair x y) h)
+
+/-- The second entry of an ordered pair belonging to a transitive set belongs to it. -/
+theorem IsTransitive.mem_of_pair_mem_right {M : ZFSet.{u}} (hM : M.IsTransitive)
+    {x y : ZFSet.{u}} (h : pair x y ∈ M) : y ∈ M :=
+  hM.mem_trans (mem_pair.2 (.inr rfl)) (hM.mem_trans (pair_mem_pair x y) h)
 
 /-- The set represented by a child of the pre-set `x.out` is an element of `x`. -/
 theorem mk_func_out_mem (x : ZFSet.{u}) (i : x.out.Type) : ZFSet.mk (x.out.Func i) ∈ x := by

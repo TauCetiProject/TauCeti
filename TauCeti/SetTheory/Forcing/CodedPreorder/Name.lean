@@ -136,57 +136,19 @@ open FirstOrder Language
 variable {M o : ZFSet.{u}} (hM : M.IsTransitive) [M ⊨ Theory.zf]
 include hM
 
-omit [M ⊨ Theory.zf] in
-/-- In a transitive model of ZF, pairing with an element `o` of the model is a function whose graph
-is definable over the model. -/
-private theorem definable_eq_pair_right (ho : o ∈ M) :
-    (Set.univ : Set M).Definable Language.set {v : Fin 2 → M | (v 1 : ZFSet.{u}) = pair (v 0) o} :=
-  Set.Definable.ofPred_const (L := Language.set) (p := fun (v : Fin 2 → M) (O : M) ↦
-    (v 1 : ZFSet.{u}) = pair (v 0) O) (hM.definable_eq_pair Set.univ _ _ _) (Set.mem_univ ⟨o, ho⟩)
-
-/-- In a transitive model of ZF, the set of pairs `⟨c, o⟩` for `c` in an element `C` of the model
-is an element of the model. -/
-private theorem range_pair_mem (ho : o ∈ M) {C : ZFSet.{u}} (hC : C ∈ M) :
-    (range fun c : C ↦ pair c.val o) ∈ M :=
-  hM.range_mem_of_definable (definable_eq_pair_right hM ho) hC fun _ hc ↦
-    hM.pair_mem (hM.mem_trans hc hC) ho
-
-/-- In a transitive model of ZF, the recursion step of check codes, `C ↦ {⟨c, o⟩ | c ∈ C}` for
-an element `o` of the model, has a graph definable over the model. -/
-private theorem definable_eq_range_pair (ho : o ∈ M) :
-    (Set.univ : Set M).Definable Language.set
-      {v : Fin 3 → M | (v 2 : ZFSet.{u}) = range fun c : (v 1 : ZFSet.{u}) ↦ pair c.val o} := by
-  have hdef : (Set.univ : Set M).Definable Language.set {v : Fin 3 → M | ∀ w : M,
-      (w : ZFSet.{u}) ∈ (v 2 : ZFSet.{u}) ↔
-        ∃ c : M, (c : ZFSet.{u}) ∈ (v 1 : ZFSet.{u}) ∧ (w : ZFSet.{u}) = pair c o} := by
-    refine Set.Definable.ofPred_const (L := Language.set) (p := fun (v : Fin 3 → M) (O : M) ↦
-      ∀ w : M, (w : ZFSet.{u}) ∈ (v 2 : ZFSet.{u}) ↔
-        ∃ c : M, (c : ZFSet.{u}) ∈ (v 1 : ZFSet.{u}) ∧ (w : ZFSet.{u}) = pair c O) ?_
-      (Set.mem_univ ⟨o, ho⟩)
-    refine Set.Definable.ofPred_forall (L := Language.set) ?_
-    exact (definable_mem Set.univ _ _).ofPred_iff (Set.Definable.ofPred_exists
-      ((definable_mem Set.univ _ _).inter (hM.definable_eq_pair Set.univ _ _ _)))
-  convert hdef using 1
-  ext v
-  have hsub : (range fun c : (v 1 : ZFSet.{u}) ↦ pair c.val o) ⊆ M := fun w hw ↦ by
-    obtain ⟨c, rfl⟩ := mem_range.1 hw
-    exact hM.pair_mem (hM.mem_trans c.prop (v 1).prop) ho
-  simp only [Set.mem_ofPred_eq, hM.coe_eq_iff_forall_mem (v 2) hsub, mem_range, Subtype.exists,
-    exists_prop, hM.exists_mem_and_iff_exists_mem (v 1).prop, eq_comm]
-
 /-- **Check codes in a transitive model of ZF.** Relative to an element `o` of a transitive model
 `M` of ZF, the check code of each element of `M` is an element of `M`. -/
 theorem checkCode_mem (ho : o ∈ M) {y : ZFSet.{u}} (hy : y ∈ M) : checkCode o y ∈ M :=
-  hM.apply_mem_of_recursion (checkCode_eq_range o) (definable_eq_range_pair hM ho)
-    (fun _ _ _ hC ↦ range_pair_mem hM ho hC) hy
+  hM.apply_mem_of_recursion (checkCode_eq_range o) (hM.definable_eq_range_pair_const ho)
+    (fun _ _ _ hC ↦ hM.range_pair_const_mem ho hC) hy
 
 /-- In a transitive model of ZF, the graph of the check code relative to an element `o` of the
 model is definable over the model. -/
 theorem definable_eq_checkCode (ho : o ∈ M) :
     (Set.univ : Set M).Definable Language.set
       {v : Fin 2 → M | (v 1 : ZFSet.{u}) = checkCode o (v 0)} :=
-  hM.definable_eq_apply_of_recursion (checkCode_eq_range o) (definable_eq_range_pair hM ho)
-    (fun _ _ _ hC ↦ range_pair_mem hM ho hC)
+  hM.definable_eq_apply_of_recursion (checkCode_eq_range o) (hM.definable_eq_range_pair_const ho)
+    (fun _ _ _ hC ↦ hM.range_pair_const_mem ho hC)
 
 end Ground
 
