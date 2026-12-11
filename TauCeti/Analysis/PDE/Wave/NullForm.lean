@@ -6,12 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.Gradient.Basic
-public import Mathlib.Analysis.InnerProductSpace.Laplacian
+public import TauCeti.Analysis.PDE.Wave.Operator
 import TauCeti.Analysis.Calculus.IteratedDeriv.Leibniz
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 
 /-!
-# The null form `Q₀` and the wave operator
+# The null form `Q₀` and its wave identity
 
 For functions `u : ℝ → E → F` of `(t, x) ∈ ℝ × E`, with `E` a finite-dimensional real inner
 product space, `TauCeti.timeDeriv u` is the time derivative `∂_t u` and `TauCeti.waveOp u` is the
@@ -28,6 +28,8 @@ The sign conventions are those of `P = ∂_t² - Δ`; Foschi and Klainerman writ
 `Q₀ = -∂_tφ ∂_tψ + ∇φ · ∇ψ`, so the identity has the same form in both conventions.
 
 ## Main definitions
+
+The operators are defined in `TauCeti.Analysis.PDE.Wave.Operator`.
 
 * `TauCeti.timeDeriv`: the time derivative `∂_t u`.
 * `TauCeti.waveOp`: the wave operator `P = ∂_t² - Δ`.
@@ -54,40 +56,7 @@ open InnerProductSpace Laplacian
 
 namespace TauCeti
 
-section TimeDeriv
-
-variable {E F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-
-/-- The time derivative `∂_t u(t, x)` of a function of `(t, x) ∈ ℝ × E`. -/
-noncomputable def timeDeriv (u : ℝ → E → F) (t : ℝ) (x : E) : F :=
-  deriv (fun s ↦ u s x) t
-
-theorem timeDeriv_def (u : ℝ → E → F) (t : ℝ) (x : E) :
-    timeDeriv u t x = deriv (fun s ↦ u s x) t :=
-  (rfl)
-
-end TimeDeriv
-
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-
-section WaveOp
-
-variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-
-/-- The wave operator `P u = ∂_t² u - Δ u`, with Mathlib's Laplacian in `x`. -/
-noncomputable def waveOp (u : ℝ → E → F) (t : ℝ) (x : E) : F :=
-  deriv (deriv fun s ↦ u s x) t - Δ (u t) x
-
-theorem waveOp_def (u : ℝ → E → F) (t : ℝ) (x : E) :
-    waveOp u t x = deriv (deriv fun s ↦ u s x) t - Δ (u t) x :=
-  (rfl)
-
-/-- The wave operator is the second time derivative minus the spatial Laplacian. -/
-theorem waveOp_eq_timeDeriv_timeDeriv (u : ℝ → E → F) (t : ℝ) (x : E) :
-    waveOp u t x = timeDeriv (timeDeriv u) t x - Δ (u t) x :=
-  (rfl)
-
-end WaveOp
 
 /-- The null form `Q₀(φ, ψ) = ∂_tφ ∂_tψ - ∇φ · ∇ψ` of real functions of `(t, x)`. -/
 noncomputable def nullFormQ₀ (φ ψ : ℝ → E → ℝ) (t : ℝ) (x : E) : ℝ :=
@@ -122,10 +91,10 @@ theorem two_mul_nullFormQ₀_of_contDiffAt {φ ψ : ℝ → E → ℝ} {t : ℝ}
   have hr {u : ℝ → E → ℝ} (hu : ContDiffAt ℝ 2 (Function.uncurry u) (t, x)) :
       ContDiffAt ℝ 2 (u t) x :=
     hu.comp x (contDiffAt_const.prodMk contDiffAt_id)
-  have e (f : ℝ → ℝ) : deriv (deriv f) = iteratedDeriv 2 f := by
-    rw [iteratedDeriv_succ, iteratedDeriv_one]
-  rw [nullFormQ₀_def, waveOp_def, waveOp_def, waveOp_def, timeDeriv_def, timeDeriv_def, e, e, e,
-    iteratedDeriv_two_fun_mul (hl hφ) (hl hψ), (hr hφ).laplacian_fun_mul (hr hψ)]
+  have htime := iteratedDeriv_two_fun_mul (hl hφ) (hl hψ)
+  simp only [iteratedDeriv_succ, iteratedDeriv_zero] at htime
+  rw [nullFormQ₀_def, waveOp_def, waveOp_def, waveOp_def, timeDeriv_def, timeDeriv_def,
+    htime, (hr hφ).laplacian_fun_mul (hr hψ)]
   ring
 
 /-- **The null form identity** `2 Q₀(φ, ψ) = P(φψ) - φ Pψ - ψ Pφ` for `C²` functions. -/
