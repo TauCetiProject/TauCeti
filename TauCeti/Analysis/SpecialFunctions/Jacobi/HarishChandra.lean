@@ -28,7 +28,8 @@ For `t ≠ 0` and `w` analytic on the unit disc, put `z(t) = cosh⁻² t` and
 `H[w](z) = z(1 - z) w''(z) + (c - (a + b + 1)z) w'(z) - ab w(z)`, with
 `a = (ρ - iλ)/2`, `b = (α - β + 1 - iλ)/2` and `c = 1 - iλ`.
 Thus `Φ_λ` is an eigenfunction of the Jacobi operator. As `t → ∞`, `cosh⁻² t → 0` and
-`e^t / (2 cosh t) → 1`, which gives the leading behaviour `Φ_λ(t) ~ e^{(iλ - ρ) t}`.
+`e^t / (2 cosh t) → 1`, which gives the leading behaviour `Φ_λ(t) ~ e^{(iλ - ρ) t}`
+for `iλ ∉ {1, 2, …}`.
 
 ## Main definitions
 
@@ -88,51 +89,6 @@ theorem harishChandraSeries_eq_zero_of_I_mul_eq (α β lam : ℂ) {k : ℕ} (hk 
     (t : ℝ) : harishChandraSeries α β lam t = 0 := by
   have harg : (1 : ℂ) - (k + 1) = -k := by ring
   rw [harishChandraSeries_def, hk, harg, Gamma_neg_nat_eq_zero, zero_mul, mul_zero]
-
-/-- The first derivative of `s ↦ (2 cosh s)^σ K w(cosh⁻² s)` at `s ≠ 0`, for `w` analytic on the
-unit disc, by the chain rule through `cosh⁻² s`. -/
-private theorem hasDerivAt_cpow_mul_comp_inv_ofReal_cosh_sq (σ K : ℂ) {w : ℂ → ℂ}
-    (hw : AnalyticOnNhd ℂ w (Metric.ball 0 1)) {s : ℝ} (hs : s ≠ 0) :
-    HasDerivAt (fun s : ℝ => ((2 * Real.cosh s : ℝ) : ℂ) ^ σ * (K * w ((Real.cosh s : ℂ) ^ 2)⁻¹))
-      (K * (((2 * Real.cosh s : ℝ) : ℂ) ^ σ * (σ * Real.tanh s * w ((Real.cosh s : ℂ) ^ 2)⁻¹ -
-        2 * ((Real.cosh s : ℂ) ^ 2)⁻¹ * Real.tanh s * deriv w ((Real.cosh s : ℂ) ^ 2)⁻¹))) s :=
-  ((hasDerivAt_two_mul_cosh_cpow σ s).mul
-    (((hw _ (mem_ball_zero_iff.2 (norm_inv_ofReal_cosh_sq_lt_one hs))).differentiableAt
-      |>.hasDerivAt.comp s (hasDerivAt_inv_ofReal_cosh_sq s)).const_mul K)).congr_deriv
-    (by simp only [Function.comp_apply]; ring)
-
-/-- The second derivative of `s ↦ (2 cosh s)^σ K w(cosh⁻² s)` at `t ≠ 0`, for `w` analytic on the
-unit disc, in terms of `q = cosh⁻² t`, `T = tanh t` and `w`, `w'`, `w''` at `q`. -/
-private theorem deriv_deriv_cpow_mul_comp_inv_ofReal_cosh_sq (σ K : ℂ) {w : ℂ → ℂ}
-    (hw : AnalyticOnNhd ℂ w (Metric.ball 0 1)) {t : ℝ} (ht : t ≠ 0) :
-    let q : ℂ := ((Real.cosh t : ℂ) ^ 2)⁻¹
-    let T : ℂ := Real.tanh t
-    deriv (deriv fun s : ℝ => ((2 * Real.cosh s : ℝ) : ℂ) ^ σ * (K * w ((Real.cosh s : ℂ) ^ 2)⁻¹))
-      t = K * (((2 * Real.cosh t : ℝ) : ℂ) ^ σ * (σ * T * (σ * T * w q - 2 * q * T * deriv w q) +
-        σ * q * w q - 2 * σ * q * T ^ 2 * deriv w q + 4 * q * T ^ 2 * deriv w q -
-        2 * q ^ 2 * deriv w q + 4 * q ^ 2 * T ^ 2 * deriv^[2] w q)) := by
-  intro q T
-  set p : ℝ → ℂ := fun s => ((2 * Real.cosh s : ℝ) : ℂ) ^ σ
-  set Q : ℝ → ℂ := fun s => ((Real.cosh s : ℂ) ^ 2)⁻¹
-  set R : ℝ → ℂ := fun s => (Real.tanh s : ℂ)
-  have hq (s : ℝ) : HasDerivAt Q (-2 * Q s * R s) s := hasDerivAt_inv_ofReal_cosh_sq s
-  have hT : HasDerivAt R (Q t) t :=
-    (Real.hasDerivAt_tanh t).ofReal_comp.congr_deriv (by simp only [Q]; push_cast; rw [one_div])
-  have hqt : q ∈ Metric.ball 0 1 := mem_ball_zero_iff.2 (norm_inv_ofReal_cosh_sq_lt_one ht)
-  have hwq : HasDerivAt (fun s => w (Q s)) (deriv w q * (-2 * q * T)) t :=
-    (hw _ hqt).differentiableAt.hasDerivAt.comp t (hq t)
-  have hw'q : HasDerivAt (fun s => deriv w (Q s)) (deriv^[2] w q * (-2 * q * T)) t := by
-    rw [Function.iterate_succ_apply', Function.iterate_one]
-    exact (hw.deriv _ hqt).differentiableAt.hasDerivAt.comp t (hq t)
-  -- Near `t` the first derivative is `K p V` with `V = σ T w(Q) - 2 Q T w'(Q)`.
-  have hd1 : deriv (fun s : ℝ => p s * (K * w (Q s))) =ᶠ[𝓝 t]
-      fun s => K * (p s * (σ * R s * w (Q s) - 2 * Q s * R s * deriv w (Q s))) :=
-    Filter.eventually_of_mem (isOpen_ne.mem_nhds ht) fun s hs =>
-      (hasDerivAt_cpow_mul_comp_inv_ofReal_cosh_sq σ K hw hs).deriv
-  rw [hd1.deriv_eq]
-  exact (((hasDerivAt_two_mul_cosh_cpow σ t).mul ((((hT.const_mul σ).mul hwq).sub
-    ((((hq t).const_mul 2).mul hT).mul hw'q)))).const_mul K).deriv.trans
-    (by simp only [Pi.mul_apply, Pi.sub_apply, Q, R, q, T]; ring)
 
 /-- **`Φ_λ` solves the Jacobi equation**: `L Φ_λ = -(λ² + ρ²) Φ_λ` with `ρ = α + β + 1`, at every
 `t ≠ 0` and for all complex `α`, `β`, `λ`. At the junk values `iλ ∈ {1, 2, …}` both sides are
