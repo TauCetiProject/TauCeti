@@ -40,6 +40,11 @@ local notation "T" => TotalQuotient (LaurentRing R I)
 noncomputable def laurentChart (s : Seed c row 1 B) : LaurentRing R I →ₐ[R] B :=
   (BasedChart.untwistedEquiv (fun _ _ ↦ one_zpow _) s.chart).val
 
+/-- The Laurent chart is the untwisting of the based seed chart at unit parameter one. -/
+theorem laurentChart_eq_untwistedEquiv (s : Seed c row 1 B) :
+    s.laurentChart = (BasedChart.untwistedEquiv (fun _ _ ↦ one_zpow _) s.chart).val :=
+  (rfl)
+
 /-- The Laurent chart evaluates a monomial at the corresponding based monomial. -/
 @[simp] theorem laurentChart_single (s : Seed c row 1 B) (a : I →₀ ℤ) (r : R) :
     s.laurentChart (AddMonoidAlgebra.single a r) = r • (s.chart.monomial a : B) :=
