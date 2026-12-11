@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Combinatorics.SimpleGraph.Girth
 public import Mathlib.GroupTheory.GroupAction.SubMulAction
 public import TauCeti.Combinatorics.SimpleGraph.Backtracking
 public import TauCeti.Combinatorics.SimpleGraph.Transitive
@@ -54,11 +55,17 @@ but not arc-transitive.
   neighbours, `(s + 1)`-arc-transitivity implies `s`-arc-transitivity.
 * `SimpleGraph.IsSArcTransitive.of_succ`: the same for a locally finite graph in which every
   vertex has degree at least `2`.
+* `SimpleGraph.IsSArcTransitive.of_le`: in such a graph, `s`-arc-transitivity implies
+  `t`-arc-transitivity for every `t ≤ s`.
+* `SimpleGraph.IsSArcTransitive.le_egirth`: **Tutte's girth bound**: a locally finite
+  `s`-arc-transitive graph in which every vertex has degree at least `3` has `2s - 2 ≤ egirth`.
 
 ## References
 
 * C. Godsil, G. Royle, *Algebraic Graph Theory*, Graduate Texts in Mathematics 207, Springer,
-  2001, §4.1.
+  2001, §4.1 and Lemma 4.1.3, p. 60.
+* N. Biggs, *Algebraic Graph Theory*, 2nd ed., Cambridge University Press, 1993, Proposition 17.2,
+  pp. 131–132.
 
 Adapted from B. Braams, `lean-ASGT`, file `ASGT/GraphSymmetryAndCayleyGraphs/Connectivity.lean`
 (`IsSArc`, `IsSArcTransitive`, `isSArcTransitive_zero_iff_and_one_iff`,
@@ -244,6 +251,15 @@ theorem IsSArcTransitive.of_succ [G.LocallyFinite] (h : G.IsSArcTransitive (s + 
     rw [← coe_neighborFinset]
     exact Finset.one_lt_card_iff_nontrivial.1 ((card_neighborFinset_eq_degree G v).symm ▸ hdeg v)
 
+/-- A locally finite `s`-arc-transitive graph in which every vertex has degree at least `2` is
+`t`-arc-transitive for every `t ≤ s`. -/
+theorem IsSArcTransitive.of_le [G.LocallyFinite] (h : G.IsSArcTransitive s)
+    (hdeg : ∀ v, 2 ≤ G.degree v) {t : ℕ} (hts : t ≤ s) : G.IsSArcTransitive t := by
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hts
+  induction k with
+  | zero => exact h
+  | succ k ih => exact ih (h.of_succ hdeg) (by omega)
+
 namespace Walk
 
 /-- The vertex sequence of a walk is an arc exactly when no two consecutive edges of the walk
@@ -272,5 +288,105 @@ theorem isSArc_iff_exists_walk : G.IsSArc s a ↔
     exact p.adj_getVert_succ (by simp [hl])
   · rw [← hp i, ← hp j, hij]
     exact (p.isChain_ne_edges_iff_getVert_ne.1 hc) i (by have := j.isLt; omega)
+
+/-! ### The girth of an `s`-arc-transitive graph
+
+Let `c` be a shortest cycle, of length `g`, and `2 ≤ s ≤ g`. The first `s + 1` vertices of `c`
+form an `s`-arc. Replacing its last vertex by a third neighbour of the vertex before gives another
+`s`-arc, and an automorphism `φ` carries the first to the second. The rest of `c` from position
+`s - 1` on and its image under `φ` are then two different paths of length `g - s + 1` between the
+same two vertices. Their union contains a cycle of length at most `2 (g - s + 1)`, so
+`g ≤ 2 (g - s + 1)`. -/
+
+/-- On a cycle of length at least `s`, the first `s + 1` vertices form an `s`-arc. -/
+private theorem Walk.IsCycle.isSArc_getVert {u : V} {c : G.Walk u u} (hc : c.IsCycle)
+    (hsg : s ≤ c.length) : G.IsSArc s fun i ↦ c.getVert i :=
+  isSArc_iff.2 ⟨fun i ↦ c.adj_getVert_succ (by have := i.isLt; simp only [Fin.val_castSucc]; omega),
+    fun i j hij ↦ by
+    rw [hij]
+    simpa using hc.getVert_sub_one_ne_getVert_add_one (i := i + 1) (by omega)⟩
+
+/-- On a cycle of length at least `s`, the first `s` vertices followed by a neighbour `w` of
+the vertex at position `s - 1`, other than the vertex at position `s - 2`, form an `s`-arc. -/
+private theorem Walk.IsCycle.isSArc_ite {u w : V} {c : G.Walk u u} (hc : c.IsCycle)
+    (hsg : s ≤ c.length) (hw : G.Adj (c.getVert (s - 1)) w)
+    (hw' : w ≠ c.getVert (s - 2)) :
+    G.IsSArc s fun i ↦ if (i : ℕ) = s then w else c.getVert i := by
+  refine isSArc_iff.2 ⟨fun i ↦ ?_, fun i j hij ↦ ?_⟩
+  · simp only [Fin.val_castSucc, Fin.val_succ, i.isLt.ne, ↓reduceIte]
+    split_ifs with h
+    · rw [show (i : ℕ) = s - 1 by omega]
+      exact hw
+    · exact c.adj_getVert_succ (by omega)
+  · simp only [show (i : ℕ) ≠ s by omega, ↓reduceIte, hij]
+    split_ifs with h
+    · rw [show (i : ℕ) = s - 2 by omega]
+      exact fun he ↦ hw' he.symm
+    · simpa using hc.getVert_sub_one_ne_getVert_add_one (i := i + 1) (by omega)
+
+/-- The key step: if `G` is `s`-arc-transitive of minimum degree at least `3` and has girth `g`,
+then `2s ≤ g + 2`. -/
+private theorem two_mul_le_add_two_of_egirth_eq [G.LocallyFinite]
+    (hs : G.IsSArcTransitive s) (h3 : ∀ v, 3 ≤ G.degree v) {g : ℕ} (hg : G.egirth = g) :
+    2 * s ≤ g + 2 := by
+  classical
+  obtain ⟨u, c, hc, hgc⟩ :=
+    exists_egirth_eq_length.2 (egirth_eq_top.not.1 (hg ▸ ENat.natCast_ne_top g))
+  rw [hg, Nat.cast_inj] at hgc
+  subst hgc
+  have := hc.three_le_length
+  -- it suffices to treat `2 ≤ s ≤ g`, passing from `s` to `min s g`
+  suffices key : ∀ s, G.IsSArcTransitive s → 2 ≤ s → s ≤ c.length → 2 * s ≤ c.length + 2 by
+    by_contra! hlt
+    have := key _ (hs.of_le (fun v ↦ (h3 v).trans' (by omega)) (min_le_left s c.length))
+      (by omega) (min_le_right _ _)
+    omega
+  intro s hs h2s hsg
+  -- a third neighbour `w` of the vertex at position `s - 1`
+  have hcard : ({c.getVert (s - 2), c.getVert s} : Finset V).card <
+      (G.neighborFinset (c.getVert (s - 1))).card := by
+    rw [card_neighborFinset_eq_degree]
+    exact Finset.card_le_two.trans_lt (by have := h3 (c.getVert (s - 1)); omega)
+  obtain ⟨w, hw, hw'⟩ := Finset.exists_mem_notMem_of_card_lt_card hcard
+  rw [mem_neighborFinset] at hw
+  simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hw'
+  -- the `s`-arc along `c`, and the one turning to `w` at its end
+  obtain ⟨φ, hφ⟩ :=
+    isSArcTransitive_iff.1 hs _ _ (hc.isSArc_getVert hsg) (hc.isSArc_ite hsg hw hw'.1)
+  have hφ' (i : ℕ) (hi : i ≤ s) : φ (c.getVert i) = if i = s then w else c.getVert i := by
+    simpa using congrFun hφ ⟨i, by omega⟩
+  have hφ0 : φ u = u := by simpa [show 0 ≠ s by omega] using hφ' 0 (by omega)
+  have hφ1 : φ (c.getVert (s - 1)) = c.getVert (s - 1) := by
+    simpa [show s - 1 ≠ s by omega] using hφ' (s - 1) (by omega)
+  -- two different paths from position `s - 1` of `c` to `u`
+  have hp : (c.drop (s - 1)).IsPath := hc.isPath_drop (by omega)
+  have hq : (((c.drop (s - 1)).map φ.toHom).copy hφ1 hφ0).IsPath :=
+    (Walk.isPath_copy _ _ _).2 (hp.map φ.injective)
+  have hpq : c.drop (s - 1) ≠ ((c.drop (s - 1)).map φ.toHom).copy hφ1 hφ0 := fun h ↦ by
+    have h1 := congrArg (fun p ↦ Walk.getVert p 1) h
+    simp only [Walk.getVert_copy, Walk.getVert_map, Walk.drop_getVert,
+      show s - 1 + 1 = s by omega] at h1
+    -- `φ.toHom` applied to a vertex is `φ` applied to it
+    change c.getVert s = φ (c.getVert s) at h1
+    simp only [hφ' s le_rfl, ↓reduceIte] at h1
+    exact hw'.2 h1.symm
+  obtain ⟨_, _, _, c', hc', hlen⟩ := hp.exists_isCycle_length_le_add_of_ne hq hpq
+  have hle := hc'.egirth_le_length
+  rw [hg, Nat.cast_le] at hle
+  simp only [Walk.length_copy, Walk.length_map, Walk.drop_length] at hlen
+  omega
+
+/-- **Tutte's girth bound** (Godsil–Royle, Lemma 4.1.3; Biggs, Proposition 17.2). A locally
+finite `s`-arc-transitive graph in which every vertex has degree at least `3` has extended girth
+at least `2s - 2`; a graph without cycles has `egirth = ⊤`. The degree condition cannot be
+dropped: a cycle graph is `s`-arc-transitive for every `s`. -/
+theorem IsSArcTransitive.le_egirth [G.LocallyFinite] (hs : G.IsSArcTransitive s)
+    (h3 : ∀ v, 3 ≤ G.degree v) : ((2 * s - 2 : ℕ) : ℕ∞) ≤ G.egirth := by
+  rcases eq_or_ne G.egirth ⊤ with hg | hg
+  · simp [hg]
+  obtain ⟨g, hg⟩ := ENat.ne_top_iff_exists.1 hg
+  rw [← hg, Nat.cast_le]
+  have := two_mul_le_add_two_of_egirth_eq hs h3 hg.symm
+  omega
 
 end SimpleGraph
