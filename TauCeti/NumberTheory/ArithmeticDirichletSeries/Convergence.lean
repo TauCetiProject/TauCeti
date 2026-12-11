@@ -28,6 +28,10 @@ value.  The results below supply it for every `s > 1` and every set of primes.
 * `TauCeti.summable_absNorm_rpow_ideal_iff`: over the nonzero integral ideals of `𝓞 K`, the
   series `∑ N(I) ^ (-s)` converges exactly for `1 < s`.  This is the real-variable form of
   `TauCeti.summable_idealTerm_one_iff`.
+* `TauCeti.summable_indicator_isInteger_abs_norm_rpow_of_one_lt`: over the orbits of the units
+  `(𝓞 K)ˣ` on `Kˣ`, the series `∑ |N(x)| ^ (-s)` restricted to the `x` with `d x` integral
+  converges for `1 < s`; these orbits are the nonzero principal fractional ideals with
+  denominator dividing `d`.
 * `TauCeti.summable_absNorm_rpow_primes_of_one_lt`: over the height-one primes of `𝓞 K`, the
   series `∑ N(𝔭) ^ (-s)` converges for every `1 < s`.
 * `TauCeti.summable_absNorm_rpow_subtype_of_one_lt`: the same over an arbitrary set of
@@ -86,6 +90,66 @@ theorem summable_absNorm_rpow_ideal_iff {s : ℝ} :
       = fun I ↦ ‖idealTerm K (1 : IdealArithmeticFunction K) (s : ℂ) I‖ :=
     funext fun I ↦ by simp [Real.rpow_neg]
   rw [key, summable_norm_iff, summable_idealTerm_one_iff, Complex.ofReal_re]
+
+/-! ### Principal fractional ideals with bounded denominator -/
+
+/-- **Principal fractional ideals with bounded denominator.** For a nonzero `d ∈ 𝓞 K` and
+`1 < σ`, the series `∑ |N(x)| ^ (-σ)` over the orbits of `(𝓞 K)ˣ` on `Kˣ`, that is over the
+nonzero principal fractional ideals `(x)`, restricted to the `x` with `d x` integral, converges.
+The orbit of `x` is determined by the integral ideal `(d x)`, whose absolute norm is
+`|N(d)| |N(x)|`, so this is a subseries of `|N(d)| ^ σ ∑_I N(I) ^ (-σ)`. -/
+theorem summable_indicator_isInteger_abs_norm_rpow_of_one_lt {d : 𝓞 K} (hd : d ≠ 0) {σ : ℝ}
+    (hσ : 1 < σ) :
+    Summable fun ω : MulAction.orbitRel.Quotient (⊤ : Subgroup (𝓞 K)ˣ) Kˣ ↦
+      {x : Kˣ | IsLocalization.IsInteger (𝓞 K) ((d : K) * x)}.indicator
+        (fun x ↦ |(Algebra.norm ℚ (x : K) : ℝ)| ^ (-σ)) ω.out := by
+  have hdK : (d : K) ≠ 0 := by exact_mod_cast hd
+  set B := {x : Kˣ | IsLocalization.IsInteger (𝓞 K) ((d : K) * x)}
+  set T := {ω : MulAction.orbitRel.Quotient (⊤ : Subgroup (𝓞 K)ˣ) Kˣ | ω.out ∈ B}
+  have hT : (fun ω : MulAction.orbitRel.Quotient (⊤ : Subgroup (𝓞 K)ˣ) Kˣ ↦
+      B.indicator (fun x ↦ |(Algebra.norm ℚ (x : K) : ℝ)| ^ (-σ)) ω.out) =
+      T.indicator fun ω ↦ |(Algebra.norm ℚ (ω.out : K) : ℝ)| ^ (-σ) := by
+    ext ω
+    by_cases h : ω.out ∈ B <;> simp [h, T]
+  rw [hT, ← summable_subtype_iff_indicator]
+  -- The integral generator `y` of `d x`, and the nonzero ideal `(y)`.
+  let y (ω : T) : 𝓞 K := ω.property.choose
+  have hy (ω : T) : algebraMap (𝓞 K) K (y ω) = d * ω.val.out := ω.property.choose_spec
+  have hy0 (ω : T) : y ω ≠ 0 := by
+    intro h
+    have := hy ω
+    rw [h, map_zero, eq_comm] at this
+    exact mul_ne_zero hdK ω.val.out.ne_zero this
+  let I (ω : T) : (Ideal (𝓞 K))⁰ :=
+    ⟨Ideal.span {y ω}, mem_nonZeroDivisors_of_ne_zero (by simpa using hy0 ω)⟩
+  -- Equal ideals `(d x) = (d x')` force `x' = u x` for a unit `u`.
+  have hinj : Function.Injective I := by
+    intro ω ω' h
+    obtain ⟨u, hu⟩ := Ideal.span_singleton_eq_span_singleton.mp (congrArg Subtype.val h)
+    have hu' : (ω'.val.out : K) = (u : K) * ω.val.out := by
+      have := congrArg (algebraMap (𝓞 K) K) hu
+      rw [map_mul, hy, hy] at this
+      exact mul_left_cancel₀ hdK (by rw [← this]; ring)
+    refine Subtype.ext ?_
+    rw [← Quotient.out_eq' ω.val, ← Quotient.out_eq' ω'.val, Quotient.eq'',
+      MulAction.orbitRel_apply]
+    exact ⟨⟨u⁻¹, Subgroup.mem_top _⟩, Units.ext <| by
+      simp [Subgroup.smul_def, Units.smul_def, Algebra.smul_def, hu']⟩
+  -- `|N(x)| = N((d x)) / |N(d)|`.
+  have hval (ω : T) : |(Algebra.norm ℚ (ω.val.out : K) : ℝ)| ^ (-σ) =
+      |(Algebra.norm ℚ (d : K) : ℝ)| ^ σ *
+        (Ideal.absNorm ((I ω : Ideal (𝓞 K))) : ℝ) ^ (-σ) := by
+    have hd' : 0 < |(Algebra.norm ℚ (d : K) : ℝ)| :=
+      abs_pos.mpr (Rat.cast_ne_zero.mpr (Algebra.norm_ne_zero_iff.mpr (by simpa using hd)))
+    have hN : (Ideal.absNorm ((I ω : Ideal (𝓞 K))) : ℝ) =
+        |(Algebra.norm ℚ (d : K) : ℝ)| * |(Algebra.norm ℚ (ω.val.out : K) : ℝ)| := by
+      rw [Ideal.absNorm_span_singleton, ← abs_mul, ← Rat.cast_mul, ← map_mul, ← hy,
+        ← Algebra.coe_norm_int]
+      simp
+    rw [hN, Real.mul_rpow hd'.le (abs_nonneg _), ← mul_assoc, ← Real.rpow_add hd',
+      add_neg_cancel, Real.rpow_zero, one_mul]
+  exact ((summable_absNorm_rpow_ideal_iff.mpr hσ).comp_injective hinj).mul_left _
+    |>.congr fun ω ↦ (hval ω).symm
 
 /-! ### The prime-indexed series -/
 

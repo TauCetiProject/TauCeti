@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.NumberField.Global.InfinityType.Basic
 import TauCeti.Algebra.Module.Torsion.Free.Basic
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.Convergence
 import TauCeti.NumberTheory.NumberField.Global.InfinityType.Units
+import TauCeti.NumberTheory.NumberField.Units.Basic
 import TauCeti.Topology.Algebra.InfiniteSum.SubgroupOrbit
 
 /-!
@@ -46,8 +47,8 @@ units congruent to `1` modulo the conductor (Lemma 4.2); that identification is 
 * `TauCeti.EisensteinKronecker.unitOrbitTerm_smul`: a unit `u` multiplies the summand by `u ^ μ`.
 * `TauCeti.EisensteinKronecker.unitOrbitSeries_eq_tsum`: for `μ` trivial on `Γ`, the series is
   the sum over any choice of orbit representatives.
-* `TauCeti.EisensteinKronecker.summable_unitOrbitSeries`: if `Γ` has finite index, `Λ` is
-  fractional and `μ` has constant conjugate sum `w`, the series converges absolutely for
+* `TauCeti.EisensteinKronecker.summable_norm_indicator_unitOrbitTerm`: if `Γ` has finite index,
+  `Λ` is fractional and `μ` has constant conjugate sum `w`, the series converges absolutely for
   `Re s > 1 + w / 2`.
 * `TauCeti.EisensteinKronecker.unitOrbitSeries_add_of_mem`,
   `TauCeti.EisensteinKronecker.unitOrbitSeries_smul_of_mem`: the series depends only on the
@@ -67,7 +68,8 @@ every unit group `Γ` acts through this action, and the series sums the indicato
 over the `Γ`-orbits of `Kˣ`. Absolute convergence reduces to the convergence of
 `∑_I N(I) ^ (-σ)` over the nonzero ideals for `σ > 1`
 (`TauCeti.summable_absNorm_rpow_ideal_iff`): after clearing a denominator `d`, the orbit of the
-full unit group through `λ` is determined by the ideal `(d λ)`, and each orbit of the full unit
+full unit group through `λ` is determined by the ideal `(d λ)`
+(`TauCeti.summable_indicator_isInteger_abs_norm_rpow_of_one_lt`), and each orbit of the full unit
 group is the union of `[𝓞ˣ : Γ]` orbits of `Γ`
 (`TauCeti.MulAction.hasSum_orbitRelQuotient_of_le`).
 
@@ -157,9 +159,10 @@ theorem unitOrbitTerm_smul (μ : AlgebraicInfinityType K) (s : ℂ) (u : (𝓞 K
         unitOrbitTerm μ s x := by
   have hux : u • x = Units.map (algebraMap (𝓞 K) K).toMonoidHom u * x :=
     Units.ext (by simp [Units.smul_def, Algebra.smul_def])
-  rw [unitOrbitTerm, unitOrbitTerm, hux, map_mul, Units.val_mul, mul_assoc, Units.val_mul,
-    map_mul, Rat.cast_mul, abs_mul]
-  simp [← Rat.cast_abs, NumberField.Units.norm]
+  have hN : |(Algebra.norm ℚ ((u • x : Kˣ) : K) : ℝ)| = |(Algebra.norm ℚ (x : K) : ℝ)| := by
+    rw [Units.val_smul]
+    exact_mod_cast Units.abs_norm_smul u (x : K)
+  rw [unitOrbitTerm, unitOrbitTerm, hN, hux, map_mul, Units.val_mul, mul_assoc]
 
 /-- If `μ` is trivial on `Γ`, the summand is constant on `Γ`-orbits. -/
 theorem unitOrbitTerm_smul_of_le_ker {μ : AlgebraicInfinityType K} {Γ : Subgroup (𝓞 K)ˣ}
@@ -198,7 +201,7 @@ theorem indicator_unitOrbitTerm_smul {μ : AlgebraicInfinityType K}
 `Λ + Γ t`. The representatives are the chosen `Quotient.out`; when `μ` is trivial on `Γ` the value
 does not depend on that choice (`TauCeti.EisensteinKronecker.unitOrbitSeries_eq_tsum`). As a
 `tsum`, it is the series' value only where the series converges
-(`TauCeti.EisensteinKronecker.summable_unitOrbitSeries`). -/
+(`TauCeti.EisensteinKronecker.summable_norm_indicator_unitOrbitTerm`). -/
 def unitOrbitSeries (μ : AlgebraicInfinityType K) (Γ : Subgroup (𝓞 K)ˣ) (Λ : Submodule (𝓞 K) K)
     (t : K) (s : ℂ) : ℂ :=
   ∑' q : MulAction.orbitRel.Quotient Γ Kˣ,
@@ -254,65 +257,10 @@ private theorem exists_isInteger_mul_of_mem_unitOrbitSupport (hΛ : IsFractional
   simp only [map_add, map_mul, hr, ← hbc]
   ring
 
-/-- Over the orbits of the full unit group, `|N(λ)| ^ (-σ)` restricted to the `λ` with `d λ`
-integral is summable for `σ > 1`: the orbit through `λ` is determined by the ideal `(d λ)`. -/
-private theorem summable_indicator_isInteger_top {d : 𝓞 K} (hd : d ≠ 0) {σ : ℝ} (hσ : 1 < σ) :
-    Summable fun ω : MulAction.orbitRel.Quotient (⊤ : Subgroup (𝓞 K)ˣ) Kˣ ↦
-      {x : Kˣ | IsLocalization.IsInteger (𝓞 K) ((d : K) * x)}.indicator
-        (fun x ↦ |(Algebra.norm ℚ (x : K) : ℝ)| ^ (-σ)) ω.out := by
-  have hdK : (d : K) ≠ 0 := by exact_mod_cast hd
-  set B := {x : Kˣ | IsLocalization.IsInteger (𝓞 K) ((d : K) * x)}
-  set T := {ω : MulAction.orbitRel.Quotient (⊤ : Subgroup (𝓞 K)ˣ) Kˣ | ω.out ∈ B}
-  have hT : (fun ω : MulAction.orbitRel.Quotient (⊤ : Subgroup (𝓞 K)ˣ) Kˣ ↦
-      B.indicator (fun x ↦ |(Algebra.norm ℚ (x : K) : ℝ)| ^ (-σ)) ω.out) =
-      T.indicator fun ω ↦ |(Algebra.norm ℚ (ω.out : K) : ℝ)| ^ (-σ) := by
-    ext ω
-    by_cases h : ω.out ∈ B <;> simp [h, T]
-  rw [hT, ← summable_subtype_iff_indicator]
-  -- The integral generator `y` of `d λ`, and the nonzero ideal `(y)`.
-  let y (ω : T) : 𝓞 K := ω.property.choose
-  have hy (ω : T) : algebraMap (𝓞 K) K (y ω) = d * ω.val.out := ω.property.choose_spec
-  have hy0 (ω : T) : y ω ≠ 0 := by
-    intro h
-    have := hy ω
-    rw [h, map_zero, eq_comm] at this
-    exact mul_ne_zero hdK ω.val.out.ne_zero this
-  let I (ω : T) : (Ideal (𝓞 K))⁰ :=
-    ⟨Ideal.span {y ω}, mem_nonZeroDivisors_of_ne_zero (by simpa using hy0 ω)⟩
-  -- Equal ideals `(d λ) = (d λ')` force `λ' = u λ` for a unit `u`.
-  have hinj : Function.Injective I := by
-    intro ω ω' h
-    obtain ⟨u, hu⟩ := Ideal.span_singleton_eq_span_singleton.mp (congrArg Subtype.val h)
-    have hu' : (ω'.val.out : K) = (u : K) * ω.val.out := by
-      have := congrArg (algebraMap (𝓞 K) K) hu
-      rw [map_mul, hy, hy] at this
-      exact mul_left_cancel₀ hdK (by rw [← this]; ring)
-    refine Subtype.ext ?_
-    rw [← Quotient.out_eq' ω.val, ← Quotient.out_eq' ω'.val, Quotient.eq'',
-      MulAction.orbitRel_apply]
-    refine ⟨⟨u⁻¹, Subgroup.mem_top _⟩, Units.ext ?_⟩
-    beta_reduce
-    rw [Subgroup.smul_def, Units.val_smul, hu', Units.smul_def, Algebra.smul_def, ← mul_assoc,
-      ← map_mul, Units.inv_mul, map_one, one_mul]
-  -- `|N(λ)| = N((d λ)) / |N(d)|`.
-  have hval (ω : T) : |(Algebra.norm ℚ (ω.val.out : K) : ℝ)| ^ (-σ) =
-      |(Algebra.norm ℚ (d : K) : ℝ)| ^ σ *
-        (Ideal.absNorm ((I ω : Ideal (𝓞 K))) : ℝ) ^ (-σ) := by
-    have hd' : 0 < |(Algebra.norm ℚ (d : K) : ℝ)| :=
-      abs_pos.mpr (Rat.cast_ne_zero.mpr (Algebra.norm_ne_zero_iff.mpr (by simpa using hd)))
-    have hN : (Ideal.absNorm ((I ω : Ideal (𝓞 K))) : ℝ) =
-        |(Algebra.norm ℚ (d : K) : ℝ)| * |(Algebra.norm ℚ (ω.val.out : K) : ℝ)| := by
-      rw [Ideal.absNorm_span_singleton, Nat.cast_natAbs, Int.cast_abs, ← abs_mul, ← Rat.cast_mul,
-        ← map_mul, ← hy, ← Algebra.coe_norm_int, Rat.cast_intCast]
-    rw [hN, Real.mul_rpow hd'.le (abs_nonneg _), ← mul_assoc, ← Real.rpow_add hd',
-      add_neg_cancel, Real.rpow_zero, one_mul]
-  exact (((summable_absNorm_rpow_ideal_iff (K := K)).mpr hσ).comp_injective hinj).mul_left _
-    |>.congr fun ω ↦ (hval ω).symm
-
 /-- **Absolute convergence.** Let `Γ` have finite index in the units, `Λ` be fractional and `μ`
 have constant conjugate sum `μ(σ) + μ(conj ∘ σ) = w`. Then the Eisenstein series over unit orbits
 converges absolutely for `Re s > 1 + w / 2`. -/
-theorem summable_unitOrbitSeries [Γ.FiniteIndex] (hΛ : IsFractional (𝓞 K)⁰ Λ)
+theorem summable_norm_indicator_unitOrbitTerm [Γ.FiniteIndex] (hΛ : IsFractional (𝓞 K)⁰ Λ)
     {μ : AlgebraicInfinityType K} {w : ℤ} (hw : ∀ σ : K →+* ℂ, μ σ + μ (conjugate σ) = w)
     {s : ℂ} (hs : 1 + (w : ℝ) / 2 < s.re) :
     Summable fun q : MulAction.orbitRel.Quotient Γ Kˣ ↦
@@ -334,9 +282,8 @@ theorem summable_unitOrbitSeries [Γ.FiniteIndex] (hΛ : IsFractional (𝓞 K)�
         linear_combination ((d : K) * x) * hu1
       · rw [map_mul, hz, Units.val_smul, Units.smul_def, Algebra.smul_def, mul_left_comm]
     have hN : |(Algebra.norm ℚ ((u • x : Kˣ) : K) : ℝ)| = |(Algebra.norm ℚ (x : K) : ℝ)| := by
-      rw [Units.val_smul, Units.smul_def, Algebra.smul_def, map_mul, Rat.cast_mul, abs_mul,
-        ← Rat.cast_abs, NumberField.Units.norm,
-        Rat.cast_one, one_mul]
+      rw [Units.val_smul]
+      exact_mod_cast Units.abs_norm_smul u (x : K)
     simp only [g]
     by_cases hx : x ∈ B
     · rw [Set.indicator_of_mem hx, Set.indicator_of_mem (hB.mpr hx), hN]
@@ -345,7 +292,7 @@ theorem summable_unitOrbitSeries [Γ.FiniteIndex] (hΛ : IsFractional (𝓞 K)�
     ⟨by rw [Subgroup.relIndex_top_right]; exact Subgroup.index_ne_zero⟩
   have hgΓ : Summable fun q : MulAction.orbitRel.Quotient Γ Kˣ ↦ g q.out :=
     (TauCeti.MulAction.hasSum_orbitRelQuotient_of_le le_top (fun u _ x ↦ hg u x)
-      ((summable_indicator_isInteger_top hd hσ).congr fun ω ↦
+      ((summable_indicator_isInteger_abs_norm_rpow_of_one_lt hd hσ).congr fun ω ↦
         (Real.norm_of_nonneg (Set.indicator_nonneg (fun _ _ ↦ by positivity) _)).symm)).summable
   refine hgΓ.of_nonneg_of_le (fun _ ↦ norm_nonneg _) fun q ↦ ?_
   simp only [g]
@@ -353,7 +300,7 @@ theorem summable_unitOrbitSeries [Γ.FiniteIndex] (hΛ : IsFractional (𝓞 K)�
   · rw [Set.indicator_of_mem hq, norm_unitOrbitTerm hw,
       Set.indicator_of_mem (show q.out ∈ B from hdS _ hq)]
     simp only [σ, neg_sub]
-    exact le_of_eq (by ring_nf)
+    exact le_rfl
   · rw [Set.indicator_of_notMem hq, norm_zero]
     exact Set.indicator_nonneg (fun _ _ ↦ by positivity) _
 
@@ -384,16 +331,14 @@ theorem unitOrbitSeries_map_mulLeft {μ : AlgebraicInfinityType K}
   have hterm (x : Kˣ) : unitOrbitTerm μ s (c * x) =
       μ.embeddingCharacter c * ((|(Algebra.norm ℚ (c : K) : ℝ)| : ℝ) : ℂ) ^ (-s) *
         unitOrbitTerm μ s x := by
-    have h0 : 0 ≤ |(Algebra.norm ℚ (c : K) : ℝ)| := abs_nonneg _
-    rw [unitOrbitTerm, unitOrbitTerm, map_mul, Units.val_mul, Units.val_mul, map_mul,
-      Rat.cast_mul, abs_mul, Complex.ofReal_mul, Complex.ofReal_mul_cpow h0]
+    simp only [unitOrbitTerm, map_mul, Units.val_mul, Rat.cast_mul, abs_mul, Complex.ofReal_mul,
+      Complex.ofReal_mul_cpow (abs_nonneg _)]
     ring
   rw [unitOrbitSeries, ← E.tsum_eq, unitOrbitSeries, ← tsum_mul_left]
   refine tsum_congr fun q ↦ ?_
   have hEq : Quotient.mk'' (c * q.out) = E q := by
     conv_rhs => rw [← Quotient.out_eq' q]
-    rw [TauCeti.MulAction.orbitRelQuotientCongr_mk]
-    rfl
+    rw [TauCeti.MulAction.orbitRelQuotientCongr_mk, Equiv.coe_mulLeft]
   rw [indicator_unitOrbitTerm_out_eq hμ s hEq]
   by_cases hq : q.out ∈ unitOrbitSupport Γ Λ t
   · rw [Set.indicator_of_mem ((hmem _).mpr hq), Set.indicator_of_mem hq, hterm]
@@ -448,11 +393,11 @@ theorem sum_unitOrbitSeries_of_le {Γ' : Subgroup (𝓞 K)ˣ} (hΓ' : Γ' ≤ Γ
     · rw [Set.indicator_of_notMem hq]
       exact Finset.sum_eq_zero fun i _ ↦ Set.indicator_of_notMem (fun h ↦ hq (hsub i h)) _
   rw [Finset.sum_congr rfl fun i _ ↦ unitOrbitSeries_def (Γ := Γ') (t := t' i) μ s,
-    ← Summable.tsum_finsetSum fun i _ ↦ (summable_unitOrbitSeries hΛ hw hs).of_norm,
+    ← Summable.tsum_finsetSum fun i _ ↦ (summable_norm_indicator_unitOrbitTerm hΛ hw hs).of_norm,
     tsum_congr hpoint, unitOrbitSeries, ← nsmul_eq_mul]
   exact (TauCeti.MulAction.hasSum_orbitRelQuotient_of_le hΓ'
     (fun γ hγ x ↦ indicator_unitOrbitTerm_smul hμ s hγ x)
-    (summable_unitOrbitSeries hΛ hw hs)).tsum_eq
+    (summable_norm_indicator_unitOrbitTerm hΛ hw hs)).tsum_eq
 
 /-- **Change of unit group when `Γ` fixes `t` modulo `Λ`.** If `γ t ≡ t` modulo `Λ` for every
 `γ ∈ Γ`, then for `Γ' ≤ Γ` of finite index and `μ` trivial on `Γ`, in the half-plane of absolute
