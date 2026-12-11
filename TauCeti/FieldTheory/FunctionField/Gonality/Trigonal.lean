@@ -38,11 +38,8 @@ theorem adjoin_eq_adjoin_of_finrank_adjoin_eq_three [PerfectField k] (hF : IsFun
       (IntermediateField.adjoin k⟮x⟯ (Set.range (algebraMap k⟮z⟯ F))) with hbot | htop
     · have hle : k⟮z⟯ ≤ k⟮x⟯ := by
         intro y hy
-        have hy' : y ∈ IntermediateField.adjoin k⟮x⟯ (Set.range (algebraMap k⟮z⟯ F)) :=
-          IntermediateField.subset_adjoin _ _ ⟨⟨y, hy⟩, rfl⟩
-        rw [hbot, IntermediateField.mem_bot] at hy'
-        rcases hy' with ⟨a, rfl⟩
-        exact a.property
+        exact IntermediateField.mem_bot_iff_mem.mp
+          (IntermediateField.adjoin_eq_bot_iff.mp hbot ⟨⟨y, hy⟩, rfl⟩)
       exact (hne (IntermediateField.eq_of_le_of_finrank_eq' hle (hz.trans hx.symm))).elim
     · exact htop
   have h := genus_le_finrank_mul_genus_add_finrank_mul_genus_add_of_perfectField hF hex htop
