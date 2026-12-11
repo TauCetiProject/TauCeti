@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Horizontal.Lift
+import TauCeti.Analysis.Calculus.ContDiff.Cutoff
 import TauCeti.Geometry.Manifold.DifferentialForm.DegreeOne.Velocity
 
 /-!
@@ -20,7 +21,10 @@ smoothly on a parameter `c` in a normed space `F` with smooth bump functions, an
 depend smoothly on `(c, t)`
 (`TauCeti.PrincipalBundle.IsConnectionForm.contMDiffOn_horizontalLift_param`). The statement is
 local in the base: the paths stay in the base set of one trivialization, which is how it is used to
-build smooth local sections by transport along short paths.
+build smooth local sections by transport along short paths: over a finite-dimensional base without
+boundary, every point `y₀` of the total space has a local section, smooth at the base point of `y₀`,
+whose values are the transports of `y₀` along the segments of a chart
+(`TauCeti.PrincipalBundle.IsConnectionForm.exists_contMDiffAt_section_eq_horizontalLift`).
 
 The proof follows the existence proof of horizontal lifts. Over the base set of the preferred
 trivialization at a point `b₀`, write `σ (c, t)` for the point over `Γ c t` with coordinate `1`.
@@ -29,7 +33,8 @@ A curve `t ↦ σ (c, t) · g t` is horizontal exactly when `g` solves the group
 (`mfderiv_op_smul_rightEvolution_mem_horizontalDistribution`, in the namespace
 `TauCeti.PrincipalBundle.IsConnectionForm`).
 This coefficient is jointly smooth in `(c, t)`
-(`TauCeti.SmoothForm.contDiffOn_apply_mfderiv_param`), and so, after a cutoff in `c`, are the
+(`TauCeti.SmoothForm.contDiffOn_apply_mfderiv_param`), and so, after a cutoff in `c`
+(`ContDiffOn.exists_contDiff_eqOn_ball_prod_univ`), are the
 solutions of the group equation, the right evolutions
 (`TauCeti.contMDiff_rightEvolution_param`), by the smooth dependence of flows on parameters.
 
@@ -37,6 +42,9 @@ solutions of the group equation, the right evolutions
 
 * `TauCeti.PrincipalBundle.IsConnectionForm.contMDiffOn_horizontalLift_param`: parallel transport
   depends smoothly on the parameter of a smooth family of paths and starting points.
+* `TauCeti.PrincipalBundle.IsConnectionForm.exists_contMDiffAt_section_eq_horizontalLift`: every
+  point has a local section, smooth at its base point, whose values are transports of that point
+  along chart segments.
 
 ## References
 
@@ -69,36 +77,6 @@ variable {B G : Type*}
   {P : B → Type*} [TopologicalSpace (TotalSpace G P)] [∀ b, TopologicalSpace (P b)]
   [FiberBundle G P] [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P]
   [IsManifold IB ∞ B] [LieGroup IG ∞ G] [ContMDiffFiberBundle ∞ G P IB IG]
-
-/-- A family of curves `α` in a normed space which is jointly smooth over an open set `W` of
-parameters agrees, for parameters near a point `c₀` of `W`, with a family which is jointly smooth
-on all of `F × ℝ`: multiply by a smooth bump function of the parameter. -/
-private theorem exists_contDiff_eq_of_contDiffOn {F E' : Type*} [NormedAddCommGroup F]
-    [NormedSpace ℝ F] [HasContDiffBump F] [NormedAddCommGroup E'] [NormedSpace ℝ E']
-    {α : F × ℝ → E'} {W : Set F} (hW : IsOpen W) (hα : ContDiffOn ℝ ∞ α (W ×ˢ univ)) {c₀ : F}
-    (hc₀ : c₀ ∈ W) :
-    ∃ r > 0, ball c₀ r ⊆ W ∧ ∃ a : F → ℝ → E', ContDiff ℝ ∞ (fun z : F × ℝ ↦ a z.1 z.2) ∧
-      ∀ c ∈ ball c₀ r, ∀ t, a c t = α (c, t) := by
-  have hWU : IsOpen (W ×ˢ (univ : Set ℝ)) := hW.prod isOpen_univ
-  obtain ⟨r, hr, hrW⟩ := Metric.isOpen_iff.1 hW c₀ hc₀
-  let χ : ContDiffBump c₀ := ⟨r / 2, 3 * r / 4, by positivity, by linarith⟩
-  have hχW : closedBall c₀ χ.rOut ⊆ W :=
-    (closedBall_subset_ball (by simp only [χ]; linarith)).trans hrW
-  refine ⟨χ.rIn, χ.rIn_pos, ball_subset_closedBall.trans
-    ((closedBall_subset_closedBall χ.rIn_lt_rOut.le).trans hχW), fun c u ↦ χ c • α (c, u), ?_,
-    fun c hc t ↦ by simp [χ.one_of_mem_closedBall (ball_subset_closedBall hc)]⟩
-  refine contDiff_iff_contDiffAt.2 fun z ↦ ?_
-  by_cases hz : z.1 ∈ W
-  · exact (χ.contDiff.contDiffAt.comp z contDiffAt_fst).smul
-      ((hα z ⟨hz, mem_univ _⟩).contDiffAt (hWU.mem_nhds ⟨hz, mem_univ _⟩))
-  · -- Away from `W`, the bump function vanishes on a neighbourhood.
-    have hz' : z.1 ∉ closedBall c₀ χ.rOut := fun h ↦ hz (hχW h)
-    refine (contDiffAt_const (c := (0 : E'))).congr_of_eventuallyEq ?_
-    filter_upwards [(isClosed_closedBall.isOpen_compl.preimage continuous_fst).mem_nhds hz']
-      with z' hz''
-    have : χ z'.1 = 0 :=
-      Function.notMem_support.1 fun h ↦ hz'' (ball_subset_closedBall (χ.support_eq ▸ h))
-    simp [this]
 
 namespace IsConnectionForm
 
@@ -166,7 +144,9 @@ theorem contMDiffOn_horizontalLift_param (hA : IsConnectionForm A)
   rintro ⟨c₀, t₀⟩ ⟨hc₀, -⟩
   -- Near `c₀`, the coefficient agrees with a family `a` which is smooth on all of `F × ℝ`, so the
   -- candidate lifts `t ↦ σ (c, t) · (E t * k c)` are smooth in `(c, t)` and are the lifts.
-  obtain ⟨r, hr, hrW, a, ha, haα⟩ := exists_contDiff_eq_of_contDiffOn hW hα hc₀
+  obtain ⟨r, hr, hrW, a', ha', haα⟩ := hα.exists_contDiff_eqOn_ball_prod_univ hW hc₀
+  set a : F → ℝ → EG := fun c t ↦ a' (c, t)
+  have ha : ContDiff ℝ ∞ fun z : F × ℝ ↦ a z.1 z.2 := ha'
   have hE : ContMDiff 𝓘(ℝ, F × ℝ) IG ∞ fun z : F × ℝ ↦ rightEvolution IG G (a z.1) s z.2 :=
     (contMDiff_rightEvolution_param (I := IG) (G := G) (n := ⊤) le_top ha).comp
       (contDiff_fst.contMDiff.prodMk (contMDiff_const.prodMk contDiff_snd.contMDiff))
@@ -185,11 +165,11 @@ theorem contMDiffOn_horizontalLift_param (hA : IsConnectionForm A)
       (hΓ.comp_contMDiff (hcurve c) fun u ↦ ⟨hcW, mem_univ u⟩).of_le (by norm_cast)
     rw [hSk c hcW, hA.horizontalLift_op_smul_eq_op_rightEvolution_smul (a := a c) hΓc
       (hσc.of_le (by norm_cast)) (fun u ↦ proj_preferredSection (hΓe c hcW u))
-      ((ha.comp (contDiff_const.prodMk contDiff_id)).of_le (by norm_cast)) (fun u ↦ haα c hc u)]
-  have hnhds : ball c₀ r ×ˢ (univ : Set ℝ) ∈ 𝓝 (c₀, t₀) :=
-    (isOpen_ball.prod isOpen_univ).mem_nhds ⟨mem_ball_self hr, mem_univ _⟩
+      ((ha.comp (contDiff_const.prodMk contDiff_id)).of_le (by norm_cast))
+      (fun u ↦ haα ⟨hc, mem_univ u⟩)]
   exact (((hL (c₀, t₀) ⟨hc₀, mem_univ _⟩).contMDiffAt (hWU.mem_nhds ⟨hc₀, mem_univ _⟩)
-    ).congr_of_eventuallyEq (eventually_of_mem hnhds hlift)).contMDiffWithinAt
+    ).congr_of_eventuallyEq (eventually_of_mem ((isOpen_ball.prod isOpen_univ).mem_nhds
+      ⟨mem_ball_self hr, mem_univ _⟩) hlift)).contMDiffWithinAt
 
 /-- **Smooth local sections by parallel transport.** Over a finite-dimensional base without
 boundary, every point `y₀` of the total space has a local section `σ` near its base point `b₀`,

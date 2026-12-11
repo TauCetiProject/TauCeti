@@ -98,6 +98,10 @@ theorem contDiffOn_apply_mfderiv_param {n : ℕ∞} (φ : SmoothForm I M F 1)
       (hσz z hz).mdifferentiableAt (by simp)
     rw [show (fun u ↦ σ (z.1, u)) = σ ∘ fun u ↦ (z.1, u) from rfl,
       (hd.hasMFDerivAt.comp z.2 hincl).mfderiv]
+    -- The goal `(dσ ∘L (0, id)) 1 = dσ (0, 1)` is only type-correct after unfolding the tangent
+    -- spaces to the model spaces, so `simp` with the `comp`/`prod` lemmas fails on it. It holds by
+    -- unfolding `ContinuousLinearMap.comp` and `ContinuousLinearMap.prod`, and `(z.1, z.2) = z`
+    -- by eta for structures.
     rfl
   -- The direction `(0, 1)` is a constant vector field on `F' × ℝ`.
   have hsec : ContMDiff 𝓘(ℝ, F' × ℝ) 𝓘(ℝ, F' × ℝ).tangent n

@@ -297,26 +297,9 @@ private theorem mfderiv_extendGauge_apply_eq_zero {x : ManifoldTotalSpace G P}
   set L := horizontalLift A c 0 x
   have hLd := hA.mdifferentiable_horizontalLift hc2 hx
   have hL0 : L 0 = x := hA.horizontalLift_self hc2 hx
-  -- The velocity `L'` of `L` at `0` lies over `dπ v`.
-  have hpL : proj G P ∘ L = c := funext fun t ↦ hA.proj_horizontalLift hc2 hx t
-  have hchain₁ : mfderiv 𝓘(ℝ, ℝ) IB (proj G P ∘ L) 0 1 =
-      mfderiv (IB.prod IG) IB (proj G P) (L 0) (mfderiv 𝓘(ℝ, ℝ) (IB.prod IG) L 0 1) :=
-    mfderiv_comp_apply 0 (ManifoldTotalSpace.mdifferentiableAt_proj (L 0)) (hLd 0) 1
-  set L' : TangentSpace (IB.prod IG) x := mfderiv 𝓘(ℝ, ℝ) (IB.prod IG) L 0 1 with hL'
-  rw [hpL] at hchain₁
-  have hdπ : mfderiv (IB.prod IG) IB (proj G P) x v = mfderiv (IB.prod IG) IB (proj G P) x L' :=
-    hvel.symm.trans (hchain₁.trans (by rw [hL0]))
-  -- So `L' = v`: their difference is horizontal and vertical.
-  have hLv : L' = v := by
-    have hhor : L' - v ∈ horizontalDistribution A x := by
-      refine sub_mem ?_ hv
-      have h := (hA.isHorizontalMap_horizontalLift hc2 hx).mfderiv_mem 0 1
-      rw [hA.horizontalLift_self hc2 hx] at h
-      exact h
-    have hvert : L' - v ∈ (mfderiv (IB.prod IG) IB (proj G P) x).ker := by
-      rw [LinearMap.mem_ker, map_sub, ContinuousLinearMap.coe_coe, ← hdπ, sub_self]
-    exact sub_eq_zero.1 (Submodule.disjoint_def.1 (hA.isCompl_horizontalDistribution x).disjoint
-      _ hhor hvert)
+  -- The velocity of `L` at `0` is `v`, the horizontal vector over `dπ v`.
+  have hLv : mfderiv 𝓘(ℝ, ℝ) (IB.prod IG) L 0 1 = v :=
+    hA.mfderiv_horizontalLift_self_apply_one hc2 hx hv hvel
   -- Along `L` the gauge function is constant.
   have hconst : extendGauge A x₀ g ∘ L = fun _ ↦ extendGauge A x₀ g x :=
     funext fun t ↦ extendGauge_horizontalLift hA hg hc2 hx t
@@ -325,7 +308,7 @@ private theorem mfderiv_extendGauge_apply_eq_zero {x : ManifoldTotalSpace G P}
   have hchain : mfderiv 𝓘(ℝ, ℝ) IG (extendGauge A x₀ g ∘ L) 0 1 =
       mfderiv (IB.prod IG) IG (extendGauge A x₀ g) (L 0) (mfderiv 𝓘(ℝ, ℝ) (IB.prod IG) L 0 1) :=
     mfderiv_comp_apply 0 hud (hLd 0) 1
-  rw [hconst, mfderiv_const, ← hL', hLv, hL0] at hchain
+  rw [hconst, mfderiv_const, hLv, hL0] at hchain
   exact hchain.symm
 
 /-- **Every element centralizing the holonomy at `x₀` is the value at `x₀` of a gauge

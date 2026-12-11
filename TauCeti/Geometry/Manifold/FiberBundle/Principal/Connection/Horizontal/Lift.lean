@@ -52,8 +52,8 @@ Transports compose and invert
 action (`TauCeti.PrincipalBundle.IsConnectionForm.horizontalLift_op_smul`) and with changes of time
 (`TauCeti.PrincipalBundle.IsConnectionForm.horizontalLift_comp`), and are trivial along constant
 paths (`TauCeti.PrincipalBundle.IsConnectionForm.horizontalLift_const`) and along the times where a
-path rests (`TauCeti.PrincipalBundle.IsConnectionForm.horizontalLift_eq_of_forall_le`,
-`TauCeti.PrincipalBundle.IsConnectionForm.horizontalLift_eq_of_forall_ge`). Transport along a
+path rests (`TauCeti.PrincipalBundle.IsConnectionForm.horizontalLift_eq_of_forall_ge`,
+`TauCeti.PrincipalBundle.IsConnectionForm.horizontalLift_eq_of_forall_le`). Transport along a
 concatenation `TauCeti.curveConcat γ₁ γ₂` of paths resting at their junction is transport along
 `γ₁` followed by transport along `γ₂`
 (`TauCeti.PrincipalBundle.IsConnectionForm.horizontalLift_curveConcat`).
@@ -70,13 +70,15 @@ concatenation `TauCeti.curveConcat γ₁ γ₂` of paths resting at their juncti
   of horizontal lifts of `C^(n + 1)` paths, which are `C^n`.
 * `TauCeti.PrincipalBundle.IsConnectionForm.eq_horizontalLift`: every differentiable horizontal
   curve over a `C²` path is its horizontal lift through any of its values.
+* `TauCeti.PrincipalBundle.IsConnectionForm.mfderiv_horizontalLift_self_apply_one`: a horizontal
+  vector is the initial velocity of the horizontal lift of any path with velocity its projection.
 * `TauCeti.PrincipalBundle.IsConnectionForm.horizontalLift_horizontalLift`,
   `TauCeti.PrincipalBundle.IsConnectionForm.horizontalLift_op_smul`,
   `TauCeti.PrincipalBundle.IsConnectionForm.horizontalLift_comp`,
   `TauCeti.PrincipalBundle.IsConnectionForm.horizontalLift_const`: composition, equivariance,
   reparametrization and constant paths.
-* `TauCeti.PrincipalBundle.IsConnectionForm.horizontalLift_eq_of_forall_le`,
-  `TauCeti.PrincipalBundle.IsConnectionForm.horizontalLift_eq_of_forall_ge`: transport is trivial
+* `TauCeti.PrincipalBundle.IsConnectionForm.horizontalLift_eq_of_forall_ge`,
+  `TauCeti.PrincipalBundle.IsConnectionForm.horizontalLift_eq_of_forall_le`: transport is trivial
   where the path rests.
 * `TauCeti.PrincipalBundle.IsConnectionForm.horizontalLift_curveConcat`: transport along a
   concatenation of paths.
@@ -423,6 +425,28 @@ theorem horizontalLift_self (hA : IsConnectionForm A) (hγ : ContMDiff 𝓘(ℝ,
     (hp₀ : proj G P p₀ = γ s) : horizontalLift A γ s p₀ s = p₀ :=
   (hA.horizontalLift_spec hγ hp₀).2.2.2
 
+/-- **Horizontal vectors are velocities of horizontal lifts.** A horizontal vector `v` at `p₀` is
+the velocity at time `s` of the horizontal lift through `p₀` of every `C²` path `γ` whose velocity
+at time `s` is `dπ v`. -/
+theorem mfderiv_horizontalLift_self_apply_one (hA : IsConnectionForm A)
+    (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ) (hp₀ : proj G P p₀ = γ s) {v : TangentSpace (IB.prod IG) p₀}
+    (hv : v ∈ horizontalDistribution A p₀)
+    (hγv : mfderiv 𝓘(ℝ, ℝ) IB γ s 1 = mfderiv (IB.prod IG) IB (proj G P) p₀ v) :
+    mfderiv 𝓘(ℝ, ℝ) (IB.prod IG) (horizontalLift A γ s p₀) s 1 = v := by
+  set L := horizontalLift A γ s p₀
+  have hL0 : L s = p₀ := hA.horizontalLift_self hγ hp₀
+  -- The lift lies over `γ`, so the chain rule takes its velocity `L'` to `γ' s`.
+  have hchain := mfderiv_comp_apply s (ManifoldTotalSpace.mdifferentiableAt_proj (L s))
+    (hA.mdifferentiable_horizontalLift hγ hp₀ s) 1
+  rw [show proj G P ∘ L = γ from funext (hA.proj_horizontalLift hγ hp₀)] at hchain
+  set L' : TangentSpace (IB.prod IG) p₀ := mfderiv 𝓘(ℝ, ℝ) (IB.prod IG) L s 1
+  have hL : L' ∈ horizontalDistribution A p₀ := by
+    have h := (hA.isHorizontalMap_horizontalLift hγ hp₀).mfderiv_mem s 1
+    rw [hA.horizontalLift_self hγ hp₀] at h
+    exact h
+  exact hA.eq_of_mem_horizontalDistribution_of_mfderiv_proj_eq hL hv
+    ((hchain.trans (by rw [hL0])).symm.trans hγv)
+
 /-- **Composition of parallel transports.** Lifting again from the value of a horizontal lift at
 time `t` gives the same horizontal lift: transport from `s` to `t` followed by transport from `t`
 to `u` is transport from `s` to `u`. In particular transport from `t` back to `s` inverts transport
@@ -487,7 +511,7 @@ private theorem horizontalLift_comp_eq_of_comp_eq_const (hA : IsConnectionForm A
 
 /-- **Transport along a path at rest.** If a `C²` path rests at a point from time `a` on, its
 horizontal lift is constant from time `a` on. -/
-theorem horizontalLift_eq_of_forall_le (hA : IsConnectionForm A)
+theorem horizontalLift_eq_of_forall_ge (hA : IsConnectionForm A)
     (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ) (hp₀ : proj G P p₀ = γ s) {a : ℝ} {b : B}
     (hb : ∀ t, a ≤ t → γ t = b) {t : ℝ} (ht : a ≤ t) :
     horizontalLift A γ s p₀ t = horizontalLift A γ s p₀ a := by
@@ -500,7 +524,7 @@ theorem horizontalLift_eq_of_forall_le (hA : IsConnectionForm A)
 
 /-- **Transport along a path at rest.** If a `C²` path rests at a point up to time `a`, its
 horizontal lift is constant up to time `a`. -/
-theorem horizontalLift_eq_of_forall_ge (hA : IsConnectionForm A)
+theorem horizontalLift_eq_of_forall_le (hA : IsConnectionForm A)
     (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ) (hp₀ : proj G P p₀ = γ s) {a : ℝ} {b : B}
     (hb : ∀ t ≤ a, γ t = b) {t : ℝ} (ht : t ≤ a) :
     horizontalLift A γ s p₀ t = horizontalLift A γ s p₀ a := by
@@ -555,7 +579,7 @@ theorem horizontalLift_curveConcat (hA : IsConnectionForm A) {γ₁ γ₂ : ℝ 
   set z := horizontalLift A γ₁ 0 p₀ 1
   have hz : horizontalLift A δ 0 p₀ (1 / 2) = z := by
     rw [hL₁ (by norm_num : (1 / 2 : ℝ) ∈ Iio (2 / 3)), hM₁, comp_apply, mul_zero]
-    exact hA.horizontalLift_eq_of_forall_le hγ₁ hp₀ h₁ (by norm_num)
+    exact hA.horizontalLift_eq_of_forall_ge hγ₁ hp₀ h₁ (by norm_num)
   -- After time `1/3`, `δ` is `γ₂` at triple speed, shifted, and its lift is the lift of that path
   -- through `z` at time `1/2`.
   have hφ₂ : ContDiff ℝ 2 fun u : ℝ ↦ 3 * u - 2 := by fun_prop
@@ -572,7 +596,7 @@ theorem horizontalLift_curveConcat (hA : IsConnectionForm A) {γ₁ γ₂ : ℝ 
   -- Transport along `γ₂` from time `-1/2` agrees with transport from time `0`, where it rests.
   have hpz' : proj G P z = γ₂ (-1 / 2) := by rw [hpz]; norm_num
   have hz₀ : horizontalLift A γ₂ (-1 / 2) z 0 = z := by
-    rw [← hA.horizontalLift_eq_of_forall_ge hγ₂ hpz' h₂ (by norm_num : (-1 / 2 : ℝ) ≤ 0),
+    rw [← hA.horizontalLift_eq_of_forall_le hγ₂ hpz' h₂ (by norm_num : (-1 / 2 : ℝ) ≤ 0),
       hA.horizontalLift_self hγ₂ hpz']
   rw [hL₂ (by norm_num : (1 : ℝ) ∈ Ioi (1 / 3)), hM₂, comp_apply,
     show (3 : ℝ) * (1 / 2) - 2 = -1 / 2 by norm_num, show (3 : ℝ) * 1 - 2 = 1 by norm_num,
