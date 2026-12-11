@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors, Otis Chodosh
+Authors: The Tau Ceti contributors, Otis Chodosh, Giada Franz
 -/
 module
 
@@ -24,6 +24,9 @@ derivative for any tangent connection. The scalar Hessian identities specialize 
 Levi-Civita connection of the base metric.
 
 These identities build on an original local formalization by Otis Chodosh.
+The evaluated formula
+`CovariantDerivative.secondCovariantDerivative_endomorphism_apply` follows Giada Franz's formula in
+[ColdingMinicozziTheory](https://github.com/riccardobrasca/ColdingMinicozziTheory/commit/2452523ae50749471b5ca4c5b102e9bb66f26298).
 -/
 
 public noncomputable section
@@ -47,6 +50,22 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {A B : Π x : M, V x →L[ℝ] V x}
 
 variable (cov : CovariantDerivative I F V) [ContMDiffCovariantDerivative cov ∞]
+
+/-- The second covariant derivative of an endomorphism field evaluated on a smooth tangent
+field and bundle section, for any bundle connection and tangent connection. -/
+theorem secondCovariantDerivative_endomorphism_apply
+    (covT : CovariantDerivative I E (TangentSpace I : M → Type _))
+    (hA : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] F)) ∞
+      (fun y ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun z ↦ V z →L[ℝ] V z) y (A y)))
+    {Y : Π y : M, TangentSpace I y} {W : Π y : M, V y}
+    (hY : CMDiff ∞ (T% Y)) (hW : CMDiff ∞ (T% W))
+    (x : M) (u : TangentSpace I x) :
+    ((cov.hom cov).secondCovariantDerivative covT A x u (Y x)) (W x) =
+      cov (fun y ↦ cov.hom cov A y (Y y) (W y)) x u -
+        cov.hom cov A x (Y x) (cov W x u) - cov.hom cov A x (covT Y x u) (W x) := by
+  have hB := ((cov.hom cov).contMDiff_apply hY hA).mdifferentiable (by simp) x
+  rw [secondCovariantDerivative_apply (cov.hom cov) covT hA x hY, _root_.sub_apply,
+    hom_apply cov cov hB (hW.mdifferentiable (by simp) x)]
 
 /-- Fibrewise trace intertwines the second covariant derivative on endomorphisms with the
 second covariant derivative on the trivial line, for any tangent connection. -/
