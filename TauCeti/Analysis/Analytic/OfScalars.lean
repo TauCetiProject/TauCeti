@@ -169,6 +169,25 @@ theorem changeOriginSeries_ofScalars_apply {𝕂 R : Type*} [NontriviallyNormedF
   simp_rw [hx]
   rw [Finset.sum_const, Finset.card_univ, Fintype.card_finset_len, Fintype.card_fin]
 
+/-- Inside the ball of convergence of a scalar series, the binomially weighted coefficient
+series sums to the corresponding coefficient after changing the origin to `y`. -/
+theorem _root_.TauCeti.hasSum_choose_mul_mul_pow_changeOrigin_ofScalars
+    {𝕂 : Type*} [NontriviallyNormedField 𝕂] [CompleteSpace 𝕂] {c : ℕ → 𝕂} {y : 𝕂}
+    (hy : ‖y‖ₑ < (ofScalars 𝕂 c).radius) (k : ℕ) :
+    HasSum (fun n ↦ (n.choose k : 𝕂) * c n * y ^ (n - k))
+      ((ofScalars 𝕂 c).changeOrigin y k fun _ ↦ 1) := by
+  have hsum := ContinuousMultilinearMap.hasSum_eval
+    (((ofScalars 𝕂 c).hasFPowerSeriesOnBall_changeOrigin k (pos_of_gt hy)).hasSum
+      (mem_eball_zero_iff.mpr hy)) fun _ ↦ (1 : 𝕂)
+  rw [zero_add] at hsum
+  -- Reindex along `l ↦ l + k`; the binomial coefficient vanishes at indices below `k`.
+  refine ((add_left_injective k).hasSum_iff fun n hn ↦ ?_).mp (hsum.congr_fun fun l ↦ ?_)
+  · simp [Nat.choose_eq_zero_of_lt (not_le.mp fun h ↦ hn ⟨n - k, Nat.sub_add_cancel h⟩)]
+  · simp only [Function.comp_apply, changeOriginSeries_ofScalars_apply,
+      Nat.add_sub_cancel, nsmul_eq_mul, smul_eq_mul, one_pow, mul_one]
+    rw [add_comm l k, Nat.choose_symm_add]
+    ring
+
 /-- Inside its ball of convergence, the iterated derivatives of a scalar power series are
 given by the termwise differentiated series. -/
 theorem _root_.HasFPowerSeriesOnBall.iteratedDeriv_eq_tsum_descFactorial_mul_pow
@@ -182,20 +201,12 @@ theorem _root_.HasFPowerSeriesOnBall.iteratedDeriv_eq_tsum_descFactorial_mul_pow
   have hderiv : iteratedDeriv n f y = (n.factorial : 𝕂) * p.changeOrigin y n fun _ ↦ 1 := by
     rw [iteratedDeriv_eq_iteratedFDeriv]
     simpa only [zero_add, nsmul_eq_mul] using ((hf.changeOrigin hy).factorial_smul 1 n).symm
-  have hsum := ContinuousMultilinearMap.hasSum_eval
-    ((p.hasFPowerSeriesOnBall_changeOrigin n (hf.r_pos.trans_le hf.r_le)).hasSum
-      (mem_eball_zero_iff.mpr (hy.trans_le hf.r_le))) fun _ ↦ (1 : 𝕂)
-  rw [zero_add] at hsum
-  -- reindex along `l ↦ l + n`: the terms with `k < n` vanish since `k.descFactorial n = 0`
+  have hsum := TauCeti.hasSum_choose_mul_mul_pow_changeOrigin_ofScalars
+    (hy.trans_le hf.r_le) n
   rw [hderiv]
-  refine (((add_left_injective n).hasSum_iff fun k hk ↦ ?_).mp
-    ((hsum.mul_left _).congr_fun fun l ↦ ?_)).tsum_eq.symm
-  · simp [Nat.descFactorial_eq_zero_iff_lt.mpr (not_le.mp fun h ↦ hk ⟨k - n, Nat.sub_add_cancel h⟩)]
-  · simp only [Function.comp_apply, p, changeOriginSeries_ofScalars_apply, add_comm l n,
-      Nat.add_sub_cancel_left, Nat.descFactorial_eq_factorial_mul_choose, Nat.cast_mul,
-      nsmul_eq_mul, smul_eq_mul, one_pow, mul_one]
-    rw [Nat.choose_symm_add]
-    ring
+  refine ((hsum.mul_left (n.factorial : 𝕂)).congr_fun fun k ↦ ?_).tsum_eq.symm
+  simp only [Nat.descFactorial_eq_factorial_mul_choose, Nat.cast_mul]
+  ring
 
 /-- The iterated derivatives at zero of the sum of a scalar formal multilinear series over a
 complete nontrivially normed field recover its coefficients, up to the factorial normalization. -/
@@ -469,20 +480,9 @@ theorem hasFPowerSeriesOnBall_ofScalars_tsum_choose {a : ℕ → ℝ} {x : ℝ}
   rw [← ofScalars_coeff (p.changeOrigin x)]
   congr 1
   funext k
-  have hsum := ContinuousMultilinearMap.hasSum_eval
-    ((p.hasFPowerSeriesOnBall_changeOrigin k hr).hasSum
-      (mem_eball_zero_iff.mpr (hxn ▸ hxR : (‖(x : ℂ)‖₊ : ℝ≥0∞) < p.radius))) fun _ ↦ (1 : ℂ)
-  rw [zero_add] at hsum
-  -- reindex along `l ↦ l + k`: the terms with `n < k` vanish since `n.choose k = 0`
-  have hf : HasSum (fun n ↦ (((n.choose k : ℝ) * a n * x ^ (n - k) : ℝ) : ℂ))
-      (p.changeOrigin x k fun _ ↦ 1) := by
-    refine ((add_left_injective k).hasSum_iff fun n hn ↦ ?_).mp (hsum.congr_fun fun l ↦ ?_)
-    · simp [Nat.choose_eq_zero_of_lt (not_le.mp fun h ↦ hn ⟨n - k, Nat.sub_add_cancel h⟩)]
-    · simp only [Function.comp_apply, p, changeOriginSeries_ofScalars_apply,
-        Nat.add_sub_cancel, nsmul_eq_mul, smul_eq_mul, one_pow, mul_one]
-      rw [add_comm l k, Nat.choose_symm_add]
-      push_cast
-      ring
+  have hf := hasSum_choose_mul_mul_pow_changeOrigin_ofScalars
+    (c := fun n ↦ (a n : ℂ)) (y := (x : ℂ)) (by rwa [eNorm_eq_nnNorm, hxn]) k
+  simp only [← Complex.ofReal_natCast, ← Complex.ofReal_pow, ← Complex.ofReal_mul] at hf
   rw [Complex.ofReal_tsum, hf.tsum_eq, coeff, Pi.one_def]
 
 end RealCoefficients
