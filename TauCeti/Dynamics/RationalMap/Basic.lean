@@ -36,6 +36,7 @@ maps `0` and `∞` both give the rational function `0`, since `1 / 0 = 0` in `K(
 
 * `TauCeti.RationalMap K`: the rational self-maps of `ℙ¹` over `K`.
 * `TauCeti.RationalMap.mk F`: the map with homogeneous lift `F`.
+* `TauCeti.RationalMap.lift`: a scaling-invariant function of lifts, descended to maps.
 * `TauCeti.RationalMap.degree`: the degree of a map.
 * The `Monoid` structure given by composition of lifts.
 * `TauCeti.RationalMap.ofPolynomial p`: the polynomial map `z ↦ p(z)`.
@@ -90,6 +91,18 @@ theorem ind {motive : RationalMap K → Prop} (mk : ∀ d (F : HomogeneousLift K
     (f : RationalMap K) : motive f :=
   Quotient.ind (fun F ↦ mk F.1 F.2) f
 
+/-- The **universal property** of rational maps: a function of homogeneous lifts of all degrees
+that is invariant under scaling by `Kˣ` descends to rational maps. -/
+noncomputable def lift {α : Sort*} (φ : ∀ d, HomogeneousLift K d → α)
+    (h : ∀ d (c : Kˣ) (F : HomogeneousLift K d), φ d (c • F) = φ d F) : RationalMap K → α :=
+  Quotient.lift (fun F ↦ φ F.1 F.2) (by rintro _ ⟨d, F⟩ ⟨c, rfl⟩; exact h d c F)
+
+@[simp]
+theorem lift_mk {α : Sort*} (φ : ∀ d, HomogeneousLift K d → α)
+    (h : ∀ d (c : Kˣ) (F : HomogeneousLift K d), φ d (c • F) = φ d F) (F : HomogeneousLift K d) :
+    lift φ h (mk F) = φ d F :=
+  (rfl)
+
 /-- Two homogeneous lifts of the same degree define the same rational map exactly when they
 differ by a nonzero constant. -/
 theorem mk_eq_mk_iff {F G : HomogeneousLift K d} : mk F = mk G ↔ ∃ c : Kˣ, c • F = G := by
@@ -116,7 +129,7 @@ theorem mk_eq_mk_of_forms_eq {F : HomogeneousLift K d} {G : HomogeneousLift K e}
 
 /-- The **degree** of a rational map: the common degree of the forms of its lifts. -/
 noncomputable def degree : RationalMap K → ℕ :=
-  Quotient.lift (fun F ↦ F.1) (by rintro _ ⟨d, F⟩ ⟨c, rfl⟩; rfl)
+  lift (fun d _ ↦ d) fun _ _ _ ↦ rfl
 
 @[simp]
 theorem degree_mk (F : HomogeneousLift K d) : (mk F).degree = d :=
@@ -193,6 +206,12 @@ map `0`. -/
 noncomputable def ofPolynomial (p : K[X]) : RationalMap K :=
   mk (HomogeneousLift.ofPolynomial p)
 
+/-- The polynomial map `z ↦ p(z)` is the class of the lift
+`TauCeti.HomogeneousLift.ofPolynomial p`. -/
+@[simp]
+theorem mk_ofPolynomial (p : K[X]) : mk (HomogeneousLift.ofPolynomial p) = ofPolynomial p :=
+  (rfl)
+
 /-- The polynomial map `z ↦ p(z)` has degree `natDegree p`. -/
 @[simp]
 theorem degree_ofPolynomial (p : K[X]) : (ofPolynomial p).degree = p.natDegree :=
@@ -222,19 +241,15 @@ theorem ofPolynomial_X : ofPolynomial (Polynomial.X : K[X]) = 1 := by
 
 /-! ### The rational function of a map -/
 
-/-- The value `F₀(X, 1) / F₁(X, 1)` in `K(X)` of a homogeneous lift, which only depends on its
-class. -/
-private noncomputable def liftToRatFunc (F : Σ d, HomogeneousLift K d) : RatFunc K :=
-  RatFunc.mk (aeval ![Polynomial.X, 1] (F.2.forms 0)) (aeval ![Polynomial.X, 1] (F.2.forms 1))
-
 /-- The **rational function** `F₀(X, 1) / F₁(X, 1) ∈ K(X)` of a rational map with lift `F`. It
 determines maps of positive degree (`TauCeti.RationalMap.injOn_toRatFunc`); the constant map `∞`
 gives `1 / 0 = 0`, as does the constant map `0`. -/
 noncomputable def toRatFunc : RationalMap K → RatFunc K :=
-  Quotient.lift liftToRatFunc <| by
-    rintro _ ⟨d, F⟩ ⟨c, rfl⟩
+  lift (fun _ F ↦ RatFunc.mk (aeval ![Polynomial.X, 1] (F.forms 0))
+      (aeval ![Polynomial.X, 1] (F.forms 1))) <| by
+    intro d c F
     have hc : algebraMap K[X] (RatFunc K) (Polynomial.C (c : K)) ≠ 0 := by simp
-    simp only [liftToRatFunc, RatFunc.mk_eq_div, Sigma.smul_mk, HomogeneousLift.forms_smul,
+    simp only [RatFunc.mk_eq_div, HomogeneousLift.forms_smul,
       Pi.smul_apply, smul_eq_C_mul, map_mul, aeval_C, Polynomial.algebraMap_eq]
     exact mul_div_mul_left _ _ hc
 
