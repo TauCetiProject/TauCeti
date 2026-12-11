@@ -261,8 +261,7 @@ private theorem prod_stages_apply {t n : ℕ} (hn : n ≤ t) (i j : ZMod (2 ^ t)
         else 0 := by
   induction n generalizing i j with
   | zero =>
-    have h0 : bitReverse 0 i.val = 0 := Nat.lt_one_iff.1 (by simpa using bitReverse_lt 0 i.val)
-    simp [Matrix.one_apply, (ZMod.val_injective _).eq_iff, h0, expNeg_zero]
+    simp [Matrix.one_apply, (ZMod.val_injective _).eq_iff, expNeg_zero]
   | succ n ih =>
     rw [prod_flatMap_range_succ, Matrix.mul_apply, twiddleMatrix_succ_eq_diagonal]
     simp only [mul_diagonal, ih (by omega : n ≤ t), butterflyMatrix_apply, Nat.add_sub_cancel,
