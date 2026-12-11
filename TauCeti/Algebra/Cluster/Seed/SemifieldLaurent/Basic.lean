@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Cluster.Seed.Classical
+public import TauCeti.Algebra.Cluster.Seed.ClusterLaurentExpansion
 public import TauCeti.Algebra.Cluster.Seed.Separation
 
 /-!
@@ -24,8 +25,8 @@ expansion of that coordinate
 `LaurentRing ℤ[P] K` these representatives satisfy the normalized binomial exchange relation
 along every mutation word (`ExchangeMatrix.normalizedLaurent_append_singleton_mul`).
 
-Laurent containment itself needs no such restriction: for generating seeds over `ℤ[P]` with
-arbitrary frozen rows it is `Seed.IsGenerating.clusterAlgebra_le_chartAlgebra_univ`.
+Laurent containment itself needs no such restriction: for every seed over `ℤ[P]` with arbitrary
+frozen rows it is `Seed.clusterAlgebra_le_chartAlgebra_of_commRing`.
 
 ## References
 
@@ -71,7 +72,7 @@ theorem IsMutationWord.laurentChart_normalizedLaurent
 
 /-- In the initial chart of a generating normalized binomial seed over `ℤ[P]` without frozen
 variables, the cluster Laurent expansion of a reached coordinate is `B.normalizedLaurent y w j`.
-The chart containment is supplied by `IsGenerating.clusterAlgebra_le_chartAlgebra_univ`. -/
+The chart containment is supplied by `clusterAlgebra_le_chartAlgebra_of_commRing`. -/
 theorem IsMutationWord.clusterLaurentExpansion_coordinate_eq_normalizedLaurent
     {B : ExchangeMatrix (Function.Embedding.refl K)} {y : K → P}
     {s t : Seed (CoefficientSystem.ofCoefficientSemifield
@@ -79,7 +80,8 @@ theorem IsMutationWord.clusterLaurentExpansion_coordinate_eq_normalizedLaurent
     {w : List K} (hs : s.IsGenerating) (hstate : s.state = ExchangeData.ofNormalizedBinomials B y)
     (h : s.IsMutationWord w t) (S : Set {i : K // i ∉ Set.range (Function.Embedding.refl K)})
     (j : K) :
-    s.clusterLaurentExpansion S (hs.clusterAlgebra_le_chartAlgebra_univ S)
+    s.clusterLaurentExpansion S
+        ((s.clusterAlgebra_le_chartAlgebra_of_commRing S).trans (s.chartAlgebra_mono S.subset_univ))
         ⟨_, coordinate_mem_clusterAlgebra h.reachable S j⟩ =
       B.normalizedLaurent y w j :=
   s.clusterLaurentExpansion_eq_of_laurentChart_eq S _

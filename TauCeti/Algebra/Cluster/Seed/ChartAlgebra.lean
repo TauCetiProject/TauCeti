@@ -213,13 +213,6 @@ theorem chartAlgebra_mono (s : Seed c row u B)
   (s.chartAlgebra_le_iff S _).mpr ⟨s.coordinate_mem_chartAlgebra T,
     s.inv_mutable_mem_chartAlgebra T, fun j hj ↦ s.inv_frozen_mem_chartAlgebra T j (hST hj)⟩
 
-/-- Without frozen coordinates (`row` surjective), every frozen-inverse selection gives the
-full-inversion chart algebra. -/
-theorem chartAlgebra_eq_chartAlgebra_univ_of_surjective (s : Seed c row u B)
-    (hrow : Function.Surjective row) (S : Set {i : I // i ∉ Set.range row}) :
-    s.chartAlgebra S = s.chartAlgebra Set.univ := by
-  rw [Set.eq_univ_of_forall (s := S) fun j ↦ (j.property (hrow j.val)).elim]
-
 /-- Ambient transport maps precisely the generated chart algebra. -/
 @[simp]
 theorem chartAlgebra_map (s : Seed c row u B)

@@ -127,7 +127,7 @@ open scoped TensorProduct
 
 /-- When the universal `ℤ[P]`-seed `sP` is generating over a commutative ring `F`, the base-change
 homomorphism `baseChangeClusterAlgebraOfRealization` is surjective. Its Laurent containment
-hypothesis is then `IsGenerating.clusterAlgebra_le_chartAlgebra_univ`. -/
+hypothesis is supplied by `clusterAlgebra_le_chartAlgebra_of_commRing`. -/
 theorem baseChangeClusterAlgebraOfRealization_surjective
     {P I K F C E : Type*} [CoefficientSemifield P]
     [Fintype I] [DecidableEq I] [DecidableEq K] {row : K ↪ I}
@@ -144,8 +144,10 @@ theorem baseChangeClusterAlgebraOfRealization_surjective
     (hstateC : sC.state = ExchangeData.ofNormalizedBinomials B y)
     (S : Set {i : I // i ∉ Set.range row}) :
     Function.Surjective (baseChangeClusterAlgebraOfRealization φ hφ sP sC hstateP hsC haC hstateC
-      S (hsP.clusterAlgebra_le_chartAlgebra_univ S)) := by
-  let hleP := hsP.clusterAlgebra_le_chartAlgebra_univ S
+      S ((sP.clusterAlgebra_le_chartAlgebra_of_commRing S).trans
+        (sP.chartAlgebra_mono S.subset_univ))) := by
+  let hleP := (sP.clusterAlgebra_le_chartAlgebra_of_commRing S).trans
+    (sP.chartAlgebra_mono S.subset_univ)
   let bc := baseChangeClusterAlgebraOfRealization φ hφ sP sC hstateP hsC haC hstateC S hleP
   let T : Subalgebra C E := bc.range.map (sC.clusterAlgebra S).val
   have hle : sC.clusterAlgebra S ≤ T := by

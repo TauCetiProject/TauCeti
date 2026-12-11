@@ -7,8 +7,10 @@ module
 
 public import TauCeti.Algebra.Cluster.Laurent.FrozenOrder
 public import TauCeti.Algebra.Cluster.Laurent.Specialization
-public import TauCeti.Algebra.Cluster.Seed.ClusterLaurentExpansion
+public import TauCeti.Algebra.Cluster.Seed.Laurent.Classical
+public import TauCeti.Algebra.Cluster.Seed.Regular
 public import TauCeti.Algebra.Cluster.YSeed.Principal.Point
+public import TauCeti.Algebra.MonoidAlgebra.MapRingHom
 public import TauCeti.Algebra.MvPolynomial.Laurent.Sum
 
 import Mathlib.Data.Rat.Cast.CharZero
@@ -24,10 +26,10 @@ the form by zero (`Seed.withZeroForm`) yields an isomorphic mutation tree and id
 cluster variables, cluster algebras, upper cluster algebras, and upper bounds of any two seeds
 sharing the same exchange data and Laurent chart.
 
-Over a division ring (and in particular a field), every reachable coordinate of a classical seed
-has a unique finite expansion in the initial Laurent ring (`Seed.classicalLaurentExpansion`),
-invariant under injective ambient extensions. For a geometric binary seed over `ℤ` in the
-polynomial fraction field (`Seed.classicalBinary`), the reachable mutable coordinates agree with
+The classical Laurent expansion `Seed.classicalLaurentExpansion` of reachable coordinates, with
+nonnegative frozen exponents, is imported from `TauCeti.Algebra.Cluster.Seed.Laurent.Classical`;
+this file applies it to the binary and principal seeds. For a geometric binary seed over `ℤ` in
+the polynomial fraction field (`Seed.classicalBinary`), the reachable mutable coordinates agree with
 the subtraction-free geometric coordinates of `YSeed.subtractionFreeCoordinate`. Specializing to
 the principal extension gives `Seed.classicalPrincipal` and the unique integral Laurent
 representatives `ExchangeMatrix.principalLaurent`, which are polynomial in the principal
@@ -38,12 +40,6 @@ coefficient variables of `principalLaurent` to `y : K → P` and dividing by the
 F-polynomial value gives the formal normalized representative
 `ExchangeMatrix.normalizedLaurent B y w j` over `ℤ[P]`, compatible with coefficient-semifield
 homomorphisms (`ExchangeMatrix.mapRingHom_normalizedLaurent`).
-
-For a binary seed over `ℤ` in an arbitrary field, with arbitrary frozen rows, every reachable
-coordinate has a unique integral Laurent expansion in the initial chart with nonnegative frozen
-exponents (`Seed.existsUnique_laurentExpansion_of_isBinary`, and in `Finsupp` form
-`Seed.exists_laurentExpansion_of_isBinary`); hence `A_S ≤ U_S` for every frozen inverse set `S`
-(`Seed.clusterAlgebra_le_upperClusterAlgebra_of_isBinary`).
 
 ## References
 
@@ -283,87 +279,6 @@ theorem upperBound_eq_of_state_eq_of_laurentChart_eq {s₁ s₂ : Seed c row 1 B
     withZeroForm_eq_of_state_eq_of_laurentChart_eq hstate hchart]
 
 end FormIndependence
-
-section DivisionRingLaurent
-
-variable {𝕂 R I K D : Type*} [CommMonoidWithZero 𝕂] [CommRing R] [Fintype I]
-  [DecidableEq I] [DecidableEq K] {c : CoefficientSystem 𝕂 R} {row : K ↪ I}
-  [DivisionRing D] [Algebra R D]
-
-/-- Every coordinate of a reachable classical seed in a division ring has a unique finite
-expansion in the initial Laurent ring. -/
-theorem existsUnique_laurentChart_eq (s : Seed c row 1 D) {t : Seed c row 1 D}
-    (ht : s.Reachable t) (i : I) :
-    ∃! p : LaurentRing R I, s.laurentChart p = (t.chart.monomial (Finsupp.single i 1) : D) := by
-  let e := QuantumTorus.untwistedEquiv (R := R) (L := I →₀ ℤ) (1 : Rˣ) s.form
-    (fun _ _ ↦ one_zpow _)
-  have he (q : QuantumTorus R (I →₀ ℤ) 1 s.form) : s.laurentChart (e q) = s.chart.eval q := by
-    rw [laurentChart_eq_untwistedEquiv, BasedChart.untwistedEquiv_apply, AlgHom.comp_apply,
-      AlgEquiv.toAlgHom_apply, e.symm_apply_apply]
-  obtain ⟨q, hq, huniq⟩ := s.existsUnique_monomial_laurentExpansion ht (a := Finsupp.single i 1)
-    (fun k ↦ by rw [Finsupp.single_apply]; split <;> decide)
-  refine ⟨e q, (he q).trans hq, fun p hp ↦ ?_⟩
-  rw [← e.apply_symm_apply p]
-  exact congrArg e (huniq (e.symm p) ((he (e.symm p)).symm.trans (by simpa using hp)))
-
-/-- The unique finite Laurent representative of a reachable coordinate in the initial classical
-chart. -/
-def classicalLaurentExpansion (s : Seed c row 1 D) {t : Seed c row 1 D}
-    (ht : s.Reachable t) (i : I) : LaurentRing R I :=
-  (s.existsUnique_laurentChart_eq ht i).choose
-
-/-- Evaluating the classical Laurent expansion recovers the reachable coordinate. -/
-@[simp]
-theorem laurentChart_classicalLaurentExpansion (s : Seed c row 1 D) {t : Seed c row 1 D}
-    (ht : s.Reachable t) (i : I) :
-    s.laurentChart (s.classicalLaurentExpansion ht i) =
-      (t.chart.monomial (Finsupp.single i 1) : D) :=
-  (s.existsUnique_laurentChart_eq ht i).choose_spec.1
-
-/-- The classical Laurent expansion is uniquely determined by evaluating to the coordinate. -/
-theorem classicalLaurentExpansion_unique (s : Seed c row 1 D) {t : Seed c row 1 D}
-    (ht : s.Reachable t) (i : I) {p : LaurentRing R I}
-    (hp : s.laurentChart p = (t.chart.monomial (Finsupp.single i 1) : D)) :
-    p = s.classicalLaurentExpansion ht i :=
-  s.laurentChart_injective (hp.trans (s.laurentChart_classicalLaurentExpansion ht i).symm)
-
-/-- In its own chart, an initial coordinate expands to the corresponding Laurent variable. -/
-@[simp]
-theorem classicalLaurentExpansion_refl (s : Seed c row 1 D) (i : I) :
-    s.classicalLaurentExpansion (.refl s) i = LaurentRing.X i := by
-  symm
-  exact s.classicalLaurentExpansion_unique (.refl s) i (s.laurentChart_X i)
-
-/-- Transporting a classical seed along an injective ambient algebra map preserves all Laurent
-representatives of reachable coordinates. -/
-@[simp]
-theorem classicalLaurentExpansion_map {D' : Type*} [DivisionRing D'] [Algebra R D']
-    (s : Seed c row 1 D) {t : Seed c row 1 D} (ht : s.Reachable t) (i : I)
-    (f : D →ₐ[R] D') (hf : Function.Injective f) :
-    (s.map f hf).classicalLaurentExpansion (ht.map f hf) i =
-      s.classicalLaurentExpansion ht i := by
-  symm
-  apply (s.map f hf).classicalLaurentExpansion_unique (ht.map f hf) i
-  have hcomp : (s.map f hf).laurentChart = f.comp s.laurentChart := by
-    apply LaurentRing.algHom_ext
-    intro j
-    simp only [laurentChart_X, AlgHom.comp_apply, map_monomial, Units.coe_map,
-      AlgHom.coe_toMonoidHom]
-  simp only [hcomp, AlgHom.comp_apply, s.laurentChart_classicalLaurentExpansion ht i,
-    map_monomial, Units.coe_map, AlgHom.coe_toMonoidHom]
-
-/-- Equal initial and target Laurent charts give equal Laurent expansions. -/
-theorem classicalLaurentExpansion_eq_of_laurentChart_eq
-    {s₁ s₂ t₁ t₂ : Seed c row 1 D} (ht₁ : s₁.Reachable t₁) (ht₂ : s₂.Reachable t₂)
-    (hchart_s : s₁.laurentChart = s₂.laurentChart)
-    (hchart_t : t₁.laurentChart = t₂.laurentChart) (i : I) :
-    s₁.classicalLaurentExpansion ht₁ i = s₂.classicalLaurentExpansion ht₂ i := by
-  apply s₁.laurentChart_injective
-  rw [s₁.laurentChart_classicalLaurentExpansion, hchart_s,
-    s₂.laurentChart_classicalLaurentExpansion]
-  exact congrArg Units.val (monomial_eq_of_laurentChart_eq hchart_t (Finsupp.single i 1))
-
-end DivisionRingLaurent
 
 section ClassicalBinary
 
@@ -644,10 +559,8 @@ theorem existsUnique_laurent_eq_subtractionFreeCoordinate {J : Type*} [Finite J]
     rw [← laurentChart_classicalBinary B,
       (classicalBinary B).laurentChart_classicalLaurentExpansion ht.reachable (Sum.inl j),
       ht.coordinate_classicalBinary_eq_toFractionRing j]
-  have hpart := (B.toTropicalYSeed
-    B.hasFiniteFrozenColumnSupport_of_finite).mem_partiallyLaurent_of_eq_subtractionFreeCoordinate
-      w j (QsfZero.algebraMap_eq_toLaurentFractionRing_of_toPolynomialFractionRing_eq hp)
-  exact ⟨p, ⟨hp, hpart⟩, fun q ⟨hq, _⟩ ↦
+  exact ⟨p, ⟨hp, (classicalBinary B).classicalLaurentExpansion_mem_partiallyLaurent ht.reachable
+    (Sum.inl j)⟩, fun q ⟨hq, _⟩ ↦
     LaurentRing.toPolynomialFractionRing_injective (hq.trans hp.symm)⟩
 
 end ClassicalBinary
@@ -769,10 +682,8 @@ theorem algebraMap_principalLaurent (B : ExchangeMatrix (Function.Embedding.refl
 /-- Every `principalLaurent` has nonnegative exponents in the principal coefficient variables. -/
 theorem principalLaurent_mem_partiallyLaurent (B : ExchangeMatrix (Function.Embedding.refl K))
     (w : List K) (j : K) :
-    B.principalLaurent w j ∈ LaurentRing.partiallyLaurent ℤ (Set.range Sum.inl) := by
-  apply B.principalYSeed.mem_partiallyLaurent_of_eq_subtractionFreeCoordinate w j
-  rw [principalYSeed_subtractionFreeCoordinate]
-  exact B.algebraMap_principalLaurent w j
+    B.principalLaurent w j ∈ LaurentRing.partiallyLaurent ℤ (Set.range Sum.inl) :=
+  (Seed.classicalPrincipal B).classicalLaurentExpansion_mem_partiallyLaurent _ (Sum.inl j)
 
 /-- Before any mutations, `principalLaurent` is the initial mutable variable. -/
 @[simp]
@@ -913,160 +824,6 @@ theorem IsMutationWord.coordinate_classicalPrincipal_eq {K : Type*} [Fintype K] 
   rw [ExchangeMatrix.toPolynomialFractionRing_principalLaurent,
     h.coordinate_classicalBinary_eq_toFractionRing j,
     B.toTropicalYSeed_principalExtension, ExchangeMatrix.principalYSeed_subtractionFreeCoordinate]
-
-section GeometricBinary
-
-private theorem exists_algHom_classicalBinary_map_eq
-    {K J F : Type*} [Fintype K] [DecidableEq K] [Fintype J] [DecidableEq J] [Field F]
-    (s : Seed (CoefficientSystem.trivial ℤ) (Function.Embedding.inl : K ↪ K ⊕ J) 1 F)
-    (hs : s.state.IsBinary) (hform : s.form = 0) :
-    ∃ (φ : FractionRing (MvPolynomial (K ⊕ J) ℤ) →ₐ[ℤ] F) (hφ : Function.Injective φ),
-      φ.comp LaurentRing.toPolynomialFractionRing = s.laurentChart ∧
-        (classicalBinary s.state.exchange).map φ hφ = s := by
-  let : Algebra (LaurentRing ℤ (K ⊕ J)) (FractionRing (MvPolynomial (K ⊕ J) ℤ)) :=
-    LaurentRing.toPolynomialFractionRing.toRingHom.toAlgebra
-  have : IsFractionRing (LaurentRing ℤ (K ⊕ J)) (FractionRing (MvPolynomial (K ⊕ J) ℤ)) :=
-    LaurentRing.isFractionRing_toPolynomialFractionRing
-  let φ : FractionRing (MvPolynomial (K ⊕ J) ℤ) →ₐ[ℤ] F :=
-    IsFractionRing.liftAlgHom s.laurentChart_injective
-  have hφ_comp : φ.comp LaurentRing.toPolynomialFractionRing = s.laurentChart :=
-    LaurentRing.algHom_ext fun a ↦ IsFractionRing.lift_algebraMap
-      (K := FractionRing (MvPolynomial (K ⊕ J) ℤ)) (g := s.laurentChart.toRingHom)
-      s.laurentChart_injective (LaurentRing.X a)
-  refine ⟨φ, φ.toRingHom.injective, hφ_comp, Seed.ext
-    (ExchangeData.ext (by simp) (funext fun k ↦ by simp [hs.apply k])) (by simp [hform])
-    fun a ↦ Units.ext ?_⟩
-  have he : φ (LaurentRing.toPolynomialFractionRing (AddMonoidAlgebra.single a 1)) =
-      (s.chart.monomial a : F) := by
-    simpa only [AlgHom.comp_apply, laurentChart_single, one_smul] using
-      AlgHom.congr_fun hφ_comp (AddMonoidAlgebra.single a 1)
-  have hmon : ((classicalBinary s.state.exchange).chart.monomial a :
-      FractionRing (MvPolynomial (K ⊕ J) ℤ)) =
-      LaurentRing.toPolynomialFractionRing (AddMonoidAlgebra.single a 1) := by
-    simpa only [laurentChart_single, Algebra.smul_def, map_one, one_mul] using
-      AlgHom.congr_fun (laurentChart_classicalBinary s.state.exchange) (AddMonoidAlgebra.single a 1)
-  simp only [map_monomial, Units.coe_map, AlgHom.coe_toMonoidHom, hmon, he]
-
-private theorem existsUnique_laurentExpansion_of_isBinary_sum
-    {K J F : Type*} [Fintype K] [DecidableEq K] [Fintype J] [DecidableEq J] [Field F]
-    (s : Seed (CoefficientSystem.trivial ℤ) (Function.Embedding.inl : K ↪ K ⊕ J) 1 F)
-    (hs : s.state.IsBinary) (hform : s.form = 0)
-    {t : Seed (CoefficientSystem.trivial ℤ) (Function.Embedding.inl : K ↪ K ⊕ J) 1 F}
-    (ht : s.Reachable t) (i : K ⊕ J) :
-    ∃! p : LaurentRing ℤ (K ⊕ J),
-      p ∈ LaurentRing.partiallyLaurent ℤ (Set.range Sum.inl) ∧
-        s.laurentChart p = (t.chart.monomial (Finsupp.single i 1) : F) := by
-  obtain ⟨φ, hφ_inj, hφ_comp, hmap⟩ := exists_algHom_classicalBinary_map_eq s hs hform
-  obtain ⟨t₀, rfl, ht₀⟩ := (reachable_map_iff φ hφ_inj).mp (hmap.symm ▸ ht)
-  obtain ⟨w, hw⟩ := reachable_iff_exists_isMutationWord.mp ht₀
-  cases i with
-  | inl k =>
-    obtain ⟨p, ⟨hp_eq, hp_part⟩, _⟩ :=
-      existsUnique_laurent_eq_subtractionFreeCoordinate s.state.exchange w k
-    have hval : s.laurentChart p =
-        ((t₀.map φ hφ_inj).chart.monomial (Finsupp.single (Sum.inl k) 1) : F) := by
-      rw [← hφ_comp, AlgHom.comp_apply, hp_eq,
-        ← hw.coordinate_classicalBinary_eq_toFractionRing k]
-      simp
-    exact ⟨p, ⟨hp_part, hval⟩, fun q ⟨_, hq⟩ ↦ s.laurentChart_injective (hq.trans hval.symm)⟩
-  | inr j =>
-    have hf : (t₀.map φ hφ_inj).chart.monomial (Finsupp.single (Sum.inr j) 1) =
-        s.chart.monomial (Finsupp.single (Sum.inr j) 1) :=
-      ht.frozen_coordinate_eq (by simp)
-    refine ⟨LaurentRing.X (Sum.inr j), ⟨LaurentRing.X_mem_partiallyLaurent _, ?_⟩, fun q ⟨_, hq⟩ ↦
-      s.laurentChart_injective ?_⟩
-    · rw [hf, laurentChart_X]
-    · rw [hq, hf, laurentChart_X]
-
-variable {I K F : Type*} [Fintype I] [DecidableEq I] [DecidableEq K] {row : K ↪ I} [Field F]
-
-/-- **The geometric-type Laurent phenomenon**: every coordinate of every seed reachable from a
-binary seed over `ℤ` in a field has a unique integral Laurent expansion in the initial chart,
-with nonnegative frozen exponents. -/
-theorem existsUnique_laurentExpansion_of_isBinary
-    (s : Seed (CoefficientSystem.trivial ℤ) row 1 F) (hs : s.state.IsBinary)
-    {t : Seed (CoefficientSystem.trivial ℤ) row 1 F} (ht : s.Reachable t) (i : I) :
-    ∃! p : LaurentRing ℤ I,
-      p ∈ LaurentRing.partiallyLaurent ℤ (Set.range row) ∧
-        s.laurentChart p = (t.chart.monomial (Finsupp.single i 1) : F) := by
-  let : Fintype K := Fintype.ofInjective row row.injective
-  let eI : I ≃ K ⊕ {x : I // x ∉ Set.range row} :=
-    (Equiv.Set.sumCompl (Set.range row)).symm.trans
-      ((Equiv.ofInjective row row.injective).symm.sumCongr (Equiv.refl _))
-  have hr : ∀ k, eI (row k) =
-      (Function.Embedding.inl : K ↪ K ⊕ {x : I // x ∉ Set.range row}) ((Equiv.refl K) k) :=
-    fun k ↦ by simp [eI, Equiv.Set.sumCompl_symm_apply_of_mem (Set.mem_range_self k)]
-  let s₀ := reindex eI (Equiv.refl K) hr s.withZeroForm
-  have hs₀ : s₀.state.IsBinary := by
-    rw [reindex_state, ExchangeData.isBinary_reindex_iff]
-    simpa using hs
-  obtain ⟨p₀, ⟨hp₀_part, hp₀_val⟩, _⟩ :=
-    existsUnique_laurentExpansion_of_isBinary_sum s₀ hs₀ (by ext a b; simp [s₀])
-      (ht.withZeroForm.reindex eI (Equiv.refl K) hr) (eI i)
-  let p := LaurentRing.renameEquiv ℤ eI.symm p₀
-  have hp_val : s.laurentChart p = (t.chart.monomial (Finsupp.single i 1) : F) := by
-    have hcomp : s₀.laurentChart.comp (LaurentRing.renameEquiv ℤ eI).toAlgHom = s.laurentChart :=
-      LaurentRing.algHom_ext fun a ↦ by
-        simp [s₀, LaurentRing.renameEquiv_apply, reindex_monomial, Equiv.symm_apply_apply]
-    have h := congrArg s₀.laurentChart ((LaurentRing.renameEquiv ℤ eI).apply_symm_apply p₀)
-    rw [LaurentRing.renameEquiv_symm] at h
-    rw [← AlgEquiv.toAlgHom_apply (LaurentRing.renameEquiv ℤ eI), ← AlgHom.comp_apply, hcomp]
-      at h
-    rw [h, hp₀_val]
-    simp [reindex_monomial, Equiv.symm_apply_apply]
-  have hp_part : p ∈ LaurentRing.partiallyLaurent ℤ (Set.range row) := by
-    simp only [p, LaurentRing.renameEquiv_apply]
-    refine LaurentRing.rename_mem_partiallyLaurent ?_ hp₀_part
-    rintro _ ⟨k, rfl⟩
-    exact ⟨k, eI.symm_apply_eq.mpr (hr k).symm⟩
-  exact ⟨p, ⟨hp_part, hp_val⟩, fun q ⟨_, hq⟩ ↦ s.laurentChart_injective (hq.trans hp_val.symm)⟩
-
-/-- Every coordinate reached from a binary seed over `ℤ` in a field lies in the initial chart
-algebra for every choice of inverted frozen coordinates `S`. -/
-theorem Reachable.coordinate_mem_chartAlgebra_of_isBinary
-    (s : Seed (CoefficientSystem.trivial ℤ) row 1 F) (hs : s.state.IsBinary)
-    {t : Seed (CoefficientSystem.trivial ℤ) row 1 F} (ht : s.Reachable t)
-    (S : Set {i : I // i ∉ Set.range row}) (i : I) :
-    (t.chart.monomial (Finsupp.single i 1) : F) ∈ s.chartAlgebra S := by
-  obtain ⟨p, ⟨hp_part, hp_val⟩, _⟩ := existsUnique_laurentExpansion_of_isBinary s hs ht i
-  rw [← hp_val, laurentChart_mem_chartAlgebra_iff]
-  exact LaurentRing.partiallyLaurent_mono Set.subset_union_left hp_part
-
-/-- **The geometric-type Laurent phenomenon** (`Finsupp` form): every coordinate of every seed
-reachable from a binary seed over `ℤ` in a field has an integral Laurent expansion with
-nonnegative frozen exponents. -/
-theorem exists_laurentExpansion_of_isBinary
-    (s : Seed (CoefficientSystem.trivial ℤ) row 1 F) (hs : s.state.IsBinary)
-    {t : Seed (CoefficientSystem.trivial ℤ) row 1 F} (ht : s.Reachable t) (i : I) :
-    ∃ f : (I →₀ ℤ) →₀ ℤ,
-      (∀ m ∈ f.support, ∀ j ∉ Set.range row, 0 ≤ m j) ∧
-        f.sum (fun a r ↦ r • (s.chart.monomial a : F)) =
-          (t.chart.monomial (Finsupp.single i 1) : F) := by
-  have hmem := Reachable.coordinate_mem_chartAlgebra_of_isBinary s hs ht ∅ i
-  obtain ⟨f, ⟨hf_supp, hf_sum⟩, _⟩ := (s.mem_chartAlgebra_iff_existsUnique_expansion ∅).mp hmem
-  refine ⟨f, fun m hm j hj ↦ ?_, hf_sum⟩
-  exact (mem_chartExponents ∅).mp (hf_supp hm) j hj (Set.notMem_empty _)
-
-/-- For a geometric binary seed over `ℤ` in a field, every cluster algebra `A_S` is contained
-in the upper cluster algebra `U_S`. -/
-theorem clusterAlgebra_le_upperClusterAlgebra_of_isBinary
-    (s : Seed (CoefficientSystem.trivial ℤ) row 1 F) (hs : s.state.IsBinary)
-    (S : Set {i : I // i ∉ Set.range row}) :
-    s.clusterAlgebra S ≤ s.upperClusterAlgebra S := by
-  rw [s.clusterAlgebra_le_upperClusterAlgebra_iff S]
-  intro t ht _ hx
-  obtain ⟨v, hv, k, rfl⟩ := mem_clusterVariables_iff.mp hx
-  obtain ⟨w, hw⟩ := reachable_iff_exists_isMutationWord.mp ht
-  have ht_bin : t.state.IsBinary := by
-    have hs_eq : s.state = ExchangeData.binary s.state.exchange :=
-      ExchangeData.ext (ExchangeData.binary_exchange _).symm
-        (funext fun k ↦ (hs.apply k).trans (ExchangeData.binary_polynomial _ k).symm)
-    rw [hw.state_eq, hs_eq,
-      ExchangeData.mutationWord_binary (CoefficientSystem.isNormalized_trivial _)]
-    exact ExchangeData.isBinary_binary _
-  exact Reachable.coordinate_mem_chartAlgebra_of_isBinary t ht_bin (ht.symm.trans hv) S (row k)
-
-end GeometricBinary
 
 end Seed
 

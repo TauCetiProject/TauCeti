@@ -11,8 +11,8 @@ public import TauCeti.Algebra.Cluster.Seed.SemifieldLaurent.Basic
 # Semifield functoriality and ring specialization of cluster algebras
 
 Let `sP` be a normalized binomial seed over the group ring `ℤ[P]` with initial data `(B, y)` and
-`s.clusterAlgebra S ≤ s.chartAlgebra Set.univ` (for generating `sP` this is
-`Seed.IsGenerating.clusterAlgebra_le_chartAlgebra_univ`, with arbitrary frozen rows). Using the
+`s.clusterAlgebra S ≤ s.chartAlgebra Set.univ` (this always holds, with arbitrary frozen rows, by
+`Seed.clusterAlgebra_le_chartAlgebra_of_commRing`). Using the
 cluster Laurent expansion `Seed.clusterLaurentExpansion` of `sP`, this module constructs:
 
 1. Coefficient transport (`Seed.clusterAlgebraHomOfCoefficientMap`): for
@@ -39,8 +39,8 @@ All three constructions transport coordinates along every mutation word that exi
 sides; the targets of 2 and 3 are total classes, so every word exists there. Without frozen
 variables, the specialized formal representatives `B.normalizedLaurent y w j` represent the
 realized coordinates of *any* realized normalized binomial seed
-(`Seed.IsMutationWord.laurentChart_mapRingHom_normalizedLaurent`), so its cluster algebra lies in
-its upper cluster algebra.
+(`Seed.IsMutationWord.laurentChart_mapRingHom_normalizedLaurent`), with no generating or
+admissibility hypothesis.
 
 ## References
 
@@ -435,11 +435,11 @@ private theorem exists_isMutationWord_of_isGenerating
 
 /-- **Coefficient specialization along a semifield homomorphism** (FZ IV, Definition 12.1 and
 Proposition 12.2). Let `sP` over `ℤ[P]` have normalized binomial state `(B, y)` and Laurent
-containment `hleP` (supplied for generating `sP` by
-`IsGenerating.clusterAlgebra_le_chartAlgebra_univ`), and let `sQ` over `ℤ[Q]` be generating with
-normalized binomial state `(B, φ ∘ y)`. Then `φ : CoefficientSemifieldHom P Q` induces the ring
-homomorphism `sP.clusterAlgebra S →+* sQ.clusterAlgebra S` which expands in the chart of `sP`,
-maps coefficients along `φ`, and evaluates in the chart of `sQ`. -/
+containment `hleP` (which holds by `clusterAlgebra_le_chartAlgebra_of_commRing`), and let `sQ`
+over `ℤ[Q]` be generating with normalized binomial state `(B, φ ∘ y)`. Then
+`φ : CoefficientSemifieldHom P Q` induces the ring homomorphism
+`sP.clusterAlgebra S →+* sQ.clusterAlgebra S` which expands in the chart of `sP`, maps
+coefficients along `φ`, and evaluates in the chart of `sQ`. -/
 noncomputable def clusterAlgebraHomOfSemifieldHom
     {B : ExchangeMatrix row} {y : K → P}
     (sP : Seed (CoefficientSystem.ofCoefficientSemifield (MonoidAlgebra.of ℤ P).toHomUnits)
@@ -786,49 +786,6 @@ theorem IsMutationWord.laurentChart_mapRingHom_normalizedLaurent
     exact laurentChart_mapRingHom_normalizedLaurent_step φ hstate hw₁
       (isMutationWord_singleton_iff.mp hstep) (fun j' ↦ ih hw₁ j') j
 
-/-- Every coordinate reached from a realized normalized binomial seed without frozen variables lies
-in the initial chart algebra `s.chartAlgebra S` (for every `S`, all equal to the full-inversion
-chart algebra since there are no frozen coordinates). -/
-theorem Reachable.coordinate_mem_chartAlgebra_of_state_eq_ofNormalizedBinomials_realization
-    {B : ExchangeMatrix (Function.Embedding.refl K)} {y : K → P}
-    {s t : Seed (CoefficientSystem.ofCoefficientSemifield φ) (Function.Embedding.refl K) 1 E}
-    (hstate : s.state = ExchangeData.ofNormalizedBinomials B y) (ht : s.Reachable t)
-    (S : Set {i : K // i ∉ Set.range (Function.Embedding.refl K)}) (j : K) :
-    (t.chart.monomial (Finsupp.single j 1) : E) ∈ s.chartAlgebra S := by
-  obtain ⟨w, hw⟩ := reachable_iff_exists_isMutationWord.mp ht
-  rw [← hw.laurentChart_mapRingHom_normalizedLaurent φ hstate j,
-    s.chartAlgebra_eq_chartAlgebra_univ_of_surjective Function.surjective_id S,
-    ← range_laurentChart_eq_chartAlgebra_univ]
-  exact AlgHom.mem_range_self _ _
-
-/-- For any realized normalized binomial seed without frozen variables over a commutative ring `C`
-(in particular over `ℤ[P]` itself, with `φ = (MonoidAlgebra.of ℤ P).toHomUnits`), every cluster
-algebra `s.clusterAlgebra S` is contained in the upper cluster algebra `s.upperClusterAlgebra S`. -/
-theorem clusterAlgebra_le_upperClusterAlgebra_of_state_eq_ofNormalizedBinomials_realization
-    {B : ExchangeMatrix (Function.Embedding.refl K)} {y : K → P}
-    {s : Seed (CoefficientSystem.ofCoefficientSemifield φ) (Function.Embedding.refl K) 1 E}
-    (hstate : s.state = ExchangeData.ofNormalizedBinomials B y)
-    (S : Set {i : K // i ∉ Set.range (Function.Embedding.refl K)}) :
-    s.clusterAlgebra S ≤ s.upperClusterAlgebra S := by
-  rw [s.clusterAlgebra_le_upperClusterAlgebra_iff S]
-  intro t ht _ hx
-  obtain ⟨v, hv, k, rfl⟩ := mem_clusterVariables_iff.mp hx
-  obtain ⟨w, hw⟩ := reachable_iff_exists_isMutationWord.mp ht
-  exact Reachable.coordinate_mem_chartAlgebra_of_state_eq_ofNormalizedBinomials_realization φ
-    (hw.state_eq_ofNormalizedBinomials hstate) (ht.symm.trans hv) S k
-
-/-- Without frozen variables, a realized normalized binomial seed has its cluster algebra contained
-in the full-inversion Laurent chart algebra. -/
-theorem clusterAlgebra_le_chartAlgebra_univ_of_state_eq_ofNormalizedBinomials_realization
-    {B : ExchangeMatrix (Function.Embedding.refl K)} {y : K → P}
-    {s : Seed (CoefficientSystem.ofCoefficientSemifield φ) (Function.Embedding.refl K) 1 E}
-    (hstate : s.state = ExchangeData.ofNormalizedBinomials B y)
-    (S : Set {i : K // i ∉ Set.range (Function.Embedding.refl K)}) :
-    s.clusterAlgebra S ≤ s.chartAlgebra Set.univ := by
-  rw [← s.chartAlgebra_eq_chartAlgebra_univ_of_surjective Function.surjective_id S]
-  exact (clusterAlgebra_le_upperClusterAlgebra_of_state_eq_ofNormalizedBinomials_realization
-    φ hstate S).trans (s.upperClusterAlgebra_le_chartAlgebra_self S)
-
 /-- On every mutable coordinate reached by a mutation word `w`, `s.clusterLaurentExpansion` for a
 realized normalized binomial seed without frozen variables is the specialized formal
 representative `B.normalizedLaurent y w j`. -/
@@ -839,8 +796,7 @@ theorem IsMutationWord.clusterLaurentExpansion_coordinate_of_realization
     {w : List K} (h : s.IsMutationWord w t)
     (S : Set {i : K // i ∉ Set.range (Function.Embedding.refl K)}) (j : K) :
     s.clusterLaurentExpansion S
-        (clusterAlgebra_le_chartAlgebra_univ_of_state_eq_ofNormalizedBinomials_realization φ
-          hstate S)
+        ((s.clusterAlgebra_le_chartAlgebra_of_commRing S).trans (s.chartAlgebra_mono S.subset_univ))
         ⟨_, coordinate_mem_clusterAlgebra h.reachable S j⟩ =
       AddMonoidAlgebra.mapRingHom (K →₀ ℤ)
         (MonoidAlgebra.lift ℤ C P ((Units.coeHom C).comp φ)).toRingHom
@@ -859,8 +815,8 @@ variable {P I K F C E : Type*} [CoefficientSemifield P]
 
 /-- **Ring specialization of the universal cluster algebra** (extending FZ IV, Definition 12.1
 and Proposition 12.2, to admissible ring realizations). Let `sP` over `ℤ[P]` have normalized
-binomial state `(B, y)` and Laurent containment `hleP` (supplied for generating `sP` by
-`IsGenerating.clusterAlgebra_le_chartAlgebra_univ`), and let `sC` be a generating and admissible
+binomial state `(B, y)` and Laurent containment `hleP` (which holds by
+`clusterAlgebra_le_chartAlgebra_of_commRing`), and let `sC` be a generating and admissible
 seed for the realization `φ : P →* Cˣ` with the same normalized binomial state `(B, y)`. Then
 `φ` induces the ring homomorphism `sP.clusterAlgebra S →+* sC.clusterAlgebra S` which expands in
 the chart of `sP`, applies `ℤ[P] →+* C` to the coefficients, and evaluates in the chart of
@@ -879,7 +835,7 @@ noncomputable def clusterAlgebraHomOfRealization
   clusterAlgebraHomOfCoefficientMap (CoefficientSemifieldHom.id P) φ
     (MonoidAlgebra.lift ℤ C P ((Units.coeHom C).comp φ)).toRingHom (fun p ↦ by simp) sP sC hstateP
     (by rwa [CoefficientSemifieldHom.coe_id, Function.id_comp])
-    (fun w ↦ (hsC.existsUnique_isMutationWord_of_admissible haC w).exists) S hleP
+    (hsC.exists_isMutationWord haC) S hleP
 
 /-- Unfolding the ambient value of `clusterAlgebraHomOfRealization`. -/
 theorem val_clusterAlgebraHomOfRealization

@@ -5,11 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Cluster.Seed.CommonLaurent
-public import TauCeti.Algebra.Cluster.Seed.Regular
+public import TauCeti.Algebra.Cluster.Seed.ClusterAlgebra
+public import TauCeti.Algebra.Cluster.Seed.Laurent.Chart
 public import TauCeti.Algebra.MonoidAlgebra.MapRingHom
-public import TauCeti.Algebra.MvPolynomial.Laurent.Partial
-public import TauCeti.RingTheory.Localization.TotalQuotient
 
 /-!
 # Cluster Laurent expansions of classical seeds
@@ -22,13 +20,11 @@ characterized by evaluation along `t.laurentChart`, has explicit finite-support 
 expansions, and commutes with re-rooting, simultaneous relabelling, and injective local ambient
 transport.
 
-The containment hypothesis holds with `t = s` for every generating seed over a domain, with
-arbitrary frozen rows: `Seed.IsGenerating.clusterAlgebra_le_chartAlgebra_univ` transports the
-seed to the fraction field of its Laurent ring and applies the common Laurent theorem
-`Seed.clusterAlgebra_le_chartAlgebra` there.
+Over a commutative coefficient ring the containment hypothesis holds with `t = s` for every
+classical seed, with arbitrary frozen rows, by `Seed.clusterAlgebra_le_chartAlgebra_of_commRing`
+and `Seed.chartAlgebra_mono`.
 
-The range of a Laurent chart is the full-inversion chart algebra, and a Laurent polynomial lands in
-`s.chartAlgebra S` exactly when its negative exponents occur at mutable or selected frozen indices.
+The range of a Laurent chart is the full-inversion chart algebra.
 
 ## References
 
@@ -66,33 +62,6 @@ theorem range_laurentChart_eq_chartAlgebra_univ (s : Seed c row 1 B) :
     rw [laurentChart_eq_untwistedEquiv, BasedChart.untwistedEquiv_apply, AlgHom.comp_apply,
       AlgEquiv.toAlgHom_apply, e.symm_apply_apply]
 
-/-- A Laurent polynomial evaluates into `s.chartAlgebra S` precisely when its negative
-exponents occur only at mutable indices or selected frozen indices. -/
-theorem laurentChart_mem_chartAlgebra_iff (s : Seed c row 1 B)
-    (S : Set {i : I // i ∉ Set.range row}) (p : LaurentRing R I) :
-    s.laurentChart p ∈ s.chartAlgebra S ↔
-      p ∈ LaurentRing.partiallyLaurent R (Set.range row ∪ Subtype.val '' S) := by
-  let e := QuantumTorus.untwistedEquiv (R := R) (L := I →₀ ℤ) (1 : Rˣ) s.form
-    (fun _ _ ↦ one_zpow _)
-  have he : s.laurentChart p = s.chart.eval (e.symm p) := by
-    rw [laurentChart_eq_untwistedEquiv, BasedChart.untwistedEquiv_apply, AlgHom.comp_apply,
-      AlgEquiv.toAlgHom_apply]
-  rw [he, s.eval_mem_chartAlgebra_iff, LaurentRing.mem_partiallyLaurent_iff]
-  have hsupp : ((QuantumTorus.basis (R := R) 1 s.form).repr (e.symm p)).support =
-      p.coeff.support := by
-    ext a
-    simp only [Finsupp.mem_support_iff, ne_eq]
-    have hc := QuantumTorus.coeff_untwistedEquiv (R := R) (L := I →₀ ℤ) (u := 1)
-      (Λ := s.form) (fun _ _ ↦ one_zpow _) (e.symm p) a
-    rw [e.apply_symm_apply] at hc
-    rw [hc]
-  rw [hsupp, Set.subset_def]
-  simp only [SetLike.mem_coe, mem_chartExponents, Set.mem_union, Set.mem_image]
-  refine ⟨fun h m hm i hi ↦ ?_, fun h m hm i hi hS ↦ ?_⟩
-  · have hm' : i ∉ Set.range row := fun hr ↦ hi (Or.inl hr)
-    exact h m hm i hm' fun hS ↦ hi (Or.inr ⟨⟨i, hm'⟩, hS, rfl⟩)
-  · exact h m hm i (by rintro (hm' | ⟨j, hj, rfl⟩); exacts [hi hm', hS hj])
-
 /-- Changing coefficients along `ψ : R' →+* R` and evaluating in a Laurent chart sends a scalar
 `r` to `ψ r`. -/
 theorem laurentChart_mapRingHom_algebraMap {R' : Type*} [CommSemiring R'] (s : Seed c row 1 B)
@@ -111,8 +80,8 @@ variable {𝕂 R I K B : Type*} [CommMonoidWithZero 𝕂] [CommSemiring R] [Fint
   [Semiring B] [Algebra R B]
 
 /-- The injective expansion homomorphism `A_S →ₐ[R] LaurentRing R I` into a chart `t`
-satisfying `s.clusterAlgebra S ≤ t.chartAlgebra Set.univ`. For generating seeds over a domain
-this containment is `IsGenerating.clusterAlgebra_le_chartAlgebra_univ` (with `t = s`). -/
+satisfying `s.clusterAlgebra S ≤ t.chartAlgebra Set.univ`. Over a commutative coefficient ring
+this containment holds with `t = s` by `clusterAlgebra_le_chartAlgebra_of_commRing`. -/
 def clusterLaurentExpansion (s : Seed c row 1 B) (S : Set {i : I // i ∉ Set.range row})
     {t : Seed c row 1 B} (hle : s.clusterAlgebra S ≤ t.chartAlgebra Set.univ) :
     s.clusterAlgebra S →ₐ[R] LaurentRing R I :=
@@ -269,32 +238,5 @@ theorem clusterLaurentExpansion_map {B' : Type*} [Semiring B'] [Algebra R B']
   rw [hcomp, AlgHom.comp_apply, s.laurentChart_clusterLaurentExpansion S hle x]
 
 end ClusterLaurentExpansion
-
-section Generating
-
-variable {𝕂 R I K B : Type*} [CommMonoidWithZero 𝕂] [CommRing R] [IsDomain R] [Fintype I]
-  [DecidableEq I] [DecidableEq K] {c : CoefficientSystem 𝕂 R} {row : K ↪ I}
-  [Semiring B] [Algebra R B]
-
-/-- **Laurent containment for generating seeds**: for a generating classical seed over a domain,
-with arbitrary frozen rows, every cluster algebra `A_S` lies in the initial chart algebra with all
-frozen coordinates inverted. -/
-theorem IsGenerating.clusterAlgebra_le_chartAlgebra_univ {s : Seed c row 1 B}
-    (hs : s.IsGenerating) (S : Set {i : I // i ∉ Set.range row}) :
-    s.clusterAlgebra S ≤ s.chartAlgebra Set.univ := by
-  let L := LaurentRing R I
-  let g : B ≃ₐ[R] FractionRing L :=
-    hs.equivTotalQuotient.symm.trans
-      ((FractionRing.algEquiv L (TotalQuotient L)).symm.restrictScalars R)
-  let f : B →ₐ[R] FractionRing L := g
-  have hf : Function.Injective f := g.injective
-  have : IsLocalHom f := ⟨fun a ha ↦ by simpa [f] using ha.map g.symm⟩
-  have h := (s.map f hf).clusterAlgebra_le_chartAlgebra S (.refl _)
-  rw [clusterAlgebra_map f hf, s.chartAlgebra_map Set.univ f hf] at h
-  intro x hx
-  obtain ⟨y, hy, hyx⟩ := h ⟨x, hx, rfl⟩
-  rwa [hf hyx] at hy
-
-end Generating
 
 end TauCeti.Seed

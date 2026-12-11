@@ -27,7 +27,9 @@ is the space `W^K` of `K`-invariants (`Representation.weightSpace_one`).
 For `f : G → A` the **Hecke operator** `ρ(f) = ∑_{g K} f(g) ρ(g)` sums over the left cosets of `K`,
 at chosen representatives (`Representation.heckeOperator`). On `W^K`, for `f` right `K`-invariant
 and supported on finitely many cosets, it does not depend on the representatives
-(`Representation.heckeOperator_apply_eq_sum`). Reindexing along a coset equivalence and an
+(`Representation.heckeOperator_apply_eq_sum`). On `W^K`, an element `a` of the group algebra acts
+as the Hecke operator of its coset function `g ↦ ∑_{b ∈ g K} a(b)`
+(`Representation.asAlgebraHom_apply_eq_heckeOperator`). Reindexing along a coset equivalence and an
 endomorphism matching scalar values and action on representatives transfers the operator
 unconditionally (`Representation.heckeOperator_apply_eq_map_of_equiv`), in particular the operator
 of a left translate of `f` is the translate of the operator
@@ -190,6 +192,38 @@ theorem heckeOperator_sum {ι : Type*} (T : Finset ι) (c : ι → A) (F : ι �
   rw [finsum_sum_comm T _ hF']
   exact Finset.sum_congr rfl fun i hi ↦
     (smul_finsum' (c i) ((hF i hi).subset fun q hq ↦ left_ne_zero_of_smul hq)).symm
+
+variable (ρ K) in
+/-- **An element of the group algebra acts on `W^K` through its coset function.** For
+`a ∈ A[G]` and a `K`-fixed vector `v`, `ρ(a) v` is the Hecke operator of the coset function
+`g ↦ ∑_{b ∈ g K} a(b)` of `a` applied to `v`. -/
+theorem asAlgebraHom_apply_eq_heckeOperator (a : MonoidAlgebra A G)
+    (v : weightSpace (ρ.comp K.subtype) 1) :
+    ρ.asAlgebraHom a v =
+      ρ.heckeOperator K (fun g ↦ Finsupp.mapDomain (QuotientGroup.mk : G → G ⧸ K) a.coeff g) v := by
+  classical
+  set f : G → A := fun g ↦ Finsupp.mapDomain (QuotientGroup.mk : G → G ⧸ K) a.coeff g
+  have h_out (q : G ⧸ K) : f q.out = Finsupp.mapDomain QuotientGroup.mk a.coeff q :=
+    congrArg (Finsupp.mapDomain QuotientGroup.mk a.coeff) (QuotientGroup.out_eq' q)
+  have h_fin : (support fun q : G ⧸ K ↦ f q.out).Finite :=
+    (Finsupp.mapDomain QuotientGroup.mk a.coeff).support.finite_toSet.subset fun q hq ↦ by
+      simpa [h_out] using hq
+  have hfix : ∀ k : K, ρ k v = v := fun k ↦ by simpa using mem_weightSpace.mp v.property k
+  calc
+    ρ.asAlgebraHom a v = ∑ g ∈ a.coeff.support, a.coeff g • ρ g v := by
+      simp [asAlgebraHom_def, MonoidAlgebra.lift_apply, Finsupp.sum]
+    _ = ∑ g ∈ a.coeff.support, a.coeff g • ρ (QuotientGroup.mk g : G ⧸ K).out v := by
+      refine Finset.sum_congr rfl fun g _ ↦ congrArg (a.coeff g • ·) ?_
+      exact (ρ.apply_eq_apply_of_quotientGroup_mk_eq hfix (QuotientGroup.out_eq' _)).symm
+    _ = (Finsupp.mapDomain (QuotientGroup.mk : G → G ⧸ K) a.coeff).sum fun q c ↦ c • ρ q.out v := by
+      rw [Finsupp.sum_mapDomain_index (fun q ↦ zero_smul A (ρ q.out v))
+        (fun q _ _ ↦ add_smul _ _ (ρ q.out v)), Finsupp.sum]
+    _ = ∑ q ∈ h_fin.toFinset, f q.out • ρ q.out v := by
+      rw [Finsupp.sum]
+      exact Finset.sum_congr (by ext q; simp [h_out]) fun q _ ↦ by rw [h_out]
+    _ = ρ.heckeOperator K f v := by
+      rw [heckeOperator_eq_sum h_fin]
+      simp
 
 /-- **Composition of Hecke operators.** For right `K`-invariant `f` and `f'` supported on finitely
 many cosets and a `K`-invariant `v`, `ρ(f') (ρ(f) v) = ρ(f' * f) v`, where
