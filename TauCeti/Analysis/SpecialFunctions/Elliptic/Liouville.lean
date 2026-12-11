@@ -76,9 +76,8 @@ theorem exists_eventuallyEq_const (hf : L.IsEllipticFunction f)
     rw [meromorphicOrderAt_toMeromorphicNFOn hmo (mem_univ z)]
     exact hpole z
   -- `F` is periodic, since taking the normal form commutes with translation
-  have hper (z l : ℂ) (hl : l ∈ L.lattice) : F (z + l) = F z := by
-    simpa [show f ∘ (· + l) = f from funext (hf.periodic l hl)] using
-      (TauCeti.toMeromorphicNFOn_comp_add_const_apply f univ l z).symm
+  have hper (z l : ℂ) (hl : l ∈ L.lattice) : F (z + l) = F z :=
+    (hf.periodic l hl).toMeromorphicNFOn_univ z
   -- an entire periodic function has compact range, so it is constant
   have hbdd := IsZLattice.isCompact_range_of_periodic L.lattice F hF.continuous hper
   refine ⟨F 0, ?_⟩

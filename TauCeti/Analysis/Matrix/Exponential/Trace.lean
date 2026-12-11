@@ -105,7 +105,8 @@ theorem continuous_re_trace_exp_add (H : Matrix n n 𝕜) :
 theorem IsHermitian.re_trace_exp_le_of_le {A B : Matrix n n 𝕜} (hA : A.IsHermitian) (hAB : A ≤ B) :
     RCLike.re (NormedSpace.exp A).trace ≤ RCLike.re (NormedSpace.exp B).trace := by
   let : NormedAlgebra ℝ (Matrix n n 𝕜) := Matrix.l2OpNormedAlgebraReal
-  have hB : B.IsHermitian := by simpa using hA.add (Matrix.le_iff.1 hAB).isHermitian
+  have hB : B.IsHermitian :=
+    isHermitian_iff_isSelfAdjoint.mpr ((IsSelfAdjoint.iff_of_le hAB).mp hA.isSelfAdjoint)
   rw [← CFC.real_exp_eq_normedSpace_exp hA.isSelfAdjoint,
     ← CFC.real_exp_eq_normedSpace_exp hB.isSelfAdjoint]
   exact TauCeti.re_trace_cfc_le_of_le (Real.exp_monotone.monotoneOn Set.univ) (Set.subset_univ _)
