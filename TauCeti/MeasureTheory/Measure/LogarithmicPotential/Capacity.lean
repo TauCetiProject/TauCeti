@@ -65,7 +65,9 @@ On the real line a nondegenerate interval has positive capacity, and the capacit
   `IsometryEquiv.logarithmicCapacity_image`, `TauCeti.logarithmicCapacity_smul` and
   `TauCeti.logarithmicCapacity_vadd`: behaviour under homeomorphisms scaling all distances by the
   same factor, dilations, isometries, scalings and translations.
-* `TauCeti.logarithmicCapacity_Icc` and `TauCeti.logarithmicCapacity_Icc_pos`: intervals.
+* `TauCeti.logarithmicCapacity_Icc_eq_mul` and `TauCeti.logarithmicCapacity_Icc_pos`: intervals.
+  The closed form `(b - a) / 4` is `TauCeti.logarithmicCapacity_Icc`, in
+  `TauCeti.Probability.Distributions.Arcsine.Capacity`.
 
 ## Implementation notes
 
@@ -439,7 +441,7 @@ theorem logarithmicCapacity_Icc_zero_one_pos : 0 < logarithmicCapacity (Icc (0 :
 
 /-- The capacity of an interval is its length times the capacity of the unit interval. For
 `b ≤ a` both sides vanish. -/
-theorem logarithmicCapacity_Icc (a b : ℝ) :
+theorem logarithmicCapacity_Icc_eq_mul (a b : ℝ) :
     logarithmicCapacity (Icc a b) =
       ENNReal.ofReal (b - a) * logarithmicCapacity (Icc (0 : ℝ) 1) := by
   rcases le_or_gt b a with hba | hab
@@ -454,7 +456,7 @@ theorem logarithmicCapacity_Icc (a b : ℝ) :
 /-- A nondegenerate interval has positive capacity. -/
 theorem logarithmicCapacity_Icc_pos {a b : ℝ} (hab : a < b) :
     0 < logarithmicCapacity (Icc a b) := by
-  rw [logarithmicCapacity_Icc a b]
+  rw [logarithmicCapacity_Icc_eq_mul a b]
   exact ENNReal.mul_pos (ENNReal.ofReal_pos.mpr (sub_pos.mpr hab)).ne'
     logarithmicCapacity_Icc_zero_one_pos.ne'
 
