@@ -50,7 +50,8 @@ private def generatorPrelax : PrelaxFunctor R₁.GeneratorBicategory R₂.Genera
   map₂_comp α β := (F.horizontalGeneratorFunctor _ _).map_comp α β
 
 include hF in
-private theorem map_unitIso_inv_heq (a : O₁) :
+/-- The inverse nullary comparison is preserved after identifying its boundaries. -/
+theorem map_unitIso_inv_heq (a : O₁) :
     F.map (R₁.unitIso a).inv.cell ≍ (R₂.unitIso (F.obj a)).inv.cell := by
   have hi := congrArg HorizontalGlobular.Hom.cell
     (hF.map_repIso_inv (@Quiver.Path.nil O₁ H₁ a))
@@ -100,7 +101,8 @@ private theorem map_path_associator_heq {a b c d : O₁}
   exact F.toStrictDoubleFunctor.map_horizontalGlobular_eqToHom_cell_heq _ _ (by simp)
 
 include hF in
-private theorem map_mulIso_inv_heq {a b c : O₁} (f : @Quiver.Hom O₁ H₁ a b)
+/-- The inverse binary comparison is preserved after identifying its boundaries. -/
+theorem map_mulIso_inv_heq {a b c : O₁} (f : @Quiver.Hom O₁ H₁ a b)
     (g : @Quiver.Hom O₁ H₁ b c) :
     F.map (R₁.mulIso f g).inv.cell ≍ (R₂.mulIso (F.hGenerator f) (F.hGenerator g)).inv.cell := by
   let := H₁
