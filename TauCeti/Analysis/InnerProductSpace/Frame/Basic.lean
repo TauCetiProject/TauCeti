@@ -56,6 +56,8 @@ with eigenvalues assume `E` finite-dimensional.
   coefficient space.
 * `Matrix.toEuclideanLin_mul_conjTranspose_eq_frameOperator`: `A * Aᴴ` represents the frame
   operator of the columns of `A`.
+* `TauCeti.frameOperator_eq_id_iff_sum_mul_conj`: a family of coordinate vectors is a Parseval
+  frame exactly when its coordinates satisfy `∑ j, v j x * conj (v j y) = δ_{x y}`.
 * `ContinuousLinearMap.frameOperator_comp`, `LinearMap.frameOperator_comp`: applying a map `G`
   to the family transports its frame operator to `G S G†`.
 * `TauCeti.overlapOperator`: the overlap operator `a ↦ (⟪uᵢ, ∑ⱼ aⱼ vⱼ⟫)ᵢ` of two families,
@@ -238,6 +240,19 @@ theorem _root_.Matrix.toEuclideanLin_mul_conjTranspose_eq_frameOperator {𝕜 m 
     Pi.smul_apply, Matrix.col_apply, smul_eq_mul, Finset.sum_mul]
   rw [Finset.sum_comm]
   simp only [mul_assoc, mul_comm (A i _)]
+
+open scoped ComplexConjugate in
+/-- A finite family in `EuclideanSpace 𝕜 m` is a Parseval frame exactly when its coordinates
+satisfy `∑ j, v j x * conj (v j y) = δ_{x y}`. -/
+theorem frameOperator_eq_id_iff_sum_mul_conj {m : Type*} [Fintype m] [DecidableEq m]
+    {v : ι → EuclideanSpace 𝕜 m} :
+    frameOperator 𝕜 v = LinearMap.id ↔
+      ∀ x y, ∑ j, v j x * conj (v j y) = if x = y then 1 else 0 := by
+  let A : Matrix m ι 𝕜 := Matrix.of fun x j ↦ v j x
+  rw [show v = fun j ↦ WithLp.toLp 2 (A.col j) from rfl,
+    ← Matrix.toEuclideanLin_mul_conjTranspose_eq_frameOperator, ← Matrix.toLpLin_one,
+    (Matrix.toEuclideanLin (𝕜 := 𝕜)).injective.eq_iff, ← Matrix.ext_iff]
+  simp [A, Matrix.mul_apply, Matrix.one_apply]
 
 /-- The sesquilinear form of the frame operator is the inner product of analysis
 coefficients. -/

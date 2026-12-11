@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.MvPowerSeries.Basic
 public import TauCeti.Analysis.InnerProductSpace.Frame.Basic
 
 /-!
@@ -19,10 +18,10 @@ form `u†z = ∑_{(τ, c)} conj (φ τ (u c)) z_{(τ, c)}` (`TauCeti.inner_embe
 A family `u j` with multiplicities `m j` is a *resolution of the identity*
 (`TauCeti.IsResolutionOfIdentity`) if `z = ∑ j, m j (u j† z) u j` for all `z`, that is, if the
 frame operator of the family in which each `u j` is taken `m j` times is the identity: it is a
-Parseval frame. This is equivalent to the coordinate identity
-`∑ j, m j φ σ (u j c) conj (φ τ (u j c')) = δ`, which only involves finitely many complex
-numbers and can therefore be transported along any ring homomorphism out of `ℂ`, such as an
-embedding of `ℂ` into `ℂ_[p]`.
+Parseval frame. By `TauCeti.frameOperator_eq_id_iff_sum_mul_conj` this is equivalent to the
+coordinate identity `∑ j, m j φ σ (u j c) conj (φ τ (u j c')) = δ`, which only involves finitely
+many complex numbers and can therefore be transported along any ring homomorphism out of `ℂ`,
+such as an embedding of `ℂ` into `ℂ_[p]`.
 
 ## Main declarations
 
@@ -32,17 +31,17 @@ embedding of `ℂ` into `ℂ_[p]`.
 * `TauCeti.IsResolutionOfIdentity.sum_mul_conj_inner`: Parseval's identity
   `∑ j, m j conj (u j† z') (u j† z) = ∑ x, conj (z' x) z x`.
 * `TauCeti.IsResolutionOfIdentity.sum_map_mul`: the coordinate identity transported along a ring
-  homomorphism `ι : ℂ →+* R`.
-* `TauCeti.IsResolutionOfIdentity.sum_mul_linearForm`: with the forms read through `ι`,
-  `∑ j, m j ν j (u j† z) = z_x`, where `ν j = ι (φ τ (u j c))` for `x = (τ, c)`.
+  homomorphism `ι : ℂ →+* R`. This is the hypothesis `hres` of
+  `MvPowerSeries.sum_natCast_mul_linearForm_pow_eq_coupling_pow`, whose proof contracts the
+  forms to `∑ j, m j ν j (u j† z) = z_x`.
 * `TauCeti.isResolutionOfIdentity_single_div`: a tight frame of length `b ^ 2` in `E`, scaled by
   `1 / (b k)` and placed in each coordinate of `Eⁿ` with multiplicity `k ^ 2`, is a resolution of
   the identity.
 
 ## Provenance
 
-These are `New.dagger`, `New.IsResolution`, `New.IsResolution.sum_conj_mul` and
-`New.IsResolution.sum_smul_linearSeries` in `grh/src/New/Derivatives/FormalGroup/Resolution.lean`,
+These are `New.dagger`, `New.IsResolution` and `New.IsResolution.sum_conj_mul` in
+`grh/src/New/Derivatives/FormalGroup/Resolution.lean`,
 and the scaling step of `New.IsTightFrame.isResolution` in
 `grh/src/New/Derivatives/Vacuum/StandardDataProducts.lean`, of lsernau/grh-lean at revision
 `72fead1`. Here the resolution property is stated through `TauCeti.frameOperator`.
@@ -56,9 +55,9 @@ namespace TauCeti
 
 variable {E T n J : Type*} [Fintype T] [Fintype n] [Fintype J]
 
-section CommRing
+section NonAssocSemiring
 
-variable [CommRing E]
+variable [NonAssocSemiring E]
 
 /-- The vector `u : n → E` read as the complex vector with coordinates `φ τ (u c)` at
 `(τ, c)`, through the family of complex embeddings `φ`. -/
@@ -90,13 +89,7 @@ theorem isResolutionOfIdentity_iff_sum_mul [DecidableEq T] [DecidableEq n]
     {φ : T → E →+* ℂ} {u : J → n → E} {m : J → ℕ} :
     IsResolutionOfIdentity φ u m ↔ ∀ x y : T × n,
       ∑ j, (m j : ℂ) * (φ x.1 (u j x.2) * conj (φ y.1 (u j y.2))) = if x = y then 1 else 0 := by
-  let A : Matrix (T × n) (Σ j, Fin (m j)) ℂ := Matrix.of fun x i ↦ φ x.1 (u i.fst x.2)
-  have hA := Matrix.toEuclideanLin_mul_conjTranspose_eq_frameOperator A
-  rw [IsResolutionOfIdentity, ← show (fun i ↦ WithLp.toLp 2 (A.col i)) =
-    fun i : Σ j, Fin (m j) ↦ embeddingVector φ (u i.fst) from rfl, ← hA,
-    ← Matrix.toLpLin_one, (Matrix.toEuclideanLin (𝕜 := ℂ)).injective.eq_iff, ← Matrix.ext_iff]
-  refine forall₂_congr fun x y ↦ ?_
-  simp [A, Matrix.mul_apply, Matrix.one_apply, Fintype.sum_sigma]
+  simp [IsResolutionOfIdentity, frameOperator_eq_id_iff_sum_mul_conj, Fintype.sum_sigma]
 
 namespace IsResolutionOfIdentity
 
@@ -118,30 +111,15 @@ theorem sum_mul_conj_inner (hu : IsResolutionOfIdentity φ u m) (z z' : Euclidea
 /-- For a resolution of the identity, the coordinate identity holds after any ring homomorphism
 `ι` out of `ℂ`: `∑ j, m j ι (φ σ (u j c)) ι (conj (φ τ (u j c'))) = δ`. -/
 theorem sum_map_mul [DecidableEq T] [DecidableEq n] (hu : IsResolutionOfIdentity φ u m)
-    {R : Type*} [CommRing R] (ι : ℂ →+* R) (x y : T × n) :
+    {R : Type*} [Semiring R] (ι : ℂ →+* R) (x y : T × n) :
     ∑ j, (m j : R) * ι (φ x.1 (u j x.2)) * ι (conj (φ y.1 (u j y.2))) =
       if x = y then 1 else 0 := by
   have h := congrArg ι (isResolutionOfIdentity_iff_sum_mul.mp hu x y)
   simpa [map_sum, apply_ite ι, mul_assoc] using h
 
-/-- For a resolution of the identity and `x = (τ, c)`, with the forms read through a ring
-homomorphism `ι` out of `ℂ`: `∑ j, m j ν j (u j† z) = z_x`, where `ν j = ι (φ τ (u j c))` and
-`u j† z = ∑ y, ι (conj (φ y.1 (u j y.2))) z_y`, as power series over the codomain of `ι`. -/
-theorem sum_mul_linearForm (hu : IsResolutionOfIdentity φ u m)
-    {R : Type*} [CommRing R] (ι : ℂ →+* R) (x : T × n) :
-    ∑ j, (m j : MvPowerSeries (T × n) R) * MvPowerSeries.C (ι (φ x.1 (u j x.2))) *
-        ∑ y, MvPowerSeries.C (ι (conj (φ y.1 (u j y.2)))) * MvPowerSeries.X y =
-      MvPowerSeries.X x := by
-  classical
-  simp only [Finset.mul_sum, ← mul_assoc, ← map_natCast (MvPowerSeries.C (σ := T × n) (R := R)),
-    ← map_mul]
-  rw [Finset.sum_comm]
-  simp only [← Finset.sum_mul, ← map_sum, hu.sum_map_mul, apply_ite MvPowerSeries.C, map_one,
-    map_zero, ite_mul, one_mul, zero_mul, Finset.sum_ite_eq, Finset.mem_univ, ite_true]
-
 end IsResolutionOfIdentity
 
-end CommRing
+end NonAssocSemiring
 
 /-- A tight frame `w` of length `b ^ 2` in `E`, that is
 `∑ i, φ σ (w i) conj (φ τ (w i)) = b ^ 2 δ_{σ τ}`, gives a resolution of the identity of `Eⁿ`:
