@@ -5,11 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Determinant
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PrincipalLevel
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Scalar
+public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.ResidueReduction
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Residue.Level
 import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Units
 import TauCeti.NumberTheory.NumberField.CMField.SplitIdele
+import TauCeti.Topology.Algebra.Star.Unitary
 
 /-!
 # Scalar matrices at principal unitary levels
@@ -18,6 +21,8 @@ An integral norm-one scalar gives a central element of the integral finite adeli
 subgroup. In positive rank its principal level condition is exactly the scalar congruence.
 At squarefree level a scalar supported on a split pair can therefore have period exactly
 `Nm(w) - 1`, while being trivial modulo the auxiliary primes outside that pair.
+In rank one, the finite part of an integral norm-one idele that reduces to one at the places of a
+finite set `S` lies in the principal level `K(∏_{v ∈ S} v)`.
 
 The power test follows `New.Data.scalarFin_scalingGenerator_pow_mem_levelX_iff` in
 `grh/src/New/UpperBound/Size/ShortColumns.lean` of lsernau/grh-lean (revision `72fead1`).
@@ -69,6 +74,24 @@ theorem finiteAdelicUnitaryGroup.integralScalar_pow_mem_principalUnitaryLevel_co
   rw [← map_pow, integralScalar_mem_principalUnitaryLevel_prod_iff] at haux
   rw [← map_pow, integralScalar_mem_principalUnitaryLevel_prod_iff, Finset.forall_mem_cons]
   exact and_iff_left haux
+
+open GlobalNumberFields in
+/-- An integral norm-one idele that reduces to `1` at every place of `S` has finite part in the
+principal level `K(∏_{v ∈ S} v)`. -/
+theorem finiteAdelicUnitaryGroup.ofNormOne_mem_principalUnitaryLevel
+    {S : Finset (HeightOneSpectrum (𝓞 E))} (x : normOneIntegralIdeles (maximalRealSubfield E) E)
+    (hx : normOneResidueReduction (maximalRealSubfield E) E S x = 1) :
+    ofNormOne E x.val ∈ principalUnitaryLevel E Unit (∏ v ∈ S, v.asIdeal) := by
+  let y : integralUnits (𝓞 E) E := ⟨_, mem_normOneIntegralIdeles.mp x.property⟩
+  obtain ⟨z, hz⟩ := exists_unitary_integralAdeles_of_integralUnits y
+    (mem_unitary_units_iff.2 (toFiniteIdele_mem_unitary_of_mem_normOneIdeles x.val.property))
+  have he : ofNormOne E x.val = integralScalar E Unit z :=
+    Subtype.ext (by rw [coe_ofNormOne, coe_integralScalar, hz])
+  refine he ▸ (integralScalar_mem_principalUnitaryLevel_prod_iff z S).2 fun v hv ↦ ?_
+  have hres := v.residue_integralProj_units (Unitary.toUnits z) y hz
+  rw [Unitary.val_toUnits_apply] at hres
+  rw [hres]
+  simpa [y] using congrArg Units.val (congrFun hx ⟨v, hv⟩)
 
 end TauCeti
 
