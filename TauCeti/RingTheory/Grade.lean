@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Depth.Basic
 import Mathlib.Algebra.Category.Grp.Zero
 import Mathlib.Algebra.Homology.DerivedCategory.Ext.MapBijective
+import Mathlib.LinearAlgebra.Dual.Lemmas
 
 /-!
 # The grade of a module over a ring
@@ -133,17 +134,13 @@ theorem grade_eq_zero_iff_nontrivial_linearMap (M : ModuleCat.{v} R) :
       LinearEquiv.arrowCongrAddEquiv (.refl R M) (Shrink.linearEquiv R R)
   simpa [e.nontrivial_congr] using grade_eq_iff M 0
 
-/-- A nonzero projective module has grade `0`: one of the coordinates of a splitting
-`M → M →₀ R` of the canonical surjection is a nonzero linear map to `R`. -/
+/-- A nonzero projective module has grade `0`. -/
 theorem grade_eq_zero_of_projective (M : ModuleCat.{v} R) [Module.Projective R M]
     [Nontrivial M] : M.grade = 0 := by
   rw [grade_eq_zero_iff_nontrivial_linearMap]
-  obtain ⟨s, hs⟩ := Module.projective_def'.mp ‹Module.Projective R M›
   obtain ⟨x, hx⟩ := exists_ne (0 : M)
-  have hsx : s x ≠ 0 := fun h ↦ hx (by simpa [h] using (LinearMap.congr_fun hs x).symm)
-  obtain ⟨m, hm⟩ := Finsupp.ne_iff.mp hsx
-  exact nontrivial_of_ne ((Finsupp.lapply m).comp s) 0 fun h ↦
-    hm (by simpa using LinearMap.congr_fun h x)
+  obtain ⟨f, hf⟩ := Module.Projective.exists_dual_ne_zero R hx
+  exact nontrivial_of_ne f 0 fun h ↦ hf (by simp [h])
 
 /-- Isomorphic modules have the same grade. -/
 theorem grade_eq_of_iso {M M' : ModuleCat.{v} R} (e : M ≅ M') : M.grade = M'.grade := by
