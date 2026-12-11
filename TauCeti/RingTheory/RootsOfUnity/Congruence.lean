@@ -201,9 +201,8 @@ theorem eq_one_of_isOfFinOrder_of_sub_one_eq_intCast_mul [Module.IsTorsionFree �
     rw [← Nat.cast_pow, ← nsmul_eq_mul, ← natCast_zsmul, Nat.cast_pow]
     exact Submodule.smul_mem_smul (Ideal.pow_mem_pow (Ideal.mem_span_singleton_self _) j)
       Submodule.mem_top
-  obtain ⟨m, hm, hζm⟩ := hζ.exists_pow_eq_one
   have hfin : IsOfFinOrder (⟨ζ, hζS⟩ : S) :=
-    isOfFinOrder_iff_pow_eq_one.mpr ⟨m, hm, Subtype.ext (by simpa using hζm)⟩
+    (Submonoid.isOfFinOrder_coe (H := S.toSubmonoid) (x := ⟨ζ, hζS⟩)).mp hζ
   have hdvd : (p : S) ^ k ∣ ⟨ζ, hζS⟩ - 1 := ⟨c * ⟨π, hπS⟩, Subtype.ext <| by
     simp [h, hc, mul_assoc]⟩
   exact congrArg Subtype.val (eq_one_of_isOfFinOrder_of_pow_dvd_sub_one hp hreg hsep hk hfin hdvd)
