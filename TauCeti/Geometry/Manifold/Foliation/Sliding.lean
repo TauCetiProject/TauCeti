@@ -150,6 +150,8 @@ theorem mono (hs : F.IsSliding ι₀ ι₁ γ z₀ U Γ h) {V : Set N₀} (hV : 
   apply_one z hz := hs.apply_one z (hVU hz)
   eqOn := hs.eqOn
 
+-- The sliding locality lemmas below adapt the argument in Tau Ceti PR #56723:
+-- https://github.com/TauCetiProject/TauCeti/pull/56723
 /-- Near any fixed time, a sliding sends nearby parameters and times into a prescribed
 neighbourhood of the corresponding point on the base path. -/
 theorem exists_pos_eventually_mapsTo_ball

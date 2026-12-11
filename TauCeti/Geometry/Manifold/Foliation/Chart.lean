@@ -216,6 +216,8 @@ variable {P' Q' : Type*} [NormedAddCommGroup P'] [NormedSpace ℝ P']
   [NormedAddCommGroup Q'] [NormedSpace ℝ Q'] {m' : ℕ∞ω}
   {ψ : PartialDiffeomorph I 𝓘(ℝ, P' × Q') M (P' × Q') m'}
 
+-- The chart-independence argument below adapts Tau Ceti PR #56723:
+-- https://github.com/TauCetiProject/TauCeti/pull/56723
 private theorem exists_mem_nhds_snd_eq_imp (hφ : F.IsFoliationChart φ)
     (hψ : F.IsFoliationChart ψ) (hm : 1 ≤ m) (hm' : m' ≠ 0) {x : M}
     (hx : x ∈ φ.source) (hx' : x ∈ ψ.source) :

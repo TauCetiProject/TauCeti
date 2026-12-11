@@ -205,6 +205,8 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {N : Type*} [TopologicalSpace N] [ChartedSpace HN N] {ι : N → M}
   {m m' : ℕ∞ω} {φ : PartialDiffeomorph I 𝓘(ℝ, P × Q) M (P × Q) m}
 
+-- The local transverse injectivity proof adapts Tau Ceti PR #56723:
+-- https://github.com/TauCetiProject/TauCeti/pull/56723
 /-- The transverse coordinate of a foliation chart is injective on a neighbourhood of any point
 of a transversal lying in the chart source. -/
 theorem IsFoliationChart.exists_mem_nhds_injOn_snd_comp [FiniteDimensional ℝ G]
