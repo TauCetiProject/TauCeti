@@ -19,13 +19,10 @@ import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.ValuationSubring
 /-!
 # Split Hecke operators in the Hecke algebra away from the level
 
-Let `E` be a CM field, `G_f = U(1_n)(𝔸_f)`, `w i` a family of chosen finite places and `K_H` the
-level they cut out (`TauCeti.residueLevel`). A finite place `v` is *split off the level*
-(`TauCeti.IsSplitOffLevel`) if `conj v ≠ v` and neither `v` nor `conj v` is a chosen place.
-
-For such `v`, the Hecke operator `T_{v,j}` (`Representation.splitHeckeOperator`) is the sum of
-the translates over the cosets of `GL_n(𝒪_v)` in its double coset: one element of the group
-algebra of the elements of `G_f` trivial at the chosen places and their conjugates. Setting
+Let `E` be a CM field, `w i` chosen finite places and `K_H` the level they cut out
+(`TauCeti.residueLevel`). At a place `v` *split off the level* (`TauCeti.IsSplitOffLevel`: split,
+with neither `v` nor `conj v` chosen), the Hecke operator `T_{v,j}`
+(`Representation.splitHeckeOperator`) lies in the Hecke algebra away from the level. Setting
 `T_{v,j} = 0` at the other places, the *eigenpart* of an eigensystem `p` is the joint eigenspace on
 which every `T_{v,j}` acts by `p (v, j)` (`TauCeti.eigenPart`).
 
@@ -38,8 +35,8 @@ which every `T_{v,j}` acts by `p (v, j)` (`TauCeti.eigenPart`).
   eigenparts are independent, and only finitely many are nonzero on a noetherian level space.
 * `TauCeti.iSup_eigenPart_eq_top`: the eigenparts span a finite-dimensional level space of a
   representation preserving a definite sesquilinear form.
-* `TauCeti.exists_heckeAlgebraAwayFromLevel_apply_eigenPart_eq_ite`: a common projector onto an
-  eigenpart, vanishing on finitely many other eigenparts.
+* `TauCeti.exists_heckeAlgebraAwayFromLevel_apply_eigenPart_eq_ite`: an element of the Hecke
+  algebra that is the identity on the eigenpart of `q` and zero on the eigenparts in a finite `F`.
 
 ## Attribution
 
@@ -74,6 +71,22 @@ structure IsSplitOffLevel (w : σ → HeightOneSpectrum (𝓞 E)) (v : HeightOne
   /-- The conjugate of `v` is not a chosen place. -/
   conjPlace_notMem_range : v.conjPlace ∉ Set.range w
 
+omit [IsCMField E] in
+/-- **Double cosets of `GL_n(𝒪_v)` are finite unions of cosets**: for `g ∈ GL_n(E_v)`, the
+indicator of `GL_n(𝒪_v) g GL_n(𝒪_v)` has finite support on `GL_n(E_v) ⧸ GL_n(𝒪_v)`. -/
+theorem _root_.IsDedekindDomain.HeightOneSpectrum.finite_support_indicator_doubleCoset_integralGL
+    {A : Type*} [Zero A] [One A] (v : HeightOneSpectrum (𝓞 E)) {n : ℕ}
+    (g : GL (Fin n) (v.adicCompletion E)) :
+    (Function.support fun q : GL (Fin n) (v.adicCompletion E) ⧸
+        integralGL (v.adicCompletionIntegers E) (v.adicCompletion E) (Fin n) ↦
+      (DoubleCoset.doubleCoset g
+        (integralGL (v.adicCompletionIntegers E) (v.adicCompletion E) (Fin n) : Set _)
+        (integralGL (v.adicCompletionIntegers E) (v.adicCompletion E) (Fin n))).indicator
+          (1 : GL (Fin n) (v.adicCompletion E) → A) q.out).Finite :=
+  QuotientGroup.finite_support_indicator_doubleCoset
+    (Valued.isOpen_range_generalLinearGroup_map_valuationSubring _)
+    (Valued.isCompact_range_generalLinearGroup_map_valuationSubring _) g
+
 namespace IsSplitOffLevel
 
 variable {w : σ → HeightOneSpectrum (𝓞 E)} {v : HeightOneSpectrum (𝓞 E)}
@@ -106,39 +119,21 @@ variable {n : ℕ}
   {R W : Type*} [CommRing R] [AddCommGroup W] [Module R W]
 
 /-- **`T_{v,j}` preserves the vectors fixed by the level** cut out at the chosen places. -/
-theorem splitHeckeOperator_mem_invariants (hv : IsSplitOffLevel w v)
+theorem splitHeckeOperator_apply_mem_invariants (hv : IsSplitOffLevel w v)
     (ρ : Representation R (finiteAdelicUnitaryGroup E (Fin n)) W) (j : ℕ) {x : W}
     (hx : x ∈ invariants (ρ.comp (residueLevel E (Fin n) w H).subtype)) :
     ρ.splitHeckeOperator v hv.conjPlace_ne j x ∈
       invariants (ρ.comp (residueLevel E (Fin n) w H).subtype) := by
-  have hx' : x ∈ weightSpace (ρ.comp (residueLevel E (Fin n) w H).subtype) 1 :=
-    mem_weightSpace_comp_subgroup_subtype_one_iff.mpr fun g hg ↦ (mem_invariants _ _).mp hx ⟨g, hg⟩
-  have h := splitHeckeOperator_apply_mem_weightSpace hv.conjPlace_ne
-    (hv.mem_splitSphericalVectors hx)
+  rw [← weightSpace_one]
+  exact splitHeckeOperator_apply_mem_weightSpace hv.conjPlace_ne (hv.mem_splitSphericalVectors hx)
     ((residueLevel_le_integralAdelicUnitaryGroup E _ w H).trans
-      (integralAdelicUnitaryGroup_le_integralOn _)) hx' j
-  exact (mem_invariants _ _).mpr fun g ↦
-    mem_weightSpace_comp_subgroup_subtype_one_iff.mp h g g.property
+      (integralAdelicUnitaryGroup_le_integralOn _)) (by rwa [weightSpace_one]) j
 
-omit [IsCMField E] in
-/-- The double coset of `g` under `GL_n(𝒪_v)` is a finite union of left cosets. -/
-private theorem finite_support_indicator (g : GL (Fin n) (v.adicCompletion E)) :
-    (Function.support fun q : GL (Fin n) (v.adicCompletion E) ⧸
-        integralGL (v.adicCompletionIntegers E) (v.adicCompletion E) (Fin n) ↦
-      (DoubleCoset.doubleCoset g
-        (integralGL (v.adicCompletionIntegers E) (v.adicCompletion E) (Fin n) : Set _)
-        (integralGL (v.adicCompletionIntegers E) (v.adicCompletion E) (Fin n))).indicator
-          (1 : GL (Fin n) (v.adicCompletion E) → R) q.out).Finite :=
-  QuotientGroup.finite_support_indicator_doubleCoset
-    (Valued.isOpen_range_generalLinearGroup_map_valuationSubring _)
-    (Valued.isCompact_range_generalLinearGroup_map_valuationSubring _) g
-
-/-- The sum of the translates over the cosets of `GL_n(𝒪_v)` in `GL_n(𝒪_v) g GL_n(𝒪_v)`, as an
-element of the group algebra of the elements trivial at the chosen places and their conjugates. -/
+/-- The coset sum of `GL_n(𝒪_v) g GL_n(𝒪_v)`, in the group algebra away from the chosen places. -/
 private noncomputable def doubleCosetSum (hv : IsSplitOffLevel w v)
     (g : GL (Fin n) (v.adicCompletion E)) :
     MonoidAlgebra R (supportedOn E (Fin n) (⋃ i, {w i, (w i).conjPlace})ᶜ) :=
-  ∑ q ∈ (finite_support_indicator (R := R) g).toFinset,
+  ∑ q ∈ (v.finite_support_indicator_doubleCoset_integralGL (A := R) g).toFinset,
     MonoidAlgebra.single ⟨_, supportedOn_mono hv.pair_subset_compl
       (ofSplitPlace_mem_supportedOn hv.conjPlace_ne q.out)⟩
       ((DoubleCoset.doubleCoset g
@@ -155,18 +150,17 @@ private theorem asAlgebraHom_doubleCosetSum (hv : IsSplitOffLevel w v)
         (doubleCosetSum hv (minusculeDiag π n j))) =
       ρ.splitHeckeOperator v hv.conjPlace_ne j := by
   rw [splitHeckeOperator_eq _ _ hϖ hπ, doubleCosetOperator_def,
-    heckeOperator_eq_sum (finite_support_indicator _)]
+    heckeOperator_eq_sum (v.finite_support_indicator_doubleCoset_integralGL _)]
   simp [doubleCosetSum, map_sum, asAlgebraHom_single]
 
 variable {κ : Type*} {V : κ → Type*} [∀ k, AddCommGroup (V k)] [∀ k, Module R (V k)]
 
-/-- **`T_{v,j}` lies in the Hecke algebra away from the level.** For every `j`, one spherical
-element supported on the elements trivial at the chosen places and their conjugates acts as
-`T_{v,j}` on the vectors fixed by the level in every member of a family of representations. -/
+/-- **`T_{v,j}` lies in the Hecke algebra away from the level**: one spherical element trivial at
+the chosen places and their conjugates acts as `T_{v,j}` on every level space of the family. -/
 theorem restrict_splitHeckeOperator_mem_heckeAlgebraAwayFromLevel (hv : IsSplitOffLevel w v)
     (ρ : ∀ k, Representation R (finiteAdelicUnitaryGroup E (Fin n)) (V k)) (j : ℕ) :
     (fun k ↦ ((ρ k).splitHeckeOperator v hv.conjPlace_ne j).restrict
-        fun _ ↦ hv.splitHeckeOperator_mem_invariants (H := H) (ρ k) j) ∈
+        fun _ ↦ hv.splitHeckeOperator_apply_mem_invariants (H := H) (ρ k) j) ∈
       (residueLevel E (Fin n) w H).heckeAlgebraAwayFromLevel
         (supportedOn E (Fin n) (⋃ i, {w i, (w i).conjPlace})ᶜ) ρ := by
   obtain ⟨ϖ, hϖ⟩ := IsDiscreteValuationRing.exists_irreducible (v.adicCompletionIntegers E)
@@ -176,9 +170,9 @@ theorem restrict_splitHeckeOperator_mem_heckeAlgebraAwayFromLevel (hv : IsSplitO
     ?_⟩, fun k ↦ LinearMap.ext fun x ↦ Subtype.ext ?_⟩
   · refine Subgroup.mem_sphericalSubalgebra_iff_forall.mpr fun _ _ _ ρ' x hx ↦ ?_
     rw [asAlgebraHom_doubleCosetSum hv hϖ rfl]
-    exact hv.splitHeckeOperator_mem_invariants ρ' j hx
-  · rw [Subgroup.coe_sphericalAction_apply, asAlgebraHom_doubleCosetSum hv hϖ rfl]
-    rfl
+    exact hv.splitHeckeOperator_apply_mem_invariants ρ' j hx
+  · rw [Subgroup.coe_sphericalAction_apply, asAlgebraHom_doubleCosetSum hv hϖ rfl,
+      LinearMap.coe_restrict_apply]
 
 /-- The conjugate of a place split off the level is split off the level. -/
 protected theorem conjPlace (hv : IsSplitOffLevel w v) : IsSplitOffLevel w v.conjPlace :=
@@ -209,6 +203,13 @@ theorem coe_heckeAwayFromLevel_apply {v : HeightOneSpectrum (𝓞 E)} (hv : IsSp
       (ρ k).splitHeckeOperator v hv.conjPlace_ne j y := by
   simp [heckeAwayFromLevel, hv]
 
+variable {H ρ} in
+/-- Away from the places split off the level, `T_{(v, j)} = 0`. -/
+@[simp]
+theorem heckeAwayFromLevel_of_not_isSplitOffLevel {v : HeightOneSpectrum (𝓞 E)}
+    (hv : ¬IsSplitOffLevel w v) (j : ℕ) : heckeAwayFromLevel H ρ (v, j) = 0 :=
+  by simp [heckeAwayFromLevel, hv]
+
 /-- The operators `T_x` commute. -/
 theorem commute_heckeAwayFromLevel :
     ∀ x y, Commute (heckeAwayFromLevel H ρ x) (heckeAwayFromLevel H ρ y)
@@ -219,8 +220,13 @@ theorem commute_heckeAwayFromLevel :
         simpa [coe_heckeAwayFromLevel_apply hv, coe_heckeAwayFromLevel_apply hu] using
           splitHeckeOperator_apply_splitHeckeOperator_apply_comm hv.conjPlace_ne hu.conjPlace_ne
             (hv.mem_splitSphericalVectors z.property) i j
-      · simp [heckeAwayFromLevel, hu]
-    · simp [heckeAwayFromLevel, hv]
+      · simp [heckeAwayFromLevel_of_not_isSplitOffLevel hu]
+    · simp [heckeAwayFromLevel_of_not_isSplitOffLevel hv]
+
+/-- The operators `T_x` commute on each level space. -/
+theorem commute_heckeAwayFromLevel_val (x y : HeightOneSpectrum (𝓞 E) × ℕ) (k : κ) :
+    Commute ((heckeAwayFromLevel H ρ x).val k) ((heckeAwayFromLevel H ρ y).val k) :=
+  congrFun (congrArg Subtype.val (commute_heckeAwayFromLevel H ρ x y).eq) k
 
 /-- The **eigenpart** of an eigensystem `p` on the `k`-th level space: the vectors on which every
 `T_x` acts by the scalar `p x`. -/
@@ -253,8 +259,7 @@ variable {𝕜 : Type*} [Field 𝕜] {V : κ → Type*} [∀ k, AddCommGroup (V 
   (ρ : ∀ k, Representation 𝕜 (finiteAdelicUnitaryGroup E (Fin n)) (V k))
 
 /-- **The eigenparts span** a finite-dimensional level space over an algebraically closed field if
-the representation preserves a sesquilinear form `B` with `B y y = 0` only for `y = 0` on the level
-space: the adjoint of `T_{(v, j)}` is `T_{(conj v, j)}`. -/
+`ρ` preserves a sesquilinear form `B` definite on it: `T_{(v, j)}` has adjoint `T_{(conj v, j)}`. -/
 theorem iSup_eigenPart_eq_top [StarRing 𝕜] [IsAlgClosed 𝕜] (k : κ)
     [FiniteDimensional 𝕜 (invariants ((ρ k).comp (residueLevel E (Fin n) w H).subtype))]
     (B : V k →ₗ⋆[𝕜] V k →ₗ[𝕜] 𝕜)
@@ -265,18 +270,18 @@ theorem iSup_eigenPart_eq_top [StarRing 𝕜] [IsAlgClosed 𝕜] (k : κ)
   let T (x : HeightOneSpectrum (𝓞 E) × ℕ) := (heckeAwayFromLevel H ρ x).val k
   refine iSup_iInf_eigenspace_eq_top_of_adjoint (B := (B.comp L.subtype).compl₂ L.subtype) T
     (fun x ↦ T (x.1.conjPlace, x.2)) ?_ (fun ⟨v, j⟩ y z ↦ ?_)
-    (fun x y _ ↦ congrFun (congrArg Subtype.val (commute_heckeAwayFromLevel H ρ x y).eq) k)
-    (fun x ↦ congrFun (congrArg Subtype.val (commute_heckeAwayFromLevel H ρ _ _).eq) k)
+    (fun x y _ ↦ commute_heckeAwayFromLevel_val H ρ x y k)
+    (fun _ ↦ commute_heckeAwayFromLevel_val H ρ _ _ k)
   · exact fun y hy ↦ Subtype.ext (hB y y.property hy)
   by_cases hv : IsSplitOffLevel w v
   · simpa [T, coe_heckeAwayFromLevel_apply hv, coe_heckeAwayFromLevel_apply hv.conjPlace] using
       splitHeckeOperator_adjoint hv.conjPlace_ne B j (hv.mem_splitSphericalVectors y.property)
         (hv.mem_splitSphericalVectors z.property) fun g ↦ hρ _
-  · have hv' : ¬IsSplitOffLevel w v.conjPlace := fun h ↦ hv (by simpa using h.conjPlace)
-    simp [T, heckeAwayFromLevel, hv, hv']
+  · simp [T, hv, heckeAwayFromLevel_of_not_isSplitOffLevel (v := v.conjPlace)
+      fun h ↦ hv (by simpa using h.conjPlace)]
 
 open scoped Classical in
-/-- **A common projector onto an eigenpart.** For an eigensystem `q` and a finite set `F` of
+/-- **A Hecke element separating an eigenpart.** For an eigensystem `q` and a finite set `F` of
 eigensystems, one element of the Hecke algebra away from the level is, on every level space of the
 family, the identity on the eigenpart of `q` and zero on the eigenpart of every `d ∈ F`, `d ≠ q`. -/
 theorem exists_heckeAlgebraAwayFromLevel_apply_eigenPart_eq_ite
