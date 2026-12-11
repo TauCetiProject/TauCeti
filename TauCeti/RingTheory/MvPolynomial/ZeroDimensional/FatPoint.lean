@@ -100,7 +100,6 @@ theorem not_surjective_aeval_mk_span_range_X_sq [Finite σ] [Nontrivial σ] (f :
       (Ideal.Quotient.mk (Ideal.span (Set.range fun i ↦ (X i ^ 2 : MvPolynomial σ k))) f)) := by
   intro hsurj
   have := Fintype.ofFinite σ
-  have := TauCeti.moduleFinite_quotient_span_range_X_pow (R := k) fun _ : σ ↦ 2
   set x := Ideal.Quotient.mk (Ideal.span (Set.range fun i ↦ (X i ^ 2 : MvPolynomial σ k))) f
   -- The minimal polynomial of `x` divides `(X - c) ^ (|σ| + 1)`, so its degree is at most
   -- `|σ| + 1`, while it is the dimension `2 ^ |σ|` of the quotient.
@@ -164,7 +163,7 @@ theorem not_exists_isReducedGroebnerBasis_lex_shape_span_X_sq_X :
   have : Module.Finite k
       (MvPolynomial (Fin 2) k ⧸ (Ideal.span {X 0 ^ 2, X 1} : Ideal (MvPolynomial (Fin 2) k))) := by
     rw [← range_X_pow_eq]
-    exact moduleFinite_quotient_span_range_X_pow _
+    infer_instance
   set I : Ideal (MvPolynomial (Fin 2) k) := Ideal.span {X 0 ^ 2, X 1}
   have := Ideal.Quotient.nontrivial_iff.2 hI
   intro h

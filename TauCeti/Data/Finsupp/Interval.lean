@@ -30,6 +30,8 @@ translates Cauchy products of formal power series into multi-index sums over box
 * `Finsupp.sum_le_prod_mul_of_forall_le`: `∑ m ∈ s, f m ≤ ∏ᵢ (rᵢ + 1) C` when `f ≤ C` on `s`.
 * `Finsupp.sum_antidiagonal_eq_sum_Iic_coe`: a sum over the antidiagonal of `m` is the sum over
   `Iic ⇑m` of the corresponding pairs of functions.
+* `Finsupp.boundedEquivPiFin`: in finitely many variables, the multi-indices `c` with `cᵢ < nᵢ`
+  for every `i` correspond to the tuples in `∀ i, Fin (n i)`.
 -/
 
 public section
@@ -76,5 +78,23 @@ theorem sum_antidiagonal_eq_sum_Iic_coe {M : Type*} [AddCommMonoid M] [Decidable
   · simp
   · simp
   · rw [← coe_tsub, add_tsub_cancel_left]
+
+end Finsupp
+
+namespace Finsupp
+
+variable {σ : Type*} [Finite σ]
+
+/-- In finitely many variables, the multi-indices `c` with `cᵢ < nᵢ` for every `i` correspond to
+the tuples in `∀ i, Fin (n i)`. -/
+@[expose] noncomputable def boundedEquivPiFin (n : σ → ℕ) :
+    {c : σ →₀ ℕ // ∀ i, c i < n i} ≃ ∀ i, Fin (n i) :=
+  (equivFunOnFinite.subtypeEquiv fun _ ↦ Iff.rfl).trans
+    (Equiv.subtypePiEquivPi.trans (Equiv.piCongrRight fun _ ↦ Fin.equivSubtype.symm))
+
+@[simp]
+theorem boundedEquivPiFin_apply (n : σ → ℕ) (c : {c : σ →₀ ℕ // ∀ i, c i < n i}) (i : σ) :
+    boundedEquivPiFin n c i = ⟨c.val i, c.property i⟩ :=
+  rfl
 
 end Finsupp

@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.MvPolynomial.Groebner.NormalForm
 public import TauCeti.RingTheory.MvPolynomial.Groebner.Reduced
 import Mathlib.LinearAlgebra.FreeModule.StrongRankCondition
 import Mathlib.SetTheory.Cardinal.Finite
+import TauCeti.Data.Finsupp.Interval
 import TauCeti.RingTheory.MvPolynomial.Ideal
 
 /-!
@@ -109,12 +110,6 @@ namespace TauCeti
 
 variable {σ R : Type*} [CommRing R] [Nontrivial R] (n : σ → ℕ)
 
-/-- The exponents `c` with `c i < n i` for every `i`, for finitely many variables, correspond to
-the tuples in `∏ i, Fin (n i)`. -/
-private noncomputable def boxEquiv [Finite σ] : {c : σ →₀ ℕ // ∀ i, c i < n i} ≃ ∀ i, Fin (n i) :=
-  (Finsupp.equivFunOnFinite.subtypeEquiv fun _ ↦ Iff.rfl).trans
-    (Equiv.subtypePiEquivPi.trans (Equiv.piCongrRight fun _ ↦ Fin.equivSubtype.symm))
-
 /-- **The standard monomial basis** of the quotient of `MvPolynomial σ R` by the pure powers
 `X i ^ n i`: the classes of the monomials `X ^ c` with `c i < n i` for every `i`
 (`TauCeti.basisQuotientSpanRangeXPow_apply`). -/
@@ -137,17 +132,17 @@ theorem basisQuotientSpanRangeXPow_apply (c : {c : σ →₀ ℕ // ∀ i, c i <
   simp [basisQuotientSpanRangeXPow]
 
 /-- The quotient of `MvPolynomial σ R` by the pure powers `X i ^ n i` is a free `R`-module. -/
-theorem moduleFree_quotient_span_range_X_pow :
+instance moduleFree_quotient_span_range_X_pow :
     Module.Free R
       (MvPolynomial σ R ⧸ Ideal.span (Set.range fun i ↦ (X i ^ n i : MvPolynomial σ R))) :=
   .of_basis (basisQuotientSpanRangeXPow n)
 
 /-- The quotient of `MvPolynomial σ R` by the pure powers `X i ^ n i` of finitely many variables
 is a finite `R`-module. -/
-theorem moduleFinite_quotient_span_range_X_pow [Finite σ] :
+instance moduleFinite_quotient_span_range_X_pow [Finite σ] :
     Module.Finite R
       (MvPolynomial σ R ⧸ Ideal.span (Set.range fun i ↦ (X i ^ n i : MvPolynomial σ R))) :=
-  have := Finite.of_equiv _ (boxEquiv n).symm
+  have := Finite.of_equiv _ (Finsupp.boundedEquivPiFin n).symm
   .of_basis (basisQuotientSpanRangeXPow n)
 
 /-- **The rank of the quotient by pure powers.** The quotient of `MvPolynomial σ R` by the pure
@@ -158,7 +153,7 @@ theorem finrank_quotient_span_range_X_pow [Fintype σ] :
       (MvPolynomial σ R ⧸ Ideal.span (Set.range fun i ↦ (X i ^ n i : MvPolynomial σ R))) =
       ∏ i, n i := by
   rw [Module.finrank_eq_nat_card_basis (basisQuotientSpanRangeXPow n),
-    Nat.card_congr (boxEquiv n), Nat.card_pi]
+    Nat.card_congr (Finsupp.boundedEquivPiFin n), Nat.card_pi]
   simp
 
 end TauCeti
