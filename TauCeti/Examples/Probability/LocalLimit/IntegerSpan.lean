@@ -8,6 +8,8 @@ module
 public import TauCeti.Probability.LocalLimit.IntegerSpan
 public import Mathlib.Probability.UniformOn
 public import TauCeti.Probability.Distributions.Bernoulli.Basic
+public import TauCeti.Probability.Process.HittingTime
+public import TauCeti.Probability.RandomWalk.FirstPassage
 
 /-!
 # Examples of integer laws of maximal span `d`
@@ -16,8 +18,9 @@ public import TauCeti.Probability.Distributions.Bernoulli.Basic
   the coset `1 + 2ℤ` and on the same coset written `-1 + 2ℤ`. It has no maximal span `1`, for any
   offset.
 * The uniform law on `{0, 2, 3}` has maximal span `1` on `ℤ`.
-* A law carried by the odd integers with atoms at `1` and `3`, such as the law of the first time
-  at which the simple random walk reaches `1`, has maximal span `2` on `1 + 2ℤ`.
+* The law of the first time at which the simple random walk reaches `1` has maximal span `2` on
+  `1 + 2ℤ`: this time is finite and odd almost surely, and it takes the values `1` and `3` with
+  probabilities `1 / 2` and `1 / 8`.
 -/
 
 open MeasureTheory Measure ProbabilityTheory TauCeti.Probability unitInterval
@@ -49,11 +52,52 @@ example : (uniformOn ({0, 2, 3} : Set ℤ)).HasMaximalSpan 0 1 :=
       (by simp [uniformOn_eq_zero_iff (Set.toFinite _)])
       (by norm_num [uniformOn_eq_zero_iff (Set.toFinite _)])
 
-/-- A law carried by the odd integers with atoms at `1` and `3` has maximal span `2` on
-`1 + 2ℤ`. -/
-example {μ : Measure ℤ} (hodd : μ {k : ℤ | ¬ (2 : ℤ) ∣ k - 1} = 0) (h₁ : μ {1} ≠ 0)
-    (h₃ : μ {3} ≠ 0) : μ.HasMaximalSpan 1 2 :=
-  hasMaximalSpan_of_measure_singleton_ne_zero_of_measure_singleton_add_ne_zero (k := 1) two_pos
-    (by exact_mod_cast hodd) h₁ (by rwa [show (1 : ℤ) + ((2 : ℕ) : ℤ) = 3 by norm_num])
+/-- The law of the first time at which the simple random walk reaches `1` has maximal span `2`
+on `1 + 2ℤ`. -/
+example {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {ξ : ℕ → Ω → ℤ}
+    (h : IsSimpleRandomWalk P ξ) (hξ : ∀ i, Measurable (ξ i)) :
+    (P.map fun ω ↦ (((hittingAfter (partialSum ξ) {1} 0 ω).untopD 0 : ℕ) : ℤ)).HasMaximalSpan
+      1 2 := by
+  have hτ : Measurable fun ω ↦ (((hittingAfter (partialSum ξ) {1} 0 ω).untopD 0 : ℕ) : ℤ) :=
+    (Measurable.of_discrete (f := fun x : WithTop ℕ ↦ ((x.untopD 0 : ℕ) : ℤ))).comp
+      (measurable_hittingAfter_of_isClosed (X := partialSum ξ)
+        (fun t ↦ measurable_partialSum fun i _ ↦ hξ i) (fun _ ↦ continuous_of_discreteTopology)
+        isClosed_singleton 0)
+  have hpt (k : ℕ) (hk : k ≠ 0) :
+      (P.map fun ω ↦ (((hittingAfter (partialSum ξ) {1} 0 ω).untopD 0 : ℕ) : ℤ)) {(k : ℤ)} =
+        P {ω | hittingAfter (partialSum ξ) {1} 0 ω = k} := by
+    rw [Measure.map_apply hτ (measurableSet_singleton _)]
+    congr 1
+    ext ω
+    simp only [Set.mem_preimage, Set.mem_singleton_iff, Set.mem_ofPred_eq]
+    cases hittingAfter (partialSum ξ) {1} 0 ω with
+    | top => simpa [eq_comm] using hk
+    | coe n =>
+      rw [WithTop.untopD_coe]
+      simp
+  refine hasMaximalSpan_of_measure_singleton_ne_zero_of_measure_singleton_add_ne_zero (k := 1)
+    two_pos ?_ ?_ ?_
+  · rw [Measure.map_apply hτ MeasurableSet.of_discrete]
+    refine measure_mono_null (t := {ω | hittingAfter (partialSum ξ) {1} 0 ω = ⊤} ∪
+      ⋃ n : ℕ, ⋃ (_ : Even n), {ω | hittingAfter (partialSum ξ) {1} 0 ω = n}) ?_
+      (measure_union_null ?_ (measure_iUnion_null fun n ↦ measure_iUnion_null fun hn ↦
+        h.measure_hittingAfter_eq_of_even hn))
+    · intro ω hω
+      simp only [Set.mem_preimage, Set.mem_ofPred_eq, Set.mem_union, Set.mem_iUnion] at hω ⊢
+      by_cases htop : hittingAfter (partialSum ξ) {1} 0 ω = ⊤
+      · exact Or.inl htop
+      · obtain ⟨n, hn⟩ := WithTop.ne_top_iff_exists.1 htop
+        rw [← hn, WithTop.untopD_coe] at hω
+        push_cast at hω
+        exact Or.inr ⟨n, Nat.even_iff.2 (by omega), hn.symm⟩
+    · simpa using ae_iff.1 h.ae_hittingAfter_ne_top
+  · have h1 := hpt 1 one_ne_zero
+    simp only [Nat.cast_one] at h1
+    rw [h1, h.measure_hittingAfter_eq_one]
+    simp
+  · have h3 := hpt 3 (by norm_num)
+    simp only [Nat.cast_ofNat] at h3
+    rw [show (1 : ℤ) + ((2 : ℕ) : ℤ) = 3 by norm_num, h3, h.measure_hittingAfter_eq_three]
+    simp
 
 end TauCeti.Examples.IntegerSpan
