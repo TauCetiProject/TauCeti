@@ -16,9 +16,11 @@ This file defines the sums of the four regularized Appell double series
 `∑_{m,n} c_{m,n} xᵐ yⁿ` (DLMF 16.13.1–16.13.4, divided by the Gamma factors of the bottom
 parameters), with the coefficients of `TauCeti.Analysis.SpecialFunctions.Appell.Basic`, and proves
 the properties that hold term by term: the symmetries, the behaviour under complex conjugation and
-the values on the two axes. All of them are identities of unconditional sums and hold for all
-complex parameters and variables, also where the series diverges and the sum is `0` by convention.
-Convergence and analyticity are not treated here.
+the values on the two axes. The series identities hold for all complex parameters and
+variables, also where the series diverges and the sum is `0` by convention. The axis values of the
+unregularized `F₄` (`Complex.appellF4_zero`, `Complex.appellF4_zero_left`) need in addition the
+unused bottom parameter to stay off the poles of `Γ`. Convergence and analyticity are not treated
+here.
 
 The series `𝐅₁`, `𝐅₂` and `𝐅₃` converge on proper subdomains of the domains of the Appell
 functions, so their sums carry the suffix `Series`; the series of `𝐅₄` converges on the whole
@@ -204,8 +206,7 @@ theorem appellF4_conj (a b c c' x y : ℂ) :
 /-! ### Values on the axes -/
 
 /-- On the axis `y = 0`, `𝐅₁(α; β, β′; γ; x, 0) = 𝐅(α, β; γ; x)`, the regularized Gauss series.
-The identity holds for every `x` by reduction to the same supported series; both sides are `0`
-whenever that series is not summable. -/
+The identity holds for every `x`; both sides are `0` where the Gauss series is not summable. -/
 @[simp low]
 theorem regularizedAppellF1Series_zero (a b b' c x : ℂ) :
     regularizedAppellF1Series a b b' c x 0 = regularizedGaussHGFun a b c x := by
