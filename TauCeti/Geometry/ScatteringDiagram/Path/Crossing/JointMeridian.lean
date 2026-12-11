@@ -108,12 +108,12 @@ theorem positiveJointMeridianWords_subset_jointMeridianWords
   exact C.mem_jointMeridianWords.mpr ⟨J, x, y, z, e, f, r, hJ, hsub, rfl⟩
 
 /-- Every relative interior point of a joint in an open region is the centroid of a positive
-meridian filled in that region, for a conormal orientation of each joint. -/
+meridian filled in that region, when the orientation of that joint is conormal. -/
 theorem exists_centroid_eq_crossingWord_mem_positiveJointMeridianWords
     (ν : C.walls → V →ₗ[ℝ] ℝ) {U : Set V} (hU : IsOpen U)
-    (o : C.joints → Module.Ray ℝ (V [⋀^Fin 2]→ₗ[ℝ] ℝ))
-    (ho : ∀ J, (o J).IsConormal (affineSpan ℝ (J : Set V)).direction)
-    (J : C.joints) {p : V} (hp : p ∈ intrinsicInterior ℝ (J : Set V)) (hpU : p ∈ U) :
+    (o : C.joints → Module.Ray ℝ (V [⋀^Fin 2]→ₗ[ℝ] ℝ)) (J : C.joints)
+    (ho : (o J).IsConormal (affineSpan ℝ (J : Set V)).direction) {p : V}
+    (hp : p ∈ intrinsicInterior ℝ (J : Set V)) (hpU : p ∈ U) :
     ∃ (x y z : WallComplement (fun P : C.walls => (P : Set V)))
       (e : x ⟶ y) (f : y ⟶ z) (r : z ⟶ x),
       Finset.univ.centroid ℝ ![x.val, y.val, z.val] = p ∧
@@ -121,8 +121,7 @@ theorem exists_centroid_eq_crossingWord_mem_positiveJointMeridianWords
   obtain ⟨T, hT⟩ := (affineSpan ℝ (J : Set V)).direction.exists_isCompl
   obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.mp hU p hpU
   obtain ⟨s, x, y, z, e, f, r, hpos, hc, -, hsub, -, hmer, hpoints, hx, hy, hz⟩ :=
-    C.exists_positive_isolating_joint_triangle_with_admissible_boundary J.property hp hT (o J)
-      (ho J) hε
+    C.exists_positive_isolating_joint_triangle_with_admissible_boundary J.property hp hT (o J) ho hε
   have hs : s.points = ![x.val, y.val, z.val] := by
     ext j
     fin_cases j <;> simp [hx, hy, hz]
