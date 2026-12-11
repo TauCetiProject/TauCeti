@@ -66,24 +66,18 @@ private theorem eq_of_forall_notMem (hS : ∀ p ∈ cs, ∀ x ∈ Icc a b, p.eva
 private theorem signVariationsRight_eq_of_forall_notMem
     (hS : ∀ p ∈ cs, ∀ x ∈ Icc a b, p.eval x = 0 → x ∈ S) {r d : R} (har : a ≤ r) (hrd : r < d)
     (hdb : d ≤ b) (hno : ∀ x ∈ S, x ∉ Ioc r d) :
-    signVariationsRight cs r = signVariationsAt cs d := by
-  obtain ⟨u, hru, hu⟩ := exists_signVariationsRight cs r
-  obtain ⟨x, hrx, hx⟩ := exists_between (lt_min hru hrd)
-  rw [← hu x ⟨hrx, hx.trans_le (min_le_left _ _)⟩]
-  exact eq_of_forall_notMem hS (har.trans hrx.le) (hx.le.trans (min_le_right _ _)) hdb
-    fun y hy hyI => hno y hy ⟨hrx.trans_le hyI.1, hyI.2⟩
+    signVariationsRight cs r = signVariationsAt cs d :=
+  (signVariationsAt_eq_right fun p hp => p.sign_eval_eq_derivSignRight hrd fun x hx hpx =>
+    hno x (hS p hp x ⟨har.trans hx.1.le, hx.2.trans hdb⟩ hpx) hx).symm
 
 /-- If no point of `S` lies in `[c, r)`, the variations at `c` are the left-hand variations
 at `r`. -/
 private theorem signVariationsLeft_eq_of_forall_notMem
     (hS : ∀ p ∈ cs, ∀ x ∈ Icc a b, p.eval x = 0 → x ∈ S) {c r : R} (hac : a ≤ c) (hcr : c < r)
     (hrb : r ≤ b) (hno : ∀ x ∈ S, x ∉ Ico c r) :
-    signVariationsAt cs c = signVariationsLeft cs r := by
-  obtain ⟨l, hlr, hl⟩ := exists_signVariationsLeft cs r
-  obtain ⟨x, hx, hxr⟩ := exists_between (max_lt hlr hcr)
-  rw [← hl x ⟨(le_max_left _ _).trans_lt hx, hxr⟩]
-  exact eq_of_forall_notMem hS hac ((le_max_right _ _).trans hx.le) (hxr.le.trans hrb)
-    fun y hy hyI => hno y hy ⟨hyI.1, hyI.2.trans_lt hxr⟩
+    signVariationsAt cs c = signVariationsLeft cs r :=
+  signVariationsAt_eq_left fun p hp => p.sign_eval_eq_derivSignLeft hcr fun x hx hpx =>
+    hno x (hS p hp x ⟨hac.trans hx.1, hx.2.le.trans hrb⟩ hpx) hx
 
 /-- On `(a, b)`, the right-hand variations at `a` minus the left-hand variations at `b` is the
 sum of the jumps `V(r⁻) - V(r⁺)` over the points `r` of `S` in `(a, b)`. -/
