@@ -12,6 +12,7 @@ public import TauCeti.Topology.Sheaves.KSheaf.Pure.Basic
 import Mathlib.Algebra.Category.ModuleCat.AB
 import Mathlib.Algebra.Homology.Embedding.TruncGEHomology
 import Mathlib.Algebra.Homology.Embedding.TruncLEHomology
+import TauCeti.Algebra.Homology.HomologicalComplex.ZeroDifferential
 import TauCeti.Topology.Sheaves.KSheaf.Cech.Stalk
 import TauCeti.Topology.Sheaves.KSheaf.Kernel
 import TauCeti.Topology.Sheaves.KSheaf.ShortExact
@@ -96,6 +97,18 @@ variable (F) in
 private abbrev ιTruncLEZero : truncLEZero F ⟶ truncGEZero F :=
   Functor.whiskerLeft (truncGEZero F) ((ComplexShape.embeddingUpIntLE 0).ιTruncLENatTrans _)
 
+/-- The components of `πTruncGEZero F` are the projections onto the truncations. -/
+private lemma πTruncGEZero_app (K : (Compacts X)ᵒᵖ) :
+    (πTruncGEZero F).app K =
+      HomologicalComplex.πTruncGE (F.obj K) (ComplexShape.embeddingUpIntGE 0) :=
+  rfl
+
+/-- The components of `ιTruncLEZero F` are the inclusions of the truncations. -/
+private lemma ιTruncLEZero_app (K : (Compacts X)ᵒᵖ) :
+    (ιTruncLEZero F).app K =
+      HomologicalComplex.ιTruncLE ((truncGEZero F).obj K) (ComplexShape.embeddingUpIntLE 0) :=
+  rfl
+
 -- The values of `truncGEZero F` and `truncLEZero F` are, by definition of the truncation
 -- functors, the truncations of the values of `F`, for which Mathlib provides these instances.
 
@@ -129,8 +142,7 @@ variable [CompactSpace X] [T2Space X]
 quasi-isomorphism on every compact set. -/
 private lemma quasiIso_πTruncGEZero_app (hF : F.IsPure) (K : (Compacts X)ᵒᵖ) :
     QuasiIso ((πTruncGEZero F).app K) := by
-  rw [Functor.whiskerLeft_app, ComplexShape.Embedding.πTruncGENatTrans_app,
-    quasiIso_πTruncGE_iff_isSupported]
+  rw [πTruncGEZero_app, quasiIso_πTruncGE_iff_isSupported]
   exact ((F.obj K).isGE_iff 0).2 fun _ hi ↦ hF.exactAt_of_neg K.unop hi
 
 /-- `τ^{≥0} F` is a homotopy K-sheaf: it is the quotient of `F` by the kernel of the projection,
@@ -138,7 +150,7 @@ which is acyclic on every compact set. -/
 private lemma isHomotopyKSheaf_truncGEZero (hF : F.IsPure) :
     (truncGEZero F).IsHomotopyKSheaf := by
   have (K : (Compacts X)ᵒᵖ) : Epi ((πTruncGEZero F).app K) := by
-    rw [Functor.whiskerLeft_app, ComplexShape.Embedding.πTruncGENatTrans_app]
+    rw [πTruncGEZero_app]
     infer_instance
   have : Epi (πTruncGEZero F) := NatTrans.epi_of_epi_app _
   have hS : (ShortComplex.kernelSequence (πTruncGEZero F)).ShortExact :=
@@ -152,58 +164,47 @@ where the cohomology of `F` vanishes in positive degrees, in particular on every
 private lemma quasiIso_ιTruncLEZero_app (hF : F.IsPure) (K : (Compacts X)ᵒᵖ)
     (hK : ∀ i : ℤ, 0 < i → (F.obj K).ExactAt i) : QuasiIso ((ιTruncLEZero F).app K) := by
   have := quasiIso_πTruncGEZero_app hF K
-  rw [Functor.whiskerLeft_app, ComplexShape.Embedding.ιTruncLENatTrans_app,
-    quasiIso_ιTruncLE_iff_isSupported]
+  rw [ιTruncLEZero_app, quasiIso_ιTruncLE_iff_isSupported]
   exact (((truncGEZero F).obj K).isLE_iff 0).2 fun i hi ↦
     (exactAt_iff_of_quasiIsoAt ((πTruncGEZero F).app K) i).1 (hK i hi)
+
+/-- A morphism of K-presheaves of complexes that is a quasi-isomorphism in degree `0` on every
+compact set induces an isomorphism of their cohomology in degree `0`. -/
+private def homologyZeroIsoOfQuasiIsoAt {G H : KPresheaf (CochainComplex (ModuleCat.{u} R) ℤ) X}
+    (α : G ⟶ H) (hα : ∀ K, QuasiIsoAt (α.app K) 0) :
+    G ⋙ homologyFunctor _ _ 0 ≅ H ⋙ homologyFunctor _ _ 0 :=
+  have (K : (Compacts X)ᵒᵖ) : IsIso ((Functor.whiskerRight α
+      (homologyFunctor (ModuleCat.{u} R) (ComplexShape.up ℤ) 0)).app K) := by
+    have := hα K
+    rw [Functor.whiskerRight_app, homologyFunctor_map]
+    infer_instance
+  have := NatIso.isIso_of_isIso_app (Functor.whiskerRight α
+    (homologyFunctor (ModuleCat.{u} R) (ComplexShape.up ℤ) 0))
+  asIso (Functor.whiskerRight α _)
 
 /-- The cohomology of `τ^{≤0} τ^{≥0} F` in degree `0` is that of `τ^{≥0} F`. -/
 private def homologyTruncLEZeroIso :
     truncLEZero F ⋙ homologyFunctor _ _ 0 ≅ truncGEZero F ⋙ homologyFunctor _ _ 0 :=
-  have (K : (Compacts X)ᵒᵖ) : IsIso ((Functor.whiskerRight (ιTruncLEZero F)
-      (homologyFunctor (ModuleCat.{u} R) (ComplexShape.up ℤ) 0)).app K) :=
-    have := HomologicalComplex.quasiIsoAt_ιTruncLE ((truncGEZero F).obj K)
-      (ComplexShape.embeddingUpIntLE 0) (j := 0) (j' := 0) (by simp)
-    by
-      rw [Functor.whiskerRight_app, Functor.whiskerLeft_app,
-        ComplexShape.Embedding.ιTruncLENatTrans_app, homologyFunctor_map]
-      infer_instance
-  have := NatIso.isIso_of_isIso_app (Functor.whiskerRight (ιTruncLEZero F)
-    (homologyFunctor (ModuleCat.{u} R) (ComplexShape.up ℤ) 0))
-  asIso (Functor.whiskerRight (ιTruncLEZero F) _)
+  homologyZeroIsoOfQuasiIsoAt (ιTruncLEZero F) fun K ↦ by
+    rw [ιTruncLEZero_app]
+    exact HomologicalComplex.quasiIsoAt_ιTruncLE _ _ (j := 0) (j' := 0) (by simp)
 
 /-- The cohomology of `F` in degree `0` is that of `τ^{≥0} F`. -/
 private def homologyTruncGEZeroIso :
     F ⋙ homologyFunctor _ _ 0 ≅ truncGEZero F ⋙ homologyFunctor _ _ 0 :=
-  have (K : (Compacts X)ᵒᵖ) : IsIso ((Functor.whiskerRight (πTruncGEZero F)
-      (homologyFunctor (ModuleCat.{u} R) (ComplexShape.up ℤ) 0)).app K) :=
-    have := HomologicalComplex.quasiIsoAt_πTruncGE (F.obj K) (ComplexShape.embeddingUpIntGE 0)
-      (j := 0) (j' := 0) (by simp)
-    by
-      rw [Functor.whiskerRight_app, Functor.whiskerLeft_app,
-        ComplexShape.Embedding.πTruncGENatTrans_app, homologyFunctor_map]
-      infer_instance
-  have := NatIso.isIso_of_isIso_app (Functor.whiskerRight (πTruncGEZero F)
-    (homologyFunctor (ModuleCat.{u} R) (ComplexShape.up ℤ) 0))
-  asIso (Functor.whiskerRight (πTruncGEZero F) _)
+  homologyZeroIsoOfQuasiIsoAt (πTruncGEZero F) fun K ↦ by
+    rw [πTruncGEZero_app]
+    exact HomologicalComplex.quasiIsoAt_πTruncGE _ _ (j := 0) (j' := 0) (by simp)
 
 /-- The degree `0` term of `τ^{≤0} τ^{≥0} F` is its cohomology in degree `0`, the complex being
 concentrated in degree `0`. -/
 private def evalTruncLEZeroIso :
     truncLEZero F ⋙ eval _ _ 0 ≅ truncLEZero F ⋙ homologyFunctor _ _ 0 :=
   NatIso.ofComponents
-    (fun K ↦
-      (((truncLEZero F).obj K).iCyclesIso 0 1 (by simp)
-          ((isZero_truncLEZero_X K one_ne_zero).eq_of_tgt _ _)).symm ≪≫
-        ((truncLEZero F).obj K).isoHomologyπ (-1) 0 (by simp)
-          ((isZero_truncLEZero_X K (by omega)).eq_of_src _ _))
-    fun {K L} f ↦ by
-      simp only [Iso.trans_hom, Iso.symm_hom, isoHomologyπ_hom, Category.assoc,
-        Functor.comp_map, eval_map, homologyFunctor_map, homologyπ_naturality]
-      rw [← Category.assoc, ← Category.assoc]
-      congr 1
-      rw [← cancel_mono (iCycles _ 0)]
-      simp
+    (fun K ↦ ((truncLEZero F).obj K).XIsoHomologyOfDEqZero 0
+      ((isZero_truncLEZero_X K (by simp)).eq_of_src _ _)
+      ((isZero_truncLEZero_X K (by simp)).eq_of_tgt _ _))
+    fun f ↦ XIsoHomologyOfDEqZero_hom_naturality ((truncLEZero F).map f) 0 _ _ _ _
 
 /-- The colimit axiom for `τ^{≤0} τ^{≥0} F`: its cohomology vanishes outside degree `0`, and in
 degree `0` it is the cohomology of `τ^{≥0} F`, a homotopy K-sheaf. -/
