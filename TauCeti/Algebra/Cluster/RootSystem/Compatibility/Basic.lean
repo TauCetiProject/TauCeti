@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Cluster.RootSystem.Bipartite.Duality
+import TauCeti.GroupTheory.GroupAction.Closure
 public import TauCeti.LinearAlgebra.RootSystem.Component.Base
 
 /-!
@@ -60,79 +61,38 @@ variable {ι K M N : Type*} [Field K] [CharZero K] [AddCommGroup M] [Module K M]
   [P.IsCrystallographic] [P.IsReduced] [P.IsRootSystem] (b : P.Base)
 
 omit [P.IsCrystallographic] [P.IsReduced] in
-omit [P.IsCrystallographic] [P.IsReduced] in
-private lemma rootCoefficients_eq_extend_componentBase (C : P.Component) (r : C.supp) :
-    b.rootCoefficients (r : ι) = fun k : b.support ↦
-      open scoped Classical in
-      if hk : (k : ι) ∈ C.supp then
-        (b.componentBase C).rootCoefficients r
-          ⟨⟨k, hk⟩, (b.mem_support_componentBase C).mpr k.property⟩
-      else 0 := by
-  classical
-  refine b.rootCoefficients_eq_iff.mpr ?_
-  let s : Finset b.support := Finset.univ.filter fun k : b.support ↦ (k : ι) ∈ C.supp
-  let f : b.support → ℤ := fun k ↦
-    if hk : (k : ι) ∈ C.supp then
-      (b.componentBase C).rootCoefficients r
-        ⟨⟨k, hk⟩, (b.mem_support_componentBase C).mpr k.property⟩
-    else 0
-  have hbij : ∑ k ∈ s, f k • P.root (k : ι) =
-      ∑ j : (b.componentBase C).support,
-        (b.componentBase C).rootCoefficients r j • P.root (j : ι) := by
-    refine (Finset.sum_bij (s := Finset.univ)
-      (fun j _ ↦ ⟨j.val.val, (b.mem_support_componentBase C).mp j.property⟩)
-      (fun j _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, j.val.property⟩)
-      (fun j₁ _ j₂ _ h ↦ Subtype.ext (Subtype.ext (Subtype.mk.inj h)))
-      (fun k hk ↦ ⟨⟨⟨k.val, (Finset.mem_filter.mp hk).2⟩,
-        (b.mem_support_componentBase C).mpr k.property⟩, Finset.mem_univ _, rfl⟩)
-      (fun j _ ↦ by
-        dsimp only [f]
-        simp [j.val.property])).symm
-  have hsub : ∑ k : b.support, f k • P.root (k : ι) = ∑ k ∈ s, f k • P.root (k : ι) := by
-    refine (Finset.sum_subset (Finset.filter_subset _ _) fun k _ hk ↦ ?_).symm
-    have hk' : ¬ (k : ι) ∈ C.supp := fun h ↦ hk (Finset.mem_filter.mpr ⟨Finset.mem_univ k, h⟩)
-    dsimp only [f]
-    simp [hk']
-  have hsum := congrArg Subtype.val ((b.componentBase C).sum_rootCoefficients_smul_root r)
-  rw [Submodule.coe_sum] at hsum
-  simp only [Submodule.coe_smul_of_tower, P.coe_componentPairing_root] at hsum
-  exact hsub.trans (hbij.trans hsum)
+private lemma root_eq_sum_componentBase (C : P.Component) (r : C.supp) :
+    P.root (r : ι) = ∑ j : (b.componentBase C).support,
+      (b.componentBase C).rootCoefficients r j • P.root (j : ι) := by
+  have h := congrArg Subtype.val ((b.componentBase C).sum_rootCoefficients_smul_root r)
+  rw [Submodule.coe_sum] at h
+  simpa only [Submodule.coe_smul_of_tower, P.coe_componentPairing_root] using h.symm
 
 omit [P.IsCrystallographic] [P.IsReduced] in
 /-- Simple-root coefficients in a component base agree with those in the ambient base. -/
 theorem rootCoefficients_componentBase (C : P.Component) (r : C.supp)
     (j : (b.componentBase C).support) :
     (b.componentBase C).rootCoefficients r j =
-      b.rootCoefficients (r : ι) ⟨j.val.val, (b.mem_support_componentBase C).mp j.property⟩ := by
-  classical
-  have h := congrFun (b.rootCoefficients_eq_extend_componentBase C r)
-    ⟨j.val.val, (b.mem_support_componentBase C).mp j.property⟩
-  simpa [j.val.property] using h.symm
+      b.rootCoefficients (r : ι) ⟨j.val.val, (b.mem_support_componentBase C).mp j.property⟩ :=
+  (b.rootCoefficients_apply_of_injective (e := fun k : (b.componentBase C).support ↦ (k : ι))
+    (Subtype.val_injective.comp Subtype.val_injective)
+    (fun k ↦ (b.mem_support_componentBase C).mp k.property)
+    (b.root_eq_sum_componentBase C r) j).symm
 
 omit [P.IsCrystallographic] [P.IsReduced] in
 /-- A root has zero coefficient at every simple root in a different irreducible component. -/
 theorem rootCoefficients_eq_zero_of_componentOf_ne {r : ι} {j : b.support}
     (h : P.componentOf r ≠ P.componentOf (j : ι)) :
     b.rootCoefficients r j = 0 := by
-  classical
   let C := P.componentOf r
-  have hr : r ∈ C.supp := rfl
+  let e (k : (b.componentBase C).support) : ι := k
   have hj : ¬ (j : ι) ∈ C.supp := fun hj' ↦
     h ((SimpleGraph.ConnectedComponent.mem_supp_iff C (j : ι)).mp hj').symm
-  have hfun := congrFun (b.rootCoefficients_eq_extend_componentBase C ⟨r, hr⟩) j
-  simpa [hj] using hfun
-
-/-- The Dynkin diagram of an irreducible component base is connected. -/
-theorem connected_diagramGraph_cartanMatrix_componentBase (C : P.Component) :
-    (diagramGraph (b.componentBase C).cartanMatrix).Connected := by
-  obtain ⟨j, hj, hjk⟩ := b.exists_mem_support_componentOf_eq C.nonempty_supp.some
-  have hmem : j ∈ C.supp := by
-    change P.componentOf j = C
-    rw [hjk]
-    exact C.nonempty_supp.some_mem
-  have : Nonempty (b.componentBase C).support :=
-    ⟨⟨⟨j, hmem⟩, (b.mem_support_componentBase C).mpr hj⟩⟩
-  exact ⟨TauCeti.preconnected_diagramGraph_cartanMatrix (b.componentBase C)⟩
+  rw [b.rootCoefficients_eq_extend_of_injective (e := e)
+    (Subtype.val_injective.comp Subtype.val_injective)
+    (fun k ↦ (b.mem_support_componentBase C).mp k.property)
+    (b.root_eq_sum_componentBase C ⟨r, rfl⟩)]
+  exact Function.extend_apply' _ _ _ (fun ⟨k, hk⟩ ↦ hj (hk ▸ k.val.property))
 
 /-- Restrict a two-colouring of the Dynkin diagram to an irreducible component base. -/
 def coloringComponent (c : (coxeterMatrixOfBase P b).graph.Coloring Bool)
@@ -368,15 +328,12 @@ private theorem componentOf_mem_closure_bipartiteAlmostPosReflection
       ({b.bipartiteAlmostPosReflection c true, b.bipartiteAlmostPosReflection c false} :
         Set (Equiv.Perm b.almostPosRoots)))
     (γ : b.almostPosRoots) : P.componentOf (g γ : ι) = P.componentOf (γ : ι) := by
-  induction hg using Subgroup.closure_induction generalizing γ with
-  | mem _ hx =>
-    rcases Set.mem_insert_iff.mp hx with rfl | hx
-    · exact b.componentOf_bipartiteAlmostPosReflection c true γ
-    · rw [Set.mem_singleton_iff.mp hx]
-      exact b.componentOf_bipartiteAlmostPosReflection c false γ
-  | one => rfl
-  | mul _ _ _ _ ih₁ ih₂ => rw [Equiv.Perm.mul_apply, ih₁, ih₂]
-  | inv g₁ _ ih => simpa using (ih (g₁⁻¹ γ)).symm
+  refine TauCeti.apply_eq_of_mem_closure (f := fun a : b.almostPosRoots ↦ P.componentOf (a : ι))
+    (fun t ht a ↦ ?_) hg γ
+  rcases Set.mem_insert_iff.mp ht with rfl | ht
+  · exact b.componentOf_bipartiteAlmostPosReflection c true a
+  · rw [Set.mem_singleton_iff.mp ht]
+    exact b.componentOf_bipartiteAlmostPosReflection c false a
 
 /-- Every almost-positive root lies in the `⟨τ_true, τ_false⟩`-orbit of some negative simple
 root, without requiring connectedness of the Dynkin diagram. -/
@@ -388,10 +345,11 @@ theorem exists_mem_closure_bipartiteAlmostPosReflection_apply_almostPosNegativeS
           Set (Equiv.Perm b.almostPosRoots)) ∧
       g (b.almostPosNegativeSimple i) = α := by
   let C := P.componentOf (α : ι)
+  let : Nonempty C.supp := C.nonempty_supp.to_subtype
   let αC := b.almostPosComponentEquiv C ⟨α, rfl⟩
   obtain ⟨j, m, _, hm⟩ :=
     (b.componentBase C).exists_almostPosChain_eq (b.coloringComponent c C)
-      (b.connected_diagramGraph_cartanMatrix_componentBase C) αC
+      (TauCeti.connected_diagramGraph_cartanMatrix (b.componentBase C)) αC
   let i : b.support := ⟨j.val.val, (b.mem_support_componentBase C).mp j.property⟩
   refine ⟨i, b.almostPosWalk c (c i) m, b.almostPosWalk_mem_closure c (c i) m, ?_⟩
   rw [← b.almostPosComponentEquiv_symm_almostPosNegativeSimple C j,
@@ -435,8 +393,9 @@ theorem rootCoefficients_apply_eq_of_bipartiteClosure
           ((b.componentBase C).almostPosNegativeSimple jC) : b.almostPosRoots)
       rw [← hmap ((b.componentBase C).almostPosNegativeSimple iC)]
       simpa only [b.almostPosComponentEquiv_symm_almostPosNegativeSimple] using hgj
+    let : Nonempty C.supp := C.nonempty_supp.to_subtype
     have hcoeff := (b.componentBase C).rootCoefficients_apply_eq_of_mem_closure
-      (b.coloringComponent c C) (b.connected_diagramGraph_cartanMatrix_componentBase C)
+      (b.coloringComponent c C) (TauCeti.connected_diagramGraph_cartanMatrix (b.componentBase C))
       iC jC hgC hgjC βC
     have hβ_eq : (β : ι) = (βC : ι) := rfl
     calc b.rootCoefficients (g β : ι) j
@@ -558,58 +517,19 @@ private theorem existsUnique_compatibilityDegreeOfColoring [DecidableEq ι]
       ({b.bipartiteAlmostPosReflection c true, b.bipartiteAlmostPosReflection c false} :
         Set (Equiv.Perm b.almostPosRoots)),
       ∀ u v, f (g u) (g v) = f u v := by
-    intro g hg
-    induction hg using Subgroup.closure_induction with
-    | mem _ hx =>
-      rcases Set.mem_insert_iff.mp hx with rfl | hx
-      · exact hτ true
-      · rw [Set.mem_singleton_iff.mp hx]; exact hτ false
-    | one => intro _ _; rfl
-    | mul _ _ _ _ ih₁ ih₂ => intro u v; simp [ih₁, ih₂]
-    | inv g₁ _ ih =>
-      intro u v
-      have h' := ih (g₁⁻¹ u) (g₁⁻¹ v)
-      simpa only [Equiv.Perm.inv_def, Equiv.apply_symm_apply] using h'.symm
+    intro g hg u v
+    refine TauCeti.apply_eq_of_mem_closure
+      (f := fun p : b.almostPosRoots × b.almostPosRoots ↦ f p.1 p.2)
+      (fun t ht p ↦ ?_) hg (u, v)
+    rcases Set.mem_insert_iff.mp ht with rfl | ht
+    · exact hτ true p.1 p.2
+    · rw [Set.mem_singleton_iff.mp ht]
+      exact hτ false p.1 p.2
   obtain ⟨i, g, hg, hα⟩ :=
     b.exists_mem_closure_bipartiteAlmostPosReflection_apply_almostPosNegativeSimple c α
   rw [b.compatibilityDegreeOfColoring_eq_of_mem_closure c hg hα, ← hneg i (g⁻¹ β),
     ← hclosure g hg (b.almostPosNegativeSimple i) (g⁻¹ β), hα]
   simp
-
-/-- On a connected graph, any two 2-colourings either coincide or are complements of each other. -/
-private theorem coloring_eq_or_eq_not_of_reachable {V : Type*} {G : SimpleGraph V}
-    (c₁ c₂ : G.Coloring Bool) {u v : V} (h : G.Reachable u v) :
-    (c₂ u = c₁ u ∧ c₂ v = c₁ v) ∨ (c₂ u = !(c₁ u) ∧ c₂ v = !(c₁ v)) := by
-  obtain ⟨w⟩ := h
-  induction w with
-  | nil => cases h₁ : c₁ _ <;> cases h₂ : c₂ _ <;> simp
-  | @cons a b' c' hab _ ih =>
-    have hc₁ : c₁ b' = !(c₁ a) := Bool.eq_not_iff.mpr (c₁.valid hab).symm
-    have hc₂ : c₂ b' = !(c₂ a) := Bool.eq_not_iff.mpr (c₂.valid hab).symm
-    rcases ih with ⟨hb, hc⟩ | ⟨hb, hc⟩
-    · left; refine ⟨?_, hc⟩; rw [hc₁] at hb; simpa [hc₂] using congrArg Bool.not hb
-    · right; refine ⟨?_, hc⟩; rw [hc₁] at hb; simpa [hc₂] using congrArg Bool.not hb
-
-/-- A two-colouring agrees with a second two-colouring up to a constant flip on each irreducible
-component of `P`. -/
-private theorem exists_coloring_eq_on_component
-    (c₁ c₂ : (coxeterMatrixOfBase P b).graph.Coloring Bool) (C : P.Component) :
-    ∃ s : Bool, ∀ i : (b.componentBase C).support,
-      b.coloringComponent c₂ C i =
-        if s then !(b.coloringComponent c₁ C i) else b.coloringComponent c₁ C i := by
-  classical
-  have hconn := b.connected_diagramGraph_cartanMatrix_componentBase C
-  let i₀ : (b.componentBase C).support := hconn.nonempty.some
-  let s : Bool := decide (b.coloringComponent c₂ C i₀ ≠ b.coloringComponent c₁ C i₀)
-  refine ⟨s, fun i ↦ ?_⟩
-  have hreach : (coxeterMatrixOfBase (P.componentPairing C) (b.componentBase C)).graph.Reachable
-      i₀ i := by
-    rw [RootPairing.graph_coxeterMatrixOfBase]
-    exact hconn.preconnected i₀ i
-  rcases coloring_eq_or_eq_not_of_reachable (b.coloringComponent c₁ C)
-      (b.coloringComponent c₂ C) hreach with ⟨h0, hi⟩ | ⟨h0, hi⟩
-  · simp [s, h0, hi]
-  · simp [s, h0, hi]
 
 /-- Any two two-colourings of the Dynkin diagram produce the exact same compatibility degree. -/
 private theorem compatibilityDegreeOfColoring_eq [DecidableEq ι]
@@ -625,31 +545,17 @@ private theorem compatibilityDegreeOfColoring_eq [DecidableEq ι]
     let βC := b.almostPosComponentEquiv C ⟨β, hcomp.symm⟩
     have hα : α = (b.almostPosComponentEquiv C).symm αC := by simp [αC]
     have hβ : β = (b.almostPosComponentEquiv C).symm βC := by simp [βC]
-    obtain ⟨s, hs⟩ := b.exists_coloring_eq_on_component c₁ c₂ C
-    have hcomp_refl (y : Bool) (γ : (b.componentBase C).almostPosRoots) :
-        (b.componentBase C).bipartiteAlmostPosReflection (b.coloringComponent c₂ C) y γ =
-          (b.componentBase C).bipartiteAlmostPosReflection (b.coloringComponent c₁ C)
-            (if s then !y else y) γ := by
-      apply (b.componentBase C).rootCoefficients_coe_almostPosRoots_injective
-      ext k
-      have hk := hs k
-      by_cases hck : b.coloringComponent c₂ C k = y
-      · have hck' : b.coloringComponent c₁ C k = if s then !y else y := by
-          cases s <;> simp_all
-        dsimp only
-        rw [(b.componentBase C).rootCoefficients_bipartiteAlmostPosReflection_of_eq
-            (b.coloringComponent c₂ C) hck,
-          (b.componentBase C).rootCoefficients_bipartiteAlmostPosReflection_of_eq
-            (b.coloringComponent c₁ C) hck']
-      · have hck' : b.coloringComponent c₁ C k ≠ if s then !y else y := by
-          cases s <;> simp_all
-        dsimp only
-        rw [(b.componentBase C).rootCoefficients_bipartiteAlmostPosReflection_of_ne
-            (b.coloringComponent c₂ C) hck,
-          (b.componentBase C).rootCoefficients_bipartiteAlmostPosReflection_of_ne
-            (b.coloringComponent c₁ C) hck']
+    have hpre := RootPairing.preconnected_graph_coxeterMatrixOfBase
+      (P.componentPairing C) (b.componentBase C)
+    obtain ⟨y, hy⟩ : ∃ y, (b.componentBase C).bipartiteAlmostPosReflection
+        (b.coloringComponent c₂ C) x =
+      (b.componentBase C).bipartiteAlmostPosReflection (b.coloringComponent c₁ C) y := by
+      rcases (b.coloringComponent c₁ C).eq_or_eq_recolorOfEquiv_boolNot hpre
+          (b.coloringComponent c₂ C) with he | he
+      · exact ⟨x, by rw [he]⟩
+      · exact ⟨!x, by rw [he, bipartiteAlmostPosReflection_recolorOfEquiv_boolNot]⟩
     rw [hα, hβ, b.bipartiteAlmostPosReflection_almostPosComponentEquiv_symm,
-      b.bipartiteAlmostPosReflection_almostPosComponentEquiv_symm, hcomp_refl, hcomp_refl,
+      b.bipartiteAlmostPosReflection_almostPosComponentEquiv_symm, hy,
       ← b.bipartiteAlmostPosReflection_almostPosComponentEquiv_symm,
       ← b.bipartiteAlmostPosReflection_almostPosComponentEquiv_symm,
       b.compatibilityDegreeOfColoring_bipartiteAlmostPosReflection]
@@ -694,19 +600,13 @@ theorem compatibilityDegree_eq_of_mem_closure [DecidableEq ι]
         Set (Equiv.Perm b.almostPosRoots)))
     (α β : b.almostPosRoots) :
     b.compatibilityDegree (g α) (g β) = b.compatibilityDegree α β := by
-  induction hg using Subgroup.closure_induction generalizing α β with
-  | mem _ hx =>
-    rcases Set.mem_insert_iff.mp hx with rfl | hx
-    · exact b.compatibilityDegree_bipartiteAlmostPosReflection c true α β
-    · rw [Set.mem_singleton_iff.mp hx]
-      exact b.compatibilityDegree_bipartiteAlmostPosReflection c false α β
-  | one => rfl
-  | mul _ _ _ _ ih₁ ih₂ =>
-    simp only [Equiv.Perm.mul_apply]
-    rw [ih₁, ih₂]
-  | inv g₁ _ ih =>
-    have h' := ih (g₁⁻¹ α) (g₁⁻¹ β)
-    simpa only [Equiv.Perm.inv_def, Equiv.apply_symm_apply] using h'.symm
+  refine TauCeti.apply_eq_of_mem_closure
+    (f := fun p : b.almostPosRoots × b.almostPosRoots ↦ b.compatibilityDegree p.1 p.2)
+    (fun t ht p ↦ ?_) hg (α, β)
+  rcases Set.mem_insert_iff.mp ht with rfl | ht
+  · exact b.compatibilityDegree_bipartiteAlmostPosReflection c true p.1 p.2
+  · rw [Set.mem_singleton_iff.mp ht]
+    exact b.compatibilityDegree_bipartiteAlmostPosReflection c false p.1 p.2
 
 /-- **Uniqueness of the compatibility degree** (Fomin–Zelevinsky II, Theorem 3.1(1)): for any
 two-colouring `c` of the Dynkin diagram, `b.compatibilityDegree` is the unique function

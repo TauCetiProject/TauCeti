@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Cluster.RootSystem.Compatibility.Basic
+import TauCeti.GroupTheory.GroupAction.Closure
 public import TauCeti.LinearAlgebra.RootSystem.Component.InvariantForm
 public import TauCeti.LinearAlgebra.RootSystem.CoweightLattice.Basis
 public import TauCeti.LinearAlgebra.RootSystem.Positive
 public import TauCeti.LinearAlgebra.RootSystem.Reduced
+import TauCeti.LinearAlgebra.RootSystem.Flip
 
 /-!
 # Root-length duality, symmetry, and coroot-flip duality for compatibility
@@ -124,65 +126,54 @@ private lemma colorClassProd_smul_fundamentalWeight
   rw [hsum]
   split_ifs <;> simp
 
-/-- Alternating product of `colorClassProd` starting on the right with `x`. -/
-private def altColorProd (c : (coxeterMatrixOfBase P b).graph.Coloring Bool)
-    (x : Bool) (m : ℕ) : P.weylGroup :=
-  alternatingWordProd ((weylCoxeterSystem P b).colorClassProd c) x m
-
-private lemma altColorProd_smul_fundamentalWeight_diff
+private lemma weylWalk_smul_fundamentalWeight_diff
     (c : (coxeterMatrixOfBase P b).graph.Coloring Bool) (x : Bool) {j : b.support} (hj : c j = x) :
-    ∀ m : ℕ, b.altColorProd c x m • b.flip.fundamentalCoweightBasis ⟨j.val, j.property⟩ -
-        b.altColorProd c x (m + 2) • b.flip.fundamentalCoweightBasis ⟨j.val, j.property⟩ =
+    ∀ m : ℕ, b.weylWalk c (!x) (m + 1) • b.flip.fundamentalCoweightBasis ⟨j.val, j.property⟩ -
+        b.weylWalk c (!x) (m + 3) • b.flip.fundamentalCoweightBasis ⟨j.val, j.property⟩ =
       b.weylWalk c x (m + 2) • P.root (j : ι) := by
   intro m
   induction m with
   | zero =>
-    have h1 : b.altColorProd c x 0 = 1 := alternatingWordProd_zero _ _
-    have h2 : b.altColorProd c x 2 =
+    have h2 : b.weylWalk c (!x) 3 =
         (weylCoxeterSystem P b).colorClassProd c (!x) *
           (weylCoxeterSystem P b).colorClassProd c x := by
-      simp [altColorProd, alternatingWordProd_succ]
+      rw [b.weylWalk_succ_succ c (!x) 1, b.weylWalk_succ_succ c (!x) 0]
+      simp only [Nat.zero_add, altBool_succ, altBool_zero, Bool.not_not, weylWalk_one, mul_one]
     have hw : b.weylWalk c x 2 = (weylCoxeterSystem P b).colorClassProd c (!x) := by
-      have h' := b.weylWalk_succ_succ c x 0
-      simpa only [Nat.zero_add, altBool_succ, altBool_zero, weylWalk_one, mul_one] using h'
-    rw [h1, one_smul, h2, mul_smul, b.colorClassProd_smul_fundamentalWeight c x j,
+      simpa only [Nat.zero_add, altBool_succ, altBool_zero, weylWalk_one, mul_one] using
+        b.weylWalk_succ_succ c x 0
+    rw [weylWalk_one, one_smul, h2, mul_smul, b.colorClassProd_smul_fundamentalWeight c x j,
       ite_eq_left hj, smul_sub, b.colorClassProd_smul_fundamentalWeight c (!x) j,
       ite_eq_right (by simp [hj]), hw, sub_sub_cancel]
   | succ m ih =>
     have halt : altBool x (m + 2) = altBool x m := by
       rw [altBool_succ, altBool_succ, Bool.not_not]
-    have hleft1 : b.altColorProd c x (m + 1) =
-        (weylCoxeterSystem P b).colorClassProd c (altBool x m) * b.altColorProd c x m :=
-      alternatingWordProd_succ _ _ _
-    have hleft2 : b.altColorProd c x (m + 3) =
-        (weylCoxeterSystem P b).colorClassProd c (altBool x m) * b.altColorProd c x (m + 2) := by
-      rw [← halt]
-      exact alternatingWordProd_succ _ _ _
+    have hleft1 : b.weylWalk c (!x) (m + 2) =
+        (weylCoxeterSystem P b).colorClassProd c (altBool x m) *
+          b.weylWalk c (!x) (m + 1) := by
+      rw [weylWalk_succ_succ, Bool.altBool_succ_eq_altBool_not, Bool.not_not]
+    have hleft2 : b.weylWalk c (!x) (m + 4) =
+        (weylCoxeterSystem P b).colorClassProd c (altBool x m) *
+          b.weylWalk c (!x) (m + 3) := by
+      rw [show m + 4 = (m + 2) + 2 from rfl, weylWalk_succ_succ,
+        Bool.altBool_succ_eq_altBool_not, Bool.not_not, halt]
     have hw : b.weylWalk c x (m + 3) =
         (weylCoxeterSystem P b).colorClassProd c (altBool x m) * b.weylWalk c x (m + 2) := by
       rw [← halt]
       exact b.weylWalk_succ_succ c x (m + 1)
     rw [hleft1, hleft2, mul_smul, mul_smul, ← smul_sub, ih, hw, mul_smul]
 
-private lemma altColorProd_smul_fundamentalWeight_of_ne
-    (c : (coxeterMatrixOfBase P b).graph.Coloring Bool) {y : Bool} {i : b.support} (hi : c i ≠ y) :
-    ∀ k : ℕ, 1 ≤ k →
-      b.altColorProd c y k • b.flip.fundamentalCoweightBasis ⟨i.val, i.property⟩ =
-        b.altColorProd c (!y) (k - 1) • b.flip.fundamentalCoweightBasis ⟨i.val, i.property⟩
-  | 0, hk => absurd hk (by decide)
-  | k + 1, _ => by
-    have hleft : b.altColorProd c y (k + 1) =
-        b.altColorProd c (!y) k * (weylCoxeterSystem P b).colorClassProd c y :=
-      alternatingWordProd_succ_left _ _ _
-    rw [hleft, Nat.add_sub_cancel, mul_smul, b.colorClassProd_smul_fundamentalWeight c y i,
-      ite_eq_right hi]
-
-omit [P.IsRootSystem] in
-private lemma inv_altColorProd_eq
-    (c : (coxeterMatrixOfBase P b).graph.Coloring Bool) (x : Bool) (k : ℕ) :
-    (b.altColorProd c x k)⁻¹ = b.altColorProd c (altBool x (k - 1)) k :=
-  alternatingWordProd_inv _ (fun y ↦
-    ((weylCoxeterSystem P b).colorClassProd_mul_self c y |> eq_inv_of_mul_eq_one_left).symm) x k
+private lemma weylWalk_smul_fundamentalWeight_of_ne
+    (c : (coxeterMatrixOfBase P b).graph.Coloring Bool) {y : Bool} {i : b.support}
+    (hi : c i ≠ y) (k : ℕ) :
+    b.weylWalk c (!y) (k + 2) • b.flip.fundamentalCoweightBasis ⟨i.val, i.property⟩ =
+      b.weylWalk c y (k + 1) • b.flip.fundamentalCoweightBasis ⟨i.val, i.property⟩ := by
+  have hleft : b.weylWalk c (!y) (k + 2) =
+      b.weylWalk c y (k + 1) * (weylCoxeterSystem P b).colorClassProd c y := by
+    simpa only [weylWalk_eq_prod, alternatingWordProd_eq_prod,
+      show k + 2 - 1 = k + 1 from rfl, Nat.add_sub_cancel, Bool.not_not] using
+      alternatingWordProd_succ_left ((weylCoxeterSystem P b).colorClassProd c) y k
+  rw [hleft, mul_smul, b.colorClassProd_smul_fundamentalWeight c y i, ite_eq_right hi]
 
 omit [Finite ι] [P.IsReduced] [P.IsRootSystem] in
 private lemma rootForm_weylGroup_smul_left [Fintype ι] (g : P.weylGroup) (u v : M) :
@@ -202,49 +193,51 @@ private lemma rootForm_weylWalk_smul_root_fundamentalWeight_add_two [Fintype ι]
   let ω (s : b.support) := b.flip.fundamentalCoweightBasis ⟨s.val, s.property⟩
   let y := altBool (c j) (k + 1)
   have hdiff : b.weylWalk c (c j) (k + 2) • P.root (j : ι) =
-      b.altColorProd c (c j) k • ω j - b.altColorProd c (c j) (k + 2) • ω j :=
-    (b.altColorProd_smul_fundamentalWeight_diff c (c j) rfl k).symm
+      b.weylWalk c (!(c j)) (k + 1) • ω j - b.weylWalk c (!(c j)) (k + 3) • ω j :=
+    (b.weylWalk_smul_fundamentalWeight_diff c (c j) rfl k).symm
   have hleft : P.RootForm (b.weylWalk c (c j) (k + 2) • P.root (j : ι)) (ω i) =
-      P.RootForm ((b.altColorProd c (c j) k)⁻¹ • ω i -
-        (b.altColorProd c (c j) (k + 2))⁻¹ • ω i) (ω j) := by
+      P.RootForm ((b.weylWalk c (!(c j)) (k + 1))⁻¹ • ω i -
+        (b.weylWalk c (!(c j)) (k + 3))⁻¹ • ω i) (ω j) := by
     rw [hdiff, map_sub, LinearMap.sub_apply,
-      rootForm_weylGroup_smul_left (b.altColorProd c (c j) k),
-      rootForm_weylGroup_smul_left (b.altColorProd c (c j) (k + 2))]
+      rootForm_weylGroup_smul_left (b.weylWalk c (!(c j)) (k + 1)),
+      rootForm_weylGroup_smul_left (b.weylWalk c (!(c j)) (k + 3))]
     simp only [map_sub, LinearMap.sub_apply]
-  have hinv2 : (b.altColorProd c (c j) (k + 2))⁻¹ = b.altColorProd c y (k + 2) := by
-    simpa [y] using b.inv_altColorProd_eq c (c j) (k + 2)
-  have hsub_eq : (b.altColorProd c (c j) k)⁻¹ • ω i -
-      (b.altColorProd c (c j) (k + 2))⁻¹ • ω i =
-      b.altColorProd c y k • ω i - b.altColorProd c y (k + 2) • ω i := by
-    rw [hinv2]
+  have hinv (n : ℕ) : (b.weylWalk c (!(c j)) (n + 1))⁻¹ =
+      b.weylWalk c (!(altBool (c j) (n - 1))) (n + 1) := by
+    simpa only [weylWalk_eq_prod, alternatingWordProd_eq_prod, Nat.add_sub_cancel, Bool.not_not]
+      using alternatingWordProd_inv ((weylCoxeterSystem P b).colorClassProd c)
+        ((weylCoxeterSystem P b).colorClassProd_inv c) (c j) n
+  have hsub_eq : (b.weylWalk c (!(c j)) (k + 1))⁻¹ • ω i -
+      (b.weylWalk c (!(c j)) (k + 3))⁻¹ • ω i =
+      b.weylWalk c (!y) (k + 1) • ω i - b.weylWalk c (!y) (k + 3) • ω i := by
+    rw [hinv (k + 2), show altBool (c j) (k + 2 - 1) = y from rfl]
+    congr 1
     cases k with
-    | zero => simp [altColorProd]
+    | zero => simp
     | succ k =>
-      rw [b.inv_altColorProd_eq c (c j) (k + 1)]
+      rw [hinv (k + 1)]
       have halt : altBool (c j) (k + 1 - 1) = y := by
         simp only [y, Nat.add_sub_cancel]
         rw [altBool_succ, altBool_succ, Bool.not_not]
       rw [halt]
   rw [hsub_eq] at hleft
+  change P.RootForm (b.weylWalk c (c j) (k + 2) • P.root (j : ι)) (ω i) =
+    P.RootForm (b.weylWalk c (c i) (if c i = y then k + 2 else k + 1) • P.root (i : ι)) (ω j)
   rcases Bool.eq_or_eq_not (c i) y with hci | hci
-  · change P.RootForm (b.weylWalk c (c j) (k + 2) • P.root (j : ι)) (ω i) =
-      P.RootForm (b.weylWalk c (c i) (if c i = y then k + 2 else k + 1) • P.root (i : ι)) (ω j)
-    rw [ite_eq_left hci, hleft, b.altColorProd_smul_fundamentalWeight_diff c y hci k, hci]
+  · rw [ite_eq_left hci, hleft, b.weylWalk_smul_fundamentalWeight_diff c y hci k, hci]
   · have hci_ne_y : c i ≠ y := by rw [hci]; simp
-    change P.RootForm (b.weylWalk c (c j) (k + 2) • P.root (j : ι)) (ω i) =
-      P.RootForm (b.weylWalk c (c i) (if c i = y then k + 2 else k + 1) • P.root (i : ι)) (ω j)
     rw [ite_eq_right hci_ne_y, hleft,
-      b.altColorProd_smul_fundamentalWeight_of_ne c hci_ne_y (k + 2) (by omega)]
+      b.weylWalk_smul_fundamentalWeight_of_ne c hci_ne_y (k + 1)]
     cases k with
     | zero =>
-      simp only [Nat.reduceSub, Nat.zero_add, altColorProd, alternatingWordProd_zero, one_smul,
-        alternatingWordProd_succ, mul_one, altBool_zero]
-      rw [← hci, b.colorClassProd_smul_fundamentalWeight c (c i) i, ite_eq_left rfl,
-        sub_sub_cancel, weylWalk_one, one_smul]
+      simp only [Nat.zero_add, weylWalk_one, one_smul]
+      rw [b.weylWalk_succ_succ c y 0, Nat.zero_add, altBool_succ, altBool_zero, weylWalk_one,
+        mul_one, ← hci, b.colorClassProd_smul_fundamentalWeight c (c i) i, ite_eq_left rfl,
+        sub_sub_cancel]
     | succ k =>
-      simp only [show k + 1 + 2 - 1 = k + 2 from rfl]
-      rw [b.altColorProd_smul_fundamentalWeight_of_ne c hci_ne_y (k + 1) (by omega),
-        Nat.add_sub_cancel, ← hci, b.altColorProd_smul_fundamentalWeight_diff c (c i) rfl k]
+      have hy : y = !(c i) := by rw [hci, Bool.not_not]
+      rw [b.weylWalk_smul_fundamentalWeight_of_ne c hci_ne_y k, hy,
+        b.weylWalk_smul_fundamentalWeight_diff c (c i) rfl k]
 
 private lemma rootForm_weylWalk_smul_root_fundamentalWeight [Fintype ι]
     (c : (coxeterMatrixOfBase P b).graph.Coloring Bool) (i j : b.support) {m : ℕ}
@@ -297,18 +290,13 @@ private lemma rootForm_self_mem_closure [Fintype ι] [DecidableEq ι]
     (γ : b.almostPosRoots) :
     P.RootForm (P.root (g γ : ι)) (P.root (g γ : ι)) =
       P.RootForm (P.root (γ : ι)) (P.root (γ : ι)) := by
-  induction hg using Subgroup.closure_induction generalizing γ with
-  | mem _ hx =>
-    rcases Set.mem_insert_iff.mp hx with rfl | hx
-    · exact b.rootForm_self_bipartiteAlmostPosReflection c true γ
-    · rw [Set.mem_singleton_iff.mp hx]
-      exact b.rootForm_self_bipartiteAlmostPosReflection c false γ
-  | one => rfl
-  | mul _ _ _ _ ih₁ ih₂ => rw [Equiv.Perm.mul_apply, ih₁, ih₂]
-  | inv g₁ _ ih =>
-    have h' := ih (g₁⁻¹ γ)
-    simp only [Equiv.Perm.inv_def, Equiv.apply_symm_apply] at h' ⊢
-    exact h'.symm
+  refine TauCeti.apply_eq_of_mem_closure
+    (f := fun a : b.almostPosRoots ↦ P.RootForm (P.root (a : ι)) (P.root (a : ι)))
+    (fun t ht a ↦ ?_) hg γ
+  rcases Set.mem_insert_iff.mp ht with rfl | ht
+  · exact b.rootForm_self_bipartiteAlmostPosReflection c true a
+  · rw [Set.mem_singleton_iff.mp ht]
+    exact b.rootForm_self_bipartiteAlmostPosReflection c false a
 
 omit [P.IsRootSystem] in
 private lemma almostPosWalk_inv_almostPosNegativeSimple [DecidableEq ι]
@@ -432,6 +420,7 @@ theorem rootForm_mul_compatibilityDegree_eq [Fintype ι] (α β : b.almostPosRoo
   classical
   by_cases hcomp : P.componentOf (α : ι) = P.componentOf (β : ι)
   · let C := P.componentOf (α : ι)
+    let : Nonempty C.supp := C.nonempty_supp.to_subtype
     let αC := b.almostPosComponentEquiv C ⟨α, rfl⟩
     let βC := b.almostPosComponentEquiv C ⟨β, hcomp.symm⟩
     let bC := b.componentBase C
@@ -440,7 +429,7 @@ theorem rootForm_mul_compatibilityDegree_eq [Fintype ι] (α β : b.almostPosRoo
     obtain ⟨i, g, hg, hαC⟩ :=
       bC.exists_mem_closure_bipartiteAlmostPosReflection_apply_almostPosNegativeSimple cC αC
     have hneg := bC.rootForm_mul_compatibilityDegree_of_connected cC
-      (b.connected_diagramGraph_cartanMatrix_componentBase C) i (g⁻¹ βC)
+      (TauCeti.connected_diagramGraph_cartanMatrix (b.componentBase C)) i (g⁻¹ βC)
     have hnormα : (P.componentPairing C).RootForm ((P.componentPairing C).root αC.val)
         ((P.componentPairing C).root αC.val) =
         (P.componentPairing C).RootForm
@@ -562,13 +551,6 @@ theorem almostPosFlipEquiv_almostPosNegativeSimple (i : b.support) :
     rw [b.coe_almostPosFlipEquiv, b.flip.coe_almostPosNegativeSimple, coe_almostPosNegativeSimple,
       P.flip_reflectionPerm]
 
-omit [Finite ι] [P.IsReduced] [P.IsRootSystem] in
-private lemma flip_pairingIn (i j : ι) : P.flip.pairingIn ℤ i j = P.pairingIn ℤ j i := by
-  have h : algebraMap ℤ K (P.flip.pairingIn ℤ i j) = algebraMap ℤ K (P.pairingIn ℤ j i) := by
-    rw [P.flip.algebraMap_pairingIn ℤ, P.algebraMap_pairingIn ℤ]
-    rfl
-  exact by simpa using h
-
 private def coloringFlip (c : (coxeterMatrixOfBase P b).graph.Coloring Bool) :
     (coxeterMatrixOfBase P.flip b.flip).graph.Coloring Bool :=
   SimpleGraph.Coloring.mk (fun i ↦ c ⟨i.val, i.property⟩) fun {i j} hij ↦ by
@@ -576,7 +558,7 @@ private def coloringFlip (c : (coxeterMatrixOfBase P b).graph.Coloring Bool) :
     refine c.valid ?_
     rw [RootPairing.graph_coxeterMatrixOfBase, diagramGraph_adj]
     refine ⟨fun h ↦ hij.1 (Subtype.ext (Subtype.mk.inj h)), ?_⟩
-    simpa only [Base.cartanMatrix, Base.cartanMatrixIn_def, flip_pairingIn (P := P),
+    simpa only [Base.cartanMatrix, Base.cartanMatrixIn_def, P.pairingIn_flip ℤ,
       and_comm] using hij.2
 
 omit [P.IsRootSystem] in

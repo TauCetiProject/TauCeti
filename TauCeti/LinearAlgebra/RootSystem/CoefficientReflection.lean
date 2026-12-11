@@ -142,11 +142,12 @@ theorem pairingIn_eq_sum_rootCoefficients [P.IsCrystallographic] (i j : ι) :
     P.pairingIn ℤ i j = ∑ k : b.support, b.rootCoefficients i k * P.pairingIn ℤ k j :=
   pairingIn_eq_sum_of_root_eq_sum (b.sum_rootCoefficients_smul_root i).symm j
 
-/-- The entries of the column of a root, from an expansion in coordinates indexed by a finite type
-`κ` whose map `e` to the root indices is an injection into the simple roots. -/
-theorem rootCoefficients_apply_of_injective {κ : Type*} [Fintype κ] {e : κ → ι} (he : Injective e)
-    (hmem : ∀ k, e k ∈ b.support) {i : ι} {c : κ → ℤ} (h : P.root i = ∑ k, c k • P.root (e k))
-    (k : κ) : b.rootCoefficients i ⟨e k, hmem k⟩ = c k := by
+/-- An expansion over an injectively indexed subset of the simple roots gives the full
+coefficient column by extending the coefficients by zero. -/
+theorem rootCoefficients_eq_extend_of_injective {κ : Type*} [Fintype κ] {e : κ → ι}
+    (he : Injective e) (hmem : ∀ k, e k ∈ b.support) {i : ι} {c : κ → ℤ}
+    (h : P.root i = ∑ k, c k • P.root (e k)) :
+    b.rootCoefficients i = fun k : b.support ↦ extend e c 0 k := by
   classical
   have hf : P.root i = ∑ j ∈ b.support, extend e c 0 j • P.root j := by
     rw [h, ← Finset.sum_subset (s₁ := Finset.univ.map ⟨e, he⟩), Finset.sum_map]
@@ -157,7 +158,15 @@ theorem rootCoefficients_apply_of_injective {κ : Type*} [Fintype κ] {e : κ �
     · intro j _ hj
       rw [extend_apply' (f := e) c 0 j fun ⟨k, hk⟩ ↦
         hj (Finset.mem_map.mpr ⟨k, Finset.mem_univ k, hk⟩), Pi.zero_apply, zero_smul]
-  rw [b.rootCoefficients_apply_of_root_eq_sum hf, he.extend_apply]
+  exact funext (b.rootCoefficients_apply_of_root_eq_sum hf)
+
+/-- The entries of the column of a root, from an expansion in coordinates indexed by a finite type
+`κ` whose map `e` to the root indices is an injection into the simple roots. -/
+theorem rootCoefficients_apply_of_injective {κ : Type*} [Fintype κ] {e : κ → ι} (he : Injective e)
+    (hmem : ∀ k, e k ∈ b.support) {i : ι} {c : κ → ℤ} (h : P.root i = ∑ k, c k • P.root (e k))
+    (k : κ) : b.rootCoefficients i ⟨e k, hmem k⟩ = c k := by
+  rw [b.rootCoefficients_eq_extend_of_injective he hmem h]
+  exact he.extend_apply c 0 k
 
 /-- Distinct roots have distinct columns. -/
 theorem rootCoefficients_injective : Injective b.rootCoefficients := fun i j hij ↦
