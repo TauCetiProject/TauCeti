@@ -10,16 +10,14 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.CoefficientLattice
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 import Mathlib.Algebra.Polynomial.Degree.Units
 import Mathlib.Data.Fin.Tuple.Sort
-import Mathlib.LinearAlgebra.Dimension.Constructions
-import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
 import Mathlib.RingTheory.Valuation.ValuationSubring
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Normalizer
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Scalar
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ValuationSubring
 
 /-!
-# Orthogonal bases and successive minima for polynomial lattices
+# Vector norms and orthogonal factorization for polynomial lattices
 
 Over a field `k`, let `A = k[T]` and `K_∞ = RatFunc.CompletionAtInfty k` be the completion
 `k((T⁻¹))` of `k(T)` at infinity, with valuation ring `𝒪_∞ = k⟦T⁻¹⟧`. Given an invertible
@@ -29,18 +27,13 @@ matrix `M ∈ GL_N(K_∞)`, the polynomial lattice `Λ_M = M · A^N ⊂ K_∞^N`
 On `K_∞^N` we measure vectors by the supremum valuation `TauCeti.inftyVecVal v = max_i |v_i|` and
 the fractional-part valuation `TauCeti.inftyNegVecVal v = max_i |negPart (v_i)|`. Every matrix
 `M ∈ GL_N(K_∞)` admits an orthogonal factorization `M = U · diag(T^e) · γ` with
-`U ∈ GL_N(𝒪_∞)`, `γ ∈ GL_N(k[T])`, and monotone exponents `e₀ ≤ ⋯ ≤ e_{N-1}`. Equivalently, `Λ_M`
-admits an orthogonal `k[T]`-basis whose norms `exp (e_i)` are the successive minima
-`TauCeti.successiveMinimum Λ_M i`, satisfying `∏_i R̂_i = |det M|`.
+`U ∈ GL_N(𝒪_∞)`, `γ ∈ GL_N(k[T])`, and monotone exponents `e₀ ≤ ⋯ ≤ e_{N-1}`.
 
 ## Main definitions
 
 * `TauCeti.inftyVecVal`: the supremum valuation `max_i |v_i|` on `ι → RatFunc.CompletionAtInfty k`.
 * `TauCeti.inftyNegVecVal`: the supremum valuation `max_i |negPart (v_i)|` of the strictly negative
   Laurent parts.
-* `TauCeti.HasLinIndepInBall`: existence of `m` linearly independent lattice vectors in the
-  closed ball of radius `r`.
-* `TauCeti.successiveMinimum`: the `i`-th successive minimum `R̂_i` of a polynomial lattice.
 
 ## Main results
 
@@ -48,9 +41,6 @@ admits an orthogonal `k[T]`-basis whose norms `exp (e_i)` are the successive min
   `inftyVecVal`.
 * `TauCeti.exists_orthogonal_factorization`: every `M ∈ GL_N(K_∞)` factors as
   `U · diag(T^e) · γ` with `U ∈ GL_N(𝒪_∞)`, `Monotone e`, and `γ ∈ GL_N(k[T])`.
-* `TauCeti.exists_orthogonal_basis`: every `Λ_M` has an orthogonal `k[T]`-basis attaining the
-  successive minima.
-* `TauCeti.prod_successiveMinimum_eq_valuation_det`: `∏_i R̂_i = |det M|`.
 
 ## References
 
@@ -209,6 +199,39 @@ theorem inftyNegVecVal_zero : inftyNegVecVal (0 : ι → RatFunc.CompletionAtInf
   simp only [Pi.zero_apply, RatFunc.CompletionAtInfty.negPart_zero]
   exact inftyVecVal_zero
 
+/-- `inftyNegVecVal v ≤ r` holds iff every coordinate's negative Laurent part has valuation
+at most `r`. -/
+theorem inftyNegVecVal_le_iff {v : ι → RatFunc.CompletionAtInfty k} {r : ℤᵐ⁰} :
+    inftyNegVecVal v ≤ r ↔ ∀ i, Valued.v (negPart (v i)) ≤ r :=
+  inftyVecVal_le_iff
+
+/-- Every vector `v` has strictly sub-unit fractional-part valuation `inftyNegVecVal v < 1`. -/
+theorem inftyNegVecVal_lt_one (v : ι → RatFunc.CompletionAtInfty k) :
+    inftyNegVecVal v < 1 :=
+  (inftyVecVal_lt_iff one_pos).mpr fun i => valuation_negPart_lt_one (v i)
+
+/-- Ultrametric inequality for `inftyNegVecVal`. -/
+theorem inftyNegVecVal_add_le (u v : ι → RatFunc.CompletionAtInfty k) :
+    inftyNegVecVal (u + v) ≤ max (inftyNegVecVal u) (inftyNegVecVal v) := by
+  rw [inftyNegVecVal_le_iff]
+  intro i
+  rw [Pi.add_apply, negPart_add]
+  exact (Valuation.map_add _ _ _).trans
+    (max_le_max (inftyNegVecVal_le_iff.mp le_rfl i) (inftyNegVecVal_le_iff.mp le_rfl i))
+
+/-- Negating a vector preserves `inftyNegVecVal`. -/
+@[simp]
+theorem inftyNegVecVal_neg (v : ι → RatFunc.CompletionAtInfty k) :
+    inftyNegVecVal (-v) = inftyNegVecVal v := by
+  simp [inftyNegVecVal, inftyVecVal]
+
+/-- Adding a polynomial vector does not change `inftyNegVecVal`. -/
+@[simp]
+theorem inftyNegVecVal_add_algebraMap (v : ι → RatFunc.CompletionAtInfty k) (y : ι → k[X]) :
+    inftyNegVecVal (v + algebraMap k[X] (RatFunc.CompletionAtInfty k) ∘ y) =
+      inftyNegVecVal v := by
+  simp [inftyNegVecVal]
+
 theorem inftyNegVecVal_lt_exp_iff {v : ι → RatFunc.CompletionAtInfty k} {c : ℤ} (hc : 0 ≤ c) :
     inftyNegVecVal v < WithZero.exp (-c) ↔
       ∃ y : ι → k[X], inftyVecVal (v + algebraMap k[X] (RatFunc.CompletionAtInfty k) ∘ y) <
@@ -231,7 +254,9 @@ section OrthogonalFactorization
 
 variable {k : Type*} [Field k] [DecidableEq (RatFunc k)] {N : ℕ}
 
-private theorem valuation_det_map_polynomial_eq_one (γ : GL (Fin N) k[X]) :
+/-- The determinant of an invertible polynomial matrix over `k[T]` has valuation `1` in
+`RatFunc.CompletionAtInfty k`. -/
+theorem valuation_det_map_polynomial_eq_one (γ : GL (Fin N) k[X]) :
     Valued.v ((GeneralLinearGroup.map (algebraMap k[X] (RatFunc.CompletionAtInfty k)) γ :
       Matrix (Fin N) (Fin N) (RatFunc.CompletionAtInfty k)).det) = 1 := by
   have hunit : IsUnit (γ : Matrix (Fin N) (Fin N) k[X]).det :=
@@ -247,7 +272,7 @@ private theorem valuation_det_map_polynomial_eq_one (γ : GL (Fin N) k[X]) :
       rfl
     rw [hmap, ← RingHom.map_det, ← hCr, algebraMap_polynomial_C]
   rw [hdet]
-  exact valuation_algebraMap_C hr.ne_zero
+  exact valuation_algebraMap_base hr.ne_zero
 
 private theorem inftyVecVal_col_ne_zero (B : GL (Fin N) (RatFunc.CompletionAtInfty k))
     (j : Fin N) :
@@ -312,42 +337,6 @@ private theorem exists_min_colLogSum (M : GL (Fin N) (RatFunc.CompletionAtInfty 
   dsimp only [score] at hmin
   omega
 
-private noncomputable def colCombUnit (j₀ : Fin N) (p : Fin N → k[X]) (hp : p j₀ = 0) :
-    GL (Fin N) k[X] :=
-  let C : Matrix (Fin N) (Fin N) k[X] := Matrix.of fun i j => if j = j₀ then p i else 0
-  have hCC : C * C = 0 := by
-    refine Matrix.ext fun i j => ?_
-    rw [Matrix.mul_apply]
-    change ∑ r : Fin N, C i r * C r j = 0
-    refine Finset.sum_eq_zero fun r _ => ?_
-    by_cases hr : r = j₀
-    · rw [hr]; by_cases hj : j = j₀ <;> simp [C, hj, hp]
-    · simp [C, hr]
-  { val := 1 + C
-    inv := 1 - C
-    val_inv := by simp [add_mul, mul_sub, hCC]
-    inv_val := by simp [sub_mul, mul_add, hCC] }
-
-private theorem mul_colCombUnit_apply (B : GL (Fin N) (RatFunc.CompletionAtInfty k))
-    (j₀ : Fin N) (p : Fin N → k[X]) (hp : p j₀ = 0) (i j : Fin N) :
-    (((B * GeneralLinearGroup.map (algebraMap k[X] (RatFunc.CompletionAtInfty k))
-        (colCombUnit j₀ p hp) : GL (Fin N) (RatFunc.CompletionAtInfty k)) :
-        Matrix (Fin N) (Fin N) (RatFunc.CompletionAtInfty k)) i j) =
-      if j = j₀ then (B : Matrix (Fin N) (Fin N) (RatFunc.CompletionAtInfty k)) i j₀ +
-        ∑ r : Fin N, (B : Matrix (Fin N) (Fin N) (RatFunc.CompletionAtInfty k)) i r *
-          algebraMap k[X] (RatFunc.CompletionAtInfty k) (p r)
-      else (B : Matrix (Fin N) (Fin N) (RatFunc.CompletionAtInfty k)) i j := by
-  rw [Units.val_mul, Matrix.mul_apply]
-  simp only [colCombUnit, GeneralLinearGroup.map_apply, Matrix.add_apply, Matrix.one_apply,
-    Matrix.of_apply, map_add, apply_ite (algebraMap k[X] (RatFunc.CompletionAtInfty k)),
-    map_zero, map_one]
-  split_ifs with hj
-  · subst hj
-    simp only [mul_add, Finset.sum_add_distrib, mul_ite, mul_one, mul_zero,
-      Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte]
-  · simp only [add_zero, mul_ite, mul_one, mul_zero,
-      Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte]
-
 private noncomputable def colCombPoly [DecidableEq k]
     (e : Fin N → ℤ) (j₀ : Fin N) (c : Fin N → k) (j : Fin N) : k[X] :=
   if j = j₀ ∨ c j = 0 then 0
@@ -376,7 +365,7 @@ private theorem colComb_entry_valuation_le [DecidableEq k]
           (Valued.v ((B : Matrix (Fin N) (Fin N) (RatFunc.CompletionAtInfty k)) i j) *
             WithZero.exp (e j₀ - e j))
         ≤ 1 * (WithZero.exp (e j) * WithZero.exp (e j₀ - e j)) :=
-          mul_le_mul' (valuation_algebraMap_C_le_one _)
+          mul_le_mul' (valuation_algebraMap_base_le_one _)
             (mul_le_mul_of_nonneg_right (hB i j) zero_le)
       _ = WithZero.exp (e j₀) := by rw [one_mul, ← WithZero.exp_add]; congr 1; omega
 
@@ -401,7 +390,7 @@ private theorem colComb_entry_leading_coeff_term [DecidableEq k]
             RatFunc.CompletionAtInfty k) := by
         rw [val_unitX_zpow, ← _root_.zpow_natCast, Int.toNat_of_nonneg (sub_nonneg.mpr hej)]
       rw [map_mul, map_pow, algebraMap_polynomial_C, algebraMap_polynomial_X, mul_left_comm,
-        coeff_algebraMap_C_mul, hpow,
+        coeff_algebraMap_base_mul, hpow,
         mul_comm ((B : Matrix (Fin N) (Fin N) (RatFunc.CompletionAtInfty k)) i j),
         coeff_unitX_zpow_mul, sub_sub_cancel]
 
@@ -437,6 +426,24 @@ private theorem colComb_entry_leading_coeff_eq_zero [DecidableEq k]
   rw [herase]
   simpa [inv_mul_cancel₀ hj₀] using hsum
 
+private theorem mul_columnAddUnit_apply (B : GL (Fin N) (RatFunc.CompletionAtInfty k))
+    (j₀ : Fin N) (p : Fin N → k[X]) (hp : p j₀ = 0) (i j : Fin N) :
+    (((B * GeneralLinearGroup.map (algebraMap k[X] (RatFunc.CompletionAtInfty k))
+        (columnAddUnit j₀ p hp) : GL (Fin N) (RatFunc.CompletionAtInfty k)) :
+        Matrix (Fin N) (Fin N) (RatFunc.CompletionAtInfty k)) i j) =
+      if j = j₀ then (B : Matrix (Fin N) (Fin N) (RatFunc.CompletionAtInfty k)) i j₀ +
+        ∑ r : Fin N, (B : Matrix (Fin N) (Fin N) (RatFunc.CompletionAtInfty k)) i r *
+          algebraMap k[X] (RatFunc.CompletionAtInfty k) (p r)
+      else (B : Matrix (Fin N) (Fin N) (RatFunc.CompletionAtInfty k)) i j := by
+  have hmap : ((GeneralLinearGroup.map (algebraMap k[X] (RatFunc.CompletionAtInfty k))
+        (columnAddUnit j₀ p hp) : GL (Fin N) (RatFunc.CompletionAtInfty k)) :
+        Matrix (Fin N) (Fin N) (RatFunc.CompletionAtInfty k)) =
+      (columnAddUnit j₀ (algebraMap k[X] (RatFunc.CompletionAtInfty k) ∘ p)
+        (by simp [hp]) : Matrix (Fin N) (Fin N) (RatFunc.CompletionAtInfty k)) := by
+    simpa using coe_columnAddUnit_map (algebraMap k[X] (RatFunc.CompletionAtInfty k)) j₀ p hp
+  rw [Units.val_mul, hmap, mul_coe_columnAddUnit_apply]
+  rfl
+
 private theorem drop_col_of_leadingMatrix_ker (B : GL (Fin N) (RatFunc.CompletionAtInfty k))
     {c : Fin N → k} (hc : c ≠ 0)
     (hker : (Matrix.of fun i j =>
@@ -465,32 +472,25 @@ private theorem drop_col_of_leadingMatrix_ker (B : GL (Fin N) (RatFunc.Completio
   have hmax (j : Fin N) (hj : c j ≠ 0) : e j ≤ e j₀ :=
     hj₀max j (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hj⟩)
   have hp0 : colCombPoly e j₀ c j₀ = 0 := by simp [colCombPoly]
-  let B' := B * GeneralLinearGroup.map (algebraMap k[X] _) (colCombUnit j₀ (colCombPoly e j₀ c) hp0)
+  let B' := B * GeneralLinearGroup.map (algebraMap k[X] _)
+    (columnAddUnit j₀ (colCombPoly e j₀ c) hp0)
   have hcol_lt : inftyVecVal (fun i =>
       (B' : Matrix (Fin N) (Fin N) (RatFunc.CompletionAtInfty k)) i j₀) < WithZero.exp (e j₀) := by
     rw [inftyVecVal_lt_exp_iff]; intro i
-    have hmul : (B' : Matrix (Fin N) (Fin N) (RatFunc.CompletionAtInfty k)) i j₀ =
-        (B : Matrix (Fin N) (Fin N) (RatFunc.CompletionAtInfty k)) i j₀ +
-          ∑ r : Fin N, (B : Matrix (Fin N) (Fin N) (RatFunc.CompletionAtInfty k)) i r *
-            algebraMap k[X] (RatFunc.CompletionAtInfty k) (colCombPoly e j₀ c r) := by
-      simpa only [B', ↓reduceIte] using
-        mul_colCombUnit_apply B j₀ (colCombPoly e j₀ c) hp0 i j₀
-    rw [hmul]
+    simp only [B', mul_columnAddUnit_apply, ↓reduceIte]
     exact valuation_lt_exp_of_le_of_coeff_eq_zero
       (colComb_entry_valuation_le B hB hmax i)
       (colComb_entry_leading_coeff_eq_zero B hj₀ hmax hker i)
   have hlt_log : WithZero.log (inftyVecVal fun i =>
       (B' : Matrix (Fin N) (Fin N) (RatFunc.CompletionAtInfty k)) i j₀) < e j₀ :=
     WithZero.exp_lt_exp.mp (by rwa [WithZero.exp_log (inftyVecVal_col_ne_zero B' j₀)])
-  refine ⟨colCombUnit j₀ (colCombPoly e j₀ c) hp0,
+  refine ⟨columnAddUnit j₀ (colCombPoly e j₀ c) hp0,
     Finset.sum_lt_sum (fun j _ => ?_) ⟨j₀, Finset.mem_univ _, hlt_log⟩⟩
   · by_cases hj : j = j₀
     · subst hj; exact hlt_log.le
     · have hcol_eq : (fun i => (B' : Matrix (Fin N) (Fin N) (RatFunc.CompletionAtInfty k)) i j) =
           fun i => (B : Matrix (Fin N) (Fin N) (RatFunc.CompletionAtInfty k)) i j :=
-        funext fun i => by
-          simpa only [B', Units.val_mul, ite_eq_right (fun h => absurd h hj)] using
-            mul_colCombUnit_apply B j₀ (colCombPoly e j₀ c) hp0 i j
+        funext fun i => by simp [B', mul_columnAddUnit_apply, hj]
       rw [hcol_eq]
 
 private theorem det_leadingMatrix_ne_zero_of_min_colLogSum
@@ -506,36 +506,34 @@ private theorem det_leadingMatrix_ne_zero_of_min_colLogSum
   obtain ⟨γ, hlt⟩ := drop_col_of_leadingMatrix_ker B hc hker
   exact (hmin γ).not_gt hlt
 
-private theorem valuationSubring_valuation_le_one_iff (x : RatFunc.CompletionAtInfty k) :
-    (Valued.v : Valuation (RatFunc.CompletionAtInfty k) ℤᵐ⁰).valuationSubring.valuation x ≤ 1 ↔
-      Valued.v x ≤ 1 := by
-  rw [ValuationSubring.valuation_le_one_iff, Valuation.mem_valuationSubring_iff]
-
-private theorem valuationSubring_valuation_eq_one_iff (x : RatFunc.CompletionAtInfty k) :
-    (Valued.v : Valuation (RatFunc.CompletionAtInfty k) ℤᵐ⁰).valuationSubring.valuation x = 1 ↔
-      Valued.v x = 1 := by
-  rcases eq_or_ne x 0 with rfl | hx
-  · simp
-  · constructor <;> intro h
-    · refine le_antisymm ((valuationSubring_valuation_le_one_iff x).mp h.le) ?_
-      have hinv : Valued.v x⁻¹ ≤ 1 :=
-        (valuationSubring_valuation_le_one_iff x⁻¹).mp (by simp [h])
-      have hmul : Valued.v x * Valued.v x⁻¹ ≤ Valued.v x * 1 :=
-        mul_le_mul_of_nonneg_left hinv zero_le
-      rwa [← map_mul, mul_inv_cancel₀ hx, map_one, mul_one] at hmul
-    · refine le_antisymm ((valuationSubring_valuation_le_one_iff x).mpr h.le) ?_
-      have hinv :
-          (Valued.v : Valuation (RatFunc.CompletionAtInfty k) ℤᵐ⁰).valuationSubring.valuation
-            x⁻¹ ≤ 1 :=
-        (valuationSubring_valuation_le_one_iff x⁻¹).mpr (by simp [h])
-      have hmul :
-          (Valued.v : Valuation (RatFunc.CompletionAtInfty k) ℤᵐ⁰).valuationSubring.valuation x *
-            (Valued.v : Valuation (RatFunc.CompletionAtInfty k) ℤᵐ⁰).valuationSubring.valuation
-              x⁻¹ ≤
-            (Valued.v : Valuation (RatFunc.CompletionAtInfty k) ℤᵐ⁰).valuationSubring.valuation x *
-              1 :=
-        mul_le_mul_of_nonneg_left hinv zero_le
-      rwa [← map_mul, mul_inv_cancel₀ hx, map_one, mul_one] at hmul
+private theorem valuation_mul_diagGL_le_one (B : GL (Fin N) (RatFunc.CompletionAtInfty k))
+    (e : Fin N → ℤ)
+    (he : ∀ j, e j = WithZero.log (inftyVecVal fun r =>
+      (B : Matrix (Fin N) (Fin N) (RatFunc.CompletionAtInfty k)) r j))
+    (i j : Fin N) :
+    (Valued.v : Valuation (RatFunc.CompletionAtInfty k) ℤᵐ⁰).valuationSubring.valuation
+        (((B * diagGL (fun j => unitX k ^ (-e j)) : GL (Fin N) (RatFunc.CompletionAtInfty k)) :
+          Matrix (Fin N) (Fin N) (RatFunc.CompletionAtInfty k)) i j) ≤ 1 := by
+  have hB_le :
+      Valued.v ((B : Matrix (Fin N) (Fin N) (RatFunc.CompletionAtInfty k)) i j) ≤
+        WithZero.exp (e j) := by
+    rw [he j, WithZero.exp_log (inftyVecVal_col_ne_zero B j)]
+    exact Finset.le_sup
+      (f := fun r => Valued.v ((B : Matrix (Fin N) (Fin N) (RatFunc.CompletionAtInfty k)) r j))
+      (Finset.mem_univ i)
+  have hAij : ((B * diagGL (fun j => unitX k ^ (-e j)) :
+        GL (Fin N) (RatFunc.CompletionAtInfty k)) :
+        Matrix (Fin N) (Fin N) (RatFunc.CompletionAtInfty k)) i j =
+      (B : Matrix (Fin N) (Fin N) (RatFunc.CompletionAtInfty k)) i j *
+        ((unitX k ^ (-e j) : (RatFunc.CompletionAtInfty k)ˣ) : RatFunc.CompletionAtInfty k) := by
+    simp [Units.val_mul, diagGL_coe, Matrix.mul_diagonal]
+  rw [(Valuation.isEquiv_valuation_valuationSubring
+    (Valued.v : Valuation (RatFunc.CompletionAtInfty k) ℤᵐ⁰)).le_one_iff_le_one.symm,
+    hAij, map_mul, valuation_unitX_zpow]
+  calc Valued.v ((B : Matrix (Fin N) (Fin N) (RatFunc.CompletionAtInfty k)) i j) *
+        WithZero.exp (-e j)
+      ≤ WithZero.exp (e j) * WithZero.exp (-e j) := mul_le_mul_of_nonneg_right hB_le zero_le
+    _ = 1 := by rw [← WithZero.exp_add, add_neg_cancel, WithZero.exp_zero]
 
 private theorem exists_map_valuationSubring_of_min_colLogSum
     (B : GL (Fin N) (RatFunc.CompletionAtInfty k))
@@ -549,26 +547,9 @@ private theorem exists_map_valuationSubring_of_min_colLogSum
   have hLdet := det_leadingMatrix_ne_zero_of_min_colLogSum B hmin
   let A : GL (Fin N) (RatFunc.CompletionAtInfty k) := B * diagGL (fun j => unitX k ^ (-e j))
   let O := (Valued.v : Valuation (RatFunc.CompletionAtInfty k) ℤᵐ⁰).valuationSubring
-  have hA_le (i j : Fin N) :
-      O.valuation ((A : Matrix (Fin N) (Fin N) (RatFunc.CompletionAtInfty k)) i j) ≤ 1 := by
-    have hB_le :
-        Valued.v ((B : Matrix (Fin N) (Fin N) (RatFunc.CompletionAtInfty k)) i j) ≤
-          WithZero.exp (e j) := by
-      rw [he j, WithZero.exp_log (inftyVecVal_col_ne_zero B j)]
-      exact Finset.le_sup
-        (f := fun r => Valued.v ((B : Matrix (Fin N) (Fin N) (RatFunc.CompletionAtInfty k)) r j))
-        (Finset.mem_univ i)
-    have hAij : (A : Matrix (Fin N) (Fin N) (RatFunc.CompletionAtInfty k)) i j =
-        (B : Matrix (Fin N) (Fin N) (RatFunc.CompletionAtInfty k)) i j *
-          ((unitX k ^ (-e j) : (RatFunc.CompletionAtInfty k)ˣ) :
-            RatFunc.CompletionAtInfty k) := by
-      simp [A, Units.val_mul, diagGL_coe, Matrix.mul_diagonal]
-    rw [valuationSubring_valuation_le_one_iff, hAij, map_mul, valuation_unitX_zpow]
-    calc Valued.v ((B : Matrix (Fin N) (Fin N) (RatFunc.CompletionAtInfty k)) i j) *
-          WithZero.exp (-e j)
-        ≤ WithZero.exp (e j) * WithZero.exp (-e j) :=
-          mul_le_mul_of_nonneg_right hB_le zero_le
-      _ = 1 := by rw [← WithZero.exp_add, add_neg_cancel, WithZero.exp_zero]
+  have hA_le : ∀ i j : Fin N,
+      O.valuation ((A : Matrix (Fin N) (Fin N) (RatFunc.CompletionAtInfty k)) i j) ≤ 1 :=
+    valuation_mul_diagGL_le_one B e he
   obtain ⟨A₀, hA₀⟩ := O.exists_map_matrix_eq_of_valuation_le_one hA_le
   have hdet_eq : (constantCoeffHom k) A₀.det ≠ 0 := by
     rw [RingHom.map_det]
@@ -589,10 +570,10 @@ private theorem exists_map_valuationSubring_of_min_colLogSum
     have hdetA : (A : Matrix (Fin N) (Fin N) (RatFunc.CompletionAtInfty k)).det =
         algebraMap O (RatFunc.CompletionAtInfty k) A₀.det := by
       rw [← hA₀, ← RingHom.mapMatrix_apply, ← RingHom.map_det]
-    rw [hdetA, valuationSubring_valuation_eq_one_iff]
+    rw [hdetA, (Valuation.isEquiv_valuation_valuationSubring
+      (Valued.v : Valuation (RatFunc.CompletionAtInfty k) ℤᵐ⁰)).eq_one_iff_eq_one.symm]
     exact (valuation_eq_one_iff_constantCoeffHom_ne_zero (K := k) A₀.det).mpr hdet_eq
-  obtain ⟨U, hU⟩ := O.exists_map_eq_of_valuation_le_one_of_valuation_det_eq_one hA_le hAdet
-  exact ⟨U, hU⟩
+  exact O.exists_map_eq_of_valuation_le_one_of_valuation_det_eq_one hA_le hAdet
 
 private theorem colLogSum_mul_permutationGL (B₀ : GL (Fin N) (RatFunc.CompletionAtInfty k))
     (σ : Equiv.Perm (Fin N)) :
@@ -610,10 +591,7 @@ private theorem colLogSum_mul_permutationGL (B₀ : GL (Fin N) (RatFunc.Completi
           Matrix (Fin N) (Fin N) (RatFunc.CompletionAtInfty k)) i j) =
         fun i => (B₀ : Matrix (Fin N) (Fin N) (RatFunc.CompletionAtInfty k)) i (σ j) := by
     ext i
-    have hperm : GeneralLinearGroup.map (algebraMap k[X] (RatFunc.CompletionAtInfty k))
-        (permutationGL σ) = permutationGL σ := by
-      apply Units.ext; ext a b; simp [permutationGL_coe, Equiv.Perm.permMatrix]
-    simp [hperm]
+    simp [map_permutationGL (algebraMap k[X] (RatFunc.CompletionAtInfty k)) σ]
   refine ⟨hcol, ?_⟩
   simp only [colLogSum, hcol]
   exact Equiv.sum_comp σ fun j =>
@@ -659,382 +637,5 @@ theorem exists_orthogonal_factorization (M : GL (Fin N) (RatFunc.CompletionAtInf
         rw [hU, map_inv, mul_assoc B₁, hdiag, mul_one]
 
 end OrthogonalFactorization
-
-section SuccessiveMinima
-
-variable {k : Type*} [Field k] [DecidableEq (RatFunc k)] {N : ℕ}
-
-/-- There exist `m` vectors in `Λ` that are linearly independent over `RatFunc.CompletionAtInfty k`
-and lie in the closed ball `{v | inftyVecVal v ≤ r}`. -/
-def HasLinIndepInBall (Λ : Submodule k[X] (Fin N → RatFunc.CompletionAtInfty k))
-    (m : ℕ) (r : ℤᵐ⁰) : Prop :=
-  ∃ u : Fin m → (Fin N → RatFunc.CompletionAtInfty k),
-    LinearIndependent (RatFunc.CompletionAtInfty k) u ∧
-      ∀ j, u j ∈ Λ ∧ inftyVecVal (u j) ≤ r
-
-/-- The `i`-th successive minimum `R̂_i` of a polynomial lattice `Λ ⊂ k((T⁻¹))^N`: the least
-radius `r ∈ exp ℤ` such that `{v ∈ Λ | inftyVecVal v ≤ r}` contains `i + 1` vectors linearly
-independent over `k((T⁻¹))`. -/
-noncomputable def successiveMinimum (Λ : Submodule k[X] (Fin N → RatFunc.CompletionAtInfty k))
-    (i : Fin N) : ℤᵐ⁰ := by
-  classical
-  exact if h : ∃ d : ℤ, IsLeast {r | HasLinIndepInBall Λ (i.val + 1) r} (WithZero.exp d) then
-    WithZero.exp h.choose
-  else 0
-
-theorem inftyVecVal_map_mulVec_of_factorization
-    {U : GL (Fin N) (Valued.v : Valuation (RatFunc.CompletionAtInfty k) ℤᵐ⁰).valuationSubring}
-    {e : Fin N → ℤ} (c : Fin N → k[X]) :
-    inftyVecVal (((GeneralLinearGroup.map (algebraMap _ (RatFunc.CompletionAtInfty k)) U *
-        diagGL (fun j => unitX k ^ e j) : GL (Fin N) (RatFunc.CompletionAtInfty k)) :
-        Matrix (Fin N) (Fin N) (RatFunc.CompletionAtInfty k)) *ᵥ (algebraMap k[X] _ ∘ c)) =
-      Finset.univ.sup fun j =>
-        WithZero.exp (e j) * Valued.v (algebraMap k[X] (RatFunc.CompletionAtInfty k) (c j)) := by
-  rw [Units.val_mul, ← Matrix.mulVec_mulVec, inftyVecVal_map_valuationSubring_mulVec,
-    inftyVecVal_diagGL_unitX_zpow_mulVec]
-  rfl
-
-private theorem finrank_span_cols_lt_le
-    (D : GL (Fin N) (RatFunc.CompletionAtInfty k)) (i : Fin N) :
-    let cols : Fin N → (Fin N → RatFunc.CompletionAtInfty k) :=
-      fun j r' => (D : Matrix (Fin N) (Fin N) (RatFunc.CompletionAtInfty k)) r' j
-    Module.finrank (RatFunc.CompletionAtInfty k)
-        (Submodule.span (RatFunc.CompletionAtInfty k) (cols '' {j : Fin N | j.val < i.val})) ≤
-      i.val := by
-  classical
-  intro cols
-  let S := cols '' {j : Fin N | j.val < i.val}
-  refine (finrank_span_le_card S).trans ?_
-  have hcard_S : S.toFinset.card ≤ (Finset.univ.filter (fun j : Fin N => j.val < i.val)).card := by
-    simpa [S, Set.toFinset_image] using Finset.card_image_le
-  have hbij : Finset.univ.filter (fun j : Fin N => j.val < i.val) =
-      Finset.univ.image (fun t : Fin i.val => (⟨t.val, by omega⟩ : Fin N)) := by
-    ext j
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_image]
-    exact ⟨fun hj => ⟨⟨j.val, hj⟩, rfl⟩, fun ⟨t, ht⟩ => ht ▸ t.isLt⟩
-  have hfilt : (Finset.univ.filter (fun j : Fin N => j.val < i.val)).card = i.val := by
-    rw [hbij]
-    exact (Finset.card_image_of_injective Finset.univ
-      fun a b h => Fin.ext (Fin.mk.inj h)).trans (Finset.card_fin i.val)
-  exact hcard_S.trans hfilt.le
-
-private theorem mem_span_cols_lt_of_val_le
-    {U : GL (Fin N) (Valued.v : Valuation (RatFunc.CompletionAtInfty k) ℤᵐ⁰).valuationSubring}
-    {e : Fin N → ℤ} (he : Monotone e) {i : Fin N} {r : ℤᵐ⁰} (hlt : r < WithZero.exp (e i))
-    {v : Fin N → RatFunc.CompletionAtInfty k}
-    (hv_mem : v ∈ (coefficientLattice (R := k[X])
-      (GeneralLinearGroup.map (algebraMap _ _) U * diagGL (fun j => unitX k ^ e j)) :
-      Submodule k[X] _))
-    (hv_val : inftyVecVal v ≤ r) :
-    v ∈ Submodule.span (RatFunc.CompletionAtInfty k)
-      ((fun j r' => ((GeneralLinearGroup.map (algebraMap _ _) U *
-        diagGL (fun j => unitX k ^ e j) : GL (Fin N) _) :
-        Matrix (Fin N) (Fin N) (RatFunc.CompletionAtInfty k)) r' j) ''
-        {j : Fin N | j.val < i.val}) := by
-  let D := GeneralLinearGroup.map (algebraMap _ _) U * diagGL (fun j => unitX k ^ e j)
-  let cols : Fin N → (Fin N → RatFunc.CompletionAtInfty k) :=
-    fun j r' => (D : Matrix (Fin N) (Fin N) (RatFunc.CompletionAtInfty k)) r' j
-  obtain ⟨c, hc⟩ := (mem_coefficientLattice_iff D).mp hv_mem
-  have hcz (j : Fin N) (hj : i.val ≤ j.val) : c j = 0 := by
-    by_contra hc0
-    have h1 : WithZero.exp (e i) ≤ WithZero.exp (e j) :=
-      WithZero.exp_le_exp.mpr (he (Fin.mk_le_mk.mpr hj))
-    have h2 : WithZero.exp (e j) ≤ inftyVecVal v := by
-      rw [← hc, inftyVecVal_map_mulVec_of_factorization]
-      have hval : 1 ≤ Valued.v (algebraMap k[X] (RatFunc.CompletionAtInfty k) (c j)) :=
-        not_lt.mp fun hlt1 => hc0 (valuation_algebraMap_polynomial_lt_one_iff.mp hlt1)
-      have hmul : WithZero.exp (e j) * 1 ≤
-          WithZero.exp (e j) * Valued.v (algebraMap k[X] (RatFunc.CompletionAtInfty k) (c j)) :=
-        mul_le_mul_of_nonneg_left hval zero_le
-      exact le_trans (by simpa using hmul) (Finset.le_sup (Finset.mem_univ j))
-    exact hlt.not_ge (h1.trans (h2.trans hv_val))
-  have hv_eq : v = ∑ j ∈ Finset.univ.filter (fun j : Fin N => j.val < i.val),
-      algebraMap k[X] (RatFunc.CompletionAtInfty k) (c j) • cols j := by
-    rw [← hc]; ext r'
-    simp only [Matrix.mulVec, dotProduct, Function.comp_apply, Finset.sum_apply, Pi.smul_apply,
-      smul_eq_mul, cols]
-    rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (fun j : Fin N => j.val < i.val)]
-    have hzero : ∑ j ∈ Finset.univ.filter (fun j : Fin N => ¬j.val < i.val),
-        (D : Matrix (Fin N) (Fin N) (RatFunc.CompletionAtInfty k)) r' j *
-          algebraMap k[X] _ (c j) = 0 :=
-      Finset.sum_eq_zero fun j hj => by
-        rw [hcz j (by simp only [Finset.mem_filter, not_lt] at hj; exact hj.2), map_zero, mul_zero]
-    rw [hzero, add_zero]
-    exact Finset.sum_congr rfl fun j _ => mul_comm _ _
-  rw [hv_eq]
-  exact Submodule.sum_mem _ fun j hj =>
-    Submodule.smul_mem _ _ (Submodule.subset_span ⟨j, by simpa using hj, rfl⟩)
-
-private theorem exp_le_of_hasLinIndepInBall
-    {M : GL (Fin N) (RatFunc.CompletionAtInfty k)}
-    {U : GL (Fin N) (Valued.v : Valuation (RatFunc.CompletionAtInfty k) ℤᵐ⁰).valuationSubring}
-    {e : Fin N → ℤ} {γ : GL (Fin N) k[X]} (he : Monotone e)
-    (hM : M = GeneralLinearGroup.map (algebraMap _ _) U *
-        diagGL (fun j => unitX k ^ e j) * GeneralLinearGroup.map (algebraMap k[X] _) γ)
-    {i : Fin N} {r : ℤᵐ⁰}
-    (h : HasLinIndepInBall (coefficientLattice (R := k[X]) M) (i.val + 1) r) :
-    WithZero.exp (e i) ≤ r := by
-  let D := GeneralLinearGroup.map (algebraMap _ _) U * diagGL (fun j => unitX k ^ e j)
-  have hΛ : (coefficientLattice (R := k[X]) M : Submodule k[X] _) =
-      coefficientLattice (R := k[X]) D := by
-    rw [hM, coefficientLattice_mul]
-  rcases h with ⟨u, hli, hu⟩
-  by_contra hlt
-  rw [not_le] at hlt
-  let cols : Fin N → (Fin N → RatFunc.CompletionAtInfty k) :=
-    fun j r' => (D : Matrix (Fin N) (Fin N) (RatFunc.CompletionAtInfty k)) r' j
-  have hsub (t : Fin (i.val + 1)) :
-      u t ∈ Submodule.span (RatFunc.CompletionAtInfty k) (cols '' {j : Fin N | j.val < i.val}) :=
-    mem_span_cols_lt_of_val_le he hlt (hΛ ▸ (hu t).1) (hu t).2
-  have hcard : i.val + 1 = Module.finrank (RatFunc.CompletionAtInfty k)
-      (Submodule.span (RatFunc.CompletionAtInfty k) (Set.range u)) :=
-    (Fintype.card_fin _).symm.trans (finrank_span_eq_card hli).symm
-  have hle_fin : Module.finrank (RatFunc.CompletionAtInfty k)
-      (Submodule.span (RatFunc.CompletionAtInfty k) (Set.range u)) ≤
-      Module.finrank (RatFunc.CompletionAtInfty k)
-        (Submodule.span (RatFunc.CompletionAtInfty k)
-          (cols '' {j : Fin N | j.val < i.val})) :=
-    Submodule.finrank_mono (Submodule.span_le.mpr (Set.range_subset_iff.mpr hsub))
-  have hle_i := hcard.le.trans (hle_fin.trans (finrank_span_cols_lt_le D i))
-  omega
-
-private theorem hasLinIndepInBall_of_exp_le
-    {M : GL (Fin N) (RatFunc.CompletionAtInfty k)}
-    {U : GL (Fin N) (Valued.v : Valuation (RatFunc.CompletionAtInfty k) ℤᵐ⁰).valuationSubring}
-    {e : Fin N → ℤ} {γ : GL (Fin N) k[X]} (he : Monotone e)
-    (hM : M = GeneralLinearGroup.map (algebraMap _ _) U *
-        diagGL (fun j => unitX k ^ e j) * GeneralLinearGroup.map (algebraMap k[X] _) γ)
-    {i : Fin N} {r : ℤᵐ⁰} (hr : WithZero.exp (e i) ≤ r) :
-    HasLinIndepInBall (coefficientLattice (R := k[X]) M) (i.val + 1) r := by
-  let D := GeneralLinearGroup.map (algebraMap _ _) U * diagGL (fun j => unitX k ^ e j)
-  have hΛ : (coefficientLattice (R := k[X]) M : Submodule k[X] _) =
-      coefficientLattice (R := k[X]) D := by
-    rw [hM, coefficientLattice_mul]
-  let incl (t : Fin (i.val + 1)) : Fin N := ⟨t.val, by omega⟩
-  have hincl : Function.Injective incl := fun _ _ h =>
-    Fin.ext (by simpa [incl] using congrArg Fin.val h)
-  refine ⟨fun t r' => (D : Matrix (Fin N) (Fin N) (RatFunc.CompletionAtInfty k)) r' (incl t),
-    (Matrix.linearIndependent_col_iff_isUnit.mpr D.isUnit).comp incl hincl, fun t => ⟨?_, ?_⟩⟩
-  · rw [hΛ, mem_coefficientLattice_iff]
-    refine ⟨Pi.single (incl t) 1, ?_⟩
-    ext r'
-    simp [Matrix.mulVec, dotProduct, Pi.single_apply, apply_ite (algebraMap k[X] _)]
-  · have hcol :
-        (fun r' => (D : Matrix (Fin N) (Fin N) (RatFunc.CompletionAtInfty k)) r' (incl t)) =
-        (D : Matrix (Fin N) (Fin N) (RatFunc.CompletionAtInfty k)) *ᵥ
-          (algebraMap k[X] _ ∘ Pi.single (incl t) (1 : k[X])) := by
-      ext r'
-      simp [Matrix.mulVec, dotProduct, Pi.single_apply, apply_ite (algebraMap k[X] _)]
-    change inftyVecVal (fun r' =>
-        (D : Matrix (Fin N) (Fin N) (RatFunc.CompletionAtInfty k)) r' (incl t)) ≤ r
-    rw [hcol, inftyVecVal_map_mulVec_of_factorization]
-    refine Finset.sup_le fun j _ => ?_
-    by_cases hj : j = incl t
-    · subst hj; simp only [Pi.single_eq_same, map_one, mul_one]
-      exact (WithZero.exp_le_exp.mpr (he (Fin.mk_le_mk.mpr (by omega)))).trans hr
-    · simp [Pi.single_eq_of_ne hj]
-
-theorem hasLinIndepInBall_iff_exp_le
-    {M : GL (Fin N) (RatFunc.CompletionAtInfty k)}
-    {U : GL (Fin N) (Valued.v : Valuation (RatFunc.CompletionAtInfty k) ℤᵐ⁰).valuationSubring}
-    {e : Fin N → ℤ} {γ : GL (Fin N) k[X]} (he : Monotone e)
-    (hM : M = GeneralLinearGroup.map (algebraMap _ _) U *
-        diagGL (fun j => unitX k ^ e j) * GeneralLinearGroup.map (algebraMap k[X] _) γ)
-    (i : Fin N) (r : ℤᵐ⁰) :
-    HasLinIndepInBall (coefficientLattice (R := k[X]) M) (i.val + 1) r ↔
-      WithZero.exp (e i) ≤ r :=
-  ⟨exp_le_of_hasLinIndepInBall he hM, hasLinIndepInBall_of_exp_le he hM⟩
-
-theorem isLeast_hasLinIndepInBall_of_factorization
-    {M : GL (Fin N) (RatFunc.CompletionAtInfty k)}
-    {U : GL (Fin N) (Valued.v : Valuation (RatFunc.CompletionAtInfty k) ℤᵐ⁰).valuationSubring}
-    {e : Fin N → ℤ} {γ : GL (Fin N) k[X]} (he : Monotone e)
-    (hM : M = GeneralLinearGroup.map (algebraMap _ _) U *
-        diagGL (fun j => unitX k ^ e j) * GeneralLinearGroup.map (algebraMap k[X] _) γ)
-    (i : Fin N) :
-    IsLeast {r | HasLinIndepInBall (coefficientLattice (R := k[X]) M) (i.val + 1) r}
-      (WithZero.exp (e i)) := by
-  refine ⟨(hasLinIndepInBall_iff_exp_le he hM i _).mpr le_rfl, fun r hr => ?_⟩
-  exact (hasLinIndepInBall_iff_exp_le he hM i r).mp hr
-
-/-- In any monotone orthogonal factorization `M = U · diag(T^e) · γ`, the `i`-th successive
-minimum of `Λ_M` is `exp (e i)`. -/
-theorem successiveMinimum_eq_exp_of_factorization
-    {M : GL (Fin N) (RatFunc.CompletionAtInfty k)}
-    {U : GL (Fin N) (Valued.v : Valuation (RatFunc.CompletionAtInfty k) ℤᵐ⁰).valuationSubring}
-    {e : Fin N → ℤ} {γ : GL (Fin N) k[X]} (he : Monotone e)
-    (hM : M = GeneralLinearGroup.map (algebraMap _ _) U *
-        diagGL (fun j => unitX k ^ e j) * GeneralLinearGroup.map (algebraMap k[X] _) γ)
-    (i : Fin N) :
-    successiveMinimum (coefficientLattice (R := k[X]) M) i = WithZero.exp (e i) := by
-  classical
-  have hleast := isLeast_hasLinIndepInBall_of_factorization he hM i
-  have hex : ∃ d : ℤ,
-      IsLeast {r | HasLinIndepInBall (coefficientLattice (R := k[X]) M) (i.val + 1) r}
-        (WithZero.exp d) := ⟨e i, hleast⟩
-  simp only [successiveMinimum, hex, ↓reduceDIte]
-  exact hex.choose_spec.unique hleast
-
-theorem isLeast_hasLinIndepInBall_successiveMinimum
-    (M : GL (Fin N) (RatFunc.CompletionAtInfty k)) (i : Fin N) :
-    IsLeast {r | HasLinIndepInBall (coefficientLattice (R := k[X]) M) (i.val + 1) r}
-      (successiveMinimum (coefficientLattice (R := k[X]) M) i) := by
-  obtain ⟨U, e, γ, he, hM⟩ := exists_orthogonal_factorization M
-  rw [successiveMinimum_eq_exp_of_factorization he hM i]
-  exact isLeast_hasLinIndepInBall_of_factorization he hM i
-
-theorem successiveMinimum_ne_zero (M : GL (Fin N) (RatFunc.CompletionAtInfty k)) (i : Fin N) :
-    successiveMinimum (coefficientLattice (R := k[X]) M) i ≠ 0 := by
-  obtain ⟨U, e, γ, he, hM⟩ := exists_orthogonal_factorization M
-  rw [successiveMinimum_eq_exp_of_factorization he hM i]
-  simp
-
-theorem exists_successiveMinimum_eq_exp (M : GL (Fin N) (RatFunc.CompletionAtInfty k)) :
-    ∃ e : Fin N → ℤ, Monotone e ∧
-      ∀ i, successiveMinimum (coefficientLattice (R := k[X]) M) i = WithZero.exp (e i) := by
-  obtain ⟨U, e, γ, he, hM⟩ := exists_orthogonal_factorization M
-  exact ⟨e, he, fun i => successiveMinimum_eq_exp_of_factorization he hM i⟩
-
-theorem successiveMinimum_mono (M : GL (Fin N) (RatFunc.CompletionAtInfty k)) :
-    Monotone (successiveMinimum (coefficientLattice (R := k[X]) M)) := by
-  obtain ⟨e, he, h⟩ := exists_successiveMinimum_eq_exp M
-  intro i j hij
-  rw [h i, h j, WithZero.exp_le_exp]
-  exact he hij
-
-/-- **Determinant product identity.** The product of the successive minima of `Λ_M` equals
-`|det M|`. -/
-theorem prod_successiveMinimum_eq_valuation_det (M : GL (Fin N) (RatFunc.CompletionAtInfty k)) :
-    ∏ i : Fin N, successiveMinimum (coefficientLattice (R := k[X]) M) i =
-      Valued.v (M : Matrix (Fin N) (Fin N) (RatFunc.CompletionAtInfty k)).det := by
-  obtain ⟨U, e, γ, he, hM⟩ := exists_orthogonal_factorization M
-  have hdetU : Valued.v (GeneralLinearGroup.map (algebraMap _ (RatFunc.CompletionAtInfty k)) U :
-      Matrix (Fin N) (Fin N) (RatFunc.CompletionAtInfty k)).det = 1 :=
-    (valuationSubring_valuation_eq_one_iff (k := k) _).mp
-      (ValuationSubring.valuation_det_map_eq_one _ U)
-  have hdet_diag : Valued.v (diagGL (fun j => unitX k ^ e j) :
-      Matrix (Fin N) (Fin N) (RatFunc.CompletionAtInfty k)).det =
-      ∏ j : Fin N, WithZero.exp (e j) := by
-    simp [diagGL_coe, val_unitX]
-  simp_rw [successiveMinimum_eq_exp_of_factorization he hM]
-  conv_rhs =>
-    rw [hM, Units.val_mul, Units.val_mul, Matrix.det_mul, Matrix.det_mul, map_mul, map_mul,
-      hdetU, one_mul, valuation_det_map_polynomial_eq_one, mul_one, hdet_diag]
-
-/-- Left multiplication by `GL_N(𝒪_∞)` preserves the successive minima of `Λ_M`. -/
-theorem successiveMinimum_map_valuationSubring_mul
-    (U : GL (Fin N) (Valued.v : Valuation (RatFunc.CompletionAtInfty k) ℤᵐ⁰).valuationSubring)
-    (M : GL (Fin N) (RatFunc.CompletionAtInfty k)) (i : Fin N) :
-    successiveMinimum (coefficientLattice (R := k[X])
-        (GeneralLinearGroup.map (algebraMap _ _) U * M)) i =
-      successiveMinimum (coefficientLattice (R := k[X]) M) i := by
-  obtain ⟨V, e, γ, he, hM⟩ := exists_orthogonal_factorization M
-  have hUM : GeneralLinearGroup.map (algebraMap _ _) U * M =
-      GeneralLinearGroup.map (algebraMap _ _) (U * V) *
-        diagGL (fun j => unitX k ^ e j) * GeneralLinearGroup.map (algebraMap k[X] _) γ := by
-    rw [map_mul, hM]
-    simp [mul_assoc]
-  rw [successiveMinimum_eq_exp_of_factorization he hUM i,
-    successiveMinimum_eq_exp_of_factorization he hM i]
-
-/-- Scaling `M` by `T^j` multiplies every successive minimum by `exp j`. -/
-theorem successiveMinimum_scalar_unitX_zpow_mul (j : ℤ)
-    (M : GL (Fin N) (RatFunc.CompletionAtInfty k)) (i : Fin N) :
-    successiveMinimum (coefficientLattice (R := k[X])
-        (GeneralLinearGroup.scalar (Fin N) (unitX k ^ j) * M)) i =
-      WithZero.exp j * successiveMinimum (coefficientLattice (R := k[X]) M) i := by
-  obtain ⟨U, e, γ, he, hM⟩ := exists_orthogonal_factorization M
-  have hscal : GeneralLinearGroup.scalar (Fin N) (unitX k ^ j) * M =
-      GeneralLinearGroup.map (algebraMap _ _) U *
-        diagGL (fun r => unitX k ^ (j + e r)) * GeneralLinearGroup.map (algebraMap k[X] _) γ := by
-    rw [hM, ← mul_assoc, ← mul_assoc,
-      GeneralLinearGroup.scalar_commute _ (GeneralLinearGroup.map _ U)]
-    congr 1
-    rw [mul_assoc (GeneralLinearGroup.map _ U)]
-    congr 1
-    apply Units.ext
-    rw [Units.val_mul, GeneralLinearGroup.coe_scalar, scalar_apply, diagGL_coe, diagGL_coe]
-    ext a b
-    by_cases hab : a = b
-    · subst hab; simp [_root_.zpow_add]
-    · simp [hab]
-  have he' : Monotone (fun r => j + e r) := fun a b hab => add_le_add_right (he hab) j
-  rw [successiveMinimum_eq_exp_of_factorization he' hscal i,
-    successiveMinimum_eq_exp_of_factorization he hM i, WithZero.exp_add]
-
-private theorem span_cols_eq_coefficientLattice
-    (D : GL (Fin N) (RatFunc.CompletionAtInfty k)) :
-    Submodule.span k[X]
-        (Set.range fun j : Fin N => fun i =>
-          (D : Matrix (Fin N) (Fin N) (RatFunc.CompletionAtInfty k)) i j) =
-      coefficientLattice (R := k[X]) D := by
-  let v : Fin N → (Fin N → RatFunc.CompletionAtInfty k) :=
-    fun j i => (D : Matrix (Fin N) (Fin N) (RatFunc.CompletionAtInfty k)) i j
-  apply le_antisymm
-  · rw [Submodule.span_le]
-    rintro _ ⟨j, rfl⟩
-    exact SetLike.mem_coe.mpr ((mem_coefficientLattice_iff D).mpr ⟨Pi.single j 1, by
-      ext i
-      simp [Matrix.mulVec, dotProduct, Pi.single_apply, apply_ite (algebraMap k[X] _)]⟩)
-  · intro w hw
-    obtain ⟨c, rfl⟩ := (mem_coefficientLattice_iff D).mp hw
-    have hsum : (D : Matrix (Fin N) (Fin N) (RatFunc.CompletionAtInfty k)) *ᵥ
-        (algebraMap k[X] _ ∘ c) = ∑ j : Fin N, c j • v j := by
-      ext i
-      simp [v, Matrix.mulVec, dotProduct, Algebra.smul_def, mul_comm]
-    rw [hsum]
-    exact Submodule.sum_mem _ fun j _ => Submodule.smul_mem _ _ (Submodule.subset_span ⟨j, rfl⟩)
-
-/-- **Existence of an orthogonal `k[T]`-basis.** Every polynomial lattice `Λ_M` admits a
-`k[T]`-basis `v₀, …, v_{N-1}` that is orthogonal (`|∑ c_j v_j| = max_j |c_j| |v_j|`) and
-attains the successive minima (`|v_j| = R̂_j`). -/
-theorem exists_orthogonal_basis (M : GL (Fin N) (RatFunc.CompletionAtInfty k)) :
-    ∃ v : Fin N → (Fin N → RatFunc.CompletionAtInfty k),
-      LinearIndependent k[X] v ∧
-      Submodule.span k[X] (Set.range v) = coefficientLattice (R := k[X]) M ∧
-      (∀ c : Fin N → RatFunc.CompletionAtInfty k,
-        inftyVecVal (∑ j : Fin N, c j • v j) =
-          Finset.univ.sup fun j => Valued.v (c j) * inftyVecVal (v j)) ∧
-      (∀ j : Fin N, inftyVecVal (v j) =
-        successiveMinimum (coefficientLattice (R := k[X]) M) j) := by
-  obtain ⟨U, e, γ, he, hM⟩ := exists_orthogonal_factorization M
-  let D := GeneralLinearGroup.map (algebraMap _ _) U * diagGL (fun j => unitX k ^ e j)
-  let v : Fin N → (Fin N → RatFunc.CompletionAtInfty k) :=
-    fun j i => (D : Matrix (Fin N) (Fin N) (RatFunc.CompletionAtInfty k)) i j
-  have hv_norm (j : Fin N) : inftyVecVal (v j) = WithZero.exp (e j) := by
-    have hcol : v j = (D : Matrix (Fin N) (Fin N) (RatFunc.CompletionAtInfty k)) *ᵥ
-        (algebraMap k[X] _ ∘ Pi.single j (1 : k[X])) := by
-      ext i; simp [v, Matrix.mulVec, dotProduct, Pi.single_apply, apply_ite (algebraMap k[X] _)]
-    rw [hcol, inftyVecVal_map_mulVec_of_factorization]
-    refine le_antisymm (Finset.sup_le fun r _ => ?_) ?_
-    · by_cases hr : r = j
-      · subst hr; simp
-      · simp [Pi.single_eq_of_ne hr]
-    · exact le_trans (by simp) (Finset.le_sup
-        (f := fun r => WithZero.exp (e r) *
-          Valued.v (algebraMap k[X] (RatFunc.CompletionAtInfty k)
-            ((Pi.single j (1 : k[X]) : Fin N → k[X]) r)))
-        (Finset.mem_univ j))
-  have hli_A : LinearIndependent k[X] v := by
-    rw [Fintype.linearIndependent_iff]
-    intro p hp j
-    have hpK : ∑ r : Fin N, algebraMap k[X] (RatFunc.CompletionAtInfty k) (p r) • v r = 0 := by
-      ext i
-      have := congrFun hp i
-      simpa [Algebra.smul_def] using this
-    exact algebraMap_polynomial_injective
-      (by simpa using (Fintype.linearIndependent_iff.mp
-        (Matrix.linearIndependent_col_iff_isUnit.mpr D.isUnit)) _ hpK j)
-  refine ⟨v, hli_A, ?_, fun c => ?_, fun j => ?_⟩
-  · rw [span_cols_eq_coefficientLattice D, hM, coefficientLattice_mul]
-  · have hsum : ∑ j : Fin N, c j • v j =
-        (D : Matrix (Fin N) (Fin N) (RatFunc.CompletionAtInfty k)) *ᵥ c := by
-      ext i; simp [v, Matrix.mulVec, dotProduct, mul_comm]
-    rw [hsum, Units.val_mul, ← Matrix.mulVec_mulVec, inftyVecVal_map_valuationSubring_mulVec,
-      inftyVecVal_diagGL_unitX_zpow_mulVec]
-    exact Finset.sup_congr rfl fun j _ => by rw [hv_norm j, mul_comm]
-  · rw [hv_norm j, successiveMinimum_eq_exp_of_factorization he hM j]
-
-end SuccessiveMinima
 
 end TauCeti

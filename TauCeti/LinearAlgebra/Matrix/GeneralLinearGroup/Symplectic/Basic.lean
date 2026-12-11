@@ -74,6 +74,8 @@ their root-subgroup morphisms live in
 * `TauCeti.det_JFin`, `TauCeti.JFin_mem_orthogonalGroup`: the transported alternating form has
   determinant one and is orthogonal.
 * `TauCeti.GLSymplecticFin.det_eq_one`: a `Fin`-indexed symplectic matrix has determinant one.
+* `TauCeti.GLSymplecticFin.symJ`: the transported alternating form `JFin`, as an element of
+  `GLSymplecticFin`.
 
 ## References
 
@@ -642,6 +644,35 @@ matrices. -/
 theorem map_injective {S : Type*} [CommRing S] {f : R →+* S} (hf : Function.Injective f) :
     Function.Injective (GLSymplecticFin.map m R f) := fun _ _ h =>
   Subtype.ext (Matrix.GeneralLinearGroup.map_injective hf (congrArg Subtype.val h))
+
+/-- The transported alternating form `JFin`, as an element of the `Fin`-indexed symplectic
+subgroup. -/
+def symJ : GLSymplecticFin m R :=
+  (mulEquivGLSymplectic m R).symm (GLSymplectic.symJ (Fin m) R)
+
+/-- The underlying matrix of `GLSymplecticFin.symJ` is `JFin m R`. -/
+@[simp]
+theorem coe_symJ :
+    ((symJ m R : GL (Fin (m + m)) R) : Matrix (Fin (m + m)) (Fin (m + m)) R) = JFin m R := by
+  rw [symJ, coe_mulEquivGLSymplectic_symm_apply, Equiv.coe_reindexGL, GLSymplectic.coe_symJ,
+    JFin_eq_submatrix]
+
+/-- The matrix underlying the inverse of `GLSymplecticFin.symJ` is `-JFin m R`. -/
+-- Not a simp lemma: `coe_units_inv` and `coe_symJ` rewrite the LHS to `(JFin m R)⁻¹`.
+theorem coe_symJ_inv :
+    (((symJ m R : GL (Fin (m + m)) R)⁻¹ : GL (Fin (m + m)) R) :
+        Matrix (Fin (m + m)) (Fin (m + m)) R) =
+      -JFin m R := by
+  refine Units.inv_eq_of_mul_eq_one_right ?_
+  rw [coe_symJ m R, Matrix.mul_neg, JFin_mul_self, neg_neg]
+
+/-- A ring morphism carries `GLSymplecticFin.symJ m R` to `GLSymplecticFin.symJ m S`. -/
+@[simp]
+theorem map_symJ {S : Type*} [CommRing S] (f : R →+* S) :
+    GLSymplecticFin.map m R f (symJ m R) = symJ m S := by
+  refine Subtype.ext (Units.ext (Matrix.ext fun i j => ?_))
+  rw [coe_map, Matrix.GeneralLinearGroup.map_apply, coe_symJ, coe_symJ, ← JFin_map m f]
+  rfl
 
 end GLSymplecticFin
 

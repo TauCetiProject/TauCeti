@@ -77,19 +77,20 @@ theorem coefficientLattice_inverseTranspose (M : GL n K) :
 
 /-- Right multiplication by an invertible coefficient matrix preserves `coefficientLattice`. -/
 @[simp]
-theorem coefficientLattice_mul {R K n : Type*} [CommRing R] [CommRing K] [Algebra R K]
-    [Fintype n] [DecidableEq n] (M : GL n K) (γ : GL n R) :
-    coefficientLattice (R := R) (M * map (algebraMap R K) γ) =
+theorem coefficientLattice_mul (M : GL n K) (γ : GL n R) :
+    coefficientLattice (R := R)
+      (M * Units.map (MonoidHom.ofClass ((algebraMap R K).mapMatrix (m := n))) γ) =
       coefficientLattice M := by
   have hsurj : Function.Surjective (γ : Matrix n n R).mulVecLin := by
     exact ((Module.End.isUnit_iff _).mp
       (γ.isUnit.map (Matrix.mulVecModuleEnd (R := R)))).surjective
   have commute (x : n → R) :
-      (map (algebraMap R K) γ : Matrix n n K) *ᵥ (algebraMap R K ∘ x) =
+      ((algebraMap R K).mapMatrix (γ : Matrix n n R)) *ᵥ (algebraMap R K ∘ x) =
         algebraMap R K ∘ ((γ : Matrix n n R) *ᵥ x) :=
     funext fun i ↦ ((algebraMap R K).map_mulVec (γ : Matrix n n R) x i).symm
   ext v
-  simp only [mem_coefficientLattice_iff, Units.val_mul, ← Matrix.mulVec_mulVec, commute]
+  simp only [mem_coefficientLattice_iff, Units.val_mul, Units.coe_map, MonoidHom.coe_ofClass,
+    ← Matrix.mulVec_mulVec, commute]
   simpa only [Matrix.mulVecLin_apply] using
     (hsurj.exists (p := fun y ↦ (M : Matrix n n K) *ᵥ (algebraMap R K ∘ y) = v)).symm
 
@@ -135,16 +136,12 @@ theorem mem_map_innerAut_bot_matrix_iff (g : GL n K) {x : Matrix n n K} :
 /-- Right multiplication by an invertible coefficient matrix preserves
 `adjointCoefficientLattice`. -/
 @[simp]
-theorem adjointCoefficientLattice_mul {R K n : Type*} [CommRing R] [CommRing K] [Algebra R K]
-    [Fintype n] [DecidableEq n] (M : GL n K) (γ : GL n R) :
-    adjointCoefficientLattice (R := R) (M * map (algebraMap R K) γ) =
+theorem adjointCoefficientLattice_mul (M : GL n K) (γ : GL n R) :
+    adjointCoefficientLattice (R := R)
+      (M * Units.map (MonoidHom.ofClass ((algebraMap R K).mapMatrix (m := n))) γ) =
       adjointCoefficientLattice M := by
-  have hmap : inverseTranspose (map (algebraMap R K) γ) =
-      map (algebraMap R K) (inverseTranspose γ) := by
-    apply Units.ext
-    simp [coe_inverseTranspose, ← map_inv, Matrix.transpose_map]
-  rw [← coefficientLattice_inverseTranspose, map_mul, hmap, coefficientLattice_mul,
-    coefficientLattice_inverseTranspose]
+  simp only [← coefficientLattice_inverseTranspose, map_mul, ← map_inverseTranspose]
+  exact coefficientLattice_mul (inverseTranspose M) (inverseTranspose γ)
 
 /-- Taking the adjoint of the lattice represented by the inverse transpose of `M` recovers
 `coefficientLattice M`. -/

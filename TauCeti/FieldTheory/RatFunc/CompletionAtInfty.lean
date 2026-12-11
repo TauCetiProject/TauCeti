@@ -112,25 +112,35 @@ theorem valuation_algebraMap_polynomial_lt_one_iff {p : K[X]} :
     Valued.v (algebraMap K[X] (CompletionAtInfty K) p) < 1 ↔ p = 0 := by
   simpa [← WithZero.exp_zero] using (valuation_algebraMap_polynomial_lt_exp_iff (p := p) (n := 0))
 
+/-- A polynomial whose image in `CompletionAtInfty K` has valuation below `exp m` for `m ≤ 0` is
+`0`. -/
+theorem eq_zero_of_valuation_algebraMap_polynomial_lt_exp {p : K[X]} {m : ℤ} (hm : m ≤ 0)
+    (hp : Valued.v (algebraMap K[X] (CompletionAtInfty K) p) < WithZero.exp m) : p = 0 := by
+  have hle : WithZero.exp m ≤ (1 : ℤᵐ⁰) := by
+    simpa [← WithZero.exp_zero, WithZero.exp_le_exp] using hm
+  exact valuation_algebraMap_polynomial_lt_one_iff.mp (hp.trans_le hle)
+
+-- Not a simp lemma: `valuation_algebraMap_ratFunc` and `inftyValuation.X` already prove this.
 theorem valuation_algebraMap_X :
     Valued.v (algebraMap (RatFunc K) (CompletionAtInfty K) RatFunc.X) = WithZero.exp 1 := by
   rw [valuation_algebraMap_ratFunc, inftyValuation.X]
 
+-- Not a simp lemma: `map_zpow₀`, `valuation_algebraMap_ratFunc`, and `inftyValuation.X` prove this.
 theorem valuation_algebraMap_X_zpow (n : ℤ) :
     Valued.v (algebraMap (RatFunc K) (CompletionAtInfty K) RatFunc.X ^ n) = WithZero.exp n := by
   rw [map_zpow₀, valuation_algebraMap_X, ← WithZero.exp_zsmul, smul_eq_mul, mul_one]
 
-theorem valuation_algebraMap_C {c : K} (hc : c ≠ 0) :
+theorem valuation_algebraMap_base {c : K} (hc : c ≠ 0) :
     Valued.v (algebraMap K (CompletionAtInfty K) c) = 1 := by
   rw [IsScalarTower.algebraMap_apply K (RatFunc K) (CompletionAtInfty K),
     valuation_algebraMap_ratFunc, RatFunc.algebraMap_eq_C, inftyValuation.C K hc]
 
 @[simp]
-theorem valuation_algebraMap_C_le_one (c : K) :
+theorem valuation_algebraMap_base_le_one (c : K) :
     Valued.v (algebraMap K (CompletionAtInfty K) c) ≤ 1 := by
   rcases eq_or_ne c 0 with rfl | hc
   · simp
-  · exact (valuation_algebraMap_C hc).le
+  · exact (valuation_algebraMap_base hc).le
 
 @[simp]
 theorem algebraMap_polynomial_C (c : K) :
@@ -163,16 +173,19 @@ noncomputable def unitX (K : Type*) [Field K] [DecidableEq (RatFunc K)] :
     (CompletionAtInfty K)ˣ :=
   Units.mk0 (algebraMap (RatFunc K) (CompletionAtInfty K) RatFunc.X) algebraMap_X_ne_zero
 
+@[simp]
 theorem val_unitX :
     ((unitX K : (CompletionAtInfty K)ˣ) : CompletionAtInfty K) =
       algebraMap (RatFunc K) (CompletionAtInfty K) RatFunc.X := by
   rw [unitX, Units.val_mk0]
 
+-- Not a simp lemma: `Units.val_zpow_eq_zpow_val` and `val_unitX` already prove this.
 theorem val_unitX_zpow (n : ℤ) :
     ((unitX K ^ n : (CompletionAtInfty K)ˣ) : CompletionAtInfty K) =
       algebraMap (RatFunc K) (CompletionAtInfty K) RatFunc.X ^ n := by
   simp [val_unitX]
 
+-- Not a simp lemma: `Units.val_zpow_eq_zpow_val`, `val_unitX`, and `inftyValuation.X` prove this.
 theorem valuation_unitX_zpow (n : ℤ) :
     Valued.v ((unitX K ^ n : (CompletionAtInfty K)ˣ) : CompletionAtInfty K) = WithZero.exp n := by
   rw [val_unitX_zpow, valuation_algebraMap_X_zpow]
@@ -210,14 +223,6 @@ private theorem continuous_completionAtInftyEquivPlaceCompletion :
   @UniformSpace.Completion.continuous_map (RatFunc K)
     (RatFunc.inftyValued K).toUniformSpace (WithVal (infty K).valuation) inferInstance
     (WithVal.equiv (infty K).valuation).symm
-
-private theorem isClosed_setOf_iff {X : Type*} [TopologicalSpace X] {A B : Set X}
-    (hA : IsClopen A) (hB : IsClopen B) : IsClosed {x : X | x ∈ A ↔ x ∈ B} := by
-  have h : {x : X | x ∈ A ↔ x ∈ B} = (A ∩ B) ∪ (Aᶜ ∩ Bᶜ) := by
-    ext x
-    simp [iff_iff_and_or_not_and_not]
-  rw [h]
-  exact (hA.isClosed.inter hB.isClosed).union (hA.compl.isClosed.inter hB.compl.isClosed)
 
 private theorem completionAtInftyEquivPlaceCompletion_coe (a : RatFunc K) :
     completionAtInftyEquivPlaceCompletion K
@@ -258,11 +263,17 @@ private theorem isEquiv_comap_completionAtInftyEquivPlaceCompletion :
       simp only [Set.mem_ofPred_eq, Valuation.restrict_le_one_iff]
     rw [hEq]
     exact Valued.isClopen_closedBall _ (r := 1) one_ne_zero
+  have hcl : IsClosed {z : RatFunc.CompletionAtInfty K | w z ≤ 1 ↔ Valued.v z ≤ 1} := by
+    have heq : {z : RatFunc.CompletionAtInfty K | w z ≤ 1 ↔ Valued.v z ≤ 1} =
+        ({z | w z ≤ 1} ⇨ {z | Valued.v z ≤ 1}) ∩ ({z | Valued.v z ≤ 1} ⇨ {z | w z ≤ 1}) := by
+      ext x
+      simp [iff_iff_implies_and_implies]
+    rw [heq]
+    exact ((hw_clopen.himp hv_clopen).inter (hv_clopen.himp hw_clopen)).isClosed
   intro z
   refine @UniformSpace.Completion.induction_on (RatFunc K)
     (RatFunc.inftyValued K).toUniformSpace
-    (fun z : RatFunc.CompletionAtInfty K => w z ≤ 1 ↔ Valued.v z ≤ 1) z ?_ fun a => ?_
-  · exact isClosed_setOf_iff hw_clopen hv_clopen
+    (fun z : RatFunc.CompletionAtInfty K => w z ≤ 1 ↔ Valued.v z ≤ 1) z hcl fun a => ?_
   · have hdense (a : RatFunc K) :
         w (algebraMap (RatFunc K) (RatFunc.CompletionAtInfty K) a) ≤ 1 ↔
           Valued.v (algebraMap (RatFunc K) (RatFunc.CompletionAtInfty K) a) ≤ 1 := by
@@ -279,24 +290,23 @@ private theorem valuation_completionAtInftyEquivPlaceCompletion
   let w : Valuation (RatFunc.CompletionAtInfty K) ℤᵐ⁰ :=
     (infty K).completionPlace.valuation.comap (completionAtInftyEquivPlaceCompletion K).toRingHom
   have hequiv : w.IsEquiv Valued.v := isEquiv_comap_completionAtInftyEquivPlaceCompletion K
-  have hw_surj : Function.Surjective w := by
+  have hsurj (u : Valuation (RatFunc.CompletionAtInfty K) ℤᵐ⁰)
+      (hu : ∀ n : ℤ,
+        u (algebraMap (RatFunc K) (RatFunc.CompletionAtInfty K) (RatFunc.X ^ n)) =
+          WithZero.exp n) :
+      Function.Surjective u := by
     intro γ
     rcases eq_or_ne γ 0 with rfl | hγ
     · exact ⟨0, map_zero _⟩
-    · refine ⟨algebraMap (RatFunc K) (RatFunc.CompletionAtInfty K)
-        (RatFunc.X ^ (WithZero.log γ)), ?_⟩
-      simp only [w, Valuation.comap_apply, RingEquiv.toRingHom_eq_coe, RingHom.coe_coe,
-        completionAtInftyEquivPlaceCompletion_coe, completionPlace_valuation,
-        valuation_completionEmbedding, TauCeti.Place.valuation_infty,
-        RatFunc.inftyValuation.X_zpow, WithZero.exp_log hγ]
-  have hv_surj : Function.Surjective (Valued.v : Valuation (RatFunc.CompletionAtInfty K) ℤᵐ⁰) := by
-    intro γ
-    rcases eq_or_ne γ 0 with rfl | hγ
-    · exact ⟨0, map_zero _⟩
-    · refine ⟨algebraMap (RatFunc K) (RatFunc.CompletionAtInfty K)
-        (RatFunc.X ^ (WithZero.log γ)), ?_⟩
-      rw [CompletionAtInfty.valuation_algebraMap_ratFunc, RatFunc.inftyValuation.X_zpow,
-        WithZero.exp_log hγ]
+    · exact ⟨algebraMap (RatFunc K) (RatFunc.CompletionAtInfty K)
+        (RatFunc.X ^ (WithZero.log γ)), (hu (WithZero.log γ)).trans (WithZero.exp_log hγ)⟩
+  have hw_surj : Function.Surjective w := hsurj w fun n => by
+    simp only [w, Valuation.comap_apply, RingEquiv.toRingHom_eq_coe, RingHom.coe_coe,
+      completionAtInftyEquivPlaceCompletion_coe, completionPlace_valuation,
+      valuation_completionEmbedding, TauCeti.Place.valuation_infty, RatFunc.inftyValuation.X_zpow]
+  have hv_surj : Function.Surjective (Valued.v : Valuation (RatFunc.CompletionAtInfty K) ℤᵐ⁰) :=
+    hsurj Valued.v fun n => by
+      rw [CompletionAtInfty.valuation_algebraMap_ratFunc, RatFunc.inftyValuation.X_zpow]
   exact DFunLike.congr_fun (Valuation.eq_of_isEquiv_of_surjective hw_surj hv_surj hequiv) x
 
 /-- Valuation-preserving ring isomorphism between `RatFunc.CompletionAtInfty K` and
@@ -329,7 +339,7 @@ theorem completionAtInftyEquivLaurentSeries_algebraMap_X :
   rw [h, HahnSeries.inv_single, inv_one, neg_neg]
 
 @[simp]
-theorem completionAtInftyEquivLaurentSeries_algebraMap_C (c : K) :
+theorem completionAtInftyEquivLaurentSeries_algebraMap_base (c : K) :
     completionAtInftyEquivLaurentSeries K
         (algebraMap K (RatFunc.CompletionAtInfty K) c) =
       HahnSeries.C c := by
@@ -338,14 +348,6 @@ theorem completionAtInftyEquivLaurentSeries_algebraMap_C (c : K) :
     completionAtInftyEquivPlaceCompletion_coe, AlgHom.commutes]
   have h := (infty K).completionEquivLaurentSeries_algebraMap (degree_infty K) ord_infty_inv_X c
   exact h.trans (by simp [HahnSeries.algebraMap_apply'])
-
-omit [DecidableEq (RatFunc K)] in
-private theorem hahnSeries_single_neg_one_zpow (j : ℤ) :
-    (HahnSeries.single (-1 : ℤ) (1 : K)) ^ j = HahnSeries.single (-j) 1 := by
-  rcases Int.eq_nat_or_neg j with ⟨n, rfl | rfl⟩
-  · rw [zpow_natCast, HahnSeries.single_pow, one_pow, nsmul_eq_mul, mul_neg, mul_one]
-  · rw [zpow_neg, zpow_natCast, HahnSeries.single_pow, one_pow, HahnSeries.inv_single,
-      inv_one, nsmul_eq_mul, mul_neg, mul_one, neg_neg]
 
 theorem completionAtInftyEquivLaurentSeries_algebraMap_polynomial_coeff (p : K[X]) (n : ℤ) :
     (completionAtInftyEquivLaurentSeries K
@@ -364,7 +366,7 @@ theorem completionAtInftyEquivLaurentSeries_algebraMap_polynomial_coeff (p : K[X
         algebraMap (RatFunc K) (CompletionAtInfty K) RatFunc.X := by
       rw [IsScalarTower.algebraMap_apply K[X] (RatFunc K) (CompletionAtInfty K),
         RatFunc.algebraMap_X]
-    rw [hC, hX, completionAtInftyEquivLaurentSeries_algebraMap_C,
+    rw [hC, hX, completionAtInftyEquivLaurentSeries_algebraMap_base,
       completionAtInftyEquivLaurentSeries_algebraMap_X, HahnSeries.single_pow,
       HahnSeries.C_mul_eq_smul, HahnSeries.coeff_smul, HahnSeries.coeff_single,
       nsmul_eq_mul, mul_neg, mul_one, one_pow, smul_eq_mul, mul_ite, mul_one, mul_zero]
@@ -410,29 +412,34 @@ theorem coeff_sum {ι : Type*} (s : Finset ι) (f : ι → CompletionAtInfty K) 
   | cons a s ha ih => simp [ih]
 
 @[simp]
-theorem coeff_algebraMap_C_mul (c : K) (x : CompletionAtInfty K) (d : ℤ) :
+theorem coeff_algebraMap_base_mul (c : K) (x : CompletionAtInfty K) (d : ℤ) :
     coeff (algebraMap K (CompletionAtInfty K) c * x) d = c * coeff x d := by
   simp [coeff]
 
 @[simp]
 theorem coeff_smul (c : K) (x : CompletionAtInfty K) (d : ℤ) :
     coeff (c • x) d = c * coeff x d := by
-  rw [Algebra.smul_def, coeff_algebraMap_C_mul]
+  rw [Algebra.smul_def, coeff_algebraMap_base_mul]
 
+-- Not a simp lemma: `Units.val_zpow_eq_zpow_val` and `val_unitX` simplify the LHS.
 theorem coeff_unitX_zpow_mul (j : ℤ) (x : CompletionAtInfty K) (d : ℤ) :
     coeff (((unitX K ^ j : (CompletionAtInfty K)ˣ) : CompletionAtInfty K) * x) d =
       coeff x (d - j) := by
+  have hpow : (HahnSeries.single (-1 : ℤ) (1 : K)) ^ j = HahnSeries.single (-j) 1 := by
+    rw [← inv_one, ← HahnSeries.inv_single, inv_zpow, ← zpow_neg, ← RatFunc.single_zpow, inv_one]
   simp only [coeff, map_mul, val_unitX_zpow, map_zpow₀,
-    completionAtInftyEquivLaurentSeries_algebraMap_X, hahnSeries_single_neg_one_zpow,
+    completionAtInftyEquivLaurentSeries_algebraMap_X, hpow,
     HahnSeries.coeff_single_mul, one_mul]
   congr 1
   omega
 
+-- Not a simp lemma: `Units.val_zpow_eq_zpow_val` and `val_unitX` simplify the LHS.
 theorem coeff_mul_unitX_zpow (x : CompletionAtInfty K) (j d : ℤ) :
     coeff (x * ((unitX K ^ j : (CompletionAtInfty K)ˣ) : CompletionAtInfty K)) d =
       coeff x (d - j) := by
   rw [mul_comm, coeff_unitX_zpow_mul]
 
+@[simp]
 theorem coeff_algebraMap_polynomial (p : K[X]) (d : ℤ) :
     coeff (algebraMap K[X] (CompletionAtInfty K) p) d =
       if 0 ≤ d then p.coeff d.toNat else 0 := by
@@ -443,19 +450,13 @@ theorem coeff_algebraMap_polynomial (p : K[X]) (d : ℤ) :
   · exfalso; omega
   · rfl
 
-private theorem lt_exp_iff_le_exp_sub_one {v : ℤᵐ⁰} {d : ℤ} :
-    v < WithZero.exp d ↔ v ≤ WithZero.exp (d - 1) := by
-  rcases eq_or_ne v 0 with rfl | hv
-  · simp
-  · rw [← WithZero.exp_log hv, WithZero.exp_lt_exp, WithZero.exp_le_exp]
-    omega
-
 theorem coeff_eq_zero_of_valuation_lt {x : CompletionAtInfty K} {d : ℤ}
     (h : Valued.v x < WithZero.exp d) : coeff x d = 0 := by
   rw [coeff]
   have hle : Valued.v (completionAtInftyEquivLaurentSeries K x) ≤ WithZero.exp (-(-d + 1) : ℤ) := by
     rw [valuation_completionAtInftyEquivLaurentSeries, show -(-d + 1) = d - 1 by omega]
-    exact lt_exp_iff_le_exp_sub_one.mp h
+    rw [← sub_add_cancel d 1, WithZero.exp_add] at h
+    exact (WithZero.lt_mul_exp_iff_le WithZero.exp_ne_zero).mp h
   exact LaurentSeries.coeff_zero_of_lt_valuation K hle (by omega)
 
 theorem valuation_le_exp_iff {x : CompletionAtInfty K} {d : ℤ} :
@@ -467,7 +468,8 @@ theorem valuation_le_exp_iff {x : CompletionAtInfty K} {d : ℤ} :
 
 theorem valuation_lt_exp_iff {x : CompletionAtInfty K} {d : ℤ} :
     Valued.v x < WithZero.exp d ↔ ∀ m : ℤ, d ≤ m → coeff x m = 0 := by
-  rw [lt_exp_iff_le_exp_sub_one, valuation_le_exp_iff]
+  rw [← sub_add_cancel d 1, WithZero.exp_add, WithZero.lt_mul_exp_iff_le WithZero.exp_ne_zero,
+    valuation_le_exp_iff]
   refine ⟨fun h m hm => h m (by omega), fun h m hm => h m (by omega)⟩
 
 theorem valuation_lt_exp_of_le_of_coeff_eq_zero {x : CompletionAtInfty K} {d : ℤ}
@@ -487,7 +489,7 @@ noncomputable def constantCoeffHom (K : Type*) [Field K] [DecidableEq (RatFunc K
   map_one' := by
     have : ((1 : (Valued.v : Valuation (CompletionAtInfty K) ℤᵐ⁰).valuationSubring) :
         CompletionAtInfty K) = algebraMap K (CompletionAtInfty K) 1 := by simp
-    rw [this, ← mul_one (algebraMap K (CompletionAtInfty K) 1), coeff_algebraMap_C_mul]
+    rw [this, ← mul_one (algebraMap K (CompletionAtInfty K) 1), coeff_algebraMap_base_mul]
     simp [coeff]
   map_mul' a b := by
     have ha' : Valued.v (completionAtInftyEquivLaurentSeries K (a : CompletionAtInfty K)) ≤ 1 := by
@@ -499,8 +501,7 @@ noncomputable def constantCoeffHom (K : Type*) [Field K] [DecidableEq (RatFunc K
     obtain ⟨fa, hfa⟩ := (_root_.LaurentSeries.val_le_one_iff_eq_coe K _).mp ha'
     obtain ⟨fb, hfb⟩ := (_root_.LaurentSeries.val_le_one_iff_eq_coe K _).mp hb'
     simp only [coeff, neg_zero]
-    rw [MulMemClass.coe_mul, map_mul, ← hfa, ← hfb, ← map_mul,
-      show (0 : ℤ) = (0 : ℕ) from rfl,
+    rw [MulMemClass.coe_mul, map_mul, ← hfa, ← hfb, ← map_mul, ← Nat.cast_zero,
       HahnSeries.ofPowerSeries_apply_coeff, HahnSeries.ofPowerSeries_apply_coeff,
       HahnSeries.ofPowerSeries_apply_coeff, PowerSeries.coeff_zero_eq_constantCoeff, map_mul]
   map_zero' := by simp
@@ -567,6 +568,20 @@ theorem polyPart_neg (x : CompletionAtInfty K) :
   ext n
   simp
 
+/-- `polyPart` is additive and respects subtraction. -/
+@[simp]
+theorem polyPart_sub (x y : CompletionAtInfty K) :
+    polyPart (x - y) = polyPart x - polyPart y := by
+  ext n
+  simp
+
+/-- `polyPart` commutes with scalar multiplication by `K`. -/
+@[simp]
+theorem polyPart_smul (c : K) (x : CompletionAtInfty K) :
+    polyPart (c • x) = c • polyPart x := by
+  ext n
+  simp
+
 @[simp]
 theorem polyPart_algebraMap_polynomial (p : K[X]) :
     polyPart (algebraMap K[X] (CompletionAtInfty K) p) = p := by
@@ -577,9 +592,22 @@ theorem polyPart_algebraMap_polynomial (p : K[X]) :
 noncomputable def negPart (x : CompletionAtInfty K) : CompletionAtInfty K :=
   x - algebraMap K[X] (CompletionAtInfty K) (polyPart x)
 
+/-- Defining formula for `RatFunc.CompletionAtInfty.negPart`. -/
+theorem negPart_def (x : CompletionAtInfty K) :
+    negPart x = x - algebraMap K[X] (CompletionAtInfty K) (polyPart x) := by
+  dsimp [negPart]
+
+/-- Every element of `CompletionAtInfty K` is the sum of its polynomial part and its strictly
+negative Laurent part. -/
+@[simp]
+theorem algebraMap_polyPart_add_negPart (x : CompletionAtInfty K) :
+    algebraMap K[X] (CompletionAtInfty K) (polyPart x) + negPart x = x := by
+  rw [negPart_def, add_sub_cancel]
+
+@[simp]
 theorem coeff_negPart (x : CompletionAtInfty K) (d : ℤ) :
     coeff (negPart x) d = if d < 0 then coeff x d else 0 := by
-  rw [negPart, coeff_sub, coeff_algebraMap_polynomial]
+  rw [negPart_def, coeff_sub, coeff_algebraMap_polynomial]
   by_cases hd : d < 0
   · simp [hd, not_le.mpr hd]
   · have hnd : 0 ≤ d := not_lt.mp hd
@@ -588,24 +616,38 @@ theorem coeff_negPart (x : CompletionAtInfty K) (d : ℤ) :
 
 @[simp]
 theorem negPart_zero : negPart (0 : CompletionAtInfty K) = 0 := by
-  simp [negPart]
+  simp [negPart_def]
 
 @[simp]
 theorem negPart_add (x y : CompletionAtInfty K) :
     negPart (x + y) = negPart x + negPart y := by
-  simp [negPart, map_add]
+  simp [negPart_def, map_add]
   ring
 
 @[simp]
 theorem negPart_neg (x : CompletionAtInfty K) :
     negPart (-x) = -negPart x := by
-  simp [negPart]
+  simp [negPart_def]
   ring
+
+/-- `negPart` respects subtraction. -/
+@[simp]
+theorem negPart_sub (x y : CompletionAtInfty K) :
+    negPart (x - y) = negPart x - negPart y := by
+  simp [negPart_def, map_sub]
+  ring
+
+/-- `negPart` commutes with scalar multiplication by `K`. -/
+@[simp]
+theorem negPart_smul (c : K) (x : CompletionAtInfty K) :
+    negPart (c • x) = c • negPart x := by
+  rw [negPart_def, negPart_def, polyPart_smul, smul_sub, Algebra.smul_def c (polyPart x),
+    map_mul, Polynomial.algebraMap_eq, algebraMap_polynomial_C, ← Algebra.smul_def]
 
 @[simp]
 theorem negPart_algebraMap_polynomial (p : K[X]) :
     negPart (algebraMap K[X] (CompletionAtInfty K) p) = 0 := by
-  simp [negPart]
+  simp [negPart_def]
 
 theorem negPart_add_algebraMap_polynomial (x : CompletionAtInfty K) (p : K[X]) :
     negPart (x + algebraMap K[X] (CompletionAtInfty K) p) = negPart x := by
@@ -621,7 +663,7 @@ theorem eq_polyPart_and_negPart_of_add {x r : CompletionAtInfty K} {p : K[X]}
     (hx : x = algebraMap K[X] (CompletionAtInfty K) p + r) (hr : Valued.v r < 1) :
     p = polyPart x ∧ r = negPart x := by
   have hdiff : algebraMap K[X] (CompletionAtInfty K) (polyPart x - p) = r - negPart x := by
-    rw [map_sub, negPart, hx]
+    rw [map_sub, negPart_def, hx]
     ring
   have hlt : Valued.v (algebraMap K[X] (CompletionAtInfty K) (polyPart x - p)) < 1 := by
     rw [hdiff]
@@ -651,11 +693,11 @@ theorem valuation_negPart_lt_exp_iff {x : CompletionAtInfty K} {c : ℤ} (hc : 0
   constructor
   · intro h
     refine ⟨-polyPart x, ?_⟩
-    simpa [negPart, sub_eq_add_neg, map_neg] using h
+    simpa [negPart_def, sub_eq_add_neg, map_neg] using h
   · rintro ⟨y, hy⟩
     have hy_eq := eq_neg_polyPart_of_valuation_add_lt hc hy
     subst hy_eq
-    simpa [negPart, sub_eq_add_neg, map_neg] using hy
+    simpa [negPart_def, sub_eq_add_neg, map_neg] using hy
 
 end CompletionAtInfty
 
