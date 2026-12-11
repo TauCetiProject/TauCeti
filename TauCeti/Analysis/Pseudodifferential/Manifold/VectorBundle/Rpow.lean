@@ -17,6 +17,7 @@ import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Basic
 import TauCeti.Geometry.Manifold.BumpFunction
 import TauCeti.Geometry.Manifold.MFDeriv.ModelChart
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Gram
+import TauCeti.Geometry.Manifold.VectorBundle.Trivialization
 
 /-!
 # Real powers of positive principal symbols on a Hermitian bundle
@@ -226,29 +227,6 @@ section Smooth
 variable [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [VectorBundle ℝ V E]
   [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)]
 
-omit [FiniteDimensional ℂ V] [ChartedSpace (CoordinateSpace n) M] [T2Space M]
-  [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [VectorBundle ℝ V E]
-  [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)] in
-/-- **A frame at a point.** At a point `x` of the base set of a trivialization `t` of `E`, the frame
-`T = L ∘ tₓ : E_x ≃ ℂʳ` turns an operator `K` with the inner products of the frame vectors
-`tₓ⁻¹ (L⁻¹ a)` as matrix entries into the Gram operator `(T⁻¹)† T⁻¹`, and the matrix `A` of an
-endomorphism `a` of `E_x` in `t` into `T a T⁻¹` read through `L`. -/
-private theorem exists_frame {t : Trivialization V (π V E)} [MemTrivializationAtlas t] {x : M}
-    (hx : x ∈ t.baseSet) {r : ℕ} (L : V ≃L[ℂ] EuclideanSpace ℂ (Fin r))
-    [FiniteDimensional ℂ (E x)] {K : EuclideanSpace ℂ (Fin r) →L[ℂ] EuclideanSpace ℂ (Fin r)}
-    (hK : ∀ a b, inner ℂ a (K b) = inner ℂ (t.symm x (L.symm a)) (t.symm x (L.symm b)))
-    {A : V →L[ℂ] V} {a : E x →ₗ[ℂ] E x}
-    (hA : ∀ v, A v = t.continuousLinearMapAt ℂ x (a (t.symm x v))) :
-    ∃ T : E x ≃L[ℂ] EuclideanSpace ℂ (Fin r),
-      (∀ w, T.symm w = t.symm x (L.symm w)) ∧ (∀ v, T v = L (t.continuousLinearMapAt ℂ x v)) ∧
-      K = T.symm.gram ∧ (L.arrowCongr L) A =
-        (T : E x →L[ℂ] _) ∘L LinearMap.toContinuousLinearMap a ∘L (T.symm : _ →L[ℂ] E x) := by
-  set T := (t.continuousLinearEquivAt ℂ x hx).trans L
-  have hTs : ∀ w, T.symm w = t.symm x (L.symm w) := fun w ↦ by simp [T]
-  exact ⟨T, hTs, fun v ↦ by simp [T, Trivialization.coe_linearMapAt_of_mem t hx],
-    (t.gram_symm_continuousLinearEquivAt_trans hx L hK).symm,
-    t.arrowCongr_eq_comp_continuousLinearEquivAt_trans t hx hx L L fun v ↦ by simpa using hA v⟩
-
 omit [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
 /-- **The matrix of the real powers in a frame.** Let `s` be a smooth homogeneous symbol that is
 positive and injective at nonzero covectors, `t` a trivialization of `E` in its atlas, `φ` a
@@ -291,7 +269,11 @@ private theorem exists_contDiffOn_rpow_frameMatrix
         LinearMap.toContinuousLinearMap (s (e.symm q.1) ((innerSL ℝ q.2).comp
           (mvfderiv 𝓘(ℝ, CoordinateSpace n) e (e.symm q.1)))) ∘L
         (T.symm : _ →L[ℂ] E (e.symm q.1)) := fun q hq ↦
-    exists_frame (hOt q hq) L (hKs _ (hOt q hq)) (hAs q (hU _ hq.1.2))
+    ⟨(t.continuousLinearEquivAt ℂ _ (hOt q hq)).trans L, fun w ↦ by simp,
+      fun v ↦ by simp [Trivialization.coe_linearMapAt_of_mem t (hOt q hq)],
+      (t.gram_symm_continuousLinearEquivAt_trans (hOt q hq) L (hKs _ (hOt q hq))).symm,
+      t.arrowCongr_eq_comp_continuousLinearEquivAt_trans t _ _ L L fun v ↦ by
+        simpa using hAs q (hU _ hq.1.2) v⟩
   have hξ : ∀ q ∈ O, (innerSL ℝ q.2).comp (mvfderiv 𝓘(ℝ, CoordinateSpace n) e (e.symm q.1)) ≠ 0 :=
     fun q hq ↦ (innerSL_comp_mvfderiv_eq_zero_iff
       (IsManifold.maximalAtlas_subset_of_le (by simp) he) (e.map_target hq.1.1)).not.2 hq.2

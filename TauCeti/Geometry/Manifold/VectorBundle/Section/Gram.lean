@@ -25,9 +25,7 @@ Hermitian inner products of the frame sections, which are `C^n` since the metric
 (`ContMDiffOn.extendRCLike_innerₗ_bundle`). At a point `x` of the base set, `K(x)` is the Gram
 operator `(T⁻¹)† T⁻¹` of the inverse of the frame `T = L ∘ tₓ : E_x ≃ ℂʳ`
 (`Bundle.Trivialization.gram_symm_continuousLinearEquivAt_trans`), so it reads the Hermitian
-structure of the fibre in the frame. Likewise the matrix of a fibre map `a : E_x → E'_x` in `t`
-and a trivialization `t'` of another bundle is `a` conjugated by the frames
-(`Bundle.Trivialization.arrowCongr_eq_comp_continuousLinearEquivAt_trans`). For the real metric
+structure of the fibre in the frame. For the real metric
 of a tangent bundle, the Gram matrix in the frame of a chart is
 `Riemannian.Tensor.chartGramMatrix`.
 -/
@@ -102,24 +100,5 @@ theorem gram_symm_continuousLinearEquivAt_trans (t : Trivialization F (π F E))
   refine ext_inner_left ℂ fun c ↦ ?_
   rw [hK, ContinuousLinearEquiv.inner_gram_apply]
   simp
-
-omit [VectorBundle ℝ F E] in
-/-- **A fibre map read in two frames.** At a point `x` of the base sets of trivializations `t` of
-`E` and `t'` of `E'`, let `A v = t'ₓ (a (tₓ⁻¹ v))` be the matrix of a map `a : E_x → E'_x`. Read
-through identifications `L`, `L'` of the model fibres, it is `a` conjugated by the frames
-`T = L ∘ tₓ` and `T' = L' ∘ t'ₓ`: `L' A L⁻¹ = T' a T⁻¹`. -/
-theorem arrowCongr_eq_comp_continuousLinearEquivAt_trans (t : Trivialization F (π F E))
-    [MemTrivializationAtlas t] {F' : Type*} [NormedAddCommGroup F'] [NormedSpace ℂ F']
-    {E' : B → Type*} [TopologicalSpace (TotalSpace F' E')] [∀ x, NormedAddCommGroup (E' x)]
-    [∀ x, NormedSpace ℂ (E' x)] [FiberBundle F' E'] [VectorBundle ℂ F' E']
-    (t' : Trivialization F' (π F' E')) [MemTrivializationAtlas t'] {x : B} (hx : x ∈ t.baseSet)
-    (hx' : x ∈ t'.baseSet) {G G' : Type*} [NormedAddCommGroup G] [NormedSpace ℂ G]
-    [NormedAddCommGroup G'] [NormedSpace ℂ G'] (L : F ≃L[ℂ] G) (L' : F' ≃L[ℂ] G')
-    {A : F →L[ℂ] F'} {a : E x →L[ℂ] E' x}
-    (hA : ∀ v, A v = t'.continuousLinearMapAt ℂ x (a (t.symm x v))) :
-    L.arrowCongr L' A = ((t'.continuousLinearEquivAt ℂ x hx').trans L' : E' x →L[ℂ] G') ∘L a ∘L
-      (((t.continuousLinearEquivAt ℂ x hx).trans L).symm : G →L[ℂ] E x) := by
-  ext1 w
-  simp [ContinuousLinearEquiv.arrowCongr_apply, hA, Trivialization.coe_linearMapAt_of_mem t' hx']
 
 end Bundle.Trivialization

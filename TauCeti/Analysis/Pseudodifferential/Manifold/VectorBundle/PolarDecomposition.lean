@@ -18,6 +18,7 @@ import TauCeti.Analysis.InnerProductSpace.Positive.Similarity
 import TauCeti.Geometry.Manifold.BumpFunction
 import TauCeti.Geometry.Manifold.MFDeriv.ModelChart
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Gram
+import TauCeti.Geometry.Manifold.VectorBundle.Trivialization
 
 /-!
 # The polar decomposition of a symbol between Hermitian bundles
@@ -40,14 +41,16 @@ leaving its class: `n = w U` is a smooth homogeneous symbol of degree `m` with
 
 `n† n = |w| ^ 2` and `n n† = |w| ^ 2`
 
-at nonzero covectors where `s` is bijective (`TauCeti.adjoint_smul_sectionSymbolPolarFactor_comp`,
-`TauCeti.smul_sectionSymbolPolarFactor_comp_adjoint`), and the straight line from `s` to `n`
-consists of bijective symbols, since `(1 - τ) s + τ w U = U ((1 - τ) |s| + τ w)` with `U` unitary
-and the second factor strictly positive
-(`TauCeti.bijective_smul_add_smul_smul_sectionSymbolPolarFactor`). For `m = 1` and `w = |ξ|` these
-are the normalizations `σ† σ = σ σ† = |ξ| ^ 2` of the two principal symbols entering the external
-product of elliptic symbols. On a compact manifold the straight line is an elliptic homotopy, so
-an elliptic operator has the index of an operator whose principal symbol is its normalization
+at nonzero covectors where `s` is bijective
+(`TauCeti.adjoint_smul_sectionSymbolPolarFactor_comp_smul_sectionSymbolPolarFactor`,
+`TauCeti.smul_sectionSymbolPolarFactor_comp_adjoint_smul_sectionSymbolPolarFactor`), and the
+straight line from `s` to `n` consists of bijective symbols, since
+`(1 - τ) s + τ w U = U ((1 - τ) |s| + τ w)` with `U` unitary and the second factor strictly
+positive (`TauCeti.bijective_smul_add_smul_smul_sectionSymbolPolarFactor`). For `m = 1` and
+`w = |ξ|` these are the normalizations `σ† σ = σ σ† = |ξ| ^ 2` of the two principal symbols
+entering the external product of elliptic symbols. On a compact manifold the straight line is an
+elliptic homotopy, so an elliptic operator has the index of an operator whose principal symbol is
+its normalization
 (`TauCeti.IsSectionClassicalElliptic.exists_principalSymbol_eq_smul_polarFactor_and_index_eq`).
 This is the bundle counterpart of `TauCeti.HomogeneousSymbol.normalize`.
 
@@ -74,14 +77,15 @@ on `(x, ξ)`, so the matrix of `U` is smooth, and `U` is a smooth symbol
 ## Main results
 
 * `TauCeti.sectionSymbolPolarFactor_comp_operatorAbs`: the polar decomposition `s = U |s|`.
-* `TauCeti.adjoint_sectionSymbolPolarFactor_comp`, `TauCeti.sectionSymbolPolarFactor_comp_adjoint`:
-  `U† U = 1` where `s` is injective and `U U† = 1` where `s` is surjective.
+* `TauCeti.adjoint_sectionSymbolPolarFactor_comp_sectionSymbolPolarFactor`,
+  `TauCeti.sectionSymbolPolarFactor_comp_adjoint_sectionSymbolPolarFactor`: `U† U = 1` where `s`
+  is injective and `U U† = 1` where `s` is surjective.
 * `TauCeti.sectionSymbolPolarFactor_mem_sectionHomogeneousCotangentSymbols`: the polar factor of a
   smooth homogeneous symbol that is injective at nonzero covectors is a smooth homogeneous symbol of
   degree `0`.
-* `TauCeti.adjoint_smul_sectionSymbolPolarFactor_comp`,
-  `TauCeti.smul_sectionSymbolPolarFactor_comp_adjoint`: the normalization `n = w U` satisfies
-  `n† n = n n† = |w| ^ 2`.
+* `TauCeti.adjoint_smul_sectionSymbolPolarFactor_comp_smul_sectionSymbolPolarFactor`,
+  `TauCeti.smul_sectionSymbolPolarFactor_comp_adjoint_smul_sectionSymbolPolarFactor`: the
+  normalization `n = w U` satisfies `n† n = n n† = |w| ^ 2`.
 * `TauCeti.bijective_smul_add_smul_smul_sectionSymbolPolarFactor`: the straight line from a
   bijective symbol to its normalization by a positive weight consists of bijective symbols.
 * `TauCeti.IsSectionClassicalElliptic.exists_principalSymbol_eq_smul_polarFactor_and_index_eq`:
@@ -164,7 +168,7 @@ theorem sectionSymbolPolarFactor_comp_operatorAbs {x : M}
   simp [sectionSymbolPolarFactor_of_ne_zero hξ]
 
 /-- Where `s(x, ξ)` is injective, the polar factor is an isometry: `U† U = 1`. -/
-theorem adjoint_sectionSymbolPolarFactor_comp {x : M}
+theorem adjoint_sectionSymbolPolarFactor_comp_sectionSymbolPolarFactor {x : M}
     {ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ} (hξ : ξ ≠ 0)
     [FiniteDimensional ℂ (E x)] [FiniteDimensional ℂ (F x)]
     (hs : Function.Injective (s x ξ)) :
@@ -178,7 +182,7 @@ theorem adjoint_sectionSymbolPolarFactor_comp {x : M}
   simp
 
 /-- Where `s(x, ξ)` is surjective, the polar factor is a coisometry: `U U† = 1`. -/
-theorem sectionSymbolPolarFactor_comp_adjoint {x : M}
+theorem sectionSymbolPolarFactor_comp_adjoint_sectionSymbolPolarFactor {x : M}
     {ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ} (hξ : ξ ≠ 0)
     [FiniteDimensional ℂ (E x)] [FiniteDimensional ℂ (F x)]
     (hs : Function.Surjective (s x ξ)) :
@@ -363,18 +367,19 @@ end Smooth
 /-- **The normalized symbol is an isometry up to scale.** Where `s(x, ξ)` is injective, the
 multiple `n = a U` of the polar factor by a scalar `a` satisfies `n† n = |a| ^ 2`. For a weight
 `a = w(x, ξ)` of degree `m`, `n` is the normalization of `s` with `n† n = |w| ^ 2`. -/
-theorem adjoint_smul_sectionSymbolPolarFactor_comp {x : M}
+theorem adjoint_smul_sectionSymbolPolarFactor_comp_smul_sectionSymbolPolarFactor {x : M}
     {ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ} (hξ : ξ ≠ 0)
     [FiniteDimensional ℂ (E x)] [FiniteDimensional ℂ (F x)]
     (hs : Function.Injective (s x ξ)) (a : ℂ) :
     LinearMap.adjoint (a • sectionSymbolPolarFactor V W s x ξ) ∘ₗ
         (a • sectionSymbolPolarFactor V W s x ξ) = ((‖a‖ ^ 2 : ℝ) : ℂ) • LinearMap.id := by
   rw [map_smulₛₗ LinearMap.adjoint, LinearMap.smul_comp, LinearMap.comp_smul,
-    adjoint_sectionSymbolPolarFactor_comp hξ hs, smul_smul, Complex.conj_mul', Complex.ofReal_pow]
+    adjoint_sectionSymbolPolarFactor_comp_sectionSymbolPolarFactor hξ hs, smul_smul,
+    Complex.conj_mul', Complex.ofReal_pow]
 
 /-- **The normalized symbol is a coisometry up to scale.** Where `s(x, ξ)` is surjective, the
 multiple `n = a U` of the polar factor by a scalar `a` satisfies `n n† = |a| ^ 2`. -/
-theorem smul_sectionSymbolPolarFactor_comp_adjoint {x : M}
+theorem smul_sectionSymbolPolarFactor_comp_adjoint_smul_sectionSymbolPolarFactor {x : M}
     {ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ} (hξ : ξ ≠ 0)
     [FiniteDimensional ℂ (E x)] [FiniteDimensional ℂ (F x)]
     (hs : Function.Surjective (s x ξ)) (a : ℂ) :
@@ -382,7 +387,8 @@ theorem smul_sectionSymbolPolarFactor_comp_adjoint {x : M}
         LinearMap.adjoint (a • sectionSymbolPolarFactor V W s x ξ) =
       ((‖a‖ ^ 2 : ℝ) : ℂ) • LinearMap.id := by
   rw [map_smulₛₗ LinearMap.adjoint, LinearMap.smul_comp, LinearMap.comp_smul,
-    sectionSymbolPolarFactor_comp_adjoint hξ hs, smul_smul, Complex.mul_conj', Complex.ofReal_pow]
+    sectionSymbolPolarFactor_comp_adjoint_sectionSymbolPolarFactor hξ hs, smul_smul,
+    Complex.mul_conj', Complex.ofReal_pow]
 
 /-- **The straight line to the normalization is elliptic.** Where `s(x, ξ)` is bijective, for every
 `c > 0` and `0 ≤ τ ≤ 1` the linear map `(1 - τ) s(x, ξ) + τ c U(x, ξ)` is bijective: it is
