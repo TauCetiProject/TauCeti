@@ -50,6 +50,8 @@ made here.
 
 * `PeriodPair.IsEllipticFunction.meromorphicAt_orbitRelQuotientLift`: an elliptic function
   descends to a meromorphic function on the torus `ℂ / L`.
+* `PeriodPair.IsEllipticFunction.meromorphicOrderAt_orbitRelQuotientLift`: its order at the class
+  of `z` is the order of the elliptic function at `z`.
 * `PeriodPair.torusWeierstrassP`: `℘` on the torus `ℂ / L`.
 * `PeriodPair.weierstrassSphereMap`: the finite holomorphic map `ℂ / L → ℙ¹` defined by `℘`.
 * `PeriodPair.weierstrassSphereMap_eq_infty_iff`: its only pole is the class of `0`.
@@ -103,6 +105,25 @@ theorem meromorphicAt_orbitRelQuotientLift (hf : L.IsEllipticFunction f)
   rw [meromorphicAt_def]
   exact (hf.meromorphic _).congr (h.symm.filter_mono nhdsWithin_le_nhds)
 
+/-- **The order of a descent**: the order at the class of `z` of the descent of an elliptic
+function `f` to the torus `ℂ / L` is the order of `f` at `z`. -/
+theorem meromorphicOrderAt_orbitRelQuotientLift (hf : L.IsEllipticFunction f) (z : ℂ) :
+    meromorphicOrderAt
+        (TauCeti.AddAction.orbitRelQuotientLift f (map_vadd_of_periodic hf.periodic)) (mk z) =
+      _root_.meromorphicOrderAt f z := by
+  -- in the chart at the class of `z` the descent reads as `f`, near the coordinate `w` of the
+  -- class, which differs from `z` by a period
+  set w := chartAt ℂ (mk z) (mk z)
+  have h := TauCeti.comp_chartAt_addQuotient_symm_eventuallyEq
+    (TauCeti.AddAction.orbitRelQuotientLift f (map_vadd_of_periodic hf.periodic)) (mk z)
+  rw [TauCeti.AddAction.orbitRelQuotientLift_comp_mk] at h
+  have hwz : w - z ∈ L.lattice :=
+    L.lattice.orbitRelQuotient_mk_eq_mk_iff.1 (TauCeti.addQuotientMk_chartAt_self (mk z))
+  have hw := meromorphicOrderAt_comp_add_const_eq_meromorphicOrderAt (f := f) (c := w - z) (x := z)
+  rw [show f ∘ (· + (w - z)) = f from funext (hf.periodic _ hwz), add_sub_cancel] at hw
+  rw [hw, meromorphicOrderAt_def]
+  exact _root_.meromorphicOrderAt_congr (h.filter_mono nhdsWithin_le_nhds)
+
 end IsEllipticFunction
 
 /-! ### The Weierstrass function on the torus -/
@@ -139,23 +160,13 @@ theorem meromorphicAt_torusWeierstrassP (x : AddAction.orbitRel.Quotient L.latti
     MeromorphicAt L.torusWeierstrassP x :=
   L.isEllipticFunction_weierstrassP.meromorphicAt_orbitRelQuotientLift x
 
-/-- The order of the Weierstrass function on the torus at `x` is the order of `℘` at the
-coordinate of `x`. -/
-private theorem meromorphicOrderAt_torusWeierstrassP_eq
-    (x : AddAction.orbitRel.Quotient L.lattice ℂ) :
-    meromorphicOrderAt L.torusWeierstrassP x = _root_.meromorphicOrderAt ℘[L] (chartAt ℂ x x) := by
-  have h := TauCeti.comp_chartAt_addQuotient_symm_eventuallyEq L.torusWeierstrassP x
-  rw [torusWeierstrassP_comp_mk] at h
-  rw [meromorphicOrderAt_def]
-  exact _root_.meromorphicOrderAt_congr (h.filter_mono nhdsWithin_le_nhds)
-
 /-- **`℘` has a double pole at the class of `0`.** -/
 @[simp]
 theorem meromorphicOrderAt_torusWeierstrassP_zero :
     meromorphicOrderAt L.torusWeierstrassP 0 = -2 := by
-  rw [meromorphicOrderAt_torusWeierstrassP_eq]
-  refine L.order_weierstrassP _ ?_
-  rw [← Submodule.orbitRelQuotient_mk_eq_zero_iff, TauCeti.addQuotientMk_chartAt_self]
+  rw [← Submodule.orbitRelQuotient_mk_zero L.lattice, torusWeierstrassP,
+    L.isEllipticFunction_weierstrassP.meromorphicOrderAt_orbitRelQuotientLift]
+  exact L.order_weierstrassP 0 (zero_mem _)
 
 /-- Away from the class of `0`, the Weierstrass function on the torus is continuous. -/
 theorem continuousAt_torusWeierstrassP {x : AddAction.orbitRel.Quotient L.lattice ℂ}

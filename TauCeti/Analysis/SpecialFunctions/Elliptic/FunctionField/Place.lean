@@ -42,6 +42,8 @@ of `z`.
   `PeriodPair.coe_ord_pointEquivDegreeOnePlace_weierstrassPoint`: the order of a rational
   function on `E_L` at `P(z)` is the order at the class of `z` of the corresponding meromorphic
   function on `ℂ / L`.
+* `PeriodPair.ord_pointEquivDegreeOnePlace_weierstrassPoint_eq_meromorphicOrderAt`: it is the order
+  at `z` of the pullback of that function to `ℂ`, an elliptic function.
 
 ## References
 
@@ -168,5 +170,17 @@ theorem coe_ord_pointEquivDegreeOnePlace_weierstrassPoint (z : ℂ)
         WithTop ℤ) = MeromorphicFunction.order (mk z) (L.functionFieldEquiv f) := by
   rw [← MeromorphicFunction.coe_ord_place _ ((map_ne_zero L.functionFieldEquiv).2 hf),
     ← L.map_pointEquivDegreeOnePlace_weierstrassPoint z, Place.ord_map_apply]
+
+/-- **Orders on `ℂ` are the valuations of the function field**: the order of a rational function
+`f` on `E_L` at the point `P(z)` is the order at `z` of the pullback to `ℂ` of the corresponding
+meromorphic function on `ℂ / L`, an elliptic function, read in `ℤ` with the junk value `0` at
+`f = 0`. -/
+theorem ord_pointEquivDegreeOnePlace_weierstrassPoint_eq_meromorphicOrderAt (z : ℂ)
+    (f : L.weierstrassCurve.toAffine.FunctionField) :
+    (L.weierstrassCurve.toAffine.pointEquivDegreeOnePlace (L.weierstrassPoint z)).val.ord f =
+      (_root_.meromorphicOrderAt ((L.functionFieldEquiv f).finitePart ∘ mk) z).untopD 0 := by
+  rw [L.ord_pointEquivDegreeOnePlace_weierstrassPoint,
+    ← (isEllipticFunction_finitePart_comp_mk _).order_toMeromorphicFunction_mk,
+    toMeromorphicFunction_finitePart_comp_mk]
 
 end PeriodPair
