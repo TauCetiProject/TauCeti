@@ -18,20 +18,16 @@ space `T` gives, for each `x ∈ T`, a point `f x ∈ W(k[ε])` by evaluating `T
 lies over `y`, the `f x` are tangent vectors at `y`. A *tangent polynomial of rank `d`* of `(c, u)`
 at `y` is a polynomial `P` for which there exist `T` of dimension `d`, `v` over `y` and an
 endomorphism `A` of `T` with `x ↦ c (f x)` injective, `u (f x) = c (f (A x))` and
-`P (t) = P (0) * det (1 - t A)` for all `t ∈ k`. The tangent vectors and the scaling map of the
-affine line work over any commutative ring `k`, while `IsTangentPoly` and the affine-line theorem
-are stated over a field. In the linear case the identity computes a Jacobian ratio: if
-`c : T →ₗ[k] V` is injective with `finrank k T = finrank k V`, `P (1) ≠ 0` and `N : End V` satisfies
-`N ∘ (c A - c) = t • c A - c`, then `det N = P (t) / P (1)` (`LinearMap.det_eq_eval_div_eval_one`).
+`P (t) = P (0) * det (1 - t A)` for all `t ∈ k`; `IsTangentPoly` is stated over a field. In the
+linear case this computes a Jacobian ratio: if `c : T →ₗ[k] V` is injective, `finrank k T =
+finrank k V`, `P (1) ≠ 0` and `N ∘ (c A - c) = t • c A - c` for `N : End V`, then
+`det N = P (t) / P (1)` (`LinearMap.det_eq_eval_div_eval_one`).
 
 ## Main definitions and results
 
-* `TauCeti.FunctorOfPoints.IsTangentPoly`, `TauCeti.FunctorOfPoints.isTangentPoly_iff`: `P` is
-  a tangent polynomial of rank `d` of `(c, u)` at `y`.
-* `TauCeti.FunctorOfPoints.isTangentPoly_C_mul_projectiveCharpolyRev`: tangent data `(T, v, A)`
-  make `C a * det (1 - X A)` a tangent polynomial, for every `a ∈ k`.
-* `TauCeti.FunctorOfPoints.isTangentPoly_forgetSMul`: on the affine line `A ↦ A`, the maps
-  `c = id` and `u = λ •` have the tangent polynomial `C a * (1 - C λ * X)` of rank `1` at `0`.
+* `TauCeti.FunctorOfPoints.IsTangentPoly`, `isTangentPoly_iff`: tangent polynomials of rank `d`.
+* `isTangentPoly_C_mul_projectiveCharpolyRev`: tangent data give the tangent polynomials of `A`.
+* `isTangentPoly_forgetSMul`: on the affine line, `(id, λ •)` has `C a * (1 - C λ * X)` at `0`.
 
 ## Attribution
 

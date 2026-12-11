@@ -10,10 +10,9 @@ public import TauCeti.Algebra.Category.CommAlgCat.TrivSqZeroExt
 /-!
 # The tangent family of a point of `W(k ⊕ T*)`
 
-For a functor `W` on commutative `k`-algebras, a `k`-module `T` and a point
-`v ∈ W(k ⊕ T*)` of the trivial square-zero extension by the dual of `T`, evaluation `T* → k` at
-`x ∈ T` gives a point `W.tangentFamily v x ∈ W(k[ε])`. All of them lie over the image of `v` in
-`W(k)` (`tangentFamily_fst`); the one at `x = 0` comes from that image (`tangentFamily_zero`).
+For a functor `W` on commutative `k`-algebras and `v ∈ W(k ⊕ T*)`, evaluation `T* → k` at `x ∈ T`
+gives `W.tangentFamily v x ∈ W(k[ε])`. All lie over the image of `v` in `W(k)`
+(`tangentFamily_fst`); the one at `x = 0` comes from that image (`tangentFamily_zero`).
 
 ## Attribution
 
@@ -64,5 +63,10 @@ theorem tangentFamily_zero :
 @[simp] theorem map_sqZeroExtMap_smul_tangentFamily (t : k) (x : T) :
     W.map (sqZeroExtMap (t • .id)) (W.tangentFamily v x) = W.tangentFamily v (t • x) := by
   rw [tangentFamily_def, tangentFamily_def, ← Functor.map_comp_apply]; simp
+
+/-- A natural transformation `c : W ⟶ Z` sends the tangent vectors of `v` to those of `c v`. -/
+@[simp] theorem _root_.CategoryTheory.NatTrans.app_tangentFamily {Z : CommAlgCat.{u} k ⥤ Type v}
+    (c : W ⟶ Z) (x : T) : c.app _ (W.tangentFamily v x) = Z.tangentFamily (c.app _ v) x := by
+  rw [tangentFamily_def, tangentFamily_def, NatTrans.naturality_apply]
 
 end CategoryTheory.Functor
