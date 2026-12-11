@@ -12,7 +12,7 @@ import TauCeti.Analysis.Complex.Conformal.SchwarzChristoffel.Infinity.Basic
 import TauCeti.Analysis.Complex.HasPrimitives.Basic
 import TauCeti.Analysis.Complex.UpperHalfPlane.Topology
 import TauCeti.Analysis.SpecialFunctions.Complex.Log.Basic
-import TauCeti.Analysis.SpecialFunctions.Pow.Complex
+import TauCeti.Analysis.SpecialFunctions.Pow.Complex.ProductTaylor
 import Mathlib.Analysis.Complex.RemovableSingularity
 import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 

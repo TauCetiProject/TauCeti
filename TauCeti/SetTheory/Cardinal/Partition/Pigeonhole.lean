@@ -28,6 +28,11 @@ coherently along `ω₁`.
 * `Cardinal.partitionRel_one_of_lt_cof`: `κ → (κ)¹_μ` for infinite `κ` and `μ < cf κ`.
 * `Cardinal.partitionRel_one_of_isRegular`: `κ → (κ)¹_μ` for regular `κ` and `μ < κ`.
 * `Cardinal.partitionRel_succ_one`: `κ⁺ → (κ⁺)¹_κ` for infinite `κ`.
+* `TauCeti.infinite_pigeonhole_set_lift`: a map from a set of cardinality at least `θ` to a type,
+  in any universe, of cardinality less than `cf θ` has a fibre meeting the set in at least `θ`
+  points.
+* `TauCeti.exists_subset_le_mk_forall_apply_eq`: the same for finitely many coordinates of a
+  family of functions at once.
 * `TauCeti.exists_isCofinal_fiber`: a map from a linear order to a type of cardinality less than
   its cofinality has a cofinal fibre.
 * `TauCeti.exists_isCofinal_fiber_Iio_omega_one`: a map from `Set.Iio ω₁` to a countable type has a
@@ -41,7 +46,7 @@ coherently along `ω₁`.
 
 public section
 
-universe u v
+universe u v w
 
 open Cardinal Ordinal Set
 
@@ -74,6 +79,44 @@ theorem partitionRel_succ_one {κ : Cardinal.{u}} (hκ : ℵ₀ ≤ κ) :
 end Cardinal
 
 namespace TauCeti
+
+/-- **The pigeonhole principle inside a set, for a codomain in any universe.** If `θ` is infinite,
+`s` has cardinality at least `θ`, and the codomain of `f` has cardinality less than the cofinality
+of `θ`, then some fibre of `f` meets `s` in a set of cardinality at least `θ`. -/
+theorem infinite_pigeonhole_set_lift {β : Type u} {α : Type v} (f : β → α) {s : Set β}
+    (θ : Cardinal.{u}) (hθ : θ ≤ #s) (h₁ : ℵ₀ ≤ θ) (h₂ : lift.{u} #α < lift.{v} θ.ord.cof) :
+    ∃ a, θ ≤ #(s ∩ f ⁻¹' {a} : Set β) := by
+  -- Colour `s` by the fibres of `f`, a colour type in the universe of `β`.
+  set f' : s → α := f ∘ (↑)
+  have hQ : #(Quotient (Setoid.ker f')) < θ.ord.cof :=
+    lift_lt.1 <| (lift_mk_le_lift_mk_of_injective (Setoid.kerLift_injective f')).trans_lt h₂
+  obtain ⟨q, hq⟩ := infinite_pigeonhole_card (Quotient.mk (Setoid.ker f')) θ hθ h₁ hQ
+  obtain ⟨x, rfl⟩ := Quotient.mk_surjective q
+  refine ⟨f x, hq.trans ?_⟩
+  rw [← mk_image_eq Subtype.val_injective]
+  refine mk_le_mk_of_subset ?_
+  rintro _ ⟨y, hy, rfl⟩
+  exact ⟨y.property, Quotient.exact hy⟩
+
+/-- **The pigeonhole principle for finitely many coordinates.** If `θ` is infinite, `s` has
+cardinality at least `θ`, and `r` is a finite set of coordinates at each of which the values of
+the functions `g x` range over a type of cardinality less than the cofinality of `θ`, then the
+functions `g x` agree on `r` for all `x` in some subset of `s` of cardinality at least `θ`. -/
+theorem exists_subset_le_mk_forall_apply_eq {β : Type u} {α : Type v} {γ : α → Type w}
+    (g : β → ∀ a, γ a) {r : Set α} (hr : r.Finite) {s : Set β} (θ : Cardinal.{u}) (hθ : θ ≤ #s)
+    (h₁ : ℵ₀ ≤ θ) (h₂ : ∀ a ∈ r, lift.{u} #(γ a) < lift.{w} θ.ord.cof) :
+    ∃ t ⊆ s, θ ≤ #t ∧ ∀ x ∈ t, ∀ y ∈ t, ∀ a ∈ r, g x a = g y a := by
+  induction r, hr using Set.Finite.induction_on with
+  | empty => exact ⟨s, Subset.rfl, hθ, by simp⟩
+  | @insert a r _ _ ih =>
+    -- Make the coordinates in `r` constant, then the coordinate `a`.
+    obtain ⟨t, hts, ht, htg⟩ := ih fun b hb ↦ h₂ b (mem_insert_of_mem a hb)
+    obtain ⟨c, hc⟩ := infinite_pigeonhole_set_lift (fun x ↦ g x a) θ ht h₁ (h₂ a (mem_insert a r))
+    refine ⟨_, inter_subset_left.trans hts, hc, fun x hx y hy b hb ↦ ?_⟩
+    simp only [mem_inter_iff, mem_preimage, mem_singleton_iff] at hx hy
+    obtain rfl | hb := mem_insert_iff.1 hb
+    · exact hx.2.trans hy.2.symm
+    · exact htg x hx.1 y hy.1 b hb
 
 /-- **The pigeonhole principle for cofinal sets.** A map from a linear order to a type of
 cardinality less than the cofinality of the order takes some value on a cofinal set. -/

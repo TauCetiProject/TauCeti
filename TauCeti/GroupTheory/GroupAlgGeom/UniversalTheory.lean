@@ -12,6 +12,7 @@ public import TauCeti.ModelTheory.Algebra.Group.ExistentialUniversal
 import Mathlib.Data.Int.Cast.Lemmas
 import TauCeti.GroupTheory.FiniteAbelian.TorsionFree
 import TauCeti.GroupTheory.FreeGroup.Basis
+import TauCeti.GroupTheory.GroupAlgGeom.CoordGroup
 
 /-!
 # Discrimination and universal sentences

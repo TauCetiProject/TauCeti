@@ -308,7 +308,8 @@ theorem exists_pos_weight_forall_mem_weightFiltrationLT [Finite ι] [Finite J]
       exact (hcw i γ (mem_support_iff.2 hγ) hne).ne hγw
   · have hW (y : ι →₀ ℕ) : Finsupp.weight (fun i ↦ Finsupp.weight w (a i)) y =
         Finsupp.weight w (A y) :=
-      Finsupp.weight_comp_eq_apply_linearCombination (Finsupp.weight w) a y
+      (Finsupp.weight_comp (Finsupp.weight w) a y).trans
+        (congrArg (Finsupp.weight w) (Finsupp.weight_eq_linearCombination a y))
     rw [hW, hW]
     exact hwlt (Sum.inr ⟨j, x, hx⟩)
 

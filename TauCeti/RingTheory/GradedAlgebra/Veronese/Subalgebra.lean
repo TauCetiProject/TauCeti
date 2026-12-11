@@ -111,6 +111,12 @@ variable {𝒜 d} in
 theorem mem_veronese_of_mem {k : ℕ} {x : A} (hx : x ∈ 𝒜 (d * k)) : x ∈ veronese 𝒜 d :=
   Submodule.mem_iSup_of_mem k hx
 
+variable {𝒜} in
+/-- The `d`-th power of a homogeneous element belongs to the `d`-th Veronese subalgebra. -/
+theorem pow_mem_veronese_of_mem {n : ℕ} {x : A} (hx : x ∈ 𝒜 n) :
+    x ^ d ∈ veronese 𝒜 d :=
+  mem_veronese_of_mem (by simpa only [smul_eq_mul] using SetLike.pow_mem_graded d hx)
+
 variable {𝒜 d} in
 /-- The Veronese subalgebra is the smallest subalgebra containing the components `𝒜 (d k)`. -/
 theorem veronese_le_iff {S : Subalgebra R A} :

@@ -288,6 +288,17 @@ theorem eval_map {α β G : Type*} [Group G] (f : β → G) (g : α → β) (r :
     eval f (r.map g) = eval (f ∘ g) r := by
   induction r <;> simp_all
 
+/-- Relators that hold at an assignment on `Fin m` hold along a cast of the index type: if every
+relator of a list over `Fin m` evaluates to `1` at `f ∘ Fin.cast h`, then every relator of the
+list cast to `Fin n` evaluates to `1` at `f`. This is the step needed when a presentation stores
+its relators behind a `cast` along the equation giving its number of generators. -/
+theorem eval_eq_one_of_mem_cast {G : Type*} [Group G] {m n : ℕ} (h : m = n)
+    {l : List (Relator (Fin m))} {f : Fin n → G}
+    (H : ∀ r ∈ l, r.eval (fun i ↦ f (Fin.cast h i)) = 1) :
+    ∀ r ∈ cast (congrArg (fun k ↦ List (Relator (Fin k))) h) l, r.eval f = 1 := by
+  subst h
+  exact H
+
 /-- Evaluate an expression at the canonical free-group generators. This remains independent of
 `Relator.toWord`: the comparison theorem below checks that compilation preserves meaning. The
 five equation lemmas below are the public interface. -/

@@ -55,6 +55,8 @@ required only almost everywhere, and the graph spaces use an additive Haar measu
   to that over `ι'`.
 * `TauCeti.WeakDerivStep.familyDomainTrajectoryOperator_domainGaugeL`: `D_B (V u) = U (D_A u)`
   when `B V + U' ι = U A`.
+* `TauCeti.WeakDerivStep.ae_comp_add_deriv_comp_eq_of_ae_eq_sub_smul`: if `(U, V)` relates `A`
+  to `B`, it relates the shifted coefficients `A - c ι` and `B - c ι'`.
 * `TauCeti.WeakDerivStep.domainGaugeEquiv`: for pointwise invertible `U` and `V`, multiplication
   by `V` as an isomorphism of the graph spaces.
 * `TauCeti.WeakDerivStep.familyDomainTrajectoryOperator_eq_holderL_comp_domainGaugeEquiv_symm`:
@@ -249,6 +251,24 @@ theorem familyDomainTrajectoryOperator_domainGaugeL (hU : ContDiffOn ℝ 1 U Ome
     add_apply, ContinuousLinearMap.toSpanSingleton_apply, one_smul, ContinuousLinearMap.id_apply,
     map_add, base] at hcomp ⊢
   rw [← hcomp]
+  abel
+
+omit [mu.IsAddHaarMeasure] [CompleteSpace H] [CompleteSpace K] in
+/-- Shifting the coefficients by a scalar multiple of the embeddings is compatible with a change of
+trivialization: if `(U, V)` relates `A` to `B`, then it relates `A - c ι` to `B - c ι'`, because
+`ι' ∘ V = U ∘ ι` and multiplication by the scalar `c` commutes with `U` and `V`. -/
+theorem ae_comp_add_deriv_comp_eq_of_ae_eq_sub_smul {c : ℝ → ℝ} {A : ℝ → D →L[ℝ] H}
+    {B : ℝ → D' →L[ℝ] K} {AL : Lp (D →L[ℝ] H) ∞ (mu.restrict Omega)}
+    {BL : Lp (D' →L[ℝ] K) ∞ (mu.restrict Omega)}
+    (hAL : AL =ᵐ[mu.restrict Omega] fun s ↦ A s - c s • ι)
+    (hBL : BL =ᵐ[mu.restrict Omega] fun s ↦ B s - c s • ι')
+    (hUV : ∀ᵐ s ∂mu.restrict Omega, ι' ∘L VL s = U s ∘L ι)
+    (hAB : ∀ᵐ s ∂mu.restrict Omega, B s ∘L VL s + deriv U s ∘L ι = U s ∘L A s) :
+    ∀ᵐ s ∂mu.restrict Omega, BL s ∘L VL s + deriv U s ∘L ι = U s ∘L AL s := by
+  filter_upwards [hAL, hBL, hUV, hAB] with s hALs hBLs hUVs hABs
+  simp only [hALs, hBLs, ContinuousLinearMap.sub_comp, ContinuousLinearMap.comp_sub,
+    ContinuousLinearMap.smul_comp, ContinuousLinearMap.comp_smul, hUVs]
+  rw [← hABs]
   abel
 
 section Invertible

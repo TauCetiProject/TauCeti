@@ -26,11 +26,13 @@ degrees, and `explicitRes1_eq_explicitMap1`, `explicitRes2_eq_explicitMap2`,
 `explicitCoeff1_eq_explicitMap1` and `explicitCoeff2_eq_explicitMap2` exhibit each of them as the
 compatible pair it is, so that a theorem proved for a general pair specializes to all four. They
 are the positive-degree counterparts of `explicitRes0_eq_explicitMap0` and
-`explicitCoeff0_eq_explicitMap0`. If `φ : H → G` maps a subgroup `T` into a subgroup `S`, pullback
-along `φ` sends classes restricting to zero on `S` to classes restricting to zero on `T`
-(`ContinuousMonoidHom.explicitRes1_explicitMap1_eq_zero_of_map_le`). Pullback along an
-isomorphism onto a subgroup `S` followed by its inclusion, with a continuous bijective coefficient
-map, vanishes exactly when restriction to `S` does
+`explicitCoeff0_eq_explicitMap0`. Restricting a class of `H¹(G, M)` to a subgroup `S` and then
+to a subgroup `T` of `S` gives zero exactly when restricting it to the image of `T` in `G` does
+(`Subgroup.explicitRes1_explicitRes1_eq_zero_iff`). If `φ : H → G` maps a subgroup `T` into a
+subgroup `S`, pullback along `φ` sends classes restricting to zero on `S` to classes restricting
+to zero on `T` (`ContinuousMonoidHom.explicitRes1_explicitMap1_eq_zero_of_map_le`). Pullback
+along an isomorphism onto a subgroup `S` followed by its inclusion, with a continuous bijective
+coefficient map, vanishes exactly when restriction to `S` does
 (`explicitMap1_eq_zero_iff_explicitRes1_eq_zero`).
 The constructions
 `explicitCoeff1Equiv` and
@@ -260,6 +262,13 @@ theorem cocyclesMap1_apply (φ : H →ₜ* G) (f : M →+ N) (hf : Continuous f)
       f ((c : G → M) (φ h)) :=
   by rfl
 
+/-- Pulling a continuous cocycle `c` back along the identity of `G` and an equivariant
+coefficient map `f` composes it with `f`. -/
+theorem coe_cocyclesMap1_id_eq_comp [DistribSMul G N] (f : M →+ N) (hf : Continuous f)
+    (hequiv : ∀ (g : G) (m : M), f (ContinuousMonoidHom.id G g • m) = g • f m) (c : Z1 G M) :
+    (cocyclesMap1 G M G N (ContinuousMonoidHom.id G) f hf hequiv c : G → N) = f ∘ c :=
+  funext <| cocyclesMap1_apply G M G N _ f hf hequiv c
+
 /-- Pullback of continuous cocycles along the identity compatible pair is the identity. -/
 @[simp]
 theorem cocyclesMap1_id (hid : ∀ (g : G) (m : M),
@@ -447,27 +456,28 @@ def explicitMap1Equiv
   have hequiv' : ∀ (g : G) (n : N), e.symm (φ.symm g • n) = g • e.symm n :=
     AddEquiv.symm_map_smul_of_map_smul_of_rightInverse e φ φ.symm φ.apply_symm_apply hequiv
   exact
-    { toFun := explicitMap1 G M H N φ e.toAddMonoidHom he hequiv
-      invFun := explicitMap1 H N G M φ.symm e.symm.toAddMonoidHom he' hequiv'
+    { toFun := explicitMap1 G M H N φ.toContinuousMonoidHom e.toAddMonoidHom he hequiv
+      invFun := explicitMap1 H N G M φ.symm.toContinuousMonoidHom e.symm.toAddMonoidHom he' hequiv'
       left_inv := fun x => DFunLike.congr_fun
-        ((explicitMap1_comp G M H N φ e.toAddMonoidHom he hequiv
-          G M φ.symm e.symm.toAddMonoidHom he' hequiv').symm.trans
+        ((explicitMap1_comp G M H N φ.toContinuousMonoidHom e.toAddMonoidHom he hequiv
+          G M φ.symm.toContinuousMonoidHom e.symm.toAddMonoidHom he' hequiv').symm.trans
           ((explicitMap1_congr_of_eq G M G M
-            ((φ : H →ₜ* G).comp (φ.symm : G →ₜ* H)) (ContinuousMonoidHom.id G)
+            (φ.toContinuousMonoidHom.comp φ.symm.toContinuousMonoidHom) (ContinuousMonoidHom.id G)
             (e.symm.toAddMonoidHom.comp e.toAddMonoidHom) (AddMonoidHom.id M)
             (hq := continuous_id) (hψ := fun _ _ => rfl)
             (ContinuousMonoidHom.ext φ.apply_symm_apply)
             (AddMonoidHom.ext e.symm_apply_apply)).trans (explicitMap1_id G M))) x
       right_inv := fun x => DFunLike.congr_fun
-        ((explicitMap1_comp H N G M φ.symm e.symm.toAddMonoidHom he' hequiv'
-          H N φ e.toAddMonoidHom he hequiv).symm.trans
+        ((explicitMap1_comp H N G M φ.symm.toContinuousMonoidHom e.symm.toAddMonoidHom he' hequiv'
+          H N φ.toContinuousMonoidHom e.toAddMonoidHom he hequiv).symm.trans
           ((explicitMap1_congr_of_eq H N H N
-            ((φ.symm : G →ₜ* H).comp (φ : H →ₜ* G)) (ContinuousMonoidHom.id H)
+            (φ.symm.toContinuousMonoidHom.comp φ.toContinuousMonoidHom) (ContinuousMonoidHom.id H)
             (e.toAddMonoidHom.comp e.symm.toAddMonoidHom) (AddMonoidHom.id N)
             (hq := continuous_id) (hψ := fun _ _ => rfl)
             (ContinuousMonoidHom.ext φ.symm_apply_apply)
             (AddMonoidHom.ext e.apply_symm_apply)).trans (explicitMap1_id H N))) x
-      map_add' := map_add (explicitMap1 G M H N φ e.toAddMonoidHom he hequiv) }
+      map_add' := map_add
+        (explicitMap1 G M H N φ.toContinuousMonoidHom e.toAddMonoidHom he hequiv) }
 
 /-- The equivalence on explicit `H¹` is the pullback along its forward compatible pair. -/
 @[simp]
@@ -475,7 +485,7 @@ theorem explicitMap1Equiv_apply
     (φ : H ≃ₜ* G) (e : M ≃+ N) (he : Continuous e) (he' : Continuous e.symm)
     (hequiv : ∀ (h : H) (m : M), e (φ h • m) = h • e m) (x : H1 G M) :
     explicitMap1Equiv G M H N φ e he he' hequiv x =
-      explicitMap1 G M H N φ e.toAddMonoidHom he hequiv x :=
+      explicitMap1 G M H N φ.toContinuousMonoidHom e.toAddMonoidHom he hequiv x :=
   (rfl)
 
 /-- The inverse of the equivalence on explicit `H¹` is the pullback along the inverse compatible
@@ -485,7 +495,7 @@ theorem explicitMap1Equiv_symm_apply
     (φ : H ≃ₜ* G) (e : M ≃+ N) (he : Continuous e) (he' : Continuous e.symm)
     (hequiv : ∀ (h : H) (m : M), e (φ h • m) = h • e m) (x : H1 H N) :
     (explicitMap1Equiv G M H N φ e he he' hequiv).symm x =
-      explicitMap1 H N G M φ.symm e.symm.toAddMonoidHom he'
+      explicitMap1 H N G M φ.symm.toContinuousMonoidHom e.symm.toAddMonoidHom he'
         (AddEquiv.symm_map_smul_of_map_smul_of_rightInverse e φ φ.symm φ.apply_symm_apply
           hequiv) x :=
   (rfl)
@@ -555,27 +565,28 @@ def explicitMap2Equiv [ContinuousMul G] [ContinuousMul H]
   have hequiv' : ∀ (g : G) (n : N), e.symm (φ.symm g • n) = g • e.symm n :=
     AddEquiv.symm_map_smul_of_map_smul_of_rightInverse e φ φ.symm φ.apply_symm_apply hequiv
   exact
-    { toFun := explicitMap2 G M H N φ e.toAddMonoidHom he hequiv
-      invFun := explicitMap2 H N G M φ.symm e.symm.toAddMonoidHom he' hequiv'
+    { toFun := explicitMap2 G M H N φ.toContinuousMonoidHom e.toAddMonoidHom he hequiv
+      invFun := explicitMap2 H N G M φ.symm.toContinuousMonoidHom e.symm.toAddMonoidHom he' hequiv'
       left_inv := fun x => DFunLike.congr_fun
-        ((explicitMap2_comp G M H N φ e.toAddMonoidHom he hequiv
-          G M φ.symm e.symm.toAddMonoidHom he' hequiv').symm.trans
+        ((explicitMap2_comp G M H N φ.toContinuousMonoidHom e.toAddMonoidHom he hequiv
+          G M φ.symm.toContinuousMonoidHom e.symm.toAddMonoidHom he' hequiv').symm.trans
           ((explicitMap2_congr_of_eq G M G M
-            ((φ : H →ₜ* G).comp (φ.symm : G →ₜ* H)) (ContinuousMonoidHom.id G)
+            (φ.toContinuousMonoidHom.comp φ.symm.toContinuousMonoidHom) (ContinuousMonoidHom.id G)
             (e.symm.toAddMonoidHom.comp e.toAddMonoidHom) (AddMonoidHom.id M)
             (hq := continuous_id) (hψ := fun _ _ => rfl)
             (ContinuousMonoidHom.ext φ.apply_symm_apply)
             (AddMonoidHom.ext e.symm_apply_apply)).trans (explicitMap2_id G M))) x
       right_inv := fun x => DFunLike.congr_fun
-        ((explicitMap2_comp H N G M φ.symm e.symm.toAddMonoidHom he' hequiv'
-          H N φ e.toAddMonoidHom he hequiv).symm.trans
+        ((explicitMap2_comp H N G M φ.symm.toContinuousMonoidHom e.symm.toAddMonoidHom he' hequiv'
+          H N φ.toContinuousMonoidHom e.toAddMonoidHom he hequiv).symm.trans
           ((explicitMap2_congr_of_eq H N H N
-            ((φ.symm : G →ₜ* H).comp (φ : H →ₜ* G)) (ContinuousMonoidHom.id H)
+            (φ.symm.toContinuousMonoidHom.comp φ.toContinuousMonoidHom) (ContinuousMonoidHom.id H)
             (e.toAddMonoidHom.comp e.symm.toAddMonoidHom) (AddMonoidHom.id N)
             (hq := continuous_id) (hψ := fun _ _ => rfl)
             (ContinuousMonoidHom.ext φ.symm_apply_apply)
             (AddMonoidHom.ext e.apply_symm_apply)).trans (explicitMap2_id H N))) x
-      map_add' := map_add (explicitMap2 G M H N φ e.toAddMonoidHom he hequiv) }
+      map_add' := map_add (explicitMap2 G M H N φ.toContinuousMonoidHom e.toAddMonoidHom he hequiv)
+        }
 
 /-- The equivalence on explicit `H²` is the pullback along its forward compatible pair. -/
 @[simp]
@@ -583,7 +594,7 @@ theorem explicitMap2Equiv_apply [ContinuousMul G] [ContinuousMul H]
     (φ : H ≃ₜ* G) (e : M ≃+ N) (he : Continuous e) (he' : Continuous e.symm)
     (hequiv : ∀ (h : H) (m : M), e (φ h • m) = h • e m) (x : H2 G M) :
     explicitMap2Equiv G M H N φ e he he' hequiv x =
-      explicitMap2 G M H N φ e.toAddMonoidHom he hequiv x :=
+      explicitMap2 G M H N φ.toContinuousMonoidHom e.toAddMonoidHom he hequiv x :=
   (rfl)
 
 /-- The inverse of the equivalence on explicit `H²` is the pullback along the inverse compatible
@@ -593,7 +604,7 @@ theorem explicitMap2Equiv_symm_apply [ContinuousMul G] [ContinuousMul H]
     (φ : H ≃ₜ* G) (e : M ≃+ N) (he : Continuous e) (he' : Continuous e.symm)
     (hequiv : ∀ (h : H) (m : M), e (φ h • m) = h • e m) (x : H2 H N) :
     (explicitMap2Equiv G M H N φ e he he' hequiv).symm x =
-      explicitMap2 H N G M φ.symm e.symm.toAddMonoidHom he'
+      explicitMap2 H N G M φ.symm.toContinuousMonoidHom e.symm.toAddMonoidHom he'
         (AddEquiv.symm_map_smul_of_map_smul_of_rightInverse e φ φ.symm φ.apply_symm_apply
           hequiv) x :=
   (rfl)
@@ -658,6 +669,22 @@ theorem explicitRes1_comp (S : Subgroup G) (T : Subgroup S) :
     (ContinuousMonoidHom.id_subgroupSubtype_smul M T) (fun _ _ => rfl)).symm
 
 variable {G M} in
+/-- **Restriction in two steps detects vanishing on the image.** For a subgroup `S` of `G` and a
+subgroup `T` of `S`, a class of `H¹(G, M)` restricts to zero on `T` through `S` exactly when it
+restricts to zero on the image of `T` in `G`. -/
+theorem _root_.Subgroup.explicitRes1_explicitRes1_eq_zero_iff (S : Subgroup G) (T : Subgroup S)
+    (x : H1 G M) :
+    explicitRes1 S M T (explicitRes1 G M S x) = 0 ↔ explicitRes1 G M (T.map S.subtype) x = 0 := by
+  induction x using QuotientAddGroup.induction_on with
+  | H z =>
+    simp only [explicitRes1_mk, H1pi_eq_zero_iff, mem_B1_iff, groupCohomology.IsCoboundary₁,
+      cocyclesMap1_apply, AddMonoidHom.id_apply, TauCeti.ContinuousMonoidHom.subgroupSubtype_apply,
+      Subgroup.mk_smul, Subtype.forall, Subgroup.mem_map, Subgroup.coe_subtype,
+      forall_exists_index, and_imp]
+    exact exists_congr fun m ↦ ⟨fun h a b hb hT hba ↦ by subst hba; exact h b hb hT,
+      fun h a ha hT ↦ h a a ha hT rfl⟩
+
+variable {G M} in
 /-- **Pullback preserves vanishing on compatible subgroups.** If `φ : H → G` maps a subgroup `T`
 of `H` into a subgroup `S` of `G`, then pulling back along a compatible pair `(φ, f)` a class of
 `H¹(G, M)` whose restriction to `S` vanishes gives a class whose restriction to `T` vanishes. For
@@ -691,7 +718,7 @@ theorem explicitMap1_eq_zero_iff_explicitRes1_eq_zero
     {N : Type uN} [AddCommGroup N] [TopologicalSpace N]
     [IsTopologicalAddGroup N] [DistribMulAction H N] [ContinuousSMul H N]
     {S : Subgroup G} (e : H ≃ₜ* S) {φ : H →ₜ* G}
-    (hφ : φ = (ContinuousMonoidHom.subgroupSubtype S).comp (e : H →ₜ* S)) {f : M →+ N}
+    (hφ : φ = (ContinuousMonoidHom.subgroupSubtype S).comp e.toContinuousMonoidHom) {f : M →+ N}
     (hf : Function.Bijective f) (hcont : Continuous f)
     (hequiv : ∀ (h : H) (m : M), f (φ h • m) = h • f m) {c : H1 G M} :
     explicitMap1 G M H N φ f hcont hequiv c = 0 ↔
@@ -703,7 +730,7 @@ theorem explicitMap1_eq_zero_iff_explicitRes1_eq_zero
     AddSubgroup.mem_addSubgroupOf]
   simp only [mem_B1_iff, groupCohomology.IsCoboundary₁, cocyclesMap1_apply]
   have hcomp : ∀ h : H,
-      ((ContinuousMonoidHom.subgroupSubtype S).comp (e : H →ₜ* S)) h = ((e h : S) : G) :=
+      ((ContinuousMonoidHom.subgroupSubtype S).comp e.toContinuousMonoidHom) h = ((e h : S) : G) :=
     fun _ => rfl
   have hsub : ∀ s : S, ContinuousMonoidHom.subgroupSubtype S s = (s : G) := fun _ => rfl
   refine ⟨fun ⟨n, hn⟩ => ?_, fun ⟨m, hm⟩ => ⟨f m, fun h => ?_⟩⟩

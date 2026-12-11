@@ -11,7 +11,9 @@ public import TauCeti.NumberTheory.DirichletCharacter.Even
 public import Mathlib.NumberTheory.NumberField.CMField
 public import Mathlib.RingTheory.Norm.Defs
 import Mathlib.Analysis.Complex.Basic
+import TauCeti.Algebra.Field.Basic
 import TauCeti.FieldTheory.Galois.FixedField
+import TauCeti.FieldTheory.IntermediateField.Adjoin.AddInv
 import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
 import TauCeti.FieldTheory.IntermediateField.Map
 import TauCeti.FieldTheory.IntermediateField.ScalarTower
@@ -194,6 +196,19 @@ theorem restrictScalars_complexConj [IsCMField K] :
   rw [AlgEquiv.restrictScalars_apply, IsCMField.complexEmbedding_complexConj,
     complexEmbedding_galEquivZMod_symm_neg_one_apply]
 
+/-- The cyclotomic automorphism attached to `-1` restricts to complex conjugation on a CM
+subfield. -/
+theorem restrictNormal_galEquivZMod_symm_neg_one (E : IntermediateField ℚ K)
+    [Normal ℚ E] [IsCMField E] :
+    ((galEquivZMod n K).symm (-1)).restrictNormal E =
+      (IsCMField.complexConj E).restrictScalars ℚ := by
+  let φ : K →+* ℂ := Classical.choice inferInstance
+  ext x
+  apply φ.injective
+  rw [AlgEquiv.restrictNormal_apply, AlgEquiv.restrictScalars_apply]
+  exact (complexEmbedding_galEquivZMod_symm_neg_one_apply n φ (x : K)).trans
+    (IsCMField.complexEmbedding_complexConj E (φ.comp (algebraMap E K)) x).symm
+
 variable {K} in
 /-- **The norm to the maximal real subfield for `n > 2`.** The relative norm from `ℚ(ζₙ)` to its
 maximal real subfield sends `x` to `x` times its image under `ζ ↦ ζ⁻¹`. -/
@@ -267,6 +282,26 @@ theorem toSubfield_intermediateFieldEquivSubgroupChar_symm_evenSubgroup :
     MulEquiv.apply_symm_apply, Units.val_neg, Units.val_one,
     _root_.DirichletCharacter.mem_evenSubgroup_iff, _root_.DirichletCharacter.Even]
 
+/-- A cyclotomic subfield with a non-even character in its character group is a CM field. -/
+theorem isCMField_of_mem_intermediateFieldEquivSubgroupChar_of_not_even
+    (E : IntermediateField ℚ K) {χ : DirichletCharacter R n}
+    (hχ : χ ∈ intermediateFieldEquivSubgroupChar n K R E) (hodd : ¬ χ.Even) : IsCMField E := by
+  have : IsTotallyComplex E := ⟨fun v ↦ by
+    obtain ⟨w, rfl⟩ := InfinitePlace.comap_surjective (K := K) v
+    dsimp only
+    rw [← InfinitePlace.mk_embedding w, InfinitePlace.comap_mk, InfinitePlace.isComplex_mk_iff]
+    intro hreal
+    have hc : (galEquivZMod n K).symm (-1) ∈ E.fixingSubgroup := by
+      rw [IntermediateField.mem_fixingSubgroup_iff]
+      intro x hx
+      apply w.embedding.injective
+      rw [complexEmbedding_galEquivZMod_symm_neg_one_apply]
+      exact DFunLike.congr_fun (ComplexEmbedding.isReal_iff.mp hreal) ⟨x, hx⟩
+    have he := (mem_intermediateFieldEquivSubgroupChar_iff n K R E χ).mp hχ _ hc
+    exact hodd (by simpa only [_root_.DirichletCharacter.Even, MulEquiv.apply_symm_apply,
+      Units.val_neg, Units.val_one] using he)⟩
+  infer_instance
+
 end TauCeti.IsCyclotomicExtension.Rat
 
 namespace IsPrimitiveRoot
@@ -298,15 +333,10 @@ theorem adjoin_add_inv_eq_fixedField (hζ : IsPrimitiveRoot ζ n) :
     exact hσ ⟨_, mem_adjoin_simple_self ℚ _⟩
   have hζ0 : ζ ≠ 0 := hζ.ne_zero (NeZero.ne n)
   have hσζ0 : σ ζ ≠ 0 := (map_ne_zero σ).2 hζ0
-  -- `w = σ ζ` satisfies `w + w⁻¹ = ζ + ζ⁻¹`, so `(w - ζ) * (w * ζ - 1) = 0`.
-  have hprod : (σ ζ - ζ) * (σ ζ * ζ - 1) = σ ζ * ζ * ((σ ζ + (σ ζ)⁻¹) - (ζ + ζ⁻¹)) := by
-    field_simp
-    ring
-  rw [hs, sub_self, mul_zero] at hprod
-  rcases mul_eq_zero.1 hprod with h | h
-  · rw [hext (σ₂ := 1) (sub_eq_zero.1 h)]
+  rcases (TauCeti.add_inv_eq_add_inv_iff hζ0 hσζ0).1 hs with h | h
+  · rw [hext (σ₂ := 1) h]
     exact Subgroup.one_mem _
-  · rw [hext (σ₂ := τ) ((eq_inv_of_mul_eq_one_left (sub_eq_zero.1 h)).trans hτζ.symm)]
+  · rw [hext (σ₂ := τ) (h.trans hτζ.symm)]
     exact Subgroup.mem_zpowers τ
 
 end IsPrimitiveRoot

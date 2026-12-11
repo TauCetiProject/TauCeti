@@ -21,6 +21,8 @@ import TauCeti.Algebra.Module.Basic
 This file collects elementary facts about scalar actions on seminormed additive groups and real
 normed spaces:
 
+* `LinearMap.eq_zero_of_norm_apply_le`: a linear map with globally bounded values over a
+  nontrivially normed field is zero.
 * `TauCeti.isOpen_exists_mem_norm_sum_lt`: existence of a small finite linear combination
   with coefficients in a fixed set is an open condition on a family of vectors.
 * `RingHomIsometric.intCastRingHom`: in a seminormed ring in which `ℤ` acts isometrically and
@@ -43,14 +45,20 @@ normed spaces:
   `a`.
 * `TauCeti.norm_inv_sqrt_smul_sq`: scaling a vector by `(√a)⁻¹`, `a ≥ 0`, divides its squared
   norm by `a`.
+* `TauCeti.norm_inv_smul_le_of_le_mul_norm_smul`: for `t ≠ 0`, a bound
+  `‖v‖ ≤ C * ‖t • e‖` implies `‖t⁻¹ • v‖ ≤ C * ‖e‖`.
 * `TauCeti.norm_sum_choose_smul_le`: a binomially weighted sum `∑ j ≤ r, (r choose j) • w j` of
   vectors of norm at most `c` has norm at most `2 ^ r * c`.
 * `TauCeti.norm_neg_one_pow_smul`: the sign `(-1) ^ n` does not change norms.
+* `TauCeti.eNorm_smul_sub_self_le`: `‖c • x - x‖ₑ ≤ (‖c‖ₑ + 1) ‖x‖ₑ`, the domination of the
+  error of a scalar multiplier by `x` itself.
 * `TauCeti.norm_smul_sq_div_add_norm_smul_sq`: the ratio `‖u‖² / (‖u‖² + ‖v‖²)` is unchanged when
   `u` and `v` are scaled by the same nonzero scalar.
 * `TauCeti.norm_sq_add_norm_sq_ne_zero`: a nonzero pair `p` has `‖p.1‖² + ‖p.2‖² ≠ 0`.
 * `TauCeti.norm_smul_add_smul_sq_le`: the Cauchy–Schwarz bound
   `‖a • v + b • w‖² ≤ (a² + b²) (‖v‖² + ‖w‖²)` for real scalars.
+* `TauCeti.norm_one_sub_smul_add_smul_le`: closed balls are convex, so `‖(1 - s) • x + s • y‖ ≤ C`
+  when `‖x‖ ≤ C`, `‖y‖ ≤ C` and `s ∈ [0, 1]`.
 * `TauCeti.mul_norm_le_two_mul_norm_of_norm_sub_smul_le`: a vector within `K * a ^ 2` of the real
   multiple `a • v`, with `|a| * (2 * K) ≤ ‖v‖`, still has norm at least half of `|a| * ‖v‖`.
 * `TauCeti.norm_smul_le_mul_norm_of_support_subset`: a multiplier bounded by `K` on a set
@@ -66,17 +74,25 @@ normed spaces:
   distance by `‖r‖ₑ`.
 * `TauCeti.norm_div_norm_smul_le`: for a bounded real scalar action, rescaling a vector `y` by
   `τ / ‖y‖` gives a vector of norm at most `‖τ‖`, for any real `τ` (exactly `‖τ‖` when `‖y‖ ≠ 0`
-  and the action preserves norms; `0` when `‖y‖ = 0`).
+  and the action preserves norms; `0` when `‖y‖ = 0`). In particular
+  `TauCeti.norm_inv_norm_smul_le_one`: normalizing `y` by its norm gives a vector of norm at
+  most `1`.
 * `Continuous.div_norm_smul`: for a continuous real scalar action and continuous `τ` and `y`, the
   radial rescaling `p ↦ (τ p / ‖y p‖) • y p` is continuous as long as `τ` vanishes on the frontier
   of the locus where `‖y‖` vanishes.
 * `TauCeti.norm_le_norm_inv_two_smul_add_add_norm_inv_two_smul_sub`: splitting `x` into the
   midpoint `2⁻¹ • (x + y)` and the half difference `2⁻¹ • (x - y)` bounds `‖x‖` by the sum of
   their norms, for instance `‖F‖ ≤ ‖F⁺‖ + ‖F⁻‖` for the self-dual and anti-self-dual parts.
+* `TauCeti.enorm_le_max_enorm_sub_enorm_neg_sub`: on a real seminormed space, a point `c` is at
+  extended distance at least `‖x‖ₑ` from `x` or from `-x`.
+* `TauCeti.exists_nsmul_eq_and_norm_eq_div`: on a real normed space every `x` is `n • y` with
+  `‖y‖ = ‖x‖ / n`, for `n ≠ 0`.
 * `TauCeti.nonneg_of_forall_norm_eq_abs_le`: a bound on the absolute values of a real function on
   a sphere of nonnegative radius in a nontrivial real normed space is nonnegative.
 * `IsOpen.diam_pos`: a nonempty bounded open set in a nontrivial real normed space has positive
   diameter.
+* `Metric.norm_inv_diam_smul_sub_le_one`: the difference of two points of a set, rescaled by its
+  diameter, has norm at most one.
 * `Units.norm_coe_zpow_smul`, `Units.exists_zpow_smul_mem_annulus`: on the nonzero vectors of a
   normed space, the dilation by `cᵏ` for a unit `c` of the scalar field multiplies norms by
   `‖c‖ ^ k`, so for `1 < ‖c‖` every orbit meets the annulus `1 ≤ ‖v‖ < ‖c‖`.
@@ -116,6 +132,16 @@ instance RingHomIsometric.intCastRingHom {R : Type*} [SeminormedRing R]
   norm_map {n} := by simp [norm_intCast_eq_abs_mul_norm_one, Int.norm_eq_abs]
 
 namespace TauCeti
+
+/-- Dividing an increment bound by a nonzero step cancels the scale of the direction. -/
+theorem norm_inv_smul_le_of_le_mul_norm_smul {𝕜 E F : Type*} [NormedField 𝕜]
+    [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] [SeminormedAddCommGroup F] [NormedSpace 𝕜 F]
+    {v : F} {e : E} {t : 𝕜} {C : ℝ} (ht : t ≠ 0) (h : ‖v‖ ≤ C * ‖t • e‖) :
+    ‖t⁻¹ • v‖ ≤ C * ‖e‖ := by
+  calc
+    _ = ‖t‖⁻¹ * ‖v‖ := by rw [norm_smul, norm_inv]
+    _ ≤ ‖t‖⁻¹ * (C * ‖t • e‖) := mul_le_mul_of_nonneg_left h (by positivity)
+    _ = _ := by rw [norm_smul]; field_simp
 
 /-- Having a small linear combination with coefficients in any fixed set is an open condition
 on a family of vectors, with a fixed finite set of indices. -/
@@ -284,6 +310,19 @@ theorem norm_smul_add_smul_sq_le {E : Type*} [SeminormedAddCommGroup E] [NormedS
     nlinarith [sq_nonneg (|a| * ‖w‖ - |b| * ‖v‖), sq_abs a, sq_abs b]
   exact (pow_le_pow_left₀ (norm_nonneg _) h 2).trans hab
 
+/-- **Closed balls in a real normed space are convex.** If `‖x‖ ≤ C` and `‖y‖ ≤ C`, then every
+point `(1 - s) • x + s • y`, `s ∈ [0, 1]`, of the segment between them has norm at most `C`.
+This is the convexity of the closed ball (`convex_closedBall`) in elementary form; applied in a
+space of operators, it bounds the operator norm along a segment of operators. -/
+theorem norm_one_sub_smul_add_smul_le {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
+    {x y : E} {C : ℝ} (hx : ‖x‖ ≤ C) (hy : ‖y‖ ≤ C) {s : ℝ} (hs : s ∈ Set.Icc (0 : ℝ) 1) :
+    ‖(1 - s) • x + s • y‖ ≤ C :=
+  calc ‖(1 - s) • x + s • y‖ ≤ (1 - s) * C + s * C :=
+        norm_add_le_of_le ((norm_smul_of_nonneg (sub_nonneg.2 hs.2) x).trans_le
+          (mul_le_mul_of_nonneg_left hx (sub_nonneg.2 hs.2)))
+          ((norm_smul_of_nonneg hs.1 y).trans_le (mul_le_mul_of_nonneg_left hy hs.1))
+    _ = C := by ring
+
 /-- **A quadratic error cannot swallow the linear term.** If `z` lies within `K * a ^ 2` of the
 real multiple `a • v`, and `a` is small enough that `|a| * (2 * K) ≤ ‖v‖`, then `z` still inherits
 half of the length `|a| * ‖v‖` of that multiple. -/
@@ -372,6 +411,12 @@ theorem norm_div_norm_smul_le {F : Type*} [SeminormedAddGroup F] [SMulZeroClass 
     rw [norm_div, Real.norm_of_nonneg (norm_nonneg y), div_eq_mul_inv, mul_assoc]
     exact mul_le_of_le_one_right (norm_nonneg τ) inv_mul_le_one
 
+/-- For a bounded real scalar action, normalizing a vector `y` by its norm gives a vector of norm
+at most `1` (exactly `1` when `‖y‖ ≠ 0` and the action preserves norms; `0` when `‖y‖ = 0`). -/
+theorem norm_inv_norm_smul_le_one {F : Type*} [SeminormedAddGroup F] [SMulZeroClass ℝ F]
+    [IsBoundedSMul ℝ F] (y : F) : ‖‖y‖⁻¹ • y‖ ≤ 1 := by
+  simpa using norm_div_norm_smul_le y 1
+
 /-- The norm of `x` is at most the sum of the norms of the midpoint `2⁻¹ • (x + y)` and the half
 difference `2⁻¹ • (x - y)`, which add up to `x`
 (`TauCeti.inv_two_smul_add_add_inv_two_smul_sub`). -/
@@ -379,6 +424,17 @@ theorem norm_le_norm_inv_two_smul_add_add_norm_inv_two_smul_sub {R E : Type*}
     [DivisionSemiring R] [NeZero (2 : R)] [SeminormedAddCommGroup E] [Module R E] (x y : E) :
     ‖x‖ ≤ ‖(2⁻¹ : R) • (x + y)‖ + ‖(2⁻¹ : R) • (x - y)‖ :=
   (norm_add_le _ _).trans_eq' (by rw [inv_two_smul_add_add_inv_two_smul_sub])
+
+/-- The extended norm of `x` is at most the larger of those of `x - c` and `-x - c`, since the
+two differ by `2 • x`: a point `c` cannot be close to both `x` and `-x`. -/
+theorem enorm_le_max_enorm_sub_enorm_neg_sub {E : Type*} [SeminormedAddCommGroup E]
+    [NormedSpace ℝ E] (x c : E) : ‖x‖ₑ ≤ max ‖x - c‖ₑ ‖-x - c‖ₑ := by
+  have h := norm_sub_le (x - c) (-x - c)
+  have hsub : x - c - (-x - c) = (2 : ℝ) • x := by module
+  rw [hsub, norm_smul, Real.norm_two] at h
+  rw [← ofReal_norm, ← ofReal_norm, ← ofReal_norm, ← ENNReal.ofReal_max]
+  exact ENNReal.ofReal_le_ofReal <| by
+    linarith [le_max_left ‖x - c‖ ‖-x - c‖, le_max_right ‖x - c‖ ‖-x - c‖]
 
 /-- A bound on the absolute values of a real function on the sphere of radius `R ≥ 0` about the
 origin of a nontrivial real normed space is nonnegative, since that sphere is nonempty. -/
@@ -401,6 +457,23 @@ theorem norm_sub_div_smul_le_of_norm_smul_sub_smul_le {V : Type*} [SeminormedAdd
   rw [← mul_assoc, inv_mul_cancel₀ hJ.ne', one_mul] at hh
   exact hh.trans (mul_le_mul_of_nonneg_right hD hS)
 
+/-- A scalar multiple `c • x` differs from `x` by at most `‖c‖ + 1` times `‖x‖`, in extended
+norms: `‖c • x - x‖ₑ ≤ (‖c‖ₑ + 1) ‖x‖ₑ`. -/
+theorem eNorm_smul_sub_self_le {R E : Type*} [SeminormedRing R] [NormOneClass R]
+    [SeminormedAddCommGroup E] [Module R E] [NormSMulClass R E] (c : R) (x : E) :
+    ‖c • x - x‖ₑ ≤ (‖c‖ₑ + 1) * ‖x‖ₑ := by
+  calc ‖c • x - x‖ₑ = ‖c - 1‖ₑ * ‖x‖ₑ := by rw [← eNorm_smul, sub_smul, one_smul]
+    _ ≤ (‖c‖ₑ + 1) * ‖x‖ₑ := by
+      gcongr
+      exact eNorm_sub_le.trans_eq (by rw [eNorm_one])
+
+/-- On a real normed space every `x` is `n` times `n⁻¹ • x`, a point of norm `‖x‖ / n`, for
+`n ≠ 0`. -/
+theorem exists_nsmul_eq_and_norm_eq_div {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
+    (x : E) {n : ℕ} (hn : n ≠ 0) : ∃ y : E, n • y = x ∧ ‖y‖ = ‖x‖ / n :=
+  ⟨(n : ℝ)⁻¹ • x, by simp [← Nat.cast_smul_eq_nsmul ℝ, smul_smul, hn],
+    by simp [norm_smul, div_eq_inv_mul]⟩
+
 end TauCeti
 
 /-- A nonempty bounded open set in a nontrivial real normed space has positive diameter. -/
@@ -411,6 +484,16 @@ theorem IsOpen.diam_pos {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [
   calc 0 < 2 * r := by positivity
     _ = Metric.diam (Metric.ball x r) := (Metric.diam_ball_eq x hr.le).symm
     _ ≤ Metric.diam s := Metric.diam_mono hball hb
+
+/-- The difference of two points of a set, rescaled by its diameter, has norm at most one. For an
+unbounded set the diameter is `0`, so the rescaled difference is `0`. -/
+theorem Metric.norm_inv_diam_smul_sub_le_one {E : Type*} [SeminormedAddCommGroup E]
+    [NormedSpace ℝ E] {s : Set E} {x y : E} (hx : x ∈ s) (hy : y ∈ s) :
+    ‖(diam s)⁻¹ • (x - y)‖ ≤ 1 := by
+  by_cases hs : Bornology.IsBounded s
+  · rw [norm_smul_of_nonneg (inv_nonneg.2 diam_nonneg), ← dist_eq_norm]
+    exact inv_mul_le_one_of_le₀ (dist_le_diam_of_mem hs hx hy) diam_nonneg
+  · simp [diam_eq_zero_of_unbounded hs]
 
 namespace Units
 
@@ -458,6 +541,20 @@ theorem LipschitzWith.smul_const {α 𝕜 E : Type*} [PseudoEMetricSpace α] [Se
   exact hc.comp hf
 
 namespace LinearMap
+
+/-- A linear map over a nontrivially normed field with uniformly bounded values is zero.
+The domain needs no topology. -/
+theorem eq_zero_of_norm_apply_le {𝕜 E F : Type*} [NontriviallyNormedField 𝕜]
+    [AddCommMonoid E] [Module 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+    (L : E →ₗ[𝕜] F) {C : ℝ} (h : ∀ x, ‖L x‖ ≤ C) : L = 0 := by
+  ext x
+  rw [LinearMap.zero_apply]
+  by_contra hn
+  have hp : 0 < ‖L x‖ := norm_pos_iff.mpr hn
+  obtain ⟨a, ha⟩ := NormedField.exists_lt_norm 𝕜 (C / ‖L x‖)
+  have hax := h (a • x)
+  rw [map_smul, norm_smul] at hax
+  exact (not_lt_of_ge hax) ((div_lt_iff₀ hp).mp ha)
 
 /-- The value of a semilinear map `L : (ι → R) →ₛₗ[σ] F` on a finite product at a vector `v` is
 bounded by `∑ j, ‖σ (v j)‖ * ‖L (Pi.single j 1)‖`, its values at the coordinate vectors weighted

@@ -13,6 +13,7 @@ import Mathlib.Analysis.Calculus.Deriv.Slope
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Complex.RealDeriv
 import Mathlib.MeasureTheory.Integral.CircleIntegral
+import TauCeti.Analysis.SpecialFunctions.Complex.CircleMap
 
 /-!
 # The crossing value of the real winding integrand for a twice-differentiable curve
@@ -202,11 +203,8 @@ a smooth crossing (opening angle `π`) carries, computed from
 theorem tendsto_realWindingIntegrand_circleMap_crossing {c : ℂ} {r : ℝ} (hr : r ≠ 0) (t₀ : ℝ) :
     Tendsto (fun t ↦ realWindingIntegrand (circleMap c r t - circleMap c r t₀)
         (deriv (circleMap c r) t)) (𝓝[≠] t₀) (𝓝 (1 / 2)) := by
-  have hsecond : deriv (deriv (circleMap c r)) t₀ = -circleMap 0 r t₀ := by
-    have hfun : deriv (circleMap c r) = fun θ ↦ circleMap 0 r θ * Complex.I :=
-      funext (deriv_circleMap c r)
-    rw [hfun, deriv_mul_const ((differentiable_circleMap 0 r) t₀), deriv_circleMap, mul_assoc,
-      Complex.I_mul_I, mul_neg_one]
+  have hsecond : deriv (deriv (circleMap c r)) t₀ = -circleMap 0 r t₀ :=
+    congrFun (deriv_deriv_circleMap c r) t₀
   have key := tendsto_realWindingIntegrand_at_crossing_of_contDiffAt (γ := circleMap c r) (t₀ := t₀)
     (z₀ := circleMap c r t₀) (contDiff_circleMap c r).contDiffAt rfl (deriv_circleMap_ne_zero hr)
   rw [hsecond] at key

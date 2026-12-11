@@ -23,9 +23,10 @@ import TauCeti.MeasureTheory.OptimalTransport.Twist.StrictConvex
 
 For a strictly convex superlinear displacement cost `c (x, y) = h (x - y)` on a finite-dimensional
 real inner product space `E` (so that the Legendre–Fenchel conjugate `h⋆` of `h` is finite and
-`C¹`), `TauCeti.gradient_fenchelConjugate_eq_sub_of_mem_contactSet` identifies any contact partner
-`(x, y)` of a `c`-concave potential `φ` at a point `x` where `φ` avoids `⊥` nearby and has
-differentiable real representative as `y = x - ∇h⋆(∇φ x)`. Under superlinear growth `h z / ‖z‖ → ∞`
+`C¹`), `ConvexOn.gradient_legendreTransformToReal_eq_sub_of_mem_contactSet` identifies a contact
+partner `(x, y)` of a `c`-concave potential `φ` where `φ` avoids `⊥` near `x` and has a
+differentiable real representative. The formula is `y = x - ∇h⋆(∇φ x)`.
+Under superlinear growth `h z / ‖z‖ → ∞`
 and the cone condition (H2) at infinity,
 `TauCeti.ae_eventually_ne_bot_and_differentiableAt_toReal_cTransformSymm` (in
 `TauCeti.MeasureTheory.OptimalTransport.CTransform.Regularity`) shows that every `c`-concave
@@ -45,8 +46,8 @@ both the optimal coupling and the optimal transport map are unique
 (`TauCeti.IsOptimalCoupling.unique_of_strictConvexOn`,
 `TauCeti.exists_isKantorovichOptimalTransportMap_of_strictConvexOn`). When `h` is also
 differentiable, `∇h⋆` is the two-sided inverse of `∇h` by
-`TauCeti.leftInverse_gradient_fenchelConjugate_of_superlinear` and
-`TauCeti.rightInverse_gradient_fenchelConjugate_of_superlinear`.
+`StrictConvexOn.leftInverse_gradient_legendreTransformToReal_of_superlinear` and
+`StrictConvexOn.rightInverse_gradient_legendreTransformToReal_of_superlinear`.
 
 ## Main statements
 
@@ -101,7 +102,7 @@ theorem eq_graphPlan_of_ae_mem_cSuperdifferential_of_strictConvexOn (hπ : π.fs
     (hcon : ∀ᵐ z ∂π, z ∈ cSuperdifferential (fun z : E × E ↦ h (z.1 - z.2)) φ) :
     (∀ᵐ x ∂μ, (∀ᶠ x' in 𝓝 x, φ x' ≠ ⊥) ∧ DifferentiableAt ℝ (fun x' ↦ (φ x').toReal) x) ∧
       π = graphPlan (fun x ↦ x -
-        ∇ (fun q ↦ (fenchelConjugate (innerₗ E) (fun z ↦ (h z : EReal)) q).toReal)
+        ∇ (legendreTransformToReal h)
           (∇ (fun x' ↦ (φ x').toReal) x)) μ := by
   set c : E × E → ℝ := fun z ↦ h (z.1 - z.2)
   have hc : Continuous h := h_strict.convexOn.locallyLipschitz.continuous
@@ -123,22 +124,20 @@ theorem eq_graphPlan_of_ae_mem_cSuperdifferential_of_strictConvexOn (hπ : π.fs
     filter_upwards [hμ.ae_le (ae_eventually_ne_bot_and_differentiableAt_toReal_cTransformSymm ρ
       h_strict.convexOn h_superlinear h_cone (cTransform c φ)), hφ_eq ▸ hdom] with x hx hx'
       using hx hx'
-  have hconj_top : ∀ q, fenchelConjugate (innerₗ E) (fun z ↦ (h z : EReal)) q ≠ ⊤ := fun q ↦ by
-    obtain ⟨w, hw⟩ := exists_fenchelConjugate_eq_of_superlinear hc hsuper_cc q
-    exact hw ▸ EReal.coe_ne_top _
-  have hconj_diff : Differentiable ℝ
-      (fun q ↦ (fenchelConjugate (innerₗ E) (fun z ↦ (h z : EReal)) q).toReal) :=
-    (contDiff_fenchelConjugate_toReal_of_superlinear h_strict hsuper_cc).differentiable one_ne_zero
+  have hconj_top := hc.lowerSemicontinuous.fenchelConjugate_coe_ne_top_of_superlinear hsuper_cc
+  have hconj_diff : Differentiable ℝ (legendreTransformToReal h) :=
+    (h_strict.contDiff_legendreTransformToReal_of_superlinear hsuper_cc).differentiable one_ne_zero
   set T : E → E := fun x ↦ x -
-    ∇ (fun q ↦ (fenchelConjugate (innerₗ E) (fun z ↦ (h z : EReal)) q).toReal)
+    ∇ (legendreTransformToReal h)
       (∇ (fun x' ↦ (φ x').toReal) x)
   have hT_meas : Measurable T :=
     measurable_id.sub ((measurable_gradient _).comp (measurable_gradient _))
   have hgraph : ∀ᵐ z ∂π, z.2 = T z.1 := by
     rw [← hπ] at hdiff
     filter_upwards [ae_of_ae_map measurable_fst.aemeasurable hdiff, hcon] with z ⟨hfin, hd⟩ hz
-    have heq := gradient_fenchelConjugate_eq_sub_of_mem_contactSet (x := z.1) (y := z.2)
-      h_strict.convexOn (Eventually.of_forall fun x' ↦ add_cTransform_le c φ x' z.2) hfin hz hd
+    have heq := h_strict.convexOn.gradient_legendreTransformToReal_eq_sub_of_mem_contactSet
+      (x := z.1) (y := z.2)
+      (Eventually.of_forall fun x' ↦ add_cTransform_le c φ x' z.2) hfin hz hd
       (Eventually.of_forall hconj_top) (hconj_diff _)
     simp only [T, heq, sub_sub_cancel]
   refine ⟨hdiff, ?_⟩
@@ -155,11 +154,11 @@ private theorem exists_eq_graphPlan_of_isCyclicallyMonotone_support (hπ : π.fs
       (∀ x, φ x ≠ ⊤) ∧
       (∀ᵐ x ∂μ, (∀ᶠ x' in 𝓝 x, φ x' ≠ ⊥) ∧ DifferentiableAt ℝ (fun x' ↦ (φ x').toReal) x) ∧
       (∀ᵐ x ∂μ, (x, x -
-        ∇ (fun q ↦ (fenchelConjugate (innerₗ E) (fun z ↦ (h z : EReal)) q).toReal)
+        ∇ (legendreTransformToReal h)
           (∇ (fun x' ↦ (φ x').toReal) x)) ∈
         cSuperdifferential (fun z : E × E ↦ h (z.1 - z.2)) φ) ∧
       π = graphPlan (fun x ↦ x -
-        ∇ (fun q ↦ (fenchelConjugate (innerₗ E) (fun z ↦ (h z : EReal)) q).toReal)
+        ∇ (legendreTransformToReal h)
           (∇ (fun x' ↦ (φ x').toReal) x)) μ := by
   set c : E × E → ℝ := fun z ↦ h (z.1 - z.2)
   obtain ⟨φ, hφ, hφ_top, hsub⟩ :
@@ -178,7 +177,7 @@ private theorem exists_eq_graphPlan_of_isCyclicallyMonotone_support (hπ : π.fs
   obtain ⟨hdiff, hgraph⟩ := eq_graphPlan_of_ae_mem_cSuperdifferential_of_strictConvexOn
     hπ hμ h_strict h_superlinear h_cone hφ hcon
   have hT_meas : Measurable fun x ↦ x -
-      ∇ (fun q ↦ (fenchelConjugate (innerₗ E) (fun z ↦ (h z : EReal)) q).toReal)
+      ∇ (legendreTransformToReal h)
         (∇ (fun x' ↦ (φ x').toReal) x) :=
     measurable_id.sub ((measurable_gradient _).comp (measurable_gradient _))
   exact ⟨φ, hφ, hφ_top, hdiff, ae_of_ae_graphPlan hT_meas.aemeasurable (hgraph ▸ hcon), hgraph⟩
@@ -201,7 +200,7 @@ theorem IsOptimalCoupling.exists_eq_graphPlan_of_strictConvexOn [IsFiniteMeasure
       (∀ x, φ x ≠ ⊤) ∧
       (∀ᵐ x ∂μ, (∀ᶠ x' in 𝓝 x, φ x' ≠ ⊥) ∧ DifferentiableAt ℝ (fun x' ↦ (φ x').toReal) x) ∧
       π = graphPlan (fun x ↦ x -
-        ∇ (fun q ↦ (fenchelConjugate (innerₗ E) (fun z ↦ (h z : EReal)) q).toReal)
+        ∇ (legendreTransformToReal h)
           (∇ (fun x' ↦ (φ x').toReal) x)) μ := by
   have hc_prod : Continuous fun z : E × E ↦ ENNReal.ofReal (h (z.1 - z.2)) :=
     ENNReal.continuous_ofReal.comp
@@ -255,16 +254,16 @@ theorem exists_isCConcave_and_isKantorovichOptimalTransportMap_of_strictConvexOn
       (∀ x, φ x ≠ ⊤) ∧
       (∀ᵐ x ∂μ, (∀ᶠ x' in 𝓝 x, φ x' ≠ ⊥) ∧ DifferentiableAt ℝ (fun x' ↦ (φ x').toReal) x) ∧
       (∀ᵐ x ∂μ, (x, x -
-        ∇ (fun q ↦ (fenchelConjugate (innerₗ E) (fun z ↦ (h z : EReal)) q).toReal)
+        ∇ (legendreTransformToReal h)
           (∇ (fun x' ↦ (φ x').toReal) x)) ∈
         cSuperdifferential (fun z : E × E ↦ h (z.1 - z.2)) φ) ∧
       IsCyclicallyMonotone (fun z : E × E ↦ h (z.1 - z.2))
         (graphPlan (fun x ↦ x -
-          ∇ (fun q ↦ (fenchelConjugate (innerₗ E) (fun z ↦ (h z : EReal)) q).toReal)
+          ∇ (legendreTransformToReal h)
             (∇ (fun x' ↦ (φ x').toReal) x)) μ).support ∧
       IsKantorovichOptimalTransportMap (fun z : E × E ↦ ENNReal.ofReal (h (z.1 - z.2))) μ ν
         (fun x ↦ x -
-          ∇ (fun q ↦ (fenchelConjugate (innerₗ E) (fun z ↦ (h z : EReal)) q).toReal)
+          ∇ (legendreTransformToReal h)
             (∇ (fun x' ↦ (φ x').toReal) x)) := by
   have hc : Continuous fun z : E × E ↦ h (z.1 - z.2) :=
     h_strict.convexOn.locallyLipschitz.continuous.comp (continuous_fst.sub continuous_snd)
@@ -274,7 +273,7 @@ theorem exists_isCConcave_and_isKantorovichOptimalTransportMap_of_strictConvexOn
     exists_eq_graphPlan_of_isCyclicallyMonotone_support hopt.fst_eq hμ h_strict h_superlinear
       h_cone hcm
   have hT_meas : Measurable fun x ↦ x -
-      ∇ (fun q ↦ (fenchelConjugate (innerₗ E) (fun z ↦ (h z : EReal)) q).toReal)
+      ∇ (legendreTransformToReal h)
         (∇ (fun x' ↦ (φ x').toReal) x) :=
     measurable_id.sub ((measurable_gradient _).comp (measurable_gradient _))
   exact ⟨φ, hφ, hφ_top, hdiff, hcon_T, hgraph ▸ hcm,

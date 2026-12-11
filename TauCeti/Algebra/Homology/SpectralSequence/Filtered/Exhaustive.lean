@@ -21,7 +21,9 @@ infinitely many generators, are exhaustive but not finite. This file proves two 
 statements for the spectral sequence of an exhaustive filtration.
 
 * The filtration of the abutment `H^n(K)` is exhaustive: every class lies in some piece `F_q H^n`
-  (`CochainComplex.exists_mem_range_filtrationAbutmentFiltrationι`). Here `F_q H^n` is the image
+  (`CochainComplex.exists_mem_range_filtrationAbutmentFiltrationι`), so the decreasing filtration
+  of the abutment is exhaustive as a filtered object
+  (`CochainComplex.isExhaustive_filteredAbutment`). Here `F_q H^n` is the image
   of `H^n(F_q) ⟶ H^n(K)`
   (`CochainComplex.toFiltrationAbutmentFiltration_comp_filtrationAbutmentIso_hom`), and its graded
   pieces are the limit objects `E∞` (`CategoryTheory.Abelian.SpectralObject.EInftyIsoCokernel`).
@@ -114,6 +116,25 @@ theorem exists_mem_range_filtrationAbutmentFiltrationι {n : ℤ}
   rw [← hy, ← ModuleCat.comp_apply, ← ModuleCat.comp_apply,
     toFiltrationAbutmentFiltration_comp_filtrationAbutmentIso_hom]
 
+/-- **The filtration of the abutment of an exhaustive filtration is exhaustive**, in the sense of
+filtered objects: a subobject of `H^n(K)` containing every piece `F^p H^n` is everything. -/
+theorem isExhaustive_filteredAbutment {n : ℤ}
+    (hex : ∀ x : K.X n, ∃ q, x ∈ LinearMap.range ((F q).arrow.f n).hom) :
+    ((spectralObject (filtrationFunctor F hF)).filteredAbutment n).IsExhaustive := by
+  refine (FilteredObject.isExhaustive_iff _).2 fun S hS ↦ ?_
+  have : Epi S.arrow := (ModuleCat.epi_iff_surjective _).2 fun x ↦ by
+    obtain ⟨q, hq⟩ := exists_mem_range_filtrationAbutmentFiltrationι F hF hex x
+    obtain ⟨p, rfl⟩ : ∃ p : ℤ, q = n - p + 1 := ⟨n - q + 1, by lia⟩
+    -- The piece `F^p H^n` is the image of `H^n(⊥ ≤ n - p + 1)`, which contains `x`.
+    have e := (spectralObject (filtrationFunctor F hF)).filteredAbutment_stepι n (Opposite.op p)
+    rw [← e] at hq
+    obtain ⟨y, rfl⟩ := hq
+    have h := hS (Opposite.op p)
+    rw [← FilteredObject.mk_stepι] at h
+    exact ⟨Subobject.ofMkLE _ S h y, (ConcreteCategory.comp_apply _ _ y).symm.trans
+      (ConcreteCategory.congr_hom (Subobject.ofMkLE_arrow h) y)⟩
+  exact (Subobject.isIso_arrow_iff_eq_top S).1 (isIso_of_mono_of_epi _)
+
 /-- **The quotient by a stage of an exhaustive filtration.** If every element of `K^m` lies in
 some `F_q` and the quotients `F_j/F_b` have vanishing `H^m` for all `j ≥ b`, then so does `K/F_b`.
 -/
@@ -189,6 +210,25 @@ noncomputable def filtrationSpectralSequencePageXIsoGradedOfExhaustive (r : ℤ)
   filtrationSpectralSequencePageXIsoEInfty F hF r hr pq _ rfl h₀
       (isZero_homology_cokernel_arrow_of_exhaustive F hF hex h₃) ≪≫
     (spectralObject _).EInftyIsoCokernel _ _
+
+/-- The isomorphism `filtrationSpectralSequencePageXIsoGradedOfExhaustive` is the epimorphism
+`spectralSequencePageXToEInfty` from the object at `pq` onto `E^n(⊥ ≤ q ≤ q + 1 ≤ ⊤)`, which only
+needs the vanishing of `H^{n+1}(F_{q-r+2})`, followed by the identification of
+`E^n(⊥ ≤ q ≤ q + 1 ≤ ⊤)` with the graded piece of the abutment. -/
+lemma filtrationSpectralSequencePageXIsoGradedOfExhaustive_hom (r : ℤ) (hr : 2 ≤ r)
+    (pq : ℤ × ℤ)
+    (hex : ∀ x : K.X (pq.1 + pq.2 - 1), ∃ i,
+      x ∈ LinearMap.range ((F i).arrow.f (pq.1 + pq.2 - 1)).hom)
+    (h₀ : IsZero ((F (pq.2 - r + 2) : CochainComplex (ModuleCat R) ℤ).homology (pq.1 + pq.2 + 1)))
+    (h₃ : ∀ i, pq.2 + r - 1 ≤ i →
+      IsZero ((cokernel (Subobject.ofLE (F i) (F (i + 1)) (hF (Int.le_add_one le_rfl)))).homology
+        (pq.1 + pq.2 - 1))) :
+    (filtrationSpectralSequencePageXIsoGradedOfExhaustive F hF r hr pq hex h₀ h₃).hom =
+      (spectralObject (filtrationFunctor F hF)).spectralSequencePageXToEInfty r hr pq _ rfl
+          (isZero_spectralObject_H_bot F hF _ _ h₀) ≫
+        ((spectralObject (filtrationFunctor F hF)).EInftyIsoCokernel _ _).hom := by
+  rw [filtrationSpectralSequencePageXIsoGradedOfExhaustive, Iso.trans_hom,
+    filtrationSpectralSequencePageXIsoEInfty_hom]
 
 /-- **Strong convergence for exhaustive filtrations is natural.** Let `α` be a morphism between the
 functors of increasing filtrations `F` of `K` and `G` of `L`, both satisfying the hypotheses of

@@ -18,6 +18,11 @@ For an idempotent `e` of an `R`-algebra `A`, `op e` is an idempotent of `Aᵐᵒ
 
 * `IsIdempotentElem.cornerOpAlgEquiv`: the corner of `Aᵐᵒᵖ` at `op e` is `(eAe)ᵐᵒᵖ`, as
   `R`-algebras.
+
+## Main results
+
+* `IsIdempotentElem.isNoetherianRing_corner_mulOpposite`: the corner of a right Noetherian
+  semiring at any idempotent is right Noetherian.
 -/
 
 public section
@@ -42,7 +47,7 @@ def cornerOpAlgEquiv (he : IsIdempotentElem e) (he' : IsIdempotentElem (op e)) :
   right_inv _ := rfl
   map_mul' _ _ := rfl
   map_add' _ _ := rfl
-  commutes' _ := rfl
+  map_smul' _ _ := rfl
 
 /-- `IsIdempotentElem.cornerOpAlgEquiv` keeps the underlying element. -/
 @[simp]
@@ -55,5 +60,13 @@ theorem val_unop_cornerOpAlgEquiv_apply (he : IsIdempotentElem e) (he' : IsIdemp
 theorem val_cornerOpAlgEquiv_symm_apply (he : IsIdempotentElem e) (he' : IsIdempotentElem (op e))
     (c : he.Cornerᵐᵒᵖ) : ((cornerOpAlgEquiv R he he').symm c).val = op (unop c).val :=
   (rfl)
+
+/-- The corner of a right Noetherian semiring at any idempotent is right Noetherian. -/
+theorem isNoetherianRing_corner_mulOpposite {A : Type*} [Semiring A] {e : A}
+    (he : IsIdempotentElem e) [IsNoetherianRing Aᵐᵒᵖ] :
+    IsNoetherianRing he.Cornerᵐᵒᵖ := by
+  have hop : IsIdempotentElem (op e) := congrArg op he.eq
+  have := hop.isNoetherianRing_corner
+  exact isNoetherianRing_of_ringEquiv _ (he.cornerOpAlgEquiv ℕ hop).toRingEquiv
 
 end IsIdempotentElem

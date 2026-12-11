@@ -7,20 +7,30 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.ConjTranspose
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
+public import Mathlib.LinearAlgebra.Matrix.Hermitian
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import TauCeti.Algebra.Star.Basic
 
 /-!
 # Conjugating the entries of a matrix
 
+An entrywise star homomorphism and square submatrices commute with the star of square matrices, and
+the star of a square block matrix is computed block by block.
+
 Over a commutative star ring, conjugating the entries of a matrix is mapping it through the ring
 homomorphism `starRingEnd`, so lemmas about ring homomorphisms apply to it. The entries of an
 integral matrix are fixed by conjugation, so over any star ring its conjugate transpose is its
 transpose. Over any star semiring, a matrix `x` pulling the sesquilinear form of Gram matrix `A`
-back to that of `B` (`star x * A * x = B`) carries pairings for `B` to pairings for `A`.
+back to that of `B` (`star x * A * x = B`) carries pairings for `B` to pairings for `A`. For a
+diagonal form, an entry of the pairing `Aᴴ * diagonal d * B` is the weighted sum of the products
+of the entries of `A` and `B`, and reindexing the rows of `A` and `B` along `e` replaces the
+weights `d` by `d ∘ e`.
 
 ## Main results
 
+* `Matrix.star_map`: `(star M).map f = star (M.map f)` for an entrywise star homomorphism `f`.
+* `Matrix.star_fromBlocks`: `star (fromBlocks A B C D) = fromBlocks (star A) Cᴴ Bᴴ (star D)`.
+* `Matrix.star_submatrix`: `star (M.submatrix e e) = (star M).submatrix e e`.
 * `Matrix.map_star_eq_map_starRingEnd`: `M.map star = M.map (starRingEnd α)`.
 * `Matrix.conjTranspose_map_mul_mul`: a star-preserving ring map preserves matrix pairings.
 * `Matrix.transpose_map_starRingEnd`: `(M.map (starRingEnd α))ᵀ = Mᴴ`.
@@ -32,14 +42,37 @@ back to that of `B` (`star x * A * x = B`) carries pairings for `B` to pairings 
 * `Matrix.transpose_map_mul`, `Matrix.transpose_map_transpose_map`: for an entrywise map `σ`,
   `M ↦ (M.map σ)ᵀ` reverses products when `σ` is a non-unital ring homomorphism into a commutative
   non-unital semiring, and is an involution when `σ` is.
+* `Matrix.commute_transpose_iff`: over a commutative multiplication, two square matrices commute
+  exactly when their transposes do.
 * `Matrix.map_det_eq_det_of_transpose_map_eq`: over a commutative ring, a `σ`-hermitian matrix has
   a `σ`-fixed determinant, for a ring endomorphism `σ`.
+* `Matrix.conjTranspose_mul_diagonal_mul_apply`:
+  `(Aᴴ * diagonal d * B) i j = ∑ k, star (A k i) * d k * B k j`.
+* `Matrix.conjTranspose_reindex_mul_diagonal_mul_reindex`: reindexing the rows of `A` and `B`
+  along `e` carries the pairing through `diagonal d` to the pairing through `diagonal (d ∘ e)`.
+* `Matrix.conjTranspose_submatrix_id_mul_mul_submatrix_id`: selecting columns along `e : q → p`
+  commutes with quadratic form conjugation:
+  `(F.submatrix id e)ᴴ * G * F.submatrix id e = (Fᴴ * G * F).submatrix e e`.
+* `Matrix.submatrix_conjTranspose_mul_self_sub_one`: selecting columns along an embedding
+  commutes with the Gram defect `Fᴴ * F - 1`.
+* `Matrix.conjTranspose_submatrix_mul_submatrix_eq_of_iff`: the Gram matrix of a set of rows
+  depends only on the set, not on its defining predicate.
+* `Matrix.conjTranspose_mul_mul_mul_eq_of_commute`: if `Y` commutes with `J`, then
+  `Yᴴ B Y J = Yᴴ (B J) Y`.
 * `Matrix.conjTranspose_mul_mul_mul_of_star_mul_mul_eq`: if `star x * A * x = B`, then
   `(x F)ᴴ A (x F') = Fᴴ B F'`.
 * `Matrix.conjTranspose_inv_mul_mul_mul_inv_mul`: for invertible `x` with `star x * A * x = B`,
   `(x⁻¹ F)ᴴ B (x⁻¹ G) = Fᴴ A G`.
 * `Matrix.conjTranspose_mul_inv_mul_mul_mul_inv`: for invertible `b` with
   `bᴴ * B * b = Mᴴ * A * M`, `(M * b⁻¹)ᴴ * A * (M * b⁻¹) = B`.
+* `Matrix.IsHermitian.conjTranspose_mul_mul`,
+  `Matrix.IsHermitian.conjTranspose_mul_mul_eq_one_of_eq_one`, and
+  `Matrix.IsHermitian.conjTranspose_mul_mul_eq_zero_of_eq_zero`: conjugate transpose swaps the outer
+  factors of a hermitian pairing `Xᴴ * A * Y`.
+* `Matrix.conjTranspose_mul_mul_mul_conjTranspose_eq_one`: if `J J' = 1` and `L k = 1`, then `kᴴ J`
+  is a left inverse of `J' Lᴴ`.
+* `Matrix.IsHermitian.diagonal_diag`: over a star additive monoid, the diagonal part
+  `diagonal A.diag` of a hermitian matrix `A` is hermitian.
 -/
 
 public section
@@ -61,6 +94,26 @@ theorem conjTranspose_smul_one_of_starMul {R n : Type*} [MulZeroOneClass R] [Sta
     (c • (1 : Matrix n n R))ᴴ = star c • (1 : Matrix n n R) := by
   ext i j
   by_cases h : i = j <;> simp [conjTranspose_apply, h, eq_comm, TauCeti.star_zero_of_starMul]
+
+/-- **An entrywise star homomorphism commutes with the star of square matrices**: the `star` form
+of `Matrix.conjTranspose_map`. -/
+theorem star_map {n α β F : Type*} [Star α] [Star β] [FunLike F α β] [StarHomClass F α β] (f : F)
+    (M : Matrix n n α) : (star M).map f = star (M.map f) :=
+  conjTranspose_map f (map_star f)
+
+/-- **The star of a square block matrix**: the `star` form of `Matrix.fromBlocks_conjTranspose`.
+The off-diagonal blocks may be rectangular, so they are conjugate transposed. -/
+theorem star_fromBlocks {n m α : Type*} [Star α] (A : Matrix n n α) (B : Matrix n m α)
+    (C : Matrix m n α) (D : Matrix m m α) :
+    star (fromBlocks A B C D) = fromBlocks (star A) Cᴴ Bᴴ (star D) :=
+  fromBlocks_conjTranspose A B C D
+
+/-- **A square submatrix of the star is the star of the submatrix**: the `star` form of
+`Matrix.conjTranspose_submatrix` for square submatrices of a square matrix. -/
+@[simp]
+theorem star_submatrix {l m α : Type*} [Star α] (M : Matrix m m α) (e : l → m) :
+    star (M.submatrix e e) = (star M).submatrix e e :=
+  conjTranspose_submatrix M e e
 
 variable {l m α : Type*} [CommSemiring α] [StarRing α]
 
@@ -109,6 +162,13 @@ theorem transpose_map_transpose_map {n R : Type*} {σ : R → R} (hσ : Function
   rw [transpose_map, transpose_transpose]
   exact map_involutive hσ M
 
+/-- Over a commutative multiplication, two square matrices commute exactly when their transposes
+do, since transposition reverses products. -/
+@[simp]
+theorem commute_transpose_iff {n R : Type*} [Fintype n] [AddCommMonoid R] [CommMagma R]
+    {A B : Matrix n n R} : Commute Aᵀ Bᵀ ↔ Commute A B := by
+  rw [commute_iff_eq, commute_iff_eq, ← transpose_mul, ← transpose_mul, transpose_inj, eq_comm]
+
 /-- Over a commutative ring, a square matrix that is `σ`-hermitian, `(M ^ σ)ᵀ = M`, for a ring
 endomorphism `σ`, has a `σ`-fixed determinant. -/
 theorem map_det_eq_det_of_transpose_map_eq {n R S : Type*} [Fintype n] [DecidableEq n]
@@ -117,6 +177,69 @@ theorem map_det_eq_det_of_transpose_map_eq {n R S : Type*} [Fintype n] [Decidabl
   calc σ M.det
     _ = (M.map σ).det := by simpa using RingHom.map_det (σ : R →+* R) M
     _ = M.det := by rw [← det_transpose, hM]
+
+section DiagonalForm
+
+variable {k n p q R : Type*} [Fintype k] [DecidableEq k] [NonUnitalNonAssocSemiring R] [Star R]
+
+/-- An entry of the pairing `Aᴴ * diagonal d * B` through a diagonal form is the weighted sum
+`∑ k, star (A k i) * d k * B k j`. -/
+theorem conjTranspose_mul_diagonal_mul_apply (A : Matrix k p R) (d : k → R) (B : Matrix k q R)
+    (i : p) (j : q) : (Aᴴ * diagonal d * B) i j = ∑ l, star (A l i) * d l * B l j := by
+  rw [Matrix.mul_apply]
+  simp only [mul_diagonal, conjTranspose_apply]
+
+/-- Reindexing the rows of `A` and `B` along `e : k ≃ n`, and their columns along `f` and `g`,
+carries the pairing through `diagonal d` to the reindexed pairing through `diagonal (d ∘ e)`. -/
+theorem conjTranspose_reindex_mul_diagonal_mul_reindex {p' q' : Type*} [Fintype n]
+    [DecidableEq n] (A : Matrix k p R) (B : Matrix k q R) (d : n → R) (e : k ≃ n) (f : p ≃ p')
+    (g : q ≃ q') :
+    (reindex e f A)ᴴ * diagonal d * reindex e g B = reindex f g (Aᴴ * diagonal (d ∘ e) * B) := by
+  have hd : diagonal d = (diagonal (d ∘ e)).submatrix e.symm e.symm := by
+    rw [submatrix_diagonal_equiv, Function.comp_assoc, e.self_comp_symm, Function.comp_id]
+  rw [hd]
+  simp only [reindex_apply, conjTranspose_submatrix, submatrix_mul_equiv]
+
+end DiagonalForm
+
+/-- Selecting columns along `e : q → p` commutes with quadratic form conjugation:
+`(F.submatrix id e)ᴴ * G * F.submatrix id e = (Fᴴ * G * F).submatrix e e`. -/
+theorem conjTranspose_submatrix_id_mul_mul_submatrix_id {n p q R : Type*} [Fintype n]
+    [NonUnitalNonAssocSemiring R] [Star R] (F : Matrix n p R) (G : Matrix n n R) (e : q → p) :
+    (F.submatrix id e)ᴴ * G * F.submatrix id e = (Fᴴ * G * F).submatrix e e := by
+  rw [← submatrix_mul_equiv _ _ _ (Equiv.refl _), ← submatrix_mul_equiv _ _ _ (Equiv.refl _)]
+  simp [conjTranspose_submatrix]
+
+/-- Selecting columns along an embedding `e : q ↪ p` commutes with the Gram defect from the
+identity: `(Fᴴ * F - 1).submatrix e e = (F.submatrix id e)ᴴ * F.submatrix id e - 1`. -/
+theorem submatrix_conjTranspose_mul_self_sub_one {n p q R : Type*} [Fintype n] [DecidableEq p]
+    [DecidableEq q] [NonAssocSemiring R] [Sub R] [Star R] (F : Matrix n p R) (e : q ↪ p) :
+    (Fᴴ * F - 1).submatrix e e = (F.submatrix id e)ᴴ * F.submatrix id e - 1 := by
+  classical
+  have h := conjTranspose_submatrix_id_mul_mul_submatrix_id F 1 e
+  rw [Matrix.mul_one, Matrix.mul_one] at h
+  simp only [submatrix_sub, Pi.sub_apply]
+  rw [submatrix_one_embedding, h]
+
+/-- The Gram matrix of a set of rows depends only on the set, not on its defining predicate. -/
+theorem conjTranspose_submatrix_mul_submatrix_eq_of_iff {α n p : Type*}
+    [NonUnitalNonAssocSemiring α] [Star α] {q r : n → Prop} [Fintype {i // q i}]
+    [Fintype {i // r i}] (Z : Matrix n p α) (h : ∀ i, q i ↔ r i) :
+    (Z.submatrix (Subtype.val : {i // q i} → n) id)ᴴ * Z.submatrix Subtype.val id =
+      (Z.submatrix (Subtype.val : {i // r i} → n) id)ᴴ * Z.submatrix Subtype.val id := by
+  let e : {i // q i} ≃ {i // r i} := Equiv.subtypeEquivRight h
+  -- Since `Subtype.val ∘ e = Subtype.val`, the rows indexed by `q` are those indexed by `r`
+  -- reindexed along `e`, by definition of `submatrix`.
+  calc _ = (Z.submatrix (Subtype.val : {i // r i} → n) id)ᴴ.submatrix id e *
+        (Z.submatrix (Subtype.val : {i // r i} → n) id).submatrix e id := rfl
+    _ = _ := by rw [submatrix_mul_equiv, submatrix_id_id]
+
+/-- If `Y` commutes with `J`, then `Yᴴ B Y J = Yᴴ (B J) Y`. In particular a similitude `Y` of `B`
+that commutes with `J` is a similitude of `B J` with the same multiplier. -/
+theorem conjTranspose_mul_mul_mul_eq_of_commute {n α : Type*} [Fintype n] [Semiring α]
+    [StarRing α] {Y J : Matrix n n α} (h : Commute Y J) (B : Matrix n n α) :
+    Yᴴ * B * Y * J = Yᴴ * (B * J) * Y := by
+  simp only [Matrix.mul_assoc, h.eq]
 
 section NonUnitalSemiring
 
@@ -162,5 +285,39 @@ theorem conjTranspose_mul_inv_mul_mul_mul_inv {m n R : Type*} [Fintype m] [Finty
     (1 : Matrix n n R) (1 : Matrix n n R)
   simpa only [IsUnit.unit_spec, Matrix.mul_one, conjTranspose_one, Matrix.one_mul,
     conjTranspose_mul, Matrix.mul_assoc] using hx
+
+/-- For a hermitian matrix `A`, the conjugate transpose of `Xᴴ * A * Y` is `Yᴴ * A * X`. -/
+theorem IsHermitian.conjTranspose_mul_mul {n m₁ m₂ R : Type*} [Fintype n] [Semiring R]
+    [StarRing R] {A : Matrix n n R} (hA : A.IsHermitian) (X : Matrix n m₁ R) (Y : Matrix n m₂ R) :
+    (Xᴴ * A * Y)ᴴ = Yᴴ * A * X := by
+  simp [Matrix.mul_assoc, hA.eq]
+
+/-- For a hermitian matrix `A`, if `Xᴴ * A * Y = 1`, then `Yᴴ * A * X = 1`. -/
+theorem IsHermitian.conjTranspose_mul_mul_eq_one_of_eq_one {n m R : Type*} [Fintype n]
+    [DecidableEq m] [Semiring R] [StarRing R] {A : Matrix n n R} (hA : A.IsHermitian)
+    {X Y : Matrix n m R} (h : Xᴴ * A * Y = 1) : Yᴴ * A * X = 1 := by
+  rw [← conjTranspose_one, ← h, hA.conjTranspose_mul_mul]
+
+/-- For a hermitian matrix `A`, if `Xᴴ * A * Y = 0`, then `Yᴴ * A * X = 0`. -/
+theorem IsHermitian.conjTranspose_mul_mul_eq_zero_of_eq_zero {n m₁ m₂ R : Type*} [Fintype n]
+    [Semiring R] [StarRing R] {A : Matrix n n R} (hA : A.IsHermitian) {X : Matrix n m₁ R}
+    {Y : Matrix n m₂ R} (h : Xᴴ * A * Y = 0) : Yᴴ * A * X = 0 := by
+  rw [← conjTranspose_zero, ← h, hA.conjTranspose_mul_mul]
+
+/-- If `J J' = 1` and `L k = 1`, then `kᴴ J` is a left inverse of `J' Lᴴ`. -/
+theorem conjTranspose_mul_mul_mul_conjTranspose_eq_one {n m R : Type*} [Fintype n]
+    [DecidableEq n] [DecidableEq m] [Semiring R] [StarRing R] {J J' : Matrix n n R}
+    {k : Matrix n m R} {L : Matrix m n R} (hJJ' : J * J' = 1) (hLk : L * k = 1) :
+    kᴴ * J * (J' * Lᴴ) = 1 := by
+  rw [Matrix.mul_assoc, ← Matrix.mul_assoc J, hJJ', Matrix.one_mul, ← conjTranspose_mul, hLk,
+    conjTranspose_one]
+
+/-- The diagonal part `diagonal A.diag` of a hermitian matrix `A` is hermitian. -/
+@[simp]
+theorem IsHermitian.diagonal_diag {n α : Type*} [DecidableEq n] [AddMonoid α] [StarAddMonoid α]
+    {A : Matrix n n α} (hA : A.IsHermitian) : (diagonal A.diag).IsHermitian :=
+  isHermitian_diagonal_iff.2 fun i ↦ by
+    rw [isSelfAdjoint_iff, diag_apply]
+    exact hA.apply i i
 
 end Matrix

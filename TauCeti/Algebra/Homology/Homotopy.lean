@@ -24,6 +24,9 @@ and precomposing the second, retaining their sum rather than choosing a new oute
 `Homotopy.compLeftRightOfEq` transports a chain homotopy by precomposition and postcomposition
 along given factorizations of the endpoints.
 
+`Homotopy.ofRetract` transports a null-homotopy of the identity along a retraction, so a retract
+of a contractible complex is contractible.
+
 `HomotopyEquiv.invNaturality` turns a homotopy-commutative square whose horizontal sides are the
 forward maps of chain homotopy equivalences, `Homotopy (e₁.hom ≫ b) (a ≫ e₂.hom)`, into a square
 of homotopy inverses commuting up to chain homotopy: `e₁.inv ≫ a` is homotopic to `b ≫ e₂.inv`.
@@ -86,7 +89,9 @@ if and only if its component `X ⟶ Kᵖ` factors through the differential `Kᵖ
 
 `Homotopy.cyclesMap_sub_eq` expresses the difference of the maps on cycles induced by
 homotopic maps as a factorization through a term of the target complex. In particular, these
-maps agree after passing to a stable category that kills that term.
+maps agree after passing to a stable category that kills that term. Equivalently,
+`Homotopy.iCycles_comp_hom_comp_d` says that on cycles the difference of homotopic maps is the
+differential of the homotopy.
 
 `Homotopy.acyclic` says that a contractible complex, one whose identity is null-homotopic, is
 acyclic.
@@ -184,6 +189,23 @@ lemma compLeftRightOfEq_hom {C : Type u} [Category.{v} C] [Preadditive C]
     (H.compLeftRightOfEq u v hf hg).hom p q = u.f p ≫ H.hom p q ≫ v.f q := by
   simp [compLeftRightOfEq]
 
+/-- **A retract of a contractible complex is contractible**: a null-homotopy of the identity of
+`L` transports along a retraction `r : Retract K L` to one of the identity of `K`. -/
+@[no_expose]
+def ofRetract {C : Type u} [Category.{v} C] [Preadditive C]
+    {ι : Type*} {c : ComplexShape ι} {K L : HomologicalComplex C c}
+    (r : Retract K L) (h : Homotopy (𝟙 L) 0) : Homotopy (𝟙 K) 0 :=
+  h.compLeftRightOfEq r.i r.r (by simp) (by simp)
+
+/-- The components of `Homotopy.ofRetract` are those of the given homotopy, conjugated by the
+retraction. -/
+@[simp]
+lemma ofRetract_hom {C : Type u} [Category.{v} C] [Preadditive C]
+    {ι : Type*} {c : ComplexShape ι} {K L : HomologicalComplex C c}
+    (r : Retract K L) (h : Homotopy (𝟙 L) 0) (p q : ι) :
+    (ofRetract r h).hom p q = r.i.f p ≫ h.hom p q ≫ r.r.f q := by
+  simp [ofRetract]
+
 section HomologyMap
 
 variable {C : Type u} [Category.{v} C] [Preadditive C] {ι : Type*} {c : ComplexShape ι}
@@ -230,6 +252,16 @@ lemma restrict_hom (h : Homotopy f g) (e : A ⟶ K) (m : B ⟶ L) [∀ i, Mono (
 
 end Restrict
 
+/-- On cycles, the difference of homotopic maps is the boundary of the homotopy: the
+differential of the image of a cycle under the homotopy is the difference of its images. -/
+@[reassoc]
+theorem iCycles_comp_hom_comp_d {C : Type u} [Category.{v} C] [Preadditive C]
+    {ι : Type*} {c : ComplexShape ι} {K L : HomologicalComplex C c} {f g : K ⟶ L}
+    (h : Homotopy f g) (i : ι) [K.HasHomology i] :
+    K.iCycles i ≫ h.hom i (c.prev i) ≫ L.d (c.prev i) i = K.iCycles i ≫ (f.f i - g.f i) := by
+  rw [h.comm i]
+  simp [dNext, prevD, Preadditive.comp_add, ← Category.assoc]
+
 /-- On cycles, the difference of homotopic maps factors through the preceding target term.
 This identity does not require exactness of either complex. -/
 theorem cyclesMap_sub_eq {C : Type u} [Category.{v} C] [Preadditive C]
@@ -239,9 +271,7 @@ theorem cyclesMap_sub_eq {C : Type u} [Category.{v} C] [Preadditive C]
       K.iCycles i ≫ h.hom i (c.prev i) ≫ L.toCycles (c.prev i) i := by
   apply (cancel_mono (L.iCycles i)).mp
   simp only [Preadditive.sub_comp, HomologicalComplex.cyclesMap_i, Category.assoc,
-    HomologicalComplex.toCycles_i]
-  rw [h.comm i]
-  simp [dNext, prevD, Preadditive.comp_add, ← Category.assoc]
+    HomologicalComplex.toCycles_i, iCycles_comp_hom_comp_d, Preadditive.comp_sub]
 
 /-- A contractible complex is acyclic. -/
 lemma acyclic {C : Type u} [Category.{v} C] [Preadditive C]

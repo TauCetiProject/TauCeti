@@ -62,7 +62,7 @@ noncomputable def subgroupOfMap (n : ℕ) :
     continuousCohomology n (ofDiscreteModule ℤ V M) ⟶
       continuousCohomology n (ofDiscreteModule ℤ (V.subgroupOf U) M) :=
   _root_.ContinuousCohomology.map
-    (Subgroup.subgroupOfContinuousMulEquivOfLe hVU : V.subgroupOf U →ₜ* V)
+    (Subgroup.subgroupOfContinuousMulEquivOfLe hVU).toContinuousMonoidHom
     (ofDiscreteModulePair
       (Subgroup.subgroupOfContinuousMulEquivOfLe hVU : V.subgroupOf U →* V)
       (LinearMap.id : M →ₗ[ℤ] M) (Subgroup.subgroupOfContinuousMulEquivOfLe_smul hVU)) n
@@ -71,7 +71,7 @@ noncomputable def subgroupOfMap (n : ℕ) :
 theorem subgroupOfMap_def (n : ℕ) :
     subgroupOfMap U V hVU M n =
       _root_.ContinuousCohomology.map
-        (Subgroup.subgroupOfContinuousMulEquivOfLe hVU : V.subgroupOf U →ₜ* V)
+        (Subgroup.subgroupOfContinuousMulEquivOfLe hVU).toContinuousMonoidHom
         (ofDiscreteModulePair
           (Subgroup.subgroupOfContinuousMulEquivOfLe hVU : V.subgroupOf U →* V)
           (LinearMap.id : M →ₗ[ℤ] M) (Subgroup.subgroupOfContinuousMulEquivOfLe_smul hVU)) n := by
@@ -232,7 +232,7 @@ private theorem shapiroMap_trans_pairs_eq
     (pV : TopRep.res (ContinuousMonoidHom.subgroupSubtype V : V →* G)
       (ofDiscreteModule ℤ G (DiscreteCoind G V M)) ⟶ ofDiscreteModule ℤ V M)
     (pT : TopRep.res
-      ((Subgroup.subgroupOfContinuousMulEquivOfLe hVU : V.subgroupOf U →ₜ* V) :
+      ((Subgroup.subgroupOfContinuousMulEquivOfLe hVU).toContinuousMonoidHom :
         V.subgroupOf U →* V) (ofDiscreteModule ℤ V M) ⟶
       ofDiscreteModule ℤ (V.subgroupOf U) M)
     (hhom : ∀ f, pVU.hom (pU.hom (p.hom f)) = pT.hom (pV.hom f)) (n : ℕ) :
@@ -242,9 +242,9 @@ private theorem shapiroMap_trans_pairs_eq
             (ContinuousMonoidHom.subgroupSubtype (V.subgroupOf U)) pVU n =
       _root_.ContinuousCohomology.map (ContinuousMonoidHom.subgroupSubtype V) pV n ≫
         _root_.ContinuousCohomology.map
-          (Subgroup.subgroupOfContinuousMulEquivOfLe hVU : V.subgroupOf U →ₜ* V) pT n := by
+          (Subgroup.subgroupOfContinuousMulEquivOfLe hVU).toContinuousMonoidHom pT n := by
   let τ : V.subgroupOf U →ₜ* V :=
-    (Subgroup.subgroupOfContinuousMulEquivOfLe hVU : V.subgroupOf U ≃ₜ* V)
+    (Subgroup.subgroupOfContinuousMulEquivOfLe hVU).toContinuousMonoidHom
   rw [← _root_.ContinuousCohomology.map_comp]
   conv_rhs => rw [← _root_.ContinuousCohomology.map_comp]
   rw [← _root_.ContinuousCohomology.map_comp]
@@ -313,11 +313,11 @@ private noncomputable def shapiroTransPairV :
 /-- The compatible pair of the identification `V ⊓ U ≃ V` and the identity of `M`. -/
 private noncomputable def shapiroTransPairT :
     TopRep.res
-      ((Subgroup.subgroupOfContinuousMulEquivOfLe hVU : V.subgroupOf U →ₜ* V) :
+      ((Subgroup.subgroupOfContinuousMulEquivOfLe hVU).toContinuousMonoidHom :
         V.subgroupOf U →* V) (ofDiscreteModule ℤ V M) ⟶
       ofDiscreteModule ℤ (V.subgroupOf U) M :=
   ofDiscreteModulePair
-    ((Subgroup.subgroupOfContinuousMulEquivOfLe hVU : V.subgroupOf U →ₜ* V) :
+    ((Subgroup.subgroupOfContinuousMulEquivOfLe hVU).toContinuousMonoidHom :
       V.subgroupOf U →* V)
     (LinearMap.id : M →ₗ[ℤ] M) (Subgroup.subgroupOfContinuousMulEquivOfLe_smul hVU)
 
@@ -373,7 +373,7 @@ theorem shapiroMap_trans (n : ℕ) :
       _root_.ContinuousCohomology.map (ContinuousMonoidHom.subgroupSubtype V)
           (shapiroTransPairV V M) n ≫
         _root_.ContinuousCohomology.map
-          (Subgroup.subgroupOfContinuousMulEquivOfLe hVU : V.subgroupOf U →ₜ* V)
+          (Subgroup.subgroupOfContinuousMulEquivOfLe hVU).toContinuousMonoidHom
           (shapiroTransPairT U V hVU M) n
   exact shapiroMap_trans_pairs_eq U V hVU M _ _ _ _ _ (shapiroMap_trans_hom_apply U V hVU M) n
 

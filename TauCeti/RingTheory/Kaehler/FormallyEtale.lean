@@ -10,6 +10,10 @@ public import Mathlib.RingTheory.Etale.Kaehler
 public import Mathlib.RingTheory.Kaehler.JacobiZariski
 public import Mathlib.RingTheory.Kaehler.Polynomial
 public import Mathlib.RingTheory.RingHom.Etale
+public import Mathlib.RingTheory.LocalRing.ResidueField.Defs
+import Mathlib.RingTheory.Etale.Locus
+import Mathlib.RingTheory.LocalRing.Module
+import Mathlib.RingTheory.Smooth.Basic
 import Mathlib.RingTheory.TensorProduct.Quotient
 import TauCeti.RingTheory.MvPolynomial.Ideal
 
@@ -49,6 +53,10 @@ the common zero locus `T ⧸ (aᵢ)` of such elements is then étale over `R`
   is formally smooth over `R`;
 * `TauCeti.bijective_mapBaseChange_of_basis`: `T ⊗[S] Ω[S⁄R] → Ω[T⁄R]` is bijective when it
   carries a basis to a basis;
+* `Module.Basis.finitePresentation_mvPolynomial`: a finitely presented `R`-algebra over
+  `R[Xᵢ]` whose Kähler differentials admit an `ι`-indexed basis is finitely presented over `R[Xᵢ]`;
+* `TauCeti.formallyEtale_polynomial_aeval_of_basis`: the one-variable criterion for a formally
+  smooth algebra.
 * `TauCeti.etale_aeval_of_basis`: a smooth algebra is étale over the polynomial ring on elements
   whose differentials form a basis of its differentials;
 * `Module.Basis.etale_aeval_localization_away_det`: after inverting the determinant of the
@@ -56,10 +64,20 @@ the common zero locus `T ⧸ (aᵢ)` of such elements is then étale over `R`
   étale over the polynomial ring on those elements;
 * `Module.Basis.etale_quotient_span_range`: the common zero locus of such elements is étale over
   the base.
+* `Ideal.exists_etale_comp_aeval_of_linearIndependent_residueField`: the Jacobian criterion at a
+  prime `q` of a finitely presented algebra `A`, formally smooth at `q`: if the differentials of
+  `a₁, …, aₙ ∈ A` reduce to a basis of the fibre of the differentials at `q`, then
+  `R[Xᵢ] → A`, `Xᵢ ↦ aᵢ`, is étale after inverting some element outside `q`.
 
 ## References
 
 * The Stacks Project, Tag 00S2, for the Jacobi–Zariski sequence.
+* [The Stacks Project, Lemma 29.37.15 (02GU)](https://stacks.math.columbia.edu/tag/02GU), for the
+  Jacobian criterion at a point.
+* The QPainleve project (<https://github.com/q-painleve-lean/QPainleve>, Apache-2.0), file
+  `QPainleve/AlgebraicGeometry/Curves/Node/Transverse.lean`, whose two-variable étale coordinate
+  map on a smooth surface is adapted in
+  `Ideal.exists_etale_comp_aeval_of_linearIndependent_residueField`.
 -/
 
 public section
@@ -142,10 +160,25 @@ theorem bijective_mapBaseChange_of_basis {ι : Type*} (bS : Basis ι S Ω[S⁄R]
     Function.Bijective (mapBaseChange R S T) := by
   have : mapBaseChange R S T = ((bS.baseChange T).equiv bT (Equiv.refl ι)).toLinearMap :=
     (bS.baseChange T).ext fun i ↦ by
-      simp only [LinearEquiv.coe_coe, Basis.equiv_apply, Equiv.refl_apply]
+      simp only [LinearEquiv.coe_toLinearMap, Basis.equiv_apply, Equiv.refl_apply]
       simpa using h i
   rw [this]
   exact LinearEquiv.bijective _
+
+/-- A finitely presented `R`-algebra `T` over `R[Xᵢ]` whose Kähler differentials admit an
+`ι`-indexed basis is finitely presented over `R[Xᵢ]`. -/
+theorem _root_.Module.Basis.finitePresentation_mvPolynomial {ι : Type*}
+    [Algebra (MvPolynomial ι R) T] [IsScalarTower R (MvPolynomial ι R) T]
+    [Algebra.FinitePresentation R T]
+    (b : Basis ι T Ω[T⁄R]) : Algebra.FinitePresentation (MvPolynomial ι R) T := by
+  by_cases hT : Subsingleton T
+  · -- the zero ring is the quotient of `R[Xᵢ]` by the unit ideal
+    exact .of_surjective (f := Algebra.ofId (MvPolynomial ι R) T)
+      (fun _ ↦ ⟨0, Subsingleton.elim _ _⟩)
+      (by rw [RingHom.ker_eq_top_of_subsingleton]; exact Ideal.fg_top _)
+  · have := not_subsingleton_iff_nontrivial.mp hT
+    have : Finite ι := Module.Finite.finite_basis b
+    exact .of_restrict_scalars_finitePresentation R _ _
 
 /-- **The Jacobian criterion for étaleness.** If `T` is smooth over `R` and the differentials
 `d aᵢ` of elements `aᵢ` of `T` form a basis of `Ω[T⁄R]`, then `T` is étale over the
@@ -162,16 +195,24 @@ theorem etale_aeval_of_basis [Algebra.Smooth R T] {ι : Type*} (a : ι → T)
       bijective_mapBaseChange_of_basis (mvPolynomialBasis R ι) b fun i ↦ by
         rw [mvPolynomialBasis_apply, map_D, hb, RingHom.algebraMap_toAlgebra]
         simp
-  have : Algebra.FinitePresentation (MvPolynomial ι R) T := by
-    by_cases hT : Subsingleton T
-    · -- the zero ring is the quotient of `R[Xᵢ]` by the unit ideal
-      exact .of_surjective (f := Algebra.ofId (MvPolynomial ι R) T)
-        (fun _ ↦ ⟨0, Subsingleton.elim _ _⟩)
-        (by rw [RingHom.ker_eq_top_of_subsingleton]; exact Ideal.fg_top _)
-    · have := not_subsingleton_iff_nontrivial.mp hT
-      have : Finite ι := Module.Finite.finite_basis b
-      exact .of_restrict_scalars_finitePresentation R _ _
+  have := b.finitePresentation_mvPolynomial
   exact RingHom.etale_algebraMap.mpr ⟨inferInstance, inferInstance⟩
+
+/-- A formally smooth algebra is formally étale over `R[X]` via `X ↦ x` when `dx` is a
+basis of its Kähler differentials. -/
+theorem formallyEtale_polynomial_aeval_of_basis [Algebra.FormallySmooth R T]
+    (x : T) (b : Basis Unit T Ω[T⁄R]) (hb : ∀ i, b i = D R T x) :
+    (Polynomial.aeval (R := R) x).toRingHom.FormallyEtale := by
+  let f := Polynomial.aeval (R := R) x
+  let : Algebra (Polynomial R) T := f.toAlgebra
+  have : IsScalarTower R (Polynomial R) T := .of_algebraMap_eq fun r ↦ (f.commutes r).symm
+  let b₀ := (Basis.singleton Unit (Polynomial R)).map (polynomialEquiv R).symm
+  apply formallyEtale_of_bijective_mapBaseChange (R := R)
+  refine bijective_mapBaseChange_of_basis b₀ b (fun i ↦ ?_)
+  have h₀ : b₀ i = D R (Polynomial R) Polynomial.X :=
+    (polynomialEquiv R).injective (by simp [b₀])
+  rw [h₀, map_D, hb]
+  exact congrArg (D R T) (Polynomial.aeval_X x)
 
 end TauCeti
 
@@ -238,3 +279,62 @@ theorem etale_quotient_span_range {A W : Type*} [CommRing A] [CommRing W] [Algeb
     map_aeval_idealOfVars]
 
 end Module.Basis
+
+namespace Ideal
+
+open KaehlerDifferential MvPolynomial IsLocalRing
+
+variable {R A L : Type*} [CommRing R] [CommRing A] [Algebra R A] [CommRing L] [Algebra A L]
+  [Algebra R L] [IsScalarTower R A L]
+
+/-- **The Jacobian criterion at a prime.** Let `A` be a finitely presented `R`-algebra, `q` a prime
+of `A` and `L = A_q`, formally smooth over `R`. If the differentials `d aᵢ` of finitely many
+elements `aᵢ ∈ A` reduce to a basis of the fibre `κ(q) ⊗ Ω[L⁄R]`, then `R[Xᵢ] → A`, `Xᵢ ↦ aᵢ`, is
+étale on a neighbourhood `D(d)` of `q`: it becomes étale after inverting `d`, or any multiple
+`d * e`. -/
+theorem exists_etale_comp_aeval_of_linearIndependent_residueField [Algebra.FinitePresentation R A]
+    (q : Ideal A) [q.IsPrime] [IsLocalization.AtPrime L q] [IsLocalRing L]
+    [Algebra.FormallySmooth R L] {ι : Type*} [Finite ι] (a : ι → A)
+    (hli : LinearIndependent (IsLocalRing.ResidueField L)
+      fun i ↦ (1 : IsLocalRing.ResidueField L) ⊗ₜ[L] D R L (algebraMap A L (a i)))
+    (hspan : Submodule.span (IsLocalRing.ResidueField L)
+      (Set.range fun i ↦ (1 : IsLocalRing.ResidueField L) ⊗ₜ[L] D R L (algebraMap A L (a i))) = ⊤) :
+    ∃ d ∉ q, ∀ (e : A) (S : Type*) [CommRing S] [Algebra A S] [IsLocalization.Away (d * e) S],
+      ((algebraMap A S).comp (aeval (R := R) a).toRingHom).Etale := by
+  let P := MvPolynomial ι R
+  let : Algebra P A := (aeval (R := R) a).toRingHom.toAlgebra
+  have : IsScalarTower R P A := .of_algebraMap_eq fun r ↦ ((aeval a).commutes r).symm
+  let : Algebra P L := ((algebraMap A L).comp (algebraMap P A)).toAlgebra
+  have : IsScalarTower P A L := .of_algebraMap_eq fun _ ↦ rfl
+  have : IsScalarTower R P L := .of_algebraMap_eq fun r ↦ by
+    simp only [IsScalarTower.algebraMap_apply R A L, IsScalarTower.algebraMap_apply R P A,
+      RingHom.algebraMap_toAlgebra, RingHom.comp_apply]
+  have : Algebra.EssFiniteType A L := .of_isLocalization L q.primeCompl
+  have : Algebra.EssFiniteType R L := .comp R A L
+  -- The differentials `d aᵢ` form a basis of `Ω[L⁄R]`, by Nakayama's lemma.
+  obtain ⟨b, hb⟩ := Module.exists_basis_of_basis_baseChange
+    (fun i ↦ D R L (algebraMap A L (a i))) hli hspan
+    (Module.Flat.rTensor_preserves_injective_linearMap _ Subtype.val_injective)
+  -- Hence `L` is formally étale over `P`, that is `A` is étale over `P` at `q`.
+  have : Algebra.FormallyEtale P L := TauCeti.formallyEtale_of_bijective_mapBaseChange
+    (TauCeti.bijective_mapBaseChange_of_basis (mvPolynomialBasis R ι) b fun i ↦ by
+      rw [mvPolynomialBasis_apply, map_D, hb]
+      exact congrArg (D R L ∘ algebraMap A L) (aeval_X a i))
+  have : Algebra.IsEtaleAt P q := .of_equiv
+    ((IsLocalization.algEquiv q.primeCompl (Localization.AtPrime q) L).restrictScalars P).symm
+  have : Algebra.FinitePresentation P A := .of_restrict_scalars_finitePresentation R P A
+  obtain ⟨d, hd, het⟩ := Algebra.exists_etale_of_isEtaleAt (R := P) q
+  refine ⟨d, hd, fun e S _ _ _ ↦ ?_⟩
+  have hsub : (PrimeSpectrum.basicOpen (d * e) : Set (PrimeSpectrum A)) ⊆
+      Algebra.etaleLocus P A := by
+    rw [PrimeSpectrum.basicOpen_mul]
+    exact Set.inter_subset_left.trans (Algebra.basicOpen_subset_etaleLocus_iff_etale.mpr het)
+  have : Algebra.Etale P (Localization.Away (d * e)) :=
+    Algebra.basicOpen_subset_etaleLocus_iff_etale.mp hsub
+  let : Algebra P S := ((algebraMap A S).comp (algebraMap P A)).toAlgebra
+  have : IsScalarTower P A S := .of_algebraMap_eq fun _ ↦ rfl
+  have : Algebra.Etale P S := .of_equiv ((IsLocalization.algEquiv (Submonoid.powers (d * e))
+    (Localization.Away (d * e)) S).restrictScalars P)
+  exact RingHom.etale_algebraMap.mpr this
+
+end Ideal
