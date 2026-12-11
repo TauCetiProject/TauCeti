@@ -565,6 +565,18 @@ theorem sign_leadingCoeff_derivative {R : Type*} [Ring R] [LinearOrder R] [IsStr
   rw [leadingCoeff_derivative, sign_mul, sign_pos (Nat.cast_pos.2 (Nat.pos_of_ne_zero hf)),
     mul_one]
 
+/-- At negative infinity the derivative of a nonconstant polynomial has the opposite sign to the
+polynomial: its leading coefficient keeps its sign while its degree drops by one. -/
+theorem sign_leadingCoeff_mul_neg_one_pow_natDegree_derivative {R : Type*} [Ring R]
+    [LinearOrder R] [IsStrictOrderedRing R] {f : R[X]} (hf : f.natDegree ≠ 0) :
+    SignType.sign ((derivative f).leadingCoeff * (-1) ^ (derivative f).natDegree) =
+      -SignType.sign (f.leadingCoeff * (-1) ^ f.natDegree) := by
+  have hn : f.natDegree = (derivative f).natDegree + 1 := by
+    rw [natDegree_derivative]
+    omega
+  rw [sign_mul, sign_mul, sign_leadingCoeff_derivative hf, hn, sign_pow, sign_pow]
+  simp [pow_succ]
+
 /-- Multiplying the derivative of a polynomial `p` by `X` multiplies its `k`-th coefficient by
 `k`. -/
 theorem coeff_X_mul_derivative {R : Type*} [Semiring R] (p : R[X]) (k : ℕ) :

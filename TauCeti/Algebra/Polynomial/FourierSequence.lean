@@ -146,8 +146,7 @@ theorem signVariationsAtTop_fourierSequence (f : R[X]) :
   induction f using derivative_induction with
   | const f hf => simp [fourierSequence_of_natDegree_eq_zero hf]
   | cons f hf ih =>
-    rw [fourierSequence_eq_cons hf, signVariationsAtTop_def, List.map_cons,
-      List.signVariations_cons, ← signVariationsAtTop_def, ih,
+    rw [fourierSequence_eq_cons hf, signVariationsAtTop_cons, ih,
       firstSign_map_fourierSequence_of_ne_zero _
         (leadingCoeff_ne_zero.2 (derivative_ne_zero.2 hf)), sign_leadingCoeff_derivative hf]
     generalize sign f.leadingCoeff = s
@@ -162,19 +161,16 @@ theorem signVariationsAtBot_fourierSequence (f : R[X]) :
   | const f hf => simp [fourierSequence_of_natDegree_eq_zero hf, hf]
   | cons f hf ih =>
     have hd : derivative f ≠ 0 := derivative_ne_zero.2 hf
-    obtain ⟨n, hn⟩ := Nat.exists_eq_succ_of_ne_zero hf
-    have hdn : (derivative f).natDegree = n := by simp [natDegree_derivative, hn]
-    rw [fourierSequence_eq_cons hf, signVariationsAtBot_def, List.map_cons,
-      List.signVariations_cons, ← signVariationsAtBot_def, ih,
+    have hs : sign (f.leadingCoeff * (-1) ^ f.natDegree) ≠ 0 := by
+      apply sign_ne_zero.2
+      exact mul_ne_zero (leadingCoeff_ne_zero.2 (fun h : f = 0 => hf (by simp [h])))
+        (pow_ne_zero _ (by simp))
+    rw [fourierSequence_eq_cons hf, signVariationsAtBot_cons, ih,
       firstSign_map_fourierSequence_of_ne_zero (φ := fun p => p.leadingCoeff * (-1) ^ p.natDegree)
         _ (mul_ne_zero (leadingCoeff_ne_zero.2 hd) (pow_ne_zero _ (by simp))),
-      sign_mul, sign_mul, sign_leadingCoeff_derivative hf, hdn, hn, sign_pow, sign_pow,
-      _root_.sign_neg (neg_one_lt_zero : (-1 : R) < 0)]
-    have hs : sign f.leadingCoeff ≠ 0 := by
-      simpa using leadingCoeff_ne_zero.2 (fun h : f = 0 => hf (by simp [h]))
-    generalize sign f.leadingCoeff = s at hs
-    rcases neg_one_pow_eq_or SignType n with h | h <;>
-      · cases s <;> simp_all [pow_succ] <;> omega
+      sign_leadingCoeff_mul_neg_one_pow_natDegree_derivative hf, natDegree_derivative]
+    generalize sign (f.leadingCoeff * (-1) ^ f.natDegree) = s at hs
+    cases s <;> simp_all <;> omega
 
 end OrderedRing
 
@@ -204,10 +200,9 @@ theorem signVariationsRight_fourierSequence (f : R[X]) (c : R) :
   | const f hf => simp [fourierSequence_of_natDegree_eq_zero hf]
   | cons f hf ih =>
     have hd : derivative f ≠ 0 := derivative_ne_zero.2 hf
-    rw [fourierSequence_eq_cons hf, signVariationsRight_def, signVariationsAt_cons,
-      List.map_cons, List.signVariations_cons, ← signVariationsRight_def, ih,
+    rw [fourierSequence_eq_cons hf, signVariationsRight_cons, signVariationsAt_cons, ih,
       firstSign_map_fourierSequence_of_ne_zero (φ := (·.derivSignRight c)) _
-        (by simpa using hd), SignType.sign_eq_self, SignType.sign_eq_self,
+        (by simpa using hd), SignType.sign_eq_self,
       firstSign_map_eval_fourierSequence]
     congr 1
     by_cases hc : f.eval c = 0
@@ -232,10 +227,9 @@ theorem exists_signVariationsLeft_fourierSequence (f : R[X]) (c : R) :
     obtain ⟨k, hk⟩ := ih
     have hd : derivative f ≠ 0 := derivative_ne_zero.2 hf
     have hl : (derivative f).derivSignLeft c ≠ 0 := (derivSignLeft_eq_zero_iff _ c).not.2 hd
-    rw [fourierSequence_eq_cons hf, signVariationsLeft_def, signVariationsAt_cons,
-      List.map_cons, List.signVariations_cons, ← signVariationsLeft_def, hk,
+    rw [fourierSequence_eq_cons hf, signVariationsLeft_cons, signVariationsAt_cons, hk,
       firstSign_map_fourierSequence_of_ne_zero (φ := (·.derivSignLeft c)) _ hl,
-      SignType.sign_eq_self, SignType.sign_eq_self, firstSign_map_eval_fourierSequence]
+      SignType.sign_eq_self, firstSign_map_eval_fourierSequence]
     by_cases hc : f.eval c = 0
     · -- At a root the left-hand signs of `f` and `f′` are opposite, giving one more variation,
       -- and the multiplicity drops by one.
