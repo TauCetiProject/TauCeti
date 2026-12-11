@@ -59,6 +59,12 @@ theorem martingaleOnCover_zero (ℱ : Filtration ι m) (μ : Measure Ω) :
   ⟨stronglyAdapted_zero E ℱ, fun _ _ _ ↦ (integrable_zero Ω E μ).sigmaIntegrable,
     fun _ _ _ ↦ isRelativeCondExp_zero⟩
 
+/-- A function that is strongly measurable and σ-integrable at every level is a martingale on a
+cover when held constant in time. -/
+theorem martingaleOnCover_const_fun {x : Ω → E} (hx : ∀ i, StronglyMeasurable[ℱ i] x)
+    (hxi : ∀ i, SigmaIntegrable (ℱ i) x μ) : MartingaleOnCover (fun _ ↦ x) ℱ μ :=
+  ⟨hx, fun i _ _ ↦ hxi i, fun i _ _ ↦ (hxi i).isRelativeCondExp_self (hx i).aestronglyMeasurable⟩
+
 namespace MartingaleOnCover
 
 /-- A strongly adapted version of a martingale on a cover is a martingale on a cover. -/
