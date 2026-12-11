@@ -38,8 +38,9 @@ when they are on opposite sheets. For a same-sheet pair, `a + b - c` is comparab
 * `TauCeti.norm_norm_smul_sub_norm_smul_sq`: the squared norm of `‖x‖ • y - ‖y‖ • x`.
 * `TauCeti.four_mul_norm_sq_mul_norm_sq_sub_inner_sq`: four times the Gram defect as the product of
   the four factors.
-* `TauCeti.norm_sq_mul_norm_sq_sub_inner_sq_le_norm_add_norm_sub`,
-  `TauCeti.norm_sq_mul_norm_sq_sub_inner_sq_le_sub_abs`: the two bounds of the Gram defect.
+* `TauCeti.norm_sq_mul_norm_sq_sub_inner_sq_le_four_mul_norm_add_norm_sub_norm_add`,
+  `TauCeti.norm_sq_mul_norm_sq_sub_inner_sq_le_two_mul_norm_add_sub_abs`:
+  the two bounds of the Gram defect.
 
 ## References
 
@@ -85,7 +86,7 @@ theorem four_mul_norm_sq_mul_norm_sq_sub_inner_sq (x y : F) :
     ((‖x‖ + ‖y‖ + ‖x + y‖) * (‖x‖ + ‖y‖ - ‖x + y‖)) * two_mul_norm_mul_norm_add_inner x y
 
 /-- The Gram defect is at most `4 ‖x‖ ‖y‖ ‖x + y‖ (‖x‖ + ‖y‖ - ‖x + y‖)`. -/
-theorem norm_sq_mul_norm_sq_sub_inner_sq_le_norm_add_norm_sub (x y : F) :
+theorem norm_sq_mul_norm_sq_sub_inner_sq_le_four_mul_norm_add_norm_sub_norm_add (x y : F) :
     ‖x‖ ^ 2 * ‖y‖ ^ 2 - ⟪x, y⟫ ^ 2 ≤
       4 * (‖x‖ * ‖y‖ * ‖x + y‖ * (‖x‖ + ‖y‖ - ‖x + y‖)) := by
   have hfac := four_mul_norm_sq_mul_norm_sq_sub_inner_sq x y
@@ -109,7 +110,7 @@ theorem norm_sq_mul_norm_sq_sub_inner_sq_le_norm_add_norm_sub (x y : F) :
   nlinarith [mul_le_mul_of_nonneg_left hS (show 0 ≤ a + b - c by linarith)]
 
 /-- The Gram defect is at most `2 ‖x‖ ‖y‖ ‖x + y‖ (‖x + y‖ - |‖x‖ - ‖y‖|)`. -/
-theorem norm_sq_mul_norm_sq_sub_inner_sq_le_sub_abs (x y : F) :
+theorem norm_sq_mul_norm_sq_sub_inner_sq_le_two_mul_norm_add_sub_abs (x y : F) :
     ‖x‖ ^ 2 * ‖y‖ ^ 2 - ⟪x, y⟫ ^ 2 ≤
       2 * (‖x‖ * ‖y‖ * ‖x + y‖ * (‖x + y‖ - |‖x‖ - ‖y‖|)) := by
   have hfac := four_mul_norm_sq_mul_norm_sq_sub_inner_sq x y
