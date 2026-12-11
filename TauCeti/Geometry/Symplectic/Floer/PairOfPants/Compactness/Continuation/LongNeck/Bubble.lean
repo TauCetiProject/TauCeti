@@ -51,8 +51,6 @@ continuation family at a fixed point of the pair of pants. On the truncation `S_
 solutions solve the equation of the pair-of-pants data of `G` once every neck is at `T` or beyond,
 that structure is the one of the family with every neck at `T`.
 
-## Main results
-
 When `σ` is closed and `M` Hausdorff, each bubble extends, by the removal of its singularity at
 infinity, to a smooth map of the Riemann sphere, pseudoholomorphic for the frozen structure, whose
 class in `π₂(M)` has symplectic area between the quantum and the mass lost at its bubbling point

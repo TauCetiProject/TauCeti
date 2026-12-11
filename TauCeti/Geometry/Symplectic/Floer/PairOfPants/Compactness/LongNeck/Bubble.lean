@@ -45,8 +45,6 @@ namespace). On each compact window the capped structures are uniformly tame and 
 vector fields of the data bounded, by the hypotheses of the energy theorem, and each frozen
 structure is a smooth almost complex structure, a capped structure at a fixed point of the domain.
 
-## Main results
-
 When `ω` is closed and `M` Hausdorff, each bubble extends, by the removal of its singularity at
 infinity, to a smooth map of the Riemann sphere, pseudoholomorphic for the frozen capped structure,
 whose class in `π₂(M)` has symplectic area between the quantum and the mass lost at its bubbling
