@@ -162,9 +162,8 @@ theorem mem_interior_integrableExpSet (h : IsSelfBounding f g)
 /-- An almost everywhere measurable self-bounding function is integrable under a product of finite
 measures. -/
 theorem integrable (h : IsSelfBounding f g) (hf : AEMeasurable f (Measure.pi P)) :
-    Integrable f (Measure.pi P) := by
-  simpa using integrable_pow_mul_exp_of_mem_interior_integrableExpSet
-    (h.mem_interior_integrableExpSet hf 0) 1
+    Integrable f (Measure.pi P) :=
+  integrable_of_mem_interior_integrableExpSet (h.mem_interior_integrableExpSet hf 0)
 
 end Integrable
 
@@ -217,59 +216,6 @@ theorem entropy_exp_mul_le (h : IsSelfBounding f g) (hf : AEMeasurable f (Measur
         mul_le_mul_of_nonneg_left (h.sum_sub_le x) (mul_nonneg (exp_pos _).le hφ)
     _ = (exp (-t) + t - 1) * (f x * exp (t * f x)) := by ring
 
-end IsSelfBounding
-
-/-- If `G(0) = G'(0) = 0` and `(exp t - 1) G'(t) ≤ exp t G(t)` for every `t`, then `G ≤ 0`: this
-is the comparison lemma with `f(t) = exp t - 1` for `t > 0`, and with `f(u) = 1 - exp (-u)` applied
-to `u ↦ G (-u)` for `t < 0`. -/
-private theorem le_zero_of_differential_ineq {G : ℝ → ℝ} (hG : Differentiable ℝ G)
-    (hG0 : G 0 = 0) (hG'0 : deriv G 0 = 0)
-    (hineq : ∀ t, (exp t - 1) * deriv G t ≤ exp t * G t) (t : ℝ) : G t ≤ 0 := by
-  -- `G s / (exp s - 1) → 0` at `0`, since `G s / s → 0` and `(exp s - 1) / s → 1`.
-  have hlim : Tendsto (fun s ↦ G s / (exp s - 1)) (𝓝[≠] 0) (𝓝 0) := by
-    have h₁ := (hG 0).hasDerivAt.tendsto_slope_zero
-    have h₂ := ((hasDerivAt_exp 0).sub_const 1).tendsto_slope_zero
-    simp only [zero_add, hG0, sub_zero, exp_zero, sub_self, smul_eq_mul, hG'0] at h₁ h₂
-    refine ((h₁.div h₂ one_ne_zero).congr' ?_).trans (by rw [zero_div])
-    filter_upwards [self_mem_nhdsWithin] with s (hs : s ≠ 0)
-    rw [Pi.div_apply, mul_div_mul_left _ _ (inv_ne_zero hs)]
-  rcases lt_trichotomy t 0 with ht | rfl | ht
-  · have hf (u : ℝ) : HasDerivAt (fun u ↦ 1 - exp (-u)) (exp (-u)) u := by
-      simpa using ((hasDerivAt_neg u).exp).const_sub 1
-    have hlim' : Tendsto (fun u ↦ G (-u) / (1 - exp (-u))) (𝓝[>] 0) (𝓝 0) := by
-      have hneg : Tendsto Neg.neg (𝓝[>] (0 : ℝ)) (𝓝[≠] 0) :=
-        tendsto_nhdsWithin_iff.2 ⟨(continuous_neg.tendsto' 0 0 neg_zero).mono_left
-          nhdsWithin_le_nhds, by
-            filter_upwards [self_mem_nhdsWithin] with u (hu : 0 < u) using neg_ne_zero.2 hu.ne'⟩
-      have := (hlim.comp hneg).neg
-      rw [neg_zero] at this
-      refine this.congr fun u ↦ ?_
-      simp only [Function.comp_apply]
-      rw [← neg_sub, div_neg, neg_neg]
-    have := le_mul_integral_of_differential_ineq (b := -t + 1) (G := fun u ↦ G (-u))
-      (g := 0) (fun u _ ↦ (hf u).differentiableAt.differentiableWithinAt)
-      (fun u hu ↦ by simpa using exp_lt_one_iff.2 (neg_lt_zero.2 hu.1))
-      (hG.comp differentiable_neg).differentiableOn continuousOn_const hlim' (fun u _ ↦ by
-          rw [deriv_comp_neg, (hf u).deriv, Pi.zero_apply, mul_zero]
-          linarith [hineq (-u)]) (-t) ⟨neg_pos.2 ht, lt_add_one _⟩
-    simpa using this
-  · exact hG0.le
-  · have := le_mul_integral_of_differential_ineq (b := t + 1) (f := fun s ↦ exp s - 1) (g := 0)
-      (fun u _ ↦ ((hasDerivAt_exp u).sub_const 1).differentiableAt.differentiableWithinAt)
-      (fun u hu ↦ by simpa using one_lt_exp_iff.2 hu.1)
-      hG.differentiableOn continuousOn_const
-      (hlim.mono_left (nhdsWithin_mono _ fun s hs ↦ mem_compl_singleton_iff.2 (mem_Ioi.1 hs).ne'))
-      (fun u _ ↦ by
-        rw [((hasDerivAt_exp u).sub_const 1).deriv, Pi.zero_apply, mul_zero]
-        linarith [hineq u]) t ⟨ht, lt_add_one _⟩
-    simpa using this
-
-namespace IsSelfBounding
-
-variable {ι : Type*} [Fintype ι] [DecidableEq ι] {α : ι → Type*} [∀ i, MeasurableSpace (α i)]
-  {P : ∀ i, Measure (α i)} [∀ i, IsProbabilityMeasure (P i)]
-  {f : (∀ i, α i) → ℝ} {g : ι → (∀ i, α i) → ℝ}
-
 /-- **The cumulant generating function of a self-bounding function.** With `m = E f`,
 `log E exp (t f) ≤ m (exp t - 1)` for every real `t`. -/
 theorem cgf_le (h : IsSelfBounding f g) (hf : AEMeasurable f (Measure.pi P))
@@ -284,7 +230,7 @@ theorem cgf_le (h : IsSelfBounding f g) (hf : AEMeasurable f (Measure.pi P))
     have hK := (analyticAt_cgf (hi s)).differentiableAt.hasDerivAt
     rw [deriv_cgf (hi s)] at hK
     exact hK.sub (((hasDerivAt_exp s).sub_const 1).const_mul m)
-  refine sub_nonpos.1 (le_zero_of_differential_ineq (fun s ↦ (hG s).differentiableAt)
+  refine sub_nonpos.1 (nonpos_of_exp_sub_one_mul_deriv_le_exp_mul (fun s ↦ (hG s).differentiableAt)
     (by simp) (by simp [(hG 0).deriv, D, m]) (fun s ↦ ?_) t)
   -- Divide the entropy bound `s D - M log M ≤ φ(-s) D` by `M = E exp (s f) > 0`.
   have hM := mgf_pos (h.integrable_exp_mul hf s)
@@ -319,6 +265,40 @@ theorem mgf_le (h : IsSelfBounding f g) (hf : AEMeasurable f (Measure.pi P))
   have := h.cgf_le hf hg t
   nlinarith
 
+/-- **Chernoff's bound for the upper tail.** With `m = E f`, for `t` real and `s ≥ 0`,
+`P(f ≥ m + t) ≤ exp (-s t + (exp s - s - 1) m)`. -/
+theorem measureReal_ge_le_exp (h : IsSelfBounding f g) (hf : AEMeasurable f (Measure.pi P))
+    (hg : ∀ i, Measurable (g i)) (t : ℝ) {s : ℝ} (hs : 0 ≤ s) :
+    (Measure.pi P).real {x | ∫ y, f y ∂(Measure.pi P) + t ≤ f x} ≤
+      exp (-s * t + (exp s - s - 1) * ∫ y, f y ∂(Measure.pi P)) := by
+  set m := ∫ y, f y ∂(Measure.pi P)
+  have hset : {x | m + t ≤ f x} = {x | t ≤ f x - m} := by
+    ext x
+    simp only [mem_ofPred_eq]
+    constructor <;> intro hx <;> linarith
+  rw [hset]
+  refine (measure_ge_le_exp_mul_mgf t hs
+    (integrable_exp_mul_sub_const_iff.2 (h.integrable_exp_mul hf s))).trans ?_
+  refine (mul_le_mul_of_nonneg_left (h.mgf_le hf hg s).2 (exp_pos _).le).trans_eq ?_
+  rw [← exp_add]
+
+/-- **Chernoff's bound for the lower tail.** With `m = E f`, for `t` real and `s ≤ 0`,
+`P(f ≤ m - t) ≤ exp (s t + (exp s - s - 1) m)`. -/
+theorem measureReal_le_le_exp (h : IsSelfBounding f g) (hf : AEMeasurable f (Measure.pi P))
+    (hg : ∀ i, Measurable (g i)) (t : ℝ) {s : ℝ} (hs : s ≤ 0) :
+    (Measure.pi P).real {x | f x ≤ ∫ y, f y ∂(Measure.pi P) - t} ≤
+      exp (s * t + (exp s - s - 1) * ∫ y, f y ∂(Measure.pi P)) := by
+  set m := ∫ y, f y ∂(Measure.pi P)
+  have hset : {x | f x ≤ m - t} = {x | f x - m ≤ -t} := by
+    ext x
+    simp only [mem_ofPred_eq]
+    constructor <;> intro hx <;> linarith
+  rw [hset]
+  refine (measure_le_le_exp_mul_mgf (-t) hs
+    (integrable_exp_mul_sub_const_iff.2 (h.integrable_exp_mul hf s))).trans ?_
+  refine (mul_le_mul_of_nonneg_left (h.mgf_le hf hg s).2 (exp_pos _).le).trans_eq ?_
+  rw [← exp_add, neg_mul_neg]
+
 /-- **The upper tail of a self-bounding function.** With `m = E f` and Bennett's function `h`,
 `P(f ≥ m + t) ≤ exp (-m h(t / m))` for `t ≥ 0`. For `m = 0` the bound is `1`. -/
 theorem measureReal_ge_le (h : IsSelfBounding f g) (hf : AEMeasurable f (Measure.pi P))
@@ -332,21 +312,13 @@ theorem measureReal_ge_le (h : IsSelfBounding f g) (hf : AEMeasurable f (Measure
     exact measureReal_le_one
   -- Chernoff's bound at `s = log (1 + t / m) ≥ 0`.
   have hu : 0 < 1 + t / m := by positivity
-  set s := log (1 + t / m)
-  have hs : 0 ≤ s := log_nonneg (by linarith [div_nonneg ht hm0.le])
-  have hset : {x | m + t ≤ f x} = {x | t ≤ f x - m} := by
-    ext x
-    simp only [mem_ofPred_eq]
-    constructor <;> intro hx <;> linarith
-  rw [hset]
-  refine (measure_ge_le_exp_mul_mgf t hs
-    (integrable_exp_mul_sub_const_iff.2 (h.integrable_exp_mul hf s))).trans ?_
-  have hmgf : mgf (fun x ↦ f x - m) (Measure.pi P) s ≤ exp ((exp s - s - 1) * m) :=
-    (h.mgf_le hf hg s).2
-  refine (mul_le_mul_of_nonneg_left hmgf (exp_pos _).le).trans_eq ?_
-  rw [← exp_add, bennettH_def, exp_log hu]
+  have key : (Measure.pi P).real {x | m + t ≤ f x} ≤
+      exp (-log (1 + t / m) * t + (exp (log (1 + t / m)) - log (1 + t / m) - 1) * m) :=
+    h.measureReal_ge_le_exp hf hg t (log_nonneg (by linarith [div_nonneg ht hm0.le]))
+  refine key.trans_eq ?_
+  rw [bennettH_def, exp_log hu]
   congr 1
-  linear_combination s * div_mul_cancel₀ t hm0.ne'
+  linear_combination log (1 + t / m) * div_mul_cancel₀ t hm0.ne'
 
 /-- **The lower tail of a self-bounding function.** With `m = E f` and Bennett's function `h`,
 `P(f ≤ m - t) ≤ exp (-m h(-t / m))` for `t ≥ 0`. For `t > m` the event is null, since `f ≥ 0`. -/
@@ -355,21 +327,9 @@ theorem measureReal_le_le (h : IsSelfBounding f g) (hf : AEMeasurable f (Measure
     (Measure.pi P).real {x | f x ≤ ∫ y, f y ∂(Measure.pi P) - t} ≤
       exp (-((∫ y, f y ∂(Measure.pi P)) * bennettH (-(t / ∫ y, f y ∂(Measure.pi P))))) := by
   set m := ∫ y, f y ∂(Measure.pi P)
-  have hset : {x | f x ≤ m - t} = {x | f x - m ≤ -t} := by
-    ext x
-    simp only [mem_ofPred_eq]
-    constructor <;> intro hx <;> linarith
-  -- Chernoff's bound at a parameter `s ≤ 0`.
   have hchernoff (s : ℝ) (hs : s ≤ 0) :
-      (Measure.pi P).real {x | f x ≤ m - t} ≤ exp (s * t + (exp s - s - 1) * m) := by
-    rw [hset]
-    refine (measure_le_le_exp_mul_mgf (-t) hs
-      (integrable_exp_mul_sub_const_iff.2 (h.integrable_exp_mul hf s))).trans ?_
-    have hmgf : mgf (fun x ↦ f x - m) (Measure.pi P) s ≤ exp ((exp s - s - 1) * m) :=
-      (h.mgf_le hf hg s).2
-    refine (mul_le_mul_of_nonneg_left hmgf (exp_pos _).le).trans_eq ?_
-    rw [← exp_add]
-    ring_nf
+      (Measure.pi P).real {x | f x ≤ m - t} ≤ exp (s * t + (exp s - s - 1) * m) :=
+    h.measureReal_le_le_exp hf hg t hs
   rcases lt_trichotomy t m with htm | heq | htm
   · -- `t < m`: take `s = log (1 - t / m)`.
     have hm0 : 0 < m := ht.trans_lt htm
@@ -390,7 +350,8 @@ theorem measureReal_le_le (h : IsSelfBounding f g) (hf : AEMeasurable f (Measure
       have hfun : (fun s ↦ exp (s * t + (exp s - s - 1) * t)) =
           fun s ↦ exp (t * (exp s - 1)) := by
         ext s
-        ring_nf
+        congr 1
+        ring
       rw [hfun]
       refine (continuous_exp.tendsto _).comp ?_
       simpa using (tendsto_exp_atBot.sub_const 1).const_mul t

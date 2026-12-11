@@ -51,6 +51,8 @@ the differential inequality of Herbst's argument in the entropy method, Bouchero
   with continuous coefficient and right derivatives.
 * `TauCeti.le_mul_integral_of_differential_ineq`: comparison for the quotient `G / f` with a
   singular left endpoint.
+* `TauCeti.nonpos_of_exp_sub_one_mul_deriv_le_exp_mul`: `G ≤ 0` on all of `ℝ` from
+  `G(0) = G'(0) = 0` and `(exp t - 1) G' ≤ exp t G`.
 
 Formalization references: https://github.com/frenzymath/lean-eval-submissions and
 https://github.com/frenzymath/PoincareConjecture.
@@ -306,5 +308,54 @@ theorem le_mul_integral_of_differential_ineq {a b : ℝ} {f G g : ℝ → ℝ}
     exact hanti ⟨hy.1, hy.2.trans hx.2⟩ hx hy.2.le
   rw [hρ, sub_nonpos, div_le_iff₀ (hfpos x hx), mul_comm] at hρx
   exact hρx
+
+open Real in
+/-- **A two-sided comparison through `0`.** If `G` is differentiable with `G(0) = G'(0) = 0` and
+`(exp t - 1) G'(t) ≤ exp t G(t)` for every real `t`, then `G ≤ 0`. This solves the differential
+inequality of Herbst's argument for self-bounding functions, Boucheron–Lugosi–Massart,
+*Concentration Inequalities* (2013), Theorem 6.12. -/
+theorem nonpos_of_exp_sub_one_mul_deriv_le_exp_mul {G : ℝ → ℝ} (hG : Differentiable ℝ G)
+    (hG0 : G 0 = 0) (hG'0 : deriv G 0 = 0)
+    (hineq : ∀ t, (exp t - 1) * deriv G t ≤ exp t * G t) (t : ℝ) : G t ≤ 0 := by
+  -- Apply `le_mul_integral_of_differential_ineq` with `f(t) = exp t - 1` for `t > 0`, and with
+  -- `f(u) = 1 - exp (-u)` to `u ↦ G (-u)` for `t < 0`.
+  -- `G s / (exp s - 1) → 0` at `0`, since `G s / s → 0` and `(exp s - 1) / s → 1`.
+  have hlim : Tendsto (fun s ↦ G s / (exp s - 1)) (𝓝[≠] 0) (𝓝 0) := by
+    have h₁ := (hG 0).hasDerivAt.tendsto_slope_zero
+    have h₂ := ((hasDerivAt_exp 0).sub_const 1).tendsto_slope_zero
+    simp only [zero_add, hG0, sub_zero, exp_zero, sub_self, smul_eq_mul, hG'0] at h₁ h₂
+    refine ((h₁.div h₂ one_ne_zero).congr' ?_).trans (by rw [zero_div])
+    filter_upwards [self_mem_nhdsWithin] with s (hs : s ≠ 0)
+    rw [Pi.div_apply, mul_div_mul_left _ _ (inv_ne_zero hs)]
+  rcases lt_trichotomy t 0 with ht | rfl | ht
+  · have hf (u : ℝ) : HasDerivAt (fun u ↦ 1 - exp (-u)) (exp (-u)) u := by
+      simpa using ((hasDerivAt_neg u).exp).const_sub 1
+    have hlim' : Tendsto (fun u ↦ G (-u) / (1 - exp (-u))) (𝓝[>] 0) (𝓝 0) := by
+      have hneg : Tendsto Neg.neg (𝓝[>] (0 : ℝ)) (𝓝[≠] 0) :=
+        tendsto_nhdsWithin_iff.2 ⟨(continuous_neg.tendsto' 0 0 neg_zero).mono_left
+          nhdsWithin_le_nhds, by
+            filter_upwards [self_mem_nhdsWithin] with u (hu : 0 < u) using neg_ne_zero.2 hu.ne'⟩
+      have := (hlim.comp hneg).neg
+      rw [neg_zero] at this
+      refine this.congr fun u ↦ ?_
+      simp only [Function.comp_apply]
+      rw [← neg_sub, div_neg, neg_neg]
+    have := le_mul_integral_of_differential_ineq (b := -t + 1) (G := fun u ↦ G (-u))
+      (g := 0) (fun u _ ↦ (hf u).differentiableAt.differentiableWithinAt)
+      (fun u hu ↦ by simpa using exp_lt_one_iff.2 (neg_lt_zero.2 hu.1))
+      (hG.comp differentiable_neg).differentiableOn continuousOn_const hlim' (fun u _ ↦ by
+          rw [deriv_comp_neg, (hf u).deriv, Pi.zero_apply, mul_zero]
+          linarith [hineq (-u)]) (-t) ⟨neg_pos.2 ht, lt_add_one _⟩
+    simpa using this
+  · exact hG0.le
+  · have := le_mul_integral_of_differential_ineq (b := t + 1) (f := fun s ↦ exp s - 1) (g := 0)
+      (fun u _ ↦ ((hasDerivAt_exp u).sub_const 1).differentiableAt.differentiableWithinAt)
+      (fun u hu ↦ by simpa using one_lt_exp_iff.2 hu.1)
+      hG.differentiableOn continuousOn_const
+      (hlim.mono_left (nhdsWithin_mono _ fun s hs ↦ mem_compl_singleton_iff.2 (mem_Ioi.1 hs).ne'))
+      (fun u _ ↦ by
+        rw [((hasDerivAt_exp u).sub_const 1).deriv, Pi.zero_apply, mul_zero]
+        linarith [hineq u]) t ⟨ht, lt_add_one _⟩
+    simpa using this
 
 end TauCeti
