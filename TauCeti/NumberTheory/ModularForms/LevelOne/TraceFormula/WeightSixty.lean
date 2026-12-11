@@ -7,10 +7,9 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.LevelOne.TraceFormula.EichlerSelberg
 
+import TauCeti.Data.Int.Sqrt
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Newton
-import TauCeti.NumberTheory.HurwitzClassNumber
 import TauCeti.NumberTheory.ModularForms.LevelOne.DimensionFormula
-import TauCeti.RingTheory.Polynomial.Dickson
 
 /-!
 # The characteristic polynomial of `T₂` on `S₆₀(SL(2, ℤ))`
@@ -60,20 +59,6 @@ namespace TauCeti
 
 /-! ### The traces of `T₂`, `T₄`, `T₈`, `T₁₆` and `T₃₂` -/
 
-/-- The integers `t` with `t² ≤ 4n` are those with `|t| ≤ s`, for `s = ⌊√(4n)⌋`. -/
-private theorem filter_sq_le_eq_Icc {n s : ℕ} (hs : s ^ 2 ≤ 4 * n) (hs' : 4 * n < (s + 1) ^ 2) :
-    (Finset.Icc (-4 * (n : ℤ)) (4 * n)).filter (fun t ↦ t ^ 2 ≤ 4 * (n : ℤ)) =
-      Finset.Icc (-(s : ℤ)) s := by
-  have h₁ : (s : ℤ) ^ 2 ≤ 4 * n := by exact_mod_cast hs
-  have h₂ : 4 * (n : ℤ) < (s + 1) ^ 2 := by exact_mod_cast hs'
-  ext t
-  simp only [Finset.mem_filter, Finset.mem_Icc]
-  constructor
-  · rintro ⟨-, ht⟩
-    constructor <;> nlinarith [h₂]
-  · rintro ⟨ht₁, ht₂⟩
-    refine ⟨⟨?_, ?_⟩, ?_⟩ <;> nlinarith [h₁]
-
 /-- The trace formula in weight `60`, for `n` with `s = ⌊√(4n)⌋`, in a form the kernel evaluates:
 the trace of `Tₙ` is `v` once `v` equals the right side, in which the `t`-sum runs over `-s, …, s`
 and the Dickson values are integers computed by `Polynomial.dicksonIter`. -/
@@ -84,10 +69,15 @@ private theorem trace_heckeTCuspLevelOne_sixty (n s : ℕ) [NeZero n] (v : ℚ) 
             (dicksonIter (n : ℤ) (-s + i) 58 1 (-s + i) : ℤ)) / 2 -
         (∑ d ∈ n.divisors, ((min d (n / d) : ℕ) : ℚ) ^ 59) / 2 = v) :
     LinearMap.trace ℂ _ (heckeTCuspLevelOne 60 n) = v := by
+  -- the range `t² ≤ 4n` of the trace formula, with `4n` written as there
+  have hfilter : (Finset.Icc (-4 * (n : ℤ)) (4 * n)).filter (fun t ↦ t ^ 2 ≤ 4 * (n : ℤ)) =
+      Finset.Icc (-(s : ℤ)) s := by
+    simpa using Int.filter_sq_le_eq_Icc hs hs'
+  -- the length of the inclusive interval from `-s` to `s`
+  have hrange : (s + 1 - -(s : ℤ)).toNat = 2 * s + 1 := by omega
   rw [← hv, trace_heckeTCuspLevelOne_eq_neg_hurwitzClassNumber_sub_min (w := 58) (by norm_num)
-      (by decide) (by decide) n, filter_sq_le_eq_Icc hs hs', Int.Icc_eq_finset_map,
-    Finset.sum_map, Nat.sum_divisorsAntidiagonal (fun a b ↦ ((min a b : ℕ) : ℂ) ^ (58 + 1)),
-    show (s + 1 - -(s : ℤ)).toNat = 2 * s + 1 by omega]
+      (by decide) (by decide) n, hfilter, Int.Icc_eq_finset_map, Finset.sum_map,
+    Nat.sum_divisorsAntidiagonal (fun a b ↦ ((min a b : ℕ) : ℂ) ^ (58 + 1)), hrange]
   simp only [Function.Embedding.trans_apply, Nat.castEmbedding_apply, addLeftEmbedding_apply,
     dickson_two_eval_intCast, Rat.cast_sub, Rat.cast_div, Rat.cast_neg, Rat.cast_sum,
     Rat.cast_mul, Rat.cast_intCast, Rat.cast_pow, Rat.cast_natCast, Rat.cast_ofNat,

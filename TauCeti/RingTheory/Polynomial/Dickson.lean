@@ -26,8 +26,8 @@ on homogeneous polynomials of degree `n`.
 ## Main definitions
 
 * `Polynomial.dicksonIter a t m x y`: `m` steps of the recurrence `E_{j+2} = t E_{j+1} - a E_j` of
-  the values `E_j = (dickson 2 a j).eval t`, starting from `(x, y)`. It is tail recursive and
-  exposed, so the kernel evaluates large Dickson values in linear time.
+  the values `E_j = (dickson 2 a j).eval t`, starting from `(x, y)`. Its definition is exposed, so
+  importing modules can reduce it, for instance in kernel computations at integers.
 
 ## Main results
 
@@ -272,8 +272,9 @@ theorem dickson_eval_neg_one_three_mul_add (k j r : ℕ) :
 
 /-- `m` steps of the recurrence `E_{j+2} = t E_{j+1} - a E_j` of the Dickson values
 `E_j = (dickson 2 a j).eval t`, from the pair `(x, y) = (E_j, E_{j+1})` to `E_{j+m}`
-(`Polynomial.dicksonIter_eval_dickson`). It is tail recursive and exposed, so the kernel evaluates
-it in linear time, for instance at integers (`Polynomial.dickson_two_eval_intCast`). -/
+(`Polynomial.dicksonIter_eval_dickson`). It performs `m` recurrence steps, and its definition is
+exposed, so importing modules can reduce it, for instance at integers
+(`Polynomial.dickson_two_eval_intCast`). -/
 @[expose] def dicksonIter (a t : R) : ℕ → R → R → R
   | 0, x, _ => x
   | m + 1, x, y => dicksonIter a t m y (t * y - a * x)
