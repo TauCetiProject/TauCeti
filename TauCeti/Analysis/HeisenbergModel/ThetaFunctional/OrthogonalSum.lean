@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.HeisenbergModel.OrthogonalSum
 public import TauCeti.Analysis.HeisenbergModel.ThetaFunctional
+import TauCeti.Analysis.HeisenbergModel.Wiener
 
 /-!
 # Theta functionals on orthogonal sums
@@ -29,22 +30,26 @@ vanish, against the normalisation of `ℓ`.
 * `TauCeti.ReproducingModel.IsLatticeInvariant.exists_apply_tmul`: invariant forms factor over the
   tensor product.
 * `TauCeti.ReproducingModel.IsThetaFunctional.exists_apply_tmul`: theta functionals factor over
-  the tensor product, with a nonzero constant.
+  the tensor product, with a nonzero constant; only `Λ ⊇ φ(Λ₁ × Λ₂)` is assumed.
+* `TauCeti.ReproducingModel.IsThetaFunctional.exists_norm_eq_one_apply_tmul`: if
+  `Λ = φ(Λ₁ × Λ₂)`, the constant has norm `1`, by comparing the summation formulas.
 
 ## Attribution
 
-Adapted from `New.theta_boxProd_target` and `New.theta_boxProd_source` in
+Adapted from `New.Space.theta_boxProd` in `src/Lib/Weil/Construction/CanonicalTheta.lean` and
+from `New.theta_boxProd_target` and `New.theta_boxProd_source` in
 `src/Lib/Weil/DualPair/FiniteAction.lean` of
 https://github.com/leanprover-community/riemann-hypothesis at `bc0e48a9c6` (Apache 2.0, descended
-from https://github.com/lsernau/grh-lean). There they are stated for the theta functionals of the
-spaces of maps `Hom(S, T₁ ⊕ T₂)` and `Hom(S₁ ⊕ S₂, T)`; here they are stated for an orthogonal sum
-of any Heisenberg data and lattices compatible with it.
+from https://github.com/lsernau/grh-lean). There the equality is exact, for the canonical theta
+functionals of spaces and of spaces of maps; here the theta functionals are arbitrary, so
+uniqueness gives a constant, and the data are an orthogonal sum of any Heisenberg data.
 -/
 
 public section
 noncomputable section
 
 open MeasureTheory
+open scoped ComplexConjugate
 
 namespace TauCeti.ReproducingModel
 
@@ -148,6 +153,41 @@ theorem exists_apply_tmul (hθ : IsThetaFunctional φ ν θ)
     obtain ⟨⟨a, b⟩, rfl⟩ := S.equiv.surjective x
     rw [S.heisenbergRep_equiv_vacuum (μ₁ := μ₁) (μ₂ := μ₂), hc, h, zero_mul, zero_mul]
   simpa [h_zero] using hθ.integral_norm_sq_eq_one
+
+/-- **Theta functionals factor over orthogonal sums, with a unit constant.** If `ψ` reads the
+lattice `Λ = φ(I)` as `φ(Λ₁ × Λ₂)`, and `θ`, `θ₁`, `θ₂` are theta functionals of the self-dual
+lattices `Λ`, `Λ₁`, `Λ₂`, then `θ (v ⊗ w) = c · θ₁ v · θ₂ w` with `‖c‖ = 1`: the summation formula
+of `θ` at `v ⊗ w` is the product of those of `θ₁` at `v` and `θ₂` at `w`. -/
+theorem exists_norm_eq_one_apply_tmul [LocallyCompactSpace W] [T2Space W]
+    [CompactSpace (W ⧸ φ.range)] [OpensMeasurableSpace (W ⧸ φ.range)]
+    [MeasurableAdd (W ⧸ φ.range)] [IsProbabilityMeasure ν] [ν.IsAddRightInvariant]
+    (hθ : IsThetaFunctional φ ν θ) (hφ : β.IsSelfDualLattice φ) (ψ : I₁ × I₂ ≃ I)
+    (hψ : ∀ p, φ (ψ p) = S.equiv (φ₁ p.1, φ₂ p.2))
+    (hφ₁ : β₁.IsSelfDualLattice φ₁) (hφ₂ : β₂.IsSelfDualLattice φ₂)
+    (hθ₁ : IsThetaFunctional φ₁ ν₁ θ₁) (hθ₂ : IsThetaFunctional φ₂ ν₂ θ₂) :
+    ∃ c : ℂ, ‖c‖ = 1 ∧ ∀ v w, θ (S.tmul μ v w) = c * θ₁ v * θ₂ w := by
+  obtain ⟨c, -, hc⟩ := hθ.exists_apply_tmul S (fun γ ↦ ⟨ψ (γ, 0), by rw [hψ, map_zero]⟩)
+    (fun γ ↦ ⟨ψ (0, γ), by rw [hψ, map_zero]⟩) hφ₁ hφ₂ hθ₁ hθ₂
+  refine ⟨c, ?_, hc⟩
+  obtain ⟨v, hv⟩ : ∃ v, θ₁ v ≠ 0 := by
+    by_contra! h
+    exact hθ₁.ne_zero (ContinuousLinearMap.ext h)
+  obtain ⟨w, hw⟩ : ∃ w, θ₂ w ≠ 0 := by
+    by_contra! h
+    exact hθ₂.ne_zero (ContinuousLinearMap.ext h)
+  -- Read over `Λ₁ × Λ₂`, the summation formula of `θ` at `v ⊗ w` is a product of two series.
+  have h := (ψ.hasSum_iff.2 (hθ.hasSum_innerSL hφ (S.tmul μ v w) (S.tmul μ v w))).tsum_eq
+  simp_rw [Function.comp_apply, hψ, S.heisenbergRep_tmul (μ₁ := μ₁) (μ₂ := μ₂),
+    S.equiv.symm_apply_apply, S.innerSL_tmul] at h
+  rw [← tsum_mul_tsum_of_summable_norm (summable_norm_innerSL hφ₁.finite_preimage v v)
+    (summable_norm_innerSL hφ₂.finite_preimage w w), (hθ₁.hasSum_innerSL hφ₁ v v).tsum_eq,
+    (hθ₂.hasSum_innerSL hφ₂ w w).tsum_eq, hc] at h
+  have hcc : c * conj c = 1 := by
+    refine mul_right_cancel₀ (b := θ₁ v * conj (θ₁ v) * (θ₂ w * conj (θ₂ w))) (by simp [hv, hw]) ?_
+    rw [map_mul, map_mul] at h
+    linear_combination -h
+  rw [Complex.mul_conj'] at hcc
+  exact (pow_eq_one_iff_of_nonneg (norm_nonneg c) two_ne_zero).1 (by exact_mod_cast hcc)
 
 end IsThetaFunctional
 
