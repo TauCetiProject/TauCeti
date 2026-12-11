@@ -10,7 +10,7 @@ public import TauCeti.CategoryTheory.ObjectProperty.Extensions
 public import TauCeti.CategoryTheory.ObjectProperty.Resolving.Abelian
 
 import TauCeti.Algebra.Homology.Ext.Equivalence
-import TauCeti.Order.WithBot
+import TauCeti.Data.ENat.Monoid
 
 /-!
 # Bounded projective dimension subcategories and small finitistic dimension
@@ -229,22 +229,6 @@ instance : (hasProjectiveDimensionLE C n).IsClosedUnderFiniteCoproducts :=
   have : HasFiniteBiproducts C := HasFiniteBiproducts.of_hasFiniteProducts
   isClosedUnderFiniteCoproducts_of_isClosedUnderExtensions _
 
-/-- In a short exact sequence, if the middle and right objects have projective dimension `≤ n`,
-then so does the left object. -/
-theorem hasProjectiveDimensionLE_X₁_of_shortExact {S : ShortComplex C} (hS : S.ShortExact)
-    (h₂ : HasProjectiveDimensionLE S.X₂ n) (h₃ : HasProjectiveDimensionLE S.X₃ n) :
-    HasProjectiveDimensionLE S.X₁ n :=
-  have := h₃
-  hS.hasProjectiveDimensionLT_X₁ (n + 1) h₂ inferInstance
-
-instance [EnoughProjectives C] : (hasProjectiveDimensionLE C n).IsARResolving where
-  exists_epi := exists_epi_of_contains_projectives _ fun X _ ↦
-    (hasProjectiveDimensionLE_iff n _).2 <|
-      hasProjectiveDimensionLT_of_ge X 1 (n + 1) (Nat.succ_le_succ (Nat.zero_le n))
-  prop_X₁_of_shortExact hS h₂ h₃ := (hasProjectiveDimensionLE_iff n _).2 <|
-    hasProjectiveDimensionLE_X₁_of_shortExact n hS
-      ((hasProjectiveDimensionLE_iff n _).1 h₂) ((hasProjectiveDimensionLE_iff n _).1 h₃)
-
 end ClosureProjectiveLE
 
 section ClosureFiniteProjective
@@ -285,25 +269,31 @@ open CategoryTheory.ObjectProperty
 
 variable {C : Type*} [Category* C] [Abelian C]
 
+/-- In a short exact sequence, if the middle and right objects have projective dimension `≤ n`,
+then so does the left object. -/
+theorem hasProjectiveDimensionLE_X₁ {S : ShortComplex C} (hS : S.ShortExact) (n : ℕ)
+    (h₂ : HasProjectiveDimensionLE S.X₂ n) (h₃ : HasProjectiveDimensionLE S.X₃ n) :
+    HasProjectiveDimensionLE S.X₁ n :=
+  have := h₃
+  hS.hasProjectiveDimensionLT_X₁ (n + 1) h₂ inferInstance
+
+/-- In a short exact sequence, if the left and middle objects have injective dimension `≤ n`,
+then so does the right object. -/
+theorem hasInjectiveDimensionLE_X₃ {S : ShortComplex C} (hS : S.ShortExact) (n : ℕ)
+    (h₁ : HasInjectiveDimensionLE S.X₁ n) (h₂ : HasInjectiveDimensionLE S.X₂ n) :
+    HasInjectiveDimensionLE S.X₃ n :=
+  have := h₁
+  hS.hasInjectiveDimensionLT_X₃ (n + 1) h₂ inferInstance
+
 /-- In a short exact sequence, if the middle and right objects have finite projective dimension,
 then so does the left object. -/
 theorem hasFiniteProjectiveDimension_X₁ {S : ShortComplex C} (hS : S.ShortExact)
     (h₂ : hasFiniteProjectiveDimension C S.X₂) (h₃ : hasFiniteProjectiveDimension C S.X₃) :
     hasFiniteProjectiveDimension C S.X₁ := by
-  obtain ⟨n₂, hn₂⟩ := (hasFiniteProjectiveDimension_iff_exists S.X₂).1 h₂
-  obtain ⟨n₃, hn₃⟩ := (hasFiniteProjectiveDimension_iff_exists S.X₃).1 h₃
-  let n := max n₂ n₃
-  have h₂' : HasProjectiveDimensionLE S.X₂ n :=
-    (hasProjectiveDimensionLE_iff n S.X₂).1 <|
-      hasProjectiveDimensionLE_mono (le_max_left n₂ n₃) _
-        ((hasProjectiveDimensionLE_iff n₂ S.X₂).2 hn₂)
-  have h₃' : HasProjectiveDimensionLE S.X₃ n :=
-    (hasProjectiveDimensionLE_iff n S.X₃).1 <|
-      hasProjectiveDimensionLE_mono (le_max_right n₂ n₃) _
-        ((hasProjectiveDimensionLE_iff n₃ S.X₃).2 hn₃)
-  exact hasProjectiveDimensionLE_le_hasFiniteProjectiveDimension n _
-    ((hasProjectiveDimensionLE_iff n S.X₁).2
-      (hasProjectiveDimensionLE_X₁_of_shortExact n hS h₂' h₃'))
+  rw [hasFiniteProjectiveDimension_iff] at h₂ h₃ ⊢
+  exact (WithBot.le_self_add (by simp : (1 : WithBot ℕ∞) ≠ ⊥) _).trans_lt
+    (hS.projectiveDimension_X₁_succ_le_sup.trans_lt
+      (sup_lt_iff.2 ⟨ENat.WithBot.add_lt_top_of_lt_top h₂ (by decide), h₃⟩))
 
 /-- In a short exact sequence, if the left and middle objects have finite projective dimension,
 then so does the right object. -/
@@ -317,6 +307,14 @@ end CategoryTheory.ShortComplex.ShortExact
 namespace CategoryTheory.ObjectProperty
 
 variable {C : Type*} [Category* C] [Abelian C]
+
+instance (n : ℕ) [EnoughProjectives C] : (hasProjectiveDimensionLE C n).IsARResolving where
+  exists_epi := exists_epi_of_contains_projectives _ fun X _ ↦
+    (hasProjectiveDimensionLE_iff n _).2 <|
+      hasProjectiveDimensionLT_of_ge X 1 (n + 1) (Nat.succ_le_succ (Nat.zero_le n))
+  prop_X₁_of_shortExact hS h₂ h₃ := (hasProjectiveDimensionLE_iff n _).2 <|
+    hS.hasProjectiveDimensionLE_X₁ n
+      ((hasProjectiveDimensionLE_iff n _).1 h₂) ((hasProjectiveDimensionLE_iff n _).1 h₃)
 
 instance [EnoughProjectives C] : (hasFiniteProjectiveDimension C).IsARResolving where
   exists_epi := exists_epi_of_contains_projectives _ fun X _ ↦
@@ -353,14 +351,6 @@ instance : (hasInjectiveDimensionLE C n).IsClosedUnderBinaryCoproducts :=
 instance : (hasInjectiveDimensionLE C n).IsClosedUnderFiniteCoproducts :=
   have : HasFiniteBiproducts C := HasFiniteBiproducts.of_hasFiniteProducts
   isClosedUnderFiniteCoproducts_of_isClosedUnderExtensions _
-
-/-- In a short exact sequence, if the left and middle objects have injective dimension `≤ n`,
-then so does the right object. -/
-theorem hasInjectiveDimensionLE_X₃_of_shortExact {S : ShortComplex C} (hS : S.ShortExact)
-    (h₁ : HasInjectiveDimensionLE S.X₁ n) (h₂ : HasInjectiveDimensionLE S.X₂ n) :
-    HasInjectiveDimensionLE S.X₃ n :=
-  have := h₁
-  hS.hasInjectiveDimensionLT_X₃ (n + 1) h₂ inferInstance
 
 instance [EnoughInjectives C] : (hasInjectiveDimensionLE C n).IsARCoresolving := by
   unfold IsARCoresolving

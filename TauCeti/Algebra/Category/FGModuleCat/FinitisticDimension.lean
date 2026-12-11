@@ -41,7 +41,7 @@ namespace TauCeti
 `A`-modules of finite injective dimension equals the small finitistic dimension of
 `FGModuleCat Aᵐᵒᵖ`, deduced from Matlis duality with respect to an injective hull `E` of
 `R ⧸ J(R)`. -/
-theorem IsInjectiveEnvelope.iSup_injectiveDimension_fgModuleCat_eq
+theorem IsInjectiveEnvelope.iSup_injectiveDimension_eq_finitisticDimension_mulOpposite
     {R : Type u} [CommRing R] [IsArtinianRing R]
     {E : Type v} [AddCommGroup E] [Module R E] [Small.{v} R]
     {f : R ⧸ Ring.jacobson R →ₗ[R] E} (hf : IsInjectiveEnvelope f)
@@ -58,7 +58,7 @@ theorem IsInjectiveEnvelope.iSup_injectiveDimension_fgModuleCat_eq
 /-- Over an Artin `R`-algebra `A`, the supremum of injective dimensions of finitely generated left
 `A`-modules of finite injective dimension equals the small finitistic dimension of
 `FGModuleCat Aᵐᵒᵖ`. -/
-theorem FGModuleCat.iSup_injectiveDimension_eq_finitisticDimension_op
+theorem FGModuleCat.iSup_injectiveDimension_eq_finitisticDimension_mulOpposite
     (R : Type u) [CommRing R] [IsArtinianRing R]
     (A : Type t) [Ring A] [Algebra R A] [Module.Finite R A] :
     letI : IsArtinianRing A := IsArtinianRing.of_finite R A
@@ -66,6 +66,6 @@ theorem FGModuleCat.iSup_injectiveDimension_eq_finitisticDimension_op
     (⨆ (X : FGModuleCat.{max u v} A) (_ : injectiveDimension X < ⊤), injectiveDimension X) =
       finitisticDimension (FGModuleCat.{max u v} Aᵐᵒᵖ) := by
   obtain ⟨E, _, _, f, hf, -⟩ := exists_isInjectiveEnvelope_quotient_jacobson.{u, max u v} R
-  exact hf.iSup_injectiveDimension_fgModuleCat_eq
+  exact hf.iSup_injectiveDimension_eq_finitisticDimension_mulOpposite
 
 end TauCeti
