@@ -8,9 +8,7 @@ module
 public import TauCeti.Analysis.PDE.Incompressible.NavierStokesHsSolution
 public import TauCeti.Analysis.PDE.Incompressible.Truncated.Convergence
 import TauCeti.Analysis.Calculus.UniformLimitsDeriv.Deriv
-import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.InnerProductSpace.Complexification.Conj
-import TauCeti.Analysis.PDE.Incompressible.Solenoidal
 import TauCeti.Analysis.Sobolev.BesselPotential.Distribution
 import TauCeti.Analysis.Sobolev.BesselPotential.Ehrling
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Bounds

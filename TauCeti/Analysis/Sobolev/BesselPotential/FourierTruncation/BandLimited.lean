@@ -89,11 +89,13 @@ theorem truncationCLM_eq_of_le {M N : ℝ} (h : M ≤ N) {u : H^{s}(E, F)}
 /-! ### Truncations and inclusions -/
 
 /-- The truncations commute with the inclusions: `P_N : Hᵗ → Hʳ` factors through `Hˢ`. -/
+@[simp]
 theorem inclusion_truncationCLM (h : r ≤ s) (N : ℝ) (u : H^{t}(E, F)) :
     inclusion h (truncationCLM N s t u) = truncationCLM N r t u :=
   ext (by rw [toDistr_inclusion]; exact toDistr_truncationCLM_eq_of_toDistr_eq N rfl)
 
 /-- The truncations commute with the inclusions: `P_N : Hᵗ → Hʳ` restricts `P_N : Hˢ → Hʳ`. -/
+@[simp]
 theorem truncationCLM_inclusion (h : s ≤ t) (N : ℝ) (u : H^{t}(E, F)) :
     truncationCLM N r s (inclusion h u) = truncationCLM N r t u :=
   ext (toDistr_truncationCLM_eq_of_toDistr_eq N (toDistr_inclusion h u))
