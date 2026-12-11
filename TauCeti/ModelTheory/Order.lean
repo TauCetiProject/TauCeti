@@ -7,10 +7,10 @@ module
 
 public import Mathlib.ModelTheory.Order
 import Mathlib.ModelTheory.Skolem
-import Mathlib.ModelTheory.Ultraproducts
 import Mathlib.Order.Filter.AtTopBot.Basic
 import Mathlib.Order.Filter.Ultrafilter.Basic
 import Mathlib.Order.OrderIsoNat
+import TauCeti.ModelTheory.Ultrapower
 
 /-!
 # Ordered structures from the order of a type, and non-well-founded models
@@ -95,8 +95,7 @@ theorem exists_elementarilyEquivalent_not_wellFoundedLT (L : Language.{u, v}) [L
     · exact ⟨fun i _ => f i, fun i => .of_forall fun _ => hf (Nat.lt_succ_self i)⟩
   let u := hyperfilter ℕ
   let P := (u : Filter ℕ).Product fun _ => M
-  have hMP : M ≅[L] P := elementarilyEquivalent_iff.mpr fun φ => by
-    simp [P, Ultraproduct.sentence_realize]
+  have hMP : M ≅[L] P := (Ultraproduct.diagonal L u M).elementarilyEquivalent
   have : P ⊨ L.linearOrderTheory := hMP.theory_model
   let : LinearOrder P := L.linearOrderOfModels P
   let a : ℕ → P := fun i => (x i : P)
