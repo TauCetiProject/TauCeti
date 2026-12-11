@@ -64,7 +64,7 @@ variable {R : Type*} [CommRing R] (W' : Projective R)
 
 private theorem irrelevant_ne_bot [Nontrivial R] : HomogeneousIdeal.irrelevant W'.grading ≠ ⊥ :=
   -- the irrelevant ideal contains `Y`, which is nonzero since it is `1` at the point `[0 : 1 : 0]`
-  mt (HomogeneousIdeal.eq_bot_iff _).mp <| (Submodule.ne_bot_iff _).mpr
+  mt HomogeneousIdeal.toIdeal_eq_bot.mpr <| (Submodule.ne_bot_iff _).mpr
     ⟨W'.coord 1, HomogeneousIdeal.mem_irrelevant_of_mem _ one_pos (W'.coord_mem_grading 1),
       ne_zero_of_map (f := W'.evalZero) (by simp)⟩
 

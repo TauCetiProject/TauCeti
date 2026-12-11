@@ -287,7 +287,7 @@ theorem coe_twoPiHermiteSchwartzMap (n : ℕ) :
 theorem toLp_twoPiHermiteSchwartzMap (n : ℕ) :
     (twoPiHermiteSchwartzMap n).toLp 2 = twoPiHermiteFunctionLp ℂ n := by
   refine Lp.ext ?_
-  filter_upwards [(twoPiHermiteSchwartzMap n).coeFn_toLp 2 volume,
+  filter_upwards [(twoPiHermiteSchwartzMap n).coeFn_toLp two_ne_zero volume,
     coeFn_twoPiHermiteFunctionLp (𝕜 := ℂ) n] with x hx hy
   rw [hx, hy, twoPiHermiteSchwartzMap_apply]
   simp

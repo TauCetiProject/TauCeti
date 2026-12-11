@@ -592,7 +592,7 @@ the inverse would return `χ` instead. -/
 noncomputable def dualOfCharacterIso (χ : Γ →ₜ* Aˣ) : Iso (ofCharacter χ).dual (ofCharacter χ⁻¹) :=
   Iso.ofEquiv (.mk (LinearMap.ringLmapEquivSelf A A A) fun g => LinearMap.ext fun ψ => by
     simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.ringLmapEquivSelf_apply,
-      coe_toRepresentation, dual_apply_apply, ofCharacter_apply, ContinuousMonoidHom.inv_apply,
+      coe_toRepresentation, dual_apply_apply, ofCharacter_apply, inv_apply,
       map_inv, ← smul_eq_mul, map_smul])
 
 @[simp]

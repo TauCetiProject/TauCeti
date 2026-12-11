@@ -367,12 +367,13 @@ theorem exists_map_eq_of_mem_isometryMatrices_map (hf : Function.Surjective f)
     ⟨of fun i j => (hf (Y i j)).choose, by ext i j; exact (hf (Y i j)).choose_spec⟩
   let := h2.invertible
   have hE : ∀ i j, (A - Mᵀ * A * M) i j ∈ RingHom.ker f := by
-    rw [forall_mem_ker_iff_map_eq_zero, Matrix.map_sub f (map_sub f), Matrix.map_mul,
-      Matrix.map_mul, transpose_map, mem_isometryMatrices.mp hY, sub_self]
+    refine (forall_mem_ker_iff_map_eq_zero (f := f)).mpr ?_
+    rw [Matrix.map_sub f (map_sub f), Matrix.map_mul, Matrix.map_mul, transpose_map,
+      mem_isometryMatrices.mp hY, sub_self]
   obtain ⟨hX, hZ⟩ := mul_one_add_mem_isometryMatrices_of_sq_eq_bot hker hA hdet hE
   refine ⟨_, hX, ?_⟩
   rw [Matrix.map_mul, Matrix.map_add f (map_add f), Matrix.map_one f f.map_zero f.map_one,
-    forall_mem_ker_iff_map_eq_zero.mp hZ, add_zero, mul_one]
+    (forall_mem_ker_iff_map_eq_zero (f := f)).mp hZ, add_zero, mul_one]
 
 /-- **The solutions congruent to a given one modulo a square-zero ideal form a torsor under the
 skew-symmetric matrices with entries in the ideal.** Let `A` be symmetric with unit determinant

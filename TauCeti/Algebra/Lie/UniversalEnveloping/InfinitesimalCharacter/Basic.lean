@@ -154,7 +154,9 @@ variable (R L M) in
 some power of the ideal `ker χ` of `Z(U(L))`. The power may depend on the vector. -/
 noncomputable def generalizedCharacter (χ : Subalgebra.center R U →ₐ[R] R) :
     LieSubmodule R L M where
-  carrier := {m | ∃ n : ℕ, ∀ z ∈ RingHom.ker χ ^ n, centralAction R L M z m = 0}
+  carrier :=
+    {m | ∃ n : ℕ, ∀ z ∈ RingHom.ker (χ : Subalgebra.center R U →+* R) ^ n,
+      centralAction R L M z m = 0}
   add_mem' := by
     rintro m₁ m₂ ⟨n₁, h₁⟩ ⟨n₂, h₂⟩
     refine ⟨max n₁ n₂, fun z hz => ?_⟩
@@ -173,7 +175,8 @@ annihilates it. -/
 @[simp]
 theorem mem_generalizedCharacter {χ : Subalgebra.center R U →ₐ[R] R} {m : M} :
     m ∈ generalizedCharacter R L M χ ↔
-      ∃ n : ℕ, ∀ z ∈ RingHom.ker χ ^ n, centralAction R L M z m = 0 :=
+      ∃ n : ℕ, ∀ z ∈ RingHom.ker (χ : Subalgebra.center R U →+* R) ^ n,
+        centralAction R L M z m = 0 :=
   Iff.rfl
 
 /-- **An infinitesimal character is a generalized character**: an eigenvector of the centre for
@@ -182,7 +185,7 @@ theorem centerEigenspace_le_generalizedCharacter (χ : Subalgebra.center R U →
     centerEigenspace R L M χ ≤ generalizedCharacter R L M χ := by
   intro m hm
   refine ⟨1, fun z hz => ?_⟩
-  rw [pow_one, RingHom.mem_ker] at hz
+  rw [pow_one, RingHom.mem_ker, RingHom.coe_coe] at hz
   rw [centralAction_apply, mem_centerEigenspace.mp hm z, hz, zero_smul]
 
 /-- A homomorphism of Lie modules carries the generalized `χ`-eigenspace into the generalized
@@ -200,7 +203,8 @@ variable (R L M) in
 of the ideal `ker χ` of `Z(U(L))`. The power may depend on the vector, as for a direct sum of
 Jordan blocks of unbounded size. -/
 def IsGeneralizedCharacterFinite (χ : Subalgebra.center R U →ₐ[R] R) : Prop :=
-  ∀ m : M, ∃ n : ℕ, ∀ z ∈ RingHom.ker χ ^ n, centralAction R L M z m = 0
+  ∀ m : M, ∃ n : ℕ, ∀ z ∈ RingHom.ker (χ : Subalgebra.center R U →+* R) ^ n,
+    centralAction R L M z m = 0
 
 /-- A module is generalized `χ`-finite exactly when its generalized `χ`-eigenspace is
 everything. -/
@@ -220,7 +224,7 @@ theorem isGeneralizedCharacterFinite_of_centerEigenspace_eq_top
 /-- **Uniform annihilation implies generalized `χ`-finiteness**: if one power of `ker χ`
 annihilates the whole module, every vector is annihilated by a power of `ker χ`. -/
 theorem isGeneralizedCharacterFinite_of_pow {χ : Subalgebra.center R U →ₐ[R] R} (n : ℕ)
-    (h : ∀ z ∈ RingHom.ker χ ^ n, centralAction R L M z = 0) :
+    (h : ∀ z ∈ RingHom.ker (χ : Subalgebra.center R U →+* R) ^ n, centralAction R L M z = 0) :
     IsGeneralizedCharacterFinite R L M χ :=
   fun m => ⟨n, fun z hz => by rw [h z hz, LinearMap.zero_apply]⟩
 
@@ -319,15 +323,21 @@ theorem centerEigenspace_dual_eq_top {χ : Subalgebra.center R U →ₐ[R] R}
 `(ker (dualCharacter χ))ⁿ` annihilates the dual module. Generalized `χ`-finiteness with a power
 depending on the vector does not dualize in this way, since a functional sees every vector. -/
 theorem centralAction_dual_eq_zero_of_mem_pow {χ : Subalgebra.center R U →ₐ[R] R} {n : ℕ}
-    (h : ∀ z ∈ RingHom.ker χ ^ n, centralAction R L M z = 0) {z : Subalgebra.center R U}
-    (hz : z ∈ RingHom.ker (dualCharacter χ) ^ n) :
+    (h : ∀ z ∈ RingHom.ker (χ : Subalgebra.center R U →+* R) ^ n, centralAction R L M z = 0)
+    {z : Subalgebra.center R U}
+    (hz : z ∈ RingHom.ker (dualCharacter χ : Subalgebra.center R U →+* R) ^ n) :
     centralAction R L (Dual R M) z = 0 := by
-  have hle : Ideal.map (_root_.UniversalEnvelopingAlgebra.centerAntipode R)
-      (RingHom.ker (dualCharacter χ)) ≤ RingHom.ker χ := by
+  have hle : Ideal.map (_root_.UniversalEnvelopingAlgebra.centerAntipode R (L := L) :
+        Subalgebra.center R U →+* Subalgebra.center R U)
+      (RingHom.ker (dualCharacter χ : Subalgebra.center R U →+* R)) ≤
+        RingHom.ker (χ : Subalgebra.center R U →+* R) := by
     rw [Ideal.map_le_iff_le_comap]
     intro w hw
-    rwa [Ideal.mem_comap, RingHom.mem_ker, ← dualCharacter_apply, ← RingHom.mem_ker]
-  have hmem : _root_.UniversalEnvelopingAlgebra.centerAntipode R z ∈ RingHom.ker χ ^ n := by
+    rw [RingHom.mem_ker, RingHom.coe_coe] at hw
+    rwa [Ideal.mem_comap, RingHom.mem_ker, RingHom.coe_coe, RingHom.coe_coe,
+      ← dualCharacter_apply]
+  have hmem : _root_.UniversalEnvelopingAlgebra.centerAntipode R z ∈
+      RingHom.ker (χ : Subalgebra.center R U →+* R) ^ n := by
     refine Ideal.pow_right_mono hle n ?_
     rw [← Ideal.map_pow]
     exact Ideal.mem_map_of_mem _ hz

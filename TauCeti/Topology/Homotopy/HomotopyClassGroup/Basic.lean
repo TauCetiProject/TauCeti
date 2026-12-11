@@ -249,7 +249,8 @@ variable (G) in
 /-- **Evaluation at a point**: the homomorphism `[X, G] →* π₀(G)` sending the class of `f` to the
 path component of `f q`. It is well defined because a homotopy moves `f q` along a path. -/
 def eval (q : X) : HomotopyClassGroup X G →* G ⧸ Subgroup.pathComponentOne G :=
-  lift ((QuotientGroup.mk' _).comp ((Pi.evalMonoidHom (fun _ ↦ G) q).comp coeFnMonoidHom))
+  lift ((QuotientGroup.mk' _).comp
+    ((Pi.evalMonoidHom (fun _ ↦ G) q).comp (FunLike.coeMonoidHom C(X, G) X (fun _ ↦ G))))
     fun _ ⟨F⟩ ↦ QuotientGroup.mk_eq_one_iff_joined_pathComponentOne.2 ⟨F.evalAt q⟩
 
 @[simp]

@@ -53,7 +53,7 @@ theorem exists_le_one_and_residue_eq_pow {τ : L → L} (hτ : ∀ x, v x ≤ 1 
         residue v.valuationSubring ⟨z, (v.mem_valuationSubring_iff z).mpr hz⟩ ^ q := by
   have hzq : v (z ^ q) ≤ 1 := by
     rw [map_pow]
-    exact pow_le_one' hz _
+    exact pow_le_one hz _
   have hτz : v (τ z) ≤ 1 := by
     rw [← sub_add_cancel (τ z) (z ^ q)]
     exact v.map_add_le (hτ z hz).le hzq

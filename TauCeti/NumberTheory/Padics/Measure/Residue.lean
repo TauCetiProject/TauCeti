@@ -78,9 +78,9 @@ theorem restrictResidue_comp (n : ℕ) (a b : ZMod (p ^ n)) (μ : D(ℤ_[p], R))
     ext x
     split_ifs with hab
     · subst b
-      simp only [ContinuousMap.mul_apply, fiberIndicator_apply, coe_mk]
+      simp only [_root_.mul_apply, fiberIndicator_apply, coe_mk]
       split_ifs <;> simp_all
-    · simp only [ContinuousMap.zero_apply, ContinuousMap.mul_apply, fiberIndicator_apply,
+    · simp only [_root_.zero_apply, _root_.mul_apply, fiberIndicator_apply,
         coe_mk]
       split_ifs <;> simp_all
   rw [restrictResidue, restrictResidue, ← weight_mul, hmul]
@@ -138,7 +138,7 @@ theorem restrictResidue_refinement {m n : ℕ} (hmn : m ≤ n) (a : ZMod (p ^ m)
         ZMod.castHom (pow_dvd_pow p hmn) (ZMod (p ^ m)) b = a),
         fiberIndicator ⟨PadicInt.toZModPow n, PadicInt.continuous_toZModPow n⟩ b * f := by
     ext x
-    simp only [ContinuousMap.sum_apply, ContinuousMap.mul_apply, fiberIndicator_apply,
+    simp only [_root_.sum_apply, _root_.mul_apply, fiberIndicator_apply,
       coe_mk, ite_mul, one_mul, zero_mul, Finset.sum_ite_eq, Finset.mem_filter,
       Finset.mem_univ, true_and]
     rw [ZMod.castHom_apply, PadicInt.cast_toZModPow m n hmn x]

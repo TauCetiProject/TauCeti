@@ -297,7 +297,8 @@ private theorem memLp_gradient_and_eLpNorm_le_of_tendsto {p : ℝ≥0∞}
     convert h using 2
     exact (eLpNorm_congr_ae hgradu).symm
   have hXfin : X ≠ ⊤ :=
-    ((eLpNorm_mono_measure _ (Measure.restrict_mono hB le_rfl)).trans_lt (Lp.memLp _)).ne
+    ((eLpNorm_mono_measure _ (Measure.restrict_mono hB le_rfl)).trans_lt
+      (Lp.memLp _).eLpNorm_lt_top).ne
   -- Along a subsequence the gradients converge almost everywhere; Fatou's lemma concludes.
   obtain ⟨ns, hns, hae⟩ := (tendstoInMeasure_of_tendsto_Lp hgrad).exists_seq_tendsto_ae
   have hlim := eLpNorm_ball_half_le_of_tendsto (p := p) hR (fun j => hρR (ns j))
@@ -314,8 +315,11 @@ private theorem memLp_gradient_and_eLpNorm_le_of_tendsto {p : ℝ≥0∞}
       exact le_mul_of_one_le_left zero_le (one_le_pow₀ one_le_two)
     · push_cast
       ring
-  exact ⟨hle.trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top (ENNReal.add_lt_top.2
-    ⟨hΓ.lt_top, ENNReal.mul_lt_top hV.lt_top hXfin.lt_top⟩)), hle⟩
+  have : IsFiniteMeasure (volume.restrict (ball x₀ (R / 2))) :=
+    isFiniteMeasure_restrict.2 measure_ball_lt_top.ne
+  exact ⟨memLp_iff_eLpNorm_of_isFiniteMeasure.2 (hle.trans_lt (ENNReal.mul_lt_top
+    ENNReal.coe_lt_top (ENNReal.add_lt_top.2 ⟨hΓ.lt_top, ENNReal.mul_lt_top hV.lt_top
+      hXfin.lt_top⟩))), hle⟩
 
 end Limit
 
@@ -393,8 +397,9 @@ theorem exists_memLp_gradient_ball_and_eLpNorm_le_of_vmoModulus_le {p : ℝ≥0�
         (div_pos hδ₀ hK).le hη (φ k) (hφ2 k) (ContDiffBump.rOut_shrinking_le hr₀ k) c hr hrr).imp
           fun A hA => ⟨hA.1, hA.2.trans_eq (by simp only [K, d]; field_simp)⟩)
       (by linarith [hρk.1]) (by linarith [hρk.2]) (ball_subset_ball hρk.2.le) (uk k) (Gk k)
-      (hukφ k) hreg.1 hreg.2 ((eLpNorm_mono_measure _ Measure.restrict_le_self).trans_lt
-        ((hGkp k).trans_lt hG))).trans ?_
+      (hukφ k) hreg.1 hreg.2 ((memLp_iff_eLpNorm_of_ne_zero (zero_lt_two.trans hp).ne').2
+        ((eLpNorm_mono_measure _ Measure.restrict_le_self).trans_lt
+          ((hGkp k).trans_lt hG.eLpNorm_lt_top)))).trans ?_
     gcongr
     · exact (eLpNorm_mono_measure _ Measure.restrict_le_self).trans (hGkp k)
     · have hp2 : 2 ≤ p.toReal := (ENNReal.ofReal_le_iff_le_toReal hp_top).1 (by simpa using hp.le)
@@ -402,7 +407,7 @@ theorem exists_memLp_gradient_ball_and_eLpNorm_le_of_vmoModulus_le {p : ℝ≥0�
         (by linarith [inv_nonneg.2 (zero_le_two.trans hp2)]) (by linarith [inv_anti₀ two_pos hp2])
     · exact hρk.2.le
   exact memLp_gradient_and_eLpNorm_le_of_tendsto hR.le hball u hconv (fun k => (hρ k).2.le)
-    hρlim C₀ d hG.ne (ENNReal.rpow_ne_top_of_ne_zero (measure_ball_pos volume x₀ hR).ne'
+    hρlim C₀ d hG.eLpNorm_ne_top (ENNReal.rpow_ne_top_of_ne_zero (measure_ball_pos volume x₀ hR).ne'
       measure_ball_lt_top.ne) hbound
 
 /-- **Interior `W^{1,p}` regularity for coefficients of vanishing mean oscillation.** Let

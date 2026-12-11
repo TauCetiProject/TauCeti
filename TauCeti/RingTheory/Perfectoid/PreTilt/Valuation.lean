@@ -91,7 +91,7 @@ private theorem map_untilt_add_le (v : Valuation A Γ₀)
     exact hn _
   rw [← hval, map_pow, ← PreTilt.untilt_iterate_frobeniusEquiv_symm_pow x n,
     ← PreTilt.untilt_iterate_frobeniusEquiv_symm_pow y n, map_pow, map_pow, ← max_pow]
-  exact pow_le_pow_left' (v.map_add _ _) _
+  exact pow_le_pow_left (v.map_add _ _) _
 
 /-- **The tilt of a valuation.** A valuation `v` on a `p`-adically complete ring `A` that is
 continuous for the `p`-adic topology (for every `b` with `v b ≠ 0` some `n` has

@@ -65,7 +65,7 @@ def compactlySupportedIdeal : Ideal (LocallyConstant X R) where
   add_mem' hf hg := hf.add hg
   zero_mem' := HasCompactSupport.zero
   smul_mem' c _ hf := by
-    rw [Set.mem_ofPred_eq, smul_eq_mul, coe_mul]
+    rw [Set.mem_ofPred_eq, smul_eq_mul, FunLike.coe_mul]
     exact hf.mul_left
 
 @[simp]

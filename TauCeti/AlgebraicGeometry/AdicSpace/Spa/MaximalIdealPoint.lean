@@ -188,7 +188,7 @@ theorem maximalIdealPoint_vle_algebraMap_iff (h𝔪 : IsClosed (𝔪 : Set A)) (
 of a `K`-algebra map `ψ : A → K`, the classical point at `𝔪` compares `a` and `b` as the norm
 compares `ψ a` and `ψ b`. -/
 theorem maximalIdealPoint_vle_iff_of_ker_eq (h𝔪 : IsClosed (𝔪 : Set A)) (ψ : A →ₐ[K] K)
-    (hψ : RingHom.ker ψ = 𝔪) (a b : A) :
+    (hψ : RingHom.ker (ψ : A →+* K) = 𝔪) (a b : A) :
     (maximalIdealPoint K 𝔪 h𝔪).val.toValuativeRel.vle a b ↔ ‖ψ a‖ ≤ ‖ψ b‖ := by
   -- every `a` has the residue of the scalar `ψ a`, since `a - ψ a` lies in `ker ψ = 𝔪`
   have hmk (a : A) : Ideal.Quotient.mk 𝔪 a = algebraMap K (A ⧸ 𝔪) (ψ a) := by

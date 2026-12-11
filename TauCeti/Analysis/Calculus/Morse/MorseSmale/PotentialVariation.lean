@@ -191,7 +191,7 @@ theorem inner_gradient_comp_eq_zero_of_memLp (hf : ContDiff ℝ 2 f)
         rw [Real.norm_eq_abs, mul_comm]
         exact (abs_real_inner_le_norm _ _).trans
           (mul_le_mul_of_nonneg_left (hC t) (norm_nonneg _)))
-  rw [hconst, memLp_const_iff two_ne_zero ENNReal.ofNat_ne_top, Real.volume_univ] at hmem
+  rw [hconst, memLp_const_iff ENNReal.ofNat_ne_top, Real.volume_univ] at hmem
   simpa using hmem
 
 /-! ### A potential variation pairing positively with a normal path -/

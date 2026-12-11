@@ -176,9 +176,9 @@ theorem continuousOn_iteratedFDeriv_transport (a : HomogeneousSymbol E E V W m) 
     rwa [← hu, ← mul_apply_eq_comp, Units.inv_mul, one_apply_eq_self, map_zero] at h
   -- Composition of `ℂ`-linear maps, viewed as a continuous `ℝ`-bilinear map, is smooth.
   have hU : ContDiffOn ℝ ∞ U (s ×ˢ t) :=
-    (((ContinuousLinearMap.compL ℂ V W W).bilinearRestrictScalars ℝ).isBoundedBilinearMap.contDiff
+    (((ContinuousLinearMap.compL ℂ V W W).bilinearRestrictScalars ℝ ℝ).isBoundedBilinearMap.contDiff
       (n := ∞)).comp_contDiffOn (contDiff_fst.snd.fst.contDiffOn.prodMk
-      ((((ContinuousLinearMap.compL ℂ V V W).bilinearRestrictScalars ℝ).isBoundedBilinearMap
+      ((((ContinuousLinearMap.compL ℂ V V W).bilinearRestrictScalars ℝ ℝ).isBoundedBilinearMap
         |>.contDiff (n := ∞)).comp_contDiffOn (ha.prodMk contDiff_fst.snd.snd.contDiffOn)))
   refine ((hU.continuousOn_iteratedFDerivWithin_prod_right (hs.prod ht).uniqueDiffOn k
     (by simp)).comp (((continuous_symm_prodMk_adjointEquiv_prodMk hρ hσ hτ).comp

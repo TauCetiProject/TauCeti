@@ -90,7 +90,7 @@ theorem ringKrullDim_kernel_add_eq_of_flat [IsAlgClosed k]
       ext x
       rfl
     rw [hq] at h
-    simpa only [P, Bialgebra.AugmentationIdeal, RingHom.ker_coe_toRingHom] using h
+    simpa only [P, Bialgebra.AugmentationIdeal] using h
   rw [hmap] at hheight
   rw [HopfAlgebra.ringKrullDim_eq_height_augmentation (k := k),
     HopfAlgebra.ringKrullDim_eq_height_augmentation (k := k),

@@ -377,7 +377,7 @@ theorem exists_rowFiniteTwistedDifferential_eq_and_linearCombination_add_eq_of_a
     hX.bimoduleOf_symm_linearCombination_evaluatedChain_of_lt h hf hc hdense hθ K Γ hq hΓ v
   -- The cycle `1 ⊗ q`.
   have hs : D (Finsupp.single q 1) = 0 := DFunLike.coe_injective <| by
-    rw [hD, Finsupp.single_eq_pi_single,
+    rw [hD, Finsupp.coe_single,
       TwistingCocycle.twistedDifferential_single_one_of_forall_le (m := m)
         (loopChain_isDGAlgebra Y y₀ R) (fun z ↦ by
           rcases eq_or_ne z q with rfl | hz

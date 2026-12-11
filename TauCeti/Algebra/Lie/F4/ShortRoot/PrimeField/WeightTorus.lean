@@ -61,7 +61,8 @@ def weightTorusDefiningIdeal : HopfIdeal (ZMod 2) Q :=
 
 /-- The underlying ideal is the kernel of restriction to the weight torus. -/
 @[simp] theorem weightTorusDefiningIdeal_toIdeal :
-    weightTorusDefiningIdeal.toIdeal = RingHom.ker weightTorusRestriction.hom :=
+    weightTorusDefiningIdeal.toIdeal =
+      RingHom.ker (RingHomClass.toRingHom weightTorusRestriction.hom) :=
   HopfIdeal.kerOfSurjective_toIdeal _ _
 
 /-- The quotient by the torus ideal is canonically the coordinate algebra of the rank-four

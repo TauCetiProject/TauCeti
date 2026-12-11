@@ -90,7 +90,7 @@ theorem ideal_le_pow_of_comap_blowupToBase_le_pow {I J : X.IdealSheafData} {U : 
     apply e.idealComapOrderIso.symm.le_iff_le.mp
     have he : (e : B →+* Γ(Spec (.of B), ⊤)) = (Scheme.ΓSpecIso (.of B)).inv.hom :=
       Iso.commRingCatIsoToRingEquiv_toRingHom _
-    simpa only [RingEquiv.idealComapOrderIso_symm_apply, ← Ideal.map_coe e, he,
+    simpa only [RingEquiv.idealComapOrderIso_symm_apply, he,
       Ideal.map_pow] using hchart
   rw [Ideal.map_algebraMap_affineBlowup (S := Localization.Away a) ha,
     Ideal.span_singleton_pow] at hle
@@ -124,7 +124,7 @@ theorem natCast_le_stalkOrder_of_comap_blowupToBase_le_pow {I J : X.IdealSheafDa
   -- An element of the maximal ideal outside its square has order one.
   have hfield : ¬ IsField A := by
     rw [isField_iff_maximalIdeal_eq, ← map_ringEquiv_maximalIdeal e,
-      Ideal.map_eq_bot_iff_of_injective e.injective]
+      Ideal.map_eq_bot_iff_of_injective (f := RingHomClass.toRingHom e) e.injective]
     exact hp₀
   obtain ⟨a, ha, ha₂⟩ := exists_mem_notMem_of_lt ((maximalIdeal_sq_lt_maximalIdeal A).mpr hfield)
   have haReg : IsLeftRegular a := (IsRegular.of_ne_zero (a := a) fun h ↦ ha₂ (by

@@ -88,7 +88,8 @@ variable (A K L : Type*) {B : Type*} [Field K] [Field L] [Algebra K L] [CommRing
   [IsScalarTower A B L] [IsFractionRing B L] [MulSemiringAction Gal(L/K) B]
   [SMulDistribClass Gal(L/K) B L]
 
-variable (E 𝓞E : Type*) [Field E] [Algebra E L] [IsInertiaField K L P E] [CommRing 𝓞E]
+variable (E 𝓞E : Type*) [Field E] [Algebra E L]
+  [IsGaloisGroup (Ideal.inertia Gal(L/K) P) E L] [CommRing 𝓞E]
   [Algebra 𝓞E E] [IsFractionRing 𝓞E E] [Algebra 𝓞E B] [Algebra 𝓞E L] [IsScalarTower 𝓞E E L]
   [IsScalarTower 𝓞E B L]
 

@@ -286,8 +286,9 @@ theorem intersectionNumber_inv_mk_toInvertibleSheaf_eq_finsum_of_isClosedImmersi
   rw [intersectionNumber_inv_mk_toInvertibleSheaf_eq_finsum k ι hI hI']
   apply finsum_congr
   intro y
-  rw [← Scheme.Hom.ker_stalkMap_of_isClosedImmersion ι y,
-    Ideal.length_quotient_map_of_surjective _ (ι.stalkMap_surjective y)]
+  rw [← Scheme.Hom.ker_stalkMap_of_isClosedImmersion ι y]
+  exact congrArg (fun L ↦ ((C ↘ Spec (.of k)).residueDegree y : ℤ) * (L.toNat : ℤ))
+    (Ideal.length_quotient_map_of_surjective (I.stalkIdeal (ι y)) (ι.stalkMap_surjective y))
 
 /-- The ambient-point formula for a closed curve: if `f` computes its residue degrees over
 `k`, the intersection number is the sum over `X` of the ambient local quotient lengths

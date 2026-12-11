@@ -394,7 +394,7 @@ theorem unitsPowCharacter_ne_one {k : ℕ} (hk : 0 < k) : unitsPowCharacter p k 
   intro h
   obtain ⟨a, ha⟩ := isUnit_one_add_of_dvd (dvd_refl (p : ℤ_[p]))
   have hpow := congrArg (fun κ : ℤ_[p]ˣ →ₜ* ℤ_[p] => κ a) h
-  simp only [unitsPowCharacter_apply, ha, ContinuousMonoidHom.coe_one, Pi.one_apply] at hpow
+  simp only [unitsPowCharacter_apply, ha, FunLike.coe_one, Pi.one_apply] at hpow
   have h1 : (1 + p) ^ k = 1 := by exact_mod_cast hpow
   exact (Nat.one_lt_pow hk.ne' (by have := (Fact.out : p.Prime).pos; omega)).ne' h1
 

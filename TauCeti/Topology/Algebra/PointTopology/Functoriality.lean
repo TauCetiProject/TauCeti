@@ -166,7 +166,7 @@ theorem isClosedEmbedding_comap_of_surjective [T1Space R]
     IsClosedEmbedding fun x : A →ₐ[k] R ↦ x.comp φ := by
   refine ⟨isEmbedding_comap_of_surjective φ hφ, ?_⟩
   rw [AlgHom.range_comp_right_of_surjective φ hφ]
-  convert isClosed_biInter (fun b (_ : b ∈ RingHom.ker φ) ↦
+  convert isClosed_biInter (fun b (_ : b ∈ RingHom.ker (φ : B →+* A)) ↦
     (isClosed_singleton (x := (0 : R))).preimage
       (continuous_eval (k := k) (A := B) (R := R) b)) using 1
   ext x

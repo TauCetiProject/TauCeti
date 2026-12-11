@@ -215,7 +215,7 @@ noncomputable instance instCStarModuleIdealSubmodule (J : TwoSidedIdeal A) :
   inner_self {x} := by
     rw [Subtype.ext_iff, ZeroMemClass.coe_zero]
     exact inner_self (A := A)
-  inner_op_smul_right := inner_op_smul_right (A := A)
+  inner_smul_right := inner_smul_right (A := A)
   inner_smul_right_complex := inner_smul_right_complex (A := A)
   star_inner x y := star_inner (A := A) (x : E) (y : E)
   norm_eq_sqrt_norm_inner_self x := norm_eq_sqrt_norm_inner_self (A := A) (x : E)
@@ -242,7 +242,7 @@ theorem inner_mem_of_mem_idealSubmodule_right (y : E) {z : E} (hz : z ∈ idealS
     exact hJ.preimage (innerSL (A := A) y).continuous
   have hle : idealSubmodule J E ≤ S := (idealSubmodule_le_iff hS).mpr fun a ha x => by
     rw [Submodule.mem_comap, ContinuousLinearMap.coe_coe, innerSL_apply,
-      TwoSidedIdeal.mem_toSubmodule, inner_op_smul_right]
+      TwoSidedIdeal.mem_toSubmodule, CStarModule.inner_smul_right]
     exact J.mul_mem_right a (inner A y x) ha
   exact hle hz
 
@@ -532,11 +532,11 @@ noncomputable instance instCStarModuleQuotient [PartialOrder (A ⧸ J)] [StarOrd
     obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ u
     rw [inner_mk_mk, TwoSidedIdeal.Quotient.eq_zero_iff_mem, ← mem_idealSubmodule_iff,
       Submodule.Quotient.mk_eq_zero]
-  inner_op_smul_right {q u v} := by
+  inner_smul_right {q u v} := by
     obtain ⟨a, rfl⟩ := TwoSidedIdeal.Quotient.mk_surjective J q
     obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ u
     obtain ⟨y, rfl⟩ := Submodule.Quotient.mk_surjective _ v
-    rw [mk_smul_mk, inner_mk_mk, inner_mk_mk, inner_op_smul_right, map_mul]
+    rw [mk_smul_mk, inner_mk_mk, inner_mk_mk, CStarModule.inner_smul_right, map_mul]
   inner_smul_right_complex {c u v} := by
     obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ u
     obtain ⟨y, rfl⟩ := Submodule.Quotient.mk_surjective _ v
@@ -635,14 +635,14 @@ noncomputable instance instCStarModuleQuotientMulOpposite [PartialOrder (A ⧸ J
     obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ u
     rw [← unop_eq_zero_iff, unop_inner_mk_mk, TwoSidedIdeal.Quotient.eq_zero_iff_mem,
       ← mem_idealSubmodule_op_iff, Submodule.Quotient.mk_eq_zero]
-  inner_op_smul_right {q u v} := by
+  inner_smul_right {q u v} := by
     obtain ⟨q, rfl⟩ := op_surjective q
     obtain ⟨a, rfl⟩ := TwoSidedIdeal.Quotient.mk_surjective J q
     obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ u
     obtain ⟨y, rfl⟩ := Submodule.Quotient.mk_surjective _ v
     exact unop_injective (by
       rw [op_mk_smul_mk, unop_inner_mk_mk, unop_mul, unop_op, unop_inner_mk_mk,
-        inner_op_smul_right, unop_mul, unop_op, map_mul])
+        CStarModule.inner_smul_right, unop_mul, unop_op, map_mul])
   inner_smul_right_complex {c u v} := by
     obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ u
     obtain ⟨y, rfl⟩ := Submodule.Quotient.mk_surjective _ v
@@ -1100,7 +1100,7 @@ theorem isAdjointPair_quotientMapCLM_op (J : TwoSidedIdeal A) [IsClosed (J : Set
 theorem quotientFactorCLM_op_smul {J₁ J₂ : TwoSidedIdeal A} (h : J₁.op ≤ J₂.op)
     (q : (A ⧸ J₁)ᵐᵒᵖ) (u : E ⧸ idealSubmodule J₁.op E) :
     quotientFactorCLM h (q • u) =
-      op (TwoSidedIdeal.Quotient.factor (TwoSidedIdeal.op_le_op_iff.mp h) q.unop) •
+      op (TwoSidedIdeal.Quotient.factor (TwoSidedIdeal.op_le_op.mp h) q.unop) •
         quotientFactorCLM h u := by
   obtain ⟨q, rfl⟩ := op_surjective q
   obtain ⟨a, rfl⟩ := TwoSidedIdeal.Quotient.mk_surjective J₁ q
@@ -1113,7 +1113,7 @@ theorem quotientFactorCLM_op_smul {J₁ J₂ : TwoSidedIdeal A} (h : J₁.op ≤
 theorem inner_quotientFactorCLM_op {J₁ J₂ : TwoSidedIdeal A} [IsClosed (J₁ : Set A)]
     [IsClosed (J₂ : Set A)] (h : J₁.op ≤ J₂.op) (u v : E ⧸ idealSubmodule J₁.op E) :
     inner (A ⧸ J₂)ᵐᵒᵖ (quotientFactorCLM h u) (quotientFactorCLM h v) =
-      op (TwoSidedIdeal.Quotient.factorStarAlgHom (TwoSidedIdeal.op_le_op_iff.mp h)
+      op (TwoSidedIdeal.Quotient.factorStarAlgHom (TwoSidedIdeal.op_le_op.mp h)
         (unop (inner (A ⧸ J₁)ᵐᵒᵖ u v))) := by
   obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ u
   obtain ⟨y, rfl⟩ := Submodule.Quotient.mk_surjective _ v

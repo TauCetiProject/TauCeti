@@ -274,7 +274,7 @@ variable {T : 𝓓(Ω, E [⋀^Fin k]→L[ℝ] F) →L[ℝ] V} {f : E → ℝ}
 /-- **Smooth multiples.** Multiplying a locally normal current by a smooth function gives a
 locally normal current; the boundary obeys `∂(fT) = f ∂T - T ⌞ df`. -/
 theorem IsLocallyNormal.comp_smulLeftCLM (hT : IsLocallyNormal T) (hf : ContDiff ℝ (⊤ : ℕ∞) f) :
-    IsLocallyNormal (T ∘L smulLeftCLM hf) := by
+    IsLocallyNormal (T ∘L smulLeftCLM' hf) := by
   cases k with
   | zero =>
     rw [isLocallyNormal_finZero_iff, coe_comp]
@@ -287,12 +287,12 @@ theorem IsLocallyNormal.comp_smulLeftCLM (hT : IsLocallyNormal T) (hf : ContDiff
 with bounded derivative on `Ω` gives a normal current. -/
 theorem IsNormal.comp_smulLeftCLM (hT : IsNormal T) (hf : ContDiff ℝ (⊤ : ℕ∞) f) {C C' : ℝ≥0}
     (hfC : ∀ x ∈ Ω, ‖f x‖ ≤ C) (hdfC : ∀ x ∈ Ω, ‖fderiv ℝ f x‖ ≤ C') :
-    IsNormal (T ∘L smulLeftCLM hf) := by
+    IsNormal (T ∘L smulLeftCLM' hf) := by
   have hfC' (x : E) (hx : x ∈ Ω) : ‖f x‖ₑ ≤ C := by
     rw [← ofReal_norm, ← ENNReal.ofReal_coe_nnreal]
     exact ENNReal.ofReal_le_ofReal (hfC x hx)
   have hM (S : 𝓓(Ω, E [⋀^Fin k]→L[ℝ] F) →L[ℝ] V) (hS : mass S ≠ ⊤) :
-      mass (S ∘L smulLeftCLM hf) ≠ ⊤ := by
+      mass (S ∘L smulLeftCLM' hf) ≠ ⊤ := by
     rw [coe_comp]
     exact ne_top_of_le_ne_top (ENNReal.mul_ne_top ENNReal.coe_ne_top hS)
       (mass_comp_smulLeftCLM_le S hf hfC')
@@ -310,8 +310,8 @@ theorem IsNormal.comp_smulLeftCLM (hT : IsNormal T) (hf : ContDiff ℝ (⊤ : �
 /-- **Cutoffs of locally normal currents are normal.** The product `χ T` of a locally normal
 current with a test function `χ` on `Ω` is a normal current supported in `tsupport χ`. -/
 theorem IsLocallyNormal.isNormal_comp_smulLeftCLM (hT : IsLocallyNormal T) (χ : 𝓓(Ω, ℝ)) :
-    IsNormal (T ∘L smulLeftCLM χ.contDiff) := by
-  have hsub : dsupport (T ∘L smulLeftCLM χ.contDiff) ⊆ tsupport χ := by
+    IsNormal (T ∘L smulLeftCLM' χ.contDiff) := by
+  have hsub : dsupport (T ∘L smulLeftCLM' χ.contDiff) ⊆ tsupport χ := by
     rw [coe_comp]
     exact (dsupport_comp_smulLeftCLM_subset T χ.contDiff).trans inter_subset_left
   exact (hT.comp_smulLeftCLM χ.contDiff).isNormal

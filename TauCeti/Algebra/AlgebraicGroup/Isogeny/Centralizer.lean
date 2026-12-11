@@ -102,8 +102,7 @@ private theorem centralizerMap_of_map_eq
         (Ideal.quotientMap _ (f.hom : H →+* K) Ideal.le_comap_map) := by
     ext a
     simp only [RingHom.comp_apply, Ideal.quotientMap_mk, RingEquiv.toRingHom_eq_coe,
-      RingEquiv.coe_toRingHom, Ideal.quotEquivOfEq_mk, AlgHom.toRingHom_eq_coe,
-      AlgHom.coe_toRingHom, BialgHom.coe_toAlgHom]
+      AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom, BialgHom.coe_toAlgHom]
     exact f.hom.centralizerMap_mk x a
   apply (isIsogeny_iff _).mpr
   rw [_root_.CommHopfAlgCat.hom_ofHom, AlgHom.Finite, hmap]

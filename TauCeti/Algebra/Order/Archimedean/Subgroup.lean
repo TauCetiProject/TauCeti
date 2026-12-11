@@ -40,7 +40,7 @@ theorem eq_bot_of_bddAbove {H : Subgroup G} (hH : BddAbove (H : Set G)) : H = �
     have ⟨n, hn⟩ := exists_lt_pow h M
     (hM (pow_mem ha n)).not_gt hn
   rcases lt_trichotomy x 1 with h | h | h
-  · exact absurd (one_lt_inv'.mpr h) (key (inv_mem hx))
+  · exact absurd (one_lt_inv.mpr h) (key (inv_mem hx))
   · exact h
   · exact absurd h (key hx)
 

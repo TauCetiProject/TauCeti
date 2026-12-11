@@ -69,13 +69,13 @@ reaches `z` before it returns to `a`. The entrance time of `z` counts time zero,
 to `a` is at least `1`, and the event fails when the walk never reaches `z`. -/
 noncomputable def escapeProb (a z : V) : ℝ :=
   (markovChainLaw (Measure.dirac a) N.walk).real
-    {ω | hittingAfter (fun n ω => ω n) {z} 0 ω < hittingAfter (fun n ω => ω n) {a} 1 ω}
+    {ω | Function.hittingAfter ω {z} 0 < Function.hittingAfter ω {a} 1}
 
 /-- `escapeProb a z` is the real probability, under the walk started at `a`, of entering `z`
 strictly before returning to `a`. -/
 theorem escapeProb_def (a z : V) :
     N.escapeProb a z = (markovChainLaw (Measure.dirac a) N.walk).real
-      {ω | hittingAfter (fun n ω => ω n) {z} 0 ω < hittingAfter (fun n ω => ω n) {a} 1 ω} :=
+      {ω | Function.hittingAfter ω {z} 0 < Function.hittingAfter ω {a} 1} :=
   (rfl)
 
 variable {N} {a z : V}
@@ -96,8 +96,8 @@ theorem escapeProb_self (a : V) : N.escapeProb a a = 1 := by
     ← measure_univ (μ := markovChainLaw (Measure.dirac a) N.walk)]
   refine measure_congr (Filter.Eventually.set_eq ?_)
   filter_upwards [markovChainLaw_dirac_ae_apply_zero N.walk a] with ω hω
-  refine iff_of_true ((hittingAfter_le_of_mem le_rfl (Set.mem_singleton_iff.2 hω)).trans_lt
-    (lt_of_lt_of_le ?_ (le_hittingAfter ω))) (Set.mem_univ ω)
+  refine iff_of_true ((Function.hittingAfter_le_of_mem le_rfl (Set.mem_singleton_iff.2 hω)).trans_lt
+    (lt_of_lt_of_le ?_ (Function.start_le_hittingAfter ω {a} 1))) (Set.mem_univ ω)
   exact_mod_cast zero_lt_one
 
 /-- **First-step analysis of the escape probability.** For `a ≠ z`, the escape probability from

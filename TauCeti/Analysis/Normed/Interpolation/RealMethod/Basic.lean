@@ -397,9 +397,9 @@ def kMethod (θ : ℝ) (q : ℝ≥0∞) : Submodule 𝕜 C.SumSpace where
 theorem mem_kMethod_iff {u : C.SumSpace} : u ∈ C.kMethod θ q ↔ C.kMethodENorm θ q u < ∞ :=
   Iff.rfl
 
-theorem mem_kMethod_iff_memLp {u : C.SumSpace} :
+theorem mem_kMethod_iff_memLp {u : C.SumSpace} (hq : q ≠ 0) :
     u ∈ C.kMethod θ q ↔ MemLp (fun t => t ^ (-θ) * C.kFunctional t u) q multHaar := by
-  rw [mem_kMethod_iff, kMethodENorm_def, memLp_iff]
+  rw [mem_kMethod_iff, kMethodENorm_def, memLp_iff_eLpNorm_of_ne_zero hq]
 
 /-- For `0 < θ < 1` the intersection lies in the real interpolation space. -/
 theorem fstToSum_interFst_mem_kMethod (hθ : θ ∈ Ioo 0 1) (x : C.inter) :

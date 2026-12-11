@@ -383,17 +383,18 @@ theorem exists_comp_symm_sub_eq_iff_forall_sum_eq_zero [Fintype α] {ι M : Type
 support pointwise, without changing it outside the support. -/
 theorem IsCycle.exists_mul_zpow_inv_apply_eq_of_commute [Fintype α] [DecidableEq α]
     {g t : Perm α} (hgc : g.IsCycle) (htg : Commute t g) :
-    ∃ j : ℤ, (∀ z ∈ g.support, (t * (g ^ j)⁻¹) z = z) ∧
-      (∀ z ∉ g.support, (t * (g ^ j)⁻¹) z = t z) := by
+    ∃ j : ℤ, (∀ z ∈ g.supportFinset, (t * (g ^ j)⁻¹) z = z) ∧
+      (∀ z ∉ g.supportFinset, (t * (g ^ j)⁻¹) z = t z) := by
   obtain ⟨hts, j, hj⟩ := hgc.commute_iff.1 htg
   refine ⟨j, ?_, ?_⟩
   · intro z hz
-    have hw : (g ^ j)⁻¹ z ∈ g.support := by rwa [← _root_.zpow_neg, zpow_apply_mem_support]
+    have hw : (g ^ j)⁻¹ z ∈ g.supportFinset := by
+      rwa [← _root_.zpow_neg, zpow_apply_mem_supportFinset]
     rw [mul_apply, ← ofSubtype_subtypePerm_of_mem hts hw, ← hj, ← mul_apply,
       mul_inv_cancel, one_apply]
   · intro z hz
     rw [mul_apply, Perm.inv_eq_iff_eq.2 (zpow_apply_eq_self_of_apply_eq_self
-      (notMem_support.1 hz) j).symm]
+      (notMem_supportFinset_iff.1 hz) j).symm]
 
 /-- Transporting a permutation along an equivalence transports its cycles. -/
 @[simp]
@@ -670,9 +671,9 @@ variable {α : Type*} [Fintype α] [DecidableEq α]
 
 /-- A permutation moves all but one point exactly when it has a unique fixed point. -/
 theorem card_support_add_one_eq_card_iff_existsUnique_fixedPoint (σ : Equiv.Perm α) :
-    σ.support.card + 1 = Fintype.card α ↔ ∃! x : α, σ x = x := by
-  have hfixed : (∃! x : α, x ∈ σ.supportᶜ) ↔ ∃! x : α, σ x = x := by
-    simp only [Finset.mem_compl, Equiv.Perm.notMem_support]
+    σ.supportFinset.card + 1 = Fintype.card α ↔ ∃! x : α, σ x = x := by
+  have hfixed : (∃! x : α, x ∈ σ.supportFinsetᶜ) ↔ ∃! x : α, σ x = x := by
+    simp only [Finset.mem_compl, Equiv.Perm.notMem_supportFinset_iff]
   rw [← hfixed, ← Finset.card_eq_one_iff_existsUnique, Finset.card_compl]
   omega
 

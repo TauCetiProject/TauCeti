@@ -508,6 +508,7 @@ theorem memLp_exp_mul_smul_of_mem_gaugeFixedKernel (hx : ContDiff ℝ 1 x)
     MemLp (fun z ↦ Real.exp (c * √(1 + ‖z‖ ^ 2)) • y z) 2 := by
   obtain ⟨K, hK⟩ := exists_eLpNorm_exp_mul_smul_le_of_mem_gaugeFixedKernel hx hsol hlim hcov hc
   obtain ⟨-, hy₂, -⟩ := mem_gaugeFixedKernel.1 hy
-  exact memLp_iff.2 ((hK y hy).trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top hy₂))
+  exact (memLp_iff_eLpNorm_of_ne_zero two_ne_zero).2
+    ((hK y hy).trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top hy₂.eLpNorm_lt_top))
 
 end TauCeti.Vortex

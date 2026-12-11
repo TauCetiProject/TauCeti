@@ -109,7 +109,8 @@ rational fraction algebra `A⟨f/g⟩`. It is the Huber relation ideal
 `TauCeti.Huber.restrictedMvPowerSeriesGaussEquiv`. -/
 noncomputable def rationalIdeal (g : A) (f : Fin m → A) :
     Ideal (IsRestricted.subring (R := A) (fun _ : Fin m ↦ 1)) :=
-  (rationalRelationIdeal f g).map restrictedMvPowerSeriesGaussEquiv
+  (rationalRelationIdeal f g).map
+    (restrictedMvPowerSeriesGaussEquiv (n := m) (R := A) : _ →+* _)
 
 /-- `rationalIdeal g f` is the ideal spanned by the `g Xᵢ - fᵢ`. -/
 theorem rationalIdeal_eq_span (g : A) (f : Fin m → A) :
@@ -526,7 +527,7 @@ theorem nontrivial_of_isContinuous {Γ₀ : Type*} [LinearOrderedCommGroupWithZe
     rw [map_mul, map_prod, Valuation.extendToLocalization_apply_map_apply]
     refine (mul_le_of_le_one_right' (Finset.prod_le_one fun i _ ↦ ?_)).trans_lt ?_
     · exact (map_pow w _ _).trans_le
-        (pow_le_one' (Valuation.extendToLocalization_divBy_le_one S hg (hf i)) _)
+        (pow_le_one (Valuation.extendToLocalization_divBy_le_one S hg (hf i)) _)
     · exact hv.lt_one_of_isTopologicallyNilpotent
         (tendsto_pow_atTop_nhds_zero_of_norm_lt_one (hp d))
   simp [hP] at hlt

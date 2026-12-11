@@ -461,7 +461,7 @@ instance instCStarModule (F : CStarSubmodule A E) : CStarModule A F where
   inner_self_nonneg := CStarModule.inner_self_nonneg
   inner_self {x} := by
     rw [inner_coe, CStarModule.inner_self, Subtype.ext_iff, ZeroMemClass.coe_zero]
-  inner_op_smul_right := CStarModule.inner_op_smul_right
+  inner_smul_right := CStarModule.inner_smul_right
   inner_smul_right_complex := CStarModule.inner_smul_right_complex
   star_inner _ _ := CStarModule.star_inner _ _
   norm_eq_sqrt_norm_inner_self x := CStarModule.norm_eq_sqrt_norm_inner_self (A := A) (x : E)

@@ -130,7 +130,8 @@ private theorem weightUnipotentAmbientToPolynomial_eq_zero
   rw [mem_weightUnipotentRelationSet_iff] at hy
   obtain ⟨i, j, hij, rfl⟩ := hy
   apply RingHom.mem_ker.mpr
-  rw [map_sub, weightUnipotentAmbientToPolynomial_genericMatrix_apply,
+  rw [AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom, map_sub,
+    weightUnipotentAmbientToPolynomial_genericMatrix_apply,
     weightUnipotentPolynomialGenericMatrix_apply_of_le R w hij]
   by_cases h : i = j <;> simp [Matrix.one_apply, h]
 

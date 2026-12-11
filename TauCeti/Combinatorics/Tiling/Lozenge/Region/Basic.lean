@@ -377,7 +377,7 @@ theorem boundaryGraph_edgeSet (R : Set TriFace) :
   constructor
   · rintro ⟨y, hy, rfl⟩
     induction y using Sym2.ind with
-    | h p p' =>
+    | mk p p' =>
       obtain ⟨e, he, h⟩ := boundaryGraph_adj.1 hy
       exact ⟨e, he, by rw [h, Sym2.map_mk]⟩
   · rintro ⟨e, he, rfl⟩

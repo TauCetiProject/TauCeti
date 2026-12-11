@@ -16,19 +16,14 @@ import Mathlib.RingTheory.DedekindDomain.FiniteAdeleRing
 
 Mathlib's `IsDedekindDomain.HeightOneSpectrum.valuationOfNeZero` is the `v`-adic valuation
 restricted to `Kˣ`, valued in `Multiplicative ℤ` rather than `ℤₘ₀`, and Mathlib relates it to
-`valuation` only through the coercion `valuationOfNeZero_eq`. This file adds the triviality
-criterion in the uncoerced form, and the corresponding criterion one level up, on the quotient
-`Kˣ ⧸ (Kˣ)ⁿ` where the Selmer group `K⟮S, n⟯` lives: there triviality of `valuationOfNeZeroMod`
-is divisibility by `n` of the valuation. That second criterion is what turns membership in
-`IsDedekindDomain.selmerGroup` from a statement about a quotient into an arithmetic condition on
-a representative.
+`valuation` through `valuationOfNeZero_eq` and `valuationOfNeZero_eq_iff`; one level up, on the
+quotient `Kˣ ⧸ (Kˣ)ⁿ` where the Selmer group `K⟮S, n⟯` lives, Mathlib's
+`valuationOfNeZeroMod_mk_eq_one_iff` turns membership in `IsDedekindDomain.selmerGroup` into an
+arithmetic condition on a representative. This file adds divisibility and finiteness complements
+to that criterion, and transports the valuation mod `n` along ring isomorphisms.
 
 ## Main results
 
-* `IsDedekindDomain.HeightOneSpectrum.valuationOfNeZeroMod_mk`: the valuation mod `n` of the class
-  of a unit is its valuation reduced mod `n`.
-* `IsDedekindDomain.HeightOneSpectrum.valuationOfNeZeroMod_mk_eq_one_iff`: the class of a unit
-  has trivial `v`-adic `valuationOfNeZeroMod n` exactly when `n` divides its `v`-adic valuation.
 * `IsDedekindDomain.HeightOneSpectrum.valuationOfNeZeroMod_ringEquivOfRingEquiv`,
   `IsDedekindDomain.HeightOneSpectrum.valuationOfNeZeroMod_equivOfRingEquiv`: the valuation mod `n`
   transports along a ring isomorphism of Dedekind domains.
@@ -40,12 +35,12 @@ a representative.
 Michael Stoll's elliptic-curves formalisation
 (`github.com/MichaelStollBayreuth/EllipticCurves`, at commit `66889eada51a`, Apache 2.0, by
 Michael Stoll) reaches for a
-`HeightOneSpectrum.valuationOfNeZero_eq_iff` in this role; no such lemma exists at our Mathlib
-pin, so it and its `m = 1` case `valuationOfNeZero_eq_one_iff` are supplied in
-`TauCeti/RingTheory/DedekindDomain/ValuationOfNeZero.lean`, which this file imports — they are
-generic, and the completion API needs them without needing the Selmer groups below.
-`valuationOfNeZeroMod_mk_eq_one_iff`, `dvd_toAdd_valuationOfNeZero` and
-`finite_setOfPred_valuation_ne_one` are adapted from that source's
+`HeightOneSpectrum.valuationOfNeZero_eq_iff` in this role; Mathlib now provides it, and its
+`m = 1` case `valuationOfNeZero_eq_one_iff` is supplied in
+`TauCeti/RingTheory/DedekindDomain/ValuationOfNeZero.lean`, which this file imports — it is
+generic, and the completion API needs it without needing the Selmer groups below.
+`dvd_toAdd_valuationOfNeZero` and `finite_setOfPred_valuation_ne_one` are adapted from that
+source's
 `EllipticCurves/Mathlib/Basic.lean`. Following this repository's convention for adapted material,
 the upstream authorship is credited here rather than in the copyright header.
 -/
@@ -56,27 +51,6 @@ namespace IsDedekindDomain.HeightOneSpectrum
 
 variable {R : Type*} [CommRing R] [IsDedekindDomain R]
   {K : Type*} [Field K] [Algebra R K] [IsFractionRing R K]
-
-/-- The `v`-adic valuation mod `n` of the class of a unit `u` in `Kˣ ⧸ (Kˣ)ⁿ` is the `v`-adic
-valuation of `u` reduced mod `n`. This is the defining equation of Mathlib's
-`valuationOfNeZeroMod`, which passes between `Multiplicative (ℤ ⧸ _)` and `Multiplicative ℤ ⧸ _`
-by defeq; stating it once here keeps that unfolding out of every proof that evaluates it. It is
-not a `simp` lemma, so that `valuationOfNeZeroMod_mk_eq_one_iff` below stays in `simp` normal
-form. -/
-theorem valuationOfNeZeroMod_mk (v : HeightOneSpectrum R) (n : ℕ) (u : Kˣ) :
-    v.valuationOfNeZeroMod n (QuotientGroup.mk u) =
-      Multiplicative.ofAdd ((Multiplicative.toAdd (v.valuationOfNeZero u) : ℤ) : ZMod n) :=
-  rfl
-
-/-- The class of a unit `u` in `Kˣ ⧸ (Kˣ)ⁿ` has trivial `v`-adic valuation mod `n` exactly when
-`n` divides the `v`-adic valuation of `u`. Membership in `IsDedekindDomain.selmerGroup` is the
-conjunction of these conditions over the primes away from `S`, so this is what expresses that
-membership as an arithmetic condition on a representative. -/
-@[simp]
-theorem valuationOfNeZeroMod_mk_eq_one_iff (v : HeightOneSpectrum R) (n : ℕ) (u : Kˣ) :
-    v.valuationOfNeZeroMod n (QuotientGroup.mk u) = 1 ↔
-      (n : ℤ) ∣ Multiplicative.toAdd (v.valuationOfNeZero u) := by
-  rw [valuationOfNeZeroMod_mk, ofAdd_eq_one, ZMod.intCast_zmod_eq_zero_iff_dvd]
 
 /-- If the valuation of a unit `u` is the `n`-th power of the valuation of a unit `z`, then the
 `v`-adic order of `u` is divisible by `n`. -/

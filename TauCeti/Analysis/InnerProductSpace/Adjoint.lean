@@ -395,7 +395,7 @@ theorem _root_.fderiv_clm_adjoint {G : Type*} [NormedAddCommGroup G] [NormedSpac
 
 /-- The real-bilinear map `(S, T) ↦ S† ∘ T` on operators between Hilbert spaces. -/
 noncomputable def adjointCompL : (V →L[𝕜] W) →L[ℝ] (V →L[𝕜] W) →L[ℝ] (V →L[𝕜] V) :=
-  (bilinearRestrictScalars ℝ (compL 𝕜 V W V)).comp adjointRealCLM
+  (bilinearRestrictScalars ℝ ℝ (compL 𝕜 V W V)).comp adjointRealCLM
 
 @[simp]
 theorem adjointCompL_apply (S T : V →L[𝕜] W) : adjointCompL S T = adjoint S ∘L T := by
@@ -407,7 +407,7 @@ theorem norm_adjointCompL_apply_le (S T : V →L[𝕜] W) : ‖adjointCompL S T�
 
 /-- The real-bilinear map `(T, S) ↦ S ∘ T†` on operators between Hilbert spaces. -/
 noncomputable def compAdjointL : (V →L[𝕜] W) →L[ℝ] (V →L[𝕜] W) →L[ℝ] (W →L[𝕜] W) :=
-  (bilinearRestrictScalars ℝ (compL 𝕜 W V W)).flip.comp adjointRealCLM
+  (bilinearRestrictScalars ℝ ℝ (compL 𝕜 W V W)).flip.comp adjointRealCLM
 
 @[simp]
 theorem compAdjointL_apply (T S : V →L[𝕜] W) : compAdjointL T S = S ∘L adjoint T := by

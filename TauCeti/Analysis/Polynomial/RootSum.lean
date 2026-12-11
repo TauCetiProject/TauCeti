@@ -104,11 +104,11 @@ private noncomputable def sphereIntegral (w : ℂ) {r : ℝ} (hr : 0 ≤ r) :
   LinearMap.mkContinuous
     { toFun := fun f => ∫ θ in 0..2 * π, circleMap 0 r θ * I * f (sphereCircleMap w hr θ)
       map_add' := fun f g => by
-        simp only [ContinuousMap.add_apply, mul_add]
+        simp only [add_apply, mul_add]
         exact intervalIntegral.integral_add ((by fun_prop : Continuous _).intervalIntegrable _ _)
           ((by fun_prop : Continuous _).intervalIntegrable _ _)
       map_smul' := fun a f => by
-        simp only [ContinuousMap.smul_apply, smul_eq_mul, RingHom.id_apply, mul_left_comm _ a]
+        simp only [smul_apply, smul_eq_mul, RingHom.id_apply, mul_left_comm _ a]
         exact intervalIntegral.integral_const_mul a _ }
     (r * (2 * π)) fun f => by
       simp only [LinearMap.coe_mk, AddHom.coe_mk]
@@ -162,8 +162,8 @@ theorem analyticAt_circleIntegral_mul_derivative_div_monicOfCoeff {g : ℂ → �
   refine sphereIntegral_apply hr fun t => ?_
   have hinvt : Ring.inverse (B c) t = (B c t)⁻¹ := by
     refine eq_inv_of_mul_eq_one_left ?_
-    rw [← ContinuousMap.mul_apply, Ring.inverse_mul_cancel _ hc, ContinuousMap.one_apply]
-  rw [Pi.mul_apply, Pi.mul_apply, ContinuousMap.mul_apply, ContinuousMap.mul_apply, hinvt]
+    rw [← mul_apply, Ring.inverse_mul_cancel _ hc, one_apply]
+  rw [Pi.mul_apply, Pi.mul_apply, mul_apply, mul_apply, hinvt]
   have hG : G t = g t := rfl
   simp [hG, D, B, Λ, div_eq_mul_inv]
 

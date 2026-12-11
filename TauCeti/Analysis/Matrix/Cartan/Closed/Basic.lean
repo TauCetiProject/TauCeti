@@ -98,7 +98,7 @@ public section
 
 noncomputable section
 
-open scoped MatrixOrder
+open scoped MatrixOrder ComplexOrder
 
 open NormedSpace
 

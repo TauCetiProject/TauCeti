@@ -146,7 +146,7 @@ theorem eLpNorm_sub_setAverage_le (hs : μ s ≠ ∞) {p : ℝ≥0∞} (hp : 1 �
   -- `f - c`, which Hölder's inequality bounds by `N`.
   have : IsFiniteMeasure (μ.restrict s) := isFiniteMeasure_restrict.2 hs
   have hg : MemLp (fun x ↦ f x - c) p (μ.restrict s) :=
-    memLp_iff.2 (lt_top_iff_ne_top.2 hN)
+    memLp_iff_eLpNorm_of_isFiniteMeasure.2 (lt_top_iff_ne_top.2 hN)
   have hfi : IntegrableOn f s μ :=
     ((hg.integrable hp).add (integrable_const c)).congr (.of_forall fun x ↦ by simp)
   have heq : (⨍ y in s, f y ∂μ) - c = ⨍ y in s, (f y - c) ∂μ := by

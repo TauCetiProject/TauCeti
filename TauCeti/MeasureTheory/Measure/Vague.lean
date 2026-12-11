@@ -78,7 +78,7 @@ theorem tendsto_withDensity_ofReal_of_tendsto_integral_compactlySupported
   refine FiniteMeasure.tendsto_iff_forall_integral_tendsto.2 fun f ↦ ?_
   let g : C_c(X, ℝ) := ⟨χ * f.toContinuousMap, HasCompactSupport.mul_right hχc⟩
   simpa only [FiniteMeasure.toMeasure_mk, hint, g, CompactlySupportedContinuousMap.coe_mk,
-    ContinuousMap.mul_apply, BoundedContinuousFunction.coe_toContinuousMap] using h g
+    mul_apply, BoundedContinuousFunction.coe_toContinuousMap] using h g
 
 /-- Vague convergence implies convergence on relatively compact measurable sets whose
 boundary has zero limit mass. The measures need not have finite total mass. -/

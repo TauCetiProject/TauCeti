@@ -396,7 +396,8 @@ theorem map_star_mul_self_eq_zero_iff_evenCliffordHom_eq_zero
 /-- **The trace radical at `δ = √2` is the kernel of `evenCliffordHom`.** -/
 theorem traceRadical_eq_ker_evenCliffordHom
     (htr : IsMarkovTrace ℂ (Real.sqrt 2 : ℂ) tr) (m : ℕ) :
-    htr.traceRadical m = RingHom.ker (evenCliffordHom m) := by
+    htr.traceRadical m =
+      RingHom.ker (evenCliffordHom m : TemperleyLieb ℂ (Real.sqrt 2 : ℂ) m →+* EvenClifford m) := by
   have hne : (Real.sqrt 2 : ℂ) ≠ 0 :=
     Complex.ofReal_ne_zero.mpr (Real.sqrt_ne_zero'.mpr zero_lt_two)
   ext x
@@ -412,7 +413,7 @@ theorem map_star_mul_self_eq_zero_iff_mem_traceRadical_sqrt_two
     {x : TemperleyLieb ℂ (Real.sqrt 2 : ℂ) m} :
     tr m (star x * x) = 0 ↔ x ∈ htr.traceRadical m := by
   rw [htr.map_star_mul_self_eq_zero_iff_evenCliffordHom_eq_zero,
-    htr.traceRadical_eq_ker_evenCliffordHom, RingHom.mem_ker]
+    htr.traceRadical_eq_ker_evenCliffordHom, RingHom.mem_ker, RingHom.coe_coe]
 
 /-- **The Jones quotient at `δ = √2` is isomorphic to the even Clifford algebra**
 `EvenClifford m`. -/
@@ -523,7 +524,8 @@ theorem exists_evenCliffordModel
         tr m x =
           (Real.sqrt 2 : ℂ) ^ m *
             CliffordAlgebra.scalarTrace (cliffordForm m) (F x)) ∧
-      RingHom.ker F = htr.traceRadical m :=
+      RingHom.ker (F : TemperleyLieb ℂ (Real.sqrt 2 : ℂ) m →+* EvenClifford m) =
+        htr.traceRadical m :=
   ⟨evenCliffordHom m,
     evenCliffordHom_surjective m,
     coe_evenCliffordHom_e m,
@@ -550,7 +552,8 @@ theorem evenCliffordHom_jonesWenzl_three :
     · simp
     · simp [qInt_two]
     · simp [hq3]
-  rw [← RingHom.mem_ker, ← isMarkovTrace_evenCliffordTrace.traceRadical_eq_ker_evenCliffordHom 3,
+  rw [← RingHom.coe_coe (evenCliffordHom 3), ← RingHom.mem_ker,
+    ← isMarkovTrace_evenCliffordTrace.traceRadical_eq_ker_evenCliffordHom 3,
     isMarkovTrace_evenCliffordTrace.jonesWenzl_mem_traceRadical_iff hunits]
   exact hq4
 

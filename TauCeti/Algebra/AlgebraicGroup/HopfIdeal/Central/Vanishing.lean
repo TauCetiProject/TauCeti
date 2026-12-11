@@ -78,7 +78,7 @@ theorem isCentral_vanishingIdeal_iff [IsAlgClosed k] [Algebra.FiniteType k H] [I
       ext y <;> simp [hev]
     have hconj : s.val * toConv g * s.val⁻¹ = toConv g := by
       rw [((Subgroup.mem_center_iff.mp (hcenter s.property)) (toConv g)).symm, mul_inv_cancel_right]
-    rw [← AlgHom.comp_apply, hcomp, map_sub, ← AlgHom.comp_apply,
+    rw [RingHom.coe_coe, ← AlgHom.comp_apply, hcomp, map_sub, ← AlgHom.comp_apply,
       HopfAlgebra.productMap_comp_conjugationAlgHom s.val (toConv g), hconj]
     simp
 

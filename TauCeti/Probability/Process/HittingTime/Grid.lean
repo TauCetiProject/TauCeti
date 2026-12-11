@@ -16,7 +16,7 @@ import Mathlib.MeasureTheory.Integral.Indicator
 
 `TauCeti.gridLevelHit X c n` is the first dyadic time `k / 2^n` at which `c < X`.
 It is a countable-range stopping time for every adapted process, even on a raw filtration.
-The construction uses native `MeasureTheory.hittingAfter` on the discrete sampling index.
+The construction uses native `Function.hittingAfter` on the discrete sampling index.
 
 If a continuous path reaches a higher level at a finite time, all sufficiently fine grids
 detect the lower level no later than that time. Consequently the probability of missing a
@@ -49,11 +49,11 @@ variable {Ω : Type*} {X : ℝ≥0 → Ω → ℝ} {c : ℝ} {n : ℕ} {t : ℝ�
 point hits. Time zero is included. -/
 def gridLevelHit (X : ℝ≥0 → Ω → ℝ) (c : ℝ) (n : ℕ) (ω : Ω) : WithTop ℝ≥0 :=
   WithTop.map (fun k : ℕ ↦ (k : ℝ≥0) / 2 ^ n)
-    (hittingAfter (fun k ↦ X ((k : ℝ≥0) / 2 ^ n)) (Ioi c) 0 ω)
+    (Function.hittingAfter (fun k : ℕ ↦ X ((k : ℝ≥0) / 2 ^ n) ω) (Ioi c) 0)
 
 theorem gridLevelHit_def (X : ℝ≥0 → Ω → ℝ) (c : ℝ) (n : ℕ) (ω : Ω) :
     gridLevelHit X c n ω = WithTop.map (fun k : ℕ ↦ (k : ℝ≥0) / 2 ^ n)
-      (hittingAfter (fun k ↦ X ((k : ℝ≥0) / 2 ^ n)) (Ioi c) 0 ω) :=
+      (Function.hittingAfter (fun k : ℕ ↦ X ((k : ℝ≥0) / 2 ^ n) ω) (Ioi c) 0) :=
   (rfl)
 
 /-- A grid hit occurs by `t` exactly when some grid point by `t` is above the level. -/
@@ -61,9 +61,9 @@ theorem gridLevelHit_le_iff :
     gridLevelHit X c n ω ≤ t ↔ ∃ k : ℕ, (k : ℝ≥0) / 2 ^ n ≤ t ∧
       c < X ((k : ℝ≥0) / 2 ^ n) ω := by
   classical
-  let h := hittingAfter (fun k : ℕ ↦ X ((k : ℝ≥0) / 2 ^ n)) (Ioi c) 0 ω
+  let h := Function.hittingAfter (fun k : ℕ ↦ X ((k : ℝ≥0) / 2 ^ n) ω) (Ioi c) 0
   have hle (k : ℕ) (hk : c < X ((k : ℝ≥0) / 2 ^ n) ω) : h ≤ k :=
-    hittingAfter_le_of_mem (Nat.zero_le k) hk
+    Function.hittingAfter_le_of_mem (Nat.zero_le k) hk
   have heq : gridLevelHit X c n ω = WithTop.map (fun k : ℕ ↦ (k : ℝ≥0) / 2 ^ n) h :=
     gridLevelHit_def X c n ω
   rw [heq]
@@ -79,7 +79,7 @@ theorem gridLevelHit_le_iff :
     constructor
     · intro hj
       have hd : h ≤ j := hh.le
-      obtain ⟨k, hk, hhit⟩ := hittingAfter_le_iff.mp hd
+      obtain ⟨k, hk, hhit⟩ := Function.hittingAfter_le_iff.mp hd
       exact ⟨k, (div_le_div_of_nonneg_right (by exact_mod_cast hk.2)
         (by positivity)).trans hj, hhit⟩
     · rintro ⟨k, hkt, hk⟩
@@ -89,12 +89,12 @@ theorem gridLevelHit_le_iff :
 /-- The continuous-time closed-level hit precedes every strict grid detection of that level.
 No path regularity or measurability is needed. -/
 theorem hittingAfter_Ici_le_gridLevelHit :
-    hittingAfter X (Ici c) 0 ω ≤ gridLevelHit X c n ω := by
+    Function.hittingAfter (X · ω) (Ici c) 0 ≤ gridLevelHit X c n ω := by
   cases ht : gridLevelHit X c n ω with
   | top => exact le_top
   | coe t =>
     obtain ⟨k, hkt, hk⟩ := gridLevelHit_le_iff.mp ht.le
-    exact (hittingAfter_le_of_mem bot_le hk.le).trans (WithTop.coe_le_coe.mpr hkt)
+    exact (Function.hittingAfter_le_of_mem bot_le hk.le).trans (WithTop.coe_le_coe.mpr hkt)
 
 /-- The sublevel event of a grid hit is the union of the strict upper-level sample events
 at grid points no later than the given time. -/

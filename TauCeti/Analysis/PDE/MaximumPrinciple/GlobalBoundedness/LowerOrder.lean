@@ -146,8 +146,13 @@ private theorem half_mul_norm_gradient_posPartAbove_sq_le_of_drift
   set G := W1p.gradient w
   have hw0 : w ∈ w1p0Submodule mu Omega 2 :=
     W1p.posPartAbove_mem_w1p0Submodule_of_le (by norm_num) hk hkl hboundary
+  have hs0 : (s : ℝ≥0∞) ≠ 0 := by
+    intro h0
+    rw [h0, ENNReal.inv_zero, add_top] at hps
+    exact ENNReal.inv_ne_top.2 two_ne_zero hps.symm
   have hfs : MemLp f s ν :=
-    memLp_iff.2 ((hS w hw0).trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top eNorm_lt_top))
+    (memLp_iff_eLpNorm_of_ne_zero hs0).2
+      ((hS w hw0).trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top eNorm_lt_top))
   have hcoeff := h.memLp_energyIntegrand_zero_drift ha hc hc_bound
   have hc_ae : ∀ᵐ x ∂ν, 0 ≤ c x :=
     (ae_restrict_mem Omega.isOpen.measurableSet).mono fun x hx ↦ hc_nonneg x hx

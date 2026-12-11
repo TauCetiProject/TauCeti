@@ -300,8 +300,8 @@ variable {X C D : Type*} [NonUnitalNonAssocSemiring X] [DistribMulAction ℂ X] 
 theorem norm_apply_le_of_bijective (Ψ : X →⋆ₙₐ[ℂ] C) (hΦ : Function.Bijective Φ) (x : X) :
     ‖Ψ x‖ ≤ ‖Φ x‖ := by
   let e := StarAlgEquiv.ofBijective Φ hΦ
-  have hg : (ofClass e.symm : D →⋆ₙₐ[ℂ] X) (Φ x) = x := e.symm_apply_apply x
-  simpa only [comp_apply, hg] using norm_apply_le (Ψ.comp (ofClass e.symm)) (Φ x)
+  have hg : (.ofClass e.symm : D →⋆ₙₐ[ℂ] X) (Φ x) = x := e.symm_apply_apply x
+  simpa only [comp_apply, hg] using norm_apply_le (Ψ.comp (.ofClass e.symm)) (Φ x)
 
 /-- If a `⋆`-homomorphism `Φ` carries `X` bijectively onto a C⋆-algebra, every injective
 `⋆`-homomorphism `Ψ` from `X` into a C⋆-algebra satisfies `‖Ψ x‖ = ‖Φ x‖`: `Ψ ∘ Φ⁻¹` is
@@ -309,9 +309,9 @@ isometric. -/
 theorem norm_apply_eq_of_bijective {Ψ : X →⋆ₙₐ[ℂ] C} (hΨ : Function.Injective Ψ)
     (hΦ : Function.Bijective Φ) (x : X) : ‖Ψ x‖ = ‖Φ x‖ := by
   let e := StarAlgEquiv.ofBijective Φ hΦ
-  have hg : (ofClass e.symm : D →⋆ₙₐ[ℂ] X) (Φ x) = x := e.symm_apply_apply x
+  have hg : (.ofClass e.symm : D →⋆ₙₐ[ℂ] X) (Φ x) = x := e.symm_apply_apply x
   simpa only [comp_apply, hg] using
-    norm_map (Ψ.comp (ofClass e.symm)) (hΨ.comp e.symm.injective) (Φ x)
+    norm_map (Ψ.comp (.ofClass e.symm)) (hΨ.comp e.symm.injective) (Φ x)
 
 end NonUnitalStarAlgHom
 

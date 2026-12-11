@@ -121,10 +121,10 @@ private def segmentIntegralₗ {x y : K} (h : segment ℝ (x : E) y ⊆ K) :
   toFun D :=
     ∫ t : I, D ⟨lineMap (x : E) y (t : ℝ), h (lineMap_mem_segment ℝ _ _ t.property)⟩ ((y : E) - x)
   map_add' D D' := by
-    simp only [ContinuousMap.add_apply, add_apply]
+    simp only [add_apply, add_apply]
     exact integral_add (integrable_segment h D) (integrable_segment h D')
   map_smul' c D := by
-    simp only [ContinuousMap.smul_apply, smul_apply, RingHom.id_apply]
+    simp only [smul_apply, smul_apply, RingHom.id_apply]
     exact integral_smul c _
 
 variable (𝕜 V) in
@@ -436,8 +436,7 @@ theorem norm_value_sub_sub_deriv_le [CompleteSpace V] (j : C1Jet 𝕜 K V) {x y 
   -- The integrand is that of the segment integral of `D - D x`.
   have hD := norm_integral_segment_le h (j.deriv - .const K (j.deriv x)) fun z hz ↦ by
     simpa using hC z hz
-  simp only [ContinuousMap.coe_sub, ContinuousMap.coe_const, Pi.sub_apply, Function.const_apply,
-    sub_apply] at hD
+  simp only [ContinuousMap.coe_const, Function.const_apply, sub_apply] at hD
   exact hD
 
 /-! ### Jets and derivatives within `K` -/

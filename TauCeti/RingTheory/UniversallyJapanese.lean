@@ -80,8 +80,10 @@ theorem isJapanese (S : Type v) [CommRing S] [IsDomain S] [Algebra R S] [Algebra
   -- of `R`.
   obtain ⟨n, f, hf⟩ := Algebra.FiniteType.iff_quotient_mvPolynomial''.mp ‹_›
   let e := Ideal.quotientKerAlgEquivOfSurjective hf
-  have : IsDomain (MvPolynomial (Fin n) R ⧸ RingHom.ker f) := e.toMulEquiv.isDomain
-  have := isJapanese_of_finiteType (R := R) (MvPolynomial (Fin n) R ⧸ RingHom.ker f)
+  have : IsDomain (MvPolynomial (Fin n) R ⧸ RingHom.ker (f : MvPolynomial (Fin n) R →+* S)) :=
+    e.toMulEquiv.isDomain
+  have := isJapanese_of_finiteType (R := R)
+    (MvPolynomial (Fin n) R ⧸ RingHom.ker (f : MvPolynomial (Fin n) R →+* S))
   exact e.toRingEquiv.isJapanese
 
 /-- A universally Japanese domain is Japanese. -/

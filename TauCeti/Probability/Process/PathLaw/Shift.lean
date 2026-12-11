@@ -248,13 +248,12 @@ omit [MeasurableSpace α] in
 by one step, delayed by one step. Both sides are `⊤` when the path never enters `s` after time
 `m + 1`. -/
 theorem hittingAfter_coord_succ (s : Set α) (m : ℕ) (x : ℕ → α) :
-    hittingAfter (fun n (x : ℕ → α) => x n) s (m + 1) x =
-      hittingAfter (fun n (x : ℕ → α) => x n) s m (shift α x) + 1 := by
+    Function.hittingAfter x s (m + 1) = Function.hittingAfter (shift α x) s m + 1 := by
   refine eq_of_forall_ge_iff fun c => ?_
   induction c using WithTop.recTopCoe with
   | top => simp
   | coe i =>
-    rw [hittingAfter_le_iff]
+    rw [Function.hittingAfter_le_iff]
     cases i with
     | zero =>
       simp only [Set.mem_Icc, nonpos_iff_eq_zero]
@@ -262,7 +261,7 @@ theorem hittingAfter_coord_succ (s : Set α) (m : ℕ) (x : ℕ → α) :
         fun h => absurd h (not_le.2 (lt_of_lt_of_le (by simp) le_add_self))⟩
     | succ i =>
       rw [WithTop.coe_add, WithTop.coe_one, WithTop.add_le_add_iff_right WithTop.one_ne_top,
-        hittingAfter_le_iff]
+        Function.hittingAfter_le_iff]
       refine ⟨fun ⟨j, hj, hjs⟩ => ⟨j - 1, ⟨by grind, by grind⟩, ?_⟩,
         fun ⟨j, hj, hjs⟩ => ⟨j + 1, ⟨by grind, by grind⟩, hjs⟩⟩
       rwa [shift_apply, Nat.sub_add_cancel (by grind)]

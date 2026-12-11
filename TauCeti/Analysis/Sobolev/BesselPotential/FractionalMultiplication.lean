@@ -348,9 +348,9 @@ theorem complexBilinOfFinrankLtL_natCast [FiniteDimensional ℂ G] {k : ℕ} (hp
     (hkp : (finrank ℝ E : ℝ) < k * p) (B : F →L[ℂ] G →L[ℂ] K) (u : H^{k, p}(E, F))
     (v : H^{k, p}(E, G)) :
     complexBilinOfFinrankLtL k hp hkp B u v =
-      bilinOfFinrankLtL k hp hkp (B.bilinearRestrictScalars ℝ) u v :=
+      bilinOfFinrankLtL k hp hkp (B.bilinearRestrictScalars ℝ ℝ) u v :=
   ((eq_complexBilinOfFinrankLtL_iff hp hkp B).2 <| by
-    simpa using coeFn_inclusionLp_bilinOfFinrankLtL hp hkp (B.bilinearRestrictScalars ℝ) u v).symm
+    simpa using coeFn_inclusionLp_bilinOfFinrankLtL hp hkp (B.bilinearRestrictScalars ℝ ℝ) u v).symm
 
 /-- The products of two orders and exponents agree: if `u₀ ∈ H^{s₀,p₀}` and `u₁ ∈ H^{s₁,p₁}` are
 the same tempered distribution, and so are `v₀` and `v₁`, then so are the products

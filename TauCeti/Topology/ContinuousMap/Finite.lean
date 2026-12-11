@@ -29,6 +29,6 @@ module. -/
 instance instModuleFiniteOfFinite {Y R M : Type*} [TopologicalSpace Y] [Finite Y] [Ring R]
     [IsNoetherianRing R] [TopologicalSpace M] [AddCommGroup M] [ContinuousAdd M]
     [Module R M] [ContinuousConstSMul R M] [Module.Finite R M] : Module.Finite R C(Y, M) :=
-  Module.Finite.of_injective (coeFnLinearMap R (α := Y) (M := M)) DFunLike.coe_injective
+  Module.Finite.of_injective (FunLike.coeLinearMap R C(Y, M)) DFunLike.coe_injective
 
 end ContinuousMap

@@ -126,7 +126,8 @@ def residueFieldAlgEquivOfSurjective {R₀ L : Type*} [CommRing R₀] [Algebra R
 theorem residueFieldAlgEquivOfSurjective_residue {R₀ L : Type*} [CommRing R₀] [Algebra R₀ R]
     [Field L] [Algebra R₀ L] {ψ : R →ₐ[R₀] L} (hψ : Function.Surjective ψ) (r : R) :
     residueFieldAlgEquivOfSurjective hψ (residue R r) = ψ r := by
-  have hker : maximalIdeal R = RingHom.ker ψ := (ker_eq_maximalIdeal ψ.toRingHom hψ).symm
+  have hker : maximalIdeal R = RingHom.ker (ψ : R →+* L) :=
+    (ker_eq_maximalIdeal ψ.toRingHom hψ).symm
   -- `ResidueField R` is the quotient by `maximalIdeal R` with quotient map `residue R`; rewriting
   -- with `residue_def` would alter the dependent type, so pass to the quotient form directly.
   change Ideal.quotientKerAlgEquivOfSurjective hψ

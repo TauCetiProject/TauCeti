@@ -111,7 +111,7 @@ theorem squareIntegrableSolutions_neg_tanh_smul_id :
     refine hv2.of_le aestronglyMeasurable_const (.of_forall fun s ↦ ?_)
     rw [congrFun hv' s, norm_smul, Real.norm_of_nonneg (Real.cosh_pos s).le]
     exact le_mul_of_one_le_left (norm_nonneg _) (Real.one_le_cosh s)
-  rw [memLp_const_iff two_ne_zero ENNReal.ofNat_ne_top, Real.volume_univ] at hconst
+  rw [memLp_const_iff ENNReal.ofNat_ne_top, Real.volume_univ] at hconst
   simpa using hconst
 
 /-- **Every solution of `v' = -tanh(s) v` is square integrable.** The solution with initial value

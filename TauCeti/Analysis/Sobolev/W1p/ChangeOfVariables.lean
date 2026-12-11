@@ -193,10 +193,10 @@ private theorem eLpNorm_adjointJet_comp_le (J : Sobolev1JetLp mu V p) :
         gcongr
         exact eLpNorm_comp_le_of_map_le_smul hm hmap p
 
-omit [Fact (1 ≤ p)] in
 include hm hmap hC hL in
 private theorem memLp_adjointJet_comp (J : Sobolev1JetLp mu V p) :
     MemLp (fun x => adjointJet (fderiv ℝ Φ x) (J (Φ x))) p (mu.restrict U) :=
+  (memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne').2 <|
   (eLpNorm_adjointJet_comp_le hm hmap hL J).trans_lt (ENNReal.mul_lt_top ENNReal.ofReal_lt_top
     (ENNReal.mul_lt_top (ENNReal.rpow_lt_top_of_nonneg ENNReal.toReal_nonneg hC)
       (Lp.eLpNorm_lt_top J)))

@@ -141,10 +141,6 @@ theorem two_mul_choose_two_add_mul (a b : ℕ) : 2 * a.choose 2 + a * b = a * (a
     simp only [choose_one_right, Nat.add_right_comm a 1 b, Nat.add_sub_cancel] at this ⊢
     linarith
 
-/-- Twice the second binomial coefficient is the product of two consecutive natural numbers. -/
-theorem two_mul_choose_two (k : ℕ) : 2 * k.choose 2 = k * (k - 1) := by
-  simpa using two_mul_choose_two_add_mul k 0
-
 /-- `2 C(i, 2) + i (n - i) = (n - 1) i` for `i ≤ n`, that is `i(i-1) + i(n-i) = i(n-1)`. -/
 theorem two_mul_choose_two_add_mul_sub {n i : ℕ} (hi : i ≤ n) :
     2 * i.choose 2 + i * (n - i) = (n - 1) * i := by

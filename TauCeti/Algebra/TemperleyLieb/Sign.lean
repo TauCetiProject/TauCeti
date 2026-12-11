@@ -600,8 +600,9 @@ theorem comap_traceRadical_signEquiv (n : ℕ) :
 theorem map_traceRadical_signEquiv (n : ℕ) :
     Ideal.map (signEquiv δ n : TemperleyLieb R δ n →+* TemperleyLieb R (-δ) n)
       (htr.traceRadical n) = htr'.traceRadical n := by
-  rw [← htr.comap_traceRadical_signEquiv htr' n, Ideal.map_coe, Ideal.comap_coe,
-    Ideal.map_comap_of_surjective _ (signEquiv δ n).surjective]
+  rw [← htr.comap_traceRadical_signEquiv htr' n,
+    Ideal.map_comap_of_surjective (signEquiv δ n : TemperleyLieb R δ n →+* TemperleyLieb R (-δ) n)
+      (signEquiv δ n).surjective]
 
 /-- The algebra isomorphism between the trace-radical quotients at `δ` and `-δ` induced by
 `TauCeti.TemperleyLieb.signEquiv`. -/

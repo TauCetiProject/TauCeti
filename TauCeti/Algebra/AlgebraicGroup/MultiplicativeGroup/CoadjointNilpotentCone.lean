@@ -44,7 +44,7 @@ local notation "𝔤" => Module.Dual k (Bialgebra.CotangentSpace k k[T;T⁻¹])
 the polynomial functions on `𝔤*`. -/
 theorem coadjointNilpotentConeIdeal_eq_ker_algebraMapInv :
     coadjointNilpotentConeIdeal k k[T;T⁻¹] =
-      RingHom.ker (SymmetricAlgebra.algebraMapInv : SymmetricAlgebra k 𝔤 →ₐ[k] k) :=
+      RingHom.ker ((SymmetricAlgebra.algebraMapInv : SymmetricAlgebra k 𝔤 →ₐ[k] k) : _ →+* k) :=
   coadjointNilpotentConeIdeal_eq_ker_algebraMapInv_of_isCocomm (CommHopfAlgCat.of k k[T;T⁻¹])
 
 /-- **The point `ε` of `𝔤*` over the dual numbers is not on the coadjoint nilpotent cone.** The
@@ -55,7 +55,7 @@ theorem not_coadjointNilpotentConeIdeal_le_ker_lift_smulRight_eps :
     ¬ coadjointNilpotentConeIdeal k k[T;T⁻¹] ≤ RingHom.ker (SymmetricAlgebra.lift
       (((tangentLinearEquiv (R := k) (B := k)).toLinearMap ∘ₗ
         (Derivation.cotangentLinearEquiv (R := k) (A := k[T;T⁻¹]) (B := k)).toLinearMap).smulRight
-          (ε : k[ε]))) := by
+          (ε : k[ε])) : _ →+* k[ε]) := by
   refine (coadjointNilpotentConeIdeal_le_ker_lift_iff_of_isCocomm
     (CommHopfAlgCat.of k k[T;T⁻¹])).not.mpr fun h ↦ DualNumber.eps_ne_zero (R := k) ?_
   -- Evaluate at the tangent vector with coordinate one.

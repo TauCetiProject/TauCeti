@@ -45,6 +45,7 @@ namespace AdjointableMap
 section ComplexHilbertSpace
 
 open ComplexOrder
+open scoped WithCStarModule
 
 variable {H F : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
   [NormedAddCommGroup F] [InnerProductSpace ℂ F] [CompleteSpace F]

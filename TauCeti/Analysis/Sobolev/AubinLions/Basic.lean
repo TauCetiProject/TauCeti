@@ -234,9 +234,12 @@ theorem exists_subseq_tendsto_eLpNorm_of_hasWeakLineDerivOn [CompleteSpace X]
       Tendsto (fun n ↦ eLpNorm (fun t ↦ i (u (φ n) t) - g t) p (volume.restrict (Ioo a b)))
         atTop (𝓝 0) := by
   have : Fact (1 ≤ p) := ⟨hp⟩
-  have hu n : MemLp (u n) p (volume.restrict (Ioo a b)) := (huM n).trans_lt ENNReal.coe_lt_top
+  have hu n : MemLp (u n) p (volume.restrict (Ioo a b)) :=
+    (memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le hp).ne').2
+      ((huM n).trans_lt ENNReal.coe_lt_top)
   have hu' n : MemLp (u' n) r (volume.restrict (Ioo a b)) :=
-    (hu'M n).trans_lt ENNReal.coe_lt_top
+    (memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans hr).ne').2
+      ((hu'M n).trans_lt ENNReal.coe_lt_top)
   rcases le_or_gt b a with hba | hab
   · exact ⟨id, strictMono_id, 0, MemLp.zero, by simp [Ioo_eq_empty_of_le hba]⟩
   -- A uniform bound on `‖u n‖_{L¹(a, b)}`, by Hölder's inequality.

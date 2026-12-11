@@ -119,11 +119,12 @@ theorem pbwSymmetrizationMap_injective : Function.Injective (pbwSymmetrizationMa
   have hker : UniversalEnvelopingAlgebra.map R π
       (pbwSymmetrizationMap R (TauCeti.FreeLieCover R L) p) = 0 := by
     rw [map_pbwSymmetrizationMap]; exact ha
-  rw [← RingHom.mem_ker, UniversalEnvelopingAlgebra.ker_map_of_surjective R π hπ] at hker
+  rw [← RingHom.coe_coe, ← RingHom.mem_ker,
+    UniversalEnvelopingAlgebra.ker_map_of_surjective R π hπ] at hker
   obtain ⟨j, hj, hjp⟩ := envelopingIdeal_le_map_symmetrization π.ker hker
   have hpj := pbwSymmetrizationMap_injective_of_free R (TauCeti.FreeLieCover R L) hjp
   subst hpj
-  rw [← RingHom.mem_ker, SymmetricAlgebra.ker_map_of_surjective π.toLinearMap hπ]
+  rw [← RingHom.coe_coe, ← RingHom.mem_ker, SymmetricAlgebra.ker_map_of_surjective π.toLinearMap hπ]
   exact hj
 
 end TauCeti.UniversalEnvelopingAlgebra

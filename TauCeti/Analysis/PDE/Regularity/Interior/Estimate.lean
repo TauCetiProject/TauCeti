@@ -510,7 +510,8 @@ theorem exists_norm_le_eLpNorm_value_hasWeakLineDerivOn_gradient_of_thickening
     (by positivity) (by
       rewrite [show (2 * ENNReal.ofReal 4 ^ Fintype.card ι).toReal = 2 * 4 ^ Fintype.card ι by simp]
       exact two_mul_four_pow_mul_add_le _ (by positivity) ENNReal.toReal_nonneg hlam hδ))
-  have hmem : MemLp G₀ 2 (mu.restrict V) := hglob.trans_lt ENNReal.ofReal_lt_top
+  have hmem : MemLp G₀ 2 (mu.restrict V) :=
+    (memLp_iff_eLpNorm_of_ne_zero two_ne_zero).2 (hglob.trans_lt ENNReal.ofReal_lt_top)
   refine ⟨hmem.toLp G₀, ?_, hGV.congr_ae_deriv hmem.coeFn_toLp.symm⟩
   rw [Lp.norm_toLp]
   exact (ENNReal.toReal_le_of_le_ofReal (by positivity) hglob).trans_eq (by ring)

@@ -54,7 +54,7 @@ theorem contDiffOn_modulus {n : ℕ∞ω} :
     ContDiffOn ℝ n (modulus : (V →L[𝕜] W) → V →L[𝕜] V) {T | Function.Injective T} := by
   -- The Gram operator `T† T`, a composition of `𝕜`-linear maps, is real-quadratic in `T`.
   have hgram : ContDiff ℝ n fun T : V →L[𝕜] W ↦ T† ∘L T := by
-    simpa using (((compL 𝕜 V W V).bilinearRestrictScalars ℝ).contDiff.comp
+    simpa using (((compL 𝕜 V W V).bilinearRestrictScalars ℝ ℝ).contDiff.comp
       adjointRealCLM.contDiff).clm_apply contDiff_id
   -- The real algebra structure underlying `restrict_scalars`, with its operator norm.
   let : NormedAlgebra ℝ (V →L[𝕜] V) := { algebra with norm_smul_le := norm_smul_le }
@@ -72,7 +72,7 @@ theorem contDiffOn_polarFactor {n : ℕ∞ω} :
     obtain ⟨u, hu⟩ := isUnit_modulus_iff_injective.2 hT
     exact ((hu ▸ (contDiffAt_ringInverse 𝕜 u).restrict_scalars ℝ).comp_contDiffWithinAt T
       (contDiffOn_modulus T hT))
-  refine ((((compL 𝕜 V V W).bilinearRestrictScalars ℝ).contDiff.comp_contDiffOn
+  refine ((((compL 𝕜 V V W).bilinearRestrictScalars ℝ ℝ).contDiff.comp_contDiffOn
     contDiffOn_id).clm_apply hinv).congr fun T hT ↦ ?_
   simp [polarFactor_eq_comp_inverse T (isUnit_modulus_iff_injective.2 hT)]
 

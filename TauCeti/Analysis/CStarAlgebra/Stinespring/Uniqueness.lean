@@ -377,7 +377,7 @@ noncomputable def prodDiagStarAlgHom :
   map_zero' := by simp
   map_add' _ _ := by simp only [ContinuousLinearMap.add_comp, ContinuousLinearMap.comp_add]; abel
   commutes' _ := ContinuousLinearMap.ext fun _ => ext_inner_left ℂ fun _ => by
-    simp [Algebra.algebraMap_eq_smul_one, mul_add]
+    simp [Algebra.algebraMap_eq_smul_one]
   map_star' _ := by
     simp [ContinuousLinearMap.star_eq_adjoint, ContinuousLinearMap.comp_assoc]
 

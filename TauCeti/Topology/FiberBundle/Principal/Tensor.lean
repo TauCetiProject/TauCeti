@@ -140,7 +140,7 @@ noncomputable def Extend.mulPrincipalEquivTensor :
       (Extend.inl (ψ : G' →* G) (map_continuous ψ) p))
     (fun _ p g ↦ by
       rw [Extend.inl_smul, Extend.inl_smul, Tensor.mk_smul]
-      simp only [MonoidHom.coe_ofClass, ContinuousMonoidHom.mul_apply])
+      simp only [MonoidHom.coe_ofClass, mul_apply])
     ((Extend.continuous_inl P _ _).totalSpaceMk_tensorMk (Extend.continuous_inl P _ _))
 
 /-- The equivalence `P ×_{χ ψ} G ≃ (P ×_χ G) ⊗ (P ×_ψ G)` sends `[p, 1]` to `[p, 1] ⊗ [p, 1]`. -/

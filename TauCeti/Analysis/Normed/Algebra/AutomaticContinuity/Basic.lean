@@ -43,7 +43,7 @@ theorem continuous_algHom_of_finiteDimensional
     [IsTopologicalAddGroup B] [ContinuousSMul K B] [Module.Finite K B]
     (f : A →ₐ[K] B) : Continuous f := by
   let : Huber.IsTateRing A := Huber.IsTateRing.of_normedAlgebra K A
-  let I := RingHom.ker f
+  let I := RingHom.ker (f : A →+* B)
   have : IsClosed (I : Set A) := Huber.isClosed_of_isNoetherian I
   have : Module.Finite K (A ⧸ I) :=
     Module.Finite.equiv (Ideal.quotientKerEquivRange f).symm.toLinearEquiv

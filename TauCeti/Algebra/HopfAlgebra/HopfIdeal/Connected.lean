@@ -33,7 +33,7 @@ zero. -/
 theorem eq_bot_of_isIdempotentElem [PreconnectedSpace (PrimeSpectrum H)] (I : HopfIdeal k H)
     (hfg : I.toIdeal.FG) (hI : IsIdempotentElem I.toIdeal) :
     I = ⊥ := by
-  have hI_aug : I.toIdeal ≤ RingHom.ker (Bialgebra.counitAlgHom k H) :=
+  have hI_aug : I.toIdeal ≤ RingHom.ker (Bialgebra.counitAlgHom k H : H →+* k) :=
     (toIdeal_le_toIdeal.mpr (HopfIdeal.le_augmentation k H I)).trans_eq
       (augmentation_toIdeal k H)
   have hne : I.toIdeal ≠ ⊤ := ne_top_of_le_ne_top (RingHom.ker_ne_top _) hI_aug

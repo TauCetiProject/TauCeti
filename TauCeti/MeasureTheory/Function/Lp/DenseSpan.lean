@@ -285,8 +285,8 @@ theorem dense_compLp_simpleFunc (L : E →SL[σ] F) (hL : DenseRange L) (hp : p 
     (L.compLpL p μ).continuous).mono ?_
   rintro _ ⟨g, rfl⟩
   refine ⟨Lp.simpleFunc.toSimpleFunc g, Lp.simpleFunc.memLp g,
-    (Lp.simpleFunc.toSimpleFunc g).measure_support_lt_top_of_memLp (Lp.simpleFunc.memLp g)
-      (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne' hp, ?_⟩
+    (Lp.simpleFunc.toSimpleFunc g).measure_support_lt_top_of_memLp (Lp.simpleFunc.memLp g) hp,
+    ?_⟩
   rw [Function.comp_apply, compLpL_apply, ← Lp.simpleFunc.toLp_eq_toLp,
     Lp.simpleFunc.toLp_toSimpleFunc]
 

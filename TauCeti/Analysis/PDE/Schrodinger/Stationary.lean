@@ -278,9 +278,9 @@ theorem neg_laplacian_add_eq_of_integral_mul_neg_laplacian_add_mul_eq {P h g : E
         (1 : ℝ) • (Lp.toTemperedDistribution (Complex.ofRealCLM.compLp uh) : 𝓢'(E, ℂ)) =
       Lp.toTemperedDistribution (Complex.ofRealCLM.compLp uR) := by
   refine ext_real fun φ hφ ↦ ?_
-  have hφ2 := φ.memLp 2 (μ := volume)
+  have hφ2 := φ.memLp 2 two_ne_zero (μ := volume)
   have hΔ2 : MemLp (Δ (φ : E → ℝ)) 2 volume := by
-    convert (Δ φ).memLp 2 (μ := volume) using 1
+    convert (Δ φ).memLp 2 two_ne_zero (μ := volume) using 1
     exact funext fun z ↦ (SchwartzMap.laplacian_apply φ z).symm
   -- Both sides as real integrals against `h`, `g` and `P h`.
   rw [add_apply, neg_apply, smul_apply, laplacian_apply_apply, SchwartzMap.laplacian_postcompCLM,

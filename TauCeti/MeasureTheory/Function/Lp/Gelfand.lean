@@ -202,7 +202,7 @@ theorem realGelfandTransform_sqrtLp_apply {f : Lp ℝ ∞ μ} (hf : 0 ≤ f)
     (realGelfandTransform_nonneg_iff.mpr (sqrtLp_nonneg f)) y
   have hsq : realGelfandTransform μ f y =
       realGelfandTransform μ (sqrtLp f) y * realGelfandTransform μ (sqrtLp f) y := by
-    rw [← ContinuousMap.mul_apply, ← realGelfandTransform_mul, mul_self_sqrtLp hf]
+    rw [← mul_apply, ← realGelfandTransform_mul, mul_self_sqrtLp hf]
   rw [hsq, Real.sqrt_mul_self h0]
 
 end RealGelfand
@@ -238,7 +238,7 @@ private theorem im_gelfandAux_apply (f : Lp 𝕜 ∞ μ)
     RCLike.im (gelfandAux 𝕜 μ f y) = realGelfandTransform μ (imCLM 𝕜 ∞ μ f) y := by
   rcases RCLike.I_eq_zero_or_im_I_eq_one (K := 𝕜) with hI | hI
   · rw [RCLike.im_eq_zero hI, imCLM_eq_zero_of_I_eq_zero hI, zero_apply,
-      (realGelfandTransform μ).map_zero, ContinuousMap.zero_apply]
+      (realGelfandTransform μ).map_zero, zero_apply]
   · simp [gelfandAux, RCLike.mul_im, hI]
 
 /-- `gelfandInvAux` is a left inverse to `gelfandAux`. -/
@@ -263,15 +263,15 @@ private theorem gelfandAux_right_inv (h : C(WeakDual.characterSpace ℂ (Lp ℂ 
   · rw [im_gelfandAux_apply]
     rcases RCLike.I_eq_zero_or_im_I_eq_one (K := 𝕜) with hI | hI
     · rw [imCLM_eq_zero_of_I_eq_zero hI, zero_apply,
-        (realGelfandTransform μ).map_zero, ContinuousMap.zero_apply, RCLike.im_eq_zero hI]
+        (realGelfandTransform μ).map_zero, zero_apply, RCLike.im_eq_zero hI]
     · simp [gelfandInvAux, imCLM_I_smul_ofRealLI hI]
 
 /-- `gelfandAux` preserves addition. -/
 private theorem gelfandAux_add (f g : Lp 𝕜 ∞ μ) :
     gelfandAux 𝕜 μ (f + g) = gelfandAux 𝕜 μ f + gelfandAux 𝕜 μ g := by
   ext y
-  simp only [gelfandAux, map_add, (realGelfandTransform μ).map_add, ContinuousMap.add_apply,
-    ContinuousMap.smul_apply, ContinuousMap.realToRCLike_apply, smul_eq_mul]
+  simp only [gelfandAux, map_add, (realGelfandTransform μ).map_add, add_apply,
+    smul_apply, ContinuousMap.realToRCLike_apply, smul_eq_mul]
   ring
 
 /-- `gelfandAux` preserves multiplication. -/
@@ -376,7 +376,7 @@ theorem realGelfandTransform_normLp_apply (f : Lp 𝕜 ∞ μ)
     (realGelfandTransform_nonneg_iff.mpr (normLp_nonneg f)) y
   have hsq : realGelfandTransform μ (normLp f) y * realGelfandTransform μ (normLp f) y =
       ‖gelfandStarAlgEquiv 𝕜 μ f y‖ * ‖gelfandStarAlgEquiv 𝕜 μ f y‖ := by
-    simp [← ContinuousMap.mul_apply, ← realGelfandTransform_mul, normLp_mul_self_eq,
+    simp [← mul_apply, ← realGelfandTransform_mul, normLp_mul_self_eq,
       (realGelfandTransform μ).map_add, RCLike.mul_self_norm, RCLike.normSq_apply]
   rw [← Real.sqrt_mul_self h0, hsq, Real.sqrt_mul_self (norm_nonneg _)]
 
@@ -486,10 +486,10 @@ theorem realGelfandTransform_squareFunction_apply (g : ι → Lp 𝕜 ∞ μ)
       ∑ i, realGelfandTransform μ (normLp (g i) * normLp (g i)) :=
     map_sum (realGelfandTransform μ).toLinearEquiv _ _
   rw [squareFunction_def, realGelfandTransform_sqrtLp_apply hsum_nonneg, hmap_sum,
-    ContinuousMap.sum_apply]
+    sum_apply]
   congr 1
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [realGelfandTransform_mul, ContinuousMap.mul_apply, realGelfandTransform_normLp_apply,
+  rw [realGelfandTransform_mul, mul_apply, realGelfandTransform_normLp_apply,
     gelfandLinearIsometryEquiv_apply, sq]
 
 /-- Almost everywhere upper bounds on `∑ i, ‖g i x‖ ^ 2` transfer through

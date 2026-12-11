@@ -103,7 +103,7 @@ private theorem integrable_gaussianAt (a : E) : Integrable (gaussianAt a) := by
 
 private theorem memLp_gaussianAt (a : E) : MemLp (gaussianAt a) 2 := by
   rw [gaussianAt_eq]
-  exact (SchwartzMap.memLp _ 2 (μ := volume)).comp_measurePreserving
+  exact (SchwartzMap.memLp _ 2 two_ne_zero (μ := volume)).comp_measurePreserving
     (measurePreserving_sub_right volume a)
 
 /-- The Fourier transform of `exp(-π ‖x - a‖²)` is `exp(-2πi⟪a, ξ⟫) exp(-π ‖ξ‖²)`. -/

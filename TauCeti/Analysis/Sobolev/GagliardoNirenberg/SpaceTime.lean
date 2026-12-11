@@ -129,7 +129,8 @@ theorem HasWeakFDerivOn.eLpNorm_two_add_four_div_le (hd : 2 ≤ finrank ℝ E) {
 theorem HasWeakFDerivOn.memLp_two_add_four_div (hd : 2 ≤ finrank ℝ E) {u : E → F}
     {U : E → E →L[ℝ] F} (hu : HasWeakFDerivOn volume ⊤ u U) (hu2 : MemLp u 2) (hU : MemLp U 2) :
     MemLp u (2 + 4 / finrank ℝ E) := by
-  refine memLp_iff.2 ((hu.eLpNorm_two_add_four_div_le hd hu2 hU).trans_lt (ENNReal.mul_lt_top
+  refine (memLp_iff_eLpNorm_of_ne_zero (by simp)).2
+    ((hu.eLpNorm_two_add_four_div_le hd hu2 hU).trans_lt (ENNReal.mul_lt_top
     (ENNReal.mul_lt_top ENNReal.coe_lt_top ?_) ?_))
   · exact ENNReal.rpow_lt_top_of_nonneg (by positivity) hu2.eLpNorm_ne_top
   · exact ENNReal.rpow_lt_top_of_nonneg (by positivity) hU.eLpNorm_ne_top
@@ -236,7 +237,8 @@ everywhere strongly measurable family in `H¹(E, F)` with `u ∈ L^∞(L²)` and
 theorem memLp_toLpTwoAddFourDivL_comp (hd : 2 ≤ finrank ℝ E) (hu : AEStronglyMeasurable u ν)
     (hu2 : MemLp (fun t ↦ prev _ (u t)) ∞ ν) (hU : MemLp (fun t ↦ weakFDeriv _ (u t)) 2 ν) :
     MemLp (fun t ↦ toLpTwoAddFourDivL hd (u t)) (2 + 4 / finrank ℝ E) ν := by
-  exact memLp_iff.2 ((eLpNorm_toLpTwoAddFourDivL_comp_le hd hu).trans_lt (ENNReal.mul_lt_top
+  exact (memLp_iff_eLpNorm_of_ne_zero (by simp)).2
+    ((eLpNorm_toLpTwoAddFourDivL_comp_le hd hu).trans_lt (ENNReal.mul_lt_top
     (ENNReal.mul_lt_top ENNReal.coe_lt_top
       (ENNReal.rpow_lt_top_of_nonneg (by positivity) hu2.eLpNorm_ne_top))
     (ENNReal.rpow_lt_top_of_nonneg (by positivity) hU.eLpNorm_ne_top)))

@@ -170,7 +170,7 @@ theorem ae_tendsto_of_edist_le_pow (hX : IsAEKolmogorovProcess X P p q M)
       ∃ r' : ℝ≥0, 0 < r' ∧ r' < 1 ∧ ∀ n, edist (u n) t ≤ (r' : ℝ≥0∞) ^ n := by
     rcases eq_zero_or_pos r with rfl | hr0
     · exact ⟨2⁻¹, by norm_num, by norm_num, fun n ↦
-        (hu n).trans (pow_le_pow_left' (by simp) n)⟩
+        (hu n).trans (pow_le_pow_left (by simp) n)⟩
     · exact ⟨r, hr0, hr, hu⟩
   have hp := hX.p_pos
   have hq := hX.q_pos

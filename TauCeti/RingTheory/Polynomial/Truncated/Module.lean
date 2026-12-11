@@ -76,7 +76,7 @@ private theorem maximalIdeal_op_adjoinRoot_X_pow [NeZero n]
       Ideal.span {op (AdjoinRoot.root (X ^ n : K[X]))} := by
   rw [← IsLocalRing.map_ringEquiv_maximalIdeal (RingEquiv.toOpposite (AdjoinRoot (X ^ n : K[X]))),
     maximalIdeal_adjoinRoot_X_pow, Ideal.map_span, Set.image_singleton,
-    RingEquiv.toOpposite_apply]
+    RingHom.coe_coe, RingEquiv.toOpposite_apply]
 
 /-- **The cyclic module `M_i = A ⧸ (x ^ i)` over `A = K[X]/(Xⁿ)` is indecomposable** for
 `0 < i ≤ n`. -/

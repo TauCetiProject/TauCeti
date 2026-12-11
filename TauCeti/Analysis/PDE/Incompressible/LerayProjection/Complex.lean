@@ -238,7 +238,7 @@ theorem complexLerayProjection_complexLerayProjection (f : Lp E_ℂ 2 (volume : 
 /-- The complex Leray projection has operator norm at most `1`. -/
 theorem norm_complexLerayProjection_le : ‖complexLerayProjection E‖ ≤ 1 :=
   IsStarProjection.norm_le (E := Lp E_ℂ 2 (volume : Measure E) →L[ℂ] Lp E_ℂ 2 (volume : Measure E))
-    _ isStarProjection_complexLerayProjection
+    isStarProjection_complexLerayProjection
 
 /-- The complex Leray projection does not increase `L²` norms. -/
 theorem norm_complexLerayProjection_apply_le (f : Lp E_ℂ 2 (volume : Measure E)) :

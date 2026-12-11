@@ -124,7 +124,7 @@ noncomputable instance : Pow (NormOneTameCharacter K L Q) ℕ where
       residueCharacter := fun w ↦ ξ.residueCharacter w ^ n
       apply_integral := by
         intro x hx
-        simp only [ContinuousMonoidHom.pow_apply, MonoidHom.pow_apply, ξ.apply_integral x hx,
+        simp only [pow_apply, MonoidHom.pow_apply, ξ.apply_integral x hx,
           Finset.prod_pow] }
 
 /-- Powers of the datum act by powers on the continuous character. -/
@@ -145,7 +145,7 @@ noncomputable instance : Mul (NormOneTameCharacter K L Q) where
       residueCharacter := fun w ↦ ξ.residueCharacter w * ψ.residueCharacter w
       apply_integral := by
         intro x hx
-        simp only [ContinuousMonoidHom.mul_apply, MonoidHom.mul_apply, ξ.apply_integral x hx,
+        simp only [mul_apply, MonoidHom.mul_apply, ξ.apply_integral x hx,
           ψ.apply_integral x hx, Finset.prod_mul_distrib] }
 
 /-- The global character of a product is the product of the global characters. -/

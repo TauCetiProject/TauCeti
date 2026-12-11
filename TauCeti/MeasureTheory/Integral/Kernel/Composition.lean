@@ -109,7 +109,7 @@ theorem kernelComp_smul_right (c : 𝕜) (a b : C(X × X, 𝕜)) :
 theorem kernelComp_add_left (a b c : C(X × X, 𝕜)) :
     kernelComp μ (a + b) c = kernelComp μ a c + kernelComp μ b c := by
   ext p
-  simp only [kernelComp_apply, ContinuousMap.add_apply, add_mul]
+  simp only [kernelComp_apply, add_apply, add_mul]
   exact integral_add (Continuous.integrable_of_compactSpace (by fun_prop))
     (Continuous.integrable_of_compactSpace (by fun_prop))
 
@@ -117,7 +117,7 @@ theorem kernelComp_add_left (a b c : C(X × X, 𝕜)) :
 theorem kernelComp_add_right (a b c : C(X × X, 𝕜)) :
     kernelComp μ a (b + c) = kernelComp μ a b + kernelComp μ a c := by
   ext p
-  simp only [kernelComp_apply, ContinuousMap.add_apply, mul_add]
+  simp only [kernelComp_apply, add_apply, mul_add]
   exact integral_add (Continuous.integrable_of_compactSpace (by fun_prop))
     (Continuous.integrable_of_compactSpace (by fun_prop))
 
@@ -125,7 +125,7 @@ theorem kernelComp_add_right (a b c : C(X × X, 𝕜)) :
 theorem kernelComp_sub_left (a b c : C(X × X, 𝕜)) :
     kernelComp μ (a - b) c = kernelComp μ a c - kernelComp μ b c := by
   ext p
-  simp only [kernelComp_apply, ContinuousMap.sub_apply, sub_mul]
+  simp only [kernelComp_apply, sub_apply, sub_mul]
   exact integral_sub (Continuous.integrable_of_compactSpace (by fun_prop))
     (Continuous.integrable_of_compactSpace (by fun_prop))
 
@@ -133,7 +133,7 @@ theorem kernelComp_sub_left (a b c : C(X × X, 𝕜)) :
 theorem kernelComp_sub_right (a b c : C(X × X, 𝕜)) :
     kernelComp μ a (b - c) = kernelComp μ a b - kernelComp μ a c := by
   ext p
-  simp only [kernelComp_apply, ContinuousMap.sub_apply, mul_sub]
+  simp only [kernelComp_apply, sub_apply, mul_sub]
   exact integral_sub (Continuous.integrable_of_compactSpace (by fun_prop))
     (Continuous.integrable_of_compactSpace (by fun_prop))
 
@@ -141,14 +141,14 @@ theorem kernelComp_sub_right (a b c : C(X × X, 𝕜)) :
 theorem kernelComp_sum_left {ι : Type*} (t : Finset ι) (a : ι → C(X × X, 𝕜)) (b : C(X × X, 𝕜)) :
     kernelComp μ (∑ i ∈ t, a i) b = ∑ i ∈ t, kernelComp μ (a i) b := by
   ext p
-  simp only [kernelComp_apply, ContinuousMap.sum_apply, Finset.sum_mul]
+  simp only [kernelComp_apply, sum_apply, Finset.sum_mul]
   exact integral_finsetSum _ fun i _ ↦ Continuous.integrable_of_compactSpace (by fun_prop)
 
 /-- Kernel composition distributes over finite sums in the right kernel. -/
 theorem kernelComp_sum_right {ι : Type*} (a : C(X × X, 𝕜)) (t : Finset ι) (b : ι → C(X × X, 𝕜)) :
     kernelComp μ a (∑ i ∈ t, b i) = ∑ i ∈ t, kernelComp μ a (b i) := by
   ext p
-  simp only [kernelComp_apply, ContinuousMap.sum_apply, Finset.mul_sum]
+  simp only [kernelComp_apply, sum_apply, Finset.mul_sum]
   exact integral_finsetSum _ fun i _ ↦ Continuous.integrable_of_compactSpace (by fun_prop)
 
 /-- The sup norm of a composed kernel is at most `‖a‖ ‖b‖ μ(X)`. -/
@@ -260,7 +260,7 @@ theorem exists_eq_add_sum_kernelComp {κ : Type*} [Fintype κ] (a : κ → κ �
       entry (kernelComp ν b b') i j = ∑ d, kernelComp μ (entry b i d) (entry b' d j) := by
     ext p
     simp only [entry, ContinuousMap.comp_apply, ContinuousMap.coe_mk, ν]
-    rw [kernelComp_prod_count_apply, ContinuousMap.sum_apply]
+    rw [kernelComp_prod_count_apply, sum_apply]
     simp only [kernelComp_apply, ContinuousMap.comp_apply, ContinuousMap.coe_mk]
   have hadd (b b' : C((X × κ) × (X × κ), 𝕜)) (i j : κ) :
       entry (b + b') i j = entry b i j + entry b' i j :=

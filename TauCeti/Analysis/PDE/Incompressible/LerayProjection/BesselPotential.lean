@@ -140,7 +140,7 @@ theorem lerayProjectionCLM_lerayProjectionCLM (u : H^{s}(E, E_ℂ)) :
 
 /-- **The Leray projection on `Hˢ` has norm at most `1`**, for every real `s`. -/
 theorem norm_lerayProjectionCLM_le : ‖lerayProjectionCLM s (E := E)‖ ≤ 1 :=
-  IsStarProjection.norm_le (E := H^{s}(E, E_ℂ) →L[ℂ] H^{s}(E, E_ℂ)) _
+  IsStarProjection.norm_le (E := H^{s}(E, E_ℂ) →L[ℂ] H^{s}(E, E_ℂ))
     isStarProjection_lerayProjectionCLM
 
 /-- The Leray projection does not increase `Hˢ` norms, for every real `s`. -/

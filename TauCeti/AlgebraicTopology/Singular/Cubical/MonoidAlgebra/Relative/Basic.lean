@@ -172,8 +172,6 @@ theorem IsRepresentingChain.map {Y : TopCat.{u}} {B : Set Y} (g : X ⟶ Y) (hg :
   obtain ⟨c, rfl, hc⟩ := ha
   refine ⟨_, ?_, hc.map (TopPair.ofSubsetMap g hg)⟩
   rw [cubicalChainSumMap_lof, TopPair.ofSubsetMap_fst]
-  -- The ambient space of the pair `(Y, B)` is `Y`.
-  rfl
 
 /-- An element `a` of the algebra of normalized cubical chains of `X` is a **cycle of `A`
 representing** the class `ν` of the cubical homology `Hₘ(A)` when it is the image of an

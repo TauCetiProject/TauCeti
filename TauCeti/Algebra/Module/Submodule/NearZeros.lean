@@ -179,7 +179,7 @@ theorem ker_rTensor_mkₐ_nearZeros_le {R M : Type*} [CommRing R] [Algebra k R]
       (Submodule.Quotient.restrictScalarsEquiv k J).toLinearMap.comp
         (J.restrictScalars k).mkQ :=
     LinearMap.ext fun x ↦ by
-      simp [Ideal.Quotient.mkₐ_eq_mk, Submodule.Quotient.restrictScalarsEquiv_mk]
+      simp [Submodule.Quotient.restrictScalarsEquiv_mk]
   have hker_eq : LinearMap.ker
       ((Submodule.Quotient.restrictScalarsEquiv k J).toLinearMap.rTensor M) = ⊥ :=
     LinearEquiv.ker ((Submodule.Quotient.restrictScalarsEquiv k J).rTensor M)

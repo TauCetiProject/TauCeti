@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Bergman
+import Mathlib.Analysis.Calculus.FDeriv.Pow
 import Mathlib.Analysis.SpecialFunctions.JapaneseBracket
 import TauCeti.Analysis.Complex.UpperHalfPlane.Cayley
 import TauCeti.Analysis.Distribution.SchwartzSpace.SingularWeight
@@ -109,8 +110,7 @@ theorem memLp_add_I_pow_inv_upperHalfPlaneWeightedMeasure {α : ℝ} (hα : -1 <
   have hmeas : AEStronglyMeasurable (fun z : ℂ ↦ ((z + I) ^ m)⁻¹)
       (upperHalfPlaneWeightedMeasure α) :=
     (by fun_prop : Measurable fun z : ℂ ↦ ((z + I) ^ m)⁻¹).aestronglyMeasurable
-  rw [memLp_iff,
-    eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top two_ne_zero ENNReal.ofNat_ne_top hmeas,
+  rw [memLp_iff_lintegral_rpow_eNorm_lt_top two_ne_zero ENNReal.ofNat_ne_top hmeas,
     upperHalfPlaneWeightedMeasure_def, lintegral_weightedAreaMeasure (by fun_prop) (by fun_prop),
     coe_upperHalfPlaneOpens]
   -- Bound the integrand on the upper half-plane by `G (re z, im z)`.

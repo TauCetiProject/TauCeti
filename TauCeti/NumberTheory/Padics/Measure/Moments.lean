@@ -103,10 +103,10 @@ theorem amiceTransform_weight_id_smul_one (μ : D(ℤ_[p], R)) :
     -- the Mahler recurrence, pushed into `R` through the algebra map
     refine ContinuousMap.ext fun x => ?_
     have hx := DFunLike.congr_fun (TauCeti.id_mul_mahler (p := p) n) x
-    rw [ContinuousMap.mul_apply, ContinuousMap.add_apply, ContinuousMap.smul_apply,
-      ContinuousMap.smul_apply, ContinuousMap.id_apply] at hx
-    simp only [ContinuousMap.mul_apply, ContinuousMap.add_apply, ContinuousMap.smul_apply,
-      ContinuousMap.smul_apply', ContinuousMap.one_apply, ContinuousMap.id_apply,
+    rw [_root_.mul_apply, _root_.add_apply, _root_.smul_apply,
+      _root_.smul_apply, ContinuousMap.id_apply] at hx
+    simp only [_root_.mul_apply, _root_.add_apply, _root_.smul_apply,
+      ContinuousMap.smul_apply', _root_.one_apply, ContinuousMap.id_apply,
       ← Algebra.algebraMap_eq_smul_one, ← map_mul, hx, map_add, map_nsmul]
   rw [h, map_add, map_nsmul, map_nsmul, nsmul_eq_mul, nsmul_eq_mul]
   push_cast
@@ -243,7 +243,7 @@ example : weight (ContinuousMap.id ℤ_[3]) (dirac ℤ_[3] 0) = 0 ∧ dirac ℤ_
     exact zero_smul ℤ_[3] (dirac ℤ_[3] (0 : ℤ_[3]))
   have h1 := congrArg (fun μ => toCLMEquiv μ 1) h
   simp only [map_zero, zero_apply, coe_toCLMEquiv, dirac_apply,
-    ContinuousMap.one_apply] at h1
+    _root_.one_apply] at h1
   exact one_ne_zero h1
 
 example : weight (ContinuousMap.id ℤ_[3]) (dirac ℤ_[3] 1) = dirac ℤ_[3] 1 := by simp

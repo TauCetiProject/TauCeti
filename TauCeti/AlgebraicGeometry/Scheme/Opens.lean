@@ -836,7 +836,7 @@ theorem CommSq.rightSheafMap_app (h : CommSq i j f g) (U : Z.Opens) :
       j.appLE (g ⁻¹ᵁ U) (i ⁻¹ᵁ f ⁻¹ᵁ U) (h.preimage_preimage_eq U).le := by
   -- Evaluate the underlying presheaf morphism through the sheaf wrapper.
   change ((TopCat.Presheaf.pushforward _ g.base).map j.c ≫ _ ≫ _ ≫ _).app _ = _
-  simp only [TopCat.Presheaf.comp_app, TopCat.Presheaf.Pushforward.comp_inv_app,
+  simp only [NatTrans.comp_app, TopCat.Presheaf.Pushforward.comp_inv_app,
     TopCat.Presheaf.pushforward_map_app']
   -- Use the native scheme section-ring presentation for the appLE composition law.
   change j.app (g ⁻¹ᵁ U) ≫ 𝟙 _ ≫ W.presheaf.map
