@@ -26,8 +26,8 @@ valued in a complex vector space `E` satisfies `p + 1 ≤ |supp f| + |supp 𝓕f
 
 ## Main results
 
-* `TauCeti.le_ncard_support_mul`: for every nonzero `f : ZMod N → E` valued in a complex vector
-  space, the product of the support sizes of `f` and its discrete Fourier transform is at least `N`.
+* `TauCeti.le_ncard_support_mul_ncard_support_dft`: for every nonzero `f : ZMod N → E` valued in
+  a complex vector space, the product of the support sizes of `f` and its DFT is at least `N`.
 * `TauCeti.add_one_le_ncard_support_add_ncard_support_dft`: the Biró–Tao uncertainty principle for
   a prime modulus, `p + 1 ≤ (Function.support f).ncard + (Function.support (ZMod.dft f)).ncard`
   for every nonzero `f : ZMod p → E`.
@@ -45,7 +45,8 @@ open scoped Matrix
 namespace TauCeti
 
 -- The scalar energy estimate follows the proof of inequality (1) in Tao's paper.
-private theorem le_ncard_support_mul_scalar {N : ℕ} [NeZero N] (f : ZMod N → ℂ) (hf : f ≠ 0) :
+private theorem le_ncard_support_mul_ncard_support_dft_of_complex {N : ℕ} [NeZero N]
+    (f : ZMod N → ℂ) (hf : f ≠ 0) :
     N ≤ (Function.support f).ncard * (Function.support (ZMod.dft f)).ncard := by
   classical
   let S := (Function.support f).toFinset
@@ -79,19 +80,16 @@ private theorem le_ncard_support_mul_scalar {N : ℕ} [NeZero N] (f : ZMod N →
 /-- **Donoho–Stark uncertainty principle.** For a nonzero signal on a finite cyclic group with
 values in a complex vector space, the product of its time and frequency support sizes is at least
 the group order. -/
-theorem le_ncard_support_mul {N : ℕ} [NeZero N] {E : Type*} [AddCommGroup E] [Module ℂ E]
-    (f : ZMod N → E) (hf : f ≠ 0) :
+theorem le_ncard_support_mul_ncard_support_dft {N : ℕ} [NeZero N] {E : Type*}
+    [AddCommGroup E] [Module ℂ E] (f : ZMod N → E) (hf : f ≠ 0) :
     N ≤ (Function.support f).ncard * (Function.support (ZMod.dft f)).ncard := by
   obtain ⟨j, hj⟩ : ∃ j, f j ≠ 0 := Function.ne_iff.mp hf
   obtain ⟨φ, hφ⟩ := Module.Projective.exists_dual_ne_zero ℂ hj
   have hne : φ ∘ f ≠ 0 := Function.ne_iff.mpr ⟨j, hφ⟩
-  have hdft : ZMod.dft (φ ∘ f) = φ ∘ ZMod.dft f := by
-    funext k
-    simp [Function.comp_apply, ZMod.dft_apply, map_sum]
   have hcard (g : ZMod N → E) : (Function.support (φ ∘ g)).ncard ≤ (Function.support g).ncard :=
     Set.ncard_le_ncard (Function.support_comp_subset (map_zero φ) g)
-  apply (le_ncard_support_mul_scalar _ hne).trans
-  rw [hdft]
+  apply (le_ncard_support_mul_ncard_support_dft_of_complex _ hne).trans
+  rw [ZMod.dft_comp_linearMap]
   exact Nat.mul_le_mul (hcard f) (hcard _)
 
 /-- **The Biró–Tao uncertainty principle for a prime modulus.** If `p` is prime and
