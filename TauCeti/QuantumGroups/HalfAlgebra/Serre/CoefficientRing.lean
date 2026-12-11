@@ -142,8 +142,8 @@ theorem isUnit_parameter_pow_sub_one {n : ℕ} (hn : 0 < n) :
         serreCoefficientDenominators)
 
 /-- Any map from the coefficient ring to a field sends its parameter to a generic one. -/
-theorem isGenericQuantumParameter_apply_parameter {K : Type*} [Field K]
-    (f : SerreCoefficientRing →ₐ[ℤ] K) :
+theorem isGenericQuantumParameter_apply_parameter {K F : Type*} [Field K]
+    [FunLike F SerreCoefficientRing K] [RingHomClass F SerreCoefficientRing K] (f : F) :
     IsGenericQuantumParameter (f (parameter : SerreCoefficientRing)) :=
   isGenericQuantumParameter_iff.mpr ⟨(parameter.isUnit.map f).ne_zero, fun n hn =>
     sub_ne_zero.mp (by simpa only [map_sub, map_pow, map_one] using
@@ -242,6 +242,27 @@ theorem specialize_laurentEval_laurentQuantumFactorial {K : Type*} [Field K] {q 
     simp [u, Units.val_pow_eq_pow_val])
   exact (DFunLike.congr_fun heval _).trans
     (laurentEval_laurentQuantumFactorial (hq.pow hd).sub_inv_ne_zero n)
+
+/-- A ring map to a field sends an evaluated Laurent quantum factorial to the quantum
+factorial at the image of its parameter. -/
+theorem map_laurentEval_laurentQuantumFactorial {K : Type*} [Field K]
+    (f : SerreCoefficientRing →+* K) {d : ℕ} (hd : 0 < d) (n : ℕ) :
+    f (laurentEval (parameter ^ d) (laurentQuantumFactorial n)) =
+      quantumFactorial (f (parameter : SerreCoefficientRing) ^ d) n := by
+  have hq := isGenericQuantumParameter_apply_parameter f
+  have hf : (specialize hq).toRingHom = f := by
+    apply IsLocalization.ringHom_ext serreCoefficientDenominators
+    apply Polynomial.ringHom_ext
+    · intro z
+      rw [show C z = (z : ℤ[X]) from map_intCast C z]
+      simp only [map_intCast]
+    · change specialize hq (algebraMap ℤ[X] SerreCoefficientRing X) =
+        f (algebraMap ℤ[X] SerreCoefficientRing X)
+      rw [← coe_parameter]
+      exact specialize_parameter hq
+  have h := specialize_laurentEval_laurentQuantumFactorial hq hd n
+  change (specialize hq).toRingHom _ = _ at h
+  rwa [hf] at h
 
 end SerreCoefficientRing
 

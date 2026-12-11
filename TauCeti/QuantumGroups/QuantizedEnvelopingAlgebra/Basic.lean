@@ -68,8 +68,9 @@ section SerreSum
 
 variable {ι X Y K : Type*} [AddCommGroup X] [AddCommGroup Y] [Field K]
 
-/-- The alternating Serre polynomial with `n`-th powers scaled by the supplied coefficients.
-The coefficient of each divided power is taken at the first simple root of the relation. -/
+/-- The alternating Serre polynomial with each power of exponent `n` scaled by `c n`.
+Taking `c n` to be the reciprocal quantum factorial at the first root's parameter
+recovers the divided-power Serre polynomial. -/
 def serreSumWithCoefficients {R A : Type*} [CommRing R] [Semiring A] [Algebra R A]
     (D : CartanDatum ι X Y) (c : ℕ → R) (x : ι → A) (i j : ι) : A :=
   ∑ r ∈ range (D.serreLength i j + 1), (-1 : R) ^ r •
@@ -92,6 +93,20 @@ theorem map_serreSumWithCoefficients {R A B F : Type*} [CommRing R]
       serreSumWithCoefficients D c (fun l => φ (x l)) i j := by
   simp [serreSumWithCoefficients_def]
 
+/-- Extending scalars in the Serre polynomial maps its power coefficients by the algebra map. -/
+theorem serreSumWithCoefficients_algebraMap {R A : Type*} [CommRing R] (S : Type*) [CommRing S]
+    [Algebra R S] [Semiring A] [Algebra R A] [Algebra S A] [IsScalarTower R S A]
+    (D : CartanDatum ι X Y) (c : ℕ → R) (x : ι → A) (i j : ι) :
+    serreSumWithCoefficients D c x i j =
+      serreSumWithCoefficients D (fun n => algebraMap R S (c n)) x i j := by
+  have hs (r : R) (a : A) : r • a = (algebraMap R S r) • a := by
+    rw [Algebra.algebraMap_eq_smul_one, smul_assoc, one_smul]
+  simp only [serreSumWithCoefficients_def, hs, map_pow, map_neg, map_one]
+
+/-- The power coefficients of the quantum Serre relation whose first simple root is `i`. -/
+noncomputable abbrev serreCoefficients (D : CartanDatum ι X Y) (q : K) (i : ι) (n : ℕ) : K :=
+  (quantumFactorial (q ^ D.symmetrizer i) n)⁻¹
+
 /-- Given `x : ι → A` in a `K`-algebra `A`, the quantum Serre combination
 `∑_{r = 0}^{1 - aᵢⱼ} (-1)^r xᵢ^(r) xⱼ xᵢ^(1 - aᵢⱼ - r)` formed with `qᵢ`-divided powers. -/
 noncomputable def serreSum {A : Type*} [Semiring A] [Algebra K A]
@@ -109,8 +124,7 @@ theorem serreSum_def {A : Type*} [Semiring A] [Algebra K A]
 /-- The field-valued Serre sum uses the reciprocal quantum factorials as power coefficients. -/
 theorem serreSum_eq_serreSumWithCoefficients {A : Type*} [Semiring A] [Algebra K A]
     (D : CartanDatum ι X Y) (q : K) (x : ι → A) (i j : ι) :
-    serreSum D q x i j =
-      serreSumWithCoefficients D (fun n => (quantumFactorial (q ^ D.symmetrizer i) n)⁻¹) x i j := by
+    serreSum D q x i j = serreSumWithCoefficients D (serreCoefficients D q i) x i j := by
   simp only [serreSum_def, serreSumWithCoefficients_def, quantumDividedPower_def]
 
 /-- The quantum Serre combination `serreSum D q x i j` depends only on `x i` and `x j`. -/
@@ -309,13 +323,25 @@ theorem commute_of_serreSum_eq_zero {A : Type*} [Ring A] [Algebra K A]
   rw [serreSum_of_cartan_eq_zero D q hcartan, quantumInteger_one hq, inv_one, one_smul] at h
   exact (sub_eq_zero.mp h).symm
 
+/-- The Serre elements in the free algebra with prescribed power coefficients. -/
+def serreElementsWithCoefficients {R : Type*} [CommRing R]
+    (D : CartanDatum ι X Y) (c : ι → ℕ → R) : Set (FreeAlgebra R ι) :=
+  {x | ∃ i j, i ≠ j ∧ serreSumWithCoefficients D (c i) (FreeAlgebra.ι R) i j = x}
+
+/-- Membership in the defining Serre family with prescribed power coefficients. -/
+theorem mem_serreElementsWithCoefficients {R : Type*} [CommRing R]
+    {D : CartanDatum ι X Y} {c : ι → ℕ → R} {x : FreeAlgebra R ι} :
+    x ∈ serreElementsWithCoefficients D c ↔
+      ∃ i j, i ≠ j ∧ serreSumWithCoefficients D (c i) (FreeAlgebra.ι R) i j = x := (Iff.rfl)
+
 /-- The quantum Serre elements in the free algebra on the simple roots. -/
-def serreElements (D : CartanDatum ι X Y) (q : K) : Set (FreeAlgebra K ι) :=
-  {x | ∃ i j, i ≠ j ∧ serreSum D q (FreeAlgebra.ι K) i j = x}
+noncomputable abbrev serreElements (D : CartanDatum ι X Y) (q : K) : Set (FreeAlgebra K ι) :=
+  serreElementsWithCoefficients D (serreCoefficients D q)
 
 /-- An element is in the Serre family precisely when it is a Serre sum for distinct roots. -/
 theorem mem_serreElements {D : CartanDatum ι X Y} {q : K} {x : FreeAlgebra K ι} :
-    x ∈ serreElements D q ↔ ∃ i j, i ≠ j ∧ serreSum D q (FreeAlgebra.ι K) i j = x := (Iff.rfl)
+    x ∈ serreElements D q ↔ ∃ i j, i ≠ j ∧ serreSum D q (FreeAlgebra.ι K) i j = x := by
+  simp only [mem_serreElementsWithCoefficients, serreSum_eq_serreSumWithCoefficients]
 
 /-- The Serre sum for distinct simple roots belongs to the defining Serre family. -/
 theorem serreSum_mem_serreElements (D : CartanDatum ι X Y) (q : K) {i j : ι} (hij : i ≠ j) :

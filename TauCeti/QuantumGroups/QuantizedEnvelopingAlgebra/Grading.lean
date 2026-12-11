@@ -306,6 +306,20 @@ section GradedAlgebra
 
 variable {ι X Y K : Type*} [AddCommGroup X] [AddCommGroup Y] [Field K]
 
+/-- The Serre polynomial in homogeneous direct-sum injections is the injection of the
+underlying polynomial into its multidegree. -/
+theorem serreSumWithCoefficients_of {R A Γ : Type*} [CommRing R] [Semiring A] [Algebra R A]
+    [AddCommMonoid Γ] [DecidableEq Γ] {𝒜 : Γ → Submodule R A} [SetLike.GradedMonoid 𝒜]
+    (D : CartanDatum ι X Y) (a : ℕ → R) (i j : ι) {c : ι → Γ} (x : ∀ l, 𝒜 (c l)) :
+    serreSumWithCoefficients D a (fun l => DirectSum.of (fun c' => 𝒜 c') (c l) (x l)) i j =
+      DirectSum.of (fun c' => 𝒜 c') (D.serreLength i j • c i + c j)
+        ⟨serreSumWithCoefficients D a (fun l => (x l : A)) i j,
+          serreSumWithCoefficients_mem_graded D a (x i).property (x j).property⟩ :=
+  DirectSum.eq_of_mem_summand_of_coeAlgHom_eq 𝒜
+    (serreSumWithCoefficients_mem_graded (𝒜 := DirectSum.summand R fun c' => 𝒜 c') D a
+      (DirectSum.of_mem_summand (R := R) _ _) (DirectSum.of_mem_summand (R := R) _ _))
+    (by simp only [map_serreSumWithCoefficients, DirectSum.coeAlgHom_of])
+
 /-- For any family of submodules `𝒜 : Γ → Submodule K A` forming a `SetLike.GradedMonoid` over a
 commutative additive monoid `Γ`, the quantum Serre combination of direct-sum injections
 `DirectSum.of (fun c' => 𝒜 c') (c l) (x l)` equals the direct-sum injection of the underlying
@@ -317,11 +331,9 @@ theorem serreSum_of {A Γ : Type*} [Semiring A] [Algebra K A] [AddCommMonoid Γ]
     serreSum D q (fun l => DirectSum.of (fun c' => 𝒜 c') (c l) (x l)) i j =
       DirectSum.of (fun c' => 𝒜 c') (D.serreLength i j • c i + c j)
         ⟨serreSum D q (fun l => (x l : A)) i j,
-          serreSum_mem_graded D q (x i).property (x j).property⟩ :=
-  DirectSum.eq_of_mem_summand_of_coeAlgHom_eq 𝒜
-    (serreSum_mem_graded (𝒜 := DirectSum.summand K fun c' => 𝒜 c') D q
-      (DirectSum.of_mem_summand (R := K) _ _) (DirectSum.of_mem_summand (R := K) _ _))
-    (by simp only [map_serreSum, DirectSum.coeAlgHom_of])
+          serreSum_mem_graded D q (x i).property (x j).property⟩ := by
+  simpa only [serreSum_eq_serreSumWithCoefficients] using
+    serreSumWithCoefficients_of D (serreCoefficients D q i) i j x
 
 variable [DecidableEq ι] {D : CartanDatum ι X Y} {q : K}
 
