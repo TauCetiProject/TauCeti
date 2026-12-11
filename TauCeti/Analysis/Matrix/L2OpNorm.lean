@@ -47,7 +47,6 @@ rather than restricting scalars, so that no algebra diamond arises.
   singular value of `Matrix.toEuclideanLin A`.
 * `Matrix.l2_opNorm_le_of_forall_norm_mulVec_le`: an operator norm bound from a bound on every
   matrix-vector product.
-* `Matrix.norm_apply_le_l2_opNorm`: an entrywise bound, including rectangular matrices.
 * `Matrix.l2_opNorm_single`: the norm of a rectangular matrix unit.
 * `Matrix.l2_opNorm_one_le`: an identity bound that also applies to empty matrices.
 * `Matrix.norm_trace_le_card_mul_l2_opNorm` and `Matrix.norm_normalized_trace_le_l2_opNorm`:
@@ -138,18 +137,6 @@ theorem l2_opNorm_le_of_forall_norm_mulVec_le {m : Type*} [Fintype m] (A : Matri
   simpa only [LinearEquiv.trans_apply, LinearMap.coe_toContinuousLinearMap',
     Matrix.toLpLin_apply] using h x
 
-/-- Every entry is bounded by the Euclidean operator norm. -/
-theorem norm_apply_le_l2_opNorm {m : Type*} [Fintype m] (A : Matrix m n 𝕜)
-    (i : m) (j : n) : ‖A i j‖ ≤ ‖A‖ := by
-  let e : EuclideanSpace 𝕜 n := PiLp.single 2 j 1
-  have he : ‖e‖ = 1 := by simp [e, PiLp.norm_single]
-  let v : EuclideanSpace 𝕜 m := (EuclideanSpace.equiv m 𝕜).symm (A *ᵥ e)
-  have h := PiLp.norm_apply_le v i
-  have hi : v.ofLp i = A i j := by
-    simp [v, e, Matrix.mulVec_single]
-  rw [hi] at h
-  exact h.trans (by simpa [v, he] using A.l2_opNorm_mulVec e)
-
 /-- A diagonal matrix whose entries have norm at most `r ≥ 0` has operator norm at most `r`. -/
 theorem l2_opNorm_diagonal_le {v : n → 𝕜} {r : ℝ} (hr : 0 ≤ r) (hv : ∀ i, ‖v i‖ ≤ r) :
     ‖diagonal v‖ ≤ r := by
@@ -199,13 +186,13 @@ theorem _root_.IsStarProjection.l2_opNorm_mul_le_left {m : Type*} [Fintype m]
     {P : Matrix m m 𝕜} (hP : IsStarProjection P) (X : Matrix m n 𝕜) : ‖P * X‖ ≤ ‖X‖ := by
   classical
   exact (l2_opNorm_mul P X).trans <|
-    mul_le_of_le_one_left (norm_nonneg X) (hP.norm_le (E := Matrix m m 𝕜) P)
+    mul_le_of_le_one_left (norm_nonneg X) (hP.norm_le (E := Matrix m m 𝕜))
 
 /-- Right multiplication by a star projection does not increase the Euclidean operator norm. -/
 theorem _root_.IsStarProjection.l2_opNorm_mul_le_right {m : Type*} [Fintype m] {P : Matrix n n 𝕜}
     (hP : IsStarProjection P) (X : Matrix m n 𝕜) : ‖X * P‖ ≤ ‖X‖ :=
   (l2_opNorm_mul X P).trans <|
-    mul_le_of_le_one_right (norm_nonneg X) (hP.norm_le (E := Matrix n n 𝕜) P)
+    mul_le_of_le_one_right (norm_nonneg X) (hP.norm_le (E := Matrix n n 𝕜))
 
 /-- Selecting the rows of the identity along an injective map gives a matrix of `ℓ²` operator norm
 at most one: its rows are orthonormal. -/

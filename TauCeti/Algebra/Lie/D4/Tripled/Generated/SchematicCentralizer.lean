@@ -81,13 +81,15 @@ theorem centralizerHopfIdeal_generatedWeightTorusCoordinateMap :
   ext g
   rw [CommHopfAlgCat.mem_quotientPointsSubgroup_iff,
     mem_quotientPointsSubgroup_weightTorusDefiningIdeal_iff_isDiag]
+  have h := BialgHom.centralizerHopfIdeal_comp_le_ker_iff
+    (generatedCoordinateMap R).hom (generatedCoordinateMap_surjective R)
+    (generatedWeightTorusCoordinateMap R).hom g
+  rw [hom_generatedWeightTorusCoordinateMap_comp_generatedCoordinateMap,
+    GeneralLinear.centralizerHopfIdeal_weightTorus_le_ker_iff_isDiag
+      d4TripledWeight d4TripledWeight_injective] at h
   -- Vanishing on the Hopf ideal is containment of its underlying ideal in the point's kernel.
-  simp only [← HopfIdeal.mem_toIdeal, ← RingHom.mem_ker, ← IsMemLE.le_iff_mem_imp_mem]
-  rw [← BialgHom.centralizerHopfIdeal_comp_le_ker_iff
-    (generatedCoordinateMap R).hom (generatedCoordinateMap_surjective R),
-    hom_generatedWeightTorusCoordinateMap_comp_generatedCoordinateMap]
-  exact GeneralLinear.centralizerHopfIdeal_weightTorus_le_ker_iff_isDiag
-    d4TripledWeight d4TripledWeight_injective _
+  simpa only [IsMemLE.le_iff_mem_imp_mem, RingHom.mem_ker, HopfIdeal.mem_toIdeal,
+    RingHom.coe_coe] using h.symm
 
 end
 

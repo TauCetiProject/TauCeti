@@ -45,7 +45,7 @@ theorem ae_tendsto_visitCount_div_of_ae_tendsto_dirac {y : α} {r : ℝ}
       Tendsto (fun n => (visitCount (shift α x) y n : ℝ) / n) atTop (𝓝 r)) :
     ∀ᵐ x ∂markovChainLaw ν κ,
       Tendsto (fun n => (visitCount (shift α x) y n : ℝ) / n) atTop
-        (𝓝 (if hittingAfter (fun n x => x n) {y} 0 x ≠ ⊤ then r else 0)) := by
+        (𝓝 (if Function.hittingAfter x {y} 0 ≠ ⊤ then r else 0)) := by
   classical
   let σ := successiveVisit (fun n (x : ℕ → α) => x n) y 0
   have hσ : IsStoppingTime (Filtration.piLE (X := fun _ : ℕ => α)) σ :=
@@ -72,7 +72,7 @@ theorem ae_tendsto_visitCount_div_of_ae_tendsto_dirac {y : α} {r : ℝ}
     measurableSet_setOf_successiveVisit_ne_top (fun n => measurable_pi_apply n)
       (measurableSet_singleton y) 0
   filter_upwards [(ae_restrict_iff' hS).1 hfuture] with x hx
-  by_cases hhit : hittingAfter (fun n x => x n) {y} 0 x ≠ ⊤
+  by_cases hhit : Function.hittingAfter x {y} 0 ≠ ⊤
   · rw [ite_eq_left hhit]
     have hfin : σ x ≠ ⊤ := by simpa only [σ, successiveVisit_zero] using hhit
     obtain ⟨n, hn⟩ := WithTop.ne_top_iff_exists.mp hfin
@@ -83,7 +83,7 @@ theorem ae_tendsto_visitCount_div_of_ae_tendsto_dirac {y : α} {r : ℝ}
   · -- A path that never enters `y` has every occupation count equal to zero.
     rw [ite_eq_right hhit]
     have hnever : ∀ n, x n ≠ y := by
-      simpa only [not_not, hittingAfter_eq_top_iff, zero_le, forall_const,
+      simpa only [not_not, Function.hittingAfter_eq_top_iff, zero_le, forall_const,
         Set.mem_singleton_iff] using hhit
     have hzero (n : ℕ) : visitCount (shift α x) y n = 0 :=
       visitCount_eq_zero_of_forall_ne fun i _ => hnever (i + 1)
@@ -97,7 +97,7 @@ theorem tendsto_integral_visitCount_div_of_ae_tendsto_dirac {y : α} {r : ℝ}
       Tendsto (fun n => (visitCount (shift α x) y n : ℝ) / n) atTop (𝓝 r)) :
     Tendsto (fun n => ∫ x, (visitCount (shift α x) y n : ℝ) / n ∂markovChainLaw ν κ)
       atTop (𝓝 ((markovChainLaw ν κ).real
-        {x | hittingAfter (fun n x => x n) {y} 0 x ≠ ⊤} * r)) := by
+        {x | Function.hittingAfter x {y} 0 ≠ ⊤} * r)) := by
   classical
   have hm (n : ℕ) : Measurable (fun x : ℕ → α => (visitCount (shift α x) y n : ℝ) / n) :=
     (Measurable.of_discrete.comp ((measurable_visitCount y n (measurableSet_singleton y)).comp
@@ -107,13 +107,13 @@ theorem tendsto_integral_visitCount_div_of_ae_tendsto_dirac {y : α} {r : ℝ}
     (⟨1, Filter.Eventually.of_forall fun n => Filter.Eventually.of_forall fun x => ?_⟩)
     (ae_tendsto_visitCount_div_of_ae_tendsto_dirac ν κ hy)
   · have hS : MeasurableSet {x : ℕ → α |
-        hittingAfter (fun n x => x n) {y} 0 x ≠ ⊤} := by
+        Function.hittingAfter x {y} 0 ≠ ⊤} := by
       simpa only [successiveVisit_zero] using
         measurableSet_setOf_successiveVisit_ne_top (fun n => measurable_pi_apply n)
           (measurableSet_singleton y) 0
     have he : (fun x : ℕ → α =>
-        if hittingAfter (fun n x => x n) {y} 0 x ≠ ⊤ then r else 0) =
-        {x | hittingAfter (fun n x => x n) {y} 0 x ≠ ⊤}.indicator (fun _ => r) := by
+        if Function.hittingAfter x {y} 0 ≠ ⊤ then r else 0) =
+        {x | Function.hittingAfter x {y} 0 ≠ ⊤}.indicator (fun _ => r) := by
       funext x
       simp only [Set.indicator_apply, Set.mem_ofPred_eq]
     simpa only [he, integral_indicator_const _ hS, smul_eq_mul] using h

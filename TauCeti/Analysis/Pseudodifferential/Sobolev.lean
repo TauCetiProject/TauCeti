@@ -721,8 +721,9 @@ private theorem HasCompactSpatialSupport.memLp_smul_fourier_quantizeSchwartzValu
     MemLp (fun ξ ↦ (((1 + ‖ξ‖ ^ 2) ^ ((s - m) / 2) : ℝ) : ℂ) •
       𝓕 (quantizeSchwartzValue a.coefficient u) ξ) 2 := by
   obtain ⟨C, -, hC⟩ := ha.exists_eLpNorm_smul_fourier_quantizeSchwartzValue_le s
-  exact (hC u).trans_lt (ENNReal.mul_lt_top ENNReal.ofReal_lt_top
-    (SchwartzMap.memLp_one_add_norm_sq_rpow_smul_fourier s u 2))
+  exact (memLp_iff_eLpNorm_of_ne_zero two_ne_zero).2 ((hC u).trans_lt
+    (ENNReal.mul_lt_top ENNReal.ofReal_lt_top
+      (SchwartzMap.memLp_one_add_norm_sq_rpow_smul_fourier s u 2 two_ne_zero).eLpNorm_lt_top))
 
 omit [CompleteSpace V] in
 private theorem HasCompactSpatialSupport.memSobolev_quantizeLp (ha : a.HasCompactSpatialSupport)
@@ -769,7 +770,7 @@ private theorem HasCompactSpatialSupport.norm_quantizeBessel_le
     Lp.norm_toLp, SchwartzMap.norm_toBesselPotentialSpaceCLM, ← ENNReal.toReal_ofReal hC0,
     ← ENNReal.toReal_mul]
   exact ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.ofReal_ne_top
-    (SchwartzMap.memLp_one_add_norm_sq_rpow_smul_fourier s u 2).eLpNorm_ne_top) (hC u)
+    (SchwartzMap.memLp_one_add_norm_sq_rpow_smul_fourier s u 2 two_ne_zero).eLpNorm_ne_top) (hC u)
 
 private theorem HasCompactSpatialSupport.exists_norm_quantizeBessel_le
     (ha : a.HasCompactSpatialSupport) (s : ℝ) :
@@ -913,9 +914,9 @@ theorem quantizeSobolev_add {b : Symbol n V W m} (ha : a.HasCompactSpatialSuppor
     BesselPotentialSpace.ext ?_
   ext φ
   have hia : Integrable fun x ↦ φ x • quantizeSchwartzValue a.coefficient u x :=
-    (ha.integrable_quantizeSchwartzValue u).smul_of_top_right (φ.memLp ⊤)
+    (ha.integrable_quantizeSchwartzValue u).smul_of_top_right (φ.memLp ⊤ ENNReal.top_ne_zero)
   have hib : Integrable fun x ↦ φ x • quantizeSchwartzValue b.coefficient u x :=
-    (hb.integrable_quantizeSchwartzValue u).smul_of_top_right (φ.memLp ⊤)
+    (hb.integrable_quantizeSchwartzValue u).smul_of_top_right (φ.memLp ⊤ ENNReal.top_ne_zero)
   simp only [add_apply, BesselPotentialSpace.toDistr_add,
     toDistr_quantizeSobolev_toBesselPotentialSpaceCLM_apply]
   rw [← integral_add hia hib]
@@ -1148,7 +1149,7 @@ theorem quantizeSobolev_map {V' W' : Type*} [NormedAddCommGroup V'] [InnerProduc
     BesselPotentialSpace.ext ?_
   ext φ
   have hi : Integrable fun x ↦ φ x • quantizeSchwartzValue a.coefficient (u.postcompCLM K) x :=
-    (ha.integrable_quantizeSchwartzValue _).smul_of_top_right (φ.memLp ⊤)
+    (ha.integrable_quantizeSchwartzValue _).smul_of_top_right (φ.memLp ⊤ ENNReal.top_ne_zero)
   rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
     ← SchwartzMap.toBesselPotentialSpaceCLM_postcompCLM,
     BesselPotentialSpace.toDistr_postcomp_apply,

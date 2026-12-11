@@ -324,7 +324,8 @@ theorem isAdicComplete_extendedIdealCompletion (hI : I.FG) :
 
 /-- The finite-order projection kills exactly the extended ideal power in the completion. -/
 theorem ker_extendedIdealCompletionProjection (hI : I.FG) (k : ℕ) :
-    RingHom.ker (extendedIdealCompletionProjection (A := A) I k) =
+    RingHom.ker (extendedIdealCompletionProjection (A := A) I k :
+        I.extendedIdealCompletion A →+* A ⧸ (I.map (algebraMap R A)) ^ (k + 1)) =
       (I.map (algebraMap R (I.extendedIdealCompletion A))) ^ (k + 1) := by
   let e := extendedIdealCompletionEquiv (A := A) I
   have h := congrArg (fun N : Submodule R (AdicCompletion I A) => N.map e.toLinearMap)
@@ -339,7 +340,7 @@ theorem ker_extendedIdealCompletionProjection (hI : I.FG) (k : ℕ) :
     exact eval_extendedIdealCompletionEquiv_symm I k x
   rw [hc, LinearEquiv.ker_comp] at h
   ext x
-  simpa only [RingHom.mem_ker, LinearMap.mem_ker, Submodule.restrictScalars_mem,
+  simpa only [RingHom.mem_ker, RingHom.coe_coe, LinearMap.mem_ker, Submodule.restrictScalars_mem,
     AlgHom.toLinearMap_apply] using
     (congrArg (fun N : Submodule R _ => x ∈ N) h.symm).to_iff
 
@@ -479,7 +480,7 @@ theorem extendedIdealCompletion_algHom_ext (hI : I.FG) [IsHausdorff I B]
     obtain ⟨a, ha⟩ := Ideal.Quotient.mk_surjective (extendedIdealCompletionProjection I k x)
     have hx : x - I.extendedIdealToCompletionₐ A a ∈
         (I.map (algebraMap R (I.extendedIdealCompletion A))) ^ (k + 1) := by
-      rw [← ker_extendedIdealCompletionProjection I hI k, RingHom.mem_ker, map_sub,
+      rw [← ker_extendedIdealCompletionProjection I hI k, RingHom.mem_ker, RingHom.coe_coe, map_sub,
         extendedIdealToCompletionₐ, AlgFiltration.toCompletionₐ_apply,
         extendedIdealCompletionProjection_toCompletion, ha, sub_self]
     have ha' : g₁ (I.extendedIdealToCompletionₐ A a) = g₂ (I.extendedIdealToCompletionₐ A a) :=

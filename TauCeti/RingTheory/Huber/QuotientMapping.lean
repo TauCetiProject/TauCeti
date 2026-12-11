@@ -116,7 +116,7 @@ noncomputable def IsQuotientMapping.quotientKerInverse {f : Hom S T}
     let Q := S.plus.map (Ideal.Quotient.mk (RingHom.ker f.toRingHom))
     let φ : R →+* Q := e.symm.toRingHom.restrict R Q fun b hb ↦ by
       obtain ⟨a, ha, rfl⟩ := Subring.mem_map.mp hb
-      simp only [e, RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom,
+      simp only [e, RingEquiv.toRingHom_eq_coe, RingHom.coe_coe,
         RingHom.quotientKerEquivOfSurjective_symm_apply]
       exact Subring.mem_map.mpr ⟨a, ha, rfl⟩
     rw [Pair.quotient_plus, Subalgebra.mem_toSubring, mem_integralClosure_iff]

@@ -143,7 +143,7 @@ theorem map_sum_of_pairwise_isOrtho {R M P ι : Type*} [CommRing R] [AddCommGrou
   have hcross : ∑ ij ∈ s.sym2 with ¬ij.IsDiag, polarSym2 Q (ij.map u) = 0 := by
     refine Finset.sum_eq_zero fun ij hij ↦ ?_
     induction ij using Sym2.ind with
-    | h i j =>
+    | mk i j =>
       have hij_mem := Finset.mem_sym2_iff.mp (Finset.mem_filter.mp hij).1
       have hij_ne : i ≠ j := by simpa using (Finset.mem_filter.mp hij).2
       exact (hu (hij_mem i (Sym2.mem_mk_left i j)) (hij_mem j (Sym2.mem_mk_right i j))

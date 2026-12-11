@@ -11,7 +11,8 @@ public import TauCeti.RingTheory.Teichmuller
 public import TauCeti.RingTheory.WittVector.MapEquiv
 public import TauCeti.RingTheory.WittVector.Teichmuller.Coeff
 
-import Mathlib.NumberTheory.Basic
+import Mathlib.Algebra.Ring.GeomSum
+import Mathlib.RingTheory.Ideal.Span
 import TauCeti.RingTheory.AdicCompletion.Pi
 
 /-!

@@ -301,7 +301,7 @@ theorem integral_apply_mem_spectralIntegral_domain (P : ProjValMeasure X H) {f :
   rw [P.mem_spectralIntegral_domain_iff_memLp hf, P.diag_integral]
   have hle : (P.diag x).withDensity (fun t => ‖g t‖ₑ ^ 2) ≤ (‖g‖ₑ ^ 2) • P.diag x := by
     rw [← withDensity_const]
-    exact withDensity_mono (ae_of_all _ fun t => pow_le_pow_left'
+    exact withDensity_mono (ae_of_all _ fun t => pow_le_pow_left
       (eNorm_le_iff_norm_le.2 (g.norm_coe_le_norm t)) 2)
   exact (((P.mem_spectralIntegral_domain_iff_memLp hf x).1 hx).smul_measure
     (ENNReal.pow_lt_top eNorm_lt_top).ne).mono_measure hle
@@ -855,7 +855,7 @@ private theorem adjoint_domain_le_spectralIntegral_star (P : ProjValMeasure X H)
     refine lintegral_congr fun t => ?_
     simp only [BoundedBorelFunction.star_apply, ← ofReal_norm, norm_star]
   rw [hdiag, hproj_eq n]
-  exact pow_le_pow_left' (eNorm_le_iff_norm_le.2 (P.norm_proj_apply_le _ _ _)) 2
+  exact pow_le_pow_left (eNorm_le_iff_norm_le.2 (P.norm_proj_apply_le _ _ _)) 2
 
 /-- **Hilbert adjoint of the unbounded spectral integral.** The adjoint of `P.spectralIntegral f hf`
 is `P.spectralIntegral (star f) _`. -/

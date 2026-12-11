@@ -77,13 +77,13 @@ variable {V : Type*} [Fintype V] [MeasurableSpace V] [MeasurableSingletonClass V
 walk enters neither set. -/
 noncomputable def hitBefore (A B : Set V) (x : V) : ℝ :=
   (markovChainLaw (Measure.dirac x) N.walk).real
-    {ω | hittingAfter (fun n ω => ω n) A 0 ω < hittingAfter (fun n ω => ω n) B 0 ω}
+    {ω | Function.hittingAfter ω A 0 < Function.hittingAfter ω B 0}
 
 /-- `hitBefore A B x` is the real probability, under the walk started at `x`, of entering `A`
 strictly before `B`. -/
 theorem hitBefore_def (A B : Set V) (x : V) :
     N.hitBefore A B x = (markovChainLaw (Measure.dirac x) N.walk).real
-      {ω | hittingAfter (fun n ω => ω n) A 0 ω < hittingAfter (fun n ω => ω n) B 0 ω} := (rfl)
+      {ω | Function.hittingAfter ω A 0 < Function.hittingAfter ω B 0} := (rfl)
 
 variable {N}
 

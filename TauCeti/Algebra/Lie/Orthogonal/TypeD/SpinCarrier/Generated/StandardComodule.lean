@@ -157,10 +157,11 @@ theorem generatedCoefficientMatrix_eq_zero_of_parity_ne (a b : Fin (dimension n)
   rw [Comodule.coefficientMatrix_corestrict, Matrix.map_apply,
     GeneralLinear.coefficientMatrix_basisFun, BialgHom.toCoalgHom_apply,
     GeneralLinear.genericMatrix_apply]
-  apply RingHom.mem_ker.mp
+  apply (RingHom.mem_ker (f := RingHomClass.toRingHom (generatedCoordinateMap n hn R).hom)).mp
   rw [generatedCoordinateMap_ker]
   apply baseChangeDefiningIdeal_le_generatedDefiningIdeal n hn R
-  have h := RingHom.mem_ker.mpr (coordinateMap_X_eq_zero n hn R hab)
+  have h := (RingHom.mem_ker (f := RingHomClass.toRingHom (coordinateMap n hn R).hom)).mpr
+    (coordinateMap_X_eq_zero n hn R hab)
   rw [coordinateMap_ker] at h
   exact h
 

@@ -180,7 +180,7 @@ private theorem mulLeft (c : C^∞⟮𝓘(ℝ, E), E; ℝ⟯) :
   refine ⟨fun f ↦ tsupport_mul_subset_right, fun S ↦
     ⟨smulLeftCLM hc S, fun φ ψ f hf hψ ↦ ?_, fun _ _ hS ↦ hS.smulLeftCLM hc,
       fun _ _ _ hS ↦ by simpa using hS.smulLeftCLM hc⟩⟩
-  rw [smulLeftCLM_apply, show TestFunction.smulLeftCLM hc φ = ψ from
+  rw [smulLeftCLM_apply, show TestFunction.smulLeftCLM' hc φ = ψ from
     TestFunction.ext fun x ↦ by simp [hψ, ← hf]]
 
 private theorem lineDerivation (v : E) :
@@ -321,7 +321,7 @@ private theorem exists_apply_eq_sum_smulLeftCLM_iteratedLineDerivOp {n : ℕ} (b
         (1 : ℂ) • smulLeftCLM (contMDiff_iff_contDiff.1 (d i.2).contMDiff)
           (∂^{b ∘ TauCeti.multiIndexWord i.2 ∘ Fin.rev} S)) φ := by
   refine ⟨∑ i ∈ multiIndicesLE n m, (-1 : ℝ) ^ (∑ j, i.2 j) • ∂^{b ∘ TauCeti.multiIndexWord i.2}
-      (TestFunction.smulLeftCLM (contMDiff_iff_contDiff.1 (d i.2).contMDiff) φ), ?_, ?_⟩
+      (TestFunction.smulLeftCLM' (contMDiff_iff_contDiff.1 (d i.2).contMDiff) φ), ?_, ?_⟩
   · ext y
     simp only [multiIndicesLE, Finset.sum_sigma, _root_.sum_apply, LinearMap.coe_sum,
       Finset.sum_apply, ContMDiffMap.coe_sum]

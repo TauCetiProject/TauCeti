@@ -67,7 +67,7 @@ theorem ofReal_mem_complexSmoothVanishingIdeal_sq {x : M} {f : C^∞⟮I, M; ℝ
     rw [Ideal.map_le_iff_le_comap]
     intro g hg
     simpa using mem_smoothVanishingIdeal_iff.mp hg
-  apply pow_le_pow_left' hmap 2
+  apply pow_le_pow_left hmap 2
   rw [← Ideal.map_pow]
   exact Ideal.mem_map_of_mem ContMDiffMap.ofReal hf
 

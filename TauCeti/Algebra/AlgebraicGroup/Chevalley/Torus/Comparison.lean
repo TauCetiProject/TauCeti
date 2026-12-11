@@ -59,7 +59,7 @@ theorem weightLatticeInclusion_single (h : E.weightLattice ≤ D.weightLattice)
     (i : Fin t.rank) :
     D.weightLatticeInclusion E h (Pi.single i 1) =
       D.weightLatticeBasis.repr (Submodule.inclusion h (E.weightLatticeBasis i)) := by
-  simpa only [Module.Basis.repr_self, Finsupp.single_eq_pi_single]
+  simpa only [Module.Basis.repr_self, Finsupp.coe_single]
     using D.weightLatticeInclusion_repr E h (E.weightLatticeBasis i)
 
 /-- The lattice map underlying torus restriction is injective. -/

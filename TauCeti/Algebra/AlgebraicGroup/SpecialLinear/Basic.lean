@@ -102,7 +102,7 @@ theorem definingHopfIdeal_toIdeal :
     eq_top_iff.mpr fun m _ ↦ Subgroup.mem_closure_singleton.mpr
       ⟨m.toAdd, by rw [← ofAdd_zsmul, smul_eq_mul, mul_one, ofAdd_toAdd]⟩
   rw [CommHopfAlgCat.kernelHopfIdeal_toIdeal, HopfIdeal.augmentation_toIdeal,
-    ← RingHom.ker_coe_toRingHom, MonoidAlgebra.counitAlgHom_toRingHom,
+    MonoidAlgebra.counitAlgHom_toRingHom,
     MonoidAlgebra.ker_augmentation_eq_span_of_closure_eq_top R hgen, Set.image_singleton,
     Ideal.map_span, Set.image_singleton, RingHom.coe_coe, map_sub,
     map_one (GeneralLinear.determinantCoordinateMap R n).hom,

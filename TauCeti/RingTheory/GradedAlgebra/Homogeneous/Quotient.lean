@@ -83,9 +83,9 @@ theorem isInternal_quotientPiece (hI : I.IsHomogeneous 𝒜) :
 /-- A surjective algebra map with homogeneous kernel descends the internal grading to the
 images of the graded pieces. -/
 theorem isInternal_map {B : Type*} [Semiring B] [Algebra R B] (f : A →ₐ[R] B)
-    (hf : Function.Surjective f) (hker : (RingHom.ker f).IsHomogeneous 𝒜) :
+    (hf : Function.Surjective f) (hker : (RingHom.ker (f : A →+* B)).IsHomogeneous 𝒜) :
     DirectSum.IsInternal (fun i => (𝒜 i).map f.toLinearMap) := by
-  let I := RingHom.ker f
+  let I := RingHom.ker (f : A →+* B)
   let e := Ideal.quotientKerAlgEquivOfSurjective hf
   have hcomp : e.toLinearEquiv.toLinearMap ∘ₗ (Ideal.Quotient.mkₐ R I).toLinearMap =
       f.toLinearMap := by

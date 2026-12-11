@@ -50,7 +50,7 @@ noncomputable def scalarTorsion
       let q := Ideal.Quotient.mkₐ R (scalarTorsionIdeal R H)
       have hker := AlgHom.ker_tensorProduct_map_eq_leftTensorIdeal_sup_rightTensorIdeal q q
         (Ideal.Quotient.mkₐ_surjective R _) (Ideal.Quotient.mkₐ_surjective R _)
-      simp only [AlgHom.ker_coe, q, Ideal.Quotient.mkₐ_ker] at hker
+      simp only [q, Ideal.Quotient.mkₐ_ker] at hker
       rw [← hker, RingHom.mem_ker]
       obtain ⟨r, hr⟩ := mem_scalarTorsionIdeal.mp hx
       apply (smul_eq_zero_iff_right (nonZeroDivisors.coe_ne_zero r)).mp

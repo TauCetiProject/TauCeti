@@ -534,7 +534,7 @@ theorem toDistr_quantizeSobolev_ofDifferentialSymbol {h : ι → CoordinateSpace
     SchwartzMap.toTemperedDistributionCLM_apply_apply]
   have hint (i : ι) (_ : i ∈ s) :
       Integrable fun x ↦ φ x • SchwartzMap.smulLeftCLM F (h i) (∂^{v i} u) x :=
-    (SchwartzMap.integrable _).smul_of_top_right (φ.memLp ⊤)
+    (SchwartzMap.integrable _).smul_of_top_right (φ.memLp ⊤ ENNReal.top_ne_zero)
   rw [← integral_finsetSum s hint]
   refine integral_congr_ae (.of_forall fun x ↦ ?_)
   simp only [Finset.smul_sum]

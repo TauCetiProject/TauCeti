@@ -265,7 +265,7 @@ theorem IsProperlyInfiniteProjection.exists_seq {p : R} (hp : IsProperlyInfinite
 
 /-! ### Matrix algebras -/
 
-open scoped MatrixOrder
+open scoped MatrixOrder ComplexOrder
 
 /-- The matrix algebra `M_n(𝕜)` has no infinite projection. -/
 theorem _root_.Matrix.not_isInfiniteProjection {𝕜 n : Type*} [RCLike 𝕜] [Fintype n]

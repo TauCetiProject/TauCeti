@@ -225,15 +225,13 @@ noncomputable def restrictedSeriesEval (m : N → C(X, ℤ_[p])) :
     { toFun c := seriesSum m c
       map_add' c d := by
         ext y
-        simp only [ContinuousMap.add_apply, FunLike.coe_add, Pi.add_apply,
-          smul_add, (hasSum_seriesSum_apply _ _ _).tsum_eq.symm]
+        simp only [add_apply, smul_add, (hasSum_seriesSum_apply _ _ _).tsum_eq.symm]
         exact (hasSum_seriesSum_apply m c y).summable.tsum_add
           (hasSum_seriesSum_apply m d y).summable
       map_smul' s c := by
         ext y
-        simp only [ContinuousMap.smul_apply, RingHom.id_apply,
-          FunLike.coe_smul, Pi.smul_apply,
-          (hasSum_seriesSum_apply _ _ _).tsum_eq.symm, smul_comm _ s]
+        simp only [smul_apply, RingHom.id_apply, (hasSum_seriesSum_apply _ _ _).tsum_eq.symm,
+          smul_comm _ s]
         exact (hasSum_seriesSum_apply m c y).summable.tsum_const_smul s }
   { L with
     cont := AddMonoidHomClass.continuous_of_bound L 1 fun c ↦ by
@@ -429,7 +427,7 @@ private theorem tsum_pow_smul_apply_add_eq_zero (hpE : IsSMulRegular E (p : ℤ_
   refine ((hpE.pow m).pow n).right_eq_zero_of_smul ?_
   rw [← hx, ← hs.tsum_const_smul]
   have hzero : ∑' k, x ^ k • c (a, k) = 0 := by
-    rw [← eval_natCast_val_add_mul S, hc, ContinuousMap.zero_apply]
+    rw [← eval_natCast_val_add_mul S, hc, zero_apply]
   have hprefix : ∑ k ∈ Finset.range n, x ^ k • c (a, k) = 0 :=
     Finset.sum_eq_zero fun k hk ↦ by rw [hn k (Finset.mem_range.mp hk), smul_zero]
   have htail := (summable_smul_apply c a fun k ↦ x ^ k).sum_add_tsum_nat_add n

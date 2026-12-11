@@ -82,7 +82,7 @@ variable {C : Type u} [Category.{v} C] {X : TopCat.{w}} [HasColimitsOfSize.{w, w
 /-- The diagram of the values of a presheaf `P` on the open neighbourhoods of a compact set `K`,
 indexed by these neighbourhoods ordered by reverse inclusion. -/
 abbrev openNhdsDiagram (P : Presheaf C X) (K : Compacts X) : (↥K.openNhds)ᵒᵖ ⥤ C :=
-  (Set.mono_coe K.openNhds).functor.op ⋙ P
+  (Set.subtypeVal_monotone K.openNhds).functor.op ⋙ P
 
 /-- The K-presheaf of a presheaf `P`: its value on a compact set `K` is the colimit of the values
 of `P` on the open neighbourhoods of `K`, the germs along `K` of sections of `P`, and its
@@ -150,9 +150,9 @@ theorem toKPresheaf_hom_ext (P : Presheaf C X) {K : Compacts X} {Z : C}
 sends the germ along `K` of a section to the germ of its image. -/
 noncomputable def toKPresheafMap {P Q : Presheaf C X} (φ : P ⟶ Q) :
     P.toKPresheaf ⟶ Q.toKPresheaf where
-  app K := colimMap (Functor.whiskerLeft (Set.mono_coe K.unop.openNhds).functor.op φ)
+  app K := colimMap (Functor.whiskerLeft (Set.subtypeVal_monotone K.unop.openNhds).functor.op φ)
   naturality _ L f := colimit.pre_map
-    (Functor.whiskerLeft (Set.mono_coe L.unop.openNhds).functor.op φ)
+    (Functor.whiskerLeft (Set.subtypeVal_monotone L.unop.openNhds).functor.op φ)
     (Compacts.baseChangeOpenNhds_mono f.unop).functor.op
 
 /-- `toKPresheafMap φ` sends the germ of a section to the germ of its image under `φ`. -/

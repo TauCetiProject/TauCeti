@@ -372,9 +372,10 @@ private theorem legendreTerm_pair {a z : ℂ} (hz : z ∈ slitPlane)
   have hz0 := slitPlane_ne_zero hz
   have hp1 := hp (k + 1)
   have hrel := kummerLaplace_sub_eq_succ a hz k
+  have hk : (k ! : ℂ) ≠ 0 := Nat.cast_ne_zero.2 k.factorial_ne_zero
   rw [legendreTerm_two_mul_add_one hz0 hp hK hL, legendreTerm_two_mul_add_two hz0 hp hL hK₁]
   field_simp
-  linear_combination -(k ! : ℂ) * hrel
+  linear_combination -hrel
 
 /-! #### Asymptotics of the reduction-of-order terms -/
 

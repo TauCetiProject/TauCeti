@@ -858,14 +858,15 @@ theorem Lp.ofReal_norm_add_mul_norm {α E : Type*} [MeasurableSpace α] {μ : Me
     (mul_nonneg ht ENNReal.toReal_nonneg), ENNReal.ofReal_mul ht,
     ENNReal.ofReal_toReal (Lp.eLpNorm_ne_top g), ENNReal.ofReal_toReal (Lp.eLpNorm_ne_top h)]
 
-/-- A splitting of finite cost `‖f₀‖_{p₀} + t ‖f₁‖_{p₁}`, with `t > 0`, is a pair of `L^{p₀}` and
-`L^{p₁}` functions. -/
+/-- A splitting of finite cost `‖f₀‖_{p₀} + t ‖f₁‖_{p₁}`, with `t > 0` and nonzero exponents, is a
+pair of `L^{p₀}` and `L^{p₁}` functions. -/
 theorem memLp_of_eLpNorm_add_mul_ne_top {α E : Type*} [MeasurableSpace α] {μ : Measure α}
-    [NormedAddCommGroup E] {p₀ p₁ : ℝ≥0∞} {f₀ f₁ : α → E} {t : ℝ} (ht : 0 < t)
-    (hfin : eLpNorm f₀ p₀ μ + ENNReal.ofReal t * eLpNorm f₁ p₁ μ ≠ ∞) :
+    [NormedAddCommGroup E] {p₀ p₁ : ℝ≥0∞} {f₀ f₁ : α → E} {t : ℝ} (hp₀ : p₀ ≠ 0) (hp₁ : p₁ ≠ 0)
+    (ht : 0 < t) (hfin : eLpNorm f₀ p₀ μ + ENNReal.ofReal t * eLpNorm f₁ p₁ μ ≠ ∞) :
     MemLp f₀ p₀ μ ∧ MemLp f₁ p₁ μ := by
   obtain ⟨hfin₀, hfin₁⟩ := ENNReal.add_ne_top.1 hfin
-  refine ⟨memLp_iff.2 hfin₀.lt_top, memLp_iff.2 (lt_top_iff_ne_top.2 fun htop => hfin₁ ?_)⟩
+  refine ⟨(memLp_iff_eLpNorm_of_ne_zero hp₀).2 hfin₀.lt_top,
+    (memLp_iff_eLpNorm_of_ne_zero hp₁).2 (lt_top_iff_ne_top.2 fun htop => hfin₁ ?_)⟩
   rw [htop, ENNReal.mul_top (by simpa using ht)]
 
 /-- An `eLpNorm` bound `‖g‖_q ≤ B ‖u‖_p`, with `u` a representative of `v ∈ Lᵖ`, is the norm
@@ -880,27 +881,29 @@ theorem MemLp.norm_toLp_le_of_eLpNorm_le {α β E F : Type*} [MeasurableSpace α
   exact ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.coe_ne_top
     ((eLpNorm_congr_ae hv).trans_ne (Lp.eLpNorm_ne_top v))) h
 
-/-- A bound `‖g‖_p ≤ K ‖f‖_p` with `‖f‖_p ≤ N` puts `g` in `Lᵖ`, with `‖g‖_p ≤ K N` as a real
-number. -/
+/-- A bound `‖g‖_p ≤ K ‖f‖_p` with `‖f‖_p ≤ N` puts `g` in `Lᵖ` for `p ≠ 0`, with `‖g‖_p ≤ K N`
+as a real number. -/
 theorem memLp_and_toReal_eLpNorm_le_of_eLpNorm_le_mul {α ε ε' : Type*} [MeasurableSpace α]
     [TopologicalSpace ε] [ENorm ε] [TopologicalSpace ε'] [ENorm ε'] {μ : Measure α} {p : ℝ≥0∞}
-    {g : α → ε} {f : α → ε'} {K : ℝ≥0} {N : ℝ} (hN : 0 ≤ N)
+    [NeZero p] {g : α → ε} {f : α → ε'} {K : ℝ≥0} {N : ℝ} (hN : 0 ≤ N)
     (hgf : eLpNorm g p μ ≤ K * eLpNorm f p μ) (hf : eLpNorm f p μ ≤ ENNReal.ofReal N) :
     MemLp g p μ ∧ (eLpNorm g p μ).toReal ≤ K * N := by
   have h : eLpNorm g p μ ≤ ENNReal.ofReal (K * N) := by
     rw [ENNReal.ofReal_mul K.coe_nonneg, ENNReal.ofReal_coe_nnreal]
     exact hgf.trans (by gcongr)
-  exact ⟨memLp_iff.2 (h.trans_lt ENNReal.ofReal_lt_top),
+  exact ⟨(memLp_iff_eLpNorm_of_ne_zero (NeZero.ne p)).2 (h.trans_lt ENNReal.ofReal_lt_top),
     ENNReal.toReal_le_of_le_ofReal (by positivity) h⟩
 
 /-- An almost everywhere limit of functions bounded by `C < ∞` in `Lᵖ` is in `Lᵖ`. -/
 theorem memLp_of_ae_tendsto_of_eLpNorm_le {α ι V : Type*} [MeasurableSpace α] {μ : Measure α}
     [NormedAddCommGroup V] {u : Filter ι} [u.NeBot] [u.IsCountablyGenerated] {p : ℝ≥0∞}
-    {f : ι → α → V} {g : α → V} {C : ℝ≥0∞} (hC : C ≠ ∞) (hbdd : ∀ᶠ i in u, eLpNorm (f i) p μ ≤ C)
+    {f : ι → α → V} {g : α → V} {C : ℝ≥0∞} (hp : p ≠ 0) (hC : C ≠ ∞)
+    (hbdd : ∀ᶠ i in u, eLpNorm (f i) p μ ≤ C)
     (hf : ∀ i, AEStronglyMeasurable (f i) μ) (hlim : ∀ᵐ x ∂μ, Tendsto (f · x) u (𝓝 (g x))) :
     MemLp g p μ :=
-  (Lp.eLpNorm_le_of_ae_tendsto hbdd hf (aestronglyMeasurable_of_tendsto_ae u hf hlim)
-    hlim).trans_lt hC.lt_top
+  (memLp_iff_eLpNorm_of_ne_zero hp).2 <|
+    (Lp.eLpNorm_le_of_ae_tendsto hbdd hf (aestronglyMeasurable_of_tendsto_ae u hf hlim)
+      hlim).trans_lt hC.lt_top
 
 section Restrict
 
@@ -1111,7 +1114,8 @@ theorem MemLp.eLpNorm_rpow_toReal_eq_enorm_integral {V : Type*} [NormedAddCommGr
 theorem integral_norm_rpow_le_toReal_rpow_of_eLpNorm_le {V : Type*} [NormedAddCommGroup V]
     {f : α → V} {p : ℝ} (hp : 0 < p) {B : ℝ≥0∞} (hB : B ≠ ∞)
     (hfB : eLpNorm f (ENNReal.ofReal p) μ ≤ B) : ∫ x, ‖f x‖ ^ p ∂μ ≤ B.toReal ^ p := by
-  have hf : MemLp f (ENNReal.ofReal p) μ := hfB.trans_lt hB.lt_top
+  have hf : MemLp f (ENNReal.ofReal p) μ :=
+    (memLp_iff_eLpNorm_of_ne_zero (ENNReal.ofReal_pos.2 hp).ne').2 (hfB.trans_lt hB.lt_top)
   rw [hf.eLpNorm_eq_integral_rpow_norm (by simpa using hp) ENNReal.ofReal_ne_top,
     ENNReal.toReal_ofReal hp.le, ENNReal.ofReal_le_iff_le_toReal hB] at hfB
   have hI : 0 ≤ ∫ x, ‖f x‖ ^ p ∂μ := integral_nonneg fun x ↦ by positivity

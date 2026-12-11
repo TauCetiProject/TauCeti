@@ -100,7 +100,7 @@ theorem ringInverse_mul_id_smul_one :
 theorem pMultiplesIndicator_mul_ringInverse :
     pMultiplesIndicator p R * ringInverse p R = 0 := by
   ext x
-  rw [ContinuousMap.mul_apply, ContinuousMap.zero_apply]
+  rw [mul_apply, zero_apply]
   by_cases hx : (p : ℤ_[p]) ∣ x
   · rw [ringInverse_of_dvd hx, mul_zero]
   · rw [pMultiplesIndicator_eq_zero hx, zero_mul]

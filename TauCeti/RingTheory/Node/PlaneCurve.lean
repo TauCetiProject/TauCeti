@@ -92,7 +92,8 @@ lies in `𝔪_P²` and has a unit Hessian determinant, and `π` induces a `K`-al
 `P ⧸ (f) ≃ A`. -/
 theorem exists_hypersurface_presentation_of_formallyUnramified (b : Basis ι Q Ω[Q⁄K])
     (π : Q →ₐ[K] A) (hπ : Function.Surjective π) {g : σ → Q}
-    (hg : RingHom.ker π = Ideal.span (Set.range g)) (hσ : Fintype.card σ + 1 = Fintype.card ι)
+    (hg : RingHom.ker (π : Q →+* A) = Ideal.span (Set.range g))
+    (hσ : Fintype.card σ + 1 = Fintype.card ι)
     (hsing : fittingIdeal A Ω[A⁄K] 1 ≠ ⊤) :
     ∃ (s₀ : σ) (_ : IsLocalRing (Q ⧸ Ideal.span (g '' {s₀}ᶜ))) (y : Fin 2 → Q)
       (b' : Basis (Fin 2) (Q ⧸ Ideal.span (g '' {s₀}ᶜ)) Ω[(Q ⧸ Ideal.span (g '' {s₀}ᶜ))⁄K]),
@@ -222,7 +223,8 @@ theorem exists_hypersurface_presentation_of_formallyUnramified (P : Presentation
         ← IsScalarTower.algebraMap_apply]) }
   have hπ : Function.Surjective π :=
     IsLocalization.map_surjective_of_surjective _ _ _ P.algebraMap_surjective
-  have hker : RingHom.ker π = Ideal.span (Set.range (algebraMap P.Ring Q ∘ P.relation)) := by
+  have hker : RingHom.ker (π : Q →+* A) =
+      Ideal.span (Set.range (algebraMap P.Ring Q ∘ P.relation)) := by
     rw [Set.range_comp, ← Ideal.map_span, P.span_range_relation_eq_ker]
     exact IsLocalization.ker_map (S := Q) A (algebraMap P.Ring S) hT
   -- The differentials of `Q` are free on the `dxᵢ`.

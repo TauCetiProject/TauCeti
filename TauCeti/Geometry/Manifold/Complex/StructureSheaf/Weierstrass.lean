@@ -779,7 +779,7 @@ theorem quotientEquivOfIsDistinguishedAt_comp_algebraMap {x₀ : E} {w₀ : ℂ}
       (Ideal.Quotient.mk (Ideal.span {evalVertical x₀ w₀ P})).comp
         (stalkPrecomp 𝓘(ℂ, E × ℂ) (E × ℂ) Prod.fst hπ (x₀, w₀)) := by
   ext a
-  rw [RingHom.comp_apply, RingEquiv.coe_toRingHom, ← Ideal.Quotient.mk_algebraMap,
+  rw [RingHom.comp_apply, RingHom.coe_coe, ← Ideal.Quotient.mk_algebraMap,
     Polynomial.algebraMap_eq, quotientEquivOfIsDistinguishedAt_mk, evalVertical_C,
     RingHom.comp_apply]
 
@@ -842,7 +842,7 @@ theorem weierstrassQuotientEquiv_comp_algebraMap {x₀ : E} {w₀ : ℂ}
       (Ideal.Quotient.mk (Ideal.span {f})).comp
         (stalkPrecomp 𝓘(ℂ, E × ℂ) (E × ℂ) Prod.fst hπ (x₀, w₀)) := by
   ext a
-  rw [RingHom.comp_apply, RingEquiv.coe_toRingHom, ← Ideal.Quotient.mk_algebraMap,
+  rw [RingHom.comp_apply, RingHom.coe_coe, ← Ideal.Quotient.mk_algebraMap,
     Polynomial.algebraMap_eq, weierstrassQuotientEquiv_mk, evalVertical_C, RingHom.comp_apply]
 
 /-- Pullback along `Prod.fst` makes the local quotient `𝒪_{E × ℂ, (x₀, w₀)} ⧸ (evalVertical P)`

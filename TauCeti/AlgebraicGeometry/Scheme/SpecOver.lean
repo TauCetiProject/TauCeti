@@ -294,7 +294,7 @@ theorem specOverPointEquivPrimeSpectrum_apply
     specOverPointEquivPrimeSpectrum k A Ω f = f.val (⊥ : PrimeSpectrum Ω) := by
   obtain ⟨φ, rfl⟩ := specOverHomEquivAlgHom.symm.surjective f
   ext1
-  simp [specOverPointEquivPrimeSpectrum, RingHom.ker_eq_comap_bot, Ideal.comap_coe,
+  simp [specOverPointEquivPrimeSpectrum, RingHom.ker_eq_comap_bot,
     Spec.map_apply (CommRingCat.ofHom (φ : A →+* Ω)) (⊥ : PrimeSpectrum Ω)]
 
 /-- The morphism assigned to a prime is `Spec.map` of the corresponding point of the algebra. -/

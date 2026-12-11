@@ -167,11 +167,11 @@ total space is differentiable at every point over which `f` is differentiable. -
 theorem mdifferentiableAt_lift (f : K) {p : TotalSpace F ((f : B' → B) *ᵖ E)}
     (hf : MDifferentiableAt I' I f p.proj) :
     MDifferentiableAt (I'.prod 𝓘(𝕜, F)) (I.prod 𝓘(𝕜, F)) (Pullback.lift f) p := by
-  have h := (mdifferentiableAt_totalSpace I' (IM := I'.prod 𝓘(𝕜, F))
+  have h := (mdifferentiableAt_totalSpace_iff I' (IM := I'.prod 𝓘(𝕜, F))
     (id : TotalSpace F ((f : B' → B) *ᵖ E) → _)).1 (mdifferentiableAt_id (x := p))
   simp only [trivializationAt, FiberBundle.pullback_trivializationAt',
     Trivialization.pullback_apply] at h
-  rw [mdifferentiableAt_totalSpace I]
+  rw [mdifferentiableAt_totalSpace_iff I]
   simp only [Pullback.lift_proj]
   exact ⟨hf.comp p h.1, h.2⟩
 

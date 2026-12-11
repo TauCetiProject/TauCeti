@@ -68,7 +68,7 @@ noncomputable def uniformTilt {Γ₀ : Type*} [LinearOrderedCommGroupWithZero Γ
           simpa only [zero_add] using hm.symm
         _ = v (coeff p B m a + coeff p B m b) ^ p ^ m := map_pow _ _ _
         _ ≤ max (v (coeff p B m a)) (v (coeff p B m b)) ^ p ^ m :=
-          pow_le_pow_left' (v.map_add _ _) (p ^ m)
+          pow_le_pow_left (v.map_add _ _) (p ^ m)
         _ = max (v (coeff p B 0 a)) (v (coeff p B 0 b)) := by rw [max_pow, ha, hb]
 
 /-- Evaluating `v.uniformTilt hv` at `a` applies `v` to the zeroth coordinate `a♯`. -/

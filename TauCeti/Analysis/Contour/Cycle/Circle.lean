@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Contour.Cycle.Winding
 public import TauCeti.Analysis.Contour.Winding.Number.Circle.Basic
 import TauCeti.Analysis.Contour.Cycle.Trace
 import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Circle
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 
 /-!
 # Circles as contour cycles

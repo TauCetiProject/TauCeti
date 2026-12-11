@@ -158,11 +158,11 @@ theorem Wkp.exists_value_ae_eq_and_toBesselPotentialSpace_eq_gaussian {p : ℝ�
       ← Lp.toTemperedDistribution_toLp_eq (p := p)] at h
   obtain ⟨u, hu⟩ := hsob.exists_wkp_value_ae_eq_comp hp hp_top Complex.reCLM
   have hval : (Wkp.value k u : E → ℝ) =ᵐ[volume] fun x ↦ Real.exp (-(b * ‖x‖ ^ 2)) := by
-    filter_upwards [hu, g.coeFn_toLp p volume] with x hx hgx
+    filter_upwards [hu, g.coeFn_toLp (zero_lt_one.trans hp).ne' volume] with x hx hgx
     rw [hx, Complex.reCLM_apply, hgx, hg, Complex.ofReal_re]
   refine ⟨u, hval, (Wkp.toBesselPotentialSpace_eq_iff hp hp_top).2 ?_⟩
   rw [BesselPotentialSpace.inclusionLp_toBesselPotentialSpaceCLM]
-  filter_upwards [g.coeFn_toLp p volume, hval] with x hgx hx
+  filter_upwards [g.coeFn_toLp (zero_lt_one.trans hp).ne' volume, hval] with x hgx hx
   rw [hgx, hg, hx]
 
 end EveryOrder

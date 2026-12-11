@@ -107,7 +107,7 @@ theorem tendsto_eLpNorm_sub_of_ae_tendsto {α ι F G : Type*} [MeasurableSpace �
         simp_rw [ENNReal.mul_rpow_of_nonneg _ _ hr.le]
         rw [lintegral_const_mul' _ _ (by simp [hr.le])]
         exact ENNReal.mul_ne_top (by simp [hr.le])
-          (lintegral_rpow_eNorm_lt_top_of_eLpNorm_lt_top hq0 hq hb).ne)
+          (lintegral_rpow_eNorm_lt_top_of_eLpNorm_lt_top hq0 hq hb.eLpNorm_lt_top).ne)
       (hlim.mono fun x hx => by
         simpa [hr] using (hx.sub (tendsto_const_nhds (x := g x))).eNorm.ennrpow_const q.toReal)
   simpa only [ENNReal.zero_rpow_of_pos (one_div_pos.2 hr)] using

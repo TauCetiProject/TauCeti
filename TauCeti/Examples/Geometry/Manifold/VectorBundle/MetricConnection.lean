@@ -52,12 +52,12 @@ private theorem constantConnection_defect (a x u v : ℝ) (X : TangentSpace 𝓘
         u * (a * ((NormedSpace.fromTangentSpace x) X * v)) := by
   have hu : MDifferentiableAt 𝓘(ℝ) (𝓘(ℝ).prod 𝓘(ℝ))
       (fun y : ℝ ↦ TotalSpace.mk' ℝ y (u : Trivial ℝ ℝ y)) x := by
-    simp only [mdifferentiableAt_section, Trivial.fiberBundle_trivializationAt',
+    simp only [mdifferentiableAt_section_iff, Trivial.fiberBundle_trivializationAt',
       Trivial.trivialization_apply]
     exact mdifferentiableAt_const
   have hv : MDifferentiableAt 𝓘(ℝ) (𝓘(ℝ).prod 𝓘(ℝ))
       (fun y : ℝ ↦ TotalSpace.mk' ℝ y (v : Trivial ℝ ℝ y)) x := by
-    simp only [mdifferentiableAt_section, Trivial.fiberBundle_trivializationAt',
+    simp only [mdifferentiableAt_section_iff, Trivial.fiberBundle_trivializationAt',
       Trivial.trivialization_apply]
     exact mdifferentiableAt_const
   rw [(constantConnection a).derivMetricTensor_apply (X := fun _ ↦ X) x hu hv]
@@ -217,11 +217,11 @@ private theorem exponentialFlatConnection_defect (x : ℝ) (u v : MetricLine x)
   let sv : Π y, MetricLine y := fun _ ↦ v.toReal
   have hu : MDifferentiableAt 𝓘(ℝ) (𝓘(ℝ).prod 𝓘(ℝ))
       (fun y ↦ TotalSpace.mk' ℝ y (su y)) x := by
-    simp only [mdifferentiableAt_section]
+    simp only [mdifferentiableAt_section_iff]
     exact mdifferentiableAt_const
   have hv : MDifferentiableAt 𝓘(ℝ) (𝓘(ℝ).prod 𝓘(ℝ))
       (fun y ↦ TotalSpace.mk' ℝ y (sv y)) x := by
-    simp only [mdifferentiableAt_section]
+    simp only [mdifferentiableAt_section_iff]
     exact mdifferentiableAt_const
   have hp : (fun y ↦ inner ℝ (su y) (sv y)) =
       fun y ↦ Real.exp (2*y) * (v.toReal * u.toReal) := by

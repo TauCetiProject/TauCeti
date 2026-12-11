@@ -194,8 +194,9 @@ theorem coeFn_quantizeLp_toLp [CompleteSpace V] [CompleteSpace W]
     a.quantizeLp p hm ha (u.toLp p) =ᵐ[volume] quantizeSchwartzValue a.coefficient u := by
   filter_upwards [coeFn_quantizeLp (a := a) (hm := hm) (ha := ha) (u.toLp p)] with x hx
   rw [hx, quantizeSchwartzValue_eq_integral_quantizationKernel (a.integrable_coefficient hm x)]
+  have hp0 : p ≠ 0 := (zero_lt_one.trans_le Fact.out).ne'
   refine integral_congr_ae ?_
-  filter_upwards [u.coeFn_toLp p] with y hy
+  filter_upwards [u.coeFn_toLp hp0] with y hy
   rw [hy]
 
 /-- **Scale-invariant `Lᵖ` bound.** If `∫ ‖a(x, ξ)‖ dξ ≤ A` and

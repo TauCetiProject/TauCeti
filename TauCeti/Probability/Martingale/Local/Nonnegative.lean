@@ -77,7 +77,8 @@ private theorem integrable_of_nonneg_localMartingale [SigmaFiniteFiltration P �
   have hnorm := Lp.eLpNorm_le_of_ae_tendsto (Eventually.of_forall hbound)
     (fun n ↦ ((hY n).integrable t).aestronglyMeasurable)
     ((hadp t).mono (ℱ.le t)).aestronglyMeasurable (hM.ae_tendsto_stoppedProcess_localSeq t)
-  exact memLp_one_iff_integrable.mp (hnorm.trans_lt ENNReal.ofReal_lt_top)
+  exact memLp_one_iff_integrable.mp
+    ((memLp_iff_eLpNorm_of_ne_zero one_ne_zero).2 (hnorm.trans_lt ENNReal.ofReal_lt_top))
 
 /-- A strongly adapted nonnegative native local martingale with integrable initial value is a
 supermartingale. Nonnegativity is simultaneous in time, as needed for random-time evaluations;

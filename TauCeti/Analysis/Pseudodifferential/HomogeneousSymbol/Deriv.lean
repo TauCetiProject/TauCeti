@@ -299,7 +299,7 @@ theorem fderiv_coefficient_comp {p : X × E} (hp : p.2 ≠ 0) (q : X × E) :
       (fderiv ℝ b.coefficient p q).comp (a.coefficient p) +
         (b.coefficient p).comp (fderiv ℝ a.coefficient p q) := by
   -- Composition of `ℂ`-linear maps, viewed as a continuous `ℝ`-bilinear map.
-  have h := ((ContinuousLinearMap.compL ℂ V W U).bilinearRestrictScalars ℝ).fderiv_of_bilinear
+  have h := ((ContinuousLinearMap.compL ℂ V W U).bilinearRestrictScalars ℝ ℝ).fderiv_of_bilinear
     (b.differentiableAt_coefficient hp) (a.differentiableAt_coefficient hp)
   rw [funext (coefficient_comp b a)]
   simpa [add_comm] using congrArg (fun L ↦ L q) h

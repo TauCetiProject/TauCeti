@@ -570,7 +570,7 @@ product measure, at every exponent (in particular exponent two). -/
 theorem memLp_predictableMeasure_iff {E : Type*} [TopologicalSpace E] [ContinuousENorm E]
     {f : ℝ≥0 × Ω → E} (hf : StronglyMeasurable[ℱ.predictable] f) (T : ℝ≥0) (p : ℝ≥0∞) :
     MemLp f p (ℱ.predictableMeasure P T) ↔ MemLp f p ((timeMeasure T).prod P) := by
-  simp only [MemLp, ℱ.eLpNorm_predictableMeasure P hf T p]
+  rw [memLp_iff, memLp_iff, predictableMeasure_def, inhmgELpNorm_trim ℱ.predictable_le_prod hf]
 
 end Dictionary
 

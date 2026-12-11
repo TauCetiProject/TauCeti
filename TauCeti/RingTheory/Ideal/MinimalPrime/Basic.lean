@@ -92,9 +92,10 @@ theorem comap_mem_minimalPrimes_of_ringEquiv {A B : Type*} [CommSemiring A] [Com
   refine ⟨⟨inferInstance, bot_le⟩, fun q ⟨_, _⟩ hq x hx => ?_⟩
   -- `q` pushes forward to a prime below `p`, which by minimality is `p` itself
   have hle : q.comap f.symm ≤ p := fun y hy => by
-    simpa only [Ideal.mem_comap, RingEquiv.apply_symm_apply] using hq (Ideal.mem_comap.mp hy)
-  simpa only [Ideal.mem_comap, RingEquiv.symm_apply_apply] using
-    hp.2 ⟨Ideal.comap_isPrime _ q, bot_le⟩ hle (Ideal.mem_comap.mp hx)
+    simpa only [Ideal.mem_comap, RingHom.coe_coe, RingEquiv.apply_symm_apply] using
+      hq (Ideal.mem_comap.mp hy)
+  simpa only [Ideal.mem_comap, RingHom.coe_coe, RingEquiv.symm_apply_apply] using
+    hp.2 ⟨Ideal.comap_isPrime q _, bot_le⟩ hle (Ideal.mem_comap.mp hx)
 
 /-- In a domain, the minimal primes over the ideal of a product `p * q` of two prime elements are
 exactly the ideals of `p` and of `q`. If `p` and `q` are associated, these two ideals coincide. -/
@@ -144,9 +145,9 @@ pulling back along `f.symm`. -/
   toFun p := ⟨p.val.comap f.symm, Ideal.comap_mem_minimalPrimes_of_ringEquiv f.symm p.property⟩
   invFun p := ⟨p.val.comap f, Ideal.comap_mem_minimalPrimes_of_ringEquiv f p.property⟩
   left_inv p := Subtype.ext <| Ideal.ext fun x => by
-    simp only [Ideal.mem_comap, RingEquiv.symm_apply_apply]
+    simp only [Ideal.mem_comap, RingHom.coe_coe, RingEquiv.symm_apply_apply]
   right_inv p := Subtype.ext <| Ideal.ext fun x => by
-    simp only [Ideal.mem_comap, RingEquiv.apply_symm_apply]
+    simp only [Ideal.mem_comap, RingHom.coe_coe, RingEquiv.apply_symm_apply]
 
 @[simp]
 theorem coe_equivOfRingEquiv (f : A ≃+* B) (p : minimalPrimes A) :

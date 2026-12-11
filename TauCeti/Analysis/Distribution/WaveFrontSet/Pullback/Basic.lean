@@ -871,7 +871,7 @@ private theorem tendsto_apply_smulLeftCLM_comp_sndL [MeasurableSpace D] [BorelSp
     (ℓ : D →L[ℝ] ℝ) {σ : ℕ → ContDiffBump (0 : D)}
     (hσ : Tendsto (fun n ↦ (σ n).rOut) atTop (𝓝 0)) {f : ℕ → 𝓓(W, ℝ)}
     (hf : ∀ n p, f n p = ψ p.fst * (σ n).normed volume p.snd) :
-    Tendsto (fun n ↦ T (TestFunction.smulLeftCLM (ℓ.comp (sndL 2 ℝ E D)).contDiff (f n))) atTop
+    Tendsto (fun n ↦ T (TestFunction.smulLeftCLM' (ℓ.comp (sndL 2 ℝ E D)).contDiff (f n))) atTop
       (𝓝 0) := by
   have h₁ := tendsto_pullbackInl_bump T hU hT ψ hσ (Eventually.of_forall hf)
   have h₂ := tendsto_pullbackInl T hU hT ψ
@@ -883,9 +883,9 @@ private theorem tendsto_apply_smulLeftCLM_comp_sndL [MeasurableSpace D] [BorelSp
       ((σ n).abs_integral_normed_add_mul_sub_one_le volume ℓ)) (by simpa using hσ.const_mul ‖ℓ‖)))
     (Eventually.of_forall fun n y hy ↦ ball_subset_closedBall
       ((σ n).support_normed_eq (μ := volume) ▸ fun h0 ↦ hy (by simp [h0])))
-    hσ (f := fun n ↦ f n + TestFunction.smulLeftCLM (ℓ.comp (sndL 2 ℝ E D)).contDiff (f n))
+    hσ (f := fun n ↦ f n + TestFunction.smulLeftCLM' (ℓ.comp (sndL 2 ℝ E D)).contDiff (f n))
     (Eventually.of_forall fun n p ↦ by
-      simp only [add_apply, TestFunction.smulLeftCLM_apply, hf, smul_eq_mul,
+      simp only [add_apply, TestFunction.smulLeftCLM'_apply, hf, smul_eq_mul,
         ContinuousLinearMap.comp_apply, sndL_apply]
       ring)
   simpa only [map_add, add_sub_cancel_left, sub_self] using h₂.sub h₁
@@ -900,7 +900,7 @@ private theorem tendsto_apply_smulLeftCLM_of_eq_zero [MeasurableSpace D] [BorelS
     {k : WithLp 2 (E × D) → ℝ} (hk : ContDiff ℝ ∞ k) (hk0 : ∀ x, k (toLp 2 (x, 0)) = 0)
     {σ : ℕ → ContDiffBump (0 : D)} (hσ : Tendsto (fun n ↦ (σ n).rOut) atTop (𝓝 0))
     {f : ℕ → 𝓓(W, ℝ)} (hf : ∀ n p, f n p = ψ p.fst * (σ n).normed volume p.snd) :
-    Tendsto (fun n ↦ T (TestFunction.smulLeftCLM hk (f n))) atTop (𝓝 0) := by
+    Tendsto (fun n ↦ T (TestFunction.smulLeftCLM' hk (f n))) atTop (𝓝 0) := by
   set b := Module.finBasis ℝ D
   obtain ⟨G, hG, hkG⟩ := ContDiff.exists_contDiff_sub_eq_sum_smul (k := ⊤) b
     ((hk.comp (WithLp.contDiff_toLp (p := 2) (𝕜 := ℝ))).of_le (by exact_mod_cast le_top))
@@ -908,8 +908,8 @@ private theorem tendsto_apply_smulLeftCLM_of_eq_zero [MeasurableSpace D] [BorelS
     (hG i).comp (WithLp.contDiff_ofLp (p := 2) (𝕜 := ℝ))
   set ℓ : Fin (Module.finrank ℝ D) → D →L[ℝ] ℝ := fun i ↦
     LinearMap.toContinuousLinearMap (b.coord i)
-  have hsplit (n : ℕ) : T (TestFunction.smulLeftCLM hk (f n)) = ∑ i, smulLeftCLM (hH i) T
-      (TestFunction.smulLeftCLM ((ℓ i).comp (sndL 2 ℝ E D)).contDiff (f n)) := by
+  have hsplit (n : ℕ) : T (TestFunction.smulLeftCLM' hk (f n)) = ∑ i, smulLeftCLM (hH i) T
+      (TestFunction.smulLeftCLM' ((ℓ i).comp (sndL 2 ℝ E D)).contDiff (f n)) := by
     simp_rw [smulLeftCLM_apply, ← map_sum]
     congr 1
     ext p
@@ -917,7 +917,7 @@ private theorem tendsto_apply_smulLeftCLM_of_eq_zero [MeasurableSpace D] [BorelS
       have hpp : (p.fst, p.snd) = ofLp p := by rw [← ofLp_fst, ← ofLp_snd]
       have h := hkG p.fst p.snd
       rwa [Function.comp_apply, Function.comp_apply, hk0, sub_zero, hpp, toLp_ofLp] at h
-    simp only [TestFunction.smulLeftCLM_apply, sum_apply, smul_eq_mul, hp, Finset.sum_mul,
+    simp only [TestFunction.smulLeftCLM'_apply, sum_apply, smul_eq_mul, hp, Finset.sum_mul,
       ContinuousLinearMap.comp_apply, ℓ]
     exact Finset.sum_congr rfl fun i _ ↦ by
       simp only [sndL_apply, LinearMap.coe_toContinuousLinearMap', Module.Basis.coord_apply]
@@ -971,11 +971,11 @@ theorem pullbackInl_smulLeftCLMOfContDiffOn
     hW n x (TestFunction.tsupport_smulLeftCLMOfContDiffOn_subset _ ψ hx).2
   -- For large `n`, `h (ψ ⊗ ρ_n) = ψ' ⊗ ρ_n + k (ψ ⊗ ρ_n)`, where `ψ' = h (·, 0) ψ`.
   have heq : ∀ᶠ n in atTop, TestFunction.smulLeftCLMOfContDiffOn hh (f n) =
-      tensorBump ψ' (σ n) (hW' n) + TestFunction.smulLeftCLM hk (f n) := by
+      tensorBump ψ' (σ n) (hW' n) + TestFunction.smulLeftCLM' hk (f n) := by
     filter_upwards [hσ.eventually (ge_mem_nhds hδ)] with n hn
     ext p
     simp only [TestFunction.smulLeftCLMOfContDiffOn_apply, add_apply,
-      tensorBump_apply, TestFunction.smulLeftCLM_apply, hf, smul_eq_mul, ψ', k]
+      tensorBump_apply, TestFunction.smulLeftCLM'_apply, hf, smul_eq_mul, ψ', k]
     by_cases hp : ψ p.fst * (σ n).normed volume p.snd = 0
     · rw [hp]
       simp [mul_assoc, hp]

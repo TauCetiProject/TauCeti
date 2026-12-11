@@ -116,14 +116,14 @@ theorem mem_convexHull_pi_single_iff [Semifield R] [LinearOrder R] [IsStrictOrde
         hs']
       refine (convex_convexHull R _).segment_subset ?_ ?_
         (StdSimplex.weights_convexCombPair_mem_segment ..)
-      · simpa [Finsupp.single_eq_pi_single] using hva
+      · simpa [Finsupp.coe_single] using hva
       · refine ih _ ?_ _ (fun j hj => ?_) rfl
         · rw [← hn, StdSimplex.support_weights_restrict]
           exact card_lt_card (filter_ssubset.mpr ⟨a, ha, by simp⟩)
         · exact Finsupp.notMem_support_iff.mp (by simp [hsupp j hj])
     · -- Otherwise `t` is the vertex `a`.
       push Not at hs'
-      simpa [StdSimplex.eq_single_of_forall_ne_weights_eq_zero hs', Finsupp.single_eq_pi_single]
+      simpa [StdSimplex.eq_single_of_forall_ne_weights_eq_zero hs', Finsupp.coe_single]
         using hva
 
 /-- The convex hull of all standard basis vectors `Pi.single i 1` over a linearly ordered

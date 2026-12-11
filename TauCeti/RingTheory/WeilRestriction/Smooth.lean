@@ -44,9 +44,10 @@ instance instFormallySmooth [FormallySmooth B C] :
   let q := Algebra.TensorProduct.lTensor (S := B) B (Ideal.Quotient.mkₐ A I)
   have hq : Function.Surjective q :=
     LinearMap.lTensor_surjective B Ideal.Quotient.mk_surjective
-  have hqker : RingHom.ker q = Ideal.rightTensorIdeal A B I :=
+  have hqker : RingHom.ker (q : TensorProduct A B T →+* TensorProduct A B (T ⧸ I)) =
+      Ideal.rightTensorIdeal A B I :=
     Ideal.ker_tensorProduct_map_id_quotient (R := A) (A := B) I
-  have hker : RingHom.ker q ^ 2 = ⊥ := by
+  have hker : RingHom.ker (q : TensorProduct A B T →+* TensorProduct A B (T ⧸ I)) ^ 2 = ⊥ := by
     rw [hqker, Ideal.rightTensorIdeal_def, ← Ideal.map_pow, hI, Ideal.map_bot]
   let g := FormallySmooth.liftOfSurjective (homEquiv A B C (T ⧸ I) f) q hq ⟨2, hker⟩
   refine ⟨(homEquiv A B C T).symm g, ?_⟩

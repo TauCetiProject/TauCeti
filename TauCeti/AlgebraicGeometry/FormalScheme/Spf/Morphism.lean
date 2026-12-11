@@ -101,7 +101,7 @@ private theorem fromSpecQuotient_comp_mapPresheafedSpace (hK : IsAdic K) (hL : I
   rw [LocallyRingedSpace.comp_toHom, fromSpecQuotient_toHom hK, fromSpecQuotient_toHom hL]
   symm
   refine PresheafedSpace.Hom.ext _ _ hbase ?_
-  ext U : 1
+  ext ⟨U⟩ : 2
   refine CommRingCat.hom_ext ?_
   rw [NatTrans.comp_app, Functor.whiskerRight_app, CommRingCat.hom_comp]
   have hcomp₁ := (congrArg CommRingCat.Hom.hom

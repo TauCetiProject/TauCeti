@@ -233,7 +233,8 @@ private theorem exists_isOrdinaryNodeOrSmoothAt_pullback_of_chart (f : X ⟶ Spe
     (g : Spec (.of T) ⟶ X) (ψ : Spec (.of T) ⟶ Spec (.of (NodeAlgebra R' h))) [Etale g]
     [Etale ψ] (hbase : g ≫ f = ψ ≫ Spec.algebraMap R' (NodeAlgebra R' h) ≫ Spec.algebraMap F R')
     (y : Spec (.of T)) (L : Type u) [Field L] [Algebra F L] [Algebra.Etale F L]
-    (χ : R' →ₐ[F] L) (hχ : RingHom.ker χ = (ψ y).asIdeal.comap (algebraMap R' (NodeAlgebra R' h)))
+    (χ : R' →ₐ[F] L)
+    (hχ : RingHom.ker (χ : R' →+* L) = (ψ y).asIdeal.comap (algebraMap R' (NodeAlgebra R' h)))
     (hh : χ h = 0) :
     ∃ z : ↥(pullback (Spec.algebraMap F L) f), pullback.snd _ f z = g y ∧
       IsOrdinaryNodeOrSmoothAt (pullback.fst _ f) z := by
@@ -291,7 +292,7 @@ private theorem AtWorstNodalOfRelativeDimensionOne.exists_isSeparable_of_notMem_
   have : p.IsMaximal := IsArtinianRing.isMaximal_of_isPrime p
   let := Ideal.Quotient.field p
   have := Algebra.Etale.of_isSeparable F (R' ⧸ p)
-  have hχ : RingHom.ker (Ideal.Quotient.mkₐ F p) = p := Ideal.Quotient.mkₐ_ker F p
+  have hχ : RingHom.ker (Ideal.Quotient.mkₐ F p : R' →+* R' ⧸ p) = p := Ideal.Quotient.mkₐ_ker F p
   obtain ⟨z, hz, hzo⟩ := exists_isOrdinaryNodeOrSmoothAt_pullback_of_chart f g ψ hbase y (R' ⧸ p)
     (Ideal.Quotient.mkₐ F p) hχ (by simp [Ideal.Quotient.eq_zero_iff_mem.mpr hh])
   exact ⟨R' ⧸ p, _, _, inferInstance, inferInstance, z, hz.trans hgy, hzo⟩

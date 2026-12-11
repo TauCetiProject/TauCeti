@@ -245,6 +245,8 @@ private lemma comap_localFactorIntegerEmb_ne_bot (p : W.f.Factors)
       (W.localFactorIntegerEmb v p w) ≠ ⊥ := by
   refine Ideal.ne_bot_of_comap_ne_bot _ (FaithfulSMul.algebraMap_injective 𝒪_[v]
     (𝕎[v].ringOfIntegersFactor 𝒪_[v] (W.localFactor v p w))) ?_
+  change Ideal.comap (algebraMap 𝒪_[v] (𝕎[v].ringOfIntegersFactor 𝒪_[v] (W.localFactor v p w)))
+    _ ≠ ⊥
   have hsq0 : (W.localFactorIntegerEmb v p w).comp
       (algebraMap 𝒪_[v] (𝕎[v].ringOfIntegersFactor 𝒪_[v] (W.localFactor v p w))) =
       adicCompletionIntegersExtension F (𝕃 p) v w := by
@@ -331,8 +333,7 @@ private lemma comap_integerMapOfDvd_ne_bot {p : W.f.Factors} {q : 𝕎[v].f.Fact
     w.asIdeal.comap (W.integerMapOfDvd v hq) ≠ ⊥ := by
   refine Ideal.ne_bot_of_comap_ne_bot _ (FaithfulSMul.algebraMap_injective (𝓞 F)
     (W.ringOfIntegersFactor (𝓞 F) p)) ?_
-  rw [W.comap_comap_integerMapOfDvd v hq w]
-  exact v.ne_bot
+  exact (W.comap_comap_integerMapOfDvd v hq w).trans_ne v.ne_bot
 
 /- The contracted prime lies over `v`. -/
 omit [W.IsElliptic] [IsCharNeTwoNF W] in

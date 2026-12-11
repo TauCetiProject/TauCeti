@@ -67,7 +67,7 @@ theorem principalDegree_single_inr (w : List K) (j : K) :
   · rw [Matrix.toLin_basisSingleOne_apply]
     ext i
     simp only [Pi.basisFun_equivFun, LinearEquiv.refl_symm, LinearEquiv.refl_apply,
-      Finsupp.single_eq_pi_single, Matrix.mulVec_single_one, Matrix.col_apply,
+      Finsupp.coe_single, Matrix.mulVec_single_one, Matrix.col_apply,
       Matrix.fromCols_apply_inr, Matrix.neg_apply, Pi.neg_apply]
   · rintro ⟨i, hi⟩
     exact Sum.inl_ne_inr hi

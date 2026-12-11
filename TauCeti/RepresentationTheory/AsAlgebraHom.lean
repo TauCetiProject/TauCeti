@@ -124,7 +124,7 @@ theorem toSubmodule_range_lift (F : G →* A) :
     simp [Function.comp_def]
   rw [hrange, ← Submodule.map_span, htop, Submodule.map_top]
   ext x
-  simp [AlgHom.mem_range]
+  simp
 
 end MonoidAlgebra
 

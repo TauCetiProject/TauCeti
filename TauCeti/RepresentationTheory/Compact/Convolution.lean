@@ -285,7 +285,7 @@ theorem convolutionCLM_zero :
 theorem convolutionCLM_add (k₁ k₂ : C(G, 𝕜)) :
     convolutionCLM (k₁ + k₂) = convolutionCLM k₁ + convolutionCLM k₂ := by
   ext f x
-  simp only [add_apply, ContinuousMap.add_apply, convolutionCLM_apply_apply]
+  simp only [add_apply, add_apply, convolutionCLM_apply_apply]
   rw [← integral_add (integrable_convolution_integrand k₁ f x)
     (integrable_convolution_integrand k₂ f x)]
   exact integral_congr_ae (Filter.Eventually.of_forall fun y => add_mul _ _ _)
@@ -295,7 +295,7 @@ theorem convolutionCLM_add (k₁ k₂ : C(G, 𝕜)) :
 theorem convolutionCLM_smul (c : 𝕜) (k : C(G, 𝕜)) :
     convolutionCLM (c • k) = c • convolutionCLM k := by
   ext f x
-  simp only [smul_apply, ContinuousMap.smul_apply, smul_eq_mul, convolutionCLM_apply_apply]
+  simp only [smul_apply, smul_apply, smul_eq_mul, convolutionCLM_apply_apply]
   rw [← integral_const_mul c]
   exact integral_congr_ae (Filter.Eventually.of_forall fun y => mul_assoc _ _ _)
 
@@ -460,7 +460,7 @@ private theorem integral_weightedSectionsCM_apply (k H : C(G, 𝕜)) (y : G) :
       = ∫ x, H x * (starRingEnd 𝕜) (k (x * y⁻¹)) ∂(haarProb G) := by
   have hcomm := (ContinuousMap.evalCLM (R := 𝕜) (M := 𝕜) y).integral_comp_comm
     (integrable_weightedSectionsCM k H)
-  simp only [ContinuousMap.evalCLM_apply, ContinuousMap.smul_apply, convSectionCM_apply,
+  simp only [ContinuousMap.evalCLM_apply, smul_apply, convSectionCM_apply,
     smul_eq_mul] at hcomm
   exact hcomm.symm
 

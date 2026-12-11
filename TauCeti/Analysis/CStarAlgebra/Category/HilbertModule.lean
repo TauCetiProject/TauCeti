@@ -72,7 +72,7 @@ instance instCStarModule (X Y : C) : CStarModule (End X)ᵐᵒᵖ (X ⟶ Y) wher
   inner_self {f} := by
     rw [MulOpposite.op_eq_zero_iff, End.ext_iff, End.zero_asHom]
     exact self_comp_dagger_eq_zero
-  inner_op_smul_right {a f g} := by
+  inner_smul_right {a f g} := by
     rw [← MulOpposite.op_unop a, ← MulOpposite.op_mul]
     congr 1
     ext

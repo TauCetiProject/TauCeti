@@ -328,7 +328,6 @@ lemma cubeRelClass_singularHomologyMap_pathPairHom_of_eq {X : TopCat.{w}} {B : S
   · -- `erw`: the image simplex is written with `TopPair.toSSetPair.map`, and `hs` with
     -- `TopCat.toSSet.map` of the ambient map, which agree only after unfolding.
     erw [hs, TopCat.δ_zero_simplex₁, TopCat.δ_one_simplex₁, h]
-    rfl
   · have key : ∀ (s s' : (TopCat.toSSet.obj X) _⦋1⦌) (_ : s = s') h h',
         SSet.ιHomology₁ R _ s h = SSet.ιHomology₁ R _ s' h' := by
       rintro s _ rfl _ _

@@ -81,7 +81,7 @@ theorem pow_le_toSubmodule_sup_pow_succ (S : Subalgebra R A) (I : Ideal A)
           rw [Submodule.mul_sup, ← pow_succ]
         _ ≤ P ^ (m + 2) ⊔ N ^ (m + 3) := by
           refine sup_le (sup_le le_sup_left ?_) le_sup_right
-          exact (mul_le_mul_left (pow_le_pow_left' inf_le_left (m + 1)) _).trans
+          exact (mul_le_mul_left (pow_le_pow_left inf_le_left (m + 1)) _).trans
             (by rw [← pow_add]; exact le_sup_right)
   exact (hlayer m).trans (sup_le_sup_right (hP _) _)
 

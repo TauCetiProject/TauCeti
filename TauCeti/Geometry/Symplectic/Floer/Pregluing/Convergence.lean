@@ -329,7 +329,7 @@ eventually lie in `Lᵖ(ℝ × [0, 1])` and their `Lᵖ` norms tend to zero. All
 for `t ∈ [0, 1]`. -/
 theorem eventually_memLp_and_tendsto_eLpNorm_jet_sub_preglue {ι : Type*} {l : Filter ι}
     {x xm xp : ℝ → V} {u v : ℝ × ℝ → V} {w : ι → ℝ × ℝ → V} {R : ι → ℝ} {C κ ρ : ℝ}
-    (p : ℝ≥0∞) (hκ : 0 < κ) (hR : Tendsto R l atTop) (hx : ContDiff ℝ 1 x)
+    (p : ℝ≥0∞) (hp : p ≠ 0) (hκ : 0 < κ) (hR : Tendsto R l atTop) (hx : ContDiff ℝ 1 x)
     (hu : ContDiff ℝ 1 u) (hv : ContDiff ℝ 1 v) (hw : ∀ k, ContDiff ℝ 1 (w k))
     (hwu : TendstoLocallyUniformly (fun k z ↦ w k (z - (R k, 0))) u l)
     (hdwu : TendstoLocallyUniformly (fun k z ↦ fderiv ℝ (w k) (z - (R k, 0))) (fderiv ℝ u) l)
@@ -353,7 +353,7 @@ theorem eventually_memLp_and_tendsto_eLpNorm_jet_sub_preglue {ι : Type*} {l : F
         C * exp (-(κ * (s - R k)))) :
     (∀ᶠ k in l, MemLp (jet (w k - preglue x u v (R k))) p stripMeasure) ∧
       Tendsto (fun k ↦ eLpNorm (jet (w k - preglue x u v (R k))) p stripMeasure) l (𝓝 0) := by
-  refine eventually_memLp_and_tendsto_eLpNorm_of_le (R := R) (half_pos hκ) p
+  refine eventually_memLp_and_tendsto_eLpNorm_of_le (R := R) (half_pos hκ) p hp
     (fun k ↦ (continuous_jet ((hw k).sub (contDiff_preglue hx hu hv))).aestronglyMeasurable)
     fun δ hδ ↦ ?_
   obtain ⟨B, hB⟩ := exists_abs_deriv_pregluingCutoff_le

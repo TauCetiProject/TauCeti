@@ -52,7 +52,8 @@ theorem Martingale.continuous_toLp [TopologicalSpace ι] [FirstCountableTopology
     [Fact (1 ≤ p)] (hM : Martingale M ℱ μ) (hp_top : p ≠ ∞) (hT : MemLp (M T) p μ)
     (hcont : ∀ᵐ ω ∂μ, Continuous (fun t : Iic T => M t ω)) :
     Continuous (fun t : Iic T =>
-      ((hM.uniformIntegrable_Iic (Fact.out : 1 ≤ p) hp_top hT).memLp t).toLp (M t)) := by
+      ((hM.uniformIntegrable_Iic (Fact.out : 1 ≤ p) hp_top hT).memLp
+        (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne' t).toLp (M t)) := by
   have hui := hM.uniformIntegrable_Iic (Fact.out : 1 ≤ p) hp_top hT
   rw [continuous_iff_seqContinuous]
   intro u t hu
@@ -60,6 +61,7 @@ theorem Martingale.continuous_toLp [TopologicalSpace ι] [FirstCountableTopology
   simp only [Function.comp_apply, Lp.edist_toLp_toLp]
   exact tendsto_Lp_finite_of_tendsto_ae (Fact.out : 1 ≤ p) hp_top
     (fun n => hui.aestronglyMeasurable (u n))
-    (hui.memLp t) (hui.unifIntegrable.comp u) (hcont.mono fun ω hω => (hω.tendsto t).comp hu)
+    (hui.memLp (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne' t) (hui.unifIntegrable.comp u)
+    (hcont.mono fun ω hω => (hω.tendsto t).comp hu)
 
 end MeasureTheory

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Complex.Laurent.MeromorphicGerm
 public import TauCeti.Analysis.Meromorphic.Conj
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 
 /-!
 # Laurent coefficients under reflection

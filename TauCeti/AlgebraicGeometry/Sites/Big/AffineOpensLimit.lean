@@ -78,7 +78,7 @@ theorem isSheaf_overOpensFunctor_op_comp (F : Sheaf (zariskiTopology.over S) (Ty
   rw [TopCat.Presheaf.isSheaf_iff_isSheafUniqueGluing_types]
   intro ι U sf hsf
   have hmem : Sieve.ofArrows (fun i ↦ (overOpensFunctor X).obj (U i))
-      (fun i ↦ (overOpensFunctor X).map (Opens.leSupr U i)) ∈
+      (fun i ↦ (overOpensFunctor X).map (Opens.leISup U i)) ∈
         (zariskiTopology.over S) ((overOpensFunctor X).obj (iSup U)) := by
     rw [GrothendieckTopology.mem_over_iff, Sieve.overEquiv_ofArrows]
     exact (Scheme.Opens.iSupOpenCover U).mem_grothendieckTopology
@@ -86,7 +86,7 @@ theorem isSheaf_overOpensFunctor_op_comp (F : Sheaf (zariskiTopology.over S) (Ty
     ((isSheaf_iff_isSheaf_of_type _ F.obj).1 F.property _ hmem)
   refine (Presieve.isSheafFor_arrows_iff _ _).1 hF sf fun i j Z a b hab ↦ ?_
   obtain ⟨k, rfl, rfl⟩ :=
-    exists_overOpensFunctor_inf (Opens.leSupr U i).le (Opens.leSupr U j).le a b hab
+    exists_overOpensFunctor_inf (Opens.leISup U i).le (Opens.leISup U j).le a b hab
   simp only [op_comp, Functor.map_comp_apply]
   exact congrArg (F.obj.map k.op) (hsf i j)
 
@@ -94,7 +94,7 @@ theorem isSheaf_overOpensFunctor_op_comp (F : Sheaf (zariskiTopology.over S) (Ty
 followed by `overOpensFunctor X`. -/
 @[expose, implicit_reducible, simps! obj_left obj_hom map_left]
 noncomputable def affineOpensFunctor : X.left.affineOpens ⥤ Over S :=
-  (Subtype.mono_coe (· ∈ X.left.affineOpens)).functor ⋙ overOpensFunctor X
+  (Subtype.val_monotone (· ∈ X.left.affineOpens)).functor ⋙ overOpensFunctor X
 
 /-- The cone over the values `F(U)` on the affine opens `U` of `X` with apex `F(X)`, whose
 projections are the restriction maps along the inclusions `U ⟶ X`. It is a limit cone when `F` is

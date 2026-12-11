@@ -181,7 +181,7 @@ theorem exact_domRestrict_constraintToCoker :
 projection `F × G → F`: it forgets the obstructions coming from the constraints. It is
 `LinearMap.cokerToCokerComp` for the composition `fst ∘ D.prod L = D`. -/
 noncomputable def cokerProdHom : ((F × G) ⧸ (D.prod L).range) →ₗ[𝕜] F ⧸ D.range :=
-  (Submodule.quotEquivOfEq _ _ (by rw [coe_prod, LinearMap.fst_prod])).toLinearMap ∘ₗ
+  (Submodule.quotEquivOfEq _ _ (by rw [coe_prod, LinearMap.fst_comp_prod])).toLinearMap ∘ₗ
     (D.prod L : E →ₗ[𝕜] F × G).cokerToCokerComp (LinearMap.fst 𝕜 F G)
 
 /-- The cokernel map sends the class of `(y, g)` to the class of `y`. -/

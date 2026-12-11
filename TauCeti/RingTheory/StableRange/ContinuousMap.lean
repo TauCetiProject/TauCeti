@@ -154,8 +154,8 @@ private theorem exists_forall_exists_add_mul_ne_zero {n : ℕ} {f b : Fin n → 
   set θ : ℝ := ‖g x‖ ^ 2 * (max (‖g x‖ ^ 2) (δ ^ 2))⁻¹ with hθ
   have hrow (i : Fin n) : (f i + g * (star g * (b i - f i) * k)) x =
       f i x + (θ : 𝕜) * (b i x - f i x) := by
-    simp only [ContinuousMap.add_apply, ContinuousMap.mul_apply, ContinuousMap.star_apply,
-      ContinuousMap.sub_apply, hk, hθ, RCLike.star_def]
+    simp only [add_apply, mul_apply, ContinuousMap.star_apply,
+      sub_apply, hk, hθ, RCLike.star_def]
     rw [← mul_assoc, ← mul_assoc, RCLike.mul_conj]
     push_cast
     ring
@@ -441,8 +441,8 @@ theorem dense_isUnimodular_continuousMap_Icc_real (a b : ℝ) :
     refine ((ContinuousMap.dist_le (by positivity)).2 fun t ↦ ?_).trans_lt
       (by linarith : ε / 2 < ε)
     have ht := (ContinuousMap.norm_coe_le_norm (P.toContinuousMapOn _ - h) t).trans_lt hP
-    rw [ContinuousMap.sub_apply, Real.norm_eq_abs] at ht
-    rw [ContinuousMap.sub_apply, ContinuousMap.const_apply, Real.dist_eq, sub_right_comm]
+    rw [sub_apply, Real.norm_eq_abs] at ht
+    rw [sub_apply, ContinuousMap.const_apply, Real.dist_eq, sub_right_comm]
     linarith [abs_sub (P.toContinuousMapOn _ t - h t) w]
   refine ⟨![p.toContinuousMapOn _ - .const _ u, q.toContinuousMapOn _ - .const _ v], ?_, ?_⟩
   · rw [Metric.mem_ball, dist_pi_lt_iff hε, Fin.forall_fin_two]

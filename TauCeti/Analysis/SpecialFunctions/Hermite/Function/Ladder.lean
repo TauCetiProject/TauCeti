@@ -85,7 +85,7 @@ private lemma sqrt_two_mul_aeval_derivative_hermite (n : ℕ) (x : ℝ) :
     aeval (x * Real.sqrt 2) (derivative (hermite n)) * Real.sqrt 2 * Real.exp (-(x ^ 2 / 2))
         / Real.sqrt ((n.factorial : ℝ) * Real.sqrt Real.pi)
       = Real.sqrt (2 * (n : ℝ)) * hermiteFunction (n - 1) x := by
-  rw [Polynomial.derivative_hermite, map_nsmul, nsmul_eq_mul]
+  rw [Polynomial.derivative_hermite, map_mul, map_natCast]
   rcases n with _ | m
   · simp
   · simp only [Nat.add_sub_cancel]

@@ -104,7 +104,7 @@ theorem unimodular_obj_eq_openSubfunctor_preimage (ι : Type u) (A : CommAlgCat.
   rw [mem_openSubfunctor_iff, Ideal.map_span, ← Set.range_comp]
   have hcomp : (CommAlgCat.ofHom (MvPolynomial.aeval (R := k) v)).hom ∘ MvPolynomial.X = v :=
     funext (MvPolynomial.aeval_X v)
-  rw [hcomp]
+  rw [RingHom.coe_coe, hcomp]
   exact mem_unimodular_iff k
 
 /-- The natural transformation `𝔸^d × 𝔸^1 ⟶ 𝔸^(d + 1)` appending a last coordinate. -/

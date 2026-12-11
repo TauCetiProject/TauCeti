@@ -90,7 +90,7 @@ private theorem norm_testFunctionLp_le_of_subset_slab {i : Fin (n + 1)} {a b : �
     simp [hvalue, hgradient]
   have hfinite : eLpNorm (fderiv ℝ (phi : _ → ℝ)) p volume ≠ ∞ :=
     ((phi.contDiff.continuous_fderiv (by simp)).memLp_of_hasCompactSupport
-      (phi.hasCompactSupport.fderiv ℝ)).ne
+      (phi.hasCompactSupport.fderiv ℝ)).eLpNorm_ne_top
   have hslab := eLpNorm_le_eLpNorm_fderiv_of_support_subset_slab (i := i) (p := p)
     (phi.contDiff.of_le (by simp))
     (fun x hx => hOmega x (phi.tsupport_subset (subset_tsupport _ hx))) Fact.out

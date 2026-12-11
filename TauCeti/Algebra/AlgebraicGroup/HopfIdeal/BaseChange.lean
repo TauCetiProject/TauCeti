@@ -154,16 +154,16 @@ theorem baseChangeHopfIdeal_toIdeal (J : HopfIdeal k H) :
       J.toIdeal.map (Algebra.TensorProduct.includeRight : H →ₐ[k] K ⊗[k] H) := by
   rw [baseChangeHopfIdeal, HopfIdeal.kerOfSurjective_toIdeal]
   have hker :
-      RingHom.ker ((baseChangeMap (K := K) (mkQuotient H J)).hom.toAlgHom) =
+      RingHom.ker (RingHomClass.toRingHom (baseChangeMap (K := K) (mkQuotient H J)).hom.toAlgHom) =
         RingHom.ker
-          (Algebra.TensorProduct.map (AlgHom.id k K) (Ideal.Quotient.mkₐ k J.toIdeal)) := by
+          (Algebra.TensorProduct.map (AlgHom.id k K) (Ideal.Quotient.mkₐ k J.toIdeal) :
+            K ⊗[k] H →+* K ⊗[k] (H ⧸ J.toIdeal)) := by
     ext y
     rw [RingHom.mem_ker, RingHom.mem_ker]
     exact Iff.of_eq (congrArg (· = 0) (hom_baseChangeMap_mkQuotient_apply J y))
   rw [hker, Algebra.TensorProduct.lTensor_ker _ (Ideal.Quotient.mkₐ_surjective k J.toIdeal)]
   congr 1
-  rw [← RingHom.ker_coe_toRingHom (Ideal.Quotient.mkₐ k J.toIdeal),
-    Ideal.Quotient.mkₐ_ker k J.toIdeal]
+  rw [Ideal.Quotient.mkₐ_ker k J.toIdeal]
 
 /-- Extending an ideal along an affine-group coordinate map commutes with base change. -/
 theorem baseChangeHopfIdeal_map {R : Type u} [CommRing R] {H K : _root_.CommHopfAlgCat.{v} R}
@@ -181,8 +181,6 @@ theorem baseChangeHopfIdeal_map {R : Type u} [CommRing R] {H K : _root_.CommHopf
   ext y
   rw [← HopfIdeal.mem_toIdeal, ← HopfIdeal.mem_toIdeal, baseChangeHopfIdeal_toIdeal,
     HopfIdeal.map_toIdeal, HopfIdeal.map_toIdeal, baseChangeHopfIdeal_toIdeal,
-    ← Ideal.map_coe (f := (Algebra.TensorProduct.includeRight : K →ₐ[R] S ⊗[R] K)),
-    ← Ideal.map_coe (f := (Algebra.TensorProduct.includeRight : H →ₐ[R] S ⊗[R] H)),
     Ideal.map_map, Ideal.map_map, hmap]
 
 /-- A scalar multiple of a base-changed element of a Hopf ideal lies in its base change. -/
@@ -205,7 +203,8 @@ theorem map_mem_baseChangeHopfIdeal
     (hx : x ∈ baseChangeHopfIdeal (K := K₁) J) :
     TensorProduct.map f.toLinearMap LinearMap.id x ∈ baseChangeHopfIdeal (K := K₂) J := by
   rw [← HopfIdeal.mem_toIdeal, baseChangeHopfIdeal_toIdeal] at hx ⊢
-  have hmem := Ideal.mem_map_of_mem (Algebra.TensorProduct.map f (AlgHom.id k H)) hx
+  have hmem := Ideal.mem_map_of_mem
+    (Algebra.TensorProduct.map f (AlgHom.id k H) : K₁ ⊗[k] H →+* K₂ ⊗[k] H) hx
   rw [Ideal.map_mapₐ, Algebra.TensorProduct.map_comp_includeRight, AlgHom.comp_id] at hmem
   exact hmem
 
@@ -326,7 +325,7 @@ theorem baseChangeHopfIdeal_toIdeal_le_ker_baseChangeMap {N : _root_.CommHopfAlg
       RingHom.ker (baseChangeMap (K := K) f).hom.toAlgHom.toRingHom := by
   rw [baseChangeHopfIdeal_toIdeal, Ideal.map_le_iff_le_comap]
   intro h hh
-  rw [Ideal.mem_comap, RingHom.mem_ker, Algebra.TensorProduct.includeRight_apply]
+  rw [Ideal.mem_comap, RingHom.mem_ker]
   -- The ideal goal applies the underlying `RingHom`; expose the Hopf morphism application so the
   -- pure-tensor equation for `baseChangeMap` can rewrite it.
   change (baseChangeMap (K := K) f).hom (1 ⊗ₜ[k] h) = 0
@@ -406,7 +405,7 @@ theorem baseChangeHopfIdeal_augmentation :
     refine Ideal.map_le_iff_le_comap.mpr fun x hx ↦ ?_
     have hx0 : Coalgebra.counit (R := k) x = 0 :=
       (HopfIdeal.mem_augmentation k H).mp (HopfIdeal.mem_toIdeal.mp hx)
-    rw [Ideal.mem_comap, HopfIdeal.mem_toIdeal, HopfIdeal.mem_augmentation,
+    rw [Ideal.mem_comap, HopfIdeal.mem_toIdeal, HopfIdeal.mem_augmentation, RingHom.coe_coe,
       Algebra.TensorProduct.includeRight_apply, _root_.TensorProduct.counit_tmul, hx0,
       zero_smul]
   · intro y hy
@@ -598,8 +597,7 @@ theorem baseChangeHopfIdeal_baseChangeHopfIdeal (J : HopfIdeal k H) :
   constructor
   · intro hx
     refine (Ideal.map_le_iff_le_comap.mpr (Ideal.map_le_iff_le_comap.mpr fun h hh ↦ ?_)) hx
-    rw [Ideal.mem_comap, Ideal.mem_comap, Ideal.mem_comap, Algebra.TensorProduct.includeRight_apply,
-      Algebra.TensorProduct.includeRight_apply]
+    rw [Ideal.mem_comap, Ideal.mem_comap, Ideal.mem_comap]
     -- The ideal goal applies the underlying ring hom of `e.hom`; expose the Hopf morphism so the
     -- tower comparison's pure-tensor equation can rewrite it.
     change e.hom.hom ((1 : K) ⊗ₜ[E] ((1 : E) ⊗ₜ[k] h)) ∈ _
@@ -610,10 +608,11 @@ theorem baseChangeHopfIdeal_baseChangeHopfIdeal (J : HopfIdeal k H) :
     have hle : J.toIdeal.map (Algebra.TensorProduct.includeRight : H →ₐ[k] K ⊗[k] H) ≤
         Ideal.comap (e.inv.hom : K ⊗[k] H →+* K ⊗[E] (E ⊗[k] H))
           ((J.toIdeal.map (Algebra.TensorProduct.includeRight : H →ₐ[k] E ⊗[k] H)).map
-            (Algebra.TensorProduct.includeRight : E ⊗[k] H →ₐ[E] K ⊗[E] (E ⊗[k] H))) := by
+            ((Algebra.TensorProduct.includeRight : E ⊗[k] H →ₐ[E] K ⊗[E] (E ⊗[k] H)) :
+              E ⊗[k] H →+* K ⊗[E] (E ⊗[k] H))) := by
       rw [Ideal.map_le_iff_le_comap]
       intro h hh
-      rw [Ideal.mem_comap, Ideal.mem_comap, Algebra.TensorProduct.includeRight_apply]
+      rw [Ideal.mem_comap, Ideal.mem_comap]
       -- As above, expose the Hopf morphism `e.inv` so its pure-tensor equation applies.
       change e.inv.hom ((1 : K) ⊗ₜ[k] h) ∈ _
       rw [baseChangeTowerIso_inv_apply]
@@ -815,7 +814,7 @@ theorem mem_quotientPointsSubgroup_baseChangeHopfIdeal_iff (J : HopfIdeal k H)
     exact hg _ (one_tmul_mem_baseChangeHopfIdeal hh)
   · intro hg y hy
     have hle : (baseChangeHopfIdeal (K := K) J).toIdeal ≤
-        RingHom.ker (g.ofConv : baseChange (K := K) H →ₐ[K] A) := by
+        RingHom.ker (g.ofConv : baseChange (K := K) H →+* A) := by
       rw [baseChangeHopfIdeal_toIdeal]
       refine Ideal.map_le_iff_le_comap.mpr fun h hh ↦ ?_
       rw [Ideal.mem_comap, RingHom.mem_ker]

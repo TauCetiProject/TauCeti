@@ -82,7 +82,7 @@ theorem norm_integral_div_ofReal_sub_le (hw : w.im ≠ 0) (hf : MemLp f 2 volume
           (hk.aestronglyMeasurable.mul hf.aestronglyMeasurable)]
         exact (norm_integral_le_lintegral_norm _).trans_eq (by simp_rw [ofReal_norm])
     _ ≤ (ENNReal.ofReal √(π / |w.im|) * eLpNorm f 2 volume).toReal :=
-        ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.ofReal_ne_top hf.ne) hH
+        ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.ofReal_ne_top hf.eLpNorm_ne_top) hH
     _ = √(π / |w.im|) * (eLpNorm f 2 volume).toReal := by
         rw [ENNReal.toReal_mul, ENNReal.toReal_ofReal (Real.sqrt_nonneg _)]
 
@@ -236,7 +236,7 @@ theorem eq_integral_div_ofReal_sub (hF : MemUpperHalfPlaneHardy 2 F)
   rw [hF.eq_upperHalfPlanePoissonIntegralFun_of_ae_tendsto_slice (by norm_num)
     ENNReal.ofNat_ne_top hlim hz]
   exact upperHalfPlanePoissonIntegralFun_eq_integral_div_ofReal_sub_of_differentiableOn
-    (hF.memLp_of_ae_tendsto_slice hlim)
+    (hF.memLp_of_ae_tendsto_slice two_ne_zero hlim)
     (hF.differentiableOn_upperHalfPlanePoissonIntegralFun_of_ae_tendsto_slice hlim) hz
 
 /-- **The conjugate half of the Cauchy formula for `H²(ℂ₊)`**: if `F ∈ H²(ℂ₊)` has vertical
@@ -245,7 +245,7 @@ theorem integral_div_ofReal_sub_conj_eq_zero (hF : MemUpperHalfPlaneHardy 2 F)
     (hlim : ∀ᵐ x : ℝ, Tendsto (fun y : ℝ ↦ F (x + y * I)) (𝓝[>] 0) (𝓝 (f x)))
     (hz : 0 < z.im) :
     ∫ x : ℝ, f x / ((x : ℂ) - conj z) = 0 := by
-  exact integral_div_ofReal_sub_eq_zero (hF.memLp_of_ae_tendsto_slice hlim)
+  exact integral_div_ofReal_sub_eq_zero (hF.memLp_of_ae_tendsto_slice two_ne_zero hlim)
     (hF.differentiableOn_upperHalfPlanePoissonIntegralFun_of_ae_tendsto_slice hlim)
     (by simpa using hz)
 

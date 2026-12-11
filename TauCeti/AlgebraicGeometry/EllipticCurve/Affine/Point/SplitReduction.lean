@@ -613,7 +613,7 @@ private theorem SplitNodal.valuation_of_mem (hW : SplitNodal v W α β) {x y : F
   rcases le_or_gt (v x) 1 with hx | hx
   · have hy := valuation_y_le_one_of_valuation_x_le_one v h.left hx
     have hle {a : F} (ha : v a ≤ 1) : v (y - a * x) ≤ 1 :=
-      v.map_sub_le hy (by rw [map_mul]; exact mul_le_one' ha hx)
+      v.map_sub_le hy (by rw [map_mul]; exact mul_le_one ha hx)
     -- the two branch coordinates are integral and not both in the maximal ideal
     rcases (hle hW.α_le).lt_or_eq with hu | hu
     · have hw : v (y - β * x) = 1 :=

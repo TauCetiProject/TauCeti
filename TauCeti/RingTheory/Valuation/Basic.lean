@@ -169,7 +169,7 @@ theorem map_sub_one_pow_le_of_pow_eq_one {p n : ℕ} (hp : p.Prime) {ζ : R} (h�
   set r := ∑ k ∈ Finset.Ioo 0 (p ^ n), 1 ^ k * (ζ - 1) ^ (p ^ n - k) * ((p ^ n).choose k / p : ℕ)
   have hr : v r ≤ 1 := v.map_sum_le fun k _ ↦ by
     rw [v.map_mul, v.map_mul, one_pow, v.map_one, one_mul, v.map_pow]
-    exact mul_le_one' (pow_le_one' hζ1 _) (v.map_natCast_le_one _)
+    exact mul_le_one (pow_le_one hζ1 _) (v.map_natCast_le_one _)
   have hsum : (ζ - 1) ^ p ^ n + p * r = 0 := by
     rw [← add_right_inj (1 : R), ← add_assoc, ← hbin, add_zero]
   rw [← v.map_pow, eq_neg_of_add_eq_zero_left hsum, v.map_neg, v.map_mul]

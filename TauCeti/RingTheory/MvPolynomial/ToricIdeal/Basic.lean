@@ -134,7 +134,8 @@ theorem aeval_single_surjective {a : ι → M} (ha : AddSubmonoid.closure (Set.r
 /-- The *toric ideal* of a family `a : ι → M`: the kernel of the `R`-algebra map
 `MvPolynomial ι R → R[M]` sending `X i` to the basis element `single (a i) 1`. -/
 noncomputable def toricIdeal (a : ι → M) : Ideal (MvPolynomial ι R) :=
-  RingHom.ker (aeval fun i ↦ single (a i) (1 : R))
+  RingHom.ker
+    (aeval (R := R) (fun i ↦ single (a i) (1 : R)) : MvPolynomial ι R →+* AddMonoidAlgebra R M)
 
 variable {R} in
 /-- A polynomial lies in the toric ideal exactly when it vanishes under `X i ↦ single (a i) 1`. -/
@@ -158,7 +159,8 @@ theorem toricIdeal_comp_of_injective (a : ι → M) {g : M →+ N} (hg : Functio
 `MvPolynomial ι R → MvPolynomial σ R` sending `X i` to the monomial `X ^ (a i)`, since
 `MvPolynomial σ R` is the semigroup algebra `R[σ →₀ ℕ]`. -/
 theorem toricIdeal_eq_ker_aeval_monomial {σ : Type*} (a : ι → σ →₀ ℕ) :
-    toricIdeal R a = RingHom.ker (aeval fun i ↦ monomial (a i) (1 : R)) := by
+    toricIdeal R a = RingHom.ker (aeval (R := R) (fun i ↦ monomial (a i) (1 : R)) :
+      MvPolynomial ι R →+* MvPolynomial σ R) := by
   simp_rw [toricIdeal, single_eq_monomial]
 
 variable {R} in
@@ -236,7 +238,7 @@ theorem toricIdeal_iUnion_eq_span {κ : Type*} [Nonempty κ] {a : ι → M} {s :
   have hle (n : κ) : toricIdeal R (fun i : s n ↦ a i) ≤
       (Ideal.span (Set.range fun j : Σ n, J n ↦
         monomial ((u j.1 j.2).mapDomain (ι' j.1)) (1 : R) -
-          monomial ((v j.1 j.2).mapDomain (ι' j.1)) 1)).comap (rename (ι' n)) := by
+          monomial ((v j.1 j.2).mapDomain (ι' j.1)) 1)).comap (rename (R := R) (ι' n)) := by
     rw [hJ n, Ideal.span_le]
     rintro _ ⟨j, rfl⟩
     exact Ideal.subset_span ⟨⟨n, j⟩, by simp [rename_monomial]⟩

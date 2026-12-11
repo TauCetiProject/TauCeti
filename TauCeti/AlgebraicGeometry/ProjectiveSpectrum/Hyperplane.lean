@@ -262,11 +262,16 @@ private theorem isReduced_subscheme_hyperplaneIdeal_basis (i : κ) :
       simpa only [Set.image_singleton] using
         MvPolynomial.span_X_image_isPrime (R := k) ({⟨i, h⟩} : Set {l // l ≠ j})
     -- on the chart `D₊(b j)`, whose functions are `k[Xₗ : l ≠ j]`, the local equation is `Xᵢ`
-    have he : (Ideal.span {MvPolynomial.X ⟨i, h⟩}).map (b.mvPolynomialEquivBasicOpen j) =
+    have he : (Ideal.span {MvPolynomial.X ⟨i, h⟩} : Ideal (MvPolynomial {l // l ≠ j} k)).map
+        ((b.mvPolynomialEquivBasicOpen j :
+          MvPolynomial {l // l ≠ j} k ≃+* Γ(Proj 𝒮, basicOpen 𝒮 (ιₖ (b j)))) :
+          MvPolynomial {l // l ≠ j} k →+* Γ(Proj 𝒮, basicOpen 𝒮 (ιₖ (b j)))) =
         Ideal.span {awayToSection 𝒮 (ιₖ (b j)) (awayLinearMap k (b j) (b i))} := by
-      rw [Ideal.map_span, Set.image_singleton, Module.Basis.mvPolynomialEquivBasicOpen_X]
+      rw [Ideal.map_span, Set.image_singleton]
+      exact congrArg (fun x ↦ Ideal.span {x}) (b.mvPolynomialEquivBasicOpen_X j ⟨i, h⟩)
     rw [← he]
-    exact (Ideal.map_isPrime_of_equiv (b.mvPolynomialEquivBasicOpen j)).isRadical
+    exact (Ideal.map_isPrime_of_equiv (b.mvPolynomialEquivBasicOpen j :
+      MvPolynomial {l // l ≠ j} k ≃+* Γ(Proj 𝒮, basicOpen 𝒮 (ιₖ (b j))))).isRadical
 
 variable [Nontrivial κ]
 

@@ -260,7 +260,7 @@ theorem fourier_neg_mul_fourier (n : ℤ) (x : AddCircle T) : AddCircle.fourier 
 theorem star_fourier_mul_fourier (n : ℤ) : star (AddCircle.fourier (T := T) n) *
     AddCircle.fourier n = 1 := by
   ext x
-  rw [star_fourier, ContinuousMap.mul_apply, fourier_neg_mul_fourier, ContinuousMap.one_apply]
+  rw [star_fourier, mul_apply, fourier_neg_mul_fourier, one_apply]
 
 /-- The Fourier monomial `fourier n` is the `n`-th power of the point `toCircle x` of the unit
 circle. -/
@@ -351,9 +351,9 @@ theorem mem_span_fourier_iff_exists_polynomial {q : C(AddCircle T, ℂ)} :
     have heval (z : ℂ) : P.eval z = ∑ k ∈ c.support, c k * z ^ (k + N).toNat := by
       simp [P, Polynomial.eval_finsetSum]
     refine ⟨N, P, fun x => ?_⟩
-    rw [Finsupp.sum, ContinuousMap.coe_sum, Finset.sum_apply, heval, Finset.mul_sum]
+    rw [Finsupp.sum, FunLike.coe_sum, Finset.sum_apply, heval, Finset.mul_sum]
     refine Finset.sum_congr rfl fun k hk => ?_
-    simp only [ContinuousMap.smul_apply, smul_eq_mul]
+    simp only [smul_apply, smul_eq_mul]
     have hkN : 0 ≤ k + (N : ℤ) := by
       have hle : (-k).toNat ≤ N := Finset.le_sup (f := fun k : ℤ => (-k).toNat) hk
       omega
@@ -365,10 +365,10 @@ theorem mem_span_fourier_iff_exists_polynomial {q : C(AddCircle T, ℂ)} :
     -- `fourier (-N) * P (fourier 1)` is the combination `∑ₖ P.coeff k • fourier (k - N)`.
     have hq : q = ∑ k ∈ P.support, P.coeff k • AddCircle.fourier ((k : ℤ) - N) := by
       ext x
-      rw [hP, Polynomial.eval_eq_sum, Polynomial.sum_def, Finset.mul_sum, ContinuousMap.coe_sum,
+      rw [hP, Polynomial.eval_eq_sum, Polynomial.sum_def, Finset.mul_sum, FunLike.coe_sum,
         Finset.sum_apply]
       refine Finset.sum_congr rfl fun k _ => ?_
-      rw [ContinuousMap.smul_apply, smul_eq_mul, fourier_one_pow_apply, mul_left_comm,
+      rw [smul_apply, smul_eq_mul, fourier_one_pow_apply, mul_left_comm,
         ← AddCircle.fourier_add, neg_add_eq_sub]
     rw [hq]
     exact Submodule.sum_mem _ fun k _ =>

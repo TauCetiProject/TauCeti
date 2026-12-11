@@ -44,7 +44,7 @@ theorem integral_laplacian_smul_rieszTransform_rieszTransform (v w : E)
       (f : Lp F 2 (volume : Measure E)) : inner ℂ (u.toLp 2) f = inner ℂ c (∫ x, χ x • f x) := by
     rw [← integral_inner (χ.integrable_smul_of_memLp (Lp.memLp f)) c, L2.inner_def]
     refine integral_congr_ae ?_
-    filter_upwards [u.coeFn_toLp 2 volume] with x hx
+    filter_upwards [u.coeFn_toLp two_ne_zero volume] with x hx
     rw [hx, hu, inner_smul_left_eq_smul, inner_smul_right_eq_smul]
   refine ext_inner_left ℂ fun c ↦ ?_
   let L := ContinuousLinearMap.toSpanSingleton ℝ c

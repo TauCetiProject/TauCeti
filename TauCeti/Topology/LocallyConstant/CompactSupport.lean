@@ -236,8 +236,8 @@ theorem eq_sum_indicator_fiberClopens_of_finite_range [AddCommMonoid M]
     (f : LocallyConstant X M) (hr : (range f).Finite) :
     f = ∑ m ∈ hr.toFinset.erase 0, (const X m).indicator (f.fiberClopens m).isClopen := by
   ext x
-  conv_rhs => rw [← evalAddMonoidHom_apply x, map_sum]
-  simp only [evalAddMonoidHom_apply]
+  conv_rhs => rw [← FunLike.evalAddMonoidHom_apply (LocallyConstant X M) x, map_sum]
+  simp only [FunLike.evalAddMonoidHom_apply]
   by_cases hx : f x = 0
   · rw [hx]
     symm
@@ -364,9 +364,10 @@ theorem exists_pairwiseDisjoint_sum_indicator {f : LocallyConstant X M}
   refine ⟨hr.toFinset.erase 0, K, Finset.notMem_erase 0 _, hK,
     f.isLocallyConstant.pairwiseDisjoint_fiberCompactOpens hf.isCompact hf0 _, funext fun x => ?_⟩
   rw [Finset.sum_apply]
-  have hsum := congrArg (evalAddMonoidHom x) (f.eq_sum_indicator_fiberClopens_of_finite_range hr)
+  have hsum := congrArg (FunLike.evalAddMonoidHom (LocallyConstant X M) x)
+    (f.eq_sum_indicator_fiberClopens_of_finite_range hr)
   rw [map_sum] at hsum
-  simp only [evalAddMonoidHom_apply] at hsum
+  simp only [FunLike.evalAddMonoidHom_apply] at hsum
   refine hsum.trans (Finset.sum_congr rfl fun m hm => ?_)
   rw [indicator_apply, coe_fiberClopens, hK m hm, coe_const, ← Function.const_def]
 
@@ -404,8 +405,8 @@ theorem exists_eq_sum_compactOpenIndicator [T2Space X] {f : LocallyConstant X M}
   obtain ⟨s, K, -, -, -, hfs⟩ := exists_pairwiseDisjoint_sum_indicator hf
   refine ⟨s, K, coe_injective ?_⟩
   simp_rw [hfs, ← coe_compactOpenIndicator]
-  -- `coeFnAddMonoidHom` is the coercion to functions, as an additive monoid hom.
-  exact (map_sum (coeFnAddMonoidHom (X := X) (Y := M))
+  -- `coeAddMonoidHom` is the coercion to functions, as an additive monoid hom.
+  exact (map_sum (FunLike.coeAddMonoidHom (LocallyConstant X M) X fun _ => M)
     (fun m => compactOpenIndicator (K m) m) s).symm
 
 /-- In a Hausdorff space, `C_c^∞(X, M)` is spanned by the indicators `1_K • m` of compact open

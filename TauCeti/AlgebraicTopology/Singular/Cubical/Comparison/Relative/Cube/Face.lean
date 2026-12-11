@@ -116,7 +116,8 @@ theorem val_cubeBoundaryFace_apply (x : I^(Fin (m + 1))) :
 /-- The face `∂ᵢᵗ` is injective. -/
 theorem cubeBoundaryFace_injective : Function.Injective (cubeBoundaryFace.{u} m i ht) :=
   fun _ _ h ↦ by
-    simpa using congrArg (fun z : (cubeBoundaryPair.{u} (m + 1 + 1)).snd ↦ z.val.down) h
+    simpa using congrArg ULift.down ((val_cubeBoundaryFace_apply m i ht _).symm.trans
+      ((congrArg Subtype.val h).trans (val_cubeBoundaryFace_apply m i ht _)))
 
 variable {m i ht} {y : I^(Fin (m + 1))}
 

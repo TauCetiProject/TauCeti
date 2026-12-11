@@ -83,7 +83,7 @@ closed field `L` with `ker φ ≤ ker ψ`. Then `ψ` extends along `φ` to a `k`
 theorem exists_algHom_comp_eq_of_isIntegral {k A C L : Type*} [CommSemiring k] [CommRing A]
     [Algebra k A] [CommRing C] [Algebra k C] [Field L] [IsAlgClosed L] [Algebra k L]
     (φ : A →ₐ[k] C) (ψ : A →ₐ[k] L) (hφ : φ.toRingHom.IsIntegral)
-    (hker : RingHom.ker φ ≤ RingHom.ker ψ) :
+    (hker : RingHom.ker (φ : A →+* C) ≤ RingHom.ker (ψ : A →+* L)) :
     ∃ χ : C →ₐ[k] L, χ.comp φ = ψ := by
   obtain ⟨χ, hχ⟩ := φ.toRingHom.exists_ringHom_comp_eq_of_isIntegral ψ.toRingHom hφ hker
   refine ⟨{ χ with commutes' := fun r ↦ ?_ }, AlgHom.ext fun a ↦ RingHom.congr_fun hχ a⟩

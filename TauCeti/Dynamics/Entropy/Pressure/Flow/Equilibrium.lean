@@ -71,7 +71,7 @@ theorem isFlowEquilibriumState_zero_iff :
   rw [isFlowEquilibriumState_def, isMeasureOfMaximalEntropy_def]
   apply and_congr_right
   intro hν
-  simp only [ContinuousMap.zero_apply, integral_zero, EReal.coe_zero, add_zero,
+  simp only [zero_apply, integral_zero, EReal.coe_zero, add_zero,
     flowTopologicalPressure_zero, flowInvariantProbabilities_subset_invariantProbabilities ϕ 1 hν,
     true_and]
 

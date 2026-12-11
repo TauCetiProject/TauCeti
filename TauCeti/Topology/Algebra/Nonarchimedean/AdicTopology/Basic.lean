@@ -112,13 +112,13 @@ theorem discreteTopology_quotient (hI : IsAdic I) : DiscreteTopology (R ⧸ I) :
 Neither ring needs an explicit topological-ring assumption: the adic topology makes the target
 of the equivalence a topological ring, and the inducing map transports continuity to its source. -/
 theorem comap {S : Type*} [CommRing S] [TopologicalSpace S] (hI : IsAdic I)
-    (e : S ≃+* R) (he : Topology.IsInducing e) : IsAdic (I.comap e) := by
+    (e : S ≃+* R) (he : Topology.IsInducing e) : IsAdic (I.comap (e : S →+* R)) := by
   have : IsTopologicalRing R := hI ▸ I.nonarchimedean.toIsTopologicalRing
   have : IsTopologicalRing S := IsTopologicalSemiring.toIsTopologicalRing
     { toContinuousAdd := he.continuousAdd e, toContinuousMul := he.continuousMul e }
-  have hset (n : ℕ) : ((I.comap e ^ n : Ideal S) : Set S) =
+  have hset (n : ℕ) : ((I.comap (e : S →+* R) ^ n : Ideal S) : Set S) =
       e ⁻¹' ((I ^ n : Ideal R) : Set R) := by
-    rw [← Ideal.comap_pow_of_ringEquiv, Ideal.coe_comap]
+    rw [← Ideal.comap_pow_of_ringEquiv, Ideal.coe_comap, RingHom.coe_coe]
   refine isAdic_iff.mpr ⟨fun n ↦ ?_, fun s hs ↦ ?_⟩
   · rw [hset]
     exact (hI.isOpen_pow n).preimage he.continuous

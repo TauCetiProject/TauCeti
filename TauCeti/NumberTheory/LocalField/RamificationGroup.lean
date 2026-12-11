@@ -487,7 +487,7 @@ theorem comap_algAutCongr_lowerRamificationGroup_of_vle_iff
   have hpow (n : ℕ) :
       (IsLocalRing.maximalIdeal 𝒪[L'] ^ n).comap (fInt : 𝒪[L] →+* 𝒪[L']) =
         IsLocalRing.maximalIdeal 𝒪[L] ^ n := by
-    rw [Ideal.comap_coe, ← Ideal.map_symm, Ideal.map_pow, IsLocalRing.map_ringEquiv_maximalIdeal]
+    rw [← Ideal.map_symm, Ideal.map_pow, IsLocalRing.map_ringEquiv_maximalIdeal]
   symm
   rw [lowerRamificationGroup_def, lowerRamificationGroup_def]
   refine TauCeti.IsLocalRing.ramificationGroup_eq_comap_of_comap_maximalIdeal_pow

@@ -305,8 +305,6 @@ theorem fiberThomPairMap_comp_thomPairIso_hom (he : e.baseSet = Set.univ) (b : B
   simp only [fiberThomPairMap_fst_apply, thomPairIso_hom_fst_apply,
     homeomorphTrivial_apply_eq_continuousLinearEquivAt 𝕜,
     ContinuousLinearEquiv.complZeroPairIso_hom_fst_apply]
-  -- `TotalSpace.mk'` is `TotalSpace.mk` with the fibre made explicit.
-  rfl
 
 end Geometry
 

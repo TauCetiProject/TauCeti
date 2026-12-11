@@ -480,7 +480,7 @@ theorem gaussCode_visit_lt_visit_iff (i j) :
   rw [visitTime_partner, visitTime_partner, gaussCode_eq,
     BasedOrientedGaussCode.ofPerfectMatching_visit_lt_visit_iff, visitTime_eq hs hπ,
     visitTime_eq hs hπ, ← coe_crossingMatching_apply hs hπ, ← coe_crossingMatching_apply hs hπ,
-    ← (Subtype.mono_coe _).map_min, ← (Subtype.mono_coe _).map_min, Subtype.coe_lt_coe]
+    ← (Subtype.val_monotone _).map_min, ← (Subtype.val_monotone _).map_min, Subtype.coe_lt_coe]
 
 /-- **The over/under convention.** A visit is over exactly when its point is obtained from the
 point of the partner visit by adding a positive multiple of `d`: the diagram is viewed from the

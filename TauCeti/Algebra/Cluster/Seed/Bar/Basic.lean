@@ -186,7 +186,7 @@ theorem val_chartBar {σ : R →+* R} (hσu : QuantumTorus.BarCondition σ u s.f
     ((s.chartBar S σ hσu x : s.chartAlgebra S) : B) =
       (s.chart.bar σ hσu ⟨x.val, s.chartAlgebra_le_range S x.property⟩ : B) := by
   simp only [chartBar_def, chartBarHom, RingHom.comp_apply, RingEquiv.toRingHom_eq_coe,
-    RingEquiv.coe_toRingHom, RingEquiv.op_apply_apply, MulOpposite.unop_op,
+    RingHom.coe_coe, RingEquiv.op_apply_apply, MulOpposite.unop_op,
     AlgEquiv.coe_toRingEquiv, Subalgebra.equivOfEq_symm, ← BasedChart.subalgebraBar_def,
     Subalgebra.equivOfEq_apply, BasedChart.val_subalgebraBar]
 

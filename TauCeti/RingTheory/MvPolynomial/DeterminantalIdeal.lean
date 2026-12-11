@@ -299,7 +299,7 @@ theorem map_renameEquiv_toLex_determinantalIdeal [DecidableEq t] :
 /-- Pulling back the `toLex`-renamed determinantal ideal recovers `determinantalIdeal`. -/
 @[simp]
 theorem comap_rename_toLex_span_determinantalMinors [DecidableEq t] :
-    Ideal.comap (rename (toLex : m × n → m ×ₗ n))
+    Ideal.comap (rename (R := R) (toLex : m × n → m ×ₗ n))
         (Ideal.span (rename toLex '' determinantalMinors R m n t)) =
       determinantalIdeal R m n t :=
   map_renameEquiv_toLex_determinantalIdeal R m n t ▸

@@ -588,7 +588,7 @@ theorem hilbertDim_self (𝕜 : Type u) [RCLike 𝕜] : hilbertDim 𝕜 𝕜 = 1
 than `ℵ₀`. -/
 theorem hilbertDim_lt_aleph0_iff : hilbertDim 𝕜 E < ℵ₀ ↔ FiniteDimensional 𝕜 E := by
   obtain ⟨w, b, -⟩ := exists_hilbertBasis 𝕜 E
-  rw [b.hilbertDim_eq, Cardinal.lt_aleph0_iff_finite, b.finiteDimensional_iff_finite]
+  rw [b.hilbertDim_eq, Cardinal.mk_lt_aleph0_iff, b.finiteDimensional_iff_finite]
 
 /-- A Hilbert space is infinite-dimensional if and only if its Hilbert dimension is at least `ℵ₀`.
 -/

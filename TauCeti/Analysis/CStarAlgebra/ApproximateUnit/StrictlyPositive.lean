@@ -445,7 +445,7 @@ private theorem dense_range_mul_left_of_forall_pos {h : A} (hh : 0 ≤ h)
     have hsub : Set.range (fun b : A => h * b) =
         ((LinearMap.mul ℂ A h).range.restrictScalars ℝ : Set A) := by
       ext x
-      simp [LinearMap.mem_range]
+      simp
     have hS_eq : S = closure ((LinearMap.mul ℂ A h).range.restrictScalars ℝ : Set A) := by
       simp [S, hsub]
     rw [hS_eq]

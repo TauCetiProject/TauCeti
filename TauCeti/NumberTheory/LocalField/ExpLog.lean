@@ -340,7 +340,7 @@ theorem log_exp_of_mem_maximalIdeal_pow (hi : absoluteRamificationIndex K p < (p
   have h := powValuation_eval_trunc_log_exp_sub_one_sub_le hπ hi x M
   rw [powValuation_apply, hM, ← powValuation_apply] at h
   have hlt : A * S ^ M < powValuation K p (log (exp (x : K)) - x) * S :=
-    calc A * S ^ M ≤ A * S ^ M₀ := mul_le_mul_right (pow_le_pow_right_of_le_one' hS1.le hMM₀) A
+    calc A * S ^ M ≤ A * S ^ M₀ := mul_le_mul_right (pow_le_pow_right_of_le_one hS1.le hMM₀) A
       _ < A * (powValuation K p (log (exp (x : K)) - x) * S / A) :=
         mul_lt_mul_of_pos_left hM₀ (pos_iff_ne_zero.mpr hA0)
       _ = powValuation K p (log (exp (x : K)) - x) * S := mul_div_cancel₀ _ hA0
