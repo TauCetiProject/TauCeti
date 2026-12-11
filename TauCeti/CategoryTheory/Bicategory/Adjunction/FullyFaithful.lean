@@ -38,9 +38,8 @@ variable {B : Type u₁} [Bicategory.{w₁, v₁} B] {C : Type u₂} [Bicategory
 
 /-- Lift a specified adjunction along a locally fully faithful pseudofunctor, using the
 chosen preimages on its hom-categories. -/
-def liftAdjunction (adj : F.map f ⊣ F.map g) : f ⊣ g := by
-  let (a b : B) : (F.mapFunctor a b).Faithful := (h a b).faithful
-  exact F.adjunctionOfMap
+def liftAdjunction (adj : F.map f ⊣ F.map g) : f ⊣ g :=
+  @adjunctionOfMap _ _ _ _ F _ _ _ _ (h a b).faithful (h b a).faithful
     ((h a a).preimage ((F.mapId a).hom ≫ adj.unit ≫ (F.mapComp f g).inv))
     ((h b b).preimage ((F.mapComp g f).hom ≫ adj.counit ≫ (F.mapId b).inv))
     adj ((h a a).map_preimage _) ((h b b).map_preimage _)
@@ -50,34 +49,28 @@ def liftAdjunction (adj : F.map f ⊣ F.map g) : f ⊣ g := by
 theorem map₂_liftAdjunction_unit (adj : F.map f ⊣ F.map g) :
     F.map₂ (F.liftAdjunction h adj).unit =
       (F.mapId a).hom ≫ adj.unit ≫ (F.mapComp f g).inv := by
-  let (a b : B) : (F.mapFunctor a b).Faithful := (h a b).faithful
-  dsimp only [liftAdjunction]
-  rw [F.adjunctionOfMap_unit
-    ((h a a).preimage ((F.mapId a).hom ≫ adj.unit ≫ (F.mapComp f g).inv))
-    ((h b b).preimage ((F.mapComp g f).hom ≫ adj.counit ≫ (F.mapId b).inv))
-    adj ((h a a).map_preimage _) ((h b b).map_preimage _)]
-  exact (h a a).map_preimage _
+  have := (h a b).faithful
+  have := (h b a).faithful
+  exact (congrArg F.map₂ (F.adjunctionOfMap_unit _ _ adj _ _)).trans
+    ((h a a).map_preimage _)
 
 /-- The image of the lifted counit is the counit conjugated by the pseudofunctor constraints. -/
 @[simp]
 theorem map₂_liftAdjunction_counit (adj : F.map f ⊣ F.map g) :
     F.map₂ (F.liftAdjunction h adj).counit =
       (F.mapComp g f).hom ≫ adj.counit ≫ (F.mapId b).inv := by
-  let (a b : B) : (F.mapFunctor a b).Faithful := (h a b).faithful
-  dsimp only [liftAdjunction]
-  rw [F.adjunctionOfMap_counit
-    ((h a a).preimage ((F.mapId a).hom ≫ adj.unit ≫ (F.mapComp f g).inv))
-    ((h b b).preimage ((F.mapComp g f).hom ≫ adj.counit ≫ (F.mapId b).inv))
-    adj ((h a a).map_preimage _) ((h b b).map_preimage _)]
-  exact (h b b).map_preimage _
+  have := (h a b).faithful
+  have := (h b a).faithful
+  exact (congrArg F.map₂ (F.adjunctionOfMap_counit _ _ adj _ _)).trans
+    ((h b b).map_preimage _)
 
 /-- Mapping a lifted adjunction recovers its full specified data. -/
 @[simp]
 theorem mapAdjunction_liftAdjunction (adj : F.map f ⊣ F.map g) :
     F.mapAdjunction (F.liftAdjunction h adj) = adj := by
-  let (a b : B) : (F.mapFunctor a b).Faithful := (h a b).faithful
-  exact F.mapAdjunction_adjunctionOfMap _ _ adj
-    ((h a a).map_preimage _) ((h b b).map_preimage _)
+  have := (h a b).faithful
+  have := (h b a).faithful
+  exact F.mapAdjunction_adjunctionOfMap _ _ adj _ _
 
 /-- Lifting a mapped adjunction recovers its full specified data. -/
 @[simp]

@@ -19,7 +19,8 @@ singleton inclusion of a represented path bicategory. The file also records func
 `mapAdjunction` along identity and composite pseudofunctors (`id_mapAdjunction`,
 `comp_mapAdjunction`), heterogeneous congruence (`mapAdjunction_congr_heq`), and the
 corresponding `StrictPseudofunctor` versions (`id_mapAdjunction`, `comp_mapAdjunction`,
-`mapAdjunction_congr_heq`, `mapAdjunction_unit_heq`, `mapAdjunction_counit_heq`).
+`mapAdjunction_congr_heq`, `mapAdjunction_unit_heq`, `mapAdjunction_counit_heq`,
+`mapAdjunction_id_heq`, `mapAdjunction_comp_heq`).
 
 ## References
 
@@ -295,5 +296,36 @@ theorem mapAdjunction_counit_heq (F : StrictPseudofunctor B C)
     HEq (F.mapAdjunction adj).counit (F.map₂ adj.counit) := by
   rw [StrictPseudofunctor.mapAdjunction_counit']
   exact (eqToHom_comp_heq _ _).trans (comp_eqToHom_heq _ _)
+
+/-- Mapping the identity adjunction along a strict `2`-functor agrees heterogeneously
+with the identity adjunction on the image object. -/
+theorem mapAdjunction_id_heq (F : StrictPseudofunctor B C) (a : B) :
+    HEq (F.mapAdjunction (Adjunction.id a)) (Adjunction.id (F.obj a)) := by
+  refine Adjunction.hext (F.map_id a) (F.map_id a) ?_ ?_
+  · have h := F.toPseudofunctor.mapAdjunction_id_unit a
+    simp only [StrictlyUnitaryPseudofunctor.mapId_eq_eqToIso, eqToIso.hom,
+      eqToHom_whiskerRight, whiskerLeft_eqToHom, eqToHom_trans] at h
+    exact (comp_eqToHom_heq _ _).symm.trans (heq_of_eq h)
+  · have h := F.toPseudofunctor.mapAdjunction_id_counit a
+    simp only [StrictlyUnitaryPseudofunctor.mapId_eq_eqToIso, eqToIso.inv,
+      eqToHom_whiskerRight, whiskerLeft_eqToHom, eqToHom_trans_assoc] at h
+    exact (eqToHom_comp_heq _ _).symm.trans (heq_of_eq h)
+
+/-- Mapping a composite of specified adjunctions along a strict `2`-functor agrees
+heterogeneously with composing the mapped adjunctions. -/
+theorem mapAdjunction_comp_heq (F : StrictPseudofunctor B C)
+    {a b c : B} {f₁ : a ⟶ b} {g₁ : b ⟶ a} {f₂ : b ⟶ c} {g₂ : c ⟶ b}
+    (adj₁ : f₁ ⊣ g₁) (adj₂ : f₂ ⊣ g₂) :
+    HEq (F.mapAdjunction (adj₁.comp adj₂))
+      ((F.mapAdjunction adj₁).comp (F.mapAdjunction adj₂)) := by
+  refine Adjunction.hext (F.map_comp f₁ f₂) (F.map_comp g₂ g₁) ?_ ?_
+  · have h := F.toPseudofunctor.mapAdjunction_comp_unit adj₁ adj₂
+    simp only [StrictPseudofunctor.mapComp_eq_eqToIso, eqToIso.hom,
+      eqToHom_whiskerRight, whiskerLeft_eqToHom, eqToHom_trans] at h
+    exact (comp_eqToHom_heq _ _).symm.trans (heq_of_eq h)
+  · have h := F.toPseudofunctor.mapAdjunction_comp_counit adj₁ adj₂
+    simp only [StrictPseudofunctor.mapComp_eq_eqToIso, eqToIso.inv,
+      eqToHom_whiskerRight, whiskerLeft_eqToHom, eqToHom_trans_assoc] at h
+    exact (eqToHom_comp_heq _ _).symm.trans (heq_of_eq h)
 
 end CategoryTheory.StrictPseudofunctor

@@ -27,15 +27,16 @@ satisfies the left triangle identity, so adjointification leaves it unchanged
 
 A pseudofunctor faithful on the hom-categories from `a` to `b` and from `b` to `a`
 reflects specified adjunction data with supplied unit and counit lifts
-(`Pseudofunctor.adjunctionOfMap`).
-The triangle reflection is extracted from the original Tau Ceti proof of
-`CategoryTheory.Pseudofunctor.liftAdjunction`; it reverses the comparison formulas of
+(`CategoryTheory.Pseudofunctor.adjunctionOfMap`), reversing the comparison formulas of
 Mathlib's `CategoryTheory.Pseudofunctor.mapAdjunction`.
 
 ## Main definitions
 
 * `CategoryTheory.Bicategory.Equivalence.symm`, `CategoryTheory.Bicategory.Equivalence.trans`:
   the inverse and the composite of adjoint equivalences in a bicategory.
+* `CategoryTheory.Pseudofunctor.adjunctionOfMap`: reflects a specified adjunction along a
+  pseudofunctor faithful on the hom-categories between the adjoint endpoints when unit and
+  counit lifts are supplied.
 
 ## References
 

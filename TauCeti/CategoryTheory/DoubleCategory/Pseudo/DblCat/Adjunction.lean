@@ -7,8 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.DblCat.Forget
 public import Mathlib.CategoryTheory.Bicategory.Adjunction.Cat
-public import TauCeti.CategoryTheory.Bicategory.Adjunction.Pseudofunctor
-import TauCeti.CategoryTheory.Category.Cat
+import TauCeti.CategoryTheory.Bicategory.Adjunction.Cat
 
 /-!
 # Adjunctions of pseudo double categories
@@ -47,119 +46,49 @@ def toLooseArrow (adj : Bicategory.Adjunction F G) :
 
 @[simp]
 theorem toTight_unit (adj : Bicategory.Adjunction F G) :
-    adj.toTight.unit = adj.unit.toPrelaxTightTrans.toNatTrans := by
-  dsimp only [toTight, CategoryTheory.Adjunction.ofCat]
-  rw [StrictPseudofunctor.mapAdjunction_unit']
-  apply NatTrans.ext
-  funext X
-  refine (eq_of_heq (Cat.Hom₂.eqToHom_comp_app_heq _ _ _ X)).trans ?_
-  rw [DblCat.tight_map₂_toNatTrans]
+    adj.toTight.unit = adj.unit.toPrelaxTightTrans.toNatTrans :=
+  eq_of_heq (DblCat.tight.ofCat_mapAdjunction_unit_heq adj)
 
 @[simp]
 theorem toTight_counit (adj : Bicategory.Adjunction F G) :
-    adj.toTight.counit = adj.counit.toPrelaxTightTrans.toNatTrans := by
-  dsimp only [toTight, CategoryTheory.Adjunction.ofCat]
-  rw [StrictPseudofunctor.mapAdjunction_counit']
-  apply NatTrans.ext
-  funext X
-  refine (eq_of_heq (Cat.Hom₂.eqToHom_comp_app_heq _ _ _ X)).trans ?_
-  rw [DblCat.tight_map₂_toNatTrans]
+    adj.toTight.counit = adj.counit.toPrelaxTightTrans.toNatTrans :=
+  eq_of_heq (DblCat.tight.ofCat_mapAdjunction_counit_heq adj)
 
 @[simp]
 theorem toLooseArrow_unit (adj : Bicategory.Adjunction F G) :
-    adj.toLooseArrow.unit = adj.unit.toPrelaxTightTrans.toLooseArrowNatTrans := by
-  dsimp only [toLooseArrow, CategoryTheory.Adjunction.ofCat]
-  rw [StrictPseudofunctor.mapAdjunction_unit']
-  apply NatTrans.ext
-  funext X
-  refine (eq_of_heq (Cat.Hom₂.eqToHom_comp_app_heq _ _ _ X)).trans ?_
-  rw [DblCat.looseArrow_map₂_toNatTrans]
+    adj.toLooseArrow.unit = adj.unit.toPrelaxTightTrans.toLooseArrowNatTrans :=
+  eq_of_heq (DblCat.looseArrow.ofCat_mapAdjunction_unit_heq adj)
 
 @[simp]
 theorem toLooseArrow_counit (adj : Bicategory.Adjunction F G) :
-    adj.toLooseArrow.counit = adj.counit.toPrelaxTightTrans.toLooseArrowNatTrans := by
-  dsimp only [toLooseArrow, CategoryTheory.Adjunction.ofCat]
-  rw [StrictPseudofunctor.mapAdjunction_counit']
-  apply NatTrans.ext
-  funext X
-  refine (eq_of_heq (Cat.Hom₂.eqToHom_comp_app_heq _ _ _ X)).trans ?_
-  rw [DblCat.looseArrow_map₂_toNatTrans]
+    adj.toLooseArrow.counit = adj.counit.toPrelaxTightTrans.toLooseArrowNatTrans :=
+  eq_of_heq (DblCat.looseArrow.ofCat_mapAdjunction_counit_heq adj)
 
 /-- The tight projection preserves the identity adjunction. -/
 @[simp]
 theorem toTight_id (D : DblCat.{u, v, w, x}) :
-    (Bicategory.Adjunction.id D).toTight = CategoryTheory.Adjunction.id := by
-  apply CategoryTheory.Adjunction.ext
-  apply NatTrans.ext
-  funext X
-  have h := DblCat.tight.toPseudofunctor.mapAdjunction_id_unit D
-  simp only [StrictlyUnitaryPseudofunctor.mapId_eq_eqToIso, eqToIso.hom,
-    eqToHom_whiskerRight, whiskerLeft_eqToHom, eqToHom_trans] at h
-  let ht := congrArg₂ (· ≫ ·) (DblCat.tight.map_id D) (DblCat.tight.map_id D)
-  have hc := Cat.Hom₂.app_heq rfl rfl HEq.rfl (heq_of_eq ht.symm)
-    (comp_eqToHom_heq (DblCat.tight.mapAdjunction (Bicategory.Adjunction.id D)).unit ht)
-    (X := X) HEq.rfl
-  exact (eq_of_heq hc).symm.trans ((congrArg (fun θ ↦ θ.toNatTrans.app X) h).trans
-    (congrArg (fun A ↦ A.unit.app X)
-      (Bicategory.Adjunction.ofCat_id (DblCat.tight.obj D))))
+    (Bicategory.Adjunction.id D).toTight = CategoryTheory.Adjunction.id :=
+  eq_of_heq (DblCat.tight.ofCat_mapAdjunction_id_heq D)
 
 /-- The loose-arrow projection preserves the identity adjunction. -/
 @[simp]
 theorem toLooseArrow_id (D : DblCat.{u, v, w, x}) :
-    (Bicategory.Adjunction.id D).toLooseArrow = CategoryTheory.Adjunction.id := by
-  apply CategoryTheory.Adjunction.ext
-  apply NatTrans.ext
-  funext X
-  have h := DblCat.looseArrow.toPseudofunctor.mapAdjunction_id_unit D
-  simp only [StrictlyUnitaryPseudofunctor.mapId_eq_eqToIso, eqToIso.hom,
-    eqToHom_whiskerRight, whiskerLeft_eqToHom, eqToHom_trans] at h
-  let ht := congrArg₂ (· ≫ ·) (DblCat.looseArrow.map_id D) (DblCat.looseArrow.map_id D)
-  have hc := Cat.Hom₂.app_heq rfl rfl HEq.rfl (heq_of_eq ht.symm)
-    (comp_eqToHom_heq (DblCat.looseArrow.mapAdjunction (Bicategory.Adjunction.id D)).unit ht)
-    (X := X) HEq.rfl
-  exact (eq_of_heq hc).symm.trans ((congrArg (fun θ ↦ θ.toNatTrans.app X) h).trans
-    (congrArg (fun A ↦ A.unit.app X)
-      (Bicategory.Adjunction.ofCat_id (DblCat.looseArrow.obj D))))
+    (Bicategory.Adjunction.id D).toLooseArrow = CategoryTheory.Adjunction.id :=
+  eq_of_heq (DblCat.looseArrow.ofCat_mapAdjunction_id_heq D)
 
 /-- The tight projection preserves composition of specified adjunctions. -/
 @[simp]
 theorem toTight_comp {K : DblCat.{u, v, w, x}} {F' : E ⟶ K} {G' : K ⟶ E}
     (adj : Bicategory.Adjunction F G) (adj' : Bicategory.Adjunction F' G') :
-    (adj.comp adj').toTight = adj.toTight.comp adj'.toTight := by
-  apply CategoryTheory.Adjunction.ext
-  apply NatTrans.ext
-  funext X
-  have h := DblCat.tight.toPseudofunctor.mapAdjunction_comp_unit adj adj'
-  simp only [StrictPseudofunctor.mapComp_eq_eqToIso, eqToIso.hom,
-    eqToHom_whiskerRight, whiskerLeft_eqToHom, eqToHom_trans] at h
-  let ht := congrArg₂ (· ≫ ·) (DblCat.tight.map_comp F F')
-    (DblCat.tight.map_comp G' G)
-  have hc := Cat.Hom₂.app_heq rfl rfl HEq.rfl (heq_of_eq ht.symm)
-    (comp_eqToHom_heq (DblCat.tight.mapAdjunction (adj.comp adj')).unit ht) (X := X) HEq.rfl
-  exact (eq_of_heq hc).symm.trans ((congrArg (fun θ ↦ θ.toNatTrans.app X) h).trans
-    (congrArg (fun A ↦ A.unit.app X)
-      (Bicategory.Adjunction.ofCat_comp (DblCat.tight.mapAdjunction adj)
-        (DblCat.tight.mapAdjunction adj'))))
+    (adj.comp adj').toTight = adj.toTight.comp adj'.toTight :=
+  eq_of_heq (DblCat.tight.ofCat_mapAdjunction_comp_heq adj adj')
 
 /-- The loose-arrow projection preserves composition of specified adjunctions. -/
 @[simp]
 theorem toLooseArrow_comp {K : DblCat.{u, v, w, x}} {F' : E ⟶ K} {G' : K ⟶ E}
     (adj : Bicategory.Adjunction F G) (adj' : Bicategory.Adjunction F' G') :
-    (adj.comp adj').toLooseArrow = adj.toLooseArrow.comp adj'.toLooseArrow := by
-  apply CategoryTheory.Adjunction.ext
-  apply NatTrans.ext
-  funext X
-  have h := DblCat.looseArrow.toPseudofunctor.mapAdjunction_comp_unit adj adj'
-  simp only [StrictPseudofunctor.mapComp_eq_eqToIso, eqToIso.hom,
-    eqToHom_whiskerRight, whiskerLeft_eqToHom, eqToHom_trans] at h
-  let ht := congrArg₂ (· ≫ ·) (DblCat.looseArrow.map_comp F F')
-    (DblCat.looseArrow.map_comp G' G)
-  have hc := Cat.Hom₂.app_heq rfl rfl HEq.rfl (heq_of_eq ht.symm)
-    (comp_eqToHom_heq (DblCat.looseArrow.mapAdjunction (adj.comp adj')).unit ht) (X := X) HEq.rfl
-  exact (eq_of_heq hc).symm.trans ((congrArg (fun θ ↦ θ.toNatTrans.app X) h).trans
-    (congrArg (fun A ↦ A.unit.app X)
-      (Bicategory.Adjunction.ofCat_comp (DblCat.looseArrow.mapAdjunction adj)
-        (DblCat.looseArrow.mapAdjunction adj'))))
+    (adj.comp adj').toLooseArrow = adj.toLooseArrow.comp adj'.toLooseArrow :=
+  eq_of_heq (DblCat.looseArrow.ofCat_mapAdjunction_comp_heq adj adj')
 
 end CategoryTheory.Bicategory.Adjunction
 
