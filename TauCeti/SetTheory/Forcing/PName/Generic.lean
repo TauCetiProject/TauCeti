@@ -34,7 +34,8 @@ meeting the corresponding dense sets of conditions:
 
 * `U_G` recovers `G` for a separative `P`, and for a filter meeting the dense sets
   `{r | r ≤ q ∨ ¬∃ s, s ≤ r ∧ s ≤ q}`
-  (`TauCeti.Forcing.CompletionMap.apply_mem_map_iff_of_separative`,
+  (`Order.PFilter.apply_mem_map_iff` with
+  `TauCeti.Forcing.CompletionMap.apply_le_apply_iff_of_separative`, and
   `TauCeti.Forcing.CompletionMap.apply_mem_map_iff_of_forall_exists`).
 * `U_G` is generic over a family `D` when `G` meets, for every pair of names `x` and `y` of `D`,
   the dense sets of conditions `TauCeti.Forcing.CompletionMap.memTest e x y` and
