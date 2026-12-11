@@ -10,11 +10,12 @@ public import TauCeti.GroupTheory.SurfaceGroup.Prym.Basic
 /-!
 # Deck transformations on algebraic Prym cohomology
 
-The surface group acts on its kernel characters by inverse conjugation. Kernel elements act
-trivially, so for a surjective quotient `φ` this descends to an action of its target, the deck
-group in the finite-cover case. The compact subspace is invariant. A Prym stabilizer element
-conjugates the deck action through the corresponding inner automorphism of the target; this is
-the compatibility used to preserve deck-isotypic components.
+This module proves that the conjugation and descended deck actions from
+`TauCeti.RepresentationTheory.InversePullback` preserve `compactPrymCohomology φ R`, and defines
+`compactPrymDeckRepresentation` by restricting the deck action to this subspace. It also proves
+that the Prym stabilizer normalizes the deck action by target conjugation, both on all kernel
+characters and on the compact subspace. This compatibility is used to preserve deck-isotypic
+components.
 
 ## References
 
