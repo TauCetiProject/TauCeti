@@ -109,8 +109,14 @@ theorem mem_subdifferential_of_isMinOn
     le_of_forall_mem_Ioc_mul_le (C := q) one_pos fun t ht ↦ key t ht.1 ht.2
   have h' : 0 ≤ α⁻¹ * (c + α * (b - a)) := mul_nonneg (inv_nonneg.mpr hα.le) h
   rw [mul_add, inv_mul_cancel_left₀ hα.ne'] at h'
-  simp [hc, map_sub, inner_sub_left, inner_sub_right] at h'
-  simp [inner_smul_left, inner_sub_left]
+  -- the pairing of the candidate subgradient with `u - u_α` is `-c / α`
+  have hpair : (topDualPairing ℝ U).flip (u - uα) (adjointFunctional K (α⁻¹ • (fδ - K uα))) =
+      α⁻¹ * ⟪fδ - K uα, K (u - uα)⟫_ℝ := by
+    simp only [LinearMap.flip_apply, topDualPairing_apply, adjointFunctional_apply,
+      real_inner_smul_left]
+  have hc' : ⟪fδ - K uα, K (u - uα)⟫_ℝ = -c := by
+    rw [hc, ← inner_neg_left, neg_sub]
+  rw [hpair, hc', mul_neg]
   linarith
 
 /-- The algebraic identity behind the Bregman error estimate: with `r = K u_α - fᵟ` and
