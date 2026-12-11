@@ -5,12 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Bicategory.FunctorBicategory.Pseudo
 public import TauCeti.CategoryTheory.Bicategory.Functor.LocallyDiscrete
 public import TauCeti.CategoryTheory.DoubleCategory.Equipment.Calculus.Comp
 public import TauCeti.CategoryTheory.DoubleCategory.Equipment.Sliding.Mate
 public import TauCeti.CategoryTheory.Bicategory.Adjunction.TwoSided
-import Mathlib.Tactic.CategoryTheory.Bicategory.Basic
 
 /-!
 # Substitution and quantification functors in an equipment
@@ -51,7 +49,6 @@ namespace TauCeti
 
 open CategoryTheory Opposite PseudoDoubleCategoryStruct PseudoDoubleCategory
 open scoped PseudoDoubleCategoryStruct CategoryTheory.Bicategory
-  CategoryTheory.Pseudofunctor.StrongTrans
 
 namespace IsEquipment
 
@@ -79,6 +76,7 @@ theorem restrictFunctor_map {a b c d : D} (f : a ⟶ c) (g : b ⟶ d)
     {n n' : LooseHom c d} (α : n ⟶ n') :
     (restrictFunctor f g).map α = restrictMap f g α := by
   dsimp only [restrictFunctor, Functor.comp_map, Bicategory.precomp, Bicategory.postcomp]
+  -- The bicategory hom types are LooseHom wrappers; erw unfolds them for this rewrite.
   erw [LooseBicat.whiskerLeft_def, LooseBicat.whiskerRight_def]
   rw [Globular.whiskerLeft_def, Globular.whiskerRight_def, restrictMap_def]
 
@@ -100,6 +98,7 @@ theorem extendFunctor_map {a b c d : D} (f : a ⟶ c) (g : b ⟶ d)
     {m m' : LooseHom a b} (α : m ⟶ m') :
     (extendFunctor f g).map α = extendMap f g α := by
   dsimp only [extendFunctor, Functor.comp_map, Bicategory.precomp, Bicategory.postcomp]
+  -- The bicategory hom types are LooseHom wrappers; erw unfolds them for this rewrite.
   erw [LooseBicat.whiskerLeft_def, LooseBicat.whiskerRight_def]
   rw [Globular.whiskerLeft_def, Globular.whiskerRight_def, extendMap_def]
 
@@ -165,6 +164,8 @@ theorem extendRestrictAdjunction_homEquiv {a b c d : D} (f : a ⟶ c) (g : b ⟶
   ext ψ
   rw [Equiv.trans_apply]
   let α : Cell m n f g := (cellEquivExtendHom f g m n).symm ψ
+  -- View the same loose arrows and globular cells in LooseBicat to use twoSided_homEquiv.
+  -- Its pre/postcomposition functors reduce to the LooseHom operations below.
   let m₀ : (⟨a⟩ : LooseBicat D) ⟶ ⟨b⟩ := m
   let n₀ : (⟨c⟩ : LooseBicat D) ⟶ ⟨d⟩ := n
   let ψ₀ : ((Conjoint.choose f).loose ≫ m₀) ≫ (Companion.choose g).loose ⟶ n₀ := by exact ψ
@@ -302,9 +303,10 @@ theorem extendCell_vcomp_extendIdIso_hom_app (a b : D) (m : LooseHom a b) :
 /-- Canonical natural isomorphism comparing `restrictFunctor hf' kg'` with the iterated
 restriction `restrictFunctor f g ⋙ restrictFunctor h k`, for arbitrary factorizations `h ≫ f = hf'`
 and `k ≫ g = kg'`. -/
-noncomputable def restrictCompNatIso' {a' a c b' b d : D}
-    (h : a' ⟶ a) (f : a ⟶ c) (hf' : a' ⟶ c) (hf : h ≫ f = hf')
-    (k : b' ⟶ b) (g : b ⟶ d) (kg' : b' ⟶ d) (kg : k ≫ g = kg') :
+noncomputable def restrictCompNatIso {a' a c b' b d : D}
+    (h : a' ⟶ a) (f : a ⟶ c) (k : b' ⟶ b) (g : b ⟶ d)
+    (hf' : a' ⟶ c := h ≫ f) (hf : h ≫ f = hf' := by cat_disch)
+    (kg' : b' ⟶ d := k ≫ g) (kg : k ≫ g = kg' := by cat_disch) :
     restrictFunctor hf' kg' ≅ restrictFunctor f g ⋙ restrictFunctor h k :=
   NatIso.ofComponents (fun n ↦ (restrictCompIso h f n k g hf' hf kg' kg).toIso) fun {n n'} α ↦ by
     rw [LooseHom.comp_def, LooseHom.comp_def, Functor.comp_map,
@@ -315,53 +317,30 @@ noncomputable def restrictCompNatIso' {a' a c b' b d : D}
     exact hnat
 
 @[simp]
-theorem restrictCompNatIso'_hom_app {a' a c b' b d : D}
-    (h : a' ⟶ a) (f : a ⟶ c) (hf' : a' ⟶ c) (hf : h ≫ f = hf')
-    (k : b' ⟶ b) (g : b ⟶ d) (kg' : b' ⟶ d) (kg : k ≫ g = kg') (n : LooseHom c d) :
-    (restrictCompNatIso' h f hf' hf k g kg' kg).hom.app n =
+theorem restrictCompNatIso_hom_app {a' a c b' b d : D}
+    (h : a' ⟶ a) (f : a ⟶ c) (k : b' ⟶ b) (g : b ⟶ d)
+    (hf' : a' ⟶ c) (hf : h ≫ f = hf')
+    (kg' : b' ⟶ d) (kg : k ≫ g = kg') (n : LooseHom c d) :
+    (restrictCompNatIso h f k g hf' hf kg' kg).hom.app n =
       (restrictCompIso h f n k g hf' hf kg' kg).hom :=
   GlobularIso.toIso_hom _
 
 @[simp]
-theorem restrictCompNatIso'_inv_app {a' a c b' b d : D}
-    (h : a' ⟶ a) (f : a ⟶ c) (hf' : a' ⟶ c) (hf : h ≫ f = hf')
-    (k : b' ⟶ b) (g : b ⟶ d) (kg' : b' ⟶ d) (kg : k ≫ g = kg') (n : LooseHom c d) :
-    (restrictCompNatIso' h f hf' hf k g kg' kg).inv.app n =
-      (restrictCompIso h f n k g hf' hf kg' kg).inv :=
-  GlobularIso.toIso_inv _
-
-/-- Canonical natural isomorphism comparing `restrictFunctor (h ≫ f) (k ≫ g)` with
-`restrictFunctor f g ⋙ restrictFunctor h k`. -/
-noncomputable def restrictCompNatIso {a' a c b' b d : D}
-    (h : a' ⟶ a) (f : a ⟶ c) (k : b' ⟶ b) (g : b ⟶ d) :
-    restrictFunctor (h ≫ f) (k ≫ g) ≅ restrictFunctor f g ⋙ restrictFunctor h k :=
-  restrictCompNatIso' h f (h ≫ f) rfl k g (k ≫ g) rfl
-
-/-- `restrictCompNatIso` is definitionally `restrictCompNatIso'` with reflexivity proofs. -/
-theorem restrictCompNatIso_eq {a' a c b' b d : D}
-    (h : a' ⟶ a) (f : a ⟶ c) (k : b' ⟶ b) (g : b ⟶ d) :
-    restrictCompNatIso h f k g = restrictCompNatIso' h f (h ≫ f) rfl k g (k ≫ g) rfl := by
-  delta restrictCompNatIso
-  rfl
-
-@[simp]
-theorem restrictCompNatIso_hom_app {a' a c b' b d : D}
-    (h : a' ⟶ a) (f : a ⟶ c) (k : b' ⟶ b) (g : b ⟶ d) (n : LooseHom c d) :
-    (restrictCompNatIso h f k g).hom.app n = (restrictCompIso h f n k g).hom :=
-  GlobularIso.toIso_hom _
-
-@[simp]
 theorem restrictCompNatIso_inv_app {a' a c b' b d : D}
-    (h : a' ⟶ a) (f : a ⟶ c) (k : b' ⟶ b) (g : b ⟶ d) (n : LooseHom c d) :
-    (restrictCompNatIso h f k g).inv.app n = (restrictCompIso h f n k g).inv :=
+    (h : a' ⟶ a) (f : a ⟶ c) (k : b' ⟶ b) (g : b ⟶ d)
+    (hf' : a' ⟶ c) (hf : h ≫ f = hf')
+    (kg' : b' ⟶ d) (kg : k ≫ g = kg') (n : LooseHom c d) :
+    (restrictCompNatIso h f k g hf' hf kg' kg).inv.app n =
+      (restrictCompIso h f n k g hf' hf kg' kg).inv :=
   GlobularIso.toIso_inv _
 
 /-- Canonical natural isomorphism comparing `extendFunctor fh' gk'` with the iterated extension
 `extendFunctor f g ⋙ extendFunctor h k`, for arbitrary factorizations `f ≫ h = fh'` and
 `g ≫ k = gk'`. -/
-noncomputable def extendCompNatIso' {a c e b d e' : D}
-    (f : a ⟶ c) (h : c ⟶ e) (fh' : a ⟶ e) (fh : f ≫ h = fh')
-    (g : b ⟶ d) (k : d ⟶ e') (gk' : b ⟶ e') (gk : g ≫ k = gk') :
+noncomputable def extendCompNatIso {a c e b d e' : D}
+    (f : a ⟶ c) (h : c ⟶ e) (g : b ⟶ d) (k : d ⟶ e')
+    (fh' : a ⟶ e := f ≫ h) (fh : f ≫ h = fh' := by cat_disch)
+    (gk' : b ⟶ e' := g ≫ k) (gk : g ≫ k = gk' := by cat_disch) :
     extendFunctor fh' gk' ≅ extendFunctor f g ⋙ extendFunctor h k :=
   NatIso.ofComponents (fun m ↦ (extendCompIso f h m g k fh' fh gk' gk).toIso) fun {m m'} α ↦ by
     rw [LooseHom.comp_def, LooseHom.comp_def, Functor.comp_map,
@@ -372,45 +351,21 @@ noncomputable def extendCompNatIso' {a c e b d e' : D}
     exact hnat
 
 @[simp]
-theorem extendCompNatIso'_hom_app {a c e b d e' : D}
-    (f : a ⟶ c) (h : c ⟶ e) (fh' : a ⟶ e) (fh : f ≫ h = fh')
-    (g : b ⟶ d) (k : d ⟶ e') (gk' : b ⟶ e') (gk : g ≫ k = gk') (m : LooseHom a b) :
-    (extendCompNatIso' f h fh' fh g k gk' gk).hom.app m =
+theorem extendCompNatIso_hom_app {a c e b d e' : D}
+    (f : a ⟶ c) (h : c ⟶ e) (g : b ⟶ d) (k : d ⟶ e')
+    (fh' : a ⟶ e) (fh : f ≫ h = fh')
+    (gk' : b ⟶ e') (gk : g ≫ k = gk') (m : LooseHom a b) :
+    (extendCompNatIso f h g k fh' fh gk' gk).hom.app m =
       (extendCompIso f h m g k fh' fh gk' gk).hom :=
   GlobularIso.toIso_hom _
 
 @[simp]
-theorem extendCompNatIso'_inv_app {a c e b d e' : D}
-    (f : a ⟶ c) (h : c ⟶ e) (fh' : a ⟶ e) (fh : f ≫ h = fh')
-    (g : b ⟶ d) (k : d ⟶ e') (gk' : b ⟶ e') (gk : g ≫ k = gk') (m : LooseHom a b) :
-    (extendCompNatIso' f h fh' fh g k gk' gk).inv.app m =
-      (extendCompIso f h m g k fh' fh gk' gk).inv :=
-  GlobularIso.toIso_inv _
-
-/-- Canonical natural isomorphism comparing `extendFunctor (f ≫ h) (g ≫ k)` with
-`extendFunctor f g ⋙ extendFunctor h k`. -/
-noncomputable def extendCompNatIso {a c e b d e' : D}
-    (f : a ⟶ c) (h : c ⟶ e) (g : b ⟶ d) (k : d ⟶ e') :
-    extendFunctor (f ≫ h) (g ≫ k) ≅ extendFunctor f g ⋙ extendFunctor h k :=
-  extendCompNatIso' f h (f ≫ h) rfl g k (g ≫ k) rfl
-
-/-- `extendCompNatIso` is definitionally `extendCompNatIso'` with reflexivity proofs. -/
-theorem extendCompNatIso_eq {a c e b d e' : D}
-    (f : a ⟶ c) (h : c ⟶ e) (g : b ⟶ d) (k : d ⟶ e') :
-    extendCompNatIso f h g k = extendCompNatIso' f h (f ≫ h) rfl g k (g ≫ k) rfl := by
-  delta extendCompNatIso
-  rfl
-
-@[simp]
-theorem extendCompNatIso_hom_app {a c e b d e' : D}
-    (f : a ⟶ c) (h : c ⟶ e) (g : b ⟶ d) (k : d ⟶ e') (m : LooseHom a b) :
-    (extendCompNatIso f h g k).hom.app m = (extendCompIso f h m g k).hom :=
-  GlobularIso.toIso_hom _
-
-@[simp]
 theorem extendCompNatIso_inv_app {a c e b d e' : D}
-    (f : a ⟶ c) (h : c ⟶ e) (g : b ⟶ d) (k : d ⟶ e') (m : LooseHom a b) :
-    (extendCompNatIso f h g k).inv.app m = (extendCompIso f h m g k).inv :=
+    (f : a ⟶ c) (h : c ⟶ e) (g : b ⟶ d) (k : d ⟶ e')
+    (fh' : a ⟶ e) (fh : f ≫ h = fh')
+    (gk' : b ⟶ e') (gk : g ≫ k = gk') (m : LooseHom a b) :
+    (extendCompNatIso f h g k fh' fh gk' gk).inv.app m =
+      (extendCompIso f h m g k fh' fh gk' gk).inv :=
   GlobularIso.toIso_inv _
 
 end IdAndComp
@@ -419,7 +374,7 @@ end IdAndComp
 
 section Pseudofunctors
 
-private theorem restrictCompNatIso'_assoc_lhs {a₀ a₁ a₂ a₃ b₀ b₁ b₂ b₃ : D}
+private theorem restrictCompNatIso_assoc_lhs {a₀ a₁ a₂ a₃ b₀ b₁ b₂ b₃ : D}
     (f₁ : a₁ ⟶ a₀) (f₂ : a₂ ⟶ a₁) (f₃ : a₃ ⟶ a₂)
     (f₁₂ : a₂ ⟶ a₀) (f₁₂₃ : a₃ ⟶ a₀) (hf₁₂ : f₂ ≫ f₁ = f₁₂) (hf : f₃ ≫ f₁₂ = f₁₂₃)
     (g₁ : b₁ ⟶ b₀) (g₂ : b₂ ⟶ b₁) (g₃ : b₃ ⟶ b₂)
@@ -457,7 +412,7 @@ private theorem restrictCompNatIso'_assoc_lhs {a₀ a₁ a₂ a₃ b₀ b₁ b�
     restrictCompIso_hom_vcomp f₂ f₁ n g₂ g₁ f₁₂ hf₁₂ g₁₂ hg₁₂,
     restrictCompIso_hom_vcomp f₃ f₁₂ n g₃ g₁₂ f₁₂₃ hf g₁₂₃ hg]
 
-private theorem restrictCompNatIso'_assoc_rhs {a₀ a₁ a₂ a₃ b₀ b₁ b₂ b₃ : D}
+private theorem restrictCompNatIso_assoc_rhs {a₀ a₁ a₂ a₃ b₀ b₁ b₂ b₃ : D}
     (f₁ : a₁ ⟶ a₀) (f₂ : a₂ ⟶ a₁) (f₃ : a₃ ⟶ a₂)
     (f₁₂ : a₂ ⟶ a₀) (f₂₃ : a₃ ⟶ a₁) (f₁₂₃ : a₃ ⟶ a₀)
     (hf₁₂ : f₂ ≫ f₁ = f₁₂) (hf₂₃ : f₃ ≫ f₂ = f₂₃)
@@ -494,8 +449,8 @@ private theorem restrictCompNatIso'_assoc_rhs {a₀ a₁ a₂ a₃ b₀ b₁ b�
     restrictCompIso_hom_vcomp f₃ f₂ (restrict f₁ n g₁) g₃ g₂ f₂₃ hf₂₃ g₂₃ hg₂₃,
     restrictCompIso_hom_vcomp f₂₃ f₁ n g₂₃ g₁ f₁₂₃ hf' g₁₂₃ hg']
 
-/-- Associativity coherence for `restrictCompNatIso'`. -/
-theorem restrictCompNatIso'_assoc {a₀ a₁ a₂ a₃ b₀ b₁ b₂ b₃ : D}
+/-- Associativity coherence for `restrictCompNatIso`. -/
+theorem restrictCompNatIso_assoc {a₀ a₁ a₂ a₃ b₀ b₁ b₂ b₃ : D}
     (f₁ : a₁ ⟶ a₀) (f₂ : a₂ ⟶ a₁) (f₃ : a₃ ⟶ a₂)
     (f₁₂ : a₂ ⟶ a₀) (f₂₃ : a₃ ⟶ a₁) (f₁₂₃ : a₃ ⟶ a₀)
     (hf₁₂ : f₂ ≫ f₁ = f₁₂) (hf₂₃ : f₃ ≫ f₂ = f₂₃)
@@ -505,11 +460,11 @@ theorem restrictCompNatIso'_assoc {a₀ a₁ a₂ a₃ b₀ b₁ b₂ b₃ : D}
     (hg₁₂ : g₂ ≫ g₁ = g₁₂) (hg₂₃ : g₃ ≫ g₂ = g₂₃)
     (hg : g₃ ≫ g₁₂ = g₁₂₃) (hg' : g₂₃ ≫ g₁ = g₁₂₃)
     (n : LooseHom a₀ b₀) :
-    (restrictCompNatIso' f₃ f₁₂ f₁₂₃ hf g₃ g₁₂ g₁₂₃ hg).hom.app n ≫
+    (restrictCompNatIso f₃ f₁₂ g₃ g₁₂ f₁₂₃ hf g₁₂₃ hg).hom.app n ≫
       (restrictFunctor f₃ g₃).map
-        ((restrictCompNatIso' f₂ f₁ f₁₂ hf₁₂ g₂ g₁ g₁₂ hg₁₂).hom.app n) =
-      (restrictCompNatIso' f₂₃ f₁ f₁₂₃ hf' g₂₃ g₁ g₁₂₃ hg').hom.app n ≫
-        (restrictCompNatIso' f₃ f₂ f₂₃ hf₂₃ g₃ g₂ g₂₃ hg₂₃).hom.app
+        ((restrictCompNatIso f₂ f₁ g₂ g₁ f₁₂ hf₁₂ g₁₂ hg₁₂).hom.app n) =
+      (restrictCompNatIso f₂₃ f₁ g₂₃ g₁ f₁₂₃ hf' g₁₂₃ hg').hom.app n ≫
+        (restrictCompNatIso f₃ f₂ g₃ g₂ f₂₃ hf₂₃ g₂₃ hg₂₃).hom.app
           ((restrictFunctor f₁ g₁).obj n) := by
   let c := vcomp (restrictCell f₃ (restrict f₂ (restrict f₁ (n : Loose a₀ b₀) g₁) g₂) g₃)
     (vcomp (restrictCell f₂ (restrict f₁ (n : Loose a₀ b₀) g₁) g₂)
@@ -519,11 +474,11 @@ theorem restrictCompNatIso'_assoc {a₀ a₁ a₂ a₃ b₀ b₁ b₂ b₃ : D}
     subst hf₁₂ hf hg₁₂ hg
     exact isCartesianCell_vcomp _ _
   rw [LooseHom.comp_def, LooseHom.comp_def, restrictFunctor_map,
-    restrictCompNatIso'_hom_app, restrictCompNatIso'_hom_app,
-    restrictCompNatIso'_hom_app, restrictCompNatIso'_hom_app]
+    restrictCompNatIso_hom_app, restrictCompNatIso_hom_app,
+    restrictCompNatIso_hom_app, restrictCompNatIso_hom_app]
   refine IsCartesianCell.vcomp_ext c (Category.id_comp f₁₂₃) (Category.id_comp g₁₂₃) ?_
-  exact (restrictCompNatIso'_assoc_lhs f₁ f₂ f₃ f₁₂ f₁₂₃ hf₁₂ hf g₁ g₂ g₃ g₁₂ g₁₂₃ hg₁₂ hg n).trans
-    (restrictCompNatIso'_assoc_rhs f₁ f₂ f₃ f₁₂ f₂₃ f₁₂₃ hf₁₂ hf₂₃ hf hf'
+  exact (restrictCompNatIso_assoc_lhs f₁ f₂ f₃ f₁₂ f₁₂₃ hf₁₂ hf g₁ g₂ g₃ g₁₂ g₁₂₃ hg₁₂ hg n).trans
+    (restrictCompNatIso_assoc_rhs f₁ f₂ f₃ f₁₂ f₂₃ f₁₂₃ hf₁₂ hf₂₃ hf hf'
       g₁ g₂ g₃ g₁₂ g₂₃ g₁₂₃ hg₁₂ hg₂₃ hg hg' n).symm
 
 private theorem restrictCompIso_left_unitality {a b c d : D}
@@ -545,14 +500,14 @@ private theorem restrictCompIso_left_unitality {a b c d : D}
     restrictCompIso_hom_vcomp f (𝟙 a) n g (𝟙 b) f hf g hg,
     PseudoDoubleCategory.id_vcomp]
 
-/-- Left unitality coherence for `restrictCompNatIso'` and `restrictIdIso`. -/
-theorem restrictCompNatIso'_left_unitality {a b c d : D}
+/-- Left unitality coherence for `restrictCompNatIso` and `restrictIdIso`. -/
+theorem restrictCompNatIso_left_unitality {a b c d : D}
     (f : c ⟶ a) (hf : f ≫ 𝟙 a = f) (g : d ⟶ b) (hg : g ≫ 𝟙 b = g) (n : LooseHom a b) :
-    (restrictCompNatIso' f (𝟙 a) f hf g (𝟙 b) g hg).hom.app n ≫
+    (restrictCompNatIso f (𝟙 a) g (𝟙 b) f hf g hg).hom.app n ≫
       (restrictFunctor f g).map ((restrictIdIso a b).hom.app n) =
       𝟙 ((restrictFunctor f g).obj n) := by
   rw [LooseHom.comp_def, LooseHom.id_def, restrictFunctor_map, restrictIdIso_hom_app,
-    restrictCompNatIso'_hom_app]
+    restrictCompNatIso_hom_app]
   refine IsCartesianCell.vcomp_ext (restrictCell f (n : Loose a b) g)
     (Category.id_comp f) (Category.id_comp g) ?_
   exact restrictCompIso_left_unitality f hf g hg n
@@ -575,13 +530,13 @@ private theorem restrictCompIso_right_unitality {a b c d : D}
     restrictCompIso_hom_vcomp (𝟙 c) f n (𝟙 d) g f hf g hg,
     PseudoDoubleCategory.id_vcomp]
 
-/-- Right unitality coherence for `restrictCompNatIso'` and `restrictIdIso`. -/
-theorem restrictCompNatIso'_right_unitality {a b c d : D}
+/-- Right unitality coherence for `restrictCompNatIso` and `restrictIdIso`. -/
+theorem restrictCompNatIso_right_unitality {a b c d : D}
     (f : c ⟶ a) (hf : 𝟙 c ≫ f = f) (g : d ⟶ b) (hg : 𝟙 d ≫ g = g) (n : LooseHom a b) :
-    (restrictCompNatIso' (𝟙 c) f f hf (𝟙 d) g g hg).hom.app n ≫
+    (restrictCompNatIso (𝟙 c) f (𝟙 d) g f hf g hg).hom.app n ≫
       (restrictIdIso c d).hom.app ((restrictFunctor f g).obj n) =
       𝟙 ((restrictFunctor f g).obj n) := by
-  rw [LooseHom.comp_def, LooseHom.id_def, restrictIdIso_hom_app, restrictCompNatIso'_hom_app]
+  rw [LooseHom.comp_def, LooseHom.id_def, restrictIdIso_hom_app, restrictCompNatIso_hom_app]
   refine IsCartesianCell.vcomp_ext (restrictCell f (n : Loose a b) g)
     (Category.id_comp f) (Category.id_comp g) ?_
   exact restrictCompIso_right_unitality f hf g hg n
@@ -597,16 +552,15 @@ noncomputable def restrictPseudofunctor : LocallyDiscrete (D × D)ᵒᵖ ⥤ᵖ 
     (obj := fun p ↦ Cat.of (LooseHom p.unop.1 p.unop.2))
     (fun fg ↦ restrictFunctor fg.unop.1 fg.unop.2)
     (fun p ↦ restrictIdIso p.unop.1 p.unop.2)
-    (fun u v uv huv ↦ restrictCompNatIso' v.unop.1 u.unop.1 uv.unop.1
-      (congrArg (fun k ↦ k.unop.1) huv) v.unop.2 u.unop.2 uv.unop.2
-      (congrArg (fun k ↦ k.unop.2) huv))
+    (fun u v uv huv ↦ restrictCompNatIso v.unop.1 u.unop.1 v.unop.2 u.unop.2 uv.unop.1 (congrArg
+      (fun k ↦ k.unop.1) huv) uv.unop.2 (congrArg (fun k ↦ k.unop.2) huv))
     (fun _ _ _ _ _ _ hfg hgh hfgh hfgh' n ↦
-      restrictCompNatIso'_assoc _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+      restrictCompNatIso_assoc _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
         (congrArg (fun k ↦ k.unop.2) hfg) (congrArg (fun k ↦ k.unop.2) hgh)
         (congrArg (fun k ↦ k.unop.2) hfgh) (congrArg (fun k ↦ k.unop.2) hfgh') n)
-    (fun _ hf n ↦ restrictCompNatIso'_left_unitality _ (congrArg (fun k ↦ k.unop.1) hf)
+    (fun _ hf n ↦ restrictCompNatIso_left_unitality _ (congrArg (fun k ↦ k.unop.1) hf)
       _ (congrArg (fun k ↦ k.unop.2) hf) n)
-    (fun _ hf n ↦ restrictCompNatIso'_right_unitality _ (congrArg (fun k ↦ k.unop.1) hf)
+    (fun _ hf n ↦ restrictCompNatIso_right_unitality _ (congrArg (fun k ↦ k.unop.1) hf)
       _ (congrArg (fun k ↦ k.unop.2) hf) n)
 
 @[simp]
@@ -632,10 +586,8 @@ theorem restrictPseudofunctor_mapComp'_hom_toNatTrans_app {p q r : LocallyDiscre
     (u : p ⟶ q) (v : q ⟶ r) (uv : p ⟶ r) (h : u ≫ v = uv)
     (n : LooseHom p.as.unop.1 p.as.unop.2) :
     ((restrictPseudofunctor D).mapComp' u v uv h).hom.toNatTrans.app n =
-      (restrictCompNatIso' v.as.unop.1 u.as.unop.1 uv.as.unop.1
-          (congrArg (fun k ↦ k.as.unop.1) h)
-        v.as.unop.2 u.as.unop.2 uv.as.unop.2
-          (congrArg (fun k ↦ k.as.unop.2) h)).hom.app n := by
+      (restrictCompNatIso v.as.unop.1 u.as.unop.1 v.as.unop.2 u.as.unop.2 uv.as.unop.1 (congrArg
+        (fun k ↦ k.as.unop.1) h) uv.as.unop.2 (congrArg (fun k ↦ k.as.unop.2) h)).hom.app n := by
   subst h
   rw [Pseudofunctor.mapComp'_eq_mapComp]
   rfl
@@ -645,15 +597,13 @@ theorem restrictPseudofunctor_mapComp'_inv_toNatTrans_app {p q r : LocallyDiscre
     (u : p ⟶ q) (v : q ⟶ r) (uv : p ⟶ r) (h : u ≫ v = uv)
     (n : LooseHom p.as.unop.1 p.as.unop.2) :
     ((restrictPseudofunctor D).mapComp' u v uv h).inv.toNatTrans.app n =
-      (restrictCompNatIso' v.as.unop.1 u.as.unop.1 uv.as.unop.1
-          (congrArg (fun k ↦ k.as.unop.1) h)
-        v.as.unop.2 u.as.unop.2 uv.as.unop.2
-          (congrArg (fun k ↦ k.as.unop.2) h)).inv.app n := by
+      (restrictCompNatIso v.as.unop.1 u.as.unop.1 v.as.unop.2 u.as.unop.2 uv.as.unop.1 (congrArg
+        (fun k ↦ k.as.unop.1) h) uv.as.unop.2 (congrArg (fun k ↦ k.as.unop.2) h)).inv.app n := by
   subst h
   rw [Pseudofunctor.mapComp'_eq_mapComp]
   rfl
 
-private theorem extendCompNatIso'_assoc_lhs {a₀ a₁ a₂ a₃ b₀ b₁ b₂ b₃ : D}
+private theorem extendCompNatIso_assoc_lhs {a₀ a₁ a₂ a₃ b₀ b₁ b₂ b₃ : D}
     (f₁ : a₀ ⟶ a₁) (f₂ : a₁ ⟶ a₂) (f₃ : a₂ ⟶ a₃)
     (f₁₂ : a₀ ⟶ a₂) (f₁₂₃ : a₀ ⟶ a₃) (hf₁₂ : f₁ ≫ f₂ = f₁₂) (hf : f₁₂ ≫ f₃ = f₁₂₃)
     (g₁ : b₀ ⟶ b₁) (g₂ : b₁ ⟶ b₂) (g₃ : b₂ ⟶ b₃)
@@ -688,7 +638,7 @@ private theorem extendCompNatIso'_assoc_lhs {a₀ a₁ a₂ a₃ b₀ b₁ b₂ 
       (hf := hf) (hg := hg) (hf' := hf) (hg' := hg),
     extendCell_vcomp_extendCompIso_hom f₁ f₂ m g₁ g₂ f₁₂ hf₁₂ g₁₂ hg₁₂]
 
-private theorem extendCompNatIso'_assoc_rhs {a₀ a₁ a₂ a₃ b₀ b₁ b₂ b₃ : D}
+private theorem extendCompNatIso_assoc_rhs {a₀ a₁ a₂ a₃ b₀ b₁ b₂ b₃ : D}
     (f₁ : a₀ ⟶ a₁) (f₂ : a₁ ⟶ a₂) (f₃ : a₂ ⟶ a₃)
     (f₂₃ : a₁ ⟶ a₃) (f₁₂₃ : a₀ ⟶ a₃) (hf₂₃ : f₂ ≫ f₃ = f₂₃) (hf' : f₁ ≫ f₂₃ = f₁₂₃)
     (g₁ : b₀ ⟶ b₁) (g₂ : b₁ ⟶ b₂) (g₃ : b₂ ⟶ b₃)
@@ -718,8 +668,8 @@ private theorem extendCompNatIso'_assoc_rhs {a₀ a₁ a₂ a₃ b₀ b₁ b₂ 
       (hf' := hf') (hg' := hg'),
     extendCell_vcomp_extendCompIso_hom f₂ f₃ (extend f₁ m g₁) g₂ g₃ f₂₃ hf₂₃ g₂₃ hg₂₃]
 
-/-- Associativity coherence for `extendCompNatIso'`. -/
-theorem extendCompNatIso'_assoc {a₀ a₁ a₂ a₃ b₀ b₁ b₂ b₃ : D}
+/-- Associativity coherence for `extendCompNatIso`. -/
+theorem extendCompNatIso_assoc {a₀ a₁ a₂ a₃ b₀ b₁ b₂ b₃ : D}
     (f₁ : a₀ ⟶ a₁) (f₂ : a₁ ⟶ a₂) (f₃ : a₂ ⟶ a₃)
     (f₁₂ : a₀ ⟶ a₂) (f₂₃ : a₁ ⟶ a₃) (f₁₂₃ : a₀ ⟶ a₃)
     (hf₁₂ : f₁ ≫ f₂ = f₁₂) (hf₂₃ : f₂ ≫ f₃ = f₂₃)
@@ -729,20 +679,20 @@ theorem extendCompNatIso'_assoc {a₀ a₁ a₂ a₃ b₀ b₁ b₂ b₃ : D}
     (hg₁₂ : g₁ ≫ g₂ = g₁₂) (hg₂₃ : g₂ ≫ g₃ = g₂₃)
     (hg : g₁₂ ≫ g₃ = g₁₂₃) (hg' : g₁ ≫ g₂₃ = g₁₂₃)
     (m : LooseHom a₀ b₀) :
-    (extendCompNatIso' f₁₂ f₃ f₁₂₃ hf g₁₂ g₃ g₁₂₃ hg).hom.app m ≫
+    (extendCompNatIso f₁₂ f₃ g₁₂ g₃ f₁₂₃ hf g₁₂₃ hg).hom.app m ≫
       (extendFunctor f₃ g₃).map
-        ((extendCompNatIso' f₁ f₂ f₁₂ hf₁₂ g₁ g₂ g₁₂ hg₁₂).hom.app m) =
-      (extendCompNatIso' f₁ f₂₃ f₁₂₃ hf' g₁ g₂₃ g₁₂₃ hg').hom.app m ≫
-        (extendCompNatIso' f₂ f₃ f₂₃ hf₂₃ g₂ g₃ g₂₃ hg₂₃).hom.app
+        ((extendCompNatIso f₁ f₂ g₁ g₂ f₁₂ hf₁₂ g₁₂ hg₁₂).hom.app m) =
+      (extendCompNatIso f₁ f₂₃ g₁ g₂₃ f₁₂₃ hf' g₁₂₃ hg').hom.app m ≫
+        (extendCompNatIso f₂ f₃ g₂ g₃ f₂₃ hf₂₃ g₂₃ hg₂₃).hom.app
           ((extendFunctor f₁ g₁).obj m) := by
   rw [LooseHom.comp_def, LooseHom.comp_def, extendFunctor_map,
-    extendCompNatIso'_hom_app, extendCompNatIso'_hom_app,
-    extendCompNatIso'_hom_app, extendCompNatIso'_hom_app]
+    extendCompNatIso_hom_app, extendCompNatIso_hom_app,
+    extendCompNatIso_hom_app, extendCompNatIso_hom_app]
   refine IsOpcartesianCell.vcomp_ext (extendCell f₁₂₃ (m : Loose a₀ b₀) g₁₂₃)
     (Category.comp_id f₁₂₃) (Category.comp_id g₁₂₃) ?_
-  exact (extendCompNatIso'_assoc_lhs f₁ f₂ f₃ f₁₂ f₁₂₃ hf₁₂ hf g₁ g₂ g₃ g₁₂ g₁₂₃ hg₁₂ hg m).trans
+  exact (extendCompNatIso_assoc_lhs f₁ f₂ f₃ f₁₂ f₁₂₃ hf₁₂ hf g₁ g₂ g₃ g₁₂ g₁₂₃ hg₁₂ hg m).trans
     ((PseudoDoubleCategory.vcomp_assoc _ _ _ hf₁₂ hg₁₂ hf₂₃ hg₂₃ hf hg hf' hg').trans
-      (extendCompNatIso'_assoc_rhs f₁ f₂ f₃ f₂₃ f₁₂₃ hf₂₃ hf' g₁ g₂ g₃ g₂₃ g₁₂₃ hg₂₃ hg' m).symm)
+      (extendCompNatIso_assoc_rhs f₁ f₂ f₃ f₂₃ f₁₂₃ hf₂₃ hf' g₁ g₂ g₃ g₂₃ g₁₂₃ hg₂₃ hg' m).symm)
 
 private theorem extendCompIso_left_unitality {a b c d : D}
     (f : a ⟶ c) (hf : 𝟙 a ≫ f = f) (g : b ⟶ d) (hg : 𝟙 b ≫ g = g) (m : Loose a b) :
@@ -775,13 +725,13 @@ private theorem extendCompIso_left_unitality {a b c d : D}
     extendCell_vcomp_extendIdIso_hom_app a b m,
     PseudoDoubleCategory.id_vcomp, PseudoDoubleCategory.vcomp_id]
 
-/-- Left unitality coherence for `extendCompNatIso'` and `extendIdIso`. -/
-theorem extendCompNatIso'_left_unitality {a b c d : D}
+/-- Left unitality coherence for `extendCompNatIso` and `extendIdIso`. -/
+theorem extendCompNatIso_left_unitality {a b c d : D}
     (f : a ⟶ c) (hf : 𝟙 a ≫ f = f) (g : b ⟶ d) (hg : 𝟙 b ≫ g = g) (m : LooseHom a b) :
-    (extendCompNatIso' (𝟙 a) f f hf (𝟙 b) g g hg).hom.app m ≫
+    (extendCompNatIso (𝟙 a) f (𝟙 b) g f hf g hg).hom.app m ≫
       (extendFunctor f g).map ((extendIdIso a b).hom.app m) =
       𝟙 ((extendFunctor f g).obj m) := by
-  rw [LooseHom.comp_def, LooseHom.id_def, extendFunctor_map, extendCompNatIso'_hom_app]
+  rw [LooseHom.comp_def, LooseHom.id_def, extendFunctor_map, extendCompNatIso_hom_app]
   refine IsOpcartesianCell.vcomp_ext (extendCell f (m : Loose a b) g)
     (Category.comp_id f) (Category.comp_id g) ?_
   exact extendCompIso_left_unitality f hf g hg m
@@ -813,13 +763,13 @@ private theorem extendCompIso_right_unitality {a b c d : D}
     extendCell_vcomp_extendIdIso_hom_app c d (extend f m g),
     PseudoDoubleCategory.vcomp_id]
 
-/-- Right unitality coherence for `extendCompNatIso'` and `extendIdIso`. -/
-theorem extendCompNatIso'_right_unitality {a b c d : D}
+/-- Right unitality coherence for `extendCompNatIso` and `extendIdIso`. -/
+theorem extendCompNatIso_right_unitality {a b c d : D}
     (f : a ⟶ c) (hf : f ≫ 𝟙 c = f) (g : b ⟶ d) (hg : g ≫ 𝟙 d = g) (m : LooseHom a b) :
-    (extendCompNatIso' f (𝟙 c) f hf g (𝟙 d) g hg).hom.app m ≫
+    (extendCompNatIso f (𝟙 c) g (𝟙 d) f hf g hg).hom.app m ≫
       (extendIdIso c d).hom.app ((extendFunctor f g).obj m) =
       𝟙 ((extendFunctor f g).obj m) := by
-  rw [LooseHom.comp_def, LooseHom.id_def, extendCompNatIso'_hom_app]
+  rw [LooseHom.comp_def, LooseHom.id_def, extendCompNatIso_hom_app]
   refine IsOpcartesianCell.vcomp_ext (extendCell f (m : Loose a b) g)
     (Category.comp_id f) (Category.comp_id g) ?_
   exact extendCompIso_right_unitality f hf g hg m
@@ -835,15 +785,15 @@ noncomputable def extendPseudofunctor : LocallyDiscrete (D × D) ⥤ᵖ Cat.{x, 
     (obj := fun p ↦ Cat.of (LooseHom p.1 p.2))
     (fun fg ↦ extendFunctor fg.1 fg.2)
     (fun p ↦ extendIdIso p.1 p.2)
-    (fun u v uv huv ↦ extendCompNatIso' u.1 v.1 uv.1 (congrArg Prod.fst huv)
-      u.2 v.2 uv.2 (congrArg Prod.snd huv))
+    (fun u v uv huv ↦ extendCompNatIso u.1 v.1 u.2 v.2 uv.1 (congrArg Prod.fst huv) uv.2 (congrArg
+      Prod.snd huv))
     (fun _ _ _ _ _ _ hfg hgh hfgh hfgh' m ↦
-      extendCompNatIso'_assoc _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+      extendCompNatIso_assoc _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
         (congrArg Prod.snd hfg) (congrArg Prod.snd hgh)
         (congrArg Prod.snd hfgh) (congrArg Prod.snd hfgh') m)
-    (fun _ hf m ↦ extendCompNatIso'_left_unitality _ (congrArg Prod.fst hf)
+    (fun _ hf m ↦ extendCompNatIso_left_unitality _ (congrArg Prod.fst hf)
       _ (congrArg Prod.snd hf) m)
-    (fun _ hf m ↦ extendCompNatIso'_right_unitality _ (congrArg Prod.fst hf)
+    (fun _ hf m ↦ extendCompNatIso_right_unitality _ (congrArg Prod.fst hf)
       _ (congrArg Prod.snd hf) m)
 
 @[simp]
@@ -867,8 +817,8 @@ theorem extendPseudofunctor_mapId_hom_toNatTrans_app (p : LocallyDiscrete (D × 
 theorem extendPseudofunctor_mapComp'_hom_toNatTrans_app {p q r : LocallyDiscrete (D × D)}
     (u : p ⟶ q) (v : q ⟶ r) (uv : p ⟶ r) (h : u ≫ v = uv) (m : LooseHom p.as.1 p.as.2) :
     ((extendPseudofunctor D).mapComp' u v uv h).hom.toNatTrans.app m =
-      (extendCompNatIso' u.as.1 v.as.1 uv.as.1 (congrArg (fun k ↦ k.as.1) h)
-        u.as.2 v.as.2 uv.as.2 (congrArg (fun k ↦ k.as.2) h)).hom.app m := by
+      (extendCompNatIso u.as.1 v.as.1 u.as.2 v.as.2 uv.as.1 (congrArg (fun k ↦ k.as.1) h) uv.as.2
+        (congrArg (fun k ↦ k.as.2) h)).hom.app m := by
   subst h
   rw [Pseudofunctor.mapComp'_eq_mapComp]
   rfl
@@ -877,8 +827,8 @@ theorem extendPseudofunctor_mapComp'_hom_toNatTrans_app {p q r : LocallyDiscrete
 theorem extendPseudofunctor_mapComp'_inv_toNatTrans_app {p q r : LocallyDiscrete (D × D)}
     (u : p ⟶ q) (v : q ⟶ r) (uv : p ⟶ r) (h : u ≫ v = uv) (m : LooseHom p.as.1 p.as.2) :
     ((extendPseudofunctor D).mapComp' u v uv h).inv.toNatTrans.app m =
-      (extendCompNatIso' u.as.1 v.as.1 uv.as.1 (congrArg (fun k ↦ k.as.1) h)
-        u.as.2 v.as.2 uv.as.2 (congrArg (fun k ↦ k.as.2) h)).inv.app m := by
+      (extendCompNatIso u.as.1 v.as.1 u.as.2 v.as.2 uv.as.1 (congrArg (fun k ↦ k.as.1) h) uv.as.2
+        (congrArg (fun k ↦ k.as.2) h)).inv.app m := by
   subst h
   rw [Pseudofunctor.mapComp'_eq_mapComp]
   rfl

@@ -1155,7 +1155,18 @@ section Fiber
 
 variable {D : Type u} [Category.{v} D] [PseudoDoubleCategory.{u, v, w, x} D]
 
-private theorem fiber_ind {a b : D}
+/-- Composing a loose-arrow morphism with endpoint transport does not change its cell,
+up to heterogeneous equality. -/
+theorem comp_eqToHom_cell {a b c d : D} {m : Loose a b} {n' : Loose c d}
+    {X : LooseArrow D} (α : (⟨a, b, m⟩ : LooseArrow D) ⟶ X)
+    (h : X = (⟨c, d, n'⟩ : LooseArrow D)) :
+    (α ≫ eqToHom h).cell ≍ α.cell := by
+  subst h
+  rw [eqToHom_refl, Category.comp_id]
+
+/-- To prove a property of a fiber of `srcTgt D`, it suffices to consider canonical loose arrows
+with reflexive endpoint identification. -/
+theorem fiber_ind {a b : D}
     {motive : Functor.Fiber (PseudoDoubleCategory.srcTgt.{u, v, w, x} D) (a, b) → Prop}
     (mk : ∀ m : Loose a b, motive ⟨⟨a, b, m⟩, rfl⟩)
     (X : Functor.Fiber (PseudoDoubleCategory.srcTgt.{u, v, w, x} D) (a, b)) :
@@ -1279,6 +1290,17 @@ theorem fiberToLooseHom_map {a b : D}
         eqToHom (fiberToLooseHom_obj Y).symm :=
   (conj_eqToHom_iff_heq' _ _ _ _).mpr
     ((fiberToLooseHom_map_heq φ).trans (Cell.castEndpoints_heq _ _ _ _ _ _ _).symm)
+
+/-- Compute the image of a fiber morphism from its underlying cell and chosen object
+identifications. -/
+theorem fiberToLooseHom_map_eq_of_heq {a b : D}
+    {mx my : LooseHom a b}
+    {X Y : Functor.Fiber (PseudoDoubleCategory.srcTgt.{u, v, w, x} D) (a, b)}
+    (φ : X ⟶ Y) (hx : (LooseArrow.fiberToLooseHom a b).obj X = mx)
+    (hy : (LooseArrow.fiberToLooseHom a b).obj Y = my)
+    {α : mx ⟶ my} (hα : φ.val.cell ≍ α) :
+    (LooseArrow.fiberToLooseHom a b).map φ = eqToHom hx ≫ α ≫ eqToHom hy.symm :=
+  (conj_eqToHom_iff_heq _ α hx hy).mpr ((LooseArrow.fiberToLooseHom_map_heq φ).trans hα)
 
 /-- `looseHomToFiber a b` followed by `fiberToLooseHom a b` is strictly the identity functor on
 `LooseHom a b`. -/

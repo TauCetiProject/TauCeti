@@ -8,6 +8,7 @@ module
 public import TauCeti.CategoryTheory.DoubleCategory.Equipment.Calculus.Substitution
 public import TauCeti.CategoryTheory.FiberedCategory.Pseudofunctor
 public import TauCeti.CategoryTheory.FiberedCategory.Cocleavage
+public import Mathlib.CategoryTheory.Category.ULift
 
 /-!
 # Restriction and extension as a cleavage and cocleavage of fibers
@@ -16,7 +17,8 @@ For any equipment `D`, chosen restrictions and extensions equip the canonical pr
 `PseudoDoubleCategory.srcTgt D : LooseArrow D ⥤ D × D` with a cleavage (`IsEquipment.cleavage`)
 and a cocleavage (`IsEquipment.cocleavage`). Under the fiber equivalence
 `LooseArrow.fiberEquivLooseHom`, the resulting pseudofunctor of fibers of any cleavage on
-`srcTgt D` is strongly equivalent to `IsEquipment.restrictPseudofunctor D`
+`srcTgt D` is strongly equivalent to restriction with lifted loose hom-categories
+(`IsEquipment.restrictPseudofunctorLift D`)
 (`IsEquipment.fiberPullbackIso`, `IsEquipment.fiberPseudofunctorStrongTrans`,
 `IsEquipment.fiberPseudofunctorEquivalence`).
 
@@ -37,6 +39,8 @@ open CategoryTheory Opposite PseudoDoubleCategoryStruct PseudoDoubleCategory
 open scoped PseudoDoubleCategoryStruct CategoryTheory.Bicategory
   CategoryTheory.Pseudofunctor.StrongTrans
 
+attribute [local instance] CategoryTheory.uliftCategory
+
 namespace IsEquipment
 
 variable {D : Type u} [Category.{v} D] [PseudoDoubleCategory.{u, v, w, x} D] [IsEquipment D]
@@ -45,35 +49,10 @@ variable {D : Type u} [Category.{v} D] [PseudoDoubleCategory.{u, v, w, x} D] [Is
 
 section Fibers
 
-omit [IsEquipment D] in
-private theorem fiber_ind {a b : D}
-    {motive : Functor.Fiber (PseudoDoubleCategory.srcTgt.{u, v, w, x} D) (a, b) → Prop}
-    (mk : ∀ m : LooseHom a b, motive ((LooseArrow.looseHomToFiber a b).obj m))
-    (X : Functor.Fiber (PseudoDoubleCategory.srcTgt.{u, v, w, x} D) (a, b)) :
-    motive X := by
-  rcases X with ⟨⟨sx, tx, mx⟩, hx⟩
-  obtain ⟨hsx, htx⟩ := Prod.mk.inj hx
-  dsimp at hsx htx
-  subst sx tx
-  exact mk mx
-
-omit [IsEquipment D] in
-private theorem fiberToLooseHom_looseHomToFiber_obj {a b : D} (m : LooseHom a b) :
-    (LooseArrow.fiberToLooseHom a b).obj ((LooseArrow.looseHomToFiber a b).obj m) = m :=
-  Functor.congr_obj (LooseArrow.looseHomToFiber_comp_fiberToLooseHom a b) m
-
-omit [IsEquipment D] in
-private theorem looseArrow_comp_eqToHom_cell {a b c d : D} {m : Loose a b} {n' : Loose c d}
-    {X : LooseArrow D} (α : (⟨a, b, m⟩ : LooseArrow D) ⟶ X)
-    (h : X = (⟨c, d, n'⟩ : LooseArrow D)) :
-    (α ≫ eqToHom h).cell ≍ α.cell := by
-  subst h
-  rw [eqToHom_refl, Category.comp_id]
-
 variable (D) in
 /-- The cleavage of `PseudoDoubleCategory.srcTgt D` induced by chosen restrictions
-`IsEquipment.restrict`. Exposed so its objects and morphisms compute via `looseHomToFiber` and
-`restrictCell`. -/
+`IsEquipment.restrict`. -/
+-- Exposed because the types of hom.left, hom.right and obj.loose depend on its chosen object.
 @[expose]
 noncomputable def cleavage : (PseudoDoubleCategory.srcTgt.{u, v, w, x} D).Cleavage where
   obj {R S} fg X :=
@@ -104,8 +83,8 @@ noncomputable def cleavage : (PseudoDoubleCategory.srcTgt.{u, v, w, x} D).Cleava
 
 variable (D) in
 /-- The cocleavage of `PseudoDoubleCategory.srcTgt D` induced by chosen extensions
-`IsEquipment.extend`. Exposed so its objects and morphisms compute via `looseHomToFiber` and
-`extendCell`. -/
+`IsEquipment.extend`. -/
+-- Exposed because the codomain of hom depends on the chosen extension object.
 @[expose]
 noncomputable def cocleavage : (PseudoDoubleCategory.srcTgt.{u, v, w, x} D).Cocleavage where
   obj {R S} fg X :=
@@ -135,7 +114,36 @@ noncomputable def cocleavage : (PseudoDoubleCategory.srcTgt.{u, v, w, x} D).Cocl
       φ hcocart (Functor.Fiber.fiberInclusion.obj X) (Functor.Fiber.fiberInclusion.mapIso e)
       e.hom.property
 
-private theorem cleavage_hom_mk_left_right {a b c d : D} (f : a ⟶ c) (g : b ⟶ d)
+/-- The object of a chosen cartesian lift is the canonical fiber object of the restriction. -/
+@[simp]
+theorem cleavage_obj {a b c d : D} (f : a ⟶ c) (g : b ⟶ d)
+    (X : Functor.Fiber (PseudoDoubleCategory.srcTgt D) (c, d)) :
+    (cleavage D).obj (CategoryTheory.Prod.mkHom f g) X =
+      (LooseArrow.looseHomToFiber a b).obj
+        (restrict f ((LooseArrow.fiberToLooseHom c d).obj X) g) := rfl
+
+/-- The object of a chosen cocartesian lift is the canonical fiber object of the extension. -/
+@[simp]
+theorem cocleavage_obj {a b c d : D} (f : a ⟶ c) (g : b ⟶ d)
+    (X : Functor.Fiber (PseudoDoubleCategory.srcTgt D) (a, b)) :
+    (cocleavage D).obj (CategoryTheory.Prod.mkHom f g) X =
+      (LooseArrow.looseHomToFiber c d).obj
+        (extend f ((LooseArrow.fiberToLooseHom a b).obj X) g) := rfl
+
+/-- The chosen cocartesian lift is the extension cell preceded by endpoint transport. -/
+theorem cocleavage_hom {a b c d : D} (f : a ⟶ c) (g : b ⟶ d)
+    (X : Functor.Fiber (PseudoDoubleCategory.srcTgt D) (a, b)) :
+    (cocleavage D).hom (CategoryTheory.Prod.mkHom f g) X =
+      Functor.Fiber.fiberInclusion.map
+          (eqToHom
+            (Functor.congr_obj (LooseArrow.fiberToLooseHom_comp_looseHomToFiber a b) X).symm) ≫
+        (⟨f, g, extendCell f ((LooseArrow.fiberToLooseHom a b).obj X) g⟩ :
+          (⟨a, b, (LooseArrow.fiberToLooseHom a b).obj X⟩ : LooseArrow D) ⟶
+            ⟨c, d, extend f ((LooseArrow.fiberToLooseHom a b).obj X) g⟩) := rfl
+
+/-- The chosen cartesian lift over `(f, g)` has tight frames `f` and `g`. -/
+@[simp]
+theorem cleavage_hom_mk_left_right {a b c d : D} (f : a ⟶ c) (g : b ⟶ d)
     (m : LooseHom c d) :
     ((cleavage D).hom (CategoryTheory.Prod.mkHom f g)
         ((LooseArrow.looseHomToFiber c d).obj m)).left = f ∧
@@ -150,20 +158,24 @@ private theorem cleavage_hom_mk_left_right {a b c d : D} (f : a ⟶ c) (g : b �
     ((cleavage D).hom (CategoryTheory.Prod.mkHom f g)
       ((LooseArrow.looseHomToFiber c d).obj m))).mp hlift
 
-private theorem cleavage_obj_loose {a b c d : D} (f : a ⟶ c) (g : b ⟶ d)
+/-- The loose arrow of the chosen cartesian lift is the chosen restriction. -/
+theorem cleavage_obj_loose {a b c d : D} (f : a ⟶ c) (g : b ⟶ d)
     (X : Functor.Fiber (PseudoDoubleCategory.srcTgt.{u, v, w, x} D) (c, d)) :
     (Functor.Fiber.fiberInclusion.obj ((cleavage D).obj (CategoryTheory.Prod.mkHom f g) X)).loose =
       restrict f ((LooseArrow.fiberToLooseHom c d).obj X) g :=
   rfl
 
-private theorem cleavage_obj_mk_loose {a b c d : D} (f : a ⟶ c) (g : b ⟶ d) (m : LooseHom c d) :
+/-- The chosen cartesian lift of a canonical fiber object has the expected loose arrow. -/
+theorem cleavage_obj_mk_loose {a b c d : D} (f : a ⟶ c) (g : b ⟶ d) (m : LooseHom c d) :
     (Functor.Fiber.fiberInclusion.obj ((cleavage D).obj (CategoryTheory.Prod.mkHom f g)
         ((LooseArrow.looseHomToFiber c d).obj m))).loose =
       restrict f m g :=
   (cleavage_obj_loose f g _).trans
-    (congrArg (fun x ↦ restrict f x g) (fiberToLooseHom_looseHomToFiber_obj m))
+    (congrArg (fun x ↦ restrict f x g) (by simp))
 
-private theorem cleavage_hom_mk_cell_heq {a b c d : D} (f : a ⟶ c) (g : b ⟶ d)
+/-- The cell of the chosen cartesian lift of a canonical fiber object is the restriction cell,
+up to heterogeneous equality. -/
+theorem cleavage_hom_mk_cell_heq {a b c d : D} (f : a ⟶ c) (g : b ⟶ d)
     (n : LooseHom c d) :
     ((cleavage D).hom (CategoryTheory.Prod.mkHom f g)
         ((LooseArrow.looseHomToFiber c d).obj n)).cell ≍
@@ -181,38 +193,32 @@ private theorem cleavage_hom_mk_cell_heq {a b c d : D} (f : a ⟶ c) (g : b ⟶ 
           ((LooseArrow.looseHomToFiber c d).obj n)))).cell ≍
       restrictCell f ((LooseArrow.fiberToLooseHom c d).obj
         ((LooseArrow.looseHomToFiber c d).obj n)) g :=
-    looseArrow_comp_eqToHom_cell _
+    LooseArrow.comp_eqToHom_cell _
       (congrArg Functor.Fiber.fiberInclusion.obj
         (Functor.congr_obj (LooseArrow.fiberToLooseHom_comp_looseHomToFiber c d)
           ((LooseArrow.looseHomToFiber c d).obj n)))
-  have h2 := fiberToLooseHom_looseHomToFiber_obj n
+  have h2 : (LooseArrow.fiberToLooseHom c d).obj
+      ((LooseArrow.looseHomToFiber c d).obj n) = n := by simp
   exact h1.trans (by rw [h2])
 
-omit [IsEquipment D] in
-private theorem fiberToLooseHom_map_eq_of_heq {a b : D}
-    {mx my : LooseHom a b}
-    {X Y : Functor.Fiber (PseudoDoubleCategory.srcTgt.{u, v, w, x} D) (a, b)}
-    (φ : X ⟶ Y) (hx : (LooseArrow.fiberToLooseHom a b).obj X = mx)
-    (hy : (LooseArrow.fiberToLooseHom a b).obj Y = my)
-    {α : mx ⟶ my} (hα : φ.val.cell ≍ α) :
-    (LooseArrow.fiberToLooseHom a b).map φ = eqToHom hx ≫ α ≫ eqToHom hy.symm :=
-  (conj_eqToHom_iff_heq _ α hx hy).mpr ((LooseArrow.fiberToLooseHom_map_heq φ).trans hα)
+/-- Pullback by the chosen cleavage, viewed as a loose arrow, is restriction.
+This also computes iterated pullbacks by repeated rewriting. -/
+theorem cleavage_pullback_obj {a b c d : D} (f : a ⟶ c) (g : b ⟶ d)
+    (X : Functor.Fiber (PseudoDoubleCategory.srcTgt D) (c, d)) :
+    (LooseArrow.fiberToLooseHom a b).obj
+        (((cleavage D).pullback (CategoryTheory.Prod.mkHom f g)).obj X) =
+      restrict f ((LooseArrow.fiberToLooseHom c d).obj X) g :=
+  by simp [Functor.Cleavage.pullback_obj, cleavage]
 
-private theorem cleavage_pullback_obj_mk {a b c d : D} (f : a ⟶ c) (g : b ⟶ d) (n : LooseHom c d) :
+/-- Pullback of a canonical fiber object, viewed as a loose arrow, is restriction. -/
+theorem cleavage_pullback_obj_mk {a b c d : D} (f : a ⟶ c) (g : b ⟶ d) (n : LooseHom c d) :
     (LooseArrow.fiberToLooseHom a b).obj
         (((cleavage D).pullback (CategoryTheory.Prod.mkHom f g)).obj
           ((LooseArrow.looseHomToFiber c d).obj n)) =
-      restrict f n g := by
-  dsimp only [Functor.Cleavage.pullback_obj, cleavage]
-  rw [fiberToLooseHom_looseHomToFiber_obj, fiberToLooseHom_looseHomToFiber_obj]
-
-private theorem cleavage_pullback_obj_mk_func {a b c d : D} (f : a ⟶ c) (g : b ⟶ d)
-    (n : LooseHom c d) :
-    (LooseArrow.fiberToLooseHom a b).obj
-        (((cleavage D).pullback (CategoryTheory.Prod.mkHom f g)).obj
-          ((LooseArrow.looseHomToFiber c d).obj n)) =
-      (restrictFunctor f g).obj n :=
-  cleavage_pullback_obj_mk f g n
+      (restrictFunctor f g).obj n := by
+  -- Reduce the canonical fiber constructor to match the raw-constructor computation lemma.
+  erw [cleavage_pullback_obj, LooseArrow.looseHomToFiber_obj, LooseArrow.fiberToLooseHom_obj_mk,
+    restrictFunctor_obj]
 
 private theorem cleavage_pullback_map_vcomp_restrictCell {a b c d : D} (f : a ⟶ c) (g : b ⟶ d)
     {mx my : LooseHom c d} (φ : (LooseArrow.looseHomToFiber c d).obj mx ⟶
@@ -239,13 +245,10 @@ private theorem cleavage_pullback_map_vcomp_restrictCell {a b c d : D} (f : a �
       vcomp ((cleavage D).hom (CategoryTheory.Prod.mkHom f g)
           ((LooseArrow.looseHomToFiber c d).obj mx)).cell
         (Functor.Fiber.fiberInclusion.map φ).cell rfl rfl := by
-    change (Functor.Fiber.fiberInclusion.map ψ ≫
-        (cleavage D).hom (CategoryTheory.Prod.mkHom f g)
-          ((LooseArrow.looseHomToFiber c d).obj my)).cell ≍
-      ((cleavage D).hom (CategoryTheory.Prod.mkHom f g)
-          ((LooseArrow.looseHomToFiber c d).obj mx) ≫
-        Functor.Fiber.fiberInclusion.map φ).cell
-    rw [(cleavage D).pullback_map_fac (CategoryTheory.Prod.mkHom f g) φ]
+    rw [← LooseArrow.comp_cell, ← LooseArrow.comp_cell]
+    exact (Cell.cast_eq_iff_heq _ _ _ _).mp
+      (LooseArrow.cell_cast_eq_of_eq
+        ((cleavage D).pullback_map_fac (CategoryTheory.Prod.mkHom f g) φ))
   exact eq_of_heq (hl.symm.trans (hmid.trans hr))
 
 private theorem cleavage_pullback_map_canonical {a b c d : D} (f : a ⟶ c) (g : b ⟶ d)
@@ -253,11 +256,11 @@ private theorem cleavage_pullback_map_canonical {a b c d : D} (f : a ⟶ c) (g :
       (LooseArrow.looseHomToFiber c d).obj my) :
     (LooseArrow.fiberToLooseHom a b).map
         (((cleavage D).pullback (CategoryTheory.Prod.mkHom f g)).map φ) =
-      eqToHom (cleavage_pullback_obj_mk_func f g mx) ≫
-        (restrictFunctor f g).map (eqToHom (fiberToLooseHom_looseHomToFiber_obj mx).symm ≫
+      eqToHom (cleavage_pullback_obj_mk f g mx) ≫
+        (restrictFunctor f g).map (eqToHom (by simp) ≫
           (LooseArrow.fiberToLooseHom c d).map φ ≫
-          eqToHom (fiberToLooseHom_looseHomToFiber_obj my)) ≫
-        eqToHom (cleavage_pullback_obj_mk_func f g my).symm := by
+          eqToHom (by simp)) ≫
+        eqToHom (cleavage_pullback_obj_mk f g my).symm := by
   let ψ := ((cleavage D).pullback (CategoryTheory.Prod.mkHom f g)).map φ
   have hlr := LooseArrow.fiber_hom_left_right φ
   let α : mx ⟶ my := φ.val.cell.cast hlr.1 hlr.2
@@ -271,8 +274,8 @@ private theorem cleavage_pullback_map_canonical {a b c d : D} (f : a ⟶ c) (g :
     (LooseArrow.fiberToLooseHom_map_heq ψ).symm.trans
       ((conj_eqToHom_iff_heq' β ((LooseArrow.fiberToLooseHom a b).map ψ)
         (cleavage_pullback_obj_mk f g mx).symm (cleavage_pullback_obj_mk f g my)).mp rfl).symm
-  rw [fiberToLooseHom_map_eq_of_heq φ (fiberToLooseHom_looseHomToFiber_obj mx)
-      (fiberToLooseHom_looseHomToFiber_obj my) hα]
+  rw [LooseArrow.fiberToLooseHom_map_eq_of_heq φ (by simp)
+      (by simp) hα]
   simp only [Category.assoc, eqToHom_trans_assoc, eqToHom_trans, eqToHom_refl,
     Category.id_comp, Category.comp_id]
   have hβeq : β = restrictMap f g α := by
@@ -281,6 +284,7 @@ private theorem cleavage_pullback_map_canonical {a b c d : D} (f : a ⟶ c) (g :
     rw [cleavage_pullback_map_vcomp_restrictCell f g φ hα hβ, restrictMap_vcomp_restrictCell]
   dsimp only [β] at hβeq
   rw [restrictFunctor_map, ← hβeq]
+  -- Normalize the definitionally equal restriction-functor endpoints before cancelling transport.
   change (LooseArrow.fiberToLooseHom a b).map ψ =
     eqToHom (cleavage_pullback_obj_mk f g mx) ≫
       (eqToHom (cleavage_pullback_obj_mk f g mx).symm ≫
@@ -289,14 +293,6 @@ private theorem cleavage_pullback_map_canonical {a b c d : D} (f : a ⟶ c) (g :
   simp only [Category.assoc, eqToHom_trans_assoc, eqToHom_trans, eqToHom_refl,
     Category.id_comp, Category.comp_id]
 
-private theorem restrictFunctor_map_eqToHom_comp {a b c d : D} (f : a ⟶ c) (g : b ⟶ d)
-    {m n p q : LooseHom c d} (hm : m = n) (hn : p = q) (α : n ⟶ p) :
-    (restrictFunctor f g).map (eqToHom hm ≫ α ≫ eqToHom hn) =
-      eqToHom (congrArg (restrictFunctor f g).obj hm) ≫ (restrictFunctor f g).map α ≫
-        eqToHom (congrArg (restrictFunctor f g).obj hn) := by
-  subst hm hn
-  simp only [eqToHom_refl, Category.id_comp, Category.comp_id]
-
 /-- Pulling back along `(f, g)` via `IsEquipment.cleavage` and mapping to `LooseHom` agrees
 strictly with mapping to `LooseHom` and applying `IsEquipment.restrictFunctor f g`. -/
 theorem cleavage_pullback_comp_fiberToLooseHom {a b c d : D} (f : a ⟶ c) (g : b ⟶ d) :
@@ -304,23 +300,26 @@ theorem cleavage_pullback_comp_fiberToLooseHom {a b c d : D} (f : a ⟶ c) (g : 
       LooseArrow.fiberToLooseHom c d ⋙ restrictFunctor f g := by
   refine Functor.hext ?_ ?_
   · intro X
-    induction X using fiber_ind with | mk mx =>
-    exact ((cleavage_pullback_obj_mk_func f g mx).trans (congrArg (restrictFunctor f g).obj
-      (fiberToLooseHom_looseHomToFiber_obj mx)).symm)
+    induction X using LooseArrow.fiber_ind with | mk mx =>
+    exact ((cleavage_pullback_obj_mk f g mx).trans (congrArg (restrictFunctor f g).obj
+      (by simp)).symm)
   · intro X Y φ
-    induction X using fiber_ind with | mk mx =>
-    induction Y using fiber_ind with | mk my =>
+    induction X using LooseArrow.fiber_ind with | mk mx =>
+    induction Y using LooseArrow.fiber_ind with | mk my =>
     have h1 := cleavage_pullback_map_canonical f g φ
     refine (conj_eqToHom_iff_heq'
       (((cleavage D).pullback (CategoryTheory.Prod.mkHom f g) ⋙
         LooseArrow.fiberToLooseHom a b).map φ)
       ((LooseArrow.fiberToLooseHom c d ⋙ restrictFunctor f g).map φ)
-      ((cleavage_pullback_obj_mk_func f g mx).trans (congrArg (restrictFunctor f g).obj
-        (fiberToLooseHom_looseHomToFiber_obj mx)).symm)
-      ((cleavage_pullback_obj_mk_func f g my).trans (congrArg (restrictFunctor f g).obj
-        (fiberToLooseHom_looseHomToFiber_obj my)).symm).symm).mp ?_
-    rw [Functor.comp_map, Functor.comp_map, h1, restrictFunctor_map_eqToHom_comp]
+      ((cleavage_pullback_obj_mk f g mx).trans (congrArg (restrictFunctor f g).obj
+        (by simp)).symm)
+      ((cleavage_pullback_obj_mk f g my).trans (congrArg (restrictFunctor f g).obj
+        (by simp)).symm).symm).mp ?_
+    -- The induction principle presents raw fiber constructors; erw reduces their subtype wrappers.
+    erw [Functor.comp_map, Functor.comp_map, h1]
+    simp only [Functor.map_comp, eqToHom_map]
     simp only [Category.assoc, eqToHom_trans_assoc, eqToHom_trans]
+    rfl
 
 /-- For any cleavage `L` of `srcTgt D`, pullback along `(f, g)` is naturally isomorphic to
 `restrictFunctor f g` under `LooseArrow.fiberToLooseHom`. -/
@@ -332,34 +331,48 @@ noncomputable def fiberPullbackIso (L : (PseudoDoubleCategory.srcTgt.{u, v, w, x
       (LooseArrow.fiberToLooseHom a b) ≪≫
     eqToIso (cleavage_pullback_comp_fiberToLooseHom f g)
 
+/-- The fiber comparison along identities, followed by `restrictIdIso`, is the image of
+the cleavage's `pullbackId` under `fiberToLooseHom`. -/
 theorem fiberPullbackIso_hom_app_id
     (L : (PseudoDoubleCategory.srcTgt.{u, v, w, x} D).Cleavage) (a b : D)
     (X : Functor.Fiber (PseudoDoubleCategory.srcTgt D) (a, b)) :
     (fiberPullbackIso L (𝟙 a) (𝟙 b)).hom.app X ≫
         (restrictIdIso a b).hom.app ((LooseArrow.fiberToLooseHom a b).obj X) =
       (LooseArrow.fiberToLooseHom a b).map ((L.pullbackId (a, b)).hom.app X) := by
-  induction X using fiber_ind with | mk mx =>
+  induction X using LooseArrow.fiber_ind with | mk mx =>
+  -- Normalize the raw constructor supplied by fiber_ind to the canonical fiber functor.
+  change (fiberPullbackIso L (𝟙 a) (𝟙 b)).hom.app
+      ((LooseArrow.looseHomToFiber a b).obj mx) ≫
+      (restrictIdIso a b).hom.app ((LooseArrow.fiberToLooseHom a b).obj
+        ((LooseArrow.looseHomToFiber a b).obj mx)) =
+    (LooseArrow.fiberToLooseHom a b).map ((L.pullbackId (a, b)).hom.app
+      ((LooseArrow.looseHomToFiber a b).obj mx))
   let X₀ : Functor.Fiber (PseudoDoubleCategory.srcTgt D) (a, b) :=
     (LooseArrow.looseHomToFiber a b).obj mx
   have hcleav : (LooseArrow.fiberToLooseHom a b).map
         (((cleavage D).pullbackId (a, b)).hom.app X₀) =
       eqToHom ((cleavage_pullback_obj_mk (𝟙 a) (𝟙 b) mx).trans
           (congrArg (fun x ↦ restrict (𝟙 a) x (𝟙 b))
-            (fiberToLooseHom_looseHomToFiber_obj mx).symm)) ≫
+            (by
+          have hm : (LooseArrow.fiberToLooseHom a b).obj X₀ = mx := by simp [X₀]
+          rw [hm]))) ≫
         (restrictIdIso a b).hom.app ((LooseArrow.fiberToLooseHom a b).obj X₀) := by
     have hcell : (((cleavage D).pullbackId (a, b)).hom.app X₀).val.cell ≍
         restrictCell (𝟙 a) ((LooseArrow.fiberToLooseHom a b).obj X₀) (𝟙 b) := by
       have hinc := (cleavage D).fiberInclusion_map_pullbackId_hom_app (a, b) X₀
       have h1 : (((cleavage D).pullbackId (a, b)).hom.app X₀).val.cell ≍
           ((cleavage D).hom (𝟙 (a, b)) X₀).cell := by
+        -- fiberInclusion.map is the underlying morphism of the fiber subtype.
         change (Functor.Fiber.fiberInclusion.map
           (((cleavage D).pullbackId (a, b)).hom.app X₀)).cell ≍ _
         rw [hinc]
       exact h1.trans ((cleavage_hom_mk_cell_heq (𝟙 a) (𝟙 b) mx).trans
-        (by rw [fiberToLooseHom_looseHomToFiber_obj]))
-    rw [fiberToLooseHom_map_eq_of_heq (((cleavage D).pullbackId (a, b)).hom.app X₀)
+        (by
+          have hm : (LooseArrow.fiberToLooseHom a b).obj X₀ = mx := by simp [X₀]
+          rw [hm]))
+    rw [LooseArrow.fiberToLooseHom_map_eq_of_heq (((cleavage D).pullbackId (a, b)).hom.app X₀)
         ((cleavage_pullback_obj_mk (𝟙 a) (𝟙 b) mx).trans
-          (congrArg (fun x ↦ restrict (𝟙 a) x (𝟙 b)) (fiberToLooseHom_looseHomToFiber_obj mx).symm))
+          (congrArg (fun x ↦ restrict (𝟙 a) x (𝟙 b)) (by simp [X₀])))
         rfl hcell,
       restrictIdIso_hom_app]
     simp only [eqToHom_refl, Category.comp_id]
@@ -393,9 +406,9 @@ private theorem cleavage_pullbackComp'_vcomp_heq
   intro X₀ ψ
   have hobj : (cleavage D).obj (CategoryTheory.Prod.mkHom f g) X₀ =
       (LooseArrow.looseHomToFiber a b).obj (restrict f mx g) := by
-    dsimp only [cleavage, X₀]
-    exact congrArg (LooseArrow.looseHomToFiber a b).obj
-      (congrArg (fun x ↦ restrict f x g) (fiberToLooseHom_looseHomToFiber_obj mx))
+    -- Reduce the raw fiber constructor to match the existing computation lemma.
+    erw [cleavage_obj, LooseArrow.looseHomToFiber_obj, LooseArrow.fiberToLooseHom_obj_mk]
+    rfl
   have hhk : ((cleavage D).hom (CategoryTheory.Prod.mkHom h k)
         ((cleavage D).obj (CategoryTheory.Prod.mkHom f g) X₀)).cell ≍
       restrictCell h (restrict f mx g) k := by
@@ -406,8 +419,7 @@ private theorem cleavage_pullbackComp'_vcomp_heq
         ((cleavage D).obj (CategoryTheory.Prod.mkHom f g) X₀))).loose =
       restrict h (restrict f mx g) k := by
     refine (cleavage_obj_loose h k _).trans (congrArg (fun y ↦ restrict h y k) ?_)
-    dsimp only [cleavage, X₀]
-    rw [fiberToLooseHom_looseHomToFiber_obj, fiberToLooseHom_looseHomToFiber_obj]
+    exact cleavage_pullback_obj_mk f g mx
   have hlr_hk : ((cleavage D).hom (CategoryTheory.Prod.mkHom h k)
         ((cleavage D).obj (CategoryTheory.Prod.mkHom f g) X₀)).left = h ∧
       ((cleavage D).hom (CategoryTheory.Prod.mkHom h k)
@@ -447,13 +459,9 @@ private theorem cleavage_pullbackComp'_vcomp_restrictCell
             ((cleavage D).obj (CategoryTheory.Prod.mkHom f g) X₀)).cell
           ((cleavage D).hom (CategoryTheory.Prod.mkHom f g) X₀).cell rfl rfl) rfl rfl) ≍
       restrictCell hf' mx kg' := by
-    change (Functor.Fiber.fiberInclusion.map ψ ≫
-        (cleavage D).hom (CategoryTheory.Prod.mkHom h k)
-          ((cleavage D).obj (CategoryTheory.Prod.mkHom f g) X₀) ≫
-        (cleavage D).hom (CategoryTheory.Prod.mkHom f g) X₀).cell ≍
-      restrictCell hf' mx kg'
-    rw [hfac]
-    exact cleavage_hom_mk_cell_heq hf' kg' mx
+    rw [← LooseArrow.comp_cell, ← LooseArrow.comp_cell]
+    exact ((Cell.cast_eq_iff_heq _ _ _ _).mp (LooseArrow.cell_cast_eq_of_eq hfac)).trans
+      (cleavage_hom_mk_cell_heq hf' kg' mx)
   exact eq_of_heq (hl.symm.trans hmid)
 
 private theorem pullback_comp_obj_eq {a' a c b' b d : D}
@@ -463,9 +471,9 @@ private theorem pullback_comp_obj_eq {a' a c b' b d : D}
         (((cleavage D).pullback (CategoryTheory.Prod.mkHom h k)).obj
           (((cleavage D).pullback (CategoryTheory.Prod.mkHom f g)).obj
             ((LooseArrow.looseHomToFiber c d).obj mx))) := by
-  dsimp only [Functor.comp_obj, restrictFunctor_obj, Functor.Cleavage.pullback_obj, cleavage]
-  rw [fiberToLooseHom_looseHomToFiber_obj, fiberToLooseHom_looseHomToFiber_obj,
-    fiberToLooseHom_looseHomToFiber_obj]
+  -- Reduce the canonical fiber constructor to match the raw-constructor computation lemma.
+  erw [cleavage_pullback_obj, cleavage_pullback_obj, LooseArrow.looseHomToFiber_obj,
+    LooseArrow.fiberToLooseHom_obj_mk]
   rfl
 
 private theorem cleavage_pullbackComp'_hom_app_map
@@ -475,8 +483,8 @@ private theorem cleavage_pullbackComp'_hom_app_map
         (((cleavage D).pullbackComp' (CategoryTheory.Prod.mkHom h k) (CategoryTheory.Prod.mkHom f g)
           (CategoryTheory.Prod.mkHom hf' kg') (Prod.ext hf kg)).hom.app
             ((LooseArrow.looseHomToFiber c d).obj mx)) =
-      eqToHom (cleavage_pullback_obj_mk_func hf' kg' mx) ≫
-        (restrictCompNatIso' h f hf' hf k g kg' kg).hom.app mx ≫
+      eqToHom (cleavage_pullback_obj_mk hf' kg' mx) ≫
+        (restrictCompNatIso h f k g hf' hf kg' kg).hom.app mx ≫
         eqToHom (pullback_comp_obj_eq h f k g mx) := by
   let X₀ : Functor.Fiber (PseudoDoubleCategory.srcTgt D) (c, d) :=
     (LooseArrow.looseHomToFiber c d).obj mx
@@ -487,9 +495,8 @@ private theorem cleavage_pullbackComp'_hom_app_map
       (((cleavage D).pullback (CategoryTheory.Prod.mkHom h k)).obj
         (((cleavage D).pullback (CategoryTheory.Prod.mkHom f g)).obj X₀)) =
       restrict h (restrict f mx g) k := by
-    dsimp only [Functor.Cleavage.pullback_obj, cleavage, X₀]
-    rw [fiberToLooseHom_looseHomToFiber_obj, fiberToLooseHom_looseHomToFiber_obj,
-      fiberToLooseHom_looseHomToFiber_obj]
+    rw [cleavage_pullback_obj, cleavage_pullback_obj]
+    simp [X₀]
   let β : Globular (restrict hf' mx kg') (restrict h (restrict f mx g) k) :=
     eqToHom hobj1.symm ≫ (LooseArrow.fiberToLooseHom a' b').map ψ ≫ eqToHom hobj2
   have hβ : ψ.val.cell ≍ β :=
@@ -501,12 +508,13 @@ private theorem cleavage_pullbackComp'_hom_app_map
         (restrictCell f (mx : Loose c d) g) hf kg) := by
     subst hf kg
     exact isCartesianCell_vcomp _ _
-  have hβeq : β = (restrictCompNatIso' h f hf' hf k g kg' kg).hom.app mx :=
+  have hβeq : β = (restrictCompNatIso h f k g hf' hf kg' kg).hom.app mx :=
     IsCartesianCell.vcomp_ext _ (Category.id_comp hf') (Category.id_comp kg')
       ((cleavage_pullbackComp'_vcomp_restrictCell h f hf' hf k g kg' kg mx hβ).trans
-        (by rw [restrictCompNatIso'_hom_app,
+        (by rw [restrictCompNatIso_hom_app,
           restrictCompIso_hom_vcomp h f mx k g hf' hf kg' kg]))
   rw [← hβeq]
+  -- The target uses functor-composition objects; β uses the definitionally equal restrictions.
   change (LooseArrow.fiberToLooseHom a' b').map ψ =
     eqToHom hobj1 ≫ (eqToHom hobj1.symm ≫ (LooseArrow.fiberToLooseHom a' b').map ψ ≫
       eqToHom hobj2) ≫ eqToHom hobj2.symm
@@ -525,8 +533,8 @@ private theorem fiberPullbackIso_hom_app_comp_end
     (LooseArrow.fiberToLooseHom a' b').map
           ((L.pullbackIso (cleavage D) (CategoryTheory.Prod.mkHom hf' kg')).hom.app
             ((LooseArrow.looseHomToFiber c d).obj mx)) ≫
-        eqToHom (cleavage_pullback_obj_mk_func hf' kg' mx) ≫
-        (restrictCompNatIso' h f hf' hf k g kg' kg).hom.app mx ≫
+        eqToHom (cleavage_pullback_obj_mk hf' kg' mx) ≫
+        (restrictCompNatIso h f k g hf' hf kg' kg).hom.app mx ≫
         eqToHom ((pullback_comp_obj_eq h f k g mx).trans hend) =
       (LooseArrow.fiberToLooseHom a' b').map
           ((L.pullbackComp' (CategoryTheory.Prod.mkHom h k) (CategoryTheory.Prod.mkHom f g)
@@ -575,41 +583,55 @@ private theorem fiberPullbackIso_hom_app_comp_end
   rw [hEinv] at hcomp_end
   exact hcomp_end
 
+/-- The fiber comparison respects `pullbackComp'` and `restrictCompNatIso` for the
+factorizations `h ≫ f = hf'` and `k ≫ g = kg'`. -/
 theorem fiberPullbackIso_hom_app_comp
     (L : (PseudoDoubleCategory.srcTgt.{u, v, w, x} D).Cleavage)
     {a' a c b' b d : D} (h : a' ⟶ a) (f : a ⟶ c) (hf' : a' ⟶ c) (hf : h ≫ f = hf')
     (k : b' ⟶ b) (g : b ⟶ d) (kg' : b' ⟶ d) (kg : k ≫ g = kg')
     (X : Functor.Fiber (PseudoDoubleCategory.srcTgt D) (c, d)) :
     (fiberPullbackIso L hf' kg').hom.app X ≫
-        (restrictCompNatIso' h f hf' hf k g kg' kg).hom.app
+        (restrictCompNatIso h f k g hf' hf kg' kg).hom.app
           ((LooseArrow.fiberToLooseHom c d).obj X) =
       (LooseArrow.fiberToLooseHom a' b').map
           ((L.pullbackComp' (CategoryTheory.Prod.mkHom h k) (CategoryTheory.Prod.mkHom f g)
             (CategoryTheory.Prod.mkHom hf' kg') (Prod.ext hf kg)).hom.app X) ≫
         (fiberPullbackIso L h k).hom.app ((L.pullback (CategoryTheory.Prod.mkHom f g)).obj X) ≫
           (restrictFunctor h k).map ((fiberPullbackIso L f g).hom.app X) := by
-  induction X using fiber_ind with | mk mx =>
+  induction X using LooseArrow.fiber_ind with | mk mx =>
+  -- Normalize the raw constructor from fiber_ind before rewriting natural-transformation apps.
+  change (fiberPullbackIso L hf' kg').hom.app ((LooseArrow.looseHomToFiber c d).obj mx) ≫
+      (restrictCompNatIso h f k g hf' hf kg' kg).hom.app
+        ((LooseArrow.fiberToLooseHom c d).obj ((LooseArrow.looseHomToFiber c d).obj mx)) =
+    (LooseArrow.fiberToLooseHom a' b').map
+        ((L.pullbackComp' (CategoryTheory.Prod.mkHom h k) (CategoryTheory.Prod.mkHom f g)
+          (CategoryTheory.Prod.mkHom hf' kg') (Prod.ext hf kg)).hom.app
+          ((LooseArrow.looseHomToFiber c d).obj mx)) ≫
+      (fiberPullbackIso L h k).hom.app ((L.pullback (CategoryTheory.Prod.mkHom f g)).obj
+        ((LooseArrow.looseHomToFiber c d).obj mx)) ≫
+      (restrictFunctor h k).map ((fiberPullbackIso L f g).hom.app
+        ((LooseArrow.looseHomToFiber c d).obj mx))
   let X₀ : Functor.Fiber (PseudoDoubleCategory.srcTgt D) (c, d) :=
     (LooseArrow.looseHomToFiber c d).obj mx
-  have hnat_comp := (restrictCompNatIso' h f hf' hf k g kg' kg).hom.naturality
-    (eqToHom (fiberToLooseHom_looseHomToFiber_obj mx))
+  have hnat_comp := (restrictCompNatIso h f k g hf' hf kg' kg).hom.naturality
+    (eqToHom (by simp : (LooseArrow.fiberToLooseHom c d).obj
+      ((LooseArrow.looseHomToFiber c d).obj mx) = mx))
   have hend : (LooseArrow.fiberToLooseHom a' b').obj (((cleavage D).pullback
         (CategoryTheory.Prod.mkHom h k)).obj (((cleavage D).pullback
         (CategoryTheory.Prod.mkHom f g)).obj X₀)) =
       (restrictFunctor h k).obj ((restrictFunctor f g).obj
         ((LooseArrow.fiberToLooseHom c d).obj X₀)) := by
-    conv_lhs =>
-      dsimp only [Functor.Cleavage.pullback_obj, cleavage, X₀]
-      rw [fiberToLooseHom_looseHomToFiber_obj, fiberToLooseHom_looseHomToFiber_obj]
+    rw [cleavage_pullback_obj, cleavage_pullback_obj]
     rfl
   have hmid : (eqToIso (cleavage_pullback_comp_fiberToLooseHom hf' kg')).hom.app X₀ ≫
-        (restrictCompNatIso' h f hf' hf k g kg' kg).hom.app
+        (restrictCompNatIso h f k g hf' hf kg' kg).hom.app
           ((LooseArrow.fiberToLooseHom c d).obj X₀) =
-      eqToHom (cleavage_pullback_obj_mk_func hf' kg' mx) ≫
-        (restrictCompNatIso' h f hf' hf k g kg' kg).hom.app mx ≫
+      eqToHom (cleavage_pullback_obj_mk hf' kg' mx) ≫
+        (restrictCompNatIso h f k g hf' hf kg' kg).hom.app mx ≫
         eqToHom ((pullback_comp_obj_eq h f k g mx).trans hend) := by
     rw [← cancel_mono ((restrictFunctor f g ⋙ restrictFunctor h k).map
-      (eqToHom (fiberToLooseHom_looseHomToFiber_obj mx)))]
+      (eqToHom (by simp : (LooseArrow.fiberToLooseHom c d).obj
+      ((LooseArrow.looseHomToFiber c d).obj mx) = mx)))]
     dsimp only [X₀]
     simp only [eqToIso.hom, eqToHom_app, Category.assoc]
     rw [← hnat_comp]
@@ -621,22 +643,99 @@ theorem fiberPullbackIso_hom_app_comp
   rw [hmid, Functor.map_comp]
   exact fiberPullbackIso_hom_app_comp_end L h f hf' hf k g kg' kg mx hend
 
-/-- For any cleavage `L` of `srcTgt D`, the canonical strong transformation from the
-pseudofunctor of fibers `L.pseudofunctor` to `restrictPseudofunctor D`. -/
+/-- Restriction with its loose hom-categories lifted into the universes of the fibers of
+`srcTgt D`. This permits comparison even when the tight universes exceed the loose ones. -/
+-- Exposed so the component functors and their lifted endpoints can be used in the comparison.
 @[expose]
+noncomputable def restrictPseudofunctorLift (D : Type u) [Category.{v} D]
+    [PseudoDoubleCategory.{u, v, w, x} D] [IsEquipment D] :
+    LocallyDiscrete (D × D)ᵒᵖ ⥤ᵖ Cat.{max v x, max u w} :=
+  let obj (p : (D × D)ᵒᵖ) : Cat.{max v x, max u w} :=
+    Cat.of (ULiftHom.{v} (ULift.{u} (LooseHom p.unop.1 p.unop.2)))
+  let map {p q : (D × D)ᵒᵖ} (fg : p ⟶ q) : obj p ⥤ obj q :=
+    { obj n := ULiftHom.objUp.{max u w, v} ⟨(restrictFunctor fg.unop.1 fg.unop.2).obj
+        (ULift.down (ULiftHom.objDown.{max u w, v} n))⟩
+      map α := ⟨(restrictFunctor fg.unop.1 fg.unop.2).map α.down⟩
+      map_id n := ULift.ext ((restrictFunctor fg.unop.1 fg.unop.2).map_id (ULift.down
+        (ULiftHom.objDown.{max u w, v} n)))
+      map_comp α β := ULift.ext ((restrictFunctor fg.unop.1 fg.unop.2).map_comp α.down β.down) }
+  let mapId (p : (D × D)ᵒᵖ) : map (𝟙 p) ≅ 𝟭 (obj p) :=
+    NatIso.ofComponents (fun n ↦ (ULiftHomULiftCategory.equiv.{v, u} _).functor.mapIso
+      ((restrictIdIso p.unop.1 p.unop.2).app (ULift.down (ULiftHom.objDown.{max u w, v} n))))
+      (fun α ↦ ULift.ext ((restrictIdIso p.unop.1 p.unop.2).hom.naturality α.down))
+  let mapComp {p q r : (D × D)ᵒᵖ} (fg : p ⟶ q) (hk : q ⟶ r)
+      (comp : p ⟶ r) (hc : fg ≫ hk = comp) : map comp ≅ map fg ⋙ map hk :=
+    NatIso.ofComponents (fun n ↦ (ULiftHomULiftCategory.equiv.{v, u} _).functor.mapIso
+      ((restrictCompNatIso hk.unop.1 fg.unop.1 hk.unop.2 fg.unop.2
+        comp.unop.1 (congrArg (fun t ↦ t.unop.1) hc)
+        comp.unop.2 (congrArg (fun t ↦ t.unop.2) hc)).app (ULift.down (ULiftHom.objDown.{max u w,
+          v} n))))
+      (fun α ↦ ULift.ext ((restrictCompNatIso hk.unop.1 fg.unop.1 hk.unop.2 fg.unop.2
+        comp.unop.1 (congrArg (fun t ↦ t.unop.1) hc)
+        comp.unop.2 (congrArg (fun t ↦ t.unop.2) hc)).hom.naturality α.down))
+  LocallyDiscrete.mkCatPseudofunctor map mapId mapComp
+    (fun _ _ _ _ _ _ hfg hgh hfgh hfgh' n ↦ ULift.ext
+      (restrictCompNatIso_assoc _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+        (congrArg (fun k ↦ k.unop.2) hfg) (congrArg (fun k ↦ k.unop.2) hgh)
+        (congrArg (fun k ↦ k.unop.2) hfgh) (congrArg (fun k ↦ k.unop.2) hfgh') (ULift.down
+          (ULiftHom.objDown.{max u w, v} n))))
+    (fun _ hf n ↦ ULift.ext
+      (restrictCompNatIso_left_unitality _ (congrArg (fun k ↦ k.unop.1) hf)
+        _ (congrArg (fun k ↦ k.unop.2) hf) (ULift.down (ULiftHom.objDown.{max u w, v} n))))
+    (fun _ hf n ↦ ULift.ext
+      (restrictCompNatIso_right_unitality _ (congrArg (fun k ↦ k.unop.1) hf)
+        _ (congrArg (fun k ↦ k.unop.2) hf) (ULift.down (ULiftHom.objDown.{max u w, v} n))))
+
+/-- The lifted restriction pseudofunctor takes values in lifted loose hom-categories. -/
+@[simp]
+theorem restrictPseudofunctorLift_obj (S : LocallyDiscrete (D × D)ᵒᵖ) :
+    (restrictPseudofunctorLift D).obj S =
+      Cat.of (ULiftHom.{v} (ULift.{u} (LooseHom S.as.unop.1 S.as.unop.2))) := (rfl)
+
+/-- The object action of lifted restriction is the lift of the original restriction. -/
+@[simp]
+theorem restrictPseudofunctorLift_map_obj {S T : LocallyDiscrete (D × D)ᵒᵖ} (f : S ⟶ T)
+    (n : ULiftHom.{v} (ULift.{u} (LooseHom S.as.unop.1 S.as.unop.2))) :
+    ((restrictPseudofunctorLift D).map f).toFunctor.obj n =
+      ULiftHom.objUp.{max u w, v} ⟨(restrictFunctor f.as.unop.1 f.as.unop.2).obj
+        (ULift.down (ULiftHom.objDown.{max u w, v} n))⟩ := (rfl)
+
+/-- The morphism action of lifted restriction is the lift of the original restriction map. -/
+@[simp]
+theorem restrictPseudofunctorLift_map_map {S T : LocallyDiscrete (D × D)ᵒᵖ} (f : S ⟶ T)
+    {m n : ULiftHom.{v} (ULift.{u} (LooseHom S.as.unop.1 S.as.unop.2))} (α : m ⟶ n) :
+    ((restrictPseudofunctorLift D).map f).toFunctor.map α =
+      ⟨(restrictFunctor f.as.unop.1 f.as.unop.2).map α.down⟩ := (rfl)
+
+private noncomputable def fiberPullbackIsoLift
+    (L : (PseudoDoubleCategory.srcTgt.{u, v, w, x} D).Cleavage)
+    {a b c d : D} (f : a ⟶ c) (g : b ⟶ d) :
+    L.pullback (CategoryTheory.Prod.mkHom f g) ⋙ LooseArrow.fiberToLooseHom a b ⋙
+        (ULiftHomULiftCategory.equiv.{v, u} _).functor ≅
+      (LooseArrow.fiberToLooseHom c d ⋙ (ULiftHomULiftCategory.equiv.{v, u} _).functor) ⋙
+        ((restrictPseudofunctorLift D).map (CategoryTheory.Prod.mkHom f g).op.toLoc).toFunctor :=
+  NatIso.ofComponents (fun X ↦ (ULiftHomULiftCategory.equiv.{v, u} _).functor.mapIso
+    ((fiberPullbackIso L f g).app X))
+    (fun φ ↦ ULift.ext ((fiberPullbackIso L f g).hom.naturality φ))
+
+/-- For any cleavage of `srcTgt D`, the strong comparison from the pseudofunctor of fibers
+to restriction, with the loose hom-categories lifted to the fibers' universes. -/
 noncomputable def fiberPseudofunctorStrongTrans
-    {D : Type u} [Category.{v} D] [PseudoDoubleCategory.{u, v, max u w, max v x} D] [IsEquipment D]
-    (L : (PseudoDoubleCategory.srcTgt.{u, v, max u w, max v x} D).Cleavage) :
-    L.pseudofunctor ⟶ restrictPseudofunctor.{u, v, max u w, max v x} D where
-  app S := (LooseArrow.fiberToLooseHom S.as.unop.1 S.as.unop.2).toCatHom
-  naturality f := Cat.Hom.isoMk (fiberPullbackIso L f.as.unop.1 f.as.unop.2)
+    (L : (PseudoDoubleCategory.srcTgt.{u, v, w, x} D).Cleavage) :
+    L.pseudofunctor ⟶ restrictPseudofunctorLift D where
+  app S := (LooseArrow.fiberToLooseHom S.as.unop.1 S.as.unop.2 ⋙
+    (ULiftHomULiftCategory.equiv.{v, u} _).functor).toCatHom
+  naturality f := Cat.Hom.isoMk (fiberPullbackIsoLift L f.as.unop.1 f.as.unop.2)
   naturality_naturality η :=
     Pseudofunctor.naturality_naturality_of_locallyDiscrete L.pseudofunctor
-      (restrictPseudofunctor D)
-      (fun S ↦ (LooseArrow.fiberToLooseHom S.as.unop.1 S.as.unop.2).toCatHom)
-      (fun f ↦ Cat.Hom.isoMk (fiberPullbackIso L f.as.unop.1 f.as.unop.2)) η
+      (restrictPseudofunctorLift D)
+      (fun S ↦ (LooseArrow.fiberToLooseHom S.as.unop.1 S.as.unop.2 ⋙
+        (ULiftHomULiftCategory.equiv.{v, u} _).functor).toCatHom)
+      (fun f ↦ Cat.Hom.isoMk (fiberPullbackIsoLift L f.as.unop.1 f.as.unop.2)) η
+  -- At a fiber object, the Cat wrappers reduce to components and identities. Reducing once
+  -- also exposes the ULiftHom morphism, so ULift.ext reduces coherence to the unlifted law.
   naturality_id S := by
-    refine Cat.Hom₂.ext (NatTrans.ext (funext fun X ↦ ?_))
+    refine Cat.Hom₂.ext (NatTrans.ext (funext fun X ↦ ULift.ext ?_))
     change (fiberPullbackIso L (𝟙 S.as.unop.1) (𝟙 S.as.unop.2)).hom.app X ≫
         (restrictIdIso S.as.unop.1 S.as.unop.2).hom.app
           ((LooseArrow.fiberToLooseHom S.as.unop.1 S.as.unop.2).obj X) =
@@ -645,38 +744,51 @@ noncomputable def fiberPseudofunctorStrongTrans
     rw [Category.comp_id, Category.comp_id]
     exact fiberPullbackIso_hom_app_id L S.as.unop.1 S.as.unop.2 X
   naturality_comp f g := by
-    refine Cat.Hom₂.ext (NatTrans.ext (funext fun X ↦ ?_))
+    refine Cat.Hom₂.ext (NatTrans.ext (funext fun X ↦ ULift.ext ?_))
     change (fiberPullbackIso L (f ≫ g).as.unop.1 (f ≫ g).as.unop.2).hom.app X ≫
-        (restrictCompNatIso' g.as.unop.1 f.as.unop.1 (f ≫ g).as.unop.1
-            (congrArg (fun k ↦ k.as.unop.1) (rfl : f ≫ g = f ≫ g))
-            g.as.unop.2 f.as.unop.2 (f ≫ g).as.unop.2
-            (congrArg (fun k ↦ k.as.unop.2) (rfl : f ≫ g = f ≫ g))).hom.app
+        (restrictCompNatIso g.as.unop.1 f.as.unop.1 g.as.unop.2 f.as.unop.2
+          (f ≫ g).as.unop.1 rfl (f ≫ g).as.unop.2 rfl).hom.app
           ((LooseArrow.fiberToLooseHom _ _).obj X) =
       (LooseArrow.fiberToLooseHom _ _).map
-          ((L.pullbackComp' g.as.unop f.as.unop _
-            (rfl : g.as.unop ≫ f.as.unop = (f ≫ g).as.unop)).hom.app X) ≫
-        𝟙 _ ≫
-          (fiberPullbackIso L g.as.unop.1 g.as.unop.2).hom.app
-            ((L.pullback f.as.unop).obj X) ≫
-            𝟙 _ ≫
-              (restrictFunctor g.as.unop.1 g.as.unop.2).map
-                ((fiberPullbackIso L f.as.unop.1 f.as.unop.2).hom.app X) ≫ 𝟙 _
+          ((L.pullbackComp' g.as.unop f.as.unop _ rfl).hom.app X) ≫ 𝟙 _ ≫
+        (fiberPullbackIso L g.as.unop.1 g.as.unop.2).hom.app
+          ((L.pullback f.as.unop).obj X) ≫ 𝟙 _ ≫
+        (restrictFunctor g.as.unop.1 g.as.unop.2).map
+          ((fiberPullbackIso L f.as.unop.1 f.as.unop.2).hom.app X) ≫ 𝟙 _
     rw [Category.id_comp, Category.id_comp, Category.comp_id]
-    exact fiberPullbackIso_hom_app_comp L g.as.unop.1 f.as.unop.1 (f ≫ g).as.unop.1
-      (congrArg (fun k ↦ k.as.unop.1) (rfl : f ≫ g = f ≫ g))
-      g.as.unop.2 f.as.unop.2 (f ≫ g).as.unop.2
-      (congrArg (fun k ↦ k.as.unop.2) (rfl : f ≫ g = f ≫ g)) X
+    exact fiberPullbackIso_hom_app_comp L g.as.unop.1 f.as.unop.1 (f ≫ g).as.unop.1 rfl
+      g.as.unop.2 f.as.unop.2 (f ≫ g).as.unop.2 rfl X
 
-/-- The pseudofunctor of fibers of `PseudoDoubleCategory.srcTgt D` is equivalent in `Cat`-valued
-pseudofunctors to `IsEquipment.restrictPseudofunctor D`. -/
+/-- The component of the fiber comparison is the fiber equivalence followed by universe lift. -/
+@[simp]
+theorem fiberPseudofunctorStrongTrans_app
+    (L : (PseudoDoubleCategory.srcTgt.{u, v, w, x} D).Cleavage)
+    (S : LocallyDiscrete (D × D)ᵒᵖ) :
+    (fiberPseudofunctorStrongTrans L).app S =
+      (LooseArrow.fiberToLooseHom S.as.unop.1 S.as.unop.2 ⋙
+        (ULiftHomULiftCategory.equiv.{v, u} _).functor).toCatHom := by rfl
+
+/-- The naturality component of the fiber comparison is the lifted component of
+`fiberPullbackIso`. Heterogeneous equality avoids exposing the transformation's component data. -/
+@[simp]
+theorem fiberPseudofunctorStrongTrans_naturality_hom
+    (L : (PseudoDoubleCategory.srcTgt.{u, v, w, x} D).Cleavage)
+    {S T : LocallyDiscrete (D × D)ᵒᵖ} (f : S ⟶ T)
+    (X : Functor.Fiber (PseudoDoubleCategory.srcTgt D) S.as.unop) :
+    ((fiberPseudofunctorStrongTrans L).naturality f).hom.toNatTrans.app X ≍
+      (ULiftHomULiftCategory.equiv.{v, u} (LooseHom T.as.unop.1 T.as.unop.2)).functor.map
+        ((fiberPullbackIso L f.as.unop.1 f.as.unop.2).hom.app X) := by rfl
+
+/-- The pseudofunctor of fibers of `srcTgt D` is equivalent to restriction on the lifted
+loose hom-categories, without any inequality between the tight and loose universes. -/
 noncomputable def fiberPseudofunctorEquivalence
-    {D : Type u} [Category.{v} D] [PseudoDoubleCategory.{u, v, max u w, max v x} D] [IsEquipment D]
-    (L : (PseudoDoubleCategory.srcTgt.{u, v, max u w, max v x} D).Cleavage) :
-    Bicategory.Equivalence L.pseudofunctor (restrictPseudofunctor.{u, v, max u w, max v x} D) :=
+    (L : (PseudoDoubleCategory.srcTgt.{u, v, w, x} D).Cleavage) :
+    Bicategory.Equivalence L.pseudofunctor (restrictPseudofunctorLift D) :=
   have : ∀ S, ((fiberPseudofunctorStrongTrans L).app S).toFunctor.IsEquivalence := fun S ↦ by
-    dsimp only [fiberPseudofunctorStrongTrans, Functor.toCatHom_toFunctor]
-    rw [← LooseArrow.fiberEquivLooseHom_functor]
-    exact (LooseArrow.fiberEquivLooseHom S.as.unop.1 S.as.unop.2).isEquivalence_functor
+    rw [fiberPseudofunctorStrongTrans_app, Functor.toCatHom_toFunctor,
+      ← LooseArrow.fiberEquivLooseHom_functor]
+    exact ((LooseArrow.fiberEquivLooseHom S.as.unop.1 S.as.unop.2).trans
+      (ULiftHomULiftCategory.equiv.{v, u} _)).isEquivalence_functor
   Pseudofunctor.StrongTrans.equivalenceOfIsEquivalence (fiberPseudofunctorStrongTrans L)
 
 end Fibers

@@ -730,7 +730,7 @@ theorem restrict_eq_bicompl {X Y Z W : RelDbl.{u}} (f : X ⟶ Z) (S : LooseHom Z
 
 /-- In `RelDbl.{u}`, general equipment extension reduces to `Relation.Map`. -/
 @[simp]
-theorem extend_eq_map {X Y Z W : RelDbl.{u}} (f : X ⟶ Z) (R : LooseHom X Y) (g : Y ⟶ W) :
+theorem extend_eq_relationMap {X Y Z W : RelDbl.{u}} (f : X ⟶ Z) (R : LooseHom X Y) (g : Y ⟶ W) :
     IsEquipment.extend f R g = Relation.Map R f g := by
   dsimp only [IsEquipment.extend]
   rw [conjointChoose_loose, companionChoose_loose, converseGraphRel_looseComp_looseComp_graphRel]
@@ -746,7 +746,7 @@ theorem restrictFunctor_eq_restrictRelFunctor {X Y Z W : RelDbl.{u}} (f : X ⟶ 
 nose. -/
 theorem extendFunctor_eq_extendRelFunctor {X Y Z W : RelDbl.{u}} (f : X ⟶ Z) (g : Y ⟶ W) :
     IsEquipment.extendFunctor f g = extendRelFunctor f g := by
-  refine CategoryTheory.Functor.ext (fun R => extend_eq_map f R g) (fun {R₁ R₂} α => ?_)
+  refine CategoryTheory.Functor.ext (fun R => extend_eq_relationMap f R g) (fun {R₁ R₂} α => ?_)
   exact IsFlat.subsingleton_cell.elim _ _
 
 /-! ### Tight 2-cells and duality -/
