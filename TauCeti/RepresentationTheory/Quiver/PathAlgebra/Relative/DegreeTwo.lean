@@ -67,8 +67,7 @@ private theorem gen_mem_grade_one (x : V) :
   rw [map_smul, map_smul, pathAlgebraEquiv_ι]
   exact (grade k Q 1).smul_mem _ (ofArrow_mem_grade_one a.2.2)
 
-/-- Degree-two path multiplication, with the balanced tensor square as its domain. -/
-def degreeTwoPath : T →ₗ[k] grade k Q 2 := by
+private def degreeTwoPath : T →ₗ[k] grade k Q 2 := by
   let m := (pathAlgebraEquiv k Q).toLinearMap.comp (RelativeTensorAlgebra.ι₂ k S V)
   apply m.codRestrict
   intro z
@@ -79,18 +78,6 @@ def degreeTwoPath : T →ₗ[k] grade k Q 2 := by
     exact grade_mul_grade_le (k := k) (Q := Q) 1 1 (Submodule.mul_mem_mul (gen_mem_grade_one k Q x)
       (gen_mem_grade_one k Q y))
   | ha x y hx hy => rw [map_add]; exact Submodule.add_mem _ hx hy
-
-/-- Forgetting the degree-two membership recovers the image in the path algebra. -/
-theorem degreeTwoPath_coe (z : T) :
-    (degreeTwoPath k Q z : P) = pathAlgebraEquiv k Q (RelativeTensorAlgebra.ι₂ k S V z) :=
-  (rfl)
-
-/-- The path multiplication map sends a pure arrow tensor to their product. -/
-@[simp]
-theorem degreeTwoPath_tmul (a b : J) :
-    (degreeTwoPath k Q (tm (vOf a) (vOf b)) : P) = ofArrow a.2.2 * ofArrow b.2.2 := by
-  rw [degreeTwoPath_coe, RelativeTensorAlgebra.ι₂_tmul_eq_mul, map_mul, pathAlgebraEquiv_ι,
-    pathAlgebraEquiv_ι]
 
 omit [Finite Q] [Finite (Σ a b : Q, a ⟶ b)] in
 /-- Balancing annihilates every noncomposable pair of arrows. -/
@@ -123,12 +110,6 @@ private theorem splitPath_cons_cons {i j l : Q} (a : i ⟶ j) (b : j ⟶ l)
 private def splitLinear : grade k Q 2 →ₗ[k] T :=
   (gradeBasis k Q 2).constr k fun p ↦ splitPath k Q p.val.2.2 p.property
 
-private theorem degreeTwoPath_composable {i j l : Q} (a : i ⟶ j) (b : j ⟶ l) :
-    degreeTwoPath k Q (tm (vOf ⟨j, l, b⟩) (vOf ⟨i, j, a⟩)) =
-      gradeBasis k Q 2 ⟨⟨i, l, a.toPath.cons b⟩, rfl⟩ := by
-  apply Subtype.ext
-  rw [degreeTwoPath_tmul, coe_gradeBasis_apply, ofArrow_eq_ofPath a, ofArrow_mul_ofPath]
-
 private theorem degreeTwo_split (p : {p : Quiver.TotalPath Q // p.2.2.length = 2}) :
     degreeTwoPath k Q (splitPath k Q p.val.2.2 p.property) = gradeBasis k Q 2 p := by
   obtain ⟨⟨i, j, path⟩, hp⟩ := p
@@ -140,8 +121,13 @@ private theorem degreeTwo_split (p : {p : Quiver.TotalPath Q // p.2.2.length = 2
     | cons path a =>
       cases path with
       | nil =>
-        exact (congrArg (degreeTwoPath k Q) (splitPath_cons_cons k Q a b hp)).trans
-          (degreeTwoPath_composable k Q a b)
+        refine (congrArg (degreeTwoPath k Q) (splitPath_cons_cons k Q a b hp)).trans ?_
+        apply Subtype.ext
+        -- Unfold the codomain restriction to compute the product in the path algebra.
+        change pathAlgebraEquiv k Q (RelativeTensorAlgebra.ι₂ k S V _) = _
+        rw [RelativeTensorAlgebra.ι₂_tmul_eq_mul, map_mul, pathAlgebraEquiv_ι,
+          pathAlgebraEquiv_ι, coe_gradeBasis_apply, ofArrow_eq_ofPath a, ofArrow_mul_ofPath]
+        rfl
       | cons path c => simp at hp
 
 private theorem split_degreeTwo_arrow (a b : J) :
@@ -150,7 +136,10 @@ private theorem split_degreeTwo_arrow (a b : J) :
   obtain ⟨l, m, b⟩ := b
   by_cases h : m = i
   · subst m
-    rw [degreeTwoPath_composable, splitLinear, Module.Basis.constr_basis, splitPath_cons_cons]
+    let p : {p : Quiver.TotalPath Q // p.2.2.length = 2} :=
+      ⟨⟨l, j, b.toPath.cons a⟩, rfl⟩
+    rw [← splitPath_cons_cons k Q b a p.property, degreeTwo_split k Q p, splitLinear,
+      Module.Basis.constr_basis]
   · rw [tmul_arrow_eq_zero _ _ _ _ h, map_zero, map_zero]
 
 /-- Degree two of the native path algebra is the balanced square of the arrow bimodule. -/
@@ -164,26 +153,30 @@ def degreeTwoPathEquiv : T ≃ₗ[k] grade k Q 2 := by
     intro a b
     rw [LinearMap.comp_apply, LinearMap.id_apply, split_degreeTwo_arrow]
 
-/-- The forward map of the equivalence is path multiplication. -/
-theorem degreeTwoPathEquiv_apply (z : T) : degreeTwoPathEquiv k Q z = degreeTwoPath k Q z :=
+/-- Forgetting the degree-two membership recovers the image in the path algebra. -/
+theorem coe_degreeTwoPathEquiv_apply (z : T) :
+    (degreeTwoPathEquiv k Q z : P) = pathAlgebraEquiv k Q (RelativeTensorAlgebra.ι₂ k S V z) :=
   (rfl)
 
 /-- The equivalence sends a pure arrow tensor to the product of its arrows. -/
 @[simp] theorem degreeTwoPathEquiv_tmul (a b : J) :
-    (degreeTwoPathEquiv k Q (tm (vOf a) (vOf b)) : P) = ofArrow a.2.2 * ofArrow b.2.2 :=
-  degreeTwoPath_tmul k Q a b
+    (degreeTwoPathEquiv k Q (tm (vOf a) (vOf b)) : P) = ofArrow a.2.2 * ofArrow b.2.2 := by
+  rw [coe_degreeTwoPathEquiv_apply, RelativeTensorAlgebra.ι₂_tmul_eq_mul, map_mul,
+    pathAlgebraEquiv_ι, pathAlgebraEquiv_ι]
 
 /-- A composable pure arrow tensor maps to the corresponding length-two basis path. -/
 @[simp] theorem degreeTwoPathEquiv_tmul_composable {i j l : Q} (a : i ⟶ j) (b : j ⟶ l) :
     degreeTwoPathEquiv k Q (tm (vOf ⟨j, l, b⟩) (vOf ⟨i, j, a⟩)) =
-      gradeBasis k Q 2 ⟨⟨i, l, a.toPath.cons b⟩, rfl⟩ :=
-  degreeTwoPath_composable k Q a b
+      gradeBasis k Q 2 ⟨⟨i, l, a.toPath.cons b⟩, rfl⟩ := by
+  have h := degreeTwo_split k Q ⟨⟨i, l, a.toPath.cons b⟩, rfl⟩
+  rw [splitPath_cons_cons] at h
+  exact h
 
 /-- The inverse sends a length-two basis path to its outer arrow tensored with its inner arrow. -/
 @[simp] theorem degreeTwoPathEquiv_symm_gradeBasis {i j l : Q} (a : i ⟶ j) (b : j ⟶ l) :
     (degreeTwoPathEquiv k Q).symm (gradeBasis k Q 2 ⟨⟨i, l, a.toPath.cons b⟩, rfl⟩) =
       tm (vOf ⟨j, l, b⟩) (vOf ⟨i, j, a⟩) := by
   apply (degreeTwoPathEquiv k Q).injective
-  rw [LinearEquiv.apply_symm_apply, degreeTwoPathEquiv_apply, degreeTwoPath_composable]
+  rw [LinearEquiv.apply_symm_apply, degreeTwoPathEquiv_tmul_composable]
 
 end TauCeti.PathAlgebra.ArrowBimodule

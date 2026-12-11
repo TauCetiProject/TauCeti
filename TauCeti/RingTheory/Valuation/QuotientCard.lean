@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.LocalRing.ResidueField.Defs
 public import Mathlib.RingTheory.Valuation.ValuationSubring
 import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 import TauCeti.RingTheory.Ideal.Quotient.Regular
+import TauCeti.RingTheory.LocalRing.MaximalIdeal.Generator
 import TauCeti.RingTheory.Valuation.PrincipalMaximalIdeal
 
 /-!
@@ -29,6 +30,15 @@ between the p-rank `d`, defined by `Nat.card (O ⧸ (p)) = p ^ d`, the ramificat
 the residue degree `f`, with `Nat.card k = p ^ f`; the converse direction says that finite `e`
 and finite `k` give a finite p-rank.
 
+For an extension, let `f : K →+* L` be a homomorphism of fields and `w` a valuation on `L` with
+restriction `w.comap f` to `K`, and let `ϖ` generate the maximal ideal of the valuation ring of
+`w.comap f`. Write `i` for the number of values of `w` in `[w (f ϖ), 1)`, the ramification index
+of `ϖ` in `L`. If `i` is finite, the value `w (f ϖ)` is `w ϖL ^ i` for a generator `ϖL` of the
+maximal ideal of the valuation ring of `w`, and when `w.comap f` also takes finitely many values in
+`[w (f a), 1)`, the number of values of `w` there is `i` times the number of values of
+`w.comap f` there. For `a = p` this is `e_L = i · e_K`, and with `r` the residue degree of the
+extension it gives `d_L = i · r · d_K` for the p-ranks.
+
 ## Main results
 
 * `Valuation.finite_range_inter_Ico_of_finite_quotient`: if `O ⧸ (a)` is finite, `v` takes
@@ -41,11 +51,21 @@ and finite `k` give a finite p-rank.
   exactly when `k` is finite and `e` is finite.
 * `Valuation.ncard_range_inter_Ico_mul_eq_of_natCard_quotient_eq_pow`: if
   `Nat.card (O ⧸ (a)) = q ^ d` and `Nat.card k = q ^ f` with `1 < q`, then `e * f = d`.
+* `Valuation.ncard_range_inter_Ico_mul_ncard_range_comap_inter_Ico`: in an extension, for
+  nonzero `a` with `i` and `e_K(a)` finite, `e_L(a) = i * e_K(a)`;
+  `Valuation.ncard_range_comap_inter_Ico_dvd`: for nonzero `a` with `e_L(a)` finite, `e_K(a)`
+  divides `e_L(a)`.
+* `Valuation.natCard_quotient_span_singleton_eq_natCard_comap_pow`: for nonzero `a` with `i` and
+  `e_K(a)` finite, if the residue field of `L` has `Nat.card k ^ r` elements, then
+  `Nat.card (O_L ⧸ (a)) = Nat.card (O ⧸ (a)) ^ (i * r)`.
+* `Valuation.finite_quotient_span_singleton_iff_of_comap`: for a nonzero nonunit `a` such that
+  `w.comap f` takes finitely many values in `[w (f a), 1)`, `O_L ⧸ (a)` is finite exactly when the
+  residue field of `L` and `i` are finite.
 
 ## References
 
 * A. Prestel and P. Roquette, *Formally p-adic fields*, Lecture Notes in Mathematics 1050,
-  Springer, 1984, §2 (p.15).
+  Springer, 1984, §2 (p.15) and Lemma 2.7 (p.24).
 -/
 
 public section
@@ -121,26 +141,16 @@ theorem natCard_quotient_span_singleton (ha0 : a ≠ 0)
     have ham : a ∈ maximalIdeal v.valuationSubring := (mem_maximalIdeal a).2 ha
     rw [hϖ, Ideal.span_singleton_eq_bot.2 rfl, Ideal.mem_bot] at ham
     exact ha0 ham
-  have h0 : 0 < v (ϖ : K) := v.pos_iff.2 (by exact_mod_cast hϖ0)
-  have h1 : v (ϖ : K) < 1 := v.map_lt_one_of_maximalIdeal_eq_span hϖ
-  have hinj : Function.Injective fun j : ℕ ↦ v (ϖ : K) ^ (j + 1) :=
-    (pow_right_strictAnti₀ h0 h1).injective.comp (add_left_injective 1)
-  -- Some power of `ϖ` has value below `v a`: otherwise all `v ϖ ^ (n + 1)` lie in `[v a, 1)`.
-  obtain ⟨n, hn⟩ : ∃ n : ℕ, v (ϖ : K) ^ n < v (a : K) := by
-    by_contra! h
-    refine Set.Infinite.mono ?_ (Set.infinite_range_of_injective hinj) hS
-    rintro _ ⟨j, rfl⟩
-    exact ⟨⟨(ϖ : K) ^ (j + 1), map_pow v _ _⟩, h _, pow_lt_one₀ h0.le h1 (by lia)⟩
-  obtain ⟨e, -, he⟩ := v.exists_pow_eq_of_pow_lt_of_le_one hϖ n hn a.property
-  have hspan : Ideal.span {a} = Ideal.span {ϖ ^ e} := by
+  have he := v.map_eq_pow_ncard_range_inter_Ico hϖ (by exact_mod_cast hϖ0) a.property hS
+  have hspan : Ideal.span {a} =
+      Ideal.span {ϖ ^ (Set.range v ∩ Set.Ico (v (a : K)) 1).ncard} := by
     apply le_antisymm <;> rw [Ideal.span_singleton_le_span_singleton] <;> apply hint.dvd_of_le <;>
-      simp [he]
+      simp [← he]
   have hres : (v.valuationSubring ⧸ Ideal.span {ϖ}) ≃+* ResidueField v.valuationSubring :=
     (Ideal.quotEquivOfEq (hϖ.symm.trans ker_residue.symm)).trans
       (RingHom.quotientKerEquivOfSurjective residue_surjective)
   rw [hspan, Ideal.natCard_quotient_span_singleton_pow (mem_nonZeroDivisors_of_ne_zero hϖ0),
-    Nat.card_congr hres.toEquiv, ← he, ← Nat.card_coe_set_eq,
-    v.natCard_range_inter_Ico_pow hϖ (by exact_mod_cast hϖ0)]
+    Nat.card_congr hres.toEquiv]
 
 /-- For a nonzero nonunit `a` of the valuation ring `O` of `v`, the quotient `O ⧸ (a)` is finite
 exactly when the residue field is finite and `v` takes only finitely many values in `[v a, 1)`. -/
@@ -169,5 +179,178 @@ theorem ncard_range_inter_Ico_mul_eq_of_natCard_quotient_eq_pow (ha0 : a ≠ 0) 
   rw [v.natCard_quotient_span_singleton ha0 v.finite_range_inter_Ico_of_finite_quotient, hf,
     ← pow_mul, mul_comm] at hd
   exact Nat.pow_right_injective hq hd
+
+section Comap
+
+/-! ### Extensions
+
+Let `f : K →+* L` be a homomorphism of fields and `w` a valuation on `L`, restricting to
+`w.comap f` on `K`. For `a` in the valuation ring of `w.comap f`, the values of `w.comap f` in
+`[w (f a), 1)` are among those of `w`. If `ϖ` generates the maximal ideal of the valuation ring
+of `w.comap f`, the number `i` of values of `w` in `[w (f ϖ), 1)` is the ramification index of `ϖ`
+in `L`, and the numbers of values in `[w (f a), 1)` on the two sides differ by the factor `i`. -/
+
+variable {L : Type*} [Field L] (w : Valuation L Γ₀) (f : K →+* L)
+
+/-- The values of `w.comap f` in `[w (f a), 1)` are among the values of `w` in that interval. -/
+theorem range_comap_inter_Ico_subset (a : K) :
+    Set.range (w.comap f) ∩ Set.Ico (w.comap f a) 1 ⊆ Set.range w ∩ Set.Ico (w (f a)) 1 := by
+  rintro _ ⟨⟨x, rfl⟩, hx⟩
+  exact ⟨⟨f x, (comap_apply f w x).symm⟩, hx⟩
+
+variable {w f} {ϖ : (w.comap f).valuationSubring}
+
+/-- If `ϖ` generates the maximal ideal of the valuation ring of `w.comap f`, `a ≠ 0` is not a unit
+there, and `w` and `w.comap f` take finitely many values in `[w (f ϖ), 1)` and `[w (f a), 1)`
+respectively, then the maximal ideal of the valuation ring of `w` is generated by some `ϖL ≠ 0`
+and `w (f a) = w ϖL ^ (i * e)`, where `i` and `e` are the numbers of these values. -/
+private theorem exists_maximalIdeal_eq_span_map_eq_pow_mul
+    (hϖ : maximalIdeal (w.comap f).valuationSubring = Ideal.span {ϖ})
+    (hSϖ : (Set.range w ∩ Set.Ico (w (f ϖ)) 1).Finite) {a : (w.comap f).valuationSubring}
+    (ha0 : a ≠ 0) (ha : ¬IsUnit a)
+    (hSa : (Set.range (w.comap f) ∩ Set.Ico (w.comap f a) 1).Finite) :
+    ∃ ϖL : w.valuationSubring, maximalIdeal w.valuationSubring = Ideal.span {ϖL} ∧
+      (ϖL : L) ≠ 0 ∧ w (f a) = w ϖL ^ ((Set.range w ∩ Set.Ico (w (f ϖ)) 1).ncard *
+        (Set.range (w.comap f) ∩ Set.Ico (w.comap f a) 1).ncard) := by
+  have hdvd : ϖ ∣ a := (TauCeti.IsLocalRing.mem_maximalIdeal_iff_dvd hϖ).1
+    ((mem_maximalIdeal a).2 ha)
+  have hϖ0 : (ϖ : K) ≠ 0 := by exact_mod_cast ne_zero_of_dvd_ne_zero ha0 hdvd
+  have hϖ1 : w (f ϖ) < 1 := (w.comap f).map_lt_one_of_maximalIdeal_eq_span hϖ
+  -- The image of `ϖ` is a nonzero nonunit of the valuation ring of `w`.
+  have hb : ¬IsUnit (⟨f ϖ, (w.mem_valuationSubring_iff _).2 hϖ1.le⟩ : w.valuationSubring) := by
+    rw [(valuationSubring.integers w).isUnit_iff_valuation_eq_one,
+      ValuationSubring.algebraMap_apply]
+    exact hϖ1.ne
+  obtain ⟨ϖL, hϖL⟩ := w.exists_maximalIdeal_eq_span_of_finite_range_inter_Ico hb hSϖ
+  have hϖL0 : (ϖL : L) ≠ 0 := by
+    have hbm := (mem_maximalIdeal _).2 hb
+    rw [hϖL, Ideal.mem_span_singleton] at hbm
+    exact ne_zero_of_dvd_ne_zero ((map_ne_zero f).2 hϖ0) (map_dvd w.valuationSubring.subtype hbm)
+  refine ⟨ϖL, hϖL, hϖL0, ?_⟩
+  rw [pow_mul, ← w.map_eq_pow_ncard_range_inter_Ico hϖL hϖL0 hϖ1.le hSϖ, ← comap_apply,
+    ← comap_apply f w (ϖ : K)]
+  exact (w.comap f).map_eq_pow_ncard_range_inter_Ico hϖ hϖ0 a.property hSa
+
+/-- The value of a unit of the valuation ring of `w.comap f` under `w ∘ f` is `1`. -/
+private theorem map_eq_one_of_isUnit {a : (w.comap f).valuationSubring} (ha : IsUnit a) :
+    w (f a) = 1 := by
+  rw [← comap_apply]
+  exact (valuationSubring.integers _).one_of_isUnit ha
+
+/-- The value of a nonunit of the valuation ring of `w.comap f` under `w ∘ f` is below `1`. -/
+private theorem map_lt_one_of_not_isUnit {a : (w.comap f).valuationSubring} (ha : ¬IsUnit a) :
+    w (f a) < 1 := by
+  rw [← comap_apply]
+  exact (Valuation.mem_maximalIdeal_iff (v := w.comap f)).1 ((mem_maximalIdeal a).2 ha)
+
+/-- If `ϖ` generates the maximal ideal of the valuation ring of `w.comap f` and `a` is a nonunit
+there, then the values of `w` in `[w (f ϖ), 1)` are among those in `[w (f a), 1)`. -/
+private theorem range_inter_Ico_subset_of_not_isUnit
+    (hϖ : maximalIdeal (w.comap f).valuationSubring = Ideal.span {ϖ})
+    {a : (w.comap f).valuationSubring} (ha : ¬IsUnit a) :
+    Set.range w ∩ Set.Ico (w (f ϖ)) 1 ⊆ Set.range w ∩ Set.Ico (w (f a)) 1 := by
+  have hle := (w.comap f).map_le_of_maximalIdeal_eq_span hϖ (z := a)
+    (by rw [comap_apply]; exact map_lt_one_of_not_isUnit ha)
+  rw [comap_apply, comap_apply] at hle
+  exact Set.inter_subset_inter_right _ (Set.Ico_subset_Ico_left hle)
+
+/-- An element of the valuation ring of `w` with the same image in `L` as a nonzero element of the
+valuation ring of `w.comap f` is nonzero. -/
+private theorem ne_zero_of_coe_eq_map {a : (w.comap f).valuationSubring} (ha0 : a ≠ 0)
+    {b : w.valuationSubring} (hb : (b : L) = f a) : b ≠ 0 := by
+  rintro rfl
+  have : f a = 0 := by simpa using hb.symm
+  exact ha0 (by exact_mod_cast (map_eq_zero f).1 this)
+
+/-- If `ϖ` generates the maximal ideal of the valuation ring of `w.comap f`, and `w` and
+`w.comap f` take finitely many values in `[w (f ϖ), 1)` and `[w (f a), 1)` respectively, then
+`w` takes finitely many values in `[w (f a), 1)`. -/
+theorem finite_range_inter_Ico_of_finite_comap
+    (hϖ : maximalIdeal (w.comap f).valuationSubring = Ideal.span {ϖ})
+    (hSϖ : (Set.range w ∩ Set.Ico (w (f ϖ)) 1).Finite) {a : (w.comap f).valuationSubring}
+    (ha0 : a ≠ 0) (hSa : (Set.range (w.comap f) ∩ Set.Ico (w.comap f a) 1).Finite) :
+    (Set.range w ∩ Set.Ico (w (f a)) 1).Finite := by
+  by_cases ha : IsUnit a
+  · simp [map_eq_one_of_isUnit ha]
+  obtain ⟨ϖL, hϖL, hϖL0, he⟩ := exists_maximalIdeal_eq_span_map_eq_pow_mul hϖ hSϖ ha0 ha hSa
+  rw [he]
+  exact w.finite_range_inter_Ico_pow hϖL hϖL0 _
+
+/-- **Multiplicativity of ramification indices.** Let `ϖ` generate the maximal ideal of the
+valuation ring of `w.comap f`, and let `a ≠ 0` lie in that ring. If `w` takes finitely many values
+in `[w (f ϖ), 1)`, say `i`, and `w.comap f` takes finitely many values in `[w (f a), 1)`, say `e`,
+then `w` takes exactly `i * e` values in `[w (f a), 1)`. -/
+theorem ncard_range_inter_Ico_mul_ncard_range_comap_inter_Ico
+    (hϖ : maximalIdeal (w.comap f).valuationSubring = Ideal.span {ϖ})
+    (hSϖ : (Set.range w ∩ Set.Ico (w (f ϖ)) 1).Finite) {a : (w.comap f).valuationSubring}
+    (ha0 : a ≠ 0) (hSa : (Set.range (w.comap f) ∩ Set.Ico (w.comap f a) 1).Finite) :
+    (Set.range w ∩ Set.Ico (w (f ϖ)) 1).ncard *
+        (Set.range (w.comap f) ∩ Set.Ico (w.comap f a) 1).ncard =
+      (Set.range w ∩ Set.Ico (w (f a)) 1).ncard := by
+  by_cases ha : IsUnit a
+  · simp [map_eq_one_of_isUnit ha]
+  obtain ⟨ϖL, hϖL, hϖL0, he⟩ := exists_maximalIdeal_eq_span_map_eq_pow_mul hϖ hSϖ ha0 ha hSa
+  rw [he]
+  exact ((Nat.card_coe_set_eq _).symm.trans (w.natCard_range_inter_Ico_pow hϖL hϖL0 _)).symm
+
+/-- If `w` takes finitely many values in `[w (f a), 1)`, then the number of values of `w.comap f`
+in this interval divides the number of values of `w` there. -/
+theorem ncard_range_comap_inter_Ico_dvd {a : (w.comap f).valuationSubring} (ha0 : a ≠ 0)
+    (hS : (Set.range w ∩ Set.Ico (w (f a)) 1).Finite) :
+    (Set.range (w.comap f) ∩ Set.Ico (w.comap f a) 1).ncard ∣
+      (Set.range w ∩ Set.Ico (w (f a)) 1).ncard := by
+  have hSa := hS.subset (w.range_comap_inter_Ico_subset f a)
+  by_cases ha : IsUnit a
+  · simp [map_eq_one_of_isUnit ha]
+  obtain ⟨ϖ, hϖ⟩ := (w.comap f).exists_maximalIdeal_eq_span_of_finite_range_inter_Ico ha hSa
+  exact Dvd.intro_left _ (ncard_range_inter_Ico_mul_ncard_range_comap_inter_Ico hϖ
+    (hS.subset (range_inter_Ico_subset_of_not_isUnit hϖ ha)) ha0 hSa)
+
+/-- **The p-rank of an extension.** Let `ϖ` generate the maximal ideal of the valuation ring of
+`w.comap f`, and let `a ≠ 0` lie in that ring, with image `b` in the valuation ring of `w`.
+Suppose `w` takes finitely many values in `[w (f ϖ), 1)`, say `i`, and `w.comap f` finitely many
+values in `[w (f a), 1)`. If the residue field of `w` has `Nat.card k ^ r` elements, where `k` is
+the residue field of `w.comap f`, then the quotient of the valuation ring of `w` by `b` has
+`Nat.card (O ⧸ (a)) ^ (i * r)` elements, where `O` is the valuation ring of `w.comap f`. -/
+theorem natCard_quotient_span_singleton_eq_natCard_comap_pow
+    (hϖ : maximalIdeal (w.comap f).valuationSubring = Ideal.span {ϖ})
+    (hSϖ : (Set.range w ∩ Set.Ico (w (f ϖ)) 1).Finite) {a : (w.comap f).valuationSubring}
+    (ha0 : a ≠ 0) (hSa : (Set.range (w.comap f) ∩ Set.Ico (w.comap f a) 1).Finite)
+    {b : w.valuationSubring} (hb : (b : L) = f a) {r : ℕ}
+    (hr : Nat.card (ResidueField w.valuationSubring) =
+      Nat.card (ResidueField (w.comap f).valuationSubring) ^ r) :
+    Nat.card (w.valuationSubring ⧸ Ideal.span {b}) =
+      Nat.card ((w.comap f).valuationSubring ⧸ Ideal.span {a}) ^
+        ((Set.range w ∩ Set.Ico (w (f ϖ)) 1).ncard * r) := by
+  have hS : (Set.range w ∩ Set.Ico (w (b : L)) 1).Finite := by
+    rw [hb]
+    exact finite_range_inter_Ico_of_finite_comap hϖ hSϖ ha0 hSa
+  rw [w.natCard_quotient_span_singleton (ne_zero_of_coe_eq_map ha0 hb) hS,
+    (w.comap f).natCard_quotient_span_singleton ha0 hSa, hr, hb,
+    ← ncard_range_inter_Ico_mul_ncard_range_comap_inter_Ico hϖ hSϖ ha0 hSa]
+  ring
+
+/-- **When an extension has finite p-rank.** Let `ϖ` generate the maximal ideal of the valuation
+ring of `w.comap f`, and let `a ≠ 0` be a nonunit of that ring, with image `b` in the valuation
+ring of `w`, such that `w.comap f` takes finitely many values in `[w (f a), 1)`. Then the quotient
+of the valuation ring of `w` by `b` is finite exactly when the residue field of `w` is finite and
+`w` takes finitely many values in `[w (f ϖ), 1)`. -/
+theorem finite_quotient_span_singleton_iff_of_comap
+    (hϖ : maximalIdeal (w.comap f).valuationSubring = Ideal.span {ϖ})
+    {a : (w.comap f).valuationSubring} (ha0 : a ≠ 0) (ha : ¬IsUnit a)
+    (hSa : (Set.range (w.comap f) ∩ Set.Ico (w.comap f a) 1).Finite)
+    {b : w.valuationSubring} (hb : (b : L) = f a) :
+    Finite (w.valuationSubring ⧸ Ideal.span {b}) ↔
+      Finite (ResidueField w.valuationSubring) ∧ (Set.range w ∩ Set.Ico (w (f ϖ)) 1).Finite := by
+  have hbu : ¬IsUnit b := by
+    intro hu
+    have h1 := (valuationSubring.integers w).one_of_isUnit hu
+    rw [ValuationSubring.algebraMap_apply, hb] at h1
+    exact (map_lt_one_of_not_isUnit ha).ne h1
+  rw [w.finite_quotient_span_singleton_iff (ne_zero_of_coe_eq_map ha0 hb) hbu, hb]
+  exact and_congr_right fun _ ↦ ⟨fun hS ↦ hS.subset (range_inter_Ico_subset_of_not_isUnit hϖ ha),
+    fun hSϖ ↦ finite_range_inter_Ico_of_finite_comap hϖ hSϖ ha0 hSa⟩
+
+end Comap
 
 end Valuation

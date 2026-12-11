@@ -117,20 +117,20 @@ section FinitePaths
 
 variable [Finite Q] [∀ i j : Q, Finite (i ⟶ j)]
 
-private def pathMap : T →ₗ[k] P := (grade k Q 2).subtype.comp (degreeTwoPath k Q)
+private def pathMap : T →ₗ[k] P := (grade k Q 2).subtype.comp (degreeTwoPathEquiv k Q).toLinearMap
 
 /-- Path relations in the native path algebra, given by the images of relative relations. -/
 def pathRelations (R : RelativeQuadraticAlgebra.Relations k S V) : Submodule k P :=
-  Submodule.span k ((fun r : T ↦ (degreeTwoPath k Q r : P)) '' (R : Set T))
+  Submodule.span k ((fun r : T ↦ (degreeTwoPathEquiv k Q r : P)) '' (R : Set T))
 
 /-- The native relation space is the scalar span of the images of relative relations. -/
 theorem pathRelations_def (R : RelativeQuadraticAlgebra.Relations k S V) :
     pathRelations k Q R =
-      Submodule.span k ((fun r : T ↦ (degreeTwoPath k Q r : P)) '' (R : Set T)) := (rfl)
+      Submodule.span k ((fun r : T ↦ (degreeTwoPathEquiv k Q r : P)) '' (R : Set T)) := (rfl)
 
 /-- A native path relation is the degree-two image of a relative relation. -/
 theorem mem_pathRelations_iff (R : RelativeQuadraticAlgebra.Relations k S V) (p : P) :
-    p ∈ pathRelations k Q R ↔ ∃ r ∈ R, (degreeTwoPath k Q r : P) = p := by
+    p ∈ pathRelations k Q R ↔ ∃ r ∈ R, (degreeTwoPathEquiv k Q r : P) = p := by
   rw [pathRelations_def]
   -- Forget the right action, restrict the left action, and bundle path multiplication.
   change p ∈ Submodule.span k
@@ -139,8 +139,8 @@ theorem mem_pathRelations_iff (R : RelativeQuadraticAlgebra.Relations k S V) (p 
   exact Submodule.mem_map
 
 /-- Degree-two path multiplication sends every relative relation into the native relation space. -/
-theorem degreeTwoPath_mem_pathRelations (R : RelativeQuadraticAlgebra.Relations k S V)
-    {r : T} (hr : r ∈ R) : (degreeTwoPath k Q r : P) ∈ pathRelations k Q R :=
+theorem degreeTwoPathEquiv_mem_pathRelations (R : RelativeQuadraticAlgebra.Relations k S V)
+    {r : T} (hr : r ∈ R) : (degreeTwoPathEquiv k Q r : P) ∈ pathRelations k Q R :=
   (mem_pathRelations_iff k Q R _).2 ⟨r, hr, rfl⟩
 
 /-- Every path relation obtained from a relative relation has degree two. -/
@@ -148,14 +148,15 @@ theorem pathRelations_le_grade (R : RelativeQuadraticAlgebra.Relations k S V) :
     pathRelations k Q R ≤ grade k Q 2 := by
   intro p hp
   obtain ⟨r, _, rfl⟩ := (mem_pathRelations_iff k Q R p).1 hp
-  exact (degreeTwoPath k Q r).property
+  exact (degreeTwoPathEquiv k Q r).property
 
 private def scalarPathPair : U →ₗ[k] Module.Dual k T :=
   ((pathPairing k Q).comp ((pathMap k Q).comp (dualReverse k Q).toLinearMap)).compl₂ (pathMap k Q)
 
 private theorem scalarPathPair_apply (z : U) (r : T) :
     scalarPathPair k Q z r =
-      pathPairing k Q (degreeTwoPath k Q (dualReverse k Q z) : P) (degreeTwoPath k Q r : P) :=
+      pathPairing k Q (degreeTwoPathEquiv k Q (dualReverse k Q z) : P)
+        (degreeTwoPathEquiv k Q r : P) :=
   (rfl)
 
 end FinitePaths
@@ -198,12 +199,12 @@ private theorem pair_eq_pathPair : scalarPair k Q = scalarPathPair k Q := by
   apply tensor_hom_ext k Q
   intro c d
   simpa only [scalarPair_apply, scalarPathPair_apply, dualReverse_tmul, dualCoordEquiv_dualArrow,
-    degreeTwoPath_tmul] using trace_words k Q a b c d
+    degreeTwoPathEquiv_tmul] using trace_words k Q a b c d
 
 /-- The native scalar path pairing is the vertex trace of the ordered relative pairing. -/
 theorem pathPairing_dualReverse (z : U) (r : T) :
-    pathPairing k Q (degreeTwoPath k Q (dualReverse k Q z) : P) (degreeTwoPath k Q r : P) =
-      ∑ i, pair z r i := by
+    pathPairing k Q (degreeTwoPathEquiv k Q (dualReverse k Q z) : P)
+      (degreeTwoPathEquiv k Q r : P) = ∑ i, pair z r i := by
   rw [← scalarPair_apply, pair_eq_pathPair, scalarPathPair_apply]
 
 end Trace
@@ -217,8 +218,8 @@ local instance pairingFintypeVertices : Fintype Q := Fintype.ofFinite Q
 right orthogonal after reversing the labeled dual arrows. -/
 theorem dualReverse_mem_quadraticOrthogonal_iff
     (R : RelativeQuadraticAlgebra.Relations k S V) (z : U) :
-    (degreeTwoPath k Q (dualReverse k Q z) : P) ∈ quadraticOrthogonal k Q (pathRelations k Q R) ↔
-      z ∈ RelativeQuadraticAlgebra.orthogonal R := by
+    (degreeTwoPathEquiv k Q (dualReverse k Q z) : P) ∈ quadraticOrthogonal k Q
+      (pathRelations k Q R) ↔ z ∈ RelativeQuadraticAlgebra.orthogonal R := by
   rw [pathRelations_def, mem_quadraticOrthogonal_span_iff,
     RelativeQuadraticAlgebra.mem_orthogonal_iff_trace k Q V]
   constructor
@@ -226,13 +227,13 @@ theorem dualReverse_mem_quadraticOrthogonal_iff
     rw [← pathPairing_dualReverse]
     exact h.2 _ ⟨r, hr, rfl⟩
   · intro h
-    refine ⟨(degreeTwoPath k Q _).property, ?_⟩
+    refine ⟨(degreeTwoPathEquiv k Q _).property, ?_⟩
     rintro _ ⟨r, hr, rfl⟩
     exact (pathPairing_dualReverse k Q z r).trans (h r hr)
 
 /-- The relative orthogonal maps onto the entire native quadratic orthogonal. -/
 theorem image_orthogonal (R : RelativeQuadraticAlgebra.Relations k S V) :
-    (fun z : U ↦ (degreeTwoPath k Q (dualReverse k Q z) : P)) ''
+    (fun z : U ↦ (degreeTwoPathEquiv k Q (dualReverse k Q z) : P)) ''
       (RelativeQuadraticAlgebra.orthogonal R : Set U) =
         (quadraticOrthogonal k Q (pathRelations k Q R) : Set P) := by
   ext p
@@ -243,8 +244,7 @@ theorem image_orthogonal (R : RelativeQuadraticAlgebra.Relations k S V) :
     have hg := quadraticOrthogonal_le_grade_two (pathRelations k Q R) hp
     obtain ⟨x, hx⟩ := (degreeTwoPathEquiv k Q).surjective ⟨p, hg⟩
     obtain ⟨z, rfl⟩ := (dualReverse k Q).surjective x
-    have he : (degreeTwoPath k Q (dualReverse k Q z) : P) = p := by
-      simpa only [degreeTwoPathEquiv_apply] using congrArg Subtype.val hx
+    have he : (degreeTwoPathEquiv k Q (dualReverse k Q z) : P) = p := congrArg Subtype.val hx
     exact ⟨z, (dualReverse_mem_quadraticOrthogonal_iff k Q R z).1 (he.symm ▸ hp), he⟩
 
 end TauCeti.PathAlgebra.ArrowBimodule

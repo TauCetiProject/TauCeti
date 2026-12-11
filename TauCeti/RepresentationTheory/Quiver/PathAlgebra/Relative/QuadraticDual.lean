@@ -118,13 +118,13 @@ theorem dualPathAlgebraEquiv_symm_op (x : P) :
 /-- The free comparison reverses the order of every quadratic tensor. -/
 @[simp] theorem dualPathAlgebraEquiv_degreeTwo (z : U) :
     dualPathAlgebraEquiv k Q (RelativeTensorAlgebra.ι₂ k S D z) =
-      op (degreeTwoPath k Q (dualReverse k Q z) : P) := by
+      op (degreeTwoPathEquiv k Q (dualReverse k Q z) : P) := by
   induction z using BalancedTensorProduct.induction_on with
   | ht x y =>
     rw [RelativeTensorAlgebra.ι₂_tmul_eq_mul, map_mul, dualPathAlgebraEquiv_ι,
       dualPathAlgebraEquiv_ι, dualReverse_tmul, ← op_mul]
     apply congrArg op
-    rw [degreeTwoPath_coe, RelativeTensorAlgebra.ι₂_tmul_eq_mul, map_mul]
+    rw [coe_degreeTwoPathEquiv_apply, RelativeTensorAlgebra.ι₂_tmul_eq_mul, map_mul]
   | ha x y hx hy => simp [hx, hy]
 
 private def toNativeDual (R : RelativeQuadraticAlgebra.Relations k S V) :
