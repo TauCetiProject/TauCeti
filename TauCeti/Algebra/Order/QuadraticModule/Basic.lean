@@ -28,7 +28,8 @@ when `c - a² ∈ Q` for some real `c` (`TauCeti.IsQuadraticModule.mem_boundedEl
 `λ² - a² = ((λ + a)²(λ - a) + (λ - a)²(λ + a)) / (2λ)` and
 `2 (λ ∓ a) = (c - a²) + (a ∓ 1)² + (2λ - c - 1)` for `λ = |c| + 1`.
 A subset is Archimedean exactly when all its elements are bounded, as soon as it contains the
-nonnegative scalars and is closed under addition (`TauCeti.isArchimedeanCone_iff_boundedElements`).
+nonnegative scalars and is closed under addition
+(`TauCeti.isArchimedeanCone_iff_boundedElements_eq_univ`).
 A preprime is the carrier of a subalgebra over `ℝ≥0` (`TauCeti.isPreprime_iff`). If the elements
 `x i` generate `A`, a quadratic module is Archimedean exactly when it contains some `cᵢ - (x i)²`
 for each `i` (`TauCeti.IsQuadraticModule.isArchimedeanCone_iff_forall_sub_sq_mem`), since the
@@ -46,7 +47,8 @@ bounded elements then form a subalgebra containing the generators.
   a preprime form a unital subalgebra.
 * `TauCeti.IsQuadraticModule.mem_boundedElements_iff`: `a` is bounded for a quadratic module `Q`
   exactly when `c - a² ∈ Q` for some `c`.
-* `TauCeti.isArchimedeanCone_iff_boundedElements`: Archimedean means every element is bounded.
+* `TauCeti.isArchimedeanCone_iff_boundedElements_eq_univ`: Archimedean means every element is
+  bounded.
 * `TauCeti.isPreprime_iff`: preprimes are the carriers of `ℝ≥0`-subalgebras.
 * `TauCeti.IsQuadraticModule.isArchimedeanCone_iff_forall_sub_sq_mem`: the Archimedean property
   is detected by algebra generators.
@@ -107,6 +109,11 @@ theorem mem_boundedElements {Q : Set A} {a : A} :
     a ∈ boundedElements Q ↔ ∃ c : ℝ, algebraMap ℝ A c - a ∈ Q ∧ algebraMap ℝ A c + a ∈ Q :=
   Iff.rfl
 
+/-- `algebraMap ℝ A r⁻¹` is a left inverse of `algebraMap ℝ A r` for `r ≠ 0`. -/
+private theorem algebraMap_inv_mul_cancel {r : ℝ} (hr : r ≠ 0) :
+    algebraMap ℝ A r⁻¹ * algebraMap ℝ A r = 1 := by
+  rw [← map_mul, inv_mul_cancel₀ hr, map_one]
+
 section Cone
 
 variable {Q : Set A} (h₀ : ∀ c : ℝ, 0 ≤ c → algebraMap ℝ A c ∈ Q)
@@ -138,7 +145,7 @@ theorem add_mem_boundedElements {a b : A} (ha : a ∈ boundedElements Q)
 
 /-- A subset that contains the nonnegative scalars and is closed under addition is Archimedean
 exactly when all its elements are bounded. -/
-theorem isArchimedeanCone_iff_boundedElements :
+theorem isArchimedeanCone_iff_boundedElements_eq_univ :
     IsArchimedeanCone Q ↔ boundedElements Q = Set.univ := by
   refine ⟨fun hQ => Set.eq_univ_of_forall fun a => ?_, fun hQ a => ?_⟩
   · obtain ⟨c, hc⟩ := hQ a
@@ -191,13 +198,13 @@ theorem mem_boundedElements_iff {a : A} :
     set l := |c| + 1
     have hl : 0 < l := by positivity
     have hcl : c ≤ l := by simp only [l]; linarith [le_abs_self c]
-    have hr {b : A} (hb : algebraMap ℝ A c - b ∈ Q) (hcl : c ≤ l) : algebraMap ℝ A l - b ∈ Q :=
+    have hr {b : A} (hb : algebraMap ℝ A c - b ∈ Q) : algebraMap ℝ A l - b ∈ Q :=
       algebraMap_sub_mem_of_le (fun _ => hQ.algebraMap_mem) (fun _ _ => hQ.add_mem) hb hcl
-    have h₁' := hr h₁ hcl
-    have h₂' : algebraMap ℝ A l - -a ∈ Q := hr (by rwa [sub_neg_eq_add]) hcl
+    have h₁' := hr h₁
+    have h₂' : algebraMap ℝ A l - -a ∈ Q := hr (by rwa [sub_neg_eq_add])
     have e : algebraMap ℝ A (2 * l)⁻¹ * (2 * algebraMap ℝ A l) = 1 := by
-      rw [← map_ofNat (algebraMap ℝ A) 2, ← map_mul, ← map_mul,
-        inv_mul_cancel₀ (mul_pos two_pos hl).ne', map_one]
+      simpa only [map_mul, map_ofNat] using algebraMap_inv_mul_cancel (A := A)
+        (mul_pos two_pos hl).ne'
     refine ⟨l ^ 2, ?_⟩
     convert hQ.smul_mem (inv_nonneg.2 (mul_pos two_pos hl).le)
       (hQ.add_mem (hQ.mul_self_mul_mem (algebraMap ℝ A l + a) h₁')
@@ -207,7 +214,7 @@ theorem mem_boundedElements_iff {a : A} :
   · rintro ⟨c, h⟩
     -- `2 ((|c| + 1) - b) = (c - b²) + (b - 1)² + (2 (|c| + 1) - c - 1)` for `b = ±a`.
     have e : algebraMap ℝ A 2⁻¹ * 2 = 1 := by
-      rw [← map_ofNat (algebraMap ℝ A) 2, ← map_mul, inv_mul_cancel₀ two_ne_zero, map_one]
+      simpa only [map_ofNat] using algebraMap_inv_mul_cancel (A := A) two_ne_zero
     have aux (b : A) (hb : algebraMap ℝ A c - b ^ 2 ∈ Q) :
         algebraMap ℝ A (|c| + 1) - b ∈ Q := by
       convert hQ.smul_mem (inv_nonneg.2 zero_le_two) (hQ.add_mem (hQ.add_mem hb
@@ -253,7 +260,7 @@ theorem mul_mem_boundedElements {a b : A} (ha : a ∈ boundedElements S)
   obtain ⟨c, hc₁, hc₂⟩ := ha
   obtain ⟨d, hd₁, hd₂⟩ := hb
   have e : algebraMap ℝ A 2⁻¹ * 2 = 1 := by
-    rw [← map_ofNat (algebraMap ℝ A) 2, ← map_mul, inv_mul_cancel₀ two_ne_zero, map_one]
+    simpa only [map_ofNat] using algebraMap_inv_mul_cancel (A := A) two_ne_zero
   refine ⟨c * d, ?_, ?_⟩
   · convert hS.smul_mem (inv_nonneg.2 zero_le_two)
       (hS.add_mem (hS.mul_mem hc₂ hd₁) (hS.mul_mem hc₁ hd₂)) using 1
@@ -292,9 +299,13 @@ theorem isPreprime_iff {S : Set A} : IsPreprime S ↔ ∃ T : Subalgebra ℝ≥0
     exact ⟨{ carrier := S
              mul_mem' := hS.mul_mem
              add_mem' := hS.add_mem
-             algebraMap_mem' := fun r => hS.algebraMap_mem r.property }, rfl⟩
+             algebraMap_mem' := fun r => by
+               simpa only [IsScalarTower.algebraMap_apply ℝ≥0 ℝ A, NNReal.algebraMap_eq_coe] using
+                 hS.algebraMap_mem r.coe_nonneg }, rfl⟩
   · rintro ⟨T, rfl⟩
-    exact ⟨fun {c} hc => T.algebraMap_mem (⟨c, hc⟩ : ℝ≥0), T.add_mem, T.mul_mem⟩
+    refine ⟨fun {c} hc => ?_, T.add_mem, T.mul_mem⟩
+    simpa only [SetLike.mem_coe, IsScalarTower.algebraMap_apply ℝ≥0 ℝ A, NNReal.algebraMap_eq_coe,
+      Real.coe_toNNReal c hc] using T.algebraMap_mem c.toNNReal
 
 /-- **The Archimedean property is detected by generators** (Schmüdgen, Corollary 12.8): if the
 elements `x i` generate `A` as a real algebra, a quadratic module `Q` is Archimedean exactly when
@@ -303,7 +314,7 @@ theorem IsQuadraticModule.isArchimedeanCone_iff_forall_sub_sq_mem {Q : Set A}
     (hQ : IsQuadraticModule Q) {ι : Type*} {x : ι → A}
     (hx : Algebra.adjoin ℝ (Set.range x) = ⊤) :
     IsArchimedeanCone Q ↔ ∀ i, ∃ c : ℝ, algebraMap ℝ A c - x i ^ 2 ∈ Q := by
-  have hb := isArchimedeanCone_iff_boundedElements (Q := Q) (fun _ => hQ.algebraMap_mem)
+  have hb := isArchimedeanCone_iff_boundedElements_eq_univ (Q := Q) (fun _ => hQ.algebraMap_mem)
     (fun _ _ => hQ.add_mem)
   refine ⟨fun h i => hQ.mem_boundedElements_iff.1 (hb.1 h ▸ Set.mem_univ _), fun h => hb.2 ?_⟩
   obtain ⟨S, hS⟩ := exists_subalgebra_eq_boundedElements (Or.inl hQ)
