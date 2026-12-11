@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Coinvariants
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Smooth
-public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Unipotent.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Unipotent.Connected
 public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.AffineQuotient
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Preimage
@@ -36,8 +35,6 @@ of `𝔾ₘ`, one has `P(λ) = G` and `U(λ) = α_p`, while the `k`-unipotent ra
 
 ## Main declarations
 
-* `BialgHom.smoothUnipotentCommHopfAlgProperty_quotient_unipotentDefiningHopfIdeal`: `U(λ)` is
-  smooth with unipotent geometric points.
 * `BialgHom.isUnipotentRadicalCandidate_unipotentDefiningHopfIdeal_map_parabolic`: `U(λ)` is a
   connected normal smooth unipotent closed subgroup of `P(λ)`.
 * `BialgHom.unipotentRadicalDefiningIdeal_quotient_parabolicDefiningHopfIdeal_eq_map`:
@@ -63,18 +60,6 @@ namespace BialgHom
 universe u
 
 variable {k : Type u} [Field k] {H : FiniteTypeCommHopfAlgCat.{u, u} k}
-
-/-- **The dynamic unipotent subgroup of a smooth affine group of finite type over a field is
-smooth, with unipotent geometric points.** -/
-theorem smoothUnipotentCommHopfAlgProperty_quotient_unipotentDefiningHopfIdeal
-    [Algebra.Smooth k H] (l : H →ₐc[k] LaurentPolynomial k) :
-    smoothUnipotentCommHopfAlgProperty k
-      (FiniteTypeCommHopfAlgCat.quotient H l.unipotentDefiningHopfIdeal) := by
-  rw [smoothUnipotentCommHopfAlgProperty_iff]
-  refine ⟨?_, fun g ↦ isUnipotentPoint_quotient_of_le_unipotent _ _ l (AlgebraicClosure k) ?_ g⟩
-  · exact (smoothCommHopfAlgProperty_iff _).mp
-      (smoothCommHopfAlgProperty_quotient_unipotentDefiningHopfIdeal l)
-  · rw [quotientPointsSubgroup_unipotentDefiningHopfIdeal]
 
 /-- **The dynamic unipotent subgroup is a connected normal smooth unipotent closed subgroup of the
 dynamic parabolic**, for a smooth affine group of finite type over a field. -/

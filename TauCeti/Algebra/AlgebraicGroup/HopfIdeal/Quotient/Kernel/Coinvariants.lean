@@ -220,19 +220,22 @@ theorem bijective_mkₐ_comp_val_coinvariants_kernelHopfIdeal_of_leftInverse
   have hrange (x : K) : x ∈ (kernelHopfIdeal f).coinvariants ↔ ∃ z, f.hom z = x := by
     rw [coinvariants_kernelHopfIdeal_eq_range_of_leftInverse f s hs, AlgHom.mem_range,
       BialgHom.coe_toAlgHom]
+  -- Two functions have the same class modulo `ker s` exactly when `s` agrees on them.
+  have hmk (x y : K) : Ideal.Quotient.mkₐ R (RingHom.ker s) x =
+      Ideal.Quotient.mkₐ R (RingHom.ker s) y ↔ s x = s y := by
+    rw [Ideal.Quotient.mkₐ_eq_mk, Ideal.Quotient.eq, RingHom.sub_mem_ker_iff]
+  -- An invariant function is the pullback of its restriction along the section.
+  have hfs (x : (kernelHopfIdeal f).coinvariants) : f.hom (s x) = x := by
+    obtain ⟨a, ha⟩ := (hrange x).mp x.property
+    rw [← ha, hs a]
   constructor
   · intro x y hxy
-    obtain ⟨a, ha⟩ := (hrange x).mp x.property
-    obtain ⟨b, hb⟩ := (hrange y).mp y.property
-    rw [AlgHom.comp_apply, AlgHom.comp_apply, Subalgebra.coe_val, ← ha, ← hb,
-      Ideal.Quotient.mkₐ_eq_mk, Ideal.Quotient.mk_eq_mk_iff_sub_mem, RingHom.mem_ker, map_sub,
-      hs a, hs b, sub_eq_zero] at hxy
-    exact Subtype.ext (ha.symm.trans ((congrArg _ hxy).trans hb))
+    rw [AlgHom.comp_apply, AlgHom.comp_apply, hmk] at hxy
+    exact Subtype.ext ((hfs x).symm.trans ((congrArg f.hom hxy).trans (hfs y)))
   · intro y
     obtain ⟨p, rfl⟩ := Ideal.Quotient.mkₐ_surjective R _ y
-    refine ⟨⟨_, (hrange _).mpr ⟨s p, rfl⟩⟩, ?_⟩
-    rw [AlgHom.comp_apply, Subalgebra.coe_val, Ideal.Quotient.mkₐ_eq_mk,
-      Ideal.Quotient.mk_eq_mk_iff_sub_mem, RingHom.mem_ker, map_sub, hs, sub_self]
+    refine ⟨⟨f.hom (s p), (hrange _).mpr ⟨s p, rfl⟩⟩, ?_⟩
+    rw [AlgHom.comp_apply, hmk, Subalgebra.coe_val, hs]
 
 /-- An idempotent invariant under the kernel of a faithfully flat affine-group morphism
 is the pullback of an idempotent on the target. No finite-type hypothesis is needed. -/

@@ -107,10 +107,11 @@ namespace FiniteTypeCommHopfAlgCat
 variable {k : Type u} [Field k]
 
 /-- **The unipotent radical is the inverse image of the unipotent radical of the quotient by a
-connected normal smooth unipotent subgroup.** If `p` is the coordinate map of a faithfully flat
-homomorphism `G → Q` whose kernel is a connected normal smooth unipotent subgroup, then
-`R_u(G)` is the inverse image of `R_u(Q)`: its defining Hopf ideal is the extension along `p` of
-the defining Hopf ideal of `R_u(Q)`. -/
+connected normal smooth unipotent subgroup.** If `Q` is geometrically reduced and `p` is the
+coordinate map of a faithfully flat homomorphism `G → Q` whose kernel is a connected normal smooth
+unipotent subgroup, then `R_u(G)` is the inverse image of `R_u(Q)`: its defining Hopf ideal is
+the extension along `p` of the defining Hopf ideal of `R_u(Q)`. Only the target is required to
+be geometrically reduced. -/
 theorem unipotentRadicalDefiningIdeal_eq_map_of_isUnipotentRadicalCandidate
     {Q G : FiniteTypeCommHopfAlgCat.{u, u} k} [Algebra.IsGeometricallyReduced k Q]
     (p : Q.obj ⟶ G.obj) (hp : p.hom.toAlgHom.toRingHom.FaithfullyFlat)

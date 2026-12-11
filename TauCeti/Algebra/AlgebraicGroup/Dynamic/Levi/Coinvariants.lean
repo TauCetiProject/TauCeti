@@ -30,8 +30,6 @@ monomorphism of rings. They are the affine-quotient counterpart of the fppf quot
 
 ## Main declarations
 
-* `BialgHom.parabolicLimitToLeviCoordinateMap_injective`: the coordinate map of the limit
-  morphism `P(λ) → Z(λ)` is injective.
 * `BialgHom.coinvariants_unipotentDefiningHopfIdeal_map_parabolic`: the `U(λ)`-invariant functions
   on `P(λ)` are the pullbacks of functions on `Z(λ)`.
 * `BialgHom.bijective_mkₐ_comp_val_coinvariants_unipotentDefiningHopfIdeal_map_parabolic`:
@@ -54,23 +52,6 @@ namespace BialgHom
 universe u
 
 variable {R H : Type u} [CommRing R] [CommRing H] [HopfAlgebra R H]
-
-/-- Restricting to the dynamic Levi a function pulled back along the limit morphism
-`P(λ) → Z(λ)` gives the function back: the Levi inclusion is a section of the limit morphism. -/
-theorem quotientMapOfLe_parabolicLimitToLeviCoordinateMap_apply
-    (l : H →ₐc[R] LaurentPolynomial R)
-    (z : CommHopfAlgCat.quotient (_root_.CommHopfAlgCat.of R H) (leviDefiningHopfIdeal l)) :
-    (CommHopfAlgCat.quotientMapOfLe (_root_.CommHopfAlgCat.of R H)
-        (parabolicDefiningHopfIdeal_le_leviDefiningHopfIdeal l)).hom
-      ((parabolicLimitToLeviCoordinateMap l).hom z) = z := by
-  rw [← _root_.CommHopfAlgCat.comp_apply, parabolicLimitToLeviCoordinateMap_comp_quotientMapOfLe,
-    _root_.CommHopfAlgCat.id_apply]
-
-/-- The coordinate map `O(Z(λ)) → O(P(λ))` of the limit morphism of the dynamic parabolic is
-injective: the limit morphism has the Levi inclusion as a section. -/
-theorem parabolicLimitToLeviCoordinateMap_injective (l : H →ₐc[R] LaurentPolynomial R) :
-    Function.Injective (parabolicLimitToLeviCoordinateMap l).hom :=
-  Function.LeftInverse.injective (quotientMapOfLe_parabolicLimitToLeviCoordinateMap_apply l)
 
 /-- **The functions on `P(λ)` invariant under `U(λ)` are the pullbacks of functions on `Z(λ)`
 along the limit morphism**, over every commutative base ring. -/
@@ -100,17 +81,8 @@ theorem bijective_mkₐ_comp_val_coinvariants_unipotentDefiningHopfIdeal_map_par
           (CommHopfAlgCat.mkQuotient (_root_.CommHopfAlgCat.of R H)
             (parabolicDefiningHopfIdeal l)).hom).coinvariants.val) := by
   -- A function on `P(λ)` lies in the ideal of `Z(λ)` exactly when its restriction vanishes.
-  have hker : ((leviDefiningHopfIdeal l).map
-      (CommHopfAlgCat.mkQuotient (_root_.CommHopfAlgCat.of R H)
-        (parabolicDefiningHopfIdeal l)).hom).toIdeal =
-      RingHom.ker (CommHopfAlgCat.quotientMapOfLe (_root_.CommHopfAlgCat.of R H)
-        (parabolicDefiningHopfIdeal_le_leviDefiningHopfIdeal l)).hom.toAlgHom.toRingHom := by
-    ext x
-    rw [HopfIdeal.mem_toIdeal, CommHopfAlgCat.hom_mkQuotient,
-      ← CommHopfAlgCat.kerOfSurjective_quotientMapOfLe (_root_.CommHopfAlgCat.of R H)
-        (parabolicDefiningHopfIdeal_le_leviDefiningHopfIdeal l),
-      HopfIdeal.mem_kerOfSurjective, RingHom.mem_ker]
-    rfl
+  have hker := (CommHopfAlgCat.quotientMapOfLe_ker (_root_.CommHopfAlgCat.of R H)
+    (parabolicDefiningHopfIdeal_le_leviDefiningHopfIdeal l)).symm
   rw [← kernelHopfIdeal_parabolicLimitToLeviCoordinateMap]
   exact (Function.Bijective.of_comp_iff' (Ideal.quotEquivOfEq hker).bijective _).mp
     ((parabolicLimitToLeviCoordinateMap l)
