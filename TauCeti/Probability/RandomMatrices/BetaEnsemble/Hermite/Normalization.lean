@@ -126,7 +126,8 @@ theorem hermiteBetaPartition_two_particles_eq_hermiteBetaSelbergConst {β : ℝ}
   rw [Real.rpow_add (by norm_num : (0 : ℝ) < 2) β 1, Real.rpow_one]
   field_simp [hpi.ne']
   rw [Real.sq_sqrt Real.pi_pos.le]
-  ring
+  rw [add_comm β 2]
+  exact mul_comm _ _
 
 /-- At `β = 2`, the Mehta–Selberg constant with `c = β * n / 2` is the existing Hermite beta
 partition function. -/
