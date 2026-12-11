@@ -12,9 +12,10 @@ public import TauCeti.Algebra.Cluster.Seed.Principal
 /-!
 # Principal cluster gradings along mutation words
 
-For seeds with principal extension, the degrees of the mutable coordinates along any mutation word
-are the corresponding g-vectors, as in Fomin and Zelevinsky, *Cluster algebras IV: Coefficients*,
-Compos. Math. 143 (2007), §6, Proposition 6.6.
+For seeds with principal extension valued in a division ring, including `principalQuantum E`,
+the degrees of the mutable coordinates along any admitted mutation word are the corresponding
+g-vectors, as in Fomin and Zelevinsky, *Cluster algebras IV: Coefficients*, Compos. Math. 143
+(2007), §6, Proposition 6.6.
 -/
 
 public section

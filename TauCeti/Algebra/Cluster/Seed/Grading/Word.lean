@@ -14,9 +14,8 @@ public import TauCeti.Algebra.Cluster.Seed.Grading.ChartAlgebra
 # Cluster gradings along mutation words and graded algebras
 
 A cluster grading `g` on a seed `s` transports along every finite admitted mutation word via
-`ExchangeMatrix.degreeMutationWord`. Whenever an element belongs to all chart ranges along a word
-(in particular, whenever it lies in the upper cluster algebra with all frozen coordinates inverted),
-its homogeneous components coincide in all charts along the word.
+`ExchangeMatrix.degreeMutationWord`. For an element of the upper cluster algebra with all frozen
+coordinates inverted, its homogeneous components coincide in all charts along any admitted word.
 
 Consequently, every chart algebra, upper cluster algebra, and (under the Laurent property, in
 particular over any division ring) cluster algebra inherits an internal graded-algebra structure
