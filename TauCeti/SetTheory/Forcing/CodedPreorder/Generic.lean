@@ -114,37 +114,6 @@ variable (hM : M.IsTransitive) [M ⊨ Theory.zf]
 include hM
 
 /-- In a transitive model of ZF, a filter generic over the ground meets every set of conditions
-coded in the ground that is dense below one of its members. -/
-theorem exists_mem_of_isGeneric_of_isCoinitialFor (hG : G.IsGeneric P.codedDenseSets)
-    (hD : P.IsCoded D) (hp : p ∈ G) (hDp : IsCoinitialFor (Set.Iic p) D) : ∃ q ∈ G, q ∈ D := by
-  -- The conditions in `D` or incompatible with `p` form a dense set coded in the ground.
-  have hI : P.IsCoded ↑(LowerSet.Iic p) := by
-    rw [LowerSet.coe_Iic]
-    exact isCoded_Iic hM p
-  have hdense : IsCoinitial (D ∪ ↑(LowerSet.Iic p)ᶜ) := fun r ↦ by
-    by_cases h : ∃ s ≤ r, s ≤ p
-    · obtain ⟨s, hsr, hsp⟩ := h
-      obtain ⟨d, hd, hds⟩ := hDp hsp
-      exact ⟨d, .inl hd, hds.trans hsr⟩
-    · exact ⟨r, .inr (LowerSet.mem_compl_iff_forall_le_notMem.2 fun s hs hsp ↦ h ⟨s, hs, hsp⟩),
-        le_rfl⟩
-  obtain ⟨q, hq, hqD | hqp⟩ := hG.exists_mem ⟨hD.union hM (hI.compl hM), hdense⟩
-  · exact ⟨q, hq, hqD⟩
-  · -- A member of `G` is compatible with `p`.
-    obtain ⟨s, -, hsq, hsp⟩ := G.directed q hq p hp
-    exact absurd hsp (LowerSet.mem_compl_iff_forall_le_notMem.1 hqp s hsq)
-
-/-- In a transitive model of ZF, a filter generic over the ground meets every set of conditions
-coded in the ground that is predense, that is, such that every condition is compatible with one of
-its members. -/
-theorem exists_mem_of_isGeneric_of_predense (hG : G.IsGeneric P.codedDenseSets)
-    (hD : P.IsCoded D) (h : ∀ p, ∃ q ∈ D, ∃ r, r ≤ p ∧ r ≤ q) : ∃ q ∈ G, q ∈ D :=
-  -- The downward closure of `D` is a dense set coded in the ground.
-  PFilter.exists_mem_lowerClosure_iff.1 <| hG.exists_mem ⟨hD.lowerClosure hM, fun p ↦
-    let ⟨q, hq, r, hrp, hrq⟩ := h p
-    ⟨r, mem_lowerClosure.2 ⟨q, hq, hrq⟩, hrp⟩⟩
-
-/-- In a transitive model of ZF, a filter generic over the ground meets every set of conditions
 `D` coded in the ground, or contains a condition incompatible with every member of `D`. -/
 theorem exists_mem_or_exists_mem_forall_not_compatible_of_isGeneric
     (hG : G.IsGeneric P.codedDenseSets) (hD : P.IsCoded D) :
@@ -157,6 +126,25 @@ theorem exists_mem_or_exists_mem_forall_not_compatible_of_isGeneric
   · exact .inl (PFilter.exists_mem_lowerClosure_iff.1 ⟨q, hq, hqD⟩)
   · exact .inr ⟨q, hq, fun r hr ⟨s, hsq, hsr⟩ ↦
       LowerSet.mem_compl_iff_forall_le_notMem.1 hqD s hsq (mem_lowerClosure.2 ⟨r, hr, hsr⟩)⟩
+
+/-- In a transitive model of ZF, a filter generic over the ground meets every set of conditions
+coded in the ground that is dense below one of its members. -/
+theorem exists_mem_of_isGeneric_of_isCoinitialFor (hG : G.IsGeneric P.codedDenseSets)
+    (hD : P.IsCoded D) (hp : p ∈ G) (hDp : IsCoinitialFor (Set.Iic p) D) : ∃ q ∈ G, q ∈ D := by
+  refine (exists_mem_or_exists_mem_forall_not_compatible_of_isGeneric hM hG hD).resolve_right ?_
+  -- A member `q` of `G` is compatible with `p`, so with a member of `D` below both.
+  rintro ⟨q, hq, hqD⟩
+  obtain ⟨s, -, hsq, hsp⟩ := G.directed q hq p hp
+  obtain ⟨d, hd, hds⟩ := hDp hsp
+  exact hqD d hd ⟨d, hds.trans hsq, le_rfl⟩
+
+/-- In a transitive model of ZF, a filter generic over the ground meets every set of conditions
+coded in the ground that is predense, that is, such that every condition is compatible with one of
+its members. -/
+theorem exists_mem_of_isGeneric_of_predense (hG : G.IsGeneric P.codedDenseSets)
+    (hD : P.IsCoded D) (h : ∀ p, ∃ q ∈ D, ∃ r, r ≤ p ∧ r ≤ q) : ∃ q ∈ G, q ∈ D :=
+  (exists_mem_or_exists_mem_forall_not_compatible_of_isGeneric hM hG hD).resolve_right
+    fun ⟨q, _, hqD⟩ ↦ let ⟨r, hr, hqr⟩ := h q; hqD r hr hqr
 
 /-- In a transitive model of ZF, a filter is generic over the ground exactly when it meets every
 dense lower set of conditions coded in the ground. -/
