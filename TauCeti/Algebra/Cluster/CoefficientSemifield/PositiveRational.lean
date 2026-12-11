@@ -282,6 +282,13 @@ variable [CommMonoid P]
 def laurentChart : LaurentRing (MonoidAlgebra ℕ P) I →ₐ[MonoidAlgebra ℕ P] PosZero P I :=
   LaurentRing.aeval (X : I → Pos P I)
 
+/-- The positive Laurent chart evaluates at the canonical units of the polynomial total
+quotient. -/
+theorem laurentChart_eq_aeval_polynomialX :
+    laurentChart (P := P) (I := I) =
+      LaurentRing.aeval (TotalQuotient.polynomialX (R := MonoidAlgebra ℕ P) (I := I)) :=
+  (rfl)
+
 @[simp]
 theorem laurentChart_X (i : I) :
     laurentChart (LaurentRing.X i) = ((X i : Pos P I) : PosZero P I) :=
@@ -544,6 +551,19 @@ theorem hom_ext {f g : CoefficientSemifieldHom (Pos P I) Q}
       (fun i ↦ by simpa using congrArg WithZero.coe (hX i))
   simpa [RingHom.comp_assoc] using
     congrArg (·.comp (withZeroUnitsRingEquiv (PosZero P I)).toRingHom) h
+
+/-- Restricting positive semiring evaluation to units gives evaluation in the coefficient
+semifield of units. -/
+theorem mapUnits_posZeroEval {S : Type*} [Semifield S] [Subsingleton (AddUnits S)]
+    (φ : P →* Sˣ) (x : I → Sˣ) :
+    (PosZero.eval φ x).mapUnits = eval φ x := by
+  apply hom_ext
+  · intro p
+    apply Units.ext
+    simp
+  · intro i
+    apply Units.ext
+    simp
 
 /-- Evaluation at the original formal coefficient units and variables is the identity. -/
 @[simp]

@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.DedekindDomain.AdicValuation.IntegersExtension
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeExtension
 public import Mathlib.RingTheory.Norm.Defs
 
+import Mathlib.RingTheory.IntegralClosure.IntegralRestrict
 import Mathlib.RingTheory.Norm.Transitivity
 import Mathlib.RingTheory.Valuation.Integral
 import TauCeti.RingTheory.Ideal.LiesOver
@@ -50,6 +51,8 @@ equal characteristic, whereas the transport is unconditional.
 * `IsDedekindDomain.HeightOneSpectrum.adicCompletionIntegers_moduleFinite` and
   `IsDedekindDomain.HeightOneSpectrum.finrank_adicCompletionIntegers`: `𝒪_w` is a finite
   `𝒪_v`-module, of rank `[L_w : K_v]`.
+* `IsDedekindDomain.HeightOneSpectrum.exists_adicCompletionExtension_norm_eq_mul`: an element of
+  `𝒪_w` divides in `𝒪_w` the image of its norm over `K_v`.
 * `IsDedekindDomain.HeightOneSpectrum.integerEquivAdicCompletionIntegers_algebraMap`: the
   identifications `𝒪[K_v] = 𝒪_v` and `𝒪[L_w] = 𝒪_w` commute with the two maps between the integer
   rings.
@@ -159,6 +162,24 @@ theorem adicCompletionIntegers_moduleFinite :
 
 scoped[AdicCompletionExtension] attribute [instance]
   IsDedekindDomain.HeightOneSpectrum.adicCompletionIntegers_moduleFinite
+
+variable {K L} in
+/-- **An integral element divides its norm.** Every `x ∈ 𝒪_w` divides in `𝒪_w` the image in
+`L_w` of its local norm `N_{L_w/K_v}(x)`. -/
+theorem exists_adicCompletionExtension_norm_eq_mul {x : w.adicCompletion L}
+    (hx : x ∈ w.adicCompletionIntegers L) :
+    ∃ t ∈ w.adicCompletionIntegers L,
+      adicCompletionExtension K L v w (Algebra.norm (v.adicCompletion K) x) = x * t := by
+  obtain ⟨t, ht⟩ := Algebra.dvd_algebraMap_intNorm_self (v.adicCompletionIntegers K)
+    (w.adicCompletionIntegers L) ⟨x, hx⟩
+  -- the norm of `x` is the image of its integral norm
+  have h := Algebra.algebraMap_intNorm (A := v.adicCompletionIntegers K)
+    (K := v.adicCompletion K) (L := w.adicCompletion L) (B := w.adicCompletionIntegers L) ⟨x, hx⟩
+  rw [Algebra.algebraMap_ofSubsemiring_apply (w.adicCompletionIntegers L) ⟨x, hx⟩] at h
+  refine ⟨t, t.property, ?_⟩
+  rw [← algebraMap_adicCompletionExtensionAlgebra, ← h, ← IsScalarTower.algebraMap_apply,
+    IsScalarTower.algebraMap_apply (v.adicCompletionIntegers K) (w.adicCompletionIntegers L), ht,
+    Algebra.algebraMap_ofSubsemiring_apply, MulMemClass.coe_mul]
 
 /-- **`𝒪_w` is a lattice of full rank in `L_w`.** Its rank as an `𝒪_v`-module is the degree
 `[L_w : K_v]` of the local extension. -/

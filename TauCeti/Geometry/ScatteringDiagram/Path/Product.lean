@@ -9,6 +9,8 @@ public import TauCeti.Geometry.ScatteringDiagram.Path.Crossing.Events
 public import TauCeti.Geometry.ScatteringDiagram.Path.Crossing.Germ
 public import TauCeti.Data.Finset.NoncommProd
 public import Mathlib.Combinatorics.Quiver.Path.Weight
+import Mathlib.Analysis.Normed.Module.Convex
+import TauCeti.Analysis.Convex.Topology
 import TauCeti.Data.Finset.Sort
 
 /-!
@@ -32,12 +34,17 @@ uses Mathlib's `Quiver.Path.weight` in the opposite group to reverse multiplicat
 
 ## Attribution
 
-Adapted in full from `Mei/Geometry/Convex/Polyhedron/Path/Product.lean` in
+The original development is adapted from `Mei/Geometry/Convex/Polyhedron/Path/Product.lean` in
 [yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei), at
 `9cf969cdee9748087aae45dbf4888a130890655c` (Apache 2.0).
 Original author credit is retained. The regular-germ results follow
 [Polyhedron/Path/LocalCrossing](https://github.com/yuma-mizuno-lean/Mei/blob/b8e87a259d4a511370e5f8365cc9bc604614d979/Mei/Geometry/Convex/Polyhedron/Path/LocalCrossing.lean)
 (Apache-2.0, copyright 2026 Mei contributors).
+
+The identity-transport lemmas support the wall-escape argument from
+`Mei/Geometry/Convex/Polyhedron/Path/Escape.lean` in the same repository at
+`b8e87a259d4a511370e5f8365cc9bc604614d979` (Apache-2.0).
+Original copyright (c) 2026 Mei contributors.
 -/
 
 public section
@@ -143,6 +150,13 @@ theorem crossingEventProduct_eq_prod (e : x ⟶ y) (t : ℝ) (l : List (ι × �
   unfold crossingEventProduct
   exact (Finset.noncommProd_congr hs.symm (fun _ _ => rfl) _).trans
     (Finset.noncommProd_toFinset l _ _ hl)
+
+/-- The simultaneous crossing product can be computed in the order of the signed event's list. -/
+theorem crossingEventProduct_eq_prod_toList (e : x ⟶ y) (t : ℝ) :
+    crossingEventProduct ν label hcomm e t =
+      ((signedCrossingEvent ν x y t).toList.map fun a => label a.1 ^ a.2).prod :=
+  crossingEventProduct_eq_prod ν label hcomm e t _
+    (Finset.nodup_toList _) (fun _ => Finset.mem_toList)
 
 /-- An isolated signed crossing contributes precisely the corresponding power of its label. -/
 theorem crossingEventProduct_singleton (e : x ⟶ y) (t : ℝ) (a : ι × ℤ)
@@ -278,6 +292,22 @@ theorem segmentPathProduct_eq_one_of_crossings_eq_empty (e : x ⟶ y)
     simp [he] at hi
   simp [segmentPathProduct_def, ht]
 
+/-- A segment that misses every wall with a nonidentity label has identity transport. -/
+theorem segmentPathProduct_eq_one_of_forall_notMem_of_ne_one (e : x ⟶ y)
+    (hseg : ∀ p ∈ segment ℝ x.val y.val, ∀ i, label i ≠ 1 → p ∉ W i) :
+    segmentPathProduct ν label hcomm e = 1 := by
+  rw [segmentPathProduct_def]
+  apply List.prod_eq_one
+  intro g hg
+  obtain ⟨t, -, rfl⟩ := List.mem_map.mp hg
+  rw [crossingEventProduct_eq_crossingWalls]
+  refine Finset.noncommProd_induction _ _ _ (· = 1) (by simp_all) rfl fun i hi => ?_
+  obtain ⟨ht, hti⟩ := mem_crossings x y i t |>.mp (mem_crossingWalls x y t i |>.mp hi)
+  have he : label i = 1 := by
+    by_contra hne
+    exact hseg _ (lineMap_mem_segment ℝ x.val y.val ht) i hne hti
+  simp [he]
+
 /-- A stationary segment crosses no wall. -/
 @[simp]
 theorem segmentPathProduct_self (e : x ⟶ x) :
@@ -307,6 +337,17 @@ theorem segmentPathProduct_reverse
     List.reverse_reverse, List.map_map, Function.comp_def,
     crossingEventProduct_reverse ν label hcomm hν,
     sub_sub_cancel, List.prod_inv_reverse]
+
+/-- If every crossing is at `t`, segment transport is the event product at `t`.
+This includes segments with no crossings. -/
+theorem segmentPathProduct_eq_crossingEventProduct_of_forall_eq (e : x ⟶ y)
+    (t : ℝ) (ht : ∀ i s, (i, s) ∈ crossings x y → s = t) :
+    segmentPathProduct ν label hcomm e = crossingEventProduct ν label hcomm e t := by
+  simpa only [List.reverse_singleton, List.map_singleton, List.prod_singleton] using
+    segmentPathProduct_eq_prod_of_crossingTimes ν label hcomm e [t] (by simp)
+      (fun s hs => by
+        obtain ⟨i, hi⟩ := (mem_orderedCrossingTimes e s).mp hs
+        exact List.mem_singleton.mpr (ht i s hi))
 
 section Germ
 
@@ -424,16 +465,12 @@ theorem segmentPathProduct_eq_germCrossingProduct {p v : V} (hp : p ∉ singular
     (hdir : y.val - x.val = a • v)
     (hcross : ∀ i s, (i, s) ∈ crossings x y ↔ p ∈ W i ∧ s = t) :
     segmentPathProduct ν label hcomm e = germCrossingProduct ν label hcomm p v hp := by
-  classical
-  have hprod := segmentPathProduct_eq_prod_of_crossingTimes ν label hcomm e [t] (by simp)
-    (fun s hs => by
-      obtain ⟨i, hi⟩ := (mem_orderedCrossingTimes e s).mp hs
-      exact List.mem_singleton.mpr ((hcross i s).mp hi).2)
-  simp only [List.reverse_singleton, List.map_singleton, List.prod_singleton] at hprod
+  rw [segmentPathProduct_eq_crossingEventProduct_of_forall_eq ν label hcomm e t
+    (fun i s hs => ((hcross i s).mp hs).2)]
   have hevent := crossingEventProduct_eq_germCrossingProduct_of_crossings ν label hcomm hp e
     (fun i => by simpa only [and_true] using hcross i t)
   rw [hdir, germCrossingProduct_smul_direction ν label hcomm hp ha] at hevent
-  exact hprod.trans hevent
+  exact hevent
 
 /-- In a fixed transverse direction, sufficiently short segments centered at a regular
 point realize the same product of the incident labels. -/
@@ -531,6 +568,20 @@ theorem wallPathProduct_cons (p : AdmissiblePLPath x y) (e : y ⟶ z) :
       segmentPathProduct ν label hcomm e * p.wallPathProduct ν label hcomm := by
   simp only [wallPathProduct, weight_cons, MulOpposite.unop_mul, MulOpposite.unop_op]
 
+/-- Polygonal transport is the identity if all vertices lie in a convex set that misses
+every wall with a nonidentity label. -/
+theorem wallPathProduct_eq_one_of_vertices_mem (p : AdmissiblePLPath x y)
+    {U : Set V} (hU : Convex ℝ U) (havoid : ∀ a ∈ U, ∀ i, label i ≠ 1 → a ∉ W i)
+    (hvertices : ∀ a ∈ p.vertices, a.val ∈ U) : p.wallPathProduct ν label hcomm = 1 := by
+  induction p with
+  | nil => exact wallPathProduct_nil ν label hcomm
+  | @cons y z p e ih =>
+    have hp a (ha : a ∈ p.vertices) := hvertices a ((mem_vertices_cons p e).mpr (Or.inl ha))
+    have hz := hvertices z (p.cons e).end_mem_vertices
+    have hseg := hU.segment_subset (hp y p.end_mem_vertices) hz
+    rw [wallPathProduct_cons, segmentPathProduct_eq_one_of_forall_notMem_of_ne_one ν label hcomm e
+      (fun a ha => havoid a (hseg ha)), ih hp, mul_one]
+
 @[simp]
 theorem wallPathProduct_toPath (e : x ⟶ y) :
     e.toPath.wallPathProduct ν label hcomm = segmentPathProduct ν label hcomm e := by
@@ -572,6 +623,19 @@ theorem wallPathProduct_reverse
   | cons p e ih =>
     simp [Quiver.Path.reverse, ih, segmentPathProduct_reverse ν label hcomm hν, mul_inv_rev]
 
+/-- The product along a segment multiplies its simultaneous signed events in reverse traversal
+order. Within each event any enumeration of the signed indices gives the same product. -/
+theorem segmentPathProduct_eq_prod_segmentCrossingEvents {u v : WallComplement W} (e : u ⟶ v) :
+    segmentPathProduct ν label hcomm e =
+      ((segmentCrossingEvents ν e).reverse.map
+        (fun S => (S.toList.map (fun a => label a.1 ^ a.2)).prod)).prod := by
+  classical
+  simp only [segmentPathProduct_def, segmentCrossingEvents_def, List.map_reverse, List.map_map]
+  congr 2
+  apply List.map_congr_left
+  intro t _
+  exact crossingEventProduct_eq_prod_toList ν label hcomm e t
+
 /-- Enumerate each simultaneous signed event in any finite-set order and multiply
 the events in reverse traversal order to compute polygonal transport. Commutation
 within each event makes the chosen finite-set enumeration immaterial. -/
@@ -579,23 +643,12 @@ theorem wallPathProduct_eq_prod_signedCrossingEvents (p : AdmissiblePLPath x y) 
     p.wallPathProduct ν label hcomm =
       ((p.signedCrossingEvents ν).reverse.map
         (fun S => (S.toList.map (fun a => label a.1 ^ a.2)).prod)).prod := by
-  classical
-  have he {u v : WallComplement W} (e : u ⟶ v) :
-      segmentPathProduct ν label hcomm e =
-        ((segmentCrossingEvents ν e).reverse.map
-          (fun S => (S.toList.map (fun a => label a.1 ^ a.2)).prod)).prod := by
-    simp only [segmentPathProduct_def, segmentCrossingEvents_def, List.map_reverse,
-      List.map_map]
-    congr 2
-    apply List.map_congr_left
-    intro t _
-    exact crossingEventProduct_eq_prod ν label hcomm e t _
-      (Finset.nodup_toList _) (fun _ => Finset.mem_toList)
   induction p with
   | nil => simp
   | cons p e ih =>
     simp only [wallPathProduct_cons, signedCrossingEvents_cons, List.reverse_append,
-      List.map_append, List.prod_append, ih, he]
+      List.map_append, List.prod_append, ih,
+      segmentPathProduct_eq_prod_segmentCrossingEvents]
 
 /-- Positive rescaling of the individual normal representatives leaves polygonal wall
 transport unchanged. -/
@@ -650,3 +703,28 @@ theorem wallPathProduct_mem {S : Subgroup G} (hS : ∀ i, label i ∈ S) (p : Ad
   exact zpow_mem (hS a.1) _
 
 end Quiver.Path
+
+namespace TauCeti.AdmissiblePLPath
+
+open Metric
+
+variable {V ι G : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [Finite ι] [Group G]
+  {W : ι → Set V} {ν : ι → V →ₗ[ℝ] ℝ} {label : ι → G}
+  {hcomm : ∀ i j, affineSpan ℝ (W i) = affineSpan ℝ (W j) → Commute (label i) (label j)}
+
+/-- If the segment between two off-wall points lies in an open set missing all walls with
+nonidentity labels, the points admit an admissible polygonal path with identity transport. -/
+theorem exists_wallPathProduct_eq_one_of_segment_subset
+    (hpoly : ∀ i, IsConvexPolyhedron (W i))
+    (hdim : ∀ i, Module.finrank ℝ (affineSpan ℝ (W i)).direction + 1 = Module.finrank ℝ V)
+    {U : Set V} (hU : IsOpen U) (havoid : ∀ a ∈ U, ∀ i, label i ≠ 1 → a ∉ W i)
+    {x y : WallComplement W} (hseg : segment ℝ x.val y.val ⊆ U) :
+    ∃ p : AdmissiblePLPath x y, p.wallPathProduct ν label hcomm = 1 := by
+  obtain ⟨ε, hε, hthick⟩ := (isCompact_segment ℝ x.val y.val).exists_thickening_subset_open hU hseg
+  have hsub := self_subset_thickening hε (segment ℝ x.val y.val)
+  obtain ⟨p, -, hp⟩ := exists_length_eq_two_vertices_mem_of_isOpen hpoly hdim isOpen_thickening
+    (hsub (left_mem_segment ℝ x.val y.val)) (hsub (right_mem_segment ℝ x.val y.val))
+  exact ⟨p, p.wallPathProduct_eq_one_of_vertices_mem ν label hcomm
+    ((convex_segment (𝕜 := ℝ) x.val y.val).thickening ε) (fun a ha => havoid a (hthick ha)) hp⟩
+
+end TauCeti.AdmissiblePLPath

@@ -78,6 +78,8 @@ symmetric `G` with `K * J = 1` and `G * F = c • 1` has cleared left inverse
 * `Matrix.eq_of_one_apply_ne_zero`: the identity matrix is degree-preserving.
 * `Matrix.mul_mul_eq_mul_mul_of_mul_eq_mul`: if `D₁ * X = X * D₂` and `D₂ * Y = Y * D₃`, then
   `D₁ * (X * Y) = X * Y * D₃`.
+* `Matrix.mul_mul_of_mul_eq`: if `M * F = E` for rectangular matrices, then
+  `M * (F * X) = E * X`.
 * `Matrix.vecMulVec_single_one_smul`: `vecMulVec (Pi.single i 1) (r • v) = r • vecMulVec
   (Pi.single i 1) v`, for any scalar action, unlike `Matrix.vecMulVec_smul`.
 * `Matrix.submatrix_vecMulVec`: a submatrix of an outer product is the outer product of the
@@ -136,6 +138,13 @@ theorem vecMulVec_const_const {α m n : Type*} [Mul α] (a b : α) :
     vecMulVec (fun _ : m ↦ a) (fun _ : n ↦ b) = of (fun _ _ ↦ a * b) := by
   ext
   simp [vecMulVec_apply]
+
+/-- A product identity `M * F = E` of rectangular matrices, applied to a further right factor `X`
+in right-associated form: `M * (F * X) = E * X`. -/
+theorem mul_mul_of_mul_eq {l m o q α : Type*} [NonUnitalSemiring α] [Fintype m] [Fintype o]
+    {M : Matrix l m α} {F : Matrix m o α} {E : Matrix l o α} (h : M * F = E)
+    (X : Matrix o q α) : M * (F * X) = E * X := by
+  rw [← Matrix.mul_assoc, h]
 
 variable {n : Type*} [Fintype n] [DecidableEq n]
 
@@ -512,5 +521,12 @@ theorem mul_transpose_mul_mul_eq_smul_one [DecidableEq m] [DecidableEq n]
     Matrix.mul_smul, hKJ]
 
 end CommSemiring
+
+/-- Scalar multiplication and subtraction commute with multiplying on the left by `X` and
+on the right by `V`. -/
+theorem smul_sub_mul_mul {R n k p r : Type*} [CommRing R] [Fintype n] [Fintype k]
+    (X : Matrix p n R) (V : Matrix k r R) (E A : Matrix n k R) (s : R) :
+    s • (X * E * V) - X * A * V = X * (s • E - A) * V := by
+  simp only [Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_smul, Matrix.smul_mul]
 
 end Matrix

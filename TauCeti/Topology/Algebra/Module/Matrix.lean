@@ -27,10 +27,12 @@ which `R` acts additively by `k ↦ ∑ i, A k i • x i`. When `M` is a topolog
 which each scalar acts continuously, this is the continuous additive map
 `Matrix.smulVecHom A M : (ι → M) →ₜ+ (κ → M)`. When `M` is an `R`-module it is functorial in the
 matrix (`Matrix.smulVecHom_one`, `Matrix.smulVecHom_mul`), so the iterates of the map of a square
-matrix are the maps of its powers (`Matrix.iterate_smulVecHom`). For `M = R` it is `Matrix.mulVec`
-(`Matrix.smulVecHom_self_apply`); over a topological commutative semiring, bundling linearity as
-well gives `Matrix.mulVecCLM : (ι → R) →L[R] (κ → R)`, which varies continuously with the matrix
-entries over any normed field (`Matrix.continuous_mulVecCLM`, `Matrix.continuousOn_mulVecCLM`).
+matrix are the maps of its powers (`Matrix.iterate_smulVecHom`), and pairing an image with a row
+vector `w` is pairing with `w ᵥ* A` (`Matrix.sum_smul_smulVecHom_apply`). For `M = R` it is
+`Matrix.mulVec` (`Matrix.smulVecHom_self_apply`); over a topological commutative semiring, bundling
+linearity as well gives `Matrix.mulVecCLM : (ι → R) →L[R] (κ → R)`, which varies continuously with
+the matrix entries over any normed field (`Matrix.continuous_mulVecCLM`,
+`Matrix.continuousOn_mulVecCLM`).
 
 The motivating case for `Matrix.smulVecHom` is `R = ℤ` and `M = AddCircle p`, where an integer
 matrix induces a map of tori `(ι → AddCircle p) → (κ → AddCircle p)`.
@@ -115,6 +117,14 @@ theorem smulVecHom_mul [Fintype κ] (B : Matrix μ κ R) :
     (B * A).smulVecHom M = (B.smulVecHom M).comp (A.smulVecHom M) := by
   ext x m
   simp only [smulVecHom_apply, ContinuousAddMonoidHom.comp_toFun, Matrix.sum_mul_apply_smul]
+
+/-- Pairing the image of `x` under the map induced by `A` with a row vector `w` is pairing `x` with
+`w ᵥ* A`. In particular, when `w ᵥ* A = 0`, the map `y ↦ ∑ k, w k • y k` vanishes on the image of
+`A`. -/
+theorem sum_smul_smulVecHom_apply [Fintype κ] (w : κ → R) (x : ι → M) :
+    ∑ k, w k • A.smulVecHom M x k = ∑ i, (w ᵥ* A) i • x i := by
+  simp only [smulVecHom_apply, Finset.smul_sum, smul_smul, vecMul, dotProduct, Finset.sum_smul]
+  exact Finset.sum_comm
 
 /-- The iterates of the map induced by a square matrix are the maps induced by its powers. -/
 theorem iterate_smulVecHom [DecidableEq ι] (A : Matrix ι ι R) (n : ℕ) :

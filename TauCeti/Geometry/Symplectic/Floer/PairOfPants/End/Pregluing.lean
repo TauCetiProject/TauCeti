@@ -297,6 +297,17 @@ theorem contDiffOn_preglueEnd {n : ℕ∞} (hx : ContDiff ℝ n x) (hxper : Peri
     (hu.contDiffAt (isOpen_thricePuncturedSphereReal.mem_nhds hz)) hv.contDiffAt
     ).contDiffWithinAt
 
+/-- **The pre-glued pair of pants is smooth on the end chart.** If `u` is `Cⁿ` on `S`, the loop `x`
+and the map `v` are `Cⁿ` and of period one in `t`, and `R ≥ 1`, the pre-glued pair of pants read in
+the positive end chart of `q` is `Cⁿ` on the half-plane `s > 0`. -/
+theorem contDiffOn_preglueEnd_comp_positiveEndChart {n : ℕ∞} (hx : ContDiff ℝ n x)
+    (hxper : Periodic x 1) (hu : ContDiffOn ℝ n u thricePuncturedSphereReal) (hv : ContDiff ℝ n v)
+    (hvper : ∀ s, Periodic (fun t ↦ v (s, t)) 1) (hR : 1 ≤ R) :
+    ContDiffOn ℝ n (preglueEnd q x u v R ∘ positiveEndChart q) {ζ | 0 < ζ.1} := fun ζ hζ ↦
+  ((contDiffAt_preglueEnd_positiveEndChart hx hxper hvper hR
+    (contDiffAt_positiveEndChart_of_contDiffOn hu hζ) hv.contDiffAt).comp ζ
+    (contDiff_positiveEndChart q _).contDiffAt).contDiffWithinAt
+
 /-- **On the other ends the pre-glued pair of pants is `u`.** For `R > 1`, near a point of `S`
 with positive signed longitudinal coordinate on an end `p` other than the glued end `q`, the
 pre-glued pair of pants agrees with `u`. -/
@@ -338,27 +349,25 @@ theorem tendstoUniformlyOn_preglueEnd_positiveEndChart_self {q : Puncture} {x : 
   filter_upwards [eventually_ge_atTop (R + 1)] with s hs t _
   exact (preglueEnd_positiveEndChart_of_add_one_le hxp hvp hR hs t).symm
 
-/-- **The end loops of the pre-glued pair of pants.** Let the loops of `u` in the positive end
-charts of the ends `p ≠ q` converge uniformly to loops `x_p`, and let the loops of `v` converge
-uniformly to `y` as `s → ∞`, with `v` and the loop `x_q` of period one in `t`. Then for `R > 1` the
-loops of the pre-glued pair of pants `w_R = preglueEnd q x_q u v R` converge uniformly to `x_p` on
-each end `p ≠ q` and to `y` on the end `q`. -/
+/-- **The end loops of the pre-glued pair of pants.** Let the loops of `v` converge uniformly to
+`y` as `s → ∞`, with `v` and the loop `x_q` of period one in `t`, and, if `p ≠ q`, let the loops of
+`u` in the positive end chart of the end `p` converge uniformly to a loop `x_p`. Then for `R > 1`
+the loops of the pre-glued pair of pants `w_R = preglueEnd q x_q u v R` in the positive end chart
+of `p` converge uniformly to `x_p` if `p ≠ q` and to `y` if `p = q`. -/
 theorem tendstoUniformlyOn_preglueEnd_positiveEndChart {q : Puncture} {x : Puncture → ℝ → V}
     (hxp : Periodic (x q) 1) {y : ℝ → V} {u v : ℝ × ℝ → V}
-    (hvp : ∀ s, Periodic (fun t ↦ v (s, t)) 1)
-    (hux : ∀ p ≠ q, TendstoUniformlyOn (fun s t ↦ u (positiveEndChart p (s, t))) (x p) atTop
+    (hvp : ∀ s, Periodic (fun t ↦ v (s, t)) 1) {p : Puncture}
+    (hux : p ≠ q → TendstoUniformlyOn (fun s t ↦ u (positiveEndChart p (s, t))) (x p) atTop
       (Icc 0 1))
-    (hvy : TendstoUniformlyOn (fun s t ↦ v (s, t)) y atTop (Icc 0 1)) {R : ℝ} (hR : 1 < R)
-    (p : Puncture) :
+    (hvy : TendstoUniformlyOn (fun s t ↦ v (s, t)) y atTop (Icc 0 1)) {R : ℝ} (hR : 1 < R) :
     TendstoUniformlyOn (fun s t ↦ preglueEnd q (x q) u v R (positiveEndChart p (s, t)))
       (update x q y p) atTop (Icc 0 1) := by
-  revert p
-  refine (forall_update_iff x fun p xp ↦ TendstoUniformlyOn
-    (fun s t ↦ preglueEnd q (x q) u v R (positiveEndChart p (s, t))) xp atTop (Icc 0 1)).2
-    ⟨tendstoUniformlyOn_preglueEnd_positiveEndChart_self hxp hvp hvy (by linarith),
-      fun p hpq ↦ ?_⟩
+  rcases eq_or_ne p q with rfl | hpq
+  · rw [update_self]
+    exact tendstoUniformlyOn_preglueEnd_positiveEndChart_self hxp hvp hvy (by linarith)
   · -- On the other ends the loops are those of `u`.
-    refine (hux p hpq).congr ?_
+    rw [update_of_ne hpq]
+    refine (hux hpq).congr ?_
     filter_upwards [eventually_gt_atTop 0] with s hs t _
     exact ((preglueEnd_comp_positiveEndChart_eventuallyEq_of_ne (x := x q) (v := v) hpq
       (ζ := (s, t)) hs hR).eq_of_nhds).symm
@@ -382,17 +391,17 @@ theorem tendstoUniformlyOn_sliceDefect_preglueEnd_positiveEndChart_self {q : Pun
   simp only [heq.sliceDefect_eq, sliceDefect_comp_sub_fst, Prod.mk_sub_mk, sub_zero]
 
 /-- **The slice defects of the pre-glued pair of pants.** For families `X_p` of vector fields on
-the ends, let the slice defects of `u ∘ φ'_p` for `X_p` tend uniformly to zero on the ends
-`p ≠ q`, and those of `v` for `X_q` as `s → ∞`, with `v` and the loop `x` of period one in `t`.
-Then for `R > 1` the slice defects of `w_R ∘ φ'_p` for `X_p`, where
-`w_R = preglueEnd q x u v R`, tend uniformly to zero on every end `p`. -/
+the ends, let the slice defects of `v` for `X_q` tend uniformly to zero as `s → ∞`, with `v` and
+the loop `x` of period one in `t`, and, if `p ≠ q`, let those of `u ∘ φ'_p` for `X_p` tend
+uniformly to zero. Then for `R > 1` the slice defects of `w_R ∘ φ'_p` for `X_p`, where
+`w_R = preglueEnd q x u v R`, tend uniformly to zero. -/
 theorem tendstoUniformlyOn_sliceDefect_preglueEnd_positiveEndChart {q : Puncture} {x : ℝ → V}
     (hxp : Periodic x 1) {u v : ℝ × ℝ → V} (hvp : ∀ s, Periodic (fun t ↦ v (s, t)) 1)
-    (X : Puncture → ℝ → V → V)
-    (hδ : ∀ p ≠ q, TendstoUniformlyOn (fun s t ↦ sliceDefect (X p) (u ∘ positiveEndChart p)
+    (X : Puncture → ℝ → V → V) {p : Puncture}
+    (hδ : p ≠ q → TendstoUniformlyOn (fun s t ↦ sliceDefect (X p) (u ∘ positiveEndChart p)
       (s, t)) 0 atTop (Icc 0 1))
     (hδv : TendstoUniformlyOn (fun s t ↦ sliceDefect (X q) v (s, t)) 0 atTop (Icc 0 1))
-    {R : ℝ} (hR : 1 < R) (p : Puncture) :
+    {R : ℝ} (hR : 1 < R) :
     TendstoUniformlyOn (fun s t ↦ sliceDefect (X p) (preglueEnd q x u v R ∘ positiveEndChart p)
       (s, t)) 0 atTop (Icc 0 1) := by
   rcases eq_or_ne p q with rfl | hpq
@@ -403,7 +412,7 @@ theorem tendstoUniformlyOn_sliceDefect_preglueEnd_positiveEndChart {q : Puncture
       (contDiff_positiveEndChart p 0).continuous
       (fun ζ hζ ↦ preglueEnd_eventuallyEq_of_ne hpq
         (positiveEndChart_mem_thricePuncturedSphereReal hζ)
-        (by rwa [fst_positiveEndCoord_positiveEndChart]) hR) (hδ p hpq)
+        (by rwa [fst_positiveEndCoord_positiveEndChart]) hR) (hδ hpq)
 
 variable {T₀ : ℝ}
 

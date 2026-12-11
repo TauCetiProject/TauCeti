@@ -10,7 +10,6 @@ public import TauCeti.Analysis.InnerProductSpace.PartialIsometry
 public import TauCeti.Analysis.InnerProductSpace.Positive.SquareRoot
 
 import TauCeti.Analysis.InnerProductSpace.PiL2
-import TauCeti.Analysis.InnerProductSpace.Positive.Basic
 
 /-!
 # The canonical finite-dimensional polar factor
@@ -34,9 +33,7 @@ moduli into each other, `|A†| = A U† = U |A| U†`. Consequently the canonic
 is `U†`, and `A = |A†| U` is the left polar decomposition. When the source has dimension at most
 that of the target, `U` agrees on `(ker A)ᗮ` with a linear isometry, and between spaces of the
 same dimension with a linear isometric equivalence. It is itself a linear isometric equivalence
-exactly when `A` is bijective. Then for `c > 0` every point
-`(1 - r) A + r c U = U ((1 - r) |A| + r c)`, `0 ≤ r ≤ 1`, of the straight line from `A` to `c U`
-is bijective (`LinearMap.bijective_lineMap_smul_polarFactor`).
+exactly when `A` is bijective.
 
 The modulus and the polar factor are natural for isometries: `|W A| = |A|` and the polar factor of
 `W A` is `W U` for an isometric embedding `W`, and conjugating `A` by a linear isometric
@@ -468,33 +465,6 @@ theorem exists_linearIsometryEquiv_eq_polarFactor_iff {A : E →ₗ[𝕜] F} :
     exact range_eq_top.mpr U.surjective
   · exact A.exists_linearIsometryEquiv_eq_polarFactor hA.1
       (LinearEquiv.ofBijective A hA).finrank_eq
-
-open scoped ComplexOrder in
-/-- **The straight line from a bijective map to a multiple of its polar factor.** If `A` is
-bijective, `c > 0` and `0 ≤ r ≤ 1`, the point `(1 - r) A + r c U` of the straight line from `A` to
-`c U` is bijective: it is `U (r c + (1 - r) |A|)`, where `U` is a linear isometric equivalence and
-`r c + (1 - r) |A|` is invertible as a positive scalar plus a positive operator. -/
-theorem bijective_lineMap_smul_polarFactor {A : E →ₗ[𝕜] F} (hA : Function.Bijective A) {c r : ℝ}
-    (hc : 0 < c) (hr : r ∈ Set.Icc (0 : ℝ) 1) :
-    Function.Bijective (AffineMap.lineMap A ((c : 𝕜) • A.polarFactor) (r : 𝕜)) := by
-  rcases hr.1.eq_or_lt with rfl | hr0
-  · simpa using hA
-  have := FiniteDimensional.completeSpace 𝕜 E
-  -- The point of the line is `U Q` with `Q = r c + (1 - r) |A|`.
-  set Q : E →ₗ[𝕜] E := ((r * c : ℝ) : 𝕜) • LinearMap.id + ((1 - r : ℝ) : 𝕜) • A.operatorAbs
-  have hline : AffineMap.lineMap A ((c : 𝕜) • A.polarFactor) (r : 𝕜) = A.polarFactor ∘ₗ Q := by
-    rw [AffineMap.lineMap_apply_module]
-    ext v
-    simp [Q, A.polarFactor_operatorAbs_apply, smul_smul, RCLike.algebraMap_eq_ofReal, add_comm]
-  have hQ : IsUnit (LinearMap.toContinuousLinearMap Q) := by
-    convert ((LinearMap.isPositive_toContinuousLinearMap_iff _).2
-      (A.isPositive_operatorAbs.smul_of_nonneg (RCLike.ofReal_nonneg.2 (sub_nonneg.2 hr.2)))
-      ).isUnit_smul_one_add (mul_pos hr0 hc)
-    ext v
-    simp [Q]
-  obtain ⟨u, hu⟩ := exists_linearIsometryEquiv_eq_polarFactor_iff.2 hA
-  rw [hline, coe_comp, ← hu]
-  exact u.bijective.comp (by simpa using ContinuousLinearMap.isUnit_iff_bijective.1 hQ)
 
 /-- **Isometric extension of the polar factor.** If the source has dimension at most that of
 the target, the canonical polar factor agrees on its initial space `(ker A)ᗮ` with a linear

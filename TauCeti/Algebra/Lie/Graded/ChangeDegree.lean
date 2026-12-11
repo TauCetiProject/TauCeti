@@ -95,7 +95,7 @@ theorem projection_changeDegreeEquiv (h : d.monoid = e.monoid) (k : ℕ)
     projection k (d.changeDegreeEquiv e ℒ h x) =
       BCHGroup.map ((GradedLieHom.changeDegree d e h ℒ).truncatedMap k le_rfl)
         (projection ((PositiveDegreeMap.changeDegree d e h).modulus k) x) := by
-  rw [changeDegreeEquiv_apply, GradedLieHom.projection_completedMap]
+  rw [changeDegreeEquiv_apply, GradedLieHom.projection_completedMap, LieHom.restrictScalars_self]
 
 /-- Changing the cutoff function preserves exponentials of elements of the original
 Lie algebra. -/
@@ -151,7 +151,7 @@ theorem projection_changeDegreeEquiv_scale (k : ℕ) (x : d.completedBCHGroup �
   rw [changeDegreeEquiv_apply,
     GradedLieHom.projection_completedMap_of_le (GradedLieHom.changeDegree d (d.scale c) _ ℒ)
       (PositiveDegreeMap.changeDegree_self_scale_modulus_le d c k),
-    truncatedMap_changeDegree_scale]
+    LieHom.restrictScalars_self, truncatedMap_changeDegree_scale]
   exact (BCHGroup.mapEquiv_apply _ _).symm
 
 /-- Projection of the reverse scaling comparison to order `k` uses the scaled
@@ -161,7 +161,8 @@ theorem projection_changeDegreeEquiv_scale_symm (k : ℕ)
     projection k ((d.scale c).changeDegreeEquiv d ℒ (d.scale_monoid c) x) =
       BCHGroup.map ((GradedLieHom.changeDegree (d.scale c) d (d.scale_monoid c) ℒ).truncatedMap k
         (PositiveDegreeMap.changeDegree_scale_self_modulus_le d c k)) (projection (c * k) x) := by
-  rw [changeDegreeEquiv_apply, GradedLieHom.projection_completedMap_of_le]
+  rw [changeDegreeEquiv_apply, GradedLieHom.projection_completedMap_of_le _
+    (PositiveDegreeMap.changeDegree_scale_self_modulus_le d c k), LieHom.restrictScalars_self]
 
 end Scale
 

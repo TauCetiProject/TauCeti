@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Algebra.Module.LinearPMap
 public import TauCeti.LinearAlgebra.LinearPMap.Conj
+public import TauCeti.Topology.Algebra.Module.LinearPMap.ArrowCongr
 public import TauCeti.Topology.Algebra.Module.LinearPMap.Intertwining
 
 /-!
@@ -16,8 +17,10 @@ For a continuous linear equivalence `e : E ≃L[R] F`, the conjugate `A.conj e =
 partial linear map `A` on `E` (see `TauCeti.LinearAlgebra.LinearPMap.Conj`) has as graph the
 preimage of the graph of `A` under the homeomorphism `e⁻¹ × e⁻¹`. Every notion defined through
 the closure of the graph therefore passes through conjugation: closedness, closability, the
-closure, density of the domain and graph cores. Taking `e⁻¹` instead of `e` gives the pullback
-`e⁻¹ A e` of a partial map on `F` along `e`. Resolvents and spectra of conjugates are in
+closure, density of the domain and graph cores. These are the case `a = c` of the corresponding
+results for transports `c T a⁻¹` in `TauCeti.Topology.Algebra.Module.LinearPMap.ArrowCongr`.
+Taking `e⁻¹` instead of `e` gives the pullback `e⁻¹ A e` of a partial map on `F` along `e`.
+Resolvents and spectra of conjugates are in
 `TauCeti.Topology.Algebra.Module.LinearPMap.Resolvent.Conj`.
 
 Conjugation is characterised by intertwining: `A.conj e = B` exactly when `e` intertwines `A`
@@ -52,16 +55,15 @@ variable {A : E →ₗ.[R] E} (e : E ≃L[R] F)
 /-- The graph of `e A e⁻¹` is, as a set, the preimage of the graph of `A` under `e⁻¹ × e⁻¹`. -/
 theorem coe_graph_conj (A : E →ₗ.[R] E) :
     ((A.conj (e : E ≃ₗ[R] F)).graph : Set (F × F)) = Prod.map e.symm e.symm ⁻¹' A.graph := by
-  ext p
-  exact mem_graph_conj_iff
+  simpa only [arrowCongr_self] using coe_graph_arrowCongr A e e
 
 /-- The domain of a conjugate by a continuous linear equivalence is dense exactly when the domain
 of the original partial map is. -/
 @[simp]
 theorem dense_conj_domain_iff :
     Dense ((A.conj (e : E ≃ₗ[R] F)).domain : Set F) ↔ Dense (A.domain : Set E) := by
-  rw [conj_domain, Submodule.map_coe]
-  exact e.toHomeomorph.isDenseEmbedding.dense_image
+  rw [← arrowCongr_self]
+  exact dense_arrowCongr_domain_iff e (e : E ≃ₗ[R] F)
 
 /-- If `T : E →L[R] E` preserves the domain of `A`, then `e ∘L T ∘L e⁻¹` preserves the domain of
 `A.conj e`. -/
@@ -125,55 +127,38 @@ variable {A : E →ₗ.[R] E} (e : E ≃L[R] F)
 
 /-- The conjugate of a closed partial map by a continuous linear equivalence is closed. -/
 theorem IsClosed.conj (hA : A.IsClosed) : (A.conj (e : E ≃ₗ[R] F)).IsClosed := by
-  rw [LinearPMap.IsClosed, coe_graph_conj]
-  exact hA.preimage (e.symm.continuous.prodMap e.symm.continuous)
+  simpa only [arrowCongr_self] using hA.arrowCongr e e
 
 /-- A conjugate by a continuous linear equivalence is closed exactly when the original partial
 map is. -/
 @[simp]
-theorem isClosed_conj_iff : (A.conj (e : E ≃ₗ[R] F)).IsClosed ↔ A.IsClosed :=
-  ⟨fun h ↦ by simpa using h.conj e.symm, (·.conj e)⟩
+theorem isClosed_conj_iff : (A.conj (e : E ≃ₗ[R] F)).IsClosed ↔ A.IsClosed := by
+  simpa only [arrowCongr_self] using isClosed_arrowCongr_iff e e
 
 variable [ContinuousAdd E] [ContinuousAdd F] [TopologicalSpace R] [ContinuousSMul R E]
   [ContinuousSMul R F]
 
-/-- The closure of the graph of `e A e⁻¹` is the preimage of the closure of the graph of `A`. -/
-private theorem coe_topologicalClosure_graph_conj (A : E →ₗ.[R] E) :
-    ((A.conj (e : E ≃ₗ[R] F)).graph.topologicalClosure : Set (F × F)) =
-      Prod.map e.symm e.symm ⁻¹' A.graph.topologicalClosure := by
-  rw [Submodule.topologicalClosure_coe, Submodule.topologicalClosure_coe, coe_graph_conj]
-  exact ((e.symm.toHomeomorph.prodCongr e.symm.toHomeomorph).preimage_closure _).symm
-
 /-- The conjugate of a closable partial map by a continuous linear equivalence is closable. -/
 theorem IsClosable.conj (hA : A.IsClosable) : (A.conj (e : E ≃ₗ[R] F)).IsClosable := by
-  obtain ⟨B, hB⟩ := hA
-  exact ⟨B.conj e, SetLike.coe_injective <| by
-    rw [coe_topologicalClosure_graph_conj, hB, coe_graph_conj]⟩
+  simpa only [arrowCongr_self] using hA.arrowCongr e e
 
 /-- A conjugate by a continuous linear equivalence is closable exactly when the original partial
 map is. -/
 @[simp]
-theorem isClosable_conj_iff : (A.conj (e : E ≃ₗ[R] F)).IsClosable ↔ A.IsClosable :=
-  ⟨fun h ↦ by simpa using h.conj e.symm, (·.conj e)⟩
+theorem isClosable_conj_iff : (A.conj (e : E ≃ₗ[R] F)).IsClosable ↔ A.IsClosable := by
+  simpa only [arrowCongr_self] using isClosable_arrowCongr_iff e e
 
 /-- The closure of `e A e⁻¹` is the conjugate of the closure of `A`. -/
 @[simp]
 theorem closure_conj (A : E →ₗ.[R] E) :
     (A.conj (e : E ≃ₗ[R] F)).closure = A.closure.conj e := by
-  by_cases hA : A.IsClosable
-  · refine eq_of_eq_graph (SetLike.coe_injective ?_)
-    rw [← (hA.conj e).graph_closure_eq_closure_graph, coe_topologicalClosure_graph_conj,
-      hA.graph_closure_eq_closure_graph, coe_graph_conj]
-  · rw [closure_def' hA, closure_def' (mt (isClosable_conj_iff e).1 hA)]
+  simpa only [arrowCongr_self] using closure_arrowCongr e e A
 
 /-- Conjugation by a continuous linear equivalence carries a core of `A` to a core of
 `e A e⁻¹`. -/
 theorem HasCore.conj {S : Submodule R E} (hS : A.HasCore S) :
-    (A.conj (e : E ≃ₗ[R] F)).HasCore (S.map ((e : E ≃ₗ[R] F) : E →ₗ[R] F)) where
-  le_domain := by
-    rw [conj_domain]
-    exact Submodule.map_mono hS.le_domain
-  closure_eq := by rw [domRestrict_conj, closure_conj, hS.closure_eq]
+    (A.conj (e : E ≃ₗ[R] F)).HasCore (S.map ((e : E ≃ₗ[R] F) : E →ₗ[R] F)) := by
+  simpa only [arrowCongr_self] using hS.arrowCongr e e
 
 end CommRing
 

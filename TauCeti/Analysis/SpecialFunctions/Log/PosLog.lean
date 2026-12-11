@@ -29,6 +29,9 @@ although `log⁺ (y / x)` is nonincreasing. This is the right-hand side of logar
 inequalities, where `x` is a weak norm and `y` a strong norm, so both norms may be replaced there
 by upper bounds.
 
+Since `|log t| = log⁺ t + log⁺ t⁻¹`, the bound `log (1 + t) ≤ log⁺ t + log 2` gives
+`log (1 + t) ≤ |log t| + log 2`, which controls a logarithmic moment by a two-sided logarithm.
+
 ## Main results
 
 * `Real.posLog_le_exp_neg_one_mul`: `log⁺ x ≤ exp (-1) * x` for `0 ≤ x`.
@@ -44,6 +47,7 @@ by upper bounds.
   `[0, ∞)`, and it lies below the affine function `(1 - log ε) * (r + ε)` for every
   `ε ∈ (0, 1]`. In particular it tends to `0` at `0⁺`
   (`Real.tendsto_mul_one_add_posLog_inv_nhdsGE_zero`).
+* `Real.log_one_add_le_abs_log_add_log_two`: `log (1 + t) ≤ |log t| + log 2`.
 * `Complex.neg_log_norm_one_sub_le_posLog_one_div_abs_one_sub_norm`:
   `-log ‖1 - w‖ ≤ log⁺ (1 / |1 - ‖w‖|)` for `‖w‖ ≠ 1`.
 -/
@@ -157,6 +161,12 @@ theorem mul_one_add_posLog_inv_le {r ε : ℝ} (hr : 0 ≤ r) (hε : 0 < ε) (h�
     have hmono := monotoneOn_mul_one_sub_log ⟨hr, h.le.trans hε₁⟩ ⟨hε.le, hε₁⟩ h.le
     simp only at hmono
     nlinarith
+
+/-- `log (1 + t)` exceeds `|log t|` by at most `log 2`. -/
+theorem log_one_add_le_abs_log_add_log_two (t : ℝ) : log (1 + t) ≤ |log t| + log 2 := by
+  have := posLog_nonneg (x := t⁻¹)
+  rw [abs_log_eq_posLog_add_posLog_inv]
+  linarith [log_one_add_le_posLog (x := t)]
 
 end Real
 

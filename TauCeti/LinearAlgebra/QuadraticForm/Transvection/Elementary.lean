@@ -7,8 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.QuadraticForm.TotallyIsotropic
 public import TauCeti.LinearAlgebra.QuadraticForm.Transvection.Basic
-import Mathlib.LinearAlgebra.Dimension.RankNullity
-import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
+import TauCeti.LinearAlgebra.Dimension.Submodule
 import TauCeti.LinearAlgebra.SesquilinearForm.Separating
 
 /-!
@@ -40,12 +39,17 @@ even-dimensional orthogonal geometries of types `Dₙ` and `²Dₙ`, but not in 
 
 The proof is a chain of single transvections. If `u` and `v` are singular, orthogonal and
 linearly independent, then `z = v - u` is singular, and choosing `w` with `B u w = B v w = -1`
-gives `E_{z,w} u = v`. A plane `⟨e, e'⟩` on which `Q` vanishes then connects everything to `e`:
+gives `E_{z,w} u = v`. A plane `⟨e, e'⟩` on which `Q` vanishes then connects everything to `e`
+(`QuadraticMap.IsTotallyIsotropic.singular_induction`):
 a nonzero singular `u` orthogonal to `e` is reached directly or, if it is a multiple of `e`,
 through `e'`; if `B e u ≠ 0`, the vector `e' - (B e' u / B e u) • e` of the plane is orthogonal
 to both `e` and `u` and serves as a stepping stone. Without the plane the statement fails: on a
 hyperbolic plane every Eichler transvection is trivial
 (`QuadraticMap.transvection_eq_one_of_finrank_eq_two`), while there are two singular lines.
+
+**Nontriviality.** Under the same hypotheses `EO(Q)` is nontrivial
+(`QuadraticMap.nontrivial_elementaryOrthogonalGroup`): for linearly independent vectors `e`, `e'`
+of a plane on which `Q` vanishes, the Eichler transvection `E_{e,e'}` is not the identity.
 
 ## Main definitions
 
@@ -63,6 +67,8 @@ hyperbolic plane every Eichler transvection is trivial
   transvection joins two orthogonal singular vectors that some `w` pairs to `1` with both.
 * `QuadraticMap.exists_mem_elementaryOrthogonalGroup_apply_eq`: transitivity on the nonzero
   singular vectors when the polar form is nondegenerate and `Q` vanishes on a plane.
+* `QuadraticMap.nontrivial_elementaryOrthogonalGroup`: under the same hypotheses the elementary
+  orthogonal group is nontrivial.
 
 ## References
 
@@ -199,46 +205,13 @@ private theorem exists_mem_elementaryOrthogonalGroup_apply_eq_of_mem
     (hW : Q.IsTotallyIsotropic W) {e e' : V} (he : e ∈ W) (he' : e' ∈ W)
     (hee' : LinearIndependent K ![e, e']) {u : V} (hu : Q u = 0) (hu₀ : u ≠ 0) :
     ∃ g ∈ elementaryOrthogonalGroup Q, g e = u := by
-  have hQe := hW.apply_eq_zero he
-  -- Composing two steps `e ↦ x ↦ u` of the elementary orthogonal group.
-  have step {x : V} (h₁ : ∃ g ∈ elementaryOrthogonalGroup Q, g e = x)
-      (h₂ : ∃ g ∈ elementaryOrthogonalGroup Q, g x = u) :
-      ∃ g ∈ elementaryOrthogonalGroup Q, g e = u := by
-    obtain ⟨g₁, hg₁, rfl⟩ := h₁
-    obtain ⟨g₂, hg₂, rfl⟩ := h₂
-    exact ⟨g₂ * g₁, mul_mem hg₂ hg₁, rfl⟩
-  have he₀ : e ≠ 0 := hee'.ne_zero 0
-  by_cases heu : polar Q e u = 0
-  · by_cases hli : LinearIndependent K ![e, u]
-    · exact exists_mem_elementaryOrthogonalGroup_apply_eq_of_linearIndependent hQ hQe hu heu hli
-    -- Here `u = c • e` with `c ≠ 0`; pass through `e'`.
-    obtain ⟨c, rfl⟩ : ∃ c : K, c • e = u := by
-      simpa [LinearIndependent.pair_iff' he₀] using hli
-    have hc : c ≠ 0 := by rintro rfl; simp at hu₀
-    refine step (exists_mem_elementaryOrthogonalGroup_apply_eq_of_linearIndependent hQ hQe
-      (hW.apply_eq_zero he') (hW.polar_eq_zero he he') hee') ?_
-    refine exists_mem_elementaryOrthogonalGroup_apply_eq_of_linearIndependent hQ
-      (hW.apply_eq_zero he') hu (by rw [polar_smul_right, hW.polar_eq_zero he' he, smul_zero]) ?_
-    rw [← LinearIndependent.pair_symm_iff]
-    simpa using (LinearIndependent.pair_smul_smul_iff (x := e) (y := e')
-      (isUnit_iff_ne_zero.mpr hc) isUnit_one).mpr hee'
-  -- Here `B e u ≠ 0`; the vector `x = e' - (B e' u / B e u) • e` of the plane is orthogonal to
-  -- both `e` and `u`, and serves as a stepping stone.
-  set x := -(polar Q e' u / polar Q e u) • e + e' with hx
-  have hxW : x ∈ W := W.add_mem (W.smul_mem _ he) he'
-  have hex : LinearIndependent K ![e, x] := by
-    rw [hx, LinearIndependent.pair_add_smul_right_iff]
-    exact hee'
-  have hxu : polar Q x u = 0 := by
-    rw [hx, polar_add_left, polar_smul_left, smul_eq_mul, neg_mul, div_mul_cancel₀ _ heu,
-      neg_add_cancel]
-  refine step (exists_mem_elementaryOrthogonalGroup_apply_eq_of_linearIndependent hQ hQe
-    (hW.apply_eq_zero hxW) (hW.polar_eq_zero he hxW) hex) ?_
-  refine exists_mem_elementaryOrthogonalGroup_apply_eq_of_linearIndependent hQ
-    (hW.apply_eq_zero hxW) hu hxu ((LinearIndependent.pair_iff' (x := x) (hex.ne_zero 1)).mpr ?_)
-  -- A multiple of `x` is orthogonal to `e`, whereas `u` is not.
-  intro a hau
-  exact heu (by rw [← hau, polar_smul_right, hW.polar_eq_zero he hxW, smul_zero])
+  refine hW.singular_induction (P := fun u => ∃ g ∈ elementaryOrthogonalGroup Q, g e = u) he he'
+    hee' ⟨1, one_mem _, rfl⟩ (fun {x y} hx hy hxy hli hPx => ?_) hu hu₀
+  -- One more Eichler transvection takes `x` to `y`.
+  obtain ⟨g₁, hg₁, rfl⟩ := hPx
+  obtain ⟨g₂, hg₂, rfl⟩ :=
+    exists_mem_elementaryOrthogonalGroup_apply_eq_of_linearIndependent hQ hx hy hxy hli
+  exact ⟨g₂ * g₁, mul_mem hg₂ hg₁, rfl⟩
 
 /-- **Transitivity of the elementary orthogonal group on singular vectors.** Over a field, let the
 polar form of `Q` be nondegenerate, and let `Q` vanish on a subspace of dimension at least two
@@ -250,18 +223,30 @@ theorem exists_mem_elementaryOrthogonalGroup_apply_eq
     (hW₂ : 2 ≤ finrank K W) {u v : V} (hu : Q u = 0) (hv : Q v = 0) (hu₀ : u ≠ 0)
     (hv₀ : v ≠ 0) : ∃ g ∈ elementaryOrthogonalGroup Q, g u = v := by
   -- Choose two linearly independent vectors `e`, `e'` of `W`.
-  have : FiniteDimensional K W := Module.finite_of_finrank_pos (by omega)
-  obtain ⟨e, he₀⟩ : ∃ e : W, e ≠ 0 :=
-    (Module.finrank_pos_iff_exists_ne_zero (R := K)).mp (by omega)
-  obtain ⟨e', hee'⟩ := exists_linearIndependent_pair_of_one_lt_finrank (R := K) (by omega) he₀
-  have hli : LinearIndependent K ![(e : V), (e' : V)] :=
-    LinearIndependent.pair_iff.mpr fun s t h =>
-      LinearIndependent.pair_iff.mp hee' s t (Subtype.ext (by simpa using h))
+  obtain ⟨e, he, e', he', hli⟩ := Submodule.exists_linearIndependent_pair_of_two_le_finrank hW₂
   obtain ⟨g, hg, rfl⟩ :=
-    exists_mem_elementaryOrthogonalGroup_apply_eq_of_mem hQ hW e.property e'.property hli hu hu₀
+    exists_mem_elementaryOrthogonalGroup_apply_eq_of_mem hQ hW he he' hli hu hu₀
   obtain ⟨h, hh, rfl⟩ :=
-    exists_mem_elementaryOrthogonalGroup_apply_eq_of_mem hQ hW e.property e'.property hli hv hv₀
+    exists_mem_elementaryOrthogonalGroup_apply_eq_of_mem hQ hW he he' hli hv hv₀
   exact ⟨h * g⁻¹, mul_mem hh (inv_mem hg), by simp⟩
+
+/-- If the polar form of `Q` is nondegenerate and `Q` vanishes on a subspace of dimension at least
+two, then the elementary orthogonal group is nontrivial: for linearly independent vectors `e`, `e'`
+of the subspace, the Eichler transvection `E_{e,e'}` is not the identity. -/
+theorem nontrivial_elementaryOrthogonalGroup (hQ : (polarBilin Q).Nondegenerate)
+    {W : Submodule K V} (hW : Q.IsTotallyIsotropic W) (hW₂ : 2 ≤ finrank K W) :
+    Nontrivial (elementaryOrthogonalGroup Q) := by
+  -- Choose two linearly independent vectors `e`, `e'` of `W`.
+  obtain ⟨e, heW, e', he'W, hee'⟩ := Submodule.exists_linearIndependent_pair_of_two_le_finrank hW₂
+  have he₀ : e ≠ 0 := hee'.ne_zero 0
+  have he : Q e = 0 := hW.apply_eq_zero heW
+  have hee : polar Q e e' = 0 := hW.polar_eq_zero heW he'W
+  have hBe : Q.polarBilin e ≠ 0 := fun h => he₀ (hQ.1 e fun y => by rw [h, LinearMap.zero_apply])
+  refine ⟨⟨transvection Q he hee, transvection_mem_elementaryOrthogonalGroup he hee⟩, 1,
+    fun h => ?_⟩
+  obtain ⟨a, ha⟩ := Submodule.mem_span_singleton.mp
+    ((transvection_eq_one_iff he hee hBe).mp (congrArg Subtype.val h))
+  exact (LinearIndependent.pair_iff' he₀).mp hee' a ha
 
 end Field
 

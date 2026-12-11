@@ -27,7 +27,8 @@ Reidemeister move.
 
 When `2` is invertible in the scalars, the midpoint `2⁻¹ • (x + y)` plus and minus the half
 difference `2⁻¹ • (x - y)` recover `x` and `y`
-(`TauCeti.inv_two_smul_add_add_inv_two_smul_sub`, `TauCeti.inv_two_smul_add_sub_inv_two_smul_sub`).
+(`TauCeti.inv_two_smul_add_add_inv_two_smul_sub`, `TauCeti.inv_two_smul_add_sub_inv_two_smul_sub`),
+and the midpoint `2⁻¹ • (x + x)` of `x` and itself is `x` (`TauCeti.inv_two_smul_add_self`).
 
 Over a field, a vanishing combination `s • a + t • b = 0` with `t ≠ 0` solves for `b` as the
 multiple `-(s / t) • a` of `a` (`TauCeti.eq_neg_div_smul_of_smul_add_smul_eq_zero`).
@@ -81,7 +82,14 @@ theorem smul_add_one_sub_smul_braid_relation {R M : Type*} [CommRing R] [AddComm
 
 section Midpoint
 
-variable {R M : Type*} [DivisionSemiring R] [NeZero (2 : R)] [AddCommGroup M] [Module R M]
+variable {R M : Type*} [DivisionSemiring R] [NeZero (2 : R)]
+
+/-- Halving `x + x` gives `x`: the midpoint of `x` and `x` is `x`. -/
+theorem inv_two_smul_add_self [AddCommMonoid M] [Module R M] (x : M) :
+    (2⁻¹ : R) • (x + x) = x := by
+  rw [← two_smul R x, inv_smul_smul₀ two_ne_zero]
+
+variable [AddCommGroup M] [Module R M]
 
 /-- The midpoint of `x` and `y` plus their half difference is `x`. -/
 theorem inv_two_smul_add_add_inv_two_smul_sub (x y : M) :

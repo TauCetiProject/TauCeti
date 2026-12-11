@@ -294,6 +294,23 @@ theorem rawCap_eq_of_continuous (p : PSSPlane) {u : unitInterval → ℝ × ℝ 
 
 end Raw
 
+section Smooth
+
+open scoped _root_.Manifold
+
+variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
+  {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M] {n : WithTop ℕ∞}
+  {u : ℝ × ℝ → M}
+
+/-- The end loops of a `C^n` map of the plane into a manifold are `C^n` jointly in the height and
+the angle. -/
+theorem contMDiff_endLoopMap (p : PSSPlane) (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I n u) :
+    ContMDiff 𝓘(ℝ, ℝ × ℝ) I n (p.endLoopMap u) :=
+  hu.comp ((contDiff_realChart p.contDiff_cylindricalEndLift).comp
+    ((contDiff_const.mul contDiff_fst).prodMk contDiff_snd)).contMDiff
+
+end Smooth
+
 section Spherical
 
 variable {X : Type} [TopologicalSpace X] {y : X} {u : ℝ × ℝ → X} {γ : Path y y}

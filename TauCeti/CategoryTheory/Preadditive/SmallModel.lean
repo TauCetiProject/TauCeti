@@ -34,6 +34,10 @@ noncomputable scoped instance preadditive : Preadditive (SmallModel.{s} C) :=
 scoped instance : (equivSmallModel.{s} C).symm.functor.Additive :=
   (equivSmallModel.{s} C).symm.fullyFaithfulFunctor.additive_ofFullyFaithful
 
+/-- The equivalence from `C` to its small model is additive for the transported structure. -/
+scoped instance : (equivSmallModel.{s} C).functor.Additive :=
+  inferInstanceAs (equivSmallModel.{s} C).symm.inverse.Additive
+
 /-- The small model inherits finite biproducts along the equivalence to `C`. -/
 scoped instance hasFiniteBiproducts [Limits.HasFiniteBiproducts C] :
     Limits.HasFiniteBiproducts (SmallModel.{s} C) := by

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Cluster.ExchangeMatrix.Mutation.Basic
+public import TauCeti.LinearAlgebra.Matrix.Cartan.Symmetrizable
 public import Mathlib.LinearAlgebra.Matrix.Symmetric
 
 import Mathlib.Algebra.Order.Ring.Abs
@@ -19,6 +20,8 @@ The construction commutes with transposition and injective simultaneous restrict
 block formula applies even when the off-diagonal blocks are nonzero. Source or sink mutation
 preserves the companion. No finite-index
 hypothesis is needed except for the matrix product with a diagonal symmetrizer.
+`Matrix.IsSkewSymmetrizer.toSymmetrizableDatum` packages the Cartan companion and positive
+symmetrizer as a `TauCeti.SymmetrizableDatum`.
 
 ## References
 
@@ -137,6 +140,43 @@ theorem isSymm_diagonal_mul_cartanCompanion [Fintype K] {B : Matrix K K ℤ} {s 
     (h : B.IsSkewSymmetrizer s) : (diagonal s * B.cartanCompanion).IsSymm := by
   ext i j
   simpa only [transpose_apply, diagonal_mul] using h.mul_cartanCompanion_apply j i
+
+/-- Package the Cartan companion of a skew-symmetrizable integer matrix as a
+`TauCeti.SymmetrizableDatum`. -/
+def toSymmetrizableDatum {B : Matrix K K ℤ} {s : K → ℤ} (h : B.IsSkewSymmetrizer s) :
+    TauCeti.SymmetrizableDatum K where
+  cartan := B.cartanCompanion
+  diag := B.cartanCompanion_apply_self
+  offDiag_nonpos := fun _ _ hij ↦ B.cartanCompanion_nonpos_of_ne hij
+  zero_comm := fun i j ↦ by
+    by_cases hij : i = j
+    · subst hij; simp
+    · simp only [cartanCompanion_apply_of_ne _ hij, cartanCompanion_apply_of_ne _ (Ne.symm hij),
+        neg_eq_zero, abs_eq_zero, h.apply_eq_zero_iff]
+  symmetrizer i := (s i).toNat
+  symmetrizer_pos i := Int.pos_iff_toNat_pos.mp (h.pos i)
+  symmetrizes i j := by
+    rw [Int.toNat_of_nonneg (h.pos i).le, Int.toNat_of_nonneg (h.pos j).le]
+    exact h.mul_cartanCompanion_apply i j
+
+/-- The Cartan matrix of `h.toSymmetrizableDatum` is `B.cartanCompanion`. -/
+@[simp]
+theorem toSymmetrizableDatum_cartan {B : Matrix K K ℤ} {s : K → ℤ} (h : B.IsSkewSymmetrizer s) :
+    h.toSymmetrizableDatum.cartan = B.cartanCompanion := by
+  rfl
+
+/-- The symmetrizer of `h.toSymmetrizableDatum` at `i` is `(s i).toNat`. -/
+theorem toSymmetrizableDatum_symmetrizer {B : Matrix K K ℤ} {s : K → ℤ}
+    (h : B.IsSkewSymmetrizer s) (i : K) :
+    h.toSymmetrizableDatum.symmetrizer i = (s i).toNat := by
+  rfl
+
+/-- The symmetrizer of `h.toSymmetrizableDatum`, cast to `ℤ`, is `s`. -/
+@[simp]
+theorem natCast_toSymmetrizableDatum_symmetrizer {B : Matrix K K ℤ} {s : K → ℤ}
+    (h : B.IsSkewSymmetrizer s) (i : K) :
+    (h.toSymmetrizableDatum.symmetrizer i : ℤ) = s i :=
+  Int.toNat_of_nonneg (h.pos i).le
 
 end IsSkewSymmetrizer
 
