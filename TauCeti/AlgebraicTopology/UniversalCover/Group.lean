@@ -338,8 +338,7 @@ namespace IsCoveringMap
 open TauCeti
 
 /-- A simply connected, locally path-connected group with continuous multiplication that covers a
-group with continuous inversion by a homomorphism has continuous inversion: it is a topological
-group. -/
+group with continuous inversion by a homomorphism has continuous inversion. -/
 theorem continuous_inv_of_monoidHom {E G : Type*} [Group E] [TopologicalSpace E]
     [ContinuousMul E] [SimplyConnectedSpace E] [LocallyPathConnectedSpace E] [Group G]
     [TopologicalSpace G] [ContinuousInv G] {p : E →* G} (hp : IsCoveringMap p) :

@@ -345,8 +345,7 @@ theorem exp_arg_mul_I {z : ℂ} (hz : z ≠ 0) : exp (arg z * I) = z / (‖z‖ 
   rw [eq_div_iff (ofReal_ne_zero.2 (norm_ne_zero_iff.2 hz)), mul_comm]
   exact norm_mul_exp_arg_mul_I z
 
-/-- A nonzero complex number is a positive real multiple of `exp (iπφ)` for some real `φ`, namely
-`φ = arg z / π`. -/
+/-- A nonzero complex number is a positive real multiple of `exp (iπφ)` for some real `φ`. -/
 theorem exists_pos_mul_exp_eq {z : ℂ} (hz : z ≠ 0) :
     ∃ r : ℝ, 0 < r ∧ ∃ φ : ℝ, (r : ℂ) * exp (↑(π * φ) * I) = z :=
   ⟨‖z‖, norm_pos_iff.2 hz, arg z / π, by
