@@ -46,6 +46,8 @@ everywhere.
   of tests agrees when each refines the other up to downward closure.
 * `Order.PFilter.isGeneric_principal_of_isMin`: at a minimal condition, the principal filter meets
   every test that has a member below that condition, in particular every dense test.
+* `Order.PFilter.isCoinitial_compl`: if every condition has two incompatible strengthenings, the
+  complement of every filter is dense.
 * `Order.PFilter.exists_mem_isGeneric_range`, `Order.PFilter.exists_mem_isGeneric`,
   `Order.PFilter.exists_mem_isGeneric_of_isCoinitial`: the Rasiowa–Sikorski lemma.
 
@@ -170,6 +172,18 @@ in particular every dense test. -/
 theorem isGeneric_principal_of_isMin (hq : IsMin q) (h : ∀ D ∈ 𝒟, ∃ p ∈ D, p ≤ q) :
     (principal q).IsGeneric 𝒟 :=
   isGeneric_principal.2 fun D hD ↦ (h D hD).imp fun _ hp ↦ ⟨hp.1, hq hp.2⟩
+
+/-- If every condition has two incompatible strengthenings, the complement of a filter is dense:
+two incompatible conditions cannot both belong to a filter. In particular no filter is generic for
+a family of tests containing the complement of each filter. -/
+theorem isCoinitial_compl (h : ∀ p : P, ∃ q ≤ p, ∃ r ≤ p, ¬∃ s, s ≤ q ∧ s ≤ r) (G : PFilter P) :
+    IsCoinitial (G : Set P)ᶜ := fun p ↦ by
+  obtain ⟨q, hqp, r, hrp, hqr⟩ := h p
+  by_cases hq : q ∈ G
+  · refine ⟨r, fun hr ↦ hqr ?_, hrp⟩
+    obtain ⟨s, -, hsq, hsr⟩ := G.directed q hq r hr
+    exact ⟨s, hsq, hsr⟩
+  · exact ⟨q, hq, hqp⟩
 
 /-! ### The Rasiowa–Sikorski lemma -/
 
