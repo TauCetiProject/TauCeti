@@ -15,9 +15,9 @@ Let `k` be a field, `W` and `Z` functors on commutative `k`-algebras, `c, u : W 
 `y ∈ W(k)`. A point `v ∈ W(k ⊕ T*)` of the trivial square-zero extension by the dual of a
 finite-dimensional `k`-vector space `T` gives, for each `x ∈ T`, a point `f x ∈ W(k[ε])` by
 evaluating `T* → k` at `x`; if `v` lies over `y`, the `f x` are tangent vectors at `y`.
-A *tangent polynomial of rank `d`* of `(c, u)` at `y` is a polynomial `P` such that for such
-`T` of dimension `d`, `v` and an endomorphism `A` of `T` with `x ↦ c (f x)` injective and
-`u (f x) = c (f (A x))`, `P (t) = P (0) * det (1 - t A)` for all `t ∈ k`. Functors here are
+A *tangent polynomial of rank `d`* of `(c, u)` at `y` is a polynomial `P` for which there exist
+`T` of dimension `d`, `v` over `y` and an endomorphism `A` of `T` with `x ↦ c (f x)` injective,
+`u (f x) = c (f (A x))` and `P (t) = P (0) * det (1 - t A)` for all `t ∈ k`. Functors here are
 covariant functors `CommAlgCat k ⥤ Type v`, the convention of the consumers in
 `TauCeti.CategoryTheory.Abelian.FunctorCohomology`; the tangent vectors and the scaling map of
 the affine line work over any commutative ring `k`, while its tangent polynomial needs a field.
