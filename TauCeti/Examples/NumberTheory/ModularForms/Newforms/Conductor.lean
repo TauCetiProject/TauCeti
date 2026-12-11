@@ -14,10 +14,10 @@ import TauCeti.NumberTheory.ModularForms.Newforms.Conductor
 * `Δ` at level one has conductor `1` (`HeckeRing.GL2.EigenformAwayFromLevel.conductor_level_one`),
   and its primitive associate is `Δ` itself
   (`HeckeRing.GL2.Newform.coe_primitiveAssociate_toEigenformAwayFromLevel`).
-* A newform of level `11`, such as the one of weight two, has conductor `11`
-  (`HeckeRing.GL2.Newform.conductor_toEigenformAwayFromLevel`). Raised to level `22` it is old
-  there, but its conductor is still `11`, not `22`
-  (`HeckeRing.GL2.EigenformAwayFromLevel.conductor_levelRaise`).
+* Every newform of level `11` has conductor `11`
+  (`HeckeRing.GL2.Newform.conductor_toEigenformAwayFromLevel`): the check is stated for an
+  arbitrary one, and none is constructed here. Raised to level `22` it is old there, but its
+  conductor is still `11`, not `22` (`HeckeRing.GL2.EigenformAwayFromLevel.conductor_levelRaise`).
 -/
 
 public section

@@ -10,11 +10,10 @@ import TauCeti.NumberTheory.ModularForms.Newforms.StrongMultiplicityOne.CrossLev
 /-!
 # Checks for strong multiplicity one across levels
 
-* Doubling a newform `f` gives a cusp form with `a₁ = 2` and the Hecke eigenvalues of `f`. A
-  newform has `a₁ = 1`, so no newform of any level has the function `2 f`. Strong multiplicity
-  one across levels,
+* Doubling a newform `f` gives a cusp form with `a₁ = 2`. A newform has `a₁ = 1`, so no newform
+  of any level has the function `2 f`. Strong multiplicity one across levels,
   `Newform.exists_level_eq_and_χ_eq_and_coe_eq_of_forall_notMem_prime_qExpansion_coeff_eq`,
-  concludes equality, not proportionality.
+  concludes equality, not proportionality; it is cited here as context and is not applied.
 -/
 
 public section
