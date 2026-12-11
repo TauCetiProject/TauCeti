@@ -91,6 +91,11 @@ theorem normSq_sub_intCast (z : ℂ) (c : ℤ) :
     normSq (z - c) = (z.re - c) ^ 2 + z.im ^ 2 := by
   rw [← ofReal_intCast, normSq_sub_ofReal]
 
+/-- The squared distance from `z` to a natural-number point on the real axis, in coordinates. -/
+theorem normSq_sub_natCast (z : ℂ) (c : ℕ) :
+    normSq (z - c) = (z.re - c) ^ 2 + z.im ^ 2 := by
+  rw [← ofReal_natCast, normSq_sub_ofReal]
+
 /-- The monic quadratic with roots `r` and `conj r` has real coefficients:
 `(w - r) (w - conj r) = w ^ 2 - 2 (re r) w + normSq r`. -/
 theorem sub_mul_sub_conj (w r : ℂ) :

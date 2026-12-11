@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.Modular.CycleGroup
 import TauCeti.Analysis.Complex.NormSq
+import TauCeti.Analysis.Complex.UpperHalfPlane.SemicircleHeight
 
 /-!
 # The translation stabilizer of a modular cycle group
@@ -102,26 +103,12 @@ public theorem exists_reduced_halfTurnWord {n : List ℕ} {g : PSL(2, ℤ)} (hg 
   simpa only [Reduced, halfTurnWord] using hg'
 
 private def centerNormSq (a : ℤ) (z : UpperHalfPlane) : ℝ :=
-  Complex.normSq ((z : ℂ) - (a : ℂ))
+  Complex.normSq ((z : ℂ) - (a : ℝ))
 
 private theorem centerNormSq_halfTurn_lt_one (a : ℤ) (z : UpperHalfPlane)
     (hz : 1 < centerNormSq a z) : centerNormSq a (halfTurn a • z) < 1 := by
-  rw [centerNormSq, normSq_sub_halfTurn_smul]
-  rw [centerNormSq] at hz
-  exact inv_lt_one_of_one_lt₀ hz
-
-private theorem one_lt_centerNormSq_of_one_lt_im (a : ℤ) {z : UpperHalfPlane} (hz : 1 < z.im) :
-    1 < centerNormSq a z := by
-  rw [centerNormSq, Complex.normSq_sub_intCast, coe_re, coe_im]
-  nlinarith [sq_nonneg (z.re - (a : ℝ))]
-
-private theorem one_lt_centerNormSq_of_separated {a b : ℤ} {z : UpperHalfPlane}
-    (hsep : a + 2 ≤ b ∨ b + 2 ≤ a) (hz : centerNormSq b z < 1) : 1 < centerNormSq a z := by
-  simp only [centerNormSq, Complex.normSq_sub_intCast, coe_re, coe_im] at hz ⊢
-  have hsep' : (a : ℝ) + 2 ≤ b ∨ (b : ℝ) + 2 ≤ a := by exact_mod_cast hsep
-  rcases hsep' with hab | hba
-  · nlinarith [sq_nonneg z.im, sq_nonneg (z.re - (a : ℝ) - 1), sq_nonneg (z.re - (b : ℝ) + 1)]
-  · nlinarith [sq_nonneg z.im, sq_nonneg (z.re - (a : ℝ) + 1), sq_nonneg (z.re - (b : ℝ) - 1)]
+  simpa only [centerNormSq, Complex.ofReal_intCast, normSq_sub_halfTurn_smul] using
+    inv_lt_one_of_one_lt₀ hz
 
 private theorem centerNormSq_halfTurnWord_lt_one {n : List ℕ} (hdigits : ∀ a ∈ n, 2 ≤ a)
     {z : UpperHalfPlane} (hz : 1 < z.im) (a : ℤ) (l : List ℤ)
@@ -130,16 +117,17 @@ private theorem centerNormSq_halfTurnWord_lt_one {n : List ℕ} (hdigits : ∀ a
   induction l generalizing a with
   | nil =>
     simpa only [halfTurnWord_cons, halfTurnWord_nil, mul_one] using
-      centerNormSq_halfTurn_lt_one _ _ (one_lt_centerNormSq_of_one_lt_im a hz)
+      centerNormSq_halfTurn_lt_one a z (TauCeti.UpperHalfPlane.one_lt_normSq_sub_of_one_lt_im hz a)
   | cons b l ih =>
     obtain ⟨hab, hbl⟩ := List.isChain_cons_cons.mp hl
     have ha := hmem a List.mem_cons_self
     have hmem' : ∀ c ∈ b :: l, c ∈ cycleCenters n :=
       fun c hc ↦ hmem c (List.mem_cons_of_mem _ hc)
+    have hsep := cycleCenters_separated hdigits ha (hmem' b List.mem_cons_self) hab
+    have hsep' : (a : ℝ) + 2 ≤ b ∨ (b : ℝ) + 2 ≤ a := by exact_mod_cast hsep
     rw [halfTurnWord_cons, mul_smul]
     exact centerNormSq_halfTurn_lt_one _ _
-      (one_lt_centerNormSq_of_separated (cycleCenters_separated hdigits ha
-        (hmem' b List.mem_cons_self) hab) (ih b hmem' hbl))
+      (TauCeti.UpperHalfPlane.one_lt_normSq_sub_of_normSq_sub_le_one hsep' (ih b hmem' hbl).le)
 
 /-- A nonempty product of half-turns about cycle centres with distinct adjacent centres sends
 every point of height greater than one into the open unit half-disc at the first centre, provided
@@ -148,7 +136,7 @@ public theorem normSq_sub_prod_halfTurn_smul_lt_one {n : List ℕ}
     (hdigits : ∀ a ∈ n, 2 ≤ a) {z : UpperHalfPlane} (hz : 1 < z.im) (a : ℤ) (l : List ℤ)
     (hmem : ∀ c ∈ a :: l, c ∈ cycleCenters n) (hl : (a :: l).IsChain (· ≠ ·)) :
     Complex.normSq (((((a :: l).map halfTurn).prod • z : UpperHalfPlane) : ℂ) - (a : ℂ)) < 1 := by
-  simpa only [centerNormSq, halfTurnWord] using
+  simpa only [centerNormSq, Complex.ofReal_intCast, halfTurnWord] using
     centerNormSq_halfTurnWord_lt_one hdigits hz a l hmem hl
 
 /-- For a cycle with all digits at least two, the translations in its cycle group are exactly
@@ -170,9 +158,9 @@ public theorem cycleGroup_cuspStabilizer (n : List ℕ) (hdigits : ∀ a ∈ n, 
       have him : (((a :: l).map halfTurn).prod • z).im = z.im := by
         have heq := congrArg (fun g : PSL(2, ℤ) ↦ (g • z).im) hr
         simpa only [mul_smul, periodTranslation_zpow, coe_T_zpow_smul, vadd_im] using heq.symm
-      have hout := one_lt_centerNormSq_of_one_lt_im a (him.symm ▸ hz)
-      rw [centerNormSq] at hout
-      exact (not_lt_of_gt hout (normSq_sub_prod_halfTurn_smul_lt_one hdigits hz a l hmem hl)).elim
+      have hout := TauCeti.UpperHalfPlane.one_lt_normSq_sub_of_one_lt_im (him.symm ▸ hz) (a : ℝ)
+      exact (not_lt_of_gt (by simpa only [Complex.ofReal_intCast] using hout)
+        (normSq_sub_prod_halfTurn_smul_lt_one hdigits hz a l hmem hl)).elim
   · refine le_inf (Subgroup.zpowers_le.mpr ?_) (Subgroup.zpowers_le.mpr ?_)
     · exact T_pow_sum_mem_cycleGroup n
     · exact (Subgroup.zpowers (T : PSL(2, ℤ))).pow_mem
