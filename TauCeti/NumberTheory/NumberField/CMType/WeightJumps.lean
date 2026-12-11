@@ -27,10 +27,13 @@ strictly antitone, the `N` jumps at every embedding are pairwise distinct
 
 Replacing `σ` by its complex conjugate `star σ` — or equivalently passing to the complementary CM
 type `star Φ` or the contragredient weight `κ v ↦ (κ v).dual` — sends each jump `u` to
-`N - 1 - u` (`TauCeti.CMType.weightJumps_star`, `TauCeti.CMType.weightJumps_dual`), reflecting
+`N - 1 - u` (`TauCeti.CMType.weightJumps_apply_star`, `TauCeti.CMType.weightJumps_star`,
+`TauCeti.CMType.weightJumps_dual`), reflecting
 conjugate self-duality of the Galois representations attached to algebraic modular forms on
 definite unitary groups. Determinant twists shift the jumps by `-e` on `Φ` and `+e` on `star Φ`
-(`TauCeti.CMType.weightJumps_shift`), and pulling back along a field embedding `f : E₀ →+* E`
+(`TauCeti.CMType.weightJumps_shift_of_mem`,
+`TauCeti.CMType.weightJumps_shift_of_notMem`), and pulling back along a field embedding
+`f : E₀ →+* E`
 with the induced CM type `Φ₀.induced f` simply precomposes with `· ∘ f`
 (`TauCeti.CMType.weightJumps_induced`).
 
@@ -47,14 +50,16 @@ with the induced CM type `Φ₀.induced f` simply precomposes with `· ∘ f`
 * `TauCeti.CMType.card_weightJumps`: there are `N` jumps at every embedding.
 * `TauCeti.CMType.nodup_weightJumps` and `TauCeti.CMType.count_weightJumps_le_one`: the jumps of
   a dominant weight at every embedding are pairwise distinct.
-* `TauCeti.CMType.weightJumps_star`, `TauCeti.CMType.weightJumps_star_cmType`, and
+* `TauCeti.CMType.weightJumps_apply_star`, `TauCeti.CMType.weightJumps_star`, and
   `TauCeti.CMType.weightJumps_dual`: conjugate self-duality under `σ ↦ star σ`, passing to
   `star Φ`, and contragredient duality `κ ↦ dual ∘ κ`.
-* `TauCeti.CMType.weightJumps_shift`: effect of a determinant twist `DominantWeight.shift`.
+* `TauCeti.CMType.weightJumps_shift_of_mem` and `TauCeti.CMType.weightJumps_shift_of_notMem`:
+  effect of a determinant twist `DominantWeight.shift`.
 * `TauCeti.CMType.weightJumps_induced`: compatibility with base change along `f : E₀ →+* E` and
   the induced CM type `Φ₀.induced f`.
-* `TauCeti.CMType.weightJumps_zero` and `TauCeti.CMType.weightJumps_one`: explicit values for the
-  trivial weight and in rank `1`.
+* `TauCeti.CMType.weightJumps_zero`, `TauCeti.CMType.weightJumps_of_rank_one_of_mem`, and
+  `TauCeti.CMType.weightJumps_of_rank_one_of_notMem`: explicit values for the trivial weight and
+  in rank `1`.
 
 ## Provenance
 
@@ -142,95 +147,98 @@ theorem mem_weightJumps_of_notMem (Φ : CMType E) {N : ℕ} (κ : InfinitePlace 
 
 /-- Conjugate self-duality of jumps: replacing `σ` by `star σ` sends every jump `u` to
 `N - 1 - u`. -/
-theorem weightJumps_star (Φ : CMType E) {N : ℕ} (κ : InfinitePlace E → DominantWeight N)
+theorem weightJumps_apply_star (Φ : CMType E) {N : ℕ} (κ : InfinitePlace E → DominantWeight N)
     (σ : E →+* ℂ) :
     Φ.weightJumps κ (star σ) = (Φ.weightJumps κ σ).map fun u ↦ (N : ℤ) - 1 - u := by
-  have hmk : InfinitePlace.mk (star σ) = InfinitePlace.mk σ := by
-    rw [← ComplexEmbedding.conjugate, InfinitePlace.mk_conjugate_eq]
   by_cases hσ : σ ∈ Φ
   · have hstar : star σ ∉ Φ := by rwa [Φ.star_mem_iff, not_not]
-    rw [Φ.weightJumps_of_notMem κ hstar, Φ.weightJumps_of_mem κ hσ, hmk, Multiset.map_map]
+    rw [Φ.weightJumps_of_notMem κ hstar, Φ.weightJumps_of_mem κ hσ,
+      InfinitePlace.mk_conjugate_eq σ, Multiset.map_map]
     congr 1
     funext j
     simp only [Function.comp_apply]
     omega
   · have hstar : star σ ∈ Φ := (Φ.star_mem_iff σ).mpr hσ
-    rw [Φ.weightJumps_of_mem κ hstar, Φ.weightJumps_of_notMem κ hσ, hmk, Multiset.map_map]
+    rw [Φ.weightJumps_of_mem κ hstar, Φ.weightJumps_of_notMem κ hσ,
+      InfinitePlace.mk_conjugate_eq σ, Multiset.map_map]
     congr 1
     funext j
     simp only [Function.comp_apply]
     omega
 
 /-- Passing to the complementary CM type `star Φ` has the same effect as conjugating `σ`. -/
-theorem weightJumps_star_cmType (Φ : CMType E) {N : ℕ} (κ : InfinitePlace E → DominantWeight N)
+@[simp]
+theorem weightJumps_star (Φ : CMType E) {N : ℕ} (κ : InfinitePlace E → DominantWeight N)
     (σ : E →+* ℂ) : (star Φ).weightJumps κ σ = Φ.weightJumps κ (star σ) := by
-  have hmk : InfinitePlace.mk (star σ) = InfinitePlace.mk σ := by
-    rw [← ComplexEmbedding.conjugate, InfinitePlace.mk_conjugate_eq]
   by_cases hσ : σ ∈ Φ
   · rw [(star Φ).weightJumps_of_notMem κ (by simpa [mem_star] using hσ),
-      Φ.weightJumps_of_notMem κ (by rwa [Φ.star_mem_iff, not_not]), hmk]
+      Φ.weightJumps_of_notMem κ (by rwa [Φ.star_mem_iff, not_not]),
+      InfinitePlace.mk_conjugate_eq σ]
   · rw [(star Φ).weightJumps_of_mem κ (by simpa [mem_star] using hσ),
-      Φ.weightJumps_of_mem κ ((Φ.star_mem_iff σ).mpr hσ), hmk]
+      Φ.weightJumps_of_mem κ ((Φ.star_mem_iff σ).mpr hσ),
+      InfinitePlace.mk_conjugate_eq σ]
 
 /-- Passing to the contragredient weight `κ v ↦ (κ v).dual` swaps the jumps at `σ` and
 `star σ`. -/
+@[simp]
 theorem weightJumps_dual (Φ : CMType E) {N : ℕ} (κ : InfinitePlace E → DominantWeight N)
     (σ : E →+* ℂ) :
     Φ.weightJumps (fun v ↦ (κ v).dual) σ = Φ.weightJumps κ (star σ) := by
-  have hmk : InfinitePlace.mk (star σ) = InfinitePlace.mk σ := by
-    rw [← ComplexEmbedding.conjugate, InfinitePlace.mk_conjugate_eq]
-  have hrev : (Finset.univ : Finset (Fin N)).val.map Fin.rev =
-      (Finset.univ : Finset (Fin N)).val :=
-    congrArg Finset.val (Finset.map_univ_equiv (Fin.revPerm (n := N)))
-  have hdual (j : Fin N) :
-      (κ (InfinitePlace.mk σ)).dual.rhoShift j =
-        -((κ (InfinitePlace.mk σ)).rhoShift j.rev + ((N : ℤ) - 1)) := by
-    simp only [DominantWeight.rhoShift_apply, DominantWeight.dual_apply, Fin.val_rev]
-    have hj : (j : ℕ) < N := j.isLt
-    omega
   by_cases hσ : σ ∈ Φ
   · have hstar : star σ ∉ Φ := by rwa [Φ.star_mem_iff, not_not]
-    rw [Φ.weightJumps_of_mem _ hσ, Φ.weightJumps_of_notMem _ hstar, hmk]
+    rw [Φ.weightJumps_of_mem _ hσ, Φ.weightJumps_of_notMem _ hstar,
+      InfinitePlace.mk_conjugate_eq σ]
     calc
       (Finset.univ : Finset (Fin N)).val.map
           (fun j : Fin N ↦ -((κ (InfinitePlace.mk σ)).dual.rhoShift j))
         = (Finset.univ : Finset (Fin N)).val.map
-            ((fun j : Fin N ↦ (κ (InfinitePlace.mk σ)).rhoShift j + ((N : ℤ) - 1)) ∘ Fin.rev) := by
-          congr 1; funext j; simp only [Function.comp_apply, hdual]; omega
-      _ = _ := by rw [← Multiset.map_map, hrev]
+            ((fun j : Fin N ↦ (κ (InfinitePlace.mk σ)).rhoShift j + ((N : ℤ) - 1)) ∘
+              Fin.revPerm) := by
+          congr 1; funext j
+          simp only [Function.comp_apply, Fin.revPerm_apply, DominantWeight.rhoShift_dual_apply]
+          omega
+      _ = _ := by rw [← Multiset.map_map, Multiset.map_univ_val_equiv Fin.revPerm]
   · have hstar : star σ ∈ Φ := (Φ.star_mem_iff σ).mpr hσ
-    rw [Φ.weightJumps_of_notMem _ hσ, Φ.weightJumps_of_mem _ hstar, hmk]
+    rw [Φ.weightJumps_of_notMem _ hσ, Φ.weightJumps_of_mem _ hstar,
+      InfinitePlace.mk_conjugate_eq σ]
     calc
       (Finset.univ : Finset (Fin N)).val.map
           (fun j : Fin N ↦ (κ (InfinitePlace.mk σ)).dual.rhoShift j + ((N : ℤ) - 1))
         = (Finset.univ : Finset (Fin N)).val.map
-            ((fun j : Fin N ↦ -((κ (InfinitePlace.mk σ)).rhoShift j)) ∘ Fin.rev) := by
-          congr 1; funext j; simp only [Function.comp_apply, hdual]; omega
-      _ = _ := by rw [← Multiset.map_map, hrev]
+            ((fun j : Fin N ↦ -((κ (InfinitePlace.mk σ)).rhoShift j)) ∘ Fin.revPerm) := by
+          congr 1; funext j
+          simp only [Function.comp_apply, Fin.revPerm_apply, DominantWeight.rhoShift_dual_apply]
+          omega
+      _ = _ := by rw [← Multiset.map_map, Multiset.map_univ_val_equiv Fin.revPerm]
 
-open scoped Classical in
-/-- Determinant twist: shifting `κ v` by `e v` translates every jump at `σ` by `-e v` when
-`σ ∈ Φ` and by `+e v` when `σ ∉ Φ`. -/
-theorem weightJumps_shift (Φ : CMType E) {N : ℕ} (κ : InfinitePlace E → DominantWeight N)
-    (e : InfinitePlace E → ℤ) (σ : E →+* ℂ) :
+/-- Determinant twist at an embedding `σ ∈ Φ`: shifting `κ v` by `e v` translates every jump at `σ`
+by `-e (InfinitePlace.mk σ)`. -/
+theorem weightJumps_shift_of_mem (Φ : CMType E) {N : ℕ} (κ : InfinitePlace E → DominantWeight N)
+    (e : InfinitePlace E → ℤ) {σ : E →+* ℂ} (hσ : σ ∈ Φ) :
     Φ.weightJumps (fun v ↦ (κ v).shift (e v)) σ =
-      (Φ.weightJumps κ σ).map fun u ↦
-        if σ ∈ Φ then u - e (InfinitePlace.mk σ) else u + e (InfinitePlace.mk σ) := by
-  by_cases hσ : σ ∈ Φ
-  · rw [Φ.weightJumps_of_mem _ hσ, Φ.weightJumps_of_mem _ hσ, Multiset.map_map]
-    congr 1
-    funext j
-    simp only [Function.comp_apply, hσ, ↓reduceIte, DominantWeight.rhoShift_shift_apply]
-    omega
-  · rw [Φ.weightJumps_of_notMem _ hσ, Φ.weightJumps_of_notMem _ hσ, Multiset.map_map]
-    congr 1
-    funext j
-    simp only [Function.comp_apply, hσ, ↓reduceIte, DominantWeight.rhoShift_shift_apply]
-    omega
+      (Φ.weightJumps κ σ).map (· - e (InfinitePlace.mk σ)) := by
+  rw [Φ.weightJumps_of_mem _ hσ, Φ.weightJumps_of_mem _ hσ, Multiset.map_map]
+  congr 1
+  funext j
+  simp only [Function.comp_apply, DominantWeight.rhoShift_shift_apply]
+  omega
+
+/-- Determinant twist at an embedding `σ ∉ Φ`: shifting `κ v` by `e v` translates every jump at `σ`
+by `+e (InfinitePlace.mk σ)`. -/
+theorem weightJumps_shift_of_notMem (Φ : CMType E) {N : ℕ} (κ : InfinitePlace E → DominantWeight N)
+    (e : InfinitePlace E → ℤ) {σ : E →+* ℂ} (hσ : σ ∉ Φ) :
+    Φ.weightJumps (fun v ↦ (κ v).shift (e v)) σ =
+      (Φ.weightJumps κ σ).map (· + e (InfinitePlace.mk σ)) := by
+  rw [Φ.weightJumps_of_notMem _ hσ, Φ.weightJumps_of_notMem _ hσ, Multiset.map_map]
+  congr 1
+  funext j
+  simp only [Function.comp_apply, DominantWeight.rhoShift_shift_apply]
+  omega
 
 /-- Base change along a field embedding `f : E₀ →+* E`: the jumps of the pulled-back weight
 relative to the induced CM type `Φ₀.induced f` at `σ` are the jumps of `κ` relative to `Φ₀` at
 `σ.comp f`. -/
+@[simp]
 theorem weightJumps_induced {E₀ : Type*} [Field E₀] (Φ₀ : CMType E₀) (f : E₀ →+* E) {N : ℕ}
     (κ : InfinitePlace E₀ → DominantWeight N) (σ : E →+* ℂ) :
     (Φ₀.induced f).weightJumps (fun w ↦ κ (w.comap f)) σ = Φ₀.weightJumps κ (σ.comp f) := by
@@ -244,42 +252,35 @@ theorem weightJumps_induced {E₀ : Type*} [Field E₀] (Φ₀ : CMType E₀) (f
 theorem weightJumps_zero (Φ : CMType E) (N : ℕ) (σ : E →+* ℂ) :
     Φ.weightJumps (0 : InfinitePlace E → DominantWeight N) σ =
       (Multiset.range N).map (Nat.cast : ℕ → ℤ) := by
-  have hrange : (Finset.univ : Finset (Fin N)).val.map Fin.val = Multiset.range N := by
-    have h : (Finset.univ : Finset (Fin N)).map Fin.valEmbedding = Finset.range N := by
-      ext k
-      simp
-    exact congrArg Finset.val h
-  have hfin : (Finset.univ : Finset (Fin N)).val.map (fun j : Fin N ↦ (j : ℤ)) =
-      (Multiset.range N).map (Nat.cast : ℕ → ℤ) := by
-    rw [← hrange, Multiset.map_map]
-    rfl
-  by_cases hσ : σ ∈ Φ
-  · rw [Φ.weightJumps_of_mem _ hσ, ← hfin]
+  have hmem (τ : E →+* ℂ) (hτ : τ ∈ Φ) :
+      Φ.weightJumps (0 : InfinitePlace E → DominantWeight N) τ =
+        (Multiset.range N).map (Nat.cast : ℕ → ℤ) := by
+    have hrange : (Finset.univ : Finset (Fin N)).val.map Fin.val = Multiset.range N :=
+      congrArg Finset.val
+        (by ext k; simp : (Finset.univ : Finset (Fin N)).map Fin.valEmbedding = Finset.range N)
+    rw [Φ.weightJumps_of_mem _ hτ, ← hrange, Multiset.map_map]
     congr 1
     funext j
     simp [DominantWeight.rhoShift_apply]
-  · have hrev : (Finset.univ : Finset (Fin N)).val.map Fin.rev =
-        (Finset.univ : Finset (Fin N)).val :=
-      congrArg Finset.val (Finset.map_univ_equiv (Fin.revPerm (n := N)))
-    rw [Φ.weightJumps_of_notMem _ hσ, ← hfin]
-    conv_rhs => rw [← hrev, Multiset.map_map]
-    congr 1
-    funext j
-    simp only [Function.comp_apply, Pi.zero_apply, DominantWeight.rhoShift_apply,
-      DominantWeight.coe_zero, zero_sub, Fin.val_rev]
-    have hj : (j : ℕ) < N := j.isLt
-    omega
-
-open scoped Classical in
-/-- In rank `1`, the jumps form the singleton `{-e}` for `σ ∈ Φ` and `{e}` for `σ ∉ Φ`, where
-`e = (κ v) 0`. -/
-theorem weightJumps_one (Φ : CMType E) (κ : InfinitePlace E → DominantWeight 1) (σ : E →+* ℂ) :
-    Φ.weightJumps κ σ =
-      {if σ ∈ Φ then -(κ (InfinitePlace.mk σ)).val 0 else (κ (InfinitePlace.mk σ)).val 0} := by
   by_cases hσ : σ ∈ Φ
-  · rw [Φ.weightJumps_of_mem _ hσ]
-    simp [DominantWeight.rhoShift_apply, hσ]
-  · rw [Φ.weightJumps_of_notMem _ hσ]
-    simp [DominantWeight.rhoShift_apply, hσ]
+  · exact hmem σ hσ
+  · have hdual : Φ.weightJumps (0 : InfinitePlace E → DominantWeight N) σ =
+        Φ.weightJumps (0 : InfinitePlace E → DominantWeight N) (star σ) := by
+      simpa [Pi.zero_def] using Φ.weightJumps_dual (0 : InfinitePlace E → DominantWeight N) σ
+    rw [hdual, hmem (star σ) ((Φ.star_mem_iff σ).mpr hσ)]
+
+/-- In rank `1`, at an embedding `σ ∈ Φ` the jumps form the singleton `{-(κ v) 0}`. -/
+theorem weightJumps_of_rank_one_of_mem (Φ : CMType E) (κ : InfinitePlace E → DominantWeight 1)
+    {σ : E →+* ℂ} (hσ : σ ∈ Φ) :
+    Φ.weightJumps κ σ = {-(κ (InfinitePlace.mk σ)).val 0} := by
+  rw [Φ.weightJumps_of_mem _ hσ]
+  simp [DominantWeight.rhoShift_apply]
+
+/-- In rank `1`, at an embedding `σ ∉ Φ` the jumps form the singleton `{(κ v) 0}`. -/
+theorem weightJumps_of_rank_one_of_notMem (Φ : CMType E) (κ : InfinitePlace E → DominantWeight 1)
+    {σ : E →+* ℂ} (hσ : σ ∉ Φ) :
+    Φ.weightJumps κ σ = {(κ (InfinitePlace.mk σ)).val 0} := by
+  rw [Φ.weightJumps_of_notMem _ hσ]
+  simp [DominantWeight.rhoShift_apply]
 
 end TauCeti.CMType
