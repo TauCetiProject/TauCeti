@@ -508,6 +508,24 @@ theorem Connected.reachable (hG : G.Connected) {x y : α} (hx : x ∈ V(G)) (hy 
     G.Reachable x y :=
   (connected_iff_forall_reachable.mp hG).2 hx hy
 
+/-- A connected multigraph whose actual vertices are exactly two distinct points has an edge
+joining them. -/
+theorem Connected.adj_of_vertexSet_eq_pair (hG : G.Connected) {x y : α} (hV : V(G) = {x, y})
+    (hxy : x ≠ y) : G.Adj x y := by
+  have hx : x ∈ V(G) := by simp [hV]
+  have hy : y ∈ V(G) := by simp [hV]
+  obtain ⟨p, hp⟩ := (hG.reachable hx hy).exists_isPath
+  cases p with
+  | nil => exact absurd rfl hxy
+  | @cons _ z _ e he q =>
+    -- The first edge of a path leaves `x`, so it ends at the only other vertex `y`.
+    have hzx : z ≠ x := fun h ↦
+      hp.start_notMem_support_tail (by simpa [h] using q.start_mem_support)
+    have hz : z ∈ ({x, y} : Set α) := hV ▸ he.right_mem
+    rcases hz with rfl | rfl
+    · exact absurd rfl hzx
+    · exact he.adj
+
 /-- The union of two compatible connected multigraphs sharing an actual vertex is connected. -/
 theorem Compatible.connected_union (h : G.Compatible H) (hG : G.Connected) (hH : H.Connected)
     (hinter : (V(G) ∩ V(H)).Nonempty) : h.union.Connected := by
