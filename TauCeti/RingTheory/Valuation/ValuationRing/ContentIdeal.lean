@@ -8,7 +8,7 @@ module
 public import Mathlib.RingTheory.Polynomial.ContentIdeal
 public import Mathlib.RingTheory.Valuation.ValuationRing
 import TauCeti.RingTheory.Polynomial.ContentIdeal
-import TauCeti.RingTheory.Valuation.ValuationRing.Criterion
+import TauCeti.RingTheory.Valuation.ValuationRing.Polynomial
 
 /-!
 # The content ideal over a valuation ring
