@@ -8,6 +8,8 @@ module
 public import TauCeti.AlgebraicTopology.Persistence.Bottleneck
 public import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.Analysis.MeanInequalities
+import TauCeti.Basic.PEquiv
+import TauCeti.Topology.Algebra.InfiniteSum.PEquiv
 
 /-!
 # Wasserstein distances between persistence diagrams
@@ -32,6 +34,8 @@ the `ℓ^q` norm of the plane; the `ℓ^∞` distance is the smaller.
   `q`-cost, and the identity matching has `q`-cost `0` for `q > 0`.
 * `TauCeti.Matching.qCost_trans_le`: for `q ≥ 1`, composing matchings adds at most their
   `q`-costs (Minkowski's inequality).
+* `TauCeti.le_wassersteinDist_iff`, `TauCeti.wassersteinDist_lt_iff`: the infimum
+  characterisation of the `q`-Wasserstein distance.
 * `TauCeti.bottleneckDist_le_wassersteinDist`: for `q > 0`, `d_B ≤ W_q`.
 * `TauCeti.wassersteinDist_triangle`, `TauCeti.wassersteinDist_comm`,
   `TauCeti.wassersteinDist_self`: for `q ≥ 1` the `q`-Wasserstein distance is an extended
@@ -76,24 +80,6 @@ theorem qCost_def (M : Matching D E) (q : ℝ) :
         ∑' y : E.Pt, (M.symm y).elim (diagDist y.point ^ q) fun _ ↦ 0) ^ (1 / q) :=
   (rfl)
 
-/-- The sum over the matched pairs, read from either diagram. -/
-private theorem tsum_elim_zero_comm (M : Matching D E) (g : D.Pt → E.Pt → ℝ≥0∞) :
-    ∑' x, (M x).elim 0 (g x) = ∑' y, (M.symm y).elim 0 fun x ↦ g x y := by
-  classical
-  have h1 (x : D.Pt) : (M x).elim 0 (g x) = ∑' y, if M x = some y then g x y else 0 := by
-    rcases M x with _ | y <;> simp
-  have h2 (y : E.Pt) :
-      (M.symm y).elim 0 (fun x ↦ g x y) = ∑' x, if M x = some y then g x y else 0 := by
-    rcases hy : M.symm y with _ | x
-    · refine (tsum_eq_zero_iff.2 fun x ↦ ite_eq_right_iff.2 fun h ↦ ?_).symm
-      simp [(PEquiv.eq_some_iff M).2 h] at hy
-    · have hx : M x = some y := (PEquiv.eq_some_iff M).1 hy
-      rw [Option.elim_some, tsum_eq_single x fun x' hx' ↦ ite_eq_right_iff.2 fun h ↦ ?_]
-      · simp [hx]
-      · exact absurd (Option.some_injective _ (((PEquiv.eq_some_iff M).2 h).symm.trans hy)) hx'
-  simp only [h1, h2]
-  exact tsum_comm
-
 /-- Splitting `Option.elim` into its two branches. -/
 private theorem elim_eq_add {α : Type*} (o : Option α) (a : ℝ≥0∞) (f : α → ℝ≥0∞) :
     o.elim a f = o.elim a (fun _ ↦ 0) + o.elim 0 f := by
@@ -117,7 +103,7 @@ private theorem tsum_add_tsum_eq_symm (M : Matching D E) (q : ℝ) :
           ∑' y : E.Pt, (M.symm y).elim 0 fun x ↦ pointDist x.point y.point ^ q := by
     rw [← tsum_add]
     exact tsum_congr fun y ↦ elim_eq_add _ _ _
-  rw [hL, hR, tsum_elim_zero_comm M fun x y ↦ pointDist x.point y.point ^ q]
+  rw [hL, hR, M.tsum_elim_zero_comm fun x y ↦ pointDist x.point y.point ^ q]
   ring
 
 /-- The inverse of a matching has the same `q`-cost. -/
@@ -137,16 +123,12 @@ private def qVec (M : Matching D E) : D.Pt ⊕ E.Pt → ℝ≥0∞ :=
   Sum.elim (fun x ↦ (M x).elim (diagDist x.point) fun y ↦ pointDist x.point y.point)
     fun y ↦ (M.symm y).elim (diagDist y.point) fun _ ↦ 0
 
-/-- A power of `Option.elim` is the `Option.elim` of the powers. -/
-private theorem elim_rpow {α : Type*} (o : Option α) (a : ℝ≥0∞) (f : α → ℝ≥0∞) (q : ℝ) :
-    o.elim a f ^ q = o.elim (a ^ q) fun v ↦ f v ^ q := by
-  rcases o with _ | v <;> simp
-
 /-- For `q > 0` the `q`-cost is the `ℓ^q` norm of `qVec`. -/
 private theorem qCost_eq_tsum_qVec (M : Matching D E) {q : ℝ} (hq : 0 < q) :
     qCost M q = (∑' s, qVec M s ^ q) ^ (1 / q) := by
   rw [qCost_def, Summable.tsum_sum CompleteLattice.summable CompleteLattice.summable]
-  simp only [qVec, Sum.elim_inl, Sum.elim_inr, elim_rpow, ENNReal.zero_rpow_of_pos hq]
+  simp only [qVec, Sum.elim_inl, Sum.elim_inr, ← Option.elim_comp (· ^ q),
+    ENNReal.zero_rpow_of_pos hq]
 
 /-- For `q > 0` the bottleneck cost of a matching is at most its `q`-cost. -/
 theorem cost_le_qCost (M : Matching D E) {q : ℝ} (hq : 0 < q) : M.cost ≤ qCost M q := by
@@ -163,17 +145,6 @@ theorem cost_le_qCost (M : Matching D E) {q : ℝ} (hq : 0 < q) : M.cost ≤ qCo
 @[simp]
 theorem qCost_refl (D : Diagram) {q : ℝ} (hq : 0 < q) : qCost (PEquiv.refl D.Pt) q = 0 := by
   simp [qCost_def, PEquiv.refl_apply, PEquiv.symm_refl, ENNReal.zero_rpow_of_pos hq, hq]
-
-/-- The composite of two matchings, evaluated at a point that the first matching leaves
-unmatched. -/
-private theorem trans_apply_of_eq_none (M : Matching D E) (N : Matching E F) {x : D.Pt}
-    (h : M x = none) : M.trans N x = none :=
-  (PEquiv.trans_eq_none M N x).2 fun _ _ ↦ Or.inl (by simp [h])
-
-/-- The composite of two matchings, evaluated at a point that the first matching sends to `y`. -/
-private theorem trans_apply_of_eq_some (M : Matching D E) (N : Matching E F) {x : D.Pt}
-    {y : E.Pt} (h : M x = some y) : M.trans N x = N y :=
-  Option.ext fun z ↦ by rw [PEquiv.trans_eq_some]; simp [h]
 
 /-- The index of a term of the `q`-cost of a composite matching `M.trans N` among the points of
 the three diagrams: a point of the first diagram matched by `M` to `y` goes to `y`, and an
@@ -206,8 +177,7 @@ private theorem transIndex_injective (M : Matching D E) (N : Matching E F) :
         reduceCtorEq] at h
     · rw [h]
     · subst h
-      exact congrArg _ (Option.some_injective _
-        (((PEquiv.eq_some_iff M).2 hx).symm.trans ((PEquiv.eq_some_iff M).2 hx')))
+      exact congrArg _ (M.inj hx hx')
   · exact absurd h (key x z')
   · exact absurd h.symm (key x' z)
   · simp only [transIndex, Sum.elim_inr] at h
@@ -226,8 +196,7 @@ private theorem transIndex_injective (M : Matching D E) (N : Matching E F) :
         simp only [hz, hz', hy, hy', Option.elim_none, Option.elim_some, Sum.inr.injEq,
           Sum.inl.injEq, reduceCtorEq] at h
       · subst h
-        exact congrArg _ (Option.some_injective _
-          (((PEquiv.eq_some_iff N).1 hz).symm.trans ((PEquiv.eq_some_iff N).1 hz')))
+        exact congrArg _ (N.symm.inj hz hz')
       · rw [h]
 
 /-- The terms of the `q`-cost of `M`, with the matched pairs read from the second diagram, as a
@@ -246,7 +215,7 @@ private theorem tsum_transLeft_rpow (M : Matching D E) {q : ℝ} (hq : 0 < q) :
   rw [Summable.tsum_sum CompleteLattice.summable CompleteLattice.summable,
     Summable.tsum_sum CompleteLattice.summable CompleteLattice.summable,
     Summable.tsum_sum CompleteLattice.summable CompleteLattice.summable]
-  simp only [transLeft, qVec, Sum.elim_inl, Sum.elim_inr, elim_rpow, Pi.zero_apply,
+  simp only [transLeft, qVec, Sum.elim_inl, Sum.elim_inr, ← Option.elim_comp (· ^ q), Pi.zero_apply,
     ENNReal.zero_rpow_of_pos hq, tsum_zero, add_zero]
   rw [tsum_add_tsum_eq_symm M q, add_comm]
 
@@ -264,16 +233,15 @@ private theorem qVec_trans_le (M : Matching D E) (N : Matching E F) (s : D.Pt �
       transLeft M (transIndex M N s) + transRight N (transIndex M N s) := by
   rcases s with x | z
   · rcases hx : M x with _ | y
-    · simp [qVec, transIndex, transLeft, transRight, hx, trans_apply_of_eq_none M N hx]
+    · simp [qVec, transIndex, transLeft, transRight, hx, M.trans_apply_of_eq_none N hx]
     · have hy : M.symm y = some x := (PEquiv.eq_some_iff M).2 hx
       rcases hNy : N y with _ | z
       · simpa [qVec, transIndex, transLeft, transRight, hx, hy, hNy,
-          trans_apply_of_eq_some M N hx] using diagDist_le_pointDist_add x.point y.point
+          M.trans_apply_of_eq_some N hx] using diagDist_le_pointDist_add x.point y.point
       · simpa [qVec, transIndex, transLeft, transRight, hx, hy, hNy,
-          trans_apply_of_eq_some M N hx] using pointDist_triangle x.point y.point z.point
+          M.trans_apply_of_eq_some N hx] using pointDist_triangle x.point y.point z.point
   · have hP : (M.trans N).symm z = (N.symm z).bind M.symm := by
-      rw [PEquiv.symm_trans_rev]
-      rfl
+      rw [PEquiv.symm_trans_rev, PEquiv.trans_apply]
     rcases hz : N.symm z with _ | y
     · simp [qVec, transIndex, transLeft, transRight, hz, hP]
     · have hNy : N y = some z := (PEquiv.eq_some_iff N).1 hz
@@ -314,6 +282,18 @@ variable {D E F : Diagram}
 /-- The `q`-Wasserstein distance is at most the `q`-cost of any matching. -/
 theorem wassersteinDist_le_qCost (q : ℝ) (M : Matching D E) : wassersteinDist q D E ≤ M.qCost q :=
   iInf_le _ M
+
+/-- A lower bound for the `q`-Wasserstein distance is a lower bound for the `q`-cost of every
+matching. -/
+theorem le_wassersteinDist_iff {q : ℝ} {r : ℝ≥0∞} :
+    r ≤ wassersteinDist q D E ↔ ∀ M : Matching D E, r ≤ M.qCost q :=
+  le_iInf_iff
+
+/-- The `q`-Wasserstein distance is below `r` exactly when some matching has `q`-cost below
+`r`. -/
+theorem wassersteinDist_lt_iff {q : ℝ} {r : ℝ≥0∞} :
+    wassersteinDist q D E < r ↔ ∃ M : Matching D E, M.qCost q < r :=
+  iInf_lt_iff
 
 /-- For `q > 0` the bottleneck distance is at most the `q`-Wasserstein distance. -/
 theorem bottleneckDist_le_wassersteinDist {q : ℝ} (hq : 0 < q) (D E : Diagram) :

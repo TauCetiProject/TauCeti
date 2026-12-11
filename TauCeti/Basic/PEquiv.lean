@@ -9,7 +9,10 @@ public import Mathlib.Basic.PEquiv
 public import Mathlib.Basic.Opposite
 
 /-!
-# Partial equivalences between opposite types
+# Partial equivalences: composition and opposite types
+
+The composite `f.trans g` of partial equivalences sends `a` to `(f a).bind g`: to `none` when `f`
+leaves `a` unmatched, and to `g b` when `f a = some b`.
 
 A partial equivalence `f : α ≃. β` induces the partial equivalence `f.op : αᵒᵖ ≃. βᵒᵖ`, which acts
 as `f` on the underlying elements. It is the partial bijection of vertices carried by the opposite
@@ -69,5 +72,19 @@ theorem op_trans (f : α ≃. β) (g : β ≃. γ) : (f.trans g).op = f.op.trans
 theorem op_bot : (⊥ : α ≃. β).op = ⊥ := by
   ext
   simp
+
+/-- The composite `f.trans g` sends `a` to `(f a).bind g`. -/
+theorem trans_apply (f : α ≃. β) (g : β ≃. γ) (a : α) : f.trans g a = (f a).bind g :=
+  (rfl)
+
+/-- The composite `f.trans g` leaves unmatched every point that `f` leaves unmatched. -/
+theorem trans_apply_of_eq_none (f : α ≃. β) (g : β ≃. γ) {a : α} (h : f a = none) :
+    f.trans g a = none := by
+  rw [trans_apply, h, Option.bind_none]
+
+/-- The composite `f.trans g` sends a point that `f` sends to `b` to `g b`. -/
+theorem trans_apply_of_eq_some (f : α ≃. β) (g : β ≃. γ) {a : α} {b : β} (h : f a = some b) :
+    f.trans g a = g b := by
+  rw [trans_apply, h, Option.bind_some]
 
 end PEquiv
