@@ -55,9 +55,10 @@ weights are uniform.
 * `TauCeti.hasFDerivAt_attention`: attention has derivative `TauCeti.attentionDerivCLM` at every
   `(Q, K, V)`; `TauCeti.differentiable_attention` and `TauCeti.fderiv_attention_apply` follow.
 * `TauCeti.sum_attentionDeriv_dotProduct`: the backward maps are the transpose of the derivative.
-* `TauCeti.not_bddAbove_range_norm_fderiv_attention_vecMul`: the derivative of dot-product
-  self-attention is unbounded, and `TauCeti.not_lipschitzWith_attention_vecMul`: dot-product
-  self-attention is not Lipschitz for the sup norm.
+* `TauCeti.not_bddAbove_range_norm_fderiv_attention_vecMul`: with at least two tokens,
+  `W_Q W_Kᵀ ≠ 0` and `W_V ≠ 0`, the derivative of dot-product self-attention is unbounded, and
+  `TauCeti.not_lipschitzWith_attention_vecMul`: under the same hypotheses, dot-product
+  self-attention is not `K`-Lipschitz for the sup norm, whatever `K`.
 
 ## References
 
@@ -65,8 +66,8 @@ weights are uniform.
   I. Polosukhin, *Attention is all you need*, NeurIPS 2017, arXiv:1706.03762, §3.2.1,
   equation (1).
 * H. Kim, G. Papamakarios and A. Mnih, *The Lipschitz constant of self-attention*, ICML 2021,
-  arXiv:2006.04710, Theorem 3.1 and Appendix C: dot-product multi-head self-attention with
-  nonzero weight matrices is not Lipschitz.
+  arXiv:2006.04710, Theorem 3.1 and Appendix C: the unbounded-Jacobian argument showing that
+  dot-product self-attention is not Lipschitz.
 * The backward maps of attention with `n × d` queries, keys and values are also proved correct
   in the Lean 4 project *Verified Deep Learning with Lean 4* (brettkoonce/lean4-mlir, file
   `LeanMlir/Proofs/Architectures/Attention.lean`, `sdpaBackQ_correct`, `sdpaBackK_correct`,
@@ -450,9 +451,7 @@ theorem not_bddAbove_range_norm_fderiv_attention_vecMul [Fintype e] (hn : 2 ≤ 
   obtain ⟨u, v, c, huvc⟩ := exists_dotProduct_mulVec_mul_vecMul_ne_zero hQK hV
   rw [← mulVec_mulVec, dotProduct_mulVec, mulVec_transpose] at huvc
   obtain ⟨i₀, i₁, h⟩ := Fintype.exists_pair_of_one_lt_card hn
-  have hk : Nonempty k := by
-    by_contra! hk
-    simp [dotProduct] at huvc
+  have hk : Nonempty k := nonempty_of_mul_ne_zero hQK
   have h1 : (1 : ℝ) < Fintype.card n := by exact_mod_cast hn
   set β := (Fintype.card n : ℝ)⁻¹ * (1 - (Fintype.card n : ℝ)⁻¹) *
     ((v ᵥ* WQ) ⬝ᵥ (u ᵥ* WK) / √(Fintype.card k : ℝ)) * (u ᵥ* WV) c
@@ -473,26 +472,22 @@ theorem not_bddAbove_range_norm_fderiv_attention_vecMul [Fintype e] (hn : 2 ≤ 
         (mul_le_mul_of_nonneg_right (hC ⟨_, rfl⟩) (norm_nonneg H))))
     rwa [fderiv_attention_vecMul_apply, attentionDeriv_vecMul_single_apply h,
       Real.norm_eq_abs] at h'
-  -- With `t = r²`, the bound at `t = 0` and at `t = (2 C ‖H‖ + 1) / |β|` forces `|t β| ≤ 2 C ‖H‖`,
-  -- while `|t β| = 2 C ‖H‖ + 1`.
-  have hB (t : ℝ) (ht : 0 ≤ t) : |α + t * β| ≤ C * ‖H‖ := by
-    simpa only [Real.sq_sqrt ht] using hbound √t
-  obtain ⟨h₀, h₀'⟩ := abs_le.1 (by simpa using hB 0 le_rfl)
-  set t := (2 * (C * ‖H‖) + 1) / |β|
-  have ht : 0 ≤ t := div_nonneg (by linarith) (abs_nonneg β)
-  obtain ⟨h₁, h₁'⟩ := abs_le.1 (hB t ht)
-  have htβ : |t * β| = 2 * (C * ‖H‖) + 1 := by
-    rw [abs_mul, abs_of_nonneg ht, div_mul_cancel₀ _ (abs_ne_zero.2 hβ)]
-  have htβ' : |t * β| ≤ 2 * (C * ‖H‖) := abs_le.2 ⟨by linarith, by linarith⟩
-  linarith
+  -- Since `β ≠ 0`, `|α + r² β|` tends to infinity with `r`, contradicting this bound.
+  have hlim : Filter.Tendsto (fun r : ℝ ↦ |α + r ^ 2 * β|) Filter.atTop Filter.atTop := by
+    rcases hβ.lt_or_gt with hβ | hβ
+    · exact Filter.tendsto_abs_atBot_atTop.comp (Filter.tendsto_atBot_add_const_left _ α
+        ((Filter.tendsto_pow_atTop two_ne_zero).atTop_mul_const_of_neg hβ))
+    · exact Filter.tendsto_abs_atTop_atTop.comp (Filter.tendsto_atTop_add_const_left _ α
+        ((Filter.tendsto_pow_atTop two_ne_zero).atTop_mul_const hβ))
+  exact Filter.not_bddAbove_of_tendsto_atTop hlim ⟨C * ‖H‖, Set.forall_mem_range.2 hbound⟩
 
 /-- **Dot-product self-attention is not Lipschitz.** With at least two tokens, if
 `W_Q W_Kᵀ ≠ 0` and `W_V ≠ 0`, then self-attention `X ↦ attention (X W_Q) (X W_K) (X W_V)` is not
 `K`-Lipschitz for the sup norm, whatever `K`. -/
 theorem not_lipschitzWith_attention_vecMul [Fintype e] (hn : 2 ≤ Fintype.card n)
-    {WQ WK : Matrix d k ℝ} {WV : Matrix d e ℝ} (hQK : WQ * WKᵀ ≠ 0) (hV : WV ≠ 0) :
-    ¬ ∃ K : NNReal, LipschitzWith K (fun X : n → d → ℝ ↦
-      attention (fun i ↦ X i ᵥ* WQ) (fun i ↦ X i ᵥ* WK) (fun i ↦ X i ᵥ* WV)) := fun ⟨K, hK⟩ ↦
+    {WQ WK : Matrix d k ℝ} {WV : Matrix d e ℝ} (hQK : WQ * WKᵀ ≠ 0) (hV : WV ≠ 0)
+    (K : NNReal) : ¬ LipschitzWith K (fun X : n → d → ℝ ↦
+      attention (fun i ↦ X i ᵥ* WQ) (fun i ↦ X i ᵥ* WK) (fun i ↦ X i ᵥ* WV)) := fun hK ↦
   not_bddAbove_range_norm_fderiv_attention_vecMul hn hQK hV
     ⟨K, Set.forall_mem_range.2 fun _ ↦ norm_fderiv_le_of_lipschitz ℝ hK⟩
 
