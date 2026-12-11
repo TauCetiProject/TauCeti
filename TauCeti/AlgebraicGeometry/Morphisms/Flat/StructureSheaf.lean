@@ -58,6 +58,8 @@ point is needed in this version.
 * `TauCeti.AlgebraicGeometry.isIso_app_pullback_fst_of_isIso_appTop`: over a field, a
   quasi-compact quasi-separated scheme with constant global functions satisfies
   `p_* 𝒪_{X_T} = 𝒪_T` after every base change.
+* `TauCeti.AlgebraicGeometry.isIso_app_of_isPullback_of_isIso_appTop`: the same for the
+  projection `X ×_K T ⟶ T` of any pullback square.
 * `TauCeti.AlgebraicGeometry.isIso_app_pullback_fst_of_section`: the same for a universally
   closed quasi-separated integral scheme with a rational point, such as a proper one.
 * `TauCeti.AlgebraicGeometry.appTop_eq_of_comp_snd_eq`: for `X` quasi-compact and
@@ -210,6 +212,19 @@ theorem isIso_app_pullback_fst_of_isIso_appTop (f : X ⟶ Spec (.of K)) [QuasiCo
     [QuasiSeparated f] [IsIso f.appTop] (g : T ⟶ Spec (.of K)) (U : T.Opens) :
     IsIso ((pullback.fst g f).app U) :=
   isIso_app_pullback_fst_of_flat f g (fun V ↦ f.isIso_app_of_isIso_appTop V) U
+
+/-- **`f_* 𝒪_X = 𝒪` universally over a field, for a pullback square.** If `X` is quasi-compact
+and quasi-separated over a field `K` and its global functions are the constants, then for every
+pullback square `P = X ×_K T` the projection `π : P ⟶ T` induces isomorphisms on the sections over
+all opens of `T`. -/
+theorem isIso_app_of_isPullback_of_isIso_appTop {P : Scheme.{u}} {f : X ⟶ Spec (.of K)}
+    {g : T ⟶ Spec (.of K)} {pX : P ⟶ X} {π : P ⟶ T} (H : IsPullback pX π f g) [QuasiCompact f]
+    [QuasiSeparated f] [IsIso f.appTop] (U : T.Opens) : IsIso (π.app U) := by
+  have h₁ := isIso_app_pullback_snd_of_flat f g (fun V ↦ f.isIso_app_of_isIso_appTop V) U
+  have h₂ : IsIso (H.isoPullback.hom.app (pullback.snd f g ⁻¹ᵁ U)) :=
+    H.isoPullback.hom.isIso_app _ fun x _ ↦ ⟨H.isoPullback.inv x, by simp⟩
+  rw [← H.isoPullback_hom_snd, Scheme.Hom.comp_app]
+  exact h₁.comp_isIso' h₂
 
 /-- **`f_* 𝒪_X = 𝒪` universally for a proper integral scheme with a rational point.** If `X` is
 integral, universally closed and quasi-separated over a field `K` (for instance proper) and has a
