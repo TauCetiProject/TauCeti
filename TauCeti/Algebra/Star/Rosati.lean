@@ -15,6 +15,7 @@ import Mathlib.LinearAlgebra.Lagrange
 import Mathlib.RingTheory.Artinian.Algebra
 import TauCeti.Algebra.Polynomial.Star
 import TauCeti.Algebra.Star.SelfAdjoint.Minpoly
+import TauCeti.FieldTheory.Minpoly.Dvd
 
 /-!
 # Rosati-positive elements and their square roots
@@ -110,16 +111,10 @@ theorem pos_of_mem_roots (hpos : ∀ x : E, x ≠ 0 → 0 < t (x * star x)) {s :
     exact ne_zero_of_mem_roots hμ (minpoly.eq_zero hsi)
   obtain ⟨h, hh⟩ := dvd_iff_isRoot.mpr (isRoot_of_mem_roots hμ)
   -- `b = h (s)` is a nonzero element with `s * b = μ • b`.
-  have hb : aeval s h ≠ 0 := by
-    refine minpoly.aeval_ne_zero_of_dvdNotUnit_minpoly hsi
-      ((monic_X_sub_C μ).of_mul_monic_left (hh ▸ minpoly.monic hsi))
-      ⟨?_, X - C μ, not_isUnit_X_sub_C μ, hh.trans (mul_comm _ _)⟩
-    rintro rfl
-    exact minpoly.ne_zero hsi (by rw [hh, mul_zero])
+  have hb :=
+    minpoly.aeval_ne_zero_of_minpoly_eq_mul hsi (monic_X_sub_C μ) (not_isUnit_X_sub_C μ) hh
   have hsb : s * aeval s h = μ • aeval s h := by
-    have := congrArg (aeval s) hh
-    rw [minpoly.aeval, map_mul, map_sub, aeval_X, aeval_C, sub_mul, eq_comm, sub_eq_zero] at this
-    rw [this, Algebra.smul_def]
+    simpa [sub_mul, sub_eq_zero, Algebra.smul_def] using (congrArg (aeval s) hh).symm
   have h1 := hs.pos _ hb
   rw [hsb, smul_mul_assoc, map_smul, smul_eq_mul] at h1
   exact pos_of_mul_pos_left h1 (hpos _ hb).le
