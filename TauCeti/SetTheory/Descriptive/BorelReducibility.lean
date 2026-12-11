@@ -36,6 +36,9 @@ that is neither empty nor everything receives every measurable set.
 Further facts:
 
 * a reduction to a relation with Borel graph pulls the graph back, so a smooth relation is Borel;
+* the universal relation `⊤` is smooth, and smooth relations are closed under countable
+  intersections: reductions to Cantor space combine into a reduction to the countably separated
+  space `ι → ℕ → Bool`. The kernel of a measurable map into a countably separated space is smooth;
 * a reduction induces an injection of quotients, so `F` has at least as many classes as `E`;
 * equality on a standard Borel space `X` reduces to equality on a standard Borel space `Y` iff
   `#X ≤ #Y`. If `X` is countable, any injection works, as a countable standard Borel space is
@@ -72,6 +75,10 @@ Further facts:
 * `Setoid.borelReducible_bot_bot_iff_lift_mk_le`: reductions between equalities on standard
   Borel spaces.
 * `Setoid.isSmooth_iff_countablySeparated`: smoothness is countable separation of the quotient.
+* `Setoid.isSmooth_top`, `Setoid.isSmooth_iInf`, `Setoid.IsSmooth.inf`, `Setoid.isSmooth_ker`,
+  `Setoid.IsSmooth.inf_ker`: the universal relation is smooth, countable intersections of
+  smooth relations are smooth, and so are kernels of measurable maps into countably separated
+  spaces and their intersections with smooth relations.
 * `Setoid.isSmooth_iff_borelReducible_bot`: smoothness is reducibility to equality on any
   uncountable standard Borel space.
 * `Setoid.isSmooth_of_countable_quotient`, `Setoid.borelBireducible_bot_quotient`: relations
@@ -397,6 +404,40 @@ theorem isSmooth_iff_borelReducible_bot [StandardBorelSpace Y] (hY : ¬ Countabl
   have h₂ : (⊥ : Setoid Y).BorelReducible (⊥ : Setoid (ℕ → Bool)) :=
     borelReducible_bot_bot_iff.2 ⟨e, e.measurable, e.injective⟩
   exact ⟨fun h => h.trans h₁, fun h => h.trans h₂⟩
+
+/-- The universal relation is smooth, by a constant reduction. -/
+theorem isSmooth_top : (⊤ : Setoid X).IsSmooth :=
+  isSmooth_iff.2 ⟨fun _ _ => false, measurable_const, fun _ _ => by simp [top_def]⟩
+
+/-- **Countable intersections of smooth relations are smooth.** The reductions of the `F i` combine
+into one reduction to equality on the countably separated space `ι → ℕ → Bool`. -/
+theorem isSmooth_iInf {ι : Type*} [Countable ι] {F : ι → Setoid X} (hF : ∀ i, (F i).IsSmooth) :
+    (⨅ i, F i).IsSmooth := by
+  choose f hf hfF using fun i => isSmooth_iff.1 (hF i)
+  obtain ⟨g, hg, hinj⟩ := measurable_injection_nat_bool_of_countablySeparated (ι → ℕ → Bool)
+  refine isSmooth_iff.2 ⟨fun x => g fun i => f i x, hg.comp (measurable_pi_iff.2 hf),
+    fun x y => ?_⟩
+  rw [hinj.eq_iff, funext_iff, iInf, sInf_def]
+  simpa using forall_congr' fun i => hfF i x y
+
+/-- The intersection of two smooth relations is smooth. -/
+theorem IsSmooth.inf {F G : Setoid X} (hF : F.IsSmooth) (hG : G.IsSmooth) : (F ⊓ G).IsSmooth := by
+  rw [inf_eq_iInf]
+  exact isSmooth_iInf fun b => by cases b <;> assumption
+
+/-- The kernel of a measurable map into a countably separated space, such as Cantor space, is
+smooth. -/
+theorem isSmooth_ker [CountablySeparated Y] {ψ : X → Y} (hψ : Measurable ψ) :
+    (ker ψ).IsSmooth := by
+  obtain ⟨g, hg, hinj⟩ := measurable_injection_nat_bool_of_countablySeparated Y
+  exact isSmooth_iff.2 ⟨g ∘ ψ, hg.comp hψ, fun x y => by
+    rw [ker_def, Function.comp_apply, Function.comp_apply, hinj.eq_iff]⟩
+
+/-- Refining a smooth relation by the kernel of a measurable map into a countably separated space
+keeps it smooth. -/
+theorem IsSmooth.inf_ker [CountablySeparated Y] {F : Setoid X} (hF : F.IsSmooth) {ψ : X → Y}
+    (hψ : Measurable ψ) : (F ⊓ ker ψ).IsSmooth :=
+  hF.inf (isSmooth_ker hψ)
 
 /-! ### Countably many classes -/
 
