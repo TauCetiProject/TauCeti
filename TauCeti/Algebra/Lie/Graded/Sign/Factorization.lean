@@ -61,11 +61,9 @@ theorem map_truncatedSignSubgroup {k l : ℕ} (h : k ≤ l) (s : SignType) :
     (d.truncatedSignSubgroup ℒ θ l s).map (BCHGroup.truncationMap d ℒ h) =
       d.truncatedSignSubgroup ℒ θ k s := by
   ext a
-  rw [Subgroup.mem_map, d.mem_truncatedSignSubgroup, ← map_signSubalgebra (d.truncatedGrading ℒ l) θ
-    (d.truncatedGrading ℒ k) (d.truncationMap ℒ h) (d.map_truncationMap_truncatedGrading ℒ h) s,
-    LieSubalgebra.mem_map]
-  refine log.exists_congr fun b => ?_
-  rw [d.mem_truncatedSignSubgroup, ← log_truncationMap, log.injective.eq_iff]
+  rw [mem_map_truncationMap_iff d ℒ h fun _ => d.mem_truncatedSignSubgroup ℒ θ,
+    map_signSubalgebra (d.truncatedGrading ℒ l) θ (d.truncatedGrading ℒ k) (d.truncationMap ℒ h)
+      (d.map_truncationMap_truncatedGrading ℒ h) s, d.mem_truncatedSignSubgroup]
 
 private theorem exp_signDecomposition_log_mem_truncationMap_ker_succ (k : ℕ)
     (a : (BCHGroup.truncationMap d ℒ (Nat.le_succ k)).ker) (s : SignType) :

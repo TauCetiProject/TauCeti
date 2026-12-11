@@ -95,10 +95,9 @@ theorem map_labelSubgroup (S : Set V) {k l : ℕ} (hkl : k ≤ l) :
     (s.labelSubgroup d ℒ S l).map (BCHGroup.truncationMap d ℒ hkl) =
       s.labelSubgroup d ℒ S k := by
   ext a
-  rw [Subgroup.mem_map, mem_labelSubgroup_iff_log_mem,
-    ← d.map_truncationMap_orthogonalLieSubalgebra ℒ (s.evaluation '' S) hkl, LieSubalgebra.mem_map]
-  refine BCHGroup.log.exists_congr fun b => ?_
-  rw [mem_labelSubgroup_iff_log_mem, ← BCHGroup.log_truncationMap, BCHGroup.log.injective.eq_iff]
+  rw [BCHGroup.mem_map_truncationMap_iff d ℒ hkl fun _ => s.mem_labelSubgroup_iff_log_mem d ℒ,
+    d.map_truncationMap_orthogonalLieSubalgebra ℒ (s.evaluation '' S) hkl,
+    mem_labelSubgroup_iff_log_mem]
 
 end KSSpace
 

@@ -47,6 +47,17 @@ theorem log_truncationMap {k l : ℕ} (h : k ≤ l) (a : BCHGroup (d.truncatedLi
     log (truncationMap d ℒ h a) = d.truncationMap ℒ h (log a) := by
   simp [truncationMap]
 
+/-- If membership in `H` is detected by the logarithm lying in `K`, then membership in the image
+of `H` under a BCH transition is detected by the logarithm lying in the image of `K` under the
+Lie transition. -/
+theorem mem_map_truncationMap_iff {k l : ℕ} (h : k ≤ l)
+    {H : Subgroup (BCHGroup (d.truncatedLie ℒ l))} {K : LieSubalgebra R (d.truncatedLie ℒ l)}
+    (hH : ∀ b, b ∈ H ↔ log b ∈ K) {a : BCHGroup (d.truncatedLie ℒ k)} :
+    a ∈ H.map (truncationMap d ℒ h) ↔ log a ∈ K.map (d.truncationMap ℒ h) := by
+  rw [Subgroup.mem_map, LieSubalgebra.mem_map]
+  refine log.exists_congr fun b => ?_
+  rw [hH, ← log_truncationMap, log.injective.eq_iff]
+
 /-- The kernel of a BCH transition is the subgroup of exponentials of the kernel of the Lie
 transition. -/
 theorem ker_truncationMap {k l : ℕ} (h : k ≤ l) :
