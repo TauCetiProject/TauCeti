@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.DirichletCharacter.Galois.OrbitLabel
-public import TauCeti.NumberTheory.ModularForms.Newforms.Conjugate
 public import TauCeti.NumberTheory.ModularForms.Newforms.Galois.Orbit
 
 /-!
@@ -116,8 +115,9 @@ its nebentypus `σ ∘ χ` is Galois conjugate to the nebentypus `χ` of `f`. -/
 @[simp]
 theorem labelPrefix_smul (σ : ℂ ≃ₐ[ℚ] ℂ) (f : Newform N k) :
     (σ • f).labelPrefix = f.labelPrefix := by
-  have h : (σ • f).dirichletLift = f.dirichletLift.ringHomComp (σ : ℂ →+* ℂ) :=
-    MulChar.ext fun u ↦ by simp [dirichletLift_def]
+  have h : (σ • f).dirichletLift = f.dirichletLift.ringHomComp (σ : ℂ →+* ℂ) := by
+    simp only [dirichletLift_def, χ_smul]
+    exact MulChar.ofUnitHom_comp_unitsMap f.χ (σ : ℂ →+* ℂ)
   exact labelPrefix_eq_labelPrefix_iff.mpr
     ⟨rfl, h ▸ f.dirichletLift.ringHomComp_mem_galoisOrbit (σ : ℂ →+* ℂ).injective⟩
 
@@ -133,6 +133,7 @@ theorem labelPrefix_charOrbit_eq_zero_iff {f : Newform N k} :
 
 /-- A newform of level `N` and weight `k` has the label prefix `N.k.a` of the trivial orbit exactly
 when its nebentypus is trivial. -/
+@[simp]
 theorem labelPrefix_eq_mk_zero_iff {f : Newform N k} : f.labelPrefix = ⟨N, k, 0⟩ ↔ f.χ = 1 := by
   rw [← labelPrefix_charOrbit_eq_zero_iff]
   exact ⟨congrArg NewformLabelPrefix.charOrbit,

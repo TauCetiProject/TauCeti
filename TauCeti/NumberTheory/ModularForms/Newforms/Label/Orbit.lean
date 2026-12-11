@@ -5,14 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.Finset.Sort
 public import TauCeti.Data.Nat.LetterCode
-public import TauCeti.NumberTheory.ModularForms.Newforms.Label
+public import TauCeti.NumberTheory.ModularForms.Newforms.Label.Newspace
 public import TauCeti.NumberTheory.ModularForms.Newforms.TraceForm
-public import TauCeti.NumberTheory.ModularForms.SturmBound
-
-import TauCeti.GroupTheory.GroupAction.Orbit.Finsum
-import TauCeti.NumberTheory.ModularForms.Newforms.OrthogonalBasis
+import Std.Data.String.ToInt
+import Std.Data.String.ToNat
 
 /-!
 # The labels `N.k.a.x` of newforms
@@ -22,71 +19,51 @@ the LMFDB's labels. The prefix `N.k.a` (`HeckeRing.GL2.Newform.labelPrefix`) rec
 weight and the Galois orbit `[χ]` of the nebentypus, labelled with the trivial orbit first and the
 others in the lexicographic order of their character-trace vectors
 (`DirichletCharacter.galoisOrbitIndex`). The last component `x` labels the Galois orbit of `f`
-among the newforms with the same prefix. These orbits are listed in the lexicographic order of
-their trace vectors `(a₁, …, a_B)`, the coefficients of their trace forms up to the Sturm bound
+among the newforms with the same prefix (`TauCeti.NewformLabelPrefix.newforms`). These orbits are
+listed in the lexicographic order of their trace vectors `(a₁, …, a_B)`
+(`HeckeRing.GL2.Newform.traceVector`), the coefficients of their trace forms up to the Sturm bound
 `B = TauCeti.sturmBound N k = max 0 ⌊k [SL(2, ℤ) : Γ₁(N)] / 12⌋`, and `x` is the position of the
 orbit of `f`, counted from `0` and written in base `26` with the digits `a, …, z`
 (`Nat.letterCode`).
 
 The trace vector of `f` is the same for all members of its Galois orbit
-(`HeckeRing.GL2.Newform.traceForm_smul`), and by the Sturm bound it separates the orbits
-(`HeckeRing.GL2.Newform.exists_galoisConjugate_eq_of_forall_qExpansion_coeff_traceForm_eq`). Its
-first entry is the degree `[K_f : ℚ]` (`HeckeRing.GL2.Newform.qExpansion_coeff_one_traceForm`), so
-the orbits are listed by degree first. As distinct orbits already differ in an entry `aₙ` with
-`n ≤ B`, longer vectors of traces would list them in the same order. Hence the label labels the
-Galois orbits: two newforms of level `N` and weight `k` have the same label exactly when they are
-Galois conjugate (`HeckeRing.GL2.Newform.label_eq_label_iff`).
-
-The Galois conjugates of `f` have the label prefix of `f`
-(`HeckeRing.GL2.Newform.labelPrefix_smul`), so the newforms with a given prefix are a union of
-Galois orbits. The prefix `N.k.a` names the newspace `S_k^new(N, [χ])`, the sum of the new
-subspaces `S_k(N, ψ)ⁿᵉʷ` over the characters `ψ` in the Galois orbit `[χ]`
-(`TauCeti.NewformLabelPrefix.newspace`). The newforms of nebentypus `ψ` span `S_k(N, ψ)ⁿᵉʷ`, so
-the newforms with the prefix span the newspace
-(`TauCeti.NewformLabelPrefix.newformSpan_eq_newspace`). They are linearly independent, so its
-dimension is their number, and the degrees of their orbits sum to it
-(`TauCeti.NewformLabelPrefix.sum_natCard_orbit_eq_finrank_newspace`).
+(`HeckeRing.GL2.Newform.traceVector_smul`), and it separates the orbits
+(`HeckeRing.GL2.Newform.traceVector_eq_traceVector_iff`). Its first entry is the degree
+`[K_f : ℚ]` (`HeckeRing.GL2.Newform.traceCoeff_one`), so the orbits are listed by degree first. As
+distinct orbits already differ in an entry `aₙ` with `n ≤ B`, longer vectors of traces would list
+them in the same order. Hence the label labels the Galois orbits: two newforms of level `N` and
+weight `k` have the same label exactly when they are Galois conjugate
+(`HeckeRing.GL2.Newform.label_eq_label_iff`).
 
 ## Main definitions
 
-* `HeckeRing.GL2.Newform.traceVector f`: the trace vector `(a₁, …, a_B)` of `f`, the integers
-  `HeckeRing.GL2.Newform.traceCoeff f n` for `1 ≤ n ≤ B`, compared lexicographically.
-* `TauCeti.NewformLabelPrefix.newforms N k p`: the newforms of level `N` and weight `k` with label
-  prefix `p`, permuted by the automorphisms of `ℂ`. Their span is
-  `TauCeti.NewformLabelPrefix.newformSpan N k p`, the least subspace containing them
-  (`TauCeti.NewformLabelPrefix.newformSpan_le_iff`), and their trace vectors are
-  `TauCeti.NewformLabelPrefix.traceVectors N k p`.
-* `TauCeti.NewformLabelPrefix.newspace N k p`: the newspace `S_k^new(N, [χ])` named by `p`, the
-  sum of `S_k(Γ₁(N))ⁿᵉʷ ⊓ S_k(N, χ)` over the characters `χ` of its Galois orbit.
+* `TauCeti.NewformLabelPrefix.traceVectors N k p`: the trace vectors of the newforms with label
+  prefix `p`, one for each of their Galois orbits.
 * `HeckeRing.GL2.Newform.orbitIndex f`: the position of the Galois orbit of `f` among the orbits
   of the newforms with its label prefix, counted from `0`.
+* `TauCeti.NewformLabelPrefix.orbitIndexEquiv N k p`: the numbering of the Galois orbits of the
+  newforms with label prefix `p` by their indices.
 * `TauCeti.NewformLabel`, `HeckeRing.GL2.Newform.label f`: the label `N.k.a.x` of `f`, written
   out by `TauCeti.NewformLabel.toString`.
 
 ## Main results
 
-* `HeckeRing.GL2.Newform.traceVector_eq_traceVector_iff`: the trace vector separates the Galois
-  orbits.
-* `TauCeti.NewformLabelPrefix.newformSpan_eq_newspace`: the newforms with label prefix `p` span
-  the newspace named by `p`.
-* `TauCeti.NewformLabelPrefix.newspace_mk_zero`: the prefix `N.k.a` of the trivial orbit names
-  the new part of `S_k(N, 1)`.
-* `TauCeti.NewformLabelPrefix.sum_natCard_orbit_eq_finrank_newspace`: the degrees `[K_g : ℚ]` of
-  the Galois orbits of the newforms with label prefix `p` sum to the dimension of the newspace, so
-  orbits whose degrees reach it are all of them
-  (`TauCeti.NewformLabelPrefix.eq_univ_of_sum_natCard_orbit_eq_finrank_newspace`).
 * `HeckeRing.GL2.Newform.orbitIndex_lt_orbitIndex_iff`: for newforms with one label prefix, the
   index lists the orbits in the order of their trace vectors, so by degree first
   (`HeckeRing.GL2.Newform.orbitIndex_lt_orbitIndex_of_finrank_lt`).
-* `HeckeRing.GL2.Newform.exists_orbitIndex_eq`: the indices of the orbits with a label prefix are
-  `0, 1, …, n - 1`, where `n` is the number of orbits.
+* `HeckeRing.GL2.Newform.orbitIndex_lt_card`, `HeckeRing.GL2.Newform.exists_orbitIndex_eq`: the
+  indices of the orbits with a label prefix are below the number `n` of orbits, and every number
+  below `n` is one, so they are exactly `0, 1, …, n - 1`.
+* `TauCeti.NewformLabelPrefix.orbitIndexEquiv_mk`: the numbering sends the orbit of a newform to
+  its index.
 * `HeckeRing.GL2.Newform.orbitIndex_eq_zero_of_forall_mem_orbit`: a newform whose Galois orbit
   contains every newform with its label prefix has index `0`.
 * `HeckeRing.GL2.Newform.label_eq_label_iff`: two newforms have the same label exactly when they
   are Galois conjugate.
-* `HeckeRing.GL2.Newform.label_eq_of_forall_mem_orbit`: a newform of trivial nebentypus whose
-  Galois orbit contains every newform with its label prefix has label `N.k.a.a`, such as
-  `11.2.a.a`.
+* `TauCeti.NewformLabel.toString_injective`: distinct labels are written as distinct strings.
+* `HeckeRing.GL2.Newform.label_eq_mk_zero_zero_of_chi_eq_one_of_forall_mem_orbit`: a newform of
+  trivial nebentypus whose Galois orbit contains every newform with its label prefix has label
+  `N.k.a.a`, such as `11.2.a.a`.
 
 ## References
 
@@ -129,178 +106,51 @@ theorem NewformLabel.toString_eq (l : NewformLabel) :
       s!"{l.level}.{l.weight}.{l.charOrbit.letterCode}.{l.orbit.letterCode}" :=
   (rfl)
 
+/-- **Distinct labels are written as distinct strings**: none of the four fields of `N.k.a.x`,
+written in decimal or in letters, contains a dot, so splitting the string at its dots recovers
+them (`List.splitOn_intercalate`). -/
+theorem NewformLabel.toString_injective : Function.Injective NewformLabel.toString := by
+  have hn (n : ℕ) : '.' ∉ n.repr.toList := by
+    rw [Nat.toList_repr]
+    exact fun h ↦ absurd (Nat.isDigit_of_mem_toDigits (by decide) (by decide) h) (by decide)
+  have hz (z : ℤ) : '.' ∉ z.repr.toList := by
+    rw [Int.repr_eq_ite]
+    split
+    · exact hn _
+    · rw [String.toList_append, List.mem_append, not_or]
+      exact ⟨by decide, hn _⟩
+  -- the letters `Char.ofNat ('a'.toNat + r)` of the letter codes are not dots
+  have hc : ∀ r < 26, '.' ≠ Char.ofNat ('a'.toNat + r) := by decide
+  have hl (n : ℕ) : '.' ∉ n.letterCode.toList := by
+    induction n using Nat.strong_induction_on with
+    | _ n ih =>
+      rcases lt_or_ge n 26 with h | h
+      · rw [Nat.letterCode_of_lt h, String.toList_singleton, List.mem_singleton]
+        exact hc n h
+      · rw [Nat.letterCode_of_le h, String.toList_append, String.toList_singleton,
+          List.mem_append, List.mem_singleton, not_or]
+        exact ⟨ih _ (by omega), hc _ (Nat.mod_lt _ (by norm_num))⟩
+  -- the characters of `l.toString`, split at the dots, are those of the four fields
+  have hsplit (l : NewformLabel) : l.toString.toList.splitOn '.' = [l.level.repr.toList,
+      l.weight.repr.toList, l.charOrbit.letterCode.toList, l.orbit.letterCode.toList] := by
+    refine Eq.trans (congrArg (List.splitOn '.') ?_) (List.splitOn_intercalate '.'
+      (by simp only [List.forall_mem_cons]; exact ⟨hn _, hz _, hl _, hl _, by simp⟩)
+      (List.cons_ne_nil _ _))
+    simp [NewformLabel.toString, ToString.toString]
+  intro l l' h
+  have hl' := hsplit l
+  rw [h, hsplit l'] at hl'
+  simp only [List.cons.injEq, String.toList_inj, Nat.repr_inj, Int.repr_inj,
+    Nat.letterCode_injective.eq_iff, and_true] at hl'
+  exact (NewformLabel.ext hl'.1 hl'.2.1 hl'.2.2.1 hl'.2.2.2).symm
+
 end TauCeti
-
-namespace HeckeRing.GL2.Newform
-
-open TauCeti Module CongruenceSubgroup UpperHalfPlane Matrix.SpecialLinearGroup
-
-variable {N : ℕ} [NeZero N] {k : ℤ}
-
-/-! ### Trace vectors -/
-
-/-- The **trace vector** `(a₁, …, a_B)` of `f`: the coefficients of its trace form up to the
-Sturm bound `B` (`sturmBound`), as integers, compared lexicographically. -/
-def traceVector (f : Newform N k) : Lex (Fin (sturmBound N k) → ℤ) :=
-  toLex fun i ↦ f.traceCoeff ((i : ℕ) + 1)
-
-/-- The entries of the trace vector are the coefficients `a₁, …, a_B` of the trace form. -/
-@[simp]
-theorem traceVector_apply (f : Newform N k) (i : Fin (sturmBound N k)) :
-    f.traceVector i = f.traceCoeff ((i : ℕ) + 1) :=
-  (rfl)
-
-/-- The trace vector is the same for Galois conjugate newforms. -/
-@[simp]
-theorem traceVector_smul (σ : ℂ ≃ₐ[ℚ] ℂ) (f : Newform N k) :
-    (σ • f).traceVector = f.traceVector :=
-  congrArg toLex (funext fun _ ↦ traceCoeff_smul σ f _)
-
-/-- **A smaller first trace coefficient gives a smaller trace vector**: the first entry of the
-trace vector is `a₁`, and the lexicographic order compares the first entries first. -/
-theorem traceVector_lt_traceVector_of_traceCoeff_one_lt {f g : Newform N k}
-    (h : g.traceCoeff 1 < f.traceCoeff 1) : g.traceVector < f.traceVector :=
-  -- `<` on `Lex (Fin B → ℤ)` is `Pi.Lex (· < ·) (· < ·)`: the vectors agree at the entries before
-  -- an index, here the first one `0`, and compare at that index (`traceVector_apply`)
-  ⟨⟨0, sturmBound_pos f.ne_zero⟩, fun _ hj ↦ (Nat.not_lt_zero _ hj).elim, by simpa using h⟩
-
-/-- **The trace vector separates the Galois orbits**: two newforms of level `N` and weight `k`
-have the same trace vector exactly when they are Galois conjugate. By the Sturm bound, newforms
-whose trace forms agree in `a₁, …, a_B` are Galois conjugate
-(`exists_galoisConjugate_eq_of_forall_qExpansion_coeff_traceForm_eq`). -/
-theorem traceVector_eq_traceVector_iff {f g : Newform N k} :
-    g.traceVector = f.traceVector ↔ g ∈ MulAction.orbit (ℂ ≃ₐ[ℚ] ℂ) f := by
-  refine ⟨fun h ↦ ?_, fun ⟨σ, hσ⟩ ↦ by rw [← hσ, traceVector_smul]⟩
-  obtain ⟨φ, rfl⟩ := exists_galoisConjugate_eq_of_forall_qExpansion_coeff_traceForm_eq
-    (f := f) (g := g) fun n hn hnB ↦ by
-      have hi := congrFun (congrArg ofLex h) ⟨n - 1, by omega⟩
-      simp only [Pi.ofLex_apply, traceVector_apply, Nat.sub_add_cancel (show 1 ≤ n from hn)] at hi
-      rw [← intCast_traceCoeff, ← intCast_traceCoeff, hi]
-  rw [orbit_eq_range_galoisConjugate]
-  exact Set.mem_range_self φ
-
-end HeckeRing.GL2.Newform
-
-/-! ### The newforms with a label prefix -/
 
 namespace TauCeti.NewformLabelPrefix
 
-open HeckeRing.GL2 Module CongruenceSubgroup Matrix.SpecialLinearGroup
+open HeckeRing.GL2
 
 variable {N : ℕ} [NeZero N] {k : ℤ}
-
-variable (N k) in
-/-- The newforms of level `N` and weight `k` with label prefix `p`. The automorphisms of `ℂ`
-permute them (`HeckeRing.GL2.Newform.labelPrefix_smul`). -/
-def newforms (p : NewformLabelPrefix) : SubMulAction (ℂ ≃ₐ[ℚ] ℂ) (Newform N k) where
-  carrier := {g | g.labelPrefix = p}
-  smul_mem' σ g hg := (Newform.labelPrefix_smul σ g).trans hg
-
-/-- A newform is one of the newforms with label prefix `p` exactly when its prefix is `p`. -/
-@[simp]
-theorem mem_newforms {p : NewformLabelPrefix} {g : Newform N k} :
-    g ∈ p.newforms N k ↔ g.labelPrefix = p :=
-  Iff.rfl
-
-variable (N k) in
-/-- **The span of the newforms with label prefix `p`**, among the cusp forms of level `N` and
-weight `k`. It is the newspace `S_k^new(N, [χ])` of the Galois orbit `[χ]` named by `p`
-(`newformSpan_eq_newspace`). -/
-def newformSpan (p : NewformLabelPrefix) : Submodule ℂ (CuspForm ((Gamma1 N).map (mapGL ℝ)) k) :=
-  Submodule.span ℂ ((fun g : Newform N k ↦ g.toCuspForm) '' p.newforms N k)
-
-/-- A newform with label prefix `p` lies in the span of the newforms with this prefix. -/
-theorem toCuspForm_mem_newformSpan {p : NewformLabelPrefix} {g : Newform N k}
-    (hg : g.labelPrefix = p) : g.toCuspForm ∈ p.newformSpan N k :=
-  Submodule.subset_span ⟨g, mem_newforms.mpr hg, rfl⟩
-
-/-- **The span of the newforms with label prefix `p` is the least subspace containing them**: it
-lies in a subspace `S` exactly when every newform with prefix `p` does. -/
-theorem newformSpan_le_iff {p : NewformLabelPrefix}
-    {S : Submodule ℂ (CuspForm ((Gamma1 N).map (mapGL ℝ)) k)} :
-    p.newformSpan N k ≤ S ↔ ∀ g : Newform N k, g.labelPrefix = p → g.toCuspForm ∈ S := by
-  rw [newformSpan, Submodule.span_le, Set.image_subset_iff]
-  exact Iff.rfl
-
-/-- **The span of the newforms with a label prefix has their number as its dimension**, since
-newforms are linearly independent (`HeckeRing.GL2.Newform.linearIndependent_toCuspForm`). -/
-theorem finrank_newformSpan (p : NewformLabelPrefix) :
-    finrank ℂ (p.newformSpan N k) = Nat.card (p.newforms N k) := by
-  have : Fintype (p.newforms N k) := Fintype.ofFinite _
-  rw [newformSpan, Set.image_eq_range, Nat.card_eq_fintype_card]
-  exact finrank_span_eq_card (Newform.linearIndependent_toCuspForm.comp _ Subtype.val_injective)
-
-variable (N k) in
-/-- **The newspace `S_k^new(N, [χ])` named by the label prefix `p`**: the sum of the new subspaces
-`S_k(N, χ)ⁿᵉʷ = S_k(Γ₁(N))ⁿᵉʷ ⊓ S_k(N, χ)` over the characters `χ` modulo `N` whose prefix
-`N.k.a`, with `a` the index of the Galois orbit of `χ`, is `p`. It is `⊥` unless `p` has level `N`
-and weight `k`. -/
-def newspace (p : NewformLabelPrefix) : Submodule ℂ (CuspForm ((Gamma1 N).map (mapGL ℝ)) k) :=
-  ⨆ (χ : (ZMod N)ˣ →* ℂˣ)
-    (_ : (⟨N, k, DirichletCharacter.galoisOrbitIndex (MulChar.ofUnitHom χ)⟩ :
-      NewformLabelPrefix) = p),
-    cuspFormsNew N k ⊓ cuspFormCharSpace k χ
-
-/-- **The newforms with label prefix `p` span the newspace named by `p`**: the newforms of
-nebentypus `χ` span `S_k(N, χ)ⁿᵉʷ`
-(`HeckeRing.GL2.Newform.span_image_toCuspForm_eq_cuspFormsNew_inf_cuspFormCharSpace`), and a
-newform has prefix `p` exactly when its nebentypus is one of the characters of `p`. -/
-theorem newformSpan_eq_newspace (p : NewformLabelPrefix) : p.newformSpan N k = p.newspace N k := by
-  -- a newform has prefix `p` exactly when its nebentypus has prefix `p`
-  have hp : (p.newforms N k : Set (Newform N k)) = ⋃ (χ : (ZMod N)ˣ →* ℂˣ)
-      (_ : (⟨N, k, DirichletCharacter.galoisOrbitIndex (MulChar.ofUnitHom χ)⟩ :
-        NewformLabelPrefix) = p), {g | g.χ = χ} := by
-    ext g
-    simp only [SetLike.mem_coe, mem_newforms, Set.mem_iUnion, Set.mem_ofPred_eq, exists_prop]
-    have hg : (⟨N, k, DirichletCharacter.galoisOrbitIndex (MulChar.ofUnitHom g.χ)⟩ :
-        NewformLabelPrefix) = g.labelPrefix :=
-      NewformLabelPrefix.ext g.labelPrefix_level.symm g.labelPrefix_weight.symm
-        (by rw [Newform.labelPrefix_charOrbit, Newform.dirichletLift_def])
-    refine ⟨fun h ↦ ⟨g.χ, hg.trans h, rfl⟩, fun ⟨χ, h, hχ⟩ ↦ ?_⟩
-    subst hχ
-    exact hg.symm.trans h
-  rw [newformSpan, newspace, hp, Set.image_iUnion₂, Submodule.span_iUnion₂]
-  simp_rw [Newform.span_image_toCuspForm_eq_cuspFormsNew_inf_cuspFormCharSpace]
-
-/-- **The dimension of the newspace named by `p` is the number of newforms with prefix `p`**
-(`newformSpan_eq_newspace`, `finrank_newformSpan`). -/
-theorem finrank_newspace (p : NewformLabelPrefix) :
-    finrank ℂ (p.newspace N k) = Nat.card (p.newforms N k) := by
-  rw [← newformSpan_eq_newspace, finrank_newformSpan]
-
-/-- **The newspace of the trivial orbit**: the label prefix `N.k.a` names the new part of
-`S_k(N, 1)`, as a newform has this prefix exactly when its nebentypus is trivial. -/
-theorem newspace_mk_zero :
-    (⟨N, k, 0⟩ : NewformLabelPrefix).newspace N k = cuspFormsNew N k ⊓ cuspFormCharSpace k 1 := by
-  have h : ((⟨N, k, 0⟩ : NewformLabelPrefix).newforms N k : Set (Newform N k)) = {g | g.χ = 1} :=
-    Set.ext fun g ↦ Newform.labelPrefix_eq_mk_zero_iff (f := g)
-  rw [← newformSpan_eq_newspace, newformSpan, h,
-    Newform.span_image_toCuspForm_eq_cuspFormsNew_inf_cuspFormCharSpace]
-
-/-- The Galois orbit of a newform among the newforms with its label prefix is its whole Galois
-orbit, with `[K_g : ℚ]` elements (`HeckeRing.GL2.Newform.natCard_orbit`). -/
-theorem natCard_orbit_newforms {p : NewformLabelPrefix} (g : p.newforms N k) :
-    Nat.card (MulAction.orbit (ℂ ≃ₐ[ℚ] ℂ) g) = finrank ℚ (CoefficientField (g : Newform N k)) := by
-  rw [← Newform.natCard_orbit, ← SubMulAction.val_image_orbit,
-    Nat.card_image_of_injective Subtype.val_injective]
-
-/-- **The degrees of the Galois orbits of the newforms with label prefix `p` sum to the dimension
-of the newspace named by `p`**: the orbits have `[K_g : ℚ]` elements (`natCard_orbit_newforms`)
-and partition these newforms, whose number is the dimension of the newspace
-(`finrank_newspace`). -/
-theorem sum_natCard_orbit_eq_finrank_newspace (p : NewformLabelPrefix)
-    [Fintype (MulAction.orbitRel.Quotient (ℂ ≃ₐ[ℚ] ℂ) (p.newforms N k))] :
-    ∑ ω : MulAction.orbitRel.Quotient (ℂ ≃ₐ[ℚ] ℂ) (p.newforms N k),
-      Nat.card ω.orbit = finrank ℂ (p.newspace N k) := by
-  rw [finrank_newspace, MulAction.sum_natCard_orbit]
-
-/-- **Orbits whose degrees fill the newspace are all of the orbits**, since every orbit is
-nonempty (`MulAction.eq_univ_of_sum_natCard_orbit_eq`). -/
-theorem eq_univ_of_sum_natCard_orbit_eq_finrank_newspace {p : NewformLabelPrefix}
-    [Fintype (MulAction.orbitRel.Quotient (ℂ ≃ₐ[ℚ] ℂ) (p.newforms N k))]
-    {S : Finset (MulAction.orbitRel.Quotient (ℂ ≃ₐ[ℚ] ℂ) (p.newforms N k))}
-    (h : ∑ ω ∈ S, Nat.card ω.orbit = finrank ℂ (p.newspace N k)) : S = Finset.univ :=
-  MulAction.eq_univ_of_sum_natCard_orbit_eq (h.trans (finrank_newspace p))
 
 variable (N k) in
 /-- The trace vectors of the newforms with label prefix `p`, one for each of their Galois orbits
@@ -321,14 +171,6 @@ namespace HeckeRing.GL2.Newform
 open TauCeti Module
 
 variable {N : ℕ} [NeZero N] {k : ℤ}
-
-/-- **A newform with a one-dimensional newspace is alone with its prefix**: if the newspace named
-by the label prefix of `f` is a line, then a newform `g` with this prefix is `f`. -/
-theorem eq_of_finrank_newspace_eq_one {f g : Newform N k}
-    (h : finrank ℂ (f.labelPrefix.newspace N k) = 1) (hg : g.labelPrefix = f.labelPrefix) :
-    g = f := by
-  rw [NewformLabelPrefix.finrank_newspace, Nat.card_eq_one_iff_unique] at h
-  exact congrArg Subtype.val (h.1.elim ⟨g, hg⟩ ⟨f, rfl⟩)
 
 /-! ### The index of the orbit -/
 
@@ -385,13 +227,16 @@ theorem orbitIndex_lt_orbitIndex_of_finrank_lt {f g : Newform N k}
     (traceVector_lt_traceVector_of_traceCoeff_one_lt (by simpa using hfg))
 
 /-- The index of `f` is less than the number of trace vectors with its label prefix, that is, the
-number of Galois orbits of the newforms with this prefix. -/
+number of Galois orbits of the newforms with this prefix. With `exists_orbitIndex_eq`, the indices
+with this prefix are exactly the numbers below it. -/
 theorem orbitIndex_lt_card (f : Newform N k) :
     f.orbitIndex < #(f.labelPrefix.traceVectors N k) :=
   Fin.is_lt _
 
-/-- **The indices of the orbits with a label prefix are `0, 1, …, n - 1`**, where `n` is the
-number of trace vectors with this prefix, one for each Galois orbit. -/
+/-- **Every number below the number of orbits with a label prefix is an index**: for `n` less than
+the number of trace vectors with prefix `p`, one for each Galois orbit, some newform with prefix
+`p` has index `n`. With `orbitIndex_lt_card`, the indices with prefix `p` are exactly
+`0, 1, …, n - 1`, where `n` is the number of orbits. -/
 theorem exists_orbitIndex_eq {p : NewformLabelPrefix} {n : ℕ} (hn : n < #(p.traceVectors N k)) :
     ∃ g : Newform N k, g.labelPrefix = p ∧ g.orbitIndex = n := by
   obtain ⟨g, hg, hv⟩ :=
@@ -414,6 +259,54 @@ theorem orbitIndex_eq_zero_of_forall_mem_orbit {f : Newform N k}
     obtain ⟨g', hg', rfl⟩ := NewformLabelPrefix.mem_traceVectors.mp hw
     rw [traceVector_eq_traceVector_iff.mpr (h g hg), traceVector_eq_traceVector_iff.mpr (h g' hg')]
   exact Nat.lt_one_iff.mp (f.orbitIndex_lt_card.trans_le hcard)
+
+end HeckeRing.GL2.Newform
+
+namespace TauCeti.NewformLabelPrefix
+
+open HeckeRing.GL2
+
+variable {N : ℕ} [NeZero N] {k : ℤ}
+
+variable (N k) in
+/-- **The numbering of the Galois orbits with a label prefix**: the Galois orbits of the newforms
+with label prefix `p` correspond to `0, 1, …, n - 1`, where `n` is the number of trace vectors with
+this prefix. The orbit of `g` goes to the position of its trace vector, the index of `g`
+(`orbitIndexEquiv_mk`). -/
+def orbitIndexEquiv (p : NewformLabelPrefix) :
+    MulAction.orbitRel.Quotient (ℂ ≃ₐ[ℚ] ℂ) (p.newforms N k) ≃ Fin #(p.traceVectors N k) :=
+  -- the trace vector of an orbit, which determines the orbit and is any trace vector with `p`
+  .trans (.ofBijective (Quotient.lift (s := MulAction.orbitRel (ℂ ≃ₐ[ℚ] ℂ) (p.newforms N k))
+      (fun g ↦ ⟨(g : Newform N k).traceVector,
+        mem_traceVectors.mpr ⟨g, mem_newforms.mp g.property, rfl⟩⟩)
+      fun _ g ⟨σ, hσ⟩ ↦ by
+        subst hσ
+        simp only [SubMulAction.val_smul, Newform.traceVector_smul])
+    ⟨by
+      rintro ⟨g⟩ ⟨g'⟩ h
+      have h' : (g : Newform N k).traceVector = (g' : Newform N k).traceVector :=
+        congrArg Subtype.val h
+      obtain ⟨σ, hσ⟩ := Newform.traceVector_eq_traceVector_iff.mp h'
+      exact Quotient.sound ⟨σ, Subtype.ext hσ⟩,
+    fun v ↦ by
+      obtain ⟨g, hg, hv⟩ := mem_traceVectors.mp v.property
+      exact ⟨⟦⟨g, mem_newforms.mpr hg⟩⟧, Subtype.ext hv⟩⟩)
+    ((p.traceVectors N k).orderIsoOfFin rfl).symm.toEquiv
+
+/-- The numbering sends the Galois orbit of a newform with label prefix `p` to its index. -/
+@[simp]
+theorem orbitIndexEquiv_mk {p : NewformLabelPrefix} (g : p.newforms N k) :
+    (p.orbitIndexEquiv N k ⟦g⟧ : ℕ) = (g : Newform N k).orbitIndex := by
+  rw [Newform.orbitIndex_eq_of_labelPrefix_eq (mem_newforms.mp g.property)]
+  rfl
+
+end TauCeti.NewformLabelPrefix
+
+namespace HeckeRing.GL2.Newform
+
+open TauCeti
+
+variable {N : ℕ} [NeZero N] {k : ℤ}
 
 /-! ### Labels -/
 
@@ -443,25 +336,32 @@ label exactly when they are Galois conjugate. -/
 theorem label_eq_label_iff {f g : Newform N k} :
     g.label = f.label ↔ g ∈ MulAction.orbit (ℂ ≃ₐ[ℚ] ℂ) f := by
   refine ⟨fun h ↦ ?_, fun ⟨σ, hσ⟩ ↦ by rw [← hσ, label_smul]⟩
-  have hp : g.labelPrefix = f.labelPrefix := congrArg NewformLabel.toNewformLabelPrefix h
-  exact (orbitIndex_eq_orbitIndex_iff hp).mp (congrArg NewformLabel.orbit h)
+  have hp := congrArg NewformLabel.toNewformLabelPrefix h
+  have ho := congrArg NewformLabel.orbit h
+  rw [label_toNewformLabelPrefix, label_toNewformLabelPrefix] at hp
+  rw [label_orbit, label_orbit] at ho
+  exact (orbitIndex_eq_orbitIndex_iff hp).mp ho
 
 /-- **The first orbit for trivial nebentypus**: a newform `f` of trivial nebentypus whose Galois
 orbit contains every newform with its label prefix has the label `N.k.a.a`. The orbit index is
 `0` for any nebentypus (`orbitIndex_eq_zero_of_forall_mem_orbit`); trivial nebentypus gives the
-character letter `a`. -/
-theorem label_eq_of_forall_mem_orbit {f : Newform N k} (hχ : f.χ = 1)
+character letter `a` (`labelPrefix_eq_mk_zero_iff`). -/
+theorem label_eq_mk_zero_zero_of_chi_eq_one_of_forall_mem_orbit {f : Newform N k} (hχ : f.χ = 1)
     (h : ∀ g : Newform N k, g.labelPrefix = f.labelPrefix → g ∈ MulAction.orbit (ℂ ≃ₐ[ℚ] ℂ) f) :
-    f.label = ⟨⟨N, k, 0⟩, 0⟩ :=
-  NewformLabel.ext f.labelPrefix_level f.labelPrefix_weight
-    (labelPrefix_charOrbit_eq_zero_iff.mpr hχ) (orbitIndex_eq_zero_of_forall_mem_orbit h)
+    f.label = ⟨⟨N, k, 0⟩, 0⟩ := by
+  rw [label, orbitIndex_eq_zero_of_forall_mem_orbit h, labelPrefix_eq_mk_zero_iff.mpr hχ]
 
 /-! ### Checks -/
 
 /-- Position `26` is written `ba`, as in the label `N.k.a.ba` of the twenty-seventh orbit. -/
 example : toString (⟨⟨11, 2, 0⟩, 26⟩ : NewformLabel) = "11.2.a.ba" := by
-  rw [NewformLabel.toString_eq]
-  simp [toString, Nat.letterCode_of_lt, Nat.letterCode_of_le, Nat.repr_of_ge, Nat.repr_of_lt,
-    Int.repr_eq_ite, Nat.digitChar_eq_one.mpr rfl, Nat.digitChar_eq_two.mpr rfl]
+  rw [NewformLabel.toString_eq, Nat.letterCode_of_lt (n := 0) (by decide),
+    Nat.letterCode_of_le (n := 26) le_rfl, Nat.letterCode_of_lt (n := 26 / 26) (by decide)]
+  -- `decide` cannot unfold `Nat.repr`, so the decimal digits come from core's lemmas
+  simp only [Nat.toString_eq_repr, Int.toString_eq_repr, Int.repr_eq_ite, Int.reduceLE,
+    ite_true, Int.reduceToNat, Nat.repr_eq_repr_append_repr (n := 11) (by decide),
+    Nat.repr_of_lt (n := 1) (by decide), Nat.repr_of_lt (n := 2) (by decide),
+    Nat.digitChar_eq_one.mpr rfl, Nat.digitChar_eq_two.mpr rfl]
+  decide
 
 end HeckeRing.GL2.Newform
