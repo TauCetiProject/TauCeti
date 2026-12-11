@@ -206,6 +206,14 @@ noncomputable def initialSeed :
       (FractionRing (MvPolynomial (Fin 4 ⊕ Empty) ℤ)) :=
   Seed.classicalBinary emptyFrozenExchangeMatrix
 
+/-- The exchange matrix of `initialSeed` is `initialExchangeMatrix` with empty frozen index. -/
+@[simp]
+theorem initialSeed_exchange : initialSeed.state.exchange =
+    initialExchangeMatrix.reindex (row' := Function.Embedding.inl)
+      (Equiv.sumEmpty (Fin 4) Empty).symm (Equiv.refl _) (fun _ ↦ rfl) := by
+  simp only [initialSeed, Seed.classicalBinary_state, ExchangeData.binary_exchange,
+    emptyFrozenExchangeMatrix]
+
 /-- The seed obtained from `initialSeed` by `n` cyclic mutations. -/
 noncomputable def seed (n : ℕ) :
     Seed (CoefficientSystem.trivial ℤ) (Function.Embedding.inl : Fin 4 ↪ Fin 4 ⊕ Empty) 1
@@ -213,11 +221,21 @@ noncomputable def seed (n : ℕ) :
   (Seed.isTotal_admissible.mutationWord
     ⟨initialSeed, Seed.admissible_classicalBinary emptyFrozenExchangeMatrix⟩ (cyclicWord n)).val
 
-private theorem isMutationWord_seed (n : ℕ) :
+/-- The seed `seed n` is reached from `initialSeed` along `cyclicWord n`. -/
+theorem isMutationWord_seed (n : ℕ) :
     initialSeed.IsMutationWord (cyclicWord n) (seed n) :=
   Seed.isTotal_admissible.isMutationWord_mutationWord
     ⟨initialSeed, Seed.admissible_classicalBinary emptyFrozenExchangeMatrix⟩
     (cyclicWord n)
+
+/-- The mutable coordinate at index `i` of the Somos–4 seed after `n` cyclic mutations. -/
+noncomputable def seedCoordinate (n : ℕ) (i : Fin 4) :
+    FractionRing (MvPolynomial (Fin 4 ⊕ Empty) ℤ) :=
+  (seed n).chart.monomial (Finsupp.single (Sum.inl i) 1)
+
+/-- The mutable coordinate `seedCoordinate n i` is the monomial of `seed n` at `Sum.inl i`. -/
+theorem seedCoordinate_def (n : ℕ) (i : Fin 4) :
+    seedCoordinate n i = (seed n).chart.monomial (Finsupp.single (Sum.inl i) 1) := (rfl)
 
 private theorem rename_qsfCoord (n : ℕ) (i : Fin 4) :
     Qsf.rename Sum.inl (qsfCoord n i) =
@@ -232,16 +250,14 @@ private theorem rename_qsfCoord (n : ℕ) (i : Fin 4) :
 
 /-- The `n`-th exchange relation of the geometric seed is the Somos–4 relation. -/
 theorem seed_exchange_relation (n : ℕ) :
-    let x (m : ℕ) (i : Fin 4) : FractionRing (MvPolynomial (Fin 4 ⊕ Empty) ℤ) :=
-      (seed m).chart.monomial (Finsupp.single (Sum.inl i) 1)
-    x (n + 1) n * x n n = x n ((n : Fin 4) + 1) * x n ((n : Fin 4) + 3) +
-      x n ((n : Fin 4) + 2) ^ 2 := by
-  dsimp only
+    seedCoordinate (n + 1) n * seedCoordinate n n =
+      seedCoordinate n ((n : Fin 4) + 1) * seedCoordinate n ((n : Fin 4) + 3) +
+        seedCoordinate n ((n : Fin 4) + 2) ^ 2 := by
   have hcoord (m : ℕ) (i : Fin 4) :
-      ((seed m).chart.monomial (Finsupp.single (Sum.inl i) 1) :
-        FractionRing (MvPolynomial (Fin 4 ⊕ Empty) ℤ)) =
-      QsfZero.toFractionRing _ (initialYSeed.subtractionFreeCoordinate (cyclicWord m) i) :=
-    (isMutationWord_seed m).coordinate_classicalBinary_eq_toFractionRing i
+      seedCoordinate m i =
+        QsfZero.toFractionRing _ (initialYSeed.subtractionFreeCoordinate (cyclicWord m) i) := by
+    rw [seedCoordinate_def]
+    exact (isMutationWord_seed m).coordinate_classicalBinary_eq_toFractionRing i
   simp_rw [hcoord]
   have h := congrArg (Qsf.rename (Sum.inl : Fin 4 → Fin 4 ⊕ Empty)) (qsfCoord_succ_mul n)
   simp only [map_mul, map_add, map_pow, rename_qsfCoord] at h
