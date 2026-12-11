@@ -102,38 +102,21 @@ theorem exists_isAttached_of_isApproximating
       (r i).continuous_trace_apply.continuousAt.tendsto.comp (tendsto_frob_mostFrobeniiAt g)
     refine tendsto_map' (htr.congr' ?_)
     filter_upwards [mostFrobeniiAt_le_mostFrobenii g (hr_frob i)] with y hy
-    have hdeg : (Q i y.place).natDegree = Fintype.card n := by
-      rw [← hy, LinearMap.charpoly_natDegree, Module.finrank_fintype_fun_eq_card]
-    simp only [Representation.character, ContinuousRep.coe_toRepresentation, Function.comp_apply,
-      d, LinearMap.trace_eq_neg_charpoly_nextCoeff, hy,
-      Polynomial.nextCoeff_of_natDegree_pos (hdeg.symm ▸ Fintype.card_pos), hdeg]
+    simpa only [Representation.character, ContinuousRep.coe_toRepresentation, Function.comp_apply,
+      d, ← hy, Module.finrank_fintype_fun_eq_card] using
+      LinearMap.trace_eq_neg_charpoly_coeff_finrank_sub_one
+        (by rw [Module.finrank_fintype_fun_eq_card]; exact Fintype.card_pos) (r i y.frob)
   obtain ⟨ρ_rep, hρ_ss, hρ_cont, hρ_mem⟩ :=
     exists_continuous_isSemisimpleRepresentation_of_tendsto_character hN ℱ
       (fun g ↦ mostFrobeniiAt_le_mostFrobenii g (hPQ_mem (Fintype.card n - 1) (Nat.sub_le _ _)))
       hL (fun g ↦ mostFrobeniiAt_le_mostFrobenii g hP_L)
       (r := fun i ↦ (r i).toRepresentation) (fun i ↦ (r i).continuous_trace_apply) h_tendsto
   refine ⟨⟨ρ_rep, hρ_cont⟩, ⟨hρ_ss, IsOpenMap.id, fun U hU ↦ ?_⟩, hρ_mem⟩
-  let b := Pi.basisFun K n
-  let e : Module.End K (n → K) →* Matrix n n K :=
-    (LinearMap.toMatrixAlgEquiv b).toRingHom.toMonoidHom
-  have he (f : Module.End K (n → K)) : e f = LinearMap.toMatrix b b f :=
-    Matrix.ext fun i j ↦ by simp [e, LinearMap.toMatrixAlgEquiv_apply, LinearMap.toMatrix_apply]
-  have hmat_mem (g : Field.absoluteGaloisGroup F) :
-      (((e.comp ρ_rep) g).trace, fun i ↦ ((e.comp (r i).toRepresentation) g).trace) ∈ N := by
-    simpa only [MonoidHom.comp_apply, he, ← LinearMap.trace_eq_matrix_trace K b,
-      Representation.character] using hρ_mem g
-  have hmat_frob (i : Σ η, ι η) :
-      ∀ᶠ y : FrobeniusDatum F in mostFrobenii F,
-        ((e.comp (r i).toRepresentation) y.frob).charpoly = Q i y.place :=
-    (hr_frob i).mono fun y hy ↦ by
-      simpa only [MonoidHom.comp_apply, he, LinearMap.charpoly_toMatrix,
-        ContinuousRep.coe_toRepresentation] using hy
-  exact (hN.eventually_coeff_charpoly_sub_mem_of_neg_mem (R := e.comp ρ_rep)
-    (r := fun i ↦ e.comp (r i).toRepresentation) (f := FrobeniusDatum.frob) hmat_mem
+  exact (hN.eventually_coeff_charpoly_sub_mem_of_neg_mem_end (R := ρ_rep)
+    (r := fun i ↦ (r i).toRepresentation) (f := FrobeniusDatum.frob) hρ_mem
     (fun k _ ↦ (Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero k)).isUnit)
-    hmat_frob hP_deg hPQ_mem hU).mono fun y hy x hx j ↦ by
+    hr_frob hP_deg hPQ_mem hU).mono fun y hy x hx j ↦ by
     subst hx
-    simpa only [ContinuousRep.coe_mk, MonoidHom.comp_apply, he,
-      LinearMap.charpoly_toMatrix] using hy j
+    exact hy j
 
 end TauCeti.ContinuousRep

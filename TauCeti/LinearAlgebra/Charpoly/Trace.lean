@@ -45,6 +45,16 @@ theorem trace_eq_neg_charpoly_nextCoeff {R M : Type*} [CommRing R]
   rw [LinearMap.trace_eq_matrix_trace R (Module.Free.chooseBasis R M),
     Matrix.trace_eq_neg_charpoly_nextCoeff, LinearMap.charpoly_toMatrix]
 
+/-- The trace of an endomorphism of a finite free module of positive rank over a nontrivial
+commutative ring is minus the `(Module.finrank R M - 1)`-th coefficient of its characteristic
+polynomial. -/
+theorem trace_eq_neg_charpoly_coeff_finrank_sub_one {R M : Type*} [CommRing R] [Nontrivial R]
+    [AddCommGroup M] [Module R M] [Module.Free R M] [Module.Finite R M]
+    (hpos : 0 < Module.finrank R M) (f : Module.End R M) :
+    LinearMap.trace R M f = -f.charpoly.coeff (Module.finrank R M - 1) := by
+  rw [trace_eq_neg_charpoly_nextCoeff,
+    Polynomial.nextCoeff_of_natDegree_pos (f.charpoly_natDegree ▸ hpos), f.charpoly_natDegree]
+
 /-- For finitely many endomorphisms `f i` of finite free modules and multiplicities `c i`, the
 weighted trace `∑ i, c i • trace (f i)` is minus the next coefficient of
 `∏ i, (f i).charpoly ^ c i`. -/

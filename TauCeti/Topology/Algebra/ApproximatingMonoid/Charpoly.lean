@@ -5,10 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Charpoly.Basic
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
+public import Mathlib.LinearAlgebra.Trace
 public import TauCeti.LinearAlgebra.Matrix.Charpoly.Reverse
 public import TauCeti.Topology.Algebra.ApproximatingMonoid
 
+import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 import Mathlib.Topology.Algebra.IsUniformGroup.Basic
 import Mathlib.Topology.Algebra.UniformMulAction
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Basic
@@ -197,5 +200,34 @@ theorem eventually_coeff_charpoly_sub_mem_of_neg_mem [l.NeBot]
     simp only [Function.comp_apply, ← Finset.sum_neg_distrib, mul_neg, neg_neg]
   · ext y
     simp only [Function.comp_apply, neg_neg]
+
+/-- Endomorphism-valued variant of `eventually_coeff_charpoly_sub_mem_of_neg_mem`, for
+`Module.End K (n → K)`-valued monoid homomorphisms. -/
+theorem eventually_coeff_charpoly_sub_mem_of_neg_mem_end [l.NeBot]
+    {R : G →* Module.End K (n → K)} {r : (Σ η, ι η) → G →* Module.End K (n → K)}
+    (hN : N.IsApproximating l c)
+    (hmem : ∀ g : G,
+      (LinearMap.trace K (n → K) (R g), fun i ↦ LinearMap.trace K (n → K) (r i g)) ∈ N)
+    (hunit : ∀ k ≤ Fintype.card n, IsUnit (k.factorial : K))
+    {Y : Type*} {ℱ : Filter Y} {f : Y → G} {P : Y → K[X]} {Q : (Σ η, ι η) → Y → K[X]}
+    (hr_char : ∀ i, ∀ᶠ y in ℱ, (r i (f y)).charpoly = Q i y)
+    (hP_deg : ∀ᶠ y in ℱ, (P y).natDegree ≤ Fintype.card n)
+    (hPQ_mem : ∀ j ≤ Fintype.card n, ∀ᶠ y in ℱ, (-(P y).coeff j, fun i ↦ -(Q i y).coeff j) ∈ N)
+    {U : Set K} (hU : U ∈ 𝓝 (0 : K)) :
+    ∀ᶠ y in ℱ, ∀ j : ℕ, ((R (f y)).charpoly - P y).coeff j ∈ U := by
+  let b := Pi.basisFun K n
+  let e : Module.End K (n → K) →* Matrix n n K :=
+    (LinearMap.toMatrixAlgEquiv b).toRingHom.toMonoidHom
+  have he (u : Module.End K (n → K)) : e u = LinearMap.toMatrix b b u :=
+    Matrix.ext fun i j ↦
+      (LinearMap.toMatrixAlgEquiv_apply b u i j).trans (LinearMap.toMatrix_apply b b u i j).symm
+  have hmat_mem (g : G) : (((e.comp R) g).trace, fun i ↦ ((e.comp (r i)) g).trace) ∈ N := by
+    simpa only [MonoidHom.comp_apply, he, ← LinearMap.trace_eq_matrix_trace K b] using hmem g
+  have hmat_char (i : Σ η, ι η) : ∀ᶠ y in ℱ, ((e.comp (r i)) (f y)).charpoly = Q i y :=
+    (hr_char i).mono fun y hy ↦ by
+      simpa only [MonoidHom.comp_apply, he, LinearMap.charpoly_toMatrix] using hy
+  exact (hN.eventually_coeff_charpoly_sub_mem_of_neg_mem hmat_mem hunit hmat_char hP_deg hPQ_mem
+    hU).mono fun y hy j ↦ by
+    simpa only [MonoidHom.comp_apply, he, LinearMap.charpoly_toMatrix] using hy j
 
 end Submonoid.IsApproximating
