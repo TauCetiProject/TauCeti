@@ -38,9 +38,12 @@ private theorem one_le_of_card_le_pow_eleven {F : Type*} [Nonempty F] [Fintype F
   have hq : (1 : ℝ) ≤ Fintype.card F := by exact_mod_cast Fintype.card_pos
   exact (Odd.pow_le_pow (by decide : Odd 11)).mp (by simpa only [one_pow] using hq.trans h)
 
-/-- At a field size between `b^10` and `b^11`, a leading principal minor accounts for
-at most `3 / b^10` of the mass when the two stabilizer masses are at most `1 / b^(6*k)` of
-it. The rank budget `hr` holds when `Fintype.card ι = k + 2*n - 1` and `44*n ≤ k`. -/
+/-- The elements where the leading principal minor of order `l` vanishes carry at most
+`3 / b^10` of the total mass. This assumes a field size between `b^10` and `b^11`, the rank
+budget `hr`, and a nonnegative weight `Θ` of positive type (witnessed by `hu`). For every
+nonzero coefficient vector `v`, each of the column and dual row stabilizers in `hcol` and
+`hrow` must carry at most `1 / b^(6*k)` of the total mass.
+The rank budget `hr` holds when `Fintype.card ι = k + 2*n - 1` and `44*n ≤ k`. -/
 theorem sum_det_submatrix_castLE_eq_zero_le {G F ι H : Type*} [Group G] [Fintype G]
     [Field F] [Fintype F] [DecidableEq F] [Fintype ι] [DecidableEq ι]
     [NormedAddCommGroup H] [InnerProductSpace ℂ H]
@@ -79,8 +82,11 @@ theorem sum_det_submatrix_castLE_eq_zero_le {G F ι H : Type*} [Group G] [Fintyp
   rw [div_mul_eq_mul_div, le_div_iff₀ (pow_pos hbpos 10), mul_comm]
   exact (mul_le_mul_of_nonneg_right hq₁ (sum_nonneg fun s _ ↦ hΘ s)).trans (by linarith)
 
-/-- In the same field-size range, the mass of elements with at least one vanishing proper
-leading principal minor is at most `b⁻⁴` of the total, provided `3n ≤ b^6`.
+/-- The elements with at least one vanishing proper leading principal minor carry at most
+`b⁻⁴` of the total mass. As in `sum_det_submatrix_castLE_eq_zero_le`, assume the field-size
+range, a nonnegative weight of positive type, and both stabilizer mass bounds for every
+nonzero coefficient vector. Here the rank budget `hr` is imposed at order `n`, and
+`3n ≤ b^6` bounds the sum over the proper minors.
 By nonnegativity the same bound holds on any subset of these elements, in particular the
 reductions failing the open test at every chosen place. -/
 theorem sum_exists_det_submatrix_castLE_eq_zero_le {G F ι H : Type*} [Group G] [Fintype G]
