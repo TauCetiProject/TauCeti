@@ -51,7 +51,8 @@ the same condition as `New.IsKDominant` of the source.
 
 * `TauCeti.DiscreteSeries.IsPosFirstOrder`, `TauCeti.DiscreteSeries.HasHolGap`: the sign
   order and holomorphic gap conditions.
-* `TauCeti.DiscreteSeries.IsHolOfWeight`: holomorphic functions of a weight.
+* `TauCeti.DiscreteSeries.IsHolOfWeight`: holomorphic functions of a weight, with
+  `isHolOfWeight_iff` and `isHolOfWeight_one_iff`.
 * `TauCeti.DiscreteSeries.holMinors`, `TauCeti.DiscreteSeries.holMinorsPi`: quotients of
   products of principal minors, with `holMinors_one`, `holMinorsPi_one`, `holMinorsPi_eq_div`,
   `holMinors_diagonal_mul`, and `holMinorsPi_diagTorus_mul`.
@@ -170,6 +171,19 @@ theorem isHolOfWeight_iff {ε : n → ℤˣ} {o : n → ℤ} {u : Φ → n → �
           AnalyticAt ℂ (F' ∘ fun w τ ↦ Matrix.of (w τ)) (fun τ i j ↦ z τ i j) ∧
             F' z = (∏ τ : Φ, Matrix.diagChar (u τ) (((b τ : GL n ℂ) : Matrix n n ℂ))) * F h :=
   Iff.rfl
+
+/-- Characterization of `TauCeti.DiscreteSeries.IsHolOfWeight` at the default `ε' = 1`, dropping
+the vacuous `blockDiagonalSubalgebra 1` side condition. -/
+theorem isHolOfWeight_one_iff {ε : n → ℤˣ} {o : n → ℤ} {u : Φ → n → ℤ}
+    {F : (Φ → TauCeti.Fock.unitaryGroup ε) → ℂ} :
+    IsHolOfWeight ε o u F ↔
+      ∃ F' : (Φ → Matrix n n ℂ) → ℂ,
+        ∀ (h : Φ → TauCeti.Fock.unitaryGroup ε) (b : Φ → TauCeti.blockTriangularGroup ℂ o),
+          let z : Φ → Matrix n n ℂ := fun τ ↦ ((h τ : GL n ℂ) : Matrix n n ℂ) *
+            ((b τ : GL n ℂ) : Matrix n n ℂ)
+          AnalyticAt ℂ (F' ∘ fun w τ ↦ Matrix.of (w τ)) (fun τ i j ↦ z τ i j) ∧
+            F' z = (∏ τ : Φ, Matrix.diagChar (u τ) (((b τ : GL n ℂ) : Matrix n n ℂ))) * F h := by
+  simp [isHolOfWeight_iff]
 
 /-- The zero function is holomorphic of every weight, with extension `F' = 0`, for every
 second sign vector `ε'`. -/
