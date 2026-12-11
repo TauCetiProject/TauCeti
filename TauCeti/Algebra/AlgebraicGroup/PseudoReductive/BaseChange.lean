@@ -8,7 +8,6 @@ module
 public import Mathlib.FieldTheory.Separable
 public import TauCeti.Algebra.AlgebraicGroup.FiniteType.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.PseudoReductive.Basic
-import Mathlib.RingTheory.Etale.Descent
 import TauCeti.Algebra.AlgebraicGroup.Connected.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Smooth.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Descent
@@ -68,11 +67,9 @@ theorem of_baseChange
     (hH : pseudoReductiveCommHopfAlgProperty K
       (FiniteTypeCommHopfAlgCat.baseChange (K := K) H)) :
     pseudoReductiveCommHopfAlgProperty k H := by
-  let _ : Algebra.Smooth K (K ⊗[k] H.obj) :=
-    FiniteTypeCommHopfAlgCat.smooth_baseChange_obj hH.smooth
   open FiniteTypeCommHopfAlgCat in
   exact (pseudoReductiveCommHopfAlgProperty_iff k H).mpr
-    ⟨Algebra.Smooth.of_smooth_tensorProduct_of_faithfullyFlat (R := k) (S := H.obj) K,
+    ⟨smooth_baseChange_iff.mp hH.smooth,
       geometricallyConnectedCommHopfAlgProperty.of_baseChange k K H.obj hH.geometricallyConnected,
       unipotentRadicalDefiningIdeal_eq_augmentation_of_baseChange_eq_augmentation
         hH.unipotentRadicalDefiningIdeal_eq_augmentation⟩
