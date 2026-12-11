@@ -9,6 +9,7 @@ public import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Basic
 import Mathlib.Analysis.Complex.LocallyUniformLimit
 import Mathlib.Analysis.Calculus.FDeriv.Pi
 import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
+import TauCeti.LinearAlgebra.Matrix.PosDef.CoordinateBound
 
 /-!
 # The Riemann theta function with characteristics
@@ -25,9 +26,10 @@ For a finite index type `ι` (of cardinality the genus `g`), real characteristic
 The series converges absolutely as soon as the imaginary part `Im Ω` is positive definite
 (`TauCeti.summable_norm_riemannThetaCharTerm`); in particular on the Siegel upper half space
 `TauCeti.SiegelUpperHalfSpace g`, whose members satisfy this by
-`TauCeti.SiegelUpperHalfSpace.posDef_im`. Symmetry of `Ω` is not needed for convergence, since
-only the symmetric part of `Ω` enters the quadratic form. For such `Ω` the theta function is
-entire in `z` (`TauCeti.differentiable_riemannThetaChar`), by Osgood's lemma: the series
+`TauCeti.SiegelUpperHalfSpace.posDef_im`. Symmetry of `Re Ω` is not needed for convergence; the
+hypothesis `(Ω.map Complex.im).PosDef`, which includes symmetry of `Im Ω`, is all that is used,
+via the uniform positivity `Matrix.PosDef.exists_pos_mul_sum_sq_le`. For such `Ω` the theta
+function is entire in `z` (`TauCeti.differentiable_riemannThetaChar`), by Osgood's lemma: the series
 converges uniformly on every slab `|Im zᵢ| < S`.
 
 For symmetric `Ω` (for instance `Ω` in the Siegel upper half space, by
@@ -80,6 +82,25 @@ variable {ι : Type*} [Fintype ι]
 /-- The integer vector `m` as a complex vector. -/
 noncomputable def intVec (m : ι → ℤ) : ι → ℂ := fun i ↦ (m i : ℂ)
 
+omit [Fintype ι] in
+/-- The `i`-th entry of `intVec m` is `m i`. -/
+@[simp]
+theorem intVec_apply (m : ι → ℤ) (i : ι) : intVec m i = (m i : ℂ) := (rfl)
+
+omit [Fintype ι] in
+/-- `intVec` of the zero vector is zero. -/
+@[simp]
+theorem intVec_zero : intVec (0 : ι → ℤ) = 0 := by
+  funext i
+  simp
+
+omit [Fintype ι] in
+/-- `intVec` is additive. -/
+@[simp]
+theorem intVec_add (n m : ι → ℤ) : intVec (n + m) = intVec n + intVec m := by
+  funext i
+  simp
+
 /-- The term `exp(πi (n + a)·Ω(n + a) + 2πi (n + a)·(z + b))` of the theta series with real
 characteristic `(a, b)`. -/
 noncomputable def riemannThetaCharTerm (a b : ι → ℝ) (z : ι → ℂ) (Ω : Matrix ι ι ℂ)
@@ -87,13 +108,27 @@ noncomputable def riemannThetaCharTerm (a b : ι → ℝ) (z : ι → ℂ) (Ω :
   cexp (π * I * ((fun i ↦ (n i : ℂ) + a i) ⬝ᵥ (Ω *ᵥ fun i ↦ (n i : ℂ) + a i)) +
     2 * π * I * ((fun i ↦ (n i : ℂ) + a i) ⬝ᵥ (fun i ↦ z i + b i)))
 
+/-- The defining formula of the terms of the theta series. -/
+theorem riemannThetaCharTerm_def (a b : ι → ℝ) (z : ι → ℂ) (Ω : Matrix ι ι ℂ) (n : ι → ℤ) :
+    riemannThetaCharTerm a b z Ω n =
+      cexp (π * I * ((fun i ↦ (n i : ℂ) + a i) ⬝ᵥ (Ω *ᵥ fun i ↦ (n i : ℂ) + a i)) +
+        2 * π * I * ((fun i ↦ (n i : ℂ) + a i) ⬝ᵥ (fun i ↦ z i + b i))) := (rfl)
+
 /-- The theta function with characteristic `(a, b)`,
 `θ[a, b](z|Ω) = ∑_{n∈ℤ^g} exp(πi (n + a)·Ω(n + a) + 2πi (n + a)·(z + b))`. -/
 noncomputable def riemannThetaChar (a b : ι → ℝ) (z : ι → ℂ) (Ω : Matrix ι ι ℂ) : ℂ :=
   ∑' n : ι → ℤ, riemannThetaCharTerm a b z Ω n
 
+/-- The theta function with characteristic is the sum of its terms over `ℤ^g`. -/
+theorem riemannThetaChar_def (a b : ι → ℝ) (z : ι → ℂ) (Ω : Matrix ι ι ℂ) :
+    riemannThetaChar a b z Ω = ∑' n : ι → ℤ, riemannThetaCharTerm a b z Ω n := (rfl)
+
 /-- The Riemann theta function `θ(z|Ω) = θ[0, 0](z|Ω)`. -/
 noncomputable def riemannTheta (z : ι → ℂ) (Ω : Matrix ι ι ℂ) : ℂ := riemannThetaChar 0 0 z Ω
+
+/-- The Riemann theta function is the theta function with characteristic `(0, 0)`. -/
+theorem riemannTheta_def (z : ι → ℂ) (Ω : Matrix ι ι ℂ) :
+    riemannTheta z Ω = riemannThetaChar 0 0 z Ω := (rfl)
 
 /-! ### The modulus of a term -/
 
@@ -115,59 +150,11 @@ theorem norm_riemannThetaCharTerm (a b : ι → ℝ) (z : ι → ℂ) (Ω : Matr
   have hd : ((fun i ↦ (((n i : ℝ) + a i : ℝ) : ℂ)) ⬝ᵥ fun i ↦ z i + b i).im =
       (fun i ↦ (n i : ℝ) + a i) ⬝ᵥ fun i ↦ (z i).im := by
     simp [dotProduct, Complex.im_sum]
-  rw [riemannThetaCharTerm, Complex.norm_exp, hx, ← hq, ← hd]
+  rw [riemannThetaCharTerm_def, Complex.norm_exp, hx, ← hq, ← hd]
   simp [mul_re, mul_im]
   ring
 
 /-! ### Convergence -/
-
-/-- A real matrix with `x·(Y x) > 0` for all `x ≠ 0` is uniformly positive: there is `c > 0`
-with `c ∑ xᵢ² ≤ x·(Y x)` for every real vector `x`. -/
-private theorem exists_pos_mul_sum_sq_le_dotProduct_mulVec {Y : Matrix ι ι ℝ}
-    (hY : ∀ x : ι → ℝ, x ≠ 0 → 0 < x ⬝ᵥ (Y *ᵥ x)) :
-    ∃ c > 0, ∀ x : ι → ℝ, c * ∑ i, x i ^ 2 ≤ x ⬝ᵥ (Y *ᵥ x) := by
-  rcases isEmpty_or_nonempty ι with hι | hι
-  · exact ⟨1, one_pos, fun x ↦ by simp [dotProduct, Finset.univ_eq_empty]⟩
-  have hK : IsCompact (Metric.sphere (0 : ι → ℝ) 1) := isCompact_sphere 0 1
-  have hne : (Metric.sphere (0 : ι → ℝ) 1).Nonempty :=
-    ⟨fun _ ↦ 1, by simp [mem_sphere_iff_norm, pi_norm_const]⟩
-  have hcont : Continuous fun x : ι → ℝ ↦ x ⬝ᵥ (Y *ᵥ x) := by
-    simp only [dotProduct, mulVec]
-    fun_prop
-  obtain ⟨u, hu, hmin⟩ := hK.exists_isMinOn hne hcont.continuousOn
-  have hu0 : u ≠ 0 := by
-    rintro rfl
-    simp at hu
-  have hm : 0 < u ⬝ᵥ (Y *ᵥ u) := hY u hu0
-  refine ⟨u ⬝ᵥ (Y *ᵥ u) / Fintype.card ι, by positivity, fun x ↦ ?_⟩
-  by_cases hx : x = 0
-  · simp [hx]
-  have hxn : 0 < ‖x‖ := norm_pos_iff.2 hx
-  have hv : ‖x‖⁻¹ • x ∈ Metric.sphere (0 : ι → ℝ) 1 := by
-    simp [norm_smul, hxn.ne']
-  have h1 : u ⬝ᵥ (Y *ᵥ u) ≤ (‖x‖⁻¹ • x) ⬝ᵥ (Y *ᵥ (‖x‖⁻¹ • x)) := hmin hv
-  rw [mulVec_smul, smul_dotProduct, dotProduct_smul, smul_eq_mul, smul_eq_mul] at h1
-  have h4 : u ⬝ᵥ (Y *ᵥ u) * ‖x‖ ^ 2 ≤ x ⬝ᵥ (Y *ᵥ x) := by
-    calc u ⬝ᵥ (Y *ᵥ u) * ‖x‖ ^ 2 ≤ (‖x‖⁻¹ * (‖x‖⁻¹ * x ⬝ᵥ (Y *ᵥ x))) * ‖x‖ ^ 2 :=
-          mul_le_mul_of_nonneg_right h1 (sq_nonneg _)
-      _ = x ⬝ᵥ (Y *ᵥ x) := by field_simp
-  have h3 : ∑ i, x i ^ 2 ≤ Fintype.card ι * ‖x‖ ^ 2 := by
-    calc ∑ i, x i ^ 2 ≤ ∑ _i : ι, ‖x‖ ^ 2 := Finset.sum_le_sum fun i _ ↦ by
-          have h := norm_le_pi_norm x i
-          rw [Real.norm_eq_abs] at h
-          nlinarith [abs_nonneg (x i), sq_abs (x i)]
-      _ = _ := by simp
-  calc u ⬝ᵥ (Y *ᵥ u) / Fintype.card ι * ∑ i, x i ^ 2
-      ≤ u ⬝ᵥ (Y *ᵥ u) / Fintype.card ι * (Fintype.card ι * ‖x‖ ^ 2) :=
-        mul_le_mul_of_nonneg_left h3 (by positivity)
-    _ = u ⬝ᵥ (Y *ᵥ u) * ‖x‖ ^ 2 := by field_simp
-    _ ≤ _ := h4
-
-/-- A positive definite real matrix is uniformly positive. -/
-private theorem _root_.Matrix.PosDef.exists_pos_mul_sum_sq_le {Y : Matrix ι ι ℝ} (hY : Y.PosDef) :
-    ∃ c > 0, ∀ x : ι → ℝ, c * ∑ i, x i ^ 2 ≤ x ⬝ᵥ (Y *ᵥ x) :=
-  exists_pos_mul_sum_sq_le_dotProduct_mulVec fun x hx ↦ by
-    simpa using hY.dotProduct_mulVec_pos hx
 
 /-- The Gaussian product majorant `∏ᵢ exp(−π(c (nᵢ + aᵢ)² − 2S|nᵢ + aᵢ|))`. -/
 private noncomputable def majorant (c S : ℝ) (a : ι → ℝ) (n : ι → ℤ) : ℝ :=
@@ -251,8 +238,7 @@ theorem hasSum_riemannThetaChar (a b : ι → ℝ) (z : ι → ℂ) {Ω : Matrix
 
 private theorem differentiable_riemannThetaCharTerm (a b : ι → ℝ) (Ω : Matrix ι ι ℂ)
     (n : ι → ℤ) : Differentiable ℂ fun z : ι → ℂ ↦ riemannThetaCharTerm a b z Ω n := by
-  unfold riemannThetaCharTerm
-  simp only [dotProduct]
+  simp only [riemannThetaCharTerm_def, dotProduct]
   fun_prop
 
 /-- Every coordinate of `z` lies in the slab `|Im w| < 1 + ∑ᵢ |Im zᵢ|`. -/
@@ -300,24 +286,16 @@ theorem differentiable_riemannThetaChar (a b : ι → ℝ) {Ω : Matrix ι ι �
         fun w ↦ (hasFDerivAt_update y w).differentiableAt).differentiableOn) hU
       (fun n w hw ↦ norm_riemannThetaCharTerm_le_majorant hY (fun j ↦ ?_) n)
     rcases eq_or_ne j i with rfl | hj
-    · simpa using (show |w.im| < S from hw).le
+    · rw [Set.mem_ofPred_eq] at hw
+      simpa using hw.le
     · simpa [hj] using (hS j).le
   exact hD.differentiableAt (hU.mem_nhds (hS i))
 
 /-! ### Quasi-periodicity -/
 
-omit [Fintype ι] in
-private theorem intVec_add (n m : ι → ℤ) : intVec (n + m) = intVec n + intVec m := by
-  funext i
-  simp [intVec]
-
 private theorem intVec_dotProduct_intVec (n m : ι → ℤ) :
     intVec n ⬝ᵥ intVec m = ((n ⬝ᵥ m : ℤ) : ℂ) := by
-  simp [intVec, dotProduct]
-
-private theorem dotProduct_mulVec_comm {Ω : Matrix ι ι ℂ} (hΩ : Ωᵀ = Ω) (v w : ι → ℂ) :
-    v ⬝ᵥ (Ω *ᵥ w) = w ⬝ᵥ (Ω *ᵥ v) := by
-  rw [dotProduct_mulVec, ← mulVec_transpose, hΩ, dotProduct_comm]
+  simp [dotProduct]
 
 /-- **Quasi-periodicity** of the theta function with characteristic: for symmetric `Ω` (for
 instance `Ω` in the Siegel upper half space) and `m, m′ ∈ ℤ^g`,
@@ -329,18 +307,25 @@ theorem riemannThetaChar_add_lattice (a b : ι → ℝ) (z : ι → ℂ) {Ω : M
       cexp (2 * π * I * ((fun i ↦ (a i : ℂ)) ⬝ᵥ intVec m) -
         π * I * (intVec m' ⬝ᵥ (Ω *ᵥ intVec m')) -
           2 * π * I * (intVec m' ⬝ᵥ (z + fun i ↦ (b i : ℂ)))) * riemannThetaChar a b z Ω := by
-  rw [riemannThetaChar, riemannThetaChar, ← tsum_mul_left]
+  rw [riemannThetaChar_def, riemannThetaChar_def, ← tsum_mul_left]
   conv_rhs => rw [← (Equiv.addRight m').tsum_eq]
   refine tsum_congr fun n ↦ ?_
   set A : ι → ℂ := fun i ↦ (a i : ℂ)
   set B : ι → ℂ := fun i ↦ (b i : ℂ)
-  have hX (k : ι → ℤ) : (fun i ↦ (k i : ℂ) + a i) = intVec k + A := rfl
-  have hZ (w : ι → ℂ) : (fun i ↦ w i + b i) = w + B := rfl
-  rw [Equiv.coe_addRight, riemannThetaCharTerm, riemannThetaCharTerm, hX, hX, hZ, hZ,
+  have hX (k : ι → ℤ) : (fun i ↦ (k i : ℂ) + a i) = intVec k + A := by
+    funext i
+    simp [A]
+  have hZ (w : ι → ℂ) : (fun i ↦ w i + b i) = w + B := by
+    funext i
+    simp [B]
+  -- `Matrix.IsSymm Ω` is by definition `Ωᵀ = Ω`
+  have hS : Ω.IsSymm := hΩ
+  rw [Equiv.coe_addRight, riemannThetaCharTerm_def, riemannThetaCharTerm_def, hX, hX, hZ, hZ,
     intVec_add, ← exp_add, exp_eq_exp_iff_exists_int]
   refine ⟨n ⬝ᵥ m, ?_⟩
   simp only [dotProduct_add, add_dotProduct, mulVec_add, intVec_dotProduct_intVec]
-  rw [dotProduct_mulVec_comm hΩ (intVec m') (intVec n), dotProduct_mulVec_comm hΩ (intVec m') A]
+  rw [hS.dotProduct_mulVec_comm (x := intVec m') (y := intVec n),
+    hS.dotProduct_mulVec_comm (x := intVec m') (y := A)]
   ring
 
 /-- **Quasi-periodicity** of the Riemann theta function: for symmetric `Ω` (for instance `Ω` in
@@ -352,10 +337,9 @@ theorem riemannTheta_add_lattice (z : ι → ℂ) {Ω : Matrix ι ι ℂ} (hΩ :
     riemannTheta (z + intVec m + Ω *ᵥ intVec m') Ω =
       cexp (-(π * I * (intVec m' ⬝ᵥ (Ω *ᵥ intVec m'))) - 2 * π * I * (intVec m' ⬝ᵥ z)) *
         riemannTheta z Ω := by
-  rw [riemannTheta, riemannThetaChar_add_lattice 0 0 z hΩ m m', riemannTheta]
+  rw [riemannTheta_def, riemannThetaChar_add_lattice 0 0 z hΩ m m', riemannTheta_def]
   congr 2
-  simp only [Pi.zero_apply, ofReal_zero]
-  rw [show (fun _ : ι ↦ (0 : ℂ)) = 0 from rfl, zero_dotProduct, add_zero]
+  simp only [Pi.zero_apply, ofReal_zero, ← Pi.zero_def, zero_dotProduct, add_zero]
   ring
 
 /-! ### Genus one -/
@@ -365,10 +349,10 @@ theorem riemannTheta_add_lattice (z : ι → ℂ) {Ω : Matrix ι ι ℂ} (hΩ :
 theorem riemannThetaChar_unique_eq (a b : ℝ) (z τ : ℂ) :
     riemannThetaChar (ι := Unit) (fun _ ↦ a) (fun _ ↦ b) (fun _ ↦ z) (Matrix.of fun _ _ ↦ τ) =
       cexp (π * I * τ * a ^ 2 + 2 * π * I * a * (z + b)) * jacobiTheta₂ (z + b + a * τ) τ := by
-  rw [riemannThetaChar, jacobiTheta₂, ← tsum_mul_left,
+  rw [riemannThetaChar_def, jacobiTheta₂, ← tsum_mul_left,
     ← (Equiv.funUnique Unit ℤ).symm.tsum_eq]
   refine tsum_congr fun n ↦ ?_
-  simp only [riemannThetaCharTerm, jacobiTheta₂_term, dotProduct, mulVec, Finset.univ_unique,
+  simp only [riemannThetaCharTerm_def, jacobiTheta₂_term, dotProduct, mulVec, Finset.univ_unique,
     Finset.sum_singleton, Matrix.of_apply, Equiv.funUnique_symm_apply, uniqueElim_const,
     ← exp_add]
   congr 1
@@ -378,8 +362,7 @@ theorem riemannThetaChar_unique_eq (a b : ℝ) (z τ : ℂ) :
 theorem riemannTheta_unique_eq (z τ : ℂ) :
     riemannTheta (ι := Unit) (fun _ ↦ z) (Matrix.of fun _ _ ↦ τ) = jacobiThetaThree (π * z) τ := by
   have h := riemannThetaChar_unique_eq 0 0 z τ
-  rw [show (fun _ : Unit ↦ (0 : ℝ)) = 0 from rfl] at h
-  rw [riemannTheta, h, jacobiThetaThree_def,
+  rw [riemannTheta_def, Pi.zero_def, h, jacobiThetaThree_def,
     mul_div_cancel_left₀ _ (ofReal_ne_zero.2 Real.pi_ne_zero)]
   simp
 
@@ -387,7 +370,7 @@ theorem riemannTheta_unique_eq (z τ : ℂ) :
 theorem riemannThetaChar_unique_zero_half_eq (z τ : ℂ) :
     riemannThetaChar (ι := Unit) 0 (fun _ ↦ 1 / 2) (fun _ ↦ z) (Matrix.of fun _ _ ↦ τ) =
       jacobiThetaFour (π * z) τ := by
-  rw [show (0 : Unit → ℝ) = fun _ ↦ 0 from rfl, riemannThetaChar_unique_eq, jacobiThetaFour_def,
+  rw [Pi.zero_def, riemannThetaChar_unique_eq, jacobiThetaFour_def,
     mul_div_cancel_left₀ _ (ofReal_ne_zero.2 Real.pi_ne_zero)]
   simp
 
@@ -395,7 +378,7 @@ theorem riemannThetaChar_unique_zero_half_eq (z τ : ℂ) :
 theorem riemannThetaChar_unique_half_zero_eq (z τ : ℂ) :
     riemannThetaChar (ι := Unit) (fun _ ↦ 1 / 2) 0 (fun _ ↦ z) (Matrix.of fun _ _ ↦ τ) =
       jacobiThetaTwo (π * z) τ := by
-  rw [show (0 : Unit → ℝ) = fun _ ↦ 0 from rfl, riemannThetaChar_unique_eq, jacobiThetaTwo_def,
+  rw [Pi.zero_def, riemannThetaChar_unique_eq, jacobiThetaTwo_def,
     thetaMultiplier_def, mul_div_cancel_left₀ _ (ofReal_ne_zero.2 Real.pi_ne_zero)]
   congr 1
   · congr 1
