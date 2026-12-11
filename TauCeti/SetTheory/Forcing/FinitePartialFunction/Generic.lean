@@ -44,6 +44,15 @@ disagreement requirements are met, and the union is completed by an arbitrary va
 coordinates where it is undefined. Every value and disagreement witnessed by the union survives
 the completion. These statements concern the given family `F` only, not reals of a model.
 
+On a product `I × J` of coordinate sets, the union of a filter has coordinate functions
+`n ↦ sUnion G (α, n)`, one for each `α : I`: for Cohen forcing `Fn(κ × ℕ, 2)`, the coordinate reals.
+With at least two values, the requirement to assign different values to `f n` and `g n` for some
+`n` is dense for any two families of coordinates `f` and `g` indexed by an infinite type, with `g`
+injective, that never meet at the same index; in particular for `(α, ·)` and `(β, ·)` with
+`α ≠ β` and `J` infinite. A filter meeting these separation
+requirements has pairwise distinct coordinate functions, and if it also meets the coordinate
+requirements, its coordinate functions are total and form an injective family `I → J → A`.
+
 ## Main declarations
 
 * `TauCeti.Forcing.FinitePartialFunction.sUnion`: the union of a set of conditions, characterized
@@ -69,12 +78,21 @@ the completion. These statements concern the given family `F` only, not reals of
   `TauCeti.Forcing.FinitePartialFunction.exists_forall_ne_forall_lookup_eq_some`: the
   disagreement requirements are dense, and every condition extends to a total function outside a
   given countable family.
+* `TauCeti.Forcing.FinitePartialFunction.isCoinitial_setOf_exists_lookup_eq_some_lookup_eq_some_ne`,
+  `TauCeti.Forcing.FinitePartialFunction.sUnion_comp_ne_sUnion_comp`: the separation requirements
+  of two families of coordinates are dense, and a linked set meeting one has a union differing
+  along the two families.
+* `TauCeti.Forcing.FinitePartialFunction.injective_sUnion_comp_mk_of_isGeneric`,
+  `TauCeti.Forcing.FinitePartialFunction.exists_injective_forall_sUnion_eq_some_of_isGeneric`: a
+  filter on the coordinates `I × J` meeting the separation requirements has pairwise distinct
+  coordinate functions, which are total when it also meets the coordinate requirements.
 
 ## References
 
 * Kenneth Kunen, *Set Theory: An Introduction to Independence Proofs*, North-Holland (1980),
-  Chapter VII, §5 (forcing with finite partial functions: the union of a generic filter and the
-  density arguments for totality, surjectivity and new functions).
+  Chapter VII, §5 (forcing with finite partial functions: the union of a generic filter, the
+  density arguments for totality, surjectivity and new functions, and the distinct coordinate
+  functions of `Fn(κ × ω, 2)`).
 * Thomas Jech, *Set Theory*, third millennium edition, Springer (2003), Chapter 14 (Cohen forcing
   and its generic function).
 -/
@@ -384,5 +402,95 @@ theorem exists_forall_ne_forall_lookup_eq_some [Infinite ι] [Nontrivial A] {F :
   simp [← hgf, sUnion_eq_some_of_mem hlinked hq hqi]
 
 end Range
+
+/-! ### Separation requirements and distinct coordinate functions -/
+
+section Separation
+
+variable {A : Type v} {J : Type*}
+
+/-- The conditions separating two families of coordinates `f` and `g`, by assigning different
+values to `f n` and `g n` for some index `n`, form a lower set. -/
+theorem isLowerSet_setOf_exists_lookup_eq_some_lookup_eq_some_ne (f g : J → ι) :
+    IsLowerSet {p : FinitePartialFunction (fun _ : ι => A) |
+      ∃ n a b, p.lookup (f n) = some a ∧ p.lookup (g n) = some b ∧ a ≠ b} :=
+  fun _ _ hqp ⟨n, a, b, ha, hb, hab⟩ => ⟨n, a, b, le_def.1 hqp ha, le_def.1 hqp hb, hab⟩
+
+/-- **Separation requirements are dense.** For two families of coordinates `f` and `g` over an
+infinite index type, with `g` injective and `f n ≠ g n` for every `n`, and with at least two
+values, every condition has a strengthening assigning different values to `f n` and `g n` for some
+`n`. -/
+theorem isCoinitial_setOf_exists_lookup_eq_some_lookup_eq_some_ne [Infinite J] [Nontrivial A]
+    {f g : J → ι} (hg : g.Injective) (hfg : ∀ n, f n ≠ g n) :
+    IsCoinitial {p : FinitePartialFunction (fun _ : ι => A) |
+      ∃ n a b, p.lookup (f n) = some a ∧ p.lookup (g n) = some b ∧ a ≠ b} := by
+  intro p
+  -- Only finitely many indices `n` have `g n` decided by `p`.
+  obtain ⟨n, hn⟩ := (p.keys.finite_toSet.preimage hg.injOn).exists_notMem
+  simp only [mem_preimage, Finset.mem_coe] at hn
+  -- Decide `f n` while leaving `g n` undecided, then give `g n` a different value.
+  obtain ⟨q, hqp, a, hqa, hq⟩ : ∃ q ≤ p, ∃ a, q.lookup (f n) = some a ∧ g n ∉ q.keys := by
+    cases ha : p.lookup (f n) with
+    | some a => exact ⟨p, le_rfl, a, ha, hn⟩
+    | none =>
+      obtain ⟨a⟩ : Nonempty A := inferInstance
+      exact ⟨p.insert (f n) a, insert_le_self_of_notMem (lookup_eq_none_iff.1 ha), a,
+        lookup_insert_self, by simp [hn, (hfg n).symm]⟩
+  obtain ⟨b, hb⟩ := exists_ne a
+  exact ⟨q.insert (g n) b, ⟨n, a, b, by rw [lookup_insert_of_ne (hfg n), hqa], lookup_insert_self,
+    hb.symm⟩, (insert_le_self_of_notMem hq).trans hqp⟩
+
+/-- **Separated unions.** If a linked set `G` of conditions, for instance a filter, contains a
+condition assigning different values to `f n` and `g n` for some `n`, then the union of `G` differs
+along `f` and along `g`. -/
+theorem sUnion_comp_ne_sUnion_comp {G : Set (FinitePartialFunction fun _ : ι => A)}
+    (hG : G.IsLinked) {f g : J → ι}
+    (h : ∃ p ∈ G, ∃ n a b, p.lookup (f n) = some a ∧ p.lookup (g n) = some b ∧ a ≠ b) :
+    sUnion G ∘ f ≠ sUnion G ∘ g := by
+  obtain ⟨p, hp, n, a, b, ha, hb, hab⟩ := h
+  refine fun hfg => hab (Option.some.inj ?_)
+  rw [← sUnion_eq_some_of_mem hG hp ha, ← sUnion_eq_some_of_mem hG hp hb]
+  exact congrFun hfg n
+
+variable {I : Type*} [DecidableEq (I × J)]
+
+/-- **Generic coordinate functions are distinct.** On the coordinates `I × J`, a filter generic for
+the separation requirements of the families `(α, ·)` and `(β, ·)`, for all distinct `α` and `β`, has
+pairwise distinct coordinate functions `n ↦ sUnion G (α, n)`. For Cohen forcing `Fn(κ × ℕ, 2)`,
+these are the coordinate reals. -/
+theorem injective_sUnion_comp_mk_of_isGeneric
+    (G : PFilter (FinitePartialFunction fun _ : I × J => A))
+    (hG : G.IsGeneric ((fun x : I × I => {p : FinitePartialFunction (fun _ : I × J => A) |
+      ∃ n a b, p.lookup (x.1, n) = some a ∧ p.lookup (x.2, n) = some b ∧ a ≠ b}) '' univ.offDiag)) :
+    Function.Injective fun α => sUnion (G : Set (FinitePartialFunction fun _ : I × J => A)) ∘
+      Prod.mk α := by
+  intro α β hαβ
+  by_contra hne
+  have hmem : (α, β) ∈ (univ : Set I).offDiag := mem_offDiag.2 ⟨mem_univ α, mem_univ β, hne⟩
+  obtain ⟨p, hp, hpαβ⟩ := hG.exists_mem (mem_image_of_mem _ hmem)
+  exact sUnion_comp_ne_sUnion_comp (f := Prod.mk α) (g := Prod.mk β) G.isCentered.isLinked
+    ⟨p, hp, hpαβ⟩ hαβ
+
+/-- **Generic coordinate functions are total and distinct.** On the coordinates `I × J`, a filter
+generic for the coordinate requirements and for the separation requirements of all pairs of
+distinct `α` and `β` has a union whose coordinate functions are total and pairwise distinct: they
+form an injective family `r : I → J → A`. For Cohen forcing `Fn(κ × ℕ, 2)`, this gives `κ` distinct
+total reals. -/
+theorem exists_injective_forall_sUnion_eq_some_of_isGeneric
+    (G : PFilter (FinitePartialFunction fun _ : I × J => A))
+    (hkeys : G.IsGeneric (range fun i : I × J =>
+      {p : FinitePartialFunction (fun _ : I × J => A) | i ∈ p.keys}))
+    (hsep : G.IsGeneric ((fun x : I × I => {p : FinitePartialFunction (fun _ : I × J => A) |
+      ∃ n a b, p.lookup (x.1, n) = some a ∧ p.lookup (x.2, n) = some b ∧ a ≠ b}) '' univ.offDiag)) :
+    ∃ r : I → J → A, Function.Injective r ∧
+      ∀ α n, sUnion (G : Set (FinitePartialFunction fun _ : I × J => A)) (α, n) = some (r α n) := by
+  choose r hr using fun i : I × J =>
+    Option.isSome_iff_exists.1 ((isGeneric_range_setOf_mem_keys_iff G).1 hkeys i)
+  refine ⟨fun α n => r (α, n), fun α β hαβ => injective_sUnion_comp_mk_of_isGeneric G hsep ?_,
+    fun α n => hr (α, n)⟩
+  funext n
+  simp [hr, congrFun hαβ n]
+
+end Separation
 
 end TauCeti.Forcing.FinitePartialFunction
