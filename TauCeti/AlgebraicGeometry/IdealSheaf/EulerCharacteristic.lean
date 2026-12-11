@@ -153,18 +153,6 @@ private lemma finiteDimensional_cohomology_zero_pushforward :
   refine (Scheme.Hom.moduleFinite_cohomology_pushforward_iff I.subschemeι k M 0).mpr ?_
   exact Module.Finite.equiv (cohomologyZeroBaseLinearEquiv k I.subscheme M).symm
 
-include k in
-/-- `H¹` of the direct image `ι_* 𝒪_{V(I)}` of the structure sheaf of a closed subscheme finite
-over `k` vanishes, the closed subscheme being affine. -/
-private lemma subsingleton_cohomology_one_pushforward :
-    Subsingleton (Cohomology ((Scheme.Modules.pushforward I.subschemeι).obj
-      (SheafOfModules.unit I.subscheme.ringCatSheaf)) 1) := by
-  let _ : IsFinite (I.subscheme ↘ Spec (.of k)) :=
-    inferInstanceAs (IsFinite (I.subschemeι ≫ X ↘ Spec (.of k)))
-  let M : I.subscheme.Modules := SheafOfModules.unit I.subscheme.ringCatSheaf
-  have := subsingleton_cohomology_succ_of_isAffineHom (I.subscheme ↘ Spec (.of k)) M 0
-  exact (cohomologyPushforwardIso I.subschemeι M 1).addCommGroupIsoToAddEquiv.toEquiv.subsingleton
-
 /-- The truncated Euler characteristic of the direct image `ι_* 𝒪_{V(I)}` is the rank of the
 closed subscheme `V(I)` over `k`. -/
 private lemma eulerCharBelow_pushforward (s : Spec (.of k)) :

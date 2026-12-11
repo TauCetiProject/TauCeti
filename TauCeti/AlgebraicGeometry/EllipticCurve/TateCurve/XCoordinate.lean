@@ -81,12 +81,6 @@ private theorem tateThetaCoeff_one_sub (q : Kˣ) (n : ℤ) :
     inv_neg_one]
   ring
 
-private theorem norm_tateThetaCoeff_le_one (q : Kˣ) (hq : ‖(q : K)‖ < 1) (n : ℤ) :
-    ‖tateThetaCoeff q n‖ ≤ 1 := by
-  rw [tateThetaCoeff_def, norm_mul, norm_zpow, norm_neg, norm_one, one_zpow, one_mul, norm_zpow]
-  refine zpow_le_one₀ (norm_pos_iff.mpr q.ne_zero) hq.le (Int.ediv_nonneg ?_ (by norm_num))
-  rcases le_or_gt n 0 with h | h <;> nlinarith
-
 /-- The coefficients of `θ²` satisfy `t(-n) = qⁿ t(n)`, reflecting `θ(u⁻¹)² = u⁻² θ(u)²`. -/
 private theorem tateThetaProductCoeff_one_neg (q : Kˣ) (n : ℤ) :
     tateThetaProductCoeff q 1 (-n) = (q : K) ^ n * tateThetaProductCoeff q 1 n := by
