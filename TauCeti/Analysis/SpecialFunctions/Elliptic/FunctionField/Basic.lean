@@ -342,13 +342,11 @@ theorem toMeromorphicFunction_derivWeierstrassP :
   (rfl)
 
 /-- As a map to the Riemann sphere, `℘` on the torus is the Weierstrass map. -/
-@[simp]
 theorem coe_weierstrassPMeromorphicFunction :
     ⇑L.weierstrassPMeromorphicFunction = L.weierstrassSphereMap := by
-  rw [L.coe_weierstrassSphereMap,
+  rw [← toMeromorphicFunction_weierstrassP, IsEllipticFunction.toMeromorphicFunction_def,
+    MeromorphicFunction.coe_ofMeromorphic, L.coe_weierstrassSphereMap,
     TauCeti.AddAction.eq_orbitRelQuotientLift_iff.2 L.torusWeierstrassP_comp_mk]
-  exact MeromorphicFunction.coe_ofMeromorphic
-    L.isEllipticFunction_weierstrassP.meromorphicAt_orbitRelQuotientLift
 
 /-- Off the lattice, `℘` on the torus takes the value of `℘`. -/
 @[simp]

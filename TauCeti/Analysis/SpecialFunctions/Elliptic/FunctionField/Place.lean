@@ -76,14 +76,6 @@ private theorem valuation_map_place_X_le_one_iff (z : ℂ) :
   rw [MeromorphicFunction.mem_integers_place_iff, coe_weierstrassPMeromorphicFunction, Ne,
     weierstrassSphereMap_eq_infty_iff, Submodule.orbitRelQuotient_mk_eq_zero_iff]
 
-/-- The place at the class of `z` has a zero at a meromorphic function on `ℂ / L` exactly when the
-function vanishes at the class of `z`. -/
-private theorem valuation_place_lt_one_iff (z : ℂ)
-    (F : MeromorphicFunction (AddAction.orbitRel.Quotient L.lattice ℂ)) :
-    (MeromorphicFunction.place (mk z)).valuation F < 1 ↔ F (mk z) = ((0 : ℂ) : OnePoint ℂ) := by
-  rw [MeromorphicFunction.valuation_place, AddValuation.expNeg_lt_one_iff,
-    MeromorphicFunction.order_pos_iff]
-
 /-- Off the lattice, `℘' / 2` on the torus takes the value `℘'(z) / 2`. -/
 private theorem derivWeierstrassPMeromorphicFunction_div_two_apply_mk {z : ℂ}
     (hz : z ∉ L.lattice) :
@@ -107,7 +99,7 @@ private theorem mem_asIdeal_of_functionFieldEquiv_apply_eq {z : ℂ}
     (ha : algebraMap _ L.weierstrassCurve.toAffine.FunctionField a = u - algebraMap ℂ _ c)
     (hu : L.functionFieldEquiv u (mk z) = (c : OnePoint ℂ)) : a ∈ 𝔭.asIdeal := by
   rw [← Place.valuation_ofPrime_algebraMap_lt_one_iff ℂ L.weierstrassCurve.toAffine.FunctionField,
-    h𝔭, ha, Place.valuation_map, L.valuation_place_lt_one_iff]
+    h𝔭, ha, Place.valuation_map, MeromorphicFunction.valuation_place_lt_one_iff]
   simpa using MeromorphicFunction.sub_algebraMap_apply_eq_zero hu
 
 /-- **The isomorphism `ℂ(E_L) ≃ₐ[ℂ] M(ℂ / L)` matches points with places**: it carries the place
@@ -161,7 +153,8 @@ theorem valuation_pointEquivDegreeOnePlace_weierstrassPoint_lt_one_iff (z : ℂ)
     (f : L.weierstrassCurve.toAffine.FunctionField) :
     (L.weierstrassCurve.toAffine.pointEquivDegreeOnePlace (L.weierstrassPoint z)).val.valuation f <
       1 ↔ L.functionFieldEquiv f (mk z) = ((0 : ℂ) : OnePoint ℂ) := by
-  rw [L.valuation_pointEquivDegreeOnePlace_weierstrassPoint, L.valuation_place_lt_one_iff]
+  rw [L.valuation_pointEquivDegreeOnePlace_weierstrassPoint,
+    MeromorphicFunction.valuation_place_lt_one_iff]
 
 /-- **Analytic orders are the valuations of the function field**: the order of a rational function
 `f` on `E_L` at the point `P(z)` is the order at the class of `z` of the corresponding meromorphic
