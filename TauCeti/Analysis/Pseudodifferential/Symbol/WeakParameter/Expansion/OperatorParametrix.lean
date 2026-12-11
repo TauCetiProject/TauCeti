@@ -66,10 +66,10 @@ in `r ∈ R`, such that
 
 `ψ · Op(c) w = ψ · u + Op(ψ τ(r)) u`
 
-(`exists_smul_quantizeSchwartzValue_expansionRightNormalizedResolventParametrix_eq_add_global`,
+(`exists_smul_quantizeSchwartzValue_expansionRightNormalizedResolventParametrix_eq_add_unscaled`,
 in the namespace `TauCeti.WeakParameterSymbol`), and for compactly supported `ψ` the operators
 `Op(ψ τ(r)) : H^s → H^{s + min N K}` are bounded uniformly in `r ∈ R`
-(`exists_norm_quantizeSobolev_le_and_expansionRightNormalizedResolventParametrix_eq_add_global`,
+(`exists_norm_quantizeSobolev_le_and_expansionRightNormalizedResolventParametrix_eq_add_unscaled`,
 in the same namespace).
 
 Here the factor `r` is absorbed by the decay of the parametrix in the parameter
@@ -93,10 +93,10 @@ namespace `TauCeti.WeakParameterSymbol`).
 * `exists_norm_quantizeSobolev_le_and_expansionRightNormalizedResolventParametrix_eq_add`: for
   compactly supported `ψ`, the remainder operators are bounded `H^s → H^{s + min N K - d}`
   uniformly in `r ∈ R`.
-* `exists_smul_quantizeSchwartzValue_expansionRightNormalizedResolventParametrix_eq_add_global`:
+* `exists_smul_quantizeSchwartzValue_expansionRightNormalizedResolventParametrix_eq_add_unscaled`:
   the same operator identity with a remainder `Op(ψ τ(r))` of order `-min N K`, without the factor
   `r`, bounded uniformly in all of `R`.
-* `exists_norm_quantizeSobolev_le_and_expansionRightNormalizedResolventParametrix_eq_add_global`:
+* `exists_norm_quantizeSobolev_le_and_expansionRightNormalizedResolventParametrix_eq_add_unscaled`:
   for compactly supported `ψ`, these remainder operators are bounded `H^s → H^{s + min N K}`
   uniformly in `r ∈ R`.
 
@@ -202,16 +202,6 @@ theorem exists_smul_quantizeSchwartzValue_expansionRightNormalizedResolventParam
   simp only [coefficient_expansionSum] at hid
   exact ⟨τ, hτ, hid⟩
 
-/-- The coefficients of the remainder `R_N(X, b)` of the composition expansion only depend on those
-of the right factor `b`, whatever its order. -/
-private theorem coefficient_sharpRemainder_congr {μ m₁ m₂ : ℝ} (X : Symbol n V V μ)
-    {b₁ : Symbol n V V m₁} {b₂ : Symbol n V V m₂} (hb₁ : b₁.HasCompactSpatialSupport)
-    (hb₂ : b₂.HasCompactSpatialSupport) (h : b₁.coefficient = b₂.coefficient) (N : ℕ) :
-    (X.sharpRemainder b₁ hb₁ N).coefficient = (X.sharpRemainder b₂ hb₂ N).coefficient := by
-  funext ⟨x, ξ⟩
-  simp only [Symbol.coefficient_sharpRemainder, Pi.sub_apply, Finset.sum_apply,
-    Symbol.coefficient_sharp, Symbol.coefficient_sharpTerm, h]
-
 /-- **The composition with a decaying symbol.** Let `Qd = r Q` be a decay witness of `Q`
 (`TauCeti.WeakParameterSymbol.HasParameterDecay`). If the first `K ≥ 1` composition terms of a
 symbol `c` with coefficient `1 - r X` with `Q(r)` are `1 + r S` after multiplication by a scalar
@@ -231,7 +221,7 @@ private theorem smul_coefficient_sharp_toSymbol_eq_add_sub {μ μ' : ℝ} {X : S
   have hR : r • (X.sharpRemainder (Q.toSymbol hr) hQ K).coefficient q =
       (X.sharpRemainder (Qd.toSymbol hr) hQdc K).coefficient q := by
     rw [← Pi.smul_apply, ← Symbol.coefficient_smul, ← Symbol.sharpRemainder_smul]
-    refine congrFun (coefficient_sharpRemainder_congr X _ _ (funext fun q ↦ ?_) K) q
+    refine congrFun (Symbol.coefficient_sharpRemainder_congr _ _ rfl (funext fun q ↦ ?_) K) q
     rw [Symbol.coefficient_smul, Pi.smul_apply, coefficient_toSymbol, coefficient_toSymbol, hQd]
   rw [smul_coefficient_sharp_toSymbol_eq hr hQ hc hK h, smul_sub, hR]
 
@@ -268,7 +258,8 @@ expansion (`TauCeti.WeakParameterSymbol.expansionRightNormalizedResolventParamet
 
 Unlike `exists_smul_quantizeSchwartzValue_expansionRightNormalizedResolventParametrix_eq_add`, the
 remainder carries no factor `r`, so it stays bounded for large `r` when `R` is unbounded. -/
-theorem exists_smul_quantizeSchwartzValue_expansionRightNormalizedResolventParametrix_eq_add_global
+theorem
+exists_smul_quantizeSchwartzValue_expansionRightNormalizedResolventParametrix_eq_add_unscaled
     (hp : p.IsParameterElliptic R) (a : (l : ℕ) → Symbol n V V (d - ((l + 1 : ℕ) : ℝ)))
     {N K : ℕ} (hN : N ≠ 0) (hK : K ≠ 0) (e : Symbol n V V (d - ((min N K : ℕ) : ℝ)))
     {ψ ψ₁ : CoordinateSpace n → ℝ} (hψ : ContDiff ℝ ∞ ψ) (hψ₁ : ContDiff ℝ ∞ ψ₁)
@@ -324,7 +315,7 @@ theorem exists_smul_quantizeSchwartzValue_expansionRightNormalizedResolventParam
       r.property (hQ r) (hQdc r) (by rw [hc, hX]) hK (t := ψ x) (q := (x, ξ))
       (S := σ.coefficient (x, ξ) r) (by
         rw [Finset.smul_sum]
-        simp_rw [smul_coefficient_sharpTerm_comp_ofSpatial hψ₁ hψ hψψ₁
+        simp_rw [smul_coefficient_sharpTerm_toSymbol_ofSymbol_ofSpatial_comp hψ₁ hψ hψψ₁
           (expansionRightNormalizedResolventParametrix p hp a N) r.property c _ x ξ]
         rw [← Finset.smul_sum, hσ r.property hc (x, ξ)])
     -- `w` is `Op(Q(r)) u`, so the operator identity follows from the symbol identity.
@@ -391,7 +382,8 @@ with coefficient `1 - r (p + a₀ + ⋯ + a_{K-2} + e)` and every Schwartz funct
 `w = ψ₁ · Op(Bₙ(r)) u`, where `Bₙ` is the truncated right parametrix of the expansion,
 
 `ψ · Op(c) w = ψ · u + Op(ψ τ(r)) u`. -/
-theorem exists_norm_quantizeSobolev_le_and_expansionRightNormalizedResolventParametrix_eq_add_global
+theorem
+exists_norm_quantizeSobolev_le_and_expansionRightNormalizedResolventParametrix_eq_add_unscaled
     (hp : p.IsParameterElliptic R) (a : (l : ℕ) → Symbol n V V (d - ((l + 1 : ℕ) : ℝ)))
     {N K : ℕ} (hN : N ≠ 0) (hK : K ≠ 0) (e : Symbol n V V (d - ((min N K : ℕ) : ℝ)))
     {ψ ψ₁ : CoordinateSpace n → ℝ} (hψ : ContDiff ℝ ∞ ψ) (hψc : HasCompactSupport ψ)
@@ -414,7 +406,7 @@ theorem exists_norm_quantizeSobolev_le_and_expansionRightNormalizedResolventPara
               (fun x => ψ x • ContinuousLinearMap.id ℂ V) (hψ.smul contDiff_const)).comp
                 (τ r)).coefficient u x := by
   obtain ⟨τ, hτ, hid⟩ :=
-    exists_smul_quantizeSchwartzValue_expansionRightNormalizedResolventParametrix_eq_add_global
+    exists_smul_quantizeSchwartzValue_expansionRightNormalizedResolventParametrix_eq_add_unscaled
       hp a hN hK e hψ hψ₁ hψ₁c hψψ₁
   exact ⟨τ, Symbol.exists_norm_quantizeSobolev_ofSpatial_comp_le hτ hψ hψc, hid⟩
 

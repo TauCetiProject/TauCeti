@@ -436,26 +436,21 @@ theorem sum_coefficient_sharpTerm_of_coefficient_eq_one_sub_smul_left {μ μ' : 
     smul_sum, sub_eq_add_neg, ContinuousLinearMap.one_def]
   abel
 
-/-- The orders of the remainder terms of the truncated parametrices: for `k = L - j + l`, so that
-`j + k ≥ L`, the frequency order `d - (j + k)` is at most `d - L`. -/
-private theorem remainderTerms_order_le (L j l : ℕ) :
-    d - ((j + (L - j + l) : ℕ) : ℝ) ≤ d - (L : ℝ) := by
-  have : (L : ℝ) ≤ ((j + (L - j + l) : ℕ) : ℝ) := by exact_mod_cast (by omega : L ≤ j + (L - j + l))
-  linarith
-
 /-- The remainder of the truncated parametrices: for weakly parameter-dependent symbols `σⱼₖ` of
 frequency order `d - (j + k)`, the sum of the `σⱼₖ` with `j < N`, `k < K` and `j + k ≥ min N K`,
 a weakly parameter-dependent symbol of frequency order `d - min N K`. The composition terms of the
 truncated parametrices add up to `1 + r` times it
 (`TauCeti.WeakParameterSymbol.sum_range_sum_range_eq_id_add_smul`). -/
+@[expose]
 def remainderTermSum (σ : (j k : ℕ) → WeakParameterSymbol n R V V d (d - ((j + k : ℕ) : ℝ)))
     (N K : ℕ) : WeakParameterSymbol n R V V d (d - ((min N K : ℕ) : ℝ)) :=
   ∑ j ∈ range N, ∑ l ∈ range (K - (min N K - j)),
-    inclusion (remainderTerms_order_le (min N K) j l) le_rfl (σ j (min N K - j + l))
+    inclusion (sub_le_sub_left (Nat.cast_le.2 (by omega)) d) le_rfl (σ j (min N K - j + l))
 
 omit [CompleteSpace V] in
 /-- The coefficient of the remainder of the truncated parametrices is the sum of those of the
 `σⱼₖ` with `j < N`, `k < K` and `j + k ≥ min N K`. -/
+@[simp]
 theorem coefficient_remainderTermSum
     (σ : (j k : ℕ) → WeakParameterSymbol n R V V d (d - ((j + k : ℕ) : ℝ))) (N K : ℕ) :
     (remainderTermSum σ N K).coefficient =

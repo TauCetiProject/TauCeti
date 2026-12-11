@@ -117,8 +117,6 @@ sees the constant `1`. The remainder symbol is `T(r) = σ(r) - R_N(Bₙ(r), p)`.
 * `hasCompactSpatialSupport_toSymbol_ofSymbol_ofSpatial_comp`, in the namespace
   `TauCeti.WeakParameterSymbol`: a weakly parameter-dependent symbol cut off on the output by a
   compactly supported `ψ` has compact spatial support at every parameter.
-* `TauCeti.Symbol.exists_norm_quantizeSobolev_ofSpatial_comp_le`: localized quantizations of a
-  family of symbols with uniformly bounded seminorms are uniformly bounded between Sobolev spaces.
 
 ## References
 
@@ -245,9 +243,9 @@ omit [CompleteSpace V] in
 /-- Near the support of `ψ` the cutoff `ψ₁` is `1`, so after multiplication by `ψ` it disappears
 from the composition terms of a symbol `a` with the value `ψ₁ B(r)` of a weakly
 parameter-dependent symbol `B` cut off by `ψ₁`. -/
-theorem smul_coefficient_sharpTerm_comp_ofSpatial {ψ : CoordinateSpace n → ℝ}
-    (hψ : ContDiff ℝ ∞ ψ) (hψψ₁ : ∀ᶠ x in 𝓝ˢ (tsupport ψ), ψ₁ x = 1) {m : ℝ}
-    (B : WeakParameterSymbol n R V V d m) {r : ℂ} (hr : r ∈ R) {μ : ℝ} (a : Symbol n V V μ)
+theorem smul_coefficient_sharpTerm_toSymbol_ofSymbol_ofSpatial_comp
+    {ψ : CoordinateSpace n → ℝ} (hψ : ContDiff ℝ ∞ ψ) (hψψ₁ : ∀ᶠ x in 𝓝ˢ (tsupport ψ), ψ₁ x = 1)
+    {m : ℝ} (B : WeakParameterSymbol n R V V d m) {r : ℂ} (hr : r ∈ R) {μ : ℝ} (a : Symbol n V V μ)
     (k : ℕ) (x ξ : CoordinateSpace n) :
     (ψ x : ℂ) • (a.sharpTerm (((ofSymbol (Symbol.ofSpatial
       (fun x => ψ₁ x • ContinuousLinearMap.id ℂ V) (hψ₁.smul contDiff_const))).comp B).toSymbol
@@ -326,8 +324,8 @@ theorem exists_smul_quantizeSchwartzValue_eq_add_of_sum_sharpTerm_eq
     have hsharp (ξ : CoordinateSpace n) := smul_coefficient_sharp_toSymbol_eq r.property (hQ r) ha
       hK (t := ψ x) (q := (x, ξ)) (S := σ.coefficient (x, ξ) r) (by
         rw [Finset.smul_sum]
-        simp_rw [cutoffParametrix, smul_coefficient_sharpTerm_comp_ofSpatial hψ₁ hψ hψψ₁ B
-          r.property a _ x ξ]
+        simp_rw [cutoffParametrix, smul_coefficient_sharpTerm_toSymbol_ofSymbol_ofSpatial_comp hψ₁
+          hψ hψψ₁ B r.property a _ x ξ]
         rw [← Finset.smul_sum, hσ r.property ha (x, ξ)])
     -- `w` is `Op(ψ₁ B(r)) u`, so the operator identity follows from the symbol identity.
     have hw' : w = ((hQ r).hasCompactSupport_quantizeSchwartzValue u).toSchwartzMap
@@ -378,28 +376,6 @@ section Sobolev
 
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℂ V] [CompleteSpace V] {d : ℝ}
   {p : Symbol n V V d}
-
-/-- Let `τ(i)` be symbols of order `M` each of whose seminorms is bounded uniformly in `i`, and `ψ`
-a compactly supported smooth real function of the position. Then the localized operators
-`Op(ψ τ(i)) : H^s → H^{s - M}` are bounded uniformly in `i`, for every `s`. -/
-theorem _root_.TauCeti.Symbol.exists_norm_quantizeSobolev_ofSpatial_comp_le {ι : Type*} {M : ℝ}
-    {τ : ι → Symbol n V V M}
-    (hτ : ∀ (L : Compacts (CoordinateSpace n)) (α β : List (Fin n)),
-      ∃ C, ∀ i, Symbol.seminorm L α β (τ i) ≤ C)
-    {ψ : CoordinateSpace n → ℝ} (hψ : ContDiff ℝ ∞ ψ) (hψc : HasCompactSupport ψ) (s : ℝ) :
-    ∃ C, ∀ i, ∀ hc : ((Symbol.ofSpatial (fun x => ψ x • ContinuousLinearMap.id ℂ V)
-      (hψ.smul contDiff_const)).comp (τ i)).HasCompactSpatialSupport,
-        ‖Symbol.quantizeSobolev _ hc s‖ ≤ C := by
-  set L : Compacts (CoordinateSpace n) := ⟨tsupport ψ, hψc⟩
-  set Ψ := Symbol.ofSpatial (n := n) (fun x => ψ x • ContinuousLinearMap.id ℂ V)
-    (hψ.smul contDiff_const)
-  obtain ⟨t, C, hC0, hop⟩ := Symbol.exists_norm_quantizeSobolev_le_sum_seminorm
-    (V := V) (W := V) (m := 0 + M) L s
-  choose D hD using fun α : List (Fin n) ↦ Symbol.exists_seminorm_comp_le L (b := fun _ : ι ↦ Ψ)
-    (a := τ) (fun _ _ ↦ ⟨_, fun _ ↦ le_rfl⟩) (hτ L) α []
-  refine ⟨C * ∑ α ∈ t, D α, fun i hc ↦ (hop _ hc fun x hx ξ ↦ ?_).trans
-    (mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun α _ ↦ hD α i) hC0)⟩
-  simp [Ψ, image_eq_zero_of_notMem_tsupport hx]
 
 /-- **A localized right parametrix of `1 - r A` with a uniformly bounded remainder.** Let `B` be a
 weakly parameter-dependent symbol of frequency order `0` whose first `K ≥ 1` composition terms with

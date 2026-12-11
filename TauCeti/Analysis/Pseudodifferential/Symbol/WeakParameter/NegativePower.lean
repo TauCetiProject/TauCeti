@@ -181,14 +181,8 @@ theorem HasParameterDecay.remainderTermSum
     {σ : (j k : ℕ) → WeakParameterSymbol n R V V d (d - ((j + k : ℕ) : ℝ))}
     (hσ : ∀ j k, (σ j k).HasParameterDecay) (N K : ℕ) :
     (remainderTermSum σ N K).HasParameterDecay := by
-  have hle (j l : ℕ) : d - ((j + (min N K - j + l) : ℕ) : ℝ) ≤ d - ((min N K : ℕ) : ℝ) := by
-    have : ((min N K : ℕ) : ℝ) ≤ ((j + (min N K - j + l) : ℕ) : ℝ) := by
-      exact_mod_cast (by omega : min N K ≤ j + (min N K - j + l))
-    linarith
-  refine (HasParameterDecay.sum (range N) fun j _ ↦
-    HasParameterDecay.sum (range (K - (min N K - j))) fun l _ ↦
-      (hσ j (min N K - j + l)).inclusion (hle j l)).of_coefficient_eq le_rfl ?_
-  simp [coefficient_remainderTermSum, coefficient_sum]
+  rw [WeakParameterSymbol.remainderTermSum]
+  exact HasParameterDecay.sum _ fun j _ ↦ HasParameterDecay.sum _ fun l _ ↦ (hσ _ _).inclusion _
 
 /-- **The terms of the left parametrix decay in the parameter.** Every term `qⱼ` of the formal left
 parametrix of `1 - r p` decays in the parameter: `r qⱼ` is weakly parameter-dependent of order

@@ -49,7 +49,8 @@ and proves its order estimate.
   `TauCeti.Symbol.coefficient_frequencyDeriv_sharpRemainder`) and is bilinear
   (`TauCeti.Symbol.add_sharpRemainder`, `TauCeti.Symbol.sharpRemainder_add` and their
   companions). For a family of symbols `a i` with uniformly bounded seminorms the remainders are
-  bounded uniformly in `i` (`TauCeti.Symbol.bddAbove_seminorm_sharpRemainder`).
+  bounded uniformly in `i` (`TauCeti.Symbol.bddAbove_seminorm_sharpRemainder`). Its coefficients
+  only depend on those of the two symbols (`TauCeti.Symbol.coefficient_sharpRemainder_congr`).
 * `TauCeti.Symbol.sharp_eq_sum_sharpTerm_of_mixedDeriv_nil_eq_zero`: **exact composition**. If
   `a(x, ξ)` is a polynomial of degree less than `N` in `ξ`, in the sense that its frequency
   derivatives of order `N` vanish, as for the symbol of a differential operator, then
@@ -556,6 +557,16 @@ theorem coefficient_sharpRemainder (hb : b.HasCompactSpatialSupport) (N : ℕ) :
     (a.sharpRemainder b hb N).coefficient =
       (a.sharp b hb).coefficient - ∑ k ∈ range N, (a.sharpTerm b k).coefficient := by
   simp [sharpRemainder, remainderSymbol]
+
+/-- Symbols with the same coefficient functions give remainders with the same coefficient
+functions, even when the symbols are assigned different orders. -/
+theorem coefficient_sharpRemainder_congr {μ μ' : ℝ} {a' : Symbol n W U μ'} {b' : Symbol n V W μ}
+    (hb : b.HasCompactSpatialSupport) (hb' : b'.HasCompactSpatialSupport)
+    (haa' : a.coefficient = a'.coefficient) (hbb' : b.coefficient = b'.coefficient) (N : ℕ) :
+    (a.sharpRemainder b hb N).coefficient = (a'.sharpRemainder b' hb' N).coefficient := by
+  funext ⟨x, ξ⟩
+  simp only [coefficient_sharpRemainder, Pi.sub_apply, Finset.sum_apply, coefficient_sharp,
+    coefficient_sharpTerm, haa', hbb']
 
 /-- The coefficient of the remainder symbol is that of the private auxiliary symbol
 `remainderSymbol`, of order `m' + m`, through which it is constructed. -/
