@@ -136,6 +136,21 @@ theorem cellsOfCodimension_subset_cells_codimensionGE
   obtain ⟨hPC, hdim⟩ := mem_cellsOfCodimension.mp hP
   exact mem_cells_codimensionGE.mpr ⟨hPC, hdim.le⟩
 
+/-- A point of the codimension-`k` skeleton outside the codimension-`(k + 1)` skeleton lies in
+the relative interior of a cell of codimension exactly `k`. -/
+theorem exists_mem_cellsOfCodimension_mem_intrinsicInterior (C : FinitePolyhedralComplex h)
+    {k : ℕ} {q : V} (hq : q ∈ (C.codimensionGE k).support)
+    (hq' : q ∉ (C.codimensionGE (k + 1)).support) :
+    ∃ P ∈ C.cellsOfCodimension k, q ∈ intrinsicInterior ℝ P := by
+  obtain ⟨P, hP, hqP⟩ := mem_support.mp hq
+  obtain ⟨hPC, hdim⟩ := mem_cells_codimensionGE.mp hP
+  have hlt : Module.finrank ℝ V < Module.finrank ℝ (affineSpan ℝ P).direction + (k + 1) :=
+    lt_of_not_ge fun hd => hq' (mem_support.mpr ⟨P, mem_cells_codimensionGE.mpr ⟨hPC, hd⟩, hqP⟩)
+  refine ⟨P, mem_cellsOfCodimension.mpr ⟨hPC, by omega⟩, ?_⟩
+  rw [← intrinsicClosure_sdiff_intrinsicFrontier]
+  exact ⟨subset_intrinsicClosure hqP,
+    fun hf => hq' (C.intrinsicFrontier_subset_support_codimensionGE_succ hP hf)⟩
+
 /-- If a set avoids the codimension-three skeleton and its direction is disjoint from a joint's
 direction, a nonempty intersection consists of a single point in the joint's relative interior.
 

@@ -230,7 +230,7 @@ theorem exists_positive_isolating_joint_loop {J : Set V}
         J ⊆ D.levelSupport k j) ∧
       γ.vertices.map WallComplement.val = [s.points 0, s.points 1, s.points 2, s.points 0] := by
   obtain ⟨s, x, y, z, e, f, r, hpos, hcenter, hplane, hball, hskeleton, hmer, hpoints, hx, hy,
-    hz⟩ := C.exists_positive_isolating_joint_loop hJ hp hT o ho hε
+    hz⟩ := C.exists_positive_isolating_joint_triangle_with_admissible_boundary hJ hp hT o ho hε
   let γ := (e.toPath.cons f).cons r
   have hvert :
       γ.vertices.map WallComplement.val = [s.points 0, s.points 1, s.points 2, s.points 0] := by

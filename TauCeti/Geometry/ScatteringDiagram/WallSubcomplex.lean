@@ -91,13 +91,6 @@ theorem exists_joint_of_mem_singularSupport {q : V}
     (h3 : q ∉ (C.wallSubcomplex.codimensionGE 3).support) :
     ∃ J ∈ C.wallSubcomplex.joints, q ∈ intrinsicInterior ℝ J := by
   rw [C.singularSupport_walls_eq_support_codimensionGE_wallSubcomplex] at hq
-  obtain ⟨J, hJ, hqJ⟩ := mem_support.mp hq
-  obtain ⟨hJC, hdim⟩ := mem_cells_codimensionGE.mp hJ
-  have hlt : Module.finrank ℝ (affineSpan ℝ J).direction + 3 > Module.finrank ℝ V :=
-    lt_of_not_ge fun hd => h3 (mem_support.mpr ⟨J, mem_cells_codimensionGE.mpr ⟨hJC, hd⟩, hqJ⟩)
-  refine ⟨J, mem_cellsOfCodimension.mpr ⟨hJC, by omega⟩, ?_⟩
-  rw [← intrinsicClosure_sdiff_intrinsicFrontier]
-  exact ⟨subset_intrinsicClosure hqJ, fun hf => h3
-    (C.wallSubcomplex.intrinsicFrontier_subset_support_codimensionGE_succ hJ hf)⟩
+  exact C.wallSubcomplex.exists_mem_cellsOfCodimension_mem_intrinsicInterior hq h3
 
 end TauCeti.FinitePolyhedralComplex

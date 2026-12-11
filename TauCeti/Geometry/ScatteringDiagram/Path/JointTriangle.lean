@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Convex.PolyhedralComplex.Skeleton
 public import TauCeti.Geometry.ScatteringDiagram.Path.Basic
+import TauCeti.Analysis.Convex.OpenSimplex
 import TauCeti.Analysis.Convex.Triangle
 import TauCeti.Analysis.Convex.Intrinsic
 import TauCeti.Geometry.ScatteringDiagram.WallSubcomplex
@@ -106,26 +107,34 @@ theorem exists_ball_admissible_triangle_inter_joint (hJ : J ∈ C.joints)
         convexHull ℝ {a.val, b.val, c.val} ⊆ Metric.ball x r →
         (convexHull ℝ {a.val, b.val, c.val} ∩ J).Nonempty →
         C.IsJointMeridian ⟨J, hJ⟩ a.val b.val c.val := by
-  obtain ⟨r, hr, hskel, hfront, -, hinc⟩ := C.exists_ball_inter_support_codimensionGE_eq hJ hx
+  obtain ⟨r, hr, hskel, hfront, hother, hinc⟩ := C.exists_ball_inter_support_codimensionGE_eq hJ hx
   refine ⟨r, hr, hskel, fun {a b c} e f g hsub hmeet => ?_⟩
   have hT := isCompl_of_admissible_triangle_inter_joint hJ hJP (convex_ball x r)
     hfront hsub e f g hmeet
-  let T : Set V := convexHull ℝ {a.val, b.val, c.val}
-  obtain ⟨p, hp, hpJ⟩ := hmeet
-  have hd : Disjoint (affineSpan ℝ ({a.val, b.val, c.val} : Set V)).direction
-      (affineSpan ℝ J).direction := by
-    rw [direction_affineSpan]
-    exact hT.disjoint.symm
-  have hs : (T ∩ J).Subsingleton :=
-    ((affineSpan ℝ ({a.val, b.val, c.val} : Set V)).subsingleton_inter_of_disjoint_direction
-      (affineSpan ℝ J) hd).anti (inter_subset_inter (convexHull_subset_affineSpan _)
-        (subset_affineSpan ℝ J))
-  refine ⟨hT, ⟨p, ?_, ?_, (Set.inter_eq_inter_mono_left hskel hsub).trans
-    (hs.eq_singleton_of_mem ⟨hp, hpJ⟩)⟩, ?_⟩
-  · rw [← intrinsicClosure_sdiff_intrinsicFrontier]
-    exact ⟨subset_intrinsicClosure hpJ, fun hf => disjoint_left.mp hfront (hsub hp) hf⟩
+  -- Within the ball, every other cell of the codimension-two skeleton is avoided.
+  have havoid : Disjoint (convexHull ℝ {a.val, b.val, c.val}) (C.codimensionGE 3).support := by
+    refine disjoint_left.mpr fun q hq hq3 => ?_
+    obtain ⟨Q, hQ, hqQ⟩ := mem_support.mp hq3
+    have hne : Q ≠ J := by
+      rintro rfl
+      have := (mem_cells_codimensionGE.mp hQ).2
+      have := (mem_cellsOfCodimension.mp hJ).2
+      omega
+    exact disjoint_left.mp (hother Q (C.cells_codimensionGE_antitone (by decide : 2 ≤ 3) hQ)
+      hne) (hsub hq) hqQ
+  have hdisj : Disjoint (affineSpan ℝ J).direction
+      (vectorSpan ℝ (convexHull ℝ {a.val, b.val, c.val})) := by
+    have hv : vectorSpan ℝ (convexHull ℝ {a.val, b.val, c.val}) =
+        vectorSpan ℝ {a.val, b.val, c.val} := by
+      rw [← direction_affineSpan, affineSpan_convexHull, direction_affineSpan]
+    rw [hv]
+    exact hT.disjoint
+  obtain ⟨p, hpJ, hpeq⟩ :=
+    C.exists_mem_intrinsicInterior_inter_eq_singleton_of_disjoint hJ havoid hdisj hmeet
+  have hp : p ∈ convexHull ℝ {a.val, b.val, c.val} ∩ J := hpeq ▸ mem_singleton p
+  refine ⟨hT, ⟨p, hpJ, ?_, (Set.inter_eq_inter_mono_left hskel hsub).trans hpeq⟩, ?_⟩
   · exact WallComplement.mem_intrinsicInterior_of_mem_singularSupport_of_admissible_boundary
-      e f g hp (C.subset_singularSupport_of_joint_subset_wall hJ hJP hpJ)
+      e f g hp.1 (C.subset_singularSupport_of_joint_subset_wall hJ hJP hp.2)
   · exact fun Q hQ hmeet => hinc Q hQ (hmeet.mono (inter_subset_inter_left _ hsub))
 
 end TauCeti.FinitePolyhedralComplex

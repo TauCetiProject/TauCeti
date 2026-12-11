@@ -11,6 +11,7 @@ public import TauCeti.LinearAlgebra.AffineSpace.Simplex.Conormal
 import TauCeti.LinearAlgebra.AffineSpace.Triangle.Basic
 import TauCeti.Analysis.Convex.OpenSimplex
 import TauCeti.Data.Fin.Tuple.Basic
+import TauCeti.Geometry.ScatteringDiagram.WallSubcomplex
 
 /-!
 # Small meridians of polyhedral complexes
@@ -76,29 +77,8 @@ variable {N V : Type*} [AddCommGroup N] [NormedAddCommGroup V] [NormedSpace ℝ 
 /-- The singular support of the wall family lies in the codimension-at-least-two skeleton. -/
 theorem singularSupport_walls_subset_support_codimensionGE (C : FinitePolyhedralComplex h) :
     singularSupport (fun W : C.walls => (W : Set V)) ⊆ (C.codimensionGE 2).support := by
-  intro x hx
-  have lower {W F : Set V} (hW : W ∈ C.walls) (hF : F ∈ C.cells) (hFW : F ⊆ W)
-      (hne : F ≠ W) : F ∈ (C.codimensionGE 2).cells := by
-    obtain ⟨hWC, hd⟩ := mem_cellsOfCodimension.mp hW
-    have hlt : Module.finrank ℝ (affineSpan ℝ F).direction <
-        Module.finrank ℝ (affineSpan ℝ W).direction :=
-      lt_of_not_ge (fun hle => hne (C.eq_of_subset_of_finrank_direction_le hF hWC hFW hle))
-    exact mem_cells_codimensionGE.mpr ⟨hF, by omega⟩
-  rcases mem_singularSupport.mp hx with ⟨W, hxW⟩ | ⟨W, U, hdir, hxW, hxU⟩
-  · have hWC := (mem_cellsOfCodimension.mp W.property).1
-    obtain ⟨F, hF, hxF, hne⟩ :=
-      (C.isConvexPolyhedron hWC).exists_isExposed_ne_of_mem_intrinsicFrontier hxW
-    have hFC := C.face_closed _ hWC F ⟨⟨x, hxF⟩, hF⟩
-    exact subset_support (lower W.property hFC hF.subset hne) hxF
-  · obtain ⟨hWC, hdW⟩ := mem_cellsOfCodimension.mp W.property
-    obtain ⟨hUC, hdU⟩ := mem_cellsOfCodimension.mp U.property
-    have hIC := C.inter_mem_cells hWC hUC ⟨x, hxW, hxU⟩
-    have hne : (W : Set V) ∩ U ≠ W := by
-      intro he
-      have hWU :=
-        C.eq_of_subset_of_finrank_direction_le hWC hUC (Set.inter_eq_left.mp he) (by omega)
-      exact hdir (congrArg (fun S : Set V => (affineSpan ℝ S).direction) hWU)
-    exact subset_support (lower W.property hIC inter_subset_left hne) ⟨hxW, hxU⟩
+  rw [C.singularSupport_walls_eq_support_codimensionGE_wallSubcomplex, C.wallSubcomplex_def]
+  exact ((C.generatedSubcomplex_isSubcomplex _).codimensionGE 2).isWeakRefinement.support_subset
 
 /-- The relative interior of a wall of a complex avoids singular support. -/
 theorem notMem_singularSupport_of_mem_intrinsicInterior_wall (C : FinitePolyhedralComplex h)
@@ -132,7 +112,8 @@ theorem IsJointMeridian.conormal_apply_ne_zero {J : C.joints} {a b c : V}
 
 /-- For a prescribed conormal orientation, a joint has arbitrarily small positively oriented
 isolating triangles with admissible boundary in any complementary plane. -/
-theorem exists_positive_isolating_joint_loop (C : FinitePolyhedralComplex h) {J : Set V}
+theorem exists_positive_isolating_joint_triangle_with_admissible_boundary
+    (C : FinitePolyhedralComplex h) {J : Set V}
     (hJ : J ∈ C.joints) {p : V} (hp : p ∈ intrinsicInterior ℝ J) {T : Submodule ℝ V}
     (hT : IsCompl (affineSpan ℝ J).direction T)
     (o : Module.Ray ℝ (V [⋀^Fin 2]→ₗ[ℝ] ℝ)) (ho : o.IsConormal (affineSpan ℝ J).direction)
