@@ -75,29 +75,6 @@ private noncomputable def specializeChart
       rw [RingHom.toFun_eq_coe, Seed.specializeChart_algebraMap,
         Algebra.compHom_algebraMap_apply, RingHom.algebraMap_toAlgebra] }
 
-omit [DecidableEq K] in
-private theorem specializeChart_apply
-    (s : Seed (CoefficientSystem.trivial C) row 1 B) (r : K → ℕ)
-    (hdeg : ∀ k, (s.state.polynomial k).degree = r k)
-    (S : Set {i : I // i ∉ Set.range row})
-    (x : (seedOf s.state r hdeg).chartAlgebra S) :
-    specializeChart s r hdeg S x =
-      s.laurentChart (AddMonoidAlgebra.mapRingHom (I →₀ ℤ) (specialize s.state.polynomial hdeg)
-        ((seedOf s.state r hdeg).laurentChartExpansion S x)) :=
-  Seed.specializeChart_apply _ _ _ _ _
-
-omit [DecidableEq K] in
-private theorem specializeChart_inv_frozen
-    (s : Seed (CoefficientSystem.trivial C) row 1 B) (r : K → ℕ)
-    (hdeg : ∀ k, (s.state.polynomial k).degree = r k)
-    (S : Set {i : I // i ∉ Set.range row}) (j : I)
-    (hj : (↑((seedOf s.state r hdeg).chart.monomial (Finsupp.single j 1))⁻¹ :
-        FractionRing (LaurentRing (UniversalCoefficientRing r) I)) ∈
-        (seedOf s.state r hdeg).chartAlgebra S) :
-    specializeChart s r hdeg S ⟨_, hj⟩ =
-      (((s.chart.monomial (Finsupp.single j 1))⁻¹ : Bˣ) : B) :=
-  Seed.specializeChart_inv_coordinate _ _ _ _ j hj
-
 private noncomputable def specializeClusterAlgebraAmbient
     (s : Seed (CoefficientSystem.trivial C) row 1 B) (r : K → ℕ)
     (hdeg : ∀ k, (s.state.polynomial k).degree = r k)
@@ -189,8 +166,8 @@ theorem val_specializeClusterAlgebraToChart
           ⟨x.val, (seedOf s.state r hdeg).clusterAlgebra_le_chartAlgebra_of_commRing S
             x.property⟩)) := by
   obtain ⟨x, hx⟩ := x
-  rw [val_specializeClusterAlgebraToChart_eq_specializeChart, specializeChart_apply,
-    Subalgebra.inclusion_mk]
+  rw [val_specializeClusterAlgebraToChart_eq_specializeChart, Subalgebra.inclusion_mk]
+  exact Seed.specializeChart_apply _ _ _ _ _
 
 /-- Taking the Laurent chart expansion of a specialized element equals applying the coefficientwise
 specialization homomorphism to its universal Laurent chart expansion. -/
@@ -256,7 +233,7 @@ theorem specializeClusterAlgebraToChart_inv_frozen
         s.inv_frozen_mem_chartAlgebra S j hj⟩ := by
   apply Subtype.ext
   rw [val_specializeClusterAlgebraToChart_eq_specializeChart]
-  exact specializeChart_inv_frozen s r hdeg S j.val _
+  exact Seed.specializeChart_inv_coordinate _ _ _ _ j.val _
 
 /-- For a classical scalar-coefficient seed admitting all finite mutation words, coefficient
 specialization defines an algebra homomorphism into `s.clusterAlgebra S` over the universal
@@ -279,7 +256,7 @@ noncomputable def specializeClusterAlgebra
   f.codRestrict ((s.clusterAlgebra S).restrictScalars (UniversalCoefficientRing r)) fun x ↦ by
     rw [Subalgebra.mem_restrictScalars]
     refine s₀.clusterAlgebra_ringHom_mem_clusterAlgebra_of_words s S f.toRingHom
-      (fun {w _} _ ↦ hwords w) (fun a ↦ ?_) (fun hw ht i ↦ ?_) (fun j hj ↦ ?_) x
+      (fun {w _} _ ↦ hwords w) (fun a ↦ ?_) (fun hw ht i ↦ ?_) x
     · simpa only [AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom, AlgHom.commutes,
         Algebra.compHom_algebraMap_apply, RingHom.algebraMap_toAlgebra,
         Subalgebra.mem_toSubsemiring] using
@@ -288,10 +265,6 @@ noncomputable def specializeClusterAlgebra
       rw [specializeClusterAlgebraAmbient_apply,
         ← val_specializeClusterAlgebraToChart_eq_specializeChart]
       exact congrArg Subtype.val (specializeClusterAlgebraToChart_coordinate s r hdeg S hw ht i)
-    · simp only [f, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom]
-      rw [specializeClusterAlgebraAmbient_apply,
-        ← val_specializeClusterAlgebraToChart_eq_specializeChart]
-      exact congrArg Subtype.val (specializeClusterAlgebraToChart_inv_frozen s r hdeg S hj)
 
 /-- Evaluating `specializeClusterAlgebra` in `B` agrees with `specializeClusterAlgebraToChart`. -/
 @[simp]
@@ -536,8 +509,6 @@ theorem baseChangeSpecializeClusterAlgebra_surjective
       ⟨s₀, admissible_seed s.state.exchange _ _⟩ w⟩)
     (fun hw₀ hw i ↦ congrArg Subtype.val
       (baseChangeSpecializeClusterAlgebra_one_tmul_coordinate s r hdeg hwords S hw₀ hw i))
-    (fun j hj ↦ congrArg Subtype.val
-      (baseChangeSpecializeClusterAlgebra_one_tmul_inv_frozen s r hdeg hwords S hj))
 
 end BaseChange
 

@@ -43,8 +43,8 @@ example (P : Type*) [CoefficientSemifield P] (y : Unit → P) :
   have hmul : B.normalizedLaurent y [()] () =
       (B.normalizedLaurent y [()] () * LaurentRing.X ()) *
         AddMonoidAlgebra.single (-Finsupp.single () (1 : ℤ)) (1 : MonoidAlgebra ℤ P) := by
-    rw [mul_assoc, LaurentRing.X_def, AddMonoidAlgebra.single_mul_single, add_neg_cancel,
-      one_mul, ← AddMonoidAlgebra.one_def, mul_one]
+    simpa only [LaurentRing.val_unitX, LaurentRing.val_inv_unitX, Finsupp.single_neg] using
+      (Units.mul_inv_cancel_right (B.normalizedLaurent y [()] ()) (LaurentRing.unitX ())).symm
   rw [hmul, hex]
   simp only [Algebra.smul_def, add_mul, mul_add, mul_one]
   simp [AddMonoidAlgebra.single_mul_single]

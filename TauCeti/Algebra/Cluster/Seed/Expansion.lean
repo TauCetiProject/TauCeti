@@ -20,7 +20,8 @@ must be inverted. The representative of a one-step replacement is the exchange s
 At parameter one, `laurentChartExpansion` takes values in the ordinary Laurent ring.
 A Laurent polynomial evaluates into the chart exactly when every supported monomial has
 nonnegative exponents outside the mutable variables and the selected frozen variables.
-`specializeChart` transports elements of a chart algebra along a coefficient ring homomorphism.
+`specializeChart` transports elements of a chart algebra along a coefficient ring homomorphism,
+compatibly with composition of coefficient maps.
 -/
 
 public section
@@ -301,8 +302,9 @@ theorem specializeChart_inv_coordinate (ψ : R →+* R') (s : Seed c row 1 B) (t
     (hi : (↑((s.chart.monomial (Finsupp.single i 1))⁻¹) : B) ∈ s.chartAlgebra S) :
     specializeChart ψ s t S ⟨_, hi⟩ =
       (((t.chart.monomial (Finsupp.single i 1))⁻¹ : Dˣ) : D) := by
-  rw [specializeChart_apply, laurentChartExpansion_inv_coordinate, mapRingHom_val_inv_unitX,
-    laurentChart_inv_unitX]
+  rw [specializeChart_apply, laurentChartExpansion_inv_coordinate]
+  simpa only [LaurentRing.val_inv_unitX, AddMonoidAlgebra.mapRingHom_single, map_one] using
+    t.laurentChart_inv_unitX i
 
 /-- `specializeChart` maps `s.chartAlgebra S` into `t.chartAlgebra S`. -/
 theorem specializeChart_mem_chartAlgebra (ψ : R →+* R') (s : Seed c row 1 B) (t : Seed c' row 1 D)
@@ -319,7 +321,18 @@ theorem laurentChartExpansion_specializeChart (ψ : R →+* R') (s : Seed c row 
     t.laurentChartExpansion S
         ⟨specializeChart ψ s t S x, specializeChart_mem_chartAlgebra ψ s t S x⟩ =
       AddMonoidAlgebra.mapRingHom (I →₀ ℤ) ψ (s.laurentChartExpansion S x) :=
-  (t.laurentChartExpansion_eq_iff S).2 rfl
+  (t.laurentChartExpansion_eq_iff S).2 (specializeChart_apply ψ s t S x).symm
+
+/-- Specializing along `ψ` and then along `χ` is specializing along `χ.comp ψ`. -/
+theorem specializeChart_specializeChart {𝕂'' R'' D' : Type*} [CommMonoidWithZero 𝕂'']
+    [CommSemiring R''] [Semiring D'] [Algebra R'' D'] {c'' : CoefficientSystem 𝕂'' R''}
+    (ψ : R →+* R') (χ : R' →+* R'') (s : Seed c row 1 B) (t : Seed c' row 1 D)
+    (u : Seed c'' row 1 D') (S : Set {i : I // i ∉ Set.range row}) (x : s.chartAlgebra S) :
+    specializeChart χ t u S
+        ⟨specializeChart ψ s t S x, specializeChart_mem_chartAlgebra ψ s t S x⟩ =
+      specializeChart (χ.comp ψ) s u S x := by
+  rw [specializeChart_apply, laurentChartExpansion_specializeChart, specializeChart_apply,
+    AddMonoidAlgebra.mapRingHom_comp, RingHom.comp_apply]
 
 end SpecializeChart
 

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Cluster.Seed.Classical
 public import TauCeti.Algebra.Cluster.Seed.Separation
+public import TauCeti.Algebra.Cluster.Seed.Specialization.Semifield.Transport
 
 /-!
 # Laurent expansions over arbitrary coefficient semifields
@@ -15,12 +16,6 @@ Let `P` be a coefficient semifield and `sP` a normalized binomial seed over the 
 with initial data `(B, y)` in a semiring ambient algebra. By
 `Seed.clusterAlgebra_le_chartAlgebra_of_commRing`, `sP.clusterAlgebra S` lies in `sP.chartAlgebra S`
 for arbitrary frozen rows.
-
-*Coefficient transport.* For a ring homomorphism `ψ : ℤ[P] →+* C'` realizing a
-coefficient-semifield homomorphism `σ` through `φ' : Q' →* C'ˣ`, and a seed `sG` with normalized
-binomial state `(B, σ ∘ y)`, `Seed.specializeClusterAlgebraAmbient` sends every coordinate reached
-along a mutation word `w` to the coordinate of `sG` reached along `w`
-(`Seed.IsMutationWord.specializeClusterAlgebraAmbient_coordinate_ofNormalizedBinomials`).
 
 *Formal representatives.* For seeds *without frozen variables*
 (`row = Function.Embedding.refl K`), the formal normalized Laurent polynomial
@@ -53,6 +48,27 @@ open CoefficientSemifield
 
 namespace Seed
 
+section CanonicalSeed
+
+variable {P K : Type*} [CoefficientSemifield P] [Fintype K] [DecidableEq K]
+
+/-- The canonical generating seed `Seed.ofTotalQuotient` of the normalized binomial data `(B, y)`
+over `ℤ[P]` without frozen variables, with its initial state. -/
+private theorem exists_isGenerating_ofTotalQuotient_ofNormalizedBinomials
+    (B : ExchangeMatrix (Function.Embedding.refl K)) (y : K → P) :
+    ∃ s₀ : Seed (CoefficientSystem.ofCoefficientSemifield (MonoidAlgebra.of ℤ P).toHomUnits)
+        (Function.Embedding.refl K) 1 (TotalQuotient (LaurentRing (MonoidAlgebra ℤ P) K)),
+      s₀.IsGenerating ∧ s₀.state = ExchangeData.ofNormalizedBinomials B y :=
+  ⟨Seed.ofTotalQuotient
+      (c := CoefficientSystem.ofCoefficientSemifield (MonoidAlgebra.of ℤ P).toHomUnits)
+      _ (ExchangeData.isNormalized_ofNormalizedBinomials _ _ _),
+    Seed.isGenerating_ofTotalQuotient
+      (c := CoefficientSystem.ofCoefficientSemifield (MonoidAlgebra.of ℤ P).toHomUnits)
+      _ (ExchangeData.isNormalized_ofNormalizedBinomials _ _ _),
+    Seed.ofTotalQuotient_state _ _⟩
+
+end CanonicalSeed
+
 section Generating
 
 variable {P K F : Type*} [CoefficientSemifield P] [Fintype K] [DecidableEq K]
@@ -81,51 +97,6 @@ private theorem laurentChart_normalizedLaurent_of_isGenerating
 
 end Generating
 
-section Transport
-
-variable {P Q' I K F C' G : Type*} [CoefficientSemifield P] [CoefficientSemifield Q']
-  [Fintype I] [DecidableEq I] [DecidableEq K] {row : K ↪ I}
-  [Semiring F] [Algebra (MonoidAlgebra ℤ P) F]
-  [CommSemiring C'] [Semiring G] [Algebra C' G]
-  (σ : CoefficientSemifieldHom P Q') (φ' : Q' →* C'ˣ) (ψ : MonoidAlgebra ℤ P →+* C')
-  (hψ : ∀ p : P, ψ (MonoidAlgebra.of ℤ P p) = (φ' (σ p) : C'))
-
-include hψ in
-/-- **Coefficient transport of coordinates.** Let `sP` over `ℤ[P]` have normalized binomial state
-`(B, y)`, let `ψ : ℤ[P] →+* C'` send each `p : P` to `φ' (σ p)`, and let `sG` be a seed for the
-realization `φ'` with normalized binomial state `(B, σ ∘ y)`. Along matching mutation words,
-`specializeClusterAlgebraAmbient` sends each coordinate of `sP` to the corresponding coordinate
-of `sG`. -/
-theorem IsMutationWord.specializeClusterAlgebraAmbient_coordinate_ofNormalizedBinomials
-    {B : ExchangeMatrix row} {y : K → P}
-    {sP : Seed (CoefficientSystem.ofCoefficientSemifield (MonoidAlgebra.of ℤ P).toHomUnits)
-      row 1 F}
-    {sG : Seed (CoefficientSystem.ofCoefficientSemifield φ') row 1 G}
-    (hstateP : sP.state = ExchangeData.ofNormalizedBinomials B y)
-    (hstateG : sG.state = ExchangeData.ofNormalizedBinomials B (σ ∘ y))
-    (S : Set {i : I // i ∉ Set.range row})
-    {w : List K} {tP : Seed _ row 1 F} {tG : Seed _ row 1 G}
-    (hwP : sP.IsMutationWord w tP) (hwG : sG.IsMutationWord w tG) (j : I) :
-    specializeClusterAlgebraAmbient ψ sP sG S
-        (sP.clusterAlgebra_le_chartAlgebra_of_commRing S)
-        ⟨tP.chart.monomial (Finsupp.single j 1),
-          coordinate_mem_clusterAlgebra hwP.reachable S j⟩ =
-      (tG.chart.monomial (Finsupp.single j 1) : G) := by
-  have hscalar : ψ.toMonoidWithZeroHom.comp
-      (CoefficientSystem.ofCoefficientSemifield (MonoidAlgebra.of ℤ P).toHomUnits).toScalar =
-      (CoefficientSystem.ofCoefficientSemifield φ').toScalar.comp
-        σ.withZeroMap.toMonoidWithZeroHom := by
-    refine MonoidWithZeroHom.ext fun x ↦ ?_
-    induction x using WithZero.recZeroCoe with
-    | zero => simp
-    | coe p => simpa [CoefficientSystem.ofSemifield_toScalar] using hψ p
-  refine hwP.specializeClusterAlgebraAmbient_coordinate ψ σ.withZeroMap.toMonoidWithZeroHom
-    hscalar (fun hw₁ hw₂ ↦ ?_) S (sP.clusterAlgebra_le_chartAlgebra_of_commRing S) hwG j
-  rw [hw₁.state_eq_ofNormalizedBinomials_principal hstateP,
-    hw₂.state_eq_ofNormalizedBinomials_map σ hstateG, ExchangeData.map_ofNormalizedBinomials]
-
-end Transport
-
 section NoFrozen
 
 variable {P K C E : Type*} [CoefficientSemifield P] [Fintype K] [DecidableEq K]
@@ -144,16 +115,7 @@ theorem IsMutationWord.laurentChart_mapRingHom_normalizedLaurent
         (MonoidAlgebra.lift ℤ C P ((Units.coeHom C).comp φ)).toRingHom
         (B.normalizedLaurent y w j)) =
       (t.chart.monomial (Finsupp.single j 1) : E) := by
-  let d := ExchangeData.ofNormalizedBinomials B y
-  let s₀ : Seed (CoefficientSystem.ofCoefficientSemifield (MonoidAlgebra.of ℤ P).toHomUnits)
-      (Function.Embedding.refl K) 1 (TotalQuotient (LaurentRing (MonoidAlgebra ℤ P) K)) :=
-    Seed.ofTotalQuotient
-      (c := CoefficientSystem.ofCoefficientSemifield (MonoidAlgebra.of ℤ P).toHomUnits)
-      d (ExchangeData.isNormalized_ofNormalizedBinomials _ _ _)
-  have hs₀ : s₀.IsGenerating := Seed.isGenerating_ofTotalQuotient
-    (c := CoefficientSystem.ofCoefficientSemifield (MonoidAlgebra.of ℤ P).toHomUnits)
-    d (ExchangeData.isNormalized_ofNormalizedBinomials _ _ _)
-  have hstate₀ : s₀.state = d := Seed.ofTotalQuotient_state _ _
+  obtain ⟨s₀, hs₀, hstate₀⟩ := exists_isGenerating_ofTotalQuotient_ofNormalizedBinomials B y
   obtain ⟨_, hw₀⟩ :=
     (@Seed.IsGenerating.exists_isMutationWord_ofCoefficientSemifield
       P K K (TotalQuotient (LaurentRing (MonoidAlgebra ℤ P) K)) _ _ _
@@ -255,16 +217,8 @@ theorem normalizedLaurent_append_singleton_mul
               B.normalizedLaurent y w i.val ^ ((B.mutationWord w).matrix i.val k)⁺.toNat +
           ∏ i : {i : K // i ≠ k},
             B.normalizedLaurent y w i.val ^ ((B.mutationWord w).matrix i.val k)⁻.toNat) := by
-  let d := ExchangeData.ofNormalizedBinomials B y
-  let s₀ : Seed (CoefficientSystem.ofCoefficientSemifield (MonoidAlgebra.of ℤ P).toHomUnits)
-      (Function.Embedding.refl K) 1 (TotalQuotient (LaurentRing (MonoidAlgebra ℤ P) K)) :=
-    Seed.ofTotalQuotient
-      (c := CoefficientSystem.ofCoefficientSemifield (MonoidAlgebra.of ℤ P).toHomUnits)
-      d (ExchangeData.isNormalized_ofNormalizedBinomials _ _ _)
-  have hs₀ : s₀.IsGenerating := Seed.isGenerating_ofTotalQuotient
-    (c := CoefficientSystem.ofCoefficientSemifield (MonoidAlgebra.of ℤ P).toHomUnits)
-    d (ExchangeData.isNormalized_ofNormalizedBinomials _ _ _)
-  have hstate : s₀.state = d := Seed.ofTotalQuotient_state _ _
+  obtain ⟨s₀, hs₀, hstate⟩ :=
+    Seed.exists_isGenerating_ofTotalQuotient_ofNormalizedBinomials B y
   let htot := Seed.isTotal_isGenerating_ofCoefficientSemifield (P := P) (I := K) (K := K)
     (row := Function.Embedding.refl K)
     (F := TotalQuotient (LaurentRing (MonoidAlgebra ℤ P) K))

@@ -169,9 +169,6 @@ theorem baseChangeClusterAlgebraOfRealization_surjective
     (fun {w _} _ ↦ hsP.exists_isMutationWord_ofCoefficientSemifield w)
     (fun hwP hwC i ↦ val_baseChangeClusterAlgebraOfRealization_one_tmul_coordinate φ hφ sP sC
       hstateP hsC haC hstateC S hwP hwC i)
-    (fun j hj ↦ by
-      rw [baseChangeClusterAlgebraOfRealization_tmul, one_smul,
-        val_clusterAlgebraHomOfRealization_inv_frozen φ sP sC hstateP hsC haC hstateC S hj])
 
 end BaseChangeSurjective
 

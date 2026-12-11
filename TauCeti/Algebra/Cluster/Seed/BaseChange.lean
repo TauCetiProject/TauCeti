@@ -56,8 +56,8 @@ theorem clusterAlgebra_baseChange_ext (s : Seed c row u B)
 
 /-- A `C`-algebra homomorphism out of a base-changed cluster algebra `C ⊗[R] s.clusterAlgebra S`
 into `t.clusterAlgebra S` is surjective once every mutation word from `t` exists from `s` and the
-images of pure tensors `1 ⊗ₜ x` hit all coordinates along matching words and selected frozen
-inverses. -/
+images of pure tensors `1 ⊗ₜ x` hit all coordinates along matching words; the selected frozen
+inverses are then hit as well. -/
 theorem clusterAlgebra_baseChange_surjective_of_words
     {𝕂' : Type*} [CommMonoidWithZero 𝕂'] {c' : CoefficientSystem 𝕂' C} {u' : Cˣ}
     (s : Seed c row u B) (t : Seed c' row u' D) (S : Set {i : I // i ∉ Set.range row})
@@ -68,16 +68,22 @@ theorem clusterAlgebra_baseChange_surjective_of_words
       (hw_s : s.IsMutationWord w s') (_hw_t : t.IsMutationWord w t') (i : I),
       (f (1 ⊗ₜ ⟨(s'.chart.monomial (Finsupp.single i 1) : B),
         coordinate_mem_clusterAlgebra hw_s.reachable S i⟩) : D) =
-        (t'.chart.monomial (Finsupp.single i 1) : D))
-    (hinv : ∀ j (hj : j ∈ S),
-      (f (1 ⊗ₜ ⟨_, s.inv_frozen_mem_clusterAlgebra S hj⟩) : D) =
-        (((t.chart.monomial (Finsupp.single j.val 1))⁻¹ : Dˣ) : D)) :
+        (t'.chart.monomial (Finsupp.single i 1) : D)) :
     Function.Surjective f := by
+  -- The ambient value of `f (1 ⊗ₜ x)`, as a ring homomorphism out of `s.clusterAlgebra S`.
+  let g : s.clusterAlgebra S →+* D := ((t.clusterAlgebra S).val.toRingHom.comp f.toRingHom).comp
+    (Algebra.TensorProduct.includeRight (R := R) (A := C)).toRingHom
+  have hg (x : s.clusterAlgebra S) : g x = (f (1 ⊗ₜ x) : D) := by
+    simp only [g, RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
+      Algebra.TensorProduct.includeRight_apply, Subalgebra.coe_val]
   refine t.clusterAlgebra_algHom_surjective_of_generators S f (fun t' ht' k ↦ ?_)
     (fun j ↦ ⟨1 ⊗ₜ _, Subtype.ext (hcoord (.nil s) (.nil t) j.val)⟩)
-    (fun j hj ↦ ⟨1 ⊗ₜ _, Subtype.ext (hinv j hj)⟩)
-  obtain ⟨w, hw_t⟩ := reachable_iff_exists_isMutationWord.mp ht'
-  obtain ⟨s', hw_s⟩ := hword hw_t
-  exact ⟨1 ⊗ₜ _, Subtype.ext (hcoord hw_s hw_t (row k))⟩
+    (fun j hj ↦ ⟨1 ⊗ₜ ⟨_, s.inv_frozen_mem_clusterAlgebra S hj⟩, Subtype.ext ?_⟩)
+  · obtain ⟨w, hw_t⟩ := reachable_iff_exists_isMutationWord.mp ht'
+    obtain ⟨s', hw_s⟩ := hword hw_t
+    exact ⟨1 ⊗ₜ _, Subtype.ext (hcoord hw_s hw_t (row k))⟩
+  · rw [← hg]
+    exact s.clusterAlgebra_ringHom_inv_frozen_eq S g hj _
+      ((hg _).trans (hcoord (.nil s) (.nil t) j.val))
 
 end TauCeti.Seed
