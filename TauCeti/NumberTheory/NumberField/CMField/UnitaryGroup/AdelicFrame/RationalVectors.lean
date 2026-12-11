@@ -260,7 +260,7 @@ theorem denseRange_snd_rationalVectors :
   convert h using 1
   funext γ
   simp only [Function.comp_apply, rationalVectors_apply]
-  rfl
+  exact congrArg _ (funext fun i ↦ by rw [Function.comp_apply, Pi.map_apply])
 
 end FramedHermitianSpace
 

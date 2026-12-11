@@ -109,6 +109,12 @@ theorem entireTheta_apply (θ : W.spaceOfData s →L[ℂ] ℂ) (f : W.spaceOfDat
       θ (W.dataHeisenbergRep s (W.realVec y) f) * cexp ((∑ p, (‖y p‖ : ℂ) ^ 2) / 2) :=
   (rfl)
 
+omit [NumberField E] [IsCMField E] [Fintype n] [DecidableEq n] in
+/-- For signs all `+1`, the holomorphic coordinates are the complex conjugates. -/
+private theorem holomorphicCoord_one (x : InfinitePlace E × n → ℂ) (p : InfinitePlace E × n) :
+    Fock.holomorphicCoord (Fock.blockSign (InfinitePlace E) (1 : n → ℤˣ)) x p = conj (x p) :=
+  Fock.holomorphicCoord_apply_of_eq_one rfl
+
 /-- **The integral formula for the entire theta function**: for signs all `+1` and
 `pr_∞ f = f`, `Θ(y) = ∫ exp(Σ_p y_p conj w_p) e(w) θ(ϱ(realVec w) f) dμ_∞(w)`. -/
 theorem entireTheta_eq_integral (θ : W.spaceOfData (1 : n → ℤˣ) →L[ℂ] ℂ)
@@ -123,11 +129,8 @@ theorem entireTheta_eq_integral (θ : W.spaceOfData (1 : n → ℤˣ) →L[ℂ] 
   rw [entireTheta_apply, h, projReal_apply, ← realIntegrated_heisenbergRep,
     map_realIntegrated_eq_integral_realVec, ← integral_mul_const]
   refine integral_congr_ae (.of_forall fun w ↦ ?_)
-  have hζ (x : InfinitePlace E × n → ℂ) (p : InfinitePlace E × n) :
-      Fock.holomorphicCoord (Fock.blockSign (InfinitePlace E) (1 : n → ℤˣ)) x p = conj (x p) :=
-    Fock.holomorphicCoord_apply_of_eq_one rfl
   simp only [ReproducingModel.heisenbergRep_apply, ReproducingModel.vacuum_apply, smul_eq_mul,
-    Fock.heisenbergDatum_mul_gaussian, hζ, conj_conj]
+    Fock.heisenbergDatum_mul_gaussian, holomorphicCoord_one, conj_conj]
   linear_combination (cexp (∑ p, y p * conj (w p)) * Fock.gaussian (InfinitePlace E × n) w *
     θ (W.dataHeisenbergRep 1 (W.realVec w) f)) * Fock.cexp_mul_gaussian y
 
@@ -141,13 +144,8 @@ private theorem norm_entireTheta_integrand_le (θ : W.spaceOfData s →L[ℂ] �
       ‖θ‖ * ‖f‖ * (Real.exp (Fintype.card (InfinitePlace E × n) * (‖y₀‖ + 1) * ‖w‖) *
         ‖Fock.gaussian (InfinitePlace E × n) w‖) := by
   have hy' : ‖y‖ ≤ ‖y₀‖ + 1 := (norm_lt_of_mem_ball hy).le
-  have hsum : ‖∑ p, y p * conj (w p)‖ ≤ Fintype.card (InfinitePlace E × n) * ‖y‖ * ‖w‖ :=
-    calc ‖∑ p, y p * conj (w p)‖ ≤ ∑ _p : InfinitePlace E × n, ‖y‖ * ‖w‖ :=
-          (norm_sum_le _ _).trans (Finset.sum_le_sum fun p _ ↦ by
-            rw [norm_mul, RCLike.norm_conj]
-            exact mul_le_mul (norm_le_pi_norm y p) (norm_le_pi_norm w p) (norm_nonneg _)
-              (norm_nonneg _))
-      _ = _ := by rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, mul_assoc]
+  have hsum := Fock.norm_phase_le (ε := Fock.blockSign (InfinitePlace E) (1 : n → ℤˣ)) y w
+  simp only [holomorphicCoord_one, conj_conj] at hsum
   have hθf : ‖θ (W.dataHeisenbergRep s (W.realVec w) f)‖ ≤ ‖θ‖ * ‖f‖ :=
     (θ.le_opNorm _).trans_eq (by rw [HeisenbergDatum.Representation.norm_apply])
   rw [norm_mul, norm_mul, Complex.norm_exp, mul_comm]
