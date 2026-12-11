@@ -125,6 +125,34 @@ private theorem productGen_left (v : V) : productGen R P q (l v) = iL (ι R v) :
 private theorem productGen_right (w : W) : productGen R P q (r w) = iR (ι P w) := by
   simp [productGen, rightGenerator_apply, linearRight_tmul]
 
+omit [SMulCommClass A Aᵐᵒᵖ V] [SMulCommClass B Bᵐᵒᵖ W] in
+private theorem map_fourBlocks_symm_crossing {H : Type*} [AddCommMonoid H] [Module k H]
+    (evaluate : BalancedTensorProduct k C G G →ₗ[k] H)
+    (crossing : ∀ v w, evaluate (tmul k C (r w) (l v)) = q • evaluate (tmul k C (l v) (r w)))
+    (z : V ⊗[k] W) :
+    evaluate ((D).symm ((0, 0), (z, 0))) = q • evaluate ((D).symm ((0, z), (0, 0))) := by
+  let forwardBlock : V ⊗[k] W →ₗ[k] _ :=
+    (D).symm.toLinearMap.comp ((LinearMap.inl k _ _).comp (LinearMap.inr k _ _))
+  let reverseBlock : V ⊗[k] W →ₗ[k] _ :=
+    (D).symm.toLinearMap.comp ((LinearMap.inr k _ _).comp (LinearMap.inl k _ _))
+  have h : evaluate.comp reverseBlock = q • evaluate.comp forwardBlock := by
+    apply TensorProduct.ext'
+    intro v w
+    simpa only [reverseBlock, forwardBlock, LinearMap.smul_apply, LinearMap.comp_apply,
+      LinearEquiv.coe_toLinearMap, LinearMap.inl_apply, LinearMap.inr_apply, Prod.zero_eq_mk,
+      fourBlocks_symm_right_left, fourBlocks_symm_left_right] using crossing v w
+  simpa only [reverseBlock, forwardBlock, LinearMap.smul_apply, LinearMap.comp_apply,
+    LinearEquiv.coe_toLinearMap, LinearMap.inl_apply, LinearMap.inr_apply, Prod.zero_eq_mk] using
+    LinearMap.congr_fun h z
+
+private theorem productGen_eval₂_crossing (v : V) (w : W) :
+    eval₂ (productBase R P q) (productGen R P q) (productGen_smul R P q)
+      (productGen_op_smul R P q) (tmul k C (r w) (l v)) =
+    q • eval₂ (productBase R P q) (productGen R P q) (productGen_smul R P q)
+      (productGen_op_smul R P q) (tmul k C (l v) (r w)) := by
+  rw [eval₂_tmul, eval₂_tmul, productGen_left, productGen_right]
+  exact lengthProduct_generator_mul R P q v w
+
 private def toLengthProduct : RelativeQuadraticAlgebra Q →ₐ[k] Z := by
   apply lift Q (productBase R P q) (productGen R P q) (productGen_smul R P q)
     (productGen_op_smul R P q)
@@ -138,17 +166,8 @@ private def toLengthProduct : RelativeQuadraticAlgebra Q →ₐ[k] Z := by
     rw [eval₂_fourBlocks_symm_right_right (productBase R P q) (productGen R P q)
       (productGen_smul R P q) (productGen_op_smul R P q) (base P) (ι P) (ι_smul P)
       (ι_op_smul P) iR (productGen_right R P q), eval₂_base_ι_eq_zero P hz, map_zero]
-  · intro z
-    induction z using TensorProduct.inductionOn with
-    | tmul v w =>
-      rw [fourBlocks_symm_right_left, fourBlocks_symm_left_right, eval₂_tmul, eval₂_tmul,
-        productGen_left, productGen_right]
-      exact lengthProduct_generator_mul R P q v w
-    | add x y hx hy =>
-      rw [← Prod.mk_zero_add_mk_zero x y, ← Prod.zero_mk_add_zero_mk x y]
-      simp only [Prod.mk_zero_zero]
-      rw [← Prod.zero_mk_add_zero_mk, ← Prod.mk_zero_add_mk_zero]
-      simp only [map_add, smul_add, Prod.zero_eq_mk, hx, hy]
+  · exact map_fourBlocks_symm_crossing q (eval₂ (productBase R P q) (productGen R P q)
+      (productGen_smul R P q) (productGen_op_smul R P q)) (productGen_eval₂_crossing R P q)
 
 private theorem to_base (c : C) :
     toLengthProduct R P q (base Q c) = productBase R P q c := by

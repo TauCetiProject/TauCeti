@@ -215,12 +215,17 @@ theorem eval₂_fourBlocks_symm_left_left
     (z : BalancedTensorProduct k A V V) :
     eval₂ j f hl hr ((D).symm ((z ⊗ₜ[k] (1 : B), 0), (0, 0))) =
       g (eval₂ j' f' hl' hr' z) := by
-  induction z using BalancedTensorProduct.induction_on with
-  | ht x y => simp only [fourBlocks_symm_left_left, eval₂_tmul, hf, map_mul]
-  | ha x y hx hy =>
-    rw [TensorProduct.add_tmul, ← Prod.mk_zero_add_mk_zero, Prod.mk_zero_zero,
-      ← Prod.mk_zero_add_mk_zero]
-    simp only [map_add, Prod.zero_eq_mk, hx, hy]
+  let leftBlock : BalancedTensorProduct k A V V →ₗ[k] _ :=
+    (D).symm.toLinearMap.comp ((LinearMap.inl k _ _).comp ((LinearMap.inl k _ _).comp
+      ((TensorProduct.mk k (BalancedTensorProduct k A V V) B).flip 1)))
+  have h : (eval₂ j f hl hr).comp leftBlock = g.toLinearMap.comp (eval₂ j' f' hl' hr') :=
+    BalancedTensorProduct.hom_ext fun x y ↦ by
+      simp only [leftBlock, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.inl_apply,
+        Prod.zero_eq_mk, LinearMap.flip_apply, TensorProduct.mk_apply, AlgHom.coe_toLinearMap,
+        fourBlocks_symm_left_left, eval₂_tmul, hf, map_mul]
+  simpa only [leftBlock, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.inl_apply,
+    Prod.zero_eq_mk, LinearMap.flip_apply, TensorProduct.mk_apply, AlgHom.coe_toLinearMap] using
+    LinearMap.congr_fun h z
 
 /-- Evaluation on the pure right block is the algebra-map image of the right evaluation
 when the maps agree on right generators. -/
@@ -235,12 +240,16 @@ theorem eval₂_fourBlocks_symm_right_right
     (z : BalancedTensorProduct k B W W) :
     eval₂ j f hl hr ((D).symm ((0, 0), (0, (1 : A) ⊗ₜ[k] z))) =
       g (eval₂ j' f' hl' hr' z) := by
-  induction z using BalancedTensorProduct.induction_on with
-  | ht x y => simp only [fourBlocks_symm_right_right, eval₂_tmul, hf, map_mul]
-  | ha x y hx hy =>
-    rw [TensorProduct.tmul_add, ← Prod.zero_mk_add_zero_mk, Prod.mk_zero_zero,
-      ← Prod.zero_mk_add_zero_mk]
-    simp only [map_add, Prod.zero_eq_mk, hx, hy]
+  let rightBlock : BalancedTensorProduct k B W W →ₗ[k] _ :=
+    (D).symm.toLinearMap.comp ((LinearMap.inr k _ _).comp ((LinearMap.inr k _ _).comp
+      (TensorProduct.mk k A (BalancedTensorProduct k B W W) 1)))
+  have h : (eval₂ j f hl hr).comp rightBlock = g.toLinearMap.comp (eval₂ j' f' hl' hr') :=
+    BalancedTensorProduct.hom_ext fun x y ↦ by
+      simp only [rightBlock, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.inr_apply,
+        Prod.zero_eq_mk, TensorProduct.mk_apply, AlgHom.coe_toLinearMap,
+        fourBlocks_symm_right_right, eval₂_tmul, hf, map_mul]
+  simpa only [rightBlock, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.inr_apply,
+    Prod.zero_eq_mk, TensorProduct.mk_apply, AlgHom.coe_toLinearMap] using LinearMap.congr_fun h z
 
 end Evaluation
 

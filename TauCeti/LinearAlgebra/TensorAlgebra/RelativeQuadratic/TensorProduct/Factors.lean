@@ -41,66 +41,77 @@ variable [CommRing k] [Ring A] [Algebra k A] [Ring B] [Algebra k B]
   [IsScalarTower k B W] [IsScalarTower k Bᵐᵒᵖ W] [SMulCommClass B Bᵐᵒᵖ W]
   (R : Relations k A V) (P : Relations k B W) (q : k)
 
-local notation "D" => fourBlocks k A B V W
 local notation "Q" => productRelations R P q
 
-/-- The left quadratic quotient maps to the combined presentation. -/
-def includeLeftFactor : RelativeQuadraticAlgebra R →ₐ[k] RelativeQuadraticAlgebra Q := by
-  let baseMap := (base Q).comp iA
-  let genMap := (ι Q).comp l
-  have leftAction (a : A) (v : V) : genMap (a • v) = baseMap a * genMap v := by
-    simp only [genMap, baseMap, AlgHom.comp_apply, LinearMap.comp_apply, leftGenerator_smul,
-      ι_smul]
-  have rightAction (a : A) (v : V) : genMap (op a • v) = genMap v * baseMap a := by
-    simp only [genMap, baseMap, AlgHom.comp_apply, LinearMap.comp_apply, leftGenerator_op_smul,
-      ι_op_smul]
-  apply lift R baseMap genMap leftAction rightAction
-  intro z hz
+private theorem leftFactorGenerator_smul (a : A) (v : V) :
+    ((ι Q).comp l) (a • v) = ((base Q).comp iA) a * ((ι Q).comp l) v := by
+  simp only [AlgHom.comp_apply, LinearMap.comp_apply, leftGenerator_smul, ι_smul]
+
+private theorem leftFactorGenerator_op_smul (a : A) (v : V) :
+    ((ι Q).comp l) (op a • v) = ((ι Q).comp l) v * ((base Q).comp iA) a := by
+  simp only [AlgHom.comp_apply, LinearMap.comp_apply, leftGenerator_op_smul, ι_op_smul]
+
+private theorem eval₂_leftFactor_eq_zero (z : BalancedTensorProduct k A V V) (hz : z ∈ R) :
+    eval₂ ((base Q).comp iA) ((ι Q).comp l)
+      (leftFactorGenerator_smul R P q) (leftFactorGenerator_op_smul R P q) z = 0 := by
   simpa only [AlgHom.id_apply] using
     (eval₂_fourBlocks_symm_left_left (base Q) (ι Q) (ι_smul Q) (ι_op_smul Q)
-      baseMap genMap leftAction rightAction (AlgHom.id k _) (fun _ ↦ rfl) z).symm.trans
+      ((base Q).comp iA) ((ι Q).comp l)
+      (leftFactorGenerator_smul R P q) (leftFactorGenerator_op_smul R P q)
+      (AlgHom.id k _) (fun _ ↦ rfl) z).symm.trans
       (eval₂_base_ι_eq_zero Q (left_mem_productRelations R P q hz))
+
+/-- The left quadratic quotient maps to the combined presentation by descending its base
+and generator inclusions with `lift`. -/
+def includeLeftFactor : RelativeQuadraticAlgebra R →ₐ[k] RelativeQuadraticAlgebra Q :=
+  lift R ((base Q).comp iA) ((ι Q).comp l)
+    (leftFactorGenerator_smul R P q) (leftFactorGenerator_op_smul R P q)
+    (eval₂_leftFactor_eq_zero R P q)
 
 /-- The left factor sends each base element to its image in the product base. -/
 @[simp] theorem includeLeftFactor_base (s : A) :
-    includeLeftFactor R P q (base R s) = base Q (iA s) := by
-  unfold includeLeftFactor
-  apply lift_base
+    includeLeftFactor R P q (base R s) = base Q (iA s) :=
+  lift_base R _ _ _ _ _ s
 
 /-- The left factor sends each generator to the left summand of the product generators. -/
 @[simp] theorem includeLeftFactor_ι (v : V) :
-    includeLeftFactor R P q (ι R v) = ι Q (l v) := by
-  unfold includeLeftFactor
-  apply lift_ι
+    includeLeftFactor R P q (ι R v) = ι Q (l v) :=
+  lift_ι R _ _ _ _ _ v
 
-/-- The right quadratic quotient maps to the combined presentation. -/
-def includeRightFactor : RelativeQuadraticAlgebra P →ₐ[k] RelativeQuadraticAlgebra Q := by
-  let baseMap := (base Q).comp iB
-  let genMap := (ι Q).comp r
-  have leftAction (b : B) (w : W) : genMap (b • w) = baseMap b * genMap w := by
-    simp only [genMap, baseMap, AlgHom.comp_apply, LinearMap.comp_apply, rightGenerator_smul,
-      ι_smul]
-  have rightAction (b : B) (w : W) : genMap (op b • w) = genMap w * baseMap b := by
-    simp only [genMap, baseMap, AlgHom.comp_apply, LinearMap.comp_apply, rightGenerator_op_smul,
-      ι_op_smul]
-  apply lift P baseMap genMap leftAction rightAction
-  intro z hz
+private theorem rightFactorGenerator_smul (b : B) (w : W) :
+    ((ι Q).comp r) (b • w) = ((base Q).comp iB) b * ((ι Q).comp r) w := by
+  simp only [AlgHom.comp_apply, LinearMap.comp_apply, rightGenerator_smul, ι_smul]
+
+private theorem rightFactorGenerator_op_smul (b : B) (w : W) :
+    ((ι Q).comp r) (op b • w) = ((ι Q).comp r) w * ((base Q).comp iB) b := by
+  simp only [AlgHom.comp_apply, LinearMap.comp_apply, rightGenerator_op_smul, ι_op_smul]
+
+private theorem eval₂_rightFactor_eq_zero (z : BalancedTensorProduct k B W W) (hz : z ∈ P) :
+    eval₂ ((base Q).comp iB) ((ι Q).comp r)
+      (rightFactorGenerator_smul R P q) (rightFactorGenerator_op_smul R P q) z = 0 := by
   simpa only [AlgHom.id_apply] using
     (eval₂_fourBlocks_symm_right_right (base Q) (ι Q) (ι_smul Q) (ι_op_smul Q)
-      baseMap genMap leftAction rightAction (AlgHom.id k _) (fun _ ↦ rfl) z).symm.trans
+      ((base Q).comp iB) ((ι Q).comp r)
+      (rightFactorGenerator_smul R P q) (rightFactorGenerator_op_smul R P q)
+      (AlgHom.id k _) (fun _ ↦ rfl) z).symm.trans
       (eval₂_base_ι_eq_zero Q (right_mem_productRelations R P q hz))
+
+/-- The right quadratic quotient maps to the combined presentation by descending its base
+and generator inclusions with `lift`. -/
+def includeRightFactor : RelativeQuadraticAlgebra P →ₐ[k] RelativeQuadraticAlgebra Q :=
+  lift P ((base Q).comp iB) ((ι Q).comp r)
+    (rightFactorGenerator_smul R P q) (rightFactorGenerator_op_smul R P q)
+    (eval₂_rightFactor_eq_zero R P q)
 
 /-- The right factor sends each base element to its image in the product base. -/
 @[simp] theorem includeRightFactor_base (s : B) :
-    includeRightFactor R P q (base P s) = base Q (iB s) := by
-  unfold includeRightFactor
-  apply lift_base
+    includeRightFactor R P q (base P s) = base Q (iB s) :=
+  lift_base P _ _ _ _ _ s
 
 /-- The right factor sends each generator to the right summand of the product generators. -/
 @[simp] theorem includeRightFactor_ι (w : W) :
-    includeRightFactor R P q (ι P w) = ι Q (r w) := by
-  unfold includeRightFactor
-  apply lift_ι
+    includeRightFactor R P q (ι P w) = ι Q (r w) :=
+  lift_ι P _ _ _ _ _ w
 
 /-- The length-braided tensor product maps into the quotient by the pure and mixed relations. -/
 def fromLengthProduct : lengthProduct R P q →ₐ[k] RelativeQuadraticAlgebra Q := by
