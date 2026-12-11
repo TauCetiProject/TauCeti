@@ -59,11 +59,8 @@ private theorem eventually_host_level_scale_bounds (P : Parameters) {ε : ℝ} (
     rw [log_pow, Nat.cast_mul, Nat.cast_ofNat]
     exact hlogx.trans hlo
   have hq₂' : P.q₂ s ≤ b := by exact_mod_cast hq₂
-  have hq₂pos : 0 < P.q₂ s := by
-    rw [P.q₂_def]
-    exact pow_pos (Nat.mul_pos P.q₀_pos P.prime_d.pos) _
   exact ⟨by linarith only [hlarge, Real.pi_lt_four, log_le_sub_one_of_pos hb],
-    (Nat.le_of_dvd hq₂pos (P.q₁_mul_d_dvd_q₂ s)).trans hq₂'⟩
+    (Nat.le_of_dvd (P.q₂_pos s) (P.q₁_mul_d_dvd_q₂ s)).trans hq₂'⟩
 
 /-- For sufficiently large `x`, put `W = x^(ε/6)`. If the tower modulus `q₂(s)` satisfies
 its polynomial bound in `x`, the chain length satisfies `2 ≤ m ≤ 2√x`, and the cutoffs satisfy
