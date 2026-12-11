@@ -11,7 +11,6 @@ import TauCeti.Algebra.MvPolynomial.Rename
 import TauCeti.Algebra.MonoidAlgebra.KillCompl
 
 import all TauCeti.RepresentationTheory.KLR.UniversalCoefficients.Basic
-import all TauCeti.RepresentationTheory.KLR.Parameters.Basic
 
 /-!
 # Universal coefficients for filtered quiver Hecke parameters
@@ -69,17 +68,15 @@ def coefficientDegree (a : LowerIndex A) : ℕ :=
     intro a b h
     rcases h with rfl | rfl
     · rfl
-    · simp only [KLR.coefficientDegree, LowerSlot.swap_left, LowerSlot.swap_right,
-        LowerSlot.swap_leftPower, LowerSlot.swap_rightPower]
-      rw [symmetrizer_mul_edgeDegree A a.right a.left, add_comm]) a
+    · simp only [LowerSlot.swap_left, LowerSlot.swap_right, LowerSlot.swap_leftPower,
+        LowerSlot.swap_rightPower]
+      exact (coefficientDegree_symm A a.left a.right a.leftPower a.rightPower).symm) a
 
 /-- The degree formula on an oriented lower-coefficient position. -/
 @[simp]
 theorem coefficientDegree_lowerIndex (a : LowerSlot A) :
     (lowerIndex A a).coefficientDegree =
-      2 * (A.symmetrizer a.left * edgeDegree A a.left a.right -
-        (A.symmetrizer a.left * (a.leftPower : ℕ) +
-          A.symmetrizer a.right * (a.rightPower : ℕ))) := (rfl)
+      KLR.coefficientDegree A a.left a.right a.leftPower a.rightPower := (rfl)
 
 end LowerIndex
 
@@ -130,13 +127,7 @@ theorem coe_unit (a : LeadingIndex A) :
 theorem coe_unit_inv (a : LeadingIndex A) :
     (↑((unit A a)⁻¹) : FilteredCoefficients A) =
       AddMonoidAlgebra.single (Finsupp.single a (-1)) 1 := by
-  -- Units.map computes its inverse by mapping the inverse unit.
-  change project A (↑((UniversalCoefficients.unit A a)⁻¹)) = _
-  unfold UniversalCoefficients.unit
-  rw [← (AddMonoidAlgebra.of (MvPolynomial (LowerIndex A) ℤ)
-    (LeadingIndex A →₀ ℤ)).toHomUnits.map_inv]
-  simp only [MonoidHom.coe_toHomUnits, AddMonoidAlgebra.of_apply]
-  simp [project]
+  simp [unit, Units.coe_map_inv, UniversalCoefficients.coe_unit_inv, project]
 
 /-- The universal lower coefficient at a permitted variable index. -/
 def lowerVar (a : FilteredLowerIndex A) : FilteredCoefficients A :=

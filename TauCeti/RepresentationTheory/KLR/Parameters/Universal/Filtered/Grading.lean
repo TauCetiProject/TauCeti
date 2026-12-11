@@ -41,20 +41,17 @@ theorem universalFiltered_t_inv_mem_grading (i j : I) (h : i ≠ j) :
   exact FilteredCoefficients.unit_inv_mem_grading A _
 
 /-- The lower parameters have precisely the degrees required to make every term of the
-quadratic relation polynomial have its Cartan degree. Parameters above the filtered bound
-are zero, so the formula also holds there. -/
+quadratic relation polynomial have its Cartan degree: twice their missing symmetrizer weight.
+Parameters above the filtered bound are zero, so the formula also holds there. -/
 theorem universalFiltered_s_mem_grading (i j : I) (h : i ≠ j)
     (p : Fin (edgeDegree A i j)) (q : Fin (edgeDegree A j i)) :
-    (universalFiltered A).s i j h p q ∈ FilteredCoefficients.grading A
-      (2 * ((A.symmetrizer i * edgeDegree A i j : ℕ) : ℤ) -
-        2 * ((A.symmetrizer i * (p : ℕ) + A.symmetrizer j * (q : ℕ) : ℕ) : ℤ)) := by
+    (universalFiltered A).s i j h p q ∈
+      FilteredCoefficients.grading A (coefficientDegree A i j p q) := by
   classical
   rw [universalFiltered_s]
   split_ifs with hw
-  · convert FilteredCoefficients.lowerVar_mem_grading A _ using 1
-    simp only [LowerIndex.coefficientDegree_lowerIndex, Fin.val_cast, Nat.cast_mul,
-      Nat.cast_ofNat, Nat.cast_sub hw]
-    ring_nf
+  · convert FilteredCoefficients.lowerVar_mem_grading A _ using 2
+    simp only [LowerIndex.coefficientDegree_lowerIndex, Fin.val_cast]
   · exact Submodule.zero_mem _
 
 end Parameters

@@ -92,7 +92,6 @@ theorem mem_grading_iff (d : ℤ) (x : FilteredCoefficients A) :
 
 /-- Homogeneity can be checked separately on the polynomial coefficient of every leading
 Laurent monomial. -/
-@[simp]
 theorem mem_grading_iff_coeff (d : ℤ) (x : FilteredCoefficients A) :
     x ∈ grading A d ↔ ∀ u, MvPolynomial.IsWeightedHomogeneous
       (fun a : FilteredLowerIndex A => (a.val.coefficientDegree : ℤ)) (x.coeff u) d := by

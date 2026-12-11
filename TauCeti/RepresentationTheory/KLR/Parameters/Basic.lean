@@ -88,15 +88,34 @@ def coefficientDegree (A : SymmetrizableDatum I) (i j : I) (p q : ℕ) : ℕ :=
   2 * (A.symmetrizer i * edgeDegree A i j -
     (A.symmetrizer i * p + A.symmetrizer j * q))
 
-/-- The missing degree is also the difference of the doubled weights. -/
+/-- The defining formula for the missing degree. -/
+theorem coefficientDegree_def (A : SymmetrizableDatum I) (i j : I) (p q : ℕ) :
+    coefficientDegree A i j p q =
+      2 * (A.symmetrizer i * edgeDegree A i j -
+        (A.symmetrizer i * p + A.symmetrizer j * q)) := (rfl)
+
+/-- The missing degree with exponents written before their symmetrizer weights, as in the
+dot degrees of the quadratic relation. -/
+theorem coefficientDegree_eq_mul_sub (A : SymmetrizableDatum I) (i j : I) (p q : ℕ) :
+    coefficientDegree A i j p q =
+      2 * (A.symmetrizer i * edgeDegree A i j -
+        (p * A.symmetrizer i + q * A.symmetrizer j)) := by
+  rw [coefficientDegree_def, mul_comm p, mul_comm q]
+
+/-- The missing degree is also the difference of the doubled weights, the form produced by
+weighted homogenization. -/
 theorem coefficientDegree_eq (A : SymmetrizableDatum I) (i j : I) (p q : ℕ) :
     coefficientDegree A i j p q =
       2 * (A.symmetrizer i * edgeDegree A i j) -
         (p * (2 * A.symmetrizer i) + q * (2 * A.symmetrizer j)) := by
-  unfold coefficientDegree
-  rw [Nat.mul_sub_left_distrib]
+  rw [coefficientDegree_eq_mul_sub, Nat.mul_sub_left_distrib]
   congr 1
   ring
+
+/-- The missing degree is unchanged by exchanging the colours together with the exponents. -/
+theorem coefficientDegree_symm (A : SymmetrizableDatum I) (i j : I) (p q : ℕ) :
+    coefficientDegree A j i q p = coefficientDegree A i j p q := by
+  rw [coefficientDegree_def, coefficientDegree_def, symmetrizer_mul_edgeDegree A j i, add_comm]
 
 /-- Ungraded Rouquier-style parameters for a fixed Cartan datum: off-diagonal units and bounded
 lower coefficients, symmetric under simultaneous exchange of colours and exponents.

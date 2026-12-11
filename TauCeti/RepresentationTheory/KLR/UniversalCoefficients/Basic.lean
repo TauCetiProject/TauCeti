@@ -188,6 +188,13 @@ theorem coe_unit (a : LeadingIndex D) :
     (unit D a : UniversalCoefficients D) = AddMonoidAlgebra.single (Finsupp.single a 1) 1 := by
   simp [unit]
 
+/-- The inverse leading unit is the monomial with exponent negative one at its index. -/
+theorem coe_unit_inv (a : LeadingIndex D) :
+    (↑((unit D a)⁻¹) : UniversalCoefficients D) =
+      AddMonoidAlgebra.single (Finsupp.single a (-1)) 1 := by
+  rw [unit, ← MonoidHom.map_inv, MonoidHom.coe_toHomUnits, AddMonoidAlgebra.of_apply,
+    ← ofAdd_neg, toAdd_ofAdd, Finsupp.single_neg]
+
 /-- The universal lower generator at a variable index. -/
 def lowerVar (a : LowerIndex D) : UniversalCoefficients D :=
   AddMonoidAlgebra.single 0 (MvPolynomial.X a)
