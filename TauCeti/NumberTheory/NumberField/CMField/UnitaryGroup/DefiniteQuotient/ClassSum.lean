@@ -10,6 +10,7 @@ public import TauCeti.MeasureTheory.Group.OrbitCutoff.Discrete
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.DefiniteQuotient
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Haar.Product
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Compact
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
 
 /-!
 # Integrals over a definite quotient as class sums
@@ -18,18 +19,22 @@ Let `V` be a hermitian space over a CM field with an adelic frame of signs `(1, 
 rational points `Γ_V ⊂ G = G_∞ × G_f` and their image `Γ_{V,f} ⊂ G_f`. Integrate over `Γ_V \ G`
 against `Γ_V.cutoffMeasure (ν × vol)`, for a Haar measure `ν` on `G_∞`. If `F` is continuous and
 left `Γ_V`-invariant, and `f g = ∫_{G_∞} F (z, g) dν(z)` is fixed by a level `K`, then
-`∫_{Γ_V \ G} F = [K₀ : K]⁻¹ S_{Γ_{V,f},K}(f)`.
+`∫_{Γ_V \ G} F = [K₀ : K]⁻¹ S_{Γ_{V,f},K}(f)`. For `ν` of mass one, `W` complete and `y` on
+`G_f`, left `Γ_{V,f}`-invariant with open stabiliser,
+`I_{Γ_{V,f},K}(y) = [K₀ : K] ∫_{Γ_V \ G} y(g_f)`.
 
 ## Main definitions and results
 
 * `TauCeti.FramedHermitianSpace.integral_cutoffMeasure_eq_doubleCosetClassSum`: the integral over
   `Γ_V \ G` as a class sum.
+* `TauCeti.FramedHermitianSpace.classIntegral_eq_relIndex_smul_integral`: the class integral as an
+  integral over `Γ_V \ G`.
 * `TauCeti.standardGenusMass E n`: the mass `S_{Γ_{I_n,f},K₀}(1)` of the standard genus.
 
 ## Attribution
 
 The statements and the proof follow `New.Space.integral_quotMeasure_integral` and
-`New.Space.integral_quotMeasure_eq_classSum` of
+`New.Space.integral_quotMeasure_eq_classSum`, `New.Space.classIntegral_eq_integral` of
 grh-lean (commit `72fead1`, Apache 2.0, Copyright 2026 Anthropic, PBC),
 https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/Lib/Adelic/Reduction/DefiniteClassSums.lean
 and `standardGenusMass` follows `New.mass` of
@@ -149,6 +154,39 @@ theorem integral_cutoffMeasure_eq_doubleCosetClassSum [Module ℚ W]
         simp only [w]
         rw [smul_comm]
         exact congrArg _ (inv_natCast_smul_eq ℝ ℚ _ _)
+
+/-- **The class integral as an integral over the definite quotient.** Let `V` have signs
+`(1, …, 1)`, let `ν` be a Haar probability measure on `G_∞`, and let `y` on `G_f`, with values in a
+complete normed space `W`, be left `Γ_{V,f}`-invariant with open right stabiliser. Then for every
+level `K`, `I_{Γ_{V,f},K}(y) = [K₀ : K] ∫_{Γ_V \ G} y(g_f)`. -/
+theorem classIntegral_eq_relIndex_smul_integral [Module ℚ W] [CompleteSpace W]
+    (V : FramedHermitianSpace E (1 : ι → ℤˣ))
+    (ν : Measure (infiniteAdelicUnitaryGroup E (1 : ι → ℤˣ))) [ν.IsHaarMeasure]
+    [IsProbabilityMeasure ν] {y : finiteAdelicUnitaryGroup E ι → W}
+    (hy_left : ∀ γ ∈ V.finiteRationalPoints, ∀ g, y (γ * g) = y g)
+    (hy_open : IsOpen (rightTranslationStabilizer y : Set (finiteAdelicUnitaryGroup E ι)))
+    {K : Subgroup (finiteAdelicUnitaryGroup E ι)} (hK : IsUnitaryLevel K) :
+    classIntegral V.finiteRationalPoints K y =
+      (K.relIndex (integralAdelicUnitaryGroup E ι) : ℝ) •
+        ∫ g, y (finitePart E 1 g) ∂V.rationalPoints.cutoffMeasure (prodHaar E 1 ν) := by
+  set J := rightTranslationStabilizer y ⊓ K
+  have hJ : IsUnitaryLevel J :=
+    ⟨inf_le_right.trans hK.le_integralAdelicUnitaryGroup, hy_open.inter hK.isOpen⟩
+  have : J.IsFiniteRelIndex K :=
+    Subgroup.isFiniteRelIndex_of_isOpen_of_isCompact hJ.isOpen hK.isCompact
+  have h_cont : Continuous fun g ↦ y (finitePart E 1 g) :=
+    (isLocallyConstant_of_isOpen_rightTranslationStabilizer hy_open).continuous.comp
+      (continuous_finitePart 1)
+  have h_left (γ) (hγ : γ ∈ V.rationalPoints) (g) :
+      y (finitePart E 1 (γ * g)) = y (finitePart E 1 g) := by
+    rw [map_mul, hy_left _ (V.finiteRationalPoints_eq_map ▸ Subgroup.mem_map_of_mem _ hγ)]
+  have h_avg (g) : ∫ z, y (finitePart E 1 ((prodEquiv E 1).symm (z, g))) ∂ν = y g := by
+    simp only [finitePart_prodEquiv_symm, integral_const, probReal_univ, one_smul]
+  rw [V.integral_cutoffMeasure_eq_doubleCosetClassSum ν h_cont h_left h_avg hJ inf_le_left,
+    classIntegral_eq_inv_relIndex_smul_doubleCosetClassSum hy_left inf_le_right inf_le_left,
+    ← Subgroup.relIndex_mul_relIndex J K _ inf_le_right hK.le_integralAdelicUnitaryGroup,
+    Nat.cast_mul, mul_inv, smul_smul, mul_left_comm,
+    mul_inv_cancel₀ (Nat.cast_ne_zero.2 hK.relIndex_ne_zero), mul_one, inv_natCast_smul_eq ℚ ℝ]
 
 end FramedHermitianSpace
 
