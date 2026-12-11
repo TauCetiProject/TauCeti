@@ -18,8 +18,8 @@ import Mathlib.Tactic.DeriveFintype
 The input to SAT is a binary code for a list of lists of literals. A literal is encoded by its sign
 and the delimited binary numeral of its variable. The same list delimiters mark the boundaries of
 literals and clauses, so both empty formulas and empty clauses have unambiguous encodings.
-A finite-state scanner recognizes canonical CNF codes. Any scan following its transitions from
-`clause` to `done` reads `encodeCNF F` for some presentation `F`.
+A scan following the canonical CNF transitions from `clause` reaches `done` exactly on the words
+`encodeCNF F` for clause presentations `F`.
 -/
 
 public section
@@ -250,27 +250,55 @@ private theorem suffix_cons (p : CNFParseState) (b : Bool) (xs : List Bool)
     exact ⟨b, ds, C, F, hc, rfl⟩
   | done | invalid => exact False.elim h
 
-/-- Any scanner following the CNF transitions from the clause header to the accepting state
-has read a complete canonical formula code. -/
-theorem mem_range_encodeCNF_of_done {α : Type*} (phase : α → CNFParseState)
+private theorem suffix_of_foldl_eq_done (xs : List Bool) (p : CNFParseState)
+    (h : xs.foldl next p = .done) : p.Suffix xs := by
+  induction xs generalizing p with
+  | nil =>
+    rw [List.foldl_nil] at h
+    exact h ▸ rfl
+  | cons b xs ih => exact suffix_cons p b xs (ih (p.next b) h)
+
+private theorem foldl_delim (ds : List Bool) (c : Bool) (h : ds.getLast?.getD c = true) :
+    (BitString.delim ds).foldl next (.numeral c) = .literal := by
+  induction ds generalizing c with
+  | nil =>
+    have hc : c = true := h
+    simp [hc]
+  | cons b ds ih =>
+    simp only [BitString.delim_cons, List.foldl_cons, next_numeral, ite_true, next_digit]
+    apply ih
+    cases ds <;> simpa [List.getLast?_cons] using h
+
+private theorem foldl_encodeClause (C : List (Std.Sat.Literal ℕ)) :
+    (encodeClause C).foldl next .literal = .clause := by
+  induction C with
+  | nil => simp
+  | cons l C ih =>
+    simp only [encodeClause_cons, List.foldl_cons, next_literal, ite_true,
+      List.foldl_append, encodeLit_def, next_sign]
+    rw [foldl_delim _ _ (Computability.getD_getLast?_encodeNat _), ih]
+
+/-- Scanning the canonical code of a formula consumes the whole formula. -/
+@[simp]
+theorem foldl_encodeCNF (F : List (List (Std.Sat.Literal ℕ))) :
+    (encodeCNF F).foldl next .clause = .done := by
+  induction F with
+  | nil => simp
+  | cons C F ih => simp [List.foldl_append, foldl_encodeClause, ih]
+
+/-- A scanner whose state projects to the CNF transitions finishes in `done` precisely on
+canonical formula codes. -/
+theorem phase_foldl_eq_done_iff {α : Type*} (phase : α → CNFParseState)
     (step : α → Bool → α) (advance : ∀ s b, phase (step s b) = (phase s).next b)
-    (s : α) (hs : phase s = .clause) (bits : List Bool)
-    (hdone : phase (bits.foldl step s) = .done) : bits ∈ Set.range encodeCNF := by
-  have valid (xs : List Bool) (q : α) (h : phase (xs.foldl step q) = .done) :
-      (phase q).Suffix xs := by
-    induction xs generalizing q with
-    | nil =>
-      rw [List.foldl_nil] at h
-      rw [h]
-      exact rfl
-    | cons b xs ih =>
-      apply suffix_cons
-      rw [← advance]
-      exact ih (step q b) h
-  have h := valid bits s hdone
-  rw [hs] at h
-  obtain ⟨F, hF⟩ := h
-  exact ⟨F, hF.symm⟩
+    (s : α) (hs : phase s = .clause) (bits : List Bool) :
+    phase (bits.foldl step s) = .done ↔ bits ∈ Set.range encodeCNF := by
+  rw [← List.foldl_hom phase (fun q b => (advance q b).symm), hs]
+  constructor
+  · intro h
+    obtain ⟨F, hF⟩ := suffix_of_foldl_eq_done bits .clause h
+    exact ⟨F, hF.symm⟩
+  · rintro ⟨F, rfl⟩
+    exact foldl_encodeCNF F
 
 end CNFParseState
 end TauCeti.Propositional

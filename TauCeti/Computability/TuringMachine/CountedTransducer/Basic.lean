@@ -80,13 +80,24 @@ theorem Command.execute_flush (cs : List Command) (m : Memory) :
     execute (.flush :: cs) m = ((execute cs { m with held := [] }).1,
       m.held.reverse ++ (execute cs { m with held := [] }).2) := (rfl)
 
+/-- Execute two lists of commands in sequence, passing the first list's memory to the second
+and concatenating their outputs in execution order. -/
+theorem Command.execute_append (cs ds : List Command) (m : Memory) :
+    execute (cs ++ ds) m =
+      let first := execute cs m
+      let rest := execute ds first.1
+      (rest.1, first.2 ++ rest.2) := by
+  induction cs generalizing m with
+  | nil => simp
+  | cons c cs ih => cases c <;> simp [ih, List.append_assoc]
+
 /-- Execute the first command and concatenate its output with that of the remaining commands. -/
 theorem Command.execute_cons (c : Command) (cs : List Command) (m : Memory) :
     execute (c :: cs) m =
       let step := execute [c] m
       let rest := execute cs step.1
-      (rest.1, step.2 ++ rest.2) := by
-  cases c <;> simp
+      (rest.1, step.2 ++ rest.2) :=
+  execute_append [c] cs m
 
 /-- Each command increases the combined tally and buffer length by at most one. -/
 theorem Command.execute_space_le (cs : List Command) (m : Memory) :
@@ -145,10 +156,11 @@ structure Machine (Q : Type) where
   next : Q → Bool → Q
   /-- Commands executed on reading one bit. -/
   commands : Q → Bool → List Command
-  /-- Test for a complete input. -/
+  /-- Acceptance test applied to the state after the last input bit. -/
   accept : Q → Bool
 
-/-- Translate a suffix from a given control state and counter, failing on incomplete input. -/
+/-- Translate a suffix from a given control state and memory, returning `none` if the final
+control state is rejected. -/
 def Machine.runFrom {Q : Type} (M : Machine Q) : Q → Memory → List Bool → Option (List Bool)
   | q, _, [] => if M.accept q then some [] else none
   | q, n, b :: bs =>
@@ -165,16 +177,41 @@ theorem Machine.runFrom_cons {Q : Type} (M : Machine Q) (q : Q) (m : Memory) (b 
       let a := Command.execute (M.commands q b) m
       (M.runFrom (M.next q b) a.1 bs).map (a.2 ++ ·) := (rfl)
 
-/-- Successful translation finishes in an accepting control state. -/
-theorem Machine.accept_foldl_of_runFrom {Q : Type} (M : Machine Q) {q : Q} {m bits out}
-    (h : M.runFrom q m bits = some out) : M.accept (bits.foldl M.next q) = true := by
-  induction bits generalizing q m out with
-  | nil =>
-    cases ha : M.accept q <;> simp_all [Machine.runFrom_nil]
-  | cons b bits ih =>
-    rw [Machine.runFrom_cons] at h
-    obtain ⟨_, hrest, _⟩ := Option.map_eq_some_iff.mp h
-    exact ih hrest
+/-- A continuation produces an output exactly when its final control state is accepted. -/
+@[simp]
+theorem Machine.isSome_runFrom {Q : Type} (M : Machine Q) (q : Q) (m : Memory) (bits : List Bool) :
+    (M.runFrom q m bits).isSome = M.accept (bits.foldl M.next q) := by
+  induction bits generalizing q m with
+  | nil => cases ha : M.accept q <;> simp [ha]
+  | cons b bs ih => simp [Machine.runFrom_cons, ih]
+
+/-- Reading a prefix prepends its output to the output of every successful continuation
+from the specified state and memory. A rejected continuation still rejects the whole input. -/
+structure Machine.Reads {Q : Type} (M : Machine Q) (p : Q) (m : Memory) (xs : List Bool)
+    (q : Q) (n : Memory) (u : List Bool) : Prop where
+  /-- Translate the prefix followed by any continuation. -/
+  runFrom_append (rest : List Bool) :
+    M.runFrom p m (xs ++ rest) = (M.runFrom q n rest).map (u ++ ·)
+
+/-- The empty prefix preserves every continuation. -/
+@[simp] theorem Machine.reads_nil {Q : Type} (M : Machine Q) (p : Q) (m : Memory) :
+    M.Reads p m [] p m [] :=
+  ⟨fun _ => by simp⟩
+
+/-- One input bit advances the control state and executes its associated command list. -/
+theorem Machine.reads_singleton {Q : Type} (M : Machine Q) (p : Q) (m : Memory) (b : Bool)
+    {n : Memory} {u : List Bool} (h : Command.execute (M.commands p b) m = (n, u)) :
+    M.Reads p m [b] (M.next p b) n u :=
+  ⟨fun _ => by simp only [List.singleton_append, Machine.runFrom_cons, h]⟩
+
+/-- Concatenating two input prefixes composes their state changes and their outputs. -/
+theorem Machine.Reads.append {Q : Type} {M : Machine Q} {p q r m n o xs ys u v}
+    (hx : M.Reads p m xs q n u) (hy : M.Reads q n ys r o v) :
+    M.Reads p m (xs ++ ys) r o (u ++ v) := by
+  constructor
+  intro rest
+  rw [List.append_assoc, hx.runFrom_append, hy.runFrom_append]
+  simp [Option.map_map, Function.comp_def, List.append_assoc]
 
 /-- Translate a bit string, returning the empty string on failure. -/
 def Machine.run {Q : Type} (M : Machine Q) (bits : List Bool) : List Bool :=

@@ -138,7 +138,8 @@ private theorem satisfies_of_splitTail (σ : W → Bool) (k : ℕ) (a b : Litera
         exact head.elim Or.inl (fun hb => Or.inr (Or.inl hb))
       | true => exact Or.inr (Or.inr (by simpa [haux] using rest))
 
-private theorem models_of_splitFormula (σ : W → Bool) (k : ℕ) (F : List (List (Literal V)))
+/-- Restricting a model of the split clauses to original variables gives a model of the input. -/
+theorem models_of_models_splitFormula (σ : W → Bool) (k : ℕ) (F : List (List (Literal V)))
     (h : Models σ (cnfOfLists (splitFormula orig aux k F) : Set (Clause W))) :
     Models (σ ∘ orig) (cnfOfLists F : Set (Clause V)) := by
   induction F generalizing k with
@@ -216,6 +217,22 @@ private theorem models_splitFormula (σ : W → Bool) (k : ℕ) (F : List (List 
       rw [Nat.add_assoc]
       simpa only [flagValue, ite_eq_right hge, Nat.add_sub_cancel_left] using ha (C.length - 3 + i)
 
+/-- A model of the input extends to the split clauses while keeping each original truth value. -/
+theorem exists_models_splitFormula_of_models
+    (ho : Function.Injective orig) (ha : Function.Injective aux) (hd : ∀ v i, orig v ≠ aux i)
+    (k : ℕ) (F : List (List (Literal V))) {τ : V → Bool}
+    (hτ : Models τ (cnfOfLists F : Set (Clause V))) :
+    ∃ σ : W → Bool, σ ∘ orig = τ ∧
+      Models σ (cnfOfLists (splitFormula orig aux k F) : Set (Clause W)) := by
+  let flag j := flagValue τ F (j - k)
+  let σ := Function.extend (Sum.elim orig aux) (Sum.elim τ flag) (fun _ => false)
+  have hσ := Function.extend_comp (ho.sumElim ha hd) (Sum.elim τ flag) (fun _ => false)
+  have horig : σ ∘ orig = τ := funext fun v => congrFun hσ (.inl v)
+  refine ⟨σ, horig, models_splitFormula orig aux σ k F ?_ (horig ▸ hτ)⟩
+  intro i
+  rw [horig]
+  simpa [flag] using congrFun hσ (.inr (k + i))
+
 /-- Splitting preserves and reflects satisfiability for disjoint injective naming functions. -/
 theorem satisfiable_splitFormula_iff
     (ho : Function.Injective orig) (ha : Function.Injective aux) (hd : ∀ v i, orig v ≠ aux i)
@@ -225,17 +242,9 @@ theorem satisfiable_splitFormula_iff
   rw [satisfiable_iff, satisfiable_iff]
   constructor
   · rintro ⟨σ, hσ⟩
-    exact ⟨σ ∘ orig, models_of_splitFormula orig aux σ k F hσ⟩
+    exact ⟨σ ∘ orig, models_of_models_splitFormula orig aux σ k F hσ⟩
   · rintro ⟨τ, hτ⟩
-    have inj := ho.sumElim ha hd
-    let σ := Function.extend (Sum.elim orig aux)
-      (Sum.elim τ fun j => flagValue τ F (j - k)) (fun _ => false)
-    have hσ := Function.extend_comp inj (Sum.elim τ fun j => flagValue τ F (j - k)) (fun _ => false)
-    have horig : σ ∘ orig = τ := funext fun v => congrFun hσ (.inl v)
-    refine ⟨σ, models_splitFormula orig aux σ k F ?_ ?_⟩
-    · intro i
-      rw [horig]
-      simpa using congrFun hσ (.inr (k + i))
-    · rwa [horig]
+    obtain ⟨σ, _, hσ⟩ := exists_models_splitFormula_of_models orig aux ho ha hd k F hτ
+    exact ⟨σ, hσ⟩
 
 end TauCeti.Propositional.ThreeCNF

@@ -148,7 +148,7 @@ private theorem foldl_lit (w : List Bool) (v : ℕ) (b sat all : Bool) :
       ⟨⟨(.literal, false), sat || (CertificateSearch.search (Computability.encodeNat v) w == b),
         all⟩, []⟩ := by
   simp only [encodeLit_def, BitString.delim_eq_flatMap, List.foldl_cons, advance_literal_true,
-    advance_sign, List.foldl_append, foldl_num, Computability.getLast?_encodeNat_getD,
+    advance_sign, List.foldl_append, foldl_num, Computability.getD_getLast?_encodeNat,
     List.append_nil, List.foldl_nil, advance_numeral_close, List.reverse_reverse]
 
 private def assignment (w : List Bool) (v : ℕ) : Bool :=
@@ -187,12 +187,11 @@ theorem check_encodeCNF_eq_true_iff (F : List (List (Literal ℕ))) (w : List Bo
 /-- Acceptance requires a complete, canonical formula code. -/
 private theorem exists_encodeCNF_of_check {bits w : List Bool} (h : check bits w = true) :
     ∃ F, encodeCNF F = bits := by
-  apply CNFParseState.mem_range_encodeCNF_of_done (fun s : Scan => s.ctrl.pos.1)
-    (advance w) ?_ start rfl bits ?_
-  · intro s b
-    unfold advance
-    split_ifs <;> simp only [nextControl, nextPosition, CNFParseState.withPayload_apply]
-  · exact of_decide_eq_true (Bool.and_eq_true_iff.mp h).1
+  refine (CNFParseState.phase_foldl_eq_done_iff (fun s : Scan => s.ctrl.pos.1)
+    (advance w) ?_ start rfl bits).mp (of_decide_eq_true (Bool.and_eq_true_iff.mp h).1)
+  intro s b
+  unfold advance
+  split_ifs <;> simp only [nextControl, nextPosition, CNFParseState.withPayload_apply]
 
 /-- The formula field is accepted exactly when it is canonical and satisfied by the assignment
 obtained from the completed positive entries of the witness field. -/

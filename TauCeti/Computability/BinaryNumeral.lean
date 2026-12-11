@@ -73,7 +73,7 @@ theorem encodeNat_decodeNat_of_getLast? {bits : List Bool} (h : bits.getLast? = 
 
 /-- Reading the most significant bit of a canonical numeral, with one as the default for zero. -/
 @[simp]
-theorem getLast?_encodeNat_getD (v : ℕ) : (encodeNat v).getLast?.getD true = true := by
+theorem getD_getLast?_encodeNat (v : ℕ) : (encodeNat v).getLast?.getD true = true := by
   obtain h | h := mem_range_encodeNat_iff.mp ⟨v, rfl⟩ <;> simp [h]
 
 /-- A reversed numeral is canonical when its first bit is one, with the empty list
