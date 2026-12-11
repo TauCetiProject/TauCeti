@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Nilpotent.Lemmas
 public import TauCeti.RingTheory.Henselian.Radical
 public import TauCeti.RingTheory.Henselian.Quotient
+import TauCeti.RingTheory.Ideal.Quotient.LocalHom
 import TauCeti.RingTheory.Jacobson.Polynomial
 
 /-!
@@ -62,8 +63,7 @@ theorem henselianRing_of_quotient (hJI : J ≤ I) [HenselianRing R J]
     rw [← Ideal.jacobson_bot]
     have h : I ≤ (I.map (Quotient.mk J)).comap (Quotient.mk J) := le_comap_map
     refine h.trans ((comap_mono HenselianRing.jac).trans ?_)
-    rw [← Ideal.jacobson_bot, comap_jacobson_of_surjective Quotient.mk_surjective,
-      ← RingHom.ker_eq_comap_bot, mk_ker]
+    rw [comap_ringJacobson_quotient_mk]
     exact (jacobson_mono ((HenselianRing.jac (I := J)).trans jacobson_bot.ge)).trans_eq
       jacobson_idem
   have := isLocalHom_of_le_jacobson hjac
