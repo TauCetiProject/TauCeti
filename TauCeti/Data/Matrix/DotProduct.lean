@@ -92,6 +92,8 @@ linearly ordered commutative ring yields the entrywise bound
 * `TauCeti.sum_mul_sub_eq_dotProduct_sub`, `TauCeti.sum_mul_sub_eq_sub_dotProduct`: for weights `p`
   of total weight `1`, the `p`-average of the differences `v i - c` is `p ⬝ᵥ v - c`, and that of
   the differences `c - v i` is `c - p ⬝ᵥ v`.
+* `TauCeti.dotProduct_div_eq_sum`: the pairing `v ⬝ᵥ w` divided by `c` is the `v`-weighted sum
+  of the entries `w i / c`.
 * `TauCeti.dotProduct_ite_eq_zero_of_single_weight`: if a coefficient vector of a single weight
   pairs to zero with `y`, so does its pairing with the part of `y` of every weight.
 * `Finset.exists_forall_dotProduct_ne_zero`: over an infinite domain, some vector has nonzero dot
@@ -378,6 +380,11 @@ theorem sum_mul_sub_eq_dotProduct_sub {ι R : Type*} [Fintype ι] [NonAssocRing 
 theorem sum_mul_sub_eq_sub_dotProduct {ι R : Type*} [Fintype ι] [NonAssocRing R] {p : ι → R}
     (hp : ∑ i, p i = 1) (v : ι → R) (c : R) : ∑ i, p i * (c - v i) = c - p ⬝ᵥ v := by
   simp only [mul_sub, Finset.sum_sub_distrib, sum_mul_const_of_sum_eq_one hp, dotProduct]
+
+/-- The pairing `v ⬝ᵥ w` divided by `c` is the `v`-weighted sum of the entries `w i / c`. -/
+theorem dotProduct_div_eq_sum {ι R : Type*} [Fintype ι] [DivisionSemiring R] (v w : ι → R)
+    (c : R) : v ⬝ᵥ w / c = ∑ i, v i * (w i / c) := by
+  simp only [dotProduct, div_eq_mul_inv, Finset.sum_mul, mul_assoc]
 
 /-- Let `a` be a coefficient vector of a single weight `w` (`a d = 0` unless `u d = w`). If the
 combination of the `y d` with coefficients `a` vanishes, then so does its part of every weight

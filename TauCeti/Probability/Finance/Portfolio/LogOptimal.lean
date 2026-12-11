@@ -12,6 +12,7 @@ import Mathlib.MeasureTheory.Function.SpecialFunctions.Basic
 import Mathlib.MeasureTheory.Integral.Lebesgue.Markov
 import Mathlib.Topology.Instances.Matrix
 import TauCeti.Analysis.Convex.StdSimplex.DotProduct
+import TauCeti.Data.Matrix.DotProduct
 
 /-!
 # Log-optimal portfolios and the Kuhn-Tucker conditions
@@ -224,12 +225,6 @@ theorem integral_div_dotProduct (hXm : AEMeasurable X P) (hX : ∀ᵐ ω ∂P, �
     (aestronglyMeasurable_div_dotProduct hXm j), lintegral_congr_ae (h.mono fun _ h ↦ h.2),
     score_def]
 
-/-- A return ratio is the `b'`-weighted sum of the ratios of the coordinates. -/
-private lemma dotProduct_div_eq_sum (b' x : ι → ℝ) (c : ℝ) :
-    b' ⬝ᵥ x / c = ∑ j, b' j * (x j / c) := by
-  rw [dotProduct, sum_div]
-  simp only [mul_div_assoc]
-
 /-- If every score at `b` is finite, then the return ratio `b' ⬝ᵥ X / b ⬝ᵥ X` is integrable. -/
 theorem integrable_dotProduct_div (hXm : AEMeasurable X P) (hX : ∀ᵐ ω ∂P, ∀ j, 0 ≤ X ω j)
     (hscore : ∀ j, score P X b j ≠ ∞) (b' : ι → ℝ) :
@@ -414,15 +409,14 @@ private lemma lintegral_ofReal_mul_log_add_two_le [IsProbabilityMeasure P]
 /-- The Kuhn-Tucker inequalities: at a log-optimal portfolio every score is at most `1`. -/
 theorem IsLogOptimal.score_le_one [IsProbabilityMeasure P] (hXm : AEMeasurable X P)
     (hX : ∀ᵐ ω ∂P, ∀ j, 0 ≤ X ω j) (hb : IsLogOptimal P X b) (j : ι) : score P X b j ≤ 1 := by
+  set g : ℕ → Ω → ℝ≥0∞ := fun n ω ↦ ENNReal.ofReal (((n : ℝ) + 2) *
+    Real.log (1 + (X ω j / b ⬝ᵥ X ω - 1) / ((n : ℝ) + 2)) + 2)
   have hpos := hb.isAdmissible.ae_pos
-  have hmeas (n : ℕ) : AEMeasurable (fun ω ↦ ENNReal.ofReal (((n : ℝ) + 2) *
-      Real.log (1 + (X ω j / b ⬝ᵥ X ω - 1) / ((n : ℝ) + 2)) + 2)) P :=
+  have hmeas (n : ℕ) : AEMeasurable (g n) P :=
     (by fun_prop : Measurable fun x : ι → ℝ ↦ ENNReal.ofReal (((n : ℝ) + 2) *
       Real.log (1 + (x j / b ⬝ᵥ x - 1) / ((n : ℝ) + 2)) + 2)).comp_aemeasurable hXm
-  -- The functions of `hmeas` tend to `X j / b ⬝ᵥ X + 1`, so Fatou's lemma bounds its integral.
-  have hlim : ∀ᵐ ω ∂P, liminf (fun n : ℕ ↦ ENNReal.ofReal (((n : ℝ) + 2) *
-      Real.log (1 + (X ω j / b ⬝ᵥ X ω - 1) / ((n : ℝ) + 2)) + 2)) atTop =
-      ENNReal.ofReal (X ω j / b ⬝ᵥ X ω) + 1 := by
+  -- The functions `g n` tend to `X j / b ⬝ᵥ X + 1`, so Fatou's lemma bounds its integral.
+  have hlim : ∀ᵐ ω ∂P, liminf (fun n ↦ g n ω) atTop = ENNReal.ofReal (X ω j / b ⬝ᵥ X ω) + 1 := by
     filter_upwards [hX, hpos] with ω hω h
     have hz : 0 ≤ X ω j / b ⬝ᵥ X ω := div_nonneg (hω j) h.le
     have he : X ω j / b ⬝ᵥ X ω + 1 = X ω j / b ⬝ᵥ X ω - 1 + 2 := by ring
@@ -436,10 +430,8 @@ theorem IsLogOptimal.score_le_one [IsProbabilityMeasure P] (hXm : AEMeasurable X
     calc score P X b j + 1 = ∫⁻ ω, (ENNReal.ofReal (X ω j / b ⬝ᵥ X ω) + 1) ∂P := by
           rw [hscore, lintegral_add_right _ measurable_const, lintegral_const, measure_univ,
             mul_one]
-      _ = ∫⁻ ω, liminf (fun n : ℕ ↦ ENNReal.ofReal (((n : ℝ) + 2) *
-            Real.log (1 + (X ω j / b ⬝ᵥ X ω - 1) / ((n : ℝ) + 2)) + 2)) atTop ∂P :=
-          lintegral_congr_ae (hlim.mono fun ω h ↦ h.symm)
-      _ ≤ _ := lintegral_liminf_le' hmeas
+      _ = ∫⁻ ω, liminf (fun n ↦ g n ω) atTop ∂P := lintegral_congr_ae (hlim.mono fun _ h ↦ h.symm)
+      _ ≤ liminf (fun n ↦ ∫⁻ ω, g n ω ∂P) atTop := lintegral_liminf_le' hmeas
       _ ≤ ENNReal.ofReal 2 := liminf_le_of_frequently_le' (Frequently.of_forall
           (lintegral_ofReal_mul_log_add_two_le hXm hX hb j))
       _ = 1 + 1 := by rw [ENNReal.ofReal_ofNat, one_add_one_eq_two]
