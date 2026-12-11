@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Homology.HomologySequenceLemmas
 public import Mathlib.RingTheory.Flat.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Abelian
 public import TauCeti.Algebra.Coalgebra.Comodule.Cohomology.Basic
+public import TauCeti.Algebra.Coalgebra.Comodule.Fixed.Functor
 import Mathlib.Algebra.Homology.HomologicalComplexAbelian
 
 /-!
@@ -31,7 +32,8 @@ lifts to an invariant of `M₂` (`δ_zero_eq_zero_iff`). When `H = O(G)` is the 
 of a flat affine group scheme, this is the long exact sequence of rational cohomology
 (Jantzen, I.4.2 and I.4.14–4.16).
 
-The comodules live in the universe of `H`, as in `cohomology`. The layout of the long exact
+The coefficient universe may be larger than the universe of `H`, as in `cohomology`.
+The layout of the long exact
 sequence API follows Mathlib's group-cohomology version,
 `Mathlib.RepresentationTheory.Homological.GroupCohomology.LongExactSequence`.
 
@@ -58,6 +60,8 @@ sequence API follows Mathlib's group-cohomology version,
   connecting map on cocycles, and in degree zero on invariants.
 * `TauCeti.Comodule.Cohomology.δ_zero_eq_zero_iff`: an invariant of `M₃` lifts to an invariant of
   `M₂` exactly when its connecting image in `H¹(H, M₁)` vanishes.
+* `TauCeti.Comodule.Cohomology.shortExact_map_fixedFunctor`: invariants are exact on a short
+  exact sequence `0 → M₁ → M₂ → M₃ → 0` of comodules when `H¹(H, M₁) = 0`.
 
 ## References
 
@@ -71,15 +75,15 @@ open scoped TensorProduct
 
 namespace TauCeti.Comodule.Cohomology
 
-universe u v
+universe u v w
 
-variable {R : Type u} [CommRing R] {H : Type v} [Ring H] [Bialgebra R H]
+variable {R : Type u} [CommRing R] {H : Type v} [Semiring H] [Bialgebra R H]
 
 /-! ### Degreewise exactness of the cochain maps -/
 
 section Degreewise
 
-variable {M₁ M₂ M₃ : Type v} [AddCommGroup M₁] [Module R M₁] [Comodule R H M₁]
+variable {M₁ M₂ M₃ : Type (max v w)} [AddCommGroup M₁] [Module R M₁] [Comodule R H M₁]
   [AddCommGroup M₂] [Module R M₂] [Comodule R H M₂]
   [AddCommGroup M₃] [Module R M₃] [Comodule R H M₃]
 
@@ -106,15 +110,19 @@ theorem cochainsMap_exact {f : Hom R H M₁ M₂} {g : Hom R H M₂ M₃} (hfg :
   | zero => rw [cochainsMap_zero, cochainsMap_zero]; exact hfg
   | succ n ih =>
     rw [cochainsMap_succ, cochainsMap_succ]
+    -- `rTensor_exact` needs an additive group structure on `H`; since `R` is a ring, it is
+    -- recovered from the `R`-module structure.
+    let : AddCommGroup H := Module.addCommMonoidToAddCommGroup R
     exact rTensor_exact H ih (cochainsMap_surjective hg n)
 
 /-- For an injective comodule morphism `f : M₁ → M₂` over a flat `H`, an `(i + 1)`-cochain `x` of
 `M₁` whose image in `M₂` is the differential of an `i`-cochain is a cocycle. -/
 theorem hochschildDifferential_eq_zero_of_cochainsMap_eq_hochschildDifferential [Module.Flat R H]
-    {f : Hom R H M₁ M₂} (hf : Function.Injective f) {i : ℕ} {y : hochschildCochains R H M₂ i}
-    {x : hochschildCochains R H M₁ (i + 1)}
-    (hx : cochainsMap f (i + 1) x = hochschildDifferential R H M₂ i y) :
-    hochschildDifferential R H M₁ (i + 1) x = 0 := by
+    {f : Hom R H M₁ M₂} (hf : Function.Injective f) {i : ℕ} {y : hochschildCochains.{u, v, max v w}
+      R H M₂ i}
+    {x : hochschildCochains.{u, v, max v w} R H M₁ (i + 1)}
+    (hx : cochainsMap f (i + 1) x = hochschildDifferential.{u, v, max v w} R H M₂ i y) :
+    hochschildDifferential.{u, v, max v w} R H M₁ (i + 1) x = 0 := by
   apply cochainsMap_injective hf (i + 2)
   have h := LinearMap.congr_fun (hochschildDifferential_comp_cochainsMap f (i + 1)) x
   rw [LinearMap.comp_apply, LinearMap.comp_apply, hx,
@@ -126,7 +134,7 @@ theorem hochschildDifferential_eq_zero_of_cochainsMap_eq_hochschildDifferential 
 `(f ⊗ id) x = ρ(y) - y ⊗ 1`. -/
 theorem cochainsMap_one_eq_hochschildDifferential_zero_iff {f : Hom R H M₁ M₂} {x : M₁ ⊗[R] H}
     {y : M₂} :
-    cochainsMap f 1 x = hochschildDifferential R H M₂ 0 y ↔
+    cochainsMap f 1 x = hochschildDifferential.{u, v, max v w} R H M₂ 0 y ↔
       f.toLinearMap.rTensor H x = Comodule.coact (R := R) (C := H) y - y ⊗ₜ[R] 1 := by
   rw [hochschildDifferential_zero_apply, cochainsMap_succ, cochainsMap_zero]
 
@@ -141,8 +149,8 @@ A comodule morphism acts on the first tensor factor. -/
 -- cohomology `cohomology R H M`, in the types of the connecting maps.
 @[expose, simps]
 noncomputable def cochainComplexFunctor :
-    ComoduleCat.{u, v, v} R H ⥤ CochainComplex (ModuleCat.{v} R) ℕ where
-  obj M := hochschildComplex R H M
+    ComoduleCat.{u, v, max v w} R H ⥤ CochainComplex (ModuleCat.{max v w} R) ℕ where
+  obj M := hochschildComplex.{u, v, max v w} R H M
   map f := cochainComplexMap f
   map_id _ := cochainComplexMap_id
   map_comp f g := cochainComplexMap_comp g f
@@ -156,25 +164,28 @@ instance : (cochainComplexFunctor R H).Additive where
 
 /-- In degree `n`, the Hochschild complex functor sends a comodule morphism to its induced map on
 cochains. -/
-theorem hom_cochainComplexFunctor_map_f {M N : ComoduleCat.{u, v, v} R H} (f : M ⟶ N) (n : ℕ) :
+theorem hom_cochainComplexFunctor_map_f {M N : ComoduleCat.{u, v, max v w} R H}
+    (f : M ⟶ N) (n : ℕ) :
     (((cochainComplexFunctor R H).map f).f n).hom = cochainsMap f n :=
   congrArg ModuleCat.Hom.hom (cochainComplexMap_f f n)
 
 /-- The differential of the image of a comodule under the Hochschild complex functor is the
 Hochschild differential. -/
 @[simp]
-theorem hom_cochainComplexFunctor_obj_d (M : ComoduleCat.{u, v, v} R H) (n : ℕ) :
-    (((cochainComplexFunctor R H).obj M).d n (n + 1)).hom = hochschildDifferential R H M n :=
+theorem hom_cochainComplexFunctor_obj_d (M : ComoduleCat.{u, v, max v w} R H) (n : ℕ) :
+    (((cochainComplexFunctor R H).obj M).d n (n + 1)).hom = hochschildDifferential.{u, v, max v w} R
+      H M n :=
   congrArg ModuleCat.Hom.hom (hochschildComplex_d R H M n)
 
 variable (R H) in
 /-- The Hochschild cohomology `M ↦ Hⁿ(H, M)`, as a functor on the category of right
 `H`-comodules. -/
-noncomputable abbrev cohomologyFunctor (n : ℕ) : ComoduleCat.{u, v, v} R H ⥤ ModuleCat.{v} R :=
+noncomputable abbrev cohomologyFunctor (n : ℕ) :
+    ComoduleCat.{u, v, max v w} R H ⥤ ModuleCat.{max v w} R :=
   cochainComplexFunctor R H ⋙ HomologicalComplex.homologyFunctor _ _ n
 
 /-- The value of the Hochschild cohomology functor is the Hochschild cohomology. -/
-theorem cohomologyFunctor_obj (n : ℕ) (M : ComoduleCat.{u, v, v} R H) :
+theorem cohomologyFunctor_obj (n : ℕ) (M : ComoduleCat.{u, v, max v w} R H) :
     (cohomologyFunctor R H n).obj M = cohomology R H M n :=
   (rfl)
 
@@ -182,7 +193,7 @@ theorem cohomologyFunctor_obj (n : ℕ) (M : ComoduleCat.{u, v, v} R H) :
 
 section LongExactSequence
 
-variable [Module.Flat R H] {X : ShortComplex (ComoduleCat.{u, v, v} R H)} (hX : X.ShortExact)
+variable [Module.Flat R H] {X : ShortComplex (ComoduleCat.{u, v, max v w} R H)} (hX : X.ShortExact)
 
 include hX
 
@@ -261,7 +272,7 @@ theorem isIso_δ_of_isZero (n : ℕ) (h : IsZero (cohomology R H X.X₂ n))
 
 omit hX in
 /-- The connecting map is natural in morphisms of short exact sequences of comodules. -/
-theorem δ_naturality {X₁ X₂ : ShortComplex (ComoduleCat.{u, v, v} R H)} (hX₁ : X₁.ShortExact)
+theorem δ_naturality {X₁ X₂ : ShortComplex (ComoduleCat.{u, v, max v w} R H)} (hX₁ : X₁.ShortExact)
     (hX₂ : X₂.ShortExact) (F : X₁ ⟶ X₂) (i j : ℕ) (hij : i + 1 = j) :
     δ hX₁ i j hij ≫ (cohomologyFunctor R H j).map F.τ₁ =
       (cohomologyFunctor R H i).map F.τ₃ ≫ δ hX₂ i j hij :=
@@ -275,7 +286,7 @@ end LongExactSequence
 
 section Cocycles
 
-variable [Module.Flat R H] {X : ShortComplex (ComoduleCat.{u, v, v} R H)} (hX : X.ShortExact)
+variable [Module.Flat R H] {X : ShortComplex (ComoduleCat.{u, v, max v w} R H)} (hX : X.ShortExact)
 
 include hX
 
@@ -283,13 +294,14 @@ include hX
 comodules, `z` an `i`-cocycle of `M₃`, `y` an `i`-cochain of `M₂` lifting `z`, and `x` an
 `(i + 1)`-cochain of `M₁` whose image is the differential of `y`. Then `x` is a cocycle, and the
 connecting map sends the class of `z` to the class of `x`. -/
-theorem δ_apply {i : ℕ} (z : hochschildCochains R H X.X₃ i)
-    (hz : hochschildDifferential R H X.X₃ i z = 0)
-    (y : hochschildCochains R H X.X₂ i) (hy : cochainsMap X.g i y = z)
-    (x : hochschildCochains R H X.X₁ (i + 1))
-    (hx : cochainsMap X.f (i + 1) x = hochschildDifferential R H X.X₂ i y) :
-    (δ hX i (i + 1) rfl).hom (((hochschildComplex R H X.X₃).homologyπ i).hom (cocyclesMk z hz)) =
-      ((hochschildComplex R H X.X₁).homologyπ (i + 1)).hom
+theorem δ_apply {i : ℕ} (z : hochschildCochains.{u, v, max v w} R H X.X₃ i)
+    (hz : hochschildDifferential.{u, v, max v w} R H X.X₃ i z = 0)
+    (y : hochschildCochains.{u, v, max v w} R H X.X₂ i) (hy : cochainsMap X.g i y = z)
+    (x : hochschildCochains.{u, v, max v w} R H X.X₁ (i + 1))
+    (hx : cochainsMap X.f (i + 1) x = hochschildDifferential.{u, v, max v w} R H X.X₂ i y) :
+    (δ hX i (i + 1) rfl).hom (((hochschildComplex.{u, v, max v w} R H X.X₃).homologyπ i).hom
+      (cocyclesMk z hz)) =
+      ((hochschildComplex.{u, v, max v w} R H X.X₁).homologyπ (i + 1)).hom
         (cocyclesMk x (hochschildDifferential_eq_zero_of_cochainsMap_eq_hochschildDifferential
           hX.comoduleCat_injective_f hx)) := by
   rw [cocyclesMk_eq_cyclesMk, cocyclesMk_eq_cyclesMk]
@@ -317,7 +329,7 @@ theorem δ_zero_apply (z : fixedSubcomodule R H X.X₃) (y : X.X₂) (hy : X.g y
     (x : X.X₁ ⊗[R] H)
     (hx : X.f.toLinearMap.rTensor H x = Comodule.coact (R := R) (C := H) y - y ⊗ₜ[R] 1) :
     (δ hX 0 1 rfl).hom ((cohomologyZeroIso R H X.X₃).inv.hom z) =
-      ((hochschildComplex R H X.X₁).homologyπ 1).hom
+      ((hochschildComplex.{u, v, max v w} R H X.X₁).homologyπ 1).hom
         (cocyclesMk (n := 1) x
           (hochschildDifferential_eq_zero_of_cochainsMap_eq_hochschildDifferential (i := 0)
             hX.comoduleCat_injective_f
@@ -354,5 +366,21 @@ theorem δ_zero_eq_zero_iff (z : fixedSubcomodule R H X.X₃) :
     exact ((cohomologyZeroIso R H X.X₃).inv_hom_id_apply _).symm
 
 end Cocycles
+
+variable (R H) [Module.Flat R H]
+
+open Limits in
+/-- The invariants functor is exact on a short exact sequence `0 ⟶ M₁ ⟶ M₂ ⟶ M₃ ⟶ 0` of
+comodules over a flat bialgebra when `H¹(H, M₁) = 0`. -/
+theorem shortExact_map_fixedFunctor (S : ShortComplex (ComoduleCat.{u, v, max v w} R H))
+    (hS : S.ShortExact) (h₁ : IsZero (cohomology R H S.X₁ 1)) :
+    (S.map (ComoduleCat.fixedFunctor R H)).ShortExact := by
+  have hex := (Functor.preservesFiniteLimits_iff_forall_exact_map_and_mono
+    (ComoduleCat.fixedFunctor R H)).1 inferInstance S hS
+  refine { exact := hex.1, mono_f := hex.2, epi_g := (ModuleCat.epi_iff_surjective _).2 ?_ }
+  -- The obstruction to lifting an invariant of `M₃` lies in `H¹(H, M₁) = 0`.
+  intro z
+  have : Subsingleton (cohomology R H S.X₁ 1) := ModuleCat.isZero_iff_subsingleton.1 h₁
+  exact (δ_zero_eq_zero_iff hS z).1 (Subsingleton.elim _ _)
 
 end TauCeti.Comodule.Cohomology
