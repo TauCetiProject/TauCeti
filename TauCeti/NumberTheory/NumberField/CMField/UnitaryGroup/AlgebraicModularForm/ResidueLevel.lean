@@ -11,9 +11,9 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ResidueLevel
 /-!
 # Dimensions at residue levels
 
-Reduction at distinct, split, pairwise nonconjugate places identifies the level index with the
-index of the residue subgroup. For a free residue level, this computes the dimension of
-algebraic modular forms directly from the mass at integral level.
+For a family of distinct places whose conjugates all lie outside the family, the level index
+equals the index of the residue subgroup. When the level has trivial class stabilizers, this
+computes the dimension of algebraic modular forms from the mass at integral level.
 -/
 
 public section
@@ -22,9 +22,10 @@ open IsDedekindDomain IsLocalRing Matrix Module NumberField
 
 namespace TauCeti.FramedHermitianSpace
 
-/-- At a free residue level for distinct, split, pairwise nonconjugate places, the dimension
-of algebraic modular forms of trivial level character is the index of the residue subgroup
-times the integral-level mass times the coefficient dimension. -/
+/-- For a family of distinct places whose conjugates all lie outside the family, suppose the
+residue level has trivial class stabilizers. The dimension of its algebraic modular forms of
+trivial level character is the index of the residue subgroup times the integral-level mass
+times the coefficient dimension. -/
 theorem finrank_algebraicModularFormsOfLevel_residueLevel
     {E : Type*} [Field E] [NumberField E] [IsCMField E] {ι : Type*} [Fintype ι]
     [DecidableEq ι] {sign : ι → ℤˣ} (V : FramedHermitianSpace E sign)
