@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Host
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.Weight
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Auxiliary.ResidueCharacter
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Weight.Bounds
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Weight.Admissible
 import TauCeti.RingTheory.Norm.Embeddings
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.UnitQuotient
 import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.CM
@@ -249,15 +250,35 @@ local notation "U" => MonoidHom.ker (ContinuousMonoidHom.toMonoidHom
 
 /-- `κ_j`: the weight of lift `j` at a label, the initial weight plus `j` gaps
 `Δ = 2 (3 ^ e') ^ 8`, so `κ_j = κ + (2j + 1) Δ / 2`. -/
-@[expose] def liftWeight (j : ℕ) (v : (ZMod (P.q₁ s))ˣ) : ℕ :=
+def liftWeight (j : ℕ) (v : (ZMod (P.q₁ s))ˣ) : ℕ :=
   D.initialLiftWeight v + 2 * j * ((3 : ℕ) ^ D.e') ^ 8
 
+/-- `κ_j` is the initial weight shifted by `j` gaps. -/
+theorem liftWeight_def (j : ℕ) (v : (ZMod (P.q₁ s))ˣ) :
+    D.liftWeight j v = D.initialLiftWeight v + 2 * j * ((3 : ℕ) ^ D.e') ^ 8 := (rfl)
+
+/-- `κ_j ≤ 2b` for `j ≤ 2m`. -/
+theorem liftWeight_le_two_mul_b {j : ℕ} (hj : j ≤ 2 * 2 ^ D.e) (v : (ZMod (P.q₁ s))ˣ) :
+    D.liftWeight j v ≤ 2 * D.b := by
+  have hx₁ : x ≤ D.x₁ := (Nat.le_self_pow (by decide) x).trans D.pow_x_le_x₁
+  have h := D.shiftedWeight_le_two_mul (i := 2 * j)
+    (dvd_and_cutoffWeight_mem_Icc (v ∈ D.bPlaces) hx₁ D.order_mul_dvd_b).2.2 (by omega)
+  linarith [D.liftWeight_def j v, D.initialLiftWeight_def v]
+
 /-- `μ_j⁰ = χ₀ (υ^{-Δ} χ_M)^j`, the character of lift `j` at the trivial twist, for `υ` the
-restriction `υ₁` of a splitting character and `Δ = 2 (3 ^ e') ^ 8`. This is
-`TauCeti.ThetaLift.untwistedLiftCharacter ((3 ^ e') ^ 8) j χ₀ υ χ_M` read on the kernel of the
-relative norm (the domain of `χ₀`, `χ_M` and `HasWeightTamePart`) instead of `normOneIdeles`. -/
-@[expose] def liftCharZero (υ : U →ₜ* Circle) (j : ℕ) : U →ₜ* Circle :=
+restriction `υ₁` of a splitting character and `Δ = 2 (3 ^ e') ^ 8`. This is the shape of
+`TauCeti.ThetaLift.untwistedLiftCharacter`, which takes `χ_M` as a `NormOneTameCharacter` on
+`normOneIdeles`; here `χ₀` and `χ_M` live on the kernel of the norm, which equals `normOneIdeles`
+only propositionally (`mem_normOneIdeles_iff`). -/
+def liftCharZero (υ : U →ₜ* Circle) (j : ℕ) : U →ₜ* Circle :=
   D.chiZero * (υ ^ (-((2 * ((3 : ℕ) ^ D.e') ^ 8 : ℕ) : ℤ)) * D.chiM) ^ j
+
+/-- `μ_j⁰` is trivial at a principal point where `υ` is trivial. -/
+theorem liftCharZero_apply_of_mem_principalSubgroup {υ : U →ₜ* Circle} (j : ℕ) {y : U}
+    (hy : y.val ∈ IdeleGroup.principalSubgroup (𝓞 E) E) (hυ : υ y = 1) :
+    D.liftCharZero υ j y = 1 := by
+  simp [liftCharZero, ContinuousMonoidHom.pow_apply, ContinuousMonoidHom.zpow_apply,
+    D.chiZero_apply_eq_one hy, D.chiM_apply_eq_one hy, hυ]
 
 /-- If `υ` has weight one and trivial tame part, then `μ_j⁰` has weight `-κ_j` and tame part
 `ω ^ j`. -/
@@ -267,13 +288,10 @@ theorem hasWeightTamePart_liftCharZero {υ : U →ₜ* Circle}
       (fun w ↦ -(D.liftWeight j (P.hostPlaceEquiv s w) : ℤ))
       (fun w : D.auxiliaryPrimePlaces ↦ D.completedAuxiliaryResidueChar w ^ j)
       (D.liftCharZero υ j) := by
-  have h := D.hasWeightTamePart_chiZero.mul
-    (((hυ.zpow (-((2 * ((3 : ℕ) ^ D.e') ^ 8 : ℕ) : ℤ))).mul D.hasWeightTamePart_chiM).pow j)
   rw [liftCharZero]
-  convert h using 1
-  · funext w
-    simp [liftWeight]
-    ring
+  convert D.hasWeightTamePart_chiZero.mul
+    (((hυ.zpow (-((2 * ((3 : ℕ) ^ D.e') ^ 8 : ℕ) : ℤ))).mul D.hasWeightTamePart_chiM).pow j) using 1
+  · funext w; simp [liftWeight_def]; ring
   · funext w; simp
 
 end TauCeti.OneSidedBound.AdmissibleData
