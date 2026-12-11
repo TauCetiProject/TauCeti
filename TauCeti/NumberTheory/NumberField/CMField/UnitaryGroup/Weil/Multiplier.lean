@@ -99,13 +99,6 @@ def weilMultiplier (g : adelicUnitaryGroup E s) : ℂ :=
     (fockUnitaryAt Φ w s (adelicUnitaryGroup.infinitePart E s g))) *
       W.finMultiplier (adelicUnitaryGroup.finitePart E s g : GL ι 𝔸ᶠ[E])
 
-/-- The adelic multiplier through the Fock multipliers of the components in `U(s)`. -/
-private theorem weilMultiplier_eq (g : adelicUnitaryGroup E s) :
-    W.weilMultiplier g = (∏ w : InfinitePlace E, Fock.multiplier s
-      (fockUnitaryAt Φ w s (adelicUnitaryGroup.infinitePart E s g))) *
-        W.finMultiplier (adelicUnitaryGroup.finitePart E s g : GL ι 𝔸ᶠ[E]) :=
-  (rfl)
-
 /-- The Fock multiplier of the component at `w` read through `Φ_w` is
 `conj (det (Φ_w g)₋₋)`. -/
 private theorem multiplier_fockUnitaryAt (w : InfinitePlace E)
@@ -121,24 +114,24 @@ theorem weilMultiplier_def (g : adelicUnitaryGroup E s) :
     W.weilMultiplier g = (∏ w : InfinitePlace E, conj (Fock.negBlock s
       ((Φ.unitaryAt w s (adelicUnitaryGroup.infinitePart E s g) : GL ι ℂ) : Matrix ι ι ℂ)).det) *
         W.finMultiplier (adelicUnitaryGroup.finitePart E s g : GL ι 𝔸ᶠ[E]) := by
-  simp only [weilMultiplier_eq, multiplier_fockUnitaryAt]
+  simp only [weilMultiplier, multiplier_fockUnitaryAt]
 
 /-- `Δ(1) = 1`. -/
 @[simp]
 theorem weilMultiplier_one : W.weilMultiplier (1 : adelicUnitaryGroup E s) = 1 := by
-  simp [weilMultiplier_eq]
+  simp [weilMultiplier]
 
 /-- `Δ(g⁻¹) = conj Δ(g)`. -/
 @[simp]
 theorem weilMultiplier_inv (g : adelicUnitaryGroup E s) :
     W.weilMultiplier g⁻¹ = conj (W.weilMultiplier g) := by
-  simp only [weilMultiplier_eq, map_inv, map_mul, map_prod, HeisenbergDatum.Multiplier.map_inv,
+  simp only [weilMultiplier, map_inv, map_mul, map_prod, HeisenbergDatum.Multiplier.map_inv,
     Subgroup.coe_inv]
   rw [W.finMultiplier_inv_of_mem (adelicUnitaryGroup.finitePart E s g).property]
 
 /-- The adelic multiplier does not vanish. -/
 theorem weilMultiplier_ne_zero (g : adelicUnitaryGroup E s) : W.weilMultiplier g ≠ 0 := by
-  rw [weilMultiplier_eq]
+  rw [weilMultiplier]
   exact mul_ne_zero (Finset.prod_ne_zero_iff.2 fun w _ ↦ Fock.multiplier_ne_zero _)
     (W.finMultiplier_ne_zero _)
 
@@ -153,14 +146,13 @@ theorem continuous_weilMultiplier : Continuous (W.weilMultiplier (s := s)) := by
       Fock.multiplier s (fockUnitaryAt Φ w s (adelicUnitaryGroup.infinitePart E s g)) :=
     (Fock.multiplier s).continuous.comp ((continuous_fockUnitaryAt Φ w s).comp
       (adelicUnitaryGroup.continuous_infinitePart s))
-  exact ((continuous_finsetProd _ fun w _ ↦ hw w).mul hf).congr fun g ↦
-    (W.weilMultiplier_eq g).symm
+  exact (continuous_finsetProd _ fun w _ ↦ hw w).mul hf
 
 /-- On `G_f`, the adelic multiplier is the finite multiplier: `Δ(1, g) = Δ_f(g)`. -/
 @[simp]
 theorem weilMultiplier_ofFinite (g : finiteAdelicUnitaryGroup E ι) :
     W.weilMultiplier (adelicUnitaryGroup.ofFinite E s g) = W.finMultiplier (g : GL ι 𝔸ᶠ[E]) := by
-  simp [weilMultiplier_eq, adelicUnitaryGroup.infinitePart_ofFinite]
+  simp [weilMultiplier, adelicUnitaryGroup.infinitePart_ofFinite]
 
 /-- On `G_∞(s)`, the adelic multiplier is the product of the Fock multipliers:
 `Δ(g, 1) = ∏_w Δ_∞(g_w)`, where `Δ_∞(g_w) = conj (det (g_w)₋₋)`. -/
