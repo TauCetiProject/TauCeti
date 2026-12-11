@@ -21,9 +21,9 @@ two local sections `x`, `y` of `A`, choose lifts `u`, `v` to `E`; the commutator
 `u * v * u⁻¹ * v⁻¹` lies in `M` and does not depend on the lifts. A morphism `e : A ⊗ A ⟶ M` is
 *strongly alternating* (`TauCeti.CategoryTheory.IsStronglyAlternating`) if, locally on the
 base, it is the commutator pairing of such an extension. This is the property enjoyed by the
-commutator pairing of a theta group. It implies the identity `e(x, x) = 1` on all points
-(`TauCeti.CategoryTheory.IsAlternating`), which in turn implies skew symmetry for bilinear `e`
-(`TauCeti.CategoryTheory.IsAlternating.isSkewSymmetric`).
+commutator pairing of a theta group. When `J` is subcanonical, it implies the identity
+`e(x, x) = 1` on all points (`TauCeti.CategoryTheory.IsAlternating`), which in turn implies skew
+symmetry for bilinear `e` (`TauCeti.CategoryTheory.IsAlternating.isSkewSymmetric`).
 
 Over an object `U` of `C`, the base change of `A` to `C/U` has the same points as `A`: a point of
 it over `V → U` is a morphism `V ⟶ A`. So an extension over `U`
@@ -62,7 +62,8 @@ conjugated factors are central.
   terminal object makes `e` strongly alternating.
 * `TauCeti.CategoryTheory.IsStronglyAlternating.isAlternating`,
   `TauCeti.CategoryTheory.IsStronglyAlternating.isBilinear` and
-  `TauCeti.CategoryTheory.IsStronglyAlternating.isSkewSymmetric`.
+  `TauCeti.CategoryTheory.IsStronglyAlternating.isSkewSymmetric`: for subcanonical `J`, a
+  strongly alternating morphism is alternating, bilinear and skew-symmetric.
 
 ## References
 
