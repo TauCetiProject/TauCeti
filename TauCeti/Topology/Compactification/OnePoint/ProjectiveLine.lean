@@ -640,7 +640,8 @@ open Matrix.ProjectiveSpecialLinearGroup OnePoint
 through `Matrix.SpecialLinearGroup.mapGL`. -/
 theorem sl2zToPSL2R_smul_eq_mapGL_smul (g : SL(2, ℤ)) (c : OnePoint ℝ) :
     sl2zToPSL2R g • c = Matrix.SpecialLinearGroup.mapGL ℝ g • c := by
-  rw [sl2zToPSL2R_apply, ← mapGL_smul, Matrix.SpecialLinearGroup.mapGL_map_intCastRingHom]
+  rw [sl2zToPSL2R_apply, ← mapGL_smul, ← algebraMap_int_eq,
+    Matrix.SpecialLinearGroup.mapGL_map_algebraMap]
 
 /-- The class in `PSL(2, ℤ)` of an element of `SL(2, ℤ)` acts on `OnePoint ℝ`, through
 `psl2zToPSL2R`, as the matrix does through `Matrix.SpecialLinearGroup.mapGL`. -/

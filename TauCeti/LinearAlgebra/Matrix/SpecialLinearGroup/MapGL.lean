@@ -5,25 +5,24 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Basic.Real.Basic
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 
 /-!
-# Integral special linear matrices in `GL(2, ℝ)`
+# Base change of special linear matrices into the general linear group
 
-The image in `GL(2, ℝ)` of `γ ∈ SL(2, ℤ)` is the image of its lift to `SL(2, ℝ)`
-(`Matrix.SpecialLinearGroup.mapGL_map_intCastRingHom`).
+For an `R`-algebra `S`, the image in `GL(n, S)` of `g ∈ SL(n, R)` is also the image of its base
+change `map (algebraMap R S) g ∈ SL(n, S)` (`Matrix.SpecialLinearGroup.mapGL_map_algebraMap`).
 -/
 
 public section
 
-open scoped MatrixGroups
-
 namespace Matrix.SpecialLinearGroup
 
-/-- The lift of `γ ∈ SL(2, ℤ)` to `SL(2, ℝ)` has the image of `γ` in `GL(2, ℝ)`. -/
-theorem mapGL_map_intCastRingHom (γ : SL(2, ℤ)) :
-    mapGL ℝ (map (Int.castRingHom ℝ) γ) = mapGL ℝ γ := by
+variable {n R S : Type*} [Fintype n] [DecidableEq n] [CommRing R] [CommRing S] [Algebra R S]
+
+/-- The base change of `g ∈ SL(n, R)` to `SL(n, S)` has the image of `g` in `GL(n, S)`. -/
+theorem mapGL_map_algebraMap (g : SpecialLinearGroup n R) :
+    mapGL S (map (algebraMap R S) g) = mapGL S g := by
   ext i j
   simp [mapGL_coe_matrix]
 

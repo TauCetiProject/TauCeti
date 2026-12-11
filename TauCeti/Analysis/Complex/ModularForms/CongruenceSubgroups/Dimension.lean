@@ -62,15 +62,14 @@ variable {H} in
 /-- **A modular form is a global automorphy section**: a modular form of weight `k` on `H` is a
 global section of weight `k` of the automorphy sheaf of the lift of `H` to `SL(2, ℝ)` on
 `X(H)`. -/
-theorem isAutomorphySection_modularForm {k : ℤ}
-    (f : ModularForm H k) :
+theorem _root_.ModularForm.isAutomorphySection {k : ℤ} (f : ModularForm H k) :
     IsAutomorphySection (H.map (Matrix.SpecialLinearGroup.map (Int.castRingHom ℝ))) k
       (univ : Set (H.map sl2zToPSL2R).CompactifiedQuotient) f := by
   refine isAutomorphySection_univ_iff.mpr ⟨?_, f.holo', fun D ↦
     f.bdd_at_cusps' ((isCusp_map_mapGL_iff H).mpr D.isCuspPoint)⟩
   rintro _ ⟨γ, hγ, rfl⟩ τ
-  rw [Matrix.SpecialLinearGroup.map_intCastRingHom_smul,
-    Matrix.SpecialLinearGroup.mapGL_map_intCastRingHom]
+  rw [Matrix.SpecialLinearGroup.map_intCastRingHom_smul, ← algebraMap_int_eq,
+    Matrix.SpecialLinearGroup.mapGL_map_algebraMap]
   exact SlashInvariantForm.slash_action_eqn'' f (mem_map_of_mem _ hγ) τ
 
 /-- **Modular forms are the global automorphy sections.** The modular forms of weight `k` on `H`
@@ -81,14 +80,14 @@ def modularFormEquivAutomorphySections (k : ℤ) :
     ModularForm H k ≃ₗ[ℂ]
       automorphySections (H.map (Matrix.SpecialLinearGroup.map (Int.castRingHom ℝ))) k
         (univ : Set (H.map sl2zToPSL2R).CompactifiedQuotient) where
-  toFun f := ⟨f, mem_automorphySections_iff.mpr (isAutomorphySection_modularForm f)⟩
+  toFun f := ⟨f, mem_automorphySections_iff.mpr f.isAutomorphySection⟩
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
   invFun F :=
     { toFun := F
       slash_action_eq' := by
         rintro _ ⟨γ, hγ, rfl⟩
-        rw [← Matrix.SpecialLinearGroup.mapGL_map_intCastRingHom,
+        rw [← Matrix.SpecialLinearGroup.mapGL_map_algebraMap, algebraMap_int_eq,
           Matrix.SpecialLinearGroup.slash_mapGL_eq_self_iff]
         exact (isAutomorphySection_coe F).apply_smul _ (mem_map_of_mem _ hγ)
       holo' := fun τ ↦ (isAutomorphySection_coe F).mdifferentiableAt τ trivial
