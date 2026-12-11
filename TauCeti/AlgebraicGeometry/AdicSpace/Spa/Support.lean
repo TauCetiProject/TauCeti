@@ -24,14 +24,14 @@ Over a Huber pair `(A, A⁺)` an ideal `J` of `A` is contained in the support of
 closure J ≠ ⊤  ↔  ∃ v ∈ Spa (A, A⁺), J ⊆ supp v.
 ```
 
-For `J = 0` this is the emptiness criterion of Wedhorn's Proposition 7.49(1). Over a complete
-Hausdorff Huber pair no proper ideal is dense, so every proper ideal lies in a support: this is
-Wedhorn's Proposition 7.51 in the form his §8 uses, and for a maximal ideal the containment is an
-equality. Its standard consequences proved here are the unit criterion of Proposition 7.52(2) and
-a test for faithful flatness: a flat ring map out of a complete Hausdorff Huber pair is faithfully
-flat as soon as the support of every point of `Spa (A, A⁺)` is contracted from the target, since
-every maximal ideal is such a support. In particular a flat morphism of Huber pairs out of a
-complete Hausdorff pair that is surjective on adic spectra is faithfully flat.
+For `J = 0` this is the emptiness criterion of Wedhorn's Proposition 7.49(1). Over a henselian
+Huber pair, for instance a complete Hausdorff one, no proper ideal is dense, so every proper ideal
+lies in a support: this is Wedhorn's Proposition 7.51 in the form his §8 uses, and for a maximal
+ideal the containment is an equality. Its standard consequences proved here are the unit criterion
+of Proposition 7.52(2) and a test for faithful flatness: a flat ring map out of a henselian Huber
+pair is faithfully flat as soon as the support of every point of `Spa (A, A⁺)` is contracted from
+the target, since every maximal ideal is such a support. In particular a flat morphism of Huber
+pairs out of a henselian pair that is surjective on adic spectra is faithfully flat.
 Corollary 7.53, which characterizes when a finite set's standard rational family covers the
 spectrum, is read off from it in
 `TauCeti/AlgebraicGeometry/AdicSpace/Spa/RationalSubset/Cover.lean`.
@@ -56,10 +56,11 @@ rings Wedhorn's §8 is about. The quotient-spectrum approach instead uses the fo
 
 Conversely the support of a continuous valuation is closed
 (`TauCeti.ValuationSpectrum.IsContinuous.isClosed_supp`), so it contains the closure of every
-ideal it contains. Over a complete Hausdorff Huber ring the unit group is open
-(`TauCeti.Huber.isOpen_setOf_isUnit`), so the closure of a proper ideal is proper. Completeness
-replaces openness of the maximal ideals, and is exactly the hypothesis Wedhorn carries; closedness
-of the maximal ideal is all the argument uses.
+ideal it contains. Over a henselian Huber ring the unit group is open
+(`TauCeti.Huber.isOpen_setOf_isUnit`), so the closure of a proper ideal is proper. Henselianity
+replaces openness of the maximal ideals. Wedhorn carries the stronger hypothesis of completeness;
+Kedlaya–Liu, Lemma 2.2.2, observe that henselianity suffices. Closedness of the maximal ideal is
+all the argument uses.
 
 ## Main results
 
@@ -70,25 +71,26 @@ of the maximal ideal is all the argument uses.
 * `TauCeti.ValuationSpectrum.closure_span_eq_top_iff_forall_mem_spa_exists_notMem_supp` : over a
   Huber pair, a set generates a dense ideal exactly when no point of the spectrum kills all of it.
 * `TauCeti.ValuationSpectrum.exists_mem_spa_le_supp_of_ne_top` : **Wedhorn Proposition 7.51** — a
-  proper ideal of a complete Hausdorff Huber pair is contained in the support of a point, with
+  proper ideal of a henselian Huber pair is contained in the support of a point, with
   `TauCeti.ValuationSpectrum.ne_top_iff_exists_mem_spa_le_supp` the resulting criterion.
-* `TauCeti.ValuationSpectrum.exists_mem_spa_supp_eq_of_isMaximal` : over a complete Hausdorff Huber
-  pair, a maximal ideal *is* the support of a point.
-* `TauCeti.ValuationSpectrum.span_eq_top_iff_forall_mem_spa_exists_notMem_supp` : over a complete
-  Hausdorff Huber pair, a set generates the unit ideal exactly when no point of the spectrum kills
-  all of it.
+* `TauCeti.ValuationSpectrum.exists_mem_spa_supp_eq_of_isMaximal` : over a henselian Huber pair, a
+  maximal ideal *is* the support of a point.
+* `TauCeti.ValuationSpectrum.span_eq_top_iff_forall_mem_spa_exists_notMem_supp` : over a henselian
+  Huber pair, a set generates the unit ideal exactly when no point of the spectrum kills all of
+  it.
 * `TauCeti.ValuationSpectrum.isUnit_iff_forall_mem_spa_notMem_supp` : **Wedhorn Proposition
   7.52(2)**, as a criterion.
 * `TauCeti.ValuationSpectrum.faithfullyFlat_iff_flat_and_forall_mem_spa_supp_mem_range_comap` :
-  over a complete Hausdorff Huber pair, a ring map is faithfully flat exactly when it is flat and
-  the support of every point of `Spa (A, A⁺)` is contracted from the target.
+  over a henselian Huber pair, a ring map is faithfully flat exactly when it is flat and the
+  support of every point of `Spa (A, A⁺)` is contracted from the target.
 * `TauCeti.Huber.Pair.Hom.faithfullyFlat_of_surjective_spaComap` : a flat morphism of Huber pairs
-  out of a complete Hausdorff pair that is surjective on adic spectra is faithfully flat.
+  out of a henselian pair that is surjective on adic spectra is faithfully flat.
 
 ## References
 
 * [T. Wedhorn, *Adic Spaces*][wedhorn_adic] (arXiv:1910.05934v1), Propositions 7.49, 7.51
   and 7.52.
+* K. Kedlaya, R. Liu, *Relative p-adic Hodge theory: Foundations*, §2.2, Lemma 2.2.2.
 
 ## Provenance
 
@@ -109,7 +111,7 @@ variable {A : Type*} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A] [Is
 
 /-- **Ideals contained in supports.** An ideal of a Huber pair is contained in the support of a
 point of `Spa (A, A⁺)` exactly when its closure is proper. For `J = 0` this is Wedhorn's
-Proposition 7.49(1); over a complete Hausdorff Huber pair it gives Wedhorn's Proposition 7.51,
+Proposition 7.49(1); over a henselian Huber pair it gives Wedhorn's Proposition 7.51,
 `exists_mem_spa_le_supp_of_ne_top`. -/
 theorem exists_mem_spa_le_supp_iff_closure_ne_top (Aplus : Subring A)
     (hplus : IsRingOfIntegralElements Aplus) (J : Ideal A) :
@@ -163,22 +165,22 @@ theorem closure_span_eq_top_iff_forall_mem_spa_exists_notMem_supp (Aplus : Subri
 
 end HuberPair
 
-section Complete
+section Henselian
 
-variable {A : Type*} [CommRing A] [UniformSpace A] [T2Space A] [CompleteSpace A]
-  [IsTopologicalRing A] [IsUniformAddGroup A] [IsHuberRing A]
+variable {A : Type*} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A] [IsHuberRing A]
+  [IsHenselian A]
 
-/-- **Wedhorn Proposition 7.51.** Every proper ideal of a complete Hausdorff Huber pair is
-contained in the support of a point of `Spa (A, A⁺)`. Wedhorn states the maximal-ideal case, where
-the containment is an equality. -/
+/-- **Wedhorn Proposition 7.51.** Every proper ideal of a henselian Huber pair, for instance of a
+complete Hausdorff one, is contained in the support of a point of `Spa (A, A⁺)`. Wedhorn states the
+maximal-ideal case for complete pairs, where the containment is an equality. -/
 theorem exists_mem_spa_le_supp_of_ne_top (Aplus : Subring A)
     (hplus : IsRingOfIntegralElements Aplus) {J : Ideal A} (hJ : J ≠ ⊤) :
     ∃ v ∈ spa Aplus, J ≤ supp v :=
   (exists_mem_spa_le_supp_iff_closure_ne_top Aplus hplus J).mpr
     (Ideal.closure_ne_top_of_isOpen_isUnit isOpen_setOf_isUnit hJ)
 
-/-- A proper ideal of a complete Hausdorff Huber pair is exactly one contained in the support of
-some point of `Spa (A, A⁺)`. -/
+/-- A proper ideal of a henselian Huber pair is exactly one contained in the support of some point
+of `Spa (A, A⁺)`. -/
 theorem ne_top_iff_exists_mem_spa_le_supp (Aplus : Subring A)
     (hplus : IsRingOfIntegralElements Aplus) (J : Ideal A) :
     J ≠ ⊤ ↔ ∃ v ∈ spa Aplus, J ≤ supp v := by
@@ -186,14 +188,14 @@ theorem ne_top_iff_exists_mem_spa_le_supp (Aplus : Subring A)
   rintro ⟨v, -, hle⟩ rfl
   exact (Ideal.IsPrime.ne_top inferInstance) (top_le_iff.mp hle)
 
-/-- **Wedhorn Proposition 7.51, for a maximal ideal.** A maximal ideal of a complete Hausdorff
-Huber pair is the support of a point of `Spa (A, A⁺)`. -/
+/-- **Wedhorn Proposition 7.51, for a maximal ideal.** A maximal ideal of a henselian Huber pair is
+the support of a point of `Spa (A, A⁺)`. -/
 theorem exists_mem_spa_supp_eq_of_isMaximal (Aplus : Subring A)
     (hplus : IsRingOfIntegralElements Aplus) (𝔪 : Ideal A) [𝔪.IsMaximal] :
     ∃ v ∈ spa Aplus, supp v = 𝔪 :=
   (exists_mem_spa_supp_eq_iff_isClosed Aplus hplus 𝔪).mpr (isClosed_of_isMaximal 𝔪)
 
-/-- A subset of a complete Hausdorff Huber pair generates the unit ideal exactly when no point of
+/-- A subset of a henselian Huber pair generates the unit ideal exactly when no point of
 `Spa (A, A⁺)` kills all of it. -/
 theorem span_eq_top_iff_forall_mem_spa_exists_notMem_supp (Aplus : Subring A)
     (hplus : IsRingOfIntegralElements Aplus) {T : Set A} :
@@ -203,8 +205,8 @@ theorem span_eq_top_iff_forall_mem_spa_exists_notMem_supp (Aplus : Subring A)
   by_contra hne
   exact Ideal.closure_ne_top_of_isOpen_isUnit isOpen_setOf_isUnit hne h
 
-/-- **Wedhorn Proposition 7.52(2).** An element of a complete Hausdorff Huber pair is a unit
-exactly when no point of `Spa (A, A⁺)` vanishes on it. -/
+/-- **Wedhorn Proposition 7.52(2).** An element of a henselian Huber pair, for instance of a
+complete Hausdorff one, is a unit exactly when no point of `Spa (A, A⁺)` vanishes on it. -/
 theorem isUnit_iff_forall_mem_spa_notMem_supp (Aplus : Subring A)
     (hplus : IsRingOfIntegralElements Aplus) (f : A) :
     IsUnit f ↔ ∀ v ∈ spa Aplus, f ∉ supp v := by
@@ -212,7 +214,7 @@ theorem isUnit_iff_forall_mem_spa_notMem_supp (Aplus : Subring A)
     span_eq_top_iff_forall_mem_spa_exists_notMem_supp Aplus hplus]
   simp
 
-/-- **Faithful flatness is detected on the adic spectrum.** Over a complete Hausdorff Huber pair
+/-- **Faithful flatness is detected on the adic spectrum.** Over a henselian Huber pair
 `(A, A⁺)`, a ring map `φ : A → B` is faithfully flat exactly when it is flat and the support of
 every point of `Spa (A, A⁺)` is contracted from a prime of `B`. Compared with
 `RingHom.FaithfullyFlat.iff_flat_and_comap_surjective`, only the supports of points of the adic
@@ -229,7 +231,7 @@ theorem faithfullyFlat_iff_flat_and_forall_mem_spa_supp_mem_range_comap (Aplus :
   obtain ⟨q, hq⟩ := h v hv
   exact ⟨q, PrimeSpectrum.ext <| by rw [hq, suppFun_asIdeal, hvm]⟩
 
-end Complete
+end Henselian
 
 end TauCeti.ValuationSpectrum
 
@@ -237,14 +239,14 @@ namespace TauCeti.Huber.Pair.Hom
 
 open TauCeti.ValuationSpectrum
 
-variable {A B : Type*} [CommRing A] [UniformSpace A] [T2Space A] [CompleteSpace A]
-  [IsTopologicalRing A] [IsUniformAddGroup A] [IsHuberRing A]
-  [CommRing B] [TopologicalSpace B] [IsTopologicalRing B] [IsHuberRing B] {S : Pair A}
-  {T : Pair B}
+variable {A B : Type*} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A]
+  [IsHuberRing A] [IsHenselian A] [CommRing B] [TopologicalSpace B] [IsTopologicalRing B]
+  [IsHuberRing B] {S : Pair A} {T : Pair B}
 
 /-- **A flat morphism of Huber pairs that is surjective on adic spectra is faithfully flat.** If
-`f : (A, A⁺) → (B, B⁺)` is a morphism of Huber pairs with `A` complete and Hausdorff, `B` is flat
-over `A` and `Spa(B, B⁺) → Spa(A, A⁺)` is surjective, then `B` is faithfully flat over `A`. -/
+`f : (A, A⁺) → (B, B⁺)` is a morphism of Huber pairs with `A` henselian, for instance complete and
+Hausdorff, `B` is flat over `A` and `Spa(B, B⁺) → Spa(A, A⁺)` is surjective, then `B` is faithfully
+flat over `A`. -/
 theorem faithfullyFlat_of_surjective_spaComap {f : Hom S T} (hflat : f.toRingHom.Flat)
     (hf : Function.Surjective f.spaComap) : f.toRingHom.FaithfullyFlat := by
   refine (faithfullyFlat_iff_flat_and_forall_mem_spa_supp_mem_range_comap S.plus

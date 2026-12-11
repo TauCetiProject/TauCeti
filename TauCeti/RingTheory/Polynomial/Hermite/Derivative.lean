@@ -27,8 +27,10 @@ obtained by eliminating the derivative from Mathlib's defining recursion. The lo
 is the algebraic content behind the weighted-pairing integration-by-parts recursion
 `∫ p · H_{n+1} · w = ∫ p' · Hₙ · w` and behind the Hermite generating function, and the three-term
 recurrence is the standard form `Hₙ₊₁ = X·Hₙ - n·Hₙ₋₁` that orthogonal-polynomial arguments
-consume. The recurrence gives the closed form `hermite_two : H₂ = X ^ 2 - 1`. The parity theorem
-records `Hₙ(-x) = (-1)ⁿ Hₙ(x)` in any ring.
+consume. Combining the lowering identity with the defining recursion gives the Hermite
+differential equation `Hₙ'' - X·Hₙ' + n·Hₙ = 0`, which makes `Hₙ` an eigenfunction of the
+Ornstein–Uhlenbeck operator. The recurrence gives the closed form
+`hermite_two : H₂ = X ^ 2 - 1`. The parity theorem records `Hₙ(-x) = (-1)ⁿ Hₙ(x)` in any ring.
 
 ## References
 
@@ -84,6 +86,17 @@ i.e. `H_{m+1} = X·H_m - m·H_{m-1}`. -/
 theorem hermite_add_two (n : ℕ) :
     hermite (n + 2) = X * hermite (n + 1) - (n + 1) • hermite n := by
   rw [hermite_succ (n + 1), derivative_hermite_succ]
+
+/-- **The Hermite differential equation.** `Hₙ'' - X·Hₙ' + n·Hₙ = 0`: the probabilists' Hermite
+polynomial `Hₙ` is an eigenvector of `p ↦ p'' - X·p'` with eigenvalue `-n`. -/
+theorem hermite_ode (n : ℕ) :
+    derivative (derivative (hermite n)) - X * derivative (hermite n) + n • hermite n = 0 := by
+  cases n with
+  | zero => simp
+  | succ n =>
+    rw [derivative_hermite_succ, derivative_smul, hermite_succ n]
+    simp only [nsmul_eq_mul]
+    ring
 
 /-- The three-term recurrence `hermite_add_two` evaluated at a point of any ring:
 `H_{n+2}(x) = x H_{n+1}(x) - (n+1) Hₙ(x)`. -/

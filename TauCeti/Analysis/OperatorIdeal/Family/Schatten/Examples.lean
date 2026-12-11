@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.OperatorIdeal.Family.Schatten.Diagonal
+import TauCeti.Analysis.PSeries
 import TauCeti.Analysis.PSeries.Shifted
-import Mathlib.NumberTheory.ZetaValues
 
 /-!
 # The diagonal operator `diag(1 / (n + 1))` in the Schatten scale
@@ -57,8 +57,7 @@ theorem schattenGauge_diagonalCLM_one_div_add_one_lt_top_iff (p : ℝ≥0∞) [F
 theorem sq_schattenGauge_two_diagonalCLM_one_div_add_one :
     schattenGauge 2 (lp.diagonalCLM (p := 2) (lp.ofAntitone 𝕜 antitone_one_div_add_one)) ^ 2 =
       ENNReal.ofReal (π ^ 2 / 6) := by
-  have hsum : HasSum (fun n : ℕ ↦ 1 / ((n : ℝ) + 1) ^ 2) (π ^ 2 / 6) := by
-    simpa using (hasSum_nat_add_iff' 1).2 hasSum_zeta_two
+  have hsum := hasSum_one_div_add_one_sq
   have h := rpow_schattenGauge_diagonalCLM_ofAntitone_of_ne_top 2 (𝕜 := 𝕜)
     antitone_one_div_add_one ENNReal.ofNat_ne_top
   simp only [ENNReal.toReal_ofNat, ENNReal.rpow_two] at h
