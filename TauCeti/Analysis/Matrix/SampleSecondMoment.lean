@@ -141,11 +141,12 @@ theorem weightedCovariance_eq_sum_smul_vecMulVec_sub (hp : ∑ i, p i = 1) :
     Pi.sub_apply, Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
   set ma := ∑ i, p i * X i a
   set mb := ∑ i, p i * X i b
-  -- Expand the centred products and use `∑ᵢ pᵢ = 1`.
-  rw [Finset.sum_congr rfl fun i _ ↦ show p i * ((X i a - ma) * (X i b - mb)) =
-      p i * X i a * X i b - mb * (p i * X i a) - ma * (p i * X i b) + ma * mb * p i by ring,
-    Finset.sum_add_distrib, Finset.sum_sub_distrib, Finset.sum_sub_distrib, ← Finset.mul_sum,
-    ← Finset.mul_sum, ← Finset.mul_sum, hp]
+  -- Expand each centred product. Summed over `i`, the cross terms give `-mb ma` and `-ma mb`,
+  -- and the last term gives `ma mb ∑ᵢ pᵢ = ma mb`.
+  have h (i : ι) : p i * ((X i a - ma) * (X i b - mb)) =
+      p i * X i a * X i b - mb * (p i * X i a) - ma * (p i * X i b) + ma * mb * p i := by
+    ring
+  simp only [h, Finset.sum_add_distrib, Finset.sum_sub_distrib, ← Finset.mul_sum, hp]
   ring
 
 /-- The weighted covariance matrix applied to a row vector `u`:
