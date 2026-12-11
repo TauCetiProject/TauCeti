@@ -153,6 +153,20 @@ theorem mates_map_inv_map (β : (rightAdjointDoubleCategory B).Cell p q l r) :
     (matesDoubleIso B).hom.map ((matesDoubleIso B).inv.map β) = β :=
   (leftAdjointDoubleCategory.mateCellEquiv B).apply_symm_apply β
 
+/-- On singleton boundaries the inverse square map is the original inverse mate,
+without path comparison factors. -/
+theorem mates_inv_map_singletons (p : a ⟶ b) (q : c ⟶ d) (l : Adj.Hom a c) (r : Adj.Hom b d)
+    (β : (rightAdjointDoubleCategory B).Cell p.toPath q.toPath
+      (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _ l)
+      (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _ r)) :
+    (matesDoubleIso B).inv.map β =
+      (leftAdjointDoubleCategory.pathCellEquiv p.toPath q.toPath
+        (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _ l)
+        (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _ r)).symm
+        ((mateEquiv l.adj r.adj).symm β) :=
+  (Equiv.eq_symm_apply _).mpr <| (Equiv.eq_symm_apply _).mpr <|
+    (mates_map_singletons p q l r _).symm.trans (mates_map_inv_map β)
+
 /-- Horizontal identity squares have the right and inverse left unitors of the
 evaluated right adjoint. This includes empty vertical paths. -/
 @[simp]

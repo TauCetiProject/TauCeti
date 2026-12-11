@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.Conformal.BandChart.AreaMeasure
+public import TauCeti.Analysis.Sobolev.Conformal.BandChart.Translate
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Transfer
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Output
 
 /-!
 # The end chart of the pair of pants as a band chart for restriction
@@ -51,6 +53,19 @@ the weight is dominated by `|w - c_q|⁻²`, and `2π √2` on the output end
 transfer along the chart is `(r √ρ) ^ (2 / p - 1)` times that of the `W^{1,2}` transfer
 (`TauCeti.ConformalBandChart.areaTransferCoeff`), so these limits turn comparisons of the ends of
 operators on `W^{1,2}` into comparisons on `W^{1,p}`.
+
+The output end recentred at `c`, `ζ ↦ φ'_∞(ζ) + (c, 0)`, is the translate by `(c, 0)` of the band
+chart of the output end (`TauCeti.Floer.positiveEndBandChart_translate_chart`), with the same
+conformal scale `r`. For `|c| ≤ 1`, on the part `s ≥ 0`, the weighted conformal scale is at least
+`π` (`TauCeti.Floer.pi_le_positiveEndBandChart_translate_scale_mul_sqrt_cylindricalWeight`), and
+for `0 ≤ c ≤ 1` it satisfies `ρ r² ≤ 160π²`
+(`TauCeti.Floer.cylindricalWeight_positiveEndBandChart_translate_chart_mul_sq_scale_le`): the
+weight changes by at most a factor `8` under the translation
+(`TauCeti.Floer.cylindricalWeight_add_le`). So `r √ρ ≤ 13π` there (in the namespace
+`TauCeti.Floer`,
+`positiveEndBandChart_translate_scale_mul_sqrt_cylindricalWeight_le_thirteen_mul_pi`), and a
+derivative bounded by `B` in the metric is bounded by `26π B` in the recentred end chart
+(`TauCeti.Floer.norm_fderiv_comp_positiveEndChart_inf_add_le`).
 
 ## References
 
@@ -258,5 +273,91 @@ theorem tendsto_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight_inf :
   exact (tendsto_normSqMulCylindricalWeight_cobounded.comp h).sqrt
 
 end Limit
+
+/-! ### The recentred output end -/
+
+section Recentred
+
+/-- The translate by `v` of the band chart of the end `q` is the end chart translated by `v`,
+`ζ ↦ φ'_q(ζ) + v`. -/
+theorem positiveEndBandChart_translate_chart (q : Puncture) (v : ℝ × ℝ) :
+    ((positiveEndBandChart q).translate v).chart = fun ζ ↦ positiveEndChart q ζ + v := by
+  ext1 ζ
+  rw [ConformalBandChart.translate_chart, positiveEndBandChart_chart]
+
+/-- **The weighted scale of the recentred output end is bounded below.** For `|c| ≤ 1`, on the
+part `s ≥ 0` of the output end recentred at `c`, the product `r √ρ` of the conformal scale of the
+translated band chart and the square root of the cylindrical weight is at least `π`: `r = 2π |w|`
+for `w = φ'_∞(ζ)`, and `√ρ(w + c) ≥ (2 |w|)⁻¹`. -/
+theorem pi_le_positiveEndBandChart_translate_scale_mul_sqrt_cylindricalWeight {c : ℝ}
+    (hc : |c| ≤ 1) {ζ : ℝ × ℝ} (hζ : 0 ≤ ζ.1) :
+    π ≤ ((positiveEndBandChart inf).translate (c, 0)).scale ζ *
+      √(cylindricalWeight (((positiveEndBandChart inf).translate (c, 0)).chart ζ)) := by
+  have hw := two_le_norm_equivRealProdCLM_symm_positiveEndChart_inf hζ
+  have hρ := inv_two_mul_norm_le_sqrt_cylindricalWeight_add hc (v := positiveEndChart inf ζ)
+    (by linarith)
+  rw [ConformalBandChart.translate_scale, positiveEndBandChart_scale,
+    positiveEndBandChart_translate_chart, positiveEndChartScale_apply, endCenter_inf, sub_zero]
+  set d := ‖Complex.equivRealProdCLM.symm (positiveEndChart inf ζ)‖
+  calc π = 2 * π * d * (2 * d)⁻¹ := by field_simp
+    _ ≤ _ := mul_le_mul_of_nonneg_left hρ (by positivity)
+
+/-- **The weighted scale of the recentred output end is bounded above.** For `0 ≤ c ≤ 1`, on the
+part `s ≥ 0` of the output end recentred at `c`, the cylindrical weight times the square of the
+conformal scale of the translated band chart is at most `160π²`: translating by `c` costs at most
+a factor `8` in the weight (`TauCeti.Floer.cylindricalWeight_add_le`), and `ρ r² ≤ 20π²` on the end
+itself. -/
+theorem cylindricalWeight_positiveEndBandChart_translate_chart_mul_sq_scale_le {c : ℝ}
+    (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1) {ζ : ℝ × ℝ} (hζ : 0 ≤ ζ.1) :
+    cylindricalWeight (((positiveEndBandChart inf).translate (c, 0)).chart ζ) *
+      ((positiveEndBandChart inf).translate (c, 0)).scale ζ ^ 2 ≤ 160 * π ^ 2 := by
+  have h8 := cylindricalWeight_add_le hc₀ hc₁
+    (two_le_norm_equivRealProdCLM_symm_positiveEndChart_inf hζ)
+  have h20 := cylindricalWeight_positiveEndChart_mul_sq_positiveEndChartScale_le inf hζ
+  rw [ConformalBandChart.translate_scale, positiveEndBandChart_scale,
+    positiveEndBandChart_translate_chart]
+  nlinarith [sq_nonneg (positiveEndChartScale inf ζ)]
+
+/-- For `0 ≤ c ≤ 1`, on the part `s ≥ 0` of the output end recentred at `c`, the product `r √ρ`
+of the conformal scale of the translated band chart and the square root of the cylindrical weight
+is at most `13π`, since `ρ r² ≤ 160π²` there. -/
+theorem positiveEndBandChart_translate_scale_mul_sqrt_cylindricalWeight_le_thirteen_mul_pi {c : ℝ}
+    (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1) {ζ : ℝ × ℝ} (hζ : 0 ≤ ζ.1) :
+    ((positiveEndBandChart inf).translate (c, 0)).scale ζ *
+      √(cylindricalWeight (((positiveEndBandChart inf).translate (c, 0)).chart ζ)) ≤ 13 * π :=
+  ((positiveEndBandChart inf).translate (c, 0)).scale_mul_sqrt_le_of_mul_sq_le (by positivity)
+    ((cylindricalWeight_positiveEndBandChart_translate_chart_mul_sq_scale_le hc₀ hc₁ hζ).trans
+      (by nlinarith [pi_pos]))
+
+/-- **The derivative in the recentred output end chart is bounded by the derivative in the
+cylindrical metric.** For `0 ≤ c ≤ 1`, if the derivative of `w` at the point `φ'_∞(ζ) + (c, 0)`
+of the output end recentred at `c`, with `ζ.1 ≥ 0`, is at most `B` in the cylindrical metric
+`ρ (ds² + dt²)` of the pair of pants, then the derivative of `ζ ↦ w (φ'_∞(ζ) + (c, 0))` at `ζ` is
+at most `26π B`. This is the counterpart at the recentred output end of
+`TauCeti.Floer.norm_fderiv_comp_positiveEndChart_le`. -/
+theorem norm_fderiv_comp_positiveEndChart_inf_add_le {c : ℝ} (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1)
+    {w : ℝ × ℝ → V} {ζ : ℝ × ℝ} (hζ : 0 ≤ ζ.1)
+    (hw : DifferentiableAt ℝ w (positiveEndChart inf ζ + (c, 0))) {B : ℝ}
+    (hB : ‖(√(cylindricalWeight (positiveEndChart inf ζ + (c, 0))))⁻¹ •
+      fderiv ℝ w (positiveEndChart inf ζ + (c, 0))‖ ≤ B) :
+    ‖fderiv ℝ (fun ζ ↦ w (positiveEndChart inf ζ + (c, 0))) ζ‖ ≤ 26 * π * B := by
+  set Φ := (positiveEndBandChart inf).translate (c, 0)
+  have hΦ : Φ.chart = fun ζ ↦ positiveEndChart inf ζ + (c, 0) :=
+    positiveEndBandChart_translate_chart inf (c, 0)
+  have hπ := pi_le_positiveEndBandChart_translate_scale_mul_sqrt_cylindricalWeight
+    ((abs_of_nonneg hc₀).trans_le hc₁) hζ
+  have hle := positiveEndBandChart_translate_scale_mul_sqrt_cylindricalWeight_le_thirteen_mul_pi
+    hc₀ hc₁ hζ
+  have hρ : 0 < √(cylindricalWeight (Φ.chart ζ)) :=
+    pos_of_mul_pos_right (pi_pos.trans_le hπ) (Φ.scale_pos ζ).le
+  have h := Φ.norm_fderiv_comp_chart_le (ζ := ζ) (B := B) (by rwa [hΦ]) hρ (by rwa [hΦ])
+  have hB0 : 0 ≤ B := (norm_nonneg _).trans hB
+  calc ‖fderiv ℝ (fun ζ ↦ w (positiveEndChart inf ζ + (c, 0))) ζ‖ =
+        ‖fderiv ℝ (w ∘ Φ.chart) ζ‖ := by rw [hΦ, Function.comp_def]
+    _ ≤ _ := h
+    _ ≤ 2 * B * (13 * π) := by gcongr
+    _ = 26 * π * B := by ring
+
+end Recentred
 
 end TauCeti.Floer

@@ -5,11 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
-import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cotangent.Basic
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Deriv
 
@@ -40,7 +41,9 @@ theorem mixedCosecantPrimitive_def (a x : ℝ) :
     mixedCosecantPrimitive a x =
       (-cot x - cot (x - a) + 2 * cot a * (log (sin x) - log (sin (x - a)))) / sin a ^ 2 := (rfl)
 
-private theorem hasDerivAt_mixedCosecantPrimitive {a x : ℝ}
+/-- The mixed cosecant primitive differentiates to the product of squared cosecants where
+neither sine vanishes and the shift is not a multiple of `π`. -/
+theorem hasDerivAt_mixedCosecantPrimitive {a x : ℝ}
     (ha : sin a ≠ 0) (hx : sin x ≠ 0) (hxa : sin (x - a) ≠ 0) :
     HasDerivAt (mixedCosecantPrimitive a) ((sin x ^ 2)⁻¹ * (sin (x - a) ^ 2)⁻¹) x := by
   unfold mixedCosecantPrimitive
@@ -176,9 +179,14 @@ theorem integral_inv_sin_pi_mul_sq_mul_inv_sin_pi_mul_sub_sq_add_integral_le {a 
     rw [lt_min_iff] at hr ⊢
     exact ⟨mul_lt_mul_of_pos_left hr.1 pi_pos,
       by simpa only [mul_sub, mul_one] using mul_lt_mul_of_pos_left hr.2 pi_pos⟩
-  have hle {r : ℝ} (hr : r < min a (1 - a)) : π * r ≤ π := by
-    obtain ⟨h₁, h₂⟩ := lt_min_iff.mp hr
-    simpa only [mul_one] using mul_le_mul_of_nonneg_left (by linarith : r ≤ 1) pi_pos.le
+  have hcot {r : ℝ} (hr : 0 < r) (hr' : r < min a (1 - a)) : cot (π * r) ≤ (π * r)⁻¹ := by
+    obtain ⟨h₁, h₂⟩ := lt_min_iff.mp hr'
+    have hpos : 0 < π * r := mul_pos pi_pos hr
+    have hhalf : π * r < π / 2 := calc
+      π * r < π * (1 / 2) := mul_lt_mul_of_pos_left (by linarith) pi_pos
+      _ = π / 2 := by ring
+    rw [← tan_inv_eq_cot]
+    exact inv_anti₀ hpos (le_tan hpos.le hhalf)
   let f (x : ℝ) := (sin x ^ 2)⁻¹ * (sin (x - π * a) ^ 2)⁻¹
   have hsubst (l u : ℝ) :
       (∫ x in l..u, (sin (π * x) ^ 2)⁻¹ * (sin (π * (x - a)) ^ 2)⁻¹) =
@@ -195,8 +203,8 @@ theorem integral_inv_sin_pi_mul_sq_mul_inv_sin_pi_mul_sub_sq_add_integral_le {a 
           (by positivity) (by positivity) (hscale hba) (hscale hca)) (by positivity)
     _ ≤ π⁻¹ * ((2 * (π * b)⁻¹ + 2 * (π * c)⁻¹) / sin (π * a) ^ 2) := by
       gcongr
-      · exact cot_le_inv (by positivity) (hle hba)
-      · exact cot_le_inv (by positivity) (hle hca)
+      · exact hcot hb hba
+      · exact hcot hc hca
     _ = _ := by ring
 
 end TauCeti

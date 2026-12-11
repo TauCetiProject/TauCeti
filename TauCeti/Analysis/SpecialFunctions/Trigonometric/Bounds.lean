@@ -15,7 +15,8 @@ import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 
 The sine of `x * π / l` is positive for real `0 < x < l` (in particular `sin (π / x) > 0` for
 `x > 1`), the sine of `π * x` is positive for `0 < x < 1`, and the cosine of `π / x` is positive for
-real `x > 2`.
+real `x > 2`; for `x > 6` it exceeds `cos (π / 6) = √3 / 2`
+(`TauCeti.sqrt_three_div_two_lt_cos_pi_div`).
 The sine of `π * x` is nonzero for nonzero `x ∈ (-1, 1)`, a criterion used to detect nonflat
 Schwarz–Christoffel turns. The sine exceeds `1/2` on `(π/6, 5π/6)`, and the cosine is at least
 `1/2` on `[-π/3, π/3]` (`TauCeti.two_inv_le_cos_of_abs_le`). The sine is nonpositive
@@ -23,8 +24,7 @@ on `[π, 2π]` and negative on `(π, 2π)`. For real `a < 1` the quantity `1 - a
 positive, a bound `a sin² φ < 1` with `φ ≤ π / 2` gives `a sin² θ < 1` for `|θ| ≤ φ`, and
 `1 - k² ≤ 1 - k² sin² θ ≤ 1` for every real `k`. Jordan's inequality gives `θ ≤ π / 2 * sin θ` on
 `[0, π / 2]`, and `sin (π t) ^ 2 ≤ 4 t (1 - t)` on `[0, 1]`
-(`TauCeti.sin_pi_mul_sq_le_four_mul_mul_one_sub`). The cotangent is bounded above by the
-reciprocal of its argument on `[0, π]` (`Real.cot_le_inv`). Cosine is positive strictly between two
+(`TauCeti.sin_pi_mul_sq_le_four_mul_mul_one_sub`). Cosine is positive strictly between two
 angles in `[-π/2, π/2]`, in either orientation (`TauCeti.cos_pos_of_mem_uIoo`). On
 `(-π / 2, π / 2)` the square of the sine is less than `1`, so `sin (x / 2) ^ 2 < 1` for `|x| < π`.
 Every open interval of length greater than `π` contains a zero of cosine
@@ -67,18 +67,6 @@ open Real
 the instance `Fact (0 < 2 * Real.pi * R)` that makes `AddCircle (2 * Real.pi * R)` usable. -/
 theorem Real.pos_of_fact_two_pi_mul_pos {R : ℝ} [Fact (0 < 2 * Real.pi * R)] : 0 < R :=
   pos_of_mul_pos_right (Fact.out : 0 < 2 * Real.pi * R) Real.two_pi_pos.le
-
-/-- On `[0, π]`, the cotangent is bounded above by the reciprocal of its argument. -/
-theorem Real.cot_le_inv {x : ℝ} (hx : 0 ≤ x) (hπ : x ≤ π) : cot x ≤ x⁻¹ := by
-  rcases eq_or_lt_of_le hx with rfl | hx
-  · simp [cot_eq_cos_div_sin]
-  by_cases h : x < π / 2
-  · rw [← tan_inv_eq_cot]
-    exact inv_anti₀ hx (le_tan hx.le h)
-  · rw [cot_eq_cos_div_sin]
-    have hc := cos_nonpos_of_pi_div_two_le_of_le (le_of_not_gt h) (by linarith [pi_pos])
-    exact (div_nonpos_of_nonpos_of_nonneg hc (sin_nonneg_of_nonneg_of_le_pi hx.le hπ)).trans
-      (inv_nonneg.mpr hx.le)
 
 namespace TauCeti
 
@@ -254,6 +242,13 @@ theorem cos_pi_div_pos {x : ℝ} (hx : 2 < x) : 0 < cos (π / x) := by
   have hx₀ : 0 < x := by linarith
   refine cos_pos_of_mem_Ioo ⟨by linarith [div_pos pi_pos hx₀, pi_pos], ?_⟩
   rwa [div_lt_div_iff_of_pos_left pi_pos hx₀ two_pos]
+
+/-- For a real denominator greater than six, the cosine of `π / x` exceeds
+`cos (π / 6) = √3 / 2`. -/
+theorem sqrt_three_div_two_lt_cos_pi_div {x : ℝ} (hx : 6 < x) : √3 / 2 < cos (π / x) := by
+  rw [← cos_pi_div_six]
+  exact cos_lt_cos_of_nonneg_of_le_pi (div_pos pi_pos (by linarith)).le (by linarith [pi_pos])
+    (div_lt_div_of_pos_left pi_pos (by norm_num) hx)
 
 /-- If `α, β > 0`, `γ ≥ 0` and `α + β + γ < π`, then `(cos α cos β + cos γ) / (sin α sin β) > 1`.
 Indeed `cos α cos β - sin α sin β = -cos (π - α - β)`, and `cos (π - α - β) < cos γ` because
