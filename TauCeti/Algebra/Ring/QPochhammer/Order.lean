@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Ring.QPochhammer.Basic
 public import Mathlib.Algebra.Order.Field.Basic
 import Mathlib.Algebra.Order.Field.GeomSum
+import Mathlib.Tactic.Bound
 import Mathlib.Tactic.Linarith
 import TauCeti.Algebra.Order.BigOperators.Ring.Multiset
 
@@ -36,17 +37,13 @@ section OrderedRing
 
 variable {R : Type*} [CommRing R] [LinearOrder R] [IsStrictOrderedRing R] {x q : R}
 
-private theorem mul_pow_le_one (hx₀ : 0 ≤ x) (hx₁ : x ≤ 1) (hq₀ : 0 ≤ q) (hq₁ : q ≤ 1) (i : ℕ) :
-    x * q ^ i ≤ 1 :=
-  (mul_le_of_le_one_right hx₀ (pow_le_one₀ hq₀ hq₁)).trans hx₁
-
 /-- For `x ≤ 1` and `0 ≤ q ≤ 1`, the q-Pochhammer product `(x; q)_n` is nonnegative. No lower
 bound on `x` is needed: for `x ≤ 0` every factor `1 - x q ^ i` is at least `1`. -/
 theorem qPochhammer_nonneg (hx₁ : x ≤ 1) (hq₀ : 0 ≤ q) (hq₁ : q ≤ 1) (n : ℕ) :
     0 ≤ qPochhammer x q n := by
   rw [qPochhammer_def]
   refine prod_nonneg fun i _ ↦ sub_nonneg.2 ?_
-  exact Bound.mul_le_one hx₁ (pow_le_one₀ hq₀ hq₁) (Or.inr (pow_nonneg hq₀ i))
+  bound
 
 /-- For `x < 1` and `0 ≤ q ≤ 1`, the q-Pochhammer product `(x; q)_n` is positive. No lower bound
 on `x` is needed: for `x ≤ 0` every factor `1 - x q ^ i` is at least `1`. -/
@@ -63,7 +60,7 @@ theorem qPochhammer_le_one (hx₀ : 0 ≤ x) (hx₁ : x ≤ 1) (hq₀ : 0 ≤ q)
     qPochhammer x q n ≤ 1 := by
   rw [qPochhammer_def]
   exact prod_le_one₀
-    (fun i _ ↦ sub_nonneg.2 (mul_pow_le_one hx₀ hx₁ hq₀ hq₁ i))
+    (fun i _ ↦ sub_nonneg.2 (by bound))
     fun i _ ↦ sub_le_self _ (mul_nonneg hx₀ (pow_nonneg hq₀ i))
 
 /-- **Weierstrass product inequality** for q-Pochhammer products: for `0 ≤ x ≤ 1` and
@@ -72,7 +69,7 @@ theorem one_sub_qPochhammer_le_sum (hx₀ : 0 ≤ x) (hx₁ : x ≤ 1) (hq₀ : 
     (n : ℕ) : 1 - qPochhammer x q n ≤ ∑ i ∈ range n, x * q ^ i := by
   have h := Multiset.one_sub_prod_map_one_sub_le_sum (s := (range n).val.map fun i ↦ x * q ^ i)
     (by simpa using fun i _ ↦ mul_nonneg hx₀ (pow_nonneg hq₀ i))
-    (by simpa using fun i _ ↦ mul_pow_le_one hx₀ hx₁ hq₀ hq₁ i)
+    (by simpa using fun i _ ↦ by bound)
   simpa [Multiset.map_map, Function.comp_def, qPochhammer_def, prod_eq_multiset_prod,
     sum_eq_multiset_sum] using h
 
