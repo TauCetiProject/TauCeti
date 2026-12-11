@@ -277,6 +277,43 @@ theorem covectorDifferential_single_mk_singleton (K : P.characteristicVectors) (
   simp [covectorDifferentialOnGenerator_mk, ← Finset.univ_eq_attach, characteristicWeight_single,
     hlower, hupper]
 
+/-! ### Faces of a generator -/
+
+/-- **The differential removes one direction.** If the generator `D` occurs in the differential of
+the generator `C`, then the directions of `D` are those of `C` with one of them removed. -/
+theorem exists_mem_directions_eq_erase_of_covectorDifferentialOnGenerator_apply_ne_zero
+    {C D : P.CovectorCube} (h : P.covectorDifferentialOnGenerator C D ≠ 0) :
+    ∃ v ∈ C.directions, D.directions = C.directions.erase v := by
+  obtain ⟨K, E⟩ := C
+  rw [covectorDifferentialOnGenerator_mk, Finsupp.finsetSum_apply] at h
+  obtain ⟨⟨v, hv⟩, -, hne⟩ := Finset.exists_ne_zero_of_sum_ne_zero h
+  refine ⟨v, hv, ?_⟩
+  by_contra hD
+  have h₁ : (⟨K, E.erase v⟩ : P.CovectorCube) ≠ D := fun h ↦ hD (by rw [← h])
+  have h₂ : (⟨P.addTwoMulVec K (Pi.single v 1), E.erase v⟩ : P.CovectorCube) ≠ D :=
+    fun h ↦ hD (by rw [← h])
+  simp [h₁, h₂] at hne
+
+/-- **The coefficient of a codimension-one face.** For `v ∈ E`, the coefficient of `[K', E ∖ v]` in
+the differential of `[K, E]` is that of `K'` in `U ^ (A_v - g) K + U ^ (B_v - g) (K + 2 v*)`: the
+lower face `[K, E ∖ v]` and the upper face `[K + 2 v*, E ∖ v]` are the only faces in the direction
+`v`. -/
+theorem covectorDifferentialOnGenerator_mk_apply_mk_erase {K K' : P.characteristicVectors}
+    {E : Finset V} {v : V} (hv : v ∈ E) :
+    P.covectorDifferentialOnGenerator ⟨K, E⟩ ⟨K', E.erase v⟩ =
+      (Finsupp.single K (Polynomial.X ^ P.characteristicLowerFaceExponent K 0 E v) +
+        Finsupp.single (P.addTwoMulVec K (Pi.single v 1))
+          (Polynomial.X ^ P.characteristicUpperFaceExponent K 0 E hv) :
+        P.characteristicVectors →₀ PlumbingCoefficient) K' := by
+  classical
+  rw [covectorDifferentialOnGenerator_mk, Finsupp.finsetSum_apply,
+    Finset.sum_eq_single_of_mem ⟨v, hv⟩ (Finset.mem_attach _ _)]
+  · simp [Finsupp.single_apply, CovectorCube.mk.injEq]
+  · -- The faces in another direction `w` have the directions `E ∖ w ≠ E ∖ v`.
+    rintro ⟨w, hw⟩ - hwv
+    have hE : E.erase w ≠ E.erase v := fun h ↦ hwv (Subtype.ext ((E.erase_inj hw).1 h))
+    simp [hE]
+
 /-! ### Orbits of characteristic covectors -/
 
 /-- The summand of the chains supported on the generators `[K, E]` whose covector `K` lies in the

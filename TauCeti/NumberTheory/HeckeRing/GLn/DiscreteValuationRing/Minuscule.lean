@@ -12,6 +12,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.SubspaceOrbit
 public import TauCeti.NumberTheory.HeckeRing.GLn.FractionRing
 
 import Mathlib.Data.Fintype.Fin
+import TauCeti.GroupTheory.DoubleCoset.Inv
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Lift
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.RingTheory.DiscreteValuationRing.Basic
@@ -37,27 +38,26 @@ The number of left cosets in `K η K` is the relative index `[K : K ∩ η K η�
 entries `γ_{ab}` with `a < j ≤ b` lie in the maximal ideal: conjugation divides exactly those
 entries by `π` (`HeckeRing.GLn.map_mem_conjAct_minusculeDiag_iff`). These are the elements whose
 reduction modulo `ϖ` stabilizes the subspace `S_j ⊆ kⁿ` of vectors vanishing in the first `j`
-coordinates (`HeckeRing.GLn.zeroPrefixSubspace`). Reduction `GL_n(R) → GL_n(k)` is surjective, so
-the index is that of the stabilizer of `S_j` in `GL_n(k)`, which by the orbit-stabilizer theorem
-is the number of `(n - j)`-dimensional subspaces of `kⁿ`, namely `[n, n - j]_q = [n, j]_q`.
+coordinates (`TauCeti.zeroPrefixSubspace`). Reduction `GL_n(R) → GL_n(k)`
+is surjective, so the index is that of the stabilizer of `S_j` in `GL_n(k)`, which by the
+orbit-stabilizer theorem is the number of `(n - j)`-dimensional subspaces of `kⁿ`, namely
+`[n, n - j]_q = [n, j]_q`.
 
 ## Main definitions
 
 * `HeckeRing.GLn.minusculeDiag π n j`: the diagonal matrix `diag(π^{(j)}, 1^{(n - j)})`.
 * `HeckeRing.GLn.minusculeDiagLift ϖ n j` and `HeckeRing.GLn.minusculeDiagLiftCompl ϖ n j`:
   integral representatives of `η_j` and `π η_j⁻¹`, whose product is `ϖ • 1`.
-* `HeckeRing.GLn.zeroPrefixSubspace k n j`: the subspace of `kⁿ` of vectors whose first `j`
-  coordinates vanish.
 
 ## Main results
 
-* `HeckeRing.GLn.mem_stabilizer_zeroPrefixSubspace_iff`: the stabilizer of `S_j` in `GL_n(k)` is
-  the block upper triangular group with vanishing block in rows `< j` and columns `≥ j`.
 * `HeckeRing.GLn.map_mem_conjAct_minusculeDiag_iff`: the integral points of `η_j GL_n(R) η_j⁻¹`.
 * `HeckeRing.GLn.relIndex_conjAct_minusculeDiag`: `[K : K ∩ η_j K η_j⁻¹]` is the index of the
   stabilizer of `S_j` in `GL_n(k)`.
 * `HeckeRing.GLn.exists_map_eq_smul_inv_of_mem_doubleCoset_minusculeDiag`: scaling the inverse
   of an element of `K η_j K` by `ϖ` yields an integral matrix.
+* `HeckeRing.GLn.transposeMulEquiv_minusculeDiag`: transposition fixes `η_j`;
+  `HeckeRing.GLn.transpose_mem_doubleCoset_minusculeDiag_iff`: transposition preserves `K η_j K`.
 * `HeckeRing.GLn.doubleCoset_minusculeDiag_eq`: `K η_j K` does not depend on the choice of the
   uniformizer.
 * `HeckeRing.GLn.degree_minusculeCoset`: for `j ≤ n`, `K η_j K` is the union of `[n, j]_q` left
@@ -78,98 +78,18 @@ grh-lean (<https://github.com/lsernau/grh-lean>, Apache 2.0, Copyright 2026 Anth
 `Lib/Weil/Unramified/HeckeGL.lean`, declarations `New.basicDoubleCoset_eq`,
 `New.heckeGL_eq_sum` and `New.mul_inv_mem_localIntGL_iff`. There the cosets are indexed by the
 kernel of the reduction of a representative; here the count is obtained as the index of a
-stabilizer.
+stabilizer. `HeckeRing.GLn.transpose_mem_doubleCoset_minusculeDiag_iff` is adapted from
+`New.transposeGL_mem_basicDoubleCoset` in the same file.
 -/
 
 public section
 
 open Matrix Module IsLocalRing TauCeti
+open Matrix.GeneralLinearGroup (smul_zeroPrefixSubspace_le_iff le_smul_zeroPrefixSubspace_iff
+  mem_stabilizer_zeroPrefixSubspace_iff)
 open scoped Pointwise
 
 namespace HeckeRing.GLn
-
-section Subspace
-
-variable (k : Type*) [Field k] (n j : ℕ)
-
-/-- The subspace `S_j` of `kⁿ` of vectors whose first `j` coordinates vanish: the kernel of the
-restriction to the coordinates `i < j`. Its stabilizer in `GL_n(k)` is the reduction of
-`GL_n(R) ∩ η_j GL_n(R) η_j⁻¹` (`HeckeRing.GLn.map_mem_conjAct_minusculeDiag_iff`). -/
-def zeroPrefixSubspace : Submodule k (Fin n → k) :=
-  LinearMap.ker (LinearMap.funLeft k k (Subtype.val : {i : Fin n // (i : ℕ) < j} → Fin n))
-
-/-- The defining equation of `zeroPrefixSubspace`, for modules that import it: the definition is
-not exposed. -/
-theorem zeroPrefixSubspace_def :
-    zeroPrefixSubspace k n j =
-      LinearMap.ker (LinearMap.funLeft k k (Subtype.val : {i : Fin n // (i : ℕ) < j} → Fin n)) :=
-  (rfl)
-
-variable {k n j}
-
-/-- A vector lies in `S_j` exactly when its first `j` coordinates vanish. -/
-@[simp]
-theorem mem_zeroPrefixSubspace {v : Fin n → k} :
-    v ∈ zeroPrefixSubspace k n j ↔ ∀ i : Fin n, (i : ℕ) < j → v i = 0 := by
-  simp [zeroPrefixSubspace, funext_iff, LinearMap.funLeft_apply]
-
-/-- The subspace `S_j` has dimension `n - j` (it is `0` for `j ≥ n`). -/
-theorem finrank_zeroPrefixSubspace :
-    finrank k (zeroPrefixSubspace k n j) = n - j := by
-  rw [zeroPrefixSubspace_def]
-  set f := LinearMap.funLeft k k (Subtype.val : {i : Fin n // (i : ℕ) < j} → Fin n)
-  have hf : LinearMap.range f = ⊤ :=
-    LinearMap.range_eq_top.mpr
-      (LinearMap.funLeft_surjective_of_injective _ _ _ Subtype.val_injective)
-  have hcard : Fintype.card {i : Fin n // (i : ℕ) < j} = min n j := by
-    rw [Fintype.card_subtype, Fin.card_filter_val_lt]
-  have h := f.finrank_range_add_finrank_ker
-  rw [hf, finrank_top, finrank_fintype_fun_eq_card, hcard, finrank_fintype_fun_eq_card,
-    Fintype.card_fin] at h
-  have := min_le_left n j
-  have := min_le_right n j
-  rcases le_total n j with h' | h' <;> simp only [min_eq_left, min_eq_right, h'] at h ⊢ <;> omega
-
-/-- `g • S_j ≤ S_i` exactly when the entries `g_{ab}` with `a < i` and `j ≤ b` vanish. -/
-theorem smul_zeroPrefixSubspace_le_iff {i : ℕ} (g : GL (Fin n) k) :
-    g • zeroPrefixSubspace k n j ≤ zeroPrefixSubspace k n i ↔
-      ∀ a b : Fin n, (a : ℕ) < i → j ≤ (b : ℕ) → (g : Matrix (Fin n) (Fin n) k) a b = 0 := by
-  constructor
-  · intro h a b ha hb
-    -- the basis vector `e_b` lies in `S_j`, and `(g e_b)_a = g_{ab}`
-    have heb : (Pi.single b 1 : Fin n → k) ∈ zeroPrefixSubspace k n j :=
-      mem_zeroPrefixSubspace.mpr fun i hi ↦ Pi.single_eq_of_ne (by omega) _
-    have := mem_zeroPrefixSubspace.mp (h (Submodule.smul_mem_pointwise_smul _ g _ heb)) a ha
-    rwa [GeneralLinearGroup.smul_eq_mulVec, mulVec_single_one] at this
-  · rintro h _ ⟨v, hv, rfl⟩
-    refine mem_zeroPrefixSubspace.mpr fun a ha ↦ ?_
-    rw [DistribSMul.toLinearMap_apply, Matrix.smul_eq_mulVec]
-    simp only [mulVec, dotProduct]
-    refine Finset.sum_eq_zero fun b _ ↦ ?_
-    by_cases hb : (b : ℕ) < j
-    · rw [mem_zeroPrefixSubspace.mp hv b hb, mul_zero]
-    · rw [h a b ha (by omega), zero_mul]
-
-/-- `S_j ≤ g • S_i` exactly when the entries `(g⁻¹)_{ab}` with `a < i` and `j ≤ b` vanish. -/
-theorem le_smul_zeroPrefixSubspace_iff {i : ℕ} (g : GL (Fin n) k) :
-    zeroPrefixSubspace k n j ≤ g • zeroPrefixSubspace k n i ↔
-      ∀ a b : Fin n, (a : ℕ) < i → j ≤ (b : ℕ) →
-        ((g⁻¹ : GL (Fin n) k) : Matrix (Fin n) (Fin n) k) a b = 0 := by
-  rw [← smul_zeroPrefixSubspace_le_iff]
-  -- `Set.subset_smul_set_iff` on the carriers, which are `↑(g • W) = g • ↑W` by definition
-  -- (`Submodule.coe_pointwise_smul`)
-  exact Set.subset_smul_set_iff (a := g)
-
-/-- **The stabilizer of `S_j`** in `GL_n(k)` consists of the matrices whose entries `g_{ab}` with
-`a < j ≤ b` vanish. -/
-theorem mem_stabilizer_zeroPrefixSubspace_iff (g : GL (Fin n) k) :
-    g ∈ MulAction.stabilizer (GL (Fin n) k) (zeroPrefixSubspace k n j) ↔
-      ∀ a b : Fin n, (a : ℕ) < j → j ≤ (b : ℕ) → (g : Matrix (Fin n) (Fin n) k) a b = 0 := by
-  rw [MulAction.mem_stabilizer_iff, ← smul_zeroPrefixSubspace_le_iff]
-  exact ⟨le_of_eq, fun h ↦ Submodule.eq_of_le_of_finrank_eq h
-    (GeneralLinearGroup.finrank_smul_submodule g _)⟩
-
-end Subspace
 
 section Minuscule
 
@@ -327,6 +247,33 @@ theorem exists_map_eq_smul_inv_of_mem_doubleCoset_minusculeDiag (hπ : algebraMa
 
 end IntegralLift
 
+section Transpose
+
+variable {R : Type*} [CommRing R] {K : Type*} [Field K] [Algebra R K] {n : ℕ}
+
+/-- **Transposition fixes `η_j`**, a diagonal matrix. -/
+@[simp]
+theorem transposeMulEquiv_minusculeDiag (π : Kˣ) (n j : ℕ) :
+    (GeneralLinearGroup.transposeMulEquiv (Fin n) (minusculeDiag π n j)).unop =
+      minusculeDiag π n j :=
+  Units.ext (by simp [minusculeDiag_def])
+
+/-- **Transposition preserves `K₀ η_j K₀`.** -/
+theorem transpose_mem_doubleCoset_minusculeDiag_iff (π : Kˣ) (j : ℕ) (g : GL (Fin n) K) :
+    (GeneralLinearGroup.transposeMulEquiv (Fin n) g).unop ∈
+        DoubleCoset.doubleCoset (minusculeDiag π n j) (integralGL R K (Fin n))
+          (integralGL R K (Fin n)) ↔
+      g ∈ DoubleCoset.doubleCoset (minusculeDiag π n j) (integralGL R K (Fin n))
+        (integralGL R K (Fin n)) := by
+  -- `gᵀ = θ(g⁻¹)` for the inverse transpose `θ`, which sends `η_j⁻¹` to `η_j`
+  have hη : minusculeDiag π n j = GeneralLinearGroup.inverseTranspose (minusculeDiag π n j)⁻¹ := by
+    rw [map_inv, inverseTranspose_minusculeDiag, inv_inv]
+  conv_lhs => rw [hη]
+  rw [GeneralLinearGroup.unop_transposeMulEquiv_eq_inverseTranspose_inv,
+    inverseTranspose_mem_doubleCoset_integralGL_iff, DoubleCoset.inv_mem_doubleCoset_inv_iff]
+
+end Transpose
+
 section Cosets
 
 variable {R : Type*} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
@@ -450,6 +397,13 @@ exposed. -/
 theorem minusculeCoset_def (π : Kˣ) (n j : ℕ) :
     minusculeCoset R π n j = HeckeCoset.mk _ _ ⟨minusculeDiag π n j, Submonoid.mem_top _⟩ :=
   (rfl)
+
+omit [IsDomain R] [IsDiscreteValuationRing R] in
+/-- `T^{(0)}` is the identity double coset `GL_n(R)`. -/
+@[simp]
+theorem minusculeCoset_zero (π : Kˣ) (n : ℕ) : minusculeCoset R π n 0 = 1 := by
+  rw [minusculeCoset_def, HeckeCoset.one_def]
+  exact HeckeCoset.mk_congr_val (minusculeDiag_zero π n)
 
 /-- **The coset decomposition of `K η_j K`.** For `j ≤ n` the double coset
 `GL_n(R) η_j GL_n(R)` is the union of `[n, j]_q` left cosets `g GL_n(R)`, where `q` is the size

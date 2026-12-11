@@ -281,8 +281,7 @@ theorem two_mul_card_connectedComponents_le_totalCriticalCount [I.Boundaryless] 
     2 * ENat.card (ConnectedComponents M) ≤ totalCriticalCount I f := by
   have : LocallyConnectedSpace H := I.toHomeomorph.locallyConnectedSpace
   have : LocallyConnectedSpace M := ChartedSpace.locallyConnectedSpace H M
-  have : PerfectSpace H := perfectSpace_iff_forall_not_isolated.2 fun x ↦ by
-    simpa using (PerfectSpace.not_isolated (I.toHomeomorph x)).map I.toHomeomorph.symm
+  have : PerfectSpace H := I.toHomeomorph.symm.perfectSpace
   have := Fintype.ofFinite (ConnectedComponents M)
   rw [totalCriticalCount_eq_sum_connectedComponents, ENat.card_eq_coe_fintype_card, mul_comm,
     ← nsmul_eq_mul, ← Finset.card_univ, ← Finset.sum_const]

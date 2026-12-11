@@ -40,7 +40,9 @@ finitely generated over `R`.
 * `TauCeti.Algebra.toSubmodule_adjoin_singleton_eq_span_range_pow`: in an algebra free of finite
   rank `n`, the subalgebra `R[F]` is spanned over `R` by the powers `F ^ i` with `i < n`.
 * `TauCeti.Algebra.finrank_adjoin_singleton_eq_natDegree_minpoly`: over a field, `k[x]` has
-  dimension the degree of the minimal polynomial of an integral element `x`.
+  dimension the degree of the minimal polynomial of an integral element `x`, and
+  `TauCeti.Algebra.finrank_adjoin_singleton_le_natDegree` bounds it by the degree of any nonzero
+  polynomial killing `x`.
 * `TauCeti.Algebra.adjoin_singleton_eq_top_iff_minpoly_natDegree_eq`: an element of a
   finite-dimensional algebra generates it exactly when the degree of its minimal polynomial is
   the dimension.
@@ -111,6 +113,14 @@ theorem finrank_adjoin_singleton_eq_natDegree_minpoly {x : A} (hx : IsIntegral k
   rw [← Subalgebra.finrank_toSubmodule,
     ← Submodule.span_range_natDegree_eq_adjoin (minpoly.monic hx) (minpoly.aeval k x), hpow,
     finrank_span_eq_card (linearIndependent_pow x), Fintype.card_fin]
+
+/-- Over a field `k`, an element `x` killed by a nonzero polynomial `p` generates a subalgebra
+`k[x]` of dimension at most the degree of `p`. For field extensions this is
+`TauCeti.IntermediateField.finrank_adjoin_simple_le_natDegree`. -/
+theorem finrank_adjoin_singleton_le_natDegree {x : A} {p : k[X]} (hp : p ≠ 0)
+    (hx : aeval x p = 0) : Module.finrank k (Algebra.adjoin k {x}) ≤ p.natDegree := by
+  rw [finrank_adjoin_singleton_eq_natDegree_minpoly (IsAlgebraic.isIntegral ⟨p, hp, hx⟩)]
+  exact natDegree_le_natDegree (minpoly.degree_le_of_ne_zero k x hp hx)
 
 /-- Over a field `k`, an element `x` of a finite-dimensional `k`-algebra `A` generates `A` as a
 `k`-algebra exactly when the degree of its minimal polynomial over `k` is the dimension of `A`.

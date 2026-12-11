@@ -18,6 +18,7 @@ public import TauCeti.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup.Basic
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 -- `Matrix.SpecialLinearGroup.mapGL_neg_one` proves `OnePoint.mapGL_neg_one_smul`.
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
+import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.MapGL
 
 /-!
 # Möbius transformations of the projective line
@@ -71,7 +72,8 @@ stabilizer of a cusp, moved to `∞`, consists of translations.
 * `OnePoint.instIsMultiplyPretransitiveGL`: `GL(2, K)` acts 2-transitively on `OnePoint K`, and
   `OnePoint.exists_smul_zero_infty_eq`: any two distinct points are the images of `0` and `∞`
   under a matrix of determinant one, and so (`OnePoint.exists_psl_smul_zero_infty_eq`) under an
-  element of `PSL(2, K)`.
+  element of `PSL(2, K)`; hence (`OnePoint.range_psl_smul_prod`) the orbit of a pair of distinct
+  points under `PSL(2, K)` is the set of all pairs of distinct points.
 * `Matrix.ProjectiveSpecialLinearGroup.mk_smul_zero_eq_infty_iff`,
   `mk_smul_infty_eq_infty_iff`, `mk_smul_zero_eq_coe_iff`, `mk_smul_infty_eq_coe_iff`: where the
   class of `!![a, b; c, d]` sends the points `0` and `∞`, in terms of its entries, and
@@ -404,6 +406,20 @@ theorem exists_psl_smul_zero_infty_eq {a b : OnePoint K} (h : a ≠ b) :
   have hA : (A : GL (Fin 2) K) = g := Units.ext (SpecialLinearGroup.coe_GL_coe_matrix A)
   exact ⟨A, by rw [pslMk_smul, hA, h0], by rw [pslMk_smul, hA, hinf]⟩
 
+/-- **The image of the two-point orbit map.** For distinct `x` and `y`, the pairs
+`(g • x, g • y)` for `g ∈ PSL(2, K)` are exactly the pairs of distinct points of the projective
+line. -/
+theorem range_psl_smul_prod {x y : OnePoint K} (hxy : x ≠ y) :
+    Set.range (fun g : PSL(2, K) ↦ g • (x, y)) = {p : OnePoint K × OnePoint K | p.1 ≠ p.2} := by
+  ext ⟨p, q⟩
+  refine ⟨?_, fun hpq ↦ ?_⟩
+  · rintro ⟨g, hg⟩
+    simp only [Prod.smul_mk, Prod.mk.injEq] at hg
+    simpa [← hg.1, ← hg.2] using hxy
+  · obtain ⟨h, h0, hinf⟩ := exists_psl_smul_zero_infty_eq hxy
+    obtain ⟨k, k0, kinf⟩ := exists_psl_smul_zero_infty_eq (show p ≠ q from hpq)
+    exact ⟨k * h⁻¹, by simp [Prod.smul_mk, mul_smul, ← h0, ← hinf, k0, kinf]⟩
+
 end OnePoint
 
 namespace Matrix.ProjectiveSpecialLinearGroup
@@ -441,6 +457,30 @@ theorem upperRightHom_smul_infty (x : K) : upperRightHom x • (∞ : OnePoint K
 theorem upperRightHom_smul_coe (x k : K) :
     upperRightHom x • (k : OnePoint K) = ((k + x : K) : OnePoint K) := by
   simp [upperRightHom_apply, smul_some_eq_ite, SpecialLinearGroup.transvection_coe]
+
+/-- The lower transvection `lowerLeftHom c` fixes `0`. -/
+theorem lowerLeftHom_smul_zero (c : K) :
+    lowerLeftHom c • ((0 : K) : OnePoint K) = ((0 : K) : OnePoint K) := by
+  simp [lowerLeftHom_apply, smul_some_eq_ite, SpecialLinearGroup.transvection_coe]
+
+/-- For `c ≠ 0`, the lower transvection `lowerLeftHom c` sends `∞` to `c⁻¹`. -/
+@[simp]
+theorem lowerLeftHom_smul_infty {c : K} (hc : c ≠ 0) :
+    lowerLeftHom c • (∞ : OnePoint K) = ((c⁻¹ : K) : OnePoint K) := by
+  simp [lowerLeftHom_apply, smul_infty_eq_ite, SpecialLinearGroup.transvection_coe, hc]
+
+/-- Away from its pole, the lower transvection `lowerLeftHom c` acts on `K ⊆ OnePoint K` by
+`z ↦ z / (c z + 1)`. -/
+@[simp]
+theorem lowerLeftHom_smul_coe {c z : K} (h : c * z + 1 ≠ 0) :
+    lowerLeftHom c • (z : OnePoint K) = ((z / (c * z + 1) : K) : OnePoint K) := by
+  simp [lowerLeftHom_apply, smul_some_eq_ite, SpecialLinearGroup.transvection_coe, h]
+
+/-- The lower transvection `lowerLeftHom c` sends its pole, the `z` with `c z + 1 = 0`, to `∞`. -/
+@[simp]
+theorem lowerLeftHom_smul_coe_eq_infty {c z : K} (h : c * z + 1 = 0) :
+    lowerLeftHom c • (z : OnePoint K) = ∞ := by
+  simp [lowerLeftHom_apply, smul_some_eq_ite, SpecialLinearGroup.transvection_coe, h]
 
 /-- The class of `!![a, b; c, d]` sends `0` to `∞` exactly when `d = 0`. -/
 theorem mk_smul_zero_eq_infty_iff (A : SL(2, K)) :
@@ -600,12 +640,8 @@ open Matrix.ProjectiveSpecialLinearGroup OnePoint
 through `Matrix.SpecialLinearGroup.mapGL`. -/
 theorem sl2zToPSL2R_smul_eq_mapGL_smul (g : SL(2, ℤ)) (c : OnePoint ℝ) :
     sl2zToPSL2R g • c = Matrix.SpecialLinearGroup.mapGL ℝ g • c := by
-  have h : Matrix.SpecialLinearGroup.mapGL ℝ
-      (Matrix.SpecialLinearGroup.map (Int.castRingHom ℝ) g) =
-        Matrix.SpecialLinearGroup.mapGL ℝ g := by
-    ext i j
-    simp [Matrix.SpecialLinearGroup.mapGL_coe_matrix]
-  rw [sl2zToPSL2R_apply, ← mapGL_smul, h]
+  rw [sl2zToPSL2R_apply, ← mapGL_smul, ← algebraMap_int_eq,
+    Matrix.SpecialLinearGroup.mapGL_map_algebraMap]
 
 /-- The class in `PSL(2, ℤ)` of an element of `SL(2, ℤ)` acts on `OnePoint ℝ`, through
 `psl2zToPSL2R`, as the matrix does through `Matrix.SpecialLinearGroup.mapGL`. -/

@@ -20,7 +20,6 @@ public import TauCeti.Geometry.Manifold.VectorField.Constant
 import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
 import TauCeti.Analysis.InnerProductSpace.BilinearForm.End
 import TauCeti.Analysis.InnerProductSpace.LinearMap
-import TauCeti.Analysis.InnerProductSpace.Orthonormal.Sum
 import TauCeti.Analysis.InnerProductSpace.Projection.Basic
 import Mathlib.Algebra.Order.Chebyshev
 import TauCeti.Analysis.InnerProductSpace.SquaredDistance
@@ -1056,9 +1055,7 @@ theorem laplaceBeltrami_eq_finrank_mul_of_hessian_eq_mul_inner
     laplaceBeltrami I f x = Module.finrank ℝ E * c := by
   let b := stdOrthonormalBasis ℝ (TangentSpace I x)
   rw [laplaceBeltrami_eq_sum_hessian I f x b]
-  simp only [h, ← Finset.mul_sum]
-  rw [b.sum_inner_self, Fintype.card_fin, finrank_tangentSpace]
-  ring
+  simp [h, finrank_tangentSpace, mul_comm]
 
 /-! ### Linear coordinates -/
 
@@ -1330,6 +1327,7 @@ theorem laplaceBeltrami_eq_laplacian_of_eq
     (hg : RiemannianBundle.g = (riemannianMetricVectorSpace F).toRiemannianMetric)
     {f : F → ℝ} {x : F} (hgrad : DifferentiableAt ℝ (∇ f) x) :
     laplaceBeltrami (modelWithCornersSelf ℝ F) f x = Δ f x := by
+  rw [TauCeti.toRiemannianMetric_riemannianMetricVectorSpace] at hg
   obtain ⟨_⟩ := inst
   subst hg
   exact laplaceBeltrami_eq_laplacian_of_differentiableAt_gradient hgrad

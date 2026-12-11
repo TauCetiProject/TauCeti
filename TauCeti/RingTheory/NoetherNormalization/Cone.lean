@@ -12,6 +12,7 @@ import TauCeti.RingTheory.IntegralClosure.IsIntegral.Basic
 import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
 import TauCeti.RingTheory.MvPolynomial.LineRestriction
 import TauCeti.RingTheory.NoetherNormalization
+import Mathlib.RingTheory.IntegralClosure.Algebra.Basic
 import Mathlib.RingTheory.MvPolynomial.Tower
 
 /-!
@@ -53,6 +54,14 @@ unit (`TauCeti.liesOnCone_smul_left_iff`, `TauCeti.isNoetherNormalization_smul_i
   by a unit does not change whether `v` lies on the cone of `g`.
 * `TauCeti.isNoetherNormalization_smul_iff`: scaling `g` by a unit does not change its Noether
   normalizations.
+* `TauCeti.IsNoetherNormalization.liesOnCone_X`: the variables lie on the cone of the values of
+  the forms at `g`.
+* `TauCeti.IsNoetherNormalization.injective_aeval_smul`: for `t` transcendental over `L`,
+  evaluation at `t` times the values of the forms at `g` is injective.
+* `TauCeti.IsNoetherNormalization.isIntegral_of_mem_range`: a tuple on the cone is integral over
+  every `k`-algebra `R` whose image contains the values of the forms at it.
+* `TauCeti.IsNoetherNormalization.isIntegral_inv_mul`: if the forms take `v` to `t` times
+  their values at `g`, every `t⁻¹ * v i` is integral over `L`.
 * `TauCeti.exists_isNoetherNormalization`: over an infinite field, a nonzero `g` has a
   Noether normalization `Λ 0, …, Λ d` with `Λ 0 (g) ≠ 0` that is one for every `u • g`, `u ≠ 0`.
 * `TauCeti.exists_isNoetherNormalization_of_charZero`: the same in characteristic zero.
@@ -70,6 +79,12 @@ unit (`TauCeti.liesOnCone_smul_left_iff`, `TauCeti.isNoetherNormalization_smul_i
   (`Lib/Cohomology/PointClass/NoetherNormalization`) in `grh-lean`
   (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC, at commits
   `72fead102f663d5c7a407964a13dc0cf9d977207` and `647eeedb4f0aad9f7b0068b7d46818b5e505f4fe`).
+* The integrality lemmas `IsNoetherNormalization.isIntegral_of_mem_range` and
+  `IsNoetherNormalization.isIntegral_inv_mul` are adapted from steps of
+  `New.Variety.CutsOutLocus.IsNoetherNormalization.nonempty_galoisClosure` in
+  `src/Lib/Cohomology/PointClass/NoetherNormalization.lean` of
+  https://github.com/leanprover-community/riemann-hypothesis at `bc0e48a9c6` (Apache 2.0,
+  descended from `grh-lean`).
 -/
 
 public section
@@ -139,6 +154,12 @@ theorem liesOnCone_smul_right_iff {g : ι → A} {v : ι → B} {c : B} (hc : Is
   refine ⟨fun hv ↦ ?_, fun hv ↦ hv.smul_right c⟩
   simpa [smul_smul] using hv.smul_right ↑hc.unit⁻¹
 
+/-- Over a nontrivial ring, an entry of a tuple on the cone of `g` is a unit only where the entry
+of `g` is nonzero: `X j` vanishing at `g` would vanish at `v`. -/
+theorem LiesOnCone.ne_zero_of_isUnit [Nontrivial B] {g : ι → A} {v : ι → B}
+    (hv : LiesOnCone k g v) {j : ι} (hj : IsUnit (v j)) : g j ≠ 0 := fun h ↦
+  hj.ne_zero <| by simpa using hv (X j) 1 (isHomogeneous_X k j) (by simp [h])
+
 end Cone
 
 /-- If `t` is transcendental over the ring `A` of entries of `g`, every polynomial, homogeneous
@@ -197,6 +218,51 @@ theorem isNoetherNormalization_smul_iff {Λ : κ → ι → k} {g : ι → L} {u
   refine and_congr (forall₃_congr fun P n hP ↦ ?_) ?_
   · rw [hP.aeval_smul_of_algebra, smul_eq_mul, (hu.pow n).mul_right_eq_zero]
   · simp only [liesOnCone_smul_left_iff hu]
+
+/-- For a Noether normalization `Λ` of `g`, the variables `X j` lie on the cone of the values
+`∑ i, Λ j i • g i` of the forms at `g`. -/
+theorem IsNoetherNormalization.liesOnCone_X {Λ : κ → ι → k} {g : ι → L}
+    (hΛ : IsNoetherNormalization.{w} k Λ g) :
+    LiesOnCone k (fun j ↦ ∑ i, Λ j i • g i) (X : κ → MvPolynomial κ k) := fun P n hP h ↦ by
+  rw [aeval_X_left_apply]
+  exact hΛ.1 P n hP h
+
+/-- For a Noether normalization `Λ` of `g` and `t` transcendental over `L`, evaluation of
+polynomials over `k` at `t` times the values of the forms at `g` is injective. -/
+theorem IsNoetherNormalization.injective_aeval_smul {Ω : Type*} [CommRing Ω] [Algebra k Ω]
+    [Algebra L Ω] [IsScalarTower k L Ω] {Λ : κ → ι → k} {g : ι → L}
+    (hΛ : IsNoetherNormalization.{w} k Λ g) {t : Ω} (ht : Transcendental L t) :
+    Function.Injective (aeval (R := k) (t • algebraMap L Ω ∘ fun j ↦ ∑ i, Λ j i • g i)) :=
+  (injective_iff_map_eq_zero _).mpr fun _ hF ↦ by
+    simpa [aeval_X_left_apply] using hΛ.liesOnCone_X.aeval_eq_zero_of_transcendental ht hF
+
+/-- For a Noether normalization `Λ` of `g` and a tuple `v` on the cone of `g` in a field `K`
+over a `k`-algebra `R`, if every value `∑ i, Λ j i • v i` comes from `R`, then every `v i` is
+integral over `R`. -/
+theorem IsNoetherNormalization.isIntegral_of_mem_range {R : Type*} {K : Type w} [CommRing R]
+    [Algebra k R] [Field K] [Algebra k K] [Algebra R K] [IsScalarTower k R K] {Λ : κ → ι → k}
+    {g : ι → L} (hΛ : IsNoetherNormalization.{w} k Λ g) {v : ι → K} (hv : LiesOnCone k g v)
+    (hmem : ∀ j, ∑ i, Λ j i • v i ∈ (IsScalarTower.toAlgHom k R K).range) (i : ι) :
+    IsIntegral R (v i) := by
+  have hv_bot : IsIntegral (⊥ : Subalgebra R K) (v i) :=
+    hΛ.2 K v hv ((⊥ : Subalgebra R K).restrictScalars k)
+      (fun j ↦ Algebra.mem_bot.mpr (hmem j)) i
+  exact isIntegral_trans _ hv_bot
+
+/-- For a Noether normalization `Λ` of `g`, a tuple `v` on the cone of `g` in a field `Ω` over
+`L` and `t : Ω` such that the forms take `v` to `t` times their values at `g`, every `t⁻¹ * v i`
+is integral over `L`. -/
+theorem IsNoetherNormalization.isIntegral_inv_mul {Ω : Type w} [Field Ω] [Algebra k Ω]
+    [Algebra L Ω] [IsScalarTower k L Ω] {Λ : κ → ι → k} {g : ι → L}
+    (hΛ : IsNoetherNormalization.{w} k Λ g) {v : ι → Ω} (hv : LiesOnCone k g v) {t : Ω}
+    (hlin : ∀ j, ∑ i, Λ j i • v i = t * algebraMap L Ω (∑ i, Λ j i • g i))
+    (i : ι) : IsIntegral L (t⁻¹ * v i) := by
+  rcases eq_or_ne t 0 with rfl | ht
+  · simpa using isIntegral_zero
+  refine hΛ.isIntegral_of_mem_range (hv.smul_right t⁻¹) (fun j ↦ ⟨∑ i, Λ j i • g i, ?_⟩) i
+  have h := congrArg (t⁻¹ * ·) (hlin j)
+  simp only [Finset.mul_sum, mul_smul_comm, inv_mul_cancel_left₀ ht] at h
+  simpa using h.symm
 
 end NoetherNormalization
 

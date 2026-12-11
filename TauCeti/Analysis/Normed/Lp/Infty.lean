@@ -26,6 +26,14 @@ Markov decision process are contractions for this reason. A function at most its
 a monotone operator lies below every limit of the operator's iterates from it
 (`lp.infty_le_of_le_map_of_tendsto_iterate`).
 
+The coordinatewise supremum of absolute values `TauCeti.BoundedFn.iSupAbs x`, with value
+`⨆ k, |x k i|` at `i`, is again a bounded real function when the family `x` has bounded norms,
+and its norm is `⨆ k, ‖x k‖` (`TauCeti.BoundedFn.norm_iSupAbs`). It is `1`-Lipschitz on finite
+families (`TauCeti.BoundedFn.lipschitzWith_iSupAbs`), and for a totally bounded family it is the
+norm limit of the suprema over finite subfamilies
+(`TauCeti.BoundedFn.tendsto_iSupAbs_finset_of_totallyBounded`). These facts give the strong
+measurability of coordinatewise running maxima of `ℓ^∞`-valued processes.
+
 ## References
 
 * D. Blackwell, *Discounted dynamic programming*, Ann. Math. Statist. **36** (1965), 226–235,
@@ -170,5 +178,163 @@ theorem exists_countable_norm_sub_le_of_isSeparable {S : Set (BoundedFn T)} (hS 
       have : (0 : ℝ) < ((n : ℝ) + 1)⁻¹ := by positivity
       linarith
     linarith
+
+/-! ### Coordinatewise suprema of absolute values -/
+
+section iSupAbs
+
+open Filter
+open scoped Topology
+
+variable {ι κ : Type*}
+
+/-- The coordinatewise supremum of the absolute values of a family of bounded real functions with
+bounded norms is again bounded. -/
+private theorem memℓp_iSup_abs {x : κ → BoundedFn ι} (hx : BddAbove (range fun k ↦ ‖x k‖)) :
+    Memℓp (fun i ↦ ⨆ k, |x k i|) ∞ := by
+  obtain ⟨C, hC⟩ := hx
+  refine memℓp_infty ⟨max C 0, ?_⟩
+  rintro _ ⟨i, rfl⟩
+  dsimp only
+  rw [Real.norm_eq_abs, abs_of_nonneg (Real.iSup_nonneg fun k ↦ abs_nonneg _)]
+  exact Real.iSup_le (fun k ↦ (lp.infty_abs_apply_le_norm (x k) i).trans
+    ((hC ⟨k, rfl⟩).trans (le_max_left _ _))) (le_max_right _ _)
+
+/-- The coordinatewise supremum of the absolute values of a family of bounded real functions.
+For a family with bounded norms its value at `i` is `⨆ k, |x k i|`
+(`TauCeti.BoundedFn.iSupAbs_apply`), and its norm is `⨆ k, ‖x k‖`
+(`TauCeti.BoundedFn.norm_iSupAbs`). A family with unbounded norms is sent to `0`. -/
+noncomputable def iSupAbs (x : κ → BoundedFn ι) : BoundedFn ι :=
+  open scoped Classical in
+  if hx : BddAbove (range fun k ↦ ‖x k‖) then ⟨fun i ↦ ⨆ k, |x k i|, memℓp_iSup_abs hx⟩ else 0
+
+/-- For a family with bounded norms, the coordinatewise supremum of absolute values at `i` is
+`⨆ k, |x k i|`. -/
+@[simp]
+theorem iSupAbs_apply {x : κ → BoundedFn ι} (hx : BddAbove (range fun k ↦ ‖x k‖)) (i : ι) :
+    iSupAbs x i = ⨆ k, |x k i| := by
+  simp only [iSupAbs, hx, ↓reduceDIte]
+
+/-- A family with unbounded norms has coordinatewise supremum of absolute values `0`. -/
+theorem iSupAbs_of_not_bddAbove {x : κ → BoundedFn ι} (hx : ¬BddAbove (range fun k ↦ ‖x k‖)) :
+    iSupAbs x = 0 := by
+  simp only [iSupAbs, hx, ↓reduceDIte]
+
+/-- The coordinatewise supremum of absolute values is nonnegative. -/
+theorem iSupAbs_apply_nonneg (x : κ → BoundedFn ι) (i : ι) : 0 ≤ iSupAbs x i := by
+  by_cases hx : BddAbove (range fun k ↦ ‖x k‖)
+  · rw [iSupAbs_apply hx]
+    exact Real.iSup_nonneg fun k ↦ abs_nonneg _
+  · simp [iSupAbs_of_not_bddAbove hx]
+
+/-- For a family with bounded norms, each `|x k i|` is at most the coordinatewise supremum of
+absolute values at `i`. -/
+theorem abs_apply_le_iSupAbs_apply {x : κ → BoundedFn ι} (hx : BddAbove (range fun k ↦ ‖x k‖))
+    (k : κ) (i : ι) : |x k i| ≤ iSupAbs x i := by
+  rw [iSupAbs_apply hx]
+  obtain ⟨C, hC⟩ := hx
+  refine le_ciSup (f := fun k ↦ |x k i|) ⟨C, ?_⟩ k
+  rintro _ ⟨j, rfl⟩
+  exact (lp.infty_abs_apply_le_norm _ _).trans (hC ⟨j, rfl⟩)
+
+/-- A nonnegative bound on all `|x k i|` bounds the coordinatewise supremum of absolute values
+at `i`. -/
+theorem iSupAbs_apply_le {x : κ → BoundedFn ι} {i : ι} {c : ℝ} (hc : 0 ≤ c)
+    (h : ∀ k, |x k i| ≤ c) : iSupAbs x i ≤ c := by
+  by_cases hx : BddAbove (range fun k ↦ ‖x k‖)
+  · rw [iSupAbs_apply hx]
+    exact Real.iSup_le h hc
+  · simpa [iSupAbs_of_not_bddAbove hx] using hc
+
+/-- For a family with bounded norms, a nonnegative `c` bounds the coordinatewise supremum of
+absolute values at `i` exactly when it bounds every `|x k i|`. -/
+theorem iSupAbs_apply_le_iff {x : κ → BoundedFn ι} (hx : BddAbove (range fun k ↦ ‖x k‖))
+    {i : ι} {c : ℝ} (hc : 0 ≤ c) : iSupAbs x i ≤ c ↔ ∀ k, |x k i| ≤ c :=
+  ⟨fun h k ↦ (abs_apply_le_iSupAbs_apply hx k i).trans h, iSupAbs_apply_le hc⟩
+
+/-- The norm of the coordinatewise supremum of absolute values is the supremum of the norms. -/
+theorem norm_iSupAbs {x : κ → BoundedFn ι} (hx : BddAbove (range fun k ↦ ‖x k‖)) :
+    ‖iSupAbs x‖ = ⨆ k, ‖x k‖ := by
+  have h0 : 0 ≤ ⨆ k, ‖x k‖ := Real.iSup_nonneg fun k ↦ norm_nonneg _
+  refine le_antisymm (lp.norm_le_of_forall_le h0 fun i ↦ ?_) <|
+    Real.iSup_le (fun k ↦ lp.norm_le_of_forall_le (norm_nonneg _) fun i ↦ ?_) (norm_nonneg _)
+  · rw [Real.norm_eq_abs, abs_of_nonneg (iSupAbs_apply_nonneg x i)]
+    exact iSupAbs_apply_le h0 fun k ↦ (lp.infty_abs_apply_le_norm _ _).trans (le_ciSup hx k)
+  · rw [Real.norm_eq_abs]
+    exact (abs_apply_le_iSupAbs_apply hx k i).trans
+      ((le_abs_self _).trans (lp.infty_abs_apply_le_norm _ i))
+
+/-- A subfamily has a smaller coordinatewise supremum of absolute values. -/
+theorem iSupAbs_comp_apply_le {κ' : Type*} {x : κ → BoundedFn ι}
+    (hx : BddAbove (range fun k ↦ ‖x k‖)) (e : κ' → κ) (i : ι) :
+    iSupAbs (x ∘ e) i ≤ iSupAbs x i :=
+  iSupAbs_apply_le (iSupAbs_apply_nonneg x i) fun k ↦ abs_apply_le_iSupAbs_apply hx (e k) i
+
+/-- If two families are uniformly within `c` of each other and one of them has bounded norms,
+then their coordinatewise suprema of absolute values are within `c` of each other. -/
+theorem norm_iSupAbs_sub_iSupAbs_le {x y : κ → BoundedFn ι}
+    (hy : BddAbove (range fun k ↦ ‖y k‖)) {c : ℝ} (hc : 0 ≤ c) (h : ∀ k, ‖x k - y k‖ ≤ c) :
+    ‖iSupAbs x - iSupAbs y‖ ≤ c := by
+  have hx : BddAbove (range fun k ↦ ‖x k‖) := by
+    obtain ⟨C, hC⟩ := hy
+    refine ⟨C + c, ?_⟩
+    rintro _ ⟨k, rfl⟩
+    linarith [norm_sub_norm_le (x k) (y k), hC ⟨k, rfl⟩, h k]
+  have key (x y : κ → BoundedFn ι) (hy : BddAbove (range fun k ↦ ‖y k‖))
+      (h : ∀ k, ‖x k - y k‖ ≤ c) (i : ι) : iSupAbs x i ≤ iSupAbs y i + c :=
+    iSupAbs_apply_le (add_nonneg (iSupAbs_apply_nonneg y i) hc) fun k ↦ by
+      linarith [abs_sub_abs_le_abs_sub (x k i) (y k i), abs_apply_le_iSupAbs_apply hy k i,
+        (lp.infty_abs_apply_sub_le_norm (x k) (y k) i).trans (h k)]
+  refine lp.norm_le_of_forall_le hc fun i ↦ ?_
+  rw [lp.coeFn_sub, Pi.sub_apply, Real.norm_eq_abs, abs_sub_le_iff]
+  exact ⟨by linarith [key x y hy h i],
+    by linarith [key y x hx (fun k ↦ norm_sub_rev (x k) (y k) ▸ h k) i]⟩
+
+/-- A family of bounded real functions with totally bounded range has bounded norms. -/
+theorem bddAbove_range_norm_of_totallyBounded {x : κ → BoundedFn ι}
+    (hx : TotallyBounded (range x)) : BddAbove (range fun k ↦ ‖x k‖) := by
+  rw [range_comp']
+  exact hx.isBounded.bddAbove_norm
+
+/-- On finite families, the coordinatewise supremum of absolute values is `1`-Lipschitz for the
+supremum norm of the family. -/
+theorem lipschitzWith_iSupAbs [Fintype κ] :
+    LipschitzWith 1 (iSupAbs : (κ → BoundedFn ι) → BoundedFn ι) := by
+  refine LipschitzWith.of_dist_le_mul fun x y ↦ ?_
+  rw [NNReal.coe_one, one_mul, dist_eq_norm, dist_eq_norm]
+  exact norm_iSupAbs_sub_iSupAbs_le (finite_range _).bddAbove (norm_nonneg _)
+    fun k ↦ norm_le_pi_norm (x - y) k
+
+/-- **Finite windows approximate the coordinatewise supremum.** For a totally bounded family of
+bounded real functions, the coordinatewise suprema of absolute values over finite subfamilies
+converge in norm to the coordinatewise supremum over the whole family, along the directed set of
+finite subfamilies. -/
+theorem tendsto_iSupAbs_finset_of_totallyBounded {x : κ → BoundedFn ι}
+    (hx : TotallyBounded (range x)) :
+    Tendsto (fun s : Finset κ ↦ iSupAbs fun k : s ↦ x k) atTop (𝓝 (iSupAbs x)) := by
+  classical
+  have hb := bddAbove_range_norm_of_totallyBounded hx
+  refine Metric.tendsto_atTop.2 fun ε hε ↦ ?_
+  obtain ⟨t, hts, htf, hcover⟩ := Metric.finite_approx_of_totallyBounded hx (ε / 2) (half_pos hε)
+  choose k hk using fun (y : t) ↦ hts y.property
+  have := htf.fintype
+  refine ⟨Finset.univ.image k, fun s hs ↦ ?_⟩
+  rw [dist_eq_norm]
+  refine (lp.norm_le_of_forall_le (half_pos hε).le fun i ↦ ?_).trans_lt (half_lt_self hε)
+  have hle : iSupAbs x i ≤ iSupAbs (fun j : s ↦ x j) i + ε / 2 := by
+    refine iSupAbs_apply_le (add_nonneg (iSupAbs_apply_nonneg _ i) (half_pos hε).le) fun j ↦ ?_
+    obtain ⟨y, hy, hjy⟩ := mem_iUnion₂.1 (hcover ⟨j, rfl⟩)
+    have hks : k ⟨y, hy⟩ ∈ s := hs (Finset.mem_image_of_mem k (Finset.mem_univ _))
+    have hdist : |x j i - x (k ⟨y, hy⟩) i| ≤ ε / 2 := by
+      refine (lp.infty_abs_apply_sub_le_norm _ _ i).trans ?_
+      rw [← dist_eq_norm, hk ⟨y, hy⟩]
+      exact (Metric.mem_ball.1 hjy).le
+    linarith [abs_sub_abs_le_abs_sub (x j i) (x (k ⟨y, hy⟩) i),
+      abs_apply_le_iSupAbs_apply (x := fun j : s ↦ x j) (finite_range _).bddAbove ⟨_, hks⟩ i]
+  have hge : iSupAbs (fun j : s ↦ x j) i ≤ iSupAbs x i := iSupAbs_comp_apply_le hb _ i
+  rw [lp.coeFn_sub, Pi.sub_apply, Real.norm_eq_abs, abs_sub_le_iff]
+  exact ⟨by linarith [iSupAbs_apply_nonneg (fun j : s ↦ x j) i], by linarith⟩
+
+end iSupAbs
 
 end TauCeti.BoundedFn

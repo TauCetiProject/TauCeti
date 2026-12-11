@@ -10,7 +10,9 @@ public import Mathlib.RingTheory.FractionalIdeal.Norm
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.FiniteIndexIdeal
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Place
 import TauCeti.LinearAlgebra.Matrix.SubalgebraEntries
+import TauCeti.NumberTheory.NumberField.Global.Adeles.Denominator
 import TauCeti.NumberTheory.NumberField.FinitePlace.Basic
+import TauCeti.RingTheory.FractionalIdeal.Norm
 import TauCeti.RingTheory.Ideal.Norm.AbsNorm
 
 /-!
@@ -19,17 +21,22 @@ import TauCeti.RingTheory.Ideal.Norm.AbsNorm
 For a number field `K` with finite adeles `𝔸_f` and integral finite adeles `Ô`, the *generalised
 index* `[a]` of a finite adele `a` is the absolute norm of its fractional ideal when `a` is a unit,
 and `0` otherwise (`NumberField.FiniteAdeleRing.genIndex`). It is multiplicative, it is
-`|N_{K/ℚ} x|` on the diagonal image of `x ∈ K`, and for an integral adele `g` that is a unit of
-`𝔸_f` it is the index `[Ô : gÔ]`. It is invariant under ring automorphisms of `𝔸_f` that preserve
-`Ô`, and the determinant of a square matrix over `Ô` that is invertible over `Ô` has index `1`.
+`|N_{K/ℚ} x|` on the diagonal image of `x ∈ K`, on a finite idele `t` it is the inverse
+`‖t‖⁻¹ = (∏ᶠ v, ‖t_v‖)⁻¹` of its norm, the product of the norms of the components, and for an
+integral adele `g` that is a unit of `𝔸_f` it is the index `[Ô : gÔ]`. It is invariant under ring
+automorphisms of `𝔸_f` that preserve `Ô`, and the determinant of a square matrix over `Ô` that is
+invertible over `Ô` has index `1`.
 
 ## Main declarations
 
 * `NumberField.FiniteAdeleRing.genIndex`: the generalised index `𝔸_f →*₀ ℚ`.
+* `NumberField.FiniteAdeleRing.genIndex_units_eq_inv_norm`: `[t] = ‖t‖⁻¹` for a finite idele `t`.
 * `NumberField.FiniteAdeleRing.genIndex_algebraMap`: `[x] = |N_{K/ℚ} x|` for `x ∈ K`.
 * `NumberField.FiniteAdeleRing.genIndex_eq_cardQuot`: `[g] = [Ô : gÔ]`.
 * `NumberField.FiniteAdeleRing.cardQuot_span_singleton_ne_zero`: `[Ô : gÔ] ≠ 0` for `g` a unit
   of `𝔸_f`.
+* `NumberField.FiniteAdeleRing.absNorm_le_genIndex_of_mem_completedIdeal`: `N(I) ≤ [a]` when
+  `a ∈ IÔ` and `a` is a unit of `𝔸_f`.
 * `NumberField.FiniteAdeleRing.genIndex_map`: invariance under automorphisms preserving `Ô`.
 * `NumberField.FiniteAdeleRing.genIndex_det_map_eq_one`: `[det U] = 1` for `U ∈ GL_r(Ô)`.
 * `NumberField.FiniteAdeleRing.genIndex_det_eq_one_of_mul_eq_one`: the same for a matrix over
@@ -43,6 +50,8 @@ it is defined as the inverse of the factor by which multiplication scales a Haar
 properties `genIndex_eq_cardQuot`, `genIndex_det_map_eq_one` and `genIndex_map` are adapted from
 `New.genIndex_eq_card`, `New.genIndex_det_eq_one` and `New.genIndex_star` in the same file; here
 they come from the fractional ideal of a finite idele instead.
+`genIndex_units_eq_inv_norm` is adapted from
+https://github.com/TauCetiProject/TauCeti/pull/47174 by Dharmavati213.
 -/
 
 public section
@@ -81,6 +90,21 @@ theorem genIndex_units (t : 𝔸ᶠ[K]ˣ) :
     genIndex K t = FractionalIdeal.absNorm (toFractionalIdeal t : FractionalIdeal (𝓞 K)⁰ K) := by
   simp only [genIndex, MonoidWithZeroHom.coe_mk, ZeroHom.coe_mk, dite_eq_left t.isUnit,
     IsUnit.unit_of_val_units]
+
+/-- The generalised index of a finite idele `t` is the inverse of its norm,
+`[t] = ‖t‖⁻¹ = (∏ᶠ v, ‖t_v‖)⁻¹`. -/
+theorem genIndex_units_eq_inv_norm (t : 𝔸ᶠ[K]ˣ) :
+    (genIndex K t : ℝ) = ‖(t : 𝔸ᶠ[K])‖⁻¹ := by
+  have hnorm (v : HeightOneSpectrum (𝓞 K)) :
+      ‖(t : 𝔸ᶠ[K]) v‖ = ((Nat.card (𝓞 K ⧸ v.asIdeal) : ℝ) ^ adicOrd t v)⁻¹ := by
+    rw [FinitePlace.norm_adicCompletion_eq_absNorm_zpow v (coe_units_apply_ne_zero t v),
+      adicOrd_def, zpow_neg, inv_inv, Ideal.absNorm_apply, Submodule.cardQuot_apply]
+  rw [FiniteAdeleRing.norm_eq_finprod_of_unit, genIndex_units,
+    ← FractionalIdeal.finprod_zpow_count_units_eq_absNorm (toFractionalIdeal t),
+    ← Rat.coe_castHom,
+    map_finprod (Rat.castHom ℝ) (FractionalIdeal.hasFiniteMulSupport_zpow_count _ _),
+    finprod_congr hnorm, finprod_inv_distrib, inv_inv]
+  simp
 
 /-- The generalised index of a finite adele that is not a unit is `0`. -/
 theorem genIndex_of_not_isUnit {a : 𝔸ᶠ[K]} (ha : ¬ IsUnit a) : genIndex K a = 0 := by
@@ -143,19 +167,19 @@ theorem cardQuot_span_singleton_ne_zero {g : integralAdeles (𝓞 K) K} (hg : Is
   rw [genIndex_eq_cardQuot hg] at h
   exact_mod_cast h
 
-/-- Some positive integer multiple of a finite adele is integral. -/
-theorem exists_natCast_mul_mem_integralAdeles (a : 𝔸ᶠ[K]) :
-    ∃ m : ℕ, m ≠ 0 ∧ (m : 𝔸ᶠ[K]) * a ∈ integralAdeles (𝓞 K) K := by
-  obtain ⟨b, hb, hab⟩ := mul_nonZeroDivisor_mem_integralAdeles (R := 𝓞 K) a
-  have hb0 : Ideal.span {b} ≠ ⊥ := by simpa using nonZeroDivisors.ne_zero hb
-  obtain ⟨c, hc⟩ := Ideal.mem_span_singleton'.1 (Submodule.natCast_cardQuot_mem (Ideal.span {b}))
-  refine ⟨(Ideal.span {b}).cardQuot, (Ring.HasFiniteQuotients.cardQuot_pos _ hb0).ne', ?_⟩
-  have h_eq : ((Ideal.span {b}).cardQuot : 𝔸ᶠ[K]) * a =
-      algebraMap (𝓞 K) 𝔸ᶠ[K] c * (a * algebraMap (𝓞 K) 𝔸ᶠ[K] b) := by
-    rw [← map_natCast (algebraMap (𝓞 K) 𝔸ᶠ[K]), ← hc, map_mul]
-    ring
-  rw [h_eq]
-  exact mul_mem ((integralAdeles (𝓞 K) K).algebraMap_mem c) hab
+/-- If an integral finite idele belongs to a completed ideal, its index is at least the
+absolute norm of that ideal. -/
+theorem absNorm_le_genIndex_of_mem_completedIdeal {I : Ideal (𝓞 K)}
+    {a : integralAdeles (𝓞 K) K} (ha : IsUnit (a : 𝔸ᶠ[K])) (h : a ∈ completedIdeal K I) :
+    (Ideal.absNorm I : ℚ) ≤ genIndex K a := by
+  by_cases hI : I = ⊥
+  · simpa [hI] using genIndex_nonneg (a : 𝔸ᶠ[K])
+  have hle : Ideal.span {a} ≤ completedIdeal K I := (Ideal.span_singleton_le_iff_mem _).mpr h
+  have hdvd : (completedIdeal K I).cardQuot ∣ (Ideal.span {a}).cardQuot := by
+    rw [Submodule.cardQuot, Submodule.cardQuot]
+    exact AddSubgroup.index_dvd_of_le ((Submodule.toAddSubgroup_le _ _).mpr hle)
+  rw [genIndex_eq_cardQuot ha, Ideal.absNorm_apply, ← cardQuot_completedIdeal K hI]
+  exact_mod_cast Nat.le_of_dvd (Nat.pos_of_ne_zero (cardQuot_span_singleton_ne_zero ha)) hdvd
 
 /-- The generalised index is invariant under a ring automorphism `σ` of the finite adeles that
 preserves the integral finite adeles. -/

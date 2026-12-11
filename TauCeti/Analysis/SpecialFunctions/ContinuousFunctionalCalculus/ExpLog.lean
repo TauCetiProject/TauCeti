@@ -18,7 +18,9 @@ import Mathlib.Analysis.Calculus.InverseFunctionTheorem.ContDiff
 In a Banach algebra `A` with an isometric continuous functional calculus, `CFC.log` inverts the
 exponential: `log (exp a) = a` for self-adjoint `a` and `exp (log b) = b` for strictly positive
 `b`. Since the exponential turns sums of commuting elements into products, the logarithm turns
-products of commuting strictly positive elements into sums, `log (a * b) = log a + log b`.
+products of commuting strictly positive elements into sums, `log (a * b) = log a + log b`. The
+scalar bound `Real.log x ≤ x - 1` lifts to the operator inequality `log a ≤ a - 1`, which needs
+no norm on `A`.
 
 If the derivative `TauCeti.expFDeriv 𝕂 a` of the exponential is invertible at a self-adjoint
 `a`, the inverse function theorem gives an analytic local inverse of `exp` near `exp a`, and the
@@ -44,6 +46,7 @@ The hypothesis on the derivative holds for matrices; see
 * `CFC.contDiffOn_log`, `CFC.contDiffOn_rpow`, `CFC.contDiffOn_sqrt`: if `expFDeriv 𝕂 a` is
   invertible at every self-adjoint `a`, then `CFC.log`, every real power and the square root are
   `C^n` on the strictly positive elements.
+* `TauCeti.cfc_log_le_sub_one`: `cfc Real.log a ≤ a - 1` for strictly positive `a`.
 -/
 
 public section
@@ -182,3 +185,22 @@ theorem contDiffOn_sqrt (hda : ∀ a : A, IsSelfAdjoint a → IsUnit (TauCeti.ex
 end Smooth
 
 end CFC
+
+namespace TauCeti
+
+variable {A : Type*} [Ring A] [StarRing A] [Algebra ℝ A] [TopologicalSpace A]
+  [ContinuousFunctionalCalculus ℝ A IsSelfAdjoint] [PartialOrder A] [StarOrderedRing A]
+  [NonnegSpectrumClass ℝ A]
+
+/-- The logarithm of a strictly positive element `a` is at most `a - 1`: the operator form of
+`Real.log x ≤ x - 1` for `x > 0`. -/
+theorem cfc_log_le_sub_one (a : A) (ha : IsStrictlyPositive a := by cfc_tac) :
+    cfc Real.log a ≤ a - 1 :=
+  calc
+    cfc Real.log a ≤ cfc (fun x : ℝ ↦ x + -1) a :=
+      cfc_mono (fun x hx ↦ (Real.log_le_sub_one_of_pos (ha.spectrum_pos hx)).trans_eq
+        (sub_eq_add_neg x 1)) (Real.continuousOn_log.mono fun x hx ↦ (ha.spectrum_pos hx).ne')
+    _ = a - 1 := by
+      rw [cfc_add_const (-1) (fun x : ℝ ↦ x) a, cfc_id' ℝ a, map_neg, map_one, ← sub_eq_add_neg]
+
+end TauCeti

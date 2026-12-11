@@ -12,6 +12,7 @@ public import TauCeti.NumberTheory.ModularForms.Newforms.Basic
 import TauCeti.NumberTheory.ModularForms.Cusps.Basic
 import TauCeti.NumberTheory.ModularForms.Parity
 import TauCeti.NumberTheory.ModularForms.QExpansion.Basic
+import TauCeti.NumberTheory.ModularForms.QExpansion.Sum
 
 /-!
 # Good Hecke eigenforms and newforms, as bundled forms
@@ -50,6 +51,8 @@ that the character, the eigenvalue system and the analytic invariants travel wit
 * `HeckeRing.GL2.EigenformAwayFromLevel.ext`, `HeckeRing.GL2.Newform.ext`: the bundled data is
   determined by the underlying cusp form.
 * `HeckeRing.GL2.Newform.qExpansion_coeff_one`: the normalisation `a₁ = 1` as a simp lemma.
+* `HeckeRing.GL2.Newform.qExpansion_coeff_one_sum_toCuspForm`: so the first coefficient of a
+  finite sum of newforms is the number of summands.
 * `HeckeRing.GL2.Newform.injective_qExpansion_coeff_pnat`: a newform is determined by its
   Fourier coefficients `aₙ`, `n ≥ 1`.
 
@@ -202,6 +205,13 @@ form: its right-hand side depends on the coprimality proof, so no rewrite rule c
 @[simp]
 theorem qExpansion_coeff_one (f : Newform N k) : (qExpansion 1 f.toCuspForm).coeff 1 = 1 :=
   f.isNorm
+
+/-- The first coefficient of a finite sum of newforms is the number of summands. -/
+@[simp]
+theorem qExpansion_coeff_one_sum_toCuspForm {ι : Type*} (s : Finset ι) (F : ι → Newform N k) :
+    (qExpansion 1 ⇑(∑ i ∈ s, (F i).toCuspForm)).coeff 1 = s.card := by
+  rw [CuspForm.qExpansion_coeff_sum one_pos (one_mem_strictPeriods_Gamma1_map N)]
+  simp
 
 /-- **Extensionality**: two newforms with the same underlying cusp form are equal. -/
 @[ext]

@@ -23,6 +23,9 @@ Multiplicative morphisms between slices over different bases preserve products o
 the target is a group object they preserve identities, and between group objects they preserve
 inversion. These statements require only a category with pullbacks.
 
+Left whiskering in `Over S` is base change of the right factor along the second product
+projection, as expressed by `CategoryTheory.Over.isPullback_whiskerLeft`.
+
 This file also records `CategoryTheory.Over.exists_pullback_snd_comp_eq_of_pullback`: if
 the base change of `f : X ⊗ Y ⟶ Z` in `Over S` along `y ≫ Y.hom` factors through the second
 projection in `Over R`, then the restriction of `f.left` to the fibre of
@@ -35,6 +38,9 @@ pair of their transposes. Consequently
 on base-changed points with the action on their transposes. For monoid objects the transpose
 preserves the product, unit and natural powers of points; for group objects it also preserves
 inverses and integer powers.
+
+`CategoryTheory.Over.Hom.left_comp_one_left`: the unit point of a monoid object of `Over S`
+restricts to the unit point along every morphism `q : X ⟶ Y` over `S`.
 
 Finally, `CategoryTheory.Over.mapGrpPullbackComp` lifts Mathlib's `Over.pullbackComp` to group
 objects: base change of group objects along `f ≫ g` is base change along `g` followed by base change
@@ -75,6 +81,15 @@ theorem comp_pullback_fst_of_toUnit_comp_eq {S' : C} (e : S' ⟶ S) {Y : Over S}
     (c : 𝟙_ (Over S') ⟶ (Over.pullback e).obj Y) (hc : toUnit Z ≫ c = g) :
     g.left ≫ pullback.fst Y.hom e = Z.hom ≫ c.left ≫ pullback.fst Y.hom e := by
   rw [← hc, Over.comp_left, Over.toUnit_left, Category.assoc]
+
+/-- Whiskering in the slice is pullback along the second product projection. -/
+theorem isPullback_whiskerLeft (G : Over S) {A B : Over S} (p : A ⟶ B) :
+    IsPullback (pullback.snd G.hom A.hom) (G ◁ p).left p.left
+      (pullback.snd G.hom B.hom) := by
+  refine IsPullback.of_bot ?_ (Over.whiskerLeft_left_snd p).symm
+    (IsPullback.of_hasPullback G.hom B.hom).flip
+  simpa only [Over.whiskerLeft_left_fst, Over.w] using
+    (IsPullback.of_hasPullback G.hom A.hom).flip
 
 /-- The pullback of two sections `a` and `b` over the same base has equal projections to that base,
 so the map it induces to `pullback D.hom D'.hom` is the first projection followed by the pairing
@@ -354,5 +369,16 @@ theorem mapGrpPullbackCompOfEq_inv_app_hom_hom {X Y Z : C} (f : X ⟶ Y) {a : Y 
   -- Both sides are now `𝟙 _ ≫ (Over.pullbackComp f a).hom.app G.X`, up to the unfolding of
   -- `((Over.pullback (f ≫ a)).mapGrp.obj G).X` to `(Over.pullback (f ≫ a)).obj G.X`.
   rfl
+
+namespace Hom
+
+/-- The restriction of the unit point of a monoid object `G` of `Over S` along a morphism
+`q : X ⟶ Y` over `S` is the unit point. -/
+@[reassoc (attr := simp)]
+theorem left_comp_one_left {G : Over S} [MonObj G] {X Y : Over S} (q : X ⟶ Y) :
+    q.left ≫ (1 : Y ⟶ G).left = (1 : X ⟶ G).left :=
+  congr(($(MonObj.comp_one q)).left)
+
+end Hom
 
 end CategoryTheory.Over
