@@ -58,3 +58,18 @@ theorem coherenceConstantSq_four_eq_goldenRatio :
   linear_combination 2520 * (√5 - 1) * h5
 
 end TauCeti.Coherence
+
+namespace TauCeti.goldenRatio.invariant.adimensional
+
+/-- Dimensionless coherence `C_N(d)²`. Overlap on Mathlib: `SimpleGraph.pathGraph` and
+`Real.goldenRatio`. At `d = 4`, `coherence 4 = (141 - 84 Real.goldenRatio) / 5`, which is
+`coherenceConstantSq_four_eq_goldenRatio`. Hypothesis in PhyslibAlpha: the same ratio is the
+energy–position uncertainty of the maximal-current state for `2 ≤ d` and nonzero hopping. -/
+noncomputable def coherence (d : ℕ) : ℝ :=
+  Coherence.coherenceConstantSq d
+
+theorem coherence_four_eq_goldenRatio :
+    coherence 4 = (141 - 84 * Real.goldenRatio) / 5 :=
+  Coherence.coherenceConstantSq_four_eq_goldenRatio
+
+end TauCeti.goldenRatio.invariant.adimensional
