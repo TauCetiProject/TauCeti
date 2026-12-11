@@ -179,7 +179,7 @@ theorem galoisEquiv_apply_coe (σ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p) (a : �
 /-- Restricting the scalars of `g ∈ Gal(PadicAlgCl p / K)` to `ℚ_[p]` does not change the induced
 automorphism of `𝓞_ℂ_[p]`. -/
 @[simp]
-theorem galoisEquiv_restrictScalars (g : PadicAlgCl p ≃ₐ[K] PadicAlgCl p) :
+theorem _root_.AlgEquiv.galoisEquiv_restrictScalars (g : PadicAlgCl p ≃ₐ[K] PadicAlgCl p) :
     galoisEquiv (g.restrictScalars ℚ_[p]) = galoisEquiv g :=
   RingEquiv.ext fun a ↦ Subtype.ext <| by
     rw [galoisEquiv_apply_coe, galoisEquiv_apply_coe]

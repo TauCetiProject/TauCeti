@@ -102,7 +102,7 @@ theorem mem_subgroup_iff {g : Γ} : g ∈ k.subgroup ↔ FixesConstAndThetaZ k.c
   -- The kernel of `j` lies in `Γ′`, since `Γ′` contains a neighbourhood of `1` pulled back by `j`.
   obtain ⟨t, ht, hsub⟩ := Filter.mem_comap.mp k.eventually_mem
   have hker : g'⁻¹ * g ∈ k.subgroup := hsub <| by
-    change j (g'⁻¹ * g) ∈ t
+    rw [Set.mem_preimage]
     rw [map_mul, map_inv, hj, inv_mul_cancel]
     exact mem_of_mem_nhds ht
   simpa using k.subgroup.mul_mem hg' hker
@@ -178,7 +178,7 @@ noncomputable def ofLocalField (c : TauCeti.Perfectoid.Chart p 𝓞_ℂ_[p] (ine
   exists_map_z l := by
     obtain ⟨g, hg⟩ := exists_algEquiv_map_z_eq_teichmuller_pow_mul c hπ hθ hε.untilt_eq_one l
     refine ⟨g, Subgroup.mem_top g, ?_⟩
-    rw [AlgEquiv.restrictScalarsHom_apply, galoisEquiv_restrictScalars]
+    rw [AlgEquiv.restrictScalarsHom_apply, AlgEquiv.galoisEquiv_restrictScalars]
     exact hg
 
 section ofLocalField
