@@ -73,6 +73,8 @@ from `TauCeti.RingTheory.GradedAlgebra.CoeffSubalgebra.Integer`.
 
 public section
 
+open SetLike.GradedMonoid
+
 open MvPolynomial
 open scoped DirectSum
 
@@ -107,10 +109,10 @@ noncomputable def associatedGradedEquiv :
       ext x
       -- The ideal quotient uses algebra scalars; restrict them to compare with the module shift.
       change (coeffEquiv F).symm x ∈ Ideal.span {T F h1} ↔
-        x ∈ LinearMap.range (ReesModule.shift (monotone h1))
+        x ∈ LinearMap.range (ReesModule.shift (monotone_of_one_mem_one F h1))
       rw [mem_span_T_iff, ReesModule.mem_range_shift_iff]
       simp only [← coe_coeffEquiv, LinearEquiv.apply_symm_apply]) ≪≫ₗ
-    ReesModule.quotShiftEquiv (monotone h1)
+    ReesModule.quotShiftEquiv (monotone_of_one_mem_one F h1)
 
 variable (F) in
 /-- The symbol in degree `p` of `b ∈ F p`: the class of `b zᵖ` in the associated graded
@@ -217,7 +219,7 @@ theorem orderedProdEval_symbol_of_weight_le {w : Fin m → ℤ} (b : ∀ t, F (w
     {q : MvPolynomial (Fin m) R} {D : ℤ}
     (hq : ∀ d ∈ q.support, Finsupp.weight w d ≤ D) :
     orderedProdEval (fun t ↦ symbol F h1 (w t) (b t)) (weightedHomogeneousComponent w D q) =
-      symbol F h1 D ⟨_, orderedProdEval_mem_of_weight_le F (monotone h1)
+      symbol F h1 D ⟨_, orderedProdEval_mem_of_weight_le F (monotone_of_one_mem_one F h1)
         (fun t ↦ (b t).property) hq⟩ := by
   classical
   set q₀ := weightedHomogeneousComponent w D q
@@ -226,7 +228,7 @@ theorem orderedProdEval_symbol_of_weight_le {w : Fin m → ℤ} (b : ∀ t, F (w
   have hq₀' : ∀ d ∈ q₀.support, Finsupp.weight w d ≤ D :=
     fun d hd ↦ (hq₀ (mem_support_iff.mp hd)).le
   have hx : orderedProdEval (fun t ↦ single F (w t) (b t)) q₀ =
-      single F D ⟨_, orderedProdEval_mem_of_weight_le F (monotone h1)
+      single F D ⟨_, orderedProdEval_mem_of_weight_le F (monotone_of_one_mem_one F h1)
         (fun t ↦ (b t).property) hq₀'⟩ := by
     apply Subtype.ext
     rw [← Subalgebra.coe_val, AlgHom.map_orderedProdEval]
@@ -239,7 +241,7 @@ theorem orderedProdEval_symbol_of_weight_le {w : Fin m → ℤ} (b : ∀ t, F (w
   refine (symbol_eq_symbol_iff h1 _ _).mpr ?_
   rw [← map_sub, ← neg_sub q q₀, map_neg]
   apply neg_mem
-  apply orderedProdEval_mem_of_weight_le F (monotone h1) (fun t ↦ (b t).property)
+  apply orderedProdEval_mem_of_weight_le F (monotone_of_one_mem_one F h1) (fun t ↦ (b t).property)
   exact fun d hd ↦ Int.le_sub_one_of_lt (weight_sub_weightedHomogeneousComponent_lt w hq hd)
 
 /-- Ordered evaluation at symbols of natural weighted degrees of the leading weighted
@@ -247,7 +249,8 @@ homogeneous part equals the symbol of ordered evaluation at the representatives.
 theorem orderedProdEval_symbol_weightedHomogeneousComponent (b : ∀ t, F (w t))
     {q : MvPolynomial (Fin m) R} {D : ℕ} (hq : q ∈ MvPolynomial.weightFiltration R w D) :
     orderedProdEval (fun t ↦ symbol F h1 (w t) (b t)) (weightedHomogeneousComponent w D q) =
-      symbol F h1 D ⟨_, orderedProdEval_mem_of_mem_weightFiltration (monotone h1) b hq⟩ := by
+      symbol F h1 D ⟨_, orderedProdEval_mem_of_mem_weightFiltration
+        (monotone_of_one_mem_one F h1) b hq⟩ := by
   have hw := MvPolynomial.weightedHomogeneousComponent_comp_weight w
     (r := Nat.castAddMonoidHom ℤ) Nat.cast_injective D q
   rw [← hw]

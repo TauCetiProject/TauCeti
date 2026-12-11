@@ -50,8 +50,7 @@ theorem monic_normalized_Q {i j : I} (h : i ≠ j) (f : k →+* S) (v : S) :
   classical
   by_cases hz : A.cartan i j = 0
   · simp [Q_of_cartan_eq_zero P h hz, ← map_mul]
-  have hn : 0 < edgeDegree A i j :=
-    Nat.pos_of_ne_zero (fun he => hz ((edgeDegree_eq_zero_iff A h).mp he))
+  have hn : 0 < edgeDegree A i j := edgeDegree_pos A h hz
   rw [Q_of_cartan_ne_zero P h hz]
   simp only [eval₂_add, eval₂_mul, eval₂_pow, eval₂_sum, eval₂_C, eval₂_X,
     Matrix.cons_val_zero, Matrix.cons_val_one, RingHom.comp_apply]

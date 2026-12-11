@@ -287,6 +287,17 @@ theorem e_mul_psi_mul_of_e_mul_eq {j : Fin n → I} {b : QuiverHeckeAlgebra P n}
     rw [← mul_assoc, psi_mul_e]
   rw [h₂, ← mul_assoc, ← mul_assoc, (isIdempotentElem_e P n _).eq]
 
+/-- A coloured dot has left support equal to its sequence idempotent. -/
+theorem e_mul_y_mul_e (r : Fin n) (j : Fin n → I) :
+    e (P := P) j * (y r * e j) = y r * e j :=
+  e_mul_y_mul_of_e_mul_eq (isIdempotentElem_e P n j).eq r
+
+/-- A coloured crossing has left support given by the swapped sequence idempotent. -/
+theorem e_mul_psi_mul_e (r : Fin (n - 1)) (j : Fin n → I) :
+    e (P := P) (j ∘ Equiv.swap ⟨r, by omega⟩ ⟨r + 1, by omega⟩) * (psi r * e j) =
+      psi r * e j :=
+  e_mul_psi_mul_of_e_mul_eq (isIdempotentElem_e P n j).eq r
+
 /-- Dot generators commute. -/
 theorem commute_y (r s : Fin n) :
     Commute (y (P := P) r) (y s) := by

@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.MonoidAlgebra.Basic
 public import TauCeti.RingTheory.Ideal.Operations
 public import Mathlib.RingTheory.GradedAlgebra.Basic
+public import TauCeti.Algebra.GradedMonoid
 public import TauCeti.Algebra.Module.Filtration.Rees
 
 /-!
@@ -39,6 +40,8 @@ parameter, the associated graded algebra, is built in
 -/
 
 public section
+
+open SetLike.GradedMonoid
 
 namespace TauCeti
 
@@ -168,15 +171,10 @@ theorem coeff_mul_T (a : laurentCoeffSubalgebra F) (p : ℤ) :
   rw [MulMemClass.coe_mul, coe_T, AddMonoidAlgebra.coeff_mul_single_apply, mul_one,
     sub_eq_add_neg]
 
-include h1 in
-/-- A multiplicative family containing `1` in degree one is increasing. -/
-theorem monotone : Monotone F :=
-  monotone_int_of_le_succ fun p b hb ↦ by
-    simpa only [mul_one] using SetLike.mul_mem_graded hb h1
-
 /-- The coefficient equivalence identifies multiplication by the parameter with Rees shift. -/
 theorem coeffEquiv_mul_T (a : laurentCoeffSubalgebra F) :
-    coeffEquiv F (a * T F h1) = ReesModule.shift (monotone h1) (coeffEquiv F a) := by
+    coeffEquiv F (a * T F h1) =
+      ReesModule.shift (monotone_of_one_mem_one F h1) (coeffEquiv F a) := by
   apply ReesModule.ext
   intro p
   rw [ReesModule.coe_shift_apply]
@@ -188,7 +186,7 @@ theorem mem_span_T_iff {x : laurentCoeffSubalgebra F} :
     x ∈ Ideal.span {T F h1} ↔ ∀ p, (x : AddMonoidAlgebra B ℤ).coeff p ∈ F (p - 1) := by
   -- Express the coefficients through the Rees-module equivalence to apply its range criterion.
   simp only [← coe_coeffEquiv]
-  rw [← ReesModule.mem_range_shift_iff (monotone h1), LinearMap.mem_range,
+  rw [← ReesModule.mem_range_shift_iff (monotone_of_one_mem_one F h1), LinearMap.mem_range,
     Ideal.mem_span_singleton']
   constructor
   · rintro ⟨a, rfl⟩

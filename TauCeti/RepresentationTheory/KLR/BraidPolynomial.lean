@@ -137,17 +137,6 @@ theorem mvPolynomialRescale_braidPolynomial_rescale (μ : I → kˣ) (κ : ∀ i
   intro r
   fin_cases r <;> simp
 
-/-- The quadratic degree of a connected pair of colours is the braid degree plus one dot
-degree of the first colour. -/
-private theorem two_mul_symmetrizer_mul_edgeDegree (A : SymmetrizableDatum I) {i j : I}
-    (he : 0 < edgeDegree A i j) :
-    2 * (A.symmetrizer i * edgeDegree A i j) =
-      2 * (A.symmetrizer i * (edgeDegree A i j - 1)) + 2 * A.symmetrizer i := by
-  have : edgeDegree A i j - 1 + 1 = edgeDegree A i j := by omega
-  calc
-    _ = 2 * (A.symmetrizer i * (edgeDegree A i j - 1 + 1)) := by rw [this]
-    _ = _ := by ring
-
 /-- For homogeneous parameters and connected colours the braid defect has degree
 `2dᵢ(-aᵢⱼ - 1)`. For equal or disconnected colours it vanishes.
 Variables `u,u',v` have dot degrees `2dᵢ,2dᵢ,2dⱼ`, respectively. -/
