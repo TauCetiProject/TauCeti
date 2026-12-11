@@ -12,19 +12,20 @@ import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.MeasureTheory.Measure.WithDensity
 
 /-!
-# The standard Gaussian measure on a finite product
+# Products of Gaussian measures on `ℝ^ι`
 
-The product measure `γ^ι = Measure.pi (fun _ : ι => gaussianReal 0 1)` is Lebesgue measure on
-`ℝ^ι` weighted by the joint density `x ↦ ∏ i, gaussianPDFReal 0 1 (x i)`. That identification is
-what lets a weight-in-the-measure statement about `γ^ι` be read as a weight-in-the-function
-statement about `volume^ι`, via `TauCeti.weightL2Isometry`. More generally, a product of
-nondegenerate Gaussian laws on `ℝ` with arbitrary means and variances is Lebesgue measure weighted
-by the product of their densities; this is the likelihood of independent Gaussian observations.
+A product of nondegenerate Gaussian laws on `ℝ` with arbitrary means and variances is Lebesgue
+measure on `ℝ^ι` weighted by the product of their densities. This is the likelihood of independent
+Gaussian observations, as used by the normal–normal conjugate update.
+
+In particular the standard Gaussian `γ^ι = Measure.pi (fun _ : ι => gaussianReal 0 1)` is
+Lebesgue measure on `ℝ^ι` weighted by the joint density `x ↦ ∏ i, gaussianPDFReal 0 1 (x i)`. That
+identification is what lets a weight-in-the-measure statement about `γ^ι` be read as a
+weight-in-the-function statement about `volume^ι`, via `TauCeti.weightL2Isometry`.
 
 Like `TauCeti.Probability.gaussianPDFReal_zero_one`, these are statements about the Gaussian
-distribution
-alone (no orthogonal family appears), so they live here rather than with the multi-index Hermite
-basis that consumes them.
+distribution alone (no orthogonal family and no statistical model appears), so they live here
+rather than with the multi-index Hermite basis or the Bayesian updates that consume them.
 
 ## Main statements
 
