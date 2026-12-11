@@ -146,11 +146,15 @@ private noncomputable abbrev maximalIdealXSq : MaximalSpectrum (AdjoinRoot (X ^ 
   ⟨RingHom.ker evalZero,
     RingHom.ker_isMaximal_of_surjective _ fun r ↦ ⟨algebraMap ℝ _ r, by simp⟩⟩
 
+/-- The underlying ideal of `maximalIdealXSq` is the kernel of evaluation at `0`. -/
+private theorem maximalIdealXSq_asIdeal : maximalIdealXSq.asIdeal = RingHom.ker evalZero := rfl
+
 /-- `ℝ[x] ⧸ (x²)` is local: every maximal ideal is the kernel of evaluation at `0`. -/
 private theorem maximalSpectrum_X_sq_eq (𝔪 : MaximalSpectrum (AdjoinRoot (X ^ 2 : ℝ[X]))) :
     𝔪 = maximalIdealXSq := by
   refine MaximalSpectrum.ext
     (maximalIdealXSq.isMaximal.eq_of_le 𝔪.isMaximal.ne_top fun x hx ↦ ?_).symm
+  rw [maximalIdealXSq_asIdeal] at hx
   obtain ⟨f, rfl⟩ := mk_surjective x
   have hroot : root (X ^ 2 : ℝ[X]) ∈ 𝔪.asIdeal :=
     𝔪.isMaximal.isPrime.mem_of_pow_mem 2 (by rw [← mk_X, ← map_pow, mk_self]; exact zero_mem _)
@@ -163,7 +167,7 @@ private theorem maximalSpectrum_X_sq_eq (𝔪 : MaximalSpectrum (AdjoinRoot (X ^
 /-- The residue field of `ℝ[x] ⧸ (x²)` at its maximal ideal is `ℝ`. -/
 private theorem finrank_quotient_maximalIdealXSq :
     finrank ℝ (_ ⧸ maximalIdealXSq.asIdeal) = 1 := by
-  rw [(Ideal.quotientKerAlgEquivOfSurjective (f := evalZero)
+  rw [maximalIdealXSq_asIdeal, (Ideal.quotientKerAlgEquivOfSurjective (f := evalZero)
     fun r ↦ ⟨algebraMap ℝ _ r, by simp⟩).toLinearEquiv.finrank_eq, finrank_self]
 
 /-- `ℝ[x] ⧸ (x²)` has one maximal ideal, with residue field `ℝ`: `r₁ = 1`. -/
@@ -305,9 +309,11 @@ theorem sigNeg_traceForm_X_pow_three_sub_X :
 theorem natCard_algHom_X_pow_three_sub_X :
     Nat.card (AdjoinRoot (X ^ 3 - X : ℝ[X]) →ₐ[ℝ] ℝ) = 3 := by
   rw [Nat.card_congr (AdjoinRoot.equiv ℝ ℝ _ (by monicity! : (X ^ 3 - X : ℝ[X]).Monic).ne_zero),
-    aroots_def, Algebra.algebraMap_self, Polynomial.map_id, X_pow_three_sub_X_eq_prod,
-    roots_multiset_prod_X_sub_C]
-  simp only [← Multiset.mem_toFinset, Nat.card_eq_fintype_card, Fintype.card_coe]
+    X_pow_three_sub_X_eq_prod]
+  -- Keep the product of linear factors intact until its roots are computed.
+  simp only [aroots_def, Algebra.algebraMap_self, Polynomial.map_id,
+    roots_multiset_prod_X_sub_C, ← Multiset.mem_toFinset, Nat.card_eq_fintype_card,
+    Fintype.card_coe]
   norm_num
 
 end TauCeti.TraceFormExamples

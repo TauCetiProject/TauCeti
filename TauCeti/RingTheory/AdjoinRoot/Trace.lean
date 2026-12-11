@@ -158,8 +158,9 @@ theorem trace_mk_multiset_prod_X_sub_C (s : Multiset R) (f : R[X]) :
         (mk (s.map fun a ↦ X - C a).prod f) = (s.map f.eval).sum := by
   induction s using Multiset.induction_on with
   | empty =>
-    rw [Multiset.map_zero, Multiset.prod_zero, Multiset.map_zero, Multiset.sum_zero,
-      mk_eq_zero.mpr (one_dvd f), map_zero]
+    -- Rewrite the modulus first to transport the quotient's algebra instances together.
+    rw [Multiset.map_zero, Multiset.prod_zero]
+    simp [mk_eq_zero.mpr (one_dvd f)]
   | cons a s ih =>
     rw [Multiset.map_cons, Multiset.prod_cons,
       trace_mk_mul (monic_X_sub_C a) (monic_multiset_prod_of_monic _ _ fun b _ ↦ monic_X_sub_C b),

@@ -386,26 +386,41 @@ theorem rootPowBasis_apply {g : R[X]} (hg : g.Monic) {n : ℕ} (hn : g.natDegree
   rw [rootPowBasis, Module.Basis.reindex_apply, PowerBasis.coe_basis, powerBasis'_gen]
   exact congrArg (root g ^ ·) (finCongr_symm_apply_coe hn i)
 
+/-- The power `root ^ k` with `k < n` has the single coordinate `1` at `k` in
+`AdjoinRoot.rootPowBasis`. -/
+@[simp]
+theorem rootPowBasis_repr_root_pow {g : R[X]} (hg : g.Monic) {n : ℕ}
+    (hn : g.natDegree = n) (k : Fin n) :
+    (rootPowBasis hg hn).repr (root g ^ (k : ℕ)) = Finsupp.single k 1 := by
+  rw [← rootPowBasis_apply hg hn, Module.Basis.repr_self]
+
+/-- The unit `1 = root ^ 0` has the single coordinate `1` at `0` in
+`AdjoinRoot.rootPowBasis` when the degree is nonzero. -/
+@[simp]
+theorem rootPowBasis_repr_one {g : R[X]} (hg : g.Monic) {n : ℕ} [NeZero n]
+    (hn : g.natDegree = n) :
+    (rootPowBasis hg hn).repr 1 = Finsupp.single 0 1 := by
+  simpa using rootPowBasis_repr_root_pow hg hn 0
+
 /-- The basis `1, root, …, root ^ (n - 1)` of `R[X]/(X ^ n - C a)` over a nontrivial commutative
 ring, indexed by `Fin n`: Mathlib's power basis `AdjoinRoot.powerBasis'`, reindexed along
 `natDegree (X ^ n - C a) = n`. -/
 noncomputable def basisXPowSubC [Nontrivial R] (n : ℕ) [NeZero n] (a : R) :
     Module.Basis (Fin n) R (AdjoinRoot (X ^ n - C a)) :=
-  (powerBasis' (monic_X_pow_sub_C a (NeZero.ne n))).basis.reindex
-    (finCongr ((powerBasis'_dim _).trans (natDegree_X_pow_sub_C a)))
+  rootPowBasis (monic_X_pow_sub_C a (NeZero.ne n)) (natDegree_X_pow_sub_C a)
 
 /-- The `i`-th vector of `AdjoinRoot.basisXPowSubC` is the `i`-th power of the root. -/
 @[simp]
 theorem basisXPowSubC_apply [Nontrivial R] (n : ℕ) [NeZero n] (a : R) (i : Fin n) :
     basisXPowSubC n a i = root (X ^ n - C a) ^ (i : ℕ) := by
-  simp [basisXPowSubC]
+  exact rootPowBasis_apply _ _ i
 
 /-- The power `root ^ k` with `k < n` has the single coordinate `1` at `k` in
 `AdjoinRoot.basisXPowSubC`. -/
 @[simp]
 theorem basisXPowSubC_repr_root_pow [Nontrivial R] (n : ℕ) [NeZero n] (a : R) (k : Fin n) :
     (basisXPowSubC n a).repr (root (X ^ n - C a) ^ (k : ℕ)) = Finsupp.single k 1 := by
-  rw [← basisXPowSubC_apply, Module.Basis.repr_self]
+  exact rootPowBasis_repr_root_pow _ _ k
 
 /-- A scalar multiple `c root ^ k` with `k < n` has the single coordinate `c` at `k` in
 `AdjoinRoot.basisXPowSubC`. Not `@[simp]`: `algebraMap` is not in simp normal form here
@@ -426,7 +441,7 @@ theorem basisXPowSubC_repr_root_pow_self [Nontrivial R] (n : ℕ) [NeZero n] (a 
 @[simp]
 theorem basisXPowSubC_repr_one [Nontrivial R] (n : ℕ) [NeZero n] (a : R) :
     (basisXPowSubC n a).repr 1 = Finsupp.single 0 1 := by
-  simpa using basisXPowSubC_repr_root_pow n a 0
+  exact rootPowBasis_repr_one _ _
 
 /-- `R[X]/(X ^ n - C a)` is nontrivial over a nontrivial commutative ring when `n ≠ 0`, since
 `X ^ n - C a` is monic of positive degree. -/
