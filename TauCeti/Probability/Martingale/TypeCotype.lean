@@ -63,6 +63,9 @@ We prove the elementary facts about these notions:
   `N + 1` entries have `ℓˢ` norm `jumpNorm f N s ω` (`TauCeti.jumpNorm_eq_sum_jumpTerm`).
 * `TauCeti.jumpMax f N`: the largest of the first `N + 1` jump terms, the `ℓ^∞` norm of
   `(f 0, f 1 - f 0, …, f N - f (N - 1))`.
+* `TauCeti.jumpDiff f j`: the differences `f 0, f 1 - f 0, …` themselves, whose norms are the
+  jump terms (`TauCeti.jumpTerm_eq_enorm_jumpDiff`) and which add up to `f n`
+  (`TauCeti.sum_jumpDiff`).
 * `TauCeti.MartingaleTypeBound X t r C`, `TauCeti.MartingaleCotypeBound X q r C`: martingale type
   and cotype bounds tested on finite probability spaces.
 
@@ -141,6 +144,42 @@ theorem jumpTerm_zero (f : ℕ → Ω → E) (ω : Ω) : jumpTerm f ω 0 = ‖f 
 theorem jumpTerm_succ (f : ℕ → Ω → E) (ω : Ω) (j : ℕ) :
     jumpTerm f ω (j + 1) = ‖f (j + 1) ω - f j ω‖ₑ :=
   (rfl)
+
+/-- The `j`-th difference of a sequence of functions: `jumpDiff f 0 = f 0` and
+`jumpDiff f (j + 1) = f (j + 1) - f j`. Its norm at `ω` is the jump term `jumpTerm f ω j`
+(`TauCeti.jumpTerm_eq_enorm_jumpDiff`). -/
+def jumpDiff {G : Type*} [AddGroup G] (f : ℕ → Ω → G) (j : ℕ) (ω : Ω) : G :=
+  f j ω - if j = 0 then 0 else f (j - 1) ω
+
+/-- Unfolding lemma for `TauCeti.jumpDiff`. -/
+theorem jumpDiff_def {G : Type*} [AddGroup G] (f : ℕ → Ω → G) (j : ℕ) (ω : Ω) :
+    jumpDiff f j ω = f j ω - if j = 0 then 0 else f (j - 1) ω :=
+  (rfl)
+
+/-- The initial difference is the initial value. -/
+@[simp]
+theorem jumpDiff_zero {G : Type*} [AddGroup G] (f : ℕ → Ω → G) (ω : Ω) :
+    jumpDiff f 0 ω = f 0 ω := by
+  simp [jumpDiff]
+
+/-- The difference of index `j + 1` is `f (j + 1) - f j`. -/
+@[simp]
+theorem jumpDiff_succ {G : Type*} [AddGroup G] (f : ℕ → Ω → G) (j : ℕ) (ω : Ω) :
+    jumpDiff f (j + 1) ω = f (j + 1) ω - f j ω := by
+  simp [jumpDiff]
+
+/-- The jump terms are the norms of the differences. -/
+theorem jumpTerm_eq_enorm_jumpDiff (f : ℕ → Ω → E) (ω : Ω) (j : ℕ) :
+    jumpTerm f ω j = ‖jumpDiff f j ω‖ₑ := by
+  cases j <;> simp
+
+/-- The differences of a sequence up to time `n` add up to its value at time `n`. -/
+theorem sum_jumpDiff {G : Type*} [AddCommGroup G] (f : ℕ → Ω → G) (n : ℕ) (ω : Ω) :
+    ∑ j : Fin (n + 1), jumpDiff f j ω = f n ω := by
+  rw [Fin.sum_univ_eq_sum_range (fun j ↦ jumpDiff f j ω)]
+  induction n with
+  | zero => simp
+  | succ n ih => rw [Finset.sum_range_succ, ih, jumpDiff_succ, add_sub_cancel]
 
 /-- The jump norm up to time `N` is the `ℓˢ` norm of the first `N + 1` jump terms. -/
 theorem jumpNorm_eq_sum_jumpTerm (f : ℕ → Ω → E) (N : ℕ) (s : ℝ) (ω : Ω) :
