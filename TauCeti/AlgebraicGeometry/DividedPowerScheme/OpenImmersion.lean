@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.DividedPowerScheme.Basic
-public import TauCeti.AlgebraicGeometry.IdealSheaf.OpenImmersion
+public import TauCeti.AlgebraicGeometry.IdealSheaf.Restriction
 import TauCeti.AlgebraicGeometry.Morphisms.OpenImmersion
 
 /-!
