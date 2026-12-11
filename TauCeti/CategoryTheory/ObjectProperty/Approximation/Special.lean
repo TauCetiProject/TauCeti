@@ -26,7 +26,7 @@ require neither enough projectives nor enough injectives in the ambient abelian 
 
 public section
 
-namespace CategoryTheory.ObjectProperty
+namespace CategoryTheory
 
 open Abelian Limits TauCeti
 
@@ -35,9 +35,13 @@ universe w v u
 variable {C : Type u} [Category.{v} C] [Abelian C] [HasExt.{w} C]
   {P : ObjectProperty C} {S : ShortComplex C}
 
+namespace ShortComplex.ShortExact
+
+open ObjectProperty
+
 /-- A short exact sequence with middle term in a property and first term in its degree-one
 right orthogonal gives a right approximation. -/
-theorem isRightApproximation_of_shortExact (hS : S.ShortExact) (h₂ : P S.X₂)
+theorem isRightApproximation (hS : S.ShortExact) (h₂ : P S.X₂)
     (h₁ : P.extRightOrthogonal.{w} 1 S.X₁) : P.IsRightApproximation S.g := by
   refine IsRightApproximation.mk h₂ fun Y hY ψ ↦ ?_
   obtain ⟨x, hx⟩ := Ext.covariant_sequence_exact₃ Y hS (Ext.mk₀ ψ) (n₁ := 1) rfl
@@ -48,10 +52,14 @@ theorem isRightApproximation_of_shortExact (hS : S.ShortExact) (h₂ : P S.X₂)
 
 /-- A short exact sequence with middle term in a property and last term in its degree-one
 left orthogonal gives a left approximation. -/
-theorem isLeftApproximation_of_shortExact (hS : S.ShortExact) (h₂ : P S.X₂)
+theorem isLeftApproximation (hS : S.ShortExact) (h₂ : P S.X₂)
     (h₃ : P.extLeftOrthogonal.{w} 1 S.X₃) : P.IsLeftApproximation S.f :=
   IsLeftApproximation.mk h₂ fun _ hY ψ ↦
     hS.exists_f_comp_eq_of_ext_eq_zero (extLeftOrthogonal_iff.1 h₃ hY) ψ
+
+end ShortComplex.ShortExact
+
+namespace ObjectProperty
 
 variable (P : ObjectProperty C) [P.IsStableUnderRetracts]
 
@@ -110,4 +118,6 @@ theorem positiveExtRightOrthogonal_positiveExtLeftOrthogonal_eq_of_exists_mono
     exact positiveExtRightOrthogonal_iff.1 hM 0
   · exact P.le_positiveExtRightOrthogonal_positiveExtLeftOrthogonal
 
-end CategoryTheory.ObjectProperty
+end ObjectProperty
+
+end CategoryTheory

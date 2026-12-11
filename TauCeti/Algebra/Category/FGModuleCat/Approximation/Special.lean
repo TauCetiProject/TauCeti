@@ -119,7 +119,7 @@ theorem exists_shortExact_isRightApproximation_positiveExtLeftOrthogonal [Small.
           exists_isLeftApproximation_isLeftMinimal_positiveExtLeftOrthogonal P hP N
         exact ⟨Y, i, hi.prop, hS.mono_f, hK⟩)
       (ObjectProperty.IsARResolving.exists_epi (P := P.positiveExtLeftOrthogonal)) M
-  exact ⟨X, Y, f, g, w, hS, ObjectProperty.isRightApproximation_of_shortExact hS hX
+  exact ⟨X, Y, f, g, w, hS, hS.isRightApproximation hX
     (P.le_extRightOrthogonal_positiveExtLeftOrthogonal 0 Y hY), hY⟩
 
 /-- For a contravariantly finite resolving subcategory over a left Artinian ring whose
@@ -139,7 +139,7 @@ theorem exists_shortExact_isLeftApproximation_positiveExtRightOrthogonal
           exists_isRightApproximation_isRightMinimal_positiveExtRightOrthogonal P hP N
         exact ⟨X, p, hp.prop, hS.epi_g, hK⟩)
       (ObjectProperty.IsARCoresolving.exists_mono (P := P.positiveExtRightOrthogonal)) M
-  exact ⟨X, Y, f, g, w, hS, ObjectProperty.isLeftApproximation_of_shortExact hS hY
+  exact ⟨X, Y, f, g, w, hS, hS.isLeftApproximation hY
     (P.le_extLeftOrthogonal_positiveExtRightOrthogonal 0 X hX), hX⟩
 
 end ArtinianRing
