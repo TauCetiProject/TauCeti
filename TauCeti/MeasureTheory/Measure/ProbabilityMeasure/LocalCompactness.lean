@@ -63,25 +63,25 @@ public theorem exists_tendsto_localConvergence_of_eventually_map_restrict_le {κ
     simp [μD, Measure.map_apply (hmeas D) MeasurableSet.univ]
   have hprojective : IsProjectiveMeasureFamily (α := fun _ : I ↦ E) P := by
     intro D B hBD
-    ext A hA
     have hr := Finset.measurable_restrict₂ (X := fun _ : I ↦ E) hBD
+    have hmap (k : κ) : (μD D k).map (Finset.restrict₂ (π := fun _ ↦ E) hBD) = μD B k := by
+      simp only [μD, Measure.map_map hr (hmeas D), ← Function.comp_assoc,
+        Finset.restrict₂_comp_restrict]
+    ext A hA
     rw [Measure.map_apply hr hA]
     refine tendsto_nhds_unique (hP B A hA) ((hP D _ (hr hA)).congr fun k ↦ ?_)
-    simp only [μD, Measure.map_apply (hmeas D) (hr hA), Measure.map_apply (hmeas B) hA]
-    have hpre := congrArg (fun f : (I → E) → (B → E) ↦ f ⁻¹' A)
-      (Finset.restrict₂_comp_restrict (π := fun _ ↦ E) hBD)
-    simp only [preimage_comp] at hpre
-    simp only [preimage_comp, hpre]
+    rw [← Measure.map_apply hr hA, hmap]
   -- Use a compatible Polish topology only to extend the projective family.
   let := upgradeStandardBorel E
   let Q := projectiveLimit (α := fun _ : I ↦ E) P hprojective
   let e := MeasurableEquiv.Set.univ (I → E)
   let η := Q.toProbabilityMeasure.map e.symm
+  have he : (e : ↥(univ : Set (I → E)) → I → E) = Subtype.val :=
+    (MeasurableEquiv.coe_toEquiv e).symm.trans (Equiv.Set.coe_univ (I → E))
   have hη (D : Finset I) : η.toMeasure.map (D.restrict (π := fun _ ↦ E) ∘ Subtype.val) = P D := by
     have hcomp : (D.restrict (π := fun _ ↦ E) ∘ Subtype.val) ∘ e.symm =
-        D.restrict (π := fun _ ↦ E) :=
-      -- The inverse of `MeasurableEquiv.Set.univ` sends `x` to `⟨x, mem_univ x⟩`.
-      funext fun _ ↦ rfl
+        D.restrict (π := fun _ ↦ E) := by
+      rw [← he, Function.comp_assoc, e.self_comp_symm, Function.comp_id]
     rw [ProbabilityMeasure.toMeasure_map, Measure.coe_toProbabilityMeasure,
       Measure.map_map (hmeas D) e.symm.measurable, hcomp]
     exact (isProjectiveLimit_projectiveLimit hprojective) D

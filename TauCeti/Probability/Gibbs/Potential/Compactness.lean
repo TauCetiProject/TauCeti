@@ -63,7 +63,12 @@ public theorem isCompact_closure_iUnion_gibbsSet
     dsimp only [ν]
     rw [_root_.smul_apply, smul_eq_mul]
     exact ENNReal.mul_lt_top ENNReal.ofReal_lt_top (measure_lt_top _ _)
-  apply (isCompact_localConvergence_setOf_map_restrict_le ν).closure_of_subset
+  have hcompact (S : Set (I → E)) (hS : S = univ) :
+      @IsCompact _ (localConvergence S) {μ : ProbabilityMeasure S |
+        ∀ D : Finset I, μ.toMeasure.map (D.restrict (π := fun _ ↦ E) ∘ Subtype.val) ≤ ν D} := by
+    subst S
+    exact isCompact_localConvergence_setOf_map_restrict_le ν
+  apply (hcompact _ Subshift.coe_top).closure_of_subset
   intro μ hμ D
   obtain ⟨k, hk⟩ := Set.mem_iUnion.1 hμ
   have hD (x : I → E) : |(Φ k).hamiltonian D x| ≤ ∑ i ∈ D, M i :=

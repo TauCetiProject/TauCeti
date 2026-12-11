@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Measure.Real
 public import Mathlib.Topology.Instances.ENNReal.Lemmas
+import TauCeti.MeasureTheory.Measure.Real
 import Mathlib.Analysis.Normed.Group.Tannery
 
 /-!
@@ -36,8 +37,9 @@ public theorem exists_le_tendsto_apply_of_eventually_le {Ω κ : Type*} [Measura
     ∃ η : Measure Ω, η ≤ ν ∧ ∀ s, MeasurableSet s →
       Tendsto (fun k ↦ μ k s) (u : Filter κ) (𝓝 (η s)) := by
   let p (s : Set Ω) : ℝ≥0∞ := (u.map fun k ↦ μ k s).lim
-  have hp (s : Set Ω) : Tendsto (fun k ↦ μ k s) (u : Filter κ) (𝓝 (p s)) :=
-    (u.map fun k ↦ μ k s).le_nhds_lim
+  have hp (s : Set Ω) : Tendsto (fun k ↦ μ k s) (u : Filter κ) (𝓝 (p s)) := by
+    rw [Filter.Tendsto, ← Ultrafilter.coe_map]
+    exact (u.map fun k ↦ μ k s).le_nhds_lim
   have hp_le (s : Set Ω) : p s ≤ ν s := le_of_tendsto (hp s) (hμ.mono fun k hk ↦ hk s)
   have hp_ne_top (s : Set Ω) : p s ≠ ∞ := ne_top_of_le_ne_top (measure_ne_top ν s) (hp_le s)
   have hp_empty : p ∅ = 0 := tendsto_nhds_unique (hp ∅) (by simp)
@@ -46,7 +48,7 @@ public theorem exists_le_tendsto_apply_of_eventually_le {Ω κ : Type*} [Measura
     have hνsum : (∑' n, ν (s n)) ≠ ∞ := by
       rw [← measure_iUnion hd hs]
       exact measure_ne_top _ _
-    have hsum : Summable (fun n ↦ ν.real (s n)) := ENNReal.summable_toReal hνsum
+    have hsum : Summable (fun n ↦ ν.real (s n)) := summable_measure_toReal hs hd
     have hlim (t : Set Ω) :
         Tendsto (fun k ↦ (μ k).real t) (u : Filter κ) (𝓝 (p t).toReal) :=
       (ENNReal.continuousAt_toReal (hp_ne_top t)).tendsto.comp (hp t)
@@ -56,10 +58,8 @@ public theorem exists_le_tendsto_apply_of_eventually_le {Ω κ : Type*} [Measura
       exact ENNReal.toReal_mono (measure_ne_top _ _) (hk _)
     have hsumlim := tendsto_tsum_of_dominated_convergence hsum (fun n ↦ hlim (s n)) hdom
     have hreal : (p (⋃ n, s n)).toReal = ∑' n, (p (s n)).toReal :=
-      tendsto_nhds_unique (hlim _) (hsumlim.congr' (hμ.mono fun k hk ↦ by
-        simp only [measureReal_def]
-        rw [measure_iUnion hd hs, ENNReal.tsum_toReal_eq]
-        exact fun n ↦ ne_top_of_le_ne_top (measure_ne_top ν _) (hk _)))
+      tendsto_nhds_unique (hlim _) (hsumlim.congr' (hμ.mono fun k hk ↦
+        (measureReal_iUnion hd hs fun n ↦ ne_top_of_le_ne_top (measure_ne_top ν _) (hk _)).symm))
     have hp_sum : (∑' n, p (s n)) ≠ ∞ :=
       ne_top_of_le_ne_top hνsum (tsum_le_tsum fun n ↦ hp_le (s n))
     exact (ENNReal.toReal_eq_toReal_iff' (hp_ne_top _) hp_sum).mp

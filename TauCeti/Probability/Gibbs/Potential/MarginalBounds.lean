@@ -67,10 +67,10 @@ public theorem map_restrict_gibbsDistributionWith_le {ω : I → E} {C : ℝ}
     refine withDensity_mono (ae_of_all _ fun ζ ↦
       ENNReal.ofReal_le_ofReal (Real.exp_le_exp.2 ?_))
     exact (neg_le_abs _).trans (hH ζ)
-  refine Measure.le_iff.2 fun A hA ↦ ?_
-  rw [Measure.map_apply hr hA, gibbsDistributionWith_def, _root_.smul_apply, smul_eq_mul,
-    Measure.map_apply (measurable_updateFinset (X := fun _ ↦ E)) (hr hA),
-    ← preimage_comp, hrestrict, preimage_id]
+  rw [gibbsDistributionWith_def, Measure.map_smul _ hr.aemeasurable,
+    Measure.map_map hr (measurable_updateFinset (X := fun _ ↦ E)), hrestrict, Measure.map_id]
+  refine Measure.le_iff.2 fun A _ ↦ ?_
+  rw [_root_.smul_apply, smul_eq_mul]
   have hc : c * c = ENNReal.ofReal (Real.exp (2 * C)) := by
     rw [two_mul, Real.exp_add, ENNReal.ofReal_mul (Real.exp_pos _).le]
   calc
@@ -96,8 +96,7 @@ public theorem map_restrict_le_of_isGibbs_gibbsSpecificationWith [Countable I]
   have hD := D.measurable_restrict (X := fun _ ↦ E)
   rw [Measure.map_apply (hD.comp measurable_subtypeVal) hA, preimage_comp]
   have hA' := measurable_subtypeVal (hD hA) (p := fun ω ↦ ω ∈ (⊤ : Subshift Γ I E))
-  have hmeas := (gibbsSpecificationWith Γ hΦ).measurable_kernel D
-  rw [← Specification.isGibbs_iff.1 hμ D, Measure.bind_apply hA' hmeas.aemeasurable]
+  rw [← hμ.lintegral_kernel D hA']
   simp only [gibbsSpecificationWith_kernel, gibbsKernelWith_apply_preimage]
   let P := Measure.pi fun _ : D ↦ ρ
   let c := (ENNReal.ofReal (Real.exp (2 * C)) • ((P univ)⁻¹ • P)) A
