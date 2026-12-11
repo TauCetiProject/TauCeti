@@ -9,10 +9,11 @@ public import TauCeti.Analysis.InnerProductSpace.HilbertSchmidt.Bilinear
 public import TauCeti.Analysis.InnerProductSpace.HilbertSchmidt.Inner
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
 
 /-!
-# The planar Kato equality for trace-free Codazzi tensors
+# The planar Kato equality and Codazzi-defect inequality
 
 `OrthonormalBasis.planar_kato_identity_of_codazzi` states
 `∑ᵢ (2 ⟪S, D eᵢ⟫_HS)² = 2 ⟪S, S⟫_HS · D.bilinearHilbertSchmidtEnergy`
@@ -25,6 +26,13 @@ minimal surface in ℝ³, this reads `|∇|A|²|² = 2 |A|² |∇A|²`. Hence
 surface-dimensional Simons formula. The energy uses the existing full two-slot tensor norm,
 summed over an orthonormal basis in each input.
 
+`OrthonormalBasis.planar_kato_le_of_codazzi_defect` replaces the equality when Codazzi holds
+only up to a defect bounded by `Λ`: for every `ε > 0`,
+`(1 - ε) ∑ᵢ (2 ⟪S, D eᵢ⟫_HS)² ≤ 2 |S|² |D|² + (40 / ε + 16) Λ² |S|²`.
+Here `|S|² = ⟪S, S⟫_HS` and `|D|² = D.bilinearHilbertSchmidtEnergy`.
+For the shape operator of a minimal surface in a curved ambient manifold, this is the Kato
+estimate used in the surface Simons inequality, with ambient curvature controlling the defect.
+
 ## References
 
 * R. Schoen, L. Simon and S.-T. Yau, *Curvature estimates for minimal hypersurfaces*,
@@ -36,6 +44,9 @@ Adapted from Otis Chodosh's formalization in
 `ForTauCeti/Analysis/InnerProductSpace/Trace/PlanarCodazzi.lean` in
 [ColdingMinicozziTheory](https://github.com/riccardobrasca/ColdingMinicozziTheory)
 (commit `4f5bbcbfa5d49bbeb92fbcbf68f501a23bc56b0f`).
+The Codazzi-defect inequality is adapted from Giada Franz's formalization in
+`ForTauCeti/Analysis/InnerProductSpace/Trace/PlanarCodazziDefect.lean`
+in ColdingMinicozziTheory (commit `0a9f5eea1f85be13ee1bf6afea32c007bcf37442`).
 -/
 
 public noncomputable section
@@ -142,10 +153,8 @@ private theorem planar_coefficient_le_of_defect (a : Fin 2 → Fin 2 → ℝ)
   rw [ht011] at h₁
   have h := planar_coefficient_le (a 0 0) (a 0 1) (t 0 0 0) (t 0 0 1) (t 1 0 0 - t 0 0 1)
     (t 1 0 1 - -t 0 0 0) Λ ε hε hε₁ h₀ h₁
-  have hdiv : 40 / ε + 16 = 4 * (10 / ε + 4) := by ring
-  simp only [Fin.sum_univ_two, ha10, ha11, ht010, ht011, ht110, ht111, hdiv]
-  ring_nf at h ⊢
-  nlinarith [h]
+  simp only [Fin.sum_univ_two, ha10, ha11, ht010, ht011, ht110, ht111]
+  linear_combination 8 * h
 
 /-- **The planar Kato inequality with a Codazzi defect.** Let `S` be a symmetric trace-free
 endomorphism of a real plane and `D` a linear map with symmetric trace-free values whose Codazzi
