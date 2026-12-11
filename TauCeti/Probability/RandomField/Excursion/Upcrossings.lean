@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Calculus.Deriv.Slope
+public import TauCeti.Analysis.Calculus.Deriv.Slope
 
 /-!
 # Upcrossings of a level by a real function
@@ -95,25 +95,26 @@ theorem upcrossings_of_neg (g : ℝ → ℝ) (u : ℝ) (hT : T < 0) : upcrossing
 of `u`. -/
 theorem mem_upcrossings_of_hasDerivAt {g' : ℝ} (ht : t ∈ Icc 0 T) (hgt : g t = u)
     (hd : HasDerivAt g g' t) (hpos : 0 < g') : t ∈ upcrossings g u T := by
-  have h := (hasDerivAt_iff_tendsto_slope.1 hd).eventually (eventually_gt_nhds hpos)
-  obtain ⟨ε, hε, hball⟩ := Metric.eventually_nhds_iff_ball.1 (eventually_nhdsWithin_iff.1 h)
-  have hslope {s : ℝ} (hs : |s - t| < ε) (hst : s ≠ t) : 0 < (g s - u) / (s - t) := by
-    rw [← hgt, ← slope_def_field]
-    exact hball s (by rwa [Metric.mem_ball, Real.dist_eq]) hst
-  refine mem_upcrossings.2 ⟨ht, hgt, ε, hε, fun s hs ↦ ?_, fun s hs ↦ ?_⟩
-  · have h := hslope (abs_lt.2 ⟨by linarith [hs.1], by linarith [hs.2]⟩) hs.2.ne
-    linarith [((div_pos_iff.1 h).resolve_left fun h' ↦ (sub_neg.2 hs.2).not_gt h'.2).1]
-  · have h := hslope (abs_lt.2 ⟨by linarith [hs.1], by linarith [hs.2]⟩) hs.1.ne'
-    linarith [(div_pos_iff_of_pos_right (sub_pos.2 hs.1)).1 h]
+  obtain ⟨a, ha, hleft⟩ := mem_nhdsLT_iff_exists_Ioo_subset.1
+    (hd.hasDerivWithinAt.eventually_nhdsLT_lt_of_pos hpos)
+  obtain ⟨b, hb, hright⟩ := mem_nhdsGT_iff_exists_Ioo_subset.1
+    (hd.hasDerivWithinAt.eventually_nhdsGT_lt_of_pos hpos)
+  refine mem_upcrossings.2
+    ⟨ht, hgt, min (t - a) (b - t), lt_min (sub_pos.2 ha) (sub_pos.2 hb),
+      fun s hs ↦ ?_, fun s hs ↦ ?_⟩
+  · rw [← hgt]
+    exact hleft ⟨by linarith [min_le_left (t - a) (b - t), hs.1], hs.2⟩
+  · rw [← hgt]
+    exact hright ⟨hs.1, by linarith [min_le_right (t - a) (b - t), hs.2]⟩
 
 /-- The derivative of `g` at an upcrossing is nonnegative. -/
 theorem nonneg_of_hasDerivAt_of_mem_upcrossings {g' : ℝ} (hd : HasDerivAt g g' t)
     (ht : t ∈ upcrossings g u T) : 0 ≤ g' := by
   obtain ⟨-, hgt, ε, hε, -, hright⟩ := mem_upcrossings.1 ht
-  refine ge_of_tendsto ((hasDerivAt_iff_tendsto_slope.1 hd).mono_left (nhdsGT_le_nhdsNE t)) ?_
-  filter_upwards [Ioo_mem_nhdsGT (show t < t + ε by linarith)] with s hs
-  rw [slope_def_field, hgt]
-  exact div_nonneg (by linarith [hright s hs]) (by linarith [hs.1])
+  refine le_of_not_gt fun hneg ↦ ?_
+  obtain ⟨s, hs, hst⟩ := (hd.hasDerivWithinAt.eventually_lt_of_neg hneg |>.and
+    (Ioo_mem_nhdsGT (show t < t + ε by linarith))).exists
+  exact (hright s hst).not_gt (hgt ▸ hs)
 
 end LevelCrossing
 
