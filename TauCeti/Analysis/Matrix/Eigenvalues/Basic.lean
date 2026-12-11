@@ -869,6 +869,14 @@ theorem orderedEigenvalues_antitone (A : selfAdjoint.submodule ℝ (Matrix (Fin 
       (Fin.castOrderIso (Fintype.card_fin n))] using
         congrFun he (Fin.cast (Fintype.card_fin n).symm i)
 
+open scoped TauCeti.SelfAdjointMatrix in
+/-- The squares of the ordered eigenvalues of a self-adjoint matrix sum to its squared Frobenius
+norm. -/
+theorem sum_orderedEigenvalues_sq (A : selfAdjoint.submodule ℝ (Matrix (Fin n) (Fin n) 𝕜)) :
+    ∑ i, orderedEigenvalues A i ^ 2 = ‖A‖ ^ 2 := by
+  rw [norm_sq_eq_rclike_re_trace_sq, ← (isHermitian_coe A).sum_eigenvalues₀_pow_eq_re_trace_pow]
+  exact Fintype.sum_equiv (finCongr (Fintype.card_fin n).symm) _ _ fun _ ↦ rfl
+
 /-- Every self-adjoint matrix is a unitary conjugate of its ordered real diagonal. -/
 theorem exists_selfAdjointConj_diagonal (A : selfAdjoint.submodule ℝ (Matrix (Fin n) (Fin n) 𝕜)) :
     ∃ U : unitaryGroup (Fin n) 𝕜,

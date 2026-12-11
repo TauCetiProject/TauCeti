@@ -11,6 +11,7 @@ public import Mathlib.MeasureTheory.Integral.Pi
 import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.MeasureTheory.Measure.WithDensity
+import TauCeti.Probability.Independence.InfinitePi
 import TauCeti.Topology.Constructions.Pi
 
 /-!
@@ -325,6 +326,12 @@ theorem measurePreserving_comp_perm_betaGasMeasure (n : ℕ) (β : ℝ) (V : ℝ
   refine ⟨e.measurable, ?_⟩
   conv_lhs => rw [betaGasMeasure_def, ← hpdf]
   rw [e.measurableEmbedding.map_withDensity_comp, hvol.map_eq, betaGasMeasure_def]
+
+/-- Under the beta-gas measure the particles are almost everywhere at distinct positions, since
+the measure has a density with respect to Lebesgue measure. -/
+theorem ae_injective_betaGasMeasure (n : ℕ) (β : ℝ) (V : ℝ → ℝ) :
+    ∀ᵐ x ∂betaGasMeasure n β V, Function.Injective x :=
+  (withDensity_absolutelyContinuous _ _).ae_le (ae_injective_pi fun _ : Fin n ↦ volume)
 
 /-- Integrals against the beta-gas measure are weighted integrals against product volume. -/
 theorem integral_betaGasMeasure_eq_integral_smul {E : Type*}

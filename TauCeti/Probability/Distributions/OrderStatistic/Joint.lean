@@ -85,6 +85,72 @@ theorem eq_sum_restrict_setOf_strictMono_comp [OpensMeasurableSpace α]
   rw [← Measure.restrict_iUnion hdis measurableSet_setOf_strictMono_comp,
     Measure.restrict_eq_self_of_ae_mem hcover]
 
+omit [TopologicalSpace α] [OrderClosedTopology α] [SecondCountableTopology α]
+  [MeasurableSpace α] in
+/-- The strictly decreasing tuples form the strictly increasing chamber of the order-reversing
+permutation `Fin.revPerm`. -/
+theorem setOf_strictMono_comp_revPerm :
+    {x : Fin n → α | StrictMono (x ∘ Fin.revPerm)} = {x | StrictAnti x} := by
+  ext x
+  have hrev : ⇑(Fin.revPerm : Equiv.Perm (Fin n)) = Fin.rev := funext Fin.revPerm_apply
+  simp only [Set.mem_ofPred_eq, hrev]
+  refine ⟨fun h a b hab ↦ ?_, fun h a b hab ↦ h (Fin.rev_lt_rev.mpr hab)⟩
+  simpa using h (Fin.rev_lt_rev.mpr hab)
+
+section Exchangeable
+
+variable [OpensMeasurableSpace α] {ρ : Measure (Fin n → α)}
+
+/-- A measure invariant under all permutations of the coordinates gives the same mass to the
+intersections of a permutation-invariant measurable set with any two strictly increasing
+chambers. -/
+theorem measure_inter_setOf_strictMono_comp_eq
+    (hρ : ∀ σ : Equiv.Perm (Fin n), MeasurePreserving (fun x : Fin n → α ↦ x ∘ σ) ρ ρ)
+    {S : Set (Fin n → α)} (hS : MeasurableSet S)
+    (hSσ : ∀ (σ : Equiv.Perm (Fin n)) (x : Fin n → α), x ∘ σ ∈ S ↔ x ∈ S)
+    (σ τ : Equiv.Perm (Fin n)) :
+    ρ (S ∩ {x | StrictMono (x ∘ σ)}) = ρ (S ∩ {x | StrictMono (x ∘ τ)}) := by
+  have hpre : (fun x : Fin n → α ↦ x ∘ ⇑(σ * τ⁻¹)) ⁻¹' (S ∩ {x | StrictMono (x ∘ τ)}) =
+      S ∩ {x | StrictMono (x ∘ σ)} := by
+    ext x
+    have hcomp : x ∘ ⇑(σ * τ⁻¹) ∘ τ = x ∘ σ := by
+      rw [← Equiv.Perm.coe_mul, inv_mul_cancel_right]
+    simp only [Set.mem_preimage, Set.mem_inter_iff, Set.mem_ofPred_eq, hSσ, Function.comp_assoc,
+      hcomp]
+  rw [← hpre, (hρ _).measure_preimage
+    (hS.inter (measurableSet_setOf_strictMono_comp τ)).nullMeasurableSet]
+
+/-- A measure invariant under all permutations of the coordinates, under which almost every
+tuple has distinct entries, gives a permutation-invariant measurable set `n!` times the mass of
+its intersection with any one strictly increasing chamber. -/
+theorem measure_eq_factorial_mul_measure_inter_setOf_strictMono_comp
+    (hρ : ∀ σ : Equiv.Perm (Fin n), MeasurePreserving (fun x : Fin n → α ↦ x ∘ σ) ρ ρ)
+    (hinj : ∀ᵐ x ∂ρ, Injective x) {S : Set (Fin n → α)} (hS : MeasurableSet S)
+    (hSσ : ∀ (σ : Equiv.Perm (Fin n)) (x : Fin n → α), x ∘ σ ∈ S ↔ x ∈ S)
+    (τ : Equiv.Perm (Fin n)) :
+    ρ S = n.factorial * ρ (S ∩ {x | StrictMono (x ∘ τ)}) := by
+  conv_lhs => rw [eq_sum_restrict_setOf_strictMono_comp hinj]
+  rw [Measure.sum_apply _ hS, tsum_fintype]
+  simp_rw [Measure.restrict_apply hS, measure_inter_setOf_strictMono_comp_eq hρ hS hSσ _ τ]
+  rw [Finset.sum_const, Finset.card_univ, Fintype.card_perm, Fintype.card_fin, nsmul_eq_mul]
+
+/-- **Laws of symmetric statistics of an exchangeable measure.** For a measure invariant under all
+permutations of the coordinates, under which almost every tuple has distinct entries, the law of
+a permutation-invariant statistic is `n!` times its law on any one strictly increasing chamber. -/
+theorem map_eq_nsmul_map_restrict_setOf_strictMono_comp {β : Type*} [MeasurableSpace β]
+    (hρ : ∀ σ : Equiv.Perm (Fin n), MeasurePreserving (fun x : Fin n → α ↦ x ∘ σ) ρ ρ)
+    (hinj : ∀ᵐ x ∂ρ, Injective x) {F : (Fin n → α) → β} (hF : Measurable F)
+    (hFσ : ∀ (σ : Equiv.Perm (Fin n)) (x : Fin n → α), F (x ∘ σ) = F x)
+    (τ : Equiv.Perm (Fin n)) :
+    ρ.map F = n.factorial • (ρ.restrict {x | StrictMono (x ∘ τ)}).map F := by
+  ext T hT
+  rw [Measure.map_apply hF hT, smul_apply, Measure.map_apply hF hT,
+    Measure.restrict_apply (hF hT), nsmul_eq_mul]
+  exact measure_eq_factorial_mul_measure_inter_setOf_strictMono_comp hρ hinj (hF hT)
+    (fun σ x ↦ by simp only [Set.mem_preimage, hFσ]) τ
+
+end Exchangeable
+
 section Atomless
 
 variable [BorelSpace α] [IsProbabilityMeasure μ] [NullSingletonClass μ]
