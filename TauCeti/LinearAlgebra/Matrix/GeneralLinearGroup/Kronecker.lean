@@ -6,12 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
+public import Mathlib.LinearAlgebra.Matrix.ToLin
 
 /-!
 # Kronecker products of invertible matrices
 
 The Kronecker product gives the homomorphism from a product of general linear groups to the
-one indexed by pairs. It expresses the action on a tensor product in product-basis coordinates.
+one indexed by pairs (`Matrix.GeneralLinearGroup.kroneckerHom`), together with the induced
+coordinate action on `m × n → R` (`Matrix.GeneralLinearGroup.kroneckerDistribMulAction`). It
+expresses the action on a tensor product in product-basis coordinates.
 -/
 
 public section
@@ -36,5 +39,24 @@ def kroneckerHom : GL m R × GL n R →* GL (m × n) R :=
 theorem coe_kroneckerHom (g : GL m R × GL n R) :
     (kroneckerHom g : Matrix (m × n) (m × n) R) =
       (g.1 : Matrix m m R) ⊗ₖ (g.2 : Matrix n n R) := (rfl)
+
+/-- The distributive action of a group `G` on `m × n → R` induced by a pair of matrix
+representations `σ : G →* GL m R` and `ρ : G →* GL n R` via `kroneckerHom`. -/
+@[instance_reducible]
+def kroneckerDistribMulAction {G : Type*} [Group G] (σ : G →* GL m R) (ρ : G →* GL n R) :
+    DistribMulAction G (m × n → R) :=
+  DistribMulAction.compHom (m × n → R)
+    (({ toFun := Matrix.mulVecLin
+        map_one' := Matrix.mulVecLin_one
+        map_mul' := Matrix.mulVecLin_mul } : Matrix (m × n) (m × n) R →* Module.End R (m × n → R))
+      |>.comp ((Units.coeHom (Matrix (m × n) (m × n) R)).comp (kroneckerHom.comp (σ.prod ρ))))
+
+/-- Evaluating `kroneckerDistribMulAction` applies the Kronecker product matrix by `mulVec`. -/
+@[simp]
+theorem kroneckerDistribMulAction_smul {G : Type*} [Group G] (σ : G →* GL m R) (ρ : G →* GL n R)
+    (g : G) (w : m × n → R) :
+    letI := kroneckerDistribMulAction σ ρ
+    g • w = ((σ g : Matrix m m R) ⊗ₖ (ρ g : Matrix n n R)) *ᵥ w :=
+  Matrix.mulVecLin_apply _ _
 
 end Matrix.GeneralLinearGroup
