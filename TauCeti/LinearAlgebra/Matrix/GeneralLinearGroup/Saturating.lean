@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Algebra.Subalgebra.Matrix
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Idempotent
+import TauCeti.Algebra.Algebra.Subalgebra.Matrix
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Subalgebra
 import TauCeti.LinearAlgebra.Matrix.Range
@@ -106,14 +107,15 @@ theorem IsSaturating.span_col_eq (h : IsSaturating S g u) :
   · intro hx
     -- `x = u (u⁻¹ x)` and `g x = (g u) (u⁻¹ x)`.
     refine ⟨fun i ↦ ?_, fun i ↦ ?_⟩
-    · simpa [mulVec_mulVec] using Matrix.mulVec_apply_mem (s := S) h.val_mem hx i
+    · simpa [mulVec_mulVec] using
+        Matrix.mulVec_apply_mem (s := S) (Subalgebra.mem_matrix.1 h.val_mem) hx i
     · simpa [mulVec_mulVec, Matrix.mul_assoc] using
-        Matrix.mulVec_apply_mem (s := S) h.mul_val_mem hx i
+        Matrix.mulVec_apply_mem (s := S) (Subalgebra.mem_matrix.1 h.mul_val_mem) hx i
   · rintro ⟨hx, hgx⟩ i
     -- `u⁻¹ x = l x + m (g x)`.
     rw [hlm, add_mulVec, ← mulVec_mulVec]
-    exact S.add_mem (Matrix.mulVec_apply_mem (s := S) hl hx i)
-      (Matrix.mulVec_apply_mem (s := S) hm hgx i)
+    exact S.add_mem (Matrix.mulVec_apply_mem (s := S) (Subalgebra.mem_matrix.1 hl) hx i)
+      (Matrix.mulVec_apply_mem (s := S) (Subalgebra.mem_matrix.1 hm) hgx i)
 
 /-- **Uniqueness of saturating matrices.** Two saturating matrices `u`, `u'` of `g` differ by an
 element of `GL_n(S)`: `u' = u k`. -/
@@ -147,8 +149,10 @@ private theorem isSaturating_of_span_col_transpose_eq
     exact ⟨y, mem_span_col_one_iff.1 hy, b, hb, hyz⟩
   choose y hy b hb hyb using hcol
   -- Then `u⁻¹ = wᵀ = yᵀ + bᵀ g`.
-  refine ⟨fun i j ↦ hu j i, fun i j ↦ hgu j i, Matrix.of fun i j ↦ y i j, fun i j ↦ hy i j,
-    Matrix.of fun i j ↦ b i j, fun i j ↦ hb i j, ?_⟩
+  refine ⟨Subalgebra.mem_matrix.2 fun i j ↦ Subalgebra.mem_matrix.1 hu j i,
+    Subalgebra.mem_matrix.2 fun i j ↦ Subalgebra.mem_matrix.1 hgu j i, Matrix.of fun i j ↦ y i j,
+    Subalgebra.mem_matrix.2 fun i j ↦ hy i j, Matrix.of fun i j ↦ b i j,
+    Subalgebra.mem_matrix.2 fun i j ↦ hb i j, ?_⟩
   ext i j
   have h := congrFun (hyb i) j
   simp only [Pi.add_apply, mulVec, dotProduct, transpose_apply, col_apply, w,
@@ -176,15 +180,16 @@ theorem isSaturating_iff_span_col_transpose_eq :
       ext i
       simp [hw, hlm, mulVec, dotProduct, Matrix.mul_apply, mul_comm]
     rw [SetLike.mem_coe, hcol]
-    exact Submodule.add_mem_sup (mem_span_col_one_iff.2 fun i ↦ hl j i)
-      (mem_span_col_iff.2 ⟨_, fun i ↦ hm j i, rfl⟩)
+    exact Submodule.add_mem_sup (mem_span_col_one_iff.2 fun i ↦ Subalgebra.mem_matrix.1 hl j i)
+      (mem_span_col_iff.2 ⟨_, fun i ↦ Subalgebra.mem_matrix.1 hm j i, rfl⟩)
   · -- `w⁻¹ x = uᵀ x`.
     rw [mem_span_col_iff_mulVec_inv_mem, hw_inv]
-    exact Matrix.mulVec_apply_mem (fun i j ↦ hu j i) (mem_span_col_one_iff.1 hx)
+    exact Matrix.mulVec_apply_mem (fun i j ↦ Subalgebra.mem_matrix.1 hu j i)
+      (mem_span_col_one_iff.1 hx)
   · -- `w⁻¹ gᵀ y = (g u)ᵀ y`.
     obtain ⟨y, hy, rfl⟩ := mem_span_col_iff.1 hx
     rw [mem_span_col_iff_mulVec_inv_mem, hw_inv, mulVec_mulVec, ← transpose_mul]
-    exact Matrix.mulVec_apply_mem (fun i j ↦ hgu j i) hy
+    exact Matrix.mulVec_apply_mem (fun i j ↦ Subalgebra.mem_matrix.1 hgu j i) hy
 
 /-- A matrix with entries in `S` has `1` as a saturating matrix. -/
 theorem isSaturating_one_of_mem (hg : (g : Matrix n n A) ∈ S.matrix) : IsSaturating S g 1 where
@@ -255,8 +260,9 @@ theorem IsSaturating.fromBlocksGL {m : Type*} [Fintype m] [DecidableEq m] {g₁ 
   obtain ⟨l₂, hl₂, m₂, hm₂, hlm₂⟩ := h₂.exists_inv_eq
   have h_mem {P : Matrix n n A} {Q : Matrix m m A} (hP : P ∈ S.matrix) (hQ : Q ∈ S.matrix) :
       fromBlocks P 0 0 Q ∈ S.matrix := by
+    refine Subalgebra.mem_matrix.2 ?_
     rintro (i | i) (j | j)
-    exacts [hP i j, zero_mem S, zero_mem S, hQ i j]
+    exacts [Subalgebra.mem_matrix.1 hP i j, zero_mem S, zero_mem S, Subalgebra.mem_matrix.1 hQ i j]
   refine ⟨?_, ?_, fromBlocks l₁ 0 0 l₂, h_mem hl₁ hl₂, fromBlocks m₁ 0 0 m₂, h_mem hm₁ hm₂, ?_⟩
   · rw [TauCeti.coe_fromBlocksGL]
     exact h_mem h₁.val_mem h₂.val_mem
@@ -276,8 +282,9 @@ theorem IsSaturating.cutGL_mul_cutGL_one_sub {e : A} (he : IsIdempotentElem e) (
   obtain ⟨l₁, hl₁, m₁, hm₁, hlm₁⟩ := h₁.exists_inv_eq
   obtain ⟨l₂, hl₂, m₂, hm₂, hlm₂⟩ := h₂.exists_inv_eq
   have h_mem {P Q : Matrix n n A} (hP : P ∈ S.matrix) (hQ : Q ∈ S.matrix) :
-      e • P + (1 - e) • Q ∈ S.matrix := fun i j ↦
-    S.add_mem (S.mul_mem heS (hP i j)) (S.mul_mem (S.sub_mem (S.one_mem) heS) (hQ i j))
+      e • P + (1 - e) • Q ∈ S.matrix := Subalgebra.mem_matrix.2 fun i j ↦
+    S.add_mem (S.mul_mem heS (Subalgebra.mem_matrix.1 hP i j))
+      (S.mul_mem (S.sub_mem (S.one_mem) heS) (Subalgebra.mem_matrix.1 hQ i j))
   refine ⟨?_, ?_, e • l₁ + (1 - e) • l₂, h_mem hl₁ hl₂, e • m₁ + (1 - e) • m₂, h_mem hm₁ hm₂, ?_⟩
   · rw [he.val_cutGL_mul_cutGL_one_sub]
     exact h_mem h₁.val_mem h₂.val_mem

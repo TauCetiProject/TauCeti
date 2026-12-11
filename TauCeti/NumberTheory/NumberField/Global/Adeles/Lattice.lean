@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.Submodule.Zeta
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.GeneralizedIndex
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.PiIntegralAdeles
 
+import TauCeti.Algebra.Algebra.Subalgebra.Matrix
 import TauCeti.LinearAlgebra.Matrix.CokernelIndex
 import TauCeti.LinearAlgebra.Matrix.Range
 import TauCeti.LinearAlgebra.Matrix.SubalgebraEntries
@@ -449,7 +450,7 @@ theorem genIndex_det_eq_relIndex {u : GL n 𝔸ᶠ[E]}
         (Set.range ((1 : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E]).col) := by
     rw [Submodule.span_le]
     rintro _ ⟨j, rfl⟩
-    exact mem_span_col_one_iff.2 fun i ↦ hu i j
+    exact mem_span_col_one_iff.2 fun i ↦ Subalgebra.mem_matrix.1 hu i j
   obtain ⟨a, ha_span, ha_index⟩ := exists_span_col_mul_eq_of_gl 1 h_le
     (AddSubgroup.relIndex_ne_zero_of_isOpen_of_isCompact
       (isOpen_span_col (isOpen_integralAdeles (𝓞 E) E) u)

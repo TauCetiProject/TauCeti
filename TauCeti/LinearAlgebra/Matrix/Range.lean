@@ -16,6 +16,7 @@ public import Mathlib.RingTheory.Finiteness.Basic
 import Mathlib.LinearAlgebra.Dimension.Constructions
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.LinearAlgebra.Matrix.Dual
+import TauCeti.Algebra.Algebra.Subalgebra.Matrix
 import TauCeti.Data.Matrix.Mul
 
 /-!
@@ -248,7 +249,7 @@ entries in `S`. -/
 theorem GeneralLinearGroup.inv_mul_mem_matrix_of_col_mem_span [Fintype o] [DecidableEq o]
     (w : GL o A) {B : Matrix o o A}
     (hB : ∀ j, B.col j ∈ Submodule.span S (Set.range (w : Matrix o o A).col)) :
-    ((w⁻¹ : GL o A) : Matrix o o A) * B ∈ S.matrix := fun i j ↦ by
+    ((w⁻¹ : GL o A) : Matrix o o A) * B ∈ S.matrix := Subalgebra.mem_matrix.2 fun i j ↦ by
   simpa [mulVec, dotProduct, Matrix.mul_apply] using
     (mem_span_col_iff_mulVec_inv_mem w).1 (hB j) i
 

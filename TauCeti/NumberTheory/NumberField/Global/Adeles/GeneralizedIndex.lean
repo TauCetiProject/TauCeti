@@ -9,6 +9,8 @@ public import Mathlib.NumberTheory.NumberField.FiniteAdeleRing
 public import Mathlib.RingTheory.FractionalIdeal.Norm
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.FiniteIndexIdeal
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Place
+import TauCeti.Algebra.Algebra.Subalgebra.Matrix
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Subalgebra
 import TauCeti.LinearAlgebra.Matrix.SubalgebraEntries
 import TauCeti.NumberTheory.NumberField.Global.Adeles.Denominator
 import TauCeti.NumberTheory.NumberField.FinitePlace.Basic
@@ -218,14 +220,8 @@ theorem genIndex_det_map_val_eq_one {n : Type*} [Fintype n] [DecidableEq n]
       Matrix n n 𝔸ᶠ[K]).det = 1 :=
   genIndex_det_eq_one_of_mul_eq_one
     (M' := Matrix.GeneralLinearGroup.map (integralAdeles (𝓞 K) K).val.toRingHom k⁻¹)
-    (fun i j ↦ by
-      rw [Matrix.GeneralLinearGroup.map_apply, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom,
-        Subalgebra.val_apply]
-      exact SetLike.coe_mem _)
-    (fun i j ↦ by
-      rw [Matrix.GeneralLinearGroup.map_apply, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom,
-        Subalgebra.val_apply]
-      exact SetLike.coe_mem _)
+    (Subalgebra.mem_matrix.1 (Matrix.GeneralLinearGroup.coe_map_val_mem_matrix _))
+    (Subalgebra.mem_matrix.1 (Matrix.GeneralLinearGroup.coe_map_val_mem_matrix _))
     (by rw [← Units.val_mul, Matrix.GeneralLinearGroup.map_mul_map_inv, Units.val_one])
 
 end NumberField.FiniteAdeleRing
