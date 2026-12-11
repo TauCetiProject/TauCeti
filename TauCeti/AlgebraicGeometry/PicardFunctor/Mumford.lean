@@ -31,9 +31,10 @@ on `T`-points for every test scheme `T` exactly when the cube class of `L` is tr
 when it is multiplicative on the universal pair of points `fst, snd` of `G ×_S G`
 (`cubeClass_eq_one_iff_mumfordPicardMap_app_fst_mul_snd`,
 `cubeClass_eq_one_iff_mumfordPicardMap_app_mul`). In that case it is a monoid homomorphism
-`mumfordPicardHom` on `T`-points, natural in `T`, and it is invariant under translating `L` by an
-`S`-point (`mumfordPicardMap_pullback_mulLeft_of_cubeClass_eq_one`). The theorem of the cube
-says that the cube class of a line bundle on an abelian scheme is trivial.
+`mumfordPicardHom` on `T`-points, natural in `T`, which on a group scheme sends inverses to
+inverses (`mumfordPicardMap_app_inv_of_cubeClass_eq_one`), and it is invariant under translating
+`L` by an `S`-point (`mumfordPicardMap_pullback_mulLeft_of_cubeClass_eq_one`). The theorem of the
+cube says that the cube class of a line bundle on an abelian scheme is trivial.
 
 Its kernel at `T` is the subgroup `K(L)(T)` of `T`-points in the kernel of the pairing of `L`
 (`mumfordPicardMap_app_eq_one_iff`).
@@ -43,7 +44,8 @@ For an abelian variety this is the family underlying the map to the dual abelian
 ## References
 
 * B. Conrad, *Polarizations*, Example 2.2.
-* G. Faltings and C.-L. Chai, *Degeneration of Abelian Varieties*, Chapter I, §1.
+* D. Mumford, *Abelian Varieties*, §6, Corollaries 2–4.
+* G. Faltings and C.-L. Chai, *Degeneration of Abelian Varieties*, Chapter I, §1, Theorem 1.3.
 * J. S. Milne, *Abelian Varieties* (2008), Theorem 5.5 and Remark 5.6.
 -/
 
@@ -135,28 +137,28 @@ theorem toLineBundleClass_mumfordPicardMap_app_eq_pairing (L : InvertibleSheaf G
   rw [toLineBundleClass_mumfordPicardMap_app_eq_pullback, mumfordClass_eq_pairing,
     LineBundleClass.pullback_pairing, whiskerRight_fst, whiskerRight_snd]
 
-/-- Two line bundles have the same Mumford family exactly when their normalized Mumford classes
-on `G ×_S G` agree. -/
+/-- Two line bundles have the same Mumford family exactly when they have the same normalized
+Mumford class on `G ×ₛ G`. -/
 theorem mumfordPicardMap_eq_iff {L M : InvertibleSheaf G.left} :
     mumfordPicardMap L = mumfordPicardMap M ↔
       mumfordClass G (LineBundleClass.mk L) = mumfordClass G (LineBundleClass.mk M) := by
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
   · -- Evaluate both families at the identity point of `G`.
-    have hG := congrArg (fun φ ↦ RigidifiedLineBundleClass.toLineBundleClass
-      (φ.app (op G) ⟨𝟙 G⟩)) h
-    simpa only [toLineBundleClass_mumfordPicardMap_app_eq_pullback, id_whiskerRight, Over.id_left,
-      LineBundleClass.pullback_id] using hG
+    have h' := congrArg
+      (fun φ ↦ RigidifiedLineBundleClass.toLineBundleClass (φ.app (op G) ⟨𝟙 G⟩)) h
+    simpa only [toLineBundleClass_mumfordPicardMap_app_eq_pullback, id_whiskerRight,
+      Over.id_left, LineBundleClass.pullback_id] using h'
   · apply uliftYonedaEquiv.injective
     rw [uliftYonedaEquiv_mumfordPicardMap, uliftYonedaEquiv_mumfordPicardMap]
     apply toLineBundleClass_injective_baseChangeUnit (G := G) G
-    simp only [RigidifiedLineBundleClass.toLineBundleClass_mk,
-      mumfordRigidifiedLineBundle_eq, mk_mumfordLineBundle, h]
+    simp only [RigidifiedLineBundleClass.toLineBundleClass_mk, mumfordRigidifiedLineBundle_eq,
+      mk_mumfordLineBundle, h]
 
 /-- The Mumford family depends only on the line-bundle class of its input. -/
 theorem mumfordPicardMap_congr {L M : InvertibleSheaf G.left}
     (h : LineBundleClass.mk L = LineBundleClass.mk M) :
     mumfordPicardMap L = mumfordPicardMap M :=
-  mumfordPicardMap_eq_iff.mpr (by rw [h])
+  mumfordPicardMap_eq_iff.mpr (congrArg (mumfordClass G) h)
 
 /-- Tensoring with a line bundle pulled back from the base does not change the Mumford family:
 `φ_{L ⊗ π^*N} = φ_L`. -/
@@ -273,16 +275,15 @@ theorem mumfordPicardMap_app_tensorProduct (L M : InvertibleSheaf G.left) {T : O
         (baseChangeSection G.hom η[G].left (η[G].w.trans Over.tensorUnit_hom) T)) *
         (mumfordPicardMap M).app (op T) ⟨a⟩ := by
   apply toLineBundleClass_injective_baseChangeUnit (G := G) T
-  refine Eq.trans ?_ (RigidifiedLineBundleClass.toLineBundleClass_mul
-    (s := baseChangeSection G.hom η[G].left (η[G].w.trans Over.tensorUnit_hom) T)
-    ((mumfordPicardMap L).app (op T) ⟨a⟩) ((mumfordPicardMap M).app (op T) ⟨a⟩)).symm
+  refine Eq.trans ?_ (RigidifiedLineBundleClass.toLineBundleClass_mul _ _).symm
   simp only [toLineBundleClass_mumfordPicardMap_app_eq_pullback,
     LineBundleClass.mk_tensorProduct, map_mul, LineBundleClass.pullback_mul]
 
 section Cube
 
-/-- **The Mumford family is multiplicative** when the cube class of `L` is trivial: then
-`φ_L(a b) = φ_L(a) · φ_L(b)` for all `T`-points `a`, `b`. -/
+/-- **The Mumford family is a homomorphism under the cube identity.** If the class of `L` has
+trivial cube class, then at the product of two points `a` and `b` the Mumford family is the product
+of its values at `a` and at `b`. -/
 theorem mumfordPicardMap_app_mul_of_cubeClass_eq_one {L : InvertibleSheaf G.left}
     (hc : LineBundleClass.cubeClass (LineBundleClass.mk L) = 1) {T : Over S} (a b : T ⟶ G) :
     (mumfordPicardMap L).app (op T) ⟨a * b⟩ =
@@ -293,6 +294,18 @@ theorem mumfordPicardMap_app_mul_of_cubeClass_eq_one {L : InvertibleSheaf G.left
   refine Eq.trans ?_ (RigidifiedLineBundleClass.toLineBundleClass_mul _ _).symm
   simp only [toLineBundleClass_mumfordPicardMap_app_eq_pairing, MonObj.comp_mul]
   exact LineBundleClass.pairing_mul_left_of_cubeClass_eq_one hc _ _ _
+
+/-- If the class of `L` has trivial cube class on a group scheme `G`, then the Mumford family sends
+the inverse of a point to the inverse of its value. -/
+theorem mumfordPicardMap_app_inv_of_cubeClass_eq_one {G : Over S} [GrpObj G]
+    {L : InvertibleSheaf G.left} (hc : LineBundleClass.cubeClass (LineBundleClass.mk L) = 1)
+    {T : Over S} (a : T ⟶ G) :
+    (mumfordPicardMap L).app (op T) ⟨(a⁻¹ : T ⟶ G)⟩ =
+      ((mumfordPicardMap L).app (op T) ⟨a⟩ : RigidifiedLineBundleClass
+        (baseChangeSection G.hom η[G].left (η[G].w.trans Over.tensorUnit_hom) T))⁻¹ := by
+  have h := mumfordPicardMap_app_mul_of_cubeClass_eq_one hc a⁻¹ a
+  rw [inv_mul_cancel, mumfordPicardMap_app_one] at h
+  exact eq_inv_of_mul_eq_one_left h.symm
 
 /-- The Mumford family of `L` is multiplicative on the universal pair of points `fst, snd` of
 `G ×_S G` exactly when the cube class of `L` is trivial. -/
@@ -385,7 +398,6 @@ theorem mumfordPicardMap_app_eq_one_iff (L : InvertibleSheaf G.left) {T : Over S
   exact (toLineBundleClass_injective_baseChangeUnit (G := G) T).eq_iff.symm
 
 end Group
-
 
 section BaseChange
 

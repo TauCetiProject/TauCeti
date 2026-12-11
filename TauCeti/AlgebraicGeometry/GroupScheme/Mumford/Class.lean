@@ -8,7 +8,6 @@ module
 public import Mathlib.AlgebraicGeometry.Over
 public import TauCeti.AlgebraicGeometry.LineBundle.PairingKernel
 public import TauCeti.CategoryTheory.Monoidal.Grp.Translation
-import Mathlib.Tactic.Abel
 
 /-!
 # The Mumford correspondence on line-bundle classes
@@ -28,7 +27,7 @@ homomorphism `f` enlarges its kernel to contain `f⁻¹ K(c)`.
 
 ## References
 
-* J. S. Milne, *Abelian Varieties* (2008), Theorem 5.5 and Remark 5.6.
+* D. Mumford, *Abelian Varieties*, §6, Corollary 4.
 -/
 
 public section
@@ -153,18 +152,8 @@ an `S`-point `a` of `G`, the left translate `t_a^*c`, the pullback of `c` along 
 theorem mumfordClass_pullback_mulLeft_of_cubeClass_eq_one (G : Over S) [MonObj G]
     {c : LineBundleClass G.left} (h : cubeClass c = 1) (a : 𝟙_ (Over S) ⟶ G) :
     mumfordClass G (pullback (MonObj.mulLeft a).left c) = mumfordClass G c := by
-  let w := toUnit (G ⊗ G) ≫ a
-  -- Pulling the translate back along a point `p` is pulling `c` back along `w * p`.
-  have ht (p : G ⊗ G ⟶ G) :
-      pullback p.left (pullback (MonObj.mulLeft a).left c) = pullback (w * p).left c := by
-    rw [pullback_comp, ← Over.comp_left, MonObj.comp_mulLeft]
-  -- The theorem of the square for `w`, `fst` and `snd` relates the two pairings.
-  have hsq := pullback_mul_mul_mul_pullback_of_cubeClass_eq_one h w (fst G G) (snd G G)
-  rw [mumfordClass_eq_pairing, mumfordClass_eq_pairing, ← div_eq_one]
-  refine Eq.trans ?_ (div_eq_one.mpr hsq)
-  apply Additive.ofMul.injective
-  simp only [pairing_def, ht, mul_one, ← mul_assoc, ofMul_div, ofMul_mul, ofMul_inv]
-  abel
+  rw [mumfordClass_eq_pairing, mumfordClass_eq_pairing,
+    pairing_pullback_mulLeft_of_cubeClass_eq_one h]
 
 section Group
 

@@ -37,7 +37,8 @@ the `p`-adic absolute values of the values of algebraic Hecke characters.
   `σ`.
 * `RingHom.norm_finiteAdeleRingExtension_le_one_iff`,
   `RingHom.norm_finiteAdeleRingExtension_le_one_of_mem_integralAdeles`,
-  `RingHom.norm_finiteAdeleRingExtension_eq_iff`: its norm is at most `1` exactly when the
+  `RingHom.norm_finiteAdeleRingExtension_eq_iff`,
+  `RingHom.norm_finiteAdeleRingExtension_eq_one_iff`: its norm is at most `1` exactly when the
   component at the prime of `σ` is integral, in particular on the integral finite adeles, and it
   detects the valuation at the prime of `σ`.
 * `RingHom.finiteAdeleRingExtension_comp_algebraMap`: for an extension `E / E'`, the extension of
@@ -175,5 +176,11 @@ theorem norm_finiteAdeleRingExtension_eq_iff (x y : FiniteAdeleRing (𝓞 E) E) 
       Valued.v (x (σ.padicPrime p)) = Valued.v (y (σ.padicPrime p)) := by
   rw [finiteAdeleRingExtension_apply, finiteAdeleRingExtension_apply,
     norm_adicCompletionExtension_eq_iff]
+
+/-- A finite adele has image of norm `1` under the extension of `σ` exactly when its component at
+the prime of `σ` has valuation `1`. -/
+theorem norm_finiteAdeleRingExtension_eq_one_iff (x : FiniteAdeleRing (𝓞 E) E) :
+    ‖σ.finiteAdeleRingExtension p x‖ = 1 ↔ Valued.v (x (σ.padicPrime p)) = 1 := by
+  simpa using σ.norm_finiteAdeleRingExtension_eq_iff p x 1
 
 end RingHom
