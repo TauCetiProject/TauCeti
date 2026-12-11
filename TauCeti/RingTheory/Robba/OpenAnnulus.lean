@@ -7,22 +7,25 @@ module
 
 public import TauCeti.RingTheory.Robba.ClosedAnnulus
 public import Mathlib.Analysis.LocallyConvex.WithSeminorms
+public import Mathlib.Order.Interval.Basic
 public import Mathlib.Topology.Algebra.Nonarchimedean.Basic
 public import Mathlib.Topology.Metrizable.CompletelyMetrizable
 import Mathlib.Topology.Algebra.IsUniformGroup.Basic
 import TauCeti.Analysis.Normed.Ring.Ultra
 import TauCeti.Topology.Algebra.Nonarchimedean.Lattice
 import TauCeti.Topology.Algebra.Nonarchimedean.Pi
+import TauCeti.Topology.Algebra.Ring.Basic
 
 /-!
 # Fréchet topology of an open annulus
 
-A series on an open annulus is determined by its compatible restrictions to compact windows.
-`OpenAnnulusRing` carries the uniformity induced by these restrictions. Its algebra is transported
-from `RobbaRing.annulus` by `OpenAnnulusRing.toAnnulusAlgEquiv`, so the Gauss topology and the
-coefficient subtypes' pointwise topology can be used together.
-The compact-window Gauss seminorms generate its topology. Compatibility is a closed condition,
-so the chart is complete. Rational endpoints suffice to induce the uniformity. The cofinality proof
+The index `r < 1` gives a nonempty interval of positive radii `max r 0 < ρ < 1`.
+`OpenAnnulusRing` transports its algebra from `RobbaRing.annulus` and carries the uniformity
+induced by its compact-window restrictions. Over a complete ultrametric normed field, the
+compact-window Gauss seminorms give the chart its Fréchet topology. The coefficient map is
+uniformly continuous into the pointwise product by `OpenAnnulusRing.uniformContinuous_coeff`
+and `uniformContinuous_pi`. Use `OpenAnnulusRing.tendsto_iff` for convergence in the Gauss
+topology. Rational endpoints suffice to induce the uniformity. The cofinality proof
 follows the closed-disc argument in
 `TauCeti.PowerSeries.GaussFamily.isUniformInducing_restrictSubfamily`, using restriction of
 closed annuli to control both Laurent tails.
@@ -44,57 +47,42 @@ namespace TauCeti
 
 open RobbaRing
 
-/-- A nonempty compact radius interval inside the open annulus `max 0 r < |t| < 1`. -/
-structure AnnulusWindow (r : ℝ) where
-  /-- Inner radius. -/
-  lower : ℝ
-  /-- Outer radius. -/
-  upper : ℝ
-  lower_pos : 0 < lower
-  inner_lt : r < lower
-  lower_le_upper : lower ≤ upper
-  upper_lt_one : upper < 1
+/-- A nonempty compact radius interval inside the open annulus `max r 0 < |t| < 1`. -/
+abbrev AnnulusWindow (r : Set.Iio (1 : ℝ)) :=
+  NonemptyInterval (Set.Ioo (max (r : ℝ) 0) 1)
 
 namespace AnnulusWindow
 
-variable {r : ℝ}
+variable {r : Set.Iio (1 : ℝ)}
 
-/-- When `r < 1`, a positive radius strictly between `r` and `1` gives a compact window. -/
-instance [Fact (r < 1)] : Nonempty (AnnulusWindow r) := by
-  obtain ⟨ρ, hρ, hρ₁⟩ := exists_between (max_lt Fact.out zero_lt_one : max r 0 < 1)
-  exact ⟨⟨ρ, ρ, (le_max_right r 0).trans_lt hρ, (le_max_left r 0).trans_lt hρ, le_rfl, hρ₁⟩⟩
+/-- Every open annulus has a compact window. -/
+instance : Nonempty (AnnulusWindow r) := by
+  obtain ⟨ρ, hρ⟩ := Set.nonempty_Ioo.mpr (max_lt r.property zero_lt_one)
+  exact ⟨NonemptyInterval.pure ⟨ρ, hρ⟩⟩
 
-instance (w : AnnulusWindow r) : Fact (0 < w.lower) := ⟨w.lower_pos⟩
+instance (w : AnnulusWindow r) : Fact (0 < (w.fst : ℝ)) :=
+  ⟨(le_max_right _ _).trans_lt w.fst.property.1⟩
 
-instance (w : AnnulusWindow r) : Fact (0 < w.upper) := ⟨w.lower_pos.trans_le w.lower_le_upper⟩
+instance (w : AnnulusWindow r) : Fact (0 < (w.snd : ℝ)) :=
+  ⟨(le_max_right _ _).trans_lt w.snd.property.1⟩
 
-/-- Two compact windows lie in their common hull. -/
-def hull (v w : AnnulusWindow r) : AnnulusWindow r where
-  lower := min v.lower w.lower
-  upper := max v.upper w.upper
-  lower_pos := lt_min v.lower_pos w.lower_pos
-  inner_lt := lt_min v.inner_lt w.inner_lt
-  lower_le_upper := (min_le_left _ _).trans (v.lower_le_upper.trans (le_max_left _ _))
-  upper_lt_one := max_lt v.upper_lt_one w.upper_lt_one
-
-@[simp]
-theorem lower_hull (v w : AnnulusWindow r) : (v.hull w).lower = min v.lower w.lower := (rfl)
-
-@[simp]
-theorem upper_hull (v w : AnnulusWindow r) : (v.hull w).upper = max v.upper w.upper := (rfl)
+/-- The window's lower endpoint lies strictly above the chart's inner radius. -/
+theorem inner_lt (w : AnnulusWindow r) : (r : ℝ) < (w.fst : ℝ) :=
+  (le_max_left _ _).trans_lt w.fst.property.1
 
 end AnnulusWindow
 
 /-- The open Robba annular algebra with its compact-window Gauss topology.
 The sole datum is a series from the corresponding Robba annular subalgebra. -/
 structure OpenAnnulusRing (R : Type*) [NormedCommRing R] [IsUltrametricDist R] [CompleteSpace R]
-    (r : ℝ) where
+    (r : Set.Iio (1 : ℝ)) where
   /-- The underlying series on the open annulus. -/
   toAnnulus : annulus R r
 
 namespace OpenAnnulusRing
 
-variable {R : Type*} [NormedCommRing R] [IsUltrametricDist R] [CompleteSpace R] {r : ℝ}
+variable {R : Type*} [NormedCommRing R] [IsUltrametricDist R] [CompleteSpace R]
+  {r : Set.Iio (1 : ℝ)}
 
 private def annulusEquiv : OpenAnnulusRing R r ≃ annulus R r where
   toFun := toAnnulus
@@ -176,6 +164,36 @@ theorem ext {f g : OpenAnnulusRing R r} (h : ∀ n : ℤ, (f : ℤ → R) n = (g
     f = g :=
   toAnnulusAlgEquiv.injective (Subtype.ext (Subtype.ext (funext h)))
 
+/-- Construct an open-annulus series from Laurent coefficients converging at every chart radius. -/
+def ofCoeffs (a : ℤ → R) (ha : a ∈ annularCoeff R r) : OpenAnnulusRing R r :=
+  ⟨⟨⟨a, annularCoeff_le_robbaCoeff r.property ha⟩, mem_annulus.mpr ha⟩⟩
+
+@[simp]
+theorem coe_ofCoeffs (a : ℤ → R) (ha : a ∈ annularCoeff R r) :
+    (ofCoeffs a ha : ℤ → R) = a := (rfl)
+
+/-- The coefficients of a chart series converge at every radius in the open annulus. -/
+theorem coeff_mem (f : OpenAnnulusRing R r) : (f : ℤ → R) ∈ annularCoeff R r :=
+  mem_annulus.mp f.toAnnulus.property
+
+@[simp]
+theorem monomial_zero_right (n : ℤ) : (monomial n 0 : OpenAnnulusRing R r) = 0 := by
+  ext j
+  simp
+
+@[simp]
+theorem monomial_zero_left (c : R) :
+    (monomial 0 c : OpenAnnulusRing R r) = algebraMap R _ c := by
+  ext j
+  simp
+
+/-- Laurent monomial multiplication adds degrees and multiplies coefficients. -/
+@[simp]
+theorem monomial_mul_monomial (m n : ℤ) (a b : R) :
+    (monomial m a * monomial n b : OpenAnnulusRing R r) = monomial (m + n) (a * b) :=
+  toAnnulusAlgEquiv.injective (Subtype.ext
+    (IsConvolutionRing.monomial_mul_monomial (S := robbaCoeff R) m n a b))
+
 /-- Evaluation at a Laurent degree as an additive homomorphism. -/
 def coeffAddHom (n : ℤ) : OpenAnnulusRing R r →+ R where
   toFun f := (f : ℤ → R) n
@@ -189,25 +207,34 @@ theorem coeffAddHom_apply (n : ℤ) (f : OpenAnnulusRing R r) :
 @[simp]
 theorem coe_sum {ι : Type*} (S : Finset ι) (f : ι → OpenAnnulusRing R r) :
     ((∑ i ∈ S, f i : OpenAnnulusRing R r) : ℤ → R) = ∑ i ∈ S, (f i : ℤ → R) := by
-  funext n
-  simpa only [coeffAddHom_apply, Finset.sum_apply] using map_sum (coeffAddHom n) f S
+  let coeLinearMap := (robbaCoeff R).subtype.comp
+    ((annulus R r).val.toLinearMap.comp (toAnnulusAlgEquiv (R := R) (r := r)).toLinearMap)
+  exact map_sum coeLinearMap f S
 
 /-- Restriction to a smaller open annulus preserves the Laurent series. -/
-noncomputable def restrict {s : ℝ} (hrs : r ≤ s) :
+noncomputable def restrict {s : Set.Iio (1 : ℝ)} (hrs : r ≤ s) :
     OpenAnnulusRing R r →ₐ[R] OpenAnnulusRing R s :=
   toAnnulusAlgEquiv.symm.toAlgHom.comp
     ((Subalgebra.inclusion (annulus_mono hrs)).comp toAnnulusAlgEquiv.toAlgHom)
 
 /-- Open-chart restriction agrees with inclusion of the underlying Robba annular subalgebras. -/
-theorem toAnnulus_restrict {s : ℝ} (hrs : r ≤ s) (f : OpenAnnulusRing R r) :
+@[simp]
+theorem toAnnulus_restrict {s : Set.Iio (1 : ℝ)} (hrs : r ≤ s) (f : OpenAnnulusRing R r) :
     (restrict hrs f).toAnnulus = Subalgebra.inclusion (annulus_mono hrs) f.toAnnulus := (rfl)
 
-@[simp]
-theorem coe_restrict {s : ℝ} (hrs : r ≤ s) (f : OpenAnnulusRing R r) :
+/-- Restriction to a smaller open annulus leaves the coefficients unchanged. -/
+theorem coe_restrict {s : Set.Iio (1 : ℝ)} (hrs : r ≤ s) (f : OpenAnnulusRing R r) :
     (restrict hrs f : ℤ → R) = (f : ℤ → R) := (rfl)
 
+/-- Open-chart restriction preserves each Laurent monomial. -/
+@[simp]
+theorem restrict_monomial {s : Set.Iio (1 : ℝ)} (hrs : r ≤ s) (n : ℤ) (c : R) :
+    restrict (R := R) hrs (monomial n c) = monomial n c := by
+  ext j
+  simp
+
 /-- Restriction to a smaller open annulus is injective. -/
-theorem restrict_injective {s : ℝ} (hrs : r ≤ s) :
+theorem restrict_injective {s : Set.Iio (1 : ℝ)} (hrs : r ≤ s) :
     Function.Injective (restrict (R := R) hrs) :=
   toAnnulusAlgEquiv.symm.injective.comp
     ((Subalgebra.inclusion_injective (annulus_mono hrs)).comp toAnnulusAlgEquiv.injective)
@@ -218,41 +245,41 @@ theorem restrict_refl :
   AlgHom.ext fun f ↦ ext fun n ↦ congrFun (coe_restrict (le_refl r) f) n
 
 @[simp]
-theorem restrict_comp_restrict {s t : ℝ} (hrs : r ≤ s) (hst : s ≤ t) :
+theorem restrict_comp_restrict {s t : Set.Iio (1 : ℝ)} (hrs : r ≤ s) (hst : s ≤ t) :
     (restrict (R := R) hst).comp (restrict hrs) = restrict (hrs.trans hst) := by
   refine AlgHom.ext fun f ↦ ext fun n ↦ ?_
   simp only [AlgHom.comp_apply, coe_restrict]
 
 /-- Restriction of an open-annulus series to a compact window. -/
 noncomputable def restrictToClosedAnnulus {α β : ℝ} [Fact (0 < α)] [Fact (0 < β)]
-    (hrα : r < α) (hαβ : α ≤ β) (hβ₁ : β < 1) :
+    (hrα : (r : ℝ) < α) (hαβ : α ≤ β) (hβ₁ : β < 1) :
     OpenAnnulusRing R r →ₐ[R] ClosedAnnulusRing R α β :=
   (annulusToClosedAnnulus hrα hαβ hβ₁).comp toAnnulusAlgEquiv.toAlgHom
 
 @[simp]
 theorem coe_restrictToClosedAnnulus {α β : ℝ} [Fact (0 < α)] [Fact (0 < β)]
-    (hrα : r < α) (hαβ : α ≤ β) (hβ₁ : β < 1) (f : OpenAnnulusRing R r) :
+    (hrα : (r : ℝ) < α) (hαβ : α ≤ β) (hβ₁ : β < 1) (f : OpenAnnulusRing R r) :
     (restrictToClosedAnnulus hrα hαβ hβ₁ f : ℤ → R) = (f : ℤ → R) :=
   coe_annulusToClosedAnnulus hrα hαβ hβ₁ f.toAnnulus
 
 @[simp]
 theorem restrictToClosedAnnulus_monomial {α β : ℝ} [Fact (0 < α)] [Fact (0 < β)]
-    (hrα : r < α) (hαβ : α ≤ β) (hβ₁ : β < 1) (n : ℤ) (c : R) :
+    (hrα : (r : ℝ) < α) (hαβ : α ≤ β) (hβ₁ : β < 1) (n : ℤ) (c : R) :
     restrictToClosedAnnulus hrα hαβ hβ₁ (monomial n c) = ClosedAnnulusRing.monomial n c :=
   annulusToClosedAnnulus_monomial hrα hαβ hβ₁ n c
 
 /-- Compact-window restriction is injective because it preserves every Laurent coefficient. -/
 theorem restrictToClosedAnnulus_injective {α β : ℝ} [Fact (0 < α)] [Fact (0 < β)]
-    (hrα : r < α) (hαβ : α ≤ β) (hβ₁ : β < 1) :
+    (hrα : (r : ℝ) < α) (hαβ : α ≤ β) (hβ₁ : β < 1) :
     Function.Injective (restrictToClosedAnnulus (R := R) hrα hαβ hβ₁) :=
   (annulusToClosedAnnulus_injective hrα hαβ hβ₁).comp toAnnulusAlgEquiv.injective
 
 /-- Restricting through a smaller open chart gives the same compact-window restriction. -/
 @[simp]
-theorem restrictToClosedAnnulus_comp_restrict {s α β : ℝ} [Fact (0 < α)] [Fact (0 < β)]
-    (hrs : r ≤ s) (hsα : s < α) (hαβ : α ≤ β) (hβ₁ : β < 1) :
+theorem restrictToClosedAnnulus_comp_restrict {s : Set.Iio (1 : ℝ)} {α β : ℝ}
+    [Fact (0 < α)] [Fact (0 < β)] (hrs : r ≤ s) (hsα : (s : ℝ) < α) (hαβ : α ≤ β) (hβ₁ : β < 1) :
     (restrictToClosedAnnulus (R := R) hsα hαβ hβ₁).comp (restrict hrs) =
-      restrictToClosedAnnulus (hrs.trans_lt hsα) hαβ hβ₁ := by
+      restrictToClosedAnnulus ((show (r : ℝ) ≤ (s : ℝ) from hrs).trans_lt hsα) hαβ hβ₁ := by
   refine AlgHom.ext fun f ↦ ?_
   exact DFunLike.congr_fun (annulusToClosedAnnulus_comp_inclusion hrs hsα hαβ hβ₁) f.toAnnulus
 
@@ -260,7 +287,7 @@ theorem restrictToClosedAnnulus_comp_restrict {s α β : ℝ} [Fact (0 < α)] [F
 @[simp]
 theorem _root_.TauCeti.ClosedAnnulusRing.restrict_comp_restrictToClosedAnnulus {α β α' β' : ℝ}
     [Fact (0 < α)] [Fact (0 < β)] [Fact (0 < α')] [Fact (0 < β')]
-    (hrα : r < α) (hαβ : α ≤ β) (hβ₁ : β < 1) (hαα' : α ≤ α')
+    (hrα : (r : ℝ) < α) (hαβ : α ≤ β) (hβ₁ : β < 1) (hαα' : α ≤ α')
     (hα'β' : α' ≤ β') (hβ'β : β' ≤ β) :
     (ClosedAnnulusRing.restrict (R := R) hαα' hα'β' hβ'β).comp
       (restrictToClosedAnnulus hrα hαβ hβ₁) =
@@ -271,16 +298,15 @@ theorem _root_.TauCeti.ClosedAnnulusRing.restrict_comp_restrictToClosedAnnulus {
 
 /-- The algebra homomorphism collecting all compact-window restrictions of an open chart. -/
 noncomputable def restrictFamily :
-    OpenAnnulusRing R r →ₐ[R] (w : AnnulusWindow r) → ClosedAnnulusRing R w.lower w.upper :=
-  AlgHom.pi fun w ↦ restrictToClosedAnnulus w.inner_lt w.lower_le_upper w.upper_lt_one
+    OpenAnnulusRing R r →ₐ[R] (w : AnnulusWindow r) → ClosedAnnulusRing R w.fst w.snd :=
+  AlgHom.pi fun w ↦ restrictToClosedAnnulus w.inner_lt w.fst_le_snd w.snd.property.2
 
 @[simp]
 theorem restrictFamily_apply (f : OpenAnnulusRing R r) (w : AnnulusWindow r) :
-    restrictFamily f w = restrictToClosedAnnulus w.inner_lt w.lower_le_upper w.upper_lt_one f :=
+    restrictFamily f w = restrictToClosedAnnulus w.inner_lt w.fst_le_snd w.snd.property.2 f :=
   (rfl)
 
-/-- The chart's uniformity is induced by the compact-window Gauss norms. When `1 ≤ r`
-there are no windows and this gives the indiscrete uniformity. -/
+/-- The chart's uniformity is induced by the compact-window Gauss norms. -/
 noncomputable instance instUniformSpaceAnnulus : UniformSpace (OpenAnnulusRing R r) :=
   UniformSpace.comap restrictFamily inferInstance
 
@@ -291,10 +317,15 @@ theorem isUniformInducing_restrictFamily :
 
 /-- Restriction from an open annulus to a compact window is uniformly continuous. -/
 theorem uniformContinuous_restrictToClosedAnnulus {α β : ℝ} [Fact (0 < α)] [Fact (0 < β)]
-    (hrα : r < α) (hαβ : α ≤ β) (hβ₁ : β < 1) :
-    UniformContinuous (restrictToClosedAnnulus (R := R) hrα hαβ hβ₁) :=
-  (uniformContinuous_pi.mp isUniformInducing_restrictFamily.uniformContinuous)
-    ⟨α, β, Fact.out, hrα, hαβ, hβ₁⟩
+    (hrα : (r : ℝ) < α) (hαβ : α ≤ β) (hβ₁ : β < 1) :
+    UniformContinuous (restrictToClosedAnnulus (R := R) hrα hαβ hβ₁) := by
+  let w : AnnulusWindow r := ⟨⟨⟨α, max_lt hrα Fact.out, hαβ.trans_lt hβ₁⟩,
+    ⟨β, max_lt (hrα.trans_le hαβ) Fact.out, hβ₁⟩⟩, hαβ⟩
+  have hw : (fun f : OpenAnnulusRing R r ↦ restrictFamily f w) =
+      restrictToClosedAnnulus (R := R) hrα hαβ hβ₁ :=
+    funext fun f ↦ restrictFamily_apply f w
+  rw [← hw]
+  exact (uniformContinuous_pi.mp isUniformInducing_restrictFamily.uniformContinuous) w
 
 /-- Uniform continuity into the open chart can be checked on every compact window. -/
 theorem uniformContinuous_iff {X : Type*} [UniformSpace X]
@@ -310,14 +341,15 @@ theorem continuous_iff {X : Type*} [TopologicalSpace X]
   isUniformInducing_restrictFamily.isInducing.continuous_iff.trans continuous_pi_iff
 
 /-- Restriction to a smaller open annulus is uniformly continuous. -/
-theorem uniformContinuous_restrict {s : ℝ} (hrs : r ≤ s) :
+theorem uniformContinuous_restrict {s : Set.Iio (1 : ℝ)} (hrs : r ≤ s) :
     UniformContinuous (restrict (R := R) hrs) := by
   refine uniformContinuous_iff.mpr fun w ↦ ?_
   have h := DFunLike.congr_fun
-    (restrictToClosedAnnulus_comp_restrict (R := R) hrs w.inner_lt w.lower_le_upper w.upper_lt_one)
+    (restrictToClosedAnnulus_comp_restrict (R := R) hrs w.inner_lt w.fst_le_snd w.snd.property.2)
+  have hrs' : (r : ℝ) ≤ (s : ℝ) := hrs
   have heq : (fun f : OpenAnnulusRing R r ↦ restrictFamily (restrict hrs f) w) =
-      restrictToClosedAnnulus (R := R) (hrs.trans_lt w.inner_lt) w.lower_le_upper w.upper_lt_one :=
-    funext h
+      restrictToClosedAnnulus (R := R) (hrs'.trans_lt w.inner_lt) w.fst_le_snd w.snd.property.2 :=
+    funext fun f ↦ by simpa only [restrictFamily_apply, AlgHom.comp_apply] using h f
   rw [heq]
   exact uniformContinuous_restrictToClosedAnnulus _ _ _
 
@@ -325,10 +357,9 @@ instance : IsUniformAddGroup (OpenAnnulusRing R r) :=
   isUniformInducing_restrictFamily.isUniformAddGroup
     (restrictFamily (R := R) (r := r)).toAddMonoidHom
 
-instance : IsTopologicalRing (OpenAnnulusRing R r) := by
-  have := (inferInstance : IsUniformAddGroup (OpenAnnulusRing R r)).isTopologicalAddGroup
-  exact { continuous_mul := (isUniformInducing_restrictFamily.isInducing.continuousMul
-    (restrictFamily (R := R) (r := r))).continuous_mul }
+instance : IsTopologicalRing (OpenAnnulusRing R r) :=
+  Topology.IsInducing.isTopologicalRing (restrictFamily (R := R) (r := r))
+    isUniformInducing_restrictFamily.isInducing
 
 instance : ContinuousSMul R (OpenAnnulusRing R r) := by
   apply continuousSMul_of_algebraMap
@@ -336,7 +367,7 @@ instance : ContinuousSMul R (OpenAnnulusRing R r) := by
   intro w
   simp only [restrictFamily_apply, AlgHom.commutes]
   exact (AddMonoidHomClass.isometry_of_norm
-    (algebraMap R (ClosedAnnulusRing R w.lower w.upper)).toAddMonoidHom
+    (algebraMap R (ClosedAnnulusRing R w.fst w.snd)).toAddMonoidHom
     ClosedAnnulusRing.norm_algebraMap).continuous
 
 /-- Convergence in the open annulus is convergence in each compact-window norm. -/
@@ -348,21 +379,26 @@ theorem tendsto_iff {X : Type*} {l : Filter X} {f : X → OpenAnnulusRing R r}
 
 /-- A family containing a larger window for every compact window induces the same uniformity. -/
 theorem isUniformInducing_restrictFamily_of_cofinal {ι : Type*} {σ : ι → AnnulusWindow r}
-    (hσ : ∀ w : AnnulusWindow r, ∃ i, (σ i).lower ≤ w.lower ∧ w.upper ≤ (σ i).upper) :
+    (hσ : ∀ w : AnnulusWindow r, ∃ i, w ≤ σ i) :
     IsUniformInducing (fun (f : OpenAnnulusRing R r) i ↦ restrictFamily f (σ i)) := by
   choose i hi using hσ
-  let extend (g : ∀ k, ClosedAnnulusRing R (σ k).lower (σ k).upper) (w : AnnulusWindow r) :=
-    (g (i w)).restrict (hi w).1 w.lower_le_upper (hi w).2
-  have hextend : UniformContinuous extend := uniformContinuous_pi.mpr fun w ↦
-    (uniformContinuous_addMonoidHom_of_continuous
-      (f := ClosedAnnulusRing.restrict (R := R) (hi w).1 w.lower_le_upper (hi w).2)
-      (ClosedAnnulusRing.continuous_restrict _ _ _)).comp (Pi.uniformContinuous_proj _ (i w))
+  let transition (w : AnnulusWindow r) :=
+    ClosedAnnulusRing.restrict (R := R) (NonemptyInterval.le_def.mp (hi w)).1 w.fst_le_snd
+      (NonemptyInterval.le_def.mp (hi w)).2
+  let extend (g : ∀ k, ClosedAnnulusRing R (σ k).fst (σ k).snd) (w : AnnulusWindow r) :=
+    transition w (g (i w))
+  have hextend : UniformContinuous extend :=
+    (Pi.uniformContinuous_postcomp' _ (g := fun w ↦ transition w) fun w ↦
+      uniformContinuous_addMonoidHom_of_continuous (f := transition w)
+        (ClosedAnnulusRing.continuous_restrict _ _ _)).comp (Pi.uniformContinuous_precomp' _ i)
   have hcomp : extend ∘ (fun (f : OpenAnnulusRing R r) k ↦ restrictFamily f (σ k)) =
       restrictFamily := by
     funext f w
+    simp only [Function.comp_apply, extend, transition, restrictFamily_apply]
     exact DFunLike.congr_fun
       (ClosedAnnulusRing.restrict_comp_restrictToClosedAnnulus (σ (i w)).inner_lt
-        (σ (i w)).lower_le_upper (σ (i w)).upper_lt_one (hi w).1 w.lower_le_upper (hi w).2) f
+        (σ (i w)).fst_le_snd (σ (i w)).snd.property.2 (NonemptyInterval.le_def.mp (hi w)).1
+        w.fst_le_snd (NonemptyInterval.le_def.mp (hi w)).2) f
   refine IsUniformInducing.of_comp
     (f := fun (f : OpenAnnulusRing R r) k ↦ restrictFamily f (σ k))
     ((Pi.uniformContinuous_precomp' _ σ).comp isUniformInducing_restrictFamily.uniformContinuous)
@@ -370,27 +406,32 @@ theorem isUniformInducing_restrictFamily_of_cofinal {ι : Type*} {σ : ι → An
   rw [hcomp]
   exact isUniformInducing_restrictFamily
 
-private def rationalAnnulusWindow
-    (q : {q : ℚ × ℚ // max r 0 < (q.1 : ℝ) ∧ (q.1 : ℝ) ≤ q.2 ∧ (q.2 : ℝ) < 1}) :
+/-- A pair of rational endpoints as a compact window in the open annulus. -/
+def rationalAnnulusWindow
+    (q : {q : ℚ × ℚ // max (r : ℝ) 0 < (q.1 : ℝ) ∧ (q.1 : ℝ) ≤ q.2 ∧ (q.2 : ℝ) < 1}) :
     AnnulusWindow r :=
-  ⟨q.val.1, q.val.2, (le_max_right r 0).trans_lt q.property.1,
-    (le_max_left r 0).trans_lt q.property.1, q.property.2.1, q.property.2.2⟩
+  ⟨⟨⟨q.val.1, q.property.1, q.property.2.1.trans_lt q.property.2.2⟩,
+    ⟨q.val.2, q.property.1.trans_le q.property.2.1, q.property.2.2⟩⟩, q.property.2.1⟩
 
 private theorem rationalAnnulusWindow_cofinal (w : AnnulusWindow r) :
-    ∃ q, (rationalAnnulusWindow (r := r) q).lower ≤ w.lower ∧
-      w.upper ≤ (rationalAnnulusWindow q).upper := by
-  obtain ⟨a, ha, haw⟩ := exists_rat_btwn (max_lt w.inner_lt w.lower_pos)
-  obtain ⟨b, hwb, hb⟩ := exists_rat_btwn w.upper_lt_one
-  exact ⟨⟨(a, b), ha, haw.le.trans (w.lower_le_upper.trans hwb.le), hb⟩, haw.le, hwb.le⟩
+    ∃ q, rationalAnnulusWindow (r := r) q ≥ w := by
+  obtain ⟨a, ha, haw⟩ := exists_rat_btwn w.fst.property.1
+  obtain ⟨b, hwb, hb⟩ := exists_rat_btwn w.snd.property.2
+  have hw : (w.fst : ℝ) ≤ (w.snd : ℝ) := w.fst_le_snd
+  exact ⟨⟨(a, b), ha, haw.le.trans (hw.trans hwb.le), hb⟩, haw.le, hwb.le⟩
 
-/-- Rational compact windows suffice to generate the uniformity of an open annulus. -/
+/-- Compact windows with rational endpoints induce the uniformity of the open annulus. -/
+theorem isUniformInducing_restrictFamily_rational :
+    IsUniformInducing
+      (fun (f : OpenAnnulusRing R r) q ↦ restrictFamily f (rationalAnnulusWindow q)) :=
+  isUniformInducing_restrictFamily_of_cofinal rationalAnnulusWindow_cofinal
+
 instance : (𝓤 (OpenAnnulusRing R r)).IsCountablyGenerated := by
-  rw [← (isUniformInducing_restrictFamily_of_cofinal (R := R)
-    (σ := rationalAnnulusWindow) rationalAnnulusWindow_cofinal).comap_uniformity]
+  rw [← (isUniformInducing_restrictFamily_rational (R := R) (r := r)).comap_uniformity]
   exact Filter.comap.isCountablyGenerated _ _
 
 instance : NonarchimedeanRing (OpenAnnulusRing R r) := by
-  let (w : AnnulusWindow r) : NonarchimedeanRing (ClosedAnnulusRing R w.lower w.upper) :=
+  let (w : AnnulusWindow r) : NonarchimedeanRing (ClosedAnnulusRing R w.fst w.snd) :=
     IsUltrametricDist.nonarchimedeanRing
   have h : NonarchimedeanAddGroup (OpenAnnulusRing R r) :=
     TauCeti.nonarchimedeanAddGroup_induced (restrictFamily (R := R) (r := r))
@@ -417,92 +458,131 @@ theorem dense_finite_support :
   simp [hn']
 
 /-- Compact-window restriction embeds the open chart into the product of compact-window algebras. -/
-theorem isUniformEmbedding_restrictFamily [Fact (r < 1)] :
+theorem isUniformEmbedding_restrictFamily :
     IsUniformEmbedding (restrictFamily (R := R) (r := r)) := by
   obtain ⟨w⟩ := (inferInstance : Nonempty (AnnulusWindow r))
-  exact ⟨isUniformInducing_restrictFamily, fun _ _ h ↦
-    restrictToClosedAnnulus_injective w.inner_lt w.lower_le_upper w.upper_lt_one (congrFun h w)⟩
+  refine ⟨isUniformInducing_restrictFamily, fun _ _ h ↦
+    restrictToClosedAnnulus_injective w.inner_lt w.fst_le_snd w.snd.property.2 ?_⟩
+  simpa only [restrictFamily_apply] using congrFun h w
 
-instance [Fact (r < 1)] : T2Space (OpenAnnulusRing R r) :=
+instance : T2Space (OpenAnnulusRing R r) :=
   isUniformEmbedding_restrictFamily.isEmbedding.t2Space
 
 private theorem mem_range_restrictFamily_iff_coeff
-    {g : (w : AnnulusWindow r) → ClosedAnnulusRing R w.lower w.upper} :
+    {g : (w : AnnulusWindow r) → ClosedAnnulusRing R w.fst w.snd} :
     g ∈ Set.range (restrictFamily (R := R) (r := r)) ↔
       ∀ v w : AnnulusWindow r, ((g v : ℤ → R)) = (g w : ℤ → R) := by
   constructor
   · rintro ⟨f, rfl⟩ v w
     simp
   · intro hg
-    rcases lt_or_ge r 1 with hr | hr
-    · have : Fact (r < 1) := ⟨hr⟩
-      obtain ⟨w₀⟩ := (inferInstance : Nonempty (AnnulusWindow r))
-      let a : ℤ → R := g w₀
-      have ha : a ∈ annularCoeff R r := by
-        refine mem_annularCoeff.mpr fun ρ hρ hrρ hρ₁ ↦ ?_
-        let w : AnnulusWindow r := ⟨ρ, ρ, hρ, hrρ, le_rfl, hρ₁⟩
-        simpa only [a, hg w₀ w] using (mem_closedAnnulusCoeff.mp (g w).coeff_mem).1
-      let f : RobbaRing R := ⟨a, annularCoeff_le_robbaCoeff hr ha⟩
-      refine ⟨⟨⟨f, mem_annulus.mpr ha⟩⟩, funext fun w ↦ ClosedAnnulusRing.ext fun n ↦ ?_⟩
-      rw [restrictFamily_apply, coe_restrictToClosedAnnulus]
-      exact congrFun (hg w₀ w) n
-    · refine ⟨0, funext fun w ↦ ?_⟩
-      exact False.elim ((w.inner_lt.trans_le w.lower_le_upper).trans w.upper_lt_one |>.not_ge hr)
+    obtain ⟨w₀⟩ := (inferInstance : Nonempty (AnnulusWindow r))
+    let a : ℤ → R := g w₀
+    have ha : a ∈ annularCoeff R r := by
+      refine mem_annularCoeff.mpr fun ρ hρ hrρ hρ₁ ↦ ?_
+      let w : AnnulusWindow r := NonemptyInterval.pure ⟨ρ, max_lt hrρ hρ, hρ₁⟩
+      change LaurentConvergesAt ρ (g w₀ : ℤ → R)
+      rw [hg w₀ w]
+      exact (mem_closedAnnulusCoeff.mp (g w).coeff_mem).1
+    refine ⟨ofCoeffs a ha, funext fun w ↦ ClosedAnnulusRing.ext fun n ↦ ?_⟩
+    rw [restrictFamily_apply, coe_restrictToClosedAnnulus, coe_ofCoeffs]
+    exact congrFun (hg w₀ w) n
 
 /-- The image in the product consists exactly of families compatible with restriction. -/
 theorem mem_range_restrictFamily
-    {g : (w : AnnulusWindow r) → ClosedAnnulusRing R w.lower w.upper} :
+    {g : (w : AnnulusWindow r) → ClosedAnnulusRing R w.fst w.snd} :
     g ∈ Set.range (restrictFamily (R := R) (r := r)) ↔
-      ∀ v w : AnnulusWindow r, ∀ (hl : v.lower ≤ w.lower) (hu : w.upper ≤ v.upper),
-        (g v).restrict hl w.lower_le_upper hu = g w := by
+      ∀ v w : AnnulusWindow r, ∀ h : w ≤ v,
+        (g v).restrict (NonemptyInterval.le_def.mp h).1 w.fst_le_snd
+          (NonemptyInterval.le_def.mp h).2 = g w := by
   rw [mem_range_restrictFamily_iff_coeff]
-  refine ⟨fun h v w hl hu ↦ ClosedAnnulusRing.ext fun n ↦ ?_, fun h v w ↦ ?_⟩
+  refine ⟨fun h v w hvw ↦ ClosedAnnulusRing.ext fun n ↦ ?_, fun h v w ↦ ?_⟩
   · rw [ClosedAnnulusRing.coe_restrict]
     exact congrFun (h v w) n
-  · have hcoeff (u : AnnulusWindow r) (hl : (v.hull w).lower ≤ u.lower)
-        (hu : u.upper ≤ (v.hull w).upper) :
-        (g (v.hull w) : ℤ → R) = (g u : ℤ → R) :=
-      (ClosedAnnulusRing.coe_restrict hl u.lower_le_upper hu (g (v.hull w))).symm.trans
-        (congrArg (fun x : ClosedAnnulusRing R u.lower u.upper ↦ (x : ℤ → R))
-          (h (v.hull w) u hl hu))
-    exact (hcoeff v (min_le_left _ _) (le_max_left _ _)).symm.trans
-      (hcoeff w (min_le_right _ _) (le_max_right _ _))
+  · have hcoeff (u t : AnnulusWindow r) (hut : u ≤ t) :
+        (g t : ℤ → R) = (g u : ℤ → R) := by
+      simpa only [ClosedAnnulusRing.coe_restrict] using
+        congrArg (fun x : ClosedAnnulusRing R u.fst u.snd ↦ (x : ℤ → R)) (h t u hut)
+    exact (hcoeff v (v ⊔ w) le_sup_left).symm.trans (hcoeff w (v ⊔ w) le_sup_right)
 
 /-- The compact-window image is a closed subspace of the product. -/
 theorem isClosed_range_restrictFamily :
     IsClosed (Set.range (restrictFamily (R := R) (r := r))) := by
-  have hr : Set.range (restrictFamily (R := R) (r := r)) =
-      {g | ∀ (v w : AnnulusWindow r) (n : ℤ), (g v : ℤ → R) n = (g w : ℤ → R) n} := by
-    ext g
-    exact mem_range_restrictFamily_iff_coeff.trans ⟨fun h v w n ↦ congrFun (h v w) n,
-      fun h v w ↦ funext (h v w)⟩
-  rw [hr]
+  rw [show Set.range (restrictFamily (R := R) (r := r)) =
+      {g | ∀ v w : AnnulusWindow r, (g v : ℤ → R) = (g w : ℤ → R)} from
+    Set.ext fun _ ↦ mem_range_restrictFamily_iff_coeff]
   simp only [Set.ofPred_forall]
-  refine isClosed_iInter fun v ↦ isClosed_iInter fun w ↦ isClosed_iInter fun n ↦ ?_
-  exact isClosed_eq ((ClosedAnnulusRing.uniformContinuous_coeff n).continuous.comp
-    (continuous_apply v)) ((ClosedAnnulusRing.uniformContinuous_coeff n).continuous.comp
-    (continuous_apply w))
+  have hc (w : AnnulusWindow r) :
+      Continuous (fun g : (v : AnnulusWindow r) → ClosedAnnulusRing R v.fst v.snd ↦
+        (g w : ℤ → R)) :=
+    continuous_pi fun n ↦ (ClosedAnnulusRing.uniformContinuous_coeff n).continuous.comp
+      (continuous_apply w)
+  exact isClosed_iInter fun v ↦ isClosed_iInter fun w ↦ isClosed_eq (hc v) (hc w)
 
 instance : CompleteSpace (OpenAnnulusRing R r) :=
   isUniformInducing_restrictFamily.completeSpace isClosed_range_restrictFamily.isComplete
 
-/-- The projective-limit realization is a closed embedding. -/
-theorem isClosedEmbedding_restrictFamily [Fact (r < 1)] :
-    IsClosedEmbedding (restrictFamily (R := R) (r := r)) :=
-  ⟨isUniformEmbedding_restrictFamily.isEmbedding, isClosed_range_restrictFamily⟩
+/-- The Laurent-polynomial inclusion is obtained from the compatible compact-window inclusions. -/
+noncomputable def ofLaurentPolynomial : LaurentPolynomial R →ₐ[R] OpenAnnulusRing R r :=
+  (AlgEquiv.ofInjective _ isUniformEmbedding_restrictFamily.injective).symm.toAlgHom.comp
+    ((AlgHom.pi fun w : AnnulusWindow r ↦
+      ClosedAnnulusRing.ofLaurentPolynomial (R := R) (r := w.fst) (s := w.snd)).codRestrict
+      restrictFamily.range fun p ↦ by
+        apply (AlgHom.mem_range restrictFamily).mpr
+        exact mem_range_restrictFamily_iff_coeff.mpr fun v w ↦ by
+          simp only [AlgHom.pi_apply, ClosedAnnulusRing.coe_ofLaurentPolynomial])
+
+/-- The Laurent-polynomial inclusion preserves the coefficient family. -/
+@[simp]
+theorem coe_ofLaurentPolynomial (p : LaurentPolynomial R) :
+    (ofLaurentPolynomial (r := r) p : ℤ → R) = p.coeff := by
+  obtain ⟨w⟩ := (inferInstance : Nonempty (AnnulusWindow r))
+  have h : restrictFamily (ofLaurentPolynomial (r := r) p) w =
+      ClosedAnnulusRing.ofLaurentPolynomial p := by
+    unfold ofLaurentPolynomial
+    rw [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, ← AlgEquiv.ofInjective_apply
+      restrictFamily isUniformEmbedding_restrictFamily.injective, AlgEquiv.apply_symm_apply,
+      AlgHom.coe_codRestrict, AlgHom.pi_apply]
+  simpa only [restrictFamily_apply, coe_restrictToClosedAnnulus,
+    ClosedAnnulusRing.coe_ofLaurentPolynomial] using
+    congrArg (fun f : ClosedAnnulusRing R w.fst w.snd ↦ (f : ℤ → R)) h
+
+/-- Laurent polynomials have dense image in the compact-window topology. -/
+theorem denseRange_ofLaurentPolynomial :
+    DenseRange (ofLaurentPolynomial (R := R) (r := r)) :=
+  dense_finite_support.mono fun f hf ↦
+    ⟨AddMonoidAlgebra.ofCoeff (Finsupp.ofSupportFinite _ hf), ext fun n ↦ by
+      rw [coe_ofLaurentPolynomial, AddMonoidAlgebra.coeff_ofCoeff, Finsupp.ofSupportFinite_coe]⟩
+
+/-- The compact restriction of a Laurent polynomial is its closed-annulus inclusion. -/
+@[simp]
+theorem restrictToClosedAnnulus_ofLaurentPolynomial {α β : ℝ} [Fact (0 < α)] [Fact (0 < β)]
+    (hrα : (r : ℝ) < α) (hαβ : α ≤ β) (hβ₁ : β < 1) (p : LaurentPolynomial R) :
+    restrictToClosedAnnulus hrα hαβ hβ₁ (ofLaurentPolynomial p) =
+      ClosedAnnulusRing.ofLaurentPolynomial p := by
+  ext n
+  simp
+
+/-- Open-chart restriction commutes with the Laurent-polynomial inclusion. -/
+@[simp]
+theorem restrict_ofLaurentPolynomial {s : Set.Iio (1 : ℝ)} (hrs : r ≤ s)
+    (p : LaurentPolynomial R) :
+    restrict hrs (ofLaurentPolynomial p) = ofLaurentPolynomial p := by
+  ext n
+  simp
 
 /-- Each Laurent coefficient is uniformly continuous in the compact-window uniformity. -/
-theorem uniformContinuous_coeff [Fact (r < 1)] (n : ℤ) :
+theorem uniformContinuous_coeff (n : ℤ) :
     UniformContinuous (fun f : OpenAnnulusRing R r ↦ (f : ℤ → R) n) := by
   obtain ⟨w⟩ := (inferInstance : Nonempty (AnnulusWindow r))
-  have hc := (ClosedAnnulusRing.uniformContinuous_coeff (R := R) (r := w.lower)
-    (s := w.upper) n).comp (uniformContinuous_restrictToClosedAnnulus (R := R)
-      w.inner_lt w.lower_le_upper w.upper_lt_one)
-  have heq : (fun g : ClosedAnnulusRing R w.lower w.upper ↦ (g : ℤ → R) n) ∘
-      restrictToClosedAnnulus w.inner_lt w.lower_le_upper w.upper_lt_one =
+  have hc := (ClosedAnnulusRing.uniformContinuous_coeff (R := R) (r := w.fst)
+    (s := w.snd) n).comp (uniformContinuous_restrictToClosedAnnulus (R := R)
+      w.inner_lt w.fst_le_snd w.snd.property.2)
+  have heq : (fun g : ClosedAnnulusRing R w.fst w.snd ↦ (g : ℤ → R) n) ∘
+      restrictToClosedAnnulus w.inner_lt w.fst_le_snd w.snd.property.2 =
       (fun f : OpenAnnulusRing R r ↦ (f : ℤ → R) n) :=
-    funext fun f ↦ congrFun (coe_restrictToClosedAnnulus w.inner_lt w.lower_le_upper
-      w.upper_lt_one f) n
+    funext fun f ↦ congrFun (coe_restrictToClosedAnnulus w.inner_lt w.fst_le_snd
+      w.snd.property.2 f) n
   exact heq ▸ hc
 
 section Seminorms
@@ -511,26 +591,33 @@ variable {K : Type*} [NormedField K] [IsUltrametricDist K] [CompleteSpace K]
 
 /-- The compact-window Gauss seminorm is the larger of the two endpoint Gauss norms. -/
 noncomputable def windowSeminorm (w : AnnulusWindow r) : Seminorm K (OpenAnnulusRing K r) :=
-  (normSeminorm K (ClosedAnnulusRing K w.lower w.upper)).comp
-    ((restrictToClosedAnnulus w.inner_lt w.lower_le_upper w.upper_lt_one).toLinearMap)
+  (normSeminorm K (ClosedAnnulusRing K w.fst w.snd)).comp
+    ((restrictToClosedAnnulus w.inner_lt w.fst_le_snd w.snd.property.2).toLinearMap)
 
 /-- The window seminorm is the norm of the restricted series. -/
 theorem windowSeminorm_eq_norm (w : AnnulusWindow r) (f : OpenAnnulusRing K r) :
-    windowSeminorm w f = ‖restrictToClosedAnnulus w.inner_lt w.lower_le_upper w.upper_lt_one f‖ :=
-  (rfl)
+    windowSeminorm w f = ‖restrictToClosedAnnulus w.inner_lt w.fst_le_snd w.snd.property.2 f‖ := by
+  rw [windowSeminorm, Seminorm.comp_apply, coe_normSeminorm, AlgHom.toLinearMap_apply]
 
 /-- The window seminorm is the maximum of the two endpoint Gauss norms. -/
 theorem windowSeminorm_apply (w : AnnulusWindow r) (f : OpenAnnulusRing K r) :
     windowSeminorm w f =
-      max (laurentGaussNorm w.lower (f : ℤ → K))
-        (laurentGaussNorm w.upper (f : ℤ → K)) := by
+      max (laurentGaussNorm w.fst (f : ℤ → K))
+        (laurentGaussNorm w.snd (f : ℤ → K)) := by
   rw [windowSeminorm_eq_norm, ClosedAnnulusRing.norm_def, coe_restrictToClosedAnnulus]
 
 /-- The window seminorm of a Laurent monomial uses the larger of its two endpoint weights. -/
+@[simp]
 theorem windowSeminorm_monomial (w : AnnulusWindow r) (n : ℤ) (c : K) :
     windowSeminorm w (monomial n c) =
-      max (‖c‖ * w.lower ^ n) (‖c‖ * w.upper ^ n) := by
+      max (‖c‖ * (w.fst : ℝ) ^ n) (‖c‖ * (w.snd : ℝ) ^ n) := by
   rw [windowSeminorm_eq_norm, restrictToClosedAnnulus_monomial, ClosedAnnulusRing.norm_monomial]
+
+/-- A constant series has window seminorm equal to the norm of its coefficient. -/
+@[simp]
+theorem windowSeminorm_algebraMap (w : AnnulusWindow r) (c : K) :
+    windowSeminorm w (algebraMap K (OpenAnnulusRing K r) c) = ‖c‖ := by
+  rw [windowSeminorm_eq_norm, AlgHom.commutes, ClosedAnnulusRing.norm_algebraMap]
 
 /-- Compact-window Gauss seminorms are submultiplicative. -/
 theorem windowSeminorm_mul_le (w : AnnulusWindow r) (f g : OpenAnnulusRing K r) :
@@ -542,8 +629,8 @@ theorem windowSeminorm_mul_le (w : AnnulusWindow r) (f g : OpenAnnulusRing K r) 
 theorem isNonarchimedean_windowSeminorm (w : AnnulusWindow r) :
     IsNonarchimedean (windowSeminorm (K := K) w) := by
   intro f g
-  let φ : OpenAnnulusRing K r →ₐ[K] ClosedAnnulusRing K w.lower w.upper :=
-    restrictToClosedAnnulus w.inner_lt w.lower_le_upper w.upper_lt_one
+  let φ : OpenAnnulusRing K r →ₐ[K] ClosedAnnulusRing K w.fst w.snd :=
+    restrictToClosedAnnulus w.inner_lt w.fst_le_snd w.snd.property.2
   simp only [windowSeminorm_eq_norm]
   calc
     ‖φ (f + g)‖ = ‖φ f + φ g‖ := congrArg (‖·‖) (φ.toAddMonoidHom.map_add f g)
@@ -555,19 +642,13 @@ theorem withSeminorms_windowSeminorm :
   have hp := isUniformInducing_restrictFamily.isInducing.withSeminorms
     (f := (restrictFamily (R := K) (r := r)).toLinearMap)
     (withSeminorms_pi fun w : AnnulusWindow r ↦
-      norm_withSeminorms K (ClosedAnnulusRing K w.lower w.upper))
-  rw [SeminormFamily.withSeminorms_iff_nhds_eq_iInf] at hp ⊢
-  rw [hp, iInf_sigma]
-  refine iInf_congr fun w ↦ ?_
-  simp only [SeminormFamily.comp_apply, SeminormFamily.sigma, iInf_const]
-  have hw : ((normSeminorm K (ClosedAnnulusRing K w.lower w.upper)).comp
-      (LinearMap.proj w)).comp (restrictFamily (R := K) (r := r)).toLinearMap =
-        windowSeminorm w := by
-    ext f
-    rw [Seminorm.comp_apply, Seminorm.comp_apply, LinearMap.proj_apply, AlgHom.toLinearMap_apply,
-      restrictFamily_apply, windowSeminorm_eq_norm]
-    rfl
-  rw [hw]
+      norm_withSeminorms K (ClosedAnnulusRing K w.fst w.snd))
+  convert hp.congr_equiv (Equiv.sigmaUnique (AnnulusWindow r) (fun _ ↦ Unit)).symm using 1
+  funext w
+  ext f
+  simp only [Function.comp_apply, Equiv.sigmaUnique_symm_apply, SeminormFamily.comp_apply,
+    SeminormFamily.sigma, Seminorm.comp_apply, LinearMap.proj_apply, AlgHom.toLinearMap_apply,
+    restrictFamily_apply, windowSeminorm_eq_norm, coe_normSeminorm]
 
 end Seminorms
 
