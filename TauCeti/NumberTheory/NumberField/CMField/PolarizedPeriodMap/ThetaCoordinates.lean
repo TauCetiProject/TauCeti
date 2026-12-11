@@ -271,6 +271,7 @@ theorem thetaCoord_def (ϑ : V → ℂ) (t : D.dualTorsion) :
   (rfl)
 
 /-- The theta coordinates are linear in `ϑ`: `θ_t (c ϑ) = c θ_t (ϑ)`. -/
+@[simp]
 theorem thetaCoord_smul (c : ℂ) (ϑ : V → ℂ) (t : D.dualTorsion) :
     x.thetaCoord (c • ϑ) t = c • x.thetaCoord ϑ t := by
   simp only [thetaCoord_def, map_smul]

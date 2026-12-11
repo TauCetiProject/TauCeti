@@ -38,8 +38,6 @@ constant coefficient is `1`; so it is not identically zero.
 ## Main declarations
 
 * `TauCeti.AppellHumbertData.poincareSeries`: the Poincaré series `P_ξ`.
-* `TauCeti.AppellHumbertData.tsum_factor_inv_mul_add`: the translation law of a series
-  `∑_l e_l (z)⁻¹ h (z + l)` of translates, for any function `h`.
 * `TauCeti.AppellHumbertData.poincareSeries_mem_thetaSpace`: `P_ξ` is a theta function.
 * `TauCeti.AppellHumbertData.IsPositive.exists_norm_semichar_inv_mul_exp_le`: a Gaussian bound
   for the terms of the Poincaré series deformed by a real linear map `Q` close to the
@@ -107,21 +105,6 @@ theorem factor_inv_mul_exp_eq (ξ : V →L[ℂ] ℂ) (y : V) (l : L) :
   simp only [map_add, _root_.add_apply, hermitianPart_apply,
     D.complexBilinearPart_comm y (l : V)]
   ring
-
-/-- **Translation law of a series of translates.** For any function `h`, the series
-`∑_{m ∈ L} e_m (z)⁻¹ h (z + m)` satisfies the translation law of a theta function,
-`∑_m e_m (z + l)⁻¹ h (z + l + m) = e_l (z) ∑_m e_m (z)⁻¹ h (z + m)` for `l ∈ L`, by the cocycle law;
-no convergence is needed. -/
-theorem tsum_factor_inv_mul_add (h : V → ℂ) (z : V) (l : L) :
-    ∑' m : L, (D.factor m (z + l))⁻¹ * h (z + l + m) =
-      D.factor l z * ∑' m : L, (D.factor m z)⁻¹ * h (z + m) := by
-  have key (m : L) : (D.factor m (z + l))⁻¹ * h (z + l + m) =
-      D.factor l z * ((D.factor (m + l) z)⁻¹ * h (z + ↑(m + l))) := by
-    rw [D.factor_cocycle m l z, Submodule.coe_add, add_comm (m : V) l, ← add_assoc]
-    field_simp [D.factor_ne_zero]
-  simp only [key, tsum_mul_left]
-  congr 1
-  exact (Equiv.addRight l).tsum_eq fun m ↦ (D.factor m z)⁻¹ * h (z + m)
 
 /-- Translation law for the Poincaré series: `P_ξ (y + l) = e_l (y) P_ξ (y)` for `l ∈ L`,
 without positivity, finite-dimensionality, or discreteness assumptions. -/
