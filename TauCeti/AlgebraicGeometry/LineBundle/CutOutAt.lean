@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.LineBundle.HomogeneousCoordinates
+public import TauCeti.AlgebraicGeometry.Scheme.SectionValue
 public import TauCeti.RingTheory.MvPolynomial.CutOut
 
 /-!
@@ -15,16 +16,15 @@ Let `Z ⊆ K ^ J` be a set of vectors over a field `K`, with its ideal `TauCeti.
 the chart `c ∈ J`. Let `X` be a scheme with linear systems: line bundles `L a` with global sections
 `s a j`, `j ∈ J`, and let `t` be a `K`-point of `X`. The ideals of `Z` are *cut out at `t` by the
 linear systems*, with ranks `n` up to `i` in the degrees `r ^ j`
-(`AlgebraicGeometry.Scheme.Hom.IsCutOutAt`), if for every choice of homogeneous coordinates
-`w a` of `t` for the sections `s a` and of charts `l a` containing `t` (that is, with
-`w a (l a) ≠ 0`), and for every chart `c`, the ideal of `Z` in the chart `c` is cut out
-(`TauCeti.IsCutOut`) in that chart by the affine coordinates `w a / w a (l a)` of the linear
-systems at `t`. Homogeneous coordinates at a point with values in a field exist and are unique up
-to a unit, which does not change the affine coordinates, so one choice suffices.
+(`AlgebraicGeometry.Scheme.Hom.IsCutOutAt`), if `t` is not a base point of any `L a`, and for
+every choice of homogeneous coordinates `w a` of `t` for the sections `s a`, of charts `l a`
+containing `t` (that is, with `w a (l a) ≠ 0`), and of a chart `c`, the ideal of `Z` in the chart
+`c` is cut out (`TauCeti.IsCutOut`) in that chart by the affine coordinates `w a / w a (l a)` of
+the linear systems at `t`. Homogeneous coordinates at a point with values in a field exist and
+are unique up to a unit, which does not change the affine coordinates, so one choice suffices.
 
 ## Main definitions and results
 
-* `AlgebraicGeometry.Scheme.ΓSpecEval`: global functions on `Spec R` as elements of `R`.
 * `AlgebraicGeometry.Scheme.Hom.IsCutOutAt`: the ideals of a set are cut out at a point by linear
   systems.
 * `AlgebraicGeometry.Scheme.Hom.isCutOutAt_iff`,
@@ -52,27 +52,25 @@ open CategoryTheory MvPolynomial TauCeti TauCeti.AlgebraicGeometry
 
 universe u
 
-namespace AlgebraicGeometry.Scheme
-
-/-- The global functions on `Spec R` read as elements of `R`, through `Scheme.ΓSpecIso`. -/
-abbrev ΓSpecEval (R : Type u) [CommRing R] : Γ(Spec (.of R), ⊤) →+* R :=
-  (Scheme.ΓSpecIso (.of R)).hom.hom
-
-namespace Hom
+namespace AlgebraicGeometry.Scheme.Hom
 
 variable {X : Scheme.{u}} {K : Type u} [Field K] {ι J : Type*}
 
 /-- The ideals of `Z ⊆ K ^ J` are *cut out at the `K`-point `t` by the linear systems* `(L a, s a)`,
-with ranks `n` up to `i` in the degrees `r ^ j`: for all homogeneous coordinates `w a` of `t` for
-the sections `s a`, all charts `l a` containing `t` (`w a (l a) ≠ 0`) and every chart `c`, the
-ideal of `Z` in the chart `c` is cut out in the chart `c` by the affine coordinates
-`w a / w a (l a)` of the linear systems at `t`, with ranks `n` up to `i`. -/
+with ranks `n` up to `i` in the degrees `r ^ j`: `t` is not a base point of any of them (for
+homogeneous coordinates `w a` of `t` for the sections `s a`, some chart `l a` has
+`w a (l a) ≠ 0`), and for all homogeneous coordinates `w a`, all charts `l a` containing `t` and
+every chart `c`, the ideal of `Z` in the chart `c` is cut out in the chart `c` by the affine
+coordinates `w a / w a (l a)` of the linear systems at `t`, with ranks `n` up to `i`. -/
 def IsCutOutAt (r i : ℕ) (n : ℕ → ℕ) (L : ι → InvertibleSheaf X) (s : ∀ a, J → Γ((L a).obj, ⊤))
     (t : Spec (.of K) ⟶ X) (Z : Set (J → K)) : Prop :=
+  (∀ w : ι → J → Γ(Spec (.of K), ⊤), (∀ a, t.IsHomogeneousCoordinates (L a).obj (s a) (w a)) →
+    ∃ l : ι → J, ∀ a, (ΓSpecIso (.of K)).hom (w a (l a)) ≠ 0) ∧
   ∀ (w : ι → J → Γ(Spec (.of K), ⊤)) (l : ι → J),
     (∀ a, t.IsHomogeneousCoordinates (L a).obj (s a) (w a)) →
-    (∀ a, ΓSpecEval K (w a (l a)) ≠ 0) →
-    ∀ c, IsCutOut r i n c (fun a j ↦ ΓSpecEval K (w a j) / ΓSpecEval K (w a (l a)))
+    (∀ a, (ΓSpecIso (.of K)).hom (w a (l a)) ≠ 0) →
+    ∀ c, IsCutOut r i n c
+      (fun a j ↦ (ΓSpecIso (.of K)).hom (w a j) / (ΓSpecIso (.of K)).hom (w a (l a)))
       (chartIdeal Z c)
 
 variable {r i : ℕ} {n : ℕ → ℕ} {L : ι → InvertibleSheaf X} {s : ∀ a, J → Γ((L a).obj, ⊤)}
@@ -80,56 +78,66 @@ variable {r i : ℕ} {n : ℕ → ℕ} {L : ι → InvertibleSheaf X} {s : ∀ a
 
 /-- To check that the ideals of `Z` are cut out at `t` by linear systems, it suffices to use one
 choice `w` of homogeneous coordinates of `t`: the others are unit multiples of it, with the same
-affine coordinates. -/
+charts and the same affine coordinates. -/
 theorem isCutOutAt_iff {w : ι → J → Γ(Spec (.of K), ⊤)}
     (hw : ∀ a, t.IsHomogeneousCoordinates (L a).obj (s a) (w a)) :
-    t.IsCutOutAt r i n L s Z ↔ ∀ l : ι → J, (∀ a, ΓSpecEval K (w a (l a)) ≠ 0) →
-      ∀ c, IsCutOut r i n c (fun a j ↦ ΓSpecEval K (w a j) / ΓSpecEval K (w a (l a)))
+    t.IsCutOutAt r i n L s Z ↔ (∃ l : ι → J, ∀ a, (ΓSpecIso (.of K)).hom (w a (l a)) ≠ 0) ∧
+      ∀ l : ι → J, (∀ a, (ΓSpecIso (.of K)).hom (w a (l a)) ≠ 0) → ∀ c, IsCutOut r i n c
+        (fun a j ↦ (ΓSpecIso (.of K)).hom (w a j) / (ΓSpecIso (.of K)).hom (w a (l a)))
         (chartIdeal Z c) := by
-  refine ⟨fun h l hl c ↦ h w l hw hl c, fun h w' l hw' hl' c ↦ ?_⟩
-  choose u hu using fun a ↦ (hw a).exists_units_eq_mul (hw' a)
-  have hu0 (a : ι) : ΓSpecEval K (u a : Γ(Spec (.of K), ⊤)) ≠ 0 := ((u a).isUnit.map _).ne_zero
-  have hl (a : ι) : ΓSpecEval K (w a (l a)) ≠ 0 := by
-    have := hl' a
-    rw [hu, map_mul] at this
-    exact right_ne_zero_of_mul this
-  have heq : (fun a j ↦ ΓSpecEval K (w' a j) / ΓSpecEval K (w' a (l a))) =
-      fun a j ↦ ΓSpecEval K (w a j) / ΓSpecEval K (w a (l a)) := by
-    funext a j
-    rw [hu, hu, map_mul, map_mul, mul_div_mul_left _ _ (hu0 a)]
-  rw [heq]
-  exact h l hl c
+  set ev := (ΓSpecIso (.of K)).hom
+  have hrel (w' : ι → J → Γ(Spec (.of K), ⊤))
+      (hw' : ∀ a, t.IsHomogeneousCoordinates (L a).obj (s a) (w' a)) :
+      ∃ e : ι → K, (∀ a, e a ≠ 0) ∧ ∀ a j, ev (w' a j) = e a * ev (w a j) := by
+    choose u hu using fun a ↦ (hw a).exists_units_eq_mul (hw' a)
+    exact ⟨fun a ↦ ev (u a), fun a ↦ ((u a).isUnit.map ev.hom).ne_zero,
+      fun a j ↦ by rw [hu, map_mul]⟩
+  refine ⟨fun h ↦ ⟨h.1 w hw, fun l hl c ↦ h.2 w l hw hl c⟩,
+    fun h ↦ ⟨fun w' hw' ↦ ?_, fun w' l hw' hl' c ↦ ?_⟩⟩
+  · obtain ⟨e, he, hwe⟩ := hrel w' hw'
+    obtain ⟨l, hl⟩ := h.1
+    exact ⟨l, fun a ↦ by rw [hwe]; exact mul_ne_zero (he a) (hl a)⟩
+  · obtain ⟨e, he, hwe⟩ := hrel w' hw'
+    have hl (a : ι) : ev (w a (l a)) ≠ 0 := by
+      have := hl' a
+      rw [hwe] at this
+      exact right_ne_zero_of_mul this
+    have heq : (fun a j ↦ ev (w' a j) / ev (w' a (l a))) =
+        fun a j ↦ ev (w a j) / ev (w a (l a)) := by
+      funext a j
+      rw [hwe, hwe, mul_div_mul_left _ _ (he a)]
+    rw [heq]
+    exact h.2 l hl c
 
 /-- The ideals of `Z` are cut out at `t` by linear systems iff they are so for some choice of
 homogeneous coordinates of `t`, which exist since `t` has values in a field. -/
 theorem isCutOutAt_iff_exists : t.IsCutOutAt r i n L s Z ↔
     ∃ w : ι → J → Γ(Spec (.of K), ⊤), (∀ a, t.IsHomogeneousCoordinates (L a).obj (s a) (w a)) ∧
-      ∀ l : ι → J, (∀ a, ΓSpecEval K (w a (l a)) ≠ 0) →
-        ∀ c, IsCutOut r i n c (fun a j ↦ ΓSpecEval K (w a j) / ΓSpecEval K (w a (l a)))
+      (∃ l : ι → J, ∀ a, (ΓSpecIso (.of K)).hom (w a (l a)) ≠ 0) ∧
+      ∀ l : ι → J, (∀ a, (ΓSpecIso (.of K)).hom (w a (l a)) ≠ 0) → ∀ c, IsCutOut r i n c
+        (fun a j ↦ (ΓSpecIso (.of K)).hom (w a j) / (ΓSpecIso (.of K)).hom (w a (l a)))
         (chartIdeal Z c) := by
   refine ⟨fun h ↦ ?_, fun ⟨w, hw, h⟩ ↦ (isCutOutAt_iff hw).2 h⟩
   choose w hw using fun a ↦ exists_isHomogeneousCoordinates_of_isLocalRing t (L a) (s a)
   exact ⟨w, hw, (isCutOutAt_iff hw).1 h⟩
 
 /-- **Base change of cut-out ideals.** Let `x` be an `R`-point of `X` with homogeneous coordinates
-`w a` for the sections `s a`, and charts `l a` containing `x` (`w a (l a)` a unit). If the ideals
-of `Z` are cut out at the `K`-point `Spec φ ≫ x` by the linear systems, for a ring map
-`φ : R → K`, then in each chart `c` they are cut out by the images under `φ` of the affine
-coordinates `w a / w a (l a)` of the linear systems at `x`. -/
+`w a` for the sections `s a`, and `φ : R → K` a ring map such that the images under `φ` of the
+coordinates `w a (l a)` are nonzero. If the ideals of `Z` are cut out at the `K`-point
+`Spec φ ≫ x` by the linear systems, then in each chart `c` they are cut out by the images under
+`φ` of the affine coordinates `w a / w a (l a)` of the linear systems at `x`. -/
 theorem IsCutOutAt.isCutOut {R : Type u} [CommRing R] (φ : R →+* K) {x : Spec (.of R) ⟶ X}
     {w : ι → J → Γ(Spec (.of R), ⊤)} (hw : ∀ a, x.IsHomogeneousCoordinates (L a).obj (s a) (w a))
-    {l : ι → J} (hl : ∀ a, IsUnit (w a (l a)))
+    {l : ι → J} (hl : ∀ a, φ ((ΓSpecIso (.of R)).hom (w a (l a))) ≠ 0)
     (h : (Spec.map (CommRingCat.ofHom φ) ≫ x).IsCutOutAt r i n L s Z) (c : J) :
-    IsCutOut r i n c (fun a j ↦ φ (ΓSpecEval R (w a j)) / φ (ΓSpecEval R (w a (l a))))
+    IsCutOut r i n c
+      (fun a j ↦ φ ((ΓSpecIso (.of R)).hom (w a j)) / φ ((ΓSpecIso (.of R)).hom (w a (l a))))
       (chartIdeal Z c) := by
   have key (f : Γ(Spec (.of R), ⊤)) :
-      ΓSpecEval K ((Spec.map (CommRingCat.ofHom φ)).appTop f) = φ (ΓSpecEval R f) :=
-    DFunLike.congr_fun (congrArg CommRingCat.Hom.hom
-      (Scheme.ΓSpecIso_naturality (CommRingCat.ofHom φ))) f
-  have := h _ l (fun a ↦ (hw a).comp _)
-    (fun a ↦ by rw [key]; exact (((hl a).map (ΓSpecEval R)).map φ).ne_zero) c
+      (ΓSpecIso (.of K)).hom ((Spec.map (CommRingCat.ofHom φ)).appTop f) =
+        φ ((ΓSpecIso (.of R)).hom f) := by
+    rw [← sectionValue_top, sectionValue_specMap, CommRingCat.ofHom_apply]
+  have := h.2 _ l (fun a ↦ (hw a).comp _) (fun a ↦ by rw [key]; exact hl a) c
   simpa only [key] using this
 
-end Hom
-
-end AlgebraicGeometry.Scheme
+end AlgebraicGeometry.Scheme.Hom

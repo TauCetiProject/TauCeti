@@ -108,10 +108,11 @@ def chartIdeal (Z : Set (σ → k)) (c : σ) : Ideal (MvPolynomial σ k) :=
 
 /-- A polynomial lies in the ideal of `Z` in the chart `c` iff it vanishes at `v / v c` for every
 `v ∈ Z` with `v c ≠ 0`. -/
+@[simp]
 theorem mem_chartIdeal {Z : Set (σ → k)} {c : σ} {f : MvPolynomial σ k} :
     f ∈ chartIdeal Z c ↔ ∀ v ∈ Z, v c ≠ 0 → eval (fun j ↦ v j / v c) f = 0 := by
-  simp only [chartIdeal, mem_vanishingIdeal_iff, Set.forall_mem_image, Set.mem_sep_iff, and_imp]
-  exact Iff.rfl
+  simp only [chartIdeal, mem_vanishingIdeal_iff, Set.forall_mem_image, Set.mem_sep_iff, and_imp,
+    aeval_eq_eval]
 
 /-- The ideal of a set in the chart `c` contains `X c - 1`. -/
 theorem X_sub_one_mem_chartIdeal {Z : Set (σ → k)} {c : σ} : X c - 1 ∈ chartIdeal Z c :=
