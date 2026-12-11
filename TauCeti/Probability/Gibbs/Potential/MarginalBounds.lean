@@ -58,17 +58,13 @@ public theorem map_restrict_gibbsDistributionWith_le {ω : I → E} {C : ℝ}
     have h := ENNReal.inv_le_inv.2
       (le_partitionFunctionWith_of_hamiltonian_le (ρ := ρ) fun ζ ↦ (abs_le.1 (hH ζ)).2)
     rwa [ENNReal.mul_inv (Or.inl hd) (Or.inl ENNReal.ofReal_ne_top), hdc] at h
-  have hrestrict : D.restrict (π := fun _ ↦ E) ∘ updateFinset ω D = id :=
-    funext fun ζ ↦ restrict_updateFinset ω ζ
-  have hr : Measurable (D.restrict (π := fun _ ↦ E)) := D.measurable_restrict
   have hw : (P.withDensity fun ζ : D → E ↦
       ENNReal.ofReal (Real.exp (-Φ.hamiltonian D (updateFinset ω D ζ)))) ≤ c • P := by
     rw [← withDensity_const]
     refine withDensity_mono (ae_of_all _ fun ζ ↦
       ENNReal.ofReal_le_ofReal (Real.exp_le_exp.2 ?_))
     exact (neg_le_abs _).trans (hH ζ)
-  rw [gibbsDistributionWith_def, Measure.map_smul _ hr.aemeasurable,
-    Measure.map_map hr (measurable_updateFinset (X := fun _ ↦ E)), hrestrict, Measure.map_id]
+  rw [Φ.map_restrict_gibbsDistributionWith ρ D ω]
   refine Measure.le_iff.2 fun A _ ↦ ?_
   rw [_root_.smul_apply, smul_eq_mul]
   have hc : c * c = ENNReal.ofReal (Real.exp (2 * C)) := by

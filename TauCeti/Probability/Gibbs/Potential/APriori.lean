@@ -29,7 +29,9 @@ volume `Λ` and a boundary condition `ω`, write `ζ ω_{Λᶜ}` for the configu
   (`TauCeti.Potential.gibbsDistributionWith`) is the law of `ζ ω_{Λᶜ}` when `ζ` has density
   `exp (-H_Λ(ζ ω_{Λᶜ})) / Z_Λ(ω)` with respect to `ρ^Λ`, that is, the image of Mathlib's
   exponential tilt of `ρ^Λ` by `-H_Λ(ζ ω_{Λᶜ})`
-  (`TauCeti.Potential.gibbsDistributionWith_eq_map_tilted`).
+  (`TauCeti.Potential.gibbsDistributionWith_eq_map_tilted`). The finite-window marginal
+  has the corresponding scaled density with respect to `ρ^Λ`
+  (`TauCeti.Potential.map_restrict_gibbsDistributionWith`).
 
 For an admissible potential on countably many sites and a σ-finite nonzero `ρ`, these laws form
 the Gibbsian specification of `Φ` on the full shift
@@ -152,6 +154,19 @@ theorem gibbsDistributionWith_def (Λ : Finset I) (ω : I → E) :
         ENNReal.ofReal (Real.exp (-Φ.hamiltonian Λ (updateFinset ω Λ ζ)))).map
           (updateFinset ω Λ) :=
   (rfl)
+
+/-- The marginal of the Gibbs distribution on the spins in the window `Λ` is the a priori
+product with the Boltzmann density, scaled by the inverse partition function. -/
+theorem map_restrict_gibbsDistributionWith (Λ : Finset I) (ω : I → E) :
+    (Φ.gibbsDistributionWith ρ Λ ω).map (Λ.restrict (π := fun _ ↦ E)) =
+      (Φ.partitionFunctionWith ρ Λ ω)⁻¹ •
+        ((Measure.pi fun _ : Λ ↦ ρ).withDensity fun ζ ↦
+          ENNReal.ofReal (Real.exp (-Φ.hamiltonian Λ (updateFinset ω Λ ζ)))) := by
+  have hr : Measurable (Λ.restrict (π := fun _ ↦ E)) := Λ.measurable_restrict
+  have hrestrict : Λ.restrict (π := fun _ ↦ E) ∘ updateFinset ω Λ = id :=
+    funext fun ζ ↦ restrict_updateFinset ω ζ
+  rw [gibbsDistributionWith_def, Measure.map_smul _ hr.aemeasurable,
+    Measure.map_map hr (measurable_updateFinset (X := fun _ ↦ E)), hrestrict, Measure.map_id]
 
 /-- The partition function in `Λ` depends on the boundary condition only off `Λ`. -/
 theorem partitionFunctionWith_congr {Λ : Finset I} {ω η : I → E} (h : ∀ i ∉ Λ, ω i = η i) :
