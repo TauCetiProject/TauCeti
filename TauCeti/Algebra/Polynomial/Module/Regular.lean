@@ -33,6 +33,9 @@ Let `f • x = 0` with `x ≠ 0`, let `d` be the degree of `x`, and let `l` be t
 of the support ends at an element `x` killed by every coefficient of `f`, and the top coefficient of
 that `x` is a nonzero element of `M` killed by every coefficient of `f`.
 
+The argument adapts the proof of Mathlib's `Polynomial.eq_zero_of_mul_eq_zero_of_smul` from
+induction on the degree to induction on the size of the support.
+
 ## References
 
 * N. H. McCoy, *Remarks on divisors of zero*, Amer. Math. Monthly **49** (1942), 286–295.

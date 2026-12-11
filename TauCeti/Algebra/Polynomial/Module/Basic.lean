@@ -45,7 +45,8 @@ theorem coeff_smul {S : Type*} [CommSemiring S] [Module S M] (s : S) (x : Polyno
   rfl
 
 /-- If the coefficients of `f` above `l` kill `x` and the coefficients of `x` above `d` vanish, the
-coefficient of `f • x` in degree `l + d` is `f.coeff l • x.coeff d`. -/
+coefficient of `f • x` in degree `l + d` is `f.coeff l • x.coeff d`. The proof follows the
+top-coefficient step in the proof of Mathlib's `Polynomial.eq_zero_of_mul_eq_zero_of_smul`. -/
 theorem coeff_smul_add_of_forall_lt {f : R[X]} {x : PolynomialModule R M} {l d : ℕ}
     (hf : ∀ i, l < i → f.coeff i • x = 0) (hx : ∀ j, d < j → x.coeff j = 0) :
     (f • x).coeff (l + d) = f.coeff l • x.coeff d := by
