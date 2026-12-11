@@ -20,6 +20,11 @@ component base `b.componentBase C`, and transports to the Dynkin diagram of the 
 
 * `RootPairing.Base.coloringComponent`: restriction of a two-colouring to an irreducible component.
 * `RootPairing.Base.coloringFlip`: transport of a two-colouring to the coroot flip.
+
+## Main results
+
+* `RootPairing.Base.weylGroupToPerm_colorClassProd_coloringFlip`: the colour-class products for
+  `c` and `b.coloringFlip c` permute the root indices in the same way.
 -/
 
 public noncomputable section
@@ -79,6 +84,30 @@ theorem coloringFlip_apply (c : (coxeterMatrixOfBase P b).graph.Coloring Bool)
     (i : b.flip.support) :
     b.coloringFlip c i = c (b.flipSupportEquiv i) :=
   (rfl)
+
+variable [P.IsReduced] [P.flip.IsReduced] in
+/-- The colour-class product of the transported colouring `b.coloringFlip c` acts on root indices
+as the colour-class product of `c`: both are products of the reflections in the same simple roots,
+and `P.flip` permutes root indices by the same reflections as `P`. -/
+theorem weylGroupToPerm_colorClassProd_coloringFlip
+    (c : (coxeterMatrixOfBase P b).graph.Coloring Bool) (x : Bool) :
+    P.flip.weylGroupToPerm ((weylCoxeterSystem P.flip b.flip).colorClassProd (b.coloringFlip c) x) =
+      P.weylGroupToPerm ((weylCoxeterSystem P b).colorClassProd c x) := by
+  classical
+  have hset : (Finset.univ.filter fun i : b.flip.support ↦ b.coloringFlip c i = x).map
+      b.flipSupportEquiv.toEmbedding = Finset.univ.filter fun i : b.support ↦ c i = x := by
+    ext i
+    simp [Finset.mem_map_equiv, coloringFlip_apply]
+  rw [CoxeterSystem.colorClassProd_def, CoxeterSystem.colorClassProd_def,
+    Finset.map_noncommProd, Finset.map_noncommProd]
+  simp only [weylCoxeterSystem_simple]
+  rw [Finset.noncommProd_congr (β := Equiv.Perm ι) hset.symm (fun _ _ ↦ rfl)]
+  simp only [Finset.noncommProd, Finset.map_val, Multiset.map_map]
+  congr 1
+  refine Multiset.map_congr rfl fun i _ ↦ ?_
+  ext j
+  simp only [Function.comp_apply, weylGroupToPerm_ofIdx_apply, P.flip_reflectionPerm,
+    Equiv.coe_toEmbedding, coe_flipSupportEquiv_apply]
 
 end Flip
 

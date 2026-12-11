@@ -351,11 +351,6 @@ theorem clusterExchangeGraph_adj_iff {C₁ C₂ : {C : Set b.almostPosRoots // b
       ∃ α ∈ C₁.val, ∃ β ∈ C₂.val, α ≠ β ∧ C₁.val \ {α} = C₂.val \ {β} :=
   Iff.rfl
 
-/-- Removing a point commutes with taking the image under a permutation. -/
-private lemma image_sdiff_singleton {α : Type*} (τ : Equiv.Perm α) (S : Set α) (a : α) :
-    τ '' (S \ {a}) = τ '' S \ {τ a} := by
-  rw [Set.image_sdiff τ.injective, Set.image_singleton]
-
 /-- Each bipartite reflection `τ_x` acts as a graph automorphism of the cluster exchange graph,
 sending a cluster `C` to its image `τ_x '' C`. -/
 def bipartiteAlmostPosReflectionClusterIso [DecidableEq ι]
@@ -371,10 +366,12 @@ def bipartiteAlmostPosReflectionClusterIso [DecidableEq ι]
     constructor
     · rintro ⟨_, ⟨α, hα, rfl⟩, _, ⟨β, hβ, rfl⟩, hne, heq⟩
       refine ⟨α, hα, β, hβ, fun h ↦ hne (congrArg τ h), Set.image_injective.mpr τ.injective ?_⟩
-      rwa [image_sdiff_singleton, image_sdiff_singleton]
+      rwa [Set.image_sdiff τ.injective, Set.image_sdiff τ.injective, Set.image_singleton,
+        Set.image_singleton]
     · rintro ⟨α, hα, β, hβ, hne, heq⟩
       exact ⟨τ α, ⟨α, hα, rfl⟩, τ β, ⟨β, hβ, rfl⟩, τ.injective.ne hne,
-        by rw [← image_sdiff_singleton, ← image_sdiff_singleton, heq]⟩
+        by simpa only [Set.image_sdiff τ.injective, Set.image_singleton] using
+          congrArg (τ '' ·) heq⟩
 
 /-- The automorphism `b.bipartiteAlmostPosReflectionClusterIso c x` sends a cluster to its image
 under `τ_x`. -/
