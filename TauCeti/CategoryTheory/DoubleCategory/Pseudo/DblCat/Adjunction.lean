@@ -45,6 +45,16 @@ def toLooseArrow (adj : Bicategory.Adjunction F G) :
     F.toPrelaxDoubleFunctor.mapLooseArrow ⊣ G.toPrelaxDoubleFunctor.mapLooseArrow :=
   CategoryTheory.Adjunction.ofCat (DblCat.looseArrow.mapAdjunction adj)
 
+/-- The tight adjunction is `Adjunction.ofCat` of the tight-projected bicategorical adjunction. -/
+theorem toTight_def (adj : Bicategory.Adjunction F G) :
+    adj.toTight = CategoryTheory.Adjunction.ofCat (DblCat.tight.mapAdjunction adj) := (rfl)
+
+/-- The loose-arrow adjunction is `Adjunction.ofCat` of the loose-arrow-projected bicategorical
+adjunction. -/
+theorem toLooseArrow_def (adj : Bicategory.Adjunction F G) :
+    adj.toLooseArrow = CategoryTheory.Adjunction.ofCat (DblCat.looseArrow.mapAdjunction adj) :=
+  (rfl)
+
 /-- The unit of the projected tight adjunction is the underlying tight natural transformation of
 the double adjunction's unit. -/
 @[simp]
@@ -98,6 +108,15 @@ theorem toLooseArrow_comp {K : DblCat.{u, v, w, x}} {F' : E ⟶ K} {G' : K ⟶ E
     (adj : Bicategory.Adjunction F G) (adj' : Bicategory.Adjunction F' G') :
     (adj.comp adj').toLooseArrow = adj.toLooseArrow.comp adj'.toLooseArrow :=
   eq_of_heq (DblCat.looseArrow.ofCat_mapAdjunction_comp_heq adj adj')
+
+/-- The loose-arrow projection is injective on specified adjunctions of double categories. -/
+theorem toLooseArrow_injective :
+    Function.Injective (toLooseArrow (F := F) (G := G)) := by
+  intro adj₁ adj₂ h
+  apply DblCat.looseArrow.toPseudofunctor.mapAdjunction_injective
+  have hc := congrArg CategoryTheory.Adjunction.toCat h
+  simp only [toLooseArrow_def] at hc
+  exact hc
 
 end CategoryTheory.Bicategory.Adjunction
 
@@ -191,6 +210,8 @@ structure AdjunctionData (F : D ⟶ E) (G : E ⟶ D) where
 
 namespace AdjunctionData
 
+attribute [simp] unit_tight counit_tight unit_looseArrow counit_looseArrow
+
 /-- All adjunction data are determined by the lifted unit. -/
 @[ext]
 theorem ext {A B : AdjunctionData F G} (hu : A.unit = B.unit) :
@@ -234,7 +255,7 @@ adjunction on tight categories. -/
 @[simp]
 theorem toAdjunction_toTight (A : AdjunctionData F G) : A.toAdjunction.toTight = A.tight := by
   apply CategoryTheory.Adjunction.ext
-  simp [A.unit_tight]
+  simp
 
 /-- The loose-arrow projection of the reconstructed double adjunction recovers the supplied
 ordinary adjunction on loose-arrow categories. -/
@@ -243,29 +264,61 @@ theorem toAdjunction_toLooseArrow (A : AdjunctionData F G) :
     A.toAdjunction.toLooseArrow = A.looseArrow :=
   adjunctionOfLooseArrow_toLooseArrow _ _ _ _ _
 
+/-- Postwhiskering the loose-arrow unit by the source projection equals prewhiskering the
+tight unit by the source projection. -/
+theorem looseArrow_unit_whiskerRight_src (A : AdjunctionData F G) :
+    Functor.whiskerRight A.looseArrow.unit (PseudoDoubleCategory.src D) =
+      Functor.whiskerLeft (PseudoDoubleCategory.src D) A.tight.unit := by
+  rw [← A.unit_looseArrow, ← A.unit_tight]
+  exact PrelaxTightTrans.toLooseArrowNatTrans_whiskerRight_src A.unit.toPrelaxTightTrans
+
+/-- Postwhiskering the loose-arrow unit by the target projection equals prewhiskering the
+tight unit by the target projection. -/
+theorem looseArrow_unit_whiskerRight_tgt (A : AdjunctionData F G) :
+    Functor.whiskerRight A.looseArrow.unit (PseudoDoubleCategory.tgt D) =
+      Functor.whiskerLeft (PseudoDoubleCategory.tgt D) A.tight.unit := by
+  rw [← A.unit_looseArrow, ← A.unit_tight]
+  exact PrelaxTightTrans.toLooseArrowNatTrans_whiskerRight_tgt A.unit.toPrelaxTightTrans
+
+/-- Postwhiskering the loose-arrow counit by the source projection equals prewhiskering the
+tight counit by the source projection. -/
+theorem looseArrow_counit_whiskerRight_src (A : AdjunctionData F G) :
+    Functor.whiskerRight A.looseArrow.counit (PseudoDoubleCategory.src E) =
+      Functor.whiskerLeft (PseudoDoubleCategory.src E) A.tight.counit := by
+  rw [← A.counit_looseArrow, ← A.counit_tight]
+  exact PrelaxTightTrans.toLooseArrowNatTrans_whiskerRight_src A.counit.toPrelaxTightTrans
+
+/-- Postwhiskering the loose-arrow counit by the target projection equals prewhiskering the
+tight counit by the target projection. -/
+theorem looseArrow_counit_whiskerRight_tgt (A : AdjunctionData F G) :
+    Functor.whiskerRight A.looseArrow.counit (PseudoDoubleCategory.tgt E) =
+      Functor.whiskerLeft (PseudoDoubleCategory.tgt E) A.tight.counit := by
+  rw [← A.counit_looseArrow, ← A.counit_tight]
+  exact PrelaxTightTrans.toLooseArrowNatTrans_whiskerRight_tgt A.counit.toPrelaxTightTrans
+
 /-- The unit of the loose-arrow adjunction has as its left frame the unit on tight objects. -/
 @[simp]
 theorem looseArrow_unit_app_left (A : AdjunctionData F G) (X : LooseArrow D) :
-    (A.looseArrow.unit.app X).left = A.tight.unit.app X.src := by
-  rw [← A.unit_looseArrow, ← A.unit_tight, PrelaxTightTrans.toLooseArrowNatTrans_app]
+    (A.looseArrow.unit.app X).left = A.tight.unit.app X.src :=
+  congrArg (fun τ ↦ τ.app X) A.looseArrow_unit_whiskerRight_src
 
 /-- The unit of the loose-arrow adjunction has as its right frame the unit on tight objects. -/
 @[simp]
 theorem looseArrow_unit_app_right (A : AdjunctionData F G) (X : LooseArrow D) :
-    (A.looseArrow.unit.app X).right = A.tight.unit.app X.tgt := by
-  rw [← A.unit_looseArrow, ← A.unit_tight, PrelaxTightTrans.toLooseArrowNatTrans_app]
+    (A.looseArrow.unit.app X).right = A.tight.unit.app X.tgt :=
+  congrArg (fun τ ↦ τ.app X) A.looseArrow_unit_whiskerRight_tgt
 
 /-- The counit of the loose-arrow adjunction has as its left frame the counit on tight objects. -/
 @[simp]
 theorem looseArrow_counit_app_left (A : AdjunctionData F G) (X : LooseArrow E) :
-    (A.looseArrow.counit.app X).left = A.tight.counit.app X.src := by
-  rw [← A.counit_looseArrow, ← A.counit_tight, PrelaxTightTrans.toLooseArrowNatTrans_app]
+    (A.looseArrow.counit.app X).left = A.tight.counit.app X.src :=
+  congrArg (fun τ ↦ τ.app X) A.looseArrow_counit_whiskerRight_src
 
 /-- The counit of the loose-arrow adjunction has as its right frame the counit on tight objects. -/
 @[simp]
 theorem looseArrow_counit_app_right (A : AdjunctionData F G) (X : LooseArrow E) :
-    (A.looseArrow.counit.app X).right = A.tight.counit.app X.tgt := by
-  rw [← A.counit_looseArrow, ← A.counit_tight, PrelaxTightTrans.toLooseArrowNatTrans_app]
+    (A.looseArrow.counit.app X).right = A.tight.counit.app X.tgt :=
+  congrArg (fun τ ↦ τ.app X) A.looseArrow_counit_whiskerRight_tgt
 
 end AdjunctionData
 

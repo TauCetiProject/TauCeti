@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Bicategory.Adjunction.Basic
+import TauCeti.CategoryTheory.Bicategory.Adjunction.Postcomp.Basic
 
 /-!
 # Adjunctions and adjoint equivalences in a bicategory
@@ -29,7 +30,9 @@ satisfies the left triangle identity, so adjointification leaves it unchanged
 A pseudofunctor faithful on the hom-categories from `a` to `b` and from `b` to `a`
 reflects specified adjunction data with supplied unit and counit lifts
 (`CategoryTheory.Pseudofunctor.adjunctionOfMap`), reversing the comparison formulas of
-Mathlib's `CategoryTheory.Pseudofunctor.mapAdjunction`.
+Mathlib's `CategoryTheory.Pseudofunctor.mapAdjunction`, and faithfulness on the endomorphism
+hom-category at `a` makes `CategoryTheory.Pseudofunctor.mapAdjunction` injective
+(`CategoryTheory.Pseudofunctor.mapAdjunction_injective`).
 
 ## Main definitions
 
@@ -136,24 +139,20 @@ theorem heq_of_eqToIso {f₁ f₂ : a ⟶ b} {g₁ g₂ : b ⟶ a} (hf : f₁ = 
     HEq adj₁ adj₂ := by
   subst hf hg
   have hunit : adj₁.unit = adj₂.unit := by simpa using hu
-  apply heq_of_eq
-  ext
-  · exact hunit
-  · calc adj₁.counit
-      _ = 𝟙 _ ⊗≫ g₁ ◁ ((λ_ f₁).hom ≫ (ρ_ f₁).inv) ⊗≫ adj₁.counit := by bicategory
-      _ = 𝟙 _ ⊗≫ g₁ ◁ leftZigzag adj₂.unit adj₂.counit ⊗≫ adj₁.counit := by
-            rw [adj₂.left_triangle]
-      _ = 𝟙 _ ⊗≫ g₁ ◁ adj₁.unit ▷ f₁ ⊗≫
-            ((g₁ ≫ f₁) ◁ adj₂.counit ≫ adj₁.counit ▷ 𝟙 b) ⊗≫ 𝟙 _ := by
-            rw [← hunit]; dsimp only [leftZigzag]; bicategory
-      _ = 𝟙 _ ⊗≫ g₁ ◁ adj₁.unit ▷ f₁ ⊗≫
-            (adj₁.counit ▷ (g₁ ≫ f₁) ≫ 𝟙 b ◁ adj₂.counit) ⊗≫ 𝟙 _ := by
-            rw [← whisker_exchange]
-      _ = 𝟙 _ ⊗≫ rightZigzag adj₁.unit adj₁.counit ▷ f₁ ⊗≫ adj₂.counit := by
-            dsimp only [rightZigzag]; bicategory
-      _ = 𝟙 _ ⊗≫ ((ρ_ g₁).hom ≫ (λ_ g₁).inv) ▷ f₁ ⊗≫ adj₂.counit := by
-            rw [adj₁.right_triangle]
-      _ = adj₂.counit := by bicategory
+  have hpost : adj₁.postcomp b = adj₂.postcomp b := by
+    apply CategoryTheory.Adjunction.ext
+    ext p
+    simp [postcomp_unit_app, hunit]
+    rfl
+  have hcounit : adj₁.counit = adj₂.counit := by
+    have hc : (α_ (𝟙 b) g₁ f₁).hom ≫ 𝟙 b ◁ adj₁.counit ≫ (ρ_ (𝟙 b)).hom =
+        (α_ (𝟙 b) g₁ f₁).hom ≫ 𝟙 b ◁ adj₂.counit ≫ (ρ_ (𝟙 b)).hom := by
+      have := congrArg (fun A ↦ A.counit.app (𝟙 b)) hpost
+      simp only [postcomp_counit_app] at this
+      exact this
+    rw [cancel_epi, cancel_mono] at hc
+    rw [← cancel_epi (λ_ (g₁ ≫ f₁)).hom, ← leftUnitor_naturality, ← leftUnitor_naturality, hc]
+  exact heq_of_eq (Adjunction.ext hunit hcounit)
 
 end Adjunction
 
@@ -349,5 +348,18 @@ theorem mapAdjunction_adjunctionOfMap [(P.mapFunctor a b).Faithful]
     (hε : P.map₂ ε = (P.mapComp g f).hom ≫ adj.counit ≫ (P.mapId b).inv) :
     P.mapAdjunction (P.adjunctionOfMap η ε adj hη hε) = adj := by
   ext <;> simp [hη, hε]
+
+/-- A pseudofunctor faithful on the endomorphism hom-category at `a` acts injectively on
+specified adjunctions from `a` to `b`, because the unit uniquely determines the counit. -/
+theorem mapAdjunction_injective [(P.mapFunctor a a).Faithful] :
+    Function.Injective (P.mapAdjunction (f := f) (g := g)) := by
+  intro adj₁ adj₂ h
+  have hunit : adj₁.unit = adj₂.unit := by
+    apply (P.mapFunctor a a).map_injective
+    dsimp only [PrelaxFunctor.mapFunctor]
+    have hu := congrArg Bicategory.Adjunction.unit h
+    simp only [mapAdjunction_unit, cancel_epi, cancel_mono] at hu
+    exact hu
+  exact eq_of_heq (Adjunction.heq_of_eqToIso rfl rfl (by simpa using hunit))
 
 end CategoryTheory.Pseudofunctor
