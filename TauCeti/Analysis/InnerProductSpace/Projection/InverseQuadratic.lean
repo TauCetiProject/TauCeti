@@ -95,39 +95,28 @@ theorem sInf_re_inner_ringInverse_sub (A : E →L[𝕜] E) (hA : IsSelfAdjoint A
   have hf : Continuous f :=
     RCLike.continuous_re.comp (((Ring.inverse A).continuous.comp
       (continuous_const.sub continuous_id)).inner (continuous_const.sub continuous_id))
-  have h := A.isLeast_re_inner_ringInverse_sub hA hc hcoer Kᗮᗮ v
-  let g (S : Submodule 𝕜 E) :=
-    RCLike.re ⟪Ring.inverse (A.compression Sᗮ.subtypeL) (Sᗮ.orthogonalProjectionOnto v),
-      Sᗮ.orthogonalProjectionOnto v⟫_𝕜
-  have he : g Kᗮᗮ = g K := by
-    let P (S : Submodule 𝕜 E) [CompleteSpace S] :=
-      RCLike.re ⟪Ring.inverse (A.compression S.subtypeL) (S.orthogonalProjectionOnto v),
-        S.orthogonalProjectionOnto v⟫_𝕜
-    change P Kᗮᗮᗮ = P Kᗮ
-    generalize_proofs h₁ h₂
-    congr 1
-    exact Kᗮ.orthogonal_orthogonal
-  change IsLeast (Set.range fun w : Kᗮᗮ => f w) (g Kᗮᗮ) at h
+  let P (S : Submodule 𝕜 E) [CompleteSpace S] :=
+    RCLike.re ⟪Ring.inverse (A.compression S.subtypeL) (S.orthogonalProjectionOnto v),
+      S.orthogonalProjectionOnto v⟫_𝕜
+  -- Transport the subspace and its dependent completeness instance together.
+  have hcongr (S T : Submodule 𝕜 E) [CompleteSpace S] [CompleteSpace T]
+      (hST : S = T) : P S = P T := by
+    subst T
+    rfl
+  have he : P Kᗮᗮᗮ = P Kᗮ := hcongr _ _ Kᗮ.orthogonal_orthogonal
+  have h : IsLeast (f '' (Kᗮᗮ : Set E)) (P Kᗮᗮᗮ) := by
+    rw [Set.image_eq_range]
+    exact A.isLeast_re_inner_ringInverse_sub hA hc hcoer Kᗮᗮ v
   rw [he] at h
   have hsub : f '' (K : Set E) ⊆ f '' (Kᗮᗮ : Set E) :=
     Set.image_mono K.le_orthogonal_orthogonal
   have hclosure : f '' (Kᗮᗮ : Set E) ⊆ closure (f '' (K : Set E)) := by
     rw [K.orthogonal_orthogonal_eq_closure]
     exact image_closure_subset_closure_image hf
-  have hrange (S : Submodule 𝕜 E) : f '' (S : Set E) = Set.range (fun w : S => f w) := by
-    ext r
-    constructor
-    · rintro ⟨w, hw, rfl⟩
-      exact ⟨⟨w, hw⟩, rfl⟩
-    · rintro ⟨w, rfl⟩
-      exact ⟨w, w.property, rfl⟩
-  have hGLB := (isGLB_iff_of_subset_of_subset_closure hsub hclosure).mpr
-    (show IsGLB (f '' (Kᗮᗮ : Set E)) _ from by
-      rw [hrange]
-      exact h.isGLB)
-  change sInf (Set.range fun w : K => f w) = g K
-  rw [← hrange]
-  exact hGLB.csInf_eq ⟨f 0, ⟨0, K.zero_mem, rfl⟩⟩
+  have hGLB := (isGLB_iff_of_subset_of_subset_closure hsub hclosure).mpr h.isGLB
+  have hInf := hGLB.csInf_eq ⟨f 0, ⟨0, K.zero_mem, rfl⟩⟩
+  rw [Set.image_eq_range] at hInf
+  exact hInf
 
 omit [CompleteSpace E] in
 /-- The product of the positive quadratic form and its inverse on a unit vector
@@ -146,11 +135,9 @@ private theorem one_le_re_inner_mul_re_inner_ringInverse (B : E →L[𝕜] E)
   simp only [map_sub, map_smul, inner_sub_left, inner_sub_right, hx, hcross,
     inner_smul_real_left, inner_smul_real_right, map_sub, RCLike.smul_re,
     inner_self_eq_norm_sq, hu, one_pow, hreal] at h
-  change 1 ≤ q * RCLike.re ⟪x, u⟫_𝕜
   have h' : 0 ≤ q * (q * RCLike.re ⟪x, u⟫_𝕜 - 1) := by
-    change 0 ≤ q * (q * RCLike.re ⟪x, u⟫_𝕜 - 1) - (q * 1 - q) at h
-    linarith
-  linarith [nonneg_of_mul_nonneg_right h' hq]
+    nlinarith only [h]
+  exact sub_nonneg.mp (nonneg_of_mul_nonneg_right h' hq)
 
 omit [CompleteSpace E] in
 /-- For a positive operator on a closed subspace with sharp positive coercivity constant
