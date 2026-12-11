@@ -152,19 +152,16 @@ When the group order vanishes in the coefficient semifield, both sides are zero.
 theorem toNormalizedFunction_mul (f g : K.HeckeFunctionAlgebra A) :
     (f * g).toNormalizedFunction =
       normalizedConvolution f.toNormalizedFunction g.toNormalizedFunction := by
-  let c : A := (Fintype.card G : A) / (Nat.card K : A)
-  have hc : (Fintype.card G : A)⁻¹ * (c * (c * (Nat.card K : A))) = c := by
-    dsimp [c]
-    by_cases hG : (Fintype.card G : A) = 0
-    · simp [hG]
-    have hK := K.natCast_card_ne_zero_of_natCast_fintypeCard_group_ne_zero hG
-    field_simp
   simp only [toNormalizedFunction_eq_card_div_smul,
     normalizedConvolution_eq_inv_card_smul_countingConvolution, countingConvolution_smul_left,
     countingConvolution_smul_right,
     f.isHeckeFunction.countingConvolution_eq_natCast_card_smul_heckeConv g.isHeckeFunction, coe_mul,
     smul_smul]
-  rw [hc]
+  congr 1
+  by_cases hG : (Fintype.card G : A) = 0
+  · simp [hG]
+  have hK := K.natCast_card_ne_zero_of_natCast_fintypeCard_group_ne_zero hG
+  field_simp
 
 end Subgroup.HeckeFunctionAlgebra
 
