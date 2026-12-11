@@ -8,7 +8,8 @@ module
 public import Mathlib.RingTheory.TensorProduct.Maps
 public import TauCeti.RingTheory.DividedPowerAlgebra.Grading
 public import TauCeti.RingTheory.DividedPowerAlgebra.SymmetricTensor
-import TauCeti.Algebra.BigOperators.NatAntidiagonal
+import TauCeti.Algebra.Bialgebra.NatAntidiagonal
+import TauCeti.RingTheory.DividedPowerAlgebra.Exp
 import TauCeti.RingTheory.PowerSeries.DividedPowerSequence
 
 /-!
@@ -22,6 +23,15 @@ tensors used in the Clebsch–Gordan map of Kings, Loeffler and Zerbes,
 The construction uses Mathlib's presentation of the divided-power algebra and transports the
 homogeneous map through `DividedPowerAlgebra.symmetricTensorEquiv`. The formula on diagonal
 tensors is integral and has coefficient one.
+
+## References
+
+* [N. Roby, *Lois polynômes et lois formelles en théorie des modules* (1963), III §9,
+  Théorème III.4](https://www.numdam.org/item/ASENS_1963_3_80_3_213_0/). The coproduct is induced by
+  the diagonal under Roby's identification of the divided powers of a product with the tensor
+  product of the two divided-power algebras.
+* The ambient `DividedPowerAlgebra` and its universal property `lift'` are the Mathlib
+  formalization by Antoine Chambert-Loir and María Inés de Frutos-Fernández.
 -/
 
 public section
@@ -40,41 +50,28 @@ section PowerSeries
 
 open PowerSeries
 
-/-- The divided powers of one element as coefficients of a power series. -/
-private def dpSeries (x : M) : Γ⟦X⟧ :=
-  PowerSeries.mk (fun n ↦ dp R n x)
-
-private theorem dpSeries_add (x y : M) :
-    dpSeries R M (x + y) = dpSeries R M x * dpSeries R M y := by
-  ext n
-  simp [dpSeries, coeff_mul, dp_add]
-
-/-- The series whose degree-`n` coefficient is the coproduct of `dp R n x`. -/
+/-- The product of the divided-power exponentials in the two tensor factors. -/
 private def coproductSeries (x : M) : (Γ ⊗[R] Γ)⟦X⟧ :=
-  PowerSeries.map (Algebra.TensorProduct.includeLeft : Γ →ₐ[R] Γ ⊗[R] Γ).toRingHom
-      (dpSeries R M x) *
-    PowerSeries.map (Algebra.TensorProduct.includeRight : Γ →ₐ[R] Γ ⊗[R] Γ).toRingHom
-      (dpSeries R M x)
+  PowerSeries.map (Algebra.TensorProduct.comm R Γ Γ).toAlgHom.toRingHom
+      (exp ((1 : Γ) ⊗ₜ[R] x)) *
+    exp ((1 : Γ) ⊗ₜ[R] x)
 
 private theorem coeff_coproductSeries (x : M) (n : ℕ) :
     coeff n (coproductSeries R M x) =
       ∑ p ∈ antidiagonal n, dp R p.1 x ⊗ₜ[R] dp R p.2 x := by
-  simp [coproductSeries, coeff_mul, dpSeries, Algebra.TensorProduct.includeLeft_apply,
-    Algebra.TensorProduct.includeRight_apply, Algebra.TensorProduct.tmul_mul_tmul]
+  simp [coproductSeries, coeff_mul, Algebra.TensorProduct.tmul_mul_tmul]
 
 private theorem coeff_coproductSeries_mul (x : M) (m n : ℕ) :
     coeff m (coproductSeries R M x) * coeff n (coproductSeries R M x) =
       (m + n).choose m • coeff (m + n) (coproductSeries R M x) := by
-  refine coeff_mul_coeff_mul_eq_choose_nsmul (fun a b ↦ ?_) (fun a b ↦ ?_) (fun i j ↦ ?_) m n
-  · simp only [coeff_map, dpSeries, coeff_mk, ← map_mul, dp_mul, map_nsmul]
-  · simp only [coeff_map, dpSeries, coeff_mk, ← map_mul, dp_mul, map_nsmul]
-  · simp only [coeff_map, dpSeries, coeff_mk, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
-      Algebra.TensorProduct.includeLeft_apply, Algebra.TensorProduct.includeRight_apply, Commute,
-      SemiconjBy, Algebra.TensorProduct.tmul_mul_tmul, mul_one, one_mul]
+  refine coeff_mul_coeff_mul_eq_choose_nsmul (fun a b ↦ ?_)
+    (coeff_exp_mul_coeff_exp ((1 : Γ) ⊗ₜ[R] x)) (fun _ _ ↦ ?_) m n
+  · simp only [coeff_map, ← map_mul, coeff_exp_mul_coeff_exp, map_nsmul]
+  · exact @mul_comm (Γ ⊗[R] Γ) _ _ _
 
 private theorem coproductSeries_add (x y : M) :
     coproductSeries R M (x + y) = coproductSeries R M x * coproductSeries R M y := by
-  simp only [coproductSeries, dpSeries_add, map_mul]
+  simp only [coproductSeries, tmul_add, exp_add, map_mul]
   exact @mul_mul_mul_comm ((Γ ⊗[R] Γ)⟦X⟧) _ _ _ _ _
 
 end PowerSeries
@@ -119,19 +116,16 @@ theorem coproduct_coassoc :
   let : CommSemiring (Γ ⊗[R] Γ) := Algebra.TensorProduct.instCommSemiring
   apply algHom_ext (R := R) (M := M) (A := Γ ⊗[R] (Γ ⊗[R] Γ))
   intro n x
-  simp only [AlgHom.comp_apply, coproduct_dp, map_sum, Algebra.TensorProduct.map_tmul,
-    AlgHom.id_apply, sum_tmul, tmul_sum, AlgEquiv.coe_toAlgHom, Algebra.TensorProduct.assoc_tmul]
-  exact Finset.Nat.sum_antidiagonal_sum_antidiagonal_fst n fun a b c ↦
-    dp R a x ⊗ₜ[R] (dp R b x ⊗ₜ[R] dp R c x)
+  exact TauCeti.Bialgebra.coassoc_apply_of_comul_eq_sum_antidiagonal
+    (a := fun n ↦ dp R n x) (coproduct_dp R M · x) n
 
 /-- Interchanging the two tensor factors fixes the diagonal coproduct. -/
 theorem coproduct_cocomm :
     (Algebra.TensorProduct.comm R Γ Γ).toAlgHom.comp (coproduct R M) = coproduct R M := by
   apply algHom_ext (R := R) (M := M) (A := Γ ⊗[R] Γ)
   intro n x
-  simpa only [AlgHom.comp_apply, coproduct_dp, map_sum, AlgEquiv.coe_toAlgHom,
-    Algebra.TensorProduct.comm_tmul, Prod.fst_swap, Prod.snd_swap] using
-    (Finset.Nat.sum_antidiagonal_swap (n := n) (f := fun p ↦ dp R p.1 x ⊗ₜ[R] dp R p.2 x))
+  exact TauCeti.Bialgebra.comm_comul_apply_of_eq_sum_antidiagonal
+    (a := fun n ↦ dp R n x) (coproduct_dp R M · x) n
 
 /-- Augmenting the first factor of the diagonal coproduct recovers the second factor. -/
 theorem lid_comp_augmentation_coproduct :
@@ -140,15 +134,10 @@ theorem lid_comp_augmentation_coproduct :
         AlgHom.id R Γ := by
   apply algHom_ext (R := R) (M := M) (A := Γ)
   intro n x
-  simp only [AlgHom.comp_apply, coproduct_dp, map_sum, Algebra.TensorProduct.map_tmul,
-    AlgHom.id_apply, AlgEquiv.coe_toAlgHom, Algebra.TensorProduct.lid_tmul, augmentation_dp]
-  rw [Finset.sum_eq_single_of_mem (0, n) (by simp)]
-  · simp
-  · rintro ⟨a, b⟩ hab hne
-    have ha : a ≠ 0 := by
-      rintro rfl
-      exact hne (by simpa using hab)
-    simp [ha]
+  simp only [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, AlgHom.id_apply]
+  rw [TauCeti.Bialgebra.rTensor_counit_comul_apply_of_eq_sum_antidiagonal
+    (a := fun n ↦ dp R n x) (coproduct_dp R M · x) (augmentation_dp · x) n,
+    Algebra.TensorProduct.lid_tmul, one_smul]
 
 /-- Augmenting the second factor of the diagonal coproduct recovers the first factor. -/
 theorem rid_comp_augmentation_coproduct :
@@ -157,15 +146,10 @@ theorem rid_comp_augmentation_coproduct :
         AlgHom.id R Γ := by
   apply algHom_ext (R := R) (M := M) (A := Γ)
   intro n x
-  simp only [AlgHom.comp_apply, coproduct_dp, map_sum, Algebra.TensorProduct.map_tmul,
-    AlgHom.id_apply, AlgEquiv.coe_toAlgHom, Algebra.TensorProduct.rid_tmul, augmentation_dp]
-  rw [Finset.sum_eq_single_of_mem (n, 0) (by simp)]
-  · simp
-  · rintro ⟨a, b⟩ hab hne
-    have hb : b ≠ 0 := by
-      rintro rfl
-      exact hne (by simpa using hab)
-    simp [hb]
+  simp only [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, AlgHom.id_apply]
+  rw [TauCeti.Bialgebra.lTensor_counit_comul_apply_of_eq_sum_antidiagonal
+    (a := fun n ↦ dp R n x) (coproduct_dp R M · x) (augmentation_dp · x) n,
+    Algebra.TensorProduct.rid_tmul, one_smul]
 
 local notation "Γₙ" => homogeneousSubmodule (R := R) (M := M)
 
@@ -176,14 +160,20 @@ def homogeneousCoproduct (a b : ℕ) : Γₙ (a + b) →ₗ[R] Γₙ a ⊗[R] Γ
     (coproduct R M).toLinearMap ∘ₗ (Γₙ (a + b)).subtype
 
 open TauCeti in
+/-- The coproduct in bidegree `(a,b)` is obtained by projecting each tensor factor. -/
+theorem homogeneousCoproduct_apply (a b : ℕ) (z : Γₙ (a + b)) :
+    homogeneousCoproduct R M a b z =
+      TensorProduct.map (homogeneousProj Γₙ a) (homogeneousProj Γₙ b) (coproduct R M z) := by
+  rfl
+
+open TauCeti in
 /-- Splitting a single divided power into degrees `a,b` gives the corresponding pure tensor. -/
 @[simp]
 theorem homogeneousCoproduct_dp (a b : ℕ) (x : M) :
     homogeneousCoproduct R M a b ⟨dp R (a + b) x, dp_mem_homogeneousSubmodule _ _⟩ =
       ⟨dp R a x, dp_mem_homogeneousSubmodule _ _⟩ ⊗ₜ[R]
         ⟨dp R b x, dp_mem_homogeneousSubmodule _ _⟩ := by
-  simp only [homogeneousCoproduct, LinearMap.comp_apply, Submodule.subtype_apply,
-    AlgHom.toLinearMap_apply, coproduct_dp, map_sum, TensorProduct.map_tmul]
+  simp only [homogeneousCoproduct_apply, coproduct_dp, map_sum, TensorProduct.map_tmul]
   rw [Finset.sum_eq_single (a, b)]
   · simp [homogeneousProj_apply_of_mem _ (dp_mem_homogeneousSubmodule _ _)]
   · intro p _ hp
@@ -206,20 +196,12 @@ theorem homogeneousCoproduct_comp_map (a b : ℕ) (f : M →ₗ[R] N) :
     homogeneousCoproduct R N a b ∘ₗ mapHomogeneousSubmodule f (a + b) =
       TensorProduct.map (mapHomogeneousSubmodule f a) (mapHomogeneousSubmodule f b) ∘ₗ
         homogeneousCoproduct R M a b := by
-  have hproj (d : ℕ) :
-      homogeneousProj (homogeneousSubmodule (R := R) (M := N)) d ∘ₗ (map R f).toLinearMap =
-        mapHomogeneousSubmodule f d ∘ₗ
-          homogeneousProj (homogeneousSubmodule (R := R) (M := M)) d := by
-    ext x
-    simpa only [LinearMap.comp_apply, AlgHom.toLinearMap_apply, coe_mapHomogeneousSubmodule_apply,
-      homogeneousProj_apply] using coe_decompose_map f x d
-  ext x
-  simp only [LinearMap.comp_apply, homogeneousCoproduct, Submodule.subtype_apply,
-    AlgHom.toLinearMap_apply, coe_mapHomogeneousSubmodule_apply]
-  rw [← AlgHom.comp_apply, coproduct_comp_map, AlgHom.comp_apply,
-    ← AlgHom.toLinearMap_apply (Algebra.TensorProduct.map _ _),
-    Algebra.TensorProduct.toLinearMap_map, TensorProduct.AlgebraTensorModule.map_eq,
-    TensorProduct.map_map, TensorProduct.map_map, hproj, hproj]
+  refine LinearMap.ext fun x ↦ ?_
+  have h := AlgHom.congr_fun (coproduct_comp_map f) (x : DividedPowerAlgebra R M)
+  simp only [AlgHom.comp_apply, ← AlgHom.toLinearMap_apply (Algebra.TensorProduct.map _ _),
+    Algebra.TensorProduct.toLinearMap_map, TensorProduct.AlgebraTensorModule.map_eq] at h
+  simp only [LinearMap.comp_apply, homogeneousCoproduct_apply, coe_mapHomogeneousSubmodule_apply,
+    h, TensorProduct.map_map, homogeneousProj_comp_map]
 
 end Naturality
 
@@ -256,12 +238,9 @@ theorem symmetricTensorsCoproduct_tprod_const (a b : ℕ) (x : M) :
         ⟨PiTensorProduct.tprod R (fun _ ↦ x), tprod_const_mem_symmetricTensors (n := a + b) x⟩ =
       ⟨PiTensorProduct.tprod R (fun _ ↦ x), tprod_const_mem_symmetricTensors (n := a) x⟩ ⊗ₜ[R]
         ⟨PiTensorProduct.tprod R (fun _ ↦ x), tprod_const_mem_symmetricTensors (n := b) x⟩ := by
-  have h (d : ℕ) :
-      symmetricTensorEquiv R M d ⟨dp R d x, dp_mem_homogeneousSubmodule d x⟩ =
-        ⟨PiTensorProduct.tprod R (fun _ ↦ x), tprod_const_mem_symmetricTensors (n := d) x⟩ :=
-    Subtype.ext (by simp [toTensorPower_dp])
-  rw [← h (a + b), symmetricTensorsCoproduct_symmetricTensorEquiv, homogeneousCoproduct_dp,
-    TensorProduct.map_tmul, LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap, h, h]
+  rw [← symmetricTensorEquiv_dp (a + b) x, symmetricTensorsCoproduct_symmetricTensorEquiv]
+  simp only [homogeneousCoproduct_dp, TensorProduct.map_tmul, LinearEquiv.coe_toLinearMap,
+    symmetricTensorEquiv_dp]
 
 variable {R M} in
 /-- Splitting symmetric tensors of free modules is natural in the coefficient module. -/
@@ -270,20 +249,13 @@ theorem symmetricTensorsCoproduct_comp_map {N : Type*} [AddCommMonoid N] [Module
     symmetricTensorsCoproduct R N a b ∘ₗ mapSymmetricTensors f (a + b) =
       TensorProduct.map (mapSymmetricTensors f a) (mapSymmetricTensors f b) ∘ₗ
         symmetricTensorsCoproduct R M a b := by
-  have h (d : ℕ) :
-      (symmetricTensorEquiv R N d).toLinearMap ∘ₗ mapHomogeneousSubmodule f d =
-        mapSymmetricTensors f d ∘ₗ (symmetricTensorEquiv R M d).toLinearMap :=
-    LinearMap.ext fun z ↦ by
-      simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, symmetricTensorEquiv_apply]
-        using LinearMap.congr_fun (symmetricTensorMap_comp_mapHomogeneousSubmodule d f) z
   refine LinearMap.ext fun x ↦ ?_
   obtain ⟨z, rfl⟩ := (symmetricTensorEquiv R M (a + b)).surjective x
-  have hz := LinearMap.congr_fun (h (a + b)) z
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at hz
-  simp only [LinearMap.comp_apply]
-  rw [← hz, symmetricTensorsCoproduct_symmetricTensorEquiv,
-    ← LinearMap.comp_apply (homogeneousCoproduct R N a b), homogeneousCoproduct_comp_map,
-    LinearMap.comp_apply, symmetricTensorsCoproduct_symmetricTensorEquiv,
-    TensorProduct.map_map, TensorProduct.map_map, h, h]
+  have h := LinearMap.congr_fun (symmetricTensorEquiv_comp_mapHomogeneousSubmodule (a + b) f) z
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at h
+  have hcop := LinearMap.congr_fun (homogeneousCoproduct_comp_map a b f) z
+  simp only [LinearMap.comp_apply] at hcop
+  simp only [LinearMap.comp_apply, ← h, symmetricTensorsCoproduct_symmetricTensorEquiv, hcop,
+    TensorProduct.map_map, symmetricTensorEquiv_comp_mapHomogeneousSubmodule]
 
 end TensorPower
