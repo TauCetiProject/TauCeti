@@ -10,6 +10,7 @@ public import TauCeti.RepresentationTheory.TriangularGroup
 import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
 import TauCeti.Analysis.SpecialFunctions.Beta.Complex
 import TauCeti.Analysis.SpecialFunctions.Gamma.IntegralComplexRate
+import TauCeti.MeasureTheory.Integral.IntegralEqImproper
 
 /-!
 # The Mellin kernels of the triangular group and their power values
@@ -54,6 +55,8 @@ Klimyk–Vilenkin's survey (Chapter 4, §1.4 (14)–(17), p. 206) states the sam
 ## Main results
 
 * `TauCeti.triangularKernel_neg_eq_zero`: `K_{ε,-ε}(g) = 0` when `ε a ≥ 0`.
+* `TauCeti.triangularKernel_translationElement_eq_integral`: `K_{εη}(g_+(t))` as an integral of
+  `x^{w - 1} |εx + t|^{-z}`.
 * `TauCeti.triangularKernel_one_one_translationElement`,
   `TauCeti.triangularKernel_neg_one_one_translationElement`,
   `TauCeti.triangularKernel_neg_one_neg_one_translationElement`: the power kernels of `g_+(t)`.
@@ -114,34 +117,30 @@ theorem triangularKernel_neg_eq_zero (σ ω : ℂ) (ε : ℤˣ) (w z : ℂ) {g :
       nlinarith
   rw [triangularKernel_def, hS, Measure.restrict_empty, integral_zero_measure, zero_div]
 
+/-- On the translations `g_+(t)` the multiplier is `1` and `e^τ εx + a = εx + t`, so
+`K_{εη}(w, z; g_+(t)) = (2πi)⁻¹ ∫ x^{w - 1} |εx + t|^{-z} dx` over the `x > 0` with
+`η(εx + t) > 0`. -/
+theorem triangularKernel_translationElement_eq_integral (σ ω : ℂ) (ε η : ℤˣ) (w z : ℂ) (t : ℝ) :
+    triangularKernel σ ω ε η w z (translationElement t) =
+      (∫ x in {x : ℝ | 0 < x ∧ 0 < η * (ε * x + t)},
+        (x : ℂ) ^ (w - 1) * ((|ε * x + t| : ℝ) : ℂ) ^ (-z)) / (2 * π * I) := by
+  simp [triangularKernel_def, triangularCocycle_def]
+
 /-- **Power kernel `K_{++}` of `g_+(t)`**: for `t > 0` and `0 < Re w < Re z`,
 `K_{++}(w, z; g_+(t)) = Γ(z - w) Γ(w) t^{w - z} / (2πi Γ(z))`. -/
 theorem triangularKernel_one_one_translationElement (σ ω : ℂ) {w z : ℂ} {t : ℝ} (ht : 0 < t)
     (hw : 0 < w.re) (hwz : w.re < z.re) :
     triangularKernel σ ω 1 1 w z (translationElement t) =
       Gamma (z - w) * Gamma w * (t : ℂ) ^ (w - z) / (2 * π * I * Gamma z) := by
-  have hS : {x : ℝ | 0 < x ∧ 0 < ((1 : ℤˣ) : ℝ) *
-      (Real.exp (translationElement t).τ * ((1 : ℤˣ) * x) + (translationElement t).a)} =
-      Ioi 0 := by
+  have hS : {x : ℝ | 0 < x ∧ 0 < ((1 : ℤˣ) : ℝ) * ((1 : ℤˣ) * x + t)} = Ioi 0 := by
     ext x
-    simp only [translationElement_τ, translationElement_a, Real.exp_zero, Units.val_one,
-      Int.cast_one, one_mul, mem_ofPred_eq, mem_Ioi, and_iff_left_iff_imp]
-    intro hx
-    linarith
-  rw [triangularKernel_def, hS, setIntegral_congr_fun measurableSet_Ioi
+    simpa using fun hx : 0 < x ↦ by linarith
+  rw [triangularKernel_translationElement_eq_integral, hS, setIntegral_congr_fun measurableSet_Ioi
       (g := fun x : ℝ ↦ (x : ℂ) ^ (w - 1) * ((t + x : ℝ) : ℂ) ^ (-(w + (z - w)))) ?_,
     integral_cpow_mul_add_cpow hw (by simpa using hwz) ht, neg_sub, add_sub_cancel]
   · field_simp
   · intro x hx
-    simp only [mem_Ioi] at hx
-    have habs : |Real.exp (translationElement t).τ * (((1 : ℤˣ) : ℝ) * x) +
-        (translationElement t).a| = t + x := by
-      simp only [translationElement_τ, translationElement_a, Real.exp_zero, Units.val_one,
-        Int.cast_one, one_mul]
-      rw [abs_of_pos (by linarith), add_comm]
-    beta_reduce
-    rw [habs]
-    simp [triangularCocycle_def]
+    simp [add_comm, abs_of_pos (show 0 < t + x by linarith [mem_Ioi.mp hx])]
 
 /-- **Power kernel `K_{-+}` of `g_+(t)`**: for `t > 0`, `Re w > 0` and `Re z < 1`,
 `K_{-+}(w, z; g_+(t)) = Γ(w) Γ(1 - z) t^{w - z} / (2πi Γ(w - z + 1))`. -/
@@ -149,15 +148,11 @@ theorem triangularKernel_neg_one_one_translationElement (σ ω : ℂ) {w z : ℂ
     (ht : 0 < t) (hw : 0 < w.re) (hz : z.re < 1) :
     triangularKernel σ ω (-1) 1 w z (translationElement t) =
       Gamma w * Gamma (1 - z) * (t : ℂ) ^ (w - z) / (2 * π * I * Gamma (w - z + 1)) := by
-  have hS : {x : ℝ | 0 < x ∧ 0 < ((1 : ℤˣ) : ℝ) *
-      (Real.exp (translationElement t).τ * (((-1 : ℤˣ) : ℝ) * x) + (translationElement t).a)} =
-      Ioo 0 t := by
+  have hS : {x : ℝ | 0 < x ∧ 0 < ((1 : ℤˣ) : ℝ) * (((-1 : ℤˣ) : ℝ) * x + t)} = Ioo 0 t := by
     ext x
-    simp only [translationElement_τ, translationElement_a, Real.exp_zero, Units.val_neg,
-      Units.val_one, Int.cast_neg, Int.cast_one, one_mul, neg_one_mul, mem_ofPred_eq, mem_Ioo]
-    constructor <;> rintro ⟨h₁, h₂⟩ <;> constructor <;> linarith
+    simp [sub_pos, neg_add_eq_sub]
   have hz' : 0 < (1 - z).re := by simp only [sub_re, one_re]; linarith
-  rw [triangularKernel_def, hS, ← integral_Ioc_eq_integral_Ioo,
+  rw [triangularKernel_translationElement_eq_integral, hS, ← integral_Ioc_eq_integral_Ioo,
     ← intervalIntegral.integral_of_le ht.le,
     intervalIntegral.integral_congr
       (g := fun x : ℝ ↦ (x : ℂ) ^ (w - 1) * ((t : ℂ) - x) ^ (1 - z - 1)),
@@ -166,14 +161,7 @@ theorem triangularKernel_neg_one_one_translationElement (σ ω : ℂ) {w z : ℂ
     field_simp
   · intro x hx
     rw [uIcc_of_le ht.le, mem_Icc] at hx
-    have habs : |Real.exp (translationElement t).τ * (((-1 : ℤˣ) : ℝ) * x) +
-        (translationElement t).a| = t - x := by
-      simp only [translationElement_τ, translationElement_a, Real.exp_zero, Units.val_neg,
-        Units.val_one, Int.cast_neg, Int.cast_one, one_mul, neg_one_mul]
-      rw [abs_of_nonneg (by linarith), neg_add_eq_sub]
-    beta_reduce
-    rw [habs]
-    simp [triangularCocycle_def]
+    simp [neg_add_eq_sub, abs_of_nonneg (sub_nonneg.mpr hx.2)]
 
 /-- **Power kernel `K_{--}` of `g_+(t)`**: for `t > 0` and `Re w < Re z < 1`,
 `K_{--}(w, z; g_+(t)) = Γ(1 - z) Γ(z - w) t^{w - z} / (2πi Γ(1 - w))`. -/
@@ -181,40 +169,21 @@ theorem triangularKernel_neg_one_neg_one_translationElement (σ ω : ℂ) {w z :
     (ht : 0 < t) (hwz : w.re < z.re) (hz : z.re < 1) :
     triangularKernel σ ω (-1) (-1) w z (translationElement t) =
       Gamma (1 - z) * Gamma (z - w) * (t : ℂ) ^ (w - z) / (2 * π * I * Gamma (1 - w)) := by
-  have hS : {x : ℝ | 0 < x ∧ 0 < ((-1 : ℤˣ) : ℝ) *
-      (Real.exp (translationElement t).τ * (((-1 : ℤˣ) : ℝ) * x) + (translationElement t).a)} =
-      Ioi t := by
+  have hS : {x : ℝ | 0 < x ∧ 0 < ((-1 : ℤˣ) : ℝ) * (((-1 : ℤˣ) : ℝ) * x + t)} =
+      Ioi (0 + t) := by
     ext x
-    simp only [translationElement_τ, translationElement_a, Real.exp_zero, Units.val_neg,
-      Units.val_one, Int.cast_neg, Int.cast_one, one_mul, neg_one_mul, mem_ofPred_eq, mem_Ioi]
-    constructor
-    · rintro ⟨-, h⟩
-      linarith
-    · intro h
-      constructor <;> linarith
-  -- shift the half-line `(t, ∞)` to `(0, ∞)` by `x = y + t`
-  have hshift (f : ℝ → ℂ) : ∫ x in Ioi t, f x = ∫ y in Ioi 0, f (y + t) := by
-    have h := (measurePreserving_add_right (volume : Measure ℝ) t).setIntegral_preimage_emb
-      (measurableEmbedding_addRight t) f (Ioi t)
-    rwa [preimage_add_const_Ioi, sub_self, eq_comm] at h
+    simpa using fun hx : t < x ↦ by linarith
   have hz' : 0 < (1 - z).re := by simp only [sub_re, one_re]; linarith
-  rw [triangularKernel_def, hS, hshift, setIntegral_congr_fun measurableSet_Ioi
+  -- shift the half-line `(t, ∞)` to `(0, ∞)` by `x = y + t`
+  rw [triangularKernel_translationElement_eq_integral, hS, ← integral_comp_add_right_Ioi,
+    setIntegral_congr_fun measurableSet_Ioi
       (g := fun y : ℝ ↦ (y : ℂ) ^ (1 - z - 1) * ((t + y : ℝ) : ℂ) ^ (-(1 - z + (z - w)))) ?_,
     integral_cpow_mul_add_cpow hz' (by simpa using hwz) ht, neg_sub,
     show 1 - z + (z - w) = 1 - w by ring]
   · field_simp
   · intro y hy
-    simp only [mem_Ioi] at hy
-    have habs : |Real.exp (translationElement t).τ * (((-1 : ℤˣ) : ℝ) * (y + t)) +
-        (translationElement t).a| = y := by
-      simp only [translationElement_τ, translationElement_a, Real.exp_zero, Units.val_neg,
-        Units.val_one, Int.cast_neg, Int.cast_one, one_mul, neg_one_mul]
-      rw [show -(y + t) + t = -y by ring, abs_neg, abs_of_pos hy]
-    beta_reduce
-    rw [habs, show 1 - z - 1 = -z by ring, show -(1 - z + (z - w)) = w - 1 by ring, add_comm t y]
-    simp only [triangularCocycle_def, translationElement_τ, translationElement_b,
-      translationElement_d, ofReal_zero, zero_mul, mul_zero, zero_add, exp_zero, mul_one]
-    ring
+    rw [show 1 - z - 1 = -z by ring, show -(1 - z + (z - w)) = w - 1 by ring]
+    simp [abs_of_pos (mem_Ioi.mp hy), add_comm t y, mul_comm]
 
 /-- **Power kernel `K_{++}` of `g_-(t)`**: for `Re(σt) < 0` and `Re z < Re w`,
 `K_{++}(w, z; g_-(t)) = Γ(w - z) (-σt)^{z - w} / (2πi)`. -/
