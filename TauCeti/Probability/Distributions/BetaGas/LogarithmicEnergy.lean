@@ -537,9 +537,9 @@ theorem integrable_log_abs_sub_of_logarithmicEnergy_ne_top {V : ℝ → ℝ}
   refine (hhalf.sub (hshift.add (integrable_const a))).congr (Eventually.of_forall fun z ↦ ?_)
   simp
 
-/-- Conversely to `TauCeti.Probability.integrable_log_abs_sub_of_logarithmicEnergy_ne_top`, a
-measure without atoms whose potential and pair logarithm are integrable has finite weighted
-energy. -/
+/-- Conversely to `TauCeti.Probability.integrable_log_abs_sub_of_logarithmicEnergy_ne_top`, when
+the energy kernel is bounded below, a measure without atoms whose potential and pair logarithm are
+integrable has finite weighted energy. -/
 theorem logarithmicEnergy_ne_top_of_integrable {V : ℝ → ℝ} {μ : ProbabilityMeasure ℝ}
     [NullSingletonClass μ.toMeasure] {a : ℝ}
     (ha : ∀ z, (a : EReal) ≤ logarithmicEnergyKernel V z) (hV : Integrable V μ.toMeasure)

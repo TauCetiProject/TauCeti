@@ -125,7 +125,7 @@ private theorem le_of_isMinOn_mixture {a : ℝ}
   have : IsProbabilityMeasure m := ⟨by simp [m, hrs]⟩
   let ρ : ProbabilityMeasure ℝ := ⟨m, inferInstance⟩
   have hρ : ρ.toMeasure = m := rfl
-  have : NullSingletonClass ρ.toMeasure := ⟨fun x ↦ by simp [hρ, m]⟩
+  have : NullSingletonClass ρ.toMeasure := inferInstanceAs (NullSingletonClass m)
   have hVm : Integrable V m := hVμ.smul_measure_nnreal.add_measure hVν.smul_measure_nnreal
   have hint := integrable_log_abs_sub_smul_add_smul_prod hμμ hνν hμν r s
   -- The energy of `μ`.
@@ -146,9 +146,10 @@ private theorem le_of_isMinOn_mixture {a : ℝ}
   exact hle
 
 /-- **The first-order condition for a logarithmic energy minimizer.** Let `μ` minimize the
-weighted logarithmic energy, with `V` integrable against `μ`. Then every probability measure `ν`
-of finite energy, with `V` integrable against `ν` and the pair logarithm integrable against
-`ν ⊗ μ`, integrates the effective potential of `μ` to at least its integral against `μ`. -/
+weighted logarithmic energy, with `V` integrable against `μ`, and let the energy kernel be bounded
+below. Then every probability measure `ν` of finite energy, with `V` integrable against `ν` and
+the pair logarithm integrable against `ν ⊗ μ`, integrates the effective potential of `μ` to at
+least its integral against `μ`. -/
 theorem integral_logarithmicEffectivePotential_le_of_isMinOn {a : ℝ}
     (ha : ∀ z, (a : EReal) ≤ logarithmicEnergyKernel V z)
     (hmin : IsMinOn (logarithmicEnergy V) univ μ) (hVμ : Integrable V μ.toMeasure)
