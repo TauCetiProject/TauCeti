@@ -16,16 +16,18 @@ import Mathlib.Tactic.Ring
 # Odd double factorials
 
 The odd double factorial `(2n - 1)‼ = 1 · 3 ⋯ (2n - 1)` is the `2n`-th moment of a standard
-Gaussian. This file records three elementary facts about it:
+Gaussian. This file records four elementary facts about it:
 
 * `Nat.factorial_two_mul_eq_mul_doubleFactorial`: `(2n)! = 2 ^ n n! (2n - 1)‼`;
 * `Nat.choose_two_mul_mul_doubleFactorial_le`: `C(2m, 2l) (2(m - l) - 1)‼ ≤ (2m - 1)‼ C(m, l)`;
-* `Nat.doubleFactorial_two_mul_sub_one_le_pow`: `(2n - 1)‼ ≤ n ^ n`.
+* `Nat.doubleFactorial_two_mul_sub_one_le_pow`: `(2n - 1)‼ ≤ n ^ n`;
+* `Nat.three_pow_sub_one_le_doubleFactorial_two_mul_sub_one`: `3 ^ (n - 1) ≤ (2n - 1)‼`.
 
 The second compares the binomial expansion of `(x + y) ^ (2m)` with that of
 `(x ^ 2 + y ^ 2) ^ m` when `y` is replaced by a variable with Gaussian even moments; it is the
 inductive step of Khintchine's inequality with Gaussian constants. The third converts those
-constants into the bound `m ^ m`.
+constants into the bound `m ^ m`. The fourth compares the Gaussian moments with the even moments
+`3 ^ (n - 1)` of the sparse sign law.
 -/
 
 public section
@@ -89,5 +91,18 @@ theorem doubleFactorial_two_mul_sub_one_le_pow (n : ℕ) : (2 * n - 1)‼ ≤ n 
       _ ≤ (n + 1 + 1) * (2 * (n + 1) ^ (n + 1)) := by nlinarith [Nat.zero_le ((n + 1) ^ (n + 1))]
       _ ≤ (n + 1 + 1) * (n + 1 + 1) ^ (n + 1) := by gcongr
       _ = (n + 1 + 1) ^ (n + 1 + 1) := by ring
+
+/-- `3 ^ (n - 1) ≤ (2n - 1)‼`: each factor `2k + 1` of `(2n - 1)‼` with `k ≥ 1` is at least `3`. -/
+theorem three_pow_sub_one_le_doubleFactorial_two_mul_sub_one (n : ℕ) :
+    3 ^ (n - 1) ≤ (2 * n - 1)‼ := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rcases n with _ | n
+    · simp
+    simp only [Nat.add_sub_cancel] at ih ⊢
+    rw [show 2 * (n + 1 + 1) - 1 = 2 * (n + 1) - 1 + 2 by omega, doubleFactorial_add_two, pow_succ,
+      mul_comm]
+    exact Nat.mul_le_mul (by omega) ih
 
 end Nat
