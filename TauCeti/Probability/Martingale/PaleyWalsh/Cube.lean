@@ -13,7 +13,8 @@ public import TauCeti.Probability.Martingale.PaleyWalsh.Basic
 `paleyWalshCube x v n` evaluates a Paley–Walsh path at time `n` on its finite bit prefix.
 Its Lᵖ seminorm under the uniform probability on the cube is the terminal seminorm of the
 same process driven by any independent fair bits. Thus finite cube estimates apply on
-arbitrary realizations of the signs, with the same constant and normalization.
+arbitrary realizations of the signs, with the same constant and normalization. Dropping the
+first coordinate also preserves the uniform cube measure.
 
 ## References
 
@@ -29,6 +30,21 @@ open MeasureTheory ProbabilityTheory
 open scoped ENNReal
 
 namespace TauCeti
+
+/-- Dropping the first coordinate preserves uniform probability on finite Boolean cubes. -/
+theorem measurePreserving_tail_uniformOn (n : ℕ) :
+    MeasurePreserving (Fin.tail : (Fin (n + 1) → Bool) → (Fin n → Bool))
+      (uniformOn Set.univ) (uniformOn Set.univ) := by
+  have hpi (k : ℕ) : uniformOn (Set.univ : Set (Fin k → Bool)) =
+      Measure.pi (fun _ : Fin k ↦ uniformOn (Set.univ : Set Bool)) := by
+    simpa only [Set.pi_univ] using
+      (uniformOn_pi (f := fun _ : Fin k ↦ (Set.univ : Set Bool)))
+  simp only [hpi]
+  simpa [Function.comp_def, MeasurableEquiv.piFinSuccAbove_apply, ← Fin.tail_def] using
+    (measurePreserving_snd (μ := uniformOn (Set.univ : Set Bool))
+      (ν := Measure.pi fun _ : Fin n ↦ uniformOn (Set.univ : Set Bool))).comp
+      (measurePreserving_piFinSuccAbove (fun _ : Fin (n + 1) ↦
+        uniformOn (Set.univ : Set Bool)) 0)
 
 /-- A uniform finite prefix law identifies the terminal Lᵖ seminorm with the cube seminorm.
 No independence outside this prefix is required. -/

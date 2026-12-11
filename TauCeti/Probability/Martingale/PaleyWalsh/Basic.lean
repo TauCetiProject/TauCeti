@@ -36,6 +36,7 @@ Conversely every such process is a martingale for the binary filtration.
   each level of `F` agrees with the corresponding level of the binary filtration up to null sets.
 * `TauCeti.paleyWalshIncrement r v n`: the signed term `± v n (bitPrefix r n ω)`, with sign `+`
   exactly when `r n ω` is `true`.
+* `TauCeti.paleyWalshCube x v n e`: the terminal value of a length-`n` path on the sign cube.
 * `TauCeti.paleyWalshProcess r x v`: the process with initial value `x` and differences
   `paleyWalshIncrement r v n`.
 
@@ -54,8 +55,8 @@ Conversely every such process is a martingale for the binary filtration.
   Paley–Walsh filtration is a Paley–Walsh martingale, up to null sets.
 * `TauCeti.martingale_paleyWalshProcess`: conversely, every Paley–Walsh process is a martingale
   for the binary filtration.
-* `TauCeti.paleyWalshProcess_eq_comp_bitPrefix`: at time `j` a Paley–Walsh process is a
-  function of the first `j.toNat` bits, so it is adapted to the binary filtration.
+* `TauCeti.paleyWalshProcess_eq_comp_bitPrefix`: at time `j` a Paley–Walsh process equals
+  `paleyWalshCube x v j.toNat ∘ bitPrefix r j.toNat`, so it is adapted to the binary filtration.
 * `TauCeti.eLpNorm_paleyWalshProcess_eq_of_identDistrib_bitPrefix`: the terminal Lᵖ seminorm
   is independent of the realization of the bits whenever the relevant finite prefixes have
   identical laws.
@@ -436,6 +437,8 @@ theorem paleyWalshCube_succ {E : Type*} [AddCommMonoid E] [Neg E] (x : E)
     paleyWalshCube x v (n + 1) e = paleyWalshCube x v n (Fin.init e) +
       if e (Fin.last n) then v n (Fin.init e) else -v n (Fin.init e) := by
   simp only [paleyWalshCube_apply, Fin.sum_univ_castSucc, add_assoc]
+  -- Fin.init is precomposition with castSucc. Composing castLE with castSucc gives the
+  -- same Fin value as the direct castLE, including the last term by Fin structure eta.
   rfl
 
 /-- At time `j` the Paley–Walsh process is a function of the first `j.toNat` bits: the initial

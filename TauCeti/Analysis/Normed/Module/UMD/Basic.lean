@@ -236,27 +236,14 @@ theorem cubeBound_iff_paleyWalshProcess_transform_bound_with_initial_value
         (∀ k, ‖c k‖ = 1) →
         eLpNorm (paleyWalshProcess r (c 0 • x) (fun k a ↦ c (k + 1) • v k a) n) p μ ≤
           C * eLpNorm (paleyWalshProcess r x v n) p μ := by
-  have hpi (k : ℕ) : uniformOn (Set.univ : Set (Fin k → Bool)) =
-      Measure.pi (fun _ : Fin k ↦ uniformOn (Set.univ : Set Bool)) := by
-    simpa only [Set.pi_univ] using
-      (uniformOn_pi (f := fun _ : Fin k ↦ (Set.univ : Set Bool)))
-  have htail (n : ℕ) : MeasurePreserving
-      (Fin.tail : (Fin (n + 1) → Bool) → (Fin n → Bool))
-      (uniformOn Set.univ) (uniformOn Set.univ) := by
-    simpa only [hpi, Function.comp_def, MeasurableEquiv.piFinSuccAbove_apply,
-      Fin.insertNthEquiv_zero, Fin.consEquiv_symm_apply, Fin.succAbove_zero, ← Fin.tail_def] using
-      (measurePreserving_snd (μ := uniformOn (Set.univ : Set Bool))
-        (ν := Measure.pi fun _ : Fin n ↦ uniformOn (Set.univ : Set Bool))).comp
-        (measurePreserving_piFinSuccAbove (fun _ : Fin (n + 1) ↦
-          uniformOn (Set.univ : Set Bool)) 0)
   have hshift (n : ℕ) :
       IdentDistrib (bitPrefix (fun k ↦ r (k + 1)) n) (bitPrefix r n) μ μ := by
-    have heq : bitPrefix (fun k ↦ r (k + 1)) n = Fin.tail ∘ bitPrefix r (n + 1) := by
-      ext ω i
-      simp [Fin.tail_def]
-    refine ⟨heq ▸ (htail n).measurable.comp_aemeasurable (hr (n + 1)), hr n, ?_⟩
+    have heq : bitPrefix (fun k ↦ r (k + 1)) n = Fin.tail ∘ bitPrefix r (n + 1) :=
+      funext fun ω ↦ (tail_bitPrefix r n ω).symm
+    have htail := measurePreserving_tail_uniformOn n
+    refine ⟨heq ▸ htail.measurable.comp_aemeasurable (hr (n + 1)), hr n, ?_⟩
     rw [heq, ← AEMeasurable.map_map_of_aemeasurable
-      (htail n).measurable.aemeasurable (hr (n + 1)), hlaw, (htail n).map_eq, hlaw]
+      htail.measurable.aemeasurable (hr (n + 1)), hlaw, htail.map_eq, hlaw]
   exact (cubeBound_iff_paleyWalshProcess_transform_bound_zero_start hr hlaw).trans
     (paleyWalshProcess_transform_bound_zero_start_iff_with_initial_value hshift
       {c : 𝕜 | ‖c‖ = 1} p C)
