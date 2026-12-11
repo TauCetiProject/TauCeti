@@ -19,8 +19,9 @@ import TauCeti.RingTheory.GradedAlgebra.DirectSum
 
 Let `D` be a symmetrizable Cartan datum and `q` an element of a field `K`. For a family `x` of
 elements of a `K`-algebra and simple roots `i`, `j`, the quantum Serre combination is
-`serreSum D q x i j = ∑_{r + s = 1 - aᵢⱼ} (-1)^r xᵢ^(r) xⱼ xᵢ^(s)`, in `qᵢ`-divided powers, where
-`qᵢ = q^(dᵢ)`. This file proves its formal properties, in any algebra: naturality, scaling,
+`serreSum D q x i j = ∑_{r + s = n} (-1)^r xᵢ^(r) xⱼ xᵢ^(s)`, in `qᵢ`-divided powers, where
+`qᵢ = q^(dᵢ)` and `n = D.serreLength i j`, which is `1 - aᵢⱼ` for `i ≠ j` and `0` for `i = j`.
+This file proves its formal properties, in any algebra: naturality, scaling,
 reversal, homogeneity, and additivity on `q`-commuting families, which is the `q`-binomial
 computation behind the coproduct of the quantum Serre relations.
 
@@ -34,7 +35,8 @@ computation behind the coproduct of the quantum Serre relations.
 * `TauCeti.QuantizedEnvelopingAlgebra.serreSum_add`: additivity on `q`-commuting families.
 * `TauCeti.QuantizedEnvelopingAlgebra.serreSum_mem_graded`, `serreSum_of`: homogeneity.
 * `TauCeti.QuantizedEnvelopingAlgebra.qCommString_serreLength`: the twisted commutator string of
-  length `1 - aᵢⱼ` is the quantum Serre combination up to sign.
+  length `D.serreLength i j` (that is, `1 - aᵢⱼ` for `i ≠ j`) is the quantum Serre combination up
+  to sign.
 
 ## References
 
@@ -89,7 +91,8 @@ noncomputable abbrev serreCoefficients (D : CartanDatum ι X Y) (q : K) (i : ι)
   (quantumFactorial (q ^ D.symmetrizer i) n)⁻¹
 
 /-- Given `x : ι → A` in a `K`-algebra `A`, the quantum Serre combination
-`∑_{r = 0}^{1 - aᵢⱼ} (-1)^r xᵢ^(r) xⱼ xᵢ^(1 - aᵢⱼ - r)` formed with `qᵢ`-divided powers. -/
+`∑_{r = 0}^{n} (-1)^r xᵢ^(r) xⱼ xᵢ^(n - r)` formed with `qᵢ`-divided powers, where
+`n = D.serreLength i j` (equal to `1 - aᵢⱼ` when `i ≠ j`). -/
 noncomputable def serreSum {A : Type*} [Semiring A] [Algebra K A]
     (D : CartanDatum ι X Y) (q : K) (x : ι → A) (i j : ι) : A :=
   ∑ r ∈ range (D.serreLength i j + 1), (-1 : K) ^ r •
@@ -127,7 +130,8 @@ theorem lift_serreSum_ι {A : Type*} [Semiring A] [Algebra K A]
     FreeAlgebra.lift K x (serreSum D q (FreeAlgebra.ι K) i j) = serreSum D q x i j := by
   simp [map_serreSum]
 
-/-- Scaling the family `x` by `c` scales `serreSum D q x i j` by `cᵢ^(1 - aᵢⱼ) * cⱼ`. -/
+/-- Scaling the family `x` by `c` scales `serreSum D q x i j` by `cᵢ^n * cⱼ`, where
+`n = D.serreLength i j` (equal to `1 - aᵢⱼ` when `i ≠ j`). -/
 theorem serreSum_smul {A : Type*} [Semiring A] [Algebra K A]
     (D : CartanDatum ι X Y) (q : K) (c : ι → K) (x : ι → A) (i j : ι) :
     serreSum D q (fun l => c l • x l) i j =
@@ -343,8 +347,9 @@ theorem qCommString_serreLength {A : Type*} [Ring A] [Algebra K A]
   rw [qCommString_def, serreSum_def, smul_sum, ← sum_range_reflect]
   refine sum_congr rfl fun t ht => ?_
   have ht : t ≤ D.serreLength i j := Nat.lt_succ_iff.mp (mem_range.mp ht)
-  rw [Nat.add_sub_cancel, Nat.sub_sub_self ht, smul_smul,
-    show (D.cartan i j + (D.serreLength i j : ℤ) - 1) = 0 by omega, mul_zero, zpow_zero, mul_one]
+  -- For `i ≠ j` the length is `1 - aᵢⱼ`, so the twist exponent vanishes.
+  have htwist : D.cartan i j + (D.serreLength i j : ℤ) - 1 = 0 := by omega
+  rw [Nat.add_sub_cancel, Nat.sub_sub_self ht, smul_smul, htwist, mul_zero, zpow_zero, mul_one]
   congr 1
   obtain ⟨d, hd⟩ := Nat.exists_eq_add_of_le ht
   rw [hd, Nat.add_sub_cancel_left, pow_add, mul_comm ((-1 : K) ^ t), mul_assoc, ← pow_add,
