@@ -13,6 +13,7 @@ import TauCeti.Analysis.Calculus.SecondDerivative
 public import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 public import Mathlib.LinearAlgebra.BilinearForm.Properties
 
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Calculus.Deriv.Shift
 import Mathlib.Analysis.Calculus.Deriv.Slope
 import Mathlib.Topology.Instances.Sign
@@ -118,6 +119,84 @@ theorem deriv_deriv_nonneg_of_isLocalMin {g : ℝ → ℝ} {t₀ : ℝ}
     0 ≤ deriv (deriv g) t₀ := by
   have := deriv_deriv_nonpos_of_isLocalMax (g := -g) hg.neg hmin.neg
   simpa using this
+
+open Filter in
+/-- At a local minimum of `a² * u` with `a s ≠ 0`, the reduced first derivative
+`a s * deriv u s + 2 * deriv a s * u s` vanishes and the reduced second derivative
+`a s ^ 2 * u₂ + (2 * a s * a₂ - 6 * (deriv a s) ^ 2) * u s` is nonnegative. -/
+theorem first_and_second_order_conditions_of_isLocalMin_sq_mul {a u : ℝ → ℝ} {s a₂ u₂ : ℝ}
+    (ha : ∀ᶠ t in 𝓝 s, DifferentiableAt ℝ a t)
+    (hu : ∀ᶠ t in 𝓝 s, DifferentiableAt ℝ u t)
+    (ha₂ : HasDerivAt (deriv a) a₂ s) (hu₂ : HasDerivAt (deriv u) u₂ s)
+    (ha0 : a s ≠ 0) (hmin : IsLocalMin (fun t ↦ (a t) ^ 2 * u t) s) :
+    (a s) * deriv u s + 2 * deriv a s * u s = 0 ∧
+      0 ≤ (a s) ^ 2 * u₂ + (2 * a s * a₂ - 6 * (deriv a s) ^ 2) * u s := by
+  let F : ℝ → ℝ := fun t ↦ a t ^ 2 * u t
+  let D (t : ℝ) := (2 * a t * deriv a t) * u t + (a t) ^ 2 * deriv u t
+  have hD {t : ℝ} (hat : DifferentiableAt ℝ a t) (hut : DifferentiableAt ℝ u t) :
+      HasDerivAt F (D t) t := by
+    have hF : a ^ 2 * u = F := by
+      funext t
+      simp only [Pi.mul_apply, Pi.pow_apply, F]
+    rw [← hF]
+    simpa only [D, F, Pi.pow_apply, Nat.cast_ofNat, Nat.reduceSub, pow_one] using
+      (hat.hasDerivAt.pow 2).mul hut.hasDerivAt
+  have hder := hD ha.self_of_nhds hu.self_of_nhds
+  have hFirst : D s = 0 := hder.deriv.symm.trans hmin.deriv_eq_zero
+  have hFirstFact : a s * (a s * deriv u s + 2 * deriv a s * u s) = 0 := by
+    dsimp only [D] at hFirst
+    linarith only [hFirst]
+  have hzero := (mul_eq_zero.mp hFirstFact).resolve_left ha0
+  refine ⟨hzero, ?_⟩
+  have hDeq : deriv F =ᶠ[𝓝 s] D :=
+    (ha.and hu).mono fun _ ht ↦ (hD ht.1 ht.2).deriv
+  have ha₁ := ha.self_of_nhds.hasDerivAt
+  have hu₁ := hu.self_of_nhds.hasDerivAt
+  have hD₂raw := (((ha₁.const_mul 2).mul ha₂).mul hu₁).add ((ha₁.pow 2).mul hu₂)
+  have hD₂ := hD₂raw.congr_of_eventuallyEq hDeq
+  have hSecond := deriv_deriv_nonneg_of_isLocalMin hder.continuousAt hmin
+  rw [hD₂.deriv] at hSecond
+  simp only [Pi.mul_apply, Pi.pow_apply] at hSecond
+  norm_num only [Nat.cast_ofNat, Nat.reduceSub, pow_one] at hSecond
+  have hcross := congrArg (fun x : ℝ ↦ 4 * deriv a s * x) hzero
+  nlinarith only [hSecond, hcross]
+
+open Filter in
+/-- The reduced first and second derivative conditions for a local minimum of
+`χ(q(s))² * u(s)`, using local differentiability of the outer function and its
+second derivative at `q s₀`. -/
+theorem first_and_second_order_conditions_of_isLocalMin_sq_comp_mul
+    {χ q u : ℝ → ℝ} {s₀ χ₂ q₁ q₂ u₁ u₂ : ℝ}
+    (hχ : ∀ᶠ y in 𝓝 (q s₀), DifferentiableAt ℝ χ y)
+    (hχ₂ : HasDerivAt (deriv χ) χ₂ (q s₀))
+    (hq : ∀ᶠ s in 𝓝 s₀, DifferentiableAt ℝ q s)
+    (hu : ∀ᶠ s in 𝓝 s₀, DifferentiableAt ℝ u s)
+    (hq₁ : HasDerivAt q q₁ s₀) (hq₂ : HasDerivAt (deriv q) q₂ s₀)
+    (hu₁ : HasDerivAt u u₁ s₀) (hu₂ : HasDerivAt (deriv u) u₂ s₀)
+    (hc : χ (q s₀) ≠ 0)
+    (hmin : IsLocalMin (fun s ↦ χ (q s) ^ 2 * u s) s₀) :
+    χ (q s₀) ^ 2 * u₁ + 2 * χ (q s₀) * deriv χ (q s₀) * u s₀ * q₁ = 0 ∧
+      0 ≤ χ (q s₀) ^ 2 * u₂ +
+        (2 * χ (q s₀) * χ₂ - 6 * deriv χ (q s₀) ^ 2) * u s₀ * q₁ ^ 2 +
+        2 * χ (q s₀) * deriv χ (q s₀) * u s₀ * q₂ := by
+  let a := χ ∘ q
+  have hχq : ∀ᶠ s in 𝓝 s₀, DifferentiableAt ℝ χ (q s) :=
+    hq₁.continuousAt.tendsto.eventually hχ
+  have ha : ∀ᶠ s in 𝓝 s₀, DifferentiableAt ℝ a s :=
+    (hχq.and hq).mono fun s hs ↦ hs.1.comp s hs.2
+  have ha₁ := hχ.self_of_nhds.hasDerivAt.comp s₀ hq₁
+  have hE : deriv a =ᶠ[𝓝 s₀] fun s ↦ deriv χ (q s) * deriv q s :=
+    (hχq.and hq).mono fun s hs ↦ (hs.1.hasDerivAt.comp s hs.2.hasDerivAt).deriv
+  have hproduct := (hχ₂.comp s₀ hq₁).mul hq₂
+  have ha₂ := hproduct.congr_of_eventuallyEq hE
+  obtain ⟨hfirst, hsecond⟩ :=
+    first_and_second_order_conditions_of_isLocalMin_sq_mul ha hu ha₂ hu₂ hc hmin
+  rw [ha₁.deriv, hu₁.deriv] at hfirst
+  rw [ha₁.deriv, hq₁.deriv] at hsecond
+  dsimp only [a, Function.comp_apply] at hfirst hsecond ⊢
+  constructor
+  · linear_combination χ (q s₀) * hfirst
+  · nlinarith only [hsecond]
 
 /-- **One-sided first-derivative test.** If `f : ℝ → ℝ` has a local maximum on `Iic a` at `a`,
 that is a maximum from the left, then its left derivative at `a` is nonnegative. -/
