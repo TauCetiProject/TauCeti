@@ -8,6 +8,10 @@ module
 public import TauCeti.NumberTheory.ModularForms.LevelOne.PeriodPolynomial.EichlerShimura
 public import TauCeti.NumberTheory.ModularForms.LevelOne.TraceFormula.Formula
 
+import TauCeti.Algebra.BigOperators.Intervals
+import TauCeti.Data.Int.Sqrt
+import TauCeti.RingTheory.Polynomial.Dickson
+
 /-!
 # The Eichler–Selberg trace formula at level one
 
@@ -36,6 +40,9 @@ Comparing the two gives the formula.
 
 * `TauCeti.trace_heckeTCuspLevelOne_eq_neg_hurwitzClassNumber_sub_min`: the Eichler–Selberg trace
   formula for `Tₙ` on `S_k(SL(2, ℤ))`.
+* `TauCeti.trace_heckeTCuspLevelOne_eq_ratCast`: the same trace as the image of a rational number,
+  with the `t`-sum over `|t| ≤ ⌊√(4n)⌋` and the Dickson values computed by their recurrence, which
+  the kernel can evaluate for given `k` and `n`.
 
 ## References
 
@@ -73,5 +80,30 @@ theorem trace_heckeTCuspLevelOne_eq_neg_hurwitzClassNumber_sub_min (hk : k = w +
     trace_periodAction_popaZagierElement_eq_sigma_sub_min_sub_hurwitzClassNumber
       (K := ℂ) n hn w hw]
   ring
+
+/-- **The trace formula as a rational number.** For even `k = w + 2 ≥ 4` and `n ≥ 1`, the trace of
+`Tₙ` on `S_k(SL(2, ℤ))` is the image of the rational number on the right. It is the right side of
+`trace_heckeTCuspLevelOne_eq_neg_hurwitzClassNumber_sub_min`, with the sum over `t² ≤ 4n` written
+over `t = i - s` for `i ≤ 2 s` and `s = (4 * n).sqrt = ⌊√(4n)⌋`, and with `P_k(t, n)` the first
+entry of `w` steps of `(x, y) ↦ (y, t y - n x)` from `(1, t)` (`TauCeti.dickson_two_eval_intCast`).
+For given `w` and `n` the kernel can evaluate it, by `decide +kernel` on a rational equality. -/
+theorem trace_heckeTCuspLevelOne_eq_ratCast (hk : k = w + 2) (hw : Even w) (hw₀ : w ≠ 0) (n : ℕ)
+    [NeZero n] :
+    LinearMap.trace ℂ _ (heckeTCuspLevelOne k n) =
+      ((-(∑ i ∈ Finset.range (2 * (4 * n).sqrt + 1),
+          hurwitzClassNumber (4 * n - ((i : ℤ) - (4 * n).sqrt) ^ 2).toNat *
+            ((fun p : ℤ × ℤ ↦ (p.2, ((i : ℤ) - (4 * n).sqrt) * p.2 - n * p.1))^[w]
+              (1, (i : ℤ) - (4 * n).sqrt)).1) / 2 -
+        (∑ d ∈ n.divisors, ((min d (n / d) : ℕ) : ℚ) ^ (w + 1)) / 2 : ℚ) : ℂ) := by
+  -- the range `t² ≤ 4n` of the trace formula is `|t| ≤ ⌊√(4n)⌋`
+  have hfilter : (Finset.Icc (-4 * (n : ℤ)) (4 * n)).filter (fun t ↦ t ^ 2 ≤ 4 * (n : ℤ)) =
+      Finset.Icc (-((4 * n).sqrt : ℤ)) (4 * n).sqrt := by
+    simpa using filter_sq_le_eq_Icc (4 * n)
+  rw [trace_heckeTCuspLevelOne_eq_neg_hurwitzClassNumber_sub_min hk hw hw₀ n, hfilter,
+    Finset.sum_Icc_neg_natCast_eq_sum_range,
+    Nat.sum_divisorsAntidiagonal (fun a b ↦ ((min a b : ℕ) : ℂ) ^ (w + 1)),
+    ← Int.cast_natCast (R := ℂ) n]
+  simp only [dickson_two_eval_intCast, Rat.cast_sub, Rat.cast_div, Rat.cast_neg, Rat.cast_sum,
+    Rat.cast_mul, Rat.cast_intCast, Rat.cast_pow, Rat.cast_natCast, Rat.cast_ofNat]
 
 end TauCeti

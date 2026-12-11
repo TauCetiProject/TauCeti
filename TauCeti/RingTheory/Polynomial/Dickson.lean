@@ -316,13 +316,12 @@ private theorem X_mul_dicksonTwoTerm (e : R) {n i : ℕ} (hi : 2 * i ≠ n + 1) 
 /-- **Powers of `X` in terms of the Dickson polynomials of the second kind**:
 `X ^ n = ∑_{2i ≤ n} (C(n, i) - C(n, i - 1)) eⁱ E_{n-2i}` for `E_j = dickson 2 e j`, which inverts
 `E_n = X ^ n - (n - 1) e X ^ (n - 2) + ⋯`. The subtracted coefficient is written
-`n.choose (n + 1 - i)`: by symmetry it is `C(n, i - 1)` for `i ≥ 1`, and it is `0` at `i = 0`. The
-proof inducts on `n` with Pascal's rule and the recurrences `X E₀ = E₁` and
-`X E_m = E_{m+1} + e E_{m-1}` for `m ≥ 1`. -/
+`n.choose (n + 1 - i)`: by symmetry it is `C(n, i - 1)` for `i ≥ 1`, and it is `0` at `i = 0`. -/
 theorem X_pow_eq_sum_dickson_two (e : R) (n : ℕ) :
     (X : R[X]) ^ n = ∑ i ∈ range (n / 2 + 1),
       ((n.choose i : ℤ) - n.choose (n + 1 - i)) • (C (e ^ i) * dickson 2 e (n - 2 * i)) := by
-  -- write `c` and `F` for the coefficients and the terms
+  -- induct on `n` with Pascal's rule and the recurrences `X E₀ = E₁` and
+  -- `X E_m = E_{m+1} + e E_{m-1}` for `m ≥ 1`, writing `c` and `F` for the coefficients and terms
   set c := dicksonTwoCoeff
   set F := dicksonTwoTerm e
   have hF (n : ℕ) : X ^ n = ∑ i ∈ range (n + 1), c n i • F n i := by
