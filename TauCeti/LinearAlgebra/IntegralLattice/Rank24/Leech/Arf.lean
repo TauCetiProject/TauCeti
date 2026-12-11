@@ -103,17 +103,12 @@ private theorem integralNorm_pairElem {i j : Fin 24} (hij : i ≠ j) (s t : ℤ�
 private theorem two_mul_integralForm_pairElem {i j : Fin 24} (hij : i ≠ j) (s t : ℤˣ)
     {b : Fin 24 → ℤ} (hb : (fun k ↦ (b k : ℚ) / 2) ∈ leechLattice.carrier) :
     2 * leechLattice.integralForm (pairElem hij s t) ⟨_, hb⟩ = s * b i + t * b j := by
-  have hsum : ∑ k, leechPairVector i j s t k * b k = 4 * s * b i + 4 * t * b j := by
-    rw [Fintype.sum_eq_add i j hij fun k hk ↦ by simp [hk.1, hk.2]]
-    simp [hij.symm]
   have h := leechLattice.integralForm_cast (pairElem hij s t) ⟨_, hb⟩
-  rw [coe_pairElem, leechLattice_form_intCast_div_two, hsum] at h
-  have h8 : ((8 * leechLattice.integralForm (pairElem hij s t) ⟨_, hb⟩ : ℤ) : ℚ) =
-      ((4 * s * b i + 4 * t * b j : ℤ) : ℚ) := by
-    rw [Int.cast_mul, h]
-    push_cast
-    ring
-  linarith [Int.cast_injective h8]
+  rw [coe_pairElem, leechLattice_form_leechPairVector_div_two hij] at h
+  apply Int.cast_injective (α := ℚ)
+  rw [Int.cast_mul, h]
+  push_cast
+  ring
 
 /-- The classes of two vectors `2s eᵢ + 2t eⱼ` pair to zero in `Λ / 2Λ`. -/
 private theorem intCast_integralForm_pairElem_pairElem {i j k l : Fin 24} (hij : i ≠ j)

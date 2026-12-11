@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.SpecificGroups.Sporadic.Conway.MinimalVectors
+import TauCeti.Algebra.Ring.Int.Units
 
 /-!
 # `Co₀` on pairs of minimal vectors of the Leech lattice
@@ -75,57 +76,7 @@ open IntegralLattice BinaryGolay
 
 namespace Co0
 
-/-! ### The minimal vectors `2s eₚ + 2t e_q` -/
-
-/-- The pairing with a minimal vector of the first shape: the Leech lattice form of
-`2s eₚ + 2t e_q` and `v` is `s vₚ + t v_q`. -/
-private theorem leechLattice_form_leechPairVector_div_two {p q : Fin 24} (hpq : p ≠ q)
-    (s t : ℤˣ) (v : Fin 24 → ℚ) :
-    leechLattice.form (fun k ↦ (leechPairVector p q s t k : ℚ) / 2) v =
-      ((s : ℤ) : ℚ) * v p + ((t : ℤ) : ℚ) * v q := by
-  rw [leechLattice_form, ConstructionA.form_apply, dotProduct,
-    Fintype.sum_eq_add p q hpq fun k hk ↦ by simp [hk.1, hk.2]]
-  simp only [leechPairVector_apply, hpq.symm, ↓reduceIte]
-  push_cast
-  ring
-
-/-- The squared coordinates of a vector of norm `4` sum to `8`; here two of them are split
-off. -/
-private theorem mul_self_add_mul_self_add_sum_eq {v : Fin 24 → ℚ}
-    (hv : leechLattice.norm v = 4) {p q : Fin 24} (hpq : p ≠ q) :
-    v p * v p + v q * v q + ∑ k ∈ (Finset.univ.erase p).erase q, v k * v k = 8 := by
-  rw [norm_apply, leechLattice_form, ConstructionA.form_apply, dotProduct] at hv
-  have h1 := Finset.add_sum_erase Finset.univ (fun k ↦ v k * v k) (Finset.mem_univ p)
-  have h2 := Finset.add_sum_erase (Finset.univ.erase p) (fun k ↦ v k * v k)
-    (Finset.mem_erase.mpr ⟨hpq.symm, Finset.mem_univ q⟩)
-  linarith
-
-/-- A vector of norm `4` with the coordinates `2s` at `p` and `2t` at `q` is `2s eₚ + 2t e_q`:
-the remaining squares sum to `0`. -/
-private theorem eq_leechPairVector_div_two {v : Fin 24 → ℚ} (hv : leechLattice.norm v = 4)
-    {p q : Fin 24} (hpq : p ≠ q) {s t : ℤˣ} (hp : v p = 2 * ((s : ℤ) : ℚ))
-    (hq : v q = 2 * ((t : ℤ) : ℚ)) :
-    v = fun k ↦ (leechPairVector p q s t k : ℚ) / 2 := by
-  have hs : ((s : ℤ) : ℚ) * (s : ℤ) = 1 := by exact_mod_cast Int.units_coe_mul_self s
-  have ht : ((t : ℤ) : ℚ) * (t : ℤ) = 1 := by exact_mod_cast Int.units_coe_mul_self t
-  have hsum : ∑ k ∈ (Finset.univ.erase p).erase q, v k * v k = 0 := by
-    have h := mul_self_add_mul_self_add_sum_eq hv hpq
-    rw [hp, hq] at h
-    linear_combination h - 4 * hs - 4 * ht
-  have hzero := (Finset.sum_eq_zero_iff_of_nonneg fun k _ ↦ mul_self_nonneg (v k)).mp hsum
-  funext k
-  by_cases hkp : k = p
-  · rw [hkp, hp]
-    simp only [leechPairVector_apply, ↓reduceIte]
-    push_cast
-    ring
-  by_cases hkq : k = q
-  · rw [hkq, hq]
-    simp only [leechPairVector_apply, hpq.symm, ↓reduceIte]
-    push_cast
-    ring
-  · have hk := hzero k (Finset.mem_erase.mpr ⟨hkq, Finset.mem_erase.mpr ⟨hkp, Finset.mem_univ k⟩⟩)
-    simp [hkp, hkq, mul_self_eq_zero.mp hk]
+/-! ### Isometries fixing `2e₀ + 2e₁` -/
 
 /-- An isometry of the Leech lattice fixes `2e₀ + 2e₁` as soon as the image has the coordinates
 `2` at `0` and `1`. -/
@@ -139,38 +90,6 @@ private theorem apply_leechPairVector_div_two_eq_self (g : Co0)
     (leechPairVector_mem (by decide) 1 1).2]
   norm_num
 
-/-! ### Minimal vectors in congruence coordinates -/
-
-/-- A vector of one of the three shapes, halved, has norm `4`. -/
-private theorem leechLattice_norm_intCast_div_two_eq_four {b : Fin 24 → ℤ}
-    (hb : b ∈ leechPairVectors ∪ leechOctadVectors ∪ leechOddVectors) :
-    leechLattice.norm (fun k ↦ (b k : ℚ) / 2) = 4 := by
-  rw [leechLattice_norm_intCast_div_two,
-    ((intCast_div_two_mem_leechLattice_carrier_and_sum_sq_eq_iff b).mpr hb).2]
-  norm_num
-
-/-- Isometries of the Leech lattice permute the minimal vectors, in congruence coordinates. -/
-private theorem exists_apply_eq_intCast_div_two (g : Co0) {b : Fin 24 → ℤ}
-    (hb : b ∈ leechPairVectors ∪ leechOctadVectors ∪ leechOddVectors) :
-    ∃ b' ∈ leechPairVectors ∪ leechOctadVectors ∪ leechOddVectors,
-      g (fun k ↦ (b k : ℚ) / 2) = fun k ↦ (b' k : ℚ) / 2 := by
-  let x : leechLattice := ⟨fun k ↦ (b k : ℚ) / 2,
-    ((intCast_div_two_mem_leechLattice_carrier_and_sum_sq_eq_iff b).mpr hb).1⟩
-  have hx : x ∈ leechLattice.vectorsOfNorm 4 :=
-    (mem_vectorsOfNorm_four_leechLattice_iff x).mpr ⟨b, hb, rfl⟩
-  obtain ⟨b', hb', h⟩ := (mem_vectorsOfNorm_four_leechLattice_iff _).mp
-    ((g.carrierEquiv_mem_vectorsOfNorm_iff x 4).mpr hx)
-  exact ⟨b', hb', (g.coe_carrierEquiv_apply x).symm.trans h⟩
-
-/-- A coordinate of `v = b / 2` known to be `n / 2` for an integer `n` is the coordinate `n` of
-`b`. -/
-private theorem eq_of_eq_intCast_div_two {v : Fin 24 → ℚ} {b : Fin 24 → ℤ}
-    (hv : v = fun k ↦ (b k : ℚ) / 2) {k : Fin 24} {n : ℤ} (h : v k = (n : ℚ) / 2) : b k = n := by
-  rw [hv] at h
-  exact_mod_cast (div_left_inj₀ (two_ne_zero' ℚ)).mp h
-
-/-! ### Isometries fixing `2e₀ + 2e₁` -/
-
 /-- `MovesTo y c` says that some isometry of the Leech lattice fixing the minimal vector
 `2e₀ + 2e₁` carries `y` to `c`. -/
 private def MovesTo (y c : Fin 24 → ℚ) : Prop :=
@@ -178,16 +97,18 @@ private def MovesTo (y c : Fin 24 → ℚ) : Prop :=
         (fun k ↦ (leechPairVector 0 1 1 1 k : ℚ) / 2) ∧ g y = c
 
 /-- To carry a minimal vector `b / 2` to `c` it suffices to carry its image under an isometry
-fixing `2e₀ + 2e₁`, again a minimal vector `b' / 2`, to `c`. -/
+`g` fixing `2e₀ + 2e₁`, again a minimal vector `b' / 2`, to `c`. The coordinates of `b'` are read
+off from those of the image: a coordinate `n / 2` of the image gives the coordinate `n` of `b'`. -/
 private theorem MovesTo.of_apply {b : Fin 24 → ℤ} {c : Fin 24 → ℚ}
     (hb : b ∈ leechPairVectors ∪ leechOctadVectors ∪ leechOddVectors) (g : Co0)
     (hgx : g (fun k ↦ (leechPairVector 0 1 1 1 k : ℚ) / 2) =
         (fun k ↦ (leechPairVector 0 1 1 1 k : ℚ) / 2))
     (h : ∀ b' ∈ leechPairVectors ∪ leechOctadVectors ∪ leechOddVectors,
-      g (fun k ↦ (b k : ℚ) / 2) = (fun k ↦ (b' k : ℚ) / 2) → MovesTo (fun k ↦ (b' k : ℚ) / 2) c) :
+      (∀ (l : Fin 24) (n : ℤ), g (fun k ↦ (b k : ℚ) / 2) l = (n : ℚ) / 2 → b' l = n) →
+        MovesTo (fun k ↦ (b' k : ℚ) / 2) c) :
     MovesTo (fun k ↦ (b k : ℚ) / 2) c := by
-  obtain ⟨b', hb', hgb'⟩ := exists_apply_eq_intCast_div_two g hb
-  obtain ⟨g', hg'x, hg'y⟩ := h b' hb' hgb'
+  obtain ⟨b', hb', hgb', hb'k⟩ := exists_apply_intCast_div_two_eq g hb
+  obtain ⟨g', hg'x, hg'y⟩ := h b' hb' hb'k
   exact ⟨g' * g, by rw [Isometry.mul_apply, hgx, hg'x], by rw [Isometry.mul_apply, hgb', hg'y]⟩
 
 /-- Two vectors carried to the same vector by isometries fixing `2e₀ + 2e₁` are carried to
@@ -293,49 +214,7 @@ private theorem exists_apply_eq_sextetIsometry {p q : Fin 24} (hp0 : p ≠ 0) (h
   · rw [(key _).2.1]
     norm_num [hp0, hp1, hq0, hq1]
 
-/-! ### Coordinates of the second and third shapes -/
-
-/-- A vector of the second shape has the coordinates `±2` on the support of its octad. -/
-private theorem exists_units_leechOctadVector_eq {c : Fin 24 → ZMod 2} (d : Fin 24 → ZMod 2)
-    {k : Fin 24} (hk : c k ≠ 0) : ∃ ε : ℤˣ, leechOctadVector c d k = 2 * (ε : ℤ) := by
-  have hck : c k = 1 := (c k).eq_zero_or_eq_one.resolve_left hk
-  rcases (d k).eq_zero_or_eq_one with h | h
-  · exact ⟨1, by simp [hck, h, ZMod.val_one]⟩
-  · exact ⟨-1, by simp [hck, h, ZMod.val_one]⟩
-
-/-- A vector of the third shape has the coordinates `±1` away from its distinguished
-coordinate. -/
-private theorem exists_units_leechOddVector_eq (c : Fin 24 → ZMod 2) {j k : Fin 24}
-    (hk : k ≠ j) : ∃ ε : ℤˣ, leechOddVector c j k = (ε : ℤ) := by
-  rcases (c k).eq_zero_or_eq_one with h | h
-  · exact ⟨1, by simp [hk, h]⟩
-  · exact ⟨-1, by simp [hk, h, ZMod.val_one]⟩
-
-/-- A vector of the third shape has the coordinate `±3` at its distinguished coordinate. -/
-private theorem exists_units_leechOddVector_self_eq (c : Fin 24 → ZMod 2) (j : Fin 24) :
-    ∃ ε : ℤˣ, leechOddVector c j j = 3 * (ε : ℤ) := by
-  rcases (c j).eq_zero_or_eq_one with h | h
-  · exact ⟨-1, by simp [h]⟩
-  · exact ⟨1, by simp [h, ZMod.val_one]⟩
-
-/-- The coordinates of a vector of the first shape are `0` or `±4`. -/
-private theorem leechPairVector_eq_zero_or (i j : Fin 24) (s t : ℤˣ) (k : Fin 24) :
-    leechPairVector i j s t k = 0 ∨ leechPairVector i j s t k = 4 ∨
-      leechPairVector i j s t k = -4 := by
-  have hs := Int.units_natAbs s
-  have ht := Int.units_natAbs t
-  rw [leechPairVector_apply]
-  split_ifs <;> omega
-
-/-- The coordinates of a vector of the second shape are `0` or `±2`. -/
-private theorem leechOctadVector_eq_zero_or (c d : Fin 24 → ZMod 2) (k : Fin 24) :
-    leechOctadVector c d k = 0 ∨ leechOctadVector c d k = 2 ∨
-      leechOctadVector c d k = -2 := by
-  rw [leechOctadVector_apply]
-  generalize c k = x
-  generalize d k = y
-  revert x y
-  decide
+/-! ### Coordinates and points relative to `0` and `1` -/
 
 /-- The coordinates at `0` and `1` of a vector of the third shape: one of them is `±3` when it
 is the distinguished coordinate, and the others are `±1`. -/
@@ -398,17 +277,11 @@ private theorem exists_eq_zero_of_hammingNorm_eq_eight {c : Fin 24 → ZMod 2}
   exact ⟨p, q, h.1, h.2.1, h.2.2.1, h.2.2.2.1, h.2.2.2.2,
     not_not.mp (Finset.mem_filter.mp hp).2, not_not.mp (Finset.mem_filter.mp hq).2⟩
 
-/-- A minimal vector with a coordinate `4`, in congruence coordinates, has the first shape. -/
-private theorem mem_leechPairVectors_of_apply_eq_four {b : Fin 24 → ℤ}
-    (hb : b ∈ leechPairVectors ∪ leechOctadVectors ∪ leechOddVectors) {k : Fin 24} (h : b k = 4) :
-    b ∈ leechPairVectors := by
-  rcases hb with (hb | hb) | hb
-  · exact hb
-  · obtain ⟨c, -, -, d, -, -, rfl⟩ := mem_leechOctadVectors.mp hb
-    have := leechOctadVector_eq_zero_or c d k
-    omega
-  · obtain ⟨c, -, j, rfl⟩ := mem_leechOddVectors.mp hb
-    exact absurd (h ▸ odd_leechOddVector c j k) (by decide)
+/-- There is a coordinate other than `0`, `1` and a given one. -/
+private theorem exists_ne_zero_ne_one_ne (j : Fin 24) : ∃ r : Fin 24, r ≠ 0 ∧ r ≠ 1 ∧ r ≠ j := by
+  by_cases h : j = 2
+  · exact ⟨3, by decide, by decide, by rw [h]; decide⟩
+  · exact ⟨2, by decide, by decide, Ne.symm h⟩
 
 /-! ### Inner product `2` -/
 
@@ -420,7 +293,8 @@ private theorem movesTo_of_apply_zero_eq_four {b : Fin 24 → ℤ}
     MovesTo (fun k ↦ (b k : ℚ) / 2) fun k ↦ (leechPairVector 0 2 1 1 k : ℚ) / 2 := by
   have hnorm := leechLattice_norm_intCast_div_two_eq_four hb
   obtain ⟨i, j, hij, s, t, rfl⟩ :=
-    mem_leechPairVectors.mp (mem_leechPairVectors_of_apply_eq_four hb h0)
+    mem_leechPairVectors.mp
+      (mem_leechPairVectors_of_four_dvd_of_ne_zero hb (k := 0) (by omega) (by omega))
   -- The vector is `2e₀ + 2t eⱼ` with `j` other than `0` and `1`.
   have hi : i = 0 := by
     by_contra hi
@@ -428,7 +302,7 @@ private theorem movesTo_of_apply_zero_eq_four {b : Fin 24 → ℤ}
     simp [Ne.symm hi, Ne.symm hj] at h0
   subst hi
   have hj1 : j ≠ 1 := fun hj ↦ by simp [hj] at h1
-  have htt : ((t : ℤ) : ℚ) * (t : ℤ) = 1 := by exact_mod_cast Int.units_coe_mul_self t
+  have htt := Int.cast_units_mul_self (R := ℚ) t
   obtain ⟨g, hgx, hg⟩ := exists_apply_zero_eq_and_apply_two_eq hij.ne' hj1 t
   refine ⟨g, hgx, eq_leechPairVector_div_two ?_ (by decide) ?_ ?_⟩
   · rw [Isometry.norm_apply, hnorm]
@@ -446,8 +320,8 @@ private theorem movesTo_of_apply_one_eq_four {b : Fin 24 → ℤ}
     (h0 : b 0 = 0) (h1 : b 1 = 4) :
     MovesTo (fun k ↦ (b k : ℚ) / 2) fun k ↦ (leechPairVector 0 2 1 1 k : ℚ) / 2 := by
   obtain ⟨g, hgx, hg⟩ := exists_apply_zero_eq_apply_one
-  refine MovesTo.of_apply hb g hgx fun b' hb' hgb' ↦ movesTo_of_apply_zero_eq_four hb'
-    (eq_of_eq_intCast_div_two hgb' ?_) (eq_of_eq_intCast_div_two hgb' ?_)
+  refine MovesTo.of_apply hb g hgx fun b' hb' hb'k ↦ movesTo_of_apply_zero_eq_four hb'
+    (hb'k _ _ ?_) (hb'k _ _ ?_)
   · rw [(hg _).1, h1]
   · rw [(hg _).2, h0]
 
@@ -466,11 +340,11 @@ private theorem movesTo_of_apply_zero_eq_two_of_apply_one_eq_two {b : Fin 24 →
     exists_ne_zero_of_hammingNorm_eq_eight hc8
   obtain ⟨s, hs⟩ := exists_units_leechOctadVector_eq d hcp
   obtain ⟨t, ht⟩ := exists_units_leechOctadVector_eq d hcq
-  have hss : ((s : ℤ) : ℚ) * (s : ℤ) = 1 := by exact_mod_cast Int.units_coe_mul_self s
-  have htt : ((t : ℤ) : ℚ) * (t : ℤ) = 1 := by exact_mod_cast Int.units_coe_mul_self t
+  have hss := Int.cast_units_mul_self (R := ℚ) s
+  have htt := Int.cast_units_mul_self (R := ℚ) t
   obtain ⟨g, hgx, hg⟩ := exists_apply_eq_sextetIsometry hp0 hp1 hq0 hq1 hpq s (-t)
-  refine MovesTo.of_apply hb g hgx fun b' hb' hgb' ↦ movesTo_of_apply_one_eq_four hb'
-    (eq_of_eq_intCast_div_two hgb' ?_) (eq_of_eq_intCast_div_two hgb' ?_)
+  refine MovesTo.of_apply hb g hgx fun b' hb' hb'k ↦ movesTo_of_apply_one_eq_four hb'
+    (hb'k _ _ ?_) (hb'k _ _ ?_)
   · rw [(hg _).1, h0, h1, hs, ht]
     push_cast
     linear_combination -hss / 2 - htt / 2
@@ -486,14 +360,13 @@ private theorem movesTo_of_apply_two_eq_units {b : Fin 24 → ℤ}
     (hb : b ∈ leechPairVectors ∪ leechOctadVectors ∪ leechOddVectors) (h01 : b 0 + b 1 = 4)
     (s t : ℤˣ) (h2 : b 2 = (s : ℤ)) (h3 : b 3 = (t : ℤ)) :
     MovesTo (fun k ↦ (b k : ℚ) / 2) fun k ↦ (leechPairVector 0 2 1 1 k : ℚ) / 2 := by
-  have hss : ((s : ℤ) : ℚ) * (s : ℤ) = 1 := by exact_mod_cast Int.units_coe_mul_self s
-  have htt : ((t : ℤ) : ℚ) * (t : ℤ) = 1 := by exact_mod_cast Int.units_coe_mul_self t
+  have hss := Int.cast_units_mul_self (R := ℚ) s
+  have htt := Int.cast_units_mul_self (R := ℚ) t
   have h01' : (b 0 : ℚ) + b 1 = 4 := by exact_mod_cast h01
   obtain ⟨g, hgx, hg⟩ := exists_apply_eq_sextetIsometry (p := 2) (q := 3) (by decide)
     (by decide) (by decide) (by decide) (by decide) s t
-  refine MovesTo.of_apply hb g hgx fun b' hb' hgb' ↦
-    movesTo_of_apply_zero_eq_two_of_apply_one_eq_two hb'
-      (eq_of_eq_intCast_div_two hgb' ?_) (eq_of_eq_intCast_div_two hgb' ?_)
+  refine MovesTo.of_apply hb g hgx fun b' hb' hb'k ↦
+    movesTo_of_apply_zero_eq_two_of_apply_one_eq_two hb' (hb'k _ _ ?_) (hb'k _ _ ?_)
   · rw [(hg _).1, h2, h3]
     push_cast
     linear_combination h01' / 4 - hss / 4 + htt / 4
@@ -585,8 +458,8 @@ private theorem movesTo_of_apply_one_eq_three {b : Fin 24 → ℤ}
     (h0 : b 0 = -1) (h1 : b 1 = 3) :
     MovesTo (fun k ↦ (b k : ℚ) / 2) fun k ↦ (leechOddVector 1 0 k : ℚ) / 2 := by
   obtain ⟨g, hgx, hg⟩ := exists_apply_zero_eq_apply_one
-  refine MovesTo.of_apply hb g hgx fun b' hb' hgb' ↦ movesTo_of_apply_zero_eq_three hb'
-    (eq_of_eq_intCast_div_two hgb' ?_) (eq_of_eq_intCast_div_two hgb' ?_)
+  refine MovesTo.of_apply hb g hgx fun b' hb' hb'k ↦ movesTo_of_apply_zero_eq_three hb'
+    (hb'k _ _ ?_) (hb'k _ _ ?_)
   · rw [(hg _).1, h1]
   · rw [(hg _).2, h0]
 
@@ -604,17 +477,14 @@ private theorem movesTo_of_apply_zero_eq_one_of_apply_one_eq_one {b : Fin 24 →
   obtain ⟨hj0, hj1⟩ : j ≠ 0 ∧ j ≠ 1 := by
     rcases leechOddVector_zero_one c j with ⟨-, h, -⟩ | ⟨-, -, h⟩ | ⟨hj0, hj1, -, -⟩
     exacts [by omega, by omega, ⟨hj0, hj1⟩]
-  obtain ⟨r, hr0, hr1, hrj⟩ : ∃ r : Fin 24, r ≠ 0 ∧ r ≠ 1 ∧ r ≠ j := by
-    by_cases h : j = 2
-    · exact ⟨3, by decide, by decide, by rw [h]; decide⟩
-    · exact ⟨2, by decide, by decide, Ne.symm h⟩
+  obtain ⟨r, hr0, hr1, hrj⟩ := exists_ne_zero_ne_one_ne j
   obtain ⟨s, hs⟩ := exists_units_leechOddVector_self_eq c j
   obtain ⟨t, ht⟩ := exists_units_leechOddVector_eq c hrj
-  have hss : ((s : ℤ) : ℚ) * (s : ℤ) = 1 := by exact_mod_cast Int.units_coe_mul_self s
-  have htt : ((t : ℤ) : ℚ) * (t : ℤ) = 1 := by exact_mod_cast Int.units_coe_mul_self t
+  have hss := Int.cast_units_mul_self (R := ℚ) s
+  have htt := Int.cast_units_mul_self (R := ℚ) t
   obtain ⟨g, hgx, hg⟩ := exists_apply_eq_sextetIsometry hj0 hj1 hr0 hr1 (Ne.symm hrj) (-s) t
-  refine MovesTo.of_apply hb g hgx fun b' hb' hgb' ↦ movesTo_of_apply_zero_eq_three hb'
-    (eq_of_eq_intCast_div_two hgb' ?_) (eq_of_eq_intCast_div_two hgb' ?_)
+  refine MovesTo.of_apply hb g hgx fun b' hb' hb'k ↦ movesTo_of_apply_zero_eq_three hb'
+    (hb'k _ _ ?_) (hb'k _ _ ?_)
   · rw [(hg _).1, h0, h1, hs, ht]
     push_cast
     linear_combination 3 / 4 * hss + 1 / 4 * htt
@@ -636,9 +506,8 @@ private theorem movesTo_of_leechOctadVector_of_add_eq_two {c d : Fin 24 → ZMod
   have h01' : (leechOctadVector c d 0 : ℚ) + leechOctadVector c d 1 = 2 := by
     exact_mod_cast h01
   obtain ⟨g, hgx, hg⟩ := exists_apply_eq_sextetIsometry hp0 hp1 hq0 hq1 hpq 1 1
-  refine MovesTo.of_apply hb g hgx fun b' hb' hgb' ↦
-    movesTo_of_apply_zero_eq_one_of_apply_one_eq_one hb'
-      (eq_of_eq_intCast_div_two hgb' ?_) (eq_of_eq_intCast_div_two hgb' ?_)
+  refine MovesTo.of_apply hb g hgx fun b' hb' hb'k ↦
+    movesTo_of_apply_zero_eq_one_of_apply_one_eq_one hb' (hb'k _ _ ?_) (hb'k _ _ ?_)
   · rw [(hg _).1, hbp, hbq]
     push_cast
     linear_combination h01' / 4
@@ -688,9 +557,8 @@ private theorem movesTo_of_apply_zero_eq_neg_four_of_apply_one_eq_four {b : Fin 
     (h0 : b 0 = -4) (h1 : b 1 = 4) :
     MovesTo (fun k ↦ (b k : ℚ) / 2) fun k ↦ (leechPairVector 0 1 1 (-1) k : ℚ) / 2 := by
   obtain ⟨g, hgx, hg⟩ := exists_apply_zero_eq_apply_one
-  refine MovesTo.of_apply hb g hgx fun b' hb' hgb' ↦
-    movesTo_of_apply_zero_eq_four_of_apply_one_eq_neg_four hb'
-      (eq_of_eq_intCast_div_two hgb' ?_) (eq_of_eq_intCast_div_two hgb' ?_)
+  refine MovesTo.of_apply hb g hgx fun b' hb' hb'k ↦
+    movesTo_of_apply_zero_eq_four_of_apply_one_eq_neg_four hb' (hb'k _ _ ?_) (hb'k _ _ ?_)
   · rw [(hg _).1, h1]
   · rw [(hg _).2, h0]
 
@@ -717,12 +585,11 @@ private theorem movesTo_of_mem_leechPairVectors_of_apply_zero_eq_zero {b : Fin 2
   have hj1 : j ≠ 1 := by
     rintro rfl
     exact hj h1
-  have hss : ((s : ℤ) : ℚ) * (s : ℤ) = 1 := by exact_mod_cast Int.units_coe_mul_self s
-  have htt : ((t : ℤ) : ℚ) * (t : ℤ) = 1 := by exact_mod_cast Int.units_coe_mul_self t
+  have hss := Int.cast_units_mul_self (R := ℚ) s
+  have htt := Int.cast_units_mul_self (R := ℚ) t
   obtain ⟨g, hgx, hg⟩ := exists_apply_eq_sextetIsometry hi0 hi1 hj0 hj1 hij.ne (-s) t
-  refine MovesTo.of_apply hb g hgx fun b' hb' hgb' ↦
-    movesTo_of_apply_zero_eq_four_of_apply_one_eq_neg_four hb'
-      (eq_of_eq_intCast_div_two hgb' ?_) (eq_of_eq_intCast_div_two hgb' ?_)
+  refine MovesTo.of_apply hb g hgx fun b' hb' hb'k ↦
+    movesTo_of_apply_zero_eq_four_of_apply_one_eq_neg_four hb' (hb'k _ _ ?_) (hb'k _ _ ?_)
   · rw [(hg _).1, h0, h1]
     simp only [leechPairVector_apply, hij.ne', ↓reduceIte]
     push_cast
@@ -748,16 +615,18 @@ private theorem movesTo_of_apply_zero_eq_two_of_apply_one_eq_neg_two {b : Fin 24
     exists_ne_zero_of_hammingNorm_eq_eight hc8
   obtain ⟨s, hs⟩ := exists_units_leechOctadVector_eq d hcp
   obtain ⟨t, ht⟩ := exists_units_leechOctadVector_eq d hcq
-  have hss : ((s : ℤ) : ℚ) * (s : ℤ) = 1 := by exact_mod_cast Int.units_coe_mul_self s
-  have htt : ((t : ℤ) : ℚ) * (t : ℤ) = 1 := by exact_mod_cast Int.units_coe_mul_self t
+  have hss := Int.cast_units_mul_self (R := ℚ) s
+  have htt := Int.cast_units_mul_self (R := ℚ) t
   obtain ⟨g, hgx, hg⟩ := exists_apply_eq_sextetIsometry hp0 hp1 hq0 hq1 hpq s t
-  refine MovesTo.of_apply hb g hgx fun b' hb' hgb' ↦
-    movesTo_of_mem_leechPairVectors_of_apply_zero_eq_zero
-      (mem_leechPairVectors_of_apply_eq_four hb' (k := 3) (eq_of_eq_intCast_div_two hgb' ?_))
-        (eq_of_eq_intCast_div_two hgb' ?_) (eq_of_eq_intCast_div_two hgb' ?_)
-  · rw [(hg _).2.2.2, h0, h1, hs, ht]
+  refine MovesTo.of_apply hb g hgx fun b' hb' hb'k ↦ ?_
+  have h3 : b' 3 = 4 := by
+    apply hb'k
+    rw [(hg _).2.2.2, h0, h1, hs, ht]
     push_cast
     linear_combination hss / 2 + htt / 2
+  refine movesTo_of_mem_leechPairVectors_of_apply_zero_eq_zero
+    (mem_leechPairVectors_of_four_dvd_of_ne_zero hb' (k := 3) (by omega) (by omega))
+    (hb'k _ _ ?_) (hb'k _ _ ?_)
   · rw [(hg _).1, h0, h1, hs, ht]
     push_cast
     linear_combination -hss / 2 + htt / 2
@@ -773,9 +642,8 @@ private theorem movesTo_of_apply_zero_eq_neg_two_of_apply_one_eq_two {b : Fin 24
     (h0 : b 0 = -2) (h1 : b 1 = 2) :
     MovesTo (fun k ↦ (b k : ℚ) / 2) fun k ↦ (leechPairVector 0 1 1 (-1) k : ℚ) / 2 := by
   obtain ⟨g, hgx, hg⟩ := exists_apply_zero_eq_apply_one
-  refine MovesTo.of_apply hb g hgx fun b' hb' hgb' ↦
-    movesTo_of_apply_zero_eq_two_of_apply_one_eq_neg_two hb'
-      (eq_of_eq_intCast_div_two hgb' ?_) (eq_of_eq_intCast_div_two hgb' ?_)
+  refine MovesTo.of_apply hb g hgx fun b' hb' hb'k ↦
+    movesTo_of_apply_zero_eq_two_of_apply_one_eq_neg_two hb' (hb'k _ _ ?_) (hb'k _ _ ?_)
   · rw [(hg _).1, h1]
   · rw [(hg _).2, h0]
 
@@ -793,12 +661,11 @@ private theorem movesTo_of_leechOctadVector_of_apply_zero_eq_zero {c d : Fin 24 
     exists_ne_zero_of_hammingNorm_eq_eight hc8
   obtain ⟨s, hs⟩ := exists_units_leechOctadVector_eq d hcp
   obtain ⟨t, ht⟩ := exists_units_leechOctadVector_eq d hcq
-  have hss : ((s : ℤ) : ℚ) * (s : ℤ) = 1 := by exact_mod_cast Int.units_coe_mul_self s
-  have htt : ((t : ℤ) : ℚ) * (t : ℤ) = 1 := by exact_mod_cast Int.units_coe_mul_self t
+  have hss := Int.cast_units_mul_self (R := ℚ) s
+  have htt := Int.cast_units_mul_self (R := ℚ) t
   obtain ⟨g, hgx, hg⟩ := exists_apply_eq_sextetIsometry hp0 hp1 hq0 hq1 hpq (-s) t
-  refine MovesTo.of_apply hb g hgx fun b' hb' hgb' ↦
-    movesTo_of_apply_zero_eq_two_of_apply_one_eq_neg_two hb'
-      (eq_of_eq_intCast_div_two hgb' ?_) (eq_of_eq_intCast_div_two hgb' ?_)
+  refine MovesTo.of_apply hb g hgx fun b' hb' hb'k ↦
+    movesTo_of_apply_zero_eq_two_of_apply_one_eq_neg_two hb' (hb'k _ _ ?_) (hb'k _ _ ?_)
   · rw [(hg _).1, h0, h1, hs, ht]
     push_cast
     linear_combination hss / 2 + htt / 2
@@ -815,19 +682,15 @@ private theorem movesTo_of_leechOddVector_of_add_eq_zero {c : Fin 24 → ZMod 2}
     (hj0 : j ≠ 0) (hj1 : j ≠ 1) (h01 : leechOddVector c j 0 + leechOddVector c j 1 = 0) :
     MovesTo (fun k ↦ (leechOddVector c j k : ℚ) / 2)
       fun k ↦ (leechPairVector 0 1 1 (-1) k : ℚ) / 2 := by
-  obtain ⟨r, hr0, hr1, hrj⟩ : ∃ r : Fin 24, r ≠ 0 ∧ r ≠ 1 ∧ r ≠ j := by
-    by_cases h : j = 2
-    · exact ⟨3, by decide, by decide, by rw [h]; decide⟩
-    · exact ⟨2, by decide, by decide, Ne.symm h⟩
+  obtain ⟨r, hr0, hr1, hrj⟩ := exists_ne_zero_ne_one_ne j
   obtain ⟨s, hs⟩ := exists_units_leechOddVector_self_eq c j
   obtain ⟨t, ht⟩ := exists_units_leechOddVector_eq c hrj
-  have hss : ((s : ℤ) : ℚ) * (s : ℤ) = 1 := by exact_mod_cast Int.units_coe_mul_self s
-  have htt : ((t : ℤ) : ℚ) * (t : ℤ) = 1 := by exact_mod_cast Int.units_coe_mul_self t
+  have hss := Int.cast_units_mul_self (R := ℚ) s
+  have htt := Int.cast_units_mul_self (R := ℚ) t
   have h01' : (leechOddVector c j 0 : ℚ) + leechOddVector c j 1 = 0 := by exact_mod_cast h01
   obtain ⟨g, hgx, hg⟩ := exists_apply_eq_sextetIsometry hj0 hj1 hr0 hr1 (Ne.symm hrj) (-s) t
-  refine MovesTo.of_apply hb g hgx fun b' hb' hgb' ↦
-    movesTo_of_apply_zero_eq_two_of_apply_one_eq_neg_two hb'
-      (eq_of_eq_intCast_div_two hgb' ?_) (eq_of_eq_intCast_div_two hgb' ?_)
+  refine MovesTo.of_apply hb g hgx fun b' hb' hb'k ↦
+    movesTo_of_apply_zero_eq_two_of_apply_one_eq_neg_two hb' (hb'k _ _ ?_) (hb'k _ _ ?_)
   · rw [(hg _).1, hs, ht]
     push_cast
     linear_combination h01' / 4 + 3 / 4 * hss + 1 / 4 * htt
@@ -871,27 +734,12 @@ private theorem movesTo_of_add_eq_zero {b : Fin 24 → ℤ}
 
 /-! ### The stabilizer of `2e₀ + 2e₁` on the minimal vectors -/
 
-/-- A minimal vector `b / 2` pairing to `4` with `2e₀ + 2e₁` is `2e₀ + 2e₁`. -/
-private theorem intCast_div_two_eq_of_add_eq_eight {b : Fin 24 → ℤ}
-    (hb : b ∈ leechPairVectors ∪ leechOctadVectors ∪ leechOddVectors) (h : b 0 + b 1 = 8) :
-    (fun k ↦ (b k : ℚ) / 2) = fun k ↦ (leechPairVector 0 1 1 1 k : ℚ) / 2 := by
-  have hv := leechLattice_norm_intCast_div_two_eq_four hb
-  have hsq := mul_self_add_mul_self_add_sum_eq hv (p := 0) (q := 1) (by decide)
-  have hnn : 0 ≤ ∑ k ∈ (Finset.univ.erase (0 : Fin 24)).erase 1,
-      ((b k : ℚ) / 2) * ((b k : ℚ) / 2) :=
-    Finset.sum_nonneg fun k _ ↦ mul_self_nonneg _
-  have h' : (b 0 : ℚ) + b 1 = 8 := by exact_mod_cast h
-  have hle : ((b 0 : ℚ) / 2 - 2) ^ 2 ≤ 0 := by nlinarith
-  have h0 : (b 0 : ℚ) / 2 = 2 :=
-    sub_eq_zero.mp ((pow_eq_zero_iff two_ne_zero).mp (le_antisymm hle (sq_nonneg _)))
-  have h1 : (b 1 : ℚ) / 2 = 2 := by linarith
-  exact eq_leechPairVector_div_two hv (by decide) (by simp [h0]) (by simp [h1])
-
-/-- **The inner products of the minimal vectors**: in congruence coordinates `b`, the sum
-`b₀ + b₁`, twice the pairing with `2e₀ + 2e₁`, is `0`, `±2`, `±4` or `±8`. -/
+/-- **The inner products of the minimal vectors with `2e₀ + 2e₁`**: in congruence coordinates
+`b`, the sum `b₀ + b₁`, twice the pairing with `2e₀ + 2e₁`, is `0`, `±2`, `±4` or `±8`, and the
+value `8` occurs only for `(b₀, b₁) = (4, 4)`. -/
 private theorem apply_zero_add_apply_one_eq {b : Fin 24 → ℤ}
     (hb : b ∈ leechPairVectors ∪ leechOctadVectors ∪ leechOddVectors) :
-    b 0 + b 1 = 0 ∨ b 0 + b 1 = 2 ∨ b 0 + b 1 = 4 ∨ b 0 + b 1 = 8 ∨
+    b 0 + b 1 = 0 ∨ b 0 + b 1 = 2 ∨ b 0 + b 1 = 4 ∨ (b 0 = 4 ∧ b 1 = 4) ∨
       b 0 + b 1 = -2 ∨ b 0 + b 1 = -4 ∨ b 0 + b 1 = -8 := by
   rcases hb with (hb | hb) | hb
   · obtain ⟨i, j, -, s, t, rfl⟩ := mem_leechPairVectors.mp hb
@@ -905,6 +753,16 @@ private theorem apply_zero_add_apply_one_eq {b : Fin 24 → ℤ}
   · obtain ⟨c, -, j, rfl⟩ := mem_leechOddVectors.mp hb
     rcases leechOddVector_zero_one c j with ⟨-, h0, h1⟩ | ⟨-, h0, h1⟩ | ⟨-, -, h0, h1⟩ <;>
       omega
+
+/-- A minimal vector `b / 2` pairing to `4` with `2e₀ + 2e₁` is `2e₀ + 2e₁`. -/
+private theorem intCast_div_two_eq_of_add_eq_eight {b : Fin 24 → ℤ}
+    (hb : b ∈ leechPairVectors ∪ leechOctadVectors ∪ leechOddVectors) (h : b 0 + b 1 = 8) :
+    (fun k ↦ (b k : ℚ) / 2) = fun k ↦ (leechPairVector 0 1 1 1 k : ℚ) / 2 := by
+  have h4 : b 0 = 4 ∧ b 1 = 4 := by
+    have h' := apply_zero_add_apply_one_eq hb
+    omega
+  exact eq_leechPairVector_div_two (leechLattice_norm_intCast_div_two_eq_four hb) (by decide)
+    (by norm_num [h4.1]) (by norm_num [h4.2])
 
 /-- The stabilizer of `2e₀ + 2e₁` is transitive on the minimal vectors with a given nonnegative
 inner product with it, in congruence coordinates. -/
@@ -922,9 +780,10 @@ private theorem exists_apply_intCast_div_two_eq_of_add_eq {b b' : Fin 24 → ℤ
       (movesTo_of_add_eq_two hb' (h.symm.trans hk))
   · exact (movesTo_of_add_eq_four hb hk).exists_apply_eq
       (movesTo_of_add_eq_four hb' (h.symm.trans hk))
-  · exact ⟨1, Isometry.one_apply _, by
-      rw [Isometry.one_apply, intCast_div_two_eq_of_add_eq_eight hb hk,
-        intCast_div_two_eq_of_add_eq_eight hb' (h.symm.trans hk)]⟩
+  · have hk8 : b 0 + b 1 = 8 := by omega
+    exact ⟨1, Isometry.one_apply _, by
+      rw [Isometry.one_apply, intCast_div_two_eq_of_add_eq_eight hb hk8,
+        intCast_div_two_eq_of_add_eq_eight hb' (h.symm.trans hk8)]⟩
   all_goals omega
 
 /-- The stabilizer of `2e₀ + 2e₁` is transitive on the minimal vectors with a given nonnegative

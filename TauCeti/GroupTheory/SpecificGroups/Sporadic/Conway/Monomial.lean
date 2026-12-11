@@ -380,7 +380,7 @@ theorem exists_mem_monomialSubgroup_forall_apply_eq {n : ℕ} (hn : n ≤ 5) (p 
   have hc : Fin.append a (Matrix.vecMul a block) ∈ BinaryGolay.code := mem_code_iff.mpr ⟨a, rfl⟩
   have hck (k : Fin n) :
       Fin.append a (Matrix.vecMul a block) (Fin.castLE hn24 k) = if u k = 1 then 0 else 1 := by
-    have hk : Fin.castLE hn24 k = Fin.castAdd 12 (Fin.castLE hn12 k) := rfl
+    have hk : Fin.castLE hn24 k = Fin.castAdd 12 (Fin.castLE hn12 k) := Fin.ext rfl
     rw [hk, Fin.append_left]
     simp [a]
   -- Golay automorphisms moving the coordinates `0, …, n - 1` to the `pₖ` and to the `qₖ`.

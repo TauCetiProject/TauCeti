@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.IntegralLattice.Rank24.Leech.Minimum
+import TauCeti.Algebra.Ring.Int.Units
 import TauCeti.InformationTheory.Coding.Binary.Subword
 import TauCeti.SetTheory.Cardinal.Finite
 
@@ -69,9 +70,17 @@ congruence holds automatically, because Golay weights are divisible by four. The
 * `TauCeti.ncard_vectorsOfNorm_four_leechLattice` and `TauCeti.kissingNumber_leechLattice`: the
   Leech lattice has `196560` minimal vectors.
 * `TauCeti.span_vectorsOfNorm_four_leechLattice`: the minimal vectors span the rational space.
-* `TauCeti.mem_leechOddVectors_of_odd` and
-  `TauCeti.mem_leechOctadVectors_of_even_of_not_four_dvd`: the shape of a minimal vector can be
-  read off from the residue modulo four of a single coordinate that is not divisible by four.
+* `TauCeti.leechLattice_form_leechPairVector_div_two` and `TauCeti.eq_leechPairVector_div_two`:
+  the pairing of a vector with the minimal vector `2s eᵢ + 2t eⱼ` is `s vᵢ + t vⱼ`, and a vector
+  of norm `4` with the coordinates `2s` at `i` and `2t` at `j` is this minimal vector.
+* `TauCeti.leechPairVector_eq_zero_or`, `TauCeti.leechOctadVector_eq_zero_or`,
+  `TauCeti.exists_units_leechOctadVector_eq`, `TauCeti.exists_units_leechOddVector_eq` and
+  `TauCeti.exists_units_leechOddVector_self_eq`: the values of the coordinates of the three
+  shapes.
+* `TauCeti.mem_leechOddVectors_of_odd`,
+  `TauCeti.mem_leechOctadVectors_of_even_of_not_four_dvd` and
+  `TauCeti.mem_leechPairVectors_of_four_dvd_of_ne_zero`: the shape of a minimal vector can be
+  read off from the residue modulo four of a single nonzero coordinate.
 
 ## References
 
@@ -297,6 +306,56 @@ theorem leechPairVector_mem_image_vectorsOfNorm {i j : Fin 24} (hij : i ≠ j) (
   refine ⟨⟨_, hmem⟩, ?_, rfl⟩
   rw [mem_vectorsOfNorm, leechLattice_norm_intCast_div_two, hnorm]
   norm_num
+
+/-- **The pairing with a minimal vector of the first shape**: the Leech lattice form of
+`2s eᵢ + 2t eⱼ`, the half of `leechPairVector i j s t`, and a vector `v` is `s vᵢ + t vⱼ`. -/
+theorem leechLattice_form_leechPairVector_div_two {i j : Fin 24} (hij : i ≠ j) (s t : ℤˣ)
+    (v : Fin 24 → ℚ) :
+    leechLattice.form (fun k ↦ (leechPairVector i j s t k : ℚ) / 2) v =
+      ((s : ℤ) : ℚ) * v i + ((t : ℤ) : ℚ) * v j := by
+  rw [leechLattice_form, ConstructionA.form_apply, dotProduct,
+    Fintype.sum_eq_add i j hij fun k hk ↦ by simp [hk.1, hk.2]]
+  simp only [leechPairVector_apply, hij.symm, ↓reduceIte]
+  push_cast
+  ring
+
+/-- The squared coordinates of a vector of norm `4` sum to `8`; here two of them are split
+off. -/
+private theorem mul_self_add_mul_self_add_sum_eq {v : Fin 24 → ℚ}
+    (hv : leechLattice.norm v = 4) {i j : Fin 24} (hij : i ≠ j) :
+    v i * v i + v j * v j + ∑ k ∈ (univ.erase i).erase j, v k * v k = 8 := by
+  rw [norm_apply, leechLattice_form, ConstructionA.form_apply, dotProduct] at hv
+  have h1 := add_sum_erase univ (fun k ↦ v k * v k) (mem_univ i)
+  have h2 := add_sum_erase (univ.erase i) (fun k ↦ v k * v k)
+    (mem_erase.mpr ⟨hij.symm, mem_univ j⟩)
+  linarith
+
+/-- **A vector of norm `4` with the coordinates `2s` at `i` and `2t` at `j` is
+`2s eᵢ + 2t eⱼ`**, the half of `leechPairVector i j s t`: these two coordinates exhaust the
+norm, so the remaining ones vanish. -/
+theorem eq_leechPairVector_div_two {v : Fin 24 → ℚ} (hv : leechLattice.norm v = 4)
+    {i j : Fin 24} (hij : i ≠ j) {s t : ℤˣ} (hi : v i = 2 * ((s : ℤ) : ℚ))
+    (hj : v j = 2 * ((t : ℤ) : ℚ)) :
+    v = fun k ↦ (leechPairVector i j s t k : ℚ) / 2 := by
+  have hsum : ∑ k ∈ (univ.erase i).erase j, v k * v k = 0 := by
+    have h := mul_self_add_mul_self_add_sum_eq hv hij
+    rw [hi, hj] at h
+    linear_combination h - 4 * Int.cast_units_mul_self (R := ℚ) s -
+      4 * Int.cast_units_mul_self (R := ℚ) t
+  have hzero := (sum_eq_zero_iff_of_nonneg fun k _ ↦ mul_self_nonneg (v k)).mp hsum
+  funext k
+  by_cases hki : k = i
+  · rw [hki, hi]
+    simp only [leechPairVector_apply, ↓reduceIte]
+    push_cast
+    ring
+  by_cases hkj : k = j
+  · rw [hkj, hj]
+    simp only [leechPairVector_apply, hij.symm, ↓reduceIte]
+    push_cast
+    ring
+  · have hk := hzero k (mem_erase.mpr ⟨hkj, mem_erase.mpr ⟨hki, mem_univ k⟩⟩)
+    simp [hki, hkj, mul_self_eq_zero.mp hk]
 
 private theorem pair_mem_minimalSpan {i j : Fin 24} (hij : i ≠ j) (s t : ℤˣ) :
     (fun k ↦ (leechPairVector i j s t k : ℚ) / 2) ∈
@@ -524,6 +583,14 @@ theorem intCast_div_two_mem_leechLattice_carrier_and_sum_sq_eq_iff (a : Fin 24 �
     · exact leechOctadVector_mem hc hc8 hdc hd
     · exact leechOddVector_mem hc j
 
+/-- An integer vector of one of the three shapes, halved, has norm `4`. -/
+theorem leechLattice_norm_intCast_div_two_eq_four {a : Fin 24 → ℤ}
+    (ha : a ∈ leechPairVectors ∪ leechOctadVectors ∪ leechOddVectors) :
+    leechLattice.norm (fun i ↦ (a i : ℚ) / 2) = 4 := by
+  rw [leechLattice_norm_intCast_div_two,
+    ((intCast_div_two_mem_leechLattice_carrier_and_sum_sq_eq_iff a).mpr ha).2]
+  norm_num
+
 /-- **The minimal vectors of the Leech lattice**: a lattice vector has norm `4` exactly when it is
 half of an integer vector of one of the three shapes. -/
 theorem mem_vectorsOfNorm_four_leechLattice_iff (x : leechLattice) :
@@ -547,6 +614,15 @@ theorem leechPairVector_ne_zero_iff (i j : Fin 24) (s t : ℤˣ) (k : Fin 24) :
   · simp [hki, s.ne_zero]
   · simp [hkj, t.ne_zero]
   · simp [hki, hkj]
+
+/-- The coordinates of a vector of the first shape are `0` or `±4`. -/
+theorem leechPairVector_eq_zero_or (i j : Fin 24) (s t : ℤˣ) (k : Fin 24) :
+    leechPairVector i j s t k = 0 ∨ leechPairVector i j s t k = 4 ∨
+      leechPairVector i j s t k = -4 := by
+  have hs := Int.units_natAbs s
+  have ht := Int.units_natAbs t
+  rw [leechPairVector_apply]
+  split_ifs <;> omega
 
 /-- **A vector of the first shape determines its coordinates and signs**, once the two
 coordinates are listed in increasing order. -/
@@ -587,6 +663,38 @@ theorem leechOctadVector_sq (c d : Fin 24 → ZMod 2) (k : Fin 24) :
   generalize d k = y
   revert x y
   decide
+
+/-- The coordinates of a vector of the second shape are `0` or `±2`. -/
+theorem leechOctadVector_eq_zero_or (c d : Fin 24 → ZMod 2) (k : Fin 24) :
+    leechOctadVector c d k = 0 ∨ leechOctadVector c d k = 2 ∨ leechOctadVector c d k = -2 := by
+  rw [leechOctadVector_apply]
+  generalize c k = x
+  generalize d k = y
+  revert x y
+  decide
+
+/-- A vector of the second shape has the coordinates `±2` on the support of its octad. -/
+theorem exists_units_leechOctadVector_eq {c : Fin 24 → ZMod 2} (d : Fin 24 → ZMod 2)
+    {k : Fin 24} (hk : c k ≠ 0) : ∃ ε : ℤˣ, leechOctadVector c d k = 2 * (ε : ℤ) := by
+  have hck : c k = 1 := (c k).eq_zero_or_eq_one.resolve_left hk
+  rcases (d k).eq_zero_or_eq_one with h | h
+  · exact ⟨1, by simp [hck, h, ZMod.val_one]⟩
+  · exact ⟨-1, by simp [hck, h, ZMod.val_one]⟩
+
+/-- A vector of the third shape has the coordinates `±1` away from its distinguished
+coordinate. -/
+theorem exists_units_leechOddVector_eq (c : Fin 24 → ZMod 2) {j k : Fin 24} (hk : k ≠ j) :
+    ∃ ε : ℤˣ, leechOddVector c j k = (ε : ℤ) := by
+  rcases (c k).eq_zero_or_eq_one with h | h
+  · exact ⟨1, by simp [hk, h]⟩
+  · exact ⟨-1, by simp [hk, h, ZMod.val_one]⟩
+
+/-- A vector of the third shape has the coordinate `±3` at its distinguished coordinate. -/
+theorem exists_units_leechOddVector_self_eq (c : Fin 24 → ZMod 2) (j : Fin 24) :
+    ∃ ε : ℤˣ, leechOddVector c j j = 3 * (ε : ℤ) := by
+  rcases (c j).eq_zero_or_eq_one with h | h
+  · exact ⟨-1, by simp [h]⟩
+  · exact ⟨1, by simp [h, ZMod.val_one]⟩
 
 /-- **A vector `leechOctadVector c d + e` determines `c`, `d` and `e`**, when `d` is a subword of
 `c` and `e` is divisible by four and vanishes on the support of `c`. The support of `c` is the set
@@ -753,17 +861,9 @@ theorem disjoint_leechPairVectors_leechOctadVectors :
     by_contra! h0
     have : c = 0 := funext h0
     simp [this] at hc8
-  have h2 : leechOctadVector c d k = 2 ∨ leechOctadVector c d k = -2 := by
-    rw [leechOctadVector_apply,
-      (eq_zero_or_one_of_sq_eq_self (ZMod.pow_card (c k))).resolve_left hk]
-    generalize d k = x
-    revert x
-    decide
-  have h4 : leechPairVector i j s t k = 0 ∨ leechPairVector i j s t k = 4 ∨
-      leechPairVector i j s t k = -4 := by
-    rw [leechPairVector_apply]
-    rcases Int.units_eq_one_or s with rfl | rfl <;> rcases Int.units_eq_one_or t with rfl | rfl <;>
-      split_ifs <;> decide
+  obtain ⟨ε, hε⟩ := exists_units_leechOctadVector_eq d hk
+  have hε' := Int.units_natAbs ε
+  have h4 := leechPairVector_eq_zero_or i j s t k
   rw [← h] at h4
   omega
 
@@ -816,6 +916,20 @@ theorem mem_leechOctadVectors_of_even_of_not_four_dvd {a : Fin 24 → ℤ}
   · exact absurd (four_dvd_leechPairVector i j s t k) hk4
   · exact ha
   · exact absurd hk (Int.not_even_iff_odd.mpr (odd_leechOddVector c j k))
+
+/-- **A minimal vector with a nonzero coordinate divisible by four has the first shape**, in
+congruence coordinates: the coordinates of the second shape are `0` and `±2`, and those of the
+third are odd. -/
+theorem mem_leechPairVectors_of_four_dvd_of_ne_zero {a : Fin 24 → ℤ}
+    (ha : a ∈ leechPairVectors ∪ leechOctadVectors ∪ leechOddVectors) {k : Fin 24}
+    (hk4 : 4 ∣ a k) (hk : a k ≠ 0) : a ∈ leechPairVectors := by
+  rcases ha with (ha | ⟨c, -, -, d, -, -, rfl⟩) | ⟨c, -, j, rfl⟩
+  · exact ha
+  · have h := leechOctadVector_eq_zero_or c d k
+    omega
+  · have h := odd_leechOddVector c j k
+    rw [Int.odd_iff] at h
+    omega
 
 /-- No vector has both the first and the third shape: the first is even, the third odd. -/
 theorem disjoint_leechPairVectors_leechOddVectors :
