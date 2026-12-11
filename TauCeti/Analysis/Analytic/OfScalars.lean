@@ -11,7 +11,6 @@ public import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.RCLike.Basic
 public import TauCeti.Analysis.Calculus.FormalMultilinearSeries
-import TauCeti.Topology.Algebra.InfiniteSum.Real
 import Mathlib.Analysis.Analytic.Uniqueness
 import TauCeti.Analysis.Normed.Group.Basic
 
@@ -435,28 +434,17 @@ theorem ofReal_le_radius_ofScalars_of_summable {a : ℕ → ℝ} {y : ℝ}
   · refine le_radius_of_summable _ (h.abs.congr fun n ↦ ?_)
     exact (norm_ofScalars_ofReal_mul_pow a hy.le n).symm
 
-/-- If `0 ≤ y` is smaller than the radius of convergence of `∑ aₙ zⁿ`, then `∑ aₙ yⁿ` converges
-absolutely. -/
-theorem summable_mul_pow_of_ofReal_lt_radius_ofScalars {a : ℕ → ℝ} {y : ℝ} (hy : 0 ≤ y)
-    (h : ENNReal.ofReal y < (ofScalars ℂ fun n ↦ (a n : ℂ)).radius) :
-    Summable fun n ↦ a n * y ^ n := by
-  refine Summable.of_abs ((summable_norm_mul_pow _ h).congr fun n ↦ ?_)
-  exact norm_ofScalars_ofReal_mul_pow a hy n
-
 /-- For `0 ≤ x` inside the disc of convergence of `∑ aₙ zⁿ`, the series
 `∑ₙ (n choose k) aₙ x^(n-k)` of the `k`-th Taylor coefficient at `x` converges. -/
 theorem summable_choose_mul_mul_pow {a : ℕ → ℝ} {x : ℝ} (hx : 0 ≤ x)
     (hxR : ENNReal.ofReal x < (ofScalars ℂ fun n ↦ (a n : ℂ)).radius) (k : ℕ) :
     Summable fun n ↦ (n.choose k : ℝ) * a n * x ^ (n - k) := by
-  obtain ⟨y, hy0, hxy, hyR⟩ := ENNReal.lt_iff_exists_real_btwn.1 hxR
-  have hd : 0 < y - x := sub_pos.2 ((ENNReal.ofReal_lt_ofReal_iff_of_nonneg hx).1 hxy)
-  have h0 : Summable fun n ↦ a n * (x + (y - x)) ^ n := by
-    simpa using summable_mul_pow_of_ofReal_lt_radius_ofScalars hy0 hyR
-  have h1 := ((summable_choose_mul_pow_mul_pow_iff a hx hd.le).2 h0).prod_symm.prod_factor k
-  have hk : (y - x) ^ k ≠ 0 := pow_ne_zero _ hd.ne'
-  refine (h1.mul_right ((y - x) ^ k)⁻¹).congr fun n ↦ ?_
-  simp only [Prod.swap_prod_mk]
-  field_simp
+  have hxn : ‖(x : ℂ)‖ₑ = ENNReal.ofReal x := by
+    rw [← ofReal_norm, Complex.norm_real, Real.norm_of_nonneg hx]
+  have hf := (hasSum_choose_mul_mul_pow_changeOrigin_ofScalars
+    (c := fun n ↦ (a n : ℂ)) (y := (x : ℂ)) (by rwa [hxn]) k).summable
+  simp only [← Complex.ofReal_natCast, ← Complex.ofReal_pow, ← Complex.ofReal_mul] at hf
+  exact Complex.summable_ofReal.1 hf
 
 /-- **Taylor expansion at a real point.** Let `0 ≤ x` be smaller than the radius of convergence
 `R` of `f(z) = ∑ aₙ zⁿ`, with real coefficients. Then `f` has at `x` the power series
