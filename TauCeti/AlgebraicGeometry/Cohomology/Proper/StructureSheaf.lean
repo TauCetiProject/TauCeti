@@ -61,6 +61,29 @@ open Modules TauCeti.AlgebraicGeometry TauCeti.AlgebraicGeometry.Scheme.Modules
 
 variable (R : Type u) [CommRing R] (X : Scheme.{u}) [X.Over (Spec (.of R))]
 
+variable {R X} in
+/-- The fibre `X ×_R κ(p)` of `X` over a prime `p`, as a scheme over `Spec κ(p)`, inherits every
+property of morphisms stable under base change from `X ↘ Spec R`. The structure morphism of the
+`Over` instance on the pullback is by definition the second projection `pullback.snd`, which is
+the base change of `X ↘ Spec R`. -/
+private lemma fiber_over_of_isStableUnderBaseChange (P : MorphismProperty Scheme.{u})
+    [P.IsStableUnderBaseChange] (h : P (X ↘ Spec (.of R))) (p : PrimeSpectrum R) :
+    P (pullback (X ↘ Spec (.of R))
+      (Spec.map (CommRingCat.ofHom (algebraMap R p.asIdeal.ResidueField))) ↘
+        Spec (.of p.asIdeal.ResidueField)) :=
+  P.pullback_snd _ _ h
+
+/-- The fibre over any prime of a universally closed family with geometrically connected fibres
+is connected. -/
+private lemma connectedSpace_fiber [UniversallyClosed (X ↘ Spec (.of R))]
+    [GeometricallyConnected (X ↘ Spec (.of R))] (p : PrimeSpectrum R) :
+    ConnectedSpace (pullback (X ↘ Spec (.of R))
+      (Spec.map (CommRingCat.ofHom (algebraMap R p.asIdeal.ResidueField))) : Scheme.{u}) := by
+  have := fiber_over_of_isStableUnderBaseChange @UniversallyClosed ‹_› p
+  have := fiber_over_of_isStableUnderBaseChange @GeometricallyConnected ‹_› p
+  exact GeometricallyConnected.connectedSpace_of_subsingleton
+    (_ ↘ Spec (.of p.asIdeal.ResidueField))
+
 /-- The structure sheaf of each fibre of a universally closed family with geometrically reduced
 and geometrically connected fibres has a one-dimensional space of global sections. -/
 private lemma finrank_cohomology_zero_trivial_fiber [UniversallyClosed (X ↘ Spec (.of R))]
@@ -75,13 +98,12 @@ private lemma finrank_cohomology_zero_trivial_fiber [UniversallyClosed (X ↘ Sp
   let b := Spec.map (CommRingCat.ofHom (algebraMap R K))
   let F := pullback f b
   have : UniversallyClosed (F ↘ Spec (.of K)) :=
-    inferInstanceAs (UniversallyClosed (pullback.snd f b))
+    fiber_over_of_isStableUnderBaseChange @UniversallyClosed ‹_› p
   have : GeometricallyReduced (F ↘ Spec (.of K)) :=
-    inferInstanceAs (GeometricallyReduced (pullback.snd f b))
+    fiber_over_of_isStableUnderBaseChange @GeometricallyReduced ‹_› p
   have : GeometricallyConnected (F ↘ Spec (.of K)) :=
-    inferInstanceAs (GeometricallyConnected (pullback.snd f b))
-  have : ConnectedSpace F :=
-    GeometricallyConnected.connectedSpace_of_subsingleton (F ↘ Spec (.of K))
+    fiber_over_of_isStableUnderBaseChange @GeometricallyConnected ‹_› p
+  have : ConnectedSpace F := connectedSpace_fiber R X p
   rw [finrank_cohomology_congr K (InvertibleSheaf.pullbackTrivialObjIso (pullback.fst f b)) 0]
   exact finrank_cohomology_zero_trivial_eq_one_of_surjective K
     (F.baseRingToGlobalSections_bijective_of_geometricallyReduced_of_geometricallyConnected
@@ -101,27 +123,13 @@ theorem
       (IsPullback.of_hasPullback (X ↘ Spec (.of R))
         (Spec.map (CommRingCat.ofHom (algebraMap R p.asIdeal.ResidueField))))
       (InvertibleSheaf.trivial X).obj 0) := by
-  let K := p.asIdeal.ResidueField
-  let f := X ↘ Spec (.of R)
-  let b := Spec.map (CommRingCat.ofHom (algebraMap R K))
-  let F := pullback f b
-  let g := pullback.fst f b
-  have : UniversallyClosed (F ↘ Spec (.of K)) :=
-    inferInstanceAs (UniversallyClosed (pullback.snd f b))
-  have : GeometricallyConnected (F ↘ Spec (.of K)) :=
-    inferInstanceAs (GeometricallyConnected (pullback.snd f b))
-  have : ConnectedSpace F :=
-    GeometricallyConnected.connectedSpace_of_subsingleton (F ↘ Spec (.of K))
+  have := connectedSpace_fiber R X p
   obtain ⟨t, ht⟩ := (InvertibleSheaf.mk_eq_one_iff_exists_nonvanishingLocus_eq_top
     (InvertibleSheaf.trivial X)).1
     LineBundleClass.mk_trivial
   -- The pullback of the nowhere vanishing section `t` vanishes nowhere on the nonempty fibre.
-  have hne : g.pullbackSections (InvertibleSheaf.trivial X).obj ⊤ t ≠ 0 := by
-    intro h0
-    have hh := g.nonvanishingLocus_pullbackSections (M := (InvertibleSheaf.trivial X).obj) t
-    rw [h0, nonvanishingLocus_zero, ht, Scheme.Hom.preimage_top] at hh
-    obtain ⟨y⟩ := (inferInstance : Nonempty F)
-    exact (hh.symm ▸ TopologicalSpace.Opens.mem_top y : y ∈ (⊥ : F.Opens))
+  have hne := (pullback.fst (X ↘ Spec (.of R)) (Spec.map (CommRingCat.ofHom
+    (algebraMap R p.asIdeal.ResidueField)))).pullbackSections_ne_zero_of_nonvanishingLocus_eq_top ht
   refine surjective_of_ne_zero_of_finrank_eq_one (finrank_cohomology_zero_trivial_fiber R X p)
     fun hz ↦ hne ?_
   let x := (cohomologyZeroEquiv (InvertibleSheaf.trivial X).obj).symm t

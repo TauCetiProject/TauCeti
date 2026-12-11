@@ -357,8 +357,8 @@ private lemma exists_finite_projective_complex_forall_surjective_tensorKer :
     (R' := I.ResidueField) (IsPullback.of_hasPullback (X ↘ Spec (.of R))
       (Spec.map (CommRingCat.ofHom (algebraMap R I.ResidueField)))) U M hU hcover
   exact (ModuleCat.epi_kernelComparison_extendScalars_iff _).1
-    (((MorphismProperty.epimorphisms _).arrow_mk_iso_iff
-      (kernelComparisonCechArrowIso U M K ψ)).2 ‹_›)
+    ((epi_kernelComparison_cech_iff_epi_kernelComparison_ordered (R' := I.ResidueField)
+      U M K ψ).1 ‹_›)
 
 /-- **Cohomology and base change in degree zero.** Let `R` be a Noetherian ring, `X` a
 quasi-compact scheme over `R` with affine diagonal and `M` a quasi-coherent sheaf on `X` with
@@ -396,13 +396,10 @@ theorem projective_cohomology_zero_of_forall_surjective :
   have := (hK 1).2
   have := (LinearMap.projective_iff_projective_ker_of_forall_surjective_tensorKer_residueField
     _ hs).1 inferInstance
-  -- `K` vanishes in degree `-1`, so its homology in degree `0` is the kernel of its first
+  -- `K` vanishes in negative degrees, so its homology in degree `0` is the kernel of its first
   -- differential.
-  have hd : K.d (-1) 0 = 0 := (K.isZero_of_isStrictlyGE 0 (-1) (by simp)).eq_of_src _ _
   let eK : K.homology 0 ≅ ModuleCat.of R (LinearMap.ker (K.d 0 1).hom) :=
-    (K.isoHomologyπ (-1) 0 (by simp) hd).symm ≪≫
-      (K.cyclesIsKernel 0 1 (by simp)).conePointUniqueUpToIso (kernelIsKernel _) ≪≫
-        ModuleCat.kernelIsoKer _
+    K.homologyIsoKernel 0 ≪≫ ModuleCat.kernelIsoKer _
   obtain ⟨e⟩ := nonempty_linearEquiv_homology_orderedCechComplex (R := R) U M hU hcover 0
   exact Module.Projective.of_equiv
     (eK.symm.toLinearEquiv ≪≫ₗ (asIso (HomologicalComplex.homologyMap ψ 0)).toLinearEquiv ≪≫ₗ e)

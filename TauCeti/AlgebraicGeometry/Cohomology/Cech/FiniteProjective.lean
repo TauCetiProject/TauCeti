@@ -64,16 +64,15 @@ every base change.
   cohomology of its pullback to `X ×_R R'`.
 * `TauCeti.AlgebraicGeometry.exists_finite_projective_complex_cohomology_pullback`: the complex
   `P` above, with the quasi-isomorphism `ψ : P ⟶ Čₒ(U, M)`.
-* `TauCeti.AlgebraicGeometry.exists_finite_linearOrder_cover_isAffineOpen_inf`: a quasi-compact
-  scheme with affine diagonal has a finite ordered open cover with affine finite intersections.
 * `TauCeti.AlgebraicGeometry.exists_finite_projective_complex_cohomology_pullback_of_compactSpace`:
   such a complex for a quasi-compact scheme with affine diagonal, built from a finite affine open
   cover.
-* `TauCeti.AlgebraicGeometry.kernelComparisonCechArrowIso` and
-  `TauCeti.AlgebraicGeometry.isIso_kernelComparison_cech_of_isIso_kernelComparison_ordered`: a
+* `TauCeti.AlgebraicGeometry.isIso_kernelComparison_cech_of_isIso_kernelComparison_ordered` and
+  `TauCeti.AlgebraicGeometry.epi_kernelComparison_cech_iff_epi_kernelComparison_ordered`: for a
   complex with a map to `Čₒ(U, M)` which is an isomorphism on `H⁰` before and after extension of
-  scalars has the same comparison map of extension of scalars on the kernel of its first
-  differential as `Č(U, M)`, up to isomorphism of arrows.
+  scalars, the comparison map of extension of scalars on the kernel of its first differential is
+  an isomorphism, or an epimorphism, exactly when that of `Č(U, M)` is; the two comparison maps
+  are isomorphic as arrows.
 
 ## References
 
@@ -229,21 +228,6 @@ theorem exists_finite_projective_complex_cohomology_pullback [LinearOrder ι] [I
       ≪≫ₗ e⟩
 
 
-variable (X) in
-/-- A quasi-compact scheme with affine diagonal has a finite, linearly ordered open cover whose
-nonempty finite intersections are affine: a finite subcover of its affine open cover, ordered
-through a bijection with `Fin n`. This is the cover on which the ordered Čech complex is built. -/
-theorem exists_finite_linearOrder_cover_isAffineOpen_inf [CompactSpace X]
-    [IsAffineHom (pullback.diagonal (terminal.from X))] :
-    ∃ (ι : Type u) (_ : Finite ι) (_ : LinearOrder ι) (U : ι → X.Opens),
-      (∀ s : Finset ι, s.Nonempty → IsAffineOpen (s.inf U)) ∧ ⨆ i, U i = ⊤ := by
-  -- A finite affine open cover has affine finite intersections, as `X` has affine diagonal.
-  let 𝒰 := X.affineCover.finiteSubcover
-  let : LinearOrder 𝒰.I₀ := LinearOrder.lift' _ (Finite.equivFin 𝒰.I₀).injective
-  exact ⟨𝒰.I₀, inferInstance, inferInstance, fun i ↦ (𝒰.f i).opensRange,
-    fun s hs ↦ IsAffineOpen.finset_inf s hs fun i _ ↦ isAffineOpen_opensRange (𝒰.f i),
-    𝒰.iSup_opensRange⟩
-
 /-- **A finite projective complex computing the cohomology of every base change**, for a
 quasi-compact scheme. Let `R` be a Noetherian ring, `X` a quasi-compact scheme over `R` with affine
 diagonal and `M` a quasi-coherent sheaf on `X` with stalks flat over `R` and finitely generated
@@ -287,7 +271,7 @@ is an isomorphism on degree-zero cohomology before and after extension of scalar
 from degree zero to degree one as the Čech complex of `M` for `U`, up to isomorphism of arrows.
 So extension of scalars preserves one of these kernels, or preserves it up to an epimorphism,
 exactly when it does so for the other. -/
-noncomputable def kernelComparisonCechArrowIso :
+private noncomputable def kernelComparisonCechArrowIso :
     Arrow.mk (kernelComparison (P.d 0 1) (ModuleCat.extendScalars (algebraMap R R'))) ≅
       Arrow.mk (kernelComparison (((cechComplexFunctor U).obj
         ((sectionsBasePresheafFunctor R).obj M)).d 0 1)
@@ -331,6 +315,18 @@ theorem isIso_kernelComparison_cech_of_isIso_kernelComparison_ordered
       ((sectionsBasePresheafFunctor R).obj M)).d 0 1)
       (ModuleCat.extendScalars (algebraMap R R'))) :=
   ((MorphismProperty.isomorphisms _).arrow_mk_iso_iff (kernelComparisonCechArrowIso U M P ψ)).1 ‹_›
+
+include ψ in
+/-- Extension of scalars preserves the kernel of the first differential of the Čech complex up to
+an epimorphism exactly when it does so for a nonnegative complex `P` mapping to the ordered Čech
+complex by a map which is an isomorphism on degree-zero cohomology before and after extension of
+scalars. -/
+theorem epi_kernelComparison_cech_iff_epi_kernelComparison_ordered :
+    Epi (kernelComparison (((cechComplexFunctor U).obj
+      ((sectionsBasePresheafFunctor R).obj M)).d 0 1)
+      (ModuleCat.extendScalars (algebraMap R R'))) ↔
+      Epi (kernelComparison (P.d 0 1) (ModuleCat.extendScalars (algebraMap R R'))) :=
+  ((MorphismProperty.epimorphisms _).arrow_mk_iso_iff (kernelComparisonCechArrowIso U M P ψ)).symm
 
 end KernelComparison
 
