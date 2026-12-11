@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 
 import Mathlib.Analysis.Calculus.Taylor
+import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.Analysis.SpecialFunctions.Exp.Deriv
 
 /-!
@@ -22,6 +23,8 @@ degree-`n` Taylor partial sum `∑ k ∈ range (n + 1), z ^ k / k!` equals the s
 
 * `Complex.exp_sub_sum_range_succ_eq_integral`: exact integral remainder for `Complex.exp`.
 * `Real.exp_sub_sum_range_succ_eq_integral`: exact integral remainder for `Real.exp`.
+* `Real.abs_exp_sub_sum_range_succ_le_of_nonpos`: on nonpositive arguments the absolute
+  Taylor remainder is bounded by the magnitude of the first omitted term.
 * `Real.sum_le_exp_of_even`: since the remainder after a partial sum with an even number of terms
   carries an even power of `x`, such partial sums lie below `exp x` for every real `x`.
 * `Real.one_add_add_sq_div_two_mul_le_exp_of_neg_le`: if `-c ≤ x`, then
@@ -95,6 +98,30 @@ theorem exp_sub_sum_range_succ_eq_integral (n : ℕ) (x : ℝ) :
   refine intervalIntegral.integral_congr fun s _ => ?_
   push_cast [Complex.ofReal_exp]
   rfl
+
+/-- At a nonpositive argument, the absolute Taylor remainder of the exponential is bounded
+by the magnitude of the first omitted term, `|x|^(n+1) / (n+1)!`. -/
+theorem abs_exp_sub_sum_range_succ_le_of_nonpos (n : ℕ) {x : ℝ} (hx : x ≤ 0) :
+    |exp x - ∑ k ∈ Finset.range (n + 1), x ^ k / (k ! : ℝ)| ≤
+      |x| ^ (n + 1) / ((n + 1) ! : ℝ) := by
+  rw [exp_sub_sum_range_succ_eq_integral]
+  simp only [abs_mul, abs_div, abs_pow,
+    abs_of_nonneg (Nat.cast_nonneg n.factorial : (0 : ℝ) ≤ n.factorial)]
+  have hnon : 0 ≤ ∫ s in (0 : ℝ)..1, (1 - s) ^ n * exp (x * s) :=
+    intervalIntegral.integral_nonneg zero_le_one fun s hs ↦
+      mul_nonneg (pow_nonneg (sub_nonneg.2 hs.2) n) (exp_pos _).le
+  rw [abs_of_nonneg hnon]
+  calc
+    _ ≤ |x| ^ (n + 1) / (n ! : ℝ) * (∫ s in (0 : ℝ)..1, (1 - s) ^ n) :=
+      mul_le_mul_of_nonneg_left
+        (intervalIntegral.integral_mono_on zero_le_one
+          (Continuous.intervalIntegrable (by fun_prop) 0 1)
+          (Continuous.intervalIntegrable (by fun_prop) 0 1) fun s hs ↦
+            mul_le_of_le_one_right (pow_nonneg (sub_nonneg.2 hs.2) n)
+              (exp_le_one_iff.2 (mul_nonpos_of_nonpos_of_nonneg hx hs.1))) (by positivity)
+    _ = _ := by
+      rw [intervalIntegral.integral_comp_sub_left (fun s : ℝ ↦ s ^ n) 1]
+      simp [Nat.factorial_succ, div_eq_mul_inv, mul_comm, mul_left_comm, mul_assoc]
 
 /-- A partial sum of the exponential series with an even number of terms lies below `exp x` for
 every real `x`; for `0 ≤ x` every partial sum does (`Real.sum_le_exp_of_nonneg`). -/

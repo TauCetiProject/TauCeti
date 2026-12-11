@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumericalAnalysis.Parabolic.DiscontinuousTimeStep
 public import TauCeti.RingTheory.PowerSeries.Exp.Trunc
-import TauCeti.Analysis.Polynomial.ExponentialApproximation
+import TauCeti.Analysis.SpecialFunctions.Exp.Taylor
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.CauchySchwarz
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
@@ -94,7 +94,7 @@ theorem integral_eval_sq_le_of_forall_dgHeatForm_eq {q : ℕ} {z : ℝ} (hz : 0 
 
 /-- For a dG step of order `q` and a test polynomial `p` of degree below `q`, the
 endpoint error times `p(1)` equals the integral of the error against `p' - z p`. -/
-theorem IsDGHeatStep.error_identity {q : ℕ} {z : ℝ} {U p : ℝ[X]}
+theorem IsDGHeatStep.sub_exp_mul_eval_one_eq_integral {q : ℕ} {z : ℝ} {U p : ℝ[X]}
     (hU : IsDGHeatStep q z U) (hp : p.natDegree < q) :
     (U.eval 1 - Real.exp (-z)) * p.eval 1 =
       ∫ t in (0 : ℝ)..1, (U.eval t - Real.exp (-z * t)) *
@@ -191,11 +191,12 @@ theorem exists_integral_abs_dgHeatStep_error_le_pow (q : ℕ) :
           |T.eval t - Real.exp (-z * t)| ≤ z ^ (n + 1) := by
         rw [abs_sub_comm]
         calc
-          _ ≤ |-z * t| ^ (n + 1) / n.factorial := by
-            simpa only [T] using Real.abs_exp_sub_eval_trunc_rescale_exp_le_of_nonpos n
-              (mul_nonpos_of_nonpos_of_nonneg (neg_nonpos.2 hz) ht.1)
+          _ ≤ |-z * t| ^ (n + 1) / (n + 1).factorial := by
+            simpa only [T, PowerSeries.eval_trunc_rescale_exp, one_div, map_inv₀, map_natCast,
+              inv_mul_eq_div] using Real.abs_exp_sub_sum_range_succ_le_of_nonpos n
+                (mul_nonpos_of_nonpos_of_nonneg (neg_nonpos.2 hz) ht.1)
           _ ≤ |-z * t| ^ (n + 1) :=
-            div_le_self (by positivity) (by exact_mod_cast Nat.factorial_pos n)
+            div_le_self (by positivity) (by exact_mod_cast Nat.factorial_pos (n + 1))
           _ ≤ z ^ (n + 1) := by
             simp only [abs_mul, abs_neg, abs_of_nonneg hz, abs_of_nonneg ht.1]
             exact pow_le_pow_left₀ (mul_nonneg hz ht.1) (mul_le_of_le_one_right hz ht.2) _
@@ -240,7 +241,8 @@ theorem exists_dgHeatStep_error_le_pow (q : ℕ) :
       rw [abs_mul, abs_of_nonneg (zero_le_one.trans hp1)]
       exact le_mul_of_one_le_right (abs_nonneg _) hp1
     _ = |∫ t in (0 : ℝ)..1, (U.eval t - Real.exp (-z * t)) *
-        (p.derivative.eval t - z * p.eval t)| := by rw [IsDGHeatStep.error_identity hU hp]
+        (p.derivative.eval t - z * p.eval t)| := by
+      rw [IsDGHeatStep.sub_exp_mul_eval_one_eq_integral hU hp]
     _ ≤ ∫ t in (0 : ℝ)..1, |(U.eval t - Real.exp (-z * t)) *
         (p.derivative.eval t - z * p.eval t)| :=
       intervalIntegral.abs_integral_le_integral_abs zero_le_one
