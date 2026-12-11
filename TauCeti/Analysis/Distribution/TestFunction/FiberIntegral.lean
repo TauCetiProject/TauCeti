@@ -224,8 +224,10 @@ end Chart
 
 section Submersion
 
-variable [MeasurableSpace E] [BorelSpace E] [MeasurableSpace E'] [BorelSpace E']
-  (μ : Measure E) [μ.IsAddHaarMeasure] (ν : Measure E') [ν.IsAddHaarMeasure]
+section Determination
+
+variable [MeasurableSpace E'] [OpensMeasurableSpace E'] (ν : Measure E')
+  [IsFiniteMeasureOnCompacts ν] [ν.IsOpenPosMeasure]
 
 omit [FiniteDimensional ℝ E'] in
 /-- `TestFunction.ext_of_forall_integral_smul_eq` for real-valued tests, with the integrands in
@@ -246,6 +248,11 @@ private theorem eqOn_zero_of_integral_smul_contDiff_eq_zero {U : Set E'} (hU : I
     EqOn d 0 U :=
   hU.eqOn_zero_of_integral_contDiff_smul_eq_zero (μ := ν) hd fun g hg hgc hgU ↦ by
     simpa only [smul_eq_mul, mul_comm (g _)] using h g hg hgc hgU
+
+end Determination
+
+variable [MeasurableSpace E] [BorelSpace E] [MeasurableSpace E'] [BorelSpace E']
+  (μ : Measure E) [μ.IsAddHaarMeasure] (ν : Measure E') [ν.IsAddHaarMeasure]
 
 variable {f : E → E'} (hf : ContDiffOn ℝ ∞ f Ω) (hfΩ : MapsTo f Ω Ω')
   (hsurj : ∀ x ∈ Ω, Function.Surjective (fderiv ℝ f x))
