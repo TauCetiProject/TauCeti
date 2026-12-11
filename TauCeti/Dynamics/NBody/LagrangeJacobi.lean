@@ -6,54 +6,46 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Dynamics.NBody.Basic
-public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Convex.Combination
 import Mathlib.Analysis.InnerProductSpace.Calculus
 
 /-!
-# The Lagrange-Jacobi identity, bounded motions and the virial theorem
+# The Lagrange-Jacobi identity and bounded motions
 
 Along a solution `(x, v)` of the Newtonian `n`-body problem, the moment of inertia
 `I = Σ mⱼ ‖xⱼ‖²` has derivative `2 Σ mⱼ ⟪xⱼ, vⱼ⟫`, and the virial `J = Σ mⱼ ⟪xⱼ, vⱼ⟫` has
 derivative `2T - U`, with `T` the kinetic energy and `U` the force function. So `Ï = 4T - 2U`.
 This holds for all real masses and about every origin, because the forces sum to zero.
 
-Two consequences on the half-line `[0, ∞)` follow. If the masses are nonnegative, two of them
-are positive, the total momentum is `0` and the mutual distances stay bounded, then the energy
-is negative. If the virial stays bounded, the time average `τ⁻¹ ∫₀^τ T` of the kinetic energy
-tends to minus the energy, which is the virial theorem `⟨T⟩ = ½ ⟨U⟩`.
+As a consequence, a solution on `[0, ∞)` with nonnegative masses, two of them positive, total
+momentum `0` and bounded mutual distances has negative energy: otherwise `Ï ≥ ε > 0` and the
+moment of inertia about the centre of mass would grow quadratically.
 
 ## Main statements
 
 * `TauCeti.NBody.hasDerivWithinAt_inertia`: the derivative of the moment of inertia along a
   curve.
-* `TauCeti.NBody.IsSolutionOn.hasDerivWithinAt_sum_mul_inner_sub`: the **Lagrange-Jacobi
-  identity**, the derivative `2T - U` of the virial about an arbitrary origin.
-* `TauCeti.NBody.IsSolutionOn.integral_kineticEnergy_eq`: the integrated form
-  `∫₀^τ T = J(τ) - J(0) - τ H`, with `H` the energy.
-* `TauCeti.NBody.IsSolutionOn.tendsto_average_kineticEnergy_iff`: the average of the kinetic
-  energy tends to `-H` exactly when `J(τ) / τ` tends to `0`.
-* `TauCeti.NBody.IsSolutionOn.tendsto_average_kineticEnergy`: the **virial theorem** for a
-  bounded virial.
+* `TauCeti.NBody.IsSolutionOn.hasDerivWithinAt_sum_mul_inner_sub`,
+  `TauCeti.NBody.IsSolutionOn.hasDerivWithinAt_sum_mul_inner`: the **Lagrange-Jacobi identity**,
+  the derivative `2T - U` of the virial about an arbitrary origin and about the origin.
 * `TauCeti.NBody.IsSolutionOn.energy_neg_of_bounded`: bounded motions with total momentum `0`
   have negative energy.
 
 ## References
 
-* S. B. Volchan, *Some insights from total collapse*, arXiv:0803.2258v1 (2008).
-* R. Montgomery, *The three-body problem and the shape sphere*, arXiv:1402.0841v1 (2014).
-* D. Tong, *Cosmology*, lecture notes, University of Cambridge, 2019, on the author's page
-  http://www.damtp.cam.ac.uk/user/tong/cosmo.html.
+* S. B. Volchan, *Some insights from total collapse*, arXiv:0803.2258v1 (2008), the
+  Lagrange-Jacobi lemma, p. 7, eq. (6), which reads `Ï' = 2T - U` for `I' = I/2`.
+* R. Montgomery, *The three-body problem and the shape sphere*, arXiv:1402.0841v1 (2014),
+  Exercise 3(B), p. 5, and Corollary 1, p. 7.
 -/
-
 public section
 
 noncomputable section
 
 namespace TauCeti.NBody
 
-open Finset Filter Metric Set Topology
+open Finset Metric Set
 open scoped RealInnerProductSpace
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {n : ℕ}
@@ -90,63 +82,12 @@ theorem hasDerivWithinAt_sum_mul_inner_sub (h : IsSolutionOn m x v s) (c : E) {t
   simp only [mul_add, sum_add_distrib, real_inner_self_eq_norm_sq, kineticEnergy_def]
   linarith
 
-/-- The integrated Lagrange-Jacobi identity on `[0, τ]`: with the virial `J = Σ mⱼ ⟪xⱼ, vⱼ⟫` and
-the energy `H`, `∫₀^τ T = J(τ) - J(0) - τ H`. -/
-theorem integral_kineticEnergy_eq (h : IsSolutionOn m x v (Ici 0)) {τ : ℝ} (hτ : 0 ≤ τ) :
-    ∫ t in 0..τ, kineticEnergy m (v t) =
-      ∑ j, m j * ⟪x τ j, v τ j⟫ - ∑ j, m j * ⟪x 0 j, v 0 j⟫ - τ * energy m (x 0) (v 0) := by
-  have hG (t : ℝ) (ht : t ∈ Ici (0 : ℝ)) : HasDerivWithinAt
-      (fun σ ↦ ∑ j, m j * ⟪x σ j, v σ j⟫ - σ * energy m (x 0) (v 0))
-      (kineticEnergy m (v t)) (Ici 0) t := by
-    have hJ := h.hasDerivWithinAt_sum_mul_inner_sub 0 ht
-    simp only [sub_zero] at hJ
-    convert hJ.sub ((hasDerivAt_id' t).hasDerivWithinAt.mul_const (energy m (x 0) (v 0))) using 1
-    rw [one_mul, ← energy_eq h ordConnected_Ici self_mem_Ici ht, energy_def]
-    ring
-  have hT : ContinuousOn (fun t ↦ kineticEnergy m (v t)) (Ici 0) := fun t ht ↦
-    (hasDerivWithinAt_kineticEnergy m (h.hasDerivWithinAt_vel t ht)).continuousWithinAt
-  have hFTC := intervalIntegral.integral_eq_sub_of_hasDeriv_right_of_le hτ
-    (fun t ht ↦ (hG t (mem_Ici.2 ht.1)).continuousWithinAt.mono Icc_subset_Ici_self)
-    (fun t ht ↦ (hG t (mem_Ici.2 ht.1.le)).mono (Ioi_subset_Ici ht.1.le))
-    ((hT.mono Icc_subset_Ici_self).intervalIntegrable_of_Icc hτ)
-  rw [hFTC]
-  ring
-
-/-- The average `τ⁻¹ ∫₀^τ T` of the kinetic energy along a solution on `[0, ∞)` tends to minus
-the energy exactly when `τ⁻¹ J(τ)` tends to `0`, with `J = Σ mⱼ ⟪xⱼ, vⱼ⟫` the virial. -/
-theorem tendsto_average_kineticEnergy_iff (h : IsSolutionOn m x v (Ici 0)) :
-    Tendsto (fun τ ↦ τ⁻¹ * ∫ t in 0..τ, kineticEnergy m (v t)) atTop
-        (𝓝 (-energy m (x 0) (v 0))) ↔
-      Tendsto (fun τ ↦ τ⁻¹ * ∑ j, m j * ⟪x τ j, v τ j⟫) atTop (𝓝 0) := by
-  have heq : (fun τ ↦ τ⁻¹ * ∑ j, m j * ⟪x τ j, v τ j⟫ - τ⁻¹ * ∑ j, m j * ⟪x 0 j, v 0 j⟫ -
-      energy m (x 0) (v 0)) =ᶠ[atTop] fun τ ↦ τ⁻¹ * ∫ t in 0..τ, kineticEnergy m (v t) := by
-    filter_upwards [eventually_gt_atTop 0] with τ hτ
-    rw [h.integral_kineticEnergy_eq hτ.le, mul_sub, mul_sub, inv_mul_cancel_left₀ hτ.ne']
-  have h0 : Tendsto (fun τ : ℝ ↦ τ⁻¹ * ∑ j, m j * ⟪x 0 j, v 0 j⟫) atTop (𝓝 0) := by
-    simpa using tendsto_inv_atTop_zero.mul_const (∑ j, m j * ⟪x 0 j, v 0 j⟫)
-  rw [← tendsto_congr' heq]
-  constructor
-  · intro hT
-    have hsum := (hT.add h0).add_const (energy m (x 0) (v 0))
-    rw [add_zero, neg_add_cancel] at hsum
-    exact hsum.congr fun τ ↦ by ring
-  · intro hT
-    have hsub := (hT.sub h0).sub_const (energy m (x 0) (v 0))
-    rwa [sub_zero, zero_sub] at hsub
-
-/-- **The virial theorem.** Along a solution on `[0, ∞)` whose virial `Σ mⱼ ⟪xⱼ, vⱼ⟫` stays
-bounded, the time average `τ⁻¹ ∫₀^τ T` of the kinetic energy tends to minus the energy. Since
-`U = T - H`, the average of the force function tends to `-2H`, twice that of `T`. -/
-theorem tendsto_average_kineticEnergy (h : IsSolutionOn m x v (Ici 0))
-    (hJ : ∃ R, ∀ t, 0 ≤ t → |∑ j, m j * ⟪x t j, v t j⟫| ≤ R) :
-    Tendsto (fun τ ↦ τ⁻¹ * ∫ t in 0..τ, kineticEnergy m (v t)) atTop
-      (𝓝 (-energy m (x 0) (v 0))) := by
-  obtain ⟨R, hR⟩ := hJ
-  refine h.tendsto_average_kineticEnergy_iff.2
-    (tendsto_inv_atTop_zero.zero_mul_isBoundedUnder_le
-      (isBoundedUnder_of_eventually_le (a := R) ?_))
-  filter_upwards [eventually_ge_atTop 0] with t ht
-  simpa only [Function.comp_apply, Real.norm_eq_abs] using hR t ht
+/-- **The Lagrange-Jacobi identity** about the origin: along a solution, the virial
+`Σ mⱼ ⟪xⱼ, vⱼ⟫` has derivative `2T - U`. -/
+theorem hasDerivWithinAt_sum_mul_inner (h : IsSolutionOn m x v s) {t : ℝ} (ht : t ∈ s) :
+    HasDerivWithinAt (fun τ ↦ ∑ j, m j * ⟪x τ j, v τ j⟫)
+      (2 * kineticEnergy m (v t) - forceFunction m (x t)) s t := by
+  simpa only [sub_zero] using h.hasDerivWithinAt_sum_mul_inner_sub 0 ht
 
 /-- If the energy is nonnegative and the force function is at least `δ` on `[0, ∞)`, the
 moment of inertia `I` about any origin `c` grows at least quadratically:
