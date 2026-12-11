@@ -30,12 +30,10 @@ by automorphisms of `Ω` fixing `K`.
 * `ValuationSubring.LiesOver.ordRat_algebraMap`: on `K`, the rational order is the `v`-adic order;
   `ValuationSubring.LiesOver.ordRat_eq_one_of_valuation_eq`: uniformisers at `v` have order `1`.
 * `ValuationSubring.ordRat_congr`: the rational order only depends on the valuation.
-* `ValuationSubring.ordRat_smul`: `(g • A).ordRat v (g • x) = A.ordRat v x` for every `g` acting
-  on `Ω` by ring automorphisms fixing `K`.
-* `ValuationSubring.isEquiv_comap_valuation_pointwise_smul`: the valuation of `g • A` pulled back
-  along `g` is equivalent to that of `A`.
-* `ValuationSubring.valuation_pointwise_smul_smul_eq_iff`: `g • a` and `g • b` have the same
-  valuation for `g • A` exactly when `a` and `b` have the same valuation for `A`.
+* `ValuationSubring.exists_ordRat_eq`, `ValuationSubring.ordRat_of_not_exists`: the two branches of
+  the definition, for any `A`.
+* `ValuationSubring.ordRat_pointwise_smul_smul`: `(g • A).ordRat v (g • x) = A.ordRat v x` for
+  every `g` acting on `Ω` by ring automorphisms fixing `K`.
 
 ## Implementation notes
 
@@ -74,28 +72,6 @@ namespace ValuationSubring
 
 variable {K Ω : Type*} [Field K] [Field Ω] [Algebra K Ω]
 
-section Pointwise
-
-variable {G : Type*} [Group G] [MulSemiringAction G Ω]
-
-/-- For `g` acting on `Ω` by ring automorphisms, the valuation of `g • A` pulled back along `g`
-is equivalent to the valuation of `A`. -/
-theorem isEquiv_comap_valuation_pointwise_smul (A : ValuationSubring Ω) (g : G) :
-    ((g • A).valuation.comap (MulSemiringAction.toRingHom G Ω g)).IsEquiv A.valuation := by
-  rw [Valuation.isEquiv_iff_valuationSubring, Valuation.valuationSubring_comap,
-    valuationSubring_valuation, valuationSubring_valuation]
-  ext x
-  rw [mem_comap, MulSemiringAction.toRingHom_apply, smul_mem_pointwise_smul_iff]
-
-/-- **Translation preserves comparisons of valuations.** For `g` acting on `Ω` by ring
-automorphisms, `g • a` and `g • b` have the same valuation for `g • A` exactly when `a` and `b`
-have the same valuation for `A`. -/
-theorem valuation_pointwise_smul_smul_eq_iff (A : ValuationSubring Ω) (g : G) {a b : Ω} :
-    (g • A).valuation (g • a) = (g • A).valuation (g • b) ↔ A.valuation a = A.valuation b :=
-  (isEquiv_comap_valuation_pointwise_smul A g).eq_iff (r := a) (s := b)
-
-end Pointwise
-
 variable [NumberField K]
 
 open Classical in
@@ -112,8 +88,9 @@ noncomputable def ordRat (A : ValuationSubring Ω) (v : HeightOneSpectrum (𝓞 
 variable {A : ValuationSubring Ω} {v : HeightOneSpectrum (𝓞 K)}
 
 /-- If some pair `(n, y)` describes the valuation of `x`, the value of `A.ordRat v x` comes from
-such a pair. -/
-private theorem ordRat_spec (v : HeightOneSpectrum (𝓞 K)) {x : Ω} {n : ℕ} (hn : 0 < n) {y : K}
+such a pair. This holds for any `A`; when `A` lies over `v`, use
+`ValuationSubring.LiesOver.ordRat_eq` instead. -/
+theorem exists_ordRat_eq (v : HeightOneSpectrum (𝓞 K)) {x : Ω} {n : ℕ} (hn : 0 < n) {y : K}
     (hxy : A.valuation (x ^ n) = A.valuation (algebraMap K Ω y)) :
     ∃ m : ℕ, 0 < m ∧ ∃ z : K, A.valuation (x ^ m) = A.valuation (algebraMap K Ω z) ∧
       A.ordRat v x = -((v.valuation K z).log : ℚ) / m := by
@@ -123,6 +100,29 @@ private theorem ordRat_spec (v : HeightOneSpectrum (𝓞 K)) {x : Ω} {n : ℕ} 
     ⟨-((v.valuation K y).log : ℚ) / n, n, hn, y, hxy, rfl⟩
   rw [ordRat, dite_eq_left hP]
   exact hP.choose_spec
+
+/-- If no pair `(n, y)` describes the valuation of `x`, its rational order is the junk value `0`. -/
+theorem ordRat_of_not_exists {x : Ω}
+    (hx : ¬ ∃ n : ℕ, 0 < n ∧ ∃ y : K, A.valuation (x ^ n) = A.valuation (algebraMap K Ω y)) :
+    A.ordRat v x = 0 := by
+  exact dite_eq_right fun ⟨_, n, hn, y, hxy, _⟩ ↦ hx ⟨n, hn, y, hxy⟩
+
+/-- The rational order only sees which pairs `(n, y)` describe the valuation: if the same pairs
+describe `x` at `A` and `x'` at `A'`, the rational orders agree. -/
+private theorem ordRat_eq_ordRat_of_iff {A' : ValuationSubring Ω} {x x' : Ω}
+    (h : ∀ (n : ℕ) (y : K), A.valuation (x ^ n) = A.valuation (algebraMap K Ω y) ↔
+      A'.valuation (x' ^ n) = A'.valuation (algebraMap K Ω y)) :
+    A.ordRat v x = A'.ordRat v x' := by
+  -- `simp` cannot rewrite the condition of the dependent `if`, so rewrite the whole predicate.
+  have hP : (fun q : ℚ ↦ ∃ n : ℕ, 0 < n ∧ ∃ y : K,
+      A.valuation (x ^ n) = A.valuation (algebraMap K Ω y) ∧
+        q = -((v.valuation K y).log : ℚ) / n) =
+      fun q : ℚ ↦ ∃ n : ℕ, 0 < n ∧ ∃ y : K,
+        A'.valuation (x' ^ n) = A'.valuation (algebraMap K Ω y) ∧
+          q = -((v.valuation K y).log : ℚ) / n := by
+    simp only [h]
+  unfold ordRat
+  rw [hP]
 
 /-- Over `v`, two pairs `(n, y)` and `(m, z)` describing the valuation of `x` give the same
 rational. -/
@@ -146,7 +146,7 @@ valuation of `y ∈ K` at `A`, then the rational order of `x` is `-log (v y) / n
 theorem LiesOver.ordRat_eq (h : A.LiesOver v) {x : Ω} {n : ℕ} (hn : 0 < n) {y : K}
     (hxy : A.valuation (x ^ n) = A.valuation (algebraMap K Ω y)) :
     A.ordRat v x = -((v.valuation K y).log : ℚ) / n := by
-  obtain ⟨m, hm, z, hz, hq⟩ := ordRat_spec v hn hxy
+  obtain ⟨m, hm, z, hz, hq⟩ := exists_ordRat_eq v hn hxy
   rw [hq]
   exact h.div_eq_div hm hn hz hxy
 
@@ -161,16 +161,8 @@ theorem LiesOver.ordRat_algebraMap (h : A.LiesOver v) (x : K) :
 /-- The rational order only depends on the valuation: elements with the same `A`-valuation have
 the same rational order, for any `A`. -/
 theorem ordRat_congr {x x' : Ω} (hx : A.valuation x = A.valuation x') :
-    A.ordRat v x = A.ordRat v x' := by
-  have hP : (fun q : ℚ ↦ ∃ n : ℕ, 0 < n ∧ ∃ y : K,
-      A.valuation (x ^ n) = A.valuation (algebraMap K Ω y) ∧
-        q = -((v.valuation K y).log : ℚ) / n) =
-      fun q : ℚ ↦ ∃ n : ℕ, 0 < n ∧ ∃ y : K,
-        A.valuation (x' ^ n) = A.valuation (algebraMap K Ω y) ∧
-          q = -((v.valuation K y).log : ℚ) / n := by
-    simp only [map_pow, hx]
-  open Classical in
-  exact congrArg (fun p : ℚ → Prop ↦ if h : ∃ q, p q then h.choose else 0) hP
+    A.ordRat v x = A.ordRat v x' :=
+  ordRat_eq_ordRat_of_iff fun n y ↦ by rw [map_pow, map_pow, hx]
 
 /-- On `K`, a rational order is determined by the `v`-adic valuation: an element of `K` of
 valuation `exp (-1)` at `v` (a uniformiser) has order `1`. -/
@@ -187,7 +179,7 @@ theorem LiesOver.ordRat_one (h : A.LiesOver v) : A.ordRat v 1 = 0 := by
 /-- The rational order of `0` is the junk value `0` (the order of `0` would be `∞`). -/
 @[simp]
 theorem ordRat_zero : A.ordRat v 0 = 0 := by
-  obtain ⟨m, hm, z, hz, hq⟩ := ordRat_spec (A := A) v (x := 0) (y := 0) one_pos (by simp)
+  obtain ⟨m, hm, z, hz, hq⟩ := exists_ordRat_eq (A := A) v (x := 0) (y := 0) one_pos (by simp)
   -- Only `0` has the valuation of `0 ^ m = 0`.
   have hz0 : z = 0 := by
     have hz' := hz.symm
@@ -197,7 +189,8 @@ theorem ordRat_zero : A.ordRat v 0 = 0 := by
 /-- **Invariance of the rational order.** For `g` acting on `Ω` by ring automorphisms fixing `K`,
 the rational order of `g • x` at the place `g • A` is that of `x` at `A`. -/
 @[simp]
-theorem ordRat_smul {G : Type*} [Group G] [MulSemiringAction G Ω] [SMulCommClass G K Ω]
+theorem ordRat_pointwise_smul_smul {G : Type*} [Group G] [MulSemiringAction G Ω]
+    [SMulCommClass G K Ω]
     (A : ValuationSubring Ω) (v : HeightOneSpectrum (𝓞 K)) (g : G) (x : Ω) :
     (g • A).ordRat v (g • x) = A.ordRat v x := by
   -- The pairs `(n, y)` describing `g • x` at `g • A` are those describing `x` at `A`.
@@ -205,14 +198,6 @@ theorem ordRat_smul {G : Type*} [Group G] [MulSemiringAction G Ω] [SMulCommClas
       (g • A).valuation ((g • x) ^ n) = (g • A).valuation (algebraMap K Ω y) ↔
         A.valuation (x ^ n) = A.valuation (algebraMap K Ω y) := by
     rw [← smul_pow', ← valuation_pointwise_smul_smul_eq_iff A g, smul_algebraMap]
-  have hP : (fun q : ℚ ↦ ∃ n : ℕ, 0 < n ∧ ∃ y : K,
-      (g • A).valuation ((g • x) ^ n) = (g • A).valuation (algebraMap K Ω y) ∧
-        q = -((v.valuation K y).log : ℚ) / n) =
-      fun q : ℚ ↦ ∃ n : ℕ, 0 < n ∧ ∃ y : K,
-        A.valuation (x ^ n) = A.valuation (algebraMap K Ω y) ∧
-          q = -((v.valuation K y).log : ℚ) / n := by
-    simp only [key]
-  open Classical in
-  exact congrArg (fun p : ℚ → Prop ↦ if h : ∃ q, p q then h.choose else 0) hP
+  exact ordRat_eq_ordRat_of_iff key
 
 end ValuationSubring
