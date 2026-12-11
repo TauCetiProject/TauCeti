@@ -11,7 +11,9 @@ public import Mathlib.Data.Nat.Choose.Basic
 import Mathlib.Algebra.GroupWithZero.Units.Basic
 import Mathlib.Data.Nat.Cast.Basic
 import Mathlib.Tactic.LinearCombination
+import Mathlib.Tactic.Ring
 import Mathlib.Tactic.Zify
+import TauCeti.Algebra.BigOperators.Finset.Range
 
 /-!
 # Lah numbers
@@ -177,17 +179,17 @@ theorem lah_eq_sum_stirlingFirst_mul_stirlingSecond (n k : ℕ) :
       rw [sum_range_succ']
       simp
     | succ k =>
-      -- Shifting the summation index loses only the vanishing terms at zero and at n + 1.
-      have hshift : ∑ j ∈ range (n + 1), stirlingFirst n (j + 1) * stirlingSecond (j + 1) (k + 1) =
-          lah n (k + 1) := by
-        rw [ih, sum_range_succ, sum_range_succ' _ n]
-        simp [stirlingFirst_eq_zero_of_lt n.lt_succ_self]
-      have hstep : ∑ j ∈ range (n + 1), stirlingFirst n j * stirlingSecond (j + 1) (k + 1) =
-          (k + 1) * lah n (k + 1) + lah n k := by
-        rw [ih, ih, mul_sum, ← sum_add_distrib]
-        exact sum_congr rfl fun j _ ↦ by rw [stirlingSecond_succ_succ, mul_add, mul_left_comm]
-      rw [lah_succ_succ, sum_range_succ' _ (n + 1), stirlingFirst_succ_zero, zero_mul, add_zero]
-      simp only [stirlingFirst_succ_succ, add_mul, mul_assoc, sum_add_distrib, ← mul_sum,
-        hshift, hstep, add_assoc]
+      -- Regroup the two contributions from the first-kind recurrence at the same index.
+      rw [lah_succ_succ, sum_range_succ_eq_sum_range_add (n := n + 1)
+        (g := fun j ↦ n * stirlingFirst n j * stirlingSecond j (k + 1))
+        (h := fun j ↦ stirlingFirst n j * stirlingSecond (j + 1) (k + 1))]
+      · simp only [stirlingFirst_eq_zero_of_lt n.lt_succ_self, mul_zero, zero_mul, add_zero,
+          ih, mul_sum, ← sum_add_distrib]
+        refine sum_congr rfl fun j _ ↦ ?_
+        rw [stirlingSecond_succ_succ]
+        ring
+      · simp
+      · intro j _
+        rw [stirlingFirst_succ_succ, add_mul]
 
 end Nat
