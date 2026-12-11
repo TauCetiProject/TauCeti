@@ -244,28 +244,36 @@ private theorem exists_lintegral_selfAdjoint_spectral_measurable :
       exact lintegral_haarProb_conj_conj hf V (selfAdjointDiagonal (orderedEigenvalues A))
     _ = _ := h g hg
 
-private theorem lintegral_map_spectral {f : Herm → ℝ≥0∞}
-    (hf : AEMeasurable f
-      ((((volume.restrict chamber).withDensity fun d ↦
-        ENNReal.ofReal (|(vandermonde d).det| ^ Module.finrank ℝ 𝕜)).prod (haarProb Frames)).map
-          (fun p ↦ selfAdjointConj p.2 (selfAdjointDiagonal p.1)))) :
-    (∫⁻ A, f A ∂(((volume.restrict chamber).withDensity fun d ↦
-      ENNReal.ofReal (|(vandermonde d).det| ^ Module.finrank ℝ 𝕜)).prod (haarProb Frames)).map
-        (fun p ↦ selfAdjointConj p.2 (selfAdjointDiagonal p.1))) =
-      ∫⁻ d in chamber, ENNReal.ofReal (|(vandermonde d).det| ^ Module.finrank ℝ 𝕜) *
-        ∫⁻ U : Frames, f (selfAdjointConj U (selfAdjointDiagonal d)) ∂haarProb Frames := by
-  let ρ : Measure (Fin n → ℝ) := (volume.restrict chamber).withDensity fun d ↦
-    ENNReal.ofReal (|(vandermonde d).det| ^ Module.finrank ℝ 𝕜)
-  let F (p : (Fin n → ℝ) × Frames) := selfAdjointConj p.2 (selfAdjointDiagonal p.1)
-  have hF : Measurable F := continuous_selfAdjointConj.measurable.comp
+omit [MeasurableSpace 𝕜] [BorelSpace 𝕜] in
+private theorem measurable_vandermonde_weight :
+    Measurable fun d : Fin n → ℝ ↦
+      ENNReal.ofReal (|(vandermonde d).det| ^ Module.finrank ℝ 𝕜) :=
+  (by fun_prop : Continuous fun d : Fin n → ℝ ↦
+    |(vandermonde d).det| ^ Module.finrank ℝ 𝕜).measurable.ennreal_ofReal
+
+/-- The map `(d, U) ↦ U diag(d) U⋆` from real tuples and unitary frames to self-adjoint matrices
+is measurable. -/
+theorem measurable_selfAdjointConj_selfAdjointDiagonal :
+    Measurable fun p : (Fin n → ℝ) × Frames ↦
+      selfAdjointConj p.2 (selfAdjointDiagonal (𝕜 := 𝕜) p.1) :=
+  continuous_selfAdjointConj.measurable.comp
     ((selfAdjointDiagonal.continuous.measurable.comp measurable_fst).prodMk measurable_snd)
+
+private theorem lintegral_map_spectral {w : (Fin n → ℝ) → ℝ≥0∞} (hw : Measurable w)
+    {f : Herm → ℝ≥0∞}
+    (hf : AEMeasurable f ((((volume.restrict chamber).withDensity w).prod (haarProb Frames)).map
+      (fun p ↦ selfAdjointConj p.2 (selfAdjointDiagonal p.1)))) :
+    (∫⁻ A, f A ∂(((volume.restrict chamber).withDensity w).prod (haarProb Frames)).map
+        (fun p ↦ selfAdjointConj p.2 (selfAdjointDiagonal p.1))) =
+      ∫⁻ d in chamber, w d *
+        ∫⁻ U : Frames, f (selfAdjointConj U (selfAdjointDiagonal d)) ∂haarProb Frames := by
+  let ρ : Measure (Fin n → ℝ) := (volume.restrict chamber).withDensity w
+  let F (p : (Fin n → ℝ) × Frames) := selfAdjointConj p.2 (selfAdjointDiagonal p.1)
+  have hF : Measurable F := measurable_selfAdjointConj_selfAdjointDiagonal
   have htest : AEMeasurable (fun p ↦ f (F p)) (ρ.prod (haarProb Frames)) :=
     hf.comp_quasiMeasurePreserving ⟨hF.aemeasurable, AbsolutelyContinuous.rfl⟩
   rw [lintegral_map' hf hF.aemeasurable, lintegral_prod _ htest,
-    lintegral_withDensity_eq_lintegral_mul₀'
-      (by fun_prop : Continuous fun d : Fin n → ℝ ↦
-        |(vandermonde d).det| ^ Module.finrank ℝ 𝕜).measurable.ennreal_ofReal.aemeasurable
-      htest.lintegral_prod_right']
+    lintegral_withDensity_eq_lintegral_mul₀' hw.aemeasurable htest.lintegral_prod_right']
   rfl
 
 /-- Frobenius volume on self-adjoint matrices is a positive finite multiple of the pushforward of
@@ -279,7 +287,8 @@ theorem exists_volume_eq_smul_map_selfAdjointConj_diagonal :
           (fun p ↦ selfAdjointConj p.2 (selfAdjointDiagonal p.1)) := by
   obtain ⟨c, hc, h⟩ := exists_lintegral_selfAdjoint_spectral_measurable (n := n) (𝕜 := 𝕜)
   refine ⟨c, hc, Measure.ext_of_lintegral _ fun f hf ↦ ?_⟩
-  rw [lintegral_smul_measure, lintegral_map_spectral hf.aemeasurable, smul_eq_mul]
+  rw [lintegral_smul_measure, lintegral_map_spectral measurable_vandermonde_weight hf.aemeasurable,
+    smul_eq_mul]
   exact h f hf
 
 /-- For every Frobenius-almost-everywhere measurable nonnegative test, integrate over the
@@ -295,7 +304,52 @@ theorem exists_lintegral_selfAdjoint_spectral :
   refine ⟨c, hc, fun f hf ↦ ?_⟩
   rw [h] at hf
   rw [h, lintegral_smul_measure, smul_eq_mul,
-    lintegral_map_spectral ((aemeasurable_smul_measure_iff hc.1.ne').mp hf)]
+    lintegral_map_spectral measurable_vandermonde_weight
+      ((aemeasurable_smul_measure_iff hc.1.ne').mp hf)]
+
+/-- The ordered eigenvalues of `U diag(d) U⋆` recover `d` when `d` is decreasing. So if a
+measure on real tuples is carried by the decreasing tuples, the ordered eigenvalues of
+`U diag(d) U⋆`, with `(d, U)` drawn from its product with Haar probability on unitary frames,
+have that measure as their law. -/
+theorem map_orderedEigenvalues_map_selfAdjointConj_diagonal {M : Measure (Fin n → ℝ)}
+    (hM : ∀ᵐ d ∂M, Antitone d) :
+    (((M.prod (haarProb Frames)).map fun p ↦ selfAdjointConj p.2 (selfAdjointDiagonal p.1)).map
+      orderedEigenvalues) = M := by
+  rw [Measure.map_map continuous_orderedEigenvalues.measurable
+    measurable_selfAdjointConj_selfAdjointDiagonal]
+  have hfst : ∀ᵐ p ∂M.prod (haarProb Frames), Antitone p.1 :=
+    Measure.quasiMeasurePreserving_fst.ae hM
+  rw [Measure.map_congr (g := Prod.fst) (hfst.mono fun p hp ↦ by
+    simp only [Function.comp_apply, orderedEigenvalues_selfAdjointConj,
+      orderedEigenvalues_selfAdjointDiagonal hp]), Measure.map_fst_prod, measure_univ, one_smul]
+
+/-- Weighting Frobenius volume by a function `h` of the ordered eigenvalues weights the chamber
+factor of its spectral decomposition by `h`. The weighted volume is a positive finite multiple,
+independent of `h`, of the pushforward under `(d, U) ↦ U diag(d) U⋆` of the product of Lebesgue
+measure on the strictly decreasing chamber with density `h(d)` times the absolute Vandermonde
+determinant to power one over the reals and two over the complexes, and of Haar probability on
+unitary frames. -/
+theorem exists_withDensity_comp_orderedEigenvalues_eq_smul_map :
+    ∃ c : ℝ≥0∞, c ∈ Ioo 0 ⊤ ∧ ∀ h : (Fin n → ℝ) → ℝ≥0∞, Measurable h →
+      ((volume : Measure Herm).withDensity fun A ↦ h (orderedEigenvalues A)) =
+        c • (((volume.restrict chamber).withDensity fun d ↦
+          ENNReal.ofReal (|(vandermonde d).det| ^ Module.finrank ℝ 𝕜) * h d).prod
+            (haarProb Frames)).map fun p ↦ selfAdjointConj p.2 (selfAdjointDiagonal p.1) := by
+  obtain ⟨c, hc, hspec⟩ := exists_lintegral_selfAdjoint_spectral (n := n) (𝕜 := 𝕜)
+  refine ⟨c, hc, fun h hh ↦ Measure.ext_of_lintegral _ fun f hf ↦ ?_⟩
+  have hhA : Measurable fun A : Herm ↦ h (orderedEigenvalues A) :=
+    hh.comp continuous_orderedEigenvalues.measurable
+  rw [lintegral_withDensity_eq_lintegral_mul _ hhA hf, hspec _ (hhA.mul hf).aemeasurable,
+    lintegral_smul_measure, smul_eq_mul,
+    lintegral_map_spectral (w := fun d ↦ _ * h d) (measurable_vandermonde_weight.mul hh)
+      hf.aemeasurable]
+  congr 1
+  refine setLIntegral_congr_fun isOpen_setOf_strictAnti.measurableSet fun d hd ↦ ?_
+  have hconj : Measurable fun U : Frames ↦ f (selfAdjointConj U (selfAdjointDiagonal d)) :=
+    hf.comp (continuous_selfAdjointConj.comp (continuous_const.prodMk continuous_id)).measurable
+  simp only [Pi.mul_apply, orderedEigenvalues_selfAdjointConj,
+    orderedEigenvalues_selfAdjointDiagonal hd.antitone]
+  rw [lintegral_const_mul _ hconj, mul_assoc]
 
 end Measure
 

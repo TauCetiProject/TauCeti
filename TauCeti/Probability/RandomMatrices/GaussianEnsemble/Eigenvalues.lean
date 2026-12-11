@@ -1,0 +1,382 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Analysis.Matrix.SpectralMeasure.Basic
+public import TauCeti.MeasureTheory.Measure.SelfAdjointMatrix.SpectralIntegration
+public import TauCeti.Probability.RandomMatrices.BetaEnsemble.Determinantal
+public import TauCeti.Probability.RandomMatrices.GaussianEnsemble.Density
+import TauCeti.Topology.Order.FiniteFamily
+
+/-!
+# Eigenvalue laws of the Gaussian orthogonal and unitary ensembles
+
+The decreasing eigenvalues of the Gaussian orthogonal ensemble `goeMeasure n` (`β = 1`) and of the
+Gaussian unitary ensemble `gueMeasure n` (`β = 2`) have the density
+`n! Z⁻¹ exp (-(β n / 4) ∑ᵢ xᵢ²) ∏_{i<j} |xᵢ - xⱼ| ^ β` on the strictly decreasing chamber, where
+`Z = TauCeti.Probability.hermiteBetaPartition β n` is the Gaussian Selberg integral. Equivalently,
+the ordered eigenvalue law is `n!` times the restriction of the Hermite beta ensemble
+`TauCeti.Probability.hermiteBetaEnsemble β n` to that chamber. Moreover the matrix is
+`U diag(λ) U⋆` for a decreasing eigenvalue vector `λ` with this law and an independent unitary
+(for `β = 2`) or orthogonal (for `β = 1`) frame `U` with Haar probability law. At `β = 2` the
+Gaussian Selberg integral is explicit, `Z = sf(n) (2π) ^ (n / 2) n ^ (-n² / 2)`, where
+`sf(n) = 1! 2! ⋯ n!`.
+
+Every statistic of the eigenvalues that does not depend on their order, such as the empirical
+spectral measure, the largest eigenvalue or the eigenvalue counts in windows, therefore has the
+law of the same statistic of the Hermite beta ensemble. The Hermite ensemble at `β = 2` is the
+determinantal ensemble of the dilated Hermite functions, so the joint law of the eigenvalue counts
+of the GUE in finitely many windows is the corresponding determinantal count law, and its gap
+probabilities and count generating functions are finite determinants.
+
+The proof weights the spectral decomposition of Frobenius volume,
+`TauCeti.exists_withDensity_comp_orderedEigenvalues_eq_smul_map`, by the Gaussian density. The
+density is `exp (-(β n / 4) ‖H‖²)` up to a constant, and `‖H‖²` is the sum of the squared
+eigenvalues. The unknown constants of the decomposition and of the Gaussian density combine to
+`n!`, because both sides are probability measures and the Hermite ensemble, being invariant under
+permutations of the coordinates, gives the decreasing chamber mass `1 / n!`.
+
+## Main results
+
+* `TauCeti.Probability.gueMeasure_eq_map_prod_haarProb`,
+  `TauCeti.Probability.goeMeasure_eq_map_prod_haarProb`: the GUE and GOE are the laws of
+  `U diag(λ) U⋆` with independent ordered eigenvalues `λ` and Haar frames `U`.
+* `TauCeti.Probability.map_orderedEigenvalues_gueMeasure`,
+  `TauCeti.Probability.map_orderedEigenvalues_goeMeasure`: the ordered eigenvalue laws.
+* `TauCeti.Probability.map_orderedEigenvalues_gueMeasure_eq_withDensity`: the ordered GUE
+  eigenvalue density with the explicit normalization.
+* `TauCeti.Probability.map_comp_orderedEigenvalues_gueMeasure`,
+  `TauCeti.Probability.map_comp_orderedEigenvalues_goeMeasure`: symmetric statistics of the
+  eigenvalues have the law of the same statistic of the Hermite beta ensemble.
+* `TauCeti.Probability.map_comp_eigenvalues_gaussianEnsemble`,
+  `TauCeti.Probability.map_spectralMeasure_gaussianEnsemble`: the same for the matrices
+  `TauCeti.Probability.gaussianEnsemble β n` built from independent standard Gaussian coordinates,
+  in particular for their empirical spectral measures.
+* `TauCeti.Probability.map_particleCount_orderedEigenvalues_gueMeasure`,
+  `TauCeti.Probability.integral_pow_particleCount_orderedEigenvalues_gueMeasure`,
+  `TauCeti.Probability.measureReal_gueMeasure_particleCount_orderedEigenvalues_eq_zero`: the GUE
+  eigenvalue counts are determinantal.
+
+## References
+
+* G. W. Anderson, A. Guionnet, O. Zeitouni, *An Introduction to Random Matrices*, Cambridge
+  University Press (2010), Theorem 2.5.2 with (2.5.4), Corollary 2.5.4, and Lemma 3.2.2.
+-/
+
+public section
+
+noncomputable section
+
+open MeasureTheory Matrix Matrix.UnitaryGroup Module ProbabilityTheory Real Set selfAdjoint
+open scoped ENNReal Nat TauCeti.SelfAdjointMatrix
+
+namespace TauCeti.Probability
+
+variable {n : ℕ}
+
+/-! ### Gaussian laws on self-adjoint matrices -/
+
+section Gaussian
+
+variable {𝕜 : Type*} [RCLike 𝕜] [MeasurableSpace 𝕜] [BorelSpace 𝕜]
+
+/-- A probability measure on self-adjoint matrices with density proportional to
+`exp (-(β n / 4) ‖H‖²)` against Frobenius volume, where `β` is one over the reals and two over the
+complexes, is the law of `U diag(λ) U⋆` for independent `λ`, distributed as `n!` times the
+Hermite beta ensemble on the strictly decreasing chamber, and `U` Haar distributed. -/
+private theorem eq_map_prod_haarProb_of_eq_withDensity
+    {μ : Measure (selfAdjoint.submodule ℝ (Matrix (Fin n) (Fin n) 𝕜))} [IsProbabilityMeasure μ]
+    {K : ℝ} (hK : 0 ≤ K)
+    (hμ : μ = volume.withDensity fun H ↦
+      ENNReal.ofReal (K * rexp (-(finrank ℝ 𝕜 * n / 4 : ℝ) * ‖H‖ ^ 2))) :
+    μ = (((n ! : ℝ≥0∞) • (hermiteBetaEnsemble (finrank ℝ 𝕜) n).restrict {x | StrictAnti x}).prod
+      (haarProb (unitaryGroup (Fin n) 𝕜))).map
+        fun p ↦ selfAdjointConj p.2 (selfAdjointDiagonal p.1) := by
+  set β : ℝ := (finrank ℝ 𝕜 : ℝ) with hβdef
+  have hβ : 0 < β := Nat.cast_pos.mpr finrank_pos
+  have hZ : 0 < hermiteBetaPartition β n := hermiteBetaPartition_pos hβ n
+  let Φ (p : (Fin n → ℝ) × unitaryGroup (Fin n) 𝕜) :
+      selfAdjoint.submodule ℝ (Matrix (Fin n) (Fin n) 𝕜) :=
+    selfAdjointConj p.2 (selfAdjointDiagonal p.1)
+  have hΦ : Measurable Φ := measurable_selfAdjointConj_selfAdjointDiagonal
+  -- The density is a function of the ordered eigenvalues.
+  let h (d : Fin n → ℝ) : ℝ≥0∞ := ENNReal.ofReal (K * rexp (-(β * n / 4) * ∑ i, d i ^ 2))
+  have hh : Measurable h := by fun_prop
+  obtain ⟨c, -, hspec⟩ := exists_withDensity_comp_orderedEigenvalues_eq_smul_map (n := n) (𝕜 := 𝕜)
+  -- Weighting the chamber by the density gives a multiple of the Hermite ensemble there.
+  have hchamber : ((volume.restrict {x | StrictAnti x}).withDensity fun d ↦
+      ENNReal.ofReal (|(vandermonde d).det| ^ finrank ℝ 𝕜) * h d) =
+        ENNReal.ofReal (K * hermiteBetaPartition β n) •
+          (hermiteBetaEnsemble β n).restrict {x | StrictAnti x} := by
+    rw [hermiteBetaEnsemble_def, restrict_withDensity isOpen_setOf_strictAnti.measurableSet,
+      ← withDensity_smul' _ _ ENNReal.ofReal_ne_top]
+    refine withDensity_congr_ae (ae_of_all _ fun d ↦ ?_)
+    simp only [Pi.smul_apply, smul_eq_mul, h, hermiteBetaPDF_def, hermiteBetaPDFReal_def,
+      hermiteBetaWeight_eq, ← Real.rpow_natCast, ← hβdef]
+    rw [← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (by positivity)]
+    congr 1
+    field_simp
+  have hμ' : μ = (c * ENNReal.ofReal (K * hermiteBetaPartition β n)) •
+      (((hermiteBetaEnsemble β n).restrict {x | StrictAnti x}).prod
+        (haarProb (unitaryGroup (Fin n) 𝕜))).map Φ := by
+    rw [← smul_smul, ← Measure.map_smul _ hΦ.aemeasurable, ← Measure.prod_smul_left, ← hchamber,
+      ← hspec h hh, hμ]
+    simp only [h, sum_orderedEigenvalues_sq]
+  -- Both sides are probability measures and the chamber has mass `1 / n!`.
+  have hmass : c * ENNReal.ofReal (K * hermiteBetaPartition β n) * (n ! : ℝ≥0∞)⁻¹ = 1 := by
+    have h1 := congrArg (· univ) hμ'
+    simp only [measure_univ, smul_apply, smul_eq_mul, Measure.map_apply hΦ MeasurableSet.univ,
+      preimage_univ, ← univ_prod_univ, Measure.prod_prod, Measure.restrict_apply_univ,
+      hermiteBetaEnsemble_setOf_strictAnti hβ n, mul_one] at h1
+    exact h1.symm
+  have hC : c * ENNReal.ofReal (K * hermiteBetaPartition β n) = n ! := by
+    rw [← one_mul (n ! : ℝ≥0∞), ← hmass, mul_assoc,
+      ENNReal.inv_mul_cancel (by exact_mod_cast n.factorial_ne_zero) (ENNReal.natCast_ne_top _),
+      mul_one]
+  rw [hμ', hC, Measure.prod_smul_left, Measure.map_smul _ hΦ.aemeasurable]
+
+/-- The ordered eigenvalues of `U diag(λ) U⋆`, with `λ` distributed as `n!` times the Hermite
+beta ensemble on the strictly decreasing chamber, have that law. -/
+private theorem map_orderedEigenvalues_of_eq_map_prod_haarProb {β : ℝ}
+    {μ : Measure (selfAdjoint.submodule ℝ (Matrix (Fin n) (Fin n) 𝕜))}
+    (hμ : μ = (((n ! : ℝ≥0∞) • (hermiteBetaEnsemble β n).restrict {x | StrictAnti x}).prod
+      (haarProb (unitaryGroup (Fin n) 𝕜))).map
+        fun p ↦ selfAdjointConj p.2 (selfAdjointDiagonal p.1)) :
+    μ.map orderedEigenvalues =
+      (n ! : ℝ≥0∞) • (hermiteBetaEnsemble β n).restrict {x | StrictAnti x} := by
+  rw [hμ, map_orderedEigenvalues_map_selfAdjointConj_diagonal]
+  exact (Measure.ae_smul_measure (ae_restrict_mem isOpen_setOf_strictAnti.measurableSet) _).mono
+    fun _ hd ↦ hd.antitone
+
+end Gaussian
+
+/-! ### The unitary ensemble -/
+
+/-- **Eigenvalues and eigenvectors of the GUE** (Anderson–Guionnet–Zeitouni, Theorem 2.5.2 and
+Corollary 2.5.4). The GUE is the law of `U diag(λ) U⋆`, where the decreasing eigenvalue vector
+`λ` has `n!` times the Hermite ensemble at `β = 2` on the strictly decreasing chamber as its law
+and the unitary frame `U` is independent of `λ` with Haar probability law. -/
+theorem gueMeasure_eq_map_prod_haarProb (n : ℕ) :
+    gueMeasure n = (((n ! : ℝ≥0∞) • (hermiteBetaEnsemble 2 n).restrict {x | StrictAnti x}).prod
+      (haarProb (unitaryGroup (Fin n) ℂ))).map
+        fun p ↦ selfAdjointConj p.2 (selfAdjointDiagonal p.1) := by
+  have h := eq_map_prod_haarProb_of_eq_withDensity (μ := gueMeasure n)
+    (K := ((n : ℝ) / (2 * π)) ^ ((n : ℝ) ^ 2 / 2)) (by positivity) (by
+      rw [gueMeasure_eq_withDensity_volume]
+      refine withDensity_congr_ae (ae_of_all _ fun H ↦ ?_)
+      simp only [norm_sq_eq_rclike_re_trace_sq, RCLike.re_to_complex, Complex.finrank_real_complex]
+      ring_nf)
+  simpa only [Complex.finrank_real_complex, Nat.cast_ofNat] using h
+
+/-- **Ordered eigenvalue law of the GUE** (Anderson–Guionnet–Zeitouni, Theorem 2.5.2). The
+decreasing eigenvalue vector of the GUE has `n!` times the Hermite ensemble at `β = 2` on the
+strictly decreasing chamber as its law: its density is
+`n! Z⁻¹ exp (-(n / 2) ∑ᵢ xᵢ²) ∏_{i<j} (xᵢ - xⱼ)²` there, with
+`Z = TauCeti.Probability.hermiteBetaPartition 2 n`. -/
+theorem map_orderedEigenvalues_gueMeasure (n : ℕ) :
+    (gueMeasure n).map orderedEigenvalues =
+      (n ! : ℝ≥0∞) • (hermiteBetaEnsemble 2 n).restrict {x | StrictAnti x} :=
+  map_orderedEigenvalues_of_eq_map_prod_haarProb (gueMeasure_eq_map_prod_haarProb n)
+
+/-- **Ordered eigenvalue density of the GUE** with the explicit Gaussian Selberg constant
+(Anderson–Guionnet–Zeitouni, Theorem 2.5.2 and (2.5.4), rescaled by `√n`). The decreasing
+eigenvalue vector of the GUE has the density
+`n! n ^ (n² / 2) / (sf(n) (2π) ^ (n / 2)) exp (-(n / 2) ∑ᵢ xᵢ²) ∏_{i<j} (xᵢ - xⱼ)²` on the
+strictly decreasing chamber and zero elsewhere, where `sf(n) = 1! 2! ⋯ n!`. -/
+theorem map_orderedEigenvalues_gueMeasure_eq_withDensity (n : ℕ) :
+    (gueMeasure n).map orderedEigenvalues = volume.withDensity
+      ({x : Fin n → ℝ | StrictAnti x}.indicator fun x ↦
+        ENNReal.ofReal (n ! * √n ^ (n ^ 2) / (n.superFactorial * √(2 * π) ^ n) *
+          rexp (-(n / 2) * ∑ i, x i ^ 2) * ∏ i, ∏ j ∈ Finset.Ioi i, (x i - x j) ^ 2)) := by
+  rw [map_orderedEigenvalues_gueMeasure, hermiteBetaEnsemble_def,
+    restrict_withDensity isOpen_setOf_strictAnti.measurableSet,
+    ← withDensity_indicator isOpen_setOf_strictAnti.measurableSet,
+    ← withDensity_smul' _ _ (ENNReal.natCast_ne_top _)]
+  refine withDensity_congr_ae (ae_of_all _ fun x ↦ ?_)
+  by_cases hx : x ∈ {x : Fin n → ℝ | StrictAnti x}
+  · simp only [Pi.smul_apply, indicator_of_mem hx, smul_eq_mul, hermiteBetaPDF_def,
+      hermiteBetaPDFReal_def, hermiteBetaWeight_def, hermiteBetaPartition_two]
+    rw [← ENNReal.ofReal_natCast, ← ENNReal.ofReal_mul (by positivity)]
+    congr 1
+    simp only [Real.rpow_two, sq_abs, inv_div]
+    ring_nf
+  · simp [indicator_of_notMem hx]
+
+/-- **Symmetric statistics of the GUE eigenvalues.** A statistic of the eigenvalues that does not
+depend on their order has, under the GUE, the law of the same statistic of the Hermite ensemble at
+`β = 2`: the eigenvalues in uniformly random order form that ensemble. -/
+theorem map_comp_orderedEigenvalues_gueMeasure {X : Type*} [MeasurableSpace X]
+    {F : (Fin n → ℝ) → X} (hF : Measurable F)
+    (hFσ : ∀ (σ : Equiv.Perm (Fin n)) (x : Fin n → ℝ), F (x ∘ σ) = F x) :
+    (gueMeasure n).map (F ∘ orderedEigenvalues) = (hermiteBetaEnsemble 2 n).map F := by
+  rw [← Measure.map_map hF continuous_orderedEigenvalues.measurable,
+    map_orderedEigenvalues_gueMeasure, map_nsmul_restrict_setOf_strictAnti_hermiteBetaEnsemble _
+      hF hFσ]
+
+/-! ### The orthogonal ensemble -/
+
+/-- **Eigenvalues and eigenvectors of the GOE** (Anderson–Guionnet–Zeitouni, Theorem 2.5.2 and
+Corollary 2.5.4). The GOE is the law of `U diag(λ) U⋆`, where the decreasing eigenvalue vector
+`λ` has `n!` times the Hermite ensemble at `β = 1` on the strictly decreasing chamber as its law
+and the orthogonal frame `U` is independent of `λ` with Haar probability law. -/
+theorem goeMeasure_eq_map_prod_haarProb (n : ℕ) :
+    goeMeasure n = (((n ! : ℝ≥0∞) • (hermiteBetaEnsemble 1 n).restrict {x | StrictAnti x}).prod
+      (haarProb (orthogonalGroup (Fin n) ℝ))).map
+        fun p ↦ selfAdjointConj p.2 (selfAdjointDiagonal p.1) := by
+  have h := eq_map_prod_haarProb_of_eq_withDensity (μ := goeMeasure n)
+    (K := ((n : ℝ) / (4 * π)) ^ ((n : ℝ) * ((n : ℝ) + 1) / 4)) (by positivity) (by
+      rw [goeMeasure_eq_withDensity_volume]
+      refine withDensity_congr_ae (ae_of_all _ fun H ↦ ?_)
+      simp only [norm_sq_eq_rclike_re_trace_sq, RCLike.re_to_real, finrank_self]
+      ring_nf)
+  simpa only [finrank_self, Nat.cast_one] using h
+
+/-- **Ordered eigenvalue law of the GOE** (Anderson–Guionnet–Zeitouni, Theorem 2.5.2). The
+decreasing eigenvalue vector of the GOE has `n!` times the Hermite ensemble at `β = 1` on the
+strictly decreasing chamber as its law: its density is
+`n! Z⁻¹ exp (-(n / 4) ∑ᵢ xᵢ²) ∏_{i<j} |xᵢ - xⱼ|` there, with
+`Z = TauCeti.Probability.hermiteBetaPartition 1 n`. -/
+theorem map_orderedEigenvalues_goeMeasure (n : ℕ) :
+    (goeMeasure n).map orderedEigenvalues =
+      (n ! : ℝ≥0∞) • (hermiteBetaEnsemble 1 n).restrict {x | StrictAnti x} :=
+  map_orderedEigenvalues_of_eq_map_prod_haarProb (goeMeasure_eq_map_prod_haarProb n)
+
+/-- **Symmetric statistics of the GOE eigenvalues.** A statistic of the eigenvalues that does not
+depend on their order has, under the GOE, the law of the same statistic of the Hermite ensemble at
+`β = 1`: the eigenvalues in uniformly random order form that ensemble. -/
+theorem map_comp_orderedEigenvalues_goeMeasure {X : Type*} [MeasurableSpace X]
+    {F : (Fin n → ℝ) → X} (hF : Measurable F)
+    (hFσ : ∀ (σ : Equiv.Perm (Fin n)) (x : Fin n → ℝ), F (x ∘ σ) = F x) :
+    (goeMeasure n).map (F ∘ orderedEigenvalues) = (hermiteBetaEnsemble 1 n).map F := by
+  rw [← Measure.map_map hF continuous_orderedEigenvalues.measurable,
+    map_orderedEigenvalues_goeMeasure, map_nsmul_restrict_setOf_strictAnti_hermiteBetaEnsemble _
+      hF hFσ]
+
+/-! ### The matrices built from Gaussian coordinates -/
+
+/-- The decreasing eigenvalues of `TauCeti.Probability.gaussianEnsemble 1 n g` are the ordered
+eigenvalues of the real symmetric matrix `TauCeti.Probability.goeMatrix n g`. -/
+theorem eigenvalues₀_gaussianEnsemble_one_eq_orderedEigenvalues_goeMatrix
+    (g : Fin n × Fin n → ℝ) :
+    (isHermitian_gaussianEnsemble 1 n g).eigenvalues₀ ∘ Fin.cast (Fintype.card_fin n).symm =
+      orderedEigenvalues (goeMatrix n g) := by
+  refine congrArg (· ∘ Fin.cast (Fintype.card_fin n).symm)
+    (((isHermitian_gaussianEnsemble 1 n g).eigenvalues₀_congr
+      (map_ofReal_coe_goeMatrix n g).symm ?_).trans ?_)
+  · simpa using isHermitian_gaussianEnsemble 1 n g
+  · exact (isHermitian_coe (goeMatrix n g)).eigenvalues₀_map_algebraMap _
+
+/-- The decreasing eigenvalues of `TauCeti.Probability.gaussianEnsemble 2 n g` are the ordered
+eigenvalues of the Hermitian matrix `TauCeti.Probability.gueMatrix n g`. -/
+theorem eigenvalues₀_gaussianEnsemble_two_eq_orderedEigenvalues_gueMatrix
+    (g : Fin n × Fin n → ℝ) :
+    (isHermitian_gaussianEnsemble 2 n g).eigenvalues₀ ∘ Fin.cast (Fintype.card_fin n).symm =
+      orderedEigenvalues (gueMatrix n g) :=
+  congrArg (· ∘ Fin.cast (Fintype.card_fin n).symm)
+    ((isHermitian_gaussianEnsemble 2 n g).eigenvalues₀_congr (coe_gueMatrix n g).symm _)
+
+/-- **Symmetric statistics of the Gaussian ensembles.** For `β = 1` (GOE) and `β = 2` (GUE), a
+statistic of the eigenvalues of `TauCeti.Probability.gaussianEnsemble β n g` that does not depend
+on their order has, for independent standard Gaussian coordinates `g`, the law of the same
+statistic of the Hermite ensemble with parameter `β`. -/
+theorem map_comp_eigenvalues_gaussianEnsemble {β : ℕ} (hβ : β = 1 ∨ β = 2) {X : Type*}
+    [MeasurableSpace X] {F : (Fin n → ℝ) → X} (hF : Measurable F)
+    (hFσ : ∀ (σ : Equiv.Perm (Fin n)) (x : Fin n → ℝ), F (x ∘ σ) = F x) :
+    (Measure.pi fun _ : Fin n × Fin n ↦ gaussianReal 0 1).map
+        (fun g ↦ F (isHermitian_gaussianEnsemble β n g).eigenvalues) =
+      (hermiteBetaEnsemble β n).map F := by
+  rcases hβ with rfl | rfl
+  · have h : (fun g ↦ F (isHermitian_gaussianEnsemble 1 n g).eigenvalues) =
+        (F ∘ orderedEigenvalues) ∘ goeMatrix n := funext fun g ↦ by
+      rw [IsHermitian.apply_eigenvalues_eq hFσ,
+        eigenvalues₀_gaussianEnsemble_one_eq_orderedEigenvalues_goeMatrix, Function.comp_apply,
+        Function.comp_apply]
+    rw [h, ← Measure.map_map (hF.comp continuous_orderedEigenvalues.measurable)
+      (measurable_goeMatrix n), ← goeMeasure_def, map_comp_orderedEigenvalues_goeMeasure hF hFσ,
+      Nat.cast_one]
+  · have h : (fun g ↦ F (isHermitian_gaussianEnsemble 2 n g).eigenvalues) =
+        (F ∘ orderedEigenvalues) ∘ gueMatrix n := funext fun g ↦ by
+      rw [IsHermitian.apply_eigenvalues_eq hFσ,
+        eigenvalues₀_gaussianEnsemble_two_eq_orderedEigenvalues_gueMatrix, Function.comp_apply,
+        Function.comp_apply]
+    rw [h, ← Measure.map_map (hF.comp continuous_orderedEigenvalues.measurable)
+      (measurable_gueMatrix n), ← gueMeasure_def, map_comp_orderedEigenvalues_gueMeasure hF hFσ,
+      Nat.cast_ofNat]
+
+/-- **Law of the empirical spectral measure of the Gaussian ensembles.** For `β = 1` (GOE) and
+`β = 2` (GUE) and independent standard Gaussian coordinates, the empirical spectral measure of
+`TauCeti.Probability.gaussianEnsemble β n` has the law of the empirical measure of the Hermite
+ensemble with parameter `β`. -/
+theorem map_spectralMeasure_gaussianEnsemble {β : ℕ} (hβ : β = 1 ∨ β = 2) [NeZero n] :
+    (Measure.pi fun _ : Fin n × Fin n ↦ gaussianReal 0 1).map
+        (fun g ↦ (gaussianEnsemble β n g).spectralMeasure (isHermitian_gaussianEnsemble β n g)) =
+      (hermiteBetaEnsemble β n).map empiricalMeasureOfFintype := by
+  simp_rw [spectralMeasure_def]
+  exact map_comp_eigenvalues_gaussianEnsemble hβ measurable_empiricalMeasureOfFintype
+    fun σ x ↦ empiricalMeasureOfFintype_comp_equiv σ x
+
+/-! ### Eigenvalue counts of the GUE -/
+
+/-- **The GUE eigenvalue counts are determinantal** (Anderson–Guionnet–Zeitouni, Lemma 3.2.2).
+The joint law of the numbers of GUE eigenvalues, counted with multiplicity, in a family of
+measurable windows is the count law of the determinantal ensemble of the dilated Hermite
+functions `TauCeti.Probability.hermiteEnsembleFunction n k`, `k < n`. -/
+theorem map_particleCount_orderedEigenvalues_gueMeasure {κ : Type*} {B : κ → Set ℝ}
+    (hB : ∀ j, MeasurableSet (B j)) :
+    (gueMeasure n).map (fun H j ↦ particleCount (orderedEigenvalues H) (B j)) =
+      determinantalCountLaw volume (fun k : Fin n ↦ hermiteEnsembleFunction n k) B := by
+  rw [determinantalCountLaw_def, ← hermiteBetaEnsemble_two_eq_determinantalEnsemble]
+  exact map_comp_orderedEigenvalues_gueMeasure (F := fun x j ↦ particleCount x (B j))
+    (Measurable.of_eval fun j ↦ measurable_particleCount (hB j))
+    fun σ x ↦ funext fun j ↦ particleCount_comp_equiv σ x (B j)
+
+/-- The number of GUE eigenvalues in a measurable window has the law of the number of particles
+of the Hermite ensemble at `β = 2` in it. -/
+private theorem map_particleCount_orderedEigenvalues_gueMeasure_eq {B : Set ℝ}
+    (hB : MeasurableSet B) :
+    (gueMeasure n).map (fun H ↦ particleCount (orderedEigenvalues H) B) =
+      (hermiteBetaEnsemble 2 n).map fun x ↦ particleCount x B :=
+  map_comp_orderedEigenvalues_gueMeasure (measurable_particleCount hB)
+    fun σ x ↦ particleCount_comp_equiv σ x B
+
+/-- **Generating function of a GUE eigenvalue count.** For a measurable window `B`, the expectation
+of `z ^ N(B)` for the number `N(B)` of GUE eigenvalues in `B` is `det (I + (z - 1) G_B)`, where
+`G_B = [∫_B φᵢ φⱼ]` is the matrix of pairwise integrals over `B` of the dilated Hermite functions
+`φₖ = TauCeti.Probability.hermiteEnsembleFunction n k`, `k < n`. -/
+theorem integral_pow_particleCount_orderedEigenvalues_gueMeasure {B : Set ℝ}
+    (hB : MeasurableSet B) (z : ℝ) :
+    ∫ H, z ^ particleCount (orderedEigenvalues H) B ∂gueMeasure n =
+      det (1 + (z - 1) • Matrix.of fun i j : Fin n ↦
+        ∫ x in B, hermiteEnsembleFunction n i x * hermiteEnsembleFunction n j x) := by
+  have hF : Measurable fun H : selfAdjoint.submodule ℝ (Matrix (Fin n) (Fin n) ℂ) ↦
+      particleCount (orderedEigenvalues H) B :=
+    (measurable_particleCount hB).comp continuous_orderedEigenvalues.measurable
+  have hz : Measurable fun k : ℕ ↦ z ^ k := measurable_of_countable _
+  rw [← integral_map hF.aemeasurable hz.aestronglyMeasurable,
+    map_particleCount_orderedEigenvalues_gueMeasure_eq hB,
+    integral_map (measurable_particleCount hB).aemeasurable hz.aestronglyMeasurable,
+    integral_pow_particleCount_hermiteBetaEnsemble_two n hB.nullMeasurableSet z]
+
+/-- **Gap probabilities of the GUE.** The probability that no GUE eigenvalue lies in a measurable
+window `B` is `det (I - G_B)`, where `G_B = [∫_B φᵢ φⱼ]` is the matrix of pairwise integrals over
+`B` of the dilated Hermite functions `φₖ = TauCeti.Probability.hermiteEnsembleFunction n k`,
+`k < n`. -/
+theorem measureReal_gueMeasure_particleCount_orderedEigenvalues_eq_zero {B : Set ℝ}
+    (hB : MeasurableSet B) :
+    (gueMeasure n).real {H | particleCount (orderedEigenvalues H) B = 0} =
+      det (1 - Matrix.of fun i j : Fin n ↦
+        ∫ x in B, hermiteEnsembleFunction n i x * hermiteEnsembleFunction n j x) := by
+  have hF : Measurable fun H : selfAdjoint.submodule ℝ (Matrix (Fin n) (Fin n) ℂ) ↦
+      particleCount (orderedEigenvalues H) B :=
+    (measurable_particleCount hB).comp continuous_orderedEigenvalues.measurable
+  have h := congrArg (fun ν : Measure ℕ ↦ ν.real {0})
+    (map_particleCount_orderedEigenvalues_gueMeasure_eq (n := n) hB)
+  simp only [map_measureReal_apply hF (measurableSet_singleton 0),
+    map_measureReal_apply (measurable_particleCount hB) (measurableSet_singleton 0)] at h
+  rw [← measureReal_hermiteBetaEnsemble_two_particleCount_eq_zero n hB.nullMeasurableSet]
+  exact h
+
+end TauCeti.Probability

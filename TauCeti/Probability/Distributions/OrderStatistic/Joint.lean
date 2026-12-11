@@ -8,6 +8,7 @@ module
 public import TauCeti.Data.Fin.Tuple.OrderStatistic
 public import TauCeti.MeasureTheory.MeasurableSpace.StrictMono
 public import TauCeti.Probability.Distributions.Uniform.Basic
+import TauCeti.MeasureTheory.Constructions.Pi.Relabel
 import TauCeti.Probability.Independence.InfinitePi
 import TauCeti.Data.Fin.Tuple.Sort
 
@@ -24,7 +25,11 @@ The chamber decomposition uses Mathlib's `Tuple.sort` and measure-preserving
 coordinate permutations: a measure under which almost every tuple has distinct entries is the sum
 of its restrictions to the strictly increasing chambers
 (`TauCeti.Probability.eq_sum_restrict_setOf_strictMono_comp`). Ties form a null set by
-`TauCeti.Probability.ae_injective_infinitePi`.
+`TauCeti.Probability.ae_injective_infinitePi`. If such a measure is moreover invariant under
+permutations of the coordinates, a permutation-invariant set or statistic has `n!` times its mass
+or law on any one chamber
+(`TauCeti.Probability.measure_eq_factorial_mul_measure_inter_setOf_strictMono_comp`,
+`TauCeti.Probability.map_eq_nsmul_map_restrict_setOf_strictMono_comp`).
 
 ## References
 
@@ -49,11 +54,7 @@ theorem map_orderStatistics_pi_restrict_strictMono_comp [OpensMeasurableSpace α
     ((Measure.pi fun _ : Fin n ↦ μ).restrict {x | StrictMono (x ∘ σ)}).map
         (fun x i ↦ orderStatistic i x) =
       (Measure.pi fun _ : Fin n ↦ μ).restrict {x | StrictMono x} := by
-  have hperm : MeasurePreserving (fun x : Fin n → α ↦ x ∘ σ)
-      (Measure.pi fun _ : Fin n ↦ μ) (Measure.pi fun _ : Fin n ↦ μ) := by
-    convert measurePreserving_piCongrLeft (fun _ : Fin n ↦ μ) σ.symm using 1
-    funext x i
-    simp [MeasurableEquiv.coe_piCongrLeft, Equiv.piCongrLeft_apply]
+  have hperm := Measure.measurePreserving_comp_equiv_pi μ σ
   have hmono : MeasurableSet {x : Fin n → α | StrictMono x} := measurableSet_setOf_strictMono
   conv_rhs => rw [← hperm.map_eq, Measure.restrict_map hperm.measurable hmono]
   apply Measure.map_congr
@@ -84,6 +85,76 @@ theorem eq_sum_restrict_setOf_strictMono_comp [OpensMeasurableSpace α]
     exact mem_iUnion.2 ⟨Tuple.sort x, Tuple.strictMono_comp_sort hx⟩
   rw [← Measure.restrict_iUnion hdis measurableSet_setOf_strictMono_comp,
     Measure.restrict_eq_self_of_ae_mem hcover]
+
+omit [TopologicalSpace α] [OrderClosedTopology α] [SecondCountableTopology α]
+  [MeasurableSpace α] in
+/-- The strictly decreasing tuples form the strictly increasing chamber of the order-reversing
+permutation `Fin.revPerm`. -/
+theorem setOf_strictMono_comp_revPerm :
+    {x : Fin n → α | StrictMono (x ∘ Fin.revPerm)} = {x | StrictAnti x} := by
+  ext x
+  have hrev : ⇑(Fin.revPerm : Equiv.Perm (Fin n)) = Fin.rev := funext Fin.revPerm_apply
+  simp only [Set.mem_ofPred_eq, hrev]
+  refine ⟨fun h a b hab ↦ ?_, fun h a b hab ↦ h (Fin.rev_lt_rev.mpr hab)⟩
+  simpa using h (Fin.rev_lt_rev.mpr hab)
+
+section Exchangeable
+
+variable [OpensMeasurableSpace α] {ρ : Measure (Fin n → α)}
+
+omit [TopologicalSpace α] [OrderClosedTopology α] [SecondCountableTopology α]
+  [OpensMeasurableSpace α] in
+/-- A measure invariant under all permutations of the coordinates gives the same mass to the
+intersections of a permutation-invariant set with any two strictly increasing chambers. -/
+theorem measure_inter_setOf_strictMono_comp_eq
+    (hρ : ∀ σ : Equiv.Perm (Fin n), MeasurePreserving (fun x : Fin n → α ↦ x ∘ σ) ρ ρ)
+    {S : Set (Fin n → α)} (hSσ : ∀ (σ : Equiv.Perm (Fin n)) (x : Fin n → α), x ∘ σ ∈ S ↔ x ∈ S)
+    (σ τ : Equiv.Perm (Fin n)) :
+    ρ (S ∩ {x | StrictMono (x ∘ σ)}) = ρ (S ∩ {x | StrictMono (x ∘ τ)}) := by
+  have hpre : (fun x : Fin n → α ↦ x ∘ ⇑(σ * τ⁻¹)) ⁻¹' (S ∩ {x | StrictMono (x ∘ τ)}) =
+      S ∩ {x | StrictMono (x ∘ σ)} := by
+    ext x
+    have hcomp : x ∘ ⇑(σ * τ⁻¹) ∘ τ = x ∘ σ := by
+      rw [← Equiv.Perm.coe_mul, inv_mul_cancel_right]
+    simp only [Set.mem_preimage, Set.mem_inter_iff, Set.mem_ofPred_eq, hSσ, Function.comp_assoc,
+      hcomp]
+  -- Permuting the coordinates is a measurable equivalence, so no measurability of `S` is needed.
+  have hemb (π : Equiv.Perm (Fin n)) : MeasurableEmbedding fun x : Fin n → α ↦ x ∘ π :=
+    MeasurableEquiv.coe_piCongrLeft_symm_const (α := α) π ▸
+      (MeasurableEquiv.piCongrLeft _ π.symm).measurableEmbedding
+  rw [← hpre, (hρ _).measure_preimage_emb (hemb _)]
+
+/-- A measure invariant under all permutations of the coordinates, under which almost every
+tuple has distinct entries, gives a permutation-invariant set `n!` times the mass of its
+intersection with any one strictly increasing chamber. -/
+theorem measure_eq_factorial_mul_measure_inter_setOf_strictMono_comp
+    (hρ : ∀ σ : Equiv.Perm (Fin n), MeasurePreserving (fun x : Fin n → α ↦ x ∘ σ) ρ ρ)
+    (hinj : ∀ᵐ x ∂ρ, Injective x) {S : Set (Fin n → α)}
+    (hSσ : ∀ (σ : Equiv.Perm (Fin n)) (x : Fin n → α), x ∘ σ ∈ S ↔ x ∈ S)
+    (τ : Equiv.Perm (Fin n)) :
+    ρ S = n.factorial * ρ (S ∩ {x | StrictMono (x ∘ τ)}) := by
+  conv_lhs => rw [eq_sum_restrict_setOf_strictMono_comp hinj]
+  rw [Measure.sum_apply_of_countable, tsum_fintype]
+  simp_rw [Measure.restrict_apply' (measurableSet_setOf_strictMono_comp _),
+    measure_inter_setOf_strictMono_comp_eq hρ hSσ _ τ]
+  rw [Finset.sum_const, Finset.card_univ, Fintype.card_perm, Fintype.card_fin, nsmul_eq_mul]
+
+/-- **Laws of symmetric statistics of an exchangeable measure.** For a measure invariant under all
+permutations of the coordinates, under which almost every tuple has distinct entries, the law of
+a permutation-invariant statistic is `n!` times its law on any one strictly increasing chamber. -/
+theorem map_eq_nsmul_map_restrict_setOf_strictMono_comp {β : Type*} [MeasurableSpace β]
+    (hρ : ∀ σ : Equiv.Perm (Fin n), MeasurePreserving (fun x : Fin n → α ↦ x ∘ σ) ρ ρ)
+    (hinj : ∀ᵐ x ∂ρ, Injective x) {F : (Fin n → α) → β} (hF : Measurable F)
+    (hFσ : ∀ (σ : Equiv.Perm (Fin n)) (x : Fin n → α), F (x ∘ σ) = F x)
+    (τ : Equiv.Perm (Fin n)) :
+    ρ.map F = n.factorial • (ρ.restrict {x | StrictMono (x ∘ τ)}).map F := by
+  ext T hT
+  rw [Measure.map_apply hF hT, smul_apply, Measure.map_apply hF hT,
+    Measure.restrict_apply (hF hT), nsmul_eq_mul]
+  exact measure_eq_factorial_mul_measure_inter_setOf_strictMono_comp hρ hinj
+    (fun σ x ↦ by simp only [Set.mem_preimage, hFσ]) τ
+
+end Exchangeable
 
 section Atomless
 
