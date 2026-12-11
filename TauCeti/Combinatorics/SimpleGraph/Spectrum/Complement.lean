@@ -65,13 +65,8 @@ theorem IsRegularOfDegree.adjSpectrum_compl [Nonempty V] {k : ℕ} (hG : G.IsReg
   let B : Matrix V V ℝ := -1 - G.adjMatrix ℝ
   -- Spectral mapping for the polynomial `-1 - X`: the characteristic roots of `B` are `-1 - θ`.
   have hroots : B.charpoly.roots = G.adjSpectrum.map (fun θ ↦ -1 - θ) := by
-    have h := charpoly_aeval_eq_prod_roots_charpoly_of_splits
-      (G.isHermitian_adjMatrix ℝ).splits_charpoly (-1 - X)
-    rw [map_sub, map_neg, map_one, aeval_X] at h
-    simp only [eval_sub, eval_neg, eval_one, eval_X] at h
-    have hm := roots_multiset_prod_X_sub_C (G.adjSpectrum.map fun θ ↦ -1 - θ)
-    rw [Multiset.map_map, Function.comp_def] at hm
-    rw [h, ← adjSpectrum_eq_roots_charpoly, hm]
+    have h := roots_charpoly_aeval_of_splits (G.isHermitian_adjMatrix ℝ).splits_charpoly (-1 - X)
+    simpa [B, ← adjSpectrum_eq_roots_charpoly] using h
   have hu : B *ᵥ 1 = (-1 - k : ℝ) • 1 := by
     funext v
     simp [B, sub_mulVec, neg_mulVec, adjMatrix_mulVec_apply, hG.degree_eq]
@@ -92,6 +87,7 @@ theorem IsRegularOfDegree.adjSpectrum_compl [Nonempty V] {k : ℕ} (hG : G.IsReg
 
 /-- **The complete graph.** On `n ≥ 1` vertices, the complete graph `Kₙ` has adjacency spectrum
 `n - 1` together with `-1` with multiplicity `n - 1` (Brouwer–Haemers, §1.4.1). -/
+@[simp]
 theorem adjSpectrum_top [Nonempty V] :
     (⊤ : SimpleGraph V).adjSpectrum =
       ((Fintype.card V : ℝ) - 1) ::ₘ Multiset.replicate (Fintype.card V - 1) (-1) := by

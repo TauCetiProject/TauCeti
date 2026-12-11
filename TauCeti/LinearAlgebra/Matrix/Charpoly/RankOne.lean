@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Polynomial.Roots
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
+import TauCeti.LinearAlgebra.Eigenspace.Matrix
 import TauCeti.LinearAlgebra.Matrix.Determinant.RankOne
 import Mathlib.Tactic.Module
 
@@ -89,10 +90,8 @@ one copy of `c` among the characteristic roots by `c + v ⬝ᵥ u`. -/
 theorem roots_charpoly_add_vecMulVec_of_mulVec_eq_smul [IsDomain R] [DecidableEq R]
     {A : Matrix ι ι R} {u : ι → R} {c : R} (hu : A *ᵥ u = c • u) (hu0 : u ≠ 0) (v : ι → R) :
     (A + vecMulVec u v).charpoly.roots = (c + v ⬝ᵥ u) ::ₘ A.charpoly.roots.erase c := by
-  have hc : c ∈ A.charpoly.roots := by
-    rw [mem_roots (charpoly_monic A).ne_zero, IsRoot.def, eval_charpoly,
-      ← exists_mulVec_eq_zero_iff]
-    exact ⟨u, hu0, by rw [sub_mulVec, hu, scalar_apply, diagonal_const_mulVec, sub_self]⟩
+  have hc : c ∈ A.charpoly.roots := (mem_roots (charpoly_monic A).ne_zero).2
+    (isRoot_charpoly_iff_exists_mulVec_eq_smul.2 ⟨u, hu0, hu⟩)
   have h := congrArg roots (charpoly_add_vecMulVec_of_mulVec_eq_smul hu v)
   rw [roots_mul (mul_ne_zero (X_sub_C_ne_zero _) (charpoly_monic _).ne_zero),
     roots_mul (mul_ne_zero (X_sub_C_ne_zero _) (charpoly_monic _).ne_zero), roots_X_sub_C,
