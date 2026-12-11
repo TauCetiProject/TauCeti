@@ -24,8 +24,9 @@ others in the lexicographic order of their character-trace vectors
 (`DirichletCharacter.galoisOrbitIndex`). The last component `x` labels the Galois orbit of `f`
 among the newforms with the same prefix. These orbits are listed in the lexicographic order of
 their trace vectors `(a₁, …, a_B)`, the coefficients of their trace forms up to the Sturm bound
-`B = ⌊k [SL(2, ℤ) : Γ₁(N)] / 12⌋` (`TauCeti.sturmBound`), and `x` is the position of the orbit of
-`f`, counted from `0` and written in base `26` with the digits `a, …, z` (`Nat.letterCode`).
+`B = TauCeti.sturmBound N k = max 0 ⌊k [SL(2, ℤ) : Γ₁(N)] / 12⌋`, and `x` is the position of the
+orbit of `f`, counted from `0` and written in base `26` with the digits `a, …, z`
+(`Nat.letterCode`).
 
 The trace vector of `f` is the same for all members of its Galois orbit
 (`HeckeRing.GL2.Newform.traceForm_smul`), and by the Sturm bound it separates the orbits

@@ -38,13 +38,12 @@ a union of distinct orbits is the sum of their trace forms.
 Since the newforms are linearly independent, a sum of newforms determines the multiset of its
 summands (`HeckeRing.GL2.Newform.injective_multiset_sum_toCuspForm`), so the trace form of `f`
 determines the conjugates of `f`: newforms with the same trace form are Galois conjugate. By the
-Sturm bound (`CuspForm.eq_of_sturm_bound_SL2Z`), a cusp form of weight `k` on `Γ₁(N)` is
-determined by its coefficients `a₁, …, a_B`, where `B = ⌊k [SL(2, ℤ) : Γ₁(N)] / 12⌋`
-(`TauCeti.sturmBound N k`). Hence
-newforms whose trace forms agree in `a₁, …, a_B` are Galois conjugate: distinct Galois orbits
-have distinct trace vectors `(a₁, …, a_B)`
-(`HeckeRing.GL2.Newform.eq_of_forall_qExpansion_coeff_orbitTraceForm_eq`). The same holds for any
-two finite sets of newforms, such as unions of Galois orbits
+Sturm bound (`CuspForm.eq_of_sturm_bound_SL2Z`), for `N ≠ 0` a cusp form of weight `k` on `Γ₁(N)`
+is determined by its coefficients `a₁, …, a_B`, where
+`B = TauCeti.sturmBound N k = max 0 ⌊k [SL(2, ℤ) : Γ₁(N)] / 12⌋`. Hence newforms whose trace
+forms agree in `a₁, …, a_B` are Galois conjugate: distinct Galois orbits have distinct trace
+vectors `(a₁, …, a_B)` (`HeckeRing.GL2.Newform.eq_of_forall_qExpansion_coeff_orbitTraceForm_eq`).
+The same holds for any two finite sets of newforms, such as unions of Galois orbits
 (`HeckeRing.GL2.Newform.eq_of_forall_qExpansion_coeff_sum_eq`).
 
 ## Main definitions
@@ -201,9 +200,9 @@ theorem exists_galoisConjugate_eq_of_traceForm_eq {f g : Newform N k}
   exact ⟨φ, hφ⟩
 
 /-- **Orbit separation.** If the trace forms of two newforms `f` and `g` of level `N` and weight
-`k` agree in the coefficients `a₁, …, a_B` up to the Sturm bound
-`B = sturmBound N k = ⌊k [SL(2, ℤ) : Γ₁(N)] / 12⌋`, then `g` is a Galois conjugate of `f`. So
-distinct Galois orbits have distinct trace vectors `(a₁, …, a_B)`. -/
+`k` agree in the coefficients `a₁, …, a_B` up to the Sturm bound `B = sturmBound N k`, then `g`
+is a Galois conjugate of `f`. So distinct Galois orbits have distinct trace vectors
+`(a₁, …, a_B)`. -/
 theorem exists_galoisConjugate_eq_of_forall_qExpansion_coeff_traceForm_eq {f g : Newform N k}
     (h : ∀ n, 0 < n → n ≤ sturmBound N k →
       (qExpansion 1 f.traceForm).coeff n = (qExpansion 1 g.traceForm).coeff n) :

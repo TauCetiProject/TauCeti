@@ -248,8 +248,9 @@ theorem sturmBound_def (N : ℕ) (k : ℤ) :
     sturmBound N k = (k * (CongruenceSubgroup.Gamma1 N).index).toNat / 12 :=
   (rfl)
 
-/-- The number `ModularForm.sturmLength` of coefficients `a₀, …, a_B` that determine a modular form
-for `Γ₁(N)` is one more than the Sturm bound `B`. -/
+/-- `ModularForm.sturmLength` of `Γ₁(N)` is one more than the Sturm bound `B = sturmBound N k`.
+For `N ≠ 0` it is the number of coefficients `a₀, …, a_B` that determine a modular form for
+`Γ₁(N)`. -/
 theorem sturmLength_Gamma1 (N : ℕ) (k : ℤ) :
     ModularForm.sturmLength
       ((CongruenceSubgroup.Gamma1 N).map (Matrix.SpecialLinearGroup.mapGL ℝ)) k =
