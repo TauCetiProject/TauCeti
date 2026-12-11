@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Matrix.Order
 public import Mathlib.Order.Filter.Extr
 import TauCeti.Analysis.Matrix.EqualityConstrained
 import TauCeti.Analysis.Matrix.PosSemidef.EqualityConstrained
+import TauCeti.LinearAlgebra.Matrix.PosDef.CauchySchwarz
 
 /-!
 # The mean-variance frontier
@@ -156,5 +157,75 @@ theorem isFrontier_affineCombination {S : Matrix ι ι ℝ} {μ : ι → ℝ} {r
   · rw [dotProduct_add, dotProduct_smul, dotProduct_smul, hm₁, hm₂, smul_eq_mul, smul_eq_mul]
   · rw [mulVec_add, mulVec_smul, mulVec_smul, dotProduct_add, dotProduct_smul, dotProduct_smul,
       (hd₁ d hs hm).1, (hd₂ d hs hm).1, smul_zero, smul_zero, add_zero]
+
+/-- **Uniqueness of frontier portfolios.** For a positive definite covariance matrix, two
+frontier portfolios of the same mean are equal. -/
+theorem IsFrontier.eq_of_posDef {S : Matrix ι ι ℝ} (hS : S.PosDef) {μ : ι → ℝ} {r : ℝ}
+    {w₁ w₂ : ι → ℝ} (h₁ : IsFrontier S μ r w₁) (h₂ : IsFrontier S μ r w₂) : w₁ = w₂ := by
+  rw [isFrontier_iff_forall] at h₁ h₂
+  obtain ⟨⟨hs₁, hm₁⟩, hd₁⟩ := h₁
+  obtain ⟨⟨hs₂, hm₂⟩, hd₂⟩ := h₂
+  have hs : ∑ i, (w₁ - w₂) i = 0 := by simp [Finset.sum_sub_distrib, hs₁, hs₂]
+  have hm : μ ⬝ᵥ (w₁ - w₂) = 0 := by rw [dotProduct_sub, hm₁, hm₂, sub_self]
+  -- the first order conditions at `w₁` and `w₂` give `2 * ((w₁ - w₂) ⬝ᵥ S *ᵥ (w₁ - w₂)) = 0`
+  have h : (w₁ - w₂) ⬝ᵥ (S + Sᵀ) *ᵥ (w₁ - w₂) = 0 := by
+    rw [mulVec_sub, dotProduct_sub, (hd₁ _ hs hm).1, (hd₂ _ hs hm).1, sub_self]
+  rw [add_mulVec, dotProduct_add, dotProduct_transpose_mulVec] at h
+  by_contra hne
+  have hpos := hS.dotProduct_mulVec_pos (sub_ne_zero.2 hne)
+  rw [star_trivial] at hpos
+  linarith
+
+/-- The vector `S⁻¹ *ᵥ (a • 1 + c • μ)` is a frontier portfolio of mean `r` when it satisfies
+the two constraints, written with the entries of `S⁻¹`. -/
+private theorem isFrontier_inv_mulVec [DecidableEq ι] {S : Matrix ι ι ℝ} (hS : S.PosDef)
+    {μ : ι → ℝ} {r a c : ℝ}
+    (h₁ : a * ((1 : ι → ℝ) ⬝ᵥ S⁻¹ *ᵥ 1) + c * ((1 : ι → ℝ) ⬝ᵥ S⁻¹ *ᵥ μ) = 1)
+    (h₂ : a * ((1 : ι → ℝ) ⬝ᵥ S⁻¹ *ᵥ μ) + c * (μ ⬝ᵥ S⁻¹ *ᵥ μ) = r) :
+    IsFrontier S μ r (S⁻¹ *ᵥ (a • 1 + c • μ)) := by
+  have hdet : IsUnit S.det := (isUnit_iff_isUnit_det S).mp hS.isUnit
+  have hB : μ ⬝ᵥ S⁻¹ *ᵥ 1 = (1 : ι → ℝ) ⬝ᵥ S⁻¹ *ᵥ μ := by
+    rw [← dotProduct_transpose_mulVec S⁻¹ μ 1, hS.inv.isHermitian.isSymm.eq]
+  have hw : IsFeasible μ r (S⁻¹ *ᵥ (a • 1 + c • μ)) := by
+    refine ⟨?_, ?_⟩ <;>
+      simp only [← one_dotProduct, mulVec_add, mulVec_smul, dotProduct_add, dotProduct_smul,
+        smul_eq_mul, hB]
+    · linarith
+    · linarith
+  refine (isFrontier_iff hS.posSemidef hw).2 ⟨a, c, ?_⟩
+  rw [mulVec_mulVec, mul_nonsing_inv S hdet, one_mulVec]
+
+/-- **The nondegenerate mean-variance frontier.** Let `S` be positive definite and let `1` and
+`μ` be linearly independent. With `A = μ ⬝ᵥ S⁻¹ *ᵥ μ`, `B = 1 ⬝ᵥ S⁻¹ *ᵥ μ`,
+`C = 1 ⬝ᵥ S⁻¹ *ᵥ 1` and `D = A C - B²`, a vector `w` is a frontier portfolio of mean `r` if and
+only if `w = S⁻¹ *ᵥ (((A - B r) / D) • 1 + ((C r - B) / D) • μ)`, and its variance is then
+`(C r² - 2 B r + A) / D`. -/
+theorem isFrontier_iff_eq_of_posDef [DecidableEq ι] {S : Matrix ι ι ℝ} (hS : S.PosDef)
+    {μ : ι → ℝ} (hind : LinearIndependent ℝ ![(1 : ι → ℝ), μ]) (r : ℝ) (w : ι → ℝ) :
+    let A := μ ⬝ᵥ (S⁻¹ *ᵥ μ)
+    let B := (1 : ι → ℝ) ⬝ᵥ (S⁻¹ *ᵥ μ)
+    let C := (1 : ι → ℝ) ⬝ᵥ (S⁻¹ *ᵥ (1 : ι → ℝ))
+    let D := A * C - B ^ 2
+    (IsFrontier S μ r w ↔
+        w = S⁻¹ *ᵥ (((A - B * r) / D) • (1 : ι → ℝ) + ((C * r - B) / D) • μ)) ∧
+      (IsFrontier S μ r w → w ⬝ᵥ (S *ᵥ w) = (C * r ^ 2 - 2 * B * r + A) / D) := by
+  intro A B C D
+  have hD : D ≠ 0 := by
+    have h := hS.inv.star_dotProduct_mulVec_mul_lt hind
+    simp only [star_trivial] at h
+    exact (sub_pos.2 (by linarith)).ne'
+  have hstar := isFrontier_inv_mulVec (μ := μ) (r := r) (a := (A - B * r) / D)
+    (c := (C * r - B) / D) hS (by field_simp; ring) (by field_simp; ring)
+  have hvar : w = S⁻¹ *ᵥ (((A - B * r) / D) • (1 : ι → ℝ) + ((C * r - B) / D) • μ) →
+      w ⬝ᵥ (S *ᵥ w) = (C * r ^ 2 - 2 * B * r + A) / D := by
+    rintro rfl
+    obtain ⟨⟨hs, hm⟩, -⟩ := hstar
+    have hdet : IsUnit S.det := (isUnit_iff_isUnit_det S).mp hS.isUnit
+    rw [mulVec_mulVec, mul_nonsing_inv S hdet, one_mulVec, dotProduct_add, dotProduct_smul,
+      dotProduct_smul, dotProduct_one, hs, dotProduct_comm, hm, smul_eq_mul, smul_eq_mul]
+    field_simp
+    ring
+  exact ⟨⟨fun h ↦ h.eq_of_posDef hS hstar, fun h ↦ h ▸ hstar⟩,
+    fun h ↦ hvar (h.eq_of_posDef hS hstar)⟩
 
 end TauCeti.Finance
