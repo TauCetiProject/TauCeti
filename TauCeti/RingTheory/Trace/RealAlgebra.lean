@@ -16,6 +16,7 @@ import Mathlib.RingTheory.Trace.Basic
 import TauCeti.FieldTheory.RealClosure.AlgebraicClosed
 import TauCeti.LinearAlgebra.QuadraticForm.Signature
 import TauCeti.RingTheory.Trace.Form
+import TauCeti.RingTheory.Trace.Idempotent
 
 /-!
 # Twisted trace forms of finite-dimensional algebras over a real closed field
@@ -119,15 +120,7 @@ private theorem trace_pos_of_mk_eq_one {𝔪 : MaximalSpectrum A} {y : A}
     have : Nontrivial (A ⧸ 𝔪.asIdeal) := Ideal.Quotient.nontrivial_iff.2 𝔪.isMaximal.ne_top
     rintro rfl
     simpa [hfy] using congr_fun hfe 𝔪
-  -- The trace of the idempotent `e` is the dimension of the image of multiplication by `e`.
-  have hlmul : IsIdempotentElem (Algebra.lmul R A e) := he.map _
-  have hnonneg : 0 ≤ Algebra.trace R A e := by
-    rw [Algebra.trace_apply, (LinearMap.IsIdempotentElem.isProj_range _ hlmul).trace]
-    exact Nat.cast_nonneg _
-  refine hye ▸ hnonneg.lt_of_ne fun h0 ↦ he0 ?_
-  have h0' := (LinearMap.IsIdempotentElem.trace_eq_zero_iff hlmul).1
-    (by rw [← Algebra.trace_apply, h0])
-  simpa using congr($h0' 1)
+  exact hye ▸ he.trace_pos he0
 
 /-- The positive index of the trace form twisted by `h` is at least the number of maximal ideals
 at which the residue of `h` is a nonzero square. -/
