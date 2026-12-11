@@ -64,6 +64,15 @@ theorem fastTwoSum_def (rnd : ℝ → ℝ) (a b : ℝ) :
     fastTwoSum rnd a b = (rnd (a + b), rnd (b - rnd (rnd (a + b) - a))) :=
   (rfl)
 
+/-- The first output of Fast2Sum is the rounded sum. -/
+@[simp] theorem fastTwoSum_fst (rnd : ℝ → ℝ) (a b : ℝ) : (fastTwoSum rnd a b).1 = rnd (a + b) :=
+  (rfl)
+
+/-- The second output of Fast2Sum is the rounded correction term. -/
+@[simp] theorem fastTwoSum_snd (rnd : ℝ → ℝ) (a b : ℝ) :
+    (fastTwoSum rnd a b).2 = rnd (b - rnd (rnd (a + b) - a)) :=
+  (rfl)
+
 namespace FloatingPointFormat
 
 variable {F : FloatingPointFormat}
@@ -71,6 +80,30 @@ variable {F : FloatingPointFormat}
 namespace IsRoundToNearest
 
 variable {rnd : ℝ → ℝ} {a b : ℝ}
+
+/-- The rounding error of `a + b` is at most `|b|` when `a` is a number, a candidate value. -/
+private theorem abs_apply_add_sub_le (h : F.IsRoundToNearest rnd) (ha : a ∈ F.numbers) :
+    |rnd (a + b) - (a + b)| ≤ |b| := by
+  simpa only [sub_add_cancel_left, abs_neg] using h.abs_sub_le (a + b) ha
+
+/-- The triangle inequality `|rnd (a + b) - a| ≤ |rnd (a + b) - (a + b)| + |b|`. -/
+private theorem abs_apply_add_sub_left_le (rnd : ℝ → ℝ) (a b : ℝ) :
+    |rnd (a + b) - a| ≤ |rnd (a + b) - (a + b)| + |b| := by
+  simpa only [add_sub_cancel_left] using _root_.abs_sub_le (rnd (a + b)) (a + b) a
+
+/-- If the exponent of `rnd (a + b)` is at most those of the numbers `a` and `b`, then `a + b` is
+a multiple of the quantum of `rnd (a + b)`, so `rnd (a + b) = a + b` unless `a + b` overflows
+the top binade. -/
+private theorem apply_add_eq_of_exponent_le (h : F.IsRoundToNearest rnd) (ha : a ∈ F.numbers)
+    (hb : b ∈ F.numbers) (hsa : F.exponent (rnd (a + b)) ≤ F.exponent a)
+    (hsb : F.exponent (rnd (a + b)) ≤ F.exponent b)
+    (hP : F.exponent (rnd (a + b)) < F.emax ∨
+      |a + b| < (F.radix : ℝ) ^ F.precision * F.quantum (rnd (a + b))) :
+    rnd (a + b) = a + b := by
+  obtain ⟨Na, hNa⟩ := exists_int_mul_quantum (x := rnd (a + b)) ha hsa
+  obtain ⟨Nb, hNb⟩ := exists_int_mul_quantum (x := rnd (a + b)) hb hsb
+  exact h.eq_of_eq_intCast_mul_quantum (K := Na + Nb) (by rw [Int.cast_add, add_mul, ← hNa, ← hNb])
+    hP
 
 /-- **The error of a rounded-to-nearest sum is a number.** For numbers `a, b` of the format,
 `a + b - rnd (a + b)` is a number of the format. -/
@@ -82,7 +115,7 @@ theorem add_sub_mem_numbers (h : F.IsRoundToNearest rnd) (ha : a ∈ F.numbers)
   · rw [add_zero, h.eq_of_mem ha, sub_self]
     exact F.zero_mem_numbers
   have heb := exponent_mono (F := F) hb0 hba
-  have hbE := exponent_le_emax hb hb0
+  have hbE := F.exponent_le_emax hb hb0
   have hbM := F.integralSignificand_mul_quantum hb
   rcases le_or_gt (F.exponent b) (F.exponent (rnd (a + b))) with hbs | hsb
   · -- `a`, `b` and `rnd (a + b)` are multiples of `quantum b`, and the error is at most `|b|`
@@ -91,13 +124,11 @@ theorem add_sub_mem_numbers (h : F.IsRoundToNearest rnd) (ha : a ∈ F.numbers)
     refine mem_numbers_of_eq_intCast_mul_quantum_of_abs_le hb
       (N := Na + F.integralSignificand b - Ns) ?_ ?_
     · rw [Int.cast_sub, Int.cast_add, sub_mul, add_mul, ← hNa, ← hNs, hbM]
-    · simpa only [abs_sub_comm, add_sub_cancel_left, sub_add_cancel_left, abs_neg] using
-        h.abs_sub_le (a + b) ha
+    · rw [abs_sub_comm]
+      exact abs_apply_add_sub_le h ha
   -- otherwise `a + b` is a multiple of the quantum of `rnd (a + b)`, hence a number
-  obtain ⟨Na, hNa⟩ := exists_int_mul_quantum (x := rnd (a + b)) ha (hsb.le.trans heb)
-  obtain ⟨Nb, hNb⟩ := exists_int_mul_quantum (x := rnd (a + b)) hb hsb.le
-  rw [h.eq_of_eq_intCast_mul_quantum (K := Na + Nb) (by rw [Int.cast_add, add_mul, ← hNa, ← hNb])
-    (hsb.le.trans hbE) (Or.inl (hsb.trans_le hbE)), sub_self]
+  rw [apply_add_eq_of_exponent_le h ha hb (hsb.le.trans heb) hsb.le (Or.inl (hsb.trans_le hbE)),
+    sub_self]
   exact F.zero_mem_numbers
 
 /-- Fast2Sum, the case `exponent (rnd (a + b)) ≤ exponent b ≤ exponent a`: then `a + b` is a
@@ -108,18 +139,15 @@ private theorem sub_mem_numbers_of_exponent_le_exponent (h : F.IsRoundToNearest 
     (hs0 : rnd (a + b) ≠ 0) (heb : F.exponent b ≤ F.exponent a)
     (hsb : F.exponent (rnd (a + b)) ≤ F.exponent b) : rnd (a + b) - a ∈ F.numbers := by
   have hsmem := h.mem_numbers (a + b)
-  have hsE := exponent_le_emax hsmem hs0
-  obtain ⟨Na, hNa⟩ := exists_int_mul_quantum (x := rnd (a + b)) ha (hsb.trans heb)
-  obtain ⟨Nb, hNb⟩ := exists_int_mul_quantum (x := rnd (a + b)) hb hsb
+  have hsE := F.exponent_le_emax hsmem hs0
   by_cases hP : F.exponent (rnd (a + b)) < F.emax ∨
       |a + b| < (F.radix : ℝ) ^ F.precision * F.quantum (rnd (a + b))
-  · rw [h.eq_of_eq_intCast_mul_quantum (K := Na + Nb) (by rw [Int.cast_add, add_mul, ← hNa, ← hNb])
-      hsE hP, add_sub_cancel_left]
+  · rw [apply_add_eq_of_exponent_le h ha hb (hsb.trans heb) hsb hP, add_sub_cancel_left]
     exact hb
   -- overflow: all three exponents are `emax`
   rw [not_or, not_lt, not_lt] at hP
-  have haE := exponent_le_emax ha ha0
-  have hbE := exponent_le_emax hb hb0
+  have haE := F.exponent_le_emax ha ha0
+  have hbE := F.exponent_le_emax hb hb0
   have hqa : F.quantum a = F.quantum (rnd (a + b)) := by
     rw [quantum_def, quantum_def, show F.exponent a = F.exponent (rnd (a + b)) by omega]
   have hqb : F.quantum b = F.quantum (rnd (a + b)) := by
@@ -127,8 +155,9 @@ private theorem sub_mem_numbers_of_exponent_le_exponent (h : F.IsRoundToNearest 
   have hA := hqa ▸ F.abs_lt_radix_pow_mul_quantum a
   have hB := hqb ▸ F.abs_lt_radix_pow_mul_quantum b
   have hS := F.abs_lt_radix_pow_mul_quantum (rnd (a + b))
-  refine mem_numbers_of_eq_intCast_mul_quantum hsE (N := F.integralSignificand (rnd (a + b)) - Na)
-    (by rw [Int.cast_sub, sub_mul, ← hNa, F.integralSignificand_mul_quantum hsmem]) ?_
+  obtain ⟨Na, hNa⟩ := exists_int_mul_quantum (x := rnd (a + b)) ha (hsb.trans heb)
+  rw [← neg_sub, F.neg_mem_numbers_iff]
+  refine mem_numbers_of_eq_intCast_mul_quantum hsE (F.sub_eq_intCast_mul_quantum hsmem hNa) ?_
   have h0 := h.eq_of_mem F.zero_mem_numbers
   rw [abs_lt] at hA hB hS ⊢
   rcases le_total 0 (a + b) with hx0 | hx0
@@ -147,7 +176,7 @@ private theorem exponent_apply_add_eq (h : F.IsRoundToNearest rnd)
     (heb : F.exponent b ≤ F.exponent a) (has : F.exponent a < F.exponent (rnd (a + b))) :
     F.exponent (rnd (a + b)) = F.exponent a + 1 ∧ |a + b| ≤ F.maxFinite ∧
       |b| ≤ ((F.radix : ℝ) ^ F.precision - 1) * F.quantum a := by
-  have hsE := exponent_le_emax (h.mem_numbers (a + b)) hs0
+  have hsE := F.exponent_le_emax (h.mem_numbers (a + b)) hs0
   have hq := F.quantum_pos a
   have hB1 : (1 : ℝ) ≤ (F.radix : ℝ) ^ F.precision := one_le_pow₀ F.one_le_radix
   have hβ2 : (2 : ℝ) ≤ F.radix := by exact_mod_cast F.two_le_radix
@@ -167,8 +196,14 @@ private theorem exponent_apply_add_eq (h : F.IsRoundToNearest rnd)
     (F.abs_le_radix_pow_sub_one_mul_quantum hb).trans
       (mul_le_mul_of_nonneg_left hqb (by linarith))
   have hx : |a + b| ≤ V := by
-    have := F.abs_le_radix_pow_sub_one_mul_quantum ha
-    nlinarith [abs_add_le a b, mul_nonneg (by linarith : (0 : ℝ) ≤ F.radix ^ F.precision - 1) hq.le]
+    have hc : 0 ≤ ((F.radix : ℝ) ^ F.precision - 1) * F.quantum a :=
+      mul_nonneg (by linarith) hq.le
+    calc |a + b| ≤ |a| + |b| := abs_add_le a b
+      _ ≤ 2 * (((F.radix : ℝ) ^ F.precision - 1) * F.quantum a) := by
+          linarith [F.abs_le_radix_pow_sub_one_mul_quantum ha]
+      _ ≤ F.radix * (((F.radix : ℝ) ^ F.precision - 1) * F.quantum a) :=
+          mul_le_mul_of_nonneg_right hβ2 hc
+      _ = V := by rw [hVdef]; ring
   have hs : |rnd (a + b)| ≤ V := by
     rw [abs_le] at hx ⊢
     exact ⟨h.eq_of_mem (F.neg_mem_numbers_iff.2 hV) ▸ h.monotone hx.1,
@@ -193,7 +228,7 @@ private theorem sub_mem_numbers_of_exponent_lt (h : F.IsRoundToNearest rnd) (hβ
     (heb : F.exponent b ≤ F.exponent a) (has : F.exponent a < F.exponent (rnd (a + b))) :
     rnd (a + b) - a ∈ F.numbers := by
   have hsmem := h.mem_numbers (a + b)
-  have hsE := exponent_le_emax hsmem hs0
+  have hsE := F.exponent_le_emax hsmem hs0
   have hq := F.quantum_pos a
   obtain ⟨hsE', hxΩ, hbq⟩ := exponent_apply_add_eq h ha hb hs0 heb has
   have hqs : F.quantum (rnd (a + b)) = F.radix * F.quantum a := by
@@ -202,18 +237,20 @@ private theorem sub_mem_numbers_of_exponent_lt (h : F.IsRoundToNearest rnd) (hβ
   have hhalf := h.abs_sub_le_quantum_div_two hxΩ
   -- `rnd (a + b) - a = N quantum a` with `|N| < β ^ p + 1`
   obtain ⟨Ns, hNs⟩ := exists_int_mul_quantum (x := a) hsmem has.le
-  have hN : ((Ns - F.integralSignificand a : ℤ) : ℝ) * F.quantum a = rnd (a + b) - a := by
-    rw [Int.cast_sub, sub_mul, ← hNs, F.integralSignificand_mul_quantum ha]
-  refine mem_numbers_of_eq_intCast_mul_quantum_of_abs_le_radix_pow (by omega) hN.symm ?_
-  have hsa : |rnd (a + b) - a| ≤ |rnd (a + b) - (a + b)| + |b| := by
-    have := abs_add_le (rnd (a + b) - (a + b)) b
-    rwa [show rnd (a + b) - (a + b) + b = rnd (a + b) - a by ring] at this
+  have hN := F.sub_eq_intCast_mul_quantum ha hNs
+  refine mem_numbers_of_eq_intCast_mul_quantum_of_abs_le_radix_pow (by omega) hN ?_
   have hβ3 : (F.radix : ℝ) ≤ 3 := by exact_mod_cast hβ
+  rw [hqs] at hhalf
   have hlt : |((Ns - F.integralSignificand a : ℤ) : ℝ)| < (F.radix : ℝ) ^ F.precision + 1 := by
     refine lt_of_mul_lt_mul_right ?_ hq.le
-    rw [← abs_of_pos hq, ← abs_mul, hN, abs_of_pos hq]
-    rw [hqs] at hhalf
-    nlinarith
+    rw [← abs_of_pos hq, ← abs_mul, ← hN, abs_of_pos hq]
+    calc |rnd (a + b) - a| ≤ |rnd (a + b) - (a + b)| + |b| := abs_apply_add_sub_left_le rnd a b
+      _ ≤ F.radix * F.quantum a / 2 + ((F.radix : ℝ) ^ F.precision - 1) * F.quantum a :=
+          add_le_add hhalf hbq
+      _ < 2 * F.quantum a + ((F.radix : ℝ) ^ F.precision - 1) * F.quantum a := by
+          -- the only use of `β ≤ 3`: `β quantum a / 2 < 2 quantum a`
+          linarith [mul_le_mul_of_nonneg_right hβ3 hq.le]
+      _ = ((F.radix : ℝ) ^ F.precision + 1) * F.quantum a := by ring
   rw [← Int.cast_abs] at hlt
   exact Int.lt_add_one_iff.1 (by exact_mod_cast hlt)
 
@@ -241,17 +278,15 @@ theorem sub_mem_numbers_of_exponent_le (h : F.IsRoundToNearest rnd) (hβ : F.rad
   -- `β ^ p` times the quantum of `rnd (a + b)`
   have hsmem := h.mem_numbers (a + b)
   obtain ⟨Na, hNa⟩ := exists_int_mul_quantum (x := rnd (a + b)) ha hsa
-  refine mem_numbers_of_eq_intCast_mul_quantum (exponent_le_emax hsmem hs0)
-    (N := F.integralSignificand (rnd (a + b)) - Na)
-    (by rw [Int.cast_sub, sub_mul, ← hNa, F.integralSignificand_mul_quantum hsmem]) ?_
+  rw [← neg_sub, F.neg_mem_numbers_iff]
+  refine mem_numbers_of_eq_intCast_mul_quantum (F.exponent_le_emax hsmem hs0)
+    (F.sub_eq_intCast_mul_quantum hsmem hNa) ?_
+  rw [abs_sub_comm]
   have hqs : F.radix * F.quantum b ≤ F.quantum (rnd (a + b)) := by
     rw [quantum_def, quantum_def, mul_comm, ← zpow_add_one₀ F.radix_pos.ne']
     exact zpow_le_zpow_right₀ F.one_le_radix (by omega)
-  have hbx : |rnd (a + b) - (a + b)| ≤ |b| := by
-    simpa only [add_sub_cancel_left, sub_add_cancel_left, abs_neg] using h.abs_sub_le (a + b) ha
-  have hsa' : |rnd (a + b) - a| ≤ |rnd (a + b) - (a + b)| + |b| := by
-    have := abs_add_le (rnd (a + b) - (a + b)) b
-    rwa [show rnd (a + b) - (a + b) + b = rnd (a + b) - a by ring] at this
+  have hbx := abs_apply_add_sub_le h ha (b := b)
+  have hsa' := abs_apply_add_sub_left_le rnd a b
   have hB := F.abs_lt_radix_pow_mul_quantum b
   have hP := pow_pos F.radix_pos F.precision
   have h2 : 2 * ((F.radix : ℝ) ^ F.precision * F.quantum b) ≤

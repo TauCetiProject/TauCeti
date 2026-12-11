@@ -56,19 +56,38 @@ theorem neg (h : F.IsRoundToNearest rnd) : F.IsRoundToNearest fun x ↦ -rnd (-x
 
 /-- A real `x` that is an integral multiple of the quantum of `rnd x` is fixed by the
 round-to-nearest function `rnd`, provided that the exponent of `rnd x` is below `emax` or that
-`|x| < β ^ p * quantum (rnd x)`. (The exponent of `rnd x` is at most `emax` whenever
-`rnd x ≠ 0`.) -/
+`|x| < β ^ p * quantum (rnd x)`. -/
 theorem eq_of_eq_intCast_mul_quantum (h : F.IsRoundToNearest rnd) {x : ℝ} {K : ℤ}
-    (hx : x = K * F.quantum (rnd x)) (he : F.exponent (rnd x) ≤ F.emax)
+    (hx : x = K * F.quantum (rnd x))
     (hP : F.exponent (rnd x) < F.emax ∨
       |x| < (F.radix : ℝ) ^ F.precision * F.quantum (rnd x)) :
     rnd x = x := by
+  obtain h0 | h0 := eq_or_ne (rnd x) 0
+  · -- `rnd x = 0` forces `x = 0`: otherwise `|x| ≥ quantum 0 ≥ α`, and `± α` is closer to `x`
+    rw [h0] at hx ⊢
+    by_contra hx0
+    have hK : K ≠ 0 := by rintro rfl; simp [hx] at hx0
+    have hxq : F.quantum 0 ≤ |x| := by
+      rw [hx, abs_mul, abs_of_pos (F.quantum_pos 0)]
+      exact le_mul_of_one_le_left (F.quantum_pos 0).le (by exact_mod_cast Int.one_le_abs hK)
+    have hα := F.spacing_le_quantum 0
+    have hαp := F.spacing_pos
+    rcases le_total 0 x with hx' | hx'
+    · rw [abs_of_nonneg hx'] at hxq
+      have h1 := h.abs_sub_le x F.spacing_mem_numbers
+      rw [h0, zero_sub, abs_neg, abs_of_nonneg hx', abs_of_nonpos (by linarith)] at h1
+      linarith
+    · rw [abs_of_nonpos hx'] at hxq
+      have h1 := h.abs_sub_le x (F.neg_mem_numbers_iff.2 F.spacing_mem_numbers)
+      rw [h0, zero_sub, abs_neg, abs_of_nonpos hx', abs_of_nonneg (by linarith)] at h1
+      linarith
+  have he := F.exponent_le_emax (h.mem_numbers x) h0
   by_cases hxP : |x| < (F.radix : ℝ) ^ F.precision * F.quantum (rnd x)
   · exact h.eq_of_mem (mem_numbers_of_eq_intCast_mul_quantum he hx hxP)
   -- otherwise `P = β ^ (exponent (rnd x) + 1)`, with the sign of `x`, is strictly closer to `x`
   have hPmem : (F.radix : ℝ) ^ F.precision * F.quantum (rnd x) ∈ F.numbers := by
     rw [radix_pow_mul_quantum]
-    exact zpow_mem_numbers (by linarith [F.emin_le_exponent (rnd x)])
+    exact F.radix_zpow_mem_numbers (by linarith [F.emin_le_exponent (rnd x)])
       (by have := hP.resolve_right hxP; omega)
   set P := (F.radix : ℝ) ^ F.precision * F.quantum (rnd x)
   have hs : |rnd x| < P := F.abs_lt_radix_pow_mul_quantum (rnd x)
@@ -101,30 +120,29 @@ private theorem sub_le_quantum_div_two_of_le (h : F.IsRoundToNearest rnd) {x : �
     linarith [abs_sub_lt_iff.2 (⟨by linarith, by linarith [F.spacing_pos]⟩ :
       F.spacing - x < x ∧ x - F.spacing < x)]
   have hsmem := h.mem_numbers x
-  obtain ⟨hM, hmin, hmax⟩ := F.valid_iff.1 (F.valid_integralSignificand hsmem hs0)
+  have hmax := F.exponent_le_emax hsmem hs0
   have hsM := F.integralSignificand_mul_quantum hsmem
   -- the next number above `rnd x` is `rnd x + quantum (rnd x)`
   have hsq : rnd x + F.quantum (rnd x) =
       ((F.integralSignificand (rnd x) + 1 : ℤ) : ℝ) * F.quantum (rnd x) := by
     push_cast
     rw [add_one_mul, hsM]
+  obtain ⟨hMl, -⟩ := abs_lt.1 (F.valid_iff.1 (F.valid_integralSignificand hsmem hs0)).1
+  have hMu := F.integralSignificand_add_one_le (rnd x)
+  have hM1 : |F.integralSignificand (rnd x) + 1| ≤ (F.radix : ℤ) ^ F.precision :=
+    abs_le.2 ⟨by linarith, hMu⟩
   have ht : rnd x + F.quantum (rnd x) ∈ F.numbers := by
-    rw [hsq]
-    by_cases hM1 : |F.integralSignificand (rnd x) + 1| < (F.radix : ℤ) ^ F.precision
-    · rw [← value_exponent]
-      exact F.value_mem_numbers (F.valid_iff.2 ⟨hM1, hmin, hmax⟩)
-    have hB : F.integralSignificand (rnd x) + 1 = (F.radix : ℤ) ^ F.precision := by
-      generalize (F.radix : ℤ) ^ F.precision = B at hM hM1
-      rw [abs_lt] at hM
-      rw [not_lt, le_abs'] at hM1
-      omega
-    have hE : F.exponent (rnd x) < F.emax := by
-      refine lt_of_le_of_ne hmax fun hE ↦ ?_
+    rcases hmax.lt_or_eq with hE | hE
+    · exact mem_numbers_of_eq_intCast_mul_quantum_of_abs_le_radix_pow hE hsq hM1
+    -- in the top binade, `rnd x + quantum (rnd x) = β ^ (emax + 1)` would force `rnd x = Ω`
+    refine mem_numbers_of_eq_intCast_mul_quantum hmax hsq ?_
+    rw [hsq, abs_mul, abs_of_pos hq, ← Int.cast_abs]
+    refine mul_lt_mul_of_pos_right ?_ hq
+    have hB : F.integralSignificand (rnd x) + 1 ≠ (F.radix : ℤ) ^ F.precision := fun hB ↦ by
       have hΩ : rnd x = F.maxFinite := by
         rw [maxFinite_def, ← hE, value_exponent, ← hB, add_sub_cancel_right, hsM]
       linarith [le_abs_self x]
-    rw [hB, Int.cast_pow, Int.cast_natCast, radix_pow_mul_quantum]
-    exact zpow_mem_numbers (by omega) (by omega)
+    exact_mod_cast abs_lt.2 ⟨by linarith, lt_of_le_of_ne hMu hB⟩
   have hd := h.abs_sub_le x ht
   rw [abs_of_nonpos (sub_nonpos.2 hle)] at hd
   linarith [abs_sub_lt_iff.2 (⟨by linarith, by linarith⟩ :

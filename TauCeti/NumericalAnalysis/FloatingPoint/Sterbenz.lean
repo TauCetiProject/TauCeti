@@ -63,9 +63,7 @@ theorem sub_mem_numbers_of_abs_sub_le_min (hx : x ∈ F.numbers) (hy : y ∈ F.n
   · rwa [sub_zero]
   -- `x` and `y` are integral multiples `N * q` and `M * q` of the quantum `q` of `y`
   obtain ⟨N, hN⟩ := exists_int_mul_quantum (x := y) hx (exponent_mono hy0 hyx)
-  refine mem_numbers_of_eq_intCast_mul_quantum_of_abs_le hy
-    (N := N - F.integralSignificand y) ?_ h
-  rw [Int.cast_sub, sub_mul, ← hN, F.integralSignificand_mul_quantum hy]
+  exact mem_numbers_of_eq_intCast_mul_quantum_of_abs_le hy (F.sub_eq_intCast_mul_quantum hy hN) h
 
 /-- **Sterbenz's lemma**: if `x` and `y` are numbers of the format with `y / 2 ≤ x ≤ 2 * y`,
 then `x - y` is a number of the format. -/
