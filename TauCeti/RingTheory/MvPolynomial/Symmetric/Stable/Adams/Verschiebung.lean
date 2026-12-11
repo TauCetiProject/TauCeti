@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.HallInner
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Omega
 import TauCeti.Algebra.BigOperators.NatAntidiagonal
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.MultiplicativeBasis
+import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Specialization
 
 /-!
 # The Verschiebung operators on the symmetric functions
@@ -80,8 +81,7 @@ and to `0` otherwise (`TauCeti.SymmetricFunction.verschiebung_of_stableHsymm`). 
 the adjoint of the Adams operation `ψ_n` for the Hall inner product
 (`TauCeti.SymmetricFunction.isAdjointPair_verschiebung_adams`). -/
 noncomputable def verschiebung : SymmetricFunction R →ₐ[R] SymmetricFunction R :=
-  (aeval fun r => if n ∣ r + 1 then of _ ((r + 1) / n) (stableHsymm R ((r + 1) / n)) else 0).comp
-    (hsymmAlgEquiv R).symm.toAlgHom
+  liftHsymm R fun r => if n ∣ r + 1 then of _ ((r + 1) / n) (stableHsymm R ((r + 1) / n)) else 0
 
 /-- **`V_n(h_m)` is `h_(m / n)` when `n` divides `m`, and `0` otherwise.** The `simp` normal forms
 are `TauCeti.SymmetricFunction.verschiebung_of_stableHsymm_mul` and
@@ -91,7 +91,7 @@ theorem verschiebung_of_stableHsymm (m : ℕ) :
       if n ∣ m then of _ (m / n) (stableHsymm R (m / n)) else 0 := by
   cases m with
   | zero => rw [Nat.zero_div, ite_eq_left (dvd_zero n), of_stableHsymm_zero, map_one]
-  | succ r => simp [verschiebung, hsymmAlgEquiv_symm_of_stableHsymm]
+  | succ r => rw [verschiebung, liftHsymm_apply_of_stableHsymm]
 
 /-- **`V_n(h_(n m)) = h_m`** for `n ≠ 0`. -/
 @[simp]
@@ -135,10 +135,14 @@ theorem verschiebung_verschiebung (m : ℕ) (x : SymmetricFunction R) :
 @[simp]
 theorem map_verschiebung {S : Type*} [CommRing S] (f : R →+* S) (x : SymmetricFunction R) :
     map f (verschiebung R n x) = verschiebung S n (map f x) := by
-  simp only [verschiebung, AlgHom.comp_apply]
-  rw [SymmetricFunction.map_aeval]
-  simp only [AlgEquiv.coe_toAlgHom, hsymmAlgEquiv_symm_map, apply_ite, map_zero, map_of,
-    stableSymmetricMap_stableHsymm]
+  obtain ⟨p, rfl⟩ := (hsymmAlgEquiv R).surjective x
+  rw [hsymmAlgEquiv_apply, map_hsymmAlgHom, aeval_unique (hsymmAlgHom R),
+    aeval_unique (hsymmAlgHom S), comp_aeval_apply, comp_aeval_apply,
+    SymmetricFunction.map_aeval]
+  congr 2
+  funext r
+  simp only [Function.comp_apply, hsymmAlgHom_X, verschiebung_of_stableHsymm]
+  split_ifs <;> simp
 
 /-! ### The power sums -/
 
