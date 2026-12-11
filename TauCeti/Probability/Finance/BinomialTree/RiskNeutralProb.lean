@@ -9,7 +9,7 @@ public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.Analysis.SpecialFunctions.Exp
 import Mathlib.Analysis.Calculus.Deriv.Slope
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
-import Mathlib.Analysis.SpecificLimits.Basic
+import TauCeti.Analysis.SpecificLimits.DivNatCast
 
 /-!
 # The risk-neutral probability of the refined Cox-Ross-Rubinstein tree
@@ -51,7 +51,9 @@ under the product measure with up-probability `q`; this file does not define tha
 * J. C. Cox, S. A. Ross and M. Rubinstein, Option pricing: a simplified approach, *Journal of
   Financial Economics* 7 (1979), no. 3, 229-263.
 * N. H. Bingham, *M345F22 Mathematical Finance*, lecture notes, Imperial College London, 2016,
-  Lecture 17 (14 November 2016): the expansion to first order for a related refinement.
+  author's page: Lecture 17 (14 November 2016),
+  https://www.ma.imperial.ac.uk/~bin06/M3A22/2016/m3a22l17.pdf: the expansion to first order
+  for a related refinement.
 -/
 
 public section
@@ -72,7 +74,7 @@ noncomputable def crrUpReturn (r σ T : ℝ) (N : ℕ) : ℝ :=
 
 /-- The risk-neutral up-probability `-a / (b - a)` of the Cox-Ross-Rubinstein tree with `N`
 periods over `[0, T]`, with `a` and `b` the discounted returns of a down move and of an up
-move. -/
+move. When `b = a` (for example for `σ = 0`), the value is `0`. -/
 noncomputable def crrRiskNeutralProb (r σ T : ℝ) (N : ℕ) : ℝ :=
   -crrDownReturn r σ T N / (crrUpReturn r σ T N - crrDownReturn r σ T N)
 
@@ -88,6 +90,21 @@ theorem crrUpReturn_def (r σ T : ℝ) (N : ℕ) :
 theorem crrRiskNeutralProb_def (r σ T : ℝ) (N : ℕ) :
     crrRiskNeutralProb r σ T N =
       -crrDownReturn r σ T N / (crrUpReturn r σ T N - crrDownReturn r σ T N) := (rfl)
+
+/-- The down return of the tree with no periods is `0`. -/
+@[simp]
+theorem crrDownReturn_zero (r σ T : ℝ) : crrDownReturn r σ T 0 = 0 := by
+  simp [crrDownReturn_def]
+
+/-- The up return of the tree with no periods is `0`. -/
+@[simp]
+theorem crrUpReturn_zero (r σ T : ℝ) : crrUpReturn r σ T 0 = 0 := by
+  simp [crrUpReturn_def]
+
+/-- The risk-neutral probability of the tree with no periods is `0`, a junk value. -/
+@[simp]
+theorem crrRiskNeutralProb_zero (r σ T : ℝ) : crrRiskNeutralProb r σ T 0 = 0 := by
+  simp [crrRiskNeutralProb_def]
 
 variable {r σ T : ℝ} {N : ℕ}
 
@@ -136,20 +153,18 @@ theorem crrRiskNeutralProb_eq_div_one (r σ T : ℝ) (N : ℕ) :
     crrRiskNeutralProb r σ T N = crrRiskNeutralProb r σ (T / N) 1 := by
   simp only [crrRiskNeutralProb_eq, Nat.cast_one, div_one, mul_div_assoc]
 
-/-- The remainder of the exponential series after `n` terms, evaluated at `g h`, is `O(h ^ m)` at
-`0` when `g h → 0` as `h → 0` and `g h ^ n = k h ^ m`. -/
-private lemma exp_comp_sub_sum_isBigO {g : ℝ → ℝ} {n m : ℕ} (k : ℝ)
-    (hg : Tendsto g (𝓝 0) (𝓝 0)) (hk : ∀ h, g h ^ n = k * h ^ m) :
-    (fun h => Real.exp (g h) - ∑ i ∈ Finset.range n, g h ^ i / i.factorial) =O[𝓝 0] (· ^ m) :=
-  ((Real.exp_sub_sum_range_isBigO_pow n).comp_tendsto hg).trans
-    (((isBigO_refl (· ^ m) (𝓝 (0 : ℝ))).const_mul_left k).congr_left fun h => (hk h).symm)
-
 /-- The numerator `exp (r h²) - cosh (σ h) - c h (exp (σ h) - exp (-σ h))` of
 `q - 1/2 - c h` is `(12 r² - 4 r σ² + σ⁴) h⁴ / 24` up to `O(h⁶)` at `0`, when `2 c σ = r - σ²/2`. -/
 private lemma crrNumerator_sub_isBigO {c : ℝ} (hc : 2 * c * σ = r - σ ^ 2 / 2) :
     (fun h : ℝ => Real.exp (r * h ^ 2) - (Real.exp (σ * h) + Real.exp (-(σ * h))) / 2 -
         c * h * (Real.exp (σ * h) - Real.exp (-(σ * h))) -
         (12 * r ^ 2 - 4 * r * σ ^ 2 + σ ^ 4) / 24 * h ^ 4) =O[𝓝 0] (· ^ 6) := by
+  have exp_comp_sub_sum_isBigO {g : ℝ → ℝ} {n m : ℕ} (k : ℝ) (hg : Tendsto g (𝓝 0) (𝓝 0))
+      (hk : ∀ h, g h ^ n = k * h ^ m) :
+      (fun h => Real.exp (g h) - ∑ i ∈ Finset.range n, g h ^ i / i.factorial) =O[𝓝 0]
+        (· ^ m) :=
+    ((Real.exp_sub_sum_range_isBigO_pow n).comp_tendsto hg).trans
+      (((isBigO_refl (· ^ m) (𝓝 (0 : ℝ))).const_mul_left k).congr_left fun h => (hk h).symm)
   have e1 := exp_comp_sub_sum_isBigO (g := fun h => r * h ^ 2) (n := 3) (m := 6) (r ^ 3)
     ((by fun_prop : Continuous _).tendsto' 0 0 (by simp)) fun h => by ring
   have e2 := exp_comp_sub_sum_isBigO (g := fun h => σ * h) (n := 6) (m := 6) (σ ^ 6)
@@ -163,8 +178,8 @@ private lemma crrNumerator_sub_isBigO {c : ℝ} (hc : 2 * c * σ = r - σ ^ 2 / 
   have e6 := (((isBigO_refl (fun h : ℝ => h) (𝓝 0)).mul (e4.sub e5)).const_mul_left c).congr_right
     (g₂ := (· ^ 6)) fun h => by ring
   refine ((e1.sub ((e2.add e3).const_mul_left (1 / 2))).sub e6).congr_left fun h => ?_
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, Nat.factorial]
-  norm_num
+  simp only [Finset.sum_range_succ, Finset.sum_range_zero, Nat.factorial, Nat.cast_mul,
+    Nat.cast_ofNat, Nat.cast_one, Nat.succ_eq_add_one, Nat.cast_add, Nat.cast_zero]
   linear_combination (h ^ 2 + σ ^ 2 * h ^ 4 / 6) * hc
 
 /-- The expansion to third order of `q (h) = (exp (r h²) - exp (-σ h)) / (exp (σ h) - exp (-σ h))`
@@ -232,12 +247,6 @@ theorem tendsto_crrRiskNeutralProb_one_sub_half_div_sqrt (hσ : σ ≠ 0) :
   field_simp
   ring
 
-/-- `T / N → 0+` as `N → ∞`, for `0 < T`. -/
-private lemma tendsto_div_natCast_nhdsGT (hT : 0 < T) :
-    Tendsto (fun N : ℕ => T / N) atTop (𝓝[>] 0) :=
-  tendsto_nhdsWithin_iff.2 ⟨tendsto_const_div_atTop_nhds_zero_nat T,
-    (eventually_gt_atTop 0).mono fun _ hN => div_pos hT (Nat.cast_pos.2 hN)⟩
-
 /-- The expansion to third order of the risk-neutral probability of the tree with `N` periods
 over `[0, T]`:
 `N √N (q_N - 1/2 - ((r - σ² / 2) / (2 σ)) √(T / N)) → (12 r² - 4 r σ² + σ⁴) T √T / (48 σ)`.
@@ -246,8 +255,8 @@ theorem tendsto_crrRiskNeutralProb (hσ : σ ≠ 0) (hT : 0 < T) :
     Tendsto (fun N : ℕ => (N : ℝ) * Real.sqrt N *
         (crrRiskNeutralProb r σ T N - 1 / 2 - (r - σ ^ 2 / 2) / (2 * σ) * Real.sqrt (T / N)))
       atTop (𝓝 ((12 * r ^ 2 - 4 * r * σ ^ 2 + σ ^ 4) / (48 * σ) * (T * Real.sqrt T))) := by
-  refine (((tendsto_crrRiskNeutralProb_one hσ).comp (tendsto_div_natCast_nhdsGT hT)).mul_const
-    (T * Real.sqrt T)).congr' ?_
+  refine (((tendsto_crrRiskNeutralProb_one hσ).comp
+    (tendsto_const_div_atTop_nhdsGT_zero_nat hT)).mul_const (T * Real.sqrt T)).congr' ?_
   filter_upwards [eventually_gt_atTop 0] with N hN
   have hN' : (0 : ℝ) < N := Nat.cast_pos.2 hN
   have := Real.sqrt_pos.2 hN'
@@ -263,7 +272,7 @@ theorem tendsto_crrRiskNeutralProb_half (hσ : σ ≠ 0) (hT : 0 < T) :
   have h := ((tendsto_crrRiskNeutralProb_one_sub_half_div_sqrt (r := r) hσ).mul hs).const_add
     (1 / 2)
   rw [mul_zero, add_zero] at h
-  refine (h.comp (tendsto_div_natCast_nhdsGT hT)).congr' ?_
+  refine (h.comp (tendsto_const_div_atTop_nhdsGT_zero_nat hT)).congr' ?_
   filter_upwards [eventually_gt_atTop 0] with N hN
   have := Real.sqrt_pos.2 (div_pos hT (Nat.cast_pos.2 hN))
   rw [Function.comp_apply, crrRiskNeutralProb_eq_div_one r σ T N]
@@ -283,7 +292,7 @@ theorem tendsto_mul_two_mul_crrRiskNeutralProb_sub_one (hσ : σ ≠ 0) (hT : 0 
   rcases hT.eq_or_lt with rfl | hT
   · simp
   have h := ((tendsto_crrRiskNeutralProb_one_sub_half_div_sqrt (r := r) hσ).comp
-    (tendsto_div_natCast_nhdsGT hT)).const_mul (2 * σ * T)
+    (tendsto_const_div_atTop_nhdsGT_zero_nat hT)).const_mul (2 * σ * T)
   rw [show 2 * σ * T * ((r - σ ^ 2 / 2) / (2 * σ)) = (r - σ ^ 2 / 2) * T by field_simp] at h
   refine h.congr' ?_
   filter_upwards [eventually_gt_atTop 0] with N hN
