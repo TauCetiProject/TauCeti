@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.Algebra.InfiniteSum.Real
 public import Mathlib.Topology.Compactness.SigmaCompact
 import Mathlib.Algebra.Order.Ring.Pow
+import Mathlib.Algebra.QuadraticDiscriminant
 import Mathlib.Analysis.Normed.Group.InfiniteSum
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Data.Nat.Choose.Sum
@@ -34,8 +35,10 @@ A sum of two nonnegative real families is summable exactly when both are, so for
 `μ` and `ν` the weights `μᵢ + νⱼ + 1` are square summable against a family exactly when `μᵢ + 1`
 and `νⱼ + 1` both are. If `x n + ∑_{i<n} z i` converges for nonnegative sequences `x` and `z`,
 then so do `x` and `∑ z`. A summable real family times a bounded one is summable, so a
-summable real family is square summable. Mixing families `ν i`, each nonnegative and summing
-to one, with nonnegative weights `a i` summing to `A` gives a family summing to `A`.
+summable real family is square summable. For nonnegative weights `w`, the weighted
+Cauchy–Schwarz inequality `(∑' w g)² ≤ (∑' w) (∑' w g²)` holds for series. Mixing families
+`ν i`, each nonnegative and summing to one, with nonnegative weights `a i` summing to `A` gives a
+family summing to `A`.
 
 Capping a summable real family by eventually nonnegative values keeps it summable, and the
 positive parts of the differences sum to the uncapped sum minus the sum of the minima.
@@ -55,6 +58,7 @@ analogue of the power-rule integral identity for tails.
   `∑ n, c n * a n` summable.
 * `Summable.mul_of_abs_le`: a summable family times a bounded family is summable.
 * `Summable.sq`: a summable family is square summable.
+* `sq_tsum_mul_le_tsum_mul_tsum_mul_sq`: the weighted Cauchy–Schwarz inequality for series.
 * `Summable.min_of_eventually_nonneg`, `Summable.tsum_max_sub_zero_eq`: capping a summable
   family by eventually nonnegative values keeps it summable, and the positive parts of
   `f i - c i` sum to `∑' i, f i - ∑' i, min (f i) (c i)`.
@@ -190,6 +194,36 @@ theorem Summable.mul_of_abs_le {ι : Type*} {f g : ι → ℝ} {C : ℝ} (hf : S
 theorem Summable.sq {ι : Type*} {f : ι → ℝ} (hf : Summable f) : Summable fun i ↦ f i ^ 2 := by
   -- `|f i| ≤ ∑' j, |f j|`, so `f i ^ 2 = f i * f i` is `f` times a bounded family
   simpa only [pow_two] using hf.mul_of_abs_le fun i ↦ hf.abs.le_tsum i fun _ _ ↦ abs_nonneg _
+
+/-- If `w` and `w g²` are summable real families, then so is `w g`. -/
+theorem Summable.mul_of_summable_mul_sq {ι : Type*} {w g : ι → ℝ} (hw : Summable w)
+    (hwg : Summable fun i ↦ w i * g i ^ 2) : Summable fun i ↦ w i * g i := by
+  refine (hw.abs.add hwg.abs).of_norm_bounded fun i ↦ ?_
+  rw [Real.norm_eq_abs, abs_mul, abs_mul, abs_of_nonneg (sq_nonneg (g i))]
+  nlinarith [abs_nonneg (w i), mul_nonneg (abs_nonneg (w i)) (sq_nonneg (|g i| - 1)),
+    sq_abs (g i)]
+
+/-- **Weighted Cauchy–Schwarz inequality for series**: for nonnegative weights `w` with `w` and
+`w g²` summable, `(∑' i, w i * g i) ^ 2 ≤ (∑' i, w i) * ∑' i, w i * g i ^ 2`. -/
+theorem sq_tsum_mul_le_tsum_mul_tsum_mul_sq {ι : Type*} {w g : ι → ℝ} (hw0 : ∀ i, 0 ≤ w i)
+    (hw : Summable w) (hwg : Summable fun i ↦ w i * g i ^ 2) :
+    (∑' i, w i * g i) ^ 2 ≤ (∑' i, w i) * ∑' i, w i * g i ^ 2 := by
+  have hm := hw.mul_of_summable_mul_sq hwg
+  -- The quadratic `t ↦ ∑' i, w i * (g i * t + 1) ^ 2` is nonnegative.
+  have key (t : ℝ) :
+      0 ≤ (∑' i, w i * g i ^ 2) * (t * t) + 2 * (∑' i, w i * g i) * t + ∑' i, w i := by
+    have : (∑' i, w i * g i ^ 2) * (t * t) + 2 * (∑' i, w i * g i) * t + ∑' i, w i =
+        ∑' i, w i * (g i * t + 1) ^ 2 := by
+      calc _ = ∑' i, (w i * g i ^ 2 * (t * t) + w i * g i * (2 * t) + w i) := by
+            rw [((hwg.mul_right _).add (hm.mul_right _)).tsum_add hw,
+              (hwg.mul_right _).tsum_add (hm.mul_right _), tsum_mul_right, tsum_mul_right]
+            ring
+        _ = ∑' i, w i * (g i * t + 1) ^ 2 := tsum_congr fun i ↦ by ring
+    rw [this]
+    exact tsum_nonneg fun i ↦ mul_nonneg (hw0 i) (sq_nonneg _)
+  have := discrim_le_zero key
+  rw [discrim] at this
+  nlinarith
 
 /-- Capping a summable real family by values that are nonnegative for all but finitely many
 indices keeps it summable. -/
