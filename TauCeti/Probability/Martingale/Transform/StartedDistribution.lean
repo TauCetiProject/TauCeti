@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Function.Lorentz
+import TauCeti.MeasureTheory.Measure.Restrict.Exhaustion
 public import TauCeti.Probability.Martingale.OnCover
 public import TauCeti.Probability.Process.RunningMax
 import TauCeti.Probability.Martingale.OnCover.Stopping
@@ -205,10 +206,12 @@ private theorem measure_inter_lt_eNorm_sum_le_of_lt_top {v : ℤ → Ω → E �
       ≤ (eLorentzNorm (A.indicator S) q ∞ μ / (α * M)) ^ q.toReal :=
         measure_gt_le_eLorentzNorm_top_div_rpow hq0 hq hαM0 hαM
     _ ≤ (K * (M * μ A ^ (1 / q.toReal)) / (α * M)) ^ q.toReal := by gcongr
+    -- Cancel `M`, then distribute the power.
+    _ = (M * (K * μ A ^ (1 / q.toReal)) / (M * α)) ^ q.toReal := by rw [mul_left_comm, mul_comm α]
+    _ = (K / α * μ A ^ (1 / q.toReal)) ^ q.toReal := by
+        rw [ENNReal.mul_div_mul_left _ _ hM0 hM, ENNReal.mul_div_right_comm]
     _ = (K / α) ^ q.toReal * μ A := by
-        rw [mul_left_comm, mul_comm α, ENNReal.mul_div_mul_left _ _ hM0 hM,
-          ENNReal.mul_div_right_comm, ENNReal.mul_rpow_of_nonneg _ _ hq'.le, ← ENNReal.rpow_mul,
-          one_div_mul_cancel hq'.ne', ENNReal.rpow_one]
+        rw [ENNReal.mul_rpow_of_nonneg _ _ hq'.le, one_div, ENNReal.rpow_inv_rpow hq'.ne']
 
 /-- **Localizing a weak bound for martingale transforms.** Let `0 < q < ∞` and suppose that the
 transforms `∑_{a < j ≤ b} v j (g j - g (j - 1))` of all martingales on a cover `g` that vanish up to
@@ -227,28 +230,9 @@ theorem measure_inter_lt_eNorm_sum_le {v : ℤ → Ω → E →L[𝕜] Y} {q : �
     (hkb : k ≤ b) {A : Set Ω} (hA : MeasurableSet[ℱ k] A) :
     μ (A ∩ {ω | α * eLpNorm (f b - f k) ∞ μ <
         ‖∑ j ∈ Ioc k b, v j ω (f j ω - f (j - 1) ω)‖ₑ}) ≤ (K / α) ^ q.toReal * μ A := by
-  -- Exhaust `A` by the `ℱ k`-measurable sets `A ∩ Sₙ` of finite measure, where `Sₙ` are the
-  -- spanning sets of the σ-finite measure `μ.trim (ℱ.le k)`.
-  set ν := μ.trim (ℱ.le k)
-  set B := {ω | α * eLpNorm (f b - f k) ∞ μ < ‖∑ j ∈ Ioc k b, v j ω (f j ω - f (j - 1) ω)‖ₑ}
-  have hS (n : ℕ) : MeasurableSet[ℱ k] (A ∩ spanningSets ν n) :=
-    hA.inter (measurableSet_spanningSets ν n)
-  have hmono : Monotone fun n ↦ A ∩ spanningSets ν n :=
-    fun _ _ hmn ↦ Set.inter_subset_inter_right A (monotone_spanningSets ν hmn)
-  have hunion : ⋃ n, A ∩ spanningSets ν n = A := by
-    rw [← Set.inter_iUnion, iUnion_spanningSets, Set.inter_univ]
-  have hfin (n : ℕ) : μ (A ∩ spanningSets ν n) < ∞ := by
-    refine (measure_mono Set.inter_subset_right).trans_lt ?_
-    rw [← trim_measurableSet_eq (ℱ.le k) (measurableSet_spanningSets ν n)]
-    exact measure_spanningSets_lt_top ν n
-  calc μ (A ∩ B)
-      = μ (⋃ n, A ∩ spanningSets ν n ∩ B) := by rw [← Set.iUnion_inter, hunion]
-    _ = ⨆ n, μ (A ∩ spanningSets ν n ∩ B) := (hmono.inter monotone_const).measure_iUnion
-    _ ≤ ⨆ n, (K / α) ^ q.toReal * μ (A ∩ spanningSets ν n) :=
-        iSup_mono fun n ↦ measure_inter_lt_eNorm_sum_le_of_lt_top hq0 hq hK hα hf hkb (hS n)
-          (hfin n)
-    _ = (K / α) ^ q.toReal * μ A := by
-        rw [← ENNReal.mul_iSup, ← hmono.measure_iUnion, hunion]
+  -- Exhaust `A` by `ℱ k`-measurable sets of finite measure.
+  exact measure_inter_le_mul_of_forall_measure_lt_top (ℱ.le k)
+    (fun _ hA' hAμ ↦ measure_inter_lt_eNorm_sum_le_of_lt_top hq0 hq hK hα hf hkb hA' hAμ) hA
 
 end MartingaleOnCover
 
