@@ -8,20 +8,48 @@ module
 public import Mathlib.Algebra.Polynomial.Module.Basic
 
 /-!
-# Evaluating polynomial modules over the base ring
+# Coefficients and evaluation of polynomial modules
 
-For a commutative ring `R`, the polynomial module `PolynomialModule R R` is identified with the
-polynomial ring `R[X]` by `PolynomialModule.equivPolynomial`. This file records that the
-identification is compatible with evaluation at a point `t : R`
-(`PolynomialModule.eval_equivPolynomial`), the `eval` form of Mathlib's
-`PolynomialModule.aeval_equivPolynomial`.
+This file records two facts on the polynomial module `PolynomialModule R M` of an `R`-module `M`.
+
+* The action of `R[X]` has a top coefficient formula: if the coefficients of `f : R[X]` above `l`
+  kill `x : PolynomialModule R M` and the coefficients of `x` above `d` vanish, the coefficient of
+  `f • x` in degree `l + d` is `f.coeff l • x.coeff d`
+  (`PolynomialModule.coeff_smul_add_of_forall_lt`). This is the polynomial-module form of
+  Mathlib's `Polynomial.coeff_mul_add_eq_of_natDegree_le`, with the weaker hypothesis on `f` that
+  its coefficients above `l` kill `x` rather than vanish.
+* For a commutative ring `R`, the polynomial module `PolynomialModule R R` is identified with the
+  polynomial ring `R[X]` by `PolynomialModule.equivPolynomial`, and the identification is
+  compatible with evaluation at a point `t : R` (`PolynomialModule.eval_equivPolynomial`), the
+  `eval` form of Mathlib's `PolynomialModule.aeval_equivPolynomial`.
 -/
 
 public section
 
+open scoped Polynomial
+
 namespace PolynomialModule
 
 variable {R : Type*} [CommRing R]
+
+section Coeff
+
+variable {M : Type*} [AddCommGroup M] [Module R M]
+
+/-- If the coefficients of `f` above `l` kill `x` and the coefficients of `x` above `d` vanish, the
+coefficient of `f • x` in degree `l + d` is `f.coeff l • x.coeff d`. -/
+theorem coeff_smul_add_of_forall_lt {f : R[X]} {x : PolynomialModule R M} {l d : ℕ}
+    (hf : ∀ i, l < i → f.coeff i • x = 0) (hx : ∀ j, d < j → x.coeff j = 0) :
+    (f • x).coeff (l + d) = f.coeff l • x.coeff d := by
+  rw [smul_apply, Finset.sum_eq_single (l, d) _ (by simp)]
+  rintro ⟨i, j⟩ hij hne
+  rw [Finset.mem_antidiagonal] at hij
+  obtain hi | rfl | hi := lt_trichotomy i l
+  · rw [hx j (by lia), smul_zero]
+  · exact absurd (by simp only [Prod.mk.injEq, true_and]; lia) hne
+  · exact congr($(hf i hi).coeff j)
+
+end Coeff
 
 /-- **Evaluation commutes with `equivPolynomial`.** Evaluating the polynomial named by an element
 `q` of `PolynomialModule R R` at `t` is evaluating `q` itself at `t`. -/

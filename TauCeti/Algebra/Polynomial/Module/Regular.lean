@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Polynomial.Module.Basic
+public import TauCeti.Algebra.Polynomial.Module.Basic
 import Mathlib.Algebra.GroupWithZero.Action.Regular
 
 /-!
@@ -27,8 +27,9 @@ torsion-freeness assumption on `M` (`PolynomialModule.isSMulRegular_of_isSMulReg
 ## Implementation notes
 
 Let `f • x = 0` with `x ≠ 0`, let `d` be the degree of `x`, and let `l` be the largest index with
-`f.coeff l • x ≠ 0`. The coefficient of `f • x` in degree `l + d` is `f.coeff l • x.coeff d`, so
-`f.coeff l • x` is a nonzero element killed by `f` whose support misses `d`. Induction on the size
+`f.coeff l • x ≠ 0`. The coefficient of `f • x` in degree `l + d` is `f.coeff l • x.coeff d`
+(`PolynomialModule.coeff_smul_add_of_forall_lt`), so `f.coeff l • x` is a nonzero element killed by
+`f` whose support misses `d`. Induction on the size
 of the support ends at an element `x` killed by every coefficient of `f`, and the top coefficient of
 that `x` is a nonzero element of `M` killed by every coefficient of `f`.
 
@@ -44,19 +45,6 @@ open Polynomial
 namespace PolynomialModule
 
 variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
-
-/-- If the coefficients of `f` above `l` kill `x` and the coefficients of `x` above `d` vanish, the
-coefficient of `f • x` in degree `l + d` is `f.coeff l • x.coeff d`. -/
-private theorem coeff_smul_add_of_forall_lt {f : R[X]} {x : PolynomialModule R M} {l d : ℕ}
-    (hf : ∀ i, l < i → f.coeff i • x = 0) (hx : ∀ j, d < j → x.coeff j = 0) :
-    (f • x).coeff (l + d) = f.coeff l • x.coeff d := by
-  rw [smul_apply, Finset.sum_eq_single (l, d) _ (by simp)]
-  rintro ⟨i, j⟩ hij hne
-  rw [Finset.mem_antidiagonal] at hij
-  obtain hi | rfl | hi := lt_trichotomy i l
-  · rw [hx j (by lia), smul_zero]
-  · exact absurd (by simp only [Prod.mk.injEq, true_and]; lia) hne
-  · exact congr($(hf i hi).coeff j)
 
 /-- If `f` kills a nonzero `x : PolynomialModule R M`, some nonzero element of `M` is killed by
 every coefficient of `f`. -/
