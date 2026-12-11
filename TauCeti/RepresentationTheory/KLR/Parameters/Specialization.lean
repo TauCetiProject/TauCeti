@@ -189,14 +189,6 @@ theorem isUnit_leadingCoeff_prod_eval₂_Q :
   rw [P.leadingCoeff_prod_eval₂_Q s a b hne f v]
   exact IsUnit.prod_iff.mpr fun r _ => (P.t (a r) (b r) (hne r r.property)).isUnit.map f
 
-/-- A monic prefix preserves unit leading coefficient for a finite parameter product
-whose indexed colour pairs are distinct. -/
-theorem isUnit_leadingCoeff_mul_prod_eval₂_Q {p : S[X]} (hp : p.Monic) :
-    IsUnit (p * ∏ r ∈ s, MvPolynomial.eval₂ (C.comp f) ![X, C (v r)]
-      (P.Q (a r) (b r))).leadingCoeff := by
-  rw [leadingCoeff_monic_mul hp]
-  exact P.isUnit_leadingCoeff_prod_eval₂_Q s a b hne f v
-
 /-- Over a nontrivial target ring, the natural degree of a finite parameter product is
 the sum of the first-variable degrees of its factors, provided every indexed colour pair
 is distinct. -/
