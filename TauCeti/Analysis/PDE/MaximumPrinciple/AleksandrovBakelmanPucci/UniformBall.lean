@@ -132,7 +132,7 @@ private theorem strongSolution_abp_le_of_le_boundary
 /-- The pointwise Aleksandrov–Bakelman–Pucci estimate on a ball with boundary values
 bounded above by `b`. The forcing is measured by the Lebesgue norm of its negative part
 on the whole ball. -/
-theorem strongSolution_abp_le_of_forall_sphere_le
+theorem le_add_div_mul_eLpNorm_negPart_of_forall_sphere_le
     {z : E} {r lam Lam b : ℝ} (hr : 0 < r)
     {u f : E → ℝ} {a : E → Matrix ι ι ℝ} {p : ℝ≥0∞} [Fact (1 ≤ p)]
     (hp : (Fintype.card ι : ℝ≥0∞) ≤ p)
@@ -182,12 +182,12 @@ theorem strongSolution_abp_maximumPrinciple
     ((isCompact_sphere z r).image_of_continuousOn hbc).bddAbove
   refine csSup_le ((nonempty_ball.2 hr).image u) ?_
   rintro _ ⟨x, hx, rfl⟩
-  exact strongSolution_abp_le_of_forall_sphere_le hr hp huc ha hell hsymm hf hu
+  exact le_add_div_mul_eLpNorm_negPart_of_forall_sphere_le hr hp huc ha hell hsymm hf hu
     (fun y hy ↦ (le_max_left (u y) 0).trans (le_csSup hb (mem_image_of_mem _ hy))) hx
 
 /-- A continuous boundary-zero local strong solution of the homogeneous equation vanishes on
 the ball. The local Sobolev exponent can be any exponent at least the dimension. -/
-theorem eqOn_zero_ball_of_eqOn_zero_sphere
+theorem eqOn_zero_of_sum_mul_iteratedGradient_eq_zero_of_eqOn_zero_sphere
     {z : E} {r lam Lam : ℝ} (hr : 0 < r)
     {u : E → ℝ} {a : E → Matrix ι ι ℝ} {p : ℝ≥0∞} [Fact (1 ≤ p)]
     (hp : (Fintype.card ι : ℝ≥0∞) ≤ p)
@@ -218,8 +218,7 @@ theorem eqOn_zero_ball_of_eqOn_zero_sphere
         obtain ⟨V, v, hKV, hVB, hv, hvEq⟩ := hu K hKB hK
         refine ⟨V, -v, hKV, hVB, (Wkp.value_neg_ae 2 v).trans (hv.neg), ?_⟩
         filter_upwards [hvEq, Wkp.iteratedGradient_neg_ae 1 v] with y heq hH
-        simp only [Pi.zero_apply, hH, Pi.neg_apply, neg_apply, WithLp.ofLp_neg,
-          mul_neg, Finset.sum_neg_distrib, heq, neg_zero, le_refl])
+        simp [hH, heq])
       (fun y hy ↦ by simp [hboundary hy]) hx
     simpa using h
   exact fun x hx ↦ le_antisymm (hsup hx) (neg_nonpos.mp (hinf hx))
