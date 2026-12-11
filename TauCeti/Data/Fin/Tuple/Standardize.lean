@@ -1,0 +1,89 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Data.Fin.Tuple.Sort
+
+/-!
+# The standardization of a word
+
+The standardization `Tuple.standardize i` of a word `i : Fin n → α` over a linearly ordered
+alphabet is the permutation of `Fin n` that sends a position `x` to the rank of the pair
+`(i x, x)` in the lexicographic order: the letters are replaced by their ranks, and equal letters
+are ranked from left to right. It is the inverse of Mathlib's stable sort `Tuple.sort i`.
+
+## Main definitions
+
+* `Tuple.standardize`: the standardization of a word.
+
+## Main statements
+
+* `Tuple.standardize_lt_standardize_iff`: `standardize i x < standardize i y` exactly when
+  `(i x, x) < (i y, y)` in the lexicographic order.
+* `Tuple.standardize_eq_iff`: a permutation `w` is the standardization of `i` exactly when
+  `w x < w y` implies `(i x, x) < (i y, y)`.
+* `Tuple.standardize_comp_of_strictMono`: the standardization depends only on the order of the
+  letters.
+* `Tuple.standardize_mul_standardize`: the product of the standardizations of `i` and `j` is the
+  standardization of the word `x ↦ (i (standardize j x), j x)` in the lexicographic order.
+
+## References
+
+* R. P. Stanley, *Generalized riffle shuffles and quasisymmetric functions*, Annals of
+  Combinatorics 5 (2001), 479-491.
+-/
+
+public section
+
+namespace Tuple
+
+variable {n : ℕ} {α β : Type*} [LinearOrder α] [LinearOrder β]
+
+/-- The standardization of a word `i : Fin n → α`: the permutation that sends a position `x` to
+the rank of `(i x, x)` in the lexicographic order, so that equal letters are ranked from left to
+right. It is the inverse of the stable sort `Tuple.sort i`. -/
+def standardize (i : Fin n → α) : Equiv.Perm (Fin n) :=
+  (sort i)⁻¹
+
+theorem standardize_def (i : Fin n → α) : standardize i = (sort i)⁻¹ := (rfl)
+
+/-- The standardization of `i` compares two positions `x` and `y` as the lexicographic order
+compares `(i x, x)` and `(i y, y)`. -/
+theorem standardize_lt_standardize_iff (i : Fin n → α) (x y : Fin n) :
+    standardize i x < standardize i y ↔ toLex (i x, x) < toLex (i y, y) := by
+  -- `graphEquiv₁ i r` is the pair `toLex (i r, r)` of the graph of `i`.
+  have h : StrictMono fun r ↦ toLex (i (sort i r), sort i r) :=
+    fun r s hrs ↦ Subtype.coe_lt_coe.2 (eq_sort_iff'.1 rfl hrs)
+  simpa [standardize_def] using (h.lt_iff_lt (a := (sort i)⁻¹ x) (b := (sort i)⁻¹ y)).symm
+
+/-- A permutation `w` is the standardization of `i` exactly when `w x < w y` implies
+`(i x, x) < (i y, y)` in the lexicographic order. -/
+theorem standardize_eq_iff {i : Fin n → α} {w : Equiv.Perm (Fin n)} :
+    standardize i = w ↔ ∀ x y, w x < w y → toLex (i x, x) < toLex (i y, y) := by
+  refine ⟨fun h x y hxy ↦ (standardize_lt_standardize_iff i x y).1 (h ▸ hxy), fun h ↦ ?_⟩
+  rw [standardize_def, inv_eq_iff_eq_inv, eq_comm, eq_sort_iff']
+  intro r s hrs
+  -- `graphEquiv₁ i x` is the pair `toLex (i x, x)` of the graph of `i`.
+  exact Subtype.coe_lt_coe.1 (h (w⁻¹ r) (w⁻¹ s) (by simpa using hrs))
+
+/-- The standardization of a word depends only on the order of its letters. -/
+theorem standardize_comp_of_strictMono {f : α → β} (hf : StrictMono f) (i : Fin n → α) :
+    standardize (f ∘ i) = standardize i :=
+  standardize_eq_iff.2 fun x y hxy ↦ by
+    rw [standardize_lt_standardize_iff] at hxy
+    simpa only [Prod.Lex.toLex_lt_toLex, Function.comp_apply, hf.lt_iff_lt,
+      hf.injective.eq_iff] using hxy
+
+/-- The product of the standardizations of two words `i` and `j` is the standardization of the
+word `x ↦ (i (standardize j x), j x)` on the alphabet `α × β` with the lexicographic order. -/
+theorem standardize_mul_standardize (i : Fin n → α) (j : Fin n → β) :
+    standardize i * standardize j = standardize fun x ↦ toLex (i (standardize j x), j x) := by
+  refine (standardize_eq_iff.2 fun x y hxy ↦ ?_).symm
+  simp only [Equiv.Perm.mul_apply, standardize_lt_standardize_iff, Prod.Lex.toLex_lt_toLex,
+    toLex_inj, Prod.mk.injEq] at hxy ⊢
+  tauto
+
+end Tuple

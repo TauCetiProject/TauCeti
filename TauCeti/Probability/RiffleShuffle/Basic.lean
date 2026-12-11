@@ -1,0 +1,114 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.MeasureTheory.Group.Convolution
+public import Mathlib.Probability.Distributions.Uniform
+public import TauCeti.Data.Fin.Tuple.Standardize
+import TauCeti.Data.Fin.ProdLex
+import TauCeti.Probability.Distributions.Uniform.Finite.Basic
+import TauCeti.Probability.Distributions.Uniform.Finite.Prod
+
+/-!
+# Riffle shuffles
+
+The `q`-shuffle `riffleShuffle q n` of a deck of `n` cards is the law of the standardization
+`Tuple.standardize i` of a uniformly random word `i : Fin n → Fin q`. For `q = 2` it is the
+model of Gilbert, Shannon and Reeds, and for general `q` the `q`-shuffle of Bayer and Diaconis.
+For `q = 0` and `n ≥ 1` there is no word, and `riffleShuffle 0 n` is the zero measure.
+
+The permutations `Equiv.Perm (Fin n)` carry a measurable structure given by instance arguments.
+
+## Main definitions
+
+* `TauCeti.Probability.riffleShuffle`: the law of the `q`-shuffle of `n` cards.
+
+## Main statements
+
+* `TauCeti.Probability.riffleShuffle_mconv`: the convolution of the `a`-shuffle and the
+  `b`-shuffle is the `a * b`-shuffle, for all `a` and `b`.
+
+## References
+
+* R. P. Stanley, *Generalized riffle shuffles and quasisymmetric functions*, Annals of
+  Combinatorics 5 (2001), 479-491.
+* J. Fulman, *The combinatorics of biased riffle shuffles*, Combinatorica 18 (1998), 173-184.
+-/
+
+public section
+
+noncomputable section
+
+open MeasureTheory ProbabilityTheory Tuple
+open scoped Finset
+
+namespace TauCeti.Probability
+
+/-- The `q`-shuffle of `n` cards: the law of the standardization of a uniformly random word of
+length `n` on the alphabet `Fin q`. -/
+def riffleShuffle (q n : ℕ) [MeasurableSpace (Equiv.Perm (Fin n))] :
+    Measure (Equiv.Perm (Fin n)) :=
+  (Measure.uniformOfFinset (Finset.univ : Finset (Fin n → Fin q))).map standardize
+
+variable {n : ℕ}
+
+theorem riffleShuffle_def (q n : ℕ) [MeasurableSpace (Equiv.Perm (Fin n))] :
+    riffleShuffle q n =
+      (Measure.uniformOfFinset (Finset.univ : Finset (Fin n → Fin q))).map standardize :=
+  (rfl)
+
+/-- The `q`-shuffle is the image of the uniform law `uniformOn univ` on the words under
+standardization. -/
+theorem riffleShuffle_eq_map_uniformOn (q n : ℕ) [MeasurableSpace (Equiv.Perm (Fin n))] :
+    riffleShuffle q n = (uniformOn (Set.univ : Set (Fin n → Fin q))).map standardize := by
+  rw [riffleShuffle_def, ← Finset.coe_univ, Finset.uniformOn_coe_finset_eq_uniformOfFinset]
+
+open scoped Classical in
+/-- The `q`-shuffle gives a measurable set `s` of permutations the mass
+`#{i | standardize i ∈ s} / q ^ n`. -/
+theorem riffleShuffle_apply [MeasurableSpace (Equiv.Perm (Fin n))] (q : ℕ)
+    {s : Set (Equiv.Perm (Fin n))} (hs : MeasurableSet s) :
+    riffleShuffle q n s = #{i : Fin n → Fin q | standardize i ∈ s} / (q : ENNReal) ^ n := by
+  rw [riffleShuffle_def, Measure.map_apply .of_discrete hs, Measure.uniformOfFinset_apply]
+  simp
+
+/-- The bijection between pairs of words on `Fin a` and `Fin b` and words on `Fin (a * b)` that
+sends `(i, j)` to the word `x ↦ (i (standardize j x), j x)`, read in `Fin (a * b)` through
+`finProdFinEquiv`. -/
+private def wordsProdEquiv (a b n : ℕ) :
+    (Fin n → Fin a) × (Fin n → Fin b) ≃ (Fin n → Fin (a * b)) where
+  toFun p x := finProdFinEquiv (p.1 (standardize p.2 x), p.2 x)
+  invFun m :=
+    let j : Fin n → Fin b := fun x ↦ (finProdFinEquiv.symm (m x)).2
+    (fun y ↦ (finProdFinEquiv.symm (m ((standardize j).symm y))).1, j)
+  left_inv p := by simp
+  right_inv m := funext fun x ↦ by
+    simp only [Equiv.symm_apply_apply, Prod.mk.eta, Equiv.apply_symm_apply]
+
+/-- The standardization of the word `wordsProdEquiv a b n (i, j)` is the product of the
+standardizations of `i` and `j`. -/
+private theorem standardize_wordsProdEquiv (a b : ℕ) (p : (Fin n → Fin a) × (Fin n → Fin b)) :
+    standardize (wordsProdEquiv a b n p) = standardize p.1 * standardize p.2 := by
+  rw [standardize_mul_standardize,
+    ← standardize_comp_of_strictMono strictMono_finProdFinEquiv_ofLex]
+  -- Both words are `x ↦ finProdFinEquiv (p.1 (standardize p.2 x), p.2 x)`, since
+  -- `ofLex (toLex z) = z` holds by definition.
+  rfl
+
+/-- **Shuffles compose by multiplying the number of piles.** The convolution of the `a`-shuffle
+and the `b`-shuffle is the `a * b`-shuffle. -/
+theorem riffleShuffle_mconv [MeasurableSpace (Equiv.Perm (Fin n))]
+    [MeasurableSingletonClass (Equiv.Perm (Fin n))] (a b : ℕ) :
+    riffleShuffle a n ∗ₘ riffleShuffle b n = riffleShuffle (a * b) n := by
+  have hcomp : (fun p : Equiv.Perm (Fin n) × Equiv.Perm (Fin n) ↦ p.1 * p.2) ∘
+      Prod.map standardize standardize = standardize ∘ wordsProdEquiv a b n :=
+    funext fun p ↦ (standardize_wordsProdEquiv a b p).symm
+  rw [riffleShuffle_eq_map_uniformOn, riffleShuffle_eq_map_uniformOn,
+    riffleShuffle_eq_map_uniformOn, Measure.mconv, Measure.map_prod_map _ _ .of_discrete
+      .of_discrete, Measure.map_map .of_discrete .of_discrete, ← uniformOn_univ_prod, hcomp,
+    ← Measure.map_map .of_discrete .of_discrete, Equiv.map_uniformOn_univ]
+
+end TauCeti.Probability
