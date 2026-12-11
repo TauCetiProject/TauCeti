@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.MetricSpace.IsometricSMul
+public import TauCeti.Topology.MetricSpace.Bounded
 public import TauCeti.Topology.MetricSpace.CATZero
 public import TauCeti.Topology.MetricSpace.Length.Minimizer
 
@@ -55,19 +56,6 @@ variable {X : Type*} [PseudoMetricSpace X] {S : Set X}
 
 namespace TauCeti
 
-/-- The distances from a point to the points of a bounded set are bounded above. -/
-private theorem bddAbove_range_dist (hS : IsBounded S) (x : X) :
-    BddAbove (range fun a : S ↦ dist x a) := by
-  obtain ⟨r, hr⟩ := hS.subset_closedBall x
-  exact ⟨r, by rintro _ ⟨a, rfl⟩; exact Metric.mem_closedBall'.1 (hr a.property)⟩
-
-/-- The circumradius of a nonempty bounded set is `1`-Lipschitz. -/
-private theorem lipschitzWith_iSup_dist (hne : S.Nonempty) (hS : IsBounded S) :
-    LipschitzWith 1 fun x : X ↦ ⨆ a : S, dist x a := by
-  have := hne.to_subtype
-  refine LipschitzWith.of_le_add fun x y ↦ ciSup_le fun a ↦ ?_
-  linarith [dist_triangle x y a, le_ciSup (bddAbove_range_dist hS y) a]
-
 /-- In a CAT(0) space the square of the circumradius of a nonempty bounded set is midpoint
 `1`-strongly convex: this is the CN inequality, taken at each point of the set. -/
 private theorem iSup_dist_sq_le_of_dist_eq_half [IsCATZeroSpace X] (hne : S.Nonempty)
@@ -82,8 +70,8 @@ private theorem iSup_dist_sq_le_of_dist_eq_half [IsCATZeroSpace X] (hne : S.None
   have ha : ∀ a : S, dist m a ^ 2 ≤ R := fun a ↦ by
     have hcn := IsCATZeroSpace.dist_sq_le_of_dist_eq_half h₁ h₂ (a : X)
     rw [dist_comm (a : X) m, dist_comm (a : X) q, dist_comm (a : X) q'] at hcn
-    have hq := pow_le_pow_left₀ dist_nonneg (le_ciSup (bddAbove_range_dist hS q) a) 2
-    have hq' := pow_le_pow_left₀ dist_nonneg (le_ciSup (bddAbove_range_dist hS q') a) 2
+    have hq := pow_le_pow_left₀ dist_nonneg (le_ciSup (hS.bddAbove_range_dist q) a) 2
+    have hq' := pow_le_pow_left₀ dist_nonneg (le_ciSup (hS.bddAbove_range_dist q') a) 2
     rw [hRdef]
     linarith
   have hR : 0 ≤ R := (sq_nonneg _).trans (ha (Classical.arbitrary S))
@@ -128,7 +116,7 @@ namespace TauCeti
 `x ↦ ⨆ a : S, dist x a` of a nonempty bounded set `S` attains its minimum. -/
 theorem exists_circumcenter [IsCATZeroSpace X] [CompleteSpace X] (hne : S.Nonempty)
     (hS : IsBounded S) : ∃ c, IsMinOn (fun x : X ↦ ⨆ a : S, dist x a) univ c := by
-  have hcont := (lipschitzWith_iSup_dist hne hS).continuous
+  have hcont := (hS.lipschitzWith_iSup_dist hne).continuous
   obtain ⟨c, -, hc⟩ := exists_isMinOn_of_midpoint (G := fun x : X ↦ (⨆ a : S, dist x a) ^ 2)
     isComplete_univ ⟨hne.some, mem_univ _⟩ isGeodesicallyConvexSet_univ
     ((hcont.pow 2).lowerSemicontinuous.lowerSemicontinuousOn univ) one_pos
@@ -161,7 +149,7 @@ theorem IsMinOn.smul_eq_of_forall_smul_mem {X : Type*} [MetricSpace X] [IsCATZer
   calc dist (g • c) a = dist c (g⁻¹ • (a : X)) := by
         rw [← dist_smul g⁻¹, inv_smul_smul]
     _ ≤ ⨆ a : S, dist c a :=
-        le_ciSup (TauCeti.bddAbove_range_dist hS c) ⟨_, hGS g⁻¹ a a.property⟩
+        le_ciSup (hS.bddAbove_range_dist c) ⟨_, hGS g⁻¹ a a.property⟩
 
 namespace TauCeti
 
