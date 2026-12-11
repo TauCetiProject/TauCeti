@@ -15,34 +15,30 @@ import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.MostFrobenii.Charact
 
 Let `F` be a field and `K` a normed field. Suppose two continuous representations `ρ₀` and `ρ₁` of
 `G_F = Field.absoluteGaloisGroup F` are attached (`TauCeti.ContinuousRep.IsAttached`) to
-`w ↦ P w * ∏ l, (X - C (cᵢ l w))` where, along `mostFrobenii F`, `P w` is monic of degree `n` and
-`cᵢ l w` agrees with the value of a continuous character `ψᵢ l : G_F →* Kˣ` at `y.frob`.
+`w ↦ P w * ∏ l, (X - C (cᵢ l w))` where, along `mostFrobenii F`, `P w` is monic and `cᵢ l w`
+agrees with the value of a continuous character `ψᵢ l : G_F →* Kˣ` at `y.frob`.
 
-* `TauCeti.ContinuousRep.IsAttached.eventually_coeff_norm_sub_mul_prod_le` converts attachment to
-  `w ↦ P w * ∏ l, (X - C (c l w))` together with `c l y.place = ψ l y.frob` along `mostFrobenii F`
-  into coefficientwise approximation of `(ρ y.frob).charpoly` by
-  `P y.place * ∏ l, (X - C (ψ l y.frob))`.
-* `TauCeti.ContinuousRep.IsAttached.tendsto_neg_nextCoeff_of_mul_prod` shows that
-  `-(P y.place).nextCoeff` converges along `mostFrobeniiAt F g` to `tr (ρ g) - ∑ l, ψ l g`.
+* `TauCeti.ContinuousRep.IsAttached.tendsto_neg_nextCoeff` shows that for an attached
+  representation `ρ` and an eventually monic polynomial system `P`, `-(P y.place).nextCoeff`
+  converges along `mostFrobeniiAt F g` to `tr (ρ g)`.
 * `TauCeti.ContinuousRep.IsAttached.trace_eq_sub_sum_of_mul_prod` deduces that any representation
   `r` attached to `P` has `tr (r g) = tr (ρ g) - ∑ l, ψ l g` for every `g` with
   `NeBot (mostFrobeniiAt F g)`.
 * `TauCeti.ContinuousRep.IsAttached.exists_subrepresentation_isAttached_of_mul_prod` packages
   `TauCeti.ContinuousRep.exists_subrepresentation_mostFrobenii_approx_of_mul_prod` into
   `IsAttached`: when `K` is characteristic zero and ultrametric and the character strings `ψ₀`,
-  `ψ₁` are disjoint, `ρ₀` has a semisimple `n`-dimensional subrepresentation attached to `P`.
+  `ψ₁` are disjoint, `ρ₀` has a semisimple subrepresentation of dimension
+  `Module.finrank K M - Fintype.card ι₀` attached to `P`.
 
 ## Main results
 
-* `TauCeti.ContinuousRep.IsAttached.eventually_coeff_norm_sub_mul_prod_le`: coefficientwise
-  approximation of `(ρ y.frob).charpoly` by `P y.place * ∏ l, (X - C (ψ l y.frob))`.
-* `TauCeti.ContinuousRep.IsAttached.tendsto_neg_nextCoeff_of_mul_prod`: convergence of
-  `-(P y.place).nextCoeff` to `tr (ρ g) - ∑ l, ψ l g` for an attached representation.
+* `TauCeti.ContinuousRep.IsAttached.tendsto_neg_nextCoeff`: convergence of
+  `-(P y.place).nextCoeff` to `tr (ρ g)` for an attached representation and eventually monic `P`.
 * `TauCeti.ContinuousRep.IsAttached.trace_eq_sub_sum_of_mul_prod`: trace identity
   `tr (r g) = tr (ρ g) - ∑ l, ψ l g` for any representation `r` attached to `P`.
 * `TauCeti.ContinuousRep.IsAttached.exists_subrepresentation_isAttached_of_mul_prod`: existence of
-  an `n`-dimensional subrepresentation of `ρ₀` attached to `P` when two attached representations
-  carry disjoint character strings.
+  a subrepresentation of `ρ₀` of dimension `Module.finrank K M - Fintype.card ι₀` attached to `P`
+  when two attached representations carry disjoint character strings.
 
 ## Provenance
 
@@ -65,16 +61,13 @@ open GaloisRep
 variable {F K M : Type*} [Field F] [NormedField K]
   [AddCommGroup M] [Module K M] [FiniteDimensional K M] [TopologicalSpace M]
 
-/-- If `ρ` is attached to `w ↦ P w * ∏ l, (X - C (c l w))` and `c l y.place = ψ l y.frob` along
-`mostFrobenii F`, then for every `η > 0` the coefficients of `(ρ y.frob).charpoly` eventually lie
-within `η` of those of `P y.place * ∏ l, (X - C (ψ l y.frob : K))`. -/
-theorem eventually_coeff_norm_sub_mul_prod_le {ι : Type*} [Fintype ι]
+private theorem eventually_coeff_norm_sub_mul_prod_le {ι : Type*} [Fintype ι]
     {ρ : ContinuousRep (Field.absoluteGaloisGroup F) K M}
     {P : HeightOneSpectrum (𝓞 F) → K[X]} {c : ι → HeightOneSpectrum (𝓞 F) → K}
     {ψ : ι → Field.absoluteGaloisGroup F →* Kˣ}
     (hρ : ρ.IsAttached (fun w ↦ P w * ∏ l : ι, (X - C (c l w))) id)
-    (hc : ∀ᶠ y : FrobeniusDatum F in mostFrobenii F, ∀ l : ι, c l y.place = (ψ l y.frob : K))
-    {η : ℝ} (hη : 0 < η) :
+    (hc : ∀ᶠ y : FrobeniusDatum F in mostFrobenii F,
+      ∀ l : ι, c l y.place = (ψ l y.frob : K)) {η : ℝ} (hη : 0 < η) :
     ∀ᶠ y : FrobeniusDatum F in mostFrobenii F, ∀ i : ℕ,
       ‖((ρ y.frob).charpoly - P y.place * ∏ l : ι, (X - C (ψ l y.frob : K))).coeff i‖ ≤ η := by
   obtain ⟨-, -, hρ_approx⟩ := isAttached_iff_supNorm_le.mp hρ
@@ -84,30 +77,59 @@ theorem eventually_coeff_norm_sub_mul_prod_le {ι : Type*} [Fintype ι]
   rw [← hprod]
   exact Polynomial.supNorm_le_iff.mp (hy y.frob rfl) i
 
-variable [IsModuleTopology K M]
-
-/-- If `ρ` is attached to `w ↦ P w * ∏ l, (X - C (c l w))` along `mostFrobenii F`, where
-eventually `P y.place` is monic of degree `n` and `c l y.place = ψ l y.frob` for continuous
-characters `ψ`, then `-(P y.place).nextCoeff` converges along `mostFrobeniiAt F g` to
-`LinearMap.trace K M (ρ g) - ∑ l, (ψ l g : K)`. -/
-theorem tendsto_neg_nextCoeff_of_mul_prod {ι : Type*} [Fintype ι]
+private theorem eventually_monic_and_natDegree_eq {ι : Type*} [Fintype ι]
     {ρ : ContinuousRep (Field.absoluteGaloisGroup F) K M}
     {P : HeightOneSpectrum (𝓞 F) → K[X]} {c : ι → HeightOneSpectrum (𝓞 F) → K}
-    {ψ : ι → Field.absoluteGaloisGroup F →* Kˣ} {n : ℕ}
     (hρ : ρ.IsAttached (fun w ↦ P w * ∏ l : ι, (X - C (c l w))) id)
-    (hψ : ∀ l, Continuous fun g ↦ (ψ l g : K))
-    (hP_monic : ∀ᶠ y : FrobeniusDatum F in mostFrobenii F,
-      (P y.place).Monic ∧ (P y.place).natDegree = n)
-    (hc : ∀ᶠ y : FrobeniusDatum F in mostFrobenii F, ∀ l : ι, c l y.place = (ψ l y.frob : K))
+    (hP_monic : ∀ᶠ y : FrobeniusDatum F in mostFrobenii F, (P y.place).Monic) :
+    ∀ᶠ y : FrobeniusDatum F in mostFrobenii F,
+      (P y.place).Monic ∧ (P y.place).natDegree = Module.finrank K M - Fintype.card ι := by
+  obtain ⟨-, -, hρ_approx⟩ := isAttached_iff_supNorm_le.mp hρ
+  filter_upwards [hP_monic, hρ_approx (1 / 2) (by norm_num)] with y hmon hy
+  refine ⟨hmon, ?_⟩
+  have hR : (∏ l : ι, (X - C (c l y.place))).Monic := Polynomial.monic_prod_X_sub_C _ _
+  set Q := P y.place * ∏ l : ι, (X - C (c l y.place))
+  have hQmon : Q.Monic := hmon.mul hR
+  have hQdeg : Q.natDegree = (P y.place).natDegree + Fintype.card ι := by
+    rw [hmon.natDegree_mul hR, Polynomial.natDegree_finsetProd_X_sub_C_eq_card]
+    simp
+  have heq : (ρ y.frob).charpoly.natDegree = Q.natDegree := by
+    by_contra hne
+    rcases lt_or_gt_of_ne hne with hlt | hgt
+    · have h := Polynomial.supNorm_le_iff.mp (hy y.frob rfl) Q.natDegree
+      simp [Polynomial.coeff_eq_zero_of_natDegree_lt hlt, hQmon.coeff_natDegree] at h
+      linarith
+    · have h := Polynomial.supNorm_le_iff.mp (hy y.frob rfl) (ρ y.frob).charpoly.natDegree
+      simp [Polynomial.coeff_eq_zero_of_natDegree_lt hgt,
+        (ρ y.frob).charpoly_monic.coeff_natDegree] at h
+      linarith
+  rw [LinearMap.charpoly_natDegree, hQdeg] at heq
+  omega
+
+variable [IsModuleTopology K M]
+
+/-- If `ρ` is attached to an eventually monic polynomial system `P` along `mostFrobenii F`, then
+`-(P y.place).nextCoeff` converges along `mostFrobeniiAt F g` to `LinearMap.trace K M (ρ g)`. -/
+theorem tendsto_neg_nextCoeff
+    {ρ : ContinuousRep (Field.absoluteGaloisGroup F) K M}
+    {P : HeightOneSpectrum (𝓞 F) → K[X]}
+    (hρ : ρ.IsAttached P id)
+    (hP_monic : ∀ᶠ y : FrobeniusDatum F in mostFrobenii F, (P y.place).Monic)
     (g : Field.absoluteGaloisGroup F) :
     Tendsto (fun y : FrobeniusDatum F ↦ -(P y.place).nextCoeff) (mostFrobeniiAt F g)
-      (𝓝 (LinearMap.trace K M (ρ g) - ∑ l : ι, (ψ l g : K))) :=
-  tendsto_neg_nextCoeff_of_mostFrobenii_approx ρ hψ hP_monic
-    (fun _ hη ↦ hρ.eventually_coeff_norm_sub_mul_prod_le hc hη) g
+      (𝓝 (LinearMap.trace K M (ρ g))) := by
+  have hρ' : ρ.IsAttached (fun w ↦ P w * ∏ l : Empty, (X - C (Empty.elim l))) id := by
+    simpa only [Finset.univ_eq_empty, Finset.prod_empty, mul_one] using hρ
+  have hlim := tendsto_neg_nextCoeff_of_mostFrobenii_approx ρ
+    (ψ := fun l : Empty ↦ Empty.elim l) (fun l ↦ Empty.elim l)
+    (hρ'.eventually_monic_and_natDegree_eq hP_monic)
+    (fun _ hη ↦ hρ'.eventually_coeff_norm_sub_mul_prod_le
+      (Eventually.of_forall fun _ l ↦ Empty.elim l) hη) g
+  simpa only [Finset.univ_eq_empty, Finset.sum_empty, sub_zero] using hlim
 
 /-- If `r` is attached to `P` and `ρ` is attached to `w ↦ P w * ∏ l, (X - C (c l w))`, where along
-`mostFrobenii F` the polynomial `P y.place` is monic of degree `n` and `c l y.place = ψ l y.frob`
-for continuous characters `ψ`, then `tr (r g) = tr (ρ g) - ∑ l, ψ l g` at every `g` with
+`mostFrobenii F` the polynomial `P y.place` is monic and `c l y.place = ψ l y.frob` for continuous
+characters `ψ`, then `tr (r g) = tr (ρ g) - ∑ l, ψ l g` at every `g` with
 `NeBot (mostFrobeniiAt F g)`. -/
 theorem trace_eq_sub_sum_of_mul_prod {N ι : Type*}
     [AddCommGroup N] [Module K N] [FiniteDimensional K N] [TopologicalSpace N]
@@ -115,28 +137,24 @@ theorem trace_eq_sub_sum_of_mul_prod {N ι : Type*}
     {r : ContinuousRep (Field.absoluteGaloisGroup F) K N}
     {ρ : ContinuousRep (Field.absoluteGaloisGroup F) K M}
     {P : HeightOneSpectrum (𝓞 F) → K[X]} {c : ι → HeightOneSpectrum (𝓞 F) → K}
-    {ψ : ι → Field.absoluteGaloisGroup F →* Kˣ} {n : ℕ}
+    {ψ : ι → Field.absoluteGaloisGroup F →* Kˣ}
     (hr : r.IsAttached P id)
     (hρ : ρ.IsAttached (fun w ↦ P w * ∏ l : ι, (X - C (c l w))) id)
     (hψ : ∀ l, Continuous fun g ↦ (ψ l g : K))
-    (hP_monic : ∀ᶠ y : FrobeniusDatum F in mostFrobenii F,
-      (P y.place).Monic ∧ (P y.place).natDegree = n)
+    (hP_monic : ∀ᶠ y : FrobeniusDatum F in mostFrobenii F, (P y.place).Monic)
     (hc : ∀ᶠ y : FrobeniusDatum F in mostFrobenii F, ∀ l : ι, c l y.place = (ψ l y.frob : K))
     (g : Field.absoluteGaloisGroup F) [NeBot (mostFrobeniiAt F g)] :
-    LinearMap.trace K N (r g) = LinearMap.trace K M (ρ g) - ∑ l : ι, (ψ l g : K) := by
-  have hr' : r.IsAttached (fun w ↦ P w * ∏ l : Empty, (X - C (Empty.elim l))) id := by
-    simpa only [Finset.univ_eq_empty, Finset.prod_empty, mul_one] using hr
-  have hlim_r := hr'.tendsto_neg_nextCoeff_of_mul_prod
-    (ψ := fun l : Empty ↦ Empty.elim l) (fun l ↦ Empty.elim l) hP_monic
-    (Eventually.of_forall fun _ l ↦ Empty.elim l) g
-  simp only [Finset.univ_eq_empty, Finset.sum_empty, sub_zero] at hlim_r
-  exact tendsto_nhds_unique hlim_r (hρ.tendsto_neg_nextCoeff_of_mul_prod hψ hP_monic hc g)
+    LinearMap.trace K N (r g) = LinearMap.trace K M (ρ g) - ∑ l : ι, (ψ l g : K) :=
+  tendsto_nhds_unique (hr.tendsto_neg_nextCoeff hP_monic g) <|
+    tendsto_neg_nextCoeff_of_mostFrobenii_approx ρ hψ
+      (hρ.eventually_monic_and_natDegree_eq hP_monic)
+      (fun _ hη ↦ hρ.eventually_coeff_norm_sub_mul_prod_le hc hη) g
 
 /-- **Cancelling disjoint character strings from attached representations.** If `ρ₀` and `ρ₁` are
 attached to `w ↦ P w * ∏ l, (X - C (cᵢ l w))` over a characteristic-zero ultrametric normed field
-`K`, where along `mostFrobenii F` the polynomial `P y.place` is monic of degree `n` and
+`K`, where along `mostFrobenii F` the polynomial `P y.place` is monic and
 `cᵢ l y.place = ψᵢ l y.frob` for disjoint strings of continuous characters `ψ₀`, `ψ₁`, then `ρ₀`
-has an `n`-dimensional subrepresentation attached to `P`. -/
+has a subrepresentation of dimension `Module.finrank K M - Fintype.card ι₀` attached to `P`. -/
 theorem exists_subrepresentation_isAttached_of_mul_prod {M₁ ι₀ ι₁ : Type*}
     [∀ g : Field.absoluteGaloisGroup F, NeBot (mostFrobeniiAt F g)]
     [CharZero K] [IsUltrametricDist K]
@@ -147,22 +165,22 @@ theorem exists_subrepresentation_isAttached_of_mul_prod {M₁ ι₀ ι₁ : Type
     {P : HeightOneSpectrum (𝓞 F) → K[X]}
     {c₀ : ι₀ → HeightOneSpectrum (𝓞 F) → K} {c₁ : ι₁ → HeightOneSpectrum (𝓞 F) → K}
     {ψ₀ : ι₀ → Field.absoluteGaloisGroup F →* Kˣ}
-    {ψ₁ : ι₁ → Field.absoluteGaloisGroup F →* Kˣ} {n : ℕ}
+    {ψ₁ : ι₁ → Field.absoluteGaloisGroup F →* Kˣ}
     (hρ₀ : ρ₀.IsAttached (fun w ↦ P w * ∏ l : ι₀, (X - C (c₀ l w))) id)
     (hρ₁ : ρ₁.IsAttached (fun w ↦ P w * ∏ l : ι₁, (X - C (c₁ l w))) id)
     (hψ₀ : ∀ l, Continuous fun g ↦ (ψ₀ l g : K))
     (hψ₁ : ∀ l, Continuous fun g ↦ (ψ₁ l g : K))
     (hne : ∀ l₀ l₁, ψ₀ l₀ ≠ ψ₁ l₁)
-    (hP_monic : ∀ᶠ y : FrobeniusDatum F in mostFrobenii F,
-      (P y.place).Monic ∧ (P y.place).natDegree = n)
+    (hP_monic : ∀ᶠ y : FrobeniusDatum F in mostFrobenii F, (P y.place).Monic)
     (hc₀ : ∀ᶠ y : FrobeniusDatum F in mostFrobenii F, ∀ l : ι₀, c₀ l y.place = (ψ₀ l y.frob : K))
     (hc₁ : ∀ᶠ y : FrobeniusDatum F in mostFrobenii F, ∀ l : ι₁, c₁ l y.place = (ψ₁ l y.frob : K)) :
     ∃ σ : Subrepresentation ρ₀.toRepresentation,
-      Module.finrank K σ.toSubmodule = n ∧
+      Module.finrank K σ.toSubmodule = Module.finrank K M - Fintype.card ι₀ ∧
       (ρ₀.subrepresentation σ.toSubmodule σ.apply_mem_toSubmodule).IsAttached P id := by
   have : ρ₀.toRepresentation.IsSemisimpleRepresentation := hρ₀.isSemisimple
   obtain ⟨σ, hσ_ss, hσ_dim, -, hσ_approx⟩ :=
-    exists_subrepresentation_mostFrobenii_approx_of_mul_prod ρ₀ ρ₁ hψ₀ hψ₁ hne hP_monic
+    exists_subrepresentation_mostFrobenii_approx_of_mul_prod ρ₀ ρ₁ hψ₀ hψ₁ hne
+      (hρ₀.eventually_monic_and_natDegree_eq hP_monic)
       (fun _ hη ↦ hρ₀.eventually_coeff_norm_sub_mul_prod_le hc₀ hη)
       (fun _ hη ↦ hρ₁.eventually_coeff_norm_sub_mul_prod_le hc₁ hη)
   refine ⟨σ, hσ_dim, isAttached_iff_supNorm_le.mpr ⟨?_, IsOpenMap.id, fun η hη ↦ ?_⟩⟩
