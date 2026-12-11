@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.HodgeStar.Contraction
 public import TauCeti.Geometry.Symplectic.Complex.Complexification
+public import TauCeti.Geometry.Symplectic.Complex.HermitianForm
 public import TauCeti.LinearAlgebra.BilinearForm.Complexification
 public import TauCeti.LinearAlgebra.ExteriorPower.AlmostComplexType
 import TauCeti.Analysis.InnerProductSpace.Nondegenerate
@@ -423,39 +424,11 @@ namespace AlmostComplexStructure
 
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] (J : AlmostComplexStructure V)
 
-/-- For an orthogonal complex structure `J`, the `(1,0)`-part `v^(1,0) = (v - i J v) / 2` of a
-real vector has Gram norm `‖v^(1,0)‖² = ‖v‖² / 2`. -/
-theorem sesqComplexification_holomorphicPart_self (hJ : ∀ v w, ⟪J v, w⟫ = -⟪v, J w⟫) (v : V) :
-    LinearMap.BilinForm.sesqComplexification (innerₗ V) (J.holomorphicPart v)
-        (J.holomorphicPart v) =
-      ((‖v‖ ^ 2 / 2 : ℝ) : ℂ) := by
-  have hx : J.holomorphicPart v = (2 : ℂ)⁻¹ • ((1 : ℂ) ⊗ₜ v + Complex.I ⊗ₜ (-J v)) := by
-    rw [holomorphicPart_apply, TensorProduct.tmul_neg, TensorProduct.smul_tmul', smul_eq_mul,
-      mul_one, sub_eq_add_neg]
-  have hJJ : ⟪J v, J v⟫ = ⟪v, v⟫ := by rw [hJ, J.apply_apply, inner_neg_right, neg_neg]
-  rw [hx, LinearMap.map_smulₛₗ₂, map_smul,
-    LinearMap.BilinForm.sesqComplexification_one_tmul_add_I_tmul_self isSymm_innerₗ]
-  simp only [innerₗ_apply_apply, inner_neg_neg, hJJ, real_inner_self_eq_norm_sq, smul_eq_mul,
-    map_inv₀, map_ofNat]
-  push_cast
-  ring
-
-/-- For an orthogonal complex structure `J`, the `(0,1)`-part `v^(0,1) = (v + i J v) / 2` of a
-real vector has Gram norm `‖v^(0,1)‖² = ‖v‖² / 2`. -/
-theorem sesqComplexification_antiholomorphicPart_self (hJ : ∀ v w, ⟪J v, w⟫ = -⟪v, J w⟫)
-    (v : V) :
-    LinearMap.BilinForm.sesqComplexification (innerₗ V) (J.antiholomorphicPart v)
-        (J.antiholomorphicPart v) =
-      ((‖v‖ ^ 2 / 2 : ℝ) : ℂ) := by
-  have hx : J.antiholomorphicPart v = (2 : ℂ)⁻¹ • ((1 : ℂ) ⊗ₜ v + Complex.I ⊗ₜ J v) := by
-    rw [antiholomorphicPart_apply, TensorProduct.smul_tmul', smul_eq_mul, mul_one]
-  have hJJ : ⟪J v, J v⟫ = ⟪v, v⟫ := by rw [hJ, J.apply_apply, inner_neg_right, neg_neg]
-  rw [hx, LinearMap.map_smulₛₗ₂, map_smul,
-    LinearMap.BilinForm.sesqComplexification_one_tmul_add_I_tmul_self isSymm_innerₗ]
-  simp only [innerₗ_apply_apply, hJJ, real_inner_self_eq_norm_sq, smul_eq_mul, map_inv₀,
-    map_ofNat]
-  push_cast
-  ring
+/-- An orthogonal complex structure, written as a skew-adjoint one, preserves the inner product:
+the `J`-invariance hypothesis of the Gram norms of `v^(1,0)` and `v^(0,1)`. -/
+private theorem innerₗ_apply_apply_of_skew (hJ : ∀ v w, ⟪J v, w⟫ = -⟪v, J w⟫) (v w : V) :
+    innerₗ V (J v) (J w) = innerₗ V v w := by
+  rw [innerₗ_apply_apply, innerₗ_apply_apply, hJ, J.apply_apply, inner_neg_right, neg_neg]
 
 /-- **The symbol of the Dolbeault Laplacian.** For an orthogonal complex structure `J` and a real
 vector `v`, exterior multiplication and contraction by the `(1,0)`-part `v^(1,0)` anticommute to
@@ -469,7 +442,11 @@ theorem complexWedgeLeft_comp_complexContraction_add_holomorphicPart
           complexWedgeLeft (n + 1) (J.holomorphicPart v) =
       ((‖v‖ ^ 2 / 2 : ℝ) : ℂ) • LinearMap.id := by
   rw [complexWedgeLeft_comp_complexContraction_add,
-    J.sesqComplexification_holomorphicPart_self hJ]
+    J.sesqComplexification_holomorphicPart_self isSymm_innerₗ (innerₗ_apply_apply_of_skew J hJ),
+    innerₗ_apply_apply, real_inner_self_eq_norm_sq]
+  congr 1
+  push_cast
+  ring
 
 /-- **The symbol of the Dolbeault Laplacian on scalars**: for an orthogonal complex structure `J`
 and a real vector `v`, `i_{v^(1,0)} e_{v^(1,0)} = ‖v‖² / 2` on complexified `0`-vectors. -/
@@ -478,7 +455,11 @@ theorem complexContraction_comp_complexWedgeLeft_zero_holomorphicPart
     complexContraction 0 (J.holomorphicPart v) ∘ₗ complexWedgeLeft 0 (J.holomorphicPart v) =
       ((‖v‖ ^ 2 / 2 : ℝ) : ℂ) • LinearMap.id := by
   rw [complexContraction_comp_complexWedgeLeft_zero,
-    J.sesqComplexification_holomorphicPart_self hJ]
+    J.sesqComplexification_holomorphicPart_self isSymm_innerₗ (innerₗ_apply_apply_of_skew J hJ),
+    innerₗ_apply_apply, real_inner_self_eq_norm_sq]
+  congr 1
+  push_cast
+  ring
 
 /-- **The symbol of the conjugate Dolbeault Laplacian.** For an orthogonal complex structure `J`
 and a real vector `v`, exterior multiplication and contraction by the `(0,1)`-part `v^(0,1)`
@@ -492,7 +473,11 @@ theorem complexWedgeLeft_comp_complexContraction_add_antiholomorphicPart
           complexWedgeLeft (n + 1) (J.antiholomorphicPart v) =
       ((‖v‖ ^ 2 / 2 : ℝ) : ℂ) • LinearMap.id := by
   rw [complexWedgeLeft_comp_complexContraction_add,
-    J.sesqComplexification_antiholomorphicPart_self hJ]
+    J.sesqComplexification_antiholomorphicPart_self isSymm_innerₗ (innerₗ_apply_apply_of_skew J hJ),
+    innerₗ_apply_apply, real_inner_self_eq_norm_sq]
+  congr 1
+  push_cast
+  ring
 
 /-- **The symbol of the conjugate Dolbeault Laplacian on scalars**: for an orthogonal complex
 structure `J` and a real vector `v`, `i_{v^(0,1)} e_{v^(0,1)} = ‖v‖² / 2` on complexified
@@ -503,7 +488,11 @@ theorem complexContraction_comp_complexWedgeLeft_zero_antiholomorphicPart
         complexWedgeLeft 0 (J.antiholomorphicPart v) =
       ((‖v‖ ^ 2 / 2 : ℝ) : ℂ) • LinearMap.id := by
   rw [complexContraction_comp_complexWedgeLeft_zero,
-    J.sesqComplexification_antiholomorphicPart_self hJ]
+    J.sesqComplexification_antiholomorphicPart_self isSymm_innerₗ (innerₗ_apply_apply_of_skew J hJ),
+    innerₗ_apply_apply, real_inner_self_eq_norm_sq]
+  congr 1
+  push_cast
+  ring
 
 end AlmostComplexStructure
 
