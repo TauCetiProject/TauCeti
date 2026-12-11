@@ -98,6 +98,17 @@ public section
 
 namespace Finset
 
+/-- An antidiagonal sum reduces to the term at `p` if the summand vanishes at every pair
+whose first coordinate differs from that of `p`. -/
+theorem sum_antidiagonal_eq_of_fst_ne {ι M : Type*} [Add ι] [IsLeftCancelAdd ι]
+    [HasAntidiagonal ι] [AddCommMonoid M] {d : ι} {p : ι × ι} {f : ι × ι → M}
+    (hp : p ∈ antidiagonal d) (h : ∀ q ∈ antidiagonal d, q.1 ≠ p.1 → f q = 0) :
+    ∑ q ∈ antidiagonal d, f q = f p := by
+  refine sum_eq_single_of_mem p hp fun q hq hne ↦ h q hq fun he ↦ hne (Prod.ext he ?_)
+  have hsum := mem_antidiagonal.mp hq
+  rw [he] at hsum
+  exact add_left_cancel (hsum.trans (mem_antidiagonal.mp hp).symm)
+
 /-- A product over weakly increasing pairs splits into the strictly increasing pairs and the
 diagonal. -/
 theorem prod_prod_Ici_eq_prod_prod_Ioi_mul_prod_diag

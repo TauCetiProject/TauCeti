@@ -221,6 +221,22 @@ theorem baseChangeTensorAlgEquiv_symm_comp_includeRight :
   rw [AlgHom.comp_apply, Algebra.TensorProduct.includeRight_apply, Algebra.TensorProduct.one_def]
   simp
 
+variable {K L A B} in
+/-- The inverse base-change distribution sends a pure tensor to the product of the
+base-changed inclusions of its factors. -/
+theorem _root_.Algebra.TensorProduct.map_includeLeft_mul_map_includeRight
+    (x : L ⊗[K] A) (y : L ⊗[K] B) :
+    Algebra.TensorProduct.map (.id L L) (Algebra.TensorProduct.includeLeft : A →ₐ[K] A ⊗[K] B) x *
+        Algebra.TensorProduct.map (.id L L) Algebra.TensorProduct.includeRight y =
+      (_root_.TensorProduct.AlgebraTensorModule.distribBaseChange K L A B).symm (x ⊗ₜ[L] y) := by
+  rw [← baseChangeTensorAlgEquiv_symm_comp_includeLeft,
+    ← baseChangeTensorAlgEquiv_symm_comp_includeRight, AlgHom.comp_apply, AlgHom.comp_apply,
+    AlgEquiv.coe_toAlgHom, ← map_mul]
+  simp only [Algebra.TensorProduct.includeLeft_apply, Algebra.TensorProduct.includeRight_apply,
+    Algebra.TensorProduct.tmul_mul_tmul, mul_one, one_mul]
+  rw [← AlgEquiv.coe_toLinearEquiv (baseChangeTensorAlgEquiv K L A B).symm,
+    AlgEquiv.toLinearEquiv_symm, baseChangeTensorAlgEquiv_toLinearEquiv]
+
 end Algebra.TensorProduct
 
 namespace Algebra
