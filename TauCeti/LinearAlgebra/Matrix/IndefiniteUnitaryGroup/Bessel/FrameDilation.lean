@@ -49,6 +49,13 @@ theorem besselFrameDilation_coe (d : Fin (r + 1) → Rˣ) :
   funext i
   rcases i with _ | ((_ | _) | _) <;> simp only [Sum.elim_inl, Sum.elim_inr, Units.val_one]
 
+/-- The frame dilation with all scales equal to one is the identity. -/
+@[simp] theorem besselFrameDilation_one :
+    besselFrameDilation (X := X) (fun _ : Fin (r + 1) ↦ (1 : Rˣ)) = 1 := by
+  rw [besselFrameDilation, ← map_one (diagGL (ι := BesselIndex r X) (k := R))]
+  congr 1
+  ext (i | (i | _) | i) <;> simp
+
 /-- Inverting the frame dilation inverts the scales at each frame vector. -/
 @[simp] theorem besselFrameDilation_inv (d : Fin (r + 1) → Rˣ) :
     (besselFrameDilation (X := X) d)⁻¹ = besselFrameDilation (fun a ↦ (d a)⁻¹) := by

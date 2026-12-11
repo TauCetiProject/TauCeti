@@ -110,22 +110,27 @@ private theorem exists_frameGram_eq_conjTranspose_mul
   let C : Matrix (BesselIndex r X) (BesselIndex r X) 𝕜 := ↑(y.val * D)
   let Y : Matrix (BesselIndex r X) (BesselIndex r X) 𝕜 := y.val
   let B : Matrix (BesselIndex r X) (BesselIndex r X) 𝕜 := D
+  have hCY : C = Y * B := Units.val_mul _ _
   have hy : star Y * J * Y = J := mem_unitaryGroupOf_iff.mp y.property
-  have hCJ : Cᴴ * J * C = Bᴴ * J * B :=
-    conjTranspose_mul_mul_mul_of_star_mul_mul_eq (A := J) (B := J) (x := Y) hy B B
+  have hCJ : Cᴴ * J * C = Bᴴ * J * B := by
+    rw [hCY]
+    exact conjTranspose_mul_mul_mul_of_star_mul_mul_eq (A := J) (B := J) (x := Y) hy B B
   have hC : Cᴴ * J * C = splitGram r
       (middleGram (κ := X) (star (d (Fin.last r) : 𝕜) * d (Fin.last r))) := by
     rw [hCJ]
     simpa only [mul_one] using besselFrameDilation_conjTranspose_mul_mul (X := X) d hd (1 : 𝕜)
   refine ⟨C.submatrix id besselFrame, (J * (C * g)).submatrix id besselFrame, ?_, ?_, ?_⟩
-  · ext i j
-    rw [frameGram_apply, ← hC, Matrix.mul_assoc (Cᴴ * J) C g, Matrix.mul_assoc Cᴴ J (C * g)]
-    simp only [conjTranspose_submatrix, Matrix.mul_apply, submatrix_apply, id_eq]
+  · calc
+      _ = (_ * g).submatrix besselFrame besselFrame :=
+        Matrix.ext fun i j ↦ frameGram_apply _ _ i j
+      _ = _ := by
+        rw [← hC, Matrix.mul_assoc (Cᴴ * J) C g, Matrix.mul_assoc Cᴴ J (C * g),
+          submatrix_mul _ _ besselFrame id besselFrame Function.bijective_id,
+          conjTranspose_submatrix]
   · intro i
-    apply hsq _ (norm_nonneg _) i
-    have h := (norm_col_mul_besselFrameDilation Y d i).trans_le
+    rw [col_submatrix_eq_comp, Function.comp_id, hCY]
+    exact hsq _ (norm_nonneg _) i <| (norm_col_mul_besselFrameDilation Y d i).trans_le
       (mul_le_mul_of_nonneg_left (hL i) (norm_nonneg _))
-    simpa only [col_apply', submatrix_apply, id_eq, C, D, Y, Units.val_mul] using h
   · intro i
     apply hsq _ (norm_nonneg _) i
     have he : C * g = (C * g * (↑D⁻¹ : Matrix (BesselIndex r X) (BesselIndex r X) 𝕜)) * B := by
@@ -138,11 +143,12 @@ private theorem exists_frameGram_eq_conjTranspose_mul
         ‖toLp 2 ((C * g).col (besselFrame i))‖ := by
       rw [col_mul_eq_mulVec_col]
       exact norm_toLp_splitGram_mulVec_le _
-    simpa only [col_apply', submatrix_apply, id_eq] using h.trans hV
+    simpa only [col_submatrix_eq_comp, Function.comp_id] using h.trans hV
 
 /-- If the normalized columns of `y` and `y * D * g * D⁻¹` have Euclidean norm at most `L`,
-where `D` is the frame dilation, and the squared norms of the scales are at most `S`, then the
-unnormalized cross Gram entries have norm at most `S * L ^ 2`. -/
+where `D` is the frame dilation, the isotropic scales `d i.castSucc` are self-adjoint, and the
+squared norms of all scales are at most `S`, then the unnormalized cross Gram entries have norm
+at most `S * L ^ 2`. The negative-line scale need not be self-adjoint. -/
 theorem norm_frameGram_apply_le
     (g : Matrix (BesselIndex r X) (BesselIndex r X) 𝕜) (d : Fin (r + 1) → 𝕜ˣ)
     (hd : ∀ i : Fin r, star (d i.castSucc : 𝕜) = d i.castSucc)
@@ -160,9 +166,10 @@ theorem norm_frameGram_apply_le
   refine (norm_inner_le_norm (𝕜 := 𝕜) (toLp 2 (U.col i)) (toLp 2 (V.col j))).trans ?_
   nlinarith only [hU i, hV j, sq_nonneg (‖toLp 2 (U.col i)‖ - ‖toLp 2 (V.col j)‖)]
 
-/-- With both normalized frame column families bounded by `L` and squared scale norms
-bounded by `S`, the squared norm of the leading `l`-minor of the unnormalized cross Gram
-matrix is at most `(S * L ^ 2) ^ (2 * l)`. -/
+/-- With both normalized frame column families bounded by `L`, squared scale norms bounded by
+`S`, and the isotropic scales `d i.castSucc` self-adjoint, the squared norm of the leading
+`l`-minor of the unnormalized cross Gram matrix is at most `(S * L ^ 2) ^ (2 * l)`.
+The negative-line scale need not be self-adjoint. -/
 theorem norm_det_submatrix_castLE_frameGram_sq_le
     (g : Matrix (BesselIndex r X) (BesselIndex r X) 𝕜) (d : Fin (r + 1) → 𝕜ˣ)
     (hd : ∀ i : Fin r, star (d i.castSucc : 𝕜) = d i.castSucc)
@@ -183,8 +190,10 @@ theorem norm_det_submatrix_castLE_frameGram_sq_le
   calc
     _ ≤ (∏ _ : Fin l, S * L ^ 2) * ∏ _ : Fin l, S * L ^ 2 := by
       apply mul_le_mul
-      · exact Finset.prod_le_prod₀ (fun _ _ ↦ sq_nonneg _) (fun i _ ↦ hU (e i))
-      · exact Finset.prod_le_prod₀ (fun _ _ ↦ sq_nonneg _) (fun i _ ↦ hV (e i))
+      · exact Finset.prod_le_prod₀ (fun _ _ ↦ sq_nonneg _) (fun i _ ↦ by
+          simpa only [col_submatrix_eq_comp, Function.comp_id] using hU (e i))
+      · exact Finset.prod_le_prod₀ (fun _ _ ↦ sq_nonneg _) (fun i _ ↦ by
+          simpa only [col_submatrix_eq_comp, Function.comp_id] using hV (e i))
       · positivity
       · apply Finset.prod_nonneg
         intro i _
@@ -202,7 +211,8 @@ private theorem frameBox_pow_bounds {b : ℝ} {r : ℕ} (h : 1 ≤ b ^ (6 * (r +
   exact pow_le_pow_right₀ hb (by omega)
 
 /-- For `n = r + 1`, box radius `b^(6n+29)` and squared frame dilation scale norms `‖d i‖²`
-bounded by `b^(60n)` give a norm bound of `b^(134n)` for each unnormalized cross Gram entry. -/
+bounded by `b^(60n)` give a norm bound of `b^(134n)` for each unnormalized cross Gram entry.
+The isotropic scales `d i.castSucc` must be self-adjoint; the negative-line scale need not be. -/
 theorem norm_frameGram_apply_le_pow_of_box
     (g : Matrix (BesselIndex r X) (BesselIndex r X) 𝕜) (d : Fin (r + 1) → 𝕜ˣ)
     (hd : ∀ i : Fin r, star (d i.castSucc : 𝕜) = d i.castSucc)
@@ -221,7 +231,8 @@ theorem norm_frameGram_apply_le_pow_of_box
 
 /-- For `n = r + 1`, box radius `b^(6n+29)` and squared frame dilation scale norms `‖d i‖²`
 bounded by `b^(60n)` give a squared norm bound of `b^(270n²)` for each unnormalized leading
-principal minor, including the empty minor and the full determinant. -/
+principal minor, including the empty minor and the full determinant. The isotropic scales
+`d i.castSucc` must be self-adjoint; the negative-line scale need not be. -/
 theorem norm_det_submatrix_castLE_frameGram_sq_le_pow_of_box
     (g : Matrix (BesselIndex r X) (BesselIndex r X) 𝕜) (d : Fin (r + 1) → 𝕜ˣ)
     (hd : ∀ i : Fin r, star (d i.castSucc : 𝕜) = d i.castSucc)
