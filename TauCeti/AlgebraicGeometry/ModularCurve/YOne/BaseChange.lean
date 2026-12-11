@@ -42,7 +42,8 @@ is needed: for `0 < N < 4` the scheme `Y₁(N)` is empty (`UniversalTate.isEmpty
 
 * `TauCeti.AlgebraicGeometry.EllObj.exists_comp_yOneι_base_eq_iff`: the two constructions of
   `Y₁(N)` classify the same morphisms to `B × T`.
-* `TauCeti.AlgebraicGeometry.EllObj.yOneBaseIso_hom_prodMap` and
+* `TauCeti.AlgebraicGeometry.EllObj.yOneBaseIso_hom_prodMap`,
+  `TauCeti.AlgebraicGeometry.EllObj.yOneBaseIso_inv_naiveExactOrderPreimageι` and
   `TauCeti.AlgebraicGeometry.EllObj.yOneBaseIso_hom_fst`: `yOneBaseIso` is compatible with the
   inclusions into `B × T` and with the projections to `B`.
 * `TauCeti.AlgebraicGeometry.UniversalTate.smoothOfRelativeDimension_one_prod_fst_yOne`: the base
@@ -95,7 +96,18 @@ theorem exists_comp_yOneι_base_eq_iff {Z : Scheme.{u}} (f : Z ⟶ (universalTat
   rw [yOneι_base]
   refine Iff.trans ?_
     (key.trans (EllipticCurveGeom.exists_comp_yOneι_eq_iff_of_isPullback hg h₀ hP N).symm)
-  exact exists_congr fun l ↦ by simp only [Over.mk_hom, hk]; rfl
+  -- `key` quantifies over the same morphisms `Z ⟶ (yOne B N).base`: by definition
+  -- `(Over.mk k.base).left` is `Z` (`Over.mk_left`) and `(yOne B N).base` is the locus
+  -- `naiveExactOrderPreimage N (universalTatePoint B)` (`yOne_base`)
+  have hl (l : Z ⟶ (yOne B N).base) :
+      l ≫ EllipticCurveGeom.naiveExactOrderPreimageι N (universalTatePoint B) = f ↔
+        (l : (Over.mk k.base).left ⟶
+            EllipticCurveGeom.naiveExactOrderPreimage N (universalTatePoint B)) ≫
+          EllipticCurveGeom.naiveExactOrderPreimageι N (universalTatePoint B) =
+            (Over.mk k.base).hom := by
+    -- `(Over.mk k.base).hom` is `k.base`, which is `f`
+    simp only [Over.mk_hom, hk]
+  exact exists_congr hl
 
 private theorem subobject_mk_yOneι_base :
     Subobject.mk (yOneι B N).base = Subobject.mk (prod.map (𝟙 B) (UniversalTate.yOneι.{u} N)) := by
@@ -122,11 +134,26 @@ theorem yOneBaseIso_hom_prodMap :
   Subobject.ofMkLEMk_comp (subobject_mk_yOneι_base B N).le
 
 /-- Under `yOneBaseIso`, the inclusion of the base of `EllObj.yOne B N` into
-`B × Spec ℤ[A, B][Δ⁻¹]` is the inclusion of `B × Y₁(N)`. -/
-@[reassoc]
-theorem yOneBaseIso_inv_yOneι_base :
-    (yOneBaseIso B N).inv ≫ (yOneι B N).base = prod.map (𝟙 B) (UniversalTate.yOneι N) :=
-  Subobject.ofMkLEMk_comp (subobject_mk_yOneι_base B N).ge
+`B × Spec ℤ[A, B][Δ⁻¹]`, the locus where `(0, 0)` has naive exact order `N` (`yOneι_base`), is the
+inclusion of `B × Y₁(N)`. -/
+@[simp]
+theorem yOneBaseIso_inv_naiveExactOrderPreimageι :
+    (yOneBaseIso B N).inv ≫ EllipticCurveGeom.naiveExactOrderPreimageι N (universalTatePoint B) =
+      prod.map (𝟙 B) (UniversalTate.yOneι N) := by
+  rw [← yOneι_base]
+  exact Subobject.ofMkLEMk_comp (subobject_mk_yOneι_base B N).ge
+
+-- Stated by hand: `reassoc` would leave this composite left-associated, because its middle objects
+-- `(yOne B N).base` and `naiveExactOrderPreimage N (universalTatePoint B)` agree only after
+-- unfolding `yOne`, and simp would then prove that lemma from the one above.
+/-- `yOneBaseIso_inv_naiveExactOrderPreimageι`, followed by a morphism `h`. -/
+@[simp]
+theorem yOneBaseIso_inv_naiveExactOrderPreimageι_assoc {Z : Scheme.{u}}
+    (h : (universalTate B).base ⟶ Z) :
+    (yOneBaseIso B N).inv ≫ EllipticCurveGeom.naiveExactOrderPreimageι N (universalTatePoint B) ≫
+      h = prod.map (𝟙 B) (UniversalTate.yOneι N) ≫ h :=
+  (Category.assoc _ _ _).symm.trans
+    (congrArg (· ≫ h) (yOneBaseIso_inv_naiveExactOrderPreimageι B N))
 
 /-- Under `yOneBaseIso`, the first projection of `B × Y₁(N)` is the structure morphism of
 `EllObj.yOne B N`. -/
@@ -139,16 +166,6 @@ end EllObj
 namespace UniversalTate
 
 variable {N : ℕ}
-
-/-- **`Y₁(N)` is empty for `0 < N < 4`**: on the universal Tate normal form, `(0, 0)`,
-`2 • (0, 0)` and `3 • (0, 0)` miss the zero section at every point of the base. -/
-theorem isEmpty_yOne (hN : N ≠ 0) (h4 : N < 4) : IsEmpty (yOne.{u} N) := by
-  refine ⟨fun z ↦ ?_⟩
-  -- at the image of `z`, `N • (0, 0)` meets the zero section, against `exactOrderOpens_four`
-  have h := congrArg (· z) ((exists_comp_yOneι_eq_iff (yOneι N) N).mp ⟨𝟙 _, Category.id_comp _⟩).1
-  simp only [Scheme.Hom.comp_apply] at h
-  exact mem_exactOrderOpens_iff.mp (by simp : yOneι N z ∈ exactOrderOpens 4) N
-    (Nat.pos_of_ne_zero hN) h4 h
 
 variable {B : Scheme.{u}}
 
