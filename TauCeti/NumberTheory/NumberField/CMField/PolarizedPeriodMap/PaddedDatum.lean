@@ -37,8 +37,8 @@ These are the inputs of Riemann's theta relation for products of theta coordinat
   `Λ_{T[r]}` for `r E_B` is `Λ_T`.
 * `TauCeti.PolarizedPeriodMap.finrank_thetaSpace_paddedAppellHumbertData_add_ofAddChar_sq`: the
   dimension `√[T : T[r]]`.
-* `TauCeti.PolarizedPeriodMap.exists_perm_add_liftPoint_sub_liftPoint_mem`: translations by `Λ_T`
-  permute the points over `T` modulo `Λ_{T[r]}`.
+* `TauCeti.PolarizedPeriodMap.exists_perm_add_liftPoint_sub_liftPoint_mem`: translations by `Λ_S`
+  permute the points over `S` modulo `Λ_0`, for every subgroup `S`.
 
 ## Attribution
 
@@ -130,14 +130,13 @@ theorem finrank_thetaSpace_paddedAppellHumbertData_add_ofAddChar_sq
     x.isPositive_paddedAppellHumbertData.finrank_thetaSpace_sq,
     dualSubmodule_riemannForm_paddedAppellHumbertData, relIndex_latticeOver]
 
-/-- **Translations permute the points over `T` modulo `Λ_{T[r]}`.** For `u ∈ Λ_T` there is a
-permutation `e` of `T` with `u + a_s - a_{e s} ∈ Λ_{T[r]}` for every `s ∈ T`. -/
-theorem exists_perm_add_liftPoint_sub_liftPoint_mem {u : V}
-    (hu : u ∈ x.latticeOver D.dualTorsion) :
-    ∃ e : Equiv.Perm D.dualTorsion, ∀ s : D.dualTorsion,
-      u + x.liftPoint s - x.liftPoint (e s) ∈ x.latticeOver D.rTorsion := by
+/-- **Translations permute the points over `S` modulo `Λ_0`.** For a subgroup `S` and `u ∈ Λ_S`
+there is a permutation `e` of `S` with `u + a_s - a_{e s} ∈ Λ_0` for every `s ∈ S`. -/
+theorem exists_perm_add_liftPoint_sub_liftPoint_mem
+    {S : AddSubgroup (n → AdeleQuotient (𝓞 E) E)} {u : V} (hu : u ∈ x.latticeOver S) :
+    ∃ e : Equiv.Perm S, ∀ s : S, u + x.liftPoint s - x.liftPoint (e s) ∈ x.periodLattice := by
   obtain ⟨y, hy, rfl⟩ := mem_latticeOver.mp hu
-  refine ⟨Equiv.addLeft ⟨_, hy⟩, fun s ↦ x.latticeOver_mono bot_le ?_⟩
+  refine ⟨Equiv.addLeft ⟨_, hy⟩, fun s ↦ ?_⟩
   -- `Q y - a_t ∈ Λ_0` for `t = [y]_g`, and `a_{t + s} - (a_t + a_s) ∈ Λ_0`
   have h := sub_mem (x.periodPoint_sub_liftPoint_mem_periodLattice (y := y) rfl)
     (x.liftPoint_add_sub_mem_periodLattice (g.torsionClass y) s)
