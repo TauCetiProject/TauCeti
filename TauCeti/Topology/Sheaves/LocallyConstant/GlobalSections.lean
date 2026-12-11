@@ -32,7 +32,9 @@ complete part of that module.
 ## References
 
 * David Hansen, Tasho Kaletha and Jared Weinstein, *On the Kottwitz conjecture for local shtuka
-  spaces*, Forum of Mathematics, Pi 10 (2022), Lemma B.2.4.
+  spaces*, Forum of Mathematics, Pi 10 (2022), p. 74. Lemma B.2.4 gives the restriction
+  isomorphism and the inverse-limit formula for global sections. The functor to complete modules
+  is the global-sections direction of Lemma B.2.5.
 * TauCeti PR #49415 at `639bc4fd401e26b5f6b74b6976da19c5a1af9884` (statement reference for
   the restriction isomorphism and completeness theorem).
 -/
@@ -77,6 +79,7 @@ def restrictLocallyConstantSections {U V : Opens X} (i : U ⟶ V) :
     (f.comap ⟨Subtype.val, continuous_subtypeVal⟩) s
 
 /-- The linear restriction acts by the sheaf restriction on native sections. -/
+@[simp]
 theorem restrictLocallyConstantSections_apply {U V : Opens X} (i : U ⟶ V)
     (s : F.presheaf.obj (op V)) :
     F.restrictLocallyConstantSections i s = F.presheaf.map i.op s :=
@@ -88,6 +91,14 @@ theorem germ_sectionsLocallyConstantModule_smul {U : Opens X} (f : LocallyConsta
     (s : F.sectionsLocallyConstantModule U) (x : X) (hx : x ∈ U) :
     F.presheaf.germ U x hx (f • s) = f x • F.presheaf.germ U x hx s :=
   F.germ_smul (f.comap ⟨Subtype.val, continuous_subtypeVal⟩) s x hx
+
+/-- Multiplication by a clopen characteristic function kills germs outside the clopen. -/
+@[simp]
+theorem germ_charFn_smul_of_notMem {U : Opens X} {K : Set X} (hK : IsClopen K)
+    (s : F.sectionsLocallyConstantModule U) (x : X) (hx : x ∈ U) (hxK : x ∉ K) :
+    F.presheaf.germ U x hx (LocallyConstant.charFn R hK • s) = 0 := by
+  simp only [F.germ_sectionsLocallyConstantModule_smul, LocallyConstant.coe_charFn,
+    Set.indicator_of_notMem hxK, zero_smul]
 
 /-- Restriction of global sections to a clopen subset is surjective. -/
 theorem surjective_restrictLocallyConstantSections_clopen {U : Opens X}
@@ -116,6 +127,13 @@ theorem restrictLocallyConstantSections_charFn_smul {U : Opens X} {K : Set X}
     F.germ_sectionsLocallyConstantModule_smul]
   simp [LocallyConstant.coe_charFn, Set.indicator_of_mem (hU hx)]
 
+private theorem restrictLocallyConstantSections_charFn_smul_self {U : Opens X}
+    (hU : IsClopen (U : Set X)) (s : F.sectionsLocallyConstantModule ⊤) :
+    F.restrictLocallyConstantSections (homOfLE (le_top : U ≤ ⊤))
+      (LocallyConstant.charFn R hU • s) =
+      F.restrictLocallyConstantSections (homOfLE (le_top : U ≤ ⊤)) s :=
+  F.restrictLocallyConstantSections_charFn_smul hU Set.Subset.rfl s
+
 /-- Two global sections have the same characteristic-function cutoff on a clopen exactly when
 their restrictions to the clopen agree. -/
 theorem charFn_smul_eq_iff_restrictLocallyConstantSections_eq {U : Opens X}
@@ -124,7 +142,7 @@ theorem charFn_smul_eq_iff_restrictLocallyConstantSections_eq {U : Opens X}
       F.restrictLocallyConstantSections (homOfLE (le_top : U ≤ ⊤)) s =
         F.restrictLocallyConstantSections (homOfLE (le_top : U ≤ ⊤)) t := by
   let i : U ⟶ ⊤ := homOfLE le_top
-  have restrict_cutoff z := F.restrictLocallyConstantSections_charFn_smul hU Set.Subset.rfl z
+  let restrict_cutoff := F.restrictLocallyConstantSections_charFn_smul_self hU
   constructor
   · intro h
     exact (restrict_cutoff s).symm.trans
@@ -132,20 +150,18 @@ theorem charFn_smul_eq_iff_restrictLocallyConstantSections_eq {U : Opens X}
   · intro h
     apply Presheaf.section_ext F (⊤ : Opens X)
     intro x hx
-    rw [F.germ_sectionsLocallyConstantModule_smul, F.germ_sectionsLocallyConstantModule_smul]
     by_cases hxU : x ∈ (U : Set X)
     · rw [F.restrictLocallyConstantSections_apply, F.restrictLocallyConstantSections_apply] at h
       have hGerm := congrArg (fun z ↦ F.presheaf.germ U x hxU z) h
       rw [Presheaf.germ_res_apply, Presheaf.germ_res_apply] at hGerm
-      rw [hGerm]
-    · have hzero := (congrFun (LocallyConstant.coe_charFn R hU) x).trans
-        (Set.indicator_of_notMem hxU _)
-      rw [hzero, zero_smul, zero_smul]
+      simp only [F.germ_sectionsLocallyConstantModule_smul, hGerm]
+    · rw [F.germ_charFn_smul_of_notMem hU s x hx hxU,
+        F.germ_charFn_smul_of_notMem hU t x hx hxU]
 
 variable (X R)
 
 /-- Global sections as a functor to modules over the global ring of locally constant functions.
-The carrier of each value is the sheaf's native type of global sections. -/
+The definition is exposed so that the functor can act directly on the sheaf's native sections. -/
 @[expose] def globalSectionsLocallyConstant :
     X.Sheaf (ModuleCat.{u} R) ⥤ ModuleCat.{u} (LocallyConstant X R) where
   obj F := F.sectionsLocallyConstantModule ⊤
@@ -164,6 +180,7 @@ theorem globalSectionsLocallyConstant_obj :
   (rfl)
 
 /-- On a sheaf morphism, the global-sections functor acts by its component over the whole space. -/
+@[simp]
 theorem globalSectionsLocallyConstant_map_apply {F G : X.Sheaf (ModuleCat.{u} R)} (φ : F ⟶ G)
     (s : F.presheaf.obj (op ⊤)) :
     (globalSectionsLocallyConstant X R).map φ s = φ.hom.app (op ⊤) s :=
@@ -192,7 +209,8 @@ theorem ker_restrictLocallyConstantSections_clopen {U : Opens X} (hU : IsClopen 
   have complement : 1 - p = action (1 - LocallyConstant.charFn R hU) := by
     rw [map_sub, map_one]
   rw [complement]
-  rfl
+  exact congrArg LinearMap.range (LinearMap.ext fun s ↦ by
+    simp only [action, Algebra.lsmul_apply, LinearMap.lsmul_apply])
 
 /-- Restriction identifies sections in the image of a clopen characteristic function with all
 sections over that clopen. Both sides are modules over the global locally constant functions. -/
@@ -201,18 +219,18 @@ def charFnRangeEquivSections {U : Opens X} (hU : IsClosed (U : Set X)) :
       (LocallyConstant.charFn R ⟨hU, U.isOpen⟩)) ≃ₗ[LocallyConstant X R]
         F.sectionsLocallyConstantModule U := by
   let e := LocallyConstant.charFn R ⟨hU, U.isOpen⟩
+  let restrict_cutoff := F.restrictLocallyConstantSections_charFn_smul_self ⟨hU, U.isOpen⟩
   refine LinearEquiv.ofBijective ((F.restrictLocallyConstantSections (homOfLE le_top)).comp
     (LinearMap.lsmul (LocallyConstant X R) (F.sectionsLocallyConstantModule ⊤) e).range.subtype) ?_
   constructor
   · rintro ⟨_, s, rfl⟩ ⟨_, t, rfl⟩ hst
     apply Subtype.ext
     apply (F.charFn_smul_eq_iff_restrictLocallyConstantSections_eq ⟨hU, U.isOpen⟩ s t).2
-    exact (F.restrictLocallyConstantSections_charFn_smul ⟨hU, U.isOpen⟩ Set.Subset.rfl s).symm.trans
-      (hst.trans (F.restrictLocallyConstantSections_charFn_smul ⟨hU, U.isOpen⟩ Set.Subset.rfl t))
+    exact (restrict_cutoff s).symm.trans (hst.trans (restrict_cutoff t))
   · intro s
     obtain ⟨t, ht⟩ := F.surjective_restrictLocallyConstantSections_clopen hU s
     exact ⟨⟨e • t, ⟨t, LinearMap.lsmul_apply _ _⟩⟩,
-      (F.restrictLocallyConstantSections_charFn_smul ⟨hU, U.isOpen⟩ Set.Subset.rfl t).trans ht⟩
+      (restrict_cutoff t).trans ht⟩
 
 /-- The characteristic-function summand isomorphism sends a global section to its restriction. -/
 @[simp]
@@ -228,10 +246,8 @@ theorem germ_charFnRangeEquivSections_symm_eq_zero {U : Opens X} (hU : IsClosed 
     (s : F.sectionsLocallyConstantModule U) (x : X) (hx : x ∉ (U : Set X)) :
     F.presheaf.germ ⊤ x (by trivial) ((F.charFnRangeEquivSections hU).symm s).val = 0 := by
   obtain ⟨t, ht⟩ := ((F.charFnRangeEquivSections hU).symm s).property
-  rw [← ht, LinearMap.lsmul_apply, F.germ_sectionsLocallyConstantModule_smul]
-  have hzero := (congrFun (LocallyConstant.coe_charFn R ⟨hU, U.isOpen⟩) x).trans
-    (Set.indicator_of_notMem hx _)
-  rw [hzero, zero_smul]
+  rw [← ht, LinearMap.lsmul_apply]
+  exact F.germ_charFn_smul_of_notMem ⟨hU, U.isOpen⟩ t x (by trivial) hx
 
 variable [T2Space X]
 
@@ -291,7 +307,7 @@ variable (X R)
 def globalSectionsToCompleteModules :
     X.Sheaf (ModuleCat.{u} R) ⥤ (TauCeti.completeModules X R).FullSubcategory :=
   (TauCeti.completeModules X R).lift (globalSectionsLocallyConstant X R)
-    fun F ↦ globalSectionsLocallyConstant_obj X R F ▸ F.completeModules_globalSections
+    fun F ↦ F.completeModules_globalSections
 
 /-- Forgetting completeness recovers the global-sections functor with its action by locally
 constant functions. -/
