@@ -10,6 +10,7 @@ public import Mathlib.Probability.Martingale.Basic
 public import TauCeti.MeasureTheory.Function.ConditionalExpectation.Relative
 public import TauCeti.Probability.Process.Filtration.Comp
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.MeasurePreserving
+import TauCeti.MeasureTheory.Function.ConditionalExpectation.OperatorField
 import TauCeti.Probability.Martingale.Difference.Series
 
 /-!
@@ -29,6 +30,13 @@ On discrete time orders, among strongly adapted processes whose later levels are
 every earlier level, adjacent differences with relative conditional mean zero characterize these
 martingales. Adding an initial value to partial sums of martingale differences gives a martingale
 on a cover.
+
+Pairing a martingale on a cover with an operator field whose orbits are measurable at an earlier
+level gives the same integral at both levels, and increments are orthogonal to such fields
+(`TauCeti.MartingaleOnCover.integral_clm_apply_eq`,
+`TauCeti.MartingaleOnCover.integral_clm_apply_sub_eq_zero`). Only the pairing has to be
+integrable. Both rest on pulling such a field through a relative conditional expectation
+(`TauCeti.IsRelativeCondExp.clm_apply_of_forall`).
 
 ## References
 
@@ -173,6 +181,42 @@ theorem isRelativeCondExp_sub (hf : MartingaleOnCover f ℱ μ) {i j : ι} (hij 
   have hii := hf.isRelativeCondExp (i := i) le_rfl
   simpa only [sub_self] using
     (hf.isRelativeCondExp hij).sub hii (hf.sigmaIntegrable hij) (hf.sigmaIntegrable le_rfl)
+
+section OperatorField
+
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {i j : ι} {V : Ω → E →L[ℝ] F}
+
+/-- **Testing against an earlier-measurable operator field.** If the orbits `ω ↦ V ω x` are
+strongly measurable at level `i ≤ j` and `ω ↦ V ω (f j ω)` is integrable, then pairing `V` with
+the levels `i` and `j` gives the same integral. The field need not be bounded or measurable for
+the operator norm, and the levels need not be integrable. -/
+theorem integral_clm_apply_eq (hf : MartingaleOnCover f ℱ μ) (hij : i ≤ j)
+    (hV : ∀ x, StronglyMeasurable[ℱ i] fun ω ↦ V ω x)
+    (hVf : Integrable (fun ω ↦ V ω (f j ω)) μ) :
+    ∫ ω, V ω (f i ω) ∂μ = ∫ ω, V ω (f j ω) ∂μ := by
+  by_cases hF : CompleteSpace F
+  swap
+  · simp only [integral_of_not_completeSpace hF]
+  simpa only [setIntegral_univ] using
+    ((hf.isRelativeCondExp hij).clm_apply_of_forall (hf.sigmaIntegrable hij) hV
+      ).setIntegral_eq_of_integrableOn MeasurableSet.univ hVf.integrableOn
+
+/-- **Orthogonality of increments to earlier-measurable operator fields.** If the orbits
+`ω ↦ V ω x` are strongly measurable at level `i ≤ j` and `ω ↦ V ω (f j ω - f i ω)` is
+integrable, then its integral vanishes. Neither level needs to be integrable. -/
+theorem integral_clm_apply_sub_eq_zero (hf : MartingaleOnCover f ℱ μ) (hij : i ≤ j)
+    (hV : ∀ x, StronglyMeasurable[ℱ i] fun ω ↦ V ω x)
+    (hVf : Integrable (fun ω ↦ V ω (f j ω - f i ω)) μ) :
+    ∫ ω, V ω (f j ω - f i ω) ∂μ = 0 := by
+  by_cases hF : CompleteSpace F
+  swap
+  · simp only [integral_of_not_completeSpace hF]
+  have h := ((hf.isRelativeCondExp_sub hij).clm_apply_of_forall
+    ((hf.sigmaIntegrable hij).sub (hf.sigmaIntegrable le_rfl)) hV).setIntegral_eq_of_integrableOn
+      MeasurableSet.univ hVf.integrableOn
+  simpa only [setIntegral_univ, Pi.zero_apply, map_zero, integral_zero, Pi.sub_apply] using h.symm
+
+end OperatorField
 
 end MartingaleOnCover
 

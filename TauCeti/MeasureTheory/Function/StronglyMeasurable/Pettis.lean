@@ -10,11 +10,11 @@ public import Mathlib.MeasureTheory.Function.LpSeminorm.Defs
 public import TauCeti.Analysis.Normed.Module.Dual.Separable
 import Mathlib.Analysis.InnerProductSpace.PiL2
 import Mathlib.Analysis.InnerProductSpace.Projection.Submodule
-import Mathlib.MeasureTheory.Function.LpSeminorm.Monotonicity
 import Mathlib.MeasureTheory.Function.StronglyMeasurable.Inner
 import Mathlib.MeasureTheory.Function.StronglyMeasurable.Lemmas
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.AEScalarTests
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.Caratheodory
+import TauCeti.MeasureTheory.Function.LpSeminorm.OperatorField.Basic
 
 /-!
 # Weakly measurable functions into separable Hilbert spaces and separable duals
@@ -148,13 +148,8 @@ and weakly measurable: `t ↦ A t x y` is almost everywhere strongly measurable 
 theorem MemLp.clm_apply_of_forall_aestronglyMeasurable {p : ℝ≥0∞} {u : α → F}
     {A : α → F →L[𝕜] StrongDual 𝕜 E} {Λ : ℝ} (hu : MemLp u p μ)
     (hA : ∀ x y, AEStronglyMeasurable (fun t ↦ A t x y) μ) (hA_bound : ∀ᵐ t ∂μ, ‖A t‖ ≤ Λ) :
-    MemLp (fun t ↦ A t (u t)) p μ := by
-  refine hu.of_le_mul (c := Λ) (TauCeti.aestronglyMeasurable_strongDual_iff_forall_apply.2
-    fun y ↦ hu.aestronglyMeasurable.apply_of_forall_of_continuousAt (g := fun t x ↦ A t x y)
-      (fun x ↦ hA x y)
-      (ae_of_all _ fun t ↦ ((ContinuousLinearMap.apply 𝕜 𝕜 y).comp (A t)).continuous.continuousAt))
-    ?_
-  filter_upwards [hA_bound] with t ht
-  exact (A t).le_of_opNorm_le ht (u t)
+    MemLp (fun t ↦ A t (u t)) p μ :=
+  hu.clm_apply_of_forall (fun x ↦ TauCeti.aestronglyMeasurable_strongDual_iff_forall_apply.2 (hA x))
+    fun x ↦ hA_bound.mono fun t ht ↦ (A t).le_of_opNorm_le ht x
 
 end MeasureTheory

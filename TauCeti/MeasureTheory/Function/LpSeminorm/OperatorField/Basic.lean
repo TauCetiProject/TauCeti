@@ -38,6 +38,11 @@ On an inner product space it is enough to test against the vectors of an orthono
 a sum: for `1 ≤ p`, `eLpNorm G p μ ≤ ∑ i, eLpNorm (fun s ↦ G s (b i)) p μ`
 (`MeasureTheory.AEStronglyMeasurable.eLpNorm_le_sum_eLpNorm_apply`).
 
+An operator field whose orbits obey essential bounds `‖A s x‖ ≤ C ‖x‖`, with a null set depending
+on `x`, sends `Lᵖ` functions to `Lᵖ` functions as soon as its orbits are almost everywhere
+strongly measurable (`MeasureTheory.MemLp.clm_apply_of_forall`); the field need not be measurable
+for the operator norm.
+
 ## References
 
 * T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces*, Volume I,
@@ -125,5 +130,23 @@ theorem AEEqFun.exists_linearMap_eLpNorm_le (𝕜 : Type*) {Y : Type*} [RCLike �
     rw [LinearMap.coe_mk, AddHom.coe_mk, hk, ← NormedSpace.dual_def 𝕜 Y,
       ← (NormedSpace.inclusionInDoubleDualLi 𝕜).norm_map (k t)]
     exact ht
+
+section Orbitwise
+
+variable {S 𝕜 E F : Type*} [MeasurableSpace S] {μ : Measure S} [NormedField 𝕜]
+  [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+
+/-- An operator field whose orbits `s ↦ A s x` are almost everywhere strongly measurable and
+bounded by `C * ‖x‖` almost everywhere sends `Lᵖ` functions to `Lᵖ` functions. The exceptional
+null set of the bound may depend on the vector `x`, and the field need not be measurable for the
+operator norm. -/
+theorem MemLp.clm_apply_of_forall {p : ℝ≥0∞} {u : S → E} (hu : MemLp u p μ)
+    {A : S → E →L[𝕜] F} (hA : ∀ x, AEStronglyMeasurable (fun s ↦ A s x) μ) {C : ℝ}
+    (hC : ∀ x, ∀ᵐ s ∂μ, ‖A s x‖ ≤ C * ‖x‖) :
+    MemLp (fun s ↦ A s (u s)) p μ :=
+  hu.of_le_mul (hu.aestronglyMeasurable.clm_apply_of_forall hA)
+    (hu.aestronglyMeasurable.ae_norm_clm_apply_le_of_forall (c := fun _ ↦ C) hC)
+
+end Orbitwise
 
 end MeasureTheory

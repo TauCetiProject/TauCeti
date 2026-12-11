@@ -9,7 +9,7 @@ public import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Function.Holder
 import TauCeti.Topology.Instances.RealVectorSpace
 import Mathlib.MeasureTheory.Function.StronglyMeasurable.Lemmas
-import TauCeti.MeasureTheory.Function.StronglyMeasurable.OperatorField
+import TauCeti.MeasureTheory.Function.LpSeminorm.OperatorField.Basic
 
 /-!
 # Convergence of integrals of bounded operator fields
@@ -27,7 +27,7 @@ approximating functions, and no bound or measurability is assumed of the limit f
 An operator field bounded almost everywhere sends integrable functions to integrable functions as
 soon as its fixed-vector orbits are almost everywhere strongly measurable
 (`MeasureTheory.Integrable.clm_apply_of_forall`); the field need not be measurable for the operator
-norm.
+norm. This is the case `p = 1` of `MeasureTheory.MemLp.clm_apply_of_forall`.
 -/
 
 public section
@@ -47,10 +47,9 @@ strongly measurable, sends integrable functions to integrable functions. The fie
 measurable for the operator norm. -/
 theorem Integrable.clm_apply_of_forall {u : α → E} (hu : Integrable u μ) {ω : α → E →L[𝕜] F}
     (hω : ∀ y, AEStronglyMeasurable (fun x ↦ ω x y) μ) {C : ℝ} (hC : ∀ᵐ x ∂μ, ‖ω x‖ ≤ C) :
-    Integrable (fun x ↦ ω x (u x)) μ := by
-  refine (hu.norm.const_mul C).mono' (hu.aestronglyMeasurable.clm_apply_of_forall hω) ?_
-  filter_upwards [hC] with x hx
-  exact (ω x).le_of_opNorm_le hx (u x)
+    Integrable (fun x ↦ ω x (u x)) μ :=
+  memLp_one_iff_integrable.1 <| (memLp_one_iff_integrable.2 hu).clm_apply_of_forall hω
+    fun y ↦ hC.mono fun x hx ↦ (ω x).le_of_opNorm_le hx y
 
 omit [l.IsCountablyGenerated] in
 /-- Pairing integrable functions tending to zero in `L¹` with operator fields that are eventually
