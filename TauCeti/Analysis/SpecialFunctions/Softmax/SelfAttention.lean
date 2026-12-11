@@ -90,17 +90,6 @@ def attentionCovariance (A : Matrix d d ℝ) (X : n → d → ℝ) (i : n) : Mat
 
 /-! ### Basic API -/
 
-omit [Fintype n] in
-/-- Scaled dot-product attention scores with queries `y_iᵀ (√(card d) A)` and keys `z_j` are the
-scores `y_iᵀ A z_j` of the bilinear form `A`. When `d` is empty both sides are `0`. -/
-theorem attentionScores_vecMul_sqrt_smul (A : Matrix d d ℝ) (Y Z : n → d → ℝ) (i j : n) :
-    attentionScores (fun i ↦ Y i ᵥ* (√(Fintype.card d : ℝ) • A)) Z i j = Y i ⬝ᵥ A *ᵥ Z j := by
-  rcases isEmpty_or_nonempty d with hd | hd
-  · simp [attentionScores_apply, dotProduct]
-  rw [attentionScores_apply, vecMul_smul, smul_dotProduct, smul_eq_mul, ← dotProduct_mulVec,
-    mul_div_cancel_left₀ _ (Real.sqrt_pos.2 (Nat.cast_pos.2 Fintype.card_pos)).ne']
-
-
 section Basic
 
 variable (A : Matrix d d ℝ) (X : n → d → ℝ) (i : n)
@@ -125,6 +114,7 @@ theorem selfAttentionProbs_pos (j : n) : 0 < selfAttentionProbs A X i j := by
 
 /-- When the query row `x_i` is zero, every score of row `i` is zero and the self-attention weights
 of row `i` are uniform. -/
+@[simp]
 theorem selfAttentionProbs_of_eq_zero (h : X i = 0) :
     selfAttentionProbs A X i = fun _ ↦ (Fintype.card n : ℝ)⁻¹ := by
   simp [selfAttentionProbs_def, h]
@@ -204,15 +194,6 @@ theorem attentionMean_eq_attention (A : Matrix d d ℝ) (X : n → d → ℝ) :
   rw [attentionMean_def, attention_def, selfAttentionProbs_eq_attentionProbs]
 
 variable {k : Type*} [Fintype k]
-
-omit [Fintype n] in
-/-- Scaled dot-product attention scores with queries `y_iᵀ W_Q` and keys `z_jᵀ W_K` are the scores
-`y_iᵀ A z_j` of the bilinear form `A = (√(card k))⁻¹ W_Q W_Kᵀ`. -/
-theorem attentionScores_vecMul (WQ WK : Matrix d k ℝ) (Y Z : n → d → ℝ) (i j : n) :
-    attentionScores (fun i ↦ Y i ᵥ* WQ) (fun j ↦ Z j ᵥ* WK) i j =
-      Y i ⬝ᵥ ((√(Fintype.card k : ℝ))⁻¹ • (WQ * WKᵀ)) *ᵥ Z j := by
-  rw [attentionScores_apply, smul_mulVec, dotProduct_smul, ← mulVec_mulVec, mulVec_transpose,
-    dotProduct_mulVec, smul_eq_mul, div_eq_inv_mul]
 
 /-- **Self-attention with query, key and value weights.** Scaled dot-product attention with
 queries `X W_Q`, keys `X W_K` and values `X B` is self-attention with the bilinear form

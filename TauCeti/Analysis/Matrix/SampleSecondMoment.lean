@@ -36,7 +36,9 @@ entry by entry.
 * `TauCeti.weightedCovariance`: the covariance matrix `∑ᵢ pᵢ xᵢ xᵢᵀ - μ μᵀ`, `μ = ∑ᵢ pᵢ xᵢ`, of
   real vectors under weights `p`, with its entries (`TauCeti.weightedCovariance_apply`), its
   centred form for weights summing to one
-  (`TauCeti.weightedCovariance_eq_sum_smul_vecMulVec_sub`), and
+  (`TauCeti.weightedCovariance_eq_sum_smul_vecMulVec_sub`), positive semidefiniteness and the
+  trace bound `tr Cov ≤ ∑ᵢ pᵢ ‖xᵢ - c‖²` for probability weights
+  (`TauCeti.posSemidef_weightedCovariance`, `TauCeti.trace_weightedCovariance_le`), and
   `TauCeti.vecMul_weightedCovariance`: `uᵀ Cov = ∑ᵢ pᵢ (uᵀ xᵢ) (xᵢ - μ)ᵀ`.
 * `Matrix.sampleCovariance`: the sample covariance matrix `X Xᴴ / n` of a `p × n` data matrix, whose
   columns are the samples; `Matrix.sampleCovariance_eq_sampleSecondMoment` identifies it with the
@@ -148,6 +150,32 @@ theorem weightedCovariance_eq_sum_smul_vecMulVec_sub (hp : ∑ i, p i = 1) :
     ring
   simp only [h, Finset.sum_add_distrib, Finset.sum_sub_distrib, ← Finset.mul_sum, hp]
   ring
+
+/-- For nonnegative weights summing to one, the weighted covariance matrix is positive
+semidefinite: it is a nonnegative combination of the outer products `(xᵢ - μ) (xᵢ - μ)ᵀ`. -/
+theorem posSemidef_weightedCovariance (hp0 : ∀ i, 0 ≤ p i) (hp : ∑ i, p i = 1) :
+    (weightedCovariance p X).PosSemidef := by
+  rw [weightedCovariance_eq_sum_smul_vecMulVec_sub p X hp]
+  refine posSemidef_sum _ fun i _ ↦ PosSemidef.smul ?_ (hp0 i)
+  simpa using posSemidef_vecMulVec_self_star (X i - ∑ l, p l • X l)
+
+/-- For weights summing to one, the trace of the weighted covariance matrix (the total variance)
+is at most the weighted second moment `∑ᵢ pᵢ ‖xᵢ - c‖²` about any point `c`. The difference is
+`‖μ - c‖²`, so no sign condition on the weights is needed. -/
+theorem trace_weightedCovariance_le [Fintype n] (hp : ∑ i, p i = 1) (c : n → ℝ) :
+    trace (weightedCovariance p X) ≤ ∑ i, p i * ((X i - c) ⬝ᵥ (X i - c)) := by
+  simp only [trace, diag_apply, weightedCovariance_apply, dotProduct, Finset.mul_sum,
+    Pi.sub_apply, Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
+  rw [Finset.sum_comm (f := fun i a ↦ p i * ((X i a - c a) * (X i a - c a)))]
+  refine Finset.sum_le_sum fun a _ ↦ ?_
+  set m := ∑ i, p i * X i a
+  -- Expanding each square, the right side is `∑ᵢ pᵢ xᵢₐ² - 2 cₐ m + cₐ²`, which exceeds the
+  -- left side `∑ᵢ pᵢ xᵢₐ² - m²` by `(m - cₐ)²`.
+  have h (i : ι) : p i * ((X i a - c a) * (X i a - c a)) =
+      p i * X i a * X i a - 2 * c a * (p i * X i a) + c a * c a * p i := by
+    ring
+  simp only [h, Finset.sum_add_distrib, Finset.sum_sub_distrib, ← Finset.mul_sum, hp]
+  nlinarith [sq_nonneg (m - c a)]
 
 /-- The weighted covariance matrix applied to a row vector `u`:
 `uᵀ Cov = ∑ᵢ pᵢ (uᵀ xᵢ) (xᵢ - μ)ᵀ`. -/
