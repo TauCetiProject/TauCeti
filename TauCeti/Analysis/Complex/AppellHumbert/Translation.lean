@@ -205,6 +205,11 @@ theorem riemannForm_ofAddChar (ψ : AddChar L Circle) : (ofAddChar ψ).riemannFo
   ext u v
   simp [riemannForm_apply]
 
+/-- Twisting by a unitary character does not change the Riemann form. -/
+theorem riemannForm_add_ofAddChar (ψ : AddChar L Circle) :
+    (D + ofAddChar ψ).riemannForm = D.riemannForm := by
+  rw [map_add, riemannForm_ofAddChar, add_zero]
+
 /-- The datum of the trivial character is the zero datum. -/
 @[simp]
 theorem ofAddChar_one : ofAddChar (1 : AddChar L Circle) = 0 :=
@@ -287,6 +292,12 @@ theorem riemannChar_eq_one_iff {a : V} :
   · simp only [algebraMap_int_eq, eq_intCast] at hn
     rw [← hn]
     ring
+
+/-- A vector `a` lies in the dual of `L` for the Riemann form of `n • D` exactly when `n • a`
+lies in the dual of `L` for the Riemann form of `D`. -/
+theorem mem_dualSubmodule_riemannForm_nsmul_iff {n : ℕ} {a : V} :
+    a ∈ (n • D).riemannForm.dualSubmodule L ↔ n • a ∈ D.riemannForm.dualSubmodule L := by
+  simp only [LinearMap.BilinForm.mem_dualSubmodule, LinearMap.smul_apply, map_nsmul]
 
 /-- For `a ∈ L^⊥` and `l ∈ L`, the pairing phase `exp(2πi E(a, l))` equals `1`. -/
 theorem exp_riemannForm_eq_one_of_mem_dualSubmodule {a l : V}
