@@ -32,8 +32,8 @@ a three-term recursion. Fix `x`. The truncated moments `p_n(x) = ∫_{t > x} (t 
 `q_n p_{n+1} + q_{n+1} p_n = n! φ(x)`. Let `R_m` and `L_m` be the integrals over `t > x` and
 `t ≤ x` of the remainder `h(t) - ∑_{i ≤ m} h^(i)(x) (t - x)ⁱ / i!` of the Taylor expansion of
 `h` about `x`. Then `φ(x) f_h^(m)(x) = -R_m q_m + (-1)ᵐ L_m p_m` and the same with `m + 1` in
-place of the moment index, by induction on `m` from the two-sided representations of `f_h` and
-`f_h′`. At `m = k` the recursion gives
+place of the derivative order and the moment index (keeping `R_m`, `L_m`), by induction on `m`
+from the two-sided representations of `f_h` and `f_h′`. At `m = k` the recursion gives
 
   `φ(x) (f_h^(k+2)(x) - h^(k+1)(x)) = -(R_k q_{k+2} + (-1)^(k+1) L_k p_{k+2})`,
 
@@ -85,19 +85,22 @@ private theorem integrable_sub_pow_mul_pow (x : ℝ) (n m : ℕ) :
   exact h
 
 private theorem integrable_sub_pow_mul_pow' (x : ℝ) (n m : ℕ) :
-    Integrable (fun t : ℝ => (x - t) ^ n * t ^ m) (gaussianReal 0 1) := by
-  have h := memLp_one_iff_integrable.1
-    (TauCeti.memLp_eval_gaussianReal 0 1 ((C x - X) ^ n * X ^ m) ENNReal.one_ne_top)
-  simp_rw [eval_mul, eval_pow, eval_sub, eval_X, eval_C] at h
-  exact h
+    Integrable (fun t : ℝ => (x - t) ^ n * t ^ m) (gaussianReal 0 1) :=
+  ((integrable_sub_pow_mul_pow x n m).const_mul ((-1) ^ n)).congr (ae_of_all _ fun t => by
+    dsimp only
+    rw [show x - t = -1 * (t - x) by ring, mul_pow]
+    ring)
 
 private theorem integrable_const_mul_sub_pow_div (c x : ℝ) (n : ℕ) :
     Integrable (fun t : ℝ => c * (t - x) ^ n / n !) (gaussianReal 0 1) := by
   simpa using ((integrable_sub_pow_mul_pow x n 0).const_mul c).div_const (n ! : ℝ)
 
 private theorem integrable_const_mul_sub_pow_div' (c x : ℝ) (n : ℕ) :
-    Integrable (fun t : ℝ => c * (x - t) ^ n / n !) (gaussianReal 0 1) := by
-  simpa using ((integrable_sub_pow_mul_pow' x n 0).const_mul c).div_const (n ! : ℝ)
+    Integrable (fun t : ℝ => c * (x - t) ^ n / n !) (gaussianReal 0 1) :=
+  (integrable_const_mul_sub_pow_div ((-1) ^ n * c) x n).congr (ae_of_all _ fun t => by
+    dsimp only
+    rw [show x - t = -1 * (t - x) by ring, mul_pow]
+    ring)
 
 /-- Gaussian integration by parts on `(x, ∞)`:
 `∫_{t > x} (t - x)ⁿ t dγ = n ∫_{t > x} (t - x)ⁿ⁻¹ dγ + 0ⁿ φ(x)`. -/
@@ -274,33 +277,9 @@ private theorem taylorRemainder_succ (h : ℝ → ℝ) (m : ℕ) (x t : ℝ) :
   push_cast
   ring
 
-/-- The Taylor polynomial is integrable against the standard normal law. -/
-private theorem integrable_taylorWithinEval (h : ℝ → ℝ) (m : ℕ) (x : ℝ) :
-    Integrable (fun t => taylorWithinEval h m univ x t) (gaussianReal 0 1) := by
-  simp_rw [taylor_within_apply, smul_eq_mul]
-  refine integrable_finsetSum _ fun i _ => ?_
-  refine ((integrable_sub_pow_mul_pow x i 0).const_mul
-    ((i ! : ℝ)⁻¹ * iteratedDerivWithin i h univ x)).congr (ae_of_all _ fun t => ?_)
-  simp only [pow_zero, mul_one]
-  ring
-
 private theorem integrable_taylorRemainder {h : ℝ → ℝ} (hh : Integrable h (gaussianReal 0 1))
     (m : ℕ) (x : ℝ) : Integrable (taylorRemainder h m x) (gaussianReal 0 1) := by
-  exact hh.sub (integrable_taylorWithinEval h m x)
-
-/-- **The Lagrange form of the remainder.** If `h, …, h^(k)` are differentiable and `h^(k+1)`
-takes values in `[a, b]`, then the Taylor remainder of order `k` at `t` is
-`c (t - x)^(k+1) / (k+1)!` for some `c ∈ [a, b]`. -/
-private theorem exists_taylorRemainder_eq {h : ℝ → ℝ} {k : ℕ} {a b : ℝ}
-    (hd : ∀ j ≤ k, Differentiable ℝ (iteratedDeriv j h))
-    (hab : ∀ x, iteratedDeriv (k + 1) h x ∈ Icc a b) (x t : ℝ) :
-    ∃ c ∈ Icc a b, taylorRemainder h k x t = c * (t - x) ^ (k + 1) / (k + 1)! := by
-  rcases eq_or_ne x t with rfl | hne
-  · refine ⟨a, ⟨le_rfl, (hab x).1.trans (hab x).2⟩, ?_⟩
-    rw [taylorRemainder, taylorWithinEval_self]
-    simp
-  · obtain ⟨x', -, hx'⟩ := TauCeti.exists_sub_taylorWithinEval_univ_eq_iteratedDeriv_mul hd hne
-    exact ⟨_, hab x', hx'⟩
+  exact hh.sub (IsGaussian.integrable_taylorWithinEval h m x)
 
 /-! ### The recursion for the iterated derivatives of the Stein solution -/
 
@@ -411,7 +390,7 @@ private theorem sub_mul_gaussianPDFReal_eq_of_iteratedDeriv_steinSolution {h : �
 
 /-- With `R_m` and `L_m` the integrals of the Taylor remainder of order `m` over `t > x` and
 `t ≤ x`, `φ(x) f_h^(m)(x) = -R_m q_m + (-1)ᵐ L_m p_m`, and the same with `m + 1` in place of the
-moment index. -/
+derivative order and the moment index (keeping `R_m`, `L_m`). -/
 private theorem iteratedDeriv_steinSolution_mul_gaussianPDFReal {h : ℝ → ℝ} {k : ℕ}
     (hh : Integrable h (gaussianReal 0 1)) (hd : ∀ j ≤ k, Differentiable ℝ (iteratedDeriv j h))
     (x : ℝ) {m : ℕ} (hm : m ≤ k) :
@@ -477,15 +456,15 @@ private theorem setIntegral_Ioi_taylorRemainder_mem_Icc {h : ℝ → ℝ} {k : �
   constructor
   · refine setIntegral_mono_on (hi a) (integrable_taylorRemainder hh k x).integrableOn
       measurableSet_Ioi fun t ht => ?_
-    obtain ⟨c, hc, hct⟩ := exists_taylorRemainder_eq hd hab x t
-    rw [hct]
+    obtain ⟨c, hc, hct⟩ := TauCeti.exists_mem_Icc_sub_taylorWithinEval_univ_eq_mul hd hab x t
+    rw [taylorRemainder, hct]
     gcongr
     · exact pow_nonneg (sub_nonneg.2 (le_of_lt ht)) _
     · exact hc.1
   · refine setIntegral_mono_on (integrable_taylorRemainder hh k x).integrableOn (hi b)
       measurableSet_Ioi fun t ht => ?_
-    obtain ⟨c, hc, hct⟩ := exists_taylorRemainder_eq hd hab x t
-    rw [hct]
+    obtain ⟨c, hc, hct⟩ := TauCeti.exists_mem_Icc_sub_taylorWithinEval_univ_eq_mul hd hab x t
+    rw [taylorRemainder, hct]
     gcongr
     · exact pow_nonneg (sub_nonneg.2 (le_of_lt ht)) _
     · exact hc.2
@@ -509,12 +488,12 @@ private theorem neg_one_pow_mul_setIntegral_Iic_taylorRemainder_mem_Icc {h : ℝ
   -- `c (x - t)^(k+1) / (k+1)!`.
   have hrem (t : ℝ) : ∃ c ∈ Icc a b,
       (-1) ^ (k + 1) * taylorRemainder h k x t = c * (x - t) ^ (k + 1) / (k + 1)! := by
-    obtain ⟨c, hc, hct⟩ := exists_taylorRemainder_eq hd hab x t
+    obtain ⟨c, hc, hct⟩ := TauCeti.exists_mem_Icc_sub_taylorWithinEval_univ_eq_mul hd hab x t
     refine ⟨c, hc, ?_⟩
     have h1 : ((-1 : ℝ) ^ (k + 1)) * (-1) ^ (k + 1) = 1 := by rw [← mul_pow]; norm_num
     have h2 : (t - x) ^ (k + 1) = (-1) ^ (k + 1) * (x - t) ^ (k + 1) := by
       rw [← neg_pow, neg_sub]
-    rw [hct]
+    rw [taylorRemainder, hct]
     linear_combination (-1) ^ (k + 1) * c / (k + 1)! * h2 + c * (x - t) ^ (k + 1) / (k + 1)! * h1
   rw [← integral_const_mul, hq, hq]
   constructor

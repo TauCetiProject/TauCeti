@@ -29,6 +29,8 @@ derivative on `(x - h, x + h)`. The constant `1 / 12` is attained by `f x = x ^ 
   Lagrange form of the remainder, with derivatives within a convex set.
 * `TauCeti.exists_sub_taylorWithinEval_univ_eq_iteratedDeriv_mul`: the same with the derivatives
   of a function on all of `ℝ`, assuming only that `f, f′, …, f^(n)` are differentiable.
+* `TauCeti.exists_mem_Icc_sub_taylorWithinEval_univ_eq_mul`: if moreover `f^(n+1)` takes values
+  in `[a, b]`, the remainder is `c (x - x₀)^(n+1) / (n+1)!` with `c ∈ [a, b]`, for all `x₀, x`.
 * `TauCeti.abs_secondDifference_sub_iteratedDerivWithin_le`: the second difference quotient of a
   function that is `C⁴` on a convex set differs from the second derivative within that set by at
   most `h² M / 12`.
@@ -101,6 +103,18 @@ theorem exists_sub_taylorWithinEval_univ_eq_iteratedDeriv_mul {f : ℝ → ℝ} 
   rw [← h, taylor_within_apply, taylor_within_apply]
   refine congrArg (f x - ·) (Finset.sum_congr rfl fun i hi => ?_)
   rw [iteratedDerivWithin_univ, key (Nat.lt_succ_iff.1 (Finset.mem_range.1 hi)) left_mem_uIcc]
+
+/-- **The Lagrange remainder for a bounded derivative.** If `f, f′, …, f^(n)` are differentiable
+on `ℝ` and `f^(n+1)` takes values in `[a, b]`, then for all `x₀` and `x` the remainder
+`f x - (P_n f)(x₀, x)` is `c (x - x₀)^(n+1) / (n+1)!` for some `c ∈ [a, b]`. -/
+theorem exists_mem_Icc_sub_taylorWithinEval_univ_eq_mul {f : ℝ → ℝ} {n : ℕ} {a b : ℝ}
+    (hf : ∀ j ≤ n, Differentiable ℝ (iteratedDeriv j f))
+    (hab : ∀ y, iteratedDeriv (n + 1) f y ∈ Icc a b) (x₀ x : ℝ) :
+    ∃ c ∈ Icc a b, f x - taylorWithinEval f n univ x₀ x = c * (x - x₀) ^ (n + 1) / (n + 1)! := by
+  rcases eq_or_ne x₀ x with rfl | hne
+  · exact ⟨a, ⟨le_rfl, (hab x₀).1.trans (hab x₀).2⟩, by simp [taylorWithinEval_self]⟩
+  · obtain ⟨x', -, hx'⟩ := exists_sub_taylorWithinEval_univ_eq_iteratedDeriv_mul hf hne
+    exact ⟨_, hab x', hx'⟩
 
 /-- The expansion of order three about `x` at `x + d`, with the Lagrange remainder and all
 derivatives within a convex set. -/
