@@ -9,7 +9,7 @@ public import TauCeti.Algebra.MvPolynomial.Monomial
 public import TauCeti.Algebra.MvPolynomial.Rename
 public import TauCeti.Data.Finsupp.Multiset
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Symmetric
-import TauCeti.Data.Multiset.Fintype
+import TauCeti.Data.Fintype.Fiber
 
 /-!
 # The monomial expansion of a Schur polynomial
@@ -258,8 +258,8 @@ permutation of the alphabet carries it to the exponent vector `TauCeti.partWeigh
 parts of its `TauCeti.weightPartition`. -/
 theorem exists_perm_mapDomain_eq_partWeight (d : σ →₀ ℕ) (h : d.degree = n) :
     ∃ e : Equiv.Perm σ, Finsupp.mapDomain e d = partWeight σ (weightPartition d h) := by
-  obtain ⟨e, he⟩ := Multiset.exists_equiv_of_map_univ_val_eq (f := ⇑d)
-    (g := ⇑(partWeight σ (weightPartition d h)))
+  obtain ⟨e, he⟩ := Function.exists_perm_of_map_univ_eq (u := ⇑d)
+    (v := ⇑(partWeight σ (weightPartition d h)))
     (by rw [map_univ_val d, map_univ_val_partWeight _ (card_parts_weightPartition_le d h),
       weightPartition_parts, Multiset.card_map]; rfl)
   refine ⟨e, Finsupp.ext fun y => ?_⟩

@@ -11,7 +11,7 @@ public import Mathlib.Data.Sym.Basic
 public import Mathlib.GroupTheory.GroupAction.DomAct.Basic
 public import Mathlib.GroupTheory.GroupAction.SubMulAction
 public import TauCeti.Order.Partition.Finpartition
-import TauCeti.Data.Multiset.Fintype
+import TauCeti.Data.Fintype.Fiber
 
 /-!
 # Permutations acting on finite partitions
@@ -117,8 +117,8 @@ theorem exists_perm_smul_eq_of_map_map_eq {C : Type*} {P Q : Finpartition (univ 
     (h : P.parts.val.map (fun B => B.val.map κ) = Q.parts.val.map fun B => B.val.map κ') :
     ∃ σ : Equiv.Perm α, σ • P = Q ∧ κ' ∘ σ = κ := by
   -- Match the parts of `P` with parts of `Q` carrying the same colour multisets.
-  obtain ⟨τ, hτ⟩ := Multiset.exists_equiv_of_map_univ_val_eq
-    (f := fun B : P.parts => B.val.val.map κ) (g := fun B : Q.parts => B.val.val.map κ')
+  obtain ⟨τ, hτ⟩ := Function.exists_equiv_of_map_univ_eq
+    (u := fun B : P.parts => B.val.val.map κ) (v := fun B : Q.parts => B.val.val.map κ')
     ((Multiset.attach_map_val' P.parts.val fun B => B.val.map κ).trans
       (h.trans (Multiset.attach_map_val' Q.parts.val fun B => B.val.map κ').symm))
   -- Label each point by its part, read in `Q` along `τ`, and its colour; the two labellings take
@@ -131,7 +131,7 @@ theorem exists_perm_smul_eq_of_map_map_eq {C : Type*} {P Q : Finpartition (univ 
     have hτB : (τ B).val.val.map κ' = B.val.val.map κ := congrFun hτ B
     rw [map_val_partOf_prod_eq τ κ B, ← hτB]
     exact (map_val_partOf_prod_eq id κ' (τ B)).symm
-  obtain ⟨σ, hσ⟩ := Multiset.exists_equiv_of_map_univ_val_eq hlabel
+  obtain ⟨σ, hσ⟩ := Function.exists_equiv_of_map_univ_eq hlabel
   have hpart (x : α) : Q.partOf (mem_univ (σ x)) = τ (P.partOf (mem_univ x)) :=
     congrArg Prod.fst (congrFun hσ x)
   refine ⟨σ, Finpartition.ext ?_, funext fun x => congrArg Prod.snd (congrFun hσ x)⟩
@@ -215,10 +215,10 @@ theorem exists_map_map_eq {P : Finpartition (univ : Finset α)} (hP : ∀ B ∈ 
     (hts : ∀ s ∈ t, Multiset.card s = m) :
     ∃ c : α → C, P.parts.val.map (fun B => B.val.map c) = t := by
   -- Distribute the multisets in `t` over the parts, and the colours of each over its points.
-  obtain ⟨T, hT⟩ := Multiset.exists_map_univ_val_eq_of_card_eq (α := P.parts)
+  obtain ⟨T, hT⟩ := Multiset.exists_map_univ_eq (X := P.parts) t
     (ht.trans (Fintype.card_coe P.parts).symm)
   have hTB (B : P.parts) : ∃ cB : B.val → C, univ.val.map cB = T B :=
-    Multiset.exists_map_univ_val_eq_of_card_eq <| by
+    Multiset.exists_map_univ_eq _ <| by
       rw [hts _ (hT ▸ Multiset.mem_map_of_mem T (mem_univ_val B)), Fintype.card_coe,
         hP B.val B.property]
   choose cB hcB using hTB

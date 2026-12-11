@@ -17,7 +17,7 @@ import Mathlib.Data.Fintype.EquivFin
 import Mathlib.Data.List.FinRange
 import Mathlib.Logic.Equiv.Fin.Basic
 import TauCeti.Data.Finsupp.Multiset
-import TauCeti.Data.Multiset.Fintype
+import TauCeti.Data.Fintype.Fiber
 
 /-!
 # Basic lemmas for symmetric powers
@@ -102,8 +102,7 @@ theorem nodup_coe_ofFn_iff {f : Fin n → α} :
 presenting `Sym α n` as a quotient of `Fin n → α`. -/
 theorem ofFn_surjective : Function.Surjective (ofFn : (Fin n → α) → Sym α n) := by
   rintro ⟨s, hs⟩
-  obtain ⟨f, hf⟩ := Multiset.exists_map_univ_val_eq_of_card_eq (α := Fin n) (s := s)
-    (hs.trans (Fintype.card_fin n).symm)
+  obtain ⟨f, hf⟩ := Multiset.exists_map_univ_eq (X := Fin n) s (hs.trans (Fintype.card_fin n).symm)
   exact ⟨f, Sym.coe_injective (by rw [coe_ofFn, ← Fin.univ_val_map, hf, Sym.coe_mk])⟩
 
 /-- **The unordered pairs over `Fin 2`** are `{0, 0}`, `{0, 1}` and `{1, 1}`. -/
@@ -172,8 +171,8 @@ of the other: the fibres of `ofFn` are the orbits of the permutation action. -/
 theorem ofFn_eq_ofFn_iff {f g : Fin n → α} :
     ofFn f = ofFn g ↔ ∃ σ : Equiv.Perm (Fin n), f ∘ σ = g := by
   refine ⟨fun h => ?_, ?_⟩
-  · -- the two tuples take the same multiset of values, so they differ by a bijection
-    refine Multiset.exists_equiv_of_map_univ_val_eq ?_
+  · -- the two tuples take the same multiset of values, so they differ by a permutation
+    refine Function.exists_perm_of_map_univ_eq ?_
     rw [Fin.univ_val_map, Fin.univ_val_map, ← coe_ofFn, ← coe_ofFn, h]
   · rintro ⟨σ, rfl⟩
     exact (ofFn_comp_perm σ f).symm

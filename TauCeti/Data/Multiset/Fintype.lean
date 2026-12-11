@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Multiset.Fintype
-import Mathlib.Data.Fintype.EquivFin
 
 /-!
 # Multisets and finite types
@@ -19,11 +18,7 @@ the ambient type is injective exactly when `m` has no duplicates
 below the multiplicity of its value.
 
 The file also records that reindexing a family along a bijection preserves the multiset of its
-values (`Multiset.map_univ_val_eq_of_equiv`), and conversely that two families with the same
-multiset of values differ by a bijection of their index types
-(`Multiset.exists_equiv_of_map_univ_val_eq`). Every multiset whose cardinality is that of a finite
-type is the multiset of values of a family on that type
-(`Multiset.exists_map_univ_val_eq_of_card_eq`).
+values (`Multiset.map_univ_val_eq_of_equiv`).
 -/
 
 public section
@@ -38,31 +33,6 @@ theorem map_univ_val_eq_of_equiv {α β γ : Type*} [Fintype α] [Fintype β]
     Finset.univ.val.map f = Finset.univ.val.map g := by
   have hf : f = g ∘ e := funext h
   rw [hf, ← Multiset.map_map, Multiset.map_univ_val_equiv]
-
-/-- **Families with the same multiset of values differ by a bijection**, the converse of
-`Multiset.map_univ_val_eq_of_equiv`: if `f : α → γ` and `g : β → γ` take the same multiset of
-values, then `g ∘ e = f` for some `e : α ≃ β`. -/
-theorem exists_equiv_of_map_univ_val_eq {α β γ : Type*} [Fintype α] [Fintype β]
-    {f : α → γ} {g : β → γ} (h : Finset.univ.val.map f = Finset.univ.val.map g) :
-    ∃ e : α ≃ β, g ∘ e = f := by
-  classical
-  -- The fibres of `f` and `g` over each value have the same size, its multiplicity.
-  have hcard (c : γ) : Fintype.card {a // f a = c} = Fintype.card {b // g b = c} := by
-    have hc := congrArg (Multiset.count c) h
-    rw [Multiset.count_map, Multiset.count_map] at hc
-    rw [Fintype.card_subtype, Fintype.card_subtype]
-    simpa only [Finset.card, Finset.filter_val, eq_comm (a := c)] using hc
-  exact ⟨Equiv.ofFiberEquiv fun c => Fintype.equivOfCardEq (hcard c),
-    funext fun a => Equiv.ofFiberEquiv_map _ a⟩
-
-/-- **A multiset is the multiset of values of a family on any finite type of its cardinality.** -/
-theorem exists_map_univ_val_eq_of_card_eq {α β : Type*} [Fintype α] {s : Multiset β}
-    (h : card s = Fintype.card α) : ∃ f : α → β, Finset.univ.val.map f = s := by
-  obtain ⟨l, rfl⟩ := Quot.exists_rep s
-  have hl : l.length = Fintype.card α := by rwa [Multiset.quot_mk_to_coe', Multiset.coe_card] at h
-  refine ⟨l.get ∘ Fintype.equivFinOfCardEq hl.symm, ?_⟩
-  rw [← Multiset.map_map, Multiset.map_univ_val_equiv, Fin.univ_val_map, List.ofFn_get,
-    Multiset.quot_mk_to_coe']
 
 variable {α : Type*} [DecidableEq α] {m : Multiset α}
 
