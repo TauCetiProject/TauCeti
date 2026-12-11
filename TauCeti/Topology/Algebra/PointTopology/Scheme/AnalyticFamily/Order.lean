@@ -9,10 +9,10 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
 public import Mathlib.AlgebraicGeometry.OrderOfVanishing.Basic
 public import Mathlib.Analysis.Meromorphic.Order
 public import Mathlib.RingTheory.DualNumber
+public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Regular
 public import TauCeti.Topology.Algebra.PointTopology.Scheme.AnalyticFamily
 import Mathlib.AlgebraicGeometry.OrderOfVanishing.DVR
 import TauCeti.Algebra.DualNumber.Basic
-import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Regular
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.RelativeDimension
 import TauCeti.AlgebraicGeometry.RationalPoint.ClosedPoint
 import TauCeti.AlgebraicGeometry.Scheme.DiscreteValuationStalk
@@ -42,9 +42,9 @@ of relative dimension one over `Spec K`, every nonzero germ is a unit times a po
 So the order of vanishing at `x` of a regular function, its valuation in the local ring or, when
 `X` is integral, `AlgebraicGeometry.Scheme.ord`, is the analytic order at `e x` of its values in
 the coordinate `t`, and the order of a rational function `a / b` is the meromorphic order of the
-quotient of the values of `a` and `b`. In particular a rational function whose values are analytic
-at `e x` is regular at `x`. Over `ℂ`, algebraic and analytic orders of rational functions thus
-agree at the complex points of a smooth curve.
+quotient of the values of `a` and `b`. In particular a rational function is regular at `x` exactly
+when its values have no pole at `e x`. Over `ℂ`, algebraic and analytic orders of rational
+functions thus agree at the complex points of a smooth curve.
 
 ## Main results
 
@@ -58,11 +58,12 @@ agree at the complex points of a smooth curve.
 * `TauCeti.SchemePointTopology.analyticOrderAt_sectionValue_eq_addVal` and
   `TauCeti.SchemePointTopology.analyticOrderAt_sectionValue_eq_ord`: the algebraic and analytic
   orders of regular functions agree.
-* `TauCeti.SchemePointTopology.meromorphicOrderAt_sectionValue_div_eq_ord`: so do those of
+* `TauCeti.SchemePointTopology.meromorphicOrderAt_sectionValue_div_eq_addVal` and
+  `TauCeti.SchemePointTopology.meromorphicOrderAt_sectionValue_div_eq_ord`: so do those of
   rational functions.
-* `TauCeti.SchemePointTopology.germ_dvd_germ_of_analyticAt` and
-  `TauCeti.SchemePointTopology.exists_algebraMap_eq_div_of_analyticAt`: a rational function whose
-  values are analytic at `e x` is regular at `x`.
+* `TauCeti.SchemePointTopology.germ_dvd_germ_iff_meromorphicOrderAt_nonneg` and
+  `TauCeti.SchemePointTopology.exists_algebraMap_eq_div_iff_meromorphicOrderAt_nonneg`: a rational
+  function is regular at `x` exactly when its values have no pole at `e x`.
 -/
 
 public section
@@ -108,11 +109,12 @@ variable {K : Type u} [Field K] {X : Scheme.{u}} {f : X ⟶ Spec (.of K)}
 
 /-- **The local ring at a rational point of a smooth curve is a discrete valuation ring.** On a
 scheme smooth of relative dimension one over `Spec K`, the local ring at the underlying point of a
-`K`-point is regular of dimension one. The domain hypothesis only makes the statement well-typed:
-it holds when `X` is integral, and in general since the local ring is regular
-(`TauCeti.AlgebraicGeometry.isRegularLocalRing_stalk_of_smooth`). -/
+`K`-point is regular (`TauCeti.AlgebraicGeometry.isRegularLocalRing_stalk_of_smooth`), hence a
+domain, and of dimension one. -/
 theorem isDiscreteValuationRing_stalk_apply_closedPoint [SmoothOfRelativeDimension 1 f]
-    (x : Points (R := K) f) [IsDomain (X.presheaf.stalk (x.val (closedPoint K)))] :
+    (x : Points (R := K) f) :
+    haveI := SmoothOfRelativeDimension.smooth 1 f
+    haveI := TauCeti.AlgebraicGeometry.isRegularLocalRing_stalk_of_smooth f (x.val (closedPoint K))
     IsDiscreteValuationRing (X.presheaf.stalk (x.val (closedPoint K))) := by
   have := SmoothOfRelativeDimension.smooth 1 f
   have := TauCeti.AlgebraicGeometry.isRegularLocalRing_stalk_of_smooth f (x.val (closedPoint K))
@@ -296,56 +298,83 @@ theorem analyticOrderAt_sectionValue_eq_addVal
   rw [analyticOrderAt_sectionValue_of_germ_eq hx hU he han hV a u n hn,
     IsDiscreteValuationRing.addVal_def _ u hπ n hn]
 
-/-- **Analytic quotients are regular.** In the setting of
-`analyticOrderAt_sectionValue_eq_addVal`, let `a` and `b` be regular functions near `x`, `b` with
-nonzero germ at `x`. If the quotient of their values in the coordinate `t` is analytic at `e x`,
-then the germ of `b` divides that of `a` in the local ring at `x`. -/
-theorem germ_dvd_germ_of_analyticAt [IsDomain (X.presheaf.stalk (x.val (closedPoint K)))]
+/-- **The meromorphic order of a quotient.** In the setting of
+`analyticOrderAt_sectionValue_eq_addVal`, the quotient of the values of regular functions `a` and
+`b` in the coordinate `t` has meromorphic order at `e x` the difference of the valuations of the
+germs of `a` and `b` in the local ring at `x`. -/
+theorem meromorphicOrderAt_sectionValue_div_eq_addVal
+    [IsDomain (X.presheaf.stalk (x.val (closedPoint K)))]
     [IsDiscreteValuationRing (X.presheaf.stalk (x.val (closedPoint K)))] (hx : x ∈ e.source)
     (hU : x.val (closedPoint K) ∈ U) (he : ∀ z ∈ e.source, e z = z.val.sectionValue t)
     (han : IsAnalyticFamilyAt e.symm (e x)) {V : X.Opens} (hV : x.val (closedPoint K) ∈ V)
-    {a b : Γ(X, V)} (hb : X.presheaf.germ V _ hV b ≠ 0)
-    (h : AnalyticAt K (fun w ↦ (e.symm w).val.sectionValue a / (e.symm w).val.sectionValue b)
-      (e x)) :
-    X.presheaf.germ V _ hV b ∣ X.presheaf.germ V _ hV a := by
-  rcases eq_or_ne (X.presheaf.germ V _ hV a) 0 with ha | ha
-  · exact ha ▸ dvd_zero _
+    (a b : Γ(X, V)) :
+    meromorphicOrderAt (fun w ↦ (e.symm w).val.sectionValue a / (e.symm w).val.sectionValue b)
+        (e x) =
+      (IsDiscreteValuationRing.addVal _ (X.presheaf.germ V _ hV a)).map (↑) -
+        (IsDiscreteValuationRing.addVal _ (X.presheaf.germ V _ hV b)).map (↑) := by
   have hex : e.symm (e x) = x := e.left_inv hx
   have hA := isAnalyticFamilyAt_iff.mp han V (by rwa [hex]) a
   have hB := isAnalyticFamilyAt_iff.mp han V (by rwa [hex]) b
-  -- both germs have finite order, and the order of `b` is at most that of `a`
-  obtain ⟨m, hm⟩ := ENat.ne_top_iff_exists.mp (IsDiscreteValuationRing.addVal_eq_top_iff.not.mpr ha)
-  obtain ⟨n, hn⟩ := ENat.ne_top_iff_exists.mp (IsDiscreteValuationRing.addVal_eq_top_iff.not.mpr hb)
-  have h0 := h.meromorphicOrderAt_nonneg
   rw [fun_meromorphicOrderAt_div hA.meromorphicAt hB.meromorphicAt, hA.meromorphicOrderAt_eq,
     hB.meromorphicOrderAt_eq, analyticOrderAt_sectionValue_eq_addVal hx hU he han hV a,
-    analyticOrderAt_sectionValue_eq_addVal hx hU he han hV b, ← hm, ← hn, ENat.map_natCast,
-    ENat.map_natCast] at h0
-  rw [← IsDiscreteValuationRing.addVal_le_iff_dvd, ← hm, ← hn, Nat.cast_le]
-  have h1 : (0 : ℤ) ≤ m - n := by exact_mod_cast h0
-  omega
+    analyticOrderAt_sectionValue_eq_addVal hx hU he han hV b]
 
-variable [IsIntegral X]
-
-/-- **Rational functions with analytic values are regular.** In the setting of
-`analyticOrderAt_sectionValue_eq_addVal`, on an integral scheme, let `a` and `b` be regular
-functions near `x`. If the quotient of their values in the coordinate `t` is analytic at `e x`,
-then the rational function `a / b` is regular at `x`: it comes from the local ring at `x`. -/
-theorem exists_algebraMap_eq_div_of_analyticAt
+/-- **Quotients without a pole are regular.** In the setting of
+`analyticOrderAt_sectionValue_eq_addVal`, let `a` and `b` be regular functions near `x`, `b` with
+nonzero germ at `x`. The germ of `b` divides that of `a` in the local ring at `x` exactly when the
+quotient of their values in the coordinate `t` has nonnegative meromorphic order at `e x`, that is,
+agrees near `e x`, away from `e x`, with a function analytic at `e x`
+(`MeromorphicAt.meromorphicOrderAt_nonneg_iff`). -/
+theorem germ_dvd_germ_iff_meromorphicOrderAt_nonneg
+    [IsDomain (X.presheaf.stalk (x.val (closedPoint K)))]
     [IsDiscreteValuationRing (X.presheaf.stalk (x.val (closedPoint K)))] (hx : x ∈ e.source)
     (hU : x.val (closedPoint K) ∈ U) (he : ∀ z ∈ e.source, e z = z.val.sectionValue t)
     (han : IsAnalyticFamilyAt e.symm (e x)) {V : X.Opens} (hV : x.val (closedPoint K) ∈ V)
-    {a b : Γ(X, V)}
-    (h : AnalyticAt K (fun w ↦ (e.symm w).val.sectionValue a / (e.symm w).val.sectionValue b)
-      (e x)) :
-    ∃ g : X.presheaf.stalk (x.val (closedPoint K)), algebraMap _ X.functionField g =
+    {a b : Γ(X, V)} (hb : X.presheaf.germ V _ hV b ≠ 0) :
+    X.presheaf.germ V _ hV b ∣ X.presheaf.germ V _ hV a ↔
+      0 ≤ meromorphicOrderAt
+        (fun w ↦ (e.symm w).val.sectionValue a / (e.symm w).val.sectionValue b) (e x) := by
+  obtain ⟨n, hn⟩ := ENat.ne_top_iff_exists.mp (IsDiscreteValuationRing.addVal_eq_top_iff.not.mpr hb)
+  rw [meromorphicOrderAt_sectionValue_div_eq_addVal hx hU he han hV a b,
+    ← IsDiscreteValuationRing.addVal_le_iff_dvd, ← hn, ENat.map_natCast]
+  generalize IsDiscreteValuationRing.addVal _ (X.presheaf.germ V _ hV a) = m
+  cases m using ENat.recTopCoe with
+  | top => simp
+  | coe m => rw [ENat.map_natCast, ← WithTop.LinearOrderedAddCommGroup.coe_sub, WithTop.coe_nonneg,
+      sub_nonneg, Nat.cast_le, Nat.cast_le]
+
+variable [IsIntegral X]
+
+/-- **Rational functions without a pole are regular.** In the setting of
+`analyticOrderAt_sectionValue_eq_addVal`, on an integral scheme, let `a` and `b` be regular
+functions near `x`. The rational function `a / b` is regular at `x`, that is, comes from the local
+ring at `x`, exactly when the quotient of the values of `a` and `b` in the coordinate `t` has
+nonnegative meromorphic order at `e x`, that is, agrees near `e x`, away from `e x`, with a
+function analytic at `e x`. -/
+theorem exists_algebraMap_eq_div_iff_meromorphicOrderAt_nonneg
+    [IsDiscreteValuationRing (X.presheaf.stalk (x.val (closedPoint K)))] (hx : x ∈ e.source)
+    (hU : x.val (closedPoint K) ∈ U) (he : ∀ z ∈ e.source, e z = z.val.sectionValue t)
+    (han : IsAnalyticFamilyAt e.symm (e x)) {V : X.Opens} (hV : x.val (closedPoint K) ∈ V)
+    {a b : Γ(X, V)} :
+    (∃ g : X.presheaf.stalk (x.val (closedPoint K)), algebraMap _ X.functionField g =
       algebraMap (X.presheaf.stalk _) X.functionField (X.presheaf.germ V _ hV a) /
-        algebraMap (X.presheaf.stalk _) X.functionField (X.presheaf.germ V _ hV b) := by
+        algebraMap (X.presheaf.stalk _) X.functionField (X.presheaf.germ V _ hV b)) ↔
+      0 ≤ meromorphicOrderAt
+        (fun w ↦ (e.symm w).val.sectionValue a / (e.symm w).val.sectionValue b) (e x) := by
   rcases eq_or_ne (X.presheaf.germ V _ hV b) 0 with hb | hb
-  · exact ⟨0, by rw [hb, map_zero, div_zero]⟩
-  obtain ⟨g, hg⟩ := germ_dvd_germ_of_analyticAt hx hU he han hV hb h
-  refine ⟨g, ?_⟩
-  rw [hg, map_mul, mul_div_cancel_left₀ _ (Scheme.algebraMap_functionField_ne_zero hb)]
+  · -- both sides hold: `a / 0 = 0`, and the quotient of values vanishes near `e x`
+    refine iff_of_true ⟨0, by rw [hb, map_zero, div_zero]⟩ ?_
+    rw [meromorphicOrderAt_sectionValue_div_eq_addVal hx hU he han hV a b, hb,
+      IsDiscreteValuationRing.addVal_zero, ENat.map_top, WithTop.LinearOrderedAddCommGroup.sub_top]
+    exact le_top
+  have hb' := Scheme.algebraMap_functionField_ne_zero hb
+  rw [← germ_dvd_germ_iff_meromorphicOrderAt_nonneg hx hU he han hV hb]
+  constructor
+  · rintro ⟨g, hg⟩
+    refine ⟨g, FaithfulSMul.algebraMap_injective _ X.functionField ?_⟩
+    rw [map_mul, hg, mul_div_cancel₀ _ hb']
+  · rintro ⟨g, hg⟩
+    exact ⟨g, by rw [hg, map_mul, mul_div_cancel_left₀ _ hb']⟩
 
 variable [IsLocallyNoetherian X]
 
