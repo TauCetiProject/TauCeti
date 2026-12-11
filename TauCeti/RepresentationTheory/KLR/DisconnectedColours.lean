@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Data.Fin.Basic
 public import TauCeti.RepresentationTheory.KLR.Presentation
 public import TauCeti.RingTheory.Idempotents.Corner.Basic
 public import TauCeti.Data.Matrix.Lift
@@ -95,18 +96,16 @@ theorem isIdempotentElem_e_add_e (hcd : c ≠ d) :
 
 /-- The idempotent `e(cd) + e(dc)` is central: crossings exchange its two summands. -/
 theorem isMulCentral_e_add_e : IsMulCentral (e (P := P) ![c, d] + e ![d, c]) := by
-  rw [← Set.mem_center_iff, Semigroup.mem_center_iff]
-  intro a
-  have ha : a ∈ Algebra.adjoin k (Set.range (e (P := P) (n := 2)) ∪ Set.range y ∪
-      Set.range psi) := by
-    rw [adjoin_range_e_union_range_y_union_range_psi]
-    exact Algebra.mem_top
-  refine (Algebra.commute_of_mem_adjoin_of_forall_mem_commute ha ?_).symm.eq
-  rintro _ ((⟨j, rfl⟩ | ⟨r, rfl⟩) | ⟨r, rfl⟩)
-  · exact ((commute_e j _).add_right (commute_e j _)).symm
-  · exact ((commute_y_e r _).add_right (commute_y_e r _)).symm
-  · obtain rfl : r = 0 := Subsingleton.elim (α := Fin 1) _ _
-    rw [commute_iff_eq, add_mul, mul_add, psi_mul_e_pair, psi_mul_e_pair, add_comm]
+  classical
+  let w : (Fin 2 → I) → k := fun i =>
+    (if i = ![c, d] then 1 else 0) + (if i = ![d, c] then 1 else 0)
+  have hw : diagonal (P := P) w = e ![c, d] + e ![d, c] := by
+    simp [diagonal_def, w, add_smul, Finset.sum_add_distrib]
+  rw [← hw]
+  refine isMulCentral_diagonal w fun i σ => ?_
+  rcases Equiv.Perm.eq_one_or_swap_fin_two σ with rfl | rfl
+  · rfl
+  · simp [w, Function.comp_def, funext_iff, Fin.forall_fin_two, and_comm, add_comm]
 
 end Idempotent
 
