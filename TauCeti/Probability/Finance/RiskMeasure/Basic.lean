@@ -38,8 +38,8 @@ requirement.
   `TauCeti.Finance.IsMonetaryRiskMeasure.riskMeasureOf_acceptanceSet`: `ρ X` is the least
   constant `m` that makes `X + m` acceptable, so `riskMeasureOf (acceptanceSet ρ) = ρ`.
 * `TauCeti.Finance.IsCoherentRiskMeasure.map_zero` and
-  `TauCeti.Finance.IsCoherentRiskMeasure.map_add_le`: a coherent risk measure vanishes at `0` and
-  is subadditive; conversely `TauCeti.Finance.IsMonetaryRiskMeasure.isCoherentRiskMeasure`: a
+  `TauCeti.Finance.IsCoherentRiskMeasure.map_add_le_add`: a coherent risk measure vanishes at `0`
+  and is subadditive; conversely `TauCeti.Finance.IsMonetaryRiskMeasure.isCoherentRiskMeasure`: a
   monetary risk measure that is positively homogeneous and subadditive is coherent.
 * `TauCeti.Finance.convexOn_iff_convex_acceptanceSet`: a monetary risk measure is convex exactly
   when its acceptance set is convex.
@@ -248,11 +248,13 @@ theorem map_zero (hρ : IsCoherentRiskMeasure ρ) : ρ 0 = 0 := by
   simpa using hρ.map_smul le_rfl (0 : Ω → ℝ)
 
 /-- A coherent risk measure is subadditive. -/
-theorem map_add_le (hρ : IsCoherentRiskMeasure ρ) (X Y : Ω → ℝ) : ρ (X + Y) ≤ ρ X + ρ Y := by
+theorem map_add_le_add (hρ : IsCoherentRiskMeasure ρ) (X Y : Ω → ℝ) :
+    ρ (X + Y) ≤ ρ X + ρ Y := by
+  -- Apply convexity at weights ½, ½ to 2 • X, 2 • Y, then use homogeneity.
   have h := hρ.1.2.2 (mem_univ ((2 : ℝ) • X)) (mem_univ ((2 : ℝ) • Y))
     (by norm_num : (0 : ℝ) ≤ 2⁻¹) (by norm_num : (0 : ℝ) ≤ 2⁻¹) (by norm_num)
-  rw [smul_smul, smul_smul, inv_mul_cancel₀ two_ne_zero, one_smul, one_smul, smul_eq_mul,
-    smul_eq_mul, hρ.map_smul zero_le_two, hρ.map_smul zero_le_two] at h
+  simp only [smul_smul, inv_mul_cancel₀ (two_ne_zero : (2 : ℝ) ≠ 0), one_smul, smul_eq_mul,
+    hρ.map_smul zero_le_two] at h
   linarith
 
 end IsCoherentRiskMeasure
