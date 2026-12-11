@@ -26,7 +26,7 @@ symmetric group (the Weyl group of `U(p) × U(q)` inside that of `U(p+q)`).
 ## Main definitions
 
 * `TauCeti.signedAlternant R ε κ`: the signed alternant `∑_{w ∈ fiberSubgroup ε} sgn(w) x^(κ ∘ w)`.
-* `TauCeti.IsWeylAntisymm ε t`: `t (γ ∘ w) = sgn(w) t γ` for every `w ∈ fiberSubgroup ε`.
+* `TauCeti.IsWeylAntisymm ε t`: `t (γ ∘ w) = sgn(w) t γ` for all `w ∈ fiberSubgroup ε`.
 
 ## Main results
 
@@ -34,23 +34,19 @@ symmetric group (the Weyl group of `U(p) × U(q)` inside that of `U(p+q)`).
   `w ∈ fiberSubgroup ε` with `κ ∘ w = γ`; if `i ↦ (ε i, κ i)` is injective, it is `1` at `κ`.
 * `TauCeti.exists_of_coeff_signedAlternant_ne_zero`: the exponents of the signed alternant of
   `κ` are contained in the orbit `{κ ∘ w | w ∈ fiberSubgroup ε}`.
-* `TauCeti.signedAlternant_comp_perm`, `TauCeti.isWeylAntisymm_signedAlternant`: reindexing `κ`
-  by `w ∈ fiberSubgroup ε` multiplies the signed alternant by `sgn(w)`, and its coefficients are
-  antisymmetric; `TauCeti.signedAlternant_eq_zero`: it vanishes if two indices share their label
-  and exponent.
+* `TauCeti.signedAlternant_comp_perm`, `TauCeti.isWeylAntisymm_signedAlternant`,
+  `TauCeti.signedAlternant_eq_zero`: reindexing by `w ∈ fiberSubgroup ε` multiplies by `sgn(w)`,
+  the coefficients are antisymmetric, and it vanishes if two indices share label and exponent.
 * `TauCeti.eq_smul_of_coeff_eq_on`: antisymmetric Laurent polynomials whose exponents all have
   conjugates in a set `L` and that agree on `L` up to a scalar are proportional.
 
 ## References
 
-* grh-lean, `Lib/DiscreteSeries/Character/WeylCharacterFormula.lean` (`New.Orbital.alternant`,
-  `New.Orbital.IsWeylAntisymm`, `alternant_apply`, `isWeylAntisymm_alternant`) and
-  `Lib/DiscreteSeries/Character/FormalDegree.lean` (`coeff_alternant_self`,
-  `eq_smul_of_coeff_eq_of_level_le`),
-  https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/Lib/DiscreteSeries/Character/WeylCharacterFormula.lean
-  and
-  https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/Lib/DiscreteSeries/Character/FormalDegree.lean
-  (Apache 2.0, Copyright 2026 Anthropic, PBC).
+* grh-lean (Apache 2.0, Copyright 2026 Anthropic, PBC): `New.Orbital.alternant`,
+  `New.Orbital.IsWeylAntisymm`, `alternant_apply`, `isWeylAntisymm_alternant` in
+  https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/Lib/DiscreteSeries/Character/WeylCharacterFormula.lean and
+  `coeff_alternant_self`, `eq_smul_of_coeff_eq_of_level_le` in
+  https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/Lib/DiscreteSeries/Character/FormalDegree.lean.
 -/
 
 public section
@@ -65,6 +61,10 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι] {S A : Type*}
 `t (γ ∘ w) = sgn(w) t γ` for every permutation `w` in `fiberSubgroup ε`. -/
 def IsWeylAntisymm {R : Type*} [Mul R] [IntCast R] (ε : ι → S) (t : (ι → A) → R) : Prop :=
   ∀ w ∈ fiberSubgroup ε, ∀ γ : ι → A, t (γ ∘ w) = (Perm.sign w : ℤ) * t γ
+
+theorem isWeylAntisymm_iff {R : Type*} [Mul R] [IntCast R] {ε : ι → S} {t : (ι → A) → R} :
+    IsWeylAntisymm ε t ↔ ∀ w ∈ fiberSubgroup ε, ∀ γ, t (γ ∘ w) = (Perm.sign w : ℤ) * t γ :=
+  Iff.rfl
 
 theorem IsWeylAntisymm.apply {R : Type*} [Mul R] [IntCast R] {ε : ι → S} {t : (ι → A) → R}
     (ht : IsWeylAntisymm ε t) {w : Perm ι} (hw : w ∈ fiberSubgroup ε) (γ : ι → A) :
