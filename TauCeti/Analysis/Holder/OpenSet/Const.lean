@@ -5,20 +5,21 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Holder.OpenSet.Laplacian
+public import TauCeti.Analysis.Holder.OpenSet.Basic
+import Mathlib.Analysis.Calculus.ContDiff.Basic
 
 /-!
 # Constant functions in `C^{k,α}(Ω)`
 
 For an open set `Ω` of a real normed space, the constant function with value `c` is an element of
-`C^{k,α}(Ω)` (`TauCeti.CkHolderSpaceOn.const`). Its Laplacian vanishes
-(`TauCeti.CkHolderSpaceOn.laplacianL_const`).
+`C^{k,α}(Ω)` (`TauCeti.CkHolderSpaceOn.const`). This assignment is continuous and linear
+in `c` (`TauCeti.CkHolderSpaceOn.constL`).
 
 ## Main declarations
 
 * `TauCeti.CkHolderSpaceOn.const`: the constant function with value `c`.
 * `TauCeti.CkHolderSpaceOn.norm_const`: its norm is `‖c‖` when `Ω` is nonempty.
-* `TauCeti.CkHolderSpaceOn.laplacianL_const`: its Laplacian is zero.
+* `TauCeti.CkHolderSpaceOn.constL`: constants as a continuous linear map.
 -/
 
 public noncomputable section
@@ -58,7 +59,26 @@ def const (c : F) : CkHolderSpaceOn k α Ω F :=
 theorem const_apply (c : F) (x : Ω) : const k α Ω c x = c :=
   ofContDiffOn_apply _ _ _ _ x
 
+/-- The constant function with value zero is zero. -/
+@[simp]
+theorem const_zero : const k α Ω (0 : F) = 0 := by
+  ext x
+  simp
+
+/-- Constant functions preserve addition of their values. -/
+@[simp]
+theorem const_add (c d : F) : const k α Ω (c + d) = const k α Ω c + const k α Ω d := by
+  ext x
+  simp
+
+/-- Constant functions preserve real scalar multiplication of their values. -/
+@[simp]
+theorem const_smul (r : ℝ) (c : F) : const k α Ω (r • c) = r • const k α Ω c := by
+  ext x
+  simp
+
 /-- On a nonempty open set, the constant function with value `c` has norm `‖c‖`. -/
+@[simp]
 theorem norm_const [Nonempty Ω] (c : F) : ‖const k α Ω c‖ = ‖c‖ :=
   norm_eq_norm_of_forall_apply_eq (const_apply c)
 
@@ -69,6 +89,18 @@ theorem norm_const_le (c : F) : ‖const k α Ω c‖ ≤ ‖c‖ := by
     exact norm_nonneg c
   · exact (norm_const c).le
 
+variable (k α Ω) in
+/-- The continuous linear map assigning to each value its constant function in `C^{k,α}(Ω)`. -/
+def constL : F →L[ℝ] CkHolderSpaceOn k α Ω F :=
+  LinearMap.mkContinuous
+    { toFun := const k α Ω
+      map_add' := const_add
+      map_smul' := const_smul } 1 fun c ↦ by simpa using norm_const_le (k := k) (α := α) (Ω := Ω) c
+
+/-- Evaluating the constant-function map gives the constant with the specified value. -/
+@[simp]
+theorem constL_apply (c : F) : constL k α Ω c = const k α Ω c := (rfl)
+
 /-- The extension by zero of a constant function agrees with the constant near every point of
 `Ω`. -/
 theorem extend_const_eventuallyEq (c : F) {x : E} (hx : x ∈ Ω) :
@@ -77,20 +109,5 @@ theorem extend_const_eventuallyEq (c : F) {x : E} (hx : x ∈ Ω) :
   rw [extend_apply_of_mem _ hy, const_apply]
 
 end const
-
-section laplacian
-
-variable {α : ℝ≥0} {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-  [FiniteDimensional ℝ E] {Ω : Opens E} {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-
-/-- The Laplacian of a constant function is zero. -/
-@[simp]
-theorem laplacianL_const (c : F) : laplacianL α Ω F (const 2 α Ω c) = 0 := by
-  ext x
-  rw [laplacianL_apply _ x (extend_const_eventuallyEq c x.property)]
-  simp [InnerProductSpace.laplacian_eq_iteratedFDeriv_stdOrthonormalBasis,
-    iteratedFDeriv_const_of_ne]
-
-end laplacian
 
 end TauCeti.CkHolderSpaceOn
