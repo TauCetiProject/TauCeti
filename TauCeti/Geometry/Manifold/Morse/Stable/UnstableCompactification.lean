@@ -79,6 +79,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   its start.
 * `value_snd_apply_eq_max_of_mem_morseBrokenUnstableRecords`: its recorded points lie on the
   levels `max (f y) (c i)`.
+* `snd_apply_notMem_unstableSet_of_mem_morseBrokenUnstableRecords`: they miss the unstable
+  manifolds of points above its start.
 * `tendsto_upperLevelPoint_of_tendsto_broken`: broken convergence gives convergence of the records.
 * `tendsto_upperLevelPoint_flow_atTop`: the records of the points of a trajectory converge to the
   record of the broken half-trajectory stopping at its target.
@@ -312,6 +314,24 @@ half-trajectory leaving `p`, on any levels, then `f y ≤ f p`. -/
 theorem value_fst_le_of_mem_morseBrokenUnstableRecords {p : M} {c : ι → ℝ} {yw : M × (ι → M)}
     (hyw : yw ∈ hX.morseBrokenUnstableRecords p c) : f yw.1 ≤ f p := by
   simpa only [Flow.map_zero_apply] using hX.apply_flow_le_of_mem_morseBrokenUnstableRecords hyw 0
+
+/-- **A broken half-trajectory misses the unstable manifolds of higher points.** Every recorded
+point of a broken half-trajectory leaving `p` lies on the unstable manifold of a critical point of
+its chain, whose value is at most `f p`, so not on the unstable manifold of a point `x` with
+`f p < f x`. -/
+theorem snd_apply_notMem_unstableSet_of_mem_morseBrokenUnstableRecords {p x : M} {c : ι → ℝ}
+    {yw : M × (ι → M)} (hyw : yw ∈ hX.morseBrokenUnstableRecords p c) (hpx : f p < f x)
+    (i : ι) : yw.2 i ∉ hX.flow.unstableSet x := by
+  obtain ⟨k, xs, zs, hx0, -, -, hz, hy, hrec⟩ := hX.mem_morseBrokenUnstableRecords.1 hyw
+  have hne (j : Fin (k + 1)) : xs j ≠ x := fun h ↦
+    ((hX.antitone_apply_of_chain hz (Fin.zero_le j)).trans_lt (by simpa only [hx0] using hpx)).ne
+      (congrArg f h)
+  intro hmem
+  rcases (hrec i).2 with ⟨j, t, ht⟩ | ⟨t, ht⟩
+  · exact (Flow.disjoint_unstableSet (hne j.castSucc)).notMem_of_mem_left
+      ((Flow.apply_mem_unstableSet_iff _ t).2 (hz j).1) (ht ▸ hmem)
+  · exact (Flow.disjoint_unstableSet (hne (Fin.last k))).notMem_of_mem_left
+      ((Flow.apply_mem_unstableSet_iff _ t).2 hy) (ht ▸ hmem)
 
 /-- The recorded points of a broken half-trajectory ending at `y` lie on the levels
 `max (f y) (c i)`. -/

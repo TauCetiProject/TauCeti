@@ -8,12 +8,16 @@ module
 public import Mathlib.MeasureTheory.Group.Arithmetic
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.MeasureTheory.Measure.Count
+public import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
 public import Mathlib.MeasureTheory.Measure.Prod
 public import Mathlib.MeasureTheory.Measure.Real
+public import Mathlib.MeasureTheory.Measure.Typeclasses.NoAtoms
 public import Mathlib.MeasureTheory.Measure.WithDensity
 public import Mathlib.Topology.EMetricSpace.Defs
 public import TauCeti.Analysis.Normed.Operator.LinearIsometryEquiv.Prod
 public import TauCeti.MeasureTheory.Measure.Typeclasses.Finite
+import TauCeti.MeasureTheory.Measure.Atom
+import TauCeti.MeasureTheory.Measure.Typeclasses.NoAtoms
 
 /-!
 # Marginal masses and sections of product measures
@@ -38,6 +42,8 @@ has no atoms exactly when `∑' x, μ.real {x} ^ 2 = 0`
 For a probability measure `μ`, the pairs with a coordinate in a set `s` have `μ.prod μ`-measure
 at most `2 * μ s` (`MeasureTheory.Measure.prod_self_union_le_two_mul`). Weighting by a function
 of the first coordinate commutes with taking the first marginal (`fst_withDensity`).
+A binary product of absolutely continuous measures has the product of their Radon–Nikodym
+derivatives as its density (`MeasureTheory.Measure.prod_eq_withDensity_mul_rnDeriv`).
 Projecting a measurable restriction of a product weights the first factor by the masses of
 its vertical sections (`map_fst_restrict_prod_eq_withDensity`). Rectangle bounds also give
 finite masses of rectangles with sides of finite measure
@@ -76,6 +82,10 @@ measure-preserving map `φ : X × Γ → Z` by an s-finite parameter space `(Y, 
 `src/Lib/SiegelWeil/Tower/FiniteTateIntegral.lean` of grh-lean,
 https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic PBC).
 
+The four-way commutativity `((a, b), (c, d)) ↦ ((a, c), (b, d))` carries
+`(μa.prod μb).prod (μc.prod μd)` to `(μa.prod μc).prod (μb.prod μd)` for s-finite factors
+(`MeasureTheory.measurePreserving_prodProdProdComm`).
+
 Finally, for a measurable map `f` into an additive group, the law of `f z.1 - f z.2` under
 `μ.prod μ` is symmetric (`MeasureTheory.Measure.map_neg_map_sub_prod_self`): swapping the two
 identical factors negates the difference.
@@ -108,6 +118,11 @@ single-factor invariance from product pushforward invariance
 
 The image of `ν` under `x ↦ (x, c)` gives a rectangle `A × L` the mass `ν A` when `c ∈ L` and `0`
 otherwise (`MeasureTheory.Measure.map_prodMk_const_apply_prod`).
+
+A product `μ.prod ν` of σ-finite measures has no atoms when `ν` has none
+(`MeasureTheory.Measure.prod.instNoAtoms_snd`): the second marginal of the product on a set of
+finite mass is absolutely continuous with respect to `ν`. Adjoining an atomless probability factor,
+such as the unit interval, therefore makes any σ-finite measure space atomless.
 -/
 
 public section
@@ -150,6 +165,16 @@ theorem prod_param
 end MeasureTheory.MeasurePreserving
 
 namespace MeasureTheory.Measure
+
+/-- A binary product of measures absolutely continuous with respect to reference measures has
+the product of the Radon–Nikodym derivatives as its density. The derivatives require Lebesgue
+decompositions, and the second reference measure is assumed s-finite. -/
+theorem prod_eq_withDensity_mul_rnDeriv {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
+    {μ ν : Measure α} {μ' ν' : Measure β} [HaveLebesgueDecomposition μ ν]
+    [HaveLebesgueDecomposition μ' ν'] [SFinite ν'] (h : μ ≪ ν) (h' : μ' ≪ ν') :
+    μ.prod μ' = (ν.prod ν').withDensity fun z ↦ μ.rnDeriv ν z.1 * μ'.rnDeriv ν' z.2 := by
+  rw [← prod_withDensity (measurable_rnDeriv _ _) (measurable_rnDeriv _ _),
+    withDensity_rnDeriv_eq _ _ h, withDensity_rnDeriv_eq _ _ h']
 
 /-- An almost-everywhere property on a product holds in almost every section, with the second
 coordinate chosen first. -/
@@ -329,6 +354,31 @@ theorem measure_prod_eq_zero_of_fst_eq_zero {α β : Type*} [MeasurableSpace α]
     σ (t ×ˢ s) = 0 :=
   measure_mono_null (Set.prod_subset_preimage_fst t s)
     (preimage_null_of_map_null measurable_fst.aemeasurable ht)
+
+/-- **A product with a σ-finite factor without atoms has no atoms.** If `μ` is σ-finite and `ν`
+is a σ-finite measure without atoms, then `μ.prod ν` has no atoms. The σ-finiteness of `μ` cannot
+be dropped: for `μ = ∞ • dirac a` every measurable set has `μ.prod ν`-mass `0` or `∞`. -/
+instance prod.instNoAtoms_snd {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
+    {μ : Measure α} {ν : Measure β} [SigmaFinite μ] [SigmaFinite ν] [NoAtoms ν] :
+    NoAtoms (μ.prod ν) := by
+  refine ⟨fun s hs ↦ ?_⟩
+  -- The second marginal `ρ` of `μ.prod ν` on the atom `s` is finite and absolutely continuous
+  -- with respect to `ν`, so it has no atoms, and a set splitting `ρ` splits `s`.
+  set ρ := ((μ.prod ν).restrict s).snd
+  have hρ (B : Set β) (hB : MeasurableSet B) : ρ B = μ.prod ν (s ∩ Prod.snd ⁻¹' B) := by
+    rw [snd_apply hB, restrict_apply (measurable_snd hB), Set.inter_comm]
+  have hρuniv : ρ Set.univ = μ.prod ν s := by
+    rw [hρ _ .univ, Set.preimage_univ, Set.inter_univ]
+  have : IsFiniteMeasure ρ := ⟨hρuniv ▸ hs.measure_ne_top.lt_top⟩
+  have hρν : ρ ≪ ν := AbsolutelyContinuous.mk fun B hB hνB ↦ by
+    rw [hρ B hB]
+    refine measure_mono_null Set.inter_subset_right ?_
+    rw [← Set.univ_prod, prod_prod, hνB, mul_zero]
+  have := hρν.noAtoms
+  obtain ⟨B, -, hB, hB₀, hBs⟩ := NoAtoms.exists_measurable_subset_lt MeasurableSet.univ
+    (hρuniv ▸ hs.pos)
+  rw [hρ B hB] at hB₀ hBs
+  exact (hs.measure_eq_zero_or_eq Set.inter_subset_left).elim hB₀.ne' (hBs.trans_eq hρuniv).ne
 
 /-- The graph of a measurable function is null for a product measure whose second factor gives
 no mass to points, since each vertical section of the graph is a single point. No
@@ -604,6 +654,24 @@ theorem map_prod_swap_apply_eq {Z Y β : Type*} [MeasurableSpace Z] [MeasurableS
 end MeasureTheory.Measure
 
 namespace MeasureTheory
+
+/-- **Four-way commutativity of products of measures.** The map
+`((a, b), (c, d)) ↦ ((a, c), (b, d))` carries `(μa.prod μb).prod (μc.prod μd)` to
+`(μa.prod μc).prod (μb.prod μd)`. This is the measure-theoretic counterpart of
+`Equiv.prodProdProdComm`. -/
+theorem measurePreserving_prodProdProdComm {α β γ δ : Type*} [MeasurableSpace α]
+    [MeasurableSpace β] [MeasurableSpace γ] [MeasurableSpace δ] (μa : Measure α) (μb : Measure β)
+    (μc : Measure γ) (μd : Measure δ) [SFinite μa] [SFinite μb] [SFinite μc] [SFinite μd] :
+    MeasurePreserving (Equiv.prodProdProdComm α β γ δ) ((μa.prod μb).prod (μc.prod μd))
+      ((μa.prod μc).prod (μb.prod μd)) := by
+  -- Reassociate to `α × (β × (γ × δ))`, exchange `β` and `γ` inside, and reassociate back.
+  have hβγ : MeasurePreserving (fun p : β × γ × δ ↦ (p.2.1, p.1, p.2.2))
+      (μb.prod (μc.prod μd)) (μc.prod (μb.prod μd)) :=
+    (measurePreserving_prodAssoc μc μb μd).comp <|
+      (Measure.measurePreserving_swap.prod (.id μd)).comp
+        (measurePreserving_prodAssoc μb μc μd).symm
+  exact (measurePreserving_prodAssoc μa μc (μb.prod μd)).symm.comp <|
+    ((MeasurePreserving.id μa).prod hβγ).comp (measurePreserving_prodAssoc μa μb (μc.prod μd))
 
 /-- A coupling `π` that moves almost every point by less than `r` and is carried in its second
 marginal by a set `s` has no first-marginal mass at a point `a` lying at distance at least `r`

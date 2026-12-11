@@ -146,6 +146,16 @@ theorem contentProjection_surjective_on_piece [Fact P.IsHomogeneous] (ν : I →
   rw [← GradedAlgHom.coe_toAlgHom, IsIdempotentElem.compressGradedAlgHom_toAlgHom] at hyx
   exact hyx
 
+/-- For homogeneous parameters, each homogeneous piece of a fixed-content algebra `R(ν)` is the
+image of the piece of the same degree of the quiver Hecke algebra under the content projection. -/
+theorem contentGradedPiece_eq_map [Fact P.IsHomogeneous] (ν : I →₀ ℕ) (d : ℤ) :
+    contentGradedPiece P (n := n) ν d =
+      (gradedPiece P n d).map (contentProjection P ν).toLinearMap := by
+  refine le_antisymm (fun x hx => ?_) (Submodule.map_le_iff_le_comap.mpr fun y hy => ?_)
+  · obtain ⟨y, hy, rfl⟩ := contentProjection_surjective_on_piece P ν d x hx
+    exact ⟨y, hy, rfl⟩
+  · exact (contentProjection P ν).map_mem hy
+
 /-- An element is homogeneous of degree `d` exactly when all of its content components are. -/
 theorem mem_gradedPiece_iff_contentAlgEquiv (d : ℤ) (x : QuiverHeckeAlgebra P n) :
     x ∈ gradedPiece P n d ↔

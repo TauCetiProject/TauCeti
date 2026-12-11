@@ -11,6 +11,7 @@ public import TauCeti.Analysis.InnerProductSpace.LinearIsometry.Pow
 public import TauCeti.Analysis.Normed.Operator.LinearIsometry.Eigenspace
 public import TauCeti.Analysis.Normed.Operator.LinearIsometry.Pow
 import TauCeti.Analysis.InnerProductSpace.MeanErgodic.Atoms
+import TauCeti.MeasureTheory.Group.Circle
 
 /-!
 # Spectral measures of a linear isometry
@@ -27,7 +28,8 @@ sequence of a finite measure on the unit circle, the *spectral measure* `σ_f` o
 The spectral measure is the unique finite measure with these moments
 (`LinearIsometry.eq_spectralMeasure_iff`), so its properties follow by comparing moments: it has
 total mass `‖f‖²`, it scales by `|c|²` when `f` is scaled by `c`, it is unchanged when `f` is
-replaced by `U f`, and it is preserved by isometries intertwining two isometries. For an
+replaced by `U f`, it is preserved by isometries intertwining two isometries, and it satisfies the
+parallelogram law `σ_(f + g) + σ_(f - g) = 2 (σ_f + σ_g)`. For an
 eigenvector `U f = a f` it is the point mass `‖f‖² δ_a`, and in general on a Hilbert space its mass
 at a point `a` of the circle is the squared norm of the projection of `f` onto the eigenspace of
 `U` for `a`. For the Koopman isometry of a measure-preserving map these are the spectral measures
@@ -41,10 +43,16 @@ through which weak mixing and mixing are read off the spectrum.
 * `LinearIsometry.integral_pow_spectralMeasure`, `LinearIsometry.integral_zpow_spectralMeasure`,
   `LinearIsometry.inner_pow_apply_pow_apply_eq_integral`: its moments.
 * `LinearIsometry.eq_spectralMeasure_iff`: its characterization by the moments.
-* `LinearIsometry.spectralMeasure_univ`: its total mass is `‖f‖²`.
+* `LinearIsometry.spectralMeasure_univ`: its total mass is `‖f‖²`, so it vanishes exactly when
+  `f = 0` (`LinearIsometry.spectralMeasure_eq_zero_iff`).
 * `LinearIsometry.spectralMeasure_map`, `LinearIsometry.spectralMeasure_pow_apply`: invariance
   along the orbit of `f`.
 * `LinearIsometry.spectralMeasure_map_of_comp_eq_comp`: invariance under intertwining isometries.
+* `LinearIsometry.spectralMeasure_add_of_forall_inner_pow_apply_eq_zero`: additivity on vectors
+  with mutually orthogonal orbits.
+* `LinearIsometry.spectralMeasure_add_add_spectralMeasure_sub`,
+  `LinearIsometry.spectralMeasure_add_le`: the parallelogram law and the bound
+  `σ_(f + g) ≤ 2 (σ_f + σ_g)`.
 * `LinearIsometry.spectralMeasure_eq_smul_dirac`: the spectral measure of an eigenvector.
 * `LinearIsometry.norm_starProjection_eigenspace_sq_eq_measureReal_spectralMeasure_singleton`: the
   atoms of the spectral measure.
@@ -157,6 +165,48 @@ theorem spectralMeasure_smul (c : ℂ) :
 @[simp]
 theorem spectralMeasure_zero : U.spectralMeasure 0 = 0 :=
   ((U.eq_spectralMeasure_iff 0).2 fun n ↦ by simp).symm
+
+/-- The spectral measure of `f` vanishes exactly when `f = 0`. -/
+@[simp]
+theorem spectralMeasure_eq_zero_iff : U.spectralMeasure f = 0 ↔ f = 0 := by
+  rw [← Measure.measure_univ_eq_zero, spectralMeasure_univ, pow_eq_zero_iff two_ne_zero,
+    eNorm_eq_zero]
+
+/-- The spectral measure of `-f` is that of `f`. -/
+@[simp]
+theorem spectralMeasure_neg : U.spectralMeasure (-f) = U.spectralMeasure f := by
+  simpa using U.spectralMeasure_smul f (-1)
+
+/-- **Additivity on orthogonal orbits.** If the orbit of `g` is orthogonal to `f` and the orbit of
+`f` is orthogonal to `g`, that is `⟪f, Uⁿ g⟫ = ⟪g, Uⁿ f⟫ = 0` for all `n`, then the spectral measure
+of `f + g` is `σ_f + σ_g`. -/
+theorem spectralMeasure_add_of_forall_inner_pow_apply_eq_zero {g : H}
+    (hfg : ∀ n : ℕ, ⟪f, (U ^ n) g⟫_ℂ = 0) (hgf : ∀ n : ℕ, ⟪g, (U ^ n) f⟫_ℂ = 0) :
+    U.spectralMeasure (f + g) = U.spectralMeasure f + U.spectralMeasure g := by
+  refine ((U.eq_spectralMeasure_iff (f + g)).2 fun n ↦ ?_).symm
+  rw [integral_add_measure (Measure.integrable_coe_pow _ n) (Measure.integrable_coe_pow _ n),
+    integral_pow_spectralMeasure, integral_pow_spectralMeasure, map_add, inner_add_left,
+    inner_add_right, inner_add_right, hfg, hgf]
+  ring
+
+/-- **The parallelogram law for spectral measures.** `σ_(f + g) + σ_(f - g) = 2 (σ_f + σ_g)`. -/
+theorem spectralMeasure_add_add_spectralMeasure_sub (g : H) :
+    U.spectralMeasure (f + g) + U.spectralMeasure (f - g) =
+      2 • (U.spectralMeasure f + U.spectralMeasure g) := by
+  refine Measure.ext_of_forall_integral_circle_pow_eq fun n ↦ ?_
+  have hi (h : H) := Measure.integrable_coe_pow (U.spectralMeasure h) n
+  rw [two_smul, integral_add_measure (hi _) (hi _),
+    integral_add_measure ((hi _).add_measure (hi _)) ((hi _).add_measure (hi _)),
+    integral_add_measure (hi _) (hi _)]
+  simp only [integral_pow_spectralMeasure, map_add, map_sub, inner_add_left, inner_add_right,
+    inner_sub_left, inner_sub_right]
+  ring
+
+/-- The spectral measure of a sum is at most twice the sum of the spectral measures:
+`σ_(f + g) ≤ 2 (σ_f + σ_g)`. -/
+theorem spectralMeasure_add_le (g : H) :
+    U.spectralMeasure (f + g) ≤ 2 • (U.spectralMeasure f + U.spectralMeasure g) :=
+  (U.spectralMeasure_add_add_spectralMeasure_sub f g).le.trans' (Measure.le_add_right le_rfl)
 
 /-- **Invariance under intertwining isometries.** If a linear isometry `V : H → K` intertwines
 `U` with a linear isometry `U'` of `K`, that is `V ∘ U = U' ∘ V`, then the spectral measure of

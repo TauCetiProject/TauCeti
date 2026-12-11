@@ -35,6 +35,10 @@ The main results:
 * `Matrix.GeneralLinearGroup.ballMapDenom_ne_zero` and
   `Matrix.GeneralLinearGroup.one_sub_norm_ballMap_sq`: for `g ∈ U(1, q)`, the denominator does
   not vanish on the closed ball, and the transformation rule above.
+* `Matrix.GeneralLinearGroup.one_sub_inner_ballMap`: its polarized form
+  `1 - ⟪g · w, g · w'⟫ = (1 - ⟪w, w'⟫) / (conj (a + bᵀ w) * (a + bᵀ w'))`, from the value
+  `1 - ⟪w, w'⟫` of the form on `(1, w)` and `(1, w')`
+  (`LieAlgebra.Orthogonal.star_sumElim_one_dotProduct_indefiniteDiagonal_mulVec_sumElim_one`).
 * `Matrix.GeneralLinearGroup.mapsTo_ballMap_ball`, `mapsTo_ballMap_closedBall`,
   `mapsTo_ballMap_sphere`, `continuousOn_ballMap_closedBall`: `U(1, q)` acts on the closed ball by
   continuous maps preserving the open ball and the sphere.
@@ -259,6 +263,35 @@ theorem one_sub_norm_ballMap_sq (hg : g ∈ indefiniteUnitaryGroup (Fin 1) q �
   rw [← norm_ballMapDenom_sq_sub_sum hg w, EuclideanSpace.norm_sq_eq, eq_div_iff hd, sub_mul,
     Finset.sum_mul]
   simp [div_pow, div_mul_cancel₀ _ hd]
+
+/-- The indefinite form of signature `(1, q)` on the lifts `(1, w)` and `(1, w')` of two points of
+`EuclideanSpace 𝕜 q` is `1 - ⟪w, w'⟫`. -/
+theorem
+    _root_.LieAlgebra.Orthogonal.star_sumElim_one_dotProduct_indefiniteDiagonal_mulVec_sumElim_one
+    (w w' : EuclideanSpace 𝕜 q) :
+    star (Sum.elim 1 w.ofLp : Fin 1 ⊕ q → 𝕜) ⬝ᵥ
+        indefiniteDiagonal (Fin 1) q 𝕜 *ᵥ Sum.elim 1 w'.ofLp =
+      1 - inner 𝕜 w w' := by
+  simp [dotProduct, Fintype.sum_sum_type, EuclideanSpace.inner_eq_star_dotProduct,
+    indefiniteDiagonal, mulVec_diagonal, sub_eq_add_neg, mul_comm]
+
+open ComplexConjugate in
+/-- **The polarized transformation rule**: for `g ∈ U(1, q)`,
+`1 - ⟪g · w, g · w'⟫ = (1 - ⟪w, w'⟫) / (conj (ballMapDenom g w) * ballMapDenom g w')` wherever
+both denominators do not vanish. The case `w = w'` is `one_sub_norm_ballMap_sq`. -/
+theorem one_sub_inner_ballMap {w' : EuclideanSpace 𝕜 q}
+    (hg : g ∈ indefiniteUnitaryGroup (Fin 1) q 𝕜) (hw : ballMapDenom g w ≠ 0)
+    (hw' : ballMapDenom g w' ≠ 0) :
+    1 - inner 𝕜 (ballMap g w) (ballMap g w') =
+      (1 - inner 𝕜 w w') / (conj (ballMapDenom g w) * ballMapDenom g w') := by
+  have h := mem_unitaryGroupOf_iff_forall_dotProduct.mp hg (Sum.elim 1 w.ofLp)
+    (Sum.elim 1 w'.ofLp)
+  rw [(inv_smul_eq_iff₀ hw).mp (sumElim_one_ballMap hw).symm,
+    (inv_smul_eq_iff₀ hw').mp (sumElim_one_ballMap hw').symm] at h
+  simp only [star_smul, mulVec_smul, smul_dotProduct, dotProduct_smul, smul_eq_mul,
+    star_sumElim_one_dotProduct_indefiniteDiagonal_mulVec_sumElim_one, RCLike.star_def] at h
+  rw [eq_div_iff (mul_ne_zero ((map_ne_zero _).mpr hw) hw')]
+  linear_combination h
 
 /-- `g ∈ U(1, q)` maps points of the open ball, and only those, into the open ball. -/
 theorem norm_ballMap_lt_one_iff (hg : g ∈ indefiniteUnitaryGroup (Fin 1) q 𝕜)

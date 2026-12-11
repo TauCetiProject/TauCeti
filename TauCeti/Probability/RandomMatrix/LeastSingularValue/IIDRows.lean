@@ -10,6 +10,7 @@ public import TauCeti.Probability.LittlewoodOfford.Concentration
 public import TauCeti.Probability.RandomMatrix.LeastSingularValue.Net
 public import TauCeti.Probability.RandomMatrix.LeastSingularValue.PoorVectors
 import TauCeti.Analysis.Normed.Lp.PiLp.Basic
+import TauCeti.Probability.HasLaw
 import TauCeti.Probability.Independence.Matrix
 
 /-!
@@ -272,12 +273,8 @@ theorem iIndepFun.measure_exists_lt_smallBallProb_norm_toEuclideanLin_add_le_le
       eq_empty_of_forall_notMem fun ω ⟨v, hv, _⟩ ↦ by simp [EuclideanSpace.norm_eq] at hv
     rw [hempty, measure_empty]
     exact zero_le
-  have : IsProbabilityMeasure ν := by
-    have h := ((hX (Classical.arbitrary n)).isProbabilityMeasure_iff.1
-      hind.isProbabilityMeasure).measure_univ
-    rw [Measure.pi_univ, Finset.prod_const, Finset.card_univ] at h
-    exact ⟨by rw [← ENNReal.pow_rpow_inv_natCast (Fintype.card_ne_zero (α := n)) (ν univ),
-      h, ENNReal.one_rpow]⟩
+  have := hind.isProbabilityMeasure
+  have : IsProbabilityMeasure ν := (hX (Classical.arbitrary n)).isProbabilityMeasure_of_pi
   -- `S j k`: the unit vectors at level `k` on scale `j` whose small ball probability grows by
   -- at most the factor `c` from scale `j` to scale `j + 1`.
   set S : ℕ → ℕ → Set (EuclideanSpace ℂ n) := fun j k ↦ {v | ‖v‖ = 1 ∧

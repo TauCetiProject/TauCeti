@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Module.FinitePresentation
 public import Mathlib.Algebra.Module.Projective
 public import Mathlib.LinearAlgebra.Pi
 public import Mathlib.LinearAlgebra.TensorProduct.Pi
+public import TauCeti.LinearAlgebra.Pi.Blocks
 
 import Mathlib.Algebra.FiveLemma
 import Mathlib.LinearAlgebra.DirectSum.Finsupp
@@ -69,6 +70,9 @@ equivalence and is compatible with identities, composition and inverses.
 * `TensorProduct.piScalarRight_rTensor`: `piScalarRight` is natural in the module.
 * `TensorProduct.one_tmul_single_ne_zero`: the basis vector `1 ⊗ eᵢ` of `A ⊗[R] (ι → R)` is
   nonzero over a nontrivial `A`.
+* `TensorProduct.piRight_comp_baseChange_ofBlocks`: under `TensorProduct.piRight`, the base change
+  of a map between finite products assembled from blocks (`LinearMap.ofBlocks`) is assembled from
+  the base-changed blocks.
 
 ## References
 
@@ -268,6 +272,24 @@ theorem one_tmul_single_ne_zero [Nontrivial A] (i : ι) :
   simpa using congr_arg (fun w ↦ piScalarRightHom R A A ι w i) h
 
 end PiScalarRight
+
+section OfBlocks
+
+variable (A : Type*) [CommSemiring R] [CommSemiring A] [Algebra R A] {κ : Type*} [Fintype ι]
+  [DecidableEq ι] [Fintype κ] [DecidableEq κ] [∀ i, AddCommMonoid (M i)] [∀ i, Module R (M i)]
+  {N : κ → Type*} [∀ j, AddCommMonoid (N j)] [∀ j, Module R (N j)]
+
+/-- **Base change of a map assembled from blocks.** For a map `LinearMap.ofBlocks f` between finite
+products assembled from blocks `f i j : M i → N j`, the isomorphisms `TensorProduct.piRight` of
+`A ⊗[R] Π i, M i` with `Π i, A ⊗[R] M i` carry the base change of the map to the map assembled
+from the base-changed blocks `(f i j).baseChange A`. -/
+theorem piRight_comp_baseChange_ofBlocks (f : ∀ i j, M i →ₗ[R] N j) :
+    (piRight R A A N).toLinearMap ∘ₗ (LinearMap.ofBlocks f).baseChange A =
+      LinearMap.ofBlocks (fun i j ↦ (f i j).baseChange A) ∘ₗ (piRight R A A M).toLinearMap := by
+  ext a x j
+  simp [LinearMap.ofBlocks_apply, tmul_sum]
+
+end OfBlocks
 
 section CommRing
 

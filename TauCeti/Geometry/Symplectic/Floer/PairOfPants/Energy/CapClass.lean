@@ -468,19 +468,10 @@ theorem setIntegral_floerEnergyDensity_le_action_add_action_sub_action_add
           (SphericalCapClass.transport (pairOfPantsSeam hu.continuousOn (by decide) hγ₀ hγ) κ₀)
           (SphericalCapClass.transport (pairOfPantsSeam hu.continuousOn (by decide) hγ₁ hγ) κ₁)
           -ᵥ κ) + C := by
-  -- The energy density is nonnegative, so it is integrable by the energy identity, and the
-  -- energy over `Ω` is at most that over `S`.
-  have hS : volume.restrict thricePuncturedSphereReal = volume :=
-    Measure.restrict_eq_self_of_ae_mem ae_mem_thricePuncturedSphereReal
-  have hR' := hR
-  rw [IntegrableOn, hS] at hR'
-  have hE : IntegrableOn (ω.floerEnergyDensity
-      (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u) thricePuncturedSphereReal :=
-    (hω.integrable_floerEnergyDensity_of_eq_smul_endAngularForm hK hKH hH (hu.of_le (by simp))
-      (fun z hz ↦ floerEnergyDensity_nonneg hω (hJ z hz) (hfloer z hz))
-      (integrable_eval₂_mfderiv_stdComplexLine hA) hR'
-      (tendsto_intervalIntegral_endChart_puncture_rec hu.continuousOn hHc hγ₀ hγ₁ hγ)).integrableOn
+  -- The energy density is integrable, and the energy over `Ω` is at most that over `S`.
+  have hE := hω.integrableOn_floerEnergyDensity_of_isComplexLinearMap hK hKH hH (hu.of_le (by simp))
+    (integrable_eval₂_mfderiv_stdComplexLine hA).integrableOn hR
+    (tendsto_intervalIntegral_endChart_puncture_rec hu.continuousOn hHc hγ₀ hγ₁ hγ) hJ hfloer
   have hmono := hω.setIntegral_floerEnergyDensity_mono_set hΩ
     isOpen_thricePuncturedSphereReal.measurableSet hE hJ hfloer
   rw [hω.integral_floerEnergyDensity_eq_action_add_action_sub_action hK hKH hH hHc hu hE hA hR

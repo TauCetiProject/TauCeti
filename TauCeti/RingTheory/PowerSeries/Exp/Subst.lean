@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.MvPowerSeries.Derivative
 public import Mathlib.RingTheory.PowerSeries.Derivative
 public import Mathlib.RingTheory.PowerSeries.Exp
 public import Mathlib.RingTheory.PowerSeries.Substitution
@@ -12,6 +13,7 @@ public import Mathlib.RingTheory.PowerSeries.Substitution
 import Mathlib.Algebra.Module.Rat
 import Mathlib.Data.Nat.Choose.Cast
 import TauCeti.RingTheory.MvPowerSeries.Basic
+import TauCeti.RingTheory.MvPowerSeries.Derivative
 import TauCeti.RingTheory.MvPowerSeries.Substitution
 import TauCeti.RingTheory.PowerSeries.Derivative
 import TauCeti.RingTheory.PowerSeries.Substitution
@@ -37,6 +39,7 @@ The universal case `exp (X₀ + X₁) = exp X₀ * exp X₁` in two variables is
   a substitutable exponent back along a linear series, using
   `PowerSeries.subst_rescale_of_degree_eq_one`.
 * `PowerSeries.constantCoeff_subst_exp`: `exp g` has constant coefficient one when `g` has none.
+* `MvPowerSeries.pderiv_subst_exp`: the multivariate chain rule `∂ᵢ (exp g) = ∂ᵢ g · exp g`.
 * `PowerSeries.derivative_subst_exp` and `PowerSeries.eq_subst_exp_of_derivative_eq_mul`: the
   chain rule `(exp g)′ = g′ exp g`, and its converse: a series `f` with constant coefficient one
   and `f′ = g′ f` is `exp g`. Here the coefficients of `g` lie in any algebra over the
@@ -124,6 +127,17 @@ namespace MvPowerSeries
 open PowerSeries (exp)
 
 variable {A σ : Type*} [CommRing A] [Algebra ℚ A]
+
+/-- **The chain rule for the exponential in several variables**: `∂ᵢ (exp g) = ∂ᵢ g · exp g` for
+a substitutable series `g` with coefficients in an algebra `S` over the `ℚ`-algebra `A`. -/
+theorem pderiv_subst_exp {S : Type*} [CommRing S] [Algebra A S] {g : MvPowerSeries σ S}
+    (hg : PowerSeries.HasSubst g) (i : σ) :
+    pderiv i ((exp A).subst g) = pderiv i g * (exp A).subst g := by
+  have h : (exp A).subst g = (PowerSeries.map (algebraMap A S) (exp A)).subst g := by
+    rw [← PowerSeries.coe_substAlgHom hg]
+    exact substAlgHom_apply_eq_subst_map hg.const (exp A)
+  rw [h, PowerSeries.pderiv_subst hg, PowerSeries.derivative_map, PowerSeries.derivative_exp,
+    mul_comm]
 
 /-- Given rescaled factorizations with substitutable exponents, rescaling a product of their
 powers multiplies the prefactors and exponentiates the multiplicity-weighted sum. The

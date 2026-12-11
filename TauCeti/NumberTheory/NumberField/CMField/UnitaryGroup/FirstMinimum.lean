@@ -64,15 +64,8 @@ theorem finite_setOf_mem_lattice_vectorLength_le (R : ℝ) :
       |>.isCompact_preimage (isCompact_closedBall (0 : ℂ) R)
   let C : Set (ι → 𝔸ᶠ[E]) := Set.pi univ fun _ ↦ FiniteAdeleRing.integralAdeles (𝓞 E) E
   have hC : IsCompact C := isCompact_univ_pi fun _ ↦ FiniteAdeleRing.isCompact_integralAdeles
-  -- AdeleRing is defined as the product of the infinite and finite adele rings, so a pair
-  -- constructs the adele with the prescribed components.
-  let T (p : (ι → InfiniteAdeleRing E) × (ι → 𝔸ᶠ[E])) : ι → 𝔸[E] := fun i ↦
-    (((↑V.frame.1 : Matrix ι ι (InfiniteAdeleRing E)) *ᵥ p.1) i,
-      ((↑V.frame.2 : Matrix ι ι 𝔸ᶠ[E]) *ᵥ p.2) i)
-  have hT : Continuous T := by
-    fun_prop
   apply (TauCeti.GlobalNumberFields.finite_setOf_comp_mem_of_isCompact
-    ((hB.prod hC).image hT)).subset
+    ((hB.prod hC).image V.frameCoords.continuous)).subset
   intro y hy
   let u := (↑V.frame.1⁻¹ : Matrix ι ι (InfiniteAdeleRing E)) *ᵥ
     (algebraMap E (InfiniteAdeleRing E) ∘ y)
@@ -80,16 +73,12 @@ theorem finite_setOf_mem_lattice_vectorLength_le (R : ℝ) :
   have hu : u ∈ B := fun i _ w _ ↦
     mem_closedBall_zero_iff.2 ((V.norm_inv_frame_mulVec_apply_le_vectorLength y i w).trans hy.2)
   have hv : v ∈ C := fun i _ ↦ (V.mem_lattice_iff.1 hy.1) i
+  -- `(u, v)` is the adelic vector whose frame coordinates are the diagonal image of `y`.
+  have huv : V.frameCoords.symm (algebraMap E 𝔸[E] ∘ y) = (u, v) := by
+    simp [u, v, Function.comp_def, AdeleRing.algebraMap_fst_def, AdeleRing.algebraMap_snd_def]
   refine ⟨(u, v), ⟨hu, hv⟩, ?_⟩
-  have hu_inv : (↑V.frame.1 : Matrix ι ι (InfiniteAdeleRing E)) *ᵥ u =
-      algebraMap E (InfiniteAdeleRing E) ∘ y := by
-    simp only [u, mulVec_mulVec, ← Units.val_mul, mul_inv_cancel, Units.val_one, one_mulVec]
-  have hv_inv : (↑V.frame.2 : Matrix ι ι 𝔸ᶠ[E]) *ᵥ v = algebraMap E 𝔸ᶠ[E] ∘ y := by
-    simp only [v, mulVec_mulVec, ← Units.val_mul, mul_inv_cancel, Units.val_one, one_mulVec]
-  funext i
-  rw [Function.comp_apply, Prod.ext_iff, AdeleRing.algebraMap_fst_def,
-    AdeleRing.algebraMap_snd_def]
-  exact ⟨congrFun hu_inv i, congrFun hv_inv i⟩
+  rw [← huv]
+  exact V.frameCoords.apply_symm_apply _
 
 /-- The first minimum of the rational lattice, truncated at one. In rank zero it is one. -/
 def firstMinimum : ℝ :=

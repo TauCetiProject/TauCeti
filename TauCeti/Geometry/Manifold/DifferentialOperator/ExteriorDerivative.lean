@@ -66,7 +66,7 @@ derivative is elliptic in no degree `k ≤ dim M`; only the complex is.
 * `TauCeti.mextDerivSection_comp_mextDerivSection`, `TauCeti.mextDerivSection_mextDerivSection`:
   `d ∘ d = 0`, also in the applied form `d (d s) = 0`.
 * `TauCeti.mextDerivSection_eq_zero_of_finrank_le`: `d` vanishes on forms of degree at least the
-  dimension.
+  dimension, so top-degree forms are closed.
 * `TauCeti.sectionPrincipalSymbol_mextDerivSection_comp_sectionPrincipalSymbol_mextDerivSection`:
   the principal symbols of `d` form a complex.
 * `TauCeti.exact_sectionPrincipalSymbol_mextDerivSection`: this symbol complex is exact at every
