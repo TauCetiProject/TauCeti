@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicAction
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.RealCoordinates
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.Multiplier
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Haar
 import TauCeti.LinearAlgebra.Matrix.Diagonal
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unitary
@@ -29,7 +31,10 @@ the product of the characters of the two components.
 In particular `G(s)` preserves the measure `TauCeti.WeilData.vacuumMeasure` of the adelic vacuum,
 an additive Haar measure (`TauCeti.WeilData.isAddHaarMeasure_vacuumMeasure`): this is the
 invariance of the measure required of a Weil multiplier of `G(s)`
-(`TauCeti.HeisenbergDatum.Multiplier.measurePreserving_smul`).
+(`TauCeti.HeisenbergDatum.Multiplier.measurePreserving_smul`). Together with the invariance of
+the adelic Heisenberg datum `β_s` of `t = j/2` (`TauCeti.adelicHeisenbergDatum_smul_smul`) and
+the properties of the adelic multiplier `Δ` (`TauCeti.WeilData.weilMultiplier`), it makes
+`(G(s), Δ)` a multiplier for `(β_s, μ)` (`TauCeti.WeilData.adelicMultiplier`).
 
 ## Main results
 
@@ -42,6 +47,11 @@ invariance of the measure required of a Weil multiplier of `G(s)`
 * `TauCeti.adelicUnitaryGroup.distribHaarChar_eq_one`,
   `TauCeti.adelicUnitaryGroup.measurePreserving_smul`: every `g ∈ G(s)` has Haar character `1` on
   `𝔸^ι`, and preserves every additive Haar measure on `𝔸^ι`.
+
+## Main definitions
+
+* `TauCeti.WeilData.adelicMultiplier`: the adelic multiplier `Δ` of `G(s)`, as a multiplier for
+  the adelic Heisenberg datum `β_s` and the measure `μ` of the adelic vacuum.
 
 ## Attribution
 
@@ -140,5 +150,29 @@ theorem measurePreserving_smul (μ : Measure ((ι → InfiniteAdeleRing E) × (�
   μ.measurePreserving_smul_of_distribHaarChar_eq_one (distribHaarChar_eq_one g)
 
 end adelicUnitaryGroup
+
+namespace WeilData
+
+variable {Φ : CMType E} (W : WeilData Φ)
+
+variable (s) in
+/-- The **adelic multiplier of `G(s)`** for the adelic Heisenberg datum `β_s` of `t = j/2` and
+the measure `μ` of the adelic vacuum: `g ↦ Δ(g)` (`TauCeti.WeilData.weilMultiplier`), where
+`G(s)` acts on `𝔸^ι` by matrices, preserving `β_s` and `μ`. -/
+noncomputable def adelicMultiplier :
+    (adelicHeisenbergDatum ι (W.j / 2) W.half_j_mem_skewAdjoint s).Multiplier
+      (W.vacuumMeasure ι) (adelicUnitaryGroup E s) where
+  toFun := W.weilMultiplier
+  apply_smul_smul := adelicHeisenbergDatum_smul_smul _ _
+  measurePreserving_smul := adelicUnitaryGroup.measurePreserving_smul _
+  continuous_toFun := W.continuous_weilMultiplier
+  map_one' := W.weilMultiplier_one
+  map_inv' := W.weilMultiplier_inv
+
+/-- The multiplier of `g ∈ G(s)` is `Δ(g)`. -/
+theorem adelicMultiplier_apply (g : adelicUnitaryGroup E s) :
+    W.adelicMultiplier s g = W.weilMultiplier g := (rfl)
+
+end WeilData
 
 end TauCeti
