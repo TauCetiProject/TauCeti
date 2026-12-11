@@ -486,12 +486,6 @@ theorem maxAbsRowSum_l2AttentionMatrix_mul_mul_le (K : Matrix d d ℝ) :
   gcongr
   exact_mod_cast h
 
-omit [Fintype k] in
-/-- `Wᵀ (u vᵀ) W = (uᵀ W)ᵀ (vᵀ W)`. -/
-private theorem transpose_mul_vecMulVec_mul (u v : d → ℝ) :
-    Wᵀ * vecMulVec u v * W = vecMulVec (u ᵥ* W) (v ᵥ* W) := by
-  rw [mul_vecMulVec, vecMulVec_mul, mulVec_transpose]
-
 variable (X : n → d → ℝ) (i : n)
 
 /-- The second moment of the L2 attention weights of row `i`, written in the coordinates
@@ -573,7 +567,7 @@ private theorem maxAbsRowSum_l2AttentionMatrix_mul_covariance_mul_le {c : ℝ}
         vecMulVec (X j ᵥ* W - ∑ l, l2AttentionProbs W X i l • (X l ᵥ* W))
           (X j ᵥ* W - ∑ l, l2AttentionProbs W X i l • (X l ᵥ* W)) := by
     simp only [Matrix.mul_sum, Matrix.sum_mul, Matrix.mul_smul, Matrix.smul_mul,
-      transpose_mul_vecMulVec_mul, sub_l2AttentionMean_vecMul]
+      mul_vecMulVec, vecMulVec_mul, mulVec_transpose, sub_l2AttentionMean_vecMul]
   refine (maxAbsRowSum_l2AttentionMatrix_mul_mul_le W _).trans
     (inv_sqrt_mul_inv_sqrt_mul_le W (nonneg_of_card_sub_one_le_mul_exp hc) ?_)
   rw [hWCW]
@@ -591,7 +585,7 @@ private theorem sum_mul_maxAbsRowSum_l2AttentionMatrix_mul_vecMulVec_mul_le {c :
   have : Nonempty n := ⟨i⟩
   have hWKW (j : n) : Wᵀ * vecMulVec (X j - l2AttentionMean W X i) (X i - X j) * W =
       vecMulVec (X j ᵥ* W - ∑ l, l2AttentionProbs W X i l • (X l ᵥ* W)) (X i ᵥ* W - X j ᵥ* W) := by
-    rw [transpose_mul_vecMulVec_mul, sub_l2AttentionMean_vecMul, sub_vecMul]
+    rw [mul_vecMulVec, vecMulVec_mul, mulVec_transpose, sub_l2AttentionMean_vecMul, sub_vecMul]
   calc ∑ j, l2AttentionProbs W X i j * (maxAbsRowSum (l2AttentionMatrix W *
           vecMulVec (X j - l2AttentionMean W X i) (X i - X j) * l2AttentionMatrix W) : ℝ)
       ≤ ∑ j, l2AttentionProbs W X i j * ((√(Fintype.card k : ℝ))⁻¹ * (√(Fintype.card k : ℝ))⁻¹ *
