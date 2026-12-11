@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Diffeomorphism.Group
-public import TauCeti.Geometry.Manifold.Complex.Stein.Basic
 public import TauCeti.Geometry.Manifold.Complex.StructureSheaf.Basic
 public import TauCeti.Geometry.Manifold.Instances.OnePoint.Basic
 import TauCeti.Geometry.Manifold.ContMDiff.Analytic
@@ -30,11 +29,9 @@ When `e : X ≃ₘ^ω⟮I, J⟯ Y` is a biholomorphism, global precomposition is
 holomorphic functions on `X`.
 
 Whenever global holomorphic sections on the target separate points, two analytic maps inducing the
-same global pullback coincide (`eq_of_precompTopAlgHom_eq_of_forall_ne_exists_apply_ne`). On a
-finite-dimensional boundaryless Stein manifold `Y`, holomorphic separability supplies separating
-global sections (`exists_apply_ne_of_isSteinManifold`), so global pullback is injective on analytic
-maps from any charted space `X` into `Y` (`precompTopAlgHom_injective_of_isSteinManifold`) and
-`holomorphicAutToAlgAut` is injective (`holomorphicAutToAlgAut_injective`).
+same global pullback coincide (`eq_of_precompTopAlgHom_eq_of_forall_ne_exists_apply_ne`).
+The Stein specializations are developed in
+`TauCeti.Geometry.Manifold.Complex.Stein.FunctionAlgebra`.
 
 Two examples illustrate the role of the target hypotheses and the difference between injectivity
 and surjectivity of pullback:
@@ -66,10 +63,8 @@ and surjectivity of pullback:
 
 ## Main results
 
-* `TauCeti.holomorphicStructureSheaf.precompTopAlgHom_injective_of_isSteinManifold`: global
-  pullback is injective on analytic maps from any charted space into a Stein manifold.
-* `TauCeti.holomorphicStructureSheaf.holomorphicAutToAlgAut_injective`: `holomorphicAutToAlgAut` is
-  injective on a Stein manifold.
+* `TauCeti.holomorphicStructureSheaf.precompTopAlgHom_injective_of_forall_ne_exists_apply_ne`:
+  global pullback is injective when global sections on the target separate points.
 * `TauCeti.holomorphicStructureSheaf.uniqueAlgHomOnePoint` and
   `TauCeti.holomorphicStructureSheaf.not_injective_precompTopAlgHom_onePoint`: uniqueness of
   `ℂ`-algebra homomorphisms out of `𝒪_{ℙ¹}(⊤)` and failure of injectivity of pullback into
@@ -196,11 +191,10 @@ theorem restrictAlgHom_comp_precompAlgHom (f : X → Y) (hf : ContMDiff I J ω f
     (restrictAlgHom I ((Opens.map (TopCat.ofHom ⟨f, hf.continuous⟩)).monotone h)).comp
         (precompAlgHom I X f hf (op U)) =
       (precompAlgHom I X f hf (op V)).comp (restrictAlgHom J h) := by
-  ext g x
-  exact (restrictAlgHom_apply _ _ x).trans
-    ((precompAlgHom_apply I X f hf (op U) g _).trans
-      ((restrictAlgHom_apply h g ⟨f x.val, x.property⟩).symm.trans
-        (precompAlgHom_apply I X f hf (op V) (restrictAlgHom J h g) x).symm))
+  ext s x
+  -- Simp cannot match restriction evaluation through the unexposed section representation.
+  rw [AlgHom.comp_apply, AlgHom.comp_apply, restrictAlgHom_apply, precompAlgHom_apply,
+    precompAlgHom_apply, restrictAlgHom_apply]
 
 /-- Restricting a global pullback `precompTopAlgHom I X f hf` to `f⁻¹(V)` agrees with restricting
 to `V` and applying `precompAlgHom`. -/
@@ -238,27 +232,31 @@ variable {E'' : Type*} [NormedAddCommGroup E''] [NormedSpace ℂ E'']
   {Z : Type} [TopologicalSpace Z] [ChartedSpace H'' Z]
 
 /-- Pulling holomorphic sections back along `g ∘ f` is pulling back along `g` and then along `f`. -/
+@[simp]
 theorem precompAlgHom_comp (g : Y → Z) (hg : ContMDiff J K ω g)
     (f : X → Y) (hf : ContMDiff I J ω f) (U : (Opens Z)ᵒᵖ) :
-    precompAlgHom I X (g ∘ f) (hg.comp hf) U =
+    AlgHom.comp (R := ℂ) (A := no_index _) (B := no_index _) (C := no_index _)
       (precompAlgHom I X f hf
-        (op (α := Opens Y) ((Opens.map (TopCat.ofHom ⟨g, hg.continuous⟩)).obj (unop U)))).comp
-        (precompAlgHom J Y g hg U) := by
+        (op (α := Opens Y) ((Opens.map (TopCat.ofHom ⟨g, hg.continuous⟩)).obj (unop U))))
+      (precompAlgHom J Y g hg U) = precompAlgHom I X (g ∘ f) (hg.comp hf) U := by
   ext s x
-  exact (precompAlgHom_apply I X (g ∘ f) (hg.comp hf) U s x).trans
-    ((precompAlgHom_apply J Y g hg U s ⟨f x.val, x.property⟩).symm.trans
-      (precompAlgHom_apply I X f hf _ (precompAlgHom J Y g hg U s) x).symm)
+  -- Simp cannot match the composite preimage with the iterated one through unexposed sections.
+  exact ((precompAlgHom_apply I X f hf _ (precompAlgHom J Y g hg U s) x).trans
+    (precompAlgHom_apply J Y g hg U s ⟨f x.val, x.property⟩)).trans
+      (precompAlgHom_apply I X (g ∘ f) (hg.comp hf) U s x).symm
 
 /-- Pulling global holomorphic sections back along `g ∘ f` is pulling back along `g` and then
 along `f`. -/
+@[simp]
 theorem precompTopAlgHom_comp (g : Y → Z) (hg : ContMDiff J K ω g)
     (f : X → Y) (hf : ContMDiff I J ω f) :
-    precompTopAlgHom I X (g ∘ f) (hg.comp hf) =
-      (precompTopAlgHom I X f hf).comp (precompTopAlgHom J Y g hg) := by
+    AlgHom.comp (R := ℂ) (A := no_index _) (B := no_index _) (C := no_index _)
+      (precompTopAlgHom I X f hf) (precompTopAlgHom J Y g hg) =
+        precompTopAlgHom I X (g ∘ f) (hg.comp hf) := by
   ext s x
-  exact (precompTopAlgHom_apply I X (g ∘ f) (hg.comp hf) s x).trans
-    ((precompTopAlgHom_apply J Y g hg s ⟨f x.val, trivial⟩).symm.trans
-      (precompTopAlgHom_apply I X f hf (precompTopAlgHom J Y g hg s) x).symm)
+  -- Simp cannot infer the models through the unexposed global-section representation.
+  rw [AlgHom.comp_apply, precompTopAlgHom_apply, precompTopAlgHom_apply, precompTopAlgHom_apply]
+  rfl
 
 end PrecompAlgHom
 
@@ -267,6 +265,28 @@ section OpenTopSections
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
   {H : Type*} [TopologicalSpace H] (I : ModelWithCorners ℂ E H)
   {X : Type} [TopologicalSpace X] [ChartedSpace H X]
+
+/-- A global holomorphic section on an open submanifold `U` gives a section of the ambient
+structure sheaf over `U`, as a `ℂ`-algebra homomorphism. -/
+def ofOpenTopSectionsAlgHom (U : Opens X) :
+    (holomorphicStructureSheaf I U).obj.obj (op ⊤) →ₐ[ℂ]
+      (holomorphicStructureSheaf I X).obj.obj (op U) where
+  toFun t := ofContMDiff (fun x : U ↦ t ⟨x, trivial⟩)
+    ((contMDiff t).comp
+      ((TauCeti.ContMDiff.subtypeVal_comp_iff (⊤ : Opens U) _).1 contMDiff_id))
+  map_one' := by ext x; simp
+  map_mul' := by intros; ext x; simp
+  map_zero' := by ext x; simp
+  map_add' := by intros; ext x; simp
+  commutes' := by intros; ext x; simp
+
+/-- `ofOpenTopSectionsAlgHom` evaluates a global section on `U` at `⟨x, trivial⟩`. -/
+@[simp]
+theorem ofOpenTopSectionsAlgHom_apply (U : Opens X)
+    (t : (holomorphicStructureSheaf I U).obj.obj (op ⊤)) (x : U) :
+    toFun I X (op U) (no_index (ofOpenTopSectionsAlgHom I U t)) x =
+      toFun I U (op ⊤) t ⟨x, trivial⟩ :=
+  ofContMDiff_apply (I := I) _ _ x
 
 /-- Sections of `holomorphicStructureSheaf I X` over an open subset `U` are canonically isomorphic
 as a `ℂ`-algebra to global sections of `holomorphicStructureSheaf I U`. -/
@@ -279,30 +299,17 @@ def openTopSectionsAlgEquiv (U : Opens X) :
   AlgEquiv.ofAlgHom
     ((restrictAlgHom I htop).comp
       (precompAlgHom I U Subtype.val contMDiff_subtypeVal (op U)))
-    { toFun := fun t ↦ ofContMDiff (fun x : U ↦ t ⟨x, trivial⟩)
-        ((contMDiff t).comp
-          ((TauCeti.ContMDiff.subtypeVal_comp_iff (⊤ : Opens U) _).1 contMDiff_id))
-      map_one' := ext fun x ↦ (ofContMDiff_apply (I := I) _ _ x).trans
-        ((one_apply ⟨x, trivial⟩).trans (one_apply x).symm)
-      map_mul' := fun t₁ t₂ ↦ by
-        ext x
-        rw [ofContMDiff_apply, mul_apply, mul_apply, ofContMDiff_apply, ofContMDiff_apply]
-      map_zero' := ext fun x ↦ (ofContMDiff_apply (I := I) _ _ x).trans
-        ((zero_apply ⟨x, trivial⟩).trans (zero_apply x).symm)
-      map_add' := fun t₁ t₂ ↦ by
-        ext x
-        rw [ofContMDiff_apply, add_apply, add_apply, ofContMDiff_apply, ofContMDiff_apply]
-      commutes' := fun c ↦ by
-        ext x
-        rw [ofContMDiff_apply, algebraMap_apply, algebraMap_apply] }
-    (AlgHom.ext fun t ↦ ext fun x ↦
-      (restrictAlgHom_apply htop _ x).trans
-        ((precompAlgHom_apply I U Subtype.val contMDiff_subtypeVal (op U) _ _).trans
-          (ofContMDiff_apply (I := I) _ _ x.val)))
-    (AlgHom.ext fun s ↦ ext fun x ↦
-      (ofContMDiff_apply (I := I) _ _ x).trans
-        ((restrictAlgHom_apply htop _ ⟨x, trivial⟩).trans
-          (precompAlgHom_apply I U Subtype.val contMDiff_subtypeVal (op U) s _)))
+    (ofOpenTopSectionsAlgHom I U)
+    (by
+      ext t x
+      -- Simp cannot match the restriction through the unexposed section representation.
+      rw [AlgHom.comp_apply, AlgHom.comp_apply, AlgHom.id_apply, restrictAlgHom_apply,
+        precompAlgHom_apply, ofOpenTopSectionsAlgHom_apply])
+    (by
+      ext s x
+      -- Simp cannot match the restriction through the unexposed section representation.
+      rw [AlgHom.comp_apply, AlgHom.id_apply, ofOpenTopSectionsAlgHom_apply,
+        AlgHom.comp_apply, restrictAlgHom_apply, precompAlgHom_apply])
 
 /-- `openTopSectionsAlgEquiv` evaluates a section on `U` at the underlying point of
 `⊤ : Opens U`. -/
@@ -320,8 +327,8 @@ theorem openTopSectionsAlgEquiv_symm_apply (U : Opens X)
     (t : (holomorphicStructureSheaf I U).obj.obj (op ⊤)) (x : U) :
     toFun I X (op U) (no_index ((openTopSectionsAlgEquiv I U).symm t)) x =
       toFun I U (op ⊤) t ⟨x, trivial⟩ := by
-  rw [openTopSectionsAlgEquiv, AlgEquiv.ofAlgHom_symm_apply, AlgHom.coe_mk, RingHom.coe_mk,
-    MonoidHom.coe_mk, OneHom.coe_mk, ofContMDiff_apply]
+  rw [openTopSectionsAlgEquiv, AlgEquiv.ofAlgHom_symm_apply]
+  exact ofOpenTopSectionsAlgHom_apply I U t x
 
 /-- `openTopSectionsAlgEquiv` intertwines `restrictAlgHom` along `V ≤ U` with `precompTopAlgHom`
 along `Opens.inclusion`. -/
@@ -330,11 +337,10 @@ theorem openTopSectionsAlgEquiv_comp_restrictAlgHom {U V : Opens X} (h : V ≤ U
       (precompTopAlgHom I V (Opens.inclusion h) (contMDiff_inclusion h)).comp
         (openTopSectionsAlgEquiv I U).toAlgHom := by
   ext s x
-  exact (openTopSectionsAlgEquiv_apply I V (restrictAlgHom I h s) x).trans
-    ((restrictAlgHom_apply h s x.val).trans
-      ((openTopSectionsAlgEquiv_apply I U s ⟨Opens.inclusion h x.val, trivial⟩).symm.trans
-        (precompTopAlgHom_apply I V (Opens.inclusion h) (contMDiff_inclusion h)
-          (openTopSectionsAlgEquiv I U s) x).symm))
+  -- Explicit rewrites bridge the unexposed section representations that simp cannot match.
+  rw [AlgHom.comp_apply, AlgHom.comp_apply, AlgEquiv.toAlgHom_apply, AlgEquiv.toAlgHom_apply,
+    openTopSectionsAlgEquiv_apply, restrictAlgHom_apply, precompTopAlgHom_apply,
+    openTopSectionsAlgEquiv_apply]
 
 /-- Restricting global sections of `𝒪_X` to an open subset `U` and identifying `𝒪_X(U)` with
 `𝒪_U(⊤)` agrees with global pullback along `Subtype.val : U → X`. -/
@@ -342,9 +348,9 @@ theorem openTopSectionsAlgEquiv_comp_restrictAlgHom_top (U : Opens X) :
     (openTopSectionsAlgEquiv I U).toAlgHom.comp (restrictAlgHom I (le_top : U ≤ ⊤)) =
       precompTopAlgHom I U Subtype.val contMDiff_subtypeVal := by
   ext s x
-  exact (openTopSectionsAlgEquiv_apply I U (restrictAlgHom I le_top s) x).trans
-    ((restrictAlgHom_apply le_top s x.val).trans
-      (precompTopAlgHom_apply I U Subtype.val contMDiff_subtypeVal s x).symm)
+  -- Explicit rewrites bridge the unexposed section representations that simp cannot match.
+  rw [AlgHom.comp_apply, AlgEquiv.toAlgHom_apply, openTopSectionsAlgEquiv_apply,
+    restrictAlgHom_apply, precompTopAlgHom_apply]
 
 end OpenTopSections
 
@@ -369,14 +375,16 @@ def holomorphicTopSectionsAlgEquiv (e : X ≃ₘ^ω⟮I, J⟯ Y) :
   AlgEquiv.ofAlgHom
     (precompTopAlgHom I X e e.contMDiff)
     (precompTopAlgHom J Y e.symm e.symm.contMDiff)
-    (AlgHom.ext fun s ↦ holomorphicStructureSheaf.ext fun x ↦
-      (precompTopAlgHom_apply I X e e.contMDiff _ x).trans
-        ((precompTopAlgHom_apply J Y e.symm e.symm.contMDiff s ⟨e x.val, trivial⟩).trans
-          (congrArg (toFun I X (op ⊤) s) (Subtype.ext (e.symm_apply_apply x.val)))))
-    (AlgHom.ext fun s ↦ holomorphicStructureSheaf.ext fun y ↦
-      (precompTopAlgHom_apply J Y e.symm e.symm.contMDiff _ y).trans
-        ((precompTopAlgHom_apply I X e e.contMDiff s ⟨e.symm y.val, trivial⟩).trans
-          (congrArg (toFun J Y (op ⊤) s) (Subtype.ext (e.apply_symm_apply y.val)))))
+    (by
+      ext s x
+      -- Simp cannot infer the models through the unexposed global-section representation.
+      rw [AlgHom.comp_apply, AlgHom.id_apply, precompTopAlgHom_apply, precompTopAlgHom_apply]
+      simp)
+    (by
+      ext s x
+      -- Simp cannot infer the models through the unexposed global-section representation.
+      rw [AlgHom.comp_apply, AlgHom.id_apply, precompTopAlgHom_apply, precompTopAlgHom_apply]
+      simp)
 
 /-- Pointwise, `e.holomorphicTopSectionsAlgEquiv` evaluates a global holomorphic section along
 `e`. -/
@@ -418,10 +426,11 @@ equivalences on global holomorphic sections. -/
 theorem holomorphicTopSectionsAlgEquiv_trans (e₁ : X ≃ₘ^ω⟮I, J⟯ Y) (e₂ : Y ≃ₘ^ω⟮J, K⟯ Z) :
     (e₁.trans e₂).holomorphicTopSectionsAlgEquiv =
       e₂.holomorphicTopSectionsAlgEquiv.trans e₁.holomorphicTopSectionsAlgEquiv := by
-  ext g x
-  exact (holomorphicTopSectionsAlgEquiv_apply (e₁.trans e₂) g x).trans
-    ((holomorphicTopSectionsAlgEquiv_apply e₂ g ⟨e₁ x.val, trivial⟩).symm.trans
-      (holomorphicTopSectionsAlgEquiv_apply e₁ (e₂.holomorphicTopSectionsAlgEquiv g) x).symm)
+  ext s x
+  -- Simp cannot infer the models through the unexposed global-section representation.
+  rw [AlgEquiv.trans_apply, holomorphicTopSectionsAlgEquiv_apply,
+    holomorphicTopSectionsAlgEquiv_apply, holomorphicTopSectionsAlgEquiv_apply]
+  rfl
 
 end Diffeomorph
 
@@ -442,10 +451,12 @@ def holomorphicAutToAlgAut :
   toFun e := e.symm.holomorphicTopSectionsAlgEquiv
   map_one' := by
     rw [Diffeomorph.one_def, Diffeomorph.symm_refl, Diffeomorph.holomorphicTopSectionsAlgEquiv_refl]
+    -- The identity algebra automorphism is definitionally `AlgEquiv.refl`.
     rfl
   map_mul' e₁ e₂ := by
     rw [Diffeomorph.mul_def, Diffeomorph.symm_trans',
       Diffeomorph.holomorphicTopSectionsAlgEquiv_trans]
+    -- Multiplication of algebra automorphisms is definitionally reverse `AlgEquiv.trans`.
     rfl
 
 /-- `holomorphicAutToAlgAut` sends a self-diffeomorphism `e` to
@@ -512,47 +523,6 @@ theorem holomorphicAutToAlgAut_injective_of_forall_ne_exists_apply_ne
   refine Diffeomorph.ext fun x ↦ ?_
   rw [← e₂.apply_symm_apply (e₁ x), ← congrFun hsymm (e₁ x), e₁.symm_apply_apply]
 
-/-- On a finite-dimensional boundaryless Stein manifold `Y`, any two distinct points are separated
-by a global section of `holomorphicStructureSheaf J Y`. -/
-theorem exists_apply_ne_of_isSteinManifold [FiniteDimensional ℂ E'] [J.Boundaryless]
-    [IsManifold J 1 Y] [IsSteinManifold J Y] {y₁ y₂ : Y} (hy : y₁ ≠ y₂) :
-    ∃ s : (holomorphicStructureSheaf J Y).obj.obj (op ⊤),
-      s ⟨y₁, trivial⟩ ≠ s ⟨y₂, trivial⟩ := by
-  obtain ⟨h, hh, hne⟩ := IsSteinManifold.exists_mdifferentiable_apply_ne (I := J) hy
-  refine ⟨ofContMDiff (fun y : (⊤ : Opens Y) ↦ h y.val) (hh.contMDiff.comp contMDiff_subtypeVal),
-    ?_⟩
-  rwa [ofContMDiff_apply (I := J), ofContMDiff_apply (I := J)]
-
-variable {I X J} in
-/-- Two `C^ω` maps from an arbitrary charted space `X` into a finite-dimensional boundaryless Stein
-manifold `Y` that induce the same `precompTopAlgHom` are equal. -/
-theorem eq_of_precompTopAlgHom_eq_of_isSteinManifold [FiniteDimensional ℂ E'] [J.Boundaryless]
-    [IsManifold J 1 Y] [IsSteinManifold J Y] {f g : X → Y}
-    {hf : ContMDiff I J ω f} {hg : ContMDiff I J ω g}
-    (h : precompTopAlgHom I X f hf = precompTopAlgHom I X g hg) : f = g :=
-  eq_of_precompTopAlgHom_eq_of_forall_ne_exists_apply_ne
-    (fun _ _ hne ↦ exists_apply_ne_of_isSteinManifold J hne) h
-
-variable {J} in
-/-- **Faithfulness of global holomorphic pullback into a Stein manifold.** For any charted space
-`X` and any finite-dimensional boundaryless Stein manifold `Y`, global pullback `precompTopAlgHom`
-is injective on `C^ω` maps `X → Y`. -/
-theorem precompTopAlgHom_injective_of_isSteinManifold [FiniteDimensional ℂ E'] [J.Boundaryless]
-    [IsManifold J 1 Y] [IsSteinManifold J Y] :
-    Function.Injective
-      (fun f : {f : X → Y // ContMDiff I J ω f} ↦ precompTopAlgHom I X f.val f.property) :=
-  precompTopAlgHom_injective_of_forall_ne_exists_apply_ne I X
-    fun _ _ hne ↦ exists_apply_ne_of_isSteinManifold J hne
-
-/-- On a finite-dimensional boundaryless Stein manifold `X`, the group homomorphism
-`holomorphicAutToAlgAut I X` from `C^ω` self-diffeomorphisms to `ℂ`-algebra automorphisms of
-`𝒪_X(⊤)` is injective. -/
-theorem holomorphicAutToAlgAut_injective [FiniteDimensional ℂ E] [I.Boundaryless]
-    [IsManifold I 1 X] [IsSteinManifold I X] :
-    Function.Injective (holomorphicAutToAlgAut I X) :=
-  holomorphicAutToAlgAut_injective_of_forall_ne_exists_apply_ne I X
-    fun _ _ hne ↦ exists_apply_ne_of_isSteinManifold I hne
-
 end Faithfulness
 
 section CompactTarget
@@ -563,39 +533,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
   {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℂ E']
   {H' : Type*} [TopologicalSpace H'] (J : ModelWithCorners ℂ E' H')
   (Y : Type) [TopologicalSpace Y] [ChartedSpace H' Y]
-
-/-- On a compact connected boundaryless complex manifold `Y`, every unital `ℂ`-algebra homomorphism
-out of `𝒪_Y(⊤)` evaluates a global section `s` at any point `y : Y` and maps that constant into
-`A`. -/
-theorem algHom_apply_of_compactSpace [J.Boundaryless] [IsManifold J 1 Y] [CompactSpace Y]
-    [PreconnectedSpace Y] {A : Type*} [Semiring A] [Algebra ℂ A]
-    (φ : (holomorphicStructureSheaf J Y).obj.obj (op ⊤) →ₐ[ℂ] A)
-    (s : (holomorphicStructureSheaf J Y).obj.obj (op ⊤)) (y : Y) :
-    φ s = algebraMap ℂ A (s ⟨y, trivial⟩) := by
-  have : Nonempty Y := ⟨y⟩
-  obtain ⟨c, rfl⟩ := (globalSectionsEquiv J Y).surjective s
-  rw [globalSectionsEquiv_apply, φ.commutes, algebraMap_apply]
-
-/-- When `Y` is a nonempty compact connected boundaryless complex manifold, there is a unique
-unital `ℂ`-algebra homomorphism from `𝒪_Y(⊤)` to any `ℂ`-algebra `A`, sending each constant section
-to the corresponding scalar in `A`. -/
-@[instance_reducible]
-def uniqueAlgHomOfCompactSpace [J.Boundaryless] [IsManifold J 1 Y] [CompactSpace Y]
-    [PreconnectedSpace Y] [Nonempty Y] (A : Type*) [Semiring A] [Algebra ℂ A] :
-    Unique ((holomorphicStructureSheaf J Y).obj.obj (op ⊤) →ₐ[ℂ] A) where
-  default := (Algebra.ofId ℂ A).comp (globalSectionsEquiv J Y).symm.toAlgHom
-  uniq φ := AlgHom.ext fun s ↦ by
-    let y : Y := Classical.arbitrary Y
-    exact (algHom_apply_of_compactSpace J Y φ s y).trans
-      (algHom_apply_of_compactSpace J Y _ s y).symm
-
-/-- The unique `ℂ`-algebra homomorphism out of `𝒪_Y(⊤)` on a nonempty compact connected complex
-manifold sends `s` to `algebraMap ℂ A (s ⟨y, trivial⟩)` for any point `y : Y`. -/
-theorem uniqueAlgHomOfCompactSpace_default_apply [J.Boundaryless] [IsManifold J 1 Y]
-    [CompactSpace Y] [PreconnectedSpace Y] [Nonempty Y] (A : Type*) [Semiring A] [Algebra ℂ A]
-    (s : (holomorphicStructureSheaf J Y).obj.obj (op ⊤)) (y : Y) :
-    (uniqueAlgHomOfCompactSpace J Y A).default s = algebraMap ℂ A (s ⟨y, trivial⟩) :=
-  algHom_apply_of_compactSpace J Y _ s y
 
 variable {J Y} in
 /-- Global pullback of holomorphic functions from a nontrivial compact connected boundaryless
@@ -659,21 +596,14 @@ theorem restrictAlgHom_injective_of_isPreconnected
     Function.Injective (restrictAlgHom I h) := by
   obtain ⟨x₀, hx₀⟩ := hV
   intro s₁ s₂ hs
-  set F₁ : X → ℂ := Subtype.val.extend s₁ 0
-  set F₂ : X → ℂ := Subtype.val.extend s₂ 0
-  have hF₁ : ∀ x ∈ (U : Set X), ContMDiffAt I 𝓘(ℂ) ω F₁ x :=
-    fun x hx ↦ ((contMDiff s₁) ⟨x, hx⟩).extend_subtypeVal 0
-  have hF₂ : ∀ x ∈ (U : Set X), ContMDiffAt I 𝓘(ℂ) ω F₂ x :=
-    fun x hx ↦ ((contMDiff s₂) ⟨x, hx⟩).extend_subtypeVal 0
-  have hev : F₁ =ᶠ[𝓝 x₀] F₂ := by
-    filter_upwards [V.isOpen.mem_nhds hx₀] with y hy
-    have hyV := congrArg (fun t : (holomorphicStructureSheaf I X).obj.obj (op V) ↦ t ⟨y, hy⟩) hs
+  have : PreconnectedSpace U := isPreconnected_iff_preconnectedSpace.mp hU
+  have hev : toFun I X (op U) s₁ =ᶠ[𝓝 (⟨x₀, h hx₀⟩ : U)] toFun I X (op U) s₂ := by
+    filter_upwards [(V.isOpen.preimage continuous_subtypeVal).mem_nhds hx₀] with y hy
+    have hyV := congrArg (fun t : (holomorphicStructureSheaf I X).obj.obj (op V) ↦
+      t ⟨y.val, hy⟩) hs
     rw [restrictAlgHom_apply, restrictAlgHom_apply] at hyV
-    exact (Subtype.val_injective.extend_apply s₁ 0 ⟨y, h hy⟩).trans
-      (hyV.trans (Subtype.val_injective.extend_apply s₂ 0 ⟨y, h hy⟩).symm)
-  have heq := TauCeti.eqOn_of_preconnected_of_eventuallyEq_of_contMDiffAt hF₁ hF₂ hU (h hx₀) hev
-  exact ext fun x ↦ (Subtype.val_injective.extend_apply s₁ 0 x).symm.trans
-    ((heq x.property).trans (Subtype.val_injective.extend_apply s₂ 0 x))
+    exact hyV
+  exact ext fun x ↦ congrFun ((contMDiff s₁).eq_of_eventuallyEq (contMDiff s₂) hev) x
 
 /-- Restricting entire functions on `ℂ` to the punctured plane `{p}ᶜ` is injective. -/
 theorem restrictAlgHom_compl_singleton_injective (p : ℂ) :
