@@ -6,12 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.List.OfFn
+import Mathlib.Data.Fintype.EquivFin
+import Mathlib.Data.Fintype.BigOperators
 
 /-!
 # Binary indices of Boolean tuples
 
 `binaryTupleIndex` reads a Boolean tuple in most-significant-bit order. Appending a bit
 selects a child in a binary subdivision, and the index stays below the number of tuples.
+`binaryTupleEquivFin` identifies the Boolean cube with the corresponding finite interval.
 The encoding uses Lean's `BitVec` list conversion and natural-number decoding.
 -/
 
@@ -47,10 +50,38 @@ theorem binaryTupleIndex_snoc {n : ℕ} (e : Fin n → Bool) (b : Bool) :
 theorem binaryTupleIndex_lt {n : ℕ} (e : Fin n → Bool) : binaryTupleIndex e < 2 ^ n := by
   simpa [binaryTupleIndex_def] using (BitVec.ofBoolListLE (List.ofFn e).reverse).isLt
 
+grind_pattern binaryTupleIndex_lt => binaryTupleIndex e
+
 /-- The empty Boolean tuple has index zero. -/
 @[simp]
 theorem binaryTupleIndex_zero (e : Fin 0 → Bool) : binaryTupleIndex e = 0 := by
   have := binaryTupleIndex_lt e
   omega
+
+/-- Distinct Boolean tuples have distinct binary indices. -/
+theorem binaryTupleIndex_injective (n : ℕ) :
+    Function.Injective (binaryTupleIndex (n := n)) := by
+  induction n with
+  | zero => exact fun _ _ _ => Subsingleton.elim _ _
+  | succ n ih =>
+    intro e f h
+    rw [← Fin.snoc_init_self e, ← Fin.snoc_init_self f, binaryTupleIndex_snoc,
+      binaryTupleIndex_snoc] at h
+    have hb : e (Fin.last n) = f (Fin.last n) := by
+      cases he : e (Fin.last n) <;> cases hf : f (Fin.last n) <;> simp_all
+      all_goals omega
+    have hi : Fin.init e = Fin.init f := ih (by rw [hb] at h; omega)
+    rw [← Fin.snoc_init_self e, ← Fin.snoc_init_self f, hi, hb]
+
+/-- Boolean tuples correspond to the indices of blocks at depth `n` in a binary tree. -/
+noncomputable def binaryTupleEquivFin (n : ℕ) : (Fin n → Bool) ≃ Fin (2 ^ n) :=
+  Equiv.ofBijective (fun e => ⟨binaryTupleIndex e, binaryTupleIndex_lt e⟩)
+    ((Fintype.bijective_iff_injective_and_card _).2
+      ⟨fun _ _ h => binaryTupleIndex_injective n (congrArg Fin.val h), by simp⟩)
+
+/-- The forward value of the Boolean-cube equivalence is the binary tuple index. -/
+@[simp]
+theorem binaryTupleEquivFin_apply_val {n : ℕ} (e : Fin n → Bool) :
+    (binaryTupleEquivFin n e).val = binaryTupleIndex e := (rfl)
 
 end TauCeti

@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Martingale.PaleyWalsh
-public import TauCeti.Data.Fin.Tuple.Binary
-public import TauCeti.Probability.Process.BlockAverage.Dyadic
+import TauCeti.Data.Fin.Tuple.Binary
+import TauCeti.Data.Nat.Pow
+import TauCeti.Probability.Process.BlockAverage.Dyadic
 
 /-!
 # Binary martingales from separated convex hulls
@@ -101,23 +102,29 @@ theorem exists_paleyWalshProcess_norm_le_and_le_norm_sub_of_separated_hulls
   · intro n hn ω
     rw [blockProcess_eq r x N n hn ω]
     exact norm_dyadicBlockAverage_le _ _ fun i hi =>
-      hx i (hi.2.trans_le (dyadicBlockEnd_le N n _ hn (binaryTupleIndex_lt _)))
+      hx i (hi.2.trans_le (Nat.dyadicBlockEnd_le N n _ hn (binaryTupleIndex_lt _)))
   · intro n hn ω
     let k := binaryTupleIndex (bitPrefix r n ω)
     let m := N - (n + 1)
     have hend : (2 * k + 2) * 2 ^ m ≤ 2 ^ N := by
-      apply dyadicBlockEnd_le N (n + 1) (2 * k + 1) (by omega)
+      apply Nat.dyadicBlockEnd_le N (n + 1) (2 * k + 1) (by omega)
       have := binaryTupleIndex_lt (bitPrefix r n ω)
       dsimp [k]
       rw [pow_succ]
       omega
     have h := le_norm_dyadicBlockAverage_sub (x := x) (δ := δ) m k (fun u hu v hv => by
-      apply hsep ((2 * k + 1) * 2 ^ m - 1) ?_ u hu v
-        (convexHull_mono (image_mono (Ioo_subset_Ioo_right hend)) hv)
-      have : 0 < 2 ^ m := by positivity
-      have hsplit : (2 * k + 2) * 2 ^ m = (2 * k + 1) * 2 ^ m + 2 ^ m := by ring
       have hc : 0 < (2 * k + 1) * 2 ^ m := by positivity
-      omega)
+      apply hsep ((2 * k + 1) * 2 ^ m - 1) ?_ u
+        (convexHull_mono (image_mono ?_) hu) v (convexHull_mono (image_mono ?_) hv)
+      · have : 0 < 2 ^ m := by positivity
+        have hsplit : (2 * k + 2) * 2 ^ m = (2 * k + 1) * 2 ^ m + 2 ^ m := by ring
+        omega
+      · intro i hi
+        simp only [mem_Ico, mem_Iic] at hi ⊢
+        omega
+      · intro i hi
+        simp only [mem_Ico] at hi
+        exact ⟨by omega, hi.2.trans_le hend⟩)
     rw [norm_blockProcess_sub r x N n hn ω]
     exact div_le_div_of_nonneg_right h (by norm_num)
 

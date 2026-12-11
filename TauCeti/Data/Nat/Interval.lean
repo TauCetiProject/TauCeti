@@ -237,4 +237,10 @@ theorem card_Icc_filter_isSquare (N : ℕ) :
   rw [Finset.card_eq_sum_ones, sum_Icc_filter_isSquare_eq (fun _ ↦ 1), ← Finset.card_eq_sum_ones,
     Nat.card_Icc, add_tsub_cancel_right]
 
+/-- An offset below the dyadic block length gives an index in that block. -/
+theorem add_mem_Ico_dyadicBlock {n k i : ℕ} (hi : i < 2 ^ n) :
+    k * 2 ^ n + i ∈ Set.Ico (k * 2 ^ n) ((k + 1) * 2 ^ n) := by
+  simp only [Set.mem_Ico, Nat.add_mul, one_mul]
+  omega
+
 end Nat

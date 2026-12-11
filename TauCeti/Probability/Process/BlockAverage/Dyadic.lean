@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Probability.Process.BlockAverage.Basic
 public import Mathlib.Analysis.Normed.Module.Convex
-public import Mathlib.Algebra.CharP.Invertible
+import TauCeti.Data.Nat.Interval
 
 /-!
 # Consecutive dyadic block means
@@ -30,20 +30,6 @@ noncomputable section
 open Set
 
 namespace TauCeti.Probability
-
-/-- An offset below the dyadic block length gives an index in that block. -/
-theorem add_mem_Ico_dyadicBlock {n k i : ℕ} (hi : i < 2 ^ n) :
-    k * 2 ^ n + i ∈ Ico (k * 2 ^ n) ((k + 1) * 2 ^ n) := by
-  simp only [mem_Ico, Nat.add_mul, one_mul]
-  omega
-
-/-- The right endpoint of a dyadic sub-block lies within its containing prefix. -/
-theorem dyadicBlockEnd_le (N n k : ℕ) (hn : n ≤ N) (hk : k < 2 ^ n) :
-    (k + 1) * 2 ^ (N - n) ≤ 2 ^ N := by
-  calc
-    (k + 1) * 2 ^ (N - n) ≤ 2 ^ n * 2 ^ (N - n) :=
-      Nat.mul_le_mul_right _ (Nat.succ_le_of_lt hk)
-    _ = 2 ^ N := by rw [← pow_add, Nat.add_sub_of_le hn]
 
 variable {E : Type*}
 
@@ -80,7 +66,22 @@ theorem dyadicBlockAverage_congr {x y : ℕ → E} (n k : ℕ)
   apply Finset.sum_congr rfl
   intro i hi
   apply hxy
-  exact add_mem_Ico_dyadicBlock (Finset.mem_range.mp hi)
+  exact Nat.add_mem_Ico_dyadicBlock (Finset.mem_range.mp hi)
+
+/-- A dyadic block whose entries all equal `c` has average `c`. -/
+theorem dyadicBlockAverage_of_forall_eq {x : ℕ → E} {c : E} (n k : ℕ)
+    (hx : ∀ i ∈ Ico (k * 2 ^ n) ((k + 1) * 2 ^ n), x i = c) :
+    dyadicBlockAverage x n k = c := by
+  rw [dyadicBlockAverage_def]
+  apply blockAverage_apply_of_forall_eq (by positivity)
+  intro i
+  exact hx _ (Nat.add_mem_Ico_dyadicBlock i.isLt)
+
+/-- The dyadic average of a constant sequence is that constant. -/
+@[simp]
+theorem dyadicBlockAverage_const (c : E) (n k : ℕ) :
+    dyadicBlockAverage (fun _ => c) n k = c :=
+  dyadicBlockAverage_of_forall_eq n k fun _ _ => rfl
 
 /-- A block of length one has its single vector as mean. -/
 @[simp]
@@ -122,7 +123,7 @@ theorem _root_.Convex.dyadicBlockAverage_mem {R : Type*} [Field R] [LinearOrder 
   have hpos : 0 < ∑ _i ∈ Finset.range (2 ^ n), (1 : R) := by simp
   simpa [Finset.centerMass] using hs.centerMass_mem (t := Finset.range (2 ^ n))
     (w := fun _ => (1 : R)) (fun _ _ => zero_le_one) hpos (fun i hi =>
-      hx (k * 2 ^ n + i) (add_mem_Ico_dyadicBlock (Finset.mem_range.mp hi)))
+      hx (k * 2 ^ n + i) (Nat.add_mem_Ico_dyadicBlock (Finset.mem_range.mp hi)))
 
 /-- The mean lies in the convex hull of precisely its consecutive block. -/
 theorem dyadicBlockAverage_mem_convexHull (R : Type*) [Field R] [LinearOrder R]
@@ -143,22 +144,13 @@ theorem norm_dyadicBlockAverage_le {x : ℕ → E} {C : ℝ} (n k : ℕ)
     (convex_closedBall (0 : E) C).dyadicBlockAverage_mem n k
       (fun i hi => by simpa only [Metric.mem_closedBall, dist_zero_right] using hx i hi)
 
-/-- Separation at the cut between two sibling blocks separates their means. Only the tail
-up to the end of the right child is needed. -/
+/-- Separation of the convex hulls of two sibling blocks separates their means. -/
 theorem le_norm_dyadicBlockAverage_sub {x : ℕ → E} {δ : ℝ} (n k : ℕ)
-    (hsep : ∀ u ∈ convexHull ℝ (x '' Iic ((2 * k + 1) * 2 ^ n - 1)),
-      ∀ v ∈ convexHull ℝ (x '' Ioo ((2 * k + 1) * 2 ^ n - 1) ((2 * k + 2) * 2 ^ n)),
+    (hsep : ∀ u ∈ convexHull ℝ (x '' Ico (2 * k * 2 ^ n) ((2 * k + 1) * 2 ^ n)),
+      ∀ v ∈ convexHull ℝ (x '' Ico ((2 * k + 1) * 2 ^ n) ((2 * k + 2) * 2 ^ n)),
         δ ≤ ‖u - v‖) :
     δ ≤ ‖dyadicBlockAverage x n (2 * k) - dyadicBlockAverage x n (2 * k + 1)‖ := by
-  have hc : 0 < (2 * k + 1) * 2 ^ n := by positivity
-  refine hsep _ (convexHull_mono (image_mono ?_)
-    (dyadicBlockAverage_mem_convexHull ℝ x n (2 * k))) _
-    (convexHull_mono (image_mono ?_) (dyadicBlockAverage_mem_convexHull ℝ x n (2 * k + 1)))
-  · intro i hi
-    simp only [mem_Ico, mem_Iic] at hi ⊢
-    omega
-  · intro i hi
-    simp only [mem_Ico, mem_Ioo] at hi ⊢
-    exact ⟨by omega, by simpa [Nat.add_assoc] using hi.2⟩
+  apply hsep _ (dyadicBlockAverage_mem_convexHull ℝ x n (2 * k))
+  simpa only [Nat.add_assoc] using dyadicBlockAverage_mem_convexHull ℝ x n (2 * k + 1)
 
 end TauCeti.Probability
