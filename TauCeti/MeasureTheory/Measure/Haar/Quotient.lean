@@ -37,6 +37,14 @@ the mean over `G ⧸ Γ` of the sum of an integrable function `f` over the coset
 function `x ↦ ∑_{γ ∈ Γ} f (x + γ)`, which turns Fourier coefficients of periodisations on `G ⧸ Γ`
 into integrals over `G`.
 
+Finally, for a subgroup `H` of a topological abelian group `G` with compact quotient, the mean of
+a function on `G` over `G ⧸ H` is defined with the Haar probability measure of `G ⧸ H`, at chosen
+coset representatives; for a function invariant under `H` it is the mean of the induced function.
+
+## Main definitions
+
+* `AddSubgroup.quotientMean`: the mean of a function on `G` over a compact quotient `G ⧸ H`.
+
 ## Main results
 
 * `MulAction.lintegral_eq_lintegral_automorphize`: Weil's formula for nonnegative measurable
@@ -56,6 +64,9 @@ into integrals over `G`.
 Each of the last four has an additive version (`IsAddFundamentalDomain.addQuotientMeasure_eq_smul`
 and so on).
 
+* `AddSubgroup.quotientMean_comp_mk`: the mean of a function induced from `G ⧸ H` is its integral
+  against any Haar probability measure of `G ⧸ H`.
+
 ## Provenance
 
 The mean over a compact quotient is adapted from `New.quotMean_tsum_eq_integral` and
@@ -64,7 +75,7 @@ grh-lean (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthro
 the group is abelian and the quotient integral is taken against a cutoff weight; here `Γ` is a
 normal subgroup with a fundamental domain, and the proofs, through Mathlib's unfolding
 `QuotientGroup.integral_eq_integral_automorphize` and uniqueness of Haar measure on the compact
-group `G ⧸ Γ`, are new.
+group `G ⧸ Γ`, are new. `AddSubgroup.quotientMean` is `New.quotMean` of the same file.
 
 ## References
 
@@ -250,3 +261,44 @@ theorem integral_eq_inv_measureReal_smul_integral_of_hasSum [μ.IsMulRightInvari
 end MeasureTheory.IsFundamentalDomain
 
 end CompactQuotient
+
+/-! ### The mean over a compact additive quotient -/
+
+namespace AddSubgroup
+
+open MeasureTheory.Measure TopologicalSpace
+
+variable {G E : Type*} [AddCommGroup G] [TopologicalSpace G] [IsTopologicalAddGroup G]
+  (H : AddSubgroup G) [CompactSpace (G ⧸ H)] [NormedAddCommGroup E] [NormedSpace ℝ E]
+
+/-- The **mean over the compact quotient** `G ⧸ H` of a function `F` on `G`: the integral of `F`
+at chosen coset representatives against the Haar probability measure of `G ⧸ H`, for its Borel
+sets. For `F` invariant under `H` it is the mean of the induced function on `G ⧸ H`
+(`AddSubgroup.quotientMean_comp_mk`), so it does not depend on the representatives. -/
+noncomputable def quotientMean (F : G → E) : E :=
+  letI : MeasurableSpace (G ⧸ H) := borel _
+  haveI : BorelSpace (G ⧸ H) := ⟨rfl⟩
+  ∫ q : G ⧸ H, F q.out ∂addHaarMeasure ⊤
+
+/-- The mean over `G ⧸ H` of a function `F ∘ mk` induced from `G ⧸ H` is its integral against any
+Haar probability measure of `G ⧸ H`. -/
+theorem quotientMean_comp_mk [MeasurableSpace (G ⧸ H)] [BorelSpace (G ⧸ H)]
+    (ν : Measure (G ⧸ H)) [ν.IsAddHaarMeasure] [IsProbabilityMeasure ν] (F : G ⧸ H → E) :
+    H.quotientMean (F ∘ (↑)) = ∫ q, F q ∂ν := by
+  obtain ⟨rfl⟩ := ‹BorelSpace (G ⧸ H)›
+  let : MeasurableSpace (G ⧸ H) := borel _
+  have : IsProbabilityMeasure (addHaarMeasure (⊤ : PositiveCompacts (G ⧸ H))) :=
+    ⟨by simpa using addHaarMeasure_self (K₀ := (⊤ : PositiveCompacts (G ⧸ H)))⟩
+  simp only [quotientMean, Function.comp_apply, QuotientAddGroup.out_eq']
+  rw [isAddHaarMeasure_eq_of_isProbabilityMeasure ν (addHaarMeasure ⊤)]
+
+/-- The mean of a constant function is its value. -/
+@[simp]
+theorem quotientMean_const [CompleteSpace E] (c : E) : H.quotientMean (fun _ ↦ c) = c := by
+  let : MeasurableSpace (G ⧸ H) := borel _
+  have : BorelSpace (G ⧸ H) := ⟨rfl⟩
+  have : IsProbabilityMeasure (addHaarMeasure (⊤ : PositiveCompacts (G ⧸ H))) :=
+    ⟨by simpa using addHaarMeasure_self (K₀ := (⊤ : PositiveCompacts (G ⧸ H)))⟩
+  rw [quotientMean, integral_const, probReal_univ, one_smul]
+
+end AddSubgroup
