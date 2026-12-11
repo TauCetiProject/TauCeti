@@ -93,9 +93,7 @@ private noncomputable def word (w : ℕ) : Equiv.Perm (Fin 3510) :=
   ((Nat.digits 8 w).reverse.map letter).prod
 
 private theorem word_mem (w : ℕ) : word w ∈ Fi22 :=
-  Subgroup.list_prod_mem _ fun g hg ↦ by
-    obtain ⟨t, -, rfl⟩ := List.mem_map.mp hg
-    exact letter_mem t
+  Subgroup.list_prod_mem _ (List.forall_mem_map.2 fun t _ ↦ letter_mem t)
 
 /-! ### The points and the words of the seven levels -/
 
@@ -808,11 +806,6 @@ private noncomputable def levelWords : ℕ → List ℕ
 private noncomputable def transversal (i : ℕ) : List (Equiv.Perm (Fin 3510)) :=
   (levelWords i).map word
 
-private theorem mem_of_mem_transversal {i : ℕ} {r : Equiv.Perm (Fin 3510)}
-    (hr : r ∈ transversal i) : r ∈ Fi22 := by
-  obtain ⟨w, -, rfl⟩ := List.mem_map.1 hr
-  exact word_mem w
-
 /-! ### The check of the levels -/
 
 /-- The finite check: the elements of level `i` fix the earlier points of the sequence, and the
@@ -821,8 +814,10 @@ private theorem sortedTransversalCheck_eq_true :
     TauCeti.sortedTransversalCheck basePoint transversal 7 = true := by
   decide +kernel
 
-private theorem length_transversal :
-    ∀ i < 7, (transversal i).length = [3510, 693, 512, 120, 36, 6, 2].getD i 0 := by
+/-- The product of the numbers of elements of the seven levels, which are
+`3510, 693, 512, 120, 36, 6, 2`, is `64561751654400`. -/
+private theorem prod_length_transversal :
+    ∏ i ∈ Finset.range 7, (transversal i).length = 64561751654400 := by
   decide +kernel
 
 end Fi22
@@ -832,12 +827,10 @@ end Fi22
 /-- **The permutation model of the Fischer group `Fi₂₂` has at least `64561751654400`
 elements**, the product `3510 * 693 * 512 * 120 * 36 * 6 * 2` of lower bounds for its basic
 orbits along the points `0, 1, 2, 4, 10, 46, 694`. -/
-theorem le_natCard_Fi22 : 64561751654400 ≤ Nat.card Fi22 := by
-  have h := Subgroup.prod_length_le_natCard_of_transversalCheck
-    (fun _ _ _ hr ↦ Fi22.mem_of_mem_transversal hr)
+theorem le_natCard_Fi22 : 64561751654400 ≤ Nat.card Fi22 :=
+  Fi22.prod_length_transversal.ge.trans <| Subgroup.prod_length_le_natCard_of_transversalCheck
+    (fun _ _ ↦ List.forall_mem_map.2 fun w _ ↦ Fi22.word_mem w)
     (transversalCheck_eq_true_of_sortedTransversalCheck Fi22.sortedTransversalCheck_eq_true)
-  rw [Finset.prod_congr rfl fun i hi ↦ Fi22.length_transversal i (Finset.mem_range.1 hi)] at h
-  simpa [Finset.prod_range_succ] using h
 
 /-- When finite, the group presented by `SporadicName.Fi22.presentation` has at least
 `64561751654400` elements. The positivity hypothesis excludes infinite groups, for which
