@@ -27,6 +27,8 @@ also records the smallest real part of an `n`-th root of unity for odd `n`: ever
   `0` otherwise.
 * `Real.sum_range_sin_two_pi_mul_mul_div`: `∑_{k < n} sin (2π k d / n) = 0`.
 * `Real.neg_cos_pi_div_le_cos_two_pi_mul_div`: for odd `n`, `-cos (π / n) ≤ cos (2π k / n)`.
+* `Real.sum_range_ite_mul_cos_mul_pi_div`: the weighted cosine sum over a half period,
+  `∑_{k=0}^{n} c_k cos (r k π / n) = 2n · [2n ∣ r]` with `c_0 = c_n = 1` and `c_k = 2` otherwise.
 -/
 
 public section
@@ -128,5 +130,40 @@ theorem neg_cos_pi_div_le_cos_two_pi_mul_div {n : ℕ} (hn : Odd n) (k : ℤ) :
       nlinarith [pi_pos]
     · rw [le_sub_iff_add_le, div_add' _ _ _ hnR.ne', div_le_div_iff_of_pos_right hnR]
       nlinarith [pi_pos]
+
+/-- **Discrete orthogonality of cosines over a half period.** For `n ≠ 0` and an integer `r`,
+`∑_{k=0}^{n} c_k cos (r k π / n)` is `2n` if `2n ∣ r` and `0` otherwise, where `c_k = 1` for
+`k = 0, n` and `c_k = 2` for `0 < k < n`: the even-symmetric form of
+`Real.sum_range_cos_two_pi_mul_mul_div` for `2n`. -/
+theorem sum_range_ite_mul_cos_mul_pi_div {n : ℕ} (hn : n ≠ 0) (r : ℤ) :
+    ∑ k ∈ range (n + 1), (if k = 0 ∨ k = n then (1 : ℝ) else 2) * cos (r * k * π / n) =
+      if (2 * n : ℤ) ∣ r then 2 * (n : ℝ) else 0 := by
+  set g : ℕ → ℝ := fun k ↦ cos (r * k * π / n) with hg
+  have hnR : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hn
+  have hfull : ∑ k ∈ range (2 * n), g k = if (2 * n : ℤ) ∣ r then 2 * (n : ℝ) else 0 := by
+    have h := sum_range_cos_two_pi_mul_mul_div (2 * n) r
+    push_cast at h
+    rw [← h]
+    refine sum_congr rfl fun k _ ↦ ?_
+    simp only [hg]
+    congr 1
+    field_simp
+  -- The second half of the period reflects onto the first.
+  have hrefl (k : ℕ) (hk : k < n) : g (n + k) = g (n - 1 - k + 1) := by
+    simp only [hg]
+    rw [show n - 1 - k + 1 = n - k by omega, Nat.cast_sub hk.le, Nat.cast_add,
+      show (r : ℝ) * (n + k) * π / n = r * (2 * π) - r * (n - k) * π / n by field_simp; ring,
+      cos_int_mul_two_pi_sub]
+  have hc (k : ℕ) (hk : k ∈ range (n + 1)) : (if k = 0 ∨ k = n then (1 : ℝ) else 2) * g k =
+      (if k < n then g k else 0) + (if k = 0 then 0 else g k) := by
+    have := mem_range.mp hk
+    split_ifs <;> first | (exfalso; omega) | ring
+  have h1 : ∑ k ∈ range (n + 1), (if k < n then g k else 0) = ∑ k ∈ range n, g k := by
+    rw [sum_range_succ, ite_eq_right (lt_irrefl n), add_zero]
+    exact sum_congr rfl fun k hk ↦ ite_eq_left (mem_range.mp hk)
+  have h2 : ∑ k ∈ range (n + 1), (if k = 0 then 0 else g k) = ∑ k ∈ range n, g (k + 1) := by
+    simp [sum_range_succ']
+  rw [sum_congr rfl hc, sum_add_distrib, h1, h2, ← hfull, two_mul, sum_range_add,
+    sum_congr rfl fun k hk ↦ hrefl k (mem_range.mp hk), sum_range_reflect (fun k ↦ g (k + 1)) n]
 
 end Real
