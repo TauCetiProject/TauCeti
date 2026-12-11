@@ -71,6 +71,21 @@ theorem isChain_vertices {a b : V} (p : Path a b) :
     rw [List.head?_singleton, Option.mem_some_iff] at hy
     exact hx ▸ hy ▸ ⟨e⟩
 
+/-- A relation holds on consecutive vertices of a concatenation exactly when
+it holds on consecutive vertices of each constituent path.
+
+Adapted from `Mei/Combinatorics/Quiver/Path.lean` in
+[yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei), commit
+`b8e87a259d4a511370e5f8365cc9bc604614d979` (Apache-2.0).
+Original copyright (c) 2026 Mei contributors. Original author Codex. -/
+theorem isChain_vertices_comp {x y z : V} {r : V → V → Prop}
+    (p : Path x y) (q : Path y z) :
+    (p.comp q).vertices.IsChain r ↔ p.vertices.IsChain r ∧ q.vertices.IsChain r := by
+  rw [vertices_comp]
+  have hq : y :: q.vertices.tail = q.vertices := List.cons_head?_tail (by simp)
+  nth_rw 1 [← hq]
+  rw [List.isChain_split, dropLast_append_end_eq, hq]
+
 /-- The vertex where `p` and `q` meet lies on `p.comp q`. -/
 theorem junction_mem_vertices_comp {a b c : V} (p : Path a b) (q : Path b c) :
     b ∈ (p.comp q).vertices :=

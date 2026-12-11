@@ -10,6 +10,8 @@ public import TauCeti.Geometry.Manifold.Riemannian.Distance
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Conformal
 import Mathlib.Analysis.SpecialFunctions.Exp
 import TauCeti.Geometry.Manifold.Riemannian.Distance.LocalComparison
+import TauCeti.Geometry.Manifold.Riemannian.Isometry.Distance
+import TauCeti.Geometry.Manifold.Riemannian.WithMetric.Isometry
 
 /-!
 # Distance comparison and completeness for Riemannian metrics
@@ -247,10 +249,46 @@ end TauCeti.WithMetric
 
 namespace Bundle.ContMDiffRiemannianMetric
 
-open TauCeti.WithMetric
+open TauCeti TauCeti.WithMetric
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} {n : ℕ∞ω}
+
+/-- The intrinsic extended distance in the metric copy agrees with the distance
+on the manifold equipped with the same bundled metric. -/
+theorem riemannianEDist_toWithMetric_eq
+    {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 1 M]
+    (g : ContMDiffRiemannianMetric I n E (TangentSpace I : M → Type _)) (x y : M) :
+    letI : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
+    riemannianEDist I (toWithMetric g x) (toWithMetric g y) = riemannianEDist I x y := by
+  let : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
+  simpa only [coe_riemannianIsometry_symm] using
+    (riemannianIsometry g).symm.riemannianEDist_eq x y
+
+section RealDistance
+
+variable {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [T3Space M] [PreconnectedSpace M]
+  [IsManifold I ∞ M]
+
+/-- The real-valued distance in the metric copy is the intrinsic metric-space distance. -/
+theorem toReal_riemannianEDist_toWithMetric_eq_dist
+    (g : ContMDiffRiemannianMetric I ∞ E (TangentSpace I : M → Type _)) (x y : M) :
+    letI : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
+    letI : IsContMDiffRiemannianBundle I ∞ E (TangentSpace I : M → Type _) :=
+      ⟨g.inner, g.contMDiff, g.inner_eq⟩
+    letI := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle
+      (IB := I) (n := ∞) (F := E) (V := (TangentSpace I : M → Type _))
+    letI : MetricSpace M := TauCeti.MetricSpace.ofRiemannianMetric I M
+    (riemannianEDist I (toWithMetric g x) (toWithMetric g y)).toReal = dist x y := by
+  let : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
+  let : IsContMDiffRiemannianBundle I ∞ E (TangentSpace I : M → Type _) :=
+    ⟨g.inner, g.contMDiff, g.inner_eq⟩
+  let := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle
+    (IB := I) (n := ∞) (F := E) (V := (TangentSpace I : M → Type _))
+  let : MetricSpace M := TauCeti.MetricSpace.ofRiemannianMetric I M
+  rw [riemannianEDist_toWithMetric_eq g, IsRiemannianManifold.dist_eq_toReal_riemannianEDist I]
+
+end RealDistance
 
 /-- Multiplying a bundled metric by `c²`, for `c > 0`, multiplies its intrinsic extended
 distances by `c`, including infinite distances between components. -/
@@ -273,12 +311,7 @@ theorem riemannianEDist_rescale_const_sq
       rw [ContMDiffRiemannianMetric.rescale_inner]
       simp only [C, NNReal.coe_mk]
       rw [← g.inner_riemannianBundle, real_inner_self_eq_norm_sq]) x y
-  have hold := riemannianEDist_toWithMetric_eq_mul (g := g) one_ne_zero
-    (fun x v ↦ by
-      rw [← g.inner_riemannianBundle, real_inner_self_eq_norm_sq, NNReal.coe_one,
-        one_pow, one_mul]) x y
-  rw [ENNReal.coe_one, one_mul] at hold
-  rw [hold, hnew]
+  rw [riemannianEDist_toWithMetric_eq g, hnew]
   dsimp only [C]
   rw [ENNReal.ofReal_eq_coe_nnreal hc.le]
 

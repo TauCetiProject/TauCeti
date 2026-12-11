@@ -118,7 +118,9 @@ normed field, then the block-diagonal operator `diag(J, J)` on `V × V` also squ
 A first-order estimate for continuous semilinear maps `B B' : F →SL[σ] E` over the same isometric
 scalar homomorphism `σ`: if `B` sends `y` to `v`, with `‖B‖ ≤ K`, and `u` is within `ε' ‖v‖` of
 `y`, where `0 ≤ ε'` and `K ε' ≤ 1 / 2`, then any `B'` close to `B` sends `u` close to `v`
-(`ContinuousLinearMap.norm_sub_apply_le_of_apply_eq`).
+(`ContinuousLinearMap.norm_sub_apply_le_of_apply_eq`). If a perturbation `(ΔA, Δb)` makes `y`
+an exact solution, `(A + ΔA) y = b + Δb`, then the residual satisfies
+`‖b - A y‖ ≤ ‖ΔA‖ ‖y‖ + ‖Δb‖` (`ContinuousLinearMap.norm_sub_apply_le_of_add_apply_eq`).
 
 If `a₀ ‖w‖² ≤ g w` and `‖S‖ ≤ m`, then `‖p‖² + ‖q‖² + ‖v‖²` is bounded by
 `(2 + 2 m²) / a₀ (g p + g (q - S v) + g v)`, comparing an energy density with a perturbed middle
@@ -992,6 +994,17 @@ theorem norm_sub_apply_le_of_apply_eq (B : F →SL[σ] E) {B' : F →SL[σ] E} {
         gcongr
         exact hu.trans (by gcongr)
     _ = (2 * K ^ 2 * ε' + η) * ‖u‖ := by ring
+
+/-- If a perturbation `(ΔA, Δb)` makes `y` an exact solution, `(A + ΔA) y = b + Δb`, then the
+residual `b - A y` has norm at most `‖ΔA‖ ‖y‖ + ‖Δb‖`. -/
+theorem norm_sub_apply_le_of_add_apply_eq {A ΔA : F →SL[σ] E} {y : F} {b Δb : E}
+    (h : (A + ΔA) y = b + Δb) : ‖b - A y‖ ≤ ‖ΔA‖ * ‖y‖ + ‖Δb‖ := by
+  rw [add_apply] at h
+  have hr : b - A y = ΔA y - Δb :=
+    sub_eq_sub_iff_add_eq_add.2 (h.symm.trans (add_comm _ _))
+  calc ‖b - A y‖ = ‖ΔA y - Δb‖ := by rw [hr]
+    _ ≤ ‖ΔA y‖ + ‖Δb‖ := norm_sub_le _ _
+    _ ≤ ‖ΔA‖ * ‖y‖ + ‖Δb‖ := by gcongr; exact ΔA.le_opNorm y
 
 end FirstOrder
 

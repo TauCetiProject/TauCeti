@@ -60,6 +60,11 @@ are compatible with composition of points and with lifts of morphisms.
   `AlgebraicGeometry.Scheme.Hom.IsHomogeneousCoordinates.comp_sections`: compatibility with
   composition of points, with a lift of a morphism `f : X' ⟶ X`, and with the choice of a
   subfamily of the sections.
+* `AlgebraicGeometry.Scheme.Hom.IsHomogeneousCoordinates.tensorObj`,
+  `AlgebraicGeometry.Scheme.Hom.IsHomogeneousCoordinates.tensorPow`: the products `v i * w j` of
+  homogeneous coordinates for sections of `M` and of `N` are homogeneous coordinates for the
+  products `s i ⊗ t j` of the sections, which are sections of `M ⊗ N`, and the powers `v i ^ n`
+  are homogeneous coordinates for the tensor powers of the sections.
 
 ## References
 
@@ -179,6 +184,37 @@ theorem comp_sections {ι' : Type*} (h : x.IsHomogeneousCoordinates M s v) (e : 
     x.IsHomogeneousCoordinates M (s ∘ e) (v ∘ e) := by
   obtain ⟨Φ, hΦ, hv⟩ := h
   exact ⟨Φ, hΦ, fun i ↦ hv (e i)⟩
+
+/-- **Homogeneous coordinates of products of sections.** If `v` and `w` are vectors of homogeneous
+coordinates of a point `x` for sections `s i` of `M` and `t j` of `N`, then the products
+`v i * w j` are homogeneous coordinates of `x` for the products `s i ⊗ t j`, which are sections of
+`M ⊗ N`. -/
+theorem tensorObj {κ : Type*} {N : X.Modules} {t : κ → Γ(N, ⊤)} {w : κ → Γ(T, ⊤)}
+    (h : x.IsHomogeneousCoordinates M s v) (h' : x.IsHomogeneousCoordinates N t w) :
+    x.IsHomogeneousCoordinates (M ⊗ N)
+      (fun p : ι × κ ↦ Scheme.Modules.tmulRight M (t p.2) (s p.1)) fun p ↦ v p.1 * w p.2 := by
+  obtain ⟨Φ, hΦ, hv⟩ := h
+  obtain ⟨Ψ, hΨ, hw⟩ := h'
+  obtain ⟨Θ, hΘ, hΘst⟩ := hΦ.exists_isSectionLift_tensorObj_unit hΨ
+  exact ⟨Θ, hΘ, fun p ↦ by rw [hΘst, hv, hw]⟩
+
+/-- **Homogeneous coordinates of tensor powers of sections.** If `v` is a vector of homogeneous
+coordinates of a point `x` for sections `s i` of `M`, then the powers `v i ^ n` are homogeneous
+coordinates of `x` for the tensor powers `(s i)ⁿ`, which are sections of the tensor power
+`TauCeti.tensorPow M n`. -/
+theorem tensorPow (h : x.IsHomogeneousCoordinates M s v) (n : ℕ) :
+    x.IsHomogeneousCoordinates (TauCeti.tensorPow M n)
+      (fun i ↦ Scheme.Modules.tensorPowSection (s i) n) fun i ↦ v i ^ n := by
+  induction n with
+  | zero =>
+    -- The zeroth power of a section is the function `1`, whose pull-back along `x` is `1`.
+    simpa only [pow_zero, Scheme.Modules.tensorPowSection_zero, map_one] using
+      isHomogeneousCoordinates_appTop x fun _ : ι ↦ (1 : Γ(X, ⊤))
+  | succ n ih =>
+    -- `(s i)ⁿ⁺¹ = s i ⊗ (s i)ⁿ` is one of the products of the sections `s i` and `(s j)ⁿ`;
+    -- `tensorPow M (n + 1)` is reducibly `M ⊗ tensorPow M n`.
+    simpa only [pow_succ', Scheme.Modules.tensorPowSection_succ, Function.comp_def] using
+      (h.tensorObj ih).comp_sections fun i ↦ (i, i)
 
 section Invertible
 

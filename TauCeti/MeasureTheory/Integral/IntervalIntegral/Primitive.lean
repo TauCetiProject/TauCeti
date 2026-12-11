@@ -72,6 +72,11 @@ used to identify weak derivatives on an interval with ordinary primitives.
   `v` in `L¹(a, b)`, is bounded by `‖c‖ + ∫ B` when `‖d v‖ ≤ B`, and then has relatively compact
   range (Arzelà–Ascoli).
 * `ContDiff.contDiff_add_one_integral`: the primitive of a `C^k` function on `ℝ` is `C^(k+1)`.
+* `Continuous.exists_hasDerivAt_of_integral_eq_zero` and
+  `ContDiff.exists_contDiff_deriv_eq_of_integral_eq_zero`: a mean-zero function with support
+  inside an open interval has a primitive supported inside the same interval.
+* `ContDiff.exists_contDiff_deriv_eq_sub_integral_mul`: subtracting the integral times an
+  integral-one test gives a primitive supported inside the common open interval.
 * `TauCeti.intervalIntegral.integral_eq_of_ae_eq_Icc`: a.e. equal velocities on a closed interval
   give equal integrals from its left endpoint.
 * `TauCeti.intervalIntegral.continuousOn_of_forall_eq_add_integral`: a path given by a constant
@@ -91,7 +96,7 @@ used to identify weak derivatives on an interval with ordinary primitives.
 public section
 
 open MeasureTheory Set Filter
-open scoped Interval Topology
+open scoped ContDiff Interval Topology
 
 namespace TauCeti
 
@@ -564,3 +569,68 @@ theorem Continuous.contDiff_one_primitive {E : Type*} [NormedAddCommGroup E] [No
   contDiff_one_iff_deriv.2
     ⟨fun y ↦ (hf.integral_hasStrictDerivAt a y).hasDerivAt.differentiableAt,
       by rw [funext (hf.deriv_integral _ a)]; exact hf⟩
+
+/-- A continuous function supported inside `Ioo a b` with integral zero has a primitive
+whose support is also inside `Ioo a b`. -/
+theorem Continuous.exists_hasDerivAt_of_integral_eq_zero
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
+    {a b : ℝ} {φ : ℝ → F} (hφc : Continuous φ) (hφs : tsupport φ ⊆ Ioo a b)
+    (hint : ∫ x, φ x = 0) :
+    ∃ ψ : ℝ → F, (∀ t, HasDerivAt ψ (φ t) t) ∧ tsupport ψ ⊆ Ioo a b := by
+  have hφ0 : ∀ x, x ∉ Ioo a b → φ x = 0 := fun x hx ↦
+    image_eq_zero_of_notMem_tsupport fun h ↦ hx (hφs h)
+  rcases le_or_gt b a with hba | hab
+  · have hφ0' : φ = 0 := funext fun x ↦ hφ0 x (by simp [Ioo_eq_empty (not_lt.mpr hba)])
+    exact ⟨0, fun _ ↦ by simp [hφ0'], by simp⟩
+  set ψ : ℝ → F := fun t ↦ ∫ s in a..t, φ s
+  have hderiv (t : ℝ) : HasDerivAt ψ (φ t) t :=
+    (hφc.integral_hasStrictDerivAt a t).hasDerivAt
+  obtain ⟨εa, hεa, hφa⟩ := Metric.eventually_nhds_iff.mp
+    (notMem_tsupport_iff_eventuallyEq.mp fun h ↦ (hφs h).1.ne rfl)
+  obtain ⟨εb, hεb, hφb⟩ := Metric.eventually_nhds_iff.mp
+    (notMem_tsupport_iff_eventuallyEq.mp fun h ↦ (hφs h).2.ne rfl)
+  have hleft (t : ℝ) (ht : t < a + εa) : ψ t = 0 :=
+    TauCeti.integral_eq_zero_of_lt_add (fun x hx ↦ hφ0 x fun h ↦ h.1.not_ge hx) hφa ht
+  have hright (t : ℝ) (ht : b - εb < t) : ψ t = 0 := by
+    have hab0 : ∫ s in a..b, φ s = 0 := by
+      rw [intervalIntegral.integral_of_le hab.le,
+        setIntegral_eq_integral_of_forall_compl_eq_zero fun s hs ↦
+          hφ0 s fun h ↦ hs (mem_Ioc.mpr ⟨h.1, h.2.le⟩), hint]
+    have htb : ∫ s in t..b, φ s = 0 := by
+      rw [← neg_neg t, ← neg_neg b, ← intervalIntegral.integral_comp_neg]
+      exact TauCeti.integral_eq_zero_of_lt_add
+        (fun x hx ↦ hφ0 _ fun h ↦ h.2.not_ge (le_neg.mp hx))
+        (fun y hy ↦ hφb (by rwa [← dist_neg_neg, neg_neg])) (by linarith)
+    have hadd := intervalIntegral.integral_add_adjacent_intervals
+      (hφc.intervalIntegrable (μ := volume) a t) (hφc.intervalIntegrable t b)
+    rwa [htb, add_zero, hab0] at hadd
+  have hsupp : tsupport ψ ⊆ Icc (a + εa) (b - εb) := closure_minimal
+    (fun t ht ↦ ⟨not_lt.mp fun h ↦ ht (hleft t h), not_lt.mp fun h ↦ ht (hright t h)⟩) isClosed_Icc
+  exact ⟨ψ, hderiv, hsupp.trans (Icc_subset_Ioo (lt_add_of_pos_right a hεa) (sub_lt_self b hεb))⟩
+
+/-- A mean-zero `C^n` function supported inside an open interval has a `C^(n + 1)` primitive
+supported inside that interval. This includes continuous and smooth functions. -/
+theorem ContDiff.exists_contDiff_deriv_eq_of_integral_eq_zero
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
+    {a b : ℝ} {n : ℕ∞} {φ : ℝ → F} (hφ : ContDiff ℝ n φ)
+    (hφs : tsupport φ ⊆ Ioo a b) (hint : ∫ x, φ x = 0) :
+    ∃ ψ : ℝ → F, ContDiff ℝ ((n : ℕ∞ω) + 1) ψ ∧ tsupport ψ ⊆ Ioo a b ∧ deriv ψ = φ := by
+  obtain ⟨ψ, hψ, hs⟩ := hφ.continuous.exists_hasDerivAt_of_integral_eq_zero hφs hint
+  have hd : deriv ψ = φ := funext fun t ↦ (hψ t).deriv
+  refine ⟨ψ, contDiff_succ_iff_deriv.2 ⟨fun t ↦ (hψ t).differentiableAt, ?_, hd ▸ hφ⟩, hs, hd⟩
+  exact fun h ↦ (WithTop.coe_ne_top h).elim
+
+/-- Subtracting the integral times an integral-one function gives a supported primitive
+whose derivative is the resulting mean-zero function. -/
+theorem ContDiff.exists_contDiff_deriv_eq_sub_integral_mul
+    {a b : ℝ} {n : ℕ∞} {g ρ : ℝ → ℝ} (hg : ContDiff ℝ n g) (hgS : tsupport g ⊆ Ioo a b)
+    (hρ : ContDiff ℝ n ρ) (hρS : tsupport ρ ⊆ Ioo a b) (hρint : ∫ x, ρ x = 1) :
+    ∃ ψ : ℝ → ℝ, ContDiff ℝ ((n : ℕ∞ω) + 1) ψ ∧ tsupport ψ ⊆ Ioo a b ∧
+      deriv ψ = fun x ↦ g x - (∫ y, g y) * ρ x := by
+  have compact {f : ℝ → ℝ} (hf : tsupport f ⊆ Ioo a b) : HasCompactSupport f :=
+    isCompact_Icc.of_isClosed_subset (isClosed_tsupport f) (hf.trans Ioo_subset_Icc_self)
+  have hgi : Integrable g := hg.continuous.integrable_of_hasCompactSupport (compact hgS)
+  have hρi : Integrable ρ := hρ.continuous.integrable_of_hasCompactSupport (compact hρS)
+  refine (hg.sub (contDiff_const.mul hρ)).exists_contDiff_deriv_eq_of_integral_eq_zero ?_ ?_
+  · exact (tsupport_sub _ _).trans (union_subset hgS (tsupport_mul_subset_right.trans hρS))
+  · rw [integral_sub hgi (hρi.const_mul _), integral_const_mul, hρint, mul_one, sub_self]

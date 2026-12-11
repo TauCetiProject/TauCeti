@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Order.Ring.Int
 public import Mathlib.Data.Finset.Range
 
 import Mathlib.Data.Fin.Basic
+import TauCeti.Data.Fin.Rev
 
 /-!
 # Suprema and infima in complete lattices
@@ -22,6 +23,8 @@ This file adds supremum and infimum identities for complete lattices that are no
   reindexing, for instance along a subsequence.
 * `TauCeti.iSup_fin_succ`: a supremum over `Fin (n + 1)` splits into its first member and the
   supremum of its tail.
+* `TauCeti.iInf_ne_fin_two`: an infimum over the indices `j ≠ i` of `Fin 2` is the value at the
+  other index `i.rev`.
 * `TauCeti.iSup_int_eq_sup_pos_mul_sup_zero_sup_pos_mul_neg`: for `c ≠ 0`, a supremum over
   the integers splits by the sign of `n * c` into the parts with `n * c` positive, `n = 0`, and
   `n * c` negative.
@@ -51,6 +54,15 @@ theorem iSup_fin_succ {α : Type*} [CompleteLattice α] {n : ℕ}
   apply eq_of_forall_ge_iff
   intro a
   simp only [iSup_le_iff, Fin.forall_fin_succ, sup_le_iff]
+
+/-- An infimum over the indices `j ≠ i` of `Fin 2` is the value at `i.rev`, the only such
+index. -/
+@[simp]
+theorem iInf_ne_fin_two {α : Type*} [CompleteLattice α] (f : Fin 2 → α) (i : Fin 2) :
+    ⨅ (j) (_ : j ≠ i), f j = f i.rev := by
+  have key (j : Fin 2) : j ≠ i ↔ j = i.rev :=
+    ⟨(Fin.fin_two_eq_or_eq_rev i j).resolve_left, fun h ↦ h ▸ (Fin.ne_rev_of_even i even_two).symm⟩
+  simp only [key, iInf_iInf_eq_left]
 
 /-- **Splitting a supremum over `ℤ` by the sign of `n * c`.** For `c ≠ 0`, the supremum of
 `f n` over all integers `n` is the join of the suprema over `0 < n * c` and over `0 < n * -c`

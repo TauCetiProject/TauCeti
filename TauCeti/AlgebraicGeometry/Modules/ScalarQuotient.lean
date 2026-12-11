@@ -14,6 +14,8 @@ For a sheaf of modules `M` and a global function `f`, `scalarQuotient` is the co
 Divisibility `f ∣ g` gives reduction maps `M/gM → M/fM`, which commute with the quotient
 projections and satisfy the identity and composition laws. A factorization `g = f * c`
 gives a morphism of cokernel sequences multiplying the left coefficient by `c`.
+A morphism of sheaves of modules induces maps of quotients by the same function, functorially
+and compatibly with reduction, and multiplication by `f` is zero on `M/fM`.
 The power quotients `M/fⁿM` and their reductions are specializations of these constructions.
 These constructions do not require regularity of the functions or sheaf cohomology.
 -/
@@ -100,6 +102,52 @@ lemma scalarQuotientSequenceMap_τ₂ {f g c : Γ(X, ⊤)} (h : g = f * c) :
 lemma scalarQuotientSequenceMap_τ₃ {f g c : Γ(X, ⊤)} (h : g = f * c) :
     (M.scalarQuotientSequenceMap h).τ₃ = M.scalarQuotientTransition ⟨c, h⟩ := by
   rfl
+
+/-- Multiplication by `f` is zero on the quotient `M/fM`. -/
+@[simp]
+lemma globalSectionsSmul_scalarQuotient_self (f : Γ(X, ⊤)) :
+    (M.scalarQuotient f).globalSectionsSmul f = 0 := by
+  rw [← cancel_epi (cokernel.π (M.globalSectionsSmul f)), comp_zero,
+    ← globalSectionsSmul_naturality, cokernel.condition]
+
+variable {M} {N P : X.Modules}
+
+/-- A morphism `M ⟶ N` induces the morphism `M/fM → N/fN` of quotients. -/
+def scalarQuotientMap (φ : M ⟶ N) (f : Γ(X, ⊤)) :
+    M.scalarQuotient f ⟶ N.scalarQuotient f :=
+  cokernel.desc _ (φ ≫ cokernel.π (N.globalSectionsSmul f)) (by
+    rw [globalSectionsSmul_naturality_assoc, cokernel.condition, comp_zero])
+
+/-- The induced map of quotients commutes with the quotient projections. -/
+@[reassoc (attr := simp)]
+lemma π_comp_scalarQuotientMap (φ : M ⟶ N) (f : Γ(X, ⊤)) :
+    cokernel.π (M.globalSectionsSmul f) ≫ scalarQuotientMap φ f =
+      φ ≫ cokernel.π (N.globalSectionsSmul f) :=
+  cokernel.π_desc _ _ _
+
+/-- The identity induces the identity of quotients. -/
+@[simp]
+lemma scalarQuotientMap_id (f : Γ(X, ⊤)) :
+    scalarQuotientMap (𝟙 M) f = 𝟙 (M.scalarQuotient f) := by
+  apply (cancel_epi (cokernel.π (M.globalSectionsSmul f))).mp
+  simp
+
+/-- Inducing maps of quotients is compatible with composition. -/
+@[simp, reassoc]
+lemma scalarQuotientMap_comp (φ : M ⟶ N) (ψ : N ⟶ P) (f : Γ(X, ⊤)) :
+    scalarQuotientMap (φ ≫ ψ) f = scalarQuotientMap φ f ≫ scalarQuotientMap ψ f := by
+  apply (cancel_epi (cokernel.π (M.globalSectionsSmul f))).mp
+  simp
+
+/-- Induced maps of quotients commute with reduction `M/gM → M/fM`. -/
+@[reassoc (attr := simp)]
+lemma scalarQuotientMap_comp_scalarQuotientTransition (φ : M ⟶ N) {f g : Γ(X, ⊤)} (h : f ∣ g) :
+    scalarQuotientMap φ g ≫ N.scalarQuotientTransition h =
+      M.scalarQuotientTransition h ≫ scalarQuotientMap φ f := by
+  apply (cancel_epi (cokernel.π (M.globalSectionsSmul g))).mp
+  simp
+
+variable (M)
 
 /-- The sheaf quotient `M/fⁿM`. -/
 abbrev scalarPowerQuotient (f : Γ(X, ⊤)) (n : ℕ) : X.Modules :=

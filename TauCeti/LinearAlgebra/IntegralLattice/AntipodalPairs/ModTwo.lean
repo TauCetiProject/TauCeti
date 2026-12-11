@@ -25,6 +25,10 @@ The sign-independent map exists on every norm shell; it is injective whenever th
 norm is less than twice every nonzero lattice norm. No unimodularity or enumeration of
 the lattice is needed.
 
+The same computation separates shells: two shells whose norms are distinct and sum to less than
+four times every nonzero lattice norm are represented by disjoint sets of residue classes
+(`TauCeti.IntegralLattice.disjoint_normClassesModTwo`).
+
 At the boundary the same computation leaves one more case: congruent vectors whose combined norm
 is at most four times every nonzero lattice norm are equal, opposite or orthogonal
 (`TauCeti.IntegralLattice.eq_or_eq_neg_or_form_eq_zero_of_mk_eq`), since then the half-difference
@@ -159,6 +163,23 @@ theorem quotSMulTop_two_mk_eq_iff {x y : L}
   · rintro (rfl | rfl)
     · rfl
     · simp
+
+/-- Two norm shells whose norms are distinct and sum to less than four times every nonzero
+lattice norm are represented by disjoint sets of classes modulo `2L`: congruent vectors on them
+would differ by sign, and so have the same norm. -/
+theorem disjoint_normClassesModTwo {m n : ℚ} (hmn : m ≠ n)
+    (hmin : ∀ z : L, z ≠ 0 → m + n < 4 * L.norm z) :
+    Disjoint (L.normClassesModTwo m) (L.normClassesModTwo n) := by
+  refine Set.disjoint_left.mpr fun c hm hn ↦ hmn ?_
+  obtain ⟨x, hx, rfl⟩ := L.mem_normClassesModTwo.mp hm
+  obtain ⟨y, hy, hxy⟩ := L.mem_normClassesModTwo.mp hn
+  rw [mem_vectorsOfNorm] at hx hy
+  have hlt (z : L) (hz : z ≠ 0) : L.norm x + L.norm y < 4 * L.norm z := by
+    rw [hx, hy]
+    exact hmin z hz
+  rcases (L.quotSMulTop_two_mk_eq_iff hlt).mp hxy.symm with rfl | rfl
+  · exact hx.symm.trans hy
+  · rw [← hx, ← hy, Submodule.coe_neg, norm_neg]
 
 /-- Vectors congruent modulo `2L` whose combined norm is at most four times every nonzero lattice
 norm are equal, opposite or orthogonal. In a lattice of minimum `μ`, the vectors of norm `2μ` in
