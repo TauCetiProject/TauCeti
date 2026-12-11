@@ -351,8 +351,10 @@ theorem leftDegreeZeroEquivalence_counitIso_hom_app
           (forgetToRightModuleCat.obj M.obj)) ≫ (degreeZeroIso M.obj M.property).hom) := by
   dsimp only [leftDegreeZeroEquivalence]
   rw [Equivalence.trans_counit_app]
-  -- Composition in the induced full subcategory keeps the underlying composite.
-  rfl
+  apply ObjectProperty.hom_ext
+  simp only [ObjectProperty.FullSubcategory.comp_hom, Equivalence.counit, degreeZeroEquivalence,
+    degreeZeroToConcentrated, ObjectProperty.lift_map, Functor.comp_obj, ObjectProperty.ι_obj,
+    NatIso.ofComponents_hom_app, ObjectProperty.isoMk_hom, ObjectProperty.homMk_hom]
 
 /-- The inverse left-module counit passes through the degree-zero model and reinstates
 the double scalar restriction. -/
@@ -366,8 +368,10 @@ theorem leftDegreeZeroEquivalence_counitIso_inv_app
           (forgetToRightModuleCat.obj M.obj))) := by
   dsimp only [leftDegreeZeroEquivalence]
   rw [Equivalence.trans_counitInv_app]
-  -- Composition in the induced full subcategory keeps the underlying composite.
-  rfl
+  apply ObjectProperty.hom_ext
+  simp only [ObjectProperty.FullSubcategory.comp_hom, Equivalence.counitInv, degreeZeroEquivalence,
+    degreeZeroToConcentrated, ObjectProperty.lift_map, Functor.comp_obj, ObjectProperty.ι_obj,
+    NatIso.ofComponents_inv_app, ObjectProperty.isoMk_inv, ObjectProperty.homMk_hom]
 
 /-- The counit of the left-module equivalence acts identically on elements. -/
 -- Evaluate before expanding the counit into scalar-restriction comparison morphisms.

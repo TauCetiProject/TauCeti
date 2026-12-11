@@ -11,12 +11,13 @@ public import Mathlib.CategoryTheory.Equivalence
 # Unit and counit of a composite equivalence
 
 The unit and counit isomorphisms of the composite `e.trans f` of equivalences `e : C ≌ D` and
-`f : D ≌ E` are assembled from those of `e` and `f` by whiskering. This file records their
-components at objects: the unit isomorphism at `X` is the unit isomorphism of `e` at `X` followed by
-`e.inverse` applied to the unit isomorphism of `f` at `e.functor.obj X`, and dually for the counit,
-together with the corresponding `@[simp, reassoc]` morphism formulas for `unit`, `unitInv`,
-`counit`, and `counitInv`. These formulas compute the unit and counit of a composite equivalence
-without unfolding the whiskering, associators, and unitors of `CategoryTheory.Equivalence.trans`.
+`f : D ≌ E` are assembled from those of `e` and `f` by whiskering. At an object `X`, the unit
+isomorphism of `e` is followed by the image under `e.inverse` of the unit isomorphism of `f` at
+`e.functor.obj X`. The counit has the dual description.
+
+The `@[simp↓]` rules compute these components before `simp` expands the natural isomorphisms
+of `CategoryTheory.Equivalence.trans` into whiskerings, associators, and unitors. The corresponding
+`@[simp, reassoc]` rules compute the components of `unit`, `unitInv`, `counit`, and `counitInv`.
 -/
 
 public section
@@ -27,6 +28,7 @@ variable {C D E : Type*} [Category* C] [Category* D] [Category* E] (e : C ≌ D)
 
 /-- The unit isomorphism of a composite equivalence `e.trans f` at `X` is the unit isomorphism of
 `e` at `X`, followed by `e.inverse` applied to the unit isomorphism of `f` at `e.functor.obj X`. -/
+@[simp↓]
 theorem trans_unitIso_app (X : C) :
     (e.trans f).unitIso.app X =
       e.unitIso.app X ≪≫ e.inverse.mapIso (f.unitIso.app (e.functor.obj X)) := by
@@ -36,6 +38,7 @@ theorem trans_unitIso_app (X : C) :
 /-- The counit isomorphism of a composite equivalence `e.trans f` at `Y` is `f.functor` applied to
 the counit isomorphism of `e` at `f.inverse.obj Y`, followed by the counit isomorphism of `f` at
 `Y`. -/
+@[simp↓]
 theorem trans_counitIso_app (Y : E) :
     (e.trans f).counitIso.app Y =
       f.functor.mapIso (e.counitIso.app (f.inverse.obj Y)) ≪≫ f.counitIso.app Y := by
