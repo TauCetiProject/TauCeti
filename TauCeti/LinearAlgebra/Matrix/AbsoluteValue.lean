@@ -62,6 +62,8 @@ bounded entrywise.
 * `Matrix.abs_mul_apply_le` and `Matrix.abs_adjugate_apply_le`: entrywise bounds on `|·|` for a
   product of two matrices and for the adjugate of a square matrix.
 * `Matrix.abs_mulVec_le`: the entrywise triangle inequality `|A *ᵥ v| ≤ |A| *ᵥ |v|`.
+* `Matrix.abs_mul_apply_le_mul_apply`: entrywise bounds `|A| ≤ P` and `|B| ≤ Q` along a row and
+  a column give `|(A * B) i j| ≤ (P * Q) i j`.
 * `Matrix.one_add_map_abs_nonneg` and `Matrix.abs_one_add_mulVec_le`: `1 + |F|` is entrywise
   nonnegative, and `|(1 + F) *ᵥ v| ≤ (1 + |F|) *ᵥ |v|`.
 * `Matrix.map_abs_pow_mulVec_one_apply_le`: absolute row sums at most `α` bound the row sums of
@@ -232,6 +234,16 @@ theorem abs_one_add_mulVec_le (F : Matrix n n T) (v : n → T) :
     |(1 + F) *ᵥ v| ≤ (1 + F.map abs) *ᵥ |v| := by
   simp only [add_mulVec, one_mulVec]
   exact fun i ↦ (abs_add_le _ _).trans (add_le_add_right (abs_mulVec_le F v i) _)
+
+/-- Entrywise bounds `|A i k| ≤ P i k` along row `i` and `|B k j| ≤ Q k j` along column `j`
+bound the entry `|(A * B) i j|` by `(P * Q) i j`. -/
+theorem abs_mul_apply_le_mul_apply {l m o : Type*} [Fintype m] {A P : Matrix l m T}
+    {B Q : Matrix m o T} {i : l} {j : o} (hA : ∀ k, |A i k| ≤ P i k)
+    (hB : ∀ k, |B k j| ≤ Q k j) : |(A * B) i j| ≤ (P * Q) i j := by
+  rw [Matrix.mul_apply, Matrix.mul_apply]
+  refine (abs_sum_le_sum_abs _ _).trans (sum_le_sum fun k _ ↦ ?_)
+  rw [abs_mul]
+  exact mul_le_mul (hA k) (hB k) (abs_nonneg _) ((abs_nonneg _).trans (hA k))
 
 end OrderedRing
 
