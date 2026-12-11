@@ -44,8 +44,8 @@ absolute norm are safe.
   lies over a place split prime to the discriminant, the first field of `TauCeti.IsSafePlace`.
 * `TauCeti.IsSafePlace.of_prime_absNorm`: such a place `w` is safe once `𝔑 ⊄ w` and `𝔑` lies in
   no place above the conjugate of the place of `K₀` below `w`.
-* `TauCeti.finite_prime_absNorm_and_not_isSafePlace`: all but finitely many places of prime norm
-  are safe.
+* `TauCeti.finite_prime_absNorm_and_not_isSafePlace`: if `β₀ + conj β₀ = 1` and `𝔑 ≠ ⊥`, all but
+  finitely many places of prime norm are safe.
 
 ## Attribution
 
