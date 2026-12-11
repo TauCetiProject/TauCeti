@@ -5,8 +5,8 @@ Authors: Codex
 -/
 module
 
+public import TauCeti.GroupTheory.DoubleCoset.Basic
 public import TauCeti.RepresentationTheory.Coinduced
-public import Mathlib.GroupTheory.DoubleCoset
 
 /-!
 # Evaluation on character levels in coinduced representations
@@ -40,15 +40,6 @@ in `coindV φ ρ`.
 -/
 
 public section
-
-/-- Factor a point through the chosen representative of its double coset, with the left
-factor lifted along the homomorphism and the right factor bundled in the level subgroup. -/
-theorem MonoidHom.exists_eq_mul_doubleCosetRep_mul {H G : Type*} [Group H] [Group G]
-    (φ : H →* G) {K : Subgroup G} {c : DoubleCoset.Quotient (φ.range : Set G) K → G}
-    (hc : ∀ q, DoubleCoset.mk φ.range K (c q) = q) (g : G) :
-    ∃ p : H × K, g = φ p.1 * c (DoubleCoset.mk φ.range K g) * p.2 := by
-  obtain ⟨_, ⟨h, rfl⟩, k, hk, hg⟩ := DoubleCoset.eq.mp (hc (DoubleCoset.mk φ.range K g))
-  exact ⟨(h, ⟨k, hk⟩), hg⟩
 
 namespace Representation
 
