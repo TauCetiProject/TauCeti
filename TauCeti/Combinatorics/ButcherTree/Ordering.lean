@@ -112,15 +112,17 @@ theorem orderingCount_node_mul_prod_factorial (s : Multiset ButcherTree) :
       Nat.card (∀ i, {τ : OrderedTree // mk τ = f.val i}) = (s.map orderingCount).prod := by
     rw [Nat.card_pi, Finset.prod_eq_multiset_prod]
     conv_rhs => rw [← f.property, Multiset.map_map]
-    rfl
+    simp only [Function.comp_def, orderingCount_def]
   -- An ordering is an arrangement of `s` along `Fin m`, of which there are `m! / ∏ᵤ μᵤ!`, with an
   -- ordering of each entry, of which there are `ν(t₁) ⋯ ν(t_m)` for every arrangement.
   have := Fintype.ofFinite {f : Fin (Multiset.card s) → ButcherTree //
     Finset.univ.val.map f = s}
+  have harr := Nat.card_subtype_map_univ_eq_mul_prod_factorial
+    (X := Fin (Multiset.card s)) (σ := s) (by simp)
+  rw [Fintype.card_fin] at harr
   rw [orderingCount_def, Nat.card_congr (mkEqNodeEquiv s), Nat.card_sigma,
-    Finset.sum_const_nat fun f _ ↦ hprod f, Finset.card_univ, mul_right_comm,
-    ← Nat.card_eq_fintype_card,
-    Nat.card_subtype_map_univ_eq_mul_prod_factorial (by simp), Fintype.card_fin]
+    Finset.sum_const_nat fun f _ ↦ hprod f, Finset.card_univ, ← Nat.card_eq_fintype_card, ← harr]
+  ring
 
 /-- The symmetry and the number of orderings of a rooted tree multiply to its ordered weight:
 `σ(t) ν(t) = ∏_v (number of children of v)!`. -/
@@ -128,9 +130,17 @@ theorem symmetry_mul_orderingCount (t : ButcherTree) :
     t.symmetry * t.orderingCount = t.orderedWeight := by
   induction t using induction_on with
   | h s ih =>
-    rw [symmetry_node, orderedWeight_node, mul_right_comm, mul_assoc,
-      orderingCount_node_mul_prod_factorial, mul_left_comm, ← Multiset.prod_map_mul,
-      Multiset.map_congr rfl ih]
+    -- `σ([s]) ν([s]) = ∏ σ(tᵢ) · (ν([s]) ∏ᵤ μᵤ!) = m! ∏ σ(tᵢ) ν(tᵢ)`.
+    calc (node s).symmetry * (node s).orderingCount
+        = (s.map symmetry).prod *
+            ((node s).orderingCount * ∏ u ∈ s.toFinset, (s.count u).factorial) := by
+          rw [symmetry_node]
+          ring
+      _ = (Multiset.card s).factorial * (s.map fun t ↦ t.symmetry * t.orderingCount).prod := by
+          rw [orderingCount_node_mul_prod_factorial, Multiset.prod_map_mul]
+          ring
+      _ = (node s).orderedWeight := by
+          rw [orderedWeight_node, Multiset.map_congr rfl ih]
 
 end ButcherTree
 

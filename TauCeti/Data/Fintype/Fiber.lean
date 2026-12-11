@@ -9,6 +9,7 @@ import Mathlib.Algebra.Ring.Int.Units
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 import Mathlib.Algebra.BigOperators.Fin
+import Mathlib.GroupTheory.GroupAction.Quotient
 import Mathlib.GroupTheory.Perm.DomMulAct
 public import Mathlib.Data.Fintype.Card
 public import Mathlib.SetTheory.Cardinal.Finite
@@ -369,31 +370,25 @@ theorem Nat.card_subtype_map_univ_eq_mul_prod_factorial {X S : Type*} [Fintype X
       ∏ y ∈ σ.toFinset, Nat.factorial (σ.count y) = Nat.factorial (Fintype.card X) := by
   classical
   obtain ⟨u₀, hu₀⟩ := Multiset.exists_map_univ_eq σ hσ
-  have hmap (e : Equiv.Perm X) : Finset.univ.val.map (u₀ ∘ e) = σ := by
-    rw [← Multiset.map_map, Multiset.map_univ_val_equiv, hu₀]
-  have hr (u : {u : X → S // Finset.univ.val.map u = σ}) : ∃ e : Equiv.Perm X, u₀ ∘ e = u.val :=
-    Function.exists_perm_of_map_univ_eq (by rw [u.property, hu₀])
-  choose r hr using hr
-  have hstab (e : Equiv.Perm X) (x : X) :
-      u₀ ((e * (r ⟨u₀ ∘ e, hmap e⟩)⁻¹) x) = u₀ x := by
-    simpa using (congrFun (hr ⟨u₀ ∘ e, hmap e⟩) ((r ⟨u₀ ∘ e, hmap e⟩)⁻¹ x)).symm
-  -- Every arrangement is `u₀ ∘ e` for some permutation `e`. A permutation `e` is the arrangement
-  -- `u₀ ∘ e` together with `e` composed with the inverse of the chosen permutation `r (u₀ ∘ e)`,
-  -- which preserves `u₀`.
-  let E : Equiv.Perm X ≃
-      {u : X → S // Finset.univ.val.map u = σ} × {g : Equiv.Perm X // ∀ x, u₀ (g x) = u₀ x} :=
-    { toFun e := (⟨u₀ ∘ e, hmap e⟩, ⟨e * (r ⟨u₀ ∘ e, hmap e⟩)⁻¹, hstab e⟩)
-      invFun p := p.2.val * r p.1
-      left_inv e := by simp
-      right_inv := by
-        rintro ⟨u, g, hg⟩
-        have hu : (⟨u₀ ∘ (g * r u), hmap _⟩ : {u : X → S // Finset.univ.val.map u = σ}) = u :=
-          Subtype.ext <| funext fun x ↦ by simpa [hg] using congrFun (hr u) x
-        ext1
-        · exact hu
-        · simp only [hu, mul_inv_cancel_right] }
-  rw [← Nat.card_subtype_perm_of_map_univ_eq hu₀, ← Nat.card_prod, ← Nat.card_congr E,
-    Nat.card_eq_fintype_card, Fintype.card_perm]
+  have hsmul (g : (Equiv.Perm X)ᵈᵐᵃ) : g • u₀ = u₀ ∘ (DomMulAct.mk.symm g : Equiv.Perm X) :=
+    funext fun x ↦ by rw [DomMulAct.smul_apply, Equiv.Perm.smul_def, Function.comp_apply]
+  -- By orbit–stabilizer for the action of `(Perm X)ᵈᵐᵃ` on `X → S`: the orbit of `u₀` consists of
+  -- the arrangements of `σ`, and its stabilizer of the permutations preserving `u₀`.
+  let O : MulAction.orbit (Equiv.Perm X)ᵈᵐᵃ u₀ ≃ {u : X → S // Finset.univ.val.map u = σ} :=
+    Equiv.subtypeEquivRight fun u ↦ by
+      rw [MulAction.mem_orbit_iff]
+      refine ⟨?_, fun hu ↦ ?_⟩
+      · rintro ⟨g, rfl⟩
+        rw [hsmul, ← Multiset.map_map, Multiset.map_univ_val_equiv, hu₀]
+      · obtain ⟨e, he⟩ := Function.exists_perm_of_map_univ_eq (hu.trans hu₀.symm)
+        exact ⟨DomMulAct.mk e, by rw [hsmul, Equiv.symm_apply_apply, he]⟩
+  let T : MulAction.stabilizer (Equiv.Perm X)ᵈᵐᵃ u₀ ≃
+      {e : Equiv.Perm X // ∀ x, u₀ (e x) = u₀ x} :=
+    DomMulAct.mk.symm.subtypeEquiv fun g ↦ by
+      simp only [DomMulAct.mem_stabilizer_iff, funext_iff, Function.comp_apply]
+  rw [← Nat.card_subtype_perm_of_map_univ_eq hu₀, ← Nat.card_congr O, ← Nat.card_congr T,
+    ← Nat.card_prod, Nat.card_congr (MulAction.orbitProdStabilizerEquivGroup _ u₀),
+    ← Nat.card_congr DomMulAct.mk, Nat.card_eq_fintype_card, Fintype.card_perm]
 
 /-- Two `ℤˣ`-valued functions on a finite type with the same number of `-1` entries differ by a
 permutation of the domain. -/
