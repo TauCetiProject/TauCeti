@@ -697,6 +697,7 @@ theorem withCenter_le_Gamma0 {H : Subgroup SL(2, ℤ)} (hH : H ≤ Gamma0 N) :
     · exact neg_one_mem_Gamma0⟩
 
 /-- `Γ₀(N)` already contains the centre `{±I}` of `SL₂(ℤ)`, so adjoining it changes nothing. -/
+@[simp]
 theorem Gamma0_withCenter : (Gamma0 N).withCenter = Gamma0 N :=
   le_antisymm (withCenter_le_Gamma0 le_rfl) (Gamma0 N).le_withCenter
 
