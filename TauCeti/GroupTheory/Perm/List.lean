@@ -6,13 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.List.FinRange
+public import Mathlib.GroupTheory.Perm.List
 import Mathlib.Data.List.NodupEquivFin
 
 /-!
 # Permutations as lists
 
 A permutation of `Fin n` can be written in one-line notation as a list containing every element
-of `Fin n` exactly once. This file packages that correspondence as an equivalence.
+of `Fin n` exactly once. This file packages that correspondence as an equivalence. It also
+characterizes chains in a list without repetitions using predecessors in the cyclic permutation
+`List.formPerm`.
 -/
 
 public section
@@ -49,3 +52,31 @@ theorem permutationWordEquiv_symm_apply (n : ℕ) (w : {w : List (Fin n) // w.Pe
   (rfl)
 
 end TauCeti
+
+namespace List
+
+variable {α : Type*} [DecidableEq α] {r : α → α → Prop} {a : α} {l : List α}
+
+/-- In a list without repetitions, consecutive entries are related exactly when each entry
+other than the first is related to its predecessor in the associated cyclic permutation. -/
+theorem isChain_iff_forall_formPerm_inv (hl : (a :: l).Nodup) :
+    (a :: l).IsChain r ↔ ∀ x ∈ a :: l, x ≠ a → r ((a :: l).formPerm⁻¹ x) x := by
+  rw [isChain_iff_getElem]
+  constructor
+  · intro h x hx hxa
+    obtain ⟨i, hi, rfl⟩ := getElem_of_mem hx
+    cases i with
+    | zero => simp at hxa
+    | succ i =>
+      have hp := formPerm_apply_lt_getElem (a :: l) hl i hi
+      simpa only [← hp, Equiv.Perm.inv_def, Equiv.symm_apply_apply] using h i hi
+  · intro h i hi
+    have hne : (a :: l)[i + 1] ≠ a := by
+      intro heq
+      have := hl.getElem_inj_iff.mp (heq.trans (getElem_cons_zero a l (by simp)).symm)
+      omega
+    have hp := formPerm_apply_lt_getElem (a :: l) hl i hi
+    simpa only [← hp, Equiv.Perm.inv_def, Equiv.symm_apply_apply] using
+      h (a :: l)[i + 1] (getElem_mem _) hne
+
+end List
