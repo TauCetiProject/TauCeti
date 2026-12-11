@@ -47,7 +47,9 @@ theorem exists_isHamiltonian_walk_of_indepNum_le
   let f : G ↪g H := Embedding.complEquiv.symm
     ⟨Function.Embedding.some, by simp only [H, compl_compl, map_adj_apply, implies_true]⟩
   have hrange : Set.range f = {none}ᶜ := (Set.isCompl_range_some_none V).eq_compl
-  let e : G ≃g H.induce {none}ᶜ := hrange ▸ f.isoInduceRange
+  let e : G ≃g H.induce {none}ᶜ := by
+    rw [← hrange]
+    exact f.isoInduceRange
   have hu : H.IsUniversal none := by
     intro w hw
     cases w <;> simp_all [H, compl_adj, map_adj']
@@ -56,8 +58,6 @@ theorem exists_isHamiltonian_walk_of_indepNum_le
     rw [hu.vertexConnectivity_eq, e.vertexConnectivity_eq,
       ← hu.indepNum_induce_compl_singleton, ← indepNum_congr e]
     exact h
-  obtain ⟨p, hp⟩ := hH.exists_isHamiltonianCycle none
-  obtain ⟨a, b, q, hq⟩ := hp.exists_isHamiltonian_walk_induce_ne
-  exact ⟨e.symm a, e.symm b, q.map e.symm.toHom, hq.map e.symm.bijective⟩
+  exact f.exists_isHamiltonian_walk_of_range_eq_compl hrange hH
 
 end SimpleGraph
