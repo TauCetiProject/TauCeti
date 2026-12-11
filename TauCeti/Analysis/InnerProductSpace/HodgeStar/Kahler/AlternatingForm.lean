@@ -139,6 +139,8 @@ private theorem alternatingFormEquiv_kahlerFormPow (j : ℕ) :
     rw [alternatingFormEquiv_apply, h, inner_ιMulti_ιMulti]
     simp
   | succ j ih =>
+    -- `⋀²⁽ʲ⁺¹⁾ V` and `⋀²ʲ⁺² V` agree because `2 * (j + 1)` reduces definitionally to
+    -- `2 * j + 2`, the same reduction `ContinuousAlternatingMap.wedgePow_succ` uses.
     have h : J.kahlerFormPow (j + 1) =
         exteriorPower.wedge ℝ V (2 * j) 2 (J.kahlerFormPow j) J.kahlerForm :=
       Subtype.ext (by rw [coe_kahlerFormPow, coe_wedge, coe_kahlerFormPow, pow_succ])
@@ -218,8 +220,8 @@ theorem formDualLefschetz_zero_apply (β : V [⋀^Fin 2]→L[ℝ] ℝ) (v : Fin 
     J.formDualLefschetz 0 β v =
       alternatingFormInner V 2 (alternatingFormEquiv V 2 J.kahlerForm) β := by
   obtain ⟨y, rfl⟩ := (alternatingFormEquiv V 2).surjective β
-  rw [formDualLefschetz_alternatingFormEquiv, alternatingFormEquiv_apply, inner_dualLefschetz_left,
-    lefschetz_zero_ιMulti, alternatingFormInner_alternatingFormEquiv, real_inner_comm]
+  simp [alternatingFormEquiv_apply, inner_dualLefschetz_left, lefschetz_zero_ιMulti,
+    alternatingFormInner_alternatingFormEquiv, real_inner_comm]
 
 /-! ### The commutator `[Λ, L]` and pointwise hard Lefschetz -/
 
