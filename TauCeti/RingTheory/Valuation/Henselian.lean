@@ -170,7 +170,7 @@ theorem exists_pow_eq_of_mem_principalUnitGroup (A : ValuationSubring K)
 which every ideal is principal, `L / K` a finite separable extension, and `B` the valuation subring
 of `L` prolonging `A`. If `b ∈ B` is the image of `a ∈ A`, then `B ⧸ (b)` has
 `#(A ⧸ (a)) ^ [L : K]` elements: `B` is the integral closure of `A`, free of rank `[L : K]`. -/
-theorem natCard_quotient_span_singleton_of_comap_eq {B : ValuationSubring L}
+theorem natCard_quotient_span_singleton_of_comap_eq (B : ValuationSubring L)
     {A : ValuationSubring K} [HenselianRing A (maximalIdeal A)] [IsPrincipalIdealRing A]
     [FiniteDimensional K L] [Algebra.IsSeparable K L] (hB : B.comap (algebraMap K L) = A)
     (a : A) {b : B} (hb : (b : L) = algebraMap K L a) :
@@ -178,12 +178,13 @@ theorem natCard_quotient_span_singleton_of_comap_eq {B : ValuationSubring L}
   let C := integralClosure A L
   -- `B` and `C` are the subtypes of their underlying subrings, which are equal.
   let e : B ≃+* C := RingEquiv.subringCongr (toSubring_eq_integralClosure_of_comap_eq hB)
-  have he : e b = algebraMap A C a :=
-    Subtype.ext (hb.trans (IsScalarTower.algebraMap_apply A K L a))
+  have he : e b = algebraMap A C a := Subtype.ext <| by
+    rw [RingEquiv.coe_subringCongr_apply, hb]
+    exact IsScalarTower.algebraMap_apply A K L a
   have : Module.Free A C := IsIntegralClosure.module_free A K L C
   have : Module.Finite A C := IsIntegralClosure.finite A K L C
   rw [Nat.card_congr (Ideal.quotientEquiv _ (Ideal.span {algebraMap A C a}) e
       (by simp [Ideal.map_span, he])).toEquiv,
-    Ideal.natCard_quotient_span_singleton_algebraMap, IsIntegralClosure.rank A K L C]
+    TauCeti.natCard_quotient_span_singleton_algebraMap, IsIntegralClosure.rank A K L C]
 
 end ValuationSubring

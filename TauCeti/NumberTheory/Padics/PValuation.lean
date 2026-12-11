@@ -18,14 +18,14 @@ import TauCeti.RingTheory.Valuation.PValuation.Henselian
 Let `F` be a finite extension of `ℚ_[p]` of degree `n`. The `p`-adic integers, the valuation
 subring of Mathlib's `Padic.mulValuation`, form a henselian discrete valuation ring, so they have a
 unique prolongation `W` to `F`, the integral closure of `ℤ_p` in `F`. It is free of rank `n` over
-`ℤ_p`, so `W / pW ≅ 𝔽_p ^ n`: in the sense of Prestel and Roquette, `F` with `W` is a p-valued
-field of p-rank `n`.
+`ℤ_p`, so `W / pW` is an `n`-dimensional `𝔽_p`-vector space, with `p ^ n` elements: in the sense
+of Prestel and Roquette, `F` with `W` is a p-valued field of p-rank `n`.
 
 ## Main results
 
-* `Padic.isPValuation_of_comap_eq`: a valuation subring of a finite extension `F` of `ℚ_[p]`
+* `TauCeti.Padic.isPValuation_of_comap_eq`: a valuation subring of a finite extension `F` of `ℚ_[p]`
   prolonging the `p`-adic integers is a p-valuation of p-rank `[F : ℚ_[p]]`.
-* `Padic.existsUnique_comap_eq_isPValuation`: such a valuation subring exists and is unique.
+* `TauCeti.Padic.existsUnique_comap_eq_isPValuation`: such a valuation subring exists and is unique.
 
 ## References
 
@@ -35,9 +35,9 @@ field of p-rank `n`.
 
 public section
 
-namespace Padic
+namespace TauCeti.Padic
 
-open TauCeti
+open _root_.Padic
 
 variable {p : ℕ} [Fact p.Prime] {F : Type*} [Field F] [Algebra ℚ_[p] F] [FiniteDimensional ℚ_[p] F]
 
@@ -62,4 +62,4 @@ theorem existsUnique_comap_eq_isPValuation :
       (mulValuation (p := p)).valuationSubring
   exact ⟨W, ⟨hW, isPValuation_of_comap_eq hW⟩, fun W' hW' ↦ huniq W' hW'.1⟩
 
-end Padic
+end TauCeti.Padic

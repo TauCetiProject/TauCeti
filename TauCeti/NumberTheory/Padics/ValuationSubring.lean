@@ -11,7 +11,6 @@ public import Mathlib.RingTheory.Henselian
 public import Mathlib.RingTheory.Valuation.ValuationSubring
 import TauCeti.NumberTheory.Padics.PadicNumbers
 import TauCeti.NumberTheory.Padics.RingHoms
-import TauCeti.RingTheory.Henselian.Basic
 import TauCeti.RingTheory.Henselian.Quotient
 import TauCeti.RingTheory.Valuation.ValuationSubring
 
@@ -88,8 +87,7 @@ instance : IsDiscreteValuationRing (mulValuation (p := p)).valuationSubring :=
 /-- The valuation subring of `Padic.mulValuation` is a henselian local ring, as the complete local
 ring `ℤ_[p]` is. -/
 instance : HenselianLocalRing (mulValuation (p := p)).valuationSubring :=
-  (mulValuationSubringEquiv p).symm.toRingHom.henselianLocalRing_of_surjective
-    (mulValuationSubringEquiv p).symm.surjective
+  (mulValuationSubringEquiv p).symm.henselianLocalRing
 
 variable {p} in
 /-- The quotient of the valuation subring of `Padic.mulValuation` by a nonzero element `x` has

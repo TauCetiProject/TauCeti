@@ -17,9 +17,10 @@ import TauCeti.RingTheory.Valuation.Henselian
 Let `V` be a p-valuation of p-rank `d` on a field `K` whose ring is henselian with every ideal
 principal, that is, a henselian discrete valuation ring, and let `L / K` be a finite extension.
 The valuation subring `W` of `L` prolonging `V` is the integral closure of `V`, a free `V`-module
-of rank `[L : K]`, so `W / pW ≅ (V / pV) ^ [L : K]` and `W` is a p-valuation of p-rank
-`d · [L : K]`. In Prestel–Roquette's terms, the p-rank is multiplied by
-`[Γ_L : Γ_K] · [k_L : k_K]`, which equals `[L : K]` over a henselian base (Lemmas 2.7 and 2.9).
+of rank `[L : K]`, so `W / pW ≅ (V / pV) ^ [L : K]` as `V / pV`-modules and `W` is a p-valuation
+of p-rank `d · [L : K]`. In Prestel–Roquette's terms, the p-rank is multiplied by
+`[Γ_L : Γ_K] · [k_L : k_K]`, which equals `[L : K]` here because `V` is a henselian discrete
+valuation ring and `K` has characteristic zero (Lemmas 2.7 and 2.9).
 
 ## Main results
 
@@ -48,7 +49,7 @@ theorem of_comap_eq (h : IsPValuation p d V) [HenselianRing V (IsLocalRing.maxim
   have := h.charZero
   refine ⟨h.prime, charZero_of_injective_algebraMap (algebraMap K L).injective,
     Nat.mul_pos h.rank_pos Module.finrank_pos, ?_⟩
-  rw [ValuationSubring.natCard_quotient_span_singleton_of_comap_eq hW (p : V) (by simp),
+  rw [W.natCard_quotient_span_singleton_of_comap_eq hW (p : V) (by simp),
     h.card_quotient, pow_mul]
 
 end TauCeti.IsPValuation

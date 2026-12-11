@@ -12,6 +12,7 @@ public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import Mathlib.LinearAlgebra.Dimension.Free
 public import Mathlib.RingTheory.QuotSMulTop
 public import Mathlib.RingTheory.Regular.IsSMulRegular
+import TauCeti.RingTheory.Ideal.Extended
 import TauCeti.RingTheory.Regular.IsSMulRegular
 import Mathlib.LinearAlgebra.FreeModule.StrongRankCondition
 import Mathlib.RingTheory.Ideal.Colon
@@ -99,8 +100,8 @@ domain, an element `r` not divisible by a prime `π` is regular on `R ⧸ (π ^ 
   quotienting by `I` and by `y` may be done in either order.
 * `QuotSMulTop.natCard_eq_pow_finrank`: a finite free `R`-module `M` has
   `#(M ⧸ r M) = #(R ⧸ (r)) ^ finrank R M`.
-* `Ideal.natCard_quotient_span_singleton_algebraMap`: an `R`-algebra `S` that is finite free as an
-  `R`-module has `#(S ⧸ (r)) = #(R ⧸ (r)) ^ finrank R S`.
+* `TauCeti.natCard_quotient_span_singleton_algebraMap`: an `R`-algebra `S` that is finite free as
+  an `R`-module has `#(S ⧸ (r)) = #(R ⧸ (r)) ^ finrank R S`.
 * `Ideal.isSMulRegular_quotient_smul_top_congr` and
   `Ideal.isSMulRegular_quotient_smul_top_iff_of_mul_sub_mem`: regularity of a scalar on `M ⧸ I • M`
   depends only on its class modulo `I`, up to multiplication by units.
@@ -661,18 +662,24 @@ theorem natCard_eq_pow_finrank (r : R) (M : Type*) [AddCommGroup M] [Module R M]
   rw [Nat.card_congr e.toEquiv, Nat.card_fun, Module.finrank_eq_card_chooseBasisIndex,
     Nat.card_eq_fintype_card (α := Module.Free.ChooseBasisIndex R M)]
 
+end QuotSMulTop
+
+namespace TauCeti
+
 /-- **The reduction of a finite free algebra.** If an `R`-algebra `S` is free of finite rank as an
 `R`-module, then the quotient of `S` by the image of `r : R` has `#(R ⧸ (r)) ^ finrank R S`
 elements. -/
-theorem _root_.Ideal.natCard_quotient_span_singleton_algebraMap (r : R) (S : Type*) [CommRing S]
-    [Algebra R S] [Module.Free R S] [Module.Finite R S] :
+theorem natCard_quotient_span_singleton_algebraMap {R : Type*} [CommRing R] (r : R) (S : Type*)
+    [CommRing S] [Algebra R S] [Module.Free R S] [Module.Finite R S] :
     Nat.card (S ⧸ Ideal.span {algebraMap R S r}) =
       Nat.card (R ⧸ Ideal.span {r}) ^ Module.finrank R S := by
-  rw [← QuotSMulTop.natCard_eq_pow_finrank r S,
-    ← Nat.card_congr (QuotSMulTop.equivQuotSpanSingleton (algebraMap R S r)).toEquiv,
-    Nat.card_congr (QuotSMulTop.restrictScalarsEquiv (A := S) r).toEquiv]
+  have h : Ideal.span {algebraMap R S r} = (Ideal.span {r}).map (algebraMap R S) := by
+    rw [Ideal.map_span, Set.image_singleton]
+  rw [h, Ideal.card_quotient_map_algebraMap,
+    Nat.card_congr (QuotSMulTop.quotSpanSingletonSMulTopEquiv r S).toEquiv,
+    QuotSMulTop.natCard_eq_pow_finrank]
 
-end QuotSMulTop
+end TauCeti
 
 /-- In a domain, if the prime `π` does not divide `r`, then `r` is regular on `R ⧸ (π ^ m)`:
 `π ^ m ∣ r x` forces `π ^ m ∣ x`. -/
