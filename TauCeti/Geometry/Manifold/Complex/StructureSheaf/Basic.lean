@@ -753,6 +753,47 @@ theorem globalSectionsEquiv_symm_apply
   obtain ⟨c, rfl⟩ := (globalSectionsEquiv I X).surjective f
   rw [AlgEquiv.symm_apply_apply, globalSectionsEquiv_apply, algebraMap_apply]
 
+section CompactAlgHom
+
+variable {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℂ E']
+  {H' : Type*} [TopologicalSpace H'] (J : ModelWithCorners ℂ E' H')
+  (Y : Type) [TopologicalSpace Y] [ChartedSpace H' Y]
+
+/-- On a compact connected boundaryless complex manifold `Y`, every unital `ℂ`-algebra homomorphism
+out of `𝒪_Y(⊤)` evaluates a global section `s` at any point `y : Y` and maps that constant into
+`A`. -/
+theorem algHom_apply_of_compactSpace [J.Boundaryless] [IsManifold J 1 Y] [CompactSpace Y]
+    [PreconnectedSpace Y] {A : Type*} [Semiring A] [Algebra ℂ A]
+    (φ : (holomorphicStructureSheaf J Y).obj.obj (op ⊤) →ₐ[ℂ] A)
+    (s : (holomorphicStructureSheaf J Y).obj.obj (op ⊤)) (y : Y) :
+    φ s = algebraMap ℂ A (s ⟨y, trivial⟩) := by
+  have : Nonempty Y := ⟨y⟩
+  obtain ⟨c, rfl⟩ := (globalSectionsEquiv J Y).surjective s
+  rw [globalSectionsEquiv_apply, φ.commutes, algebraMap_apply]
+
+/-- When `Y` is a nonempty compact connected boundaryless complex manifold, there is a unique
+unital `ℂ`-algebra homomorphism from `𝒪_Y(⊤)` to any `ℂ`-algebra `A`, sending each constant section
+to the corresponding scalar in `A`. -/
+@[instance_reducible]
+def uniqueAlgHomOfCompactSpace [J.Boundaryless] [IsManifold J 1 Y] [CompactSpace Y]
+    [PreconnectedSpace Y] [Nonempty Y] (A : Type*) [Semiring A] [Algebra ℂ A] :
+    Unique ((holomorphicStructureSheaf J Y).obj.obj (op ⊤) →ₐ[ℂ] A) where
+  default := (Algebra.ofId ℂ A).comp (globalSectionsEquiv J Y).symm.toAlgHom
+  uniq φ := AlgHom.ext fun s ↦ by
+    let y : Y := Classical.arbitrary Y
+    exact (algHom_apply_of_compactSpace J Y φ s y).trans
+      (algHom_apply_of_compactSpace J Y _ s y).symm
+
+/-- The unique `ℂ`-algebra homomorphism out of `𝒪_Y(⊤)` on a nonempty compact connected complex
+manifold sends `s` to `algebraMap ℂ A (s ⟨y, trivial⟩)` for any point `y : Y`. -/
+theorem uniqueAlgHomOfCompactSpace_default_apply [J.Boundaryless] [IsManifold J 1 Y]
+    [CompactSpace Y] [PreconnectedSpace Y] [Nonempty Y] (A : Type*) [Semiring A] [Algebra ℂ A]
+    (s : (holomorphicStructureSheaf J Y).obj.obj (op ⊤)) (y : Y) :
+    (uniqueAlgHomOfCompactSpace J Y A).default s = algebraMap ℂ A (s ⟨y, trivial⟩) :=
+  algHom_apply_of_compactSpace J Y _ s y
+
+end CompactAlgHom
+
 instance : FiniteDimensional ℂ ((holomorphicStructureSheaf I X).obj.obj (op ⊤)) :=
   (globalSectionsEquiv I X).toLinearEquiv.finiteDimensional
 
