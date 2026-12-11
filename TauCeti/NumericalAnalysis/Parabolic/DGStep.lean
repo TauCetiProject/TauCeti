@@ -354,41 +354,53 @@ theorem intervalIntegrable_pow_smul_dgPolyDeriv_add_smul_dgPoly (A : S →L[ℝ]
   (by fun_prop : Continuous fun τ ↦
     τ ^ (l : ℕ) • (dgPolyDeriv c τ + k • A (dgPoly c τ))).intervalIntegrable 0 1
 
-/-- The DG moment operator: each component is the integral of the polynomial residual
-against one monomial, plus the left-endpoint contribution for the constant monomial. -/
+/-- The DG moment operator integrates the scalar polynomial weights coefficientwise, so it
+is defined on any normed trial space. The constant test monomial also contributes the
+left-endpoint value. -/
 def dgStepMap (A : S →L[ℝ] S) (k : ℝ) (q : ℕ) :
     (Fin q → S) →ₗ[ℝ] (Fin q → S) where
-  toFun c l := (∫ τ in (0 : ℝ)..1,
-    τ ^ (l : ℕ) • (dgPolyDeriv c τ + k • A (dgPoly c τ))) +
+  toFun c l := (∑ i : Fin q, (
+    (∫ τ in (0 : ℝ)..1, τ ^ (l : ℕ) * ((i : ℕ) * τ ^ ((i : ℕ) - 1))) • c i +
+    (∫ τ in (0 : ℝ)..1, τ ^ (l : ℕ) * (k * τ ^ (i : ℕ))) • A (c i))) +
       if (l : ℕ) = 0 then dgPoly c 0 else 0
   map_add' c d := by
     ext l
-    simp only [dgPoly_add, dgPolyDeriv_add, map_add, Pi.add_apply]
-    have h (τ : ℝ) :
-        τ ^ (l : ℕ) • (dgPolyDeriv c τ + dgPolyDeriv d τ +
-          k • (A (dgPoly c τ) + A (dgPoly d τ))) =
-        τ ^ (l : ℕ) • (dgPolyDeriv c τ + k • A (dgPoly c τ)) +
-          τ ^ (l : ℕ) • (dgPolyDeriv d τ + k • A (dgPoly d τ)) := by module
-    rw [intervalIntegral.integral_congr fun τ _ ↦ h τ,
-      intervalIntegral.integral_add
-        (intervalIntegrable_pow_smul_dgPolyDeriv_add_smul_dgPoly A k c l)
-        (intervalIntegrable_pow_smul_dgPolyDeriv_add_smul_dgPoly A k d l)]
+    simp only [Pi.add_apply, dgPoly_add, map_add, smul_add,
+      add_add_add_comm, Finset.sum_add_distrib]
     split_ifs <;> abel
   map_smul' r c := by
     ext l
-    simp only [dgPoly_smul, dgPolyDeriv_smul, map_smul, Pi.smul_apply, RingHom.id_apply]
-    have h (τ : ℝ) :
-        τ ^ (l : ℕ) • (r • dgPolyDeriv c τ + k • r • A (dgPoly c τ)) =
-        r • (τ ^ (l : ℕ) • (dgPolyDeriv c τ + k • A (dgPoly c τ))) := by module
-    rw [intervalIntegral.integral_congr fun τ _ ↦ h τ, intervalIntegral.integral_smul]
-    split_ifs <;> simp [smul_add]
+    simp only [Pi.smul_apply, RingHom.id_apply, dgPoly_smul, map_smul,
+      smul_add, Finset.smul_sum]
+    split_ifs <;> simp [smul_comm _ r]
 
-/-- Evaluation of the DG moment operator at a test monomial. -/
+/-- The moment against a test monomial is a finite sum of the derivative and operator
+contributions, with the scalar weight for each coefficient integrated separately. -/
+theorem dgStepMap_apply_eq_sum (c : Fin q → S) (l : Fin q) :
+    dgStepMap A k q c l = (∑ i : Fin q, (
+      (∫ τ in (0 : ℝ)..1, τ ^ (l : ℕ) * ((i : ℕ) * τ ^ ((i : ℕ) - 1))) • c i +
+      (∫ τ in (0 : ℝ)..1, τ ^ (l : ℕ) * (k * τ ^ (i : ℕ))) • A (c i))) +
+        if (l : ℕ) = 0 then dgPoly c 0 else 0 := (rfl)
+
+/-- In a complete trial space, the DG moment is the vector integral of the weighted
+polynomial residual, plus the left-endpoint contribution for the constant monomial. -/
 @[simp]
-theorem dgStepMap_apply (c : Fin q → S) (l : Fin q) :
+theorem dgStepMap_apply [CompleteSpace S] (c : Fin q → S) (l : Fin q) :
     dgStepMap A k q c l =
       (∫ τ in (0 : ℝ)..1, τ ^ (l : ℕ) • (dgPolyDeriv c τ + k • A (dgPoly c τ))) +
-        if (l : ℕ) = 0 then dgPoly c 0 else 0 := (rfl)
+        if (l : ℕ) = 0 then dgPoly c 0 else 0 := by
+  rw [dgStepMap_apply_eq_sum]
+  congr 1
+  symm
+  simp_rw [dgPolyDeriv_apply, dgPoly_apply, map_sum, map_smul, smul_add, Finset.smul_sum,
+    smul_smul, ← Finset.sum_add_distrib]
+  rw [intervalIntegral.integral_finsetSum (fun i _ ↦
+    Continuous.intervalIntegrable (by fun_prop) 0 1)]
+  apply Finset.sum_congr rfl
+  intro i _
+  rw [intervalIntegral.integral_add (Continuous.intervalIntegrable (by fun_prop) 0 1)
+    (Continuous.intervalIntegrable (by fun_prop) 0 1)]
+  simp only [intervalIntegral.integral_smul_const]
 
 end MomentMap
 
