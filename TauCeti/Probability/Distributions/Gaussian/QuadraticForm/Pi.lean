@@ -23,6 +23,14 @@ let `A` be a real matrix. This file computes the moment-generating function of t
 * `TauCeti.Probability.mgf_dotProduct_mulVec_pi_gaussianReal_le`: for a positive semidefinite `A`
   and `2 t tr A < 1`, the moment-generating function is at most `(1 - 2 t tr A) ^ (-1 / 2)`, the
   moment-generating function of `tr A` times a chi-squared variable with one degree of freedom.
+* `TauCeti.Probability.mgf_sum_dotProduct_mulVec_pi_gaussianReal_le`: for `k` independent such
+  vectors `W i`, the moment-generating function of `∑ i, W i ⬝ᵥ A *ᵥ W i` is at most
+  `(1 - 2 t tr A) ^ (-(k / 2))`.
+
+The exponential moments are finite on the same domains
+(`TauCeti.Probability.mem_integrableExpSet_dotProduct_mulVec_pi_gaussianReal_iff`,
+`TauCeti.Probability.mem_integrableExpSet_dotProduct_mulVec_pi_gaussianReal` and
+`TauCeti.Probability.mem_integrableExpSet_sum_dotProduct_mulVec_pi_gaussianReal`).
 -/
 
 public section
@@ -118,5 +126,36 @@ theorem mgf_dotProduct_mulVec_pi_gaussianReal_le (hA : A.PosSemidef)
   rw [mgf_dotProduct_mulVec_pi_gaussianReal hA.1 hlt,
     Real.finsetProd_rpow _ _ (fun j _ ↦ (sub_pos.2 (hlt j)).le)]
   exact Real.rpow_le_rpow_of_nonpos (sub_pos.2 ht) hprod (by norm_num)
+
+omit [DecidableEq ι] in
+/-- For a positive semidefinite matrix `A` and `2 * t * tr A < 1`, the exponential moment of
+order `t` of the sum `∑ i, W i ⬝ᵥ A *ᵥ W i` of the quadratic forms of independent vectors `W i`
+of independent standard Gaussian coordinates is finite. -/
+theorem mem_integrableExpSet_sum_dotProduct_mulVec_pi_gaussianReal {κ : Type*} [Fintype κ]
+    (hA : A.PosSemidef) (ht : 2 * t * A.trace < 1) :
+    t ∈ integrableExpSet (fun W : κ → ι → ℝ ↦ ∑ i, W i ⬝ᵥ (A *ᵥ W i))
+        (Measure.pi fun _ : κ ↦ Measure.pi fun _ : ι ↦ gaussianReal 0 1) := by
+  rw [TauCeti.integrableExpSet_sum_pi fun _ (x : ι → ℝ) ↦ x ⬝ᵥ (A *ᵥ x)]
+  exact Set.mem_iInter.2 fun _ ↦ mem_integrableExpSet_dotProduct_mulVec_pi_gaussianReal hA ht
+
+omit [DecidableEq ι] in
+/-- For a positive semidefinite matrix `A` and `2 * t * tr A < 1`, the moment-generating function
+of the sum `∑ i, W i ⬝ᵥ A *ᵥ W i` of the quadratic forms of `k` independent vectors `W i` of
+independent standard Gaussian coordinates is at most `(1 - 2 * t * tr A) ^ (-(k / 2))`, the
+moment-generating function of `tr A` times a chi-squared variable with `k` degrees of freedom. -/
+theorem mgf_sum_dotProduct_mulVec_pi_gaussianReal_le {κ : Type*} [Fintype κ]
+    (hA : A.PosSemidef) (ht : 2 * t * A.trace < 1) :
+    mgf (fun W : κ → ι → ℝ ↦ ∑ i, W i ⬝ᵥ (A *ᵥ W i))
+        (Measure.pi fun _ : κ ↦ Measure.pi fun _ : ι ↦ gaussianReal 0 1) t ≤
+      (1 - 2 * t * A.trace) ^ (-(Fintype.card κ / 2 : ℝ)) := by
+  rw [TauCeti.mgf_sum_pi fun _ (x : ι → ℝ) ↦ x ⬝ᵥ (A *ᵥ x)]
+  calc ∏ _ : κ, mgf (fun x : ι → ℝ ↦ x ⬝ᵥ (A *ᵥ x)) (Measure.pi fun _ : ι ↦ gaussianReal 0 1) t
+      ≤ ∏ _ : κ, (1 - 2 * t * A.trace) ^ (-1 / 2 : ℝ) :=
+        Finset.prod_le_prod₀ (fun _ _ ↦ mgf_nonneg) fun _ _ ↦
+          mgf_dotProduct_mulVec_pi_gaussianReal_le hA ht
+    _ = (1 - 2 * t * A.trace) ^ (-(Fintype.card κ / 2 : ℝ)) := by
+        rw [Finset.prod_const, Finset.card_univ, ← Real.rpow_natCast,
+          ← Real.rpow_mul (sub_pos.2 ht).le]
+        ring_nf
 
 end TauCeti.Probability
