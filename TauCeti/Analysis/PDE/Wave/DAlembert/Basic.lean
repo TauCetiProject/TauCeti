@@ -59,6 +59,8 @@ All declarations are in the `TauCeti.PDE` namespace.
 * `contDiff_dAlembert`, `deriv_deriv_dAlembert`, `dAlembert_time_zero`, `deriv_dAlembert_zero`:
   d'Alembert's formula gives a classical solution with the prescribed Cauchy data.
 * `eq_dAlembert_of_deriv_deriv_eq`: every classical solution is given by d'Alembert's formula.
+* `exists_eq_comp_add_add_comp_sub`: every classical solution is a superposition
+  `A(x + t) + B(x - t)` of travelling waves, with `A' = (f' + g) / 2` and `B' = (f' - g) / 2`.
 * `eq_of_deriv_deriv_eq_of_eqOn_initial`, `eq_of_deriv_deriv_eq_of_eq_initial`: the domain of
   dependence and uniqueness for the Cauchy problem.
 * `norm_dAlembert_le`: the bound `‖u(t, x)‖ ≤ M + |t| N`.
@@ -341,6 +343,16 @@ private theorem fderiv_apply_one_one_eq (hu : ContDiff ℝ 2 (uncurry u))
     (fun s ↦ (hline s).deriv.trans (hzero s)) t 0
   simpa [Prod.ext_iff] using hconst
 
+/-- The initial velocity `y ↦ ∂ₜu(0, y)` of a `C¹` function `u` on space-time is continuous. -/
+private theorem continuous_deriv_time_zero (hu : ContDiff ℝ 1 (uncurry u)) :
+    Continuous fun y ↦ deriv (fun s ↦ u s y) 0 := by
+  have : (fun y ↦ deriv (fun s ↦ u s y) 0) = fun y ↦ fderiv ℝ (uncurry u) (0, y) (1, 0) :=
+    funext fun y ↦
+      (hasDerivAt_parameterCurve_uncurry (hu.differentiable one_ne_zero (0, y))).deriv
+  rw [this]
+  exact (hu.continuous_fderiv one_ne_zero).clm_apply continuous_const |>.comp
+    (continuous_const.prodMk continuous_id)
+
 variable [CompleteSpace F]
 
 /-- **Representation of classical solutions.** Every `C²` solution `u` of the wave equation
@@ -387,6 +399,28 @@ theorem eq_dAlembert_of_deriv_deriv_eq (hu : ContDiff ℝ 2 (uncurry u))
     exact (hcont _).intervalIntegrable _ _
   rw [sub_eq_iff_eq_add.1 hFTC.symm, hcomp, dAlembert_def]
   module
+
+/-- **Classical solutions are superpositions of travelling waves.** Every `C²` solution `u` of
+the wave equation `∂ₜ²u = ∂ₓ²u` on the space-time plane is `A(x + t) + B(x - t)` for a
+left-moving wave `A` and a right-moving wave `B` with derivatives `A' = (f' + g) / 2` and
+`B' = (f' - g) / 2`, where `f = u(0, ·)` and `g = ∂ₜu(0, ·)` are the Cauchy data of `u`. -/
+theorem exists_eq_comp_add_add_comp_sub (hu : ContDiff ℝ 2 (uncurry u))
+    (hwave : ∀ t x, deriv (fun s ↦ deriv (fun r ↦ u r x) s) t = deriv (deriv (u t)) x) :
+    ∃ A B : ℝ → F,
+      (∀ z, HasDerivAt A ((2 : ℝ)⁻¹ • (deriv (u 0) z + deriv (fun s ↦ u s z) 0)) z) ∧
+      (∀ z, HasDerivAt B ((2 : ℝ)⁻¹ • (deriv (u 0) z - deriv (fun s ↦ u s z) 0)) z) ∧
+      u = fun t x ↦ A (x + t) + B (x - t) := by
+  have hf : Differentiable ℝ (u 0) :=
+    (hu.comp (contDiff_const.prodMk contDiff_id)).differentiable (by norm_num)
+  have hg := continuous_deriv_time_zero (hu.of_le (by norm_num))
+  exact ⟨fun z ↦ (2 : ℝ)⁻¹ • (u 0 z + ∫ y in 0..z, deriv (fun s ↦ u s y) 0),
+    fun z ↦ (2 : ℝ)⁻¹ • (u 0 z - ∫ y in 0..z, deriv (fun s ↦ u s y) 0),
+    fun z ↦ ((hf z).hasDerivAt.fun_add
+      (hg.integral_hasStrictDerivAt 0 z).hasDerivAt).fun_const_smul _,
+    fun z ↦ ((hf z).hasDerivAt.fun_sub
+      (hg.integral_hasStrictDerivAt 0 z).hasDerivAt).fun_const_smul _,
+    funext₂ fun t x ↦ (eq_dAlembert_of_deriv_deriv_eq hu hwave t x).trans
+      (dAlembert_eq_add hg t x)⟩
 
 /-- **The domain of dependence.** Two `C²` solutions of the wave equation whose initial
 displacements and initial velocities agree on the interval between `x - t` and `x + t` agree at
@@ -450,13 +484,7 @@ theorem lintegral_enorm_deriv_sq_add_enorm_deriv_sq_eq [CompleteSpace H] {u : �
   have hrep : u = dAlembert f g :=
     funext fun t ↦ funext (eq_dAlembert_of_deriv_deriv_eq hu hwave t)
   have hf : ContDiff ℝ 1 f := (hu.comp (contDiff_const.prodMk contDiff_id)).of_le (by norm_num)
-  have hg : Continuous g := by
-    have : g = fun y ↦ fderiv ℝ (uncurry u) (0, y) (1, 0) :=
-      funext fun y ↦
-        (hasDerivAt_parameterCurve_uncurry (hu.differentiable (by norm_num) (0, y))).deriv
-    have hD := hu.continuous_fderiv (by norm_num)
-    rw [this]
-    fun_prop
+  have hg : Continuous g := continuous_deriv_time_zero (hu.of_le (by norm_num))
   have hf' : Continuous (deriv f) := hf.continuous_deriv_one
   have hfd : Differentiable ℝ f := hf.differentiable (by norm_num)
   have key : ∀ t, ∫⁻ x, (‖deriv (fun s ↦ u s x) t‖ₑ ^ 2 + ‖deriv (u t) x‖ₑ ^ 2) =

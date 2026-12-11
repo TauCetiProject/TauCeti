@@ -33,6 +33,7 @@ The symbol of `Q₀` on the light cone is treated in
 ## Main statements
 
 * `TauCeti.nullFormQ₀_comm`, `TauCeti.nullFormQ₀_self`: symmetry, and `Q₀(φ, φ) = (∂ₜφ)² - ‖∇φ‖²`.
+* `TauCeti.nullFormQ₀_real`: on the line, `Q₀(φ, ψ) = ∂ₜφ ∂ₜψ - ∂ₓφ ∂ₓψ`.
 * `TauCeti.two_mul_nullFormQ₀`: `2 Q₀(φ, ψ) = P(φψ) - φ Pψ - ψ Pφ`, and its form
   `TauCeti.two_mul_nullFormQ₀_of_contDiffAt` for functions that are jointly `C²` at `(t, x)`.
 
@@ -77,6 +78,12 @@ theorem nullFormQ₀_self [CompleteSpace E] (φ : ℝ → E → ℝ) (t : ℝ) (
     nullFormQ₀ φ φ t x = timeDeriv φ t x ^ 2 - ‖gradient (φ t) x‖ ^ 2 := by
   rw [nullFormQ₀_def, real_inner_self_eq_norm_sq]
   ring
+
+/-- On the line `E = ℝ`, the null form is `Q₀(φ, ψ) = ∂ₜφ ∂ₜψ - ∂ₓφ ∂ₓψ`. -/
+theorem nullFormQ₀_real (φ ψ : ℝ → ℝ → ℝ) (t x : ℝ) :
+    nullFormQ₀ φ ψ t x = timeDeriv φ t x * timeDeriv ψ t x - deriv (φ t) x * deriv (ψ t) x := by
+  rw [nullFormQ₀_def, gradient_eq_deriv, gradient_eq_deriv, conj_trivial, conj_trivial,
+    Real.inner_apply]
 
 /-- **Leibniz's rule for the wave operator.** If the time sections of `φ` and `ψ` through `x` are
 `C²` at `t` and their space sections at time `t` are `C²` at `x`, then
