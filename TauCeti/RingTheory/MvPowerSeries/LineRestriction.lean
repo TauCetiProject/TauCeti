@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.PowerSeries.Basic
+public import Mathlib.RingTheory.PowerSeries.Substitution
 public import TauCeti.RingTheory.MvPowerSeries.Order
 import Mathlib.Algebra.MvPolynomial.Funext
 import TauCeti.Data.Finsupp.Weight
@@ -105,6 +106,18 @@ theorem coeff_substLine [CommSemiring R] (v : σ → R) (f : MvPowerSeries σ R)
   have hdn : d.degree = n := (Set.Finite.mem_toFinset _).mp hd
   simp only [coeff_rescale, coeff_homogeneousComponentPolynomial, ite_eq_left hdn,
     Finsupp.prod, mul_comm]
+
+/-- Restricting `f(Σ_p μ_p X_p)` to the line spanned by `v` rescales the univariate series `f`
+by `μ ⬝ᵥ v`. -/
+theorem substLine_subst_sum_smul_X [CommRing R] [Fintype σ] (v μ : σ → R)
+    (f : PowerSeries R) :
+    substLine v (f.subst (∑ p, μ p • X p)) = PowerSeries.rescale (μ ⬝ᵥ v) f := by
+  have hL : substLine v (∑ p, μ p • X p) = (μ ⬝ᵥ v) • (PowerSeries.X : PowerSeries R) := by
+    simp [smul_smul, ← Finset.sum_smul, dotProduct]
+  rw [PowerSeries.rescale_eq_subst, ← hL, substLine_eq_subst, substLine_eq_subst,
+    PowerSeries.subst, PowerSeries.subst,
+    subst_comp_subst_apply (hasSubst_of_constantCoeff_zero fun _ ↦ by simp)
+      (hasSubst_of_constantCoeff_zero fun _ ↦ by simp [PowerSeries.X])]
 
 variable [CommRing R]
 
